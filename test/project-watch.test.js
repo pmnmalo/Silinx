@@ -446,6 +446,7 @@ test('#9468 the server: git/switch and git/merge: the files they changed told to
       await watcher.check('Branches'); await watcher.check('Branches'); await sleep(50);
       const events = told.join('').split('\n').filter(l => l.startsWith('data: ')).map(l => JSON.parse(l.slice(6)));
       assert.ok(events.every(e => !e.tab), 'not said to be another tab\'s');
+      assert.deepEqual([...new Set(events.filter(e => e.changes.some(c => c.path.startsWith('src/'))).map(e => e.command))], [op], 'said to be the command\'s (#9544)');
       return events.flatMap(e => e.changes).filter(c => c.path.startsWith('src/')).map(c => `${c.kind} ${c.path}`).sort();
     };
     assert.deepEqual(await post('switch', 'main'), ['changed src/a.vhd', 'deleted src/b.vhd']);

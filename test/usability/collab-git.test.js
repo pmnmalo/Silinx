@@ -119,7 +119,7 @@ uiTest('usability: a project on GitHub: opened, committed, pushed, pulled, a bra
   const [trust] = await tr(page, ['Trust Project']);
   const f = flowActions(page, s.a), disk = (file) => readWs(env, 'crossing', file);
   const PUSHED = ['Pushed main to local/crossing.', 'GitHub runs the repository\'s checks on the push (a Classroom assignment\'s visible tests): Git ▸ GitHub Checks says their result.'];
-  const CHANGED = (...files) => [`Changed outside Silinx: ${files.join(', ')}.`, `${files[0]} reloaded: changed outside Silinx.`];
+  const CHANGED = (command, ...files) => [`Changed by ${command}: ${files.join(', ')}.`, `${files[0]} reloaded: changed by ${command}.`];
   await step(s, 'Open from GitHub Repository…', async () => {
     await menu(page, 'File', 'Open from GitHub Repository…', 'Open from GitHub Repository');
     await page.fill('.dlg-overlay .git-url', 'https://github.com/test/crossing');
@@ -134,7 +134,7 @@ uiTest('usability: a project on GitHub: opened, committed, pushed, pulled, a bra
   const push = () => said(page, () => menu(page, 'File', 'Push to GitHub')), pull = () => said(page, () => menu(page, 'File', 'Pull from GitHub'));
   await step(s, 'Push to GitHub', push, PUSHED, { changes: false });
   theirs('crossing', TIMER, (t) => t.replace('END_S    : integer := 3;', 'END_S    : integer := 4;'));
-  await step(s, 'Pull from GitHub: another person\'s line', pull, ['Pulled into main: 1 file(s) changed.', `  ${TIMER}`, ...CHANGED(TIMER)], {
+  await step(s, 'Pull from GitHub: another person\'s line', pull, ['Pulled into main: 1 file(s) changed.', `  ${TIMER}`, ...CHANGED('Pull from GitHub', TIMER)], {
     changes: false,
     expect: async () => { const t = await page.eval(() => window.Silinx.active.editor.getValue()); same([/YELLOW_S : integer := 3;/, /END_S {4}: integer := 4;/].map((r) => r.test(t)), [true, true], 'both changes in the editor'); },
   });
@@ -149,7 +149,7 @@ uiTest('usability: a project on GitHub: opened, committed, pushed, pulled, a bra
   await step(s, 'Switch Branch…: main', async () => {
     await menu(page, 'File', 'Switch Branch…', 'Switch Branch');
     return said(page, () => button(page, 'Switch'));
-  }, ['Switched to main: 2 file(s) changed.', '  src/traffic.fsm.json', '  src/traffic.vhd', ...CHANGED(FSM, 'src/traffic.vhd')], {
+  }, ['Switched to main: 2 file(s) changed.', '  src/traffic.fsm.json', '  src/traffic.vhd', ...CHANGED('Switch Branch', FSM, 'src/traffic.vhd')], {
     changes: false,
     // (the open state diagram main's too, #9468)
     expect: async () => same([cond(await disk(FSM)), await page.eval(() => window.Silinx.active.fsmEditor.getModel().transitions.find((t) => t.id === 't1').cond)], ['night', 'night'], 'main\'s transition, on the disk and in the open diagram'),
@@ -161,7 +161,7 @@ uiTest('usability: a project on GitHub: opened, committed, pushed, pulled, a bra
   await step(s, 'Commit… on main', () => commit(page, 'Night only with no request'), ['Committed 0000000 on main: 2 file(s).', ...both], { changes: false });
   theirs('crossing', FSM, (t) => t.replace('"cond": "night"', '"cond": "night && done"'));
   const CONFLICT = `git pull: a conflict in ${FSM}: nothing was pulled, the project's files are as they were`;
-  await step(s, 'Pull from GitHub: the same transition', pull, [`ERROR: ${CONFLICT}`, 'Hint: The same objects of a drawing changed here and on GitHub: choose mine or theirs for each, then Pull again.', CHANGED(FSM)[0]], {
+  await step(s, 'Pull from GitHub: the same transition', pull, [`ERROR: ${CONFLICT}`, 'Hint: The same objects of a drawing changed here and on GitHub: choose mine or theirs for each, then Pull again.', CHANGED('Pull from GitHub', FSM)[0]], {
     errors: [`ERROR:Silinx - ${CONFLICT}`], expect: async () => same(cond(await disk(FSM)), 'night && !req', 'the transition as it was'),
   });
   // (the conflict's error gone from the Errors tab once the pull is done, #9332)
@@ -171,7 +171,7 @@ uiTest('usability: a project on GitHub: opened, committed, pushed, pulled, a bra
     const got = await said(page, () => button(page, 'Pull from GitHub'));
     await page.waitNoDialog();
     return got;
-  }, ['Pulled into main: 2 file(s) changed.', '  src/traffic.fsm.json', '  src/traffic.vhd', `${FSM}: merged by its objects, its HDL made again.`, ...CHANGED(FSM, 'src/traffic.vhd')], {
+  }, ['Pulled into main: 2 file(s) changed.', '  src/traffic.fsm.json', '  src/traffic.vhd', `${FSM}: merged by its objects, its HDL made again.`, ...CHANGED('Pull from GitHub', FSM, 'src/traffic.vhd')], {
     expect: async () => same(cond(await disk(FSM)), 'night && done', 'their transition'),
   });
   await step(s, 'Push to GitHub', push, PUSHED, { changes: false });

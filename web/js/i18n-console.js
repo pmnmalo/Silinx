@@ -5,6 +5,10 @@
 // (an error's) translated after them. Merged into the dictionary of i18n.js.
 import { t } from './i18n.js';   // (read only inside the patterns' functions: no cycle at load time)
 
+// where a file was changed: outside Silinx, in another tab, by a Git command of the page's (#9544: said in web/js/i18n-git.js),
+// by the owner of a project followed (their name as it is)
+const changedWhere = w => (w === 'outside Silinx' ? 'fora do Silinx' : w === 'in another tab' ? 'noutro separador' : t(w) !== w ? t(w) : `por ${w.slice(3)}`);
+
 // a kind of part in words (core/board-constraints.js KIND_WORDS, #8356)
 const KIND_PT = { 'a clock': 'um relógio', 'an LED': 'um LED', 'a switch or a button': 'um interruptor ou um botão', 'a button or a switch': 'um botão ou um interruptor',
   'a display\'s segment': 'um segmento de um mostrador', 'a display\'s point': 'o ponto de um mostrador', 'a digit\'s anode': 'o ânodo de um dígito',
@@ -339,9 +343,9 @@ export const CONSOLE_PT_PATTERNS = [
   // (a command on a device another program changed meanwhile, #9394: web/js/bench-now.js)
   [/^(.+) was changed in (\S+) by another program meanwhile: nothing done$/, '$1 foi entretanto alterado em $2 por outro programa: nada foi feito'],
   // (the project's files changed on the disk, #2843, #9255: web/js/project-watch.js)
-  [/^Changed (outside Silinx|in another tab|by .+?): (.+)\.$/, (m, w, l) => `${w === 'outside Silinx' ? 'Alterado fora do Silinx' : w === 'in another tab' ? 'Alterado noutro separador' : `Alterado por ${w.slice(3)}`}: ${l.replace(/ \(created\)(?=, |$)/g, ' (criado)').replace(/ \(deleted\)(?=, |$)/g, ' (apagado)')}.`],
-  [/^(.+) reloaded: changed (outside Silinx|in another tab|by .+)\.$/, (m, p, w) => `${p} recarregado: alterado ${w === 'outside Silinx' ? 'fora do Silinx' : w === 'in another tab' ? 'noutro separador' : `por ${w.slice(3)}`}.`],
-  [/^(.+) was deleted (outside Silinx|in another tab|by .+): closed\.$/, (m, p, w) => `${p} foi apagado ${w === 'outside Silinx' ? 'fora do Silinx' : w === 'in another tab' ? 'noutro separador' : `por ${w.slice(3)}`}: fechado.`],
+  [/^Changed (outside Silinx|in another tab|by .+?): (.+)\.$/, (m, w, l) => `Alterado ${changedWhere(w)}: ${l.replace(/ \(created\)(?=, |$)/g, ' (criado)').replace(/ \(deleted\)(?=, |$)/g, ' (apagado)')}.`],
+  [/^(.+) reloaded: changed (outside Silinx|in another tab|by .+)\.$/, (m, p, w) => `${p} recarregado: alterado ${changedWhere(w)}.`],
+  [/^(.+) was deleted (outside Silinx|in another tab|by .+): closed\.$/, (m, p, w) => `${p} foi apagado ${changedWhere(w)}: fechado.`],
   [/^(\S+): the editor's version kept, (written again|written over the disk's)\.$/, (m, p, w) => `${p}: a versão do editor mantida, ${w === 'written again' ? 'escrita de novo' : 'escrita por cima da do disco'}.`],
   [/^(\S.*): what the editors of the shared project wrote meanwhile, in the same places, is not in the version loaded from the disk\.$/, '$1: o que os editores do projeto partilhado escreveram entretanto, nos mesmos sítios, não está na versão carregada do disco.'],
   [/^(.+) could not be saved: stopped, so as not to use the older (files?) on disk$/, (m, l, f) => `${l} não ${f === 'files' ? 'puderam' : 'pôde'} ser guardado${f === 'files' ? 's' : ''}: parado, para não usar ${f === 'files' ? 'os ficheiros mais antigos' : 'o ficheiro mais antigo'} no disco`],

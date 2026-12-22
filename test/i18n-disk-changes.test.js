@@ -21,6 +21,14 @@ test('#9255 the changed files\' lines and the restore\'s question in Portuguese'
     ['src/c.v was deleted outside Silinx: closed.', 'src/c.v foi apagado fora do Silinx: fechado.'],
     ['src/c.v was deleted in another tab: closed.', 'src/c.v foi apagado noutro separador: fechado.'],
     ['src/c.v was deleted by Ana: closed.', 'src/c.v foi apagado por Ana: fechado.'],
+    // (the page's own Git commands, #9544)
+    ['Changed by Pull from GitHub: src/a.vhd, src/b.vhd (created), src/c.v (deleted).', 'Alterado pelo comando Receber do GitHub (Pull): src/a.vhd, src/b.vhd (criado), src/c.v (apagado).'],
+    ['Changed by Switch Branch: src/a.vhd.', 'Alterado pelo comando Mudar de Ramo: src/a.vhd.'],
+    ['Changed by Merge Branch: src/a.vhd.', 'Alterado pelo comando Juntar Ramo: src/a.vhd.'],
+    ['src/a.vhd reloaded: changed by Switch Branch.', 'src/a.vhd recarregado: alterado pelo comando Mudar de Ramo.'],
+    ['src/c.v was deleted by Pull from GitHub: closed.', 'src/c.v foi apagado pelo comando Receber do GitHub (Pull): fechado.'],
+    ['This file was changed by Merge Branch, and it has changes in the editor not saved yet.', 'Este ficheiro foi alterado pelo comando Juntar Ramo, e tem alterações no editor ainda não guardadas.'],
+    ['This file was deleted by Pull from GitHub, and it has changes in the editor not saved yet.', 'Este ficheiro foi apagado pelo comando Receber do GitHub (Pull), e tem alterações no editor ainda não guardadas.'],
     ['This file was changed by the restore, and it has changes in the editor not saved yet.', 'Este ficheiro foi alterado pelo restauro e tem alterações no editor ainda não guardadas.'],
     ['This file was deleted by the restore, and it has changes in the editor not saved yet.', 'Este ficheiro foi apagado pelo restauro e tem alterações no editor ainda não guardadas.'],
   ];

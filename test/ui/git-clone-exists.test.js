@@ -90,7 +90,7 @@ const question = (page) => page.eval(() => {
 async function linesSince(page, n, re) {
   await page.waitFor((k, s) => new RegExp(s).test(window.__console().slice(k)), [n, re.source], { what: `console ${re}` });
   // (the watcher's line of a pulled file comes when it notices it, in this step or a later one: asserted apart)
-  return (await page.consoleText()).slice(n).replace(UNTRUSTED, '').replace(/^Changed outside Silinx: .*\n?/gm, '').trim().split('\n');
+  return (await page.consoleText()).slice(n).replace(UNTRUSTED, '').replace(/^Changed by Pull from GitHub: .*\n?/gm, '').trim().split('\n');
 }
 
 uiTest('#4618 Open from GitHub Repository… onto a project of the name: Cancel, Open and Pull, Open, Keep Both, Replace (with and without changes)', E, async (page) => {
@@ -176,7 +176,7 @@ uiTest('#4618 Open from GitHub Repository… onto a project of the name: Cancel,
   assert.equal(await readWs(env, 'lab1', 'src/counter.v'), fs.readFileSync(path.join(ROOT, 'examples', 'blinky-fpga', 'src', 'counter.v'), 'utf8'));
   assert.deepEqual(trash(), ['lab1', 'lab1']);
   await page.waitFor(() => window.Silinx.project?.name === 'lab1', [], { what: 'lab1 open again' });
-  assert.ok((await page.consoleText()).split('\n').filter((l) => /^Changed outside Silinx/.test(l)).every((l) => l === 'Changed outside Silinx: src/sevenseg.v.'), 'only the pulled file changed outside');
+  assert.deepEqual((await page.consoleText()).split('\n').filter((l) => /^Changed /.test(l) && l !== 'Changed by Pull from GitHub: src/sevenseg.v.'), [], 'only the pulled file changed, by the pull (#9544)');
   assert.ok(!/WARNING|ERROR/.test(await page.consoleText()), 'no warning nor error in the console');
   assert.deepEqual(warnings(page), []);
 }, { timeout: 120000 });

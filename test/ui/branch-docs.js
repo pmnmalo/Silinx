@@ -1,5 +1,5 @@
 // Shared by the UI tests of Git's branches (git-branch.test.js, the server editions; git-browser.test.js, the browser one):
-// the open documents after Switch Branch… and Merge Branch… (#9468). Rui's branch of the traffic example changes its state
+// the open documents after Switch Branch… and Merge Branch… (#9468), and the console's lines of them (#9544). Rui's branch of the traffic example changes its state
 // diagram (night's condition, its HDL made again), its timer and adds a source.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -62,6 +62,13 @@ export async function documentsFollowBranch(page) {
   await shows(page, 'main', false, 'switched back to main, the source main does not have closed');
   await command(page, 'main', 'Merge Branch', 'Merge', 'rui');
   await shows(page, 'rui', false, 'rui merged in');
+  // (each change said by its command's name, none as another program's, #9544)
+  await page.waitConsole(/^Changed by Merge Branch: .*src\/timer\.vhd/m);
+  const said = (await page.consoleText()).split('\n').map((l) => l.replace(/^\d\d:\d\d:\d\d /, ''));
+  assert.deepEqual(said.filter((l) => /outside Silinx/.test(l)), []);
+  assert.deepEqual(said.filter((l) => /^Changed by /.test(l)).map((l) => [l.split(':')[0], [FSM, TIMER, EXTRA].filter((f) => l.includes(f)).length]),
+    [['Changed by Switch Branch', 3], ['Changed by Switch Branch', 3], ['Changed by Merge Branch', 3]]);
+  assert.ok(said.includes(`${EXTRA} was deleted by Switch Branch: closed.`) && said.includes(`${TIMER} reloaded: changed by Switch Branch.`), said.join('\n'));
   await page.eval(async (f) => {
     const d = window.SilinxApp.S.docs.find((x) => x.path === f && x.editor);
     d.editor.setValue(d.editor.getValue().replace('CARS_S   : integer := 6;', 'CARS_S   : integer := 7;'));
