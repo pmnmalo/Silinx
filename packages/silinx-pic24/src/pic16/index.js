@@ -3,6 +3,7 @@
 
 export { Pic16Cpu } from './cpu.js';
 export { Pic16f877a } from './mcu.js';
+export { Pic16Node } from './node.js';
 export { parseHex, writeHex } from './hex.js';
 export { readConfig } from './config.js';
 export * as device from './device.js';

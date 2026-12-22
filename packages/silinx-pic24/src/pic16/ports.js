@@ -55,6 +55,10 @@ export class Ports {
   override(pin, value) { if (value === undefined) this.overrides.delete(pin); else this.overrides.set(pin, value); this.update(); }
 
   level(pin) { return this.levels.get(pin); }
+  /** Whether PORTB's weak pull-up is on a pin: an input with RBPU 0. */
+  pullsUp({ port, bit }) { return port === 'B' && ((this.mcu.get('TRISB') >> bit) & 1) === 1 && !(this.mcu.get('OPTION_REG') & RBPU); }
+  /** What is on a pin: what the device drives, else what does outside, else the pull-up's 1; null: floating. */
+  value(pin) { return this.driven.get(pin) ?? this.inputs.get(pin) ?? (this.pullsUp(this.byName.get(pin)) ? 1 : null); }
 
   isAnalog(pin) { const i = AN.indexOf(pin); return i >= 0 && ((ANALOG[this.mcu.get('ADCON1') & 15] >> i) & 1) === 1; }
   // (Timer1's oscillator makes RC0 and RC1 inputs that read as 0, section 6.0)
@@ -80,12 +84,11 @@ export class Ports {
 
   /** Every pin again: its output told when it changed, then its level to those who watch it. */
   update() {
-    const t = this.mcu.eventTime, changed = [], pullUps = !(this.mcu.get('OPTION_REG') & RBPU);
+    const t = this.mcu.eventTime, changed = [];
     for (const p of this.pins) {
       const out = this.output(p), was = this.driven.get(p.name);
       if (out !== was) { this.driven.set(p.name, out); for (const fn of this.listeners) fn(p.name, out, t); }
-      const input = (this.mcu.get(`TRIS${p.port}`) >> p.bit) & 1;
-      const level = out ?? this.inputs.get(p.name) ?? (p.port === 'B' && input && pullUps ? 1 : 0);
+      const level = this.value(p.name) ?? 0;
       if (level !== this.levels.get(p.name)) { this.levels.set(p.name, level); changed.push([p.name, level]); }
     }
     for (const [name, level] of changed) {

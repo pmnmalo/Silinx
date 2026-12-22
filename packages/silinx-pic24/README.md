@@ -120,7 +120,12 @@ pic.runTo(1e9);                      // 1 ms
 - the ports with their TRIS, the analog pins (they read as 0), RA4's open drain, PORTB's pull-ups, RB0/INT and the PORTB
   change interrupt;
 - Timer0, Timer1 and Timer2 with their prescalers, postscaler and interrupts, Timer0 and Timer1 on an external clock too;
+- the USART's asynchronous mode on RC6 and RC7: the baud rate generator, 8 or 9 bits, the two-word receive FIFO, the
+  framing and overrun errors, the address detect;
 - the watchdog, its time-out the data sheet's typical one (18 ms; 7 to 33 ms on a real device).
+
+`Pic16Node` is the device for a scheduler: `run(t1, [{ pin, t, value }])` gives back the outputs' changes, each with its
+time, and `messages()` what it had to say.
 
 `Pic16Cpu` is the core alone: with it the peripherals' registers only keep what is written to them.
 
@@ -129,7 +134,7 @@ simulator nor a device. Two things the data sheet does not settle, as they are h
 lets a waiting interrupt in, one more instruction runs before it; and the unknown values after a power-on (the RAM's, W's,
 the ports' latches') are 0.
 
-Not emulated yet: the CCP modules, the ADC, the USART, the MSSP, the data EEPROM's writes, the comparators and their
+Not emulated yet: the CCP modules, the ADC, the USART's synchronous modes, the MSSP, the data EEPROM's writes, the comparators and their
 reference. Left out: the Parallel Slave Port (said when a program turns it on), Timer1's own crystal (its clock is RC1's
 level, given from outside), an external clock's synchronisation delay, the pins' voltages and currents.
 
