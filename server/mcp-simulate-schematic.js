@@ -6,10 +6,17 @@ import { toolError, readProject, viewSourcesOf } from './mcp-util.js';
 
 /** { lines, rows } of a schematic `rel` of the project `name` stepped through `vectors` (inputsOf's, by marker name). */
 export async function simulateSchematicFile(name, rel, cycles, base, inputsOf) {
-  const [{ openSchematic }, { buildLiveSim }, V] = await Promise.all([import('./mcp-schematic.js'), import('../core/schlive.js'), import('../core/values.js')]);
+  const { openSchematic } = await import('./mcp-schematic.js');
   const { doc, modules } = await openSchematic(name, rel);
   const project = await readProject(name);
-  const r = buildLiveSim(doc, { modules, sources: await viewSourcesOf(name, project, false) });
+  return stepSchematic(doc, { modules, sources: await viewSourcesOf(name, project, false) }, cycles, base, inputsOf);
+}
+
+/** { lines, rows, warnings } of the schematic `doc` (a file's, or an HDL module's RTL schematic, #9243) simulated with
+ *  buildLiveSim's options `opts` and stepped through `cycles`. */
+export async function stepSchematic(doc, opts, cycles, base, inputsOf) {
+  const [{ buildLiveSim }, V] = await Promise.all([import('../core/schlive.js'), import('../core/values.js')]);
+  const r = buildLiveSim(doc, opts);
   if (!r.ok) throw toolError(['The schematic cannot be simulated:', ...r.errors.map((e) => `ERROR: ${e}`)].join('\n'));
   const live = r.live;
   const clocks = live.inputs.filter((i) => i.clock), data = live.inputs.filter((i) => !i.clock);

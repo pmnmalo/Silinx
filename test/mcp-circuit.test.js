@@ -265,8 +265,8 @@ test('try_it: a circuit\'s steps, its switches by their labels, its LEDs and tim
   await ok('edit_circuit', { project: 'c', path: 'src/half_adder.circ.json', operations: [{ op: 'add', type: '7400', at: [60, 60] }] });
   assert.equal((await sim([{}])).text, ['try_it: ERROR: U4 (7400) is not powered: its VCC (pin 14) is not on the supply\'s + and its GND (pin 7) is not on the supply\'s −',
     'Correct the errors of the circuit to simulate it.'].join('\n'));
-  assert.equal((await call('try_it', { project: 'c', file: 'src/x.vhd', cycles: [{}] })).text,
-    'try_it: file: \'src/x.vhd\' has no Try it: a drawing (.asm.json, .fsm.json, .sch.json, .circ.json, .regs.json), a part (.silinx-part.json) or a processor\'s program (.asm, .s, .c, .ino, .cpp, .py)');
+  assert.equal((await call('try_it', { project: 'c', file: 'src/x.txt', cycles: [{}] })).text,
+    'try_it: file: \'src/x.txt\' has no Try it: a drawing (.asm.json, .fsm.json, .pn.json, .bool.json, .tt.json, .sch.json, .circ.json, .regs.json), a part (.silinx-part.json), an HDL source (.vhd, .v) or a processor\'s program (.asm, .s, .c, .ino, .cpp, .py)');
 });
 
 test('try_it: a gated ring oscillator says it oscillates; a short while a button is pressed', async () => {

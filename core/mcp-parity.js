@@ -127,7 +127,7 @@ export const MENU_PARITY = {
   'Process > Stop': { view: 'a run stopped: the MCP client cancels its call (notifications/cancelled)' },
   'Tools > ASM State Machine Editor…': ['new_source', 'write_file', 'check_drawing', 'try_it'],
   'Tools > FSM State Diagram Editor…': ['new_source', 'write_file', 'set_fsm outputs', 'set_fsm look', 'set_fsm condition'],
-  'Tools > Boolean Algebra / Karnaugh Map…': ['new_source', 'write_file', 'related_view', 'set_output_logic'],
+  'Tools > Boolean Algebra / Karnaugh Map…': ['new_source', 'write_file', 'related_view', 'set_output_logic', 'try_it'],
   'Tools > Petri Net Editor…': ['new_source', 'write_file', 'try_it'],
   'Tools > RTL Schematic': { view: VIEW },
   'Tools > I/O Pin Planning': ['pin_planning', 'check_constraints'],
