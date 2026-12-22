@@ -2841,7 +2841,9 @@ ISE machine's, `docker` the image in this computer's own Docker (the ISE runner'
 at `/work`, no ssh); without a mode, or with another one, Silinx's (this computer's XC16 and the ISE machine's not looked
 for). The MCP's `toolchain_info` says `built in (#7813)` for Silinx's. The tests of the real compilers run on this
 computer's XC16 when it has one (`xc16.mode` `local`), and on Silinx's XC16 with `SILINX_TEST_COMPILERS=silinx` (but
-those of Microchip's own `.inc` and `.gld`).
+those of Microchip's own `.inc` and `.gld`); those of a new source's program and of the server's build
+(`test/xc16-starters.test.js`, `test/xc16-compile-server.test.js`) on Silinx's XC16 when no other is asked for, so
+they run everywhere.
 
 - The commands are the XC16 C Compiler User's Guide's: `xc16-gcc -mcpu=24FJ1024GB610 -omf=elf -O1 -Wall -o out/<id>.elf
   <sources> -T <install>/support/PIC24F/gld/p24FJ1024GB610.gld -Wl,--heap=512,-Map=out/<id>.map` (the command line

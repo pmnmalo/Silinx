@@ -23,6 +23,10 @@ export function compilersConfig(asked = ASKED) {
 // (is `what` asked for: every compiler by docker or a config.json, XC16 alone by silinx)
 const askedFor = (what, asked) => Boolean(asked) && (asked !== 'silinx' || what === 'XC16');
 
+/** The compilers asked for, XC16 Silinx's when none is (a dependency, node_modules/@silinx/xc16: always there), for a
+ *  test Silinx's XC16 passes too: it runs everywhere, and on Microchip's when that is asked for. */
+export const ASKED_OR_SILINX = ASKED || 'silinx';
+
 /** A test's skip: false when the compiler (detectXc16's, detectArmGcc's `tool`) is there or was asked for. */
 export const skipWithout = (tool, what, asked = ASKED) => (tool.available || askedFor(what, asked) ? false : `no ${what} here (${tool.reason})`);
 
