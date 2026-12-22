@@ -14,7 +14,7 @@ import {
   BIT, BOOL, CHAR, ElabError, INT, PHYS, REAL, STR, TIME, charConst, constOf, ctxSize, defaultValue, diag, elabType,
   enumChar, evalRange, fold, isConstNode, locNode, newSignal, packageScope, probeCtx, scalarBounds, stdTypeName, strVec, vecT, vsize,
 } from './elaborate.js';
-import { bindBuiltin, bindCall, bindVlogCall, compareStrings, positional, stringOf, svMethod } from './elab-call.js';
+import { bindBuiltin, bindCall, bindVlogCall, compareStrings, ownVector, positional, stringOf, svMethod } from './elab-call.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 export { BUILTIN_SUBPROGRAMS, TEXTIO_PROCS, aggregateParamType, bindTextio, boundFunction, checkCallNesting, pickOverload, positional } from './elab-call.js';
 
@@ -259,10 +259,7 @@ function bindExpr0(E, e, expect, loc) {
       const sn = stdTypeName(e.type);
       let t = te && te.kind === 'type' ? te.t : null;
       // unsigned'(0 => x) / std_logic_vector'(a, b): the aggregate's own length gives the width
-      if (!t && sn && e.expr.op === 'aggregate' && e.expr.items.length && e.expr.items.every(i => !i.choices || i.choices.every(c => c && c.op === 'int'))) {
-        const n = Math.max(e.expr.items.length, ...e.expr.items.flatMap(i => (i.choices || []).map(c => Number(c.value) + 1)));
-        t = vecT(n, !!sn.signed);
-      }
+      if (!t && sn?.kind === 'logic' && e.expr.op === 'aggregate') t = ownVector(E, e.expr.items, !!sn.signed, loc);
       let inner = bindExpr(E, e.expr, t || expect, loc);
       if (sn && sn.kind === 'logic' && inner.t.kind === 'str') inner = strAsLogic(inner, { t: vecT(1) });
       // (std_logic_vector'(…) / bit_vector'(…) carry their type mark: overloads on the type, #72)
