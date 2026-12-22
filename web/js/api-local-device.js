@@ -11,7 +11,7 @@ import { benchConstraintsPaths, benchFpgaModel, benchFpgaNodes } from '../../cor
 import { listedFiles, nodeConstraints, nodeDevice, nodeProject, nodeRefusal } from '../../core/bench-fpga-project.js';
 import { deviceLibraryFiles, withLibraryFiles } from '../../core/library-hdl.js';
 import { nodeConstraintsPath } from '../../core/bench-constraints.js';
-import { baseLang, relInNode } from '../../core/bench-layout.js';
+import { relInNode } from '../../core/bench-layout.js';
 import { buildRecord, buildRecordPath, fpgaBuildSources } from '../../core/bench-plan.js';
 import { textHashes } from '../../core/bench-plan-read.js';
 import { iseOnlyDevice, iseOnlyMessage } from '../../core/family-profile.js';
@@ -50,18 +50,6 @@ async function portsOf(node, sources) {
   const d = elaborate(compile([...primitiveSources(design), ...design]), node.module);
   if (!d.top) throw new Error(`the module '${node.module}' does not elaborate: ${(d.diags || []).find((x) => x.severity === 'error')?.message || 'it has errors'}`);
   return d.top.ports.map(ucfPort);
-}
-
-// a Zynq node's PL top with its PS–PL register map (#4688), as the local server writes it: { file, top, lang, text } or null
-async function psMapTop(node, files, ports) {
-  if (!node.psMap) return null;
-  const [{ readRegmap }, { zynqPlTop }] = await Promise.all([import('../../core/regmap.js'), import('../../core/zynq-pl-top.js')]);
-  const r = readRegmap(files[node.psMap] ?? '');
-  if (r.error) throw new Error(`${node.psMap}: ${r.error}`);
-  const lang = baseLang(node) === 'verilog' ? 'verilog' : 'vhdl';
-  const t = zynqPlTop({ module: { name: node.module, ports: await ports() }, map: r.regmap, pins: node.pins || {}, lang, fixedIo: false });
-  if (t.errors.length) throw new Error(`${node.id}: ${t.errors.join('; ')}`);
-  return { file: `${node.id}/${t.file}`, top: t.top, lang, text: t.code };
 }
 
 /**
@@ -126,12 +114,15 @@ export async function implementOne({ name, p, paths, steps, push, signal, source
   for (const m of listed.missing) push(`WARNING: ${node.id}: its module ${m} (its Modules) is no module of the Library (lib/)`);
   if (listed.files.length) push(`${node.id}: its Library modules: ${lib.files.join(', ')}`);
   for (const l of lib.lines) push(l);
-  const plain = withLibraryFiles(nodeProject(p.json, node, c.path, listed.files), lib.made), ps = await psMapTop(node, p.files, ports);
+  const plain = withLibraryFiles(nodeProject(p.json, node, c.path, listed.files), lib.made);
+  // (a Zynq node's PL top, #4688, #9245, as the local server's)
+  const ps = node.psMap || node.psEmio ? await (await import('../../core/zynq-pl-build.js')).nodePlTop(node, { ports, read: async (f) => p.files[f] ?? '' }) : null;
   if (ps) files[ps.file] = ps.text;
+  if (ps?.constraints) files[c.path] += ps.constraints;
   const project = ps ? { ...plain, top: ps.top, files: [...plain.files, { path: ps.file, lang: ps.lang, role: 'design' }] } : plain;
   const dir = nodeBuildDir(node.id);
   push(`${node.id}: its module ${node.module} on ${node.board}${node.variant ? ` (${node.variant})` : ''}, its constraints ${c.path}${c.own ? '' : ' from its pins'}, built in ${dir}/.`);
-  if (ps) push(`${node.id}: its PL's top ${ps.top} (${ps.file}), written by Silinx: the PS7, its M_AXI_GP0 on the registers of ${node.psMap}, and ${node.module}.`);
+  if (ps) push(ps.said);
   // (its build of before gone: a failure leaves no bitstream)
   const b = buildOf(name), fold = folder();
   for (const k of Object.keys(b.files)) if (k.startsWith(`${dir}/`)) delete b.files[k];

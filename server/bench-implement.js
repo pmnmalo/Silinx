@@ -19,9 +19,7 @@ import { fpgaBuildSources } from '../core/bench-plan.js';
 import { nodeConstraintsPath } from '../core/bench-constraints.js';
 import { constraintsTexts } from './bench-constraints.js';
 import { takeBuildRecord, writeBuildRecord } from './bench-plan.js';
-import { readRegmap } from '../core/regmap.js';
-import { zynqPlTop } from '../core/zynq-pl-top.js';
-import { baseLang } from '../core/bench-layout.js';
+import { nodePlTop } from '../core/zynq-pl-build.js';
 import { readOwn } from './own-files.js';
 import { benchTexts } from './bench-texts.js';
 import { deviceLibraryFiles, withLibraryFiles } from '../core/library-hdl.js';
@@ -78,21 +76,6 @@ async function portsOf(name, pj, node) {
   return d.top.ports.map(ucfPort);
 }
 
-// a Zynq node's PL top with its PS–PL register map (#4688, core/zynq-ps-map.js): the top Silinx writes (the PS7, its M_AXI_GP0 on
-// the map's AXI4-Lite slave, the module; its PS's fixed IO left out, the Silinx toolchain's), written into the node's build
-// folder and built in place of its module: { file, top, lang }; null with no map; an error the map's or the wiring's
-async function psMapTop(name, pj, node, dir) {
-  if (!node.psMap) return null;
-  const r = readRegmap(await P.readFile(name, node.psMap).catch(() => ''));
-  if (r.error) throw new Error(`${node.psMap}: ${r.error}`);
-  const lang = baseLang(node) === 'verilog' ? 'verilog' : 'vhdl';
-  const t = zynqPlTop({ module: { name: node.module, ports: await portsOf(name, pj, node) }, map: r.regmap, pins: node.pins || {}, lang, fixedIo: false });
-  if (t.errors.length) throw new Error(`${node.id}: ${t.errors.join('; ')}`);
-  const file = `${node.id}/${t.file}`;
-  await fs.writeFile(P.safeJoin(dir, file), t.code);
-  return { file, top: t.top, lang };
-}
-
 // one node made ready in its folder (the project's files copied, its constraints written) and implemented
 export async function implementOne(job, name, pj, node, steps) {
   const why = nodeRefusal(node);
@@ -122,10 +105,15 @@ export async function implementOne(job, name, pj, node, steps) {
   for (const m of listed.missing) job.log(`WARNING: ${node.id}: its module ${m} (its Modules) is no module of the Library (lib/)`);
   if (listed.files.length) job.log(`${node.id}: its Library modules: ${lib.files.join(', ')}`);
   for (const l of lib.lines) job.log(l);
-  const plain = withLibraryFiles(nodeProject(pj, node, c.path, listed.files), lib.made), ps = await psMapTop(name, pj, node, dir);
+  const plain = withLibraryFiles(nodeProject(pj, node, c.path, listed.files), lib.made);
+  // (a Zynq node's PL top, with its register map or its PS's EMIO lines, #4688, #9245: written in its build folder, the
+  // lines' pins added to the constraints file's copy there)
+  const ps = await nodePlTop(node, { ports: () => portsOf(name, pj, node), read: f => P.readFile(name, f).catch(() => '') });
+  if (ps) await fs.writeFile(P.safeJoin(dir, ps.file), ps.text);
+  if (ps?.constraints) await fs.appendFile(P.safeJoin(dir, c.path), ps.constraints);
   const project = ps ? { ...plain, top: ps.top, files: [...plain.files, { path: ps.file, lang: ps.lang, role: 'design' }] } : plain;
   job.log(`${node.id}: its module ${node.module} on ${node.board}${node.variant ? ` (${node.variant})` : ''}, its constraints ${c.path}${c.own ? '' : ' from its pins'}, built in build/nodes/${node.id}/.`);
-  if (ps) job.log(`${node.id}: its PL's top ${ps.top} (${ps.file}), written by Silinx: the PS7, its M_AXI_GP0 on the registers of ${node.psMap}, and ${node.module}.`);
+  if (ps) job.log(ps.said);
   const out = await runOpenImplementation(job, { project, projectDir: dir, steps: openSteps(steps, { family: openFamilyOf(deviceFamily(project.device)) }) });
   if (record) await writeBuildRecord(name, node, record);
   return out;

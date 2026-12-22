@@ -2,14 +2,20 @@
 // A Zynq node's PS–PL register map (#4688, part 2b): `psMap`, an AXI4-Lite register map (core/regmap.js, bus 'axi') of the
 // node's folder, whose registers its module and its PS's program share. With one, the node's PL is built from Silinx's
 // top (core/zynq-pl-top.js: the PS7, its M_AXI_GP0 bridged to the map's slave, the module) in place of its module alone
-// (server/bench-implement.js); its PS's program includes the map's header (the editor's Header, ps/<name>.h). Its place,
-// its checks and its description here. Isomorphic module (browser + Node).
+// (core/zynq-pl-build.js); its PS's program includes the map's header (the editor's Header, ps/<name>.h). Its place,
+// its checks and its description here. And the PS's GPIO over EMIO (#9245): `psEmio`, { line: pin }, lines of the GPIO's
+// banks 2 (0 to 31) and 3 (32 to 63) on pins of the board named as its description names them ({ 0: 'led[0]', 1: 'sw[0]' }),
+// which gives each its direction (an LED's an output, a switch's an input, a header's both ways); the PL's top brings
+// them out. A node with a map or EMIO lines is built from that top. Isomorphic module (browser + Node).
 import { relInNode, relPathError } from './bench-layout.js';
 import { isRegmapFile, readRegmap } from './regmap.js';
 import { psOfBoard, psNodeRoot } from './zynq-ps.js';
+import { resolveBoard } from './devices.js';
 
-/** The top Silinx builds for a node with a map: its module's, `<module>_zynq`. */
+/** The top Silinx builds for a node with a map or EMIO lines: its module's, `<module>_zynq`. */
 export const psTopName = (module) => `${module}_zynq`;
+/** The top the FPGA node `n` is built from, its bitstream's name: Silinx's with a map or EMIO lines, else its module. */
+export const builtTopName = (n) => (n.psMap || Object.keys(n.psEmio ?? {}).length ? psTopName(n.module) : n.module);
 
 /** Why `path` cannot be node `id`'s PS–PL map (a .regs.json of its folder; a single device project's, `id` null, the project's), or null. */
 export function psMapError(path, id) {
@@ -38,3 +44,70 @@ export function psMapProblems(n, files = null, texts = null) {
 
 /** Node `n`'s PS–PL map in a few words (describeSystem's), or null. */
 export const psMapSummary = (n) => (n?.psMap ? `its PL built as ${psTopName(n.module ?? 'top')}: the PS7, its M_AXI_GP0 on the registers of ${n.psMap}, and ${n.module ?? 'its module'}` : null);
+
+// ---- the PS's GPIO over EMIO (#9245)
+
+/** A Zynq FPGA node's PS, a node of the run of its own (#4689): its name. */
+export const psNodeId = (id) => `${id}_ps`;
+/** The PS's node's pin of its EMIO line `line`, the PL's top's port's name (core/zynq-pl-top.js). */
+export const emioPin = (line) => `emio_${line}`;
+
+// a board's pin by its name in its description, led[0] (led<0>, LED[0]; its name alone when it has one pin): { name,
+// dir, loc, res, idx }, or { error }
+function boardPin(r, boardId, text) {
+  const m = /^(\w+?)(?:\[(\d+)\]|<(\d+)>)?$/.exec(String(text ?? '').trim());
+  const res = m && r.resources.find((x) => x.name.toLowerCase() === m[1].toLowerCase()), i = m?.[2] ?? m?.[3];
+  const loc = res && (i != null || res.pins.length === 1) ? res.pins[Number(i ?? 0)] : null;
+  if (!loc) return { error: `on ${text}, no pin of the ${boardId}${res ? ` (its ${res.name}: ${res.name}[0] to ${res.name}[${res.pins.length - 1}])` : ''}` };
+  if (res.group === 'Clock') return { error: `on ${text}, a clock of the ${boardId}` };
+  return { name: res.pins.length === 1 ? res.name : `${res.name}[${Number(i)}]`, dir: res.dir, loc: String(loc).toUpperCase(), res, idx: Number(i ?? 0) };
+}
+
+/** The EMIO lines `emio` ({ line: pin }) on the board `board` (its variant `variant`): { lines: [{ line, name, dir, loc, res,
+ *  idx }] in their order (those with no problem), errors: [text] }. */
+export function emioLines(emio, board, variant) {
+  const entries = Object.entries(emio ?? {}), lines = [], errors = [];
+  if (!entries.length) return { lines, errors };
+  if (!psOfBoard(board, variant)) return { lines, errors: [`the board ${board ?? '(none)'} has no processing system (its PS's EMIO lines)`] };
+  const r = resolveBoard(board, { variant });
+  for (const [k, text] of entries) {
+    const line = /^\d+$/.test(k) ? Number(k) : NaN;
+    if (!(line <= 63)) { errors.push(`the PS's EMIO line ${k} is not one of its GPIO's 0 to 63`); continue; }
+    const p = boardPin(r, board, text);
+    if (p.error) { errors.push(`the PS's EMIO line ${line} is ${p.error}`); continue; }
+    const other = lines.find((x) => x.loc === p.loc);
+    if (other) errors.push(`the PS's EMIO lines ${other.line} and ${line} are both on ${p.name}`);
+    else lines.push({ line, ...p });
+  }
+  return { lines: lines.sort((a, b) => a.line - b.line), errors };
+}
+
+/** The FPGA node `n`'s EMIO lines (emioLines' lines; none on a board with no PS). */
+export const nodeEmio = (n) => emioLines(n?.psEmio, n?.board, n?.variant).lines;
+
+/** An edit's `psEmio` ({ line: pin }) merged into `was`, a line null or '' removed, null them all: { emio } (each pin by
+ *  its board's name) or { error }. */
+export function editEmio(was, edit, board, variant) {
+  if (edit != null && edit !== '' && (typeof edit !== 'object' || Array.isArray(edit))) return { error: "its PS's EMIO lines are { line: pin }, as { \"0\": \"led[0]\", \"1\": \"sw[0]\" }" };
+  const next = edit ? { ...(was ?? {}), ...edit } : {};
+  for (const k of Object.keys(next)) if (next[k] == null || next[k] === '') delete next[k];
+  const r = emioLines(next, board, variant);
+  return r.errors.length ? { error: r.errors.join('; ') } : { emio: Object.fromEntries(r.lines.map((x) => [x.line, x.name])) };
+}
+
+/** The EMIO problems of FPGA node `n` (its `psEmio`), each a sentence: emioLines', and a line on a pin one of its module's
+ *  ports is on (its `pins`). */
+export function psEmioProblems(n) {
+  const r = emioLines(n?.psEmio, n?.board, n?.variant), ports = Object.entries(n?.pins ?? {});
+  const taken = r.lines.flatMap((x) => ports.filter(([, loc]) => String(loc).toUpperCase() === x.loc).map(([p]) => `the PS's EMIO line ${x.line} is on ${x.name} (pin ${x.loc}), where its module's port ${p} is`));
+  return [...r.errors, ...taken].map((e) => `${n.id}: ${e}`);
+}
+
+const DIR_TEXT = { in: 'an input', out: 'an output', inout: 'both ways' };
+/** Node `n`'s EMIO lines in a few words (describeSystem's), or null. */
+export function psEmioSummary(n) {
+  const lines = nodeEmio(n);
+  if (!lines.length) return null;
+  const said = `its PS's GPIO over EMIO: ${lines.map((x) => `line ${x.line} on ${x.name} (${DIR_TEXT[x.dir]})`).join(', ')}`;
+  return n.psMap ? said : `its PL built as ${psTopName(n.module ?? 'top')}: the PS7 and ${n.module ?? 'its module'}; ${said}`;
+}

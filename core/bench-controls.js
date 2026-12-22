@@ -101,8 +101,11 @@ export function controlSteps(boards, controls, end) {
     const io = fpgaControl(b, c, i);
     if (io) { if (!(t >= 0) || t > end) throw new Error(`controls[${i}]: at_ns from 0 to the run's time`); return { t, b, ...io }; }
     const m = /^([a-z_]+?)(\d+)$/i.exec(String(c.control ?? ''));
+    // (one on its PS's EMIO line, no port of its module, #9245)
+    const own = m && b.inputs.find(y => y.node && y.res === m[1].toLowerCase() && y.idx === Number(m[2]));
+    if (own && t >= 0 && t <= end) return { t, b, pin: own.pin, on: !!c.on };
     const x = m && b.wiring.bits.find(y => y.res.name === m[1].toLowerCase() && y.idx === Number(m[2]));
-    if (!x || !b.inputs.some(i2 => i2.pin === pinOf(x))) throw new Error(`controls[${i}]: no switch or button '${c.control}' of ${b.id}'s board linked to its module (${b.inputs.map(i2 => `${i2.res}${i2.idx}`).join(', ') || 'none'})`);
+    if (!own && (!x || !b.inputs.some(i2 => i2.pin === pinOf(x)))) throw new Error(`controls[${i}]: no switch or button '${c.control}' of ${b.id}'s board linked to its module (${b.inputs.map(i2 => `${i2.res}${i2.idx}`).join(', ') || 'none'})`);
     if (!(t >= 0) || t > end) throw new Error(`controls[${i}]: at_ns from 0 to the run's time`);
     return { t, b, pin: pinOf(x), on: !!c.on };
   }).sort((a, b) => a.t - b.t);

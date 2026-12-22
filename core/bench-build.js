@@ -21,6 +21,7 @@ import { adcPins, analogPin } from './bench-analog.js';
 import { nodePs } from './zynq-ps-clocks.js';
 import { mqttRefusal, isRp2040C } from './bench-plan.js';
 import { psPlPlan } from './bench-ps-pl.js';
+import { nodeEmio } from './zynq-ps-map.js';
 import { usbSerialPlan, usbSimNode } from './bench-usb-serial.js';
 import { realPlan } from './bench-real.js';
 import { nodeKind, nodeKindOf, createNode, psNodeId } from './bench-kinds.js';
@@ -87,8 +88,9 @@ const FIRMWARE_OF = { pic24: 'firmware: a .hex of the project (XC16\'s)', rp2040
  * latency }], idle: [{ node, pin, value, held }] (held: a GPIO
  * input held at 0, its link cut, #5581), usb: [usbSerialOf's] (a board's USB serial port, core/bench-usb-serial.js, #5885), ps: [{ id, node, program, pl }] (a Zynq FPGA node's PS and its program, #4689;
  * pl: its PS–PL registers, { regs, fclkHz }, when its map is read, `psMaps`: { id: its psMap's register map }, its
- * registers' wires the plan's, core/bench-ps-pl.js), real: [{ id, link, baud, frame, unjoined: [pin] }] (a real board,
- * core/bench-real.js, #9248; unjoined: its pins a circuit wires, which do not reach it), errors: [text] }
+ * registers' wires the plan's, core/bench-ps-pl.js; emio: its GPIO's lines over EMIO, [{ line, dir }], #9245), real:
+ * [{ id, link, baud, frame, unjoined: [pin] }] (a real board, core/bench-real.js, #9248; unjoined: its pins a circuit
+ * wires, which do not reach it), errors: [text] }
  * (`ports`: { module: [{ name, dir, width }] }; `circuits`: { id: its circuit, read }). An error: the System cannot be
  * simulated (a node with no module, no clock, no firmware, no circuit; a circuit's board that names no node).
  */
@@ -100,7 +102,10 @@ export function systemPlan(sys, { ports = {}, circuits = {}, psMaps = {} } = {})
     if (n.real) { const r = realPlan(sys, n); if (r.error) errors.push(r.error); else real.push({ ...r, unjoined: [] }); continue; }
     if (n.kind === 'fpga') {
       // (its PS, a Zynq board's with a program, #4689)
-      if (n.ps && nodePs(n)) ps.push({ id: psNodeId(n.id), node: n.id, program: n.ps });
+      if (n.ps && nodePs(n)) {
+        const emio = nodeEmio(n).map(({ line, dir }) => ({ line, dir }));   // (its GPIO's lines over EMIO, #9245)
+        ps.push({ id: psNodeId(n.id), node: n.id, program: n.ps, ...(emio.length ? { emio } : {}) });
+      }
       if (!n.module) { errors.push(`${n.id}: no top module (Set as Top Module on one of its modules)`); continue; }
       // (a module with no clock, combinational, run at its board's clock's steps, #7808)
       let clock = fpgaClock(n, ports[n.module] || [], { virtual: true });

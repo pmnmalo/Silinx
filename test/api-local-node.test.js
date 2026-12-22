@@ -142,3 +142,20 @@ test('#7837 a Library drawing listed by a Verilog device: built in Verilog, its 
   assert.deepEqual(project.files.filter((f) => f.path.startsWith('lib/')).map((f) => [f.path, f.lang]), [['lib/uart_rx.vhd', 'vhdl'], ['lib/sevenseg.vhd', 'vhdl'], ['lib/det1011.v', 'verilog']]);
   assert.equal(await P.readFile('tw', 'lib/det1011.vhd'), vhd);
 });
+
+test('#9245 a Zynq device with its PS\'s EMIO lines in the browser edition: built from Silinx\'s top, the lines\' pins in its build\'s constraints, as the local server builds it', async () => {
+  await P.createProject({ name: 'zy', template: 'uart-zynq' });
+  const bench = JSON.parse(await P.readFile('zy', 'bench.circ.json'));
+  bench.parts.find((p) => p.id === 'F1').psEmio = { 0: 'led6_rgb[0]', 1: 'sw[3]' };
+  await P.writeFile('zy', 'bench.circ.json', JSON.stringify(bench, null, 1));
+  const s = setup(), j = await s.done((await s.implement('zy', { node: 'zybo' })).job);
+  assert.equal(j.status, 'ok', j.lines.join('\n'));
+  assert.equal(j.lines[1], "zybo: its PL's top leds_zynq (zybo/leds_zynq.vhd), written by Silinx: the PS7, its GPIO's EMIO 0 on led6_rgb[0], 1 on sw[3], and leds.");
+  const { project, files } = s.runs[0], xdc = await P.readFile('zy', 'zybo/leds.xdc');
+  assert.equal(project.top, 'leds_zynq');
+  assert.ok(project.files.some((f) => f.path === 'zybo/leds_zynq.vhd') && /emio_0\s*:\s*out\s+STD_LOGIC/.test(files['zybo/leds_zynq.vhd']), files['zybo/leds_zynq.vhd']);
+  assert.ok(files['zybo/leds.xdc'].startsWith(xdc));
+  assert.deepEqual(files['zybo/leds.xdc'].slice(xdc.length).split('\n').filter((l) => /^set_property/.test(l)),
+    ['set_property -dict { PACKAGE_PIN V16 IOSTANDARD LVCMOS33 } [get_ports {emio_0}]', 'set_property -dict { PACKAGE_PIN T16 IOSTANDARD LVCMOS33 } [get_ports {emio_1}]']);
+  assert.ok('build/nodes/zybo/build/leds_zynq.bit' in s.builds.get('zy').files);
+});

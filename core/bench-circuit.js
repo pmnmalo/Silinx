@@ -3,11 +3,13 @@
 // are the System's nodes their labels name (a board labelled `uno` is the node uno; no label: its id). Each pin of a
 // board the circuit wires to something is a pin of that node: an Arduino's its board's pin (D2; SDA and SCL its A4 and A5),
 // both ways (an AVR's pin is an input or an output as its program says); an FPGA board's the port of its node's module on
-// that package pin (its UCF's), the way the port goes (an output drives the circuit, an input reads it). One resolution
+// that package pin (its UCF's), the way the port goes (an output drives the circuit, an input reads it), else its Zynq's PS's
+// EMIO line there (#9245: the PS's node's pin, `<id>_ps`'s emio_<line>, both ways on a header). One resolution
 // for the System's check (core/bench-check-circuit.js) and its plan (core/bench-build.js). Isomorphic module.
 import { partDefOf } from './circuit-parts.js';
 import { circuitNets, netSupply } from './circuit-net.js';
 import { mcuBoard } from './bench-doc.js';
+import { emioPin, nodeEmio, psNodeId } from './zynq-ps-map.js';
 
 const lc = (s) => String(s).toLowerCase();
 // (the parts that only read a net: an oscilloscope, a voltmeter, a logic probe)
@@ -47,16 +49,21 @@ export function circuitNodePins(sys, n, m, { ports = null } = {}) {
       continue;
     }
     boards.push({ part: p.id, title: d.title, node: T.id });
+    const emio = nodeEmio(T);   // (its PS's GPIO lines over EMIO, #9245)
     const ps = ports && T.kind === 'fpga' ? Object.entries(ports).find(([k]) => lc(k) === lc(T.module ?? ''))?.[1] ?? null : null;
     for (const q0 of d.pins.filter((x) => chip || x.dir === 'board')) {
       const q = chip ? { ...q0, loc: q0.name } : q0;
       const net = nets.nets[nets.pinNet.get(`${p.id}.${q.n}`)];
       if (!net || (!net.wires.length && !net.pins.some((x) => x.part !== p.id))) continue;   // (wired to nothing: not the System's)
       const pin = { name: `${p.id}:${q.name}`, part: p.id, n: q.n, pin: q.name, node: T.id, volts: q.volts ?? null, net: nets.pinNet.get(`${p.id}.${q.n}`) };
+      // (the port of the node's module on that package pin, as its UCF says: led<0>, the scheduler's led[0]; else its PS's EMIO line)
+      const at = String(q.loc).toUpperCase(), key = Object.keys(T.pins || {}).find((k) => String(T.pins[k]).toUpperCase() === at);
+      const line = key == null ? emio.find((x) => x.loc === at) : null;
       if (mcu) Object.assign(pin, { nodePin: String(q.as ?? q.name).toUpperCase(), to: 'both' });
-      else {
-        // (the port of the node's module on that package pin, as its UCF says: led<0>, the scheduler's led[0])
-        const key = Object.keys(T.pins || {}).find((k) => String(T.pins[k]).toUpperCase() === String(q.loc).toUpperCase());
+      else if (line) {
+        if (!T.ps) { warn(`${n.id}: ${p.id} ${q.name} (pin ${q.loc}) is ${T.id}'s PS's EMIO line ${line.line}, but it has no PS program: not simulated`); continue; }
+        Object.assign(pin, { node: psNodeId(T.id), nodePin: emioPin(line.line), port: `EMIO line ${line.line}`, loc: q.loc, to: { in: 'node', out: 'circuit', inout: 'both' }[line.dir] });
+      } else {
         if (key == null) { warn(`${n.id}: ${p.id} ${q.name} (pin ${q.loc}) is wired in the circuit, but no port of ${T.id}'s module is on that pin`); continue; }
         const { base, bit } = portBase(key), def = ps?.find((x) => lc(x.name) === lc(base));
         if (ps && !def) { warn(`${n.id}: ${p.id} ${q.name} is ${T.id}'s ${key} (pin ${q.loc}), no port of ${T.module}`); continue; }
@@ -69,7 +76,7 @@ export function circuitNodePins(sys, n, m, { ports = null } = {}) {
       if (q.onboard && pin.to === 'node') Object.assign(pin, { to: 'read', board: true });
       else if (pin.to !== 'circuit' && readsOnly(net, p.id, q.n)) Object.assign(pin, { to: 'read', ...(mcu ? { own: true } : {}) });
       // (a node's pin once: an Uno's SDA is its A4)
-      const k = `${T.id}.${pin.nodePin}`;
+      const k = `${pin.node}.${pin.nodePin}`;
       if (seen.has(k)) continue;
       seen.add(k);
       pins.push(pin);

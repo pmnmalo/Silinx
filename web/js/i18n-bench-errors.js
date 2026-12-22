@@ -75,6 +75,8 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
   [/^circuit ([A-Za-z]\w*) is not run: its boards? (.+) (?:are|is) not run$/, (m, id, l) => `o circuito ${id} não corre: ${l.includes(', ') ? `as suas placas ${l} não correm` : `a sua placa ${l} não corre`}`],
   [/^link (\S+): ([A-Za-z]\w*) is not run, its end (\S+) (is the terminal (\S+) here \((\d+) baud, (\S+)\)|is held at 0: its inputs? (.+)|is left open)$/,
     (m, l, far, end, w, id, baud, frame, pins) => `ligação ${l}: ${far} não corre, o seu extremo ${end} ${id ? `é aqui o terminal ${id} (${baud} baud, ${frame})` : pins ? `fica a 0: ${pins.includes(', ') ? 'as suas entradas' : 'a sua entrada'} ${pins}` : 'fica em aberto'}`],
+  [/^([A-Za-z]\w*): (\S+) (\S+) \(pin (\S+)\) is ([A-Za-z]\w*)'s PS's EMIO line (\d+), but it has no PS program: not simulated$/,
+    '$1: $2 $3 (pino $4) é a linha EMIO $6 do PS de $5, mas este não tem programa do PS: não é simulada'],
   [/^([A-Za-z]\w*): (\S+) (\S+) \(pin (\S+)\) is wired in the circuit, but no port of ([A-Za-z]\w*)'s module is on that pin$/,
     "$1: $2 $3 (pino $4) está ligado no circuito, mas nenhum porto do módulo de $5 está nesse pino"],
   [/^([A-Za-z]\w*): (\S+) (\S+) is ([A-Za-z]\w*)'s (\S+) \(pin (\S+)\), no port of (\S+)$/, '$1: $2 $3 é o $5 de $4 (pino $6), nenhum porto de $7'],

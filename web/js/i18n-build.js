@@ -21,7 +21,7 @@ const PROGRAMMERS = { 'over JTAG': 'por JTAG', 'by avrdude (arduino-cli upload)'
   'by its .uf2, copied by hand to its RPI-RP2 drive': 'pelo seu .uf2, copiado à mão para a sua unidade RPI-RP2' };
 // (a field of the device's description, as `its board changed since its last build` names it)
 const FIELD = { kind: 'o seu tipo', board: 'a sua placa', variant: 'a sua variante', module: 'o seu módulo', constraints: 'o seu ficheiro de restrições',
-  firmware: 'o seu firmware', runtime: 'o seu Python', lang: 'a sua linguagem' };
+  firmware: 'o seu firmware', runtime: 'o seu Python', lang: 'a sua linguagem', 'PS–PL register map': 'o seu mapa de registos PS–PL', "PS's EMIO lines": 'as linhas EMIO do seu PS' };
 const MEMORY = { Flash: 'Flash', 'File system': 'Sistema de ficheiros' }, UNIT = { bytes: 'bytes', 'program words': 'palavras de programa' };
 const words = o => Object.keys(o).map(k => k.replace(/[()\\.]/g, '\\$&')).join('|');
 
@@ -40,6 +40,8 @@ const tool = e => (e === 'no message' ? 'sem mensagem' : e);   // (a tool's own 
 // (a register of a register map, or its strobe; the reasons after the first)
 const regOf = (map, r, strobe) => `${strobe ? 'o strobe de ' : ''}${r} do mapa de registos ${map}`;
 const more = rest => (rest ? `; ${t(rest.slice(2))}` : '');
+// (a Zynq's EMIO lines on its board's pins: 0 on led[0], 1 on sw[0])
+const emioOn = l => l.replace(/(\d+) on (\S+?)(?=,|$)/g, '$1 em $2');
 const list = l => (l ? ` (${l})` : '');
 
 export const BUILD_PT = {
@@ -158,7 +160,7 @@ export const BUILD_PT_PATTERNS = [
   [/^path escapes project$/, 'o caminho sai do projeto'],
   [/^cancelled by user$/, 'cancelado pelo utilizador'],
   // why one failed: its device named before, the reason one of those below or of the dictionary's
-  [/^([A-Za-z]\w*): ((?:the )?Silinx toolchain [\s\S]+|the \S+ \(.+, an experimental family\) [\s\S]+|the (?:module|register map) [\s\S]+|an FPGA node with [\s\S]+|no FPGA board '[\s\S]+|\w+'s \w+ is [\s\S]+|'.*' is not a node's id: [\s\S]+|\S+: not a register map[\s\S]*)$/,
+  [/^([A-Za-z]\w*): ((?:the )?Silinx toolchain [\s\S]+|the \S+ \(.+, an experimental family\) [\s\S]+|the (?:module|register map) [\s\S]+|the PS's EMIO lines? [\s\S]+|the board \S+ has no processing system[\s\S]*|\w+'s port \S+ has the name of [\s\S]+|an FPGA node with [\s\S]+|no FPGA board '[\s\S]+|\w+'s \w+ is [\s\S]+|'.*' is not a node's id: [\s\S]+|\S+: not a register map[\s\S]*)$/,
     (m, id, e) => `${id}: ${t(e)}`],
   [/^'(.*)' is not a node's id: a letter, then letters, digits and _$/, "'$1' não é um nome de dispositivo: uma letra, depois letras, algarismos e _"],
   [/^(\S+): only an FPGA node is implemented on a board$/, '$1: só uma FPGA é implementada numa placa'],
@@ -173,9 +175,21 @@ export const BUILD_PT_PATTERNS = [
     (m, mod, p, d, map, r, st, w, rest) => `${p} de ${mod} é uma ${d === 'input' ? 'entrada' : 'saída'}: ${regOf(map, r, st)} é ${w[0] === 'w' ? 'escrito pelo PS, uma entrada' : 'lido pelo PS, uma saída'} do módulo${more(rest)}`],
   [/^(\w+)'s (\w+) is (\d+) bit\(s\), the register map (\S+)'s (\w+)('s strobe)? (\d+)((?:; [\s\S]+)?)$/,
     (m, mod, p, w, map, r, st, n, rest) => `${p} de ${mod} tem ${w} bit(s), ${regOf(map, r, st)} ${n}${more(rest)}`],
+  // (its PS's GPIO lines over EMIO, #9245: core/zynq-ps-map.js, core/zynq-pl-top.js; Check Bench's and an edit's too)
+  [/^the PS's EMIO line (\S+) is not one of its GPIO's 0 to 63((?:; [\s\S]+)?)$/, (m, l, rest) => `a linha EMIO ${l} do PS não é uma das do seu GPIO, 0 a 63${more(rest)}`],
+  [/^the PS's EMIO line (\d+) is on ([^;]+), no pin of the ([^\s;]+)(?: \(its (\w+): (\S+) to (\S+)\))?((?:; [\s\S]+)?)$/,
+    (m, l, p, b, r, from, to, rest) => `a linha EMIO ${l} do PS está em ${p}, que não é um pino da ${b}${r ? ` (os seus ${r}: ${from} a ${to})` : ''}${more(rest)}`],
+  [/^the PS's EMIO line (\d+) is on ([^;]+), a clock of the ([^\s;]+)((?:; [\s\S]+)?)$/, (m, l, p, b, rest) => `a linha EMIO ${l} do PS está em ${p}, um relógio da ${b}${more(rest)}`],
+  [/^the PS's EMIO lines (\d+) and (\d+) are both on ([^\s;]+)((?:; [\s\S]+)?)$/, (m, a, b, p, rest) => `as linhas EMIO ${a} e ${b} do PS estão ambas em ${p}${more(rest)}`],
+  [/^the PS's EMIO line (\d+) is on (\S+) \(pin (\S+)\), where its module's port (\S+) is((?:; [\s\S]+)?)$/,
+    (m, l, p, loc, port, rest) => `a linha EMIO ${l} do PS está em ${p} (pino ${loc}), onde está o porto ${port} do seu módulo${more(rest)}`],
+  [/^the board (\S+) has no processing system \(its PS's EMIO lines\)$/, 'a placa $1 não tem sistema de processamento (as linhas EMIO do seu PS)'],
+  [/^(\w+)'s port (\S+) has the name of the PS's EMIO line (\d+) in the PL's top((?:; [\s\S]+)?)$/,
+    (m, mod, p, l, rest) => `o porto ${p} de ${mod} tem o nome da linha EMIO ${l} do PS no topo da PL${more(rest)}`],
+  [/^its PS's EMIO lines are \{ line: pin \}, as ([\s\S]+)$/, 'as linhas EMIO do seu PS são { linha: pino }, como $1'],
   // its lines
-  [/^([A-Za-z]\w*): its PL's top (\S+) \((\S+)\), written by Silinx: the PS7, its M_AXI_GP0 on the registers of (\S+), and (\S+)\.$/,
-    '$1: o topo da sua PL $2 ($3), escrito pelo Silinx: o PS7, o seu M_AXI_GP0 nos registos de $4, e $5.'],
+  [/^([A-Za-z]\w*): its PL's top (\S+) \((\S+)\), written by Silinx: the PS7(?:, its M_AXI_GP0 on the registers of (\S+?))?(?:, its GPIO's EMIO (.+?))?, and (\S+)\.$/,
+    (m, id, top, f, map, emio, mod) => `${id}: o topo da sua PL ${top} (${f}), escrito pelo Silinx: o PS7${map ? `, o seu M_AXI_GP0 nos registos de ${map}` : ''}${emio ? `, o EMIO do seu GPIO ${emioOn(emio)}` : ''}, e ${mod}.`],
   [/^([A-Za-z]\w*): (\S+) \((\S+)\) made in (\S+), its language: (\S+?)(?: in place of (\S+))?$/,
     (m, id, mod, d, l, f, was) => `${id}: ${mod} (${d}) feito em ${l}, a sua linguagem: ${f}${was ? ` em vez de ${was}` : ''}`],
   [/^([A-Za-z]\w*): (\S+) not made in (\S+), (\S+) built as it is: ([\s\S]+)$/, (m, id, d, l, f, e) => `${id}: ${d} não foi feito em ${l}, ${f} construído tal como está: ${t(e)}`],
