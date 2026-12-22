@@ -310,7 +310,15 @@ result: its Fmax and nextpnr's critical path of each clock between the same two 
 very run (seed 1, not the application's best of seeds). The boards: those above, the Arty A7's -35 and -100, the Cmod A7-35T,
 the Zybo Z7's and the Arty Z7's -10 and -20. Its numbers go to `packages/silinx-fpga/research/xc7/vivado-timing.json`
 (each design's `nextpnrRouting`), checked by `test/xc7-timing-routed.test.js`, which skips until they are recorded; until
-then the 7-series' timing remains nextpnr's estimate, its error on its own designs not yet measured.
+then the 7-series' timing remains nextpnr's estimate, its error on its own designs not yet measured. The weekly Vivado
+tests measure it (`test/vivado/estimate.test.js`: blinky on the Basys 3 first, the others only when Vivado keeps nextpnr's
+routes there), the numbers in the run's artifact `xc7-routed-timing`, until they are recorded.
+
+How closely a delay per wire class can follow Vivado's routing at all, from the Basys 3's recorded connections (8,300, on
+Vivado's own routes, #3516): fitted on every example together, it is within 6 % of Vivado's summed delay on each clocked
+example (0.96 on micro80 to 1.06 on clock; 1.01 on all), and 95–150 ps (rms) off on a connection of 0.8–0.95 ns. So an
+estimate much further than that from Vivado's on nextpnr's own routes is not the wire classes' limit, but nextpnr's RC
+model of them or its paths' other parts.
 
 The MachXO2 and the MachXO3 are families of the Silinx toolchain (#6184, `src/open-flow-machxo2.js`): Yosys's `synth_lattice
 -family xo2` (`xo3`), nextpnr-machxo2 and ecppack from YoWASP's `@yowasp/nextpnr-machxo2` (an optional dependency, downloaded on

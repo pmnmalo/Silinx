@@ -464,6 +464,8 @@ test('workflows: the Vivado tests run weekly in ise.yml, Wednesday\'s run, after
   // every test file of test/vivado/, one at a time (Vivado alone on the 8 GB machine), the image checked first
   assert.ok(body.includes('        run: node --test --test-concurrency=1 --test-reporter=spec test/vivado/*.test.js'));
   assert.ok(body.indexOf("- name: Docker and Vivado's image") < body.indexOf('- name: Vivado tests'));
+  // the 7-series' timing measured (#9216): written where the artifact takes it, whatever the tests said
+  assert.match(body, /SILINX_XC7_TIMING_OUT: (\$\{\{ runner\.temp \}\}\/xc7-routed\/vivado-timing\.json)\n[^]*- if: \$\{\{ !cancelled\(\) \}\}\n\s+uses: actions\/upload-artifact@.+\n\s+with:\n\s+name: xc7-routed-timing\n\s+path: \1\n/);
   assert.ok(fs.readdirSync(path.join(ROOT, 'test/vivado')).some(f => f.endsWith('.test.js')));
   // a failure of either is an issue
   assert.match(yml, /\n  report:\n    needs: \[changes, ise, vivado-changes, vivado\]\n/);

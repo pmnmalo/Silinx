@@ -41,7 +41,8 @@ first step, is on line only while those workflows need it, and runs as a user of
 or tokens (`scripts/ise-runner/`). Once a week, Wednesday's run of the same workflow runs the Vivado tests too
 (`test/vivado/*.test.js`, #9222: the examples built by AMD Vivado ML Standard on the 7-series boards, with Vivado's Docker
 image on the same runner; first, #9385: each drive strength of LVCMOS33 and LVTTL in Vivado's bitstream, against the features
-nextpnr's fork writes), after the ISE tests and alone, when the examples, the HDL and XDC Silinx writes for them or the
+nextpnr's fork writes; then, #9216, until its numbers are recorded: nextpnr's routed designs timed by Vivado, the artifact
+`xc7-routed-timing`), after the ISE tests and alone, when the examples, the HDL and XDC Silinx writes for them or the
 tests changed in the week; by hand, Actions ▸ ISE ▸ Run workflow with "The Vivado tests too". The same runner compares the Silinx toolchain
 with ISE on the design corpus every week (`.github/workflows/quality.yml`: the Optimizations Area and Fast every week, Speed
 once a month, on its first Saturday, its results kept in between, #6514) and pushes the results

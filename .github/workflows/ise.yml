@@ -135,7 +135,16 @@ jobs:
         run: docker image inspect --format '{{.Id}} {{.Size}}' "${SILINX_VIVADO_IMAGE:-xilinx/vitis-hls:2025.2}"
       # one test file at a time (--test-concurrency=1): Vivado's builds never two at once
       - name: Vivado tests
+        env:
+          SILINX_XC7_TIMING_OUT: ${{ runner.temp }}/xc7-routed/vivado-timing.json
         run: node --test --test-concurrency=1 --test-reporter=spec test/vivado/*.test.js
+      # (#9216: nextpnr's routed designs timed by Vivado, test/vivado/estimate.test.js: numbers only, for a session to commit)
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: xc7-routed-timing
+          path: ${{ runner.temp }}/xc7-routed/vivado-timing.json
+          if-no-files-found: ignore
 
   # a failed job is an issue (#251): .github/workflows/failure-report.yml
   report:
