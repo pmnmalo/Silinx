@@ -11,7 +11,7 @@
 // 12 MHz pad (L13, PCLKT1_2) to its DCC in the examples, whatever the seed ('Failed to route arc 0.0 of net clk_IB_I_O').
 import { scriptSynthesis } from './synth-script.js';
 import { PDC } from './pdc.js';
-import { portBits, nextpnrNames } from './nextpnr-ports.js';
+import { portBits, bitConstraints } from './nextpnr-ports.js';
 import { mountNextpnrTiming, nextpnrClocks, clockLine, clocksMet } from './nextpnr-timing.js';
 import { CROSSLINKNX_PARTS, CERTUSNX_PARTS, NEXUS_SPEEDS, NEXUS_STEPS } from './open-flow-steps.js';
 export { CROSSLINKNX_PARTS, CERTUSNX_PARTS, NEXUS_SPEEDS, NEXUS_STEPS };
@@ -69,7 +69,8 @@ function mountNexus(ctx, id, parts) {
     if (!NEXUS_SPEEDS.includes(spec.speed)) throw new StepError(`${spec.device}: no speed grade of nextpnr-nexus (${NEXUS_SPEEDS.join(', ')})`, [], '');
     const t = now();
     const bits = portBits(netlistText(), top);
-    const read = constraints(), pdc = read && nextpnrNames(read, bits);
+    const read = constraints(), each = read && bitConstraints(read, bits, io.ucfName || 'the PDC'), pdc = each && each.model;
+    for (const w of each?.warnings || []) log(`WARNING:Place - ${w}`);
     const pins = pdc?.assignments || {};
     const free = bits.map(b => b.name).filter(p => !pins[p]?.loc);
     if (free.length) {

@@ -7,7 +7,7 @@
 //   warning  a name that is no port of the top; a pin on no resource of the board; an I/O standard Silinx does not know
 //            of the family; the ports with no pin (when the top is known), as checkUcf's
 // The names are the interface's model's (x<1>), nextpnr's in the messages (x[1]).
-import { PCF, LPF, CST, CCF, PDC, XDC, QSF, CONSTRAINTS_FORMATS, constraintsFormatOf, deviceFamily, familyName } from '../packages/silinx-fpga/src/parts.js';
+import { PCF, LPF, CST, CCF, PDC, XDC, QSF, ucfPattern, CONSTRAINTS_FORMATS, constraintsFormatOf, deviceFamily, familyName } from '../packages/silinx-fpga/src/parts.js';
 
 const FORMATS = { pcf: PCF, lpf: LPF, cst: CST, ccf: CCF, pdc: PDC, xdc: XDC, qsf: QSF };
 // a format's command that places a port, and the keyword of an I/O standard, a drive and a slew: the messages' (the
@@ -109,7 +109,9 @@ export function constraintsDiagnostics(id, text, { ports = [], top = null, devic
   if (ports.length) {
     const known = new Set(bitsOf(ports));
     const nets = id === 'xdc' ? [...model.netStatements.map(n => n.net), ...model.clocks.map(c => c.net)] : Object.keys(model.assignments);
-    for (const n of [...new Set(nets)].filter(x => !known.has(toModel(x)))) out.push({ severity: 'warning', message: `${command} ${toNextpnr(n)}: the top has no such port`, line: lineOf(toNextpnr(n)) });
+    // (#9384: a whole bus, led, or a pattern, led[*], names its bits; a pattern that matches none, no port)
+    const ofPorts = n => known.has(toModel(n)) || (/[*?]/.test(n) ? [...known].some(k => ucfPattern(toNextpnr(n)).test(toNextpnr(k))) : [...known].some(k => k.startsWith(`${n}<`)));
+    for (const n of [...new Set(nets)].filter(x => !ofPorts(x))) out.push({ severity: 'warning', message: `${command} ${toNextpnr(n)}: the top has no such port`, line: lineOf(toNextpnr(n)) });
     // (as checkUcf: only when the file places pins at all)
     const placed = new Set(Object.entries(model.assignments || {}).filter(([, a]) => a?.loc).map(([n]) => toModel(n)));
     const missing = [...known].filter(n => !placed.has(n));

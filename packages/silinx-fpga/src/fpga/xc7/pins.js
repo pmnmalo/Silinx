@@ -7,7 +7,7 @@
 // - ioConfig: the IOBs a .bit's features configure: their input and output buffers' standards (an IOB's features name
 //   the standards that share their bits: LVCMOS25_LVCMOS33_LVTTL.IN);
 // - checkPins: the two compared.
-import { portBits, nextpnrNames } from '../../nextpnr-ports.js';
+import { portBits, bitConstraints } from '../../nextpnr-ports.js';
 
 /** package_pins.csv's text: { pin: [tile, site] } for the pins of an IOB (not the transceivers', the configuration's). */
 export function packagePins(csv) {
@@ -30,7 +30,8 @@ export function packagePins(csv) {
 export function xdcPins(model, netlistText, top) {
   const bits = portBits(netlistText, top);
   const bracketed = n => n.replace(/<(\d+)>$/, '[$1]');
-  const named = nextpnrNames({ ...model, assignments: Object.fromEntries(Object.entries(model?.assignments || {}).map(([n, a]) => [bracketed(n), a])) }, bits);
+  const named = bitConstraints({ ...model, assignments: Object.fromEntries(Object.entries(model?.assignments || {}).map(([n, a]) => [bracketed(n), a])),
+    netStatements: (model?.netStatements || []).map(s => ({ ...s, net: bracketed(s.net) })) }, bits).model;
   const mods = JSON.parse(netlistText).modules || {};
   const ports = (mods[top] || Object.values(mods).find(m => m.attributes?.top) || {}).ports || {};
   const dirOf = name => ports[name.replace(/\[\d+\]$/, '')]?.direction || ports[name]?.direction;
