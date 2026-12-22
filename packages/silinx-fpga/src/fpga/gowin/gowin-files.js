@@ -22,27 +22,54 @@ function joined(parts) {
   return { total, slice };
 }
 
-/** The bytes of the file of a tar (in parts) whose name matches `re`: { name, bytes } or null. */
-export function tarFind(parts, re) {
-  const t = joined(parts);
+// a tar's file whose name matches `re`, { name, bytes } or null: a generator, each { at, n } it yields answered with those bytes
+// (null past the end), always further on in the tar than the ones before
+function* tarSearch(re) {
   let long = null;
-  for (let at = 0; at + 512 <= t.total;) {
-    const h = t.slice(at, 512);
-    if (h[0] === 0) break;
+  for (let at = 0; ;) {
+    const h = yield { at, n: 512 };
+    if (!h || h[0] === 0) return null;
     const field = (o, n) => td.decode(h.subarray(o, o + n)).replace(/\0.*$/s, '');
     const size = parseInt(field(124, 12).trim() || '0', 8), type = String.fromCharCode(h[156]);
     const body = at + 512;
     if (type === 'L' || type === 'x') {
-      const s = td.decode(t.slice(body, size));
+      const s = td.decode(yield { at: body, n: size });
       long = type === 'L' ? s.replace(/\0.*$/s, '') : (/(?:^|\n)\d+ path=([^\n]*)\n/.exec(s)?.[1] ?? long);
     } else {
       const prefix = field(345, 155), name = long ?? (prefix ? `${prefix}/${field(0, 100)}` : field(0, 100));
       long = null;
-      if ((type === '0' || type === '\0') && re.test(name)) return { name, bytes: t.slice(body, size) };
+      if ((type === '0' || type === '\0') && re.test(name)) return { name, bytes: yield { at: body, n: size } };
     }
     at = body + Math.ceil(size / 512) * 512;
   }
-  return null;
+}
+
+/** The bytes of the file of a tar (in parts) whose name matches `re`: { name, bytes } or null. */
+export function tarFind(parts, re) {
+  const t = joined(parts), search = tarSearch(re);
+  let r = search.next();
+  while (!r.done) r = search.next(r.value.at + r.value.n <= t.total ? t.slice(r.value.at, r.value.n) : null);
+  return r.value;
+}
+
+/** The same on parts read one after another, readPart(i) -> bytes or null: one held at a time (about 50 MB each), none read past the file's. */
+async function tarFindIn(readPart, re) {
+  let i = 0, start = 0, part = await readPart(0);
+  if (!part) throw new Error('no resources in nextpnr-himbaechel-gowin\'s package');
+  const read = async ({ at, n }) => {
+    const out = new Uint8Array(n);
+    for (let o = 0; o < n;) {
+      while (part && at + o >= start + part.byteLength) { start += part.byteLength; part = null; part = await readPart(++i); }
+      if (!part) return null;
+      const from = at + o - start, k = Math.min(n - o, part.byteLength - from);
+      out.set(part instanceof Uint8Array ? part.subarray(from, from + k) : new Uint8Array(part, from, k), o); o += k;
+    }
+    return out;
+  };
+  const search = tarSearch(re);
+  let r = search.next();
+  while (!r.done) r = search.next(await read(r.value));
+  return r.value;
 }
 
 async function inflateRaw(bytes) {
@@ -73,29 +100,16 @@ export async function zipEntry(zip, name) {
   return null;
 }
 
-// the package's resource parts, every one
-async function resources(readPart) {
-  const parts = [];
-  for (let i = 0; ; i++) {
-    const p = await readPart(i);
-    if (!p) break;
-    parts.push(p instanceof Uint8Array ? p : new Uint8Array(p));
-  }
-  if (!parts.length) throw new Error('no resources in nextpnr-himbaechel-gowin\'s package');
-  return parts;
-}
-
 /** nextpnr's chip database of a family ('GW2A-18C') from the package's resource parts: its chipdb-<family>.bin's bytes (#6847). */
 export async function nextpnrChipdb(readPart, family) {
-  const db = tarFind(await resources(readPart), new RegExp(`(^|/)himbaechel/gowin/chipdb-${family}\\.bin$`));
+  const db = await tarFindIn(readPart, new RegExp(`(^|/)himbaechel/gowin/chipdb-${family}\\.bin$`));
   if (!db) throw new Error(`no chip database of the ${family} in nextpnr-himbaechel-gowin's package`);
   return db.bytes;
 }
 
 /** Apicula's database of a device ('GW1N-9C') from the package's resource parts: its .msgpack.xz bytes. */
 export async function apyculaDatabase(readPart, device) {
-  const parts = await resources(readPart);
-  const wheel = tarFind(parts, /(^|\/)python\/apycula-[^/]*\.whl$/);
+  const wheel = await tarFindIn(readPart, /(^|\/)python\/apycula-[^/]*\.whl$/);
   if (!wheel) throw new Error('no Apicula wheel in nextpnr-himbaechel-gowin\'s package');
   const db = await zipEntry(wheel.bytes, `apycula/${device}.msgpack.xz`);
   if (!db) throw new Error(`no chip database of the ${device} in ${wheel.name.split('/').pop()}`);

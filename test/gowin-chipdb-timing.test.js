@@ -2,8 +2,10 @@
 // chipdb-timing.js), on every database of the pinned package, read here by a decoder of this test's own: port B's address checks
 // taken from the SPX9 (four of each, nextpnr's fault) and given to the dual-port variants, once each, the same as those the
 // package's semi-dual-port ones (SDPB) have always had; every other cell, pin, check and delay the same, every other byte too.
-// A database without exactly that fault (corrected already, another format, a cut one) and another version of the package refused;
-// io.nextpnr.gowin gives nextpnr the corrected one as a file of the run, read once, and takes it from what the run returns.
+// A database without exactly that fault (corrected already, another format, a cut one) refused; io.nextpnr.gowin gives nextpnr the
+// corrected one as a file of the run, read once a family, one resource part at a time and none past the database's, and takes it
+// from what the run returns; with a database refused or another version of the package, nextpnr runs on the package's own: a user's
+// build does not stop for it, this test does (whoever updates the package: is 538fd34 in it? then chipdb-timing.js goes).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -109,22 +111,40 @@ test('a database without exactly that fault is refused, and the bytes given are 
   refused(edited(arcs + 2 * 56 + 24, 12345), 'its SPX9\'s port B address');
 });
 
-test('io.nextpnr.gowin: the corrected database a file of the run, read once a family, not among its results; another version refused', async () => {
-  const runs = [];
-  let reads = 0;
-  const pkg = version => ({ version, Exit: class extends Error {}, runNextpnrHimbaechelGowin: async (args, files) => { runs.push({ args, files }); return { ...files, 'routed.json': '{}' }; } });
-  const read = async file => { reads++; return part(+/\.(\d+)\.tar$/.exec(file)[1]); };
-  const io = gowinIo(async () => pkg(FAULTY_VERSION), read), args = ['--device', 'x', '--vopt', 'family=GW2A-18C'];
-  assert.deepEqual(await io.run(args, { 'netlist.json': 'n' }), { 'netlist.json': 'n', 'routed.json': '{}' });
-  const once = reads;
-  await io.run([...args, '--timing-allow-fail'], { 'netlist.json': 'n' });
-  assert.equal(reads, once);
-  assert.deepEqual(runs.map(r => r.args), [[...args, '--chipdb', 'chipdb.bin'], [...args, '--timing-allow-fail', '--chipdb', 'chipdb.bin']]);
+const pkg = (version, runs) => ({ version, Exit: class extends Error {}, runNextpnrHimbaechelGowin: async (args, files) => { runs.push({ args, files }); return { ...files, 'routed.json': '{}' }; } });
+const ARGS = ['--device', 'x', '--vopt', 'family=GW2A-18C'], FILES = { 'netlist.json': 'n' };
+
+test('io.nextpnr.gowin: the corrected database a file of the run, read once, a part at a time, not among its results', async () => {
+  const runs = [], reads = [];
+  const read = async file => { const i = +/\.(\d+)\.tar$/.exec(file)[1]; reads.push(i); return part(i); };
+  const io = gowinIo(async () => pkg(FAULTY_VERSION, runs), read);
+  assert.deepEqual(await io.run(ARGS, FILES), { ...FILES, 'routed.json': '{}' });
+  await io.run([...ARGS, '--timing-allow-fail'], FILES);
+  assert.deepEqual(reads, [0, 1]);   // (the GW2A-18C's is in the first two of the four parts; the second run reads none)
+  assert.deepEqual(runs.map(r => r.args), [[...ARGS, '--chipdb', 'chipdb.bin'], [...ARGS, '--timing-allow-fail', '--chipdb', 'chipdb.bin']]);
   assert.equal(Buffer.compare(runs[0].files['chipdb.bin'], correctedChipdb(await nextpnrChipdb(part, 'GW2A-18C'))), 0);
   assert.equal(runs[1].files['chipdb.bin'], runs[0].files['chipdb.bin']);
-  await assert.rejects(io.run(['--device', 'x'], {}), /^Error: nextpnr-himbaechel-gowin: no --vopt family=$/);
-  await assert.rejects(io.run(['--vopt', 'family=GW9'], {}), /^Error: no chip database of the GW9 in nextpnr-himbaechel-gowin's package$/);
-  const newer = gowinIo(async () => pkg('0.12.0-dev.870'), read);
-  await assert.rejects(newer.run(args, {}), new Error(`nextpnr-himbaechel-gowin 0.12.0-dev.870: Silinx corrects the chip databases of ${FAULTY_VERSION} only (#6847)`));
-  assert.equal(runs.length, 2);
+  await io.run(['--vopt', 'family=GW1N-1'], FILES);   // (another family's: its own)
+  assert.equal(Buffer.compare(runs[2].files['chipdb.bin'], correctedChipdb(await nextpnrChipdb(part, 'GW1N-1'))), 0);
+});
+
+test('a database that could not be read: the run fails, the next one reads it again', async () => {
+  const runs = [];
+  let fail = true;
+  const io = gowinIo(async () => pkg(FAULTY_VERSION, runs), async file => { if (fail) throw new Error('offline'); return part(+/\.(\d+)\.tar$/.exec(file)[1]); });
+  await assert.rejects(io.run(ARGS, FILES), /^Error: offline$/);
+  fail = false;
+  await io.run(ARGS, FILES);
+  assert.equal(runs.length, 1);
+  await assert.rejects(gowinIo(async () => pkg(FAULTY_VERSION, runs), async () => null).run(ARGS, FILES), /^Error: no resources in nextpnr-himbaechel-gowin's package$/);
+});
+
+test('another version of the package, or a database without the fault: nextpnr runs on the package\'s own, the build not stopped', async () => {
+  const runs = [];
+  await gowinIo(async () => pkg('0.12.0-dev.870', runs), () => assert.fail('its resources read')).run(ARGS, FILES);
+  // (a resource part of one file, a database cut short)
+  const tar = new Uint8Array(2048), name = 'himbaechel/gowin/chipdb-GW2A-18C.bin';
+  tar.set(Buffer.from(name)); tar.set(Buffer.from('00000000144\0'), 124); tar[156] = 0x30; tar.fill(7, 512, 612);
+  await gowinIo(async () => pkg(FAULTY_VERSION, runs), async f => (/\.0\.tar$/.test(f) ? tar : null)).run(ARGS, FILES);
+  assert.deepEqual(runs, [{ args: ARGS, files: FILES }, { args: ARGS, files: FILES }]);
 });
