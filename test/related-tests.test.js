@@ -158,6 +158,33 @@ test('#6292 related tests: a worker\'s or a child process\'s entry file, an edge
     assert.ok(relatedTests(repo, [f]).unit.includes(t), `${f}: ${t}`);
 });
 
+test('#9732 related tests: import.meta.dirname is a source\'s own folder, as path.dirname(fileURLToPath(import.meta.url)) is', () => {
+  // in a constant, in the call itself, with resolve; a constant of a constant
+  assert.deepEqual(entryFiles('test/a.test.js', "const ROOT = path.join(import.meta.dirname, '..');\nspawnSync(process.execPath, [path.join(ROOT, 'scripts/a.mjs')]);"), ['scripts/a.mjs']);
+  assert.deepEqual(entryFiles('test/a.test.js', "spawn(process.execPath, [path.resolve(import.meta.dirname, '..', 'bin', 'silinx.js')]);"), ['bin/silinx.js']);
+  assert.deepEqual(entryFiles('server/grade.js', "const HERE = import.meta.dirname;\nspawn(process.execPath, [path.join(HERE, 'grade-run.js')]);"), ['server/grade-run.js']);
+  assert.deepEqual(dataPaths('test/a.test.js', "const FX = join(import.meta.dirname, 'fixtures', 'a.json');"), ['test/fixtures/a.json']);
+  // the root and another property of import.meta are no data
+  assert.deepEqual(dataPaths('test/a.test.js', "const ROOT = path.join(import.meta.dirname, '..');"), []);
+  assert.deepEqual(dataPaths('test/a.test.js', "path.join(import.meta.dirnames, 'x.json'); path.join(import.meta.filename, 'y.json');"), []);
+  // the script a test starts, the module only that script imports, and the data the test reads
+  const files = {
+    'core/assemblies.js': '',
+    'scripts/benches.mjs': "import { a } from '../core/assemblies.js';",
+    'test/benches.test.js': "const ROOT = path.join(import.meta.dirname, '..');\nspawnSync(process.execPath, [path.join(ROOT, 'scripts/benches.mjs')]); fs.readFileSync(path.join(ROOT, 'examples/a.json'));",
+    'test/other.test.js': '',
+  };
+  for (const f of ['scripts/benches.mjs', 'core/assemblies.js', 'examples/a.json'])
+    assert.deepEqual(relatedTests(files, [f]), { unit: ['test/benches.test.js'], ui: [] }, f);
+  // the repository's: each test that lost the program it starts, and #9669's change selects its test
+  const repo = sources();
+  for (const [t, f] of [['checksums', 'scripts/checksums.mjs'], ['grade-server', 'bin/silinx.js'], ['installed-packages', 'test/designs-corpus/run.mjs'],
+    ['mcp-circuit-example-bench', 'scripts/circuit-example-benches.mjs'], ['private-data', 'scripts/check-private-data.mjs'],
+    ['release-workflow', 'scripts/package-release.mjs'], ['xc16-open-build', 'scripts/build-standalone.mjs'], ['xc16-open-build', 'web/js/xc16-worker.js']])
+    assert.ok(entryFiles(`test/${t}.test.js`, repo[`test/${t}.test.js`]).includes(f), `${t}: ${f}`);
+  assert.ok(relatedTests(repo, ['core/circuit-assemblies.js']).unit.includes('test/mcp-circuit-example-bench.test.js'));
+});
+
 test('related tests: a changed data file, the tests of the sources that read it and of their importers (#772)', () => {
   const here = 'path.dirname(fileURLToPath(import.meta.url))';
   const files = {

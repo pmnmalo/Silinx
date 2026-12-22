@@ -14,7 +14,7 @@
 // (web/js/<name>.js), or when they name a changed file. A changed data file (any file not JavaScript: the bit
 // database's JSON, a device description, an example, a fixture, #772) counts as a change of every source that
 // reads it, found from the code (a file or folder named from the source's own place: path.join(path.dirname(
-// fileURLToPath(import.meta.url)), '..', 'db'), a constant holding one, new URL('../db/', import.meta.url)), and
+// fileURLToPath(import.meta.url)), '..', 'db') or path.join(import.meta.dirname, '..', 'db'), a constant holding one, new URL('../db/', import.meta.url)), and
 // of the modules that import one of those, at any depth. A changed module no test imports (#3544: about 60, the
 // translators', the HLS's, the simulator's parts) counts through its importers, up to the modules a test imports
 // (untestedReach). A changed module of the MCP server's tools (server/mcp-new-source.js) selects the MCP tests that call
@@ -60,8 +60,8 @@ export function imports(text) {
 
 /** The folders of the repository's JavaScript (sources()). */
 const SOURCE_DIRS = ['core', 'packages', 'server', 'web', 'scripts', 'test', 'bin', 'research'];
-// a source's own folder; path.join / path.resolve of it (or of a constant) and literal parts; new URL(…, import.meta.url)
-const HERE = String.raw`(?:path\.)?dirname\(\s*(?:fileURLToPath\(\s*import\.meta\.url\s*\)|new URL\(\s*import\.meta\.url\s*\)\.pathname)\s*\)`;
+// a source's own folder (import.meta.dirname too, #9732); path.join / path.resolve of it (or of a constant) and literal parts; new URL(…, import.meta.url)
+const HERE = String.raw`(?:import\.meta\.dirname\b|(?:path\.)?dirname\(\s*(?:fileURLToPath\(\s*import\.meta\.url\s*\)|new URL\(\s*import\.meta\.url\s*\)\.pathname)\s*\))`;
 const LIT = String.raw`'[^'\n]*'|"[^"\n]*"`;
 const JOIN = String.raw`\b(?:path\.)?(?:join|resolve)\(\s*(${HERE}|[A-Za-z_$][\w$]*)((?:\s*,\s*(?:${LIT}))*)`;
 const URL_OF = String.raw`\bnew URL\(\s*(?:'([^'\n]*)'|"([^"\n]*)"|\x60([^\x60$\n]*)(\$\{)?[^\x60\n]*\x60)\s*,\s*import\.meta\.url\s*\)`;
