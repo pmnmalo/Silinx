@@ -167,6 +167,9 @@ export function routingCounts(text) {
   return c.fixed === null ? null : c;
 }
 
+/** routing.rpt's first n nets not fixed, why, a line each (a tab as a space), 300 characters at most. */
+export const routingProblems = (text, n = 5) => String(text).split(/\r?\n/).filter((l) => /^(UNMAPPED|FAILED)\t.*\t/.test(l)).slice(0, n).map((l) => l.replace(/\t/g, ' ').slice(0, 300));
+
 /** Whether Vivado routed each fixed net through the nodes asked (asked.txt: ROUTING_TCL's) -> { same, differ }: a net
  *  the same when the nodes of its PIPs after route_design (routes: parseRoutes' of routes.txt) are the nodes asked. */
 export function routesKept(askedText, routes) {

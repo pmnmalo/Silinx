@@ -24,6 +24,10 @@
 //     Vivado's Fmax and nextpnr's critical paths timed by Vivado, against nextpnr's estimate of the same run (not the
 //     application's best of seeds); with --update its numbers go to each design's nextpnrRouting, and the comparison's
 //     table is printed (test/xc7-timing-routed.test.js checks the file)
+//   node scripts/xc7-timing-vivado.mjs --routed --out <file> [--boards …] [--filter …]   the numbers in <file>, the recorded
+//     measurement left as it is (test/vivado/estimate.test.js, the scheduled run): the recorded ones with this run's in, and
+//     routedWires, each board's connections by route shape as Vivado times nextpnr's routes (what a fit on them reads; not
+//     to be committed). <file> there already: this run's added to it
 //   node scripts/xc7-timing-vivado.mjs --collect <run> [--update]   its results once it is done (else its progress); the
 //     run's folder on the host deleted only once --update has saved them
 //     --update: the numbers written to packages/silinx-fpga/research/xc7/vivado-timing.json (per board and example:
@@ -43,9 +47,9 @@ import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { parseSdf, parseTimingPaths, parseRoutes, connections, nextpnrPathSplit } from './xc7-timing-parse.mjs';
-import { cellSamples, cellStats, wireSamples, groupWires, fitMeasurement, MEASURED, FITTED } from './xc7-timing-fit.mjs';
+import { cellSamples, cellStats, wireSamples, groupWires, mergeGroups, fitMeasurement, MEASURED, FITTED } from './xc7-timing-fit.mjs';
 import { xc7ParArgs } from '../packages/silinx-fpga/src/index.js';
-import { routingLines, ROUTING_TCL, ROUTE_TCL, SAME_PATHS_TCL, routingCounts, routesKept, samePathLines, samePathNumbers, nextpnrRun, routedTable } from './xc7-timing-routed.mjs';
+import { routingLines, ROUTING_TCL, ROUTE_TCL, SAME_PATHS_TCL, routingCounts, routingProblems, routesKept, samePathLines, samePathNumbers, nextpnrRun, routedTable } from './xc7-timing-routed.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 // (the Spartan-7's XC7S50 boards too, #6842: the Arty S7-50, the Boolean, the Urbana's -2; the Arty A7's -35 and -100, the
@@ -296,6 +300,14 @@ export function mergeMeasurement(old, designs, { image, placement = false, route
   return { issue: 3516, vivado: '2025.2', image, units: { delays: 'ps', fmax: 'MHz', paths: 'ns' }, examples: sorted };
 }
 
+/** --out's content (#9216): the measurement (old: --out's own, else the recorded one) with a --routed run's designs put in
+ *  (mergeMeasurement's), and routedWires: each board's connections on nextpnr's routes by route shape (groupWires'). */
+export function routedOut(old, designs, { image }) {
+  const wires = { ...old?.routedWires };
+  for (const d of Object.values(designs)) if (!d.error) wires[d.board] = mergeGroups(wires[d.board], d.wires);
+  return { ...mergeMeasurement(old, designs, { image, routed: true }), routedWires: wires };
+}
+
 const sha = (t) => crypto.createHash('sha256').update(t).digest('hex').slice(0, 16);
 
 /** nextpnr's arguments for the placement (and routing) Vivado is given (#3803, #9216): the open flow's, xc7ParArgs (its
@@ -392,7 +404,8 @@ async function main() {
   try { cfgSsh = JSON.parse(fs.readFileSync(configPath(), 'utf8')).ssh || {}; } catch { /* no config */ }
   const { host: HOST, ssh: S } = scriptHost(process.env.SILINX_ISE_HOST, cfgSsh);
   if (!HOST) { console.error('set SILINX_ISE_HOST=user@host (the machine with the Vivado image, reached by ssh with a key), or SILINX_ISE_HOST=local'); process.exit(2); }
-  const collect = opt('--collect');
+  const collect = opt('--collect'), outFile = opt('--out');
+  if (a.includes('--out') && (!outFile || outFile.startsWith('--') || !a.includes('--routed') || a.includes('--update') || a.includes('--detach'))) { console.error('--out <file>: with --routed, without --update and --detach'); process.exit(2); }
   if (collect && !/^silinx-xc7t-[\w]+$/.test(collect)) { console.error(`--collect: not a run's name: ${collect}`); process.exit(2); }
   const run = (cmd, args) => execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], maxBuffer: 256 << 20 });
   const ssh = (cmd) => run('ssh', [...S.opts, '--', S.target, `export PATH="$PATH:/usr/local/bin"; ${cmd}`]);
@@ -428,10 +441,17 @@ async function main() {
       const routed = a.includes('--routed'), placement = routed || a.includes('--placement'), list = [];
       const counts = (o) => Object.entries(o).map(([t, n]) => `${n} ${t}`).join(', ') || 'none';
       for (const d of designs) {
-        Object.assign(d, await prepareDesign(d, projects, path.join(work, 'designs', d.id), { placement, routed }));
+        // (--out, the scheduled run: a design that does not get to Vivado is said and left out, the others go on)
+        try { Object.assign(d, await prepareDesign(d, projects, path.join(work, 'designs', d.id), { placement, routed })); } catch (e) {
+          if (!outFile) throw e;
+          console.log(`${d.id}: NOT MEASURED: ${e.message}`);
+          continue;
+        }
         list.push(`${d.id} ${d.top} ${d.part}`);
         console.log(`${d.id}: netlist of <${d.top}> written for Vivado${d.placed ? `, nextpnr's placement of ${d.placed.cells} cells (left to Vivado: ${counts(d.placed.left)})` : ''}${d.placed?.run ? `, its routing of ${d.placed.routes} nets (left to Vivado: ${counts(d.placed.routesLeft)}), nextpnr ${d.placed.run.fmaxMHz ?? '-'} MHz` : ''}`);
       }
+      designs = designs.filter((d) => d.top);
+      if (!designs.length) { process.exitCode = 1; return; }
       meta = { image: IMAGE, placement, routed, designs: Object.fromEntries(designs.map((d) => [d.id, d])) };
       fs.writeFileSync(path.join(work, 'designs.txt'), `${list.join('\n')}\n`);
       fs.writeFileSync(path.join(work, 'silinx.json'), JSON.stringify(meta, null, 2));
@@ -483,6 +503,13 @@ async function main() {
       if (r.routing) r.routing.left = d.placed?.routesLeft ?? null;
       const p = r.placement;
       console.log(`${d.id.padEnd(22)} ${r.error ? r.error : `Vivado ${r.vivado.fmaxMHz ?? '-'} MHz${meta.placement ? ' on nextpnr\'s placement' : ''}, nextpnr ${r.nextpnr?.fmaxMHz ?? '-'} MHz, ${r.wires.reduce((s, g) => s + g.n, 0)} connections${p ? `; ${p.fixed} cells fixed, ${p.missing + p.nosite + p.failed} not (MISSING ${p.missing}, NOSITE ${p.nosite}, FAILED ${p.failed}: placement.rpt), ${p.unplaced} left to place_design` : ''}${r.routing ? `; ${r.routing.fixed} nets' routes fixed (FAILED ${r.routing.failed}, UNMAPPED ${r.routing.unmapped}: routing.rpt), ${r.routing.kept} kept, ${r.routing.same} routed as asked${r.routing.fallback ? `, FALLBACK: ${r.routing.fallback}` : ''}` : ''}`}`);
+      // (why, in Vivado's words: its files are deleted with the run's folder)
+      for (const l of r.error ? read('vivado.log').split(/\r?\n/).filter((x) => /^ERROR/.test(x)).slice(0, 5) : routingProblems(read('routing.rpt'))) console.log(`  ${d.id}: ${l}`);
+    }
+    if (outFile) {
+      const old = [outFile, MEASURED].find((f) => fs.existsSync(f));
+      fs.mkdirSync(path.dirname(path.resolve(outFile)), { recursive: true });
+      fs.writeFileSync(outFile, `${JSON.stringify(routedOut(old ? JSON.parse(fs.readFileSync(old, 'utf8')) : null, results, { image: meta.image }), null, 1)}\n`);
     }
     if (a.includes('--update')) {
       const old = fs.existsSync(MEASURED) ? JSON.parse(fs.readFileSync(MEASURED, 'utf8')) : null;

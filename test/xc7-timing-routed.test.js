@@ -8,11 +8,11 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { wireOf, pipOf, routingLines, ROUTING_TCL, ROUTE_TCL, SAME_PATHS_TCL, routingCounts, routesKept, samePathLines, samePathNumbers, nextpnrRun, routedRows, routedTable } from '../scripts/xc7-timing-routed.mjs';
-import { measureTcl, mergeMeasurement, designNumbers, selectDesigns, placementArgs, nextpnrFailure, BOARDS, TARGETS, OUTPUTS } from '../scripts/xc7-timing-vivado.mjs';
+import { wireOf, pipOf, routingLines, ROUTING_TCL, ROUTE_TCL, SAME_PATHS_TCL, routingCounts, routingProblems, routesKept, samePathLines, samePathNumbers, nextpnrRun, routedRows, routedTable } from '../scripts/xc7-timing-routed.mjs';
+import { measureTcl, mergeMeasurement, routedOut, designNumbers, selectDesigns, placementArgs, nextpnrFailure, BOARDS, TARGETS, OUTPUTS } from '../scripts/xc7-timing-vivado.mjs';
 import { xc7ParArgs } from '../packages/silinx-fpga/src/open-flow-xc7.js';
 import { parseTimingPaths, parseRoutes, nextpnrPathSplit } from '../scripts/xc7-timing-parse.mjs';
-import { MEASURED } from '../scripts/xc7-timing-fit.mjs';
+import { MEASURED, fitWires } from '../scripts/xc7-timing-fit.mjs';
 import { resolveBoard } from '../core/devices.js';
 
 // a net's ROUTING as nextpnr writes it: wire;pip;strength, the source's pip empty
@@ -217,6 +217,27 @@ test('#9216 a design\'s numbers on nextpnr\'s routing; the measurement file keep
   const fell = structuredClone(m);
   fell.examples.basys3['blinky-fpga'].nextpnrRouting.routing.fallback = 'fixed routes conflict';
   assert.match(routedTable(fell), /\| 1\.03 \| 0\.96 \| FALLBACK \(fixed routes conflict\) \|/);
+});
+
+test('#9216 --out: the scheduled run\'s numbers, the recorded ones kept, each board\'s connections on nextpnr\'s routes added up over the runs; the nets not fixed, why', () => {
+  const wires = (n, mean) => [{ counts: { single: 1 }, n, min: mean, mean, max: mean }];
+  const d = (board, name, w) => ({ board, name, vivado: { fmaxMHz: 100 }, nextpnr: { fmaxMHz: 80 }, sameNetlist: true, wires: w });
+  const old = { examples: { basys3: { 'pong-fpga': { vivado: { fmaxMHz: 132 }, wires: wires(9, 9) } } } };
+  const first = routedOut(old, { a: d('basys3', 'blinky-fpga', wires(1, 100)), b: { ...d('basys3', 'vga-fpga', wires(5, 5)), error: 'Vivado exited with 1' } }, { image: 'i' });
+  assert.deepEqual(first.examples.basys3['pong-fpga'], old.examples.basys3['pong-fpga']);
+  assert.deepEqual(Object.keys(first.examples.basys3), ['blinky-fpga', 'pong-fpga']);
+  assert.equal(first.examples.basys3['blinky-fpga'].nextpnrRouting.vivado.fmaxMHz, 100);
+  assert.deepEqual(first.routedWires, { basys3: wires(1, 100) });
+  const second = routedOut(first, { a: d('basys3', 'pong-fpga', wires(3, 200)), b: d('cmod-a7', 'pong-fpga', wires(2, 50)) }, { image: 'i' });
+  assert.deepEqual(second.routedWires, { basys3: [{ counts: { single: 1 }, n: 4, min: 100, mean: 175, max: 200 }], 'cmod-a7': wires(2, 50) });
+  assert.equal(second.examples.basys3['pong-fpga'].vivado.fmaxMHz, 132);
+  assert.deepEqual(first.routedWires, { basys3: wires(1, 100) });
+  // what a fit reads
+  assert.equal(fitWires(second.routedWires['cmod-a7']).samples, 2);
+  const rpt = `UNMAPPED\ta\tno node X1Y1/FOO\nFAILED\tb\tnet_b\t${'x'.repeat(400)}\nFIXED\t2\nFAILED\t1\nUNMAPPED\t1\nKEPT\t2\n`;
+  assert.deepEqual(routingProblems(rpt), ['UNMAPPED a no node X1Y1/FOO', `FAILED b net_b ${'x'.repeat(285)}`]);
+  assert.deepEqual(routingProblems(rpt, 1), ['UNMAPPED a no node X1Y1/FOO']);
+  assert.deepEqual(routingProblems(''), []);
 });
 
 // #9229: --placement's and --routed's nextpnr run added --write routed.json to xc7ParArgs', which writes it already; nextpnr
