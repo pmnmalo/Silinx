@@ -474,6 +474,7 @@ export const REPO_WIDE = [
   'test/check-pins.test.js',            // 0.3 s: every pin the tracked files declare (#5649)
   'test/circuit-coverage.test.js',      // 0.3 s: every circuit part checked against its datasheet, the tests' tables read (#4602)
   'test/code-size.test.js',             // 2 s: the size of every source and function (#405, #3542)
+  'test/constraints-ext-lists.test.js', // 0.5 s: the sources' lists of the constraints formats, each naming them all (#6052, #9481)
   'test/docs-images.test.js',           // 0.2 s: docs/images, every picture a document shows (#4499)
   'test/docs.test.js',                  // 1.2 s: every Markdown file's links, paths and menus
   'test/family-conditions.test.js',     // 0.2 s: web/js's conditions on a family's name
