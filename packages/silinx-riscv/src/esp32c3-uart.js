@@ -11,9 +11,9 @@
 import { Peripheral } from './esp32c3-periph.js';
 
 const FIFO = 0x00, INT_RAW = 0x04, INT_ST = 0x08, INT_ENA = 0x0c, INT_CLR = 0x10, CLKDIV = 0x14, STATUS = 0x1c, CONF0 = 0x20, CONF1 = 0x24,
-  FLOW_CONF = 0x34, RS485_CONF = 0x4c, MEM_CONF = 0x60, CLK_CONF = 0x78, ID = 0x80;
+  FLOW_CONF = 0x34, RS485_CONF = 0x4c, MEM_CONF = 0x60, FSM_STATUS = 0x6c, CLK_CONF = 0x78, ID = 0x80;
 const RXFIFO_FULL = 1, TXFIFO_EMPTY = 2, PARITY_ERR = 4, FRM_ERR = 8, RXFIFO_OVF = 16, BRK_DET = 1 << 7, RXFIFO_TOUT = 1 << 8, TX_DONE = 1 << 14;
-const RESET = { [CLKDIV]: 694, [CONF0]: 0x1000001c, [CONF1]: 0xc060, [MEM_CONF]: 0xa0012, [CLK_CONF]: 0x03701000 };
+const RESET = { [CLKDIV]: 694, [CONF0]: 0x1000001c, [CONF1]: 0xc060, [MEM_CONF]: 0xa0012, [CLK_CONF]: 0x03701000, [ID]: 0x40000500 };
 const NOT_MODELLED = [[CONF0, 1 << 8, 'the break sent'], [CONF0, 1 << 15, 'the hardware flow control'], [CONF0, 1 << 16, 'IrDA'], [CONF0, 1 << 27, 'the baud rate\'s detection'],
   [CONF1, 1 << 20, 'the hardware flow control'], [FLOW_CONF, 1, 'the software flow control'], [RS485_CONF, 1, 'RS485']];
 
@@ -167,7 +167,9 @@ export class Uart extends Peripheral {
       case INT_ST: return this.raw & this.kept(INT_ENA);
       case INT_CLR: return 0;
       case STATUS: return (this.output() << 31) | (3 << 29) | (this.tx.length << 16) | (this.rxLine << 15) | (3 << 13) | this.rx.length;
-      case ID: return 0x500;
+      // (the manual gives no codes of the two states: 0 idle, 1 a frame)
+      case FSM_STATUS: return (this.sending ? 1 << 4 : 0) | (this.receiving ? 1 : 0);
+      case ID: return super.read(ID);
       default: return super.read(off);
     }
   }
@@ -181,7 +183,12 @@ export class Uart extends Peripheral {
         break;
       case INT_RAW: this.raw &= ~value; break;
       case INT_CLR: this.raw &= ~value; break;
-      case INT_ST: case STATUS: case ID: return;
+      case INT_ST: case STATUS: case FSM_STATUS: return;
+      case ID:
+        // (UART_UPDATE_CTRL, set after a reset, must be cleared before UART_REG_UPDATE: section 26.5.1)
+        if (value & (1 << 31) && this.kept(ID) & (1 << 30)) this.chip.say(`${this.name}: UART_REG_UPDATE set with UART_UPDATE_CTRL not cleared before: the chip may not take the new settings`, `update-${this.name}`);
+        super.write(ID, value & 0x7fffffff);
+        return;
       default:
         super.write(off, value);
         for (const [o, bit, what] of NOT_MODELLED) if (o === off && value & bit) this.chip.say(`${this.name}: ${what} is not modelled`, `${this.name}-${what}`);

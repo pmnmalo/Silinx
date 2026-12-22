@@ -213,3 +213,11 @@ test('#9232 behind the bench\'s contract: its ports, its fidelity notes, its sta
   assert.equal(first.outputs.length, 1);
   assert.deepEqual(c.messages(), []);
 });
+
+test('#9232 UART_ID: UART_REG_UPDATE before UART_UPDATE_CTRL is cleared is said, once; cleared first, it is not', () => {
+  const start = `${NO_WATCHDOGS} li t0, UART0\n`, ask = 'lw t1, 0x80(t0)\n li t2, 0x80000000\n or t1, t1, t2\n sw t1, 0x80(t0)\n';
+  const c = run(`${start}${ask}${ask} lw a0, 0x80(t0)\n ebreak`);
+  assert.deepEqual(c.messages(), ['UART0: UART_REG_UPDATE set with UART_UPDATE_CTRL not cleared before: the chip may not take the new settings']);
+  assert.equal(c.cpu.x[10] >>> 0, 0x40000500);
+  assert.deepEqual(run(`${start} li t1, 0x500\n sw t1, 0x80(t0)\n ${ask} ebreak`).messages(), []);
+});
