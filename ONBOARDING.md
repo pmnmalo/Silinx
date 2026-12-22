@@ -232,6 +232,13 @@ docs/          the user's guide (user/en, English only since #6132; its images/)
   checkout), `scheduled-changes.yml` (whether main changed since a scheduled workflow's last successful
   run) and `failure-report.yml` (a scheduled job's failure as an issue), called by the nightly, ISE and
   Quality workflows (scheduled-changes by CodeQL too).
+- **Reports from outside** (#9616): `external-reports.yml` gives an issue or a pull request opened by somebody outside
+  (neither the owner nor a bot) the label `external` and assigns it to Pedro; so does a comment from outside on one not
+  assigned to Pedro yet. GitHub Mobile pushes the assignment: Profile ▸ the gear ▸ Notifications (Android: Configure
+  Notifications), the toggle for assignments on, and Working Hours not in the way. Later replies are not among the events
+  it pushes: they reach the inbox, and the email with **email** on under "Participating" in GitHub's notification
+  settings. To try it: Actions ▸ External reports ▸ Run workflow, with an issue's number. Discussions cannot be assigned:
+  the repository's Watch ▸ Custom ▸ Discussions.
 - **Before pushing,** `node scripts/check-private-data.mjs` checks that no private data goes into the
   repository; the release's CI scans the history too (`--history`: the tagged commit's, never the other
   branches, #555), so a harmless match in an old
