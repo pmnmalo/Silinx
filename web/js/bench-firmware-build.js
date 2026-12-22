@@ -9,15 +9,14 @@
 // its firmware set on the bench when it had none.
 import { readBenchModel, systemFileText } from '../../core/bench-doc.js';
 import { changeNode } from '../../core/bench-edit.js';
-import { assembleNode, nodeAssembly, nodeSketch } from '../../core/avr-compile.js';
 import { debugElfPath, elfText } from '../../core/c-debug.js';
-import { nodePic24Assembly } from '../../core/pic24-asm-program.js';   // (its assembler loaded on first use, #6302)
-import { isPic24, nodeProgram } from '../../core/xc16-compile.js';
-import { buildRecord, buildRecordPath, isMsp430, isRp2040C, isStm32, nodeMsp430, nodeRp2040, nodeStm32, systemBuildPlan } from '../../core/bench-plan.js';
+import { buildRecord, buildRecordPath, systemBuildPlan } from '../../core/bench-plan.js';
 import { textHashes } from '../../core/bench-plan-read.js';
-import { isPythonNode } from '../../core/python-build.js';
-import { firmwareMemory, memoryReportPath, memoryReportText, withMemory } from '../../core/mcu-memory.js';
+import { compileProgram, nodeProgramOf } from '../../core/device-program-build.js';
+import { memoryReportPath, memoryReportText } from '../../core/mcu-memory.js';
 import { textTag } from '../../core/text-tag.js';
+
+export { nodeProgramOf };
 
 /** The page's toolchains, each loaded by its first build (`log(line)`: its download's lines; `signal`: Stop's); a test's own. */
 const PAGE_TOOLS = {
@@ -38,24 +37,6 @@ const PAGE_TOOLS = {
   },
 };
 
-/** What the device `node` builds among the project's paths `files`: { kind, prog } (its program, core/'s), { error }, or
- *  null (no program). */
-export function nodeProgramOf(node, files) {
-  const of = (kind, prog) => (prog.error ? { error: prog.error } : { kind, prog });
-  if (isRp2040C(node)) return of('rp2040', nodeRp2040(node, files));
-  if (isPythonNode(node)) return { kind: 'python', prog: { files } };
-  if (isStm32(node)) return of('stm32', nodeStm32(node, files));
-  if (isMsp430(node)) return of('msp430', nodeMsp430(node, files));
-  if (isPic24(node)) {
-    const asm = nodePic24Assembly(node, files);
-    return asm ? of('pic24-asm', asm) : of('pic24-c', nodeProgram(node, files));
-  }
-  const asm = nodeAssembly(node, files);
-  if (asm) return { kind: 'avr-asm', prog: asm };
-  const sketch = nodeSketch(node, files);
-  return sketch.error ? null : { kind: 'sketch', prog: sketch };
-}
-
 const cancelled = () => Object.assign(new Error('cancelled by user'), { cancelled: true });
 // `work` (a promise), or a throw as soon as `signal` stops it (a compiler's worker finishes its build, its result dropped)
 function untilStop(work, signal) {
@@ -66,48 +47,6 @@ function untilStop(work, signal) {
     signal.addEventListener('abort', stop, { once: true });
     work.then(resolve, reject).finally(() => signal.removeEventListener('abort', stop));
   });
-}
-
-// a drawing's unit its program does not call (#7197), a pin two of them take (#7239): said by its build
-async function sayUncalled({ node, files, read, log }) {
-  const U = await import('../../core/device-units.js');
-  const texts = Object.fromEntries(await Promise.all(U.unitSources(files, node.id).map(async (f) => [f, await read(f).catch(() => '')])));
-  for (const u of U.uncalledUnits(texts)) log(U.uncalledLine(u, node.id));
-  for (const w of U.pinClashes(node.id, U.unitsOf(texts))) log(`WARNING: ${w}`);
-}
-
-// the drawn modules it lists from outside its folder (#7193, #7388, #7842): their code made for its pins
-async function listedUnits({ node, files, read, log, preferred }) {
-  const listed = await (await import('../../core/listed-code.js')).listedCode(node, files, read, preferred);
-  for (const l of [...listed.lines, ...listed.errors]) log(l);
-  if (listed.errors.length) throw new Error(`${node.id}: a module it lists is not made (${listed.errors.length} error(s))`);
-  return listed.units;
-}
-
-// the program `prog` of the kind `kind` compiled or assembled: core/'s result { ok, lines, hex, elf, memory, error }
-async function compile(kind, prog, ctx) {
-  const { node, read, log, signal, tools } = ctx;
-  if (kind === 'avr-asm') {
-    const r = assembleNode(node, prog, await read(prog.main));
-    return r.ok ? withMemory(r, firmwareMemory(node, { flash: r.size, assembly: true })) : r;
-  }
-  if (kind === 'pic24-asm') return (await import('../../core/pic24-asm-device.js')).assemblePic24Node(node, prog, await read(prog.main));
-  if (kind === 'sketch') {
-    const extra = await listedUnits(ctx);
-    await sayUncalled(ctx);
-    return (await import('../../core/avr-sketch-build.js')).buildNodeSketch(await tools.avrGcc(log), node, { ...prog, extra }, read);
-  }
-  if (kind === 'pic24-c') {
-    await sayUncalled(ctx);
-    const units = await listedUnits(ctx);
-    return (await import('../../core/xc16-open-build.js')).buildPic24Node(await tools.xc16(log), node, prog, read, units);
-  }
-  const units = await listedUnits(ctx);
-  const own = (await import('../../core/listed-code.js')).withListed(node.id, prog.sources, read, units), all = { ...prog, sources: own.sources };
-  if (kind === 'msp430') return (await import('../../core/msp430-device-build.js')).buildMsp430Node(await tools.msp430Gcc(log), node, all, own.read);
-  const run = await tools.clang(log, signal);
-  if (kind === 'rp2040') return (await import('../../core/rp2040-device-build.js')).buildRp2040Node(node, all, own.read, run);
-  return (await import('../../core/stm32-device-build.js')).buildStm32Node(node, all, own.read, run);
 }
 
 // a Python device's program checked by MicroPython's compiler (when this page has it) and measured, a micro:bit's .hex made
@@ -146,7 +85,7 @@ export async function buildDeviceProgram({ project, file, node, files, read, wri
   if (p.kind === 'python') return checkPythonNode(ctx);
   const { hex } = p.prog;
   const record = await recordOf({ ...node, firmware: node.firmware || hex }, files, read);
-  const r = await untilStop(compile(p.kind, p.prog, ctx), signal);
+  const r = await untilStop(compileProgram(p.kind, p.prog, ctx), signal);
   for (const l of r.lines) log(l);
   if (!r.ok) return { ok: false, error: r.error };
   await write(hex, r.hex);
