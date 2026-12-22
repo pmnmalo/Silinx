@@ -136,7 +136,7 @@ test('the ECP5 without pins: each port warned, nextpnr places it; a bitstream fr
   assert.ok(log.includes('Netlist of <blinky> read; constraints: none.'));
   assert.equal(files['blinky.bit'], undefined);
   // (no FREQUENCY: nextpnr's default, 12 MHz, asked)
-  assert.deepEqual(r.report.par.fmax.map(f => [f.clock, f.constraint]), [['clk', 12]]);
+  assert.deepEqual(r.report.par.fmax.map(f => [f.clock, f.constraint]), [['clk', null]]);
   // (the next run: the bitstream alone, of the routed design written by this one)
   const next = memoryIo(null);
   Object.assign(next.files, files);

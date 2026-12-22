@@ -9,7 +9,7 @@
 import { scriptSynthesis } from './synth-script.js';
 import { CST } from './cst.js';
 import { portBits, nextpnrNames } from './nextpnr-ports.js';
-import { mountNextpnrTiming } from './nextpnr-timing.js';
+import { mountNextpnrTiming, constrainedNets } from './nextpnr-timing.js';
 import { gowinClocks } from './gowin-clocks.js';
 import { gowinChecks } from './gowin-checks.js';
 import { falseHolds, falseHoldsWarning } from './gowin-hold.js';
@@ -35,7 +35,7 @@ const clockName = n => n.replace(/_IBUF_I_O$/, '');
  *  net ("constraining clock net 'fast' to 54.00 MHz", "Derived frequency constraint of 27.0 MHz for net x"), else null (no
  *  constraint of its own: not nextpnr's --freq or 12 MHz, #3488). */
 export function gowinFmax(r, lines) {
-  const named = new Set(lines.map(l => (/constraining clock net '(.*)' to/.exec(l) || /Derived frequency constraint of .* for net (\S+)/.exec(l))?.[1]).filter(Boolean));
+  const named = constrainedNets(lines);
   return Object.entries(r.fmax || {}).map(([net, f]) => {
     const constrained = named.has(net) || named.has(clockName(net));
     return { clock: clockName(net), achieved: +f.achieved.toFixed(2), constraint: constrained ? +f.constraint.toFixed(2) : null };

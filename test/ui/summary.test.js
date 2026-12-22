@@ -228,6 +228,27 @@ uiTest('#2300 Design Summary of an iCE40 run: nextpnr\'s resources, its timing (
   }
 });
 
+// #9372, #9373: no constraint asks for any clock (the timing's met null): said so, not 'All constraints met'
+uiTest('#9372 Design Summary of a run with no clock constraint: No clock constraint, the clock\'s frequency alone; in Portuguese too', E, async (page) => {
+  const rep = JSON.parse(ICE40_REPORTS);
+  Object.assign(rep.timing, { met: null, constraints: [], clocks: [{ clock: 'clk', minPeriodNs: 12.541, maxFreqMHz: 79.74, constraintMHz: null }] });
+  await makeProject(env, { name: 'Ice40Free', template: 'blinky-fpga', device: { family: 'ice40', part: 'ice40up5k', package: 'sg48', speed: '' }, synthTool: 'silinx' });
+  await writeWs(env, 'Ice40Free', 'build/reports.json', JSON.stringify(rep));
+  await page.openProject('Ice40Free');
+  await page.eval(() => window.SilinxApp.openSummary());
+  const title = 'Timing (post Place & Route, nextpnr\'s analysis)';
+  await page.waitFor((x) => window.SilinxApp.findDoc('summary') && (document.querySelector('.doc:not([hidden])')?.textContent || '').includes(x), [title], { what: 'the summary\'s timing' });
+  assert.deepEqual(await page.eval(TABLE, title), [['Timing Constraints', 'No clock constraint'], ['Minimum period', '12.541 ns (maximum frequency 79.74 MHz)'], ['clock clk', '79.74 MHz (12.541 ns) — no constraint']]);
+  await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
+  try {
+    const pt = 'Temporização (após Posicionar e Encaminhar, análise do nextpnr)';
+    await page.waitFor((x) => (document.querySelector('.doc:not([hidden])')?.textContent || '').includes(x), [pt], { what: 'the summary in Portuguese' });
+    assert.deepEqual((await page.eval(TABLE, pt))[0], ['Restrições de Temporização', 'Sem restrição de relógio']);
+  } finally {
+    await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
+  }
+});
+
 // #4512, #4518: a Silinx toolchain run on a board of each family: the Device Utilization Summary's rows the family's own (the
 // iCE40's and the Gowin's nextpnr cells alone, no Spartan row at 0 after them; the Spartan-3E's MAP rows and the part's
 // resources MAP leaves out), and on the Nexys2 every value of the summary in Portuguese

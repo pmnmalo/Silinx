@@ -6,7 +6,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { nextpnrTiming, nextpnrPaths, nextpnrTimingText, mountNextpnrTiming } from '../packages/silinx-fpga/src/nextpnr-timing.js';
-import { askedClocks } from '../packages/silinx-fpga/src/open-flow-ice40.js';
 import { gowinPlaced } from '../packages/silinx-fpga/src/open-flow-gowin.js';
 import { runFlow, nextpnrIce40Node, nextpnrEcp5Node, nextpnrGowinNode, yosysNode } from '../packages/silinx-fpga/src/node.js';
 import { StepError } from '../packages/silinx-fpga/src/open-flow-core.js';
@@ -43,10 +42,9 @@ test('nextpnrTiming: a clock its constraint asks for, met and not met; a clock w
   assert.deepEqual([slow.met, slow.timingErrors, slow.minPeriodNs, slow.maxFreqMHz], [false, 1, 100, 10]);
   assert.deepEqual(slow.constraints.map(c => [c.name, c.timingErrors, c.slackNs]), [['clock clk', 1, -16.667], ['clock fast', 0, 1]]);
   // (nextpnr's default frequency, no constraint's: no row, the clock's frequency alone)
-  const none = nextpnrTiming(askedClocks([{ clock: 'clk', achieved: 50, constraint: 12 }], []));
-  assert.deepEqual([none.met, none.constraints, none.clocks], [true, [], [{ clock: 'clk', minPeriodNs: 20, maxFreqMHz: 50, constraintMHz: null }]]);
-  assert.deepEqual(askedClocks([{ clock: 'clk', constraint: 12 }, { clock: 'b', constraint: 12 }], ['b']), [{ clock: 'clk', constraint: null }, { clock: 'b', constraint: 12 }]);
-  assert.deepEqual(nextpnrTiming([]), { met: true, timingErrors: 0, score: null, minPeriodNs: null, maxFreqMHz: null, clocks: [], constraints: [], engine: 'nextpnr' });
+  const none = nextpnrTiming([{ clock: 'clk', achieved: 50, constraint: null }]);
+  assert.deepEqual([none.met, none.constraints, none.clocks], [null, [], [{ clock: 'clk', minPeriodNs: 20, maxFreqMHz: 50, constraintMHz: null }]]);
+  assert.deepEqual(nextpnrTiming([]), { met: null, timingErrors: 0, score: null, minPeriodNs: null, maxFreqMHz: null, clocks: [], constraints: [], engine: 'nextpnr' });
 });
 
 test('nextpnrPaths: a path between two flip-flops, stage by stage, each one\'s cell back to its source line; an input\'s path', () => {
@@ -211,7 +209,8 @@ for (const fam of FAMILIES) {
     const r2 = await runFlow({ ...spec, steps: ['synth', 'translate', 'par', 'trce'] }, free.io);
     assert.ok(r2.ok, r2.error);
     assert.deepEqual(warnings(free.log), []);
-    assert.deepEqual([r2.report.timing.met, r2.report.timing.constraints, r2.report.timing.clocks.map(x => [x.clock, x.constraintMHz])], [true, [], [['clk', null]]]);
+    assert.deepEqual([r2.report.timing.met, r2.report.timing.constraints, r2.report.timing.clocks.map(x => [x.clock, x.constraintMHz])], [null, [], [['clk', null]]]);
+    assert.ok(free.log.some(l => /^Timing \(.*\): no clock constraint, minimum period /.test(l)), free.log.join('\n'));
     const p = JSON.parse(free.files['open/paths.json']).paths;
     assert.deepEqual(p.map(x => [x.clock, x.required, x.slack]), [['clk', null, null]]);
     assert.match(free.files['open/timing.txt'], /\nClock clk: [\d.]+ MHz \([\d.]+ ns\), no constraint\n[^]*\nNo clock constraint\.\n$/);

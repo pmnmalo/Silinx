@@ -83,6 +83,11 @@ v3.1, the same iCE40UP5K-SG48 on a DIP-48 module for a breadboard, #6638): its R
 its OSC jumper is shorted) and its FT232H's UART; the examples' LEDs, switches and buttons on its headers, a breadboard. It has
 no room for the four-digit display beside them: gates-fpga runs on it, the examples with a display (or
 vga) do not. Its SPI flash is programmed over its FT232H, as the iCEBreaker's.
+
+With nextpnr (every family here but the Spartans), the timing report judges each clock against its own constraint: the one of
+your constraints file, or, for a PLL's or an oscillator's output, its own frequency. A clock you give no constraint shows its
+frequency and "no constraint"; when no clock has one, the Design Summary says "No clock constraint".
+
 On the 7-series, an experimental family (#3146), it takes **the Digilent Basys 3** (XC7A35T-CPG236), **the Digilent
 Nexys A7** (XC7A100T-CSG324, #3145), **the Digilent Arty A7-35 / 100** (XC7A35T / XC7A100T-CSG324, #6635) and **the Digilent Cmod A7-35** (its -35T, XC7A35T-CPG236,
 the Basys 3's part, #6636; the Cmod A7-15's XC7A15T has no Project X-Ray database: AMD Vivado's alone, the only toolchain its Synthesis Tool offers, #8943): in the local server when Silinx is the project's synthesis tool (AMD Vivado is the

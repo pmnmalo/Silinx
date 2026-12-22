@@ -24,9 +24,40 @@ const NET_SUFFIX = /\$(SB_IO_IN|SB_IO_OUT|SB_IO_IN_\$glb_clk|glb_clk|TRELLIS_IO_
 const CELL_SUFFIX = /(_LC|_DFFLC|_CARRY_LC|\$CARRY|\$sb_io|\$tr_io)$/;
 const FLOP = /^(SB_DFF|TRELLIS_FF$|DFF|FD[CPRS]E)/;
 
+// nextpnr's own target for a clock nothing constrains, in MHz (its --freq's default)
+const DEFAULT_MHZ = 12;
+/** The nets nextpnr says it constrains (lines: its log), each with its frequency in MHz: the constraints file's and those it derives, a
+ *  PLL's, an oscillator's or a divider's output ("constraining clock net 'clk' to 25.00 MHz", "Derived frequency constraint of 200.0 MHz for net c"). */
+export function constrainedNets(lines) {
+  const out = new Map();
+  for (const l of lines) {
+    const a = /constraining clock net '(.*)' to ([\d.]+) MHz/.exec(l), b = a ? null : /Derived frequency constraint of ([\d.]+) MHz for net (\S+)/.exec(l);
+    if (a) out.set(a[1], +a[2]);
+    else if (b) out.set(b[2], +b[1]);
+  }
+  return out;
+}
+
+/** The clocks of nextpnr's report (r, its --report; lines: its log; clockName: a net as the reports name its clock): [{ clock, achieved,
+ *  constraint }], a constraint null when none asks for the clock (#9372): it is one when it is not nextpnr's target of any clock (target:
+ *  its --freq, or 12 MHz), or when nextpnr says it constrains the clock's net, or, at that very frequency, a net it reports no clock of
+ *  (a PLL's output before its global buffer, the GateMate's). */
+export function nextpnrClocks(r, lines, clockName, target = DEFAULT_MHZ) {
+  const nets = [...constrainedNets(lines)].map(([net, mhz]) => ({ clock: clockName(net), mhz }));
+  const clocks = Object.entries(r.fmax || {}).map(([net, f]) => ({ clock: clockName(net), achieved: +f.achieved.toFixed(2), constraint: +f.constraint.toFixed(2) }));
+  const has = new Set(clocks.map(c => c.clock)), same = (a, b) => Math.abs(a - b) < 0.02;
+  const asked = c => !same(c.constraint, target) || nets.some(n => n.clock === c.clock || (!has.has(n.clock) && same(n.mhz, c.constraint)));
+  return clocks.map(c => ({ ...c, constraint: asked(c) ? c.constraint : null }));
+}
+
+/** A clock's line of the log (note: a word on the estimate). */
+export const clockLine = (f, note = '') => `Clock ${f.clock}: ${f.achieved} MHz (${f.constraint == null ? 'no constraint' : `${f.achieved >= f.constraint ? 'met' : 'NOT met'}, ${f.constraint} MHz asked`}${note})`;
+/** Whether every clock with a constraint meets it. */
+export const clocksMet = clocks => clocks.every(f => f.constraint == null || f.achieved >= f.constraint);
+
 /** The clocks of nextpnr's fmax ([{ clock, achieved, constraint }]) that a constraint asks for (asked(clock): the
  *  constraints' own, not nextpnr's default frequency) as the Design Summary's timing: { met, timingErrors, score,
- *  minPeriodNs, maxFreqMHz, clocks, constraints, engine }. */
+ *  minPeriodNs, maxFreqMHz, clocks, constraints, engine }; met null when no constraint asks for any (#9372). */
 export function nextpnrTiming(fmax, asked = f => f.constraint != null) {
   const constraints = fmax.filter(f => f.constraint != null && asked(f)).map(f => ({
     name: `clock ${f.clock}`, constraint: `${f.clock} at ${f.constraint} MHz (${ns(f.constraint).toFixed(3)} ns)`, required: r3(ns(f.constraint)), constraintMHz: f.constraint,
@@ -34,7 +65,7 @@ export function nextpnrTiming(fmax, asked = f => f.constraint != null) {
   }));
   const worst = fmax.reduce((a, f) => (!a || f.achieved < a.achieved ? f : a), null);
   const timingErrors = constraints.reduce((n, c) => n + c.timingErrors, 0);
-  return { met: !timingErrors, timingErrors, score: null, minPeriodNs: worst ? r3(ns(worst.achieved)) : null, maxFreqMHz: worst ? worst.achieved : null,
+  return { met: constraints.length ? !timingErrors : null, timingErrors, score: null, minPeriodNs: worst ? r3(ns(worst.achieved)) : null, maxFreqMHz: worst ? worst.achieved : null,
     clocks: fmax.map(f => ({ clock: f.clock, minPeriodNs: r3(ns(f.achieved)), maxFreqMHz: f.achieved, constraintMHz: constraints.some(c => c.name === `clock ${f.clock}`) ? f.constraint : null })),
     constraints, engine: 'nextpnr' };
 }
@@ -178,7 +209,7 @@ export function mountNextpnrTiming(ctx, { tool, clockName }) {
       if (saved == null) { const t = io.read('open/nextpnr-report.json'); saved = t == null ? null : JSON.parse(t); }
       if (!saved?.clocks) throw new StepError('no routed design: run Place & Route first', [], '');
       const timing = write();
-      log(timing.clocks.length ? `Timing (${tool}'s analysis): ${timing.met ? 'all constraints met' : `${timing.timingErrors} constraint(s) not met`}, minimum period ${timing.minPeriodNs} ns (${timing.maxFreqMHz} MHz).`
+      log(timing.clocks.length ? `Timing (${tool}'s analysis): ${timing.met == null ? 'no clock constraint' : timing.met ? 'all constraints met' : `${timing.timingErrors} constraint(s) not met`}, minimum period ${timing.minPeriodNs} ns (${timing.maxFreqMHz} MHz).`
         : 'Timing: no clock to time.');
       for (const c of timing.constraints.filter(x => x.timingErrors)) log(`WARNING:Timing - the clock ${c.name.replace(/^clock /, '')} reaches ${c.maxFreqMHz} MHz, not the ${c.constraintMHz} MHz of its constraint.`);
       log(`Timing report: ${report.files.timing}`);

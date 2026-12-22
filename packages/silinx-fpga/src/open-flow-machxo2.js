@@ -7,8 +7,7 @@
 import { scriptSynthesis } from './synth-script.js';
 import { LPF } from './lpf.js';
 import { portBits, nextpnrNames } from './nextpnr-ports.js';
-import { mountNextpnrTiming } from './nextpnr-timing.js';
-import { askedClocks } from './open-flow-ice40.js';
+import { mountNextpnrTiming, nextpnrClocks, clockLine, clocksMet } from './nextpnr-timing.js';
 import { MACHXO2_PARTS, MACHXO3_PARTS, MACHXO2_STEPS } from './open-flow-steps.js';
 export { MACHXO2_PARTS, MACHXO3_PARTS, MACHXO2_STEPS };
 
@@ -25,7 +24,7 @@ const NAMES = { luts: 'Number of LUT4s', ffs: 'Number of flip-flops', iob: 'Numb
 const text = v => (typeof v === 'string' ? v : new TextDecoder().decode(v));
 // a clock as the report names its net: clk$TRELLIS_IO_IN$glb_clk (nextpnr-machxo2's global net from an input; the ECP5's
 // $glbnet$clk$TRELLIS_IO_IN) -> clk
-const clockName = n => n.replace(/^\$glbnet\$/, '').replace(/\$TRELLIS_IO_IN(\$glb_clk)?$/, '');
+const clockName = n => n.replace(/^\$glbnet\$/, '').replace(/(\$TRELLIS_IO_IN)?(\$glb_clk)?$/, '');
 
 /** nextpnr-machxo2's --device of a part, its package and its speed: lcmxo2-1200hc, tg100, -4 -> LCMXO2-1200HC-4TG100C. */
 export const machxo2Device = (part, pkg, speed) => `${part}-${String(speed || '').replace(/^-/, '')}${pkg}c`.toUpperCase();
@@ -76,10 +75,10 @@ function mountMachxo2(ctx, id, parts) {
     report.map = { utilization: items, warnings: 0, errors: 0 };
     log('Device utilization (nextpnr-machxo2):');
     for (const i of items) log(`  ${i.name}: ${i.used} out of ${i.total} ${i.percent}%`);
-    const fmax = Object.entries(r.fmax || {}).map(([clock, f]) => ({ clock: clockName(clock), achieved: +f.achieved.toFixed(2), constraint: +f.constraint.toFixed(2) }));
-    for (const f of fmax) log(`Clock ${f.clock}: ${f.achieved} MHz (${f.achieved >= f.constraint ? 'met' : 'NOT met'}, ${f.constraint} MHz asked)`);
-    report.par = { routed: true, unroutedSignals: 0, done: true, engine: 'nextpnr', fmax, constraintsMet: fmax.every(f => f.achieved >= f.constraint) };
-    timing.record(r, askedClocks(fmax, (read?.clocks || []).map(c => c.net)));
+    const fmax = nextpnrClocks(r, lines, clockName);
+    for (const f of fmax) log(clockLine(f));
+    report.par = { routed: true, unroutedSignals: 0, done: true, engine: 'nextpnr', fmax, constraintsMet: clocksMet(fmax) };
+    timing.record(r, fmax);
     log(`Placed and routed by nextpnr-machxo2 in ${ms(t)}: ${report.files.routed}`);
   }
 

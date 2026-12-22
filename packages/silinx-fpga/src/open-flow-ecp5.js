@@ -5,9 +5,8 @@
 import { scriptSynthesis } from './synth-script.js';
 import { LPF } from './lpf.js';
 import { portBits, nextpnrNames } from './nextpnr-ports.js';
-import { mountNextpnrTiming } from './nextpnr-timing.js';
+import { mountNextpnrTiming, nextpnrClocks, clockLine, clocksMet } from './nextpnr-timing.js';
 import { otherNetlist } from './nextpnr-netlist.js';
-import { askedClocks } from './open-flow-ice40.js';
 import { ECP5_PARTS, ECP5_STEPS } from './open-flow-steps.js';
 export { ECP5_PARTS, ECP5_STEPS };
 
@@ -72,10 +71,10 @@ function mountEcp5(ctx) {
     report.map = { utilization: items, warnings: 0, errors: 0 };
     log('Device utilization (nextpnr-ecp5):');
     for (const i of items) log(`  ${i.name}: ${i.used} out of ${i.total} ${i.percent}%`);
-    const fmax = Object.entries(r.fmax || {}).map(([clock, f]) => ({ clock: clockName(clock), achieved: +f.achieved.toFixed(2), constraint: +f.constraint.toFixed(2) }));
-    for (const f of fmax) log(`Clock ${f.clock}: ${f.achieved} MHz (${f.achieved >= f.constraint ? 'met' : 'NOT met'}, ${f.constraint} MHz asked)`);
-    report.par = { routed: true, unroutedSignals: 0, done: true, engine: 'nextpnr', fmax, constraintsMet: fmax.every(f => f.achieved >= f.constraint) };
-    timing.record(r, askedClocks(fmax, (read?.clocks || []).map(c => c.net)));
+    const fmax = nextpnrClocks(r, lines, clockName);
+    for (const f of fmax) log(clockLine(f));
+    report.par = { routed: true, unroutedSignals: 0, done: true, engine: 'nextpnr', fmax, constraintsMet: clocksMet(fmax) };
+    timing.record(r, fmax);
     log(`Placed and routed by nextpnr-ecp5 in ${ms(t)}: ${report.files.routed}`);
   }
 
