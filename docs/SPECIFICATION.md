@@ -3110,6 +3110,14 @@ same way), an FTDI board's (its chip named: the FT2232H, FT231X, FT232H, BL702 o
 vendor 0403 on Linux), the OrangeCrab's DFU bootloader (vendor 1209), and for a board the browser does not drive its
 refusal alone (`This browser does not drive the Numato Mimas V2's USB: program it from the local server.`).
 
+**The Digilent Adept's USB endpoints** (#8000, `core/adept.js`): the browser takes them from the board's own descriptor
+(interface 0), one of the two known layouts: commands on 1 OUT, replies on 2 IN, JTAG data on 3 OUT and 4 IN (the Basys2), or
+commands on 1 OUT, replies on 1 IN, JTAG data on 2 OUT and 6 IN (the Nexys3, the Atlys). It holds for Initialize Chain,
+Program, the PROM, Identify and the logic analyzer. A board with other endpoints is refused before anything is sent to it,
+with what was found: `the board's USB endpoints are not those of a Digilent Adept that Silinx knows (found 1 OUT (bulk, 64
+bytes), …): nothing was sent to it`. The Nexys3's XC6SLX16 and the Atlys's XC6SLX45 are recognised on the chain and
+configured as the Spartan-3E is; neither board has been tried yet.
+
 - The Bench row's **Build Plan** says the plan in the console, one line a device:
   `fpga: out of date (fpga/uart.vhd changed since its last build); built by the Silinx toolchain to build/nodes/fpga/build/uart.bit, programmed over JTAG`.
 - **Build All** builds the devices that are not up to date, in the plan's order, each said (`fpga: built,
