@@ -4,8 +4,9 @@
 // "no states" a warning, not an error; its HDL (core/hdl-emit-fsm.js emptyMachine) the entity or module of its ports,
 // the clock and the reset first, its outputs at their default values, no state register: in VHDL-93, VHDL-2008 and
 // Verilog, compiled, elaborated and simulated; in a processor's node its C (compiled by the machine's C compiler on a
-// stub of Arduino.h, where there is one) and its MicroPython, combinational code of its outputs' defaults. A chart with
-// boxes but no state stays an error.
+// stub of Arduino.h, where there is one) and its MicroPython, combinational code of its outputs' defaults; in a PIC24's
+// node its C on the device's registers, built with the node's main.c by Silinx's XC16 as Build does, with no warning, and
+// run on the emulated PIC24 (#7938). A chart with boxes but no state stays an error.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -20,6 +21,10 @@ import { drawingToReactive } from '../core/reactive-from.js';
 import { generateUnit } from '../core/reactive-c.js';
 import { generateMicroPython } from '../core/reactive-py.js';
 import { prepareAsmSim } from '../core/asm-sim.js';
+import { drawingC } from '../core/drawing-code.js';
+import { openXc16Steps, runOpenXc16Steps, buildPic24Node } from '../core/xc16-open-build.js';
+import { XC16_OPEN } from '../core/xc16-pin.js';
+import { Pic24Node } from '../packages/silinx-pic24/src/index.js';
 
 // the drawings as New Source makes them (core/new-source-text.js), and with ports (an input and two outputs, their defaults)
 const fsm = (ports = false) => normalizeFsm({ name: 'det', lang: 'vhdl', ...(ports ? { inputs: [{ name: 'x', width: 1 }], outputs: [{ name: 'z', width: 1, default: '1' }, { name: 'q', width: 4, default: '5' }] } : {}) });
@@ -117,4 +122,35 @@ test('#7839 an empty drawing in a processor\'s node: its C (compiled with no war
       assert.match(py, kind === 'fsm' ? /\n {4}z = 1\n {4}q = 5\n/ : /\n {4}q = 5\n[\s\S]*\n {4}z = 1\n/, kind);
     }
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('#7938 an empty drawing in a PIC24\'s node: its C built with the node\'s main.c by Silinx\'s XC16, by Build\'s steps, with no warning; its outputs\' defaults on the emulated pins', { timeout: 300000 }, async () => {
+  // (the package kept in the tests' shared folder, or downloaded once, as test/xc16-open.test.js's)
+  process.env.SILINX_XC16_DIR ??= path.join(os.tmpdir(), 'silinx-xc16-tests', XC16_OPEN.version);
+  const xc16 = await (await import('../server/xc16-open.js')).serverXc16();
+  const run = async ({ files, id, mcpu, units }) => {
+    const lines = [];
+    const r = await runOpenXc16Steps(xc16, openXc16Steps({ id, mcpu, units }), files, { log: (l) => lines.push(l) });
+    return { code: r.code, log: lines.join('\n'), out: r.out };
+  };
+  for (const [kind, make, name] of DRAWINGS) {
+    for (const ports of [false, true]) {
+      const what = `${kind}, ${ports ? 'with' : 'no'} ports`;
+      const c = drawingC(`pic/${name}.${kind}.json`, JSON.stringify(make(ports)), { board: 'explorer-1632' });
+      assert.deepEqual([c.errors, c.warnings], [[], []], what);
+      const files = { [c.target]: c.text,
+        'pic/main.c': `#include <xc.h>\n#pragma config JTAGEN = OFF\nvoid ${name}_init(void);\nvoid ${name}_tick(void);\nint main(void) {\n  ${name}_init();\n  for (;;) ${name}_tick();\n}\n` };
+      const node = { id: 'pic', board: 'explorer-1632', firmware: 'pic/build/pic.hex' };
+      const units = Object.keys(files).sort();
+      const r = await buildPic24Node(run, node, { device: { mcpu: '24FJ1024GB610' }, sources: units, units, hex: node.firmware }, async (f) => files[f]);
+      assert.equal(r.ok, true, `${what}: ${r.lines.join('\n')}`);
+      assert.deepEqual([r.errors, r.warnings, r.lines.filter((l) => /^(ERROR|WARNING)/.test(l))], [0, 0, []], `${what}: no warning`);
+      if (!ports) continue;
+      // (z = 1 on RA0, q = 5 on RA1 to RA4: LATA)
+      assert.deepEqual([c.pins.z, c.pins.q], [['RA0'], ['RA1', 'RA2', 'RA3', 'RA4']], what);
+      const pic = new Pic24Node({ hex: r.hex });
+      pic.run(1e9);
+      assert.equal(pic.mcu.get(0x0666) & 0x1f, 0b01011, `${what}: its outputs' defaults`);
+    }
+  }
 });
