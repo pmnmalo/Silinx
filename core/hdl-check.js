@@ -40,7 +40,7 @@ export function hdlCheck({ path, sources, lint = true, clean = false, keep = fal
     let design;
     try { design = elaborate(lib, u.name); } catch (e) { diags.push({ file: path, line: u.loc?.line || 1, col: 1, severity: 'error', message: e.message }); continue; }
     let checks = [];
-    try { checks = designChecks(lib, design, { lint }); } catch { /* none */ }
+    try { checks = designChecks(lib, design, { lint, sources }); } catch { /* none */ }
     diags.push(...design.diags, ...checks);
     if (design.top) info.push(`Elaborating module <${u.name}>: ${designSize(design)}.`);
   }

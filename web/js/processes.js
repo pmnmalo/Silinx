@@ -31,7 +31,7 @@ import { cProcesses, cpuDiagnostics, cpuName, cpuOf, cpuOfFile, failedCDiags, hl
 import { openCModel } from './c-model.js';
 import { EXTRA_STEPS, FLOW_PROCS, IMPL_IDS, buildProcesses, simModelsOf, toolOf } from './tool-descriptors.js';
 import { noDevice } from '/core/project-devices.js';
-import { noFlowReason } from './design-only.js';
+import { noFlowReason, withBadgeStandards } from './design-only.js';
 import { failedModule, withDrawingErrors } from '/core/drawing-diags.js';
 import { hierarchyDiags } from '/core/top-hierarchy.js';
 import { syncState } from './state-sync.js';
@@ -405,7 +405,7 @@ async function checkSyntaxInner(mod, sim, id, hierarchy) {
   });
   // (+ the modules named with a reserved word, #679)
   // (a design project's: its drawings named, #3891)
-  const all = withDrawingErrors(diagsFor(lib, design, [...(design ? designDiags(lib, design) : []), ...stale, ...cErrs, ...reservedNameDiags(), ...svInVerilogFiles(lib)]), designState.failedDrawings, { top: mod });   // + design checks (core/lint.js)
+  const all = withDrawingErrors(diagsFor(lib, design, [...(design ? designDiags(lib, design, withBadgeStandards(srcs)) : []), ...stale, ...cErrs, ...reservedNameDiags(), ...svInVerilogFiles(lib)]), designState.failedDrawings, { top: mod });   // + design checks (core/lint.js)
   const owners = Object.entries(cState.cFailed || {}).map(([file, c]) => ({ file, module: c.module }));
   const diags = (hierarchy ? hierarchyDiags(all, lib, mod, owners) : all);
   const { ne, nw } = checkedLines(R, diags, 'Check Syntax', () => [`Elaborating top module <${mod}>: ${designSize(design)}.`]);
@@ -449,9 +449,9 @@ function hdlJob(path, text) {
   const sim = S.project.files.find(f => f.path === path)?.role === 'sim';
   const srcs = designState.sources.filter(s => (s.lang === 'vhdl' || s.lang === 'verilog') && (inView(s.role, sim) || s.path === path))
     .map(s => (s.path === path && text != null ? { ...s, text } : s));
-  return { path, sources: withPrimitives(srcs).map(plainSource), lint: lintEnabled() };
+  return { path, sources: withPrimitives(withBadgeStandards(srcs)).map(plainSource), lint: lintEnabled() };
 }
-const plainSource = ({ path, lang, role, text }) => ({ path, lang, role, text });
+const plainSource = ({ path, lang, role, text, vhdl2008 }) => ({ path, lang, role, text, vhdl2008 });
 
 /** A file's own checker, its Check Syntax's and its editor's (loaded on first use): an AVR's or a PIC24's assembly
  *  program's (core/asm-check.js, #6465), a JSON or TOML file's (core/data-check.js, #6475): { name (Check Syntax's

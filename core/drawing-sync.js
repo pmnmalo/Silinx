@@ -240,7 +240,7 @@ function readOnce(P) {
 // a multi-device project's devices, their languages resolved (core/project-device-info.js: an FPGA of none of its own the
 // project's, #7629) for core/preferred-language.js pathDeviceLanguage (a VHDL-93 FPGA's drawings in VHDL-93, #7723,
 // #7727): { nodes }, or null (a single device's language is the project's, #7191)
-async function devicesOf(P, name, pj) {
+export async function devicesOf(P, name, pj) {
   if (!systemOnBench(pj)) return null;
   const tree = await P.fileTree(name), f = benchFileOf(tree);
   return { nodes: projectDeviceInfo(pj, { files: tree, texts: f ? { [f]: await P.readFile(name, f).catch(() => '') } : {} }).nodes };

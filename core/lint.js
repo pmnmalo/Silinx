@@ -1,6 +1,7 @@
 // Design checks (lint) for beginners, run by Check Syntax and live in the editor.
 //
-//   designChecks(lib, design, { lint = true, rules = true }) -> diagnostics
+//   designChecks(lib, design, { lint = true, rules = true, sources = [] }) -> diagnostics (sources: those compiled,
+//     the VHDL-2008 ones marked vhdl2008, core/preferred-language.js withStandards: none marked, VHDL-93's rules)
 //
 // It works on the elaborated design (core/elaborate.js) and reports, with file and line:
 //  - rules (errors that ISE reports but the elaborator accepts): an input port assigned / an output
@@ -258,7 +259,7 @@ function caseComplete(n) {
 }
 
 // ------------------------------------------------------------------------- main
-export function designChecks(lib, design, { lint = true, rules = true } = {}) {
+export function designChecks(lib, design, { lint = true, rules = true, sources = [] } = {}) {
   if (!design || !design.top) return [];
   if ([...(lib?.errors || []), ...(design.diags || [])].some(d => d.severity === 'error')) return [];
   const parsed = lib?.parsed || [];
@@ -359,6 +360,8 @@ export function designChecks(lib, design, { lint = true, rules = true } = {}) {
   // ===================================================================== rules (errors)
   if (rules) {
     // VHDL use clauses
+    // (an out port read: refused in VHDL-93, legal in VHDL-2008, IEEE 1076-2008 6.5.2, #9742)
+    const vhdl2008 = new Set(sources.filter(s => s.vhdl2008).map(s => s.path));
     const files = new Set(insts.filter(i => !isPrim(i)).flatMap(i => [i.file, i.mod?.file]).filter(Boolean));
     for (const p of parsed) {
       if (p.lang !== 'vhdl' && !/\.vhdl?$/i.test(p.file || '')) continue;
@@ -375,7 +378,7 @@ export function designChecks(lib, design, { lint = true, rules = true } = {}) {
               add('mode-in', 'error', fileOf(p), lineOfStmt(p, s => writesPort(s, port)), `Object <${port.name}> of mode IN can not be updated.`, 'HDLCompiler');
             }
           } else if (port.dir === 'out') {
-            for (const p of own) if (p.reads.has(port.sig) && lineOfStmt(p, s => readsPort(s, port), null) != null) {
+            for (const p of own) if (!vhdl2008.has(fileOf(p)) && p.reads.has(port.sig) && lineOfStmt(p, s => readsPort(s, port), null) != null) {
               add('mode-out', 'error', fileOf(p), lineOfStmt(p, s => readsPort(s, port)), `Object <${port.name}> of mode OUT can not be read.`, 'HDLCompiler');
             }
           }

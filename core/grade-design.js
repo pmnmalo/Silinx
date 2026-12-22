@@ -11,14 +11,21 @@ import { modulesFromLibrary } from './schdoc-from-hdl.js';
 import { VIEW_RE, viewHdl } from './view-hdl.js';
 import { DRAWINGS, LANGUAGES } from './grade-format.js';
 
-import { hdlLanguageOf } from './preferred-language.js';
-import { ownBench } from './project-devices.js';
+import { hdlLanguageOf, withStandards } from './preferred-language.js';
+import { ownBench, systemOnBench } from './project-devices.js';
+import { projectDeviceInfo } from './project-device-info.js';
+import { BENCH_PATH } from './bench-doc.js';
 const langOf = p => (/\.(vhd|vhdl)$/i.test(p) ? 'vhdl' : /\.(v|sv)$/i.test(p) ? 'verilog' : null);
 /** A drawing file's kind, as allow.drawings names it (a Boolean notation's is a truth table's). */
 export const drawingKind = p => { const k = VIEW_RE.exec(p)?.[1].toLowerCase(); return k === 'bool' ? 'tt' : k; };
 const get = (files, p) => (files instanceof Map ? files.get(p) : files[p]);
 const paths = files => (files instanceof Map ? [...files.keys()] : Object.keys(files));
 const where = d => `${d.file ? `"${d.file}" Line ${d.line}: ` : ''}${d.message}`;
+
+/** A submission's sources with their VHDL standards (#9742): the project's, a file's own, its device's. drawingOf: the
+ *  drawing each generated file is made from. */
+export const submissionStandards = ({ project, files }, sources, drawingOf = {}) => withStandards(project || {}, sources, { drawingOf,
+  devices: systemOnBench(project || {}) ? projectDeviceInfo(project, { files: paths(files), texts: { [BENCH_PATH]: get(files, BENCH_PATH) ?? '' } }) : null });
 
 /** The HDL sources of a submission: { sources: [{ path, lang, text }], errors, used: { languages, drawings } }. */
 export function submissionSources({ project, files }) {
@@ -53,7 +60,7 @@ export function submissionSources({ project, files }) {
     drawn.push({ path: m.generatedFile || r.path, lang: r.lang, text: r.text, drawing: p });
   }
   for (const s of base) used.languages.add(s.lang);
-  return { sources: [...base, ...drawn], errors, used };
+  return { sources: submissionStandards({ project, files }, [...base, ...drawn], Object.fromEntries(drawn.map(s => [s.path, s.drawing]))), errors, used };
 }
 
 // the design units a set of sources defines (lower case), for the clashes with the exercise's
@@ -100,7 +107,7 @@ export function prepareDesign(ex, submission, { exerciseUnits = new Set() } = {}
   if (clash.length) return fail('IE', clash.map(n => `the submission defines ${n}, a name of the exercise's own`));
   let design = null, extra = [];
   try { design = elaborate(lib, ex.top); } catch (e) { extra = [{ severity: 'error', file: sources[0].path, line: 1, message: e.message }]; }
-  if (design?.top) { try { extra = designChecks(lib, design, { lint: true }); } catch { /* no checks */ } }
+  if (design?.top) { try { extra = designChecks(lib, design, { lint: true, sources }); } catch { /* no checks */ } }
   const seen = new Set();
   const diags = [...lib.errors, ...(design?.diags || []), ...extra].filter(d => { const k = `${d.file}:${d.line}:${d.message}`; if (seen.has(k)) return false; seen.add(k); return true; });
   res.warnings = diags.filter(d => d.severity === 'warning').map(where);

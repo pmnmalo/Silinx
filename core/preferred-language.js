@@ -149,6 +149,12 @@ export function fileStandard(pj, path, drawing = null, device = null) {
   return device === 'vhdl-93' || device === 'vhdl-2008' ? device.slice(5) : vhdlStandard(pj);
 }
 
+/** `sources` ([{ path, lang, … }]) with `vhdl2008: true` on the VHDL ones in VHDL-2008 (fileStandard's), what the design
+ *  checks take (core/lint.js designChecks, #9742). `devices`: a multi-device project's ({ nodes }, pathDeviceLanguage's);
+ *  `drawingOf`: the drawing each generated file is made from ({ file: drawing }). */
+export const withStandards = (pj, sources, { devices = null, drawingOf = {} } = {}) => sources.map(s => (s.lang === 'vhdl'
+  && fileStandard(pj, s.path, drawingOf[s.path] ?? s.path, pathDeviceLanguage(pj, devices, s.path)) === '2008' ? { ...s, vhdl2008: true } : s));
+
 /** The language (LANGUAGE_IDS) of the FPGA device whose folder holds `path` in a multi-device project, its System `sys`
  *  (its nodes): its own, else the project's (deviceLanguage, #7629); null for a path in no FPGA's folder (#7710: a source's
  *  standard its device's, not the project's). */

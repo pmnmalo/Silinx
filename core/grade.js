@@ -6,7 +6,7 @@
 // test's. gradeTests runs in one place, synchronously but for the synthesis and the equivalence: server/grade-worker.js
 // runs it in a worker with its limits, the interface on the student's own design. Isomorphic.
 import { VERDICTS, parseVectors, valueBits, limitsOf, testsOf, pointsOf, localize, isProgram, GRADE_CHECKS, NOT_GRADED } from './grade-format.js';
-import { prepareDesign } from './grade-design.js';
+import { prepareDesign, submissionStandards } from './grade-design.js';
 import { runVectors, runTestbench, randomRows, referenceRows } from './grade-sim.js';
 import { CHECKS } from './labs-check.js';
 import { verifyEquivalence, provedBy, VERIFY_DEPTH } from './verify.js';
@@ -80,8 +80,8 @@ async function runEquivalence(ex, test, design, yosys) {
 // the submission as the guided labs' checks read a project (core/labs-check.js `io`): its silinx.json, its files, the
 // HDL of its design (its drawings' made again) and, for the simulation view, its own test benches too
 function submissionIo(project, files, design) {
-  const sims = (project.files || []).filter(f => f.role === 'sim' && typeof files.get(f.path) === 'string')
-    .map(f => ({ path: f.path, lang: f.lang || (/\.(vhd|vhdl)$/i.test(f.path) ? 'vhdl' : 'verilog'), text: files.get(f.path), role: 'sim' }));
+  const sims = submissionStandards({ project, files }, (project.files || []).filter(f => f.role === 'sim' && typeof files.get(f.path) === 'string')
+    .map(f => ({ path: f.path, lang: f.lang || (/\.(vhd|vhdl)$/i.test(f.path) ? 'vhdl' : 'verilog'), text: files.get(f.path), role: 'sim' })));
   return { project: async () => project, files: async () => [...files.keys()], read: async p => { if (!files.has(p)) throw new Error(`no file ${p}`); return files.get(p); },
     sources: async sim => [...design.sources.map(s => ({ ...s, role: 'design' })), ...(sim ? sims : [])] };
 }

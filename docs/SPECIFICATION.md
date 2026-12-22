@@ -1206,7 +1206,10 @@ project's devices (#5414, #5416's phase 2).
   VHDL standard (#7629: its language list's (default), first;
   `core/preferred-language.js` deviceLanguage, its badge and `project_info`'s `langDefault` saying which, `edit_circuit`
   `set` `lang: ''` clearing it); a drawing's or a new source's HDL in an FPGA's folder follows its device's language and
-  VHDL standard, VHDL-93 too (#7710, #7727: pathDeviceLanguage, the interface and the MCP's `new_source` alike); a
+  VHDL standard, VHDL-93 too (#7710, #7727: pathDeviceLanguage, the interface and the MCP's `new_source` alike). The
+  design checks (Check Syntax, the check as one types, the labs, the grading) take each VHDL file in its standard (its
+  own, its drawing's, its device's, else the project's: `core/preferred-language.js` withStandards): an `out` port read
+  is an error in VHDL-93 (`Object <q> of mode OUT can not be read.`) and legal in VHDL-2008 (#9742); a
   microcontroller with none is C. Its folder is named by its id (`core/bench-layout.js`: the device's paths, the traversals
   refused, what mixes in a device: VHDL with Verilog, C with C++ and assembly).
 - **A device is a folder** (#5488): its files (an FPGA device's modules, a microcontroller's firmware) in `<id>/`, the
