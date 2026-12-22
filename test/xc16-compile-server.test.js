@@ -3,13 +3,14 @@
 // ssh: the fake ssh and docker of server-helpers.js), which one used and why the other not; the uart-fpga-pic24 example's
 // pic node's C compiled to its .hex (its folder, the node's firmware; set when it had none), run by the PIC24 emulator;
 // the job's exact lines (gcc's, the assembler's and the linker's errors and warnings by the project's file and line, no
-// warning when there is none); the refusals; the MCP's run_process firmware and toolchain_info. With the real XC16, when
-// installed, a C program compiled with no warning (skipped, said why, when it is not on this computer).
+// warning when there is none); the refusals; the MCP's run_process firmware and toolchain_info. With the real XC16
+// (Silinx's, or Microchip's when asked for: test/compilers-lib.mjs), a C program compiled with no warning.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv, waitJob, writeConfig, makeFakes, isolatedPath, ROOT } from './server-helpers.js';
+import { ASKED_OR_SILINX, assertThere, compilersConfig } from './compilers-lib.mjs';
 import { readBenchModel } from '../core/bench-doc.js';
 import { parseHex } from '../packages/silinx-pic24/src/hex.js';
 import { pic24Main } from './node-main-helpers.mjs';
@@ -312,10 +313,12 @@ test('#5482 MCP: run_process firmware on a PIC24 node, its errors, warnings and 
   assert.deepEqual(t.data.xc16, { available: true, via: 'local', version: '2.10', reason: 'XC16 2.10 installed here', local: 'XC16 2.10 installed here', remote: 'not used (config.json\'s xc16.mode is local)' });
 });
 
-// the real XC16, when this computer has it (config.json's path none: the PATH's and the installers' folders)
-const real = await detectXc16({ ssh: {}, xc16: { mode: 'local' } });
-test('#5482 the real XC16: a C program compiled with no warning, its .hex read by the emulator; an error by file and line', { skip: (WIN || !real.available) && `no XC16 here (${real.reason})`, timeout: 300000 }, async () => {
-  await writeConfig({ mode: 'silinx', xc16: { mode: 'local' } });
+// the real XC16: Silinx's, or Microchip's when asked for (SILINX_TEST_COMPILERS, test/compilers-lib.mjs)
+const REAL = compilersConfig(ASKED_OR_SILINX);
+const real = await detectXc16({ ssh: {}, ...REAL });
+test('#5482 the real XC16: a C program compiled with no warning, its .hex read by the emulator; an error by file and line', { skip: WIN, timeout: 300000 }, async () => {
+  assertThere(real, 'XC16', ASKED_OR_SILINX);
+  await writeConfig({ mode: 'silinx', ...REAL });
   try {
     const name = await project();
     const j = await waitJob(jobs, (await startFirmwareCompile(name, { node: 'pic' })).id, { timeoutMs: 280000 });
