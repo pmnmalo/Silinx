@@ -5,6 +5,9 @@
 // Silinx, the sketches built by its avr-gcc.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { exerciseProblems, visibleCopy, limitsOf, newProgramExercise, kindsOf } from '../core/grade-format.js';
 import { entryLines, readEntries, projectProgram, runProblems, textPattern } from '../core/grade-program-format.js';
 import { gradeTests, summarize } from '../core/grade.js';
@@ -142,6 +145,33 @@ test('#7894 a sketch graded in a process of its own: a pin driven and read, its 
   const bad = await gradeSubmission(ex, submission({ 'uno/lamp.ino': SKETCH('lamp();') }));
   assert.equal(bad.verdict, 'CE');
   assert.match(bad.design.messages[0], /^uno\/lamp\.ino:2:\d+: 'lamp' was not declared in this scope/);
+});
+
+test('#7894 a program that sends every likely answer: a plain text is met, a pattern anchored at both ends is not', { timeout: 200000 }, async () => {
+  const ex = exercise([run({ id: 'plain', expect: [{ text: 'ON' }] }), run({ id: 'whole', expect: [{ text: '/^ON\\r\\n$/' }] })]);
+  const sends = (...answers) => submission({ 'uno/lamp.ino': `void setup() { Serial.begin(9600); ${answers.map(a => `Serial.println("${a}");`).join(' ')} }\nvoid loop() { }\n` });
+  assert.deepEqual(said(await gradeSubmission(ex, sends('ON'))), ['AC', [], [], [['AC'], ['AC']]]);
+  const all = await gradeSubmission(ex, sends('OFF', 'ON', 'OFF'));
+  assert.deepEqual([all.verdict, all.points, all.max, all.design.warnings], ['WA', 10, 20, []]);
+  assert.deepEqual(all.tests.map(t => t.verdict), ['AC', 'WA']);
+  assert.ok(all.tests[1].messages[0].startsWith('at 100 ms: the serial port has not sent anything like /^ON\\r\\n$/ (it has sent "OFF'), all.tests[1].messages[0]);
+});
+
+test('#7894 a sketch that includes a file outside its folder, by an absolute path or ../: a Compile Error at its line, nothing of that file in the report', { timeout: 200000 }, async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-grade-include-')), HIDDEN = 'the_teachers_hidden_answer';
+  try {
+    const outside = path.join(dir, 'secret.h');
+    fs.writeFileSync(outside, `${HIDDEN} is not C++\n`);
+    const up = path.relative(process.cwd(), outside).split(path.sep).join('/');
+    // (one of the project's own, outside its device's folder; this machine's, by its path, from the root and from here)
+    for (const file of ['../other/secret.h', outside.split(path.sep).join('/'), `../../../../../..${outside.split(path.sep).join('/')}`, up]) {
+      const r = await gradeSubmission(exercise([run()]), submission({ 'uno/lamp.ino': `#include "${file}"\n${COPY}`, 'other/secret.h': `${HIDDEN} is not C++\n` }));
+      assert.equal(r.verdict, 'CE', file);
+      assert.equal(r.points, 0);
+      assert.match(r.design.messages[0], /^uno\/lamp\.ino:1:\d+: .*No such file or directory$/, file);
+      assert.doesNotMatch(JSON.stringify(r), new RegExp(HIDDEN), file);
+    }
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
 test('#7894 a run past its test\'s time: Time Limit Exceeded', { timeout: 120000 }, async () => {
