@@ -322,8 +322,10 @@ export const BASYS3_PMODS = { ja: { dx: 0, dy: 0, dir: 'v', left: true }, jxadc:
 export const NEXYS_A7_PMODS = { jxadc: { dx: 0, dy: -10, dir: 'v' }, ja: { dx: 0, dy: 0, dir: 'v' }, jb: { dx: 0, dy: 10, dir: 'v' },
   jd: { dx: -43, dy: 0, dir: 'v', left: true }, jc: { dx: -43, dy: 10, dir: 'v', left: true } };
 export const ARTY_Z7_PMODS = { ja: { dx: 0, dy: 0, dir: 'h', top: true }, jb: { dx: 10, dy: 0, dir: 'h', top: true } };
-// (#4692: the PYNQ-Z1's PMODA and PMODB along its top edge, 0.9 inch apart)
-export const PYNQ_Z1_PMODS = { ja: { dx: 0, dy: 0, dir: 'h', top: true }, jb: { dx: 9, dy: 0, dir: 'h', top: true } };
+// (#4692: the PYNQ-Z1's PMODA and PMODB along its top edge, 0.9 inch apart: seen from outside, pin 1 is at the right of the
+// upper row (Digilent's Pmod port diagram, Cora Z7 Reference Manual, figure 12.1), whose leads are the inner ones: pins 1–6
+// the row away from the edge, pin 1 at the left, pins 7–12 the row by the edge)
+export const PYNQ_Z1_PMODS = { ja: { dx: 0, dy: 1, dir: 'h' }, jb: { dx: 9, dy: 1, dir: 'h' } };
 // (#6635: the Arty A7's JA..JD along its top edge, 0.9 inch apart)
 export const ARTY_A7_PMODS = { ja: { dx: 0, dy: 0, dir: 'h', top: true }, jb: { dx: 9, dy: 0, dir: 'h', top: true }, jc: { dx: 18, dy: 0, dir: 'h', top: true },
   jd: { dx: 27, dy: 0, dir: 'h', top: true } };

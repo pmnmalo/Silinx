@@ -324,7 +324,7 @@ test('#5366 the boards\' bodies are their drawings\' (the emulators\'): their si
   assert.deepEqual(pins('fpga-nexys-a7', 'JA1', 'JA7', 'JB1', 'JC1', 'JC7', 'JD1', 'JD10'), [[0, 0], [-1, 0], [0, 10], [-43, 10], [-42, 10], [-43, 0], [-42, 3]]);
   assert.deepEqual(pins('fpga-arty-z7', 'JA1', 'JA4', 'JA7', 'JB1', 'JB10'), [[0, 0], [3, 0], [0, 1], [10, 0], [13, 1]]);
   // (#4692: the PYNQ-Z1's along its top edge, 0.9 inch apart)
-  assert.deepEqual(pins('fpga-pynq-z1', 'JA1', 'JA4', 'JA7', 'JB1', 'JB10'), [[0, 0], [3, 0], [0, 1], [9, 0], [12, 1]]);
+  assert.deepEqual(pins('fpga-pynq-z1', 'JA1', 'JA4', 'JA7', 'JB1', 'JB10'), [[0, 1], [3, 1], [0, 0], [9, 1], [12, 0]]);
   // (#6635: the Arty A7's JA..JD along its top edge, 0.9 inch apart, their second row under the first; each pin its Pmod's
   // package pin, Digilent's XDC's)
   assert.deepEqual(pins('fpga-arty-a7', 'JA1', 'JA4', 'JA7', 'JB1', 'JC1', 'JD10'), [[0, 0], [3, 0], [0, 1], [9, 0], [18, 0], [30, 1]]);
