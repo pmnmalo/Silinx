@@ -11,7 +11,8 @@
 // The JTAG's user access (BSCANE2, the logic analyzer's link, #3767): the netlist hands nextpnr a BSCAN on the site of its
 // chain (xc7BscanCells), and the FASM gets the chain's feature, which nextpnr does not write (xc7BscanFeatures).
 import { scriptSynthesis } from './synth-script.js';
-import { dspSteps, DSP_FILES } from './synth-dsp.js';
+import { DSP_FILES } from './synth-dsp.js';
+import { xc7Steps } from './synth-rom.js';
 import { XDC } from './xdc.js';
 import { loadChipdb } from './nextpnr-io.js';
 import { portBits, bitConstraints, lostClock } from './nextpnr-ports.js';
@@ -362,6 +363,6 @@ function mountXc7(ctx) {
 
 export const XC7 = {
   id: 'artix7', mount: mountXc7, steps: XC7_STEPS, constraints: XDC,
-  synth: scriptSynthesis({ script: top => dspSteps(`synth_xilinx -flatten -arch xc7 -top ${top}`, 'xc7'), files: DSP_FILES, utilization: xc7Utilization }),
+  synth: scriptSynthesis({ script: (top, { text } = {}) => xc7Steps(`synth_xilinx -flatten -arch xc7 -top ${top}`, text), files: DSP_FILES, utilization: xc7Utilization }),
   synthName: (id, resource) => resource?.report || NAMES[id] || id,
 };
