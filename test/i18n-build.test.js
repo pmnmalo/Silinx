@@ -5,6 +5,7 @@ import { uf2Lines } from '../core/bench-program.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import './ui/core-hooks.js';
+import { chosenBuilds } from '../core/bench-build-all.js';
 import { ownBuildLines, planLine, planLines, systemBuildPlan, buildRecord } from '../core/bench-plan.js';
 import { firmwareMemory, memoryLines } from '../core/mcu-memory.js';
 import { buildPythonNode } from '../core/python-build.js';
@@ -71,6 +72,14 @@ test('#9265 the plan\'s every wording: each state, reason, toolchain and program
   // a device's own Build refused, a reason within a reason's parentheses
   assert.equal(t(`uno: nothing to build: ${planLine(systemBuildPlan({ nodes: [mcu('uno', 'arduino-uno')] }).nodes[0]).slice(5)}`),
     'uno: nada para construir: não se pode construir (sem sketch na sua pasta uno/ (um .ino: escreva um, o seu programa, que chama <module>_init() e <module>_tick() dos seus desenhos)); programado pelo avrdude (arduino-cli upload)');
+});
+
+test('#9610 Build All\'s refusals in Portuguese: a device not on the bench, a processor with no program', () => {
+  const { error } = chosenBuilds({ nodes: [{ id: 'fpga' }, { id: 'uno' }] }, 'lab', 'nope');
+  assert.equal(error, "no device 'nope' to build on the bench of 'lab' (fpga, uno)");
+  assert.equal(t(error), "nenhum dispositivo 'nope' para construir na bancada de 'lab' (fpga, uno)");
+  assert.equal(t(`Process "Build (nope)" failed: ${error}`), `Processo "Construir (nope)" falhou: ${t(error)}`);
+  assert.equal(t('uno: no program in its folder uno/'), 'uno: não tem nenhum programa na sua pasta uno/');
 });
 
 test('#9265 a build\'s own lines: each compiler\'s program, its firmware, its memory, its failure', () => {

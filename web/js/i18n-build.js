@@ -82,6 +82,8 @@ export const BUILD_PT_PATTERNS = [
   [/^the (\S+) \((.+), an experimental family\) has no implementation flow yet: its boards and its (\S+) constraints only(?: \((.+?) implements it on the local server\))?$/,
     (m, part, fam, c, who) => `a ${part} (${fam}, uma família experimental) ainda não tem fluxo de implementação: só as suas placas e as suas restrições ${c}${who ? ` (o ${who} implementa-a no servidor local)` : ''}`],
   [/^the bench of '(.+)' has no FPGA or microcontroller to build$/, "a bancada de '$1' não tem nenhuma FPGA nem microcontrolador para construir"],
+  [/^no device '(.*)' to build on the bench of '(.+)' \((.+)\)$/, "nenhum dispositivo '$1' para construir na bancada de '$2' ($3)"],
+  [/^([A-Za-z]\w*): no program in its folder (\S+)\/$/, '$1: não tem nenhum programa na sua pasta $2/'],
   [/^a build of '(.+)' is already running \(job (\S+)\); wait for it or cancel it$/, "já está em curso uma construção de '$1' (tarefa $2); espere por ela ou cancele-a"],
   // a device's build: what it builds, by what, what it made
   [/^([A-Za-z]\w*): its module (\S+) on (\S+)(?: \((\S+)\))?, its constraints (\S+)( from its pins)?, built in (\S+)\.$/,
