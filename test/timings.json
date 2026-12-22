@@ -749,6 +749,7 @@
   "test/gowin-diff-io.test.js": 42.2,
   "test/gowin-dsp-gw5a.test.js": 36.4,
   "test/gowin-dsp.test.js": 45,
+  "test/gowin-dual-port-timing.test.js": 5,
   "test/gowin-iologic-gw5a.test.js": 33.8,
   "test/gowin-iologic.test.js": 40.6,
   "test/gowin-netlist-micro80.test.js": 323,
