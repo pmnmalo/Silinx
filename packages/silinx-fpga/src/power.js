@@ -247,6 +247,7 @@ export const DEVICES = {
   xc3s250e: { clockNetPerMhz: 5.701e-3, clockSlicePerMhz: 1.595e-4, vccint: 15.08, vccintPerC: 0.2009, vccaux: 12, vcco: 1.5, thetaJa: 48.5 },
   xc3s500e: { clockNetPerMhz: 6.942e-3, clockSlicePerMhz: 1.961e-4, vccint: 24.95, vccintPerC: 0.41, vccaux: 18, vcco: 2, thetaJa: 26.1 },
   xc3s1200e: { clockNetPerMhz: 6.870e-3, clockSlicePerMhz: 2.317e-4, vccint: 50.59, vccintPerC: 0.6292, vccaux: 35, vcco: 3, thetaJa: 23 },
+  xc3s1600e: { clockNetPerMhz: 6.870e-3, clockSlicePerMhz: 2.317e-4, vccint: 50.59, vccintPerC: 0.6292, vccaux: 35, vcco: 3, thetaJa: 23 }, // not measured yet!
 };
 const VCCINT = 1.2, VCCAUX = 2.5;
 const STD_VOLTS = [[/^(LVCMOS33|LVTTL|PCI33_3)/, 3.3], [/^LVCMOS25/, 2.5], [/^LVCMOS18/, 1.8], [/^LVCMOS15/, 1.5], [/^LVCMOS12/, 1.2], [/^(SSTL2|HSTL_.*_25|LVDS_25|RSDS_25|BLVDS_25|MINI_LVDS_25|LVPECL_25|DIFF_SSTL2)/, 2.5], [/^(SSTL18|HSTL.*18|DIFF_HSTL.*18|DIFF_SSTL18)/, 1.8]];

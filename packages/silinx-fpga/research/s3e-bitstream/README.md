@@ -28,6 +28,9 @@ Inputs the scripts expect (not in the repository: they come from your own ISE in
 `device.xdlrc` (or `XDLRC=…`) from `xdl -report xc3s250ecp132-4 device.xdlrc`, and in `ref/` the
 reference design implemented by ISE (`top.xdl`, `top.bit`, from `top.v` / `top.ucf`).
 
+
+
+
 | More files | |
 |---|---|
 | `lib.mjs` | Shared helpers (LUT equation from its 16 bits) |

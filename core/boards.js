@@ -190,6 +190,35 @@ export const BOARDS = [
       { name: 'jc', label: 'Pmod JC (JC1-4, JC7-10)', pins: ['G15', 'J16', 'G13', 'H16', 'H15', 'F14', 'G16', 'J12'], dir: 'inout', iostandard: 'LVCMOS33', group: 'Pmod' },
     ],
   },
+  {
+    id: 'panologic-g1',
+    name: 'Pano Logic G1',
+    vendor: 'Pano Logic',
+    device: { family: FAMILY, part: 'xc3s1600e', package: 'fg320', speed: '-5' },
+    jtagChain: [{ name: 'xc3s1600e', role: 'fpga' }],
+    flash: { type: 'spi', part: 'M25P80 (8 Mbit)',  xcf: false, verified: false,
+      note: '8 Mbit SPI serial flash; programmed via external JTAG header J8 (VCC, TDI, TMS, TDO, TCK, GND).' },
+    programmer: {
+      preferred: 'xc3sprog',
+      tools: {
+        xc3sprog: { cable: 'ftdi', position: 0, cmd: 'xc3sprog -c <cable> {bit}', note: 'External 6-pin JTAG header J8 (non-Digilent pinout order).' },
+      },
+    },
+    source: 'https://github.com/tomverbeure/panologic',
+    resources: [
+      // Verify the ICS307 clock pin against your $WORK/pano_blinky.v / UCF (commonly U10 or B8 on G1)
+      { name: 'clk', label: 'ICS307 programmable clock', pins: ['U10'], dir: 'in', iostandard: 'LVCMOS33', group: 'Clock', extra: { period: '10 ns' } },
+      { name: 'led_g', label: 'Green LED', pins: ['H1'], dir: 'out', iostandard: 'LVCMOS33', group: 'LEDs', extra: { activeHigh: true } },
+      { name: 'led_b', label: 'Blue LED', pins: ['L1'], dir: 'out', iostandard: 'LVCMOS33', group: 'LEDs', extra: { activeHigh: true } },
+      { name: 'led_r', label: 'Red LED', pins: ['L3'], dir: 'out', iostandard: 'LVCMOS33', group: 'LEDs', extra: { activeHigh: true } },
+      { name: 'btn', label: 'Pano button (active high)', pins: ['R7'], dir: 'in', iostandard: 'LVCMOS33', group: 'Buttons', extra: { activeHigh: true } },
+      { name: 'vga_hsync', label: 'VGA HSYNC', pins: ['C2'], dir: 'out', iostandard: 'LVCMOS33', group: 'VGA' },
+      { name: 'vga_vsync', label: 'VGA VSYNC', pins: ['D1'], dir: 'out', iostandard: 'LVCMOS33', group: 'VGA' },
+      { name: 'vga_scl', label: 'VGA DDC SCL', pins: ['D4'], dir: 'inout', iostandard: 'LVCMOS33', group: 'VGA' },
+      { name: 'vga_sda', label: 'VGA DDC SDA', pins: ['G3'], dir: 'inout', iostandard: 'LVCMOS33', group: 'VGA' },
+    ],
+  },
+
   // ===========================================================================================
   // Boards added with multi-family support. jtagChain is listed in TDI->TDO order (iMPACT
   // numbering: entry 0 = iMPACT position 1).
