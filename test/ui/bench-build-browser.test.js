@@ -4,7 +4,8 @@
 // Build Plan; Build All: the FPGA built by the Silinx toolchain in the page, then the Uno by the assembler, the micro:bit said why
 // not, the run's exact lines and its end; the marks after it, after an edit, after a build that fails and after a reload (the
 // Uno's .hex kept; the bitstream, of the page's session, not built again); Stop while the FPGA is built: nothing built,
-// the next build runs; the same lines, tips and ends in Portuguese. No warnings.
+// the next build runs; the same lines, tips and ends in Portuguese. Its only
+// warning the micro:bit's program not checked (the site has no MicroPython compiler).
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest } from './harness.js';
@@ -28,10 +29,15 @@ const marks = (page) => page.eval(() => Object.fromEntries(['fpga', 'uno', 'mb']
   const r = [...document.querySelectorAll('#procs .row')].find((x) => x.querySelector('.lbl').textContent === id);
   return [id, r ? [r.querySelector('.status')?.dataset.status || '', r.title] : null];
 })));
-const marked = (page, want, what) => page.waitFor((w) => Object.entries(w).every(([id, [mark, tip]]) => {
+// (a build opens the bench again, the Design tab in front with it: the Implementation tab chosen again)
+const marked = (page, want, what) => page.waitFor((w) => {
+  const tab = document.querySelector('#left-tabs .tab[data-page="impl"]');
+  if (document.getElementById('left')?.dataset.page !== 'impl') { tab?.click(); return false; }
+  return Object.entries(w).every(([id, [mark, tip]]) => {
   const r = [...document.querySelectorAll('#procs .row')].find((x) => x.querySelector('.lbl').textContent === id);
   return r && (r.querySelector('.status')?.dataset.status || '') === mark && r.title.startsWith(tip);
-}), [want], { what, timeout: 20000 }).catch(async (e) => { throw new Error(`${e.message}: ${JSON.stringify(await marks(page), null, 1)}`); });
+  });
+}, [want], { what, timeout: 20000 }).catch(async (e) => { throw new Error(`${e.message}: ${JSON.stringify(await marks(page), null, 1)}`); });
 const run = (page, label) => page.eval((l) => [...document.querySelectorAll('#procs .row')].find((r) => r.querySelector('.lbl').textContent === l).dispatchEvent(new MouseEvent('dblclick', { bubbles: true })), label);
 const END = /^(Process ("Build|failed|stopped)|Processo |O processo )/.source;
 // the process `label` run to its end: its own lines
@@ -53,6 +59,8 @@ const edit = (page, f, from, to) => page.eval(async (path, a, b) => {
 }, f, from, to);
 const BIT = 'build/nodes/fpga/build/uart.bit', HEX = 'uno/build/hello.hex';
 const MB_WHY = 'mb: its .hex needs MicroPython\'s firmware: MicroPython\'s firmware for the micro:bit is the local server\'s (HTTP 404)';
+// (the site has no MicroPython compiler)
+const MB_WARNING = 'WARNING: mb: MicroPython\'s compiler is not here: mb/main.py was not checked';
 
 uiTest('#7988 the browser edition: a bench\'s Build Plan and Build All, a device it cannot build, the marks after an edit, a failed build and a reload, Stop; Portuguese', E, async (page) => {
   await page.goto(site.url);
@@ -60,6 +68,7 @@ uiTest('#7988 the browser edition: a bench\'s Build Plan and Build All, a device
   await page.waitConsole(/Browser edition: projects are stored/);
   await page.menu('File', 'New Project…');
   await page.waitDialog('New Project Wizard');
+  await page.click('.dlg-overlay .kind-card[data-start=multi] input');
   await page.dialogButton('Next >');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'All');
   await page.fill('.dlg-overlay .wiz-main select', 'uart-avr', { index: 0 });
@@ -76,6 +85,16 @@ uiTest('#7988 the browser edition: a bench\'s Build Plan and Build All, a device
     window.SilinxApp.setDirty(d, true);
     await window.SilinxApp.saveAll();
   });
+  await page.waitFor(() => ['fpga', 'uno', 'mb'].every((id) => [...document.querySelectorAll('#hier .lbl')].some((l) => l.textContent === id)), [], { what: 'the three devices' });
+  // (its program written in the browser's storage, where the project is kept: read as it opens again)
+  await page.eval(() => {
+    const key = Object.keys(localStorage).find((k) => { try { const p = JSON.parse(localStorage.getItem(k)); return !!p.files['uno/hello.asm']; } catch { return false; } });
+    const p = JSON.parse(localStorage.getItem(key));
+    p.files['mb/main.py'] = 'from microbit import *\n\ndisplay.show("7")\n';
+    localStorage.setItem(key, JSON.stringify(p));
+  });
+  await page.goto(site.url);
+  await page.waitFor(() => window.SilinxApp && window.Silinx.project?.name === 'All' && [...document.querySelectorAll('#hier .lbl')].some((l) => l.textContent === 'mb'), [], { what: 'the project again', timeout: 60000 });
   await page.implementation();
   await marked(page, { fpga: ['', `fpga: not built (no ${BIT} yet); `], uno: ['', `uno: not built (no ${HEX} yet); `], mb: ['', 'mb: not built (no '] }, 'nothing built');
   // Build Plan, then Build All
@@ -88,7 +107,8 @@ uiTest('#7988 the browser edition: a bench\'s Build Plan and Build All, a device
   assert.deepEqual(after.slice(0, 7), ['fpga: building (not built).', 'fpga: its module uart on basys2 (250), its constraints fpga/uart.ucf, built in build/nodes/fpga/.', `fpga: built, ${BIT}.`,
     'uno: building (not built).', 'uno: its program uno/hello.asm for arduino-uno, by Silinx\'s AVR assembler.', `uno: its firmware ${HEX}, 148 bytes of the flash.`, `uno: built, ${HEX}.`]);
   assert.equal(after[7], 'mb: building (not built).');
-  assert.deepEqual(after.slice(8).filter((l) => !/^mb: its program/.test(l)), [`ERROR: mb: ${MB_WHY}`, 'Build: 2 node(s) built (fpga, uno), 1 failed (mb), 0 left as they were.', 'ERROR: the device(s) mb failed', 'Process failed: the device(s) mb failed']);
+  assert.deepEqual(after.slice(8), ['mb: its MicroPython program (1 file(s) of mb/) for the BBC micro:bit v2, checked by MicroPython\'s compiler (a Python program is not compiled: the board runs it as it is).',
+    MB_WARNING, `ERROR: ${MB_WHY.replace(/its \.hex needs MicroPython's firmware: /, '')}`, `ERROR: mb: ${MB_WHY}`, 'Build: 2 node(s) built (fpga, uno), 1 failed (mb), 0 left as they were.', 'ERROR: the device(s) mb failed', 'Process failed: the device(s) mb failed']);
   await marked(page, { fpga: ['ok', 'fpga: up to date; '], uno: ['ok', 'uno: up to date; '], mb: ['', 'mb: not built '] }, 'two built');
   // an edit: its device alone out of date; a build that fails leaves it so, the others as they were
   await edit(page, 'uno/hello.asm', '\n', '\n  bogus r1\n');
@@ -102,7 +122,7 @@ uiTest('#7988 the browser edition: a bench\'s Build Plan and Build All, a device
   await edit(page, 'uno/hello.asm', '\n  bogus r1\n', '\n');
   await page.implementation();
   await marked(page, { uno: ['ok', 'uno: up to date; '] }, 'the program as it was built');
-  assert.deepEqual((await lines(page)).filter((l) => /^WARNING/.test(l)), [], 'no warning');
+  assert.deepEqual((await lines(page)).filter((l) => /^WARNING/.test(l)), [MB_WARNING, MB_WARNING], 'the micro:bit\'s alone, once a build');
   // a reload, in Portuguese: the Uno's .hex is the project's, the bitstream was the page's session's
   await page.eval(() => localStorage.setItem('silinx.lang', 'pt'));
   await page.goto(site.url);
