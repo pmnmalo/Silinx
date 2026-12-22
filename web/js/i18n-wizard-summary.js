@@ -86,6 +86,9 @@ export const WIZARD_SUMMARY_PT_PATTERNS = [
   [/^Written as: (\d+ \S+)$/, 'Escrita como: $1'],
   [/^Initial contents: (.+)$/, 'Conteúdo inicial: $1'],
   [/^Input: (\w+), ([\d.]+ \w+)(, from a pin \(IBUFG\))?(, divided by 2)?$/, (m, i, f, pin, div) => `Entrada: ${i}, ${f}${pin ? ', de um pino (IBUFG)' : ''}${div ? ', dividida por 2' : ''}`],
+  // (the Clocking Wizard's outputs, #9540; its plan's notes: i18n-clocking.js)
+  [/^Output (\w+): ([\d.]+ MHz) \((.+?): (.+)\)(?:, asked ([\d.]+ MHz))?$/,
+    (m, o, f, pin, note, asked) => `Saída ${o}: ${f} (${pin}: ${note.replace('(CLKIN divided by 2)', '(CLKIN dividido por 2)')})${asked ? `, pedida ${asked}` : ''}`],
   [/^Reset: none$/, 'Reset: nenhum'],
   [/^Reset: (\w+), active '([01])' for (\d+) (clock cycle\(s\)|x 10 ns)$/, (m, r, l, n, u) => `Reset: ${r}, ativo a '${l}' durante ${n} ${u === 'x 10 ns' ? u : 'ciclo(s) de relógio'}`],
   [/^Unit under test: (.+)$/, 'Unidade em teste: $1'],

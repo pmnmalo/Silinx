@@ -313,7 +313,7 @@ uiTest('#9219 Clocking Wizard on the DE10-Nano (Cyclone V 5CSEBA6): an altera_pl
     const en = await page.eval(() => window.__uiTexts(document.querySelector('.dlg-overlay')));
     await setLang('pt');
     const pt = await page.eval(() => window.__uiTexts(document.querySelector('.dlg-overlay')));
-    for (const x of untranslated(en, pt, [/^(CLK|clk|rst|locked|src|outclk|VCO)/])) missing.push(`${what}: ${x}`);
+    for (const x of untranslated(en, pt, [/^(CLK|clk|rst|locked|src|outclk|VCO \/)/])) missing.push(`${what}: ${x}`);
     await setLang('en');
   }
   assert.deepEqual(missing, []);
@@ -372,6 +372,10 @@ uiTest('Portuguese: the Clocking Wizard\'s pages, its messages, the Design pane\
   await page.fill('.dlg-overlay .cw-mhz[data-pin=CLKFX]', '65');
   await next(page, 'Summary');
   await both('Summary');
+  await setLang('pt');   // (its outputs too, #9540)
+  assert.match(await page.eval(() => document.querySelector('.dlg-overlay .cw-summary').textContent),
+    /^Saída clkfx: 65 MHz \(CLKFX: CLKIN x 13 \/ 10\)$/m);
+  await setLang('en');
   await next(page, null);
   await page.waitNoDialog();
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .badge')].some((b) => b.textContent === 'Clocking Wizard'), [], { what: 'the wizard badge' });

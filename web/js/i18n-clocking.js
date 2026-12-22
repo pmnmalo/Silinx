@@ -1,5 +1,7 @@
 // Portuguese strings of the Clocking Wizard (#793, web/js/clock-wizard.js, the messages of core/clocking.js; merged
 // into the dictionary of i18n.js).
+import { t } from './i18n.js';
+
 const N = '(-?\\d+(?:\\.\\d+)?)';   // a number as the messages write it
 const re = (s) => new RegExp(`^${s}$`);
 
@@ -62,6 +64,10 @@ export const CLOCKING_PT_PATTERNS = [
   // (the XADC Wizard, #5385)
   [/^VAUX(\d+) \(auxiliary input\)$/, 'VAUX$1 (entrada auxiliar)'], [/^XADC module (\w+) created$/, 'Módulo do XADC $1 criado'], [/^XADC module (\w+) updated$/, 'Módulo do XADC $1 atualizado'],
   [/^ADCCLK ([\d.]+) MHz \(DCLK \/ (\d+)\): a conversion every 26 cycles, ([\d.]+) kSPS in all, ([\d.]+) kSPS a channel\.$/, 'ADCCLK $1 MHz (DCLK / $2): uma conversão a cada 26 ciclos, $3 kSPS ao todo, $4 kSPS por canal.'],
+  // (a plan's notes, #9540, in the outputs' page, where they are one line, and in the summary; before i18n.js's "NAME: text")
+  [/^VCO: (.+) = ([\d.]+) MHz \(its range ([\d.]+) to ([\d.]+) MHz\)\.(?: (.+))?$/, (m, how, f, lo, hi, rest) => `VCO: ${how} = ${f} MHz (a sua gama é de ${lo} a ${hi} MHz).${rest ? ` ${t(rest)}` : ''}`],
+  [/^Phase shift: (-?\d+) \/ 256 of the CLKIN period \((-?[\d.]+)°, (-?[\d.]+) ns\), on every output\.$/, 'Desfasamento: $1 / 256 do período de CLKIN ($2°, $3 ns), em todas as saídas.'],
+  [/^(CLKIN.*) \(CLKIN divided by 2\)(, \d+°)?$/, (m, how, deg = '') => `${how} (CLKIN dividido por 2)${deg}`],
   [/^Output of (\w+): (.+)$/, 'Saída de $1: $2'],
   [/^DCMs on this device: (\d+)$/, 'DCMs neste dispositivo: $1'], [/^PLLs on this device: (\d+)$/, 'PLLs neste dispositivo: $1'],
   [/^The (.+)'s oscillator: (.+) MHz\.$/, 'O oscilador da $1: $2 MHz.'],
