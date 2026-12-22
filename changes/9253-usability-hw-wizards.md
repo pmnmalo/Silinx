@@ -6,4 +6,4 @@ In detail:
     I²C, simulated (a register written over I²C, the die's temperature read), synthesized, and refused at Place & Route,
     where the Silinx toolchain has no XADC; the logic analyzer's settings and its trigger, saved.
   - Every step checks the project's state, the Errors and Warnings tabs and the console's lines, in English and in
-    Portuguese. Run All's last time is left open (#9338).
+    Portuguese, Run All's last time too (#9338): the same on every computer.
