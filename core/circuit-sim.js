@@ -155,6 +155,7 @@ export function createCircuitSim(m, { nets = circuitNets(m), onLevel = null, onU
       const offOf = (port) => {
         if (!ts?.outs.includes(port)) return null;
         const en = (ts.sections?.find((s) => s.outs.includes(port)) ?? ts).enable.map(([p, a]) => { const v = i[p] ?? o[p]; return v === 'X' || v == null ? 'X' : v === a ? '1' : '0'; });
+        if (ts.any) return en.includes('1') ? null : en.includes('X') ? 'X' : 'Z';   // (one of them is enough, the 74LV8154's, #9236)
         return en.includes('0') ? 'Z' : en.includes('X') ? 'X' : null;
       };
       // (an open collector, the 74596's: a 0, or nothing)

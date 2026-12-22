@@ -7,7 +7,7 @@
 // pins are in its footprint's places (core/circuit-kicad.js pinPlaces); its supply pins are no ports. The checks against
 // the project's modules (a module missing, a port without a pin, a pin without a port, their directions): checkModels.
 // Isomorphic module.
-import { pinText } from './kicad-sym.js';
+import { pinText } from './kicad-pin-text.js';
 import { breaksHdl } from './reserved.js';
 
 const NAME = /^[a-z][a-z0-9_]*$/;

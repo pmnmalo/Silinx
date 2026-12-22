@@ -8,6 +8,8 @@
 // are made from them by phase 2. Isomorphic module.
 import { parseSexpr, head, all, one, num, flag } from './sexpr.js';
 
+export { pinText } from './kicad-pin-text.js';
+
 /** The latest file version this reader was written against (KiCad 10's). */
 export const KICAD_SYM_VERSION = 20251024;
 /** A pin's electrical types, as KiCad writes them. */
@@ -20,14 +22,6 @@ const MAX_EXTENDS = 16;   // (a chain of derived symbols longer than this is a l
 const at = (l) => { const a = one(l, 'at'); return { x: num(a?.[1]), y: num(a?.[2]), rot: num(a?.[3]) }; };
 const xy = (l) => ({ x: num(l?.[1]), y: num(l?.[2]) });
 const pts = (l) => all(one(l, 'pts'), 'xy').map(xy);
-
-/** A pin's name as text: KiCad's '~' is no name; '~{RST}' is RST overlined (active low: `low`). */
-export function pinText(name) {
-  const s = String(name ?? '');
-  if (s === '~') return { text: '', low: false };
-  const m = /^~\{(.*)\}$/.exec(s);
-  return m ? { text: m[1], low: true } : { text: s, low: false };
-}
 
 function readPin(l, unit, body, warnings, symbol) {
   const [, type, style] = l;

@@ -435,6 +435,13 @@ export const CIRCUIT_PT = {
   "A reset clears every stage.": "Um reset limpa todos os andares.",
   "Each stage Qn toggles at the falling edge of the one before; Q2 and Q3 have no pin.": "Cada andar Qn inverte no flanco descendente do anterior; Q2 e Q3 não têm pino.",
   "P/S = 1 loads PI-1–PI-8 at once; P/S = 0 and CLK ↑ shift: stage 1 takes SER, each stage the one before's (Q6–Q8 show stages 6–8).": "P/S = 1 carrega PI-1–PI-8 de uma vez; P/S = 0 e CLK ↑ deslocam: o andar 1 recebe SER, cada andar o do anterior (Q6–Q8 mostram os andares 6–8).",
+  "It counts up (9 to 0) at the rising edge of CLK while CLK INH = 0, or at the falling edge of CLK INH while CLK = 1, and holds otherwise; a–g show the digit.": "Conta para cima (de 9 para 0) no flanco ascendente de CLK enquanto CLK INH = 0, ou no flanco descendente de CLK INH enquanto CLK = 1, e mantém-se nos outros casos; a–g mostram o algarismo.",
+  "RBI = 0 blanks a 0, and RBO = 0 then: RBO to the next digit's RBI blanks the leading zeros.": "RBI = 0 apaga um 0, e então RBO = 0: RBO ligado ao RBI do algarismo seguinte apaga os zeros à esquerda.",
+  "Each falling edge of φI̅ counts one up; Q4 is the clock divided by 16, Q14 by 16384; Q1, Q2, Q3 and Q11 have no pin.": "Cada flanco descendente de φI̅ conta mais um; Q4 é o relógio dividido por 16, Q14 por 16384; Q1, Q2, Q3 e Q11 não têm pino.",
+  "φO and φO̅ are the oscillator's inverters: a clock drives φI̅ (its resistors, capacitor or crystal do not oscillate here).": "φO e φO̅ são os inversores do oscilador: um relógio alimenta φI̅ (as suas resistências, condensador ou cristal não oscilam aqui).",
+  "Counter A counts up at the rising edge of CLKA, counter B at CLKB's while CLKBEN̅ = 0; CCLR̅ = 0 clears both (asynchronous).": "O contador A conta para cima no flanco ascendente de CLKA, o B no de CLKB enquanto CLKBEN̅ = 0; CCLR̅ = 0 limpa ambos (assíncrono).",
+  "The rising edge of RCLK stores both counters; Y0–Y7 show a byte of them: GAL̅ = 0 A's lower, GAU̅ A's upper, GBL̅ B's lower, GBU̅ B's upper; two of them at 0 is not in its datasheet (X).": "O flanco ascendente de RCLK guarda os dois contadores; Y0–Y7 mostram um byte deles: GAL̅ = 0 o inferior de A, GAU̅ o superior de A, GBL̅ o inferior de B, GBU̅ o superior de B; dois deles a 0 não está na folha de dados (X).",
+  "RCOA̅ = 0 while counter A is at 65535: to CLKBEN̅, with CLKA and CLKB together, it makes one 32-bit counter.": "RCOA̅ = 0 enquanto o contador A está em 65535: ligado a CLKBEN̅, com CLKA e CLKB juntos, faz um só contador de 32 bits.",
   "A count moves the 1 to the next output (Q7 to Q0).": "Uma contagem passa o 1 para a saída seguinte (de Q7 para Q0).",
   "CO = 1 for the counts 0 to 3, 0 for 4 to 7.": "CO = 1 nas contagens de 0 a 3, 0 de 4 a 7.",
   "B/D̅ = 0 counts in decade (0 to 9) instead.": "B/D̅ = 0 conta em década (de 0 a 9).",
@@ -509,6 +516,9 @@ export const CIRCUIT_PT = {
   // an IC's second supply; why a KiCad logic IC is drawn only (#9236)
   'Two supplies: VDD (pin 16) for its inputs\' level, VCC (pin 1) for its outputs\'; it works while both are on the supply\'s +.': 'Duas alimentações: VDD (pino 16) para o nível das entradas, VCC (pino 1) para o das saídas; funciona com ambas no + da alimentação.',
   'Two supplies: VCC (pin 1) for its inputs\' level, VDD (pin 16) for its outputs\'; it works while both are on the supply\'s +. SELECT (pin 13) sets its inputs\' thresholds (1: TTL, 0: CMOS), not its logic.': 'Duas alimentações: VCC (pino 1) para o nível das entradas, VDD (pino 16) para o das saídas; funciona com ambas no + da alimentação. SELECT (pino 13) define os limiares das entradas (1: TTL, 0: CMOS), não a sua lógica.',
+  'KiCad\'s 4060 and 74HC4060 symbols are not the chip of their datasheet: they have pins 9 and 10 as inputs, where ST\'s and TI\'s 4060 have the oscillator\'s outputs. The KiCad catalogue\'s 4060 and 74HC4060, those two pins corrected, behave.': 'Os símbolos 4060 e 74HC4060 do KiCad não são o circuito da sua folha de dados: têm os pinos 9 e 10 como entradas, e os 4060 da ST e da TI têm aí as saídas do oscilador. Os 4060 e 74HC4060 do catálogo do KiCad, com esses dois pinos corrigidos, funcionam.',
+  'Digital only: its clock goes on φI̅ (pin 11), a resistor and capacitor or a crystal on φO and φO̅ (pins 10 and 9) does not oscillate.': 'Só digital: o relógio liga a φI̅ (pino 11); uma resistência e um condensador, ou um cristal, em φO e φO̅ (pinos 10 e 9) não oscilam.',
+  'KiCad\'s 74LS293 symbol is not the chip of its datasheet: it is its 74LS290\'s, with set inputs on pins 1 and 3, where TI\'s 74LS293 has them not connected. The library\'s 74293 behaves.': 'O símbolo 74LS293 do KiCad não é o circuito da sua folha de dados: é o do seu 74LS290, com entradas de set nos pinos 1 e 3, que no 74LS293 da TI não estão ligados. O 74293 da biblioteca funciona.',
   'KiCad\'s 7454 symbol is not the chip of its datasheet: it has its output on pin 6, where TI\'s 7454 has it on pin 8 (pin 6 not connected). The 74LS54N behaves.': 'O símbolo 7454 do KiCad não é o circuito da sua folha de dados: tem a saída no pino 6, e o 7454 da TI tem-na no pino 8 (o pino 6 não está ligado). O 74LS54N funciona.',
 };
 // the parts' titles (core/circuit-parts.js, core/circuit-ics.js)
@@ -576,6 +586,8 @@ const TITLE = { 'Multi-function Shield': 'Shield multifunções', 'Arduino Uno':
   'Dual 4-bit binary counter (falling edge)': 'Dois contadores binários de 4 bits (flanco descendente)',
   'Divide-by-12 counter (divide by 2 and by 6, falling edges)': 'Contador divisor por 12 (divide por 2 e por 6, flancos descendentes)',
   '8-bit binary counter, output register, 3-state outputs': 'Contador binário de 8 bits, registo de saída, saídas tri-state',
+  'Dual 16-bit binary counter, output register, 3-state outputs': 'Dois contadores binários de 16 bits, registo de saída, saídas tri-state',
+  '14-stage binary ripple counter and oscillator': 'Contador binário assíncrono de 14 andares e oscilador', 'Decade counter with 7-segment outputs, ripple blanking': 'Contador de década com saídas de 7 segmentos, apagamento de zeros',
   '14-stage binary ripple counter': 'Contador binário assíncrono de 14 andares', '12-stage binary ripple counter': 'Contador binário assíncrono de 12 andares',
   'Octal counter/divider with 8 decoded outputs': 'Contador/divisor por 8 com 8 saídas descodificadas',
   'Presettable up/down counter, binary or decade': 'Contador crescente/decrescente com carregamento, binário ou de década',

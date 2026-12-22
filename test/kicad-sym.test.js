@@ -62,6 +62,7 @@ test('pins: names with overbars, hidden, alternates, clock and low styles, tri-s
   assert.deepEqual(pinText(ff.pins[1].name), { text: 'CLR', low: true });
   assert.deepEqual(pinText('~'), { text: '', low: false });
   assert.deepEqual(pinText('~{A}B'), { text: '~{A}B', low: false }, 'only a whole name overlined');
+  assert.deepEqual([pinText('V_{SS}'), pinText('~{Q_{A}}'), pinText('A^{2}')], [{ text: 'VSS', low: false }, { text: 'QA', low: true }, { text: 'A2', low: false }], 'subscripts on the line (#9236)');
   assert.deepEqual(pinText(undefined), { text: '', low: false });
   assert.equal(ff.hidePinNames, true);
   assert.equal(ff.hidePinNumbers, true);

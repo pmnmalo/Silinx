@@ -18,9 +18,13 @@ const tri = (d, p) => !!d.threeState?.outs.includes(pinPort(p));
 // (an output's enables: its section's, the 74253's two)
 const enOf = (d, p) => (d.threeState.sections?.find((s) => s.outs.includes(pinPort(p))) ?? d.threeState).enable;
 // (an IC's inputs its core reads: but its outputs' enables)
-const coreIns = (d, ins) => ins.filter((p) => !(d.threeState?.enable || []).some(([e]) => e === pinPort(p)));
+const coreIns = (d, ins) => ins.filter((p) => d.threeState?.any || !(d.threeState?.enable || []).some(([e]) => e === pinPort(p)));
+// (its outputs on while all its enables are, or any of them, #9236: `and` and `or` exchanged)
+const every = (d, and, or) => (d.threeState.any ? or : and), some = (d, and, or) => every(d, or, and);
 // (an enable one of the IC's outputs, #4397: the 74348's GS̅, its core's level; else its input as the chip reads it)
 const outEn = (d, e) => icPins(d).find((p) => pinPort(p) === e)?.dir !== 'in';
+// (when an output is off, in the simulation model's VHDL)
+const offVhdl = (d, p) => { const t = enOf(d, p).map(([e, a]) => `${outEn(d, e) ? 'o' : 'i'}_${e} = '${a === '0' ? 1 : 0}'`); return d.threeState.any ? `(${t.join(' and ')})` : t.join(' or '); };
 const renamed = (text, from, to) => text.replace(new RegExp(`\\b${from}\\b`, 'g'), to);
 
 // (each core translated once: its Verilog, its header's comment lines left out)
@@ -50,7 +54,7 @@ export function vhdlCoreIc(L, name, d, rd) {
     ...(outs.some((p) => p.dir === 'oc') ? ['  -- an open collector output: a 0, or nothing', '  function oc(s : std_logic) return std_logic is', '  begin', "    if s = '0' then return '0'; elsif s = '1' then return 'Z'; else return 'X'; end if;", '  end function oc;'] : []),
     '  signal pw : boolean;', 'begin', `  pw <= ${pw.vhdl};`, ...ins.map((p) => `  i_${pinPort(p)} <= rd(${pinPort(p)});`),
     `  u_core : entity work.${coreOf(name)} port map (${[...coreIns(d, ins).map((p) => `${pinPort(p)} => i_${pinPort(p)}`), ...outs.map((p) => `${pinPort(p)} => o_${pinPort(p)}`)].join(', ')});`,
-    ...outs.map((p) => (tri(d, p) ? `  ${pinPort(p)} <= 'Z' after ${d.tpd} ns when not pw or ${enOf(d, p).map(([e, a]) => `${outEn(d, e) ? 'o' : 'i'}_${e} = '${a === '0' ? 1 : 0}'`).join(' or ')} else 'X' after ${d.tpd} ns when ${enOf(d, p).map(([e]) => `${outEn(d, e) ? 'o' : 'i'}_${e} = 'X'`).join(' or ')} else o_${pinPort(p)} after ${d.tpd} ns;`
+    ...outs.map((p) => (tri(d, p) ? `  ${pinPort(p)} <= 'Z' after ${d.tpd} ns when not pw or ${offVhdl(d, p)} else 'X' after ${d.tpd} ns when ${enOf(d, p).map(([e]) => `${outEn(d, e) ? 'o' : 'i'}_${e} = 'X'`).join(' or ')} else o_${pinPort(p)} after ${d.tpd} ns;`
       : `  ${pinPort(p)} <= ${p.dir === 'oc' ? `oc(o_${pinPort(p)})` : `o_${pinPort(p)}`} after ${d.tpd} ns when pw else 'Z' after ${d.tpd} ns;`)), 'end architecture model;', '');
 }
 
@@ -60,7 +64,7 @@ export function vhdlCoreDigital(L, name, d) {
   L.push(`architecture digital of ${name} is`, `  signal ${outs.map((p) => `o_${pinPort(p)}`).join(', ')} : std_logic;`, 'begin',
     `  u_core : entity work.${coreOf(name)} port map (${[...coreIns(d, ins).map((p) => `${pinPort(p)} => ${pinPort(p)}`), ...outs.map((p) => `${pinPort(p)} => o_${pinPort(p)}`)].join(', ')});`,
     // (a three-state output disabled: high, as the 74595's; the circuit's top takes its enable and gives the net its own level then)
-    ...outs.map((p) => `  ${pinPort(p)} <= ${tri(d, p) ? `(o_${pinPort(p)} or not (${enOf(d, p).map(([e, a]) => { const r = outEn(d, e) ? `o_${e}` : e; return a === '1' ? r : `not ${r}`; }).join(' and ')}))` : `o_${pinPort(p)}`} and ${pw.vhdlOut};`), 'end architecture digital;', '');
+    ...outs.map((p) => `  ${pinPort(p)} <= ${tri(d, p) ? `(o_${pinPort(p)} or not (${enOf(d, p).map(([e, a]) => { const r = outEn(d, e) ? `o_${e}` : e; return a === '1' ? r : `not ${r}`; }).join(every(d, ' and ', ' or '))}))` : `o_${pinPort(p)}`} and ${pw.vhdlOut};`), 'end architecture digital;', '');
 }
 
 /** The Verilog module of an IC with a core, its simulation body (before its `else): its lines pushed on L. */
@@ -70,7 +74,7 @@ export function verilogCoreIc(L, name, d, rd) {
     ...(outs.some((p) => p.dir === 'oc') ? ['  // an open collector output: a 0, or nothing', '  function oc(input s);', "    oc = (s === 1'b0) ? 1'b0 : (s === 1'b1) ? 1'bz : 1'bx;", '  endfunction'] : []),
     `  wire pw = ${pw.verilog};`, `  wire ${outs.map((p) => `o_${pinPort(p)}`).join(', ')};`,
     `  ${coreOf(name)} u_core (${[...coreIns(d, ins).map((p) => `.${pinPort(p)}(rd(${pinPort(p)}))`), ...outs.map((p) => `.${pinPort(p)}(o_${pinPort(p)})`)].join(', ')});`,
-    ...outs.map((p) => (tri(d, p) ? `  assign #${d.tpd} ${pinPort(p)} = (!pw || ${enOf(d, p).map(([e, a]) => `(${outEn(d, e) ? `o_${e}` : `rd(${e})`} === 1'b${a === '0' ? 1 : 0})`).join(' || ')}) ? 1'bz : (${enOf(d, p).map(([e]) => `(${outEn(d, e) ? `o_${e}` : `rd(${e})`} === 1'bx)`).join(' || ')}) ? 1'bx : o_${pinPort(p)};`
+    ...outs.map((p) => (tri(d, p) ? `  assign #${d.tpd} ${pinPort(p)} = (!pw || ${enOf(d, p).map(([e, a]) => `(${outEn(d, e) ? `o_${e}` : `rd(${e})`} === 1'b${a === '0' ? 1 : 0})`).join(some(d, ' && ', ' || '))}) ? 1'bz : (${enOf(d, p).map(([e]) => `(${outEn(d, e) ? `o_${e}` : `rd(${e})`} === 1'bx)`).join(' || ')}) ? 1'bx : o_${pinPort(p)};`
       : `  assign #${d.tpd} ${pinPort(p)} = pw ? ${p.dir === 'oc' ? `oc(o_${pinPort(p)})` : `o_${pinPort(p)}`} : 1'bz;`)), 'endmodule', '');
 }
 
@@ -79,5 +83,5 @@ export function verilogCoreDigital(d, name) {
   const ins = icPins(d).filter((p) => p.dir === 'in'), outs = icPins(d).filter(isOut), pw = poweredHdl(d, pinPort);
   return [`  wire ${outs.map((p) => `o_${pinPort(p)}`).join(', ')};`,
     `  ${coreOf(name)} u_core (${[...coreIns(d, ins).map((p) => `.${pinPort(p)}(${pinPort(p)})`), ...outs.map((p) => `.${pinPort(p)}(o_${pinPort(p)})`)].join(', ')});`,
-    ...outs.map((p) => `  assign ${pinPort(p)} = ${tri(d, p) ? `(o_${pinPort(p)} | ~(${enOf(d, p).map(([e, a]) => { const r = outEn(d, e) ? `o_${e}` : e; return a === '1' ? r : `~${r}`; }).join(' & ')}))` : `o_${pinPort(p)}`} & ${pw.verilogOut};`)];
+    ...outs.map((p) => `  assign ${pinPort(p)} = ${tri(d, p) ? `(o_${pinPort(p)} | ~(${enOf(d, p).map(([e, a]) => { const r = outEn(d, e) ? `o_${e}` : e; return a === '1' ? r : `~${r}`; }).join(every(d, ' & ', ' | '))}))` : `o_${pinPort(p)}`} & ${pw.verilogOut};`)];
 }

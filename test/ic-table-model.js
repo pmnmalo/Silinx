@@ -26,6 +26,7 @@ export function icModel(d) {
     const offOf = (port) => {
       if (!ts?.outs.includes(port)) return null;
       const en = (ts.sections?.find((s) => s.outs.includes(port)) ?? ts).enable.map(([p, a]) => { const v = i[p] ?? o[p]; return v === 'X' || v == null ? 'X' : v === a ? '1' : '0'; });
+      if (ts.any) return en.includes('1') ? null : en.includes('X') ? 'X' : 'Z';
       return en.includes('0') ? 'Z' : en.includes('X') ? 'X' : null;
     };
     return Object.fromEntries(outs.map((x) => { const v = offOf(x.port) ?? o[x.port] ?? 'X'; return [x.port, oc.has(x.port) && v === '1' ? 'Z' : v]; }));

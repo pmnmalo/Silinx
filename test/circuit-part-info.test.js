@@ -21,7 +21,9 @@ test('#4126 every part: its details, consistent with its description', () => {
       // (a level shifter's two, #9236)
       const rail = (dir) => d.pins.filter((q) => q.dir === dir).map((q) => `${q.name} ${q.n}`);
       assert.equal(info.power, [...rail('vcc'), ...rail('gnd')].join(', '), t);
-      assert.equal(!!info.note, rail('vcc').length + rail('gnd').length > 2, `${t}: its supplies said`);
+      // (a note: its second supply's; the 4060's, its oscillator not simulated, #9236)
+      assert.equal(!!info.note, rail('vcc').length + rail('gnd').length > 2 || t === '4060', `${t}: its note`);
+      if (t === '4060') assert.match(info.note, /^Digital only: /);
       assert.equal(info.delay, d.tpd, t);
       assert.equal(!!info.openCollector, !!d.oc || d.pins.some((q) => q.dir === 'oc'), t);
       if (d.gates) {

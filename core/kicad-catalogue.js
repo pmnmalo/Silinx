@@ -113,8 +113,9 @@ export async function importCataloguePart(P, name, id, getFile, { replace = fals
   const files = [...(e.needs || []), e.symbol].map((s) => {
     if (!symbols.has(s)) throw new Error(`${lib.url}: no symbol '${s}' in it`);
     const text = oneSymbolFile(version, symbols.get(s));
-    // (the footprint the catalogue picks for it, #4385: its Silinx.Footprint)
-    return { name: symbolFileName(s), text: s === e.symbol && e.footprint?.set ? setSymbolProperties(text, { [s]: { 'Silinx.Footprint': e.footprint.name } }) : text };   // (KiCad's escapes, #4318)
+    // (the footprint the catalogue picks for it, #4385: its Silinx.Footprint; its pins' types corrected, #9236: its Silinx.Pins, KiCad's own pins as they are)
+    const own = { ...(e.footprint?.set ? { 'Silinx.Footprint': e.footprint.name } : {}), ...(e.types ? { 'Silinx.Pins': e.types } : {}) };
+    return { name: symbolFileName(s), text: s === e.symbol && Object.keys(own).length ? setSymbolProperties(text, { [s]: own }) : text };   // (KiCad's escapes, #4318)
   });
   const footprints = [];
   if (e.footprint) {

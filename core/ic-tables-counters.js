@@ -28,11 +28,24 @@ export const COUNTER_TABLES = {
     ['0', '0', '1', '1', '↑', 'X', 'count up'],
     ['0', '0', '1', '0', '↑', 'X', 'count down'],
   ], notes: ['B/D̅ = 0 counts in decade (0 to 9) instead.', 'CO̅ = 0 while CI̅ = 0 at the last count (15 or 9 up, 0 down).'] },
+  4033: { cols: ['RST', 'CLK INH', 'CLK', 'LT', 'RBI'], outs: ['a–g', 'CO', 'RBO'], groups: { 'a–g': ['a', 'b', 'c', 'd', 'e', 'f', 'g'] }, rows: [
+    ['1', 'X', 'X', '0', '1', '1111110', '1', '1'],
+    ['1', 'X', 'X', '0', '0', '0000000', '1', '0'],
+    ['X', 'X', 'X', '1', 'X', '1111111', '—', '—'],
+    ['0', '1', 'X', '0', '1', '—', 'Q0', '1'],
+    ['0', 'X', '0', '0', '1', '—', 'Q0', '1'],
+  ], notes: ['It counts up (9 to 0) at the rising edge of CLK while CLK INH = 0, or at the falling edge of CLK INH while CLK = 1, and holds otherwise; a–g show the digit.', 'CO = 1 for the counts 0 to 4, 0 for 5 to 9.', 'RBI = 0 blanks a 0, and RBO = 0 then: RBO to the next digit\'s RBI blanks the leading zeros.'] },
   4040: { cols: ['RESET', 'CLK'], outs: ['Q1–Q4'], groups: { 'Q1–Q4': ['Q1', 'Q2', 'Q3', 'Q4'] }, rows: [
     ['1', 'X', '0000'],
     ['0', '↓', 'count up'],
     ['0', '↑', 'Q0'],
   ], notes: ['A reset clears every stage; a count counts Q1–Q12 up, the table showing its first four stages.'] },
+  4060: { cols: ['CLR', 'φI̅'], outs: ['Q4–Q7', 'φO', 'φO̅'], groups: { 'Q4–Q7': ['Q4', 'Q5', 'Q6', 'Q7'] }, rows: [
+    ['1', 'X', '0000', '1', '0'],
+    ['0', '1', 'Q0', '0', '1'],
+    ['0', '↑', 'Q0', '0', '1'],
+    ['0', '↓', '—', '1', '0'],
+  ], notes: ['Each falling edge of φI̅ counts one up; Q4 is the clock divided by 16, Q14 by 16384; Q1, Q2, Q3 and Q11 have no pin.', 'φO and φO̅ are the oscillator\'s inverters: a clock drives φI̅ (its resistors, capacitor or crystal do not oscillate here).'] },
   4510: { cols: ['RESET', 'PE', 'CI̅', 'U/D̅', 'CLK', 'P1–P4'], outs: ['Q1–Q4'], groups: { 'P1–P4': ['P1', 'P2', 'P3', 'P4'], 'Q1–Q4': ['Q1', 'Q2', 'Q3', 'Q4'] }, mods: { 'Q1–Q4': 10 }, rows: [
     ['1', 'X', 'X', 'X', 'X', 'X', '0000'],
     ['0', '1', 'X', 'X', 'X', 'p1–p4', 'p1–p4'],
@@ -151,6 +164,11 @@ export const COUNTER_TABLES = {
     ['0', 'X', '0', 'X', '↓', 'X', 'toggle', '—'],
     ['X', '0', 'X', '0', 'X', '↓', '—', 'count up'],
   ], notes: ['R9 sets the count to 9 (QA–QD = 1001).', 'CKA counts QA, CKB counts QB–QD (by 5): QA to CKB counts by 10.'] },
+  74293: { cols: ['R0(1)', 'R0(2)', 'CKA', 'CKB'], outs: ['QA', 'QB–QD'], groups: { 'QB–QD': ['QB', 'QC', 'QD'] }, rows: [
+    ['1', '1', 'X', 'X', '0', '000'],
+    ['0', 'X', '↓', 'X', 'toggle', '—'],
+    ['X', '0', 'X', '↓', '—', 'count up'],
+  ], notes: ['CKA counts QA, CKB counts QB–QD (by 8): QA to CKB counts by 16.'] },
   74390: { section: 'each counter (1, 2)', cols: ['1CLR', '1CKA', '1CKB'], outs: ['1QA', '1QB–1QD'], groups: { '1QB–1QD': ['1QB', '1QC', '1QD'] }, mods: { '1QB–1QD': 5 }, rows: [
     ['1', 'X', 'X', '0', '000'],
     ['0', '↓', 'X', 'toggle', '—'],
@@ -166,6 +184,14 @@ export const COUNTER_TABLES = {
     ['0', '0', '↑', '00000000'],
     ['0', 'X', '0', 'Q0'],
   ], notes: ['The counter counts up at the rising edge of CCK while CCKEN̅ = 0 and CCLR̅ = 1; CCLR̅ = 0 clears it (asynchronous).', 'The rising edge of RCK stores the counter in the output register, which QA–QH show while G̅ = 0.', 'RCO̅ = 0 while the counter is at 255.'] },
+  748154: { cols: ['GAL̅', 'GAU̅', 'GBL̅', 'GBU̅', 'CCLR̅', 'RCLK'], outs: ['Y0–Y7'], groups: { 'Y0–Y7': ['Y0', 'Y1', 'Y2', 'Y3', 'Y4', 'Y5', 'Y6', 'Y7'] }, rows: [
+    ['1', '1', '1', '1', 'X', 'X', 'ZZZZZZZZ'],
+    ['0', '1', '1', '1', '0', '↑', '00000000'],
+    ['1', '0', '1', '1', '0', '↑', '00000000'],
+    ['1', '1', '0', '1', '0', '↑', '00000000'],
+    ['1', '1', '1', '0', '0', '↑', '00000000'],
+    ['0', '1', '1', '1', 'X', '0', 'Q0'],
+  ], notes: ['Counter A counts up at the rising edge of CLKA, counter B at CLKB\'s while CLKBEN̅ = 0; CCLR̅ = 0 clears both (asynchronous).', 'The rising edge of RCLK stores both counters; Y0–Y7 show a byte of them: GAL̅ = 0 A\'s lower, GAU̅ A\'s upper, GBL̅ B\'s lower, GBU̅ B\'s upper; two of them at 0 is not in its datasheet (X).', 'RCOA̅ = 0 while counter A is at 65535: to CLKBEN̅, with CLKA and CLKB together, it makes one 32-bit counter.'] },
   74161: { cols: ['CLR̅', 'LOAD̅', 'ENP', 'ENT', 'CLK', 'A–D'], outs: ['QA–QD'], groups: { 'A–D': ['A', 'B', 'C', 'D'], 'QA–QD': ['QA', 'QB', 'QC', 'QD'] }, rows: [
     ['0', 'X', 'X', 'X', 'X', 'X', '0000'],
     ['1', '0', 'X', 'X', '↑', 'a–d', 'a–d'],
