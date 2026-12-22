@@ -76,5 +76,5 @@ test('#4687 MCP: edit_circuit adds a Zynq node\'s PS UART (ps), its cable to a t
   assert.ok(d.text.split('\n').includes('  PS_UART1: UART 115200 baud 8N1, its PS\'s UART1: TX MIO 48, RX MIO 49, the board\'s USB serial port'), d.text);
   assert.deepEqual(benchLines(d.text).slice(-4), ['link c1: UART zybo.PS_UART1 ↔ term.serial', 'No wires: no link joins two resolved interfaces.', SIG_ZYBO, 'Process "Check Bench" of bench.circ.json completed successfully.']);
   const bad = await call('edit_circuit', { project: 'ue', path: BENCH, operations: [{ op: 'interface', id: 'T1', add: { kind: 'uart', ps: true } }] });
-  assert.deepEqual([bad.isError, bad.text], [true, 'edit_circuit: operation 0 (interface): term: a PS UART is a Zynq board\'s FPGA node\'s (the Zybo Z7, the Arty Z7, the PYNQ-Z1, the PYNQ-Z2) (nothing written)']);
+  assert.deepEqual([bad.isError, bad.text], [true, 'edit_circuit: operation 0 (interface): term: a PS UART is a Zynq board\'s FPGA node\'s (the Zybo Z7, the Arty Z7, the PYNQ-Z1, the PYNQ-Z2, the Cora Z7) (nothing written)']);
 });

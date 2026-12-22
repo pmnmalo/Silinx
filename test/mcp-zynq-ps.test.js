@@ -73,7 +73,7 @@ test('#4686 new_source ps: a single device project on a Zynq board, its PS progr
   assert.deepEqual([pj.ps, pj.files], ['zybo_z7/ps/main.c', []]);
   await ok('new_project', { name: 'b3', board: 'basys3' });
   const r = await call('new_source', { project: 'b3', type: 'ps', name: 'main' });
-  assert.deepEqual([r.isError, r.text], [true, 'new_source: a PS program is a Zynq board\'s (the Zybo Z7, the Arty Z7, the PYNQ-Z1, the PYNQ-Z2): this project\'s board is basys3']);
+  assert.deepEqual([r.isError, r.text], [true, 'new_source: a PS program is a Zynq board\'s (the Zybo Z7, the Arty Z7, the PYNQ-Z1, the PYNQ-Z2, the Cora Z7): this project\'s board is basys3']);
   assert.equal((await call('read_file', { project: 'b3', path: 'ps/main.c' })).isError, true);
 });
 
@@ -113,11 +113,11 @@ test('#6100 import_source with ps: a Zynq PS program\'s C, header, assembly and 
   const fails = async (args, message) => { const f = await call('import_source', args); assert.deepEqual([f.isError, f.text], [true, `import_source: ${message}`]); };
   await fails({ project: 'zps', files: ['top.vhd'], ps: true }, 'files: top.vhd: not a file of a Zynq\'s PS program (.c, .h, .s, .S, .ld)');
   await ok('new_project', { name: 'nops', board: 'basys2' });
-  await fails({ project: 'nops', files: ['main.c'], ps: true }, 'ps: a PS program is a Zynq board\'s (the Zybo Z7, the Arty Z7, the PYNQ-Z1, the PYNQ-Z2): this project\'s board is basys2');
+  await fails({ project: 'nops', files: ['main.c'], ps: true }, 'ps: a PS program is a Zynq board\'s (the Zybo Z7, the Arty Z7, the PYNQ-Z1, the PYNQ-Z2, the Cora Z7): this project\'s board is basys2');
   // a System: its Zynq node's ps/ (its PS program its Properties'), a Basys 2's node refused
   await ok('new_project_from_example', { name: 'zsys', example: 'uart-zynq' });
   const s = await ok('import_source', { project: 'zsys', files: ['led.h'], ps: true, node: 'zybo' });
   assert.deepEqual(s.data.added.map(a => a.path), ['zybo/ps/led.h']);
   await ok('new_project_from_example', { name: 'avrsys', example: 'uart-avr' });
-  await fails({ project: 'avrsys', files: ['main.c'], ps: true, node: 'fpga' }, 'ps: fpga has no PS: a Zynq board\'s (the Zybo Z7, the Arty Z7, the PYNQ-Z1, the PYNQ-Z2)');
+  await fails({ project: 'avrsys', files: ['main.c'], ps: true, node: 'fpga' }, 'ps: fpga has no PS: a Zynq board\'s (the Zybo Z7, the Arty Z7, the PYNQ-Z1, the PYNQ-Z2, the Cora Z7)');
 });

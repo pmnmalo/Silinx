@@ -141,12 +141,12 @@ test('#4687 the refusals: no node in a System, a node in a single device project
   const sys = await systemProject();
   const refused = (name, args, message) => assert.rejects(startPsCompile(name, args), { message });
   await refused(sys, {}, 'node: the device whose PS program is compiled (its Zynq devices: zybo)');
-  await refused(sys, { node: 'b2' }, 'b2: not an FPGA node on a Zynq board (the Zybo Z7, the Arty Z7, the PYNQ-Z1, the PYNQ-Z2): no processing system');
+  await refused(sys, { node: 'b2' }, 'b2: not an FPGA node on a Zynq board (the Zybo Z7, the Arty Z7, the PYNQ-Z1, the PYNQ-Z2, the Cora Z7): no processing system');
   await refused(sys, { node: 'nope' }, `no device 'nope' on the bench of '${sys}' (its Zynq devices: zybo)`);
   const zb = await boardProject();
   await refused(zb, { node: 'zybo' }, `node: the project '${zb}' has one Zynq device: its PS program is compiled with no node`);
   const b3 = await boardProject({ 'basys3/ps/main.c': MAIN }, 'basys3');
-  await refused(b3, {}, `the project '${b3}' is not on a Zynq board (the Zybo Z7, the Arty Z7, the PYNQ-Z1, the PYNQ-Z2): its board basys3 has no processing system`);
+  await refused(b3, {}, `the project '${b3}' is not on a Zynq board (the Zybo Z7, the Arty Z7, the PYNQ-Z1, the PYNQ-Z2, the Cora Z7): its board basys3 has no processing system`);
   const empty = await boardProject({});
   await refused(empty, {}, 'zybo_z7: no C in its zybo_z7/ps/ (its PS program: a .c, Add Source\'s PS Program)');
   await P.updateProject(zb, (p) => ({ ...p, trusted: false }));

@@ -61,7 +61,7 @@ test('#4686 the Arty Z7\'s PS: UART0 on MIO 14 / 15 at 3.3 V, the CPU at 650 MHz
 });
 
 test('#4686 every Zynq board has its PS described, its ps7_init made; the boards of other families none', () => {
-  assert.deepEqual(VIVADO_BOARDS.filter((b) => b.ps).map((b) => b.id), ['zybo-z7', 'arty-z7', 'pynq-z1', 'pynq-z2']);
+  assert.deepEqual(VIVADO_BOARDS.filter((b) => b.ps).map((b) => b.id), ['zybo-z7', 'arty-z7', 'pynq-z1', 'pynq-z2', 'cora-z7']);
   assert.ok(VIVADO_BOARDS.every((b) => !!b.ps === (b.device.family === 'zynq')));
   for (const b of VIVADO_BOARDS.filter((x) => x.ps)) assert.equal(ps7Init(b.ps).error, undefined, b.id);
 });

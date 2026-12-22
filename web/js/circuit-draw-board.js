@@ -50,6 +50,7 @@ const LAZY = { 'zybo-z7': () => import('./emulator-zybo-z7.js').then((m) => [m.z
   'arty-z7': () => import('./emulator-arty-z7.js').then((m) => [m.artyZ7Art, m.artyZ7Places]),
   'pynq-z1': () => import('./emulator-pynq-z1.js').then((m) => [m.pynqZ1Art, m.pynqZ1Places]),   // (#4692)
   'pynq-z2': () => import('./emulator-pynq-z2.js').then((m) => [m.pynqZ2Art, m.pynqZ2Places]),   // (#4692)
+  'cora-z7': () => import('./emulator-cora-z7.js').then((m) => [m.coraZ7Art, m.coraZ7Places]),   // (#4692)
   'arty-a7': () => import('./emulator-arty-a7.js').then((m) => [m.artyA7Art, m.artyA7Places]),
   // (the Digilent Spartan-6 boards', #6607)
   nexys3: () => import('./emulator-nexys3.js').then((m) => [m.nexys3Art, m.nexys3Places]),
