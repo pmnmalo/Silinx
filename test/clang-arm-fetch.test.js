@@ -13,7 +13,7 @@ import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { ROOT } from './server-helpers.js';
 import { fakeTgz } from './helpers-fake-tgz.mjs';
-import { clangArmPin, clangArmDir, clangArmFolder, clangArm } from '../server/clang-arm.js';
+import { clangArmPin, clangArmDir, clangArmFolder, clangArmPackage, clangArm } from '../server/clang-arm.js';
 import { clangRunner } from '../server/stm32-device-build.js';
 import { exampleHex } from '../scripts/stm32-examples.mjs';
 
@@ -40,6 +40,13 @@ test('#7817 the pin: package-lock.json\'s @silinx/clang-arm, the version install
   const lock = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-lock-')), 'package-lock.json');
   fs.writeFileSync(lock, JSON.stringify({ packages: {} }));
   assert.throws(() => clangArmPin(lock), { message: '@silinx/clang-arm is not in package-lock.json' });
+});
+
+test('#9603 the folder the local server serves: the package installed, nothing downloaded; none installed, the copy kept', async () => {
+  const { pin, fetchFn, calls } = setup();
+  assert.deepEqual([await clangArmPackage({ pin, fetchFn }), calls.length], [INSTALLED, 0]);
+  const dir = await clangArmPackage({ installed: path.join(clangArmDir(pin), 'none'), pin, fetchFn });
+  assert.deepEqual([dir, calls.length, fs.existsSync(path.join(dir, 'gen/bundle.js'))], [clangArmDir(pin), 1, true]);
 });
 
 test('#7817 downloaded once, its SHA-512 checked, its gen/ kept with its sums; the next process checks them; a kept file changed: downloaded again', async () => {

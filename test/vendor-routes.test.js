@@ -45,3 +45,10 @@ test('#6244 the Spartan-6\'s and the 7-series\' nextpnr: the package installed s
   }
   assert.equal(fs.existsSync(path.join(tmp, 'cfg', 'nextpnr')), false, 'nothing downloaded');
 });
+
+test('#9603 clang and lld for the page\'s Try it: the package installed served, nothing downloaded', async () => {
+  const r = await fetch(`${base}/vendor/clang-arm/gen/bundle.js`);
+  assert.deepEqual([r.status, await r.text()], [200, fs.readFileSync(path.join(import.meta.dirname, '..', 'node_modules/@silinx/clang-arm/gen/bundle.js'), 'utf8')]);
+  assert.equal((await fetch(`${base}/vendor/clang-arm/gen/none.js`)).status, 404);
+  assert.equal(fs.existsSync(path.join(tmp, 'cfg', 'clang-arm')), false, 'nothing downloaded');
+});

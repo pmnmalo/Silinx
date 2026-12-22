@@ -56,8 +56,6 @@ uiTest('#7288 Try it an STM32\'s assembly routine: its routines, a call built by
     await api.writeFile('StmAsm', 'nucleo/bit.S', dotS);
     await (await import('/js/app.js')).app.reloadProject();
   }, MAIN, SUB, DOT_S);
-  // (clang-arm's bundle served by this server's /vendor/clang-arm, as the editions' LAYOUT says)
-  await page.eval(() => { globalThis.SILINX_ASSETS = new URL('/', location.href).href; });
   await open(page, 'nucleo/sub.s', 'twice:');
   assert.deepEqual(await page.eval((p) => [[...document.querySelectorAll(`${p} .try-routine-pick option`)].map((o) => o.value), document.querySelector(`${p} .try-routine-regs`).placeholder, document.querySelector(`${p} .try-routine-call`).title], P),
     [['twice', 'zero'], 'r0=5 r1=0x1F', 'Call the routine with these registers, until it returns']);
