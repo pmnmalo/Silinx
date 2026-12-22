@@ -61,8 +61,15 @@ let keepView = false;   // while documents are closed or reopened together (a pr
 // every document closed, the view state kept as it was (a project closed or another opened): false when one stays open
 export async function closeAllDocs() {
   keepView = true;
-  try { for (const d of [...docsState.docs]) if (!await closeDoc(d)) return false; } finally { keepView = false; }
+  // (one that an Undo reopens while the others close: closed too, #9391)
+  try { while (docsState.docs.length) if (!await closeDoc(docsState.docs[0])) return false; } finally { keepView = false; }
   return true;
+}
+/** The documents of the project left that an Undo reopened since closeAllDocs, while the next project was read: dropped once
+ *  the next one is there, never shown nor saved in it (#9391). The view kept for it is left as it is. */
+export async function dropLateDocs() {
+  keepView = true;
+  try { for (const d of docsState.docs.filter(x => x.project)) { d.dirty = false; await closeDoc(d); } } finally { keepView = false; }
 }
 /** The open project's view state now: { open, active, page, view, split } (kept per project; a design link's, #2886). */
 /** Where the user is: the open documents (their keys: `key`, a view state's, or a follower's, liveKeyOf), the one in front,
