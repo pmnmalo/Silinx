@@ -3,7 +3,7 @@
 // edge), J and K (or K̅), D, preset, clear and enable, Q and Q̅; evaluated here vector by vector (the asynchronous controls
 // first, then a clock's edge between two vectors), against the engine (each core run live) and against the circuit's
 // HDL simulated in VHDL and in Verilog (the core translated by Silinx), with no warnings. A flip-flop's preset and clear
-// both active then one released: the Verilog's always block sees no release (core/circuit-seq.js's 7474 note), left out.
+// both active then one released gives the one still active, in both languages (#9692).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PARTS } from '../core/circuit-parts.js';
@@ -122,13 +122,6 @@ function run(type) {
 }
 // (a vector's outputs as the datasheet's, where it knows them)
 const agrees = (got, want) => [...want].every((c, i) => c === 'x' || got[i] === c);
-// (a preset and a clear both active before this vector, one of them released now: Verilog's corner)
-const released = (type, vectors, k) => SHEETS[type].stores.some((e) => {
-  const f = e.ff, pin = (p) => PARTS[type].pins.find((q) => q.n === p).port;
-  if (!f?.pre || !f?.clr || !k) return false;
-  const on = (v) => v[pin(f.pre[0])] === f.pre[1] && v[pin(f.clr[0])] === f.clr[1];
-  return vectors.slice(0, k).some(on);
-});
 
 test('#4397 the ICs written once in VHDL: their pinouts, their datasheets\'; their cores and supply', () => {
   assert.deepEqual(MODEL_ICS.map((d) => d.type).sort(), Object.keys(SHEETS).sort());
@@ -169,7 +162,7 @@ test('#4397 their function in the circuit\'s HDL: VHDL and Verilog (the core tra
       assert.deepEqual(r.errors, [], `${type} ${lang}`);
       const got = r.sim.log.map((e) => String(e.text).trim()).filter((x) => /^[01xz]+$/.test(x));
       assert.equal(got.length, vectors.length);
-      got.forEach((x, k) => { if (!(lang === 'verilog' && released(type, vectors, k))) assert.ok(agrees(x, want[k]), `${type} ${lang} vector ${k}: ${x}, its datasheet ${want[k]}`); });
+      got.forEach((x, k) => assert.ok(agrees(x, want[k]), `${type} ${lang} vector ${k}: ${x}, its datasheet ${want[k]}`));
     }
   }
 });

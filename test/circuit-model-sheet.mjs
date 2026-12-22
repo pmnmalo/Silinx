@@ -138,10 +138,9 @@ export function checkHdl(type, sheet) {
  * An asynchronous load is transparent (#8297): the IC's bench, its `rest` inputs' levels, its load (port) made `active`
  * (0 or 1), then its data (ports) raised one by one while it is held, then the load released and the data lowered: its
  * outputs (`outs`, the data's ports in order) follow the data while the load is held, and keep the last of it after;
- * through the engine and in the circuit's HDL, in VHDL and in Verilog, no warnings (`langs`: VHDL alone for the ICs
- * whose Verilog is written by hand, core/circuit-seq.js, which takes the data as the load starts).
+ * through the engine and in the circuit's HDL, in VHDL and in Verilog, no warnings.
  */
-export function checkLoadFollows(type, { load, active, data, outs, rest = {}, langs = ['vhdl', 'verilog'] }) {
+export function checkLoadFollows(type, { load, active, data, outs, rest = {} }) {
   const m = msiBench(type, { name: `l${type}` }), { inputs } = circuitPorts(m);
   const cur = { ...Object.fromEntries(inputs.map((i) => [i.name, 0])), ...rest, [load]: 1 - active }, vectors = [{ ...cur }];
   const word = () => data.map((p) => cur[p]).join('');
@@ -155,7 +154,7 @@ export function checkLoadFollows(type, { load, active, data, outs, rest = {}, la
   const sim = createCircuitSim(m);
   const engine = vectors.map((v) => { for (const i of inputs) sim.set(i.part, v[i.name] === 1); sim.run(); return names.map((o) => sim.outputs()[o]).join(''); });
   assert.deepEqual(engine.slice(1), want.slice(1), `${type}: the engine`);
-  for (const lang of langs) {
+  for (const lang of ['vhdl', 'verilog']) {
     const file = lang === 'vhdl' ? 'dut.vhd' : 'dut.v', g = generateCircuit(m, lang), what = `${type} ${lang}`;
     const lib = compile([{ path: file, text: g.code }]), d = elaborate(lib, m.name);
     assert.deepEqual([...lib.errors, ...d.diags, ...designChecks(lib, d, { lint: true })].map((e) => e.message), [], `${what}: no warnings`);

@@ -4,9 +4,8 @@
 // instantiated by the circuit's HDL, translated to Verilog by Silinx. A count starts unknown (X), and stays so until
 // a clear or a load: X counts on as X; the decoded and carry outputs are the count's bits ANDed, X while it is. A ripple
 // counter's stages count together on its clock's edge (its ripple's delays not modelled). An asynchronous load is
-// transparent, as the chip's (#8297): Q follows its inputs while LOAD̅ is low (the engine and VHDL; Verilog's edges take
-// them as the load starts, core/circuit-seq.js). A decade counter's states above 9 (loaded) go on as its datasheet's
-// logic takes them (the 74160's), or count on in binary (the others').
+// transparent, as the chip's (#8297): Q follows its inputs while LOAD̅ is low, in Verilog too (#9692). A decade counter's
+// states above 9 (loaded) go on as its datasheet's logic takes them (the 74160's), or count on in binary (the others').
 // Isomorphic module.
 import { ic, BAR, M14, M16 } from './circuit-model-ics.js';
 
