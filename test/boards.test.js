@@ -23,7 +23,9 @@ test('#405 boards: each found by its id, its FPGA a known part, its resources\' 
       assert.equal(devices.familyOf(d.part), d.family, `${b.id}: ${d.part}`);
     }
     assert.equal(new Set(b.resources.map(r => r.name)).size, b.resources.length, `${b.id}: resource names`);
-    const pins = b.resources.flatMap(r => r.pins || []);
+    // (but the pins a resource says it shares with another: the Tang Nano 20K's J5's LEDs, its display's anodes, #8770)
+    const over = r => new Set(b.resources.find(x => x.name === r.shares)?.pins);
+    const pins = b.resources.flatMap(r => (r.pins || []).filter(p => !over(r).has(p)));
     assert.equal(new Set(pins).size, pins.length, `${b.id}: a pin on two resources`);
     assert.ok(b.resources.every(r => r.verified === true || r.verified === false), b.id);
   }

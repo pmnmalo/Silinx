@@ -19,5 +19,6 @@ export const PINS_PT = {
 };
 
 export const PINS_PT_PATTERNS = [
+  [/^LEDs on (.+) \(a breadboard\)$/, 'LEDs em $1 (uma placa de ensaio)'],   // (a board's LEDs that are a header's, #8770)
   [/^Remove (\S+) from its pin$/, 'Retirar $1 do seu pino'],
 ];

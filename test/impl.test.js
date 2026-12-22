@@ -52,7 +52,9 @@ test('device database: resources + package validation', () => {
 test('boards: valid devices, unique pins, expected key pins', () => {
   for (const b of dev.BOARDS) {
     for (const d of [b.device, ...(b.variants || []).map(v => v.device)]) assert.deepEqual(dev.validateDevice(d), [], b.id);
-    const pins = b.resources.flatMap(r => r.pins);
+    // (but the pins a resource says it shares with another: the Tang Nano 20K's J5's LEDs, its display's anodes, #8770)
+    const over = r => new Set(b.resources.find(x => x.name === r.shares)?.pins);
+    const pins = b.resources.flatMap(r => r.pins.filter(p => !over(r).has(p)));
     assert.equal(new Set(pins).size, pins.length, `duplicate pin on ${b.id}`);
     assert.ok(b.programmer.preferred);
   }

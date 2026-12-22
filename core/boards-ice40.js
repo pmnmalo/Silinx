@@ -167,7 +167,7 @@ const UPDUINO_RESOURCES = [
   upIo('rx', 'UART RX (from the FT232H, the flash\'s SCK)', ['15'], 'in', { group: 'UART', verified: false }),
   upIo('tx', 'UART TX (to the FT232H, the flash\'s MOSI)', ['14'], 'out', { group: 'UART', verified: false }),
   // (J2's pins 11..18 and J3's 17..24: one row of the breadboard each, the buttons on J3's 13..16)
-  upHeader('led', 'LEDs LD0..LD7 (active high) on J2', ['23', '25', '26', '27', '32', '35', '31', '37'], 'out', 'LEDs', { activeHigh: true }),
+  { ...upHeader('led', 'LEDs LD0..LD7 (active high) on J2', ['23', '25', '26', '27', '32', '35', '31', '37'], 'out', 'LEDs', { activeHigh: true }), place: 'J2' },
   upHeader('sw', 'Switches SW0..SW7 on J3', ['44', '4', '3', '48', '45', '47', '46', '2'], 'in', 'Switches'),
   upHeader('btn', 'Push buttons BTN0..BTN3 (active high) on J3', ['18', '11', '9', '6'], 'in', 'Buttons', { activeHigh: true }),
 ];

@@ -232,8 +232,15 @@ export function remapConstraints({ text = null, fromDevice = null, from = null, 
       if (s) put(net, newLocs.get(`${connectors.get(s.conn) ?? s.conn}${s.n}`));
     }
     // (then a resource's pin: the new board's resource of the same name, its pin of the same index; a pin taken, none)
+    // (two resources of the new board on the same pins, `shares`, the design's ports on both: theirs Auto-assign's, #8770)
+    const names = new Set(locs.map(([net]) => lc(net).replace(/<.*$/, '')));
+    const both = new Set(to.resources.filter((r) => r.shares && names.has(lc(r.name)) && names.has(lc(r.shares))).flatMap((r) => [r.name, r.shares]));
     for (const [net, loc] of locs) {
-      const r = from ? resourceOfPin(from, loc) : null, res = r && to.resources.find((y) => lc(y.name) === lc(r.res.name));
+      // (a pin its display had `before`, in a project made then: the same digit's)
+      const old = from?.resources.find((r) => lc(r.name) === lc(net).replace(/<.*$/, '') && r.before?.includes(loc));
+      const r = old ? { res: old, idx: old.before.indexOf(loc) } : from ? resourceOfPin(from, loc, net) : null;
+      if (r && both.has(r.res.name)) continue;
+      const res = r && to.resources.find((y) => lc(y.name) === lc(r.res.name));
       if (res?.pins[r.idx]) put(net, UP(res.pins[r.idx]));
     }
   }

@@ -679,7 +679,7 @@ test('#8481 boardAutoAssign: led on the board\'s own LEDs before the header\'s, 
     return Object.keys(a.assignments).map((k) => b.resources.find((r) => r.pins.includes(a.assignments[k].loc)).name).join(' ');
   };
   assert.equal(own('tangnano9k'), 'led led led led led led led led');
-  assert.equal(own('tangnano20k'), 'led_n led_n led led led led led led');
+  assert.equal(own('tangnano20k'), 'led_n led_n led_n led_n led_n led_n led led');
   assert.equal(own('tangprimer20k'), 'led_n led_n led_n led_n led_n led_n led led');
   assert.equal(own('step-mxo2'), 'led_n led_n led led led led led led');
   assert.equal(own('machxo3-sk'), 'led_n led_n led_n led_n led_n led_n led_n led_n');

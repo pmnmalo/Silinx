@@ -163,6 +163,22 @@ test('#7604 its constraints remapped: each port on the pin of the same name (a c
   assert.ok(n.auto.includes('led<0>'));
 });
 
+// (#8770) the Tang Nano 20K's display and a breadboard's LD2..LD5 on the same pins of J5: a design with both, Auto-assign's
+// there; from a project made when its anodes were on LED2..LED5's lines, each digit on the new board's own
+test('#8770 to the Tang Nano 20K, a design with LEDs and a display: every port on a pin of its own; from it, its anodes of before the new board\'s', () => {
+  const vec = (name, n) => ({ name, dir: 'out', width: n, msb: n - 1, lsb: 0, bus: true });
+  const ports = [vec('led', 8), vec('an', 4)], T = C.resolveTarget({ board: 'tangnano20k' }).board, B = C.resolveTarget({ board: 'basys2', variant: '250' }).board;
+  const res = (b, name) => b.resources.find((x) => x.name === name), ucf = ['led', 'an'].flatMap((n) => res(B, n).pins.map((p, i) => `NET "${n}<${i}>" LOC = "${p}";\n`)).join('');
+  const locs = (r, b, n) => { const a = readPins(b.device, r.text).assignments; return ports.find((p) => p.name === n) && Array.from({ length: ports.find((p) => p.name === n).width }, (_, i) => a[`${n}<${i}>`]?.loc); };
+  for (const [generics, led, an] of [[['LED_LOW'], ['15', '16', '17', '18', '19', '20', '51', '48'], ['42', '41', '56', '54']], [[], res(T, 'led').pins, ['18', '19', '20', '17']]]) {
+    const r = C.remapConstraints({ text: ucf, fromDevice: B.device, from: B, to: T, top: 'top', ports, generics });
+    assert.deepEqual([locs(r, T, 'led'), locs(r, T, 'an'), r.unassigned], [led, an, []], String(generics));
+  }
+  const cst = ['18', '19', '20', '17'].map((p, i) => `IO_LOC "an[${i}]" ${p};\n`).join('') + ['15', '16', '42', '41', '56', '54', '51', '48'].map((p, i) => `IO_LOC "led[${i}]" ${p};\n`).join('');
+  const back = C.remapConstraints({ text: cst, fromDevice: T.device, from: T, to: B, top: 'top', ports });
+  assert.deepEqual([locs(back, B, 'an'), back.unassigned], [res(B, 'an').pins.map((p) => p.toUpperCase()), []]);
+});
+
 test('#7604 its refusals: no such part, no FPGA, the board it is, no FPGA board, no such variant', () => {
   const m = bench();
   assert.deepEqual(C.changedBenchPart(m, 'Z9', { board: 'nexys2' }), { error: 'no part Z9 on the bench' });

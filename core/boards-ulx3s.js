@@ -112,7 +112,7 @@ export const ORANGECRAB_BOARDS = [
     id: 'orangecrab', name: 'GsD OrangeCrab', ...ORANGECRAB_BOARD,
     resources: [
       ...ORANGECRAB_OWN,
-      onFeather('led', 'LEDs LD0..LD1 (active high)', ['0', '1'], 'out', 'LEDs', { extra: { activeHigh: true } }),
+      onFeather('led', 'LEDs LD0..LD1 (active high)', ['0', '1'], 'out', 'LEDs', { place: 'J2', extra: { activeHigh: true } }),
       onFeather('sw', 'Switches SW0..SW3', ['9', '6', '5', 'SCL'], 'in', 'Switches'),
       onFeather('btn', 'Push buttons BTN0..BTN1 (active high)', ['SDA', 'MISO'], 'in', 'Buttons', { extra: { activeHigh: true } }),
       onFeather('seg', '7-segment cathodes CA..CG (active low)', ['A0', 'A1', 'A2', 'A3', 'A4', 'A5', 'SCK'], 'out', '7-segment', { extra: { activeLow: true } }),
@@ -201,7 +201,7 @@ export const COLORLIGHT_I5_BOARDS = [
     source: I5_SOURCE, sourceUrl: I5_SOURCE_URL,
     resources: [
       { name: 'clk', label: '25 MHz oscillator (clk25)', pins: ['P3'], dir: 'in', iostandard: IO, group: 'Clock', extra: { period: '40 ns' } },
-      { name: 'led', label: 'LEDs LD0..LD7 on the Pmod P5 (LiteX\'s pmodi; a breadboard; active high; with LED_LOW: LD0 the module\'s D2, all active low)', first: 'led_n', pins: I5_PMODS[6][2], dir: 'out', iostandard: IO, group: 'LEDs', verified: false, extra: { activeHigh: true } },
+      { name: 'led', place: 'Pmod P5', label: 'LEDs LD0..LD7 on the Pmod P5 (LiteX\'s pmodi; a breadboard; active high; with LED_LOW: LD0 the module\'s D2, all active low)', first: 'led_n', pins: I5_PMODS[6][2], dir: 'out', iostandard: IO, group: 'LEDs', verified: false, extra: { activeHigh: true } },
       { name: 'led_n', label: 'The module\'s LED D2 (user_led_n; active low)', pins: ['U16'], dir: 'out', iostandard: IO, group: 'LEDs', extra: { activeLow: true } },
       { name: 'rx', label: 'UART RX (serial rx, from the DAPLink)', pins: ['H18'], dir: 'in', iostandard: IO, group: 'UART' },
       { name: 'tx', label: 'UART TX (serial tx, to the DAPLink)', pins: ['J17'], dir: 'out', iostandard: IO, group: 'UART' },

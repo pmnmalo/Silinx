@@ -18,13 +18,13 @@ const pinNames = (row, y) => row.map((p, j) => text(PIN_X(j), y, p, { size: 8, w
 // where the parts are (their centres, on the board)
 const POWER = [106, 166];
 const BTN_AT = [[52, 279], [52, 61]];                      // S1, S2: btn[0..1]
-const LED_X = (i) => 145 + i * 19.8, LED_Y = 282;          // LED0 (left) .. LED5: led_n[0..1], the others an's lines
-// over J5, each part over its pin: LD0..LD7, SW0..SW6; under J6: SW7, BTN2, BTN3 under their pins, the display AN3..AN0
+const LED_X = (i) => 145 + i * 19.8, LED_Y = 282;          // LED0 (left) .. LED5: led_n[0..5]
+// over J5, each part over its pin: LD0..LD7, SW0..SW6; under J6: SW7, BTN2, BTN3 under their pins, the display
 const BOT_Y = T + BH + 62;
 const DIG_Y = T + BH + 140;
 
 /** Its drawing alone, its breadboard kit not drawn (the circuit editor's Tang Nano 20K too: web/js/circuit-draw-board.js), its
- *  headers' pins where the circuit's part has them. LED2..LED5 drawn as they are: the examples' display's anodes on their lines. */
+ *  headers' pins where the circuit's part has them. LED0..LED5 drawn as they are, dark. */
 export function tangnano20kArt() {
   const smdLed = (i) => `<rect x="${LED_X(i) - 6}" y="${LED_Y - 9}" width="12" height="18" rx="1" fill="#f4f4f0" stroke="#999"/><rect x="${LED_X(i) - 4}" y="${LED_Y - 3}" width="8" height="6" fill="#e9e3c9"/>`;
   return `
@@ -50,7 +50,7 @@ export function tangnano20kArt() {
     <rect x="668" y="50" width="138" height="240" rx="4" fill="#c3c7cd" stroke="#6b7079"/><rect x="700" y="78" width="100" height="184" rx="4" fill="#9da2a9"/>${text(686, 170, 'HDMI', { size: 11, rotate: true })}`;
 }
 
-/** Its own parts' places, on the board (emulator-basys2.js basys2Places's form): the power switch, S1 and S2, LED0 and LED1,
+/** Its own parts' places, on the board (emulator-basys2.js basys2Places's form): the power switch, S1 and S2, LED0..LED5,
  *  the WS2812 (#8368: its lens, lit in its colour on the bench, circuit-draw-board.js). */
 export function tangnano20kPlaces(board) {
   const out = [], at = (kind, x, y, more = {}) => out.push({ kind, x, y, ...more });
@@ -62,9 +62,9 @@ export function tangnano20kPlaces(board) {
     at('btn', x, y - 12, { k, part: `btn${k}`, cls: 'emu-btn tn9-btn', w: 24, h: 24, look: 'grey' });
     at('port', x + 58, y, { res: 'btn', k });
   }
-  // LED0, LED1 (led_n[0..1], active low); LED2..LED5 drawn (an's lines)
+  // LED0..LED5 (led_n[0..5], active low): each lit by what its pin carries (#8770)
   const n = ledNumbers(board);
-  for (let k = 0; k < 2; k++) at('led', LED_X(k), LED_Y - 6, { k, num: n.led_n + k, part: `led_n${k}`, cls: 'emu-led b2-led tn20-led', w: 10, h: 14 });
+  for (let k = 0; k < 6; k++) at('led', LED_X(k), LED_Y - 6, { k, num: n.led_n + k, part: `led_n${k}`, cls: 'emu-led b2-led tn20-led', w: 10, h: 14 });
   at('ws2812', 404.5, 88.5, { res: 'rgb_led', k: 0, part: 'rgb_led', w: 14, h: 14 });
   return out;
 }
@@ -72,4 +72,4 @@ export function tangnano20kPlaces(board) {
 /** J5's breadboard over the board: LD0..LD7 and SW0..SW6, each over its pin, wired to it. */
 
 /** J6's breadboard under the board: SW7, BTN2 and BTN3 under their pins; the 4-digit display, its segments on J6's pins 1..10,
- *  its anodes on LED2..LED5's (J6's 15..18), as the board's data has them. */
+ *  its anodes on J5's (#8770), as the board's data has them. */

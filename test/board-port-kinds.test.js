@@ -43,6 +43,11 @@ test('#8356 a part\'s kind by its resource\'s name, a port\'s by its own; the pi
   assert.deepEqual(partAtPin(board('nexys3'), 'p7'), { res: 'vga_vsync', k: 0, kind: 'vga_vsync' });
   assert.deepEqual(partAtPin(board('nexys3'), 'U15'), { res: 'led', k: 2, kind: 'led' });
   assert.equal(partAtPin(board('nexys3'), 'A1'), null);
+  // (#8770: a pin of two parts, the Tang Nano 20K's J5 5, LD2 and AN0: the port's kind's, else the first; AN3's before, for an an)
+  assert.deepEqual([null, 'led', 'an', 'seg'].map((k) => partAtPin(board('tangnano20k'), '42', k).res), ['led', 'led', 'an', 'led']);
+  assert.deepEqual(partAtPin(board('tangnano20k'), '17', 'an'), { res: 'an', k: 3, kind: 'an' });
+  assert.deepEqual(partAtPin(board('tangnano20k'), '17'), { res: 'led_n', k: 2, kind: 'led' });
+  assert.deepEqual(misplacedPorts(board('tangnano20k'), { 'an<3>': { loc: '17' }, 'led<2>': { loc: '17' }, 'seg<0>': { loc: '17' } }).map((x) => [x.net, x.part]), [['seg<0>', 'LED_N2']]);
 });
 
 test('#8356 misplacedPorts: a port on another kind\'s part, never on its own, on a connector, of no kind or on no part; a switch\'s and a button\'s ports on each other\'s parts', () => {
@@ -64,16 +69,21 @@ test('#8356 misplacedPorts: a port on another kind\'s part, never on its own, on
 
 // ---------------------------------------------------------------------------------------------- every board
 
-test('#8356 every FPGA board, each variant: no package pin on two of its parts; its kinds those of its names', () => {
+test('#8356 every FPGA board, each variant: no package pin on two of its parts, but what a resource says it shares; its kinds those of its names', () => {
+  // (#8770: the Tang Nano 20K's J5's LEDs on its display's anodes, `shares`: the one board with any, its four pins)
+  const shared = [];
   for (const { id, variant, r } of variants) {
     const seen = new Map();
     for (const res of r.resources) for (const [k, p] of (res.pins ?? []).entries()) {
       if (!p) continue;
       const key = String(p).toUpperCase();
+      const other = r.resources.find((x) => x.shares === res.name && x.pins.includes(p));
+      if (other) { shared.push(`${id} ${key} ${other.name} ${res.name}<${k}>`); continue; }
       assert.ok(!seen.has(key), `${id}${variant ? `-${variant}` : ''}: ${key} is ${seen.get(key)}'s and ${res.name}<${k}>'s`);
       seen.set(key, `${res.name}<${k}>`);
     }
   }
+  assert.deepEqual(shared, ['tangnano20k 42 led an<0>', 'tangnano20k 41 led an<1>', 'tangnano20k 56 led an<2>', 'tangnano20k 54 led an<3>']);
 });
 
 test('#8356 every board drawn with its chip (Show inside): each point a part of its I/O list (its resource, its pin)', () => {

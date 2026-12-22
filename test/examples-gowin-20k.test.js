@@ -1,5 +1,5 @@
 // The examples on the Tang Nano 20K (#6641, its GW2AR-18C): each example's CST made from the board's pins (its display on J6,
-// its anodes on LED2..LED5's lines; its LEDs and switches on J5; BTN0 and BTN1 its S1 and S2), built by the Silinx toolchain
+// its anodes on J5, #8770; its LEDs LED0..LED5 then J5's, its switches on J5; BTN0 and BTN1 its S1 and S2), built by the Silinx toolchain
 // through nextpnr-himbaechel-gowin and gowin_pack (Silinx's port) to its .fs, the board's 27 MHz met, no warning; the .fs byte for
 // byte Apicula 0.32's (test/fixtures/gowin-pack/apicula-0.32-gw2ar-18c.json: its SHA-256, and the routed design's it was made
 // from). Not vga (the board has HDMI, not VGA) nor micro80 (nextpnr's hold violations on its ROM's block SRAM addresses, #6847).
