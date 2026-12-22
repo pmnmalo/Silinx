@@ -178,6 +178,11 @@ export async function runFlow(spec, io) {
     try { ucf = constraints(); } catch (e) { throw new StepError(`the constraints cannot be read: ${e.message}`, [], 'Fix the constraints (Check Constraints).'); }
     const locs = Object.values(ucf?.assignments || {}).filter(a => a.loc).length;
     log(`Netlist of <${top}> read; constraints: ${ucf ? `${io.ucfName || `the ${format.id.toUpperCase()}`}, ${locs} pin location(s), ${(ucf.clocks || []).length} PERIOD constraint(s)` : 'none'}.`);
+    // (#9403: a UCF's clock whose jitter the timing analysis does not count, a PERIOD it does not read: said)
+    if (ucf && format.id === 'ucf') {
+      for (const c of ucf.clocks || []) if (c.jitter) log(`WARNING:Translate - the INPUT_JITTER ${c.jitter} of the clock ${c.net} is not applied: the timing analysis counts no jitter.`);
+      for (const st of ucf.other || []) if (/\bPERIOD\b/i.test(st)) log(`WARNING:Translate - ${io.ucfName || 'the UCF'}: "${st}" is not read by the Silinx toolchain: it constrains nothing.`);
+    }
   }
 
   // the family's steps after the synthesis (open-flow-backends.js, #2360, #2387: its list, backend.steps, and their

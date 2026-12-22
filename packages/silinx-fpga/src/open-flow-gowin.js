@@ -8,7 +8,7 @@
 // Gowin's convention, #4351).
 import { scriptSynthesis } from './synth-script.js';
 import { CST } from './cst.js';
-import { portBits, bitConstraints } from './nextpnr-ports.js';
+import { portBits, bitConstraints, portClocks } from './nextpnr-ports.js';
 import { mountNextpnrTiming, constrainedNets } from './nextpnr-timing.js';
 import { gowinClocks } from './gowin-clocks.js';
 import { gowinChecks } from './gowin-checks.js';
@@ -117,8 +117,10 @@ function mountGowin(ctx) {
     }
     // the clocks at their own frequencies (#3488): the CST's, the rPLLs' and the oscillators' (an SDC); a clock the SDC does not name,
     // nextpnr's --freq (the fastest of the CST's clocks, as before: the routed designs unchanged) or its 12 MHz, reported with no constraint
-    const sdc = gowinClocks(netlistText(), top, dev.family, cst?.clocks || []);
-    const mhz = Math.max(0, ...(cst?.clocks || []).map(c => 1000 / c.period));
+    const asked = portClocks(cst?.clocks || [], bits, io.ucfName || 'the CST');
+    for (const w of asked.warnings) log(`WARNING:Place - ${w}`);
+    const sdc = gowinClocks(netlistText(), top, dev.family, asked.clocks);
+    const mhz = Math.max(0, ...asked.clocks.map(c => 1000 / c.period));
     const args = ['--device', dev.device, '--vopt', `family=${dev.family}`, ...(dev.vopts || []).flatMap(v => ['--vopt', v]), '--vopt', 'cst=design.cst', '--json', 'netlist.json', '--write', 'routed.json',
       '--report', 'report.json', '--seed', String(spec.seed || 1), ...(mhz ? ['--freq', String(+mhz.toFixed(6))] : []),
       ...(sdc.sdc ? ['--sdc', 'design.sdc'] : [])];

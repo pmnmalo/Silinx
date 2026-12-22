@@ -50,3 +50,26 @@ export function bitConstraints(model, bits, file = 'the constraints') {
   }
   return { model: { ...rest, assignments }, warnings: [...warnings] };
 }
+
+/**
+ * (#9404) The clocks a constraints file asks of the design's port bits (bits, nextpnr's names), those on no port left out, said:
+ * nextpnr takes them in silence. Returns { clocks, warnings }.
+ */
+export function portClocks(clocks, bits, file = 'the constraints') {
+  const has = new Set(bits.map(b => b.name)), lost = clocks.filter(c => !has.has(c.net));
+  return { clocks: clocks.filter(c => has.has(c.net)), warnings: lost.map(c => lostClock(c, file)) };
+}
+/** The warning of a clock on no port of the design. */
+export const lostClock = (c, file) => `the clock ${c.name || c.net} (create_clock in ${file}) is on ${c.net}, which is no port of the design: it constrains nothing.`;
+
+/** (#9402) The port whose clock a net of the synthesized design is (netlistText: its JSON): the port's own net, an alias of it, or the
+ *  output of its input buffer (buffer: its cell's type, { type, i, o }): Map from each such net's name to the port's. */
+export function clockPortsOf(netlistText, top, buffer) {
+  const mods = JSON.parse(netlistText).modules || {}, mod = mods[top] || Object.values(mods).find(m => m.attributes?.top) || {};
+  const flat = Object.values(mod.ports || {}).flatMap(p => p.bits), port = new Map(portBits(netlistText, top).map((b, i) => [flat[i], b.name]));
+  for (const c of Object.values(mod.cells || {})) {
+    const from = c.type === buffer?.type && port.get(c.connections?.[buffer.i]?.[0]), to = from && c.connections?.[buffer.o]?.[0];
+    if (typeof to === 'number') port.set(to, from);
+  }
+  return new Map(Object.entries(mod.netnames || {}).flatMap(([n, w]) => (w.bits.length === 1 && port.has(w.bits[0]) ? [[n, port.get(w.bits[0])]] : [])));
+}

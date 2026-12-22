@@ -13,7 +13,7 @@
 import { scriptSynthesis } from './synth-script.js';
 import { XDC } from './xdc.js';
 import { loadChipdb } from './nextpnr-io.js';
-import { portBits, bitConstraints } from './nextpnr-ports.js';
+import { portBits, bitConstraints, lostClock } from './nextpnr-ports.js';
 import { fasmToFrames } from './fpga/xc7/frames.js';
 import { bitstreamXc7 } from './fpga/xc7/bitstream.js';
 import { constrainedNets, clockLine } from './nextpnr-timing.js';
@@ -140,13 +140,16 @@ function driveOf(port, standard, drive) {
  * pattern each bit's (#9384), each clock's create_clock -period, for the ports the netlist has (a line for another makes nextpnr warn);
  * nextpnr's xilinx reads no other property or option. file: the constraints file's name, in the warnings.
  * Returns { text, free: the ports with no pin, clocks: the create_clocks' [{ net, mhz }], lost: the create_clocks on no port of the
- * design (the model's, #9373), warnings: what is not applied, said }.
+ * design (the model's, #9373), warnings: what is not applied, said, shared: the pins given to several ports, [{ pin, ports }] }.
  */
 export function nextpnrXdc(model, bits, file = 'the XDC') {
   const bit = a => ({ ...a, net: bracketed(a.net) });
   const each = model ? bitConstraints({ ...model, assignments: Object.fromEntries(Object.entries(model.assignments || {}).map(([n, a]) => [bracketed(n), a])),
     netStatements: (model.netStatements || []).map(bit), clocks: (model.clocks || []).map(bit) }, bits, file) : { model: { assignments: {}, clocks: [] }, warnings: [] };
-  const named = each.model, names = new Set(bits.map(b => b.name)), lines = [], warnings = [...each.warnings];
+  // (the commands Silinx does not read, the model's other: said, #9400)
+  const named = each.model, names = new Set(bits.map(b => b.name)), lines = [], warnings = [...each.warnings, ...(model?.other || []).map(l => `${file}: "${l}" is not read by the Silinx toolchain: it changes nothing.`)];
+  const at = new Map();   // (a pin's ports: two on one stop nextpnr with neither named, #9405)
+  for (const b of bits) { const pin = named.assignments[b.name]?.loc; if (pin) at.set(pin, [...(at.get(pin) || []), b.name]); }
   for (const b of bits) {
     const a = named.assignments[b.name];
     if (!a?.loc) continue;
@@ -158,7 +161,8 @@ export function nextpnrXdc(model, bits, file = 'the XDC') {
   const clocks = named.clocks.filter(c => names.has(c.net) && c.period > 0);
   for (const c of clocks) lines.push(`create_clock -period ${(+c.period).toFixed(3)} [get_ports {${c.net}}]`);
   return { text: lines.length ? `${lines.join('\n')}\n` : '', free: bits.map(b => b.name).filter(n => !named.assignments[n]?.loc),
-    clocks: clocks.map(c => ({ net: c.net, mhz: 1000 / c.period })), lost: named.clocks.filter(c => !names.has(c.net)), warnings };
+    clocks: clocks.map(c => ({ net: c.net, mhz: 1000 / c.period })), lost: named.clocks.filter(c => !names.has(c.net)), warnings,
+    shared: [...at].filter(([, ports]) => ports.length > 1).map(([pin, ports]) => ({ pin, ports })) };
 }
 
 /** The resources nextpnr used (its --report's utilization; fasm: its FASM, for the LUTs and the slices) as rows { name, used,
@@ -287,7 +291,8 @@ function mountXc7(ctx) {
     const xdc = nextpnrXdc(constraints(), bits, io.ucfName || 'the XDC');
     for (const w of xdc.warnings) log(`WARNING:Place - ${w}`);
     for (const p of xdc.free) log(`WARNING:Place - the port ${p} has no pin (PACKAGE_PIN in the XDC): nextpnr places it anywhere.`);
-    for (const c of xdc.lost) log(`WARNING:Place - the clock ${c.name || c.net} (create_clock in ${io.ucfName || 'the XDC'}) is on ${c.net}, which is no port of the design: it constrains nothing.`);
+    for (const c of xdc.lost) log(`WARNING:Place - ${lostClock(c, io.ucfName || 'the XDC')}`);
+    if (xdc.shared.length) throw new StepError(xdc.shared.map(x => `the pin ${x.pin} is given to ${x.ports.length} ports: ${x.ports.join(', ')}`).join('; '), [], 'Give each port a pin of its own (PACKAGE_PIN in the XDC).');
     // (a primitive with no site: refused before nextpnr is looked for, #9252)
     try { xc7Unplaceable(netlistText()); } catch (e) { throw new StepError(e.message, [], ''); }
     const nextpnr = tool();

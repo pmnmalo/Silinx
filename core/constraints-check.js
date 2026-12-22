@@ -44,8 +44,8 @@ export const PIN_ATTRS = {
   // (the Intel families', #5376: Quartus's I/O standards, the family's; its weak pull-up; a QSF's clock, Silinx's create_clock in
   // a comment, written into the SDC, qsf.js)
   qsf: { iostandard: 'family', drive: null, slew: null, pull: ['up'], clock: true },
-  // (the Lattice Nexus's, #9212: nextpnr-nexus's I/O types (its IO_TYPE), DRIVE and SLEWRATE; its PULLMODE)
-  pdc: { iostandard: NEXUS_IO, drive: ['2', '4', '8', '12', '16', '24'], slew: ['slow', 'med', 'fast'], pull: ['up', 'down', 'keeper'], clock: true },
+  // (the Lattice Nexus's, #9212: nextpnr-nexus's I/O types (its IO_TYPE) and SLEWRATE; its PULLMODE; no DRIVE, which it does not write, #9401)
+  pdc: { iostandard: NEXUS_IO, drive: null, slew: ['slow', 'med', 'fast'], pull: ['up', 'down', 'keeper'], clock: true },
 };
 /** A device's: its format's attributes. */
 export const pinAttrsOf = device => PIN_ATTRS[constraintsFormatOf(device)];
@@ -147,7 +147,7 @@ function pinDiagnostics(id, model, { device, board, lineOf, iostandards }) {
       if (id === 'qsf' && iostandards && !iostandards.some(s => s.toUpperCase() === std)) warn(`${stdText(id, a.iostandard)} of ${net}: not an I/O standard Silinx knows of the ${familyName(deviceFamily(device))} (${iostandards.slice(0, 4).map(s => `"${s}"`).join(', ')}…)`);
       if (Array.isArray(attrs.iostandard) && !attrs.iostandard.includes(std)) warn(`${keys.iostandard}=${a.iostandard} of ${net}: not an I/O standard Silinx knows of the ${device ? familyName(deviceFamily(device)) : id === 'lpf' ? 'ECP5' : 'Gowin'} (${attrs.iostandard.slice(0, 6).join(', ')}…)`);
     }
-    if (a.drive !== undefined && keys.drive && !attrs.drive.includes(String(a.drive))) err(`${keys.drive}=${a.drive} of ${net}: ${attrs.drive.slice(0, -1).join(', ')} or ${attrs.drive.at(-1)} mA`);
+    if (a.drive !== undefined && keys.drive && attrs.drive && !attrs.drive.includes(String(a.drive))) err(`${keys.drive}=${a.drive} of ${net}: ${attrs.drive.slice(0, -1).join(', ')} or ${attrs.drive.at(-1)} mA`);
     if (a.slew && keys.slew && !attrs.slew.includes(String(a.slew).toLowerCase())) err(`${keys.slew}=${a.slew} of ${net}: ${attrs.slew.map(s => s.toUpperCase()).join(' or ')}`);
   }
   // an I/O standard at its bank's voltage: the board's for its pin (the last statements', as the back end reads them)

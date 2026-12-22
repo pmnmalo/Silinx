@@ -163,7 +163,7 @@ export function generateUcf({ ports, assignments = {}, clocks = [], header, othe
       const tnm = c.tnm || String(c.net).replace(/[<>]/g, '_');
       const ts = c.name || `TS_${tnm}`;
       lines.push(`NET ${q(c.net)} TNM_NET = ${q(tnm)} ;`);
-      lines.push(`TIMESPEC ${q(ts)} = PERIOD ${q(tnm)} ${fmtNum(ns)} ns HIGH ${duty}% ;`);
+      lines.push(`TIMESPEC ${q(ts)} = PERIOD ${q(tnm)} ${fmtNum(ns)} ns HIGH ${duty}%${c.jitter ? ` INPUT_JITTER ${c.jitter}` : ''}${c.priority !== undefined ? ` PRIORITY ${c.priority}` : ''} ;`);
     }
   }
   const kept = (other || []).map(st => String(st).trim().replace(/;\s*$/, '').trim()).filter(Boolean);
@@ -217,25 +217,35 @@ function busBitOf(ports) {
 }
 
 /**
- * Parse the remainder of a simple PERIOD spec: '20 ns HIGH 50%', '50 MHz', '20'. Anchored: derived
- * specs ('TS_clk / 2', 'TS_clk * 4 PHASE 1 ns') and anything with extra keywords return null.
+ * Parse the remainder of a simple PERIOD spec: '20 ns HIGH 50%', '50 MHz', '20', '20 ns HIGH 8 ns' (the duty, 40 %, #9403), each with an
+ * INPUT_JITTER and a PRIORITY after it ({ jitter: '200 ps', priority: 1 }). Anchored: derived specs ('TS_clk / 2', 'TS_clk * 4 PHASE
+ * 1 ns') and anything with other keywords return null.
  */
+const TAIL = /\s+(?:INPUT_JITTER\s*(\d+(?:\.\d*)?)\s*(ps|ns)?|PRIORITY\s*(-?\d+))\s*$/i;
 function parsePeriodSpec(s) {
-  const m = /^\s*(\d+(?:\.\d*)?|\.\d+)\s*(ps|ns|us|ms|mhz|khz|ghz|hz)?\s*(?:(HIGH|LOW)\s*(\d+(?:\.\d*)?)\s*%?)?\s*$/i.exec(String(s));
+  let t = String(s);
+  const more = {};
+  for (let k = TAIL.exec(t); k; k = TAIL.exec(t)) {
+    if (k[1] !== undefined) more.jitter = `${k[1]} ${(k[2] || 'ps').toLowerCase()}`; else more.priority = +k[3];
+    t = t.slice(0, k.index);
+  }
+  const m = /^\s*(\d+(?:\.\d*)?|\.\d+)\s*(ps|ns|us|ms|mhz|khz|ghz|hz)?\s*(?:(HIGH|LOW)\s*(\d+(?:\.\d*)?)\s*(%|ps|ns|us|ms)?)?\s*$/i.exec(t);
   if (!m) return null;
   const period = periodNs(`${m[1]} ${m[2] || 'ns'}`);
   if (!Number.isFinite(period) || period <= 0) return null;
   let duty = m[4] !== undefined ? parseFloat(m[4]) : 50;
-  if (m[3] && m[3].toUpperCase() === 'LOW') duty = 100 - duty;
-  return { period: +period.toFixed(6), duty };
+  if (m[5] && m[5] !== '%') duty = +((100 * periodNs(`${m[4]} ${m[5]}`)) / period).toFixed(3);
+  if (!(duty >= 0 && duty <= 100)) return null;
+  if (m[3] && m[3].toUpperCase() === 'LOW') duty = +(100 - duty).toFixed(3);
+  return { period: +period.toFixed(6), duty, ...more };
 }
 
 /** Is `s` a valid PERIOD spec remainder (simple, or derived from another TIMESPEC, with optional jitter/priority)? */
 function periodSpecOk(s) {
-  let t = String(s).trim()
+  if (parsePeriodSpec(s)) return true;
+  const t = String(s).trim()
     .replace(/\s+PRIORITY\s*-?\d+\s*$/i, '')
     .replace(/\s+INPUT_JITTER\s*\d+(?:\.\d*)?\s*(ps|ns)?\s*$/i, '');
-  if (parsePeriodSpec(t)) return true;
   return /^("[^"]*"|[A-Za-z_][\w$]*)\s*[/*]\s*\d+(?:\.\d*)?(?:\s+PHASE\s*[+-]?\s*\d+(?:\.\d*)?\s*(ps|ns|us|ms)?)?(?:\s+(HIGH|LOW)\s*\d+(?:\.\d*)?\s*%?)?$/i.test(t);
 }
 
@@ -316,7 +326,7 @@ export function parseUcf(text, { ports } = {}) {
   const usedTnm = new Set();
   for (const t of pendingTs) {
     const p = parsePeriodSpec(t.spec);
-    // derived ('TS_clk / 2'), with jitter, or on a group no NET defines: keep the statement as written
+    // derived ('TS_clk / 2'), or on a group no NET defines: keep the statement as written
     if (!p || !tnmToNet.has(t.tnm)) { other.push({ i: t.i, text: t.st }); continue; }
     usedTnm.add(t.tnm);
     clocks.push({ net: tnmToNet.get(t.tnm), name: t.name, tnm: t.tnm, ...p });

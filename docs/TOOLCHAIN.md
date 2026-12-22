@@ -548,6 +548,13 @@ of Place & Route. On the 7-series a port's PULLTYPE, DRIVE and SLEW reach the bi
 warning and the pin keeps its default. nextpnr's fork writes LVCMOS33 at 12 mA with the bits of 8 mA, and at 16 with those of 12
 (#9385): a port that asks for either is a warning; one that asks for no drive has the default, 12 mA, written the same way.
 
+**Constraints that change nothing are said** (#9400 to #9405), each a warning naming the port, the clock or the command: an XDC command
+Silinx does not read (a `set_property -dict` keeps the properties it knows; a line ending in a backslash goes on in the next); on the
+Nexus, `DRIVE`, `OPENDRAIN` and the other keys of `ldc_set_port` nextpnr-nexus does not write; a clock on a name that is no port of the
+design, on the Nexus, Gowin and GateMate as on the others; a UCF's `INPUT_JITTER` (its period and duty cycle, `HIGH 50%` or `HIGH 8 ns`,
+are read) and a PERIOD derived from another. On the Nexus each clock is judged against its own period, though nextpnr's one target is the
+fastest. On the 7-series one pin given to two ports is an error that names them.
+
 **The timing verdict of nextpnr's families** (#9372, #9373): a clock is judged against the constraint nextpnr gives its net, the
 constraints file's or the one it derives (a PLL's, an oscillator's or a divider's output at its own frequency), the same in
 Place & Route's log, the timing step, `open/timing.txt` and the Design Summary. nextpnr's own target of a clock nothing

@@ -11,7 +11,7 @@
 // 12 MHz pad (L13, PCLKT1_2) to its DCC in the examples, whatever the seed ('Failed to route arc 0.0 of net clk_IB_I_O').
 import { scriptSynthesis } from './synth-script.js';
 import { PDC } from './pdc.js';
-import { portBits, bitConstraints } from './nextpnr-ports.js';
+import { portBits, bitConstraints, portClocks, clockPortsOf } from './nextpnr-ports.js';
 import { mountNextpnrTiming, nextpnrClocks, clockLine, clocksMet } from './nextpnr-timing.js';
 import { CROSSLINKNX_PARTS, CERTUSNX_PARTS, NEXUS_SPEEDS, NEXUS_STEPS } from './open-flow-steps.js';
 export { CROSSLINKNX_PARTS, CERTUSNX_PARTS, NEXUS_SPEEDS, NEXUS_STEPS };
@@ -26,6 +26,14 @@ export const nexusUtilization = counts => ({
 const NAMES = { luts: 'Number of LUT4s', ffs: 'Number of flip-flops', iob: 'Number of IOs' };
 
 const text = v => (typeof v === 'string' ? v : new TextDecoder().decode(v));
+// (#9401) what nextpnr-nexus writes of a port besides its IO_TYPE, PULLMODE and SLEWRATE; no drive strength, open drain or clamp (measured on the LIFCL-40)
+const WRITTEN = new Set(['GLITCHFILTER', 'DIFFRESISTOR', 'DIFFDRIVE', 'VREF']);
+/** The attributes of the ports (pins: the PDC's, by port bit) that nextpnr-nexus takes and does not write, said port by port. */
+export function nexusUnwritten(pins, bits) {
+  return bits.flatMap(({ name }) => [...(pins[name]?.drive ? [['DRIVE', pins[name].drive]] : []), ...Object.entries(pins[name]?.pdc || {}).filter(([k]) => !WRITTEN.has(k))]
+    .map(([k, v]) => `the port ${name}'s ${k}=${v} is not applied: nextpnr-nexus does not write it.`));
+}
+
 // a clock as the report names its net: the net out of the port's input buffer (clk_IB_I_O), or a global one -> clk
 export const clockName = n => n.replace(/^\$glbnet\$/, '').replace(/\$.*$/, '').replace(/_IB_I_O$/, '');
 
@@ -77,7 +85,8 @@ function mountNexus(ctx, id, parts) {
       throw new StepError(`nextpnr-nexus places no port itself: ${free.length === 1 ? 'the port' : 'the ports'} ${free.join(', ')} ${free.length === 1 ? 'has' : 'have'} no pin`,
         [], 'Give each port its pin in the PDC (ldc_set_location -site {<pin>} [get_ports {<port>}]), or remove it from the top.');
     }
-    const asked = (pdc?.clocks || []);
+    const { clocks: asked, warnings: lost } = portClocks(pdc?.clocks || [], bits, io.ucfName || 'the PDC');
+    for (const w of [...lost, ...nexusUnwritten(pins, bits)]) log(`WARNING:Place - ${w}`);
     // (nextpnr-nexus keeps the PDC's clock on the port's net: the fastest clock asked is its target)
     const target = asked.length ? +Math.max(...asked.map(c => 1000 / c.period)).toFixed(6) : undefined;
     const args = ['--device', nexusDevice(device, pkg, spec.speed), '--json', 'netlist.json', '--pdc', 'design.pdc', '--fasm', 'routed.fasm',
@@ -86,19 +95,27 @@ function mountNexus(ctx, id, parts) {
     const nextpnr = tool(), lines = [];
     let out;
     try {
-      out = await nextpnr.run(args, { 'netlist.json': nexusCarryIn(netlistText()), 'design.pdc': PDC.write(pdc) }, l => lines.push(l));
+      out = await nextpnr.run(args, { 'netlist.json': nexusCarryIn(netlistText()), 'design.pdc': PDC.write({ ...pdc, clocks: asked }) }, l => lines.push(l));
     } catch (e) {
       throw new StepError(`nextpnr-nexus failed: ${e.message}`, lines.filter(l => /^ERROR:/.test(l)), '');
     }
-    for (const l of lines.filter(l => /^Warning:/.test(l))) log(`WARNING:Place - ${l.replace(/^Warning:\s*/, '')}`);
     const r = JSON.parse(text(out['report.json']));
+    // (each port's clock against its own period, not nextpnr's target, the fastest's: #9402)
+    const portOf = clockPortsOf(netlistText(), top, { type: 'IB', i: 'I', o: 'O' }), own = new Map(asked.map(c => [c.net, +(1000 / c.period).toFixed(2)]));
+    const fmax = nextpnrClocks(r, lines, clockName, target).map(f => {
+      const port = portOf.get(f.clock) ?? f.clock;
+      return bits.some(b => b.name === port) ? { ...f, constraint: own.get(port) ?? null } : f;
+    });
+    // (nextpnr's own warning of a clock below its one target, not when the clock has no such constraint or meets its own)
+    const failing = new Set(fmax.filter(f => f.constraint != null && f.achieved < f.constraint).map(f => f.clock));
+    const falseFail = l => { const m = /^Warning: Max frequency for clock\s+'(.*)': .*\(FAIL at /.exec(l); return m && !failing.has(clockName(m[1])); };
+    for (const l of lines.filter(l => /^Warning:/.test(l) && !falseFail(l))) log(`WARNING:Place - ${l.replace(/^Warning:\s*/, '')}`);
     fasm = text(out['routed.fasm']);
     report.files.routed = io.write('open/routed.fasm', fasm);
     const items = Object.entries(r.utilization || {}).filter(([, u]) => u.used).map(([name, u]) => ctx.util(name, u.used, u.available));
     report.map = { utilization: items, warnings: 0, errors: 0 };
     log('Device utilization (nextpnr-nexus):');
     for (const i of items) log(`  ${i.name}: ${i.used} out of ${i.total} ${i.percent}%`);
-    const fmax = nextpnrClocks(r, lines, clockName, target);
     for (const f of fmax) log(clockLine(f));
     report.par = { routed: true, unroutedSignals: 0, done: true, engine: 'nextpnr', fmax, constraintsMet: clocksMet(fmax) };
     timing.record(r, fmax);
