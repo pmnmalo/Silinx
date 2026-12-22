@@ -134,6 +134,10 @@ gives of it (the PS's UART) is asked of the board's description, never of its na
 FPGAs: Silinx offers nothing for their processor. The bench and the Library hold sources too, but are places, not
 classes.
 
+A class has its base languages, the first its default: VHDL and Verilog for an FPGA and a co-design device's fabric; C,
+C++ and MicroPython for a microcontroller, of which each architecture takes some (an AVR C or C++; a PIC24, an STM32 and
+an MSP430 C; an ESP32, an RP2350 and an nRF52 MicroPython; an RP2040 MicroPython or C).
+
 Each device has its own base language. Languages mix only where the toolchain joins them naturally: C with assembly,
 C with C++. A device is a **folder** of the one project, its label the folder's name, never a sub-project, and the Design pane groups the
 project's files by device (#5488). A module two devices share lives in the project's **Library**, `lib/` (#7428): each device

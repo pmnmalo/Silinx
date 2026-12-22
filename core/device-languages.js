@@ -6,7 +6,8 @@
 // settings. A device placed on the bench (its part: an FPGA board, a device's own chip, a microcontroller board) takes
 // its kind's default, stored then on its part (its `lang`, an FPGA's `vhdlStandard` or `verilogStandard`, a Python board's `runtime`, a Pico's C, #9231), so that
 // the project opens the same on any computer; New Project's language is the FPGA's default too. Isomorphic.
-import { partNodeKind, mcuBoard } from './bench-doc.js';
+import { partNodeKind, mcuBoard, nodeArch } from './bench-doc.js';
+import { runsPython } from './device-classes.js';
 import { LANGUAGES, languageFields } from './preferred-language.js';
 
 /** The kinds of device and their languages: { id, name, choices: [[id, name]] }, the first choice the default. */
@@ -38,7 +39,7 @@ export function deviceLanguagesError(raw) {
  *  (no device: a Terminal, a broker, any other part). */
 // (by node kind, #6051: a table, not conditions on a kind's name) a node's kind of device: an FPGA's, a microcontroller's by
 // its board's languages
-const KIND_OF_NODE = { fpga: () => 'fpga', mcu: (d) => ((mcuBoard(d.board)?.langs ?? []).includes('micropython') ? 'python' : 'c') };
+const KIND_OF_NODE = { fpga: () => 'fpga', mcu: (d) => (runsPython(nodeArch(d)) ? 'python' : 'c') };
 function deviceLanguageKind(p, d) {
   return KIND_OF_NODE[partNodeKind(p, d)]?.(d) ?? null;
 }
