@@ -11,11 +11,11 @@
 //
 // Isomorphic ES module, no DOM.
 import { mcuBoard } from './bench-doc.js';
-import { relInNode, builtFirmwarePath } from './bench-layout.js';
+import { relInNode, builtFirmwarePath, listedDrawings } from './bench-layout.js';
 import { firmwareRefusal, firmwareSources, nodeAssembly, nodeSketch } from './avr-compile.js';
 import { nodeProgram, pic24Sources } from './xc16-compile.js';
 import { nodePic24Assembly } from './pic24-asm-program.js';
-import { nodeDevice, nodeRefusal } from './bench-fpga-project.js';
+import { listedFiles, nodeDevice, nodeRefusal } from './bench-fpga-project.js';
 import { bitstreamExtOf } from '../packages/silinx-fpga/src/parts.js';
 import { REACTIVE_KINDS, drawingKind } from './reactive-from.js';
 
@@ -41,6 +41,10 @@ export const fpgaSources = (files, id) => files.filter(f => {
   const rel = relInNode(f, id);
   return rel != null && !/^(build|sim|ps)\//i.test(rel);
 }).sort();
+
+/** The files the FPGA node `node` is built from: its folder's (fpgaSources) and the Library's modules' it lists (#9572; `modules`:
+ *  the project's, core/rename-module.js projectModules's). */
+export const fpgaBuildSources = (files, node, modules = []) => [...new Set([...fpgaSources(files, node.id), ...listedFiles(node, modules).files])].sort();
 
 /** The files an Arduino node is built from: its sketch's (`files` the project's) and the drawings that make it (#5486). */
 /** An assembly node's sources (#5933): its folder's .asm files (its build folder's left out). */
@@ -83,11 +87,11 @@ function staleness(node, record, sources, hashes) {
 }
 
 // an FPGA node's entry
-function fpgaEntry(n, { files, hashes, records, exists }) {
+function fpgaEntry(n, { files, hashes, records, exists, modules }) {
   const why = nodeRefusal(n);
   // (its family's bitstream: a .bit, the iCE40's .bin, the Gowin's .fs, the Cyclone V's .rbf, #9571)
   const image = n.module ? `build/nodes/${n.id}/build/${n.module}${why ? '.bit' : bitstreamExtOf(nodeDevice(n))}` : null;
-  const e = { id: n.id, kind: 'fpga', board: n.board || null, build: 'silinx', image, programmer: 'jtag', sources: why ? [] : fpgaSources(files, n.id) };
+  const e = { id: n.id, kind: 'fpga', board: n.board || null, build: 'silinx', image, programmer: 'jtag', sources: why ? [] : fpgaBuildSources(files, n, modules) };
   if (why) return { ...e, build: null, image: null, state: 'not buildable', reason: why.replace(new RegExp(`^${n.id}: `), '') };
   return withState(e, n, { hashes, records, exists });
 }
@@ -165,6 +169,10 @@ export const microbitHexPath = n => `${n.id}/build/${n.id}.hex`;
  *  file system takes among them, core/microbit-build.js; a change of any other marks it out of date too). */
 export const microbitSources = (n, files) => files.filter(f => { const r = relInNode(f, n.id); return r != null && !/^build\//i.test(r); }).sort();
 
+// a program's sources with the Library's drawings its node lists, whose code its build makes (core/listed-code.js, #9572: its
+// record has them; an assembly program's build makes none)
+const withDrawings = (sources, n, files) => [...new Set([...sources, ...listedDrawings(n, files).drawings])];
+
 // a microcontroller node's entry
 function mcuEntry(n, { files, hashes, records, exists, sketch: compiler }) {
   const b = mcuBoard(n.board);
@@ -174,7 +182,7 @@ function mcuEntry(n, { files, hashes, records, exists, sketch: compiler }) {
     // (a Raspberry Pi Pico's C, #9231: built by clang-arm in WebAssembly into <id>/build/<id>.hex, on the local server and in
     // the browser alike; its Program its .uf2, which the user copies to its RPI-RP2 drive)
     const prog = nodeRp2040(n, files);
-    if (!prog.error) return withState({ ...e, build: 'rp2040', image: prog.hex, programmer: 'uf2', sources: prog.sources }, n, { hashes, records, exists });
+    if (!prog.error) return withState({ ...e, build: 'rp2040', image: prog.hex, programmer: 'uf2', sources: withDrawings(prog.sources, n, files) }, n, { hashes, records, exists });
     return { ...e, state: 'not buildable', reason: prog.error.replace(new RegExp(`^${n.id}: `), '') };
   }
   if (n.lang === 'micropython' || ['rp2040', 'rp2350', 'esp32', 'nrf52'].includes(b.arch)) {
@@ -182,7 +190,7 @@ function mcuEntry(n, { files, hashes, records, exists, sketch: compiler }) {
     // (a micro:bit's, #6646's phase 4: its .hex built, MicroPython's with its files, copied to its MICROBIT drive)
     if (b.port === 'microbit') {
       if (!py.length) return { ...e, state: 'not buildable', reason: `no .py in its folder ${n.id}/ yet` };
-      return withState({ ...e, build: 'microbit-hex', image: microbitHexPath(n), programmer: 'microbit', sources: microbitSources(n, files) }, n, { hashes, records, exists });
+      return withState({ ...e, build: 'microbit-hex', image: microbitHexPath(n), programmer: 'microbit', sources: withDrawings(microbitSources(n, files), n, files) }, n, { hashes, records, exists });
     }
     // (CircuitPython's, #5697: its program copied as code.py, with its other files, to its CIRCUITPY drive)
     if (n.runtime === 'circuitpython') return { ...e, programmer: 'circuitpy', image: n.firmware || null, sources: py, state: 'nothing to build', reason: py.length ? 'a CircuitPython program runs as it is' : `no .py in its folder ${n.id}/ yet` };
@@ -194,7 +202,7 @@ function mcuEntry(n, { files, hashes, records, exists, sketch: compiler }) {
     // (an STM32 board's C, #6647: built by arm-none-eabi-gcc or the browser's clang into <id>/build/<id>.hex (#7787); else an .elf or a
     // .hex made elsewhere)
     const prog = nodeStm32(n, files);
-    if (!prog.error) return withState({ ...e, build: 'stm32', image: prog.hex, programmer: 'stlink', sources: prog.sources }, n, { hashes, records, exists });
+    if (!prog.error) return withState({ ...e, build: 'stm32', image: prog.hex, programmer: 'stlink', sources: withDrawings(prog.sources, n, files) }, n, { hashes, records, exists });
     const fw = n.firmware;
     if (fw && exists.has(fw)) return { ...e, image: fw, programmer: 'stlink', state: 'given', reason: `its firmware ${fw}, no C to build` };
     return { ...e, programmer: 'stlink', state: 'not buildable', reason: fw ? `its firmware ${fw} is missing and there is no C to build` : prog.error.replace(new RegExp(`^${n.id}: `), '') };
@@ -203,7 +211,7 @@ function mcuEntry(n, { files, hashes, records, exists, sketch: compiler }) {
     // (an MSP430 LaunchPad's C and assembly, #6648: built by TI's msp430-elf-gcc in WebAssembly into <id>/build/<id>.hex (#7787), on the
     // local server and in the browser alike; else a .hex or an .elf made elsewhere)
     const prog = nodeMsp430(n, files);
-    if (!prog.error) return withState({ ...e, build: 'msp430', image: prog.hex, programmer: 'mspdebug', sources: prog.sources }, n, { hashes, records, exists });
+    if (!prog.error) return withState({ ...e, build: 'msp430', image: prog.hex, programmer: 'mspdebug', sources: withDrawings(prog.sources, n, files) }, n, { hashes, records, exists });
     const fw = n.firmware;
     if (fw && exists.has(fw)) return { ...e, image: fw, programmer: 'mspdebug', state: 'given', reason: `its firmware ${fw}, no C to build` };
     return { ...e, programmer: 'mspdebug', state: 'not buildable', reason: fw ? `its firmware ${fw} is missing and there is no C to build` : prog.error.replace(new RegExp(`^${n.id}: `), '') };
@@ -214,7 +222,7 @@ function mcuEntry(n, { files, hashes, records, exists, sketch: compiler }) {
     const asm = nodePic24Assembly(n, files);
     if (asm && !asm.error) return withState({ ...e, build: 'pic24-asm', image: asm.hex, programmer: 'pickit', sources: asm.sources }, n, { hashes, records, exists });
     const prog = nodeProgram(n, files);
-    if (!prog.error) return withState({ ...e, build: 'xc16', image: prog.hex, programmer: 'pickit', sources: pic24PlanSources(files, n.id) }, n, { hashes, records, exists });
+    if (!prog.error) return withState({ ...e, build: 'xc16', image: prog.hex, programmer: 'pickit', sources: withDrawings(pic24PlanSources(files, n.id), n, files) }, n, { hashes, records, exists });
     const fw = /\.hex$/i.test(n.firmware || '') ? n.firmware : null;
     if (fw && exists.has(fw)) return { ...e, image: fw, programmer: 'pickit', state: 'given', reason: `its .hex ${fw}, made outside Silinx` };
     return { ...e, programmer: 'pickit', state: 'not buildable',
@@ -226,12 +234,18 @@ function mcuEntry(n, { files, hashes, records, exists, sketch: compiler }) {
   if (asm) return withState({ ...e, build: 'avr-asm', image: asm.hex, programmer: 'avrdude', sources: asmSources(files, n.id) }, n, { hashes, records, exists });
   const sketch = refused ? null : nodeSketch(n, files);
   if (sketch && !sketch.error) {
-    return withState({ ...e, build: compiler, image: sketch.hex, programmer: 'avrdude', sources: sketchSources(files, n.id) }, n, { hashes, records, exists });
+    return withState({ ...e, build: compiler, image: sketch.hex, programmer: 'avrdude', sources: withDrawings(sketchSources(files, n.id), n, files) }, n, { hashes, records, exists });
   }
   const fw = n.firmware || null;
   if (fw && exists.has(fw)) return { ...e, image: fw, programmer: 'avrdude', state: 'given', reason: `its firmware ${fw}, no sketch to compile` };
   return { ...e, programmer: 'avrdude', state: 'not buildable', reason: fw ? `its firmware ${fw} is missing and there is no sketch to compile` : (refused || sketch.error).replace(new RegExp(`^${n.id}: `), '') };
 }
+
+// a System's FPGA nodes, in its document's order
+const fpgasOf = sys => (sys?.nodes || []).filter(n => n.kind === 'fpga');
+
+/** Whether an FPGA node of the System `sys` lists modules: its plan then needs the project's `modules` (#9572). */
+export const listsLibrary = sys => fpgasOf(sys).some(n => n.modules?.length);
 
 /**
  * The System `sys`'s plan: { nodes: [entry] } in the order they are built and programmed, the FPGA nodes first (in the
@@ -241,13 +255,14 @@ function mcuEntry(n, { files, hashes, records, exists, sketch: compiler }) {
  * buildable'), reason (text, or null) }. `files`: the project's; `hashes`: their hashes; `records`: each node's
  * buildRecord of its last build (or none); `exists`: the files that are there (the images among them); `sketch`: what
  * compiles an Arduino's sketch here (#6123: server/avr-compile.js sketchCompiler's kind, 'avr-gcc' or 'arduino-cli';
- * the browser's avr-gcc).
+ * the browser's avr-gcc); `modules`: the project's modules (core/rename-module.js projectModules's), for the files of the
+ * Library's an FPGA node lists (#9572), needed only when one does (listsLibrary).
  */
-export function systemBuildPlan(sys, { files = [], hashes = {}, records = {}, exists = null, sketch = 'avr-gcc' } = {}) {
-  const ctx = { files, hashes, records, exists: exists instanceof Set ? exists : new Set(exists || files), sketch };
+export function systemBuildPlan(sys, { files = [], hashes = {}, records = {}, exists = null, sketch = 'avr-gcc', modules = [] } = {}) {
+  const ctx = { files, hashes, records, exists: exists instanceof Set ? exists : new Set(exists || files), sketch, modules };
   const nodes = sys?.nodes || [];
   return { nodes: [
-    ...nodes.filter(n => n.kind === 'fpga').map(n => fpgaEntry(n, ctx)),
+    ...fpgasOf(sys).map(n => fpgaEntry(n, ctx)),
     ...nodes.filter(n => n.kind === 'mcu').map(n => mcuEntry(n, ctx)),
   ] };
 }

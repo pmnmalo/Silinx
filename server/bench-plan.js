@@ -10,7 +10,7 @@ import * as P from './projects.js';
 import { projectBenchModel } from '../core/project-bench-model.js';
 import { benchFileOf, isNodePart } from '../core/bench-doc.js';
 import { flattenBench } from '../core/bench-flatten.js';
-import { buildRecord, buildRecordPath, systemBuildPlan } from '../core/bench-plan.js';
+import { buildRecord, buildRecordPath, listsLibrary, systemBuildPlan } from '../core/bench-plan.js';
 import { withNodePins } from '../core/bench-constraints.js';
 import { constraintsTexts } from './bench-constraints.js';
 import { benchTexts } from './bench-texts.js';
@@ -84,7 +84,9 @@ export async function projectSystemOf(name) {
 export async function planOf(name, model, files) {
   // (an Arduino's sketch: the compiler that builds it here, Silinx's avr-gcc or arduino-cli, #6123)
   const sketch = (await (await import('./avr-compile.js')).sketchCompiler()).kind;
-  const first = systemBuildPlan(model, { files, exists: new Set(files), sketch });
+  // (the Library's modules an FPGA device lists: their files among its sources, #9572)
+  const modules = listsLibrary(model) ? await (await import('../core/rename-module.js')).projectModules(P, name) : [];
+  const first = systemBuildPlan(model, { files, exists: new Set(files), sketch, modules });
   const sources = [...new Set(first.nodes.flatMap(e => e.sources))];
   const hashes = await fileHashes(name, sources);
   const records = {}, exists = new Set(files);
@@ -93,7 +95,7 @@ export async function planOf(name, model, files) {
     const img = first.nodes.find(e => e.id === n.id).image;
     if (img && /^build\//.test(img) && await fs.stat(P.safeJoin(P.projectDir(name), img)).then(s => s.isFile(), () => false)) exists.add(img);
   }
-  return systemBuildPlan(model, { files, hashes, records, exists, sketch });
+  return systemBuildPlan(model, { files, hashes, records, exists, sketch, modules });
 }
 
 /** The project `name`'s System's build plan. */
