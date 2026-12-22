@@ -366,6 +366,18 @@ import { modulesFromLibrary } from '../core/schdoc.js';
 import { ownBench } from '../core/project-devices.js';
 import { simBench } from '../core/circuit.js';
 
+// the project's own parts set (its modules' chips, its KiCad parts and part packages) when one of its circuits `views` holds
+// one, as Check Circuit has them (#9701): the project read from its folder
+const OWN_PART = /"type"\s*:\s*"[a-z]+:/i;
+async function circuitParts(project, projectDir, disk, views, hdl) {
+  const readFile = (name, f) => fs.readFile(path.join(projectDir, f), 'utf8');
+  for (const f of views.filter(x => /\.circ\.json$/i.test(x))) {
+    if (!OWN_PART.test(await readFile('', f).catch(() => ''))) continue;
+    const { useProjectParts } = await import('../core/circuit-kicad.js');
+    await useProjectParts({ readFile, fileTree: async () => disk, readProject: async () => project, readSources: async () => hdl }, project.name);
+    return;
+  }
+}
 // whether a path is in the project's System's CPU nodes' folders (core/drawing-code.js inCpuNode), its System document
 // read from the disk
 async function cpuNodeOf(project, projectDir, disk) {
@@ -394,6 +406,7 @@ export async function viewSources(project, projectDir, hdl = [], { bench = false
   const inProject = new Set((project.files || []).map(f => f.path).filter(f => disk.includes(f)));
   let modules = {};
   try { modules = modulesFromLibrary(compile(hdl), { sources: Object.fromEntries(hdl.map(s => [s.path, s.text])) }); } catch { /* none */ }
+  await circuitParts(project, projectDir, disk, views, hdl);
   const res = [];
   const hdlMods = new Set(Object.keys(modules).map(n => n.toLowerCase()));   // (a module an HDL file defines: that file)
   const hls = await blackboxesIn(disk, f => fs.readFile(path.join(projectDir, f), 'utf8'));   // (#1903)
