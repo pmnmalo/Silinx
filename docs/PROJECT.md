@@ -1007,6 +1007,9 @@ editor's goes unsaid: what cannot be merged is refused, or both are kept, and it
   the same line or field, an object that one deleted and the other changed or connected, or a file it did not read:
   refused, with what clashes, and nothing is written. A drawing merged with the others' changes is read again before
   its next write.
+- **The owner's save** (#9489): of a file an editor changed while the save was on its way, the shared text, with both
+  changes, stays and is written. The folder read again meanwhile (told that it changed) puts nothing older over it: it is
+  read once more after the save.
 - **An edit of a text** replaces each part that differs on its own (`core/text-spans.js`): what another participant is
   typing between two of them stays.
 - **One value changed by two at the same moment** (#9379, `core/collab-both.js`): a drawing's lists (a bench's cables;

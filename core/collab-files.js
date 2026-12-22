@@ -234,11 +234,21 @@ export async function applyEdits(doc, { changes = [], renames = [], project = fa
  *  promise, the publishing done). `publish(fresh)` puts what it read into the document only if `fresh()` (#4480: an
  *  editor's change that arrived during the read is in the document, not yet on the disk: the read published would put
  *  the old back over it and the change, applied from the document after, would be lost); it is published again after
- *  that change. `task(fn)`: a write of the editors' changes of another kind (a drawing's, #9189), in the same line. */
+ *  that change. `task(fn)`: a write of the editors' changes of another kind (a drawing's, #9189), in the same line.
+ *  `own()`: a save of the owner's own begins, outside the line (#9489); what it returns ends it, once the document has its
+ *  text: a read begun before that end may have an older text of the file, so it is not published, and the disk is read
+ *  again after the save. */
 export function editQueue(apply, publish) {
-  let chain = Promise.resolve(), waiting = 0, due = false;
-  const fresh = () => waiting === 0;
-  const flush = async () => { if (waiting === 0 && due) { due = false; await publish(fresh); if (waiting > 0) due = true; } };
+  let chain = Promise.resolve(), waiting = 0, due = false, saving = 0, saved = 0;   // (saving: the owner's saves on their way; saved: those ended)
+  const idle = () => waiting === 0 && saving === 0;
+  const flush = async () => {
+    while (idle() && due) {
+      due = false;
+      const n = saved, fresh = () => idle() && saved === n;
+      await publish(fresh);
+      if (!fresh()) due = true;
+    }
+  };
   return {
     push(ev) {
       waiting++;
@@ -260,6 +270,15 @@ export function editQueue(apply, publish) {
         await flush();
       }).catch(() => { /* the next change */ });
       return chain;
+    },
+    own() {
+      saving++;
+      let on = true;
+      return () => {
+        if (!on) return;
+        on = false; saving--; saved++;
+        chain = chain.then(flush).catch(() => {});
+      };
     },
     busy: () => waiting > 0,
   };
