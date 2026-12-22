@@ -22,9 +22,9 @@ export async function runNodeImpl(node, steps, name) {
     runState.currentJob = job;
     runState.stopRequested = false;
     const res = await followJob(job, line => R.log(line, cls(line)));
-    if (runState.stopRequested) { R.log('\nProcess stopped by the user.', 'info'); return false; }
+    if (runState.stopRequested) { R.stopped(); return false; }
     if (res.status === 'ok') { R.log(`\nProcess "${what}" completed successfully`, 'ok'); return true; }
-    R.log(`\nProcess failed: ${res.error || 'see log'}`, 'err', { diag: !!res.error });
+    R.failed(res.error);
     return false;
   } catch (e) {
     R.log(`Process "${what}" failed: ${e.message}`, 'err');

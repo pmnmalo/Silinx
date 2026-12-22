@@ -133,5 +133,12 @@ export const BUILD_PT_PATTERNS = [
     (m, id, a, u, n, b, mcu, board) => `${id}: o seu programa ocupa ${a} ${UNIT[u]} da ${n}, mais do que o que o ${mcu} tem, ${b} (${board})`],
   [/^([A-Za-z]\w*): its static data take (\d+)% of the RAM \((\d+) of (\d+) bytes\): little is left for the stack and the local variables$/,
     '$1: os seus dados estáticos ocupam $2% da RAM ($3 de $4 bytes): sobra pouco para a pilha e as variáveis locais'],
+  // (why a process failed, Silinx's own words, #9493: a flow's step, the devices not programmed)
+  [/^the device\(s\) (.+) not programmed$/, 'o(s) dispositivo(s) $1 não programado(s)'],
+  [/^Silinx toolchain failed(?: in step '(\S+)')?: see the messages above\.$/, (m, s) => `a Toolchain Silinx falhou${s ? ` no passo '${s}'` : ''}: veja as mensagens acima.`],
+  [/^Silinx toolchain failed(?:: ([\s\S]+))?$/, (m, e) => `a Toolchain Silinx falhou${e ? `: ${t(e)}` : ''}`],   // (the browser edition's)
+  [/^(ISE|Vivado|Quartus) flow failed(?: in step '(\S+)')? \(exit code (-?\w+)\)$/, (m, w, s, c) => `o fluxo do ${w} falhou${s ? ` no passo '${s}'` : ''} (código de saída ${c})`],
+  [/^its PS program did not compile \((\d+) error\(s\), (\d+) warning\(s\)\)$/, 'o seu programa do PS não compilou ($1 erro(s), $2 aviso(s))'],
+  [/^its PS program was not started \(is the board connected and on, its boot jumper on JTAG\?\)$/, 'o seu programa do PS não arrancou (a placa está ligada ao computador e à corrente, com o jumper de arranque em JTAG?)'],
   [/^Process failed: ([\s\S]+)$/, (m, e) => `O processo falhou: ${e === 'see log' ? 'ver o registo' : t(e)}`],
 ];

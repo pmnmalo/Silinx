@@ -66,10 +66,10 @@ async function runPs(node = null, kind = 'compile') {
     runState.currentJob = job;
     runState.stopRequested = false;
     const res = await followJob(job, line => R.log(line, cls(line)));
-    if (runState.stopRequested) { R.log('\nProcess stopped by the user.', 'info'); return false; }
+    if (runState.stopRequested) { R.stopped(); return false; }
     const ok = res.status === 'ok';
     if (ok) R.log(`\nProcess "${what}" completed successfully`, 'ok');
-    else R.log(`\nProcess failed: ${res.error || 'see log'}`, 'err', { diag: !!res.error });
+    else R.failed(res.error);
     return ok;
   } catch (e) {
     R.log(`Process "${what}" failed: ${e.message}`, 'err');

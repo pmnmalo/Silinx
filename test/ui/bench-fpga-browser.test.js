@@ -138,6 +138,6 @@ uiTest('#7984 the browser edition: Program All of a Basys2 alone on the bench bu
   assert.equal(await page.eval(() => document.querySelector('.dlg p').textContent), 'basys2: programar o seu build/nodes/basys2/build/top.bit na Digilent Basys2 através da sua USB?');
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg .dlg-buttons button')].map((b) => b.textContent)), ['Programar', 'Saltar']);
   await press(page, 'Saltar');
-  await page.waitConsole(/^Process failed: the device\(s\) basys2 not programmed$/m);
+  await page.waitConsole(/^O processo falhou: o\(s\) dispositivo\(s\) basys2 não programado\(s\)$/m);
   await page.eval(() => localStorage.removeItem('silinx.lang'));
 }, { url: () => 'about:blank', timeout: 600000 });

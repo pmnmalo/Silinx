@@ -37,7 +37,7 @@ async function signal(node, number) {
     runState.currentJob = job;
     const res = await followJob(job, line => R.log(line, cls(line)));
     if (res.status === 'ok') { R.log(`\nProcess "Identify" completed successfully`, 'ok'); return true; }
-    R.log(`\nProcess failed: ${res.error || 'see log'}`, 'err');
+    R.failed(res.error);
     return false;
   } catch (e) {
     R.log(`Process "Identify" failed: ${e.message}`, 'err');

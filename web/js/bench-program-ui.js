@@ -133,7 +133,7 @@ async function overWebSerial(name, ids, images, refused = {}, entries = {}) {
     const no = [...failed, ...Object.keys(refused)];
     log(`Program: ${done.length} node(s) programmed${done.length ? ` (${done.join(', ')})` : ''}, ${failed.length} failed${failed.length ? ` (${failed.join(', ')})` : ''}, ${Object.keys(refused).length} not programmed${Object.keys(refused).length ? ` (${Object.keys(refused).join(', ')})` : ''}.`);
     if (!no.length) { R.log(`\nProcess "${name}" completed successfully`, 'ok'); return true; }
-    R.log(`\nProcess failed: the device(s) ${no.join(', ')} not programmed`, 'err');
+    R.failed(`the device(s) ${no.join(', ')} not programmed`);
     return false;
   } finally { procState.busy = false; }
 }
@@ -213,9 +213,9 @@ export async function runProgramNodes(node = '*', label = 'Program Node') {
     runState.currentJob = job;
     runState.stopRequested = false;
     const res = await followJob(job, line => R.log(line, cls(line)));
-    if (runState.stopRequested) { R.log('\nProcess stopped by the user.', 'info'); return false; }
+    if (runState.stopRequested) { R.stopped(); return false; }
     if (res.status === 'ok') { R.log(`\nProcess "${name}" completed successfully`, 'ok'); return true; }
-    R.log(`\nProcess failed: ${res.error || 'see log'}`, 'err', { diag: !!res.error });
+    R.failed(res.error);
     return false;
   } catch (e) {
     R.log(`Process "${name}" failed: ${e.message}`, 'err');

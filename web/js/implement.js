@@ -336,7 +336,7 @@ async function runImplInner(mod, steps, opts, pjName) {
       if (track.current) procState.status[STEP_PROC[track.current]] = null;
       for (const [id, st] of Object.entries(track.result)) if (st === 'err') procState.status[id] = null;
       renderProcesses();
-      R.log('\nProcess stopped by the user.', 'info');   // (the user's own Stop: no warning, #4728)
+      R.stopped();   // (the user's own Stop: no warning, #4728)
       return;
     }
     if (S.project?.name !== pjName) { R.log(`Implementation of '${pjName}' finished (another project is open now).`, 'info'); return res.status === 'ok'; }
@@ -360,7 +360,7 @@ async function runImplInner(mod, steps, opts, pjName) {
       R.log(`\nScripts generated in ${S.project.name}/build (${quartus ? 'Intel Quartus Prime' : 'AMD Vivado'} not run).`, 'warn', { draw: appText });
     } else {
       if (!track.failed) setStatus(procId, 'err');
-      R.log(`\nProcess failed: ${res.error || 'see log'}`, 'err', { diag: !!res.error });   // (see log: its errors are listed)
+      R.failed(res.error);   // (see log: its errors are listed)
     }
     if (track.failed) showConsolePage('errors');
     refreshSummary();

@@ -311,7 +311,8 @@ uiTest('usability: the hardware wizards: the XADC on a Basys 3, a register map o
   let r;
   const XADC = 'u_adc_adc (XADC): the XADC is implemented by Vivado only: the Silinx toolchain has no XADC site (the 7-series bit database has none)', FAILED = 'Process failed: Silinx toolchain failed in step \'par\': see the messages above.';
   await s.act('Implement Top Module: no XADC in the Silinx toolchain', {}, async () => { r = await implement(page); }, {
-    lines: null, errors: [`ERROR:Silinx - ${XADC}`, `ERROR:Silinx - ${FAILED}`],
+    // (why it failed in the interface's language in the Errors tab too, #9493)
+    lines: null, errors: [`ERROR:Silinx - ${XADC}`, `ERROR:Silinx - ${(await s.trs([FAILED]))[0]}`],
     expect: async () => {
       same(r.states, ['ok', 'ok', null, 'err', 'err', null], 'the processes');
       await holds(s, r.lines, ['BUFGCTRL: 1', 'Number of bonded IOBs: 24 out of 106 23%', 'Netlist of <mon> read; constraints: mon.xdc, 24 pin location(s), 1 PERIOD constraint(s).', `ERROR:Silinx - ${XADC}`, FAILED]);
