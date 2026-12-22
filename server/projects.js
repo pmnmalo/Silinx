@@ -200,7 +200,7 @@ async function migrateTrust() {
   }
   await trustStore.migrate(list);
 }
-async function recordedTrust(dir, id) {
+export async function recordedTrust(dir, id) {
   if (!trustStore.hasRecords()) { migrating ||= migrateTrust().finally(() => { migrating = null; }); await migrating; }
   const ok = trustStore.isRecorded(dir, typeof id === 'string' ? id : null);
   if (ok) await trustStore.claim(dir, id);   // (a record made with no id takes the project's, #6931)
