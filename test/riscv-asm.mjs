@@ -197,9 +197,10 @@ function substitute({ params, body }, args, macros) {
 
 /**
  * The program `source` assembled at `base`: { bytes, symbols (Map name -> address), base }. `defines`: macros
- * of the preprocessor. Its sections (.text, .data, .bss) follow one another.
+ * of the preprocessor; `externs`: a linker script's symbols ({ name: address }). Its sections (.text, .data, .bss)
+ * follow one another, a .section of one of them (.text.start) a part of it, in the source's order.
  */
-export function assemble(source, { base = 0, defines = {} } = {}) {
+export function assemble(source, { base = 0, defines = {}, externs = {} } = {}) {
   const sections = { '.text': [], '.data': [], '.bss': [] };
   let section = '.text', repeat = null;
   for (const line of preprocess(source, defines).split('\n')) {
@@ -209,6 +210,11 @@ export function assemble(source, { base = 0, defines = {} } = {}) {
       if (!s) continue;
       const [, op, rest] = /^(\S+)\s*([\s\S]*)$/.exec(s);
       if (sections[op]) { section = op; continue; }
+      if (op === '.section') {
+        section = Object.keys(sections).find((n) => split(rest)[0] === n || rest.startsWith(`${n}.`));
+        if (!section) throw new Error(`no section ${rest}`);
+        continue;
+      }
       if (op === '.rept') { repeat = { n: Number(evaluate(rest)), at: sections[section].length }; continue; }
       if (op === '.endr') {
         const body = sections[section].splice(repeat.at);
@@ -222,7 +228,7 @@ export function assemble(source, { base = 0, defines = {} } = {}) {
   // laid out again until the sizes settle (a branch too far is made of two instructions)
   let bytes = null, before = '';
   for (let pass = 0; pass < 10; pass++) {
-    const symbols = new Map(), locals = [];
+    const symbols = new Map(Object.entries(externs)), locals = [];
     let at = base;
     for (const it of items) {
       it.at = at;
@@ -230,6 +236,8 @@ export function assemble(source, { base = 0, defines = {} } = {}) {
       it.size = sizeOf(it, at);
       at += it.size;
     }
+    // (.set name, symbol: a weak name's, unless the program has its own)
+    for (const it of items) if (it.op === '.set' && !symbols.has(it.args[0])) symbols.set(it.args[0], symbols.get(it.args[1]));
     bytes = [];
     for (const it of items) {
       if (it.label) continue;
@@ -259,7 +267,7 @@ export function assemble(source, { base = 0, defines = {} } = {}) {
 }
 
 const DATA = { '.byte': 1, '.half': 2, '.short': 2, '.word': 4, '.dword': 8 };
-const IGNORED = new Set(['.option', '.global', '.globl']);
+const IGNORED = new Set(['.option', '.global', '.globl', '.weak', '.set']);
 
 function sizeOf(it, at) {
   const { op, args } = it;
