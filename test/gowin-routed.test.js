@@ -10,4 +10,4 @@ routedTests({ name: 'Gowin', backend: GOWIN, spec: { family: 'gowin', device: 'g
   constraints: (ex) => CST.read(exampleUcf(ex, exampleBoard(ex, GOWIN_TARGETS[0])).text), library: '<silinx>/gowin.vhd',
   // (DFFC, DFFCE no longer: breadboard-fpga's 74LS chips' asynchronous clears made them, the example removed, #8041)
   cells: ['ALU', 'DFF', 'DFFE', 'DFFR', 'DFFRE', 'DFFS', 'DFFSE', 'DP', 'DUMMY_CELL', 'GOWIN_GND', 'GOWIN_VCC', 'GSR', 'IBUF', 'LUT1', 'LUT2', 'LUT3', 'LUT4',
-    'MULT18X18', 'MUX2_LUT5', 'MUX2_LUT6', 'MUX2_LUT7', 'MUX2_LUT8', 'OBUF', 'RAM16SDP4', 'SP'] });
+    'MULT18X18', 'OBUF', 'RAM16SDP4', 'SP'] });

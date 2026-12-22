@@ -1,6 +1,6 @@
 // The examples' post-synthesis netlists on the Gowin (#2299, the Tang Nano 9K's GW1NR-9C, #2303): each example synthesized by
 // the Gowin's synthesis (Yosys's synth_gowin, open-flow-gowin.js GOWIN.synth) with the generics its test bench gives it, its
-// Verilog netlist (LUT4, DFF*, ALU, MUX2_LUT*, RAM16SDP4, DPX9B, SPX9, MULT18X18 …) simulated with the Gowin primitives'
+// Verilog netlist (LUT4, DFF*, ALU, RAM16SDP4, DPX9B, SPX9, MULT18X18 …) simulated with the Gowin primitives'
 // models (packages/silinx-hdl/src/gowin-prims.js) in place of its RTL: the test bench passes on it as on the RTL, no warning.
 // The examples but micro80 here, micro80's in test/gowin-netlist-micro80.test.js (#6991: each file within 15 minutes;
 // the tests in test/netlist-sim-lib.mjs).
@@ -22,4 +22,4 @@ test('the harness: an assert … severity error marked ERROR, in VHDL and in Ver
 });
 
 netlistTests({ name: 'Gowin', backend: GOWIN, id: 'gowin', names: EXAMPLES.filter(n => n !== 'micro80-fpga'),
-  cells: ['LUT1', 'LUT2', 'LUT3', 'LUT4', 'MUX2_LUT5', 'MUX2_LUT6', 'MUX2_LUT7', 'MUX2_LUT8', 'ALU', 'DFF', 'DFFE', 'DFFR', 'DFFRE', 'DFFS', 'DFFSE', 'IBUF', 'OBUF', 'VCC', 'GND', 'DPX9B', 'MULT18X18'], some: true });
+  cells: ['LUT1', 'LUT2', 'LUT3', 'LUT4', 'ALU', 'DFF', 'DFFE', 'DFFR', 'DFFRE', 'DFFS', 'DFFSE', 'IBUF', 'OBUF', 'VCC', 'GND', 'DPX9B', 'MULT18X18'], some: true });

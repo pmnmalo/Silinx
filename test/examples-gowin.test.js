@@ -3,8 +3,9 @@
 // Dock's Pmods; vga on the tangprimer20k-vga), built by the Silinx toolchain through nextpnr-himbaechel-gowin and gowin_pack
 // (Silinx's port) to its .fs, the board's 27 MHz met; the .fs byte for byte Apicula 0.32's (test/fixtures/gowin-pack/
 // apicula-0.32.json, the GW1N-9C's, and apicula-0.32-gw2a-18c.json: its SHA-256, and the routed design's it was made from). Their
-// warnings: on the Tang Nano 9K, nextpnr's nets routed through the general routing where its dedicated routing did not reach,
-// as many as listed here; on the Tang Primer 20K none; nothing else.
+// warnings: micro80 on the Tang Primer 20K the hold checks of its block ROM's port B, nextpnr's issue #1803 (#9541); on the Tang
+// Nano 9K, nextpnr's nets routed through the general routing where its dedicated routing did not reach,
+// as many as listed here; on the Tang Primer 20K no other; nothing else.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -29,8 +30,9 @@ process.env.SILINX_CONFIG_DIR = path.join(tmp, 'config');
 test.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
 // nextpnr's warnings of each example (seed 1): "Failed to route net … using dedicated routing."
-const DEDICATED_9K = { 'gates-fpga': 1, 'traffic-fpga': 1, 'blinky-fpga': 8, 'pong-fpga': 17, 'stopwatch-fpga': 0, 'clock-fpga': 11, 'vga-fpga': 0, 'isqrt-fpga': 1, 'uart-fpga': 0, 'micro80-fpga': 1, 'lock-fpga': 1, 'selftest-fpga': 1 };
+const DEDICATED_9K = { 'gates-fpga': 1, 'traffic-fpga': 1, 'blinky-fpga': 8, 'pong-fpga': 17, 'stopwatch-fpga': 0, 'clock-fpga': 4, 'vga-fpga': 0, 'isqrt-fpga': 1, 'uart-fpga': 0, 'micro80-fpga': 1, 'lock-fpga': 1, 'selftest-fpga': 1 };
 const FALLBACK = /^WARNING:Place - Failed to route net '[^']+' from \S+ to \S+ using dedicated routing\.$/;
+const PORT_B = /^WARNING:Place - 4 hold check\(s\) of nextpnr not met, on port B's address of the block RAM cpu\.rom\.0\.0 \(ADB5\): a copy of its port A, whose own checks on the same nets are met; .*nextpnr's issue #1803.*: routed regardless$/;
 
 test('the examples\' ports on the Tang Nano 9K and the Tang Primer 20K: every one with a pin', () => {
   assert.deepEqual(TARGETS.map(t => t.board), ['tangnano9k', 'tangprimer20k']);
@@ -60,8 +62,10 @@ describe('the examples on the Gowin\'s boards', { concurrency: 2 }, () => {
         assert.equal(clocked, name !== 'gates-fpga');
         if (clocked) assert.match(log, /Clock clk: [\d.]+ MHz \(met, 27 MHz asked\)/);
         const warnings = job.lines.filter(l => /warning/i.test(l));
-        assert.deepEqual(warnings.filter(l => !FALLBACK.test(l)), []);
-        assert.equal(warnings.length, base(t.board) === 'tangnano9k' ? DEDICATED_9K[name] : 0, warnings.join('\n'));
+        const held = warnings.filter(l => PORT_B.test(l));
+        assert.equal(held.length, base(t.board) === 'tangprimer20k' && name === 'micro80-fpga' ? 1 : 0, held.join('\n'));
+        assert.deepEqual(warnings.filter(l => !FALLBACK.test(l) && !PORT_B.test(l)), []);
+        assert.equal(warnings.length - held.length, base(t.board) === 'tangnano9k' ? DEDICATED_9K[name] : 0, warnings.join('\n'));
       });
     }
   }

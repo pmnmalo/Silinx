@@ -169,6 +169,8 @@ It takes **the Sipeed Tang Nano 9K** too (Gowin GW1NR-9C): Yosys's `synth_gowin`
 and gowin_pack, Silinx's JavaScript port of Apicula's (its `.fs` byte for byte Apicula's on the examples), to `build/<top>.fs`,
 its pins written as a CST, loaded into the FPGA by *Configure Target Device* (the local server's openFPGALoader -b tangnano9k, or the browser over WebUSB, #2298). The examples run on it with
 their LEDs, switches, buttons and display on its headers (every port needs a pin there); vga on the **Sipeed Tang Nano 9K + VGA**.
+On every Gowin, wide functions are made of LUT4s, not of its MUX2_LUT5 to LUT8 multiplexers: smaller circuits, and on most of the
+examples faster ones; a design whose slowest path is a very wide multiplexer (64 inputs) is slower so.
 It takes **the Sipeed Tang Nano 20K** too (Gowin GW2AR-18C, #6641), the same way (its `.fs` byte for byte Apicula's on the examples):
 the examples' LEDs and switches on its header J5, their display on J6 (its anodes on the lines of its LED2…LED5, which light with
 their digits), BTN0 and BTN1 its S1 and S2; not vga (its HDMI is not a VGA) nor micro80 (nextpnr's hold violations on its block
@@ -195,7 +197,7 @@ And **the Sipeed Tang Nano 1K** (Gowin GW1NZ-1, #6984): the same tools (its `.fs
 by openFPGALoader -b tangnano1k (the board's BL702; not from the browser). The GW1NZ-1 has no DSP (Yosys puts the multipliers in the
 logic) and 1152 LUTs. The examples run on it with their LEDs and four switches on its header P5, their display, BTN2 and BTN3 on P4,
 the display's AN0..AN2 on the lines of the board's RGB LED (which lights with their digits), BTN0 and BTN1 its keys A and B (active
-low); vga on the **Sipeed Tang Nano 1K + VGA**; not stopwatch (too big for it), nor isqrt nor micro80 (8 switches), nor uart (the
+low); vga on the **Sipeed Tang Nano 1K + VGA**; not isqrt nor micro80 (8 switches), nor uart (the
 board has no UART). Programming it is not verified yet.
 It takes **the Cologne Chip GateMate FPGA Evaluation Board** too (Cologne Chip GateMate CCGM1A1): Yosys's `synth_gatemate`,
 nextpnr-himbaechel-gatemate and gmpack (Project Peppercorn), to `build/<top>.bit`, its pins written as a CCF, its Post-Synthesis

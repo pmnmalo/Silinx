@@ -108,7 +108,7 @@ test('a design from HDL to its routed design: synth_gowin, nextpnr-himbaechel-go
   assert.ok(r.ok, r.error);
   assert.deepEqual(warnings(log), []);
   // (the GW1N's synthesis: synth_gowin with no family; the GW5A's has its own, #6642)
-  assert.ok(scripts.some(sc => / synth_gowin -top blinky;/.test(sc)) && !scripts.some(sc => /-family/.test(sc)), scripts.join('\n'));
+  assert.ok(scripts.some(sc => / synth_gowin -nowidelut -top blinky;/.test(sc)) && !scripts.some(sc => /-family/.test(sc)), scripts.join('\n'));
   assert.deepEqual(log.filter(l => /^=== SILINX STEP/.test(l)), ['synth', 'translate', 'par', 'bitgen'].map(s => `=== SILINX STEP ${s} ===`));
   assert.ok(log.includes('Netlist of <blinky> read; constraints: blinky.cst, 3 pin location(s), 1 PERIOD constraint(s).'));
   assert.deepEqual(r.report.synthesis.utilization.map(u => u.name), ['Number of LUT4s', 'Number of flip-flops', 'Number of carry cells', 'Number of IOBs']);
@@ -147,7 +147,7 @@ test('a design on the GW5A-25A: synth_gowin -family gw5a, nextpnr\'s --vopt sspi
   const r = await runFlow({ ...SPEC, device: 'gw5a-25a', pkg: 'mg121', speed: '-1' }, io);
   assert.ok(r.ok, r.error);
   assert.deepEqual(warnings(log), []);
-  assert.ok(scripts.some(sc => sc.includes('synth_gowin -family gw5a -nolutram -top blinky')), scripts.join('\n'));
+  assert.ok(scripts.some(sc => sc.includes('synth_gowin -family gw5a -nolutram -nowidelut -top blinky')), scripts.join('\n'));
   const args = runs[0];
   assert.deepEqual(args.slice(0, 6), ['--device', 'GW5A-LV25MG121NC1/I0', '--vopt', 'family=GW5A-25A', '--vopt', 'sspi_as_gpio']);
   assert.deepEqual(packs, [['GW5A-25A', { sspi: true, cpu: true, ready: true, done: true }]]);

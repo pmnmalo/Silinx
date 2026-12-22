@@ -3,7 +3,7 @@
 // tangnano1k-vga, on P4), built by the Silinx toolchain through nextpnr-himbaechel-gowin (its BANDGAP) and gowin_pack (Silinx's
 // port, its READY and DONE pins as GPIO) to its .fs, the board's 27 MHz met; the .fs byte for byte Apicula 0.32's
 // (test/fixtures/gowin-pack/apicula-0.32-gw1nz-1.json: its SHA-256, and the routed design's it was made from). No warnings. Not
-// stopwatch (1262 LUTs, the GW1NZ-1 has 1152), nor isqrt nor micro80 (8 switches: the board's headers have room for 4), nor uart
+// isqrt nor micro80 (8 switches: the board's headers have room for 4), nor uart
 // (no UART on the board).
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,6 +12,8 @@ import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { EXAMPLES, GOWIN_TARGETS, targetsFor, exampleBoard, exampleUcf, exampleProject, silinxFlow } from './examples-lib.mjs';
+import { findPart } from '../core/devices.js';
+import { resourcesOf, runFlow, yosysNode } from '../packages/silinx-fpga/src/node.js';
 import { escRegExp } from '../core/escape.js';
 
 const REF = JSON.parse(fs.readFileSync(new URL('./fixtures/gowin-pack/apicula-0.32-gw1nz-1.json', import.meta.url), 'utf8')).examples;
@@ -23,16 +25,14 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-examples-gowin-1k-'));
 process.env.SILINX_CONFIG_DIR = path.join(tmp, 'config');
 test.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
-test('the examples on the Tang Nano 1K: all but stopwatch, isqrt, uart, micro80 and selftest, every port with a pin; a reference for each', () => {
-  assert.deepEqual(BUILT, EXAMPLES.filter(n => !['stopwatch-fpga', 'isqrt-fpga', 'uart-fpga', 'micro80-fpga', 'selftest-fpga'].includes(n)));
+test('the examples on the Tang Nano 1K: all but isqrt, uart, micro80 and selftest, every port with a pin; a reference for each', () => {
+  assert.deepEqual(BUILT, EXAMPLES.filter(n => !['isqrt-fpga', 'uart-fpga', 'micro80-fpga', 'selftest-fpga'].includes(n)));
   assert.deepEqual(Object.keys(REF), BUILT);
   for (const name of BUILT) assert.deepEqual(exampleUcf(name, exampleBoard(name, T1K)).unmatched, [], name);
   // (the ones left out: their switches 4..7 (isqrt's, selftest's), uart's rx and tx have no pin)
   assert.deepEqual(exampleUcf('isqrt-fpga', T1K).unmatched.length > 0, true);
   assert.deepEqual(exampleUcf('uart-fpga', T1K).unmatched.length > 0, true);
   assert.deepEqual(exampleUcf('selftest-fpga', T1K).unmatched, ['sw[4..]']);
-  // (stopwatch's pins all there: too big for the GW1NZ-1)
-  assert.deepEqual(exampleUcf('stopwatch-fpga', exampleBoard('stopwatch-fpga', T1K)).unmatched, []);
   assert.equal(exampleBoard('vga-fpga', T1K).board, 'tangnano1k-vga');
 });
 
@@ -65,10 +65,16 @@ describe('the examples on the Tang Nano 1K', { concurrency: 2 }, () => {
   }
 });
 
-test('stopwatch on the Tang Nano 1K: refused at its synthesis, too big for the GW1NZ-1 (no DSP: its multipliers in the logic)', { timeout: 600000 }, async () => {
-  const { dir, project } = exampleProject('stopwatch-fpga', exampleBoard('stopwatch-fpga', T1K), tmp);
-  const job = await silinxFlow(dir, project, ['synth']);
-  assert.notEqual(job.status, 'ok');
-  assert.deepEqual(job.lines.filter(l => /^ERROR|warning/i.test(l)), ['ERROR:Silinx - 1262 LUTs needed, the GW1NZ-1 has 1152',
-    'ERROR: Silinx toolchain failed in step \'synth\': see the messages above.']);
+test('a design too big for the GW1NZ-1 refused at its synthesis, its LUTs said', { timeout: 600000 }, async () => {
+  // (500 flip-flops, within its 864, and four layers of 500 functions of four bits)
+  const layer = (o, i, a, b, c) => `wire [499:0] ${o} = (${i} & {${i}[${a}:0], ${i}[499:${a + 1}]}) ^ ({${i}[${b}:0], ${i}[499:${b + 1}]} | {${i}[${c}:0], ${i}[499:${c + 1}]});`;
+  const text = `module big(input clk, input d, output reg q); reg [499:0] s; ${layer('a', 's', 3, 91, 200)} ${layer('b', 'a', 17, 53, 301)} ${layer('c', 'b', 29, 111, 407)} ${layer('e', 'c', 7, 71, 263)} always @(posedge clk) begin s <= {s[498:0], d}; q <= ^e; end endmodule\n`;
+  const log = [], files = {};
+  const r = await runFlow({ top: 'big', family: 'gowin', device: 'gw1nz-1', pkg: 'qn48', speed: '-6', steps: ['synth'], resources: resourcesOf(findPart('gw1nz-1'), 'qn48') },
+    { log: l => log.push(l), sources: () => [{ path: 'big.v', lang: 'verilog', text }], yosys: yosysNode, write: (n, x) => { files[n] = x; return `build/${n}`; }, read: n => files[n] ?? null, save: () => {} });
+  assert.equal(r.ok, false);
+  const said = log.filter(l => /^ERROR|warning/i.test(l));
+  assert.equal(said.length, 1, said.join('\n'));
+  assert.match(said[0], /^ERROR:Silinx - (\d+) LUTs needed, the GW1NZ-1 has 1152$/);
+  assert.ok(+said[0].match(/(\d+) LUTs/)[1] > 1152);
 });
