@@ -64,11 +64,11 @@ export const ECP5_TARGETS = [{ board: 'ulx3s' }, { board: 'orangecrab' }, { boar
 // (#6642, its GW5A-25A): every port on its Dock's headers, vga on the tangprimer25k-vga; not micro80 (nextpnr's hold violations, #6847).
 // The Tang Nano 4K (#6961, its GW1NSR-4C): every port on its headers P6 and P7 and its keys, vga on the tangnano4k-vga; not isqrt
 // nor micro80 nor selftest (8 switches: 4 on its headers), nor uart (no UART on the board). The Tang Nano 1K (#6984, its GW1NZ-1): the same
-// ones but stopwatch (1262 LUTs of its 1152), on its headers P4 and P5 and its keys, the display's AN0..AN2 its RGB LED's lines; vga on the tangnano1k-vga
+// ones (stopwatch since #9541), on its headers P4 and P5 and its keys, the display's AN0..AN2 its RGB LED's lines; vga on the tangnano1k-vga
 export const GOWIN_TARGETS = [{ board: 'tangnano9k' }, { board: 'tangnano20k', examples: EXAMPLES.filter(n => n !== 'vga-fpga' && n !== 'micro80-fpga') }, { board: 'tangprimer20k' },
   { board: 'tangprimer25k', examples: EXAMPLES.filter(n => n !== 'micro80-fpga') },
   { board: 'tangnano4k', examples: EXAMPLES.filter(n => !['isqrt-fpga', 'uart-fpga', 'micro80-fpga', 'selftest-fpga'].includes(n)) },
-  { board: 'tangnano1k', examples: EXAMPLES.filter(n => !['stopwatch-fpga', 'isqrt-fpga', 'uart-fpga', 'micro80-fpga', 'selftest-fpga'].includes(n)) }];
+  { board: 'tangnano1k', examples: EXAMPLES.filter(n => !['isqrt-fpga', 'uart-fpga', 'micro80-fpga', 'selftest-fpga'].includes(n)) }];
 // the GateMate's board (#2431): the examples on Cologne Chip's evaluation board (its CCGM1A1), the LEDs, switches and buttons on
 // its headers, the display on its Pmods; vga on the gatemate-evb-vga; to its .bit through nextpnr-himbaechel-gatemate and gmpack
 export const GATEMATE_TARGETS = [{ board: 'gatemate-evb' }];
