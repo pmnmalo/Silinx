@@ -111,8 +111,8 @@ test('#4686 a single device project\'s PS program (Add Source\'s PS Program): it
   assert.deepEqual([boardPsRefusal(pj), boardPsRefusal(pj, 'ps/main.c'), boardPsRefusal(pj, 'src/main.c'), boardPsRefusal(pj, 'ps/main.cpp')],
     [null, null, 'its PS\'s program src/main.c is not in ps/', 'its PS\'s program ps/main.cpp is not a .c (C)']);
   assert.deepEqual([boardPsRefusal({ board: 'basys3' }), boardPsRefusal({})], [
-    'a PS program is a Zynq board\'s (the Zybo Z7, the Arty Z7): this project\'s board is basys3',
-    'a PS program is a Zynq board\'s (the Zybo Z7, the Arty Z7): this project\'s board is none (a Zynq device of the bench: its PS program in its Properties)']);
+    'a PS program is a Zynq board\'s (the Zybo Z7, the Arty Z7, the PYNQ-Z1): this project\'s board is basys3',
+    'a PS program is a Zynq board\'s (the Zybo Z7, the Arty Z7, the PYNQ-Z1): this project\'s board is none (a Zynq device of the bench: its PS program in its Properties)']);
   assert.throws(() => boardPsStarter({ board: 'basys3' }), /this project's board is basys3/);
   assert.equal(withBoardPs(pj, 'ps/main.c').ps, 'ps/main.c');
   assert.equal(withBoardPs({ ...pj, ps: 'ps/main.c' }, 'ps/blink.c').ps, 'ps/main.c');
