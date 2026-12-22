@@ -13,7 +13,7 @@
 // division by a value other than a constant power of 2) is reported: the sequential modules are #1526's.
 import { Graph } from './c-graph.js';
 import { BOOL, INT, typeOf, promote, binaryType, compareType, shiftType, unaryType, literalType, wrap } from './c-types.js';
-import { constValue } from './c-check.js';
+import { constValue, setConst } from './c-check.js';
 import { MAX_MEMORY_BITS, memoryMessage } from './c-limits.js';
 import { sizeofBytes } from './c-sizeof.js';
 
@@ -250,8 +250,9 @@ export class Flow {
         const after = this.and(this.guard(base), this.not(l.brk));
         if (this.g.isConst(after) && !this.g.k(after)) break;   // (broken out of, or returned: the rest never runs)
         // (the step of a variable declared in the 'for' runs whatever the break: unseen after the loop, it keeps the
-        // count constant, the loop unrolled; a variable declared before keeps its value at the break)
-        if (s.kind === 'for' && s.step) this.expr(s.step, s.init?.kind === 'decl' ? this.guard(base) : after);
+        // count constant, the loop unrolled; a variable declared before keeps its value at the break. In a state
+        // machine's state, core/c-fsmd.js, whatever a return too)
+        if (s.kind === 'for' && s.step) this.expr(s.step, s.init?.kind === 'decl' ? (s.unroll ? base : this.guard(base)) : after);
         if (s.kind === 'do') {
           const c = this.bool(this.expr(s.cond, after));
           if (!this.g.isConst(c)) this.error(s.loc, `this loop runs a number of times that depends on the inputs ${NOT_COMB}`);
@@ -267,7 +268,7 @@ export class Flow {
     const e = this.expr(s.e, this.guard(base));
     const body = s.body.kind === 'block' ? s.body.items : [s.body];
     const values = body.filter((x) => x.kind === 'case').map((x) => constValue(x.value, this.consts()));
-    const pt = promote(e.t);
+    const pt = promote(e.t);   // (each case's value converted to it, as C)
     const ev = this.conv(e, pt);
     const eq = (v) => this.g.add('eq', [ev.id, this.g.const(v, pt)], BOOL);
     const any = values.reduce((acc, v) => this.or(acc, eq(v)), this.F);
@@ -288,7 +289,7 @@ export class Flow {
     const m = new Map();
     // (a constant of sizeof, its type core/c-flatten.js's, #2654)
     const size = (e) => sizeofBytes(e, () => null, (x) => constValue(x, m, size));
-    for (const [k, v] of this.globals) if (v.init && v.init.kind !== 'init') { const c = constValue(v.init, m, size); if (c !== null) m.set(k, c); }
+    for (const [k, v] of this.globals) if (v.init && v.init.kind !== 'init') setConst(m, k, v.type, v.init, size);
     return m;
   }
 

@@ -11,7 +11,7 @@
 // Isomorphic ES module: no DOM and no Node APIs.
 //
 //   cProcesses(source, checked, { file, lang, headers, cToHdl }) -> cToHdl's result, or { fallback: diagnostic }
-import { constValue } from './c-check.js';
+import { constValue, setConst, copyConsts } from './c-const-value.js';
 import { typeOf } from './c-types.js';
 import { hdlName } from './c-graph.js';
 import { portOf, ctrlNone, ctrlChain } from './c-names.js';
@@ -47,7 +47,7 @@ function changed(body, name) {
 /** The region of the top function: { calls: [{ callee, args, loc }], locals: Map name -> { kind, type, depth, loc }, consts:
  *  Map name -> its value (the global constants, #1895, and the const integers of the region) }, or { fallback: why }. */
 function region(fn, globals = new Map()) {
-  const calls = [], locals = new Map(), depths = new Map(), consts = new Map(globals);
+  const calls = [], locals = new Map(), depths = new Map(), consts = copyConsts(globals);
   let task = null;
   for (const st of fn.body.items) {
     if (st.kind === 'pragma') {
@@ -58,8 +58,7 @@ function region(fn, globals = new Map()) {
     if (st.kind === 'decl') {
       for (const v of st.vars) {
         // (a constant: its value, where it is used, #1898; a variable never changed too, as Vitis HLS folds it, #1931)
-        const k = (v.const || !changed(fn.body, v.name)) && !v.static && v.init && v.type.kind === 'int' && v.init.kind !== 'init' ? constValue(v.init, consts) : null;
-        if (k !== null) { consts.set(v.name, k); continue; }
+        if ((v.const || !changed(fn.body, v.name)) && !v.static && v.init && v.type.kind === 'int' && v.init.kind !== 'init' && setConst(consts, v.name, v.type, v.init)) continue;
         // (hls_thread_local: a static, a stream living across calls)
         if (v.init || (v.static && v.type.kind !== 'stream') || !['stream', 'array'].includes(v.type.kind)) return { fallback: `'${v.name}': only streams and arrays are declared in a DATAFLOW region` };
         locals.set(v.name, { kind: v.type.kind, type: v.type, loc: v.loc });

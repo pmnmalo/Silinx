@@ -22,9 +22,9 @@ import { MATH, BITCASTS } from './c-float.js';
 import { Q_MODES, O_MODES } from './c-fixed.js';
 import { foldResetCtors } from './c-const-init.js';
 import { sizeofBytes } from './c-sizeof.js';
-import { constValue } from './c-const-value.js';
+import { constValue, constAs, setConst } from './c-const-value.js';
 
-export { constValue };   // (its own module: the interpreter's tasks need it without c-check, #4723)
+export { constValue, constAs, setConst };   // (its own module: the interpreter's tasks need it without c-check, #4723)
 
 // the library calls Silinx HLS refuses in synthesized code (UG1399: no system calls), and the ones it ignores there
 const REFUSED = new Set(['malloc', 'calloc', 'realloc', 'free', 'exit', 'abort', 'rand', 'srand', 'time', 'clock', 'fopen', 'fclose',
@@ -77,7 +77,7 @@ function checkSource(source, file, opts) {
       if (prev && prev.const && it.const && prev.init && it.init && constValue(prev.init, consts) !== null && constValue(prev.init, consts) === constValue(it.init, consts)) continue;
       if (prev) report(it.loc, `'${it.name}' is declared twice`);
       globals.set(it.name, it);
-      if (it.const && it.type.kind === 'int' && it.init && it.init.kind !== 'init') { const v = constValue(it.init, consts, gSize); if (v !== null) consts.set(it.name, v); }
+      if (it.const && it.type.kind === 'int' && it.init && it.init.kind !== 'init') setConst(consts, it.name, it.type, it.init, gSize);
     }
   }
   // the widths of the ap_int / ap_uint types and the sizes of the arrays: constants
@@ -134,6 +134,8 @@ function checkSource(source, file, opts) {
       // (a global's value: its casts' widths too, an ap_uint<W>'s, #1963)
       const casts = (n) => { if (!n || typeof n !== 'object') return; if (Array.isArray(n)) { n.forEach(casts); return; } if (n.kind === 'cast') typeOk(n.type, n.loc); for (const [k, v] of Object.entries(n)) if (k !== 'loc' && k !== 'type') casts(v); };
       casts(it.init);
+      // (its value again, in the types now known)
+      if (consts.has(it.name)) setConst(consts, it.name, it.type, it.init, gSize);
     }
     if (it.kind === 'func') { typeOk(it.ret, it.loc); for (const pa of it.params) typeOk(pa.type, pa.loc); }
   }
@@ -263,7 +265,7 @@ function checkFunction(f, ctx) {
       if (v.type.kind === 'array' && !v.type.length && !v.type.size && !v.init) report(v.loc, `'${v.name}': an array needs its size`);
     }
     if (v.init) expr(v.init);
-    if (v.const && v.type.kind === 'int' && v.init && v.init.kind !== 'init') { const c = value(v.init); if (c !== null) consts.set(v.name, c); }
+    if (v.const && v.type.kind === 'int' && v.init && v.init.kind !== 'init') setConst(consts, v.name, v.type, v.init, sizeOf);
   };
   const isStream = (e) => {
     if (e.kind !== 'id') return false;

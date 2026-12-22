@@ -7,7 +7,8 @@
 // Comparisons as AMD's (its ap_private's rules for mixed signs). Isomorphic ES module.
 import { BOOL } from './c-types.js';
 import { fixedType, asFixed, fixedResult, toFixed } from './c-fixed.js';
-import { constValue } from './c-check.js';
+import { constAs } from './c-check.js';
+import { f32Bits, f64Bits } from './c-dataflow-float.js';
 
 const OPS = { '+': 'add', '-': 'sub', '&': 'and', '|': 'or', '^': 'xor' };
 
@@ -15,14 +16,11 @@ export const fixedMethods = {
   /** A double constant (a literal, -literal): its number, to be an ap_fixed's value. */
   // (single: written as a float, 0.5f, core/c-dataflow-float.js, #1768)
   floatConst(e, neg = false) { const x = Number(e.text.replace(/[fFlL]$/, '')); return { fconst: neg ? -x : x, t: { w: 64, s: true, fl: 64 }, id: null, loc: e.loc, single: /[fF]$/.test(e.text), text: `${neg ? '-' : ''}${e.text.replace(/[fF]$/, '')}` }; },
-  /** The bits of a constant initial value e of the type t (an ap_fixed's: a double or an integer, quantized as the C
-   *  simulation does), or null. */
+  /** The bits of a constant initial value e of the type t, C's conversion (a float's its bits; an ap_fixed's quantized as
+   *  the C simulation does), or null. */
   constOf(e, t) {
-    if (!t?.fx) return constValue(e, this.consts());
-    const neg = e.kind === 'unary' && e.op === '-' && e.e.kind === 'float';
-    if (e.kind === 'float' || neg) return toFixed({ v: this.floatConst(neg ? e.e : e, neg).fconst }, t).v;
-    const c = constValue(e, this.consts());
-    return c === null ? null : toFixed({ v: c, t: { w: 64, s: true } }, t).v;
+    const v = constAs(e, t, this.consts());
+    return typeof v === 'number' ? (t.fl === 32 ? f32Bits(v) : f64Bits(v)) : v;
   },
   /** x as a value of the type t, one of them an ap_fixed (or x a double constant). */
   fxConv(x, t) {

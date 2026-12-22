@@ -508,8 +508,14 @@ class SeqFlow extends Flow {
       if (slot.kind === 'array') keep.set(slot, [...slot.elems]);
       if (slot.kind === 'out') keep.set(slot, [slot.out.val, slot.out.vld]);
     }
-    super.loop(s, this.T);
+    // (as if it held: nor after a return, a break or a continue before it, which g has; its count is then its own. A
+    // return in it: the function's, when it holds)
+    const f = this.frame, { returned, ret, loops } = f;
+    f.returned = this.F; f.loops = [];
+    try { super.loop(s, this.T); } finally { f.loops = loops; }
     const m = (a, b, t) => (a === b ? a : this.mux(g, a, b, t));
+    f.returned = this.or(returned, this.and(g, f.returned));
+    if (f.ret !== ret && ret !== null) f.ret = m(f.ret, ret, f.rt);
     for (const [slot, old] of keep) {
       if (slot.kind === 'var') slot.val = m(slot.val, old, slot.t);
       if (slot.kind === 'array') slot.elems = slot.elems.map((e, k) => m(e, old[k], slot.t));

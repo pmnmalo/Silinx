@@ -27,6 +27,8 @@ Spartan-3E, so it is not Silinx's oracle: the C itself is (see *Checking it* bel
   that is not `main`. The other functions are inlined into it. `main()` is the test bench (C
   simulation, C/RTL co-simulation); it is never synthesized.
 - `#define` constants and function-like macros of one expression; `#if`/`#ifdef` on them.
+- A constant expression (a `static`'s or a `const`'s value, a `case`'s, a loop's bound) in C's types (#9386): `static bool b = 16;`
+  is 1, `(unsigned char)300` 44, `-1 > 0u` true.
 - **Limits** (#3558, `core/c-limits.js`), each one error where it is passed: an array of at most 2^22 elements (all its
   dimensions; a test bench's array of a size known when it runs, and `malloc`'s, too); an array in the hardware (a
   memory of the module, or the values of a combinational one) of at most 2^23 bits; parentheses, a call's arguments,
