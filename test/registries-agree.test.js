@@ -79,7 +79,7 @@ test('#6053 every microcontroller board has its engine, its bench run\'s board a
   for (const [arch, [file, layout]] of Object.entries(DRAWINGS)) {
     assert.match(read(`web/js/${file}`), new RegExp(`export (function|const) ${layout}\\b`), `${arch}: ${file}'s ${layout}`);
     assert.match(view, new RegExp(`\\b${layout}\\(`), `${arch}: the bench draws it`);
-    assert.ok(fs.existsSync(path.join(ROOT, `core/system-sim-${arch}.js`)), `${arch}: its engine's adapter, core/system-sim-${arch}.js`);
+    assert.ok(fs.existsSync(path.join(ROOT, `core/bench-sim-${arch}.js`)), `${arch}: its engine's adapter, core/bench-sim-${arch}.js`);
   }
   for (const b of MCU_BOARDS) {
     const sys = addNode(newSystem('s'), { kind: 'mcu', id: 'm', board: b.id }).system;

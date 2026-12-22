@@ -5,8 +5,8 @@
 // ESP32's prelude (core/esp32-python.js: its `time`, its Timers, which run a display's animation while the program goes
 // on). The same program runs on a real micro:bit with its own MicroPython. The board's parts are on its edge connector's
 // pins as on the board: button A on P5 and B on P11 (pressed: 0, the board's pull-ups), the display's columns on P3, P4,
-// P6, P7 and P10 (a pin of them the display's while it is on). The display's 25 LEDs are the node's (core/system-sim-
-// microbit.js): their brightness, 0 to 9, handed over as one string of 25 digits, row after row.
+// P6, P7 and P10 (a pin of them the display's while it is on). The display's 25 LEDs are the node's (core/bench-sim-
+// nrf52.js): their brightness, 0 to 9, handed over as one string of 25 digits, row after row.
 //
 // Isomorphic ES module, no DOM; its imports the sensors' gestures (core/microbit-sense.js) and its input and output's
 // Python (core/microbit-python-io.js), neither with imports.
