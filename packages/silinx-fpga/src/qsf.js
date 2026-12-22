@@ -56,7 +56,7 @@ function assignment(m, ws, fail) {
     }
     if (name === 'WEAK_PULL_UP_RESISTOR') {
       if (!/^(on|off)$/i.test(value)) fail(`WEAK_PULL_UP_RESISTOR ${value}: ON or OFF`);
-      setPort(m, o.to, /^on$/i.test(value) ? { pull: 'up' } : {});
+      setPort(m, o.to, { pull: /^on$/i.test(value) ? 'up' : null });   // (OFF: none, a bit's own against its bus's ON, #9320)
       return true;
     }
   }

@@ -464,15 +464,17 @@ toolchain only, wired as the other families' (the worker's \`io.nextpnr.cyclone5
 nextpnr takes about 2.9 GB, near what a browser's WebAssembly gives. Its constraints are the QSF's pins
 (`set_location_assignment`), a clock's period a comment of it given to nextpnr in an SDC and as `--freq`, the fastest clock's
 (nextpnr-mistral leaves the SDC's clock on the port's net, not past its clock buffer), each clock reported against its own
-period (#9313). nextpnr-mistral writes every pin as 3.3-V LVTTL with no weak pull-up (its bitstream's I/O settings not yet
-configurable), so Place & Route warns, port by port, of each `IO_STANDARD` other than 3.3-V LVTTL, each
-`WEAK_PULL_UP_RESISTOR ON` and each other instance assignment (`CURRENT_STRENGTH_NEW`, `SLEW_RATE`…), which change nothing
-(#9310, #9312); an assignment to a whole bus (`-to led`) or a pattern (`-to led[*]`) is one to each of its bits (#9311); any
+period (#9313). Of a pin's I/O settings nextpnr-mistral takes, since 0.3.0 (#9320), its `WEAK_PULL_UP_RESISTOR`, an `IO_STANDARD` of
+3.3-V LVTTL (the default) or 3.3-V LVCMOS, and an output's `CURRENT_STRENGTH_NEW` at them: 4, 8 or 16 mA (the default) at LVTTL, 2 mA
+at LVCMOS. Their bits are Mistral's table's, and those Quartus wrote in seven published projects (their QSF and their `.rbf` or
+`.sof`, four of them for the DE10-Nano's part): the pull-up of 485 pins and the drive of 427 outputs, none different. No project
+covers `16MA` or, at LVCMOS, `2MA` written out (given the bits of no current asked), nor 8 mA on a pin of the processor's (HPS);
+none was measured on a board. Place & Route warns, port by port, of each other `IO_STANDARD` or current, the pin built at the default, and of each other instance assignment (`SLEW_RATE`…),
+which changes nothing (#9310, #9312); an assignment to a whole bus (`-to led`) or a pattern (`-to led[*]`) is one to each of its bits (#9311); any
 other line it does not read is a warning but `set_global_assignment` (Quartus's project settings); a clock on a name that is
 no port of the design is a warning and constrains nothing (#9314). A port with no pin is an error said before nextpnr-mistral
-runs, all such ports named, the ones the design does not use too: it places none itself and stops on the first (#9652). So uart-fpga, whose `rx` is on a header pin and asks for
-its weak pull-up, builds on the three boards with that one warning, the examples' only one there (#9362): with nothing
-connected to it, its `rx` floats (#9320 is to set the pull-up). Two
+runs, all such ports named, the ones the design does not use too: it places none itself and stops on the first (#9652). So uart-fpga's
+`rx`, on a header pin, has the weak pull-up it asks for, and the examples build on the three boards with no warning. Two
 limits of nextpnr-mistral's: no DSP blocks (`MISTRAL_MUL18X18` has no place: `-nodsp` puts the multipliers in the logic, the
 stopwatch's three among them), and a PLL, Quartus's `altera_pll`, on the 5CSEBA6U23I7 alone (the DE10-Nano's, since its 0.2.0,
 #9219): the synthesis keeps the cell (Yosys has it as a black box), nextpnr-mistral puts it on an FPLL its reference pin reaches
@@ -485,8 +487,8 @@ place and route, and the Clocking Wizard and `clock_manager` say it when the pro
 they are (Ravenslofty/mistral#24, #9218). The `.rbf` is not yet checked on a board nor against Quartus's (a different
 bitstream of the same design): the examples' check is that each builds, at the board's pins, its clock met.
 
-Every example builds on the three boards with no warning but uart's one, its clock at the boards' 50 MHz met by nextpnr's estimate
-(`test/examples-cyclone5.test.js`; nextpnr-mistral 0.2.0, seed 1; each build 4–16 s on an Apple
+Every example builds on the three boards with no warning, its clock at the boards' 50 MHz met by nextpnr's estimate
+(`test/examples-cyclone5.test.js`; nextpnr-mistral 0.3.0, seed 1; each build 4–16 s on an Apple
 M-series laptop, about 2.9 GB of memory at most, the sx120f's). The ALUTs and flip-flops are Yosys's count; the `.rbf` is
 2,632,660 bytes on the e50f and 7,007,204 on the sx120f.
 
