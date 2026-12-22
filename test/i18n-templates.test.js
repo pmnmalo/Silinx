@@ -305,6 +305,7 @@ const ERROR_EXAMPLES = {
     "bench: J1 D13 (uno's, 5 V) and U1 A (fpga's led, pin M5, a 3.3 V input) are on one net: a level shifter or a divider on the real boards",
   // (a Zynq's PS's EMIO line, #9245)
   "${n.id}: ${p.id} ${q.name} (pin ${q.loc}) is ${T.id}'s PS's EMIO line ${line.line}, but it has no PS program: not simulated": "bench: F1 JE1 (pin V12) is zybo's PS's EMIO line 33, but it has no PS program: not simulated",
+  "${id}: a PS UART is a Zynq board's FPGA node's (${zynqBoardsSaid()})": "term: a PS UART is a Zynq board's FPGA node's (the Zybo Z7, the Arty Z7, the PYNQ-Z1)",
 };
 // the texts never in the interface: each with why (#9590); one translated, or gone, is taken out of here
 const NOT_SHOWN = {
