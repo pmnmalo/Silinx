@@ -3,8 +3,9 @@
 // its shape and sizes; its texts shown as text), and summed up per test (how many students it Accepted, its most
 // frequent other verdict, the class's weakest test first) and per student (each test's verdict and points). The
 // Results document (web/js/grade-results-view.js) and the MCP server's `grade results` show it. Isomorphic.
-import { VERDICTS } from './grade-format.js';
+import { VERDICTS, localize } from './grade-format.js';
 import { csvReport } from './grade-report.js';
+import { verdictName, wordsOf } from './grade-text.js';
 
 const MAX_RESULTS = 5000, MAX_TESTS = 500, MAX_TEXT = 1000;
 const CODES = Object.keys(VERDICTS);
@@ -73,13 +74,15 @@ export function classSummary(results, ex = null) {
 /** The class's CSV, as `--csv` writes it, its tests in the summary's order. */
 export const classCsv = (results, summary) => csvReport(results, { tests: summary.tests });
 
-/** The summary as text (the MCP's): the class, the tests weakest first, then one line per student. */
-export function classText(summary, title = '') {
-  const pc = r => `${Math.round(r * 100)}%`;
-  const lines = [`${title ? `${title}: ` : ''}${summary.count} student(s), ${summary.accepted} Accepted, mean ${summary.mean} / ${summary.max} points`,
-    'The tests, the weakest first:',
-    ...summary.weakest.map(t => `  ${t.id}${t.title !== t.id ? ` (${t.title})` : ''}: ${t.accepted} / ${t.graded} Accepted (${pc(t.rate)})${t.other ? `, most often ${t.other} ${VERDICTS[t.other] || 'not run'} (${t.counts[t.other]})` : ''}${t.visible ? '' : ' [hidden]'}`),
-    'The students:',
+/** The summary as text (the MCP's), in `lang`: the class, the tests weakest first (their titles in it from the exercise `ex`,
+ *  #9726), then one line per student. */
+export function classText(summary, title = '', { lang = 'en', ex = null } = {}) {
+  const pc = r => `${Math.round(r * 100)}%`, w = wordsOf(lang);
+  const titleOf = t => (lang !== 'en' && localize(ex?.tests?.find(x => x.id === t.id)?.title, lang)) || t.title;
+  const lines = [`${title ? `${title}: ` : ''}${summary.count} ${w.students}, ${summary.accepted} ${w.accepted}, ${w.mean} ${summary.mean} / ${summary.max} ${w.points}`,
+    w.weakest,
+    ...summary.weakest.map(t => `  ${t.id}${titleOf(t) !== t.id ? ` (${titleOf(t)})` : ''}: ${t.accepted} / ${t.graded} ${w.accepted} (${pc(t.rate)})${t.other ? `, ${w.oftenest} ${t.other} ${verdictName(t.other, lang) || w.notRun} (${t.counts[t.other]})` : ''}${t.visible ? '' : ` [${w.hidden}]`}`),
+    w.list,
     ...summary.students.map(s => `  ${s.submission}: ${s.points} / ${s.max} (${s.verdict}) ${summary.tests.map(t => `${t.id}=${s.tests[t.id]?.verdict || '-'}`).join(' ')}`)];
   return `${lines.join('\n')}\n`;
 }
