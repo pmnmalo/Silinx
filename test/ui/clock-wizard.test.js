@@ -321,6 +321,36 @@ uiTest('#9219 Clocking Wizard on the DE10-Nano (Cyclone V 5CSEBA6): an altera_pl
   await page.waitNoDialog();
 }, { timeout: 120000 });
 
+uiTest('#9614 Clocking Wizard on the DE10-Nano with the Silinx toolchain: five outputs with the clock to connect said, nine refused; Portuguese', E, async (page) => {
+  await makeProject(env, { name: 'CwCvS', board: 'de10-nano' });
+  await page.openProject('CwCvS');
+  await page.eval(() => { window.Silinx.project.synthTool = 'silinx'; });
+  await openClockWizard(page);
+  await next(page, 'Output Clocks');
+  const vco = () => page.eval(() => document.querySelector('.dlg-overlay .cw-vco').textContent);
+  const turnOn = async (from, to) => { for (let i = from; i <= to; i++) { await page.fill(`.dlg-overlay .cw-on[data-pin="outclk[${i}]"]`, true); await page.fill(`.dlg-overlay .cw-mhz[data-pin="outclk[${i}]"]`, '25'); } };
+  await page.fill('.dlg-overlay .cw-mhz[data-pin="outclk[0]"]', '100');
+  await turnOn(1, 3);
+  await page.waitFor(() => document.querySelector('.dlg-overlay .cw-note[data-pin="outclk[3]"]').textContent === 'VCO / 12');
+  assert.equal(await vco(), 'VCO: 50.000 MHz / 2 x 12 = 300.000 MHz (its range 300 to 1600 MHz).');
+  await turnOn(4, 4);
+  await page.waitFor(() => /connect its input/.test(document.querySelector('.dlg-overlay .cw-vco').textContent));
+  assert.equal(await vco(), 'VCO: 50.000 MHz / 2 x 12 = 300.000 MHz (its range 300 to 1600 MHz). 5 outputs: connect its input to fpga_clk2_50 (PIN_Y13); from clk (PIN_V11) the Silinx toolchain routes 4.');
+  const setLang = (l) => page.eval(async (x) => { (await import('/js/i18n.js')).setLanguage(x); }, l);
+  await setLang('pt');
+  assert.equal(await vco(), 'VCO: 50.000 MHz / 2 x 12 = 300.000 MHz (a sua gama é de 300 a 1600 MHz). 5 saídas: ligue a sua entrada a fpga_clk2_50 (PIN_Y13); a partir de clk (PIN_V11) o toolchain do Silinx encaminha 4.');
+  await setLang('en');
+  await turnOn(5, 8);
+  await page.dialogButton('Next >');
+  await page.waitFor(() => /routes 8/.test(document.querySelector('.dlg-overlay .wiz-main').nextElementSibling.textContent));
+  assert.equal(await errText(page), 'clkgen: 9 outputs, and the Silinx toolchain routes 8 of a PLL at most: share them between two modules, or implement the design with Intel Quartus Prime.');
+  await setLang('pt');
+  assert.equal(await errText(page), 'clkgen: 9 saídas, e o toolchain do Silinx encaminha no máximo 8 de uma PLL: reparta-as por dois módulos, ou implemente o desenho com o Intel Quartus Prime.');
+  await setLang('en');
+  await page.dialogButton('Cancel');
+  await page.waitNoDialog();
+}, { timeout: 120000 });
+
 uiTest('Clocking Wizard: another family than the Spartan-3E or the Spartan-6 refused', E, async (page) => {
   await makeProject(env, { name: 'CwS3', device: { family: 'spartan3', part: 'xc3s200', package: 'ft256', speed: '-4' } });
   await page.openProject('CwS3');

@@ -465,7 +465,10 @@ stopwatch's three among them), and a PLL, Quartus's `altera_pll`, on the 5CSEBA6
 #9219): the synthesis keeps the cell (Yosys has it as a black box), nextpnr-mistral puts it on an FPLL its reference pin reaches
 and its outputs on global clock buffers, each reported against the frequency the PLL makes (`Clock u_clk.outclk[0]: … MHz (met, 100
 MHz asked)`; the SDC keeps only the input's clock); on another part, or at frequencies whose settings were not measured against Quartus,
-Place & Route stops with nextpnr-mistral's message and what to do. Mistral is DeanoC/mistral's since 0.2.0: upstream's, with a LAB's clock select and clock inversion fields put where
+Place & Route stops with nextpnr-mistral's message and what to do. The outputs of a PLL it routes depend on its reference's pin
+(#9614, `cyclone5-pll-pins.js`, measured by building from each): 4 from V11, V12, E11 and D12, 8 from Y13, Y15, W21 and Y24, of the 9
+Quartus Prime takes (each output needs a counter that reaches a free global clock multiplexer); more used is an error before the
+place and route, and the Clocking Wizard and `clock_manager` say it when the project's toolchain is Silinx's. Mistral is DeanoC/mistral's since 0.2.0: upstream's, with a LAB's clock select and clock inversion fields put where
 they are (Ravenslofty/mistral#24, #9218). The `.rbf` is not yet checked on a board nor against Quartus's (a different
 bitstream of the same design): the examples' check is that each builds, at the board's pins, its clock met.
 

@@ -79,6 +79,11 @@ export const CLOCKING_PT_PATTERNS = [
   [re(`With the input divided by 2, the input must be at least ${N} MHz\\.`), 'Com a entrada dividida por 2, a entrada tem de ter pelo menos $1 MHz.'],
   [re(`(\\w+) \\(${N} MHz\\) is out of its range, ${N} to ${N} MHz\\.`), '$1 ($2 MHz) está fora da sua gama, $3 a $4 MHz.'],
   [re(`(\\w+) cannot be made from ${N} MHz\\.`), '$1 não pode ser feito a partir de $2 MHz.'],
+  [/^(Fractional-N: .+ does\.) (\d+ outputs: .+)$/, (m, a, b) => `${t(a)} ${t(b)}`],
+  // (the outputs the Silinx toolchain routes from the board's clocks, #9614)
+  [/^(\w+): (\d+) outputs, and the Silinx toolchain routes (\d+) of a PLL at most: share them between two modules, or implement the design with Intel Quartus Prime\.$/,
+    '$1: $2 saídas, e o toolchain do Silinx encaminha no máximo $3 de uma PLL: reparta-as por dois módulos, ou implemente o desenho com o Intel Quartus Prime.'],
+  [/^(\d+) outputs: connect its input to (\w+) \((\w+)\); from (\w+) \((\w+)\) the Silinx toolchain routes (\d+)\.$/, '$1 saídas: ligue a sua entrada a $2 ($3); a partir de $4 ($5) o toolchain do Silinx encaminha $6.'],
   [re(`The PLL's input \\(${N} MHz\\) is out of its range, ${N} to ${N} MHz\\.`), 'A entrada da PLL ($1 MHz) está fora da sua gama, $2 a $3 MHz.'],
   [re(`(\\w+) \\(${N} MHz\\) is out of the PLL's output range, ${N} to ${N} MHz\\.`), '$1 ($2 MHz) está fora da gama de saída da PLL, $3 a $4 MHz.'],
   [re(`No VCO frequency \\(${N} to ${N} MHz\\) can be made from ${N} MHz\\.`), 'Nenhuma frequência do VCO ($1 a $2 MHz) pode ser feita a partir de $3 MHz.'],
