@@ -187,7 +187,8 @@ export function stm32Messages(text, fileOf = () => null, part = null) {
     if (m) { if (!over.has(m[1])) over.set(m[1], m[2]); } else rest.push(l);
   }
   const g = xc16Messages(rest.join('\n'), fileOf);
-  const p = stm32Part(part);
+  // (a part's id, or the part itself: another family's, the Raspberry Pi Pico's, #9231)
+  const p = part && typeof part === 'object' ? part : stm32Part(part);
   for (const [region, n] of over) {
     g.errors.push(region === 'FLASH'
       ? `ERROR: the program does not fit in the ${p ? `${p.name}'s ${p.flash / 1024} KB of ` : ''}flash: ${n} bytes too many`

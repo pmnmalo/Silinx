@@ -105,7 +105,7 @@ it is what its bench holds, any device kind on any bench.
 | FPGA | VHDL, Verilog or SystemVerilog (its drawings generate it) | the compiled engine, the event-driven simulator | a bitstream |
 | CPU board: Arduino / AVR | C / C++ (an Arduino sketch) | avr8js | a `.hex` |
 | CPU board: ESP32 | MicroPython | MicroPython in WebAssembly, Silinx's `machine` | `.py` files |
-| CPU board: Pico (RP2040) | MicroPython or CircuitPython | rp2040js with MicroPython's or CircuitPython's firmware | a `.uf2`, `.py` files |
+| CPU board: Pico (RP2040) | MicroPython or CircuitPython; or C (#9231) | rp2040js with MicroPython's or CircuitPython's firmware (its C built, not run yet) | a `.uf2`, `.py` files; its C's `.hex` |
 | Microcontroller: PIC24 (the Explorer 16/32, PIC24FJ1024GB610) | C with assembly (XC16) | Silinx's PIC24 emulator, `packages/silinx-pic24` (#5480) | a `.hex` |
 | Microcontroller: STM32 (the Nucleo-F401RE, the Blue Pill) | C with assembly (arm-none-eabi-gcc on the server, clang in the browser) | Silinx's Cortex-M emulator, `packages/silinx-cortexm` | a `.hex` (its `.elf` kept for the debugger) |
 | Microcontroller: MSP430 (the G2ET LaunchPad, the FR2433 LaunchPad) | C with assembly (Silinx's msp430-elf-gcc) | Silinx's MSP430 emulator, `packages/silinx-msp430` | a `.hex` (its `.elf` kept for the debugger) |
@@ -430,6 +430,38 @@ written) or `circuitpython`: Adafruit's CircuitPython (10.3.2, MIT), pinned and 
   Windows' drives; told by its `boot_out.txt`); CircuitPython runs it again. None mounted, or the browser edition: the
   console says how to copy them by hand.
 - **The example `uart-fpga-pico`** is `uart-avr`'s bench with a Pico on CircuitPython in the Arduino's place.
+
+#### C on the Pico (#9231)
+
+A Pico's or a Pico W's program may be C instead of MicroPython (`lang: 'c'`: its Properties' Base language, MCP `edit_circuit`'s
+`set` of its part; the language a new Pico takes, Settings ▸ Device Languages' MicroPython boards' one, MCP
+`set_device_languages`'s `python: 'c'`). MicroPython stays the default. Its board's `langs` are `micropython` and `c`,
+its `firmwares` `py` and `hex`, its `build` `rp2040` (`core/bench-doc.js`).
+
+- **Its program** is its folder's C (`.c`, `.h`, `.s`, `.S`: `core/source-types.js`), its firmware the Intel HEX its
+  Build makes, `<id>/build/<id>.hex` (`nodeRp2040`, `core/bench-plan.js`), or a `.hex` of its folder given. Check Bench
+  refuses a `.py` firmware for a C Pico and a `.hex` for a MicroPython one. Its language changed in its Properties takes
+  off a firmware of the other language, and its Python firmware with C (`core/bench-node.js`); Change… keeps it on a Pico W
+  and refuses the boards that take no C. New Project makes it in C when that is the default (its Python firmware's row
+  hidden, as an Arduino has none; the MCP's `runtime` wins). New Project's starter in C (`picoCStarter`,
+  `core/processor-board.js`) blinks its LED (GP25; the Pico W's, on its wireless chip, an LED on GP15) every half second and
+  prints a hello on UART0.
+- **Its build** (`core/rp2040-compile.js`, `core/rp2040-device-build.js`; the local server's `server/rp2040-device-build.js`,
+  the browser's flow worker the same) is clang and lld in WebAssembly (`@silinx/clang-arm`, its `thumb/v6-m/nofp`
+  multilib: picolibc, compiler-rt), as an STM32's in the browser (`core/stm32-clang.js`), for the Cortex-M0+
+  (`-mcpu=cortex-m0plus`). Silinx gives the files the Pico SDK's runtime would: boot2 (`core/rp2040-boot2.js`: the flash
+  read in place by the 03h command, 256 bytes, its last 4 its CRC-32/MPEG-2, which the bootrom checks), the vector table
+  after it at 0x10000100, the startup and `SystemInit` (`clk_sys` and `clk_peri` 125 MHz from the 12 MHz crystal by
+  PLL_SYS, the timer counting microseconds), the linker script (2 MB of flash, 264 KB of SRAM), `rp2040.h` (the
+  registers) and `pico.h` (`core/rp2040-header.js`: the Pico SDK's names for the GPIOs, `sleep_ms`, `time_us_64`, the
+  UARTs, `stdio_init_all`, `printf` on UART0 at 115200 baud). A `startup.c` or `startup.s` of the program replaces Silinx's,
+  a `.ld` its linker script. Its ELF is checked (its segments in the flash, boot2 first with its CRC) and its image made
+  a `.uf2` (`core/rp2040-uf2.js`: 256-byte pages, the RP2040's family 0xE48BFF56) as its RPI-RP2 drive takes it, in memory for
+  its programming: the project gets the `.hex` alone. Its
+  memory report is the flash's 2 MB and the SRAM, no file system.
+- **Not yet** (#9231's next phases): its run on the bench (its node refused with its reason: "a Raspberry Pi Pico's C
+  program is not run on the bench yet"), its programming (Program Node refuses it: its firmware is built, not written on
+  its board, its `.uf2` no file the user gets), a drawing's C (a drawing or a Library module it lists: "not made yet"), the Pico 2's RP2350 in C, the Pico SDK's other blocks (PWM, ADC, SPI, I²C).
 
 ### The ESP32
 

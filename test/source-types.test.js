@@ -22,9 +22,10 @@ test('the table: every kind of device, every type a source New Source makes (or 
   }
   assert.deepEqual(DEVICE_SOURCES.design, DEVICE_SOURCES.bench);   // (a project with no device: the bench's, its HDL too, #7892)
   assert.deepEqual(DEVICE_SOURCES.avr, ['sketch', 'c_source', 'cpp_source', 'assembly', 'fsm', 'asm', 'petri', 'boolean']);
-  assert.deepEqual(DEVICE_SOURCES.rp2040, ['python', 'fsm', 'asm', 'petri', 'boolean']);
-  assert.deepEqual(DEVICE_SOURCES.esp32, DEVICE_SOURCES.rp2040);
-  assert.deepEqual(DEVICE_SOURCES.rp2350, DEVICE_SOURCES.rp2040);   // (a Pico 2's, #6644)
+  // (a Pico's C too, #9231)
+  assert.deepEqual(DEVICE_SOURCES.rp2040, ['python', 'c_source', 'c_header', 'assembly', 'fsm', 'asm', 'petri', 'boolean']);
+  assert.deepEqual(DEVICE_SOURCES.esp32, ['python', 'fsm', 'asm', 'petri', 'boolean']);
+  assert.deepEqual(DEVICE_SOURCES.rp2350, DEVICE_SOURCES.esp32);   // (a Pico 2's, #6644)
   // (a micro:bit's, #6646: its program only, no drawing generates its microbit's MicroPython)
   assert.deepEqual(DEVICE_SOURCES.nrf52, ['python']);
   // (an STM32 board's, #6647, and an MSP430 LaunchPad's, #6648: C, headers, assembly, and their drawings, #7842)
@@ -52,7 +53,7 @@ test('Import Source: the files of each kind of device, its accept; a constraints
   assert.equal(importAcceptOf('fpga'), '.v,.sv,.vh,.vhd,.vhdl,.ucf,.pcf,.lpf,.cst,.ccf,.xdc,.qsf,.pdc,.mem,.hex,.c,.cpp,.h,.hpp,.json');
   assert.equal(importAcceptOf('design'), '.v,.sv,.vh,.vhd,.vhdl,.mem,.hex,.c,.cpp,.h,.hpp,.json');   // (its HDL the bench's, #7892; HLS's C and memory files, #8132)
   assert.equal(importAcceptOf('avr'), '.ino,.c,.cc,.cpp,.cxx,.h,.hh,.hpp,.S,.asm,.hex,.json');
-  assert.equal(importAcceptOf('rp2040'), '.py,.toml,.txt,.csv,.json');
+  assert.equal(importAcceptOf('rp2040'), '.py,.toml,.txt,.csv,.c,.h,.s,.S,.hex,.json');   // (its C too, #9231)
   assert.equal(importAcceptOf('esp32'), '.py,.toml,.txt,.csv,.json');   // (#6112)
   assert.equal(importAcceptOf('rp2350'), '.py,.toml,.txt,.csv,.json');   // (#6644)
   assert.equal(importAcceptOf('nrf52'), '.py,.txt,.csv');   // (#6646)
@@ -63,7 +64,7 @@ test('Import Source: the files of each kind of device, its accept; a constraints
   for (const f of ['a.v', 'A.VHD', 'a.vhdl', 'pins.ucf', 'pins.XDC', 'rom.mem', 'a.fsm.json']) assert.equal(importRefusal('fpga', f), null, f);
   for (const f of ['blink.ino', 'x.c', 'x.H', 'b.asm', 'fw.hex', 'a.fsm.json']) assert.equal(importRefusal('avr', f), null, f);
   assert.equal(importRefusal('fpga', 'main.py'), 'main.py: not a file of an FPGA (.v, .sv, .vh, .vhd, .vhdl, .ucf, .pcf, .lpf, .cst, .ccf, .xdc, .qsf, .pdc, .mem, .hex, .c, .cpp, .h, .hpp, .json)');
-  assert.equal(importRefusal('rp2040', 'top.vhd'), 'top.vhd: not a file of an RP2040 (Pico) (.py, .toml, .txt, .csv, .json)');
+  assert.equal(importRefusal('rp2040', 'top.vhd'), 'top.vhd: not a file of an RP2040 (Pico) (.py, .toml, .txt, .csv, .c, .h, .s, .S, .hex, .json)');
   assert.equal(importRefusal('design', 'top.vhd'), null);   // (#7892)
   assert.equal(importRefusal('design', 'top.ucf'), 'top.ucf: not a file of the bench (.v, .sv, .vh, .vhd, .vhdl, .mem, .hex, .c, .cpp, .h, .hpp, .json)');
   for (const f of ['f.c', 'f.cpp', 'f.h', 'rom.mem']) for (const k of ['design', 'bench']) assert.equal(importRefusal(k, f), null, `${k} ${f}`);   // (#8132 regression: refused before)

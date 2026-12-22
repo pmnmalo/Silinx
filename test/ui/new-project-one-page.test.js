@@ -130,6 +130,32 @@ uiTest('#6143 New Project: a processor board\'s page, its board alone (a Pico\'s
   assert.deepEqual(await warnings(page), []);
 });
 
+uiTest('#9231 New Project: a Pico made in C when C is the MicroPython boards\' default: no Python firmware to choose, its summary and its main.c', E, async (page) => {
+  // (set as its user does: Settings ▸ Device Languages…, kept by the page and the server)
+  const setPython = async (v) => {
+    await page.eval(() => { import('/js/device-languages.js').then((m) => m.deviceLanguagesDialog()); });
+    await page.waitFor(() => document.querySelector('.device-languages-dialog select[data-kind=python]'), [], { what: 'Device Languages' });
+    await page.eval((x) => { document.querySelector('.device-languages-dialog select[data-kind=python]').value = x; }, v);
+    await page.dialogButton('OK');
+    await page.waitNoDialog();
+  };
+  await setPython('c');
+  try {
+    await toPage(page, L.en, 'board', 'rp2040');
+    await page.waitFor(() => ![...document.querySelectorAll('.dlg-overlay .form-grid > label')].some((l) => l.textContent === 'Python Firmware:' && l.offsetParent), [], { what: 'no Python Firmware row' });
+    assert.deepEqual((await pageNow(page)).labels, [...NAME, 'Evaluation Development Board:']);
+    await page.fill('.dlg-overlay .wiz-main input[type=text]', 'OnePicoC');
+    await page.dialogButton('Next >');
+    await page.waitFor(() => !!document.querySelector('.dlg-overlay .wiz-main pre'), [], { what: 'Project Summary' });
+    assert.match(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main pre').textContent), /Firmware:\n {2}Starter: {6}pico\/main\.c \(its Build makes pico\/build\/pico\.hex\)$/);
+    await page.dialogButton('Finish');
+    await page.waitNoDialog();
+    await page.waitFor(() => window.Silinx.project?.name === 'OnePicoC', [], { what: 'the Pico project' });
+    await page.waitConsole(/^Single device project 'OnePicoC' made for the Raspberry Pi Pico: its program pico\/main\.c, which blinks its LED: Implement's Build makes its firmware pico\/build\/pico\.hex\.$/m);
+    assert.deepEqual(await warnings(page), []);
+  } finally { await setPython('micropython'); }
+});
+
 uiTest('#6143 in Portuguese: Criar Novo Projeto for each mode, its fields and hints translated; made with no warning', E, async (page) => {
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {

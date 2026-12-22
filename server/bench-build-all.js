@@ -68,11 +68,18 @@ export async function startSystemBuild(name, { node } = {}) {
 // XC16 (#5482: server/xc16-compile.js); its firmware set in the System document when it had none
 async function compileFirmware(j, name, sys, n) {
   const { isPic24 } = await import('../core/xc16-compile.js');
-  const { isStm32, isMsp430 } = await import('../core/bench-plan.js');
+  const { isStm32, isMsp430, isRp2040C } = await import('../core/bench-plan.js');
   const { isMicrobitNode } = await import('../core/microbit-build.js');
   if (isMicrobitNode(n)) {
     // (a micro:bit's .hex, #9397: its program checked and put in MicroPython's file system; nothing native runs)
     await (await import('./avr-compile.js')).pythonOne(j, name, sys, n);
+    return;
+  }
+  if (isRp2040C(n)) {
+    // (a Raspberry Pi Pico's C by clang-arm in WebAssembly, #9231: nothing native runs)
+    const { compileRp2040Node } = await import('./rp2040-device-build.js');
+    const { setMadeFirmwares } = await import('./avr-compile.js');
+    await setMadeFirmwares(j, name, sys, [await compileRp2040Node(j, name, sys, n)]);
     return;
   }
   if (isMsp430(n)) {

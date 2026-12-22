@@ -11,6 +11,7 @@ import { asSystemProject } from './project-start.js';
 import { changeNode, NODE_KIND_NAMES } from './bench-edit.js';
 import { nodeOfPath, builtFirmwarePath, inLibrary } from './bench-layout.js';
 import { mcuBoard } from './bench-doc.js';
+import { isRp2040C } from './bench-plan.js';
 import { topConstraints } from './top-constraints.js';
 import { nodeDevice } from './bench-fpga-project.js';
 
@@ -56,9 +57,10 @@ const TOPS = {
 };
 
 /** A microcontroller node's firmware when its program is the source `file` (#7197): a MicroPython board's the .py itself; another's
- *  the .hex (or .elf) its .ino, C, C++ or assembly is built into, named after it, in its folder: { firmware }, or { error }. */
+ *  (a Pico's in C too, #9231) the .hex (or .elf) its .ino, C, C++ or assembly is built into, named after it, in its folder: { firmware }, or { error }. */
 export function programFirmware(n, file) {
-  const kinds = mcuBoard(n.board)?.firmwares ?? [];
+  // (a board of both, the Pico: its node's language's, C's .hex or MicroPython's .py, #9231)
+  const kinds = isRp2040C(n) ? ['hex'] : mcuBoard(n.board)?.firmwares ?? [];
   const py = kinds.includes('py'), name = String(file).split('/').pop();
   if (py ? !/\.py$/i.test(name) : !/\.(ino|c|cpp|s|asm)$/i.test(name)) return { error: `${file} is no program of ${n.id} (${py ? 'a MicroPython .py' : 'an .ino, a C or C++ source, or an assembly program'})` };
   // (a .hex in the node's build/, #7787, as its build names it: core/bench-layout.js builtFirmwarePath)

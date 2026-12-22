@@ -12,7 +12,12 @@ import { listedCode } from './listed-code.js';
 
 /** Whether the node `n` runs a Python program (a processor board's whose firmware is MicroPython: a Pico's, an ESP32's;
  *  CircuitPython's; #6051: by its board's languages, no architecture named). */
-export const isPythonNode = n => !!mcuBoard(n?.board) && (n.lang === 'micropython' || n.runtime === 'circuitpython' || !!mcuBoard(n.board).langs?.includes('micropython'));
+// (a board that takes C too, the Pico, #9231: its node's language C, no Python's)
+export const isPythonNode = (n) => {
+  const b = mcuBoard(n?.board);
+  if (!b || (n.lang === 'c' && b.langs?.includes('c'))) return false;
+  return n.lang === 'micropython' || n.runtime === 'circuitpython' || !!b.langs?.includes('micropython');
+};
 
 /** The files of the node `node` (the project's `files`) that go on its board: its program (its firmware) and its folder's
  *  other .py and data files (CircuitPython's drive's, MicroPython's file system's: core/bench-run.js's), sorted. */

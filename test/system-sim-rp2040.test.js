@@ -101,14 +101,16 @@ test('#5494 a traceback: its error, said with the node; the REPL\'s console has 
   assert.equal(rep.terminals['pico.repl'].split('\r\n').slice(0, 2).join('|'), 'before|Traceback (most recent call last):');
 });
 
-test('#5494 the check (a Pico in C refused), the editor\'s Pico (MicroPython, its UARTs), its plan (run by its REPL)', () => {
+test('#5494 the check (a Pico in C with a .py its firmware refused, what to do said, #9231), the editor\'s Pico (MicroPython, its UARTs), its plan (run by its REPL)', () => {
   const said = (s, files) => checkSystem(normalizeSystem(s), { files }).map(d => `${d.severity}: ${d.message}`);
-  assert.deepEqual(said({ ...SYS(), nodes: [{ ...SYS().nodes[0], lang: 'c' }, SYS().nodes[1]] }, ['pico/main.py']), ['error: pico: the Raspberry Pi Pico runs MicroPython, not C']);
+  assert.deepEqual(said({ ...SYS(), nodes: [{ ...SYS().nodes[0], lang: 'c' }, SYS().nodes[1]] }, ['pico/main.py']), ['error: pico: its program is in C, but its firmware pico/main.py is a Python program: clear its Firmware (Implement\'s Build makes its .hex from its C), or set its Base language to MicroPython, in its Properties']);
+  assert.deepEqual(said({ ...SYS(), nodes: [{ ...SYS().nodes[0], lang: 'cpp' }, SYS().nodes[1]] }, ['pico/main.py']), ['error: pico: the Raspberry Pi Pico runs MicroPython or C, not C++']);
   assert.deepEqual(said(SYS(), ['pico/main.py']), []);
   assert.deepEqual(said(SYS('pico/main.hex'), ['pico/main.hex']), ['error: pico: its firmware pico/main.hex is not a .py']);
   const a = addNode(newSystem('x'), { kind: 'mcu', board: 'pico', id: 'pico' });
   assert.deepEqual(a.system.nodes[0], { id: 'pico', kind: 'mcu', board: 'pico', firmware: null, lang: 'micropython', interfaces: [{ name: 'UART0', kind: 'uart', baud: 9600, frame: '8N1' }, { name: 'UART1', kind: 'uart', baud: 9600, frame: '8N1' }], x: 0, y: 0 });
-  assert.deepEqual(addNode(newSystem('x'), { kind: 'mcu', board: 'pico', lang: 'c' }), { error: 'the Raspberry Pi Pico runs micropython, not c' });
+  assert.deepEqual(addNode(newSystem('x'), { kind: 'mcu', board: 'pico', lang: 'cpp' }), { error: 'the Raspberry Pi Pico runs micropython, c, not cpp' });
+  assert.equal(addNode(newSystem('x'), { kind: 'mcu', board: 'pico', lang: 'c' }).system.nodes[0].lang, 'c');   // (#9231)
   const plan = systemBuildPlan(SYS(), { files: ['pico/main.py'] });
   assert.deepEqual(plan.nodes.map(e => [e.id, e.programmer, e.state, e.reason]), [['pico', 'repl', 'nothing to build', 'a MicroPython program runs as it is']]);
 });

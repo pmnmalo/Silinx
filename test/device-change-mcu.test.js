@@ -90,3 +90,14 @@ test('#7675 a microcontroller chip changed: to its board and back, its wire, its
   assert.equal(C.isFpgaDevice(chip), false);
   assert.equal(C.isFpgaDevice({ type: 'chip:xc3s250e-cp132' }), true);
 });
+
+test('#9231 a Pico\'s C program: changed for a Pico W, kept; refused on a Pico 2 (no C there yet) and on another type; no Python firmware to choose', () => {
+  const m = normalizeCircuit({ name: 'bench', parts: [{ id: 'A1', type: 'pico', label: 'pico', lang: 'c', firmware: 'pico/build/pico.hex' }], wires: [] });
+  assert.deepEqual(M.processorTargets(m.parts[0], 'c').map((t) => t.id), ['pico-w', 'chip:rp2040-qfn56']);
+  const w = M.changedProcessorPart(m, 'A1', 'pico-w');
+  assert.deepEqual([w.error, w.part.type, w.part.lang, 'runtime' in w.part], [undefined, 'pico-w', 'c', false]);
+  const why = (b, n, t) => ({ error: `pico: its program in C does not run on the ${n} (${t}): a board of its type, Raspberry Pi Pico (pico-w, chip:rp2040-qfn56), or a MicroPython program on another type` });
+  assert.deepEqual(M.changedProcessorPart(m, 'A1', 'pico2'), why('pico2', 'Raspberry Pi Pico 2', 'Raspberry Pi Pico'));
+  assert.deepEqual(M.changedProcessorPart(m, 'A1', 'arduino-uno'), why('arduino-uno', 'Arduino Uno', 'Arduino'));
+  assert.deepEqual(M.changedProcessorPart(m, 'A1', 'pico', { runtime: 'circuitpython' }), { error: 'pico: its program is in C: no Python firmware to choose (its Base language, in its Properties)' });
+});

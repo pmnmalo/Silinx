@@ -91,6 +91,12 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
   [/^([A-Za-z]\w*): its board (\S+) is not an MSP430 LaunchPad$/, '$1: a sua placa $2 não é uma LaunchPad MSP430'],
   [/^([A-Za-z]\w*): no C or assembly in its folder (\S+) \(its main\.c: write one\)$/, '$1: nenhum C nem assembly na sua pasta $2 (o seu main.c: escreva um)'],
   [/^([A-Za-z]\w*): its firmware (\S+) is not built yet \(Implement's Build makes it from its C\)$/, '$1: o seu firmware $2 ainda não foi construído (o Construir da Implementação fá-lo a partir do seu C)'],
+  [/^(\S+): its program is in C: no Python firmware to choose \(its Base language, in its Properties\)$/, '$1: o seu programa é em C: não há firmware Python para escolher (a sua Linguagem de base, nas suas Propriedades)'],
+  [/^([A-Za-z]\w*): it is not a Raspberry Pi Pico's C program \(its board (.+), its language (.+)\)$/, '$1: não é um programa em C de um Raspberry Pi Pico (a sua placa $2, a sua linguagem $3)'],
+  [/^([A-Za-z]\w*): its program is in C, but its firmware (.+) is a Python program: clear its Firmware \(Implement's Build makes its \.hex from its C\), or set its Base language to MicroPython, in its Properties$/, '$1: o seu programa é em C, mas o seu firmware $2 é um programa Python: apague o seu Firmware (o Construir de Implementar faz o seu .hex a partir do C), ou mude a sua Linguagem de base para MicroPython, nas suas Propriedades'],
+  // (a Raspberry Pi Pico's C program, #9231: built, not run on the bench nor programmed yet)
+  [/^([A-Za-z]\w*): a Raspberry Pi Pico's C program is not run on the bench yet \(its Build makes its firmware\)$/, '$1: um programa em C de um Raspberry Pi Pico ainda não corre na bancada (o seu Construir faz o seu firmware)'],
+  [/^Silinx does not program a Raspberry Pi Pico's C program yet: its firmware is built, not written on its board$/, 'o Silinx ainda não programa um programa em C de um Raspberry Pi Pico: o seu firmware é construído, não escrito na sua placa'],
   [/^([A-Za-z]\w*): the (.+)'s firmware is (.+), not (.+)$/, "$1: o firmware da $2 é $3, não $4"],
   [/^([A-Za-z]\w*): the (.+) has no Python firmware to choose$/, '$1: a $2 não tem firmware Python para escolher'],
   [/^([A-Za-z]\w*): its SPI clock is a frequency from 1 Hz to 100 MHz, not '(.*)'$/, "$1: o seu relógio SPI é uma frequência de 1 Hz a 100 MHz, não '$2'"],

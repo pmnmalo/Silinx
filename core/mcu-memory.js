@@ -48,6 +48,8 @@ export function memorySizes(node) {
   const m = MEMORIES[mcuBoard(node?.board)?.id];
   if (!m) return null;
   if (!m.fs) return { flash: m.flash ?? null, ram: m.ram, fs: null };
+  // (a Pico's C program, #9231: its flash its own, the board's 2 MB, no file system)
+  if (node.lang === 'c' && mcuBoard(node.board)?.build === 'rp2040') return { flash: { size: 2 * 1024 * 1024, unit: 'bytes' }, ram: m.ram, fs: null };
   const circuit = node.runtime === 'circuitpython';
   return { flash: null, ram: m.ram, fs: { size: circuit ? CIRCUITPY : m.fs, unit: 'bytes', firmware: circuit ? 'CircuitPython\'s CIRCUITPY drive' : 'MicroPython\'s file system' } };
 }

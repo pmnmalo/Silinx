@@ -24,6 +24,8 @@ const SERIAL_PORT = ['avrdude', 'repl'];
 /** Why a plan's entry is not programmed, or null (Program Node's, the Implement tree's tip of a node Silinx does not program). */
 export function programRefusal(e) {
   if (['circuitpy', 'repl'].includes(e.programmer) && !e.image) return 'it has no program (a .py of its folder, its Program)';
+  // (a Raspberry Pi Pico's C program, #9231: built, not programmed by Silinx yet)
+  if (e.build === 'rp2040' && !e.programmer) return 'Silinx does not program a Raspberry Pi Pico\'s C program yet: its firmware is built, not written on its board';
   if (!e.programmer) return `it has nothing to program (${e.reason || e.state})`;
   if (e.state === 'not built') return `not built yet (${e.reason}): Build All first`;
   if (e.state === 'not buildable') return `it cannot be programmed: ${e.reason}`;

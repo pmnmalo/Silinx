@@ -283,7 +283,7 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
     onShow: () => {
       summary.replaceChildren();
       const b = db.boards.find(x => x.id === boardSel.value);
-      if (proc.chosen()) { summary.append(h('pre', { class: 'code-box', 'data-i18n-lines': '' }, processorSummary(name.value.trim(), proc.chosen(), proc.runtimeSel.value, tplSel.value))); return; }
+      if (proc.chosen()) { summary.append(h('pre', { class: 'code-box', 'data-i18n-lines': '' }, processorSummary(name.value.trim(), proc.chosen(), proc.runtime(), tplSel.value))); return; }
       if (starts.multi()) {
         summary.append(h('pre', { class: 'code-box', 'data-i18n-lines': '' }, `Project Navigator will create a new project with the following specifications.\n\n` +
           `Project:\n  Project Name: ${name.value.trim()}\n  Template:     ${tplSel.value}\n  Start with:   Multi-device\n\n` +
@@ -308,7 +308,7 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
   if (!ok) return;
   try {
     if (st.replace) await removeExistingProject(name.value.trim());
-    if (proc.chosen()) { await createProcessorProject(name.value.trim(), proc.chosen(), proc.runtimeSel.value, tplSel.value); countEvent('new-project'); app.showLeftPage('design'); toast(`Project ${name.value.trim()} created`, 'ok'); return; }
+    if (proc.chosen()) { await createProcessorProject(name.value.trim(), proc.chosen(), proc.runtime(), tplSel.value); countEvent('new-project'); app.showLeftPage('design'); toast(`Project ${name.value.trim()} created`, 'ok'); return; }
     // (an empty project of its mode, #5786: its top added with New Source, as any module)
     const design = isDesign(), asSystem = starts.multi();
     const pj = await api.createProject(asSystem ? { name: name.value.trim(), template: tplSel.value, start: 'multi' } : design ? { name: name.value.trim(), template: tplSel.value, start: 'circuit' } : {

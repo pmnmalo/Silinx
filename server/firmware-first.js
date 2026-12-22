@@ -48,6 +48,11 @@ async function buildOne(job, name, sys, n, e, { clang, gcc }) {
     const { compileMsp430Node } = await import('./msp430-device-build.js');
     return compileMsp430Node(job, name, sys, n);
   }
+  if (e.build === 'rp2040') {
+    // (a Raspberry Pi Pico's C by clang-arm in WebAssembly, #9231: nothing native runs)
+    const { compileRp2040Node } = await import('./rp2040-device-build.js');
+    return compileRp2040Node(job, name, sys, n, clang ?? undefined);
+  }
   if (e.build === 'stm32') {
     const S = await import('./stm32-device-build.js');
     // (this computer's arm-none-eabi-gcc for a trusted project, as Build; else clang-arm in WebAssembly)

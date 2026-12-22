@@ -28,8 +28,11 @@ __attribute__((weak)) FILE *const stderr = &silinx_stdio;
 /** An object file's path in the build folder: out/obj/, its unit's path flattened. */
 const objOf = (unit) => `out/obj/${unit.replace(/\//g, '_')}.o`;
 
-/** The build's units for clang: stm32Units's and Silinx's stdio. */
-const clangUnits = (prog) => [...stm32Units(prog), 'silinx/stdio.c'];
+/** The build's units for clang: stm32Units's and Silinx's stdio; another part's program (the Raspberry Pi Pico's, #9231:
+ *  core/rp2040-compile.js) gives its own Silinx units (`silinxUnits`), its files (`silinxFiles`), its linker script
+ *  (`ld`) and its multilib's folder (`libdir`). */
+const clangUnits = (prog) => (prog.silinxUnits ? [...prog.silinxUnits, ...prog.units.map((f) => stm32Src(prog, f))] : [...stm32Units(prog), 'silinx/stdio.c']);
+const clangScript = (prog) => (prog.ld && !prog.script ? prog.ld : stm32Script(prog));
 
 /** The sysroot's libraries in the tools' file system: picolibc's and compiler-rt's builtins, each core's multilib
  *  (@silinx/clang-arm's /usr/arm-none-eabi/lib/<folder>, #7037): the Cortex-M3's ARMv7-M, the M4's ARMv7E-M, soft float. */
@@ -43,7 +46,7 @@ export function stm32ClangSteps(prog) {
   const units = clangUnits(prog);
   return [
     ...units.map((u) => ({ tool: 'clang', args: [`--target=${prog.part.target}`, ...prog.part.cflags, ...STM32_CFLAGS, '-fno-builtin', '-c', u, '-o', objOf(u)] })),
-    { tool: 'ld.lld', args: ['-T', stm32Script(prog), '--gc-sections', ...units.map(objOf), `-L${STM32_LIBDIRS[prog.part.target]}`,
+    { tool: 'ld.lld', args: ['-T', clangScript(prog), '--gc-sections', ...units.map(objOf), `-L${prog.libdir ?? STM32_LIBDIRS[prog.part.target]}`,
       '--start-group', '-lc', '-lm', '-lclang_rt.builtins', '--end-group', '-o', prog.elf, `-Map=${prog.elf.replace(/\.elf$/, '.map')}`] },
   ];
 }
@@ -51,7 +54,8 @@ export function stm32ClangSteps(prog) {
 /** The build folder's file tree for clang ({ name: text | { … } }): the program's sources (`texts`: their project paths
  *  to their text) in src/, Silinx's files and stdio in silinx/, out/ with its objects' folder. */
 function stm32ClangTree(prog, texts) {
-  const tree = { src: {}, silinx: { ...stm32SilinxFiles(prog.id, { startup: !!prog.startup, script: !!prog.script }), 'stdio.c': STM32_STDIO }, out: { obj: {} } };
+  const silinx = prog.silinxFiles ?? { ...stm32SilinxFiles(prog.id, { startup: !!prog.startup, script: !!prog.script }), 'stdio.c': STM32_STDIO };
+  const tree = { src: {}, silinx: { ...silinx }, out: { obj: {} } };
   for (const f of prog.sources) {
     const parts = stm32Src(prog, f).slice(4).split('/');
     let d = tree.src;
@@ -98,12 +102,12 @@ export async function stm32ClangBuild(prog, texts, run) {
     out.push(r.output || '');
     tree = r.tree ?? tree;
     if (!r.ok) {
-      const m = stm32ClangMessages(out.join('\n'), (p) => stm32FileOf(p, '', prog), prog.id);
+      const m = stm32ClangMessages(out.join('\n'), (p) => stm32FileOf(p, '', prog), prog.part);
       if (!m.errors.length) m.errors.push(`ERROR: ${step.tool} failed: ${String(r.output || 'no message').trim().split('\n').slice(-2).join(' ').slice(0, 300)}`);
       return { elf: null, ...m };
     }
   }
-  const m = stm32ClangMessages(out.join('\n'), (p) => stm32FileOf(p, '', prog), prog.id);
+  const m = stm32ClangMessages(out.join('\n'), (p) => stm32FileOf(p, '', prog), prog.part);
   let elf = tree;
   for (const p of prog.elf.split('/')) elf = elf?.[p];
   return { elf: elf instanceof Uint8Array ? elf : null, ...m };

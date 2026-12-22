@@ -27,7 +27,7 @@ import { nodeStm32, nodeMsp430 } from './bench-plan.js';
 import { psProblems, psOfBoard } from './zynq-ps.js';
 import { psMapProblems } from './zynq-ps-map.js';
 import { chipNotRun } from './bench-fpga-project.js';
-import { relInNode } from './bench-layout.js';
+import { relInNode, LANG_NAMES } from './bench-layout.js';
 
 const node = id => ({ kind: 'node', id });
 const link = id => ({ kind: 'link', id });
@@ -257,10 +257,13 @@ function checkMcu(n, at, { files }, { err, warn }) {
   // (a board of one language, the Pico's MicroPython, #5494)
   // (a Pico's Python firmware, #5697)
   if (n.runtime && b && !b.runtimes?.includes(n.runtime)) err(`${n.id}: ${b.runtimes ? `the ${b.name}'s firmware is ${b.runtimes.map(r => RUNTIME_NAMES[r]).join(' or ')}, not ${n.runtime}` : `the ${b.name} has no Python firmware to choose (runtime ${n.runtime})`}`, ref);
-  if (b?.langs && n.lang && !b.langs.includes(n.lang)) err(`${n.id}: the ${b.name} runs ${b.langs.map(l => (l === 'micropython' ? 'MicroPython' : l)).join(' or ')}, not ${n.lang === 'cpp' ? 'C++' : n.lang === 'c' ? 'C' : n.lang}`, ref);
+  if (b?.langs && n.lang && !b.langs.includes(n.lang)) err(`${n.id}: the ${b.name} runs ${b.langs.map(l => LANG_NAMES[l] ?? l).join(' or ')}, not ${n.lang === 'cpp' ? 'C++' : n.lang === 'c' ? 'C' : n.lang}`, ref);
   if (n.firmware) {
-    const exts = b?.firmwares ?? ['hex', 'elf'], ext = /\.([a-z0-9]+)$/i.exec(n.firmware)?.[1]?.toLowerCase();
-    if (!exts.includes(ext)) err(`${n.id}: its firmware ${n.firmware} is not ${exts.map(e => (e === 'elf' ? 'an .elf' : `a .${e}`)).join(' or ')}${b?.arch === 'pic24' ? ' (XC16\'s Intel HEX)' : ''}`, ref);
+    // (a Pico's by its language, #9231: its C's .hex, its MicroPython's .py)
+    const exts = b?.build === 'rp2040' ? (n.lang === 'c' ? ['hex'] : ['py']) : b?.firmwares ?? ['hex', 'elf'], ext = /\.([a-z0-9]+)$/i.exec(n.firmware)?.[1]?.toLowerCase();
+    // (its program in C, a .py still its firmware: what to do, #9231)
+    if (b?.build === 'rp2040' && n.lang === 'c' && ext === 'py') err(`${n.id}: its program is in C, but its firmware ${n.firmware} is a Python program: clear its Firmware (Implement's Build makes its .hex from its C), or set its Base language to MicroPython, in its Properties`, ref);
+    else if (!exts.includes(ext)) err(`${n.id}: its firmware ${n.firmware} is not ${exts.map(e => (e === 'elf' ? 'an .elf' : `a .${e}`)).join(' or ')}${b?.arch === 'pic24' ? ' (XC16\'s Intel HEX)' : ''}`, ref);
     // (its build's output, in its folder's build/: made when it runs or is programmed, #7787)
     else if (/^build\//.test(relInNode(n.firmware, n.id) ?? '')) { /* nothing to check */ }
     // (an STM32's .hex its Build makes from its folder's C, #6647: not built yet, a warning)
