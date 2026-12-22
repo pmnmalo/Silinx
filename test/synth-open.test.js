@@ -9,6 +9,7 @@ import { primitiveSources } from '../core/unisim.js';
 import { synthesizeOpen, design, cell, FSM_PROBE, COUNTER, CHAIN } from './synth-open-lib.mjs';
 import { yosysScript, yosysFiles, synthCommands, remapCommands, LUT6_MAP, LUT6_MAP_FILE, criticalDelay, keepDepth, keepSecond, keepChains, sliceCount, cellCounts, utilization, lineStream, YOSYS_FAMILY, QUIET, DEPTH_ABC, DEPTH_ABC2, DEPTH_ABC3, DEPTH_ABC2_LUT4, MFS, DEPTH_ABC_FILE, PREMAP_FILE, DEPTH_RULE, WIDE_RULE, LUT_LIB, LUT_LIB_FILE, abcInline, logicLevels, DEPTH_SOPB, pathEnds, criticalEnables, foldRemapCommands, speedRemapCommands, FOLD_CE_MAP, FOLD_CE_MAP_FILE, FOLD_CE_FILE, SPEED_ABC, SPEED_RULE, TOP_ONLY, memorySteps } from '../packages/silinx-fpga/src/synth-open.js';
 import { compareNetlist } from './diff-synth.js';
+import { dspSteps } from '../packages/silinx-fpga/src/synth-dsp.js';
 import { yosysNode } from '../packages/silinx-fpga/src/synth-open-node.js';
 import { NET } from '../packages/silinx-fpga/src/synth-open-path.js';
 // a connection's estimated delay (#6682): out of a flip-flop, out of logic of fo loads
@@ -36,7 +37,7 @@ test('the Yosys script and the device families', () => {
   assert.doesNotMatch(yosysScript('m', 'spartan3e', { srl: false }), /xilinx_srl|silinx_srl/);
   // 6-input-LUT families: synth_xilinx as it is, the Spartan-6's memory step on its block-RAM rule without the 9K halves (#2130)
   assert.equal(synthCommands('m', 'virtex5'), 'synth_xilinx -family xc5v -ise -flatten -top m');
-  assert.equal(synthCommands('m', 'spartan6'), 'synth_xilinx -family xc6s -ise -flatten -top m -run :map_memory; '
+  assert.equal(synthCommands('m', 'spartan6'), `${dspSteps('synth_xilinx -family xc6s -ise -flatten -top m', 'xc6s', 'map_memory')}; `   // (the registers its DSPs cannot take, #9416: test/synth-dsp.test.js)
     + 'setattr -set clkbuf_driver 1 =BSCAN_SPARTAN6/w:DRCK; '   // (a BSCAN's DRCK a clock buffer's driver, the capture core's clock: #3766)
     + 'memory_libmap -lib +/xilinx/lutrams_xc5v.txt -lib silinx_brams_xc6s.txt -D IS_SPARTAN6 -logic-cost-rom 0.015625; '
     + 'techmap -map +/xilinx/lutrams_xc5v_map.v; techmap -map +/xilinx/brams_xc3sda_map.v; synth_xilinx -family xc6s -ise -flatten -top m -run map_ffram:');

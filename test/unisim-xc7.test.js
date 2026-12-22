@@ -132,6 +132,27 @@ endmodule`);
   }
 });
 
+// Regression (#9552): the registers took their inputs on the other edge, the new ones when they changed between the two
+test('DSP48E1: its registers on the clock\'s rising edge, on its falling one with IS_CLK_INVERTED', () => {
+  for (const inv of [0, 1]) {
+    const h = harness(`module t(input clk, input [29:0] a, output [47:0] p);
+  DSP48E1 #(${NOREG.replace('.PREG(0)', '.PREG(1)')}, .IS_CLK_INVERTED(1'b${inv}))
+    u (.A(a), .B(18'd5), .OPMODE(7'b0000101), .ALUMODE(4'd0), .INMODE(5'd0), .CARRYINSEL(3'd0), .P(p), .CLK(clk));
+endmodule`);
+    h.set({ clk: inv, a: 3 });
+    const before = h.get('p');
+    h.set({ clk: 1 - inv });
+    assert.equal(h.get('p'), 15n, `inverted ${inv}: the active edge`);
+    h.set({ a: 4 });
+    h.set({ clk: inv });
+    assert.equal(h.get('p'), 15n, `inverted ${inv}: the other edge`);
+    h.set({ clk: 1 - inv });
+    assert.equal(h.get('p'), 20n);
+    if (!inv) assert.equal(before, 0n);
+    assert.deepEqual(h.log(), []);
+  }
+});
+
 test('DSP48E1: USE_SIMD other than ONE48 is a warning (its ALU is ONE48\'s); the pattern detector of P, PATTERN and MASK', () => {
   const h = harness(`module t(input [29:0] a, input [17:0] b, output [47:0] p, output pd, output pbd);
   DSP48E1 #(${NOREG}, .USE_SIMD("TWO24"), .USE_PATTERN_DETECT("PATDET"), .PATTERN(48'h000000000015), .MASK(48'hFFFFFFFFFF00))
