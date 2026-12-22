@@ -145,6 +145,10 @@ export const PICO_H = String.raw`/* Silinx's library of the Raspberry Pi Pico (#
 /* the clocks Silinx's SystemInit sets: clk_sys and clk_peri 125 MHz (the PLL on the 12 MHz crystal) */
 extern uint32_t SystemCoreClock;
 
+/* the functions below that are only a few instructions: put where they are called, as the line that calls them for a
+   debugger (a breakpoint on gpio_put(...) or sleep_ms(...) stops there) */
+#define SILINX_INLINE static inline __attribute__((nodebug))
+
 /* GPIO */
 enum gpio_function { GPIO_FUNC_SPI = 1, GPIO_FUNC_UART = 2, GPIO_FUNC_I2C = 3, GPIO_FUNC_PWM = 4, GPIO_FUNC_SIO = 5, GPIO_FUNC_NULL = 0x1f };
 #define GPIO_OUT 1
@@ -152,22 +156,22 @@ enum gpio_function { GPIO_FUNC_SPI = 1, GPIO_FUNC_UART = 2, GPIO_FUNC_I2C = 3, G
 void gpio_set_function(unsigned gpio, enum gpio_function fn);
 void gpio_init(unsigned gpio);
 void gpio_set_pulls(unsigned gpio, bool up, bool down);
-static inline void gpio_pull_up(unsigned gpio) { gpio_set_pulls(gpio, true, false); }
-static inline void gpio_pull_down(unsigned gpio) { gpio_set_pulls(gpio, false, true); }
-static inline void gpio_disable_pulls(unsigned gpio) { gpio_set_pulls(gpio, false, false); }
-static inline void gpio_set_dir(unsigned gpio, bool out) { if (out) SIO_GPIO_OE_SET = 1u << gpio; else SIO_GPIO_OE_CLR = 1u << gpio; }
-static inline void gpio_put(unsigned gpio, bool value) { if (value) SIO_GPIO_OUT_SET = 1u << gpio; else SIO_GPIO_OUT_CLR = 1u << gpio; }
-static inline bool gpio_get(unsigned gpio) { return (SIO_GPIO_IN >> gpio) & 1u; }
-static inline void gpio_xor_mask(uint32_t mask) { SIO_GPIO_OUT_XOR = mask; }
-static inline void gpio_put_all(uint32_t value) { SIO_GPIO_OUT = value; }
-static inline uint32_t gpio_get_all(void) { return SIO_GPIO_IN; }
+SILINX_INLINE void gpio_pull_up(unsigned gpio) { gpio_set_pulls(gpio, true, false); }
+SILINX_INLINE void gpio_pull_down(unsigned gpio) { gpio_set_pulls(gpio, false, true); }
+SILINX_INLINE void gpio_disable_pulls(unsigned gpio) { gpio_set_pulls(gpio, false, false); }
+SILINX_INLINE void gpio_set_dir(unsigned gpio, bool out) { if (out) SIO_GPIO_OE_SET = 1u << gpio; else SIO_GPIO_OE_CLR = 1u << gpio; }
+SILINX_INLINE void gpio_put(unsigned gpio, bool value) { if (value) SIO_GPIO_OUT_SET = 1u << gpio; else SIO_GPIO_OUT_CLR = 1u << gpio; }
+SILINX_INLINE bool gpio_get(unsigned gpio) { return (SIO_GPIO_IN >> gpio) & 1u; }
+SILINX_INLINE void gpio_xor_mask(uint32_t mask) { SIO_GPIO_OUT_XOR = mask; }
+SILINX_INLINE void gpio_put_all(uint32_t value) { SIO_GPIO_OUT = value; }
+SILINX_INLINE uint32_t gpio_get_all(void) { return SIO_GPIO_IN; }
 
 /* the timer: microseconds since the start */
-static inline uint32_t time_us_32(void) { return TIMER_TIMERAWL; }
+SILINX_INLINE uint32_t time_us_32(void) { return TIMER_TIMERAWL; }
 uint64_t time_us_64(void);
 void busy_wait_us(uint64_t us);
-static inline void sleep_us(uint64_t us) { busy_wait_us(us); }
-static inline void sleep_ms(uint32_t ms) { busy_wait_us(1000ull * ms); }
+SILINX_INLINE void sleep_us(uint64_t us) { busy_wait_us(us); }
+SILINX_INLINE void sleep_ms(uint32_t ms) { busy_wait_us(1000ull * ms); }
 
 /* the UARTs: 8 data bits, no parity, 1 stop bit */
 typedef uart_hw_t uart_inst_t;
@@ -175,10 +179,10 @@ typedef uart_hw_t uart_inst_t;
 #define uart1 ((uart_inst_t *) UART1_BASE)
 unsigned uart_init(uart_inst_t *uart, unsigned baudrate);
 unsigned uart_set_baudrate(uart_inst_t *uart, unsigned baudrate);
-static inline bool uart_is_writable(uart_inst_t *uart) { return !(uart->fr & UART_FR_TXFF); }
-static inline bool uart_is_readable(uart_inst_t *uart) { return !(uart->fr & UART_FR_RXFE); }
-static inline void uart_putc_raw(uart_inst_t *uart, char c) { while (!uart_is_writable(uart)) { } uart->dr = (uint8_t) c; }
-static inline void uart_putc(uart_inst_t *uart, char c) { if (c == '\n') uart_putc_raw(uart, '\r'); uart_putc_raw(uart, c); }
+SILINX_INLINE bool uart_is_writable(uart_inst_t *uart) { return !(uart->fr & UART_FR_TXFF); }
+SILINX_INLINE bool uart_is_readable(uart_inst_t *uart) { return !(uart->fr & UART_FR_RXFE); }
+SILINX_INLINE void uart_putc_raw(uart_inst_t *uart, char c) { while (!uart_is_writable(uart)) { } uart->dr = (uint8_t) c; }
+SILINX_INLINE void uart_putc(uart_inst_t *uart, char c) { if (c == '\n') uart_putc_raw(uart, '\r'); uart_putc_raw(uart, c); }
 void uart_puts(uart_inst_t *uart, const char *s);
 char uart_getc(uart_inst_t *uart);
 void uart_tx_wait_blocking(uart_inst_t *uart);

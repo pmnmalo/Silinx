@@ -479,8 +479,12 @@ its `firmwares` `py` and `hex`, its `build` `rp2040` (`core/bench-doc.js`).
   FIFO, and a byte written with it full is lost, a warning once a UART. It has **no USB serial port**, so no console of its
   own: its `printf` is on UART0 (GP0, GP1, 115200 baud), read by a terminal or a device a cable joins there. A Pico W's
   C has no Wi-Fi: Check Bench and the run refuse its MQTT link, with the reason.
-- **Not yet** (#9231's next phases): breakpoints, its variables in the waves and one function's Try it (the editor of its C has no
-  Try it button, the MCP's `try_it` says so), its `.uf2` written on the RPI-RP2 drive by Silinx, a drawing's C (a drawing or a Library module it lists: "not made yet"), the Pico 2's RP2350 in C, the Pico SDK's other blocks (PWM, ADC, SPI, I²C).
+- **Its debugger** is an STM32's (Debugging, below: `core/stm32-debug.js`, its Build's ELF beside its `.hex`): the
+  breakpoint gutter on its `.c`, the steps, Pause, its call stack with the interrupts' handlers, its registers and its
+  SRAM; its globals of up to 4 bytes and its registers in the waves; the MCP's `simulate` the same. A line that calls one
+  of `pico.h`'s small functions (`gpio_put`, `sleep_ms`) takes a breakpoint of its own. A stop costs the program no time.
+- **SysTick wakes a WFI** here (rp2040js alone wakes the core for its other interrupts only).
+- **Not yet** (#9231's next phases): one function's Try it (the editor of its C has no Try it button, the MCP's `try_it` says so), its `.uf2` written on the RPI-RP2 drive by Silinx, a drawing's C (a drawing or a Library module it lists: "not made yet"), the Pico 2's RP2350 in C, the Pico SDK's other blocks (PWM, ADC, SPI, I²C).
 
 ### The ESP32
 
@@ -3759,6 +3763,10 @@ The bench's Try it:
   `.hex`'s (none for a source edited and not built since). The editor of the device's `.c` has the breakpoint gutter;
   Simulate Node stops at its lines, shows its registers, call stack and SRAM, and its globals in the waves; the MCP's
   `simulate` does the same (`debug`'s steps, its globals and registers in the VCD).
+- **A Raspberry Pi Pico's C** (#9231, `core/bench-sim-rp2040-c.js`): as an STM32's, by the same ELF reader and `ArmCalls`,
+  before each of rp2040js's instructions; an exception is taken there, so its handler's first line can stop. The build
+  makes each line a statement of the line table's (`-gno-key-instructions`) and gives `pico.h`'s inline functions no
+  debug information (`nodebug`): their instructions are the calling line's. Neither changes the machine code.
 - **A PIC24's C** (#7069, `core/pic24-c-debug.js`): XC16 compiles with `-g` (its `.hex` the same), and its Build keeps
   `out/<id>.elf` as the sketch's is kept (`build/nodes/<id>/firmware.elf.b64`, when it is XC16's ELF, elf32-pic30, its
   machine EM_DSPIC30F). XC16's ELF keeps a program word in 4 bytes (its 24 bits and a phantom byte) at its PC, and its

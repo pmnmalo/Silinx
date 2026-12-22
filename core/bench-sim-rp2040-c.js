@@ -6,6 +6,8 @@
 // as the program has it now. It has no USB serial port (its printf is on UART0, GP0 and GP1: a terminal's or another
 // device's by a cable), so it has no console of its own. Its UARTs' TX FIFOs fill (32 bytes, 1 without FIFOs), so that a
 // program that waits for room (uart_putc, printf) or for the end (uart_tx_wait_blocking) waits as on the board.
+// Its debugger is an STM32's (core/stm32-debug.js: its Build's ELF gives its C lines their addresses, its functions and
+// its globals; ArmCalls its stops, its steps and its call stack), here before rp2040js's instructions: run.
 //
 //   await loadRp2040([]);   // rp2040js and the bootrom
 //   const node = rp2040CContract({ board: 'pico', program: { name: 'pico/build/pico.hex', data: text } });
@@ -15,9 +17,14 @@ import { ContractNode } from './bench-contract.js';
 import { mcuBoard } from './bench-doc.js';
 import { Rp2040Node, loadUf2 } from './bench-sim-rp2040.js';
 import { rp2040HexUf2 } from './rp2040-compile.js';
+import { ArmCalls } from './stm32-debug.js';
+import { memoryRows } from './bench-debug.js';
 
 // the PL011's registers and bits used here
 const UARTDR = 0x00, UARTFR = 0x18, UARTCR = 0x30, UARTIMSC = 0x38;
+// its SRAM, and its registers in the waves, R0..R12, SP, LR (its xPSR after them)
+const SRAM_BASE = 0x20000000;
+const REG_NAMES = [...Array.from({ length: 13 }, (_, i) => `R${i}`), 'SP', 'LR'];
 const TXFE = 1 << 7, TXFF = 1 << 5, BUSY = 1 << 3, TXIC = 1 << 5;
 
 class Rp2040CNode extends Rp2040Node {
@@ -30,8 +37,12 @@ class Rp2040CNode extends Rp2040Node {
 
   // its .hex in the flash, checked as Program checks it (boot2 and its CRC, the flash's end)
   flashProgram(mcu, { program }) {
-    this.vars = [];
-    this.dbg = null;
+    // (its globals of up to 4 bytes and its debugger, its Build's ELF's: core/program-vars.js programDebug)
+    this.vars = program?.vars ?? [];
+    this.data = program?.debug?.data ?? [];
+    this.dbg = new ArmCalls(program);
+    this.onVar = this.onReg = this.hit = null;
+    this.entered = false;   // (an exception taken, its handler's first instruction not run yet)
     if (this.finished) return;
     const r = rp2040HexUf2(program.name, this.program);
     if (r.error) { this.finished = 'error'; this.log.push({ kind: 'error', time: 0, text: r.error }); return; }
@@ -40,6 +51,78 @@ class Rp2040CNode extends Rp2040Node {
 
   prepareSetup() { this.setup = ''; }
   openConsole() { this.stage = 'run'; }   // (none: no USB serial port)
+
+  // the program run instruction by instruction to t: a breakpoint or a step's end before one, never in a sleep;
+  // its call stack, its variables and its registers after each. An exception is taken here as executeInstruction would,
+  // just before its next instruction, so that its handler's first line can stop too, and once an instruction only.
+  run(t) {
+    const end = t / 1000, { mcu, dbg } = this, { clock, core } = mcu, r = core.registers;
+    if (this.finished || dbg.halted) return;
+    while (clock.nanos < end) {
+      const pc0 = this.pc, sp0 = r[13];
+      if (core.waiting) {
+        // (its sleep ended by an interrupt raised by an alarm: its handler entered in the tick)
+        clock.tick(Math.max(this.cycleNs, Math.min(clock.nextAlarm ? clock.nanosToNextAlarm : Infinity, end - clock.nanos)));
+        // (SysTick's too, for which rp2040js does not wake it)
+        if (core.waiting && core.interruptsUpdated && core.checkForInterrupts()) core.waiting = false;
+        if (!core.waiting && this.pc !== pc0) { dbg.after(pc0, sp0, this.pc, r[14], true); this.entered = true; }
+      } else {
+        if (!this.entered && core.interruptsUpdated && core.checkForInterrupts()) { dbg.after(pc0, sp0, this.pc, r[14], true); this.entered = true; }
+        const pc = this.pc, where = dbg.active ? dbg.check(pc) : null;
+        if (where) { dbg.halted = true; this.hit = { pc, t: this.time, ...where }; return; }
+        const sp = r[13], pending = this.entered && core.interruptsUpdated;
+        if (pending) core.interruptsUpdated = false;
+        this.entered = false;
+        const cycles = core.executeInstruction();
+        if (pending) core.interruptsUpdated = true;
+        if (this.pc !== pc) dbg.after(pc, sp, this.pc, r[14]);
+        clock.tick(cycles * this.cycleNs);
+      }
+      if (this.onVar) this.vars.forEach((v, i) => { const x = this.varValue(v); if (x !== this.varLast[i]) { this.varLast[i] = x; this.onVar(v.name, this.time, x); } });
+      if (this.onReg) this.regsNow().forEach((x, i) => { if (x !== this.regLast[i]) { this.regLast[i] = x; this.onReg?.(REG_NAMES[i] ?? 'xPSR', this.time, x); } });
+    }
+  }
+
+  // the address of its next instruction (a handler's from its vector has its Thumb bit)
+  get pc() { return (this.mcu.core.registers[15] & ~1) >>> 0; }
+
+  // a variable's value now: its bytes in the SRAM, little-endian
+  varValue(v) { let x = 0; for (let k = v.size - 1; k >= 0; k--) x = x * 256 + this.mcu.sram[v.addr - SRAM_BASE + k]; return x; }
+
+  /** Its variables' changes from now on (a Simulate run's waves): `on(name, t, value)` each, from its value now. */
+  watchVars(on) {
+    this.varLast = this.vars.map(v => this.varValue(v));
+    this.vars.forEach((v, i) => on(v.name, this.now, this.varLast[i]));
+    if (this.vars.length) this.onVar = on;
+  }
+
+  regsNow() { const c = this.mcu.core; return [...c.registers.subarray(0, 15), c.xPSR >>> 0]; }
+
+  /** Its registers in a Simulate run's waves: [name, width] each (its PC left out: it changes at every instruction). */
+  regNames() { return [...REG_NAMES, 'xPSR'].map(n => [n, 32]); }
+
+  /** Its registers' changes from now on: `on(name, t, value)` each, from its value now; none (null): no more. */
+  watchRegs(on) {
+    this.onReg = on;
+    if (!on) return;
+    this.regLast = this.regsNow();
+    this.regNames().forEach(([n], i) => on(n, this.now, this.regLast[i]));
+  }
+
+  /** Its registers now: R0..R12, SP, LR, PC, xPSR. */
+  registers() { const v = this.regsNow(); return { ...Object.fromEntries(REG_NAMES.map((n, i) => [n, v[i]])), PC: this.pc, xPSR: v[15] }; }
+
+  // (the scheduler's, core/bench-sim.js, as an STM32's: the stop since the last call; on, a step; Pause; whether it can be
+  // debugged, its ELF's lines read, and whether it is; its call stack and its SRAM's rows)
+  takeBreak() { const h = this.hit; this.hit = null; return h; }
+  resume(o = {}) { return this.dbg.resume(o, this.pc); }
+  pause() { this.dbg.pause(); }
+  debuggable() { return !this.finished && this.dbg.lineOf.size > 0; }
+  debugging() { return this.dbg.breaks.size > 0 || !!this.dbg.mode; }
+  debugState() {
+    const { sram, core } = this.mcu;
+    return { stack: this.dbg.stack(this.pc), memory: memoryRows(a => sram[a - SRAM_BASE], { labels: this.data, sp: core.registers[13] - 1, down: true, start: SRAM_BASE, end: SRAM_BASE + sram.length - 1 }) };
+  }
 
   // the bytes in a UART's TX FIFO now (`ends`: when each byte leaves the pin; the one leaving is in the shift register)
   txCount(s) {
