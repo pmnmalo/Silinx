@@ -91,9 +91,9 @@ test('#4760 renameModule: a failed move undone, "Nothing was changed"; an undo t
   };
   const plan = 'basys2/src/speed_ctrl.asm.json → basys2/src/pace.asm.json, basys2/src/speed_ctrl.vhd → basys2/src/pace.vhd';
   await assert.rejects(R.renameModule(failing({ undo: false }), 'u', 'speed_ctrl', 'pace', { to: 'basys2/src/pace.vhd' }),
-    { rename: true, message: `could not rename ${plan}: the disk is full. Nothing was changed.` });
+    { rename: true, message: `could not rename ${plan}: the disk is full\nNothing was changed: what was done before the error was taken back.` });
   assert.ok(fs.existsSync(path.join(P.projectDir('u'), 'basys2/src/speed_ctrl.asm.json')) && !fs.existsSync(path.join(P.projectDir('u'), 'basys2/src/pace.asm.json')));
   await assert.rejects(R.renameModule(failing({ undo: true }), 'u', 'speed_ctrl', 'pace', { to: 'basys2/src/pace.vhd' }),
-    { rename: true, message: `could not rename ${plan}: the disk is full. Moving the files back failed too: basys2/src/pace.asm.json (the disk is read-only) kept its new name; rename it back by hand.` });
+    { rename: true, message: `could not rename ${plan}: the disk is full\nWhat was done before the error could not all be taken back: basys2/src/pace.asm.json → basys2/src/speed_ctrl.asm.json (the disk is read-only).` });
   assert.ok(fs.existsSync(path.join(P.projectDir('u'), 'basys2/src/pace.asm.json')));
 });

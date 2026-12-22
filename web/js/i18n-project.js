@@ -90,6 +90,9 @@ export const PROJECT_PT_PATTERNS = [
   [/^Make Local Copy: (\w+) copied into (\S+) as (\w+) \((\S+)\)(?:; its instances there renamed \((.+?)\))?(?:; (\S+)'s top module is now (\w+))?\.$/, (m, mod, dev, copy, path, inst, d2, c2) => `Fazer Cópia Local: ${mod} copiado para ${dev} como ${copy} (${path})${inst ? `; as suas instâncias aí renomeadas (${inst})` : ''}${d2 ? `; o módulo de topo de ${d2} é agora ${c2}` : ''}.`],   // (a device that did not list it, #8230)
   // (a source refused where its device does not take it, #7863: core/source-guard.js; a project opened with one, left as it is)
   [/^(\S+): (an? .+?) is not a source of (.+?): (it takes .+?)( \(left as it is: move it( to the bench \(its row's Move to ▸ Bench\))?, or remove it from the project\))?$/, (m, f, k, d, takes, left, bench) => `${f}: ${kindPt(k)} não é uma fonte ${devicePt(d)}: ${takesPt(takes)}${left ? ` (deixado como está: mova-o${bench ? ' para a bancada (Mover para ▸ Bancada da sua linha)' : ''}, ou remova-o do projeto)` : ''}`],
+  // (a move or a rename that failed halfway, #9367: core/take-back.js)
+  [/^Nothing was changed: what was done before the error was taken back\.$/, 'Nada foi alterado: o que tinha sido feito antes do erro foi anulado.'],
+  [/^What was done before the error could not all be taken back: (.+)\.$/, 'Nem tudo o que tinha sido feito antes do erro pôde ser anulado: $1.'],
   [/^(\w+) is a Library module already \((\S+)\)$/, '$1 já é um módulo da Biblioteca ($2)'],
   [/^(\S+) already exists: the Library has a file of that name$/, '$1 já existe: a Biblioteca tem um ficheiro com esse nome'],
   [/^(\w+) is no Library module: its file is (\S+)$/, '$1 não é um módulo da Biblioteca: o seu ficheiro é $2'],

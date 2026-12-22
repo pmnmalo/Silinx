@@ -12,7 +12,7 @@
 // whose `submodules` names them; undefined, Implement in's, the module alone). Into a microcontroller a drawing alone (its code made in its
 // language). A row dragged with Option / Ctrl (#8047, copyModule): the module given to another place, duplicated there or
 // made a Library module the two places reference. The Design pane's Move to ▸ and a row dragged (web/js/library-moves-ui.js) and the MCP's move_module run it on
-// the store `P`: one command, one Undo in the interface. Isomorphic module (browser + Node).
+// the store `P`: one command, one Undo in the interface; one that fails halfway is taken back (core/take-back.js, #9367). Isomorphic module (browser + Node).
 import { projectModules, renameModule } from './rename-module.js';
 import { duplicateSource } from './duplicate-source.js';
 import { renameModuleInSource, renameModuleInSchematic } from './rename.js';
@@ -31,6 +31,7 @@ import { moveToLibrary, makeLocalCopy } from './library-moves.js';
 import { BENCH, LIBRARY, placeOfFile, placeText, devicesOf } from './module-places.js';
 import { nodeLangs } from './bench-layout.js';
 import { storeRefusal } from './source-guard.js';
+import { allOrNothing } from './take-back.js';
 
 const eq = (a, b) => String(a ?? '').toLowerCase() === String(b ?? '').toLowerCase();
 const base = (p) => String(p).split('/').pop();
@@ -107,7 +108,8 @@ async function editBench(P, name, fn) {
  * moved ([from, to]), message }; an Error (`inUse`: its users, when the place still uses it and no `keep` says what to do;
  * `submodules`: its sub-modules, when it goes into the Library and `submodules` is null) with nothing changed.
  */
-export async function moveModule(P, name, module, to, { keep = null, submodules } = {}) {
+export const moveModule = (P, name, module, to, opts) => allOrNothing(P, name, (p) => move(p, name, module, to, opts));
+async function move(P, name, module, to, { keep = null, submodules } = {}) {
   const pj = await P.readProject(name);
   const { tree, module: mod, hdl, drawing, tbs, from } = await moduleFiles(P, name, module);
   if (!from) throw fail(`no module '${module}' in the project`);
@@ -231,7 +233,8 @@ async function copyInto(P, name, { mod, from, to, src, dirs }) {
  * A Library module already: `as` moot, `to` given it by reference. Returns { module, to, moved ([from, to]), message }; an
  * Error with nothing changed.
  */
-export async function copyModule(P, name, module, to, { as = null, submodules } = {}) {
+export const copyModule = (P, name, module, to, opts) => allOrNothing(P, name, (p) => copy(p, name, module, to, opts));
+async function copy(P, name, module, to, { as = null, submodules } = {}) {
   const pj = await P.readProject(name);
   const { tree, module: mod, drawing, from } = await moduleFiles(P, name, module);
   if (!from) throw fail(`no module '${module}' in the project`);
