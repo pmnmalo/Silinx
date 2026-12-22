@@ -115,15 +115,16 @@ export function putProject(doc, json) {
 
 /** The whole project into the document: { project, files: { path: text } }; the files no longer in it removed; the
  *  drawings edited live (#3183) from their files, each one's change since `bases` (path -> text, kept up to date: the
- *  owner's, core/collab-model.js syncDrawings). */
-export function publishProject(doc, { project, files, owner = '', bases = new Map() }) {
+ *  owner's, core/collab-model.js syncDrawings). `unsaved`: the files whose text here has the owner's typing, not on the
+ *  disk yet (#9491): their text here kept. */
+export function publishProject(doc, { project, files, owner = '', bases = new Map(), unsaved = new Set() }) {
   files = Object.fromEntries(Object.entries(files).map(([p, t]) => [p, withoutSerials(p, t)]));   // (#8232)
   doc.transact(() => {
     const meta = doc.getMap('meta');
     if (meta.get('version') !== LAYOUT_VERSION) meta.set('version', LAYOUT_VERSION);
     if (meta.get('owner') !== owner) meta.set('owner', owner);
     putProject(doc, project);
-    for (const [p, t] of Object.entries(files)) putFile(doc, p, t);
+    for (const [p, t] of Object.entries(files)) if (!unsaved.has(p) || docFile(doc, p) === null) putFile(doc, p, t);
     for (const p of [...doc.getMap('files').keys()]) if (!Object.hasOwn(files, p) || !shareable(p, files[p])) dropFile(doc, p);
     syncDrawings(doc, Object.fromEntries(Object.entries(files).filter(([p, t]) => shareable(p, t))), bases);
   });

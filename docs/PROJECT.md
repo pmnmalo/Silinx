@@ -1010,6 +1010,12 @@ editor's goes unsaid: what cannot be merged is refused, or both are kept, and it
 - **The owner's save** (#9489): of a file an editor changed while the save was on its way, the shared text, with both
   changes, stays and is written. The folder read again meanwhile (told that it changed), or while an editor's change of a
   drawing is written, puts nothing older over it: it is read once more after the save.
+- **The owner's typing not saved yet** (#9491): the folder read again (another program wrote in it) leaves the shared
+  text of that file as it is, and puts the other files in. When it is that same file that the other program wrote, the
+  owner is asked which version to keep, as in a project not shared. What an editor writes while the owner is asked is
+  in the version kept, and merged into the one loaded from the disk; where both changed the same lines, the disk's is
+  loaded and the console says so.
+  An editor's change that is refused is undone all the same, with what the owner had not saved in that file.
 - **An edit of a text** replaces each part that differs on its own (`core/text-spans.js`): what another participant is
   typing between two of them stays.
 - **One value changed by two at the same moment** (#9379, `core/collab-both.js`): a drawing's lists (a bench's cables;

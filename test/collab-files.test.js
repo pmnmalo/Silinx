@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as Y from 'yjs';
-import { projectDoc, publishProject, docFile, docProject, watchDoc, FILE_MAX } from '../core/collab-doc.js';
+import { projectDoc, publishProject, putFile, docFile, docProject, watchDoc, FILE_MAX } from '../core/collab-doc.js';
 import { createFile, deleteFile, renameFile, setDescription, sourceChange, editorDescription, applyEdits, textEditable, editQueue, OWNER_FIELDS } from '../core/collab-files.js';
 
 const PROJECT = { name: 'traffic', version: 1, id: 'p-1', top: 'top', trusted: false, madeBy: 'editor', files: [{ path: 'src/top.vhd', lang: 'vhdl', role: 'design' }], constraints: 'src/top.ucf', device: { part: 'xc3s250e' } };
@@ -333,6 +333,27 @@ test('#9489 editQueue.own: a read of the disk that a save of the owner\'s overla
   assert.equal(reads, n);
   b(); await wait(30);
   assert.equal(reads, n + 1);
+});
+
+test('#9491 publishProject: a file with text of the owner\'s not saved yet keeps the document\'s; the other files published, one deleted from the disk gone', () => {
+  const owner = owned();
+  const typed = `-- typed by Ana\n${FILES['src/top.vhd']}`;
+  putFile(owner, 'src/top.vhd', typed);
+  const files = { ...FILES, 'src/new.vhd': '-- written outside\n', 'src/top.ucf': '# changed outside\n' };
+  const publish = (f, unsaved) => publishProject(owner, { project: { ...PROJECT, fileTree: Object.keys(f) }, files: f, owner: 'Ana', unsaved });
+  publish(files, new Set(['src/top.vhd']));
+  assert.equal(docFile(owner, 'src/top.vhd'), typed);
+  assert.equal(docFile(owner, 'src/new.vhd'), '-- written outside\n');
+  assert.equal(docFile(owner, 'src/top.ucf'), files['src/top.ucf']);
+  // one the document does not have yet: the disk's
+  publish({ ...files, 'src/more.vhd': '-- more\n' }, new Set(['src/more.vhd']));
+  assert.equal(docFile(owner, 'src/more.vhd'), '-- more\n');
+  // saved: the disk's again; deleted from the disk: gone, its text not saved the editor's to write again
+  publish(files, new Set());
+  assert.equal(docFile(owner, 'src/top.vhd'), FILES['src/top.vhd']);
+  const { 'src/top.vhd': _, ...rest } = files;
+  publish(rest, new Set(['src/top.vhd']));
+  assert.equal(docFile(owner, 'src/top.vhd'), null);
 });
 
 test('#4480 editQueue: an editor\'s change arriving while the disk is read again (the watcher\'s again()) is not published over: the read not published, the change written, the disk published after it', async () => {
