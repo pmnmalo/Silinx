@@ -491,7 +491,11 @@ class SeqFlow extends Flow {
     if (!v.init || v.static || slot.kind === 'mem') return;   // (a static is initialized once, at the reset; a memory holds its values)
     if (slot.kind === 'array') {
       if (v.init.kind !== 'init') this.error(v.loc, `'${v.name}': an array is initialized with { … }`);
-      v.init.items.forEach((x, k) => { if (k < slot.elems.length) slot.elems[k] = this.mux(g, this.conv(this.expr(x, g), slot.t).id, slot.elems[k], slot.t); });
+      // (the elements with no value given: 0 at each call, as C, not what the last call left in their registers, #9389)
+      slot.elems = slot.elems.map((old, k) => {
+        const x = v.init.items[k];
+        return this.mux(g, x ? this.conv(this.expr(x, g), slot.t).id : this.g.const(0n, slot.t), old, slot.t);
+      });
       return;
     }
     slot.val = this.mux(g, this.conv(this.expr(v.init, g), slot.t).id, slot.val, slot.t);

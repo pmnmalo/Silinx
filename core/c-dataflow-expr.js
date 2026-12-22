@@ -7,6 +7,7 @@ import { BOOL, INT, typeOf, promote, binaryType, compareType, shiftType, unaryTy
 import { constValue } from './c-check.js';
 import { operandOf } from './c-mul-split.js';
 
+const SIZE_T = Object.freeze({ w: 64, s: false, ap: false });   // (sizeof's, #9390)
 const NOT_COMB = '(a sequential module: not supported yet, #1526)';
 const OPS = { '+': 'add', '-': 'sub', '*': 'mul', '&': 'and', '|': 'or', '^': 'xor' };
 const CMP = { '==': 'eq', '!=': 'ne', '<': 'lt', '<=': 'le', '>': 'gt', '>=': 'ge' };
@@ -57,7 +58,7 @@ export const exprMethods = {
           n *= Number(k?.id !== undefined ? this.g.k(k.id) : k ?? 1);
         }
         const t = ty?.kind === 'ptr' && !ty.ref ? { w: 64 } : ty ? typeOf(ty.kind === 'ptr' ? ty.to : ty) : this.expr(e.e, g).t;
-        return this.v(this.g.const(Math.ceil((t?.w || 32) / 8) * n, INT), INT);
+        return this.v(this.g.const(Math.ceil((t?.w || 32) / 8) * n, SIZE_T), SIZE_T);
       }
       case 'member': this.error(e.loc, `'.${e.name}' is a member function: call it`); break;
       default: this.error(e.loc, `this expression is not supported in a combinational module yet`);
