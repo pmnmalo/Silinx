@@ -113,15 +113,23 @@ test('Generate Programming File alone: the routed design\'s .rbf of an earlier P
 });
 
 test('the Cyclone V\'s warnings and errors: a port with no pin, nextpnr\'s own warnings; a part out of Mistral\'s data, no nextpnr, nextpnr\'s error, no routing data', { timeout: 300000 }, async () => {
-  // (led[1] with no pin; nextpnr's warning passed on)
-  const a = memoryIo(PINS.replace('set_location_assignment PIN_AA1 -to led[1]\n', ''), mockNextpnr({ warn: ['unknown IO standard'] }));
+  // (nextpnr's warning passed on)
+  const a = memoryIo(PINS, mockNextpnr({ warn: ['unknown IO standard'] }));
   assert.ok((await runFlow(SPEC, a.io)).ok);
-  assert.deepEqual(warnings(a.log), ['WARNING:Place - the port led[1] has no pin (set_location_assignment in the QSF): nextpnr places it anywhere.', 'WARNING:Place - unknown IO standard']);
+  assert.deepEqual(warnings(a.log), ['WARNING:Place - unknown IO standard']);
   // (the DE1-SoC's model: the sx120f's data)
   const s = memoryIo(PINS);
   assert.ok((await runFlow({ ...SPEC, device: '5csema5', pkg: 'f31', speed: 'c6' }, s.io)).ok);
   assert.deepEqual([s.np.calls[0].args[1], Object.keys(s.np.calls[0].files).filter(f => f.endsWith('.bin'))], ['5CSEMA5F31C6', ['sx120f-r.bin']]);
   const fail = async (spec, io) => { const r = await runFlow({ ...SPEC, ...spec, steps: ['synth', 'translate', 'par'] }, io); assert.equal(r.ok, false); return r.error; };
+  // (#9652: a port with no pin an error said before nextpnr runs, every such port named, and no warning that it is placed anywhere)
+  for (const [qsf, e] of [[PINS.replace('set_location_assignment PIN_AA1 -to led[1]\n', ''), 'the port led[1] has no pin'],
+    [PINS.replace(/set_location_assignment \S+ -to led.*\n/g, ''), 'the ports led[0], led[1] have no pin'], [null, 'the ports clk, led[0], led[1] have no pin']]) {
+    const m = memoryIo(qsf);
+    assert.equal(await fail({}, m.io), `nextpnr-mistral places no port itself: ${e}`);
+    assert.deepEqual([m.np.calls.length, warnings(m.log)], [0, []]);
+    assert.ok(m.log.some(l => l.includes('Give each port its pin in the QSF (set_location_assignment PIN_<pin> -to <port>, or I/O Pin Planning), a port the design does not use too, or remove it from the top.')), m.log.join('\n'));
+  }
   assert.match(await fail({ device: '5cgxfc7' }, memoryIo(PINS).io), /^5cgxfc7: not a Cyclone V part of nextpnr-mistral here/);
   const no = memoryIo(PINS);
   delete no.io.nextpnr.cyclone5;
