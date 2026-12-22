@@ -1443,7 +1443,11 @@ wrapper and a block design would, with no block design. It holds:
 - the map's slave;
 - the student's module: its ports named as the registers are wired to them (an rw or wo register, or a strobe, to an
   input of its width; an ro register from an output), its `clk` gets FCLK_CLK0 unless it is on a board's pin, and its
-  other ports are the board's.
+  other ports are the board's;
+- the PS's GPIO lines over EMIO given to the generator (#9245, `emio`: a line 0–63 and its direction), each a port of the top,
+  `emio_<line>`: an output is EMIOGPIOO's bit; an input is EMIOGPIOI's, the lines with no input low, an output's too; a
+  pin both ways is driven while EMIOGPIOTN's bit is high, and read back. With EMIO lines the register map may be
+  missing: the top then has no bridge and no slave. No device setting gives the lines yet.
 A register the module has no port for, or the wrong direction or width, is said. It is compiled, elaborated and
 simulated against stand-ins of the PS7. Vivado's build with the real PS7 is #5985.
 
@@ -3200,6 +3204,12 @@ clock of the Cortex-A9 (1.5 ns at 666.7 MHz). The PS is as Silinx's ps7_init set
 - its UART: a byte written to the FIFO is sent at the baud BRGR and BDIV make (10 bits a byte, 8N1), each with its
   time; SR says TXFULL while 64 bytes wait and TXEMPTY once all are sent;
 - GPIO bank 0 (MIO 0–31): DATA_0, the masked writes, DIRM_0 and OEN_0; an output pin's changes, each with its time;
+- GPIO banks 2 and 3 (#9245), the 64 lines over EMIO to the PL (bank 2 lines 0–31, bank 3 lines 32–63): DATA, DATA_RO, the
+  masked writes, DIRM and OEN, 0 at reset, at the addresses of UG585's register pages. As UG585's EMIO Signals says, an output
+  is its DATA whatever its OEN is, its enable (EMIOGPIOTN) is DIRM and OEN, and DATA_RO reads the PL's inputs, never the
+  outputs. DATA reads what was written, as UG585 says of banks 0 and 1 (GPIO Control of Device Pins), whose registers it says
+  these share. The sources differ on the inputs: Xilinx's bare-metal driver (XGpioPs) reads DATA_RO, Linux's reads DATA
+  on the Zynq, saying DATA_RO could not be read; not checked on a board (#5985). The lines are not joined to the PL's simulation yet: the inputs read 0;
 - M_AXI_GP0's window, 0x40000000 to 0x7FFFFFFF: the PL's registers.
 
 Any other address stops the run, and the address is said.

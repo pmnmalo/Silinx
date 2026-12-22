@@ -70,11 +70,30 @@ test('#4689 the PS in the scheduler: uart-zynq\'s hello on a terminal, the bytes
   assert.deepEqual(again.term.received, a.term.received);
 });
 
+test('#9245 a program on GPIO banks 2 and 3 with no EMIO line set, in the scheduler: it runs on; its registers keep what it writes, its inputs read 0', async () => {
+  // (both banks driven, every register read back: 0 returned when each is as UG585 says, else the number of the one that is not)
+  const src = `#include <stdint.h>
+#define REG(a) (*(volatile uint32_t *)(0xE000A000 + (a)))
+int main(void) {
+  for (int b = 2; b < 4; b++) {
+    uint32_t data = 0x40 + 4 * b, ro = 0x60 + 4 * b, dirm = 0x204 + 0x40 * b, oen = 0x208 + 0x40 * b, lsw = 8 * b;
+    if (REG(data) || REG(ro) || REG(dirm) || REG(oen)) return 10 * b + 1;
+    REG(dirm) = 0xF0u; REG(oen) = 0x30u; REG(data) = 0xA5A5A5A5u; REG(lsw) = 0xFF000011u;
+    if (REG(data) != 0xA5A5A511u) return 10 * b + 2;
+    if (REG(dirm) != 0xF0u || REG(oen) != 0x30u) return 10 * b + 3;
+    if (REG(ro) != 0u) return 10 * b + 4;
+  }
+  return 0;
+}`;
+  const r = await run(src, 1e8, { terminal: false });
+  assert.deepEqual([r.ps.finished, r.sim.log.map((m) => [m.node, m.kind, m.text])], [null, [['zybo_ps', 'info', 'its program returned 0']]]);
+});
+
 test('#4689 the PS\'s program\'s end and errors: returned (info), an address with no register (error, the node stopped), not a .c', async () => {
   const ret = await run('int main(void) { return 3; }', 1e8, { terminal: false });
   assert.deepEqual(ret.sim.log.map((m) => [m.node, m.kind, m.text]), [['zybo_ps', 'info', 'its program returned 3']]);
   const bad = await run('#include <stdint.h>\nint main(void) { return (int)*(volatile uint32_t *)0xF8000100; }', 1e8, { terminal: false });
-  assert.deepEqual([bad.ps.finished, bad.sim.log.map((m) => [m.kind, m.text])], ['error', [['error', 'its program: the program reads 0xF8000100, where the PS\'s model has no register (its UART1, GPIO bank 0 and M_AXI_GP0\'s window 0x40000000 to 0x7FFFFFFF are simulated)']]]);
+  assert.deepEqual([bad.ps.finished, bad.sim.log.map((m) => [m.kind, m.text])], ['error', [['error', 'its program: the program reads 0xF8000100, where the PS\'s model has no register (its UART1, GPIO banks 0, 2 and 3 and M_AXI_GP0\'s window 0x40000000 to 0x7FFFFFFF are simulated)']]]);
   const syntax = await run('int main(void) { return }', 1e8, { terminal: false });
   assert.equal(syntax.ps.finished, 'error');
   assert.match(syntax.sim.log[0].text, /^its program: line 1: /);

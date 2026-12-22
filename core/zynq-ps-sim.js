@@ -8,13 +8,17 @@
 //     TXFULL while 64 bytes wait, TXEMPTY once all are sent, RXEMPTY always (nothing received);
 //   - GPIO bank 0 (MIO 0-31): DATA_0, MASK_DATA_0_LSW / MSW, DIRM_0, OEN_0; an output pin's changes (DIRM and OEN set),
 //     each with its time; DATA_0_RO the pins as driven;
+//   - GPIO banks 2 and 3 (#9245): the 64 lines over EMIO to the PL (bank 2 the lines 0-31, bank 3 32-63), the same
+//     registers, each 0 at reset (UG585's register pages gpio DATA_2 … OEN_3). As UG585's EMIO Signals says, an output
+//     (DIRM set) is its DATA whatever its OEN is, its enable, EMIOGPIOTN, is DIRM & OEN, and DATA_2_RO / DATA_3_RO read
+//     the PL's inputs, not the outputs: `emio` gives them (emio.read(bank, t), 32 lines), low with none;
 //   - M_AXI_GP0's window, 0x40000000 to 0x7FFFFFFF: the PL's registers, each read and write given to `pl` (pl.read(off,
 //     t), pl.write(off, value, t): the PL's simulation, part 5c) or, with none, kept (a read the last value written);
 //   - any other address: the run stops there, said (its address, that the PS's model has no register there).
 // Isomorphic ES module, no DOM.
 //
 //   const r = runPs(source, { ps: nodePs(n), file: 'zybo/ps/main.c', untilNs: 1e6 });
-//   r -> { ok, error, output, uart: { baud, bytes: [{ byte, t, end }] }, gpio: [{ mio, value, t }],
+//   r -> { ok, error, output, uart: { baud, bytes: [{ byte, t, end }] }, gpio: [{ mio, value, t }], emio: [{ line, value, oe, t }],
 //          pl: [{ op, off, value, t }], steps, time }   (times in ps)
 import { simulateC, Stop } from './c-interp.js';
 import { ps7Init } from './zynq-ps7.js';
@@ -26,13 +30,15 @@ const hex = (a) => `0x${a.toString(16).toUpperCase().padStart(8, '0')}`;
 
 /** The PS's registers as the program sees them, at the times its steps make (cyclePs: one step, in ps); the hooks of
  *  simulateC's mmio (read, write). */
-export function psModel(ps, { pl = null } = {}) {
+export function psModel(ps, { pl = null, emio = null } = {}) {
   const clocks = ps7Init(ps).clocks;
   const cyclePs = 1e12 / clocks.cpu, uartBase = UART_BASE[ps.uart.id];
   // (the UART's registers at their reset values: CR 0x128, BRGR 0x28B, BDIV 15)
   const u = { cr: 0x128, mr: 0, brgr: 0x28b, bdiv: 15, bytes: [] };
   const g = { out: 0, dirm: 0, oen: 0, driven: 0 };
-  const m = { cyclePs, uart: u, gpio: [], pl: [], plRegs: new Map(), error: null };
+  // (GPIO banks 2 and 3, over EMIO: DATA, DIRM, OEN; the lines and enables as last given to the PL)
+  const banks = [2, 3].map((id) => ({ id, out: 0, dirm: 0, oen: 0, o: 0, tn: 0 }));
+  const m = { cyclePs, uart: u, gpio: [], emio: [], pl: [], plRegs: new Map(), error: null };
   const now = (steps) => Math.round(steps * cyclePs);
   m.baud = () => clocks.uart / (u.brgr * (u.bdiv + 1));
   // (the bytes go out one after another, their times increasing: those not started yet at t are the last ones, at most
@@ -47,8 +53,16 @@ export function psModel(ps, { pl = null } = {}) {
     }
     g.driven = v;
   };
+  const driveEmio = (b, t) => {
+    const o = (b.out & b.dirm) >>> 0, tn = (b.dirm & b.oen) >>> 0, diff = (o ^ b.o) | (tn ^ b.tn);
+    for (let i = 0; i < 32; i++) if ((diff >>> i) & 1) m.emio.push({ line: (b.id - 2) * 32 + i, value: (o >>> i) & 1, oe: (tn >>> i) & 1, t });
+    b.o = o; b.tn = tn;
+  };
+  // banks 2 and 3's registers by their address: [the bank, its register]
+  const emioRegs = new Map(banks.flatMap((b) => [['lsw', 8 * b.id], ['msw', 8 * b.id + 4], ['out', 0x40 + 4 * b.id], ['ro', 0x60 + 4 * b.id],
+    ['dirm', 0x204 + 0x40 * b.id], ['oen', 0x208 + 0x40 * b.id]].map(([name, off]) => [GPIO_BASE + off, [b, name]])));
   const stop = (addr, what, steps) => {
-    m.error = { message: `the program ${what} ${hex(addr)}, where the PS's model has no register (its UART${ps.uart.id}, GPIO bank 0 and M_AXI_GP0's window ${hex(GP0_BASE)} to ${hex(GP0_END - 1)} are simulated)`, t: now(steps) };
+    m.error = { message: `the program ${what} ${hex(addr)}, where the PS's model has no register (its UART${ps.uart.id}, GPIO banks 0, 2 and 3 and M_AXI_GP0's window ${hex(GP0_BASE)} to ${hex(GP0_END - 1)} are simulated)`, t: now(steps) };
     throw new Stop(m.error.message);
   };
   m.read = (addr, bytes, steps) => {
@@ -68,6 +82,9 @@ export function psModel(ps, { pl = null } = {}) {
         default: return 0n;
       }
     }
+    const e = emioRegs.get(addr);
+    // (a MASK_DATA's low half the data's, its mask written only)
+    if (e) return BigInt(e[1] === 'ro' ? (emio?.read(e[0].id, t) ?? 0) >>> 0 : e[1] === 'lsw' ? e[0].out & 0xffff : e[1] === 'msw' ? e[0].out >>> 16 : e[0][e[1]]);
     switch (addr) {
       case GPIO_BASE + 0x40: return BigInt(g.out);
       case GPIO_BASE + 0x60: return BigInt(g.driven);
@@ -100,8 +117,17 @@ export function psModel(ps, { pl = null } = {}) {
         default: return;
       }
     }
-    // (GPIO bank 0: MASK_DATA_0_LSW / MSW write the bits their mask leaves clear)
+    // (MASK_DATA_n_LSW / MSW write the bits their mask leaves clear)
     const half = (old) => ((old & (v >>> 16)) | (v & 0xffff & ~(v >>> 16))) & 0xffff;
+    const e = emioRegs.get(addr);
+    if (e) {
+      const [b, name] = e;
+      if (name === 'lsw') b.out = ((b.out & 0xffff0000) | half(b.out & 0xffff)) >>> 0;
+      else if (name === 'msw') b.out = ((half(b.out >>> 16) << 16) | (b.out & 0xffff)) >>> 0;
+      else if (name !== 'ro') b[name] = v;   // (DATA_n_RO: a read only one)
+      driveEmio(b, t);
+      return;
+    }
     switch (addr) {
       case GPIO_BASE + 0x40: g.out = v; break;
       case GPIO_BASE + 0x00: g.out = ((g.out & 0xffff0000) | half(g.out & 0xffff)) >>> 0; break;
@@ -116,12 +142,12 @@ export function psModel(ps, { pl = null } = {}) {
 }
 
 /** The program `source` run on PS `ps` (a board's, nodePs(n)) up to `untilNs` of its time, or until it returns or stops. */
-export function runPs(source, { ps, file = 'main.c', untilNs = 1e6, pl = null, maxSteps = 50_000_000 } = {}) {
-  const m = psModel(ps, { pl });
+export function runPs(source, { ps, file = 'main.c', untilNs = 1e6, pl = null, emio = null, maxSteps = 50_000_000 } = {}) {
+  const m = psModel(ps, { pl, emio });
   const until = untilNs * 1000;
   const clock = { every: 1000, fn: (steps) => { if (steps * m.cyclePs >= until) throw new Stop('its time'); } };
   const r = simulateC(source, { file, program: true, mmio: m, clock, maxSteps });
   const error = m.error ? { line: null, col: null, message: m.error.message } : r.error ?? (r.ok ? null : r.diagnostics.find((d) => d.severity === 'error') ?? null);
-  return { ok: r.ok && !m.error, error, diagnostics: r.diagnostics, output: r.output, uart: { baud: m.baud(), bytes: m.uart.bytes }, gpio: m.gpio, pl: m.pl,
+  return { ok: r.ok && !m.error, error, diagnostics: r.diagnostics, output: r.output, uart: { baud: m.baud(), bytes: m.uart.bytes }, gpio: m.gpio, emio: m.emio, pl: m.pl,
     steps: r.steps, time: Math.round(r.steps * m.cyclePs) };
 }
