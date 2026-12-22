@@ -63,10 +63,10 @@ uiTest('usability: bench: Check Bench of uart-avr: the Uno\'s 5 V TX on the FPGA
   const s = new BenchSession(page, env, { file: FILE, title: 'bench: uart-avr\'s Check Bench' });
   const b = benchRunActions(page, s.a);
   await s.start();
-  await s.act('Open Project…', { name: 'UsabAvrChk' }, () => s.a.open('UsabAvrChk'), { lines: ['Project "UsabAvrChk" opened (on its bench: uno, fpga).'] });
+  const opened = await s.act('Open Project…', { name: 'UsabAvrChk' }, () => s.a.open('UsabAvrChk'), { lines: ['Project "UsabAvrChk" opened (on its bench: uno, fpga).'] });
   let said;
   await s.act('Check Bench', {}, async () => { said = await b.checkBench('UsabAvrChk'); }, {
-    changes: false, lines: null, warnings: [LEVEL],
+    want: { ...had(opened), active: opened.active }, lines: null, warnings: [LEVEL],   // (the project as it was: the Warnings tab alone changed)
     expect: async () => same(said, await s.trs(['Started : "Check Bench" of bench.circ.json.', `WARNING: ${LEVEL_SAID}`, 'Process "Check Bench" completed successfully with 1 warning(s)']), 'Check Bench\'s lines'),
   });
 }, { timeout: 200000 });

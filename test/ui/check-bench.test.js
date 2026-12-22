@@ -21,7 +21,7 @@ const check = (page, { cut = false } = {}) => page.eval(async (f, del) => {
   const n = document.querySelectorAll('#console-log .ln').length;
   if (del) {
     window.Silinx.active.circuitEditor.select({ kind: 'cable', id: 'serial' });
-    document.querySelector('.doc:not([hidden]) .circuit-editor').dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true }));
+    await window.Silinx.active.circuitEditor.deleteSelection();
     if (window.Silinx.active.circuitEditor.getModel().cables?.length) throw new Error('the cable is still there');
   }
   await checkBench(f);
