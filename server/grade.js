@@ -141,7 +141,9 @@ export function expandSubmissions(paths) {
  *  files only (its folder, its packages' and `read`'s: the routing graph of the synthesis tests' device when it is
  *  the user's, built from their ISE, and nextpnr's chip database downloaded for it), writing none. Nothing else of the user's folders: the process never looks for
  *  what it needs (a lookup of a folder it may not read is refused, as an error), it is given (synthesisStatus, server/grade-tools.js). `worker`: it may start a Worker (an ESP32's or a micro:bit's MicroPython,
- *  #7894), which reads no more than it does. */
+ *  #7894), which reads no more than it does while it is started with no execArgv of its own: one given an execArgv, an
+ *  empty one too, has none of the process's permissions (server/esp32-spawn.js gives none; the program itself cannot start
+ *  one, core/micropython-guard.js keeping JavaScript from it). */
 export function processFlags(memoryMb, { read = [], worker = false } = {}) {
   const flags = [`--max-old-space-size=${Math.max(32, Math.round(memoryMb))}`];
   if (process.allowedNodeEnvironmentFlags.has('--permission')) {
