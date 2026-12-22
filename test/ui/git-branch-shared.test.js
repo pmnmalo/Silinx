@@ -3,7 +3,7 @@
 // example. Its state diagram and its timer open at both: a switch to Rui's branch, one back to main and a merge show the
 // branch's content at the owner's, at the editor's and on the disk, with no question; the editor's next line reaches both.
 // An editor's line is not lost: written before a switch, the switch is refused; arriving during one (the owner's read of the
-// file held), it is kept. No warnings; the exact errors.
+// file held), it is kept, and so is what the branch brought (#9516). No warnings; the exact errors.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -131,14 +131,17 @@ uiTest('#9468 a project shared live: its owner\'s Switch Branch… and Merge Bra
     }, TIMER);
     await command(page, 'main', 'Switch Branch', 'Switch', 'first');
     await page.waitFor(() => window.__read.got(), [], { what: 'the timer read again', timeout: 30000 });
-    await type(ep, '-- during');
+    // (at the file's end, away from what the branch changes)
+    await ep.eval((f) => { const d = window.SilinxApp.S.docs.find((x) => x.path === f && x.editor); d.editor.setValue(`${d.editor.getValue()}-- during\n`); }, TIMER);
     await until(async () => (await text(page)).includes('-- during'), 'the line at the owner\'s');
     await page.eval(() => window.__read.end());
-    // (known bug #9516: the older text is written with the line, over what the branch brought, the owner asked or not by the
-    // moment: here, that the line is kept)
-    await until(async () => (await lineAt('-- during')).every(Boolean), 'the line at both and on the disk');
-    await sleep(1500);
-    assert.deepEqual(await lineAt('-- during'), [true, true, true], 'the line kept');
+    // both kept, the line and what the branch brought, at both and on the disk (#9516), nothing asked:
+    // the owner typed nothing
+    const want = `${sh(repo, 'show', `first:${TIMER}`)}-- during\n`;
+    const texts = async () => [await text(page), await text(ep), await readWs(env, NAME, TIMER)];
+    await until(async () => (await texts()).every((t) => t === want), 'the line and the branch\'s text at both and on the disk').catch(async (e) => { throw new Error(`${e.message}: ${JSON.stringify((await texts()).map((t) => [CARS.exec(t)?.[1], t.includes('-- during'), t.includes('-- after')]))}`); });
+    await everywhere(MAIN, 'the first branch');
+    assert.deepEqual(await texts(), [want, want, want], 'the line and the branch\'s text kept');
     assert.deepEqual([await errors(page), await errors(ep)], [['ERROR: the project has 1 change(s) not committed'], []], 'no warnings, the refused switch\'s error');
   } finally { await ep.close?.(); }
 }, { timeout: 240000 });

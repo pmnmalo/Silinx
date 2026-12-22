@@ -29,6 +29,7 @@ import { liveRelay } from './mcp-relay.js';
 import { SITE_URL } from '../core/design-link.js';
 import { writeFrom } from '../core/collab-write.js';
 import { convertedLine, sameEncoding } from '../core/file-bytes.js';
+import { changedMeanwhile } from '../core/text-tag.js';
 import { liveDrawing, drawingText, sameDrawing, drawingModel, drawingPathsOf, pruneDrawing, revertDrawing, withView, viewFields, drawingKind } from '../core/collab-model.js';
 import { wireStyleOf } from '../core/wire-style.js';
 import { checkDrawing } from './mcp-check.js';
@@ -117,8 +118,12 @@ async function untrustShared(name) {
 }
 // an editor's text written over a file of the shared project, in the encoding the file has (#9375, as the store's writes);
 // one that had to become UTF-8, said
-async function writeText(name, path, text, warn) {
+async function writeText(name, path, text, warn, { ifMatch = null } = {}) {
   const file = P.safeJoin(P.projectDir(name), path);
+  if (ifMatch) {   // (#9516: over the text read only)
+    const changed = changedMeanwhile(path, await P.readFile(name, path).catch(() => null), ifMatch);
+    if (changed) throw Object.assign(new Error(changed), { status: 412 });
+  }
   const { data, converted } = sameEncoding(text, await fsp.readFile(file).catch(() => null));
   await P.writeAtomic(file, data);   // (#3183: a reader never sees it half-written)
   if (converted) warn(convertedLine(path, converted));
@@ -126,7 +131,7 @@ async function writeText(name, path, text, warn) {
 function ownerWrites(name, doc, owner, warn, bases, late) {
   const store = {
     read: async () => ({ json: await P.readProject(name), fileTree: await P.fileTree(name) }),
-    write: (path, text) => writeText(name, path, text, warn),
+    write: (path, text, opts) => writeText(name, path, text, warn, opts),
     remove: path => P.deleteFile(name, path, { trash: true }),
     saveJson: json => P.writeProject(name, json),
     untrust: () => untrustShared(name),

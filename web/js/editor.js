@@ -530,7 +530,7 @@ export function createEditor(container, { text = '', lang = 'verilog', path = ''
     /** Read-only or editable again (setValue still writes it: the HDL generated from a drawing, #1176). */
     setReadOnly: v => view.dispatch({ effects: readOnliness.reconfigure(EditorState.readOnly.of(!!v)) }),
     readOnly: ro,
-    markClean: () => { cleanDoc = view.state.doc; },
+    markClean: (text = null) => { cleanDoc = text === null ? view.state.doc : view.state.toText(text); },   // (text: its file's, not the editor's, #9516)
     isClean: () => view.state.doc.eq(cleanDoc),
     cleanText: () => cleanDoc.toString(),   // (its file's text as last read or saved, #9328)
     destroy() { offLang(); tip.remove(); hideLintTip(); nav.close(); view.destroy(); },

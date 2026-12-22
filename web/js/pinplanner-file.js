@@ -22,7 +22,7 @@ export function followPinFile({ doc, file, text, reload }) {
   addEventListener('silinx:doc-saved', onSaved);
   return {
     openText: () => { const ed = editorOf(); if (ed) doc.had = ed.cleanText(); return ed?.getValue() ?? null; },   // (doc.had: its file's text, #9329)
-    doc: { fileOf: file, fileText: { getValue: text, setValue: t => { doc.had = t; reload(t); }, markClean: () => {} } },
+    doc: { fileOf: file, fileText: { getValue: text, setValue: t => { doc.had = t; reload(t); }, markClean: (t = null) => { if (t !== null) doc.had = t; } } },
     destroy: () => removeEventListener('silinx:doc-saved', onSaved),
   };
 }

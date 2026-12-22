@@ -112,3 +112,54 @@ uiTest('#9491 the same file written by another program while the owner has text 
     assert.equal(pt, `${A}: o que os editores do projeto partilhado escreveram entretanto, nos mesmos sítios, não está na versão carregada do disco.`);
   }, `WARNING: Follow a shared project: ${A}: not shown: binary content (a NUL byte) in a text file.`);
 });
+
+// the owner's reads of A that have `mark` in them held until end() (a slow disk or line)
+const hold = (page, mark) => page.eval((p, m) => {
+  const was = window.fetch;
+  let end, got = false;
+  const ended = new Promise(r => { end = r; });
+  window.__read = { got: () => got, end: () => { window.fetch = was; end(); } };
+  window.fetch = async (u, o) => {
+    const r = await was(u, o);
+    if ((o?.method || 'GET') === 'GET' && String(u?.url ?? u).includes(`/file?path=${encodeURIComponent(p)}`) && (await r.clone().text()).includes(m)) { got = true; await ended; }
+    return r;
+  };
+}, A, mark);
+
+uiTest('#9516 an editor\'s line that comes while the owner\'s page reads what another program wrote in the same file: both kept, in the documents and on the disk, nothing asked', E, async (page) => {
+  await shared(page, 'Pulled', async (ep) => {
+    let want = hdl('one');
+    for (const n of [1, 2]) {
+      await hold(page, `-- pulled ${n}`);
+      await outside('Pulled', A, `${want}-- pulled ${n}\n`);
+      await page.waitFor(() => window.__read.got(), [], { what: 'the file read again', timeout: 30000 });
+      await type(ep, 5, `  -- Rui ${n}\n`);
+      await page.waitFor(t => window.Silinx.active.editor.getValue().includes(t), [`-- Rui ${n}`], { what: 'Rui\'s line at Ana\'s' });
+      await page.eval(() => window.__read.end());
+      const lines = want.split('\n');
+      lines.splice(5, 0, `  -- Rui ${n}`);
+      want = `${lines.join('\n')}-- pulled ${n}\n`;
+      await same(page, ep, 'Pulled', want, `both (${n})`);
+      assert.equal(await page.eval(() => !!document.querySelector('.dlg-overlay')), false, 'nothing asked: Ana typed nothing');
+    }
+    assert.deepEqual(await warnings(page), []);
+    // both in the same line: the owner asked, the other program's text on the disk until the answer; then the same everywhere
+    for (const answer of ['Load from Disk', 'Keep the Editor\'s']) {
+      const theirs = `-- pulled 3\n${want}`, mine = `-- Rui 3\n${want}`;
+      await hold(page, '-- pulled 3');
+      await outside('Pulled', A, theirs);
+      await page.waitFor(() => window.__read.got(), [], { what: 'the file read again', timeout: 30000 });
+      await type(ep, 0, '-- Rui 3\n');
+      await page.waitFor(() => window.Silinx.active.editor.getValue().includes('-- Rui 3'), [], { what: 'Rui\'s line at Ana\'s' });
+      await page.eval(() => window.__read.end());
+      assert.equal(await page.waitDialog('File Changed on Disk'), 'File Changed on Disk');
+      assert.equal(await readWs(env, 'Pulled', A), theirs);
+      await page.dialogButton(answer);
+      await page.waitNoDialog();
+      await same(page, ep, 'Pulled', answer === 'Load from Disk' ? theirs : mine, answer);
+      await outside('Pulled', A, want);
+      await same(page, ep, 'Pulled', want, 'as before');
+    }
+    assert.deepEqual(await warnings(page), [`WARNING: ${A}: what the editors of the shared project wrote meanwhile, in the same places, is not in the version loaded from the disk.`]);
+  });
+});

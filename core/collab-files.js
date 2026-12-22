@@ -10,11 +10,13 @@
 //   applyEdits(doc, { changes, project }, store, opts) -> { written, removed, project, undone, refused }
 // What the owner never takes: a new file over one of its folder's that is not shared (too large, unreadable), a change of
 // a file an editor does not change as text (a drawing's generated HDL, a drawing edited live), what the gate refuses.
-import { sharedPath, editablePath, docFile, putFile, dropFile, putProject, gateEdit, isShared, noteShared, FILE_MAX } from './collab-doc.js';
+import { sharedPath, editablePath, docFile, putFile, dropFile, putProject, gateEdit, isShared, noteShared, noteDisk, FILE_MAX } from './collab-doc.js';
 import { liveDrawing } from './collab-kinds.js';
 import { addToProject, removeFromProject } from './project-entries.js';
 import { drawingModel, putDrawing } from './collab-model.js';
+import { textTag } from './text-tag.js';
 import { foldName } from './fold-name.js';
+import { overDisk, withDisk } from './collab-disk.js';
 
 const fail = m => new Error(m);
 
@@ -137,13 +139,20 @@ async function renameOnDisk(doc, [from, to], tree, store, gated) {
     if (d?.generatedFile === from) linked.push([path, d]);
   }
   // (the editor's text before the move: the new path never holds another)
-  if (!linked.length && await store.text(from) !== gated) await store.write(from, gated);
+  if (!linked.length) {
+    // (#9516: what another program wrote in it meanwhile kept too)
+    const now = await store.text(from), text = withDisk(doc, from, gated, now);
+    if (text === null) throw fail(`another program changed the same lines of ${from}`);
+    if (text !== gated) { gated = gateEdit(to, text); putFile(doc, to, gated); }
+    if (now !== gated) await store.write(from, gated, { ifMatch: textTag(now) });
+  }
   await store.rename(from, to);
   for (const [path, d] of linked) {
     const live = liveDrawing(path) ? drawingModel(doc, path) : null;
     if (live) { putDrawing(doc, path, { ...live.model, generatedFile: to }, { base: live.model }); await store.drawing(path); }
     else await store.write(path, JSON.stringify({ ...d, generatedFile: to }, null, /\.(asm|tt|bool|fsm|regs)\.json$/i.test(path) ? 2 : 1));
   }
+  return gated;
 }
 
 /** An editor's changes the owner received (core/collab-doc.js watchDoc's: { changes, project, description }), written to its disk:
@@ -155,7 +164,8 @@ async function renameOnDisk(doc, [from, to], tree, store, gated) {
  *  it is written; a file deleted (the caller's remove: into the .trash where there is one); the description as
  *  editorDescription takes it. Returns { written, removed, project (written), undone (paths: what was not taken, the
  *  caller publishes the project again from the disk), gone (when there are: paths changed that the disk no longer has: published again
- *  too, core/collab-late.js putting the change where the file is now), refused (the gate refused one) }. */
+ *  too, core/collab-late.js putting the change where the file is now), apart (when there are: the files made of the changes in
+ *  the same lines as another program's, core/collab-disk.js), held (when there are: left to the owner's choice), refused (the gate refused one) }. */
 export async function applyEdits(doc, { changes = [], renames = [], project = false, description = null }, store, { generated = new Set(), warn = () => {}, wrote = () => {} } = {}) {
   const out = { written: [], removed: [], project: false, undone: [], refused: false };
   let disk = await store.read();
@@ -168,10 +178,11 @@ export async function applyEdits(doc, { changes = [], renames = [], project = fa
     if (onDisk.has(from) && !isShared(doc, from)) { out.undone.push(from, to); changes = changes.filter(c => c.path !== from && c.path !== to); continue; }
     if (typeof text !== 'string' || !onDisk.has(from) || [...onDisk].some(f => foldName(f) === foldName(to))) continue;
     try {
-      const gated = gateEdit(to, text);
+      let gated = gateEdit(to, text);
       await store.untrust();
-      await store.alone(() => renameOnDisk(doc, [from, to], [...onDisk].filter(f => f !== from), store, gated));
+      gated = await store.alone(() => renameOnDisk(doc, [from, to], [...onDisk].filter(f => f !== from), store, gated));
       noteShared(doc, to);
+      noteDisk(doc, to, gated);
       dropFile(doc, from);   // (no longer shared)
       wrote(to, gated);
       out.written.push(to);
@@ -180,7 +191,8 @@ export async function applyEdits(doc, { changes = [], renames = [], project = fa
     changes = changes.filter(c => c.path !== from && c.path !== to);
   }
   // (a new file and a changed one first, the deleted ones after: a rename the gate refuses keeps its old file)
-  for (const c of changes.filter(x => x.kind !== 'deleted')) {
+  const toWrite = changes.filter(x => x.kind !== 'deleted');
+  for (const c of toWrite) {
     const text = docFile(doc, c.path);
     if (typeof text !== 'string') continue;   // (deleted since: its own change)
     // (#6240: a new file another spelling of one on the disk, src/COUNTER.vhd of src/counter.vhd, is that file to a
@@ -192,6 +204,17 @@ export async function applyEdits(doc, { changes = [], renames = [], project = fa
       ? !onDisk.has(c.path) && (!same || (textEditable(doc, same, generated) && (docFile(doc, same) !== null || deleted.has(same))))
       : onDisk.has(c.path) && textEditable(doc, c.path, generated);
     if (!ok) { (c.kind === 'changed' && !onDisk.has(c.path) && textEditable(doc, c.path, generated) ? (out.gone ||= []) : out.undone).push(c.path); continue; }
+    // (#9516: a file of the disk that another program changed, Git's pull, and the document has not yet: never written over)
+    if (c.kind === 'changed' && store.text) {
+      try {
+        const r = await overDisk(doc, path, store, { warn, has: p => onDisk.has(p) || docFile(doc, p) !== null });
+        if (r.gone) (out.gone ||= []).push(path);
+        else if (r.held) (out.held ||= []).push(path);
+        else if (r.apart) { (out.apart ||= []).push(r.apart); toWrite.push({ path: r.apart, kind: 'created' }); wrote(path, r.text); }
+        else { out.written.push(path); noteShared(doc, path); wrote(path, r.text); }
+      } catch (e) { warn(`${path}: an editor's change not written: ${e.reason || e.message}`); out.refused = true; }
+      continue;
+    }
     let gated;
     try { gated = gateEdit(path, text); } catch (e) { warn(`${c.path}: an editor's change not written: ${e.reason || e.message}`); out.refused = true; continue; }
     try {
@@ -199,6 +222,7 @@ export async function applyEdits(doc, { changes = [], renames = [], project = fa
       await store.write(path, gated);
       out.written.push(path);
       noteShared(doc, path);
+      noteDisk(doc, path, gated);
       wrote(path, gated);
       if (same) kept.add(same);
     } catch (e) { warn(`${c.path}: an editor's change not written: ${e.message}`); out.refused = true; }

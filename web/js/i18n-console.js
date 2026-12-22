@@ -199,6 +199,7 @@ export const CONSOLE_PT_PATTERNS = [
   // (an editor's change that came after its file was renamed or deleted, #9376: core/collab-late.js)
   [/^(\S.*): an editor's change made before it was renamed is in (.+)\.$/, '$1: a alteração de um editor feita antes de mudar de nome está em $2.'],
   [/^(\S.*): an editor's change made before it was renamed, of what (.+) changed too, is kept in (.+)\.$/, '$1: a alteração de um editor feita antes de mudar de nome, do que $2 também mudou, fica guardada em $3.'],
+  [/^(\S.*): an editor's change, in the same lines as another program's, is kept in (.+)\.$/, '$1: a alteração de um editor, nas mesmas linhas que a de outro programa, fica guardada em $2.'],
   [/^(\S.*): an editor's change made before it was deleted is kept in (.+)\.$/, '$1: a alteração de um editor feita antes de ser apagado fica guardada em $2.'],
   [/^(\S.*): an editor's change made before it was (renamed|deleted) could not be kept\.$/, (m, p, how) => `${p}: a alteração de um editor feita antes de ${how === 'renamed' ? 'mudar de nome' : 'ser apagado'} não pôde ser guardada.`],
   // (only a file the owner shares is deleted by an editor: core/collab-files.js)
