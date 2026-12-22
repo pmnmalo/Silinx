@@ -124,6 +124,18 @@ test('clone: the project untrusted, its silinx.json the repository\'s (no change
   assert.equal(fs.existsSync(path.join(ws, 'gates', '.git', 'silinx-trust.json')), false);
 });
 
+// #9470 regression: the page's status, read by itself, took .git/index.lock to write the index's times again: a commit or a merge
+// chosen meanwhile was refused (Unable to create '…/index.lock': File exists)
+test('#9470 status takes no lock: the index left as it is, a file\'s time alone changed', async () => {
+  const index = path.join(ws, 'gates', '.git', 'index'), f = path.join(ws, 'gates', 'silinx.json');
+  const files = (await G.gitStatus('gates')).files, was = fs.readFileSync(index);
+  fs.utimesSync(f, new Date(2020, 0, 1), new Date(2020, 0, 1));
+  assert.deepEqual((await G.gitStatus('gates')).files, files);
+  assert.ok(fs.readFileSync(index).equals(was), 'the index not written');
+  sh(path.join(ws, 'gates'), 'status', '--porcelain');
+  assert.ok(!fs.readFileSync(index).equals(was), 'git\'s own status writes it: what the test looks for');
+});
+
 test('push rejected (GitHub has commits this project has not), pull merges them; a conflict pulls nothing', async () => {
   const bare = bareWith('team', gates);
   await G.gitClone({ url: bare, name: 'team' });

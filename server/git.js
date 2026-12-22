@@ -52,9 +52,10 @@ const noHooksDir = async () => {
 };
 
 // the environment: the server's, without what would point git at another repository, with no prompt, in English (the
-// messages are recognised), never looking for a repository above the workspace
+// messages are recognised), never looking for a repository above the workspace; a status the page reads by itself taking no
+// lock a command chosen meanwhile would be refused for (#9470)
 function gitEnv() {
-  const env = { ...process.env, GIT_TERMINAL_PROMPT: '0', LC_ALL: 'C', LANGUAGE: 'C' };
+  const env = { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_OPTIONAL_LOCKS: '0', LC_ALL: 'C', LANGUAGE: 'C' };
   for (const k of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_COMMON_DIR', 'GIT_NAMESPACE', 'GIT_OBJECT_DIRECTORY', 'GIT_ALTERNATE_OBJECT_DIRECTORIES']) delete env[k];
   let ws = P.workspaceDir();
   try { ws = fs.realpathSync.native(ws); } catch { /* not made yet */ }   // (a Windows short name expanded, as git does)
