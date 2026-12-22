@@ -122,6 +122,14 @@ export function reexported(text) {
   return [...String(text).matchAll(/^\s*export\s+(?:\*(?:\s+as\s+\w+)?|\{[^}]*\})\s+from\s+['"]([^'"]+)['"]/gm)].map(m => m[1]);
 }
 
+/** The modules a module's text wraps, as written: an exported function of one line that only calls a name it imports from it
+ *  (export const pcfDiagnostics = (text, ports, opts) => constraintsDiagnostics('pcf', …), #9472). */
+export function wrapped(text) {
+  const calls = new Set([...String(text).matchAll(/^export const \w+ = (?:async )?(?:\(.*?\)|\w+) => \(?(\w+)\(/gm)].map(m => m[1]));
+  return [...String(text).matchAll(/^import\s*\{([^}]*)\}\s*from\s*['"]([^'"]+)['"]/gm)]
+    .filter(m => m[1].split(',').some(n => calls.has(n.trim().split(/\s+as\s+/).pop()))).map(m => m[2]);
+}
+
 /** How many importers up a changed module no test imports is followed (#3544): the deepest today is 3
  *  (packages/silinx-hdl/src/native-gowin.js, 2026-11-12). */
 export const UNTESTED_DEPTH = 4;
@@ -377,6 +385,9 @@ export function relatedTests(files, changed, { hubs = HUBS } = {}) {
   // importers count as changed for their tests, followed up to the modules the tests import
   const reexports = (g, f) => again[g].includes(f) || (reexportsOnly(files[g]) && deps[g].includes(f));
   const touched = new Set([...ch, ...untestedReach(files, deps, ch, f => isUnit(f) || isHelper(f), inTests, reexports)]);
+  // a page module that wraps a changed one's function counts as changed for the unit tests that import it (#9472:
+  // web/js/constraints-format.js of core/constraints-check.js); not a hub
+  for (const f of Object.keys(files)) if (f.startsWith('web/js/') && !hub(f) && deps[f].some(d => ch.has(d)) && wrapped(files[f]).some(s => ch.has(resolve(f, s)))) touched.add(f);
   // a helper of the tests that imports a changed file (or changed itself) counts as changed for its tests
   const base = new Set(touched);
   for (const f of Object.keys(files)) if (isHelper(f) && deps[f].some(d => base.has(d))) touched.add(f);
