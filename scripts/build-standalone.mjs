@@ -297,10 +297,10 @@ html = html.replace(/<link rel="stylesheet" href="([^"]+)">/g, (m, href) => {
 });
 // (the app's module, replaced by its bundle below)
 const APP_TAG = '<script type="module" src="/js/app.js"></script>';
-html = inlineScripts(html, src => {
-  const file = src.startsWith('/vendor/elk/') ? `node_modules/elkjs/lib/${src.slice(12)}` : `web${src}`;
-  return `<script>${safeJs(rd(file))}</script>`;
-}, { keep: [APP_TAG] });
+html = inlineScripts(html, src => `<script>${safeJs(rd(`web${src}`))}</script>`, { keep: [APP_TAG] });
+// (ELK, which the page loads at its first use, web/js/elk.js, inlined here: the single file has no server to ask, #9577)
+if (!html.includes(APP_TAG)) throw new Error(`web/index.html: no ${APP_TAG}`);
+html = html.replace(APP_TAG, () => `<script>${safeJs(rd('node_modules/elkjs/lib/elk.bundled.js'))}</script>\n${APP_TAG}`);
 // the editor's modules are in the bundle (esbuild resolves them in node_modules): no import map
 html = html.replace(/<!-- the editor \(CodeMirror 6[\s\S]*?<script type="importmap">[\s\S]*?<\/script>\n/, '');
 if (html.includes('importmap')) throw new Error('web/index.html: the import map was not removed');

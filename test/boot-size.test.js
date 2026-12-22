@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { bootSize, eagerSize, why } from '../scripts/boot-size.mjs';
+import { bootSize, eagerSize, pageScripts, why } from '../scripts/boot-size.mjs';
 
 // on 2026-11-28, after the toolchain's step lists left its index (#6056), the System's code (#6059), the HDL editor (#6063)
 // and the Explorer 16/32's pins their own data module (#6117): 706 modules, 3,752 KiB minified (main had 940 and 4,933)
@@ -42,12 +42,25 @@ const size = bootSize();
 
 test('#5093 start-up within its budget: the static closure of app.js and the eager bundle', async () => {
   const r = await size;
-  const kib = Math.round(r.eagerBytes / 1024);
+  // (index.html's own scripts too, #9577: they load with every start as the modules do)
+  const kib = Math.round((r.eagerBytes + r.scripts.reduce((n, s) => n + s.bytes, 0)) / 1024);
   assert.ok(r.modules <= BUDGET.modules, `app.js's static closure: ${r.modules} modules, over the budget of ${BUDGET.modules} (node scripts/boot-size.mjs --top 30)`);
   assert.ok(kib <= BUDGET.eagerKiB, `the eager bundle: ${kib} KiB, over the budget of ${BUDGET.eagerKiB} KiB (node scripts/boot-size.mjs --top 30)`);
   // (the measure itself: the eager part a share of the whole, gzipped smaller, the chunks counted)
   assert.ok(r.modules > 100 && r.eagerBytes < r.totalBytes && r.eagerGzip < r.eagerBytes / 2);
   assert.ok(r.eagerChunks >= 1 && r.eagerChunks < r.chunks);
+});
+
+test('#9577 ELK, 1.6 MB, loads at its first use, not at start-up: no script of index.html\'s own but the app\'s module, and one put back is counted', async (t) => {
+  const r = await size;
+  assert.deepEqual(r.scripts, []);
+  assert.equal(why(r.graph, 'web/js/elk.js'), null, `web/js/elk.js loads at start-up: ${why(r.graph, 'web/js/elk.js')?.join(' → ')}`);
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'boot-scripts-'));
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+  const write = (rel, text) => { fs.mkdirSync(path.dirname(path.join(tmp, rel)), { recursive: true }); fs.writeFileSync(path.join(tmp, rel), text); };
+  write('node_modules/elkjs/lib/elk.bundled.js', 'x'.repeat(5000)); write('web/js/own.js', 'own');
+  write('web/index.html', '<!-- <script src="/js/gone.js"></script> -->\n<script src="/vendor/elk/elk.bundled.js"></script>\n<script defer src=\'/js/own.js\'></script>\n<script>1</script>\n<script type="module" src="/js/app.js"></script>');
+  assert.deepEqual(pageScripts({ root: tmp }), [{ src: '/vendor/elk/elk.bundled.js', bytes: 5000 }, { src: '/js/own.js', bytes: 3 }]);
 });
 
 // (#8443) the split bundle's eager chunks measured 3,731,786 or 3,731,800 bytes on one commit, one build in three the

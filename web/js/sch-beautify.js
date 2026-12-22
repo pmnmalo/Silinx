@@ -3,8 +3,8 @@
 //   Rearrange Wires      the wires drawn again (core/schbeautify.js), the symbols, markers and net names where they are:
 //                        the whole sheet's, or with a selection its wires and the wires of its symbols and markers
 //   Rearrange Schematic  the whole sheet laid out again (#1506, core/schbeautify-sheet.js: the inputs on the left, the
-//                        outputs on the right, the symbols moved by the flow of the signals, with ELK's layout when the
-//                        page has it), then its wires drawn again
+//                        outputs on the right, the symbols moved by the flow of the signals, with ELK's layout, loaded at its
+//                        first use: elk.js), then its wires drawn again
 import { beautifyWires, selectionWires, wiresNote } from '/core/schbeautify.js';
 import { beautifySheet, sheetNote } from '/core/schbeautify-sheet.js';
 
@@ -33,8 +33,7 @@ export function mountSchBeautify(ctx) {
     busy = true;
     try {
       const before = snapshot(), d = JSON.parse(before);
-      const elk = globalThis.ELK ? new globalThis.ELK() : null;
-      const r = await beautifySheet(d, { modules: modules(), layout: elk ? g => elk.layout(g) : undefined });
+      const r = await beautifySheet(d, { modules: modules(), layout: await (await import('./elk.js')).elkLayout() });
       if (snapshot() !== before) return;
       edit(() => { for (const k of ['symbols', 'ports', 'wires', 'labels', 'sheet']) doc()[k] = d[k]; }, { keepProps: true });
       if (!r.sheet) { flash(sheetNote(r)); return; }

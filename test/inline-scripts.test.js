@@ -26,11 +26,11 @@ test('#5343 inlineScripts: a tag with a src of another form fails the build; the
   assert.equal(inlineScripts(`${APP}\n<script src="/a.js"></script>`, inline, { keep: [APP] }), `${APP}\n<script>/* /a.js */</script>`);
 });
 
-test('#5343 inlineScripts on web/index.html: its external script inlined (elkjs; the build\'s channel script gone, #9159), the app module kept, no src left but its', () => {
+test('#5343 inlineScripts on web/index.html: no external script left to inline (the build\'s channel script gone, #9159; elkjs loaded at its first use, #9577), the app module kept', () => {
   const html = fs.readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
   const seen = [];
   const out = inlineScripts(html, src => { seen.push(src); return '<script></script>'; }, { keep: [APP] });
-  assert.deepEqual(seen, ['/vendor/elk/elk.bundled.js']);
+  assert.deepEqual(seen, []);
   assert.deepEqual(out.match(/<script\b[^>]*\bsrc\s*=[^>]*>/gi), ['<script type="module" src="/js/app.js">']);
 });
 
