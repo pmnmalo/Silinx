@@ -22,6 +22,7 @@ import { nodePs } from './zynq-ps-clocks.js';
 import { mqttRefusal, isRp2040C } from './bench-plan.js';
 import { psPlPlan } from './bench-ps-pl.js';
 import { usbSerialPlan, usbSimNode } from './bench-usb-serial.js';
+import { realPlan } from './bench-real.js';
 import { nodeKind, nodeKindOf, createNode, psNodeId } from './bench-kinds.js';
 import { circuitNodePins, circuitLatency } from './bench-circuit.js';
 
@@ -60,6 +61,8 @@ export { psNodeId } from './bench-kinds.js';   // (a Zynq FPGA node's PS, a node
 function endOf(sys, end) {
   const e = linkEnd(end), n = e && sys.nodes.find(x => x.id === e.node), f = n?.interfaces.find(x => x.name === e.iface);
   if (!f) return null;
+  // (a real board's, #9248: its serial port's)
+  if (n.real && f.kind === 'uart') return { n, f, tx: 'tx', rx: 'rx' };
   // (a Zynq's PS UART: its PS's node's TX and RX, #4689)
   if (f.ps && n.kind === 'fpga') return n.ps && nodePs(n) ? { n: { id: psNodeId(n.id), kind: 'ps' }, f, tx: 'tx', rx: 'rx' } : { n, f };
   // (an FPGA's bus bit led<0>, as the UCF writes it: the scheduler's led[0], #5213)
@@ -84,14 +87,17 @@ const FIRMWARE_OF = { pic24: 'firmware: a .hex of the project (XC16\'s)', rp2040
  * latency }], idle: [{ node, pin, value, held }] (held: a GPIO
  * input held at 0, its link cut, #5581), usb: [usbSerialOf's] (a board's USB serial port, core/bench-usb-serial.js, #5885), ps: [{ id, node, program, pl }] (a Zynq FPGA node's PS and its program, #4689;
  * pl: its PS–PL registers, { regs, fclkHz }, when its map is read, `psMaps`: { id: its psMap's register map }, its
- * registers' wires the plan's, core/bench-ps-pl.js), errors: [text] }
+ * registers' wires the plan's, core/bench-ps-pl.js), real: [{ id, link, baud, frame, unjoined: [pin] }] (a real board,
+ * core/bench-real.js, #9248; unjoined: its pins a circuit wires, which do not reach it), errors: [text] }
  * (`ports`: { module: [{ name, dir, width }] }; `circuits`: { id: its circuit, read }). An error: the System cannot be
  * simulated (a node with no module, no clock, no firmware, no circuit; a circuit's board that names no node).
  */
 export function systemPlan(sys, { ports = {}, circuits = {}, psMaps = {} } = {}) {
   const errors = [], wires = [], idle = [], mirrors = [], outs = new Map();
-  const fpga = [], circ = [], ps = [];
+  const fpga = [], circ = [], ps = [], real = [];
   for (const n of sys.nodes) {
+    // (a real board, #9248: nothing of it compiled nor read)
+    if (n.real) { const r = realPlan(sys, n); if (r.error) errors.push(r.error); else real.push({ ...r, unjoined: [] }); continue; }
     if (n.kind === 'fpga') {
       // (its PS, a Zynq board's with a program, #4689)
       if (n.ps && nodePs(n)) ps.push({ id: psNodeId(n.id), node: n.id, program: n.ps });
@@ -163,6 +169,9 @@ export function systemPlan(sys, { ports = {}, circuits = {}, psMaps = {} } = {})
     // (its wires' latency: an SPI part's, a sixteenth of its SCK, #5384)
     const lat = circuitLatency(n, circuits[n.id]), latency = lat.latency == null ? {} : { latency: lat.latency, said: lat.said };
     const clocks = [];
+    // (a real board's pins, #9248: only its serial port is on the bench)
+    for (const q of r.pins) real.find(x => x.id === q.node)?.unjoined.push(q.pin);
+    r.pins = r.pins.filter(q => !real.some(x => x.id === q.node));
     for (const q of r.pins) {
       const name = `${n.id}_${q.part}_${q.pin}`;
       // (a board's own control on its design's input, #8971: its clock's ticks at its period, else the level the board
@@ -201,7 +210,7 @@ export function systemPlan(sys, { ports = {}, circuits = {}, psMaps = {} } = {})
   // (a GPIO input whose link's other node does not run: held at 0, #5581: core/bench-alone.js's `held`)
   for (const end of sys.held ?? []) for (const pin of endOf(sys, end)?.pins ?? []) idle.push({ node: linkEnd(end).node, pin, value: 0, held: true });
   for (const f of fpga) f.pins = [...outs.get(f.id)];
-  return { fpga, circuits: circ, wires, idle, mirrors, ps, usb, errors };
+  return { fpga, circuits: circ, wires, idle, mirrors, ps, usb, real, errors };
 }
 
 /** The frames of the plan's UART wires ({ name: '8N1' }), for linkTraffic. */
@@ -209,13 +218,14 @@ export const wireFrames = wires => Object.fromEntries(wires.filter(w => w.kind =
 
 /**
  * The scheduler's system of a plan: { sim, terminals: Map(id → TerminalNode), wires }. fpga: { id: { model, pins } }
- * (compiledNodeModel's, its pins the plan's); firmware: { id: { name, data } } (a microcontroller's .hex text or .elf bytes).
+ * (compiledNodeModel's, its pins the plan's); firmware: { id: { name, data } } (a microcontroller's .hex text or .elf bytes);
+ * real: { id: channel } (each real board's, core/bench-real.js), clock: their RealTimeClock (a test's own).
  */
-export function buildSystem(sys, plan, { fpga = {}, firmware = {} } = {}) {
+export function buildSystem(sys, plan, { fpga = {}, firmware = {}, real = {}, clock = null } = {}) {
   if (plan.errors.length) throw new Error(plan.errors[0]);
   const sim = new SystemSim();
   const terminals = new Map(), made = new Map();
-  const ctx = { sys, plan, fpga, firmware };
+  const ctx = { sys, plan, fpga, firmware, real, clock };
   // (each node by its kind, core/bench-kinds.js, #6189: an unknown kind or board an error; a microcontroller's terminal
   // its console's, `<id>.repl`, an RP2040's and an ESP32's, #5494, #5495; a broker's its traffic's, #5500)
   for (const n of sys.nodes) {
@@ -248,5 +258,6 @@ export function buildSystem(sys, plan, { fpga = {}, firmware = {} } = {}) {
     a.setPin = (pin, value) => { set(pin, value); if (pin === m.pin) c.setPin(m.name, value); };
   }
   for (const { node, pin, value } of plan.idle) sim.nodes.get(node).setPin(pin, value);
+  for (const r of plan.real ?? []) if (r.unjoined.length) sim.log.push({ node: r.id, kind: 'warning', time: 0, text: `a real board, only its serial port is on the bench: its ${r.unjoined.join(', ')} in the circuit ${r.unjoined.length > 1 ? 'are' : 'is'} left out` });
   return { sim, terminals, wires: plan.wires };
 }

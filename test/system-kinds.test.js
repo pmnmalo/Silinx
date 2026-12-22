@@ -14,6 +14,7 @@ import { AdapterNode, contractProblems, fidelityProblem } from '../core/bench-co
 import { NODE_KINDS, MCU_BOARDS } from '../core/bench-doc.js';
 import { loadAvr8js, CYCLE_PS } from '../core/bench-sim-avr.js';
 import { TerminalNode } from '../core/bench-sim-terminal.js';
+import { EXTERNAL_REFUSAL } from '../core/bench-realtime.js';
 import { PARTS } from '../core/circuit-parts.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { intelHex, echoProgram } from './avr-asm.mjs';
@@ -56,7 +57,7 @@ const sys = (nodes, links = []) => ({ nodes, links });
 test('#6183 every node kind of the document and every microcontroller architecture has its kind; ids unique', () => {
   const ids = NODE_KIND_LIST.map(k => k.id);
   assert.equal(new Set(ids).size, ids.length);
-  assert.deepEqual(ids, ['fpga', 'mcu:avr', 'mcu:pic24', 'mcu:stm32', 'mcu:msp430', 'mcu:rp2040', 'mcu:esp32', 'mcu:rp2350', 'mcu:nrf52', 'circuit', 'broker', 'terminal', 'design', 'zynq-ps', 'usb-terminal']);
+  assert.deepEqual(ids, ['fpga', 'mcu:avr', 'mcu:pic24', 'mcu:stm32', 'mcu:msp430', 'mcu:rp2040', 'mcu:esp32', 'mcu:rp2350', 'mcu:nrf52', 'circuit', 'broker', 'terminal', 'design', 'zynq-ps', 'usb-terminal', 'real']);
   for (const kind of NODE_KINDS) assert.ok(NODE_KIND_LIST.some(k => !k.run && k.kind === kind), kind);
   for (const b of MCU_BOARDS) assert.equal(nodeKindOf({ id: 'm', kind: 'mcu', board: b.id }).id, `mcu:${b.arch}`, b.id);
   for (const k of NODE_KIND_LIST) {
@@ -66,6 +67,8 @@ test('#6183 every node kind of the document and every microcontroller architectu
   assert.equal(nodeKind('mcu:esp32').saves, ESP32_REFUSAL);
   assert.equal(nodeKind('mcu:nrf52').saves, MICROBIT_REFUSAL);
   assert.equal(nodeKind('zynq-ps').saves, PS_REFUSAL);
+  assert.equal(nodeKind('real').saves, EXTERNAL_REFUSAL);
+  assert.equal(nodeKindOf({ id: 'm', kind: 'mcu', board: 'arduino-uno', real: true }).id, 'real');
   assert.equal(nodeKind('nope'), null);
 });
 

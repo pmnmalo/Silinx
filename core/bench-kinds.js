@@ -42,6 +42,7 @@ import { nodePs } from './zynq-ps-clocks.js';
 import { BrokerNode } from './bench-mqtt.js';
 import { TerminalNode, TERMINAL_FIDELITY } from './bench-sim-terminal.js';
 import { CircuitNode, CIRCUIT_FIDELITY } from './bench-sim-circuit.js';
+import { EXTERNAL_REFUSAL, RealTimeClock, externalContract } from './bench-realtime.js';
 
 // (why the Pico 2's firmware could not be read, its node behavioural then, #7038)
 let rp2350Unread = null;
@@ -226,6 +227,17 @@ export const NODE_KIND_LIST = [
       return { node, terminal: terminalView(node) };
     },
   },
+  {
+    // (a device set to real, #9248: its board on a serial port, core/bench-real.js; the run's one wall clock)
+    id: 'real', run: true, saves: EXTERNAL_REFUSAL,
+    create(n, ctx) {
+      const channel = ctx.real?.[n.id], p = ctx.plan.real.find(x => x.id === n.id);
+      if (!channel) throw new Error(`${n.id}: its real board is not connected`);
+      const node = externalContract({ baud: p.baud, frame: p.frame, volts: vio(n), channel, clock: ctx.clock ??= new RealTimeClock() });
+      channel.join?.(node.engine);
+      return { node, terminal: null };
+    },
+  },
 ];
 
 const BY_ID = new Map(NODE_KIND_LIST.map(k => [k.id, k]));
@@ -235,6 +247,7 @@ export const nodeKind = id => BY_ID.get(id) ?? null;
 
 /** A System document node's kind (NODE_KIND_LIST's): an error for a kind or a microcontroller's architecture of none. */
 export function nodeKindOf(n) {
+  if (n?.real) return NODE_KIND_LIST.find(k => k.id === 'real');
   const docKinds = NODE_KIND_LIST.filter(k => !k.run && k.kind === n?.kind);
   if (!docKinds.length) throw new Error(`${n?.id}: a node of no kind Silinx knows ('${n?.kind}')`);
   if (!docKinds.some(k => k.arch)) return docKinds[0];

@@ -9,6 +9,7 @@ import { partDef, partDefOf } from './circuit-parts.js';
 import { boardNodeId } from './bench-circuit.js';
 import { withCableLinks, withoutBareBenches } from './circuit-cables.js';
 import { isNodePart } from './bench-doc.js';
+import { DEVICE_CLASSES } from './device-classes.js';
 
 /** The kinds of node that are ticked to run; a terminal runs with the nodes it is linked to. */
 export const RUN_KINDS = ['fpga', 'mcu', 'circuit', 'design'];
@@ -134,6 +135,7 @@ export const runTimeRefusal = ms => (Number(ms) > 0 && Number(ms) <= SIMULATE_MS
 /** The project `pj`'s Simulation Properties (silinx.json's `system.simulate`, #5581's part 3) for `sys`: { nodes (the ids
  *  Simulate Bench runs, null: every node), ms (its run's time), stimulus (its stimulus file, or null), breakpoints (its
  *  processors' programs', [{ file, line }], #6565), triggers (what stops it on a signal: core/bench-trigger-list.js, #5497), seed (a test bench's run's: $random's and $urandom's, or null, #8695),
+ *  real (the ids of its devices that are real boards, #9248: core/bench-real.js),
  *  plusargs (its plusargs, as a simulator's command line takes them: '+UVM_TESTNAME=t +V', or '', #9118) }. */
 export function simulateSettingsOf(pj, sys) {
   const s = pj?.system?.simulate || {};
@@ -142,8 +144,13 @@ export function simulateSettingsOf(pj, sys) {
   return { nodes: ids && ids.length !== can.length ? ids : null, ms: Number.isFinite(s.ms) && s.ms > 0 ? s.ms : SIMULATE_MS, stimulus: s.stimulus || null,
     breakpoints: Array.isArray(s.breakpoints) ? s.breakpoints.filter(okBreakpoint) : [],
     triggers: Array.isArray(s.triggers) ? s.triggers.filter(x => !triggersRefusal([x])).map(triggerOf) : [], seed: okSeed(s.seed) ? s.seed : null,
+    real: Array.isArray(s.real) ? realNodes(sys).filter(id => s.real.includes(id)) : [],
     plusargs: typeof s.plusargs === 'string' && !plusargsRefusal(s.plusargs) ? s.plusargs : '' };
 }
+
+// the devices that can be a real board: those of a device class (core/device-classes.js), on a board
+const DEVICE_NODES = Object.values(DEVICE_CLASSES).map(c => c.node);
+const realNodes = sys => (sys?.nodes || []).filter(n => DEVICE_NODES.includes(n.kind) && n.board).map(n => n.id);
 
 /** A run's plusargs ('+UVM_TESTNAME=t +V', as a simulator's command line takes them) as the simulator's option takes
  *  them: ['UVM_TESTNAME=t', 'V'] (#9118). */
@@ -160,7 +167,9 @@ const okSeed = v => Number.isInteger(v) && v >= 1 && v <= SEED_MAX;
 const okBreakpoint = b => typeof b?.file === 'string' && !!b.file && Number.isInteger(b.line) && b.line >= 1;
 
 /** Why the Simulation Properties `{ nodes, ms, stimulus }` cannot be (`files` the project's paths), or null. */
-function simulateRefusal(sys, { nodes, ms, stimulus, breakpoints, triggers, seed, plusargs }, files) {
+function simulateRefusal(sys, { nodes, ms, stimulus, breakpoints, triggers, real, seed, plusargs }, files) {
+  const odd = real == null ? [] : Array.isArray(real) ? real.filter(id => !realNodes(sys).includes(id)) : ['real'];
+  if (odd.length) return `real: the devices that are real boards: ${odd.join(', ')} is not one of ${realNodes(sys).join(', ') || 'none'}`;
   if (seed != null && !okSeed(seed)) return `seed: a whole number from 1 to ${SEED_MAX} (none: the simulator's own)`;
   if (plusargs != null && plusargsRefusal(plusargs)) return plusargsRefusal(plusargs);
   if (nodes != null && !runnableNodes(sys).every(id => nodes.includes(id))) { const why = runRefusal(sys, nodes); if (why) return why; }
@@ -174,7 +183,7 @@ function simulateRefusal(sys, { nodes, ms, stimulus, breakpoints, triggers, seed
   return null;
 }
 
-/** The project `pj` with the Simulation Properties `set` ({ nodes, ms, stimulus, breakpoints, triggers }: those given; nodes
+/** The project `pj` with the Simulation Properties `set` ({ nodes, ms, stimulus, breakpoints, triggers, real }: those given; nodes
  *  null or all, ms SIMULATE_MS, stimulus '' or null, breakpoints or triggers none: left out) for `sys` (`files` the project's paths), or
  *  { error }. */
 export function withSimulateSettings(pj, sys, set, files = null) {
@@ -189,6 +198,7 @@ export function withSimulateSettings(pj, sys, set, files = null) {
   if ('plusargs' in set) { const t = plusargList(set.plusargs).map(a => `+${a}`).join(' '); if (!t) delete next.plusargs; else next.plusargs = t; }
   if ('breakpoints' in set) { if (!set.breakpoints?.length) delete next.breakpoints; else next.breakpoints = set.breakpoints.map(b => ({ file: b.file, line: b.line })); }
   if ('triggers' in set) { if (!set.triggers?.length) delete next.triggers; else next.triggers = set.triggers.map(triggerOf); }
+  if ('real' in set) { if (!set.real?.length) delete next.real; else next.real = realNodes(sys).filter(id => set.real.includes(id)); }
   const system = Object.keys(next).length ? { ...rest, simulate: next } : rest;
   const out = { ...pj, system };
   if (!Object.keys(system).length) delete out.system;

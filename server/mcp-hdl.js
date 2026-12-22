@@ -238,6 +238,7 @@ export const HDL_TOOLS = [
     inputSchema: { type: 'object', properties: {
       project: PROJECT, top: STR('The simulation top (default: the project\'s test bench); the bench (bench.circ.json, a multi-device bench\'s default; #a,b: devices a, b alone): its cables\' bytes, build/<name>.vcd.'),
       type: { type: 'object', description: 'The bench\'s terminals: { terminal: text }.' },
+      ports: { type: 'object', description: 'The bench\'s real devices\' serial ports: { device: /dev/cu.usbmodem101 } (left out: each its board\'s, by its USB id).' },
       pause: { type: 'boolean', description: 'Pause at the run\'s end: a processor of the bench where it runs (its call stack, memory); a test bench at its next statement (its variables, calls). A test bench stops at its project\'s breakpoints too (set_process_properties simulation).' },
       debug: { type: 'array', items: { type: 'string' }, description: 'Steps after each stop, in order: into, over, out, continue, cursor:N (N a line; a test bench\'s cursor:FILE:N too).' },
       time_ns: { type: 'number', description: 'How long to simulate, in ns (default 1000; at most 1e9).' },
@@ -257,10 +258,11 @@ export const HDL_TOOLS = [
       }, required: ['signal'] }, description: 'Forces, as SSim\'s Force (ssim force add), over what drives the signal: a value, or a clock: lead (0) then trail (1) every period (10 ns), duty % (50); from start (0) until cancel (never), times as 20 ns, 1.5 us or ns. A later force cuts the earlier.' },
     }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: true },
-    async run({ project: name, top, time_ns: timeGiven, type, pause, debug, signals, max_changes: maxChanges = 20, timeout_s: timeoutS = SIM_LIMITS.timeoutS, model = 'behavioral', generate = false, vcd, forces, coverage = 'off' }, { signal } = {}) {
+    async run({ project: name, top, time_ns: timeGiven, type, ports, pause, debug, signals, max_changes: maxChanges = 20, timeout_s: timeoutS = SIM_LIMITS.timeoutS, model = 'behavioral', generate = false, vcd, forces, coverage = 'off' }, { signal } = {}) {
       // (a multi-device project's System, #4701: Simulate Bench, 100 ms by default)
       const sysFile = await systemOf(name, top);
-      if (sysFile) return (await import('./mcp-bench-sim.js')).simulateSystem(name, sysFile, { ms: timeGiven != null ? timeGiven / 1e6 : undefined, type, pause, debug });
+      if (sysFile) return (await import('./mcp-bench-sim.js')).simulateSystem(name, sysFile, { ms: timeGiven != null ? timeGiven / 1e6 : undefined, type, ports, pause, debug, signal });
+      if (ports) throw toolError('ports: the bench\'s real devices\' (top: the bench)');
       // (a bench with no device and no HDL test bench, #8219: simulated by Try it, its circuit run for the time, its inputs as
       // they are, as try_it bench's step)
       if (!top) {
