@@ -12,13 +12,20 @@
 // Isomorphic ES module (browser + Node), no DOM.
 import { solvePll, mhzParam, INTEGER_REF_HZ, FRACTIONAL_REF_HZ, MAX_OUTPUT_HZ, VCO_HZ } from './pll-solver-intel.js';
 import { ALTERA_PLL_OUTPUTS } from './clocking.js';
+import { projectToolchain } from './family-profile.js';
+import { boardPllClocks } from '../packages/silinx-fpga/src/parts.js';
 
 const round = (x, n = 6) => Math.round(x * 10 ** n) / 10 ** n;
 const fmt = (x, n = 3) => (Number.isFinite(x) ? x.toFixed(n) : String(x));
 const toHz = mhz => Math.round(+mhz * 1e6);
 
-/** The altera_pll's plan (core/clocking.js planClock's shape): spec { inMHz, outputs: [{ port, mhz }] }. */
-export function planAlteraPll(spec) {
+/** projectPllClocks's (core/clocking.js): the board's clock pins, when the project's toolchain is Silinx's. */
+export const pllClocksOf = ({ device, synthTool }, board, opts) => (projectToolchain({ device, synthTool }, opts) === 'silinx'
+  ? boardPllClocks(`${device.part}${device.package}${device.speed}`.toUpperCase(), board) : null);
+
+/** The altera_pll's plan (core/clocking.js planClock's shape): spec { inMHz, outputs: [{ port, mhz }] }. pllClocks: the board's clock
+ *  pins and the outputs the Silinx toolchain routes from each (projectPllClocks), when the project is implemented with it (#9614). */
+export function planAlteraPll(spec, pllClocks = null) {
   const errors = [], notes = [];
   const fin = +spec.inMHz, refHz = toHz(fin);
   const plan = { family: 'cyclone5', primitive: 'altera_pll', generics: [], outputs: [], errors, notes, vco: null, mult: null, div: null, fractional: false };
@@ -27,6 +34,10 @@ export function planAlteraPll(spec) {
   const outs = (spec.outputs || []).slice(0, ALTERA_PLL_OUTPUTS);
   if (!outs.length) errors.push('Choose at least one output.');
   if ((spec.outputs || []).length > ALTERA_PLL_OUTPUTS) errors.push(`A PLL has ${ALTERA_PLL_OUTPUTS} outputs.`);
+  // (Quartus Prime takes nine; the Silinx toolchain what the pin's PLLs reach the global clocks with: the module knows no pin, so
+  // more than any pin of the board is an error, more than its main clock's a note, and the flow judges the pin itself)
+  const most = pllClocks?.length && spec.outputs.length <= ALTERA_PLL_OUTPUTS ? Math.max(...pllClocks.map(c => c.outputs)) : null;
+  if (most && outs.length > most) errors.push(`${spec.name}: ${outs.length} outputs, and the Silinx toolchain routes ${most} of a PLL at most: share them between two modules, or implement the design with Intel Quartus Prime.`);
   for (const o of outs) {
     if (!(+o.mhz > 0)) errors.push(`Enter the frequency of ${o.port || 'each output'}.`);
     else if (toHz(o.mhz) > MAX_OUTPUT_HZ || toHz(o.mhz) * 512 < VCO_HZ[0]) errors.push(`${o.port} (${fmt(+o.mhz)} MHz) is out of the PLL's output range, ${fmt(VCO_HZ[0] / 512 / 1e6)} to ${MAX_OUTPUT_HZ / 1e6} MHz.`);
@@ -57,6 +68,10 @@ export function planAlteraPll(spec) {
   });
   notes.push(`VCO: ${fmt(fin)} MHz / ${s.n} x ${s.fractional ? fmt(plan.mult, 6) : s.m} = ${fmt(s.vco / 1e6)} MHz (its range ${VCO_HZ[0] / 1e6} to ${VCO_HZ[1] / 1e6} MHz).`);
   if (s.fractional) notes.push('Fractional-N: no whole multiplier makes these frequencies, a fractional one does.');
+  if (most && outs.length > pllClocks[0].outputs) {
+    const c = pllClocks.find(x => x.outputs >= outs.length);
+    notes.push(`${outs.length} outputs: connect its input to ${c.port} (${c.pin}); from ${pllClocks[0].port} (${pllClocks[0].pin}) the Silinx toolchain routes ${pllClocks[0].outputs}.`);
+  }
   return plan;
 }
 

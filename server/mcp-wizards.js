@@ -66,7 +66,7 @@ async function write(name, path, code, created, choice = '') {
 export const WIZARD_TOOLS = [
   {
     name: 'clock_manager', title: 'Clocking Wizard (DCM / PLL)',
-    description: 'Make a clock module as the Clocking Wizard does: a DCM_SP on a Spartan-3E (CLKDV and CLKFX at the nearest frequency it can), a PLL_BASE on a Spartan-6 (up to six outputs from one VCO frequency, with their phase), each output on a global buffer; a PLLA on the Gowin GW5A-25A (up to seven outputs, no phase); an altera_pll on the Cyclone V 5CSEBA6, the DE10-Nano\'s (up to nine, integer or fractional-N, no phase); the input from a pin (IBUFG, the Xilinx devices\' only) or not, its reset and LOCKED ports. Or edit: one it made, made again with the settings given changed. Returns each output\'s frequency.',
+    description: 'Make a clock module as the Clocking Wizard does: a DCM_SP on a Spartan-3E (CLKDV and CLKFX at the nearest frequency it can), a PLL_BASE on a Spartan-6 (up to six outputs from one VCO frequency, with their phase), each output on a global buffer; a PLLA on the Gowin GW5A-25A (up to seven outputs, no phase); an altera_pll on the Cyclone V 5CSEBA6, the DE10-Nano\'s (up to nine, with the Silinx toolchain eight, four from the board\'s main clock; integer or fractional-N, no phase); the input from a pin (IBUFG, the Xilinx devices\' only) or not, its reset and LOCKED ports. Or edit: one it made, made again with the settings given changed. Returns each output\'s frequency.',
     inputSchema: { type: 'object', properties: {
       project: PROJECT, name: STR('The module\'s name (default clkgen; its file is named after it).'), location: STR('Its folder (default src).'), language: { type: 'string', enum: SOURCE_LANGUAGE_VALUES, description: 'Its language, one of New Source\'s five (#6801, #8034): project (the Preferred Language, the default), vhdl-93, vhdl-2008, verilog or systemverilog; vhdl and verilog as before.' },
       edit: STR('A module the wizard made (its file).'),
@@ -80,7 +80,7 @@ export const WIZARD_TOOLS = [
     async run({ project: name, name: modName, location, language, edit, input_mhz: inMHz, input, ibufg, reset, locked, divide_input_by_2: div2, phase_shift: phaseShift, outputs }) {
       const pj = await readProject(name);
       const { clockManagerOf } = await import('../core/family-profile.js');
-      const { clockModule, clockPlanner, planClock } = await import('../core/clocking.js');
+      const { clockModule, clockPlanner, planClock, projectPllClocks } = await import('../core/clocking.js');
       const family = pj.device?.family;
       const clock = clockManagerOf(pj.device);   // (a part's, #7041: the GW5A-25A's PLLA)
       if (!clock) throw toolError('The Clocking Wizard makes a DCM for the Spartan-3E, a PLL for the Spartan-6, for the Gowin GW5A-25A and for the Cyclone V 5CSEBA6 (the DE10-Nano\'s): choose one of them as the target device (set_design_properties).');
@@ -112,7 +112,8 @@ export const WIZARD_TOOLS = [
       if (e) throw toolError(e);
       const names = [spec.input, spec.reset, spec.locked, ...spec.outputs.map(o => o.port)].filter(Boolean);
       if (new Set(names.map(n => n.toLowerCase())).size !== names.length) throw toolError('Two ports have the same name.');
-      const plan = planClock(spec);
+      const { resolveBoard } = await import('./devices.js');
+      const plan = planClock(spec, { pllClocks: projectPllClocks(pj, pj.board ? resolveBoard(pj.board) : null) });   // (#9614)
       if (plan.errors.length) throw toolError(plan.errors.join('\n'));
       const { code } = clockModule(spec);
       const did = await write(name, t.path, code, !t.old, choice);

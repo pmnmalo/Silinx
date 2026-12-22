@@ -9,7 +9,7 @@
 import { api } from './api.js';
 import { h, toast } from './ui.js';
 import { appLog, commandError } from './console.js';
-import { clockModule, clockPlanner, planClock, fxChoices, dvChoices, DCM_PINS, PLL_OUTPUTS, PLLA_OUTPUTS, ALTERA_PLL_OUTPUTS } from '/core/clocking.js';
+import { clockModule, clockPlanner, planClock, projectPllClocks, fxChoices, dvChoices, DCM_PINS, PLL_OUTPUTS, PLLA_OUTPUTS, ALTERA_PLL_OUTPUTS } from '/core/clocking.js';
 import { resourceCount, periodNs } from '/packages/silinx-fpga/src/parts.js';
 import { clockManagerOf } from '/core/family-profile.js';
 import { identError } from '/core/modgen.js';
@@ -58,6 +58,8 @@ export async function clockWizard({ name = '', location = 'src', lang = null, ch
   const plain = gw || intel;   // (no IBUFG, no phase)
   const outputs = gw ? PLLA_OUTPUTS : intel ? ALTERA_PLL_OUTPUTS : PLL_OUTPUTS;
   const count = part ? resourceCount(part, clock.resource) : null;
+  // (the outputs of a Cyclone V's PLL the Silinx toolchain routes from the board's clocks, #9614)
+  const routed = { pllClocks: projectPllClocks(pj, S.devices?.boards?.find(x => x.id === pj.board), { standalone: api.standalone }) };
   const { mhz: oscMHz, board } = boardMHz();
   const L = lang || hdlLanguageOf(pj);
   const spec = structuredClone(old || defaultSpec(family, clock.manager, oscMHz, L));
@@ -174,7 +176,7 @@ export async function clockWizard({ name = '', location = 'src', lang = null, ch
   let cells = [];
   const refresh = () => {
     spec.outputs = outputsOf();
-    const plan = planClock(spec);
+    const plan = planClock(spec, routed);
     const got = new Map(plan.outputs.map(o => [o.pin, o]));
     const f = spec.inMHz / (spec.div2 ? 2 : 1);
     for (const c of cells) {
@@ -241,7 +243,7 @@ export async function clockWizard({ name = '', location = 'src', lang = null, ch
     render: () => summary,
     onShow: () => {
       spec.name = nameIn.value.trim(); spec.lang = hdl();
-      const plan = planClock(spec);
+      const plan = planClock(spec, routed);
       summary.textContent = [
         plain ? `The wizard will ${editPath ? 'write again' : 'create'} ${path()} (${spec.lang === 'vhdl' ? 'VHDL' : 'Verilog'}): the module ${spec.name}, ${/^[aeiou]/i.test(plan.primitive) ? 'an' : 'a'} ${plan.primitive}.`
           : `The wizard will ${editPath ? 'write again' : 'create'} ${path()} (${spec.lang === 'vhdl' ? 'VHDL' : 'Verilog'}): the module ${spec.name}, a ${plan.primitive} and ${plan.outputs.length} global buffer(s).`,

@@ -94,10 +94,10 @@ export function dvChoices(f, { speed = '-4', div2 = false } = {}) {
  * -> { family, primitive, generics: [[name, value text]], outputs: [{ pin, port, mhz, asked, period, note }],
  *      errors: [message], notes: [line] }
  */
-export function planClock(spec) {
+export function planClock(spec, { pllClocks = null } = {}) {
   const manager = familyProfile(spec?.family).clock?.manager;   // (#2310: the family's clock manager, its profile's)
   return manager === 'pll' ? planPll(spec) : manager === 'plla' ? gowinPlanner().planPlla(spec)
-    : manager === 'altera_pll' ? intelPlanner().planAlteraPll(spec) : planDcm(spec);
+    : manager === 'altera_pll' ? intelPlanner().planAlteraPll(spec, pllClocks) : planDcm(spec);
 }
 
 // the GW5A's PLLA's planner (core/clocking-gowin.js, #7041), loaded on first use: its weight out of the start-up (#5093); held by
@@ -114,6 +114,10 @@ export async function clockPlanner(spec) {
   if (manager === 'plla') globalThis[PLLA] ??= await import('./clocking-gowin.js');
   if (manager === 'altera_pll') globalThis[ALTERA_PLL] ??= await import('./clocking-intel.js');
 }
+
+/** The board's clock pins with the outputs of a PLL the Silinx toolchain routes from each (#9614), of a Cyclone V project it
+ *  implements: planClock's pllClocks; null for another family, or a project Quartus Prime implements (nine from any pin). */
+export const projectPllClocks = (pj, board, opts) => (familyProfile(pj?.device?.family).clock?.manager === 'altera_pll' ? intelPlanner().pllClocksOf(pj, board, opts) : null);
 
 function planDcm(spec) {
   const errors = [], notes = [];

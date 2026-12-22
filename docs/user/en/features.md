@@ -326,7 +326,8 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
 - **Clocking Wizard** (*Add Source ▸ Clock Manager (DCM / PLL) ▸ Wizard >*): a module with the target device's clock
   manager, a DCM_SP on the Spartan-3E, a PLL_BASE on the Spartan-6, a PLLA on the Gowin GW5A-25A (the Tang Primer 25K:
   up to seven outputs from one VCO, no phase, its outputs on the clock network, no BUFG), an altera_pll on the Cyclone V
-  5CSEBA6 (the DE10-Nano: up to nine outputs from one VCO, 300 to 1600 MHz, each 0.586 to 550 MHz, no phase, no IBUFG; the
+  5CSEBA6 (the DE10-Nano: up to nine outputs from one VCO, with the Silinx toolchain eight from `fpga_clk2_50` and four from
+  `clk`, said by the wizard, 300 to 1600 MHz, each 0.586 to 550 MHz, no phase, no IBUFG; the
   settings Quartus Prime's IP generator would choose, integer or fractional-N, which the place and route programs as they
   are: frequencies whose settings were not measured against Quartus are refused; the DE0-CV's and DE1-SoC's parts not yet),
   for the frequencies asked: the

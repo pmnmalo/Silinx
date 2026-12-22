@@ -6,13 +6,13 @@
 // keeps the altera_pll with its parameters. clockManagerOf: the DE10-Nano's 5CSEBA6 alone among the Cyclone V's parts.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { planClock, clockModule, clockPlanner, readWizardSpec, ALTERA_PLL_OUTPUTS } from '../core/clocking.js';
+import { planClock, clockModule, clockPlanner, readWizardSpec, projectPllClocks, ALTERA_PLL_OUTPUTS } from '../core/clocking.js';
 import { clockManagerOf } from '../core/family-profile.js';
 import { simulate } from '../core/compile.js';
 import { primitiveSources } from '../core/unisim.js';
 import { runOpenFlow } from '../core/flow-ide.js';
 import { resourcesOf } from '../packages/silinx-fpga/src/parts.js';
-import { findPart } from '../server/devices.js';
+import { findPart, resolveBoard } from '../server/devices.js';
 import { yosysNode } from '../packages/silinx-fpga/src/node.js';
 
 const SPEC = { wizard: 'clock', version: 1, name: 'clkgen', family: 'cyclone5', inMHz: 50, input: 'clk_in', ibufg: false, reset: '', locked: 'locked',
@@ -58,6 +58,28 @@ test('the fractional-N mode when no whole multiplier makes the output: VGA\'s 25
   assert.equal(p.generics.find(([n]) => n === 'fractional_vco_multiplier')[1], '"true"');
   assert.deepEqual(p.notes, ['VCO: 50.000 MHz / 1 x 8.056000 = 402.800 MHz (its range 300 to 1600 MHz).',
     'Fractional-N: no whole multiplier makes these frequencies, a fractional one does.']);
+});
+
+test('#9614 the outputs the Silinx toolchain routes on the DE10-Nano: four from clk, eight from fpga_clk2_50, said; nine an error; Quartus\'s nine kept', () => {
+  const pj = synthTool => ({ device: { family: 'cyclone5', part: '5cseba6', package: 'u23', speed: 'i7' }, synthTool }), board = resolveBoard('de10-nano');
+  const pllClocks = projectPllClocks(pj('silinx'), board);
+  assert.deepEqual(pllClocks, [{ port: 'clk', pin: 'PIN_V11', outputs: 4 }, { port: 'fpga_clk2_50', pin: 'PIN_Y13', outputs: 8 }, { port: 'fpga_clk3_50', pin: 'PIN_E11', outputs: 4 }]);
+  // (Quartus's, the local server's default: no limit but the PLL's; the browser edition's the Silinx toolchain's alone)
+  assert.equal(projectPllClocks(pj('quartus'), board), null);
+  assert.equal(projectPllClocks(pj(undefined), board), null);
+  assert.deepEqual(projectPllClocks(pj(undefined), board, { standalone: true }), pllClocks);
+  assert.equal(projectPllClocks({ device: { family: 'spartan6', part: 'xc6slx16' } }, null), null);
+  assert.deepEqual(projectPllClocks(pj('silinx'), null), []);
+  const plan = (n, clocks) => planClock({ ...SPEC, outputs: Array.from({ length: n }, (_, i) => ({ port: `c${i}`, mhz: 25 })) }, { pllClocks: clocks });
+  const vco = 'VCO: 50.000 MHz / 2 x 12 = 300.000 MHz (its range 300 to 1600 MHz).';
+  assert.deepEqual([plan(4, pllClocks).errors, plan(4, pllClocks).notes], [[], [vco]]);
+  for (const n of [5, 8]) {
+    assert.deepEqual(plan(n, pllClocks).errors, []);
+    assert.deepEqual(plan(n, pllClocks).notes, [vco, `${n} outputs: connect its input to fpga_clk2_50 (PIN_Y13); from clk (PIN_V11) the Silinx toolchain routes 4.`]);
+  }
+  assert.deepEqual(plan(9, pllClocks).errors, ['clkgen: 9 outputs, and the Silinx toolchain routes 8 of a PLL at most: share them between two modules, or implement the design with Intel Quartus Prime.']);
+  assert.deepEqual(plan(10, pllClocks).errors, ['A PLL has 9 outputs.']);
+  for (const clocks of [null, []]) assert.deepEqual([plan(9, clocks).errors, plan(9, clocks).notes], [[], [vco]]);
 });
 
 test('its refusals: no output, ten, above 550 MHz, a reference out of range, frequencies no VCO makes', () => {

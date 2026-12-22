@@ -10,6 +10,7 @@ import { QSF } from './qsf.js';
 import { portBits, nextpnrNames } from './nextpnr-ports.js';
 import { mountNextpnrTiming } from './nextpnr-timing.js';
 import { mistralConstraints } from './mistral-constraints.js';
+import { pllOutputErrors } from './cyclone5-pll-pins.js';
 import { MISTRAL_PARTS, MISTRAL_STEPS } from './open-flow-steps.js';
 export { MISTRAL_PARTS, MISTRAL_STEPS };
 
@@ -27,6 +28,8 @@ const NAMES = { luts: 'Number of ALUTs', ffs: 'Number of flip-flops', iob: 'Numb
 const text = v => (typeof v === 'string' ? v : new TextDecoder().decode(v));
 // (#9219: nextpnr-mistral's refusal of a PLL, the part's or the frequencies': what to do)
 export const PLL_HINT = 'The Silinx toolchain makes a Cyclone V PLL on the DE10-Nano\'s 5CSEBA6 only, at the frequencies the Clocking Wizard offers: make it with the wizard, or implement the design with Intel Quartus Prime (Design Properties\' synthesis tool).';
+// (#9614: more outputs of a PLL than are routed from its pin, said before the place and route)
+export const PLL_OUTPUTS_HINT = 'Take its reference from a clock pin that reaches more outputs (on the DE10-Nano, fpga_clk2_50, PIN_Y13: 8), share the outputs between two PLLs, or implement the design with Intel Quartus Prime (Design Properties\' synthesis tool).';
 // a clock as the report names its net: its input buffer's ($iopadmap$clk) or a global buffer's, or nextpnr-mistral's net out
 // of the port's input buffer and its clock buffer (clk_MISTRAL_IB_PAD_O_MISTRAL_CLKBUF_A_Q) -> clk
 export const clockName = n => n.replace(/^\$(iopadmap|glbnet|clkbuf)\$/, '').replace(/_MISTRAL_IB_PAD_O(_MISTRAL_CLKBUF_A_Q)?$/, '');
@@ -82,6 +85,8 @@ function mountMistral(ctx) {
     for (const w of checked?.warnings || []) log(`WARNING:Place - ${w}`);
     const pins = qsf?.assignments || {};
     for (const p of bits.map(b => b.name).filter(n => !pins[n]?.loc)) log(`WARNING:Place - the port ${p} has no pin (set_location_assignment in the QSF): nextpnr places it anywhere.`);
+    const tooMany = pllOutputErrors(netlistText(), top, model, pins);
+    if (tooMany.length) throw new StepError(tooMany[0], tooMany.slice(1), PLL_OUTPUTS_HINT);
     const sdc = mistralSdc(qsf?.clocks || []);
     const np = tool();
     let data;
@@ -97,7 +102,7 @@ function mountMistral(ctx) {
     let out;
     try { out = await np.run(args, files, l => lines.push(l)); } catch (e) {
       const errors = lines.filter(l => /^ERROR:/.test(l));
-      throw new StepError(`nextpnr-mistral failed: ${e.message}`, errors, errors.some(l => /^ERROR: PLL '/.test(l)) ? PLL_HINT : '');
+      throw new StepError(`nextpnr-mistral failed: ${e.message}`, errors, errors.some(l => /^ERROR: PLL '.*no FPLL left/.test(l)) ? PLL_OUTPUTS_HINT : errors.some(l => /^ERROR: PLL '/.test(l)) ? PLL_HINT : '');
     }
     for (const l of lines.filter(l => /^Warning:/.test(l))) log(`WARNING:Place - ${l.replace(/^Warning:\s*/, '')}`);
     const r = JSON.parse(text(out['report.json']));

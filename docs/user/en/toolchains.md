@@ -212,7 +212,9 @@ its first use) to `build/<top>.rbf`, loaded into the FPGA by *Configure Target D
 (#5379). Every example builds on the three boards with no warning but uart-fpga's one (its `rx`'s weak pull-up, not set:
 with nothing connected, `rx` floats), its clock at the board's 50 MHz; the multipliers are made
 of logic (nextpnr-mistral has no place for the DSP blocks yet). A PLL, the Clocking Wizard's `altera_pll`, is made on the
-DE10-Nano's part alone; on the other two Place & Route stops, saying so. Every pin is 3.3-V LVTTL with no weak
+DE10-Nano's part alone; on the other two Place & Route stops, saying so. How many of a PLL's outputs it routes depends on
+the pin of its reference: 8 from `fpga_clk2_50` (PIN_Y13), 4 from `clk` (PIN_V11) and `fpga_clk3_50` (PIN_E11); with more used,
+Place & Route stops before it starts, naming the PLL, the pin and the number (Quartus Prime takes 9). Every pin is 3.3-V LVTTL with no weak
 pull-up: Place & Route warns of each QSF assignment that asks otherwise (an `IO_STANDARD`, a `WEAK_PULL_UP_RESISTOR ON`, a
 `CURRENT_STRENGTH_NEW`…, to a pin, a whole bus or a pattern), of a line it does not read and of a clock on a name the design
 does not have; each clock is judged against its own period.

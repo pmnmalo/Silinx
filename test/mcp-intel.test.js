@@ -165,6 +165,13 @@ test('#9219 clock_manager on the DE10-Nano: the Cyclone V\'s altera_pll, its out
   await no({ name: 'k2', outputs: [{ port: 'a', mhz: 100, phase: 90 }] }, 'outputs: the Cyclone V\'s altera_pll takes { port, mhz } (no pin, no phase)');
   await no({ name: 'k3', outputs: [{ port: 'a', mhz: 600 }] }, 'a (600.000 MHz) is out of the PLL\'s output range, 0.586 to 550 MHz.');
   await no({ name: 'k4', outputs: Array.from({ length: 10 }, (_, i) => ({ port: `o${i}`, mhz: 50 })) }, 'A PLL has 9 outputs.');
+  // (#9614: nine with Quartus, its default; with the Silinx toolchain eight, from fpga_clk2_50, and four from clk)
+  const many = n => ({ project: 'pll', language: 'verilog', outputs: Array.from({ length: n }, (_, i) => ({ port: `o${i}`, mhz: 50 })) });
+  await ok('clock_manager', { ...many(9), name: 'k5' });
+  await ok('set_design_properties', { project: 'pll', synth_tool: 'silinx' });
+  const five = await ok('clock_manager', { ...many(5), name: 'k6' });
+  assert.equal(five.data.notes.at(-1), '5 outputs: connect its input to fpga_clk2_50 (PIN_Y13); from clk (PIN_V11) the Silinx toolchain routes 4.');
+  await no({ ...many(9), name: 'k7' }, 'k7: 9 outputs, and the Silinx toolchain routes 8 of a PLL at most: share them between two modules, or implement the design with Intel Quartus Prime.');
   // the DE0-CV's and the DE1-SoC's parts: not yet (their PLL settings not checked against Quartus's)
   for (const board of ['de0-cv', 'de1-soc']) {
     await ok('new_project', { name: `p-${board}`, board });
