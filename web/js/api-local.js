@@ -258,9 +258,15 @@ async function buildFileOf(name, path) {
 }
 const buildOf = name => { if (!builds.has(name)) builds.set(name, { files: {}, report: null, view: null }); return builds.get(name); };
 // an FPGA device of the bench implemented here (#7984: web/js/api-local-device.js), its outputs in this session's build
-const nodeImplement = localNodeImplement({ load: name => ops.load(name), sources: name => ops.sources(name), addJob, jobId: () => `local-${++jobSeq}`, buildOf,
+const benchBuilds = { load: name => ops.load(name), sources: name => ops.sources(name), addJob, jobId: () => `local-${++jobSeq}`, buildOf,
   folder: () => (store.kind === 'folder' ? store : null), writeFile: (name, path, text) => ops.writeFile(name, path, text),
-  reportsOf: (pj, r) => reportsOf(pj, r), resources: device => (findPart(device?.part) ? resourcesOf(findPart(device.part), device.package) : null) });
+  reportsOf: (pj, r) => reportsOf(pj, r), resources: device => (findPart(device?.part) ? resourcesOf(findPart(device.part), device.package) : null) };
+const nodeImplement = localNodeImplement(benchBuilds);
+// the bench's build plan and Build All (#7988: web/js/api-local-build.js, loaded with the first of them)
+let buildingAll = null;
+const buildAllHere = () => (buildingAll ||= import('./api-local-build.js').then(m => m.localBuildAll({ device: benchBuilds, readFile: (name, path) => api.readFile(name, path),
+  writeFile: (...a) => api.writeFile(...a), buildFile: (name, path) => buildFileOf(name, path),
+  running: name => [...jobs.values()].find(j => j.status === 'running' && ['build', 'implement'].includes(j.kind) && j.project?.toLowerCase() === name.toLowerCase()) ?? null })));
 // the simulation models of the earlier runs that this one did not make, while their files are in the build (#625:
 // a run's report has only its own; the full application finds them by their files): the models kept
 function keepModels(rep, earlier, b) {
@@ -485,6 +491,8 @@ export const api = {
     return api.toolchain();
   },
   openStatus: async name => browserOpenStatus((await projectJson(name)).device || {}),
+  buildPlan: async name => (await buildAllHere()).buildPlan(name),   // (the bench's, #7988)
+  buildSystem: async (name, node) => (await buildAllHere()).buildSystem(name, node),
   implement: async (name, { steps, synthUpToDate = false, node = null } = {}) => {
     // (an FPGA device of the bench, or every one ('*'), #7984: its own build, as the local server's)
     if (node) return nodeImplement(name, { steps, node });

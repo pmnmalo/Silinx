@@ -357,6 +357,12 @@ its board (the FPGA devices first); an FPGA device's **Program Node** that devic
 arduino-cli's upload. Each board is programmed in turn, what its programmer says in the console as it says it, then a
 summary, a line a board: programmed (its file, its programmer, its board), failed and why, or not programmed and why.
 
+In the tree, a device's mark says its build's state: ✓ up to date, ! out of date (a source changed since), no mark when it is not
+built; its tip says why. **Build Plan** lists them all in the console. The browser edition has the same Build Plan, Build All
+and marks: it builds the devices in the page, one after another, and says why for a device it cannot build (a micro:bit on the
+Silinx site, an FPGA only ISE or Vivado implements), the others built all the same. With your projects in the browser's
+storage, an FPGA's bitstream is lost when the page is reloaded: build it again, or keep the projects in a folder on the disk.
+
 When two boards of the same kind are connected, each device is programmed on its own board, by its serial number, if the
 programming tool can choose a board that way. Some cannot: mspdebug and MSP430Flasher (the MSP430 LaunchPads), and
 iMPACT, xc3sprog and openFPGALoader with a USB-Blaster (some FPGA boards). They write to the first board they find, so
@@ -367,8 +373,8 @@ what is missing: build it or download it again.
 
 An Arduino Uno's or Nano's firmware can also be loaded from the browser through **Web Serial** (Chrome and Edge; not
 Safari, nor the iPad): its `.hex` (or `.elf`) goes through the board's bootloader (STK500, as the Arduino IDE does), then
-is read back and compared. The browser edition always does so (its FPGA devices are programmed by the local server for
-now); with the local server, **Program** of an Arduino whose board it does not see offers **Web Serial…** in its
+is read back and compared. The browser edition always does so (its FPGA devices are programmed over WebUSB, in Chrome and
+Edge); with the local server, **Program** of an Arduino whose board it does not see offers **Web Serial…** in its
 *Choose the Board* window.
 
 A Raspberry Pi Pico's, a Pico 2's or an ESP32's MicroPython program is written on its board over MicroPython's raw REPL,

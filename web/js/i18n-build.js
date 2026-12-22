@@ -76,8 +76,11 @@ export const BUILD_PT_PATTERNS = [
   [/^Build: (\d+) node\(s\) built(?: \((.+?)\))?, (\d+) failed(?: \((.+?)\))?, (\d+) left as they were(?: \((.+?)\))?\.$/,
     (m, a, as, b, bs, c, cs) => `Construção: ${a} dispositivo(s) construído(s)${list(as)}, ${b} falhado(s)${list(bs)}, ${c} deixado(s) como estava(m)${list(cs)}.`],
   [/^the device\(s\) (.+) failed$/, 'o(s) dispositivo(s) $1 falhou(aram)'],
-  [/^(.+): a bench of several devices is built by the local server for now \(the browser edition implements a lone FPGA and takes a microcontroller's \.hex made elsewhere\)$/,
-    (m, n) => `${t(n)}: uma bancada de vários dispositivos é construída pelo servidor local, por agora (a edição do navegador implementa uma FPGA sozinha e aceita o .hex de um microcontrolador feito noutro lado)`],
+  [/^the project '(.+)' has no device on its bench: a build plan is a bench's$/, "o projeto '$1' não tem nenhum dispositivo na bancada: um plano de construção é de uma bancada"],
+  // (a device the browser edition cannot build, #7988)
+  [/^(?:([A-Za-z]\w*): )?MicroPython's firmware for the micro:bit is the local server's \((.+)\)$/, (m, id, e) => `${id ? `${id}: ` : ''}o firmware do MicroPython para o micro:bit é do servidor local (${e})`],
+  [/^the (\S+) \((.+), an experimental family\) has no implementation flow yet: its boards and its (\S+) constraints only(?: \((.+?) implements it on the local server\))?$/,
+    (m, part, fam, c, who) => `a ${part} (${fam}, uma família experimental) ainda não tem fluxo de implementação: só as suas placas e as suas restrições ${c}${who ? ` (o ${who} implementa-a no servidor local)` : ''}`],
   [/^the bench of '(.+)' has no FPGA or microcontroller to build$/, "a bancada de '$1' não tem nenhuma FPGA nem microcontrolador para construir"],
   [/^a build of '(.+)' is already running \(job (\S+)\); wait for it or cancel it$/, "já está em curso uma construção de '$1' (tarefa $2); espere por ela ou cancele-a"],
   // a device's build: what it builds, by what, what it made

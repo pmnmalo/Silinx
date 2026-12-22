@@ -3085,7 +3085,7 @@ first (in the document's order), then the microcontrollers, which leave reset on
 
 | Device | Built by | Its image | Programmed |
 | --- | --- | --- | --- |
-| FPGA | the Silinx toolchain, from its folder (not its `sim/`) | `build/nodes/<id>/build/<module>.bit` | over JTAG |
+| FPGA | the Silinx toolchain, from its folder (not its `sim/`) | `build/nodes/<id>/build/<module>.bit` (its family's bitstream: an iCE40's `.bin`, a Gowin's `.fs`, a Cyclone V's `.rbf`) | over JTAG |
 | Arduino, a sketch | Silinx's avr-gcc (#6123; arduino-cli when the local server's `config.json` names it, `paths["arduino-cli"]`) | its sketch's `.hex` (its firmware) | by avrdude (arduino-cli upload) |
 | Arduino, an assembly program (its folder's `.asm`, no sketch) | Silinx's AVR assembler (#5933) | its `.hex` | by avrdude |
 | Arduino, a `.hex` and no sketch | — (given) | its firmware | by avrdude |
@@ -3121,8 +3121,18 @@ first a device not built or out of date (`Building basys2's bitstream first (no 
 the FPGA**, `basys2: program its build/nodes/basys2/build/top.bit on the Digilent Basys2 over its USB?` (**Program** chooses the board in the browser's
 WebUSB dialog; **Skip**: `ERROR: basys2: not programmed: skipped`, counted as failed), then `basys2:
 programming build/nodes/basys2/build/top.bit.`, the programmer's lines and `basys2: programmed.`; the summary says `by the board's USB
-(WebUSB)`. A browser with no WebUSB (Safari, Firefox) programs none, saying why. Build All and the build plan's marks in
-the Implementation tab's tree stay the local server's. The MCP's `program_board` is the local server's, unchanged.
+(WebUSB)`. A browser with no WebUSB (Safari, Firefox) programs none, saying why. The MCP's `program_board` is the local
+server's, unchanged.
+
+**Build Plan, Build All and the plan's marks in the browser edition** (#7988, `web/js/api-local-build.js`) are the local
+server's, made in the page: the same plan (`core/bench-plan-read.js`), order and lines (`core/bench-build-all.js`), the same
+marks in the Implementation tab's tree, asked again after an edit, a build (a failed one too) and a reload. The devices are
+built one after another, never two at once: an FPGA device by the Silinx toolchain in the page, a processor's program by its
+toolchain in the page, as its own Build (`web/js/bench-firmware-build.js`). A device the page cannot build fails, said why, and the
+next goes on: a micro:bit where MicroPython's firmware is not served (the site), an FPGA only ISE or Vivado implements, or one of
+an experimental family. Stop ends the device being built, writes nothing of it and starts no other. With the projects in the
+browser's storage a bitstream is kept for the page's session only, so after a reload its device is not built; a program's `.hex` is a
+file of the project and stays up to date. The MCP's `run_process` `build` is the local server's, unchanged.
 
 **The boards the browser drives** (#8494, `core/usb-program.js` `usbTarget`): the browser edition asks its WebUSB chooser for
 a board's own programmer only, by the board's tools: its openFPGALoader cable the browser drives (`webusb`: an FT2232H's,
@@ -3150,7 +3160,8 @@ configured as the Spartan-3E is; neither board has been tried yet.
 - The Bench row's **Build Plan** says the plan in the console, one line a device:
   `fpga: out of date (fpga/uart.vhd changed since its last build); built by the Silinx toolchain to build/nodes/fpga/build/uart.bit, programmed over JTAG`.
 - **Build All** builds the devices that are not up to date, in the plan's order, each said (`fpga: built,
-  build/nodes/fpga/build/uart.bit.`), then a summary line. A device that fails is said and the next goes on. A device's own
+  build/nodes/fpga/build/uart.bit.`), then a summary line. A device that fails is said and the next goes on; the run then
+  ends as failed, naming it. The local server's and the browser edition's alike (#7988). A device's own
   Generate Programming File and a processor's Build are its build.
 - The MCP's `run_process` process `build` (a device's id, built whatever its state; `*` Build All) and `check_drawing`'s
   `plan`.

@@ -8,27 +8,33 @@
 // too), and the record of what it was built from (core/bench-plan.js buildRecord) written as the local server writes it.
 import { benchFileOf } from '../../core/bench-doc.js';
 import { benchConstraintsPaths, benchFpgaModel, benchFpgaNodes } from '../../core/bench-fpga-build.js';
-import { listedFiles, nodeConstraints, nodeProject, nodeRefusal } from '../../core/bench-fpga-project.js';
+import { listedFiles, nodeConstraints, nodeDevice, nodeProject, nodeRefusal } from '../../core/bench-fpga-project.js';
 import { deviceLibraryFiles, withLibraryFiles } from '../../core/library-hdl.js';
 import { nodeConstraintsPath } from '../../core/bench-constraints.js';
 import { baseLang, relInNode } from '../../core/bench-layout.js';
 import { buildRecord, buildRecordPath, fpgaSources } from '../../core/bench-plan.js';
+import { textHashes } from '../../core/bench-plan-read.js';
+import { iseOnlyDevice, iseOnlyMessage } from '../../core/family-profile.js';
+import { experimentalDevice, noFlowMessage, noOpenFlowMessage, openFlowDevice, vivadoDevice } from '../../packages/silinx-fpga/src/parts.js';
 
 // (the flow's worker, loaded with the first run: a test gives its own)
 const runBrowserFlow = (o) => import('./open-flow-browser.js').then((m) => m.runBrowserFlow(o));
 const CIRCUIT = /\.circ\.json$/i;
 
+/** Why this browser does not implement the device `device` (its family has no back end of the Silinx toolchain), or null: an
+ *  experimental family's, Vivado's alone (#3895), an ISE family's (#6940). */
+export function pageFlowRefusal(device) {
+  if (openFlowDevice(device) && !iseOnlyDevice(device)) return null;
+  if (iseOnlyDevice(device)) return iseOnlyMessage(device);
+  if (vivadoDevice(device)) return noOpenFlowMessage(device);
+  return experimentalDevice(device) ? noFlowMessage(device) : null;
+}
+
 /** The folder an FPGA device of the bench is built in, the project's path (its own build/ inside). */
 const nodeBuildDir = (id) => `build/nodes/${id}`;
 
-// a text's hash as the local server's (server/bench-plan.js fileHashes: the first 16 hex digits of its SHA-256)
-async function hashOf(text) {
-  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
-  return [...d].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 16);
-}
-
 // the project `p` ({ json, files }) its System and its FPGA nodes, or throws why (the local server's systemOf)
-function systemOf(name, p) {
+export function systemOf(name, p) {
   const paths = Object.keys(p.files), doc = benchFileOf(paths);
   const texts = doc ? Object.fromEntries([doc, ...(CIRCUIT.test(doc) ? paths.filter((f) => f !== doc && CIRCUIT.test(f) && !f.startsWith('build/')) : [])].map((f) => [f, p.files[f] ?? ''])) : {};
   const m = benchFpgaModel(p.json, name, { files: paths, texts });
@@ -65,7 +71,7 @@ async function psMapTop(node, files, ports) {
  * session's build, `folder()` the workspace folder's store (or null), `writeFile(name, path, text)` a file of the project,
  * `reportsOf(project, report)` build/reports.json's shape, `run` the flow (runBrowserFlow; a test's).
  */
-export function localNodeImplement({ load, sources, addJob, jobId, buildOf, folder = () => null, writeFile, reportsOf, resources = () => null, run = runBrowserFlow }) {
+export function localNodeImplement({ load, sources, addJob, jobId, buildOf, folder, writeFile, reportsOf, resources, run }) {
   const running = new Map();   // project -> job
   return async (name, { steps, node } = {}) => {
     const p = await load(name);
@@ -75,7 +81,7 @@ export function localNodeImplement({ load, sources, addJob, jobId, buildOf, fold
     if (!chosen.length) throw new Error(`the bench of '${name}' has no FPGA`);
     const was = running.get(name.toLowerCase());
     if (was?.status === 'running') throw new Error(`an implementation of '${name}' is already running (job ${was.id}); wait for it or cancel it`);
-    const job = addJob({ id: jobId(), kind: 'implement', status: 'running', lines: [], next: 0, error: null });
+    const job = addJob({ id: jobId(), kind: 'implement', project: name, status: 'running', lines: [], next: 0, error: null });
     running.set(name.toLowerCase(), job);
     const push = (l) => { job.lines.push(l); job.next = job.lines.length; };
     const ctl = new AbortController();
@@ -94,9 +100,10 @@ export function localNodeImplement({ load, sources, addJob, jobId, buildOf, fold
   };
 }
 
-// one node made ready (its folder's files, its constraints) and implemented, as the local server's implementOne
-async function implementOne({ name, p, paths, steps, push, signal, sources, buildOf, folder, writeFile, reportsOf, resources, run }, node) {
-  const why = nodeRefusal(node);
+/** One node made ready (its folder's files, its constraints) and implemented, as the local server's implementOne (Build
+ *  All's too, #7988: web/js/api-local-build.js). */
+export async function implementOne({ name, p, paths, steps, push, signal, sources, buildOf, folder = () => null, writeFile, reportsOf, resources = () => null, run = runBrowserFlow }, node) {
+  const why = nodeRefusal(node) || pageFlowRefusal(nodeDevice(node));
   if (why) throw new Error(why);
   let srcs = null;
   const ports = async () => portsOf(node, srcs ||= await sources(name));
@@ -106,7 +113,7 @@ async function implementOne({ name, p, paths, steps, push, signal, sources, buil
   // (what its bitstream is built from, for the build plan: its sources as they are now)
   const built = !steps?.length || steps.includes('bitgen');
   const from = built ? fpgaSources(paths, node.id) : [];
-  const record = built ? buildRecord(node, from, Object.fromEntries(await Promise.all(from.map(async (f) => [f, typeof p.files[f] === 'string' ? await hashOf(p.files[f]) : null])))) : null;
+  const record = built ? buildRecord(node, from, await textHashes(from, (f) => p.files[f])) : null;
   // (the node's folder alone, #5488: its files at their paths, another node's not built with it)
   const files = Object.fromEntries(Object.entries(p.files).filter(([f]) => relInNode(f, node.id) != null));
   if (!c.own) files[c.path] = c.text;

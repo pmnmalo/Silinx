@@ -3,8 +3,7 @@
 // Build All (the nodes not up to date built in that order: POST /projects/:p/build with { node: '*' },
 // server/bench-build-all.js), and Connected Boards (the boards matched to the nodes by their USB id, #5489's part 2),
 // their lines in the console as a run of their own, Silinx's own in the interface's language, the toolchains' as they
-// wrote them (#9265). The browser edition says a System is built
-// by the local server for now.
+// wrote them (#9265). The browser edition plans and builds them in the page, by the same calls (#7988: web/js/api-local-build.js).
 import { S } from './app.js';
 import { api, followJob } from './api.js';
 import { appText, logError, startRun } from './console.js';
@@ -15,12 +14,10 @@ import { refreshSystem } from './bench-firmware-ui.js';
 import { ownBuildLines, planLines } from '/core/bench-plan.js';
 
 const cls = line => (/^ERROR/.test(line) ? 'err' : /^WARNING/.test(line) ? 'warn' : '');
-const LOCAL = name => `${name}: a bench of several devices is built by the local server for now (the browser edition implements a lone FPGA and takes a microcontroller's .hex made elsewhere)`;
 
 /** The System's build plan said in the console. */
 export async function runBuildPlan() {
   const name = 'Build Plan';
-  if (api.standalone) { logError(LOCAL(name)); return false; }
   // (the sources as the editors show them: saved first, so that the plan reads them)
   if (!await saveAll()) return false;
   const R = startRun({ process: name, source: 'impl' });
@@ -60,7 +57,6 @@ export async function runConnectedBoards() {
 export async function runBuildAll(file, node = '*') {
   const name = node === '*' ? 'Build All' : `Build (${node})`;
   if (procState.busy) { logError('A process is already running (use Stop to cancel it)'); return false; }
-  if (api.standalone) { logError(LOCAL(name)); return false; }
   if (!await saveAll()) return false;
   procState.busy = true;
   const R = startRun({ process: name, source: 'impl' });
