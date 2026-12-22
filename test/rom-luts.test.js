@@ -2,7 +2,7 @@
 // by simulation of the netlist (Silinx's UNISIM models, against the words the test writes) and by a proof of equivalence
 // (Yosys's sat, by induction from the power-up state): ROMs of several shapes, one not a power of two with undefined words,
 // one with an enable, a reset and an initial value, one read with no clock, one read by two addresses. light8080's
-// microcode: the regression, its LUTs. A design with no such ROM: the commands as before.
+// microcode: the regression, its LUTs and its names. A design with no such ROM: the commands as before.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -14,20 +14,35 @@ import { XC7 } from '../packages/silinx-fpga/src/open-flow-xc7.js';
 import { yosysNode } from '../packages/silinx-fpga/src/synth-open-node.js';
 import { synthCommands, synthesizeVerilog } from '../packages/silinx-fpga/src/synth-open.js';
 import { dspSteps } from '../packages/silinx-fpga/src/synth-dsp.js';
-import { romInLuts, xc7Steps } from '../packages/silinx-fpga/src/synth-rom.js';
+import { romsInLuts, xc7Steps } from '../packages/silinx-fpga/src/synth-rom.js';
+import { EXAMPLES, example } from './examples-lib.mjs';
 
 const S = 'synth_xilinx -flatten -arch xc7 -top m';
+const FAMILIES = [['the 7-series', XC7.synth], ['the Spartan-6', synthesizeVerilog]];
+test('the ROMs asked for in LUTs: their names in the flat Verilog, escaped or not; each a module named by it', () => {
+  const text = '  (* rom_style = "logic" *) logic [7:0] \\u.m[1]  [0:3];\n  (* rom_style = "logic" *) logic signed [7:0] sine [0:3];\n  (* rom_style = "block" *) logic [7:0] b [0:3];\n  logic [7:0] c [0:3];';
+  assert.deepEqual(romsInLuts(text), ['u.m[1]', 'sine']);
+  assert.deepEqual(xc7Steps(S, text).match(/-name \S+ c:\S+/g), ['-name u.m_1__1_luts c:u.m?1?', '-name sine_2_luts c:sine']);
+});
+
 test('the commands: a design with no ROM asked for in LUTs as before; with one, its module made, mapped and flattened back', () => {
   for (const text of ['module m; endmodule', '(* rom_style = "block" *) logic [7:0] r [0:3];', '(* ram_style = "distributed" *) logic [7:0] r [0:3];', undefined]) {
-    assert.equal(romInLuts(text), false);
+    assert.deepEqual(romsInLuts(text), []);
     assert.equal(xc7Steps(S, text), dspSteps(S, 'xc7'));
   }
   const cmds = xc7Steps(S, '  (* rom_style = "logic" *) logic [7:0] r [0:3];');
   assert.ok(cmds.startsWith(dspSteps(S, 'xc7', 'map_ffram')));
   assert.deepEqual(cmds.match(/submod|abc|flatten;|-run map_\w+:\w*/g), ['submod', '-run map_ffram:map_luts', 'abc', 'flatten;', '-run map_luts:']);
-  const s6 = synthCommands('m', 'spartan6'), s6Rom = synthCommands('m', 'spartan6', { rom: true });
+  const s6 = synthCommands('m', 'spartan6'), s6Rom = synthCommands('m', 'spartan6', { roms: ['r'] });
   assert.ok(s6.endsWith('-run map_ffram:') && !s6.includes('submod'));
   assert.deepEqual(s6Rom.match(/submod|abc|flatten;|-run map_ffram:\w*|-run map_luts:/g), ['submod', '-run map_ffram:map_luts', 'abc', 'flatten;', '-run map_luts:']);
+});
+
+test('the examples: none asks for a ROM in LUTs, so their commands, and their netlists, are the ones before', () => {
+  for (const name of EXAMPLES) {
+    const { design, project } = example(name), fe = flowFrontEnd(design.map(({ path, lang, text }) => ({ path, lang, text })), project.top);
+    assert.deepEqual([fe.errors, romsInLuts(fe.input().text)], [[], []], name);
+  }
 });
 
 const synth = async (sources, top, make = XC7.synth) => {
@@ -35,16 +50,22 @@ const synth = async (sources, top, make = XC7.synth) => {
   assert.deepEqual(fe.errors, []);
   const input = fe.input(), r = await make(input, { run: yosysNode, family: 'spartan6' });
   assert.deepEqual(r.warnings, []);
-  assert.deepEqual(Object.keys(JSON.parse(r.files[`${r.top}.json`]).modules).filter(n => /silinx_rom/.test(n)), []);
+  assert.deepEqual(Object.keys(JSON.parse(r.files[`${r.top}.json`]).modules).filter(n => /_luts$/.test(n)), []);
   return { ...r, text: input.text };
 };
 
-for (const [family, make] of [['the 7-series', XC7.synth], ['the Spartan-6', synthesizeVerilog]]) {
+for (const [family, make] of FAMILIES) {
   test(`light8080 with its microcode ROM (512 x 32) in LUTs on ${family}: 300 LUTs at most (over 530 mapped with the logic around it), no block RAM, no warnings`, { timeout: 600000 }, async () => {
     const srcs = ['light8080_ucode_pkg.vhdl', 'light8080.vhdl'].map(f => ({ path: f, lang: 'vhdl', text: fs.readFileSync(new URL(`../examples/micro80-fpga/src/${f}`, import.meta.url), 'utf8') }));
     const r = await synth(srcs, 'light8080', make);
     assert.ok(r.util.luts <= 300, `${r.util.luts} LUTs`);
     assert.deepEqual(Object.keys(r.cells).filter(c => /^RAMB/.test(c)), []);
+    // (the names: the ROM's LUTs by it, the signals read from it by their own)
+    const { cells, netnames } = JSON.parse(r.files['light8080.json']).modules.light8080;
+    const named = Object.entries(cells).filter(([n]) => /\brom_luts\./.test(n));
+    assert.ok(named.filter(([, c]) => /^LUT/.test(c.type)).length > 100, `${named.length} cells named by the ROM`);
+    for (const n of ['ucode', 'uc_flags1', 'uc_flags2', 'uc_jmp_addr', 'alu_op', 'ra_field', 'rb_addr_sel']) assert.ok(netnames[n] && !netnames[n].hide_name, n);
+    assert.deepEqual(Object.keys(netnames).filter(n => !netnames[n].hide_name && /_luts/.test(n)), []);
   });
 }
 
@@ -74,11 +95,11 @@ ${init('rd', D)}
   assign qc = rc[a[4:0]];
 endmodule
 `;
-let made = null;
-const roms = () => (made ??= synth([{ path: 'roms.v', lang: 'verilog', text: ROMS }], 'roms'));
+const made = new Map();
+const roms = make => { if (!made.has(make)) made.set(make, synth([{ path: 'roms.v', lang: 'verilog', text: ROMS }], 'roms', make)); return made.get(make); };
 
-test('ROMs of several shapes in LUTs: the netlist simulated, every word read as written (undefined ones apart), the enable, the reset and the initial value', { timeout: 600000 }, async () => {
-  const r = await roms();
+for (const [family, make] of FAMILIES) test(`ROMs of several shapes in LUTs on ${family}: the netlist simulated, every word read as written (undefined ones apart), the enable, the reset and the initial value`, { timeout: 600000 }, async () => {
+  const r = await roms(make);
   assert.deepEqual(Object.keys(r.cells).filter(c => /^RAM/.test(c)), []);
   const bench = `\`timescale 1ns/1ps
 module tb;
@@ -116,8 +137,8 @@ endmodule
   }
 });
 
-test('ROMs of several shapes in LUTs: the netlist proved equivalent to the source, its undefined words anything', { timeout: 600000 }, async () => {
-  const r = await roms(), said = [];
+for (const [family, make] of FAMILIES) test(`ROMs of several shapes in LUTs on ${family}: the netlist proved equivalent to the source, its undefined words anything`, { timeout: 600000 }, async () => {
+  const r = await roms(make), said = [];
   const prove = async netlist => {
     await yosysNode(['-q', '-p', 'read_verilog -sv gold.v; prep -flatten -top roms; memory_map; opt -fast; rename roms gold; design -stash gold; '
       + 'read_verilog gate.v; read_verilog +/xilinx/cells_sim.v; prep -flatten -top roms; rename roms gate; design -stash gate; '
@@ -126,6 +147,7 @@ test('ROMs of several shapes in LUTs: the netlist proved equivalent to the sourc
   };
   const good = r.files['roms_yosys.v'];
   await prove(good);
+  if (make !== XC7.synth) return;
   // (the control: a LUT6's whole table inverted is refused; one bit alone may be of an address past a ROM's end)
   const bad = good.replace(/(LUT6 #\(\s*\.INIT\(64'h)([0-9a-f]+)/, (_, p, h) => p + [...h].map(c => (15 ^ parseInt(c, 16)).toString(16)).join(''));
   assert.notEqual(bad, good);

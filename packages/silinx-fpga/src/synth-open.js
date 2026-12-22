@@ -22,7 +22,7 @@ import { mountDepth } from './synth-open-depth.js';
 import { bddStage, muxf5Result } from './synth-open-resynth.js';
 import { s6SynthCommands, BRAMS_S6_FILE, BRAMS_S6 } from './synth-brams-s6.js';
 import { DSP_FILES } from './synth-dsp.js';
-import { romInLuts } from './synth-rom.js';
+import { romsInLuts } from './synth-rom.js';
 import { cmpStep, cmpSet, probeComparisons, cmpChoice, CMP_FILE, CMP_MAP, CMP_SET_FILE } from './synth-cmp.js';
 export { DEEP_RULE, criticalDelay, deepDesign, domainDelays, logicLevels, pathEnds };
 export { MUXF_MAP_FILE, MUXF_MAP, LUT6_MAP_FILE, LUT6_MAP, SRL_MAP_FILE, SRL_CELLS_FILE, SRL_CELLS } from './synth-open-maps.js';
@@ -125,12 +125,12 @@ export function longestCarryChain(json, top) {
   for (const c of byOut.values()) m = Math.max(m, len(c));
   return m;
 }
-export function synthCommands(top, family, { srl = true, premap = null, muxCount = true, lutram = false, csel = null, cmp = null, rom = false } = {}) {
+export function synthCommands(top, family, { srl = true, premap = null, muxCount = true, lutram = false, csel = null, cmp = null, roms = [] } = {}) {
   const fam = YOSYS_FAMILY[family];
   if (!fam) throw new Error(`open synthesis: no Yosys mapping for the device family '${family}'`);
   const synth = `synth_xilinx -family ${fam} -ise -flatten -top ${top}`;
   // (the Spartan-6's inferred block RAMs whole, #2130)
-  if (!LUT4_FAMILIES.has(fam)) return fam === 'xc6s' ? s6SynthCommands(synth, { rom }) : synth;
+  if (!LUT4_FAMILIES.has(fam)) return fam === 'xc6s' ? s6SynthCommands(synth, roms) : synth;
  // (the variable taps, #5: xilinx_srl -variable must see the word-level $shiftx, before synth_xilinx's
   // fine step maps it to multiplexers: memory_map (a shift-chain array's words as flip-flops), then
   // xilinx_srl and the map to SRL16E (before map_cells, whose own map writes SRLC32E), then the step;
@@ -545,7 +545,7 @@ async function synthesizeOnce(input, { family = 'spartan3e', run, onLine = () =>
   const speed = withSpeed && depth && lut4;
   let tryDepth = !normal && depth && lut4;
   // (Normal: the design as it is before the LUT mapping written too, for High's mappings if it is deep)
-  const opts = { ...((tryDepth || (normal && depth && lut4) || (withSopb !== false && lut4)) && { premap: PREMAP_FILE, ...(!depth && { muxCount: false }) }), ...(carrySelect && { csel: carrySelect }), ...(cmp?.length && { cmp }), ...(!lut4 && romInLuts(text) && { rom: true }) };
+  const opts = { ...((tryDepth || (normal && depth && lut4) || (withSopb !== false && lut4)) && { premap: PREMAP_FILE, ...(!depth && { muxCount: false }) }), ...(carrySelect && { csel: carrySelect }), ...(cmp?.length && { cmp }), ...(!lut4 && { roms: romsInLuts(text) }) };
   const log = [];
   const quiet = l => QUIET.some(re => re.test(l));
   const line = l => { if (!quiet(l)) { log.push(l); onLine(l); } };
