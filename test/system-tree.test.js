@@ -89,8 +89,9 @@ test('#6537 the System examples and the processor boards\' single device project
   assert.deepEqual(text(exampleTree('uart-avr').tree), ['Bench (bench.circ.json)', '  uno', '  fpga']);
   assert.deepEqual(text(exampleTree('uart-fpga-pico').tree), ['Bench (bench.circ.json)', '  pico', '  fpga']);
   assert.equal(exampleTree('uart-avr').tree.system, true);
-  // (but adc-pmod and adc-xadc, whose benches hold one FPGA and parts of their circuit: a single device's, #7925, #9273)
-  const one = ['adc-pmod', 'adc-xadc'];
+  // (but adc-pmod and adc-xadc, whose benches hold one FPGA and parts of their circuit, and gpio-zynq, a Zybo Z7 alone: a single
+  // device's, #7925, #9273, #9245)
+  const one = ['adc-pmod', 'adc-xadc', 'gpio-zynq'];
   for (const name of SYSTEM_ORDER.filter((n) => !one.includes(n))) assert.equal(exampleTree(name).tree.kind, 'bench', `${name}: its bench its top`);
   for (const name of one) assert.deepEqual([exampleTree(name).tree.kind, exampleTree(name).nodes.map((n) => [n.id, n.kind])], ['system', [['fpga', 'fpga']]], name);
   assert.deepEqual(text(exampleTree('blinky-arduino').tree), ['Bench (bench.circ.json)', '  uno']);

@@ -6,6 +6,8 @@
 // same text on the USB-UART, the same LCD, the same LEDs, before and after characters typed on the terminal. The
 // compilers: this computer's, or their images (SILINX_TEST_COMPILERS, test/compilers-lib.mjs: this computer's Docker,
 // the ISE runner's nightly, or the ISE machine's over ssh); skipped, said why, without them, failed when asked for.
+import { projectFromBench } from '../core/device-settings.js';
+import { systemOnBench } from '../core/project-devices.js';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -40,7 +42,7 @@ const PIC24 = NODES.filter(([, n]) => isPic24(n));
 const [gcc, xc16] = [await detectArmGcc(), await detectXc16()];
 
 test('#6019 the examples\' processors\' nodes: the Zynq\'s with a PS program, the PIC24\'s', () => {
-  assert.deepEqual(ZYNQ.map(([ex, n]) => `${ex}.${n.id}`), ['regs-zynq.zybo', 'uart-zynq.zybo']);
+  assert.deepEqual(ZYNQ.map(([ex, n]) => `${ex}.${n.id}`), ['gpio-zynq.zybo', 'regs-zynq.zybo', 'uart-zynq.zybo']);
   assert.deepEqual(PIC24.map(([ex, n]) => `${ex}.${n.id}`), ['blinky-pic24.pic', 'clock-pic24.pic', 'lock-pic24.pic', 'stopwatch-pic24.pic', 'traffic-pic24.pic', 'uart-fpga-pic24.pic']);   // (the Explorer 16/32's own, #5874)
 });
 
@@ -55,7 +57,7 @@ test('#6019 every Zynq example\'s PS program linked by arm-none-eabi-gcc with no
   for (const [ex, n] of ZYNQ) {
     const name = `${ex}-ps`;
     await P.createProject({ name, template: ex });
-    const j = await waitJob(jobs, (await startPsCompile(name, { node: n.id })).id, { timeoutMs: 280000 });
+    const j = await waitJob(jobs, (await startPsCompile(name, systemOnBench(await P.readProject(name)) ? { node: n.id } : {})).id, { timeoutMs: 280000 });
     assert.equal(j.status, 'ok', `${ex}: ${j.lines.join('\n')}`);
     assert.deepEqual(errorsAndWarnings(j), [], `${ex}: no warning`);
     assert.match(j.lines.at(-1), new RegExp(`^${n.id}: its PS program build/nodes/${n.id}/ps/out/${n.id}\\.elf, \\d+ bytes loaded in the on-chip memory`), ex);
@@ -90,16 +92,20 @@ async function runClangArm({ tool, args, tree }) {
 async function clangJob(ex, node) {
   const dir = path.join(EX, ex), files = {};
   (function walk(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) walk(f); else files[path.relative(dir, f).split(path.sep).join('/')] = fs.readFileSync(f, 'utf8'); } })(dir);
-  const json = { ...JSON.parse(files['silinx.json']), trusted: true };
+  // (the project as the store reads it, its bench's: a Zynq alone, gpio-zynq's, compiled with no node, #9683)
+  const { board: _b, device: _d, top: _t, constraints: _c, kind: _k, ...own } = JSON.parse(files['silinx.json']);
+  const json = { ...projectFromBench(own, files['bench/bench.circ.json']), trusted: true }, lone = !systemOnBench(json);
   const all = new Map(), builds = new Map();
   const ps = localPsProgram({ store: () => ({ kind: 'browser', load: async () => ({ json, files }) }), addJob: (j) => { all.set(j.id, j); return j; }, jobId: () => `clang-${all.size + 1}`,
     buildOf: (n) => { if (!builds.has(n)) builds.set(n, { files: {} }); return builds.get(n); }, run: runClangArm });
-  const j = all.get((await ps(ex, node)).job);
+  const j = all.get((await ps(ex, lone ? null : node)).job);
   while (j.status === 'running') await new Promise((r) => setTimeout(r, 10));
   return { job: j, elf: builds.get(ex)?.files[`build/nodes/${node}/ps/out/${node}.elf`] };
 }
 // Silinx's linker script's sections, in its order: no .ARM.exidx (discarded, #5904), no .data in the examples
 const PS_SECTIONS = ['.text', '.rodata', '.bss', '.stack'];
+// (gpio-zynq's program has no text nor table: no .rodata)
+const sectionsOf = (ex) => PS_SECTIONS.filter((x) => ex !== 'gpio-zynq' || x !== '.rodata');
 
 test('#5904 every Zynq example\'s PS program compiled by clang and lld in WebAssembly (the browser editions\') with no warning, its ELF in the on-chip memory with Silinx\'s sections', { timeout: 120000 }, async () => {
   for (const [ex, n] of ZYNQ) {
@@ -110,7 +116,7 @@ test('#5904 every Zynq example\'s PS program compiled by clang and lld in WebAss
     assert.match(job.lines.at(-1), new RegExp(`^${n.id}: its PS program build/nodes/${n.id}/ps/out/${n.id}\\.elf, \\d+ bytes loaded in the on-chip memory`), ex);
     const { entry, sections } = allocSections(elf);
     assert.equal(entry, 0, ex);
-    assert.deepEqual(sections.map(([name]) => name), PS_SECTIONS, ex);
+    assert.deepEqual(sections.map(([name]) => name), sectionsOf(ex), ex);
     assert.ok(sections.every(([, a, size]) => a + size <= 0x30000), `${ex}: in the OCM`);
   }
 });
@@ -120,12 +126,12 @@ test('#5904 clang\'s and arm-none-eabi-gcc\'s ELF of every Zynq example: the sam
   for (const [ex, n] of ZYNQ) {
     const name = `${ex}-ps-gcc`;
     await P.createProject({ name, template: ex });
-    const j = await waitJob(jobs, (await startPsCompile(name, { node: n.id })).id, { timeoutMs: 280000 });
+    const j = await waitJob(jobs, (await startPsCompile(name, systemOnBench(await P.readProject(name)) ? { node: n.id } : {})).id, { timeoutMs: 280000 });
     assert.equal(j.status, 'ok', `${ex}: ${j.lines.join('\n')}`);
     const g = allocSections(new Uint8Array(fs.readFileSync(path.join(P.projectDir(name), `build/nodes/${n.id}/ps/out/${n.id}.elf`))));
     const c = allocSections((await clangJob(ex, n.id)).elf);
     assert.deepEqual(c.sections.map(([s]) => s), g.sections.map(([s]) => s), ex);
-    assert.deepEqual(g.sections.map(([s]) => s), PS_SECTIONS, ex);
+    assert.deepEqual(g.sections.map(([s]) => s), sectionsOf(ex), ex);
     assert.equal(c.entry, g.entry, ex);
   }
 });

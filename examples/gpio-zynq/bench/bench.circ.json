@@ -1,0 +1,32 @@
+{
+  "format": "silinx-circuit",
+  "version": 1,
+  "name": "bench",
+  "lang": "vhdl",
+  "system": "gpio_zynq",
+  "parts": [
+    {
+      "id": "F1",
+      "type": "fpga-zybo-z7",
+      "x": 8,
+      "y": 29,
+      "label": "zybo",
+      "module": "blink",
+      "variant": "20",
+      "constraints": "zybo/blink.xdc",
+      "pins": {
+        "clk": "K17",
+        "led": "D18"
+      },
+      "ps": "zybo/ps/main.c",
+      "lang": "vhdl",
+      "vhdlStandard": "2008",
+      "psEmio": {
+        "0": "led[0]",
+        "1": "sw[0]"
+      }
+    }
+  ],
+  "wires": [],
+  "vhdlStandard": "2008"
+}
