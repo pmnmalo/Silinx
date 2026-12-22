@@ -8,6 +8,7 @@ import { visibleCopy, isProgram } from './grade-format.js';
 import { workflowYaml, readmeText, WORKFLOW } from './classroom-template.js';
 import { VERSION } from './version.js';
 import { foldsToProjectFile } from './fold-name.js';
+import { AVR_FQBN } from './avr-compile.js';
 import { processorProject, starterFiles } from './processor-board.js';
 import { boardLanguages, withArticle } from './grade-program-format.js';
 import { BENCH_PATH, mcuBoard } from './bench-doc.js';
@@ -46,11 +47,11 @@ const SETUP = { msp430g2553: ['WDTCTL = WDTPW | WDTHOLD;   /* the watchdog off *
 // a program's exercise's starter (#7894): the single device project New Project makes for its board, in the first language
 // allowed, its program an empty one in place of the board's blinking LED
 function programStarter(ex) {
-  const { board } = ex.program, b = mcuBoard(board), lang = (ex.allow?.languages?.length ? ex.allow.languages : boardLanguages(board))[0];
+  const { board } = ex.program, b = mcuBoard(board), sketch = !!AVR_FQBN[board], lang = (ex.allow?.languages?.length ? ex.allow.languages : boardLanguages(board))[0];
   const r = processorProject({ name: ex.id, version: 2, profile: 'embedded', device: DEVICE, files: [] }, board, { languages: { python: lang === 'c' ? 'c' : 'micropython' } });
   if (r.error) throw new Error(r.error);
   // (the board's own ending of each: an Arduino's sketch, a PIC24's assembly; main.c and main.py of the others)
-  const ext = lang === 'micropython' ? 'py' : lang === 'asm' ? (b.langs ? 's' : 'asm') : b.langs ? 'c' : 'ino';
+  const ext = lang === 'micropython' ? 'py' : lang === 'asm' ? (sketch ? 'asm' : 's') : sketch ? 'ino' : 'c';
   const name = ext === 'c' || ext === 'py' ? 'main' : r.node, bench = r.writes.find(w => w.path === BENCH_PATH);
   const head = ext !== 'c' ? '' : starterFiles(board, r.node, null, 'c').files[0].text.split('\n').filter(l => /^#(include|pragma|define FCY)\b/.test(l)).join('\n');
   const text = EMPTY[ext]({ own: `the exercise's program, on ${withArticle(b.name)}. It is yours to write.`, file: `${name}.${ext}`, head, setup: SETUP[b.chip] ?? [] });

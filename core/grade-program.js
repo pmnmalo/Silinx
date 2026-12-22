@@ -146,7 +146,7 @@ async function graderBench(ex, { node: id, python, firmware, files }) {
   // (the board as it is placed, its network with it, but of its UARTs its USB serial port's alone: another one's RX,
   // which nothing drives, would be held at 1, a pin of the program's)
   const serial = usbUart(ex.program.board)?.uart;
-  const system = { ...made.system, nodes: made.system.nodes.map(n => ({ ...n, firmware, ...(!python && mcuBoard(n.board).langs?.length > 1 ? { lang: 'c' } : {}), interfaces: n.interfaces.filter(f => f.kind !== 'uart' || f.name === serial).map(f => (f.kind === 'uart' ? { ...f, baud: baudOf(ex.program) } : f)) })) };
+  const system = { ...made.system, nodes: made.system.nodes.map(n => ({ ...n, firmware, ...(!python && mcuBoard(n.board).langs.includes('micropython') ? { lang: 'c' } : {}), interfaces: n.interfaces.filter(f => f.kind !== 'uart' || f.name === serial).map(f => (f.kind === 'uart' ? { ...f, baud: baudOf(ex.program) } : f)) })) };
   const inputs = await systemInputs(system, { firmware: async f => files.get(f), ...(python ? { nodeFiles: async () => [...files.keys()] } : {}) });
   if (inputs.error) throw new Error(inputs.error);
   try { await loadEngines(inputs.system); } catch (e) { throw lacking(e.message); }
