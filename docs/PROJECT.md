@@ -1035,6 +1035,8 @@ editor's goes unsaid: what cannot be merged is refused, or both are kept, and it
   text does not have yet is merged with it by its lines, on the disk and for everyone. Where both changed the same lines, the disk's
   text stays and the editors' is kept whole in `<name>.late.<ext>`, as below, and it is said; an editor's rename of such a file is
   refused, and said. While the owner is asked which version to keep, or has text not saved in the same lines, nothing is written: the answer decides. The owner is not asked when the merge left nothing to choose. After the owner's answer to which version to keep, the disk and the documents have the same text.
+  A drawing the same way (#9532), merged by its objects' fields: of two changes of one field, an object one deleted and the
+  other changed, or two new parts of one id, the disk's drawing stays and the editors' is kept whole in `<name>.late.<ext>`, said.
 - **An edit of a text** replaces each part that differs on its own (`core/text-spans.js`): what another participant is
   typing between two of them stays.
 - **One value changed by two at the same moment** (#9379, `core/collab-both.js`): a drawing's lists (a bench's cables;

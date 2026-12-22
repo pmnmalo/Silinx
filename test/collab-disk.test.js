@@ -1,11 +1,12 @@
-// An editor's change over another program's of the same file (core/collab-disk.js, #9516), through applyEdits and a disk
+// An editor's change over another program's of the same file (core/collab-disk.js, #9516; a drawing's, #9532), through applyEdits and a disk
 // that a Git pull changed when the shared document had not read it yet: both kept, or the disk's and the other apart.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as Y from 'yjs';
 import { projectDoc, publishProject, watchDoc, docFile, editFile, diskText } from '../core/collab-doc.js';
 import { applyEdits, renameFile } from '../core/collab-files.js';
-import { withDisk } from '../core/collab-disk.js';
+import { withDisk, drawingFromDisk, overRead } from '../core/collab-disk.js';
+import { drawingModel, putDrawing } from '../core/collab-model.js';
 import { textTag } from '../core/text-tag.js';
 
 const F = 'src/timer.vhd', T = 'entity timer is\n  constant CARS_S : integer := 5;\n  signal a : bit;\n  signal b : bit;\nend timer;\n';
@@ -131,4 +132,58 @@ test('#9516 a bench\'s boards\' serial numbers on the disk are no other program\
   assert.equal(withDisk(s.owner, B, 'mine', json('S-1234')), 'mine');
   assert.equal(withDisk(s.owner, B, 'mine', json('S-1234', 5)), null);
   assert.ok(![s.owner, s.ed].some(d => docFile(d, B).includes('S-1234')));
+});
+
+// a drawing shared, its file changed on the disk by `theirs`, its structure by `mine`: drawingFromDisk's answer and what is left
+async function drawn(path, model, theirs, mine, raw = null) {
+  const text = m => JSON.stringify(m, null, 2), change = fn => { const m = structuredClone(model); fn(m); return m; };
+  const doc = projectDoc(), bases = new Map(), warns = [];
+  publishProject(doc, { project: { id: 'p', name: 'p' }, files: { [path]: text(model) }, bases });
+  const m0 = drawingModel(doc, path).model, m1 = structuredClone(m0);
+  mine(m1);
+  putDrawing(doc, path, m1, { base: m0 });
+  const now = raw ?? text(change(theirs));
+  const r = await drawingFromDisk(doc, path, { text: async () => now }, bases, { warn: t => warns.push(t), has: p => docFile(doc, p) !== null });
+  return { doc, r, warns, base: bases.get(path), now, model: drawingModel(doc, path)?.model ?? null };
+}
+const FSM = 'src/m.fsm.json', FM = { name: 'm', generatedFile: 'src/m.vhd', inputs: [], outputs: [], states: [{ id: 's1', name: 'A', x: 0, y: 0 }, { id: 's2', name: 'B', x: 100, y: 0 }], transitions: [] };
+const CIRC = 'bench.circ.json', CM = { version: 1, name: 'bench', parts: [{ id: 'S1', type: 'switch', x: 0, y: 0, usb: { serial: 'S-1234', product: 'p' } }, { id: 'S2', type: 'switch', x: 50, y: 0 }], wires: [] };
+
+test('#9532 drawingFromDisk: another program\'s change of other objects, or other fields of one, put into the structure; the text read tagged; nothing said', async () => {
+  const a = await drawn(FSM, FM, m => { m.states[0].name = 'PULLED'; }, m => { m.states[1].name = 'MINE'; m.states[0].x = 40; });
+  assert.deepEqual(a.model.states.map(s => [s.name, s.x]), [['PULLED', 40], ['MINE', 100]]);
+  assert.deepEqual([a.r, a.warns, a.base], [{ ifMatch: textTag(a.now) }, [], a.now]);
+  const b = await drawn(CIRC, CM, m => { m.parts[0].x = 9; }, m => { m.parts.push({ id: 'S3', type: 'switch', x: 1, y: 1 }); });
+  assert.deepEqual([b.model.parts.map(p => [p.id, p.x]), b.r.apart, b.warns], [[['S1', 9], ['S2', 50], ['S3', 1]], undefined, []]);
+  assert.ok(!docFile(b.doc, CIRC).includes('S-1234') && !JSON.stringify(b.model).includes('S-1234'), 'no serial number shared');
+  // (the file as it was, its serial number and spacing aside)
+  const c = await drawn(CIRC, CM, () => {}, m => { m.parts[1].x = 7; }, JSON.stringify(CM));
+  assert.deepEqual([c.model.parts[1].x, c.r.apart, c.warns], [7, undefined, []]);
+});
+
+test('#9532 drawingFromDisk: the same field, one deleted by one and changed by the other, new parts of one id, a file that is no drawing now: the disk\'s, the editor\'s apart, its HDL file the other\'s, said', async () => {
+  const said = p => [`${p}: an editor's change, of what another program changed too, is kept in ${p.replace(/(\.\w+\.json)$/, '.late$1')}`];
+  const a = await drawn(FSM, FM, m => { m.states[1].name = 'PULLED'; }, m => { m.states[1].name = 'MINE'; });
+  const late = JSON.parse(docFile(a.doc, a.r.apart));
+  assert.deepEqual([a.r.apart, a.model.states[1].name, late.states[1].name, late.generatedFile, a.model.generatedFile, a.warns], ['src/m.late.fsm.json', 'PULLED', 'MINE', undefined, 'src/m.vhd', said(FSM)]);
+  const b = await drawn(FSM, FM, m => { m.states.pop(); }, m => { m.states[1].name = 'MINE'; });
+  assert.deepEqual([b.model.states.length, JSON.parse(docFile(b.doc, b.r.apart)).states[1].name, b.warns], [1, 'MINE', said(FSM)]);
+  const c = await drawn(CIRC, CM, m => { m.parts.push({ id: 'S3', type: 'switch', x: 1, y: 1 }); }, m => { m.parts.push({ id: 'S3', type: 'led', x: 2, y: 2 }); });
+  assert.deepEqual([c.model.parts[2].type, JSON.parse(docFile(c.doc, c.r.apart)).parts[2].type, c.warns], ['switch', 'led', said(CIRC)]);
+  assert.ok(!docFile(c.doc, CIRC).includes('S-1234'), 'no serial number shared');
+  const RAW = '<<<<<<< HEAD\n{', d = await drawn(FSM, FM, null, m => { m.states[1].name = 'MINE'; }, RAW);
+  assert.deepEqual([d.model, docFile(d.doc, FSM), JSON.parse(docFile(d.doc, d.r.apart)).states[1].name, d.warns], [null, RAW, 'MINE', said(FSM)]);
+});
+
+test('#9532 drawingFromDisk: a file gone is told so, another error thrown; overRead: written over the text read only, read again when changed, given up in the end', async () => {
+  const doc = projectDoc(), fails = status => ({ text: async () => { throw Object.assign(new Error('no'), { status }); } });
+  assert.deepEqual(await drawingFromDisk(doc, FSM, fails(404), new Map()), { gone: true });
+  await assert.rejects(drawingFromDisk(doc, FSM, fails(500), new Map()), /^Error: no$/);
+  let n = 0;
+  const changed = Object.assign(new Error('changed'), { status: 412 }), read = async () => ({ ifMatch: `t${++n}` });
+  assert.equal(await overRead(read, async t => { if (n < 3) throw changed; return t; }), 't3');
+  n = 0;
+  await assert.rejects(overRead(read, async () => { throw changed; }), changed);
+  assert.equal(n, 5);
+  assert.deepEqual(await overRead(async () => ({ apart: 'x' }), async () => assert.fail('not written')), { apart: 'x' });
 });

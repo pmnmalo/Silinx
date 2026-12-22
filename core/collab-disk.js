@@ -3,11 +3,13 @@
 // Silinx) may have changed the file there meanwhile, the shared document not having it yet (#9516): a write of the
 // document's whole text would take that change back. The disk's text is read first; not the one the document was made
 // from (core/collab-doc.js diskText), the two are merged by their lines, in the document and on the disk; both in the
-// same lines, the disk's stays and the document's goes to a file of its own, <name>.late.<ext>, as a late change does.
+// same lines, the disk's stays and the document's goes to a file of its own, <name>.late.<ext>, as a late change does. A
+// drawing the same way (#9532), merged by its objects' fields.
 import { docFile, editFile, putFile, gateEdit, diskText, noteDisk } from './collab-doc.js';
 import { liveDrawing } from './collab-kinds.js';
 import { withoutSerials } from './usb-id.js';
-import { latePath } from './collab-late.js';
+import { latePath, bothChanged, apartText } from './collab-late.js';
+import { drawingModel, drawingText, sameDrawing, syncDrawing, putDrawing } from './collab-model.js';
 import { mergeText } from './text-merge.js';
 import { shown, textTag } from './text-tag.js';
 
@@ -53,5 +55,36 @@ export async function overDisk(doc, path, store, { warn = () => {}, has = () => 
     }
     noteDisk(doc, path, gated);
     return { text: gated };
+  }
+}
+
+const parsed = t => { try { const m = JSON.parse(t); return m && typeof m === 'object' && !Array.isArray(m) ? m : null; } catch { return null; } };
+/** A drawing edited live, before the shared structure of `path` is written on the disk: what another program changed in
+ *  its file since `bases` (path -> the text last put or written, kept up to date) put into the structure, by its objects.
+ *  store { text(path) }; has(path), warn(text): overDisk's. Returns { ifMatch } (the tag of the text read, for the write),
+ *  with { apart } when both changed the same part, or the file is no drawing now: the structure is the disk's, the
+ *  editors' drawing in the document under that path, still to be written; or { gone }: no such file. */
+export async function drawingFromDisk(doc, path, store, bases, { warn = () => {}, has = () => false } = {}) {
+  let raw;
+  try { raw = await store.text(path); } catch (e) { if (e.status === 404) return { gone: true }; throw e; }
+  const mine = drawingModel(doc, path)?.model, now = withoutSerials(path, raw), base = withoutSerials(path, bases.get(path)), ifMatch = textTag(raw);
+  if (!mine || base === undefined || now === base || sameDrawing(now, base)) return { ifMatch };
+  const theirs = parsed(now), was = parsed(base);
+  if (theirs && was && !bothChanged(path, was, mine, theirs)) { syncDrawing(doc, path, now, bases); return { ifMatch }; }
+  const apart = latePath(path, has);
+  if (!putFile(doc, apart, apartText(path, drawingText(path, mine)))) throw new Error('too large to be kept apart');
+  if (theirs) { putDrawing(doc, path, theirs); bases.set(path, now); } else syncDrawing(doc, path, now, bases);
+  putFile(doc, path, now);
+  warn(`${path}: an editor's change, of what another program changed too, is kept in ${apart}`);
+  return { ifMatch, apart };
+}
+
+/** `write(ifMatch)`: a file's write over the text of that tag only, made again from the file as it is now, a few times,
+ *  when it is no longer that text (a 412). `read()`: what says the tag ({ ifMatch }); any other answer is returned. */
+export async function overRead(read, write) {
+  for (let n = 1; ; n++) {
+    const r = await read();
+    if (r.gone || r.apart) return r;
+    try { return await write(r.ifMatch); } catch (e) { if (e.status !== 412 || n === TRIES) throw e; }
   }
 }

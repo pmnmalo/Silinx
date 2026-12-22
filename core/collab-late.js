@@ -27,6 +27,23 @@ const SIMILAR_MAX = 200_000;   // (characters: a renamed file's text changed too
 
 const parsed = t => { try { return JSON.parse(t); } catch { return null; } };
 
+const idsOf = x => new Set(Object.values(x).filter(Array.isArray).flat().map(o => o?.id).filter(Boolean));
+/** Whether `mine` and `theirs`, two models of the drawing `path` made from `base`, both changed the same part of it, or
+ *  each added an object of the same id (a circuit's parts, named in sequence: not one object). */
+export function bothChanged(path, base, mine, theirs) {
+  if (drawingClashes(path, base, mine, theirs).length) return true;
+  if (drawingKind(path) !== 'circ') return false;
+  const was = idsOf(base), there = idsOf(theirs);
+  return [...idsOf(mine)].some(i => !was.has(i) && there.has(i));
+}
+/** A file's text to be kept apart: a drawing's with no file of HDL, the other's. */
+export function apartText(path, text) {
+  const m = liveDrawing(path) ? parsed(text) : null;
+  if (!m) return text;
+  delete m.generatedFile;
+  return drawingText(path, m);
+}
+
 /** The path of a late change kept apart: src/top.late.vhd, src/m.late.fsm.json, then .late-2 … (`has(path)`: taken). */
 export function latePath(path, has) {
   const [, stem, ext] = /^(.*?)((?:\.(?:sch|asm|tt|bool|fsm|pn|circ|regs))?\.[^./]+)?$/is.exec(path);
@@ -69,11 +86,8 @@ export function lateEdits(doc, { bases = new Map(), write = () => {}, say = () =
     if (liveDrawing(to)) {
       const live = drawingModel(doc, to);
       if (live) {
-        const b = parsed(base), m = parsed(mine), ids = x => new Set(Object.values(x).filter(Array.isArray).flat().map(o => o?.id).filter(Boolean));
-        if (!b || !m) return false;
-        // (two new objects of one id, a circuit's parts named in sequence: not one object)
-        const was = ids(b), theirs = ids(live.model);
-        if (drawingClashes(to, b, m, live.model).length || (drawingKind(to) === 'circ' && [...ids(m)].some(i => !was.has(i) && theirs.has(i)))) return false;
+        const b = parsed(base), m = parsed(mine);
+        if (!b || !m || bothChanged(to, b, m, live.model)) return false;
         putDrawing(doc, to, m, { base: b });
         pruneDrawing(doc, to);
         return true;
@@ -91,22 +105,20 @@ export function lateEdits(doc, { bases = new Map(), write = () => {}, say = () =
     if (editablePath(to)) editFile(doc, to, text); else putFile(doc, to, text);
     return true;
   };
-  // (a drawing kept apart: with no file of HDL, the other's)
-  const bare = (path, text) => { const m = liveDrawing(path) ? parsed(text) : null; if (!m) return text; delete m.generatedFile; return drawingText(path, m); };
   const nowOf = path => (drawingModel(doc, path) ? JSON.stringify(drawingModel(doc, path).model) : docFile(doc, path));
   const settle = (g, path) => {
     const e = g.entries.get(path), mine = contentOf(g, path), base = e.text;
     if (mine === null || mine === base) return;
     e.text = mine;
     const to = placeOf(path, e), was = to && nowOf(to);
-    if (to && (to === e.apart ? merged(to, bare(path, base), bare(path, mine)) : merged(to, base, mine))) {
+    if (to && (to === e.apart ? merged(to, apartText(path, base), apartText(path, mine)) : merged(to, base, mine))) {
       if (nowOf(to) === was) return;
       write(to, 'changed');
       if (to !== path && to !== e.apart && !e.said) { e.said = true; say(`${path}: an editor's change made before it was renamed is in ${to}`); }
       return;
     }
     const apart = latePath(path, p => files.has(p));
-    if (!putFile(doc, apart, bare(path, mine))) { warn(`${path}: an editor's change made before it was ${to ? 'renamed' : 'deleted'} could not be kept`); return; }
+    if (!putFile(doc, apart, apartText(path, mine))) { warn(`${path}: an editor's change made before it was ${to ? 'renamed' : 'deleted'} could not be kept`); return; }
     e.apart = apart;
     write(apart, 'created');
     warn(to ? `${path}: an editor's change made before it was renamed, of what ${to} changed too, is kept in ${apart}` : `${path}: an editor's change made before it was deleted is kept in ${apart}`);
