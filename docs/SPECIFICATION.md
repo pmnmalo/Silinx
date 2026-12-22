@@ -3720,10 +3720,12 @@ The bench's Try it:
   at uno/blink.asm:9, at 250 ns.` in the console (a link to the line), the registers shown; **Step** runs one instruction
   of the stopped processor, **Run** goes on to the next stop. The line's address is its instruction's, from the source
   assembled again and matched with the firmware (the assemblers' `code`). While a processor has breakpoints the
-  scheduler's windows are at most 1 µs (`BREAK_WINDOW`), so a stop ends the run soon after it; the stopped processor
-  waits behind the system's time and catches up when it goes on, its changes at their own times, so its waves are a run's
-  with no stop (a cable's delivery may come up to that microsecond late). The MCP: `set_process_properties`' `simulation:
-  { breakpoints }`; `simulate` stops at the first reached (`stopped: { device, file, line, time, pc }`, its registers). A Try it run has none. A sketch's or a C program's lines (their `.elf`'s line table): a later issue.
+  scheduler's windows are at most 1 µs (`BREAK_WINDOW`), so a stop ends the run soon after it, every other device run to
+  that window's end. When it goes on, the stopped processor runs to that time first, before anything is delivered to it
+  or another device goes on (#9617), so the resumed run is the run with no stop, with several devices on the bench too:
+  every pin's, cable's, variable's and register's changes at the same times. Two processors that stop in one window each
+  have their stop, in time order, the second's as soon as the first has caught up. The MCP: `set_process_properties`' `simulation:
+  { breakpoints }`; `simulate` stops at the first reached (`stopped: { device, file, line, time, pc }`, its registers). A Try it run has none.
 - **The debugger** (#6609, #6541's phase 4a, `core/bench-debug.js`, after #6565's breakpoints): a stopped processor's
   steps in the view's bar, **Step Into** (to the next line's instruction, into a call), **Step Over** (to the next line
   in its routine or a caller: a call run through), **Step Out** (until its routine returns: the next line in a caller),

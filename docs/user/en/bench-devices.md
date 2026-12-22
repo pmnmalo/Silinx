@@ -222,7 +222,8 @@ console, with how long to run to see it started. It shows:
   unknown (x) after that;
 - **breakpoints**: in an Arduino's or a PIC24's assembly program, a click left of a line's number sets a breakpoint (a
   red dot; a second click clears it). The run stops before that line's instruction, the console says where and when (a
-  click there opens the line), the registers show;
+  click there opens the line), the registers show. Every device of the bench stops with it, and the run that goes on is
+  the one with no stop: the other devices' signals change at the same times;
 - **the debugger**: while a processor is stopped (at a breakpoint, or by **Pause** while it runs), **Step Into** goes to
   the next line (into a routine it calls), **Step Over** to the next line in this routine (a call run through), **Step
   Out** until the routine returns, **Run to Cursor** to the line where the editor's cursor is, **Run** on to the next

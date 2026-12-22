@@ -42,8 +42,8 @@ export function stimulusSteps(s, { boards = [], terminals = [], nodes = new Map(
 export function runSteps(run, steps, until, o = {}) {
   if (run.sim.async) return runStepsAsync(run, steps, until, o);
   while (steps.length && steps[0].t <= until) {
-    // (a processor stopped on the way, #6565: the step left for the run that goes on)
-    if (steps[0].t > run.sim.now) { const r = run.sim.run(steps[0].t, o); if (r.stopped || cut(run, steps, o)) return r; }
+    // (a processor stopped on the way, #6565: the step left for the run that goes on, once it has caught up, #5497)
+    if (steps[0].t > run.sim.now || run.sim.waiting) { const r = run.sim.run(steps[0].t, o); if (r.stopped || cut(run, steps, o)) return r; }
     step(run, steps.shift());
   }
   return run.sim.run(until, o);
@@ -51,7 +51,7 @@ export function runSteps(run, steps, until, o = {}) {
 
 async function runStepsAsync(run, steps, until, o) {
   while (steps.length && steps[0].t <= until) {
-    if (steps[0].t > run.sim.now) { const r = await run.sim.runAsync(steps[0].t, o); if (r.stopped || cut(run, steps, o)) return r; }
+    if (steps[0].t > run.sim.now || run.sim.waiting) { const r = await run.sim.runAsync(steps[0].t, o); if (r.stopped || cut(run, steps, o)) return r; }
     step(run, steps.shift());
   }
   return run.sim.runAsync(until, o);

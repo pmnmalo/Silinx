@@ -4,8 +4,8 @@
 // (core/program-vars.js programDebug: its source assembled again and matched with its firmware; a line with no
 // instruction its next one's), the CPU's PC there. The adapters (core/bench-sim-avr.js, core/bench-sim-pic24.js) stop
 // before such an instruction, or after a step (their debugger: core/bench-debug.js, #6609); the scheduler (core/bench-sim.js) ends its run at the
-// window's end and keeps the stop (sim.stopped); resumed, the processor catches up from where it stopped, so the run is
-// the same as with no stop. Isomorphic module, no DOM.
+// window's end and keeps the stop (sim.stopped); resumed, the processor catches up from where it stopped before anything
+// else goes on (#9617), so the run is the same as with no stop. Isomorphic module, no DOM.
 
 /** A program's lines (`debug`: programDebug's): [{ file, line, addr }], its `lines` (every file's, an Arduino sketch's,
  *  #6618), else its `code`'s (its one assembly file's). */
