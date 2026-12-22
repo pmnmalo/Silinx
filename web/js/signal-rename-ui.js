@@ -17,7 +17,8 @@ import { pageStore, serialDrawings } from './page-store.js';
 const DRAWN = /\.(fsm|asm|pn|sch)\.json$|\.sym\.json$/i;
 
 // the drawing `file`'s open document opened again from its file (saved before the command: no change of its own lost)
-async function reopen(file) {
+async function reopen(file, name) {
+  if (S.project?.name !== name) return;   // (another project opened meanwhile: its document of that path not touched, #9391)
   const d = docsState.docs.find((x) => String(x.id || '').replace(/^[a-z]+:/, '') === file);
   if (!d) return;
   d.dirty = false; clearTimeout(d._autosave);
@@ -30,10 +31,11 @@ export async function renameSignalCommand(file, from, to) {
   const n = String(to ?? '').trim();
   if (!S.project || n === from) return n === from;
   await saveAll({ quiet: true });
+  const name = S.project.name;
   return runAction('Rename Signal', async () => {
     try {
       const { renameSignalInProject } = await import('/core/rename-signal-project.js');
-      const r = await serialDrawings(() => renameSignalInProject(pageStore(), S.project.name, file, from, n, {
+      const r = await serialDrawings(() => renameSignalInProject(pageStore(), name, file, from, n, {
         before: async ({ changed }) => { if (changed.some((p) => !DRAWN.test(p))) await (await import('./versions.js')).versionBefore('Rename Signal in HDL'); },
       }));
       await reloadProject(false);
@@ -41,7 +43,7 @@ export async function renameSignalCommand(file, from, to) {
       appLog(r.message, 'ok');
       for (const w of r.warnings) commandWarning('Rename', w);
       for (const m of r.hdl) appLog(m, /^ERROR/.test(m) ? 'err' : /^WARNING/.test(m) ? 'warn' : 'info');
-      await reopen(file);
+      await reopen(file, name);
       return true;
     } catch (e) {
       commandError('Rename', e.message);

@@ -38,6 +38,7 @@ export async function followWritten(paths) {
     if (!p || !paths.includes(p) || d.dirty || d._saving || !S.project) continue;
     let text;
     try { text = await api.readFile(S.project.name, p); } catch { continue; }
+    if (d.closed || S.project?.name !== d.project) continue;   // (its project left meanwhile, #9391)
     if (d.editor && !d.editor.readOnly?.()) {
       if (d.editor.getValue() !== text) { d.editor.setValue(text); d.editor.markClean(); setDirty(d, false); }
     } else if (d.diskTag && d.diskTag() !== textTag(text)) {

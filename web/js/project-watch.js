@@ -83,7 +83,7 @@ async function listen(name, signal) {
 /** The changes another process made in the open project, shown: { project, changes: [{ path, kind }] } (by: the
  *  owner of a project followed, #3181, whose changes they are; tab: another page's of this server, #3972). */
 export async function applyChanges({ project, changes = [], by = null, tab = false }) {
-  const where = tab && !by ? 'in another tab' : null;
+  const where = tab && !by ? 'in another tab' : null, left = () => S.project?.name !== project;   // (another project opened meanwhile: its documents not touched, #9391)
   if (!S.project || S.project.name !== project || !changes.length) return;
   if (!by) dispatchEvent(new CustomEvent('silinx:disk-changes', { detail: { project, changes } }));   // (a project shared: read again, #3181)
   let files = changes.filter(c => !c.path.startsWith('build/'));
@@ -94,20 +94,22 @@ export async function applyChanges({ project, changes = [], by = null, tab = fal
   }
   // (a project followed: a text file whose open editor shows it live already, #3182, not reloaded nor said again)
   if (by) files = (await Promise.all(files.map(async c => (c.kind === 'changed' && await shownLive(c.path) ? null : c)))).filter(Boolean);
+  if (left()) return;
   const run = changes.some(c => c.path === REPORTS);
   if (files.length) {
     log(`${by ? `Changed by ${by}` : where ? `Changed ${where}` : 'Changed outside Silinx'}: ${files.map(c => `${c.path}${c.kind === 'changed' ? '' : ` (${c.kind})`}`).join(', ')}.`, 'info');
-    for (const c of files) for (const d of docsState.docs.filter(o => showsFile(o, c.path))) { await reloadDoc(d, c, by, where); letGo(d); }   // (shown: its own edits from here on saved, not held while the project is read again)
+    for (const c of files) for (const d of left() ? [] : docsState.docs.filter(o => showsFile(o, c.path))) { await reloadDoc(d, c, by, where); letGo(d); }   // (shown: its own edits from here on saved, not held while the project is read again)
     await reloadProject();
     // (a drawing, its symbol or an HDL file changed on disk: the drawings' HDL files and symbols checked once the folder
     // is quiet, the drawing winning, #5872; after the open editors were reloaded or the user chose theirs)
     if (!by && files.some(c => c.kind !== 'deleted' && /\.(sch|asm|tt|bool|fsm|pn|circ|regs|sym)\.json$|\.(vhdl?|s?v)$/i.test(c.path))) (await import('./drawing-check.js')).checkWhenQuiet();
   }
-  if (by) return;   // (a project followed: its runs are its owner's, not shared)
+  if (by || left()) return;   // (a project followed: its runs are its owner's, not shared)
   if (procState.busy || runState.currentJob) return;   // (a run of the page's own: its marks are its own)
   if (files.length || run || changes.some(c => c.path === STATUS)) {
     // a run made outside the page: its marks from its summary, kept for the next opening
     await restoreImplStatus({ fromReports: run });
+    if (left()) return;
     if (run) { log('A run made outside Silinx: the processes\' marks and the Design Summary updated.', 'info'); await saveImplStatus(); }
   }
   if (run) refreshSummary();
@@ -134,6 +136,8 @@ async function reloadDoc(d, { path, kind }, by = null, where = null) {
   const gone = kind === 'deleted';
   const ed = d.editor || d.fileText;   // (a text editor's, or I/O Pin Planning's model of its file, #5788)
   let text = null;
+  const left = () => d.closed || (d.project && S.project?.name !== d.project);   // (its project left meanwhile, #9391)
+  if (left()) return;
   if (!gone) { try { text = await api.readFile(S.project.name, path); } catch { return; } }
   // its own save on its way (two tabs saving at once, #4859: the server told this one the other's write first): waited
   // for, and the disk read again; its write the later one, nothing left to reload or ask
@@ -141,6 +145,7 @@ async function reloadDoc(d, { path, kind }, by = null, where = null) {
     await d._saving.catch(() => {});
     try { text = await api.readFile(S.project.name, path); } catch { return; }
   }
+  if (left()) return;
   if (ed && !gone && ed.getValue() === text) { if (d.dirty) { ed.markClean(); setDirty(d, false); } return; }
   // (a drawing whose file on disk is the text it last read or wrote: a change told late, its own or one it opened with;
   // not opened again from it, its edits since kept, #6707)
@@ -154,6 +159,7 @@ async function reloadDoc(d, { path, kind }, by = null, where = null) {
     d.save = null;
     let keep;
     try { keep = await askKeep(path, gone, where); } finally { d.save = save; }
+    if (left()) return;
     if (keep) { log(`${path}: the editor's version kept${gone ? ', written again' : ', written over the disk\'s'}.`, 'warn'); d._keptOver = text; letGo(d); await keepEditors(d); return; }
     d.dirty = false;
   }
@@ -167,7 +173,7 @@ async function reloadDoc(d, { path, kind }, by = null, where = null) {
     // a drawing: opened again from its file, where it was among the documents (a followed one: in place, #4193)
     const front = docsState.active === d ? null : docsState.active;
     await closeDoc(d);
-    await openFile(path);
+    if (S.project?.name === d.project) await openFile(path);
     if (front && docsState.docs.includes(front)) activateDoc(front);
   }
   log(by ? `${path} reloaded: changed by ${by}.` : `${path} reloaded: changed ${where || 'outside Silinx'}.`, 'info');

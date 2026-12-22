@@ -17,6 +17,7 @@ import { drawingsAsBase, adoptDrawnHdl, drawnHdlClashes } from './drawings.js';
 import { renderProcesses, restoreImplStatus, reservedNameDiags } from './processes.js';
 import { projectSaved, projectSavesCount, renderHierarchy } from './design.js';
 import { prefKey } from './prefs.js';
+import { dropLateDocs } from './view-state.js';
 import { watchProject, stopWatching } from './project-watch.js';
 import { gitAvailable } from './git.js';
 import { refreshSteps } from './menus.js';
@@ -92,6 +93,7 @@ async function openProjectNow(name, { startup = false } = {}) {
     // (the FPGA boards' own I/O pins, their table read before the project's bench is, #8992)
     await loadBoardIo();
     S.project = await api.project(name);
+    await dropLateDocs();   // (of the project left, #9391)
     // (its files moved into its device's folder as it opened, #7013: said once, never saved with it)
     moved = S.project.moved ?? null;
     delete S.project.moved;

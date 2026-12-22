@@ -306,7 +306,7 @@ export const history = createHistory(api, {
   flush: () => saveAll({ quiet: true }),
   ...sharedUndo(() => S.project?.name),   // (a project shared live with editors: each one's own commands, #5739)
   before: (changed) => confirmDlg('Undo / Redo', `Changed since:\n${changed.slice(0, 12).join('\n')}${changed.length > 12 ? '\n…' : ''}\n\nUndo / Redo anyway (those changes are lost)?`),
-  restored: (e, paths) => reopenFiles(paths, reloadProject),
+  restored: (e, paths) => reopenFiles(paths, reloadProject, e.project),
   // (the toolbar's Undo / Redo follow the stacks as they change: a step moved to the redo stack enables Redo while its
   // Undo still writes and reloads, as Ctrl+Y and Edit ▸ Redo, which queue after it, #9202)
   changed: () => refreshSteps(),
@@ -317,14 +317,15 @@ export const history = createHistory(api, {
 });
 // the open documents of the files `paths` a command wrote: closed (without saving), `between` run (the project read
 // again), opened again from the files, the active one in front (Undo / Redo; Design Properties' bench, #6896)
-async function reopenFiles(paths, between = async () => {}) {
-  const reopen = [];
+async function reopenFiles(paths, between = async () => {}, of = S.project?.name) {
+  const reopen = [], left = () => S.project?.name !== of;   // (another project opened meanwhile: its documents not touched, #9391)
+  if (left()) return;
   for (const d of [...docsState.docs]) {
     const p = docPath(d);
     if (p && paths.includes(p)) { if (docsState.active === d) reopen.unshift(p); else reopen.push(p); d.dirty = false; clearTimeout(d._autosave); await closeDoc(d); }
   }
   await between();
-  for (const p of reopen.reverse()) if ((filesState.diskTree || []).includes(p)) await openFile(p).catch(() => {});
+  for (const p of reopen.reverse()) if (!left() && (filesState.diskTree || []).includes(p)) await openFile(p).catch(() => {});
 }
 // the messages of ui.js's menus and of the editors (#3591): lines of the console
 setMessageSink((text, level) => (level === 'error' ? logError : level === 'warning' ? logWarning : logInfo)(text));

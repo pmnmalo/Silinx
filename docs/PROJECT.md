@@ -947,7 +947,10 @@ picture, a source in Latin-1: `core/file-bytes.js`) is kept as its bytes, and wr
 it comes back whole or, changed since, is a conflict, never merged as text. The browser's own storage keeps text only.
 `silinx.json` that another writer changed since the command (the MCP server, another tab) keeps those changes (#9325):
 Undo takes back what its command changed in it, and Redo makes it again, field by field, the files by their paths, as a
-page's save merges its own (#4726); a field that both changed is the step's.
+page's save merges its own (#4726); a field that both changed is the step's. An Undo or a Redo closes and opens again the
+open documents of the files it wrote, its own project's only: another project opened meanwhile has none of the first
+one's documents, and its own stay open (#9391); so with a version restored, a merge, a pull, Rename Signal and the
+files changed on the disk.
 
 ## Files changed outside Silinx
 
