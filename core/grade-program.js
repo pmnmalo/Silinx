@@ -6,7 +6,8 @@
 // so what the student wired around it does not count. The run is Simulate Bench's (core/bench-run.js: deterministic).
 // Its verdicts are the present ones: a Compile Error (its compiler's messages), an Interface Error (another board, a
 // language or a drawing not allowed), a Wrong Answer (the time, the pin or the serial port, expected and obtained), a
-// Runtime Error (an error of the run). Isomorphic.
+// Runtime Error (an error of the run). A run test's expected levels are filled from the teacher's own program the same
+// way (programExpected). Isomorphic.
 import { mcuBoard, newSystem } from './bench-doc.js';
 import { addNode } from './bench-edit.js';
 import { baseLang, relInNode, listedDrawings, sourceLang, LANG_NAMES, VIEW_RE } from './bench-layout.js';
@@ -22,7 +23,7 @@ import { emulationBoards, withBoards, watchBoards } from './bench-emu.js';
 import { stimulusSteps, runSteps } from './bench-stimulus.js';
 import { pinLevelNow, nsText } from './bench-expect.js';
 import { drawingKind } from './grade-design.js';
-import { benchMcus, boardLanguages, PROGRAM_DRAWINGS, baudOf, boardPin, entryNs, textPattern, usbUart } from './grade-program-format.js';
+import { benchMcus, boardLanguages, PROGRAM_DRAWINGS, baudOf, boardPin, entryNs, runProblems, textPattern, usbUart } from './grade-program-format.js';
 
 const SLICE_MS = 50;   // (the run's slices of the engine's time: the page breathes and the time limit is seen between them)
 const FIRMWARE = 'program.hex';
@@ -183,15 +184,14 @@ function difference({ run, terminal }, board, node, e, ns) {
   return got === want ? null : { message: `at ${at}: ${pin} is ${got}, expected ${want}`, detail: { time, signal: pin, expected: want, obtained: got } };
 }
 
-/** A run test on the submission's program (prepareProgram's): { verdict, messages, detail? }; the run's warnings said
- *  after its verdict's reason. `seconds`: the test's time limit. */
-export async function runProgram(ex, test, prep, { seconds }) {
-  if (test.warnings === false && prep.warnings.length) return { verdict: 'CE', messages: ['this exercise allows no warning', ...prep.warnings].slice(0, 6) };
+// the run test's run on the grader's bench: its controls and texts at their times, `look(bench, e, ns)` at each
+// expectation's, in time's order, until it gives something: { refused: a result } (not run to its end), or { warnings }
+async function runTest(ex, test, prep, { seconds }, look) {
   const deadline = performance.now() + seconds * 1000, end = test.ms * 1e6;
   let bench;
   try { bench = await graderBench(ex, prep.program); } catch (e) {
     if (!e.lacking) throw e;
-    return { verdict: 'GE', messages: [`the program could not be run here: ${e.message}`] };
+    return { refused: { verdict: 'GE', messages: [`the program could not be run here: ${e.message}`] } };
   }
   const { run, boards, terminal } = bench, id = prep.program.node;
   try {
@@ -201,17 +201,47 @@ export async function runProgram(ex, test, prep, { seconds }) {
       type: (test.type || []).map(e => ({ terminal, text: e.text, at_ns: at(e) })),
     }, { boards, terminals: [...run.terminals.keys()], nodes: run.sim.nodes, end: end * 1e3 });
     const expects = test.expect.map(e => ({ e, ns: entryNs(e) ?? end })).sort((a, b) => a.ns - b.ns);
-    let wrong = null;
     for (const { e, ns } of expects) {
-      if (!await advance(run, steps, ns * 1e3, deadline)) return { verdict: 'TLE', messages: [`the test took more than ${seconds} s`] };
-      if (run.sim.finished) break;
-      wrong = difference(bench, ex.program.board, id, e, ns);
-      if (wrong) break;
+      if (!await advance(run, steps, ns * 1e3, deadline)) return { refused: { verdict: 'TLE', messages: [`the test took more than ${seconds} s`] } };
+      if (run.sim.finished || look(bench, e, ns)) break;
     }
     const errors = run.sim.messages('error');
-    if (errors.length) return { verdict: 'RE', messages: errors.slice(0, 3) };
-    if (run.sim.finished) return { verdict: 'RE', messages: [`the program stopped at ${nsText(run.sim.now / 1e3)} (${run.sim.finished.why})`] };
-    const warnings = [...new Set(run.sim.messages('warning'))].slice(0, 3).map(w => `WARNING: ${w}`);
-    return wrong ? { verdict: 'WA', messages: [wrong.message, ...warnings], detail: wrong.detail } : { verdict: 'AC', messages: warnings };
+    if (errors.length) return { refused: { verdict: 'RE', messages: errors.slice(0, 3) } };
+    if (run.sim.finished) return { refused: { verdict: 'RE', messages: [`the program stopped at ${nsText(run.sim.now / 1e3)} (${run.sim.finished.why})`] } };
+    return { warnings: [...new Set(run.sim.messages('warning'))].slice(0, 3).map(w => `WARNING: ${w}`) };
   } finally { disposeSystem(run); }
+}
+
+/** A run test on the submission's program (prepareProgram's): { verdict, messages, detail? }; the run's warnings said
+ *  after its verdict's reason. `seconds`: the test's time limit. */
+export async function runProgram(ex, test, prep, { seconds }) {
+  if (test.warnings === false && prep.warnings.length) return { verdict: 'CE', messages: ['this exercise allows no warning', ...prep.warnings].slice(0, 6) };
+  let wrong = null;
+  const r = await runTest(ex, test, prep, { seconds }, (bench, e, ns) => { wrong = difference(bench, ex.program.board, prep.program.node, e, ns); return wrong; });
+  if (r.refused) return r.refused;
+  return wrong ? { verdict: 'WA', messages: [wrong.message, ...r.warnings], detail: wrong.detail } : { verdict: 'AC', messages: r.warnings };
+}
+
+/**
+ * A run test's expectations filled from a reference program, the teacher's own (`submission`: their project), as Expected
+ * from the Reference fills a vectors test: { expect, pins, unmet, problems }. Each pin's level, left out or written,
+ * becomes what the program shows at its time; a text stays as written (a part of what is sent, or a pattern), the ones
+ * the program does not send said in `unmet`. problems: nothing filled. `tools`, `seconds`: prepareProgram's, runProgram's.
+ */
+export async function programExpected(ex, test, submission, { tools = {}, seconds }) {
+  const fail = problems => ({ expect: null, pins: 0, unmet: [], problems });
+  if (test?.kind !== 'run') return fail(['Expected from the Reference fills a run test of a program']);
+  const blank = { ...test, expect: Array.isArray(test.expect) ? test.expect.map(e => (e?.pin !== undefined ? { ...e, value: 0 } : e)) : test.expect };
+  const bad = runProblems(blank, ex.program, ex.allow);
+  if (bad.length) return fail(bad);
+  const prep = await prepareProgram(ex, submission, { tools });
+  if (prep.verdict) return fail(prep.messages);
+  const unmet = [], level = new Map();
+  const r = await runTest(ex, blank, prep, { seconds }, (bench, e, ns) => {
+    if (e.text === undefined) level.set(e, pinLevelNow(bench.run.sim, prep.program.node, boardPin(ex.program.board, e.pin)) ?? 'z');
+    else { const d = difference(bench, ex.program.board, prep.program.node, e, ns); if (d) unmet.push(d.message); }
+    return null;
+  });
+  if (r.refused) return fail(r.refused.messages);
+  return { expect: blank.expect.map(e => (level.has(e) ? { ...e, value: level.get(e) } : e)), pins: level.size, unmet, problems: [] };
 }

@@ -3,20 +3,45 @@
 // students' README. Isomorphic: server/classroom.js makeTemplate writes them.
 import { localize, isProgram } from './grade-format.js';
 import { mcuBoard } from './bench-doc.js';
-import { withArticle } from './grade-program-format.js';
+import { boardLanguages, withArticle } from './grade-program-format.js';
 import { VERSION } from './version.js';
 
 const RELEASES = 'https://github.com/pmnmalo/Silinx/releases/download';
 // (the actions the workflow uses, pinned by their commits as the repository's own workflows pin them)
 export const CHECKOUT = 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1';
 export const SETUP_NODE = 'actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0';
+const CACHE = 'actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0';
 export const WORKFLOW = '.github/workflows/silinx-grade.yml';
+
+// what a program's grading downloads once and keeps under ~/.silinx (server/grade-tools.js), by its board's processor: its
+// C compiler, a Pico's firmware (an ESP32's and a micro:bit's MicroPython come with Silinx)
+const COMPILER = { avr: 'avr-gcc', pic24: 'xc16', stm32: 'clang-arm', msp430: 'msp430-gcc', rp2040: 'clang-arm' };
+const FIRMWARE = ['rp2040', 'rp2350'];
+/** The folders of ~/.silinx the grading of the exercise `ex` keeps ([]: none, nothing downloaded). */
+export function keptFolders(ex) {
+  if (!ex || !isProgram(ex)) return [];
+  const { arch, id } = mcuBoard(ex.program.board), langs = ex.allow?.languages ?? boardLanguages(id);
+  return [...(COMPILER[arch] && langs.some(l => l === 'c' || l === 'cpp') ? [COMPILER[arch]] : []), ...(FIRMWARE.includes(arch) ? ['rp2040'] : [])];
+}
+// (the cache is the repository's own, by the release and the board: a new release gets its own compilers)
+function cacheStep(ex) {
+  const kept = keptFolders(ex);
+  if (!kept.length) return '';
+  return `      - name: Keep the board's compiler between the pushes
+        uses: ${CACHE}
+        with:
+          path: |
+${kept.map(k => `            ~/.silinx/${k}`).join('\n')}
+          key: silinx-\${{ env.SILINX_VERSION }}-${ex.program.board}
+`;
+}
 
 /** The template's workflow: on each push (and by hand), a release of Silinx installed (its zip checked against the
  *  release's SHA256SUMS) and the exercise's visible tests run on the repository; the report in the job's summary, each
  *  verdict an annotation of the job's check run (core/grade-annotations.js: Silinx's Git ▸ GitHub Checks reads them); the
- *  job fails when a visible test is not Accepted. No secret, no write permission. */
-export function workflowYaml(exerciseFile, { version = VERSION } = {}) {
+ *  job fails when a visible test is not Accepted. No secret, no write permission. `ex`: the exercise, for what a
+ *  program's grading gets and keeps between the pushes (keptFolders). */
+export function workflowYaml(exerciseFile, { version = VERSION, ex = null } = {}) {
   if (!/^[A-Za-z0-9._-]+\.exercise\.json$/.test(exerciseFile)) throw new Error(`the exercise's file: a name of letters, digits, . _ - (${exerciseFile})`);
   if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error(`a release of Silinx: a version x.y.z (${version})`);
   return `# Silinx: the exercise's visible tests on each push (#3193). The verdicts are in the job's summary; the hidden tests
@@ -48,7 +73,7 @@ jobs:
           curl -fsSL -o SHA256SUMS "${RELEASES}/v$SILINX_VERSION/SHA256SUMS"
           grep " silinx-$SILINX_VERSION.zip\$" SHA256SUMS | sha256sum -c -
           unzip -q "silinx-$SILINX_VERSION.zip"
-      - name: Run the visible tests
+${cacheStep(ex)}      - name: Run the visible tests
         run: |
           set +e
           node "$RUNNER_TEMP/silinx/bin/silinx.js" grade ${exerciseFile} . --visible --json "$RUNNER_TEMP/grade.json" --annotations "$RUNNER_TEMP/annotations.txt" > "$RUNNER_TEMP/report.txt"

@@ -14,7 +14,7 @@ import * as P from './projects.js';
 import { toolError, readProject, STR, PROJECT, projectText, projectPath, elaborateView } from './mcp-util.js';
 import { exchangePath, writeExchange } from './mcp-transfer.js';
 import { isExerciseFile, exerciseProblems, visibleCopy, localize, isProgram, newExercise, newProgramExercise, exerciseFileOf, withFileTexts } from '../core/grade-format.js';
-import { NO_MODULE, projectProgram } from '../core/grade-program-format.js';
+import { NO_MODULE, entryLines, programProblems, projectProgram } from '../core/grade-program-format.js';
 import { projectReference } from '../core/grade-author.js';
 import { starterProject, starterText, templateFiles, STARTER_LANGUAGES } from '../core/grade-package.js';
 import { parseResults, classSummary, classCsv, classText } from '../core/grade-class.js';
@@ -47,7 +47,7 @@ const writeJson = (name, rel, ex) => P.writeFile(name, rel, `${JSON.stringify(ex
 // reference in a grading process, written where its text is (its file beside the exercise, or the exercise)
 async function fillExpected(name, rel, id) {
   const raw = await rawExercise(name, rel);
-  if (isProgram(raw)) throw toolError(NO_MODULE);
+  if (isProgram(raw)) return fillProgram(name, rel, raw, id);
   const vectors = (Array.isArray(raw.tests) ? raw.tests : []).filter(t => t?.kind === 'vectors');
   const test = id ? vectors.find(t => t.id === id) : vectors.length === 1 ? vectors[0] : null;
   if (!test) throw toolError(id ? `test: '${id}' is not a vectors test of ${rel} (${vectors.map(t => t.id).join(', ') || 'none'})` : `test: ${rel} has ${vectors.length} vectors tests${vectors.length ? ` (${vectors.map(t => t.id).join(', ')})` : ''}: give one`);
@@ -60,6 +60,25 @@ async function fillExpected(name, rel, id) {
   let where = rel;
   if (typeof test.vectors !== 'string' && typeof test.file === 'string') { where = dir ? `${dir}/${test.file}` : test.file; await P.writeFile(name, where, r.text); } else { test.vectors = r.text; await writeJson(name, rel, raw); }
   return { text: `${where}: test ${test.id}, the expected outputs of its ${r.rows} row(s) from the reference\n${r.text}`, data: { project: name, exercise: rel, test: test.id, file: where, rows: r.rows, vectors: r.text } };
+}
+
+// the same of a program's exercise (#7894): the run test `id` (by default its only one), its pins' levels those of the
+// project's own program
+async function fillProgram(name, rel, raw, id) {
+  const bad = programProblems(raw.program);
+  if (bad.length) throw toolError(bad.map(m => `${rel}: ${m}`).join('\n'));
+  const runs = (Array.isArray(raw.tests) ? raw.tests : []).filter(t => t?.kind === 'run'), ids = runs.map(t => t.id).join(', ');
+  const test = id ? runs.find(t => t.id === id) : runs.length === 1 ? runs[0] : null;
+  if (!test) throw toolError(id ? `test: '${id}' is not a run test of ${rel} (${ids || 'none'})` : `test: ${rel} has ${runs.length} run tests${runs.length ? ` (${ids}): give one` : ''}`);
+  const { expectedOf, readSubmission } = await import('./grade.js');
+  const sub = await readSubmission(P.projectDir(name));
+  if (sub.error) throw toolError(sub.error);
+  const r = await expectedOf(raw, test, sub);
+  if (r.problems.length) throw toolError(r.problems.map(m => `test ${test.id}: ${m}`).join('\n'));
+  test.expect = r.expect;
+  await writeJson(name, rel, raw);
+  return { text: [`${rel}: test ${test.id}, the expected levels of its ${r.pins} pin check(s) from the project's program`, ...r.unmet.map(m => `WARNING: test ${test.id}: the project's program: ${m}`), entryLines(r.expect)].join('\n'),
+    data: { project: name, exercise: rel, test: test.id, file: rel, pins: r.pins, expect: r.expect, unmet: r.unmet } };
 }
 
 // Classroom Template… (#3841): the template repository, its starter project made from the statement in the project's
@@ -142,7 +161,7 @@ export const GRADE_TOOLS = [
       file: STR('student_copy: the new file of the exchange folder it is written to; results: the results file of the exchange folder.'),
       folder: STR('template: the new folder of the exchange folder it is written to.'),
       starter_language: { type: 'string', enum: STARTER_LANGUAGES, description: 'template: the starter project\'s language (default: the project\'s).' },
-      test: STR('expected: the vectors test to fill (its id; default: the exercise\'s only vectors test).'),
+      test: STR('expected: the vectors test, or a program\'s run test, to fill (its id; default: the only one).'),
       language: { type: 'string', enum: ['en', 'pt'], description: 'The texts\' language (default en).' },
     }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },   // (ports: the exercise's top and ports replaced)

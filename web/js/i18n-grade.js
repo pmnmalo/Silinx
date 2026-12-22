@@ -19,7 +19,7 @@ export const GRADE_PT = {
   'Reference from the Project': 'Referência do Projeto',
   'The exercise\'s reference design: the project\'s design': 'O desenho de referência do exercício: o desenho do projeto',
   'Expected from the Reference': 'Esperado da Referência',
-  'The selected vectors test\'s outputs: the reference design\'s, on its rows\' inputs': 'As saídas do teste de vetores selecionado: as do desenho de referência, nas entradas das suas linhas',
+  'The selected test\'s expected values: the reference design\'s outputs on a vectors test\'s rows; the levels of the project\'s program at a run test\'s times': 'Os valores esperados do teste selecionado: as saídas do desenho de referência nas linhas de um teste de vetores; os níveis do programa do projeto nos tempos de um teste de execução',
   'Export Student Copy': 'Exportar a Cópia do Aluno',
   'Save the exercise without its hidden tests and its reference, for the students': 'Guardar o exercício sem os testes escondidos e a referência, para os alunos',
   'Classroom Template…': 'Modelo do Classroom…',

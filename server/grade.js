@@ -210,12 +210,14 @@ export async function referenceVectorsOf(ex) {
   return out;
 }
 
-/** A vectors test (`test`, its text read) filled from the exercise's reference (core/grade-author.js
- *  expectedFromReference: { text, rows, problems }), computed in a grading process as the reference tests' rows are. */
-export async function expectedOf(ex, test) {
+/** A test filled from the reference, in a grading process as the reference tests' rows are: a vectors test (`test`, its
+ *  text read) from the exercise's (core/grade-author.js expectedFromReference: { text, rows, problems }), a program's run
+ *  test from the teacher's own program, `sub` (readSubmission's; core/grade-program.js programExpected, #7894). */
+export async function expectedOf(ex, test, sub = null) {
   const limits = limitsOf(ex, test);
   let got = null;
-  const r = await runProcess({ type: 'expected', exercise: ex, test }, { memoryMb: limits.memoryMb, seconds: limits.seconds * 2, onMessage: m => { if (m.type === 'expected') got = m.expected; } });
+  const program = isProgram(ex) ? { submission: { project: sub.project, files: [...sub.files] }, seconds: limits.seconds, tools: await programTools(ex) } : {};
+  const r = await runProcess({ type: 'expected', exercise: ex, test, ...program }, { memoryMb: limits.memoryMb, seconds: limits.seconds * 2, onMessage: m => { if (m.type === 'expected') got = m.expected; } });
   return got || { text: null, rows: 0, problems: [r.timedOut ? `the reference took more than ${limits.seconds * 2} s` : `the reference could not run: ${r.stderr.split('\n').find(Boolean) || `exit ${r.code}`}`] };
 }
 

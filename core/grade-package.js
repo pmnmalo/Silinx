@@ -86,7 +86,7 @@ export function besideFiles(copy) {
  */
 export function templateFiles(ex, raw, { starter, beside, version = VERSION }) {
   const name = `${ex.id}.exercise.json`;
-  const workflow = workflowYaml(name, { version });
+  const workflow = workflowYaml(name, { version, ex });
   if (!starter.has('silinx.json')) throw new Error('the starter project has no silinx.json');
   const copy = visibleCopy(raw);
   const out = new Map();

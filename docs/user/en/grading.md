@@ -234,6 +234,9 @@ the interface's language, the ports, and the tests with their verdicts and point
     - The inputs, the comments and the header stay as written.
     - Each output is written in its column's style: decimal when the column has no value yet, binary, or `0x…`.
     - An X or Z of the reference is `-`, not compared.
+    - In a program's exercise it fills the selected run test's levels: the teacher writes each check's pin and time, with
+      any value, and the value becomes the level the project's own program gives. A text stays as written, and a warning
+      says when the program does not send it.
   - **Add Test** and **Delete Test**, and the **Properties** panel, edit the title, the statement, the top and the
     selected test's settings. A program's exercise has its board and baud there, and a run test's lists are written a line
     each: the time in ms (`-` for none), then a pin and its value, or a text in quotes (`150 D13 1`, `200 "ON"`).
