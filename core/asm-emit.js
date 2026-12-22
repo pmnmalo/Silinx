@@ -9,6 +9,8 @@ import {
 // ---------------------------------------------------------------------------------------
 // Typed fragment: { t: 'bool'|'sl'|'slv'|'uns'|'lit'|'int', c?: code, w?: width, v?: BigInt, p?: width code }
 //   'int' is a VHDL integer expression made of generics and unsized literals (32 bits in Verilog).
+//   (n: its value at the generics' default values; minus: it has a subtraction, so it can be below 0, where a value of
+//   32 bits wraps around: intUns).
 //   `p`: a width given by generics (#4378: a register's, `clog2(N)`; w is its value at the generics' default values),
 //   the code the VHDL sizes with; ctx.targetP the context's (ctx.targetW's) such width.
 
@@ -17,6 +19,7 @@ const SHIFT_OPS = new Set(['<<', '>>']);
 const CMP_OPS = new Set(['==', '!=', '<', '>', '<=', '>=']);
 // operators whose result depends on the width they are evaluated at (Verilog context width)
 const CMP_SENSITIVE = new Set(['+', '-', '<<', '>>', '~', 'neg']);
+const VL_NEGATIVE = new Set(['-', '<<', '~', 'neg']);
 const ASSIGN_SENSITIVE = new Set(['>>']);
 
 /** Verilog self-determined width (unsized literals and generics are 32 bits). */
@@ -73,6 +76,11 @@ function vhNat(v, w) {
   if (v < 2n ** 31n) return v.toString();
   return `unsigned'("${bits(v, Math.max(w || 1, bitlen(v)))}")`;
 }
+/** An integer expression that can be below 0, as unsigned of W bits (wc: their code), where it wraps around (#9575). */
+function intUns(x, W, wc = W) {
+  const c = stripParens(x.c);
+  return W < 32 && wc === W ? `resize(unsigned(to_signed(${c}, 32)), ${W})` : `unsigned(to_signed(${c}, ${wc}))`;
+}
 /** A constant operand as a VHDL integer expression. */
 const vhInt = (x) => (x.t === 'int' ? x.c : vhNat(x.v, 32));
 export function vhBool(x) {
@@ -92,14 +100,14 @@ function vhUns(x, W, ctx) {
     case 'uns': return x.c;
     case 'sl': return `unsigned'(0 => ${x.c})`;
     case 'lit': return vhNat(x.v, W);
-    case 'int': return x.c;
+    case 'int': return x.n < 0n ? intUns(x, W) : x.c;
     default: ctx.error('a boolean (comparison) cannot be used as a number; use it as a condition instead'); return '0';
   }
 }
 function vhUnsW(x, W, ctx, P = null) { // unsigned of exactly W bits (P: of a width given by generics)
   const wc = P || W;
   if (x.t === 'lit') return x.v < 2n ** 31n ? `to_unsigned(${x.v}, ${wc})` : P ? `resize(unsigned'("${bits(x.v, bitlen(x.v))}"), ${P})` : `unsigned'("${bits(x.v, W)}")`;
-  if (x.t === 'int') return `to_unsigned(${stripParens(x.c)}, ${wc})`;
+  if (x.t === 'int') return x.n < 0n ? intUns(x, W, wc) : `to_unsigned(${stripParens(x.c)}, ${wc})`;
   const u = vhUns(x, W, ctx);
   return x.w === W && (x.p || null) === (P || null) ? u : `resize(${u}, ${wc})`;
 }
@@ -116,6 +124,30 @@ function vhCount(x, ctx) {
   }
   ctx.error('a boolean cannot be used as a shift amount');
   return '0';
+}
+/** The largest value `ast`, a shift amount of w bits, can have (a bound). */
+function amountMax(ast, w, peek) {
+  const all = (1n << BigInt(w)) - 1n;
+  if (ast.k === 'lit') return ast.v;
+  if (ast.k === 'id' && peek(ast.name)?.kind === 'generic') return 2n ** 31n - 1n;
+  if (ast.k === 'id' || ast.k === 'sel') return (1n << BigInt(vlSelfWidth(ast, peek))) - 1n;
+  if (ast.k !== 'bin' || !(ARITH_OPS.has(ast.op) || ast.op === '>>') || ast.op === '-') return all;
+  const a = amountMax(ast.a, w, peek);
+  if (ast.op === '>>') return a;
+  const b = amountMax(ast.b, w, peek), v = ast.op === '+' ? a + b : ast.op === '&' ? (a < b ? a : b) : (1n << BigInt(bitlen(a > b ? a : b))) - 1n;
+  return v < all ? v : all;
+}
+/**
+ * The shift of x (W bits, P: their code) by b (of the expression `ast`). VHDL's amount is a natural: one that can be
+ * 2^31 or more (a wide register's, `m - 1` of m = 0) shifts by its low 31 bits, then by the whole width when its value
+ * is above them.
+ */
+function vhShiftBy(op, x, b, ast, W, P, ctx) {
+  const f = op === '<<' ? 'shift_left' : 'shift_right';
+  const wide = b.t === 'int' ? b.n < 0n : (b.t === 'uns' || b.t === 'slv') && amountMax(ast, vlSelfWidth(ast, ctx.peek), ctx.peek) >= 2n ** 31n;
+  if (!wide) return `${f}(${x}, ${vhCount(b, ctx)})`;
+  const u = vhUns(b, 32, ctx);
+  return `${f}(${f}(${x}, to_integer(resize(${stripParens(u)}, 31))), ${P || W} * boolean'pos(${u} > 2147483647))`;
 }
 
 /**
@@ -145,7 +177,7 @@ export function vhExpr(ast, ctx) {
     case 'id': {
       const s = ctx.lookup(ast.name);
       if (!s) return { t: 'sl', c: ast.name, w: 1 };
-      if (s.kind === 'generic') return { t: 'int', c: s.name, w: 32 };
+      if (s.kind === 'generic') return { t: 'int', c: s.name, w: 32, n: BigInt(s.value ?? 0) };
       const c = s.sig;
       ctx.reads.add(c);
       if (s.p) return { t: 'slv', c, w: s.width, p: s.p };
@@ -209,7 +241,7 @@ export function vhExpr(ast, ctx) {
         const aw = a.t === 'int' || (a.t === 'lit' && a.w == null) ? 0 : a.w;
         const W = Math.max(aw, saved || 0) || 32;
         const P = pOf(op, [a], saved, savedP, ctx);
-        return { t: 'uns', c: `${op === '<<' ? 'shift_left' : 'shift_right'}(${vhUnsW(a, W, ctx, P)}, ${vhCount(b, ctx)})`, w: W, p: P };
+        return { t: 'uns', c: vhShiftBy(op, vhUnsW(a, W, ctx, P), b, ast.b, W, P, ctx), w: W, p: P };
       }
       // Verilog sizing (which the VHDL must match): + - & | ^ are evaluated at the width of
       // their context (assignment target); comparisons size their operands to the wider side
@@ -272,7 +304,10 @@ export function vhExpr(ast, ctx) {
           if (v < 0n) ctx.error('negative constant result');
           return { t: 'lit', v: v < 0n ? 0n : v, w: null };
         }
-        if (isConst(a) && isConst(b)) return { t: 'int', c: `(${vhInt(a)} ${op} ${vhInt(b)})`, w: 32 };
+        if (isConst(a) && isConst(b)) {
+          const [m, n] = [a, b].map((x) => (x.t === 'lit' ? x.v : x.n ?? 0n));
+          return { t: 'int', c: `(${vhInt(a)} ${op} ${vhInt(b)})`, w: 32, n: op === '+' ? m + n : m - n, minus: op === '-' || !!(a.minus || b.minus) };
+        }
         const ints = saved ? [] : [a, b].filter((x) => x.t === 'int').map(() => 32);
         const W = Math.max(...[a, b].filter((x) => !isConst(x)).map((x) => x.w), saved || 0, ...ints);
         const P = pOf(op, [a, b], saved, savedP, ctx);
@@ -298,6 +333,11 @@ export function vhExpr(ast, ctx) {
       if (a.t === 'lit' && b.t === 'lit') {
         const r = { '==': a.v === b.v, '!=': a.v !== b.v, '<': a.v < b.v, '>': a.v > b.v, '<=': a.v <= b.v, '>=': a.v >= b.v }[op];
         return { t: 'bool', c: r ? 'true' : 'false' };
+      }
+      // (in order, constants are compared as every value, without a sign: N - 5 below 0 is a large one)
+      if (isConst(a) && isConst(b) && op !== '==' && op !== '!=' && (a.minus || b.minus)) {
+        const o = (x) => (x.minus ? intUns(x, 32) : vhInt(x));
+        return { t: 'bool', c: `(${o(a)} ${vop} ${o(b)})` };
       }
       if (isConst(a) && isConst(b)) return { t: 'bool', c: `(${vhInt(a)} ${vop} ${vhInt(b)})` };
       if (oneBit(a) && oneBit(b)) {
@@ -355,7 +395,7 @@ export function vhAssign(sig, w, ast, ctx, p = null) {
       return [{ s: 'raw', text: `${sig} <= ${p ? vhLitP(x.v, p) : vhLitW(x.v, w)};` }];
     case 'int':
       if (one) { ctx.error('cannot assign an integer (generic) expression to a 1-bit target'); return []; }
-      return [{ s: 'raw', text: `${sig} <= std_logic_vector(to_unsigned(${stripParens(x.c)}, ${wc}));` }];
+      return [{ s: 'raw', text: `${sig} <= std_logic_vector(${vhUnsW(x, w, ctx, p)});` }];
     case 'sl':
       return [{ s: 'raw', text: `${sig} <= ${one ? stripParens(x.c) : `(0 => ${x.c}, others => '0')`};` }];
     case 'slv':
@@ -397,6 +437,14 @@ export function vlLitW(v, w, base) {
   if (base === 'h') return `${w}'h${mv.toString(16).toUpperCase()}`;
   return `${w}'d${mv}`;
 }
+/** Whether Verilog takes `ast` as signed: made of unsized literals and generics only (a shift's amount apart). */
+function vlSigned(ast, peek) {
+  if (ast.k === 'lit') return ast.w == null;
+  if (ast.k === 'id') return peek(ast.name)?.kind === 'generic';
+  if (ast.k === 'un') return ast.op !== '!' && vlSigned(ast.a, peek);
+  if (ast.k !== 'bin') return false;
+  return SHIFT_OPS.has(ast.op) ? vlSigned(ast.a, peek) : ARITH_OPS.has(ast.op) && vlSigned(ast.a, peek) && vlSigned(ast.b, peek);
+}
 export function vlExpr(ast, ctx) {
   switch (ast.k) {
     case 'lit': return vlLit(ast);
@@ -419,7 +467,12 @@ export function vlExpr(ast, ctx) {
       const a = vlExpr(ast.a, ctx);
       return `${ast.op}${isAtom(a) || a.startsWith('(') ? a : `(${a})`}`;
     }
-    case 'bin': return `(${vlExpr(ast.a, ctx)} ${ast.op} ${vlExpr(ast.b, ctx)})`;
+    case 'bin': {
+      const a = vlExpr(ast.a, ctx), b = vlExpr(ast.b, ctx);
+      // (two signed operands, one that can be below 0: compared without a sign, as every value)
+      const uns = ['<', '>', '<=', '>='].includes(ast.op) && [ast.a, ast.b].some((x) => ctxSensitive(x, VL_NEGATIVE)) && vlSigned(ast.a, ctx.peek) && vlSigned(ast.b, ctx.peek);
+      return `(${uns ? `$unsigned(${stripParens(a)})` : a} ${ast.op} ${b})`;
+    }
   }
   return '0';
 }
