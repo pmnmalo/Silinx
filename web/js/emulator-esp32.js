@@ -1,6 +1,7 @@
 // Silinx - the ESP32 DevKitC (#5495): Espressif's ESP32-DevKitC V4 drawn as it is (#5636), seen from
-// above, its antenna on the left: its black PCB, its ESP32-WROOM-32 module (its shield, its antenna's trace), its
-// micro-USB socket, its EN and BOOT buttons, its USB-UART chip and regulator, its red power LED, and its two headers,
+// above, its antenna on the left, past the PCB's end: its black PCB, its ESP32-WROOM-32 module (its shield, its antenna's trace),
+// its regulator, its USB-UART chip, its micro-USB socket between its EN button (J2's side, its red power LED by it) and its
+// BOOT button (J3's), as Espressif's annotated photo and its pin layout, and its two headers,
 // J3 along the top edge and J2 along the bottom, 1 inch apart, each pin's silkscreen name beside it (VP, VN, TX, RX, 23…)
 // It has no LED of its program's. Its headers are where the
 // circuit's part has its pins (core/circuit-boards.js: BOARD_ART, its J2 and J3), and its drawing (esp32Art, esp32BoardArt's) is the
@@ -32,16 +33,16 @@ function esp32Art() {
   const module = `<rect x="2" y="47" width="241" height="170" rx="3" fill="${ESP32_COLOURS.module}"/><path d="${ant}" fill="none" stroke="${ESP32_COLOURS.gold}" stroke-width="3"/>`
     + `<rect x="62" y="54" width="175" height="156" rx="4" fill="${ESP32_COLOURS.metal}" stroke="${ESP32_COLOURS.metalEdge}" stroke-width="2"/>`
     + svgText(150, 120, 'ESP32-WROOM-32', { size: 15, fill: '#3a3d40' }) + svgText(150, 142, 'ESPRESSIF', { size: 10, fill: '#3a3d40', weight: 'normal' });
-  const on = { x: 404, y: 150 };
-  const art = `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="6" fill="${ESP32_COLOURS.pcb}" stroke="${ESP32_COLOURS.edge}" stroke-width="2"/>`
+  const on = { x: 384, y: 204 };
+  const art = `<rect x="55" y="1" width="456" height="${H - 2}" rx="6" fill="${ESP32_COLOURS.pcb}" stroke="${ESP32_COLOURS.edge}" stroke-width="2"/>`
     + module + strips + pads
-    // its micro-USB socket on the right edge, its EN and BOOT buttons by it, its USB-UART chip and its regulator
-    + `<rect x="456" y="100" width="58" height="64" rx="3" fill="${ESP32_COLOURS.metal}" stroke="${ESP32_COLOURS.metalEdge}"/>`
-    + [[418, 58, 'EN'], [418, 184, 'BOOT']].map(([x, y, t]) => `<rect x="${x}" y="${y}" width="34" height="26" rx="2" fill="${ESP32_COLOURS.metal}"/><circle cx="${x + 17}" cy="${y + 13}" r="7" fill="#2a2a2a"/>`
+    // its micro-USB socket on the right edge, its EN and BOOT buttons on either side of it, its USB-UART chip and its regulator
+    + `<rect x="455" y="97" width="70" height="72" rx="3" fill="${ESP32_COLOURS.metal}" stroke="${ESP32_COLOURS.metalEdge}"/>`
+    + [[461, 189, 'EN'], [461, 43, 'BOOT']].map(([x, y, t]) => `<rect x="${x}" y="${y}" width="34" height="26" rx="2" fill="${ESP32_COLOURS.metal}"/><circle cx="${x + 17}" cy="${y + 13}" r="7" fill="#2a2a2a"/>`
       + svgText(x + 17, y < 100 ? y + 38 : y - 5, t, { size: 8, fill: ESP32_COLOURS.silk })).join('')
-    + ic(318, 106, 48, 48, ['CP2102'], 7) + ic(268, 58, 40, 30, ['LDO'], 7)
-    + svgText(330, 202, 'ESP32-DevKitC V4', { size: 11, fill: ESP32_COLOURS.silk })
-    + svgText(on.x, on.y + 22, 'ON', { size: 8, fill: ESP32_COLOURS.silk })
+    + ic(372, 109, 52, 52, ['CP2102'], 7) + ic(302, 95, 54, 70, ['LDO'], 7)
+    + svgText(312, 206, 'ESP32-DevKitC V4', { size: 11, fill: ESP32_COLOURS.silk })
+    + svgText(on.x + 12, on.y + 3, 'ON', { size: 8, fill: ESP32_COLOURS.silk, anchor: 'start' })
     + labels;
   return { art, W, H, at, on };
 }

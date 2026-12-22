@@ -96,27 +96,27 @@ export const PINNED = [{ kind: 'sha256', name: 'Raspberry Pi\'s RP2350 datasheet
 // regulator's inductor and feedback (an RP2350's VREG_LX, VREG_FB) the chip's own, not drawn)
 const picoPin = (s) => { const m = /^GPIO(\d+)/.exec(s); return m ? `GP${m[1]}` : { RUN: 'RUN', ADC_AVDD: 'ADC_VREF', IOVDD: '3V3', VREG_AVDD: '3V3', USB_OTP_VDD: '3V3', QSPI_IOVDD: '3V3', VREG_PGND: 'GND' }[s] ?? null; };
 // (a Pico's and a Pico W's RP2040 (a Pico 2's and a Pico 2 W's RP2350A, `two`: its SWD pin SWDIO, its SMPS's PS the
-// RT6154's), its regulator's input the 3V3's, its flash, its crystal and its SWD pads: the W's chip and its parts 22 px to
-// the left, its SWD pads by the chip, its GP23, GP24, GP25 and GP29 its wireless chip's)
+// RT6154's), its regulator's input the 3V3's, its flash, its crystal and its SWD pads: the W's chip 23 px to the left, its
+// crystal by it, its SWD pads between it and its wireless chip, its GP23, GP24, GP25 and GP29 its wireless chip's)
 const pico = (w, two = false) => {
-  const dx = w ? -22 : 0, flash = (k) => ({ x: (w ? 160 : 168), y: 52 + 4 * k, dir: 'io' }), swd = w ? [272, 70] : [452, 77];
+  const flash = (k) => ({ x: (w ? 166 : 197), y: 118 + 4 * k, dir: 'io' }), swd = w ? [288, 48] : [452, 77], xtal = w ? 273 : 314;
   return {
     device: two ? 'RP2350A' : 'RP2040', package: two ? 'QFN60' : 'QFN56', form: 'qfp',
     names: two ? () => RP2350A_QFN60 : () => mcuChipPart('chip:rp2040-qfn56').pins.map((q) => q.name),
-    chip: { x: 198 + dx, y: 66, w: 66, h: 66 }, as: picoPin,
+    chip: { x: w ? 189 : 212, y: 66, w: 66, h: 66 }, as: picoPin,
     to: { XIN: ['XTAL1'], XOUT: ['XTAL2'], USB_DM: ['USB D-'], USB_DP: ['USB D+'], SWCLK: ['SWCLK'], [two ? 'SWDIO' : 'SWD']: ['SWDIO'], VREG_VIN: ['3V3'],
       QSPI_SD0: ['FLASH DI'], QSPI_SD1: ['FLASH DO'], QSPI_SD2: ['FLASH WP'], QSPI_SD3: ['FLASH HOLD'], QSPI_SCLK: ['FLASH CLK'], QSPI_SS: ['FLASH CS', 'BOOTSEL'],
       ...(w ? { GPIO23: ['WL_ON'], GPIO24: ['WL D'], GPIO25: ['WL CS'], GPIO29_ADC3: ['WL CLK'] }
         : { GPIO25: ['LED'], GPIO24: ['VBUS'], GPIO29_ADC3: ['VSYS'], GPIO23: ['SMPS PS'] }) },
     points: {
-      // (its crystal's right edge, its USB socket's, its flash's right edge, its BOOTSEL button's top, its SWD pads, its
-      // regulator's left edge (a Pico 2's RT6154's))
-      XTAL1: { x: 162 + dx, y: 128, dir: 'in' }, XTAL2: { x: 162 + dx, y: 136, dir: 'in' },
+      // (its crystal's left edge, its USB socket's, its flash's right edge, its BOOTSEL button's top, its SWD pads (SWCLK the
+      // one by the pins 1–20's side), its regulator's right edge)
+      XTAL1: { x: xtal, y: 116, dir: 'in' }, XTAL2: { x: xtal, y: 126, dir: 'in' },
       'USB D-': { x: 44, y: 92, dir: 'io' }, 'USB D+': { x: 44, y: 104, dir: 'io' },
       'FLASH CS': flash(0), 'FLASH CLK': flash(1), 'FLASH DI': flash(2), 'FLASH DO': flash(3), 'FLASH WP': flash(4), 'FLASH HOLD': flash(5),
-      BOOTSEL: { x: 86, y: 112, dir: 'in' }, SWCLK: { x: swd[0], y: swd[1], dir: 'in' }, SWDIO: { x: swd[0], y: swd[1] + 44, dir: 'io' },
-      ...(w ? { WL_ON: { x: 362, y: 60, dir: 'out' }, 'WL D': { x: 362, y: 72, dir: 'io' }, 'WL CS': { x: 362, y: 84, dir: 'out' }, 'WL CLK': { x: 362, y: 96, dir: 'out' } }
-        : { LED: { x: 70, y: 57, dir: 'out' }, 'SMPS PS': two ? { x: 296, y: 129, dir: 'out' } : { x: 300, y: 131, dir: 'out' } }),
+      BOOTSEL: { x: 112, y: 111, dir: 'in' }, SWCLK: { x: swd[0], y: swd[1] + 44, dir: 'in' }, SWDIO: { x: swd[0], y: swd[1], dir: 'io' },
+      ...(w ? { WL_ON: { x: 306, y: 60, dir: 'out' }, 'WL D': { x: 306, y: 72, dir: 'io' }, 'WL CS': { x: 306, y: 84, dir: 'out' }, 'WL CLK': { x: 306, y: 102, dir: 'out' } }
+        : { LED: { x: 42, y: 129, dir: 'out' }, 'SMPS PS': { x: 117, y: 99, dir: 'out' } }),
     },
     route: {},
   };
@@ -187,12 +187,12 @@ export const MCU_CHIP = {
   },
   'arduino-nano': {
     device: 'ATMEGA328P', package: 'TQFP32', form: 'qfp', names: () => ATMEGA328P_TQFP32,
-    chip: { x: 170, y: 62, w: 56, h: 52 }, as: arduinoPin,
+    chip: { x: 235, y: 58, w: 56, h: 56 }, as: arduinoPin,
     to: { PB5: ['L'], PB6: ['XTAL1'], PB7: ['XTAL2'], PC6: ['RST', 'RST button'], VCC: ['5V'], AVCC: ['5V'], AREF: ['AREF'], GND: ['GND'] },
     points: {
       // (its LED L, its reset button, its 16 MHz crystal by the chip)
-      L: { x: 332, y: 56, dir: 'out' }, 'RST button': { x: 123, y: 72, dir: 'in' },
-      XTAL1: { x: 160, y: 108, dir: 'in' }, XTAL2: { x: 160, y: 114, dir: 'in' },
+      L: { x: 143, y: 48, dir: 'out' }, 'RST button': { x: 192, y: 87, dir: 'in' },
+      XTAL1: { x: 222, y: 112, dir: 'in' }, XTAL2: { x: 222, y: 120, dir: 'in' },
     },
     route: {},
   },
@@ -232,14 +232,14 @@ export const MCU_CHIP = {
   'pico2-w': pico(true, true),
   'nucleo-f401re': {
     device: 'STM32F401RE', package: 'LQFP64', form: 'qfp', names: () => F401RE_LQFP64,
-    chip: { x: 210, y: 340, w: 76, h: 76 }, as: stm32Pin({ NRST: 'RESET', VDD: 'VDD', VDDA: 'AVDD' }),
+    chip: { x: 196, y: 381, w: 76, h: 76 }, as: stm32Pin({ NRST: 'RESET', VDD: 'VDD', VDDA: 'AVDD' }),
     to: { PA5: ['LD2'], PC13: ['B1'], NRST: ['B2'], PC14: ['X2 IN'], PC15: ['X2 OUT'], PA2: ['ST-LINK RX'], PA3: ['ST-LINK TX'], PA13: ['ST-LINK SWDIO'], PA14: ['ST-LINK SWCLK'] },
     points: {
-      // (its LD2 on PA5, its buttons' tops (B1 on PC13, B2 its reset), its 32.768 kHz crystal X2, its ST-LINK's virtual COM
+      // (its LD2 on PA5, its buttons' lower edges (B1 on PC13, B2 its reset), its 32.768 kHz crystal X2, its ST-LINK's virtual COM
       // port (USART2) and SWD on its chip's bottom edge)
-      LD2: { x: 330, y: 304, dir: 'out' }, B1: { x: 172, y: 504, dir: 'in' }, B2: { x: 324, y: 504, dir: 'in' },
-      'X2 IN': { x: 184, y: 303, dir: 'in' }, 'X2 OUT': { x: 184, y: 309, dir: 'in' },
-      'ST-LINK RX': { x: 226, y: 142, dir: 'io' }, 'ST-LINK TX': { x: 238, y: 142, dir: 'io' }, 'ST-LINK SWDIO': { x: 258, y: 142, dir: 'io' }, 'ST-LINK SWCLK': { x: 270, y: 142, dir: 'in' },
+      LD2: { x: 318, y: 308, dir: 'out' }, B1: { x: 191, y: 230, dir: 'in' }, B2: { x: 312, y: 230, dir: 'in' },
+      'X2 IN': { x: 171, y: 519, dir: 'in' }, 'X2 OUT': { x: 171, y: 531, dir: 'in' },
+      'ST-LINK RX': { x: 228, y: 146, dir: 'io' }, 'ST-LINK TX': { x: 240, y: 146, dir: 'io' }, 'ST-LINK SWDIO': { x: 256, y: 146, dir: 'io' }, 'ST-LINK SWCLK': { x: 268, y: 146, dir: 'in' },
     },
     route: {},
   },
@@ -317,8 +317,8 @@ export const MCU_CHIP = {
     to: { EN: ['EN button'], IO0: ['BOOT button'], TXD0: ['CP2102 RX'], RXD0: ['CP2102 TX'], '3V3': ['LDO'] },
     points: {
       // (its EN and BOOT buttons, its USB serial chip CP2102's pins, its regulator)
-      'EN button': { x: 418, y: 71, dir: 'in' }, 'BOOT button': { x: 418, y: 197, dir: 'in' },
-      'CP2102 RX': { x: 318, y: 124, dir: 'io' }, 'CP2102 TX': { x: 318, y: 136, dir: 'io' }, LDO: { x: 268, y: 73, dir: 'pwr' },
+      'EN button': { x: 461, y: 202, dir: 'in' }, 'BOOT button': { x: 461, y: 56, dir: 'in' },
+      'CP2102 RX': { x: 372, y: 128, dir: 'io' }, 'CP2102 TX': { x: 372, y: 140, dir: 'io' }, LDO: { x: 302, y: 130, dir: 'pwr' },
     },
     route: {},
   },
@@ -328,8 +328,8 @@ export const MCU_CHIP = {
     to: { EN: ['RST button'], IO9: ['BOOT button'], TXD0: ['USB-UART RX'], RXD0: ['USB-UART TX'], IO8: ['RGB'], '3V3': ['LDO'] },
     points: {
       // (its RST and BOOT buttons, its USB serial chip's pins, its RGB LED on IO8, its regulator)
-      'RST button': { x: 318, y: 74, dir: 'in' }, 'BOOT button': { x: 318, y: 166, dir: 'in' },
-      'USB-UART RX': { x: 250, y: 114, dir: 'io' }, 'USB-UART TX': { x: 250, y: 126, dir: 'io' }, RGB: { x: 195, y: 160, dir: 'out' }, LDO: { x: 192, y: 78, dir: 'pwr' },
+      'RST button': { x: 368, y: 50, dir: 'in' }, 'BOOT button': { x: 368, y: 188, dir: 'in' },
+      'USB-UART RX': { x: 260, y: 130, dir: 'io' }, 'USB-UART TX': { x: 260, y: 142, dir: 'io' }, RGB: { x: 189, y: 58, dir: 'out' }, LDO: { x: 187, y: 128, dir: 'pwr' },
     },
     route: {},
   },
@@ -340,9 +340,9 @@ export const MCU_CHIP = {
     points: {
       // (its RST and BOOT buttons, its USB serial chip's pins, its RGB LED on IO38, its USB socket's D- and D+ (the ESP32-S3's
       // own USB), its regulator)
-      'RST button': { x: 478, y: 74, dir: 'in' }, 'BOOT button': { x: 478, y: 162, dir: 'in' },
-      'USB-UART RX': { x: 404, y: 113, dir: 'io' }, 'USB-UART TX': { x: 404, y: 125, dir: 'io' }, RGB: { x: 290, y: 150, dir: 'out' },
-      'USB D-': { x: 545, y: 64, dir: 'io' }, 'USB D+': { x: 545, y: 76, dir: 'io' }, LDO: { x: 356, y: 72, dir: 'pwr' },
+      'RST button': { x: 509, y: 77, dir: 'in' }, 'BOOT button': { x: 509, y: 167, dir: 'in' },
+      'USB-UART RX': { x: 439, y: 107, dir: 'io' }, 'USB-UART TX': { x: 439, y: 119, dir: 'io' }, RGB: { x: 373, y: 170, dir: 'out' },
+      'USB D-': { x: 596, y: 53, dir: 'io' }, 'USB D+': { x: 596, y: 65, dir: 'io' }, LDO: { x: 280, y: 124, dir: 'pwr' },
     },
     route: {},
   },

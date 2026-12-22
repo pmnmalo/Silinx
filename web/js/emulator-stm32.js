@@ -2,8 +2,9 @@
 // (53 x 22.8 mm) turned on its side, its micro-USB socket on the left: its blue PCB, its two rows of 20 pins with their
 // silkscreen names (B12… 5V G 3.3 along the bottom, G G 3.3 R B11… C13 VB along the top), its STM32F103C8T6, its 8 MHz
 // crystal, its reset button, its BOOT0 and BOOT1 jumpers, its power LED and its PC13 LED, its SWD header at the right end.
-// The Nucleo-F401RE (70 x 82.5 mm): its white PCB, its ST-Link/V2-1's part at the top (its USB socket, its
-// STM32F103CBT6, LD1, the ST-LINK jumpers CN2, its SWD header CN4) above the break line, its STM32F401RET6, its morpho
+// The Nucleo-F401RE (70 x 82.5 mm), each part where ST's UM1724 shows it (its figures 1 and 3): its white PCB, its ST-Link/V2-1's
+// part at the top (its SWD header CN4 and its jumpers CN2 on the left, its STM32F103CBT6, its USB socket and LD1 on the right)
+// above the break line, its buttons just under it, its STM32F401RET6, its morpho
 // connectors CN7 and CN10 by its edges, its Arduino headers (CN6, CN8 on the left; CN5, CN9 on the right), its user
 // button B1 (blue) and reset button B2 (black), its LD2 (green, PA5) and its power LED LD3. Their pins are where the
 // circuit's part has them (core/circuit-boards.js: BOARD_ART, the part's pins), and this drawing is the circuit editor's
@@ -74,21 +75,21 @@ function nucleoArt() {
     + svgText(90, 242, 'CN6', { size: 7, fill: C.silk }) + svgText(90, 404, 'CN8', { size: 7, fill: C.silk })
     + svgText(396, 224, 'CN5', { size: 7, fill: C.silk }) + svgText(396, 422, 'CN9', { size: 7, fill: C.silk });
   // (the ST-Link's part above its break line: its USB socket, its STM32F103CBT6, LD1, CN2's jumpers, CN4 SWD)
-  const stlink = `<rect x="208" y="0" width="80" height="44" rx="3" fill="${METAL}" stroke="${METAL_EDGE}" stroke-width="2"/>`
-    + svgText(248, 58, 'CN1', { size: 7, fill: C.silk }) + ic(214, 74, 68, 68, ['STM32', 'F103CBT6'], 8)
-    + smd(318, 40, 'orange') + svgText(318, 30, 'LD1 COM', { size: 6, fill: C.silk, weight: 'normal' })
-    + [0, 1].map(r => [0, 1].map(c => malePin(122 + c * 20, 86 + r * 20)).join('')).join('') + `<rect x="113" y="77" width="38" height="18" rx="2" fill="#1c1c1c" stroke="#555"/><rect x="113" y="97" width="38" height="18" rx="2" fill="#1c1c1c" stroke="#555"/>`
-    + svgText(132, 66, 'CN2', { size: 7, fill: C.silk }) + svgText(132, 132, 'ST-LINK', { size: 6, fill: C.silk, weight: 'normal' })
-    + [0, 1, 2, 3, 4, 5].map(i => malePin(372, 80 + i * 18)).join('') + svgText(372, 66, 'CN4 SWD', { size: 7, fill: C.silk })
-    + svgText(248, 162, 'ST-LINK/V2-1', { size: 9, fill: C.silk });
+  const stlink = `<rect x="312" y="0" width="52" height="66" rx="3" fill="${METAL}" stroke="${METAL_EDGE}" stroke-width="2"/>`
+    + svgText(338, 78, 'CN1', { size: 7, fill: C.silk }) + ic(220, 90, 56, 56, ['STM32', 'F103CBT6'], 7)
+    + smd(434, 50, 'orange') + svgText(434, 40, 'LD1 COM', { size: 6, fill: C.silk, weight: 'normal' })
+    + [0, 1, 2, 3].map(i => malePin(162, 30 + i * 18)).join('') + [21, 57].map(y => `<rect x="153" y="${y}" width="18" height="36" rx="2" fill="#1c1c1c" stroke="#555"/>`).join('')
+    + svgText(162, 102, 'CN2', { size: 7, fill: C.silk }) + svgText(162, 14, 'ST-LINK', { size: 6, fill: C.silk, weight: 'normal' })
+    + [0, 1, 2, 3, 4, 5].map(i => malePin(62, 74 + i * 18)).join('') + svgText(62, 60, 'CN4 SWD', { size: 7, fill: C.silk })
+    + svgText(248, 166, 'ST-LINK/V2-1', { size: 9, fill: C.silk });
   const brk = `<path d="M6 178H${W - 6}" stroke="#9a9a94" stroke-width="2" stroke-dasharray="10 6"/>`;
-  const l = { x: 330, y: 300 }, on = { x: 160, y: 200 }, b1 = { x: 172, y: 520 };
-  const parts = ic(210, 340, 76, 76, ['STM32', 'F401RET6'], 9)
+  const l = { x: 318, y: 304 }, on = { x: 162, y: 300 }, b1 = { x: 191, y: 214 };
+  const parts = ic(196, 381, 76, 76, ['STM32', 'F401RET6'], 9)
     + smd(l.x, l.y, 'green') + svgText(l.x, l.y - 9, 'LD2', { size: 6, fill: C.silk })
     + smd(on.x, on.y, 'red') + svgText(on.x + 10, on.y + 3, 'LD3 PWR', { size: 6, fill: C.silk, anchor: 'start', weight: 'normal' })
     + button(b1.x, b1.y, 'blue') + svgText(b1.x, b1.y + 28, 'B1 USER', { size: 6, fill: C.silk })
-    + button(324, 520, 'dark') + svgText(324, 548, 'B2 RESET', { size: 6, fill: C.silk })
-    + `<rect x="160" y="300" width="24" height="12" rx="5" fill="${METAL}" stroke="${METAL_EDGE}"/>` + svgText(172, 326, 'X2', { size: 6, fill: C.silk, weight: 'normal' });
+    + button(312, 214, 'dark') + svgText(312, 242, 'B2 RESET', { size: 6, fill: C.silk })
+    + `<rect x="123" y="512" width="48" height="26" rx="3" fill="${CAP.dark}" stroke="${METAL_EDGE}"/>` + svgText(147, 508, 'X2', { size: 6, fill: C.silk, weight: 'normal' });
   const art = `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="6" fill="${C.pcb}" stroke="${C.edge}" stroke-width="2"/>`
     + `<rect x="54" y="190" width="388" height="384" fill="${C.mask}"/>`
     + stlink + brk + morpho + arduino + parts + svgText(W / 2, 572, 'NUCLEO-F401RE', { size: 11, fill: C.silk });

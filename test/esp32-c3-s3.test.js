@@ -81,7 +81,7 @@ test('#6645 their circuit parts: J1 along the bottom, J3 0.9 inch above, as Espr
   assert.deepEqual(s3.bridges, [[1, 2], [22, 23], [22, 43], [22, 44]]);
   // (their drawings: 24 pixels a 0.1 inch; the C3's 38.9 mm and its antenna past it, the S3's 62.7 mm; 25.4 mm wide)
   assert.deepEqual([BOARD_ART['esp32-c3-devkitm'], c3.size], [{ w: 410, h: 240, pitch: 24, pin1: [58, 228] }, { x0: -2.42, y0: -9.5, x1: 14.67, y1: 0.5 }]);
-  assert.deepEqual([BOARD_ART['esp32-s3-devkitc'], s3.size], [{ w: 593, h: 240, pitch: 24, pin1: [13, 228] }, { x0: -0.54, y0: -9.5, x1: 24.17, y1: 0.5 }]);
+  assert.deepEqual([BOARD_ART['esp32-s3-devkitc'], s3.size], [{ w: 664, h: 240, pitch: 24, pin1: [74, 228] }, { x0: -3.08, y0: -9.5, x1: 24.58, y1: 0.5 }]);
   assert.equal(partInfo('esp32-c3-devkitm').pins.find((p) => p.name === 'GPIO8').role, "the board's pin");
 });
 

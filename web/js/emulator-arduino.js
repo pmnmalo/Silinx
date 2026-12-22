@@ -38,18 +38,21 @@ export function arduinoArt(board) {
     : UNO_HEADERS.map(([x0, x1, dy]) => { const s = xy(x0, dy); return `<rect x="${s.x - 9}" y="${s.y - 9}" width="${(x1 - x0 + 1) * a.pitch}" height="18" rx="2" fill="${C.black}"/>`
       + Array.from({ length: x1 - x0 + 1 }, (_, i) => `<rect x="${s.x + i * a.pitch - 3}" y="${s.y - 3}" width="6" height="6" fill="${C.metalEdge}"/>`).join(''); }).join('');
   const mhz = `${board.clockHz / 1e6} MHz`;
-  const l = nano ? { x: 340, y: 56 } : { x: at('D13').x, y: 62 }, on = nano ? { x: 340, y: 118 } : { x: 405, y: 100 };
+  const l = nano ? { x: 137, y: 48 } : { x: at('D13').x, y: 62 }, on = nano ? { x: 137, y: 75 } : { x: 405, y: 100 };
   const art = (nano ? `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="6" fill="${C.pcb}" stroke="${C.edge}" stroke-width="2"/>`
     : `<path d="${UNO_OUTLINE}" fill="${C.pcb}" stroke="${C.edge}" stroke-width="2"/>` + mountingHoles(UNO_HOLES, 11.3, 14))
     + pins
     + (nano
-      // a Nano: its mini-USB by D12 and D13, its microcontroller in the middle, its reset button
+      // a Nano: its mini-USB by D12 and D13, then its microcontroller, its reset button and its four LEDs across it (L by the
+      // analog pins, ON, RX, TX), as Arduino's pinout diagram of it
       ? `<rect x="${W - 44}" y="62" width="44" height="50" rx="3" fill="${C.metal}" stroke="${C.metalEdge}"/>`
-        + `<rect x="110" y="72" width="26" height="30" rx="2" fill="${C.metal}"/><circle cx="123" cy="87" r="7" fill="${C.dark}"/>`
-        + ic(170, 62, 56, 52, [board.mcu, mhz], 6) + svgText(123, 128, 'NANO', { size: 14, fill: C.silk })
+        + `<rect x="166" y="72" width="26" height="30" rx="2" fill="${C.metal}"/><circle cx="179" cy="87" r="7" fill="${C.dark}"/>`
+        + ic(235, 58, 56, 56, [board.mcu, mhz], 6) + svgText(335, 126, 'NANO', { size: 14, fill: C.silk })
+        + [['RX', 102], ['TX', 129]].map(([t, y]) => `<rect x="131" y="${y - 4}" width="12" height="8" rx="1" fill="${C.metal}"/>` + svgText(119, y + 4, t, { size: 9, fill: C.silk })).join('')
+        + `<rect x="212" y="108" width="10" height="16" rx="2" fill="${C.metal}"/>`
       // an Uno: its USB-B socket and its power jack on the left edge, its reset button, its USB chip, its microcontroller (a
       // DIP-28) over the power and analog headers, its ICSP header on the right edge
-      : `<rect x="0" y="68" width="70" height="85" rx="3" fill="${C.metal}" stroke="${C.metalEdge}"/><rect x="0" y="234" width="80" height="63" rx="4" fill="${C.dark}"/>`
+      : `<rect x="0" y="68" width="70" height="85" rx="3" fill="${C.metal}" stroke="${C.metalEdge}"/><rect x="0" y="292" width="82" height="62" rx="4" fill="${C.dark}"/>`
         + `<rect x="30" y="14" width="22" height="22" rx="2" fill="${C.metal}"/><circle cx="41" cy="25" r="6" fill="${C.dark}"/>`
         + ic(120, 90, 34, 34, ['16U2'], 6) + ic(200, 250, 250, 46, [board.mcu, mhz])
         + `<rect x="444" y="160" width="30" height="44" rx="2" fill="${C.black}"/>` + svgText(459, 216, 'ICSP', { size: 7, fill: C.silk })

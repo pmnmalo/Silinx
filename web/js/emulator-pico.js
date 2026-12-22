@@ -1,10 +1,11 @@
 // Silinx - the Raspberry Pi Pico, Pico W, Pico 2 and Pico 2 W drawn (#5898, #6644, #7038): the boards as they are (docs/UI-GUIDELINES.md, #5636), seen
 // from above and turned on their side, the micro-USB socket on the left: the green PCB (51 x 21 mm), its 40 castellated
 // pads along its long edges (pins 1–20 along the bottom, 21–40 back along the top, each with its name beside it), the
-// micro-USB socket, the BOOTSEL button and the LED by it, the RP2040 in the middle, its flash, its crystal, its regulator,
-// the three SWD pads at the right end and the silkscreen (a Pico 2's its RP2350, its 4 MB flash, its buck-boost
-// regulator, RT6154, and its inductor); a Pico W's (and a Pico 2 W's) wireless module (its shield can) and its antenna
-// at the right end instead of the SWD pads, which move to the middle. Its pins are where the circuit's part has them
+// micro-USB socket, the LED by it at the pins 1 and 2, the BOOTSEL button, the flash between it and the RP2040 (a Pico 2's
+// RP2350) in the middle, the crystal past the chip, the regulator and its inductor by the pins 36 to 39, the three SWD pads at
+// the right end; a Pico W's (and a Pico 2 W's) wireless module (its shield can) past the chip, its SWD pads between them,
+// its antenna at the right end: each where Raspberry Pi's photos of the four boards have it (its documentation's pico-1s.png
+// and pico-2s.png), a part under a pin's name moved clear of it. Its pins are where the circuit's part has them
 // (core/circuit-boards.js: BOARD_ART, the part's pins), and this drawing is the circuit editor's (web/js/circuit-draw-board.js).
 // The bench's Try it lights the Pico's (and the Pico 2's) LED by GP25 on it; a Pico W's (and a Pico 2 W's) LED is its
 // wireless chip's, not shown (#8515; the System Emulator's own drawing of it, picoLayout, #5909, gone with #8372 phase 6).
@@ -37,23 +38,23 @@ export function picoArt(id = 'pico') {
   }).join('');
   // the micro-USB socket on the left edge, the BOOTSEL button and the LED by it
   const usb = `<rect x="0" y="72" width="44" height="54" rx="3" fill="${C.metal}" stroke="${C.metalEdge}" stroke-width="2"/><rect x="8" y="88" width="10" height="22" rx="2" fill="${C.metalEdge}"/>`;
-  const l = { x: w ? 340 : 70, y: w ? 70 : 52 };
-  const bootsel = `<rect x="66" y="112" width="40" height="40" rx="4" fill="${C.metal}"/><circle cx="86" cy="132" r="13" fill="${C.button}" stroke="${C.metalEdge}"/>`
-    + svgText(86, 106, 'BOOTSEL', { size: 7, fill: C.silk });
-  const led = `<rect x="${l.x - 7}" y="${l.y - 5}" width="14" height="10" rx="2" fill="${C.led}" opacity="0.5"/>` + svgText(l.x, l.y + 18, 'LED', { size: 7, fill: C.silk });
+  const l = { x: 42, y: 134 };
+  const bootsel = `<rect x="87" y="111" width="50" height="30" rx="4" fill="${C.metal}"/><ellipse cx="112" cy="126" rx="17" ry="11" fill="${C.button}" stroke="${C.metalEdge}"/>`
+    + svgText(83, 124, 'BOOTSEL', { size: 7, fill: C.silk, rotate: true });
+  const led = `<rect x="${l.x - 7}" y="${l.y - 5}" width="14" height="10" rx="2" fill="${C.led}" opacity="0.5"/>` + svgText(l.x + 10, l.y + 3, 'LED', { size: 7, fill: C.silk });
   // the RP2040 (a Pico 2's RP2350), its flash, its crystal and its regulator (a Pico 2's buck-boost and its inductor)
-  const chips = ic(w ? 176 : 198, 66, 66, 66, [two ? 'RP2350' : 'RP2-B2'], 9) + ic(w ? 124 : 132, 48, 36, 28, [two ? 'W25Q32' : 'W25Q16'], 6)
-    + `<rect x="${w ? 126 : 134}" y="124" width="28" height="16" rx="3" fill="${C.metal}" stroke="${C.metalEdge}"/>`
-    + (two ? ic(296, 116, 34, 26, ['RT6154'], 6) + `<rect x="300" y="60" width="30" height="30" rx="3" fill="${C.can}"/>` : ic(300, 120, 26, 22, ['RT'], 6));
+  const chips = ic(w ? 189 : 212, 66, 66, 66, [two ? 'RP2350' : 'RP2-B2'], 9) + ic(w ? 142 : 163, 114, w ? 24 : 34, 28, [two ? '25Q32' : '25Q16'], w ? 5 : 6)
+    + `<rect x="${w ? 273 : 314}" y="106" width="24" height="30" rx="3" fill="${C.metal}" stroke="${C.metalEdge}"/>`
+    + ic(88, 78, 29, 28, ['RT6'], 6) + `<rect x="90" y="52" width="24" height="24" rx="3" fill="${C.can}"/>`;
   // a Pico's SWD pads at its right end; a Pico W's wireless module and antenna there, its SWD pads by the RP2040
   const swd = (x0, y0) => [0, 1, 2].map(i => `<circle cx="${x0}" cy="${y0 + i * 22}" r="7" fill="${C.pad}"/><circle cx="${x0}" cy="${y0 + i * 22}" r="3" fill="${C.hole}"/>`).join('');
   const end = w
-    ? `<rect x="362" y="44" width="94" height="110" rx="4" fill="${C.metal}" stroke="${C.metalEdge}" stroke-width="2"/>` + svgText(409, 104, 'CYW43439', { size: 9, fill: C.can })
-      + `<path d="M464 50v98M472 58v82" fill="none" stroke="${C.pad}" stroke-width="4"/>` + swd(272, 70)
+    ? `<rect x="306" y="42" width="99" height="114" rx="4" fill="${C.metal}" stroke="${C.metalEdge}" stroke-width="2"/>` + svgText(355, 104, 'CYW43439', { size: 9, fill: C.can })
+      + `<path d="M440 50v98M448 58v82" fill="none" stroke="${C.pad}" stroke-width="4"/>` + swd(288, 48)
     : swd(452, 77) + svgText(428, 99, 'DEBUG', { size: 7, fill: C.silk, rotate: true });
   const art = `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="8" fill="${C.pcb}" stroke="${C.edge}" stroke-width="2"/>`
     + pads + usb + bootsel + led + chips + end + mountingHoles(PICO_HOLES, 9.9, 12)
-    + svgText(w ? 230 : 330, 158, w ? (two ? 'Raspberry Pi Pico 2 W' : 'Raspberry Pi Pico W') : two ? 'Raspberry Pi Pico 2' : 'Raspberry Pi Pico', { size: 10, fill: C.silk })
+    + svgText(w ? 188 : 384, w ? 62 : 74, w ? (two ? 'Raspberry Pi Pico 2 W' : 'Raspberry Pi Pico W') : two ? 'Raspberry Pi Pico 2' : 'Raspberry Pi Pico', { size: w ? 7 : 10, fill: C.silk })
     + labels;
   return { art, W, H, at, l };
 }

@@ -40,12 +40,14 @@ export const BOARD_ART = {
   'arduino-leonardo': { w: 486, h: 378, pitch: 18, pin1: [126, 18] },     // (2.7 x 2.1 inch, #10121; likewise)
   'arduino-mega': { w: 720, h: 378, pitch: 18, pin1: [126, 18] },     // (4 x 2.1 inch, #10121; its headers from D7 on where they are)
   'arduino-nano': { w: 415.2, h: 175.2, pitch: 24, pin1: [39.6, 159.6] },   // (1.73 x 0.73 inch)
-  'esp32-devkitc': { w: 514, h: 264, pitch: 24, pin1: [41, 252] },       // (54.4 x 27.9 mm; its headers 1 inch apart, #5495)
+  // (its PCB 27.9 mm wide, its headers 1 inch apart, #5495; its module's antenna past the PCB's end on the left, its USB
+  // socket's on the right, as Espressif's photo and pin layout of it)
+  'esp32-devkitc': { w: 525, h: 264, pitch: 24, pin1: [67, 252] },
   // (#6645, Espressif's dimension drawings: the ESP32-C3-DevKitM-1, 38.9 x 25.4 mm, its module's antenna past its end (the
-  // drawing 4.4 mm longer); the ESP32-S3-DevKitC-1, 62.7 x 25.4 mm with its USB sockets; their rows 0.9 inch apart, 1.27 mm
+  // drawing 4.4 mm longer); the ESP32-S3-DevKitC-1, its module's antenna past its end too, and its USB sockets (its annotated photo); their rows 0.9 inch apart, 1.27 mm
   // from the edges, their pin 1 J1's, the left of the bottom row)
   'esp32-c3-devkitm': { w: 410, h: 240, pitch: 24, pin1: [58, 228] },
-  'esp32-s3-devkitc': { w: 593, h: 240, pitch: 24, pin1: [13, 228] },
+  'esp32-s3-devkitc': { w: 664, h: 240, pitch: 24, pin1: [74, 228] },
   // (51 x 21 mm, #5898: its 20 pins a side 0.1 inch apart, 1.37 mm from its ends, its rows 0.7 inch apart)
   pico: { w: 482, h: 198, pitch: 24, pin1: [13, 183] },
   'pico-w': { w: 482, h: 198, pitch: 24, pin1: [13, 183] },

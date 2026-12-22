@@ -16,15 +16,15 @@ import { ESP32_COLOURS } from './emulator-esp32.js';
 const LED = '#f4f4f0';
 // each pin's silkscreen name: a GPIO's number, its UART0's TX and RX, GND's G
 const SILK = { GPIO21: 'TX', GPIO20: 'RX', GPIO43: 'TX', GPIO44: 'RX', GND: 'G' };
-// each board's parts on its drawing (pixels, 0.1 inch 24; Espressif's dimension drawings): where its PCB starts (the C3's
-// module's antenna past its end), its module ([x, y, w, h], its antenna's end on the left, its marking), its USB sockets
+// each board's parts on its drawing (pixels, 0.1 inch 24; Espressif's dimension drawings and annotated photos): where its PCB starts (its
+// module's antenna past its end) and ends, its module ([x, y, w, h], its antenna's end on the left, its marking), its USB sockets
 // (at its end: the C3's one, the S3's UART and USB), its buttons (by them), its USB-UART chip, its regulator, its RGB LED
 // (the C3's on GPIO8, the S3's on GPIO38), its power LED, its name
 const LOOK = {
-  'esp32-c3-devkitm': { pcb: 42, module: [1, 58, 157, 125], marking: 'ESP32-C3-MINI-1', antenna: 40, usb: [[362, 92, 48, 56, 'USB']], buttons: [[318, 62, 'RST'], [318, 154, 'BOOT']],
-    uart: [250, 98, 44, 44, 'USB-UART'], ldo: [192, 66, 34, 24], rgb: [205, 160, 'RGB@IO8'], on: { x: 290, y: 70 }, name: [262, 200, 'ESP32-C3-DevKitM-1'] },
-  'esp32-s3-devkitc': { pcb: 0, module: [2, 35, 241, 170], marking: 'ESP32-S3-WROOM-1', antenna: 56, usb: [[545, 40, 48, 60, 'USB'], [545, 140, 48, 60, 'UART']], buttons: [[478, 62, 'RST'], [478, 150, 'BOOT']],
-    uart: [404, 96, 46, 46, 'USB-UART'], ldo: [356, 60, 36, 24], rgb: [300, 150, 'RGB@IO38'], on: { x: 400, y: 172 }, name: [380, 200, 'ESP32-S3-DevKitC-1'] },
+  'esp32-c3-devkitm': { pcb: [42, 409], module: [1, 58, 157, 125], marking: 'ESP32-C3-MINI-1', antenna: 40, usb: [[348, 82, 62, 72, 'USB']], buttons: [[368, 38, 'RST'], [368, 176, 'BOOT']],
+    uart: [260, 112, 50, 50, 'USB-UART'], ldo: [187, 106, 54, 44], rgb: [199, 58, 'RGB@IO8'], on: { x: 318, y: 188 }, name: [232, 182, 'ESP32-C3-DevKitM-1'] },
+  'esp32-s3-devkitc': { pcb: [61, 654], module: [2, 35, 241, 170], marking: 'ESP32-S3-WROOM-1', antenna: 56, usb: [[596, 28, 66, 62, 'USB'], [596, 150, 66, 62, 'UART']], buttons: [[509, 65, 'RST'], [509, 155, 'BOOT']],
+    uart: [439, 88, 50, 50, 'USB-UART'], ldo: [280, 98, 60, 52], rgb: [383, 166, 'RGB@IO38'], on: { x: 322, y: 63 }, name: [454, 182, 'ESP32-S3-DevKitC-1'] },
 };
 
 /** The board `id`'s drawing: { art (an SVG's body), W, H, at(pin) its place, on its power LED's place }. */
@@ -52,11 +52,11 @@ export function esp32DevkitArt(id) {
     + svgText(x + 15, y < H / 2 ? y + 35 : y - 5, t, { size: 8, fill: C.silk })).join('');
   const [rx, ry, rt] = L.rgb, { on } = L;
   const rgb = `<rect x="${rx - 10}" y="${ry - 10}" width="20" height="20" rx="2" fill="${C.led}" stroke="${C.metalEdge}"/><circle cx="${rx}" cy="${ry}" r="6" fill="${C.metal}"/>` + svgText(rx, ry + 22, rt, { size: 7, fill: C.silk });
-  const art = `<rect x="${L.pcb + 1}" y="1" width="${W - L.pcb - 2}" height="${H - 2}" rx="6" fill="${C.pcb}" stroke="${C.edge}" stroke-width="2"/>`
+  const art = `<rect x="${L.pcb[0] + 1}" y="1" width="${L.pcb[1] - L.pcb[0] - 2}" height="${H - 2}" rx="6" fill="${C.pcb}" stroke="${C.edge}" stroke-width="2"/>`
     + module + strips + pads + usb + buttons + rgb
     + ic(...L.uart.slice(0, 4), [L.uart[4]], 7) + ic(...L.ldo, ['LDO'], 7)
     + svgText(L.name[0], L.name[1], L.name[2], { size: 10, fill: C.silk })
-    + svgText(on.x, on.y + 20, 'ON', { size: 8, fill: C.silk })
+    + svgText(on.x + 10, on.y + 3, 'ON', { size: 8, fill: C.silk, anchor: 'start' })
     + labels;
   return { art, W, H, at, on };
 }
