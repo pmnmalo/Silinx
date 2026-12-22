@@ -80,11 +80,15 @@ async function listen(name, signal) {
   }
 }
 
+// the page's own Git commands, as their changes are said (#9544)
+const COMMANDS = { pull: 'by Pull from GitHub', switch: 'by Switch Branch', merge: 'by Merge Branch' };
+
 /** The changes another process made in the open project, shown: { project, changes: [{ path, kind }] } (by: the
- *  owner of a project followed, #3181, whose changes they are; tab: another page's of this server, #3972; own: the
- *  page's own restore's, #9255: the documents read again, nothing said, its line having said it). */
-export async function applyChanges({ project, changes = [], by = null, tab = false, own = false }) {
-  const where = own ? 'by the restore' : tab && !by ? 'in another tab' : null, left = () => S.project?.name !== project;   // (another project opened meanwhile: its documents not touched, #9391)
+ *  owner of a project followed, #3181, whose changes they are; tab: another page's of this server, #3972; command: this
+ *  page's Git command that made them, 'pull', 'switch' or 'merge', #9544; own: the page's own restore's, #9255: the
+ *  documents read again, nothing said, its line having said it). */
+export async function applyChanges({ project, changes = [], by = null, tab = false, own = false, command = null }) {
+  const where = own ? 'by the restore' : COMMANDS[command] && !by ? COMMANDS[command] : tab && !by ? 'in another tab' : null, left = () => S.project?.name !== project;   // (another project opened meanwhile: its documents not touched, #9391)
   if (!S.project || S.project.name !== project || !changes.length) return;
   if (!by) dispatchEvent(new CustomEvent('silinx:disk-changes', { detail: { project, changes } }));   // (a project shared: read again, #3181)
   let files = changes.filter(c => !c.path.startsWith('build/'));

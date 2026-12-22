@@ -78,7 +78,7 @@ async function switchBranchDialog() {
     const s = await api.gitSwitch(name, r.branch);
     collabLog(switchText(s), 'ok');
     for (const w of s.warnings || []) collabLog(`WARNING: ${w}`, 'warn', run);
-    await rereadFiles(name, s.files);
+    await rereadFiles(name, s.files, 'switch');
     return s;
   } catch (e) { logGitError(e, run); return null; } finally { await refreshGitStatus(); }
 }
@@ -102,7 +102,7 @@ async function mergeBranch(name, branch, mine, resolve = null) {
     collabLog(mergeBranchText(m), 'ok');
     for (const l of pullMergeLines(m)) collabLog(l, 'info');
     for (const w of m.warnings || []) collabLog(`WARNING: ${w}`, 'warn', run);
-    await rereadFiles(name, m.upToDate ? [] : m.files);
+    await rereadFiles(name, m.upToDate ? [] : m.files, 'merge');
     return m;
   } catch (e) {
     logGitError(e, run);

@@ -90,7 +90,7 @@ uiTest('#4214 Pull from GitHub: text files merged by their lines; the same lines
   const from = (await page.consoleText()).length;
   await page.menu('File', 'Pull from GitHub');
   // (the error with its hint, then the merge view's line: the merge view's module loaded between them, and the watcher's
-  // "Changed outside Silinx: src/timer.vhd." of the merge git aborted, a pull's changes told to the page, #3195, could
+  // "Changed by Pull from GitHub: src/timer.vhd." of the merge git aborted, a pull's changes told to the page, #3195, could
   // come in between on a loaded runner, #5139)
   const ERR = /ERROR: git pull: a conflict in src\/timer\.vhd: nothing was pulled, the project's files are as they were\nHint: The same lines of a file changed here and on GitHub: choose mine, theirs or both for each conflict, or write its lines, then Pull again\./;
   const MERGE = /Merge: 1 conflict\(s\) in 1 file\(s\), the same lines changed on both sides: choose Mine, Theirs or Both for each, or edit its lines, then Pull from GitHub\./;

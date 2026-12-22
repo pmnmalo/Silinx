@@ -13,6 +13,7 @@ import { mountAssets } from './asset-routes.js';
 import { contentSecurityPolicy, inlineScriptHashes, inlineStyleHashes, relaySources, trustedTypesReportOnly, workerCsp } from './csp.js';
 import { configDir, relayConfig } from './toolchain.js';
 import { createProjectWatcher } from './project-watch.js';
+import { gitWrites } from './git-told.js';
 import { startAutoVersions } from './versions.js';
 import { listJobs } from './jobs.js';
 import { createOpenCodes, tokenProof } from './open-code.js';
@@ -150,14 +151,30 @@ export async function createApp({ host = '127.0.0.1', token = null, codes = crea
   const WRITING_GET = /^\/projects\/[^/]+\/(?:fpga-view|export\.zip)$/;
   // (a pull writes what GitHub had, not what the page sent: told to the page, its open documents read again, #3195)
   // (a branch switched to or merged in too, #9468)
-  const TOLD = /^\/projects\/[^/]+\/git\/(?:pull|switch|merge)$/;
+  // (with the command's name, another program's change meanwhile told as one, #9544)
+  const TOLD = /^\/projects\/([^/]+)\/git\/(pull|switch|merge)$/;
   // (the requests whose writes are all recorded, server/own-writes.js: another process's changes meanwhile told, #4726;
   // a version's restore too, whose page reads its documents again by the answer's `changes`, #9255)
   const KNOWN = /^(PUT \/projects\/[^/]+(\/file)?|DELETE \/projects\/[^/]+\/file|POST \/projects\/[^/]+\/(rename|trust|versions\/[^/]+\/restore)|GET \/projects\/[^/]+\/export\.zip)$/;
+  async function gitCommand([, p, command], client, res) {
+    let name;
+    try { name = decodeURIComponent(p); } catch { return; }   // (a bad name: refused by its route)
+    if (!watcher.watching(name)) return;
+    let ended = false;
+    res.once('close', () => { ended = true; });
+    const mine = await gitWrites(name);
+    if (!mine) return;
+    const end = await watcher.command(name, client, { command, mine });
+    res.once('finish', end);
+    res.once('close', end);
+    if (ended) end();   // (the page gone while it waited)
+  }
   // (an import's project is the one it makes, ?name=, never a project named import-zip, #4754; import-xise's name is in its
   // body: no lock, as a new project's)
   const IMPORT = /^\/(?:projects\/)?import-(?:zip|xise)$/;
   app.use('/api', (req, res, next) => {
+    const git = req.method === 'POST' && TOLD.exec(req.path), client = req.get('X-Silinx-Client');
+    if (git && client) return gitCommand(git, client, res).then(() => next(), next);
     const m = IMPORT.test(req.path) ? (typeof req.query.name === 'string' && req.query.name ? [null, encodeURIComponent(req.query.name)] : null) : /^\/projects\/([^/]+)/.exec(req.path);
     if (m && !TOLD.test(req.path) && (!['GET', 'HEAD'].includes(req.method) || WRITING_GET.test(req.path))) {
       let name = '';

@@ -960,8 +960,8 @@ files changed on the disk.
 
 ## Files changed outside Silinx
 
-The open project's files changed on the disk by another program (an editor, Git, a sync client, the MCP server), in both
-editions: the local server (#2843) and the browser edition with its projects in a workspace folder (#9301; its own
+The open project's files changed on the disk by another program (an editor, a Git command outside Silinx, a
+sync client, the MCP server), in both editions: the local server (#2843) and the browser edition with its projects in a workspace folder (#9301; its own
 storage, which no other program writes, tells nothing). The folder is looked at twice a second, a big project's less often:
 
 - the change is said in the console ("Changed outside Silinx: …"), the Design pane read again, an open document with no
@@ -991,8 +991,13 @@ storage, which no other program writes, tells nothing). The folder is looked at 
 - Silinx's own writes are never told as such, a version's restore among them (#9255): the page that restores says its own
   line alone, its open documents read again and those of the files it removed closed; the project's other tabs are told
   "Changed in another tab: …", and another program's change made meanwhile is told as any.
-- what a Git command brings (Pull from GitHub, Switch Branch… and Merge Branch…, #9468) is said and shown as another
-  program's change: an open document with no changes of its own shows the branch's file, with no question, and one of a
+- what a Git command of the page's changes (Pull from GitHub, Switch Branch… and Merge Branch…, #9468) is said with the
+  command's name (#9544): "Changed by Pull from GitHub: …", "Changed by Switch Branch: …", "Changed by Merge Branch: …", and
+  so are a document reloaded or closed and the question *File Changed on Disk*. Another program's change made at the same
+  moment is still "Changed outside Silinx: …", said once the command ends (on the local server, the command's are the files
+  Git tracks that are as the last commit has them); the project's other tabs and a shared project's editors keep their own
+  lines. A Git command given outside Silinx, or by the MCP server, is another program's.
+- after such a command, an open document with no changes of its own shows the branch's file, with no question, and one of a
   file the branch does not have, or the pull deletes, is closed. In the browser edition, a file the command changes or
   deletes that is edited and saved while GitHub's files come is a conflict: nothing is pulled, and the edit stays (#9524).
 

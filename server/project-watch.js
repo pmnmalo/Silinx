@@ -12,6 +12,9 @@
 // too; a run's build summary is its own. A request whose writes are not all recorded (git's, a merge's, an import's:
 // not `known`) takes every change made while it runs for its own, as before. A request that names its page (X-Silinx-Client, #3972) is known to
 // that page only: what it changed is told to the project's other pages (another tab on the same project).
+// A Git command of a page's (a pull, a branch switched to or merged in) holds nothing: the project is looked at once it
+// ended, and the files it wrote (server/git-told.js) are told to that page with the command's name, any other change as
+// another process's (#9544).
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { isOwnChange } from './own-writes.js';
@@ -43,6 +46,9 @@ export { diffScans };   // (core/scan-diff.js: the browser edition's too, web/js
  *   hold(name, client, { known }) -> release: the changes made until release() are this server's own: not told to the
  *     page `client` (the page that asked), told to the project's other pages that name theirs; a hold of no page's, to
  *     none. known: only those this server recorded writing (server/own-writes.js), another process's told to all
+ *   command(name, client, { command, mine }) -> Promise<end>: a Git command of the page `client` starts: the project not
+ *     looked at until end(), then the changes mine(changes) says are its own told to that page with `command`, the others
+ *     without; the project's other pages told them all, as another process's (#9544)
  *   acquire(name, client) -> Promise<release>: hold(), once the other pages' holds of the project ended and what they
  *     changed was read (two tabs' requests at once: each one's told to the other, #3972); after `wait` ms, held anyway,
  *     what the overlapping holds changed then told to both pages (#4873)
@@ -63,15 +69,18 @@ export function createProjectWatcher({ dirOf, busy = () => false, interval = 500
   }
   async function look(w) {
     await w.ready;
+    if (w.commands) return;   // (a Git command running: looked at once it ended, #9544)
     const ranBefore = busy(w.name), heldBefore = w.holds > 0 || ranBefore, releases = w.releases;
     const opaqueBefore = w.opaque > 0 || w.opaqueResync, opaqueReleases = w.opaqueReleases;
     const t0 = Date.now();
     const now = await scanDir(w.dir);
+    if (w.commands) return;
     w.lookedAt = Date.now(); w.took = w.lookedAt - t0;
     const ran = ranBefore || busy(w.name), held = heldBefore || w.holds > 0 || ran;   // (held during the scan: its files may be our own)
     const opaque = opaqueBefore || w.opaque > 0;
-    const changes = diffScans(w.snap, now);
+    let changes = diffScans(w.snap, now);
     w.snap = now;
+    for (const c of w.ended.splice(0)) changes = await tellCommand(w, changes, c);
     // held, or just released by a run: what changed is known, not told; released during the scan, the scan may have
     // read the folder before the request's writes: the next look too (#2913). The requests' changes are told to the
     // pages that did not ask (#3972); a run's to none
@@ -92,6 +101,14 @@ export function createProjectWatcher({ dirOf, busy = () => false, interval = 500
     w.writers.clear();
     tell(w, changes, () => true);
   }
+  // a Git command's changes told to the page that asked with its name, to the others as another process's -> the rest
+  async function tellCommand(w, changes, { client, command, mine }) {
+    const own = new Set(await mine(changes).catch(() => []));
+    const done = changes.filter(c => own.has(c));
+    tell(w, done, c => c === client, { command });
+    tell(w, done, c => c !== client);
+    return changes.filter(c => !own.has(c));
+  }
   // the changes this server did not make itself (a run's build summary is the run's)
   async function notOwn(w, changes, run) {
     const out = [];
@@ -110,7 +127,7 @@ export function createProjectWatcher({ dirOf, busy = () => false, interval = 500
     const key = keyOf(name);
     let w = watched.get(key);
     if (!w) {
-      w = { name, dir: dirOf(name), listeners: new Map(), snap: new Map(), holds: 0, writers: new Set(), waiters: [], inflight: null, next: null, wasBusy: false, resync: false, releases: 0, opaque: 0, opaqueResync: false, opaqueReleases: 0 };
+      w = { name, dir: dirOf(name), listeners: new Map(), snap: new Map(), holds: 0, commands: 0, ended: [], writers: new Set(), waiters: [], inflight: null, next: null, wasBusy: false, resync: false, releases: 0, opaque: 0, opaqueResync: false, opaqueReleases: 0 };
       w.ready = scanDir(w.dir).then(s => { w.snap = s; });
       // (a project whose look takes long, a big one: looked at less often, the server's time spent mostly elsewhere, #4775)
       w.timer = setInterval(() => { if (Date.now() - (w.lookedAt || 0) >= SLOW * (w.took || 0)) poll(w, { after: false }).catch(() => {}); }, interval);
@@ -132,13 +149,28 @@ export function createProjectWatcher({ dirOf, busy = () => false, interval = 500
     // (another page's request on the project: its end waited for, then its changes read and told, so each page's are
     // told apart; a request of no page waits for none, as before)
     while (w && client && others() && watched.get(key) === w && Date.now() < until) {
-      if (w.holds) {
+      if (w.holds || w.commands) {
         let timer;
         await new Promise(r => { w.waiters.push(r); timer = setTimeout(r, until - Date.now()); });
         clearTimeout(timer);
       } else await poll(w).catch(() => {});
     }
     return hold(name, client, opts);
+  }
+
+  async function command(name, client, { command: said, mine }) {
+    const w = watched.get(keyOf(name));
+    if (!w || !client) return () => {};
+    await poll(w).catch(() => {});   // (what changed before it: told as it is)
+    w.commands++;
+    let done = false;
+    return () => {
+      if (done) return;
+      done = true; w.commands--;
+      w.ended.push({ client, command: said, mine });
+      if (!w.commands) wake(w);
+      poll(w).catch(() => {});
+    };
   }
 
   // known: every write of the request recorded (server/own-writes.js), so that another process's changes meanwhile are
@@ -162,5 +194,5 @@ export function createProjectWatcher({ dirOf, busy = () => false, interval = 500
   /** Looks at the project now (the tests; a page told sooner). */
   const check = name => { const w = watched.get(keyOf(name)); return w ? poll(w) : Promise.resolve(); };
   const close = () => { for (const w of watched.values()) clearInterval(w.timer); watched.clear(); };
-  return { subscribe, hold, acquire, check, close, watching: name => watched.has(keyOf(name)) };
+  return { subscribe, hold, acquire, command, check, close, watching: name => watched.has(keyOf(name)) };
 }

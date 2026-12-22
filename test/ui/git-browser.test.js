@@ -448,7 +448,7 @@ uiTest('#9524 the browser edition: Pull from GitHub: the open documents of the f
   assert.equal(await page.eval(() => !!document.querySelector('.dlg-overlay')), false, 'no question');
   const lines = (await page.consoleText()).split('\n').map((l) => l.replace(/^\d\d:\d\d:\d\d /, ''));
   assert.deepEqual(lines.slice(lines.indexOf('Pulled into main: 3 file(s) changed.') + 1), [`  ${TIMER}`, `  ${FSM}`, '  src/traffic.vhd',
-    `Changed outside Silinx: ${TIMER} (deleted), ${FSM} (deleted), src/traffic.vhd (deleted).`, `${TIMER} was deleted outside Silinx: closed.`, `${FSM} was deleted outside Silinx: closed.`]);
+    `Changed by Pull from GitHub: ${TIMER} (deleted), ${FSM} (deleted), src/traffic.vhd (deleted).`, `${TIMER} was deleted by Pull from GitHub: closed.`, `${FSM} was deleted by Pull from GitHub: closed.`]);
   assert.deepEqual(warnings(page), []);
   await page.eval(() => localStorage.removeItem('silinx.github-token'));
 }, { url: () => 'about:blank', timeout: 150000 });

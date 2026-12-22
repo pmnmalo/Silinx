@@ -163,12 +163,17 @@ uiTest('#4213 the branches in Portuguese: the commands, New Branch…\'s and Swi
     await page.dialogButton('Criar');
     await page.waitNoDialog();
     await page.waitFor(() => document.querySelector('#collab-page .collab-branch')?.textContent === 'ana', [], { what: 'the tab on ana' });
+    // (a commit on ana: a file to change back, #9544)
+    await page.eval(async (p, t) => { const { api } = await import('/js/api.js'); await api.writeFile(window.Silinx.project.name, p, t); await api.gitCommit(window.Silinx.project.name, 'Ana: cars'); },
+      TIMER, CARS(8)(await readWs(env, 'ramos', TIMER)));
     await page.menu('Ficheiro', 'Mudar de Ramo…');
     await page.waitDialog('Mudar de Ramo');
     assert.deepEqual(await choices(page), { labels: ['Ramo do projeto:', 'Mudar para:'], now: 'ana', options: ['main'],
       hint: 'Os ficheiros do projeto passam a ser os do último commit do ramo. Registe (commit) primeiro as suas alterações.' });
-    await page.dialogButton('Cancelar');
+    await page.dialogButton('Mudar');
     await page.waitNoDialog();
+    await page.waitConsole(/^(\d\d:\d\d:\d\d )?Alterado pelo comando Mudar de Ramo: src\/timer\.vhd\.$/m);
+    assert.doesNotMatch(await page.consoleText(), /fora do Silinx/);
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
   assert.deepEqual(warnings(page), []);
 }, { timeout: 120000 });

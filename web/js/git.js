@@ -233,12 +233,12 @@ async function gitPush() {
 
 /** The project's `files` a Git command changed (a pull, a switch, a merge), read again: the server's watcher tells the page
  *  (server/server.js TOLD, #9468); the browser edition has none: its open documents told here, one of a file the command
- *  deleted closed (#9524). */
-export async function rereadFiles(name, files) {
+ *  deleted closed (#9524). command: 'pull', 'switch' or 'merge', the one its lines name (#9544). */
+export async function rereadFiles(name, files, command) {
   if (S.project?.name !== name || !files.length) return;
   if (!api.standalone) { await reloadProject(); return; }
   const there = await Promise.all(files.map(f => api.readFile(name, f).then(() => true, () => false)));
-  await applyChanges({ project: name, changes: files.map((f, i) => ({ path: f, kind: !there[i] ? 'deleted' : filesState.diskTree?.includes(f) ? 'changed' : 'added' })) });
+  await applyChanges({ project: name, command, changes: files.map((f, i) => ({ path: f, kind: !there[i] ? 'deleted' : filesState.diskTree?.includes(f) ? 'changed' : 'created' })) });
 }
 
 /** File ▸ Git ▸ Pull: GitHub's commits merged in; the project read again (its open documents, by the watcher). A
@@ -255,7 +255,7 @@ async function gitPull({ resolve = null } = {}) {
     collabLog(pullText(p), 'ok');
     for (const l of pullMergeLines(p)) collabLog(l, 'info');
     for (const w of p.warnings || []) collabLog(`WARNING: ${w}`, 'warn', run);
-    if (!p.upToDate) await rereadFiles(name, p.files);
+    if (!p.upToDate) await rereadFiles(name, p.files, 'pull');
     return p;
   } catch (e) {
     logGitError(e, run);
