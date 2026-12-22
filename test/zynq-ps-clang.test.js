@@ -12,13 +12,14 @@ import { PS_CFLAGS, PS_LINKER_SCRIPT, PS_STARTUP, psProgram, psFileOf } from '..
 import { CLANG_LIBDIR, CLANG_TARGET, psClangMessages, psClangSteps, psClangTree } from '../core/zynq-ps-clang.js';
 import { localPsProgram } from '../web/js/api-local-ps.js';
 import { writeElf32 } from './fixtures/arm-gcc-stub/elf.mjs';
+import { clangRun } from './stm32-lib.mjs';
 
 const zybo = { id: 'zybo', kind: 'fpga', board: 'zybo-z7', variant: '20' };
 const B = new Uint8Array([0xfe, 0xff, 0xff, 0xea]);
 
 test('#5904 clang\'s and ld.lld\'s steps: each file compiled with gcc\'s options for the Cortex-A9 to its object, then linked by ld.lld with picolibc and compiler-rt\'s builtins; Silinx\'s startup and linker script or the user\'s', () => {
   assert.deepEqual([CLANG_TARGET, CLANG_LIBDIR], ['armv7a-none-eabi', '/usr/arm-none-eabi/lib']);
-  assert.deepEqual(PS_CFLAGS, ['-mcpu=cortex-a9', '-marm', '-mfloat-abi=soft', '-O2', '-g', '-Wall', '-ffreestanding']);
+  assert.deepEqual(PS_CFLAGS, ['-mcpu=cortex-a9', '-marm', '-mfloat-abi=soft', '-mno-unaligned-access', '-O2', '-g', '-Wall', '-ffreestanding']);
   const cc = (u, o) => ({ tool: 'clang', args: ['--target=armv7a-none-eabi', ...PS_CFLAGS, '-c', u, '-o', o] });
   const link = ['-L/usr/arm-none-eabi/lib', '--start-group', '-lc', '-lclang_rt.builtins', '--end-group', '-o', 'out/zybo.elf', '-Map=out/zybo.map'];
   const prog = psProgram(zybo, ['zybo/ps/main.c', 'zybo/ps/lib/util.c']);
@@ -128,4 +129,24 @@ test('#5904 the browser edition\'s refusals, the server\'s (core/zynq-ps-compile
   assert.equal(await refusal(BOARD, { 'zybo_z7/ps/readme.txt': '' }, null), 'zybo_z7: no C in its zybo_z7/ps/ (its PS program: a .c, Add Source\'s PS Program)');
   // (a project of before, its files at its root: its node fpga, its ps/ there)
   assert.equal(await refusal({ ...BOARD, constraints: 'top.xdc' }, { 'ps/readme.txt': '' }, null), 'fpga: no C in its ps/ (its PS program: a .c, Add Source\'s PS Program)');
+});
+
+// (the startup leaves the MMU off: the memory is Strongly-ordered, where an unaligned access is UNPREDICTABLE)
+test('#9686 a packed structure\'s fields read and written byte by byte by @silinx/clang-arm, never by an unaligned word or halfword', async () => {
+  const source = `struct __attribute__((packed)) S { char a; int b; short c; };
+int word(struct S *s) { return s->b; }
+int half(struct S *s) { return s->c; }
+void put(struct S *s, int b, short c) { s->b = b; s->c = c; }
+`;
+  const accesses = async (flags) => {
+    const built = await clangRun('clang', [`--target=${CLANG_TARGET}`, ...flags, '-c', 'main.c', '-o', 'main.o'], { 'main.c': source });
+    assert.deepEqual([built.ok, built.output], [true, '']);
+    const { ok, output } = await clangRun('objdump', ['-d', 'main.o'], built.tree);
+    assert.equal(ok, true, output);
+    return new Set(output.match(/\b(ldr|str)(b|h|sb|sh)?\b/g));
+  };
+  assert.deepEqual([...await accesses(PS_CFLAGS)].filter((i) => !/b$/.test(i)), []);
+  assert.deepEqual([...await accesses(PS_CFLAGS)].sort(), ['ldrb', 'ldrsb', 'strb']);
+  // (what it is without the option: the test sees the unaligned accesses)
+  assert.deepEqual([...await accesses(PS_CFLAGS.filter((f) => f !== '-mno-unaligned-access'))].sort(), ['ldr', 'ldrsh', 'str', 'strh']);
 });

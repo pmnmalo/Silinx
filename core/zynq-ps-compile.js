@@ -30,8 +30,9 @@ export const OCM = { start: 0x00000000, end: 0x00030000 };
 /** The stack's size in bytes (at the top of the OCM's low part). */
 export const STACK = 0x4000;
 /** The compiler's options: the Cortex-A9 in the ARM state, no floating-point unit used (the startup does not turn the
- *  VFP on), freestanding C (no operating system: newlib's nosys stubs), -O2. */
-export const PS_CFLAGS = ['-mcpu=cortex-a9', '-marm', '-mfloat-abi=soft', '-O2', '-g', '-Wall', '-ffreestanding'];
+ *  VFP on), no unaligned access made for a packed structure's fields (the startup leaves the MMU off: the memory is then
+ *  Strongly-ordered, where the architecture has none, #9686), freestanding C (no operating system: newlib's nosys stubs), -O2. */
+export const PS_CFLAGS = ['-mcpu=cortex-a9', '-marm', '-mfloat-abi=soft', '-mno-unaligned-access', '-O2', '-g', '-Wall', '-ffreestanding'];
 const PS_LDFLAGS = ['-nostartfiles', '--specs=nosys.specs'];
 // a program's sources: C, headers, assembly (.s, and .S preprocessed), a linker script
 const SOURCE = /\.(c|h|s|S|ld)$/;

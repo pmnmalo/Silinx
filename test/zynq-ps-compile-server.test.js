@@ -24,7 +24,7 @@ const USER = process.platform === 'linux' && typeof process.getuid === 'function
 const tool = (n) => TOOLS.find((t) => t.name === n);
 
 const MAIN = 'int main(void) { for (;;) { } }\n';
-const FLAGS = ['-mcpu=cortex-a9', '-marm', '-mfloat-abi=soft', '-O2', '-g', '-Wall', '-ffreestanding', '-nostartfiles', '--specs=nosys.specs'];
+const FLAGS = ['-mcpu=cortex-a9', '-marm', '-mfloat-abi=soft', '-mno-unaligned-access', '-O2', '-g', '-Wall', '-ffreestanding', '-nostartfiles', '--specs=nosys.specs'];
 let made = 0;
 // (a single device project, its files in its device's folder, zybo_z7/: its node's id, #7200's step 3)
 async function boardProject(files = { 'zybo_z7/ps/main.c': MAIN }, board = 'zybo-z7') {
