@@ -116,6 +116,10 @@ const SHEETS = {
   74290: { names: ['R9(1)', 'NC', 'R9(2)', 'QC', 'QB', 'NC', 'GND', 'QD', 'QA', 'CKA', 'CKB', 'R0(1)', 'R0(2)', 'VCC'], clocks: [10, 11],
     procs: [ripple('a', 10, [[r9, 'r', 1], [r0, 'r', 0]], NOT), ripple('b', 11, [[r9, 'r', 4], [r0, 'r', 0]], DIV5)],
     out: (c, s) => ({ 9: s.a ?? null, ...bits('b', [5, 4, 8])(s) }) },
+  // (#9236: TI SDLS097)
+  74293: { names: ['NC', 'NC', 'NC', 'QC', 'QB', 'NC', 'GND', 'QD', 'QA', 'CKA', 'CKB', 'R0(1)', 'R0(2)', 'VCC'], clocks: [10, 11],
+    procs: [ripple('a', 10, [[(c) => c[12] & c[13], 'r', 0]], NOT), ripple('b', 11, [[(c) => c[12] & c[13], 'r', 0]], (n) => add(n, 1, 8))],
+    out: (c, s) => ({ 9: s.a ?? null, ...bits('b', [5, 4, 8])(s) }) },
   74390: { names: ['1CKA', '1CLR', '1QA', '1CKB', '1QB', '1QC', '1QD', 'GND', '2QD', '2QC', '2QB', '2CKB', '2QA', '2CLR', '2CKA', 'VCC'], clocks: [1, 4, 15, 12],
     procs: [ripple('a1', 1, [[pin(2), 'r', 0]], NOT), ripple('b1', 4, [[pin(2), 'r', 0]], DIV5), ripple('a2', 15, [[pin(14), 'r', 0]], NOT), ripple('b2', 12, [[pin(14), 'r', 0]], DIV5)],
     out: (c, s) => ({ 3: s.a1 ?? null, ...bits('b1', [5, 6, 7])(s), 13: s.a2 ?? null, ...bits('b2', [11, 10, 9])(s) }) },
@@ -130,6 +134,15 @@ const SHEETS = {
       { sens: [[pin(13), 'r']], run(c, e, o, nx) { if (e(pin(13), 'r')) nx.r = o.n ?? null; } }],
     // (its outputs off: 0 on the bench's LEDs)
     out: (c, s) => ({ ...Object.fromEntries([15, 1, 2, 3, 4, 5, 6, 7].map((p, b) => [p, c[14] ? 0 : BIT(s.r, b)])), 9: NOT(EQ(s.n, 255)) }) },
+  // (#9236: TI SCLS589B; its outputs off: 0 on the bench's LEDs; two bytes at once: not in its table)
+  748154: { names: ['CLKA', 'CLKB', `GAL${B}`, `GAU${B}`, `GBL${B}`, `GBU${B}`, 'RCLK', `RCOA${B}`, `CLKBEN${B}`, 'GND', `CCLR${B}`, 'Y7', 'Y6', 'Y5', 'Y4', 'Y3', 'Y2', 'Y1', 'Y0', 'VCC'], clocks: [1, 2, 7], steps: 400,
+    procs: [{ sens: [[pin(1), 'r'], [pin(11), 'f']], run(c, e, o, nx) { if (c[11] === 0) nx.a = 0; else if (e(pin(1), 'r')) nx.a = add(o.a, 1, 65536); } },
+      { sens: [[pin(2), 'r'], [pin(11), 'f']], run(c, e, o, nx) { if (c[11] === 0) nx.b = 0; else if (e(pin(2), 'r') && c[9] === 0) nx.b = add(o.b, 1, 65536); } },
+      { sens: [[pin(7), 'r']], run(c, e, o, nx) { if (e(pin(7), 'r')) { nx.ra = o.a ?? null; nx.rb = o.b ?? null; } } }],
+    out: (c, s) => {
+      const low = [3, 4, 5, 6].filter((p) => c[p] === 0), [r, at] = { 3: [s.ra, 0], 4: [s.ra, 8], 5: [s.rb, 0], 6: [s.rb, 8] }[low[0]] ?? [];
+      return { ...Object.fromEntries([19, 18, 17, 16, 15, 14, 13, 12].map((p, b) => [p, low.length === 0 ? 0 : low.length > 1 ? null : BIT(r, at + b)])), 8: NOT(EQ(s.a, 65535)) };
+    } },
   4020: { names: namesOf(Q4020), ...binRipple(14, Q4020) },
   4040: { names: namesOf(Q4040), ...binRipple(12, Q4040) },
   4022: { names: ['Q1', 'Q0', 'Q2', 'Q5', 'Q6', 'NC', 'Q3', 'VSS', 'NC', 'Q7', 'Q4', 'CO', 'CLK INH', 'CLK', 'RST', 'VDD'], clocks: [14],
@@ -139,6 +152,17 @@ const SHEETS = {
   4510: presetUpDown(true),
   4518: dualUp(true),
   4520: dualUp(false),
+  // (#9236: TI SCHS049C and ST's M74HC4060, its Table 3 and Figure 2)
+  4060: { names: ['Q12', 'Q13', 'Q14', 'Q6', 'Q5', 'Q7', 'Q4', 'VSS', `φO${B}`, 'φO', `φI${B}`, 'CLR', 'Q9', 'Q8', 'Q10', 'VDD'], clocks: [11], steps: 400,
+    procs: [ripple('n', 11, [[pin(12), 'r', 0]], (v) => add(v, 1, 16384))],
+    out: (c, s) => ({ ...Object.fromEntries([[7, 4], [5, 5], [4, 6], [6, 7], [14, 8], [13, 9], [15, 10], [1, 12], [2, 13], [3, 14]].map(([p, k]) => [p, BIT(s.n, k - 1)])), 10: OR(NOT(c[11]), c[12]), 9: AND(c[11], NOT(c[12])) }) },
+  // (#9236: TI SCHS031B, its Figure 4: each digit's segments a to g, 6 and 9 with their tails)
+  4033: { names: ['CLK', 'CLK INH', 'RBI', 'RBO', 'CO', 'f', 'g', 'VSS', 'd', 'a', 'e', 'b', 'c', 'LT', 'RST', 'VDD'], clocks: [1], steps: 400,
+    procs: [{ sens: [[(c) => c[1] & NOT(c[2]), 'r'], [pin(15), 'r']], run(c, e, o, nx) { if (c[15]) nx.n = 0; else if (e((x) => x[1] & NOT(x[2]), 'r')) nx.n = decUp(o.n); } }],
+    out: (c, s) => {
+      const D = ['1111110', '0110000', '1101101', '1111001', '0110011', '1011011', '1011111', '1110000', '1111111', '1111011'], blank = AND(NOT(c[3]), EQ(s.n, 0));
+      return { ...Object.fromEntries([10, 12, 13, 9, 11, 6, 7].map((p, k) => [p, OR(c[14], AND(NOT(blank), s.n == null ? null : Number(D[s.n][k])))])), 4: NOT(blank), 5: s.n == null ? null : s.n < 5 ? 1 : 0 };
+    } },
 };
 
 // the datasheet's function, vector by vector, as its processes wake: the outputs by pin number (null: unknown)
@@ -169,7 +193,7 @@ function run(type) {
   const held = (p) => (sheet.loads || []).some(([l, v, data]) => cur[l] === v && data.includes(p));
   for (const v of [1, 0]) for (const p of ins) { if (!held(p)) { cur[p] = v; vectors.push({ ...cur }); } }
   for (const p of sheet.clocks) for (const v of [1, 0]) { cur[p] = v; vectors.push({ ...cur }); }
-  for (let k = 0; k < 160; k++) {
+  for (let k = 0; k < (sheet.steps ?? 160); k++) {
     const p = rnd() % 5 < 3 ? sheet.clocks[rnd() % sheet.clocks.length] : ins[rnd() % ins.length];
     if (held(p)) continue;
     cur[p] ^= 1;
@@ -189,7 +213,7 @@ test('#4397 the counters written once in VHDL: their pinouts, their datasheets\'
     const d = PARTS[type];
     assert.deepEqual(d.pins.map((q) => q.name), s.names, type);
     assert.equal(d.kind, 'ic', type);
-    assert.equal(d.chip, type.startsWith('74') ? `SN74LS${type.slice(2)}` : `CD${type}B`);
+    assert.equal(d.chip, type === '748154' ? 'SN74LV8154' : type.startsWith('74') ? `SN74LS${type.slice(2)}` : `CD${type}B`);
     assert.match(d.core.vhdl, new RegExp(`^library ieee;\\nuse ieee.std_logic_1164.all;\\nuse ieee.numeric_std.all;[\\s\\S]*entity ic${type}_core is[\\s\\S]*end architecture rtl;\\n$`), type);
   }
   // (the 74590's outputs three-state, its RCO̅ not)
@@ -246,4 +270,32 @@ test('#8297 an asynchronous load is transparent: Q follows its data while it is 
   for (const type of ['74196', '74197']) checkLoadFollows(type, { load: 'load_n', active: 0, rest: { clr_n: 1 }, ...dcba });
   checkLoadFollows('4029', { load: 'pe', active: 1, data: ['j1', 'j2', 'j3', 'j4'], outs: ['q1', 'q2', 'q3', 'q4'] });
   checkLoadFollows('4510', { load: 'pe', active: 1, data: ['p1', 'p2', 'p3', 'p4'], outs: ['q1', 'q2', 'q3', 'q4'] });
+});
+
+test('#9236 the 4060 and the 74LV8154 counted to their ends: each stage on its pin, RCOA̅ at 65535, the 32-bit chain; VHDL and Verilog', () => {
+  const Q60 = [4, 5, 6, 7, 8, 9, 10, 12, 13, 14], tb60 = `\`timescale 1ns/1ns
+module tb; reg c, r; wire ${Q60.map((k) => `q${k}`).join(', ')}, po, pn; reg [13:0] n; integer i, bad;
+  ic4060_core u (.phii_n(c), .clr(r), .phio(po), .phio_n(pn), ${Q60.map((k) => `.q${k}(q${k})`).join(', ')});
+  initial begin bad = 0; n = 0; c = 1; r = 1; #1 r = 0; #1;
+    for (i = 0; i < 16390; i = i + 1) begin c = 0; n = n + 1; #1; if ({${Q60.slice().reverse().map((k) => `q${k}`).join(', ')}} !== {n[13:11], n[9:3]}) bad = bad + 1; c = 1; #1; end
+    $display("bad %0d n %0d", bad, n); $finish; end
+endmodule
+`;
+  // (A's 65535 clocks, then the one that takes B to 1 through RCOA̅ and CLKBEN̅)
+  const tb8154 = `\`timescale 1ns/1ns
+module tb; reg c, r, clr; reg [3:0] g; wire [7:0] y; wire rco; integer i, bad;
+  ic748154_core u (.clka(c), .clkb(c), .gal_n(g[0]), .gau_n(g[1]), .gbl_n(g[2]), .gbu_n(g[3]), .rclk(r), .rcoa_n(rco), .clkben_n(rco), .cclr_n(clr), ${[0, 1, 2, 3, 4, 5, 6, 7].map((k) => `.y${k}(y[${k}])`).join(', ')});
+  task show; begin #1 r = 1; #1 r = 0; g = 4'b1110; #1 $write("%h ", y); g = 4'b1101; #1 $write("%h ", y); g = 4'b1011; #1 $write("%h ", y); g = 4'b0111; #1 $display("%h rcoa %b bad %0d", y, rco, bad); end endtask
+  initial begin bad = 0; c = 0; r = 0; g = 4'b1111; clr = 0; #1 clr = 1; #1;
+    for (i = 1; i < 65536; i = i + 1) begin c = 1; #1 c = 0; #1; if (rco !== (i != 65535)) bad = bad + 1; if (i == 4660) show; end
+    show; c = 1; #1 c = 0; #1 show; $finish; end
+endmodule
+`;
+  const out = (type, tb) => [PARTS[type].core.vhdl, translateCore(PARTS[type]).text].map((text, k) => {
+    const r = simulate([{ path: k ? 'dut.v' : 'dut.vhd', text }, { path: 'tb.v', text: tb }], 'tb', { until: 1e12 });
+    assert.deepEqual(r.errors, [], `${type} ${k ? 'verilog' : 'vhdl'}`);
+    return r.sim.log.map((e) => String(e.text).trim()).filter(Boolean);
+  });
+  for (const l of out('4060', tb60)) assert.deepEqual(l.filter((x) => /^bad/.test(x)), ['bad 0 n 6']);
+  for (const l of out('748154', tb8154)) assert.deepEqual(l.filter((x) => /rcoa/.test(x)), ['34 12 00 00 rcoa 1 bad 0', 'ff ff 00 00 rcoa 0 bad 0', '00 00 01 00 rcoa 1 bad 0']);
 });

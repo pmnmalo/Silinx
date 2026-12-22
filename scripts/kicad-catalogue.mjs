@@ -29,6 +29,11 @@ const FUNCTIONS = path.join(ROOT, 'core', 'kicad-catalogue-functions.js');
 const SPARKFUN = { repo: 'sparkfun/SparkFun-KiCad-Libraries', tag: 'v10.0.0', licence: 'CC-BY-4.0', author: 'SparkFun Electronics' };
 const raw = (p) => `https://raw.githubusercontent.com/${SPARKFUN.repo}/${SPARKFUN.tag}/${p}`;
 const sha = (t) => createHash('sha256').update(t).digest('hex');
+// The types of pins KiCad's symbols have wrong, by library and symbol (#9236): their numbers and names are the
+// datasheet's, only their electrical type is not. Written as the part's Silinx.Pins when it is imported, KiCad's own pins
+// as they are. The 4060's and the 74HC4060's pins 9 and 10 are inputs in KiCad; they are the oscillator's outputs (φO̅,
+// φO) in Texas Instruments SCHS049C (CD4060B), SCHS207G (CD74HC4060) and STMicroelectronics DS0296 (M74HC4060).
+const PIN_TYPES_OF = { '4xxx.kicad_sym': { 4060: '9 output, 10 output' }, '74xx.kicad_sym': { '74HC4060': '9 output, 10 output' } };
 // KiCad's own basic parts at 9.0.0 (#4385): a symbol of its libraries and the footprint Silinx picks for it (through-hole,
 // on a breadboard's 0.1 inch grid, a lead bending 0.1 mm: core/kicad-mod.js), written as its Silinx.Footprint when it is
 // imported (null: its own). Their drawings are not kept: KiCad's libraries are CC-BY-SA-4.0, and a collection of their
@@ -76,7 +81,7 @@ async function main() {
   const libraries = {}, parts = [], functions = {};
   // (only: the symbols kept, by name; set: the Silinx.Footprint written when one is imported; its library's SHA-256 the
   // file's as fetched, `original`)
-  const add = (id, lib, text, footprints = {}, { only = null, set = {}, original = text } = {}) => {
+  const add = (id, lib, text, footprints = {}, { only = null, set = {}, types = {}, original = text } = {}) => {
     libraries[id] = { ...lib, sha256: sha(original) };
     const rel = `parts/${lib.file}`;
     const r = kicadPartsOf({ [rel]: text, ...Object.fromEntries(Object.entries(footprints).map(([k, f]) => [k, f.text])) });
@@ -86,6 +91,7 @@ async function main() {
       if (shortFunction(d.kicad.description)) functions[`${id}/${d.kicad.symbol}`] = shortFunction(d.kicad.description);
       parts.push({ id: `${id}/${d.kicad.symbol}`, library: id, symbol: d.kicad.symbol, value: d.kicad.value, as: d.behaves, package: packageOf(d), pins: d.pins.length,
         ...(parents(syms, d.kicad.symbol).length ? { needs: parents(syms, d.kicad.symbol) } : {}),
+        ...(types[d.kicad.symbol] ? { types: types[d.kicad.symbol] } : {}),
         // (an IC's place is the library's; an LED's, a switch's, a button's its footprint's, #4349)
         ...(fp && d.kind !== 'ic' ? { footprint: { name: d.kicad.footprint.replace(/^PCM_/, ''), url: footprints[fp[0]].url, sha256: sha(footprints[fp[0]].text), ...(set[d.kicad.symbol] ? { set: true } : {}) } } : {}) });
     }
@@ -93,7 +99,9 @@ async function main() {
   for (const l of OFFICIAL_LIBRARIES) {
     const text = await get(l.url);
     if (sha(text) !== l.sha256) throw new Error(`${l.url}: not the SHA-256 pinned in core/kicad-pcm.js`);
-    add(l.library.replace(/\.kicad_sym$/, '').toLowerCase().replace(/^/, 'kicad-'), { name: l.name, version: l.version, licence: l.licence, author: l.author, url: l.url, file: l.library }, text);
+    const types = PIN_TYPES_OF[l.library] ?? {};
+    add(l.library.replace(/\.kicad_sym$/, '').toLowerCase().replace(/^/, 'kicad-'), { name: l.name, version: l.version, licence: l.licence, author: l.author, url: l.url, file: l.library },
+      setSymbolProperties(text, Object.fromEntries(Object.entries(types).map(([k, v]) => [k, { 'Silinx.Pins': v }]))), {}, { types, original: text });
   }
   const kicadFootprints = {};
   for (const [file, picks] of Object.entries(PICKS)) {

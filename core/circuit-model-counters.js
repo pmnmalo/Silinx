@@ -7,7 +7,8 @@
 // transparent, as the chip's (#8297): Q follows its inputs while LOAD̅ is low, in Verilog too (#9692). A decade counter's
 // states above 9 (loaded) go on as its datasheet's logic takes them (the 74160's), or count on in binary (the others').
 // Isomorphic module.
-import { ic, BAR, M14, M16 } from './circuit-model-ics.js';
+import { ic, BAR, M14, M16, M20 } from './circuit-model-ics.js';
+import { SEGS, lit, TAILS } from './circuit-model-decoders.js';
 
 // ------------------------------------------------------------------ the VHDL's pieces
 const Q = (n, name = 'q') => `signal ${name} : std_logic_vector(${n - 1} downto 0) := (others => 'X');`;
@@ -105,6 +106,11 @@ const c74290 = ic('74290', 'Decade counter (divide by 2 and by 5, falling edges)
   [13, 'R0(2)', 'in', 'r02'], [14, 'VCC', 'vcc']]), { decl: ["signal s0, r0, r9 : std_logic := 'X';", Q(3, 's1')], body: ['r0 <= r01 and r02;', 'r9 <= r91 and r92;',
   ...stage('s0', 'cka', [["r9 = '1'", "'1'", ['r9']], ["r0 = '1'", "'0'", ['r0']]], ['s0 <= not s0;']),
   ...stage('s1', 'ckb', [["r9 = '1'", '"100"', ['r9']], ["r0 = '1'", '"000"', ['r0']]], div5('s1')), 'qa <= s0;', ...outs('s1', ['qb', 'qc', 'qd'])] });
+// 74293 (#9236): the 7493's on another pinout: R0(1) and R0(2) high: 0; QA on CKA, QB–QD on CKB (by 8)
+const c74293 = ic('74293', '4-bit binary counter (divide by 2 and by 8, falling edges)', 15, M14([[1, 'NC', 'nc'], [2, 'NC', 'nc'], [3, 'NC', 'nc'], [4, 'QC', 'out', 'qc'], [5, 'QB', 'out', 'qb'],
+  [6, 'NC', 'nc'], [7, 'GND', 'gnd'], [8, 'QD', 'out', 'qd'], [9, 'QA', 'out', 'qa'], [10, 'CKA', 'in', 'cka'], [11, 'CKB', 'in', 'ckb'], [12, 'R0(1)', 'in', 'r01'], [13, 'R0(2)', 'in', 'r02'],
+  [14, 'VCC', 'vcc']]), { decl: ["signal s0, r0 : std_logic := 'X';", Q(3, 's1')], body: ['r0 <= r01 and r02;', ...stage('s0', 'cka', [["r0 = '1'", "'0'", ['r0']]], ['s0 <= not s0;']),
+  ...stage('s1', 'ckb', [["r0 = '1'", '"000"', ['r0']]], [up('s1')]), 'qa <= s0;', ...outs('s1', ['qb', 'qc', 'qd'])] });
 // 74390 (dual decade: by 2 on CKA, by 5 on CKB) and 74393 (dual 4-bit binary on A): CLR high: 0
 const cleared = (clr, stages) => stages.flatMap(([r, clk, v, count]) => stage(r, clk, [[`${clr} = '1'`, v, [clr]]], count));
 const c74390 = ic('74390', 'Dual decade counter (divide by 2 and by 5, falling edges)', 15, M16([[1, '1CKA', 'in', 'cka1'], [2, '1CLR', 'in', 'clr1'], [3, '1QA', 'out', 'qa1'],
@@ -132,6 +138,21 @@ const c74590 = ic('74590', '8-bit binary counter, output register, 3-state outpu
   CLOCKED, 'process (rck)', 'begin', '  if rising_edge(rck) then r <= n; end if;', 'end process;', ...outs('r', ['qa', 'qb', 'qc', 'qd', 'qe', 'qf', 'qg', 'qh']),
   `rco_n <= not (${is('n', 8, 255)});`] }, 'ttl', { enable: [['g_n', '0']], outs: ['qa', 'qb', 'qc', 'qd', 'qe', 'qf', 'qg', 'qh'] });
 
+// ------------------------------------------------------------------ 74LV8154: two 16-bit counters and their register, 3-state outputs (#9236)
+// CCLR̅ low: both 0 (asynchronous); each counts on its clock's rising edge, B while CLKBEN̅ is low; RCOA̅ low while A
+// is FFFF (to CLKBEN̅: one 32-bit counter); RCLK's rising edge stores both; GAL̅, GAU̅, GBL̅, GBU̅ low: Y the register's
+// byte (A's lower, A's upper, B's lower, B's upper), none low: off; two low is not in its table: X
+const count16 = (r, clk, en) => [CLOCKED, `process (${clk}, cclr_n)`, 'begin', `  if cclr_n = '0' then ${r} <= (others => '0');`, `  elsif rising_edge(${clk}) then`,
+  `    ${en ? `if ${en} = '0' then ${up(r)} end if;` : up(r)}`, '  end if;', 'end process;'];
+const c748154 = ic('748154', 'Dual 16-bit binary counter, output register, 3-state outputs', 16, M20([[1, 'CLKA', 'in', 'clka'], [2, 'CLKB', 'in', 'clkb'], [3, `GAL${BAR}`, 'in', 'gal_n'], [4, `GAU${BAR}`, 'in', 'gau_n'],
+  [5, `GBL${BAR}`, 'in', 'gbl_n'], [6, `GBU${BAR}`, 'in', 'gbu_n'], [7, 'RCLK', 'in', 'rclk'], [8, `RCOA${BAR}`, 'out', 'rcoa_n'], [9, `CLKBEN${BAR}`, 'in', 'clkben_n'], [10, 'GND', 'gnd'], [11, `CCLR${BAR}`, 'in', 'cclr_n'],
+  ...[7, 6, 5, 4, 3, 2, 1, 0].map((k, i) => [12 + i, `Y${k}`, 'out', `y${k}`]), [20, 'VCC', 'vcc']]), { decl: [Q(16, 'na'), Q(16, 'nb'), Q(16, 'ra'), Q(16, 'rb'), Q(8, 'y'), Q(4, 'g')], body: [
+  ...count16('na', 'clka'), ...count16('nb', 'clkb', 'clkben_n'), CLOCKED, 'process (rclk)', 'begin', '  if rising_edge(rclk) then', '    ra <= na;', '    rb <= nb;', '  end if;', 'end process;',
+  'g <= gbu_n & gbl_n & gau_n & gal_n;', 'process (g, ra, rb)', 'begin', '  case g is', '    when "1110" => y <= ra(7 downto 0);', '    when "1101" => y <= ra(15 downto 8);',
+  '    when "1011" => y <= rb(7 downto 0);', '    when "0111" => y <= rb(15 downto 8);', "    when others => y <= (others => 'X');", '  end case;', 'end process;',
+  ...outs('y', [0, 1, 2, 3, 4, 5, 6, 7].map((k) => `y${k}`)), `rcoa_n <= not (${is('na', 16, 65535)});`] },
+'cmos', { enable: ['gal_n', 'gau_n', 'gbl_n', 'gbu_n'].map((e) => [e, '0']), outs: [0, 1, 2, 3, 4, 5, 6, 7].map((k) => `y${k}`), any: true }, 'SN74LV8154');
+
 // ------------------------------------------------------------------ the 4000's: 4020, 4040 (binary ripple), 4022 (octal), 4029, 4510 (up/down), 4518, 4520 (dual up)
 // 4020 (14 stages) and 4040 (12): RESET high: 0; on CLK's falling edge one more; Q1 its first stage
 function binRipple(type, title, n, qPins) {
@@ -141,6 +162,23 @@ function binRipple(type, title, n, qPins) {
 }
 const c4020 = binRipple('4020', '14-stage binary ripple counter', 14, [[9, 1], [7, 4], [5, 5], [4, 6], [6, 7], [13, 8], [12, 9], [14, 10], [15, 11], [1, 12], [2, 13], [3, 14]]);
 const c4040 = binRipple('4040', '12-stage binary ripple counter', 12, [[9, 1], [7, 2], [6, 3], [5, 4], [3, 5], [2, 6], [4, 7], [13, 8], [12, 9], [14, 10], [15, 11], [1, 12]]);
+// 4060 (#9236): the 4020's 14 stages, clocked by φI̅'s falling edge; its oscillator's two inverters: φO is φI̅ inverted (high
+// while CLR is), φO̅ φO inverted; the resistors, the capacitor or the crystal between them are no part of a digital circuit
+const Q4060 = [[7, 4], [5, 5], [4, 6], [6, 7], [14, 8], [13, 9], [15, 10], [1, 12], [2, 13], [3, 14]];
+const c4060 = { ...ic('4060', '14-stage binary ripple counter and oscillator', 370, M16([...Q4060.map(([p, k]) => [p, `Q${k}`, 'out', `q${k}`]), [8, 'VSS', 'gnd'], [9, `φO${BAR}`, 'out', 'phio_n'],
+  [10, 'φO', 'out', 'phio'], [11, `φI${BAR}`, 'in', 'phii_n'], [12, 'CLR', 'in', 'clr'], [16, 'VDD', 'vcc']]), { decl: [Q(14, 'n'), "signal po : std_logic := 'X';"], body: [
+  ...stage('n', 'phii_n', [["clr = '1'", "(others => '0')", ['clr']]], [up('n')]), ...Q4060.map(([, k]) => `q${k} <= n(${k - 1});`),
+  "-- silinx: ignore clock-as-data (φO and φO̅ are the clock through its oscillator's inverters: the chip's)", 'po <= (not phii_n) or clr;', 'phio <= po;', 'phio_n <= not po;'] }, 'cmos'),
+note: 'Digital only: its clock goes on φI̅ (pin 11), a resistor and capacitor or a crystal on φO and φO̅ (pins 10 and 9) does not oscillate.' };
+// 4033 (#9236): a decade counter with its digit on 7 segments (active high, tails on 6 and 9): RST high: 0; one more on
+// the rising edge of CLK while CLK INH is low, or on CLK INH's falling edge while CLK is high; CO high for 0 to 4; LT
+// high lights all; RBI low blanks a 0, its RBO low then
+const BITS4 = [0, 1, 2, 3].map((b) => `n(${b})`);
+const c4033 = ic('4033', 'Decade counter with 7-segment outputs, ripple blanking', 350, M16([[1, 'CLK', 'in', 'clk'], [2, 'CLK INH', 'in', 'inh'], [3, 'RBI', 'in', 'rbi'], [4, 'RBO', 'out', 'rbo'], [5, 'CO', 'out', 'co'],
+  ...[[10, 'a'], [12, 'b'], [13, 'c'], [9, 'd'], [11, 'e'], [6, 'f'], [7, 'g']].map(([p, s]) => [p, s, 'out', `seg_${s}`]), [8, 'VSS', 'gnd'], [14, 'LT', 'in', 'lt'], [15, 'RST', 'in', 'rst'], [16, 'VDD', 'vcc']]),
+{ decl: ["signal ck, blank : std_logic := 'X';", Q(4, 'n')], body: ["-- silinx: ignore clock-as-data (CLK and CLK INH are its clock, ANDed: the chip's)", 'ck <= clk and (not inh);',
+  "-- silinx: ignore data-as-clock (CLK and CLK INH are its clock: the chip's)", 'process (ck, rst)', 'begin', "  if rst = '1' then n <= \"0000\";", '  elsif rising_edge(ck) then', ...ind(decUp('n'), 2), '  end if;', 'end process;',
+  `blank <= (not rbi) and ${is('n', 4, 0)};`, ...SEGS.map((s, k) => `seg_${s} <= lt or ((not blank) and ${lit(BITS4, k, TAILS, 10)});`), 'rbo <= not blank;', 'co <= not (n(3) or (n(2) and (n(1) or n(0))));'] }, 'cmos');
 // 4022: RST high: 0; on CLK's rising edge while CLK INH is low one more, 7 to 0; Q0–Q7 decoded (one high), CO high for 0 to 3
 const c4022 = ic('4022', 'Octal counter/divider with 8 decoded outputs', 300, M16([[1, 'Q1', 'out', 'q1'], [2, 'Q0', 'out', 'q0'], [3, 'Q2', 'out', 'q2'], [4, 'Q5', 'out', 'q5'], [5, 'Q6', 'out', 'q6'],
   [6, 'NC', 'nc'], [7, 'Q3', 'out', 'q3'], [8, 'VSS', 'gnd'], [9, 'NC', 'nc'], [10, 'Q7', 'out', 'q7'], [11, 'Q4', 'out', 'q4'], [12, 'CO', 'out', 'co'], [13, 'CLK INH', 'in', 'inh'], [14, 'CLK', 'in', 'clk'],
@@ -178,4 +216,4 @@ const c4518 = dualUp('4518', 'Dual BCD up counter', true);
 const c4520 = dualUp('4520', 'Dual 4-bit binary up counter', false);
 
 /** The counters written once in VHDL (#4397, group D), as the library lists them. */
-export const COUNTER_ICS = [c74160, c74162, c74168, c74169, c74190, c74192, c74196, c74197, c74290, c74390, c74393, c7492, c74590, c4020, c4040, c4022, c4029, c4510, c4518, c4520];
+export const COUNTER_ICS = [c74160, c74162, c74168, c74169, c74190, c74192, c74196, c74197, c74290, c74293, c74390, c74393, c7492, c74590, c748154, c4020, c4040, c4022, c4029, c4510, c4518, c4520, c4060, c4033];

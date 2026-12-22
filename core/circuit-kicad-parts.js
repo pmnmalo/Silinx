@@ -6,7 +6,7 @@
 // places (three in a line, the middle one its common: KiCad's names say nothing of
 // it). Each keeps the library part's number (its lamps', contacts' and inputs' pins) and its own place on the
 // footprint. Isomorphic module.
-import { pinText } from './kicad-sym.js';
+import { pinText } from './kicad-pin-text.js';
 
 /** The library's parts a KiCad part may behave as, besides its ICs: how its pins are matched. */
 // (a display's or a DIP switch's segments and levers would need drawing on its footprint: not yet)

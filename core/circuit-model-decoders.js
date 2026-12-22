@@ -67,8 +67,8 @@ const c74156 = ic('74156', 'Dual 2-to-4 line decoder/demultiplexer, open collect
 
 // ------------------------------------------------------------------ BCD to 7 segments: 7446, 7449, 74246, 74247, 74248, 4543
 // (a segment's digits: those of 0–15 whose drawing lights it)
-const SEGS = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
-const lit = (ins, k, table = SEGMENTS, upto = 16) => or(table.slice(0, upto).flatMap((w, n) => ((w >> k) & 1 ? [minterm(ins, n)] : [])));
+export const SEGS = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
+export const lit = (ins, k, table = SEGMENTS, upto = 16) => or(table.slice(0, upto).flatMap((w, n) => ((w >> k) & 1 ? [minterm(ins, n)] : [])));
 // 7446 (the 7447's pinout and function, its outputs rated 30 V): BI̅ low blanks; else LT̅ low lights all; else RBI̅ low
 // and 0 blanks; else the digit; open collector, active low
 const c7446 = ic('7446', 'BCD to 7-segment decoder/driver, open collector, active low', 50, M16([[1, 'B', 'in', 'b'], [2, 'C', 'in', 'c'], [3, `LT${BAR}`, 'in', 'lt_n'],
@@ -81,7 +81,7 @@ const c7449 = ic('7449', 'BCD to 7-segment decoder/driver, open collector, activ
 
 // 74246, 74247 (open collector, active low), 74248 (active high, pulled up inside): the 7446's function with tails; LT̅
 // low lights all; else RBI̅ low and 0 blanks, and its RBO̅ goes low
-const TAILS = SEGMENTS.map((w, n) => (n === 6 ? w | 1 : n === 9 ? w | 8 : w));
+export const TAILS = SEGMENTS.map((w, n) => (n === 6 ? w | 1 : n === 9 ? w | 8 : w));
 function tailed(type, title, low) {
   const zero = and(['lt_n', NOT('rbi_n'), minterm(ABCD, 0)]), seg = low ? 'oc' : 'out';
   return ic(type, title, 50, M16([[1, 'B', 'in', 'b'], [2, 'C', 'in', 'c'], [3, `LT${BAR}`, 'in', 'lt_n'], [4, `BI${BAR}/RBO${BAR}`, 'oc', 'rbo_n'], [5, `RBI${BAR}`, 'in', 'rbi_n'], [6, 'D', 'in', 'd'],

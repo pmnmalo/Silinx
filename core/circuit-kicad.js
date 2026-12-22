@@ -12,11 +12,11 @@
 // drawn only, its pins where they are. Any other symbol is drawn only: its pins in its footprint's places on the 0.1 inch
 // grid (a .kicad_mod of the project, else its footprint's name: DIP-14_W7.62mm, PinHeader_1x04_P2.54mm), not
 // simulated, its pins driving nothing. A symbol with no through-hole footprint is no part: it does not plug into a
-// breadboard. Silinx.Footprint gives a symbol a footprint its file has not (a breakout's). Silinx.Source, Silinx.Author
+// breadboard. Silinx.Footprint gives a symbol a footprint its file has not (a breakout's), Silinx.Pins its pins' types where KiCad's are wrong (#9236). Silinx.Source, Silinx.Author
 // and Silinx.Licence say where it comes from. Isomorphic module.
 import { PARTS, setProjectParts, setModuleParts } from './circuit-parts.js';
 import { dip } from './circuit-ics.js';
-import { readKicadSymLib, readKicadSymDir, pinText, footprintFilters } from './kicad-sym.js';
+import { readKicadSymLib, readKicadSymDir, pinText, footprintFilters, PIN_TYPES } from './kicad-sym.js';
 import { readKicadFootprint, gridPins, packageOfFootprint, originPad, GRID_MM } from './kicad-mod.js';
 import { modelPins } from './circuit-kicad-hdl.js';
 import { DISCRETE, discreteModel, discretePins } from './circuit-kicad-parts.js';
@@ -35,7 +35,8 @@ const SERIES4000 = /^(?:CD|HEF|MC1|MC|TC|NTE)?(40\d{3}|4\d{3})(?:[A-Z][A-Z0-9-]*
 export function partOfNumber(number) {
   const s = String(number ?? '').trim().toUpperCase().replace(/^[^:]*:/, '');
   const m = SERIES74.exec(s), c = !m && SERIES4000.exec(s);
-  const type = m ? `74${m[1]}` : c ? c[1] : null;
+  // (the 74HC4060, #9236: the high speed CMOS family's 4060, its pins and its function)
+  const type = m ? (/^4\d{3}$/.test(m[1]) ? m[1] : `74${m[1]}`) : c ? c[1] : null;
   return type && PARTS[type]?.kind === 'ic' ? type : null;
 }
 
@@ -64,10 +65,22 @@ const fits = (kicad, silinx, q = {}) => kicad.type === 'passive' || kicad.type =
   // (an open collector KiCad's symbol says is three-state: its 74LS170's, extending the 74LS670, #4397)
   || (kicad.type === 'tri_state' && silinx === 'oc');
 
-/** A symbol's pins, each once (its normal body's; every unit's): [{ number, name, type, … }]. */
+/** The types a symbol's Silinx.Pins gives its pins ('9 output, 10 output', #9236: its datasheet's, where KiCad's differ,
+ *  written by the catalogue as it imports one): { types: Map(number → type), error? }. */
+function pinTypesOf(s) {
+  const types = new Map(), numbers = new Set(s.pins.map((p) => p.number));
+  for (const x of String(s.properties?.['Silinx.Pins'] ?? '').split(',').map((t) => t.trim()).filter(Boolean)) {
+    const [, n, type] = /^(\S+) (\w+)$/.exec(x) ?? [];
+    if (!numbers.has(n) || !PIN_TYPES.includes(type)) return { types, error: `its Silinx.Pins '${x}' is not a pin of it and a type of pin (9 output)` };
+    types.set(n, type);
+  }
+  return { types };
+}
+
+/** A symbol's pins, each once (its normal body's; every unit's), their types as its Silinx.Pins corrects them: [{ number, name, type, … }]. */
 export function symbolPins(s) {
-  const seen = new Map();
-  for (const p of s.pins) if (p.body !== 2 && !seen.has(p.number)) seen.set(p.number, p);
+  const seen = new Map(), { types } = pinTypesOf(s);
+  for (const p of s.pins) if (p.body !== 2 && !seen.has(p.number)) seen.set(p.number, types.has(p.number) ? { ...p, type: types.get(p.number) } : p);
   return [...seen.values()];
 }
 
@@ -168,6 +181,8 @@ const hdlChip = (s) => String(s).replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$
  */
 function kicadPartDef(lib, s, footprints) {
   const origin = originOf(lib, s), type = kicadPartType(lib, s.name), title = origin.description || origin.value;
+  const { error: pinsError } = pinTypesOf(s);
+  if (pinsError) return { error: pinsError };
   // (modelled by a module of the project, #4283: Silinx.HDL first)
   if (s.properties['Silinx.HDL']) {
     const at = pinPlaces(s, footprints);

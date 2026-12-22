@@ -32,7 +32,9 @@ test('the catalogue\'s data: its parts\' libraries, ids, behaviours, packages, f
     if (PARTS[e.as]?.kind === 'ic') assert.match(e.package, /^DIP-\d+$/);
     else if (e.as) { assert.ok(DISCRETE[e.as], e.id); assert.ok(e.footprint, e.id); } else assert.equal(e.as, null);
     if (e.footprint) { assert.match(e.footprint.sha256, /^[0-9a-f]{64}$/); assert.ok(isCatalogueFile(e.footprint.url)); }
-    assert.deepEqual(Object.keys(e).filter((k) => !['id', 'library', 'symbol', 'value', 'as', 'package', 'pins', 'needs', 'footprint'].includes(k)), [], `${e.id}: facts only`);
+    assert.deepEqual(Object.keys(e).filter((k) => !['id', 'library', 'symbol', 'value', 'as', 'package', 'pins', 'needs', 'footprint', 'types'].includes(k)), [], `${e.id}: facts only`);
+    // (two parts' pins' types corrected, #9236: the oscillator's outputs)
+    assert.equal(e.types, e.as === '4060' ? '9 output, 10 output' : undefined, e.id);
   }
   assert.deepEqual(Object.values(CATALOGUE_LIBRARIES).map((l) => l.licence).filter((x, i, a) => a.indexOf(x) === i).sort(), ['CC-BY-4.0', 'CC-BY-SA-4.0']);
   // KiCad's 74LS00 and its derived 74HC00 among them, as the 7400; SparkFun's parts drawn only, each one with its footprint
@@ -42,7 +44,7 @@ test('the catalogue\'s data: its parts\' libraries, ids, behaviours, packages, f
   // (and six buffers, level shifters and a Schmitt inverter, #9236, and the CD74AC238, as the 74238)
   // KiCad's 74xx and 4xxx: 293 on their DIPs, those whose filter is KiCad's DIP?16* too (#4397); 249 of the first 297 as Silinx's ICs (32 more gates, 11 three-state buffers, 3 transceivers, 23 flip-flops, latches and registers, 23 counters, 10 shift registers, 17 decoders, display drivers and encoders (KiCad's 74LS48 the 7448 now), 14 multiplexers, ALUs, parity and comparators, 5 register files, addressable latches and a shift register, 6 decoders whose datasheets were read, KiCad's _Split symbols; KiCad's standard TTL 7454 is not the 74LS54, drawn only)
   const logic = CATALOGUE.filter((e) => e.library === 'kicad-74xx' || e.library === 'kicad-4xxx');
-  assert.deepEqual([logic.length, logic.filter((e) => e.as).length, logic.every((e) => /^DIP-\d+$/.test(e.package))], [298, 256, true]);
+  assert.deepEqual([logic.length, logic.filter((e) => e.as).length, logic.every((e) => /^DIP-\d+$/.test(e.package))], [298, 260, true]);
   assert.deepEqual(CATALOGUE.find((e) => e.id === 'kicad-74xx/74LS245'), { id: 'kicad-74xx/74LS245', library: 'kicad-74xx', symbol: '74LS245', value: '74LS245', as: '74245', package: 'DIP-20', pins: 20 });   // (the 74245 since #4397's group B)
   // KiCad's own basic parts (#4385): their footprints picked (set) or their own, KiCad's footprints' files at 9.0.0, no
   // drawing of them kept (CC-BY-SA), only their pads
