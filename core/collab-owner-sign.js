@@ -19,17 +19,21 @@ export async function ownerSigned(ownerKey, key, room, frame) {
 
 /** A follower's check of the owner's frames, each held till its signature arrives (the frames are opened in their
  *  order): take(frame) -> the frame to go on with, null while it waits for its signature or when the signature is not
- *  the owner's (refused(why) told, once a refusal); `conn`: the connection it came by. `verifier`: the owner's key (core/collab-sign.js verifierOf). */
+ *  the owner's (refused(why) told, once a refusal); a signature that comes first on a connection, its frame sent before
+ *  this follower was in the room, left (#9350: no frame is taken by it); `conn`: the connection it came by. `verifier`: the owner's key (core/collab-sign.js verifierOf). */
 export function ownerFrames({ key, room, verifier, refused = () => {} }) {
-  let held = null, on = null;   // (the frame waiting, and the connection it came by: one lost between them, forgotten)
+  let held = null, on = null, first = true;   // (the frame waiting, and the connection it came by: one lost between them, forgotten)
   return {
     async take(frame, conn = null) {
-      if (on !== conn) { held = null; on = conn; }
+      if (on !== conn) { held = null; on = conn; first = true; }
+      const starts = first;
+      first = false;
       if (frame[0] !== KIND.sig) {
         if (held) refused(NOT_SIGNED);
         held = frame;
         return null;
       }
+      if (starts) return null;
       const f = held;
       held = null;
       let sig = null;

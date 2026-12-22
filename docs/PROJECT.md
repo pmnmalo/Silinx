@@ -989,6 +989,14 @@ editor's goes unsaid: what cannot be merged is refused, or both are kept, and it
   its next write.
 - **An edit of a text** replaces each part that differs on its own (`core/text-spans.js`): what another participant is
   typing between two of them stays.
+- **One value changed by two at the same moment** (#9379, `core/collab-both.js`): a drawing's lists (a bench's cables;
+  a state diagram's, an ASM chart's and a Petri net's inputs, outputs and registers) keep what each one added, changed and
+  deleted; two new parts, wires or cables of a circuit that took one id are both kept, one of them under the next free id,
+  its author's cables following it. A single field that both set (a name, a position) keeps one of the two values, the
+  same for everyone, and so do a truth table's inputs, whose order makes its rows. The owner's side does it, for every editor.
+- **A character is never cut** (#9378): an emoji replaced by another is replaced whole.
+- **Joining** (#9350): a follower takes only frames the owner signed. A signature that comes first on a connection, its
+  frame sent before the follower was in the room, is left; an unsigned frame, or another's signature, is refused and said.
 - **A file's encoding** (#9375): a source in Latin-1 is shared with its accents, and an editor's change is written in the
   encoding the file has, as every write of a file is; a character Latin-1 does not have makes it UTF-8, its accents kept,
   said in the console or `share_project`'s status.

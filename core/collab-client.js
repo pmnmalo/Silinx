@@ -47,6 +47,7 @@ import { ownerSigned, ownerFrames } from './collab-owner-sign.js';
 import { keyId, signList, checkList, editorKeys, signEdit, verifyEdit, signEnrol, checkEnrol, MAX_EDITORS } from './collab-editors.js';
 import { docTooLarge, docMeter, editOutside, updateOutside, FOLLOW_LIMITS } from './collab-doc.js';
 import { activityBytes, activityOf, activityStore } from './collab-activity.js';
+import { keepBoth } from './collab-both.js';
 import { selectionValue, selectionPacer } from './collab-select.js';
 import { PROTOCOL, SUBPROTOCOL, KIND, NOT_SHARED, fromFrame, toFrame, senderOf, roomUrl } from './collab-wire.js';
 import { VIEW_MS, OWNER_VIEW_MS } from './collab-pace.js';
@@ -183,13 +184,14 @@ function participant({ conn, room, key, doc, awareness, owner, onEvent, viewMs =
 
 // an editor's edit, at its arrival: applied when `checked(frame)` gives it back (its signature the room's; null: not)
 // and `admit(bytes)` (#3527: what it changes, its size)
-async function applyEdit(doc, key, room, checked, frame, admit = () => true) {
+async function applyEdit(doc, key, room, checked, frame, admit = () => true, both = null) {
   // (checked: the frame, or { frame, id } with the editor key's id that signed it, #4745)
   const r = await checked(frame), f = r?.frame ?? r;
   if (!f) return false;
   const { bytes } = await unseal(key, room, f);
   if (!admit(bytes, r?.id ?? '')) return false;
-  Y.applyUpdate(doc, bytes, 'remote');
+  const apply = () => Y.applyUpdate(doc, bytes, 'remote');
+  if (both) both.take(bytes, apply); else apply();   // (#9379: made as another's of the same value)
   return true;
 }
 
@@ -245,6 +247,7 @@ export async function shareRoom({ url, token = null, doc, user, editors = false,
   // (#3527: an editor's edit refused, said, when it changes another part than the files and the drawings, or would take
   // the document past what a follower takes)
   const meter = docMeter(doc);
+  const both = editors ? keepBoth(doc) : null;
   // (an edit that writes as the owner, or as another editor, refused: core/collab-authors.js)
   const authors = editAuthors(() => doc.clientID);
   const admit = (bytes, editor) => {
@@ -300,7 +303,7 @@ export async function shareRoom({ url, token = null, doc, user, editors = false,
     else if (msg.type === 'error') onEvent({ type: 'error', message: String(msg.message || '') });
   };
   const frameIn = async frame => {
-    if (frame[0] === KIND.edit) { await applyEdit(doc, key, room, ownerKey ? byList(room, () => keys) : byKey(room, () => verifier), frame, admit).catch(() => false); return; }
+    if (frame[0] === KIND.edit) { await applyEdit(doc, key, room, ownerKey ? byList(room, () => keys) : byKey(room, () => verifier), frame, admit, both).catch(() => false); return; }
     // (a follower's awareness, marked by the room with who sent it: that follower's own state only, #3360; a follower's
     // update: never applied)
     const from = senderOf(frame);
@@ -341,6 +344,7 @@ export async function shareRoom({ url, token = null, doc, user, editors = false,
     globalThis.removeEventListener?.('online', now);
     doc.off('update', onUpdate);
     meter.stop();
+    both?.off();
     answers.stop();
     proofs.stop();
     awareness.destroy();
@@ -381,7 +385,7 @@ export async function shareRoom({ url, token = null, doc, user, editors = false,
   function now() { if (timer !== null) { clearTimeout(timer); timer = null; attempt(0); } }
   let first;
   if (resumed?.resume) room = resumed.room;
-  try { first = await connect(resumed?.resume ? { type: 'resume', room, resume: resumed.resume } : { type: 'open', ...(ownerKey ? { owner: ownerKey.pub } : signer ? { editors: signer.pub } : {}) }); } catch (e) { awareness.destroy(); meter.stop(); answers.stop(); throw e; }
+  try { first = await connect(resumed?.resume ? { type: 'resume', room, resume: resumed.resume } : { type: 'open', ...(ownerKey ? { owner: ownerKey.pub } : signer ? { editors: signer.pub } : {}) }); } catch (e) { awareness.destroy(); meter.stop(); both?.off(); answers.stop(); throw e; }
   ({ room } = first.answer);
   resume = typeof first.answer.resume === 'string' ? first.answer.resume : null;
   p = participant({ conn: () => cur, room, key, doc, awareness, owner: () => doc.clientID, onEvent, viewMs, signed });
