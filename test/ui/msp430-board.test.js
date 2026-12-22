@@ -3,7 +3,8 @@
 // project opened, its main.c open, the console's line, in English and in Portuguese. Its Try it (its firmware built by
 // msp430-elf-gcc, as the browser edition and the local server build it) draws the G2ET (its header pins, its LEDs, S1 and
 // its note) and runs its program: D1 blinks; a program that lights D1 while S1 is pressed, S1 held lights it. The Circuit
-// editor's parts, each pin on the drawing's. Portuguese. No warnings.
+// editor's parts, each pin on the drawing's. Portuguese. Try it started while the project is read again: run once, S1
+// held from its start kept down (#9537). No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import os from 'node:os';
@@ -130,6 +131,37 @@ uiTest('#6648 #8051 #8503 Try it: the G2ET drawn on the bench, D1 blinking; S1 h
   assert.deepEqual(lines.filter((l) => /^(ERROR|WARNING): Emulate/.test(l)), []);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 }, { timeout: 300000 });
+
+// #9537: a reload of the project under way as Try it takes the design it runs, held there between its sources and its
+// drawings (web/js/project.js reloadProjectNow: the bench's HDL not made yet): asked once Try it's checks are done, as its
+// bench is read to be opened. The design it runs is the one read, not a change seen a moment later
+uiTest('#9537 Try it started while the project is read again: not run again for it, S1 held from its start kept down', E, async (page) => {
+  await page.openProject('LpG');   // (the test before's: D1 lit while S1 is pressed)
+  await page.eval(async () => {
+    const { api } = await import('/js/api.js'), P = await import('/js/project.js'), read = api.readFile, wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const said = (t) => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent === t);
+    window.__half = null;   // ('asked', then 'half': the reload's sources read, its first drawing's read held till the run
+    // compiles, or 2 s: a run that waits for the reload)
+    api.readFile = async (...a) => {
+      if (window.__half === 'asked' && /reloadProjectNow/.test(new Error().stack)) {
+        window.__half = 'half';
+        for (let k = 0; k < 100 && !said('Try it: bench: compiling…'); k++) await wait(20);
+      }
+      else if (!window.__half && a[1] === 'bench.circ.json' && said('Try it: g2et on its board')) { window.__half = 'asked'; P.reloadProject(); while (window.__half !== 'half') await wait(5); }
+      return read(...a);
+    };
+  });
+  await tryDeviceOnBench(page, 'g2et');
+  assert.equal(await page.eval(() => window.__half), 'half', 'a reload under way as it started');
+  const art = await boardArtOf(page, 'g2et'), release = await clickOnBoard(page, art, 'S1', { hold: true });
+  // (held past the reload's end and a run again's 800 ms after it: S1 as set, no run again said)
+  await page.eval(async () => { await (await import('/js/project.js')).currentProject(); });
+  await new Promise((r) => setTimeout(r, 2000));
+  assert.equal((await page.consoleText()).includes('the design changed: run again'), false, 'nothing changed: not run again');
+  assert.deepEqual(await page.eval(() => Object.values(window.Silinx.active.circuitEditor.sim().boards()).map((b) => b.ins)), [{ S10: true }]);
+  await release();
+  assert.deepEqual(await warnings(page), []);
+}, { timeout: 180000 });
 
 uiTest('#6648 Circuit editor: the MSP-EXP430G2ET and the MSP-EXP430FR2433, each pin on the drawing\'s', E, async (page) => {
   await makeProject(env, { name: 'LpCirc', top: '', files: { 'bench.circ.json': JSON.stringify({ ...newCircuit('s'), parts: [{ id: 'LP1', type: 'msp-exp430g2et', x: 4, y: 20 }, { id: 'LF1', type: 'msp-exp430fr2433', x: 40, y: 20 }], wires: [] }) } });
