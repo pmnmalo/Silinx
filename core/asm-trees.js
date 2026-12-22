@@ -65,7 +65,9 @@ function vhdlSized(ast, A, inSens = false, W = 0) {
         return { ...ast, a: vhdlSized(ast.a, A, s, Wc), b: vhdlSized(ast.b, A, s, Wc) };
       }
       if (ast.op === '&&' || ast.op === '||') return { ...ast, a: vhdlSized(ast.a, A), b: vhdlSized(ast.b, A) };
-      if (!inSens || !hasSignal(ast, A)) return ast;
+      if (!hasSignal(ast, A)) return ast;
+      // (no operator of this one needs a width: a comparison in it may, (~c = "000") xor a, #9440)
+      if (!inSens) return { ...ast, a: vhdlSized(ast.a, A), b: vhdlSized(ast.b, A) };
       const Wn = A.vw.get(ast) ?? W;
       if (ast.op === '<<' || ast.op === '>>') return { ...ast, a: vhdlSized(ast.a, A, true, Wn), b: vhdlSized(ast.b, A, ctxSens(ast.b), vw(ast.b)) };
       return { ...ast, a: vhdlSized(ast.a, A, true, Wn), b: vhdlSized(ast.b, A, true, Wn) };

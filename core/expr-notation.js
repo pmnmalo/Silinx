@@ -46,11 +46,11 @@ export function showExpr(e, notation = DEFAULT_NOTATION) {
 }
 
 /** A transition's condition as typed, shown in a notation: the otherwise words and a condition that is not valid as
- *  they are. */
-export function showCondText(text, notation = DEFAULT_NOTATION) {
+ *  they are. widthOf(name): a signal's width (showCond's). */
+export function showCondText(text, notation = DEFAULT_NOTATION, widthOf = null) {
   if (isOtherwise(text)) return String(text ?? '');
   const p = parseCond(text);
-  return p.error ? String(text) : showCond(p.ast, notation);
+  return p.error ? String(text) : showCond(p.ast, notation, widthOf);
 }
 
 /** A drawing's condition as its arc or its decision box draws it (#4888): as it was typed, in the Properties or in

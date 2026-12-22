@@ -73,13 +73,16 @@ export function petriToFsm(model, { maxStates = MAX_FSM_STATES, notation = null 
       comment: P.map(p => `${p.name}=${st.marking[p.id] || 0}`).join(', ') + (st.fired.length ? `; fired ${st.fired.map(id => T.find(t => t.id === id).name).join(', ')}` : ''),
     })),
     // (the conditions in the notation asked for, #3915, its text form, #4417)
-    transitions: edges.map((e, i) => ({ id: `t${i}`, from: `s${e.from}`, to: `s${e.to}`, cond: notation ? shown(e.cond, notation) : e.cond })),
+    transitions: edges.map((e, i) => ({ id: `t${i}`, from: `s${e.from}`, to: `s${e.to}`, cond: notation ? shown(e.cond, notation, widthOf) : e.cond })),
     initial: 's0',
   });
   return { fsm: autoLayout(fsm), states: states.length, truncated };
 }
 
-const shown = (cond, notation) => { const q = cond ? parseCond(cond) : null; return q && !q.error && q.ast ? writeCond(q.ast, notation) : cond; };
+const shown = (cond, notation, widthOf) => {
+  const q = cond ? parseCond(cond) : null;
+  return q && !q.error && q.ast ? writeCond(q.ast, notation, widthOf) : cond;
+};
 
 // a state's name: the places that hold tokens (2·buf for two), ∅ for none; the pulsing transitions that fired, after a /
 function stateName(m, st) {

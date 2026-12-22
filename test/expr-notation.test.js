@@ -96,7 +96,7 @@ test('#3915 a condition in each notation: the comparisons, the arithmetic and th
     "a.b' + /c": [`a.b${B} + c${B}`, 'a./b + /c', 'a ∧ ¬b ∨ ¬c', '(a and not b) or not c', '(a & ~b) | ~c'],
     '!(a || b) && !c': [`a${B} ${B}+${B} ${B}b${B}.c${B}`, '/(a + b)./c', '¬(a ∨ b) ∧ ¬c', 'not (a or b) and not c', '~(a | b) & ~c'],
     'n + 1 >= 8 && a': ['((n + 1) >= 8).a', '((n + 1) >= 8).a', '((n + 1) >= 8) ∧ a', '((n + 1) >= 8) and a', '((n + 1) >= 8) & a'],
-    '(a || b) == c': ['(a OR b) == c', '(a OR b) == c', '(a ∨ b) == c', '(a or b) = c', '(a | b) == c'],
+    '(a || b) == c': ['(a OR b) == c', '(a OR b) == c', '(a ∨ b) == c', '(a or b) = c', '(a || b) == c'],   // (|: of signals known to be a bit, #9438)
     "x != 4'b1010 && v[2]": ["(x != 4'b1010).v[2]", "(x != 4'b1010).v[2]", "(x != 4'b1010) ∧ v[2]", "(x /= 4'b1010) and v[2]", "(x != 4'b1010) & v[2]"],
     'a ^ !(b & c)': [`a ⊕ b${B}.${B}c${B}`, 'a ⊕ /(b.c)', 'a ⊕ ¬(b ∧ c)', 'a xor not (b and c)', 'a ^ ~(b & c)'],
   };
