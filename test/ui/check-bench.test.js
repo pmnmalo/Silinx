@@ -48,8 +48,8 @@ uiTest('#9258 #9259 #9260 Check Bench: its warnings in the Warnings tab; an edit
   // in Portuguese: the editor's again in the language, each once
   try {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
-    await check(page);
-    assert.equal((await listed(page))[1].length, 2);
+    assert.deepEqual((await check(page)).filter((l) => l.startsWith('WARNING')), ['uno', 'fpga'].map((id) => `WARNING: ${id} não se junta a nada: nenhuma ligação chega a ele`));
+    assert.deepEqual((await listed(page))[1].map((l) => l.replace(/^.*: /, '')), ['M1 (Arduino Uno) não liga a nada', 'F1 (Digilent Basys2) não liga a nada']);
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }

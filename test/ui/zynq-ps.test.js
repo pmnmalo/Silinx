@@ -117,11 +117,12 @@ uiTest('#4686 a System\'s Zynq node: its PS program in its board part\'s Propert
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'PS'), [], { what: 'the node\'s PS row' });
   const r = await rows(page);
   assert.ok(r.slice(r.indexOf('zybo'), r.indexOf('b2')).includes('PS'), r.join(', '));
-  // (Check Bench: its nodes with no pins yet; unlinked but on its bench, #6477: none joins nothing; its PS program there)
+  // (Check Bench: its two boards joined by nothing, #9258, with no pins yet; its PS program there)
   assert.deepEqual(await checkBench(page), ['Started : "Check Bench" of bench.circ.json.',
+    'WARNING: zybo joins nothing: no link reaches it', 'WARNING: b2 joins nothing: no link reaches it',
     'WARNING: zybo: no constraints file zybo/uart.xdc yet: its module\'s ports are on no pin of its board (its I/O Pin Planning)',
     'WARNING: b2: no constraints file b2/uart.ucf yet: its module\'s ports are on no pin of its board (its I/O Pin Planning)',
-    'Process "Check Bench" completed successfully with 2 warning(s)']);
+    'Process "Check Bench" completed successfully with 4 warning(s)']);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 });
 
