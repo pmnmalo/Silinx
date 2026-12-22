@@ -86,3 +86,33 @@ test('#7852 the bench\'s run runs its sub-circuits\' devices: uart-fpga-pico\'s 
   assert.match(lines(after)[0], /^serial_pico \(pico\.GP0 → fpga\.rx, 9600 8N1\): 20 byte\(s\), .*: "Hello from the Pico!"$/);
   assert.deepEqual([after.data.warnings, after.data.errors], [[], []]);
 });
+
+test('#7772 a circuit whose devices are all in its sub-circuits: placed by edit_circuit, listed by circuit_parts, its devices run on the bench; one with no device at any level refused', async () => {
+  await P.createProject({ name: 'rk', template: 'uart-fpga-pico' });
+  const dir = P.projectDir('rk'), read = (f) => fs.readFileSync(path.join(dir, f), 'utf8'), bench = JSON.parse(read('bench.circ.json'));
+  const pico = bench.parts.find((p) => p.type === 'pico');
+  for (const name of ['station', 'rack', 'plain', 'hollow']) await ok('new_source', { project: 'rk', type: 'circuit', name, location: 'lib' });
+  await ok('write_file', { project: 'rk', path: 'lib/station.circ.json', text: JSON.stringify({ ...JSON.parse(read('lib/station.circ.json')), parts: [{ ...pico, x: 0, y: 0 }] }, null, 2) });
+  const two = (type) => [{ op: 'add', type, at: [0, 0] }, { op: 'add', type, at: [0, 40] }];
+  await ok('edit_circuit', { project: 'rk', path: 'lib/rack.circ.json', operations: two('module:station') });
+  // (the rack's HDL names no device of its own; the bench's circuit crate, of a rack, has no HDL file)
+  assert.doesNotMatch(read('lib/rack.vhd'), /Devices/);
+  write('rk', 'src/crate.circ.json', circ('crate', [{ id: 'U1', type: 'module:rack', x: 0, y: 0 }]));
+  const has = async (type) => !(await call('circuit_parts', { project: 'rk', type })).error;
+  assert.deepEqual([await has('module:station'), await has('module:rack'), await has('module:crate'), await has('module:plain'), await has('module:hollow')], [true, true, true, false, false]);
+  // (the bench: its own Pico in the rack's second station, its cable to the FPGA kept)
+  write('rk', 'bench.circ.json', { ...bench, parts: bench.parts.filter((p) => p !== pico), cables: [] });
+  const placed = await ok('edit_circuit', { project: 'rk', path: 'bench.circ.json', operations: [{ op: 'add', type: 'module:rack', at: [0, 100] }] });
+  assert.equal(placed.text, 'U1 (module:rack) added\nProcess "Check Circuit" of bench.circ.json completed successfully.');
+  const now = JSON.parse(read('bench.circ.json'));
+  write('rk', 'bench.circ.json', { ...now, cables: bench.cables.map((k) => ({ ...k, a: k.a.replace(/^pico\./, 'U1_U2_pico.') })) });
+  const nodes = (await ok('project_info', { project: 'rk' })).data.nodes.map((n) => [n.id, n.within ?? null]);
+  assert.deepEqual(nodes, [['fpga', null], ['U1_U1_pico', 'U1/U1'], ['U1_U2_pico', 'U1/U2'], ['bench', null]]);
+  const run = await ok('try_it', { project: 'rk', bench: true, time_ns: 300e6 });
+  assert.deepEqual(Object.keys(run.data.boards).sort(), ['U1_U1_pico', 'U1_U2_pico', 'bench', 'fpga']);
+  assert.match(run.text, /^serial_U1_U2_pico \(U1_U2_pico\.GP0 → fpga\.rx, 9600 8N1\): 20 byte\(s\), .*: "Hello from the Pico!"$/m);
+  assert.deepEqual([run.data.warnings, run.data.errors], [[], []]);
+  // (a circuit with no device at any level: no part, nothing written)
+  const was = read('bench.circ.json'), none = await call('edit_circuit', { project: 'rk', path: 'bench.circ.json', operations: [{ op: 'add', type: 'module:hollow', at: [0, 200] }] });
+  assert.deepEqual([none.error, none.text, read('bench.circ.json') === was], [true, "edit_circuit: operation 0 (add): no part 'module:hollow' in the library (nothing written)", true]);
+});

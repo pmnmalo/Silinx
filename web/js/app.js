@@ -179,7 +179,7 @@ export function compileProject() {
     try { lib0 = compile(srcs); mods = modulesFromLibrary(lib0, { sources: Object.fromEntries(srcs.map(s => [s.path, s.text])) }); } catch { /* none */ }
     hdlModules = mods;
     // (every module a part of the circuits, #6839, known before a circuit's HDL is made: not a circuit's ICs' entities)
-    if (lib0) { const ics = circuitPartModules(lib0, srcs); setModuleParts(moduleParts(Object.fromEntries(Object.entries(mods).filter(([n]) => !ics.has(n.toLowerCase()))), { sources: Object.fromEntries(srcs.map(s => [s.path, s.text])) }).defs); }   // (a schematic's palette blocks by their symbols, #7052)
+    if (lib0) { const ics = circuitPartModules(lib0, srcs); setModuleParts(moduleParts(Object.fromEntries(Object.entries(mods).filter(([n]) => !ics.has(n.toLowerCase()))), { sources: Object.fromEntries(srcs.map(s => [s.path, s.text])), circuits: designState.viewTexts }).defs); }   // (a schematic's palette blocks by their symbols, #7052)
     // (a drawn source whose module an HDL file of the project already defines: that file, not a second
     // one; the drawing then has no HDL file, said, #230)
     const hdlMods = new Set(Object.keys(mods).map(n => n.toLowerCase()));
@@ -204,7 +204,7 @@ export function compileProject() {
         const all = [...srcs, ...designState.viewSources], lib1 = compile(all), texts = Object.fromEntries(all.map(s => [s.path, s.text]));
         mods0 = { ...modulesFromLibrary(lib1, { sources: texts }), ...mods };
         const ics = circuitPartModules(lib1, all);
-        setModuleParts(moduleParts(Object.fromEntries(Object.entries(mods0).filter(([n]) => !ics.has(n.toLowerCase()))), { sources: texts }).defs);
+        setModuleParts(moduleParts(Object.fromEntries(Object.entries(mods0).filter(([n]) => !ics.has(n.toLowerCase()))), { sources: texts, circuits: designState.viewTexts }).defs);
       } catch { break; }
     }
   }
@@ -240,7 +240,7 @@ export function compileProject() {
   // (a UVM test bench listed without Accellera's library, not read for it, #9327)
   designState.lib = compileForList([...srcs, ...designState.viewSources]);
   // (a project with no drawing, its HDL and its bench alone, #6834: its modules' parts from its HDL, #6839)
-  if (!views.length) { try { const ics = circuitPartModules(designState.lib, srcs); setModuleParts(moduleParts(Object.fromEntries(Object.entries(modulesFromLibrary(designState.lib, { sources: Object.fromEntries(srcs.map(s => [s.path, s.text])) })).filter(([n]) => !ics.has(n.toLowerCase()))), { sources: Object.fromEntries(srcs.map(s => [s.path, s.text])) }).defs); } catch { setModuleParts([]); } }
+  if (!views.length) { try { const ics = circuitPartModules(designState.lib, srcs); setModuleParts(moduleParts(Object.fromEntries(Object.entries(modulesFromLibrary(designState.lib, { sources: Object.fromEntries(srcs.map(s => [s.path, s.text])) })).filter(([n]) => !ics.has(n.toLowerCase()))), { sources: Object.fromEntries(srcs.map(s => [s.path, s.text])), circuits: designState.viewTexts }).defs); } catch { setModuleParts([]); } }
   // open schematics: their palette (Project modules) and module symbols follow the sources
   // (and their Device Primitives the project's part's, #791)
   if (docsState.docs.some(d => d.schEditor)) schModules().then(mods => { for (const d of docsState.docs) { d.schEditor?.setModules(mods); d.schEditor?.setDevice?.(projectPart()); } }).catch(() => {});

@@ -47,6 +47,42 @@ test('a module\'s part: a DIP, its inputs on the bottom row (pin 1 on its left),
   assert.deepEqual([modulePartType('Inc2'), isModulePart('module:inc2'), isModulePart('7400')], ['module:inc2', true, false]);
 });
 
+test('#7772 a circuit with no port whose devices are in its sub-circuits is a part, by the project\'s circuits as they are now; one with no device at any level none', async () => {
+  const { circuitHoldsDevices } = await import('../core/bench-flatten.js');
+  const chip = (id, name) => ({ id, type: `module:${name}`, x: 0, y: 0 }), uno = { id: 'A1', type: 'arduino-uno', x: 0, y: 0, label: 'uno' };
+  const holding = (...names) => names.map((n, k) => chip(`U${k + 1}`, n));
+  // (a header as every project has it: of the circuit's own devices alone, its sub-circuits' not said)
+  const header = (name, lang = 'vhdl') => generateCircuit(newCircuit(name), lang).code;
+  const list = (circuits, { drop = [], texts = {} } = {}) => {
+    const docs = Object.fromEntries(Object.entries(circuits).map(([p, parts]) => [`${p}.circ.json`, JSON.stringify({ ...newCircuit(p.split('/').pop()), parts })]));
+    const files = Object.keys(circuits).map((p, k) => [p.split('/').pop(), k % 2 ? `${p}.v` : `${p}.vhd`]);
+    const sources = Object.fromEntries(files.map(([n, f]) => [f, texts[n] ?? header(n, /\.v$/.test(f) ? 'verilog' : 'vhdl')]));
+    for (const p of drop) delete docs[`${p}.circ.json`];
+    const r = moduleParts(Object.fromEntries(files.map(([n, f]) => [n, { name: n, ports: [], file: f }])), { sources, circuits: docs });
+    return [r.defs.map((d) => d.title), r.skipped.map((x) => `${x.module}: ${x.reason}`)];
+  };
+  // (the issue's rack of two Library stations; its station the bench's own)
+  assert.deepEqual(list({ 'lib/station': [uno], 'lib/rack': holding('station', 'station') }), [['rack', 'station'], []]);
+  assert.deepEqual(list({ 'src/station': [uno], 'src/rack': holding('Station') }), [['rack', 'station'], []]);
+  // (several levels, a device at the last; a chip and an instrument are devices too)
+  assert.deepEqual(list({ 'lib/a': [uno], 'lib/b': holding('a'), 'src/c': holding('b'), 'src/d': holding('c'), 'src/e': holding('d') }), [['a', 'b', 'c', 'd', 'e'], []]);
+  assert.deepEqual(list({ 'lib/s': [{ ...uno, type: 'chip:atmega328p-pdip28' }], 'lib/t': [{ ...uno, type: 'terminal' }], 'lib/u': holding('s'), 'lib/v': holding('t') }), [['s', 't', 'u', 'v'], []]);
+  // (no device at any level, a sub-circuit not in the project: refused as before)
+  assert.deepEqual(list({ 'lib/plain': [], 'lib/hollow': holding('plain', 'gone') }), [[], ['hollow: it has no port', 'plain: it has no port']]);
+  // (a circuit holding itself, two holding each other: no device, none; one with a device beside, a part)
+  assert.deepEqual(list({ 'lib/ring': holding('ring'), 'lib/p': holding('q'), 'lib/q': holding('p') }), [[], ['p: it has no port', 'q: it has no port', 'ring: it has no port']]);
+  assert.deepEqual(list({ 'lib/p': holding('q'), 'lib/q': [chip('U1', 'p'), uno] }), [['p', 'q'], []]);
+  // (a sub-circuit changed after its parent's HDL was made: the circuits as they are, not a header of before)
+  const before = { station: generateCircuit({ ...newCircuit('station'), parts: [uno] }, 'vhdl').code };
+  assert.match(before.station, /^-- Devices/m);
+  assert.deepEqual(list({ 'lib/station': [], 'lib/rack': holding('station') }, { texts: before }), [[], ['rack: it has no port', 'station: it has no port']]);
+  // (its circuit not in the project, its HDL alone: by its header)
+  assert.deepEqual(list({ 'lib/station': [], 'lib/rack': holding('station') }, { texts: before, drop: ['lib/station', 'lib/rack'] }), [['station'], ['rack: it has no port']]);
+  // (an HDL module of the project named as a circuit: not the circuit's)
+  assert.deepEqual(list({ 'lib/station': [uno] }, { texts: { station: 'entity station is end;' } }), [[], ['station: it has no port']]);
+  assert.deepEqual([circuitHoldsDevices('RACK', { 'lib/rack.circ.json': { name: 'rack', parts: [uno] } }), circuitHoldsDevices('rack', { 'lib/rack.circ.json': '{' }), circuitHoldsDevices('rack')], [true, null, null]);
+});
+
 test('the project\'s modules\' parts: each module\'s, a circuit\'s own left out, those with no part said; set beside its KiCad parts', () => {
   const r = moduleParts({ inc2: { name: 'inc2', ports: [{ name: 'a', dir: 'in', width: 1 }, { name: 'y', dir: 'out', width: 1 }] }, top: { name: 'top', ports: [{ name: 'a', dir: 'in', width: 1 }] }, bus: { name: 'bus', ports: [{ name: 'd', dir: 'inout', width: 1 }] } }, { exclude: ['TOP'] });
   assert.deepEqual(r.defs.map((d) => d.type), ['module:inc2']);

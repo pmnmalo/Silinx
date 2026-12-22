@@ -50,6 +50,13 @@ function holdsDevices(m, byName, defOf, seen = new Set()) {
   });
 }
 
+/** Whether the circuit whose module is `name` holds a device, itself or through its sub-circuits at any depth (#7772), by the
+ *  project's circuits as they are now (`circuits`: { path: text or model }); null: none of them is that module's. */
+export function circuitHoldsDevices(name, circuits = {}, { defOf = benchPartDef } = {}) {
+  const byName = circuitsByName(circuits), c = byName[lc(name)];
+  return c ? holdsDevices(c.model, byName, defOf) : null;
+}
+
 /**
  * The bench `m` (a circuit) with its sub-circuits' devices (#7716): { model (the bench, its sub-circuits' device parts
  * and cables added: each part's id `<placement>_<id>`, its label its node's id, at its placement's place), within ({ node
