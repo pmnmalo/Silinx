@@ -44,9 +44,10 @@ export function systemOf(name, p) {
 }
 
 // the node's module's ports, as the constraints read them (its folder's sources only, #5488)
-async function portsOf(node, sources) {
+// (a node with no id, a device alone's, #9683: the whole project's sources)
+export async function portsOf(node, sources) {
   const [{ compile, elaborate }, { primitiveSources }, { ucfPort }] = await Promise.all([import('../../core/compile.js'), import('../../core/unisim.js'), import('../../core/board-constraints.js')]);
-  const design = sources.filter((x) => !x.missing && (x.lang === 'vhdl' || x.lang === 'verilog') && (x.role || 'design') === 'design' && relInNode(x.path, node.id) != null);
+  const design = sources.filter((x) => !x.missing && (x.lang === 'vhdl' || x.lang === 'verilog') && (x.role || 'design') === 'design' && (node.id == null || relInNode(x.path, node.id) != null));
   const d = elaborate(compile([...primitiveSources(design), ...design]), node.module);
   if (!d.top) throw new Error(`the module '${node.module}' does not elaborate: ${(d.diags || []).find((x) => x.severity === 'error')?.message || 'it has errors'}`);
   return d.top.ports.map(ucfPort);

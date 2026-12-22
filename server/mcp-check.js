@@ -3,6 +3,7 @@
 // checkPetri: its validation and its token game's transitions that never fire and deadlocks), a circuit's (core/circuit-check.js, #3897), a
 // schematic's (its netlist and its HDL generation, #6854), a part package's (core/part-try.js partCheck, #8643).
 import { toolError, STR, PROJECT, projectText, readProject, systemFileArg } from './mcp-util.js';
+import { psTopped } from '../core/project-devices.js';
 
 const KINDS = [
   { re: /\.asm\.json$/i, what: 'Validate', check: async m => (await import('../core/asm.js')).validate(m) },
@@ -17,7 +18,7 @@ const KINDS = [
   { re: /\.sch\.json$/i, what: 'Check Schematic', check: async (m, ctx) => { const S = await import('../core/schdoc.js'); const modules = ctx.modules ?? {}; const doc = S.normalizeDoc(m, { modules }); return S.generateHdl(doc, { lang: doc.lang, modules }).diagnostics; } },
   // a part package's (#8643): its editor's Check, its draft's problems and a state machine's or a module's deeper check
   { re: /\.silinx-part\.json$/i, what: 'Check Part', check: async m => (await import('../core/part-try.js')).partCheck(m) },
-  { re: /\.circ\.json$/i, what: 'Check Circuit', check: async (m, ctx) => (await import('../core/circuit-check.js')).checkCircuit((await import('../core/circuit.js')).normalizeCircuit(m), undefined, { modules: ctx.modules ?? null, runner: ctx.runner ?? null, path: ctx.path ?? null, bench: ctx.bench ?? null, signals: ctx.signals ?? null }) },
+  { re: /\.circ\.json$/i, what: 'Check Circuit', check: async (m, ctx) => (await import('../core/circuit-check.js')).checkCircuit((await import('../core/circuit.js')).normalizeCircuit(m), undefined, { modules: ctx.modules ?? null, runner: ctx.runner ?? null, path: ctx.path ?? null, bench: ctx.bench ?? null, signals: ctx.signals ?? null, device: ctx.device ?? null }) },
 ];
 // the item a message is about (the editor selects it when the message is clicked)
 const itemOf = d => d.ref?.id ?? d.nodeId ?? d.state ?? d.transition ?? null;
@@ -52,6 +53,12 @@ async function isBench(name, file) {
 // bench, no device on it)
 const benchSignals = async (name, file, m) => (await import('../core/circuit-check-project.js')).benchSignalsOf(await import('./projects.js'), name, file, m);
 
+// a lone Zynq device's PS's problems (#9683: as Check Bench says them of one of several), or null: no such device
+async function devicePs(name, text) {
+  const pj = await readProject(name);
+  return pj.ps || pj.psClocks || psTopped(pj) ? (await import('./lone-zynq.js')).problems(name, pj, text) : null;
+}
+
 export const CHECK_TOOLS = [
   {
     name: 'check_drawing', title: 'Check a drawing',
@@ -82,7 +89,7 @@ export const CHECK_TOOLS = [
       // (a single device's bench: the design's signals at its board's parts or its chip's pins, as its drawing shows them, #8070;
       // its check's too: a port on another kind's part, #8356)
       const sig = /\.circ\.json$/i.test(file) ? await benchSignals(name, file, m) : null;
-      const { lines, errors, warnings } = await checkDrawing(file, m, { ...ctx, signals: sig?.signals ?? null });
+      const { lines, errors, warnings } = await checkDrawing(file, m, { ...ctx, signals: sig?.signals ?? null, device: sig ? await devicePs(name, text) : null });
       // (Show inside's, #8225: its board's chip wired to its I/O by its constraints)
       const W = inside && sig ? await import('../core/board-chip-wiring.js') : null;
       const ins = W ? W.insideLines(sig.circuit, sig.signals, sig.sys) : [];

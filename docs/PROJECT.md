@@ -526,10 +526,12 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
 * `ps` (#4686): a lone Zynq board's (the Zybo Z7, the Arty Z7) processing system's program, a C file of
   its device's folder's `ps/` (`zybo_z7/ps/main.c`, #7200), as any Zynq device's `ps` is on a bench (`<id>/ps/main.c`,
   `core/zynq-ps.js`; a project of before not moved into its folder yet, its `ps/` at its root); the PL's build leaves
-  `ps/` out, and Silinx HLS does not take its C. New Source's PS Program (Zynq) writes one (its starter), the first
+  `ps/` out, and Silinx HLS does not take its C, the device's other files in `src/` or at its folder's root (#9683). New Source's PS Program (Zynq) writes one (its starter), the first
   one the project's `ps`; the Design pane shows it under the PS (Cortex-A9), whose [Import] copies a program's files
   into `ps/` (its `.c`, `.h`, `.s`, `.S`, `.ld`, #6100; the MCP's `import_source` with `ps`), the first `.c` the `ps` when
   there is none. Absent: the PS is not used.
+* `psMap`, `psEmio` (#9683): a lone Zynq board's PS–PL register map and its PS's EMIO lines, read from its bench's part and
+  never written from the project (docs/SPECIFICATION.md).
 * `psClocks` (#5896): a lone Zynq board's own PS clocks, `{ cpu, fclk0 }` in Hz (each optional: its
   board's when absent), as any Zynq device's `psClocks` on a bench (`core/zynq-ps-clocks.js`: the CPU's clock the ARM PLL / 1 to 63,
   at most 667 MHz; FCLK0 the IO PLL / two divisors of 1 to 63; another refused with the nearest ones).

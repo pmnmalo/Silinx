@@ -10,6 +10,7 @@ import { betweenPaths, pathHighlight, pathsText } from '../packages/silinx-fpga/
 import { drawingPath, pathNames } from '../core/path-drawing.js';
 import { iseTimingPaths } from '../core/twr-paths.js';
 import { vivadoTimingPaths } from '../core/vivado-paths.js';
+import { builtTop } from '../core/project-devices.js';
 import { join } from 'node:path';
 
 const PATHS_FILE = 'build/open/paths.json';
@@ -40,7 +41,7 @@ function register({ points, toolchain }, arg, value, name) {
 // timing summary, the newest;
 // else the build folder's (an ISE synthesis report, a Vivado run)
 function lastToolchain(name, pj) {
-  const build = join(P.projectDir(name), 'build'), top = pj.top || 'top';
+  const build = join(P.projectDir(name), 'build'), top = builtTop(pj) || 'top';
   const at = f => { try { return fs.statSync(join(build, f)).mtimeMs; } catch { return null; } };
   const by = [['silinx', at('open/paths.json')], ['ise', at(`${top}.twr`)], ['vivado', at(`${top}_timing.rpt`)]].filter(x => x[1] != null);
   if (by.length) return by.sort((a, b) => b[1] - a[1])[0][0];
@@ -53,7 +54,7 @@ async function analysisOf(name, pj, tc) {
     const full = await projectPath(name, PATHS_FILE);
     return fs.existsSync(full) ? JSON.parse(await fsp.readFile(full, 'utf8')) : null;
   }
-  const top = pj.top || 'top', full = await projectPath(name, tc === 'ise' ? `build/${top}.twr` : `build/${top}_timing.rpt`);
+  const top = builtTop(pj) || 'top', full = await projectPath(name, tc === 'ise' ? `build/${top}.twr` : `build/${top}_timing.rpt`);
   if (!fs.existsSync(full)) return null;
   const sources = (await P.readSources(name)).filter(x => !x.missing && x.role !== 'sim');
   return (tc === 'ise' ? iseTimingPaths : vivadoTimingPaths)(await fsp.readFile(full, 'latin1'), sources, top);

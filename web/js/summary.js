@@ -4,6 +4,7 @@ import { PRODUCT, VERSION_LABEL } from '/core/version.js';
 import { bitstreamExtOf, deviceFamily, deviceLabel } from '/packages/silinx-fpga/src/parts.js';
 import { designUtilization } from '/core/summary-utilization.js';
 import { familyProfile } from '/core/family-profile.js';
+import { builtTop } from '/core/project-devices.js';
 import { toolOf } from './tool-descriptors.js';
 import { h } from './ui.js';
 import { S, app } from './app.js';
@@ -18,7 +19,7 @@ import { statusLine } from './status-line.js';
 // node's (core/bench-fpga-project.js nodeProject); null when the System shown has no such node
 function nodeView(id) {
   const s = shownSystem(), n = s?.system?.nodes.find(x => x.id === id && x.kind === 'fpga');
-  return n ? { ...nodeProject(S.project, n, nodeConstraintsPath(n)), system: s.file } : null;
+  return n ? { ...nodeProject(S.project, n, nodeConstraintsPath(n)), system: s.file, psMap: n.psMap, psEmio: n.psEmio } : null;   // (the top it is built from, #9245)
 }
 
 /** The Design Summary in `el`: the project's, or a System's FPGA node's (`node`, its id: its build folder's reports,
@@ -35,6 +36,7 @@ export function mountSummary(el, { node = null } = {}) {
   const draw = async (n) => {
     const pj = node ? nodeView(node) : S.project;
     if (!pj) return;
+    const built = builtTop(pj);
     let rep = null;
     try { rep = await api.reports(S.project.name, node); } catch { /* none */ }
     const base = node ? `build/nodes/${node}/build/` : 'build/';
@@ -111,11 +113,11 @@ export function mountSummary(el, { node = null } = {}) {
     const own = familyProfile(deviceFamily(pj.device)).openFlow?.package ? toolOf(pj.device, true) : null;
     if (own && rep?.bit) {
       page.append(h('table', { class: 'summary-table' }, h('caption', {}, 'Programming File'),
-        h('tr', {}, h('th', {}, 'Bitstream'), h('td', {}, `build/${pj.top}${bitstreamExtOf(pj.device)} (${Math.round(rep.bit.size / 1024)} KB)`))));
+        h('tr', {}, h('th', {}, 'Bitstream'), h('td', {}, `build/${built}${bitstreamExtOf(pj.device)} (${Math.round(rep.bit.size / 1024)} KB)`))));
     }
     if (bh) {
       page.append(h('table', { class: 'summary-table' }, h('caption', {}, 'Programming File'),
-        h('tr', {}, h('th', {}, 'Bitstream'), h('td', {}, `build/${pj.top}.bit (${Math.round(rep.bit.size / 1024)} KB)`)),
+        h('tr', {}, h('th', {}, 'Bitstream'), h('td', {}, `build/${built}.bit (${Math.round(rep.bit.size / 1024)} KB)`)),
         h('tr', {}, h('th', {}, 'Part'), h('td', {}, bh.part || '')),
         // (the Silinx toolchain's fixed header date: when the file was made, #7538)
         h('tr', {}, h('th', {}, 'Generated'), h('td', {}, (({ date, time }) => `${date} ${time}`)(bitMadeTime(bh, rep.bit.mtime)))),
@@ -125,13 +127,13 @@ export function mountSummary(el, { node = null } = {}) {
     // reports list
     page.append(h('table', { class: 'summary-table' }, h('caption', {}, 'Detailed Reports'),
       h('tr', {}, h('th', {}, 'Report Name'), h('th', {}, 'Status')),
-      ...(vivado ? [['Synthesis Utilization Report', `${pj.top}_synth_util.rpt`, rep?.synthesis], ['Utilization Report', `${pj.top}_util.rpt`, rep?.map], ['Route Status Report', `${pj.top}_route.rpt`, rep?.par],
-        ['Timing Summary Report', `${pj.top}_timing.rpt`, rep?.timing], ['DRC Report', `${pj.top}_drc.rpt`, rep?.drc], ['Vivado Log', 'vivado.log', rep?.synthesis]]
-        : own ? own.reports.map(r => [r.label, r.file.replace('{top}', pj.top), r.step === 'synth' ? rep?.synthesis : rep?.files?.[r.id]])
+      ...(vivado ? [['Synthesis Utilization Report', `${built}_synth_util.rpt`, rep?.synthesis], ['Utilization Report', `${built}_util.rpt`, rep?.map], ['Route Status Report', `${built}_route.rpt`, rep?.par],
+        ['Timing Summary Report', `${built}_timing.rpt`, rep?.timing], ['DRC Report', `${built}_drc.rpt`, rep?.drc], ['Vivado Log', 'vivado.log', rep?.synthesis]]
+        : own ? own.reports.map(r => [r.label, r.file.replace('{top}', built), r.step === 'synth' ? rep?.synthesis : rep?.files?.[r.id]])
         // (the 7-series' routed design is nextpnr's FASM, #3146)
-        : open && /\.fasm$/.test(rep?.files?.routed || '') ? [['Synthesis Report (Yosys)', `open/${pj.top}_stat.txt`, rep?.synthesis], ['Routed Design (FASM)', 'open/routed.fasm', rep?.files?.routed], ['Static Timing Report', 'open/timing.txt', rep?.timing]]
-        : open ? [['Synthesis Report (Yosys)', `open/${pj.top}_stat.txt`, rep?.synthesis], ['Placed Design (XDL)', 'open/placed.xdl', rep?.files?.placed], ['Routed Design (XDL)', 'open/routed.xdl', rep?.files?.routed], ['Static Timing Report', 'open/timing.txt', rep?.timing]]
-        : [['Synthesis Report', `${pj.top}.syr`, rep?.synthesis], ['Map Report', `${pj.top}_map.mrp`, rep?.map], ['Place and Route Report', `${pj.top}.par`, rep?.par], ['Post-PAR Static Timing Report', `${pj.top}.twr`, rep?.timing], ['Bitgen Report', `${pj.top}.bgn`, rep?.bit]])
+        : open && /\.fasm$/.test(rep?.files?.routed || '') ? [['Synthesis Report (Yosys)', `open/${built}_stat.txt`, rep?.synthesis], ['Routed Design (FASM)', 'open/routed.fasm', rep?.files?.routed], ['Static Timing Report', 'open/timing.txt', rep?.timing]]
+        : open ? [['Synthesis Report (Yosys)', `open/${built}_stat.txt`, rep?.synthesis], ['Placed Design (XDL)', 'open/placed.xdl', rep?.files?.placed], ['Routed Design (XDL)', 'open/routed.xdl', rep?.files?.routed], ['Static Timing Report', 'open/timing.txt', rep?.timing]]
+        : [['Synthesis Report', `${built}.syr`, rep?.synthesis], ['Map Report', `${built}_map.mrp`, rep?.map], ['Place and Route Report', `${built}.par`, rep?.par], ['Post-PAR Static Timing Report', `${built}.twr`, rep?.timing], ['Bitgen Report', `${built}.bgn`, rep?.bit]])
         .map(([n, f, r]) => h('tr', {}, h('td', {}, n), h('td', {}, r ? h('a', { onclick: () => app.openFile(`${base}${f}`) }, 'Current') : '')))));
     // quick links (ISE sidebar style): the processes the Implementation tab's (#8388, #8954)
     page.append(h('div', { style: { color: 'var(--grey-3)', marginTop: '8px' } },

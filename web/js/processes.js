@@ -30,7 +30,7 @@ import { openSchematic, openTechSchematic, runSimulation } from './viewers.js';
 import { cProcesses, cpuDiagnostics, cpuName, cpuOf, cpuOfFile, failedCDiags, hlsClock, hlsFamily, hlsMults, isC } from './c-source.js';
 import { openCModel } from './c-model.js';
 import { EXTRA_STEPS, FLOW_PROCS, IMPL_IDS, buildProcesses, simModelsOf, toolOf } from './tool-descriptors.js';
-import { noDevice } from '/core/project-devices.js';
+import { builtTop, noDevice, psTopped } from '/core/project-devices.js';
 import { noFlowReason, withBadgeStandards } from './design-only.js';
 import { failedModule, withDrawingErrors } from '/core/drawing-diags.js';
 import { hierarchyDiags } from '/core/top-hierarchy.js';
@@ -67,7 +67,7 @@ const SUMMARY_PROC = { id: 'summary', label: 'Design Summary/Reports', ico: 'sum
 // (XST no more, #6940: a project that chose it, the Silinx toolchain's)
 // (a device of Vivado's, on the local server: AMD Vivado's, #1649, unless the project's synthesis tool is Silinx: the Silinx
 // toolchain's 7-series back end, on trial: the 7-series an experimental family, #3146; a Vivado-only family's, #3895, whatever it says)
-export const vivadoMode = () => !api.standalone && vivadoDevice(S.project?.device) && (S.project?.synthTool !== 'silinx' || !openFlowDevice(S.project?.device));
+export const vivadoMode = () => !api.standalone && vivadoDevice(S.project?.device) && !psTopped(S.project) && (S.project?.synthTool !== 'silinx' || !openFlowDevice(S.project?.device));
 /** An Intel device's on the local server: Intel Quartus Prime's (#5378); the browser edition has none. */
 // (an Intel device: Quartus's on the local server, #5378; a Cyclone V part of nextpnr-mistral's the Silinx toolchain's when it is the
 // project's synthesis tool, and in the browser edition, #5377)
@@ -517,7 +517,7 @@ const STATUS_FILE = 'build/silinx-status.json';
 
 function sourcesFingerprint() {
   const parts = designState.sources.filter(f => f.role !== 'sim').map(f => `${f.path}\n${f.text}`).sort();
-  parts.push(`ucf\n${S.project.constraints}\n${filesState.ucfText ?? ''}`, `top\n${S.project.top}`, `dev\n${JSON.stringify(S.project.device)}`);
+  parts.push(`ucf\n${S.project.constraints}\n${filesState.ucfText ?? ''}`, `top\n${S.project.top}`, `dev\n${JSON.stringify(S.project.device)}`, ...psInputs());
   let h = 2166136261;                                    // FNV-1a, enough to detect changes
   for (const c of parts.join('\0')) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
   return h.toString(16);
@@ -530,11 +530,14 @@ function sourcesFingerprint() {
 export function synthFingerprint(sources) {
   const ucf = S.project.constraints;
   const parts = sources.filter(f => f.role !== 'sim' && f.path !== ucf && !CONSTRAINTS_FILE.test(f.path)).map(f => `${f.path}\n${f.text}`).sort();
-  parts.push(`top\n${S.project.top}`, `dev\n${JSON.stringify(S.project.device)}`, `tool\n${S.project.synthTool || ''}\n${openMode()}`, `effort\n${S.project.impl?.optLevel ?? ''}\n${S.project.impl?.optMode ?? ''}`);
+  parts.push(`top\n${S.project.top}`, `dev\n${JSON.stringify(S.project.device)}`, `tool\n${S.project.synthTool || ''}\n${openMode()}`, `effort\n${S.project.impl?.optLevel ?? ''}\n${S.project.impl?.optMode ?? ''}`, ...psInputs());
   let h = 2166136261;
   for (const c of parts.join('\0')) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
   return h.toString(16);
 }
+
+// (a lone Zynq's register map, its text, and its EMIO lines, its PL top's inputs, #9683; nothing for any other)
+const psInputs = () => (psTopped(S.project) ? [`ps\n${S.project.psMap ?? ''}\n${designState.viewTexts?.[S.project.psMap] ?? ''}\n${JSON.stringify(S.project.psEmio ?? {})}`] : []);
 
 export async function loadUcfText() {
   let text = null;
@@ -571,7 +574,7 @@ export async function restoreImplStatus({ fromReports = false } = {}) {
     let rep = null;
     try { rep = await api.reports(S.project.name); } catch { /* none */ }
     const sum = rep?.summary;
-    if (!sum || rep.top !== S.project.top) { if (fromReports) renderProcesses(); return; }
+    if (!sum || rep.top !== builtTop(S.project)) { if (fromReports) renderProcesses(); return; }
     const w = (n) => (n ? 'warn' : 'ok');
     const mapWarn = (rep.map?.utilization || []).find(u => /warnings/i.test(u.name))?.used;
     if (sum.synthesized) status.synth = w(rep.synthesis?.warnings);

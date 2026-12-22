@@ -103,14 +103,14 @@ const TOOLCHAIN_NAMES = { silinx: 'the Silinx toolchain', vivado: 'AMD Vivado', 
 // a project's device's toolchains (#6800: Toolchain Settings' This project): the ones offered, its own and whether it runs
 // (the Silinx toolchain's by the device's status, the others' by this computer's), its programmer and the ones it may have
 async function projectToolchainInfo(name, pj, t, F, D, st) {
-  const { oneFpga, systemOnBench } = await import('../core/project-devices.js');
+  const { oneFpga, psTopped, systemOnBench } = await import('../core/project-devices.js');
   if (!pj.device?.part || !oneFpga(pj) || systemOnBench(pj)) throw toolError(`the project '${name}' has no FPGA of its own: no toolchain`);
   const offered = F.toolchainsFor(pj.device);
   const toolchain = F.projectToolchain(pj);
   const open = toolchain === 'silinx' ? (await import('./open-flow.js')).openStatus(pj.device) : null;
   const run = open ? st.clean({ available: open.available, reason: open.reason }) : { vivado: st.vivado, quartus: st.quartus }[toolchain];
   const board = pj.board ? D.resolveBoard(pj.board)?.board || null : null;
-  return { name, device: pj.device.part, toolchains: offered.locked ? [offered.only || offered.ids[0]] : offered.ids, toolchain, own: !!pj.synthTool,
+  return { name, device: pj.device.part, toolchains: psTopped(pj) ? ['silinx'] : offered.locked ? [offered.only || offered.ids[0]] : offered.ids, toolchain, own: !!pj.synthTool,
     available: !!run?.available, reason: run?.reason || '', programmer: { tool: pj.programmer?.tool || null, cable: pj.programmer?.cable || null }, programmers: F.programmersFor(board, pj.device) };
 }
 

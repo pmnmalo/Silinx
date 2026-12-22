@@ -10,7 +10,7 @@ import { S, app } from './app.js';
 import { appLog, commandError } from './console.js';
 import { select } from './wizards.js';
 import { currentProject } from './project.js';
-import { oneFpga, systemOnBench } from '/core/project-devices.js';
+import { oneFpga, psTopped, systemOnBench } from '/core/project-devices.js';
 import { deviceLabel } from '/packages/silinx-fpga/src/parts.js';
 import { programmersFor, projectToolchain, supportedFamilies } from '/core/family-profile.js';
 import { toolchainOptions } from './device-picker.js';
@@ -42,7 +42,7 @@ function projectPart(tc) {
   // (Design Properties' Toolchain list, its labels and its locks: web/js/device-picker.js)
   const t = toolchainOptions(pj.device);
   const tool = select(t.options, projectToolchain(pj, { standalone: api.standalone }));
-  tool.disabled = t.locked;
+  tool.disabled = t.locked || psTopped(pj);   // (a Zynq's PL top written by Silinx: its toolchain's alone, #9683)
   const status = h('div');
   const showStatus = () => {
     const st = statusOf(tool.value, tc, pj);

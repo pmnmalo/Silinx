@@ -114,7 +114,7 @@ async function tryBoard(name, { device, bench, controls = [], type, time_ns: tim
 
 // a single FPGA project's bench as its System (core/project-bench-model.js singleBenchSystem), or null: none, or neither its
 // board nor its chip on it
-async function singleBench(name) {
+export async function singleBench(name) {
   const pj = await P.readProject(name).catch(() => null);
   let m;
   try { m = JSON.parse(await P.readFile(name, BENCH_PATH)); } catch { return null; }

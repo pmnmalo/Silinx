@@ -496,7 +496,7 @@ export async function openCircuit(path) {
         // (a multi-device project's bench: drawn as its components at first, #6590)
         componentView: severalDevices(S.project) && shownSystem()?.file === path,
         bench: () => ({ path, system: shownSystem()?.system ?? null, project: S.project, texts: designState.viewTexts, own: ownBench(),
-          read: (f) => api.readFile(S.project.name, f),   // (its devices' constraints files, #8070: the signals at its boards and chips)   // (its nodes renamed, #6683)
+          files: () => filesState.fileTree ?? [], read: (f) => api.readFile(S.project.name, f),   // (its devices' constraints files, #8070: the signals at its boards and chips)   // (its nodes renamed, #6683)
           // (a single device's part renamed, its folder with it, #7529: its label its folder's; a processor board's always, #9254)
           deviceRename: oneDevice(S.project) && path === BENCH_PATH ? (p) => (systemOnBench(S.project) || (deviceDir(S.project) && String(p.label) === deviceDir(S.project)) ? (to) => import('./device-rename.js').then((m) => m.renameSingleDevice(p, to)) : null) : null,
           saveSystem: async (sys) => { const s = shownSystem(); if (!s) return;

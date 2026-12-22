@@ -11,11 +11,11 @@ import { relInNode, relPathError } from './bench-layout.js';
 import { isRegmapFile, readRegmap } from './regmap.js';
 import { psOfBoard, psNodeRoot } from './zynq-ps.js';
 import { resolveBoard } from './devices.js';
+import { psTopName, psTopped } from './project-devices.js';
 
-/** The top Silinx builds for a node with a map or EMIO lines: its module's, `<module>_zynq`. */
-export const psTopName = (module) => `${module}_zynq`;
+export { psTopName };
 /** The top the FPGA node `n` is built from, its bitstream's name: Silinx's with a map or EMIO lines, else its module. */
-export const builtTopName = (n) => (n.psMap || Object.keys(n.psEmio ?? {}).length ? psTopName(n.module) : n.module);
+export const builtTopName = (n) => (psTopped(n) ? psTopName(n.module) : n.module);
 
 /** Why `path` cannot be node `id`'s PS–PL map (a .regs.json of its folder; a single device project's, `id` null, the project's), or null. */
 export function psMapError(path, id) {

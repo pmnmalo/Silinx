@@ -9,6 +9,7 @@ import { api, followJob } from './api.js';
 import { h, confirmDlg } from './ui.js';
 import { elaborate } from '/core/compile.js';
 import { severityOf } from '/core/log-severity.js';
+import { builtTop } from '/core/project-devices.js';
 import { countEvent } from './analytics.js';
 import { S, closeDoc, findDoc, moduleInfo, openDoc, projectBoard, refreshSummary, setDirty } from './app.js';
 import { appText, log, logError, logInfo, logLine, setDiagnostics, showConsolePage, showProblems, startRun, uiLog } from './console.js';
@@ -325,7 +326,8 @@ async function runImplInner(mod, steps, opts, pjName) {
     runState.stopRequested = false;
     renderProcesses();
     // (the job's error said once, #4597, #4728: "Process failed: <error>" says it, its one entry in the Errors tab)
-    const jl = jobLog(track.line);
+    // (the top Silinx writes for a lone Zynq, #9683: a line of its own, in the interface's language)
+    const jl = jobLog((l, o) => track.line(l, / its PL's top /.test(l) ? { ...o, draw: appText } : o));
     const res = await followJob(job, jl.line);
     jl.end(res);
     const stopped = runState.stopRequested;
@@ -392,7 +394,7 @@ export async function postParTiming(mod) {
 }
 export async function textPowerReport(mod) {
   if (!await runImpl(mod, [...FLOW_UP_TO.par, 'xpwr'])) return;
-  const rel = `build/${S.project.top}.pwr`;
+  const rel = `build/${builtTop(S.project)}.pwr`;
   try { await showTextDoc(`${S.project.top}.pwr`, await api.readFile(S.project.name, rel)); } catch (e) { uiLog(`WARNING: cannot read ${rel}: ${e.message}`, 'warn'); }
 }
 // Back-annotate Pin Locations: the pins chosen by the tools (ISE's pin2ucf; in the Silinx toolchain,
@@ -403,7 +405,7 @@ export async function backAnnotatePins(mod) {
   await loadUcfText();
   const { backAnnotateUcf } = await import('/packages/silinx-fpga/src/parts.js');
   let r;
-  try { r = backAnnotateUcf(filesState.ucfText, await readBuildFile(`build/${S.project.top}_pins.ucf`), { ports: topUcfPorts(), tool: openMode() ? 'Silinx toolchain' : 'pin2ucf' }); } catch (e) { uiLog(`WARNING: no pin file: ${e.message}`, 'warn'); return; }
+  try { r = backAnnotateUcf(filesState.ucfText, await readBuildFile(`build/${builtTop(S.project)}_pins.ucf`), { ports: topUcfPorts(), tool: openMode() ? 'Silinx toolchain' : 'pin2ucf' }); } catch (e) { uiLog(`WARNING: no pin file: ${e.message}`, 'warn'); return; }
   const { added: add, lines, text } = r;
   if (!add.length) { uiLog('Back-annotate Pin Locations: every port already has a LOC in the UCF (nothing to add).', 'ok'); return; }
   if (!await confirmDlg('Back-annotate Pin Locations', `Add the ${add.length} pin location(s) chosen by the tools to ${S.project.constraints || 'the UCF'}?\n\n${lines.slice(0, 12).join('\n')}${add.length > 12 ? '\n…' : ''}`)) return;
