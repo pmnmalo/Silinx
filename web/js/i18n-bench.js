@@ -2,6 +2,9 @@
 // design-bench.js, #4700; merged into the dictionary of i18n.js). The core's edit and check messages are said in the
 // console as the MCP server says them.
 import { t } from './i18n.js';   // (an error's own text, read only inside its pattern's function: no cycle at load time)
+
+/** A migration's reasons, one or several joined by '; ' (core/bench-migrate.js, #9590), each translated by its own pattern. */
+export const reasons = e => { const all = e.split('; '), pt = all.map(x => t(x)); return pt.some((x, i) => x !== all[i]) ? pt.join('; ') : t(e); };
 // (a run's name: Simulate Bench's, Simulate Node's, Try it's, the bench's or its devices', #8051: Emulate Bench's and Emulate
 // Node's gone)
 const runName = n => { const m = /^Simulate Node (\S+)$/.exec(n), y = /^Try it: (.+)$/.exec(n); return m ? `${t('Simulate Node')} ${m[1]}` : y ? `Experimentar: ${y[1] === 'bench' ? 'bancada' : y[1]}` : t(n); };
@@ -285,7 +288,7 @@ export const SYSTEM_PT_PATTERNS = [
   [/^cannot simulate (\S+): ([\s\S]*)$/, (m, p, e) => `não foi possível simular ${p}: ${t(e)}`],
   [/^cannot check (\S+): ([\s\S]*)$/, (m, p, e) => `não foi possível verificar ${p}: ${t(e)}`],   // (Check Bench, #6633)
   // (a System document of before opened as a text file, #6678: web/js/bench-doc-note.js)
-  [/^(\S+): opened as a text file, not migrated onto a bench: ([\s\S]*)$/, (m, p, e) => `${p}: aberto como ficheiro de texto, não migrado para uma bancada: ${t(e)}`],
+  [/^(\S+): opened as a text file, not migrated onto a bench: ([\s\S]*)$/, (m, p, e) => `${p}: aberto como ficheiro de texto, não migrado para uma bancada: ${reasons(e)}`],
   [/^the project is not trusted$/, 'o projeto não é de confiança'],
   [/^not a multi-device project$/, 'não é um projeto multidispositivo'],
   [/^not migrated when the project opened$/, 'não migrado quando o projeto abriu'],
