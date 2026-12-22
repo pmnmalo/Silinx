@@ -50,6 +50,12 @@ test('#5449 Web Serial missing (Safari, the iPad) said; the chooser\'s filters; 
   assert.equal(portFilters({ kind: 'mcu', board: 'arduino-uno' }).length, 5);
   assert.deepEqual(portFilters({ kind: 'fpga', board: 'basys2' }), []);
   assert.deepEqual(portFilters(null), []);
+  // (#9395: the Explorer 16/32's USB-UART, not every Microchip device, its PKOB4; the Blue Pill's any adapter, its ST-Link V2
+  // has no serial port; a board whose own USB device has it, as it was)
+  assert.deepEqual(portFilters({ kind: 'mcu', board: 'explorer-1632' }), [{ usbVendorId: 0x04d8, usbProductId: 0x00dd }]);
+  assert.deepEqual(portFilters({ kind: 'mcu', board: 'explorer-1632', usb: { serial: 'BUR214500001' } }), [{ usbVendorId: 0x04d8, usbProductId: 0x00dd }]);
+  assert.deepEqual(portFilters({ kind: 'mcu', board: 'bluepill' }), []);
+  assert.deepEqual(portFilters({ kind: 'mcu', board: 'nucleo-f401re' }), [{ usbVendorId: 0x0483, usbProductId: 0x374b }, { usbVendorId: 0x0483, usbProductId: 0x3752 }]);
   assert.deepEqual(portFilters({ kind: 'fpga', board: 'basys2', usb: { vendor: '0403', product: null } }), [{ usbVendorId: 0x0403 }]);
   assert.equal(serialPortText({ usbVendorId: 0x2341, usbProductId: 0x43 }), 'USB 2341:0043');
   assert.equal(serialPortText({ usbVendorId: 0x2341 }), 'USB 2341:????');

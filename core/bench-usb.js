@@ -44,6 +44,13 @@ export const MCU_USB = {
   'esp32-s3-devkitc': [{ vendor: '10c4', product: 'ea60' }, { vendor: '303a', product: '4001' }, { vendor: '303a', product: '1001' }],
 };
 
+// (#9395: the boards whose serial port is not on the USB device they are programmed through: the Explorer 16/32's USB-UART,
+// its MCP2221A, beside its PKOB4; the Blue Pill's ST-Link V2 dongle has none, its UART through an adapter of any kind)
+const MCU_SERIAL_USB = { 'explorer-1632': [{ vendor: '04d8', product: '00dd' }], bluepill: [] };
+/** The USB ids of the node's serial port when it is a USB device of its own, not the one its board is programmed through
+ *  ([{ vendor, product }]; [] when it is an adapter, any), or null: its board's own USB device has it. */
+export const nodeSerialIds = node => (Object.hasOwn(MCU_SERIAL_USB, node?.board ?? '') ? MCU_SERIAL_USB[node.board] : null);
+
 // (an FPGA board's on-board programmer whose USB the browser does not drive, by its tools' cable, #8485: an embedded
 // Xilinx Platform Cable (xc3sprog's xpc: Xilinx's vendor id, its product before and after its firmware), an FT2232 (the
 // EDGE Spartan 6's, the Papilio One's), an Intel board's USB-Blaster or USB-Blaster II (before and after its firmware))

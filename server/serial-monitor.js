@@ -13,7 +13,8 @@ import { arduinoCliPath } from './avr-compile.js';
 import { listUsbDevices } from './usb-devices.js';
 import { monitorConfig, serialOptions, terminalPeer } from '../core/serial-line.js';
 import { bytesText } from '../core/bench-run.js';
-import { deviceText, matchBoards } from '../core/bench-usb.js';
+import { deviceText, fitsUsbId, matchBoards, nodeSerialIds } from '../core/bench-usb.js';
+import { usbIdText } from '../core/usb-id.js';
 
 // (the most a session listens, ms)
 const MAX_LISTEN_MS = 30000;
@@ -52,11 +53,23 @@ export async function serialSession({ port, link = {}, send = [], sendAfterMs = 
   return { text: bytesText(bytes), bytes, sent, cli };
 }
 
+// The port of the node `n`'s USB-UART, a USB device of its own (`ids`, #9395: the Explorer 16/32's MCP2221A, not the PKOB4 it is
+// programmed through): the one connected; several, or one that another node could have as well, told apart by nothing: refused
+function usbUartPort(n, ids, model, devices) {
+  const mine = devices.filter(d => ids.some(id => fitsUsbId(d, id))), text = mine.map(deviceText).join('; ');
+  if (!mine.length) throw new Error(`${n.id}: its board's USB-UART (USB ${ids.map(usbIdText).join(' or ')}) is not connected; or give its port`);
+  if (mine.length > 1) throw new Error(`${n.id}: ${mine.length} connected USB-UARTs could be its board's (${text}): give its port`);
+  const nodes = model.nodes.filter(x => nodeSerialIds(x)?.some(id => fitsUsbId(mine[0], id)));
+  if (nodes.length > 1) throw new Error(`${nodes.map(x => x.id).join(', ')}: one connected USB-UART could be any of theirs (${text}): give the port`);
+  if (!mine[0].port) throw new Error(`${n.id}: its board's USB-UART (${text}) has no serial port Silinx sees: give its port`);
+  return mine[0].port;
+}
+
 /**
  * The port and the link of a session: `port` given, or the board of the System node `node` of the project `project` (an
- * Arduino's or an FPGA board's matched by its USB id, as Program Node's; a terminal node: the board at its link's other
- * end); its baud and frame given, else the node's UART's (the terminal's), else 9600 8N1. { port, link: { baud, frame },
- * node (the board's node, or null) }; throws why there is none.
+ * Arduino's or an FPGA board's matched by its USB id, as Program Node's; an Explorer 16/32's USB-UART by its own, #9395; a
+ * terminal node: the board at its link's other end); its baud and frame given, else the node's UART's (the terminal's),
+ * else 9600 8N1. { port, link: { baud, frame }, node (the board's node, or null) }; throws why there is none.
  */
 export async function serialPortOf({ project, node, port, baud, frame } = {}) {
   const pick = u => ({ baud: baud ?? u?.baud ?? 9600, frame: String(frame ?? u?.frame ?? '8N1').toUpperCase() });
@@ -82,6 +95,8 @@ export async function serialPortOf({ project, node, port, baud, frame } = {}) {
   if (n.kind !== 'mcu' && n.kind !== 'fpga') throw new Error(`${n.id} is a ${n.kind} node: a real board's serial port is a microcontroller's or an FPGA board's`);
   if (!port) {
     const devices = await listUsbDevices();
+    const own = nodeSerialIds(n);
+    if (own?.length) return { port: usbUartPort(n, own, model, devices), link, node: n.id };
     const m = matchBoards(model, devices).nodes.find(x => x.id === n.id);
     if (!m?.device) throw new Error(`${(m?.message || `${n.id}: no board for it`)}; or give its port`);
     if (!m.device.port) throw new Error(`${n.id}: its board (${deviceText(m.device)}) has no serial port Silinx sees: give its port (an FPGA board's, its USB-UART adapter's)`);
