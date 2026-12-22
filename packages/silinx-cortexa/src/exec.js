@@ -75,7 +75,7 @@ function dataProcessing(cpu, w, b) {
     if (rd === 15) {
       if (!s) { cpu.checkTarget(v); cpu.branchTo(v); return; }
       const spsr = psr.spsr;   // (the exception's return: SUBS PC, LR, #4…)
-      cpu.checkReturn(v, spsr);
+      psr.checkReturn(spsr);
       cpu.exceptionReturn(v, spsr);
       return;
     }

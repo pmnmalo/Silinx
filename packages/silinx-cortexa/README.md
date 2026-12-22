@@ -3,8 +3,18 @@
 A Cortex-A9 emulator in JavaScript, with no dependency, the same in Node and in the browser: the compiled program run
 instruction by instruction, in the ARM state (A32). It is written for Silinx, the IDE that will run it for the programs of
 a Zynq-7000's processing system ([#4690](https://github.com/pmnmalo/Silinx/issues/4690)); no board of Silinx uses it yet.
-It follows the ARM Architecture Reference Manual, ARMv7-A and ARMv7-R edition (DDI 0406C), whose sections its files name;
-it was not compared with the manual's text line by line.
+It follows the ARM Architecture Reference Manual, ARMv7-A and ARMv7-R edition (DDI 0406C), whose sections its files name.
+
+What stands behind its A32 instructions:
+
+- LLVM's encodings: the tests' instructions are assembled by LLVM, never encoded by hand;
+- C programs compiled by LLVM at five levels of optimization, whose results are those of the same C run natively on another
+  computer;
+- a model of each data instruction on unlimited integers, written apart from the engine's code but by the same author: it
+  finds a slip, not a misunderstanding both share;
+- Arm's own pseudocode, read for these points alone: the shifts and their carry, ADC, SBC and RSC, the instructions with S
+  that write the PC, LDM and STM with the base in the list, the exceptions' entry and return addresses. It is the text of a
+  later edition, the AArch32 state of Armv8-A (DDI 0597, 2024-12). The other instructions were not compared with Arm's text.
 
 What it has:
 
@@ -50,6 +60,6 @@ cpu.halted;    // { reason: 'breakpoint', pc: 8 }
 ```
 
 Its tests are in the Silinx repository (`test/cortexa-*.test.js`): each data instruction, assembled by LLVM, against a
-model of its definition on unlimited integers, written apart from the engine's code, and C programs against the results of another computer.
+model of its definition, and C programs against another computer's results, as said above.
 
 Licence: MIT ([LICENSE](LICENSE)).
