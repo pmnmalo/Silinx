@@ -3097,9 +3097,18 @@ refusal alone (`This browser does not drive the Numato Mimas V2's USB: program i
   against the device's. A file cut short or damaged is refused, forced or not (`build/top.bit: the bitstream is damaged (the
   CRC of frame 4131 at byte 363626): generate it again`; `… is cut short (400000 bytes): …`), another device's unless forced.
   It is loaded into the FPGA's SRAM only (`openFPGALoader -b crosslinknx_evn -m`, `-b certusnx_versa_evn -m`); the boards'
-  flash is not written. Programmed alone (*Configure Target Device*, the MCP's `program_board` with no `device`), where no
-  board is picked, it is refused with several devices of the board's USB kind connected (`2 devices of the board's USB kind
-  are connected (…) and openFPGALoader would program the first one it finds: connect only the board to program`).
+  flash is not written.
+  An FPGA board programmed alone from the local server (*Configure Target Device*, the MCP's `program_board` with no `device`,
+  the PROM's or SPI flash's operations), where no board is picked, is refused, forced or not, when several connected devices
+  could be the one its programmer takes (#9356, `server/several-boards.js`; #9212): `2 devices of the board's USB kind are
+  connected (…) and openFPGALoader would program the first one it finds: connect only the board to program` (`would use … the
+  board to use` for the PROM). With one or none, nothing changes. Which devices count is the programmer's own choice, by its
+  cable: openFPGALoader's, every device of the cable's USB id, whatever its name (0403:6010 is many FTDI boards'; a CMSIS-DAP's
+  not counted: it refuses several by itself); xc3sprog's, the cable's USB id and, for the cables that compare it (the JTAG-HS1
+  and HS2), the product name; djtgcfg's, the Adept boards of the name it is given (a Nexys2 beside a Basys2 is told apart);
+  adepttool's, every Adept board 1443:0007; iMPACT's `-port auto`, the Platform Cables, and the board's own USB (the EDGE Spartan
+  6's 0403:6010: those of one product name). A board already picked is programmed: on the bench by its serial number, in a
+  request by djtgcfg's `SN:<serial>`, adepttool's index or iMPACT's port (`usb21`).
   A device whose board is missing or not told apart asks which connected board it is (**Choose the Board**: the user's
   pick an override of the match; Skip: not programmed). A device not built is not
   programmed, said; one out of date is programmed, warned. One line a device in the

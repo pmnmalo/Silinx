@@ -279,6 +279,7 @@ async function spiFlashJob(job, req, sf, cfg) {
   if (op !== 'program') throw new Error(`the board's ${sf.part} SPI flash is written by openFPGALoader: program only (verified unless verify false), not ${op}`);
   await checkPromImage(job, req);
   const o = resolveOptions({ tool: 'openFPGALoader' }, cfg, req.board);
+  await refuseSeveral(o, cfg, req);
   const c = { cmd: 'openFPGALoader', args: [...(o.cable ? ['-c', o.cable] : []), '--fpga-part', sf.fpgaPart, '-f', ...(verify ? ['--verify'] : []), req.bitfile] };
   job.log(`SPI flash ${sf.part}: program${verify ? ' + verify' : ''} with openFPGALoader${o.cable ? ` cable=${o.cable}` : ''} (its SPI-over-JTAG bridge for the ${sf.fpgaPart})`);
   const start = job.lines.length;
@@ -314,6 +315,7 @@ export async function promJob(job, req) {
     args.push(req.outfile);
   }
   if (op === 'program' && req.reconfigure) args.push('--reconfigure');
+  await refuseSeveral({ tool: 'adepttool' }, cfg, req, 'use');
   job.log(`Platform Flash: ${op}${req.reconfigure && op === 'program' ? ' + reload FPGA from PROM' : ''}`);
   const start = job.lines.length;
   const code = await runAdepttool(job, { script: XCF_PROG, args }, cfg);
@@ -451,6 +453,12 @@ export function openFamilyOf(bitfile, device) {
   return latticeBitFamily(deviceFamily(device)) ? deviceFamily(device) : null;
 }
 
+// (no board picked, and several connected that the programmer would take the first of: any of them could be written, #9212, #9356)
+async function refuseSeveral(o, cfg, req, act) {
+  const why = await (await import('./several-boards.js')).severalBoardsRefusal(o, { board: req.board ? findBoard(req.board) : null, device: req.device, act }, cfg);
+  if (why) throw new Error(why);
+}
+
 async function programOpen(job, o, cfg, req, family) {
   const bitfile = req.bitfile, size = (await ifFound(bitfile, '', () => fs.stat(bitfile))).size, ext = path.extname(bitfile).toLowerCase();
   const F = Object.fromEntries(Object.entries(OPEN_FILES[family]).map(([k, v]) => [k, v.replace('{ext}', ext)]));
@@ -476,12 +484,7 @@ async function programOpen(job, o, cfg, req, family) {
     o.probeFirmware = blasterFirmware(cfg);
     if (!o.probeFirmware) job.log('NOTE: the USB-Blaster II\'s firmware (Quartus\'s blaster_6810.hex) was not found with a local Quartus: openFPGALoader loads it only if it was built with its folder (BLASTERII_PATH), or once Quartus\'s driver has.');
   }
-  // (no board picked, and several of its USB kind connected: any of them could be programmed, #9212, #9287)
-  if (nexusBitFamily(family) && !o.ftdiSerial) {
-    const [{ listUsbDevices }, { fpgaUsbIds }, { severalFoundRefusal }] = await Promise.all([import('./usb-devices.js'), import('../core/bench-usb.js'), import('../core/bench-program.js')]);
-    const why = severalFoundRefusal(o.tool, fpgaUsbIds(findBoard(o.board)), await listUsbDevices(cfg));
-    if (why) throw new Error(why);
-  }
+  await refuseSeveral(o, cfg, req);
   if (o.note) job.log(`NOTE: ${o.note}`);
   if (!o.verified) job.log(`NOTE: the ${o.tool} defaults for this board are not verified on real hardware.`);
   // (the board's own target: the OrangeCrab's .bit written into its SPI flash by its DFU bootloader, #6639)
@@ -522,6 +525,7 @@ export async function programJob(job, req) {
   // (#4683: a Zynq-7000's chain, TDI first, the ARM DAP then the PL's TAP: openFPGALoader numbers it from TDI, its index 0
   // the DAP; it picks the chain's one FPGA itself, so no --index-chain: neither its default 0 nor the interface's position)
   if (o.tool === 'openFPGALoader' && bp && familyOfPart(bp.part) === 'zynq') o.position = null;
+  await refuseSeveral(o, cfg, req);
   if (o.note) job.log(`NOTE: ${o.note}`);
   if (!o.verified) job.log(`NOTE: the ${o.tool} defaults for this board are not verified on real hardware.`);
   job.log(`Programming (SRAM, volatile) with ${o.tool}${o.cable ? ` cable=${o.cable}` : ''}${o.device ? ` device=${o.device}` : ''} position=${o.position ?? 'the chain\'s FPGA'}`);
