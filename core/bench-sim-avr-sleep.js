@@ -4,7 +4,7 @@
 // runs, then the instruction after SLEEP; with I clear it sleeps for ever. Idle stops the CPU only; the other modes stop
 // the I/O clock too, so what runs on it is frozen (the timers, USART, SPI, TWI) and only a low level on INT0 or INT1, a
 // pin change, and what a mode keeps running wake it: the ADC and the EEPROM in ADC noise reduction, timer 2 in power-save
-// and extended standby. Isomorphic module, no DOM.
+// and extended standby; the watchdog in every mode (#9393), whose reset is waited for here too. Isomorphic module, no DOM.
 
 const SLEEP = 0x9588, SEI = 0x9478;
 const SMCR = 0x53, EICRA = 0x69, ASSR = 0xb6, SREG = 0x5f, ADCSRA = 0x7a, EECR = 0x3f;
@@ -19,6 +19,8 @@ const MODES = {
   6: { name: 'standby', deep: true, start: 6 },
   7: { name: 'extended standby', deep: true, start: 6, t2: true },
 };
+
+const RESET = { name: 'reset' };   // (the chip held in reset, as asleep: AvrSleep's reset)
 
 export class AvrSleep {
   /** `node`: the AvrNode (its cpu, its timers); `instruction`: avr8js's avrInstruction. */
@@ -51,7 +53,11 @@ export class AvrSleep {
     if (op === SLEEP && cpu.data[SMCR] & 1) { this.enter(); return; }
     // (the instruction after SEI runs before a pending interrupt: `sei`, `sleep` cannot miss its wake-up)
     if (op !== SEI) cpu.tick();
+    if (this.node.watchdog.expired !== null) this.node.reset();
   }
+
+  /** In reset up to the cycle `until`: no instruction, no clock event; then the watchdog's count from 0. */
+  reset(until) { Object.assign(this, { mode: RESET, from: this.cpu.cycles, wakeAt: until }); }
 
   get pending() { return this.cpu.interruptsEnabled && this.cpu.nextInterrupt >= 0; }
 
@@ -72,7 +78,7 @@ export class AvrSleep {
     // (timer 2 on its own crystal, ASSR's AS2, runs in ADC noise reduction too)
     const t2on = m.t2 || (m.adc && cpu.data[ASSR] & 0x20);
     for (const t of node.timers) t.frozen = t !== t2 || !t2on;
-    const runs = (fn) => (fn === t2.count ? t2on : m[owner.get(fn)] || owner.get(fn) === 'eeprom');
+    const runs = (fn) => fn === node.watchdog.timeout || (fn === t2.count ? t2on : m[owner.get(fn)] || owner.get(fn) === 'eeprom');
     for (let e = cpu.nextClockEvent; e; e = e.next) if (!runs(e.callback)) this.held.push({ fn: e.callback, left: e.cycles - cpu.cycles });
     for (const h of this.held) cpu.clearClockEvent(h.fn);
   }
@@ -87,6 +93,7 @@ export class AvrSleep {
     const next = this.wakeAt ?? cpu.nextClockEvent?.cycles ?? Infinity;
     cpu.cycles = Math.max(cpu.cycles, Math.min(next, last));
     this.events();
+    if (this.node.watchdog.expired !== null) { this.node.reset(); return; }
     if (this.wakeAt !== null && cpu.cycles >= this.wakeAt) this.wake();
   }
 
@@ -117,6 +124,7 @@ export class AvrSleep {
     const { cpu, node, held } = this, slept = cpu.cycles - this.from;
     for (const t of node.timers) if (t.frozen) { t.frozen = false; t.lastCycle += slept; }
     for (const h of held.splice(0)) cpu.addClockEvent(h.fn, h.left);
+    if (this.mode === RESET) node.watchdog.restart();
     this.mode = null; this.wakeAt = null;
     cpu.tick();
   }

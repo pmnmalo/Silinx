@@ -1203,8 +1203,8 @@ and warns when the program's SCK is faster than the interface says. A board part
 FPGA device's ports found by their names), and the **spi-avr** example shows it: an Arduino's count every 47 ms, the FPGA's
 LEDs, its answer on the Arduino's D2..D7.
 
-**The ATmega328P's timers, sleep and register names** (#9299) are its datasheet's, over avr8js, whose own differ
-(`core/bench-sim-avr-timer.js`, `core/bench-sim-avr-sleep.js`):
+**The ATmega328P's timers, sleep, watchdog and register names** (#9299, #9393) are its datasheet's, over avr8js, whose own differ
+(`core/bench-sim-avr-timer.js`, `core/bench-sim-avr-sleep.js`, `core/bench-sim-avr-watchdog.js`):
 
 - **Timers**: a compare match acts one timer clock after the count equals OCRnx, so a fast PWM output is high OCRnx + 1
   clocks of its period (one with OCRnx 0, always with OCRnx at TOP). In CTC, a TOP written below the count is missed: the
@@ -1215,8 +1215,23 @@ LEDs, its answer on the Arduino's D2..D7.
   interrupts off. Idle stops the CPU only. The other modes stop the I/O clock: the timers, USART, SPI and TWI stand
   still, and what wakes it is a low level on INT0 or INT1 (an edge does not, and a warning says so once), a pin change,
   the ADC and the EEPROM in ADC noise reduction, and timer 2 in power-save and extended standby. A wake-up takes four
-  cycles, and the board's crystal's start-up from power-down and power-save (16K cycles, about 1 ms). The watchdog is not
-  modelled and wakes nothing: a warning says so when the program enables it.
+  cycles, and the board's crystal's start-up from power-down and power-save (16K cycles, about 1 ms). The watchdog
+  runs in every mode, and its interrupt wakes the CPU.
+- **Watchdog** (#9393, `core/bench-sim-avr-watchdog.js`): it counts its own 128 kHz oscillator, taken as exact (the chip's
+  is within 76 to 180 kHz), its time-out 2K cycles (16 ms) doubled by each step of WDP3..0, to 1024K (8.192 s; the
+  reserved codes as the longest). With WDIE it interrupts at each time-out; with WDE it resets the chip; with both it
+  interrupts first, the routine's call clearing WDIE, and resets at the next time-out, as it does when the interrupt was
+  not taken by then. Clearing WDE or changing WDP takes the timed sequence: WDCE and WDE written 1 together, then the
+  new values within four cycles, with WDCE 0; written otherwise they stay. Setting WDE or WDIE takes none. Only `wdr`
+  restarts the count, so a time-out made shorter expires at its next multiple.
+- **The watchdog's reset** puts the I/O registers and the peripherals back to their initial values at the time-out's
+  cycle: the pins become inputs, and a byte being sent is cut. The registers r0 to r31, the SRAM and the EEPROM are kept.
+  The program starts again 65 ms later, the delay of the Uno's and the Nano's fuses, while the other devices of the bench
+  go on. WDRF is set in MCUSR (PORF at power-on), and while it is set WDE stays set: the watchdog is on at 16 ms until the
+  program clears WDRF and turns it off. A warning says the reset once a run, however many follow.
+- **No bootloader**: the emulator starts the program itself. On the boards, Optiboot runs first: it clears MCUSR and turns
+  the watchdog off, so a sketch reads MCUSR as 0 after any reset, and one that does not turn the watchdog off is not
+  reset again 16 ms later.
 - **The assembler's register names** (`core/avr-m328p.js`) are the I/O address for a register of the I/O space (`in`,
   `out`, `sbi`) and the data address for the others (`lds`, `sts`), as avrasm2's.
 
@@ -1705,7 +1720,7 @@ The engines:
 | Device | Engine | Licence | Notes |
 |---|---|---|---|
 | FPGA | Silinx's compiled engine (`core/compiled-sim.js`, `inout` ports too: #4709), or the event-driven simulator for full waves | Silinx's | both are already driven from outside; the compiled one runs in a Worker |
-| AVR | [avr8js](https://github.com/wokwi/avr8js) | MIT | GPIO, timers and sleep modes (corrected to the datasheet, #9299), USART, ADC (A0..A5 at their circuit's voltages, #9268, else their pins' levels, #6258), EEPROM; SPI and TWI as a master only; no watchdog reset or interrupt (warned) |
+| AVR | [avr8js](https://github.com/wokwi/avr8js) | MIT | GPIO, timers and sleep modes (corrected to the datasheet, #9299), USART, ADC (A0..A5 at their circuit's voltages, #9268, else their pins' levels, #6258), EEPROM; SPI and TWI as a master only; the watchdog and its reset (Silinx's own, #9393), no bootloader |
 | RP2040 | [rp2040js](https://github.com/wokwi/rp2040js) | MIT | runs MicroPython's own firmware (UF2, downloaded once) and the student's `.py` through its REPL over the emulated USB; it needs the RP2040's bootrom (Raspberry Pi's, BSD-3) |
 | ESP32 | MicroPython's [WebAssembly port](https://github.com/micropython/micropython/tree/master/ports/webassembly) with a `machine` module of Silinx's (Pin, UART, SPI, I2C, PWM, ADC, a simulated `network`) | MIT and Silinx's | behavioural, and it says so: it is not the chip (no real interrupts); its time is virtual, a time per line through `sys.settrace`. The same `.py` runs on the real board. It runs under JSPI where the browser has it, else in a Worker with Atomics (a cross-origin isolated page): see the ESP32 device above |
 | ESP32, real firmware (later, optional) | [Espressif's QEMU](https://github.com/espressif/qemu) on the local server, in real time, joined by its serial port only (#5501; not offered by a device yet) | GPL-2.0 | a separate program the user installs; GPL-2.0 is not combined with Silinx's AGPL-3.0 code. There is no Xtensa QEMU in WebAssembly |

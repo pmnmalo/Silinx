@@ -277,16 +277,6 @@ done: rjmp done
   assert.deepEqual(n.messages(), []);
 });
 
-test('#6258 the watchdog, not modelled: said once when the program enables it (wdt_enable), not when it disables it (wdt_disable\'s change-enable write)', async () => {
-  await loadAvr8js();
-  const off = await asmNode(' ldi r16, 0x18\n sts 0x60, r16\n ldi r16, 0\n sts 0x60, r16\ndone: rjmp done\n');
-  off.advanceTo(1e9);
-  assert.deepEqual(off.messages(), []);
-  const on = await asmNode(' ldi r16, 0x18\n sts 0x60, r16\n ldi r16, 0x0e\n sts 0x60, r16\n sts 0x60, r16\ndone: rjmp done\n');
-  on.advanceTo(1e9);
-  assert.deepEqual(on.messages().map(m => [m.kind, m.text]), [['warning', 'the program enables the watchdog (WDTCSR 0x0e): it is not modelled, the program is neither reset, interrupted nor woken from sleep when it expires']]);
-});
-
 test('#6251 regression: D12 and SDA (A4) toggled as inputs, SPI and TWI off: their histories stay short (the last levels only)', () => {
   const n = hexNode();
   n.advanceTo(1e6);
