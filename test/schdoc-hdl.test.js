@@ -371,3 +371,46 @@ end;`;
     assert.deepEqual(r.sim.log.map((l) => l.text.replace(/^.*?(checked)/, '$1')), [`checked ${(vals.length + 1) ** 2 * 2}, wrong 0`], what);
   }
 });
+
+// #9738: a 1-bit counter's Q is a std_logic: its VHDL gives it the count's bit (`Q <= U1_cnt(0);`), not the vector
+// converted (`std_logic_vector(U1_cnt)`), which no other tool takes; a wider one's as before
+test('#9738 a 1-bit counter: Q the count\'s bit in VHDL, up and down, with its clear, reset and enable, simulated in VHDL and Verilog', () => {
+  const counter = (lang, params) => {
+    const sym = { id: 'S1', type: 'counter', name: 'U1', x: 400, y: 400, params };
+    const pins = symbolPins(normalizeDoc({ symbols: [sym] }).symbols[0]);
+    const ports = pins.map((p, i) => ({ id: `P${i}`, name: p.name, dir: p.dir === 'out' ? 'out' : 'in', width: p.width || 1, x: p.x, y: p.y }));
+    return { pins: pins.map((p) => p.name), g: generateHdl(normalizeDoc({ name: 'sheet', lang, symbols: [sym], ports, wires: [], labels: [] }), {}) };
+  };
+  for (const width of [1, 2]) for (const dir of ['up', 'down']) for (const ctl of [{}, { ce: true, clr: true }, { ce: true, r: true }]) {
+    for (const lang of ['vhdl', 'verilog']) {
+      const what = `${width} ${dir} ${JSON.stringify(ctl)} ${lang}`;
+      const { pins, g } = counter(lang, { width, dir, ce: false, clr: false, r: false, ...ctl });
+      assert.deepEqual(g.diagnostics, [], what);
+      if (lang === 'vhdl') assert.match(g.code, width === 1 ? /\n\s*Q <= U1_cnt\(0\);/ : /\n\s*Q <= std_logic_vector\(U1_cnt\);/, what);
+      const map = pins.map((n) => `${n} => ${{ C: 'c', Q: width === 1 ? 'q(0)' : 'q', CE: "'1'" }[n] ?? "'0'"}`).join(', ');
+      const tb = `library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity tb is end;
+architecture s of tb is
+  signal c : std_logic := '0';
+  signal q : std_logic_vector(${width - 1} downto 0);
+begin
+  u : entity work.sheet port map (${map});
+  process
+    variable bad : integer := 0;
+  begin
+    for i in 0 to 7 loop
+      wait for 5 ns;
+      if to_integer(unsigned(q)) /= (${dir === 'down' ? '8 - i' : 'i'}) mod ${2 ** width} then bad := bad + 1; end if;
+      c <= '1'; wait for 5 ns; c <= '0';
+    end loop;
+    report "wrong " & integer'image(bad);
+    wait;
+  end process;
+end;`;
+      const sources = [{ path: g.filename, lang, text: g.code }, { path: 'tb.vhd', lang: 'vhdl', text: tb }];
+      const lib = compile(sources);
+      assert.deepEqual([...lib.errors, ...elaborate(lib, 'tb').diags].map((d) => `${d.severity}: ${d.message}`), [], what);
+      assert.deepEqual(simulate(sources, 'tb', { until: 1e9 }).sim.log.map((l) => l.text), ['wrong 0'], what);
+    }
+  }
+});

@@ -192,7 +192,8 @@ export function mountSymbolCasesMore(ctx) {
           } else {
             lines.push(`process (${c})`, 'begin', `  if rising_edge(${c}) then`, ...upd.map(l => '    ' + l), '  end if;', 'end process;');
           }
-          if (s.type === 'counter') lines.push(`${q} <= ${perQ ? `std_logic_vector(${tgt})` : wrapV(tgt, clsOf(q))};`);
+          // (a Q of one bit is a std_logic: the count's bit, not the vector, #9738)
+          if (s.type === 'counter') lines.push(`${q} <= ${perQ ? `std_logic_vector(${tgt})` : clsOf(q) === 'sl' ? `${tgt}(0)` : wrapV(tgt, clsOf(q))};`);
           body.push(lines.join('\n'));
         } else {
           const nextv = s.type === 'counter' ? `${q} ${p.dir === 'down' ? '-' : '+'} 1'b1` : d;
