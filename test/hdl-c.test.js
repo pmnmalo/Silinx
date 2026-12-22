@@ -97,3 +97,110 @@ test('#1530 what a C model cannot be: said, with its line', () => {
   assert.deepEqual(err('module f(input [99:0] a, output [99:0] y);\n  assign y = ~a;\nendmodule\n', 'f'), ["'a' has 100 bits: a C model's values have at most 64"]);
   assert.deepEqual(err('module f(input a, output reg y);\n  always begin #5 y = a; end\nendmodule\n', 'f'), ["a wait (a test bench's): it cannot be modelled (line 2)"]);
 });
+
+// ---------------- #9694: a case's wildcards, on every value of its inputs
+const every = (w) => Array.from({ length: 2 ** w }, (_, h) => ({ h: BigInt(h) }));
+/** The model's and the simulator's y on every h: the same, and as `want` says. */
+function onEvery(source, w, want = null) {
+  const run = runModel([source], 'd', every(w)), s = runSim([source], 'd', run.model, every(w));
+  assert.deepEqual(run.lines, s, source.text);
+  if (want) assert.equal(s.join(''), want, source.text);
+  return run.model.text;
+}
+const vcase = (body, w = 3, decl = '') => ({ path: 'd.v', text: `module d(input [${w - 1}:0] h, output reg [3:0] y);\n  ${decl}\n  always @* begin\n    y = 4'd0;\n    ${body}\n  end\nendmodule\n` });
+
+const vhdl = (body) => ({ path: 'd.vhd', text: `library ieee; use ieee.std_logic_1164.all;
+entity d is port (h: in std_logic_vector(2 downto 0); y: out std_logic_vector(3 downto 0)); end;
+architecture rtl of d is begin
+  process (all) begin
+    ${body}
+  end process;
+end;
+` });const errorsOf = (source) => hdlToCSafe(elaborate(compile([source]), 'd')).errors;
+
+test('#9694 casez and casex: their wildcards in the items, the first item that matches taken', { skip: noCC }, () => {
+  const items = "3'b1??: y = 1; 3'b01z: y = 2; 3'b?01: y = 4; default: y = 3;";
+  const text = onEvery(vcase(`casez (h) ${items} endcase`), 3, '34221111');
+  assert.match(text, /if \(\(s->h & 0x4ULL\) == 0x4ULL\) \{/);
+  onEvery(vcase(`casex (h) ${items} endcase`), 3, '34221111');
+  // (a priority encoder; the overlapping items in the other order)
+  onEvery(vcase("casez (h) 4'b1???: y = 8; 4'b?1??: y = 4; 4'b??1?: y = 2; 4'b???1: y = 1; endcase", 4), 4, '0122444488888888');
+  onEvery(vcase("casez (h) 4'b???1: y = 1; 4'b??1?: y = 2; 4'b?1??: y = 4; 4'b1???: y = 8; endcase", 4), 4, '0121412181214121');
+  // (an x: a wildcard of casex only; in casez, and an x or a z in case, no value matches it)
+  onEvery(vcase("casex (h) 3'b1x?: y = 1; 3'b0z1: y = 2; default: y = 3; endcase"), 3, '32321111');
+  onEvery(vcase("casez (h) 3'b1x?: y = 1; 3'b0?1: y = 2; default: y = 3; endcase"), 3, '32323333');
+  onEvery(vcase("case (h) 3'b1x0: y = 1; 3'b11z: y = 2; 3'b011: y = 4; default: y = 3; endcase"), 3, '33343333');
+  // (every bit a wildcard; several choices of an item; items of joined parts)
+  onEvery(vcase("casez (h) 3'b000: y = 1; 3'b???: y = 2; default: y = 3; endcase"), 3, '12222222');
+  onEvery(vcase("casez (h) 3'b1?0, 3'b0?1: y = 1; default: y = 3; endcase"), 3, '31311313');
+  onEvery(vcase("casez (h) {1'b1, 2'b??}: y = 1; {{2{1'b?}}, 1'b1}: y = 2; default: y = 3; endcase"), 3, '32321111');
+  onEvery(vcase("casez (h) P: y = 1; default: y = 3; endcase", 3, "localparam [2:0] P = 3'b?10;"), 3, '33133313');
+});
+
+test('#9694 casez and casex: a wildcard in the expression, a constant one, items of other widths and signs, in a function', { skip: noCC }, () => {
+  for (const c of ['casez', 'casex']) {
+    onEvery(vcase(`${c} ({h[1:0], 1'bz}) 3'b101: y = 1; 3'b01?: y = 2; default: y = 3; endcase`), 3, '32133213');
+    onEvery(vcase(`${c} (1'b1) h[2]: y = 1; h[1]: y = 2; h[0]: y = 4; endcase`), 3, '04221111');
+    // (an item narrower than the expression, wider than it, and signed: extended as the simulator extends them)
+    onEvery(vcase(`${c} (h) 2'b1?: y = 1; 5'b0010?: y = 2; 5'b1????: y = 5; default: y = 3; endcase`), 3);
+    onEvery(vcase(`${c} ($signed(h)) 2'sb1?: y = 1; 5'sb000?1: y = 2; default: y = 3; endcase`), 3);
+    onEvery(vcase(`${c} ($signed(h)) 2'sb?1: y = 1; 2'sbz0: y = 2; default: y = 3; endcase`), 3);
+    onEvery(vcase('y = f(h);', 3, `function [3:0] f(input [2:0] a); ${c} (a) 3'b1??: f = 1; 3'b?1?: f = 2; default: f = 3; endcase endfunction`), 3, '33221111');
+  }
+  onEvery(vcase("casex ({h[1:0], 1'bx}) 3'b101: y = 1; 3'b01?: y = 2; default: y = 3; endcase"), 3, '32133213');
+  onEvery(vcase("casez ({h[1:0], 1'bx}) 3'b101: y = 1; 3'b01?: y = 2; default: y = 3; endcase"), 3, '32333233');
+  // (a wildcard only known as it runs: said, never read as a number)
+  assert.deepEqual(errorsOf(vcase("casez (h[0] ? 3'bz : h) 3'b110: y = 1; default: y = 3; endcase")), ['a casez with a wildcard chosen at run time cannot be modelled (line 5)']);
+});
+
+test('#9694 SystemVerilog\'s case inside and VHDL\'s case?: their wildcards', { skip: noCC }, () => {
+  onEvery({ ...vcase("case (h) inside 3'b1??: y = 1; [1:2]: y = 2; default: y = 3; endcase"), path: 'd.sv' }, 3, '32231111');
+
+  onEvery(vhdl('case? h is when "1--" => y <= "0001"; when "01-" => y <= "0010"; when others => y <= "0011"; end case?;'), 3, '33221111');
+  // (VHDL's plain case: '-' is a value of its own, which no input has)
+  onEvery(vhdl('case h is when "1--" => y <= "0001"; when "010" => y <= "0010"; when others => y <= "0011"; end case;'), 3, '33233333');
+});
+
+test('#9694 Verilog\'s === and !== with an x or a z: no value of the model\'s is one', { skip: noCC }, () => {
+  const cmp = (e, w = 3) => vcase(`if (${e}) y = 1; else y = 2;`, w);
+  for (const k of ["3'b1x0", "3'b1z0", "3'bxxx", "3'bzzz"]) {
+    onEvery(cmp(`h === ${k}`), 3, '22222222');
+    onEvery(cmp(`${k} !== h`), 3, '11111111');
+  }
+  onEvery(cmp("h === {2'b1x, h[0]}"), 3, '22222222');
+  onEvery(cmp("3'b1x0 === 3'b1x0"), 3, '11111111');
+  onEvery(cmp("3'b1x0 === 3'b1z0"), 3, '22222222');
+  onEvery(cmp("{h[0], 2'bx1} !== {1'b1, 2'bx1}"), 3, '12121212'.replace(/./g, (c, k) => (k % 2 ? '2' : '1')));
+  onEvery(cmp("!(h === 3'b1x0) && h !== 3'd5"), 3, '11111211');
+  onEvery(cmp("$signed(h) === 2'sbx1"), 3, '22222222');
+  // (known only as it runs: said)
+  const said = ['a comparison with an x or a z chosen at run time cannot be modelled (line 5)'];
+  assert.deepEqual(errorsOf(cmp("(h[0] ? h : 3'bz) === 3'bz")), said);
+  assert.deepEqual(errorsOf(cmp("h === (h | 3'b1x0)")), said);
+  // (after a function's body: the line is the comparison's own)
+  assert.deepEqual(errorsOf(vcase("y = f(h) + (h === (h | 3'b1x0));", 3, 'function [3:0] f(input [2:0] a);\n begin\n f = a;\n end endfunction')), ['a comparison with an x or a z chosen at run time cannot be modelled (line 8)']);
+});
+
+test('#9694 VHDL\'s ?=, ?/= and std_match with a constant\'s -, a wildcard; = and /= with one, a value of its own', { skip: noCC }, () => {
+  const cmp = (e) => ({ ...vhdl(`if ${e} then y <= "0001"; else y <= "0010"; end if;`) });
+  const both = (a, b, want) => {
+    const not = want.replace(/./g, (c) => (c === '1' ? '2' : '1'));
+    for (const [l, r] of [[a, b], [b, a]]) {
+      onEvery(cmp(`(${l} ?= ${r}) = '1'`), 3, want);
+      onEvery(cmp(`(${l} ?/= ${r}) = '1'`), 3, not);
+    }
+  };
+  both('h', '"1-0"', '22221212');
+  both('h', '"---"', '11111111');
+  both('h', '"0-1"', '21212222');
+  both('h', '"110"', '22222212');
+  both('h(0)', "'-'", '11111111');
+  onEvery(cmp('std_match(h, "1-0")'), 3, '22221212');
+  for (const k of ['"1-0"', '"1Z0"', '"XXX"']) {
+    onEvery(cmp(`h = ${k}`), 3, '22222222');
+    onEvery(cmp(`h /= ${k}`), 3, '11111111');
+  }
+  // (a - in a value the inputs make: the simulator matches none; an operator on one: said)
+  onEvery(cmp("(h ?= std_logic_vector'('1' & '-' & h(0))) = '1'"), 3, '22222222');
+  assert.deepEqual(errorsOf(cmp('h = (h or "1-1")')), ['a comparison with an x or a z chosen at run time cannot be modelled (line 5)']);
+});

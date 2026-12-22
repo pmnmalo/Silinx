@@ -2,10 +2,11 @@
 // (core/elaborate.js's statements): a signal assigned into nx (the next values: VHDL's signals, Verilog's nonblocking
 // assignments) or now and into nx (a blocking one), a variable now; the functions as C functions. Isomorphic.
 import { bitpos } from './interp.js';
+import * as V from './values.js';
 
 /** { S, fnOf, fnTexts, take } of hdlToC (G: its fields by signal, isArr, fail, hex, id, name and the expressions). */
 export function mountStmts(G) {
-  const { field, isArr, fail, hex, id, name, E, W, SG, ext, idx, dynSlice } = G;
+  const { field, isArr, fail, at, hex, id, name, E, W, SG, ext, idx, dynSlice, unknown } = G;
 
   // ---------------- statements: the C of a process's body; a signal written into nx (the next values), a variable now
   let lines = [];
@@ -17,7 +18,7 @@ export function mountStmts(G) {
     making.add(f);
     const nm = `ap_f${fnNames.size}_${id(f.name || 'fn')}`;
     const fr = f.frameInit ? f.frameInit() : [];
-    const saved = lines;
+    const saved = lines, caller = at.stmt;
     lines = [];
     const fctx = {
       clockedPhase: false,
@@ -28,6 +29,7 @@ export function mountStmts(G) {
     S(f.body, fctx, '  ');
     const body = lines;
     lines = saved;
+    at.stmt = caller;
     const T = `${id(name)}_t`;
     fnTexts.push(`/* function ${f.name} */`, `static uint64_t ${nm}(${T} *s${f.params.map((p, k) => `, uint64_t a${k}`).join('')}) {`,
       `  uint64_t v[${Math.max(1, fr.length)}] = { ${fr.length ? fr.map((x) => (x && x.v !== undefined ? hex(x.x ? BigInt(x.v) & ~BigInt(x.x) : x.v, x.w || 64) : '0')).join(', ') : '0'} };`,
@@ -87,6 +89,7 @@ export function mountStmts(G) {
   }
   function S(s, ctx, ind) {
     if (!s) return;
+    if (s.loc) at.stmt = s;   // (the line of what an expression of it cannot say)
     switch (s.k) {
       case 'blk': for (const x of s.stmts || []) S(x, ctx, ind); return;
       case 'null': return;
@@ -121,9 +124,17 @@ export function mountStmts(G) {
             return `(${v} >= (int64_t)${a} && ${v} <= (int64_t)${b}) || (${v} >= (int64_t)${b} && ${v} <= (int64_t)${a})`;
           }
           const cw = Math.max(sw, W(ch), s.cw || 0), sg = s.ss === undefined ? null : !!s.ss;
-          if (ch.k === 'c' && (s.variant === 'z' || s.variant === 'x') && ch.val.x) {
-            const care = hex(~BigInt(ch.val.x), cw);
-            return `((${ext(sel, ctx, cw, sg ?? SG(sel))} & ${care}) == (${ext(ch, ctx, cw, sg ?? SG(ch))} & ${care}))`;
+          // (the simulator's caseMatch, packages/silinx-hdl/src/values.js, on what is known here: the constants' x and z;
+          // the model's own values have none, #9694)
+          const run = (p, q) => { if (s.variant === 'casex' || (s.variant === 'casez' && p.z !== q.z)) fail(`a ${s.variant} with a wildcard chosen at run time cannot be modelled`, s); };
+          const a = unknown(sel, cw, sg ?? SG(sel), run), b = unknown(ch, cw, sg ?? SG(ch), run);
+          if (a.x || b.x) {
+            const all = (1n << BigInt(cw)) - 1n;
+            const care = all & ~(s.variant === 'casex' ? a.x | b.x : s.variant === 'casez' ? a.z | b.z : 0n);
+            if ((a.x ^ b.x) & care) return '0';   // (an x or a z that is no wildcard: no value of the model's is one)
+            if (!care) return '1';
+            const v = ch.k === 'c' ? hex(V.resize(V.withSign(ch.val, sg ?? SG(ch)), cw).v & care, cw) : `(${ext(ch, ctx, cw, sg ?? SG(ch))} & ${hex(care, cw)})`;
+            return `(${ext(sel, ctx, cw, sg ?? SG(sel))} & ${hex(care, cw)}) == ${v}`;
           }
           return `${ext(sel, ctx, cw, sg ?? SG(sel))} == ${ext(ch, ctx, cw, sg ?? SG(ch))}`;
         };
