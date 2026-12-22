@@ -13,6 +13,7 @@ import { SHIFT_ICS } from './circuit-model-shift.js';
 import { DECODER_ICS } from './circuit-model-decoders.js';
 import { MUX_ICS } from './circuit-model-mux.js';
 import { MEMORY_ICS } from './circuit-model-memory.js';
+import { SWITCH_ICS } from './circuit-model-switches.js';
 import { mcuChipPart } from './mcu-chip-index.js';
 import { BOARD_PARTS, INSTRUMENTS } from './circuit-boards.js';
 import { SHIELDS } from './circuit-shields.js';
@@ -135,10 +136,10 @@ const OTHERS = [
 ];
 
 // ------------------------------------------------------------------ the library
-export const PARTS = Object.fromEntries([...OTHERS, ...BOARD_PARTS, ...INSTRUMENTS, ...SHIELDS, ...ICS, ...MSI, ...SEQ, ...MODEL_ICS, ...COUNTER_ICS, ...SHIFT_ICS, ...DECODER_ICS, ...MUX_ICS, ...MEMORY_ICS].map((d) => [d.type, d]));
+export const PARTS = Object.fromEntries([...OTHERS, ...BOARD_PARTS, ...INSTRUMENTS, ...SHIELDS, ...ICS, ...MSI, ...SEQ, ...MODEL_ICS, ...COUNTER_ICS, ...SHIFT_ICS, ...DECODER_ICS, ...MUX_ICS, ...MEMORY_ICS, ...SWITCH_ICS].map((d) => [d.type, d]));
 /** The order of the library (the side panel's, circuit_parts'): the parts as written, the boards (#5215), the instruments that
  *  are a System's nodes (#6433), the shields (#6321), then the ICs. */
-export const PART_ORDER = [...OTHERS, ...BOARD_PARTS, ...INSTRUMENTS, ...SHIELDS, ...ICS, ...MSI, ...SEQ, ...MODEL_ICS, ...COUNTER_ICS, ...SHIFT_ICS, ...DECODER_ICS, ...MUX_ICS, ...MEMORY_ICS].map((d) => d.type);
+export const PART_ORDER = [...OTHERS, ...BOARD_PARTS, ...INSTRUMENTS, ...SHIELDS, ...ICS, ...MSI, ...SEQ, ...MODEL_ICS, ...COUNTER_ICS, ...SHIFT_ICS, ...DECODER_ICS, ...MUX_ICS, ...MEMORY_ICS, ...SWITCH_ICS].map((d) => d.type);
 export const LED_COLORS = ['red', 'green', 'yellow', 'blue', 'white'];
 export const WIRE_COLORS = ['red', 'black', 'blue', 'green', 'yellow', 'orange', 'white', 'purple'];
 /** A clock's frequency (Hz): the live simulation's, in real time. */
