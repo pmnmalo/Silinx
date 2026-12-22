@@ -1,6 +1,6 @@
 // Test helper (not a test file): the reference the Cortex-A9 emulator's data instructions are checked against (#4690,
-// test/cortexa-isa.test.js): each instruction's operation as the ARM Architecture Reference Manual's pseudocode writes it
-// (DDI 0406C A8.8), on BigInt integers of unlimited width (UInt, SInt, the bits of a value), nothing shared with the
+// test/cortexa-isa.test.js): each instruction's operation as the ARM Architecture Reference Manual defines it
+// (DDI 0406C A8.8; not yet compared with its text line by line), on BigInt integers of unlimited width (UInt, SInt, the bits of a value), nothing shared with the
 // emulator. An instruction is f(s): s.r its registers, s.n … s.q its flags, s.ge, changed in place.
 const W = 1n << 32n;
 export const U = (x) => BigInt.asUintN(32, BigInt(x)), S = (x) => BigInt.asIntN(32, BigInt(x));

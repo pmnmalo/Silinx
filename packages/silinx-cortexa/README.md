@@ -3,7 +3,8 @@
 A Cortex-A9 emulator in JavaScript, with no dependency, the same in Node and in the browser: the compiled program run
 instruction by instruction, in the ARM state (A32). It is written for Silinx, the IDE that will run it for the programs of
 a Zynq-7000's processing system ([#4690](https://github.com/pmnmalo/Silinx/issues/4690)); no board of Silinx uses it yet.
-It is written from the ARM Architecture Reference Manual, ARMv7-A and ARMv7-R edition (DDI 0406C).
+It follows the ARM Architecture Reference Manual, ARMv7-A and ARMv7-R edition (DDI 0406C), whose sections its files name;
+it was not compared with the manual's text line by line.
 
 What it has:
 
@@ -30,6 +31,10 @@ What it does not model:
 - the second core, the Security Extensions, the interrupt controller and the private timers: a part gives `cpu.irq` and
   `cpu.fiq`.
 
+The C library of the browser edition's compiler (`@silinx/clang-arm`'s picolibc) has two routines in the Thumb state,
+`strlen` and `memchr`: a program that calls one, `printf` of a string among them, stops there. The rest of it is A32 with
+no floating-point nor NEON instruction.
+
 No program of it was compared with a real chip, and none built by GCC was tried yet.
 
 ```js
@@ -44,7 +49,7 @@ cpu.r[0];      // 6
 cpu.halted;    // { reason: 'breakpoint', pc: 8 }
 ```
 
-Its tests are in the Silinx repository (`test/cortexa-*.test.js`): each data instruction, assembled by LLVM, against the
-manual's pseudocode on unlimited integers, and C programs against the results of another computer.
+Its tests are in the Silinx repository (`test/cortexa-*.test.js`): each data instruction, assembled by LLVM, against a
+model of its definition on unlimited integers, written apart from the engine's code, and C programs against the results of another computer.
 
 Licence: MIT ([LICENSE](LICENSE)).
