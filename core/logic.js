@@ -730,6 +730,10 @@ export function outputForm(doc, o, form = formOf(doc, o)) {
   }
   return withCost(plainForm(doc, o, form), form);
 }
+/** Each output's column as its HDL and its schematic make it (a normalized table with no errors): { output: '0110…' },
+ *  its don't cares the 0 or 1 its form gives them (a column with none: itself). A virtual chip's and Try it's (#7194, #9243). */
+export const madeColumns = (doc) => Object.fromEntries(doc.outputs.map((o) => [o,
+  /[^01]/.test(doc.table[o]) ? exprColumn(outputForm(doc, o).ast, doc.inputs) : doc.table[o]]));
 const withCost = (r, form) => {
   const cost = circuitCost(r.ast);
   return { ...r, form: r.form || form, cost, what: `${r.what}, ${cost.gates} gate(s), delay ${cost.delay}` };

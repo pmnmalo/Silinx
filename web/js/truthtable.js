@@ -19,13 +19,13 @@
 //   const ed = mountTtEditor(host, { model, onChange(model), onFromModule(), linkInfo() -> { file, why } | null,
 //                                    onOpenFile(path), log(text, cls), readOnly, banner });
 //   (readOnly: a table to read, a shared project followed, #3181: tt-readonly.js; its notice, `banner`)
-//   ed.getModel(), ed.setModel(m), ed.setLink(file), ed.destroy()
+//   ed.getModel(), ed.setModel(m), ed.setLink(file), ed.destroy(); ed.tryIt(), ed.trying() (its Try it, #9243: tt-try.js)
 //   edited live (#3183, web/js/collab-drawing.js): ed.setShared({ push(model), undo(), redo(), canUndo(), canRedo() } | null)
 //   (each change pushed, Undo / Redo the shared history's), ed.applyModel(m, { mine }) (the merged table in place), ed.busy()
 // Styles: web/css/truthtable.css.
 import { esc, h, linkModel, linkSnapshot, message } from './ui.js';
 import { ttDivider } from './tt-divider.js';
-import { ICON } from './editor-icons.js';
+import { ICON, toolWide } from './editor-icons.js';
 import { setChoice, toolbarMenu } from './toolbar-menu.js';
 import {
   normalizeTable, shapeTable, analyzeOutput, parseExpr, exprColumn,
@@ -43,6 +43,7 @@ import { showExpr } from '/core/expr-notation.js';
 import { ttReadOnlyChrome, lockTt } from './tt-readonly.js';
 import { renderTtLink } from './tt-link.js';
 import { ttLook } from './tt-look.js';
+import { mountTtTry } from './tt-try.js';
 import { wireColumns } from './tt-col-menu.js';
 
 const NEXT = { 0: '1', 1: 'X', X: '0' };
@@ -70,7 +71,7 @@ function solutionPicker(r, go) {
 // tab) and the results; the commands, the expression's field, the hints and the options left out (the notes when it
 // has some).
 function ttPrintView(root, notes, name) {
-  const drop = ['.tt-toolbar', '.doc-status', '.tt-row', '.hint', '.tt-expr-err', '.tt-groups', '.tt-tab:not(.active)', '.tt-k3d-reset', '.tt-sol-btn', '.tt-show', '.tt-split'];
+  const drop = ['.tt-toolbar', '.doc-status', '.tt-row', '.hint', '.tt-expr-err', '.tt-groups', '.tt-tab:not(.active)', '.tt-k3d-reset', '.tt-sol-btn', '.tt-show', '.tt-split', '.tt-try-panel'];
   if (!notes.value.trim()) drop.push('.tt-cap-notes', '.tt-notes');
   return { title: `${tr('Truth table')} ${name}`, app: true, body: domSnapshot(root, { drop }) };
 }
@@ -161,9 +162,8 @@ export function mountTtEditor(container, opts = {}) {
   ], { title: 'Fill the table, its notation' });
   const toolbar = h('div', { class: 'tt-toolbar' },
     h('label', {}, 'Inputs:'), inIn, h('label', {}, 'Outputs:'), outIn,
-    h('span', { class: 'tt-sep' }),
-    more.el,
-    link);
+    h('span', { class: 'tt-sep' }), toolWide('sim', 'Try it', 'Try the table out: set its inputs, see its outputs and the row they come from', () => tryer.toggle(), 'tt-try try-btn'),
+    more.el, link);
 
   // ------------------------------------------------------------------ body
   const tableHost = h('div', { class: 'tt-table-host', title: 'Click an output cell to change it: 0 → 1 → X (don\'t care).' });   // (its tip, no hint line, #4747)
@@ -205,7 +205,8 @@ export function mountTtEditor(container, opts = {}) {
     h('div', { class: 'tt-caption tt-cap-results' }, 'Expressions'), results);
   const status = statusLine();   // (its inputs, outputs and rows, #2763)
   const divider = ttDivider(left);   // (the table's and the expressions' divider, #4099)
-  root.append(toolbar, h('div', { class: 'tt-body' }, left, divider, right), status.el);
+  const tryer = mountTtTry({ root, body: h('div', { class: 'tt-body' }, left, divider, right), model: () => M, log: (text, cls) => opts.log?.(text, cls), mark: () => renderTable() });
+  root.append(toolbar, tryer.main, status.el);   // (its Try it's panel below the table and its expressions, #9243)
   if (readOnly) {
     ttReadOnlyChrome({ root, toolbar, fields: [inIn, outIn, notes, exprIn], hide: [more.el, exprRow.querySelector('.tt-btn')], banner: opts.banner });
     tableHost.removeAttribute('title');   // (its cells' tip, #4747: nothing to click, #5061)
@@ -229,7 +230,7 @@ export function mountTtEditor(container, opts = {}) {
     changed();
   };
 
-  const renderTable = () => renderTtTable(tableHost, { M, out, select: o => { out = o; render(); }, cycle, readOnly });   // (a large one: its rows in view, #3939)
+  const renderTable = () => renderTtTable(tableHost, { M, out, select: o => { out = o; render(); }, cycle, readOnly, now: () => tryer.row() });   // (a large one: its rows in view, #3939)
   // its columns' headers dragged, Alt+Shift+← / → (#5863), their right-click menu (#5869): web/js/tt-col-menu.js
   wireColumns(tableHost, { readOnly, model: () => M, refuse, set: (m, o, user) => { M = m; if (o) out = o; changed(user); } });
 
@@ -360,7 +361,7 @@ export function mountTtEditor(container, opts = {}) {
     exprLbl.textContent = `${out} =`;
     if (document.activeElement !== exprIn || !exprIn.value) exprIn.value = M.exprs[out] || '';
     setChoice(notationItems, M.notation || '');   // (an undo, a merge, another table set)
-    renderTabs(); renderTable(); renderKmap(); renderResults(); renderLink(); status.set([shapeText(M)]); notes3939();
+    tryer.follow(); renderTabs(); renderTable(); renderKmap(); renderResults(); renderLink(); status.set([shapeText(M)]); notes3939();
   }
   // (its look in live sharing, #4192, #4193: the followed participant's put, the table unchanged)
   const look = ttLook(() => ({ out, groups, qm: qmKind, map: mapShown, steps: qmSteps, outputs: M.outputs }), v => { out = v.out; kindsOf = v.out; groups = v.groups; qmKind = v.qm; mapShown = v.map; qmSteps = v.steps; render(); });
@@ -385,7 +386,7 @@ export function mountTtEditor(container, opts = {}) {
     refreshLink: () => renderLink(),
     select(o) { if (M.outputs.includes(o)) { out = o; render(); } },
     sharedSelection: look.shared, setLook: look.set,   // (live sharing, #4192, #4193: tt-look.js)
-    handwritten, handwrittenTable, printView: () => ttPrintView(root, notes, M.name),   // (#1510)
-    destroy() { destroyed = true; offNotation(); more.close(); container.replaceChildren(); },
+    ...tryer.api, handwritten, handwrittenTable, printView: () => ttPrintView(root, notes, M.name),   // (#1510)
+    destroy() { destroyed = true; offNotation(); tryer.destroy(); more.close(); container.replaceChildren(); },
   };
 }

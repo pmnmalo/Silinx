@@ -1,7 +1,7 @@
 // The Try it a shared project's owner has open, as its followers follow it (#4244; core/collab-activity.js): the channel
-// `try`, by document (a state diagram's `fsm:<path>`, an ASM chart's, a Petri net's, a schematic's, a Boolean algebra's
+// `try`, by document (a state diagram's `fsm:<path>`, an ASM chart's, a Petri net's, a Boolean algebra's, a schematic's, a Boolean algebra's
 // or a circuit's generated schematic's, a module's RTL schematic's, a circuit's): a document there has its Try it open, one not there has it closed.
-// Each one's value is its editor's (web/js/collab-try.js): a state diagram's, an ASM chart's and a Petri net's Try it as
+// Each one's value is its editor's (web/js/collab-try.js): a state diagram's, an ASM chart's, a Petri net's and a Boolean algebra's Try it as
 // its state (`snap`: the present state, the inputs, the cycle, the trace, the marking…); a schematic's and a circuit's
 // as the steps taken since it started (`ops`, from its inputs' values then, `base`), which the follower's own
 // simulation replays (it is deterministic); and, for everyone, what it shows in words (`sum`: the state, the inputs, the
@@ -12,8 +12,8 @@
 
 /** The limits: the documents, a value's depth, an object's keys, an array's items, a string's length, the steps kept. */
 export const TRY_LIMITS = Object.freeze({ docs: 8, depth: 6, keys: 512, items: 512, string: 1024, ops: 500 });
-const TRY_KINDS = Object.freeze(['fsm', 'asm', 'pn', 'sch', 'circ', 'bench']);
-const DOC_RE = /^(fsm|asm|pn|sch|ttsch|circsch|circ|rtl):[^\0]{1,512}$/;
+const TRY_KINDS = Object.freeze(['fsm', 'asm', 'pn', 'tt', 'sch', 'circ', 'bench']);
+const DOC_RE = /^(fsm|asm|pn|tt|sch|ttsch|circsch|circ|rtl):[^\0]{1,512}$/;
 const BIG_RE = /^-?\d{1,400}$/;
 const KEY_RE = /^[^\0]{1,256}$/;
 
@@ -134,7 +134,7 @@ export function replayPlan(applied, o) {
   return { restart: false, ops, run: o.run, n: o.n, last: o.ops.at(-1) ?? null };
 }
 
-const KIND_NAMES = { fsm: 'state diagram', asm: 'ASM chart', pn: 'Petri net', sch: 'schematic', circ: 'circuit' };
+const KIND_NAMES = { fsm: 'state diagram', asm: 'ASM chart', pn: 'Petri net', tt: 'Boolean algebra', sch: 'schematic', circ: 'circuit' };
 const RATE_NAMES = { 1: 'real time', max: 'its maximum speed' };
 const rateName = s => RATE_NAMES[s] ?? (s.startsWith('hz:') ? `${s.slice(3)} Hz` : `${s} of real time`);
 /** The owner's Try it in words (the MCP's follow_project). */

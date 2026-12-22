@@ -97,7 +97,7 @@ answer here.
 - **Try it** (#3924, #4067, #5194, #8138): a drawing is tried out by its toolbar's **Try it** (not Simulate: Simulate is
   the project's test bench, the Design pane's), in every drawing editor; a processor's program by its editor's Try it.
   Its panel has one shape and one behaviour in every editor and viewer that has it (the schematic, the circuit and the
-  bench, the state diagram, the ASM chart, the Petri net, the part, a register map (#8654), a processor's program: `web/js/try-panel.js`,
+  bench, the state diagram, the ASM chart, the Petri net, the part, a register map (#8654), a Boolean algebra (#9243), a processor's program: `web/js/try-panel.js`,
   `web/css/try-panel.css`; `test/ui/try-panel.test.js`), the maintainer's rules (2026-12-12):
   1. Starting Try it collapses the editor's side panels (parts, symbols, properties…). A panel of use while it runs (the
      schematic's and the circuit's Properties; the ASM chart's and the Petri net's, which edit them while they run)
@@ -130,6 +130,10 @@ answer here.
      the field, ↑ / ↓ adding / subtracting 1, one that does not fit refused (the field red, the input as it was); a
      bidirectional bus released by `Z` or an empty field. A processor's program's routine takes its arguments by Call…,
      not here.
+
+  A Boolean algebra's (a truth table's, #9243) shows its inputs, its outputs and the row they come from, marked in the
+  table; the outputs the table leaves free in that row (X) are named under **Don't cares**, their value the one their
+  expression gives. The table stays editable while it runs, its outputs following each change.
 
   The state diagram's Tables and the Petri net's Analysis share that panel, plain (not green), titled with their name.
   The console's messages and the MCP tool keep the process's name (Try it).

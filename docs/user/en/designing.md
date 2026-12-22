@@ -61,6 +61,7 @@ from a simulation.
 
 A truth table, or expressions, become a circuit: the Karnaugh map, Quine-McCluskey with its steps, the canonical
 forms, and the circuit each gives (its gates and delay). An expression can even be written by hand, with a pen.
+**Try it**, in its toolbar, sets the inputs by hand and shows the outputs, the row they come from marked in the table.
 
 ## Circuits, Petri nets and C
 

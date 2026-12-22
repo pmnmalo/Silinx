@@ -10,7 +10,7 @@ import * as V from './values.js';
 import { modulePart } from './circuit-modules.js';
 import { normalizeFsm, fsmErrors, stepFsm, validateFsm } from './fsm.js';
 import { prepareAsmSim, asmSimReset, asmSimEval, asmSimStep, asmResetActive } from './asm-sim.js';
-import { normalizeTable, validateTable, outputForm, exprColumn } from './logic.js';
+import { normalizeTable, validateTable, madeColumns } from './logic.js';
 import { normalizePetri, petriErrors, initialMarking, clockStep, outputsOf } from './petri.js';
 import { schChipModel, schContext } from './sch-chip.js';
 
@@ -245,7 +245,7 @@ export function tableChipModel(model) {
   const err = validateTable(doc).find((x) => x.severity === 'error');
   if (err) return { reason: err.message };
   let cols;
-  try { cols = Object.fromEntries(doc.outputs.map((o) => [o, exprColumn(outputForm(doc, o).ast, doc.inputs)])); } catch (e) { return { reason: e.message }; }
+  try { cols = madeColumns(doc); } catch (e) { return { reason: e.message }; }
   const n = doc.inputs.length;
   return {
     run(inputs) {

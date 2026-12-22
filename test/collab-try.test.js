@@ -186,3 +186,11 @@ test('#8478 the bench\'s Try it: its run, rate and inputs as set sent and taken 
   assert.deepEqual(tryLines({ docs: { 'circ:b.circ.json': { ...run, running: false, boards: {} } } }), ['Their Try it of the bench b.circ.json: paused, 0 of 0 switches and buttons set on.']);
   assert.deepEqual(tryLines({ docs: { 'circ:b.circ.json': { ...run, speed: 'hz:1000' } } }), ['Their Try it of the bench b.circ.json: running at 1000 Hz, 1 of 2 switches and buttons set on.']);
 });
+
+test('#9243 a Boolean algebra\'s Try it: sent, taken and said', () => {
+  const st = { kind: 'tt', sum: { state: 'row 3', steps: 2, inputs: { a: '1', b: '1' }, outputs: { f: '1' } }, snap: { inputs: { a: 1, b: 1 }, steps: 2 } };
+  const v = tryActivity([['tt:src/t.bool.json', st], ['tt:src/u.tt.json', null]]);
+  assert.deepEqual(v, { docs: { 'tt:src/t.bool.json': st } });
+  assert.deepEqual(followedTry(v), { docs: { 'tt:src/t.bool.json': st } });
+  assert.deepEqual(tryLines(v), ['Their Try it of the Boolean algebra src/t.bool.json: state row 3; 2 step(s); inputs a = 1, b = 1; outputs f = 1.']);
+});

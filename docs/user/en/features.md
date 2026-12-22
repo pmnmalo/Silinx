@@ -241,7 +241,8 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   reason in the editor banners).
   Its schematic is always drawn from it, in that logic (AND / OR / NOT gates, XOR / XNOR gates,
   NAND or NOR gates only): the *Schematic* badge of the table's row in the Design pane opens it
-  (read-only, redrawn whenever the table changes). *Algebra from Module…*, in the toolbar's menu (⋮), fills the table with the table of any combinational module
+  (read-only, redrawn whenever the table changes). *Try it*, in the toolbar, tries the table in its editor: its inputs set
+  by hand, its outputs, the row they come from marked, the table editable meanwhile (#9243). *Algebra from Module…*, in the toolbar's menu (⋮), fills the table with the table of any combinational module
   of up to 16 input bits (#3939).
 - **Boolean Algebra Wizard** (*Add Source ▸ Boolean Algebra ▸ Wizard >*): the names of the inputs (1–16) and of the
   outputs, or an expression (`F = A·B' + C`) whose variables are the inputs and whose name the output, its column

@@ -10,7 +10,14 @@
 .tt-link .gen-banner { margin-left: 6px; padding: 1px 8px; background: #fff4ce; border: 1px solid #e6d690; border-radius: 3px; color: #5a4a00; }
 .tt-link .gen-banner.out-of-sync { background: #fdecea; border-color: #e0a0a0; color: #900; }
 .tt-link .gen-banner a { color: #0645ad; cursor: pointer; text-decoration: underline; }
-.tt-body { flex: 1; display: flex; min-height: 0; }
+.tt-main { flex: 1; }   /* (the table and its expressions, Try it's panel below: try-panel.css's .try-host) */
+.tt-body { flex: 1; display: flex; min-width: 0; min-height: 0; }
+/* Try it (#9243, web/js/tt-try.js): its button as the drawing editors' (asm-editor.css), the row its inputs give */
+.tt-toolbar .tt-try { height: 22px; display: inline-flex; align-items: center; gap: 3px; padding: 0 6px 0 4px; border: 1px solid transparent; border-radius: 2px; background: none; color: inherit; font: inherit; }
+.tt-toolbar .tt-try svg { width: 16px; height: 16px; flex: none; }
+.tt-toolbar .tt-try:hover { border-color: #a8c8eb; background: linear-gradient(#f3f8fd, #d5e6f8); }
+.tt-toolbar .tt-try.active { border-color: #3c7fb1; background: linear-gradient(#c4e5f6, #98d1ef); }
+.tt-table tr.tt-now > td, .tt-table tr.tt-now > td.tt-cell.sel { background: var(--try-it-bar); }
 .tt-left { flex: 0 0 auto; max-width: 48%; min-width: 0; overflow: auto; padding: 8px; border-right: 1px solid var(--border-light, #ccc); display: flex; flex-direction: column; gap: 4px; }
 .tt-right { flex: 1; min-width: 0; overflow: auto; padding: 8px 12px; }
 /* the divider between the table and the expressions (#4099): dragged, the table's column its width, the expressions at
