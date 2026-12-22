@@ -35,9 +35,9 @@ test('the voltages of the I/O standards', () => {
 
 test('what each format writes of a pin', () => {
   assert.deepEqual(Object.keys(PIN_ATTRS), ['ucf', 'xdc', 'pcf', 'lpf', 'cst', 'ccf', 'qsf', 'pdc']);
-  // (the Lattice Nexus's PDC, #9212: nextpnr-nexus's I/O types, its DRIVE and SLEWRATE)
+  // (the Lattice Nexus's PDC, #9212: nextpnr-nexus's I/O types, its SLEWRATE; no DRIVE, which it does not write, #9401)
   assert.deepEqual([pinAttrsOf({ part: 'lifcl-40' }).drive, pinAttrsOf({ part: 'lfd2nx-40' }).slew, pinAttrsOf({ part: 'lifcl-17' }).iostandard.slice(0, 2)],
-    [['2', '4', '8', '12', '16', '24'], ['slow', 'med', 'fast'], ['LVCMOS33', 'LVCMOS25']]);
+    [null, ['slow', 'med', 'fast'], ['LVCMOS33', 'LVCMOS25']]);
   // (the Intel families' QSF, #5376: the family's I/O standards, a weak pull-up only)
   assert.deepEqual(pinAttrsOf({ part: '5ceba4' }), { iostandard: 'family', drive: null, slew: null, pull: ['up'], clock: true });
   assert.deepEqual(pinAttrsOf({ part: 'ice40up5k' }), { iostandard: null, drive: null, slew: null, pull: ['up'], clock: true });

@@ -51,8 +51,8 @@ export function words(text) {
 function portsOf(w) {
   if (w?.kind !== '[') return null;
   const [cmd, ...args] = words(w.text);
-  if (cmd?.text !== 'get_ports') return null;
-  return args.filter(a => !a.text.startsWith('-')).flatMap(a => (a.kind === '{' ? a.text.trim().split(/\s+/) : [a.text])).filter(Boolean);
+  if (cmd?.text !== 'get_ports' || args.some(a => a.text.startsWith('-') && a.text !== '-quiet')) return null;   // (-regexp, -filter: Vivado's own)
+  return args.filter(a => a.text !== '-quiet').flatMap(a => (a.kind === '{' ? a.text.trim().split(/\s+/) : [a.text])).filter(Boolean);
 }
 
 // a property of a port, in the model's terms
@@ -88,8 +88,10 @@ function command(m, ws, fail) {
       if (kv.length % 2) fail('set_property -dict: a property without its value');
       const attrs = {};
       const pairs = Array.from({ length: kv.length / 2 }, (_, k) => [kv[2 * k], kv[2 * k + 1]]);
-      if (!pairs.every(([k, v]) => portProperty(attrs, k, v, fail))) return false;
-      for (const net of objects) setPort(m, net, attrs);
+      // (a property the model has not is kept as a command of its own: the others, the pin among them, are read, #9400)
+      const unknown = pairs.filter(([k, v]) => !portProperty(attrs, k, v, fail));
+      if (Object.keys(attrs).length) for (const net of objects) setPort(m, net, attrs);
+      if (unknown.length) m.other.push(`set_property -dict { ${unknown.flat().map(w => (/[\s{}[\]"]/.test(w) || !w ? `{${w}}` : w)).join(' ')} } [${args[2].text}]`);
       return true;
     }
     if (args.length !== 3) fail('set_property needs a property, its value and its objects');
@@ -132,11 +134,23 @@ function setPort(m, net, attrs) {
   setByName(m.assignments, n, { ...byName(m.assignments, n), ...attrs });
 }
 
+// a text's lines, one that ends in a backslash with the next, Tcl's way (#9400; a comment's too): [{ raw, line: its first's number }]
+function continued(text) {
+  const out = [];
+  let open = false;
+  String(text).split(/\r?\n/).forEach((l, i) => {
+    const more = /(^|[^\\])(\\\\)*\\$/.test(l), raw = more ? l.slice(0, -1) : l;
+    if (open) out.at(-1).raw += ` ${raw.trimStart()}`; else out.push({ raw, line: i + 1 });
+    open = more;
+  });
+  return out;
+}
+
 /** The model of an XDC text: { assignments, netStatements, clocks, config, other }. Throws 'line N: …' where Vivado would stop. */
 export function readXdc(text) {
   const m = { assignments: {}, netStatements: [], clocks: [], config: {}, other: [] };
-  String(text).split(/\r?\n/).forEach((raw, i) => {
-    const fail = msg => { throw new Error(`line ${i + 1}: ${msg}`); };
+  for (const { raw, line } of continued(text)) {
+    const fail = msg => { throw new Error(`line ${line}: ${msg}`); };
     // (a '#' starts a comment at a command's start: after a ';' too)
     for (const part of raw.split(';')) {
       const cmd = part.trim();
@@ -146,9 +160,9 @@ export function readXdc(text) {
       }
       try {
         if (!command(m, words(cmd), fail)) m.other.push(cmd);
-      } catch (e) { throw /^line \d+: /.test(e.message) ? e : new Error(`line ${i + 1}: ${e.message}`); }
+      } catch (e) { throw /^line \d+: /.test(e.message) ? e : new Error(`line ${line}: ${e.message}`); }
     }
-  });
+  }
   return m;
 }
 

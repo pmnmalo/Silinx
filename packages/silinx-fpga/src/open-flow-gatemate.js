@@ -10,7 +10,7 @@
 // assigned word"). Slow: pong in about 12 minutes (#2431).
 import { scriptSynthesis } from './synth-script.js';
 import { CCF } from './ccf.js';
-import { portBits, bitConstraints } from './nextpnr-ports.js';
+import { portBits, bitConstraints, portClocks } from './nextpnr-ports.js';
 import { mountNextpnrTiming, nextpnrClocks, clockLine, clocksMet } from './nextpnr-timing.js';
 import { GATEMATE_PARTS, GATEMATE_STEPS } from './open-flow-steps.js';
 export { GATEMATE_PARTS, GATEMATE_STEPS };
@@ -69,7 +69,9 @@ function mountGatemate(ctx) {
     const pins = ccf?.assignments || {};
     const free = bits.map(b => b.name).filter(p => !pins[p]?.loc);
     for (const p of free) log(`WARNING:Place - the port ${p} has no pin (Loc in the CCF): nextpnr places it anywhere.`);
-    const sdc = gatemateSdc(ccf?.clocks || []);
+    const asked = portClocks(ccf?.clocks || [], bits, io.ucfName || 'the CCF');
+    for (const w of asked.warnings) log(`WARNING:Place - ${w}`);
+    const sdc = gatemateSdc(asked.clocks);
     const seed0 = spec.seed || 1;
     const args = seed => ['--device', part.device, '--json', 'netlist.json', '--vopt', 'out=routed.cfg', '--write', 'routed.json', '--report', 'report.json',
       '--seed', String(seed), '--timing-allow-fail', ...(ccf ? ['--vopt', 'ccf=design.ccf'] : []), ...(free.length ? ['--vopt', 'allow-unconstrained'] : []),
