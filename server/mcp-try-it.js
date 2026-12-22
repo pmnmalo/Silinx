@@ -8,6 +8,7 @@
 // bench's Try it on its drawing runs it whole, its devices too, #7785: web/js/circuit-try-bench.js), every device the
 // Try it Properties tick. A register map (`file` a .regs.json, #8654): its transactions stepped (server/mcp-try-regmap.js).
 // A part package (`file`, .silinx-part.json) run alone, as its editor's Try it (#8643).
+// A truth table or a Boolean algebra, a Petri net, an HDL module's RTL schematic (#9243): server/mcp-try-model.js.
 import { toolError, PROJECT, STR } from './mcp-util.js';
 import * as P from './projects.js';
 import { MAX_CYCLES, tryDrawing } from './mcp-simulate-drawing.js';
@@ -20,14 +21,17 @@ import { BENCH_PATH, benchFileOf, isNodePart } from '../core/bench-doc.js';
 import { partDef } from '../core/circuit-parts.js';
 import { MODEL_NAMES, nodeModels } from '../core/bench-models.js';
 import { bareChipRefusal } from '../core/project-bench-model.js';
+import { hdlLangOf } from '../core/file-kinds.js';
 
 // a drawing's file (its Try it steps it), else a program's (a routine called)
-const DRAWING = /\.(asm|fsm|sch|circ|regs)\.json$/i;
+const DRAWING = /\.(asm|fsm|sch|circ|regs|tt|bool|pn)\.json$/i;
+const TABLE = /\.(tt|bool)\.json$/i, PETRI = /\.pn\.json$/i;
 const PROGRAM = /\.(asm|s|S|c|ino|cpp|cc|cxx|py)$/;
 // the parameters of each target, those of another refused
 // the kinds of node that are devices, run on their boards
 const DEVICE_KINDS = ['fpga', 'mcu'];
 const OWN = {
+  'HDL module': ['cycles', 'module'],
   drawing: ['cycles', 'ngspice', 'transactions'],
   program: ['routine', 'arguments', 'registers', 'max_cycles', 'max_ms'],
   board: ['controls', 'type', 'time_ns', 'pause', 'debug', 'model', 'vga_image', 'engines', 'timing', 'watch', 'scopes'],
@@ -133,10 +137,11 @@ async function benchFile(name, file) {
 export const TRY_IT_TOOLS = [
   {
     name: 'try_it', title: 'Try it',
-    description: 'The interface\'s Try it. file: a drawing stepped (an ASM chart or state diagram: per cycle its state, outputs, path; a schematic\'s inputs set: its outputs; a circuit\'s steps: LEDs, probes, meters; a register map\'s transactions), or a program\'s routine or function called (its result, what it changed, its cycles). device: a device on its board, controls set at their times: what its board shows, its links\' bytes, terminals. bench (or its file): every device (Try it Properties). An FPGA board: LEDs, digits, LCD, serial, VGA.',
+    description: 'The interface\'s Try it. file: a drawing stepped (an ASM chart or state diagram: per cycle its state, outputs, path; a Petri net: what fires, its marking; a truth table\'s or a schematic\'s inputs set: its outputs; an HDL module as its RTL schematic; a circuit\'s steps: LEDs, probes, meters; a register map\'s transactions), or a program\'s routine or function called (its result, what it changed, its cycles). device: a device on its board, controls set at their times: what its board shows, its links\' bytes, terminals. bench (or its file): every device (Try it Properties). An FPGA board: LEDs, digits, LCD, serial, VGA.',
     inputSchema: { type: 'object', properties: {
       project: PROJECT,
-      file: STR('A drawing (.asm/.fsm/.sch/.circ/.regs.json), a part (.silinx-part.json) or a program (.asm, .s, .c, .ino, .cpp, .py).'),
+      file: STR('A drawing (.asm/.fsm/.pn/.bool/.tt/.sch/.circ/.regs.json), a part (.silinx-part.json), an HDL source (.vhd, .v) or a program (.asm, .s, .c, .ino, .cpp, .py).'),
+      module: STR('An HDL source\'s module (default: the one named as the file, else its last).'),
       device: STR('A device (an FPGA, a microcontroller), run on its board: its label, as the bench shows it (icebreaker, uno), or its part\'s id on the bench (F1).'),
       bench: { type: ['boolean', 'string'], description: 'The whole bench (true, or its file, bench.circ.json); one with no device, its circuit stepped by cycles.' },
       cycles: { type: 'array', maxItems: MAX_CYCLES, items: { type: 'object', additionalProperties: { type: ['number', 'string', 'boolean'] } }, description: 'A drawing\'s inputs per clock cycle (a circuit: per step): { name: value }, an integer or binary digits; a circuit\'s 0 or 1, a sensor by id, after_us, an oscilloscope\'s view (OSC1.tdiv: 0.002, OSC1.on2: false, OSC1.key: v2-up).' },
@@ -166,17 +171,17 @@ export const TRY_IT_TOOLS = [
       if (targets !== 1) throw toolError('file, device or bench: what is tried, one of them');
       // (a bench with no device, #8129: its circuit stepped, as the interface's Try it runs it on its drawing)
       if (bench && targets === 1 && noDevice(await P.readProject(name))) {
-        const wrong = Object.keys(args).filter(k => OWN.program.includes(k) || OWN.board.includes(k));
+        const wrong = Object.keys(args).filter(k => k === 'module' || OWN.program.includes(k) || OWN.board.includes(k));
         if (wrong.length) throw toolError(`${wrong.join(', ')}: not a bench with no device's (its circuit is stepped: cycles)`);
         if (!args.cycles) throw toolError('cycles: the bench\'s inputs, one object per step (its bench holds no device: its circuit is stepped)');
         return tryDrawing(name, BENCH_PATH, args.cycles, { ngspice: args.ngspice });
       }
       // (the bench's file holding its devices: the whole bench, #7785)
       const asBench = file !== undefined && await benchFile(name, file);
-      const kind = device !== undefined || bench || asBench ? 'board' : DRAWING.test(file) || PART_FILE.test(file) ? 'drawing' : PROGRAM.test(file) ? 'program' : null;
-      if (!kind) throw toolError(`file: '${file}' has no Try it: a drawing (.asm.json, .fsm.json, .sch.json, .circ.json, .regs.json), a part (.silinx-part.json) or a processor's program (.asm, .s, .c, .ino, .cpp, .py)`);
-      const wrong = Object.keys(args).filter(k => Object.entries(OWN).some(([t, ks]) => t !== kind && ks.includes(k)));
-      if (wrong.length) throw toolError(`${wrong.join(', ')}: not a ${kind === 'board' ? (bench || asBench ? 'bench' : 'device') : kind}'s`);
+      const kind = device !== undefined || bench || asBench ? 'board' : DRAWING.test(file) || PART_FILE.test(file) ? 'drawing' : PROGRAM.test(file) ? 'program' : hdlLangOf(file) ? 'HDL module' : null;
+      if (!kind) throw toolError(`file: '${file}' has no Try it: a drawing (.asm.json, .fsm.json, .pn.json, .bool.json, .tt.json, .sch.json, .circ.json, .regs.json), a part (.silinx-part.json), an HDL source (.vhd, .v) or a processor's program (.asm, .s, .c, .ino, .cpp, .py)`);
+      const wrong = Object.keys(args).filter(k => !OWN[kind].includes(k) && Object.values(OWN).some(ks => ks.includes(k)));
+      if (wrong.length) throw toolError(`${wrong.join(', ')}: not ${kind === 'HDL module' ? 'an' : 'a'} ${kind === 'board' ? (bench || asBench ? 'bench' : 'device') : kind}'s`);
       if (kind === 'drawing' && /\.regs\.json$/i.test(file)) {
         if (args.cycles || args.ngspice != null) throw toolError(`${args.cycles ? 'cycles' : 'ngspice'}: not a register map's (its transactions)`);
         return (await import('./mcp-try-regmap.js')).tryRegmap(name, file, args.transactions);
@@ -186,7 +191,16 @@ export const TRY_IT_TOOLS = [
         if (!args.cycles) throw toolError('cycles: a drawing\'s inputs, one object per clock cycle (a circuit\'s per step)');
         // (a part package, its editor's Try it, #8643: its input pins' levels per step)
         if (PART_FILE.test(file)) { if (args.ngspice !== undefined) throw toolError('ngspice: a circuit\'s'); return tryPart(name, file, args.cycles); }
+        if (TABLE.test(file) || PETRI.test(file)) {
+          if (args.ngspice !== undefined) throw toolError('ngspice: a circuit\'s');
+          const M = await import('./mcp-try-model.js');
+          return (PETRI.test(file) ? M.tryPetri : M.tryTable)(name, file, args.cycles);
+        }
         return tryDrawing(name, file, args.cycles, { ngspice: args.ngspice });
+      }
+      if (kind === 'HDL module') {
+        if (!args.cycles) throw toolError('cycles: the module\'s inputs, one object per clock cycle');
+        return (await import('./mcp-try-model.js')).tryHdlModule(name, file, args.cycles, args.module);
       }
       if (kind === 'program') {
         if (!args.routine) throw toolError('routine: the label of the routine, or the name of the function, to call');

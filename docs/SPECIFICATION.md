@@ -1362,6 +1362,12 @@ The table is edited while it is tried, its outputs following, an input that keep
 errors is not tried (`Try it: <table>: it cannot be tried: correct its errors first (…)`), and one whose change leaves it
 with errors ends it. A follower of a shared project sees the owner's (docs/UI-GUIDELINES.md "Try it").
 
+The MCP's `try_it` (`server/mcp-try-model.js`, #9243) tries the same files through the same functions, its `cycles` the
+inputs of each step: a truth table or a Boolean algebra (its row, its outputs, the don't cares of that row), a Petri net's
+clock steps from its initial marking (the transitions fired, its marking, its outputs, a deadlock) and an HDL source, whose
+module is stepped as its RTL schematic (its `module`, else the one named as the file, else the file's last). One with
+errors, a package and a test bench are refused, saying why.
+
 ## Simulating everything together
 
 **Simulate Bench** (#4701) runs the bench in a document of its own (`syssim:`, #5581; a panel of the System editor

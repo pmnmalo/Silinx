@@ -11,7 +11,7 @@ import { clip, toolError, projectText } from './mcp-util.js';
 export const MAX_CYCLES = 1000;
 
 /** The cycles' inputs checked against the drawing's: { name: BigInt } per cycle (an input not given: 0, as the panel's). */
-function inputsOf(cycles, ins) {
+export function inputsOf(cycles, ins) {
   if (!Array.isArray(cycles) || !cycles.length) throw toolError('cycles: one object of inputs per clock cycle, e.g. [{ "go": 1 }, { "go": 0 }]');
   if (cycles.length > MAX_CYCLES) throw toolError(`cycles: at most ${MAX_CYCLES} cycles`);
   return cycles.map((c, k) => {
@@ -31,7 +31,7 @@ function inputsOf(cycles, ins) {
 
 const bitsText = (v, w) => (w === 1 ? String(v) : v.toString(2).padStart(w, '0'));
 // (a state diagram's output with a don't care, #4891: its bits, X, by `xBits`, core/fsm-value.js's)
-const pairs = (list, vals, xs = {}, xBits = null) => list.map((x) => `${x.name}=${xs[x.name] ? xBits(vals[x.name], xs[x.name], x.width) : bitsText(vals[x.name], x.width)}`).join(' ') || 'none';
+export const pairs = (list, vals, xs = {}, xBits = null) => list.map((x) => `${x.name}=${xs[x.name] ? xBits(vals[x.name], xs[x.name], x.width) : bitsText(vals[x.name], x.width)}`).join(' ') || 'none';
 
 async function simulateAsmFile(m, cycles, base) {
   const { prepareAsmSim, asmSimReset, asmSimStep, asmSimValue } = await import('../core/asm-sim.js');
