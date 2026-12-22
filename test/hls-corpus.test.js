@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { readConfig, designOf, HLS_MANIFEST } from '../scripts/hls-corpus-manifest.mjs';
-import { unitOf, runDesign, compareExpectations, table } from './hls-corpus/lib.mjs';
+import { unitOf, designsOf, runDesign, compareExpectations, table } from './hls-corpus/lib.mjs';
 
 test('#1597 the manifest: AMD\'s examples at a pinned commit (Apache-2.0); every design its top, files, language; its expectations for each', () => {
   const m = JSON.parse(fs.readFileSync(HLS_MANIFEST, 'utf8'));
@@ -60,4 +60,14 @@ test('#1597 a design through the stages; the differences from the expectations; 
   assert.deepEqual(compareExpectations({ acc: { ...r, latency: null } }, { acc: lat(1, 1, 1) }), [{ name: 'acc', stage: 'latency', expected: '1', got: '-' }]);
   assert.deepEqual(compareExpectations({ acc: r }, { acc: { ...r } }), []);
   assert.match(table({ designs: [design] }, { acc: r }), /^\| acc \| C \| pass \| pass \| pass \| \d+ \|  \|$/m);
+});
+
+test('the corpus in parts (--shard i/n): every design in one of them, once; with a filter, of those it keeps', () => {
+  const { designs } = JSON.parse(fs.readFileSync(HLS_MANIFEST, 'utf8'));
+  const parts = [1, 2, 3, 4].map((i) => designsOf(designs, { shard: { i, n: 4 } }));
+  assert.deepEqual(parts.flat().map((d) => d.name).sort(), designs.map((d) => d.name).sort());
+  assert.ok(parts.every((p) => Math.abs(p.length - designs.length / 4) < 1));
+  assert.deepEqual(designsOf(designs), designs);
+  const few = [{ name: 'ab' }, { name: 'c' }, { name: 'b' }, { name: 'xb' }];
+  assert.deepEqual(designsOf(few, { filter: 'b', shard: { i: 1, n: 2 } }), [few[0], few[3]]);
 });

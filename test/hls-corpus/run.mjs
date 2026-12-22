@@ -6,19 +6,21 @@
 //
 //   npm run test:hls                       every design; fails on a difference from expected.json
 //   npm run test:hls -- --filter pointer   the designs whose name has 'pointer'
+//   npm run test:hls -- --shard 1/4         the first of four parts of them, for runs in parallel
 //   npm run test:hls -- --update           the results recorded as the expectations, and the README's table
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { fetchDesignCorpus, sourceDir } from '../../scripts/fetch-design-corpus.mjs';
-import { runDesign, compareExpectations, table } from './lib.mjs';
+import { parseShard } from '../../scripts/test-shard.mjs';
+import { runDesign, compareExpectations, designsOf, table } from './lib.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const manifest = JSON.parse(fs.readFileSync(path.join(HERE, 'manifest.json'), 'utf8'));
 const EXPECTED = path.join(HERE, 'expected.json');
 const a = process.argv.slice(2);
 const filter = a.includes('--filter') ? a[a.indexOf('--filter') + 1] : '';
-const designs = manifest.designs.filter((d) => !filter || d.name.includes(filter));
+const designs = designsOf(manifest.designs, { filter, shard: a.includes('--shard') ? parseShard(a[a.indexOf('--shard') + 1]) : undefined });
 
 // the files to fetch: a design's sources, its test bench's files and the headers beside them
 const filesOf = (d) => [...d.files, ...d.tb, ...d.headers, ...(d.blackbox ? [...d.blackbox.descriptions, ...d.blackbox.files] : [])];
