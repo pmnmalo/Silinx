@@ -135,3 +135,10 @@ test('#9231 a Pico by its language: the program its Open shows, the source its t
   assert.equal(said({ ...c, firmware: 'pico/build/pico.hex' }), 'node pico: Raspberry Pi Pico, firmware pico/build/pico.hex, in C');
   assert.equal(said({ ...py, firmware: 'pico/main.py' }), 'node pico: Raspberry Pi Pico, program pico/main.py, in MicroPython');
 });
+
+test('#9231 a node that says no language: a Pico\'s MicroPython (its board\'s first, never C), its own when said, the other boards\' as before', () => {
+  const lang = (fields) => normalizeSystem({ name: 's', nodes: [{ id: 'n', kind: 'mcu', interfaces: [], ...fields }], links: [] }).nodes[0].lang;
+  assert.deepEqual(['pico', 'pico-w'].map((board) => [lang({ board }), lang({ board, runtime: 'circuitpython', firmware: 'n/code.py' }), lang({ board, lang: 'c' })]),
+    [['micropython', 'micropython', 'c'], ['micropython', 'micropython', 'c']]);
+  assert.deepEqual(['arduino-uno', 'nucleo-f401re'].map((board) => lang({ board })), ['c', 'c']);
+});

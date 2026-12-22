@@ -259,7 +259,8 @@ function normalNode(n) {
     if (Number(n.spiHz) > 0) out.spiHz = Number(n.spiHz);
   }
   else if (out.kind === 'design') out.module = n.module ?? null;
-  if (nodeLangs(out.kind).length) out.lang = baseLang(n);
+  // (none said on a board of two languages, a Pico's: the board's first, MicroPython, never C, #9231)
+  if (nodeLangs(out.kind).length) out.lang = baseLang(n?.lang == null && mcuBoard(out.board)?.langs?.length > 1 ? { ...n, lang: mcuBoard(out.board).langs[0] } : n);
   // (its board told apart by its USB id, #5489: an FPGA's or a microcontroller's)
   const usb = (out.kind === 'fpga' || out.kind === 'mcu') && normalUsb(n.usb);
   if (usb) out.usb = usb;
