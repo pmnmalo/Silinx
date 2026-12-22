@@ -61,8 +61,8 @@ test('#4687 the program\'s sources: a System node\'s ps/, a single device projec
 });
 
 test('#4687 the refusals: a board with no PS, no C in ps/, two linker scripts', () => {
-  assert.deepEqual(psProgram({ id: 'b3', kind: 'fpga', board: 'basys3' }, ['b3/ps/main.c']), { error: 'b3: its board basys3 has no processing system (a Zynq board\'s: the Zybo Z7, the Arty Z7)' });
-  assert.deepEqual(psProgram({ ...board, board: null }, ['arty_z7/ps/main.c']), { error: 'arty_z7: its board (none) has no processing system (a Zynq board\'s: the Zybo Z7, the Arty Z7)' });
+  assert.deepEqual(psProgram({ id: 'b3', kind: 'fpga', board: 'basys3' }, ['b3/ps/main.c']), { error: 'b3: its board basys3 has no processing system (a Zynq board\'s: the Zybo Z7, the Arty Z7, the PYNQ-Z1)' });
+  assert.deepEqual(psProgram({ ...board, board: null }, ['arty_z7/ps/main.c']), { error: 'arty_z7: its board (none) has no processing system (a Zynq board\'s: the Zybo Z7, the Arty Z7, the PYNQ-Z1)' });
   assert.deepEqual(psProgram(zybo, ['zybo/ps/boot.S', 'zybo/ps/a.h']), { error: 'zybo: no C in its zybo/ps/ (its PS program: a .c, Add Source\'s PS Program)' });
   assert.deepEqual(psProgram(board, []), { error: 'arty_z7: no C in its arty_z7/ps/ (its PS program: a .c, Add Source\'s PS Program)' });
   assert.deepEqual(psProgram(board, ['ps/a.h']), { error: 'arty_z7: no C in its ps/ (its PS program: a .c, Add Source\'s PS Program)' });   // (a project of before's)

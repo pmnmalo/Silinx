@@ -98,6 +98,17 @@ test('#4683 the Zybo Z7 and the Arty Z7: a .bit through their Digilent FT2232H (
   }
 });
 
+// (#4692) the PYNQ-Z1: openFPGALoader's plain FT2232H cable, the chain the Arty Z7's
+test('#4692 the PYNQ-Z1: a .bit through its FT2232H (JTAG), the PL configured past the ARM DAP', async () => {
+  const board = B('pynq-z1'), { usb, st } = ftdiJtagBoard({ device: 'xc7z020', dap: true }), c = chooser(usb), l = logOf();
+  assert.equal(usbOf(board), 'ft2232');
+  assert.deepEqual(await programUsb({ board, device: board.device, file: 'build/top.bit', data: xc7Bitstream(0x03727093), getUsb: c.getUsb, log: l.log }), { fpga: 'xc7z020' });
+  assert.equal(st.dev.done, true);
+  assert.deepEqual(c.asked, [[0x0403, [{ vendorId: 0x0403, productId: 0x6010 }]]]);
+  assert.deepEqual(l.lines.filter(x => /WARNING|ERROR/.test(x)), []);
+  assert.ok(l.lines.includes('JTAG chain: ARM_DAP → XC7Z020'), l.lines.join('\n'));
+});
+
 // (#6635) the Arty A7: its Digilent FT2232H as the Basys 3's, its -35's XC7A35T and its -100's XC7A100T configured; a .bit
 // for the other variant refused by the chain's FPGA
 test('#6635 the Arty A7: a .bit through its Digilent FT2232H (JTAG), its -35 and its -100 configured; the FTDI device asked for', async () => {

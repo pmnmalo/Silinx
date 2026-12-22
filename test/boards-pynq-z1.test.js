@@ -18,6 +18,7 @@ import { psOfBoard, psStarter, zynqBoardsSaid } from '../core/zynq-ps.js';
 import { psOpenocdScript } from '../core/zynq-ps-openocd.js';
 import { psLoadPlan } from '../core/zynq-ps-load.js';
 import { psElf } from '../core/zynq-ps-compile.js';
+import { EXAMPLES, exampleUcf } from './examples-lib.mjs';
 import { writeElf32 } from './fixtures/arm-gcc-stub/elf.mjs';
 
 const Z1 = BOARDS.find((b) => b.id === 'pynq-z1'), pins = (name) => Z1.resources.find((r) => r.name === name).pins;
@@ -46,6 +47,16 @@ test('#4692 the PYNQ-Z1: one device, the XC7Z020 of both flows; its pins PYNQ-Z1
   assert.ok(Z1.resources.every((r) => r.verified && r.iostandard === 'LVCMOS33'));
   assert.deepEqual(boardGenericValues(dev.resolveBoard('pynq-z1')), { CLK_HZ: 125_000_000, BTN_LOW: false, SW_LOW: false, LED_LOW: false });
   assert.deepEqual([Z1.programmer.preferred, Z1.programmer.tools.openFPGALoader.board, Z1.programmer.tools.openFPGALoader.webusb], ['openFPGALoader', 'pynq_z1', 'ft2232']);
+});
+
+test('#4692 every example\'s constraints on it are the Arty Z7-20\'s: the same part, so the same builds (test/arty-z7-routed*.test.js, test/open-flow-arty-z7-server.test.js)', () => {
+  const lines = (board, variant, name) => exampleUcf(name, { board, variant }).text.split('\n').filter((l) => l && !l.startsWith('#'));
+  assert.deepEqual(Z1.device, dev.resolveBoard('arty-z7', { variant: '20' }).device);
+  for (const name of EXAMPLES) {
+    const z1 = lines('pynq-z1', undefined, name);
+    assert.ok(z1.length > 0, name);
+    assert.deepEqual(z1, lines('arty-z7', '20', name), name);
+  }
 });
 
 test('#4692 its processing system the Arty Z7\'s; its OpenOCD script on the plain FT2232H\'s pins, the Arty Z7\'s on Digilent\'s', () => {

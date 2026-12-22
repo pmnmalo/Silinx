@@ -137,8 +137,29 @@ uiTest('#4684 the Arty Z7 drawn as the real board: white, its names white on bla
   noWarnings(page);
 });
 
+uiTest('#4692 the PYNQ-Z1 drawn as the real board: pink, its names white on black, LD5 and LD4 RGB LEDs over SW1 and SW0, LD3..LD0 over BTN3..BTN0', E, async (page) => {
+  await emulatorOn(page, 'pynq-z1', 'Emu-pynqz1');
+  const g = await geometry(page);
+  assert.deepEqual([g.W, g.H], [876, 604]);   // (the board's proportions)
+  assert.deepEqual((await counts(page)).slice(0, 4), [10, 2, 4, 1]);
+  // its power switch lying, by the bottom edge, left
+  assert.ok(g.power.x < g.W * 0.25 && g.power.y > g.H * 0.85 && g.power.w > 1.5 * g.power.h, JSON.stringify(g.power));
+  const cols = [3, 2, 1, 0];
+  assert.ok(leftToRight(g, ['sw1', 'sw0', 'btn3']) && ['sw1', 'sw0'].every((s) => g[s].h > 1.5 * g[s].w));
+  assert.ok(leftToRight(g, cols.map((k) => `btn${k}`)) && cols.every((k) => Math.abs(g[`led${k}`].x - g[`btn${k}`].x) < 1 && g[`led${k}`].y < g[`btn${k}`].y && g[`btn${k}`].y > g.H * 0.8));
+  await rgb(page, g, 'ld4', ['btn0', 'btn1', 'btn2']);
+  await rgb(page, g, 'ld5', ['sw1', 'sw0', 'btn3']);
+  const silk = await silkOf(page);
+  for (const t of ['LD0(R14)', 'LD3(M14)', 'BTN0(D19)', 'BTN3(L19)', 'SW0(M20)', 'SW1(M19)']) assert.ok(silk.includes(t), t);
+  const xs = await artTexts(page);
+  for (const t of ['PYNQ-Z1', 'ZYNQ', 'XC7Z020', 'DDR3', 'QSPI', 'DONE', 'CK_RST', 'SPI', 'SD CARD', 'USB REG', 'MIC', 'TX', 'RX', 'SRST']) assert.ok(t in xs, t);
+  assert.ok(['USB HOST', 'HDMI OUT', 'HDMI IN', 'PMODA', 'PMODB'].every((t, i, a) => xs[t][1] < g.H * 0.25 && (!i || xs[a[i - 1]][0] < xs[t][0])), JSON.stringify(xs));
+  assert.deepEqual(Object.keys(xs).filter((t) => MAKERS.test(t)), []);
+  noWarnings(page);
+});
+
 // each control is what is at its centre (no label, no other part over it)
-for (const board of ['zybo-z7', 'arty-z7']) {
+for (const board of ['zybo-z7', 'arty-z7', 'pynq-z1']) {
   uiTest(`#4684 the ${board}'s controls: each one is what is at its centre`, E, async (page) => {
     await emulatorOn(page, board, `Emu-aim-${board}`);
     assert.deepEqual(await unaimedControls(page, at.sel), []);
@@ -148,7 +169,7 @@ for (const board of ['zybo-z7', 'arty-z7']) {
 uiTest('#4684 the Zybo Z7 and the Arty Z7 in Portuguese: nothing of the drawing left in English, the silkscreen as on the board', E, async (page) => {
   const setLang = (l) => page.eval(async (x) => { (await import('/js/i18n.js')).setLanguage(x); }, l);
   await page.eval(TEXTS);
-  for (const board of ['zybo-z7', 'arty-z7']) {
+  for (const board of ['zybo-z7', 'arty-z7', 'pynq-z1']) {
     await emulatorOn(page, board, `Emu-pt-${board}`);
     await setLang('en');
     const en = await page.eval(() => window.__uiTexts(document.querySelector(window.__art)));

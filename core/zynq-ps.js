@@ -1,5 +1,5 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// The processing system of a Zynq board (#4686, part 2; roadmaps #4679, #5412). A Zynq board (the Zybo Z7, the Arty Z7)
+// The processing system of a Zynq board (#4686, part 2; roadmaps #4679, #5412). A Zynq board (the Zybo Z7, the Arty Z7, the PYNQ-Z1)
 // is an FPGA node, its programmable logic built as any FPGA board's (Pedro's model: no node kind of its own, as the Pico
 // is a board of the microcontrollers'), with a processing system beside it: its board's `ps` (core/boards-vivado.js),
 // set up by Silinx's own ps7_init (core/zynq-ps7.js), and its program, a C file of the node's folder's `ps/` (`ps`, the

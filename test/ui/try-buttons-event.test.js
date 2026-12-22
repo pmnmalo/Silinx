@@ -118,7 +118,7 @@ async function noWarnings(page) {
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((t) => /^(WARNING|ERROR)/.test(t))), []);
 }
 
-for (const board of ['basys2', 'nexys2', 'nexys3', 'atlys', 'mimas-v2', 'basys3', 'nexys-a7', 'zybo-z7', 'arty-z7', 'icebreaker', 'ulx3s', 'tangnano9k', 'de10-lite']) {
+for (const board of ['basys2', 'nexys2', 'nexys3', 'atlys', 'mimas-v2', 'basys3', 'nexys-a7', 'zybo-z7', 'arty-z7', 'pynq-z1', 'icebreaker', 'ulx3s', 'tangnano9k', 'de10-lite']) {
   uiTest(`#5849 #8134 Try it: the ${board}'s BTN0 on the event-driven engine: clicked and let go, back up within a second, the design's LED0 off`, E, async (page) => {
     await tryOn(page, board, `TryBtnEvent-${board}`);
     const rest = await click(page, 'a click');
