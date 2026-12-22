@@ -12,7 +12,7 @@ import { listedFiles, nodeConstraints, nodeDevice, nodeProject, nodeRefusal } fr
 import { deviceLibraryFiles, withLibraryFiles } from '../../core/library-hdl.js';
 import { nodeConstraintsPath } from '../../core/bench-constraints.js';
 import { baseLang, relInNode } from '../../core/bench-layout.js';
-import { buildRecord, buildRecordPath, fpgaSources } from '../../core/bench-plan.js';
+import { buildRecord, buildRecordPath, fpgaBuildSources } from '../../core/bench-plan.js';
 import { textHashes } from '../../core/bench-plan-read.js';
 import { iseOnlyDevice, iseOnlyMessage } from '../../core/family-profile.js';
 import { experimentalDevice, noFlowMessage, noOpenFlowMessage, openFlowDevice, vivadoDevice } from '../../packages/silinx-fpga/src/parts.js';
@@ -110,15 +110,15 @@ export async function implementOne({ name, p, paths, steps, push, signal, source
   // (its constraints file as it is, #5581; a document of before, its pins in it: a file made from them, as before)
   const file = nodeConstraintsPath(node), has = typeof p.files[file] === 'string';
   const c = has ? { path: file, own: true } : nodeConstraints(node, await ports());
-  // (what its bitstream is built from, for the build plan: its sources as they are now)
+  // (the Library's modules it lists, #7197: their files with it, at their paths)
+  const modules = node.modules?.length ? await (await import('../../core/rename-module.js')).projectModules({ readSources: async () => (srcs ||= await sources(name)) }, name) : [], listed = listedFiles(node, modules);
+  // (what its bitstream is built from, for the build plan: its sources as they are now, the Library's too, #9572)
   const built = !steps?.length || steps.includes('bitgen');
-  const from = built ? fpgaSources(paths, node.id) : [];
+  const from = built ? fpgaBuildSources(paths, node, modules) : [];
   const record = built ? buildRecord(node, from, await textHashes(from, (f) => p.files[f])) : null;
   // (the node's folder alone, #5488: its files at their paths, another node's not built with it)
   const files = Object.fromEntries(Object.entries(p.files).filter(([f]) => relInNode(f, node.id) != null));
   if (!c.own) files[c.path] = c.text;
-  // (the modules placed in it from outside its folder, #7197: their files with it, at their paths)
-  const listed = node.modules?.length ? listedFiles(node, await (await import('../../core/rename-module.js')).projectModules({ readSources: async () => (srcs ||= await sources(name)) }, name)) : { files: [], missing: [] };
   // (a Library drawing's HDL in its language and VHDL standard, #7837: core/library-hdl.js)
   const lib = await deviceLibraryFiles(p.json, node, listed.files, { paths, read: async (f) => p.files[f], modules: async () => (await import('../../core/rename-module.js')).projectModules({ readSources: async () => (srcs ||= await sources(name)) }, name) });
   for (const f of listed.files) files[f] = p.files[f];

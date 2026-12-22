@@ -15,7 +15,7 @@ import { benchFileOf } from '../core/bench-doc.js';
 import { nodeConstraints, nodeProject, nodeRefusal, listedFiles } from '../core/bench-fpga-project.js';
 import { ucfPort } from '../core/board-constraints.js';
 import { relInNode } from '../core/bench-layout.js';
-import { fpgaSources } from '../core/bench-plan.js';
+import { fpgaBuildSources } from '../core/bench-plan.js';
 import { nodeConstraintsPath } from '../core/bench-constraints.js';
 import { constraintsTexts } from './bench-constraints.js';
 import { takeBuildRecord, writeBuildRecord } from './bench-plan.js';
@@ -100,8 +100,10 @@ export async function implementOne(job, name, pj, node, steps) {
   // (its constraints file as it is, #5581; a document of before, its pins in it: a file made from them, as before)
   const file = nodeConstraintsPath(node), has = await fs.stat(P.safeJoin(P.projectDir(name), file)).then(st => st.isFile(), () => false);
   const c = has ? { path: file, own: true } : nodeConstraints(node, await portsOf(name, pj, node));
-  // (what its bitstream is built from, for the System's build plan, #5489: its sources as they are now)
-  const record = !steps?.length || steps.includes('bitgen') ? await takeBuildRecord(name, node, fpgaSources(await P.fileTree(name), node.id)) : null;
+  // (the Library's modules it lists, #7197: their files with it, at their paths)
+  const modules = node.modules?.length ? await (await import('../core/rename-module.js')).projectModules(P, name) : [], listed = listedFiles(node, modules);
+  // (what its bitstream is built from, for the System's build plan, #5489: its sources as they are now, the Library's too, #9572)
+  const record = !steps?.length || steps.includes('bitgen') ? await takeBuildRecord(name, node, fpgaBuildSources(await P.fileTree(name), node, modules)) : null;
   const dir = nodeDir(name, node.id), src = P.projectDir(name);
   await fs.rm(dir, { recursive: true, force: true });
   await fs.mkdir(dir, { recursive: true });
@@ -109,8 +111,6 @@ export async function implementOne(job, name, pj, node, steps) {
   const own = P.safeJoin(src, node.id);
   if (await fs.stat(own).then(st => st.isDirectory(), () => false)) await fs.cp(own, P.safeJoin(dir, node.id), { recursive: true });
   if (!c.own) await fs.writeFile(P.safeJoin(dir, c.path), c.text);
-  // (the modules placed in it from outside its folder, #7197: their files with it, at their paths)
-  const listed = node.modules?.length ? listedFiles(node, await (await import('../core/rename-module.js')).projectModules(P, name)) : { files: [], missing: [] };
   // (a Library drawing's HDL in its language and VHDL standard, #7837: core/library-hdl.js)
   const lib = await deviceLibraryFiles(pj, node, listed.files, { paths: await P.fileTree(name), read: f => P.readFile(name, f), modules: async () => (await import('../core/rename-module.js')).projectModules(P, name) });
   const made = new Map(lib.made.map(x => [x.replaces, x]));

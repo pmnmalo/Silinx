@@ -3108,6 +3108,8 @@ first (in the document's order), then the microcontrollers, which leave reset on
 | CircuitPython | — (runs as it is) | its `.py` files | onto its CIRCUITPY drive |
 | micro:bit (MicroPython) | microbit-hex: its `.py` files in MicroPython's firmware | its `.hex` | onto its MICROBIT drive |
 
+A device's sources are its folder's and the Library modules' it lists (#9572: an FPGA's their HDL files; a compiled
+program's and a micro:bit's their drawings): an edit of one puts every device that lists it out of date, and no other.
 Each device is **up to date**, **out of date** (a source changed, new or removed since its last build, or its board,
 variant, module, pins, firmware or language; its part's place on the bench does not count), **not built**, **given**,
 **nothing to build** or **not buildable** (said why). A device's build writes what it was built from, `built-from.json`

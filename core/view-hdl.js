@@ -13,6 +13,7 @@ import { generateTableHdl, validateTable, normalizeTable } from './logic.js';
 import { generatePetri, petriErrors, normalizePetri } from './petri.js';
 import { cToHdl } from './c-hdl.js';
 import { roleOfPath } from './file-kinds.js';
+import { VIEW_RE } from './bench-layout.js';
 import { generateCircuit } from './circuit-hdl.js';
 import { normalizeCircuit } from './circuit.js';
 import { circuitErrors } from './circuit-check.js';
@@ -22,7 +23,7 @@ import { generateRegmap } from './regmap-hdl.js';
 import { hdlOf, isSvModel } from './preferred-language.js';
 import { verilogToSystemVerilog } from './sv-writer.js';
 
-export const VIEW_RE = /\.(sch|asm|fsm|tt|bool|pn|circ|regs)\.json$/i;
+export { VIEW_RE };   // (moved: core/bench-layout.js, #9572)
 export const isView = path => VIEW_RE.test(String(path || ''));
 // a C source (Silinx HLS, #1531): its HDL made here from its top function (core/c-hdl.js), as a drawn source's
 // (C++ too, #1590: .cpp, .cc, .cxx)

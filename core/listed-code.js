@@ -6,24 +6,10 @@
 // is written beside the drawing, as the code differs per device. Isomorphic module (browser + Node).
 import { drawingC, nodeCodeOpts, isCpuLang, pyBoardOf } from './drawing-code.js';
 import { mcuBoard } from './bench-doc.js';
-import { baseLang } from './bench-layout.js';
-import { VIEW_RE } from './view-hdl.js';
+import { baseLang, listedDrawings } from './bench-layout.js';
 import { isPythonNode } from './python-build.js';
-import { inLibrary } from './bench-layout.js';
 
-// a drawing's module by its file's name (traffic.fsm.json: traffic), as a module's drawing is named
-const moduleOf = (path) => String(path).split('/').pop().replace(VIEW_RE, '');
-
-/** The drawings of the Library modules the node `node` lists (its `modules`; the Library's alone, lib/, #7428), among
- *  `files` (the project's paths): { drawings: [paths], missing: [the names of no Library drawing] }. */
-export function listedDrawings(node, files = []) {
-  const drawings = [], missing = [];
-  for (const name of node?.modules ?? []) {
-    const f = files.find((p) => VIEW_RE.test(p) && inLibrary(p) && moduleOf(p).toLowerCase() === String(name).toLowerCase());
-    if (f) { if (!drawings.includes(f)) drawings.push(f); } else missing.push(name);
-  }
-  return { drawings, missing };
-}
+export { listedDrawings };
 
 /**
  * The code of the drawings the microcontroller node `node` lists, made for its pins in its base language (`preferred`: the

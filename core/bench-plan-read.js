@@ -6,7 +6,7 @@
 //   const plan = await readPlan(sys, { files, read, built });
 //
 // Isomorphic ES module, no DOM.
-import { buildRecordPath, systemBuildPlan } from './bench-plan.js';
+import { buildRecordPath, listsLibrary, systemBuildPlan } from './bench-plan.js';
 import { constraintsPaths, withNodePins } from './bench-constraints.js';
 
 /** A text's hash as the local server's (server/bench-plan.js fileHashes: the first 16 hex digits of its SHA-256). */
@@ -23,18 +23,20 @@ export async function textHashes(files, read) {
 }
 
 /** The plan of the System `given` (its FPGA devices' pins their constraints files'): `files` the project's paths, `read(path)`
- *  a file's text (a throw: none), `built(path)` whether a build's file that is none of the project's is there (a bitstream). */
-export async function readPlan(given, { files, read, built = async () => false }) {
+ *  a file's text (a throw: none), `built(path)` whether a build's file that is none of the project's is there (a bitstream), `modules()` the
+ *  project's modules, asked for only when an FPGA device lists Library modules (#9572). */
+export async function readPlan(given, { files, read, built = async () => false, modules = async () => [] }) {
   const text = (f) => Promise.resolve().then(() => read(f)).catch(() => null);
   const cons = {};
   for (const f of constraintsPaths(given).filter((x) => files.includes(x))) cons[f] = await text(f) ?? '';
   const sys = withNodePins(given, cons).system;
-  const first = systemBuildPlan(sys, { files });
+  const mods = listsLibrary(sys) ? await modules() : [];
+  const first = systemBuildPlan(sys, { files, modules: mods });
   const records = {}, there = [];
   for (const e of first.nodes.filter((x) => x.build)) {
     const t = await text(buildRecordPath(sys.nodes.find((n) => n.id === e.id)));
     try { records[e.id] = t == null ? null : JSON.parse(t); } catch { records[e.id] = null; }
     if (e.image && !files.includes(e.image) && await built(e.image)) there.push(e.image);
   }
-  return systemBuildPlan(sys, { files, records, exists: [...files, ...there], hashes: await textHashes([...new Set(first.nodes.flatMap((e) => e.sources))], read) });
+  return systemBuildPlan(sys, { files, modules: mods, records, exists: [...files, ...there], hashes: await textHashes([...new Set(first.nodes.flatMap((e) => e.sources))], read) });
 }

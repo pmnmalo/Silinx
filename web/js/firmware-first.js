@@ -17,6 +17,7 @@ import { readPlan } from '/core/bench-plan-read.js';
 /** The browser edition's plan of the System `sys` (core/bench-plan-read.js: Program's too, #7787): its sources' hashes and
  *  each node's record read from the project; an FPGA device's bitstream this session's build, not a file of it (#7984). */
 export const pagePlan = sys => readPlan(sys, { files: filesState.diskTree || [], read: f => api.readFile(S.project.name, f),
+  modules: async () => (await import('/core/rename-module.js')).projectModules({ readSources: name => api.sources(name) }, S.project.name),
   built: img => (api.buildFile ? api.buildFile(S.project.name, img).then(b => b !== undefined, () => false) : api.readFileBytes(S.project.name, img).then(() => true, () => false)) });
 
 /**

@@ -185,6 +185,22 @@ export const LIB_SIM = 'lib/sim';
 /** Whether the project path `path` is the Library's (lib/…, as the root's folders compare: in any case). */
 export const inLibrary = (path) => /^lib\//i.test(String(path ?? ''));
 
+/** A drawing's file. */
+export const VIEW_RE = /\.(sch|asm|fsm|tt|bool|pn|circ|regs)\.json$/i;
+// a drawing's module by its file's name (traffic.fsm.json: traffic), as a module's drawing is named
+const moduleOf = (path) => String(path).split('/').pop().replace(VIEW_RE, '');
+
+/** The drawings of the Library modules the node `node` lists (its `modules`; the Library's alone, lib/, #7428), among
+ *  `files` (the project's paths): { drawings: [paths], missing: [the names of no Library drawing] }. */
+export function listedDrawings(node, files = []) {
+  const drawings = [], missing = [];
+  for (const name of node?.modules ?? []) {
+    const f = files.find((p) => VIEW_RE.test(p) && inLibrary(p) && moduleOf(p).toLowerCase() === String(name).toLowerCase());
+    if (f) { if (!drawings.includes(f)) drawings.push(f); } else missing.push(name);
+  }
+  return { drawings, missing };
+}
+
 /** Whether the project path `path` is one of the bench's own sources (#7427, #7429): the root's src/ and sim/ (a Circuit
  *  project's, which has no device, its modules). */
 export const inBench = (path) => /^(src|sim)\//i.test(String(path ?? ''));
