@@ -20,6 +20,8 @@ import { changedProcessorPart } from '../core/device-change-mcu.js';
 import { drawingsInLanguage } from '../core/drawing-sync.js';
 import { folderForTarget, renamedBenchDevice } from '../core/device-folder.js';
 import { normalizeCircuit } from '../core/circuit.js';
+import { renameNode } from '../core/bench-node.js';
+import { deleteItems } from '../core/circuit-group.js';
 import { compile, elaborate } from '../core/compile.js';
 
 let tmp;
@@ -52,8 +54,9 @@ async function shot(P, name) {
 }
 let n = 0;
 
-/** Each step of `run(name)` failing in turn, on projects `make(name)` makes. */
-async function eachStep(make, run, least) {
+/** Each step of `run(name)` failing in turn, on projects `make(name)` makes; `said`: the first one with something before it
+ *  to take back. */
+async function eachStep(make, run, least, said = 2) {
   const fresh = async () => { const name = `D${++n}`; await make(name); return name; };
   const whole = await fresh();
   const r0 = await failing(whole, 0, () => run(whole)), total = steps;
@@ -64,7 +67,7 @@ async function eachStep(make, run, least) {
     const name = await fresh(), was = await shot(SP, name), r = await failing(name, i, () => run(name));
     assert.equal(r.isError, true, `step ${i}: ${r.text}`);
     assert.deepEqual(await shot(SP, name), was, `step ${i}: as it was`);
-    if (i > 1) assert.ok(r.text.endsWith(`\n${NOTHING}`), `step ${i}: ${r.text}`);
+    if (i >= said) assert.ok(r.text.endsWith(`\n${NOTHING}`), `step ${i}: ${r.text}`);
     const again = await run(name);
     assert.equal(again.isError, false, `step ${i}, tried again: ${again.text}`);
     assert.deepEqual(Object.keys((await shot(SP, name)).files), done, `step ${i}: tried again`);
@@ -80,17 +83,31 @@ const MCP = {
   'a single device\'s board, its top\'s generics with it': [from('blinky-fpga'), change({ board: 'nexys3' }), 8],
   'a single device\'s language': [from('gates-fpga'), change({ preferred_language: 'verilog' }), 5],
 };
-for (const [what, [make, run, least]] of Object.entries(MCP)) {
-  test(`#9369 the MCP's change_device, ${what}: whichever step fails, the project as it was, said; tried again, done`, () => eachStep(make, run, least));
+// (its rename and its removal, edit_circuit's: the part of the device `label` on the bench found first)
+const edit = (label, op, more = {}) => async (project) => {
+  const p = JSON.parse(await SP.readFile(project, BENCH)).parts.find((x) => x.label === label);
+  assert.ok(p, `${label} on the bench`);
+  return call('edit_circuit', { project, path: BENCH, operations: [{ id: p.id, ...op }], ...more });
+};
+const drawn = (project) => ok('new_source', { project, type: 'fsm', name: 'seq', node: 'fpga' });
+Object.assign(MCP, {
+  'a node renamed, its folder and its drawing\'s link with it': [from('uart-avr', drawn), edit('fpga', { op: 'set', label: 'logic' }), 4],
+  'a single device renamed': [from('traffic-fpga'), edit('basys2', { op: 'set', label: 'lights' }), 5],
+  'a node removed, its folder kept': [from('uart-fpga-pico'), edit('fpga', { op: 'delete' }), 2],
+  'a node removed, its folder to the trash': [from('uart-fpga-pico'), edit('fpga', { op: 'delete' }, { delete_folders: true }), 3, 3],   // (its silinx.json's, deleteFile's own: its folder back by itself)
+  'a single device removed': [from('gates-fpga'), edit('basys2', { op: 'delete' }), 2],
+});
+for (const [what, [make, run, least, said]] of Object.entries(MCP)) {
+  test(`#9369 the MCP's change_device and edit_circuit, ${what}: whichever step fails, the project as it was, said; tried again, done`, () => eachStep(make, run, least, said));
 }
 test('#9369 the MCP\'s set_design_properties alone too: another board and language, each step failing', () => eachStep(from('gates-fpga'),
   (project) => call('set_design_properties', { project, board: 'nexys2', preferred_language: 'verilog', update_constraints: true }), 8));
 
 // ---- the interface's: the change's steps on each store
 const page = (ops) => ({
-  readProject: (x) => ops.project(x), fileTree: async (x) => (await ops.project(x)).fileTree, readSources: (x) => ops.sources(x),
+  readProject: (x) => ops.project(x, { asIs: true }), fileTree: async (x) => (await ops.project(x, { asIs: true })).fileTree, readSources: (x) => ops.sources(x),
   readFile: (...a) => ops.readFile(...a), readFileBytes: (...a) => ops.readFileBytes(...a), writeFile: (...a) => ops.writeFile(...a), deleteFile: (...a) => ops.deleteFile(...a), renameFile: (...a) => ops.renameFile(...a),
-  updateProject: async (x, fn) => { const pj = await ops.project(x); delete pj.fileTree; return ops.saveProject(x, fn(pj) || pj); },
+  updateProject: async (x, fn) => { const pj = await ops.project(x, { asIs: true }); delete pj.fileTree; return ops.saveProject(x, fn(pj) || pj); },
 });
 const serverOps = () => ({
   project: async (x) => ({ ...await SP.readProject(x), fileTree: await SP.fileTree(x) }), sources: SP.readSources, readFile: SP.readFile, readFileBytes: SP.readFileBytes,
@@ -153,6 +170,19 @@ const UI = {
     await A.changeSingle(P, name, m, p, r, hooks(P, name));
   }, null, 6],
 };
+Object.assign(UI, {
+  'a node renamed': ['uart-avr', async (P, name) => {
+    await applyNodeFolders(name, { renames: [{ from: 'fpga', to: 'logic' }], removed: [] }, { P });
+    const m = await benchOf(P, name), r = renameNode(m, m.parts.find((x) => x.label === 'fpga').id, 'logic');
+    assert.ok(!r.error, r.error);
+    await P.writeFile(name, BENCH, JSON.stringify(r.model, null, 2));
+  }, drawn, 3],
+  'a node removed': ['uart-fpga-pico', async (P, name) => {
+    const m = await benchOf(P, name), r = deleteItems(m, [m.parts.find((x) => x.label === 'fpga').id]);
+    await P.writeFile(name, BENCH, JSON.stringify(r.model, null, 2));
+    await applyNodeFolders(name, { renames: [], removed: ['fpga'] }, { P });
+  }, null, 2],
+});
 const WRITES = ['writeFile', 'deleteFile', 'renameFile', 'saveProject'];
 // the two ways: one store's command, and the interface's history
 const WAYS = {
@@ -240,4 +270,19 @@ test('#9369 delete_file whose silinx.json cannot be written: the file back in it
   const was = await shot(SP, name), file = Object.keys(was.files).find((f) => /\.vhd$/.test(f));
   await assert.rejects(failing(name, 2, () => SP.deleteFile(name, file, { trash: true })), /no space left/);
   assert.deepEqual(await shot(SP, name), was);
+});
+
+for (const kind of ['workspace folder', 'browser storage']) test(`#9369 ${kind}: a project read in the middle of a command (asIs) is not migrated, its files where the command left them; opened, it is`, async () => {
+  const { name, ops } = await copied(kind, 'traffic-fpga');
+  await ops.trustProject(name);   // (one from outside is opened as it is)
+  await ops.project(name);
+  // (the device's folder renamed and its constraints' path, its part's name not yet: a project of before to the opening, its files
+  // outside its device's folder)
+  await ops.renameFile(name, 'basys2', 'lights');
+  const m = JSON.parse(await ops.readFile(name, BENCH));
+  m.parts.find((p) => p.label === 'basys2').constraints = 'lights/constraints/top.ucf';
+  await ops.writeFile(name, BENCH, JSON.stringify(m, null, 2));
+  const as = (await ops.project(name, { asIs: true })).fileTree;
+  assert.ok(as.includes('lights/src/top.vhd') && !as.some((f) => f.startsWith('basys2/')), as.join(' '));
+  assert.ok((await ops.project(name)).fileTree.includes('basys2/lights/src/top.vhd'));
 });

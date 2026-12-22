@@ -10,6 +10,8 @@ import { api } from './api.js';
 import { appLog, commandError } from './console.js';
 import { filesState } from './state-files.js';
 import { systemOnBench } from '/core/project-devices.js';
+import { pageStore } from './page-store.js';
+import { allOrNothing } from '/core/take-back.js';
 
 /** The single device's part `part` (its label its folder's) renamed `to`, its folder with it; the bench opened again on it. */
 export async function renameSingleDevice(part, to) {
@@ -23,12 +25,22 @@ export async function renameSingleDevice(part, to) {
   if (doc) { if (!await flushDoc(doc)) return; doc.dirty = false; await closeDoc(doc); }
   const had = await api.readFile(name, BENCH_PATH), m = JSON.parse(had);
   m.parts = m.parts.map((p) => (p.id === part.id ? renamedDevicePart(p, r.from, r.to) : p));
-  await api.writeFile(name, BENCH_PATH, JSON.stringify(m, null, 2));
   const { moveFolder } = await import('./files-page.js');
   // (a processor board's with no file yet: it may have no folder to move; an FPGA's, empty too, has one)
-  if (systemOnBench(S.project) && !(filesState.fileTree || []).some((f) => f.startsWith(`${r.from}/`))) await (await import('./project.js')).reloadProject();
-  else if (!await moveFolder(r.from, r.to)) { await api.writeFile(name, BENCH_PATH, had); return; }
-  appLog(`The device ${r.from} renamed ${r.to}, its folder with it.`, 'ok');
+  const folder = !systemOnBench(S.project) || (filesState.fileTree || []).some((f) => f.startsWith(`${r.from}/`));
+  // (whole or not at all, #9369: the folder taken back by moveFolder, the bench here)
+  try {
+    await allOrNothing(pageStore(), name, async (P) => {
+      await P.writeFile(name, BENCH_PATH, JSON.stringify(m, null, 2));
+      if (folder) await moveFolder(r.from, r.to, { whole: true });
+    });
+    if (!folder) await (await import('./project.js')).reloadProject();
+    appLog(`The device ${r.from} renamed ${r.to}, its folder with it.`, 'ok');
+  } catch (e) {
+    commandError('Rename', e.message);
+    if (S.project?.name === name) await (await import('./project.js')).reloadProject();
+  }
+  if (S.project?.name !== name) return;
   const { openCircuit } = await import('./drawings.js');
   await openCircuit(BENCH_PATH);
   findDoc(`circ:${BENCH_PATH}`)?.circuitEditor?.select({ id: part.id });

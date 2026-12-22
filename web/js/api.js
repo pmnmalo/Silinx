@@ -103,8 +103,9 @@ const saves = revisionedSaves(async (name, body, etag) => {
   const r = await req('PUT', `/api/projects/${enc(name)}`, body, { tagged: true, headers: etag ? { 'If-Match': etag } : {} });
   return { saved: r.body, etag: r.etag };
 });
-async function readProject(name) {
-  const { body, etag } = await req('GET', `/api/projects/${enc(name)}`, undefined, { tagged: true });
+// (asIs: read in the middle of a command, never migrated as an opening is, #9369)
+async function readProject(name, { asIs = false } = {}) {
+  const { body, etag } = await req('GET', `/api/projects/${enc(name)}${asIs ? '?asis=1' : ''}`, undefined, { tagged: true });
   saves.read(name, etag, body);
   return body;
 }

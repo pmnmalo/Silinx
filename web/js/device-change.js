@@ -66,12 +66,13 @@ export async function folderWithBoard(before, { whole = false } = {}) {
   const { folderForTarget, folderMovedLine, renamedBenchDevice, renamedBenchPaths } = await import('/core/device-folder.js');
   const move = folderForTarget(before, S.project, filesState.fileTree || []);
   if (!move) return false;
+  const name = S.project.name;
   // (its bench's device named as its folder first: the project read again as the folder moves finds them together)
-  const had = (filesState.fileTree || []).includes('bench.circ.json') ? await api.readFile(S.project.name, 'bench.circ.json') : null;
+  const had = (filesState.fileTree || []).includes('bench.circ.json') ? await api.readFile(name, 'bench.circ.json') : null;
   // (a folder only named, nothing in it: its part's paths renamed, nothing moved, #7925 A3)
   const bench = had == null ? null : (move.empty ? renamedBenchPaths : renamedBenchDevice)(had, move.from, move.to);
-  if (bench) await api.writeFile(S.project.name, 'bench.circ.json', bench);
-  if (!move.empty && !await moveFolder(move.from, move.to, { whole })) { if (bench) await api.writeFile(S.project.name, 'bench.circ.json', had); return false; }
+  if (bench) await api.writeFile(name, 'bench.circ.json', bench);
+  if (!move.empty && !await moveFolder(move.from, move.to, { whole })) { if (bench) await api.writeFile(name, 'bench.circ.json', had); return false; }
   appLog(folderMovedLine(move, !!S.project.board), 'info');
   return true;
 }

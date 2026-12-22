@@ -184,8 +184,9 @@ function warnReservedNames() {
 
 // Reloads run one after the other, in call order: two reloads close together (e.g. Remove from
 // Project then Undo) could otherwise finish out of order and leave the older state on screen.
-export function reloadProject(render = true) {
-  const run = () => reloadProjectNow(render);
+// (asIs: a step of a command, the project read as it is, never migrated half done, #9369)
+export function reloadProject(render = true, { asIs = false } = {}) {
+  const run = () => reloadProjectNow(render, 0, asIs);
   filesState.reloadChain = (filesState.reloadChain || Promise.resolve()).then(run, run);
   return filesState.reloadChain;
 }
@@ -198,13 +199,13 @@ export async function currentProject() {
   return S.project;
 }
 
-async function reloadProjectNow(render = true, depth = 0) {
+async function reloadProjectNow(render = true, depth = 0, asIs = false) {
   if (!S.project) return null;
   // (the saves asked before it on the server first: read before, an older project would replace S.project, #2281; one
   // asked while it reads, read again, #7982: the Board Emulator's scope set back to what it was a moment before)
   const name = S.project?.name;
   let pj, asked;
-  do { asked = projectSavesCount(); await projectSaved(); pj = name ? await api.project(name) : null; } while (pj && projectSavesCount() !== asked);
+  do { asked = projectSavesCount(); await projectSaved(); pj = name ? await api.project(name, { asIs }) : null; } while (pj && projectSavesCount() !== asked);
   // (another project opened meanwhile, #7677: this reload of the one left changes nothing)
   if (!pj || S.project?.name !== name) return null;
   // the files on disk; the project ignores the ones removed from it (project.excluded, unregistered HDL)
@@ -242,9 +243,9 @@ async function reloadProjectNow(render = true, depth = 0) {
   compileProject();
   // a drawing whose base was its HDL (before #220) is made the base; a drawn source without its HDL
   // file gets it (#207): read the project again with them
-  if (depth < 2 && (await drawingsAsBase() || await adoptDrawnHdl())) return reloadProjectNow(render, depth + 1);
+  if (depth < 2 && (await drawingsAsBase() || await adoptDrawnHdl())) return reloadProjectNow(render, depth + 1, asIs);
   // (a System document of before: its FPGA nodes' pins moved into their constraints files, #5581)
-  if (depth < 2 && systemOnBench(S.project) && await (await import('./bench-constraints-ui.js')).movePinsOnOpen()) return reloadProjectNow(render, depth + 1);
+  if (depth < 2 && systemOnBench(S.project) && await (await import('./bench-constraints-ui.js')).movePinsOnOpen()) return reloadProjectNow(render, depth + 1, asIs);
   await drawnHdlClashes();
   // the open drawings show their links as they are now (one linked meanwhile, #245)
   for (const d of docsState.docs) (d.ttEditor || d.fsmEditor || d.petriEditor)?.refreshLink?.();

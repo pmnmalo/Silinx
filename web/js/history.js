@@ -102,7 +102,8 @@ export function createHistory(api, hooks) {
     if (!recorded(name)) return;
     for (const p of paths) if (!ignored(p) && !cur.files.has(p)) cur.files.set(p, await readIn(cur.tree, name, p));
   }
-  const settingsOf = async name => { const pj = await raw.project(name); delete pj.fileTree; return JSON.stringify(pj); };
+  const AS_IS = { asIs: true };   // (a command half done is never migrated, #9369)
+  const settingsOf = async name => { const pj = await raw.project(name, AS_IS); delete pj.fileTree; return JSON.stringify(pj); };
   const wrapped = {
     async writeFile(name, p, text, ...rest) {
       const e = recorded(name) ? cur : null, at = e ? await spelled(e, p) : p;
@@ -179,7 +180,7 @@ export function createHistory(api, hooks) {
   // (a command run whole, #9369: taken back when it fails, alone when it is part of another)
   const { part, takeBack } = wholeCommands({ cur: () => cur, setCur: e => { cur = e; }, applying: by => { applying += by; },
     finish: (...a) => finish(...a), undoFiles: e => apply(e, 'before'), settingsOf, undoStack, redoStack, changed: () => hooks.changed?.() });
-  const treeNow = async name => { try { return treeOf(await raw.project(name)); } catch { return null; } };
+  const treeNow = async name => { try { return treeOf(await raw.project(name, AS_IS)); } catch { return null; } };
   async function finish(e, { shown = true } = {}) {
     // what the command left: the files it touched, the settings
     const files = [], tree = e.files.size ? await treeNow(e.project) : null;
@@ -257,7 +258,7 @@ export function createHistory(api, hooks) {
   async function removeFolders(name, dirs) {
     if (!dirs?.length) return;
     let tree;
-    try { tree = (await raw.project(name))?.fileTree; } catch { return; }
+    try { tree = (await raw.project(name, AS_IS))?.fileTree; } catch { return; }
     if (!Array.isArray(tree)) return;
     for (const d of [...new Set(dirs)].sort((a, b) => b.split('/').length - a.split('/').length)) {
       const n = foldName(d);

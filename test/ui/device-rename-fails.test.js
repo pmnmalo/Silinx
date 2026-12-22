@@ -1,0 +1,157 @@
+// UI (#9369): a device renamed or removed, and a folder renamed, that fail halfway (a write refused, as on a full disk) are
+// taken back: the project's files byte for byte as they were, said in the console, tried again done. Rename Folder…'s move
+// (web/js/files-page.js moveFolder), a single device's Id, a node's Id as its bench is saved, the Design pane's Delete. And a
+// folder's rename still under way as another project is opened changes nothing of that one (#9391).
+import { before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { setupUi, uiTest, makeProject } from './harness.js';
+
+let env;
+before(async () => { env = await setupUi(); });
+after(async () => { await env?.teardown?.(); });
+const E = () => env;
+const NOTHING = 'Nothing was changed: what was done before the error was taken back.';
+const until = async (f, what) => { for (let t0 = Date.now(); Date.now() - t0 < 20000; await new Promise((r) => setTimeout(r, 50))) if (f()) return; assert.fail(`timed out waiting for ${what}`); };
+const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent));
+const settled = (page) => page.waitFor(() => window.SilinxApp.history.settled() && !window.Silinx.actions, [], { what: 'no command running' });
+// the project's files on the disk, their bytes (its hidden ones and silinx.json's own time left out)
+function files(name) {
+  const dir = path.join(env.server.workspace, name), out = {};
+  for (const e of fs.readdirSync(dir, { recursive: true, withFileTypes: true })) {
+    const f = path.relative(dir, path.join(e.parentPath, e.name));
+    if (!e.isFile() || f.split(path.sep).some((x) => x.startsWith('.'))) continue;
+    const text = fs.readFileSync(path.join(dir, f));
+    if (f === 'silinx.json') { const { modified: _m, ...pj } = JSON.parse(text); out[f] = JSON.stringify(pj); } else out[f] = text.toString('hex');
+  }
+  return out;
+}
+const same = (a, b) => JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
+// the writes whose path matches `what` refused, once the folder's rename was asked when `renamed`; `times` of them
+const refuse = (page, what, { renamed = false, times = 1 } = {}) => page.eval((w, after, n) => {
+  const real = window.fetch, re = new RegExp(w);
+  let on = !after;
+  window.__refused = 0;
+  window.__free = () => { window.fetch = real; };
+  window.fetch = (u, o) => {
+    if (!o?.method || o.method === 'GET') return real(u, o);
+    if (/\/rename$/.test(String(u))) on = true;
+    else if (on && re.test(decodeURIComponent(String(u)))) {
+      if (++window.__refused >= n) window.__free();
+      return Promise.resolve(new Response(JSON.stringify({ error: 'no space left on the disk' }), { status: 507, headers: { 'content-type': 'application/json' } }));
+    }
+    return real(u, o);
+  };
+}, what, renamed, times);
+async function open(page, name, template) {
+  page.allowErrors.push(/507/);
+  await makeProject(env, { name, template });
+  await page.openProject(name);
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
+  await page.waitFor(() => !!window.Silinx.active?.circuitEditor, [], { what: 'the bench' });
+  await settled(page);
+  return files(name);
+}
+
+uiTest('#9369 Rename Folder…, a link of a drawing refused: the folder its old name, its open file open again; another, done', E, async (page) => {
+  const was = await open(page, 'FolderBack', 'traffic-fpga');
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/top.vhd'));
+  await refuse(page, 'file\\?path=lights/', { renamed: true });
+  const move = () => page.eval(async () => (await import('/js/files-page.js')).moveFolder('basys2', 'lights'));
+  assert.equal(await move(), false);
+  assert.equal(await page.eval(() => window.__refused), 1);
+  assert.deepEqual(files('FolderBack'), was);
+  const said = await lines(page);
+  assert.ok(said.some((l) => l === 'ERROR: cannot rename folder basys2: no space left on the disk') && said.includes(NOTHING), said.join('\n'));
+  assert.ok((await page.eval(() => window.Silinx.docs.map((d) => d.path))).includes('basys2/src/top.vhd'));
+  // (a folder inside the device's: its files, their links and its open file at the new paths)
+  assert.equal(await page.eval(async () => (await import('/js/files-page.js')).moveFolder('basys2/src', 'basys2/hdl')), true);
+  const now = files('FolderBack');
+  assert.deepEqual(Object.keys(now).sort(), Object.keys(was).map((f) => f.replace('basys2/src/', 'basys2/hdl/')).sort());
+  assert.equal(JSON.parse(Buffer.from(now['basys2/hdl/traffic.fsm.json'], 'hex')).generatedFile, 'basys2/hdl/traffic.vhd');
+}, { timeout: 120000 });
+
+uiTest('#9369 a single device\'s Id, a write refused after its folder\'s rename: its bench and its folder as they were, the bench open; tried again, done', E, async (page) => {
+  const was = await open(page, 'SingleBack', 'traffic-fpga');
+  const rename = () => page.eval(async () => {
+    const p = window.Silinx.active.circuitEditor.getModel().parts.find((x) => x.label === 'basys2');
+    await (await import('/js/device-rename.js')).renameSingleDevice(p, 'lights');
+  });
+  await refuse(page, 'file\\?path=lights/', { renamed: true });
+  await rename();
+  assert.equal(await page.eval(() => window.__refused), 1);
+  assert.deepEqual(files('SingleBack'), was);
+  const said = await lines(page);
+  assert.ok(said.some((l) => /^ERROR: Rename: .*no space left on the disk$/.test(l)) && said.filter((l) => l.includes(NOTHING)).length === 1, said.join('\n'));
+  assert.equal(await page.eval(() => window.Silinx.active.circuitEditor.getModel().parts.some((x) => x.label === 'basys2')), true, 'the bench open, as it was');
+  await rename();
+  assert.ok(files('SingleBack')['lights/src/top.vhd'] && JSON.parse(Buffer.from(files('SingleBack')['bench.circ.json'], 'hex')).parts.some((p) => p.label === 'lights'));
+}, { timeout: 120000 });
+
+uiTest('#9369 a node\'s Id, its bench refused as it is saved: its folder its old name until the bench can be written, then both', E, async (page) => {
+  const was = await open(page, 'NodeBack', 'uart-avr');
+  await refuse(page, 'file\\?path=bench\\.circ\\.json', { renamed: true, times: 1000 });
+  await page.eval(async () => {
+    const ed = window.Silinx.active.circuitEditor, id = ed.getModel().parts.find((p) => p.label === 'fpga').id;
+    ed.select({ id });
+  });
+  await page.waitFor(() => !!document.querySelector('.doc:not([hidden]) .circ-selection .circ-node-in[data-prop=id]'), [], { what: 'its Id' });
+  await page.eval(() => { const el = document.querySelector('.doc:not([hidden]) .circ-selection .circ-node-in[data-prop=id]'); el.value = 'logic'; el.dispatchEvent(new Event('change', { bubbles: true })); });
+  await page.waitFor(() => window.__refused > 0, [], { what: 'the bench refused' });
+  await until(() => same(files('NodeBack'), was), 'the folder its old name');
+  await page.eval(() => window.__free());
+  await until(() => { const f = files('NodeBack'); return !Object.keys(f).some((x) => x.startsWith('fpga/')) && !!f['logic/uart.vhd'] && JSON.parse(Buffer.from(f['bench.circ.json'], 'hex')).parts.some((p) => p.label === 'logic'); }, 'both saved, on its own');
+}, { timeout: 120000 });
+
+uiTest('#9369 a device deleted, silinx.json refused: the bench and the project as they were, no Undo step; tried again, done', E, async (page) => {
+  const was = await open(page, 'DeleteBack', 'uart-avr'), undo = await page.eval(() => window.SilinxApp.history.undoLabel());
+  const remove = async () => {
+    await page.eval(async () => {
+      const ed = window.Silinx.docs.find((d) => d.id === 'circ:bench.circ.json').circuitEditor, id = ed.getModel().parts.find((p) => p.label === 'fpga').id;
+      window.__deleting = import('/js/device-remove-ui.js').then((m) => m.deleteDevices(ed, [id]));
+    });
+    await page.waitForSelector('.dlg-overlay .msg-text');
+    await page.click('.dlg-overlay button', { text: 'Delete' });
+    await page.eval(() => window.__deleting);
+    await settled(page);
+  };
+  await refuse(page, '/api/projects/DeleteBack$');
+  await remove();
+  assert.equal(await page.eval(() => window.__refused), 1);
+  assert.deepEqual(files('DeleteBack'), was);
+  const said = await lines(page);
+  assert.ok(said.includes('ERROR: Delete: no space left on the disk') && said.includes(`ERROR: Delete: ${NOTHING}`), said.join('\n'));
+  assert.equal(await page.eval(() => window.SilinxApp.history.undoLabel()), undo);
+  assert.ok(await page.eval(() => window.Silinx.project.files.some((f) => f.path === 'fpga/uart.vhd')), 'its sources in the open project');
+  await remove();
+  const now = JSON.parse(files('DeleteBack')['silinx.json']);
+  assert.ok(!now.files.some((f) => f.path.startsWith('fpga/')) && !JSON.parse(Buffer.from(files('DeleteBack')['bench.circ.json'], 'hex')).parts.some((p) => p.label === 'fpga'));
+}, { timeout: 120000 });
+
+uiTest('#9391 a folder renamed as another project is opened: its links written in its own project, nothing of the other changed', E, async (page) => {
+  for (const name of ['MoveA', 'MoveB']) {
+    await makeProject(env, { name, template: 'traffic-fpga' });
+    // (a drawing outside the folder, linked to a file in it)
+    const dir = path.join(env.server.workspace, name), d = JSON.parse(fs.readFileSync(path.join(dir, 'basys2/src/traffic.fsm.json'), 'utf8'));
+    fs.mkdirSync(path.join(dir, 'basys2/notes'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'basys2/notes/far.fsm.json'), JSON.stringify({ ...d, generatedFile: 'basys2/src/traffic.vhd' }, null, 2));
+  }
+  const link = (name) => JSON.parse(fs.readFileSync(path.join(env.server.workspace, name, 'basys2/notes/far.fsm.json'), 'utf8')).generatedFile;
+  await page.openProject('MoveA');
+  await settled(page);
+  await page.eval(async () => {
+    const real = window.fetch, gate = new Promise((r) => { window.__go = r; });
+    const asked = new Promise((r) => { window.fetch = async (u, o) => { if (/\/MoveA\/rename$/.test(String(u))) { window.fetch = real; r(); await gate; } return real(u, o); }; });
+    window.__late = (await import('/js/files-page.js')).moveFolder('basys2/src', 'basys2/hdl');
+    await asked;
+  });
+  await page.openProject('MoveB');
+  await settled(page);
+  const was = files('MoveB');
+  assert.equal(await page.eval(async () => { window.__go(); return window.__late; }), true);
+  assert.deepEqual(files('MoveB'), was);
+  assert.equal(link('MoveB'), 'basys2/src/traffic.vhd');
+  assert.equal(link('MoveA'), 'basys2/hdl/traffic.vhd');
+  assert.equal(await page.eval(() => window.Silinx.project.name), 'MoveB');
+}, { timeout: 120000 });

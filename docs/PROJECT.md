@@ -299,7 +299,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     `core/take-back.js`): the project is as it was, the error says so ("Nothing was changed: what was done before the error
     was taken back.") or names the files that could not be put back, and the command can be tried again; so with Move to ▸,
     a module given to another place, Rename Module, Implement in…, Convert to Schematic and a device's change (Change…,
-    `change_device`), its folder renamed back, and the MCP's `set_design_properties` (#9369). **Remove of a used Library module** (#8231, the maintainer's): its uses named, asked first **Make Local
+    `change_device`), its folder renamed back, its rename and its removal (its folder moved back from the trash), Rename
+    Folder…, and the MCP's `set_design_properties` and `edit_circuit` (#9369); a node renamed on the bench has its
+    folder's old name again until the bench can be saved. **Remove of a used Library module** (#8231, the maintainer's): its uses named, asked first **Make Local
     Copies** (Make Local Copy at each place that uses it: each device listing it or whose top it is, the bench for its
     chips) or **Remove** (its uses on the bench removed with it, its instances in modules then shown missing), or Cancel;
     then the question of its files (kept or deleted); the MCP's `remove_from_project` and `delete_file` `in_use` (`copy`,

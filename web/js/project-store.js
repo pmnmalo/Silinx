@@ -518,13 +518,14 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
       await create(name, migrateProject(clean), out, { bytes });
       return clone(clean);
     },
-    project: async name => {
+    project: async (name, { asIs = false } = {}) => {
       let p = await loaded(name, { fresh: true });
       // (a project of before migrated, as the server's, core/project-open.js #7201: its bench, #6834; a single device's files
       // into its device's folder, #7013; a multi-device project onto its bench, #6477; a bench of before renamed, #6788; one
       // version of it as it was kept first, the line that says it returned)
+      // (asIs: read in the middle of a command, never migrated, #9369)
       let moved = null;
-      if (p) {
+      if (p && !asIs) {
         const r = await (await import('../../core/project-open.js')).openMigration({
           name, project: p.json, files: Object.keys(p.files),
           read: async (f) => p.files[f] ?? '',

@@ -145,7 +145,7 @@ uiTest('Edit ▸ Undo: an edit typed while a project command still runs is the u
 const holdProjectReads = (page, name) => page.eval((n) => {
   const real = window.fetch;
   window.__held = [];
-  window.fetch = (url, opts) => (window.__hold && String(url) === `/api/projects/${encodeURIComponent(n)}` && (!opts?.method || opts.method === 'GET')
+  window.fetch = (url, opts) => (window.__hold && String(url).split('?')[0] === `/api/projects/${encodeURIComponent(n)}` && (!opts?.method || opts.method === 'GET')
     ? new Promise((r) => window.__held.push(r)).then(() => real(url, opts)) : real(url, opts));
   window.__hold = true;
 }, name);
