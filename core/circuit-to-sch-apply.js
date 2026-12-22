@@ -13,7 +13,7 @@ import { withProjectStandard } from './preferred-language.js';
 import { giveLoneFolder } from './bench-hdl.js';
 
 /** The folder of the schematic of the circuit at `path`: its own, the bench's modules' for the bench's own document. */
-export const schematicDir = (path) => (path === BENCH_PATH || path === FOLDER_BENCH_PATH || !path.includes('/') ? 'src' : path.replace(/\/[^/]*$/, ''));
+const schematicDir = (path) => (path === BENCH_PATH || path === FOLDER_BENCH_PATH || !path.includes('/') ? 'src' : path.replace(/\/[^/]*$/, ''));
 
 /**
  * The circuit at `path` of the project `name` of the store `P` made a schematic, written: { path, module, hdl: [the files
