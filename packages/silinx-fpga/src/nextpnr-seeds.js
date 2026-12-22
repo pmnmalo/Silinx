@@ -5,7 +5,7 @@
 //   speedSeeds(goal, cells)                    // how many seeds: 1 but at Speed
 //   bestOfSeeds({ first, tries, tool, top, log, attempt }) // each seed placed and routed, the best kept: { run, seeds }
 
-// The seeds at Speed, by the synthesized netlist's cells: ten take most of the gain of sixty (#9522: 6 to 8 % of
+// The seeds at Speed, by the synthesized netlist's cells: ten take most of the gain of sixty (#9522: 5 to 8 % of
 // frequency on the examples, of up to about 1500 cells and a few seconds a run); a larger design's runs take longer, so it gets fewer.
 const SPEED_SEEDS = { small: 10, smallCells: 2000, medium: 4, mediumCells: 8000, large: 2 };
 

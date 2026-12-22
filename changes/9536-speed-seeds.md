@@ -1,7 +1,7 @@
 In short:
 
 - **Optimization Speed on the iCE40, ECP5 and Gowin boards:** it now places and routes a design several times and keeps
-  the fastest, 6 to 8 % faster on average on the examples; before, it gave the same circuit as Fast.
+  the fastest, 5 to 8 % faster on average on the examples; before, it gave the same circuit as Fast.
 
 In detail:
 
