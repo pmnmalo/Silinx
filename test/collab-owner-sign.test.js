@@ -14,6 +14,7 @@ import { newSigner, verifierOf } from '../core/collab-sign.js';
 import { ownerSigned, ownerFrames, NOT_SIGNED } from '../core/collab-owner-sign.js';
 import { projectDoc, publishProject, putFile, docFile } from '../core/collab-doc.js';
 import { shareRoom, followRoom, KIND } from '../core/collab-client.js';
+import { hostedRooms, socketPair, HOST_LIMITS } from '../core/collab-loop.js';
 import { attachRelay } from '../server/collab-relay.js';
 import { WebSocket } from 'ws';
 
@@ -70,6 +71,65 @@ test('the rules: a frame taken once its signature is the owner\'s; none, another
   assert.equal(await c.take(f7, 'second'), null);
   assert.deepEqual(await c.take(s7, 'second'), f7);
   assert.deepEqual(refusals, []);
+});
+
+test('#9350 a signature that comes first on a connection, its frame sent before: left; the next frame waits for its own; a second signature, and one after a frame of another, refused', async () => {
+  const { key } = await newKey();
+  const owner = await newSigner(), refusals = [];
+  const c = ownerFrames({ key, room: ROOM, verifier: verifierOf(owner.pub), refused: why => refusals.push(why) });
+  const pair = async text => ownerSigned(owner.key, key, ROOM, await seal(key, ROOM, KIND.update, bytes(text)));
+  const [, s0] = await pair('before'), [f1, s1] = await pair('one'), [f2, s2] = await pair('two');
+  for (const conn of ['first', 'second']) {
+    refusals.length = 0;
+    assert.equal(await c.take(s0, conn), null);
+    assert.deepEqual(refusals, [], conn);
+    assert.equal(await c.take(f1, conn), null);
+    assert.deepEqual(await c.take(s1, conn), f1);
+    assert.equal(await c.take(s1, conn), null);
+    assert.deepEqual(refusals, [NOT_SIGNED], 'a second one');
+    assert.equal(await c.take(s0, conn), null);
+    assert.deepEqual(refusals, [NOT_SIGNED, NOT_SIGNED], 'and a third');
+  }
+  // (left, it gives nothing to the frame after it: that one unsigned, refused)
+  refusals.length = 0;
+  assert.equal(await c.take(s1, 'third'), null);
+  assert.equal(await c.take(f1, 'third'), null);
+  assert.equal(await c.take(f2, 'third'), null);
+  assert.deepEqual(refusals, [NOT_SIGNED]);
+  assert.deepEqual(await c.take(s2, 'third'), f2);
+});
+
+test('#9350 a follower who joins between an owner\'s frame and its signature: in, with the project and the owner\'s next change, 10 times', async () => {
+  const h = hostedRooms({ limits: { ...HOST_LIMITS, grace: 2000 } });
+  let hold = false, held = [];
+  const Owner = function Owner(...a) {
+    const s = new h.owner(...a), send = s.send.bind(s);
+    s.send = d => { if (hold && typeof d !== 'string' && (held.length || new Uint8Array(d)[0] === KIND.sig)) held.push(d); else send(d); };
+    s.letGo = () => { hold = false; for (const d of held.splice(0)) send(d); };
+    Owner.last = s;
+    return s;
+  };
+  const Follower = function Follower() { const { client, room } = socketPair(); h.follower(room); return client; };
+  const doc = projectDoc();
+  publishProject(doc, { project: { name: 'p', top: 'top', files: [{ path: 'src/top.vhd', lang: 'vhdl' }], fileTree: ['src/top.vhd'] }, files: { 'src/top.vhd': '-- 0\n' }, owner: 'Ana' });
+  const owner = await shareRoom({ url: 'silinx-host:', doc, user: { name: 'Ana' }, editors: true, WebSocket: Owner });
+  try {
+    for (let i = 1; i <= 10; i++) {
+      const errors = [];
+      hold = true;
+      putFile(doc, 'src/top.vhd', `-- ${i}\n`);
+      await until(() => held.length, 'the signature on its way');
+      const joining = followRoom({ url: 'silinx-host:', room: owner.room, key: owner.key, owner: owner.ownerKey, user: { name: 'Eva' }, WebSocket: Follower, onEvent: e => { if (e.type === 'error') errors.push(e.message); } });
+      const fol = await joining;
+      Owner.last.letGo();
+      await fol.ready;
+      await until(() => docFile(fol.doc, 'src/top.vhd') === `-- ${i}\n`, 'the project');
+      putFile(doc, 'src/top.vhd', `-- ${i}, then\n`);
+      await until(() => docFile(fol.doc, 'src/top.vhd') === `-- ${i}, then\n`, 'the next change');
+      assert.deepEqual(errors, []);
+      await fol.close();
+    }
+  } finally { await owner.close(); }
 });
 
 test('a relay\'s operator who holds the link: its update sent as the owner\'s refused, the follower told once; the owner\'s own changes still taken; a follower whose link has no owner\'s key not stopped', async () => {

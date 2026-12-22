@@ -8,7 +8,7 @@
 //   versions Y.Map   the owner's versions, an editor's request of one (#5742, core/collab-versions.js)
 // No other root (DOC_ROOTS, #3527): a follower leaves a room whose owner sends one, or whose bytes pass its limit.
 // The owner's Silinx writes it (publishProject, putFile, ...), a follower's reads it (docProject, docFile). A text is
-// changed by its common prefix and suffix kept, so an update carries the edit only (and phase 2's editors, bound to
+// changed by the parts of it that differ, so an update carries the edit only (and phase 2's editors, bound to
 // the same Y.Text, need no other layout).
 import * as Y from 'yjs';
 import { gateFile, GateError } from './import-gate.js';
@@ -26,18 +26,13 @@ export const FILE_MAX = 1 << 20;
 /** A new document (for the owner, or the copy a follower receives). */
 export const projectDoc = () => new Y.Doc();
 
-/** A Y.Text set to `text`, only its changed middle replaced. */
+/** A Y.Text set to `text`, only the parts that differ replaced (core/text-spans.js: a pair of surrogates never split,
+ *  #9378: Yjs makes half of an emoji a replacement character). */
 export function setText(yt, text) {
-  const old = yt.toString();
-  if (old === text) return false;
-  let a = 0;
-  const n = Math.min(old.length, text.length);
-  while (a < n && old.charCodeAt(a) === text.charCodeAt(a)) a++;
-  let b = 0;
-  while (b < n - a && old.charCodeAt(old.length - 1 - b) === text.charCodeAt(text.length - 1 - b)) b++;
+  const parts = textSpans(yt.toString(), text);
+  if (!parts.length) return false;
   yt.doc.transact(() => {
-    if (old.length - a - b > 0) yt.delete(a, old.length - a - b);
-    if (text.length - a - b > 0) yt.insert(a, text.slice(a, text.length - b));
+    for (const { at, del, ins } of parts.reverse()) { if (del) yt.delete(at, del); if (ins) yt.insert(at, ins); }
   });
   return true;
 }

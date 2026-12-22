@@ -75,7 +75,8 @@ const schModel = sh => normalizeDoc(ordered(sh, SCH_KEYS));
  *  object that name another (refs, in a collection or one of several: a connection goes with what it connects, #3183), the settings that do (setRefs),
  *  shape (a model as its settings and collections, normalized) and model (back, as its editor has it); ownIds: a
  *  participant's new objects' ids made its own (ids that are names, a truth table's outputs, are not); seqIds: a new
- *  object's id another one has in the structure already made the next free one of its sequence (a circuit's); view:
+ *  object's id another one has in the structure already made the next free one of its sequence (a circuit's); lists: its
+ *  settings that are lists, not written when empty; view:
  *  its settings that are how a participant sees it, not the drawing (#4239: the wires' style), never in the structure. */
 // (the view settings moved to the light collab-kinds.js, which the start-up reads without Yjs, #8442)
 export { viewFields, withoutView, withView };
@@ -87,7 +88,7 @@ const DRAWING_KINDS = Object.freeze({
   sch: { collections: SCH_COLLS, refs: {}, setRefs: {}, shape: schShape, model: schModel, ownIds: true, view: VIEW_FIELDS.sch },
   // (the circuit, #4203: its parts' ids are their names, U3, S1, the HDL's ports and labels: a new one another
   // participant took already becomes the next free one of its sequence, U4, never U3~x)
-  circ: { collections: ['parts', 'wires'], refs: {}, setRefs: {}, shape: normalizeCircuit, model: normalizeCircuit, ownIds: false, seqIds: true, view: VIEW_FIELDS.circ },
+  circ: { collections: ['parts', 'wires'], refs: {}, setRefs: {}, shape: normalizeCircuit, model: normalizeCircuit, ownIds: false, seqIds: true, lists: ['cables'], view: VIEW_FIELDS.circ },
 });
 /** What a follower takes of a room's drawings (#3361: the owner may be hostile): their objects, all together. */
 export const DRAWING_OBJECTS_MAX = 100_000;
@@ -238,6 +239,8 @@ export function putDrawing(doc, path, model, { base = null, client = null, origi
     const st = ymap.get('settings');
     const bs = Object.fromEntries(Object.entries(b).filter(([k]) => !K.collections.includes(k)));
     const ns = Object.fromEntries(Object.entries(next).filter(([k]) => !K.collections.includes(k)));
+    // (a list emptied: kept as an empty one, so that another's addition at the same moment is seen as two changes, #9379)
+    for (const k of K.lists || []) if (arr(bs[k]).length && !(k in ns)) ns[k] = [];
     setFields(st, bs, ns);
     // each collection: the objects added, changed, deleted, and their order
     for (const c of K.collections) {
