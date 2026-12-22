@@ -1,6 +1,6 @@
 // A Zynq PS's program simulated (#4689, part 5a of #4688): the C interpreter's program mode (core/c-interp.js, program:
 // true: no HLS checks, an integer cast to a pointer a memory-mapped register, its hooks; Stop ends the run) and the PS's
-// model (core/zynq-ps-sim.js: its UART, GPIO bank 0, M_AXI_GP0's window, its time one clock of the Cortex-A9 per step).
+// model (core/zynq-ps-sim.js: its UART, GPIO banks 0, 2 and 3, M_AXI_GP0's window, its time one clock of the Cortex-A9 per step).
 // The examples' programs (uart-zynq's, regs-zynq's) run with no diagnostic: their UART's text, its bytes' times at the
 // baud the program sets (against the bit time computed here), their registers' accesses in order, LD4's MIO 7.
 import { test } from 'node:test';
@@ -100,7 +100,7 @@ test('#4689 the PS\'s model: GPIO bank 0\'s masked writes, its pins as driven; M
   const r = runPs(`#include <stdint.h>\nint main(void) { *(volatile uint32_t *)${GP0_BASE + 8} = 3; return (int)*(volatile uint32_t *)0x40000010; }`, { ps: PS, pl });
   assert.deepEqual([r.ok, pl.log.map((x) => x.slice(0, 3))], [true, [['write', 8, 3n], ['read', 16, pl.log[1]?.[2]]]]);
   const bad = runPs('#include <stdint.h>\nint main(void) { return (int)*(volatile uint32_t *)0xF8000100; }', { ps: PS });
-  assert.deepEqual([bad.ok, bad.error.message], [false, 'the program reads 0xF8000100, where the PS\'s model has no register (its UART1, GPIO bank 0 and M_AXI_GP0\'s window 0x40000000 to 0x7FFFFFFF are simulated)']);
+  assert.deepEqual([bad.ok, bad.error.message], [false, 'the program reads 0xF8000100, where the PS\'s model has no register (its UART1, GPIO banks 0, 2 and 3 and M_AXI_GP0\'s window 0x40000000 to 0x7FFFFFFF are simulated)']);
 });
 
 test('#6261 regression: a program polling the UART\'s SR as it prints: every byte back to back at the baud, the FIFO\'s 64 never passed, its run\'s time linear in the bytes sent (the SR read scanned every byte sent: quadratic)', () => {
@@ -122,4 +122,44 @@ int main(void){ REG(0xE0001018) = 4; REG(0xE0001034) = 4; REG(0xE0001000) = 0x14
   assert.ok(b.r.uart.bytes.length > 4.5 * a.r.uart.bytes.length);
   // (five times the bytes: about five times the time, linear; the scan made it about twenty)
   assert.ok(b.wall < 10 * a.wall, `${Math.round(a.wall)} ms, then ${Math.round(b.wall)} ms`);
+});
+
+test('#9245 the PS\'s model: GPIO banks 2 and 3 over EMIO: 0 at reset; an output its DATA whatever its OEN is, its enable DIRM and OEN; the masked writes; DATA_n_RO the PL\'s inputs, its write nothing', () => {
+  const lines = { 2: 0x80000001, 3: 0x10 }, asked = [];
+  const m = psModel(PS, { emio: { read: (bank, t) => { asked.push([bank, t]); return lines[bank]; } } });
+  const G = 0xE000A000, rd = (off, s = 0) => m.read(G + off, 4, s), wr = (off, v, s) => m.write(G + off, 4, BigInt(v), s), at = (s) => Math.round(s * CYCLE);
+  // (UG585's register pages gpio DATA_2, DATA_3, DIRM_2, OEN_2, DIRM_3, OEN_3, MASK_DATA_2_LSW … MASK_DATA_3_MSW: each 0 at reset)
+  for (const off of [0x48, 0x4C, 0x284, 0x288, 0x2C4, 0x2C8, 0x10, 0x14, 0x18, 0x1C]) assert.equal(rd(off), 0n, off.toString(16));
+  assert.deepEqual([rd(0x68, 5), rd(0x6C, 6), asked], [0x80000001n, 0x10n, [[2, at(5)], [3, at(6)]]]);
+  // (DATA written with DIRM clear: no line changes; then the outputs, their enables low until OEN)
+  wr(0x48, 0x80000003, 10);
+  assert.deepEqual(m.emio, []);
+  wr(0x284, 0x80000001, 20);
+  wr(0x288, 0x1, 30);
+  assert.deepEqual(m.emio, [{ line: 0, value: 1, oe: 0, t: at(20) }, { line: 31, value: 1, oe: 0, t: at(20) }, { line: 0, value: 1, oe: 1, t: at(30) }]);
+  assert.deepEqual([rd(0x48), rd(0x284), rd(0x288), rd(0x68)], [0x80000003n, 0x80000001n, 1n, 0x80000001n]);
+  // (bank 3: MASK_DATA_3_MSW sets its bit 16, the line 48, its LSW's mask keeps every bit but 0, the line 32)
+  m.emio.length = 0;
+  wr(0x2C4, 0xffffffff, 40); wr(0x1C, 0xfffe0001, 50); wr(0x18, 0xfffeffff, 60);
+  assert.deepEqual(m.emio.map((e) => [e.line, e.value, e.oe, e.t]), [[48, 1, 0, at(50)], [32, 1, 0, at(60)]]);
+  assert.deepEqual([rd(0x4C), rd(0x18), rd(0x1C)], [0x10001n, 1n, 1n]);
+  wr(0x6C, 0xffffffff, 70);
+  assert.deepEqual([rd(0x4C), m.emio.length, m.gpio], [0x10001n, 2, []]);
+  // (with no PL to read, its inputs low)
+  assert.equal(psModel(PS).read(G + 0x68, 4, 0), 0n);
+});
+
+test('#9245 a program on EMIO: a switch (line 1) copied to an LED (line 0), with no diagnostic', () => {
+  const src = `#include <stdint.h>
+#define REG(a) (*(volatile uint32_t *)(a))
+int main(void) {
+  REG(0xE000A284) = 1u; REG(0xE000A288) = 1u;
+  for (int i = 0; i < 200; i++) REG(0xE000A048) = (REG(0xE000A068) >> 1) & 1u;
+  return 0;
+}`;
+  const rise = 500_000;   // (ps)
+  const r = runPs(src, { ps: PS, emio: { read: (bank, t) => (bank === 2 && t >= rise ? 2 : 0) } });
+  assert.deepEqual([r.ok, r.error, r.diagnostics], [true, null, []]);
+  assert.deepEqual(r.emio.map((e) => [e.line, e.value, e.oe]), [[0, 0, 1], [0, 1, 1]]);
+  assert.ok(r.emio[1].t > rise && r.emio[1].t < rise + 100 * CYCLE, String(r.emio[1].t));
 });
