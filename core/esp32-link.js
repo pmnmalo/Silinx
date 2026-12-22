@@ -60,9 +60,10 @@ export function hostLink(sab, { limit = 30000, engine = 'its MicroPython' } = {}
       Atomics.store(seq, 0, n);
       Atomics.notify(seq, 0);
       const end = Date.now() + limit;
-      while (Atomics.load(seq, 1) !== n) {
+      // (one look a turn, #9525: an answer that comes after it is seen by the wait, never waited for to the limit)
+      for (let seen; (seen = Atomics.load(seq, 1)) !== n;) {
         const left = end - Date.now();
-        if (left <= 0 || Atomics.wait(seq, 1, Atomics.load(seq, 1), left) === 'timed-out' && Atomics.load(seq, 1) !== n) throw new Error(`${engine} did not answer in ${limit / 1000} s`);
+        if (left <= 0 || Atomics.wait(seq, 1, seen, left) === 'timed-out' && Atomics.load(seq, 1) !== n) throw new Error(`${engine} did not answer in ${limit / 1000} s`);
       }
       return get(sab, HEAD + BOX);
     },
