@@ -22,7 +22,7 @@ await lateDictionaries;
 
 // (an English word of a sentence of Silinx's; the names, paths, commands and settings left out first)
 const ENGLISH = /\b(?:the|its|not|of|is|to|by|over|or|and|with|without|needs?|found|install(?:ed)?|used|here|only|yet|run|computer|machine|command|program|set|put|for|unknown|configured)\b/i;
-const NAMES = /arduino-cli core install \S+|npm install \S+|npm's|make install|'[^']*'|"[^"]*"|\{.*\}|<[^>]*>|\S*[/_]\S*|\w+\.\w+(?:\.\w+)*|PUT |put\b(?= impact)|docker image inspect|Place & Route|Web Serial|Post-\w+|LabTools/g;
+const NAMES = /arduino-cli core install \S+|idf_tools\.py install \S+|npm install \S+|npm's|make install|'[^']*'|"[^"]*"|\{.*\}|<[^>]*>|\S*[/_]\S*|\w+\.\w+(?:\.\w+)*|PUT |put\b(?= impact)|docker image inspect|Place & Route|Web Serial|Post-\w+|LabTools/g;
 const portuguese = (en) => {
   const pt = t(en);
   assert.notEqual(pt, en, `no Portuguese: ${en}`);
@@ -160,4 +160,17 @@ test('#9542 the flow scripts\' own words when the tool is missing where they run
 
 test('#9542 the MCP server\'s lines stay in English: it reads no dictionary', () => {
   for (const f of fs.readdirSync(path.join(ROOT, 'server')).filter((x) => x.endsWith('.js'))) assert.doesNotMatch(fs.readFileSync(path.join(ROOT, 'server', f), 'utf8'), /i18n-tools/, f);
+});
+
+test('#5501 the user\'s QEMU, a bench device\'s engine, in Portuguese, exactly', () => {
+  const idf = 'idf_tools.py install qemu-xtensa', x = 'qemu-system-xtensa';
+  for (const [en, pt] of [
+    [`${x}: config.json's path (paths["${x}"]) is no program's absolute path`, `${x}: o caminho do config.json (paths["${x}"]) não é o caminho absoluto de um programa`],
+    ['qemu-system-arm not found (install QEMU from qemu.org/download)', 'qemu-system-arm não encontrado (instale o QEMU de qemu.org/download)'],
+    [`${x} not found (install Espressif's QEMU: ${idf})`, `${x} não encontrado (instale o QEMU da Espressif: ${idf})`],
+    [`${x} found (/a b/q), but it does not say its version (exit code 3)`, `${x} encontrado (/a b/q), mas não diz a sua versão (código de saída 3)`],
+    [`${x} 11.2.0 found (/b/q) is not Espressif's: it has no ESP32 (install Espressif's QEMU: ${idf})`, `${x} 11.2.0 encontrado (/b/q) não é o da Espressif: não tem o ESP32 (instale o QEMU da Espressif: ${idf})`],
+    [`${x} 9.2.2, Espressif's`, `${x} 9.2.2, da Espressif`],
+    ['qemu-system-arm 11.2.0 installed here', 'qemu-system-arm 11.2.0 instalado aqui'],
+  ]) assert.equal(portuguese(en), pt);
 });

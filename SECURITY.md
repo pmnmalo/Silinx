@@ -131,6 +131,17 @@ read that user's files has the server too.
   container runs with no network, no capability, no way to gain privileges and a bound on its processes
   (`--network none --cap-drop ALL --security-opt no-new-privileges --pids-limit`), and a memory limit
   when the configuration sets one (`docker.memory`).
+- A bench device's QEMU (#5501, `server/qemu-run.js`; no device offers it yet): QEMU without hardware virtualization
+  isolates nothing (its own documentation says so), so an image is treated as a program run on the user's computer. Only a
+  trusted project's is started, checked where it starts; without a shell, its arguments built from a fixed table
+  (`server/qemu-machines.js`), nothing of a project among them but its images' paths; the program is found on PATH, in its
+  usual folders or where config.json says (`paths`), never by a request. An image is a regular file of the project (the
+  file routes' checks: confined, its links followed, none hidden) or of the folder config.json names (`qemu.images`, which
+  the API cannot change), and is never written (`-snapshot`). No network card (`-nic none`), no default device, no
+  user's QEMU configuration; its monitor on the process's own pipes and its serial port on a Unix socket in a folder only
+  the user can open, one connection taken: no TCP port. Its environment has none of Silinx's variables. It is killed when
+  the server ends, however it ends (`server/qemu-guard.js`), and at most four run at once. QEMU's own seccomp filter
+  (`-sandbox`, Linux) is not used.
 - Open in VS Code (#4017, `server/open-editor.js`): the server starts the user's editor on a project's file, spawned
   without a shell, with an argument array (the project's folder, `--goto`, the file and a line number). The program is
   config.json's `editor` only (a known editor, found on PATH or where it is installed, or an absolute path; a setting
