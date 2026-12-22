@@ -5,7 +5,7 @@
 // warnings, and each refusal's message and line.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { moveToPl, moveToPs } from '../core/zynq-partition.js';
+import { moveToPl, moveToPs, unfinished } from '../core/zynq-partition.js';
 import { runPs, GP0_BASE } from '../core/zynq-ps-sim.js';
 import { psOfBoard } from '../core/zynq-ps.js';
 import { compile, elaborate } from '../core/compile.js';
@@ -147,6 +147,60 @@ ${mac.map(([a, k, c]) => `  { wide_t r = mac(${a}LL, ${k}, ${c}); put((uint32_t)
   assert.ok(!/UNUSED|REG/.test(r.hls));
   same(src, 'neg', expected);
   same(src, 'odd', expected);
+});
+
+test('#9246 what C leaves to the machine and both sides give alike: a negative number shifted right, divided, cut to 8 bits, an overflow, INT_MIN / -1', () => {
+  // (>> of a negative number: arithmetic, as clang and gcc have it; / and % towards 0; the overflows wrap on both, C promising nothing)
+  const cases = [['a >> b', -7, 1], ['a >> b', -1, 31], ['a / b', -7, 2], ['a % b', -7, 2], ['a / b', 7, -2], ['a % b', 7, -2], ['(int8_t)(a + b)', 100, 100], ['a * b', 2147483647, 3], ['a / b', -2147483648, -1]];
+  const js = [(a, b) => a >> b, (a, b) => a >> b, (a, b) => Math.trunc(a / b), (a, b) => a % b, (a, b) => Math.trunc(a / b), (a, b) => a % b, (a, b) => ((a + b) << 24) >> 24, (a, b) => Math.imul(a, b), () => -2147483648];
+  cases.forEach(([e, a, b], i) => {
+    const lit = a === -2147483648 ? '(-2147483647 - 1)' : a;
+    same(`${PUT}int f(int a, int b) { return ${e}; }\nint main(void) { uart(); put((uint32_t)f(${lit}, ${b})); return 0; }\n`, 'f', [u32(js[i](a, b))]);
+  });
+});
+
+test('#9246 what C does not define: a division by zero and a shift by the width stop the program in the PS, said; in the PL the function answers and the program goes on', () => {
+  for (const [e, b, why] of [['a / b', 0, 'division by zero'], ['a << b', 32, 'a shift by 32 of a 32-bit value is undefined in C']]) {
+    const src = `int f(int a, int b) { return ${e}; }\nint main(void) { f(7, ${b}); return 0; }\n`;
+    const ps = runPs(src, { ps: PS });
+    assert.deepEqual([ps.ok, ps.error.message], [false, why]);
+    for (const lang of LANGS) { const r = moveToPl(src, 'f', { lang }); assert.deepEqual(r.errors, []); run(r.program, slave(r, lang)); }
+  }
+});
+
+test('#9246 arrays of the function\'s own: one with initial values, given again at each call; one read where it was not written, 0 on both simulated sides, after a call that wrote there too', () => {
+  const src = `${PUT}int f(int i, int v) { int t[4] = { 10, 20, 30, 40 }; t[i & 3] += v; return t[0] + t[1] + t[2] + t[3]; }
+int g(int i, int v) { int t[4]; t[i & 3] = v; return t[1]; }
+int main(void) { uart(); put(f(0, 1)); put(f(0, 1)); put(f(3, -5)); put(g(0, 7)); put(g(1, 8)); put(g(0, 7)); return 0; }
+`;
+  const expected = [101, 101, 95, 0, 8, 0];
+  same(src, 'f', expected);
+  same(src, 'g', expected);
+});
+
+test('#9246 a function that never ends in the PL: the run ends at its time and says it is still waited for', () => {
+  const src = 'int f(int a) { while (a != 0) { a = a | 1; } return a; }\nint main(void) { return f(2) + f(0); }\n';
+  for (const lang of LANGS) {
+    const r = moveToPl(src, 'f', { lang });
+    assert.deepEqual(r.errors, []);
+    const ran = runPs(r.program, { ps: PS, untilNs: 2000, pl: slave(r, lang) });
+    assert.match(unfinished(ran.pl, { name: 'f', base: r.base }), /^f, in the PL, had not finished when the run ended: started at 0\.\d+ µs, its ap_done still 0 at (1\.9\d*|2(\.\d+)?) µs \(a function that never ends, or a run too short\)$/);
+    // (one that ends: nothing to say)
+    const done = runPs(moveToPl(src.replace('f(2) + ', ''), 'f', { lang }).program, { ps: PS, pl: slave(r, lang) });
+    assert.deepEqual([done.ok, unfinished(done.pl, { name: 'f' }), unfinished([], { name: 'f' })], [true, null, null]);
+  }
+});
+
+test('#9246 moved and moved back with no edit: main.c byte for byte, its comments, tabs, blank ends and line ends; the driver and the HLS source in the file\'s line ends', () => {
+  const lines = ['/* main.c \u2014 a Zynq\'s program */', '#include <stdint.h>', '#define N 3 \\', '  + 1   // four', '', '// f: { not a body', 'static inline int32_t', '\tf(int32_t a /* the first; */, int32_t b)   ', '{   // starts }',
+    '\tint32_t s = 0;\t', '', '\t/* a \'quote\' and a { */', '\tfor (int i = 0; i < N; i++) s += a * b;', '\treturn s;  ', '}   /* f */', '', 'int main(void) { return f(2, 3); }'];
+  for (const eol of ['\n', '\r\n']) for (const end of ['', eol, `${eol}${eol}  `]) {
+    const src = lines.join(eol) + end;
+    const r = moveToPl(src, 'f');
+    assert.deepEqual(r.errors, []);
+    if (eol === '\r\n') for (const t of [r.program, r.hls]) assert.ok(!/(^|[^\r])\n/.test(t));
+    assert.deepEqual(moveToPs(r.program, r.hls, 'f'), { errors: [], program: src });
+  }
 });
 
 test('#9246 two functions in the PL, each in its window; moved back in either order', () => {

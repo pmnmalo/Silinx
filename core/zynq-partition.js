@@ -10,13 +10,17 @@
 // integers of 8 to 64 bits (or a bool) by value, and what the two sides see differently is refused: the program's memory
 // (pointers, global and static variables, the registers), its other functions, long and size_t (32 bits on the
 // Cortex-A9, 64 in Silinx HLS), plain char (unsigned on the Cortex-A9, signed in Silinx HLS), sizeof.
+// Where C does not define the result they may differ: a division by zero or a shift by the width or more stops the program
+// on the PS's model, said, and gives some value in the PL; a variable read before it is written is anything.
 // Isomorphic ES module, no DOM.
 //
 //   const r = moveToPl(program, 'gcd', { file: 'main.c', base, lang });
 //   r -> { errors: [{ line, message }] } or { errors: [], program, hls, base, regs, gen, warnings }
 //   moveToPs(r.program, r.hls, 'gcd') -> { errors } or { errors: [], program }
+//   unfinished(run.pl, { name: 'gcd', base: r.base }) -> the message of a call still waited for at the run's end, or null
 import { checkC } from './c-check.js';
 import { cToHdl } from './c-hdl.js';
+import { GP0_BASE } from './zynq-ps-sim.js';
 
 /** The function's registers' window on M_AXI_GP0: beside the register map's default (core/regmap.js AXI_BASE). */
 const PL_FUNCTION_BASE = 0x43C10000;
@@ -24,6 +28,8 @@ const PL_FUNCTION_BASE = 0x43C10000;
 const beginMark = (name) => `/* silinx:pl ${name}: runs in the PL (Silinx HLS); this driver is generated, its C is the HLS source's */`;
 const endMark = (name) => `/* silinx:pl ${name} end */`;
 const lineAt = (text, i) => text.slice(0, i).split('\n').length;
+// (a text made here, with the line ends of the file it goes in)
+const endsAs = (text, like) => (/\r\n/.test(like) ? text.replace(/\r?\n/g, '\r\n') : text);
 const squeeze = (s) => s.replace(/\s+/g, ' ').trim();
 const escaped = (s) => s.replace(/[$]/g, '\\$&');
 const says = (text, name) => new RegExp(`(?<![\\w$])${escaped(name)}(?![\\w$])`).test(text);
@@ -175,9 +181,9 @@ export function moveToPl(source, name, { file = 'main.c', base = PL_FUNCTION_BAS
   const globals = new Set(checked.ast.items.filter((it) => it.kind === 'var' && !pre.constants.has(it.name)).map((it) => it.name));
   const errors = [...pre.errors, ...widthErrors(pre.all).map((w) => ({ line, message: `${name} ${w}` })), ...bodyErrors(f, globals)];
   if (errors.length) return { errors };
-  const head = `// ${name}: a function of ${file.split('/').pop()}, in the PL by Silinx HLS (its registers on AXI4-Lite)\n${pre.text ? `${pre.text}\n` : ''}\n`;
-  const pragmas = pragmasOf(f);
-  const hls = `${head}${source.slice(d.start, d.open + 1)}${pragmas}${source.slice(d.open + 1, d.end)}\n`;
+  const head = endsAs(`// ${name}: a function of ${file.split('/').pop()}, in the PL by Silinx HLS (its registers on AXI4-Lite)\n${pre.text ? `${pre.text}\n` : ''}\n`, source);
+  const pragmas = endsAs(pragmasOf(f), source);
+  const hls = `${head}${source.slice(d.start, d.open + 1)}${pragmas}${source.slice(d.open + 1, d.end)}${endsAs('\n', source)}`;
   const gen = cToHdl(hls, { file: `${name}.c`, lang, top: name });
   // (a line of the HLS source as the program's: the function's, its pragmas' its first)
   const openLine = lineAt(source, d.open), hlsOpen = lineAt(hls, head.length + d.open - d.start), added = pragmas.split('\n').length - 1;
@@ -185,7 +191,7 @@ export function moveToPl(source, name, { file = 'main.c', base = PL_FUNCTION_BAS
   const said = gen.diagnostics.map((x) => ({ line: Math.max(line, back(x.line)), severity: x.severity, message: x.message }));
   if (!gen.ok) return { errors: said.filter((x) => x.severity === 'error').map(({ line: l, message }) => ({ line: l, message: `Silinx HLS: ${message}` })) };
   const map = gen.axi.lite[0];
-  const moved = `${beginMark(name)}\n${source.slice(d.start, d.open)}${driver(f, map, base)}\n${endMark(name)}`;
+  const moved = endsAs(`${beginMark(name)}\n${source.slice(d.start, d.open)}${driver(f, map, base)}\n${endMark(name)}`, source);
   return { errors: [], program: source.slice(0, d.start) + moved + source.slice(d.end), hls, base, regs: map.regs, gen, warnings: said.filter((x) => x.severity === 'warning') };
 }
 
@@ -200,8 +206,8 @@ export function moveToPs(program, hls, name, { file = 'main.c' } = {}) {
   if (!drv || squeeze(parts.m.slice(drv.start, drv.open)) !== squeeze(src.m.slice(d.start, d.open))) return fail(`${name}'s arguments or result were changed in its HLS source: the program calls it as it was`, line);
   // (the pragmas moveToPl wrote taken out as they are, else line by line)
   const text = hls.slice(d.open + 1, d.end), f = checkC(hls, `${name}.c`, { top: name }).funcs.get(name);
-  const made = f ? pragmasOf(f) : '';
-  const body = made && text.startsWith(made) ? text.slice(made.length) : text.replace(/\n[ \t]*#pragma HLS INTERFACE s_axilite port=\w+[ \t]*(?=\n)/g, '');
+  const made = f ? endsAs(pragmasOf(f), hls) : '';
+  const body = made && text.startsWith(made) ? text.slice(made.length) : text.replace(/\r?\n[ \t]*#pragma HLS INTERFACE s_axilite port=\w+[ \t]*(?=\r?\n)/g, '');
   const own = hls.slice(d.start, d.open + 1) + body;
   // (a macro or a type of its own the program has otherwise: its meaning would change)
   const need = masked(own), mine = preambleOf(hls, src, need), theirs = preambleOf(program, parts, need);
@@ -210,4 +216,15 @@ export function moveToPs(program, hls, name, { file = 'main.c' } = {}) {
   const back = program.slice(0, a) + own + program.slice(z + endMark(name).length);
   const checked = checkC(back, file, { program: true });
   return checked.ok ? { errors: [], program: back } : { errors: problems(checked) };
+}
+
+/** What to say when a run ended while the program waited for `name`'s ap_done (accesses: those of M_AXI_GP0's window in
+ *  order, { op, off, value, t } in ps, core/zynq-ps-sim.js's pl): a function that never ends in the PL, or a run too
+ *  short; null when it was waiting for nothing. */
+export function unfinished(accesses, { name, base = PL_FUNCTION_BASE }) {
+  const ctrl = base - GP0_BASE, last = accesses.at(-1);
+  if (last?.op !== 'read' || last.off !== ctrl || Number(last.value) & 2) return null;
+  const start = accesses.findLast((a) => a.op === 'write' && a.off === ctrl);
+  const us = (ps) => `${Number((ps / 1e6).toFixed(3))} µs`;
+  return `${name}, in the PL, had not finished when the run ended: started at ${us(start?.t ?? 0)}, its ap_done still 0 at ${us(last.t)} (a function that never ends, or a run too short)`;
 }
