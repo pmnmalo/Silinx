@@ -376,6 +376,9 @@ A Raspberry Pi Pico (`board: 'pico'`, #5494, `core/bench-sim-rp2040.js`) is a mi
 - **Its pins** are GP0..GP22, GP25 (the LED) and GP26..GP28, at 3.3 V; a pin MicroPython gives a UART is that UART's frames
   (UART0 on GP0/GP1, UART1 on GP4/GP5 by default, the device's interfaces). rp2040js raises a UART's TX interrupt again as soon
   as it is cleared, which hangs MicroPython's interrupt-driven write: the adapter raises it when a byte leaves, as the PL011 does.
+- **Its times do not depend on the scheduler's windows** (#9631, in C and CircuitPython too): given the same input changes
+  at the same times, its pins change at the same times, to the cycle, whatever the windows it is run in. A byte its UART's RX
+  gets is given to the program as its last bit is read (the middle of its stop bit), and a core asleep wakes at its alarm.
 - **Its SPI and I²C** (#9095, `core/bench-sim-rp2040-buses.js`) are the interfaces an SPI or I²C cable takes, the Pico the
   master, on MicroPython's default pins (the Pico SDK's `pico.h`): `SPI0` (SCK GP18, MOSI GP19, MISO GP16, SS GP17), `SPI1`
   (SCK GP10, MOSI GP11, MISO GP8, SS GP9), `I2C0` (SCL GP5, SDA GP4), `I2C1` (SCL GP7, SDA GP6); `SPI(0)` and `I2C(0)` with

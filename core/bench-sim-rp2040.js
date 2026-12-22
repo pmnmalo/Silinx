@@ -532,7 +532,7 @@ export class Rp2040Node {
     while (clock.nanos < end) {
       if (this.typing.length) this.pump();
       const hooked = at >= 0 && ram[at + AT.hook];
-      if (mcu.core.waiting) clock.tick(Math.max(this.cycleNs, Math.min(clock.nextAlarm ? clock.nanosToNextAlarm : Infinity, end - clock.nanos)));
+      if (mcu.core.waiting) clock.tick(Math.min(clock.nextAlarm ? clock.nanosToNextAlarm : Infinity, end - clock.nanos));
       else if (hooked) mcu.core.executeInstruction();
       else clock.tick(mcu.core.executeInstruction() * this.cycleNs);
       if (at < 0) continue;
@@ -547,8 +547,8 @@ export class Rp2040Node {
 
   advanceTo(t) {
     if (t < this.now) throw new Error(`the node is at ${this.now} ps, not back at ${t}`);
-    while (this.queue.length && this.queue[0].t <= t) { const e = this.queue.shift(); this.run(e.t); this.now = e.t; e.fn(this); }
-    this.run(t);
+    while (this.queue.length && this.queue[0].t <= t) { const e = this.queue.shift(); this.runTo(e.t); this.now = e.t; e.fn(this); }
+    this.runTo(t);
     // (stopped, #6649: its time the program's, behind t; its changes once it goes on, at their own times)
     this.now = this.dbg?.halted ? Math.max(this.now, this.time) : t;
     // (its SPI's and I²C's changes up to t, on their pins, #9095)
@@ -565,16 +565,30 @@ export class Rp2040Node {
         const p = gp == null ? null : `GP${gp}`;
         if (p && b.value !== this.last.get(p)) { this.last.set(p, b.value); this.out.push({ pin: p, t: b.t, value: b.value }); }
       }
-      // (its RX's bytes, to the program)
-      if (s.decoder) {
-        s.decoder.flush(t);
-        for (const r of s.decoder.take()) {
-          if (r.error) this.log.push({ kind: 'warning', time: r.t, text: `UART${s.k} RX: a ${r.error} error at ${s.baud} baud` });
-          else if (s.u.enabled) s.u.feedByte(r.byte);
-        }
-      }
     }
     return this.out.splice(0).sort((a, b) => a.t - b.t);
+  }
+
+  // run to t, each byte its UARTs' RX pins get given to the program as its last bit is read, whatever the window's end
+  runTo(t) {
+    for (;;) {
+      const next = Math.min(...this.uarts.map(s => s.decoder?.next() ?? Infinity)), to = Math.min(Math.max(next, this.now), t);
+      this.run(to);
+      if (this.dbg?.halted) return;   // (stopped, #6649: its bytes to come once it goes on)
+      this.now = to;
+      for (const s of this.uarts) this.receive(s, to);
+      if (to >= t) return;
+    }
+  }
+
+  // a UART's bytes read off its RX pin up to t, to the program
+  receive(s, t) {
+    if (!s.decoder) return;
+    s.decoder.flush(t);
+    for (const r of s.decoder.take()) {
+      if (r.error) this.log.push({ kind: 'warning', time: r.t, text: `UART${s.k} RX: a ${r.error} error at ${s.baud} baud` });
+      else if (s.u.enabled) s.u.feedByte(r.byte);
+    }
   }
 
   messages() { return this.log.slice(this.logN, (this.logN = this.log.length)); }

@@ -62,7 +62,7 @@ class Rp2040CNode extends Rp2040Node {
       const pc0 = this.pc, sp0 = r[13];
       if (core.waiting) {
         // (its sleep ended by an interrupt raised by an alarm: its handler entered in the tick)
-        clock.tick(Math.max(this.cycleNs, Math.min(clock.nextAlarm ? clock.nanosToNextAlarm : Infinity, end - clock.nanos)));
+        clock.tick(Math.min(clock.nextAlarm ? clock.nanosToNextAlarm : Infinity, end - clock.nanos));
         // (SysTick's too, for which rp2040js does not wake it)
         if (core.waiting && core.interruptsUpdated && core.checkForInterrupts()) core.waiting = false;
         if (!core.waiting && this.pc !== pc0) { dbg.after(pc0, sp0, this.pc, r[14], true); this.entered = true; }
