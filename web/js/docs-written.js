@@ -17,8 +17,8 @@ const docPath = d => d.path || (/^(file|sch|asm|tt|fsm|pn|circ|regs):/.test(Stri
 /** A text editor's save (#9328), a drawing's, a symbol's, an exercise's and I/O Pin Planning's (#9329; `d.had`: its file's
  *  text as last read or saved): `text` written over the text its editor had only, as a bench's is (#5915). Changed on the
  *  disk by another program and not told yet: not written, told now, which to keep asked (web/js/project-watch.js). keep: the
- *  user chose the editor's. Whether it was written. */
-export async function saveText(d, path, text, { keep = false } = {}) {
+ *  user chose the editor's (saveOver's: over which text). Whether it was written. */
+export async function saveText(d, path, text, { keep = null } = {}) {
   const name = S.project.name, had = d.editor ? d.editor.cleanText() : d.had ?? null;
   const found = await saveOver({
     // (no file: deleted; any other error: the save's, tried again)

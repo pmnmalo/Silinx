@@ -28,16 +28,17 @@ export const changedUnder = (now, { had, text, own = null }) => shown(now) !== s
 
 /** An open editor's save (#9328), over the text it had only: `read()` its file's text now (null: none), `write(text, opts)`,
  *  `own()` the tag this page wrote last. null once written, else the change found and not written over ('changed',
- *  'deleted'); keep: the user chose the editor's, written over the text read just now. Any other error is the caller's. */
-export async function saveOver({ read, write, own = () => null, had, text, keep = false }) {
+ *  'deleted'); keep ({ over }): the user chose the editor's over that text of the file (null: deleted), over it too, never
+ *  over a newer one they were not asked about (#9497). Any other error is the caller's. */
+export async function saveOver({ read, write, own = () => null, had, text, keep = null }) {
   let now = await read();
   for (let k = 0; ; k++) {
-    if (!keep && changedUnder(now, { had, text, own: own() })) return now === null ? 'deleted' : 'changed';
-    try { await write(text, { ifMatch: textTag(now) }); return null; } catch (e) {
+    if (changedUnder(now, { had, text, own: own() }) && !(keep && shown(now) === shown(keep.over))) return now === null ? 'deleted' : 'changed';
+    try { await write(text, { ifMatch: textTag(now) ?? NO_FILE }); return null; } catch (e) {
       if (e.status !== 412) throw e;
       now = await read();
       if (shown(now) === shown(text)) return null;   // (written by another between the two: the same text, nothing to ask)
-      if (keep || k >= 3) return 'changed';   // (else looked at again: this page's own project save between the two, #9474)
+      if (k >= 3) return 'changed';   // (else looked at again: this page's own project save between the two, #9474)
     }
   }
 }
