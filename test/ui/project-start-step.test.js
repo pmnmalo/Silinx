@@ -19,8 +19,8 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 
 const L = {
-  en: { next: 'Next >', back: '< Back', finish: 'Finish', cancel: 'Cancel', file: 'File', item: 'New Project…' },
-  pt: { next: 'Seguinte >', back: '< Anterior', finish: 'Concluir', cancel: 'Cancelar', file: 'Ficheiro', item: 'Novo Projeto…' },
+  en: { next: 'Next >', back: '< Back', finish: 'Finish', cancel: 'Cancel', file: 'File', item: 'New Project…', circuit: /\n {2}Start with: {3}Circuit$/ },
+  pt: { next: 'Seguinte >', back: '< Anterior', finish: 'Concluir', cancel: 'Cancelar', file: 'Ficheiro', item: 'Novo Projeto…', circuit: /\n {2}Começar com: {5}Circuito$/ },
 };
 const warnings = async page => (await page.consoleText()).split('\n').filter(l => /WARNING|ERROR/.test(l));
 const h3 = page => page.eval(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent);
@@ -91,7 +91,7 @@ async function makeNoFpga(page, name, l) {
   await page.dialogButton(l.next);
   // (the summary says its mode, #5754)
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .wiz-main pre'), [], { what: 'the summary' });   // (after the name's check, #6143)
-  assert.match(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main pre').textContent), /\n {2}Start with: {3}Circuit$/);   // (its last line: no Simulator since #6176)
+  assert.match(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main pre').textContent), l.circuit);   // (its last line: no Simulator since #6176)
   await page.dialogButton(l.finish);
   await page.waitNoDialog();
   // (an empty project of its mode, #5786: its top, a state diagram, added as New Source adds one)

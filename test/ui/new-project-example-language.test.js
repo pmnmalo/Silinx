@@ -14,8 +14,8 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 
 const L = {
-  en: { file: 'File', item: 'New Project…', next: 'Next >', finish: 'Finish', example: 'Example:', board: 'Evaluation Development Board:', language: 'Preferred Language:' },
-  pt: { file: 'Ficheiro', item: 'Novo Projeto…', next: 'Seguinte >', finish: 'Concluir', example: 'Exemplo:', board: 'Placa de Desenvolvimento:', language: 'Linguagem Preferida:' },
+  en: { file: 'File', item: 'New Project…', next: 'Next >', finish: 'Finish', example: 'Example:', board: 'Evaluation Development Board:', language: 'Preferred Language:', sumBoard: 'Board:        ' },
+  pt: { file: 'Ficheiro', item: 'Novo Projeto…', next: 'Seguinte >', finish: 'Concluir', example: 'Exemplo:', board: 'Placa de Desenvolvimento:', language: 'Linguagem Preferida:', sumBoard: 'Placa:          ' },
 };
 const warnings = async page => (await page.consoleText()).split('\n').filter(l => /WARNING|ERROR/.test(l));
 const consoleLines = page => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map(l => l.textContent));
@@ -54,8 +54,9 @@ async function keepsChoice(page, l, suffix) {
   const gates = await newProject(page, l, `GatesV${suffix}`, [['board', 'nexys2'], ['language', 'verilog'], ['example', 'gates-fpga']]);
   assert.deepEqual(gates.shown, { board: 'nexys2', language: 'verilog' });
   const g = await gates.finish();
-  assert.match(g.summary, /\n {2}Board: {8}Digilent Nexys2\n/);
-  assert.match(g.summary, /Preferred Language: Verilog$/);
+  // (the summary's lines in the interface's language, #9399)
+  assert.ok(g.summary.includes(`\n  ${l.sumBoard}Digilent Nexys2\n`), g.summary);
+  assert.ok(g.summary.endsWith(`\n  ${l.language} Verilog`), g.summary);
   assert.deepEqual(g.pj, { board: 'nexys2', part: 'xc3s500e', preferredLanguage: 'verilog', vhdlStandard: '2008' });
   const lines = await consoleLines(page);
   for (const line of [
@@ -66,7 +67,7 @@ async function keepsChoice(page, l, suffix) {
   const traffic = await newProject(page, l, `TrafficN${suffix}`, [['example', 'traffic-fpga'], ['board', 'nexys2'], ['language', 'vhdl-93']]);
   assert.deepEqual(traffic.shown, { board: 'nexys2', language: 'vhdl-93' });
   const t = await traffic.finish();
-  assert.match(t.summary, /Preferred Language: VHDL-93$/);
+  assert.ok(t.summary.endsWith(`\n  ${l.language} VHDL-93`), t.summary);
   assert.deepEqual(t.pj, { board: 'nexys2', part: 'xc3s500e', preferredLanguage: 'vhdl', vhdlStandard: null });
   assert.ok((await consoleLines(page)).includes(`TrafficN${suffix}: made from the example traffic-fpga in VHDL-93, the project's Preferred Language (the example's own: VHDL-2008); 2 drawing(s) made again in it.`));
   assert.deepEqual(await warnings(page), []);
@@ -76,7 +77,7 @@ uiTest('#7930 regression: Nexys2 and Verilog chosen, then the gates example (or 
   await keepsChoice(page, L.en, '');
 });
 
-uiTest('#7930 in Portuguese: the same, the fields\' labels translated, the console\'s lines as they are', E, async (page) => {
+uiTest('#7930 in Portuguese: the same, the fields\' labels and the summary translated, the console\'s lines as they are', E, async (page) => {
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
     await keepsChoice(page, L.pt, 'Pt');

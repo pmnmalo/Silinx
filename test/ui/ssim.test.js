@@ -72,7 +72,7 @@ uiTest('#920 #6176 SSim: the New Project wizard asks no simulator, its summary n
     await page.dialogButton(lang === 'en' ? 'Next >' : 'Seguinte >');
     await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main pre'), [], { what: 'Project Summary' });
     // (nor a Simulator line in the summary since #6176: SSim, not asked)
-    assert.doesNotMatch(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main pre').textContent), /Simulator:|Silinx behavioural simulator/);
+    assert.doesNotMatch(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main pre').textContent), /Simulator:|Simulador:|Silinx behavioural simulator/);
     await page.dialogButton(lang === 'en' ? 'Cancel' : 'Cancelar');
     await page.waitNoDialog();
   }
