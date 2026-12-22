@@ -7,7 +7,7 @@ import path from 'node:path';
 import * as P from './projects.js';
 import { toolError, clip, elaborateView, diagLine, diagJson, diagMessage, STR, PROJECT } from './mcp-util.js';
 import { makeMessage, messageData } from '../core/message.js';
-import { systemOnBench } from '../core/project-devices.js';
+import { psTopped, systemOnBench } from '../core/project-devices.js';
 import { designSize, svInVerilogFiles } from '../core/hdl-check.js';
 import { parseTime, parseValue } from '../core/ssim-values.js';
 import { findSignalIn, injectForceIn } from '../core/ssim-forces.js';
@@ -53,7 +53,7 @@ export const MODEL_PROCESS = { postsynth: 'post_synthesis_model', posttrans: 'po
 const simModelsOfDevice = (device, silinx) => simModelsOf(toolOf(device, vivadoDevice(device) ? silinx : true));
 /** True if the 7-series' flow is the Silinx toolchain's: the toolchain asked for (run_process), else the project's synthesis tool
  *  (as impl-routes.js startImplementation chooses it). */
-export const silinxFlowOf = (pj, toolchain) => ['silinx', 'open'].includes(toolchain || (pj?.synthTool === 'silinx' ? 'silinx' : ''));
+export const silinxFlowOf = (pj, toolchain) => ['silinx', 'open'].includes(toolchain || (pj?.synthTool === 'silinx' || psTopped(pj) ? 'silinx' : ''));   // (a lone Zynq's PL top: the Silinx toolchain's, #9683)
 /** True if the device's flow makes the model (`model`; none: any); silinx: the 7-series' flow is the Silinx toolchain's. */
 export const hasSimModels = (device, model, { silinx = false } = {}) => (model ? simModelsOfDevice(device, silinx).includes(model) : simModelsOfDevice(device, silinx).length > 0);
 export const noSimModelMessage = (device, model, { silinx = false } = {}) => {
@@ -261,6 +261,8 @@ export const HDL_TOOLS = [
     async run({ project: name, top, time_ns: timeGiven, type, ports, pause, debug, signals, max_changes: maxChanges = 20, timeout_s: timeoutS = SIM_LIMITS.timeoutS, model = 'behavioral', generate = false, vcd, forces, coverage = 'off' }, { signal } = {}) {
       // (a multi-device project's System, #4701: Simulate Bench, 100 ms by default)
       const sysFile = await systemOf(name, top);
+      const own = !sysFile && top === 'bench.circ.json' ? await (await import('./mcp-try-it.js')).singleBench(name) : null;   // (a device alone on its bench, #9683)
+      if (own) return (await import('./mcp-bench-sim.js')).simulateSystem(name, top, { ms: timeGiven != null ? timeGiven / 1e6 : undefined, type, ports, pause, debug, signal, system: { file: top, system: own } });
       if (sysFile) return (await import('./mcp-bench-sim.js')).simulateSystem(name, sysFile, { ms: timeGiven != null ? timeGiven / 1e6 : undefined, type, ports, pause, debug, signal });
       if (ports) throw toolError('ports: the bench\'s real devices\' (top: the bench)');
       // (a bench with no device and no HDL test bench, #8219: simulated by Try it, its circuit run for the time, its inputs as

@@ -77,7 +77,7 @@ export function mountCircuitEditor(container, opts = {}) {
   // the toolbar's options (Keep connections, Show inside) and its ⋮ menu (Wires, Wire crossings): circuit-options.js
   const { keepBox, insideBox, more, keep, inside, hops, sync, style: wireStyle, setStyle: setWireStyle, setOwn: ownWireStyle } = mountCircuitOptions({ M: () => M, readOnly, applyEdit: (...a) => applyEdit(...a), render: () => render(), kicadExport: opts.kicadExport || null });
   const { tools, delBtn, rotBtn, mirBtns, tplBtn, simBtn, compBtn, zoomLbl, info, toolbar } = mountCircuitToolbar({ keepBox, insideBox, more,
-    root, btn, sep, setTool, deleteSelection, rotateSelection: (...a) => turn.rotate(...a), mirrorSelection: (...a) => turn.mirror(...a), check: () => opts.onCheck?.(checkCircuit(M, undefined, { ...opts.hdl?.(), path: opts.bench?.()?.path ?? null, signals: signals.shown() })),
+    root, btn, sep, setTool, deleteSelection, rotateSelection: (...a) => turn.rotate(...a), mirrorSelection: (...a) => turn.mirror(...a), check: () => opts.onCheck?.(checkCircuit(M, undefined, { ...opts.hdl?.(), path: opts.bench?.()?.path ?? null, signals: signals.shown(), device: signals.device() })),
     toggleSim, toggleComponents: () => toggleComponents(), zoomBtn, fit: () => fit(), templates: () => !readOnly && import('./circuit-templates-ui.js').then((t) => t.insertTemplateDialog({ M: () => M, applyEdit: (...a) => applyEdit(...a), refusal: (type) => opts.partRefusal?.(type, M) ?? null })),
   });
   // the Try it bar (#4067, as the schematic's): above the canvas while trying it, its Reset (from time 0) and Stop (Esc);
@@ -124,7 +124,7 @@ export function mountCircuitEditor(container, opts = {}) {
     if (tryIt.sim()) startSim();
     render();
   }
-  const problems = () => opts.onProblems?.(checkCircuit(M, undefined, { ...opts.hdl?.(), path: opts.bench?.()?.path ?? null, signals: signals.shown() }));   // (its path's, #6809)
+  const problems = () => opts.onProblems?.(checkCircuit(M, undefined, { ...opts.hdl?.(), path: opts.bench?.()?.path ?? null, signals: signals.shown(), device: signals.device() }));   // (its path's, #6809)
   const restore = (i) => { hi = i; M = normalizeCircuit(JSON.parse(hist[hi])); pick.keep((id) => !!itemOf(id)); opts.onChange?.(clone(M)); problems(); if (tryIt.sim()) startSim(); render(); };
   const undo = () => { if (trying()) return; if (shared) shared.undo(); else if (hi > 0) restore(hi - 1); };
   const redo = () => { if (trying()) return; if (shared) shared.redo(); else if (hi < hist.length - 1) restore(hi + 1); };

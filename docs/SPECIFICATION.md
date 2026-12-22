@@ -1546,8 +1546,15 @@ is no pin of the board, a clock's pin, two lines on one pin and a board with no 
 one of the module's ports is on. Implement adds the lines' pins, each with its board's I/O standard, to the build
 folder's copy of the constraints file: the project's is not changed. The module may then have no pin of its own on the
 board. The build plan calls the device out of date once its register map's path or its EMIO lines change.
-A project whose bench holds the Zynq device alone, no terminal nor other device, builds its module as its top: neither its
-register map nor its EMIO lines are checked nor built yet (#9683).
+A Zynq device **alone on its project's bench**, no terminal nor other device, is checked, built, simulated and tried the same
+(#9683, `core/zynq-pl-build.js` `loneBuild`, both editions'). Its register map and its lines are its part's, read into the
+project as `psMap` and `psEmio` and never written from it. Its bench's Check Circuit says its PS's problems (its program, clocks,
+register map, lines) as Check Bench does. Its Implement is the project's own: the top, and with EMIO lines the copy of the constraints
+file, are written in `build/zynq/`, the bitstream and the reports are `build/<module>_zynq…`, synthesized at every run, and the
+pages and the MCP's tools read them by that name. The Silinx toolchain alone builds it: a project that chose AMD Vivado is
+built by the Silinx toolchain, its Toolchain list locked, and Vivado asked for by name is refused. A simulation model
+(Post-Synthesis…) stays the module's own, which its test bench tests. With no map nor line, its module is its top, built as
+any other device alone.
 
 The map is a drawing of the project (#5288, step 2): New Source ▸ Register Map; its HDL file always
 generated from it (`core/view-hdl.js`), its row in the Design pane (its **Registers** badge first); its editor a table

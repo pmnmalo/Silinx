@@ -10,7 +10,7 @@ import { lineMessage, messageData } from '../core/message.js';
 import { messageLocation, messagePaths, projectPath as sourcePath } from '../core/message-location.js';
 import { MODEL_PROCESS, hasSimModels, noSimModelMessage, silinxFlowOf } from './mcp-hdl.js';
 import { SILINX, processSteps } from '../core/tool-descriptors.js';
-import { devicesApart } from '../core/project-devices.js';
+import { builtTop, devicesApart } from '../core/project-devices.js';
 
 // run_process's processes: those of the interface's tree (core/tool-descriptors.js, the Xilinx flow's names, #4751), each
 // the steps its process runs (processSteps): the flow up to its stage, then its own step (the simulation models: Generate
@@ -310,7 +310,7 @@ export const PROCESS_TOOLS = [
       // the toolchain of the last run (its Design Summary), else the files there are
       const { projectReports } = await import('./impl-routes.js');
       const summary = await projectReports(name).catch(() => ({ available: false }));
-      const top = pj.top || 'top';
+      const top = builtTop(pj) || 'top';
       const build = path.join(P.projectDir(name), 'build');
       const tc = summary.available !== false ? ({ open: 'silinx', vivado: 'vivado', quartus: 'quartus' })[summary.source] || 'ise'
         : fs.existsSync(path.join(build, 'run.tcl')) ? 'vivado' : fs.existsSync(path.join(build, `${top}.qpf`)) ? 'quartus' : fs.existsSync(path.join(build, `${top}.syr`)) ? 'ise' : 'silinx';

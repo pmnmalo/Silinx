@@ -4,6 +4,7 @@
 // The resources' counts stay in the device resources model (packages/silinx-fpga/src/resources.js, #790): a profile
 // names the resource, the part counts it.
 import { ICE40_STEPS, ICE40_PARTS, ECP5_STEPS, ECP5_PARTS, GOWIN_STEPS, GOWIN_PARTS, GATEMATE_STEPS, GATEMATE_PARTS, MACHXO2_STEPS, MACHXO2_PARTS, MACHXO3_PARTS, CROSSLINKNX_PARTS, CERTUSNX_PARTS, NEXUS_STEPS, MISTRAL_STEPS, MISTRAL_PARTS, XC7_STEPS } from '../packages/silinx-fpga/src/parts.js';
+import { psTopped } from './project-devices.js';
 import { deviceFamily, familyName, isIseFamily, openFamilyOf, openFlowDevice, quartusDevice, vivadoDevice } from '../packages/silinx-fpga/src/parts.js';
 
 export const FAMILY_PROFILES = {
@@ -163,6 +164,8 @@ export function toolchainsFor(device, { standalone = false } = {}) {
  *  default (#6940: a project that chose XST, or built with ISE before #6800, the Silinx toolchain). */
 export function projectToolchain(pj, { standalone = false } = {}) {
   const t = toolchainsFor(pj?.device, { standalone });
+  // (a Zynq's PL top written by Silinx, its register map or its EMIO lines: the Silinx toolchain's alone, as on a bench of several, #9683)
+  if (psTopped(pj) && t.ids.includes('silinx')) return 'silinx';
   const offered = id => (t.locked ? (t.only || t.ids[0]) === id : t.ids.includes(id));
   if (pj?.synthTool && offered(pj.synthTool)) return pj.synthTool;
   return t.only || t.ids[0];

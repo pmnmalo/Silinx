@@ -20,7 +20,7 @@ import { startStep } from './project-start-step.js';
 import { addProcessorBoards, processorFields, processorSummary, createProcessorProject } from './processor-new.js';
 import { deviceLabel } from '/packages/silinx-fpga/src/parts.js';
 import { projectToolchain } from '/core/family-profile.js';
-import { systemOnBench, noDevice, oneDevice, benchHoldsText } from '/core/project-devices.js';
+import { systemOnBench, noDevice, oneDevice, benchHoldsText, psTopped } from '/core/project-devices.js';
 import { isMultiDevice, processorBoardOf } from '/core/processor-board.js';
 import { placeLines, placeText } from '/core/project-place.js';
 import { currentProject, opened } from './project.js';
@@ -547,7 +547,7 @@ export async function projectProperties() {
   const lang = select(LANGUAGES, languageOf(pj));   // (#6147)
   // (the project's toolchain, its device's: a project that chose XST, which Silinx no longer runs, the Silinx toolchain, #6940)
   const synth = select(SYNTH_TOOLS, projectToolchain(pj, { standalone: api.standalone }));
-  dp.lockSynth(synth, pj.synthTool);   // (its own choice kept where the device offers it; a new device's default otherwise)
+  if (psTopped(pj)) synth.disabled = true; else dp.lockSynth(synth, pj.synthTool);   // (its own choice kept where the device offers it; a new device's default otherwise)
   boardSel.addEventListener('change', () => {
     const b = db.boards.find(x => x.id === boardSel.value);
     if (b) dp.set(b.device);

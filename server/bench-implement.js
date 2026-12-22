@@ -65,12 +65,13 @@ export async function nodeReports(name, id) {
 }
 
 // the node's module's ports, as the constraints read them (its folder's sources only, #5488)
-async function portsOf(name, pj, node) {
+// (a node with no id, a device alone's, #9683: the whole project's sources)
+export async function portsOf(name, pj, node) {
   const mod = node.module;
   const { compile, elaborate } = await import('../core/compile.js');
   const { primitiveSources } = await import('../core/unisim.js');
   const { viewSourcesOf } = await import('./mcp-util.js');
-  const design = (await viewSourcesOf(name, pj, false)).filter(x => (x.role || 'design') === 'design' && relInNode(x.path, node.id) != null);
+  const design = (await viewSourcesOf(name, pj, false)).filter(x => (x.role || 'design') === 'design' && (node.id == null || relInNode(x.path, node.id) != null));
   const d = elaborate(compile([...primitiveSources(design), ...design]), mod);
   if (!d.top) throw new Error(`the module '${mod}' does not elaborate: ${(d.diags || []).find(x => x.severity === 'error')?.message || 'it has errors'}`);
   return d.top.ports.map(ucfPort);

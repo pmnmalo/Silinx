@@ -73,9 +73,11 @@ export function inCpuNode(pj, { files = [], texts = {} } = {}) {
   // (its node's folder's ps/, a single device's too; a project of before's at its root, #7200's step 3; a node's project's
   // psDir, nodeProject's, as it names it)
   const inPs = (path) => (pj?.psDir != null && relInNode(path, pj.psDir) != null) || zynq.some((n) => (psNodeRoot(n, files) == null ? isPsPath(path) : isPsPath(relInNode(path, n.id))));
+  // (a lone device's, its files at its folder's root, its folder not known from them: <a folder>/ps/ too, but the Library's, #9683)
+  const lonePs = (path) => implicit && zynq.length > 0 && !/^(lib|src|sim|build)\//i.test(path) && isPsPath(String(path).replace(/^[^/]+\/(?=ps\/)/i, ''));
   const ids = implicit ? [] : model.nodes.filter((n) => isCpuLang(baseLang(n, pj?.preferredLanguage))).map((n) => n.id);
   if (!ids.length && !zynq.length) return () => false;
-  return (path) => (inPs(path) ? 'ps' : ids.length > 0 && nodeOfPath(path, ids) != null);
+  return (path) => (inPs(path) || lonePs(path) ? 'ps' : ids.length > 0 && nodeOfPath(path, ids) != null);
 }
 /** Why a C source cannot be compiled by Silinx HLS (it is a CPU node's, a Zynq's PS's), or null. */
 export const hlsRefusal = (path, inCpu) => {

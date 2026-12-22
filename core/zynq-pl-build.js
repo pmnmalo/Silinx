@@ -6,7 +6,12 @@
 // Isomorphic module (browser + Node).
 import { readRegmap } from './regmap.js';
 import { zynqPlTop } from './zynq-pl-top.js';
-import { nodeEmio, psEmioProblems } from './zynq-ps-map.js';
+import { nodeEmio, psEmioProblems, psMapProblems } from './zynq-ps-map.js';
+import { psProblems } from './zynq-ps.js';
+import { psTopped } from './project-devices.js';
+import { singleBenchSystem } from './project-bench-model.js';
+import { withNodePins } from './bench-constraints.js';
+import { BENCH_PATH } from './bench-doc.js';
 import { baseLang } from './bench-layout.js';
 import { nodeDevice } from './bench-fpga-project.js';
 import { writePins } from './constraints-format.js';
@@ -27,7 +32,7 @@ function emioConstraints(node, ports, lines) {
  * text ('' when it cannot be read). Throws the map's, the lines' or the wiring's error.
  */
 export async function nodePlTop(node, { ports, read }) {
-  if (!node.psMap && !Object.keys(node.psEmio ?? {}).length) return null;
+  if (!psTopped(node)) return null;
   const wrong = psEmioProblems(node);
   if (wrong.length) throw new Error(wrong.map((e, i) => (i ? e.slice(node.id.length + 2) : e)).join('; '));
   const r = node.psMap ? readRegmap(await read(node.psMap)) : { regmap: null };
@@ -39,4 +44,47 @@ export async function nodePlTop(node, { ports, read }) {
   const holds = [node.psMap && `its M_AXI_GP0 on the registers of ${node.psMap}`, lines.length && `its GPIO's EMIO ${lines.map((x) => `${x.line} on ${x.name}`).join(', ')}`].filter(Boolean);
   return { file, top: t.top, lang, text: t.code, constraints: lines.length ? emioConstraints(node, t.emio, lines) : '',
     said: `${node.id}: its PL's top ${t.top} (${file}), written by Silinx: the PS7, ${holds.join(', ')}, and ${node.module}.` };
+}
+
+// ---- a Zynq device alone on its project's bench (#9683)
+
+/** The one FPGA node of the project `pj` as its bench (`benchText`) holds it, a device alone, or null. */
+export function loneNode(pj, benchText) {
+  let m;
+  try { m = JSON.parse(benchText); } catch { return null; }
+  return singleBenchSystem(pj, m, BENCH_PATH)?.nodes.find((n) => n.module === pj.top) ?? null;
+}
+
+/** The problems of a lone Zynq device's PS (`node`, loneNode's), as Check Bench says them of one of several: its program, its
+ *  clocks, its register map (`texts`: by path, when read), its EMIO lines; `files` the project's paths. */
+export const lonePsProblems = (node, files = null, texts = null) => (node ? [...psProblems(node, files), ...psMapProblems(node, files, texts), ...psEmioProblems(node)] : []);
+
+/** Where a lone device's top and its constraints file's copy are written, in its project's build folder. */
+export const LONE_TOP_DIR = 'build/zynq';
+
+/** Why the project `pj`'s toolchain `id` asked for does not build it, or null: Silinx's PL top is its toolchain's alone. */
+export const loneToolchainRefusal = (pj, id) => (psTopped(pj) && ['vivado', 'quartus'].includes(id)
+  ? `the PL's top Silinx writes for a register map or EMIO lines is built by the Silinx toolchain, for now, not by ${id === 'vivado' ? 'AMD Vivado' : 'Intel Quartus Prime'}` : null);
+
+/**
+ * The project `pj`, its bench one Zynq device with a register map or EMIO lines, as it is built (#9683): { project (its top
+ * Silinx's, that file one of its sources, its constraints file a copy with the lines' pins), texts ({ path: text }, to write
+ * before the build; the project's own files as they are), said }; null for any other project, built as it is, and for a
+ * simulation model's run (`steps`: the module's own, what its test bench tests). `benchText` its bench's text, `files` its
+ * paths, `ports()` its module's ports, `read(path)` a file's text ('' when it cannot be read). Throws its problems.
+ */
+export async function loneBuild(pj, { benchText, files, ports, read, steps = [] }) {
+  if (!psTopped(pj) || steps?.some((s) => /^post(synth|trans|map|par)$/.test(s))) return null;
+  const bare = loneNode(pj, benchText);
+  if (!bare) throw new Error(`the bench of '${pj.name}' holds no device of its top ${pj.top}`);
+  const wrong = [...psMapProblems(bare, files), ...psEmioProblems(bare)];
+  if (wrong.length) throw new Error(wrong.join('; '));
+  const own = pj.constraints ? await read(pj.constraints) : '';
+  const node = withNodePins({ nodes: [bare] }, { [pj.constraints]: own }).system.nodes[0];
+  const t = await nodePlTop(node, { ports, read }), top = `${LONE_TOP_DIR}/${t.file}`, copy = `${LONE_TOP_DIR}/${pj.constraints || `${node.id}/${t.top}.xdc`}`;
+  return {
+    project: { ...pj, top: t.top, files: [...(pj.files || []), { path: top, lang: t.lang, role: 'design' }], ...(t.constraints ? { constraints: copy } : {}) },
+    texts: { [top]: t.text, ...(t.constraints ? { [copy]: own + t.constraints } : {}) },
+    said: t.said.replace(t.file, () => top),
+  };
 }

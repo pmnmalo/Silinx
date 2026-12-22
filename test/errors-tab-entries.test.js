@@ -12,7 +12,8 @@ const read = (f) => readFileSync(new URL(`../web/js/${f}`, import.meta.url), 'ut
 test('implement.js: the job\'s error said once, its failure one entry, the user\'s Stop information', () => {
   const src = read('implement.js');
   assert.match(src, /^import \{ jobLog \} from '\.\/job-log\.js';$/m);
-  assert.match(src, /const jl = jobLog\(track\.line\);\n\s+const res = await followJob\(job, jl\.line\);\n\s+jl\.end\(res\);/);
+  // (its lines as they come, only the line of the top Silinx writes for a lone Zynq drawn in the interface's language, #9683)
+  assert.match(src, /const jl = jobLog\(\(l, o\) => track\.line\(l, \/ its PL's top \/\.test\(l\) \? \{ \.\.\.o, draw: appText \} : o\)\);\n\s+const res = await followJob\(job, jl\.line\);\n\s+jl\.end\(res\);/);
   assert.match(src, /R\.failed\(res\.error\);/);
   assert.match(read('console.js'), /failed: error => log\(`\\nProcess failed: \$\{error \|\| 'see log'\}`, 'err', \{ diag: !!error, draw: appText, \.\.\.own \}\)/);
   assert.match(src, /R\.stopped\(\);/);

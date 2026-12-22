@@ -9,15 +9,28 @@ import { partSignals } from '/core/bench-signals.js';
 import { boardNodeId } from '/core/bench-circuit.js';
 import { BENCH_PATH } from '/core/bench-doc.js';
 import { singleBenchSystem } from '/core/project-bench-model.js';
+import { psTopped } from '/core/project-devices.js';
 import { constraintsPaths, withNodePins } from '/core/bench-constraints.js';
 
 const EVENTS = ['silinx:doc-saved', 'silinx:disk-changes', 'silinx:design-changed'];
 
 /** ctx: { bench() (the editor's opts.bench, or none), M() (its circuit), render() }. Returns { shown() (partSignals', or
  *  null), devices() (each board's or chip's project device by part id, { part, package }: its chip under Show inside, #8225), refresh() (a cheap check, from each drawing: read again only when its devices changed), destroy() }. */
+// a lone Zynq device's PS's problems (#9683: its program, its register map, its EMIO lines, as Check Bench says those of
+// one of several), its checks loaded with the first such device; null: another project
+async function psProblemsOf(b) {
+  const pj = b.project;
+  if (b.system || b.path !== BENCH_PATH || !pj || !(pj.ps || pj.psClocks || psTopped(pj))) return null;
+  const { loneNode, lonePsProblems } = await import('/core/zynq-pl-build.js');
+  const node = loneNode(pj, await b.read(b.path).catch(() => ''));
+  const map = node?.psMap ? await b.read(node.psMap).catch(() => null) : null;
+  return lonePsProblems(node, b.files?.() ?? null, map != null ? { [node.psMap]: map } : null);
+}
+
+/** (device(): a lone Zynq device's PS's problems, for the circuit's check, or null) */
 export function mountCircuitSignals({ bench, M, render }) {
-  let shown = null, devices = null, key = null, sys0 = null, turn = 0;
-  const show = (s) => { if (JSON.stringify(s) !== JSON.stringify(shown)) { shown = s; render(); } };
+  let ps = null, shown = null, devices = null, key = null, sys0 = null, turn = 0;
+  const show = (s, p = null) => { if (JSON.stringify([s, p]) !== JSON.stringify([shown, ps])) { shown = s; ps = p; render(); } };
   async function read(force = false) {
     const b = bench?.();
     const parts = (M().parts ?? []).filter((p) => ['board', 'chip'].includes(partDefOf(p)?.kind)).map((p) => [p.id, p.label ?? null, p.type]);
@@ -33,15 +46,17 @@ export function mountCircuitSignals({ bench, M, render }) {
       const t = b.read ? await b.read(f).catch(() => null) : null;
       if (t != null) texts[f] = t; else if (b.texts?.[f] != null) texts[f] = b.texts[f];
     }
+    const wrong = await psProblemsOf(b).catch(() => null);
     if (my !== turn) return;   // (a later read under way)
     devices = Object.fromEntries((M().parts ?? []).flatMap((p) => { const n = sys.nodes.find((x) => x.id === boardNodeId(p)); return n?.device ? [[p.id, n.device]] : []; }));
-    show(partSignals(withNodePins(sys, texts).system, M()));
+    show(partSignals(withNodePins(sys, texts).system, M()), wrong);
   }
   const again = () => { read(true).catch(() => {}); };
   for (const e of EVENTS) addEventListener(e, again);
   return {
     shown: () => shown,
     devices: () => devices,
+    device: () => ps,
     refresh: () => { read().catch(() => {}); },
     destroy: () => { for (const e of EVENTS) removeEventListener(e, again); },
   };

@@ -12,7 +12,7 @@ import { collectReports, normalizeSteps } from './ise.js';
 import { runVivado, isVivadoDevice, vivadoSteps, collectVivadoReports } from './vivado.js';
 import { runQuartus, isQuartusDevice, quartusSteps } from './quartus.js';
 import { collectQuartusReports } from './quartus-reports.js';
-import { DESIGN_ONLY_MESSAGES, noDevice } from '../core/project-devices.js';
+import { DESIGN_ONLY_MESSAGES, builtTop, noDevice, psTopped } from '../core/project-devices.js';
 import { deviceFamily, experimentalDevice, familyName, noFlowMessage, noOpenFlowMessage, openFlowDevice, openFamilyOf, openOnlyDevice, bitstreamExtOf, quartusDevice } from '../packages/silinx-fpga/src/parts.js';
 import { runOpenImplementation, openStatus, openSteps, buildDeviceJob, reportPart } from './open-flow.js';
 import { programJob, scanJob, promJob, readBitInfo, checkBitPart, expectedDevice, parseBitHeader } from './programmer.js';
@@ -85,7 +85,7 @@ export async function startProgramming(b = {}) {
     if (b.bitfile) bitfile = path.isAbsolute(b.bitfile) ? b.bitfile : P.safeJoin(dir, b.bitfile);
     else {
       if (!topOf(project)) throw bad('project has no top module; cannot locate build/<top>.bit');
-      bitfile = path.join(dir, 'build', `${project.top}${bitstreamExtOf(project.device)}`);   // (the iCE40's .bin, the Gowin's .fs, #2298; an Intel FPGA's .svf or .rbf, #5379)
+      bitfile = path.join(dir, 'build', `${builtTop(project)}${bitstreamExtOf(project.device)}`);   // (the iCE40's .bin, the Gowin's .fs, #2298; an Intel FPGA's .svf or .rbf, #5379)
     }
   } else if (b.bitfile) {
     if (!path.isAbsolute(b.bitfile)) throw bad('bitfile must be an absolute path when no project is given');
@@ -134,7 +134,7 @@ export async function bitInfo(name) {
     const st = await fs.stat(path.join(P.projectDir(name), rel)).catch(() => null);
     return st ? { available: true, path: rel, size: st.size, ...own } : { available: false, path: rel, ...own };
   }
-  const rel = `build/${project.top}.bit`, bit = path.join(P.projectDir(name), rel);
+  const rel = `build/${builtTop(project)}.bit`, bit = path.join(P.projectDir(name), rel);
   if (!fss.existsSync(bit)) return { available: false, path: rel };
   try {
     const info = await readBitInfo(bit);
@@ -156,7 +156,7 @@ export async function startProm(b = {}) {
   const opts = { op: b.op, device: b.device, verify: b.verify !== false, reconfigure: !!b.reconfigure, board, expectDevice: expectedDevice(project, board), force: b.force === true };
   if (b.op === 'program' || b.op === 'verify') {
     if (!topOf(project) && !b.bitfile) throw bad('project has no top module; cannot locate build/<top>_prom.bit');
-    opts.bitfile = b.bitfile ? P.safeJoin(dir, b.bitfile) : path.join(dir, 'build', `${project.top}_prom.bit`);
+    opts.bitfile = b.bitfile ? P.safeJoin(dir, b.bitfile) : path.join(dir, 'build', `${builtTop(project)}_prom.bit`);
     if (!/\.bit$/i.test(opts.bitfile)) throw bad('only .bit files can be written to the PROM');
   }
   if (b.op === 'read') opts.outfile = path.join(dir, 'build', 'prom-backup', `prom-${new Date().toISOString().replace(/[:.]/g, '-')}.bin`);
@@ -196,7 +196,10 @@ export async function startImplementation(name, body = {}) {
   // the Silinx toolchain: no vendor tool, Silinx's own flow (server/open-flow.js). The request's toolchain, else the
   // project's synthesis tool (synthTool; 'xst', Xilinx ISE's, the Silinx toolchain's since #6940)
   if (body.toolchain === 'ise') throw bad(ISE_RETIRED);
-  const choice = body.toolchain || ({ silinx: 'silinx', xst: 'silinx', vivado: 'vivado' })[project.synthTool];
+  // (a lone Zynq's PL top, its register map's or its EMIO lines': the Silinx toolchain's whatever the project's, #9683)
+  const lone = psTopped(project) ? await import('./lone-zynq.js') : null, no = lone?.refusal(project, body.toolchain);
+  if (no) throw bad(no);
+  const choice = lone ? 'silinx' : body.toolchain || ({ silinx: 'silinx', xst: 'silinx', vivado: 'vivado' })[project.synthTool];
   // (a 7-series device: Vivado's, #1649, unless the Silinx toolchain is asked for or is the project's synthesis tool: its
   // 7-series back end, on trial, #3146; a toolchain asked for Vivado: its)
   // (a Vivado-only family's, #3895: the Kintex-7, the Spartan-7's but the XC7S50 (#6842): Vivado's whatever the project's synthesis tool;
@@ -229,9 +232,9 @@ export async function startImplementation(name, body = {}) {
   // (Xilinx ISE's XST no more, #6940: an ISE family's device the Silinx toolchain does not implement has no implementation)
   if (iseOnlyDevice(project.device)) throw bad(iseOnlyMessage(project.device));
   // (the synthesis up to date, #280: the run starts at Translate from its netlist)
-  const synthUpToDate = !!body.synthUpToDate;
+  const synthUpToDate = !!body.synthUpToDate && !lone;   // (a lone Zynq's top is written at each build)
   try { steps = openSteps(body.steps, { synthUpToDate, family: openFamilyOf(deviceFamily(project.device)) }); } catch (e) { throw bad(e.message); }
-  const job = createJob('implement', j => runOpenImplementation(j, { project, projectDir, steps, synthUpToDate }), { meta: { project: name, steps, toolchain: 'silinx' } });
+  const job = createJob('implement', async j => runOpenImplementation(j, { project: lone ? await lone.prepare(j, name, project, steps) : project, projectDir, steps, synthUpToDate }), { meta: { project: name, steps, toolchain: 'silinx' } });
   implJobs.set(key, job.id);
   return job;
 }
@@ -258,7 +261,7 @@ export async function projectReports(name, { node } = {}) {
   if (!fss.existsSync(buildDir) || !topOf(project)) return { available: false };
   if (isVivadoDevice(project.device) && fss.existsSync(path.join(buildDir, 'run.tcl'))) return collectVivadoReports(buildDir, project.top, project.device);
   if (isQuartusDevice(project.device) && fss.existsSync(path.join(buildDir, `${project.top}.qpf`))) return collectQuartusReports(buildDir, project.top, project.device);
-  return collectReports(buildDir, project.top, project.device);
+  return collectReports(buildDir, builtTop(project), project.device);
 }
 
 export function registerImplRoutes(api, { wrap, projects: P }) {

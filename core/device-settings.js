@@ -30,6 +30,10 @@ export const DEVICE_SETTINGS = Object.freeze({ top: 'module', constraints: 'cons
  *  device's first), its Zynq PS's program and clocks (`ps`, `psClocks`, as a System's FPGA node's). */
 export const DEVICE_FIELDS = Object.freeze(['board', 'device', 'ps', 'psClocks']);
 
+/** A single Zynq device's fields read from its part and never written from its project (#9683): its PS–PL register map and its
+ *  PS's EMIO lines (`psMap`, `psEmio`), its bench's edits' alone (core/bench-edit.js). */
+const PART_FIELDS = Object.freeze(['psMap', 'psEmio']);
+
 /** silinx.json's fields format 6 leaves out (#7925): what the project is, its bench's (`kind` a description of version 1's). */
 export const BENCH_FIELDS = Object.freeze(['top', 'profile', 'board', 'device']);
 
@@ -105,14 +109,20 @@ export function projectFromBench(pj, benchText, circuits = null) {
   // circuit's placed device counts, #7716)
 }
 
+// (its part's alone, PART_FIELDS: whatever a description says of them left out)
 function settingsFromBench(pj, benchText) {
-  if (!pj || typeof pj !== 'object' || !ownsDevice(pj)) return pj;
+  if (!pj || typeof pj !== 'object') return pj;
+  const said = PART_FIELDS.some((k) => k in pj) ? Object.fromEntries(Object.entries(pj).filter(([k]) => !PART_FIELDS.includes(k))) : pj;
+  const part = ownsDevice(said) ? settingsPart(benchText && typeof benchText === 'object' ? benchText : read(benchText)) : null;
+  const own = part ? PART_FIELDS.filter((k) => part[k] != null) : [], out = partSettings(said, part);
+  return own.length ? { ...out, ...Object.fromEntries(own.map((k) => [k, structuredClone(part[k])])) } : out;
+}
+
+function partSettings(pj, part) {
   // (a setting silinx.json holds empty, a circuit's none or one its device taken off left, #7925 A3: its part's when one is
   // placed)
   const missing = Object.keys(DEVICE_SETTINGS).filter((k) => !(k in pj) || pj[k] == null || pj[k] === ''), fields = DEVICE_FIELDS.filter((k) => !(k in pj));
-  if (!missing.length && !fields.length) return pj;
-  const part = settingsPart(benchText && typeof benchText === 'object' ? benchText : read(benchText));
-  if (!part) return pj;
+  if (!part || (!missing.length && !fields.length)) return pj;
   const out = { ...pj };
   // (its board and device, its PS's: format 5's, #7892, read from its part)
   const pd = fields.length ? partDevice(part) : null;
@@ -147,6 +157,7 @@ export function benchFromProject(given, benchText) {
   // (its bench's devices, when the project read carries them, its circuits' among them (#7716): what it is asked of them,
   // never written)
   delete json.profile; delete json.kind; delete json[ON_BENCH];
+  for (const k of PART_FIELDS) delete json[k];
   if (part && ownsDevice(pj)) return deviceOnPart(pj, json, m, part);
   // (no device, a processor board, several: its board, device and top none of its own, a circuit's top its bench's; a
   // project read as a multi-device one whose bench holds one device itself, the others in its circuits (#7716), as several)
@@ -182,7 +193,7 @@ function deviceOnPart(pj, json, m, part) {
  *  change of the top is one of its description's; a circuit's, its top (format 6, #7925: its bench's `module`). */
 export function benchSettingsKey(benchText) {
   const m = read(benchText), part = settingsPart(m);
-  if (part) return JSON.stringify([...Object.values(DEVICE_SETTINGS), 'type', 'variant', 'speed', 'ps', 'psClocks'].map((k) => part[k] ?? null));
+  if (part) return JSON.stringify([...Object.values(DEVICE_SETTINGS), 'type', 'variant', 'speed', 'ps', 'psClocks', ...PART_FIELDS].map((k) => part[k] ?? null));
   return m && typeof m.module === 'string' && m.module ? JSON.stringify({ module: m.module }) : '';
 }
 

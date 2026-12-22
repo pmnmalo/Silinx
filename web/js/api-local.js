@@ -14,7 +14,8 @@ import { getDeviceDb, findPart, findBoard } from '../../core/devices.js';
 import { withoutSerials } from '../../core/usb-id.js';
 import { vendorFlashText } from '../../core/vendor-flash.js';
 import { iseOnlyDevice, iseOnlyMessage } from '../../core/family-profile.js';
-import { DESIGN_ONLY_MESSAGES, noDevice } from '../../core/project-devices.js';
+import { DESIGN_ONLY_MESSAGES, builtTop, noDevice, psTopped } from '../../core/project-devices.js';
+import { BENCH_PATH } from '../../core/bench-doc.js';
 import { resourcesOf, openOnlyDevice, experimentalDevice, vivadoDevice, openFlowDevice, noFlowMessage, noOpenFlowMessage, MODEL_VERSION } from '../../packages/silinx-fpga/src/parts.js';
 import { exportCSources, exportXise, importXise, importIseSchematics, iseModuleSymbols, exportIseSchematics, iseSvWarnings } from '../../core/xise.js';
 import EXAMPLES from 'silinx-examples';
@@ -513,7 +514,8 @@ export const api = {
     job.cancel = () => ctl.abort();
     // (the synthesis up to date, #280: what the last run's report said about it)
     const earlier = (await savedBuild(name))?.report || null;
-    const before = synthUpToDate ? earlier : null;
+    const upToDate = synthUpToDate && !psTopped(p.json);   // (a lone Zynq's top is written at each build, #9683)
+    const before = upToDate ? earlier : null;
     const b = buildOf(name);
     const push = l => { job.lines.push(l); job.next = job.lines.length; };
     // the outputs of a previous run no longer match the design (a failure must not leave a bitstream)
@@ -522,15 +524,20 @@ export const api = {
     // a workspace folder: the build's files also go into the project's build/ folder
     const folder = store.kind === 'folder' ? store : null;
     const writes = [];
-    if (folder && p.json.top) for (const f of [`build/${p.json.top}.bit`, `build/${p.json.top}.bin`, `build/${p.json.top}.fs`, `build/${p.json.top}.rbf`, `build/${p.json.top}_pins.ucf`]) await folder.removePath(name, f).catch(() => {});
+    const out = builtTop(p.json);
+    if (folder && out) for (const f of ['.bit', '.bin', '.fs', '.rbf', '_pins.ucf'].map(x => `build/${out}${x}`)) await folder.removePath(name, f).catch(() => {});
     if (folder) await folder.removePath(name, BUILD_VIEW).catch(() => {});
     let reported = false;
-    const json = p.json, files = { ...p.files };
-    runBrowserFlow({
+    let json = p.json;
+    const files = { ...p.files };
+    // (a lone Zynq device's PL top, its register map's or its EMIO lines', as the local server's, #9683)
+    const lone = !psTopped(json) ? null : (async () => (await import('../../core/zynq-pl-build.js')).loneBuild(json, { benchText: files[BENCH_PATH] ?? '', files: Object.keys(files), steps,
+      ports: async () => (await import('./api-local-device.js')).portsOf({ module: json.top }, await ops.sources(name)), read: async f => files[f] ?? '' }))();
+    const flow = () => runBrowserFlow({
       project: json, files: { ...files, ...b.files }, steps,
       // (the part's resources: the synthesis's used of available and its check, #795)
       resources: findPart(json.device?.part) ? resourcesOf(findPart(json.device.part), json.device.package) : null,
-      synthUpToDate: synthUpToDate ? { report: before ? { synthesis: before.synthesis, files: { netlist: before.files?.netlist, synthesis: before.files?.synthesis } } : null } : null,
+      synthUpToDate: upToDate ? { report: before ? { synthesis: before.synthesis, files: { netlist: before.files?.netlist, synthesis: before.files?.synthesis } } : null } : null,
       onLine: push, signal: ctl.signal,
       onWrite: (path, data) => {
         if (job.cancelled) return;
@@ -538,7 +545,8 @@ export const api = {
         if (folder) writes.push(folder.writeBuild(name, path, data).catch(e => push(`WARNING: ${path} was not written into the workspace folder: ${e.message}`)));
       },
       onReport: r => { if (!job.cancelled) { b.report = keepModels(reportsOf(json, r), earlier, b); reported = true; } },
-    }).then(async res => {
+    });
+    (lone ? lone.then(l => { if (l) { json = l.project; Object.assign(files, l.texts); push(l.said); } return flow(); }) : flow()).then(async res => {
       await Promise.all(writes);
       if (job.cancelled) throw Object.assign(new Error('cancelled by user'), { cancelled: true });
       if (res.report) { b.report = keepModels(reportsOf(json, res.report), earlier, b); reported = true; }
@@ -572,7 +580,7 @@ export const api = {
   identify: async (name, node, number) => (await identifyHere()).identify(name, node, number),
   bitinfo: async name => {
     let top = null;
-    try { top = (await projectJson(name)).top; } catch { /* no project */ }
+    try { top = builtTop(await projectJson(name)); } catch { /* no project */ }
     // (an iCE40's .bin, a Gowin's .fs: their size, #2298)
     const bin = top && await bitOf(name, `build/${top}.bin`);
     if (bin) return { available: true, size: bin.length, ice40: true };
