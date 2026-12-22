@@ -13,10 +13,14 @@
 //     the first Yosys could pack none (rejected or asserted), nor an input register of the second (it checks those: in_dffe), so
 //     only what stopped or was wrong changes. They are found on a copy of the design (DSP_LEFT_MAP marks them, techmap being
 //     what reads an initial value), the design itself untouched.
+// xilinx_dsp clears the initial value of a whole register when a DSP takes some of its bits (#9553): the others, left in
+// flip-flops, would start at any value (one whose next state is always 1 became a constant 1). The registers with a bit that
+// starts at 0 (marked on the copy too) are given it back after it.
 
 const DSP_MAP_FILE = 'silinx_dsp_left.v';
 const DSP_RESET_FILE = 'silinx_dsp_reset.v';
 const DSP_REGS_FILE = 'silinx_dsp_regs.txt';
+const DSP_ZERO_FILE = 'silinx_dsp_zero.txt';
 const PARAMS = `  parameter WIDTH = 1;
   parameter CLK_POLARITY = 1'b1;
   parameter EN_POLARITY = 1'b1;
@@ -26,19 +30,26 @@ const PARAMS = `  parameter WIDTH = 1;
   input [WIDTH-1:0] D;
   output [WIDTH-1:0] Q;
   parameter [WIDTH-1:0] _TECHMAP_WIREINIT_Q_ = {WIDTH{1'bx}};
-  function has_1(input [WIDTH-1:0] v);
+${['0', '1'].map(b => `  function has_${b}(input [WIDTH-1:0] v);
     integer i;
     begin
-      has_1 = 0;
-      for (i = 0; i < WIDTH; i = i + 1) if (v[i] === 1'b1) has_1 = 1;
+      has_${b} = 0;
+      for (i = 0; i < WIDTH; i = i + 1) if (v[i] === 1'b${b}) has_${b} = 1;
     end
-  endfunction`;
+  endfunction`).join('\n')}`;
 const DSP_LEFT_MAP = `// Silinx: marks a register with a bit that starts at 1 or is reset to 1 (#9416, #9551)
 (* techmap_celltype = "$dff $dffe $sdff $sdffe" *)
 module _silinx_dsp_left (CLK, EN, SRST, D, Q);
 ${PARAMS}
   wire _TECHMAP_FAIL_ = !has_1(_TECHMAP_WIREINIT_Q_) && !has_1(SRST_VALUE);
   silinx_dsp_left _TECHMAP_REPLACE_ (.D(D), .Q(Q));
+endmodule
+// and one of the others with a bit that starts at 0 (#9553)
+(* techmap_celltype = "$dff $dffe $sdff $sdffe" *)
+module _silinx_dsp_zero (CLK, EN, SRST, D, Q);
+${PARAMS}
+  wire _TECHMAP_FAIL_ = has_1(_TECHMAP_WIREINIT_Q_) || has_1(SRST_VALUE) || !has_0(_TECHMAP_WIREINIT_Q_);
+  silinx_dsp_zero _TECHMAP_REPLACE_ (.D(D), .Q(Q));
 endmodule
 `;
 // (the bits put side by side, those reset to 1 first: one register each part)
@@ -75,9 +86,10 @@ ${splitModule('$sdff', { params: '.CLK_POLARITY(CLK_POLARITY), .SRST_POLARITY(SR
 /** The files dspSteps' commands read. */
 export const DSP_FILES = { [DSP_MAP_FILE]: DSP_LEFT_MAP, [DSP_RESET_FILE]: DSP_RESET_MAP };
 
-// the selection of the registers left out, named as a cell of the library: a new name, which Yosys keeps for the rest of the
+// the selections of the registers left out and of those that start at 0, named as cells of the library: a new name, which Yosys keeps for the rest of the
 // run, changes the order in which it settles ties after it (the uart and pong examples' LUTs, as many, of other functions)
 const LEFT_OUT = 'DSP48A1';
+const ZERO = 'DSP48E1';
 const DSPS = 't:DSP48E1 t:DSP48A1 %u';
 
 /** synth_xilinx (`synth`, its command, without -run) from its start to its step `to` (none: its end), past its map_dsp step:
@@ -86,5 +98,6 @@ export const dspSteps = (synth, family, to = '') => `scratchpad -set xilinx_dsp.
   // (the output registers: at most the post-adder and a multiplexer away from the DSP)
   + `techmap -map ${DSP_RESET_FILE} ${DSPS} %co8 t:$sdff t:$sdffe %u %i; `
   // (the registers of a module with a DSP)
-  + `design -save silinx_dsp; techmap -map ${DSP_MAP_FILE} ${DSPS} %m; select -write ${DSP_REGS_FILE} t:silinx_dsp_left; design -load silinx_dsp; `
-  + `select -set ${LEFT_OUT} -read ${DSP_REGS_FILE}; xilinx_dsp -family ${family} * @${LEFT_OUT} %d; ${synth} -run coarse:${to}`;
+  + `design -save silinx_dsp; techmap -map ${DSP_MAP_FILE} ${DSPS} %m; select -write ${DSP_REGS_FILE} t:silinx_dsp_left; select -write ${DSP_ZERO_FILE} t:silinx_dsp_zero; design -load silinx_dsp; `
+  + `select -set ${LEFT_OUT} -read ${DSP_REGS_FILE}; select -set ${ZERO} -read ${DSP_ZERO_FILE}; xilinx_dsp -family ${family} * @${LEFT_OUT} %d; `
+  + `setundef -init -zero @${ZERO}; ${synth} -run coarse:${to}`;
