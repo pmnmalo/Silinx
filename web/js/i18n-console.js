@@ -171,6 +171,11 @@ export const CONSOLE_PT_PATTERNS = [
   [/^Drop Module: (.+)$/, 'Largar Módulo: $1'],
   [/^Used (\d+) time\(s\): (.+)$/, (m, n, l) => `Usado ${n} vez(es): ${l.replace(/ in /g, ' em ').replace(/(^|, )top of /g, '$1topo de ')}`],   // (a device's top, #7531)
   [/^(\S+) stopped at (\S+), at (.+?)\.$/, '$1 parado em $2, aos $3.'],
+  // (a trigger's stop, #5497: core/bench-trigger.js sawText; its warning)
+  [/^stopped by the trigger (.+), at (\S+ \S+?)\.$/, (m, saw, at) => `parado pelo disparo ${saw.replace(/ rising$/, ' a subir').replace(/ falling$/, ' a descer').replace(/^(\S+) write to /, '$1 escrita em ').replace(/^(\S+) read from /, '$1 leitura de ').replace(/ \(a framing error\)$/, ' (um erro de trama)').replace(/ \(a parity error\)$/, ' (um erro de paridade)')}, aos ${at}.`],
+  [/^(trigger: )?no (\S+) cable '(.+)' in this run: left out$/, (m, p, k, c) => `${p ? 'disparo: ' : ''}nenhum cabo ${k} '${c}' nesta simulação: fica de fora`],
+  [/^(trigger: )?no pin or wire '(.+)' in this run: left out$/, (m, p, s) => `${p ? 'disparo: ' : ''}nenhum pino ou fio '${s}' nesta simulação: fica de fora`],
+  [/^the run stopped at a trigger, no processor with it: it goes on, no step$/, 'a simulação parou num disparo, nenhum processador com ele: continua, sem passo'],
   [/^Breakpoint: (.+)$/, (m, e) => `Ponto de paragem: ${t(e)}`],
   // (the debugger's panels and lines, #6609: web/js/bench-sim-view.js)
   [/^Call stack of (\S+)$/, 'Pilha de chamadas de $1'], [/^Memory of (\S+)$/, 'Memória de $1'], [/^Variables of (\S+)$/, 'Variáveis de $1'],

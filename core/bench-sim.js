@@ -93,9 +93,10 @@ export class SystemSim {
     this.events = [];            // the system's own: { t, fn }
     this.log = [];
     this.finished = null;
-    this.stopped = null;   // (a processor stopped at a breakpoint or a step, #6565: { node, pc, t, file, line })
+    this.stopped = null;   // (a processor stopped at a breakpoint or a step, #6565: { node, pc, t, file, line }; at a trigger, #5497: { trigger, saw, t })
     this.stops = [];       // (the stops of a window not taken yet, #5497: two processors' may fall in one; each `stopped` in turn)
     this.behind = null;    // (the processor that stopped before its window's end, #5497: its node, to catch up first)
+    this.triggers = null;  // (what stops the run on a signal, #5497: core/bench-trigger.js setTriggers; none: nothing read)
     this.started = false;
     this.stats = { windows: 0, changes: 0, late: 0 };
   }
@@ -318,6 +319,7 @@ export class SystemSim {
         this.behind = null;
         this.route(name, yield a.advanceTo(this.now), this.now);
         this.took(name, a);
+        this.trigger();
       }
       if (this.nextStop()) break;
       this.due();
@@ -327,8 +329,11 @@ export class SystemSim {
       this.now = end;
       this.stats.windows++;
       for (const [name, a] of this.nodes) this.took(name, a);
+      this.trigger();
       this.nextStop();
     }
+    // (stopped: a device outside the simulation holds its wall clock, the stop's time no lag of the bench, #9248)
+    if (this.stopped) for (const a of this.nodes.values()) engineOf(a).hold?.();
     return { now: this.now, finished: this.finished, ...(this.stopped ? { stopped: this.stopped } : {}) };
   }
 
@@ -341,11 +346,17 @@ export class SystemSim {
     if (hit) this.stops.push({ node: name, ...hit });
   }
 
+  // the triggers' stops in what the nodes did up to now (#5497); not while a processor stopped before now, whose changes up
+  // to now are still to come: once it has caught up
+  trigger() {
+    if (this.triggers && this.behind == null && !this.stops.length) this.stops.push(...this.triggers.check(this.now));
+  }
+
   // the earliest stop not taken yet the run's (`stopped`): whether there is one
   nextStop() {
     if (!this.stops.length) return false;
     this.stopped = this.stops.sort((a, b) => a.t - b.t).shift();
-    this.behind = this.stopped.node;
+    this.behind = this.stopped.node ?? null;   // (a trigger's: no processor stopped)
     return true;
   }
 
@@ -354,10 +365,15 @@ export class SystemSim {
 
   /** The run on again after a stop (#6565, #6609): the stopped processor on (`mode` 'continue'), or a step of it ('into',
    *  'over', 'out'; `step` true: 'into'), or to its source's `line` ('cursor'), then stopped again. Null, or { error } (no
-   *  such line: still stopped). */
+   *  such line, a step at a trigger's stop, which stopped no processor: still stopped). */
   resume(o = {}) {
     const s = this.stopped;
     if (!s) return null;
+    if (s.trigger) {
+      if (o.step || (o.mode ?? 'continue') !== 'continue') return { error: 'the run stopped at a trigger, no processor with it: it goes on, no step' };
+      this.stopped = null;
+      return null;
+    }
     const r = engineOf(this.nodes.get(s.node))?.resume?.(o) ?? null;
     if (!r?.error) this.stopped = null;
     return r;

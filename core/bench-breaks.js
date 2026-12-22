@@ -6,6 +6,7 @@
 // before such an instruction, or after a step (their debugger: core/bench-debug.js, #6609); the scheduler (core/bench-sim.js) ends its run at the
 // window's end and keeps the stop (sim.stopped); resumed, the processor catches up from where it stopped before anything
 // else goes on (#9617), so the run is the same as with no stop. Isomorphic module, no DOM.
+import { sawText } from './bench-trigger.js';
 
 /** A program's lines (`debug`: programDebug's): [{ file, line, addr }], its `lines` (every file's, an Arduino sketch's,
  *  #6618), else its `code`'s (its one assembly file's). */
@@ -28,8 +29,9 @@ export function nodeBreaks(debug, breakpoints = []) {
 }
 
 /** A stop as the console says it (`s`: the scheduler's stopped, { node, pc, t, file, line }): its node, its line (or its
- *  PC), its time. */
+ *  PC), its time; a trigger's ({ trigger, saw, t }, #5497): what it saw, its time. */
 export function stopText(s) {
+  if (s.trigger) return `stopped by the trigger ${sawText(s)}, at ${runText(s.t)}`;
   const where = s.file ? `${s.file}:${s.line}` : `PC 0x${s.pc.toString(16)}`;
   return `${s.node} stopped at ${where}, at ${runText(s.t)}`;
 }

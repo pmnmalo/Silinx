@@ -118,3 +118,16 @@ test('#5497 a stimulus\'s step due where the run stopped: set once the processor
   assert.deepEqual(run([]), [[20e6, 20e6, 20e6]]);
   assert.deepEqual(run([2]), [[20e6, 20e6, 20e6]]);
 });
+
+test('#5497 a stop holds the devices that keep a wall clock (#9248): one hold() a stop, none in a run with no stop', () => {
+  const run = lines => {
+    const sim = pair(lines);
+    let holds = 0;
+    sim.nodes.get('a').hold = () => { holds++; };
+    return { stops: through(sim, 20e6).length, holds };
+  };
+  assert.deepEqual(run([]), { stops: 0, holds: 0 });
+  const r = run([2]);
+  assert.ok(r.stops > 10);
+  assert.equal(r.holds, r.stops);
+});

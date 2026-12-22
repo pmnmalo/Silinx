@@ -163,44 +163,120 @@ function levelsOf(ch) {
 }
 
 /**
+ * An SPI bus read as its lines change (#5497): `lines` { sck, mosi, miso, ss } the changes [t, level, …] (ps), which may
+ * grow between two calls (a link's `sent`); run(before) reads those before that time, once each, and take() gives the
+ * transfers since the last. As decodeSpi reads them.
+ */
+export class SpiLinkDecoder {
+  constructor({ sck = [], mosi = [], miso = [], ss = null }, { mode = 0, lsbFirst = false } = {}) {
+    const cpol = mode >> 1, cpha = mode & 1;
+    Object.assign(this, { sck, lsbFirst, edge: cpol ^ cpha ? 0 : 1, k: 2, cur: null, last: null, fastest: 0, out: [] });   // (edge: the level SCK goes to at a sampling edge)
+    Object.assign(this, { ssAt: ss && levelsOf(ss), mosiAt: levelsOf(mosi), misoAt: levelsOf(miso) });
+  }
+
+  run(before = Infinity) {
+    const { sck, ssAt } = this;
+    for (; this.k < sck.length && sck[this.k] < before; this.k += 2) {
+      const t = sck[this.k];
+      if (this.last != null && t > this.last) this.fastest = Math.max(this.fastest, 1e12 / (2 * (t - this.last)));
+      this.last = t;
+      if (sck[this.k + 1] !== this.edge) continue;
+      if (ssAt && ssAt(t) !== 0) { this.cur = null; continue; }
+      const cur = (this.cur ??= { t, n: 0, mosi: 0, miso: 0 }), at = this.lsbFirst ? 1 << cur.n : 0x80 >> cur.n;
+      if (this.mosiAt(t) === 1) cur.mosi |= at;
+      if (this.misoAt(t) === 1) cur.miso |= at;
+      if (++cur.n === 8) { this.out.push({ t: cur.t, end: t, mosi: cur.mosi, miso: cur.miso }); this.cur = null; }
+    }
+    return this;
+  }
+
+  take() { return this.out.splice(0); }
+}
+
+/**
  * An SPI bus's transfers from its lines' changes (ps) { sck, mosi, miso, ss } (miso, ss: none, read as 0 and selected):
  * [{ t (its first edge's), mosi, miso }] (bytes, MSB first unless lsbFirst), and its SCK's fastest rate (Hz). The bits
  * are read at the mode's sampling edges (mode 0 and 3 SCK rising, 1 and 2 falling) while SS is low; a transfer of fewer
  * than 8 bits (SS raised before its end) is dropped.
  */
-export function decodeSpi({ sck = [], mosi = [], miso = [], ss = null }, { mode = 0, lsbFirst = false } = {}) {
-  const cpol = mode >> 1, cpha = mode & 1, edge = cpol ^ cpha ? 0 : 1;   // (the level SCK goes to at a sampling edge)
-  const out = [], ssAt = ss && levelsOf(ss), mosiAt = levelsOf(mosi), misoAt = levelsOf(miso);
-  let cur = null, last = null, fastest = 0;
-  for (let k = 2; k < sck.length; k += 2) {
-    const t = sck[k];
-    if (last != null && t > last) fastest = Math.max(fastest, 1e12 / (2 * (t - last)));
-    last = t;
-    if (sck[k + 1] !== edge) continue;
-    if (ssAt && ssAt(t) !== 0) { cur = null; continue; }
-    cur ??= { t, n: 0, mosi: 0, miso: 0 };
-    const at = lsbFirst ? 1 << cur.n : 0x80 >> cur.n;
-    if (mosiAt(t) === 1) cur.mosi |= at;
-    if (misoAt(t) === 1) cur.miso |= at;
-    if (++cur.n === 8) { out.push({ t: cur.t, mosi: cur.mosi, miso: cur.miso }); cur = null; }
-  }
-  return { transfers: out, hz: Math.round(fastest) };
+export function decodeSpi(lines, how) {
+  const d = new SpiLinkDecoder(lines, how).run();
+  return { transfers: d.take().map(({ t, mosi, miso }) => ({ t, mosi, miso })), hz: Math.round(d.fastest) };
 }
 
 /** An SPI bus's warnings: its SCK faster than its interface says (its link's latency set by it). */
 export const spiWarnings = (link, { hz, declared }) => (hz > declared * 1.01
   ? [`${link}: SCK at ${hz} Hz, faster than its interface's ${declared} Hz: its MISO may be read late (the interface's SCK rate at least the program's)`] : []);
 
+// two open-drain lines read as they change (they may grow between two calls): run(before) adds to `out` the bus's level's
+// changes before that time
+class WiredAnd {
+  constructor(a, b) { Object.assign(this, { a, b, i: 0, j: 0, va: null, vb: null, out: [] }); }
+
+  run(before = Infinity) {
+    const { a, b, out } = this;
+    for (;;) {
+      const t = Math.min(this.i < a.length ? a[this.i] : Infinity, this.j < b.length ? b[this.j] : Infinity);
+      if (t === Infinity || t >= before) return out;
+      for (; this.i < a.length && a[this.i] <= t; this.i += 2) this.va = a[this.i + 1];
+      for (; this.j < b.length && b[this.j] <= t; this.j += 2) this.vb = b[this.j + 1];
+      const v = this.va === 0 || this.vb === 0 ? 0 : 1;
+      if (out.at(-1) !== v) out.push(t, v);
+    }
+  }
+}
+
 // two open-drain lines' changes [t, level, …] as the bus's level: low while either end pulls it low (null: released,
 // the pull-up's 1)
-export function wiredAnd(a = [], b = []) {
-  const ts = [...new Set([...a.filter((_, k) => k % 2 === 0), ...b.filter((_, k) => k % 2 === 0)])].sort((x, y) => x - y);
-  const out = [], aAt = levelsOf(a), bAt = levelsOf(b);
-  for (const t of ts) {
-    const v = aAt(t) === 0 || bAt(t) === 0 ? 0 : 1;
-    if (out.at(-1) !== v) out.push(t, v);
+export const wiredAnd = (a = [], b = []) => new WiredAnd(a, b).run();
+
+/**
+ * An I²C bus read as its lines change (#5497): { scl, sda, back } (`back`: the other end's SDA, when `sda` is one end's
+ * alone), changes [t, level, …] (ps) which may grow between two calls; run(before) reads those before that time, once
+ * each, and calls `onByte(t, transfer, data)` at each ninth bit (data: the byte's { byte, ack }; null: the address's).
+ * `out`: the transfers ended; end() ends the one under way. As decodeI2c reads them.
+ */
+export class I2cLinkDecoder {
+  constructor({ scl = [], sda = [], back = null }, { onByte = null } = {}) {
+    const and = back && new WiredAnd(sda, back);
+    Object.assign(this, { scl, sda: and ? and.out : sda, and, onByte, i: 0, j: 0, c: 1, d: 1, cur: null, bits: [], rise: null, fastest: 0, out: [] });
   }
-  return out;
+
+  run(before = Infinity) {
+    this.and?.run(before);
+    const { scl, sda } = this;
+    for (;;) {
+      const tc = this.i < scl.length ? scl[this.i] : Infinity, td = this.j < sda.length ? sda[this.j] : Infinity, t = Math.min(tc, td);
+      if (t === Infinity || t >= before) return this;
+      if (tc <= td) { this.clock(t, scl[this.i + 1] === 0 ? 0 : 1); this.i += 2; }   // (SCL's first at a time)
+      else { this.data(t, sda[this.j + 1] === 0 ? 0 : 1); this.j += 2; }
+    }
+  }
+
+  clock(t, v) {
+    const { cur, bits } = this;
+    if (v === 1 && this.c === 0) {
+      if (this.rise != null && t > this.rise) this.fastest = Math.max(this.fastest, 1e12 / (t - this.rise));
+      this.rise = t;
+      if (cur) bits.push(this.d);
+      if (cur && bits.length === 9) {
+        const byte = bits.slice(0, 8).reduce((b, x) => (b << 1) | x, 0), ack = bits[8] === 0, address = cur.addr == null;
+        if (address) Object.assign(cur, { addr: byte >> 1, read: !!(byte & 1), ack });
+        else cur.data.push({ byte, ack });
+        this.bits = [];
+        this.onByte?.(t, cur, address ? null : { byte, ack });
+      }
+    }
+    this.c = v;
+  }
+
+  data(t, v) {
+    if (this.c === 1 && this.d === 1 && v === 0) { this.end(); this.cur = { t, addr: null, read: false, ack: false, data: [] }; this.bits = []; }
+    else if (this.c === 1 && this.d === 0 && v === 1) this.end();
+    this.d = v;
+  }
+
+  end() { if (this.cur?.addr != null) this.out.push(this.cur); this.cur = null; return this; }
 }
 
 /**
@@ -210,35 +286,8 @@ export function wiredAnd(a = [], b = []) {
  * high); each bit read as SCL rises, each byte's ninth bit its ACK (SDA low); a byte cut short is dropped.
  */
 export function decodeI2c({ scl = [], sda = [] }) {
-  const ev = [];
-  for (let k = 0; k < scl.length; k += 2) ev.push([scl[k], 0, scl[k + 1] === 0 ? 0 : 1]);
-  for (let k = 0; k < sda.length; k += 2) ev.push([sda[k], 1, sda[k + 1] === 0 ? 0 : 1]);
-  ev.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
-  const out = [];
-  let c = 1, d = 1, cur = null, bits = [], rise = null, fastest = 0;
-  const close = () => { if (cur?.addr != null) out.push(cur); cur = null; };
-  for (const [t, line, v] of ev) {
-    if (line === 0) {
-      if (v === 1 && c === 0) {
-        if (rise != null && t > rise) fastest = Math.max(fastest, 1e12 / (t - rise));
-        rise = t;
-        if (cur) bits.push(d);
-        if (cur && bits.length === 9) {
-          const byte = bits.slice(0, 8).reduce((b, x) => (b << 1) | x, 0), ack = bits[8] === 0;
-          if (cur.addr == null) Object.assign(cur, { addr: byte >> 1, read: !!(byte & 1), ack });
-          else cur.data.push({ byte, ack });
-          bits = [];
-        }
-      }
-      c = v;
-    } else {
-      if (c === 1 && d === 1 && v === 0) { close(); cur = { t, addr: null, read: false, ack: false, data: [] }; bits = []; }
-      else if (c === 1 && d === 0 && v === 1) close();
-      d = v;
-    }
-  }
-  close();
-  return { transfers: out, hz: Math.round(fastest) };
+  const d = new I2cLinkDecoder({ scl, sda }).run().end();
+  return { transfers: d.out, hz: Math.round(d.fastest) };
 }
 
 /** An I²C bus's warnings: its SCL faster than its interface says (its link's latency set by it); an address no
