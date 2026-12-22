@@ -314,3 +314,16 @@ test('#3143 the built page: the 7-series\' parts with a bit database, the build\
     assert.equal(built.nextpnrXc7BundleUrl('https://example.test/assets/dev-abc/'), 'https://example.test/assets/vendor/nextpnr-xc7/0.1.1/gen/bundle.js');
   } finally { delete globalThis.SILINX_ASSET_LAYOUT; }
 });
+
+test('#9603 where clang is: the local server\'s own (a page with no edition\'s layout); a test\'s assets\'', async () => {
+  const { runBrowserClang } = await import('../web/js/open-flow-browser.js');
+  const where = async () => {
+    const run = runBrowserClang({ args: ['--version'], tree: {} }), w = live(), m = w.posted.at(-1);
+    w.send({ id: m.id, done: { ok: true, code: 0, text: '', files: {} } });
+    assert.equal((await run).code, 0);
+    return m.clang.where;
+  };
+  assert.equal(await where(), 'https://example.test/assets/vendor/clang-arm/gen/bundle.js');
+  delete globalThis.SILINX_ASSETS;
+  try { assert.equal(await where(), 'http://localhost:8080/vendor/clang-arm/gen/bundle.js'); } finally { globalThis.SILINX_ASSETS = 'https://example.test/assets/'; }
+});

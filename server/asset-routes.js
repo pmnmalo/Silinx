@@ -15,9 +15,9 @@ const sendKept = (res, file) => res.sendFile(path.basename(file), { root: path.d
 
 /** A package's folder served (asset(dir)'s middleware): the installed package's, else the copy downloaded on first use and
  *  kept (server/nextpnr-ice40-fetch.js ownFolder, #6244); a failed download a 502 that says why, tried again by the next request. */
-const keptAsset = (name, asset, vendorError) => {
+const keptAsset = (name, asset, vendorError, folder = () => import('./nextpnr-ice40-fetch.js').then(m => m.ownFolder(name, { log: line => console.log(line) }))) => {
   let served = null;
-  return (req, res, next) => (served ||= import('./nextpnr-ice40-fetch.js').then(m => m.ownFolder(name, { log: line => console.log(line) }))
+  return (req, res, next) => (served ||= folder()
     .then(dir => express.Router().use(asset(dir))).catch(e => { served = null; throw e; }))
     .then(router => router(req, res, next), e => vendorError(res, e, /^$/));
 };
@@ -105,7 +105,9 @@ export function mountAssets(app, root) {
   app.use('/vendor/nextpnr-xc7', ownSite, keptAsset('@silinx/nextpnr-himbaechel-xc7', asset, vendorError));   // (the 7-series', #3143)
   // (the iCE40's nextpnr and icepack, when installed: not in the release zip, #2295)
   app.use('/vendor/nextpnr-ice40', asset(path.join(root, 'node_modules/@yowasp/nextpnr-ice40')));
-  app.use('/vendor/clang-arm', asset(path.join(root, 'node_modules/@silinx/clang-arm')));   // (a Zynq's PS programs in the browser edition, #5904)
+  // (clang and lld: a Zynq's PS programs in the browser edition, #5904, an STM32's and a Pico's Try it of a function here,
+  // #9603: installed, else the copy this server keeps for its own builds)
+  app.use('/vendor/clang-arm', ownSite, keptAsset('@silinx/clang-arm', asset, vendorError, () => import('./clang-arm.js').then(m => m.clangArmPackage({ log: line => console.log(line) }))));
   app.use('/vendor/nextpnr-ecp5', asset(path.join(root, 'node_modules/@yowasp/nextpnr-ecp5')));   // (the ECP5's, #2302)
   app.use('/vendor/nextpnr-himbaechel-gowin', asset(path.join(root, 'node_modules/@yowasp/nextpnr-himbaechel-gowin')));   // (the Gowin's, #2303)
   app.use('/vendor/nextpnr-himbaechel-gatemate', asset(path.join(root, 'node_modules/@yowasp/nextpnr-himbaechel-gatemate')));   // (the GateMate's, #2431)

@@ -40,8 +40,6 @@ uiTest('#7081 Try it an STM32\'s C function: its functions, a call built by clan
     await api.writeFile('StmTry', 'nucleo/main.c', src);
     await (await import('/js/app.js')).app.reloadProject();
   }, `#warning check me\n${MAIN}`);
-  // (clang-arm's bundle served by this server's /vendor/clang-arm, as the editions' LAYOUT says)
-  await page.eval(() => { globalThis.SILINX_ASSETS = new URL('/', location.href).href; });
   await page.eval(async () => (await import('/js/app.js')).app.openFile('nucleo/main.c'));
   await page.waitFor(() => /int add\(int a/.test(document.querySelector('.doc:not([hidden]) .cm-content')?.textContent ?? '') && !!document.querySelector('.doc:not([hidden]) .try-routine-btn'), [], { what: 'the C, its Try it' });
   await page.click('.doc:not([hidden]) .try-routine-btn');

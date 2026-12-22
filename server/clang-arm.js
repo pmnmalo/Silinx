@@ -28,6 +28,12 @@ export const clangArmDir = (pin) => process.env.SILINX_CLANG_ARM_DIR
 export const clangArmFolder = ({ log, fetchFn, pin = clangArmPin() } = {}) =>
   pinnedFolder({ dir: clangArmDir(pin), pin, tool: 'clang-arm', what: 'clang and lld for the STM32s\' C programs', name: 'clang and lld in WebAssembly', verified, log, fetchFn, folder: 'gen', made: true });
 
+/** The package's folder, for the local server to serve (its /vendor/clang-arm, #9603), its gen/bundle.js in it: the one
+ *  installed (`installed`), else the one kept (`o`: clangArmFolder's). */
+export async function clangArmPackage({ installed = path.join(ROOT, 'node_modules/@silinx/clang-arm'), ...o } = {}) {
+  return fs.existsSync(path.join(installed, 'gen/bundle.js')) ? installed : path.dirname(await clangArmFolder(o));
+}
+
 let shared = null;
 /**
  * The package's module: the installed one, else the one downloaded and kept (`o`: clangArmFolder's; `installed` false: the

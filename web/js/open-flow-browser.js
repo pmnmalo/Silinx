@@ -266,6 +266,10 @@ export function runBrowserSpec({ spec, sources, onLine, signal = null }) {
   return workerRun({ spec, sources, simSources: [], ucf: null, ucfName: null, files: {}, assets: assetsBase(), yosys: yosysBundleUrl(), nextpnr: nextpnrBundleUrl(), nextpnrS6: nextpnrS6BundleUrl(), nextpnrXc7: nextpnrXc7BundleUrl(), nextpnrOwn: null, integrity: LAYOUT.integrity || null }, { onLine, signal });
 }
 
+// where clang and lld are: the edition's; the local server's own (a page with no layout built in, #9603), or a test's
+const clangBundle = (loc = globalThis.location) => (!globalThis.SILINX_ASSET_LAYOUT && !globalThis.SILINX_ASSETS && /^https?:$/.test(loc?.protocol ?? '')
+  ? new URL('/vendor/clang-arm/gen/bundle.js', loc.href).href : ownBundle({ layout: 'clangArm' }));
+
 /**
  * clang or ld.lld (`tool`, its `args`) on the file tree `tree` in the flow's worker (#5904, web/js/clang-browser.js): @silinx/clang-arm's
  * bundle (the local server's) or package (the published editions'); onLine(line) says its download; signal stops it.
@@ -273,7 +277,7 @@ export function runBrowserSpec({ spec, sources, onLine, signal = null }) {
  */
 export function runBrowserClang({ tool = 'clang', args, tree, onLine = () => {}, signal = null }) {
   if (signal?.aborted) return Promise.reject(cancelled());
-  return workerRun({ clang: { where: ownBundle({ layout: 'clangArm' }), tool, args, tree } }, { onLine, signal });
+  return workerRun({ clang: { where: clangBundle(), tool, args, tree } }, { onLine, signal });
 }
 
 /**
