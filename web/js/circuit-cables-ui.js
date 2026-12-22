@@ -27,7 +27,7 @@ const pinsOf = (p) => { const d = partDefOf(p); return partPins(p).map((q) => ({
 
 /** { available(), cables() (the drawing's: [{ cable, label, wires, wiring }]: `wiring` its wires as analyzeSystem gives
  *  them, #6657), click(hit, event) (true: the Cable tool's),
- *  placed(partId) (a part placed: a board's node added, #6328), reset() } of mountCircuitEditor. */
+ *  placed(added) (a part placed, addPart's result: applied, a board's node added with it, #6328, #9261), reset() } of mountCircuitEditor. */
 export function mountCircuitCables({ M, bench, applyEdit, setTool, status }) {
   let pending = null, memo = { key: null, list: null };
   let placing = Promise.resolve();   // (the boards placed: their nodes being saved, #7867)
@@ -100,26 +100,25 @@ export function mountCircuitCables({ M, bench, applyEdit, setTool, status }) {
     const n = nodeOf(b, p), f = n?.interfaces.find((x) => `${n.id}.${x.name}` === r.end);
     if (f) pick(b, n, f, r.end);
   }
-  // a board placed on the bench (#6328's third step): its node added to the System (written by the bench's saveSystem),
-  // the part labelled with it, said in the console
-  function placed(id) {
-    const job = place(id);
+  // a part placed (`r`, core/circuit-edit.js addPart's): on the bench a board's or an instrument's node added to the System
+  // (written by the bench's saveSystem), the part labelled with it in the same edit (#9261: one Undo), said in the console
+  function placed(r) {
+    const job = place(r);
     placing = Promise.all([placing, job.catch(() => {})]);
     return job;
   }
-  async function place(id) {
-    const b = ctx();
+  async function place(r) {
+    const id = r.id, b = ctx(), m = r.model, select = id ? { kind: 'part', id } : null;
     // (a bench with no System yet, whatever its project began as: its devices named as a System's all the same, from the
     // bench before this part, its label its node's and its folder's, #7925: no type of project, one way to place a device)
-    const fresh = !b?.saveSystem && bench?.()?.path === BENCH_PATH ? benchModelOf({ ...M(), parts: (M().parts ?? []).filter((p) => p.id !== id) }, { defOf: partDef }) : null;
-    const sys = fresh ?? (b?.saveSystem ? b.system : null);
-    const model = fresh ? firstDeviceLabelled(M(), id, rootFolders(bench?.()?.project)) : M();
-    const r = sys ? placeBoard(model, sys, id, { defOf: partDef, addNode, freeId, bench: sys.nodes.find((n) => n.circuit === BENCH_PATH || n.circuit === b?.path)?.id ?? null }) : null;
-    if (!r) return;
-    if (r.error) { status(r.error, true); return; }
-    if (!applyEdit({ model: normalizeCircuit(r.model) }, { kind: 'part', id })) return;
-    if (!fresh) await b.saveSystem(r.system);
-    status(boardNodeText(r.id, partDef(M().parts.find((p) => p.id === id).type).title, id));
+    const fresh = id && !b?.saveSystem && bench?.()?.path === BENCH_PATH ? benchModelOf(M(), { defOf: partDef }) : null;
+    const sys = fresh ?? (id && b?.saveSystem ? b.system : null);
+    const model = fresh ? firstDeviceLabelled(m, id, rootFolders(bench?.()?.project)) : m;
+    const n = sys ? placeBoard(model, sys, id, { defOf: partDef, addNode, freeId, bench: sys.nodes.find((x) => x.circuit === BENCH_PATH || x.circuit === b?.path)?.id ?? null }) : null;
+    if (!applyEdit(!n || n.error ? r : { model: normalizeCircuit(n.model) }, select) || !n) return;
+    if (n.error) { status(n.error, true); return; }
+    if (!fresh) await b.saveSystem(n.system);
+    status(boardNodeText(n.id, partDef(M().parts.find((p) => p.id === id).type).title, id));
   }
   return { available: () => !!ctx(), cables, click, placed, reset: () => { pending = null; } };
 }

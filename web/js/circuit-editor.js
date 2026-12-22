@@ -209,7 +209,7 @@ export function mountCircuitEditor(container, opts = {}) {
     // (an input of the part under the pointer clicked while trying it: circuit-try-input.js; a button held, its press; an oscilloscope's key on the bench, its settings, #8799)
     if (sim && t?.input) { const d = tryInput(t, e, { M, sim, tryIt }); if (d) drag = d; return; } else if (!sim && tool === 'select' && benchKey(t, { M, readOnly, edit: (r) => applyEdit(r, { kind: 'part', id: t.id }), select: () => { pick.set({ kind: t.kind, id: t.id }); render(); } })) return;
     if ((readOnly || sim) && tool !== 'select') setTool('select');
-    if (tool.startsWith('place:')) { const type = tool.slice(6); const r = addPart(M, { type, at: g, props: placedLanguage(type) }); setTool('select'); if (applyEdit(r, r.id ? { kind: 'part', id: r.id } : null)) cables?.placed(r.id); return; }   // (a board on a bench: its node, #6328)
+    if (tool.startsWith('place:')) { const type = tool.slice(6); const r = addPart(M, { type, at: g, props: placedLanguage(type) }); setTool('select'); cables.placed(r); return; }   // (a board on a bench: its node, #6328)
     if (tool === 'cable') { e.preventDefault(); cables.click(t, e); return; }   // (a board's interface, then the other's, #6328; no mousedown, which closed its menu, #7795)
     if (tool === 'wire') {
       if (!draft) { draft = [g]; render(); return; }

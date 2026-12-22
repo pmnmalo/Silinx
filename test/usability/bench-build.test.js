@@ -2,8 +2,8 @@
 // the uart-avr example (an Arduino Uno and a Basys2 cabled by UART) opened, its bench opened in its components view, its
 // cable clicked and deleted (each device then joins nothing, the bench's check says), the cable drawn again with the
 // Cable tool from the Uno's Serial to the FPGA's uart (each device's menu its interfaces), Undo, Redo; a Terminal placed
-// from the Instruments (joining nothing), deleted, Undo, Redo. Known bugs, their scenarios to-dos: Check Bench's warning
-// (the Uno's 5 V TX on the FPGA's 3.3 V RX) in the Warnings tab (#9260), a Terminal's placement one Undo (#9261), Check
+// from the Instruments (joining nothing; one Undo, #9261), deleted, Undo, Redo. Known bugs, their scenarios to-dos: Check Bench's warning
+// (the Uno's 5 V TX on the FPGA's 3.3 V RX) in the Warnings tab (#9260), Check
 // Bench saying each board joins nothing once the cable is deleted (#9258). After every step the Design pane's rows, the
 // project's files, the bench's devices and cables (lib/bench-project.js), the Errors and Warnings tabs and the console's
 // lines exactly. In Portuguese too (SILINX_USABILITY_LANG=pt).
@@ -45,7 +45,7 @@ uiTest('usability: bench: uart-avr\'s cable deleted and drawn again with the Cab
   });
   await s.act('Edit ▸ Undo', {}, () => s.a.editMenu('Undo'), { want: had(cut), warnings: [ALONE('M1', 'Arduino Uno'), ALONE('F1', 'Digilent Basys2')], lines: [] });
   await s.act('Edit ▸ Redo', {}, () => s.a.editMenu('Redo'), { want: had(drawn), lines: [] });
-  // a Terminal from the Instruments: a device of its own, joining nothing (#9261: its placement two Undos); deleted, Undo, Redo
+  // a Terminal from the Instruments: a device of its own, joining nothing (#9261: its placement one Undo); deleted, Undo, Redo
   const term = await s.act('Parts ▸ Instruments: Terminal', { at: [30, 30] }, () => s.a.circ.place('terminal', 30, 30), {
     want: { devices: [...UART, 'term:terminal'], cables: ['uno.Serial-fpga.uart'] }, warnings: [ALONE('T1', 'Terminal')],
     lines: ['bench.circ.json: term: on the bench, its Terminal (T1, labelled term)'],
@@ -85,7 +85,7 @@ uiTest('usability: bench: a Terminal placed on uart-avr\'s bench, one Undo: the 
   });
   await s.act('Edit ▸ Undo', {}, () => s.a.editMenu('Undo'), { want: had(before), lines: [] });
   await s.act('Edit ▸ Redo', {}, () => s.a.editMenu('Redo'), { want: had(term), warnings: [ALONE('T1', 'Terminal')], lines: [] });
-}, { timeout: 200000, todo: '#9261' });
+}, { timeout: 200000 });
 
 // (#9258: Check Bench says a board on the bench that no cable reaches joins nothing, as the bench's own check does)
 uiTest('usability: bench: Check Bench of uart-avr with its cable deleted says each board joins nothing', E, async (page) => {

@@ -2579,7 +2579,8 @@ alone; on the bench they are its design's when the bench is tried (Try it, below
 **The instruments as the bench's parts** (#6433, the bench-only design #6431, `core/circuit-boards.js`): the Parts
 panel's Instruments group has the Terminal (a computer's serial terminal: its screen, its USB-serial cable's end, TX and
 RX, where a cable's wires land) and the MQTT broker (a network: no cable, no pins). Each placed on the bench is a
-device of its kind (`term`, `broker`, or its label when free), as a board is; the Cable tool and `edit_circuit`'s `cable`
+device of its kind (`term`, `broker`, or its label when free), as a board is, the placement and its label one edit, one
+Undo (#9261); the Cable tool and `edit_circuit`'s `cable`
 join a board's UART to the Terminal's, and a board's MQTT interface to the broker's: an MQTT cable kept by the broker's
 part (its `links`), no drawn cable (#6701, `core/circuit-cables.js` addCable), refused between two boards' MQTT interfaces or a
 board's twice; `edit_circuit`'s `delete` removes one as any item.
