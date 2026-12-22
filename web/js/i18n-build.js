@@ -124,7 +124,6 @@ export const BUILD_PT_PATTERNS = [
   [/^([A-Za-z]\w*): the build failed: ([\s\S]+)$/, (m, id, e) => `${id}: a construção falhou: ${tool(e)}`],
   [/^([A-Za-z]\w*): (arduino-cli|XC16) failed(?: \(exit code (-?\w+)\))?: ([\s\S]+)$/, (m, id, w, code, e) => `${id}: o ${w} falhou${code ? ` (código de saída ${code})` : ''}: ${tool(e)}`],
   [/^([A-Za-z]\w*): (arduino-cli|xc16-bin2hex) made no (\S+)$/, '$1: o $2 não fez $3'],
-  [/^an STM32 node's Build needs arm-none-eabi-gcc on this computer \(the Arm GNU Toolchain\): ([\s\S]+)$/, (m, e) => `o Construir de um STM32 precisa do arm-none-eabi-gcc neste computador (o Arm GNU Toolchain): ${t(e)}`],
   [/^arm-none-eabi-gcc not found \(the Arm GNU Toolchain: on the PATH or in (config\.json's paths\['arm-none-eabi-gcc'\])\)$/, "arm-none-eabi-gcc não encontrado (o Arm GNU Toolchain: no PATH ou em paths['arm-none-eabi-gcc'] do config.json)"],
   // its memory report (core/mcu-memory.js memoryLines; the RAM's after its name, a capitals' label's own pattern in i18n.js)
   [/^Memory of ([A-Za-z]\w*) \((.+)\):$/, 'Memória de $1 ($2):'],

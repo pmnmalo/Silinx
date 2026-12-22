@@ -51,3 +51,24 @@ uiTest('#6274 a System\'s own error texts in the console in Portuguese: a run\'s
   await setLang(page, 'en');
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 });
+
+uiTest('#9542 a process\'s line that says a tool is missing, in Portuguese, its entry of the Errors tab too; the tool\'s own line as it is', E, async (page) => {
+  await makeProject(env, { name: 'ConsTool', board: 'basys2' });
+  await page.openProject('ConsTool');
+  const own = 'ERROR: uno: its upload needs arduino-cli on the local server: arduino-cli not found (install it and its Arduino AVR core: arduino-cli core install arduino:avr)';
+  await page.eval(async (l) => {
+    const R = (await import('/js/console.js')).startRun({ process: 'Program', source: 'impl' });
+    R.log('ERROR (arduino-cli): xst: command not found', 'err');
+    R.log(l, 'err');
+    R.failed('openFPGALoader not found on PATH. Install it or set its path in the toolchain settings.');
+  }, own);
+  const errors = () => page.eval(() => { const p = document.querySelector('.console-page[data-page=errors]'); return p.textContent; });
+  assert.equal((await lines(page)).filter(Boolean).at(-2), own);
+  await setLang(page, 'pt');
+  const pt = 'uno: o seu carregamento precisa do arduino-cli no servidor local: arduino-cli não encontrado (instale-o, com o seu core Arduino AVR: arduino-cli core install arduino:avr)';
+  assert.deepEqual((await lines(page)).filter(Boolean).slice(-3), ['ERROR (arduino-cli): xst: command not found', `ERROR: ${pt}`,
+    'O processo falhou: openFPGALoader não encontrado no PATH. Instale-o ou defina o seu caminho nas definições da toolchain.']);
+  await page.waitFor((x) => document.querySelector('.console-page[data-page=errors]').textContent.includes(x), [pt], { what: 'the Errors tab in Portuguese' });
+  assert.doesNotMatch(await errors(), /its upload needs/);
+  await setLang(page, 'en');
+});

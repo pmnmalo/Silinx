@@ -79,7 +79,7 @@ export function log(text, cls = '', { diag = true, action = null, src = null, go
     if (!source) [source, lineCur] = lineSource(line, lineCur);
     // (its action: the first of the line's, #4962)
     const msg = lineMessage(line, { cls, source, location, paths, action: i === lines.length - 1 ? msgAction : null, process: lineProcess, run: lineRun, time: at });
-    const lineDrawn = drawn || (PROCESS_LINE.test(line) ? appText : null);
+    const lineDrawn = drawn || (ownProcessLine(line) ? appText : null);
     const div = h('div', { class: `ln ${cls}`, 'data-src': source, ...(src ? { 'data-own-src': '' } : {}) }, lineDrawn ? lineDrawn(line) : line);
     if (line.trim()) stamp(div, at);
     div.message = msg;
@@ -148,6 +148,18 @@ onLanguageChange(() => { for (const ln of document.querySelectorAll('#console-lo
 const TAGGED = /^(\s*(?:ERROR|WARNING|INFO)\s*:\s*)(.*)$/s;
 // (a process's header or result, #9178: the interface's words, whichever tool's run it is)
 const PROCESS_LINE = /^(Started : "|Process ")/;
+// (a job's line that says a tool cannot be used, #9542: Silinx's own words, their Portuguese in web/js/i18n-tools.js, whichever
+// process writes it; one of a bench names its device first. test/tool-reasons.test.js: every message made is one of these)
+const TOOL_LINES = [
+  /^(?:ERROR: |\s+)?(?:\w+: )?(?:failed, .+?: |not programmed: )?(?:its (?:firmware|upload|programming|sign)|an STM32 node's Build|Build|(?:Compile|Run) PS Program) needs [\w -]+ on (?:the local server|this computer)\b/,
+  /^(?:ERROR: |\s+)?(?:\w+: )?(?:failed, .+?: )?(?:\S+ not found on PATH[. ]|iMPACT not found: |adepttool is not installed |PROM programming uses adepttool, )/,
+  /^ERROR: (?:\w+: )?(?:The capture reads the board through adepttool, |command not found: |openFPGALoader's spiOverJtag bitstreams were not found: )/,
+  /^ERROR: (?:\w+: )?.+ is not (?:installed: npm install |in this installation\b.* and could not be downloaded from )/,
+  /^(?:ERROR: )?(?:(?:Xilinx ISE|AMD Vivado|Intel Quartus Prime) not available \(|(?:ISE|Vivado|Quartus) is not available in mode '|How to fix: )/,
+  /^ERROR: (?:(?:Xilinx ISE tools|AMD Vivado|Intel Quartus Prime) \(\w+\) not found\. Put |the Silinx toolchain cannot implement this design: |Silinx toolchain not available for )/,
+];
+/** Whether a process's line is Silinx's own, drawn in the interface's language: its header, its result, a missing tool. */
+const ownProcessLine = line => PROCESS_LINE.test(line) || TOOL_LINES.some(re => re.test(line));
 export function appText(line) {
   const m = TAGGED.exec(line);
   return m ? m[1] + t(m[2]) : t(line);

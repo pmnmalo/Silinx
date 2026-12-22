@@ -653,9 +653,7 @@ export const CIRCUIT_PT_PATTERNS = [
   [/^The Platform Flash \(PROM\) is programmed the same way: select it in the chain\.$/, 'A Platform Flash (PROM) programa-se da mesma forma: selecione-a na cadeia.'],
   [/^\(now (\w+)'s\)$/, '(agora de $1)'],
   [/^mspdebug and MSP430Flasher cannot pick an eZ-FET by its serial number: connect one (.+) at a time$/, 'o mspdebug e o MSP430Flasher não escolhem um eZ-FET pelo seu número de série: ligue uma $1 de cada vez'],
-  [/^its sign needs OpenOCD on the local server: (.+)$/, 'o seu sinal precisa do OpenOCD no servidor local: $1'],
   // (an Explorer 16/32's, #8492: its PKOB4 by MPLAB IPE's ipecmd)
-  [/^its sign needs MPLAB IPE on the local server: (.+)$/, 'o seu sinal precisa do MPLAB IPE no servidor local: $1'],
   [/^the browser edition reaches no PKOB4 \(its protocol is Microchip's own\): identify its boards from the local server, with MPLAB IPE$/, 'a edição de navegador não chega a nenhum PKOB4 (o seu protocolo é próprio da Microchip): identifique as suas placas a partir do servidor local, com o MPLAB IPE'],
   [/^Identify (\w+): no (.+) connected$/, 'Identificar $1: nenhuma $2 ligada'],
   [/^Identify (\w+): (.+)$/, (m, n, r) => `Identificar ${n}: ${t(r)}`],

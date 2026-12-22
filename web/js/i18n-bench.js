@@ -184,7 +184,7 @@ export const SYSTEM_PT_PATTERNS = [
   // (an FPGA device of the bench programmed from the browser, #7984: web/js/bench-fpga-program.js)
   [/^(\w+): program its (\S+) on the (.+) over its USB\?$/, '$1: programar o seu $2 na $3 através da sua USB?'],
   [/^(\w+): the local server does not see its board: program it from this browser\?$/, '$1: o servidor local não vê a sua placa: programá-la a partir deste navegador?'],
-  [/^(\w+): the local server has no OpenOCD \((.+)\): program it from this browser\?$/, '$1: o servidor local não tem o OpenOCD ($2): programá-la a partir deste navegador?'],
+  [/^(\w+): the local server has no OpenOCD \((.+)\): program it from this browser\?$/, (m, id, r) => `${id}: o servidor local não tem o OpenOCD (${t(r)}): programá-la a partir deste navegador?`],
   [/^Push button to 1 \(([\d.]+) V\)$/, 'Botão de pressão para 1 ($1 V)'],
   [/^(\w+): click to drive it \(Held at 0 or 1, a push button\); right-click for its menu$/, '$1: clique para o ligar (fixo a 0 ou a 1, um botão de pressão); clique direito para o seu menu'],
   [/^(\w+): a link's, a shield's or the USB serial port's$/, '$1: de uma ligação, de um shield ou da porta série USB'],
@@ -245,7 +245,7 @@ export const SYSTEM_PT_PATTERNS = [
   [/^(D[12]|LED[12]) \((P\d\.\d)\)$/, '$1 (pino $2)'], [/^D3 (red|green|blue) \((P\d\.\d)\)$/, (m, c, p) => `D3 ${{ red: 'vermelho', green: 'verde', blue: 'azul' }[c]} (pino ${p})`],
   // (an MSP430 LaunchPad's Program, #6648: its .hex offered for UniFlash)
   [/^(\S+): download its (\S+) to load it with UniFlash\?$/, '$1: descarregar o seu $2 para o carregar com o UniFlash?'],
-  [/^(.+): (\S+): the local server cannot program it: (.+)$/, '$1: $2: o servidor local não a pode programar: $3'],
+  [/^(.+): (\S+): the local server cannot program it: (.+)$/, (m, n, id, r) => `${t(n)}: ${id}: o servidor local não a pode programar: ${t(r)}`],
   [/^(\S+): its firmware (\S+), made outside Silinx: nothing to build$/, '$1: o seu firmware $2, feito fora do Silinx: nada a construir'],
   // (a PIC24's Program, #8492: its .hex offered for MPLAB IPE where Silinx cannot reach its PKOB4)
   [/^(\S+): download its (\S+) to load it with MPLAB IPE\?$/, '$1: descarregar o seu $2 para o carregar com o MPLAB IPE?'],

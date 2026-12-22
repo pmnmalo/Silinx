@@ -200,3 +200,28 @@ uiTest('#8556 #8557 the browser edition: no Toolchain Settings in its menus, Abo
     await page.eval(async () => { const { api } = await import('/js/api.js'); Object.assign(api, window.__tcApi); });
   }
 });
+
+uiTest('#9542 why a tool cannot be used, and how to set it up, in the interface\'s language', E, async (page) => {
+  await page.eval(async () => {
+    const { api } = await import('/js/api.js');
+    window.__tcApi = { toolchain: api.toolchain };
+    const tc = await api.toolchain(null);
+    const { reason, help } = { reason: "'docker' command not found", help: 'Set {"mode":"docker","docker":{"image":"<your-ise-image>","settings":"/opt/Xilinx/14.7/ISE_DS/settings64.sh"}} via PUT /api/toolchain. The image must already exist locally (Silinx never pulls/builds images). The build directory is mounted at /work and run.sh is executed there.' };
+    api.toolchain = async () => ({ ...tc, iseRun: { mode: 'docker', available: false, reason, help } });
+  });
+  const said = () => page.eval(() => [...document.querySelectorAll('.dlg-overlay .tc-reason, .dlg-overlay .tc-help')].slice(-2).map((x) => x.textContent));
+  try {
+    await open(page);
+    const [reason, help] = await said();
+    assert.equal(reason, "'docker' command not found");
+    assert.match(help, /^Set \{"mode":"docker"/);
+    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+    const [motivo, ajuda] = await said();
+    assert.equal(motivo, "comando 'docker' não encontrado");
+    assert.match(ajuda, /^Defina \{"mode":"docker".* A pasta de build é montada em \/work e o run\.sh é executado lá\.$/);
+  } finally {
+    await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); Object.assign((await import('/js/api.js')).api, window.__tcApi); });
+  }
+  await page.dialogButton('Cancel');
+  await page.waitNoDialog();
+});
