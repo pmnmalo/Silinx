@@ -111,8 +111,8 @@ async function runTest(ex, test, design, { files = new Map(), vectors = null, sy
 }
 
 /** A submission made ready for its tests: its design compiled (prepareDesign), or its program built (#7894). */
-export const prepareSubmission = async (ex, submission, { exerciseUnits, avrGcc } = {}) => (isProgram(ex)
-  ? (await import('./grade-program.js')).prepareProgram(ex, submission, { avrGcc }) : prepareDesign(ex, submission, { exerciseUnits }));
+export const prepareSubmission = async (ex, submission, { exerciseUnits, tools } = {}) => (isProgram(ex)
+  ? (await import('./grade-program.js')).prepareProgram(ex, submission, { tools }) : prepareDesign(ex, submission, { exerciseUnits }));
 
 const resultOf = (test, r) => ({ id: test.id, title: localize(test.title) || test.id, kind: test.kind, visible: !!test.visible, max: pointsOf(test),
   points: r.verdict === 'AC' ? pointsOf(test) : 0, verdict: r.verdict, messages: r.messages || [], ...(r.detail && { detail: r.detail }), ...(r.used && { used: r.used }) });
@@ -120,12 +120,12 @@ const resultOf = (test, r) => ({ id: test.id, title: localize(test.title) || tes
 /**
  * A submission's tests from the `from`-th on (of those `visible` selects): onTest(k, result) after each (the worker
  * reports them one by one, so that a test past its time limit is that test's). `vectors`: a test's by its id (the
- * reference tests' expected rows, a vectors test's file); `prepared`: the design's prepareDesign, made already (prepareSubmission); `avrGcc()`:
- * a sketch's compiler (a program's exercise, #7894). Returns { design: { verdict, messages, warnings }, tests }.
+ * reference tests' expected rows, a vectors test's file); `prepared`: the design's prepareDesign, made already (prepareSubmission); `tools`:
+ * the compilers of a program's exercise (#7894: core/device-program-build.js compileProgram's). Returns { design: { verdict, messages, warnings }, tests }.
  */
-export async function gradeTests(ex, submission, { visible = false, from = 0, vectors = {}, synthesize = null, yosys = null, avrGcc = null, exerciseUnits, prepared = null, onTest = () => {}, onStart = () => {} } = {}) {
+export async function gradeTests(ex, submission, { visible = false, from = 0, vectors = {}, synthesize = null, yosys = null, tools = {}, exerciseUnits, prepared = null, onTest = () => {}, onStart = () => {} } = {}) {
   const tests = testsOf(ex, { visible });
-  const prep = prepared || await prepareSubmission(ex, submission, { exerciseUnits, avrGcc });
+  const prep = prepared || await prepareSubmission(ex, submission, { exerciseUnits, tools });
   const design = { verdict: prep.verdict, messages: prep.messages, warnings: prep.warnings };
   const files = submission.files instanceof Map ? submission.files : new Map(Object.entries(submission.files || {}));
   const out = [];

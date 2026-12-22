@@ -5,7 +5,7 @@ export const GRADE_PT = {
   'Exercise…': 'Exercício…',
   'Exercise': 'Exercício',
   'New Exercise': 'Novo Exercício',
-  'This project has no exercise. A new one is made from its top module, or its Arduino\'s program.': 'Este projeto não tem exercícios. É criado um novo a partir do seu módulo de topo, ou do programa do seu Arduino.',
+  'This project has no exercise. A new one is made from its top module, or its processor\'s program.': 'Este projeto não tem exercícios. É criado um novo a partir do seu módulo de topo, ou do programa do seu processador.',
   'Add Test': 'Adicionar Teste',
   'Add a visible test': 'Adicionar um teste visível',
   'Delete Test': 'Apagar Teste',

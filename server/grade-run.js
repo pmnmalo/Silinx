@@ -1,14 +1,13 @@
 // Automatic grading (#3192): one grading process (server/grade.js starts it, with its heap limited and Node's permission
 // model where there is one). Its job comes on stdin as JSON, its results go to stdout one JSON line each:
-//   { type: 'grade', exercise, submission: { project, files: [[path, text]] }, from, visible, vectors, exerciseUnits, synthesis, avrGcc }
+//   { type: 'grade', exercise, submission: { project, files: [[path, text]] }, from, visible, vectors, exerciseUnits, synthesis, tools }
 //     -> { type: 'design', design }, then per test { type: 'start', k } and { type: 'test', k, result }
 //   { type: 'reference', exercise, test } -> { type: 'vectors', vectors } (a reference test's expected rows)
 //   { type: 'expected', exercise, test } -> { type: 'expected', expected } (a vectors test filled from the reference, #3831)
 // Whatever a module prints goes to stderr: stdout is the protocol's.
-import fs from 'node:fs';
-import path from 'node:path';
 import { gradeTests, prepareSubmission, referenceVectors } from '../core/grade.js';
 import { expectedFromReference } from '../core/grade-author.js';
+import { compilersOf, giveFirmware } from './grade-tools.js';
 
 const send = m => process.stdout.write(`${JSON.stringify(m)}\n`);
 console.log = console.info = console.warn = (...a) => process.stderr.write(`${a.join(' ')}\n`);
@@ -25,13 +24,9 @@ if (job.type === 'reference') {
 } else {
   const submission = { project: job.submission.project, files: new Map(job.submission.files) };
   const exerciseUnits = new Set(job.exerciseUnits || []);
-  // (a sketch's compiler, #7894: the folder its files were got into before this process, which it may read)
-  const avrGcc = async () => {
-    if (!job.avrGcc?.dir) throw new Error(job.avrGcc?.reason || 'no compiler for a sketch');
-    const { createAvrGcc } = await import('../packages/silinx-avr-gcc/src/index.js');
-    return createAvrGcc({ read: p => fs.readFileSync(path.join(job.avrGcc.dir, p)) });
-  };
-  const prep = await prepareSubmission(ex, submission, { exerciseUnits, avrGcc });
+  // (a program's compilers and firmware, #7894: from the folders got before this process, which it may read)
+  await giveFirmware(job.tools);
+  const prep = await prepareSubmission(ex, submission, { exerciseUnits, tools: compilersOf(job.tools) });
   send({ type: 'design', design: { verdict: prep.verdict, messages: prep.messages, warnings: prep.warnings } });
   let synth = null;
   const synthesize = async (sources, top, test) => {

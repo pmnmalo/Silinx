@@ -9,18 +9,20 @@
 // Runtime Error (an error of the run). Isomorphic.
 import { mcuBoard, newSystem } from './bench-doc.js';
 import { addNode } from './bench-edit.js';
-import { relInNode, listedDrawings, sourceLang, LANG_NAMES, VIEW_RE } from './bench-layout.js';
-import { nodeAssembly, nodeSketch, assembleNode } from './avr-compile.js';
-import { buildNodeSketch } from './avr-sketch-build.js';
-import { pinClashes, uncalledLine, uncalledUnits, unitSources, unitsOf } from './device-units.js';
+import { baseLang, relInNode, listedDrawings, sourceLang, LANG_NAMES, VIEW_RE } from './bench-layout.js';
+import { nodeSketch } from './avr-compile.js';
+import { compileProgram, nodeProgramOf } from './device-program-build.js';
+import { drawingC, isCodeFile, nodeCodeOpts } from './drawing-code.js';
 import { listedCode } from './listed-code.js';
-import { firmwareMemory, withMemory } from './mcu-memory.js';
+import { isNodeFile } from './micropython-files.js';
+import { buildPythonNode, isPythonNode } from './python-build.js';
+import { checkPython } from './py-check.js';
 import { systemInputs, systemFromInputs, loadEngines, disposeSystem, bytesText } from './bench-run.js';
 import { emulationBoards, withBoards, watchBoards } from './bench-emu.js';
 import { stimulusSteps, runSteps } from './bench-stimulus.js';
 import { pinLevelNow, nsText } from './bench-expect.js';
 import { drawingKind } from './grade-design.js';
-import { benchMcus, PROGRAM_LANGUAGES, PROGRAM_DRAWINGS, baudOf, boardPin, entryNs, textPattern } from './grade-program-format.js';
+import { benchMcus, boardLanguages, PROGRAM_DRAWINGS, baudOf, boardPin, entryNs, textPattern, usbUart } from './grade-program-format.js';
 
 const SLICE_MS = 50;   // (the run's slices of the engine's time: the page breathes and the time limit is seen between them)
 const FIRMWARE = 'program.hex';
@@ -32,76 +34,126 @@ function submissionDevice(ex, files) {
   if (error) return { verdict: 'CE', messages: [error] };
   const mine = mcus.filter(n => n.board === b.id);
   if (mine.length === 1) return { node: mine[0] };
-  if (mine.length) return { verdict: 'IE', messages: [`the submission has ${mine.length} devices on an ${b.name} (${mine.map(n => n.id).join(', ')}): this exercise grades one`] };
+  if (mine.length) return { verdict: 'IE', messages: [`the submission has ${mine.length} devices on the ${b.name} (${mine.map(n => n.id).join(', ')}): this exercise grades one`] };
   return { verdict: 'IE', messages: [mcus.length ? `the submission's device is ${mcus.map(n => `${n.id}, on the ${mcuBoard(n.board).name}`).join('; ')}: this exercise is for the ${b.name}` : `the submission has no ${b.name} on its bench`] };
 }
 
-// the drawings of the device's program, those in its folder and those it lists: their kinds and the files made of them
-function drawingsOf(node, files) {
-  const paths = [...files.keys()];
-  const own = [...paths.filter(p => VIEW_RE.test(p) && relInNode(p, node.id) != null && !/^build\//.test(relInNode(p, node.id))), ...listedDrawings(node, paths).drawings];
-  const made = new Set();
-  for (const p of own) { try { const f = JSON.parse(files.get(p))?.generatedFile; if (f) made.add(f); } catch { /* its build says it */ } }
-  return { kinds: [...new Set(own.map(drawingKind))], made };
+// the drawings of the device's program: those in its folder and those it lists
+const drawingsOf = (node, paths) => ({ own: paths.filter(p => VIEW_RE.test(p) && relInNode(p, node.id) != null && !/^build\//.test(relInNode(p, node.id))), listed: listedDrawings(node, paths).drawings });
+
+/**
+ * The code of the device's own drawings made again from them, in `files` (the grader's copy), in place of the
+ * submission's: { made (its paths), errors, warnings }. A drawing whose code the submission has not is not its program's.
+ * A file a drawing names as its code that is not the one made of it stays what it is: a source of the submission's.
+ */
+function redraw(node, drawings, files, lang) {
+  const made = new Set(), errors = [], warnings = [];
+  for (const p of drawings) {
+    let link = null;
+    try { link = JSON.parse(files.get(p))?.generatedFile ?? null; } catch { /* drawingC says it */ }
+    // (an Arduino's drawing in C or in C++, as its file is)
+    const own = lang === 'cpp' && /\.c$/i.test(link ?? '') ? 'c' : lang === 'c' && /\.cpp$/i.test(link ?? '') && boardLanguages(node.board).includes('cpp') ? 'cpp' : lang;
+    const r = drawingC(p, files.get(p), { lang: own, ...nodeCodeOpts(node) });
+    if (!(isCodeFile(link) && files.has(link)) && !(r.target && files.has(r.target))) continue;
+    if (r.errors.length) { errors.push(...r.errors); continue; }
+    warnings.push(...r.warnings);
+    files.set(r.target, r.text);
+    made.add(r.target);
+  }
+  return { made, errors, warnings };
 }
 
 /** The languages of `sources` the exercise does not allow (a sketch's .ino: C or C++). */
 const refusedLanguages = (sources, allowed) => [...new Set(sources.map(p => (/\.ino$/i.test(p) && allowed.includes('c') ? null : /\.S$/.test(p) ? 'asm' : /\.h$/i.test(p) ? null : sourceLang(p)))
   .filter(l => l && !allowed.includes(l)))];
 
+// what the grader lacks (a compiler, MicroPython, a firmware): a Grading Error, never the submission's
+const lacking = message => Object.assign(new Error(message), { lacking: true });
+const givenTools = tools => Object.fromEntries(['avrGcc', 'msp430Gcc', 'xc16', 'clang'].map(k => [k, async (...a) => {
+  if (!tools[k]) throw lacking('no compiler for it');
+  try { return await tools[k](...a); } catch (e) { throw lacking(e.message); }
+}]));
+
+// a Python program checked by MicroPython's compiler, its files as its board has them: { r (its build), program }
+async function pythonProgram(node, files, preferred) {
+  const { id } = node, paths = [...files.keys()], read = async f => files.get(f);
+  const set = node.firmware && /\.py$/i.test(node.firmware) && relInNode(node.firmware, id) != null && files.has(node.firmware);
+  const main = set ? node.firmware : `${id}/main.py`;
+  if (!files.has(main)) return { r: { ok: false, lines: [`ERROR: ${id}: no main.py in its folder ${id}/`] } };
+  const r = await buildPythonNode({ ...node, firmware: main }, paths, read, async (text, file) => {
+    const d = await checkPython(text, file);
+    if (!d) throw lacking('MicroPython\'s compiler cannot be loaded');
+    return d;
+  }, preferred);
+  if (!r.ok) return { r };
+  const own = new Map(paths.filter(p => p === main || (relInNode(p, id) != null && isNodeFile(relInNode(p, id)))).map(p => [p, files.get(p)]));
+  for (const u of (await listedCode(node, paths, read, preferred)).units) own.set(`${id}/${u.file}`, u.text);
+  return { r, program: { node: id, python: true, firmware: main, files: own } };
+}
+
 /**
  * A submission's program made ready for its tests, as prepareDesign's a design: { verdict: null | 'CE' | 'IE' | 'GE',
- * messages, warnings, sources: [], program: { node, hex } }. `avrGcc()`: Silinx's avr-gcc (createAvrGcc's), asked for by
- * a sketch alone; when it cannot be had, a Grading Error, not the submission's.
+ * messages, warnings, sources: [], program: { node, python, firmware (its file), files (its texts by path) } }. Its
+ * drawings' code is made again from them. `tools`: the compilers (core/device-program-build.js compileProgram's), each
+ * asked for by a program that needs it alone; when one cannot be had, a Grading Error, not the submission's.
  */
-export async function prepareProgram(ex, submission, { avrGcc = null } = {}) {
+export async function prepareProgram(ex, submission, { tools = {} } = {}) {
   const res = { verdict: null, messages: [], warnings: [], sources: [], program: null };
   const fail = (verdict, messages) => Object.assign(res, { verdict, messages });
-  const files = submission.files instanceof Map ? submission.files : new Map(Object.entries(submission.files || {}));
+  const files = new Map(submission.files instanceof Map ? submission.files : Object.entries(submission.files || {}));
   const dev = submissionDevice(ex, files);
   if (dev.verdict) return fail(dev.verdict, dev.messages);
-  const { node } = dev, paths = [...files.keys()];
-  const read = async (f) => { if (!files.has(f)) throw new Error(`no file ${f}`); return files.get(f); };
-  const asm = nodeAssembly(node, paths), sketch = asm ? null : nodeSketch(node, paths);
-  if (sketch?.error) return fail('CE', [sketch.error]);
-  const drawn = drawingsOf(node, files), allow = ex.allow || {};
-  const refused = [...refusedLanguages((asm ? [asm.main] : sketch.sources).filter(p => !drawn.made.has(p)), allow.languages || PROGRAM_LANGUAGES).map(l => `${LANG_NAMES[l]} is not allowed in this exercise`),
-    ...drawn.kinds.filter(k => !(allow.drawings || PROGRAM_DRAWINGS).includes(k)).map(k => `a drawing of kind '${k}' is not allowed in this exercise`)];
-  if (refused.length) return fail('IE', refused);
-  let r;
-  if (asm) {
-    r = assembleNode(node, asm, await read(asm.main));
-    if (r.ok) r = withMemory(r, firmwareMemory(node, { flash: r.size, assembly: true }));
-  } else {
-    const listed = await listedCode(node, paths, read, submission.project?.preferredLanguage ?? null);
-    res.warnings.push(...said(listed.lines, 'WARNING'));
-    if (listed.errors.length) return fail('CE', said(listed.errors, 'ERROR'));
-    // (a drawing's unit its program does not call, a pin two of them take: its Build's)
-    const units = Object.fromEntries(unitSources(paths, node.id).map(f => [f, files.get(f)]));
-    res.warnings.push(...uncalledUnits(units).map(u => uncalledLine(u, node.id)), ...pinClashes(node.id, unitsOf(units)));
-    let gcc;
-    try { gcc = await avrGcc?.(); } catch (e) { return fail('GE', [`the program could not be built here: ${e.message}`]); }
-    if (!gcc) return fail('GE', ['the program could not be built here: no compiler for a sketch']);
-    r = await buildNodeSketch(gcc, node, { ...sketch, extra: listed.units }, read);
+  const { node } = dev, { id } = node, python = isPythonNode(node), preferred = submission.project?.preferredLanguage ?? null;
+  if (node.runtime === 'circuitpython') return fail('IE', ['the submission\'s program is CircuitPython\'s: this exercise grades MicroPython']);
+  const allow = ex.allow || {}, drawn = drawingsOf(node, [...files.keys()]);
+  const kinds = [...new Set([...drawn.own, ...drawn.listed].map(drawingKind))].filter(k => !(allow.drawings || PROGRAM_DRAWINGS).includes(k));
+  if (kinds.length) return fail('IE', kinds.map(k => `a drawing of kind '${k}' is not allowed in this exercise`));
+  const again = redraw(node, drawn.own, files, python ? 'micropython' : baseLang(node, preferred));
+  res.warnings.push(...again.warnings);
+  const paths = [...files.keys()], p = nodeProgramOf(node, paths);
+  if (!p || p.error) return fail('CE', [p?.error ?? nodeSketch(node, paths).error ?? `${id}: no program in its folder ${id}/`]);
+  const sources = python ? paths.filter(f => /\.py$/i.test(f) && relInNode(f, id) != null) : p.kind.endsWith('-asm') ? [p.prog.main] : p.prog.sources;
+  const refused = refusedLanguages(sources.filter(f => !again.made.has(f)), allow.languages || boardLanguages(node.board));
+  if (refused.length) return fail('IE', refused.map(l => `${LANG_NAMES[l]} is not allowed in this exercise`));
+  if (again.errors.length) return fail('CE', again.errors);
+  // (its build's lines: its warnings, a drawing's unit its program does not call among them, and its errors)
+  const lines = [];
+  let r, program = null;
+  try {
+    if (python) ({ r, program } = await pythonProgram(node, files, preferred));
+    else {
+      const read = async (f) => { if (!files.has(f)) throw new Error(`no file ${f}`); return files.get(f); };
+      r = await compileProgram(p.kind, p.prog, { node, files: paths, read, log: l => lines.push(l), signal: null, preferred, tools: givenTools(tools) });
+      if (r.ok) program = { node: id, python: false, firmware: FIRMWARE, files: new Map([[FIRMWARE, r.hex]]) };
+    }
+  } catch (e) {
+    if (e.lacking) return fail('GE', [`the program could not be built here: ${e.message}`]);
+    const errs = said(lines, 'ERROR');
+    if (!errs.length) throw e;
+    r = { ok: false, lines: [] };
   }
-  res.warnings.push(...said(r.lines, 'WARNING'));
-  if (!r.ok) { const errs = said(r.lines, 'ERROR'); return fail('CE', errs.length ? errs : [r.error]); }
-  res.program = { node: node.id, hex: r.hex };
+  lines.push(...r.lines);
+  res.warnings.push(...lines.filter(l => l.startsWith('WARNING: ') || / calls neither \w+_init\(\) nor /.test(l)).map(l => l.replace(/^WARNING: /, '')));
+  if (!r.ok) { const errs = said(lines, 'ERROR'); return fail('CE', errs.length ? errs : [r.error]); }
+  res.program = program;
   return res;
 }
 
 // the grader's bench: the board alone, under the submission's device's name, its serial port at the exercise's baud
-async function graderBench(ex, { node: id, hex }) {
+async function graderBench(ex, { node: id, python, firmware, files }) {
   const made = addNode(newSystem('grade'), { kind: 'mcu', id, board: ex.program.board });
   if (made.error) throw new Error(made.error);
-  const system = { ...made.system, nodes: made.system.nodes.map(n => ({ ...n, firmware: FIRMWARE, interfaces: n.interfaces.map(f => (f.kind === 'uart' ? { ...f, baud: baudOf(ex.program) } : f)) })) };
-  const inputs = await systemInputs(system, { firmware: async () => hex });
+  // (the board as it is placed, its network with it, but of its UARTs its USB serial port's alone: another one's RX,
+  // which nothing drives, would be held at 1, a pin of the program's)
+  const serial = usbUart(ex.program.board)?.uart;
+  const system = { ...made.system, nodes: made.system.nodes.map(n => ({ ...n, firmware, ...(!python && mcuBoard(n.board).langs?.length > 1 ? { lang: 'c' } : {}), interfaces: n.interfaces.filter(f => f.kind !== 'uart' || f.name === serial).map(f => (f.kind === 'uart' ? { ...f, baud: baudOf(ex.program) } : f)) })) };
+  const inputs = await systemInputs(system, { firmware: async f => files.get(f), ...(python ? { nodeFiles: async () => [...files.keys()] } : {}) });
   if (inputs.error) throw new Error(inputs.error);
-  await loadEngines(inputs.system);
+  try { await loadEngines(inputs.system); } catch (e) { throw lacking(e.message); }
   const boards = emulationBoards(inputs.system, inputs), run = systemFromInputs(inputs.system, withBoards(inputs, boards));
   if (run.error) throw new Error(run.error);
   watchBoards(run.sim, boards);
-  return { run, boards, terminal: `${id}.usb` };
+  return { run, boards, terminal: `${id}.${python ? 'repl' : 'usb'}` };
 }
 
 const breath = () => new Promise(resolve => { setTimeout(resolve, 0); });
@@ -136,7 +188,12 @@ function difference({ run, terminal }, board, node, e, ns) {
 export async function runProgram(ex, test, prep, { seconds }) {
   if (test.warnings === false && prep.warnings.length) return { verdict: 'CE', messages: ['this exercise allows no warning', ...prep.warnings].slice(0, 6) };
   const deadline = performance.now() + seconds * 1000, end = test.ms * 1e6;
-  const bench = await graderBench(ex, prep.program), { run, boards, terminal } = bench, id = prep.program.node;
+  let bench;
+  try { bench = await graderBench(ex, prep.program); } catch (e) {
+    if (!e.lacking) throw e;
+    return { verdict: 'GE', messages: [`the program could not be run here: ${e.message}`] };
+  }
+  const { run, boards, terminal } = bench, id = prep.program.node;
   try {
     const at = e => entryNs(e) ?? 0;
     const steps = stimulusSteps({

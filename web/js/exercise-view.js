@@ -27,7 +27,7 @@ import { isExerciseFile, exerciseProblems, localize, testsOf, pointsOf, withFile
 import { gradeTests, summarize, referenceVectors } from '/core/grade.js';
 import { exerciseUnitNames, submissionSources } from '/core/grade-design.js';
 import { projectReference, expectedFromReference } from '/core/grade-author.js';
-import { NO_MODULE, baudOf, projectProgram } from '/core/grade-program-format.js';
+import { NO_MODULE, baudOf, hasBaud, projectProgram } from '/core/grade-program-format.js';
 import { mcuBoard } from '/core/bench-doc.js';
 import { textReport } from '/core/grade-report.js';
 import { compile, elaborate } from '/core/compile.js';
@@ -36,6 +36,12 @@ import { primitiveSources } from '/core/unisim.js';
 export const PROPS_KEY = 'silinx.narrow.exprops';   // (the Properties panel shown on a narrow screen)
 const lang = () => (getLanguage() === 'pt' ? 'pt' : 'en');
 const TEXT = p => !/\.(bit|bin|ncd|ngc|ngd|zip|png|jpe?g|gif|pdf)$/i.test(p) && !/^build\//.test(p) && !isExerciseFile(p);
+
+// (a program's compilers, the page's Build's, each had when a program needs it, #7894)
+async function programCompilers(log) {
+  const { PAGE_TOOLS } = await import('./bench-firmware-build.js');
+  return Object.fromEntries(['avrGcc', 'msp430Gcc', 'xc16', 'clang'].map(k => [k, () => PAGE_TOOLS[k](log)]));
+}
 
 /** The project `name` as a submission (core/grade-design.js): its silinx.json and its files' texts, as they are saved. */
 async function projectSubmission(name) {
@@ -66,7 +72,7 @@ export async function exerciseDialog() {
   if (all.length === 1) { await openExercise(all[0]); return; }
   let close;
   const rows = all.map(p => h('button', { type: 'button', class: 'ex-pick', 'data-file': p, 'data-no-i18n': '', onclick: () => close(p) }, p));
-  const body = h('div', { class: 'ex-list' }, ...(rows.length ? rows : [h('p', {}, 'This project has no exercise. A new one is made from its top module, or its Arduino\'s program.')]));
+  const body = h('div', { class: 'ex-list' }, ...(rows.length ? rows : [h('p', {}, 'This project has no exercise. A new one is made from its top module, or its processor\'s program.')]));
   const picked = await dialog({ title: 'Exercise', body, width: 460, onOpen: d => { close = d.close; },
     buttons: [{ label: 'New Exercise', value: 'new', primary: !rows.length }, { label: 'Cancel', value: null }] });
   if (picked === 'new') await createExercise(name);
@@ -145,8 +151,8 @@ function mountExercise(el, doc, path, ex) {
     page.replaceChildren(
       h('h2', { class: 'ex-title', 'data-no-i18n': '' }, localize(ex.title, L) || ex.id || ''),
       h('p', { class: 'ex-statement', 'data-no-i18n': '' }, localize(ex.statement, L)),
-      ...(isProgram(ex) ? [h('h3', {}, 'Graded program'), h('table', { class: 'ex-table ex-program' }, h('tr', {}, h('th', {}, 'Board'), h('th', {}, 'Serial port (baud)')),
-        h('tr', {}, h('td', { 'data-no-i18n': '' }, mcuBoard(ex.program?.board)?.name ?? String(ex.program?.board ?? '')), h('td', { class: 'num' }, String(baudOf(ex.program)))))] : [
+      ...(isProgram(ex) ? [h('h3', {}, 'Graded program'), h('table', { class: 'ex-table ex-program' }, h('tr', {}, h('th', {}, 'Board'), ...(hasBaud(ex.program?.board) ? [h('th', {}, 'Serial port (baud)')] : [])),
+        h('tr', {}, h('td', { 'data-no-i18n': '' }, mcuBoard(ex.program?.board)?.name ?? String(ex.program?.board ?? '')), ...(hasBaud(ex.program?.board) ? [h('td', { class: 'num' }, String(baudOf(ex.program)))] : [])))] : [
       h('h3', {}, 'Ports'),
       h('table', { class: 'ex-table ex-ports' }, h('tr', {}, h('th', {}, 'Port'), h('th', {}, 'Direction'), h('th', {}, 'Width')),
         ...ports.map(p => h('tr', {}, h('td', { 'data-no-i18n': '' }, p.name), h('td', {}, p.dir), h('td', { class: 'num' }, String(p.width)))))]),
@@ -245,7 +251,7 @@ function mountExercise(el, doc, path, ex) {
       }
       const sub = await projectSubmission(name);
       const r = summarize(full, name, await gradeTests(full, sub, { visible, vectors, exerciseUnits: exerciseUnitNames(full), synthesize: browserSynthesize(full, { name, file: path }), yosys,
-        avrGcc: async () => (await import('./avr-gcc-browser.js')).browserAvrGcc({ log: l => R.log(l) }) }), { visible });
+        tools: isProgram(full) ? await programCompilers(l => R.log(l)) : {} }), { visible });
       results = r;
       for (const l of textReport(r, { teacher: true }).trimEnd().split('\n')) R.log(l, /^\s*(-|WARNING|Compile|Interface)/.test(l) ? 'warn' : '', { diag: /WARNING/.test(l) });
       R.log(`Process "${visible ? 'Run Visible Tests' : 'Run All Tests'}" completed: ${num(r.points)} / ${num(r.max)} points.`, r.verdict === 'AC' ? 'ok' : 'warn', { diag: false });

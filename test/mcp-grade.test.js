@@ -253,6 +253,7 @@ test('#7894 grade: a program\'s exercise made of the project, checked, run (righ
   const tpl = await ok('grade', { project: 'lamp', action: 'template', folder: 'lamp-template' });
   assert.match(tpl.text, /: the template of uno\.exercise\.json \(7 files: the starter project for the Arduino Uno, the visible tests, README\.md, the workflow\)$/);
   assert.equal(JSON.parse(fs.readFileSync(path.join(xchg, 'lamp-template/silinx.json'), 'utf8')).trusted, false);
+  // (another processor's: its board's)
   await ok('new_project', { name: 'pic', board: 'explorer-1632' });
-  assert.match((await call('grade', { project: 'pic', action: 'new' })).text, /^grade: no exercise made: the programs graded are those of one Arduino Uno or Arduino Nano, and the project's bench has pic \(/);
+  assert.deepEqual((await ok('grade', { project: 'pic', action: 'new' })).data.program, { board: 'explorer-1632' });
 });

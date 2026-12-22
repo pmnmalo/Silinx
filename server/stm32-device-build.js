@@ -26,9 +26,9 @@ import { clangArm } from './clang-arm.js';
 const decoder = new TextDecoder();
 
 /** @silinx/clang-arm's commands as core/stm32-clang.js's runner: { tree, output, ok }; log(line) says its download (#7817;
- *  `opts`: server/clang-arm.js clangArm's, a test's). */
+ *  `opts`: server/clang-arm.js clangArm's, a test's; `module`: the package's, had already). */
 export const clangRunner = (log = () => {}, opts = {}) => async (tool, args, tree) => {
-  const { commands } = await clangArm({ log, ...opts });
+  const { commands } = opts.module ?? await clangArm({ log, ...opts });
   let output = '';
   const o = { stdout: b => { if (b) output += decoder.decode(b); }, stderr: b => { if (b) output += decoder.decode(b); } };
   try {

@@ -16,7 +16,7 @@
 import { CHECKS, pattern } from './labs-check.js';
 import { MAX_DEPTH } from './verify.js';
 import { NAME_RE } from './ident.js';
-import { PROGRAM_KINDS, PROGRAM_CHECKS, PROGRAM_LANGUAGES, PROGRAM_DRAWINGS, PROGRAM_LIMITS, programProblems, runProblems } from './grade-program-format.js';
+import { boardLanguages, PROGRAM_KINDS, PROGRAM_CHECKS, PROGRAM_LANGUAGES, PROGRAM_DRAWINGS, PROGRAM_LIMITS, programProblems, runProblems } from './grade-program-format.js';
 
 const EXERCISE_VERSION = 1;
 export const isExerciseFile = p => /\.exercise\.json$/i.test(String(p || ''));
@@ -93,7 +93,7 @@ function testProblems(t, ex, at) {
   if (t.points !== undefined && !(typeof t.points === 'number' && t.points >= 0 && Number.isFinite(t.points))) bad('"points": a number from 0');
   out.push(...limitProblems(t.limits, `${at}: `));
   const inputs = (ex.ports || []).filter(p => p.dir === 'in').map(p => p.name.toLowerCase());
-  if (t.kind === 'run') { for (const m of runProblems(t, ex.program)) bad(m); return out; }
+  if (t.kind === 'run') { for (const m of runProblems(t, ex.program, ex.allow)) bad(m); return out; }
   if (t.clock !== undefined && !inputs.includes(String(t.clock).toLowerCase())) bad(`"clock": '${t.clock}' is not an input of ${ex.top}`);
   if ((t.kind === 'vectors' || t.kind === 'reference') && t.periodNs !== undefined && !posNum(t.periodNs)) bad('"periodNs": a number of ns from 0');
   if (t.kind === 'vectors') {
@@ -172,7 +172,7 @@ export function exerciseProblems(ex, where = 'the exercise') {
   if (a !== undefined) {
     if (!a || typeof a !== 'object' || Array.isArray(a)) bad('"allow": an object');
     else {
-      const langs = program ? PROGRAM_LANGUAGES : LANGUAGES, drawings = program ? PROGRAM_DRAWINGS : DRAWINGS;
+      const langs = !program ? LANGUAGES : boardLanguages(ex.program?.board).length ? boardLanguages(ex.program.board) : PROGRAM_LANGUAGES, drawings = program ? PROGRAM_DRAWINGS : DRAWINGS;
       if (a.languages !== undefined && !(Array.isArray(a.languages) && a.languages.every(l => langs.includes(l)))) bad(`"allow.languages": a list of ${langs.join(', ')}`);
       if (a.drawings !== undefined && !(Array.isArray(a.drawings) && a.drawings.every(d => drawings.includes(d)))) bad(`"allow.drawings": a list of ${drawings.join(', ')}`);
       if (program && a.primitives !== undefined) bad('"allow.primitives": a module\'s; an exercise of a program ("program") has none');

@@ -196,7 +196,7 @@ uiTest('#3192 New Exercise: a project with no exercise gets one of its top, its 
   await page.openProject('fresh');
   await page.menu('Project', 'Exercise…');
   await page.waitDialog('Exercise');
-  assert.match(await page.eval(() => document.querySelector('.dlg-overlay .ex-list').textContent), /This project has no exercise\. A new one is made from its top module, or its Arduino's program\./);
+  assert.match(await page.eval(() => document.querySelector('.dlg-overlay .ex-list').textContent), /This project has no exercise\. A new one is made from its top module, or its processor's program\./);
   await page.dialogButton('New Exercise');
   await page.waitFor((d) => window.Silinx.active?.id === 'exercise:counter4.exercise.json' && document.querySelector(d)?.dataset.ready === '1', [D], { what: 'the new exercise' });
   const ex = JSON.parse(await readWs(env, 'fresh', 'counter4.exercise.json'));
@@ -459,6 +459,15 @@ uiTest('#7894 a program\'s exercise: New Exercise on an Arduino\'s project, its 
   assert.match(right, /lampui: 10 \/ 10 points \(Accepted\), the visible tests\n {2}\+ run \(Run\): AC Accepted, 10 \/ 10\n/);
   assert.doesNotMatch(right, /WARNING|ERROR/);
   assert.deepEqual((await look()).verdicts, ['AC']);
+  // (each processor board; one whose serial port is MicroPython's console has no baud)
+  const options = await page.eval((d) => [...document.querySelectorAll(`${d} [data-prop="board"] option`)].map((e) => e.value), D);
+  assert.deepEqual([options.length, options.includes('pico2'), options.includes('nucleo-f401re')], [15, true, true]);
+  await fill('board', 'pico2');
+  let B = await look();
+  assert.deepEqual([B.board, B.labels.includes('Serial port (baud)')], [['Raspberry Pi Pico 2'], false]);
+  await fill('board', 'arduino-uno');
+  B = await look();
+  assert.deepEqual([B.board, B.labels.includes('Serial port (baud)')], [['Arduino Uno', '9600'], true]);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
     const P = await look();
