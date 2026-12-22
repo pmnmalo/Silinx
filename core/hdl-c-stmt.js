@@ -6,7 +6,7 @@ import * as V from './values.js';
 
 /** { S, fnOf, fnTexts, take } of hdlToC (G: its fields by signal, isArr, fail, hex, id, name and the expressions). */
 export function mountStmts(G) {
-  const { field, isArr, fail, at, hex, id, name, E, W, SG, ext, idx, dynSlice, unknown } = G;
+  const { field, isArr, fail, at, hex, id, name, E, W, SG, ext, idx, dynSlice, unknown, known, undriven } = G;
 
   // ---------------- statements: the C of a process's body; a signal written into nx (the next values), a variable now
   let lines = [];
@@ -49,6 +49,7 @@ export function mountStmts(G) {
       case 'bit': case 'slice': case 'dslice': {
         const b = lv(L.base, ctx);
         let lo, w;
+        for (const x of [L.index, L.left, L.right]) if (x?.k) known(x, 'as an index');
         if (L.k === 'bit') {
           if (L.index.k !== 'c') {
             const i = idx(L.index, ctx);
@@ -97,6 +98,7 @@ export function mountStmts(G) {
         if (s.delay && s.delay.k !== 'c') fail('an assignment with a delay that is not a constant', s);
         const nb = !!s.nb && s.target.k !== 'loc';
         const T = lv(s.target, ctx);
+        if (undriven(s.value)) lines.push(`${ind}/* not driven (z) in some cases or bits: given as 0 */`);
         const vw = W(s.value), vs = SG(s.value), vx = E(s.value, ctx);
         if (T.cat) {
           lines.push(`${ind}{ uint64_t ap_v = ap_x(${vx}, ${vw}, ${T.w}, ${vs ? 1 : 0});`);
@@ -109,6 +111,7 @@ export function mountStmts(G) {
         return;
       }
       case 'if':
+        known(s.c, 'as a condition');
         lines.push(`${ind}if ((${E(s.c, ctx)}) != 0) {`);
         S(s.then, ctx, `${ind}  `);
         if (s.else) { lines.push(`${ind}} else {`); S(s.else, ctx, `${ind}  `); }
@@ -131,9 +134,9 @@ export function mountStmts(G) {
           if (a.x || b.x) {
             const all = (1n << BigInt(cw)) - 1n;
             const care = all & ~(s.variant === 'casex' ? a.x | b.x : s.variant === 'casez' ? a.z | b.z : 0n);
-            if ((a.x ^ b.x) & care) return '0';   // (an x or a z that is no wildcard: no value of the model's is one)
+            if (((a.x ^ b.x) | (a.z ^ b.z)) & care) return '0';   // (an x or a z that is no wildcard: no value of the model's is one)
             if (!care) return '1';
-            const v = ch.k === 'c' ? hex(V.resize(V.withSign(ch.val, sg ?? SG(ch)), cw).v & care, cw) : `(${ext(ch, ctx, cw, sg ?? SG(ch))} & ${hex(care, cw)})`;
+            const v = ch.k === 'c' ? hex(V.resize(V.withSign({ ...ch.val, v: ch.val.v & ~(ch.val.x || 0n) }, sg ?? SG(ch)), cw).v & care, cw) : `(${ext(ch, ctx, cw, sg ?? SG(ch))} & ${hex(care, cw)})`;
             return `(${ext(sel, ctx, cw, sg ?? SG(sel))} & ${hex(care, cw)}) == ${v}`;
           }
           return `${ext(sel, ctx, cw, sg ?? SG(sel))} == ${ext(ch, ctx, cw, sg ?? SG(ch))}`;
@@ -150,6 +153,7 @@ export function mountStmts(G) {
       case 'for':
         lines.push(`${ind}{`);
         S(s.init, ctx, `${ind}  `);
+        known(s.cond, 'as a condition');
         lines.push(`${ind}  for (int ap_g = 0; (${E(s.cond, ctx)}) != 0; ) {`, `${ind}    if (++ap_g > 1000000) break;`);
         S(s.body, ctx, `${ind}    `);
         S(s.step, ctx, `${ind}    `);
@@ -163,12 +167,14 @@ export function mountStmts(G) {
         return;
       }
       case 'while':
+        known(s.cond, 'as a condition');
         lines.push(`${ind}for (int ap_g = 0; (${E(s.cond, ctx)}) != 0; ) {`, `${ind}  if (++ap_g > 1000000) break;`);
         S(s.body, ctx, `${ind}  `);
         lines.push(`${ind}}`);
         return;
       case 'exit': case 'next':
         if (s.label) fail(`a ${s.k} of a labelled loop`, s);
+        if (s.c) known(s.c, 'as a condition');
         lines.push(`${ind}${s.c ? `if ((${E(s.c, ctx)}) != 0) ` : ''}${s.k === 'exit' ? 'break' : 'continue'};`);
         return;
       case 'ret': if (!ctx.ret) fail('a return outside a function', s); lines.push(`${ind}${ctx.ret(s.value)}`); return;

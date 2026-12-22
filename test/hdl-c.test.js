@@ -204,3 +204,72 @@ test('#9694 VHDL\'s ?=, ?/= and std_match with a constant\'s -, a wildcard; = an
   onEvery(cmp("(h ?= std_logic_vector'('1' & '-' & h(0))) = '1'"), 3, '22222222');
   assert.deepEqual(errorsOf(cmp('h = (h or "1-1")')), ['a comparison with an x or a z chosen at run time cannot be modelled (line 5)']);
 });
+
+// ---------------- #9703: what is computed on an x or a z, what is not driven, and C's own promotions
+test('#9703 a value computed on an x or a z: refused with its line, never read as a number', () => {
+  const v = (e) => errorsOf({ path: 'd.v', text: `module d(input [2:0] h, output [3:0] y);\n  assign y = ${e};\nendmodule\n` });
+  const said = (what, line = 2) => [`an x or a z ${what} cannot be modelled (line ${line})`];
+  for (const k of ["3'b1x0", "3'b1z0"]) {
+    for (const o of ['==', '!=', '<', '<=', '>', '>=']) {
+      assert.deepEqual(v(`h ${o} ${k}`), said(`in a comparison (${o})`));
+      assert.deepEqual(v(`${k} ${o} h`), said(`in a comparison (${o})`));
+    }
+    for (const o of ['+', '-', '*', '/', '%', '^', '~^']) assert.deepEqual(v(`h ${o} ${k}`), said(`in an operation (${o})`));
+    for (const o of ['<<', '>>', '<<<', '>>>']) assert.deepEqual(v(`h ${o} ${k}`), said('as a shift amount'));
+    assert.deepEqual(v(`h && ${k}`), said('as a condition'));
+    assert.deepEqual(v(`h[0] || ${k}`), said('as a condition'));
+  }
+  assert.deepEqual(v("1'bx ? h : 3'd5"), said('as a condition'));
+  assert.deepEqual(v("h[1'bz]"), said('as an index'));
+  assert.deepEqual(v("h[2'b0x +: 2]"), said('as an index'));
+  assert.deepEqual(errorsOf(vcase("y[2'b0x] = h[0];")), said('as an index', 5));
+  // (on the way: in an operator of an operator, a branch, a concatenation)
+  assert.deepEqual(v("~(h & 3'b1x0)"), said('in an operation (~)'));
+  assert.deepEqual(v("(h[0] ? h : 3'bx) + 3'd1"), said('in an operation (+)'));
+  assert.deepEqual(v("{h[1:0], 1'bx} < 3'd4"), said('in a comparison (<)'));
+  assert.deepEqual(errorsOf(vcase("if (h & 3'b1x0) y = 1;")), said('as a condition', 5));
+  assert.deepEqual(errorsOf({ path: 'd.vhd', text: `library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity d is port (h: in unsigned(2 downto 0); y: out unsigned(2 downto 0)); end;
+architecture rtl of d is begin
+  y <= h + unsigned'("1-0");
+end;
+` }), said('in an operation (+)', 4));
+});
+
+test('#9703 what is not driven, or unknown and only given: 0 in the model, a comment saying so', { skip: noCC }, () => {
+  const zero = (source) => {   // (the simulator's, its x and z as 0)
+    const run = runModel([source], 'd', every(3));
+    assert.deepEqual(run.lines, runSim([source], 'd', run.model, every(3)).map((l) => l.replace(/[xz]/gi, '0')), source.text);
+    return run.model.text;
+  };
+  const NOTE = '/* not driven (z) in some cases or bits: given as 0 */';
+  const v = (e) => ({ path: 'd.v', text: `module d(input [2:0] h, output y, output [3:0] q);\n  assign y = ${e};\n  assign q = {1'b0, h};\nendmodule\n` });
+  assert.ok(zero(v("h[0] ? h[1] : 1'bz")).includes(NOTE));
+  assert.ok(zero(v("h[0] ? h[1] : h[2] ? 1'b1 : 1'bz")).includes(NOTE));
+  assert.ok(zero(v("1'bz")).includes(NOTE));
+  assert.ok(!zero(v("h[0] ? h[1] : 1'bx")).includes(NOTE));
+  assert.ok(!zero(v('h[0] ? h[1] : h[2]')).includes(NOTE));
+  // (& and |: a 0 or a 1 decides, the rest is unknown)
+  zero(v("h[0] & 1'bx"));
+  zero(v("h[0] | 1'bz"));
+  assert.ok(zero({ path: 'd.vhd', text: "library ieee; use ieee.std_logic_1164.all;\nentity d is port (h: in std_logic_vector(2 downto 0); y: out std_logic); end;\narchitecture r of d is begin y <= h(1) when h(0) = '1' else 'Z'; end;\n" }).includes(NOTE));
+  // (a z is still no x: told apart by ===)
+  onEvery(vcase("if (3'b1z0 === 3'b1x0) y = 1; else y = 2;"), 3, '22222222');
+});
+
+test('#9703 8 and 16-bit values multiplied and shifted in 64 bits, never in C\'s int (the undefined-behaviour sanitizer\'s check)', { skip: noCC }, () => {
+  const text = `module w(input [15:0] g, input [7:0] a, b, c, d, input [3:0] k, output [15:0] y, output [31:0] p, z, r, output signed [31:0] n);
+  assign y = g * g;
+  assign p = g * g;
+  assign z = {a, b, c, d};
+  assign r = {2{g}};
+  assign n = $signed(g) * $signed(a);
+endmodule
+`;
+  const big = (nm, j) => (j < 3 ? 0xffffn : null);   // (65535 * 65535, a byte's top bit at bit 31)
+  same([{ path: 'w.v', text }], 'w', { n: 80, seed: 3, pick: big });
+  same([{ path: 'rot.vhd', text: `library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity rot is port (g: in unsigned(15 downto 0); k: in unsigned(3 downto 0); y, z: out unsigned(15 downto 0)); end;
+architecture rtl of rot is begin y <= rotate_left(g, to_integer(k)); z <= rotate_right(g, to_integer(k)); end;
+` }], 'rot', { n: 80, seed: 3, pick: big });
+});
