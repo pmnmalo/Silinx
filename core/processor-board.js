@@ -33,10 +33,10 @@ export const boardsOfType = type => MCU_BOARDS.filter(b => mcuType(b) === type);
 /** Whether a processor board's examples, wired to the board `from`'s pins, run on the board `to` of its type (#6645): its
  *  own; another's on a board with no examples of its own (BOARD_SUFFIX) when every pin of `from` is one of `to`'s (an
  *  Uno's on the Nano, a Pico's on the Pico W and the Pico 2, #6644; not the ESP32 DevKitC's on the C3's or the S3's DevKit,
- *  nor theirs on it). */
+ *  nor theirs on it). A Pico's GP25, its LED's alone, is on no header: no example is wired to it, and a W has none (#9711). */
 export const examplesFit = (from, to) => {
   const a = mcuBoard(from), b = mcuBoard(to);
-  return !!a && !!b && mcuType(a) === mcuType(b) && (from === to || (!BOARD_SUFFIX[to] && a.pins.every(p => b.pins.includes(p))));
+  return !!a && !!b && mcuType(a) === mcuType(b) && (from === to || (!BOARD_SUFFIX[to] && a.pins.every(p => p === 'GP25' || b.pins.includes(p))));
 };
 /** Whether `id` is a processor board's. */
 export const isProcessorBoard = id => !!mcuBoard(id);
