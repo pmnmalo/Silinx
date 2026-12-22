@@ -132,8 +132,10 @@ class Builder {
   floating(i, level) {
     if (level === '0' || this.same.has(i) || this.pulls.has(i) || this.said?.has(i)) return;
     (this.said ??= new Set()).add(i);
+    // (as the circuit's digital model: 1; its simulation gives a CMOS input X)
+    const cmos = this.nets.nets[i].pins.some((q) => q.dir === 'in' && this.typeOf.get(q.part)?.kind === 'ic' && this.typeOf.get(q.part).family !== 'ttl');
     const open = this.contacts.has(i) ? 'floats while its contacts are open' : 'is floating';
-    this.warnings.push(`the net of ${netText(this.nets.nets[i])} ${open}: the schematic reads it high (VCC)`);
+    this.warnings.push(`the net of ${netText(this.nets.nets[i])} ${open}: the schematic reads it high (VCC)${cmos ? ', where a CMOS input reads X' : ''}`);
   }
   symbol(type, params, name) {
     let n = name, k = 1;

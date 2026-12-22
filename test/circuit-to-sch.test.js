@@ -24,6 +24,7 @@ const VCC = 'P1.1 U1.14', GND = 'P1.2 U1.7 D1.2';
 const DRAWN = {
   'a gate of a 7400': [[P, U('7400'), sw(1, 'a'), sw(2, 'b'), D], [VCC, GND, 'S1.1 U1.1', 'S2.1 U1.2', 'U1.3 D1.1'], { nand2: 1 }, []],
   'a floating input': [[P, U('7400'), sw(1, 'a'), D], [VCC, GND, 'S1.1 U1.1', 'U1.3 D1.1'], { nand2: 1, vcc: 1 }, ['the net of U1 pin 2 (1B) is floating: the schematic reads it high (VCC)']],
+  'a floating CMOS input': [[P, U('4011'), sw(1, 'a'), D], [VCC, GND, 'S1.1 U1.1', 'U1.3 D1.1'], { nand2: 1, vcc: 1 }, ['the net of U1 pin 2 (1B) is floating: the schematic reads it high (VCC), where a CMOS input reads X']],
   'a button and a pull-up': [[P, U('7404'), button(1, 'a'), PU, D], [VCC, `${GND} S1.1`, 'S1.2 R1.1 U1.1', 'U1.2 D1.1'], { inv: 2 }, []],
   'a button and a resistor from the supply': [[P, U('7404'), button(1, 'a'), { id: 'R1', type: 'resistor', value: 10000 }, D], [`${VCC} R1.1`, `${GND} S1.1`, 'S1.2 R1.2 U1.1', 'U1.2 D1.1'], { inv: 2 }, []],
   'a button with no pull-up': [[P, U('7404'), button(1, 'a'), D], [VCC, `${GND} S1.1`, 'S1.2 U1.1', 'U1.2 D1.1'], { inv: 2 }, ['the net of U1 pin 1 (1A), S1 pin 2 (2) floats while its contacts are open: the schematic reads it high (VCC)']],
@@ -34,6 +35,14 @@ const DRAWN = {
   'buses of labels': [[P, U('7404'), sw(1, 'a[1]'), sw(2, 'a[0]'), { id: 'D1', type: 'led', label: 'y[0]' }, { id: 'D2', type: 'led', label: 'y[1]' }],
     [VCC, `${GND} D2.2`, 'S1.1 U1.1', 'S2.1 U1.3', 'U1.2 D2.1', 'U1.4 D1.1'], { busjoin: 1, inv: 2, slice: 2 }, []],
   'a transceiver one way': [[P, U('74245'), sw(1, 'a'), D], ['P1.1 U1.20 U1.1', 'P1.2 U1.10 U1.19 D1.2', 'S1.1 U1.2', 'U1.18 D1.1'], { buf: 1 }, []],
+  'two three-state buffers on one net': [[P, U('74125'), { id: 'U2', type: '7404' }, sw(1, 'a'), sw(2, 'b'), sw(3, 'en_n'), PU, D],
+    [`${VCC} U2.14`, `${GND} U2.7`, 'S1.1 U1.2', 'S2.1 U1.5', 'S3.1 U1.1 U2.1', 'U2.2 U1.4', 'U1.3 U1.6 R1.1 D1.1'], { inv: 3, mux2: 2, vcc: 1 }, []],
+  'two three-state buffers and a pull-up, both off or both on': [[P, U('74125'), sw(1, 'a'), sw(2, 'b'), sw(3, 'g1_n'), sw(4, 'g2_n'), PU, D],
+    [VCC, GND, 'S1.1 U1.2', 'S2.1 U1.5', 'S3.1 U1.1', 'S4.1 U1.4', 'U1.3 U1.6 R1.1 D1.1'], { inv: 2, mux2: 2, vcc: 1 }, []],
+  'the two halves of a 74244 on one net': [[P, U('74244'), { id: 'U2', type: '7404' }, sw(1, 'a'), sw(2, 'b'), sw(3, 'en_n'), PU, D],
+    ['P1.1 U1.20 U2.14', 'P1.2 U1.10 U2.7 D1.2', 'S1.1 U1.2', 'S2.1 U1.11', 'S3.1 U1.1 U2.1', 'U2.2 U1.19', 'U1.18 U1.9 R1.1 D1.1'], { inv: 3, mux2: 2, vcc: 1 }, []],
+  'open collectors wired together': [[P, U('7403'), sw(1, 'a'), sw(2, 'b'), sw(3, 'c'), sw(4, 'd'), PU, D],
+    [VCC, GND, 'S1.1 U1.1', 'S2.1 U1.2', 'S3.1 U1.4', 'S4.1 U1.5', 'U1.3 U1.6 R1.1 D1.1'], { and2: 1, nand2: 2 }, []],
   'a capacitor': [[P, U('7404'), button(1, 'a'), PU, { id: 'C1', type: 'capacitor' }, D], [VCC, `${GND} S1.1 C1.2`, 'S1.2 R1.1 U1.1 C1.1', 'U1.2 D1.1'], { inv: 2 },
     ['C1 (Capacitor) is not converted: the schematic is the circuit\'s logic without it']],
   'an IC no LED depends on': [[P, U('7404'), { id: 'U2', type: '7400' }, sw(1, 'a'), D], [`${VCC} U2.14`, `${GND} U2.7`, 'S1.1 U1.1 U2.1', 'U1.2 D1.1'], { inv: 1 },
@@ -65,6 +74,9 @@ const REFUSED = {
     ['S2 joins two nets that no output nor supply drives itself (S1 pin 2 (2), S2 pin 1 (1); U1 pin 1 (1A), S2 pin 2 (2), R1 out): contacts in series cannot be converted']],
   'a part the logic reads': [[P, U('7404'), { id: 'R1', type: 'potentiometer' }, D], [`${VCC} R1.1`, `${GND} R1.3`, 'R1.2 U1.1', 'U1.2 D1.1'],
     ['R1 (Potentiometer) cannot be converted, and the circuit\'s logic reads its pin W']],
+  'a transceiver on a buffer\'s net, its enable switched': [[P, U('74245'), { id: 'U2', type: '74125' }, { id: 'U3', type: '7404' }, sw(1, 'a'), sw(2, 'b'), sw(3, 'en_n'), PU, D],
+    ['P1.1 U1.20 U1.1 U2.14 U3.14', 'P1.2 U1.10 U2.7 U3.7 D1.2', 'S1.1 U1.2', 'S2.1 U2.2', 'S3.1 U1.19 U3.1', 'U3.2 U2.1', 'U1.18 U2.3 R1.1 D1.1'],
+    ['U1 (Octal bus transceiver, 3-state outputs) drives its pins both ways: only one with its direction and enable fixed (on the supply) is converted']],
   'a transceiver both ways': [[P, U('74245'), sw(1, 'a'), sw(2, 'd'), D], ['P1.1 U1.20', 'P1.2 U1.10 U1.19 D1.2', 'S2.1 U1.1', 'S1.1 U1.2', 'U1.18 D1.1'],
     ['U1 (Octal bus transceiver, 3-state outputs) drives its pins both ways: only one with its direction and enable fixed (on the supply) is converted']],
 };
@@ -98,6 +110,7 @@ test('#3901 the messages in Portuguese', async () => {
   for (const s of all) assert.notEqual(t(s), s, s);
   assert.equal(t('C1 (Capacitor) is not converted: the schematic is the circuit\'s logic without it'), 'C1 (Condensador) não é convertido: o esquemático é a lógica do circuito sem ele');
   assert.equal(t('the net of U1 pin 2 (1B) is floating: the schematic reads it high (VCC)'), 'a rede de U1 pino 2 (1B) está a flutuar: o esquemático lê-a a 1 (VCC)');
+  assert.equal(t('the net of U1 pin 2 (1B) is floating: the schematic reads it high (VCC), where a CMOS input reads X'), 'a rede de U1 pino 2 (1B) está a flutuar: o esquemático lê-a a 1 (VCC), onde uma entrada CMOS lê X');
 });
 
 // one IC of each kind (test/circuit-to-sch-equiv.test.js: the examples)

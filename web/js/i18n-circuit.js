@@ -904,8 +904,8 @@ export const CIRCUIT_PT_PATTERNS = [
   [/^(\S+) \((.+)\) cannot be converted, and the circuit's logic reads its pin (.+)$/, (m, p, v, q) => `${p} (${partTitle(v)}) não pode ser convertido, e a lógica do circuito lê o seu pino ${q}`],
   [/^(\S+) \((.+)\) is not converted: the schematic is the circuit's logic without it$/, (m, p, v) => `${p} (${partTitle(v)}) não é convertido: o esquemático é a lógica do circuito sem ele`],
   [/^(\S+) \((.+)\) is not converted: no LED nor display depends on its outputs$/, '$1 ($2) não é convertido: nenhum LED nem mostrador depende das suas saídas'],
-  [/^the net of (.+) (is floating|floats while its contacts are open): the schematic reads it high \(VCC\)$/,
-    (m, q, w) => `a rede de ${pins(q)} ${w === 'is floating' ? 'está a flutuar' : 'flutua enquanto os seus contactos estão abertos'}: o esquemático lê-a a 1 (VCC)`],
+  [/^the net of (.+) (is floating|floats while its contacts are open): the schematic reads it high \(VCC\)(, where a CMOS input reads X)?$/,
+    (m, q, w, x) => `a rede de ${pins(q)} ${w === 'is floating' ? 'está a flutuar' : 'flutua enquanto os seus contactos estão abertos'}: o esquemático lê-a a 1 (VCC)${x ? ', onde uma entrada CMOS lê X' : ''}`],
   [/^(.+): click it, then the drawing \(Esc: done\)$/, (m, t) => `${partTitle(t)}: clique nela e depois no desenho (Esc: terminar)`],
 ];
 // a part's title in Portuguese: the dictionary's, else a pattern's whole match's (Resistor), else its name as it is
