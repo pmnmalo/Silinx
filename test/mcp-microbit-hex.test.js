@@ -2,7 +2,7 @@
 // server/microbit-drive.js), as the interface's: run_process firmware makes its .hex (its program main.py and its folder's
 // files in MicroPython's file system; its memory report; its plan up to date, then out of date once its program changes);
 // program_board copies it to its MICROBIT drive (a folder of the test's, SILINX_MICROBIT, its DETAILS.TXT DAPLink's); none
-// mounted: how to copy it; not built: refused; a file in a folder refused. The firmware downloaded once (SILINX_MICROBIT_CACHE).
+// mounted: how to copy it; not built: refused; Build All makes its .hex as its own Build does (#9397); a file in a folder refused. The firmware downloaded once (SILINX_MICROBIT_CACHE).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -73,4 +73,25 @@ test('#6646 program_board: the .hex onto the MICROBIT drive; none mounted: how t
   assert.deepEqual([r.data.programmed, r.data.warnings, r.data.errors], [['microbit'], [], []]);
   assert.ok(lines(r.text).some(l => l === `microbit: microbit/build/microbit.hex written on ${drive} (microbit.hex): the micro:bit writes it into its flash and starts its program again.`), r.text);
   assert.equal(fs.readFileSync(path.join(drive, 'microbit.hex'), 'utf8'), read('mbp', 'microbit/build/microbit.hex'));
+});
+
+test('#9397 Build All: the micro:bit\'s .hex, as its own Build\'s, then nothing left to build; a program with an error fails it, said', async () => {
+  await ok('new_project', { name: 'mba', board: 'microbit-v2' });
+  const r = await ok('run_process', { project: 'mba', process: 'build' });
+  assert.deepEqual([r.data.errors, r.data.warnings], [[], []]);
+  const said = lines(r.text);
+  assert.ok(said.includes('microbit: built, microbit/build/microbit.hex.'), r.text);
+  assert.ok(said.includes('Build: 1 node(s) built (microbit), 0 failed, 0 left as they were.'), r.text);
+  assert.deepEqual(files(read('mba', 'microbit/build/microbit.hex')), [['main.py', read('mba', 'microbit/main.py')]]);
+  const all = read('mba', 'microbit/build/microbit.hex');
+  await ok('run_process', { project: 'mba', process: 'firmware', node: 'microbit' });
+  assert.equal(read('mba', 'microbit/build/microbit.hex'), all, 'the same file as its own Build\'s');
+  // (up to date: not built again)
+  const again = await ok('run_process', { project: 'mba', process: 'build' });
+  assert.ok(lines(again.text).includes('Build: 0 node(s) built, 0 failed, 1 left as they were (microbit).'), again.text);
+  await P.writeFile('mba', 'microbit/main.py', 'def f(:\n');
+  const bad = await call('run_process', { project: 'mba', process: 'build' });
+  assert.equal(bad.isError, true);
+  assert.ok(lines(bad.text).includes('Build: 0 node(s) built, 1 failed (microbit), 0 left as they were.'), bad.text);
+  assert.ok(bad.data.errors.length && !/sketch|\.ino/.test(bad.text), bad.text);
 });

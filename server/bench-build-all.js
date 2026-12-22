@@ -2,7 +2,8 @@
 // (POST /projects/:p/build with { node: '*' }) and the MCP's run_process build (node: its id, or *). The plan first
 // (server/bench-plan.js, one line a node), then each node it builds in its order, the FPGA nodes first: an FPGA node
 // to its bitstream by the Silinx toolchain (server/bench-implement.js implementOne), an Arduino node's sketch to its
-// .hex by arduino-cli (server/avr-compile.js compileOne), a PIC24's C by XC16 (server/xc16-compile.js, #5482). Build All builds the nodes that are not up to date; a node's
+// .hex by arduino-cli (server/avr-compile.js compileOne), a PIC24's C by XC16 (server/xc16-compile.js, #5482), a
+// micro:bit's program into its .hex with MicroPython (server/avr-compile.js pythonOne, #9397). Build All builds the nodes that are not up to date; a node's
 // own Build builds it whatever its state. A node that fails is said and the next goes on; the job fails when one did.
 import * as P from './projects.js';
 import { createJob, getJob } from './jobs.js';
@@ -68,6 +69,12 @@ export async function startSystemBuild(name, { node } = {}) {
 async function compileFirmware(j, name, sys, n) {
   const { isPic24 } = await import('../core/xc16-compile.js');
   const { isStm32, isMsp430 } = await import('../core/bench-plan.js');
+  const { isMicrobitNode } = await import('../core/microbit-build.js');
+  if (isMicrobitNode(n)) {
+    // (a micro:bit's .hex, #9397: its program checked and put in MicroPython's file system; nothing native runs)
+    await (await import('./avr-compile.js')).pythonOne(j, name, sys, n);
+    return;
+  }
   if (isMsp430(n)) {
     // (an MSP430's C by msp430-elf-gcc in WebAssembly, #6648: nothing native runs)
     const M = await import('./msp430-device-build.js');

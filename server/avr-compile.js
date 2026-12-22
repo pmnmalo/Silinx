@@ -286,7 +286,7 @@ export async function startFirmwareCompile(name, { node } = {}) {
 // a Python node's Build (core/python-build.js, as the browser edition's): its .py checked by MicroPython's compiler, its
 // files measured against its file system, its memory report written; a micro:bit's .hex made too (#6646: what it is built
 // from recorded); its result (a micro:bit's: { node, hex }) or null
-async function pythonOne(j, name, sys, n) {
+export async function pythonOne(j, name, sys, n) {
   const { checkPython } = await import('../core/py-check.js');
   const r = await buildPythonNode(n, sys.files, f => P.readFile(name, f), checkPython, sys.preferred);
   for (const l of r.lines) j.log(l);
