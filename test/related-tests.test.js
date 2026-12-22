@@ -399,7 +399,7 @@ test('#3461 related tests: the repository\'s checks, for every change — each o
     assert.ok(fs.existsSync(path.join(ROOT, f)), `${f} is there`);
     // it reads the tracked files or a folder of the repository, not one module; or every MCP tool (#5096); every pin the
     // tracked files declare, every workflow (#5951); the page's whole static closure, bundled (#6056)
-    assert.match(fs.readFileSync(path.join(ROOT, f), 'utf8'), /\breaddirSync\(|'ls-files'|\bscanRepo\(|import \{ TOOLS \} from '\.\.\/server\/mcp\.js'|\bcollectPins\(ROOT\)|\bworkflowFiles\(DIR\)|\bbootSize\(\)/, f);
+    assert.match(fs.readFileSync(path.join(ROOT, f), 'utf8'), /\breaddirSync\(|'ls-files'|'git ls-files |\bscanRepo\(|import \{ TOOLS \} from '\.\.\/server\/mcp\.js'|\bcollectPins\(ROOT\)|\bworkflowFiles\(DIR\)|\bbootSize\(\)/, f);
   }
   // added to the tests of a change, each once; those not in the repository left out
   const files = { 'test/a.test.js': '', 'test/old-name.test.js': '', 'test/docs.test.js': '' };
@@ -433,6 +433,15 @@ test('#5951 related tests: the repository\'s checks of #5951 run for every chang
   const repo = sources();
   const all = withRepoWide(relatedTests(repo, ['.github/workflows/new.yml']), repo);
   for (const f of ['test/workflows.test.js', 'test/workflows-permissions.test.js']) assert.ok(all.unit.includes(f), f);
+});
+
+// #9518: the tests that read web/js, core/ or server/ by folder: no change of a file there selects them by its imports (a
+// dictionary's sentence broke test/bench-name.test.js on main, its pull request's check green)
+test('#9518 related tests: a change to a dictionary runs the tests that scan the page\'s modules', () => {
+  const repo = sources(), one = relatedTests(repo, ['web/js/i18n-build.js']);
+  assert.ok(!one.unit.includes('test/bench-name.test.js'), 'not through its imports');
+  const all = withRepoWide(one, repo);
+  for (const n of ['base64', 'bench-name', 'kind-conditions', 'proto-names', 'web-i18n-templates', 'web-toasts']) assert.ok(all.unit.includes(`test/${n}.test.js`), n);
 });
 
 // #5951: a change to an MCP tool's module selects the MCP tests that call its tools by name, through server/mcp.js

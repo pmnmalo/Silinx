@@ -499,20 +499,30 @@ export function relatedTests(files, changed, { hubs = HUBS } = {}) {
  *  it) rather than test a module, run on every pull request: a file none of them imports can break one (a new file
  *  holding the old name, a fragment, an address), and the break showed in the next pull request (#3365, #3434,
  *  #3447, #3457, #3454's, #5951). Each runs in seconds (measured with an empty HOME, 2026-11-11; #5951's 2026-11-27).
- *  Left out: test/hdl-boundary.test.js, which reads only the front end's modules, each named in it (a change of one
+ *  A test that reads web/js, core/ or server/ by folder is one too, whatever else it tests: no change of a file it reads
+ *  selects it (#9518: a sentence of web/js/i18n-build.js broke test/bench-name.test.js on main). Left out, by their time in
+ *  CI: test/core-imports-alone.test.js (52 s) and test/release-features.test.js (4 s).
+ *  Left out too: test/hdl-boundary.test.js, which reads only the front end's modules, each named in it (a change of one
  *  selects it); test/docs-drift.test.js, which imports the modules and names the files it checks (selected by them).
  *  The time of each, then what it scans: */
 export const REPO_WIDE = [
+  'test/base64.test.js',                // 1 s: no module's own copy of base64 (#4772)
+  'test/bench-name.test.js',            // 0.6 s: web/js, core/, server/: "assembly" only for the language (#6466, #9518)
+  'test/bench-names.test.js',           // 1 s: no import of the engine's modules by their old names (#7926)
+  'test/board-emulator-leftovers.test.js', // 1 s: no text that names the Board Emulator (#8183)
   'test/boot-size.test.js',             // 1 s: the page's start-up, the static closure of web/js/app.js under its budget (#5093)
   'test/build-docs-site.test.js',       // 0.2 s: the user's guide, every page of docs/user (#4504)
+  'test/c-check.test.js',               // 0.2 s: core/, web/js, docs/: the flow named Silinx HLS (#1613)
   'test/changelog-fragments.test.js',   // 1.3 s: changes/, the fragments' format
   'test/changelog.test.js',             // 1.1 s: CHANGELOG.md and the tags; the fragments of changes/ as a build's changes
   'test/check-pins.test.js',            // 0.3 s: every pin the tracked files declare (#5649)
   'test/circuit-coverage.test.js',      // 0.3 s: every circuit part checked against its datasheet, the tests' tables read (#4602)
   'test/code-size.test.js',             // 2 s: the size of every source and function (#405, #3542)
+  'test/collab-log.test.js',            // 0.3 s: every collaboration module's messages by collabLog (#4632)
   'test/constraints-ext-lists.test.js', // 0.5 s: the sources' lists of the constraints formats, each naming them all (#6052, #9481)
   'test/docs-images.test.js',           // 0.2 s: docs/images, every picture a document shows (#4499)
   'test/docs.test.js',                  // 1.2 s: every Markdown file's links, paths and menus
+  'test/errors-tab-entries.test.js',    // 0.2 s: web/js: a failed or stopped job's lines written in one place (#9493)
   'test/family-conditions.test.js',     // 0.2 s: web/js's conditions on a family's name
   'test/hex-colours.test.js',           // 0.2 s: web/js's hex colours, each file under its limit (#4763)
   'test/i18n-templates.test.js',        // 0.2 s: web/js's template-literal labels translated (#4748)
@@ -521,20 +531,36 @@ export const REPO_WIDE = [
   'test/import-gate-coverage.test.js',  // 0.2 s: core/, server/ and web/js: every file input, drop, zip or upload through the
                                         // import gate or listed with its reason (#2830): a new importer imports nothing it checks (#6399)
   'test/import-urls.test.js',           // 0.3 s: tests' and scripts' import() of a path through a file URL (Windows, #8315)
+  'test/interface-ids.test.js',         // 1.4 s: the interfaces' ids of before nowhere (#2451)
+  'test/kind-conditions.test.js',       // 0.4 s: no architecture nor node kind tested by its name (#6051)
   'test/layering.test.js',              // 0.7 s: every source's imports (the research)
   'test/mcp-tools-size.test.js',        // 0.2 s: every MCP tool's descriptions, of server/mcp.js's TOOLS (#4752): a tool's module
                                         // changed (server/mcp-board.js) selects it through no import (#5096)
+  'test/messages.test.js',              // 0.3 s: web/js, core/: every process's header with its source (#4729)
   'test/old-name.test.js',              // 0.5 s: the tracked files, the old name (#2624)
   'test/private-data.test.js',          // 17 s: the tracked files, no private data, secrets or Xilinx files
+  'test/proto-names.test.js',           // 0.6 s: no built-ins' table with Object.prototype's names (#3560)
+  'test/repo-files.test.js',            // 0.2 s: no copy of a file, no symbolic link tracked (#1645, #1792)
   'test/safe-output.test.js',           // 0.4 s: web/js, the pages, core/ and server/: markup from a value
+  'test/silinx-hdl-package.test.js',    // 0.3 s: core/'s old paths of the HDL package's modules (#1710)
+  'test/silinx.test.js',                // 0.3 s: web/js, web/css: the colours written in the scripts, no ISE style rule (#6333)
   'test/success-patterns.test.js',     // 0.2 s: the tests' patterns of a run's success, none that a run with warnings passes (#6288)
   'test/toolchain-boundary.test.js',    // 0.3 s: every source's imports (the package's API, #1678)
+  'test/top-type-removed.test.js',      // 0.8 s: no code names the Top-Level Source Type (#5786)
+  'test/trusted-types.test.js',         // 0.4 s: web/, core/: every script's address through the policy (#7168)
   'test/unused-exports.test.js',        // 0.6 s: every module's exports used elsewhere, a dynamic import's names (#3734)
   'test/url-pathname.test.js',          // 1 s: the tests', research's and code's paths, no file URL's pathname (#3732, #6794)
+  'test/util.test.js',                  // 0.2 s: core/, web/js: no copy of a shared helper (#1406)
+  'test/web-demo-pages.test.js',        // 0.1 s: web/'s pages, each value escaped (#484)
+  'test/web-dom.test.js',               // 0.2 s: web/: no copy of the HTML helpers (#489)
   'test/web-i18n-made.test.js',         // 2.5 s: web/js's messages made from pieces, the wizards' summaries translated (#9399)
+  'test/web-i18n-templates.test.js',    // 0.7 s: web/js's template messages translated (#8959)
   'test/web-i18n.test.js',              // 1.3 s: web/js's labels translated
   'test/web-markup-interpolations.test.js', // 0.2 s: web/js's markup templates, each value escaped (#3728)
   'test/web-prefs.test.js',             // 0.3 s: web/js's localStorage keys, each made by prefKey (#1243): a module's new key (#6468)
+  'test/web-sch-messages.test.js',      // 0.2 s: no message box in the Schematic editor's modules (#8599)
+  'test/web-state.test.js',             // 0.6 s: web/js: every field of the page's state declared (#4767)
+  'test/web-toasts.test.js',            // 0.3 s: web/js's toasts: a style each, none an error (#3540)
   'test/workflows-permissions.test.js', // 0.2 s: every workflow's token and install (#479)
   'test/workflows.test.js',             // 0.2 s: every workflow's hardening
 ];
