@@ -68,7 +68,7 @@ export const LINK_PT_PATTERNS = [
   [/^This link opens a project from another site:\n\n(.+)\n\nOpen it\? Its files are copied into a new project of your workspace; nothing runs until you run it\.$/,
     'Esta ligação abre um projeto de outro sítio:\n\n$1\n\nAbri-lo? Os ficheiros são copiados para um novo projeto da sua área de trabalho; nada corre até o mandar correr.'],
   [/^A project named '(.+)' already exists, with changes of its own\.\n\nReplace it with the link's design\? The existing project will be deleted from this browser\. Or open the link's design as a new project, '(.+)', yours kept as it is\.$/,
-    'Já existe um projeto chamado \'$1\', com alterações próprias.\n\nSubstituí-lo pelo circuito da ligação? O projeto existente será apagado deste browser. Ou abrir o circuito da ligação num projeto novo, \'$2\', mantendo o seu como está.'],
+    'Já existe um projeto chamado \'$1\', com alterações próprias.\n\nSubstituí-lo pelo circuito da ligação? O projeto existente será apagado deste navegador. Ou abrir o circuito da ligação num projeto novo, \'$2\', mantendo o seu como está.'],
   [/^A project named '(.+)' already exists, with changes of its own\.\n\nReplace it with the link's design\? The existing project is moved to the workspace \.trash folder\. Or open the link's design as a new project, '(.+)', yours kept as it is\.$/,
     'Já existe um projeto chamado \'$1\', com alterações próprias.\n\nSubstituí-lo pelo circuito da ligação? O projeto existente é movido para a pasta .trash da área de trabalho. Ou abrir o circuito da ligação num projeto novo, \'$2\', mantendo o seu como está.'],
   [/^This link opens '(.+)'\. Your open documents have changes not saved yet: save them, then open it\?$/,

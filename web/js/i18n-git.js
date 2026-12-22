@@ -95,7 +95,7 @@ export const GIT_PT = {
   'Your GitHub repositories are not listed (the console says why): type the address.': 'Os seus repositórios do GitHub não estão listados (a consola diz porquê): escreva o endereço.',
   '(private)': '(privado)',
   'The old project is moved to the workspace .trash folder.': 'O projeto antigo é movido para a pasta .trash da pasta de trabalho.',
-  'The old project will be deleted from this browser, and what it has is lost.': 'O projeto antigo será apagado deste browser, e o que tem perde-se.',
+  'The old project will be deleted from this browser, and what it has is lost.': 'O projeto antigo será apagado deste navegador, e o que tem perde-se.',
 };
 
 export const GIT_PT_PATTERNS = [

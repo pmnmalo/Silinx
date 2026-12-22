@@ -22,9 +22,9 @@ export const MADE_PT = {
     'Ainda não há bitstream — execute primeiro "Gerar Ficheiro de Programação" (ou escreva o caminho de um ficheiro .bit existente).',
   'The PROM image is build/<top>_prom.bit (generated with StartUpClk:CCLK by "Generate Programming File").': 'A imagem da PROM é build/<topo>_prom.bit (gerada com StartUpClk:CCLK por "Gerar Ficheiro de Programação").',
   'To boot from flash at power-up, set the mode jumper to ROM (Basys2: JP3).': 'Para arrancar da flash ao ligar, ponha o jumper de modo em ROM (Basys2: JP3).',
-  "Programmed over the board's USB from the browser (WebUSB).": 'Programada pelo USB da placa a partir do browser (WebUSB).',
+  "Programmed over the board's USB from the browser (WebUSB).": 'Programada pelo USB da placa a partir do navegador (WebUSB).',
   'Uses adepttool + scripts/xcf_prog.py over the on-board USB.': 'Usa o adepttool + scripts/xcf_prog.py pelo USB da placa.',
-  "the board's USB (Digilent Adept), from the browser (WebUSB)": 'o USB da placa (Digilent Adept), a partir do browser (WebUSB)',
+  "the board's USB (Digilent Adept), from the browser (WebUSB)": 'o USB da placa (Digilent Adept), a partir do navegador (WebUSB)',
   'Use JTAG Clock when programming over JTAG (iMPACT, xc3sprog, djtgcfg); CCLK when booting from the PROM/flash.':
     'Use JTAG Clock ao programar por JTAG (iMPACT, xc3sprog, djtgcfg); CCLK ao arrancar da PROM/flash.',
   // Rename
