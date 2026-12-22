@@ -7,7 +7,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PARTS } from '../core/circuit-parts.js';
-import { circuitPorts, normalizeCircuit } from '../core/circuit.js';
+import { circuitPorts } from '../core/circuit.js';
 import { createCircuitSim } from '../core/circuit-sim.js';
 import { checkCircuit } from '../core/circuit-check.js';
 import { generateCircuit } from '../core/circuit-hdl.js';
@@ -192,26 +192,17 @@ test('the 4511 latches DCBA while LE is low and holds it while high; LT, BL, abo
   assert.deepEqual([c.get('q1'), c.get('q2')], [1, 0], 'CLK INH high: held at 1 (eleven pulses before)');
 });
 
-// the second of two asynchronous controls held inactive (releasing one while the other is active is not stable on the
-// chip: Verilog's edges do not see it, core/circuit-seq.js); the scenarios above try them
-const HOLD = { 7474: { pre1_n: 1, pre2_n: 1 }, 7476: { pre1_n: 1, pre2_n: 1 }, 74112: { pre1_n: 1, pre2_n: 1 }, 7490: { r91: 0, r92: 0 }, 74193: { load_n: 1 } };
-// an asynchronous load's data held while it is active (the engine and VHDL follow it, #8297; Verilog's edges take it as
-// the load starts); the tests below try it: [its load, its active level, its data]
-const LOADS = { 74191: ['load_n', 0, ['a', 'b', 'c', 'd']], 74165: ['shld_n', 0, ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']] };
 let seed = 9;
 const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed >> 4; };
 test('every sequential IC: the engine and its HDL (VHDL and Verilog) step for step on a random walk of its inputs, no warnings', () => {
   for (const type of Object.keys(PINOUT)) {
-    const m0 = msiBench(type, { name: `w${type}` });
-    // (the switches saved at the walk's first levels: the engine starts where the test bench does)
-    const m = normalizeCircuit({ ...m0, parts: m0.parts.map((p) => (p.type === 'logic-switch' && HOLD[type]?.[p.label] ? { ...p, on: true } : p)) });
+    const m = msiBench(type, { name: `w${type}` });
     const { inputs, outputs } = circuitPorts(m);
-    // the walk: from all 0 (but the held inputs), one input flipped per step
-    const cur = Object.fromEntries(inputs.map((i) => [i.name, HOLD[type]?.[i.name] ?? 0]));
-    const walk = inputs.filter((i) => !(i.name in (HOLD[type] || {})));
+    // the walk: from all 0, one input flipped per step: an asynchronous load's data while it is held, a control released
+    // while another is still active (#9741)
+    const cur = Object.fromEntries(inputs.map((i) => [i.name, 0]));
     const vectors = [{ ...cur }];
-    const held = (n) => LOADS[type] && cur[LOADS[type][0]] === LOADS[type][1] && LOADS[type][2].includes(n);
-    for (let k = 0; k < 120; k++) { const n = walk[rnd() % walk.length].name; if (held(n)) continue; cur[n] ^= 1; vectors.push({ ...cur }); }
+    for (let k = 0; k < 200; k++) { const n = inputs[rnd() % inputs.length].name; cur[n] ^= 1; vectors.push({ ...cur }); }
     const sim = createCircuitSim(m);
     sim.run();
     const engine = vectors.map((v) => { for (const i of inputs) sim.set(i.part, v[i.name] === 1); sim.run(); return outputs.map((o) => sim.outputs()[o.name]).join(''); });
@@ -242,9 +233,9 @@ test('#8296 the 74193 counts down on a rising edge of DOWN while UP is high, whi
   assert.equal(dc.word(['qd', 'qc', 'qb', 'qa']), '0101', 'up');
 });
 
-test('#8297 the 74191\'s, the 74193\'s and the 74165\'s asynchronous loads are transparent: Q follows the data while it is held, in the engine and in VHDL', () => {
+test('#8297 the 74191\'s, the 74193\'s and the 74165\'s asynchronous loads are transparent: Q follows the data while it is held, in the engine, in VHDL and in Verilog (#9741)', () => {
   const dcba = { data: ['a', 'b', 'c', 'd'], outs: ['qa', 'qb', 'qc', 'qd'] };
-  checkLoadFollows('74191', { load: 'load_n', active: 0, rest: { cten_n: 1 }, langs: ['vhdl'], ...dcba });
-  checkLoadFollows('74193', { load: 'load_n', active: 0, rest: { up: 1, down: 1 }, langs: ['vhdl'], ...dcba });
-  checkLoadFollows('74165', { load: 'shld_n', active: 0, data: ['h'], outs: ['qh'], langs: ['vhdl'] });
+  checkLoadFollows('74191', { load: 'load_n', active: 0, rest: { cten_n: 1 }, ...dcba });
+  checkLoadFollows('74193', { load: 'load_n', active: 0, rest: { up: 1, down: 1 }, ...dcba });
+  checkLoadFollows('74165', { load: 'shld_n', active: 0, data: ['h'], outs: ['qh'] });
 });

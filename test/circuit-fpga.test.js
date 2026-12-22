@@ -76,9 +76,10 @@ test('every IC\'s bench as synthesis reads it: the digital model\'s outputs the 
       // preset and clear both low then one released, in Verilog: the always block's edges see no release, the flip-flop
       // stays as it was, as XST builds it; the engine's, the VHDL's, the one still low)
       // (the 7476 too, a J-K flip-flop with both controls: its vectors met that release once #4397's gates shifted them)
+      // (the block that follows the controls while they are held is the simulation's alone, blanked here: #9692, #9741)
       // (and #4397's flip-flops with a preset and a clear: the 7478, 74109, 74114, 4013, 4027; and the ICs with an
       // asynchronous load, its data changed while it is held: VHDL's process follows it, as the engine does (#8297),
-      // Verilog's always block takes it as the load starts, core/circuit-seq.js: the 74190, 74191, 74192, 74193, 74196, 74197,
+      // Verilog's always block takes it as the load starts: the 74190, 74191, 74192, 74193, 74196, 74197,
       // 4029, 4510, 74165, 4021; the 7490 too, its R0 and R9 held then one released, once #4397's decoders shifted its vectors)
       const corner = lang === 'verilog' && ['7474', '74112', '7476', '7478', '74109', '74114', '4013', '4027', '74190', '74191', '74192', '74193', '74196', '74197', '4029', '4510',
         '74165', '4021', '7490'].includes(t);

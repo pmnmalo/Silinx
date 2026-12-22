@@ -324,10 +324,8 @@ power-on, until a clear, a load or a clock makes them known. An asynchronous loa
 74193's LOAD̅, and the 4021's, the 74190's, 74192's, 74196's, 74197's, the 4029's and 4510's) is transparent, as on the
 chips: the outputs follow the data inputs while it is held (#8297); and releasing one of two asynchronous controls both
 active (a 7474's PRE̅ and CLR̅, the 7490's R0 and R9, the 74193's CLR and LOAD̅: not stable on the chips) gives the one
-still active. So in the engine, in VHDL and in the Verilog Silinx translates from a chip's VHDL (#9692); the Verilog
-written by hand (the 7474, 7476, 7490, 74112, 74165, 74191 and 74193) takes the data as the load starts and does not see the
-release. The 74193 counts on the rising edge of UP and DOWN ANDed, as the 74192: up on a rising
-edge of UP while DOWN is high, down on a rising edge of DOWN while UP is high, whichever clock fell last (#8296); the 4017
+still active: in the engine, in VHDL and in Verilog alike (#9692, #9741). The 74193 counts on the rising edge of UP and
+DOWN ANDed, as the 74192: up on a rising edge of UP while DOWN is high, down on a rising edge of DOWN while UP is high, whichever clock fell last (#8296); the 4017
 on CLK's rising edge only (not on CLK INH's falling edge). Their generated HDL is clean of Check Syntax's warnings, the few the chips' own structure raises (a
 clock read through the IC's input, a latch, a clock used as data) silenced with their reason (`silinx: ignore`).
 
@@ -813,8 +811,8 @@ What differs on the FPGA, for a project made before #8042 whose FPGA still holds
   the circuit uses (#3975): one tied high (to the supply's +, or left open) is left out of its digital model (the
   chip's generics `USE_PRE1`, `USE_CLR1`… false on its instance, the generated HDL's), so that a preset tied high gives a
   flip-flop with a clear only; one whose preset and clear are both driven makes the open synthesis warn ("Complex async
-  reset", Yosys); the 74161, 74163, 74164 and 74194 have a clear only; in Verilog the digital model of those flip-flops keeps its level when both are low and one is released
-  (an `always` block sees no release), as XST builds it, where the chip takes the one still low;
+  reset", Yosys); the 74161, 74163, 74164 and 74194 have a clear only; in Verilog a simulation of the digital model gives
+  the one still low when both are low and one is released (#9741), what is built being the synthesis's;
 - a board whose buttons or switches are active low (the Mimas V2) reads them inverted: a circuit has no generics
   (`core/board-generics.js`) to turn them;
 - the power and the shorts are the simulation's only: a circuit with errors has no HDL.

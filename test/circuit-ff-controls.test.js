@@ -139,10 +139,8 @@ test('the generated HDL with tied controls, VHDL and Verilog: compiled, no desig
         assert.deepEqual(r.errors, [], what);
         const got = r.sim.log.map((e) => String(e.text).trim()).filter((x) => /^[01xz]+$/.test(x));
         assert.equal(got.length, vectors.length, what);
-        // (where either is still unknown, before a flip-flop's first clock: its levels its own; a preset and a clear both
-        // low then one released in Verilog: the always block sees no release, as the full model's test says)
-        const both = (v, k) => ['1', '2'].some((n) => v[`pre${n}_n`] === 0 && v[`clr${n}_n`] === 0 && k > 0);
-        got.forEach((x, k) => { if (k > 0 && !/x/i.test(engine[k] + x) && !(lang === 'verilog' && vectors.slice(0, k + 1).some(both))) assert.equal(x, engine[k], `${what}: vector ${k}`); });
+        // (where either is still unknown, before a flip-flop's first clock: its levels its own)
+        got.forEach((x, k) => { if (k > 0 && !/x/i.test(engine[k] + x)) assert.equal(x, engine[k], `${what}: vector ${k}`); });
       }
     }
   }
