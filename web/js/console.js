@@ -355,7 +355,8 @@ export function renderDiagnostics({ quiet = false } = {}) {
   for (const doc of docsState.docs) doc.editor?.setRunDiagnostics?.(diags.filter(d => d.source === 'console' && d.file === doc.path && d.line > 0).map(atLine));
   const errs = diags.filter(d => d.severity === 'error'), warns = diags.filter(d => d.severity !== 'error');
   const set = shownSourcesNow(), shown = d => !d.src || isShown(set, d.src);
-  const fill = (el, list, ico) => listOf(el).redraw(() => {
+  const fill = (el, list, ico, name) => listOf(el).redraw(() => {
+    el.setAttribute('aria-label', t(name));   // (here: the interface's translation leaves the console's pages out)
     el.replaceChildren();
     if (!list.length) { el.append(h('div', { class: 'ln info' }, t('No messages.'))); return; }
     for (const d of list) {
@@ -376,8 +377,8 @@ export function renderDiagnostics({ quiet = false } = {}) {
     }
   });
   const shownErrs = errs.filter(shown), shownWarns = warns.filter(shown);
-  fill($('console-errors'), shownErrs, 'err');
-  fill($('console-warnings'), shownWarns, 'warn');
+  fill($('console-errors'), shownErrs, 'err', 'Errors');
+  fill($('console-warnings'), shownWarns, 'warn', 'Warnings');
   $('err-count').textContent = shownErrs.length ? `(${shownErrs.length})` : '';
   $('warn-count').textContent = shownWarns.length ? `(${shownWarns.length})` : '';
   focusNewDiagnostics(errs, warns, shown, quiet);
