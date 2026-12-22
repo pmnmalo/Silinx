@@ -158,8 +158,31 @@ uiTest('#4692 the PYNQ-Z1 drawn as the real board: pink, its names white on blac
   noWarnings(page);
 });
 
+uiTest('#4692 the PYNQ-Z2 drawn as the real board: pink, its names white on black, LD5 and LD4 RGB LEDs over SW1 and SW0, LD3..LD0 over BTN3..BTN0', E, async (page) => {
+  await emulatorOn(page, 'pynq-z2', 'Emu-pynqz2');
+  const g = await geometry(page);
+  assert.deepEqual([g.W, g.H], [980, 622]);   // (the board's proportions)
+  assert.deepEqual((await counts(page)).slice(0, 4), [10, 2, 4, 1]);
+  // its power switch lying on the left edge
+  assert.ok(g.power.x < g.W * 0.1 && g.power.y > g.H * 0.65 && g.power.w > 1.5 * g.power.h, JSON.stringify(g.power));
+  const cols = [3, 2, 1, 0];
+  assert.ok(leftToRight(g, ['sw1', 'sw0', 'btn3']) && ['sw1', 'sw0'].every((s) => g[s].h > 1.5 * g[s].w));
+  assert.ok(leftToRight(g, cols.map((k) => `btn${k}`)) && cols.every((k) => Math.abs(g[`led${k}`].x - g[`btn${k}`].x) < 16 && g[`led${k}`].y < g[`btn${k}`].y && g[`btn${k}`].y > g.H * 0.85));
+  await rgb(page, g, 'ld4', ['btn0', 'btn1', 'btn2']);
+  await rgb(page, g, 'ld5', ['sw1', 'sw0', 'btn3']);
+  const silk = await silkOf(page);
+  for (const t of ['LD0(R14)', 'LD3(M14)', 'BTN0(D19)', 'BTN3(L19)', 'SW0(M20)', 'SW1(M19)']) assert.ok(silk.includes(t), t);
+  const xs = await artTexts(page);
+  for (const t of ['PYNQ-Z2', 'XC7Z020', 'DDR3', 'DONE', 'SPI', 'SD CARD', 'REG|USB', 'HP+MIC', 'LINE IN', 'ETHERNET', 'PROG UART', 'PROG', 'SRST', 'AR0', 'A5']) assert.ok(t in xs, t);
+  // the USB, the HDMI and the Raspberry Pi header along the top; PMODA over PMODB on the right edge
+  assert.ok(['USB HOST', 'HDMI OUT', 'RASPBERRY PI (BOARD CONNECTS OUTWARD)', 'HDMI IN'].every((t, i, a) => xs[t][1] < g.H * 0.25 && (!i || xs[a[i - 1]][0] < xs[t][0])), JSON.stringify(xs));
+  assert.ok(xs.PMODA[0] > g.W * 0.8 && Math.abs(xs.PMODA[0] - xs.PMODB[0]) < 1 && xs.PMODA[1] < xs.PMODB[1]);
+  assert.deepEqual(Object.keys(xs).filter((t) => MAKERS.test(t)), []);
+  noWarnings(page);
+});
+
 // each control is what is at its centre (no label, no other part over it)
-for (const board of ['zybo-z7', 'arty-z7', 'pynq-z1']) {
+for (const board of ['zybo-z7', 'arty-z7', 'pynq-z1', 'pynq-z2']) {
   uiTest(`#4684 the ${board}'s controls: each one is what is at its centre`, E, async (page) => {
     await emulatorOn(page, board, `Emu-aim-${board}`);
     assert.deepEqual(await unaimedControls(page, at.sel), []);
@@ -169,7 +192,7 @@ for (const board of ['zybo-z7', 'arty-z7', 'pynq-z1']) {
 uiTest('#4684 the Zybo Z7 and the Arty Z7 in Portuguese: nothing of the drawing left in English, the silkscreen as on the board', E, async (page) => {
   const setLang = (l) => page.eval(async (x) => { (await import('/js/i18n.js')).setLanguage(x); }, l);
   await page.eval(TEXTS);
-  for (const board of ['zybo-z7', 'arty-z7', 'pynq-z1']) {
+  for (const board of ['zybo-z7', 'arty-z7', 'pynq-z1', 'pynq-z2']) {
     await emulatorOn(page, board, `Emu-pt-${board}`);
     await setLang('en');
     const en = await page.eval(() => window.__uiTexts(document.querySelector(window.__art)));

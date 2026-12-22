@@ -556,7 +556,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   `variant`, its ports' `pins`).
   No tool of the MCP takes a profile nor says one (#7925 A2c: `new_project`'s and `set_design_properties`' `profile`,
   `kind`, `design_only` and `mode` removed with no alias, the maintainer's decision, an unknown argument's error).
-* `ps` (#4686): a lone Zynq board's (the Zybo Z7, the Arty Z7, the PYNQ-Z1) processing system's program, a C file of
+* `ps` (#4686): a lone Zynq board's (the Zybo Z7, the Arty Z7, the PYNQ-Z1, the PYNQ-Z2) processing system's program, a C file of
   its device's folder's `ps/` (`zybo_z7/ps/main.c`, #7200), as any Zynq device's `ps` is on a bench (`<id>/ps/main.c`,
   `core/zynq-ps.js`; a project of before not moved into its folder yet, its `ps/` at its root); the PL's build leaves
   `ps/` out, and Silinx HLS does not take its C, the device's other files in `src/` or at its folder's root (#9683). New Source's PS Program (Zynq) writes one (its starter), the first
