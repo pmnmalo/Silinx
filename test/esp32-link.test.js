@@ -1,6 +1,7 @@
 // The link between the scheduler and a node's Worker (core/esp32-link.js: a MicroPython board's, a Zynq PS's): each command
 // taken once and its answer read whole, also when the scheduler's wake-up of a command comes after the Worker answered it
-// (#9525: the scheduler's thread held up between a command's number and its wake-up).
+// (#9525: the scheduler's thread held up between a command's number and its wake-up); an answer that comes just as the
+// scheduler looks for it read at once, not after its time limit.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Worker } from 'node:worker_threads';
@@ -37,4 +38,27 @@ for (const late of [false, true]) test(`#9525 the link's commands, ${late ? 'eac
     assert.equal(woken, late ? 4 : 0, 'each wake-up late');
     assert.equal(Atomics.load(seq, 1), 4);
   } finally { Atomics.notify = notify; await w.terminate(); }
+});
+
+test('#9525 the link\'s answers, each coming as the scheduler looks for it: read at once, no wait left to its limit', async () => {
+  const sab = esp32Buffer(), { load, wait } = Atomics;
+  const w = new Worker(ENGINE, { eval: true, workerData: { sab, url: new URL('../core/esp32-link.js', import.meta.url).href } });
+  const pause = (ms) => wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms), waits = [];
+  let between = 0;
+  // the scheduler's look finds no answer yet; before it does anything else, the answer comes and its wake-up goes by
+  Atomics.load = (a, i) => {
+    const seen = load(a, i);
+    if (a.buffer !== sab || i !== 1 || seen === load(a, 0)) return seen;
+    const end = Date.now() + 10_000;
+    while (load(a, 1) !== load(a, 0) && Date.now() < end) pause(1);
+    pause(50);
+    between++;
+    return seen;
+  };
+  Atomics.wait = (a, ...r) => { const how = wait(a, ...r); if (a.buffer === sab) waits.push(how); return how; };
+  try {
+    const link = hostLink(sab, { limit: 2000 });
+    for (let k = 1; k <= 3; k++) assert.deepEqual(link.command(k * 10, { inputs: [`c${k}`] }), { vt: k * 10, out: [{ input: `c${k}`, taken: k }] });
+    assert.deepEqual([between, waits], [3, ['not-equal', 'not-equal', 'not-equal']]);
+  } finally { Object.assign(Atomics, { load, wait }); await w.terminate(); }
 });
