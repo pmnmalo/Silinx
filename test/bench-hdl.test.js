@@ -118,3 +118,16 @@ test('#8219 benchHdlPlan: nothing to do for a bench with no HDL, a drawing made 
   const dev = { 'basys2/src/traffic.fsm.json': JSON.stringify({ ...JSON.parse(DRAWINGS['src/traffic.fsm.json']), generatedFile: 'basys2/src/traffic.vhd' }), 'basys2/src/traffic.vhd': '' };
   assert.equal(await benchHdlPlan(one, Object.keys(dev), async (f) => dev[f]), null);
 });
+
+test('#9394 the clean-up of a bench drawing\'s link: a change another program makes while the version before is kept stays, the link gone', async () => {
+  const { pj, files } = await circuitProject('C', DRAWINGS), f = 'src/traffic.fsm.json';
+  const m = JSON.parse(files[f]), hdl = 'src/traffic.vhd', linked = { ...m, generatedFile: hdl };
+  const run = memIo('C', { ...pj, files: [{ path: hdl, lang: 'vhdl', role: 'design' }] }, { ...files, [f]: JSON.stringify(linked, null, 2), [hdl]: '-- by hand\n' });
+  run.io.refresh = async () => ({ project: run.io.project, files: Object.keys(run.files) });
+  run.io.keepVersion = async () => { run.files[f] = JSON.stringify({ ...linked, note: 'theirs' }, null, 2); };
+  await openMigration(run.io);
+  const now = JSON.parse(run.files[f]);
+  assert.equal(now.note, 'theirs');
+  assert.equal(now.generatedFile, undefined);
+  assert.ok(!(hdl in run.files));
+});

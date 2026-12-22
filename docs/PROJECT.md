@@ -972,6 +972,11 @@ storage, which no other program writes, tells nothing). The folder is looked at 
 - the save of a drawing (schematic, ASM chart, state diagram, truth table and Boolean algebra, Petri net, register map, a
   circuit), a symbol, an exercise and I/O Pin Planning's constraints file the same way (#9329): its editor's version or
   the disk's, whole, never merged; a bench of devices' save is refused and said instead (#5915, #9296);
+- a command that rewrites a drawing's file or the bench itself (a rename, Set as Top Module, Delete and Change… of a
+  device, I/O Pin Planning's file recorded, a Build's firmware set) works on it as it is on the disk then, not on the
+  page's copy (#9394): another program's change just before stays. Delete and Change… of a device that is gone from the
+  bench, or another one, since they were asked are refused, saying so. What Silinx puts right itself as it reads a
+  project leaves a drawing changed since it was read for the next reading;
 - the same project in two tabs saving one text file at once: the first save is written, the second, refused, asks the
   same question ("in another tab") when the two texts differ (#9328; before, the later save won, unasked, #4859); none
   when they are the same, or when the tab had already taken the other's text in;

@@ -726,8 +726,13 @@ export async function adoptDrawnHdl() {
   return n;
 }
 
+// the drawing `path` written over the text the project read only (its If-Match, #9394): whether it was
+const writeOverRead = (path, text) => api.writeFile(S.project.name, path, text, { ifMatch: textTag(designState.viewTexts[path]) })
+  .then(() => true, (e) => { if (e.status === 412) return false; throw e; });
+
 // writes `hdl` (the HDL made from the drawing `path`) to `target` and links the drawing to it
-// (generatedFile); false when the drawing cannot be read
+// (generatedFile); false when the drawing cannot be read, or was changed on the disk since the project read it (#9394: the
+// next reading makes it)
 async function writeDrawnHdl(path, target, hdl) {
   let m;
   try { m = JSON.parse(designState.viewTexts[path]); } catch { return false; }
@@ -735,8 +740,8 @@ async function writeDrawnHdl(path, target, hdl) {
   const text = JSON.stringify(m, null, isAsm(path) || isTt(path) || isFsm(path) || isPn(path) || isCirc(path) ? 2 : 1);
   // (its silinx-sync line too, #5872: core/hdl-cache.js)
   const { drawingHash, stampHdl } = await import('/core/hdl-cache.js');
+  if (!await writeOverRead(path, text)) return false;
   await api.writeFile(S.project.name, target, await stampHdl(hdl, await drawingHash(m), /\.s?v$/i.test(target) ? 'verilog' : 'vhdl'));   // (registers the module in the project)
-  await api.writeFile(S.project.name, path, text);
   designState.viewTexts[path] = text;
   linkOpenEditor(path, target);
   return true;
@@ -933,7 +938,7 @@ export async function drawingsAsBase() {
     delete m.base;
     if (!next) delete m.generatedFile;
     const text = JSON.stringify(m, null, kind === 'sch' ? 1 : 2);
-    await api.writeFile(S.project.name, f, text);
+    if (!await writeOverRead(f, text)) continue;   // (changed on the disk since: at the next reading)
     designState.viewTexts[f] = text;
     if (ed?.setDoc) ed.setDoc(m); else ed?.setModel?.(m);
     if (next) {

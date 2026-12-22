@@ -12,6 +12,7 @@ import { commandError } from './console.js';
 import { t } from './i18n.js';
 import { field } from './wizards.js';
 import { filesState } from './state-files.js';
+import { benchNow } from './bench-now.js';
 import { mcuBoard, mcuType } from '/core/bench-doc.js';
 import { BOARD_TYPES } from '/core/processor-board.js';
 import { RUNTIME_NAMES } from '/core/rp2040-firmware.js';
@@ -70,11 +71,12 @@ export async function changeProcessorPart(ed, p) {
   if (!c) return;
   const { changeWhole, uiHooks } = await import('./device-change-ui.js');
   await changeWhole(named(p), async () => {
-    const m = ed.getModel(), r = M.changedProcessorPart(m, p.id, c.board, { runtime: c.runtime, taken: taken(m, p) });
+    const m = (await benchNow([p])).model, own = m.parts.find((x) => x.id === p.id);
+    const r = M.changedProcessorPart(m, p.id, c.board, { runtime: c.runtime, taken: taken(m, own) });
     if (r.error) { commandError('Change Device', r.error); return; }
     // (its steps core/device-change-apply.js's, the MCP's change_device's too, #7731)
     const A = await import('/core/device-change-apply.js');
-    await A.changeProcessor(pageStore(), S.project.name, m, p, r, uiHooks());
+    await A.changeProcessor(pageStore(), S.project.name, m, own, r, uiHooks());
     await (await import('./project.js')).reloadProject();
   });
 }

@@ -57,9 +57,17 @@ export async function benchHdlPlan(pj, files, read) {
  * (the console's), or null (nothing to do).
  */
 export async function benchHdlStep(io) {
-  const plan = await benchHdlPlan(io.project, io.files, io.read);
+  let plan = await benchHdlPlan(io.project, io.files, io.read);
   if (!plan) return null;
   await io.keepVersion();
+  // (read again once the version is kept, which takes a while: a drawing another program changed meanwhile loses its link
+  // only, #9394)
+  if (io.refresh) {
+    const now = await io.refresh();
+    plan = await benchHdlPlan(now.project, now.files, now.read ?? io.read);
+    if (!plan) return null;
+    io.files = now.files;
+  }
   const lines = [], at = `Project "${io.name}": `;
   for (const d of plan.drawings) {
     await io.writeFile(d.path, d.text);
