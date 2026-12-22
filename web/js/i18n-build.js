@@ -37,6 +37,9 @@ const by = s => s.replace(/^clang and lld /, 'clang e lld ').replace(/^Arduino's
   .replace(/ in the image (\S+)/, ' na imagem $1').replace(/ in this computer's Docker/, ' no Docker deste computador').replace(/ on this computer/, ' neste computador')
   .replace(/ on the ISE machine/, ' na máquina do ISE').replace("(XC16's free licence: -O0 to -O2)", '(a licença gratuita do XC16: -O0 a -O2)');
 const tool = e => (e === 'no message' ? 'sem mensagem' : e);   // (a tool's own words)
+// (a register of a register map, or its strobe; the reasons after the first)
+const regOf = (map, r, strobe) => `${strobe ? 'o strobe de ' : ''}${r} do mapa de registos ${map}`;
+const more = rest => (rest ? `; ${t(rest.slice(2))}` : '');
 const list = l => (l ? ` (${l})` : '');
 
 export const BUILD_PT = {
@@ -147,4 +150,34 @@ export const BUILD_PT_PATTERNS = [
   [/^its PS program did not compile \((\d+) error\(s\), (\d+) warning\(s\)\)$/, 'o seu programa do PS não compilou ($1 erro(s), $2 aviso(s))'],
   [/^its PS program was not started \(is the board connected and on, its boot jumper on JTAG\?\)$/, 'o seu programa do PS não arrancou (a placa está ligada ao computador e à corrente, com o jumper de arranque em JTAG?)'],
   [/^Process failed: ([\s\S]+)$/, (m, e) => `O processo falhou: ${e === 'see log' ? 'ver o registo' : t(e)}`],
+  // an FPGA device's Implement (#9611: server/bench-implement.js, web/js/api-local-device.js): why it is refused
+  [/^no FPGA '(.*)' on the bench of '(.+)' \((.+)\)$/, (m, id, p, ids) => `nenhuma FPGA '${id}' na bancada de '${p}' (${ids === 'none' ? 'nenhuma' : ids})`],
+  [/^the bench of '(.+)' has no FPGA$/, "a bancada de '$1' não tem nenhuma FPGA"],
+  [/^an implementation of '(.+)' is already running \(job (\S+)\); wait for it or cancel it$/, "já está em curso uma implementação de '$1' (tarefa $2); espere por ela ou cancele-a"],
+  [/^an FPGA of a bench of several devices is implemented by the Silinx toolchain, for now$/, 'uma FPGA de uma bancada com vários dispositivos é implementada pela Toolchain Silinx, por agora'],
+  [/^path escapes project$/, 'o caminho sai do projeto'],
+  [/^cancelled by user$/, 'cancelado pelo utilizador'],
+  // why one failed: its device named before, the reason one of those below or of the dictionary's
+  [/^([A-Za-z]\w*): ((?:the )?Silinx toolchain [\s\S]+|the \S+ \(.+, an experimental family\) [\s\S]+|the (?:module|register map) [\s\S]+|an FPGA node with [\s\S]+|no FPGA board '[\s\S]+|\w+'s \w+ is [\s\S]+|'.*' is not a node's id: [\s\S]+|\S+: not a register map[\s\S]*)$/,
+    (m, id, e) => `${id}: ${t(e)}`],
+  [/^'(.*)' is not a node's id: a letter, then letters, digits and _$/, "'$1' não é um nome de dispositivo: uma letra, depois letras, algarismos e _"],
+  [/^(\S+): only an FPGA node is implemented on a board$/, '$1: só uma FPGA é implementada numa placa'],
+  [/^the module '(.+)' does not elaborate: ([\s\S]+)$/, (m, mod, e) => `o módulo '${mod}' não elabora: ${e === 'it has errors' ? 'tem erros' : t(e)}`],
+  // (a Zynq's register map and its module's ports: core/regmap.js, core/zynq-pl-top.js)
+  [/^(\S+): not a register map(?: \((?:its format is not '(.+)'|(no version))\))?(?:: ([\s\S]+))?$/,
+    (m, p, f, v, e) => `${p}: não é um mapa de registos${f ? ` (o seu formato não é '${f}')` : v ? ' (sem versão)' : ''}${e ? `: ${e}` : ''}`],
+  [/^the register map (.*) is not on AXI4-Lite: its bus is (.*)$/, 'o mapa de registos $1 não está em AXI4-Lite: o seu barramento é $2'],
+  [/^the module (\S+) has no port (\S+) for the register map (\S+)'s (\w+)('s strobe)?((?:; [\s\S]+)?)$/,
+    (m, mod, p, map, r, st, rest) => `o módulo ${mod} não tem nenhum porto ${p} para ${regOf(map, r, st)}${more(rest)}`],
+  [/^(\w+)'s (\w+) is an (input|output): the register map (\S+)'s (\w+)('s strobe)? is (written by the PS, an input|read by the PS, an output) of the module((?:; [\s\S]+)?)$/,
+    (m, mod, p, d, map, r, st, w, rest) => `${p} de ${mod} é uma ${d === 'input' ? 'entrada' : 'saída'}: ${regOf(map, r, st)} é ${w[0] === 'w' ? 'escrito pelo PS, uma entrada' : 'lido pelo PS, uma saída'} do módulo${more(rest)}`],
+  [/^(\w+)'s (\w+) is (\d+) bit\(s\), the register map (\S+)'s (\w+)('s strobe)? (\d+)((?:; [\s\S]+)?)$/,
+    (m, mod, p, w, map, r, st, n, rest) => `${p} de ${mod} tem ${w} bit(s), ${regOf(map, r, st)} ${n}${more(rest)}`],
+  // its lines
+  [/^([A-Za-z]\w*): its PL's top (\S+) \((\S+)\), written by Silinx: the PS7, its M_AXI_GP0 on the registers of (\S+), and (\S+)\.$/,
+    '$1: o topo da sua PL $2 ($3), escrito pelo Silinx: o PS7, o seu M_AXI_GP0 nos registos de $4, e $5.'],
+  [/^([A-Za-z]\w*): (\S+) \((\S+)\) made in (\S+), its language: (\S+?)(?: in place of (\S+))?$/,
+    (m, id, mod, d, l, f, was) => `${id}: ${mod} (${d}) feito em ${l}, a sua linguagem: ${f}${was ? ` em vez de ${was}` : ''}`],
+  [/^([A-Za-z]\w*): (\S+) not made in (\S+), (\S+) built as it is: ([\s\S]+)$/, (m, id, d, l, f, e) => `${id}: ${d} não foi feito em ${l}, ${f} construído tal como está: ${t(e)}`],
+  [/^(build\/nodes\/\S+) was not written into the workspace folder: ([\s\S]+)$/, '$1 não foi escrito na pasta da área de trabalho: $2'],
 ];
