@@ -132,14 +132,14 @@ test('run_process post_synthesis_model and post_par_model on the Tang Nano 9K: b
   await ok('set_design_properties', { project: 'models', board: 'tangnano9k', update_constraints: true });
   const syn = await ok('run_process', { project: 'models', process: 'post_synthesis_model' });
   assert.deepEqual([syn.data.warnings, syn.data.errors], [[], []]);
-  assert.match(syn.text, /^Post-Synthesis Simulation Model: build\/netgen\/synthesis\/top_synthesis\.v \(Verilog, the Gowin cells\), 240 cells$/m);
+  assert.match(syn.text, /^Post-Synthesis Simulation Model: build\/netgen\/synthesis\/top_synthesis\.v \(Verilog, the Gowin cells\), 233 cells$/m);
   const s = await ok('simulate', { project: 'models', model: 'postsynth', time_ns: 2000000, signals: [] });
   assert.deepEqual([s.data.log.map(l => l.text).slice(-1), s.data.warnings, s.data.failed], [['Simulation finished OK'], [], false]);
   const par = await ok('run_process', { project: 'models', process: 'post_par_model' });
   // (Place & Route's warnings, blinky's 8 as test/examples-gowin.test.js lists them: nets routed through the general routing)
   assert.deepEqual([par.data.warnings.length, par.data.warnings.filter(w => !/^WARNING:Place - Failed to route net 'swon\[1\]' from \S+ to \S+ using dedicated routing\.$/.test(w)), par.data.errors], [8, [], []]);
-  // (its buttons its own S1 and S2, read active low, #8479: 264 cells)
-  assert.match(par.text, /^Post-Place & Route Simulation Model: build\/netgen\/par\/top_timesim\.v \(Verilog, the Gowin cells\), 264 cells$/m);
+  // (its buttons its own S1 and S2, read active low, #8479; no wide-LUT multiplexers since #9541, 7 cells fewer in both models: 257 cells)
+  assert.match(par.text, /^Post-Place & Route Simulation Model: build\/netgen\/par\/top_timesim\.v \(Verilog, the Gowin cells\), 257 cells$/m);
   const p = await ok('simulate', { project: 'models', model: 'postpar', time_ns: 2000000, signals: [] });
   assert.deepEqual([p.data.log.map(l => l.text).slice(-1), p.data.warnings, p.data.failed], [['Simulation finished OK'], [], false]);
   const message = 'the Gowin GW1N flow makes no post-map simulation model (only the post-synthesis and post-place & route ones): simulate the behavioral model or the post-synthesis or the post-place & route one';

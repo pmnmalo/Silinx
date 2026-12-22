@@ -31,13 +31,12 @@ const BOARDS = [
     warnings: [...[5, 6, 7].map(i => `WARNING:Place - the port led[${i}] has no pin (set_io in the PCF): nextpnr places it anywhere.`),
       ...[7, 6, 5].map(i => `WARNING:Place - IO 'led[${i}]' is unconstrained in PCF and will be automatically placed`)] },
   { board: 'ulx3s', dir: 'ulx3s', tool: 'nextpnr-ecp5', part: 'lfe5u-85f-6cabga381', mhz: 25, util: ['DCCA', 'TRELLIS_COMB', 'TRELLIS_FF', 'TRELLIS_IO'], io: IO, warnings: [] },
-  { board: 'tangnano9k', dir: 'tangnano9k', tool: 'nextpnr-himbaechel-gowin', part: 'gw1nr-9c-6qn88', mhz: 27, util: ['ALU', 'DFF', 'IOB', 'LUT4', 'MUX2_LUT5'], io: [],
+  { board: 'tangnano9k', dir: 'tangnano9k', tool: 'nextpnr-himbaechel-gowin', part: 'gw1nr-9c-6qn88', mhz: 27, util: ['ALU', 'DFF', 'IOB', 'LUT4'], io: [],
     // (the switches read through swOn, #3710: before, sw_IBUF_I_O[2]'s; the sinks Yosys 0.71's netlist places, #5634, with
-    // the board's switches on its own parts since #8479, #8431. Its critical
-    // path from the prescaler's counter, in counter.v, to the speed control, its chart's boxes on it: with Yosys 0.70 all in
-    // counter.v, since the debouncers count ticks in 2 bits, #4377)
-    files: ['tangnano9k/src/counter.v', 'tangnano9k/src/speed_ctrl.vhd'],
-    warnings: ['X11Y26/C6', 'X11Y26/C2', 'X11Y26/C3', 'X10Y26/C6', 'X10Y26/C7', 'X9Y26/C6', 'X9Y26/C7', 'X11Y26/C4'].map(t => `WARNING:Place - Failed to route net 'swon[1]' from X28Y28/F6 to ${t} using dedicated routing.`) },
+    // the board's switches on its own parts since #8479, #8431, without MUX2_LUT5 since #9541. Its critical
+    // path since then all in the prescaler, counter.v: no box of the speed control's chart on it)
+    files: ['tangnano9k/src/counter.v'], chart: false,
+    warnings: ['X12Y26/C7', 'X12Y26/C6', 'X11Y26/C5', 'X10Y26/C7', 'X10Y26/C6', 'X9Y26/C7', 'X9Y26/C6', 'X11Y26/C3'].map(t => `WARNING:Place - Failed to route net 'swon[1]' from X28Y28/F6 to ${t} using dedicated routing.`) },
 ];
 
 for (const b of BOARDS) {
@@ -81,11 +80,13 @@ for (const b of BOARDS) {
     assert.ok(files.length && files.every(f => new RegExp(`^${b.dir}/src/\\w+\\.(vhd|v)$`).test(f)), files.join());
     assert.ok(one.data.highlight.sites.every(s => /^X\d+Y\d+$/.test(s)));
     if (b.files) assert.deepEqual(files, b.files);
-    // (the path goes through the speed control, whose VHDL is generated from its ASM chart: the chart's boxes on it)
-    assert.deepEqual(Object.keys(one.data.highlight.drawings), [`${b.dir}/src/speed_ctrl.asm.json`]);
-    assert.ok(one.data.highlight.drawings[`${b.dir}/src/speed_ctrl.asm.json`].length);
-    assert.equal(one.text.split('\n').length, 1 + stages.length + 1);
-    assert.match(one.text.split('\n').at(-1), new RegExp(`^ {2}in ${b.dir}/src/speed_ctrl\\.asm\\.json: box `));
+    // (the path goes through the speed control, whose VHDL is generated from its ASM chart: the chart's boxes on it; not the Gowin's)
+    const chart = b.chart === false ? [] : [`${b.dir}/src/speed_ctrl.asm.json`], drawings = one.data.highlight.drawings;
+    assert.deepEqual(Object.keys(drawings), chart);
+    assert.ok(chart.every(f => drawings[f].length));
+    assert.equal(one.text.split('\n').length, 1 + stages.length + chart.length);
+    if (chart.length) assert.match(one.text.split('\n').at(-1), new RegExp(`^ {2}in ${b.dir}/src/speed_ctrl\\.asm\\.json: box `));
+    else assert.doesNotMatch(one.text, /^ {2}in /m);
     // (between two registers: the path's own)
     const [from] = one.data.registers;
     const between = await ok('timing_paths', { project: name, from });
