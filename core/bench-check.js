@@ -13,7 +13,7 @@
 // Each node's resolved pins are its typed ports (#5485, core/bench-ports.js: a direction, a kind, a level), each wire's
 // ends checked against its link's kind (core/bench-links.js endsProblem: the port kinds it joins, a driver and a driven
 // end); the levels are there for the 3.3 V / 5 V check (#5498).
-import { NODE_KINDS, LINK_KINDS, INTERFACE_KINDS, FRAME_RE, MCU_BOARDS, mcuBoard, linkEnd, nodeIdError } from './bench-doc.js';
+import { NODE_KINDS, LINK_KINDS, INTERFACE_KINDS, FRAME_RE, MCU_BOARDS, boardLangError, mcuBoard, linkEnd, nodeIdError } from './bench-doc.js';
 import { isName } from './ident.js';
 import { resolveBoard } from './devices.js';
 import { BAUDS } from './uart.js';
@@ -27,7 +27,7 @@ import { nodeStm32, nodeMsp430, mqttRefusal } from './bench-plan.js';
 import { psProblems, psOfBoard } from './zynq-ps.js';
 import { psMapProblems } from './zynq-ps-map.js';
 import { chipNotRun } from './bench-fpga-project.js';
-import { relInNode, LANG_NAMES } from './bench-layout.js';
+import { relInNode } from './bench-layout.js';
 
 const node = id => ({ kind: 'node', id });
 const link = id => ({ kind: 'link', id });
@@ -257,7 +257,8 @@ function checkMcu(n, at, { files }, { err, warn }) {
   // (a board of one language, the Pico's MicroPython, #5494)
   // (a Pico's Python firmware, #5697)
   if (n.runtime && b && !b.runtimes?.includes(n.runtime)) err(`${n.id}: ${b.runtimes ? `the ${b.name}'s firmware is ${b.runtimes.map(r => RUNTIME_NAMES[r]).join(' or ')}, not ${n.runtime}` : `the ${b.name} has no Python firmware to choose (runtime ${n.runtime})`}`, ref);
-  if (b?.langs && n.lang && !b.langs.includes(n.lang)) err(`${n.id}: the ${b.name} runs ${b.langs.map(l => LANG_NAMES[l] ?? l).join(' or ')}, not ${n.lang === 'cpp' ? 'C++' : n.lang === 'c' ? 'C' : n.lang}`, ref);
+  const no = boardLangError(b, n.lang);   // (a language its board does not run: an Arduino's MicroPython, #9619)
+  if (no) err(`${n.id}: ${no}`, ref);
   if (n.firmware) {
     // (a Pico's by its language, #9231: its C's .hex, its MicroPython's .py)
     const exts = b?.build === 'rp2040' ? (n.lang === 'c' ? ['hex'] : ['py']) : b?.firmwares ?? ['hex', 'elf'], ext = /\.([a-z0-9]+)$/i.exec(n.firmware)?.[1]?.toLowerCase();

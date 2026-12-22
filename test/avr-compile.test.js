@@ -16,7 +16,8 @@ test('#5503 the nodes compiled: an Uno\'s and a Nano\'s C or C++; the others ref
   assert.equal(firmwareRefusal({ id: 'fpga', kind: 'fpga' }), 'fpga: a firmware is compiled for a microcontroller node (this one is fpga)');
   assert.equal(firmwareRefusal({ ...UNO, id: 'pic', board: 'explorer-1632' }), null, 'a PIC24\'s by XC16 (#5482)');
   assert.equal(firmwareRefusal({ ...UNO, board: 'esp32' }), 'uno: no compiler for its board esp32');
-  assert.equal(firmwareRefusal({ ...UNO, lang: 'micropython' }), 'uno: a MicroPython node\'s program is not compiled (it runs as it is, #5487)');
+  assert.equal(firmwareRefusal({ ...UNO, lang: 'micropython' }), 'uno: the Arduino Uno runs C or C++, not MicroPython: set its Base language in its Properties');
+  assert.equal(firmwareRefusal({ ...UNO, id: 'pic', board: 'explorer-1632', lang: 'micropython' }), 'pic: the Explorer 16/32 runs C, not MicroPython: set its Base language in its Properties');
 });
 
 const FILES = ['uart_avr.sys.json', 'fpga/uart.vhd', 'uno/hello.asm', 'uno/hello.hex', 'uno/blink.ino', 'uno/util.cpp', 'uno/util.h',

@@ -85,7 +85,8 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
   // its edits (core/bench-edit.js: the System editor's, edit_system's)
   [/^no node kind '(.+)': (.+)$/, "nenhum tipo de nó '$1': $2"],
   [/^no microcontroller board '(.+)': (.+)$/, "nenhuma placa de microcontrolador '$1': $2"],
-  [/^the (.+) runs (.+), not (.+)$/, 'a $1 corre $2, não $3'],
+  // (with its device's name, Check Bench's and Properties'; its Build's and its plan's, what to do with it, #9619)
+  [/^(?:([A-Za-z]\w*): )?the (.+) runs (.+), not (.+?)(: set its Base language in its Properties)?$/, (m, id, b, l, no, set) => `${id ? `${id}: ` : ''}a ${b} corre ${l.replace(/ or /g, ' ou ')}, não ${no}${set ? ': escolha a sua Linguagem de base nas suas Propriedades' : ''}`],
   [/^no cable '(.+)' on the bench$/, "nenhum cabo '$1' na bancada"],   // (a node's: i18n-bench.js's)
   [/^([A-Za-z]\w*): vhdlStandard: '93' or '2008', not '(.*)'$/, "$1: vhdlStandard: '93' ou '2008', não '$2'"],   // (a device's VHDL standard, #7191)
   [/^([A-Za-z]\w*): verilogStandard: '2001' or 'sv', not '(.*)'$/, "$1: verilogStandard: '2001' ou 'sv', não '$2'"],   // (a device's Verilog's, SystemVerilog, #8034)
