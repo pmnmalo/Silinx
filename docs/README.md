@@ -20,6 +20,7 @@ AI agents alike, and [ONBOARDING.md](../ONBOARDING.md) is the maintainer's sessi
 | [OPEN-TOOLCHAIN.md](OPEN-TOOLCHAIN.md) | how the Silinx toolchain is developed: the bit database's measures, the legal basis |
 | [TOOLCHAIN-SEPARATION.md](TOOLCHAIN-SEPARATION.md) | the toolchain as a package of its own, `silinx-fpga` |
 | [QUALITY.md](QUALITY.md) | the Silinx toolchain's circuits against Xilinx ISE's: size and speed (written by the weekly comparison) |
+| [TEST-RIG.md](TEST-RIG.md) | the test rig: the examples built, programmed and checked on real boards, and its dry run on simulated ones |
 | [UI-GUIDELINES.md](UI-GUIDELINES.md) | the interface's rules for its editors and viewers |
 | [IR.md](IR.md) | the HDL parsers' intermediate representation |
 | [PROJECT.md](PROJECT.md) | the project model and its API |
