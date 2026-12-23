@@ -8,7 +8,7 @@ import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { readTimings } from '../scripts/test-shard.mjs';
-import { imports, dataPaths, entryFiles, relatedTests, reexportsOnly, reexported, pageImports, shardOf, planShards, PART_MINUTES, MAX_PARTS, sources, REPO_WIDE, withRepoWide, mcpTools, mcpToolModules, MCP_TOOL_TESTS, UNTESTED_DEPTH, HUBS, HUB_IMPORTERS, BOARD_LOOKS, BOARD_LOOK_TESTS, FAMILY_FLOWS, familyExamples, exampleFamilies, changedFiles, nearestUiTests, NEAR_UI_TESTS, wrapped } from '../scripts/related-tests.mjs';
+import { imports, dataPaths, entryFiles, relatedTests, reexportsOnly, reexported, pageImports, shardOf, planShards, PART_MINUTES, MAX_PARTS, sources, REPO_WIDE, withRepoWide, mcpTools, mcpToolModules, MCP_TOOL_TESTS, UNTESTED_DEPTH, HUBS, HUB_IMPORTERS, BOARD_LOOKS, BOARD_LOOK_TESTS, FAMILY_FLOWS, familyExamples, exampleFamilies, mcpFlowTests, changedFiles, nearestUiTests, NEAR_UI_TESTS, wrapped } from '../scripts/related-tests.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -984,4 +984,31 @@ test('related tests: a core change selects the unit tests that reach it through 
   assert.deepEqual(relatedTests(files, ['core/size.js']).unit, []);
   // on the repository: the test 9414 broke
   assert.ok(relatedTests(sources(), ['core/constraints-check.js']).unit.includes('test/constraints-format.test.js'));
+});
+
+test('#9628 related tests: a family\'s flow module selects the MCP tests that run its flow on its boards', () => {
+  const families = { a: { own: /^open-flow-a\.js$/, targets: ['A_TARGETS'], quick: 'test/examples-a.test.js' }, b: { own: /^open-flow-b\.js$/, targets: ['B_TARGETS'], quick: 'test/examples-a.test.js' } };
+  const files = {
+    'test/examples-lib.mjs': "export const A_TARGETS = [\n  { board: 'a1' }, { board: 'a2' },\n];\nexport const B_TARGETS = [\n  { board: 'b1' },\n];\n",
+    'test/mcp-runs.test.js': "test('x', async () => {\n  await ok('set_design_properties', { project: 'p', board: 'a1' });\n  await ok('run_process', { project: 'p', process: 'bitstream' });\n});\n",
+    // the board in a table, the run in a helper of the file, its process a variable
+    'test/mcp-table.test.js': "const BOARDS = [\n  { board: 'a2' },\n  { board: 'b1' },\n];\nasync function run(process) {\n  return ok('run_process', { project: 'p', process });\n}\nfor (const b of BOARDS) {\n  test(b.board, () => run('timing'));\n}\n",
+    // named and never run: in another test, refused, a process that is no flow's, in a comment; no board
+    'test/mcp-apart.test.js': "test('lists', () => ok('list_devices', { board: 'a1' }));\ntest('runs', () => ok('run_process', { project: 'p', process: 'implement' }));\n",
+    'test/mcp-refused.test.js': "test('x', async () => {\n  await ok('set_design_properties', { board: 'a1' });\n  await fails('run_process', { project: 'p', process: 'power' }, 'no step');\n});\n",
+    'test/mcp-firmware.test.js': "test('x', () => ok('run_process', { board: 'a1', process: 'firmware' }));\n",
+    'test/mcp-comment.test.js': "test('x', () => {\n  // as 'a1'\n  return ok('run_process', { project: 'p', process: 'implement' });\n});\n",
+    'test/other.test.js': "test('x', () => ok('run_process', { board: 'a1', process: 'implement' }));\n",
+  };
+  assert.deepEqual(mcpFlowTests(files, families), { a: ['test/mcp-runs.test.js', 'test/mcp-table.test.js'], b: ['test/mcp-table.test.js'] });
+  // the repository's: #9541's change selects the two files it broke; a module every family shares, none
+  const repo = sources(), of = f => relatedTests(repo, [`packages/silinx-fpga/src/${f}`]).unit;
+  const gowin = of('open-flow-gowin.js'), core = of('open-flow-core.js'), byFamily = mcpFlowTests(repo);
+  assert.deepEqual(byFamily.gowin, ['test/mcp-gowin.test.js', 'test/mcp-nextpnr-reports.test.js']);
+  for (const t of byFamily.gowin) assert.ok(gowin.includes(t) && !core.includes(t), t);
+  for (const [id, t] of [['ice40', 'ice40'], ['ecp5', 'ecp5'], ['machxo', 'machxo2'], ['gatemate', 'gatemate'], ['nexus', 'nexus'], ['spartan6', 'mimas-v2'], ['xc7', 'xc7']])
+    assert.ok(byFamily[id].includes(`test/mcp-${t}.test.js`), id);
+  // bounded: no family's take more than five minutes
+  const timings = readTimings();
+  for (const [id, l] of Object.entries(byFamily)) assert.ok(l.reduce((a, t) => a + (timings[t] ?? 0), 0) < 300, id);
 });

@@ -26,7 +26,8 @@
 // device description (core/boards*.js, core/devices*.js) the MCP tests that list them all (list_devices) and its boards'
 // and parts' own (test/mcp-<id>.test.js, #6905); a changed board drawing the UI tests that draw every board, and an emulator's
 // (web/js/emulator-<id>.js) its board's UI test (#8382); a changed module of a family's flow (packages/silinx-fpga/src)
-// the examples' test files of that family's boards, one shared by several one file of each (familyExamples, #9363). And always the
+// the examples' test files of that family's boards, and the MCP tests that run its flow on one of them (mcpFlowTests, #9628),
+// one shared by several one file of the examples of each (familyExamples, #9363). And always the
 // repository's checks (REPO_WIDE, #3461): the
 // tests that scan the whole repository, which a pull request can break with a file none of them imports.
 // The hubs (HUBS, #4166: the page scripts most of the others import, web/js/i18n.js, app.js, ui.js, drawings.js…)
@@ -268,16 +269,9 @@ function callArgs(code, name) {
   return out;
 }
 
-/** The families whose boards each unit test file builds the examples on (#9363): { family: [test files] }, read from the
- *  code. A file builds when it runs the toolchain's flow on an example's project (silinxFlow, runOpenImplementation;
- *  exampleProject), or calls a function of a test helper that does (boardTests, svBoardTests, at any depth). Its boards:
- *  those of the call's arguments (boardTests(['nexys3']), svBoardTests(…, GOWIN_TARGETS, …), a constant of the file
- *  followed), else those the helper's function names (ice40BoardTests(): ICE40_TARGETS); in a file that runs the flow
- *  itself, those it names. A board is a target list's (FAMILY_FLOWS' targets) or its identifier in one. */
-export function exampleFamilies(files, families = FAMILY_FLOWS) {
-  const tests = Object.keys(files).filter(f => (UNIT_TESTS.test(f) || /^test\/[^/]+\.mjs$/.test(f)) && /\b(?:silinxFlow|runOpenImplementation|exampleProject|\w+-lib\.mjs)\b/.test(files[f]));
-  const code = Object.fromEntries(tests.map(f => [f, codeOf(files[f])]));
-  // the target lists (X_TARGETS = [{ board: 'id' }, …]) and their boards, a list of lists (TARGETS) its lists'
+/** The families of each target list (X_TARGETS = [{ board: 'id' }, …]; a list of lists, TARGETS: its lists') and of each
+ *  board in one, by its identifier: { lists: { name: Set }, boards: { id: Set } }. */
+function targetBoards(files, families) {
   const lists = {}, boards = {};
   for (const [id, fam] of Object.entries(families)) for (const l of fam.targets) lists[l] = new Set([id]);
   const defs = Object.keys(files).filter(f => /^(?:test|scripts)\/[^/]+\.mjs$/.test(f)).flatMap(f => [...files[f].matchAll(/^export const (\w*TARGETS) = \[([\s\S]*?)\];/gm)]);
@@ -287,6 +281,19 @@ export function exampleFamilies(files, families = FAMILY_FLOWS) {
       if (of.length) lists[name] = new Set(of);
     } else for (const m of text.matchAll(/\bboard: '([^']+)'/g)) for (const id of lists[name]) (boards[m[1]] ||= new Set()).add(id);
   }
+  return { lists, boards };
+}
+
+/** The families whose boards each unit test file builds the examples on (#9363): { family: [test files] }, read from the
+ *  code. A file builds when it runs the toolchain's flow on an example's project (silinxFlow, runOpenImplementation;
+ *  exampleProject), or calls a function of a test helper that does (boardTests, svBoardTests, at any depth). Its boards:
+ *  those of the call's arguments (boardTests(['nexys3']), svBoardTests(…, GOWIN_TARGETS, …), a constant of the file
+ *  followed), else those the helper's function names (ice40BoardTests(): ICE40_TARGETS); in a file that runs the flow
+ *  itself, those it names. A board is a target list's (FAMILY_FLOWS' targets) or its identifier in one. */
+export function exampleFamilies(files, families = FAMILY_FLOWS) {
+  const tests = Object.keys(files).filter(f => (UNIT_TESTS.test(f) || /^test\/[^/]+\.mjs$/.test(f)) && /\b(?:silinxFlow|runOpenImplementation|exampleProject|\w+-lib\.mjs)\b/.test(files[f]));
+  const code = Object.fromEntries(tests.map(f => [f, codeOf(files[f])]));
+  const { lists, boards } = targetBoards(files, families);
   // the families a piece of a file's code names: its board's identifiers, its target lists, the file's constants followed
   const named = (f, text, seen = new Set()) => {
     const out = new Set();
@@ -319,13 +326,43 @@ export function exampleFamilies(files, families = FAMILY_FLOWS) {
   return out;
 }
 
+// a flow's process run by an MCP test, any call but one that must be refused (fails(…), no(…), err(…)): ok('run_process',
+// { project, process: 'bitstream' }), or a process of a variable
+const RUNS_FLOW = /\b(?!(?:fails|no|err)\()\w+\(\s*'run_process',[^;]*?\bprocess\b(?:\s*[,}]|:\s*(?:'(?:synthesize|implement|bitstream|timing|power|pins|post_\w+_model)'|[A-Za-z_$]))/;
+
+/** The MCP tests that run each family's flow on one of its boards (#9628: #9541's change of the Gowin's synthesis broke
+ *  test/mcp-gowin.test.js and test/mcp-nextpnr-reports.test.js, which reach open-flow-gowin.js through the server, no import
+ *  of theirs): { family: [test files] }, read from the code. A file's top-level statements are read one by one, each with
+ *  the file's constants and functions it names (nextpnr-reports' table of boards): it is a family's when one of them both
+ *  names a board of the family (targetBoards) and runs a process of the flow (RUNS_FLOW). A file that only names the board,
+ *  or whose run on it is refused, is not. Not covered, the nightly's: the MCP tests that name no board, their project's the
+ *  default Basys2 (the Spartan-3E's: 12 files, 16 minutes, on 2026-12-23), and a module every family shares
+ *  (open-flow-core.js), which selects no MCP test (familyExamples). */
+export function mcpFlowTests(files, families = FAMILY_FLOWS) {
+  const { boards } = targetBoards(files, families), out = Object.fromEntries(Object.keys(families).map(id => [id, []]));
+  for (const t of Object.keys(files).filter(f => /^test\/mcp[^/]*\.test\.js$/.test(f) && files[f].includes("'run_process'"))) {
+    const parts = codeOf(files[t]).split(/\n(?=[A-Za-z])/), defs = new Map(), its = new Set();
+    for (const p of parts) { const name = /^(?:const|let|(?:async )?function) (\w+)/.exec(p)?.[1]; if (name) defs.set(name, p); }
+    for (const p of parts) {
+      if (/^(?:const|let|(?:async )?function) /.test(p)) continue;
+      const used = new Set([p]);
+      for (const u of used) for (const [w] of u.matchAll(/\b[A-Za-z_]\w*\b/g)) if (defs.has(w)) used.add(defs.get(w));
+      const text = [...used].join('\n');
+      if (RUNS_FLOW.test(text)) for (const m of text.matchAll(/'([a-z0-9-]+)'/g)) for (const id of boards[m[1]] ?? []) its.add(id);
+    }
+    for (const id of its) out[id].push(t);
+  }
+  return out;
+}
+
 /** The examples' test files a changed module of the toolchain's flow selects (#9363: #9336's new warning, in a module a
  *  unit test imports, broke uart-fpga's builds on the Cyclone V, which reach it through the server's flow only). A
  *  family's own module, or one only that family's modules import (at any depth: qsf.js, mistral-constraints.js), selects
  *  every examples' file of the family. One that several families import (lpf.js, open-flow-steps.js), or that the flow
  *  imports for them all (open-flow-core.js, power.js), would select every build of every family, hours of them: it
  *  selects one file of each family that imports it, its quick one, so each family's flow is still run once; the rest are
- *  the nightly's. deps: each file's imports resolved; examples(): exampleFamilies. */
+ *  the nightly's. deps: each file's imports resolved; examples(): exampleFamilies, or with it any other tests of each
+ *  family's flow (mcpFlowTests, #9628), selected as the examples' are. */
 export function familyExamples(changed, deps, examples, families = FAMILY_FLOWS) {
   const inFlow = f => f.startsWith(`${FLOW}/`) && deps[f] != null;
   const flow = changed.filter(inFlow), out = new Set();
@@ -481,8 +518,12 @@ export function relatedTests(files, changed, { hubs = HUBS } = {}) {
     const own = [...files[f].matchAll(/\b(?:id|part): '([a-z0-9][a-z0-9-]*)'/g)].map(m => `test/mcp-${m[1]}.test.js`);
     for (const [t, text] of Object.entries(files)) if (/^test\/mcp[^/]*\.test\.js$/.test(t) && (quoted('list_devices').test(text) || own.includes(t))) unit.add(t);
   }
-  // the examples built on a family's boards, of a changed module of its flow (#9363)
-  for (const t of familyExamples(changed, deps, () => exampleFamilies(files))) unit.add(t);
+  // the examples built on a family's boards (#9363) and the MCP tests that run its flow (#9628), of a changed module of it
+  const flowTests = () => {
+    const built = exampleFamilies(files), mcp = mcpFlowTests(files);
+    return Object.fromEntries(Object.keys(built).map(id => [id, [...built[id], ...mcp[id]]]));
+  };
+  for (const t of familyExamples(changed, deps, flowTests)) unit.add(t);
   // the UI tests that draw the boards (#8382: a board's drawn parts changed in web/js/circuit-draw-board.js and the
   // emulators' drawings broke test/ui/circuit-board-look.test.js and test/ui/cmod-a7.test.js, which load them in the page,
   // no import of theirs): a changed board description or drawing (BOARD_LOOKS) selects those that draw every board
