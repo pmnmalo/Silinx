@@ -22,7 +22,7 @@
 // The router (fpga/route.js) uses nodeDelays() for its timing-driven cost and timingGraph() to
 // recompute the criticalities of the connections as the routing changes.
 import { clockSources } from './timing-checks.js';
-import { instArcs } from './timing-arcs.js';
+import { instArcs, padDelays } from './timing-arcs.js';
 import { derivedClocks, derivedSkew, isConstNet } from './timing-clocks.js';
 export { instArcs } from './timing-arcs.js';
 export {
@@ -113,24 +113,24 @@ export const SPEED_4 = {
     // path (after the way through the slice at its earliest), BX, BY, CE, SR
     Tckdx: [0.047, 0.047], Tckdi: [0.093, 0.134], Tckdy: [0.135, 0.152], Tckce: [0.069, 0.069], Tcksr: [0.491, 0.491],
   },
-  // Tiopi pad -> I, Tioop O1 -> pad: fitted with the clock below (#26); the IOB registers' (#96): estimates until
-  // trce's reports of designs with them are measured
-  pad: { Tiopi: 1.253, Tioop: 3.257, Tiockiq: 0.6, Tioock: 0.5, Tiotck: 0.5 },
-  // the pads and the global clocks (#26): fitted to trce's data sheet (setup / hold of the inputs, clock to pad, pad
-  // to pad) of lab11 placed and routed by Silinx and by ISE (research/s3e-route/README.md, "Pad paths"): a global
-  // clock reaches every flip-flop at once (trce's clock skew 0.000 ns), Tgclk after its pad, minScale x that at
-  // the earliest; trce's shortest paths are minScale x the model's; hold: an input's data hold time at its flip-flop (the
-  // hold check of two flip-flops: minLogic, minNet below and the slices' hold times, #2226)
+  // Tiopi pad -> I (early: less by this at its earliest), Tioop O1 -> pad: trce's (#10075), those of LVCMOS25 for every
+  // I/O standard but the ones of std (12 mA, SLOW: the one drive and slew measured); wire: added to a wire into an output
+  // pad's O1, which the wires' classes have short (the median of 111 connections of eight designs; 0.008 ns off on the 83
+  // of five others); the IOB registers' (#96): estimates until trce's reports of designs with them are measured
+  pad: { Tiopi: 1.300, Tioop: 3.248, early: 0.260, wire: 0.170, std: { LVCMOS33: { Tiopi: 1.726, Tioop: 2.983 } }, Tiockiq: 0.6, Tioock: 0.5, Tiotck: 0.5 },
+  // the global clocks (#26, #10075; research/s3e-route/README.md, "Pad paths"): a global clock reaches every flip-flop at once
+  // (trce's clock skew 0.000 ns); buffer: from the pad's I to the flip-flops, the global buffer and its line, [latest, earliest],
+  // trce's
   clock: {
-    Tgclk: 3.045, minScale: 0.751, hold: -1.018,
+    buffer: [1.593, 1.279],
     // a DCM's clocks (#601), each on a global buffer: from the arrival at its CLKIN to the flip-flops' (trce's clock path:
-    // the input, Tdcmino, the buffer and the global line), fitted as Tgclk above with the model's data paths to trce's
+    // the input, Tdcmino, the buffer and the global line), fitted with the model's data paths to trce's
     // data sheet of Silinx's routing of six DCM designs (research/s3e-route/dcm-timing.mjs, dcm-timing-compare.mjs:
     // 27 setup, 27 hold, 27 clock to pad). [latest (clock to pad), earliest (setup), hold] ns: pad, CLKIN from a pad
     // (deskewed, DESKEW_ADJUST 7, SYSTEM_SYNCHRONOUS); global, CLKIN from a global line (a cascade: after the first
     // DCM's clock); tap, each tap of DESKEW_ADJUST below 7 later (0: SOURCE_SYNCHRONOUS), from trce's Tdcmino. Between
     // two outputs trce counts no skew (within ±0.02 ns) and no uncertainty (0 on the Spartan-3E).
-    dcm: { pad: [-1.097, -2.150, -0.735], global: [0.02, 0.015, 0.02], tap: [0.176, 0.26, 0.176] },
+    dcm: { pad: [-1.466, -2.195, -1.513], global: [0.02, 0.015, 0.02], tap: [0.176, 0.26, 0.176] },
     // a global clock's load reached through general routing (#2224): later than on the global lines by a + b x the model's
     // delay of the general wires from where it leaves them (clockDetour), fitted to ISE's delay of the clock net's
     // connections (reportgen -delay, as trce's clock paths: 0.07-0.12 ns on the global lines) on 129 such loads of nine
@@ -243,18 +243,22 @@ export function lutPinIndex(device) {
   return (device._lutPin = idx);
 }
 
-/** Every node that is a slice's flip-flop output, XQ or YQ: 1, 0 for any other node (cached on the device): Uint8Array. */
-function regOutputs(device) {
-  if (device._regOut) return device._regOut;
-  const reg = new Uint8Array(device.nodeCount);
+/** Every node that is one of some pins (pin) of some sites (site: their types): 1, 0 for any other node (cached on the device, as key): Uint8Array. */
+function pinNodes(device, key, site, pin) {
+  if (device[key]) return device[key];
+  const idx = new Uint8Array(device.nodeCount);
   for (let k = 0; k < device.tileCount; k++) {
     for (const s of device.templates[device.tileTemplate[k]].sites) {
-      if (!/^SLICE/.test(s.type)) continue;
-      for (const [name, p] of s.pins) if (name === 'XQ' || name === 'YQ') reg[device.nodeOf[device.tileWireBase[k] + p.wire]] = 1;
+      if (!site.test(s.type)) continue;
+      for (const [name, p] of s.pins) if (pin.test(name)) idx[device.nodeOf[device.tileWireBase[k] + p.wire]] = 1;
     }
   }
-  return (device._regOut = reg);
+  return (device[key] = idx);
 }
+/** Every node that is a slice's flip-flop output. */
+const regOutputs = device => pinNodes(device, '_regOut', /^SLICE/, /^[XY]Q$/);
+/** Every node that is an output pad's data pin. */
+const padOutputs = device => pinNodes(device, '_padOut', /^(IOB|IBUF|DIFF[MS]I?)$/, /^O1$/);
 
 /** The delay of each node of the device for a model (ns): Float32Array (cached per model). */
 export function nodeDelays(device, model = SPEED_4) {
@@ -263,7 +267,8 @@ export function nodeDelays(device, model = SPEED_4) {
   const cls = nodeClasses(device);
   const lut = lutPinIndex(device), lp = model.lutPin || [0, 0, 0, 0];
   const d = new Float32Array(cls.length);
-  for (let n = 0; n < cls.length; n++) d[n] = model.wire[cls[n]] + (lut[n] ? lp[lut[n] - 1] : 0);
+  const pads = model.pad?.wire ? padOutputs(device) : null;
+  for (let n = 0; n < cls.length; n++) d[n] = model.wire[cls[n]] + (lut[n] ? lp[lut[n] - 1] : 0) + (pads?.[n] ? model.pad.wire : 0);
   device._nodeDelay.set(model, d);
   return d;
 }
@@ -315,7 +320,8 @@ export function pathDelay(path, tree, device, model = SPEED_4) {
     d += model.wire[c] + model.branch[c] * Math.max(0, (tree.children.get(n) || 0) - 1);
   }
   const lut = model.lutPin && lutPinIndex(device)[path[path.length - 1]];
-  return routed ? d + (lut ? model.lutPin[lut - 1] : 0) : 0;
+  const pad = model.pad?.wire && padOutputs(device)[path[path.length - 1]];
+  return routed ? d + (lut ? model.lutPin[lut - 1] : 0) + (pad ? model.pad.wire : 0) : 0;
 }
 
 /** The estimated delay of an unrouted connection between two nodes (Manhattan distance in tiles). */
@@ -512,12 +518,12 @@ export function timingGraph(design, model = SPEED_4, { arcs = instArcs, clockPin
     }
   }
   const starts = [], ends = [];   // [pin, ns, clock, edge (0 rising, 1 falling)]; an end's fifth: its hold margin (#2226)
-  const padIns = [], padOuts = [];   // [pin, ns]: an input pad's I (its delay from the pad), an output pad's O1 (to the pad)
+  const padIns = [], padOuts = [];   // [pin, ns]: an input pad's I (its delay from the pad, and its earliest), an output pad's O1 (to the pad)
   for (const inst of design.insts) {
     const a = arcs(inst, model);
     const clk = clockOf.get(inst.name) || null;
     for (const [i, o, d] of a.comb) { eFrom.push(pid(inst.name, i)); eTo.push(pid(inst.name, o)); eDelay.push(d); eConn.push(-1); }
-    for (const [i, d] of a.input) if (pinId.has(`${inst.name}\u0000${i}`)) padIns.push([pid(inst.name, i), d]);
+    for (const [i, d, min] of a.input) if (pinId.has(`${inst.name}\u0000${i}`)) padIns.push([pid(inst.name, i), d, min ?? d]);
     for (const [o, d] of a.output) if (pinId.has(`${inst.name}\u0000${o}`)) padOuts.push([pid(inst.name, o), d]);
     if (!clk) continue;
     const edge = fallingEdge(inst);
@@ -647,9 +653,9 @@ export function timingGraph(design, model = SPEED_4, { arcs = instArcs, clockPin
   // The paths at the pads and the hold check (#26), apart from the period: clockArr (Map instance -> the arrival of
   // its clock at its clock pin from the clock's pad, ns: clockArrivals) gives each flip-flop its clock's time.
   // - inputs: [{ pad, clock, setup, hold, path }]: an input pad to the setups of a clock's flip-flops, the data's
-  //   arrival plus the setup minus the clock's earliest arrival there (clockArr.early, else minScale x it: trce's
-  //   "pad to setup", what OFFSET IN BEFORE bounds), and the hold: the clock's arrival (clockArr.hold, else its
-  //   latest) less the data's earliest (minScale x the shortest path) plus the hold time; an asynchronous set / reset
+  //   arrival plus the setup minus the clock's earliest arrival there (clockArr.early, else minNet x it: trce's
+  //   "pad to setup", what OFFSET IN BEFORE bounds), and the hold: the clock's arrival (clockArr.hold, else its latest) less the data's earliest
+  //   (from the pad's earliest delay, as the flip-flops' hold paths below) and the end's hold margin; an asynchronous set / reset
   //   is not a data input (trce leaves it out);
   // - outputs: [{ pad, clock, delay, path }]: the clock's pad through a flip-flop of that clock to an output pad
   //   (trce's "clock to pad", OFFSET OUT AFTER);
@@ -657,7 +663,7 @@ export function timingGraph(design, model = SPEED_4, { arcs = instArcs, clockPin
   // - hold: [{ clock, slack, path }]: the shortest path from a flip-flop to a flip-flop of the same clock and edge,
   //   at its earliest, plus the end's hold margin, less the clock's skew between the two (#2224), as trce's hold paths
   //   (#2226: trce's earliest delays, model.clock.minLogic x the logic's and minNet x the wires'; a model without them,
-  //   minScale x the path less model.clock.hold, the inputs' hold time).
+  //   minScale x the path less model.clock.hold).
   // A flip-flop with no clock arrival (a clock made by logic) is left out of inputs and outputs.
   function pads(connDelay, clockArr = new Map()) {
     const delay = Float64Array.from(eDelay);
@@ -692,21 +698,21 @@ export function timingGraph(design, model = SPEED_4, { arcs = instArcs, clockPin
     };
     const out = { inputs: [], outputs: [], padToPad: [], hold: [] };
     const known = pin => clockArr.has(pinName[pin].inst);
-    const { minScale: sc, hold: Th } = model.clock;
+    const { minScale: sc = minNet, hold: Th } = model.clock;
     const isAsync = q => pinName[q].pin === 'SR' && instByName.get(pinName[q].inst)?.cfg?.some(c => c.attr === 'SYNC_ATTR' && c.value === 'ASYNC');
     const dataEnds = ends.filter(([q]) => !isAsync(q));
-    for (const [p, d] of padIns) {
-      run([[p, d]], true);
-      const early = Float64Array.from(arr);
+    for (const [p, d, min] of padIns) {
+      run([[p, min]], true, early);
+      const first = Float64Array.from(arr);
       run([[p, d]]);
       const pad = pinName[p].inst;
       for (const clk of clocks) {
         let w = null, hold = -Infinity;
-        for (const [e, su, c] of dataEnds) {
+        for (const [e, su, c, , h] of dataEnds) {
           if (c !== clk || !Number.isFinite(arr[e]) || !known(e)) continue;
           const ca = clockArr.get(pinName[e].inst), t = arr[e] + su - (clockArr.early?.get(pinName[e].inst) ?? sc * ca);
           if (!w || t > w.t) w = { t, e, su };
-          hold = Math.max(hold, (clockArr.hold?.get(pinName[e].inst) ?? ca) - sc * early[e] + Th);
+          hold = Math.max(hold, (clockArr.hold?.get(pinName[e].inst) ?? ca) - (byKind ? first[e] + h : sc * first[e] - Th));
         }
         if (w) out.inputs.push({ pad, clock: clk, setup: w.t, hold, path: trace(w.e, 'setup', w.su, 'pad') });
       }
@@ -748,12 +754,12 @@ function addDerivedClocks(arr, design, device, tg, model) {
     if (!trees.has(n)) trees.set(n, n.pips.length && s >= 0 ? netTree(n.pips, [s], device) : null);
     return { s, k, tree: trees.get(n), path: trees.get(n) && k >= 0 ? treePath(trees.get(n), k) : null };
   };
-  const { minScale: sc, Tgclk } = model.clock;
+  const sc = model.clock.minNet;
   const d = derivedSkew(design, tg.derived, CLOCK_PIN, {
     wire: (n, load) => { const { s, k, tree, path } = route(n, load); return path ? pathDelay(path, tree, device, model) : s >= 0 && k >= 0 ? distanceDelay(s, k, device, model) : 0; },
     lut: (name, from, to) => instArcs(inst.get(name), model).comb.find(a => a[0] === from && a[1] === to)?.[2] ?? 0,
     // (the buffer and its global line: a pad's clock less its input buffer; the wire between the two is counted in it)
-    buffer: Tgclk - model.pad.Tiopi,
+    buffer: model.clock.buffer[0],
     line: (n, load) => { const { tree, path } = route(n, load); return (path && clockDetour(path, tree, device, model)) || 0; },
   });
   const loads = net => design.nets.find(n => n.name === net).inpins.filter(p => CLOCK_PIN.test(p.pin));
@@ -772,20 +778,19 @@ function addDerivedClocks(arr, design, device, tg, model) {
 
 /**
  * The arrival of each instance's clock at its clock pin (CLK, CLKA / CLKB, an IOB's ICLK1 / OTCLK1), from the clock's pad (ns): the input
- * pad's delay and the routed (or estimated) delays of the nets on the way; through a global buffer, model.clock.Tgclk
- * for every load (the global lines reach them all at once, #26). Through a DCM (#601): the arrival at its CLKIN plus
+ * pad's delay and the routed (or estimated) delays of the nets on the way; through a global buffer, model.clock.buffer after
+ * the pad's own delay for every load (the global lines reach them all at once, #26). Through a DCM (#601): the arrival at its CLKIN plus
  * model.clock.dcm (deskewed: earlier than the pad's own global clock), and the output's phase (clockSources' first
  * edge, o x the port's PERIOD; clocks: parseUcf().clocks, no phase without one), as trce's clock arrival. A clock made
  * by logic has none (left out). Map instance name -> ns, the latest; its .early and .hold: Map instance name -> ns, the
- * earliest (setup) and the one of the inputs' hold (for a pad's clock minScale x the latest and the latest; a DCM's,
- * model.clock.dcm's).
+ * earliest (an input's setup) and the one of its hold (a pad's clock: the latest; a DCM's, model.clock.dcm's).
  */
 export function clockArrivals(design, device, model = SPEED_4, clocks = []) {
   const inst = new Map(design.insts.map(i => [i.name, i]));
   const pinNode = p => { const i = inst.get(p.inst); return i && i.placed ? device.sitePinNode(i.site, p.pin) : -1; };
   const netOfPin = new Map();   // 'inst\0pin' -> net (inputs)
   for (const n of design.nets) for (const p of n.inpins) netOfPin.set(`${p.inst}\u0000${p.pin}`, n);
-  const { minScale: sc, Tgclk, dcm: D } = model.clock;
+  const { minNet: sc, buffer: B, dcm: D } = model.clock;
   const src = clockSources(design);
   const periodOf = new Map(clocks.map(k => [String(k.net).toLowerCase(), k.period]));
   const at = new Map();         // net name -> Map 'inst\0pin' -> [latest, earliest, hold] arrival at that load
@@ -805,15 +810,18 @@ export function clockArrivals(design, device, model = SPEED_4, clocks = []) {
     if (di && /^BUFG/.test(di.type) && depth < 8) {
       const pin = netOfPin.has(`${di.name}\u0000I0`) ? 'I0' : 'I', inNet = netOfPin.get(`${di.name}\u0000${pin}`);
       const from = inNet && inst.get(inNet.outpins[0]?.inst);
-      // a global buffer's loads: all at once (trce: no clock skew on the global lines, #26); a pad's clock Tgclk after
-      // the pad; a DCM's deskewed, then its phase, and a falling-edge flip-flop's edge half the output's period later
+      // a global buffer's loads: all at once (trce: no clock skew on the global lines, #26); a pad's clock the
+      // buffer's delay after the pad's; a DCM's deskewed, then its phase, and a falling-edge flip-flop's edge half the output's period later
       // (trce times it from that edge, not from the pad's falling one)
       let g = null, half = 0;
       if (from && /^DCM/.test(from.type)) {
         const a = dcmOut(from, depth), s = src.get(n.name), T = s && periodOf.get(String(s.port).toLowerCase());
         if (a) g = T ? a.map(x => x + s.o * T) : a;
         if (T) half = s.f * T / 2;
-      } else if (inNet && loadsOf(inNet, depth + 1)?.get(`${di.name}\u0000${pin}`)) g = [Tgclk, sc * Tgclk, Tgclk];
+      } else if (inNet && loadsOf(inNet, depth + 1)?.get(`${di.name}\u0000${pin}`)) {
+        const { Tiopi, early } = padDelays(from, model);
+        g = [Tiopi + B[0], early + B[1], Tiopi + B[0]];
+      }
       if (!g) return null;
       // (#2224: a load the global lines do not reach, routed off them through general routing, later by its detour)
       const s0 = pinNode(drv), tree = n.pips.length && s0 >= 0 ? netTree(n.pips, [s0], device) : null;
@@ -833,12 +841,12 @@ export function clockArrivals(design, device, model = SPEED_4, clocks = []) {
     if (!di || !/^(IOB|IBUF|DIFF[MS]I?)$/.test(di.type)) return null;
     const s0 = pinNode(drv);
     const tree = n.pips.length && s0 >= 0 ? netTree(n.pips, [s0], device) : null;
-    const m = new Map();
+    const m = new Map(), { Tiopi, early } = padDelays(di, model);
     for (const p of n.inpins) {
       const sink = pinNode(p);
       const path = tree && sink >= 0 ? treePath(tree, sink) : null;
-      const t = model.pad.Tiopi + (path ? pathDelay(path, tree, device, model) : s0 >= 0 && sink >= 0 ? distanceDelay(s0, sink, device, model) : 0);
-      m.set(`${p.inst}\u0000${p.pin}`, [t, sc * t, t]);
+      const w = path ? pathDelay(path, tree, device, model) : s0 >= 0 && sink >= 0 ? distanceDelay(s0, sink, device, model) : 0;
+      m.set(`${p.inst}\u0000${p.pin}`, [Tiopi + w, early + sc * w, Tiopi + w]);
     }
     at.set(n.name, m);
     return m;

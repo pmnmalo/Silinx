@@ -11,7 +11,7 @@
 // design. As ISE's model, this one has no generics; it is synthesized with the generics the test bench
 // gives its instance of the top (dutGenerics), and says so in its header.
 import { technologyNetlist, vhdlName } from './fpga/techview.js';
-import { paramBits, paramInt, SPEED_4, instArcs, asText } from '../packages/silinx-fpga/src/index.js';
+import { paramBits, paramInt, SPEED_4, instArcs, padDelays, asText } from '../packages/silinx-fpga/src/index.js';
 import { primitiveInterface } from './netlist-hier.js';
 import { validIdent } from './schdoc.js';
 import { lutTable } from '../packages/silinx-fpga/src/parts.js';
@@ -558,7 +558,7 @@ function packedModel(M, packed, model = null) {
       };
       if (inst.dir === 'in') {
         const s = M.signal(`${name}_INBUF`);
-        M.inst('X_BUF', `${name}_IBUF`, [], [['I', pad], ['O', s]], T && { iopath: [['I', 'O', T.pad.Tiopi]] });
+        M.inst('X_BUF', `${name}_IBUF`, [], [['I', pad], ['O', s]], T && { iopath: [['I', 'O', padDelays(inst, T).Tiopi]] });
         out('I', s);
         for (const k of [1, 2]) if (val(`IFF${k}`) === '#FF') out(`IQ${k}`, reg(`IFF${k}`, 'I', `ICLK${k}`, s, `${name}_IQ${k}`));
       } else {
@@ -571,12 +571,12 @@ function packedModel(M, packed, model = null) {
           M.inst('X_MUX2', `${name}_DDRMUX`, [], [['IA', o2], ['IB', o], ['SEL', iv('OTCLK1')], ['O', q]]);
           o = q;
         }
-        if (c.has('TMUX')) M.inst('X_OBUFT', `${name}_OBUFT`, [], [['I', o], ['CTL', reg(`TFF${kt}`, 'T', `OTCLK${kc}`, inv(`T${kt}`), `${name}_TQ`, T?.pad.Tiotck)], ['O', pad]], T && { iopath: [['I', 'O', T.pad.Tioop]] });
-        else M.inst('X_OBUF', `${name}_OBUF`, [], [['I', o], ['O', pad]], T && { iopath: [['I', 'O', T.pad.Tioop]] });
+        if (c.has('TMUX')) M.inst('X_OBUFT', `${name}_OBUFT`, [], [['I', o], ['CTL', reg(`TFF${kt}`, 'T', `OTCLK${kc}`, inv(`T${kt}`), `${name}_TQ`, T?.pad.Tiotck)], ['O', pad]], T && { iopath: [['I', 'O', padDelays(inst, T).Tioop]] });
+        else M.inst('X_OBUF', `${name}_OBUF`, [], [['I', o], ['O', pad]], T && { iopath: [['I', 'O', padDelays(inst, T).Tioop]] });
         // (a bidirectional pad's input, #96)
         if (c.has('INBUF')) {
           const s = M.signal(`${name}_INBUF`);
-          M.inst('X_BUF', `${name}_IBUF`, [], [['I', pad], ['O', s]], T && { iopath: [['I', 'O', T.pad.Tiopi]] });
+          M.inst('X_BUF', `${name}_IBUF`, [], [['I', pad], ['O', s]], T && { iopath: [['I', 'O', padDelays(inst, T).Tiopi]] });
           out('I', s);
         }
       }

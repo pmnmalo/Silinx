@@ -375,7 +375,9 @@ test('#2192 simCheck: the IOBs\' registers follow the netlist on both edges; a w
 });
 
 test('#2192 timingExport: the IOB registers\' delays (SPEED_4.pad)', () => {
-  assert.deepEqual(timingExport(device).timing.pad, { Tiopi: 1.253, Tioop: 3.257, Tiockiq: 0.6, Tioock: 0.5, Tiotck: 0.5 });
+  assert.deepEqual(timingExport(device).timing.pad, {
+    Tiopi: 1.3, Tioop: 3.248, early: 0.26, wire: 0.17, std: { LVCMOS33: { Tiopi: 1.726, Tioop: 2.983 } }, Tiockiq: 0.6, Tioock: 0.5, Tiotck: 0.5,
+  });
 });
 
 // nextpnr's routed design of research/nextpnr-s3e/ucf_all.v with test/fixtures/nextpnr-engine/ucf_all.ucf (#2195): ISE's DRC

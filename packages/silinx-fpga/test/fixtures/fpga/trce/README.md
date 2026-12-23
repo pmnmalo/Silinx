@@ -49,3 +49,7 @@ its clock and read on the other, whose critical path ends at an address (trce's 
 a net whose driver's pin has seven branches or more, in the same two routings; the model was not fitted on them.
 `isqrt-yb.xdl.gz` (#10132): Silinx's routing, with nextpnr, of examples/isqrt-fpga (XC3S250E-CP132, seed 1), whose critical path
 leaves a carry chain by YB (trce's minimum period 6.997 ns).
+
+`pads-trce.json` (#10075): trce's data sheet (each input's setup and hold, each output's clock to pad, ns) of six of these routings:
+hard_prim and mult_reg on LVCMOS33, stopwatch, stopwatch-ram, micro80-ram and isqrt-yb on LVCMOS25. What a wire into an
+output pad adds, the one figure fitted, was not fitted on the last four; trce's own delays are the same in every report.

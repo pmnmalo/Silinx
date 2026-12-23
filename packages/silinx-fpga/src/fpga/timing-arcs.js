@@ -5,6 +5,13 @@ import { SPEED_4 } from './timing.js';
 // ------------------------------------------------------------------ logic
 const F_PINS = ['F1', 'F2', 'F3', 'F4'], G_PINS = ['G1', 'G2', 'G3', 'G4'];
 
+/** A pad's delays in the model by its I/O standard (its IOATTRBOX): { Tiopi, early (Tiopi at its earliest), Tioop }, ns. */
+export function padDelays(inst, model = SPEED_4) {
+  const { std, early = 0, ...pad } = model.pad, own = std?.[inst.cfg?.find(c => c.attr === 'IOATTRBOX')?.value];
+  const { Tiopi, Tioop } = own ?? pad;
+  return { Tiopi, early: Tiopi - early, Tioop };
+}
+
 /**
  * The timing arcs of a placed instance (parseXdl's inst) from its type and configuration:
  * { comb: [[input pin, output pin, ns]], setup: [[input pin, ns, hold]] (into a flip-flop or latch, before
@@ -15,10 +22,11 @@ export function instArcs(inst, model = SPEED_4) {
   const comb = [], setup = [], clkToOut = [];
   const out = { comb, setup, clkToOut, input: [], output: [], clock: false };
   if (/^(IOB|IBUF|DIFF[MS]I?)$/.test(inst.type)) {
-    out.input.push(['I', model.pad.Tiopi]);
+    const pad = padDelays(inst, model);
+    out.input.push(['I', pad.Tiopi, pad.early]);
     const has = a => inst.cfg.some(c => c.attr === a && c.value === '#FF');
     // an output pad's path from O1 (not through its output register, whose O1 / O2 is the register's data)
-    if (!has('OFF1') && !has('OFF2')) out.output.push(['O1', model.pad.Tioop]);
+    if (!has('OFF1') && !has('OFF2')) out.output.push(['O1', pad.Tioop]);
     // its registers (#96): the input register's output IQ1 after the clock, the output and output-enable
     // registers' data O1 / T1 before it; on the second flip-flops IQ2, O2, T2 (#749)
     for (const k of [1, 2]) {

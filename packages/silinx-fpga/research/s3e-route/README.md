@@ -674,11 +674,30 @@ pad-to-pad figures.
   over trce's slack; now the worst hold path of each routing is trce's pair of flip-flops, its slack within -0.09 /
   +0.13 ns (blinky with 12 clock pins off the global lines: -0.547 ns, NOT MET, against trce's -0.659). An end trce's
   reports did not show (an IOB's, a block RAM's, a multiplier's, a SLICEM memory's pins) has no margin (0).
+- **The pads' delays are trce's own since #10075** (2026-12-23), by I/O standard, read from its reports of thirteen routings of
+  Silinx's: Tiopi 1.300 (LVCMOS25) / 1.726 ns (LVCMOS33), 0.260 less at its earliest; Tioop 3.248 / 2.983 (12 mA, SLOW); from
+  the pad's I to the flip-flops, the buffer and its line, 1.593 ns at the latest and 1.279 at the earliest. The one figure
+  fitted is `pad.wire`, 0.170 ns added to a wire into an O1: the median of 111 connections of eight designs, 0.008 off on the
+  83 of five others. What #26 fitted (below: Tiopi, Tioop, `Tgclk` 3.045, `minScale` 0.751, `hold` -1.018) hid the wires' error in
+  the clock's arrival, and had one delay for the two standards. An input's hold is now counted as a flip-flop's (#2226): the
+  clock's latest arrival, less the data's earliest and the end's margin. Model - trce, ns, mean of the designs' means / the
+  largest of them:
+
+  | | setup | hold | clock to pad |
+  |---|---|---|---|
+  | before, the eight designs with no DCM of LVCMOS25 | 0.006 / 0.102 | -0.513 / -0.559 | 0.002 / -0.077 |
+  | now | 0.021 / 0.116 | 0.004 / 0.104 | 0.011 / 0.076 |
+  | before, the five of LVCMOS33 | 0.076 / 0.239 | -0.445 / -0.662 | -0.164 / -0.427 |
+  | now | 0.091 / 0.253 | 0.106 / 0.345 | 0.006 / -0.257 |
+
+  feat_mult's outputs stay 0.26 ns short (long wires, eastward from the multiplier: #10069); feat_const_bram's hold, 0.35 long, is
+  into a block RAM, whose hold margin the model does not have (0). Pad to pad has no data sheet in these designs: it is the
+  sum of parts each checked, 0.2 (LVCMOS25) to 0.4 ns (LVCMOS33) more than before.
 - **Setup uses the clock's earliest arrival, clock-to-pad its latest.** With one arrival for both, pad to pad did not
   close: it predicted 5.27 ns over the model's paths, and trce measures 4.51.
-- `Tiopi` = 1.253 ns and `Tioop` = 3.257 ns solve the three together: setup (Tiopi - minScale x Tgclk = -1.034),
+- (Until #10075.) `Tiopi` = 1.253 ns and `Tioop` = 3.257 ns solve the three together: setup (Tiopi - minScale x Tgclk = -1.034),
   clock to pad (Tgclk + Tioop = 6.302) and pad to pad (Tiopi + Tioop = 4.51).
-- `hold` = -1.018 ns is a flip-flop's data hold time as trce times an input's hold: hold = Tgclk - minScale x
+- (Until #10075.) `hold` = -1.018 ns is a flip-flop's data hold time as trce times an input's hold: hold = Tgclk - minScale x
   (Tiopi + path) + hold. The hold between flip-flops of one global clock is minScale x (clock-to-out + path) - hold,
   so at least 1.4 ns: it cannot fail, as trce finds (0 hold errors on every design checked).
 - An asynchronous set / reset (`SYNC_ATTR::ASYNC`) is not a data input: trce leaves it out of the data sheet.
@@ -722,9 +741,10 @@ gets a PCF in the form map writes (`silinxPcf`: a TIMEGRP of each clock's flip-f
   output's first edge o x the period later; a falling-edge flip-flop's from its edge, half the output's period later.
 
 `clockArrivals` gives a DCM's clock its CLKIN's arrival plus `SPEED_4.clock.dcm` (pad / global / taps), then the
-phase. As `Tgclk` (#26), the terms are fitted with the model's data paths, to trce's data sheet of Silinx's routing:
+phase. The terms are fitted with the model's data paths, to trce's data sheet of Silinx's routing:
 three of them, the latest (clock to pad), the earliest (setup) and the one of the inputs' hold (one for both clock to
-pad and hold left 0.36 ns between their means). Model - trce (ns), Silinx's routing of the six designs:
+pad and hold left 0.36 ns between their means; fitted again with the pads' own delays, #10075, the two are 0.05 ns apart: -1.466, -2.195 and
+-1.513 from a pad, setup rms 0.124, hold 0.098, clock to pad 0.115). Model - trce (ns), Silinx's routing of the six designs:
 
 | | setup | hold | clock to pad | between two clocks (data path) |
 |---|---|---|---|---|
