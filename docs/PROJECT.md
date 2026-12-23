@@ -948,6 +948,11 @@ read the same way, with a warning ("…: not valid UTF-8: read as Latin-1, its a
 Source, the browser's own storage) it is UTF-8 from then on. An XML that is not UTF-8 is refused still. The browser's own storage keeps
 text only, which has no encoding.
 
+**A rename that fails halfway** in the browser edition (its storage or the disk full) is taken back, and its error said: a
+file renamed in its case alone, which goes through another name, has its name again (#9798), and a project whose old entry
+cannot be removed from the browser's storage is there under its old name only (#9799). When it cannot be taken back, the
+error says which name holds the complete file or project.
+
 **Undo and Redo of the project's commands** (`web/js/history.js`): a command that changes the project is one step. A
 file or a folder it renamed is renamed back by Undo, and again by Redo (#9289), never written again from its text, so
 that its bytes stay as they are; a folder that has got other files since leaves them where they are, and its own go
