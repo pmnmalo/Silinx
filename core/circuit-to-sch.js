@@ -84,10 +84,15 @@ class Builder {
     const strong = (i) => this.source.has(i) || this.gates.has(i) || this.outs.has(i);
     // (a contact: the level of its driven side on its other one while closed; both driven: an open collector's line with a
     // contact, neither: contacts in series, refused if their level is read)
+    // (one to a net with nothing else on it, a slide switch's throw left open: joins nothing, left out, #10126; a net that
+    // another contact may join at the same time, a keypad's open column, is a way between two)
     this.odd = new Map();
+    const open = (i, c) => this.nets.nets[i].pins.length === 1
+      && this.nets.contacts.every((x) => x === c || (x.a !== i && x.b !== i) || (x.part === c.part && x.input === c.input && !!x.when !== !!c.when));
     for (const c of this.nets.contacts) {
       if (c.a === c.b || switched(this.typeOf.get(c.part))) continue;
       const [from, to] = strong(c.a) && !strong(c.b) ? [c.a, c.b] : strong(c.b) && !strong(c.a) ? [c.b, c.a] : [null, null];
+      if (from == null && (open(c.a, c) || open(c.b, c))) continue;
       if (from == null) { push(this.odd, c.a, c); push(this.odd, c.b, c); continue; }
       push(this.contacts, to, { from, when: c.when, port: partInputs(this.m.parts.find((p) => p.id === c.part))[c.input].port });
     }
