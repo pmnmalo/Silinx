@@ -1,7 +1,7 @@
 In short:
 
 - **VHDL: a `signed` with a string literal:** comparisons and arithmetic such as `c(3 downto 0) = "1000"`, `c < "11000"` or
-  `c + "111"` gave a wrong result, in simulation and on the board, when the literal starts with 1. Silinx 16.0.0 has the
+  `c + "111"` gave a wrong result, in simulation and on the board, when the literal starts with 1. Silinx 16.0.3 has the
   fault.
 
 In detail:
