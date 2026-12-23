@@ -4,15 +4,15 @@
 // RP2040's Pico, an ESP32, a PIC24's Explorer 16/32), the Design pane's [New] and [Import] of its row, the MCP server's
 // new_source and import_source. A type is named as new_source names it. No constraints file: user constraints are made by
 // I/O Pin Planning (#5642), and Import Source takes an existing one. Isomorphic module (browser + Node).
-import { nodeArch } from './bench-doc.js';
-import { DEVICE_CLASSES, PLACES, classOf } from './device-classes.js';
+import { boardKind, mcuBoard } from './bench-doc.js';
+import { DEVICE_CLASSES, MCU_KINDS, PLACES, classOf } from './device-classes.js';
 import { sourcePlace } from './bench-layout.js';
 import { nodeBoard } from './bench-fpga-project.js';
 import { CONSTRAINTS_EXTS, constraintsExtOf } from '../packages/silinx-fpga/src/parts.js';
 
 // every kind of device's row: an FPGA's, each place's (a project with no device's sources the bench's: `design`), each
-// microcontroller's architecture's
-const ROWS = { fpga: DEVICE_CLASSES.fpga, design: PLACES.bench, ...PLACES, ...DEVICE_CLASSES.mcu.subs };
+// microcontroller's kind's (its architecture's, or its chip's own)
+const ROWS = { fpga: DEVICE_CLASSES.fpga, design: PLACES.bench, ...PLACES, ...MCU_KINDS };
 const tableOf = (field, of = (v) => v) => Object.fromEntries(Object.entries(ROWS).map(([k, r]) => [k, of(r[field])]));
 /** The source types of each kind of device, in New Source's order (core/device-classes.js `sources`). */
 export const DEVICE_SOURCES = tableOf('sources');
@@ -28,7 +28,7 @@ export const sourceExtOf = (kind, type, ext) => (Object.hasOwn(ROWS, kind ?? '')
 export const deviceViews = kind => (Object.hasOwn(ROWS, kind ?? '') && ROWS[kind].views) || { gates: false, hdl: false };
 
 /** The kind of device of a node (core/project-device-info.js's, a System's or a project's implicit one): fpga, design, or its
- *  microcontroller's architecture (avr, rp2040, rp2350, esp32, nrf52, pic24, stm32, msp430); null for a node with no sources of its own (a terminal, a
+ *  microcontroller's kind (core/device-classes.js mcuKind: avr, rp2040, rp2350, esp32, nrf52, pic24, stm32, msp430); null for a node with no sources of its own (a terminal, a
  *  circuit, a broker). */
 export function deviceKind(node) {
   // (a place's own modules: the bench's, #7427; the Library's, #7428)
@@ -36,8 +36,8 @@ export function deviceKind(node) {
   if (place) return place;
   if (node?.kind === 'fpga' || node?.kind === 'design') return node.kind;
   if (node?.kind !== 'mcu') return null;
-  const arch = nodeArch(node);
-  return classOf(arch) === 'mcu' ? arch : null;
+  const kind = boardKind(mcuBoard(node.board));
+  return classOf(kind) === 'mcu' ? kind : null;
 }
 
 /** The source types of the kind of device `kind` ([] for none). */

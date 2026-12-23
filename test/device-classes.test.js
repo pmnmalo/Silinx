@@ -2,7 +2,7 @@
 // architecture and every board in one class, no sub-class of two; the membership tests that read it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BUILDS, DEVICE_CLASSES, PLACES, PROGRAMMERS, archLangs, archProgrammer, classOf, compiles, familyTool, runsPython } from '../core/device-classes.js';
+import { BUILDS, DEVICE_CLASSES, MCU_KINDS, PLACES, PROGRAMMERS, archLangs, archProgrammer, classOf, compiles, familyTool, mcuKind, runsPython } from '../core/device-classes.js';
 import { firmwareRefusal } from '../core/avr-compile.js';
 import { FIRMWARE_BUILDS } from '../server/bench-build-all.js';
 import { FAMILIES, BOARDS, PARTS, resolveBoard } from '../core/devices.js';
@@ -10,7 +10,7 @@ import { deviceFamily } from '../packages/silinx-fpga/src/parts.js';
 import { silinxImplements } from '../core/family-profile.js';
 import { toolOf } from '../core/tool-descriptors.js';
 import { NODE_LANGS } from '../core/bench-layout.js';
-import { MCU_BOARDS, NODE_KINDS, nodeArch } from '../core/bench-doc.js';
+import { MCU_BOARDS, NODE_KINDS, boardKind, nodeArch } from '../core/bench-doc.js';
 import { DEVICE_SOURCES, deviceKind } from '../core/source-types.js';
 import { isMsp430, isStm32, isRp2040C, planLine, systemBuildPlan } from '../core/bench-plan.js';
 import { isPic24 } from '../core/xc16-compile.js';
@@ -41,6 +41,27 @@ test('#7899 every board in its class: the boards with a processing system are th
   assert.deepEqual(BOARDS.filter((b) => classOfBoard(b) === 'codesign').map((b) => b.id), ['zybo-z7', 'arty-z7']);
   for (const b of BOARDS) assert.equal(classOfBoard(b), resolveBoard(b.id).board.ps ? 'codesign' : 'fpga', b.id);
   for (const b of MCU_BOARDS) assert.equal(classOf(b.arch), 'mcu', b.id);
+});
+
+test('#9232 a microcontroller\'s kind: its architecture, whatever its chip, unless the chip has a row of its own; every kind\'s row whole', () => {
+  const chips = Object.entries(DEVICE_CLASSES.mcu.subs).flatMap(([a, r]) => Object.keys(r.chips ?? {}).map((c) => [a, c]));
+  assert.deepEqual(Object.keys(MCU_KINDS).sort(), [...Object.keys(DEVICE_CLASSES.mcu.subs), ...chips.map(([, c]) => c)].sort());
+  for (const [k, row] of Object.entries(MCU_KINDS)) {
+    assert.equal(classOf(k), 'mcu', k);
+    assert.ok(!('chips' in row) && ['text', 'langs', 'builds', 'programmers', 'sources', 'imports'].every((f) => row[f]), k);
+    for (const l of row.langs) assert.ok(DEVICE_CLASSES.mcu.langs.includes(l), `${k}: ${l}`);
+    assert.equal(familyTool(k), null, k);
+  }
+  for (const b of MCU_BOARDS) {
+    const own = chips.some(([a, c]) => a === b.arch && c === b.chip);
+    assert.equal(boardKind(b), own ? b.chip : b.arch, b.id);
+    assert.equal(deviceKind({ id: 'n', kind: 'mcu', board: b.id }), boardKind(b), b.id);
+    assert.deepEqual(b.langs, archLangs(boardKind(b)), b.id);
+  }
+  // (a chip under another architecture, an unknown one, a name of Object's own)
+  for (const chip of ['nope', 'toString', '__proto__', null, undefined]) assert.equal(mcuKind('esp32', chip), 'esp32', String(chip));
+  assert.equal(mcuKind('avr', 'esp32c3'), 'avr');
+  assert.deepEqual([mcuKind(undefined, 'esp32c3'), mcuKind('__proto__', 'x'), boardKind(null)], [undefined, '__proto__', null]);
 });
 
 test('#7899 a node\'s architecture and the tests that ask it; a node of no microcontroller\'s board has none', () => {

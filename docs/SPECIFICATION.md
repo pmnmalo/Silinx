@@ -129,6 +129,9 @@ it is what its bench holds, any device kind on any bench.
 | Co-design device | the Zynq-7000 | the Zybo Z7, the Arty Z7, a Zynq's own chip |
 
 A board or a chip names its sub-class, and so its class; a new family or architecture is a row of the registry. A
+microcontroller's chip whose programs are not all its architecture's others' has a row of its own inside its
+architecture's (`chips`, #9232): its board takes its languages, sources, builds and programmers from it, and is run and
+drawn as its architecture. A
 co-design device is on the bench an FPGA node, its fabric, with its processing system beside it (#4686); what its board
 gives of it (the PS's UART) is asked of the board's description, never of its name. The DE1-SoC and the DE10-Nano are
 FPGAs: Silinx offers nothing for their processor. The bench and the Library hold sources too, but are places, not

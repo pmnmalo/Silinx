@@ -2,7 +2,7 @@
 // Compile Firmware needs besides arduino-cli itself (server/avr-compile.js): the node's sketch (its folder's C and C++,
 // a hand-written sketch or the one a drawing generates, core/drawing-code.js), its board's FQBN, the .hex it makes, and
 // the compiler's messages as the console says them, by the project's file and line. Isomorphic ES module, no DOM.
-import { boardLangError, mcuBoard } from './bench-doc.js';
+import { boardKind, boardLangError, mcuBoard } from './bench-doc.js';
 import { relInNode, builtFirmwarePath } from './bench-layout.js';
 import { compiles } from './device-classes.js';
 import { avrAssemble, avrMessage } from './avr-asm.js';
@@ -23,7 +23,7 @@ export function firmwareRefusal(node) {
   const no = node.lang === 'micropython' ? boardLangError(b, node.lang) : null;
   if (no) return `${node.id}: ${no}: set its Base language in its Properties`;
   // (an Arduino's: arduino-cli's boards alone)
-  if (!compiles(b?.arch, node.lang) || (b.arch === 'avr' && !AVR_FQBN[node.board])) return `${node.id}: no compiler for its board ${node.board}`;
+  if (!compiles(boardKind(b), node.lang) || (b.arch === 'avr' && !AVR_FQBN[node.board])) return `${node.id}: no compiler for its board ${node.board}`;
   return null;
 }
 
