@@ -120,6 +120,22 @@ test('#6647 the System Emulator: the Nucleo\'s LD2 blinking, B1 pressed read by 
   sim.run(1000 * MS);
   s = boardStates(sim, boards, 500 * MS, 1000 * MS).bluepill;
   assert.deepEqual([Math.round(s.led * 100) / 100, s.pins.PC13], [1, 0], 'PC13 low its second half second: lit');
+  // (#9843: a program that never drives PC13: the pin floating, its LED off, over a window and at an instant; an open
+  // drain at 1, as many programs drive it, off too, and at 0 lit)
+  const led = async (main) => {
+    const p = await built('bluepill', 'bluepill', `#include "stm32.h"\nint main(void) {\n  RCC->APB2ENR |= RCC_APB2ENR_IOPCEN;\n${main}  for (;;) { }\n}\n`);
+    assert.equal(p.r.ok, true, p.r.error);
+    const e = emulate(p.n, p.r.hex);
+    e.sim.run(10 * MS);
+    boardStates(e.sim, e.boards, 0, 10 * MS);
+    e.sim.run(20 * MS);
+    const over = boardStates(e.sim, e.boards, 10 * MS, 20 * MS).bluepill, now = boardStates(e.sim, e.boards, 20 * MS, 20 * MS).bluepill;
+    return [over.pins.PC13, over.led, now.led];
+  };
+  assert.deepEqual(await led(''), [null, 0, 0], 'not driven');
+  const drain = '  GPIOC->CRH = (GPIOC->CRH & ~(0xFUL << 20)) | (0x6UL << 20);\n';
+  assert.deepEqual(await led(`  GPIOC->BSRR = 1UL << 13;\n${drain}`), [null, 0, 0], 'an open drain at 1');
+  assert.deepEqual(await led(`  GPIOC->BSRR = 1UL << 29;\n${drain}`), [0, 1, 1], 'an open drain at 0');
 });
 
 test('#6647 the local server\'s build: arm-none-eabi-gcc (a stand-in) makes its .hex, the ELF kept, its record, its memory; no gcc said', { skip: WIN }, async () => {

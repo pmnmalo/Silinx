@@ -151,14 +151,13 @@ export function watchBoards(sim, boards) {
   }
 }
 
-// a board's LED's brightness from its pin's time at 1: the Blue Pill's on at 0 (#6647)
-const ledLevel = (b, high) => (b.ledOn === 0 ? 1 - high : high);
-// the time in [t0, t1] a watched pin was at 1
-function onTime(trace, t0, t1) {
+// the time in [t0, t1] a watched pin was at `at` (1; 0: the Blue Pill's LED's, on at 0, #6647; a pin not driven, null, is
+// at neither: such a LED is off, #9843)
+function onTime(trace, t0, t1, at = 1) {
   let total = 0;
   for (let k = 0; k < trace.length; k += 2) {
     const a = Math.max(trace[k], t0), b = Math.min(k + 2 < trace.length ? trace[k + 2] : t1, t1);
-    if (trace[k + 1] === 1 && b > a) total += b - a;
+    if (trace[k + 1] === at && b > a) total += b - a;
   }
   return total;
 }
@@ -192,8 +191,8 @@ export function boardStates(sim, boards, t0, t1, prev = {}, { more = false, vga 
     } else {
       const span = t1 - t0;
       // (a header pin held from outside at its level, #5885: not the node's view of it, its pull-up's)
-      const level = p => (span > 0 ? onTime(trace(p), t0, t1) / span : trace(p).at(-1) ?? 0);
-      out[b.id] = { pins: { ...Object.fromEntries(b.outputs.map(p => [p, trace(p).at(-1)])), ...b.pinsIn }, ...(b.pinsIn && Object.keys(b.pinsIn).length ? { pinsIn: { ...b.pinsIn } } : {}), ...(b.led ? { led: ledLevel(b, level(b.led)) } : {}),
+      const level = (p, at = 1) => (span > 0 ? onTime(trace(p), t0, t1, at) / span : Number(trace(p).at(-1) === at));
+      out[b.id] = { pins: { ...Object.fromEntries(b.outputs.map(p => [p, trace(p).at(-1)])), ...b.pinsIn }, ...(b.pinsIn && Object.keys(b.pinsIn).length ? { pinsIn: { ...b.pinsIn } } : {}), ...(b.led ? { led: level(b.led, b.ledOn ?? 1) } : {}),
         // (a board of several LEDs, each its brightness by its name: an MSP430 LaunchPad's, #6648)
         ...(b.leds ? { lights: Object.fromEntries(b.leds.map(x => [x.name, level(x.pin)])) } : {}) };
     }
