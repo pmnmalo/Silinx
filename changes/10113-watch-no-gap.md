@@ -1,0 +1,10 @@
+In short:
+
+- A file you change in another program (VS Code, git…) while a run starts, is now shown.
+
+In detail:
+
+- **Files changed outside Silinx, none missed for good (#10113):** a file another program changed while Silinx answered Implement,
+  Build, Program or Save Version was taken for Silinx's own change, and the page kept showing the old one; it is told now.
+  - The `.uf2` Program makes for a Raspberry Pi Pico, and the next build takes away, was said "Changed outside Silinx": it is
+    Silinx's own.

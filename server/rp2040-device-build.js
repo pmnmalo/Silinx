@@ -8,6 +8,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import * as P from './projects.js';
+import { noteRemoved } from './own-writes.js';
 import { nodeRp2040 } from '../core/bench-plan.js';
 import { debugElfPath, elfText } from '../core/c-debug.js';
 import { takeBuildRecord, writeBuildRecord } from './bench-plan.js';
@@ -33,7 +34,9 @@ export async function compileRp2040Node(job, name, sys, node, run = clangRunner(
   for (const l of r.lines) job.log(l);
   if (!r.ok) throw new Error(r.error);
   await P.writeFile(name, prog.hex, r.hex);
-  await fs.rm(P.safeJoin(P.projectDir(name), uf2Path(prog.hex)), { force: true });   // (the .uf2 of the build before: Program makes this one's)
+  const uf2 = P.safeJoin(P.projectDir(name), uf2Path(prog.hex));
+  if (await fs.stat(uf2).then(() => true, () => false)) noteRemoved(uf2);   // (the server's own, never told as another program's, #10113)
+  await fs.rm(uf2, { force: true });   // (the .uf2 of the build before: Program makes this one's)
   await P.writeFile(name, debugElfPath(node.id), elfText(r.elf));
   await fs.mkdir(P.safeJoin(P.projectDir(name), path.join('build', 'nodes', node.id, 'firmware')), { recursive: true });
   await writeBuildRecord(name, node, record);

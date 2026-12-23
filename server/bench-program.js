@@ -172,7 +172,7 @@ async function makeUf2(j, name, s) {
   const { rp2040HexUf2 } = await import('../core/rp2040-compile.js');
   const r = rp2040HexUf2(s.image, await P.readFile(name, s.image));
   if (r.error) throw new Error(r.error);
-  await fs.writeFile(P.safeJoin(P.projectDir(name), s.uf2), r.uf2);
+  await P.writeAtomic(P.safeJoin(P.projectDir(name), s.uf2), r.uf2, P.projectDir(name));   // (recorded: the server's own, never told as another program's, #10113)
   for (const l of uf2Lines(s.id, s.uf2, r.blocks)) j.log(l);
 }
 

@@ -154,8 +154,9 @@ export async function createApp({ host = '127.0.0.1', token = null, codes = crea
   // (with the command's name, another program's change meanwhile told as one, #9544)
   const TOLD = /^\/projects\/([^/]+)\/git\/(pull|switch|merge)$/;
   // (the requests whose writes are all recorded, server/own-writes.js: another process's changes meanwhile told, #4726;
-  // a version's restore too, whose page reads its documents again by the answer's `changes`, #9255)
-  const KNOWN = /^(PUT \/projects\/[^/]+(\/file)?|DELETE \/projects\/[^/]+\/file|POST \/projects\/[^/]+\/(rename|trust|versions\/[^/]+\/restore)|GET \/projects\/[^/]+\/export\.zip)$/;
+  // a version's restore too, whose page reads its documents again by the answer's `changes`, #9255; one that starts a run,
+  // whose writes are judged so while it runs, and a version kept, #10113)
+  const KNOWN = /^(PUT \/projects\/[^/]+(\/file)?|DELETE \/projects\/[^/]+\/file|POST \/projects\/[^/]+\/(rename|trust|versions(\/[^/]+\/restore)?|implement|firmware|build|ps|ps-run|program|program-system|prom|identify|capture)|GET \/projects\/[^/]+\/export\.zip)$/;
   async function gitCommand([, p, command], client, res) {
     let name;
     try { name = decodeURIComponent(p); } catch { return; }   // (a bad name: refused by its route)
