@@ -361,8 +361,8 @@ other side effect in it; the index of a memory has no side effect; a memory is a
 `#pragma HLS DATAFLOW` in the top function, whose body is calls of functions and declarations of streams and
 arrays, makes each call a **process** running at the same time as the others, as Vitis HLS does (UG1399,
 Task-level parallelism): each callee is a module of its own, made as the top would be (its own machine and
-`ap_ctrl_hs`; a callee called twice, two instances; a pointer argument the size of the array it is given). The
-channels between them:
+`ap_ctrl_hs`, scheduled for the same clock, the board's; a callee called twice, two instances; a pointer argument the size of
+the array it is given). The channels between them:
 
 - a local `hls::stream` is a **FIFO**, one process writing it and one reading it; its depth is `#pragma HLS STREAM
   variable= depth=`'s, else `hls::stream<T, D>`'s `D`, else 2;
