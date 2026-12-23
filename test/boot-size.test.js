@@ -216,9 +216,9 @@ test('#6396 the same measure with node_modules a real directory or a symlink to 
   assert.deepEqual([b.modules, b.eagerBytes], [a.modules, a.eagerBytes], [...b.graph.keys()].join(', '));
 });
 
-test('#8258 Set / Unset as Top Module and Share Project… load on first use', async () => {
+test('#8258 Set / Unset as Top Module, Share Project… the netlist models and the quick fixes (#9683) load on first use', async () => {
   const r = await size;
-  for (const late of ['web/js/project-top-ui.js', 'web/js/bench-top-ui.js', 'web/js/share-how.js']) {
+  for (const late of ['web/js/project-top-ui.js', 'web/js/bench-top-ui.js', 'web/js/share-how.js', 'web/js/netlist-sources.js', 'core/quickfix.js']) {
     assert.equal(why(r.graph, late), null, `${late} loads at start-up: ${why(r.graph, late)?.join(' → ')}`);
   }
 });
