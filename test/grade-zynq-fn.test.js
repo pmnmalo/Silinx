@@ -107,3 +107,12 @@ test('#9996 what the page\'s bench worker is given of a function in the PL: plai
   assert.equal(bench.files.has(SOURCE), false);
   assert.deepEqual(await runBenchTest({ test: EX.tests[0], bench, seconds: 60 }), { wrong: null, warnings: [] });
 });
+
+test('#4690 a function in the PL of a Zynq whose program Simulate Bench runs compiled (its psEngine) graded as any other, by the C interpreter, with no compiler: right, its hardware another\'s, the exercise\'s device too', { timeout: 300000 }, async () => {
+  const arm = (s) => submission(s, {}, { psEngine: 'arm' }), right = arm(moved(UART, PROGRAM));
+  assert.equal(projectBench(right.files).circuit.parts.find(p => p.label === 'zybo').psEngine, 'arm');
+  assert.deepEqual(await graded(EX, right), RIGHT);
+  assert.deepEqual(await graded(exercise(right, EX.tests[0]), right), RIGHT);
+  const wrong = arm(moved(UART, PROGRAM, { hls: s => s.replace('return a;', 'return a + 1;') }));
+  assert.deepEqual(await graded(EX, wrong), ['WA', [], [], [['WA', 'at 2 ms: the terminal term has not received "00000015" (it has received "00000016\\n")']]]);
+});

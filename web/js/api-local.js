@@ -471,7 +471,14 @@ export const api = {
       return typeof t === 'string' ? t : new TextDecoder().decode(t);
     }
   },
-  readFileBytes: (name, path) => ops.readFileBytes(name, path),   // (a firmware's .elf, #5198)
+  // (a firmware's .elf, #5198; a file of the build as readFile's, a Zynq's compiled PS program, #4690)
+  readFileBytes: async (name, path) => {
+    try { return await ops.readFileBytes(name, path); } catch (e) {
+      const t = /^build\//.test(path || '') ? await buildFileOf(name, path) : null;
+      if (t == null) throw e;
+      return typeof t === 'string' ? new TextEncoder().encode(t) : t;
+    }
+  },
   writeFile: async (name, path, text, opts = {}) => (/^build\//.test(path) ? ops.writeFile(name, path, text, opts) : changedProject(name, own.note(name, path, await ops.writeFile(name, path, text, opts)))),
   ownTag: own.of,
   // (not there: a 404, as the server's route; the user's deletion says it; a command's own of a file it replaces or made, nothing to do: web/js/page-store.js, #9761)

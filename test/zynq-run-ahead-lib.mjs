@@ -57,8 +57,8 @@ main: ldi r16, 4
  sei
 loop: rjmp loop`;
 
-/** The run of `source` to `until` (ps), the engine `ahead` ps ahead: { levels, received, log, stops, now, finished }. */
-export async function loopBench(source, until, { ahead = ZynqPsNode.ahead, breaks = false, name = 'zybo/ps/main.c' } = {}) {
+/** The run of `source` to `until` (ps), the engine `ahead` ps ahead (or the PS's node `make` gives, #4690): { levels, received, log, stops, now, finished }. */
+export async function loopBench(source, until, { ahead = ZynqPsNode.ahead, breaks = false, name = 'zybo/ps/main.c', make = (o) => new ZynqPsNode(o) } = {}) {
   const was = ZynqPsNode.ahead;
   ZynqPsNode.ahead = ahead;
   let ps = null;
@@ -67,7 +67,7 @@ export async function loopBench(source, until, { ahead = ZynqPsNode.ahead, break
     const sim = new SystemSim(), a = avrAssemble(ISR, { file: 'p.asm' });
     if (a.errors.length) throw new Error(JSON.stringify(a.errors));
     const emio = [{ line: 0, dir: 'out' }, { line: 1, dir: 'in' }, { line: 33, dir: 'in' }, { line: 5, dir: 'inout' }];
-    ps = sim.addNode('ps', new ZynqPsNode({ id: 'ps', ps: PS, program: { name, data: source }, pl: { regs: REGS, fclkHz: 50e6 }, emio }));
+    ps = sim.addNode('ps', make({ id: 'ps', ps: PS, program: { name, data: source }, pl: { regs: REGS, fclkHz: 50e6 }, emio }));
     sim.addNode('pl', new PlStub());
     sim.addNode('uno', new AvrNode({ firmware: { name: 'p.hex', data: a.hex, breaks: breaks ? [{ addr: a.labels.isr, file: 'p.asm', line: 5 }] : [] } }));
     const term = sim.addNode('term', new TerminalNode({ baud: 115200, frame: '8N1' }));

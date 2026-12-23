@@ -111,3 +111,10 @@ test('#10308 a Zynq and an FPGA of one bench, each with a top and a module of on
   const ex = exercise(sub, [run('own', { ms: 4, expect: [at('zybo', 'LED0', 0, 1), at('zybo', 'LED0', 1, 3), at('zybo', 'LED3', 1, 3), at('fb', 'LED0', 0, 3), at('fb', 'LED1', 1, 3)] })]);
   assert.deepEqual(await graded(ex, sub), ['AC', [], [], [['AC']]]);
 });
+
+test('#4690 a Zynq whose program Simulate Bench runs compiled (its psEngine) is graded by the C interpreter, with no compiler: the exercise\'s, the submission\'s; its starter project has none', { timeout: 120000 }, async () => {
+  const arm = withDevice(UART, { psEngine: 'arm' }), right = ['AC', [], [], [['AC']]];
+  for (const [from, sub] of [[arm, UART], [UART, arm], [arm, arm]]) assert.deepEqual(await graded(exercise(from, [run('hello', { expect: [HELLO] })]), sub), right);
+  const node = JSON.parse(starterProject(exercise(arm, [run('hello', { expect: [HELLO] })])).get('bench.circ.json')).parts.find(p => p.label === 'zybo');
+  assert.deepEqual([node.ps, node.psEngine], [MAIN, undefined]);
+});

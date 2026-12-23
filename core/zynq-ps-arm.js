@@ -14,7 +14,7 @@
 //   run.runTo(1e9);              // to 1 ms, in ps: run.model's uart.bytes, gpio, emio, pl
 //   run.error; run.messages();   // what ended it, or null; its exceptions, each { time, text }
 //
-// Nothing of the interface uses it yet. Isomorphic ES module, no DOM.
+// In a bench's run: core/bench-sim-zynq-arm.js. Isomorphic ES module, no DOM.
 import { Bus, Cpu } from '../packages/silinx-cortexa/src/index.js';
 import { Stop } from './c-interp.js';
 import { UART_BASE } from './zynq-ps.js';

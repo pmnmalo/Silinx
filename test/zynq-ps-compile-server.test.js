@@ -5,6 +5,7 @@
 // overflowed); the refusals; the MCP's run_process ps and toolchain_info.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv, waitJob, writeConfig, makeFakes, isolatedPath, ROOT } from './server-helpers.js';
@@ -93,6 +94,11 @@ test('#4687 a single device project on the Zybo Z7: its zybo_z7/ps/ compiled to 
   const dir = at(name, 'build/nodes/zybo_z7/ps');
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, 'args.json'), 'utf8')), [...FLAGS, '-T', 'silinx/ps.ld', 'silinx/startup.S', 'src/lib/util.c', 'src/main.c', '-o', 'out/zybo_z7.elf', '-Wl,-Map=out/zybo_z7.map']);
   assert.deepEqual([fs.readFileSync(path.join(dir, 'silinx/startup.S'), 'utf8'), fs.readFileSync(path.join(dir, 'silinx/ps.ld'), 'utf8'), fs.readFileSync(path.join(dir, 'src/uart.h'), 'utf8')], [PS_STARTUP, PS_LINKER_SCRIPT, '#define X 1\n']);
+  // (the build folder's files, and the record of what was compiled, the header too: each source's hash, SHA-256's first 16 digits, #4690)
+  assert.deepEqual(fs.readdirSync(dir).sort(), ['args.json', 'built-from.json', 'out', 'silinx', 'src']);
+  const hash = (s) => createHash('sha256').update(s).digest('hex').slice(0, 16);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, 'built-from.json'), 'utf8')),
+    { sources: { 'zybo_z7/ps/lib/util.c': hash('int util(void) { return 1; }\n'), 'zybo_z7/ps/main.c': hash(MAIN), 'zybo_z7/ps/uart.h': hash('#define X 1\n') } });
 });
 
 test('#4687 a System\'s Zynq node: its zybo/ps/ compiled to build/nodes/zybo/ps/out/zybo.elf; the user\'s linker script and startup in place of Silinx\'s', { skip: WIN }, async () => {

@@ -112,7 +112,7 @@ export function systemPlan(sys, { ports = {}, circuits = {}, psMaps = {}, psFns 
       // (its PS, a Zynq board's with a program, #4689)
       if (n.ps && nodePs(n)) {
         const emio = nodeEmio(n).map(({ line, dir }) => ({ line, dir }));   // (its GPIO's lines over EMIO, #9245)
-        ps.push({ id: psNodeId(n.id), node: n.id, program: n.ps, ...(emio.length ? { emio } : {}) });
+        ps.push({ id: psNodeId(n.id), node: n.id, program: n.ps, ...(n.psEngine === 'arm' ? { engine: 'arm' } : {}), ...(emio.length ? { emio } : {}) });
       }
       // (its program alone on its board's EMIO lines, no module of its own, #9657: its PL its function's hardware, if any)
       const alone = psAlone(n) && ps.find(x => x.node === n.id);
@@ -257,8 +257,8 @@ export function buildSystem(sys, plan, { fpga = {}, psFns = {}, firmware = {}, r
     const k = nodeKindOf(n), r = psAlone(n) ? null : createNode(n, ctx);
     if (r) { sim.addNode(n.id, r.node); made.set(n.id, { k, node: r.node }); }
     if (r?.terminal) terminals.set(k.repl ? `${n.id}.repl` : mcuBoard(n.board)?.usbCdc ? usbTerminalId(n.id) : n.id, r.terminal);
-    // (a Zynq FPGA node's PS, its program in a Worker of its own, #4689)
-    for (const q of (plan.ps ?? []).filter(x => x.node === n.id)) sim.addNode(q.id, nodeKind('zynq-ps').create(q, ctx).node);
+    // (a Zynq FPGA node's PS, its program in a Worker of its own, #4689, or its compiled one's emulator, #4690)
+    for (const q of (plan.ps ?? []).filter(x => x.node === n.id)) sim.addNode(q.id, nodeKind(q.engine === 'arm' ? 'zynq-ps-arm' : 'zynq-ps').create(q, ctx).node);
   }
   // (a board's USB serial port, its terminal, #5885)
   for (const u of plan.usb ?? []) { const r = nodeKind('usb-terminal').create(u, ctx); sim.addNode(usbSimNode(u.node), r.node); terminals.set(u.id, r.terminal); }

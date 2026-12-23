@@ -45,6 +45,7 @@ import { loadRp2350, rp2350Loaded, rp2350Contract, RP2350_EMU_FIDELITY, RP2350_C
 import { MicrobitNode, MICROBIT_FIDELITY } from './bench-sim-nrf52.js';
 import { RadioAir } from './microbit-radio.js';
 import { ZynqPsNode, prepareZynqPs, PS_FIDELITY } from './bench-sim-zynq.js';
+import { ZynqPsArmNode, PS_ARM_FIDELITY } from './bench-sim-zynq-arm.js';
 import { nodePs } from './zynq-ps-clocks.js';
 import { psNodeId } from './zynq-ps-map.js';
 import { BrokerNode, BROKER_FIDELITY } from './bench-mqtt.js';
@@ -87,12 +88,15 @@ function wiredPins(id, { sys, plan }) {
   return [...new Set([...circuit, ...cable])].filter(p => !idle.has(p));
 }
 
+// a PS's registers in the PL (the plan's ps entry `q`): its program's function's hardware, #9246, at FCLK0
+const psPl = (q, ctx) => (q.pl?.fn ? { ...q.pl, fn: { ...q.pl.fn, node: new CompiledNode({ ...ctx.psFns[q.id], period: Math.round(1e12 / q.pl.fclkHz) }) } } : q.pl ?? null);
+
 export const NODE_KIND_LIST = [
   {
     id: 'fpga', kind: 'fpga', saves: 'replay',
     fidelity: [{ name: 'Compiled engine', notes: COMPILED_FIDELITY }, { name: 'Event-driven engine', when: n => n.engine === 'event', notes: EVENT_FIDELITY }],
-    // (a Zynq's PS's program, in a Worker of its own, #4689)
-    load: async nodes => { const ps = nodes.filter(n => n.ps && nodePs(n)).map(n => psNodeId(n.id)); if (ps.length) await prepareZynqPs(ps); },
+    // (a Zynq's PS's program, in a Worker of its own, #4689; its compiled one's engine needs none, #4690)
+    load: async nodes => { const ps = nodes.filter(n => n.ps && nodePs(n) && n.psEngine !== 'arm').map(n => psNodeId(n.id)); if (ps.length) await prepareZynqPs(ps); },
     // (its module in Silinx's compiled engine, at its main clock's period)
     create(n, ctx) {
       const p = ctx.plan.fpga.find(x => x.id === n.id), m = ctx.fpga?.[n.id];
@@ -264,9 +268,16 @@ export const NODE_KIND_LIST = [
     fidelity: [{ name: 'Its processing system (PS)', notes: PS_FIDELITY }],
     create(q, ctx) {
       const n = ctx.sys.nodes.find(x => x.id === q.node);
-      // (its program's function in the PL, #9246: its hardware at FCLK0)
-      const pl = () => (q.pl?.fn ? { ...q.pl, fn: { ...q.pl.fn, node: new CompiledNode({ ...ctx.psFns[q.id], period: Math.round(1e12 / q.pl.fclkHz) }) } } : q.pl ?? null);
-      return { node: new AdapterNode({ make: () => new ZynqPsNode({ id: q.id, ps: nodePs(n), program: ctx.firmware?.[q.id], pl: pl(), emio: q.emio ?? [] }), refusal: PS_REFUSAL }), terminal: null };
+      return { node: new AdapterNode({ make: () => new ZynqPsNode({ id: q.id, ps: nodePs(n), program: ctx.firmware?.[q.id], pl: psPl(q, ctx), emio: q.emio ?? [] }), refusal: PS_REFUSAL }), terminal: null };
+    },
+  },
+  {
+    // (the same PS, its compiled program run instruction by instruction, #4690: the plan's ps entry with `engine: 'arm'`)
+    id: 'zynq-ps-arm', run: true, saves: 'replay',
+    fidelity: [{ name: 'Its processing system (PS), its program compiled', notes: PS_ARM_FIDELITY }],
+    create(q, ctx) {
+      const n = ctx.sys.nodes.find(x => x.id === q.node);
+      return { node: new AdapterNode({ make: () => new ZynqPsArmNode({ id: q.id, ps: nodePs(n), program: ctx.firmware?.[q.id], pl: psPl(q, ctx), emio: q.emio ?? [] }), fidelity: PS_ARM_FIDELITY }), terminal: null };
     },
   },
   {
@@ -318,7 +329,7 @@ export function systemFidelity(sys) {
   const out = {};
   for (const n of sys.nodes) {
     try { out[n.id] = engineNotes(nodeKindOf(n), n); } catch { continue; }
-    if (n.ps && !n.real && nodePs(n)) out[psNodeId(n.id)] = engineNotes(nodeKind('zynq-ps'), n);
+    if (n.ps && !n.real && nodePs(n)) out[psNodeId(n.id)] = engineNotes(nodeKind(n.psEngine === 'arm' ? 'zynq-ps-arm' : 'zynq-ps'), n);
   }
   return out;
 }
@@ -355,7 +366,7 @@ export function partFidelity(d) {
   let k;
   try { k = nodeKindOf(n); } catch { return []; }
   const own = PS_BOARD_FIDELITY[n.board];
-  const engines = [...notesOf(k, n), ...(nodePs(n) ? nodeKind('zynq-ps').fidelity : []), ...(own ? [{ name: 'The board', notes: own }] : [])];
+  const engines = [...notesOf(k, n), ...(nodePs(n) ? ['zynq-ps', 'zynq-ps-arm'].flatMap(id => nodeKind(id).fidelity) : []), ...(own ? [{ name: 'The board', notes: own }] : [])];
   return engines.map(f => ({ name: engines.length > 1 ? f.name ?? null : null, notes: f.notes }));
 }
 
