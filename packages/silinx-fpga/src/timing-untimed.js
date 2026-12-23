@@ -25,3 +25,9 @@ export function nextpnrUntimed(report, clockName = n => n) {
   }
   return uniquePairs(pairs);
 }
+
+/**
+ * The pairs to say, without the logic analyzer's own: its clock and JTAG's (tck, the wrapper's net: core/ila-insert.js), whose
+ * paths are its core's alone and cross safely (#9936); that pair stays in timing.txt. capture: the flow's (null: none).
+ */
+export const besideCapture = (pairs, capture) => (capture ? (pairs || []).filter(p => !p.includes('tck')) : pairs || []);

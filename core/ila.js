@@ -20,8 +20,11 @@
 //   3 rewind   the read address to the oldest sample of the capture (the status word)
 // The status word: bit 0 armed (capturing), 1 triggered, 2 done, 3 the arm toggle (the JTAG side's), 4 its
 // acknowledge (the capture clock's: equal to bit 3 once the arm crossed), 9..5 log2(depth), 17..10 width - 1. Arm
-// crosses into the capture clock as a toggle through two flip-flops; the flags cross back the same way. A capture is
-// complete when the status is done with its acknowledge equal to its arm toggle.
+// crosses into the capture clock as a toggle through two flip-flops; the flags cross back the same way, the acknowledge
+// two JTAG clocks later than the others (#9936): the arm that toggles it clears done and triggered on the same edge, so
+// they are read cleared before it is read new, whatever the difference between their routes below two JTAG clocks. An arm
+// before the last one's acknowledge changes nothing (that one is still to come: two toggles would read as none). A
+// capture is complete when the status is done with its acknowledge equal to its arm toggle.
 //
 // Isomorphic ES module (browser + Node), no DOM.
 //
@@ -204,7 +207,7 @@ function vhdlOf(spec, plan) {
   const bits = (x, n) => `"${x.toString(2).padStart(n, '0')}"`;
   const st = s => bits(s, 2);
   const after = post ? [`          state <= ${st(AFTER)};`, "          cnt <= (others => '0');"] : ["          done <= '1';", `          state <= ${st(IDLE)};`];
-  const status = [...(R > STATUS_BITS ? [`"${'0'.repeat(R - STATUS_BITS)}"`] : []), bits(W - 1, 8), bits(A, 5), 'ack_s(1)', 'arm_t', 'done_s(1)', 'trig_s(1)', 'armed_s(1)'].join(' & ');
+  const status = [...(R > STATUS_BITS ? [`"${'0'.repeat(R - STATUS_BITS)}"`] : []), bits(W - 1, 8), bits(A, 5), 'ack_q', 'arm_t', 'done_s(1)', 'trig_s(1)', 'armed_s(1)'].join(' & ');
   const ports = [['clk', 'in ', 'std_logic'], ['probe', 'in ', vec(W)], ['tck', 'in ', 'std_logic'], ['sel', 'in ', 'std_logic'], ['capture', 'in ', 'std_logic'],
     ['shift', 'in ', 'std_logic'], ['tdi', 'in ', 'std_logic'], ['tdo', 'out', 'std_logic']].map(([n, d, ty]) => `${n.padEnd(7)} : ${d} ${ty}`);
   return [
@@ -223,8 +226,10 @@ function vhdlOf(spec, plan) {
     `  signal sr, status : ${vec(R)} := (others => '0');`,
     `  signal raddr : unsigned(${A - 1} downto 0) := (others => '0');`,
     `  signal rdata : ${vec(W)} := (others => '0');`,
-    "  signal arm_t : std_logic := '0';",
-    "  signal ack_s, armed_s, trig_s, done_s : std_logic_vector(1 downto 0) := \"00\";",
+    "  signal arm_t, arm_n : std_logic := '0';",
+    '  signal ack_s : std_logic_vector(2 downto 0) := "000";',
+    "  signal ack_q : std_logic := '0';   -- (later than the flags its arm cleared)",
+    "  signal armed_s, trig_s, done_s : std_logic_vector(1 downto 0) := \"00\";",
     'begin',
     `  we <= '0' when state = ${st(IDLE)} else '1';`,
     t ? `  trig <= '1' when ${t} else '0';` : "  trig <= '1';",
@@ -252,16 +257,19 @@ function vhdlOf(spec, plan) {
     '        end if;',
     '      end if;', '    end if;', '  end process;', '',
     `  status <= ${status};`,
+    '  arm_n <= not arm_t when ack_q = arm_t else arm_t;   -- (an arm not seen yet: still to come)',
     '  process (tck)', '  begin', '    if rising_edge(tck) then',
-    "      ack_s <= ack_s(0) & ack;",
+    // (two stages compared, not a chain of four: a synthesizer makes that a shift register of a LUT, no synchronizer, #9936)
+    '      ack_s <= ack_s(1 downto 0) & ack;',
+    '      if ack_s(2) = ack_s(1) then', '        ack_q <= ack_s(2);', '      end if;',
     `      armed_s <= armed_s(0) & we;`,
     '      trig_s <= trig_s(0) & triggered;',
     '      done_s <= done_s(0) & done;',
     ...mems.map(([n, lo, hi]) => `      ${whole ? 'rdata' : `rdata(${hi} downto ${lo})`} <= ${n}(to_integer(raddr));`),
     "      if sel = '1' and capture = '1' then",
     '        if sr(1 downto 0) = "01" then',
-    '          arm_t <= not arm_t;',
-    `          sr <= status(${R - 1} downto 4) & not arm_t & status(2 downto 0);`,
+    '          arm_t <= arm_n;',
+    `          sr <= status(${R - 1} downto 4) & arm_n & status(2 downto 0);`,
     '        elsif sr(1 downto 0) = "10" then',
     `          sr <= ${R > W ? `"${'0'.repeat(R - W)}" & ` : ''}rdata;`,
     '          raddr <= raddr + 1;',
@@ -284,7 +292,7 @@ function verilogOf(spec, plan) {
   const { mems, whole } = memsOf(plan);
   const prev = prevProbes(spec).length > 0, t = trigExpr(spec, plan, true);
   const after = post ? [`          state <= 2'd${AFTER};`, '          cnt <= 0;'] : ['          done <= 1\'b1;', `          state <= 2'd${IDLE};`];
-  const status = `{${[...(R > STATUS_BITS ? [`${R - STATUS_BITS}'b0`] : []), `8'd${W - 1}`, `5'd${A}`, 'ack_s[1]', 'arm_t', 'done_s[1]', 'trig_s[1]', 'armed_s[1]'].join(', ')}}`;
+  const status = `{${[...(R > STATUS_BITS ? [`${R - STATUS_BITS}'b0`] : []), `8'd${W - 1}`, `5'd${A}`, 'ack_q', 'arm_t', 'done_s[1]', 'trig_s[1]', 'armed_s[1]'].join(', ')}}`;
   return [
     wizardLine(spec, 'verilog'), ...describe(spec, plan, '//'), '`timescale 1ns / 1ps', '',
     `module ${spec.name} (`,
@@ -304,7 +312,10 @@ function verilogOf(spec, plan) {
     `  reg [${A - 1}:0] raddr = ${A}'d0;`,
     `  reg [${W - 1}:0] rdata = ${W}'h0;`,
     "  reg arm_t = 1'b0;",
-    "  reg [1:0] ack_s = 2'd0, armed_s = 2'd0, trig_s = 2'd0, done_s = 2'd0;",
+    "  reg [2:0] ack_s = 3'd0;",
+    "  reg ack_q = 1'b0;   // (later than the flags its arm cleared)",
+    "  reg [1:0] armed_s = 2'd0, trig_s = 2'd0, done_s = 2'd0;",
+    '  wire arm_n = ack_q == arm_t ? ~arm_t : arm_t;   // (an arm not seen yet: still to come)',
     `  wire [${R - 1}:0] status = ${status};`, '',
     ...mems.map(([n, lo, hi]) => `  always @(${fallingWrite(spec) ? 'negedge' : 'posedge'} clk) if (we) ${n}[wptr] <= ${whole ? 'probe' : `probe[${hi}:${lo}]`};`), '',
     '  always @(posedge clk) begin',
@@ -330,15 +341,16 @@ function verilogOf(spec, plan) {
     '    end',
     '  end', '',
     '  always @(posedge tck) begin',
-    '    ack_s <= {ack_s[0], ack};',
+    '    ack_s <= {ack_s[1:0], ack};',
+    '    if (ack_s[2] == ack_s[1]) ack_q <= ack_s[2];',
     '    armed_s <= {armed_s[0], we};',
     '    trig_s <= {trig_s[0], triggered};',
     '    done_s <= {done_s[0], done};',
     ...mems.map(([n, lo, hi]) => `    ${whole ? 'rdata' : `rdata[${hi}:${lo}]`} <= ${n}[raddr];`),
     '    if (sel && capture) begin',
     "      if (sr[1:0] == 2'd1) begin",
-    '        arm_t <= ~arm_t;',
-    `        sr <= {status[${R - 1}:4], ~arm_t, status[2:0]};`,
+    '        arm_t <= arm_n;',
+    `        sr <= {status[${R - 1}:4], arm_n, status[2:0]};`,
     "      end else if (sr[1:0] == 2'd2) begin",
     `        sr <= ${R > W ? `{${R - W}'b0, rdata}` : 'rdata'};`,
     '        raddr <= raddr + 1;',
