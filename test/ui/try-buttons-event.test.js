@@ -37,7 +37,7 @@ end rtl;
 const BAR = '.doc:not([hidden]) .try-panel';
 // the board's part the design's signal `sig` is drawn under (its [data-part] element's selector)
 let BTN = null, LED = null;
-// (a board whose LEDs draw no signal: its first LED, led0 or led_n0, where the constraints put led<0>)
+// (a board whose LEDs draw no signal: its first LED, led0, led_n0 or the Cora Z7's LD0's red, where the constraints put led<0>)
 const partOf = (page, art, sig, first = []) => page.eval((a, x, f) => {
   const t = [...document.querySelectorAll(`${a} .circ-bd-port`)].find((e) => e.textContent === x);
   const name = t?.dataset.port ?? f.find((n) => document.querySelector(`${a} [data-part="${n}"]`));
@@ -48,6 +48,9 @@ const partOf = (page, art, sig, first = []) => page.eval((a, x, f) => {
 const CONSTRAINTS = {
   tangnano9k: ['top.cst', ['IO_LOC "clk" 52;', 'IO_PORT "clk" IO_TYPE=LVCMOS33;', ...[['btn[0]', 3], ['btn[1]', 4], ['led[0]', 10], ['led[1]', 11], ['led[2]', 13], ['led[3]', 14]]
     .flatMap(([p, n]) => [`IO_LOC "${p}" ${n};`, `IO_PORT "${p}" IO_TYPE=LVCMOS18;`])].join('\n') + '\n'],
+  // (no LEDs but its two RGB ones: led on LD0's red, green, blue and LD1's red)
+  'cora-z7': ['top.xdc', [['clk', 'H16'], ['btn[0]', 'D20'], ['btn[1]', 'D19'], ['led[0]', 'N15'], ['led[1]', 'G17'], ['led[2]', 'L15'], ['led[3]', 'M15']]
+    .map(([p, n]) => `set_property -dict { PACKAGE_PIN ${n} IOSTANDARD LVCMOS33 } [get_ports { ${p} }]`).join('\n') + '\ncreate_clock -name clk -period 8.000 [get_ports { clk }]\n'],
 };
 const down = (page) => page.eval((b) => !!document.querySelector(b).querySelector('.circ-bd-pressed'), BTN);
 const led0 = (page) => page.eval((l) => !!document.querySelector(l).matches('.circ-bd-on, :has(.circ-bd-on)'), LED);
@@ -83,7 +86,7 @@ async function tryOn(page, board, name) {
   await page.openProject(name);
   if (!file) assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true);
   const node = await tryOwnOnBench(page, { timeout: 60000 }), art = await boardArtOf(page, node);
-  BTN = await partOf(page, art, 'btn<0>'); LED = await partOf(page, art, 'led<0>', ['led0', 'led_n0']);
+  BTN = await partOf(page, art, 'btn<0>'); LED = await partOf(page, art, 'led<0>', ['led0', 'led_n0', 'ld0_red']);
   assert.ok(BTN && LED, `${board}: btn<0> and led<0> drawn under its parts`);
   await page.eval((b) => {
     // (Max speed, the Board Emulator's on the event-driven engine: unpaced, no warning that it runs slower than real time)
