@@ -556,8 +556,8 @@
         "synth": "pass",
         "cosim": "pass",
         "latency": {
-          "min": 8050,
-          "max": 8050
+          "min": 6894,
+          "max": 6894
         },
         "loops": [
           {
@@ -1512,8 +1512,8 @@
         "synth": "pass",
         "cosim": "pass",
         "latency": {
-          "min": 7838,
-          "max": 7838
+          "min": 6654,
+          "max": 6654
         },
         "loops": [
           {
@@ -3731,8 +3731,8 @@
         "synth": "pass",
         "cosim": "pass",
         "latency": {
-          "min": 40,
-          "max": 40
+          "min": 25,
+          "max": 25
         },
         "loops": [
           {
@@ -5953,8 +5953,8 @@
         "synth": "pass",
         "cosim": "pass",
         "latency": {
-          "min": 6501,
-          "max": 6501
+          "min": 1837,
+          "max": 1837
         },
         "loops": [],
         "ports": [
@@ -7050,8 +7050,8 @@
         "synth": "pass",
         "cosim": "pass",
         "latency": {
-          "min": 16531,
-          "max": 16531
+          "min": 10334,
+          "max": 10334
         },
         "loops": [
           {
@@ -8311,8 +8311,8 @@
         "synth": "pass",
         "cosim": "pass",
         "latency": {
-          "min": 41388,
-          "max": 41388
+          "min": 22836,
+          "max": 22836
         },
         "loops": [
           {
@@ -9227,8 +9227,8 @@
         "synth": "pass",
         "cosim": "pass",
         "latency": {
-          "min": 20401,
-          "max": 20401
+          "min": 11829,
+          "max": 11829
         },
         "loops": [
           {
@@ -10446,8 +10446,8 @@
         "synth": "pass",
         "cosim": "pass",
         "latency": {
-          "min": 20401,
-          "max": 20401
+          "min": 11829,
+          "max": 11829
         },
         "loops": [
           {
@@ -12229,8 +12229,8 @@
         "synth": "pass",
         "cosim": "pass",
         "latency": {
-          "min": 8067,
-          "max": 8067
+          "min": 7369,
+          "max": 7369
         },
         "loops": [
           {
@@ -13589,8 +13589,8 @@
         "synth": "pass",
         "cosim": "pass",
         "latency": {
-          "min": 241,
-          "max": 241
+          "min": 102,
+          "max": 102
         },
         "loops": [
           {
@@ -15029,8 +15029,8 @@
         "synth": "pass",
         "cosim": "pass",
         "latency": {
-          "min": 387,
-          "max": 387
+          "min": 244,
+          "max": 244
         },
         "loops": [
           {
@@ -16446,8 +16446,8 @@
         "synth": "pass",
         "cosim": "pass",
         "latency": {
-          "min": 13062,
-          "max": 13062
+          "min": 12672,
+          "max": 12672
         },
         "loops": [],
         "ports": [
@@ -18503,8 +18503,8 @@
         "synth": "pass",
         "cosim": "pass",
         "latency": {
-          "min": 23,
-          "max": 25
+          "min": 18,
+          "max": 18
         },
         "loops": [],
         "ports": [
@@ -19362,8 +19362,8 @@
         "synth": "pass",
         "cosim": "pass",
         "latency": {
-          "min": 23,
-          "max": 25
+          "min": 18,
+          "max": 18
         },
         "loops": [],
         "ports": [
@@ -21761,8 +21761,8 @@
         "synth": "pass",
         "cosim": "pass",
         "latency": {
-          "min": 21,
-          "max": 25
+          "min": 18,
+          "max": 18
         },
         "loops": [],
         "ports": [
@@ -22967,8 +22967,8 @@
         "synth": "pass",
         "cosim": "pass",
         "latency": {
-          "min": 44,
-          "max": 44
+          "min": 31,
+          "max": 31
         },
         "loops": [
           {
@@ -24603,7 +24603,7 @@
         "cosim": "pass",
         "latency": {
           "min": 21,
-          "max": 23
+          "max": 21
         },
         "loops": [
           {
@@ -25332,8 +25332,8 @@
         "synth": "pass",
         "cosim": "pass",
         "latency": {
-          "min": 76,
-          "max": 80
+          "min": 64,
+          "max": 64
         },
         "loops": [],
         "ports": [
@@ -26356,8 +26356,8 @@
         "synth": "pass",
         "cosim": "pass",
         "latency": {
-          "min": 62965,
-          "max": 62965
+          "min": 32927,
+          "max": 32927
         },
         "loops": [
           {
@@ -27212,8 +27212,8 @@
         "synth": "pass",
         "cosim": "pass",
         "latency": {
-          "min": 128848,
-          "max": 128877
+          "min": 57388,
+          "max": 57388
         },
         "loops": [
           {
@@ -28908,8 +28908,8 @@
         "synth": "pass",
         "cosim": "pass",
         "latency": {
-          "min": 6975,
-          "max": 6975
+          "min": 5372,
+          "max": 5372
         },
         "loops": [
           {
@@ -33811,8 +33811,8 @@
         "synth": "pass",
         "cosim": "pass",
         "latency": {
-          "min": 1965,
-          "max": 1974
+          "min": 1160,
+          "max": 1160
         },
         "loops": [],
         "ports": [
