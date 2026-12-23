@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { simulate, compile, elaborate } from '../core/compile.js';
 import { Simulator } from '../core/simulator.js';
 import { readWizardSpec } from '../core/clocking.js';
-import { captureModule, planCapture, triggerText, STATUS_BITS } from '../core/ila.js';
+import { captureBlocksText, captureModule, planCapture, triggerText, STATUS_BITS } from '../core/ila.js';
 import { CAPTURE_CMD, readCapture, readStatus, readoutCommands, replayBench, scanWord } from '../core/ila-capture.js';
 import { synthesizeOpen } from '../core/synth-front.js';
 import { yosysNode } from '../packages/silinx-fpga/src/synth-open-node.js';
@@ -21,7 +21,7 @@ import { PROBES, WIDE, capSpec, cond, probeOf, simulateCapture } from './ila-lib
 test('a capture\'s plan: the probes\' bits in the sample word, the register, the block RAMs (RAMB16: 1K x 18, 2K x 9, 512 x 36)', () => {
   const p = planCapture(capSpec());
   assert.deepEqual([p.width, p.regBits, p.addrBits, p.slices, p.errors], [9, STATUS_BITS, 4, { count: [0, 7], tick: [8, 8] }, []]);
-  assert.equal(p.memory.blocks, 1);
+  assert.deepEqual([p.memory.blocks, p.memory.halves, p.memory.primName], [0, 0, 'distributed RAM']);   // (16 samples: #9994)
   assert.equal(planCapture(capSpec({ probes: WIDE })).regBits, 21);
   const blocks = (w, d, family = 'spartan3e') => planCapture(capSpec({ family, depth: d, pre: 0, probes: [{ name: 'x', width: w }] })).memory.blocks;
   // the issue's examples on the XC3S100E (4 RAMB16): 16 x 1024, 32 x 512, 8 x 2048 take one block each
@@ -111,6 +111,41 @@ test('#3767 the 7-series\' sample memory planned as synthesis infers it: RAMB18E
     assert.equal((r.cells.RAMB18E1 || 0) + 2 * (r.cells.RAMB36E1 || 0), n, `${w} x ${d}: ${JSON.stringify(r.cells)}`);
     assert.deepEqual(r.warnings, [], `${w} x ${d}`);
   }
+});
+
+// #9994: where synthesis goes from distributed RAM to block RAMs, each side of it, on each family; a memory in arrays with
+// some in each (100 bits on the Spartan-3E: 32, 32, 32 and 4); the count and the kind as the open flow's netlist has them
+const EDGES = {
+  spartan3e: [[11, 16, 0], [25, 16, 0], [26, 16, 1], [12, 32, 0], [5, 64, 0], [6, 64, 1], [1, 256, 0], [1, 512, 1], [100, 16, 3], [9, 1024, 1], [24, 1024, 2]],
+  spartan6: [[11, 16, 0], [256, 64, 0], [21, 128, 0], [22, 128, 1], [48, 128, 2], [10, 256, 0], [11, 256, 1], [4, 512, 0], [5, 512, 1], [2, 1024, 0], [3, 1024, 1], [9, 1024, 1], [24, 1024, 2]],
+  artix7: [[11, 16, 0], [256, 64, 0], [21, 128, 0], [22, 128, 1], [48, 128, 2], [10, 256, 0], [11, 256, 1], [4, 512, 0], [5, 512, 1], [2, 1024, 0], [3, 1024, 1]],
+};
+for (const [family, cases] of Object.entries(EDGES)) {
+  test(`#9994 the capture's block RAMs on the ${family}, small and large: the plan's are the synthesis's, none where the samples are distributed RAM`, { timeout: 900000 }, async () => {
+    for (const [w, d, n] of cases) {
+      const spec = capSpec({ lang: 'verilog', family, depth: d, pre: 0, probes: [{ name: 'x', width: w }] });
+      const m = planCapture(spec).memory;
+      assert.deepEqual([m.blocks, m.halves], [n, family === 'spartan6' ? 2 * n : n], `${family} ${w} x ${d}`);
+      const r = await synthesizeOpen(elaborate(compile([{ path: 'ila.v', text: captureModule(spec).code }]), 'ila'), { family, run: yosysNode, depth: false });
+      const rams = Object.entries(r.cells).filter(([k]) => /^RAMB/.test(k));
+      assert.equal(rams.reduce((s, [k, c]) => s + (k === 'RAMB36E1' ? 2 * c : c), 0), n, `${family} ${w} x ${d}: ${JSON.stringify(r.cells)}`);
+      if (!n) { assert.equal(m.primName, 'distributed RAM'); assert.ok(Object.keys(r.cells).some(k => /^RAM\d+(X1D|M)/.test(k)), `${family} ${w} x ${d}: ${JSON.stringify(r.cells)}`); }
+      else if (family === 'spartan6') assert.deepEqual(rams, [['RAMB16BWER', n]], 'whole blocks, never the 9 Kbit halves');
+      assert.deepEqual(r.warnings, [], `${family} ${w} x ${d}`);
+    }
+  });
+}
+test('#9994 the memory in arrays on the Spartan-3E: its blocks named by the arrays that take one', () => {
+  const m = (w, d) => { const { blocks, primName } = planCapture(capSpec({ depth: d, pre: 0, probes: [{ name: 'x', width: w }] })).memory; return [blocks, primName]; };
+  // (33 bits: an array of 32, a block RAM, and one of 1, distributed; 37 x 1024: three arrays, three blocks)
+  assert.deepEqual([m(33, 16), m(37, 1024), m(25, 16)], [[1, 'RAMB16_S36_S36'], [3, 'RAMB16_S18_S18'], [0, 'distributed RAM']]);
+});
+test('#9994 the block RAMs in words: none said with where the samples are; in Portuguese', async () => {
+  assert.deepEqual([0, 1, 3].map(captureBlocksText), ['no block RAM (distributed RAM)', '1 block RAM(s)', '3 block RAM(s)']);
+  const { CAPTURE_PT_PATTERNS } = await import('../web/js/i18n-capture.js');
+  const pt = s => { const [re, to] = CAPTURE_PT_PATTERNS.find(([x]) => x.test(s)); return s.replace(re, to); };
+  assert.equal(pt(`9 bits × 16 samples: ${captureBlocksText(0)}`), '9 bits × 16 amostras: nenhuma block RAM (RAM distribuída)');
+  assert.equal(pt(`9 bits × 1024 samples: ${captureBlocksText(1)} of the device's 12`), '9 bits × 1024 amostras: 1 block RAM(s) das 12 do dispositivo');
 });
 
 // #3767 the 7-series' core: its samples written on the clock's falling edge, the same words as on the rising edge

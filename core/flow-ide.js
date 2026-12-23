@@ -13,7 +13,7 @@ import { pinsTaken } from './auto-pins.js';
 import { flowFrontEnd } from './synth-front.js';
 import { mountSimModels } from './flow-models.js';
 import { captureFrontEnd, captureClockText, boardClockUcf, boardClockXdc, boardClockText, bscanCell } from './ila-insert.js';
-import { triggerText } from './ila.js';
+import { captureBlocksText, triggerText } from './ila.js';
 
 // the families whose open flow places and routes the BSCAN (nextpnr 1.5.0's Spartan-3E; nextpnr-spartan6 0.5.1's, #3766;
 // nextpnr-xc7 0.1.2's 7-series, #3767)
@@ -64,7 +64,7 @@ export async function runOpenFlow(spec, io) {
     const r = inserted(srcs, top, opts);
     if (r.capture && !r.errors.length) {
       capture = { ...captureReport(r.capture), link: `JTAG USER1 (${bscanCell(family)})` };
-      io.log(`Logic analyzer: ${capture.probes.map(p => `${p.path}${p.width > 1 ? `[${p.width}]` : ''}`).join(', ')}; ${capture.width} bits x ${capture.depth} samples on ${capture.clock}, ${capture.pre} before the trigger (${capture.trigger}); ${capture.blocks} block RAM(s), read over ${capture.link}.`);
+      io.log(`Logic analyzer: ${capture.probes.map(p => `${p.path}${p.width > 1 ? `[${p.width}]` : ''}`).join(', ')}; ${capture.width} bits x ${capture.depth} samples on ${capture.clock}, ${capture.pre} before the trigger (${capture.trigger}); ${captureBlocksText(capture.blocks)}, read over ${capture.link}.`);
     }
     return r;
   };

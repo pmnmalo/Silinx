@@ -1,7 +1,7 @@
 // Silinx - the logic analyzer's capture core (#3176, as ChipScope's / Vivado's ILA): the signals to watch (the
-// probes) sampled on the design's clock into a block RAM, a trigger, and a user data register on the JTAG clock
-// through which the PC arms it and reads the samples (the BSCAN primitive's outputs: BSCAN_SPARTAN3's DRCK1 as tck,
-// SEL1, CAPTURE, SHIFT, TDI, its TDO1). The module is generated per capture, in VHDL or Verilog, from its settings
+// probes) sampled on the design's clock into a block RAM (distributed RAM for a small capture), a trigger, and a user
+// data register on the JTAG clock through which the PC arms it and reads the samples (the BSCAN primitive's outputs:
+// BSCAN_SPARTAN3's DRCK1 as tck, SEL1, CAPTURE, SHIFT, TDI, its TDO1). The module is generated per capture, in VHDL or Verilog, from its settings
 // (kept in its header line, `-- silinx-wizard: {...}`, as the Block Memory wizard's, core/blockram.js). The host's
 // side of the protocol (the scans to send, the readout read back into a capture): core/ila-capture.js.
 //
@@ -26,12 +26,13 @@
 // Isomorphic ES module (browser + Node), no DOM.
 //
 // API:
-//   planCapture(spec)     { width, regBits, addrBits, slices: { probe: [lo, hi] }, memory (planMemory's), chunks, errors }
+//   planCapture(spec)     { width, regBits, addrBits, slices: { probe: [lo, hi] }, memory (sampleMemory's), chunks, errors }
 //   captureModule(spec)   { code, plan }; code '' when the plan has errors
+//   captureBlocksText(n)  the block RAMs taken, in words
 //   CAPTURE_OPS           the trigger's operators
 
 import { wizardLine } from './clocking.js';
-import { planMemory, bramShapes } from './blockram.js';
+import { bramShapes } from './blockram.js';
 import { identError } from './modgen.js';
 
 const CAPTURE_OPS = ['=', '!=', 'rise', 'fall', 'change'];
@@ -45,8 +46,8 @@ const bigOf = v => { try { return typeof v === 'bigint' ? v : BigInt(typeof v ==
 /**
  * A capture's plan. spec: { name, lang, family, depth, pre, probes: [{ name, width }], trigger: { combine: 'and' |
  * 'or', conditions: [{ probe, op, value }] } } -> { width (the probes' bits), regBits (R), addrBits, slices (each
- * probe's bits in the sample word, the first probe the lowest), memory (the block RAMs: planMemory's, null on a family
- * it does not plan), errors }.
+ * probe's bits in the sample word, the first probe the lowest), memory (the block RAMs it takes, none when it is
+ * distributed RAM: sampleMemory's, null on a family with no capture), errors }.
  */
 export function planCapture(spec) {
   const errors = [];
@@ -84,8 +85,7 @@ export function planCapture(spec) {
   }
   if (identError(spec.name, spec.lang)) errors.push(`The module's name: ${identError(spec.name, spec.lang)}.`);
   else if (PORTS.includes(String(spec.name).toLowerCase())) errors.push(`The module's name '${spec.name}' is one of its ports'.`);
-  const mem = w => planMemory({ family: spec.family, kind: 'ram', ports: 'dual', width: w, depth: D, style: 'inferred' });
-  let memory = errors.length ? null : spec.family === 'artix7' ? xc7Memory(width, D) : !['spartan3e', 'spartan6'].includes(spec.family) ? null : mem(width);
+  let memory = errors.length || !MEMORY[spec.family] ? null : sampleMemory(spec.family, width, D);
   // (the Spartan-3E: the memory in arrays no wider than the data bits of the widest block that holds the depth, so that no
   // probe bit is a parity bit only the write port has: ISE's DRC warns of a port writing parity bits it does not read,
   // PhysDesignRules:1060; the packer's parityToData moves such a bit to a free data bit, none left when the probes fill
@@ -95,8 +95,9 @@ export function planCapture(spec) {
   const chunks = [];
   for (let lo = 0; lo < width; lo += chunk) chunks.push([lo, Math.min(width, lo + chunk) - 1]);
   if (memory && chunks.length > 1) {
-    const parts = chunks.map(([lo, hi]) => mem(hi - lo + 1));
-    memory = { ...memory, cols: null, rows: null, blocks: parts.reduce((n, m) => n + m.blocks, 0), halves: parts.reduce((n, m) => n + m.halves, 0), parts };
+    const parts = chunks.map(([lo, hi]) => sampleMemory(spec.family, hi - lo + 1, D));
+    const blocks = parts.reduce((n, m) => n + m.blocks, 0);
+    memory = { ...memory, primName: (parts.find(m => m.blocks) || parts[0]).primName, blocks, halves: blocks, parts };
   }
   return { width, regBits: Math.max(width, STATUS_BITS), addrBits: errors.length ? 0 : log2(D), slices, memory, chunks, errors };
 }
@@ -104,14 +105,41 @@ export function planCapture(spec) {
 // the edge the samples are written on (see above)
 const fallingWrite = spec => spec.family === 'artix7';
 
-// the 7-series' sample memory (#3767), synthesis's to infer: its 18 Kbit blocks (RAMB18E1; a RAMB36E1 is two), the
-// fewest of a shape that holds the depth (512 x 36 as a simple dual port, 1K x 18 … 16K x 1), or distributed RAM when
-// that costs less by Yosys's memory_libmap (a block 129, a RAM64M of 3 bits x 64 words 8: lutrams_xc5v.txt, brams_xc4v.txt)
-const XC7_SHAPES = [[36, 512], [18, 1024], [9, 2048], [4, 4096], [2, 8192], [1, 16384]];
-function xc7Memory(width, depth) {
-  const blocks = Math.min(...XC7_SHAPES.map(([w, d]) => Math.ceil(width / w) * Math.ceil(depth / d)));
-  if (8 * Math.ceil(width / 3) * Math.ceil(depth / 64) < 129 * blocks) return { family: 'artix7', primName: 'distributed RAM', blocks: 0, halves: 0 };
-  return { family: 'artix7', primName: 'RAMB18E1', blocks, halves: blocks };
+// The sample memory as the Silinx toolchain's synthesis infers it, the one flow that inserts the capture (#3767, #9994):
+// block RAMs, or distributed RAM (LUTs) when Yosys's memory_libmap prices it lower. Its prices (lutrams_xcv.txt,
+// lutrams_xc5v.txt; the block RAMs' 129): a RAM16X1D 5 on the Spartan-3E; a RAM64M, 3 bits x 64 words, 8 on the Spartan-6
+// and the 7-series (one not filled: 1 and its bits' part of 7); and where words are in more than one row, half a unit for
+// each bit of each row after the first (the read multiplexers) and half a unit a row (the write enables).
+// Then its 18 Kbit blocks: their name (the Spartan-3E's RAMB16 says its width; the Spartan-6's RAMB16BWER, never the 9 Kbit
+// halves, packages/silinx-fpga/src/synth-brams-s6.js; the 7-series' RAMB18E1, a RAMB36E1 two), and each one in the unit
+// captureCost compares with the device's (the Spartan-6's halves).
+const RAM64M = { bits: 3, words: 64, price: 8, fixed: 1 };
+const MEMORY = {
+  spartan3e: { lut: { bits: 1, words: 16, price: 5, fixed: 5 }, block: w => `RAMB16_S${w}_S${w}`, halves: 1 },
+  spartan6: { lut: RAM64M, block: () => 'RAMB16BWER', halves: 2 },
+  artix7: { lut: RAM64M, block: () => 'RAMB18E1', halves: 1 },
+};
+const LUT_RAM_NAME = 'distributed RAM', BLOCK_PRICE = 129;
+const rowsPrice = (width, rows) => (rows > 1 ? (width * (rows - 1) + rows) / 2 : 0);
+function lutRamPrice(family, width, depth) {
+  const { bits, words, price, fixed } = MEMORY[family].lut, rows = Math.ceil(depth / words), rest = width % bits;
+  return rows * (Math.floor(width / bits) * price + (rest ? fixed + (price - fixed) * rest / bits : 0)) + rowsPrice(width, rows);
+}
+
+const BLOCK_SHAPES = [[36, 512], [18, 1024], [9, 2048], [4, 4096], [2, 8192], [1, 16384]];
+function blockRams(width, depth) {
+  let best = null;
+  for (const [w, d] of BLOCK_SHAPES) {
+    const rows = Math.ceil(depth / d), blocks = Math.ceil(width / w) * rows, price = blocks * BLOCK_PRICE + rowsPrice(width, rows);
+    if (!best || price <= best.price) best = { price, blocks, w };   // (as many blocks: the deeper shape, the narrower word)
+  }
+  return best;
+}
+function sampleMemory(family, width, depth) {
+  const b = blockRams(width, depth), { block, halves } = MEMORY[family];
+  const lut = lutRamPrice(family, width, depth) < b.price;
+  const blocks = lut ? 0 : b.blocks;
+  return { family, primName: lut ? LUT_RAM_NAME : block(b.w), blocks, halves: halves * blocks };
 }
 
 // the sample memory's arrays: [name, lo, hi] (one, mem, for the whole word; mem0, mem1… for the chunks of planCapture)
@@ -136,6 +164,9 @@ const describe = (spec, plan, c) => [
   `${c} The PC arms it and reads it through the JTAG (tck, sel, capture, shift, tdi, tdo: a BSCAN's user register).`,
   `${c} Do not edit: the module is generated from the line above.`,
 ];
+/** The block RAMs a capture takes, in words (Implement's log). */
+export const captureBlocksText = blocks => (blocks ? `${blocks} block RAM(s)` : `no block RAM (${LUT_RAM_NAME})`);
+
 /** The trigger in words: "count = 20 and tick rises", "the first sample". */
 export function triggerText(spec) {
   const cs = spec.trigger?.conditions || [];

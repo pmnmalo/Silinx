@@ -183,6 +183,15 @@ uiTest('#3176 Design Summary: the logic analyzer inserted at Implement, its prob
   } finally {
     await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   }
+  // (#9994: a small capture, its samples in distributed RAM)
+  await makeProject(env, { name: 'SmallCapture', template: 'blinky-fpga', board: 'basys2' });
+  await writeWs(env, 'SmallCapture', 'build/reports.json', reports({ map: MAP, capture: { ...CAPTURE, depth: 16, pre: 2, blocks: 0 } }));
+  await page.openProject('SmallCapture');
+  await page.eval(() => window.SilinxApp.openSummary());
+  const small = text => page.waitFor((t) => document.querySelector('.doc:not([hidden]) .summary-capture')?.textContent.includes(t), [text], { what: text });
+  await small('None: the samples are in distributed RAM');
+  await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
+  try { await small('Nenhuma: as amostras estão em RAM distribuída'); } finally { await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); }); }
   // (a run with no capture: no table)
   await makeProject(env, { name: 'NoCapture', template: 'blinky-fpga', board: 'basys2' });
   await writeWs(env, 'NoCapture', 'build/reports.json', reports({ map: MAP }));

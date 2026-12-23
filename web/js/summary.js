@@ -85,7 +85,7 @@ export function mountSummary(el, { node = null } = {}) {
         h('tr', {}, h('th', {}, 'Probes'), h('td', {}, ...cap.probes.flatMap((p, i) => [...(i ? [', '] : []), h('code', {}, p.path), p.width > 1 ? ` [${p.width}]` : '']))),
         h('tr', {}, h('th', {}, 'Samples'), h('td', {}, `${cap.width} bits × ${cap.depth} samples on ${cap.clock}, ${cap.pre} before the trigger`)),
         h('tr', {}, h('th', {}, 'Trigger'), h('td', {}, ...trigger)),
-        h('tr', {}, h('th', {}, 'Block RAMs'), h('td', {}, `${cap.blocks} block RAM(s), in the utilization above`)),
+        h('tr', {}, h('th', {}, 'Block RAMs'), h('td', {}, cap.blocks ? `${cap.blocks} block RAM(s), in the utilization above` : 'None: the samples are in distributed RAM')),
         h('tr', {}, h('th', {}, 'Link'), h('td', {}, cap.link))));
     }
     // timing

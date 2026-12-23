@@ -220,8 +220,8 @@ export function captureFrontEnd(frontEnd, settings, { family = 'spartan3e' } = {
 }
 
 /**
- * A capture's block RAMs against the device's: { blocks (planMemory's), halves (the 9 Kbit halves on the Spartan-6,
- * the blocks on the Spartan-3E), total (the device's, in the same unit), errors }; one block is kept for the design
+ * A capture's block RAMs against the device's: { blocks (planCapture's memory's; 0: distributed RAM), halves (two a
+ * block on the Spartan-6, the blocks on the Spartan-3E), total (the device's, in the same unit), errors }; one block is kept for the design
  * (a capture takes at most total - 1, on the Spartan-6 total - 2 halves). total: the device's RAMB16 (Spartan-3E) or
  * RAMB8BWER (Spartan-6) count, null when unknown (no check).
  */

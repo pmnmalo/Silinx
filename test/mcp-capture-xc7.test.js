@@ -53,7 +53,7 @@ test('#3767 the board\'s clock on the Basys 3: gates (no clock) captured on its 
   assert.equal(s.text, 'Capture: sw (4 bits), led (2 bits); 6 bits x 16 samples on the board\'s clock clk (W5, 10 ns), 0 before the trigger: sw changes.\nBlock RAMs: 0 (distributed RAM).');
   const run = await ok('run_process', { project: 'g', process: 'implement', toolchain: 'silinx' });
   assert.deepEqual(run.data.warnings, []);
-  assert.match(run.text, /^Logic analyzer: sw\[4\], led\[2\]; 6 bits x 16 samples on the board's clock clk \(W5, 10 ns\), 0 before the trigger \(sw changes\); 0 block RAM\(s\), read over JTAG USER1 \(BSCANE2\)\.$/m);
+  assert.match(run.text, /^Logic analyzer: sw\[4\], led\[2\]; 6 bits x 16 samples on the board's clock clk \(W5, 10 ns\), 0 before the trigger \(sw changes\); no block RAM \(distributed RAM\), read over JTAG USER1 \(BSCANE2\)\.$/m);
   // (the clock port's constraint: its period asked of nextpnr)
   assert.match(run.text, /^Clock silinx_board_clk: [\d.]+ MHz \(met, 100 MHz asked; nextpnr's estimate\)$/m);
   // (the core's two clocks are not timed against each other: said, by their names, #9903)

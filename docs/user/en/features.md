@@ -450,7 +450,7 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   Windows driver and the Linux rule); running Silinx locally also with openFPGALoader,
   xc3sprog, Digilent Adept (`djtgcfg`), ISE iMPACT or **adepttool** (Basys2 on macOS).
 - **Logic analyzer** (ChipScope-like, the Silinx toolchain, the Spartan-3E): *Logic Analyzer Settings* picks the
-  signals of the design to watch, the clock, the samples and the trigger (with the block RAMs it takes); Implement
+  signals of the design to watch, the clock, the samples and the trigger (with the block RAMs it takes, none for a small capture); Implement
   inserts the capture core, read over the board's JTAG cable (BSCAN); *Analyze Design Using the Logic Analyzer* arms it,
   waits for the trigger and shows the samples in the waveform viewer, the cursor on the trigger.
 
