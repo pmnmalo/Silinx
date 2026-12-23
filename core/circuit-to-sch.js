@@ -178,6 +178,8 @@ class Builder {
     xs.forEach((x, k) => this.into(x, s, `I${k}`));
     return this.from(s, 'O');
   }
+  /** Whether any of the conditions holds: not every one the other way. */
+  any(conds, name) { return this.inv(this.all(conds.map(([v, l]) => [v, l === '1' ? '0' : '1']), name), `${name}_ANY`); }
   /** on ? a : b, a wire or an inverter when that is all it is. */
   choose(on, a, b, name) {
     if (on.c) return on.c === '1' ? a : b;
@@ -205,12 +207,12 @@ class Builder {
     const gs = this.gates.get(i) || [], os = this.outs.get(i) || [];
     const always = [...gs.filter((x) => !x.g.en).map((x) => this.gateOf(x)), ...os.filter((x) => !this.enables(x).length).map((x) => this.output(x))];
     const some = [...gs.filter((x) => x.g.en).map((x) => ({ on: x.g.en.map(([n, l]) => [this.ref(this.netOf(x.p, n)), l]), of: () => this.gateOf(x), id: x.p.id })),
-      ...os.filter((x) => this.enables(x).length).map((x) => ({ on: this.enables(x).map(([port, l]) => [this.ref(this.portNet(x.p, x.d, port)), l]), of: () => this.output(x), id: x.p.id }))];
+      ...os.filter((x) => this.enables(x).length).map((x) => ({ on: this.enables(x).map(([port, l]) => [this.ref(this.portNet(x.p, x.d, port)), l]), any: x.d.threeState?.any, of: () => this.output(x), id: x.p.id }))];
     // (open collector outputs on one net: a wired AND)
     let v = always.length ? this.gate('and', always, `WIRED_${(gs[0] ?? os[0]).p.id}`) : null;
     if (some.length) {
       v ??= { c: this.idle(i) };
-      for (const x of some.reverse()) { const on = this.all(x.on, `${x.id}_EN`); v = on.c === '0' ? v : this.choose(on, x.of(), v, `${x.id}_BUS`); }
+      for (const x of some.reverse()) { const on = this[x.any ? 'any' : 'all'](x.on, `${x.id}_EN`); v = on.c === '0' ? v : this.choose(on, x.of(), v, `${x.id}_BUS`); }
     }
     if (v) return v;
     return this.contactsOf(i);
