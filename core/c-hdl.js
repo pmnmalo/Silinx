@@ -147,7 +147,7 @@ function fromChecked(source, checked, { file = 'input.c', lang = 'vhdl', headers
   // the filter's C model inlined, #1942)
   const firTop = !checked.dataflow && checked.ast.firs?.size && checked.funcs.get(checked.top).body.items.some((st) => st.kind === 'expr' && st.e.kind === 'call' && checked.ast.firs.has(st.e.callee.name));
   if (firTop) {
-    const r = cProcesses(source, checked, { file, lang, headers, cToHdl, module, stall });
+    const r = cProcesses(source, checked, { file, lang, headers, cToHdl, clock, family, module, stall });
     if (!r.fallback) return r;
   }
   // (a top that runs an hls::fft: the transform's own hardware, core/hls-fft-hdl.js, #1943)
@@ -156,7 +156,7 @@ function fromChecked(source, checked, { file = 'input.c', lang = 'vhdl', headers
   // #pragma HLS DATAFLOW: the top's calls processes of their own (#1707); a region not of calls, sequential (said); one
   // with streams of its own cannot be (said, #1931)
   if (checked.dataflow) {
-    const r = cProcesses(source, checked, { file, lang, headers, cToHdl, pipelineLoops, module, stall, wide, flat, taken, blackboxes, banks, nests });
+    const r = cProcesses(source, checked, { file, lang, headers, cToHdl, pipelineLoops, clock, family, module, stall, wide, flat, taken, blackboxes, banks, nests });
     if (!r.fallback) return r;
     if (hasStreams(checked.funcs.get(checked.top))) {
       const why = { ...r.fallback, severity: 'error', message: r.fallback.message.replace(/: made sequential \(not as processes\)$/, ': its streams are FIFOs between processes, so it cannot be made sequential') };

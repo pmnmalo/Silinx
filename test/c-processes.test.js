@@ -261,3 +261,28 @@ test('#2992 DATAFLOW: each process\'s ap_ready left open (open, .ap_ready()), no
     assert.equal(c.calls, 3, lang);
   }
 });
+
+// ------------------------------------------------------------------ the board's clock (#10194)
+const POLY = '#pragma HLS PIPELINE off\n    float x = a[i];\n    b[i] = (x * 7.5f + 3.0f) * x + 11.0f;';
+const LOOP = (name) => `void ${name}(float a[16], float b[16]) {\n  for (int i = 0; i < 16; i++) {\n${POLY}\n  }\n}\n`;
+const FLOW = `${LOOP('p')}void q(float a[16], float b[16]) { for (int i = 0; i < 16; i++) b[i] = a[i]; }\nvoid f(float a[16], float b[16]) {\n#pragma HLS DATAFLOW\n  float t[16];\n  p(a, t);\n  q(t, b);\n}\n`;
+const CALL = 'int main() { float a[16], b[16]; for (int i = 0; i < 16; i++) a[i] = i * 3 + 1; f(a, b); return 0; }\n';
+test('#10194 a DATAFLOW region\'s processes scheduled for the clock given: as many cycles as the function alone and the copy after it, at every clock', () => {
+  for (const lang of ['vhdl', 'verilog']) {
+    const took = (src, clock) => { const r = cosimulate(src + CALL, { file: 'a.cpp', top: 'f', lang, clock }); assert.deepEqual([r.errors, r.pass, r.gen.diagnostics], [[], true, []]); return r.latency.max; };
+    const at = [5, 10, 20, 40], alone = at.map((c) => took(LOOP('f'), c)), flow = at.map((c) => took(FLOW, c));
+    assert.ok(alone.every((n, k) => !k || n < alone[k - 1]), `${alone}`);
+    assert.deepEqual(flow.map((n, k) => n - alone[k]), at.map(() => flow[1] - alone[1]), `${flow} ${alone}`);
+  }
+});
+
+test('#10194 a task, and a process of a region: made for the clock and the family given', () => {
+  const TASK = `#include <hls_task.h>\n#include <hls_stream.h>\nvoid p(hls::stream<float> &i, hls::stream<float> &o) { float x = i.read(); o.write((x * 7.5f + 3.0f) * x + 11.0f); }\nvoid f(hls::stream<float> &a, hls::stream<float> &b) {\n  hls_thread_local hls::task A(p, a, b);\n}\n`;
+  for (const lang of ['vhdl', 'verilog']) for (const src of [TASK, FLOW]) {
+    const made = (o) => { const g = cToHdl(src, { file: 'a.cpp', top: 'f', lang, ...o }); assert.deepEqual([g.ok, g.diagnostics], [true, []]); return g.hdl; };
+    const [ns5, ns10, ns40] = [5, 10, 40].map((clock) => made({ clock }));
+    assert.ok(ns5.length > ns10.length && ns10.length > ns40.length, `${ns5.length} ${ns10.length} ${ns40.length}`);
+    assert.equal(made({}), ns10);   // (the default, 10 ns: as before)
+    assert.notEqual(made({ clock: 10, family: 'spartan3e' }), ns10);
+  }
+});
