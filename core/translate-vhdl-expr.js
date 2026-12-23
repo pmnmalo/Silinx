@@ -114,7 +114,7 @@ export function toSl(r) {
   if (r.t === 'sl') return r;
   if (r.t === 'lit') return atom(`'${r.bits[r.bits.length - 1].toUpperCase()}'`, 'sl');
   if (r.t === 'int' && (r.v === 0 || r.v === 1)) return atom(`'${r.v}'`, 'sl');
-  if ((r.t === 'slv' || r.t === 'uns') && r.name && r.end != null) return atom(bitOf(r, 0), 'sl');
+  if (VEC[r.t] && r.name && r.end != null) return atom(bitOf(r, 0), 'sl');
   return cannot('a value of more than one bit given to a single bit');
 }
 /** To a condition. */

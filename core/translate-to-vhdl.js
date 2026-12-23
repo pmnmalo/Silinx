@@ -347,7 +347,7 @@ function hoisting(cx, base, f) {
   };
   try { const l = f(before); return [...before, ...l]; } finally { cx.hoist = saved; }
 }
-const vecType = w => ({ t: 'slv', w, range: { left: { op: 'int', value: String(w - 1) }, right: { op: 'int', value: '0' } }, lsb: 0 });
+const vecType = (w, t = 'slv') => ({ t, w, range: { left: { op: 'int', value: String(w - 1) }, right: { op: 'int', value: '0' } }, lsb: 0 });
 function intermediate(cx, base, T, value, before, k = null) {
   const name = uniqueName(cx, base);
   declare(cx, name, 'signal', T, { vhdl: name });
@@ -359,6 +359,24 @@ function intermediate(cx, base, T, value, before, k = null) {
 function instanceH(cx, it) {
   return hoisting(cx, it.name, before => instanceConns(cx, it, before));
 }
+// Whether a name, r, has the VHDL type of the port it is connected to (a part-select of a signed vector: either's, #9886)
+function goesWith(r, port) {
+  const t = port.type;
+  if (t && t.kind !== 'logic') return true;
+  const want = !t?.range ? 'sl' : t.signed ? 'sgn' : 'slv';
+  return (r.raw ? (port.dir === 'in' && want === 'slv') || want === 'sgn' : r.t === want);
+}
+// an output connected to a name of another type: a signal of the port's type, given to the name as an assignment
+function outputSignal(cx, base, port, r, target, before) {
+  const PT = port.type?.range ? { t: port.type.signed ? 'sgn' : 'slv', w: portWidth(port) ?? r.w } : typeOf(cx, port.type);
+  if (PT.w == null) cannot(`the output '${port.name}' connected to a signal of another type (its width is not known)`, target);
+  const name = uniqueName(cx, base), T = PT.t === 'sl' ? PT : vecType(PT.w, PT.t);
+  declare(cx, name, 'signal', T, { vhdl: name });
+  cx.extra.push(`signal ${name} : ${typeText(cx, T)};`);
+  before.push(...assignH(cx, target, { op: 'ref', name }, { mode: 'concurrent', vars: new Set() }));
+  return name;
+}
+const portWidth = p => { const l = intOf(p.type.range.left), r = intOf(p.type.range.right); return l != null && r != null ? Math.abs(l - r) + 1 : null; };
 function instanceConns(cx, it, before) {
   const m = cx.modules.find(x => x.name === it.module);
   const params = (it.params || []).map((p, i) => {
@@ -372,11 +390,17 @@ function instanceConns(cx, it, before) {
     const port = m?.ports.find(p => p.name === n);
     // (an expression given to an input: a signal of its own, of the port's width; VHDL-93 connects names only)
     let r = cx.measured(() => exprH(cx, c.expr));
-    if ((!r.name || r.made) && r.t !== 'lit' && r.t !== 'int') {
-      if (port && port.dir !== 'in') cannot(`an expression connected to the output '${n}' of '${it.name}'`, it);
-      const PT = port ? typeOf(cx, port.type) : null;
+    // (and a name whose VHDL type is not the port's: a port map converts nothing, #10025)
+    const other = r.t !== 'lit' && r.t !== 'int' && port && !goesWith(r, port);
+    if ((!r.name || r.made || other) && r.t !== 'lit' && r.t !== 'int') {
+      if (port && port.dir !== 'in') {
+        if (!r.name || r.made) cannot(`an expression connected to the output '${n}' of '${it.name}'`, it);
+        if (port.dir !== 'out') cannot(`'${targetName(c.expr)}' connected to the inout port '${n}' of '${it.name}', of another type`, it);
+        return `${formal} => ${outputSignal(cx, `${it.name}_${n}`, port, r, c.expr, before)}`;
+      }
+      const PT = !port ? null : other && port.type?.range && portWidth(port) == null ? { t: port.type.signed ? 'sgn' : 'slv', w: r.w } : typeOf(cx, port.type);
       const T = PT && (PT.t === 'sl' || PT.w != null) ? PT : r.t === 'sl' ? { t: 'sl', w: 1 } : r.w != null ? vecType(r.w) : cannot(`the expression connected to the port '${n}' of '${it.name}' (its width is not known)`, it);
-      r = exprH(cx, { op: 'ref', name: intermediate(cx, `${it.name}_${n}`, T.t === 'sl' ? T : vecType(T.w), c.expr, before) });
+      r = exprH(cx, { op: 'ref', name: intermediate(cx, `${it.name}_${n}`, T.t === 'sl' ? T : vecType(T.w, T.t), c.expr, before) });
     }
     return `${formal} => ${r.t === 'lit' || r.t === 'int' ? toType(r, port ? typeOf(cx, port.type) : { t: r.w === 1 ? 'sl' : 'slv', w: r.w }).c : r.raw && (port?.dir !== 'in' || port.type?.signed) ? r.raw : r.c}`;
   });
