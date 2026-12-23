@@ -23,6 +23,7 @@ import { nodePs } from './zynq-ps-clocks.js';
 import { mqttRefusal, isCByChoice } from './bench-plan.js';
 import { psPlPlan } from './bench-ps-pl.js';
 import { nodeEmio } from './zynq-ps-map.js';
+import { psAlone } from './project-devices.js';
 import { usbSerialPlan, usbSimNode, usbTerminalId } from './bench-usb-serial.js';
 import { realPlan } from './bench-real.js';
 import { nodeKind, nodeKindOf, createNode, psNodeId, cableOf } from './bench-kinds.js';
@@ -112,6 +113,16 @@ export function systemPlan(sys, { ports = {}, circuits = {}, psMaps = {}, psFns 
       if (n.ps && nodePs(n)) {
         const emio = nodeEmio(n).map(({ line, dir }) => ({ line, dir }));   // (its GPIO's lines over EMIO, #9245)
         ps.push({ id: psNodeId(n.id), node: n.id, program: n.ps, ...(emio.length ? { emio } : {}) });
+      }
+      // (its program alone on its board's EMIO lines, no module of its own, #9657: its PL its function's hardware, if any)
+      const alone = psAlone(n) && ps.find(x => x.node === n.id);
+      if (alone) {
+        const f = psFns[n.id];
+        if (!f) continue;
+        const r = psPlPlan(n, null, [], alone.id, f);
+        errors.push(...r.errors);
+        alone.pl = { regs: r.regs, fclkHz: r.fclkHz, fn: { name: f.name, base: f.base, regs: f.regs } };
+        continue;
       }
       if (!n.module) { errors.push(`${n.id}: no top module (Set as Top Module on one of its modules)`); continue; }
       // (a module with no clock, combinational, run at its board's clock's steps, #7808)
@@ -242,10 +253,10 @@ export function buildSystem(sys, plan, { fpga = {}, psFns = {}, firmware = {}, r
   // (each node by its kind, core/bench-kinds.js, #6189: an unknown kind or board an error; a microcontroller's terminal
   // its console's, `<id>.repl`, an RP2040's and an ESP32's, #5494, #5495, or its own USB's, `<id>.usb`, a Leonardo's, #10121; a broker's its traffic's, #5500)
   for (const n of sys.nodes) {
-    const k = nodeKindOf(n), r = createNode(n, ctx);
-    sim.addNode(n.id, r.node);
-    made.set(n.id, { k, node: r.node });
-    if (r.terminal) terminals.set(k.repl ? `${n.id}.repl` : mcuBoard(n.board)?.usbCdc ? usbTerminalId(n.id) : n.id, r.terminal);
+    // (a Zynq with no module of its own, #9657: its PS alone)
+    const k = nodeKindOf(n), r = psAlone(n) ? null : createNode(n, ctx);
+    if (r) { sim.addNode(n.id, r.node); made.set(n.id, { k, node: r.node }); }
+    if (r?.terminal) terminals.set(k.repl ? `${n.id}.repl` : mcuBoard(n.board)?.usbCdc ? usbTerminalId(n.id) : n.id, r.terminal);
     // (a Zynq FPGA node's PS, its program in a Worker of its own, #4689)
     for (const q of (plan.ps ?? []).filter(x => x.node === n.id)) sim.addNode(q.id, nodeKind('zynq-ps').create(q, ctx).node);
   }

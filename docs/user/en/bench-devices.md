@@ -113,6 +113,7 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
   a port of your module, not both. In the program, a line is a bit of `DATA_2` (`0xE000A048`) or `DATA_3` (`0xE000A04C`), an
   output once its bit is set in `DIRM_2` and `OEN_2` (`0xE000A284`, `0xE000A288`; bank 3's at `0xE000A2C4`, `0xE000A2C8`); an input
   is read in `DATA_2_RO` (`0xE000A068`) or `DATA_3_RO` (`0xE000A06C`). The **gpio-zynq** example has LD0 follow SW0.
+  A device with a program and EMIO lines, beside others on the bench, needs no module of yours: Silinx builds its logic alone.
   For values wider than a few bits, and registers your module sees, use a **register map** instead.
 
   ![Simulate Bench on the uart-zynq example: the Zybo Z7's PS says hello on the terminal, the UART's bytes listed](../../images/zynq.webp)

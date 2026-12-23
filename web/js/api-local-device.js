@@ -97,8 +97,9 @@ export async function implementOne({ name, p, paths, steps, push, signal, source
   let srcs = null;
   const ports = async () => portsOf(node, srcs ||= await sources(name));
   // (its constraints file as it is, #5581; a document of before, its pins in it: a file made from them, as before)
-  const file = nodeConstraintsPath(node), has = typeof p.files[file] === 'string';
-  const c = has ? { path: file, own: true } : nodeConstraints(node, await ports());
+  // (no module, a Zynq's EMIO lines alone, #9657: a file of its own, of theirs, one left of a module not read)
+  const file = nodeConstraintsPath(node), has = !!node.module && typeof p.files[file] === 'string';
+  const c = has ? { path: file, own: true } : nodeConstraints(node, node.module ? await ports() : []);
   // (the Library's modules it lists, #7197: their files with it, at their paths)
   const modules = node.modules?.length ? await (await import('../../core/rename-module.js')).projectModules({ readSources: async () => (srcs ||= await sources(name)) }, name) : [], listed = listedFiles(node, modules);
   // (what it is built from, for the build plan and its netlist models, #9827: its sources as they are now, the Library's too, #9572)
@@ -120,7 +121,7 @@ export async function implementOne({ name, p, paths, steps, push, signal, source
   if (ps?.constraints) files[c.path] += ps.constraints;
   const project = ps ? { ...plain, top: ps.top, files: [...plain.files, ...[...ps.extra, ps].map((f) => ({ path: f.file, lang: f.lang, role: 'design' }))] } : plain;
   const dir = nodeBuildDir(node.id);
-  push(`${node.id}: its module ${node.module} on ${node.board}${node.variant ? ` (${node.variant})` : ''}, its constraints ${c.path}${c.own ? '' : ' from its pins'}, built in ${dir}/.`);
+  push(`${node.id}: ${node.module ? `its module ${node.module}` : 'no module of its own'} on ${node.board}${node.variant ? ` (${node.variant})` : ''}, its constraints ${c.path}${c.own ? '' : node.module ? ' from its pins' : ' from its EMIO lines'}, built in ${dir}/.`);
   if (ps) push(ps.said);
   // (its build of before gone, its record with it: a failure leaves no bitstream, and no model said up to date)
   const b = buildOf(name), fold = folder();

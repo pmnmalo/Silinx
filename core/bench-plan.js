@@ -20,6 +20,7 @@ import { listedFiles, nodeBoard, nodeDevice, nodeRefusal } from './bench-fpga-pr
 import { bitstreamExtOf } from '../packages/silinx-fpga/src/parts.js';
 import { REACTIVE_KINDS, drawingKind } from './reactive-from.js';
 import { builtTopName } from './zynq-ps-map.js';
+import { psAlone } from './project-devices.js';
 
 /** The kinds of node the plan builds or programs; the others (a terminal, a circuit, a peripheral) are the simulation's. */
 export const PLAN_KINDS = ['fpga', 'mcu'];
@@ -92,7 +93,7 @@ function fpgaEntry(n, { files, hashes, records, exists, modules }) {
   const why = nodeRefusal(n);
   // (its family's bitstream: a .bit, the iCE40's .bin, the Gowin's .fs, the Cyclone V's .rbf, #9571; named by the top it is
   // built from: a Zynq's PL top's, <module>_zynq)
-  const image = n.module ? `build/nodes/${n.id}/build/${builtTopName(n)}${why ? '.bit' : bitstreamExtOf(nodeDevice(n))}` : null;
+  const image = n.module || psAlone(n) ? `build/nodes/${n.id}/build/${builtTopName(n)}${why ? '.bit' : bitstreamExtOf(nodeDevice(n))}` : null;
   // (a board programmed by its own USB, not over JTAG, #9909: an iCE40's, the OrangeCrab's)
   const way = nodeBoard(n)?.programmer?.tools?.openFPGALoader?.webusb, usb = USB_WAYS[way] ? { usb: way } : {};
   const e = { id: n.id, kind: 'fpga', board: n.board || null, build: 'silinx', image, programmer: 'jtag', ...usb, sources: why ? [] : fpgaBuildSources(files, n, modules) };

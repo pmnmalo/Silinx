@@ -26,6 +26,7 @@ import { uartPins } from './uart.js';
 import { engineOf } from './bench-contract.js';
 import { nodeKindOf } from './bench-kinds.js';
 import { emioPin, nodeEmio } from './zynq-ps-map.js';
+import { psAlone } from './project-devices.js';
 import { microbitBoard, microbitState, setMicrobitInput } from './bench-emu-microbit.js';
 
 // a netlist's top's ports: [{ name, dir, width }]
@@ -103,7 +104,7 @@ const EMU_BOARDS = {
   'mcu:rp2040': (n, { used }) => { const b = mcuBoard(n.board); return { id: n.id, kind: 'mcu', board: b, header: true, inputs: headerInputs(n, b, used), outputs: [...b.pins], led: b.id === 'pico' ? 'GP25' : null }; },
   fpga(n, { inputs, driven }) {
     // (its ports its netlist's, an event-driven node's its design's, #8051)
-    const ports = inputs.netlists[n.id] ? portsOf(inputs.netlists[n.id]).map(portOf) : inputs.designs?.[n.id] ? designPorts(inputs, n.id) : null;
+    const ports = inputs.netlists[n.id] ? portsOf(inputs.netlists[n.id]).map(portOf) : inputs.designs?.[n.id] ? designPorts(inputs, n.id) : psAlone(n) ? [] : null;   // (no module, #9657: its PS's lines alone)
     if (!n.board || !ports) return null;
     const r = resolveBoard(n.board, { variant: n.variant });
     if (!r) return null;
@@ -144,7 +145,7 @@ export function withBoards(inputs, boards) {
 /** The boards' outputs watched by the scheduler, and each FPGA board's switches and buttons at their resting level. */
 export function watchBoards(sim, boards) {
   for (const b of boards) {
-    sim.watch(b.id, b.outputs);
+    if (b.outputs.length || sim.nodes.has(b.id)) sim.watch(b.id, b.outputs);   // (a Zynq with no module: no node of its own, #9657)
     if (b.kind === 'fpga') for (const i of b.inputs) sim.nodes.get(i.node ?? b.id).setPin(i.pin, i.idle ?? (i.activeLow ? 1 : 0));
     if (b.emio?.leds.length) sim.watch(b.emio.node, b.emio.leds.map(x => x.pin));
     for (const p of b.rest ?? []) sim.nodes.get(b.id).setPin(p, 1);   // (a board's button pulled up, released: an STM32's)
@@ -220,7 +221,8 @@ function emioLeds(sim, b, t0, t1, shows) {
  *  serial port read every time (what its cycles recorded not left to pile up). */
 function fpgaShows(engine, b, t0, t1, prev = null, { more = false, vga = false } = {}) {
   const r = engine?.board;
-  if (!r) return { leds: [], digits: [] };
+  // (no engine: a Zynq with no module of its own, its PS's lines alone, #9657)
+  if (!r) return { leds: [], digits: [], ...(b.off ? { off: true } : {}) };
   const out = r.outputs(t0, t1, prev);
   // (its WS2812, #8368: the colour its data last latched, its data's faults in the run's messages)
   const rgb = r.ws2812?.();

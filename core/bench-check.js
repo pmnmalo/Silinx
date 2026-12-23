@@ -28,6 +28,7 @@ import { nodeStm32, nodeMsp430, mqttRefusal } from './bench-plan.js';
 import { psProblems, psOfBoard } from './zynq-ps.js';
 import { psMapProblems, psFnProblems, psEmioProblems } from './zynq-ps-map.js';
 import { chipNotRun } from './bench-fpga-project.js';
+import { psAlone } from './project-devices.js';
 import { relInNode } from './bench-layout.js';
 
 const node = id => ({ kind: 'node', id });
@@ -169,7 +170,7 @@ function checkInterface(n, f, at, { err, warn }) {
 // an FPGA node: its module, its board, its ports' pins
 function checkFpga(n, at, { modules, files, texts }, { err, warn }) {
   const ref = node(n.id);
-  if (!n.module) err(`${n.id}: an FPGA node with no module`, ref);
+  if (!n.module && !psAlone(n)) err(`${n.id}: an FPGA node with no module`, ref);   // (a Zynq's program on its EMIO lines needs none, #9657)
   // (a Zynq board's processing system: its program, its board's PS, #4686)
   for (const p of psProblems(n, files ?? null)) err(p, ref);
   // (its PS–PL register map, #4688)

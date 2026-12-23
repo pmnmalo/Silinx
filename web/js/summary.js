@@ -4,7 +4,7 @@ import { PRODUCT, VERSION_LABEL } from '/core/version.js';
 import { bitstreamExtOf, deviceFamily, deviceLabel } from '/packages/silinx-fpga/src/parts.js';
 import { designUtilization } from '/core/summary-utilization.js';
 import { familyProfile } from '/core/family-profile.js';
-import { builtTop } from '/core/project-devices.js';
+import { builtTop, psAlone, psTopName } from '/core/project-devices.js';
 import { toolOf } from './tool-descriptors.js';
 import { h } from './ui.js';
 import { S, app } from './app.js';
@@ -19,7 +19,7 @@ import { statusLine } from './status-line.js';
 // node's (core/bench-fpga-project.js nodeProject); null when the System shown has no such node
 function nodeView(id) {
   const s = shownSystem(), n = s?.system?.nodes.find(x => x.id === id && x.kind === 'fpga');
-  return n ? { ...nodeProject(S.project, n, nodeConstraintsPath(n)), system: s.file, psMap: n.psMap, psFn: n.psFn, psEmio: n.psEmio } : null;   // (the top it is built from, #9245)
+  return n ? { ...nodeProject(S.project, n, nodeConstraintsPath(n)), system: s.file, alone: psAlone(n), psMap: n.psMap, psFn: n.psFn, psEmio: n.psEmio } : null;   // (the top it is built from, #9245)
 }
 
 /** The Design Summary in `el`: the project's, or a System's FPGA node's (`node`, its id: its build folder's reports,
@@ -36,7 +36,7 @@ export function mountSummary(el, { node = null } = {}) {
   const draw = async (n) => {
     const pj = node ? nodeView(node) : S.project;
     if (!pj) return;
-    const built = builtTop(pj);
+    const built = pj.alone ? psTopName(node) : builtTop(pj);   // (a Zynq with no module of its own, #9657)
     let rep = null;
     try { rep = await api.reports(S.project.name, node); } catch { /* none */ }
     const base = node ? `build/nodes/${node}/build/` : 'build/';
@@ -60,7 +60,7 @@ export function mountSummary(el, { node = null } = {}) {
     // (its caption the Tasks interface's only, where the tables are cards side by side: their tops in line, #1409)
     page.append(h('table', { class: 'summary-table' }, h('caption', { class: 'summary-status' }, 'Project Status'),
       row(node ? 'Bench File:' : 'Project File:', node ? `${S.project.name}/${pj.system}` : `${pj.name}/silinx.json`, 'Parser Errors:', h('span', { class: errs ? 'status-bad' : 'status-good' }, errs ? `${errs} Errors` : 'No Errors')),
-      row('Module Name:', pj.top || '(not set)', 'Implementation State:', implState),
+      row('Module Name:', pj.top || (pj.alone ? built : '(not set)'), 'Implementation State:', implState),
       row('Target Device:', deviceLabel(pj.device), 'Warnings:', warns ? `${warns} Warnings` : 'No Warnings'),
       row('Board:', board ? board.name : 'None Specified', 'Test Benches:', String((pj.files || []).filter(f => f.role === 'sim').length)),
       row('Product Version:', `${PRODUCT} ${VERSION_LABEL} (${flowName})`, 'Constraints:', pj.constraints || '(none)'),
