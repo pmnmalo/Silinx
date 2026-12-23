@@ -14,7 +14,7 @@
 import { dspSteps } from './synth-dsp.js';
 
 /** ABC's script for a ROM's logic: without Yosys's usual fraig, scorr and dc2 (the microcode: 168 LUTs instead of 225). */
-export const ROM_ABC = '+strash;dch,-f;if;mfs2';
+const ROM_ABC = '+strash;dch,-f;if;mfs2';
 /** synth_xilinx's LUT costs of the 6-input-LUT families (a function of 7 or 8 inputs: LUT6s and MUXF7, MUXF8). */
 const LUTS6 = '2:2,3,6:5,10,20';
 /** The memories of the flat Verilog asked for as ROMs in LUTs: their names (synth-module.js's declarations, an escaped name's
