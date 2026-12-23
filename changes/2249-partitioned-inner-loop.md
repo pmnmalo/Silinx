@@ -1,0 +1,16 @@
+In short:
+
+- **Silinx HLS: a loop over partitioned arrays runs its inner loop at once, as Vitis HLS does.** A 16 x 16 matrix product with
+  `ARRAY_PARTITION` makes an element a cycle: AMD's two examples take 8,050 and 7,838 cycles, from 155,005 and 351,661
+  (Vitis HLS: 9,029 and 9,028). Their hardware is larger: 25 and 28 multipliers, from 13.
+
+In detail:
+
+- **An inner loop unrolled over a partitioned array's memories (#2249):** in a pipelined loop each access of an array partitioned
+  `cyclic`, `block` or `complete` is proved to be in one memory when it is made (`core/c-bank-proof.js`): the inner loop's counter has
+  its value in each iteration, and a block's index the range its accesses inside the array say. The loop is then a pipeline of
+  stages, each memory's port apart, and the loop pipelined automatically is the one around the inner loop when that gains. One
+  access not proved, and the loop is made as before. `DEPENDENCE variable=` of the array frees its memories. The hardware grows with the inner
+  loop's iterations, each its own multiplier: the two examples' functions have 25 and 28 multipliers, from 13, and 1,355 and 1,762
+  register bits, from 855 and 1,367. `#pragma HLS PIPELINE off` in the loop
+  around the inner one keeps the smaller.

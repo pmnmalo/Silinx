@@ -28,8 +28,8 @@ Not part of `npm test` (it needs the network once).
 <!-- results -->
 | Design | Language | C simulation | C synthesis | Co-simulation | Latency | Why not |
 |---|---|---|---|---|---|---|
-| array-array-partition-block-cyclic | C++ | pass | pass | pass | 155005 |  |
-| array-array-partition-complete | C++ | pass | pass | pass | 351661 |  |
+| array-array-partition-block-cyclic | C++ | pass | pass | pass | 8050 |  |
+| array-array-partition-complete | C++ | pass | pass | pass | 7838 |  |
 | dsp-fft-interface-array | C++ | pass | pass | pass | 26626 |  |
 | dsp-fft-interface-array-float-ssr2 | C++ | pass | pass | pass | 64002-64006 |  |
 | dsp-fft-interface-stream | C++ | pass | pass | pass | 26626 |  |
@@ -122,8 +122,8 @@ Vitis HLS (xilinx/vitis-hls:2025.2, xc7a35tcpg236-1) against Silinx HLS: the C s
 
 | Design | C simulation (Vitis / Silinx) | Co-simulation (Vitis / Silinx) | Ports | Latency (Vitis / Silinx) | Loops' II (Vitis / Silinx) |
 |---|---|---|---|---|---|
-| array-array-partition-block-cyclic | pass / pass | pass / pass | same | 801-1337 / 155005 | readA 1 / 1 |
-| array-array-partition-complete | pass / pass | pass / pass | same | - / 351661 | read_A 1 / 1 |
+| array-array-partition-block-cyclic | pass / pass | pass / pass | same | 801-1337 / 8050 | readA 1 / 1 |
+| array-array-partition-complete | pass / pass | pass / pass | same | - / 7838 | read_A 1 / 1 |
 | dsp-fft-interface-array | pass / pass | pass / pass | same | 3198 / 26626 | VITIS_LOOP_2444_1 1 / - |
 | dsp-fft-interface-array-float-ssr2 | pass / pass | skip / pass | - | - / 64002-64006 | - |
 | dsp-fft-interface-stream | pass / pass | pass / pass | same | 3198 / 26626 | VITIS_LOOP_2407_1 1 / - |

@@ -18,6 +18,7 @@ import { hdlName } from './c-graph.js';
 import { BOOL, typeOf } from './c-types.js';
 import { memMethods, MEM_MIN } from './c-mem.js';
 import { partitionMethods } from './c-partition.js';
+import { bankProofMethods } from './c-bank-proof.js';
 import { reshapeMethods } from './c-reshape.js';
 import { fifoMethods, fifoSuffix } from './c-fifo.js';
 import { wordMethods } from './c-agg-mem.js';
@@ -220,6 +221,9 @@ class SeqFlow extends Flow {
             // (as a true pipeline where it can be, #1962; a stream's accesses, as pipeMem makes them)
             // (a loop with a stream, or with no memory, as pipeMem or as one state when that fits the clock; else made again
             // as a pipeline of stages, its key in deep, #2182)
+            // (its partitioned arrays' accesses each of a memory known: a pipeline of stages, its inner loops unrolled, #2249)
+            const parted = bad ? null : this.bankPiped(s);
+            if (parted) { for (const l of this.bankInner.get(parted)) this.loopInfo(l).unroll = 'whole'; cur = this.pipeFull(parted, cur, mk, lp, info); continue; }
             const key = loopKey(s), deep = !!this.deep?.has(key), full = !bad && !this.pipeFullWhy(s);
             if (full && (deep || ((this.hasMem(s) || hasContinue(s.body)) && !this.hasFifo(s)))) { cur = this.pipeFull(s, cur, mk, lp, info); continue; }
             if (!bad && this.hasMem(s)) { cur = this.pipeMem(s, cur, mk, lp, info); if (full) info.deepKey = key; continue; }
@@ -314,7 +318,7 @@ class SeqFlow extends Flow {
       this.memArgs = new Set([...this.subArrays(body), ...this.bbArrays(body)]);   // (a blackbox's memory port too, #2339)
       this.makeRegisters(inl, decls);
       this.fnDeps = this.markDependences(body);
-      markAutoPipeline(body.items, { threshold: this.pipelineLoops, trip: (l) => this.tripOf(l), why: (l) => this.pipeWhy(l), autoWhy: (l) => this.pipeWhy(l) || (innerLoops(l.body).some((x) => this.hasMem(x)) ? 'a loop that accesses a memory is in it' : null), never: (l) => hasSub(l.body) });
+      markAutoPipeline(body.items, { threshold: this.pipelineLoops, trip: (l) => this.tripOf(l), why: (l) => this.pipeWhy(l), autoWhy: (l) => this.pipeWhy(l) || (innerLoops(l.body).some((x) => this.hasMem(x)) && !this.bankGain(l) ? 'a loop that accesses a memory is in it' : null), never: (l) => hasSub(l.body) });
       // (the function's own PIPELINE, #1962: its machine one pipeline, a new call every II cycles)
       const fp = body.items.find((x) => x.kind === 'pragma' && x.pragma.name === 'PIPELINE')?.pragma.args;
       if (fp && !fp.off) {
@@ -532,6 +536,7 @@ class SeqFlow extends Flow {
     if (this.hasBlackbox(s)) return 'it calls an RTL blackbox, a state that waits for the module';
     if (hasSub(s.body)) return 'it calls a sub-module: a call waits for it';
     if (!unrollable(s.body)) return 'a loop is in it whose count is not a constant: it cannot be unrolled';
+    if (this.bankPiped(s)) return null;
     // (a loop with a stream is made as pipeMem makes it first, a pipeline of stages only when that does not fit the clock, #2182)
     if ((this.hasMem(s) || hasContinue(s.body)) && !this.pipeFullWhy(s) && !this.hasFifo(s)) return this.pipeBodyWhy(s);
     return this.hasMem(s) ? this.pipeMemWhy(s) : hasContinue(s.body) ? "a 'continue' is in it" : s.kind === 'do' ? 'a do-while' : null;
@@ -772,4 +777,4 @@ class SeqFlow extends Flow {
     };
   }
 }
-Object.assign(SeqFlow.prototype, memMethods, partitionMethods, reshapeMethods, fifoMethods, wordMethods, pipelineMethods, pipelineSchedMethods, blackboxMethods, outFirstMethods, subMethods);
+Object.assign(SeqFlow.prototype, memMethods, partitionMethods, bankProofMethods, reshapeMethods, fifoMethods, wordMethods, pipelineMethods, pipelineSchedMethods, blackboxMethods, outFirstMethods, subMethods);
