@@ -88,8 +88,5 @@ export function literalType(value, { unsigned = false, long = false, decimal = t
 
 /** v (a BigInt) as a value of type t: truncated to its width, then read as signed or unsigned. */
 export function wrap(v, t) {
-  const m = (1n << BigInt(t.w)) - 1n;
-  let x = v & m;
-  if (t.s && t.w > 0 && (x >> BigInt(t.w - 1)) & 1n) x -= 1n << BigInt(t.w);
-  return x;
+  return t.s ? BigInt.asIntN(t.w, v) : BigInt.asUintN(t.w, v);
 }

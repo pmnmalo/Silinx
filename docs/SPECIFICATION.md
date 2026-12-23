@@ -3478,7 +3478,9 @@ chip's holds anything. No run of the interface uses it yet.
 In **Simulate and Try it** (#4689, part 5b; `core/bench-sim-zynq.js`), a Zynq FPGA device with a PS program has its PS
 as a device of the run of its own, `<id>_ps` (the plan's `ps`, `core/bench-build.js`). The interpreter cannot stop
 between two steps and go on later, so the program runs in a Worker of its own (`core/zynq-ps-engine.js`; the page's
-`web/js/zynq-ps-worker.js`, Device's `server/zynq-ps-worker.js`). It works in lockstep with the scheduler through the
+`web/js/zynq-ps-worker.js`, Device's `server/zynq-ps-worker.js`). It runs up to 100 µs ahead of the
+scheduler (#10198), waiting for it at each read of the PL (a register, an EMIO input), and what it did ahead is taken in the
+scheduler's own windows: the run, its times and its messages are those of one in lockstep. It works through the
 ESP32's shared buffer (`core/esp32-link.js`), so the run is deterministic, and needs the page cross-origin isolated, as
 an ESP32 does. The device's pins are:
 - `tx`: its UART's frames, 8N1 at the baud the program sets, on the PS UART's cable to its terminal;
