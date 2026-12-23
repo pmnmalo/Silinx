@@ -392,6 +392,12 @@ function instanceConns(cx, it, before) {
     const port = m?.ports.find(p => p.name === n);
     // (an expression given to an input: a signal of its own, of the port's width; VHDL-93 connects names only)
     let r = cx.measured(() => exprH(cx, c.expr));
+    // (a literal, an operation of constants: its value at the port's width, 2'sb10 with its sign above it, #10028)
+    const w = port?.type?.range && (r.t === 'lit' || r.t === 'int' && c.expr.op === 'binary') ? portWidth(port) : null;
+    if (w != null) {
+      const k = contextOf(ownType(cx, c.expr), w), v = k.w == null ? null : valueAt(cx.measured(() => exprH(cx, c.expr, k.w, k)), k);
+      if (v != null) r = { c: bitsOf(v, w), p: PREC.atom, t: 'lit', bits: BigInt.asUintN(w, v).toString(2).padStart(w, '0'), w };
+    }
     // (and a name whose VHDL type or width is not the port's: a port map converts nothing, #10025)
     const other = r.t !== 'lit' && r.t !== 'int' && port && !goesWith(r, port);
     if ((!r.name || r.made || other) && r.t !== 'lit' && r.t !== 'int') {
