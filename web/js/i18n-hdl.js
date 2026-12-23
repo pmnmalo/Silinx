@@ -10,7 +10,7 @@ const ACTUAL = { 'the result of an operator on a signal': 'o resultado de um ope
 const ofObject = (k) => ({ 'a string': 'de uma string', 'a queue': 'de uma fila', 'a dynamic array': 'de um array dinâmico', 'an associative array': 'de um array associativo', 'an array': 'de um array' }[k] ?? `de ${k}`);
 const of = (name) => (name === 'expression' ? 'da expressão' : `de '${name}'`);
 
-export const HDL_PT = {
+const HDL_PT = {
   // calls and conversions (elab-call.js)
   'cannot convert to boolean': 'não é possível converter para boolean',
   '$clog2 is not supported by XST (ISE 14.7); use a constant function instead': 'o $clog2 não é suportado pelo XST (ISE 14.7); use antes uma função constante',
@@ -49,7 +49,7 @@ export const HDL_PT = {
   'waveform recording limit reached; further changes are not recorded': 'limite de registo das formas de onda atingido; as mudanças seguintes não são registadas',
 };
 
-export const HDL_PT_PATTERNS = [
+const HDL_PT_PATTERNS = [
   // the limits (util.js)
   [/^expression nested more than (\d+) levels deep \(parentheses, calls, unary operators\)$/, 'expressão com mais de $1 níveis de encaixe (parênteses, chamadas, operadores unários)'],
   [/^statement nested more than (\d+) levels deep \(blocks, if, case, loops, generates\)$/, 'instrução com mais de $1 níveis de encaixe (blocos, if, case, ciclos, generates)'],
@@ -63,8 +63,8 @@ export const HDL_PT_PATTERNS = [
   [/^internal error elaborating '(.*?)': ([\s\S]*)$/, "erro interno ao elaborar '$1': $2"],
   [/^internal error: ([\s\S]*)$/, 'erro interno: $1'],
   // calls and conversions (elab-call.js)
-  [/^(\w+): missing (the \w+)$/, (m, f, w) => `${f}: falta ${MISSING[w] ?? w}`],
-  [/^(\w+): justified is right or left$/, '$1: justified é right ou left'],
+  [/^(\S+): missing (.+)$/, (m, f, w) => `${f}: falta ${MISSING[w] ?? w}`],
+  [/^(\S+): justified is right or left$/, '$1: justified é right ou left'],
   [/^textio procedure '(.*)' is not supported$/, "o procedimento '$1' do textio não é suportado"],
   [/^procedure '(.*)' \(textio\) is not supported$/, "o procedimento '$1' (textio) não é suportado"],
   [/^(\S*) requires a signal$/, '$1 precisa de um sinal'],
@@ -106,10 +106,10 @@ export const HDL_PT_PATTERNS = [
   [/^part-select (\[.*?\]) of '(.*)' in the opposite order of its range (\[.*\])$/, "seleção $1 de '$2' na ordem inversa à dos seus limites $3"],
   [/^aggregate has no element for index (.*)$/, 'o agregado não tem elemento para o índice $1'],
   [/^string aggregate: no value for character (.*)$/, 'agregado de uma string: nenhum valor para o carácter $1'],
-  [/^'(\w+) of a string is not supported \(use std_logic_vector\)$/, "'$1 de uma string não é suportado (use std_logic_vector)"],
+  [/^'(\S+) of a string is not supported \(use std_logic_vector\)$/, "'$1 de uma string não é suportado (use std_logic_vector)"],
   [/^'value of '(.*)' is not supported$/, "'value de '$1' não é suportado"],
-  [/^'(\w+) requires a whole signal$/, "'$1 precisa de um sinal inteiro, não de uma parte"],
-  [/^attribute '(\w+) is not supported$/, "o atributo '$1 não é suportado"],
+  [/^'(\S+) requires a whole signal$/, "'$1 precisa de um sinal inteiro, não de uma parte"],
+  [/^attribute '(\S+) is not supported$/, "o atributo '$1 não é suportado"],
   [/^'(.*)' indexed with (.*) indices$/, "'$1' indexado com $2 índices"],
   // instances (elab-instance.js)
   [/^instance hierarchy too deep at (.*) \(recursive instantiation\?\)$/, 'hierarquia de instâncias demasiado profunda em $1 (instanciação recursiva?)'],
@@ -146,13 +146,13 @@ export const HDL_PT_PATTERNS = [
   [/^delta cycle limit \((.*)\) exceeded at (.*): combinational loop\?$/, 'limite de ciclos delta ($1) excedido em $2: ciclo combinatório?'],
   [/^invalid assignment target (.+)$/, 'destino de atribuição $1 inválido'],
   [/^value (.*) out of range (.*) to (.*)$/, 'valor $1 fora dos limites $2 a $3'],
-  [/^index (.*) out of range (\S+ (?:to|downto) \S+)$/, 'índice $1 fora dos limites $2'],
+  [/^index (.*) out of range (\S+ \S+ \S+)$/, 'índice $1 fora dos limites $2'],
   [/^cannot assign signal '(.*)' in a constant expression$/, "não é possível atribuir um valor ao sinal '$1' numa expressão constante"],
   [/^writeline to '(.*)', a file opened for reading$/, "writeline para '$1', um ficheiro aberto para leitura"],
   [/^readline from '(.*)', a file opened for writing$/, "readline de '$1', um ficheiro aberto para escrita"],
   [/^readline: file '(.*)' not found in the project$/, "readline: ficheiro '$1' não encontrado no projeto"],
   [/^readline: no line left in '(.*)' \(check endfile\)$/, "readline: não há mais linhas em '$1' (verifique com endfile)"],
-  [/^(\w+): no value of the variable's type at the start of the line "(.*)"$/, '$1: nenhum valor do tipo da variável no início da linha "$2"'],
+  [/^(\S+): no value of the variable's type at the start of the line "(.*)"$/, '$1: nenhum valor do tipo da variável no início da linha "$2"'],
   [/^math_real function (.*) not supported$/, 'a função $1 do math_real não é suportada'],
   [/^recursion too deep in function (.*) \(more than (\d+|\w+) nested calls\)$/, 'recursão demasiado profunda na função $1 (mais de $2 chamadas encaixadas)'],
   [/^recursion too deep in function (.*)$/, 'recursão demasiado profunda na função $1'],
