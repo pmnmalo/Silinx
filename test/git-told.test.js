@@ -7,12 +7,12 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
-import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { createProjectWatcher } from '../server/project-watch.js';
 import { gitWrites } from '../server/git-told.js';
 import { scratchEnv, sleep } from './server-helpers.js';
+import { gitEnv } from './git-env.js';
 
 let scratch;
 before(async () => { scratch = await scratchEnv('silinx-git-told-'); });
@@ -21,7 +21,7 @@ after(() => fs.rm(scratch, { recursive: true, force: true }));
 // a project on main (a, b, keep, gone) and its branch ana (a changed, b deleted, c new), watched by two tabs
 async function setup(name, { repository = true } = {}) {
   const dir = path.join(process.env.SILINX_WORKSPACE, name), src = f => path.join(dir, 'src', f);
-  const sh = (...args) => execFileSync('git', args, { cwd: dir, stdio: 'pipe', env: { ...process.env, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: os.devNull } });
+  const sh = (...args) => execFileSync('git', args, { cwd: dir, stdio: 'pipe', env: gitEnv(scratch) });
   const commit = msg => { sh('add', '-A'); sh('-c', 'user.name=Ana', '-c', 'user.email=ana@example.com', 'commit', '--quiet', '-m', msg); };
   await fs.mkdir(path.join(dir, 'src'), { recursive: true });
   await fs.writeFile(path.join(dir, 'silinx.json'), JSON.stringify({ name }));

@@ -11,6 +11,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { createProjectWatcher, diffScans, BUILD_WATCHED } from '../server/project-watch.js';
 import { scratchEnv, startApp, sleep } from './server-helpers.js';
+import { gitEnv } from './git-env.js';
 
 let tmp;
 before(async () => { tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'silinx-watch-')); });
@@ -416,7 +417,7 @@ test('#9468 the server: git/switch and git/merge: the files they changed told to
   const scratch = await scratchEnv('silinx-watch-branch-');
   const app = await startApp();
   const ctl = new AbortController();
-  const sh = (...args) => execFileSync('git', args, { cwd: path.join(process.env.SILINX_WORKSPACE, 'Branches'), stdio: 'pipe', env: { ...process.env, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: os.devNull } });
+  const sh = (...args) => execFileSync('git', args, { cwd: path.join(process.env.SILINX_WORKSPACE, 'Branches'), stdio: 'pipe', env: gitEnv(scratch) });
   const commit = (msg) => { sh('add', '-A'); sh('-c', 'user.name=Ana', '-c', 'user.email=ana@example.com', 'commit', '--quiet', '-m', msg); };
   try {
     assert.equal((await app.call('POST', '/projects', { name: 'Branches' })).status, 200);
