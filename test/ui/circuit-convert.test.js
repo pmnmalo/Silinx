@@ -21,7 +21,7 @@ const lines = async (page, re) => (await page.consoleText()).split('\n').filter(
 uiTest('#3901 Convert to Schematic: a circuit\'s row and the project\'s, the schematic opened, a warning, a refusal, Portuguese', E, async (page) => {
   await makeProject(env, { name: 'CircConv', start: 'circuit', top: '', files: {
     'src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2),
-    'src/open.circ.json': JSON.stringify(wiredCircuit([P, U, S, { id: 'D1', type: 'led', label: 'y' }], ['P1.1 U1.14', 'P1.2 U1.7 D1.2', 'S1.1 U1.1', 'U1.3 D1.1'], { name: 'open' })),
+    'src/loose.circ.json': JSON.stringify(wiredCircuit([P, U, S, { id: 'D1', type: 'led', label: 'y' }], ['P1.1 U1.14', 'P1.2 U1.7 D1.2', 'S1.1 U1.1', 'U1.3 D1.1'], { name: 'loose' })),
     'src/dark.circ.json': JSON.stringify(wiredCircuit([P, U], ['P1.1 U1.14', 'P1.2 U1.7'], { name: 'dark' })) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircConv');
@@ -32,14 +32,14 @@ uiTest('#3901 Convert to Schematic: a circuit\'s row and the project\'s, the sch
   assert.deepEqual(await lines(page, /half_adder_sch/), ['Circuit \'src/half_adder.circ.json\' -> schematic src/half_adder_sch.sch.json (module \'half_adder_sch\', 2 palette symbols and 0 module symbols; not linked to the circuit).']);
   assert.doesNotMatch(await page.consoleText(), /WARNING|ERROR/);
   // a floating input: its warning
-  await convert(page, 'open');
-  await opened(page, 'src/open_sch.sch.json');
+  await convert(page, 'loose');
+  await opened(page, 'src/loose_sch.sch.json');
   assert.deepEqual(await lines(page, /WARNING/), ['WARNING: Convert to Schematic: the net of U1 pin 2 (1B) is floating: the schematic reads it high (VCC)']);
   // refused, in Portuguese: nothing written
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   const was = await files('CircConv');
   await convert(page, 'dark', 'Converter para Esquemático');
-  await page.waitFor(() => /ERROR: /.test(document.querySelector('#console-text, .console-text, #console')?.textContent || ''), [], { what: 'its error' });
+  await page.waitConsole(/ERROR: /);
   assert.deepEqual(await lines(page, /ERROR/), ['ERROR: Converter para Esquemático: o circuito \'dark\' não tem LED nem mostrador: um esquemático dele não teria saídas']);
   assert.deepEqual(await files('CircConv'), was);
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
