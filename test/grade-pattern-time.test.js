@@ -4,29 +4,13 @@
 // grader's own process (server/grade.js) is stopped as before, and its next test graded.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { Worker as Thread } from 'node:worker_threads';
-import { resolveObjectURL } from 'node:buffer';
 import { gradeTests, summarize } from '../core/grade.js';
 import { programExpected } from '../core/grade-program.js';
 import { textPattern } from '../core/grade-program-format.js';
 import { matchInWorker } from '../core/pattern-worker.js';
 import { gradeSubmission } from '../server/grade.js';
+import { PageWorker, counts } from './page-worker.mjs';
 
-// a browser's Worker on a thread of Node's: its script a Blob's, its messages' `data`
-let ended = 0, started = 0;
-class PageWorker {
-  constructor(url) {
-    started++;
-    this.thread = resolveObjectURL(url).text().then(src => {
-      const t = new Thread(`const { parentPort } = require('node:worker_threads'); const postMessage = m => parentPort.postMessage(m); let onmessage; parentPort.on('message', data => onmessage({ data })); ${src}`, { eval: true });
-      t.on('message', data => this.onmessage({ data }));
-      t.on('error', e => this.onerror(e));
-      return t;
-    });
-  }
-  postMessage(m) { this.thread.then(t => t.postMessage(m)); }
-  terminate() { ended++; this.thread.then(t => t.terminate()); }
-}
 const WORKER = globalThis.Worker;
 after(() => { globalThis.Worker = WORKER; });
 
@@ -60,7 +44,7 @@ test('#9764 Expected from the Reference: a pattern whose time is over fills noth
 test('#9764 the page\'s Worker: a match and none, its Worker ended; a pattern without end stopped at its time, the thread that asked free meanwhile; no Worker, in place', { timeout: 60000 }, async () => {
   globalThis.Worker = PageWorker;
   assert.deepEqual([await matchInWorker(/^a+!$/i, 'AAA!', 30000), await matchInWorker(/b/, 'aaa!', 30000)], [true, false]);
-  assert.deepEqual([started, ended], [2, 2]);
+  assert.deepEqual([counts.started, counts.ended], [2, 2]);
   let ticks = 0;
   const beat = setInterval(() => ticks++, 20);
   try {
@@ -68,7 +52,7 @@ test('#9764 the page\'s Worker: a match and none, its Worker ended; a pattern wi
     assert.deepEqual(said(await page(ex, sends(LETTERS), matchInWorker)), ['TLE', [], [], [LATE, ['AC']]]);
   } finally { clearInterval(beat); }
   assert.ok(ticks > 5, `${ticks} ticks`);
-  assert.deepEqual([started, ended], [4, 4]);
+  assert.deepEqual([counts.started, counts.ended], [4, 4]);
   globalThis.Worker = class { constructor() { throw new Error('refused'); } };
   assert.deepEqual([await matchInWorker(/a/, 'a', 1000), await matchInWorker(/b/, 'a', 1000)], [true, false]);
 });

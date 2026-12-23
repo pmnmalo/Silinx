@@ -96,13 +96,24 @@ async function runChecks(test, io) {
   return reasons.length ? { verdict: 'WA', messages: [...new Set(reasons)] } : { verdict: 'AC', messages: [] };
 }
 
+// a check's or a test bench's pattern tried for what is left of the test's time (a Worker's start is in it: 1 s at least),
+// an error `late` when it is over (#9856)
+function inTime(first, seconds) {
+  const deadline = performance.now() + seconds * 1000;
+  return async (re, texts) => {
+    const i = await first(re, texts, Math.max(1000, deadline - performance.now()));
+    if (i === null) throw Object.assign(new Error(`the test took more than ${seconds} s`), { late: true });
+    return i;
+  };
+}
+
 /** One test of a prepared design (prepareDesign): its { verdict, messages, detail? }. `project`: the submission's
  *  silinx.json (the check tests'). */
-async function runTest(ex, test, design, { files = new Map(), vectors = null, synthesize = null, yosys = null, project = {}, matches } = {}) {
-  const limits = limitsOf(ex, test);
+async function runTest(ex, test, design, { files = new Map(), vectors = null, synthesize = null, yosys = null, project = {}, matches, first } = {}) {
+  const limits = limitsOf(ex, test), timed = first && inTime(first, limits.seconds);
   if (test.kind === 'run') return (await import('./grade-program.js')).runProgram(ex, test, design, { ...limits, matches });
-  if (test.kind === 'testbench') return runTestbench(design.sources, test, { files, limits });
-  if (test.kind === 'check') return runChecks(test, submissionIo(project, files, design));
+  if (test.kind === 'testbench') return runTestbench(design.sources, test, { files, limits, first: timed });
+  if (test.kind === 'check') return runChecks(test, { ...submissionIo(project, files, design), ...(timed && { first: timed }) });
   if (test.kind === 'synthesis') return runSynthesis(ex, test, design, synthesize);
   if (test.kind === 'equivalence') return runEquivalence(ex, test, design, yosys);
   const vec = vectors || testVectors(ex, test);
@@ -121,9 +132,9 @@ const resultOf = (test, r) => ({ id: test.id, title: localize(test.title) || tes
  * A submission's tests from the `from`-th on (of those `visible` selects): onTest(k, result) after each (the worker
  * reports them one by one, so that a test past its time limit is that test's). `vectors`: a test's by its id (the
  * reference tests' expected rows, a vectors test's file); `prepared`: the design's prepareDesign, made already (prepareSubmission); `tools`:
- * the compilers of a program's exercise (#7894: core/device-program-build.js compileProgram's); `matches`: its texts' patterns tried (core/grade-program.js runProgram's). Returns { design: { verdict, messages, warnings }, tests }.
+ * the compilers of a program's exercise (#7894: core/device-program-build.js compileProgram's); `matches`: its texts' patterns tried (core/grade-program.js runProgram's), `first`: a check's and a test bench's (core/pattern-worker.js firstInWorker). Returns { design: { verdict, messages, warnings }, tests }.
  */
-export async function gradeTests(ex, submission, { visible = false, from = 0, vectors = {}, synthesize = null, yosys = null, tools = {}, matches, exerciseUnits, prepared = null, onTest = () => {}, onStart = () => {} } = {}) {
+export async function gradeTests(ex, submission, { visible = false, from = 0, vectors = {}, synthesize = null, yosys = null, tools = {}, matches, first, exerciseUnits, prepared = null, onTest = () => {}, onStart = () => {} } = {}) {
   const tests = testsOf(ex, { visible });
   const prep = prepared || await prepareSubmission(ex, submission, { exerciseUnits, tools });
   const design = { verdict: prep.verdict, messages: prep.messages, warnings: prep.warnings };
@@ -136,11 +147,11 @@ export async function gradeTests(ex, submission, { visible = false, from = 0, ve
     if (prep.verdict) r = { verdict: prep.verdict, messages: [] };
     else {
       const v = vectors[t.id];
-      try { r = await runTest(ex, t, prep, { files, synthesize, yosys, matches, project: submission.project || {}, vectors: v && (v.rows ? { ...v, problems: v.problems || [] } : testVectors(ex, t, { text: v.text })) }); }
+      try { r = await runTest(ex, t, prep, { files, synthesize, yosys, matches, first, project: submission.project || {}, vectors: v && (v.rows ? { ...v, problems: v.problems || [] } : testVectors(ex, t, { text: v.text })) }); }
       catch (e) {
         // (the grader's own failure, not the submission's: a Grading Error, with what failed: a refused read names its path)
         const why = `${e.message}${e.resource ? ` (${e.permission || 'access'} ${e.resource})` : ''}`;
-        r = t.kind === 'run' ? { verdict: 'GE', messages: [`the program could not be run: ${why}`] }
+        r = e.late ? { verdict: 'TLE', messages: [e.message] } : t.kind === 'run' ? { verdict: 'GE', messages: [`the program could not be run: ${why}`] }
           : t.kind === 'synthesis' || t.kind === 'equivalence' ? { verdict: 'GE', messages: [`the ${t.kind === 'synthesis' ? 'synthesis' : 'equivalence check'} could not run: ${why}`] } : { verdict: 'RE', messages: [`the simulation failed: ${why}`] };
       }
     }

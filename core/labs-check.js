@@ -5,6 +5,8 @@
 //   sources(sim) the HDL of the implementation view (false) or the simulation view (true): [{ path, lang, text, role }]
 //   reports(process) the last run's build/reports.json (null: none) and whether it is still the sources' (each backend
 //                knows it its own way: the page by its processes' marks, the server by the files' times): { reports, current }
+//   first(re, texts) (optional) the index of the first text a pattern's regular expression matches, -1 for none: the page's
+//                grading, which tries it in a Worker (core/grade.js, #9856); without it, tried in place
 // The HDL is compiled, elaborated and checked as Check Syntax does (core/compile.js, core/lint.js designChecks), and a
 // test bench run as Simulate does (core/simulator.js). A pattern is a text (found in the message, case ignored) or
 // "/regex/flags". Isomorphic.
@@ -43,11 +45,14 @@ export function pattern(p) {
 }
 const patternProblems = (name, v) => (!list(v) ? [`"${name}": a list of patterns`] : (v || []).filter(p => !pattern(p)).map(p => `"${name}": '${p}' is not a regular expression`));
 
+// the index of the first of `texts` the pattern `p` matches, -1 for none (a regular expression by `io.first`, where it is given)
+const firstOf = (p, texts, io) => (io?.first && p instanceof RegExp && texts.length ? io.first(p, texts) : texts.findIndex(t => p.test(t)));
+
 /** Matches each of `found` (texts) to one pattern of `want`: the reasons they differ ([] when they are the same). */
-export function exactly(found, want, what) {
+export async function exactly(found, want, what, io) {
   const pats = want.map(pattern), left = [...found], out = [];
   for (const [k, p] of pats.entries()) {
-    const i = left.findIndex(t => p.test(t));
+    const i = await firstOf(p, left, io);
     if (i < 0) out.push(`no ${what} like '${want[k]}'`);
     else left.splice(i, 1);
   }
@@ -157,7 +162,9 @@ export const CHECKS = {
       const at = await labFile(io, c.path);
       if (!at) return [`the project has no file ${c.path}`];
       const text = c.contains?.length ? await io.read(at) : '';
-      return (c.contains || []).filter(p => !pattern(p).test(text)).map(p => `${c.path} has nothing like '${p}'`);
+      const out = [];
+      for (const p of c.contains || []) if (await firstOf(pattern(p), [text], io) < 0) out.push(`${c.path} has nothing like '${p}'`);
+      return out;
     },
   },
   // a module of the design with these ports (each { name, dir: in | out | inout, width }); only: and no other
@@ -190,7 +197,7 @@ export const CHECKS = {
       if (v.missing) return [v.missing];
       const errs = errorsOf(v.diags);
       if (errs.length || !v.design) return [`Check Syntax of ${v.top} fails: ${errs.length ? errs.slice(0, 3).map(where).join('; ') : `no module ${v.top}`}`];
-      return exactly(v.diags.filter(d => d.severity === 'warning').map(where), c.warnings || [], 'warning of Check Syntax');
+      return exactly(v.diags.filter(d => d.severity === 'warning').map(where), c.warnings || [], 'warning of Check Syntax', io);
     },
   },
   // the test bench (or top) simulated for time_ns: each { signal, at_ns, value } has that value then; messages: lines
@@ -221,7 +228,7 @@ export const CHECKS = {
         if (have !== want) out.push(`${x.signal} is ${have ?? 'not set'} at ${x.at_ns} ns, not ${want}`);
       }
       const lines = log.map(e => e.text);
-      for (const p of c.messages || []) if (!lines.some(t => pattern(p).test(t))) out.push(`the simulation printed nothing like '${p}'`);
+      for (const p of c.messages || []) if (await firstOf(pattern(p), lines, io) < 0) out.push(`the simulation printed nothing like '${p}'`);
       if (!c.errors) for (const e of log.filter(e => e.kind === 'error' || e.kind === 'failure').slice(0, 3)) out.push(`the simulation reported an error at ${e.time / 1000} ns: ${e.text}`);
       return out;
     },
@@ -239,7 +246,7 @@ export const CHECKS = {
       const diags = await DRAWINGS.find(k => k.re.test(c.path)).check(m, io, at);
       const errs = diags.filter(d => d.severity === 'error');
       if (errs.length) return errs.slice(0, 3).map(d => `${c.path}: ${d.message}`);
-      return exactly(diags.filter(d => d.severity === 'warning').map(d => d.message), c.warnings || [], `warning of ${c.path}`);
+      return exactly(diags.filter(d => d.severity === 'warning').map(d => d.message), c.warnings || [], `warning of ${c.path}`, io);
     },
   },
   // the project's constraints put each { port, loc } on that pin (port: a scalar, or a bus's bit, led<3>)

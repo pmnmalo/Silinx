@@ -14,6 +14,7 @@
 // - a program's exercise (#7894, the shipped lamp-arduino's): made by New Exercise, its board in place of the ports, its
 //   run test's lines edited, graded in the page, right and wrong; in Portuguese;
 // - a run test's regular expression that backtracks without end (#9764): Time Limit Exceeded, the page answering;
+//   a check test's and a test bench's end message too (#9856);
 // - the class's results (#3864): a grades.json opened from the Files and by Class Results…, its tables, a student's
 //   report in the console, Export CSV; in Portuguese.
 import { before, after } from 'node:test';
@@ -436,6 +437,27 @@ uiTest('#9764 a run test\'s regular expression that backtracks without end: Time
   await page.waitFor((n) => /Process "Run Visible Tests" (completed|failed)/.test(window.__console().slice(n)), [from], { what: 'the tests run', timeout: 60000 });
   const [text, ticks] = await page.eval((n) => { clearInterval(window.__beat); return [window.__console().slice(n), window.__ticks]; }, from);
   assert.match(text, /lampre: 10 \/ 20 points \(Time Limit Exceeded\), the visible tests\n {2}- slow: TLE Time Limit Exceeded, 0 \/ 10\n {6}the test took more than 5 s\n {2}\+ next: AC Accepted, 10 \/ 10\n/);
+  assert.doesNotMatch(text, /WARNING|ERROR/);
+  assert.ok(ticks > 10, `${ticks} ticks of the page's timer`);
+});
+
+uiTest('#9856 a check test\'s pattern and a test bench\'s end message that backtrack without end: Time Limit Exceeded each, the page answering meanwhile, the next test graded', E, async (page) => {
+  const line = `${'a'.repeat(40)}!`;
+  await makeProject(env, { name: 'patw', board: 'basys2', top: 'm', files: { 'basys2/src/m.v': `// ${line}\nmodule m(input a, output y);\nassign y = a;\nendmodule\n` } });
+  const tb = `module tb;\nreg a = 0; wire y;\nm u(.a(a), .y(y));\ninitial begin #10 $display("${line}"); $finish; end\nendmodule\n`;
+  const test = (id, more) => ({ id, visible: true, points: 10, limits: { seconds: 3 }, ...more });
+  const bench = { kind: 'testbench', top: 'tb', files: [{ path: 'tb.v', text: tb }] };
+  await writeWs(env, 'patw', 'm.exercise.json', JSON.stringify({ silinxExercise: 1, id: 'patw', title: 'M', top: 'm', ports: [{ name: 'a', dir: 'in', width: 1 }, { name: 'y', dir: 'out', width: 1 }], tests: [
+    test('file', { kind: 'check', checks: [{ check: 'file', path: 'basys2/src/m.v', contains: ['/ (a+)+$/'] }] }), test('end', { ...bench, done: '/^(a+)+$/' }), test('next', { ...bench, done: '/a!$/' })] }));
+  await page.openProject('patw');
+  await page.menu('Project', 'Exercise…');
+  await page.waitFor((d) => document.querySelector(d)?.dataset.ready === '1', [D], { what: 'the exercise' });
+  const from = await page.eval(() => window.__console().length);
+  await page.eval(() => { window.__ticks = 0; window.__beat = setInterval(() => window.__ticks++, 50); });
+  await page.click(`${D} .ex-bar .asm-btn`, { text: 'Run Visible Tests' });
+  await page.waitFor((n) => /Process "Run Visible Tests" (completed|failed)/.test(window.__console().slice(n)), [from], { what: 'the tests run', timeout: 60000 });
+  const [text, ticks] = await page.eval((n) => { clearInterval(window.__beat); return [window.__console().slice(n), window.__ticks]; }, from);
+  assert.match(text, /patw: 10 \/ 30 points \(Time Limit Exceeded\), the visible tests\n {2}- file: TLE Time Limit Exceeded, 0 \/ 10\n {6}the test took more than 3 s\n {2}- end: TLE Time Limit Exceeded, 0 \/ 10\n {6}the test took more than 3 s\n {2}\+ next: AC Accepted, 10 \/ 10\n/);
   assert.doesNotMatch(text, /WARNING|ERROR/);
   assert.ok(ticks > 10, `${ticks} ticks of the page's timer`);
 });

@@ -121,15 +121,15 @@ test('the progress: a try recorded (done, or counted), the step a lab is at, the
   assert.equal(PROGRESS_FILE, 'labs/progress.json');
 });
 
-test('patterns: a text found in a message (case ignored) or /regex/; exactly these messages', () => {
+test('patterns: a text found in a message (case ignored) or /regex/; exactly these messages', async () => {
   assert.ok(pattern('finished ok').test('Simulation finished OK'));
   assert.ok(!pattern('/^finished/').test('Simulation finished'));
   assert.ok(pattern('/LOC\\s*=\\s*"P7"/i').test('net "even" loc = "P7";'));
   assert.equal(pattern('/(/'), null);
-  assert.deepEqual(exactly(['a1', 'b2'], ['a', '/b\\d/'], 'warning'), []);
-  assert.deepEqual(exactly(['a1', 'a2'], ['a'], 'warning'), ['another warning: a2']);
-  assert.deepEqual(exactly(['a1'], [], 'warning'), ['a warning: a1']);
-  assert.deepEqual(exactly([], ['x'], 'warning'), ['no warning like \'x\'']);
+  assert.deepEqual(await exactly(['a1', 'b2'], ['a', '/b\\d/'], 'warning'), []);
+  assert.deepEqual(await exactly(['a1', 'a2'], ['a'], 'warning'), ['another warning: a2']);
+  assert.deepEqual(await exactly(['a1'], [], 'warning'), ['a warning: a1']);
+  assert.deepEqual(await exactly([], ['x'], 'warning'), ['no warning like \'x\'']);
 });
 
 test('the expected value of a signal: bits, a hexadecimal, a number (to its width), as VHDL writes them', () => {
