@@ -155,10 +155,12 @@ An architecture's row has the rest that its boards share: the buses an interface
 USB serial port, their Board Type in New Project, and what the bench says one with no firmware lacks. What differs from
 one board to another is the board's own (`core/boards-mcu.js` MCU_BOARDS).
 
-A board is described once, whatever its class (#5496; `core/board-description.js`): its name, its class, its clocks and
-its pins, each with its I/O standard and its level: a pin's own standard, else that of what it is wired to on the board. A
+A board is described once, whatever its class (#5496; `core/board-description.js`): its name, its class, its connectors, its
+clocks and its pins, each with its I/O standard and its level: a pin's own standard, else that of what it is wired to on the board. A
 pin whose standard the board's description does not give, or whose voltage is not known, has no level: none is guessed, and
-the check compares nothing with it. The bench's check reads a board's pins there.
+the check compares nothing with it. The bench's check reads a board's pins there. Its connectors are its drawing's
+(`core/circuit-boards.js`), named and numbered as its documents have them, each saying whether it is wired as a Pmod; one
+with no name (an Uno's headers) is not listed, one whose numbering no source gives has none.
 
 Every family and architecture, with the boards Silinx has of it, the languages its folder takes (the first its default),
 what builds its image and what programs it. A chip with a row of its own in its architecture's (the ESP32-C3, #9232)
