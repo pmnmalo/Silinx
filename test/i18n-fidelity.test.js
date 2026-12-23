@@ -42,9 +42,9 @@ test('#5499 every engine\'s notes: well made, in Portuguese, each the notes of a
   for (const [name, notes] of Object.entries(LISTS)) {
     assert.ok(notes, `${FILE[name]}: export ${name}`);
     assert.equal(fidelityProblem(notes), null, `${FILE[name]}: ${name}`);
-    // (an ESP32-C3's and a PIC16F877A's instruction set engines: no board of a bench runs on them yet; a device outside
-    // the simulation: a real board has no note)
-    if (!/^(ESP32C3|PIC16|EXTERNAL)_/.test(name)) assert.ok(ofKinds.has(notes), `${FILE[name]}: ${name}: give it to its kind of device in core/bench-kinds.js`);
+    // (a PIC16F877A's instruction set engine: no board of a bench runs on it yet; a device outside the simulation: a real
+    // board has no note)
+    if (!/^(PIC16|EXTERNAL)_/.test(name)) assert.ok(ofKinds.has(notes), `${FILE[name]}: ${name}: give it to its kind of device in core/bench-kinds.js`);
     for (const { text } of notes) {
       const pt = t(text);
       if (pt === text) wrong.push(`no Portuguese: add this text of ${FILE[name]} (${name}) to NOTES in web/js/i18n-fidelity.js: ${JSON.stringify(text)}`);

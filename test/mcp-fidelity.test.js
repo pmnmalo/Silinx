@@ -7,6 +7,8 @@ import fs from 'node:fs';
 import { scratchEnv } from './server-helpers.js';
 import { AVR_FIDELITY } from '../core/bench-sim-avr.js';
 import { RP2040_FIDELITY, CIRCUITPYTHON_FIDELITY } from '../core/bench-sim-rp2040.js';
+import { ESP32_FIDELITY } from '../core/bench-sim-esp32.js';
+import { ESP32C3_FIDELITY } from '../core/bench-sim-esp32c3.js';
 import { RP2040_C_FIDELITY } from '../core/bench-sim-rp2040-c.js';
 import { PS_BOARD_FIDELITY } from '../core/bench-kinds.js';
 import { intelHex, echoProgram } from './avr-asm.mjs';
@@ -50,6 +52,11 @@ test('#5499 part_info: a device\'s simulation notes whole, an engine at a time; 
   const pico = await ok('part_info', { type: 'pico' });
   assert.deepEqual(pico.data.simulation, [{ name: 'MicroPython', notes: RP2040_FIDELITY }, { name: 'CircuitPython', notes: CIRCUITPYTHON_FIDELITY }, { name: 'C', notes: RP2040_C_FIDELITY }]);
   assert.ok(pico.text.split('\n').includes('  CircuitPython:'));
+  // (#9232: an ESP32-C3's C too; the ESP32's MicroPython alone, unnamed)
+  const c3 = await ok('part_info', { type: 'esp32-c3-devkitm' });
+  assert.deepEqual(c3.data.simulation, [{ name: 'MicroPython', notes: ESP32_FIDELITY }, { name: 'C', notes: ESP32C3_FIDELITY }]);
+  assert.ok(c3.text.split('\n').includes('  C:'));
+  assert.deepEqual((await ok('part_info', { type: 'esp32-devkitc' })).data.simulation, [{ name: null, notes: ESP32_FIDELITY }]);
   assert.deepEqual((await ok('part_info', { type: 'fpga-zybo-z7' })).data.simulation.map((f) => f.name), ['Compiled engine', 'Event-driven engine', 'Its processing system (PS)', 'The board']);
   // (the PYNQ-Z1's own parts, #4692)
   const pynq = await ok('part_info', { type: 'fpga-pynq-z1' });

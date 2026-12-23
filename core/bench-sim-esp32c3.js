@@ -30,7 +30,7 @@ export const ESP32C3_FIDELITY = [
   { kind: 'approximates', text: 'the instructions\' cycles: Espressif gives none; one each, 3 for a jump or a taken branch, 33 for a division, no cache and no flash wait states' },
   { kind: 'approximates', text: 'the clocks: they change at once, the RC oscillators at their nominal frequencies' },
   { kind: 'omits', text: 'the chip\'s ROM and its boot, the flash (a program is in the SRAM), the memory protection' },
-  { kind: 'omits', text: 'the timer groups\' timers, the LED PWM, SPI, I²C, the ADC, RMT, the DMA, the USB serial port, Wi-Fi and Bluetooth: each said when a program uses it (its registers read 0)' },
+  { kind: 'omits', text: 'the timer groups\' timers, the LED PWM, SPI, I²C, the ADC, RMT, the DMA, the chip\'s own USB serial port (USB Serial/JTAG), Wi-Fi and Bluetooth: each said when a program uses it (its registers read 0)' },
 ];
 
 /** The ESP32-C3 as an engine with the contract's run of its own (wrapped by esp32c3Contract). */

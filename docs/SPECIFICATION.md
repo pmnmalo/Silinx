@@ -753,8 +753,8 @@ An ESP32 DevKitC (`board: 'esp32-devkitc'`, #5495, `core/bench-sim-esp32.js`) is
     state its inputs replayed, its fidelity notes `ESP32C3_FIDELITY`. A crash (an illegal instruction, an access fault)
     is an error in the run's messages; what is not modelled, a warning, said once.
   - **Not modelled:** the ROM and the flash (a program is in the SRAM), the timer groups' timers, the LED PWM, SPI, I²C, the
-    ADC, RMT, the DMA, the USB serial port, Wi-Fi and Bluetooth: their registers read 0. Nothing was compared with a real
-    board.
+    ADC, RMT, the DMA, the chip's own USB serial port (USB Serial/JTAG), Wi-Fi and Bluetooth: their registers read 0.
+    Nothing was compared with a real board.
   - **The program's files** (`core/esp32c3-compile.js`, `core/esp32c3-header.js`), written by Silinx: `esp32c3.h` (the registers, by the manual's names),
     `silinx.h` (or `pico.h`, the same) and `silinx.c` (the Pico's names where they fit, with its arguments and behaviour: the GPIOs, `sleep_ms`, `time_us_64`, the UARTs,
     `stdio_init_all`, `printf` on UART0, GPIO21 and GPIO20, at 115200 baud; `gpio_set_function` for a plain pin and for
@@ -1297,7 +1297,8 @@ a device of the bench yet.
   missing from the GPL source.
 - **Fidelity** is said per device (#5499): what its engine models, approximates and leaves out. One source: the engine's
   own notes, its `…_FIDELITY` list, by kind of device in `core/bench-kinds.js` (`fidelity`: one list an engine, a Pico's
-  MicroPython, CircuitPython and C apart). They reach the user in three places:
+  MicroPython, CircuitPython and C apart, an ESP32-C3's MicroPython and C; an ESP32 and an ESP32-S3 have MicroPython's
+  alone). They reach the user in three places:
   - **short, when the bench runs:** Simulate Bench, Simulate Node and Try it say in the console what is not simulated, one
     line for the devices that share an engine (`uno, nano: not simulated: …`), once a project while the page is open, not
     at every run (`core/bench-fidelity.js`); the MCP's `check_drawing` of a bench, `simulate` and `try_it` say the same

@@ -19,6 +19,7 @@ import { askBenchTest } from '../core/grade-bench-ask.js';
 import { yosysNode } from '../packages/silinx-fpga/src/node.js';
 import { starterHasHdl, starterProject, starterText, templateFiles } from '../core/grade-package.js';
 import { keptFolders } from '../core/classroom-template.js';
+import { starterFiles } from '../core/processor-board.js';
 import { readSubmission, gradeSubmission, expectedOf } from '../server/grade.js';
 import { PageWorker } from './page-worker.mjs';
 
@@ -252,4 +253,18 @@ test('#7894 a bench\'s Classroom template: its files, its README\'s devices and 
   assert.match(given.files.get('README.md'), /each with its folder in the project, already wired\./);
   assert.deepEqual(keptFolders(given.ex), []);
   assert.doesNotMatch(given.files.get('.github/workflows/silinx-grade.yml'), /actions\/cache/);
+});
+
+test('#9232 #7894 a bench with an ESP32-C3 in C: its starter built with no warning, never Accepted; a program of its own right; clang for the RISC-V kept between the pushes', { timeout: 180000 }, async () => {
+  const c = circuit();
+  c.parts = [{ id: 'M1', type: 'esp32-c3-devkitm', x: 0, y: 0, label: 'c3', firmware: 'c3/build/c3.hex', lang: 'c' }, { ...c.parts[1], interfaces: [] }];
+  c.cables = [];
+  const at = (at_ms, value) => ({ node: 'c3', pin: 'GPIO2', value, at_ms });
+  const ex = exercise([run('r', { ms: 800, expect: [at(250, 1), at(750, 0)] })], { allow: { languages: ['vhdl', 'c'] } }, { circuit: c }), files = starterProject(ex);
+  assert.deepEqual([...files.keys()], ['silinx.json', 'bench.circ.json', 'c3/main.c', 'fpga/uart.vhd', 'fpga/uart.ucf']);
+  assert.deepEqual(keptFolders(ex), ['clang-riscv']);
+  const sub = { name: 's', project: JSON.parse(files.get('silinx.json')), files };
+  assert.deepEqual(await graded(ex, sub), ['WA', [], [], [['WA', 'at 250 ms: c3.GPIO2 is z, expected 1']]]);
+  const blink = starterFiles('esp32-c3-devkitm', 'c3', null, 'c').files.find(f => /main\.c$/.test(f.path));
+  assert.deepEqual(await graded(ex, but({ 'c3/main.c': blink.text }, sub)), ['AC', [], [], [['AC']]]);
 });

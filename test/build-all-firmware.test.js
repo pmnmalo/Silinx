@@ -1,7 +1,7 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // Build All on the local server compiles for real (#7899): startSystemBuild (server/bench-build-all.js) of an Arduino's
 // sketch by Silinx's avr-gcc, a PIC24's C by its XC16, an MSP430's by msp430-elf-gcc, a Raspberry Pi Pico's and an STM32's
-// by clang-arm, and a micro:bit's .hex, each project not trusted: in WebAssembly, no compiler of this computer run. The
+// by clang-arm, an ESP32-C3's by clang-riscv (#9232), and a micro:bit's .hex, each project not trusted: in WebAssembly, no compiler of this computer run. The
 // compiler is the plan's build's (FIRMWARE_BUILDS): its own line in the job, its .hex and its record, no warning; built
 // again, up to date. (arduino-cli's stand-in and the assemblers: test/system-build-all.test.js, test/system-pic24-asm.
 // test.js.) The toolchains are kept in folders the tests share.
@@ -39,6 +39,7 @@ const KINDS = [
   { board: 'explorer-1632', build: 'xc16', by: `pic: its program (1 C and assembly file(s) of pic/) for the PIC24FJ1024GB610 (Explorer 16/32), by ${XC16_OPEN_NAME}, -O1 (XC16's free licence: -O0 to -O2), in build/nodes/pic/firmware/.` },
   { board: 'msp-exp430g2et', build: 'msp430', by: `g2et: its program (1 C and assembly file(s) of g2et/) for the MSP430G2553 (MSP-EXP430G2ET), by Silinx's msp430-elf-gcc 9.3.1 (TI's MSP430 toolchain in WebAssembly, @silinx/msp430-gcc ${MSP430_GCC.version}).` },
   { board: 'pico', lang: 'c', build: 'rp2040', by: `pico: its program (1 C and assembly file(s) of pico/) for the RP2040 (Raspberry Pi Pico), ${WASM}` },
+  { board: 'esp32-c3-devkitm', lang: 'c', build: 'esp32c3', by: `esp32c3: its program (1 C and assembly file(s) of esp32c3/) for the ESP32-C3 (ESP32-C3-DevKitM-1), ${WASM}` },
   { board: 'nucleo-f401re', build: 'stm32', by: `nucleo: its program (1 C and assembly file(s) of nucleo/) for the STM32F401RE (Nucleo-F401RE), ${WASM}` },
   { board: 'microbit-v2', build: 'microbit-hex', by: 'microbit: its MicroPython program (1 file(s) of microbit/) for the BBC micro:bit v2, checked by MicroPython\'s compiler (a Python program is not compiled: the board runs it as it is).' },
 ];
