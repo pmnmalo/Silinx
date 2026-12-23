@@ -70,23 +70,17 @@ const PS_FIDELITY = [
   { kind: 'omits', text: 'the ARM instructions, the caches and the DDR, interrupts, the UART\'s receiver, the PS\'s other peripherals (an access to one stops the run, said)' },
 ];
 
-export class ZynqPsNode {
-  /** How far ahead of the scheduler the engine runs (ps; 0: not at all, the same run). */
-  static ahead = 100e6;
-
-  /** id: the node's (`<fpga id>_ps`, its Worker made by prepareZynqPs); ps: the board's PS (nodePs); program: { name, data } (a .c);
+/** A PS's pins and registers, whatever runs its program: engineTo(t), a subclass's, runs it to t (ps), gives what it did to
+ *  took(), and returns why it could not (an Error), or null. */
+class PsNode {
+  /** id: the node's (`<fpga id>_ps`); ps: the board's PS (nodePs); fidelity: its engine's notes;
    *  pl: its PS–PL registers, { regs: the map's registers, fclkHz } (core/bench-ps-pl.js), or null, `fn` its
    *  program's function in the PL's { name, base, regs, node: its hardware's CompiledNode }; emio: its GPIO's lines
    *  over EMIO on its board's pins, [{ line, dir }]. */
-  constructor({ id, ps, program, pl = null, emio = [] }) {
-    const w = workers.get(id);
-    if (!w) throw new Error(`${id}: its PS's engine not started (prepareZynqPs first)`);
-    workers.delete(id);
+  constructor({ id, ps, pl = null, emio = [], fidelity }) {
     this.id = id;
-    this.worker = w;
-    this.link = hostLink(w.sab, { engine: 'its PS\'s C interpreter' });
     this.ps = ps;
-    this.fidelity = PS_FIDELITY;
+    this.fidelity = fidelity;
     this.leds = (ps.gpio ?? []).filter((g) => g.dir === 'out');
     // (the slave's registers: the written ones' pins out, a strobe's <name>_wr; the ro ones' in)
     this.pl = pl;
@@ -112,13 +106,9 @@ export class ZynqPsNode {
     this.bits = [];              // (the TX frames' bits not yet reached: { t, value })
     this.changes = [];           // (the LEDs' changes not yet reached: { pin, t, value })
     this.rx = 1;
-    this.program = { source: String(program?.data ?? ''), file: String(program?.name ?? 'main.c') };
     this.started = false;
-    this.engineAt = 0;           // (the engine's time; what it did up to it and not taken yet; the read it waits at)
-    this.segs = [];
-    this.reading = null;
+    this.engineAt = 0;           // (the engine's time)
     this.ended = false;
-    if (!/\.c$/i.test(this.program.file)) { this.finished = 'error'; this.log.push({ kind: 'error', time: 0, text: `its program ${program?.name ?? '(none)'} is not a .c` }); }
   }
 
   value(name) {
@@ -233,32 +223,11 @@ export class ZynqPsNode {
     if (t < this.now) throw new Error(`the node is at ${this.now} ps, not back at ${t}`);
     while (this.queue.length && this.queue[0].t <= t) { const e = this.queue.shift(); this.now = e.t; e.fn(this); }
     if (!this.finished && !this.ended) {
-      let cmd = this.started ? {} : { program: this.program, ps: this.ps, pl: !!this.pl, emio: this.emio.size > 0 };
       // (its registers' reset values on their pins from 0)
       if (!this.started) for (const [name, v] of this.regVal) { const r = this.pl.regs.find((x) => x.name === name); sigPins(name, r.width).forEach((p, i) => { if ((v >> BigInt(i)) & 1n) this.changes.push({ pin: p, t: 0, value: 1 }); }); }
-      const first = !this.started;
+      const why = this.engineTo(t);
       this.started = true;
-      for (let ask = first, got = []; ;) {
-        if (ask) {
-          let r;
-          try { r = this.link.command(t + ZynqPsNode.ahead, { ...cmd, need: t }); } catch (e) { return this.failed(t, e); }
-          this.engineAt = r.vt;
-          this.segs = r.out.segs;
-          this.reading = r.out.read ?? null;
-          cmd = {};
-        }
-        // (the pieces of this window: those the engine, run to t alone, would have come to)
-        while (this.segs.length && this.segs[0].since < t) got.push(this.segs.shift());
-        const end = got.at(-1)?.end, q = !this.segs.length && !end && this.reading?.since < t ? this.reading : null;
-        ask = !!q || (!end && !this.segs.length && !this.reading && this.engineAt < t);
-        if (ask && !q) continue;
-        this.took(got, t);
-        if (!q) break;
-        // (a read of the PL's registers or inputs: answered, the run to t going on)
-        got = [];
-        this.reading = null;
-        cmd = { value: q.emio != null ? this.emioRead(q.emio, q.t) : this.plRead(q.off, q.t) };
-      }
+      if (why) return this.failed(t, why);
       this.changes.sort((a, b) => a.t - b.t);
     }
     this.now = t;
@@ -274,6 +243,53 @@ export class ZynqPsNode {
   waitedFor() { return this.ended || this.finished ? null : this.fn?.waitedFor() ?? null; }
 
   messages() { return this.log.slice(this.logN, (this.logN = this.log.length)); }
+
+  dispose() {}
+}
+
+export class ZynqPsNode extends PsNode {
+  /** How far ahead of the scheduler the engine runs (ps; 0: not at all, the same run). */
+  static ahead = 100e6;
+
+  /** PsNode's; id: its Worker made by prepareZynqPs; program: { name, data } (a .c). */
+  constructor({ program, ...o }) {
+    const w = workers.get(o.id);
+    if (!w) throw new Error(`${o.id}: its PS's engine not started (prepareZynqPs first)`);
+    workers.delete(o.id);
+    super({ ...o, fidelity: PS_FIDELITY });
+    this.worker = w;
+    this.link = hostLink(w.sab, { engine: 'its PS\'s C interpreter' });
+    this.program = { source: String(program?.data ?? ''), file: String(program?.name ?? 'main.c') };
+    this.segs = [];              // (what the engine did up to its time and not taken yet; the read it waits at)
+    this.reading = null;
+    if (!/\.c$/i.test(this.program.file)) { this.finished = 'error'; this.log.push({ kind: 'error', time: 0, text: `its program ${program?.name ?? '(none)'} is not a .c` }); }
+  }
+
+  engineTo(t) {
+    let cmd = this.started ? {} : { program: this.program, ps: this.ps, pl: !!this.pl, emio: this.emio.size > 0 };
+    const first = !this.started;
+    for (let ask = first, got = []; ;) {
+      if (ask) {
+        let r;
+        try { r = this.link.command(t + ZynqPsNode.ahead, { ...cmd, need: t }); } catch (e) { return e; }
+        this.engineAt = r.vt;
+        this.segs = r.out.segs;
+        this.reading = r.out.read ?? null;
+        cmd = {};
+      }
+      // (the pieces of this window: those the engine, run to t alone, would have come to)
+      while (this.segs.length && this.segs[0].since < t) got.push(this.segs.shift());
+      const end = got.at(-1)?.end, q = !this.segs.length && !end && this.reading?.since < t ? this.reading : null;
+      ask = !!q || (!end && !this.segs.length && !this.reading && this.engineAt < t);
+      if (ask && !q) continue;
+      this.took(got, t);
+      if (!q) return null;
+      // (a read of the PL's registers or inputs: answered, the run to t going on)
+      got = [];
+      this.reading = null;
+      cmd = { value: q.emio != null ? this.emioRead(q.emio, q.t) : this.plRead(q.off, q.t) };
+    }
+  }
 
   /** Its Worker ended (the run over). */
   dispose() { this.worker.terminate?.(); }
