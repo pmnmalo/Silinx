@@ -134,8 +134,8 @@ const NOTES = {
   'its other pins': 'os seus outros pinos',
   "a Zynq's processing system, behavioural: Silinx's C interpreter runs the program's bare-metal C, its memory-mapped registers the PS's model's (its UART, GPIO banks 0, 2 and 3, M_AXI_GP0's window), the PS as Silinx's ps7_init sets it up":
     'o sistema de processamento de um Zynq, comportamental: o interpretador de C do Silinx corre o C sem sistema operativo do programa, os seus registos mapeados em memória os do modelo do PS (a sua UART, os bancos de GPIO 0, 2 e 3, a janela de M_AXI_GP0), o PS como o ps7_init do Silinx o configura',
-  "the program's timing: each step of the interpreter one clock of the Cortex-A9, not its instructions' cycles; the UART's frames at the baud its registers make":
-    'a temporização do programa: cada passo do interpretador um ciclo de relógio do Cortex-A9, não os ciclos das suas instruções; as tramas da UART ao baud que os seus registos dão',
+  "the program's timing: each step of the interpreter one clock of the Cortex-A9, not its instructions' cycles; the UART's frames at the baud its registers make; a function in the PL cycle by cycle at FCLK0, the AXI transfers of its registers taking no time":
+    'a temporização do programa: cada passo do interpretador um ciclo de relógio do Cortex-A9, não os ciclos das suas instruções; as tramas da UART ao baud que os seus registos dão; uma função na PL ciclo a ciclo a FCLK0, as transferências AXI dos seus registos sem tempo',
   "the ARM instructions, the caches and the DDR, interrupts, the UART's receiver, the PS's other peripherals (an access to one stops the run, said)":
     'as instruções ARM, as caches e a DDR, as interrupções, o recetor da UART, os outros periféricos do PS (um acesso a um deles para a execução, dito)',
 };
