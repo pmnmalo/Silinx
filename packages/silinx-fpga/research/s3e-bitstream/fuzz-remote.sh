@@ -34,4 +34,5 @@ for d in "$@"; do
   rsync -a -e "ssh -o BatchMode=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=4 -o ConnectTimeout=30" --include='*.bit' --include='*log' --exclude='*' "$SILINX_FUZZ_HOST:$RW/$d/" "$W/$d/"
   "${SSH[@]}" "rm -f $RW/$d/*.ncd"
 done
-echo "$(ls $(printf "$W/%s/*.xdl " "$@") | wc -l | tr -d ' ') designs, $(( $(date +%s) - start )) s"
+n=0; for d in "$@"; do for f in "$W/$d"/*.xdl; do n=$((n + 1)); done; done   # (W may have spaces)
+echo "$n designs, $(( $(date +%s) - start )) s"
