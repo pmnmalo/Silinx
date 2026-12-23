@@ -1,10 +1,10 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // One description of each board, of any device class (#5496, docs/SPECIFICATION.md "The device classes"): its name, its class,
 // its clocks and its pins, each with its I/O standard and its level, whichever table they are told in: an FPGA board's
-// resources (core/devices.js BOARDS), a processor board's row (core/bench-doc.js MCU_BOARDS). What asks a board of its pins
+// resources (core/devices.js BOARDS), a processor board's row (core/boards-mcu.js MCU_BOARDS). What asks a board of its pins
 // asks here (the bench's check, core/bench-check.js), not the tables. Isomorphic module.
 import { resolveBoard } from './devices.js';
-import { boardKind, mcuBoard } from './bench-doc.js';
+import { boardKind, mcuBoard } from './boards-mcu.js';
 import { classOf } from './device-classes.js';
 import { deviceFamily } from '../packages/silinx-fpga/src/parts.js';
 

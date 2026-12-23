@@ -1,0 +1,28 @@
+// The processor boards' table in a module of its own (#5496, core/boards-mcu.js): core/bench-doc.js still gives the same
+// names; each board's row complete, its buses' pins its own.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as boards from '../core/boards-mcu.js';
+import * as doc from '../core/bench-doc.js';
+
+test('#5496 the processor boards moved: core/bench-doc.js gives the same functions and the same table', () => {
+  assert.deepEqual(Object.keys(boards).sort(), ['MCU_BOARDS', 'boardKind', 'mcuBoard', 'mcuType']);
+  for (const [name, v] of Object.entries(boards)) assert.equal(doc[name], v, name);
+  assert.equal(boards.mcuBoard('nope'), null);
+  assert.deepEqual([boards.boardKind(null), boards.mcuType(null)], [null, null]);
+  assert.deepEqual([boards.boardKind(boards.mcuBoard('pico2')), boards.mcuType(boards.mcuBoard('pico2'))], ['rp2350', 'rp2040']);
+});
+
+test('#5496 each processor board: its pins once each, its level, its clock, and every bus on its own pins', () => {
+  assert.equal(new Set(boards.MCU_BOARDS.map((b) => b.id)).size, boards.MCU_BOARDS.length);
+  for (const b of boards.MCU_BOARDS) {
+    assert.equal(new Set(b.pins).size, b.pins.length, `${b.id}: a pin twice`);
+    assert.ok([3.3, 5].includes(b.vio) && b.clockHz > 0 && b.name && b.mcu && b.langs.length && b.firmwares.length, b.id);
+    for (const bus of ['uarts', 'spis', 'i2cs']) for (const [name, pins] of Object.entries(b[bus])) {
+      for (const [role, pin] of Object.entries(pins)) assert.ok(b.pins.includes(pin), `${b.id} ${name} ${role} ${pin}`);
+      assert.equal(new Set(Object.values(pins)).size, Object.keys(pins).length, `${b.id} ${name}`);
+    }
+    for (const pin of [...(b.inputOnly ?? []), ...(b.led ? [b.led] : []), ...Object.values(b.leds ?? {}).map(([p]) => p)]) assert.ok(b.pins.includes(pin), `${b.id} ${pin}`);
+    if (b.usbUart) assert.ok(b.uarts[b.usbUart], b.id);
+  }
+});
