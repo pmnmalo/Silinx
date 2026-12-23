@@ -68,6 +68,9 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   of the other files; one Undo), *quick fixes* of errors (in the error's tooltip, its row of the
   Errors tab, Ctrl/Cmd+.: a misspelt name, an undeclared signal, a missing `;` / `end`, a width
   mismatch, a missing `use`, `wire` / `reg`…), folding, comment toggling (Ctrl+/), find/replace.
+- **An assembly's completion**: an AVR's or a PIC24's instructions, registers, bits and vectors, a register's address on
+  hover. After an instruction that takes a register's address (`out`, `sbi`, `lds`…; a PIC24's `mov`, `bset`…), the
+  registers it takes come first, before the bits.
 - **Beginner help for messages and design checks**: the common errors (missing `;` / `end`,
   undeclared signal, std_logic vs std_logic_vector, widths, input assigned / output read in
   VHDL-93, missing `use ieee.numeric_std.all`, unknown module, port map, a signal with several

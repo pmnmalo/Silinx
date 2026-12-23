@@ -1,10 +1,11 @@
 // The text editor's vocabulary (#6488, core/editor-vocab.js): each language's and device's words, each once; their
 // addresses and numbers against the data sheets' (the ATmega328P's DDRB, PORTB, ADCSRA; the PIC24FJ1024GB610's TRISA,
 // T1CON); every register a word of the assembler (the reference: each assembles); C's per processor; none for a language
-// without one; wordInfo's lookup (an assembly's in any case).
+// without one; wordInfo's lookup (an assembly's in any case); the registers first at an operand that takes one's address
+// (#6572), against what each assembler takes there.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { vocabularyOf, wordInfo } from '../core/editor-vocab.js';
+import { firstWords, vocabularyOf, wordInfo } from '../core/editor-vocab.js';
 import { avrAssemble } from '../core/avr-asm.js';
 import { assembleProgram } from '../packages/silinx-pic24/src/asm.js';
 
@@ -54,4 +55,40 @@ test('every register and bit of an assembly\'s vocabulary is a name its assemble
   const pic = vocabularyOf('asm-pic24').filter((w) => w.type === 'register' && !/^W\d+$/.test(w.label));
   const r = assembleProgram(`    .global __reset\n__reset:\n${pic.map((w) => `    .equ X_${w.label}, ${w.label}`).join('\n')}\n    bra __reset\n`, { file: 'v.s' });
   assert.deepEqual(r.errors, []);
+});
+
+const firsts = (syntax, before) => { const f = firstWords(syntax, before); return f && vocabularyOf(syntax).filter(f).map((w) => w.label); };
+
+test('#6572 an AVR\'s operand that is a register\'s address: exactly the registers its assembler takes there', () => {
+  const regs = vocabularyOf('asm-avr').filter((w) => w.type === 'register' && !/^r\d+$/.test(w.label)).map((w) => w.label);
+  const line = { in: ['  in r16, ', ''], out: ['  out ', ', r16'], sbi: ['  sbi ', ', 3'], cbi: ['  cbi ', ', 3'], sbic: ['  sbic ', ', 3'], sbis: ['  sbis ', ', 3'], lds: ['  lds r16, ', ''], sts: ['  sts ', ', r16'] };
+  for (const [name, [before, after]] of Object.entries(line)) {
+    const takes = regs.filter((r) => !avrAssemble(`${before}${r}${after}\n  nop\n`, { file: 'v.asm' }).errors.length);
+    assert.ok(takes.includes('DDRB'), name);
+    assert.deepEqual(firsts('asm-avr', before), takes, name);
+    assert.deepEqual(firsts('asm-avr-gnu', before.toUpperCase()), takes, name);
+  }
+  assert.ok(!firsts('asm-avr', '  out ').includes('ADCSRA') && firsts('asm-avr', '  sts ').includes('ADCSRA'));
+  // (after a label; inside avr-libc's macro)
+  assert.deepEqual(firsts('asm-avr', 'loop: out '), firsts('asm-avr', '  out '));
+  assert.deepEqual(firsts('asm-avr-gnu', '  out _SFR_IO_ADDR('), firsts('asm-avr', '  out '));
+  // (the other operand, a bit's or a register's; another instruction; the mnemonic itself; no line)
+  for (const b of ['  sbi DDRB, ', '  in ', '  out DDRB, ', '  lds ', '  sts DDRB, ', '  ldi r16, ', '  rjmp ', '  ', '', 'loop: ', '.equ X = ']) assert.equal(firstWords('asm-avr', b), null, b);
+});
+
+test('#6572 a PIC24\'s SFR operand: the instructions whose assembler takes one; not after # or [', () => {
+  const ok = (l) => !assembleProgram(`    .global __reset\n__reset:\n    ${l}\n    bra __reset\n`, { file: 'v.s' }).errors.length;
+  // (a branch, a call, a loop count or an address takes any number: no register's place)
+  const FLOW = /^(bra|call|rcall|goto|do|repeat|disi|lnk)$/;
+  const names = vocabularyOf('asm-pic24').filter((w) => w.type === 'instruction').map((w) => w.label);
+  const sfr = names.filter((n) => !FLOW.test(n) && ['', ', #1', ', WREG', ', W1'].some((x) => ok(`${n} TRISA${x}`)));
+  assert.ok(['mov', 'bset', 'btss', 'clr', 'push', 'mul'].every((n) => sfr.includes(n)), sfr.join());
+  assert.deepEqual(names.filter((n) => firstWords('asm-pic24', `    ${n} `)), sfr);
+  const first = firsts('asm-pic24', '    bset ');
+  assert.ok(first.includes('TRISA') && first.includes('T1CON') && !first.includes('W0') && !first.includes('TON'));
+  for (const b of ['    mov W0, ', '    BSET.B ', '__reset: clr ']) assert.deepEqual(firsts('asm-pic24', b), first, b);
+  assert.ok(ok('mov W0, TRISA'));
+  for (const b of ['    bset TRISA, ', '    bset TRISA, #', '    mov #', '    mov [', '    add W0, ', '    bra ', '    ']) assert.equal(firstWords('asm-pic24', b), null, b);
+  // (a language with no register's address here)
+  for (const s of ['asm-msp430', 'asm-arm', 'c', 'text']) assert.equal(firstWords(s, '  out '), null, s);
 });
