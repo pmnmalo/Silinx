@@ -16,4 +16,4 @@ In detail:
   program's USB; what an MQTT client asks the broker for (QoS 1 and 2, a last will, authentication, TLS, a session kept);
   an FPGA module's input on a second clock of its board, which a run does not drive. umqtt's `set_last_will` no longer fails.
 - **The micro:bit's notes put right (#5499):** they had its compass, sound, microphone, radio, UART, I²C and SPI as left out,
-  and they are simulated.
+  and they are simulated. The PIC16F877A's data EEPROM is left out whole, its reads too.
