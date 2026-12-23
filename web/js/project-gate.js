@@ -7,6 +7,8 @@
 //   closeGate()                       an opening asked for (web/js/project.js openProject): returns what opens the gate again
 //   throughGate(name, fn)             run a command: at once when no project opens, else once the opening ends; one chosen in
 //                                     a project no longer the open one is not run (its rows, its files were that project's)
+//   loadedFor(name, module, fn)       run a command whose module is loaded first (`module`: its import()): `fn` of the module,
+//                                     through the gate, unless another project was opened while it was loaded
 //   commandsEnded(history)          the other way round (#9938): the project left waits for the command that still changes it,
 //                                     whose writes name the open project, whichever it is by then
 //   projectLeft(), projectsLeft()   a project is being left; how many were (a renamed one is not)
@@ -56,4 +58,11 @@ export function throughGate(name, fn) {
     while (closed) await opened;   // (another opening asked for meanwhile: its end too)
     return of && hooks.project() !== of ? hooks.refused(name) : fn();
   })();
+}
+
+// (the gate was passed when the command was chosen, its module not loaded yet: the project opened in between, its files not
+// read, was the one Check Bench checked, #10173)
+export async function loadedFor(name, module, fn) {
+  const of = hooks.project(), m = await module;
+  return of && hooks.project() !== of ? hooks.refused(name) : throughGate(name, () => fn(m));
 }

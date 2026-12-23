@@ -17,6 +17,7 @@ import { benchDevicesOf, benchCircuitsOf, benchKindOf, benchLoneOf, benchNodesOf
 import { nodeOfPath, nodeFilesOf, LANG_NAMES, relInNode } from '/core/bench-layout.js';
 import { devicePlace, deviceKind, sourceTypesOf, importsOf } from '/core/source-types.js';
 import { panes } from './state-panes.js';
+import { loadedFor } from './project-gate.js';
 import { cpuCode, isCpuDrawing } from './design-cpu.js';
 import { processorBoardOf } from '/core/processor-board.js';
 import { psOfBoard, isPsPath, psNodeRoot } from '/core/zynq-ps.js';
@@ -36,7 +37,7 @@ const openBench = f => openCircuit(f);
 const systemContextMenu = async (e, file, items = []) => (await import('./ui.js')).popupMenu([
   ...items, ...(items.length ? ['-'] : []),
   { label: 'Open', action: () => openBench(file) },
-  { label: 'Check Bench', action: async () => (await import('./bench-open.js')).checkBench(file) },
+  { label: 'Check Bench', action: () => loadedFor('Check Bench', import('./bench-open.js'), m => m.checkBench(file)) },
   // (its Try it on its own drawing, #7785: web/js/circuit-try-bench.js)
   { label: 'Try it', action: async () => (await import('./try-it.js')).tryIt({ bench: true }) },
 ], e.clientX, e.clientY);
@@ -311,7 +312,7 @@ function systemRow(treeItem, select, project = null) {
     onSelect: () => select(top ? { type: 'file', file: f, system: true } : { type: 'circ', file: a.circuit, node: a.node }), onOpen: () => openCircuit(a.circuit), onContext: top ? menu : e => circuitMenu(e, a.circuit) });
   const singleAssembly = rows.kind === 'bench' ? assemblies.find(a => a.node === rows.node) : null;
   // (the project its bench, #6834: its row the project's, the System's items in its menu)
-  const systemItems = () => [{ label: 'Check Bench', action: async () => (await import('./bench-open.js')).checkBench(f) },
+  const systemItems = () => [{ label: 'Check Bench', action: () => loadedFor('Check Bench', import('./bench-open.js'), m => m.checkBench(f)) },
     { label: 'Try it', action: async () => (await import('./try-it.js')).tryIt({ bench: true }) }];   // (#7785; Emulate Bench gone, #8051)
   // (its [Add Source] the bench's own modules', as a single device project's, #7593)
   const item = singleAssembly && project ? projectRow(treeItem, project, singleAssembly.circuit, { tags: singleAssembly.circuit === BENCH_PATH ? sourceTags({ bench: true }, 'bench') : [], extra: !single && rows.system ? systemItems : [],

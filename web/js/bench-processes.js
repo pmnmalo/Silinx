@@ -11,6 +11,7 @@
 import { S } from './app.js';
 import { systemTop, shownSystem } from './design-bench.js';
 import { openView } from './drawings.js';
+import { loadedFor } from './project-gate.js';
 import { RUN_KINDS } from '/core/bench-doc.js';
 import { nodeConstraintsProcs } from './bench-constraints-ui.js';
 import { buildRow, canBuild, programRow, unprogrammed, planEntry } from './bench-implement-tree.js';
@@ -55,7 +56,7 @@ export function systemProcesses(sel, view, { check, rtl }) {
   ];
   if (sel.type === 'file' && sel.system) return [
     editSystem(sel.file),
-    { id: 'sys-check', label: 'Check Bench', ico: 'process', run: async () => (await import('./bench-open.js')).checkBench(sel.file) },
+    { id: 'sys-check', label: 'Check Bench', ico: 'process', run: () => loadedFor('Check Bench', import('./bench-open.js'), m => m.checkBench(sel.file)) },
     // (no Try it row, #8444: the bench row's menu's and the toolbar's, web/js/design-bench.js)
     // (the nodes its Simulation Properties tick, for their time, their stimulus file applied, #5581: web/js/bench-simulate-ui.js)
     { id: 'sys-simulate', label: 'Simulate Bench', ico: 'sim', run: async () => (await import('./bench-simulate-ui.js')).simulateSystem() },

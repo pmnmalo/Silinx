@@ -50,8 +50,9 @@ uiTest('#6433 a bench-only multi-device project: its nodes from its bench, Check
   // Check Bench (its row's menu: the Processes pane is not the Silinx interface's, #6331): its lines as the document's,
   // but its file
   const checked = async () => {
+    const before = (await page.consoleText()).length;   // (this one's end, not the one before's, #10173)
     await runItem(page, await benchRow(page), 'Check Bench');
-    await page.waitFor(() => /Process "Check Bench" completed/.test(window.__console()), [], { what: 'Check Bench', timeout: 60000 });
+    await page.waitFor((b) => /Process "Check Bench" completed/.test(window.__console().slice(b)), [before], { what: 'Check Bench', timeout: 60000 });
     const ls = (await page.consoleText()).split('\n').map((l) => l.trim()).filter(Boolean);
     const from = ls.map((l) => l.startsWith('Started : "Check Bench"')).lastIndexOf(true);
     return ls.slice(from, ls.findIndex((l, k) => k > from && l.startsWith('Process "Check Bench"')) + 1);
