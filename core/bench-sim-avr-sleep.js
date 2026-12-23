@@ -32,10 +32,13 @@ export class AvrSleep {
   }
 
   tag(reg, name) {
-    const { cpu, owner } = this, hook = cpu.writeHooks[reg];
+    const { cpu, owner } = this, hook = cpu.writeHooks[reg], add = Object.getPrototypeOf(cpu).addClockEvent;
+    const tagged = (fn, n) => { owner.set(fn, name); return add.call(cpu, fn, n); };
     cpu.writeHooks[reg] = (...a) => {
-      cpu.addClockEvent = (fn, n) => { owner.set(fn, name); return Object.getPrototypeOf(cpu).addClockEvent.call(cpu, fn, n); };
-      try { return hook(...a); } finally { delete cpu.addClockEvent; }
+      // (put back, never deleted, #10039: V8 makes an object a property was deleted from a dictionary, each instruction
+      // then about five times slower)
+      cpu.addClockEvent = tagged;
+      try { return hook(...a); } finally { cpu.addClockEvent = add; }
     };
   }
 
