@@ -65,8 +65,8 @@
     {
       "id": "s1",
       "name": "D0",
-      "x": 120,
-      "y": 120,
+      "x": 140,
+      "y": 300,
       "outputs": {
         "pos": "0"
       },
@@ -75,8 +75,8 @@
     {
       "id": "s2",
       "name": "D1",
-      "x": 340,
-      "y": 120,
+      "x": 420,
+      "y": 300,
       "outputs": {
         "pos": "1"
       },
@@ -85,8 +85,8 @@
     {
       "id": "s3",
       "name": "D2",
-      "x": 560,
-      "y": 120,
+      "x": 700,
+      "y": 300,
       "outputs": {
         "pos": "2"
       },
@@ -95,8 +95,8 @@
     {
       "id": "s4",
       "name": "D3",
-      "x": 780,
-      "y": 120,
+      "x": 980,
+      "y": 300,
       "outputs": {
         "pos": "3"
       },
@@ -105,8 +105,8 @@
     {
       "id": "s5",
       "name": "OPEN",
-      "x": 780,
-      "y": 360,
+      "x": 700,
+      "y": 100,
       "outputs": {
         "pos": "0",
         "opened": "1"
@@ -116,8 +116,8 @@
     {
       "id": "s6",
       "name": "FAIL",
-      "x": 340,
-      "y": 360,
+      "x": 700,
+      "y": 600,
       "outputs": {
         "pos": "0",
         "fail": "1",
@@ -128,8 +128,8 @@
     {
       "id": "s7",
       "name": "HOLD",
-      "x": 120,
-      "y": 360,
+      "x": 140,
+      "y": 600,
       "outputs": {
         "pos": "0",
         "hold": "1",
@@ -140,8 +140,8 @@
     {
       "id": "s8",
       "name": "ALARM",
-      "x": 120,
-      "y": 560,
+      "x": 140,
+      "y": 760,
       "outputs": {
         "pos": "0",
         "locked": "1"
@@ -155,42 +155,48 @@
       "from": "s1",
       "to": "s6",
       "cond": "enter && !ok",
-      "outputs": {}
+      "outputs": {},
+      "bend": 60
     },
     {
       "id": "t2",
       "from": "s1",
       "to": "s2",
       "cond": "enter && ok",
-      "outputs": {}
+      "outputs": {},
+      "bend": 10
     },
     {
       "id": "t3",
       "from": "s2",
       "to": "s1",
       "cond": "clear",
-      "outputs": {}
+      "outputs": {},
+      "bend": 0
     },
     {
       "id": "t4",
       "from": "s2",
       "to": "s6",
       "cond": "enter && !clear && !ok",
-      "outputs": {}
+      "outputs": {},
+      "bend": 30
     },
     {
       "id": "t5",
       "from": "s2",
       "to": "s3",
       "cond": "enter && !clear && ok",
-      "outputs": {}
+      "outputs": {},
+      "bend": -10
     },
     {
       "id": "t6",
       "from": "s3",
       "to": "s1",
       "cond": "clear",
-      "outputs": {}
+      "outputs": {},
+      "bend": -80
     },
     {
       "id": "t7",
@@ -211,42 +217,48 @@
       "from": "s4",
       "to": "s1",
       "cond": "clear",
-      "outputs": {}
+      "outputs": {},
+      "bend": 90
     },
     {
       "id": "t10",
       "from": "s4",
       "to": "s6",
       "cond": "enter && !clear && !ok",
-      "outputs": {}
+      "outputs": {},
+      "bend": -30
     },
     {
       "id": "t11",
       "from": "s4",
       "to": "s5",
       "cond": "enter && !clear && ok",
-      "outputs": {}
+      "outputs": {},
+      "bend": 20
     },
     {
       "id": "t12",
       "from": "s5",
       "to": "s1",
       "cond": "clear",
-      "outputs": {}
+      "outputs": {},
+      "bend": 10
     },
     {
       "id": "t13",
       "from": "s6",
       "to": "s7",
       "cond": "",
-      "outputs": {}
+      "outputs": {},
+      "bend": -10
     },
     {
       "id": "t15",
       "from": "s7",
       "to": "s1",
       "cond": "done && !alarm",
-      "outputs": {}
+      "outputs": {},
+      "bend": -10
     },
     {
       "id": "t14",
