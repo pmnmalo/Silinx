@@ -403,6 +403,7 @@ uiTest('quick fix of a misspelt name: from the lint tooltip (the error gone, one
   // ---- the Errors tab: "Fix: …" in the row of the error
   await checkSyntax(page, /Process "Check Syntax" failed \(1 error\(s\), 0 warning\(s\)\)/);
   await page.waitFor(() => document.querySelector('#console-tabs .tab[data-page=errors]').classList.contains('active'));
+  await page.waitForSelector('#console-errors .diag .diag-fix');   // (core/quickfix.js loaded with the first message, #9828, #9850)
   assert.match(await page.eval(() => document.querySelector('#console-errors .diag').textContent), /^ERROR:HDLCompiler - "xc3s250e\/src\/gate\.vhd" Line 15: 'enabel' is not declared▸ Explanation and fixFix: Change 'enabel' to 'enable'$/);
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
@@ -636,6 +637,9 @@ end rtl;
   await page.click('#console-tabs .tab[data-page=errors]');
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#console-errors .diag')].map((r) => r.textContent)),
     ["ERROR:HDLCompiler - \"xc3s250e/src/bad.sch.json\" Line 15: module/entity 'countr' not found (instance 'u1')▸ Explanation and fix"]);
+  // (a fix offered by mistake would come once core/quickfix.js is loaded, the rows drawn again, #9850)
+  await page.eval(() => import('/core/quickfix.js'));
+  await tick(300);
   assert.equal(await page.eval(() => document.querySelectorAll('#console-errors .diag-fix').length), 0);
   await unchanged();
 });
