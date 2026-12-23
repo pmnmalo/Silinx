@@ -497,6 +497,7 @@ export function openDoc(spec) {
   doc.onActivate?.();
   refreshSteps();   // (its editor made: the toolbar's Undo / Redo follow it at once, not at the next click or second, #2589)
   saveViewState();
+  dispatchEvent(new CustomEvent('silinx:doc-opened', { detail: doc }));   // (its file changed while it was opening: web/js/project-watch.js, #10113)
   return doc;
 }
 

@@ -1,6 +1,6 @@
 In short:
 
-- A file you change in another program (VS Code, git…) while a project is opening, or while a run starts, is now shown.
+- A file you change in another program (VS Code, git…) while a project or a document is opening, or while a run starts, is now shown.
 
 In detail:
 
@@ -9,3 +9,4 @@ In detail:
   - The `.uf2` Program makes for a Raspberry Pi Pico, and the next build takes away, was said "Changed outside Silinx": it is
     Silinx's own.
   - One changed just after the project's files were read, or while the connection to the server was broken, is shown too.
+  - A document whose file changed while it was being opened shows the file as it is on the disk.

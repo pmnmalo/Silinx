@@ -460,3 +460,21 @@ uiTest('#10113 listened to again with changes not saved in the editor: asked whi
   await page.waitFor((t) => window.SilinxApp.S.docs.find((d) => d.path === 'xc3s250e/src/a.vhd').editor.getValue() === t, [`${A()}-- disk\n`], { what: 'the disk\'s text' });
   assert.deepEqual(warnings(page), []);
 });
+
+uiTest('#10113 a file changed while its document is being opened: the document shows it', E, async (page) => {
+  await makeProject(env, { name: 'Opening', top: 'a', files: { 'xc3s250e/src/a.vhd': A(), 'src/leds.circ.json': BENCH(1) } });
+  await page.openProject('Opening');
+  for (const [file, text, shown] of [
+    ['src/leds.circ.json', BENCH(2), LEDS(2)],
+    ['xc3s250e/src/a.vhd', A('z'), [(t) => window.SilinxApp.S.docs.find((d) => d.path === 'xc3s250e/src/a.vhd')?.editor?.getValue() === t, [A('z')]]],
+  ]) {
+    await hold(page, encodeURIComponent(file), { answered: true });
+    await page.eval((f) => { window.SilinxApp.openFile(f); }, file);
+    await asked(page);
+    await writeWs(env, 'Opening', file, text);
+    await page.waitConsole(new RegExp(`^Changed outside Silinx: ${file.replace(/\./g, '\\.')}`, 'm'));
+    await release(page);
+    await page.waitFor(...shown, { what: `${file} as it is on the disk` });
+  }
+  assert.deepEqual(warnings(page), []);
+});
