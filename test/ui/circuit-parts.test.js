@@ -77,7 +77,7 @@ uiTest('Circuit editor, phase 2\'s parts: a DIP switch, a display, an LED bar, a
   const boards = PART_ORDER.filter((t) => PARTS[t].kind === 'board');
   assert.deepEqual(await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-lib-part[data-group="Boards"]`)].map((b) => b.dataset.part), ED), boards);
   assert.equal(new Set(boards).size, boards.length);
-  assert.deepEqual(groups, [['Project modules', 1], ['Breadboards', 2], ['Power', 3], ['Boards', boards.length], ['Chips', 0], ['Instruments', 2], ['Shields', 1], ['Inputs', 13], ['Outputs', 11], ['Analog', 12], ['Gates (74LS)', 50], ['Gates (4000)', 17], ['MSI (74LS, 4000)', 40], ['Sequential (74LS, 4000)', 71], ['Project parts', 0], ['KiCad catalogue', 0]]);   // (the KiCad catalogue folded at first, #4305; the project's part packages with their Import Part… and New Part…, #6394; the Shields, #6321; a System's Instruments, #6433)
+  assert.deepEqual(groups, [['Project modules', 1], ['Breadboards', 2], ['Power', 3], ['Boards', boards.length], ['Chips', 0], ['Instruments', 2], ['Shields', 1], ['Inputs', 13], ['Outputs', 11], ['Analog', 12], ['Gates (74LS)', 50], ['Gates (4000)', 21], ['MSI (74LS, 4000)', 51], ['Sequential (74LS, 4000)', 76], ['Project parts', 0], ['KiCad catalogue', 0]]);   // (the KiCad catalogue folded at first, #4305; the project's part packages with their Import Part… and New Part…, #6394; the Shields, #6321; a System's Instruments, #6433)
   await page.eval((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="4001"]`).scrollIntoView({ block: 'center' }), ED);   // (the library scrolls)
   await page.click(`${ED} .circ-lib-part[data-part="4001"]`);
   const free = await page.eval((ed) => { const r = document.querySelector(`${ed} .circ-canvas`).getBoundingClientRect(); return { x: r.left + r.width * 0.75, y: r.top + 24 }; }, ED);
@@ -127,12 +127,13 @@ uiTest('Circuit editor, the MSI ICs (#3900): a 7447 from the library\'s MSI grou
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="7447"]`), [ED], { what: 'the library' });
   const group = (title) => page.eval((ed, t) => [...document.querySelectorAll(`${ed} .circ-lib-part[data-group="${t}"]`)].map((b) => b.dataset.part), ED, title);
   assert.deepEqual(await group('MSI (74LS, 4000)'), ['7447', '7448', '74138', '74139', '74151', '74153', '74157', '7483', '74283', '7485',
-    '7442', '74145', '4028', '74137', '74237', '74238', '74154', '74155', '74156', '7446', '7449', '74246', '74247', '74248', '4543', '74147', '74148', '74348',
-    '74158', '74257', '74258', '74251', '74253', '74352', '74353', '74298', '74181', '74182', '74280', '74688']);   // (#4397's decoders, encoders, multiplexers…)
+    '7442', '74145', '4028', '74137', '74237', '74238', '74154', '74155', '74156', '7446', '7449', '74246', '74247', '74248', '74249', '4056', '4543', '74147', '74148', '74348',
+    '74158', '74257', '74258', '74251', '74253', '74352', '74353', '74298', '74398', '74399', '74181', '74182', '74280', '74688',
+    '4016', '4066', '4051', '4052', '4053', '14529', '743861']);   // (#4397's decoders, encoders, multiplexers…, #9236's, #9237's switches)
   assert.deepEqual(await group('Sequential (74LS, 4000)'), ['7474', '7476', '74112', '7490', '7493', '74161', '74163', '74191', '74193', '74164', '74165', '74194', '74595', '4511', '4017',
     '7473', '7478', '74107', '74109', '74113', '74114', '4013', '4027', '7475', '7477', '74375', '74279', '74174', '74175', '74273', '74377', '74378', '74379', '74173', '74373', '74374', '74573', '74574',
-    '74160', '74162', '74168', '74169', '74190', '74192', '74196', '74197', '74290', '74390', '74393', '7492', '74590', '4020', '4040', '4022', '4029', '4510', '4518', '4520',
-    '7491', '7495', '74166', '74195', '74295', '74594', '74596', '4021', '74670', '74170', '74259', '74256', '74395']);   // (#4397's flip-flops, latches and registers, counters, shift registers, memories)
+    '74160', '74162', '74168', '74169', '74190', '74192', '74196', '74197', '74290', '74293', '74390', '74393', '7492', '74590', '74469', '748154', '4020', '4040', '4022', '4029', '4510', '4518', '4520', '4060', '4033',
+    '7491', '7495', '74166', '74195', '74295', '74594', '74596', '4021', '74670', '74170', '74259', '74256', '74395']);   // (#4397's flip-flops, latches and registers, counters, shift registers, memories, #9236's)
   await page.eval((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="7447"]`).scrollIntoView({ block: 'center' }), ED);
   await page.click(`${ED} .circ-lib-part[data-part="7447"]`);
   const free = await page.eval((ed) => { const r = document.querySelector(`${ed} .circ-canvas`).getBoundingClientRect(); return { x: r.left + r.width * 0.75, y: r.top + 40 }; }, ED);

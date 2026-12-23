@@ -117,6 +117,11 @@ function preview(type) {
     if (!previews.has(k)) previews.set(k, aoiPreview(d.gates[0].terms));
     return copyOf(k);
   }
+  // (a chip of switches, #9237: no symbol of the schematic's, a contact its control closes)
+  if (d?.contacts && d.kind === 'ic') {
+    if (!previews.has('switch')) previews.set('switch', switchPreview());
+    return copyOf('switch');
+  }
   // (a board whose drawing is not loaded yet: its outline, not kept, drawn again when it has loaded, #6815)
   const keep = d?.kind !== 'board' || boardArtLoaded(d);
   return fitted(drawCircuit({ parts: [{ id: 'X', type, x: 0, y: 0 }], wires: [] }), key, keep);
@@ -159,6 +164,15 @@ function latchPreview(q = null) {
   s.append(sv('rect', { x: 17, y: 4, width: 20, height: 26, class: 'box' }));
   if (q) { const f = fitQualifier(q, { x: 17, y: 4, w: 20, h: 26 }); s.append(sv('text', { x: r2(f.x), y: r2(f.y), 'font-size': f.size, 'text-anchor': 'middle', class: 'pv-q', 'data-no-i18n': 'true' }, q)); }
   for (const [x1, x2, y] of [[10, 17, 11], [10, 17, 23], [37, 44, 11], [37, 44, 23]]) s.append(sv('line', { x1, y1: y, x2, y2: y, class: 'pin' }));
+  return s;
+}
+
+// a chip of switches' symbol (#9237: the 4066's, the 74CBT3861's; the analog multiplexers' a multiplexer's), the same in both
+// standards: an open contact between its two terminals, its control above it
+function switchPreview() {
+  const s = sv('svg', { class: 'circ-pv circ-pv-sym circ-pv-switch', viewBox: `0 0 ${W} ${H}`, width: W, height: H });
+  for (const pts of ['6,23 17,23', '20.5,21.5 34,13', '37,23 48,23', '27,4 27,17']) s.append(sv('polyline', { points: pts, class: 'pin' }));
+  for (const cx of [19, 35]) s.append(sv('circle', { cx, cy: 23, r: 2, class: 'gate' }));
   return s;
 }
 

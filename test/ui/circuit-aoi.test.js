@@ -17,6 +17,7 @@ const ED = '.doc:not([hidden]) .circuit-editor';
 const AOI = { 7451: { terms: 4, nors: 2 }, 7454: { terms: 4, nors: 1 }, 7455: { terms: 2, nors: 1 } };
 // (the latches: a latch's symbol of the Parts panel's own, #4505)
 const LATCHES = ['7475', '7477', '74375', '74279', '74373', '74573', '74259', '74256'];   // (#4397's addressable latches too)
+const SWITCHES = ['4016', '4066', '743861'];   // (#9237's, a contact; its analog multiplexers a multiplexer's symbol)
 
 /** Settings ▸ Schematic Symbols, `pick` clicked. */
 async function chooseSymbols(page, pick) {
@@ -71,13 +72,14 @@ uiTest('#4498 the AND-OR-INVERT gates: their symbols in the Parts panel, their g
   assert.deepEqual(['7451', '7454', '7455'].map((t) => [aoi(t)[2], aoi(t)[3]]), [
     ['circ-pv circ-pv-sym circ-pv-aoi', 'path:and path:and path:nor'], ['circ-pv circ-pv-sym circ-pv-aoi', 'path:and path:and path:and path:and path:nor'],
     ['circ-pv circ-pv-sym circ-pv-aoi', 'path:and path:and path:nor']]);
-  // every IC of the library: its row, its tip (its title's), a symbol (the latches' the panel's own)
+  // every IC of the library: its row, its tip (its title's), a symbol (the latches' and the switches' the panel's own)
   const titles = await page.eval(async () => { const { PART_ORDER, partDef } = await import('/core/circuit-parts.js'); return Object.fromEntries(PART_ORDER.filter((t) => partDef(t).kind === 'ic').map((t) => [t, partDef(t).title])); });
   assert.ok(all.length >= 115, `${all.length} ICs`);
   for (const [t, tip, cls] of all) {
     assert.equal(tip, `${titles[t]}: click it, then the drawing (Esc: done)`, t);
     assert.ok(/\bcirc-pv-sym\b/.test(cls), `${t}: ${cls}`);
     assert.equal(/\bcirc-pv-latch\b/.test(cls), LATCHES.includes(t), `${t}: ${cls}`);
+    assert.equal(/\bcirc-pv-switch\b/.test(cls), SWITCHES.includes(t), `${t}: ${cls}`);
   }
 
   // Show inside: each IC's terms' ANDs (turned up or down) and its NORs; only VCC and GND named
