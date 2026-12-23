@@ -3,7 +3,6 @@
 // (core/hints.js) shown under it in the Errors / Warnings tabs (expandable) and in the editor tooltip. A parser's, an elaboration's
 // or a simulation's error and a design check are drawn in Portuguese there (#9788, #9995, web/js/i18n-hdl.js), the English
 // original in its help.
-import { designChecks } from '/core/lint.js';
 import { getLanguage, diagText, t } from './i18n.js';
 import { h } from './ui.js';
 import { prefKey } from './prefs.js';
@@ -13,6 +12,18 @@ import { prefKey } from './prefs.js';
 let hints = null;
 export const hintsLoaded = import('/core/hints.js').then((m) => { hints = m; });
 const hintFor = d => hints?.hintFor(d) ?? null;
+
+// the design checks (core/lint.js with VHDL's types, core/hdl-check.js) loaded on first use, not at start-up (#9697): each path
+// that leads to them awaits loadDesignChecks() first; a call before that says so
+let checks = null;
+export async function loadDesignChecks() {
+  if (checks) return;
+  const [{ designChecks }, { hdlCheck }] = await Promise.all([import('/core/lint.js'), import('/core/hdl-check.js')]);
+  checks = { designChecks, hdlCheck };
+}
+const loaded = () => { if (!checks) throw new Error('the design checks are not loaded yet: await loadDesignChecks() first'); return checks; };
+/** core/hdl-check.js's hdlCheck, once loadDesignChecks() is done. */
+export const hdlCheck = job => loaded().hdlCheck(job);
 
 const KEY = prefKey('silinx.lint');
 /** Lint warnings on (default) or off; the language rules (errors) always run. */
@@ -26,6 +37,7 @@ export function setLintEnabled(on) {
 /** Design-check diagnostics of an elaborated design (nothing when it has errors); sources: its sources, those in VHDL-2008
  *  marked (#9742). */
 export function designDiags(lib, design, sources = []) {
+  const { designChecks } = loaded();
   try { return designChecks(lib, design, { lint: lintEnabled(), sources }); } catch { return []; }
 }
 

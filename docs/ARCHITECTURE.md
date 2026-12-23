@@ -130,7 +130,8 @@ The front end is a package of this repository, `packages/silinx-hdl` (#1710): it
 core/'s old paths, named below, re-export them. VHDL and Verilog are parsed into one intermediate representation
 (`core/vhdl/parser.js`, `core/verilog/parser.js`,
 [IR.md](IR.md)), compiled into a library and elaborated into an instance hierarchy with bound, executable expressions
-(`core/compile.js`, `core/elaborate.js`). On it: Check Syntax and the lint (`core/lint.js`, `core/lint-design.js`), quick
+(`core/compile.js`, `core/elaborate.js`). On it: Check Syntax and the lint (`core/lint.js`, `core/lint-design.js`; the types of
+VHDL's expressions, `core/vhdl-types.js`, by `core/lint-vhdl-types.js`), quick
 fixes and renames (`core/quickfix.js`, `core/rename.js`), the editor (`web/js/editor.js`, CodeMirror). For the synthesis,
 the elaborated design is written as one flat Verilog module (`core/synth-verilog.js`, `core/synth-front.js`): the
 toolchain receives that, and reads no VHDL itself.

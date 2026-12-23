@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // The VHDL type pass (core/vhdl-types.js, #9697) measured on every VHDL there is here: what it finds, by rule and design,
-// and its time. Nothing of the product calls the pass yet; the maintainer decides from this what is an error.
+// and its time. The design checks refuse what it finds (core/lint-vhdl-types.js): the VHDL Silinx writes must give nothing.
 //
 //   node scripts/vhdl-types-measure.mjs [--only examples,designs,…] [--json file] [--dir folder] [--times]
 //

@@ -203,7 +203,7 @@ test('guarded blocks: guarded assignments only take effect while the guard expre
 test('enumeration types with character literals; integer type declarations; attribute declarations and specifications', () => {
   const r = out(vhd(`
   process begin
-    report abc'image(x) & " " & integer'image(abc'pos(x)) & " " & boolean'image(x = 'B') & " " & integer'image(s) & " " & integer'image(small'high);
+    report abc'image(x) & " " & integer'image(abc'pos(x)) & " " & boolean'image(x = 'B') & " " & integer'image(integer(s)) & " " & integer'image(integer(small'high));
     wait;
   end process;`,
   `type abc is ('A', 'B', 'C'); signal x : abc := 'B';

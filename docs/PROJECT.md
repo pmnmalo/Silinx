@@ -575,6 +575,23 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   `enum`, `struct`, `union`, `package`, `import`, `unique` / `unique0` / `priority`, `inside`, `case … inside`,
   `foreach`, `return`, assertions, `.*`, `'0` fill literals, casts, `++` and the assignment operators, `::`, `interface`,
   `modport`); a `.sv` file has none of it.
+* **The types of VHDL's expressions are checked** (#9697, `core/vhdl-types.js`, a design check: `core/lint-vhdl-types.js`):
+  VHDL no other tool takes is an error in Silinx too, each at its line, saying what is wrong and how to correct it: a
+  condition that is no boolean (`if v` of a vector), an operator no package the unit uses defines for its operands
+  (`v + 1` of a `std_logic_vector` with numeric_std alone), a call's arguments, a conversion or a qualified expression, a
+  port map's and a generic map's values, a `case`'s choices, an index, a range, an aggregate's elements, an assigned or
+  returned value; `and` and `or` mixed, or `nand` chained, with no brackets; the conversion of a string literal
+  (`unsigned("0101")`). The conversion of an aggregate is a **warning** (off with *Edit ▸ Design Checks*'s).
+  - Each file in its own standard (SPECIFICATION.md, withStandards): `if a` of a `std_logic` is VHDL-93's error, whose
+    message says VHDL-2008 accepts it, and is legal in VHDL-2008.
+  - What the check does not know it says nothing of; one mistake has one message (a line another check has said an error
+    of gets no second); `-- silinx: ignore expression-type` or `operator-brackets` silences a line.
+  - It reads the files the design uses, its packages' too, and is run by Check Syntax, the check as one types, a
+    simulation's start, Synthesize and Implement (a bench's devices' too), the labs, the grader (a **CE**), `silinx check`
+    and `silinx sim`, and the MCP's `check_syntax`, `simulate` and `run_process`, which build nothing with an error: a
+    project with such code, which Silinx simulated before, is refused until it is corrected.
+  - The MCP's `run_process` runs the top's Check Syntax before `synthesize`, `implement`, `bitstream` and the others of an
+    FPGA's flow, as the interface does, and gives its errors as the process's.
 * **A Verilog source translated to VHDL** (#9690) computes what the Verilog does: every expression at the width and the
   sign IEEE 1364-2005 gives it (5.4, 5.5), its context's, or its own where Verilog reads it on its own (a shift's amount,
   an index, a concatenation's parts, `$signed`'s argument, a condition). VHDL's operands are resized only where the value

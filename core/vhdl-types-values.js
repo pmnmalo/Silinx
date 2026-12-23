@@ -157,7 +157,7 @@ export const valueMethods = {
     const set = this.value(arg, scope);
     if (isAny(set) || to.kind === 'any') return to;
     const k = bare(arg).k;
-    if (k === 'str' || k === 'bits' || k === 'agg') this.report('conversion-literal', arg, { to, literal: k === 'agg' ? 'aggregate' : 'string' });
+    if (k === 'str' || k === 'bits' || k === 'agg') this.report(k === 'agg' ? 'conversion-aggregate' : 'conversion-literal', arg, { to });
     else if (!set.some(t => converts(t, to))) this.report('conversion', arg, { to, set });
     return to;
   },

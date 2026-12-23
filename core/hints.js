@@ -135,6 +135,20 @@ export const HINTS = [
       fix: "Ponha os dois lados com o mesmo tipo: tire um bit com v(0); faça um vetor com (0 => a) ou (others => a); converta números com std_logic_vector(x), unsigned(v), to_unsigned(n, largura), to_integer(u); para uma comparação use: y <= '1' when a = b else '0';" },
   },
   {
+    id: 'operator-brackets', check: 'operator-brackets', re: /^'(\w+)' (?:and '(\w+)' have the same precedence|does not chain) in VHDL: put brackets/,
+    en: { explain: "In VHDL, and, or, xor, nand and nor have the same precedence, unlike in Boolean algebra and in Verilog, so an expression that mixes them must say with brackets what is done first. A nand or a nor cannot follow another one either: (a nand b) nand c is not a nand (b nand c).",
+      fix: "Put brackets around what is done first: y <= (a and b) or c; for a NAND of three inputs write not (a and b and c)." },
+    pt: { explain: "Em VHDL, and, or, xor, nand e nor têm a mesma precedência, ao contrário da álgebra de Boole e do Verilog, por isso uma expressão que os mistura tem de dizer com parênteses o que se faz primeiro. Um nand ou um nor também não pode seguir-se a outro: (a nand b) nand c não é a nand (b nand c).",
+      fix: "Ponha entre parênteses o que se faz primeiro: y <= (a and b) or c; para um NAND de três entradas escreva not (a and b and c)." },
+  },
+  {
+    id: 'expression-type', check: 'expression-type', re: /^A condition is a boolean, and |^No '\S+' takes an? /,
+    en: { explain: "Each part of a VHDL expression has a type, and VHDL never converts one into another by itself. A condition (if, while, when, assert…) is a boolean, which a comparison gives; an operator exists only for certain types (numeric_std adds unsigned and signed, not std_logic_vector); a function, a port map, a case and an index take the type they are declared with. Other tools refuse this code too.",
+      fix: "Do what the message says after the ':'. Usually: compare a std_logic, if a = '1' then; convert a vector to do arithmetic, std_logic_vector(unsigned(v) + 1); convert a number, to_unsigned(n, width), and an index, to_integer(unsigned(v)). What the message says VHDL-2008 accepts can stay as it is if the file is in VHDL-2008." },
+    pt: { explain: "Cada parte de uma expressão VHDL tem um tipo, e o VHDL nunca converte um noutro sozinho. Uma condição (if, while, when, assert…) é um boolean, que uma comparação dá; um operador só existe para certos tipos (o numeric_std soma unsigned e signed, não std_logic_vector); uma função, um port map, um case e um índice aceitam o tipo com que foram declarados. As outras ferramentas também recusam este código.",
+      fix: "Faça o que a mensagem diz depois de ':'. Normalmente: compare um std_logic, if a = '1' then; converta um vetor para fazer contas, std_logic_vector(unsigned(v) + 1); converta um número, to_unsigned(n, largura), e um índice, to_integer(unsigned(v)). O que a mensagem diz que o VHDL-2008 aceita pode ficar como está se o ficheiro estiver em VHDL-2008." },
+  },
+  {
     id: 'width-mismatch', re: /^width mismatch: target is (\d+) bits, value is (\d+) bits/,
     en: { explain: "The target has $1 bits but the value has $2 bits. In VHDL both sides of an assignment must have the same number of bits (ISE stops with an error); in Verilog the value is silently cut or extended with zeros, which is usually a bug.",
       fix: "Make the widths equal: assign a slice (v(3 downto 0)), extend with resize(unsigned(x), $1) or '0' & x, or fix the declared range of one of the signals." },

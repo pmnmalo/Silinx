@@ -8,8 +8,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkVhdlTypes, TYPE_RULES, TYPE_SEVERITY } from '../core/vhdl-types.js';
 import { readVhdl } from '../core/vhdl-types-parse.js';
-import { compile, elaborate } from '../core/compile.js';
-import { designChecks } from '../core/lint.js';
 import { example, EXAMPLES } from './examples-lib.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -58,11 +56,11 @@ test("if '1' then: an error in VHDL-93, nothing said in VHDL-2008, nor that VHDL
   }
 });
 
-test('each rule has its severity: errors, but and / or mixed and the conversion of a literal, warnings', () => {
-  assert.deepEqual(Object.keys(TYPE_SEVERITY).filter(r => TYPE_SEVERITY[r] !== 'error'), ['mixed-logic', 'conversion-literal']);
+test('each rule has its severity: errors, but the conversion of an aggregate, a warning', () => {
+  assert.deepEqual(Object.keys(TYPE_SEVERITY).filter(r => TYPE_SEVERITY[r] !== 'error'), ['conversion-aggregate']);
   const severities = (body, opts) => ['93', '2008'].map(std => check(design(body, opts), std).map(f => `${f.rule} ${f.severity}`).join(' '));
   for (const [body, want] of [[proc('if v then null; end if;'), 'condition error'], ['y <= 1;', 'value error'],
-    ['y <= a and b or c;', 'mixed-logic warning'], ['y <= a nand b nand c;', 'mixed-logic warning'], ['q <= std_logic_vector(unsigned("0101"));', 'conversion-literal warning']]) {
+    ['y <= a and b or c;', 'mixed-logic error'], ['y <= a nand b nand c;', 'mixed-logic error'], ['q <= std_logic_vector(unsigned("0101"));', 'conversion-literal error'], ["q <= std_logic_vector(unsigned(('0', '1', '0', '1')));", 'conversion-aggregate warning']]) {
     assert.deepEqual(severities(body), [want, want], body);
   }
 });
@@ -267,16 +265,8 @@ test('each source in its own standard; the findings in the sources\' order', () 
   assert.deepEqual(r.findings.map(f => f.file), ['b.vhd', 'c.vhd']);
 });
 
-test('every rule is one of TYPE_RULES, and nothing of the product says it yet (the translator to Verilog reads the types only)', () => {
-  const text = design(proc('if v then null; end if;'));
-  for (const f of check(text)) assert.ok(TYPE_RULES.includes(f.rule) && ['error', 'warning'].includes(f.severity));
-  // (step 1 of #9697: Check Syntax's design checks are as they were)
-  const lib = compile([{ path: 't.vhd', text }]);
-  assert.deepEqual(designChecks(lib, elaborate(lib, 't')).filter(d => d.severity === 'error'), []);
-  // (the VHDL to Verilog translator asks the pass which operator and function VHDL chooses, and says none of its findings, #9992)
-  const callers = ['core', 'server', 'web/js'].flatMap(d => fs.readdirSync(path.join(ROOT, d)).filter(f => f.endsWith('.js') && !f.startsWith('vhdl-types')).map(f => path.join(ROOT, d, f)))
-    .filter(f => fs.readFileSync(f, 'utf8').includes('vhdl-types'));
-  assert.deepEqual(callers.map(f => path.relative(ROOT, f).split(path.sep).join('/')).sort(), ['core/translate-to-verilog.js', 'core/translate-vhdl-types.js']);
+test('every rule is one of TYPE_RULES, its severity with it', () => {
+  for (const f of check(design(proc('if v then null; end if;')))) assert.ok(TYPE_RULES.includes(f.rule) && f.severity === TYPE_SEVERITY[f.rule]);
 });
 
 test('the reader keeps what is written: brackets, chains, the subtypes\' constraints', () => {

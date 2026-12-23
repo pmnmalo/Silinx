@@ -6,7 +6,9 @@
 // It works on the elaborated design (core/elaborate.js) and reports, with file and line:
 //  - rules (errors that ISE reports but the elaborator accepts): an input port assigned / an output
 //    port read in VHDL-93, std_logic vs std_logic_vector (and unsigned vs std_logic_vector) type
-//    errors, numeric_std / std_logic_1164 functions or types used without their use clause, a
+//    errors, numeric_std / std_logic_1164 functions or types used without their use clause, the types
+//    of VHDL's expressions (#9697, core/lint-vhdl-types.js: a condition, an operator's operands, a
+//    call's arguments, a port map…; the conversion of an aggregate a warning), a
 //    procedural assignment to a Verilog wire, a continuous assignment to a Verilog reg;
 //  - lint warnings: latch inferred, incomplete sensitivity list, multiple drivers, combinational
 //    loop, output never assigned, input never used, inout neither read nor driven, signal assigned
@@ -30,10 +32,11 @@ import { readsOf } from './elaborate.js';
 import { simulationBranch, synthesisSkips } from './translate-off.js';
 import { mountDesignRules } from './lint-design.js';
 import { driverChecks } from './lint-drivers.js';
+import { vhdlTypeRules } from './lint-vhdl-types.js';
 
 export const LINT_CHECKS = ['latch', 'sensitivity', 'comb-loop', 'unassigned-output', 'unused-input', 'unused-inout', 'unused-signal',
   'unassigned-signal', 'clock-as-data', 'data-as-clock', 'blocking', 'nonblocking', 'case-default', 'name-case', 'integer-range'];
-export const RULE_CHECKS = ['mode-in', 'mode-out', 'type-mismatch', 'missing-library', 'wire-procedural', 'reg-continuous', 'multi-driver'];
+export const RULE_CHECKS = ['mode-in', 'mode-out', 'type-mismatch', 'missing-library', 'expression-type', 'operator-brackets', 'wire-procedural', 'reg-continuous', 'multi-driver'];
 
 // ------------------------------------------------------------------------- tree helpers
 const SKIP = new Set(['sig', 't', 'fn', 'val', 'loc', 'triggers', 'inst']);
@@ -430,8 +433,11 @@ export function designChecks(lib, design, { lint = true, rules = true, sources =
   // (a process of a test bench, and one that is no logic, drives nothing here)
   // (nor does a primitive that a test bench places)
   const placedBy = (i) => { while (isPrim(i) && i.parent) i = i.parent; return i; };
-  if (rules) driverChecks({ add, fileOf, insts, readers, lint, spare, simulation: isSimInst(design.top), clocked: p => pinfo.get(p).clocked,
-    procs: procs.filter(p => !pinfo.get(p).sim && !isSimInst(placedBy(p.inst)) && !simModel(p) && p.mode !== 'initial' && !(p.kind === 'process' && p.mode === 'loop' && !pinfo.get(p).clocked)) });
+  if (rules) {
+    driverChecks({ add, fileOf, insts, readers, lint, spare, simulation: isSimInst(design.top), clocked: p => pinfo.get(p).clocked,
+      procs: procs.filter(p => !pinfo.get(p).sim && !isSimInst(placedBy(p.inst)) && !simModel(p) && p.mode !== 'initial' && !(p.kind === 'process' && p.mode === 'loop' && !pinfo.get(p).clocked)) });
+    vhdlTypeRules(lib, insts, { add, lint, sources, taken: (file, line) => out.some(d => d.file === file && d.line === line && d.severity === 'error') });   // (last: one mistake, one message)
+  }
 
   if (!lint) return out;
 

@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import * as P from './projects.js';
-import { toolError, clip, redactor, projectPath, readProject, PROJECT, STR } from './mcp-util.js';
+import { toolError, clip, redactor, projectPath, readProject, PROJECT, STR, diagLine, elaborateView } from './mcp-util.js';
 import { designUtilization } from '../core/summary-utilization.js';
 import { severityOf } from '../core/log-severity.js';
 import { lineMessage, messageData } from '../core/message.js';
@@ -12,6 +12,7 @@ import { MODEL_PROCESS, hasSimModels, noSimModelMessage, silinxFlowOf } from './
 import { SILINX, processSteps } from '../core/tool-descriptors.js';
 import { builtTop, devicesApart, flowTop } from '../core/project-devices.js';
 import { untimedBlockLines } from '../packages/silinx-fpga/src/index.js';
+import { quartusDevice, vivadoDevice } from '../packages/silinx-fpga/src/parts.js';
 
 // run_process's processes: those of the interface's tree (core/tool-descriptors.js, the Xilinx flow's names, #4751), each
 // the steps its process runs (processSteps): the flow up to its stage, then its own step (the simulation models: Generate
@@ -105,6 +106,17 @@ export function processMessageList({ errors, warnings, head, ok, process, paths 
   return [...errors.map(l => of(l, 'err')), ...warnings.map(l => of(l, 'warn')), of(head, ok ? 'ok' : 'err')];
 }
 
+// the design checks' errors of the top's Check Syntax (its hierarchy's only, #4421) before a build, as a process's result;
+// null with none, or with one of the compiler's, which the build says itself, with its warnings
+async function checkedFirst(name, pj, proc) {
+  const { diags } = await elaborateView(name, { top: pj.top, lint: false, hierarchy: true });
+  const bad = diags.filter(d => d.severity === 'error');
+  if (!bad.length || bad.some(d => d.source !== 'lint')) return null;
+  const lines = [...bad.map(diagLine), `Process "${proc}" stopped: Check Syntax found errors.`];
+  const paths = messagePaths((await P.readSources(name).catch(() => [])).map(s => s.path), pj.constraints);
+  return { top: pj.top, lines, ...processMessages(lines, paths), paths, ok: false };
+}
+
 /** A process of the project's top run to its end (or stopped after timeoutS): its log redacted, its errors and
  *  warnings, whether it ended well, its toolchain. Errors: tool errors. */
 export async function runProcess(name, proc, { toolchain, node, timeoutS = 1800, signal, progress } = {}) {
@@ -129,6 +141,11 @@ export async function runProcess(name, proc, { toolchain, node, timeoutS = 1800,
   const model = Object.keys(MODEL_PROCESS).find(m => MODEL_PROCESS[m] === proc);
   const silinx = silinxFlowOf(pj, toolchain);
   if (node === undefined && model && !hasSimModels(pj.device, model, { silinx })) throw toolError(noSimModelMessage(pj.device, model, { silinx }));
+  // (the top's Check Syntax first, as the interface's Implement does, #9697: with errors, nothing is built; a PS alone has no module to check, #9657)
+  if (node === undefined && pj.top) {
+    const stopped = await checkedFirst(name, pj, proc);
+    if (stopped) return { ...stopped, silinx, toolchain: silinx ? 'silinx' : quartusDevice(pj.device) ? 'quartus' : vivadoDevice(pj.device) ? 'vivado' : 'silinx' };
+  }
   const { startImplementation } = await import('./impl-routes.js');
   let job;
   try { job = await startImplementation(name, { steps, ...(toolchain ? { toolchain } : {}), ...(node !== undefined ? { node } : {}) }); } catch (e) { throw toolError(e.message); }

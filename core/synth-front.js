@@ -10,6 +10,7 @@ import { primitiveSources } from './unisim.js';
 import { synthesisSources } from './translate-off.js';
 import { toVerilog } from './synth-verilog.js';
 import { designChecks } from './lint.js';
+import { vhdlTypeErrors } from './lint-vhdl-types.js';
 import { gateAssignments, synthesizeVerilog } from '../packages/silinx-fpga/src/index.js';
 
 // the flat Verilog (text, its top module), the front end's warnings, the arrays of registers written as shift
@@ -33,9 +34,11 @@ export function flowFrontEnd(sources, top, { generics } = {}) {
   const srcs = synthesisSources(sources);
   const lib = compile([...primitiveSources(srcs), ...srcs]);
   const design = generics ? elaborate(lib, top, { generics }) : elaborate(lib, top);
-  // (a signal driven twice, or an input driven, #10415: refused here too, with its lines, for a build with no Check Syntax
-  // before it; of two drivers that are the same thing the synthesis gets one)
-  const spare = new Set(), driven = designChecks(lib, design, { lint: false, sources: srcs, spare }).filter(d => d.check === 'multi-driver' || d.check === 'mode-in');
-  const errors = [...lib.errors, ...design.diags, ...driven].filter(d => d.severity === 'error').map(e => `${e.file}:${e.line} ${e.message}`);
+  // (a signal driven twice, or an input driven, #10415, and VHDL whose expressions have the wrong types, #9697: refused here
+  // too, with their lines, for a bench's device and a build with no Check Syntax before it; one message for a line, its
+  // drivers'. Of two drivers that are the same thing the synthesis gets one. The sources do not say their standards)
+  const spare = new Set(), driven = designChecks(lib, design, { lint: false, spare }).filter(d => d.check === 'multi-driver' || d.check === 'mode-in');
+  const types = vhdlTypeErrors(lib, design).filter(e => !driven.some(d => d.file === e.file && d.line === e.line));
+  const errors = [...lib.errors, ...design.diags, ...driven, ...types].filter(d => d.severity === 'error').map(e => `${e.file}:${e.line} ${e.message}`);
   return { errors, input: () => synthesisInput(spare.size ? { ...design, procs: design.procs.filter(p => !spare.has(p)) } : design) };
 }

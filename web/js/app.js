@@ -3,7 +3,7 @@ import { VIEW_RE } from '/core/drawing-kinds.js';
 import { convertedLine } from '/core/file-bytes.js';
 import { api, followJob } from './api.js';
 import { icons, icon } from './icons.js';
-import { h, dialog, confirmDlg, popupMenu, splitter, setMessageSink, LEFT_SPLIT } from './ui.js';
+import { h, dialog, confirmDlg, popupMenu, splitter, setMessageSink, setActionRunner, longPressMenu, LEFT_SPLIT } from './ui.js';
 import { instTemplate, snippetsFor } from './editor-templates.js';
 import { typeText } from '/core/type-text.js';
 import { cRunButtons, cpuDiagnostics, cpuOf, cpuOfFile, debuggable, functionMoves, hlsClock, hlsFamily, hlsLuts, hlsMults, isC, mcuOfFile, noteFailedC } from './c-source.js';
@@ -38,7 +38,6 @@ import { isLabFile } from '/core/labs.js';
 import { primitiveTemplates } from '/core/prim-templates.js';
 import { deviceFamily } from '/packages/silinx-fpga/src/parts.js';
 import { projectBoardOf } from '/core/devices.js';
-import { setActionRunner, longPressMenu } from './ui.js';
 import { appLog, clearConsole, commandError, log, logError, logInfo, logLine, logWarning, renderDiagnostics, setDiagnostics, showConsolePage, uiLog } from './console.js';
 import { watchStale } from './stale-page.js';
 import { isOwnFailure } from './own-error.js';
@@ -49,6 +48,7 @@ import { openProject, closeProject, projectRequested, reloadProject, updateTitle
 import { boardUcf, checkUcfFile, constraintsData, constraintsTargetOf, regenerateUcf, stepTracker, ucfDiagnostics } from './implement.js';
 import { adoptDrawnHdl, drawnHdlClashes, freshHdl, openAsm, openFsm, openPetri, openSch,
   openTt, openTtSchematic, openView, projectPart, refreshSyncBanner, schModules, staleHdl, syncBanner, viewTitle } from './drawings.js';
+import { loadDesignChecks } from './diaghelp.js';
 import { checkFileSyntax, ownChecker, hdlDiagnostics, liveHdlDiagnostics, markStale, openMode, renderProcesses, saveAll, projectTool } from './processes.js';
 import { ownBench as isOwnBench } from '/core/project-devices.js';
 import { inView, renderHierarchy, saveProjectJson, select, serialOp, setTop } from './design.js';
@@ -148,7 +148,7 @@ const $ = id => document.getElementById(id);
 // the messages of one file checked again (after a quick fix), when the tabs list some of them
 async function recheckFile(path) {
   if (!S.project || !procState.diags.some(x => x.file === path)) return;
-  await loadPrimitives();   // (the primitives' libraries, #7107)
+  await Promise.all([loadPrimitives(), loadDesignChecks()]);   // (the primitives' libraries, #7107, the design checks, #9697)
   const doc = docsState.docs.find(o => o.path === path && o.editor);
   let fresh;
   try { fresh = hdlDiagnostics(path, doc ? doc.editor.getValue() : null).filter(x => x.file === path); } catch { return; }
