@@ -25,7 +25,6 @@ const DIFFERENCES = {
   12: 'a file that is not there deleted: a 404 of the server\'s, nothing said by the others',
   13: 'silinx.json read as a file: by the server alone',
   14: 'a file of build/: in the project\'s files in the browser\'s storage; written but not read back in the folder once the project is opened again',
-  16: 'a data that is no text nor bytes: each its own message',
   17: 'bytes, and the text of a file that is not UTF-8: the browser\'s storage keeps text only',
   18: 'a deleted project or file: no .trash in the browser\'s storage',
   20: 'a project\'s name that is none, opened: not found in the browser\'s storage',
@@ -218,7 +217,7 @@ row('write: at a folder\'s name', then(({ ops }) => ops.write('p', 'src', 'x'), 
 row('write: inside a file', then(({ ops }) => ops.write('p', 'notes.txt/x.vhd', 'x'), state), ['\'notes.txt\' is a file, not a folder', START]);
 row('write: inside a file, two folders down', then(({ ops }) => ops.write('p', 'src/a.vhd/in/x.vhd', 'x'), state), ['\'src/a.vhd\' is a file, not a folder', START]);
 row('write: a new file in new folders', async ({ ops }) => { await ops.write('p', 'n/e/w.txt', 'x'); return ops.read('p', 'n/e/w.txt'); }, 'x');
-row('write: neither text nor bytes', ({ ops }) => ops.write('p', 'a.txt', undefined), differs(16, { server: refused('text: the whole text of the file', 400), browser: refused('a.txt: the browser\'s storage keeps text files only', 400), folder: refused('unsupported data') }));
+row('write: neither text nor bytes', ({ ops }) => ops.write('p', 'a.txt', undefined), refused('text: the whole text of the file', 400));
 row('rename: a file of build/, which no list has, is found', async (place) => { await place.put('p/build/x.v', 'm'); await place.ops.rename('p', 'build/x.v', 'src/x.v'); return [(await place.disk())['p/src/x.v'], await kept(place, /build/)]; }, ['m', []]);
 row('write: a file of build/', async (place) => { const { ops } = place; await ops.write('p', 'build/open/x.v', 'm'); await ops.open('p'); const r = await outcome(() => ops.read('p', 'build/open/x.v')); return [(await state(place)).tree, r.value ?? r.refused]; },
   differs(14, { server: [TREE, 'm'], browser: [[BENCH, 'build/open/x.v', ...TREE.slice(1)], 'm'], folder: [TREE, 'file \'build/open/x.v\' not found'] }));

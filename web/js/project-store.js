@@ -60,7 +60,7 @@ import { versionField } from '../../core/doc-envelope.js';
 import { noteRewrite, textTag } from '../../core/text-tag.js';
 import { listed, revisions, sameText, textOf } from './folder-watch.js';
 import { captureOf, migrateProject, olderProject, unknownFields } from '../../core/project-json.js';
-import { importedBytes, keepMark } from '../../core/file-bytes.js';
+import { importedBytes, isBytes, keepMark } from '../../core/file-bytes.js';
 import { listedDamaged, listedProject, onceListed, readBytes, readText, sourcesOf } from '../../core/project-read.js';
 import { newDeviceFolder } from '../../core/import-source.js';
 import { cleanPath, fail, isDescriptor, namesOf, notDescriptor, safePath, spelled, under } from './store-paths.js';
@@ -650,6 +650,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
     readFileBytes: async (name, path) => readBytes(await placeOf(name), path),
     // (data: its text, or its bytes, as the local server's, #9291)
     writeFile: async (name, path, data, { ifMatch = null } = {}) => {
+      if (typeof data !== 'string' && !isBytes(data)) fail('text: the whole text of the file');
       const text = typeof data === 'string' ? data : textOf(data);
       const p = await loaded(name);
       // written again: back in the project
