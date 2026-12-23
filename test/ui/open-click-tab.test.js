@@ -103,3 +103,35 @@ uiTest('#10093 the side panel\'s tabs in their places from the beginning of a pr
   check(await places(page, 'PlaceA', () => page.click('#start-page [data-recent=PlaceA] a')), 'from the Start page');
   assert.doesNotMatch(await page.consoleText(), /^\s*(ERROR|WARNING)/m);
 });
+
+uiTest('#10093 an opening from the Start page that fails once its tabs are there: said, the Start page and its tabs again; the next one opens', E, async (page) => {
+  await makeProject(env, { name: 'PlaceC', template: 'gates-fpga' });
+  await page.openProject('PlaceC');
+  await page.eval(() => window.SilinxApp.closeProject());
+  const recent = '#start-page [data-recent=PlaceC] a';
+  await page.waitForSelector(recent);
+  const start = await page.eval(PLACES);
+  assert.deepEqual(start.map((t) => t.split(' ')[0]), ['start*', 'collab']);
+  // its requests for the sources refused, the page in front then noted
+  await page.eval(() => {
+    const orig = window.fetch;
+    window.__restore = () => { window.fetch = orig; };
+    window.fetch = async (u, o) => {
+      if (!/\/api\/projects\/[^/]+\/sources$/.test(String(u))) return orig(u, o);
+      window.__front = document.getElementById('left').dataset.page;
+      return new Response(JSON.stringify({ error: 'the disk is gone' }), { status: 500, headers: { 'Content-Type': 'application/json' } });
+    };
+  });
+  await page.click(recent);
+  await page.waitConsole(/^ERROR: Open Project: the disk is gone/m);
+  await page.eval(async () => { await (await import('/js/project.js')).projectSettled(); await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0))); });
+  assert.equal(await page.eval(() => window.__front), 'design', 'refused once Design was in front');
+  assert.deepEqual(await page.eval(() => [window.Silinx.project, document.getElementById('left').dataset.page, document.documentElement.hasAttribute('data-no-project')]), [null, 'start', true]);
+  assert.deepEqual(await page.eval(PLACES), start);
+  await page.eval(() => window.__restore());
+  await page.click(recent);
+  await page.waitFor(() => window.Silinx.project?.name === 'PlaceC' && document.querySelector('#hier .row'), [], { what: 'PlaceC open' });
+  await page.eval(async () => { await (await import('/js/project.js')).projectSettled(); });
+  assert.equal(await page.eval(() => document.getElementById('left').dataset.page), 'design');
+  assert.deepEqual((await page.consoleText()).split('\n').filter((l) => /^\s*(ERROR|WARNING)/.test(l)).map((l) => l.trim()), ['ERROR: Open Project: the disk is gone']);
+});
