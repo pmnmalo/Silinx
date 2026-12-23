@@ -97,8 +97,9 @@ export const exprMethods = {
     switch (e.op) {
       case '!': return this.v(this.not(this.bool(this.expr(e.e, g))), BOOL);
       case '-': case '+': case '~': {
-        if (e.op === '-' && e.e.kind === 'float') return this.floatConst(e.e, true);
         const x = this.expr(e.e, g);
+        // (a literal: its sign, as many times as it is changed, #9813)
+        if (x.fconst !== undefined && e.op !== '~') return e.op === '-' ? { ...x, fconst: -x.fconst } : x;
         if (x.t.fl && x.fconst === undefined && e.op !== '~') return e.op === '-' ? this.flNeg(x) : x;   // (#1768)
         if (x.t.fx) return this.fxUnary(e.op, x);
         const t = unaryType(e.op, x.t);
