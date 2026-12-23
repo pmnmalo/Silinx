@@ -1,9 +1,12 @@
 // Portuguese of the elaboration's and the simulator's errors and warnings (#9788): the texts of packages/silinx-hdl/src (new
-// ElabError(…), diag(…), new SimError(…), the simulator's own messages); SystemVerilog's are in i18n-hdl-sv.js. A dictionary of
+// ElabError(…), diag(…), new SimError(…), the simulator's own messages); SystemVerilog's are in i18n-hdl-sv.js,
+// the parsers' in i18n-hdl-syntax.js and the design checks' in i18n-hdl-checks.js (#9995). A dictionary of
 // its own, not merged into i18n.js's: only a diagnostic is looked up in it (web/js/diag-text.js, which loads it with the
 // language, never in English), so its patterns meet no text of the interface. Names, numbers and the languages' keywords stay
 // as they are. test/i18n-hdl.test.js reads the texts from the code: a new one with no Portuguese fails.
 import { HDL_SV_PT, HDL_SV_PT_PATTERNS } from './i18n-hdl-sv.js';
+import { HDL_SYNTAX_PT, HDL_SYNTAX_PT_PATTERNS } from './i18n-hdl-syntax.js';
+import { HDL_CHECKS_PT, HDL_CHECKS_PT_PATTERNS } from './i18n-hdl-checks.js';
 
 const MISSING = { 'the line': 'a linha', 'the file': 'o ficheiro', 'the value': 'o valor', 'the variable': 'a variável' };
 const ACTUAL = { 'the result of an operator on a signal': 'o resultado de um operador sobre um sinal', 'indexed by a signal': 'indexado por um sinal' };
@@ -165,10 +168,10 @@ const HDL_PT_PATTERNS = [
   [/^function (.*) returned nothing$/, 'a função $1 não devolveu nenhum valor'],
 ];
 
-const STRINGS = new Map([...Object.entries(HDL_PT), ...Object.entries(HDL_SV_PT)]);
-const PATTERNS = [...HDL_PT_PATTERNS, ...HDL_SV_PT_PATTERNS];
+const STRINGS = new Map([...Object.entries(HDL_PT), ...Object.entries(HDL_SV_PT), ...Object.entries(HDL_SYNTAX_PT), ...Object.entries(HDL_CHECKS_PT)]);
+const PATTERNS = [...HDL_SYNTAX_PT_PATTERNS, ...HDL_CHECKS_PT_PATTERNS, ...HDL_PT_PATTERNS, ...HDL_SV_PT_PATTERNS];
 
-/** The Portuguese of a diagnostic's English text; the text itself when it has none (a parser's error, a design's own message). */
+/** The Portuguese of a diagnostic's English text; the text itself when it has none (a design's own message). */
 export function hdlText(text) {
   const s = STRINGS.get(text);
   if (s !== undefined) return s;
@@ -178,6 +181,9 @@ export function hdlText(text) {
   // (a covergroup's new: why it failed, after it)
   const cg = /^new of covergroup '(.*?)'\((.*?)\): ([\s\S]+)$/.exec(text);
   if (cg) return `new do covergroup '${cg[1]}'(${cg[2]}): ${hdlText(cg[3])}`;
+  // (a PSL property's monitor that does not read: its error, after it; vhdl/parse-psl.js)
+  const psl = /^PSL property not checked by the simulation nor by Verify: ([\s\S]+)$/.exec(text);
+  if (psl) return `propriedade PSL não verificada pela simulação nem por Verificar: ${hdlText(psl[1])}`;
   for (const [re, rep] of PATTERNS) if (re.test(text)) return text.replace(re, rep);
   return text;
 }

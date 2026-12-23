@@ -3,7 +3,7 @@
 // implementation's checks, the exercises' and the labs', a link opened, Try it's, the wizards'. A line's
 // ERROR: / WARNING: / INFO: tag is kept by the console (appText); the patterns are of the rest, a message's own text
 // (an error's) translated after them. Merged into the dictionary of i18n.js.
-import { t } from './i18n.js';   // (read only inside the patterns' functions: no cycle at load time)
+import { t, diagText } from './i18n.js';   // (read only inside the patterns' functions: no cycle at load time)
 
 // where a file was changed: outside Silinx, in another tab, by a Git command of the page's (#9544: said in web/js/i18n-git.js),
 // by the owner of a project followed (their name as it is)
@@ -15,6 +15,16 @@ const KIND_PT = { 'a clock': 'um relógio', 'an LED': 'um LED', 'a switch or a b
   'a serial input': 'uma entrada série', 'a serial output': 'uma saída série', 'a VGA red line': 'uma linha do vermelho da VGA', 'a VGA green line': 'uma linha do verde da VGA',
   'a VGA blue line': 'uma linha do azul da VGA', 'the VGA HSYNC': 'o HSYNC da VGA', 'the VGA VSYNC': 'o VSYNC da VGA' };
 const kindPt = (k) => KIND_PT[k] ?? k;
+
+// a design's errors in one line, "a; b" (#9995), each in Portuguese: up to a '; ' that ends one (a message may have its own)
+const eachError = (errs) => {
+  const parts = errs.split('; '), out = [];
+  while (parts.length) {
+    const n = parts.findIndex((x, k) => diagText(parts.slice(0, k + 1).join('; ')) !== parts.slice(0, k + 1).join('; ')) + 1 || 1;
+    out.push(diagText(parts.splice(0, n).join('; ')));
+  }
+  return out.join('; ');
+};
 
 export const CONSOLE_PT = {
   // (the help of an error drawn in Portuguese, #9788: web/js/diaghelp.js)
@@ -307,6 +317,7 @@ export const CONSOLE_PT_PATTERNS = [
   [/^the Watch's signals (.+): no longer in the design, left out\.$/, 'os sinais $1 do Observar: já não estão no projeto, deixados de fora.'],
   // the exercises' (web/js/exercise-view.js, exercise-package.js, grade-results-view.js)
   [/^(.+): the exercise has problems\.$/, (m, w) => `${t(w)}: o exercício tem problemas.`],
+  [/^the top (\S+) does not compile(?:: "(.*?)" Line (\d+): ([\s\S]+))?$/, (m, top, f, n, e) => `o topo ${top} não compila${f ? `: "${f}" Linha ${n}: ${diagText(t(e))}` : ''}`],
   [/^no exercise made: ([\s\S]+)\.$/, (m, e) => `nenhum exercício feito: ${t(e)}.`],
   [/^(\S+): a new exercise of (\S+), its ports from the top and a first visible test\.$/, '$1: um novo exercício de $2, os seus portos os do topo e um primeiro teste visível.'],
   // (a program's exercise, #7894)
@@ -337,11 +348,13 @@ export const CONSOLE_PT_PATTERNS = [
   [/^Every step of the lab "(.+)" is done\.$/, 'Todos os passos do laboratório "$1" estão feitos.'],
   [/^Lab "(.+)" restarted: no step done\.$/, 'Laboratório "$1" recomeçado: nenhum passo feito.'],
   [/^Lab "(.+)" read again from (\S+): its steps as saved, the steps done kept\.$/, 'Laboratório "$1" lido de novo de $2: os seus passos como guardados, os passos feitos mantidos.'],
+  // (the Test Bench Wizard's, web/js/tbwizard.js: its module's errors, three at most)
+  [/^'(.+?)' cannot be elaborated: ([\s\S]*)$/, (m, mod, errs) => `'${mod}' não elabora: ${eachError(errs)}`],
   // the logic analyzer's (web/js/capture-ui.js)
   [/^Logic analyzer: (.+); (\d+) samples on (?:the board's clock (\S+) \((\S+), (\S+) ns\)|(\S+))\. Implement the design and program the board to capture them\.$/,
     (m, p, d, c, pin, ns, sig) => `Analisador lógico: ${p}; ${d} amostras ${c ? `no relógio da placa ${c} (${pin}, ${ns} ns)` : `em ${sig}`}. Implemente o projeto e programe a placa para as capturar.`],
   [/^Analyze Design Using the Logic Analyzer: the capture no longer fits the design: ([\s\S]*)$/, (m, e) => `Analisar o Projeto com o Analisador Lógico: a captura já não cabe no projeto: ${t(e)}`],
-  [/^View the Last Capture: the capture's replay does not compile: ([\s\S]*)$/, (m, e) => `Ver a Última Captura: a repetição da captura não compila: ${t(e)}`],
+  [/^View the Last Capture: the capture's replay does not compile: ([\s\S]*)$/, (m, e) => `Ver a Última Captura: a repetição da captura não compila: ${diagText(t(e))}`],
   [/^Logic analyzer: (\d+) samples of (.+), the trigger at sample (\d+) \((.+)\)\.$/, 'Analisador lógico: $1 amostras de $2, o disparo na amostra $3 ($4).'],
   // the start-up's (web/js/app.js)
   [/^Development edition \(built from main, not a release\): its projects are kept apart from the stable edition's, (\S+) \(a workspace folder on the disk can be opened by both\)\.$/,

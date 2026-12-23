@@ -1,6 +1,6 @@
 // Portuguese texts of the messages the interface makes from pieces, a template or a choice (#9399), which the scan of plain
 // strings did not see; merged into web/js/i18n.js after start-up. test/js-messages.js finds them.
-import { t } from './i18n.js';
+import { t, diagText } from './i18n.js';
 
 // the drawings' names after "from the" (web/js/drawings.js viewNoun)
 const NOUN = { 'state machine': 'da máquina de estados', 'Boolean algebra': 'da álgebra booleana', 'state diagram': 'do diagrama de estados', 'Petri net': 'da rede de Petri', circuit: 'do circuito',
@@ -73,7 +73,7 @@ export const MADE_PT_PATTERNS = [
   [/^From (.+?)(?: \(([01]) branch\))? to (.+)\.$/, (m, a, b, to) => `De ${a}${b ? ` (ramo ${b})` : ''} para ${to}.`],
   [/^Show this signal on the oscilloscope's CH(\d)$/, 'Mostrar este sinal no CH$1 do osciloscópio'],
   // (a run's lines after its name, Simulate Bench: …, Try it: bench: …, translated apart by web/js/i18n-bench.js)
-  [/^(\S+)'s (post-synthesis|post-translate|post-map|post-place & route) model: (.+)$/, (m, id, k, why) => `o modelo ${MODEL[k]} de ${id}: ${t(why)}`],
+  [/^(\S+)'s (post-synthesis|post-translate|post-map|post-place & route) model: (.+)$/, (m, id, k, why) => `o modelo ${MODEL[k]} de ${id}: ${why.replace(/^(\S+?(?::\d+)?: )?([\s\S]+)$/, (x, at = '', e) => at + diagText(t(e)))}`],
   [/^not run \((\S+)'s (post-synthesis|post-translate|post-map|post-place & route) model has errors\)\.$/, (m, id, k) => `não executado (o modelo ${MODEL[k]} de ${id} tem erros).`],
   [/^([\d.]+ (?:ns|µs|ms|s)): a (\w+) error$/, (m, at, k) => `${at}: um erro de ${{ parity: 'paridade', framing: 'trama', frame: 'trama', stop: 'paragem' }[k] ?? k}`],
   [/^(\S+): its boards and cables follow (.+)$/, '$1: as suas placas e cabos seguem $2'],

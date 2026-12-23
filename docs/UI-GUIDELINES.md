@@ -568,16 +568,17 @@ and their places (`test/ui/emu-boards.test.js`).
   shown (`web/js/i18n-tools.js`), with what needs the tool and how to set it up; what the tool itself says stays as it wrote it. The
   server and the MCP give it in English. `test/tool-reasons.test.js` reads these messages from the code: a new one with no
   Portuguese fails.
-- **Portuguese, the elaboration's and the simulator's errors** (#9788): an error or a warning of Silinx's own
-  elaboration (Check Syntax, the editor as one types, a simulation's start) or simulator is drawn in Portuguese in the
-  console, the Errors / Warnings tabs, the editor's tooltip and SSim's console, its **English original in the
+- **Portuguese, the errors and checks of the HDL** (#9788, #9995): an error or a warning of Silinx's own VHDL and Verilog
+  parsers (a syntax error), elaboration, design checks (a latch inferred, an incomplete sensitivity list…; Check Syntax, the
+  editor as one types, a simulation's start) or simulator is drawn in Portuguese in the console, the Errors / Warnings tabs, the editor's tooltip and SSim's console, its **English original in the
   message's help** (*Em inglês*, after *Explicação* and *Como corrigir*, or alone when the message has neither), in
   the Errors / Warnings tabs and in the tooltip. Its names, numbers and language keywords stay as they are, and so do
-  a design's own messages (an assertion's, `$error`'s), a tool's lines, and the parsers' and the design checks'
-  messages, in English. The message itself stays English: the MCP, a shared project's followers, the help and the
-  quick fixes read it. The translations (`web/js/i18n-hdl.js`, `web/js/i18n-hdl-sv.js`) are a dictionary of their own,
-  loaded only when the interface is in Portuguese; `test/i18n-hdl.test.js` reads the errors from the code: a new one
-  with no Portuguese fails.
+  a design's own messages (an assertion's, `$error`'s) and a tool's lines (XST's, Yosys's, Vivado's, a compiler's). A line of
+  the interface that says such an error (the Test Bench Wizard's, an exercise's) has it in Portuguese too. The message itself stays English: the MCP, a shared project's followers, the help and the
+  quick fixes read it. The translations (`web/js/i18n-hdl.js`, with `i18n-hdl-sv.js`, `i18n-hdl-syntax.js` and
+  `i18n-hdl-checks.js`) are a dictionary of their own, loaded only when the interface is in Portuguese;
+  `test/i18n-hdl.test.js`, `test/i18n-hdl-syntax.test.js` and `test/i18n-hdl-checks.test.js` read the messages from the
+  code: a new one with no Portuguese fails.
 - **Tests**: a UI test in every interface (the Silinx one) for anything visible. `test/ui/editor-toolbars.test.js` (the status line too),
   `test/ui/text-editor-bar.test.js` and `test/ui/readonly-notice.test.js` check the rules above on every editor; a
   new editor or view joins them.

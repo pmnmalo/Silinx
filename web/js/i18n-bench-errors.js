@@ -3,7 +3,7 @@
 // bench-models.js, bench-host.js, web/js/bench-open.js) and its stimulus file (core/bench-stimulus-file.js). They
 // are the tail of a console line ("cannot open src/top.sys.json: …", "ERROR: Simulate Bench: …", "top: …"), each
 // translated by its own pattern here. Merged into the dictionary of i18n.js.
-import { t } from './i18n.js';   // (read only inside the patterns' functions: no cycle at load time)
+import { t, diagText } from './i18n.js';   // (read only inside the patterns' functions: no cycle at load time)
 import { reasons } from './i18n-bench.js';
 
 // a node's kind, an interface's kind (core/bench-layout.js KIND_TEXT, core/bench-edit.js kindText)
@@ -67,10 +67,11 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
   [/^([A-Za-z]\w*): (the function \w+(?: in the PL makes|'s window, ) ?[\s\S]+)$/, (m, id, e) => `${id}: ${t(e)}`],
   [/^([A-Za-z]\w*): (\w+), in the PL, had not finished when the run ended: started at (\S+) µs, its ap_done still 0 at (\S+) µs \(a function that never ends, or a run too short\)$/,
     '$1: $2, na PL, não tinha terminado quando a simulação terminou: iniciada aos $3 µs, o seu ap_done ainda a 0 aos $4 µs (uma função que nunca termina, ou uma simulação demasiado curta)'],
-  [/^([A-Za-z]\w*): its module (\S+) does not compile: ([\s\S]*)$/, (m, id, mod, e) => `${id}: o seu módulo ${mod} não compila: ${t(e)}`],
-  [/^([A-Za-z]\w*): its module (\S+) does not elaborate: ([\s\S]*)$/, (m, id, mod, e) => `${id}: o seu módulo ${mod} não elabora: ${t(e)}`],
+  [/^([A-Za-z]\w*): its module (\S+) does not compile: ([\s\S]*)$/, (m, id, mod, e) => `${id}: o seu módulo ${mod} não compila: ${diagText(t(e))}`],
+  [/^([A-Za-z]\w*): its module (\S+) does not elaborate: ([\s\S]*)$/, (m, id, mod, e) => `${id}: o seu módulo ${mod} não elabora: ${diagText(t(e))}`],
+  [/^its model (\S+) does not elaborate: ([\s\S]*)$/, (m, p, e) => `o seu modelo ${p} não elabora: ${e === 'it has errors' ? 'tem erros' : diagText(t(e))}`],
   [/^([A-Za-z]\w*): the event-driven engine runs it: its module (\S+) does not compile for the compiled engine \(([\s\S]*)\)$/,
-    (m, id, mod, e) => `${id}: corre no motor por eventos: o seu módulo ${mod} não compila para o motor compilado (${t(e)})`],
+    (m, id, mod, e) => `${id}: corre no motor por eventos: o seu módulo ${mod} não compila para o motor compilado (${diagText(t(e))})`],
   [/^no module '(.+)' that elaborates \(Check Syntax says why\)$/, "nenhum módulo '$1' que elabore (Verificar Sintaxe diz porquê)"],
   [/^([A-Za-z]\w*): no such node in (.+)$/, '$1: não há esse nó em $2'],
   [/^its stimulus file: ([\s\S]*)$/, (m, e) => `o seu ficheiro de estímulos: ${t(e)}`],

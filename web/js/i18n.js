@@ -148,7 +148,7 @@ const PT_PATTERNS = [
   // the Silinx toolchain: the status of the project's device
   // I/O Pin Planning without its top (#253)
   [/^The top-level module '(.+)' is not in the project\.$/, "O módulo de topo '$1' não está no projeto."],
-  [/^The ports of the top-level module '(.+)' cannot be read: (.+)\.$/, (m, top, why) => `Os portos do módulo de topo '${top}' não podem ser lidos: ${t(why)}.`],
+  [/^The ports of the top-level module '(.+)' cannot be read: (.+)\.$/, (m, top, why) => `Os portos do módulo de topo '${top}' não podem ser lidos: ${diagText(t(why))}.`],
   [/^Silinx toolchain for (\S+): (available|not available)$/, (m, p, a) => `Toolchain Silinx para ${p}: ${a === 'available' ? 'disponível' : 'não disponível'}`],
   [/^(\S+): device description \((shipped with Silinx|built from your ISE)\) and bit database$/, (m, p, w) => `${p}: descrição do dispositivo (${w === 'built from your ISE' ? 'construída a partir do seu ISE' : 'fornecida com o Silinx'}) e base de dados de bits`],
   [/^no bit database for (\S+) yet \(only the (.+)\)$/, 'ainda não há base de dados de bits para o $1 (só para o $2)'],
@@ -647,11 +647,12 @@ export const treeName = text => (lang === 'pt' && TREE_PT[text]) || text;
 const tellLanguage = () => { for (const fn of [...langListeners]) { try { fn(lang); } catch (e) { console.error(e); } } };
 export function onLanguageChange(fn) { langListeners.add(fn); return () => langListeners.delete(fn); }
 
-// (the elaboration's and the simulator's errors, #9788: a dictionary of its own, web/js/i18n-hdl.js, never merged into PT;
-// loaded with the language, after start-up when it is Portuguese, else when Portuguese is chosen)
+// (the parsers', the elaboration's and the simulator's errors, the design checks, #9788, #9995: a dictionary of its own,
+// web/js/i18n-hdl.js, never merged into PT; loaded with the language, after start-up when it is Portuguese, else when Portuguese is chosen)
 let hdlText = null;
 const loadHdlText = async () => { if (lang === 'pt' && !hdlText) ({ hdlText } = await import('./i18n-hdl.js')); };
-/** The text of an elaboration's or a simulation's diagnostic in the interface's language; as it is when it has no other. */
+/** The text of a diagnostic of Silinx's own (a parser's, an elaboration's, a design check's, a simulation's) in the interface's
+ *  language; as it is when it has no other. */
 export const diagText = (text) => (lang === 'pt' && hdlText ? hdlText(String(text)) : text);
 
 /** The dictionaries loaded after start-up (#6274: a System's error texts and the console's own lines, out of the page's
