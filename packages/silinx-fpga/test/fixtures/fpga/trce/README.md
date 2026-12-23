@@ -44,3 +44,8 @@ examples/micro80-fpga (XC3S250E-CP132, seed 1), and `stopwatch-ram-delay.json`, 
 of each connection to a block RAM's address, as `reportgen -delay` gives it for that routing ([net, load pin, ns]). The wire
 model was not fitted on them: it is checked against them. `ram-two-ports.xdl.gz`: a 512x16 block RAM written on one edge of
 its clock and read on the other, whose critical path ends at an address (trce's minimum period 4.070 ns).
+
+`stopwatch-branches-delay.json` and `micro80-branches-delay.json` (#10074): ISE 14.7's delay of each connection to the logic of
+a net whose driver's pin has seven branches or more, in the same two routings; the model was not fitted on them.
+`isqrt-yb.xdl.gz` (#10132): Silinx's routing, with nextpnr, of examples/isqrt-fpga (XC3S250E-CP132, seed 1), whose critical path
+leaves a carry chain by YB (trce's minimum period 6.997 ns).

@@ -243,7 +243,7 @@ complete, byte-identical to ISE's bitgen, DRC clean). Pieces:
   squares) to ISE's `reportgen -delay` of the same routed designs: 10 486 connections of 7 Silinx
   routings of blinky and lab11 (with and without timing), **rms error 0.099 ns, 95% within 0.19 ns,
   worst 0.51 ns**. Fitted values (ns): OMUX 0.345, double 0.269, hex 0.350, long 0.445, input mux
-  0.208 (+0.213 per extra branch), base -0.103, driver +0.049 per extra branch. Splitting doubles /
+  0.208 (+0.213 per extra branch), base -0.103, driver +0.049 per extra branch (up to 0.108 since #10074). Splitting doubles /
   hexes by the tap they are left at, the fanout and an Elmore-like subtree load did not improve the
   fit. A connection with no general wire (carry chain, F5 / FX -> FXIN) takes 0, as trce says.
 - *Logic.* Every logic element of every path of the `trce -v 3` reports (16 reports of Silinx's
@@ -308,6 +308,38 @@ A 512x16 RAM written on one edge and read on the other goes from 3.896 ns to 4.1
 measured keep their period, none with an address on its critical path. The wires into the data and the operands are 0.12 and
 0.09 ns long in the mean, and stay so: with delays of their own the periods through a multiplier come out 1.1 to 1.6 % shorter
 than trce's (hard_prim, feat_mult, mult_reg, stopwatch), as that excess makes up for the other wires' scatter.
+
+**The branches at the driver's pin (#10074).** ISE's delay grows by 0.055 ns with each extra branch at a flip-flop's output
+(XQ, YQ), which has six at the most, and by 0.015 at a LUT's (X, Y), which has up to 13; the model's 0.049 for both made the
+wires of a LUT's output with many branches up to 0.5 ns long. It has a ceiling now, `sourceMax` (0.108 ns, not at XQ / YQ),
+fitted on 973 connections of eight designs (hard_prim twice, feat_const_bram, feat_mult, mult_reg, pong-fpga, uart-fpga,
+clock-fpga) and checked on five others (stopwatch-fpga, micro80-fpga, vga-fpga, isqrt-fpga, an older stopwatch), all routed on
+the XC3S250E. The model less reportgen -delay, ns:
+
+| Wires to the logic | Connections | Mean error | rms |
+|---|---|---|---|
+| fit, all | 4276 | 0.028 -> 0.000 | 0.116 -> 0.068 |
+| check, all | 4322 | 0.020 -> -0.003 | 0.110 -> 0.074 |
+| check, 6 extra branches or more | 351 | 0.166 -> -0.039 | |
+
+With each pin's own slope the mean is nearer zero at every number of branches, but the periods come out shorter than trce's
+(clock-fpga 1.8 %): a critical path collects the wires the model has short.
+
+**A carry out on YB (#10132)** was timed as COUT: trce has CIN -> YB 0.465 (COUT: 0.130), and BX, BY -> YB 0.152 more than
+to COUT. **The wires of a block RAM's parity** (`BRAM_DOPA`, `BRAM_DIPA_B`…, no number in their names) fell in the class
+`other`: those out of it, 0.31 ns long, are `hard_out` now, those into it `hard_in`.
+
+The minimum period against trce's, the same routing (the designs the ceiling was not fitted on: *):
+
+| Design | trce (ns) | before | now |
+|---|---|---|---|
+| pong-fpga | 8.948 | +5.2 % | +0.4 % |
+| micro80-fpga * | 10.743 | +5.7 % | +4.5 % |
+| uart-fpga | 6.609 | +2.3 % | +1.9 % |
+| vga-fpga * | 8.994 | -1.1 % | +0.6 % |
+| isqrt-fpga * | 6.997 | -1.6 % | +1.2 % |
+
+The 13 other routings measured keep their period (-1.2 to +1.3 %).
 
 **Timing-driven routing.** VPR's criticality term in PathFinder: for a connection of criticality c,
 a node costs c x its delay / 0.3 ns + (1 - c) x its congestion cost, and the A* search starts from
