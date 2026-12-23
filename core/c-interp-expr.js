@@ -223,7 +223,7 @@ export const exprMethods = {
         return num(e.op === '-' ? -v : e.op === '~' ? ~v : v, t);
       }
       // (*s of a reference to a stream: the stream, #1721)
-      case '*': { const p = this.eval(e.e); if (p.fifo) return p; if (!p.ptr) this.fail(e, "'*' of something that is not a pointer"); return this.target(p, e).get(); }
+      case '*': { const p = this.eval(e.e); return p.fifo ? p : this.deref(p, e).get(); }
       case '&': {
         // (&a[k], &p[k]: a + k, one past the end too, #2655)
         if (e.e.kind === 'index') { const b = this.eval(e.e.e); if (b.ptr || b.str !== undefined || (b.arr && !(b.dims?.length > 1))) return this.pointerArith('+', b, this.eval(e.e.i), e); }
@@ -344,7 +344,7 @@ export const exprMethods = {
       if (c.ref) return { get: () => ({ ptr: c.ref, t: c.t }), set: (x) => { if (!x.ptr) this.fail(e, `'${e.name}' is a pointer`); c.ref = x.ptr; }, t: c.t };
       return { get: () => ({ v: c.v, t: c.t }), set: (x) => { c.v = this.as(x, c.t, e); }, t: c.t, cell: c };
     }
-    if (e.kind === 'unary' && e.op === '*') { const p = this.eval(e.e); if (!p.ptr) this.fail(e, "'*' of something that is not a pointer"); return this.target(p, e); }
+    if (e.kind === 'unary' && e.op === '*') return this.deref(this.eval(e.e), e);
     if (e.kind === 'index') return this.indexRef(e);
     // x.range(hi, lo) = v: those bits of x
     if (e.kind === 'call' && e.callee.kind === 'member' && e.callee.name === 'range' && e.args.length === 2) {
@@ -415,6 +415,11 @@ export const exprMethods = {
       },
       t: BOOL,
     };
+  },
+  /** What *p names: a pointer's target, an array's first element (#10190). */
+  deref(p, e) {
+    if (!p.ptr && !p.arr) this.fail(e, "'*' of something that is not a pointer");
+    return this.target(p.ptr ? p : { ptr: this.pointerOf(p, e), t: p.t }, e);
   },
   /** x as a pointer (#2655): a pointer's place; an array's first element (a row's, in the whole array: m[1] + 2); a
    *  string literal's first char; else null. */

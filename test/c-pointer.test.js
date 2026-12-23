@@ -295,3 +295,37 @@ test('#2751 what is still refused, said: a pointer with several targets subtract
   assert.deepEqual(said(SUB.replace('A', 'a + 2')), ["9 the argument of 'q' in the call of the sub-module 'g': an array (its name), not a place in one: not supported yet"]);
   assert.deepEqual(said(SUB.replace('A', 'a')), []);
 });
+
+// ------------------------------------------------------------------ an array given to a pointer (#10190)
+test('#10190 an array given to a pointer to one value: its first element, *b and b[0], read and written; the co-simulation right in VHDL and Verilog', () => {
+  for (const body of ['*b = a + 1;', 'b[0] = a + 1;', '*b += a;', 'b[0] += a;', 'g(a, b);']) for (const file of ['a.c', 'a.cpp']) for (const lang of ['vhdl', 'verilog']) {
+    const src = `void g(int a, int *p) { *p = *p * 2 + a; }\nvoid f(int a, int *b) { ${body} }\nint main() { int b[4] = { 5, 6, 7, 8 }; f(3, b); f(4, b); f(1, b + 2); f(1, &b[3]); return 0; }\n`;
+    const r = cosimulate(src, { file, top: 'f', lang });
+    assert.deepEqual([r.errors, r.mismatches, r.pass, r.gen.diagnostics], [[], [], true, []], `${body} ${file} ${lang}`);
+    assert.deepEqual(r.sim.calls.map((c) => [c.ptrIn.b, c.memIn.b]).slice(0, 1), [[5n, undefined]]);
+  }
+  // (never set in main: its value the simulation's, not said to differ)
+  assert.equal(cosimulate('void f(int a, int *b) { b[0] = a + 1; }\nint main() { int b[4]; f(3, b); return b[0] != 4; }\n', { file: 'a.c', top: 'f' }).pass, true);
+});
+
+const STARS = `#include <stdio.h>
+void g(int *p, int k) { *p = k; p[1] = k + 1; }
+int first(const int *p) { return *p; }
+int main() {
+  int b[4] = { 1, 2, 3, 4 }, m[2][3] = { { 1, 2, 3 }, { 4, 5, 6 } };
+  *b = 9; *b += 2; g(b, 7); g(b + 2, 20);
+  printf("%d %d %d %d %d %d\\n", *b, b[1], b[2], b[3], *(b + 3), first(b));
+  *m[1] = 40;
+  printf("%d %d %d\\n", *m[1], first(m[1]), first(m[0]));
+  return 0;
+}
+`;
+test('#10190 *b of an array, in main and in the functions it is given to, a row of an array of arrays too: the C compiler\'s output', { skip: noCC }, () => {
+  const r = simulateC(STARS, { file: 'a.c' });
+  assert.deepEqual([r.ok, r.error, { exitCode: r.exitCode, output: r.output }], [true, null, compiledRun(STARS)]);
+});
+
+test('#10190 *x of what is not a pointer: still said', () => {
+  const r = simulateC('int main() { int x = 3; return *x; }\n', { file: 'a.c' });
+  assert.deepEqual([r.ok, r.error?.message], [false, "'*' of something that is not a pointer"]);
+});
