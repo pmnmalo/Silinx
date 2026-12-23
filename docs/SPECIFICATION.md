@@ -3575,7 +3575,8 @@ configured as the Spartan-3E is; neither board has been tried yet.
   `plan`.
 - **Program All** (the Bench row), **Program Node** (an FPGA's row) and **Program** (a processor's row, #6542) program the devices in the plan's
   order (#5489's part 3, #5447, `core/bench-program.js`, `server/bench-program.js`), only on the user's action and a
-  trusted project's: an FPGA device's bitstream over JTAG by its board's programmer, its board picked by its serial
+  trusted project's: an FPGA device's bitstream by its board's programmer, over JTAG or by its own USB (said by the plan and by
+  the step: an iCE40 board's SPI flash, the OrangeCrab's DFU bootloader; the GateMate's board is not programmed from Silinx, and is refused with the command to run), its board picked by its serial
   number where the tool can (djtgcfg's `-d SN:<serial>`, openFPGALoader's `--ftdi-serial`; else the first board the
   tool finds, said, when it is the only one of its kind connected); then an Arduino's `.hex` by `arduino-cli upload --verify` (avrdude) on its board's serial port, an
   STM32's by the user's OpenOCD over its ST-Link (#6647, `core/stm32-openocd.js`), an MSP430 LaunchPad's by mspdebug or

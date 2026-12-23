@@ -15,7 +15,7 @@
 //
 // Isomorphic ES module, no DOM.
 import { deviceText, boardKey, fitsUsbId } from './bench-usb.js';
-import { PROGRAMMERS } from './device-classes.js';
+import { PROGRAMMERS, programmedSaid } from './device-classes.js';
 
 /** The connected board `key` names (a serial number, or a serial port's address) among `devices`, or null. */
 export const deviceByKey = (devices, key) => devices.find(d => boardKey(d, devices) === key) || devices.find(d => d.port === key) || null;
@@ -40,7 +40,7 @@ export function programSteps(plan, match, devices = [], { node = '*', chosen = {
   const out = [];
   for (const e of plan.nodes) {
     if (node !== '*' && e.id !== node) continue;
-    const s = { id: e.id, kind: e.kind, programmer: e.programmer, image: e.image, device: null, warning: null, refused: programRefusal(e) };
+    const s = { id: e.id, kind: e.kind, programmer: e.programmer, image: e.image, ...(e.usb ? { usb: e.usb } : {}), device: null, warning: null, refused: programRefusal(e) };
     out.push(s);
     if (s.refused) continue;
     // (a CircuitPython node's: its drive found when it is copied, its files the plan's, #5697)
@@ -92,7 +92,7 @@ export function stepLine(s) {
   if (s.programmer === 'microbit') return `${s.id}: ${s.image} onto the micro:bit's MICROBIT drive`;
   if (s.programmer === 'uf2') return `${s.id}: ${s.uf2} made from ${s.image}, for you to copy to its RPI-RP2 drive`;
   if (s.programmer === 'repl') return `${s.id}: ${s.image} as main.py on ${deviceText(s.device)}, over its raw REPL`;
-  return `${s.id}: ${s.image} on ${deviceText(s.device)}, ${s.programmer === 'jtag' ? 'over JTAG' : s.programmer === 'stlink' ? 'by OpenOCD over its ST-Link' : s.programmer === 'mspdebug' ? 'by mspdebug or MSP430Flasher over its eZ-FET' : s.programmer === 'pickit' ? 'by MPLAB IPE (ipecmd) over its PKOB4' : 'by avrdude (arduino-cli upload)'}`;
+  return `${s.id}: ${s.image} on ${deviceText(s.device)}, ${s.programmer === 'jtag' ? programmedSaid(s) : s.programmer === 'stlink' ? 'by OpenOCD over its ST-Link' : s.programmer === 'mspdebug' ? 'by mspdebug or MSP430Flasher over its eZ-FET' : s.programmer === 'pickit' ? 'by MPLAB IPE (ipecmd) over its PKOB4' : 'by avrdude (arduino-cli upload)'}`;
 }
 
 /** A step's board for the FPGA programmer `tool`: the request's options that pick it (djtgcfg's device by its serial

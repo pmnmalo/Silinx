@@ -176,5 +176,11 @@ export const PROGRAMMERS = {
   uf2: { said: 'by its .uf2, copied by hand to its RPI-RP2 drive', tool: 'its .uf2' },
 };
 
+/** An FPGA board's own way when it is not JTAG, by what its USB reaches (its programmer's `webusb`, core/usb-program.js
+ *  usbOf, #9909): the iCE40 boards' SPI flash, the OrangeCrab's DFU bootloader. */
+export const USB_WAYS = { spi: 'into its SPI flash, over its USB', dfu: 'by its DFU bootloader, over its USB' };
+/** How a build plan's entry, or a step of Program, says its device is programmed (`usb`: an FPGA board's own way, or none). */
+export const programmedSaid = ({ programmer, usb }) => USB_WAYS[usb] ?? PROGRAMMERS[programmer].said;
+
 /** The programmer of the boards of the kind `kind`, its default; null: none. */
 export const archProgrammer = (kind) => (classOf(kind) === 'mcu' ? rowOf(kind).programmers[0] : null);

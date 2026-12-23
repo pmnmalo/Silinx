@@ -60,6 +60,15 @@ export async function programPlan(name, { node = '*', chosen = {} } = {}) {
     const t = await (await import('./pic24-program.js')).detectIpecmd();
     for (const x of steps) if (x.programmer === 'pickit') x.tool = { name: 'ipecmd', available: t.available, reason: t.reason };
   }
+  // (a board Silinx does not program, the GateMate's: said as Configure Target Device says it, #9909)
+  const fpgas = steps.filter(x => x.programmer === 'jtag' && (x.device || x.choose));
+  if (fpgas.length) {
+    const { notProgrammed } = await import('./impl-routes.js');
+    for (const x of fpgas) {
+      const n = sys.model.nodes.find(y => y.id === x.id), why = notProgrammed(nodeBoard(n)?.device, n.board, x.image);
+      if (why) Object.assign(x, { refused: why, choose: false, device: null });
+    }
+  }
   // (a programmer that picks no board by its serial number, several of the node's kind connected: refused, and none asked
   // for, never the first one found, #9287)
   for (const x of steps) {

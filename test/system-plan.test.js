@@ -159,3 +159,11 @@ test('#5489 the record: the node\'s description as its build reads it, its sourc
     '  uno: up to date; compiled by Silinx\'s avr-gcc to uno/hello.hex, programmed by avrdude (arduino-cli upload)',
   ]);
 });
+
+test('#9909 how each FPGA board is programmed, in its plan\'s line: over JTAG, or its own USB\'s way', async () => {
+  const { BOARDS } = await import('../core/devices.js'), said = {};
+  for (const b of BOARDS) (said[/programmed (.*)$/.exec(planLine(plan([{ ...FPGA, board: b.id, variant: undefined }]).nodes[0]))[1]] ??= []).push(b.id);
+  assert.deepEqual(Object.keys(said).sort(), ['by its DFU bootloader, over its USB', 'into its SPI flash, over its USB', 'over JTAG']);
+  assert.deepEqual(said['by its DFU bootloader, over its USB'], ['orangecrab', 'orangecrab-vga']);
+  assert.deepEqual(said['into its SPI flash, over its USB'].sort(), ['icebreaker', 'icebreaker-vga', 'icestick', 'icestick-vga', 'upduino']);
+});
