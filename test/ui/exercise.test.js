@@ -17,6 +17,7 @@
 //   a check test's and a test bench's end message too (#9856);
 // - a bench's exercise (#7894, the uart-avr example's): made by New Exercise, its devices shown, its lines with their
 //   device, filled and graded in the page, right and wrong, its wiring's choice; in Portuguese;
+// - the similar submissions of a teacher's run (#9244), in the class's results, with their CSV;
 // - the class's results (#3864): a grades.json opened from the Files and by Class Results…, its tables, a student's
 //   report in the console, Export CSV; in Portuguese.
 import { before, after } from 'node:test';
@@ -415,6 +416,36 @@ uiTest('#3864 the class\'s results: a grades.json from the Files and by Class Re
   assert.deepEqual({ buttons: L.buttons, heads: L.heads, tests: L.tests[0], students: L.students[0], status: L.status, row: L.tests[2] },
     { buttons: ['Exportar CSV'], heads: ['Testes, o mais fraco primeiro', 'Alunos'], tests: 'Teste | Mostrado | Pontos | Aceites | Mais frequente', students: 'Aluno | Pontos | Veredicto | count | random',
       status: '3 aluno(s) · 1 aceite(s) · média de 23.33 / 70 pontos', row: 'Random inputs against the reference | escondido | 40 | 1 / 3 (33%) | WA (1)' });
+  await page.eval(() => import('/js/i18n.js').then((m) => m.setLanguage('en')));
+  await page.waitFor(() => document.documentElement.lang === 'en');
+}, { timeout: 120000 });
+
+uiTest('#9244 the class\'s results with the submissions compared: the similar pairs, a hint and not a verdict, their files, those too small to tell; Export Similarity CSV; Portuguese', E, async (page) => {
+  const { similarityCsv } = await import('../../core/similarity.js');
+  const results = ['ana', 'eva', 'rui', 'zoe'].map((submission) => ({ submission, exercise: 'x', points: 10, max: 10, verdict: 'AC', design: { verdict: null, messages: [], warnings: [] }, tests: [{ id: 'one', title: 'One', visible: true, verdict: 'AC', points: 10, max: 10, messages: [] }] }));
+  const similarity = { threshold: 60, compared: 2, pairs: [{ a: 'ana', b: 'rui', kind: 'state diagram', score: 92, files: [{ a: 'src/a.fsm.json', b: 'src/<b>.fsm.json', score: 92 }] }], small: ['eva'], failed: [{ submission: 'zoe', reason: 'no such file or folder' }] };
+  await makeProject(env, { name: 'alike', board: 'basys2', top: 'counter4', files: { 'basys2/src/counter4.vhd': RIGHT, 'class.grades.json': JSON.stringify({ results, similarity }), 'none.grades.json': JSON.stringify({ results, similarity: { ...similarity, pairs: [], small: [], failed: [] } }) } });
+  await page.openProject('alike');
+  const R = '.doc:not([hidden]) .ex-results';
+  const open = async (f) => { await page.eval((x) => window.SilinxApp.openFile(x), f); await page.waitFor((d, x) => window.Silinx.active?.id === `results:${x}` && document.querySelector(d)?.dataset.ready === '1', [R, f], { what: f }); };
+  const look = () => page.eval((d) => { const el = document.querySelector(d), rows = (s) => [...el.querySelectorAll(`${s} tr`)].map((r) => [...r.children].map((c) => c.textContent).join(' | ')); return { head: [...el.querySelectorAll('h3')].at(-1).textContent, buttons: [...el.querySelectorAll('.ex-bar .asm-btn')].map((b) => b.textContent), pairs: rows('.ex-similar'), rest: rows('.ex-similar-rest') }; }, R);
+  await open('class.grades.json');
+  assert.deepEqual(await look(), { head: 'Similar submissions: a hint to look at, not a verdict', buttons: ['Export CSV', 'Export Similarity CSV'],
+    pairs: ['Student | Similar to | Similarity | Compared | Files to compare', 'ana | rui | 92% | State diagram | src/a.fsm.json ~ src/<b>.fsm.json (92%)'], rest: ['Too small to tell | eva', 'Not compared | zoe (no such file or folder)'] });
+  await page.click(`${R} .ex-bar .asm-btn`, { text: 'Export Similarity CSV' });
+  assert.equal(await fs.promises.readFile(await waitDownload(page, 'class.grades.similarity.csv'), 'utf8'), similarityCsv(similarity));
+  await page.waitConsole(/class\.grades\.similarity\.csv: 1 pair\(s\) of similar submissions, a hint to look at, not a verdict\./);
+  // (a student's report, in the console: none of it)
+  const before = await page.eval(() => window.__console().length);
+  await page.click(`${R} .ex-class-students tr[data-student="ana"]`);
+  await page.waitFor((n) => /ana: 10 \/ 10 points/.test(window.__console().slice(n)), [before], { what: 'the report' });
+  assert.doesNotMatch(await page.eval((n) => window.__console().slice(n), before), /rui|[Ss]imilar/);
+  await page.eval(() => import('/js/i18n.js').then((m) => m.setLanguage('pt')));
+  await page.waitFor(() => document.documentElement.lang === 'pt');
+  assert.deepEqual(await look(), { head: 'Submissões parecidas: uma pista para ver, não um veredicto', buttons: ['Exportar CSV', 'Exportar CSV da Semelhança'],
+    pairs: ['Aluno | Parecida com | Semelhança | Comparado | Ficheiros a comparar', 'ana | rui | 92% | Diagrama de estados | src/a.fsm.json ~ src/<b>.fsm.json (92%)'], rest: ['Pequenas demais para dizer | eva', 'Não comparadas | zoe (no such file or folder)'] });
+  await open('none.grades.json');
+  assert.deepEqual([(await look()).pairs.slice(1), (await look()).rest], [['nenhuma de 60% ou mais'], []]);
   await page.eval(() => import('/js/i18n.js').then((m) => m.setLanguage('en')));
   await page.waitFor(() => document.documentElement.lang === 'en');
 }, { timeout: 120000 });

@@ -155,8 +155,12 @@ test('#3193 the teacher\'s run: the assignment\'s repositories graded on every t
   // the deadline: rui's last commit before it (Accepted), ana's too; one with none before it
   const late = await gradeClassroom(EXERCISE, { org: 'org', assignment: 'counter4', outDir: path.join(tmp, 'run2'), before: '2026-12-01T23:59:00Z', runner: fakeGh(repos, []) });
   assert.deepEqual(late.results.map(x => [x.submission, x.verdict, x.points]), [['ana', 'AC', 100], ['eva', 'WA', 10], ['rui', 'AC', 100]]);
-  const early = await gradeClassroom(EXERCISE, { org: 'org', assignment: 'counter4', outDir: path.join(tmp, 'run3'), before: '2026-11-01', runner: fakeGh(repos, []) });
+  const early = await gradeClassroom(EXERCISE, { org: 'org', assignment: 'counter4', outDir: path.join(tmp, 'run3'), before: '2026-11-01', json: path.join(tmp, 'early.json'), issues: true, similar: { starter: path.join(EX, 'starter') }, runner: fakeGh(repos, issues.splice(0) && issues) });
   assert.deepEqual(early.problems, []);
+  // (#9244: compared, none with a design; no student's issue says it)
+  assert.deepEqual([early.similarity.compared, early.similarity.failed.map(f => f.submission), JSON.parse(fs.readFileSync(path.join(tmp, 'early.json'), 'utf8')).similarity], [0, ['ana', 'eva', 'rui'], early.similarity]);
+  assert.equal(issues.length, 3);
+  for (const i of issues) assert.doesNotMatch(i.body, /[Ss]imilar|hint/);
   assert.deepEqual(early.results.map(x => [x.submission, x.verdict, x.design.messages]), [['ana', 'CE', ['no commit before the deadline']], ['eva', 'CE', ['no commit before the deadline']], ['rui', 'CE', ['no commit before the deadline']]]);
   // wrong arguments
   assert.deepEqual((await gradeClassroom(EXERCISE, { org: 'org', assignment: 'counter4', outDir: path.join(tmp, 'run1'), runner: fakeGh(repos, []) })).problems, [`${path.join(tmp, 'run1')} is not empty: give a new folder`]);

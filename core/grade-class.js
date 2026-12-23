@@ -6,6 +6,7 @@
 import { VERDICTS, localize } from './grade-format.js';
 import { csvReport } from './grade-report.js';
 import { verdictName, wordsOf } from './grade-text.js';
+import { isSimilarity } from './similarity.js';
 
 const MAX_RESULTS = 5000, MAX_TESTS = 500, MAX_TEXT = 1000;
 const CODES = Object.keys(VERDICTS);
@@ -13,11 +14,18 @@ const isText = (v, n = MAX_TEXT) => typeof v === 'string' && v.length <= n;
 const isNum = v => typeof v === 'number' && Number.isFinite(v) && v >= 0;
 const verdictOk = v => v === null || CODES.includes(v);
 
-/** A results file's text: { results, exercise (its id, or null), problems }. */
+/** A results file's text: { results, exercise (its id, or null), similarity (its submissions compared, #9244, or null),
+ *  problems }. */
 export function parseResults(text, where = 'the results') {
   let data;
-  try { data = JSON.parse(text); } catch (e) { return { results: [], exercise: null, problems: [`${where}: not JSON (${e.message})`] }; }
-  const fail = m => ({ results: [], exercise: null, problems: [`${where}: ${m}`] });
+  try { data = JSON.parse(text); } catch (e) { return { results: [], exercise: null, similarity: null, problems: [`${where}: not JSON (${e.message})`] }; }
+  const fail = m => ({ results: [], exercise: null, similarity: null, problems: [`${where}: ${m}`] });
+  let similarity = null;
+  if (data && !Array.isArray(data) && Array.isArray(data.results) && data.similarity) {
+    if (!isSimilarity(data.similarity)) return fail('"similarity": not as silinx grade --similarity writes it');
+    similarity = data.similarity;
+    data = data.results;
+  }
   if (!Array.isArray(data)) return fail('not a list of results (silinx grade --json writes one)');
   if (!data.length) return fail('no result');
   if (data.length > MAX_RESULTS) return fail(`more than ${MAX_RESULTS} results`);
@@ -34,7 +42,7 @@ export function parseResults(text, where = 'the results') {
   }
   const ids = new Set(data.map(r => r.exercise ?? null));
   if (ids.size > 1) return fail(`the results of more than one exercise (${[...ids].join(', ')})`);
-  return { results: data, exercise: [...ids][0], problems: [] };
+  return { results: data, exercise: [...ids][0], similarity, problems: [] };
 }
 
 const num = n => (Number.isInteger(n) ? n : Math.round(n * 100) / 100);

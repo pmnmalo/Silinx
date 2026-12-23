@@ -3,17 +3,19 @@
 //                             [--language vhdl|verilog] (no starter: one made from the statement, #3841)
 //   silinx classroom grade <exercise.json> --org <organization> --assignment <name> --out <folder>
 //                          [--before <date>] [--csv grades.csv] [--json grades.json] [--issues] [--quiet]
+//                          [--similarity [--starter <starter project>]]
 // The exit status: 0 when done (grade: every student Accepted), 2 when a student is not, 1 when the command is wrong.
 import { makeTemplate, gradeClassroom, WORKFLOW } from './classroom.js';
 import { textReport } from '../core/grade-report.js';
+import { similarityText } from '../core/similarity.js';
 
-const VALUED = ['silinx-version', 'language', 'org', 'assignment', 'out', 'before', 'csv', 'json'];
+const VALUED = ['silinx-version', 'language', 'org', 'assignment', 'out', 'before', 'csv', 'json', 'starter'];
 
 /** The command's run on its arguments (after `classroom`): the exit status. out / err: where the texts go. runner: the
  *  GitHub CLI's and git's (server/classroom.js RUNNER; a test's own). */
 export async function classroomCommand(args, { out, err, runner } = {}) {
   const opt = name => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : undefined; };
-  const bad = args.find(a => a.startsWith('--') && !['issues', 'quiet', ...VALUED].includes(a.slice(2)));
+  const bad = args.find(a => a.startsWith('--') && !['issues', 'quiet', 'similarity', ...VALUED].includes(a.slice(2)));
   if (bad) { err(`silinx classroom: unknown option ${bad}\n`); return 1; }
   for (const k of VALUED) if (args.includes(`--${k}`) && (!opt(k) || opt(k).startsWith('--'))) { err(`silinx classroom: --${k} needs a value\n`); return 1; }
   const [sub, ...plain] = args.filter((a, i) => !a.startsWith('--') && !VALUED.includes(args[i - 1]?.slice(2)));
@@ -31,13 +33,15 @@ export async function classroomCommand(args, { out, err, runner } = {}) {
     const [exercise] = plain;
     const missing = ['org', 'assignment', 'out'].filter(k => !opt(k));
     if (!exercise || missing.length) { err(`silinx classroom grade: give the exercise${missing.length ? ` and --${missing.join(', --')}` : ''}\n`); return 1; }
+    if (opt('starter') && !args.includes('--similarity')) { err('silinx classroom grade: --starter goes with --similarity\n'); return 1; }
     const quiet = args.includes('--quiet');
     let r;
     try {
       r = await gradeClassroom(exercise, { org: opt('org'), assignment: opt('assignment'), outDir: opt('out'), before: opt('before') || null, csv: opt('csv') || null, json: opt('json') || null,
-        issues: args.includes('--issues'), ...(runner && { runner }), onResult: x => { if (!quiet) out(textReport(x, { teacher: true })); } });
+        issues: args.includes('--issues'), similar: args.includes('--similarity') ? { starter: opt('starter') || null } : null, ...(runner && { runner }), onResult: x => { if (!quiet) out(textReport(x, { teacher: true })); } });
     } catch (e) { err(`silinx classroom grade: ${String(e.stderr || e.message).trim()}\n`); return 1; }
     if (r.problems.length) { err(`${r.problems.join('\n')}\n`); return 1; }
+    if (r.similarity) out(similarityText(r.similarity));
     const ok = r.results.filter(x => x.verdict === 'AC').length;
     out(`${ok} of ${r.results.length} student(s) Accepted${opt('csv') ? `; ${opt('csv')}` : ''}${args.includes('--issues') ? `; an issue in each repository` : ''}\n`);
     return ok === r.results.length ? 0 : 2;

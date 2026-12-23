@@ -23,13 +23,16 @@ const USAGE = `usage:
   silinx sim   <projectDir> [--top tb] [--time ns] [--vcd out.vcd]   run a behavioural simulation
   silinx ucf   <projectDir> --board <board> [--part xc3s100e]   pins from the board (basys2, nexys2, s3e-starter…)
   silinx grade <exercise.json> <submission…> [--visible] [--json out.json] [--csv out.csv] [--annotations out.txt] [--quiet]
+               [--similarity [--starter <project>]]
                                                     grade submissions (project folders, zips, or a folder of
-                                                        them) on an exercise's tests: a report per submission
+                                                        them) on an exercise's tests: a report per submission;
+                                                        --similarity: the submissions compared with each other
   silinx grade <exercise.json> --student-copy <out.exercise.json>   the exercise without its hidden tests
   silinx classroom template <exercise.json> [<starter project>] <out folder> [--silinx-version x.y.z]
                             [--language vhdl|verilog]   a GitHub Classroom assignment's template (docs/CLASSROOM.md)
   silinx classroom grade <exercise.json> --org <org> --assignment <name> --out <folder> [--before <date>]
-                         [--csv grades.csv] [--json grades.json] [--issues]   every test on the students' repositories
+                         [--csv grades.csv] [--json grades.json] [--issues]
+                         [--similarity [--starter <project>]]   every test on the students' repositories
   silinx toolchain [--docker <image>]                show / set the ISE toolchain (docker image)
   silinx mcp                                        an MCP server on stdin / stdout: the workspace's
                                                         projects for an AI assistant (Claude Desktop…); the projects

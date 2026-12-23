@@ -346,6 +346,7 @@ export const CONSOLE_PT_PATTERNS = [
   [/^(\S+): test (\S+), the expected outputs of its (\d+) row\(s\) from the reference\.$/, '$1: teste $2, as saídas esperadas das suas $3 linha(s) tiradas da referência.'],
   [/^test (\S+): ([\s\S]*)$/, (m, x, e) => `teste ${x}: ${t(e)}`],
   [/^(.+): the results of (\d+) student\(s\), one row per student\.$/, '$1: os resultados de $2 estudante(s), uma linha por estudante.'],
+  [/^(.+): (\d+) pair\(s\) of similar submissions, a hint to look at, not a verdict\.$/, '$1: $2 par(es) de submissões parecidas, uma pista para ver, não um veredicto.'],
   // the labs' (web/js/lab-view.js)
   [/^Hint: ([\s\S]+)$/, (m, h) => `Sugestão: ${t(h)}`],   // (the hint in the lab's language already)
   [/^Every step of the lab "(.+)" is done\.$/, 'Todos os passos do laboratório "$1" estão feitos.'],

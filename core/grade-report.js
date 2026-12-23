@@ -37,6 +37,9 @@ export function textReport(r, { teacher = false, lang = 'en', ex = null } = {}) 
 
 const cell = v => { const s = String(v ?? ''); return /[",\n\r]/.test(s) || /^[=+\-@\t]/.test(s) ? `"${(/^[=+\-@\t]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"` : s; };
 
+/** Rows of cells as a CSV's text. */
+export const csvRows = rows => `${rows.map(row => row.map(cell).join(',')).join('\n')}\n`;
+
 /** The CSV of many results of one exercise: submission, points, max, verdict, then each test's verdict and points.
  *  A cell a spreadsheet would read as a formula (=, +, -, @) is quoted and starts with an apostrophe. */
 export function csvReport(results, ex) {
@@ -44,5 +47,5 @@ export function csvReport(results, ex) {
   const head = ['submission', 'points', 'max', 'verdict', ...ids.flatMap(id => [id, `${id} points`])];
   const rows = results.map(r => [r.submission, num(r.points), num(r.max), r.verdict,
     ...ids.flatMap(id => { const t = r.tests.find(x => x.id === id); return t ? [t.verdict || '', num(t.points)] : ['', '']; })]);
-  return `${[head, ...rows].map(row => row.map(cell).join(',')).join('\n')}\n`;
+  return csvRows([head, ...rows]);
 }

@@ -4590,6 +4590,17 @@ With `language: pt` the MCP's `grade` answers its report, and the
 class's `results`, in Portuguese (#9726): the verdicts' names, the grader's messages, the tests' titles; a compiler's, a simulator's or a program's own
 line stays as printed, and the results, the CSV, the verdicts' codes, the page's console and the Classroom's issue stay in English. The format: [grading.md](user/en/grading.md).
 
+A teacher's run can compare the submissions with each other (#9244: `silinx grade --similarity`, `silinx classroom grade
+--similarity`, the MCP's `grade` with `similarity`), a hint to look at and never a verdict, and its texts say so. Each design is read as
+fragments without its names, comments, spacing, numbers and order: a code's runs of 12 tokens, a drawing's short walks along its
+graph (a schematic's and a circuit's by their nets). The starter project's fragments (the one given, the one made from the
+statement) do not count, nor, from 10 submissions, those that more than half of them have. A design with too few left (100 of
+code, 20 of a diagram, 150 of a schematic or a circuit) is said to be too small to tell and is in no pair; a truth table is not
+compared. Two designs of the same language or kind of drawing are a pair when they share 60% or more of the smaller one's. The pairs
+are the teacher's: beside the results in the run's JSON (`{ results, similarity }`, else the list of results), in the Results document and
+in a CSV of their own, never in a result, so in no student's report, copy, issue or check, and a run of the visible tests refuses the
+comparison. Each submission is read in a grading process of its own, and nothing leaves the teacher's computer.
+
 ## Where each part runs
 
 | Part | Browser | Local server | Outside tools |

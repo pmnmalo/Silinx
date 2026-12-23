@@ -89,6 +89,9 @@ silinx classroom grade exercises/counter4/counter4.exercise.json --org my-course
   test its verdict and points only.
 - `--json grades.json` can be opened in Silinx, from the Exercise document's ⋮ menu (**Class Results…**): one row per
   student, one per test (the class's weakest first), and Export CSV ([GRADING.md](grading.md)).
+- `--similarity` also compares the submissions with each other and lists the pairs to look at, a hint and never a verdict
+  ([grading.md](grading.md#similar-submissions)). Give it the starter project with `--starter`. It is for the teacher: no issue
+  has it. Keep the JSON and `grades.similarity.csv` to yourself.
 
 The same run can be a workflow of a private repository of the teacher's, holding the exercise with its hidden tests.
 It is triggered by hand, runs `silinx classroom grade` with a token that may read the organization's repositories (a
