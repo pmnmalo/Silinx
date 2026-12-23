@@ -8,6 +8,7 @@ import { benchFileOf, mcuBoard, mcuType, readBenchModel } from '/core/bench-doc.
 import { RUNTIME_NAMES } from '/core/rp2040-firmware.js';
 import { api } from './api.js';
 import { app } from './app.js';
+import { openFirstDocument } from './view-state.js';
 import { h } from './ui.js';
 import { appLog } from './console.js';
 
@@ -77,12 +78,12 @@ async function createFromExample(name, board, template) {
   if (r.writes.length) await api.saveProject(name, r.project);
   const node = processorNodeOf(readBenchModel(r.writes[0]?.text ?? await api.readFile(name, sys), { path: sys, project: name }).system);
   await app.openProject(name);
-  if (node?.firmware) await app.openFile(sourceOf(node.firmware, files));
+  if (node?.firmware) await openFirstDocument(sourceOf(node.firmware, files));
   appLog(processorExampleText(name, template, board, node?.firmware), 'info');
   // (its bench over it, #6786: an example's circuit first; not the Explorer 16/32's, its board alone, no Bench row, #6788)
   const [{ firstDocument }, { shieldable }] = await Promise.all([import('/core/first-document.js'), import('/core/processor-shield.js')]);
   const first = shieldable(board) ? firstDocument(files, { top: pj.top }) : null;
-  if (first) await app.openFile(first);
+  if (first) await openFirstDocument(first);
   return r;
 }
 
@@ -103,10 +104,10 @@ export async function createProcessorProject(name, board, runtime, template = 'e
   await app.openProject(name);
   // (an STM32 board's starter its main.c, its .hex not built yet, #6647)
   const program = r.writes.find(w => /\/main\.c$/.test(w.path))?.path;
-  if (program) await app.openFile(program);
-  else if (r.firmware && !/\.hex$/.test(r.firmware)) await app.openFile(r.firmware);
+  if (program) await openFirstDocument(program);
+  else if (r.firmware && !/\.hex$/.test(r.firmware)) await openFirstDocument(r.firmware);
   // (an AVR's starter its .asm, its .hex built in the project's build/, #7787)
-  else if (r.firmware) await app.openFile(r.writes.find(w => /\.asm$/.test(w.path))?.path ?? r.firmware);
+  else if (r.firmware) await openFirstDocument(r.writes.find(w => /\.asm$/.test(w.path))?.path ?? r.firmware);
   appLog(processorProjectText(name, board, r.firmware), 'info');
   return r;
 }

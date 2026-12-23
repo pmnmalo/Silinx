@@ -6,7 +6,7 @@ import { exampleStarts, exampleBoardType, exampleBoardOf } from '/core/examples.
 import { boardsOfType, examplesFit } from '/core/processor-board.js';
 import { benchFileOf } from '/core/bench-doc.js';
 import { api } from './api.js';
-import { app } from './app.js';
+import { openFirstDocument } from './view-state.js';
 
 /**
  * Shows a single device's fields (`fpga`: the inputs of a form-grid, each after its label) only when `off()` says no (a
@@ -40,5 +40,5 @@ export function syncTemplates(tplSel, start, type = 'fpga', board = null) {
 /** A new multi-device project's System opened in its editor (#4702): its top. */
 export async function openNewSystem(name) {
   const f = benchFileOf((await api.project(name)).fileTree || []);
-  if (f) await app.openFile(f);
+  if (f) await openFirstDocument(f);
 }
