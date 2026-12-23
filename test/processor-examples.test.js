@@ -77,7 +77,7 @@ async function onBoard(name) {
 test('#5874 the examples by Board Type: the FPGA examples\' designs on the Explorer 16/32; Board mode; after the Circuit versions, before the System examples; a System or a Circuit project refused', () => {
   assert.deepEqual(PROCESSOR_EXAMPLES, { avr: ['blinky-arduino', 'traffic-arduino', 'stopwatch-arduino', 'clock-arduino', 'lock-arduino', 'uart-arduino'], pic24: ['blinky-pic24', 'traffic-pic24', 'stopwatch-pic24', 'clock-pic24', 'lock-pic24'],
     rp2040: ['blinky-pico', 'traffic-pico', 'stopwatch-pico', 'clock-pico', 'lock-pico', 'uart-pico'], esp32: ['blinky-esp32', 'traffic-esp32', 'stopwatch-esp32', 'clock-esp32', 'lock-esp32', 'uart-esp32',
-      ...['esp32s3', 'esp32c3', 'xiaoc3', 'xiaos3', 'd1mini'].flatMap(b => ['blinky', 'traffic', 'stopwatch', 'clock', 'lock', 'uart'].map(n => `${n}-${b}`))],
+      ...['esp32s3', 'esp32c3', 'xiaoc3', 'xiaos3', 'd1mini', 'nodemcu'].flatMap(b => ['blinky', 'traffic', 'stopwatch', 'clock', 'lock', 'uart'].map(n => `${n}-${b}`))],
     nrf52: ['blinky-microbit', 'traffic-microbit', 'stopwatch-microbit', 'clock-microbit', 'lock-microbit', 'uart-microbit'],
     stm32: ['nucleo', 'bluepill'].flatMap(b => ['blinky', 'traffic', 'stopwatch', 'clock', 'lock', 'uart'].map(n => `${n}-${b}`)),
     msp430: ['g2et', 'fr2433'].flatMap(b => ['blinky', 'traffic', 'stopwatch', 'clock', 'lock', 'uart'].map(n => `${n}-${b}`)) });

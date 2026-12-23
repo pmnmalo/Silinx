@@ -371,6 +371,10 @@ export const MCU_BOARD_FIDELITY = {
     { kind: 'models', text: 'its pins by their GPIO\'s number, its LED (GPIO2, on at 0) and its analog input A0, 0 to 3.2 V' },
     { kind: 'omits', text: 'its RST button and pin, its I²C connector and its antenna' },
   ],
+  'nodemcu-v1': [
+    { kind: 'models', text: 'its pins by their GPIO\'s number (D1 is GPIO5), its module\'s LED (GPIO2, on at 0) and its analog input A0, 0 to 3.2 V' },
+    { kind: 'omits', text: 'its second LED (GPIO16), its RST and FLASH buttons, its RST and EN pins, its flash\'s pins (SD0 to SD3, CMD, CLK) and its antenna' },
+  ],
 };
 
 /** The engines that simulate the part of definition `d` (a board, a device's own chip, an instrument): [{ name (null: its

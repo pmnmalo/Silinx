@@ -52,6 +52,7 @@ export const ESP32_BOARDS = {
       A0: 1, A1: 2, A2: 3, A3: 4, LED: 21, BOOT: 0 } },
   // (its A0's divider before the chip's 1.0 V: 3.2 V, by WEMOS)
   'd1-mini': { adcFull: 3.2 },
+  'nodemcu-v1': { adcFull: 3.2 },
 };
 /** The chip of the board `b` (a row of core/boards-mcu.js) as its MicroPython has it: its chip's, its board's own defaults over them. */
 export const boardChip = (b) => { const c = esp32Chip(b?.chip); return c && { ...c, ...ESP32_BOARDS[b?.id] }; };
