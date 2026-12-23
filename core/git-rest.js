@@ -302,7 +302,8 @@ export function restGit({ client, projects, meta }) {
     };
   }
 
-  /** The project's commits, the newest first: [{ commit, author, date, message, files }] (the subject: the first line). */
+  /** The project's commits, the newest first: [{ commit, parent (its first one, null: none), author, date, message, files }]
+   *  (the subject: the first line). */
   async function log(name, { limit = 100 } = {}) {
     const m = await need(name);
     if (!m.commit) return [];
@@ -318,7 +319,7 @@ export function restGit({ client, projects, meta }) {
     return each(list.slice(0, n), async c => {
       const d = await request('GET', `${R(m.owner, m.repo)}/commits/${c.sha}`);
       return {
-        commit: c.sha, author: c.commit?.author?.name || c.author?.login || '', date: c.commit?.author?.date || '', message: String(c.commit?.message || '').split('\n')[0],
+        commit: c.sha, parent: c.parents?.[0]?.sha || null, author: c.commit?.author?.name || c.author?.login || '', date: c.commit?.author?.date || '', message: String(c.commit?.message || '').split('\n')[0],
         files: (d.files || []).filter(f => own(f.filename)).map(f => ({ path: f.filename, state: STATE[f.status] || 'modified' })),
       };
     });

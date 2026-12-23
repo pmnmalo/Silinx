@@ -553,17 +553,18 @@ async function undoPull(repo, before, files, kept) {
   for (const f of files) await fsp.rm(path.join(repo.top, ...f.split('/')), { force: true });
 }
 
-/** The project's commits, the newest first: [{ commit, author, date, message, files: [{ path, state }] }]. */
+/** The project's commits, the newest first: [{ commit, parent (its first one, null: none), author, date,
+ *  message, files: [{ path, state }] }]. */
 export async function gitLog(name, { limit = 100 } = {}) {
   const repo = await needRepo(name);
   const n = Math.max(1, Math.min(1000, Math.floor(Number(limit) || 100)));
   if (!await headOf(repo.dir)) return [];
-  const out = await ok('log', ['log', `-n${n}`, '--relative', '--name-status', '--format=%x1e%H%x1f%an%x1f%aI%x1f%s', '--', '.'], { cwd: repo.dir });
+  const out = await ok('log', ['log', `-n${n}`, '--relative', '--name-status', '--format=%x1e%H%x1f%P%x1f%an%x1f%aI%x1f%s', '--', '.'], { cwd: repo.dir });
   return out.split('\x1e').filter(s => s.trim()).map(rec => {
     const [head, ...rest] = rec.split('\n');
-    const [commit, author, date, message] = head.split('\x1f');
+    const [commit, parents, author, date, message] = head.split('\x1f');
     const files = rest.filter(Boolean).map(l => { const [st, ...p] = l.split('\t'); return { path: p.pop(), state: st[0] === 'A' || st[0] === 'R' ? 'new' : st[0] === 'D' ? 'deleted' : 'modified' }; });
-    return { commit, author, date, message, files };
+    return { commit, parent: parents.split(' ')[0] || null, author, date, message, files };
   });
 }
 

@@ -1196,7 +1196,7 @@ reload (#4754). With a token (`serve` makes one at every start, #2564), every re
 | POST | /projects/:p/git/switch | `{ branch }`: Switch Branch… |
 | POST | /projects/:p/git/merge | `{ branch, resolve? }`: Merge Branch… |
 | GET | /projects/:p/git/checks | the checks GitHub ran on the last pushed commit (#3194) |
-| GET | /projects/:p/git/log?limit= | `[{ commit, author, date, message, files }]`, newest first |
+| GET | /projects/:p/git/log?limit= | `[{ commit, parent, author, date, message, files }]`, newest first; `parent`: its first parent, null for the first commit, what History…'s Compare of a commit compares it with (#9812) |
 | GET | /projects/:p/git/show?commit=&path= | a file's text as it was in a commit (a binary one: a 415) |
 | GET | /projects/:p/git/between?from=&to= | `{ project, from, to, files: [{ path, state: 'new' or 'deleted' or 'modified' or 'renamed', from? }] }`: the project's files that differ between two commits, in either order; a renamed one with its path before (#9240) |
 | GET | /gist | `{ available }`: whether short links can be made (the server's GitHub token, #3223) |

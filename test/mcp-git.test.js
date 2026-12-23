@@ -69,6 +69,9 @@ test('git_clone, git_status, git_commit, git_push, git_pull, git_log: a Classroo
   const [last, first] = log.data.commits;
   assert.equal(log.text.split('\n')[0], `${last.commit.slice(0, 7)} ${last.date} Ana Aluna: Lab 1 done (.gitignore, basys2/src/extra.v, silinx.json)`);
   assert.equal(first.message, 'Starter');
+  // (each with the commit before, its first parent, #9812: git diff's from)
+  assert.deepEqual([last.parent, first.parent], [first.commit, null]);
+  assert.match((await ok('git', { action: 'diff', project: 'lab1', path: 'basys2/src/extra.v', from: last.parent, to: last.commit })).text, /\+module extra; endmodule/);
   const was = await ok('git', { action: 'log', project: 'lab1', commit: last.commit, path: 'basys2/src/extra.v' });
   assert.deepEqual([was.text, was.data.path], ['module extra; endmodule\n', 'basys2/src/extra.v']);
   await fails('git', { action: 'log', project: 'lab1', commit: last.commit }, 'give both commit and path: a file as it was in a commit');
