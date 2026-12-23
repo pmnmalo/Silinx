@@ -70,7 +70,7 @@ a name; those kept on their own, as the project is saved and before every tool t
 version against now, its files and one file's change; the whole project or one file restored, the project before it
 kept as a version; in a project shared live, `follow_project`'s `version` lists the owner's versions and, with an
 editor's link, asks the owner to save or restore one), `follow_project` with `links` (a class's shared projects at once,
-as *Follow a Class…*: a line a student, read only; `links: []` says how they are now, `stop` leaves them), `import_source` (files of the exchange
+as *Follow a Class…*: a line a student, read only; `links: []` says how they are now, `stop` leaves them; `links_file` and `save_list`, the list of links read from the exchange folder and written to a new file there), `import_source` (files of the exchange
 folder copied into a project, as *Add Source*'s *Import Files* / *Add Copy to Project* / *Import Test Bench*: the device's files only,
 a device of the bench by `node`, in its folder), `find_in_project` (*Find in
 Project*: every source's lines and every drawing's texts; its Replace All), `quick_fix` (a Check Syntax message's *Fix: …*, as the

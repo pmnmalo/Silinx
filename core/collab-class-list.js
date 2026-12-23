@@ -3,7 +3,8 @@
 //   Group 1, https://…/#view=…
 //   https://…/#view=…  Group 2
 // What is around the link is the student's name (none: their project's owner's name, once it arrives); a line with no link
-// is a problem of its own, said with its number, the others taken. A teacher only reads: an editors' link is taken as the
+// or with a second one (its room would be read as the name) is a problem of its own, said with its number, the others
+// taken. A teacher only reads: an editors' link is taken as the
 // viewers' of the same room, its signing key dropped, so that neither the page nor a list saved keeps it. The links hold
 // the projects' keys: a list is the user's file, never kept by Silinx.
 import { parseFollowLink, followLink } from './collab-link.js';
@@ -30,6 +31,7 @@ export function parseClass(text, { have = [], max = CLASS_MAX } = {}) {
     if (!raw.trim() || /^\s*#\s/.test(raw)) return;
     const m = LINK_RE.exec(raw);
     if (!m) { no('no link to follow'); return; }
+    if (/#(view|follow|edit)=/i.test(raw.slice(0, m.index) + ' ' + raw.slice(m.index + m[0].length))) { no('more than one link (a line a student)'); return; }
     let l = null;
     try { l = parseFollowLink(m[0]); } catch (e) { no(e.message); return; }
     if (!l) { no('not a link to follow'); return; }
