@@ -615,7 +615,7 @@ th.th-expected { background: var(--expected-bg); }   /* … and the expected out
 #hier .row.drop-target { outline: 1px dashed var(--m-accent); outline-offset: -1px; }
 /* the class's page (#9238, web/js/collab-class-page.js), at …/#class: no project's menus, panels nor documents; a row a
    student, a card on a phone */
-html[data-class] :is(#top-actions, #toolbar, #main) { display: none; }
+html[data-class] #app :is(#top-actions, #toolbar, #main) { display: none; }
 html[data-class] .class-title { margin: 0; font-size: 15px; font-weight: 600; }
 #class-page { flex: 1; min-height: 0; }
 #class-page .class-sort { display: flex; align-items: center; gap: 6px; }
@@ -623,7 +623,8 @@ html[data-class] .class-title { margin: 0; font-size: 15px; font-weight: 600; }
 #class-page .class-table { width: 100%; }
 #class-page .class-table[hidden] { display: none; }
 #class-page .class-table td { overflow-wrap: anywhere; }
-#class-page .class-open { padding: 0; border: none; background: none; color: inherit; font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+#class-page .class-table td[data-column="Student"] { white-space: nowrap; }
+#class-page .class-open { padding: 0; white-space: normal; border: none; background: none; color: inherit; font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
 #class-page .class-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 #class-page .class-dot { display: inline-block; width: 9px; height: 9px; margin-right: 6px; box-sizing: border-box; border: 2px solid var(--muted); border-radius: 50%; }
 #class-page tr[data-state="following"] .class-dot { border-color: var(--success); background: var(--success); }
@@ -634,6 +635,7 @@ html[data-class] .class-title { margin: 0; font-size: 15px; font-weight: 600; }
 #class-page td[data-mark="warn"] { color: var(--warning); }
 #class-page td[data-mark="err"] { color: var(--danger); font-weight: 600; }
 #class-page .class-commands { width: 1%; white-space: nowrap; text-align: right; }
+#class-page .class-commands .class-more { margin-left: 6px; background: none; }
 @media (max-width: 599px) {
   #class-page .asm-toolbar { flex-wrap: wrap; height: auto; }
   #class-page .class-table:not([hidden]), #class-page .class-table tbody { display: block; }

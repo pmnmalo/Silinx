@@ -83,7 +83,7 @@ uiTest('#4619 the Collaboration tab with no project open: the sign-in, Open from
   await boot(page);
   assert.deepEqual(await shownTabs(page), ['start', 'collab']);
   await page.leftTab('collab');
-  await waitPage(page, [['Partilha', 'Não partilhado em direto.', 'Partilhar uma Cópia… (disabled)', 'Partilhar em Direto… (disabled)', 'Para seguir um projeto partilhado em direto, abra a sua ligação.'],
+  await waitPage(page, [['Partilha', 'Não partilhado em direto.', 'Partilhar uma Cópia… (disabled)', 'Partilhar em Direto… (disabled)', 'Para seguir um projeto partilhado em direto, abra a sua ligação.', 'Seguir uma Turma…'],
     ['Retransmissor Cloudflare', 'Sem retransmissor Cloudflare: quem o segue encontra-o no ponto de encontro público.', 'Configurar um Retransmissor Cloudflare…'],
     ['Repositório Git', 'Iniciar sessão no GitHub…', 'Nenhum projeto aberto.', 'Abrir do Repositório GitHub…', 'Guardar o Projeto num Repositório GitHub… (disabled)']], 'the tab in Portuguese');
   // (back from the Collaboration tab with no project: its Start tab clicked, the harness's leftTab('start') being the Start page alone's)

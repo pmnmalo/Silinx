@@ -39,6 +39,8 @@ async function student(page, project, name, opts = {}) {
 }
 // (the parts of a link that open the project: no text of a page has them)
 const secrets = (link) => new URL(link).hash.replace(/^#\w+=/, '').split('&')[0].split('.');
+// (no script of the harness's in a tab the page opened: its console read as there, once it is loaded)
+const readable = (tab) => tab.eval(() => { window.__console = () => [...(document.getElementById('console-log')?.children || [])].map((l) => l.textContent).join('\n'); });
 // the tab a page opened: attached to, as the harness's own
 async function openedTab(page, what) {
   for (let i = 0; i < 100; i++) {
@@ -91,7 +93,7 @@ uiTest('#9238 a class followed: links pasted, each student\'s row, a project ope
     await cp.waitFor(() => /ago|just now/.test(document.querySelector('#class-page tr[data-state=following] [data-column="Last activity"]').textContent), [], { what: 'the last activity' });
     await cp.waitFor((f) => document.querySelector('#class-page tr[data-state=following] [data-column="File open"]').textContent.startsWith(`${f} : `), [FILE], { what: 'the student\'s line' });
     // no link in the page, its address, its console nor what the browser keeps
-    const seen = () => cp.eval(() => [document.documentElement.outerHTML, location.href, JSON.stringify({ ...localStorage }), JSON.stringify({ ...sessionStorage })].join('\n'));
+    const seen = (p = cp) => p.eval(() => [document.documentElement.outerHTML, location.href, JSON.stringify({ ...localStorage }), JSON.stringify({ ...sessionStorage })].join('\n'));
     for (const s of [room, key, secrets(edit)[2]]) assert.ok(!(await seen()).includes(s), 'a link in the page');
     assert.deepEqual(cp.console.filter((c) => /view=|edit=/.test(c.text)), []);
 
@@ -101,9 +103,20 @@ uiTest('#9238 a class followed: links pasted, each student\'s row, a project ope
       const tab = await openedTab(cp, 'the student\'s project');
       await tab.waitDialog('Follow a Shared Project');
       assert.deepEqual(await tab.eval(() => [location.hash, history.length, window.opener === null, document.querySelector('.dlg-overlay [data-field=name]').value, Object.keys(sessionStorage).filter((k) => /collab/.test(k))]), ['', 1, true, 'Prof', []]);
+      // (taken once; in no address the tab had, nor in what either page keeps, shows or says)
+      await readable(tab);
+      assert.equal(await tab.eval(async () => (await import('/js/collab-class-tab.js')).takeStudent()), null);
+      const nowhere = async (when) => {
+        const { entries } = await tab.send('Page.getNavigationHistory');
+        const text = [await seen(tab), await seen(cp), await tab.consoleText(), JSON.stringify(entries), JSON.stringify([tab.console, cp.console])].join('\n');
+        for (const s of [room, key]) assert.ok(!text.includes(s), `the link ${when}`);
+        return entries.map((e) => new URL(e.url).hash);
+      };
+      assert.deepEqual(await nowhere('as the tab opens'), ['']);
       await tab.dialogButton('Follow');
       await tab.waitFor(() => window.Silinx?.project?.name === 'Traffic', [], { what: 'the student\'s project open', timeout: 30000 });
       await cp.waitFor(() => document.querySelector('#class-page tr[data-state=following] [data-column="In it"]').textContent === '2 + you', [], { what: 'the other follower in' });
+      await nowhere('once followed');
       await tab.close();
     }
 
@@ -117,6 +130,8 @@ uiTest('#9238 a class followed: links pasted, each student\'s row, a project ope
     await waitRow(cp, 'Group 1', 'following');
     await waitRow(cp, 'Group 2', 'ended');
     assert.equal(await cp.eval(() => !!document.querySelector('.dlg-overlay')), false);
+    // (the page before the reload left the room: the user in it once)
+    assert.deepEqual((await rows(cp)).find((r) => r[0] === 'Group 1').slice(-1), ['1 + you']);
     for (const s of [room, key]) assert.ok(!(await seen()).includes(s), 'a link kept after the reload');
 
     // Save List…: the viewers' links, the editors' key gone; Remove
@@ -171,8 +186,8 @@ uiTest('#9238 the class\'s lines, in Portuguese; Open List…; a phone\'s cards,
     for (const [w, h] of [[820, 1180], [390, 800]]) {
       await cp.setViewport(w, h);
       await cp.waitFor((n) => innerWidth === n, [w], { what: `${w} px wide` });
-      assert.deepEqual(await cp.eval(() => { const p = document.querySelector('#class-page .ex-page'), r = document.querySelector('.class-more').getBoundingClientRect(); return [p.scrollWidth <= p.clientWidth, document.documentElement.scrollWidth <= innerWidth, r.right <= innerWidth && r.width > 0, getComputedStyle(document.querySelector('#class-page tbody tr')).display]; }),
-        [true, true, true, w < 600 ? 'block' : 'table-row'], `${w} px`);
+      assert.deepEqual(await cp.eval(() => { const p = document.querySelector('#class-page .ex-page'), r = document.querySelector('.class-more').getBoundingClientRect(); return [p.scrollWidth <= p.clientWidth, document.querySelector('.class-dot').getBoundingClientRect().bottom > document.querySelector('.class-open').getBoundingClientRect().top, document.documentElement.scrollWidth <= innerWidth, r.right <= innerWidth && r.width > 0, getComputedStyle(document.querySelector('#class-page tbody tr')).display]; }),
+        [true, true, true, true, w < 600 ? 'block' : 'table-row'], `${w} px`);
     }
     assert.deepEqual(cp.errors, []);
   } finally { await cp.close(); }
@@ -192,6 +207,7 @@ uiTest('#9238 a room its owner\'s page hosts, its public servers said; Follow a 
   const cp = await openedTab(page, 'the class\'s page');
   try {
     await cp.waitFor(() => location.hash === '#class' && !!document.querySelector('#class-page'), [], { what: 'the class\'s page', timeout: 30000 });
+    await readable(cp);
     await tool(cp, 'add-links');
     await cp.waitDialog('Add Links');
     await cp.fill('.dlg-overlay [data-field=links]', view);

@@ -199,7 +199,7 @@ uiTest('#4215 #4257 #4322 #4581 #4619 the Collaboration tab: shown with no proje
   try {
     await page.waitFor(() => document.querySelector('#collab-page .collab-repo h3')?.textContent === 'Repositório Git', [], { what: 'Portuguese' });
     assert.deepEqual((await collab(page)).boxes, [
-      ['Partilha', 'Não partilhado em direto.', 'Partilhar uma Cópia…', 'Partilhar em Direto…', 'Para seguir um projeto partilhado em direto, abra a sua ligação.'],
+      ['Partilha', 'Não partilhado em direto.', 'Partilhar uma Cópia…', 'Partilhar em Direto…', 'Para seguir um projeto partilhado em direto, abra a sua ligação.', 'Seguir uma Turma…'],
       ['Repositório Git', 'O git autentica-se no GitHub com as suas próprias credenciais.', 'GitHub: local/collab1', 'Ramo: main', 'Registar (Commit)…', 'Enviar para o GitHub (Push)', 'Receber do GitHub (Pull)', 'Novo Ramo…', 'Mudar de Ramo…', 'Juntar Ramo…', 'Alterações…', 'Histórico…', 'Verificações do GitHub (Checks)']]);
     assert.equal(await page.eval(() => document.querySelector('#left-tabs .tab[data-page=collab] .tab-lbl').textContent), 'Colaboração');
     await tabCommand(page, 'Alterações…');
@@ -215,7 +215,7 @@ uiTest('#4215 #4257 #4322 #4581 #4619 the Collaboration tab: shown with no proje
   try {
     assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#collab-page .page > *')].map((e) => e.querySelector('h3')?.textContent ?? e.textContent)), ['Read-only, following Rui\'s project', 'Sharing']);
     // (#4259: Share a Copy… enabled, as File ▸ Share Project… is; no other command)
-    assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#collab-page .entry a')].map((a) => [a.textContent, a.className])), [['Share a Copy…', '']]);
+    assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#collab-page .entry a')].map((a) => [a.textContent, a.className])), [['Share a Copy…', ''], ['Follow a Class…', '']]);
   } finally {
     await page.eval(async () => { const { collab: c } = await import('/js/collab-state.js'); Object.assign(c, { role: null, owner: '' }); (await import('/js/collab-tab.js')).renderCollabPage(); });
   }
@@ -349,7 +349,7 @@ uiTest('#4215 the Collaboration tab\'s Sharing: Share a Copy…, Share Live…, 
   await page.dialogButton('Close');
   await page.waitNoDialog();
   await page.leftTab('collab');
-  const OWNER = ['Show Sharing Link…', 'Renew Editor Link', 'Stop Sharing'];   // (no Add a User…, #5868)
+  const OWNER = ['Show Sharing Link…', 'Renew Editor Link', 'Stop Sharing', 'Follow a Class…'];   // (no Add a User…, #5868)
   // (#4643: the mode at the top, this server's relay; each follower's path beside them, its relay's room: through it)
   const MODE = 'Live via the Silinx server\'s relay';
   await waitBox(page, 'Sharing', [MODE, 'Sharing', 'A Ana you', 'Share a Copy…', ...OWNER], 'sharing');
@@ -392,10 +392,10 @@ uiTest('#4215 the Collaboration tab\'s Sharing: Share a Copy…, Share Live…, 
     await fp.waitFor(() => window.Silinx.linksWatched, [], { what: 'the start-up ended' });
     assert.equal(await fp.eval(() => document.getElementById('left').dataset.page), 'collab');
     // (browsing alone at first, on the link's module; Follow Ana from the tab follows her)
-    await waitBox(fp, 'Sharing', ['Follow Ana', 'A Ana owner', 'R Rui you', 'Share a Copy…', 'Follow Ana', 'Stop Following'], 'the follower\'s');
+    await waitBox(fp, 'Sharing', ['Follow Ana', 'A Ana owner', 'R Rui you', 'Share a Copy…', 'Follow Ana', 'Stop Following', 'Follow a Class…'], 'the follower\'s');
     assert.equal(await fp.eval(() => [...document.querySelectorAll('#collab-page .collab-live .entry a')].find((a) => a.textContent === 'Share a Copy…').className), '');
     await tabCommand(fp, 'Follow Ana');
-    await waitBox(fp, 'Sharing', ['Following Ana', 'A Ana owner', 'R Rui you', 'Share a Copy…', 'Follow Ana', 'Stop Following'], 'following');
+    await waitBox(fp, 'Sharing', ['Following Ana', 'A Ana owner', 'R Rui you', 'Share a Copy…', 'Follow Ana', 'Stop Following', 'Follow a Class…'], 'following');
     assert.equal(await fp.eval(() => document.querySelector('#collab-page .collab-readonly')?.textContent), 'Read-only, following Ana\'s project');
     // Stop Sharing from the owner's tab
     await tabCommand(page, 'Stop Sharing');
