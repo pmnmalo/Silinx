@@ -46,6 +46,7 @@ test('#3710 the defaults rewritten: VHDL and Verilog literals, the comments in t
     '              SW_LOW  : boolean := false );        -- the switches'].join('\n');
   const r = setGenericDefaults(vhd, 'vhdl', { CLK_HZ: 100_000_000, BTN_LOW: true, SW_LOW: false, TICK: 5, NONE: 1 });
   assert.deepEqual(r.changed, ['CLK_HZ', 'BTN_LOW']);
+  assert.deepEqual([r.before, r.kept], [{ CLK_HZ: 50_000_000, BTN_LOW: false }, { TICK: 'CLK_HZ' }]);   // (#9804)
   assert.equal(r.text, [
     '    Generic ( CLK_HZ  : integer := 100_000_000;    -- the clock',
     '              TICK    : integer := CLK_HZ;         -- an expression',
@@ -63,8 +64,8 @@ test('#3710 the defaults rewritten: VHDL and Verilog literals, the comments in t
     '    parameter TICK    = CLK_HZ / 8,           // an expression',
     '    parameter SW_LOW  = 1                     // the switches'].join('\n'));
   // (a default already of that value: kept as written, nothing changed)
-  assert.deepEqual(setGenericDefaults(vhd, 'vhdl', { CLK_HZ: 50_000_000, BTN_LOW: false }), { text: vhd, changed: [] });
-  assert.deepEqual(setGenericDefaults(v, 'verilog', { SW_LOW: false }), { text: v, changed: [] });
+  assert.deepEqual(setGenericDefaults(vhd, 'vhdl', { CLK_HZ: 50_000_000, BTN_LOW: false }), { text: vhd, changed: [], before: {}, kept: {} });
+  assert.deepEqual(setGenericDefaults(v, 'verilog', { SW_LOW: false }), { text: v, changed: [], before: {}, kept: {} });
 });
 
 test('#3710 the top\'s file, by its entity or module; none for a name no file declares', () => {

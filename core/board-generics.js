@@ -49,9 +49,10 @@ const valueOf = (text) => {
 
 /** The text of a top with these generics' defaults (values: { NAME: number | boolean }), for the generics it declares
  *  with a literal default (VHDL `NAME : integer := 50_000_000`, Verilog `parameter NAME = 50000000`); a default already
- *  of that value is kept as written. Returns { text, changed: [NAME] }. */
+ *  of that value is kept as written. Returns { text, changed: [NAME], before: { NAME: value } (the changed ones'), kept:
+ *  { NAME: text } (those whose default is no literal, left as they are) }. */
 export function setGenericDefaults(text, lang, values) {
-  const changed = [];
+  const changed = [], before = {}, kept = {};
   let out = String(text);
   for (const [name, v] of Object.entries(values)) {
     // the default: one word (a literal: 50_000_000, true, 0), the spaces after it, what ends it (; , ) or nothing), the
@@ -63,7 +64,9 @@ export function setGenericDefaults(text, lang, values) {
     if (!m) continue;
     const was = valueOf(m[2]);
     const same = typeof v === 'boolean' ? was === v || was === (v ? 1 : 0) : was === v;
+    if (was === null) kept[name] = m[2];   // (an expression, another generic: not a literal)
     if (was === null || same) continue;
+    before[name] = was;
     // (the comments after it kept in their column: the spaces after its end, or else before it, take the difference)
     const lit = literal(v, lang), d = m[2].length - lit.length;
     let [ws1, ws2] = [m[3], m[5]];
@@ -72,7 +75,7 @@ export function setGenericDefaults(text, lang, values) {
     out = out.slice(0, m.index) + m[1] + lit + ws1 + m[4] + ws2 + out.slice(m.index + m[0].length);
     changed.push(name);
   }
-  return { text: out, changed };
+  return { text: out, changed, before, kept };
 }
 
 /** The file of sources ([{ path, lang, text }]) that declares the top (an entity or a module of that name), or null. */
@@ -90,6 +93,18 @@ export function topForBoard(sources, top, resolved) {
   const all = boardGenericValues(resolved);
   const { text, changed } = setGenericDefaults(f.text, f.lang, all);
   return changed.length ? { path: f.path, lang: f.lang, text, changed, values: Object.fromEntries(changed.map(n => [n, all[n]])) } : null;
+}
+
+/** What a change of board (`was` to `now`, resolveBoard's results; was null: none before) does to the values the user wrote in a top's
+ *  generics, a warning each (#9804): a value that was not the old board's, overwritten; a default that is no literal, kept,
+ *  the new board's value beside it. */
+export function handWrittenLines(sources, top, was, now) {
+  const f = topFileOf(sources, top);
+  if (!f || !now) return [];
+  const old = boardGenericValues(was), next = boardGenericValues(now), r = setGenericDefaults(f.text, f.lang, next), say = (v) => literal(v, f.lang);
+  const same = (n) => (typeof old[n] === 'boolean' ? r.before[n] === old[n] || r.before[n] === (old[n] ? 1 : 0) : r.before[n] === old[n]);
+  return [...r.changed.filter((n) => !same(n)).map((n) => `WARNING: ${f.path}: ${n} was ${say(r.before[n])}${n in old ? `, not the ${was.board?.name ?? was.name}'s ${say(old[n])}` : ''}: it is now the ${now.board?.name ?? now.name}'s, ${say(next[n])}.`),
+    ...Object.entries(r.kept).map(([n, text]) => `WARNING: ${f.path}: ${n} is ${text}, kept as written: the ${now.board?.name ?? now.name}'s is ${say(next[n])}.`)];
 }
 
 /** The console's line of a top made for a board (topForBoard's result): its generics' new defaults. */

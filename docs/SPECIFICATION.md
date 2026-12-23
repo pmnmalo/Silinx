@@ -1333,7 +1333,8 @@ project's devices (#5414, #5416's phase 2).
   Change…, the MCP's `change_device`, `core/device-change.js`): its part replaced in place, its interfaces on the same
   connectors (else the first free Pmod, else removed with their cables), its wires on the pins of the same names, its
   constraints remapped by its pins' names and Auto-assign, in the new format; its top's clock and levels, the defaults of its
-  generics, the new board's, in a project of one device or of several (#3710, #9804); a name that is the old board's default
+  generics, the new board's, in a project of one device or of several (#3710, #9804), a warning
+  for a value the user wrote that it overwrites (not the old board's) and for one it keeps (no literal); a name that is the old board's default
   following the new one, its folder with it. Changed for its own chip (board none: a part, a package): on another
   package than its device's of before, one whose pins Silinx knows, its constraints' pins chosen by Silinx among the
   package's free I/O pins as New Project chooses them on a bare chip ([PROJECT.md](PROJECT.md), #8049; `core/chip-bench.js`

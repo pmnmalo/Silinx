@@ -234,3 +234,20 @@ test('#9804 change_device in a multi-device project: the top\'s clock and levels
   assert.match(g.text, /^fpga\/gates\.sch\.json: an inverter, inv_sw, after the switches, /m);
   assert.match(await P.readFile('Lv', 'fpga/gates.vhd'), /sw_on <= not sw;/);
 });
+
+test('#9804 change_device: a CLK_HZ the user wrote, overwritten or kept, said with a warning, in a project of several devices and of one', async () => {
+  for (const [name, example, device, file, dir] of [['Hw1', 'uart-fpga-pico', 'fpga', 'uart.vhd', () => 'fpga'], ['Hw2', 'blinky-fpga', 'basys2', 'src/top.vhd', (b) => b]]) {
+    await ok('new_project_from_example', { example, name });
+    const edit = async (d, to) => { const f = `${d}/${file}`; await P.writeFile(name, f, (await P.readFile(name, f)).replace(/(CLK_HZ\s*:\s*integer\s*:=\s*)[\w*]+/, `$1${to}`)); };
+    await edit(dir('basys2'), '25_000_000');
+    const r = await ok('change_device', { project: name, device, board: 'nexys3' });
+    const said = `WARNING: ${dir('nexys3')}/${file}: CLK_HZ was 25_000_000, not the Digilent Basys2's 50_000_000: it is now the Digilent Nexys3's, 100_000_000.`;
+    // (a single device's top read before its folder was renamed: named where it is now)
+    assert.ok(r.text.split('\n').includes(said), r.text);
+    assert.ok(r.data.warnings.length >= 1);
+    await edit(dir('nexys3'), '4*25_000_000');
+    const k = await ok('change_device', { project: name, device: dir('nexys3'), board: 'nexys2' });
+    assert.ok(k.text.split('\n').includes(`WARNING: ${dir('nexys2')}/${file}: CLK_HZ is 4*25_000_000, kept as written: the Digilent Nexys2's is 50_000_000.`), k.text);
+    assert.match(await P.readFile(name, `${dir('nexys2')}/${file}`), /CLK_HZ\s*:\s*integer\s*:=\s*4\*25_000_000/);
+  }
+});

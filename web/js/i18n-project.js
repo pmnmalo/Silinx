@@ -136,6 +136,9 @@ export const PROJECT_PT_PATTERNS = [
   // (a top's generics for its board: core/board-generics.js topForBoardText)
   [/^(\S+): ((?:\w+ = \w+(?:, )?)+), the (.+)'s (clock[\w, ]*) \(the defaults of its generics\)\.$/, (m, f, v, b, what) =>
     `${f}: ${v}, ${what.replace('clock', 'o relógio').replace('inputs', 'as entradas').replace('LEDs', 'os LEDs').replace('display', 'o mostrador').replace(' and ', ' e ')} da ${b} (os valores por omissão dos seus genéricos).`],
+  [/^WARNING: (\S+): (\w+) was (\w+)(?:, not the (.+)'s (\w+))?: it is now the (.+)'s, (\w+)\.$/, (m, f, n, v, was, w, now, x) =>
+    `WARNING: ${f}: ${n} era ${v}${was ? `, não o da ${was}, ${w}` : ''}: é agora o da ${now}, ${x}.`],
+  [/^WARNING: (\S+): (\w+) is (\S+), kept as written: the (.+)'s is (\w+)\.$/, 'WARNING: $1: $2 é $3, mantido como está escrito: o da $4 é $5.'],
   // (gates-fpga on a board whose switches read '0' when on, #9753: core/example-levels.js)
   [/^(\S+): an inverter, (\w+), after the switches, which read '0' when on on the (.+); its test bench and its stimuli inverted with it\.$/,
     "$1: um inversor, $2, a seguir aos interruptores, que na $3 dão '0' quando ligados; a sua bancada de teste e os seus estímulos invertidos com ele."],
