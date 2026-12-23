@@ -8,14 +8,16 @@ import { api } from './api.js';
 import { h, dialog } from './ui.js';
 import { appLog as log } from './console.js';   // (the application's lines, under every filter, #4729)
 import { S, activateDoc, closeDoc, openFile, refreshSummary, setDirty, flushDoc } from './app.js';
-import { reloadProject } from './project.js';
+import { currentProject, reloadProject } from './project.js';
 import { restoreImplStatus, saveImplStatus } from './processes.js';
 import { collab, editsDrawingHere } from './collab-state.js';
 import { editorOf, modelOf } from './collab-editor.js';
 import { withView } from '/core/collab-kinds.js';
-import { textTag } from '/core/text-tag.js';
+import { changedUnder, textTag } from '/core/text-tag.js';
 import { runState } from './state-run.js';
+import { designState } from './state-design.js';
 import { docsState } from './state-docs.js';
+import { filesState } from './state-files.js';
 import { procState } from './state-proc.js';
 
 const REPORTS = 'build/reports.json', STATUS = 'build/silinx-status.json';
@@ -59,25 +61,68 @@ export function noticed(project, path, kind, after = 1500) {
   found.add(n);
 }
 
-/** Listens to the project's changes made outside the page (the local server's, a workspace folder's), until another is opened. */
-export function watchProject(name) {
+/** Listens to the project's changes made outside the page (the local server's, a workspace folder's), until another is
+ *  opened. opened: a project being opened, read from here on: a promise of its opening's end, the changes told meanwhile
+ *  shown then (#10113); with none, the project was read before, and what changed since is looked for. Resolved once it
+ *  listens (or cannot yet: looked for once it does), OPENING_WAIT ms at most. */
+export async function watchProject(name, opened = null) {
   stopWatching();
   if (typeof api.events !== 'function') return;
   const ctl = new AbortController();
   watching = { name, ctl };
-  listen(name, ctl.signal);
+  // (nothing in an opening waits for `chain`, this module's own: no opening waits for itself)
+  if (opened) chain = chain.then(() => opened);
+  // (before: the opening still waits, its files not read yet; ended once, by the first of the listening and the wait's end)
+  const opening = { before: !!opened };
+  const ready = new Promise(r => { opening.go = () => { opening.before = false; r(); }; });
+  const timer = setTimeout(opening.go, opened ? OPENING_WAIT : 0);
+  listen(name, ctl.signal, opening);
+  await ready;
+  clearTimeout(timer);
 }
+const OPENING_WAIT = 100;   // (a big folder's first look, or a slow server's, holds no opening: looked back at instead)
 export function stopWatching() { watching?.ctl.abort(); watching = null; }
 
-// (the stream broken, the server restarted: listened to again, a little later each time)
-async function listen(name, signal) {
+// (the stream broken, the server restarted: listened to again, a little later each time; before the project is read:
+// nothing missed. Any other time, what changed before it listened is looked for, #10113)
+async function listen(name, signal, opening) {
   let delay = 1000;
+  const on = ev => {
+    if (!ev.watching) { told(ev); return; }
+    if (opening.before) opening.go();
+    else chain = chain.then(() => (signal.aborted ? null : catchUp(name))).catch(e => log(`ERROR: cannot reload what changed on disk: ${e.message}`, 'err'));
+  };
   while (!signal.aborted) {
-    try { await api.events(name, told, signal); delay = 1000; } catch { /* again below */ }
+    try { await api.events(name, on, signal); delay = 1000; } catch { /* again below */ }
+    opening.go();
     if (signal.aborted) return;
     await wait(delay);
     delay = Math.min(delay * 2, 30_000);
   }
+}
+
+// the texts of the project's files as the page has them: its sources, its drawings, its open documents'
+function textsHere() {
+  const out = new Map([...designState.sources.filter(s => !s.view).map(s => [s.path, s.text]), ...Object.entries(designState.viewTexts), ...Object.entries(designState.symbolFiles)]);
+  for (const d of docsState.docs) { const p = docPath(d), had = d.editor ? d.editor.cleanText() : d.had; if (p && typeof had === 'string') out.set(p, had); }
+  return out;
+}
+/** What another program changed in the open project while the page did not listen (#10113): the project read again, and
+ *  what is not as the page had it, nor as this page wrote it, shown as a change told. */
+async function catchUp(name) {
+  await currentProject();
+  if (S.project?.name !== name) return;
+  const tree = new Set(filesState.diskTree), had = textsHere();
+  await reloadProject();
+  if (S.project?.name !== name) return;
+  const now = new Set(filesState.diskTree), read = new Map([...designState.sources.filter(s => !s.view).map(s => [s.path, s.text]), ...Object.entries(designState.viewTexts), ...Object.entries(designState.symbolFiles)]);
+  const changes = [...[...now].filter(p => !tree.has(p)).map(path => ({ path, kind: 'created' })), ...[...tree].filter(p => !now.has(p)).map(path => ({ path, kind: 'deleted' }))];
+  for (const [path, text] of had) {
+    if (!now.has(path) || !tree.has(path)) continue;
+    const disk = read.get(path) ?? await api.readFile(name, path).catch(() => text);
+    if (changedUnder(disk, { had: text, text, own: api.ownTag?.(name, path, text) ?? null })) changes.push({ path, kind: 'changed' });
+  }
+  if (changes.length) await applyChanges({ project: name, changes });
 }
 
 // the page's own Git commands, as their changes are said (#9544)

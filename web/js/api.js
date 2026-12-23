@@ -243,7 +243,7 @@ export const api = {
   versionDiff: (name, id) => req('GET', `/api/projects/${enc(name)}/versions/${enc(id)}/diff`),   // (#5741)
   restoreVersion: (name, id, opts = {}) => req('POST', `/api/projects/${enc(name)}/versions/${enc(id)}/restore`, opts),
   // what another process changes in the project (#2843): onEvent({ project, changes: [{ path, kind }] }) for each,
-  // until the stream ends or `signal` aborts (server-sent events read through fetch: the token in a header, not in the URL)
+  // until the stream ends or `signal` aborts; onEvent({ project, watching: true }) once it tells what changes (#10113) (server-sent events read through fetch: the token in a header, not in the URL)
   events: async (name, onEvent, signal) => {
     const r = await call(`/api/projects/${enc(name)}/events`, { headers: await authed(), signal });
     if (!r.ok || !r.body) throw Object.assign(new Error(`${r.status} ${r.statusText}`), { status: r.status });
@@ -255,6 +255,7 @@ export const api = {
       buf += dec.decode(value, { stream: true });
       let k;
       while ((k = buf.indexOf('\n\n')) >= 0) {
+        if (buf.slice(0, k) === ': watching') onEvent({ project: name, watching: true });
         const data = buf.slice(0, k).split('\n').filter(l => l.startsWith('data: ')).map(l => l.slice(6)).join('\n');
         buf = buf.slice(k + 2);
         if (data) { try { onEvent(JSON.parse(data)); } catch { /* not an event */ } }

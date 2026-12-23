@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { changing, commandsEnded } from '../web/js/project-gate.js';
 
 const read = f => fs.readFileSync(new URL(`../web/js/${f}`, import.meta.url), 'utf8');
 const app = read('app.js');
@@ -95,23 +96,105 @@ test('#405 app.js split: the helpers fail on a part missing from a module', () =
   assert.deepEqual(importedFrom("import { a, b } from './console.js';", 'console.js'), ['a', 'b']);
 });
 
-// #375: open, close and reload stay in call order. The queue moved with them, unchanged: each call waits for the one
-// before it, a failed one included.
-test('#405 project.js: open / close / reload keep their call order (the queues of #375)', () => {
+// #375: open, close and reload stay in call order, each waiting for the one before it, a failed one included: project.js's
+// own queues run (its functions' text, the module needing a page) with openings, closings and reloads of the test's.
+// The commands that change the open project are waited for by the page's own gate (web/js/project-gate.js, #9938): `command`
+// is one under way, `limit` how long it is waited for.
+function queuesOf(code, { command = null, limit = 30000 } = {}) {
+  const part = (from, to) => { const i = code.indexOf(from), k = code.indexOf(to, i); assert.ok(i >= 0 && k > i, `${from} … ${to}`); return code.slice(i, k); };
+  const text = `${part('let lifecycle =', '\nasync function openProjectNow(')}\n${part('export function reloadProject(', '\n// The project once')}`.replace(/^export /gm, '');
+  const ran = [], ends = [];
+  // (one that lasts until the test ends it, well or not)
+  const step = (what) => new Promise((ok, no) => { ran.push(`${what} starts`); ends.push((e) => { ran.push(`${what} ends`); if (e) no(e); else ok(what); }); });
+  // (an opening and a closing leave the open project first, as project.js's do)
+  const left = async (what) => { if (await q.readyToLeave()) return step(what); ran.push(`${what} refused`); return null; };
+  let over; const ended = new Promise((r) => { over = r; });
+  const given = {
+    S: { project: { name: 'open' } }, filesState: {}, viewOpening: () => {}, blockedByRun: () => false, closeAllDocs: async () => true, projectSaved: async () => {}, projectLeft: () => {},
+    closeGate: () => { ran.push('gate closed'); return () => { ran.push('gate opened'); }; },
+    history: { changing: () => command, ended: () => ended }, changing, commandsEnded: (h, o) => commandsEnded(h, { ...o, limit }),
+    commandInfo: () => {}, commandError: (name) => { ran.push(`${name} not finished`); },
+    openProjectNow: (name) => left(`open ${name}`), closeProjectNow: () => left('close'), reloadProjectNow: (render) => step(`reload ${render}`),
+  };
+  const q = new Function(...Object.keys(given), `${text}\nreturn { openProject, closeProject, reloadProject, projectSettled, projectRequested, readyToLeave };`)(...Object.values(given));
+  return { ...q, ran, end: async (e) => { ends.shift()?.(e); await settled(); }, endCommand: async () => { command = null; over(); await settled(); } };
+}
+const settled = () => new Promise((r) => setTimeout(r, 20));
+async function openCloseOpen(code) {
+  const q = queuesOf(code), said = [];
+  const calls = [q.openProject('A'), q.closeProject(), q.openProject('B'), q.projectSettled()].map((p, i) => p.then(() => said.push(i), (e) => said.push(`${i}: ${e.message}`)));
+  await settled();
+  const first = [...q.ran];
+  await q.end(new Error('A cannot be read'));
+  await q.end();
+  await q.end();
+  await Promise.all(calls);
+  return { first, ran: q.ran, said };
+}
+async function twoReloads(code) {
+  const q = queuesOf(code), said = [];
+  const calls = [q.reloadProject('one'), q.reloadProject('two')].map((p, i) => p.then(() => said.push(i), (e) => said.push(`${i}: ${e.message}`)));
+  await settled();
+  const first = [...q.ran];
+  await q.end(new Error('not read'));
+  await q.end();
+  await Promise.all(calls);
+  return { first, ran: q.ran, said };
+}
+const LIFECYCLE = {
+  first: ['gate closed', 'gate closed', 'open A starts'],
+  ran: ['gate closed', 'gate closed', 'open A starts', 'open A ends', 'gate opened', 'close starts', 'close ends', 'open B starts', 'open B ends', 'gate opened'],
+  said: ['0: A cannot be read', 1, 2, 3],
+};
+const RELOADS = { first: ['reload one starts'], ran: ['reload one starts', 'reload one ends', 'reload two starts', 'reload two ends'], said: ['0: not read', 1] };
+test('#405 project.js: open / close / reload keep their call order, a failed one stopping none (the queues of #375)', async () => {
   const code = read('project.js');
-  assert.match(code, /^let lifecycle = Promise\.resolve\(\);\nfunction inOrder\(fn\) \{\n  const run = lifecycle\.then\(fn, fn\);\n  lifecycle = run\.catch\(\(\) => \{\}\);\n  return run;\n\}/m);
-  // (a project asked for noted, for the start-up not to reopen the last one over it: #2492; its view saved again however the
-  // opening ends, #9915; the commands' gate closed as it is asked for, opened however it ends, #9934, or once
-  // the command that still changes the project left has ended, #9938)
-  assert.match(code, /^export function openProject\(name, \{ startup = false \} = \{\}\) \{\n  if \(!startup\) requested = true;\n(?:  \/\/[^\n]*\n)*  let read = changing\(history\) \? null : closeGate\(\);\n  return inOrder\(async \(\) => \{\n    try \{\n      if \(!read\) \{\n[^\n]*commandsDone\(\)\) return;\n        read = closeGate\(\);\n      \}\n      return await openProjectNow\(name, \{ startup, read \}\);\n    \} finally \{ viewOpening\(false\); read\?\.\(\); \}\n  \}\);\n\}/m);
-  assert.match(code, /^export function closeProject\(\) \{ return inOrder\(closeProjectNow\); \}$/m);
-  assert.match(code, /filesState\.reloadChain = \(filesState\.reloadChain \|\| Promise\.resolve\(\)\)\.then\(run, run\);/);
+  assert.deepEqual(await openCloseOpen(code), LIFECYCLE);
+  assert.deepEqual(await twoReloads(code), RELOADS);
+  // (a project asked for noted at once, the start-up's not: it does not reopen the last one over it, #2492)
+  const q = queuesOf(code), asked = [q.projectRequested()];
+  q.openProject('A', { startup: true }); asked.push(q.projectRequested());
+  q.openProject('B'); asked.push(q.projectRequested());
+  assert.deepEqual(asked, [false, false, true]);
   // every document closed through app.js (its view state kept as it was), never by project.js itself
   // (in the one place both leave the project by, its commands ended first, #9938)
   assert.equal((code.match(/closeAllDocs\(\)/g) || []).length, 1);
   assert.match(code, /if \(!await commandsDone\(\)\) return false;\n    if \(!await closeAllDocs\(\)\) return false;/);
   assert.equal((code.match(/if \(!await readyToLeave\(\)\) return;/g) || []).length, 2);
   assert.doesNotMatch(code, /keepView|closeDoc\(/);
+});
+
+test('#9938 #375 a command still changing the project: open / close wait for it, then keep their order; one that never ends leaves none, and stops no other call', async () => {
+  const code = read('project.js');
+  const q = queuesOf(code, { command: 'Add Source' });
+  const calls = [q.openProject('A'), q.closeProject(), q.openProject('B')];
+  await settled();
+  assert.deepEqual(q.ran, [], 'nothing before the command ends');
+  await q.endCommand();
+  assert.deepEqual(q.ran, ['gate closed', 'open A starts']);
+  await q.end(new Error('A cannot be read'));
+  await q.end();
+  await q.end();
+  assert.deepEqual((await Promise.allSettled(calls)).map((r) => r.status), ['rejected', 'fulfilled', 'fulfilled']);
+  assert.deepEqual(q.ran, ['gate closed', 'open A starts', 'open A ends', 'gate opened', 'close starts', 'close ends', 'gate closed', 'open B starts', 'open B ends', 'gate opened']);
+  const never = queuesOf(code, { command: 'Add Source', limit: 5 });
+  await Promise.all([never.openProject('A'), never.closeProject(), never.projectSettled()]);
+  assert.deepEqual(never.ran, ['Add Source not finished', 'Add Source not finished', 'close refused']);
+});
+
+test('#375 the queues\' test fails on a queue that lets one overtake, or that a failed one stops', async () => {
+  const code = read('project.js');
+  const but = (from, to) => { assert.equal(code.split(from).length, 2, from); return code.replace(from, () => to); };
+  // (none waits for the one before it)
+  const loose = await openCloseOpen(but('const run = lifecycle.then(fn, fn);', 'const run = Promise.resolve().then(fn);'));
+  assert.deepEqual(loose.first, ['gate closed', 'gate closed', 'open A starts', 'close starts', 'open B starts']);
+  const both = await twoReloads(but('(filesState.reloadChain || Promise.resolve()).then(run, run)', 'Promise.resolve().then(run)'));
+  assert.deepEqual(both.first, ['reload one starts', 'reload two starts']);
+  // (a failed one stops the next)
+  const stopped = await openCloseOpen(but('const run = lifecycle.then(fn, fn);\n  lifecycle = run.catch(() => {});', 'const run = lifecycle.then(fn);\n  lifecycle = run;'));
+  assert.deepEqual(stopped.ran, ['gate closed', 'gate closed', 'open A starts', 'open A ends', 'gate opened']);
+  const cut = await twoReloads(but('.then(run, run)', '.then(run)'));
+  assert.deepEqual(cut.ran, ['reload one starts', 'reload one ends']);
 });
 
 // The modules import app.js and app.js imports them (a cycle): a module's top level reads nothing app.js

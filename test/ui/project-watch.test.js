@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import { setupUi, uiTest, makeProject, readWs, writeWs } from './harness.js';
 import { newCircuit } from '../../core/circuit.js';
+import { addPart } from '../../core/circuit-edit.js';
 
 let env, P;
 
@@ -366,5 +367,96 @@ uiTest('#6707 a drawing\'s file told changed on disk with the text the drawing o
   await P.writeFile('LateEvent', 'src/b.circ.json', `${JSON.stringify(newCircuit('theirs'), null, 2)}\n`);
   await page.waitConsole(/src\/b\.circ\.json reloaded: changed outside Silinx\./);
   await page.waitFor(() => window.Silinx.active?.circuitEditor?.getModel().name === 'theirs', [], { what: 'reloaded' });
+  assert.deepEqual(warnings(page), []);
+});
+
+// #10113 regression: changes of another program that the page missed for good. A bench of one LED written with two.
+const BENCH = (n) => { let m = newCircuit(); for (let k = 0; k < n; k++) m = addPart(m, { type: 'led', at: [10 + 20 * k, 40], id: `D${k + 1}` }).model; return JSON.stringify(m, null, 2); };
+const LEDS = (n) => [(k) => { const d = window.SilinxApp.S.docs.find((o) => o.path === 'src/leds.circ.json'); return d?.circuitEditor?.getModel().parts.filter((p) => p.type === 'led').length === k; }, [n]];
+// the page's requests that `match` (a part of their address) held, once answered (answered) or before they are sent
+const hold = (page, match, { answered = false } = {}) => page.eval((m, a) => {
+  const real = window.__realFetch ||= window.fetch, gate = window.__gate = { asked: 0, cut: null };
+  const open = new Promise((r) => { gate.release = () => { window.fetch = gate.through; r(); }; });
+  gate.through = async (url, opts = {}) => {
+    if (String(url?.url ?? url).endsWith('/sources')) gate.sources = (gate.sources || 0) + 1;
+    if (!String(url?.url ?? url).includes('/events')) return real(url, opts);
+    const cut = new AbortController(); gate.cut = () => cut.abort();
+    opts.signal?.addEventListener('abort', () => cut.abort());
+    return real(url, { ...opts, signal: cut.signal });
+  };
+  window.fetch = async (url, opts) => {
+    if (!String(url?.url ?? url).includes(m)) return gate.through(url, opts);
+    const r = a ? await gate.through(url, opts) : null;
+    gate.asked++;
+    await open;
+    return r ?? gate.through(url, opts);
+  };
+}, match, answered);
+const asked = (page) => page.waitFor(() => window.__gate.asked > 0, [], { what: 'the request held' });
+const release = (page) => page.eval(() => window.__gate.release());
+
+uiTest('#10113 a file changed before the page is listened to, as it opens: shown, the Design pane too', E, async (page) => {
+  await makeProject(env, { name: 'Gap', top: 'a', files: { 'xc3s250e/src/a.vhd': A(), 'src/leds.circ.json': BENCH(1) } });
+  await hold(page, '/events');
+  await page.openProject('Gap');
+  await page.eval(() => window.SilinxApp.openFile('src/leds.circ.json'));
+  await page.waitFor(...LEDS(1), { what: 'the circuit' });
+  await writeWs(env, 'Gap', 'src/leds.circ.json', BENCH(2));
+  await writeWs(env, 'Gap', 'xc3s250e/src/a.vhd', A('z'));
+  await release(page);
+  await page.waitFor(...LEDS(2), { what: 'the circuit as it is on the disk' });
+  await page.waitFor(() => window.SilinxApp.S.modules.find((m) => m.name === 'a')?.portList?.some((p) => p.name === 'z'), [], { what: 'the module\'s new port' });
+  await page.waitConsole(/^src\/leds\.circ\.json reloaded: changed outside Silinx\./m);
+  assert.deepEqual(warnings(page), []);
+});
+
+uiTest('#10113 the stream broken, a file changed before it is listened to again: shown; the page\'s own save meanwhile not told', E, async (page) => {
+  await makeProject(env, { name: 'Broken', top: 'a', files: { 'xc3s250e/src/a.vhd': A('z'), 'src/leds.circ.json': BENCH(2) } });
+  await hold(page, '/no-request');
+  await page.openProject('Broken');
+  await page.eval(() => window.SilinxApp.openFile('src/leds.circ.json'));
+  await page.waitFor(...LEDS(2), { what: 'the circuit' });
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/a.vhd'));
+  await page.waitFor(() => !!window.SilinxApp.S.docs.find((d) => d.path === 'xc3s250e/src/a.vhd')?.editor, [], { what: 'the editor' });
+  await page.eval(() => { const cut = window.__gate.cut; window.__cut = cut; });
+  await hold(page, '/events');
+  await page.eval(() => window.__cut());
+  await asked(page);
+  await page.eval(() => { const d = window.SilinxApp.S.docs.find((o) => o.path === 'xc3s250e/src/a.vhd'); d.editor.setValue(d.editor.getValue() + '-- mine\n'); });
+  await page.waitFor(() => !window.SilinxApp.S.docs.find((d) => d.path === 'xc3s250e/src/a.vhd').dirty, [], { what: 'saved' });
+  await writeWs(env, 'Broken', 'src/leds.circ.json', BENCH(3));
+  await P.writeFile('Broken', 'xc3s250e/src/c.v', C);   // (listed in the project, as the MCP server's)
+  await release(page);
+  await page.waitFor(...LEDS(3), { what: 'the circuit as it is on the disk, again' });
+  await page.waitFor(() => window.SilinxApp.S.modules.some((m) => m.name === 'c'), [], { what: 'the new module' });
+  assert.equal(await editorText(page, 'xc3s250e/src/a.vhd'), `${A('z')}-- mine\n`);
+  const told = (await page.eval(() => window.__console())).match(/^Changed outside Silinx: .*$/gm).at(-1);
+  assert.equal(told, 'Changed outside Silinx: xc3s250e/src/c.v (created), src/leds.circ.json.');
+  assert.deepEqual(warnings(page), []);
+});
+
+uiTest('#10113 listened to again with changes not saved in the editor: asked which to keep, never replaced; a project opened as any is read once', E, async (page) => {
+  await makeProject(env, { name: 'Unsaved', top: 'a', files: { 'xc3s250e/src/a.vhd': A() } });
+  await hold(page, '/no-request');
+  // (the opening's wait never over before the server's answer, on however slow a machine: read once)
+  await page.eval(() => { const real = window.setTimeout; window.setTimeout = (f, ms, ...a) => real(f, ms === 100 ? 5000 : ms, ...a); window.__timers = () => { window.setTimeout = real; }; });
+  await page.openProject('Unsaved');
+  await page.eval(() => window.__timers());
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/a.vhd'));
+  await page.waitFor(() => !!window.SilinxApp.S.docs.find((d) => d.path === 'xc3s250e/src/a.vhd')?.editor, [], { what: 'the editor' });
+  await new Promise((r) => setTimeout(r, 1000));
+  assert.equal(await page.eval(() => window.__gate.sources), 1, 'its sources read once');
+  await page.eval(() => { window.__cut = window.__gate.cut; });
+  await hold(page, '/events');
+  await page.eval(() => window.__cut());
+  await asked(page);
+  await editUnsaved(page, 'xc3s250e/src/a.vhd', `${A()}-- editor\n`);
+  await writeWs(env, 'Unsaved', 'xc3s250e/src/a.vhd', `${A()}-- disk\n`);
+  await release(page);
+  assert.equal(await page.waitDialog('File Changed on Disk'), 'File Changed on Disk');
+  assert.equal(await editorText(page, 'xc3s250e/src/a.vhd'), `${A()}-- editor\n`);
+  await page.dialogButton('Load from Disk');
+  await page.waitNoDialog();
+  await page.waitFor((t) => window.SilinxApp.S.docs.find((d) => d.path === 'xc3s250e/src/a.vhd').editor.getValue() === t, [`${A()}-- disk\n`], { what: 'the disk\'s text' });
   assert.deepEqual(warnings(page), []);
 });

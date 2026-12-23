@@ -197,8 +197,10 @@ export function createProjectWatcher({ dirOf, busy = () => false, interval = 500
     };
   }
 
+  /** Once the project's first look, what its later ones are compared with, is done (#10113). */
+  const ready = name => Promise.resolve(watched.get(keyOf(name))?.ready).catch(() => {});
   /** Looks at the project now (the tests; a page told sooner). */
   const check = name => { const w = watched.get(keyOf(name)); return w ? poll(w) : Promise.resolve(); };
   const close = () => { for (const w of watched.values()) clearInterval(w.timer); watched.clear(); };
-  return { subscribe, hold, acquire, command, check, close, watching: name => watched.has(keyOf(name)) };
+  return { subscribe, ready, hold, acquire, command, check, close, watching: name => watched.has(keyOf(name)) };
 }
