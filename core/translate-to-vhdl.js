@@ -241,7 +241,10 @@ function outputsRead(cx, mod) {
     }
   });
   const read = new Set();
-  walk(mod.items, n => { if (n.op === 'ref' && outs.has(n.name) && !writes.has(n)) read.add(n.name); });
+  // (one read again only in the combinational block that assigns it is that block's variable, #9780)
+  const own = new Map();
+  walk(mod.items, p => { if (isComb(p)) { const again = readAgain(cx, p); walk(p.body, n => { if (n.op === 'ref' && again.has(n.name)) own.set(n, true); }); } });
+  walk(mod.items, n => { if (n.op === 'ref' && outs.has(n.name) && !writes.has(n) && !own.has(n)) read.add(n.name); });
   return [...read];
 }
 // an initial block of constant assignments only: the regs' initial values
@@ -423,8 +426,7 @@ function processH(cx, p) {
     return proc(null, p.initial ? [...body, 'wait;'] : body);
   }
   if (!edges.length) {
-    const o = { mode: 'comb', vars };
-    return proc(readSet(cx, p.body, vars).join(', ') || null, [...stmtsH(cx, p.body, o), ...(readSet(cx, p.body, vars).length ? [] : ['wait;'])]);
+    return combH(cx, p, vars, vdecls);
   }
   if (edges.length !== p.sens.length) cannot('an always block on both edges and levels', p);
   const o = { mode: 'clocked', vars };
@@ -438,6 +440,31 @@ function processH(cx, p) {
   if (!clk || (re.edge === 'pos') !== rst.high) cannot('an always block on two edges that is not a clock with an asynchronous reset (if (rst) … else …)', p);
   return proc(`${exprH(cx, clk.expr).c}, ${exprH(cx, re.expr).c}`, [`if ${exprH(cx, re.expr).c} = '${rst.high ? 1 : 0}' then`, ...indent(stmtsH(cx, stmtsOf(s.then), o)),
     `elsif ${edge(clk)} then`, ...indent(stmtsH(cx, stmtsOf(s.else), o)), 'end if;']);
+}
+// a combinational block (its sensitivity list without an edge)
+const isComb = p => p.kind === 'process' && !p.initial && !!p.sens && !(Array.isArray(p.sens) && p.sens.some(s => s.edge === 'pos' || s.edge === 'neg'));
+// the names a block assigns with = and reads: VHDL's signal would not have the value just given yet (#9780)
+function readAgain(cx, p) {
+  const assigned = new Set(), targets = new Set(), read = new Set();
+  walk(p.body, n => { if (n.kind === 'assign') { let t = n.target; while (t && t.op !== 'ref') t = t.base; if (t) { targets.add(t); if (!n.nonblocking && !cx.loops.has(t.name)) assigned.add(t.name); } } });
+  walk(p.body, n => { if (n.op === 'ref' && assigned.has(n.name) && !targets.has(n)) read.add(n.name); });
+  return read;
+}
+// A combinational block: what it assigns with = and reads again is a variable in it, which keeps its value from one run to
+// the next as the reg does, given to the signal at the end; the block does not wake on its own assignment, as in Verilog
+function combH(cx, p, vars, vdecls) {
+  const again = [...readAgain(cx, p)].filter(n => !vars.has(n) && cx.type(n)), saved = again.map(n => [n, cx.type(n)]);
+  walk(p.body, n => { if (n.kind === 'assign' && n.nonblocking && again.includes(targetName(n.target))) cannot(`'${targetName(n.target)}' assigned with = and with <= in one always block`, n); });
+  const sens = readSet(cx, p.body, new Set([...vars, ...again])), own = [], last = [];
+  for (const [n, T] of saved) {
+    const init = cx.inits.get(n) || initOf(cx, n), name = uniqueName(cx, `${n}_v`);
+    own.push(`variable ${name} : ${T.t === 'array' ? `${T.vhdl}_t` : typeText(cx, T)}${init && T.t !== 'array' ? ` := ${toType(exprH(cx, init), T).c}` : ''};`);
+    last.push(`${T.vhdl} <= ${name};`);
+    cx.names.set(n, { ...T, vhdl: name, kind: 'var' });
+  }
+  const body = stmtsH(cx, p.body, { mode: 'comb', vars: new Set([...vars, ...again]) });
+  for (const [n, T] of saved) cx.names.set(n, T);
+  return [`process${sens.length ? ` (${sens.join(', ')})` : ''}`, ...indent([...vdecls, ...own]), 'begin', ...indent([...body, ...last, ...(sens.length ? [] : ['wait;'])]), 'end process;'];
 }
 const initOf = (cx, n) => (cx.mod.decls || []).find(d => d.name === n)?.init;
 function resetOf(c) {

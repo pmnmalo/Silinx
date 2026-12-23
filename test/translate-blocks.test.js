@@ -1,4 +1,5 @@
-// Verilog's always blocks translated to VHDL, the values they compute: a bit given to a part-select that does
+// Verilog's always blocks translated to VHDL, the values they compute: a combinational block that reads again what it
+// assigned with = (#9780), a bit given to a part-select that does
 // not end at 0 (#9891). Each Verilog and its translation simulated with no message, against values worked out here.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -23,6 +24,24 @@ function same(name, body, f) {
   return h;
 }
 const bit = (v, i) => (v >> i) & 1;
+
+test('#9780 a combinational block that reads again what it assigned with =: the value just given, a variable of the block', () => {
+  const h = same('y + 1', 'always @* begin y = a; y = y + 1; end', a => a + 1);
+  assert.match(h, /process \(a\)\s+variable y_v : std_logic_vector\(7 downto 0\);\s+begin\s+y_v := [^;]*;\s+y_v := std_logic_vector\(unsigned\(y_v\) \+ 1\);\s+y <= y_v;\s+end process;/);
+  assert.doesNotMatch(h, /signal/);
+  same('its own output in the list', 'always @(a or y) begin y = a; y = y + 1; end', a => a + 1);
+  same('a reg read outside too', 'reg [5:0] t; always @* begin t = a; t = t ^ (t >> 1); y = t; end wire [5:0] w = t;', a => a ^ (a >> 1));
+  same('a loop', 'integer i; always @* begin y = a; for (i = 0; i < 2; i = i + 1) y[i] = y[7 - i] ^ y[i + 2]; end', a => (a & 0x3c) | bit(a, 2) | bit(a, 3) << 1);
+  same('a condition', 'always @* begin y = a; if (y > 40) y = 0; else y[7] = y[0]; end', a => (a > 40 ? 0 : a | (a & 1) << 7));
+  same('a memory', 'reg [7:0] m [0:1]; always @* begin m[0] = a; m[1] = m[0] + 3; y = m[1]; end wire [7:0] w = m[0];', a => a + 3);
+  let y = 3; // (a latch, its initial value and the ones it keeps)
+  same('a latch', 'initial y = 3; always @* begin if (a[0]) y = a; y[7] = ~y[1]; end', a => { if (a & 1) y = a; y = (y & 0x7f) | (bit(y, 1) ^ 1) << 7; return y; });
+});
+
+test('#9780 a block that reads nothing again keeps its signals; = and <= to one reg read again refused with its line', () => {
+  assert.doesNotMatch(vhdl(`${HEAD}always @* begin y = 0; if (a[0]) y = a; end\nendmodule\n`), /variable/);
+  assert.deepEqual(refused(`${HEAD}always @* begin\n y = a;\n y <= y + 1;\n end\nendmodule\n`), [false, [{ line: 4, message: "'y' assigned with = and with <= in one always block cannot be translated to VHDL" }]]);
+});
 
 test('#9891 a bit given to a part-select or a vector that does not end at 0: its last bit', () => {
   same('y[7:4]', 'always @* begin y = 0; y[7:4] = a[0]; end', a => (a & 1) << 4);
