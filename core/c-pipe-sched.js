@@ -25,6 +25,7 @@ import { BOOL } from './c-types.js';
 import { nodeDelay, over } from './c-timing.js';
 import { dependenceOf } from './c-pragma.js';
 import { iterationsApart } from './c-iter-apart.js';
+import { leastII } from './c-least.js';
 
 const walk = (x, f) => {
   if (!x || typeof x !== 'object') return;
@@ -218,6 +219,13 @@ export function tooEarly({ g, ops, updates, exit }, plan) {
   }
   return null;
 }
+// (core/c-least.js's proof as the report says it, #10171)
+const leastSaid = ({ ii, depth, by }, called, value) => ({ ii, depth, ...(by.clock ? { clock: true } : {}),
+  why: by.kind === 'one' ? null
+    : by.kind === 'port' ? `the memory '${called(by.mem)}' is accessed ${by.n} times an iteration, ${by.ports > 1 ? 'twice' : 'once'} a cycle at most`
+      : by.kind === 'var' ? `the next iteration needs this one's value of ${value(by.reg)}`
+        : by.kind === 'mem' ? `another iteration may need what this one does in the memory '${called(by.mem)}'`
+          : by.kind === 'exit' ? 'the next iteration needs to know that the loop goes on' : 'the next iteration needs values of this one' });
 
 export const pipelineSchedMethods = {
   /** Each DEPENDENCE of a body said (on what is no memory, a warning: nothing to free) and set on the loops it is in and on
@@ -460,6 +468,12 @@ export const pipelineSchedMethods = {
     }
     p.info.pipeII = ii;
     p.info.depth = plan.depth;
+    // (this II and these stages proved the least, or not, for the report, #10171; not of a path longer than the clock)
+    if (this.pipeTiming && !timed.fail) {
+      const least = leastII({ g, ops, updates, exit: exitNode, pinned: latched.map((r) => this.regNode(r)), own, free, sameIndex, together, dep, budget: this.pipeTiming.budget, family: this.pipeTiming.family },
+        { ii, plan, asked, ports: (mem) => (this.slots.get(mem)?.storage === 't2p' ? 2 : 1) });
+      if (least) p.info.least = leastSaid(least, called, (r) => element.has(r) ? `an element of '${element.get(r)}'` : `'${vals.get(r).name}'`);
+    }
     // (the pipeline's problem and its schedule, to measure it against an exact one, #6625)
     this.pipeTiming?.observe?.({ kind: 'modulo', g, ops, updates, exit: exitNode, pinned: latched.map((r) => this.regNode(r)), own, free, sameIndex, together, dep,
       budget: this.pipeTiming.budget, family: this.pipeTiming.family, asked, ii, plan, loc: p.loc ?? b.loc ?? null });

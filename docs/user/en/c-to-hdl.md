@@ -639,6 +639,17 @@ C Synthesis Report lists them, and, when that path is over the clock, the machin
 registers written the cycle before (core/c-schedule.js, #2273); the report warns if it is still over. A sub-module
 (#1960) has its own units and its own limit: the module's `blocks` do not count its sub-modules'.
 
+**What is proved the least possible** (#10171). Under a pipelined loop, View C Synthesis Report says when no lower II
+can be made, and what keeps it: *the least II possible at this clock: the next iteration needs this one's value of 'y1'*
+(or a memory accessed more times an iteration than its ports allow, a memory's element another iteration may need, the
+loop's exit). "At this clock" is there when a slower clock alone would allow a lower II. It says too when an iteration
+takes the fewest cycles possible, and how many of the states whose operations take several cycles take the fewest. To go
+faster then takes another way to write the C, another pragma (a memory with two ports, a partitioned array) or another
+clock, not another schedule. It is a proof about the operations as Silinx makes them from the source, with its pragmas and
+the delays it estimates: it does not say that no other C is faster, nor that the whole function's latency is the least.
+Where Silinx cannot prove it, the report says nothing, which does not mean that less is possible; and of an II over 1 that
+the pragma asks for it says nothing either (`core/c-least.js`; the report's data: a loop's `least`, `chains`).
+
 ## HDL to C (the other way)
 
 Any module of the project (VHDL, Verilog, or a drawing's generated HDL: a schematic, an ASM chart, a state diagram,

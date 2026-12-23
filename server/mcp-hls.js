@@ -92,7 +92,7 @@ const HLS_ACTIONS = [
   },
   {
     name: 'c_synthesis_report', title: 'View C Synthesis Report',
-    description: 'What a C or C++ source is made into, as View C Synthesis Report says it: the module (sequential, its states and register bits, or combinational; its control interface), the target clock, its ports, processes, functions, memories, loops (pragmas, II, cycles), multipliers and warnings.',
+    description: 'What a C or C++ source is made into, as View C Synthesis Report says it: the module (sequential, its states and register bits, or combinational; its control interface), the target clock, its ports, processes, functions, memories, loops (pragmas, II, cycles; what is proved the least possible, and why), multipliers and warnings.',
     inputSchema: { type: 'object', properties: { project: PROJECT, path: PATH }, required: ['project', 'path'], additionalProperties: false },
     annotations: { readOnlyHint: true },
     async run({ project: name, path: rel }) {
