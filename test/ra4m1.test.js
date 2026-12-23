@@ -291,3 +291,22 @@ test('#10124 an RXI that comes while its IR is 1 is kept, one; no character goes
   assert.equal(soc.bus.read(sci + 4, 1) & 0x78, 0x10);
   assert.equal(soc.icu.links[0], 163);
 });
+
+test('#10124 PRC0 protects the clocks\' registers (12.2.1), HOCOCR2 and the oscillators\' waits too; AGT0 on its own underflows said', () => {
+  const at = [0x00, 0x20, 0x26, 0x2a, 0x2b, 0x31, 0x32, 0x36, 0x38, 0xa2, 0xa5, 0x413, 0x480, 0x481, 0x490];
+  for (const off of at) {
+    const soc = createRa4m1(), a = 0x4001e000 + off, size = off === 0x20 ? 4 : 1, was = soc.bus.read(a, size);
+    soc.bus.write(0x4001e3fe, 2, 0xa50a);   // (the others' sets open)
+    soc.bus.write(a, size, was ^ 1);
+    assert.equal(soc.bus.read(a, size), was, off.toString(16));
+    assert.deepEqual(log(soc), [`SYSTEM's register at 0x${a.toString(16).toUpperCase()} written while PRCR protects it (PRC0 is 0): the write is lost`]);
+  }
+  const soc = createRa4m1();
+  soc.bus.write(0x40047008, 4, 0xfffffff7);
+  soc.bus.write(0x40084009, 1, 5 << 4);
+  soc.bus.write(0x40084000, 2, 10);
+  soc.bus.write(0x40084008, 1, 1);
+  soc.agts[0].tick(1e6);
+  assert.equal(soc.bus.read(0x40084000, 2), 10);
+  assert.deepEqual(log(soc), ['AGT0 counts its own underflows (AGTMR1\'s TCK is 5): only AGT1 can; it does not count']);
+});
