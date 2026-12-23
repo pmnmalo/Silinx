@@ -1,12 +1,12 @@
 // Silinx's library of the ESP32-C3 (#9232, phase 3; core/esp32c3-header.js): its C compiled by clang with no warning and
-// run on the emulated chip's peripherals (test/esp32c3-program-lib.mjs: by a Cortex-M3, or as RISC-V code with SILINX_CLANG_RISCV):
+// run on the emulated chip's peripherals (test/esp32c3-riscv-lib.mjs):
 // the clock, the pins, the time, the UARTs, printf; its registers' addresses against the emulator's tests' own table.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ESP32C3_H, SILINX_H, SILINX_C } from '../core/esp32c3-header.js';
 import { PICO_H as PICO, PICO_C } from '../core/rp2040-header.js';
 import { REGS } from './esp32c3-lib.mjs';
-import { runHost } from './esp32c3-program-lib.mjs';
+import { runRiscv } from './esp32c3-riscv-lib.mjs';
 
 const HEAD = '#include <stdio.h>\n#include "silinx.h"\n#define STOP() __asm volatile("bkpt 0")\nextern void SystemInit(void);\n';
 const text = (bytes) => String.fromCharCode(...bytes);
@@ -18,7 +18,7 @@ test('#9232 esp32c3.h: the registers\' addresses, the manual\'s', async () => {
     'GPIO_FUNC_IN_SEL(6)': REGS.GPIO_FUNC0_IN_SEL + 24, 'GPIO_FUNC_OUT_SEL(21)': REGS.GPIO_FUNC0_OUT_SEL + 84, 'IO_MUX_GPIO(21)': REGS.IO_MUX_GPIO0 + 84,
     SYSTEM_SYSCLK_CONF: REGS.SYSTEM + 0x58, RTC_CNTL_SWD_CONF: REGS.RTC_CNTL + 0xac, 'TIMG_WDTCONFIG0(TIMG1_BASE)': REGS.TIMG1 + 0x48, SYSTIMER_UNIT0_VALUE_LO: REGS.SYSTIMER + 0x44,
     'uart0->status': REGS.UART0 + 0x1c, 'uart1->conf1': REGS.UART1 + 0x24, 'uart1->fsm_status': REGS.UART1 + 0x6c, 'uart1->clk_conf': REGS.UART1 + 0x78, 'uart1->id': REGS.UART1 + 0x80, 'REG(INTERRUPT_BASE)': REGS.INTERRUPT };
-  const c = await runHost(`${HEAD}volatile uint32_t at[] = { ${Object.keys(names).map((n) => `(uint32_t) (uintptr_t) &(${n})`).join(', ')} };
+  const c = await runRiscv(`${HEAD}volatile uint32_t at[] = { ${Object.keys(names).map((n) => `(uint32_t) (uintptr_t) &(${n})`).join(', ')} };
 int main(void) { at[0] = at[0]; STOP(); return 0; }`);
   assert.equal(c.output, '', 'no warning');
   assert.deepEqual(Object.keys(names).map((n, i) => `${n} ${c.global('at', i).toString(16)}`), Object.entries(names).map(([n, v]) => `${n} ${v.toString(16)}`));
@@ -47,13 +47,13 @@ test('#9232 the names shared with the Raspberry Pi Pico\'s library: the same arg
 });
 
 test('#9232 SystemInit: the CPU at 160 MHz, the APB at 80 MHz', async () => {
-  const c = await runHost(`${HEAD}uint32_t hz; int main(void) { SystemInit(); hz = SystemCoreClock; STOP(); return 0; }`);
+  const c = await runRiscv(`${HEAD}uint32_t hz; int main(void) { SystemInit(); hz = SystemCoreClock; STOP(); return 0; }`);
   assert.deepEqual([c.system.clocks.cpu, c.system.clocks.apb, c.global('hz')], [160e6, 80e6, 160e6]);
   assert.deepEqual([c.output, c.messages()], ['', []]);
 });
 
 test('#9232 the pins and the time: a pin driven every 100 us, another read with its pull-up', async () => {
-  const c = await runHost(`${HEAD}uint32_t up, low, all; int main(void) {
+  const c = await runRiscv(`${HEAD}uint32_t up, low, all; int main(void) {
     gpio_init(4); gpio_set_dir(4, GPIO_OUT);
     gpio_init(5); gpio_set_dir(5, GPIO_IN); gpio_pull_up(5);
     up = gpio_get(5); gpio_pull_down(5); low = gpio_get(5);
@@ -69,7 +69,7 @@ test('#9232 the pins and the time: a pin driven every 100 us, another read with 
 });
 
 test('#9232 a Pico\'s program, its #include \"pico.h\" kept: gpio_init leaves the pulls, a put before gpio_set_dir shows after it', async () => {
-  const c = await runHost(`#include "pico.h"
+  const c = await runRiscv(`#include "pico.h"
 #define STOP() __asm volatile("bkpt 0")
 uint32_t kept, driven; int main(void) {
     gpio_init(5); gpio_pull_up(5); gpio_init(5); kept = gpio_get(5);
@@ -80,7 +80,7 @@ uint32_t kept, driven; int main(void) {
 
 test('#9232 the time: 64 bits of microseconds, past 2^32 counts of the timer', async () => {
   // (the counter's own 2^32 of its 16 MHz: 268 s; the unit loaded just before)
-  const c = await runHost(`${HEAD}uint32_t a, b; int main(void) {
+  const c = await runRiscv(`${HEAD}uint32_t a, b; int main(void) {
     REG(SYSTIMER_BASE + 0x0c) = 0; REG(SYSTIMER_BASE + 0x10) = 0xffffff00u; REG(SYSTIMER_BASE + 0x5c) = 1;
     a = time_us_32(); sleep_us(50); b = time_us_32(); STOP(); return 0; }`);
   assert.deepEqual(c.messages(), []);
@@ -89,7 +89,7 @@ test('#9232 the time: 64 bits of microseconds, past 2^32 counts of the timer', a
 });
 
 test('#9232 printf on UART0 at 115200 baud, whatever the CPU\'s clock; nothing before stdio_init_all', async () => {
-  const c = await runHost(`${HEAD}int main(void) { printf("lost"); stdio_init_all(); SystemInit(); printf("n = %d\\n", -42); uart_tx_wait_blocking(uart0); STOP(); return 0; }`);
+  const c = await runRiscv(`${HEAD}int main(void) { printf("lost"); stdio_init_all(); SystemInit(); printf("n = %d\\n", -42); uart_tx_wait_blocking(uart0); STOP(); return 0; }`);
   assert.deepEqual([c.output, c.messages()], ['', []]);
   assert.equal(text(c.sent[0]), 'n = -42\r\n');
   assert.ok(Math.abs(c.uarts[0].bit() / (1e12 / 115200) - 1) < 0.002);
@@ -99,7 +99,7 @@ test('#9232 printf on UART0 at 115200 baud, whatever the CPU\'s clock; nothing b
 
 test('#9232 the UARTs: the pins, the bytes received, the baud rates from 300 to 5000000', async () => {
   const rates = [300, 9600, 115200, 921600, 5000000];
-  const c = await runHost(`${HEAD}uint32_t got[2], baud[${rates.length}]; int main(void) {
+  const c = await runRiscv(`${HEAD}uint32_t got[2], baud[${rates.length}]; int main(void) {
     static const unsigned want[] = { ${rates.join(', ')} };
     for (int i = 0; i < ${rates.length}; i++) baud[i] = uart_set_baudrate(uart1, want[i]);
     uart_init(uart1, 1000000); uart_set_pins(uart1, 4, 5);
@@ -119,13 +119,13 @@ uint32_t got; int main(void) {
     uart_init(uart0, 1000000); gpio_set_function(${tx}, GPIO_FUNC_UART); gpio_set_function(${rx}, GPIO_FUNC_UART);
     uart_puts(uart0, "hi"); got = (uint8_t) uart_getc(uart0); uart_tx_wait_blocking(uart0);
     gpio_put(21, 0); gpio_set_dir(21, GPIO_OUT); gpio_set_function(21, GPIO_FUNC_SIO); STOP(); return 0; }`;
-  const c = await runHost(uart('PICO_DEFAULT_UART_TX_PIN', 'PICO_DEFAULT_UART_RX_PIN'), {
+  const c = await runRiscv(uart('PICO_DEFAULT_UART_TX_PIN', 'PICO_DEFAULT_UART_RX_PIN'), {
     during: (chip, t) => { if (t > 60 * US && !chip.done) { chip.done = true; chip.type(0, 0x41); } },
   });
   assert.deepEqual([c.output, c.messages(), text(c.sent[0]), c.global('got')], ['', [], 'hi', 0x41]);
   assert.equal(c.word(REGS.GPIO_FUNC0_IN_SEL + 24), 0x40 | 20, 'UART0\'s RX from GPIO20');
   assert.equal(c.changes.filter(([p]) => p === 'GPIO21').at(-1)[1], 0, 'GPIO21 its GPIO_OUT again');
-  await assert.rejects(runHost(uart(4, 20)), (e) => {
+  await assert.rejects(runRiscv(uart(4, 20)), (e) => {
     assert.equal([...e.message.matchAll(/error: (.*)/g)].map((m) => m[1]).join(), 'on the ESP32-C3 only GPIO21 and GPIO20 are a UART\'s own (uart0\'s): give a UART other pins by uart_set_pins(uart, tx, rx)');
     return true;
   });

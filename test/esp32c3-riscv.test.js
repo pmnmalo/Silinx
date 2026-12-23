@@ -1,17 +1,15 @@
 // An ESP32-C3's C programs as RISC-V code (#9232, phase 3; test/esp32c3-riscv-lib.mjs): compiled with no warning, started
-// by Silinx's startup and run on the emulated chip. Only with a compiler's folder in SILINX_CLANG_RISCV (skipped without:
-// Silinx has no RISC-V compiler yet), which has test/esp32c3-library.test.js's programs run as RISC-V code too.
+// by Silinx's startup and run on the emulated chip.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { stm32Messages } from '../core/stm32-compile.js';
 import { ESP32C3_PART } from '../core/esp32c3-compile.js';
 import { RISCV, buildRiscv, runRiscv } from './esp32c3-riscv-lib.mjs';
 
-const options = { skip: RISCV ? false : 'SILINX_CLANG_RISCV: no RISC-V compiler' };
 const STOP = '__asm volatile("ebreak"); return 0;';
 const text = (bytes) => String.fromCharCode(...bytes);
 
-for (const O of ['-O0', '-Og', '-Os', '-O2', '-O3']) test(`#9232 tables, .data, .bss, 64 bits and soft float, printed: ${O}`, options, async () => {
+for (const O of ['-O0', '-Og', '-Os', '-O2', '-O3']) test(`#9232 tables, .data, .bss, 64 bits and soft float, printed: ${O}`, async () => {
   const c = await runRiscv(`#include <stdio.h>
 #include "silinx.h"
 static const char *const names[] = { "zero", "one", "two" };
@@ -28,7 +26,7 @@ int main(void) {
   assert.deepEqual([c.output, c.messages(), text(c.sent[0])], ['', [], 'two 10 77 -1234567890 5 2.50\r\n']);
 });
 
-test('#9232 a handler in C: the interrupt a program raises itself, by the matrix, on interrupt 5', options, async () => {
+test('#9232 a handler in C: the interrupt a program raises itself, by the matrix, on interrupt 5', async () => {
   const c = await runRiscv(`#include "silinx.h"
 volatile uint32_t n;
 __attribute__((interrupt)) void Interrupt5_Handler(void) { REG(0x600C0028) = 0; n++; }
@@ -41,7 +39,7 @@ int main(void) {
   assert.deepEqual([c.output, c.messages(), c.global('n')], ['', [], 1]);
 });
 
-test('#9232 malloc: the SRAM .bss leaves, NULL past it, the stack\'s 64 KB never given', options, async () => {
+test('#9232 malloc: the SRAM .bss leaves, NULL past it, the stack\'s 64 KB never given', async () => {
   const c = await runRiscv(`#include <stdlib.h>
 #include "silinx.h"
 uint32_t at, last, count, none;
@@ -54,7 +52,7 @@ int main(void) {
   assert.ok(c.global('count') >= 28 && c.global('count') <= 32, `${c.global('count')}`);
 });
 
-test('#9232 a program too big, and one with an error: said', options, async () => {
+test('#9232 a program too big, and one with an error: said', async () => {
   const errors = async (source) => { let e; try { await buildRiscv(source); } catch (x) { e = x; } return e.message; };
   const big = stm32Messages(await errors('char big[400000] = { 1 }; int main(void) { return big[5]; }'), () => null, ESP32C3_PART).errors;
   assert.ok(big.length && big.every((m) => /^ERROR: the program does not fit in the ESP32-C3's SRAM \(its code and data, the stack's 64 KB kept\): \d+ bytes too many$/.test(m)), big.join('\n'));

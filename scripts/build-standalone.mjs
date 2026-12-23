@@ -72,6 +72,8 @@ const LAYOUT = {
   nextpnrMistralPackage: (({ resolved: url, integrity }) => ({ url, integrity }))(JSON.parse(rd('package-lock.json')).packages['node_modules/@silinx/nextpnr-mistral']),
   // (clang and lld for a Zynq's PS program, #5904: the same way)
   clangArmPackage: (({ resolved: url, integrity }) => ({ url, integrity }))(JSON.parse(rd('package-lock.json')).packages['node_modules/@silinx/clang-arm']),
+  // (and for an ESP32-C3's C, #9232)
+  clangRiscvPackage: (({ resolved: url, integrity }) => ({ url, integrity }))(JSON.parse(rd('package-lock.json')).packages['node_modules/@silinx/clang-riscv']),
   // (Silinx's MicroPython build for an ESP32 node's JSPI back end, #7784: core/micropython-jspi.js micropythonJspiBase)
   micropythonJspi: `vendor/micropython-jspi/${MICROPYTHON_JSPI_RELEASE}/`,
   // (MicroPython's WebAssembly port, its settrace build, for an ESP32 node's Worker + Atomics back end, #8559:

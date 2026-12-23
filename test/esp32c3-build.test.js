@@ -1,7 +1,6 @@
 // An ESP32-C3's C program built as a node's (#9232, phase 4; core/esp32c3-compile.js esp32c3Program, esp32c3HexImage,
 // core/bench-plan.js nodeEsp32c3, core/esp32c3-device-build.js): its folder's sources and their refusals, its plan's entry,
-// its firmware's .hex made the flash's image again, its memory report. Built by clang only with a compiler's folder in
-// SILINX_CLANG_RISCV (test/esp32c3-riscv-lib.mjs), skipped without.
+// its firmware's .hex made the flash's image again, its memory report. Built by clang (test/esp32c3-riscv-lib.mjs).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { esp32c3Program, esp32c3HexImage, esp32c3Elf } from '../core/esp32c3-compile.js';
@@ -63,13 +62,12 @@ test('#9232 its memory: the SRAM a program takes; the board\'s in MicroPython as
   assert.equal(memorySizes(node({ lang: 'micropython' })).fs.firmware, 'MicroPython\'s file system');
 });
 
-const skip = RISCV ? false : 'SILINX_CLANG_RISCV: no RISC-V compiler';
 const build = (files, log = []) => {
   const { kind, prog } = nodeProgramOf(node(), Object.keys(files));
   return compileProgram(kind, prog, { node: node(), files: Object.keys(files), read: async (f) => files[f], log: (l) => log.push(l), tools: { clangRiscv: async () => clangRunner(() => {}, { module: RISCV }) } });
 };
 
-test('#9232 built by clang: its lines, no warning, its .hex the image its ELF gives', { skip }, async () => {
+test('#9232 built by clang: its lines, no warning, its .hex the image its ELF gives', async () => {
   const r = await build({ 'c3/main.c': '#include <stdio.h>\n#include "pico.h"\n#include "led.h"\nint main(void) { stdio_init_all(); printf("%d\\n", twice(LED)); return 0; }\n', 'c3/led.h': '#define LED 4\nint twice(int n);\n',
     'c3/twice.S': '#define TWO 1\n.globl twice\ntwice:\n  slli a0, a0, TWO\n  ret\n' });
   assert.equal(r.ok, true, r.lines.join('\n'));
@@ -105,7 +103,7 @@ test('#9232 its language changed in its Properties: a firmware of the other lang
   assert.match(set('esp32-devkitc', {}, { lang: 'c' }).error, /the ESP32 DevKitC runs MicroPython, not C/);
 });
 
-test('#9232 its starter and an empty program: built with no warning; the LED and the hello, no reset', { skip }, async () => {
+test('#9232 its starter and an empty program: built with no warning; the LED and the hello, no reset', async () => {
   const run = async (text, ms) => {
     const r = await build({ 'c3/main.c': text });
     assert.deepEqual([r.ok, r.warnings, r.lines.filter((l) => /^(WARNING|ERROR)/.test(l))], [true, 0, []], r.lines.join('\n'));
@@ -126,7 +124,7 @@ test('#9232 its starter and an empty program: built with no warning; the LED and
   assert.deepEqual(empty, { led: [], sent: '', cause: 1, said: [] });
 });
 
-test('#9232 not built: an error by its file and line, a program too big by its SRAM', { skip }, async () => {
+test('#9232 not built: an error by its file and line, a program too big by its SRAM', async () => {
   const bad = await build({ 'c3/main.c': 'int main(void) {\n  return x;\n}\n' });
   assert.deepEqual([bad.ok, bad.error], [false, 'its program did not build (1 error(s), 0 warning(s))']);
   assert.match(bad.lines[1], /^ERROR: c3\/main\.c:2:.*undeclared identifier 'x'/);

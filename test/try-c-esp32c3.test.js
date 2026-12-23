@@ -2,8 +2,7 @@
 // main renamed and a caller's, run on silinx-riscv to the function's entry and its return: its result by the calling
 // convention (a0; a1:a0 a double's), each against JavaScript's own arithmetic; the globals and the pins it changed; its
 // cycles, against a loop's of known length and busy_wait_us's time; one that does not return stopped at the limit; errors; on
-// the local server, a project's file; the MCP's refusals; the file its Try it opens. The compiler's folder in SILINX_CLANG_RISCV
-// (test/esp32c3-riscv-lib.mjs): what builds is skipped without. No warnings but the program's own.
+// the local server, a project's file; the MCP's refusals; the file its Try it opens. The compiler: test/esp32c3-riscv-lib.mjs's. No warnings but the program's own.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -38,15 +37,14 @@ int main(void) {
 const NAMES = 'add, neg, sq, third, mix, led, spin, wait, forever';
 const ID = processorNodeId('esp32-c3-devkitm'), FILE = `${ID}/main.c`;
 const NODE = { id: ID, kind: 'mcu', board: 'esp32-c3-devkitm', lang: 'c', firmware: `${ID}/build/${ID}.hex` };
-const skip = RISCV ? false : 'SILINX_CLANG_RISCV: no RISC-V compiler';
-const run = RISCV && clangRunner(() => {}, { module: RISCV });
+const run = clangRunner(() => {}, { module: RISCV });
 
 /** The function `fn` of MAIN (or of `text`) tried with `args`. */
 const tryIt = (fn, args, { text = MAIN, maxCycles } = {}) => tryEsp32c3Function({
   build: o => buildEsp32c3Try(NODE, nodeEsp32c3(NODE, [FILE]), async () => text, run, o.harness),
   board: NODE.board, files: { 'main.c': text }, file: 'main.c', fn, args, ...(maxCycles ? { maxCycles } : {}) });
 
-test('#9232 results by the calling convention, against JavaScript\'s arithmetic; the globals and the pins it changed', { skip, timeout: 300000 }, async () => {
+test('#9232 results by the calling convention, against JavaScript\'s arithmetic; the globals and the pins it changed', { timeout: 300000 }, async () => {
   const add = await tryIt('add', [3, -5]);
   assert.deepEqual([add.returned, add.result, add.pins, add.warnings], [true, -2, [], []]);
   assert.deepEqual(add.globals.map(g => [g.name, g.before, g.after]).sort(), [['hits', 0, 1], ['total', 0, 3]]);
@@ -61,7 +59,7 @@ test('#9232 results by the calling convention, against JavaScript\'s arithmetic;
   assert.deepEqual([led.result, led.globals, led.warnings, led.pins.map(p => [p.pin, p.after])], [null, [], [], [['GPIO2', 1]]]);
 });
 
-test('#9232 its cycles: a loop of n turns n times its turn\'s, busy_wait_us its microseconds at 160 MHz; stopped at the limit', { skip, timeout: 300000 }, async () => {
+test('#9232 its cycles: a loop of n turns n times its turn\'s, busy_wait_us its microseconds at 160 MHz; stopped at the limit', { timeout: 300000 }, async () => {
   // (the emulator's: ADDI 1 cycle, BNEZ taken 3: 4 a turn)
   const [a, b] = [await tryIt('spin', [100]), await tryIt('spin', [1100])];
   assert.equal(b.cycles - a.cycles, 4000);
@@ -80,7 +78,7 @@ test('#9232 errors: no such function, the arguments\' count, a board not an ESP3
   assert.deepEqual(nodeTry({ ...NODE, lang: 'micropython', firmware: null }, [FILE, `${ID}/main.py`]), { file: `${ID}/main.py`, how: 'program' });
 });
 
-test('#9232 a program that does not build or never calls it', { skip, timeout: 120000 }, async () => {
+test('#9232 a program that does not build or never calls it', { timeout: 120000 }, async () => {
   const bad = await tryIt('add', [1, 2], { text: MAIN.replace('return a + b;', 'return a + c;') });
   assert.match(bad.error, new RegExp(`^its program does not build: ERROR: ${FILE}:4:\\d+: use of undeclared identifier 'c'`));
   const stuck = await tryIt('add', [1, 2], { text: `${MAIN}void SystemInit(void) { for (;;) { } }\n`, maxCycles: 20000 });
@@ -100,7 +98,6 @@ test('#9232 on the local server: a project\'s file tried, the compiler\'s warnin
   assert.deepEqual(await call('try_it', { project: 'ct', file: FILE, routine: 'add', arguments: [1] }), [true, 'try_it: add takes 2 argument(s) (int a, int b), not 1']);
   assert.deepEqual(await call('try_it', { project: 'ct', file: `${ID}/twice.s`, routine: 'twice', registers: { a0: 5 } }), [true, `try_it: ${ID}/twice.s: an ESP32-C3's function is tried in its C (a .c file), not its assembly's routines yet`]);
   await assert.rejects(tryEsp32c3('ct', { file: 'other/main.c', fn: 'add', args: [] }), { message: 'other/main.c is in the folder of no ESP32-C3 in C of the project \'ct\'' });
-  if (!RISCV) return;   // (what follows builds)
   const r = await tryEsp32c3('ct', { file: FILE, fn: 'add', args: [200, 100], run });
   assert.deepEqual([r.node, r.result, r.returned, r.warnings], [ID, 300, true, [`WARNING: ${FILE}:1:2: check me [-W#warnings]`]]);
   assert.deepEqual((await P.fileTree('ct')).filter(f => /build|silinx_try/.test(f)), []);

@@ -139,6 +139,9 @@ const PORTED = [
   // clang and lld in WebAssembly (#5904): not in the zip, downloaded once by the browser editions (web/js/clang-browser.js)
   { name: 'clang-arm', version: '22.1.0-6', ported: true, license: 'Apache-2.0 WITH LLVM-exception AND Apache-2.0 AND ISC AND BSD-3-Clause', url: 'https://github.com/pmnmalo/clang-arm',
     note: 'Not in silinx-<version>.zip: the browser editions (Silinx.html, the Pages site) download the npm package @silinx/clang-arm (LLVM\'s clang, lld and compiler-rt in WebAssembly, the ARM back end only; YoWASP\'s runtime; picolibc) from npm\'s registry on their first Compile PS Program or STM32 build, check its SHA-512 and keep it in the browser; it compiles a Zynq\'s PS program and an STM32\'s (its Thumb multilibs, #7037). Its licences: LLVM\'s, YoWASP\'s and those of its THIRD-PARTY-NOTICES (the runtime\'s, picolibc\'s).' },
+  // (the RISC-V's, an ESP32-C3's C programs, #9232)
+  { name: 'clang-riscv', version: '22.1.0-1', ported: true, license: 'Apache-2.0 WITH LLVM-exception AND Apache-2.0 AND ISC AND BSD-3-Clause AND BSD-2-Clause AND MIT', url: 'https://github.com/pmnmalo/clang-riscv',
+    note: 'Not in silinx-<version>.zip: the local server and the browser editions (Silinx.html, the Pages site) download the npm package @silinx/clang-riscv (LLVM\'s clang, lld and compiler-rt in WebAssembly, the RISC-V back end only; YoWASP\'s runtime; picolibc) from npm\'s registry on the first build of an ESP32-C3\'s C program, check its SHA-512 and keep it. Its licences: LLVM\'s, YoWASP\'s and those of its THIRD-PARTY-NOTICES (the runtime\'s, picolibc\'s).' },
 ];
 // The ported versions followed by the monthly Pins workflow (scripts/check-pins.mjs, #5649): `pin`, a commit or a tag of
 // its repository (light8080's commit is the design corpus's, the SparkFun libraries' tag the KiCad catalogue's)

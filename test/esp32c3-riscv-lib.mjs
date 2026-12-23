@@ -1,14 +1,16 @@
 // Test helper (not a test file): an ESP32-C3's C program (#9232, phase 3) compiled for the RISC-V itself, with Silinx's
-// startup and linker script, and run on the emulated chip from its reset. Its compiler is not a dependency of Silinx's yet:
-// SILINX_CLANG_RISCV is the folder of an unpacked @silinx/clang-riscv (pmnmalo/clang-riscv's build); without it RISCV is null.
+// startup and linker script, and run on the emulated chip from its reset. RISCV: @silinx/clang-riscv as the local
+// server has it (server/clang-riscv.js: installed, else its pinned download), or the unpacked package in the folder
+// SILINX_CLANG_RISCV, a build of pmnmalo/clang-riscv not published yet.
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { STM32_CFLAGS } from '../core/stm32-compile.js';
 import { esp32c3SilinxFiles, esp32c3Elf } from '../core/esp32c3-compile.js';
+import { clangRiscv } from '../server/clang-riscv.js';
 import { Esp32c3 } from '../packages/silinx-riscv/src/index.js';
 
 const folder = process.env.SILINX_CLANG_RISCV;
-export const RISCV = folder ? await import(pathToFileURL(path.resolve(folder, 'gen/bundle.js')).href) : null;
+export const RISCV = folder ? await import(pathToFileURL(path.resolve(folder, 'gen/bundle.js')).href) : await clangRiscv();
 
 const MACHINE = ['--target=riscv32-unknown-none-elf', '-march=rv32imc_zicsr_zifencei', '-mabi=ilp32'];
 const CFLAGS = [...STM32_CFLAGS, '-Wextra', '-Werror=implicit-function-declaration'];
@@ -30,7 +32,8 @@ export async function buildRiscv(source, flags = []) {
   return { elf: tree['main.elf'], output: said() };
 }
 
-/** As runHost (test/esp32c3-program-lib.mjs), the program run from the chip's reset to its EBREAK (a `bkpt 0` is one). */
+/** The program run from the chip's reset to its EBREAK (a `bkpt 0` is one), in `limit` ps at most: the chip (its pins'
+ *  changes, its UARTs' bytes in `sent`); `during(chip, t)` called about every microsecond. */
 export async function runRiscv(source, { limit = 50e9, during = () => {}, flags = [] } = {}) {
   const { elf, output } = await buildRiscv(source.replaceAll('bkpt 0', 'ebreak'), flags), program = esp32c3Elf(elf);
   if (program.error) throw new Error(program.error);
