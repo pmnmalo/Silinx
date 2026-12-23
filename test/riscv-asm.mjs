@@ -267,7 +267,7 @@ export function assemble(source, { base = 0, defines = {}, externs = {} } = {}) 
 }
 
 const DATA = { '.byte': 1, '.half': 2, '.short': 2, '.word': 4, '.dword': 8 };
-const IGNORED = new Set(['.option', '.global', '.globl', '.weak', '.set']);
+const IGNORED = new Set(['.option', '.global', '.globl', '.weak', '.set', '.type', '.size']);
 
 function sizeOf(it, at) {
   const { op, args } = it;

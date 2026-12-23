@@ -5,15 +5,23 @@
 // at 3.3 V: a pin's value 0 or 1 when the chip drives it, else its level from outside or its own pull's, null floating.
 //
 // It runs a node's program in C, its Build's .hex (core/esp32c3-device-build.js); its MicroPython is another engine's
-// (core/bench-sim-esp32.js). It has no console of its own: its printf is on UART0, GPIO21 and GPIO20.
+// (core/bench-sim-esp32.js). Its printf is on UART0, GPIO21 and GPIO20: its board's USB serial port (core/bench-usb-serial.js).
+// Its debugger is an STM32's (core/stm32-debug.js: its Build's ELF gives its C lines their addresses, its functions and its
+// globals; ArmCalls its stops, its steps and its call stack, RA in LR's place), before silinx-riscv's instructions: runProgram.
 //
 //   const node = esp32c3Contract({ program: { name: 'c3/build/c3.hex', data: text } });
 //   const node = esp32c3Contract({ image: { entry, segments: [{ address, data }] } });
 //
 // Isomorphic ES module, no DOM: silinx-riscv has no dependency.
-import { Esp32c3Node, IRAM } from '../packages/silinx-riscv/src/index.js';
+import { Esp32c3Node, DRAM, IRAM, SRAM_SIZE } from '../packages/silinx-riscv/src/index.js';
 import { ContractNode } from './bench-contract.js';
 import { esp32c3HexProgram } from './esp32c3-compile.js';
+import { ArmCalls } from './stm32-debug.js';
+import { memoryRows } from './bench-debug.js';
+
+// its registers in the waves, x1 to x31 by the calling convention's names (x0 is always 0)
+const REG_NAMES = ['RA', 'SP', 'GP', 'TP', 'T0', 'T1', 'T2', 'S0', 'S1', ...Array.from({ length: 8 }, (_, i) => `A${i}`), ...Array.from({ length: 10 }, (_, i) => `S${i + 2}`), 'T3', 'T4', 'T5', 'T6'];
+const RA = 1, SP = 2;
 
 /** What silinx-riscv models of the ESP32-C3 and what it does not (the node contract's fidelity notes, #5499). */
 export const ESP32C3_FIDELITY = [
@@ -35,6 +43,76 @@ class Esp32c3Board {
     this.inputs = [...this.node.pins];
     this.outputs = [...this.node.pins];
     this.finished = p.error ? 'error' : null;
+    // (its globals of up to 4 bytes and its debugger, its Build's ELF's: core/program-vars.js programDebug)
+    this.vars = program?.vars ?? [];
+    this.data = program?.debug?.data ?? [];
+    this.dbg = new ArmCalls(program);
+    this.onVar = this.onReg = this.hit = null;
+    const { chip } = this.node, plain = chip.runTo.bind(chip), reset = chip.resetChip.bind(chip);
+    chip.runTo = t => (this.onVar || this.onReg || this.dbg.active || this.dbg.halted ? this.runProgram(t) : plain(t));
+    // (a reset, a watchdog's: its calls over)
+    chip.resetChip = () => { reset(); this.dbg.frames.length = 0; this.wasReset = true; };
+  }
+
+  // the program run instruction by instruction to t, as the chip's runTo: a breakpoint or a step's end before one, not in a
+  // sleep nor where an interrupt is taken first; its call stack, its variables and its registers after each
+  runProgram(t) {
+    const { chip } = this.node, { cpu } = chip, { dbg } = this;
+    if (dbg.halted) return;
+    while (chip.ps < t && !cpu.halted) {
+      const left = Math.max(1, Math.ceil((t - chip.ps) / chip.psPerCycle));
+      this.wasReset = false;
+      if (cpu.stuck) cpu.advance(Math.min(left, cpu.sync()));
+      else {
+        const interrupted = cpu.interrupts.next && (cpu.mie || cpu.mode !== 3);
+        const where = dbg.active && !cpu.sleeping && !interrupted ? dbg.check(cpu.pc) : null;
+        if (where) { dbg.halted = true; this.hit = { pc: cpu.pc, t: chip.ps, ...where }; return; }
+        const pc = cpu.pc, sp = cpu.x[SP], n = cpu.instructions;
+        cpu.step(left);
+        // (a call left in RA the address after it: its own length, 2 or 4 bytes, so that a branch just before a call is none)
+        const taken = cpu.instructions === n, after = pc + ((cpu.fetched & 3) === 3 ? 4 : 2);
+        if (cpu.pc !== pc && !this.wasReset) dbg.after(pc, sp, cpu.pc, (cpu.x[RA] >>> 0) === after ? after : 0, taken);
+      }
+      if (this.onVar) this.vars.forEach((v, i) => { const x = this.varValue(v); if (x !== this.varLast[i]) { this.varLast[i] = x; this.onVar(v.name, chip.ps, x); } });
+      if (this.onReg) for (let i = 0; i < 31; i++) if (cpu.x[i + 1] !== this.regLast[i]) { this.regLast[i] = cpu.x[i + 1]; this.onReg?.(REG_NAMES[i], chip.ps, cpu.x[i + 1] >>> 0); }
+    }
+  }
+
+  // a byte of its SRAM, by its data's address; a variable's value now, little-endian
+  sramByte(a) { return this.node.chip.bus.find(DRAM).bytes[a - DRAM]; }
+  varValue(v) { let x = 0; for (let k = v.size - 1; k >= 0; k--) x = x * 256 + this.sramByte(v.addr + k); return x; }
+
+  /** Its variables' changes from now on (a Simulate run's waves): `on(name, t, value)` each, from its value now. */
+  watchVars(on) {
+    this.varLast = this.vars.map(v => this.varValue(v));
+    this.vars.forEach((v, i) => on(v.name, this.now, this.varLast[i]));
+    if (this.vars.length) this.onVar = on;
+  }
+
+  /** Its registers in a Simulate run's waves: [name, width] each (its PC left out: it changes at every instruction). */
+  regNames() { return REG_NAMES.map(n => [n, 32]); }
+
+  /** Its registers' changes from now on: `on(name, t, value)` each, from its value now; none (null): no more. */
+  watchRegs(on) {
+    this.onReg = on;
+    if (!on) return;
+    this.regLast = [...this.node.cpu.x.subarray(1)];
+    REG_NAMES.forEach((n, i) => on(n, this.now, this.regLast[i] >>> 0));
+  }
+
+  /** Its registers now: RA, SP … T6, PC. */
+  registers() { const { x, pc } = this.node.cpu; return { ...Object.fromEntries(REG_NAMES.map((n, i) => [n, x[i + 1] >>> 0])), PC: pc }; }
+
+  // (the scheduler's, core/bench-sim.js, as an STM32's: the stop since the last call; on, a step; Pause; whether it can be
+  // debugged, its ELF's lines read, and whether it is; its call stack and its SRAM's rows)
+  takeBreak() { const h = this.hit; this.hit = null; return h; }
+  resume(o = {}) { return this.dbg.resume(o, this.node.cpu.pc); }
+  pause() { this.dbg.pause(); }
+  debuggable() { return !this.finished && this.dbg.lineOf.size > 0; }
+  debugging() { return this.dbg.breaks.size > 0 || !!this.dbg.mode; }
+  debugState() {
+    const { cpu } = this.node;
+    return { stack: this.dbg.stack(cpu.pc), memory: memoryRows(a => this.sramByte(a), { labels: this.data, sp: (cpu.x[SP] >>> 0) - 1, down: true, start: DRAM, end: DRAM + SRAM_SIZE - 1 }) };
   }
 
   get now() { return this.node.time; }

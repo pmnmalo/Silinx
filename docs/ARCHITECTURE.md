@@ -38,7 +38,7 @@ WebAssembly tools into the single file; `scripts/pwa.mjs` adds the site's servic
  The emulator     packages/silinx-cortexm  the Cortex-M3/M4's emulator, Silinx's own (MIT, #6647)
  The emulator     packages/silinx-cortexa  the Cortex-A9's emulator, Silinx's own (MIT, #4690; no board uses it yet)
  The emulator     packages/silinx-msp430  the MSP430's emulator, Silinx's own (MIT, #6648; no board uses it yet)
- The emulator     packages/silinx-riscv  the RISC-V emulator and the ESP32-C3 on it, Silinx's own (MIT, #9232; no board uses it yet)
+ The emulator     packages/silinx-riscv  the RISC-V emulator and the ESP32-C3 on it, Silinx's own (MIT, #9232)
  The compiler     packages/silinx-avr-gcc  avr-gcc in WebAssembly, an Arduino sketch's build (#5934)
  The compiler     packages/silinx-msp430-gcc  TI's msp430-gcc in WebAssembly, a LaunchPad's C build (#6648; not used yet)
  The compiler     packages/silinx-xc16  XC16 in WebAssembly from its GPL source, a PIC24's C build on Silinx's runtime (#7812; not used yet)

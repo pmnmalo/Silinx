@@ -15,7 +15,7 @@ import { relInNode } from './bench-layout.js';
 import { nodeAssembly, nodeSketch } from './avr-compile.js';
 import { nodeProgram, isPic24 } from './xc16-compile.js';
 import { nodePic24Assembly } from './pic24-asm-program.js';
-import { isStm32, nodeStm32, isMsp430, nodeMsp430, isRp2040C, nodeRp2040 } from './bench-plan.js';
+import { isStm32, nodeStm32, isMsp430, nodeMsp430, isRp2040C, nodeRp2040, isEsp32c3C, nodeEsp32c3 } from './bench-plan.js';
 import { isPythonNode } from './python-build.js';
 import { TRY_DRAWING, tryDrawing } from './design-link.js';
 
@@ -23,8 +23,8 @@ import { TRY_DRAWING, tryDrawing } from './design-link.js';
 const mine = (files, id) => files.filter(f => relInNode(f, id) != null && !/^build\//.test(relInNode(f, id)) && !/\/$/.test(f)).sort();
 
 // a processor's program: its MicroPython's (its firmware's .py, else main.py, code.py, the first), its assembly's, its
-// sketch's, a PIC24's C or assembly, an STM32's C (its main.c, else its first, #7081), an MSP430's or a Pico's C (its main.c, else its
-// first) or else its assembly (#7082, #9231)
+// sketch's, a PIC24's C or assembly, an STM32's C (its main.c, else its first, #7081), an MSP430's, a Pico's or an ESP32-C3's C (its main.c, else its
+// first) or else its assembly (#7082, #9231, #9232)
 function program(n, files) {
   const b = mcuBoard(n.board);
   if (!b) return { error: `${n.id}: no microcontroller board '${n.board ?? ''}'` };
@@ -49,8 +49,8 @@ function program(n, files) {
     const c = prog.sources.filter(f => /\.c$/i.test(f));
     return c.length ? { file: c.find(f => /\/main\.c$/i.test(f)) || c[0] } : { error: `${n.id}: no .c in its folder ${n.id}/ to try` };
   }
-  if (isMsp430(n) || isRp2040C(n)) {
-    const prog = (isMsp430(n) ? nodeMsp430 : nodeRp2040)(n, files);
+  if (isMsp430(n) || isRp2040C(n) || isEsp32c3C(n)) {
+    const prog = (isMsp430(n) ? nodeMsp430 : isEsp32c3C(n) ? nodeEsp32c3 : nodeRp2040)(n, files);
     if (prog.error) return prog;
     const c = prog.sources.filter(f => /\.c$/i.test(f)), s = prog.sources.filter(f => /\.s$/i.test(f));
     return { file: c.find(f => /\/main\.c$/i.test(f)) || c[0] || s[0] };
