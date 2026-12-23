@@ -10,7 +10,7 @@ import { cToHdl } from '../core/c-hdl.js';
 test('#1862 the report\'s text imports nothing; core/c-report.js exports the same names, its function the same object', () => {
   assert.doesNotMatch(fs.readFileSync(new URL('../core/c-report-text.js', import.meta.url), 'utf8'), /^\s*import\b|\bimport\(|\bfrom\s*'/m);
   assert.deepEqual(Object.keys(text), ['cReportLines']);
-  assert.deepEqual(Object.keys(report).sort(), ['cReportLines', 'hlsClockOf', 'hlsClockSource', 'hlsFamilyOf', 'hlsMultsOf']);
+  assert.deepEqual(Object.keys(report).sort(), ['cReportLines', 'hlsClockOf', 'hlsClockSource', 'hlsFamilyOf', 'hlsLutsOf', 'hlsMultsOf']);
   assert.equal(report.cReportLines, text.cReportLines);
 });
 
