@@ -18,7 +18,7 @@ import { ISE_ONLY_OUTPUT, ISE_OUTPUT, describesFiles, projectFile, silinxJsonOf 
 import { clone } from '../../core/util.js';   // (a relative path: Node imports this module too, as api-local.js)
 import { PROJECT_NAME_RE, projectNameError, sameProject } from '../../core/project-name.js';
 import { renameProblem, renamedFile } from '../../core/project-rename.js';
-import { gateMessages, requireGated } from '../../core/import-gate.js';
+import { gateMessages, hiddenPath, requireGated } from '../../core/import-gate.js';
 import { deleteIn, newNameRefusal, renameIn } from '../../core/project-move.js';
 import { nameRefusal, savedOver, writeDescription, writeOver, writeRefusal } from '../../core/project-write.js';
 import { markUntrusted } from '../../core/trust.js';
@@ -457,6 +457,8 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
   const refusal = (status, message, more = {}) => { throw Object.assign(new Error(message), { status }, more); };
   // what is at a path: as the project was read, or, in a folder on the disk, there (an empty folder, build/'s)
   const kindOf = (name, p) => f => (p.files[f] !== undefined ? 'file' : Object.keys(p.files).some(k => k.startsWith(`${f}/`)) ? 'folder' : S().kindAt?.(name, f) ?? null);
+  // the first hidden file or folder in the folder `f`, as the local server finds it (difference 11, #9761)
+  const hiddenIn = (name, p) => async f => (S().hiddenInside ? S().hiddenInside(name, f) : Object.keys(p.files).map(k => (k.startsWith(`${f}/`) ? hiddenPath(k, f) : null)).find(Boolean) ?? null);
   // (kept: its version kept already, core/project-open.js's format 6, #7925)
   const saveJson = async (name, json0, { kept = false, rewrote = null } = {}) => {
     const { [ON_BENCH]: _devs, ...json } = json0;   // eslint-disable-line no-unused-vars (its bench's devices: read, never written, #7892)
@@ -676,7 +678,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
       // (core/project-move.js, as the local server's)
       return renameIn({
         fail: (_status, message) => fail(message),
-        kind: kindOf(name, p),
+        kind: kindOf(name, p), hiddenInside: hiddenIn(name, p),
         names: namesOf(p.files),
         move: (a, b) => movePath(S(), name, a, b),
         project: () => clone(p.json),
@@ -694,7 +696,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
       const was = Object.fromEntries(Object.entries(p.files).filter(([f]) => under(f, path)));
       const trashed = await deleteIn({
         fail: refusal,
-        deletesHidden: S().kind === 'browser',
+        hiddenInside: hiddenIn(name, p), deletesHidden: S().kind === 'browser',
         there: f => p.files[f] != null, text: f => p.files[f],
         remove: async f => { aside = await S().removePath(name, f, { trash: true, held: trash ? null : b => { bytes = b; } }) || null; return trash ? aside : null; },
         // (from the folder's .trash, or its bytes when it had no room there; the browser's storage has none: as they were read)

@@ -1054,7 +1054,8 @@ is kept before a document's, or the project's own, first save in a newer format.
 They are renamed, moved and deleted by the same rules too (`core/project-move.js`). A rename is refused before anything is moved:
 to a name another file or folder has, in another case too, to a folder inside itself, or to a name a file may not have. The
 file is moved first, then `silinx.json` is written: its entries, the constraints file, the files taken out of the project and
-the sources' languages follow. A file deleted leaves `silinx.json` with it; the bench that holds the project's device is not
+the sources' languages follow. A folder that holds a hidden file or folder (a clone's `.git`; a Mac's `.DS_Store` apart) is neither
+renamed nor deleted: the error names it; in the browser's storage it is deleted, with what it holds. A file deleted leaves `silinx.json` with it; the bench that holds the project's device is not
 deleted.
 
 A change of which a step fails (a full disk, a file another program holds) is taken back (#9761, `core/take-back.js`): the

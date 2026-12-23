@@ -559,7 +559,7 @@ export function refuseHidden(dir, rel0, full, verb, at = null) {
 // a folder that holds a hidden file or folder (a clone's .git, with its trust mark, #2830) is neither renamed nor deleted
 // with it: the first one found, its path in the project; its symbolic links not followed (a rename or a delete moves or
 // removes a link, not what it names); a Mac's .DS_Store (Finder's settings of the folder) apart
-async function refuseHiddenInside(dir, rel0, full, verb) {
+async function hiddenInside(dir, full) {
   const find = async d => {
     let ents;
     try { ents = await fs.readdir(d, { withFileTypes: true }); } catch { return null; }
@@ -572,7 +572,7 @@ async function refuseHiddenInside(dir, rel0, full, verb) {
     return null;
   };
   const found = await find(full);
-  if (found) throw new HttpError(400, `'${rel0}': not ${verb}: the folder holds a hidden file or folder ('${relKey(dir, found)}')`);
+  return found && relKey(dir, found);
 }
 
 // A path of the project with its folders and its file spelled as on disk (#3536: SRC/a.vhd is src/a.vhd when the
@@ -684,7 +684,7 @@ export async function renameFile(name, from, to, { checkName = true } = {}) {
     return renameIn({
       fail,
       kind: kindIn(dir),
-      inside: () => refuseHiddenInside(dir, from, src, 'renamed'),
+      hiddenInside: () => hiddenInside(dir, src),
       names: namesIn(dir),
       move: async a => {
         const [was, now] = a === fromKey ? [src, dst] : [dst, src];   // (or back)
@@ -719,7 +719,7 @@ export async function deleteFile(name, rel, { trash = false, mustExist = false }
     let aside = null;   // (where it is in the trash, there for good or until its description is saved, #9761)
     return deleteIn({
       fail, there,
-      inside: () => refuseHiddenInside(dir, rel, full, 'deleted'),
+      hiddenInside: () => hiddenInside(dir, full),
       text: () => fs.readFile(full, 'utf8').catch(() => null),
       remove: async () => {
         noteRemoved(full);
@@ -739,7 +739,7 @@ export async function deleteFile(name, rel, { trash = false, mustExist = false }
       },
       // (one that stays there goes with the trash's old ones)
       removed: () => (trash || !aside ? null : fs.rm(asideRoot(aside), { recursive: true, force: true }).catch(() => {})),
-    }, name, key, { trash, mustExist });
+    }, name, key, { trash, mustExist, asked: rel });
   });
   changed(name);
   return { trashed };

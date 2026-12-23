@@ -5,6 +5,7 @@
 import { BENCH_PATH, FOLDER_BENCH_PATH } from '../../core/bench-doc.js';
 import { changedInRead, readWhole, sameEncoding } from '../../core/file-bytes.js';
 import { PROJECT_FILE } from '../../core/fold-name.js';
+import { hiddenName } from '../../core/import-gate.js';
 import { projectJsonText } from '../../core/project-defaults.js';
 import { damagedMessage, damagedText, readDescription } from '../../core/project-json.js';
 import { PROJECT_NAME_RE as NAME_RE, projectNameError } from '../../core/project-name.js';
@@ -365,6 +366,21 @@ export function folderStore(root) {
     }),
     // the build's outputs (build/…), as the full application writes them
     writeBuild: (name, path, data) => locked(name, async () => writeAt(await projectDir(name), path, data)),
+    // the first hidden file or folder that the folder `path` holds, a Mac's .DS_Store apart, or null
+    hiddenInside: async (name, path) => {
+      const find = async (dir, base) => {
+        for await (const [n, h] of dir.entries()) {
+          const rel = `${base}/${n}`;
+          if (n === '.DS_Store' && h.kind === 'file') continue;
+          if (hiddenName(n)) return rel;
+          const f = h.kind === 'directory' && await find(h, rel);
+          if (f) return f;
+        }
+        return null;
+      };
+      const e = await entryAt(await projectDir(name), path);
+      return e?.handle.kind === 'directory' ? find(e.handle, path) : null;
+    },
     // what is at a path: 'file', 'folder', or null
     kindAt: async (name, path) => { const e = await entryAt(await projectDir(name), path); return e && (e.handle.kind === 'file' ? 'file' : 'folder'); },
     readBinary: async (name, path) => {
