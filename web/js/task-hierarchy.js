@@ -9,6 +9,7 @@
 import { h } from './ui.js';
 import { icon } from './icons.js';
 import { filesState } from './state-files.js';
+import { throughGate } from './project-gate.js';
 import { rowBadges, rowMeta } from './tree-badges.js';
 import { BENCH_PATH } from '../../core/bench-doc.js';
 import { noDevice } from '../../core/project-devices.js';
@@ -50,7 +51,7 @@ function rowTags(tags) {
   if (!tags?.length) return null;
   return h('span', { class: 'row-tags' }, ...tags.map(t => {
     const b = h('button', { type: 'button', class: 'row-tag', tabindex: '-1', title: t.title, 'data-tag': t.id }, t.text);
-    b.addEventListener('click', e => { e.stopPropagation(); t.run(); });
+    b.addEventListener('click', e => { e.stopPropagation(); throughGate(t.title, t.run); });
     b.addEventListener('dblclick', e => e.stopPropagation());
     return b;
   }));

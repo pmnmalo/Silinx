@@ -23,6 +23,7 @@ import { compositionOf, compositionRows } from './design-comp.js';
 import { syncState } from './state-sync.js';
 import { cState } from './state-c.js';
 import { panes } from './state-panes.js';
+import { throughGate } from './project-gate.js';
 import { filesState } from './state-files.js';
 import { designState } from './state-design.js';
 import { openFocused } from './doc-focus.js';
@@ -421,7 +422,7 @@ export function treeItem({ label, meta, ico, title = null, open = false, onSelec
     // (an informative tag, nothing to run, the Library's: a note, outlined, no button, #7516)
     if (!t.run) return h('span', { class: 'row-tag row-note', title: t.title, 'data-tag': t.id }, t.text);
     const el = h('button', { type: 'button', class: 'row-tag', tabindex: '-1', title: t.title, 'data-tag': t.id }, t.text);
-    el.addEventListener('click', e => { e.stopPropagation(); selectRow(row, key, onSelect); t.run?.(); });
+    el.addEventListener('click', e => { e.stopPropagation(); selectRow(row, key, onSelect); throughGate(t.title, t.run); });
     el.addEventListener('dblclick', e => e.stopPropagation());
     return el;
   });
