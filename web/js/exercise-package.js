@@ -8,7 +8,7 @@ import { h, dialog, downloadText } from './ui.js';
 import { api } from './api.js';
 import { uiLog } from './console.js';
 import { saveAll } from './processes.js';
-import { withFileTexts, exerciseProblems, isProgram, visibleCopy } from '/core/grade-format.js';
+import { withFileTexts, exerciseProblems, isModule, visibleCopy } from '/core/grade-format.js';
 import { starterProject, starterText, templateFiles, besideFiles } from '/core/grade-package.js';
 import { createZip, browserCodec } from '/core/zip.js';
 
@@ -39,7 +39,7 @@ export async function classroomTemplateDialog({ name, path, exercise }) {
   const body = h('div', { class: 'ex-template' },
     h('p', {}, 'The template repository of a GitHub Classroom assignment: the starter project, the student\'s copy of the exercise with its visible tests, a README and the workflow that runs them on each push.'),
     // (a program's: its board's project, no HDL to choose, #7894)
-    ...(isProgram(exercise()) ? [] : [h('label', { class: 'ex-field' }, h('span', {}, 'Starter project\'s language'), select)]));
+    ...(!isModule(exercise()) ? [] : [h('label', { class: 'ex-field' }, h('span', {}, 'Starter project\'s language'), select)]));
   const ok = await dialog({ title: 'Classroom Template', body, width: 480, buttons: [{ label: 'Save Zip', value: true, primary: true }, { label: 'Cancel', value: null }] });
   if (!ok) return;
   const r = await readExercise(name, path, exercise(), 'No template made');

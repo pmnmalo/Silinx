@@ -175,6 +175,53 @@ runs, and gives a Grading Error when it cannot. A Pico's program in C runs slowe
 In MicroPython the program is `main.py` in the device's folder. A syntax error is a Compile Error at its line, and an
 exception that stops the program is a Runtime Error with its traceback. CircuitPython's programs are not graded.
 
+## A bench of several devices
+
+An exercise can grade a whole bench: an FPGA and an Arduino joined by a cable, two processor boards, an FPGA and a
+terminal (#7894). It has a `bench` where a module's has `top` and `ports`, and its tests run every device together:
+
+```json
+{
+  "silinxExercise": 1,
+  "id": "echo",
+  "title": { "en": "An echo", "pt": "…" },
+  "bench": { "circuit": { "format": "silinx-circuit", "…": "the bench, as the project's bench.circ.json has it" } },
+  "allow": { "languages": ["vhdl", "verilog", "asm"] },
+  "tests": [
+    { "id": "echo", "visible": true, "points": 40, "kind": "run", "ms": 40,
+      "controls": [{ "node": "fpga", "control": "btn0", "value": 1, "at_ms": 5 }],
+      "expect": [{ "node": "uno", "pin": "D13", "value": 0 }, { "node": "fpga", "pin": "LED1", "value": 1, "at_ms": 30 }] }
+  ]
+}
+```
+
+- `bench.circuit` is written by **New Exercise** in a project whose bench has two devices or more, and taken again by **Ports
+  from the Top** when that bench changes. Nobody needs to write it by hand.
+- **Whose wiring is run**: the exercise's, so what the student changed in the cables does not count. With
+  `"wiring": "graded"` in `bench`, the submission's own is run, and a wrong cable is a wrong answer. The student's copy then
+  holds the devices alone, none of the teacher's wiring. The statement must say how the devices are to be wired.
+- The submission's bench has the exercise's devices, with the same names and on the same boards, and no other. Otherwise it is
+  an Interface Error.
+- `allow.languages` takes the languages of the bench's devices: `vhdl` and `verilog` for its FPGAs, and those of the table
+  above for its processors.
+- It has no `program`, `top`, `ports`, `reference` or `device`, and its kinds of test are `run` and `check`, as a program's.
+
+A **run** test is a program's, and each entry also says where it is:
+
+- `controls`: a `node` and its `control`: an FPGA board's button or switch (`btn0`, `sw3`), a processor board's pin, or a
+  part of the bench.
+- `type`: a `text` sent from a `terminal` of the bench, or from a processor board's own serial port, `uno.usb`.
+- `expect`: a `node`, its `pin` and its `value`, or a `terminal` and the `text` it must have received by then. An
+  FPGA's pin has its board's name, `LED0`, `SW3` or `JA2`: the student's ports may have any name, and their constraints file
+  puts them on the pins. A pin with no port on it is `z`.
+- An Interface Error also says when the student's design has no port on a pin that a cable, a button or a switch of the test
+  uses, so the statement should name those pins.
+
+A processor's program is built and an FPGA's design compiled as in the other exercises, each from the files of its device
+and of the Library. The first expectation that is not met is the Wrong Answer: `at 30 ms: fpga.LED1 is 0, expected 1`.
+The run's limits are a program's. A Zynq whose processors run, and a device on no board, are not graded yet, and a bench's
+exercise has no starter project nor Classroom template yet.
+
 ## The verdicts
 
 | Code | Verdict | When |
@@ -213,7 +260,8 @@ silinx grade counter4.exercise.json --student-copy student/counter4.exercise.jso
 ## In the interface
 
 **Project ▸ Exercise…** opens the project's exercise, or makes one with **New Exercise**: its top's ports, and a first
-visible test to fill in. On an Arduino's project, the new exercise grades its program. A `.exercise.json` opened from the Files opens the same way. The document shows the statement in
+visible test to fill in. On a processor board's project, the new exercise grades its
+program, and on a project whose bench has several devices, the bench. A `.exercise.json` opened from the Files opens the same way. The document shows the statement in
 the interface's language, the ports, and the tests with their verdicts and points once run.
 
 - **For a student**:
@@ -223,7 +271,7 @@ the interface's language, the ports, and the tests with their verdicts and point
 - **For a teacher**:
   - **Run All Tests** (in the ⋮ menu) runs the hidden tests too.
   - **Ports from the Top** takes the top and its ports from the project's top module, so the teacher's reference
-    project states them.
+    project states them. In a bench's exercise it takes the project's bench.
   - **Reference from the Project** (in the ⋮ menu) makes the project's design the exercise's reference.
     - A file inside the exercise's folder is listed by its path (`{ "path", "file" }`), so the reference follows the
       design as the teacher edits it.
@@ -236,10 +284,11 @@ the interface's language, the ports, and the tests with their verdicts and point
     - An X or Z of the reference is `-`, not compared.
     - In a program's exercise it fills the selected run test's levels: the teacher writes each check's pin and time, with
       any value, and the value becomes the level the project's own program gives. A text stays as written, and a warning
-      says when the program does not send it.
+      says when the program does not send it. In a bench's exercise the levels are those of the project's own bench.
   - **Add Test** and **Delete Test**, and the **Properties** panel, edit the title, the statement, the top and the
     selected test's settings. A program's exercise has its board and baud there, and a run test's lists are written a line
-    each: the time in ms (`-` for none), then a pin and its value, or a text in quotes (`150 D13 1`, `200 "ON"`).
+    each: the time in ms (`-` for none), then a pin and its value, or a text in quotes (`150 D13 1`, `200 "ON"`). In a bench's
+    exercise each has its device or terminal (`150 uno.D13 1`, `200 pc "ON"`), and **Wiring graded** says whose wiring runs.
 
   - **Export Student Copy** (in the ⋮ menu) saves the student's copy of the exercise: no hidden test, no reference,
     and the visible tests' files written in.

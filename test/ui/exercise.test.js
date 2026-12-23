@@ -15,6 +15,8 @@
 //   run test's lines edited, graded in the page, right and wrong; in Portuguese;
 // - a run test's regular expression that backtracks without end (#9764): Time Limit Exceeded, the page answering;
 //   a check test's and a test bench's end message too (#9856);
+// - a bench's exercise (#7894, the uart-avr example's): made by New Exercise, its devices shown, its lines with their
+//   device, filled and graded in the page, right and wrong, its wiring's choice; in Portuguese;
 // - the class's results (#3864): a grades.json opened from the Files and by Class Results…, its tables, a student's
 //   report in the console, Export CSV; in Portuguese.
 import { before, after } from 'node:test';
@@ -198,7 +200,7 @@ uiTest('#3192 New Exercise: a project with no exercise gets one of its top, its 
   await page.openProject('fresh');
   await page.menu('Project', 'Exercise…');
   await page.waitDialog('Exercise');
-  assert.match(await page.eval(() => document.querySelector('.dlg-overlay .ex-list').textContent), /This project has no exercise\. A new one is made from its top module, or its processor's program\./);
+  assert.match(await page.eval(() => document.querySelector('.dlg-overlay .ex-list').textContent), /This project has no exercise\. A new one is made from its top module, its processor's program or its bench of several devices\./);
   await page.dialogButton('New Exercise');
   await page.waitFor((d) => window.Silinx.active?.id === 'exercise:counter4.exercise.json' && document.querySelector(d)?.dataset.ready === '1', [D], { what: 'the new exercise' });
   const ex = JSON.parse(await readWs(env, 'fresh', 'counter4.exercise.json'));
@@ -275,8 +277,8 @@ uiTest('#3831 an exercise authored from the project: Reference from the Project,
   await page.waitFor(() => document.documentElement.lang === 'pt');
   await page.click(`${D} .ex-bar .tb-more-btn`);
   const items = await page.eval((d) => [...document.querySelectorAll(`${d} .ex-bar .tb-more-menu .asm-btn`)].slice(0, 4).map((b) => `${b.textContent}: ${b.title}`), D);
-  assert.deepEqual(items, ['Executar Todos os Testes: Executar todos os testes do exercício, também os escondidos', 'Portos do Topo: O topo e os portos do exercício: os do módulo de topo do projeto',
-    'Referência do Projeto: O desenho de referência do exercício: o desenho do projeto', 'Esperado da Referência: Os valores esperados do teste selecionado: as saídas do desenho de referência nas linhas de um teste de vetores; os níveis do programa do projeto nos tempos de um teste de execução']);
+  assert.deepEqual(items, ['Executar Todos os Testes: Executar todos os testes do exercício, também os escondidos', 'Portos do Topo: O topo e os portos do exercício: os do módulo de topo do projeto; num exercício de bancada: a bancada do projeto',
+    'Referência do Projeto: O desenho de referência do exercício: o desenho do projeto', 'Esperado da Referência: Os valores esperados do teste selecionado: as saídas do desenho de referência nas linhas de um teste de vetores; os níveis do programa ou da bancada do projeto nos tempos de um teste de execução']);
   await page.eval(() => import('/js/i18n.js').then((m) => m.setLanguage('en')));
   await page.waitFor(() => document.documentElement.lang === 'en');
 }, { timeout: 120000 });
@@ -527,5 +529,54 @@ uiTest('#7894 a program\'s exercise: New Exercise on an Arduino\'s project, its 
     const P = await look();
     assert.equal(P.heads[0], 'Programa avaliado');
     assert.deepEqual(P.labels.slice(-5), ['Tempo de execução (ms)', 'Pinos atuados', 'Texto enviado pela porta série', 'Esperado', 'Sem avisos']);
+  } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
+});
+
+uiTest('#7894 a bench\'s exercise: New Exercise on a project of several devices, its devices shown, its run test filled from the bench and run in the page, right and then wrong; the wiring graded; Portuguese', E, async (page) => {
+  await env.server.api('POST', '/api/projects', { name: 'duoui', template: 'uart-avr' });
+  await page.setViewport(1366, 768);
+  await page.openProject('duoui');
+  await page.menu('Project', 'Exercise…');
+  await page.dialogButton('New Exercise');
+  await page.waitFor((d) => document.querySelector(d)?.dataset.ready === '1', [D], { what: 'the exercise' });
+  assert.match(await page.consoleText(), /bench\.exercise\.json: a new exercise of the project's bench \(uno \(arduino-uno\), fpga \(basys2\)\), a first visible test to fill in\./);
+  const look = () => page.eval((d) => { const x = document.querySelector(d); return { heads: [...x.querySelectorAll('h3')].map((e) => e.textContent), devices: [...x.querySelectorAll('.ex-bench td')].map((e) => e.textContent),
+    ports: !!x.querySelector('.ex-ports'), wiring: x.querySelector('[data-prop="wiring"]').closest('.ex-field').querySelector('span').textContent, kinds: [...x.querySelectorAll('[data-prop="test-kind"] option')].map((e) => e.value), verdicts: [...x.querySelectorAll('.ex-verdict')].map((e) => e.textContent).filter(Boolean) }; }, D);
+  const L = await look();
+  assert.deepEqual([L.heads, L.devices, L.ports, L.wiring, L.kinds], [['Graded bench', 'Tests', 'Exercise', 'Test'], ['uno', 'Arduino Uno', 'fpga', 'Digilent Basys2'], false, 'Wiring graded', ['run', 'check']]);
+  const fill = (prop, value) => page.eval((d, p, v) => { const e = document.querySelector(`${d} [data-prop="${p}"]`); e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); }, D, prop, value);
+  const ex = () => page.eval(() => window.Silinx.active.exercise());
+  await fill('test-ms', '40');
+  await fill('test-expect', '39 D13 1');
+  assert.match(await page.consoleText(), /ERROR: test run: expect line 1: '39 D13 1' is not <ms> <device>\.<pin> <0, 1 or z>, nor <ms> <terminal> "<text>"/);
+  await fill('test-expect', '39 uno.D13 1\n- fpga.LED1 0');
+  const before = await page.eval(() => window.__console().length);
+  await page.eval((d) => document.querySelector(`${d} [data-cmd="expected-from-reference"]`).click(), D);
+  // (Yosys and the bench's engines loaded, the FPGA's design synthesised, 40 ms of the bench run)
+  const filled = await page.waitFor((n) => /expected levels of its|ERROR: test run: /.test(window.__console().slice(n)) && window.__console().slice(n), [before], { what: 'the expected levels', timeout: 60000 });
+  assert.match(filled, /bench\.exercise\.json: test run, the expected levels of its 2 pin check\(s\) from the project's bench\./);
+  assert.doesNotMatch(filled, /WARNING|ERROR/);
+  assert.deepEqual((await ex()).tests[0].expect, [{ node: 'uno', pin: 'D13', value: 0, at_ms: 39 }, { node: 'fpga', pin: 'LED1', value: 1 }]);
+  const run = async () => {
+    const from = await page.eval(() => window.__console().length);
+    await page.click(`${D} .ex-bar .asm-btn`, { text: 'Run Visible Tests' });
+    await page.waitFor((n) => /Process "Run Visible Tests" (completed|failed)/.test(window.__console().slice(n)), [from], { what: 'the tests run', timeout: 60000 });
+    return page.eval((n) => window.__console().slice(n), from);
+  };
+  const right = await run();
+  assert.match(right, /duoui: 10 \/ 10 points \(Accepted\), the visible tests\n {2}\+ run \(Run\): AC Accepted, 10 \/ 10\n/);
+  assert.doesNotMatch(right, /WARNING|ERROR/);
+  await fill('test-expect', '- fpga.LED1 0');
+  assert.match(await run(), /at 40 ms: fpga\.LED1 is 1, expected 0\n/);
+  assert.deepEqual((await look()).verdicts, ['WA']);
+  await page.click(`${D} [data-prop="wiring"]`);
+  assert.equal((await ex()).bench.wiring, 'graded');
+  await page.eval((d) => document.querySelector(`${d} [data-cmd="ports-from-top"]`).click(), D);
+  await page.waitConsole(/bench\.exercise\.json: the bench of the project, uno \(arduino-uno\), fpga \(basys2\)\./);
+  assert.equal((await ex()).bench.wiring, 'graded');
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  try {
+    const P = await look();
+    assert.deepEqual([P.heads[0], P.wiring], ['Bancada avaliada', 'Ligações avaliadas']);
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
 });

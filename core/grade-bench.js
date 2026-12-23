@@ -1,0 +1,119 @@
+// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// Automatic grading of a bench of several devices (#7894, core/grade-bench-format.js): each device of the exercise's bench
+// taken from the submission's, by its name: a processor's program built (core/grade-program.js prepareProgram), an FPGA's
+// design compiled (core/grade-design.js prepareDesign) and its pins read from its constraints file; then run whole for
+// each `run` test (core/grade-bench-run.js, the page's in its bench's worker), as Simulate Bench runs it, on the exercise's bench, its wiring the
+// exercise's, or on the submission's own when the exercise grades the wiring. The controls and the texts are the grader's,
+// and what a pin shows or a terminal has received is what is graded. The verdicts are a program's. Isomorphic.
+import { benchFileOf } from './bench-doc.js';
+import { relInNode, inLibrary } from './bench-layout.js';
+import { nodeProject } from './bench-fpga-project.js';
+import { isFpga, nodeConstraintsIn, withNodePins } from './bench-constraints.js';
+import { ucfPort } from './board-constraints.js';
+import { netlistOf } from './compiled-sim.js';
+import { benchDevices, benchRunProblems, deviceBoard, exerciseBench, gradesWiring, readBench } from './grade-bench-format.js';
+import { runBenchTest } from './grade-bench-run.js';
+import { prepareProgram } from './grade-program.js';
+import { prepareDesign } from './grade-design.js';
+
+
+// the submission's bench's devices against the exercise's: the messages of what is not the same
+function deviceProblems(want, have) {
+  const out = [];
+  for (const w of want) {
+    const h = have.find(n => n.id === w.id);
+    if (!h) out.push(`the submission's bench has no device ${w.id} (${deviceBoard(w)})`);
+    else if (h.board !== w.board) out.push(`the submission's device ${w.id} is on the ${deviceBoard(h)}: this exercise's is on the ${deviceBoard(w)}`);
+  }
+  for (const h of have) if (!want.some(w => w.id === h.id)) out.push(`the submission's bench has a device the exercise has not: ${h.id} (${deviceBoard(h)})`);
+  return out;
+}
+
+// an FPGA device's design: the submission's files of its folder and of the Library compiled, its top its module
+function deviceDesign(ex, submission, files, node) {
+  if (!node.module) return { verdict: 'CE', messages: [`${node.id}: no top module`], warnings: [] };
+  const mine = p => relInNode(p, node.id) != null || inLibrary(p), pj = submission.project || {};
+  const project = nodeProject(pj, node, nodeConstraintsIn(node, [...files.keys()]), (pj.files || []).map(f => f.path).filter(inLibrary));
+  return prepareDesign({ top: node.module, allow: ex.allow }, { project, files: new Map([...files].filter(([p]) => mine(p))) });
+}
+
+/**
+ * A submission's bench made ready for its tests, as prepareProgram a program: { verdict: null | 'CE' | 'IE' | 'GE',
+ * messages, warnings, sources: [], bench: { system, text (its circuit's), files (its programs'), ports, netlists } }.
+ * `tools`: the processors' compilers; `yosys`: Yosys's run, for the FPGAs' netlists.
+ */
+export async function prepareBench(ex, submission, { tools = {}, yosys = null } = {}) {
+  const res = { verdict: null, messages: [], warnings: [], sources: [], bench: null };
+  const fail = (verdict, messages) => Object.assign(res, { verdict, messages });
+  const files = new Map(submission.files instanceof Map ? submission.files : Object.entries(submission.files || {}));
+  const path = benchFileOf([...files.keys()]);
+  if (!path) return fail('IE', ['the submission has no bench']);
+  const own = readBench(files.get(path), path, files);
+  if (own.error) return fail('CE', [own.error]);
+  const given = exerciseBench(ex.bench);
+  if (given.error) return fail('GE', [`the exercise: ${given.error}`]);
+  const want = benchDevices(given.system), have = benchDevices(own.system), wrong = deviceProblems(want, have);
+  if (wrong.length) return fail('IE', wrong);
+  const ports = {}, netlists = {}, programs = new Map(), made = {};
+  // (every device's errors said, the first verdict the submission's)
+  for (const { id } of want) {
+    const node = own.system.nodes.find(n => n.id === id);
+    const prep = isFpga(node) ? deviceDesign(ex, submission, files, node) : await prepareProgram(ex, submission, { tools, device: node });
+    res.warnings.push(...prep.warnings);
+    if (prep.verdict) { fail(res.verdict ?? prep.verdict, [...res.messages, ...prep.messages]); continue; }
+    if (isFpga(node)) {
+      const list = prep.design.top.ports.map(ucfPort).map(p => ({ name: p.name, dir: p.dir, width: p.width }));
+      if (ports[node.module] && JSON.stringify(ports[node.module]) !== JSON.stringify(list)) { fail(res.verdict ?? 'IE', [...res.messages, `two devices have a top named ${node.module} with other ports: name each its own`]); continue; }
+      ports[node.module] = list;
+      made[id] = { design: prep.design };
+    } else {
+      const { firmware, python, files: texts } = prep.program, name = python ? firmware : `${id}/build/${id}.hex`;
+      for (const [p, text] of texts) programs.set(python ? p : name, text);
+      made[id] = { firmware: name, python };
+    }
+  }
+  if (res.verdict) return res;
+  for (const [id, m] of Object.entries(made)) {
+    if (!m.design) continue;
+    if (!yosys) return fail('GE', ['the FPGAs of a bench run where Yosys is']);
+    try { netlists[id] = await netlistOf(m.design, { run: yosys }); } catch (e) { return fail('CE', [`${id}: its module does not compile for the simulation: ${e.message}`]); }
+  }
+  // (the exercise's bench with the submission's devices on it, or the submission's own; an FPGA's pins its constraints file's)
+  const base = gradesWiring(ex) ? own : given;
+  const nodes = base.system.nodes.map((n) => {
+    if (!made[n.id]) return n;
+    const { lang, runtime, module, modules, constraints, vhdlStandard, verilogStandard } = own.system.nodes.find(x => x.id === n.id);
+    const mine = Object.fromEntries(Object.entries({ lang, runtime, module, modules, vhdlStandard, verilogStandard }).filter(([, v]) => v !== undefined));
+    const { pins, runtime: _, ...board } = n;   // eslint-disable-line no-unused-vars
+    return { ...board, ...mine, ...(isFpga(n) ? { constraints: nodeConstraintsIn({ ...n, module, constraints }, [...files.keys()]) } : { firmware: made[n.id].firmware }) };
+  });
+  const pinned = withNodePins({ ...base.system, nodes }, Object.fromEntries(files));
+  const lacks = pinned.problems.map(p => p.message);
+  res.warnings.push(...lacks);
+  res.bench = { system: pinned.system, text: JSON.stringify(base.circuit), files: programs, ports, netlists, lacks };
+  return res;
+}
+
+/** A run test on the submission's bench (prepareBench's): { verdict, messages, detail? }, as runProgram's (`matches`: its texts'
+ *  patterns tried). `runs`: what runs it, core/grade-bench-run.js's here, the page's in its bench's worker. */
+export async function runBench(ex, test, prep, { seconds, matches, runs = runBenchTest }) {
+  if (test.warnings === false && prep.warnings.length) return { verdict: 'CE', messages: ['this exercise allows no warning', ...prep.warnings].slice(0, 6) };
+  const { refused, wrong, warnings } = await runs({ test, bench: prep.bench, graded: gradesWiring(ex), seconds }, { matches });
+  if (refused) return refused;
+  return wrong ? { verdict: 'WA', messages: [wrong.message, ...warnings], detail: wrong.detail } : { verdict: 'AC', messages: warnings };
+}
+
+/** A run test's expectations filled from a reference bench, the teacher's project (`submission`), as programExpected from a
+ *  program: { expect, pins, unmet, problems } (`matches`, `runs`: runBench's). */
+export async function benchExpected(ex, test, submission, { tools = {}, yosys = null, seconds, matches, runs = runBenchTest }) {
+  const fail = problems => ({ expect: null, pins: 0, unmet: [], problems });
+  if (test?.kind !== 'run') return fail(['Expected from the Reference fills a run test of a bench']);
+  const blank = { ...test, expect: Array.isArray(test.expect) ? test.expect.map(e => (e?.pin !== undefined ? { ...e, value: 0 } : e)) : test.expect };
+  const bad = benchRunProblems(blank, ex.bench);
+  if (bad.length) return fail(bad);
+  const prep = await prepareBench(ex, submission, { tools, yosys });
+  if (prep.verdict) return fail(prep.messages);
+  const { refused, levels, unmet } = await runs({ test: blank, bench: prep.bench, graded: gradesWiring(ex), seconds, fill: true }, { matches });
+  if (refused) return fail(refused.messages);
+  return { expect: blank.expect.map((e, k) => (levels[k] === null ? e : { ...e, value: levels[k] })), pins: levels.filter(l => l !== null).length, unmet, problems: [] };
+}

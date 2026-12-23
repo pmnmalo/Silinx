@@ -8,6 +8,7 @@
 import { mergeReport } from '/core/bench-report-delta.js';
 import { micropythonJspiBase } from '/core/micropython-jspi.js';
 import { assetBase } from '/core/worker-assets.js';
+import { askBenchTest } from '/core/grade-bench-ask.js';
 import { scriptBlobUrl, trustedScriptUrl } from '/core/trusted-types.js';
 
 let workerUrl = null;
@@ -21,6 +22,10 @@ function spawn() {
 // an ESP32's back end forced by the page's address, ?esp32=worker or ?esp32=jspi (#5658: a diagnosis, the tests' comparison
 // of the two), else none: the one the run's worker has
 const esp32Forced = () => { const b = new URLSearchParams(globalThis.location?.search ?? '').get('esp32'); return b === 'worker' || b === 'jspi' ? b : null; };
+
+// (where an ESP32's JSPI build is, the page's address of it: the worker's, a Blob's in the browser edition, resolves no
+// path, #7784; its Worker's MicroPython and a Pico's firmware the same way, #8559, #8560, #8581)
+const bases = () => ({ jspi: micropythonJspiBase(), wasm: assetBase('/vendor/micropython-wasm/', 'micropythonWasm'), rp2040: assetBase('/vendor/rp2040/', 'rp2040') });
 
 /** The run of `system` from its inputs (core/bench-run.js systemInputs'), started in its worker. */
 export function startSystemRun(system, inputs, { emulate = false, stimulus = null, triggers = [] } = {}) {
@@ -59,9 +64,10 @@ export function startSystemRun(system, inputs, { emulate = false, stimulus = nul
       waiting.delete(m.id);
       if (m.type === 'error') x.fail(new Error(m.message)); else x.ok(m);
     };
-    // (where an ESP32's JSPI build is, the page's address of it: the worker's, a Blob's in the browser edition, resolves no
-    // path, #7784; its Worker's MicroPython and a Pico's firmware the same way, #8559, #8560, #8581)
-    w.postMessage({ type: 'init', system, inputs, emulate, stimulus, triggers, esp32: esp32Forced(), jspi: micropythonJspiBase(),
-      wasm: assetBase('/vendor/micropython-wasm/', 'micropythonWasm'), rp2040: assetBase('/vendor/rp2040/', 'rp2040') });
+    w.postMessage({ type: 'init', system, inputs, emulate, stimulus, triggers, esp32: esp32Forced(), ...bases() });
   });
 }
+
+/** A run test of an exercise's bench (core/grade-bench-run.js runBenchTest's `request`, #7894) in a worker of its own: its result.
+ *  The page itself runs no compiled engine (#4741). */
+export const benchTestInWorker = async request => askBenchTest(spawn(), request, { bases: bases() });

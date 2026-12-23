@@ -2,7 +2,8 @@
 // served over HTTP; the shipped counter4 imported as a project with its exercise beside it, a slices limit added and a
 // test too tight for it; Run All Tests runs the open synthesis in the flow's worker (Place & Route, nextpnr's, for the
 // slices: its chip database from the site's assets), and the verdicts and messages are those of the server's grader
-// (server/grade.js, silinx grade's) on the same project; no warnings.
+// (server/grade.js, silinx grade's) on the same project; no warnings. A bench's exercise (#7894, the uart-avr example's) the
+// same way: its run tests in the bench's worker, right, wrong and past its time.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -14,6 +15,7 @@ import { buildSite } from './site-lib.js';
 import { createZip } from '../../core/zip.js';
 import { gradeSubmission, readSubmission, loadExercise, referenceVectorsOf } from '../../server/grade.js';
 import { exerciseUnitNames } from '../../core/grade-design.js';
+import { textReport } from '../../core/grade-report.js';
 
 let env, site;
 before(async () => {
@@ -67,4 +69,38 @@ uiTest('#3216 browser edition: the synthesis tests run in the page (the flow\'s 
   assert.doesNotMatch(out, /WARNING|ERROR/);
   // (the slices' Place & Route ran: nextpnr's chip database from this version's assets)
   assert.ok(site.served.some((r) => /^assets\/vendor\/nextpnr-spartan\/[\d.]+\/chipdb\/chipdb-xc3s250e\.bin\.gz$/.test(r)), site.served.filter((r) => /nextpnr/.test(r)).join('\n'));
+}, { url: () => 'about:blank', timeout: 400000 });
+
+uiTest('#7894 browser edition: a bench\'s exercise, its run tests in the bench\'s worker, its report the server grader\'s: right, wrong, past its time', E, async (page) => {
+  const from = path.join(ROOT, 'examples/uart-avr'), files = {};
+  const walk = (d) => { for (const e of fs.readdirSync(path.join(from, d), { withFileTypes: true })) { const p = d ? `${d}/${e.name}` : e.name; if (e.isDirectory()) walk(p); else files[p] = fs.readFileSync(path.join(from, p), 'utf8'); } };
+  walk('');
+  const run = (id, more) => ({ id, visible: true, points: 10, kind: 'run', ms: 40, ...more });
+  const ex = { silinxExercise: 1, id: 'uart', title: 'UART', bench: { circuit: JSON.parse(files['bench/bench.circ.json']) }, tests: [
+    run('right', { expect: [{ node: 'uno', pin: 'D13', value: 0 }, { node: 'fpga', pin: 'LED1', value: 1 }] }), run('wrong', { expect: [{ node: 'fpga', pin: 'LED1', value: 0 }] }),
+    run('late', { ms: 10000, limits: { seconds: 1 }, expect: [{ node: 'fpga', pin: 'LED1', value: 1 }] })] };
+  files['uart.exercise.json'] = `${JSON.stringify(ex, null, 2)}\n`;
+  const codec = { deflate: (d) => zlib.deflateRawSync(d), inflate: (d) => zlib.inflateRawSync(d) };
+  const zipFile = path.join(env.tmp, 'uart-exercise.zip'), dir = path.join(env.tmp, 'uart-exercise');
+  fs.writeFileSync(zipFile, await createZip(Object.entries(files).map(([p, data]) => ({ path: p, data })), codec));
+  for (const [p, t] of Object.entries(files)) { fs.mkdirSync(path.dirname(path.join(dir, p)), { recursive: true }); fs.writeFileSync(path.join(dir, p), t); }
+  const server = await gradeSubmission(loadExercise(path.join(dir, 'uart.exercise.json')).exercise, { ...await readSubmission(dir), name: 'Duo' }, { visible: true });
+  assert.deepEqual([server.design.warnings, server.tests.map((t) => [t.id, t.verdict, t.messages])], [[], [['right', 'AC', []], ['wrong', 'WA', ['at 40 ms: fpga.LED1 is 1, expected 0']], ['late', 'TLE', ['the test took more than 1 s']]]]);
+
+  await page.goto(site.url);
+  await page.booted({ devices: true, what: 'site boot' });
+  await openImport(page);
+  await page.setFiles(FILE, [zipFile]);
+  await page.fill('.dlg-overlay input[type=text]', 'Duo');
+  await page.dialogButton('Import');
+  await page.waitFor(() => window.Silinx.project?.name === 'Duo' && document.querySelector('#hier .row'), [], { what: 'the imported project open', timeout: 30000 });
+  const D = '.doc:not([hidden]) .ex';
+  await page.menu('Project', 'Exercise…');
+  await page.waitFor((d) => window.Silinx.active?.id === 'exercise:uart.exercise.json' && document.querySelector(d)?.dataset.ready === '1', [D], { what: 'the exercise' });
+  const before = await page.eval(() => window.__console().length);
+  await page.click(`${D} .ex-bar .asm-btn`, { text: 'Run Visible Tests' });
+  await page.waitFor((n) => /Process "Run Visible Tests" (completed|failed)/.test(window.__console().slice(n)), [before], { what: 'the tests run', timeout: 120000 });
+  const out = await page.eval((n) => window.__console().slice(n), before);
+  assert.ok(out.includes(textReport(server, { teacher: true }).trimEnd()), `${out}\n--- the server's:\n${textReport(server, { teacher: true })}`);
+  assert.doesNotMatch(out, /WARNING|ERROR/);
 }, { url: () => 'about:blank', timeout: 400000 });

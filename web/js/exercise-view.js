@@ -24,11 +24,13 @@ import { mountExerciseProps } from './exercise-props.js';
 import { exportStudentCopy, classroomTemplateDialog } from './exercise-package.js';
 import { browserSynthesize } from './grade-synth-browser.js';
 import { matchInWorker, firstInWorker } from '/core/pattern-worker.js';
-import { isExerciseFile, exerciseProblems, localize, testsOf, pointsOf, limitsOf, withFileTexts, isProgram, newExercise, newProgramExercise, newRunTest, exerciseFileOf, VERDICTS } from '/core/grade-format.js';
+import { benchTestInWorker } from './bench-remote.js';
+import { isExerciseFile, exerciseProblems, localize, testsOf, pointsOf, limitsOf, withFileTexts, isProgram, newExercise, newProgramExercise, newRunTest, exerciseFileOf, VERDICTS, isBench, isModule, newBenchExercise } from '/core/grade-format.js';
 import { gradeTests, summarize, referenceVectors } from '/core/grade.js';
 import { exerciseUnitNames, submissionSources } from '/core/grade-design.js';
 import { projectReference, expectedFromReference } from '/core/grade-author.js';
-import { NO_MODULE, baudOf, hasBaud, programProblems, projectProgram } from '/core/grade-program-format.js';
+import { noModule, baudOf, hasBaud, programProblems, projectProgram } from '/core/grade-program-format.js';
+import { NO_BENCH, benchDevices, benchProblems, deviceBoard, devicesText, exerciseBench, projectBench } from '/core/grade-bench-format.js';
 import { mcuBoard } from '/core/bench-doc.js';
 import { textReport } from '/core/grade-report.js';
 import { compile, elaborate } from '/core/compile.js';
@@ -73,7 +75,7 @@ export async function exerciseDialog() {
   if (all.length === 1) { await openExercise(all[0]); return; }
   let close;
   const rows = all.map(p => h('button', { type: 'button', class: 'ex-pick', 'data-file': p, 'data-no-i18n': '', onclick: () => close(p) }, p));
-  const body = h('div', { class: 'ex-list' }, ...(rows.length ? rows : [h('p', {}, 'This project has no exercise. A new one is made from its top module, or its processor\'s program.')]));
+  const body = h('div', { class: 'ex-list' }, ...(rows.length ? rows : [h('p', {}, 'This project has no exercise. A new one is made from its top module, its processor\'s program or its bench of several devices.')]));
   const picked = await dialog({ title: 'Exercise', body, width: 460, onOpen: d => { close = d.close; },
     buttons: [{ label: 'New Exercise', value: 'new', primary: !rows.length }, { label: 'Cancel', value: null }] });
   if (picked === 'new') await createExercise(name);
@@ -81,7 +83,16 @@ export async function exerciseDialog() {
 }
 
 async function createExercise(name) {
-  const pg = projectProgram((await projectSubmission(name)).files);
+  const { files } = await projectSubmission(name), bench = projectBench(files);
+  if (bench?.error) { uiLog(`ERROR: no exercise made: ${bench.error}.`, 'err'); return; }
+  if (bench) {
+    const file = exerciseFileOf('bench', (await api.project(name)).fileTree || []);
+    await api.writeFile(name, file, `${JSON.stringify(newBenchExercise(name, bench), null, 2)}\n`);
+    uiLog(`${file}: a new exercise of the project's bench (${devicesText(bench.devices)}), a first visible test to fill in.`, 'ok', { diag: false });
+    await openExercise(file);
+    return;
+  }
+  const pg = projectProgram(files);
   if (pg?.error) { uiLog(`ERROR: no exercise made: ${pg.error}.`, 'err'); return; }
   if (pg) {
     const file = exerciseFileOf(pg.node, (await api.project(name)).fileTree || []);
@@ -130,9 +141,9 @@ function mountExercise(el, doc, path, ex) {
     h('div', { class: 'asm-spacer' }),
     h('div', { class: 'asm-group' }, panelToggle(root, h('button', { type: 'button', class: 'asm-btn asm-wide', 'data-panel': 'props', title: 'Show / hide the Properties panel' }, '☰ Properties'), { key: PROPS_KEY })),
     toolbarMenu([btn('Run All Tests', 'Run every test of the exercise, the hidden ones too', 'run-all', () => run(false)),
-      btn('Ports from the Top', 'The exercise\'s top and ports: the project\'s top module\'s', 'ports-from-top', () => portsFromTop()),
+      btn('Ports from the Top', 'The exercise\'s top and ports: the project\'s top module\'s; a bench\'s exercise: the project\'s bench', 'ports-from-top', () => portsFromTop()),
       btn('Reference from the Project', 'The exercise\'s reference design: the project\'s design', 'reference-from-project', () => referenceFromProject()),
-      btn('Expected from the Reference', 'The selected test\'s expected values: the reference design\'s outputs on a vectors test\'s rows; the levels of the project\'s program at a run test\'s times', 'expected-from-reference', () => expectedOutputs()),
+      btn('Expected from the Reference', 'The selected test\'s expected values: the reference design\'s outputs on a vectors test\'s rows; the levels of the project\'s program or bench at a run test\'s times', 'expected-from-reference', () => expectedOutputs()),
       btn('Export Student Copy', 'Save the exercise without its hidden tests and its reference, for the students', 'student-copy', () => exportStudentCopy(pack)),
       btn('Classroom Template…', 'Save a GitHub Classroom assignment\'s template repository as a zip', 'classroom-template', () => classroomTemplateDialog(pack)),
       btn('Class Results…', 'Open the class\'s results of a teacher\'s run (silinx grade --json)', 'class-results', () => import('./grade-results-view.js').then(m => m.classResultsDialog(ex)))], { title: 'The exercise', btnClass: 'asm-btn' }).el));
@@ -152,7 +163,7 @@ function mountExercise(el, doc, path, ex) {
     page.replaceChildren(
       h('h2', { class: 'ex-title', 'data-no-i18n': '' }, localize(ex.title, L) || ex.id || ''),
       h('p', { class: 'ex-statement', 'data-no-i18n': '' }, localize(ex.statement, L)),
-      ...(isProgram(ex) ? [h('h3', {}, 'Graded program'), h('table', { class: 'ex-table ex-program' }, h('tr', {}, h('th', {}, 'Board'), ...(hasBaud(ex.program?.board) ? [h('th', {}, 'Serial port (baud)')] : [])),
+      ...(isBench(ex) ? benchRows() : isProgram(ex) ? [h('h3', {}, 'Graded program'), h('table', { class: 'ex-table ex-program' }, h('tr', {}, h('th', {}, 'Board'), ...(hasBaud(ex.program?.board) ? [h('th', {}, 'Serial port (baud)')] : [])),
         h('tr', {}, h('td', { 'data-no-i18n': '' }, mcuBoard(ex.program?.board)?.name ?? String(ex.program?.board ?? '')), ...(hasBaud(ex.program?.board) ? [h('td', { class: 'num' }, String(baudOf(ex.program)))] : [])))] : [
       h('h3', {}, 'Ports'),
       h('table', { class: 'ex-table ex-ports' }, h('tr', {}, h('th', {}, 'Port'), h('th', {}, 'Direction'), h('th', {}, 'Width')),
@@ -171,12 +182,18 @@ function mountExercise(el, doc, path, ex) {
     const visible = tests.filter(x => x.visible).length, points = tests.reduce((s, x) => s + pointsOf(x), 0);
     line.set([`${tests.length} test(s), ${visible} visible`, results ? `${num(results.points)} / ${num(results.max)} points` : `${num(points)} points`]);
   }
+  // (a bench's devices, #7894)
+  function benchRows() {
+    const devices = benchProblems(ex.bench).length ? [] : benchDevices(exerciseBench(ex.bench).system);
+    return [h('h3', {}, 'Graded bench'), h('table', { class: 'ex-table ex-bench' }, h('tr', {}, h('th', {}, 'Device'), h('th', {}, 'Board')),
+      ...devices.map(n => h('tr', { 'data-no-i18n': '' }, h('td', {}, n.id), h('td', {}, deviceBoard(n)))))];
+  }
   function addTest() {
     ex.tests = Array.isArray(ex.tests) ? ex.tests : [];
     const ids = new Set(ex.tests.map(x => String(x.id).toLowerCase()));
     let k = ex.tests.length + 1;
     while (ids.has(`test${k}`)) k++;
-    if (isProgram(ex)) { ex.tests.push(newRunTest(`test${k}`)); sel = ex.tests.length - 1; props.render(); edited(); return; }
+    if (!isModule(ex)) { ex.tests.push(newRunTest(`test${k}`)); sel = ex.tests.length - 1; props.render(); edited(); return; }
     const ports = Array.isArray(ex.ports) ? ex.ports : [];
     const clock = ex.tests.find(x => x.clock)?.clock;
     ex.tests.push({ id: `test${k}`, visible: true, points: 10, kind: 'vectors', ...(clock && { clock }),
@@ -192,9 +209,20 @@ function mountExercise(el, doc, path, ex) {
     props.render();
     edited();
   }
-  const noModule = what => isProgram(ex) && (uiLog(`ERROR: ${what}: ${NO_MODULE}.`, 'err'), true);
+  const notModule = what => !isModule(ex) && (uiLog(`ERROR: ${what}: ${noModule(ex)}.`, 'err'), true);
   async function portsFromTop() {
-    if (noModule('Ports from the Top')) return;
+    // (a bench's exercise: its bench the project's, as it is now)
+    if (isBench(ex)) {
+      if (!await saveAll()) return;
+      const bench = projectBench((await projectSubmission(name)).files);
+      if (!bench || bench.error) { uiLog(`ERROR: no bench taken: ${bench?.error ?? NO_BENCH}.`, 'err'); return; }
+      ex.bench = { ...ex.bench, circuit: bench.circuit };
+      uiLog(`${path}: the bench of the project, ${devicesText(bench.devices)}.`, 'ok', { diag: false });
+      props.render();
+      edited();
+      return;
+    }
+    if (notModule('Ports from the Top')) return;
     const tp = await topPorts(name);
     if (tp.error) { uiLog(`ERROR: the ports are not taken from the top: ${tp.error}.`, 'err'); return; }
     Object.assign(ex, { top: tp.top, ports: tp.ports });
@@ -206,7 +234,7 @@ function mountExercise(el, doc, path, ex) {
   // Reference from the Project (#3831): the exercise's reference, the project's design as it is saved (its files by their
   // paths, read when the tests run; a drawing's HDL written in)
   async function referenceFromProject() {
-    if (noModule('Reference from the Project')) return;
+    if (notModule('Reference from the Project')) return;
     if (!await saveAll()) return;
     const { reference, problems } = projectReference(await projectSubmission(name), dir);
     if (problems.length) { for (const m of problems) uiLog(`ERROR: no reference made: ${m}`, 'err'); return; }
@@ -218,7 +246,7 @@ function mountExercise(el, doc, path, ex) {
   // text is (the exercise, or its file beside it)
   async function expectedOutputs() {
     const x = ex.tests?.[sel];
-    if (isProgram(ex)) { await expectedLevels(x); return; }
+    if (!isModule(ex)) { await expectedLevels(x); return; }
     if (x?.kind !== 'vectors') { uiLog('ERROR: Expected from the Reference fills a vectors test: select one.', 'err'); return; }
     if (!await saveAll()) return;
     const read = await withFileTexts(ex, p => api.readFile(name, p), dir);
@@ -236,15 +264,15 @@ function mountExercise(el, doc, path, ex) {
     if (busy) return;
     busy = true; render();
     try {
-      const bad = programProblems(ex.program);
+      const bench = isBench(ex), bad = bench ? benchProblems(ex.bench) : programProblems(ex.program);
       if (bad.length) { for (const m of bad) uiLog(`ERROR: ${path}: ${m}`, 'err'); return; }
       if (!await saveAll()) return;
-      const { programExpected } = await import('/core/grade-program.js');
-      const r = await programExpected(ex, x, await projectSubmission(name), { tools: await programCompilers(l => log(l)), seconds: limitsOf(ex, x).seconds, matches: matchInWorker });
+      const fill = bench ? (await import('/core/grade-bench.js')).benchExpected : (await import('/core/grade-program.js')).programExpected;
+      const r = await fill(ex, x, await projectSubmission(name), { tools: await programCompilers(l => log(l)), yosys, seconds: limitsOf(ex, x).seconds, matches: matchInWorker, ...(bench && { runs: benchTestInWorker }) });
       if (r.problems.length) { for (const m of r.problems) uiLog(`ERROR: test ${x.id}: ${m}`, 'err'); return; }
       x.expect = r.expect;
-      uiLog(`${path}: test ${x.id}, the expected levels of its ${r.pins} pin check(s) from the project's program.`, 'ok', { diag: false });
-      for (const m of r.unmet) uiLog(`WARNING: test ${x.id}: the project's program: ${m}`, 'warn');
+      uiLog(`${path}: test ${x.id}, the expected levels of its ${r.pins} pin check(s) from the project's ${bench ? 'bench' : 'program'}.`, 'ok', { diag: false });
+      for (const m of r.unmet) uiLog(`WARNING: test ${x.id}: the project's ${bench ? 'bench' : 'program'}: ${m}`, 'warn');
       props.render(); edited();
     } catch (e) { uiLog(`ERROR: test ${x.id}: ${e.message}`, 'err'); } finally { busy = false; render(); }
   }
@@ -269,8 +297,8 @@ function mountExercise(el, doc, path, ex) {
         vectors[x.id] = v;
       }
       const sub = await projectSubmission(name);
-      const r = summarize(full, name, await gradeTests(full, sub, { visible, vectors, exerciseUnits: exerciseUnitNames(full), synthesize: browserSynthesize(full, { name, file: path }), yosys, matches: matchInWorker, first: firstInWorker,
-        tools: isProgram(full) ? await programCompilers(l => R.log(l)) : {} }), { visible });
+      const r = summarize(full, name, await gradeTests(full, sub, { visible, vectors, exerciseUnits: exerciseUnitNames(full), synthesize: browserSynthesize(full, { name, file: path }), yosys, matches: matchInWorker, first: firstInWorker, runs: benchTestInWorker,
+        tools: !isModule(full) ? await programCompilers(l => R.log(l)) : {} }), { visible });
       results = r;
       for (const l of textReport(r, { teacher: true }).trimEnd().split('\n')) R.log(l, /^\s*(-|WARNING|Compile|Interface)/.test(l) ? 'warn' : '', { diag: /WARNING/.test(l) });
       R.log(`Process "${visible ? 'Run Visible Tests' : 'Run All Tests'}" completed: ${num(r.points)} / ${num(r.max)} points.`, r.verdict === 'AC' ? 'ok' : 'warn', { diag: false });

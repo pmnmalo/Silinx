@@ -4,7 +4,7 @@
 // test, no reference) with the files its visible tests read, the students' README and the workflow
 // (core/classroom-template.js). Isomorphic: server/classroom.js makeTemplate writes these files to a folder, the
 // Exercise document zips them in the page, the MCP server's `grade template` writes them to its exchange folder.
-import { visibleCopy, isProgram } from './grade-format.js';
+import { visibleCopy, isBench, isProgram } from './grade-format.js';
 import { workflowYaml, readmeText, WORKFLOW } from './classroom-template.js';
 import { VERSION } from './version.js';
 import { foldsToProjectFile } from './fold-name.js';
@@ -62,11 +62,14 @@ function programStarter(ex) {
 /** What a starter project is in, said: its HDL, or its board's program. */
 export const starterText = (ex, lang) => (isProgram(ex) ? `for the ${mcuBoard(ex.program.board).name}` : `in ${lang === 'vhdl' ? 'VHDL' : 'Verilog'}`);
 
+/** What a bench's exercise is told (#7894). */
+export const NO_BENCH_TEMPLATE = 'the exercise grades a bench: it has no starter project nor Classroom template yet';
 /**
  * The starter project of an exercise: Map path -> text (its silinx.json and src/<top>.vhd or .v). `lang`: vhdl or
  * verilog; `board`, `device`: the teacher's project's (the Basys2's XC3S250E by default); a program's: its board's, its sketch empty.
  */
 export function starterProject(ex, { lang = 'vhdl', board = 'basys2', device = DEVICE } = {}) {
+  if (isBench(ex)) throw new Error(NO_BENCH_TEMPLATE);
   if (isProgram(ex)) return programStarter(ex);
   if (!STARTER_LANGUAGES.includes(lang)) throw new Error(`the starter's language: ${STARTER_LANGUAGES.join(' or ')} (${lang})`);
   const file = `src/${ex.top}.${lang === 'vhdl' ? 'vhd' : 'v'}`;

@@ -77,7 +77,7 @@ const EXAMPLES = {
   '${file}: the Classroom template of ${path} (${files.size} files: the starter project ${starterText(r.full, select.value)}, the visible tests, README.md, the workflow).':
     'lamp-template.zip: the Classroom template of lamp.exercise.json (7 files: the starter project for the Arduino Uno, the visible tests, README.md, the workflow).',
   "${file}: a new exercise of ${pg.node}'s program (${pg.board}), a first visible test to fill in.": "uno.exercise.json: a new exercise of uno's program (arduino-uno), a first visible test to fill in.",
-  'ERROR: ${what}: ${NO_MODULE}.': 'ERROR: Ports from the Top: the exercise grades a program: it has no ports, no vectors and no reference design.',
+  'ERROR: ${what}: ${noModule(ex)}.': 'ERROR: Ports from the Top: the exercise grades a program: it has no ports, no vectors and no reference design.',
 
   '${PRODUCT} ${VERSION_LABEL} is the version this site serves.': 'Silinx 15.30.0 is the version this site serves.',
   '${PRODUCT} ${VERSION} is up to date (latest release on GitHub: ${latest}).': 'Silinx 15.30.0 is up to date (latest release on GitHub: 15.30.0).',

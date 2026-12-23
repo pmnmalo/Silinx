@@ -5,7 +5,7 @@
 // board: core/grade-program.js, #7894). A Compile Error or an Interface Error is every
 // test's. gradeTests runs in one place, synchronously but for the synthesis and the equivalence: server/grade-worker.js
 // runs it in a worker with its limits, the interface on the student's own design. Isomorphic.
-import { VERDICTS, parseVectors, valueBits, limitsOf, testsOf, pointsOf, localize, isProgram, GRADE_CHECKS, NOT_GRADED } from './grade-format.js';
+import { VERDICTS, parseVectors, valueBits, limitsOf, testsOf, pointsOf, localize, isBench, isProgram, GRADE_CHECKS, NOT_GRADED } from './grade-format.js';
 import { prepareDesign, submissionStandards } from './grade-design.js';
 import { runVectors, runTestbench, randomRows, referenceRows } from './grade-sim.js';
 import { CHECKS } from './labs-check.js';
@@ -109,8 +109,9 @@ function inTime(first, seconds) {
 
 /** One test of a prepared design (prepareDesign): its { verdict, messages, detail? }. `project`: the submission's
  *  silinx.json (the check tests'). */
-async function runTest(ex, test, design, { files = new Map(), vectors = null, synthesize = null, yosys = null, project = {}, matches, first } = {}) {
+async function runTest(ex, test, design, { files = new Map(), vectors = null, synthesize = null, yosys = null, project = {}, matches, first, runs } = {}) {
   const limits = limitsOf(ex, test), timed = first && inTime(first, limits.seconds);
+  if (test.kind === 'run' && isBench(ex)) return (await import('./grade-bench.js')).runBench(ex, test, design, { ...limits, matches, ...(runs && { runs }) });
   if (test.kind === 'run') return (await import('./grade-program.js')).runProgram(ex, test, design, { ...limits, matches });
   if (test.kind === 'testbench') return runTestbench(design.sources, test, { files, limits, first: timed });
   if (test.kind === 'check') return runChecks(test, { ...submissionIo(project, files, design), ...(timed && { first: timed }) });
@@ -121,8 +122,9 @@ async function runTest(ex, test, design, { files = new Map(), vectors = null, sy
   return runVectors(design.design, vec, { clock: test.clock, periodNs: test.periodNs ?? 20, files, limits });
 }
 
-/** A submission made ready for its tests: its design compiled (prepareDesign), or its program built (#7894). */
-export const prepareSubmission = async (ex, submission, { exerciseUnits, tools } = {}) => (isProgram(ex)
+/** A submission made ready for its tests: its design compiled (prepareDesign), its program built, or its bench's devices (#7894). */
+export const prepareSubmission = async (ex, submission, { exerciseUnits, tools, yosys } = {}) => (isBench(ex)
+  ? (await import('./grade-bench.js')).prepareBench(ex, submission, { tools, yosys }) : isProgram(ex)
   ? (await import('./grade-program.js')).prepareProgram(ex, submission, { tools }) : prepareDesign(ex, submission, { exerciseUnits }));
 
 const resultOf = (test, r) => ({ id: test.id, title: localize(test.title) || test.id, kind: test.kind, visible: !!test.visible, max: pointsOf(test),
@@ -132,11 +134,11 @@ const resultOf = (test, r) => ({ id: test.id, title: localize(test.title) || tes
  * A submission's tests from the `from`-th on (of those `visible` selects): onTest(k, result) after each (the worker
  * reports them one by one, so that a test past its time limit is that test's). `vectors`: a test's by its id (the
  * reference tests' expected rows, a vectors test's file); `prepared`: the design's prepareDesign, made already (prepareSubmission); `tools`:
- * the compilers of a program's exercise (#7894: core/device-program-build.js compileProgram's); `matches`: its texts' patterns tried (core/grade-program.js runProgram's), `first`: a check's and a test bench's (core/pattern-worker.js firstInWorker). Returns { design: { verdict, messages, warnings }, tests }.
+ * the compilers of a program's exercise (#7894: core/device-program-build.js compileProgram's); `matches`: its texts' patterns tried (core/grade-program.js runProgram's), `first`: a check's and a test bench's (core/pattern-worker.js firstInWorker), `runs`: what runs a bench's run tests (core/grade-bench.js runBench's). Returns { design: { verdict, messages, warnings }, tests }.
  */
-export async function gradeTests(ex, submission, { visible = false, from = 0, vectors = {}, synthesize = null, yosys = null, tools = {}, matches, first, exerciseUnits, prepared = null, onTest = () => {}, onStart = () => {} } = {}) {
+export async function gradeTests(ex, submission, { visible = false, from = 0, vectors = {}, synthesize = null, yosys = null, tools = {}, matches, first, runs, exerciseUnits, prepared = null, onTest = () => {}, onStart = () => {} } = {}) {
   const tests = testsOf(ex, { visible });
-  const prep = prepared || await prepareSubmission(ex, submission, { exerciseUnits, tools });
+  const prep = prepared || await prepareSubmission(ex, submission, { exerciseUnits, tools, yosys });
   const design = { verdict: prep.verdict, messages: prep.messages, warnings: prep.warnings };
   const files = submission.files instanceof Map ? submission.files : new Map(Object.entries(submission.files || {}));
   const out = [];
@@ -147,11 +149,11 @@ export async function gradeTests(ex, submission, { visible = false, from = 0, ve
     if (prep.verdict) r = { verdict: prep.verdict, messages: [] };
     else {
       const v = vectors[t.id];
-      try { r = await runTest(ex, t, prep, { files, synthesize, yosys, matches, first, project: submission.project || {}, vectors: v && (v.rows ? { ...v, problems: v.problems || [] } : testVectors(ex, t, { text: v.text })) }); }
+      try { r = await runTest(ex, t, prep, { files, synthesize, yosys, matches, first, runs, project: submission.project || {}, vectors: v && (v.rows ? { ...v, problems: v.problems || [] } : testVectors(ex, t, { text: v.text })) }); }
       catch (e) {
         // (the grader's own failure, not the submission's: a Grading Error, with what failed: a refused read names its path)
         const why = `${e.message}${e.resource ? ` (${e.permission || 'access'} ${e.resource})` : ''}`;
-        r = e.late ? { verdict: 'TLE', messages: [e.message] } : t.kind === 'run' ? { verdict: 'GE', messages: [`the program could not be run: ${why}`] }
+        r = e.late ? { verdict: 'TLE', messages: [e.message] } : t.kind === 'run' ? { verdict: 'GE', messages: [`the ${isBench(ex) ? 'bench' : 'program'} could not be run: ${why}`] }
           : t.kind === 'synthesis' || t.kind === 'equivalence' ? { verdict: 'GE', messages: [`the ${t.kind === 'synthesis' ? 'synthesis' : 'equivalence check'} could not run: ${why}`] } : { verdict: 'RE', messages: [`the simulation failed: ${why}`] };
       }
     }

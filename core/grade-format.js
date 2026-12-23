@@ -11,11 +11,13 @@
 //               submission, a lab's step as a test (#3179: a lab is an exercise without the grade)
 // An exercise with a `program` grades a microcontroller's program in place of a module, by its `run` and `check` tests
 // (#7894, core/grade-program-format.js): it has no top, no ports and no reference design.
+// An exercise with a `bench` grades a bench of several devices the same way (core/grade-bench-format.js).
 // A file's text can be in the exercise ({ path, text }) or in a file beside it ({ path, file }: read relative to the
 // exercise's folder and kept inside it, server/grade.js). The verdicts are VERDICTS. Isomorphic.
 import { CHECKS, pattern } from './labs-check.js';
 import { MAX_DEPTH } from './verify.js';
 import { NAME_RE } from './ident.js';
+import { benchDevices, benchLanguages, benchProblems, benchRunProblems, exerciseBench, visibleBench } from './grade-bench-format.js';
 import { boardLanguages, PROGRAM_KINDS, PROGRAM_CHECKS, PROGRAM_LANGUAGES, PROGRAM_DRAWINGS, PROGRAM_LIMITS, programProblems, runProblems } from './grade-program-format.js';
 
 const EXERCISE_VERSION = 1;
@@ -45,8 +47,12 @@ export const DRAWINGS = ['sch', 'asm', 'fsm', 'tt', 'pn', 'circ'];
 export const LANGUAGES = ['vhdl', 'verilog'];
 /** Does the exercise grade a microcontroller's program (#7894), not a module? */
 export const isProgram = ex => ex?.program !== undefined;
-/** The kinds of test of an exercise: a module's (TEST_KINDS), or a program's. */
-export const kindsOf = ex => (isProgram(ex) ? PROGRAM_KINDS : TEST_KINDS);
+/** Does it grade a bench of several devices? */
+export const isBench = ex => ex?.bench !== undefined;
+/** Does it grade a module: its ports, its vectors, its reference design? */
+export const isModule = ex => !isProgram(ex) && !isBench(ex);
+/** The kinds of test of an exercise: a module's (TEST_KINDS), or a program's, a bench's too. */
+export const kindsOf = ex => (isModule(ex) ? TEST_KINDS : PROGRAM_KINDS);
 /** The limits when the exercise does not give them: simulated time (ns, a test bench's), simulation steps, the
  *  wall-clock seconds of a test, the heap of a submission's worker (MB). */
 export const DEFAULT_LIMITS = Object.freeze({ simNs: 1e6, steps: 5e6, seconds: 10, memoryMb: 256 });
@@ -70,7 +76,7 @@ export const SYNTH_LIMITS = Object.freeze({ seconds: 120, memoryMb: 1024 });
 /** A test's limits: the exercise's, its own over them, the defaults under both (a synthesis test's: SYNTH_LIMITS at
  *  least, but its own; an equivalence test's too, #3217; a program's: PROGRAM_LIMITS). */
 export function limitsOf(ex, test = {}) {
-  const l = { ...DEFAULT_LIMITS, ...(isProgram(ex) && PROGRAM_LIMITS), ...(ex?.limits || {}) };
+  const l = { ...DEFAULT_LIMITS, ...(!isModule(ex) && PROGRAM_LIMITS), ...(ex?.limits || {}) };
   if (test.kind === 'synthesis' || test.kind === 'equivalence') for (const [k, v] of Object.entries(SYNTH_LIMITS)) l[k] = Math.max(l[k], v);
   return { ...l, ...(test.limits || {}) };
 }
@@ -86,14 +92,14 @@ function testProblems(t, ex, at) {
   const out = [];
   const bad = m => out.push(`${at}: ${m}`);
   if (!t || typeof t !== 'object' || Array.isArray(t)) return [`${at}: not a test`];
-  const kinds = kindsOf(ex), gradeChecks = isProgram(ex) ? PROGRAM_CHECKS : GRADE_CHECKS;
+  const kinds = kindsOf(ex), gradeChecks = isModule(ex) ? GRADE_CHECKS : PROGRAM_CHECKS;
   if (!kinds.includes(t.kind)) { bad(`"kind": one of ${kinds.join(', ')}`); return out; }
   if (t.title !== undefined && !isText(t.title)) bad('"title": a text');
   if (t.visible !== undefined && typeof t.visible !== 'boolean') bad('"visible": true or false');
   if (t.points !== undefined && !(typeof t.points === 'number' && t.points >= 0 && Number.isFinite(t.points))) bad('"points": a number from 0');
   out.push(...limitProblems(t.limits, `${at}: `));
   const inputs = (ex.ports || []).filter(p => p.dir === 'in').map(p => p.name.toLowerCase());
-  if (t.kind === 'run') { for (const m of runProblems(t, ex.program, ex.allow)) bad(m); return out; }
+  if (t.kind === 'run') { for (const m of isBench(ex) ? benchRunProblems(t, ex.bench) : runProblems(t, ex.program, ex.allow)) bad(m); return out; }
   if (t.clock !== undefined && !inputs.includes(String(t.clock).toLowerCase())) bad(`"clock": '${t.clock}' is not an input of ${ex.top}`);
   if ((t.kind === 'vectors' || t.kind === 'reference') && t.periodNs !== undefined && !posNum(t.periodNs)) bad('"periodNs": a number of ns from 0');
   if (t.kind === 'vectors') {
@@ -162,8 +168,11 @@ export function exerciseProblems(ex, where = 'the exercise') {
   if (!ID_RE.test(String(ex.id ?? ''))) bad('"id": letters, digits, - and _ (at most 64)');
   if (!isText(ex.title)) bad('"title": a text, or { "en": …, "pt": … }');
   if (ex.statement !== undefined && !isText(ex.statement)) bad('"statement": a text');
-  const before = out.length, program = isProgram(ex);
-  if (program) {
+  const before = out.length, program = isProgram(ex), bench = isBench(ex);
+  if (bench) {
+    for (const m of benchProblems(ex.bench)) bad(m);
+    for (const k of ['program', 'top', 'ports', 'reference', 'device']) if (ex[k] !== undefined) bad(`"${k}": an exercise of a bench ("bench") has none`);
+  } else if (program) {
     for (const m of programProblems(ex.program)) bad(m);
     for (const k of ['top', 'ports', 'reference', 'device']) if (ex[k] !== undefined) bad(`"${k}": a module's; an exercise of a program ("program") has none`);
   } else out.push(...interfaceProblems(ex).map(m => `${where}: ${m}`));
@@ -172,7 +181,9 @@ export function exerciseProblems(ex, where = 'the exercise') {
   if (a !== undefined) {
     if (!a || typeof a !== 'object' || Array.isArray(a)) bad('"allow": an object');
     else {
-      const langs = !program ? LANGUAGES : boardLanguages(ex.program?.board).length ? boardLanguages(ex.program.board) : PROGRAM_LANGUAGES, drawings = program ? PROGRAM_DRAWINGS : DRAWINGS;
+      const devices = bench && subjectOk ? benchLanguages(benchDevices(exerciseBench(ex.bench).system)) : null;
+      const langs = bench ? devices?.languages ?? [...LANGUAGES, ...PROGRAM_LANGUAGES] : !program ? LANGUAGES : boardLanguages(ex.program?.board).length ? boardLanguages(ex.program.board) : PROGRAM_LANGUAGES,
+        drawings = program || (devices && !devices.fpga) ? PROGRAM_DRAWINGS : DRAWINGS;
       if (a.languages !== undefined && !(Array.isArray(a.languages) && a.languages.every(l => langs.includes(l)))) bad(`"allow.languages": a list of ${langs.join(', ')}`);
       if (a.drawings !== undefined && !(Array.isArray(a.drawings) && a.drawings.every(d => drawings.includes(d)))) bad(`"allow.drawings": a list of ${drawings.join(', ')}`);
       if (program && a.primitives !== undefined) bad('"allow.primitives": a module\'s; an exercise of a program ("program") has none');
@@ -246,6 +257,14 @@ export function newProgramExercise({ node, board }) {
   };
 }
 
+/** A new exercise of a project's bench of several devices (projectBench's): one visible run test to fill in. */
+export function newBenchExercise(id, { circuit }) {
+  return {
+    silinxExercise: 1, id: id.toLowerCase().replace(/[^a-z0-9_-]/g, '_'), title: { en: id, pt: id }, statement: { en: '', pt: '' }, bench: { circuit },
+    tests: [newRunTest('run', { title: { en: 'Run', pt: 'Execução' } })],
+  };
+}
+
 /** A run test to fill in: a second of the program, its expectations empty. */
 export const newRunTest = (id, more = {}) => ({ id, ...more, visible: true, points: 10, kind: 'run', ms: 1000, expect: [] });
 
@@ -259,7 +278,7 @@ export function exerciseFileOf(top, tree) {
 /** The student's copy of an exercise: its hidden tests and its reference design left out (nothing of them stays in
  *  it, nor the tests that read it). A test of the copy keeps its own files (a visible test bench). */
 export function visibleCopy(ex) {
-  const { reference, ...rest } = ex;
+  const { reference, ...rest } = isBench(ex) ? { ...ex, bench: visibleBench(ex.bench) } : ex;
   const tests = ex.tests.filter(t => t.visible && t.kind !== 'reference' && t.kind !== 'equivalence');
   return { ...rest, tests };
 }

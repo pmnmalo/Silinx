@@ -116,7 +116,7 @@ export function prepareDesign(ex, submission, { exerciseUnits = new Set() } = {}
   if (errs.length) return fail('CE', errs.map(where));
   if (missing || !design?.top) return fail('IE', [`the submission has no module ${ex.top}`]);
   res.design = design;
-  const ports = portProblems(design.top, ex.ports, ex.top);
+  const ports = ex.ports ? portProblems(design.top, ex.ports, ex.top) : [];   // (a bench's FPGA: its ports its own, #7894)
   if (ports.length) return fail('IE', ports);
   return res;
 }
