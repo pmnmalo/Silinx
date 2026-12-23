@@ -465,6 +465,8 @@ const big = (r, w, t) => r.t === 'int' && !(r.v < 2 ** (t === 'sgn' ? w - 1 : w)
 const quotWide = (x, y, t, w, o) => !!(x.neg || y.neg) || big(x, w, t) || big(y, w, t) || (t === 'sgn' && o === '/' && !(y.t === 'int' && y.v > 0));
 function arithH(e, a, b, want, k) {
   let x = toNum(a), y = toNum(b), o = e.o;
+  // (x in Verilog, which no number is in VHDL: #10008)
+  if ((o === '/' || o === '%') && (y.t === 'int' && y.v === 0 || b.t === 'lit' && /^0+$/.test(b.bits))) return cannot('a division by a constant 0', e);
   if (o === '/' || o === '%') [x, y] = bothAtWidth(x, y, k);
   const t = x.t === 'sgn' || y.t === 'sgn' ? 'sgn' : 'uns', sum = o === '+' || o === '-', ints = x.t === 'int' && y.t === 'int', quot = o === '/' || o === '%';
   // (Verilog's % has the dividend's sign: rem; mod where neither is negative)

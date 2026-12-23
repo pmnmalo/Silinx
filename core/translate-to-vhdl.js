@@ -51,7 +51,7 @@ export function moduleToVhdl(mod, { modules = [], unit = 'ns' } = {}) {
   foldInitials(cx, mod);
   // the entity
   const defaults = genericDefaults((mod.params || []).filter(p => !p.local));
-  const generics = (mod.params || []).filter(p => !p.local).map(p => `${cx.name(p.name)} : ${typeText(cx, cx.type(p.name))} := ${p.default ? valueOfType(cx, defaults.get(p.name), cx.type(p.name)) : '0'}`);
+  const generics = (mod.params || []).filter(p => !p.local).map(p => `${cx.name(p.name)} : ${typeText(cx, cx.type(p.name))} := ${p.default ? valueOfType(cx, defaults.get(p.name), cx.type(p.name), p) : '0'}`);
   const ports = (mod.ports || []).map(p => `${cx.name(p.name)} : ${{ in: 'in', out: 'out', inout: 'inout' }[p.dir] || 'in'} ${typeText(cx, cx.type(p.name))}`);
   const name = cx.vname(mod.name);
   const entity = [`entity ${name} is`,
@@ -60,9 +60,9 @@ export function moduleToVhdl(mod, { modules = [], unit = 'ns' } = {}) {
   // the architecture: its declarations, then its statements
   for (const n of readOuts) { const T = cx.type(n); cx.names.set(n, { ...T, vhdl: T.internal, kind: 'signal' }); }
   const decls = [];
-  for (const p of (mod.params || []).filter(q => q.local)) decls.push(`constant ${cx.name(p.name)} : ${typeText(cx, cx.type(p.name))} := ${valueOfType(cx, p.default, cx.type(p.name))};`);
+  for (const p of (mod.params || []).filter(q => q.local)) decls.push(`constant ${cx.name(p.name)} : ${typeText(cx, cx.type(p.name))} := ${valueOfType(cx, p.default, cx.type(p.name), p)};`);
   for (const d of mod.decls || []) {
-    if (d.kind === 'const') decls.push(`constant ${cx.name(d.name)} : ${typeText(cx, cx.type(d.name))} := ${valueOfType(cx, d.value, cx.type(d.name))};`);
+    if (d.kind === 'const') decls.push(`constant ${cx.name(d.name)} : ${typeText(cx, cx.type(d.name))} := ${valueOfType(cx, d.value, cx.type(d.name), d)};`);
     else if (d.kind === 'signal' && cx.names.has(d.name) && !vars.has(d.name)) decls.push(signalDecl(cx, d.name, d.init));
     else if (d.kind === 'function') decls.push(...functionH(cx, d));
   }
@@ -152,7 +152,14 @@ function constType(cx, d) {
   return paramType(cx, { default: d.value });
 }
 // a constant's or an initial value, at its declaration's width as an assignment's
-const valueOfType = (cx, e, T) => toType(exprH(cx, e, T.w ?? null), T).c;
+// (d: its declaration, whose line a refusal says)
+const valueOfType = (cx, e, T, d) => {
+  const line = at.line;
+  atLine(d);
+  const { c } = toType(exprH(cx, e, T.w ?? null), T);
+  at.line = line;
+  return c;
+};
 const constH = (cx, e) => toInt(exprH(cx, e)).c;
 function widthText(cx, range) {
   const l = intOf(range.left), r = intOf(range.right);
@@ -181,7 +188,7 @@ function typeText(cx, T, name) {
 function signalDecl(cx, n, init) {
   const T = cx.type(n);
   const v = cx.inits.get(n) ?? init;
-  return `signal ${cx.name(n)} : ${typeText(cx, T, cx.name(n))}${v && T.t !== 'array' ? ` := ${valueOfType(cx, v, T)}` : ''};`;
+  return `signal ${cx.name(n)} : ${typeText(cx, T, cx.name(n))}${v && T.t !== 'array' ? ` := ${valueOfType(cx, v, T, declOf(cx, n))}` : ''};`;
 }
 
 // ------------------------------------------------------------------ analysis
@@ -431,7 +438,7 @@ function generateIfH(cx, g, vars) {
 // an always block: clocked (one edge), with an asynchronous reset (two), combinational, or a test bench's
 function processH(cx, p) {
   const vars = new Set(cx.pvars.get(p) || []);
-  const vdecls = [...vars].map(n => `variable ${cx.name(n)} : ${typeText(cx, cx.type(n))}${cx.inits.get(n) || initOf(cx, n) ? ` := ${valueOfType(cx, cx.inits.get(n) || initOf(cx, n), cx.type(n))}` : ''};`);
+  const vdecls = [...vars].map(n => `variable ${cx.name(n)} : ${typeText(cx, cx.type(n))}${cx.inits.get(n) || initOf(cx, n) ? ` := ${valueOfType(cx, cx.inits.get(n) || initOf(cx, n), cx.type(n), declOf(cx, n))}` : ''};`);
   const proc = (sens, body) => [`process${sens ? ` (${sens})` : ''}`, ...indent(vdecls), 'begin', ...indent(body), 'end process;'];
   const edges = Array.isArray(p.sens) ? p.sens.filter(s => s.edge === 'pos' || s.edge === 'neg') : [];
   if (p.initial || !p.sens) {
@@ -483,7 +490,8 @@ function combH(cx, p, vars, vdecls) {
   for (const [n, T] of saved) cx.names.set(n, T);
   return [`process${sens.length ? ` (${sens.join(', ')})` : ''}`, ...indent([...vdecls, ...own]), 'begin', ...indent([...body, ...last, ...(sens.length ? [] : ['wait;'])]), 'end process;'];
 }
-const initOf = (cx, n) => (cx.mod.decls || []).find(d => d.name === n)?.init;
+const declOf = (cx, n) => (cx.mod.decls || []).find(d => d.name === n);
+const initOf = (cx, n) => declOf(cx, n)?.init;
 function resetOf(c) {
   if (c?.op === 'ref') return { name: c.name, high: true };
   if (c?.op === 'unary' && (c.o === '!' || c.o === '~') && c.a.op === 'ref') return { name: c.a.name, high: false };
