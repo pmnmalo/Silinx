@@ -17,6 +17,7 @@ import { nodeConstraintsPath } from './bench-constraints.js';
 import { renameNode } from './bench-node.js';
 import { renameSettingsIn } from './project-entries.js';
 import { deviceDir, deviceSub } from './import-source.js';
+import { topForBoard, topForBoardText } from './board-generics.js';
 import { constraintsExtOf } from '../packages/silinx-fpga/src/parts.js';
 
 const named = (p) => String(p.label || p.id);
@@ -51,6 +52,24 @@ async function chipConstraints(P, name, device, { text, fromDevice, top, path, o
   return C.chipPinsLines(label, path, c, device, oldPath);
 }
 
+// a multi-device project's device's top for its new board (#9804), as a single device's (Design Properties', #3710): the
+// board's clock and its parts' levels the defaults of its generics; gates-fpga's drawing, which has none, its switches'
+// inverter (#9753); its folder's files, said
+async function nodeLevels(P, name, folder, top, board, H) {
+  const inFolder = (f) => f.startsWith(`${folder}/`), texts = {};
+  for (const f of (await P.fileTree(name)).filter((x) => inFolder(x) && /\.(vhdl?|s?v|sch\.json)$/i.test(x))) texts[f] = await P.readFile(name, f);
+  const lang = (f) => (/\.s?v$/i.test(f) ? 'verilog' : 'vhdl');
+  const g = topForBoard(Object.entries(texts).filter(([f]) => !/\.json$/i.test(f)).map(([path, text]) => ({ path, lang: lang(path), text })), top, board);
+  if (g) { await P.writeFile(name, g.path, g.text); H.say(topForBoardText(g, board.name)); }
+  if (!Object.keys(texts).some((f) => /(^|\/)gates\.sch\.json$/i.test(f))) return;
+  const { gatesForBoard, gatesForBoardText } = await import('./example-levels.js');
+  const s = await gatesForBoard(await P.readProject(name), texts, board);
+  if (!s) return;
+  for (const [f, text] of Object.entries(s.files)) await P.writeFile(name, f, text);
+  if (s.stimuli) await P.updateProject(name, (x) => ({ ...x, stimuli: s.stimuli }));
+  H.say(gatesForBoardText(s, board.name));
+}
+
 /** A multi-device project's FPGA device's part `p` (on the bench `m`) changed as `r` (changedBenchPart's): { device (its
  *  name now), constraints (its file's path) }; an Error when its new name is refused. */
 export async function changeNode(P, name, m, p, r, H) {
@@ -75,6 +94,7 @@ export async function changeNode(P, name, m, p, r, H) {
   const path = at(C.constraintsFor(now.constraints ?? oldPath, r.target.device)), from = boardOf(p);
   // (its device of before: its board's, or its own chip's, #8078)
   await constraints(P, name, r, { text, fromDevice: from?.device ?? null, wasDevice: from?.device ?? C.ownTarget(p).device ?? null, from, top: now.module, path, oldPath: at(oldPath), label: to }, H);
+  if (!r.same && r.target.board) await nodeLevels(P, name, to, now.module, r.target.board, H);
   // (its drawings' HDL in its new language, as its Properties' language does, #7192)
   if (r.lang) H.say(...await H.afterLanguage(model, p.id));
   return { device: to, constraints: path };

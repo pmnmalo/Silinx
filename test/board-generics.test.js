@@ -376,3 +376,13 @@ test('#8481 every example\'s LEDs at both levels: LED_LOW false (the Basys2), an
     assert.deepEqual(lowLog, high.map(l => `led=${flip(l.slice(4))}`), name);
   }
 });
+
+test('#9804 topForBoardText\'s line in Portuguese, with and with no LEDs and display', async () => {
+  globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
+  const { LOCALES, lateDictionaries } = await import('../web/js/i18n.js');
+  const { topForBoardText } = await import('../core/board-generics.js');
+  await lateDictionaries;
+  const pt = (r) => { const s = topForBoardText({ path: 'a/top.vhd', lang: 'vhdl', ...r }, 'Numato Mimas V2'); const [re, to] = LOCALES.pt.patterns.find(([x]) => x.test(s)); return s.replace(re, to); };
+  assert.equal(pt({ changed: ['CLK_HZ', 'BTN_LOW'], values: { CLK_HZ: 100000000, BTN_LOW: true } }), 'a/top.vhd: CLK_HZ = 100_000_000, BTN_LOW = true, o relógio e as entradas da Numato Mimas V2 (os valores por omissão dos seus genéricos).');
+  assert.equal(pt({ changed: ['LED_LOW', 'AN_LOW'], values: { LED_LOW: true, AN_LOW: false } }), 'a/top.vhd: LED_LOW = true, AN_LOW = false, o relógio, as entradas, os LEDs e o mostrador da Numato Mimas V2 (os valores por omissão dos seus genéricos).');
+});
