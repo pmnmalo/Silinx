@@ -96,9 +96,40 @@ export const COLLAB_PT = {
   'Through your Cloudflare relay: no direct path; counts against its free plan': 'Através do seu retransmissor Cloudflare: sem caminho direto; conta para o seu plano gratuito',
   'Through the Silinx server\'s relay': 'Através do retransmissor do servidor Silinx',
   'Role': 'Papel', 'This share has no editors\' link: share it again to let editors in': 'Esta partilha não tem ligação de editores: partilhe-a de novo para deixar entrar editores',
+  // (a class followed, #9238: web/js/collab-class-page.js, web/js/collab-class-dialogs.js, core/collab-class-view.js)
+  'Silinx · Class': 'Silinx · Turma', 'Follow a Class…': 'Seguir uma Turma…', 'Follow a Class': 'Seguir uma Turma',
+  'Follow a class: it opens in a tab of its own: Follow a Class… in the Collaboration tab.': 'Seguir uma turma: abre num separador próprio: Seguir uma Turma… no separador Colaboração.',
+  'Add Links…': 'Adicionar Ligações…', 'Add Links': 'Adicionar Ligações', 'Open List…': 'Abrir Lista…', 'Save List…': 'Guardar Lista…',
+  'Follow the students whose links you paste': 'Seguir os alunos cujas ligações colar',
+  'Follow the students of a text file, one a line with their link': 'Seguir os alunos de um ficheiro de texto, um por linha com a sua ligação',
+  'Save the students and their links to a text file': 'Guardar os alunos e as suas ligações num ficheiro de texto',
+  'Sort:': 'Ordenar:', 'Sort': 'Ordenar', 'Needs a look': 'A precisar de atenção', 'Last activity': 'Última atividade',
+  'File open': 'Ficheiro aberto', 'Last run': 'Última execução', 'In it': 'Presentes', 'Commands': 'Comandos',
+  'Open the project in a tab of its own, read only': 'Abrir o projeto num separador próprio, só de leitura',
+  'Try Again': 'Tentar de Novo', 'New Link…': 'Nova Ligação…', 'New Link': 'Nova Ligação',
+  'The students, one a line: their link and, if you like, a name:': 'Os alunos, um por linha: a sua ligação e, se quiser, um nome:',
+  'Group 1, https://…/#view=…': 'Grupo 1, https://…/#view=…',
+  'The link to follow their project:': 'A ligação para seguir o seu projeto:',
+  'waiting to join': 'à espera de entrar', 'joining…': 'a entrar…', 'reconnecting…': 'a religar…', 'connection lost': 'ligação perdida',
+  'not reached': 'não alcançado', 'not shared any more': 'já não partilhado', 'cannot be followed': 'não pode ser seguido',
+  'just now': 'agora mesmo', 'Edited the project': 'Alterou o projeto', 'Ran a process': 'Executou um processo', 'Moved to another place': 'Passou para outro sítio',
+  // (why a student's project is not followed: core/collab-class.js)
+  'this shared project is no longer shared (its owner stopped sharing it)': 'este projeto partilhado já não é partilhado (o dono deixou de o partilhar)',
+  'the owner\'s connection was lost': 'a ligação do dono perdeu-se', 'the owner stopped sharing': 'o dono deixou de partilhar',
+  'the Silinx server stopped': 'o servidor Silinx parou', 'the project did not arrive': 'o projeto não chegou',
+  'the connection to the relay ended': 'a ligação ao retransmissor terminou',
+  'the owner was not found at the meeting point': 'o dono não foi encontrado no ponto de encontro',
+  'the owner was not found at the relay\'s meeting point (is the project still shared?)': 'o dono não foi encontrado no ponto de encontro do retransmissor (o projeto ainda é partilhado?)',
+  'a message that the link\'s key does not open': 'uma mensagem que a chave da ligação não abre',
+  'this shared project needs a newer Silinx: load the page again': 'este projeto partilhado precisa de um Silinx mais recente: carregue a página de novo',
 };
 
 export const COLLAB_PT_PATTERNS = [
+  // (a class followed, #9238)
+  [/^(\d+) \+ you$/, '$1 + você'], [/^(\d+) s ago$/, 'há $1 s'], [/^(\d+) min ago$/, 'há $1 min'], [/^(\d+) h ago$/, 'há $1 h'], [/^Edited (.+)$/, 'Alterou $1'],
+  [/^(\d+) (connected|connecting|away|not shared|failed)$/, (_, n, what) => `${n} ${{ connected: 'ligado(s)', connecting: 'a ligar', away: 'ausente(s)', 'not shared': 'sem partilha', failed: 'com erro' }[what]}`],
+  [/^You follow (\d+) student\(s\), read only\. Each sees your name among who is in their project, and nothing of the others\.$/,
+    'Segue $1 aluno(s), só de leitura. Cada um vê o seu nome entre quem está no seu projeto, e nada dos outros.'],
   [/^(\d+) more…$/, 'Mais $1…'],   // (the Collaboration tab's participants folded, #4643)
   [/^Read-only, following (.+)'s project$/, 'Só de leitura, a seguir o projeto de $1'],
   [/^Sharing \((\d+)\)$/, 'A partilhar ($1)'],

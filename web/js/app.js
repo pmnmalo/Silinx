@@ -847,6 +847,8 @@ async function boot() {
   // the site's page: installable as an app, kept for offline use (#1051)
   if (globalThis.SILINX_STANDALONE) registerServiceWorker();
   document.querySelectorAll('.ico-inline[data-icon]').forEach(e => { const ico = e.dataset.icon; e.innerHTML = trustedHtml(icons[ico] || ''); });
+  // (a class followed, #9238: a page of its own, with no project: nothing else of the start-up)
+  if (location.hash === '#class') { (await import('./collab-class-page.js')).startClass(); return; }
   setupMenus();
   setupToolbar();
   mountPhoneToolbar();   // (a phone: the tools it is for, the others in a menu, #5121)
@@ -910,7 +912,7 @@ async function boot() {
   // (#4850: a share or a follow this tab had before its reload, resumed: a link given wins)
   let resumed = null;
   try { if (sessionStorage.getItem(prefKey('silinx.collab.resume'))) resumed = (await import('./collab-resume.js')).takeRecord(); } catch { /* none */ }
-  const followed = /^#(view|follow|edit)=/.test(location.hash) ? await (await import('./collab-follow.js')).startFollowing()
+  const followed = /^#((view|follow|edit)=|student$)/.test(location.hash) ? await (await import('./collab-follow.js')).startFollowing()
     : resumed?.role === 'follower' && await (await import('./collab-follow.js')).resumeFollowing(resumed);
   // (one pasted into this tab's address bar later: only the fragment changes, the page is not loaded again, #3318)
   uiLog(`${PRODUCT} ${VERSION_LABEL} Project Navigator — a digital and embedded systems lab: circuits, HDL and drawings, simulation, FPGA and processor boards.`, 'info');

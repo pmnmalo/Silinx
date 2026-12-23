@@ -178,6 +178,8 @@ test('the links are secrets: no key nor room in a row, its reason, a list\'s pro
   for (const secret of [a.s.key, a.s.room, a.s.editKey, b.s.key, b.s.room, 'r'.repeat(22), 'f'.repeat(22), 'k'.repeat(43)]) assert.ok(!shown.includes(secret), shown);
   assert.deepEqual(said, []);
   assert.deepEqual(c.rooms(), students.map(s => s.id));
+  assert.deepEqual(c.student(c.rows()[0].id), { id: a.s.room, label: 'Ana', link: students[0].link });
+  assert.equal(c.student('s99'), null);
   assert.deepEqual(parseClass(classText(c.students())).students.map(s => s.link), students.map(s => s.link), 'the list saved, read again');
   assert.ok(!classText(c.students()).includes(a.s.editKey), 'never the editors\' key');
   assert.deepEqual(parseClass(b.link, { have: c.rooms() }).problems, [{ line: 1, message: 'this project is followed already' }]);

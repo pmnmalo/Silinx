@@ -12,7 +12,7 @@
 //   student, their open documents, selection or runs. Neither what a join brings (the project as it is: when it changed is
 //   not known) nor a simulation or Try it, which run on with nobody there.
 // - The links are secrets (the room and its key): a row, its reason and what onChange tells have neither; its id is this
-//   class's own. Only students() gives the links, for the list the user saves.
+//   class's own. Only student() and students() give the links, to open one and for the list the user saves.
 import { followRoom } from './collab-client.js';
 import { parseFollowLink, relayUrl } from './collab-link.js';
 import { docProject } from './collab-doc.js';
@@ -42,7 +42,7 @@ const text = (v, max = 128) => (typeof v === 'string' && v ? v.slice(0, max) : n
  * such a row fails, NOT_REACHED); `onChange()`, the rows changed (several changes told once); `now`, the time of an
  * activity; `follow`: followRoom's other options.
  * Returns { add(students) (parseClass's), rows(), retry(id), remove(id), session(id) (null: not joined), rooms() (their ids:
- * parseClass's `have`), students() ({ label, link }: classText's), close() }.
+ * parseClass's `have`), student(id), students() ({ label, link }: classText's), close() }.
  * A row: { id (this class's own), label (the list's, else the owner's name), state, reason (why it is lost, ended or failed), project,
  * top, file, line (the student's cursor's), at (the last activity's time, null: none seen), did ({ kind: 'edit', path } |
  * { kind: 'view' } | { kind: 'runs' }), runs (its processes' marks: { id: 'ok' | 'warn' | 'err' | … }), others (the other
@@ -179,6 +179,8 @@ export function followClass({ user, WebSocket: WS = globalThis.WebSocket, hosted
     session: id => rows.get(id)?.session ?? null,
     /** The rooms followed (parseClass's `have`), and the list to save (classText's): secrets, never shown nor logged. */
     rooms: () => [...rows.values()].map(r => r.room),
+    /** One student, as parseClass gave them (null: none): { id (the room), label, link }: a secret too. */
+    student(id) { const r = rows.get(id); return r ? { id: r.room, label: r.label || r.owner || '', link: r.link } : null; },
     students: () => [...rows.values()].map(r => ({ label: r.label || r.owner || '', link: r.link })),
     /** Every one left. */
     async close() { closed = true; told.cancel(); queue.length = 0; await Promise.all([...rows.values()].map(drop)); },

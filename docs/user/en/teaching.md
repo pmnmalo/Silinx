@@ -56,10 +56,33 @@ programs: in the interface, on the command line for a whole class, or as a GitHu
   followers connect to you directly; [a relay of your own](live-relay.md), free on Cloudflare, finds them and carries
   the messages of those whose network blocks a direct path. Reloading the page, yours or a follower's, resumes it:
   the same links, the followers back by themselves.
+- **A class at once**: *Follow a Class…*, in the Collaboration tab, opens a page of its own where you follow up to 32 students'
+  live shares, a row each: the file they have open, their last activity, their last run. See
+  [following a class](#following-a-class).
 - **Merge Contribution…** brings a student's or a group's copy back into the project, a drawing merged by its
   objects.
 - **GitHub**: a project in a repository (commit, push, pull, branches), a GitHub Classroom assignment too.
 - **Versions**: a project's versions, kept by hand and on their own, each compared with now and restored
   ([projects](projects.md)).
+
+### Following a class
+
+1. Each student (or group) shares their project live (*Share Live…*) and sends you the viewers' link.
+2. In the Collaboration tab, *Follow a Class…* opens the class's page. *Add Links…* takes the links, one a line, with a name if
+   you like: `Group 1, https://…/#view=…`. *Open List…* reads the same lines from a text file.
+3. You give your name, and each project is a row. *Needs a look* puts first those whose last run failed, those you are not
+   following, then those longest without a change.
+4. Click a row to open that student's project, read only, in another tab.
+
+- **The students know:** your name is among who is in their project. You cannot edit from here, even with an editors' link,
+  and no student sees another's project through you.
+- **The links open the projects.** Silinx keeps them only while the page is open, a reload included. *Save List…* writes
+  them to a file, so keep it to yourself. A share that ended needs a new link: *New Link…* in the row's ⋮ menu.
+- **When a connection is lost** the row says so, and the page tries again by itself, once a minute after the first 5.
+- **On a Silinx server**, open the class on the server the students share on. It keeps 32 shared projects at a time, for
+  everyone who uses it.
+- **The network:** 30 students typing take little, about 32 KB/s. The most measured is 30 students all running a process at
+  the same moment, each with a full console: about 27 Mbit/s to your computer, fine on a cable and noticeable on a shared
+  Wi-Fi.
 
 In detail: [the features](features.md#guided-labs).

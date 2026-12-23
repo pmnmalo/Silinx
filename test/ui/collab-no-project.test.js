@@ -57,7 +57,7 @@ const startCommands = (page) => page.eval(() => [...document.querySelector('#sta
   .filter((e) => e.matches('.entry, hr') && e.getClientRects().length).map((e) => (e.matches('hr') ? '—' : e.textContent)));
 const tabCommand = (page, label) => page.click('#collab-page .entry a', { text: label });
 
-const SHARING = ['Sharing', 'Not shared live.', 'Share a Copy… (disabled)', 'Share Live… (disabled)', 'To follow a project shared live, open its link.'];
+const SHARING = ['Sharing', 'Not shared live.', 'Share a Copy… (disabled)', 'Share Live… (disabled)', 'To follow a project shared live, open its link.', 'Follow a Class…'];
 const RELAY = ['Cloudflare Relay', 'No Cloudflare relay: your followers find you at the public meeting point.', 'Set Up a Cloudflare Relay…'];
 // (Sharing first, the relay under it, then Git Repository: #4636)
 const NO_PROJECT = (sign) => [SHARING, RELAY, ['Git Repository', sign, 'No project open.', 'Open from GitHub Repository…', 'Store Project in a GitHub Repository… (disabled)']];
@@ -111,7 +111,7 @@ uiTest('#4619 the Collaboration tab with no project open: the sign-in, Open from
   await repositoryOpen(page, 'nopro-ana');
   assert.deepEqual(await shownTabs(page), ['design', 'sim', 'impl', 'files', 'collab']);   // (no Teaching tab, #7391)
   await page.leftTab('collab');
-  await waitPage(page, [['Sharing', 'Not shared live.', 'Share a Copy…', 'Share Live…', 'To follow a project shared live, open its link.'], RELAY,
+  await waitPage(page, [['Sharing', 'Not shared live.', 'Share a Copy…', 'Share Live…', 'To follow a project shared live, open its link.', 'Follow a Class…'], RELAY,
     ['Git Repository', 'Sign out of GitHub', `GitHub: ${REPO}`, 'Branch: main', 'Commit and Push…', 'Pull from GitHub', 'New Branch…', 'Switch Branch…', 'Merge Branch…', 'Changes…', 'History…', 'GitHub Checks']], 'the repository\'s box');
   // closed: the Start and Collaboration tabs again, the tab's box with no project
   await page.eval(() => window.SilinxApp.closeProject());
@@ -130,7 +130,7 @@ uiTest('#4619 the Collaboration tab with no project open: the sign-in, Open from
   // (the wizard done: its toast, after the project opened and its Design page shown)
   await page.waitFor(() => window.Silinx.project?.name === 'NoRepo' && [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('NoRepo')), [], { what: 'NoRepo made' });
   await page.leftTab('collab');
-  await waitPage(page, [['Sharing', 'Not shared live.', 'Share a Copy…', 'Share Live…', 'To follow a project shared live, open its link.'], RELAY,
+  await waitPage(page, [['Sharing', 'Not shared live.', 'Share a Copy…', 'Share Live…', 'To follow a project shared live, open its link.', 'Follow a Class…'], RELAY,
     ['Git Repository', 'Sign out of GitHub', 'The project is not in a git repository.', 'Open from GitHub Repository…', 'Store Project in a GitHub Repository…']], 'a project with no repository');
   await tabCommand(page, 'Store Project in a GitHub Repository…');
   await page.waitDialog('Store Project in a GitHub Repository');
