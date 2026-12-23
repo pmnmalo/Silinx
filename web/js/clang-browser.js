@@ -6,14 +6,14 @@
 // (#9232: an ESP32-C3's C programs), a package and a cache of its own.
 import { ice40FromTarball } from './nextpnr-ice40-browser.js';
 
-/** What a clang package holds and its download's size (MB, compressed), the log's. */
+/** What a clang package holds and each one's download's size (MB, compressed: server/clang-arm.js's, server/clang-riscv.js's), the log's. */
 const CLANG_TOOLS = 'clang and lld';
-const CLANG_MB = 30;
+const CLANG_MB = { 'clang-arm': 30, 'clang-riscv': 24 };
 
 let loaded = null;
 const load = (where, log, pkg) => {
   const key = where.url || where;
-  if (loaded?.key !== key) loaded = { key, mod: where.url ? ice40FromTarball(where, { log, tools: CLANG_TOOLS, mb: CLANG_MB, cache: `silinx-${pkg}` }) : import(where) };
+  if (loaded?.key !== key) loaded = { key, mod: where.url ? ice40FromTarball(where, { log, tools: CLANG_TOOLS, mb: CLANG_MB[pkg], cache: `silinx-${pkg}` }) : import(where) };
   loaded.mod.catch(() => { if (loaded?.key === key) loaded = null; });
   return loaded.mod;
 };
