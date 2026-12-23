@@ -4,9 +4,9 @@
 // bench/bench.circ.json, the micro:bit plugged into its edge connector's breakout (its part, microbit-v2) with its shield:
 // LD0..LD7 on P0, P1, P2, P8, P9, P12, P19, P20 (lit by a 1) and SW0..SW3 on P15, P16, P13, P14 (1 when on; none on P19 or
 // P20, which the board pulls up, 4.7 kΩ: a switch there reads on with no shield, #9845), its display's
-// pins (P3, P4, P6, P7, P10) and buttons A and B's (P5, P11) left to the board, each wire from a pin of its part down to
-// a lane of its own below the shield, along it, and up to the other pin (as the ESP32 boards' benches,
-// scripts/esp32-examples.mjs). The programs (examples/<name>-microbit/microbit/main.py) are written by hand: the micro:bit's
+// pins (P3, P4, P6, P7, P10) and buttons A and B's (P5, P11) left to the board, each LED's and switch's wire from
+// its pin of the board down to a lane of its own above the shield's row of parts, along it, and down to the part; the LEDs'
+// cathodes joined below them, to GND: no wire over a part it is not wired to (#9845). The programs (examples/<name>-microbit/microbit/main.py) are written by hand: the micro:bit's
 // buttons A and B, its touch logo and its display in the place of the Pico's shield's buttons and LCD.
 // node scripts/microbit-examples.mjs writes them; test/processor-examples-microbit.test.js checks the files are what it makes.
 import fs from 'node:fs';
@@ -21,17 +21,24 @@ const NAMES = ['blinky', 'traffic', 'stopwatch', 'clock', 'lock', 'uart'];
 export const LED_PINS = ['P0', 'P1', 'P2', 'P8', 'P9', 'P12', 'P19', 'P20'];
 export const SW_PINS = ['P15', 'P16', 'P13', 'P14'];
 
-// the parts: the micro:bit (its node), LD0..LD7 and SW0..SW3 below it
+// the shield's row: its LEDs' anodes' and its switches' pins' y, the first one's x and the step to the next; an LED's body is
+// at the right of its pins, a switch's at the left of its own. GND's pin, x 20, comes down between them
+const ROW = 16, LED = { x: -12, step: 4 }, SW = { x: 23, step: 3 };
+// the lanes from the board down (y 2, 3…), the order in which the fewest wires cross, and none lies over another
+const LANES = ['LD0', 'SW3', 'LD1', 'LD2', 'LD6', 'LD3', 'SW2', 'SW1', 'LD7', 'SW0', 'LD4', 'LD5'];
+
+// the parts: the micro:bit (its node), LD0..LD7 and SW0..SW3 in a row below it
 const PARTS = [
   { id: 'MB1', type: 'microbit-v2', x: 0, y: 0, label: 'microbit', firmware: 'microbit/main.py', lang: 'micropython', interfaces: [{ name: 'UART', kind: 'uart', baud: 9600, frame: '8N1' }] },
-  ...LED_PINS.map((_, i) => ({ id: `LD${i}`, type: 'led', x: 2 * i, y: 6, rot: 1, color: 'red' })),
-  ...SW_PINS.map((_, i) => ({ id: `SW${i}`, type: 'logic-switch', x: 18 + 2 * i, y: 6 })),
+  ...LED_PINS.map((_, i) => ({ id: `LD${i}`, type: 'led', x: LED.x + LED.step * i, y: ROW, rot: 1, color: 'red' })),
+  ...SW_PINS.map((_, i) => ({ id: `SW${i}`, type: 'logic-switch', x: SW.x + SW.step * i, y: ROW })),
 ];
-// the joins, each [from, to, colour] (B: the micro:bit's part)
+// the joins, each [from, to, colour, the y its wire runs along] (B: the micro:bit's part)
+const laneOf = (id) => 2 + LANES.indexOf(id);
 const JOINS = [
-  ...LED_PINS.map((p, i) => [`B.${p}`, `LD${i}.A`, 'green']),
-  ...LED_PINS.map((_, i) => [`LD${i}.K`, 'B.GND', 'black']),
-  ...SW_PINS.map((p, i) => [`B.${p}`, `SW${i}.out`, 'yellow']),
+  ...LED_PINS.map((p, i) => [`B.${p}`, `LD${i}.A`, 'green', laneOf(`LD${i}`)]),
+  ...LED_PINS.map((_, i) => [`LD${i}.K`, i < 7 ? `LD${i + 1}.K` : 'B.GND', 'black', ROW + 2]),
+  ...SW_PINS.map((p, i) => [`B.${p}`, `SW${i}.out`, 'yellow', laneOf(`SW${i}`)]),
 ];
 
 // a pin's place on the grid: a part's (P.name) or the micro:bit's (B.name)
@@ -45,10 +52,9 @@ function at(ref) {
 
 /** The bench of the example `n` (its System's name its project's). */
 function bench(n) {
-  const lane0 = Math.max(...PARTS.slice(1).flatMap((p) => partPins(p).map((q) => q.y))) + 5;
-  const wires = JOINS.map(([a, z, color], i) => {
+  const wires = JOINS.map(([a, z, color, lane], i) => {
     const [[ax, ay], [zx, zy]] = [at(a), at(z)];
-    return { id: `w${i + 1}`, points: [[ax, ay], [ax, lane0 + i], [zx, lane0 + i], [zx, zy]], color };
+    return { id: `w${i + 1}`, points: [[ax, ay], [ax, lane], [zx, lane], [zx, zy]], color };
   });
   return { format: 'silinx-circuit', version: 1, name: 'bench', lang: 'vhdl', system: `${n}_microbit`, parts: PARTS, wires, vhdlStandard: '2008' };
 }
