@@ -1026,6 +1026,11 @@ device; a project of format 3 not opened yet, whose bench is still in `bench/`, 
 checks: the server refuses a hidden file and a link out of the project. What still differs between the three is listed in
 `test/stores-table.test.js`.
 
+Its files and its description are written by the same rules too (`core/project-write.js`). A file is refused before anything is
+written: by its name, over a text its writer had not read, or over a drawing saved by a newer Silinx. A version of the project
+is kept before a document's, or the project's own, first save in a newer format. A source written gets its entry in
+`silinx.json`. What a page saves never changes the project's trust, who made it, its id nor its origin.
+
 ## Files changed outside Silinx
 
 The open project's files changed on the disk by another program (an editor, a Git command outside Silinx, a

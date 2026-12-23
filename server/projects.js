@@ -11,28 +11,29 @@ import { topNameError } from './ident.js';
 import { normalizePath } from '../core/import-gate.js';
 import { foldName, sameNameIn } from '../core/fold-name.js';
 import { listedDamaged, listedProject, onceListed, readBytes, readText, sourcesOf, spelledPath } from '../core/project-read.js';
+import { nameRefusal, savedOver, writeDescription, writeOver, writeRefusal } from '../core/project-write.js';
 import { fsFailure } from './fs-error.js';
 import { mapLimit, filesOf } from './concurrent.js';
 import { PROJECT_NAME_RE, projectNameError } from '../core/project-name.js';
 import { exampleName } from '../core/examples.js';
 import { BENCH_PATH, FOLDER_BENCH_PATH } from '../core/bench-doc.js';
-import { projectWithBench, benchFromProject, benchSettingsKey, leftSettings, benchDeleteRefusal } from '../core/device-settings.js';
+import { projectWithBench, benchSettingsKey, benchDeleteRefusal } from '../core/device-settings.js';
 import { ON_BENCH } from '../core/project-devices.js';
 import { withBenchDevices } from '../core/bench-shape.js';
 import { projectJsonText } from '../core/project-defaults.js';
 import { renameProblem, renamedFile } from '../core/project-rename.js';
 import { withFileLock } from './project-lock.js';
 import { langOfPath } from '../core/file-kinds.js';
-import { registerWritten, renameEntries, deleteEntries } from '../core/project-entries.js';
+import { renameEntries, deleteEntries } from '../core/project-entries.js';
 import { trashTime, expiredTrash } from '../core/trash.js';
-import { formatVersion, downgradeRefusal, migratingWrite, newerProjectRefusal } from '../core/doc-format.js';
-import { changedMeanwhile, noteRewrite, textTag } from '../core/text-tag.js';
+import { formatVersion } from '../core/doc-format.js';
+import { noteRewrite } from '../core/text-tag.js';
 import { isBytes, sameEncoding, textOfBytes } from '../core/file-bytes.js';
 import { noteWritten, noteRemoved, noteMoving } from './own-writes.js';
 import { UNRECORDED } from '../core/trust.js';
 import * as trustStore from './trust-store.js';
 import * as backupStore from './backup-store.js';
-import { parseDescription, olderProject, sameDescription, damagedMessage, damagedText, readDescription } from '../core/project-json.js';
+import { parseDescription, damagedMessage, damagedText, readDescription } from '../core/project-json.js';
 import { currentWorkspace } from './workspace-folder.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -240,10 +241,10 @@ async function requireProject(name) {
 // inside a project's lock, before a write of its files (`rel`; build/'s, a run's outputs, apart): a project of a newer
 // Silinx version is read-only, nothing of it written (#7190, core/doc-format.js newerProjectRefusal)
 async function requireWritable(name, rel = null) {
-  if (rel != null && /^build\//.test(rel)) return;
+  if (rel != null && /^build\//.test(rel)) return;   // (not read)
   let pj = null;
   try { pj = parseDescription(await fs.readFile(await projectFile(projectDir(name)), 'utf8'), { migrate: false }); } catch { return; }
-  const refused = newerProjectRefusal(name, pj);
+  const refused = writeRefusal(name, pj);
   if (refused) throw new HttpError(409, refused);
 }
 // Re-entered (#4757): a sequence of writes that holds the project's lock (lockProject: a merge, its undo) calls
@@ -351,38 +352,35 @@ async function writeProjectUnlocked(name, pj, { kept: versionKept = false } = {}
   const wasText = await fs.readFile(file, 'utf8').catch(() => null);
   let was = null, asIs = null;
   try { if (wasText !== null) { was = parseDescription(wasText, { migrate: false }); asIs = JSON.parse(wasText.replace(/^\uFEFF/, '')); } } catch { /* damaged: written over, as before */ }
-  // (nothing changed but its version's form: its text kept as it is, nothing written, #5907; a field of before, #5786's,
-  // still dropped by a save)
-  // (a project of a newer Silinx version: read-only, #7190)
-  const newer = newerProjectRefusal(name, was);
-  if (newer) throw new HttpError(409, newer);
-  // (but format 6's step on its opening, its version kept, writes it in today's form, else it ran again at each opening, #7925)
-  if (olderProject(was) && !versionKept && sameDescription({ ...asIs, name }, clean)) {
-    const kept = withBenchDevices(ct ? { ...clean, trusted: false, ...(ct.madeBy ? { madeBy: ct.madeBy } : {}) } : unrecorded ? { ...clean, trusted: false, madeBy: UNRECORDED } : clean, bench);
+  const asKept = json => (ct ? { ...json, trusted: false, ...(ct.madeBy ? { madeBy: ct.madeBy } : {}) } : unrecorded ? { ...json, trusted: false, madeBy: UNRECORDED } : json);
+  let text = null;
+  // (core/project-write.js, as the browser edition's; its bench's devices as read, its circuits' among them, #7716)
+  const done = await writeDescription({
+    fail,
+    keepVersion: async json => (await import('./versions.js')).versionBefore(await import('./projects.js'), name, 'before-migrate', { json }),
+    writeBench: t => writeAtomic(safeJoin(dir, BENCH_PATH), t, dir),
+    writeJson: async json => {
+      const tmp = path.join(dir, `.${PROJECT_FILE}.${process.pid}.${Math.random().toString(36).slice(2)}.tmp`);
+      text = JSON.stringify(json, null, 2) + '\n';
+      try {
+        await writeSynced(tmp, text);
+        noteWritten(file, text);
+        await renameOver(tmp, file);
+      } catch (e) {
+        await fs.rm(tmp, { force: true }).catch(() => {});
+        throw e;
+      }
+    },
+  }, name, clean, { was, asStored: asIs, bench, devices: pj?.[ON_BENCH], kept: versionKept });
+  if (!done) {   // (nothing written: its text as it was)
+    const kept = withBenchDevices(asKept(clean), bench);
     etags.set(kept, descriptionEtag(wasText + benchSettingsKey(bench)));
     return kept;
   }
-  if (olderProject(was) && !versionKept) await (await import('./versions.js')).versionBefore(await import('./projects.js'), name, 'before-migrate', { json: was });
-  // (a single device's settings onto its bench part, #7191 (format 3): its description without them; the bench written
-  // first, only when they changed)
-  const split = benchFromProject(pj?.[ON_BENCH] ? { ...clean, [ON_BENCH]: pj[ON_BENCH] } : clean, bench);   // (its devices as
-  // read, its circuits' among them, #7716)
-  if (split?.bench) await writeAtomic(safeJoin(dir, BENCH_PATH), split.bench, dir);
-  const tmp = path.join(dir, `.${PROJECT_FILE}.${process.pid}.${Math.random().toString(36).slice(2)}.tmp`);
-  const text = JSON.stringify(split ? split.json : clean, null, 2) + '\n';
-  try {
-    await writeSynced(tmp, text);
-    noteWritten(file, text);
-    await renameOver(tmp, file);
-  } catch (e) {
-    await fs.rm(tmp, { force: true }).catch(() => {});
-    throw e;
-  }
   // (its bench's devices as it was read, #7892)
-  const out = withBenchDevices(ct ? { ...clean, trusted: false, ...(ct.madeBy ? { madeBy: ct.madeBy } : {}) }
-    : unrecorded ? { ...clean, trusted: false, madeBy: UNRECORDED } : clean, split?.bench ?? bench);
-  etags.set(out, descriptionEtag(text + benchSettingsKey(split?.bench ?? bench)));
-  if (split?.bench) noteRewrite(out, bench, split.bench);
+  const out = withBenchDevices(asKept(clean), done.bench ?? bench);
+  etags.set(out, descriptionEtag(text + benchSettingsKey(done.bench ?? bench)));
+  if (done.bench) noteRewrite(out, bench, done.bench);
   changed(name);
   return out;
 }
@@ -392,19 +390,12 @@ async function writeProjectUnlocked(name, pj, { kept: versionKept = false } = {}
 export function writeProject(name, pj, { ifMatch = null, kept: versionKept = false } = {}) {
   projectDir(name);
   return withProjectLock(name, async () => {
-    // a project from outside stays so until the user trusts it (trustProject, #2830): a description written whole (the
-    // interface's) does not make it trusted
     let cur = null;
     try { cur = await readProject(name); } catch (e) { if (e.status !== 404) throw e; /* a new project */ }
     if (ifMatch && cur && etagOf(cur) !== ifMatch) {
       throw Object.assign(new HttpError(412, `the project '${name}' was changed meanwhile (by another tab or process)`), { project: cur, etag: etagOf(cur) });
     }
-    // (and who made it, the MCP server: its messages, #2981)
-    const kept = cur?.trusted === false ? { ...pj, trusted: false, ...(cur.madeBy ? { madeBy: cur.madeBy } : {}) } : pj;
-    // its id and origin are the copies' record (#4205), never the interface's to change: a project's current ones kept
-    if (!cur) return writeProjectUnlocked(name, kept, { kept: versionKept });
-    const { id, origin, ...rest } = kept;   // eslint-disable-line no-unused-vars
-    return writeProjectUnlocked(name, { ...rest, ...(cur.id !== undefined ? { id: cur.id } : {}), ...(cur.origin !== undefined ? { origin: cur.origin } : {}) }, { kept: versionKept });
+    return writeProjectUnlocked(name, cur ? savedOver(pj, cur) : pj, { kept: versionKept });
   });
 }
 
@@ -595,7 +586,7 @@ const namesIn = dir => async folder => { try { return await fs.readdir(path.join
 const readingOf = dir => ({ root: realOf(dir), native: nativeRealOf(dir), names: onceListed(namesIn(dir)) });
 // the project's folder as core/project-read.js reads one: each path kept inside it by its name and its links, a hidden
 // file refused, the file opened checked too
-const fail = (status, message) => { throw new HttpError(status, message); };
+const fail = (status, message, more = {}) => { throw Object.assign(new HttpError(status, message), more); };
 const placeOf = (dir, at = null) => ({
   fail,
   names: at?.names ?? namesIn(dir),
@@ -635,11 +626,8 @@ export async function writeFile(name, rel0, data, { ifMatch = null } = {}) {
   if (await isProjectFileAt(dir, full)) throw new HttpError(400, `${PROJECT_FILE} is the project's description`);
   // no hidden file (refuseHidden); build/ is written here too (the browser's open synthesis saves its netlists in build/open/)
   refuseHidden(dir, rel0, full, 'written');
-  // a name by the import gate's rules (#3414: no backslash, stream, trailing dot or space, invisible character…), as
-  // Rename's; build/'s own files by the rest of their path
-  const inBuild = /^build\//.test(rel);
-  const gated = normalizePath(inBuild ? `b${rel.slice(5)}` : rel);   // (build/x as b/x: its own name checked)
-  if (gated.reason) throw new HttpError(400, `'${rel0}': not written: ${gated.reason}`);
+  const inBuild = /^build\//.test(rel), misnamed = nameRefusal(rel, rel0);
+  if (misnamed) throw new HttpError(400, misnamed);
   // (onto a folder, or through a file: the project's path in the message, #3537)
   // (under the project's lock, the project still there: a write after Delete Project or Rename Project is refused,
   // never makes its folder again, #4755)
@@ -647,38 +635,24 @@ export async function writeFile(name, rel0, data, { ifMatch = null } = {}) {
     await requireProject(name);
     await requireWritable(name, rel);
     if ((await fs.stat(full).catch(() => null))?.isDirectory()) throw new HttpError(400, `'${rel}' is a folder, not a file`);
-    // (written over the text the writer read only, its tag given, #5915: else a 412 with the text now's tag)
-    if (ifMatch) {
-      const now = await fs.readFile(full).then(textOfBytes, () => null);
-      const changed = changedMeanwhile(rel, now, ifMatch);
-      if (changed) throw Object.assign(new HttpError(412, changed), { tag: textTag(now) });
-    }
-    // (a drawing a newer Silinx saved never written over in an older format: what it added would be lost, #4756)
-    if (formatVersion(rel) !== null) {
-      const was = await fs.readFile(full, 'utf8').catch(() => null);
-      const refused = downgradeRefusal(rel, was, text);
-      if (refused) throw new HttpError(409, refused);
-      // (a document's first save in a newer format: the project kept as it was first, a version, #5906; its error
-      // never stops the save, as a risky command's version)
-      if (migratingWrite(rel, was, text)) await (await import('./versions.js')).versionBefore(await import('./projects.js'), name, 'before-migrate');
-    }
-    // (its bench: the project as it was read with it, its single device's settings kept in its silinx.json if the part that
-    // held them goes, #7191)
-    const benchWas = rel === BENCH_PATH ? await fs.readFile(full, 'utf8').catch(() => null) : null;
-    const out = sameEncoding(data, inBuild ? null : await fs.readFile(full).catch(() => null));   // (in the encoding the file has, #9321)
-    const pjWas = rel === BENCH_PATH ? await readProject(name).catch(() => null) : null;
-    try {
-      await fs.mkdir(path.dirname(full), { recursive: true });
-      await writeAtomic(full, out.data, dir);   // (a reader, or a crash, never sees a half-written / empty file)
-    } catch (e) { throw await fsHttpError(e, dir, full); }
-    // Register HDL files automatically (not the generated ones in build/, e.g. the netlists of the open
-    // synthesis); a file written again is back in the project (not excluded).
-    // (core/project-entries.js registerWritten, as the browser edition's store, #4733; written only when it changes)
-    const pj = await readProject(name);
-    const left = rel === BENCH_PATH ? leftSettings(benchWas, text, pjWas) : null;
-    if (left) Object.assign(pj, left);
-    if (registerWritten(pj, rel) || left) await writeProjectUnlocked(name, pj);
-    return out;
+    // (core/project-write.js, as the browser edition's)
+    return writeOver({
+      fail,
+      tagged: () => fs.readFile(full).then(textOfBytes, () => null),
+      stored: () => (formatVersion(rel) !== null || rel === BENCH_PATH ? fs.readFile(full, 'utf8').catch(() => null) : null),
+      keepVersion: async () => (await import('./versions.js')).versionBefore(await import('./projects.js'), name, 'before-migrate'),
+      before: () => readProject(name).catch(() => null),
+      write: async () => {
+        const out = sameEncoding(data, inBuild ? null : await fs.readFile(full).catch(() => null));   // (in the encoding the file has, #9321)
+        try {
+          await fs.mkdir(path.dirname(full), { recursive: true });
+          await writeAtomic(full, out.data, dir);   // (a reader, or a crash, never sees a half-written / empty file)
+        } catch (e) { throw await fsHttpError(e, dir, full); }
+        return out;
+      },
+      after: () => readProject(name),
+      save: pj => writeProjectUnlocked(name, pj),
+    }, rel, data, text, { ifMatch });
   });
   if (!inBuild) changed(name);
   return { converted };   // (its first character that made it UTF-8, or undefined)
