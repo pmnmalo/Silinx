@@ -1243,12 +1243,15 @@ a device of the bench yet.
   drives reads as 0, or 1 with PORTB's pull-ups. Timer0, Timer1 and Timer2 count the instruction clock, Timer0 and Timer1
   a pin's edges too. The watchdog's time-out is the typical 18 ms. Warned of, each once: a pin the program drives that
   low-voltage programming (RB3) or the in-circuit debugger (RB6, RB7) takes, the Parallel Slave Port turned on (not
-  emulated), a reset by the watchdog. Not emulated yet: the CCP modules, the USART's synchronous modes, the MSSP's
-  SPI and I²C slave modes, the data EEPROM, the comparators.
+  emulated), a reset by the watchdog. Not emulated yet: the CCP modules' capture and
+  compare modes, the USART's synchronous modes, the MSSP's SPI and I²C slave modes, the data EEPROM, the comparators.
 - **Its A/D converter** gives a pin's voltage as 10 bits between its references, VDD and VSS or RA3 and RA2, after 12 TAD
   of its clock, the RC one in Sleep too. A pin the device drives converts as the level driven; one with no voltage given, as
   its level. Warned of, each once: a conversion started with the converter off, one less than 10 µs after its channel was
   selected, a TAD under 1.6 µs, a reference under 2 V; the result is given all the same.
+- **Its CCP modules as PWMs**, CCP1 on RC2 and CCP2 on RC1: Timer2's period, a duty cycle of 10 bits taken at each period's
+  start, its edges to the quarter of an instruction cycle. Warned of, each once: the pin an input in TRISC when the PWM
+  runs, a capture or compare mode turned on (not emulated, the pin stays a port).
 - **Its MSSP as an I²C master** is its pins: SCL (RC3) and SDA (RC4), open drain, SCL's period SSPADD + 1 instruction cycles,
   each start, repeated start, byte, acknowledge and stop as waveforms, a slave that holds SCL low waited for. The lines need
   pull-ups from outside: without them a start is a bus collision (BCLIF), said. Warned of too, each once: SSPBUF or SSPCON2's

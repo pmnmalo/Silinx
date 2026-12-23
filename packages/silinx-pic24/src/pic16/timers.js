@@ -49,6 +49,14 @@ class Counter {
     this.wrapped(top);
   }
 
+  /** The cycles from now until it counts `value` (its fraction the prescaler's, and the Q clock's); null: not before it wraps,
+   *  or it is past it, or no internal clock counts it. */
+  left(value) {
+    if (this.from === null || value >= this.top(Math.floor(this.raw / this.rate))) return null;
+    const left = value * this.rate - this.rawAt(this.mcu.cpu.now) + Math.max(0, this.from - this.mcu.cpu.now);
+    return left >= 0 ? left : null;
+  }
+
   /** An external clock's edge (prescalerOnly: the counter itself stopped). */
   count(prescalerOnly = false) {
     const last = (this.raw + 1) % this.rate === 0;
@@ -134,17 +142,20 @@ export class Timer2 {
     this.mcu = mcu;
     this.post = 0;
     this.listeners = [];   // fn(): each match, before the postscaler (the PWM's period, the SSP's clock)
+    this.followers = [];   // fn(): its count changed other than by counting to PR2 (written, stopped, its clock changed)
     this.counter = new Counter(mcu, {
       // to PR2, then 0; one written past it, or PR2 below it, on to 0xFF first, with no match
       top: (value) => (value <= this.period ? this.period + 1 : 0x100),
-      wrapped: (top) => { if (top === this.period + 1) this.match(); },
+      wrapped: (top) => { if (top === this.period + 1) this.match(); else this.changed(); },
     });
-    mcu.register('TMR2', { read: () => this.counter.value, written: (v) => { this.post = 0; this.counter.set({ value: v, clear: true }); } });
-    mcu.register('PR2', { written: () => this.counter.set({}) });
+    mcu.register('TMR2', { read: () => this.counter.value, written: (v) => { this.post = 0; this.counter.set({ value: v, clear: true }); this.changed(); } });
+    mcu.register('PR2', { written: () => { this.counter.set({}); this.changed(); } });
     mcu.register('T2CON', { written: () => { this.post = 0; this.setUp(true); } });
   }
   get period() { return this.mcu.get('PR2'); }
   onMatch(fn) { this.listeners.push(fn); }
+  onChange(fn) { this.followers.push(fn); }
+  changed() { for (const fn of this.followers) fn(); }
 
   match() {
     for (const fn of this.listeners) fn();
@@ -154,8 +165,9 @@ export class Timer2 {
   setUp(clear = false) {
     const c = this.mcu.get('T2CON');
     this.counter.set({ rate: [1, 4, 16, 16][c & 3], clear, internal: (c & TMR2ON) !== 0 && !this.mcu.cpu.sleeping });
+    this.changed();
   }
-  sleep() { this.counter.set({ internal: false }); }
+  sleep() { this.counter.set({ internal: false }); this.changed(); }
   wake() { this.setUp(); }
   reset() { this.post = 0; this.counter.set({ value: 0, clear: true }); this.setUp(true); }
 }

@@ -1,7 +1,7 @@
 // silinx-pic24 - the PIC16F877A's I/O ports (#5506, DS39582C section 4): PORTA to PORTE and their TRIS, the analog pins
 // (ADCON1's PCFG), PORTB's pull-ups, RB0/INT's edge (section 14.11.1) and the PORTB change interrupt. A port read is its
 // pins' levels, a write its latch (so a read-modify-write puts the pins' levels in it, section 15.1). A pin's level: a
-// peripheral's output, else its latch when TRIS makes it an output (RA4's 1 released: an open drain), else what
+// peripheral's output, else its latch (or the one a CCP module puts in its place) when TRIS makes it an output (RA4's 1 released: an open drain), else what
 // drives it from outside, else PORTB's pull-up, else floating (it reads as 0).
 //
 // Not modelled: the pins' voltages and currents, the Schmitt triggers, the Parallel Slave Port (said when it is
@@ -21,6 +21,7 @@ export class Ports {
     this.byName = new Map(this.pins.map((p) => [p.name, p]));
     this.inputs = new Map();      // pin -> its level from outside (0, 1; null: nothing drives it)
     this.overrides = new Map();   // pin -> a peripheral's output (0, 1, null: released)
+    this.latches = new Map();     // pin -> a peripheral's latch in the place of the port's (0, 1), TRIS's still
     this.levels = new Map(this.pins.map((p) => [p.name, 0]));
     this.driven = new Map(this.pins.map((p) => [p.name, null]));
     this.listeners = [];          // fn(pin, value, t): what the device drives (null: nothing)
@@ -54,6 +55,8 @@ export class Ports {
   }
   /** A pin given to a peripheral that drives it (undefined: back to the port). */
   override(pin, value) { if (value === undefined) this.overrides.delete(pin); else this.overrides.set(pin, value); this.update(); }
+  /** A pin's latch a peripheral's (undefined: the port's again), since t (ps, within the cycle that ends now). */
+  latch(pin, value, t) { if (value === undefined) this.latches.delete(pin); else this.latches.set(pin, value); this.update(t); }
 
   level(pin) { return this.levels.get(pin); }
   /** Whether PORTB's weak pull-up is on a pin: an input with RBPU 0. */
@@ -79,13 +82,13 @@ export class Ports {
       this.mcu.cpu.say('warning', `${name} is ${this.taken[name]}'s in the configuration word: the program does not drive it`, `taken-${name}`);
       return null;
     }
-    const v = (this.mcu.get(`PORT${port}`) >> bit) & 1;
+    const v = this.latches.get(name) ?? ((this.mcu.get(`PORT${port}`) >> bit) & 1);
     return name === 'RA4' && v ? null : v;
   }
 
   /** Every pin again: its output told when it changed, then its level to those who watch it. */
-  update() {
-    const t = this.mcu.eventTime, changed = [];
+  update(t = this.mcu.eventTime) {
+    const changed = [];
     for (const p of this.pins) {
       const out = this.output(p), was = this.driven.get(p.name);
       if (out !== was) { this.driven.set(p.name, out); for (const fn of this.listeners) fn(p.name, out, t); }
@@ -106,5 +109,5 @@ export class Ports {
     if ((v ^ this.lastB) & this.mcu.get('TRISB') & 0xf0) this.mcu.cpu.setFlag(this.mcu.regs.INTCON, RBIF);
   }
 
-  reset() { this.overrides.clear(); this.update(); }
+  reset() { this.overrides.clear(); this.latches.clear(); this.update(); }
 }
