@@ -45,8 +45,10 @@ export const langMixes = (base, lang) => (JOINS[base] ?? []).includes(lang);
 
 /** Why the node `id` cannot take the base language `lang` (#7192, a device's language changed): its sources written by
  *  hand (`sources`, their paths) in a language it does not join, named: a microcontroller's C and MicroPython; null when
- *  it may (an FPGA's VHDL and Verilog mix: its HDL in the old language stays). */
+ *  it may. An FPGA's always may: its VHDL and Verilog mix, its HDL in the old language staying; its C is Silinx HLS's, made
+ *  in either, or its PS's program, in ps/, which its HDL language does not touch (#9670). */
 export function langChangeRefusal(id, lang, sources = []) {
+  if (NODE_LANGS.fpga.includes(lang)) return null;
   const bad = sources.filter((p) => { const l = sourceLang(p); return l && !langMixes(lang, l); });
   return bad.length ? `${id}: its sources ${bad.join(', ')} cannot run in ${LANG_NAMES[lang] ?? lang}: not changed (rewrite them, or remove them, first)` : null;
 }
