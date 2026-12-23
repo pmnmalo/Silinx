@@ -381,7 +381,7 @@ to an FPGA whose VHDL has not been synthesized yet.
 
 The bench then runs in real time, and the console says how far behind the board it was. The board must be on the bench by
 one UART cable: its other pins are not connected to the simulation. A project that came from outside asks for no port until
-you trust it.
+you trust it. An exercise is always graded with every device simulated, a real board's too.
 
 ## On the real boards
 

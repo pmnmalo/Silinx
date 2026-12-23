@@ -4298,7 +4298,9 @@ Properties' **In Simulate Bench** on the bench (Simulated, Real board), kept in 
 - **The MCP's** `simulate` opens it on the local server, by arduino-cli's monitor, the board matched by its USB id as
   Program's, or its port given (`ports`: an FPGA board's USB-UART adapter).
 - **Not together yet**: a stimulus that sets a board's controls and a real board in the run; refused, said.
-- Only a Simulate run has real devices: Try it has none. Not checked on real hardware yet.
+- Only a Simulate run has real devices: Try it has none, nor has grading (#7894), which reads no Simulation Properties: a
+  bench whose device is set to its real board is graded with that device simulated, its program built from the submission,
+  and no port is opened. Not checked on real hardware yet.
 
 What it is for, and what is planned:
 
