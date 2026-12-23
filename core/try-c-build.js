@@ -4,7 +4,7 @@
 // setup() and loop() renamed in its objects (objcopy: not run) and a caller of the function in their place
 // (core/try-c.js harnessText). The ELF kept (its symbols: the function's address, the globals'). Run where the toolchain
 // is: the browser edition's avr-gcc worker (web/js/avr-gcc-worker.js), the local server (server/avr-gcc.js). Isomorphic.
-import { sketchCpp, linkSteps } from '../packages/silinx-avr-gcc/src/index.js';
+import { archivesOf, sketchCpp, linkSteps } from '../packages/silinx-avr-gcc/src/index.js';
 
 const SOURCE = /\.(c|cpp|cc|cxx|S)$/;
 const HARNESS = '__silinx_try.cpp';
@@ -40,7 +40,7 @@ export async function buildTryProgram(gcc, { files, main = null, board = 'arduin
   if (!h.ok) return { ok: false, log };
   objs.sort();
   objs.push('zz_silinx_try.o');
-  for (const step of linkSteps(objs, ['/arduino/lib/Wire.a', '/arduino/lib/SPI.a', '/arduino/lib/core.a']).slice(0, 1)) {
+  for (const step of linkSteps(objs, archivesOf(board), { board }).slice(0, 1)) {
     const r = await gcc.run(step.tool, step.args, work);
     log += r.log ? `${r.log}\n` : '';
     work = r.work;
