@@ -474,7 +474,7 @@ function targetType(cx, t) {
   if (t.op === 'index') { const T = targetType(cx, t.base); return T.t === 'array' ? T.elem : { t: 'sl', w: 1 }; }
   if (t.op === 'slice' || t.op === 'pslice') {
     const w = t.op === 'pslice' ? intOf(t.width) : intOf(t.left) != null && intOf(t.right) != null ? Math.abs(intOf(t.left) - intOf(t.right)) + 1 : null;
-    return { t: targetType(cx, t.base).t === 'sgn' ? 'sgn' : 'slv', w };
+    return { t: targetType(cx, t.base).t === 'sgn' ? 'sgn' : 'slv', w, range: { right: t.op === 'slice' ? t.right : null } };
   }
   return cannot('an assignment to a concatenation', t);
 }
