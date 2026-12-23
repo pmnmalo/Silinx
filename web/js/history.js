@@ -62,7 +62,8 @@ async function applyMoves(moves, side, { ops, name, tree, known }) {
  *   shared() → the project is edited by others too (shared live with editors, #5739), merge(step, side, now) → the
  *   step merged into the project as it is now (core/history-merge.js mergeStep), conflict(entry, side, conflicts) →
  *   say an Undo / Redo refused, regenerate(paths) → the drawings' HDL made again, written(paths) → the open documents of
- *   the files a command wrote shown them (#7541), converted(path, char) → say that a file in Latin-1 is UTF-8 now (#9321) }
+ *   the files a command wrote shown them (#7541), converted(path, char) → say that a file in Latin-1 is UTF-8 now (#9321),
+ *   place() → how many projects were left so far, refused(label) → say a command not done, its project left (#9938) }
  *
  * In a project others edit too (#5739), an Undo / Redo reverts (or makes again) the step's own changes only, merged
  * three ways into the project as it is now, through the api as it is then (a shared project's: into the shared
@@ -139,8 +140,9 @@ export function createHistory(api, hooks) {
   Object.assign(api, wrapped);
 
   // the queued commands waiting (#9184): how many, and the end of the line (the last one's turn)
-  let waiting = 0, lineTail = Promise.resolve();
+  let waiting = 0, lineTail = Promise.resolve(), steps = 0;   // (steps: the Undos and Redos asked, not ended)
   const serial = fn => { const r = chain.then(fn, fn); chain = r.catch(() => {}); return r; };
+  const asked = fn => { steps++; return serial(fn).finally(() => { steps--; }); };
   const reset = () => { undoStack.length = 0; redoStack.length = 0; hooks.changed?.(); };
 
   /** Run a command; what it changes in the project becomes one Undo step. Nested commands join it; `queue`: one the
@@ -149,11 +151,14 @@ export function createHistory(api, hooks) {
    *  when `fn` throws, what it did is undone, alone when it is part of another command (#9369). */
   async function run(label, fn, { queue = false, whole = false } = {}) {
     if (queue && (cur || waiting)) {
+      const of = hooks.project(), place = hooks.place?.();
       waiting++;
       const before = lineTail;
       let mine;
       lineTail = new Promise(r => { mine = r; });
       try { await before; while (cur) await cur.end; } finally { waiting--; mine(); }
+      // (the one before opened another project, Import Project: this one was chosen in the project left, #9938)
+      if (of && hooks.place?.() !== place && hooks.project() !== of) return hooks.refused?.(label);
     }
     if (cur) return whole && hooks.project() === cur.project ? part(fn) : fn();
     const name = hooks.project();
@@ -321,6 +326,10 @@ export function createHistory(api, hooks) {
     /** the documents' saves: not part of a command */
     unrecorded: async fn => { quiet++; try { return await fn(); } finally { quiet--; } },
     recording: () => !!cur,
+    /** What still changes the project, by its name (#9938: leaving it waits, web/js/project-gate.js commandsEnded): the
+     *  command running, unless `passes(label)`, those behind it, an Undo or a Redo; null: none. ended(): its end. */
+    changing: passes => (cur ? (passes?.(cur.label) ? null : cur.label) : finishing?.label ?? (waiting || steps ? 'Undo / Redo' : null)),
+    ended: () => cur?.end ?? pending ?? (waiting ? lineTail : chain),
     /** a command, an Undo or a Redo is writing (its changes to the open documents are not the user's edits) */
     busy: () => !!cur || applying > 0,
     /** nothing running nor finishing: an Undo now undoes the last step (one clicked while a command finishes waits for
@@ -343,8 +352,8 @@ export function createHistory(api, hooks) {
       reset();
       return () => { Object.assign(raw, before); reset(); };
     },
-    undo: () => serial(() => step(undoStack, redoStack, 'before')),
-    redo: () => serial(() => step(redoStack, undoStack, 'after')),
+    undo: () => asked(() => step(undoStack, redoStack, 'before')),
+    redo: () => asked(() => step(redoStack, undoStack, 'after')),
     reset,
   };
 }

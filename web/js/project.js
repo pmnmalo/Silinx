@@ -9,8 +9,8 @@ import { loadBoardIo } from '/core/circuit-boards.js';
 import { OUTSIDE_SANDBOX, isTrusted, untrustedNotice } from '/core/trust.js';
 import { retiredToolchainNote } from '/core/family-profile.js';
 import { S, closeAllDocs, compileProject, renderFilesPage, showLeftPage, showOpenedPage, fixMissingTops,
-  restoreViewState } from './app.js';
-import { appLog, commandError, log, logError, logWarning, renderDiagnostics, trustAction, uiLog } from './console.js';
+  restoreViewState, history } from './app.js';
+import { appLog, commandError, commandInfo, log, logError, logWarning, renderDiagnostics, trustAction, uiLog } from './console.js';
 import { newerProject } from '/core/doc-format.js';
 import { setNewerProject, newerProjectOpen } from './newer-project.js';
 import { drawingsAsBase, adoptDrawnHdl, drawnHdlClashes } from './drawings.js';
@@ -28,7 +28,7 @@ import { mcuBoard } from '/core/bench-doc.js';
 import { reopenWaiting, forgetWaiting } from './storage-late.js';
 import { afterOpening } from './prefetch-schedule.js';
 import { resetSync } from './state-sync.js';
-import { closeGate } from './project-gate.js';
+import { changing, closeGate, commandsEnded, projectLeft } from './project-gate.js';
 import { cState, resetC } from './state-c.js';
 import { runState } from './state-run.js';
 import { panes } from './state-panes.js';
@@ -92,9 +92,38 @@ export const projectSettled = () => inOrder(() => {});
 /** Opens a project (startup: the last one reopened at start-up, where the user was, #1191). */
 export function openProject(name, { startup = false } = {}) {
   if (!startup) requested = true;
-  // (the page's commands wait until it is read, #9934: its opening opens the gate, or its end when it was not opened)
-  const read = closeGate();
-  return inOrder(async () => { try { return await openProjectNow(name, { startup, read }); } finally { viewOpening(false); read(); } });
+  // (the page's commands wait until it is read, #9934: its opening opens the gate, or its end when it was not opened; not
+  // from now while a command still changes the project left, #9938: what it runs itself would wait for this opening, and
+  // this opening for it)
+  let read = changing(history) ? null : closeGate();
+  return inOrder(async () => {
+    try {
+      if (!read) {
+        if (blockedByRun('Open Project') || !await commandsDone()) return;
+        read = closeGate();
+      }
+      return await openProjectNow(name, { startup, read });
+    } finally { viewOpening(false); read?.(); }
+  });
+}
+// The commands that change the open project ended (#9938: web/js/project-gate.js), else said and false: it stays open.
+async function commandsDone() {
+  do {
+    const name = await commandsEnded(history, { waits: n => commandInfo(n, `Project "${S.project?.name}" is left once this has ended.`) });
+    if (name) { commandError(name, `Not finished: project "${S.project?.name}" stays open. Finish it, or wait for it, then try again; if it never ends, reload the page: what is saved is kept.`); return false; }
+  } while (changing(history));
+  return true;
+}
+// The open project ready to be left: its commands ended, its documents and its settings saved; false: it stays open. (One
+// started while they were being saved: again.)
+async function readyToLeave() {
+  do {
+    if (!await commandsDone()) return false;
+    if (!await closeAllDocs()) return false;   // (the documents of the project left are kept as they were)
+    await projectSaved();   // (its settings' saves asked so far: each writes the open project's, #9934)
+  } while (changing(history));
+  projectLeft();
+  return true;
 }
 // a project asked for (not the start-up's): the start-up does not reopen the last one over it (#2492)
 let requested = false;
@@ -105,8 +134,7 @@ async function openProjectNow(name, { startup = false, read = () => {} } = {}) {
   if (blockedByRun('Open Project')) return;
   // (a project followed whose following ended, #4198: its changes kept or not, as the user says, before it closes)
   if (api.following && !await (await import('./collab-leave.js')).leaveFollowed()) return;
-  if (!await closeAllDocs()) return;   // (the documents of the project left are kept as they were)
-  await projectSaved();   // (its settings' saves asked so far: each writes the open project's, #9934)
+  if (!await readyToLeave()) return;
   // (the reloads of the project left done first, #7677: one under way, an Undo's, would set it back over this one)
   await filesState.reloadChain?.catch(() => {});
   resetProjectState();
@@ -320,8 +348,7 @@ async function closeProjectNow() {
   if (blockedByRun('Close Project')) return;
   // (a project followed whose following ended, #4198: its changes kept or not, as the user says, before it closes)
   if (api.following && !await (await import('./collab-leave.js')).leaveFollowed()) return;
-  if (!await closeAllDocs()) return;
-  await projectSaved();
+  if (!await readyToLeave()) return;
   leaveProject();
 }
 

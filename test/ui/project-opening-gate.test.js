@@ -193,6 +193,99 @@ uiTest('#9934 the commands run again however an opening ends: refused while a pr
   assert.match(said[1], /^ERROR: Open Project: .*NotThere/);
 });
 
+// Remove's question open on the module `same` of the open project, then the project `name` asked for
+const askThenOpen = async (page, name) => {
+  await page.treeRow('#hier', 'same', { right: true });
+  await page.click('body > .menu-popup .mi', { text: 'Remove' });
+  await page.waitDialog('Remove Source');
+  await open(page, name);
+};
+for (const ed of [SERVER, BROWSER]) {
+  uiTest(`#9938 ${ed.id}: Remove's question answered after another project was asked for: done in its own project, the other's file of that name kept, then opened; Close Project the same`, ed.env, async (page) => {
+    await ed.make(page, 'AskA', 'AskB');
+    await page.openProject('AskA');
+    await askThenOpen(page, 'AskB');
+    await page.dialogButton('Remove and Delete File');
+    await page.eval(() => window.__open);
+    assert.equal(await page.eval(() => window.Silinx.project.name), 'AskB');
+    assert.deepEqual([await ed.text(page, 'AskA', SAME), await ed.text(page, 'AskB', SAME)], [null, B[SAME]]);
+    assert.ok((await rows(page)).includes('same'));
+    // Close Project while Remove asks: the file removed, then the project closed
+    await page.treeRow('#hier', 'same', { right: true });
+    await page.click('body > .menu-popup .mi', { text: 'Remove' });
+    await page.waitDialog('Remove Source');
+    await page.eval(() => { window.__open = window.SilinxApp.closeProject(); });
+    await page.dialogButton('Remove and Delete File');
+    await page.eval(() => window.__open);
+    assert.equal(await page.eval(() => window.Silinx.project), null);
+    assert.deepEqual([await ed.text(page, 'AskB', SAME), await ed.text(page, 'AskB', ONLY)], [null, B[ONLY]]);
+    assert.deepEqual(await errors(page), []);
+  }, { url: ed.url, timeout: 240000 });
+}
+
+uiTest('#9938 Remove\'s question not answered in 30 s: the project stays open, said, in Portuguese too; answered then, done in it', () => env, async (page) => {
+  await SERVER.make(page, 'LateA', 'LateB');
+  await page.openProject('LateA');
+  // (the 30 s of the wait at once)
+  await page.eval(() => { const real = window.setTimeout; window.setTimeout = (f, ms, ...a) => real(f, ms === 30000 ? 0 : ms, ...a); });
+  await askThenOpen(page, 'LateB');
+  await page.eval(() => window.__open);
+  assert.equal(await page.eval(() => window.Silinx.project.name), 'LateA');
+  const said = 'Not finished: project "LateA" stays open. Finish it, or wait for it, then try again; if it never ends, reload the page: what is saved is kept.';
+  assert.deepEqual(await errors(page), [`ERROR: Remove: ${said}`]);
+  assert.equal(await page.eval(async (m) => { const { t, setLanguage } = await import('/js/i18n.js'); setLanguage('pt'); try { return t(m); } finally { setLanguage('en'); } }, said), 'Não terminou: o projeto "LateA" fica aberto. Termine-o, ou espere que termine, e tente de novo; se nunca terminar, recarregue a página: o que está gravado mantém-se.');
+  await page.dialogButton('Remove and Delete File');
+  await page.waitFor(() => !window.Silinx.actions, [], { what: 'the command ended' });
+  assert.deepEqual([await SERVER.text(page, 'LateA', SAME), await SERVER.text(page, 'LateB', SAME)], [null, B[SAME]]);
+  // (the commands run again, and the other project opens)
+  await page.eval(() => window.SilinxApp.openProject('LateB'));
+  assert.equal(await page.eval(() => window.Silinx.project.name), 'LateB');
+  assert.equal((await errors(page)).length, 1);
+});
+
+// a command of the open project running in the page's own way, held before it writes the file `f` of the open project,
+// whichever it is then (as the page's commands write), until window.__write()
+const slowCommand = (page, f) => page.eval(async (p) => {
+  const { runAction } = await import('/js/ui.js'), { api } = await import('/js/api.js');
+  const gate = new Promise((r) => { window.__write = r; });
+  window.__slow = runAction('Replace in Project', async () => { await gate; await api.writeFile(window.Silinx.project.name, p, '-- the slow command\n'); });
+}, f);
+const SLOW = '-- the slow command\n';
+
+uiTest('#9938 a slow command of A, B and then C asked for: said at once what is waited for; its file written in A, nothing in B nor C, and C the open one', () => env, async (page) => {
+  await SERVER.make(page, 'SlowA', 'SlowB');
+  await makeProject(env, { name: 'SlowC', files: B, top: 'only' });
+  await page.openProject('SlowA');
+  await slowCommand(page, SAME);
+  // (let go once the wait is said, or, the code before, once the last project is open)
+  await page.eval(() => { const o = window.SilinxApp.openProject; window.__open = Promise.all([o('SlowB'), o('SlowC')]); });
+  await page.waitFor(() => window.Silinx.project.name === 'SlowC' || /is left once this has ended/.test(window.__console()), [], { what: 'the wait said' });
+  const at = await page.eval(() => window.Silinx.project.name);
+  await page.eval(async () => { window.__write(); await window.__slow; await window.__open; });
+  assert.deepEqual(await Promise.all(['SlowA', 'SlowB', 'SlowC'].map((n) => readWs(env, n, SAME))), [SLOW, B[SAME], B[SAME]]);
+  assert.equal(at, 'SlowA');
+  assert.equal(await page.eval(() => window.Silinx.project.name), 'SlowC');
+  const lines = (await page.consoleText()).split('\n').filter((l) => /Replace in Project/.test(l));
+  assert.deepEqual(lines.map((l) => l.trim()), ['INFO: Replace in Project: Project "SlowA" is left once this has ended.']);
+  assert.deepEqual(await errors(page), []);
+});
+
+uiTest('#9938 a command that never ends: the project stays open, said; the page reloaded, as it says, what was saved kept, the other project opens', () => env, async (page) => {
+  await SERVER.make(page, 'StuckA', 'StuckB');
+  await page.openProject('StuckA');
+  await page.eval(async (f) => (await import('/js/api.js')).api.writeFile('StuckA', f, '-- saved\n'), SAME);
+  await slowCommand(page, SAME);
+  await page.eval(() => { const real = window.setTimeout; window.setTimeout = (f, ms, ...a) => real(f, ms === 30000 ? 0 : ms, ...a); });
+  await page.eval(() => window.SilinxApp.openProject('StuckB'));
+  assert.equal(await page.eval(() => window.Silinx.project.name), 'StuckA');
+  assert.match((await errors(page)).join('\n'), /^ERROR: Replace in Project: Not finished: project "StuckA" stays open\..* reload the page: what is saved is kept\.$/);
+  await page.goto(env.server.url);
+  await page.booted({ devices: true, what: 'the page reloaded' });
+  await page.openProject('StuckB');
+  assert.equal(await page.eval(() => window.Silinx.project.name), 'StuckB');
+  assert.deepEqual([await readWs(env, 'StuckA', SAME), await readWs(env, 'StuckB', SAME)], ['-- saved\n', B[SAME]]);
+});
+
 uiTest('#9934 Import Project, which opens a project itself, does not wait on it; Rename Project ends too', () => env, async (page) => {
   await SERVER.make(page, 'SelfA', 'SelfB');
   await page.openProject('SelfA');

@@ -327,6 +327,48 @@ test('#9184 a command chosen while the one before makes its step: behind those a
   await Promise.all([a, d]);
 });
 
+test('#9938 changing: the command that still changes the project, those behind it, its step, an Undo; not one let pass; ended: its end', async () => {
+  let shown;
+  const { api, h } = setup({ written: () => new Promise(r => { shown = r; }) });
+  assert.equal(h.changing(), null);
+  let go;
+  const a = h.run('Remove…', async () => { await api.writeFile('P', 'src/a.vhd', '1'); await new Promise(r => { go = r; }); });
+  await new Promise(r => setTimeout(r, 0));
+  assert.deepEqual([h.changing(), h.changing(l => l === 'Remove'), h.changing(l => l === 'Add')], ['Remove', null, 'Remove']);
+  let over = false;
+  const end = h.ended().then(() => { over = true; });
+  go();
+  for (let i = 0; i < 20 && !shown; i++) await new Promise(r => setTimeout(r, 0));
+  assert.deepEqual([h.changing(), over], ['Remove', false], 'its step being made');
+  const undo = h.undo();
+  shown();
+  await a; await end;
+  assert.equal(h.changing(), 'Undo / Redo');
+  await undo;
+  assert.equal(h.changing(), null);
+});
+
+test('#9938 a command behind one that opened another project is not done, said; behind one that renamed it, done', async () => {
+  let name = 'P', left = 0;
+  const said = [], order = [];
+  const { h } = setup({ project: () => name, place: () => left, refused: l => { said.push(l); return 'refused'; } });
+  const behind = async (change) => {
+    let go;
+    const a = h.run('Import Project', async () => { await new Promise(r => { go = r; }); change(); });
+    await new Promise(r => setTimeout(r, 0));
+    const b = h.run('Remove', async () => { order.push(name); }, { queue: true });
+    const c = h.run('Add', async () => { order.push(name); }, { queue: true });
+    go();
+    await a;
+    return [await b, await c];
+  };
+  assert.deepEqual(await behind(() => { name = 'Q'; left++; }), ['refused', 'refused']);
+  assert.deepEqual([said, order], [['Remove', 'Add'], []]);
+  await behind(() => { name = 'R'; });
+  assert.deepEqual([said.length, order], [2, ['R', 'R']]);
+  assert.equal(h.changing(), null);
+});
+
 // (#5739) a project shared live with editors: the step merged into the project as it is now, through the api as it is
 // then (a shared project's: into the shared document), the others' later changes kept; an overlap refused, said
 test('a shared project: Undo / Redo revert the command\'s own changes only, the others\' later ones kept; an overlap refused', async () => {

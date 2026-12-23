@@ -61,6 +61,8 @@ export const PROJECT_PT_PATTERNS = [
   [/^Project "(.+)" opened \((\S+)\)\.$/, 'Projeto "$1" aberto ($2).'],
   [/^Project "(.+)" opened \(the (.+) board\)\.$/, 'Projeto "$1" aberto (a placa $2).'],   // (a processor board's, #5756)
   [/^Project "(.+)" is still being saved: it stays open\. Try again in a moment\.$/, 'O projeto "$1" ainda está a ser gravado: fica aberto. Tente de novo daqui a pouco.'],   // (web/js/view-state.js, #9934)
+  [/^Not finished: project "(.+)" stays open\. Finish it, or wait for it, then try again; if it never ends, reload the page: what is saved is kept\.$/, 'Não terminou: o projeto "$1" fica aberto. Termine-o, ou espere que termine, e tente de novo; se nunca terminar, recarregue a página: o que está gravado mantém-se.'],   // (web/js/project.js, #9938)
+  [/^Project "(.+)" is left once this has ended\.$/, 'O projeto "$1" é deixado assim que isto terminar.'],
   // (a device in a sub-circuit of the bench, its row's meta, #7716: (Arduino Uno, in U1); not git's (in conflict), #7869)
   [/^\((.+, )?in (?!conflict\)$)([A-Za-z]\w*(?:\/[A-Za-z]\w*)*)\)$/, '($1em $2)'],
   [/^Project "(.+)" opened \(on its bench: (.+)\)\.$/, 'Projeto "$1" aberto (na sua bancada: $2).'],   // (#7547, #7925)
