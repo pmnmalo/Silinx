@@ -194,7 +194,7 @@ nor does a vendor's tool run from Silinx; a microcontroller's: its program runs 
 | Microcontroller | nRF52 (micro:bit) | BBC micro:bit v2 | MicroPython | made of its program and MicroPython's firmware | onto its MICROBIT drive |
 | Microcontroller | STM32 | Nucleo-F401RE; Blue Pill | C | compiled by arm-none-eabi-gcc (in the browser, clang) | by an ST-Link (SWD) |
 | Microcontroller | MSP430 (LaunchPad) | MSP-EXP430G2ET; MSP-EXP430FR2433 | C | compiled by Silinx's msp430-elf-gcc | by its eZ-FET (Spy-Bi-Wire) |
-| Co-design device | Zynq-7000 | Digilent Zybo Z7; Digilent Arty Z7 | VHDL; Verilog | the Silinx toolchain (2 of its 7 parts); AMD Vivado | over JTAG |
+| Co-design device | Zynq-7000 | Digilent Zybo Z7; Digilent Arty Z7; Digilent PYNQ-Z1 | VHDL; Verilog | the Silinx toolchain (2 of its 7 parts); AMD Vivado | over JTAG |
 
 <!-- the end of the device classes' table -->
 
