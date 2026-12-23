@@ -1,7 +1,7 @@
 // UI (#9915): a tab of the side panel clicked while a project is still opening (its tabs already shown, its documents not
 // reopened yet) stays in front once it is open, and the project's documents are reopened as they were; with no click, the
 // project opens in Design (#1171). Its tabs are in their places from the beginning of the opening, so that a click falls on
-// the tab aimed at (#10093). No warnings.
+// the tab aimed at (#10093). A design's link opens its project by the same rule (#10131). No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -55,11 +55,11 @@ uiTest('#9915 a tab clicked as a project opens: its documents reopened as they w
   assert.doesNotMatch(await page.consoleText(), /^\s*(ERROR|WARNING)/m);
 });
 
-// (#10093) the opening of `name` by `go`, held at its request for its sources: the tabs' places then, and once it is open;
-// between them, a click where the Collaboration tab was
+// the opening of `name` by `go`, held at its request for its sources (hold), until window.__letGo(); (#10093) the tabs'
+// places then, and once it is open, then a click where the Collaboration tab was (places)
 const PLACES = () => [...document.querySelectorAll('#left-tabs .tab')].filter((t) => t.getClientRects().length)
   .map((t) => `${t.dataset.page}${t.classList.contains('active') ? '*' : ''} ${Math.round(t.getBoundingClientRect().left)}`);
-async function places(page, name, go) {
+async function hold(page, name, go) {
   await page.eval(() => {
     const orig = window.fetch;
     window.__held = false;
@@ -68,6 +68,9 @@ async function places(page, name, go) {
   });
   await go();
   await page.waitFor((n) => window.__held && window.Silinx.project?.name === n, [name], { what: `${name}: its opening held` });
+}
+async function places(page, name, go) {
+  await hold(page, name, go);
   const held = await page.eval(PLACES), at = await page.eval(() => {
     const b = document.querySelector('#left-tabs .tab[data-page="collab"]').getBoundingClientRect();
     return { x: b.left + b.width / 2, y: b.top + b.height / 2 };
@@ -134,4 +137,49 @@ uiTest('#10093 an opening from the Start page that fails once its tabs are there
   await page.eval(async () => { await (await import('/js/project.js')).projectSettled(); });
   assert.equal(await page.eval(() => document.getElementById('left').dataset.page), 'design');
   assert.deepEqual((await page.consoleText()).split('\n').filter((l) => /^\s*(ERROR|WARNING)/.test(l)).map((l) => l.trim()), ['ERROR: Open Project: the disk is gone']);
+});
+
+// (#9915) an opening held, let go and over: the page in front, its tab's
+const letGo = (page) => page.eval(async () => {
+  window.__letGo();
+  await (await import('/js/project.js')).projectSettled();
+  await window.__opened;
+  await new Promise((r) => setTimeout(r, 0));
+});
+const front = (page) => page.eval(() => [document.getElementById('left').dataset.page, document.querySelector('#left-tabs .tab.active')?.dataset.page]);
+const byApp = (page, name) => hold(page, name, () => page.eval((n) => { window.__opened = window.SilinxApp.openProject(n); }, name));
+const tab = (p) => `#left-tabs .tab[data-page="${p}"]`;
+
+uiTest('#9915 as a project opens: the last tab chosen stays, with the keyboard too; one a command shows does not; for that opening alone', E, async (page) => {
+  for (const name of ['LastA', 'LastB']) await makeProject(env, { name, template: 'gates-fpga' });
+  await page.openProject('LastA');
+  await byApp(page, 'LastB');
+  await page.click(tab('files'));
+  await page.eval((s) => document.querySelector(s).focus(), tab('collab'));
+  await page.key('Enter');
+  await letGo(page);
+  assert.deepEqual(await front(page), ['collab', 'collab']);
+  // the next one, none clicked: Design, a tab shown by a command on the way or not
+  await byApp(page, 'LastA');
+  await letGo(page);
+  assert.deepEqual(await front(page), ['design', 'design']);
+  await byApp(page, 'LastB');
+  await page.eval(() => window.SilinxApp.showLeftPage('files'));
+  await letGo(page);
+  assert.deepEqual(await front(page), ['design', 'design']);
+  assert.doesNotMatch(await page.consoleText(), /^\s*(ERROR|WARNING)/m);
+});
+
+uiTest('#10131 a tab clicked as a design\'s link opens its project stays in front; none clicked, Design', E, async (page) => {
+  await page.waitFor(() => window.Silinx.linksWatched, [], { what: 'the links watched' });
+  const link = (example) => () => page.eval((x) => { window.Silinx.linkOpened = false; location.hash = `open=example:${x}`; }, example);
+  const over = async () => { await page.eval(() => window.__letGo()); await page.waitFor(() => window.Silinx.linkOpened, [], { what: 'the link opened', timeout: 60000 }); };
+  await hold(page, 'gates-fpga', link('gates-fpga'));
+  await page.click(tab('files'));
+  await over();
+  assert.deepEqual(await front(page), ['files', 'files']);
+  await hold(page, 'traffic-fpga', link('traffic-fpga'));
+  await over();
+  assert.deepEqual(await front(page), ['design', 'design']);
+  assert.doesNotMatch(await page.consoleText(), /^\s*(ERROR|WARNING)/m);
 });

@@ -136,7 +136,7 @@ export async function openFromLink(opts, { prepare = null } = {}) {
       else { const { replaceProjectWith } = await import('./wizards.js'); await replaceProjectWith(d.name, () => d.make()); }
     } else if (!exists) await d.make();
     await app.openProject(d.name);
-    app.showLeftPage('design');
+    app.showOpenedPage();
     if (!d.project) {   // (a zip's: its drawings and HDL read now, for its view)
       d.files = Object.fromEntries(await Promise.all((filesState.fileTree || []).filter(p => TRY_DRAWING.test(p) || /\.(vhdl?|s?v)$/i.test(p)).map(async p => [p, await api.readFile(d.name, p)])));
       if (needsTranslator(Object.keys(d.files))) await loadTranslator();

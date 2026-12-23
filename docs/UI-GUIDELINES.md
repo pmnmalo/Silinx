@@ -297,7 +297,8 @@ whose question it answers, never under a name of its own.
   (`web/js/tasks.js` `taskOfDoc`), never the page it was opened from.
 - **A project opens in Design** (#1171, #8359): its documents reopened as it opens (`data-restoring`) bring no tab
   forward, and its last document is in front, with no extra document (no Design Summary, #8388). A tab of the side panel
-  clicked while it is still opening stays in front, its documents reopened all the same (#9915). So does a
+  clicked while it is still opening stays in front, its documents reopened all the same (#9915), a
+  project opened by a design's link too (#10131). So does a
   document the user opens meanwhile: a new project's first document (its bench, its program) opens behind it, in front
   only when none was opened (#9965). The side panel's tabs take their places in one step as the project begins to open,
   Design in front, and none moves until it is open (#10093). A reload is the
