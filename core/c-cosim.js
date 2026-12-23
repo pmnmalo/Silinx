@@ -215,6 +215,8 @@ export function cosimBench(gen0, calls0, { maxCycles = MAX_CYCLES, model = null 
       L.push(`    for (held = 0; held < ${CHAIN_HOLD}; held = held + 1) begin @(posedge ap_clk); #1 if (ap_ready || !ap_done || ap_idle${port('ap_return') ? ' || ap_return !== ret_held' : ''}) bad = bad + 1; end`);
       L.push('    if (readys != 1) bad = bad + 1;', '    ap_start = 0; ap_continue = 1;', '    @(posedge ap_clk); #1 ap_continue = 0;', '    if (ap_done || !ap_idle) bad = bad + 1;');
     } else if (seq) {
+      // (a function's pipeline takes a call each II cycles: when it says it is idle, #10108)
+      if (gen.freeRun) L.push('    cyc = 0;', `    while (!ap_idle && cyc < ${gen.report.pipeline.ii}) begin @(posedge ap_clk); #1 cyc = cyc + 1; end`);
       L.push('    if (!ap_idle) bad = bad + 1;', `    ${asg} ${outs.map((o) => `got_${o.name} = 0;`).join(' ')} ap_start = 1; cyc = 0;`, '    @(posedge ap_clk); #1 ap_start = 0;');
       L.push(`    while (!ap_done && cyc < ${callCycles(c, maxCycles)}) begin @(posedge ap_clk); #1 cyc = cyc + 1; end`, ...(gen.freeRun ? [] : ['    if (!ap_ready) bad = bad + 1;']), '    @(posedge ap_clk); #1;');
     }

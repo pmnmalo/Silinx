@@ -267,7 +267,8 @@ Names and behaviour as Vitis HLS makes them (UG1399, "Interface synthesis"):
 Ports are `std_logic_vector(W-1 downto 0)` (VHDL) or `[W-1:0]` (Verilog), a 1-bit type a
 `std_logic` / plain wire. The block protocol: `ap_start` starts a call; `ap_ready` says the inputs
 are read and the next call may start; `ap_done` (one cycle) says the outputs and `ap_return` are
-valid; `ap_idle` is 1 while no call runs.
+valid; `ap_idle` is 1 while no call runs and one can start at once (a function pipelined at a II over 1 takes its next
+call II cycles after the last, #10108): hold `ap_start` until `ap_ready`, or start a call when `ap_idle` is 1.
 
 An argument named as a reserved word of VHDL or Verilog (`in`, `out`, `signal`…), or as one of the names Vitis HLS
 reserves (`pos`, `read`, `write`, `value`, `length`, `rst`, the block protocol's `ap_start`, `ap_return`…; #1902,
