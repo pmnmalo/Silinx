@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { DOC, classesTable, withTable } from '../scripts/device-classes-table.mjs';
-import { DEVICE_CLASSES } from '../core/device-classes.js';
+import { DEVICE_CLASSES, MCU_KINDS } from '../core/device-classes.js';
 import { BOARDS } from '../core/devices.js';
 import { MCU_BOARDS } from '../core/bench-doc.js';
 import { usbOf } from '../core/usb-program.js';
@@ -17,9 +17,9 @@ test('#7899 docs/SPECIFICATION.md has the registry\'s table of today (else: node
   assert.throws(() => withTable('no marks'), /marks are missing/);
 });
 
-test('#7899 the table: a row for each family and architecture, each board in one row, no cell empty', () => {
+test('#7899 the table: a row for each family, architecture and chip of its own, each board in one row, no cell empty', () => {
   const rows = classesTable().split('\n').slice(2).map(cells);
-  assert.equal(rows.length, Object.values(DEVICE_CLASSES).flatMap((c) => Object.keys(c.subs)).length);
+  assert.equal(rows.length, Object.entries(DEVICE_CLASSES).flatMap(([id, c]) => Object.keys(id === 'mcu' ? MCU_KINDS : c.subs)).length);
   for (const r of rows) assert.ok(r.length === 6 && r.every((x) => x.trim() && !/undefined|null/.test(x)), r.join(' | '));
   const listed = rows.flatMap((r) => (r[2] === '—' ? [] : r[2].split('; '))).sort();
   assert.deepEqual(listed, [...BOARDS.filter((b) => !/ \+ /.test(b.name)), ...MCU_BOARDS].map((b) => b.name).sort());
@@ -29,6 +29,10 @@ test('#7899 the table: a row for each family and architecture, each board in one
   assert.deepEqual(row('iCE40')[4], 'the Silinx toolchain');
   assert.deepEqual(row('AVR (Arduino)').slice(3), ['C; C++', 'compiled by Silinx\'s avr-gcc; compiled by arduino-cli; assembled by Silinx\'s AVR assembler', 'by avrdude (arduino-cli upload)']);
   assert.equal(row('ESP32')[4], '—');
+  // (#9232: a chip with a row of its own, right after its architecture's, its boards in it and not in the architecture's)
+  assert.deepEqual(row('ESP32').slice(2, 4), ['ESP32 DevKitC; ESP32-S3-DevKitC-1', 'MicroPython']);
+  assert.deepEqual(row('ESP32-C3').slice(2, 5), ['ESP32-C3-DevKitM-1', 'MicroPython; C', 'compiled by Silinx\'s clang']);
+  assert.equal(rows.indexOf(row('ESP32-C3')), rows.indexOf(row('ESP32')) + 1);
 });
 
 test('#7899 the table: a board written into its SPI flash or by its DFU bootloader is never said to be over JTAG; every other FPGA board is', () => {
