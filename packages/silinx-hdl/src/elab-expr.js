@@ -16,6 +16,7 @@ import {
 } from './elaborate.js';
 import { bindBuiltin, bindCall, bindVlogCall, compareStrings, ownVector, positional, stringOf, svMethod } from './elab-call.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
+import { besideSigned, concatNode, mixedSign } from './elab-sign.js';
 export { BUILTIN_SUBPROGRAMS, TEXTIO_PROCS, aggregateParamType, bindTextio, boundFunction, checkCallNesting, pickOverload, positional } from './elab-call.js';
 
 const ARITH = new Set(['+', '-', '*', '/', '%', 'mod', 'rem', '**']);
@@ -224,8 +225,8 @@ function bindExpr0(E, e, expect, loc) {
       if (E.lang === 'verilog') parts = parts.map(p => strVec(E, p));
       if (parts.some(p => p.t.kind === 'str')) return { k: 'strcat', parts, t: STR };
       if (parts.length === 1 && E.lang === 'verilog') return { k: 'conv', a: parts[0], ext: false, t: vecT(parts[0].t.w) };
-      const w = parts.reduce((a, p) => a + p.t.w, 0);
-      return fold({ k: 'cat', parts, t: vecT(w) });
+      if (E.lang === 'vhdl') return concatNode(parts);
+      return fold({ k: 'cat', parts, t: vecT(parts.reduce((a, p) => a + p.t.w, 0)) });
     }
     case 'repl': {
       const count = bindExpr(E, e.count, null, loc);
@@ -497,10 +498,10 @@ export function sliceNode(E, base, leftE, rightE, loc, dir) {
   if (vdir && !(E.inFunction && !E.inTask) && [left, right].some(varBound)) {
     // (unless its width does not depend on them: a 1-bit `par(a * 1 + 0 downto a * 1)` with a at integer'low, #4487)
     const fw = fixedWidth(E, left, right, vdir);
-    if (fw == null) return { k: 'dslice', base, left, right, t: vecT(base.t.w), dir: vdir, dyn: true };
+    if (fw == null) return { k: 'dslice', base, left, right, t: vecT(base.t.w, base.t.s), dir: vdir, dyn: true };
     w = fw;
   }
-  return { k: 'dslice', base, left, right, t: vecT(w), ...(vdir ? { dir: vdir } : {}) };
+  return { k: 'dslice', base, left, right, t: vecT(w, E.lang === 'vhdl' && base.t.s), ...(vdir ? { dir: vdir } : {}) };   // (VHDL: its prefix's type, #9952)
 }
 
 // A slice of an array (`mem(0 to 3)` of an array of vectors, #11): the elements of a constant
@@ -534,10 +535,10 @@ function arraySliceNode(E, base, left, right, loc, dir) {
 // messages) compared with a vector is a vector literal; a concatenation of them, with vectors too, a vector (#9640).
 export function strAsLogic(n, other) {
   const cat = n.k === 'strcat' && other.t.kind === 'logic' && n.parts.filter(p => p.k !== 'str' || p.value).map(p => strAsLogic(p, other));
-  if (cat && cat.length && cat.every(p => p.t.kind === 'logic')) return fold({ k: 'cat', parts: cat, t: vecT(cat.reduce((w, p) => w + p.t.w, 0)) });
+  if (cat && cat.length && cat.every(p => p.t.kind === 'logic')) return fold({ k: 'cat', parts: cat, t: vecT(cat.reduce((w, p) => w + p.t.w, 0), other.t.s) });
   if (n.k !== 'str' || other.t.kind !== 'logic' || !/^[01uxzwlh-]+$/i.test(n.value)) return n;
-  const val = V.weak(V.fromBits(mapBits(n.value)), weakBits(n.value), dashBits(n.value));
-  return { k: 'c', val, t: vecT(val.w) };
+  const val = V.weak(V.fromBits(mapBits(n.value), !!other.t.s), weakBits(n.value), dashBits(n.value));
+  return { k: 'c', val, t: vecT(val.w, other.t.s) };
 }
 
 // A literal of std_logic characters where VHDL has a string ("X1", "10" beside or for one): bound again, as its text (#9637)
@@ -547,14 +548,6 @@ export const asText = (E, n, e, loc) => (E.lang === 'vhdl' && n.k === 'c' && n.t
 export function slvNum(E, n) {
   if (E.slvArith !== 'signed' || n.t.kind !== 'logic' || n.t.mark !== 'std_logic_vector' || n.t.s) return n;
   return fold({ k: 'conv', a: n, ext: true, t: { ...n.t, s: true } });
-}
-
-// std_logic_arith mixes unsigned and signed operands as signed: the unsigned one is extended
-// with a 0 sign bit (numeric_std does not allow the mix, so this never changes its results)
-function mixedSign(a, b) {
-  if (a.t.kind !== 'logic' || b.t.kind !== 'logic' || !!a.t.s === !!b.t.s) return [a, b];
-  const widen = n => fold({ k: 'conv', a: n, ext: false, t: vecT(n.t.w + 1, true) });
-  return a.t.s ? [a, widen(b)] : [widen(a), b];
 }
 
 function harmonizeVhdl(a, b) {
@@ -634,6 +627,7 @@ function bindBinary1(E, e, expect, loc, a) {
   if (E.lang === 'verilog' && (a.t.w === 0 || b.t.w === 0) && (a.t.kind === 'class' || a.t.kind === 'null' || b.t.kind === 'class' || b.t.kind === 'null' || a.t.kind === 'vif' || b.t.kind === 'vif')) return svClasses(ElabError, loc).compareHandles(o, a, b, loc);   // (#8804)
   if (E.lang === 'verilog') { a = strVec(E, a); b = strVec(E, b); }
   if (E.lang === 'vhdl' && (ARITH.has(o) || CMP.has(o))) { a = slvNum(E, a); b = slvNum(E, b); }
+  if (E.lang === 'vhdl' && (ARITH.has(o) || CMP.has(o) || BITWISE.has(o))) { a = besideSigned(a, b); b = besideSigned(b, a); }
   // REAL operands: floating point (time * real, real / real, comparisons...)
   const fp = a.t.kind === 'real' || b.t.kind === 'real';
   if (fp && CMP.has(o)) return { k: 'bin', o, a, b, t: E.lang === 'vhdl' ? BOOL : BIT, fp };

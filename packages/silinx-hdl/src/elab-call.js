@@ -10,6 +10,7 @@ import { SimError } from './interp.js';
 import * as V from './values.js';
 import { asText, bindExpr, bindTo, edgeOperand, hierResolve, lookupScoped, slvNum, strAsLogic } from './elab-expr.js';
 import { CALL_NESTING_MESSAGE, MAX_CALL_NESTING, MAX_VLOG_CALL_NESTING, callNestingMessage } from './util.js';
+import { besideSigned } from './elab-sign.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 
 // Calls nested in calls (#3508): the subprograms being bound, one inside another's body. A call past MAX_CALL_NESTING is
@@ -135,7 +136,7 @@ export function bindBuiltin(E, name, rawArgs, expect, loc) {
       return fold({ k: 'rfn', f: name, a: ra[0], b: ra[1], t: REAL });
     }
     case 'minimum': case 'maximum': {
-      const a = A(0), b = A(1);
+      const a = besideSigned(A(0), A(1)), b = besideSigned(A(1), a);
       const c = { k: 'bin', o: name === 'minimum' ? '<' : '>', a, b, t: BOOL };
       return fold({ k: 'cond', c, a, b, t: a.t });
     }

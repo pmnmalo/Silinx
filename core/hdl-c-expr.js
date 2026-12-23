@@ -31,7 +31,7 @@ export function mountExprs(G) {
       case 'bin': return CMP.has(n.o) || n.o === '&&' || n.o === '||' ? false : !!(n.es ?? n.t.s);
       case 'un': return n.o === '!' || REDUCE.has(n.o) ? false : !!(n.es ?? n.t.s);
       case 'cond': return n.vh ? !!n.t.s : !!(n.es ?? n.t.s);
-      case 'bit': case 'cat': case 'repl': case 'edge': case 'event': return false;
+      case 'bit': case 'edge': case 'event': return false;
       default: return !!n.t?.s;
     }
   };

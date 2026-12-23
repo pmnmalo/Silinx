@@ -135,7 +135,8 @@ export function evalE(n, ctx) {
       if (n.dir && nullSlice(n.dir, V.toNum(l), V.toNum(r))) return V.resize(V.mk(0, 0n, 0n), n.t.w);   // (VHDL null slice)
       const p1 = bitpos(n.base.t, V.toNum(l)), p2 = bitpos(n.base.t, V.toNum(r));
       const lo = Math.min(p1, p2), w = Math.abs(p1 - p2) + 1;
-      return n.dyn ? V.getBits(b, lo, w) : V.resize(V.getBits(b, lo, w), n.t.w);   // (dyn: its run-time width, #4358)
+      const bits = V.withSign(V.getBits(b, lo, w), !!n.t.s);
+      return n.dyn ? bits : V.resize(bits, n.t.w);   // (dyn: its run-time width, #4358)
     }
     case 'pslice': {
       const b = evalE(n.base, ctx), st = evalE(n.start, ctx);
@@ -147,10 +148,10 @@ export function evalE(n, ctx) {
     case 'un': return evalUn(n, ctx);
     case 'bin': return evalBin(n, ctx);
     case 'cond': return evalCond(n, ctx);
-    case 'cat': return V.concat(n.parts.map(p => V.resize(evalE(p, ctx), p.t.w)));
+    case 'cat': return V.withSign(V.concat(n.parts.map(p => V.resize(evalE(p, ctx), p.t.w))), !!n.t.s);   // (VHDL's, of a signed part: signed, #9952)
     case 'repl': {
       const c = evalE(n.count, ctx);
-      return V.repl(V.toNum(c), V.resize(evalE(n.a, ctx), n.a.t.w));
+      return V.withSign(V.repl(V.toNum(c), V.resize(evalE(n.a, ctx), n.a.t.w)), !!n.t.s);
     }
     case 'conv': { // resize/sign conversion; ext = signedness used for extension
       const a = evalE(n.a, ctx);

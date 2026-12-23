@@ -154,7 +154,8 @@ test('against nextpnr: the packer\'s fixtures (wide multiplexers, flip-flops of 
 // (#5841: lock 141 with penalty's table in registers and typed's arguments latched)
 // (#5698, the estimate of the carry chains: stopwatch 196 and lock 134 with their comparisons' chains kept as they were)
 // (#8042: lock 130 with its synchroniser a circuit, a 74175)
-const EXAMPLE_SLICES = { 'gates-fpga': 1, 'traffic-fpga': 66, 'blinky-fpga': 91, 'pong-fpga': 250, 'stopwatch-fpga': 194, 'clock-fpga': 220, 'vga-fpga': 123, 'isqrt-fpga': 65, 'uart-fpga': 112, 'micro80-fpga': 147, 'lock-fpga': 129, 'selftest-fpga': 83 };
+// (#9952: micro80 147 with its DAA's comparison with "1001" never true)
+const EXAMPLE_SLICES = { 'gates-fpga': 1, 'traffic-fpga': 66, 'blinky-fpga': 91, 'pong-fpga': 250, 'stopwatch-fpga': 194, 'clock-fpga': 220, 'vga-fpga': 123, 'isqrt-fpga': 65, 'uart-fpga': 112, 'micro80-fpga': 150, 'lock-fpga': 129, 'selftest-fpga': 83 };
 for (const names of [EXAMPLES.slice(0, 5), EXAMPLES.slice(5)]) {
   test(`against nextpnr: the examples ${names.join(', ')}`, { timeout: 900000 }, async () => {
     const { synthesizeOpen } = await import('../core/synth-front.js');
