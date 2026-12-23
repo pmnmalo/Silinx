@@ -30,7 +30,7 @@ export function plFunction(node, text) {
   // (its registers its whole interface: no argument on ports of its own, which the top would not wire)
   const map = gen.axi?.lite?.[0], own = gen.ports.filter((p) => !/^(ap_clk|ap_rst_n|interrupt|s_axi_control_\w+)$/.test(p.name)).map((p) => p.name);
   if (!map || own.length || map.regs.some((r) => !r.ret && r.dir !== 'in')) return fail(`${name}'s arguments and its return are all on s_axilite, with no other port (#pragma HLS INTERFACE s_axilite port=…)${own.length ? `: ${own.join(', ')}` : ''}`);
-  return { name, base: PL_FUNCTION_BASE, aw: map.aw, regs: map.regs, lang, file: `${name}_hls.${lang === 'vhdl' ? 'vhd' : 'v'}`, hdl: gen.hdl, sequential: !!gen.sequential, fclkHz };
+  return { name, base: PL_FUNCTION_BASE, aw: map.aw, regs: map.regs, lang, file: `${name}_hls.${lang === 'vhdl' ? 'vhd' : 'v'}`, hdl: gen.hdl, sequential: !!gen.sequential, fclkHz, report: gen.report };
 }
 
 const RUN = 'silinx_fn_run';

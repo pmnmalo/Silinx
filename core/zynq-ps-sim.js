@@ -142,11 +142,11 @@ export function psModel(ps, { pl = null, emio = null } = {}) {
 }
 
 /** The program `source` run on PS `ps` (a board's, nodePs(n)) up to `untilNs` of its time, or until it returns or stops. */
-export function runPs(source, { ps, file = 'main.c', untilNs = 1e6, pl = null, emio = null, maxSteps = 50_000_000 } = {}) {
+export function runPs(source, { ps, file = 'main.c', untilNs = 1e6, pl = null, emio = null, onCall = null, maxSteps = 50_000_000 } = {}) {
   const m = psModel(ps, { pl, emio });
   const until = untilNs * 1000;
   const clock = { every: 1000, fn: (steps) => { if (steps * m.cyclePs >= until) throw new Stop('its time'); } };
-  const r = simulateC(source, { file, program: true, mmio: m, clock, maxSteps });
+  const r = simulateC(source, { file, program: true, mmio: m, clock, onCall, maxSteps });
   const error = m.error ? { line: null, col: null, message: m.error.message } : r.error ?? (r.ok ? null : r.diagnostics.find((d) => d.severity === 'error') ?? null);
   return { ok: r.ok && !m.error, error, diagnostics: r.diagnostics, output: r.output, uart: { baud: m.baud(), bytes: m.uart.bytes }, gpio: m.gpio, emio: m.emio, pl: m.pl,
     steps: r.steps, time: Math.round(r.steps * m.cyclePs) };

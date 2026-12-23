@@ -15,7 +15,8 @@
 // integer cast to a pointer, *(volatile uint32_t *)0xE0001000, a memory-mapped register, each read and write of it
 // mmio.read(addr, bytes, steps) -> its value and mmio.write(addr, bytes, value, steps), value a BigInt, steps the run's so
 // far; clock: { every, fn(steps) } called every `every` steps. A hook that throws Stop ends the run (ok, stopped: its
-// message), a program that never returns.
+// message), a program that never returns. onCall: { name, began(args), done({ args, ret, steps }) }, each call of its
+// function `name` (#9246; integers by value), before and after its body, either of which may throw Stop.
 import { checkC } from './c-check.js';
 import { loadBlackboxes, withModels } from './c-blackbox.js';
 import { typeOf, promote } from './c-types.js';
@@ -33,7 +34,7 @@ class Return { constructor(value) { this.value = value; } }
 const BREAK = Symbol('break'), CONTINUE = Symbol('continue');
 
 // (files: the test bench's data files, { path: text }, read by fopen; its run's written files in the result's files, #1598)
-export function simulateC(source, { file = 'input.c', maxSteps = MAX_STEPS, entry = 'main', headers = null, top = null, files = null, blackboxes = null, directives = null, program = false, mmio = null, clock = null } = {}) {
+export function simulateC(source, { file = 'input.c', maxSteps = MAX_STEPS, entry = 'main', headers = null, top = null, files = null, blackboxes = null, directives = null, program = false, onCall = null, mmio = null, clock = null } = {}) {
   // (syn.blackbox: its C model, the C simulation's, #1903)
   const bbs = loadBlackboxes(blackboxes, headers);
   if (bbs.diagnostics.some((d) => d.severity === 'error')) return { ok: false, output: '', exitCode: null, calls: [], error: null, steps: 0, top: null, diagnostics: bbs.diagnostics };
@@ -49,6 +50,7 @@ export function simulateC(source, { file = 'input.c', maxSteps = MAX_STEPS, entr
   m.files = files || headers || {};
   m.mmio = program ? mmio : null;
   m.clock = clock;
+  m.onCall = onCall;
   const r = m.run(entry);
   return { ...r, top: checked.top, diagnostics: [...checked.diagnostics, ...[...m.warned.values()].map((d) => ({ ...d, file: d.file || file }))], files: Object.fromEntries(m.fs) };
 }
@@ -332,7 +334,11 @@ class Machine {
       });
     }
     const s0 = this.steps;
+    // (a program's function watched, #9246: its integer arguments as it takes them, then its result and its steps)
+    const watch = this.onCall?.name === name ? this.onCall : null, took = watch && fn.params.map((pa, k) => this.as(args[k], typeOf(pa.type), e));
+    watch?.began?.(took);
     const r = this.invoke(fn, args, e);
+    watch?.done({ args: took, ret: r?.v ?? null, steps: this.steps - s0 });
     // (the top's tasks run with it: what they read and write in its call, #1721)
     if (isTop) this.runTasks();
     if (rec) {

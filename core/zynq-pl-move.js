@@ -117,10 +117,30 @@ async function toPs(P, name, ctx, fn, file) {
 /** The function `fn` of the project `name`'s Zynq device `device` moved `to` 'pl' or 'ps' (`file`: the program's C file it is
  *  in, else found): what was written, said; an Error, before anything is written, when it cannot be. */
 export async function moveFunction(P, name, { fn, to, device = null, file = null }) {
+  const ctx = await zynqContext(P, name, { device, file, fn });
+  const r = await (to === 'pl' ? toPl : toPs)(P, name, ctx, fn, file);
+  return { device: ctx.node.id, function: fn, to, ...r };
+}
+
+/** The Zynq device of the project `name` a command on its program's function `fn` is for: { m: the bench, part, node, files,
+ *  read }; an Error when there is none, or several and none said. */
+export async function zynqContext(P, name, { device = null, file = null, fn }) {
   const files = await P.fileTree(name);
-  if (!files.includes(BENCH_PATH)) throw new Error(`the project has no bench (${BENCH_PATH}): no device whose program's function to move`);
+  if (!files.includes(BENCH_PATH)) throw new Error(`the project has no bench (${BENCH_PATH}): no device with a PS program`);
   const pj = await P.readProject(name), read = (f) => P.readFile(name, f), m = normalizeCircuit(JSON.parse(await read(BENCH_PATH)));
-  const { part, node } = deviceOf(zynqDevices(pj, m), { device, file, fn });
-  const r = await (to === 'pl' ? toPl : toPs)(P, name, { m, part, node, files, read }, fn, file);
-  return { device: node.id, function: fn, to, ...r };
+  return { ...deviceOf(zynqDevices(pj, m), { device, file, fn }), m, files, read };
+}
+
+/** The function `fn` of the device's program as both sides have it, wherever it is now (nothing written): { path,
+ *  place, source, program: the program with it in the PS, hls: its HLS source, node: the device with it in the PL }. */
+export async function bothSides(ctx, fn, file) {
+  const { node, files, read } = ctx;
+  let prog, place = 'pl';
+  try { prog = await programWith(node, files, read, fn, 'pl', file); } catch { prog = await programWith(node, files, read, fn, place = 'ps', file); }
+  const own = psFnName(node.psFn) === fn, source = own ? node.psFn : `${node.id}/${fn}.c`;
+  if (place === 'pl' && !files.includes(source)) throw new Error(`${node.id}: no HLS source ${source} in the project: ${fn}'s C is there, not in ${prog.path}`);
+  const hls = place === 'pl' ? await read(source) : null;
+  const r = place === 'pl' ? moveToPs(prog.text, hls, fn, { file: prog.path }) : moveToPl(prog.text, fn, { file: prog.path });
+  if (r.errors.length) throw thrown(r.errors, prog.path);
+  return { path: prog.path, place, source, program: place === 'pl' ? r.program : prog.text, hls: hls ?? r.hls, node: { ...node, psFn: source } };
 }
