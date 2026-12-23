@@ -7,7 +7,6 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { realOf, nativeRealOf, hiddenName, within, readWithin, createWithin } from './paths.js';
-import { topNameError } from './ident.js';
 import { foldName } from '../core/fold-name.js';
 import { listedDamaged, listedProject, onceListed, readBytes, readText, sourcesOf, spelledPath } from '../core/project-read.js';
 import { deleteIn, newNameRefusal, renameIn } from '../core/project-move.js';
@@ -337,8 +336,6 @@ async function benchCircuits(dir, bench) {
 async function writeProjectUnlocked(name, pj, { kept: versionKept = false } = {}) {
   const dir = projectDir(name);
   const bench = await benchText(dir);
-  const badTop = topNameError(pj);
-  if (badTop) throw new HttpError(400, badTop);
   const clean = JSON.parse(projectJsonText(name, pj));   // (core/project-defaults.js, as the browser edition's, #4766)
   const ct = await cloneTrust(dir);
   if (ct) { delete clean.trusted; delete clean.madeBy; }   // (a clone's: in .git, #3195)

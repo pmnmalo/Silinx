@@ -13,6 +13,17 @@ export const isName = s => NAME_RE.test(s);
 export const IDENT_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
 export const isIdent = s => IDENT_RE.test(s);
 
+/** The error of a project description whose `top` or `simTop` is not an identifier (an empty one is "no top yet": fine), or
+ *  null. `held`: a description whose own such name is let be (the browser edition's project of before, #9761). */
+export function topNameError(pj, held = null) {
+  for (const key of ['top', 'simTop']) {
+    const v = pj?.[key];
+    if (v == null || v === '' || (held && v === held[key])) continue;
+    if (typeof v !== 'string' || !isIdent(v)) return `invalid ${key === 'top' ? 'top' : 'simulation top'} module name '${v}' (a letter or _, then letters, digits and _)`;
+  }
+  return null;
+}
+
 /** A new source's file name (its base, before the extension): a letter, then letters, digits, _ and -. */
 export const FILE_RE = /^[A-Za-z][A-Za-z0-9_-]*$/;
 

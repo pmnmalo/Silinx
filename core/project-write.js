@@ -21,6 +21,7 @@
 //   writeBench(text), writeJson(json)   the bench and silinx.json written; the bench again as it was, silinx.json not written
 // A step that fails has the ones before it taken back, and the error says so (core/take-back.js, #9761).
 import { normalizePath } from './import-gate.js';
+import { topNameError } from './ident.js';
 import { BENCH_PATH } from './bench-doc.js';
 import { changedMeanwhile, textTag } from './text-tag.js';
 import { downgradeRefusal, migratingWrite, newerProjectRefusal } from './doc-format.js';
@@ -100,10 +101,12 @@ export function savedOver(pj, cur) {
 /** The description of the project `name` written: `json`, in today's form, over `was` (as stored, null: none; `asStored`:
  *  with the fields a reading drops), `next` what is compared with it. `bench`: its bench's text; `devices`:
  *  its bench's devices as the project was read (its ON_BENCH), only asked, never written (#7892); `kept`: its version kept
- *  already (core/project-open.js's format 6, #7925). Returns { bench }: the bench's text when it was written too; null when
+ *  already (core/project-open.js's format 6, #7925); `held`: a description whose top that is no identifier is let be. Returns { bench }: the bench's text when it was written too; null when
  *  nothing was: an older project of which nothing but its version's form changed keeps its text (#5907; but format 6's step
  *  on its opening writes it in today's form, else it ran again at each opening). */
-export async function writeDescription(at, name, json, { was, asStored = was, next = json, bench = null, devices = null, kept = false }) {
+export async function writeDescription(at, name, json, { was, asStored = was, next = json, bench = null, devices = null, kept = false, held = null }) {
+  const badTop = topNameError(json, held);   // (it names the build's files, #1431)
+  if (badTop) at.fail(400, badTop);
   const refused = writeRefusal(name, was);
   if (refused) at.fail(409, refused);
   if (olderProject(was) && !kept) {

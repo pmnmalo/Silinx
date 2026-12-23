@@ -448,7 +448,8 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
   // silinx.json read through its migrations (#5907: in memory) and written in this Silinx's version, a version of the
   // project kept before its first save in it (beforeMigrate, as a document's, #5906)
   // (a single device's settings on its bench part, #7191: read into the project as the local server's)
-  const loaded = async (name, opts) => { const p = await S().load(name, opts); return p && plain(p.json) ? { ...p, json: withBenchOf(await deviceSettings(), migrateProject(p.json), p.files) } : p; };
+  const asRead = async p => (p && plain(p.json) ? { ...p, json: withBenchOf(await deviceSettings(), migrateProject(p.json), p.files) } : p);
+  const loaded = async (name, opts) => asRead(await S().load(name, opts));
   // (a project of a newer Silinx version: read-only, nothing of it written, as the local server's, #7190; build/'s files, a
   // run's outputs, apart)
   const writable = (name, p, path = null) => {
@@ -466,13 +467,16 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
     const was = await S().load(name).catch(() => null);
     // (core/project-write.js, as the local server's)
     const over = was?.files?.[BENCH_PATH] ?? null;
+    // (a top that is no identifier, of a project of before, is no reason to refuse its other changes: as it is read, a single
+    // device's in its bench's part)
+    const held = (await asRead(was))?.json ?? null;
     let there = over;   // (the bench's text now: written, and again as it was when silinx.json is not, #9761)
     return writeDescription({
       fail: refusal,
       keepVersion: json_ => beforeMigrate && Promise.resolve().then(() => beforeMigrate(name, { json: json_ })).catch(() => {}),
       writeBench: async text => { await S().writeFile(name, BENCH_PATH, text, { over: there }); there = text; if (text !== over) rewrote?.(over, text); },
       writeJson: j => S().saveJson(name, j),
-    }, name, migrateProject(json), { was: was?.json ?? null, next: json, bench: over, kept });
+    }, name, migrateProject(json), { was: was?.json ?? null, next: json, bench: over, kept, held });
   };
   // a new project written whole (New Project, an import), as the local server writes one: a single device's settings on its
   // bench's part (#7191)
