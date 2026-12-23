@@ -599,6 +599,13 @@ constrains (12 MHz, or its `--freq`) is never taken as asked: such a clock has "
 constrained clock the verdict is "no clock constraint", not "all constraints met". On the 7-series a `create_clock` on a name that
 is no port of the design is a warning of Place & Route.
 
+**The clocks of the Spartans' timing** (#9892, `src/fpga/timing-clocks.js`): a clock that is another one through LUTs that only
+invert or pass it (on a global buffer of its own or not) is that clock, at its other edge when inverted: the paths between the two
+are timed, half a period when their edges differ, the delay of its way there as clock skew; the report says how many clock pins
+it has and the largest skew. Clocks not from one port with a PERIOD constraint, and a gated clock, are not timed against each
+other: the timing step names each such pair (`Not timed: …`, information, no warning), and then says that the constraints were met
+on the paths timed, never "All constraints were met.".
+
 And around the flow, one issue each: the boards and examples (#2297), the primitives' simulation models
 (#2299), the reports (#2300). In the interface: the device profile (#2310), the tool descriptor (#2311), personalities (#2312).
 

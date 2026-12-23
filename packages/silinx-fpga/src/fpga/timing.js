@@ -23,10 +23,11 @@
 // recompute the criticalities of the connections as the routing changes.
 import { clockSources } from './timing-checks.js';
 import { instArcs } from './timing-arcs.js';
+import { derivedClocks, derivedSkew } from './timing-clocks.js';
 export { instArcs } from './timing-arcs.js';
 export {
   checkCross, checkOffsets, checkPeriods, checkSwitching, clockPort, clockRequirement, clockSources, parseOffsets,
-  switchingLine, timingReport,
+  switchingLine, timingReport, untimedClocks,
 } from './timing-checks.js';
 
 // ------------------------------------------------------------------ the model (ns, XC3S250E -4)
@@ -446,7 +447,9 @@ const edgeAt = (inst, clockPin) => {
  * the clock's two edges (a rising-edge flip-flop into a falling-edge one, CLKINV = CLK_B, or back)
  * has half a period: it limits the period to twice its delay, as trce counts it (#442; the clock's
  * `half`: its critical path is one). analyze's clockAt (Map inst -> ns, optional) adds the clock's skew: its
- * arrival at a path's start, less its arrival at the path's end. The family's arcs (arcs(inst, model), instArcs's
+ * arrival at a path's start, less its arrival at the path's end (its .pin, Map 'inst\0clock pin' -> ns, first: an IOB's
+ * registers may have two clocks). A clock that is another one through a LUT, inverted there, is that clock at its other
+ * edge (#9892: derived, derivedClocks's Map; its delay the skew). The family's arcs (arcs(inst, model), instArcs's
  * shape) and clock pins (clockPin) are the Spartan-3E's unless given (the Spartan-6's, fpga/s6/timing.js, #732).
  */
 export function timingGraph(design, model = SPEED_4, { arcs = instArcs, clockPin = CLOCK_PIN } = {}) {
@@ -458,6 +461,8 @@ export function timingGraph(design, model = SPEED_4, { arcs = instArcs, clockPin
   // (a block RAM's CLKA / CLKB: its clock too)
   const clockAt = new Map();   // 'inst\0clock pin' -> its clock net
   for (const n of design.nets) for (const p of n.inpins) if (clockPin.test(p.pin)) { clockOf.set(p.inst, n.name); clockAt.set(`${p.inst}\u0000${p.pin}`, n.name); }
+  const derived = derivedClocks(design, clockPin);
+  const own = (net, edge) => { const d = derived.get(net); return d ? [d.clock, edge ^ d.invert] : [net, edge]; };
   // edges: from pin, to pin, delay, connection (-1: an arc through an instance)
   const eFrom = [], eTo = [], eDelay = [], eConn = [];
   const conns = [], connIndex = new Map();
@@ -484,7 +489,7 @@ export function timingGraph(design, model = SPEED_4, { arcs = instArcs, clockPin
     if (!clk) continue;
     const edge = fallingEdge(inst);
     // (an IOB's register pins: their own clock pin's net and edge)
-    const at = p => { const cp = ioClockPin(p); return cp ? [clockAt.get(`${inst.name}\u0000${cp}`) || clk, edgeAt(inst, cp)] : [clk, edge]; };
+    const at = p => { const cp = ioClockPin(p); return cp ? own(clockAt.get(`${inst.name}\u0000${cp}`) || clk, edgeAt(inst, cp)) : own(clk, edge); };
     for (const [o, d] of a.clkToOut) starts.push([pid(inst.name, o), d, ...at(o)]);
     for (const [i, d, h] of a.setup) ends.push([pid(inst.name, i), d, ...at(i), h ?? 0]);
   }
@@ -499,10 +504,15 @@ export function timingGraph(design, model = SPEED_4, { arcs = instArcs, clockPin
   for (let p = 0; p < P; p++) if (!indeg[p]) order.push(p);
   for (let j = 0; j < order.length; j++) for (let x = outStart[order[j]]; x < outStart[order[j] + 1]; x++) { const q = eTo[outEdge[x]]; if (--indeg[q] === 0) order.push(q); }
   const clocks = [...new Set(starts.map(s => s[2]))].sort();
+  // a pin's instance's value in a map of clock arrivals (an IOB register's: its own clock pin's)
+  const clockValue = (m, p) => {
+    const { inst, pin } = pinName[p], cp = m?.pin && ioClockPin(pin);
+    return (cp ? m.pin.get(`${inst}\u0000${cp}`) : undefined) ?? m?.get(inst) ?? 0;
+  };
 
   function analyze(connDelay, clockAt = null) {
     // (clockAt: the clock's arrival at each instance, its skew in the paths: later at a start, earlier at an end)
-    const at = p => clockAt?.get(pinName[p].inst) ?? 0;
+    const at = p => clockValue(clockAt, p);
     const delay = Float64Array.from(eDelay);
     for (let e = 0; e < E; e++) if (eConn[e] >= 0) delay[e] = connDelay[eConn[e]];
     const req = new Float64Array(P), prevE = new Int32Array(P);
@@ -673,7 +683,7 @@ export function timingGraph(design, model = SPEED_4, { arcs = instArcs, clockPin
       for (const [o, d2] of padOuts) if (Number.isFinite(arr[o])) out.outputs.push({ pad: pinName[o].inst, clock: clk, delay: arr[o] + d2, path: trace(o, 'pad', d2, 'clock-to-out') });
       // hold: the shortest path, per launching edge, into the flip-flops of that edge
       // (#2224: a clock's detour through general routing, clockArr.skew, later at the launch and at the capture)
-      const sk = p => clockArr.skew?.get(pinName[p].inst) ?? 0;
+      const sk = p => clockValue(clockArr.skew, p);
       let w = null;
       for (const launch of [0, 1]) {
         const seeds = starts.filter(([, , c, ed]) => c === clk && ed === launch);
@@ -689,7 +699,41 @@ export function timingGraph(design, model = SPEED_4, { arcs = instArcs, clockPin
     }
     return out;
   }
-  return { conns, connIndex, pins: pinName, analyze, pads };
+  return { conns, connIndex, pins: pinName, derived, analyze, pads };
+}
+
+/**
+ * The derived clocks (#9892: another clock through a LUT) in a design's clock arrivals (clockArrivals'): the skew of their
+ * loads after their clock's (derivedSkew's, returned), and their arrival from the pad, the clock's own with it.
+ */
+function addDerivedClocks(arr, design, device, tg, model) {
+  const inst = new Map(design.insts.map(i => [i.name, i])), trees = new Map();
+  const node = p => { const i = inst.get(p.inst); return i?.placed ? device.sitePinNode(i.site, p.pin) : -1; };
+  const route = (n, load) => {
+    const s = node(n.outpins[0]), k = node(load);
+    if (!trees.has(n)) trees.set(n, n.pips.length && s >= 0 ? netTree(n.pips, [s], device) : null);
+    return { s, k, tree: trees.get(n), path: trees.get(n) && k >= 0 ? treePath(trees.get(n), k) : null };
+  };
+  const { minScale: sc, Tgclk } = model.clock;
+  const d = derivedSkew(design, tg.derived, CLOCK_PIN, {
+    wire: (n, load) => { const { s, k, tree, path } = route(n, load); return path ? pathDelay(path, tree, device, model) : s >= 0 && k >= 0 ? distanceDelay(s, k, device, model) : 0; },
+    lut: (name, from, to) => instArcs(inst.get(name), model).comb.find(a => a[0] === from && a[1] === to)?.[2] ?? 0,
+    // (the buffer and its global line: a pad's clock less its input buffer; the wire between the two is counted in it)
+    buffer: Tgclk - model.pad.Tiopi,
+    line: (n, load) => { const { tree, path } = route(n, load); return (path && clockDetour(path, tree, device, model)) || 0; },
+  });
+  const loads = net => design.nets.find(n => n.name === net).inpins.filter(p => CLOCK_PIN.test(p.pin));
+  for (const c of d.clocks) {
+    const of = loads(c.clock).find(p => arr.has(p.inst))?.inst, off = arr.skew.get(of) ?? 0;
+    for (const p of loads(c.net)) {
+      const s = d.pin.get(`${p.inst}\u0000${p.pin}`);
+      if (d.inst.has(p.inst)) arr.skew.set(p.inst, s);
+      if (of === undefined || arr.has(p.inst)) continue;
+      arr.set(p.inst, arr.get(of) - off + s); arr.early.set(p.inst, arr.early.get(of) - sc * off + sc * s); arr.hold.set(p.inst, arr.hold.get(of) - off + s);
+    }
+  }
+  if (d.pin.size) arr.skew.pin = d.pin;
+  return d.clocks;
 }
 
 /**
@@ -840,10 +884,12 @@ export function analyzeTiming(design, device, opts = {}) {
   const connDelay = routedDelays(design, device, tg, model);
   // (opts.clocks: the UCF's PERIOD constraints, parseUcf().clocks: a DCM output's phase in its clock's arrival, #601)
   const arr = clockArrivals(design, device, model, opts.clocks || []);
+  const derived = addDerivedClocks(arr, design, device, tg, model);
   // the skew of a global clock's loads reached through general routing (#2224; none on the global lines)
   const r = tg.analyze(connDelay, arr.skew);
   r.conns = tg.conns.map((c, i) => ({ net: c.net, from: `${c.fromPin.inst}.${c.fromPin.pin}`, to: `${c.toPin.inst}.${c.toPin.pin}`, delay: connDelay[i], slack: r.slack[i], crit: r.crit[i] }));
   r.detours = arr.detours;
+  r.derived = derived;
   // the pads' paths and the hold check (#26), apart from the period
   r.pads = tg.pads(connDelay, arr);
   return r;
