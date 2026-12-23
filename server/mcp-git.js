@@ -190,6 +190,23 @@ const GIT_ACTIONS = [
     },
   },
   {
+    name: 'git_pull_request', title: 'Hand a project in as a pull request',
+    description: 'Without title: the project\'s pull request (its branch to the repository it was forked from; no fork: to its default branch) and what is missing to submit it. With title: submits it, as File ▸ Git ▸ Submit as Pull Request… does, everything committed and pushed first; only to one of mcp.remotes; one open already is not made twice (a push updates it). Everyone who can read that repository reads it.',
+    inputSchema: { type: 'object', properties: { project: PROJECT, title: STR('Its title, one line: submits it. None: its state.'), body: STR('Its message (optional).') }, required: ['project'], additionalProperties: false },
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+    async run({ project, title, body }) {
+      await readProject(project);
+      if (title === undefined && body !== undefined) throw toolError('give a title too: the pull request is submitted with both');
+      const { gitPullState, gitSubmitPull } = await import('./git-pulls.js');
+      const { pullStateText, submitText } = await import('../core/github-pulls.js');
+      const untrusted = 'the repositories\' and the branches\' names, and the pull request\'s title';
+      if (title === undefined) { const p = await run(() => gitPullState(project)); return { text: pullStateText(p), data: p, untrusted }; }
+      const allow = base => { if (!inRemotes(base)) throw toolError(`${base} is not among the repositories the user lets the MCP server send to (mcp.remotes in config.json: "owner/repo" or "owner/*"); the user submits it in the interface (File ▸ Git ▸ Submit as Pull Request…)`); };
+      const r = await run(() => gitSubmitPull(project, { title, body, allow }));
+      return { text: submitText(r), data: r, untrusted };
+    },
+  },
+  {
     name: 'git_diff', title: 'What changed in a file',
     description: 'A file of the project between two versions, as the history\'s Compare shows it: a drawing by its objects (added, removed, moved, changed: each by its id), any other file as a unified diff; a file renamed between two commits against what it was. With to and no path: the files that differ between the two commits.',
     inputSchema: { type: 'object', properties: { project: PROJECT, path: STR('A file of the project, e.g. src/ctl.fsm.json (none: the files that differ between from and to).'), from: STR('A commit\'s hash (default: the last commit).'), to: STR('A commit\'s hash, older or newer than from (default: the project now).') }, required: ['project'], additionalProperties: false },
@@ -265,9 +282,9 @@ const toolErrorOf = m => { throw toolError(m); };
 const ACTION = Object.fromEntries(GIT_ACTIONS.map(t => [t.name.slice(4), t]));
 export const GIT_TOOLS = [actionTool({
   name: 'git', title: 'A project in a GitHub repository (File ▸ Git)',
-  description: 'A project in a GitHub repository, as File ▸ Git does; git\'s own credentials. action: repositories (the user\'s, to clone; query), clone (url as a project of the workspace, untrusted; if_exists), init (remote: one of mcp.remotes), status (the changes, the branch, commits ahead or behind), commit (message), push, pull (a merge: drawings by their objects, text by lines; a conflict named: pull again with resolve), log (commits; commit and path: a file as it was), diff (path from a commit to another; no path: which files differ), checks (GitHub\'s on the last push), branch (none: listed; branch: made), switch (branch), merge (branch merged in; resolve). Files brought in pass the import gate.',
+  description: 'A project in a GitHub repository, as File ▸ Git does; git\'s own credentials. action: repositories (the user\'s; query), clone (url as an untrusted project; if_exists), init (remote: one of mcp.remotes), status, commit (message), push, pull (drawings merged by their objects, text by lines; a conflict: pull again with resolve), log (commit and path: a file as it was), diff (path from a commit to another; no path: which files differ), checks (GitHub\'s on the last push), pull_request (handed in to the repository it was forked from: title, body; no title: its state), branch (none: listed; branch: made), switch (branch), merge (branch; resolve). Files brought in pass the import gate.',
   actions: { repositories: ACTION.repositories, clone: ACTION.clone, init: ACTION.init, status: ACTION.status, commit: ACTION.commit, push: ACTION.push, pull: ACTION.pull,
-    log: ACTION.log, diff: ACTION.diff, checks: ACTION.checks, branch: ACTION.branch, switch: ACTION.switch, merge: ACTION.merge },
+    log: ACTION.log, diff: ACTION.diff, checks: ACTION.checks, pull_request: ACTION.pull_request, branch: ACTION.branch, switch: ACTION.switch, merge: ACTION.merge },
   properties: {
     path: STR('A file of the project, e.g. src/top.vhd: log\'s text in commit, diff\'s file.'),
     branch: STR('branch: the new branch (none: listed); switch: the branch to switch to; merge: the branch to merge in.'),

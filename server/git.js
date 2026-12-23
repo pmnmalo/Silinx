@@ -348,8 +348,9 @@ export async function gitChecks(name) {
   const remote = await origin(repo.dir);
   const up = await git(['rev-parse', '--verify', '--quiet', '@{upstream}'], { cwd: repo.dir });
   if (up.code || !up.stdout.trim()) throw new GitError('nothing pushed to GitHub yet: the branch has no upstream', 'Push first: GitHub then runs the repository\'s workflows on the commit.', 409);
-  const [{ apiClient }, { commitChecks }] = await Promise.all([import('./git-github.js'), import('../core/github-checks.js')]);
-  return { project: name, remote: `${remote.owner}/${remote.repo}`, ...await commitChecks(apiClient(), { owner: remote.owner, repo: remote.repo, ref: up.stdout.trim() }) };
+  const branch = (await git(['rev-parse', '--abbrev-ref', '@{upstream}'], { cwd: repo.dir })).stdout.trim().replace(/^origin\//, '');
+  const [{ apiClient }, { pullChecks }] = await Promise.all([import('./git-github.js'), import('../core/github-pulls.js')]);
+  return { project: name, remote: `${remote.owner}/${remote.repo}`, ...await pullChecks(apiClient(), { owner: remote.owner, repo: remote.repo, branch, ref: up.stdout.trim() }) };
 }
 
 /** Pull GitHub's commits into the project (a merge, never a rebase): { branch, files, upToDate, resolved, merged }.

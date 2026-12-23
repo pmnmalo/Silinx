@@ -85,10 +85,9 @@ export function browserGit({ store, ops, prefix = 'silinx.' }) {
     get: async name => { try { return JSON.parse(get(metaKey(name))); } catch { return null; } },
     set: async (name, m) => put(metaKey(name), m ? JSON.stringify(m) : null),
   };
-  const backend = () => {
-    const s = githubSettings();
-    return restGit({ client: githubClient({ fetch: (...a) => globalThis.fetch(...a), token, api: s.api }), projects, meta });
-  };
+  const client = () => githubClient({ fetch: (...a) => globalThis.fetch(...a), token, api: githubSettings().api });
+  const backend = () => restGit({ client: client(), projects, meta });
+  const pulls = () => import('../../core/github-pulls.js');
 
   return {
     gitEnabled: async () => ({ enabled: true, backend: 'github-api', signedIn: !!token() }),
@@ -118,6 +117,9 @@ export function browserGit({ store, ops, prefix = 'silinx.' }) {
     gitPull: (name, opts = {}) => backend().pull(name, opts),
     gitLog: (name, limit = 100) => backend().log(name, { limit }),
     gitChecks: name => backend().checks(name),
+    // handed in as a pull request (#9241): its state; submitted
+    gitPullRequest: async name => (await pulls()).pullState(client(), await backend().status(name)),
+    gitSubmitPull: async (name, o) => (await pulls()).submitPull(client(), await backend().status(name), o),
     gitShow: (name, commit, path) => backend().show(name, commit, path),
     gitBetween: (name, from, to) => backend().between(name, from, to),   // (#9240)
     gitBranches: name => backend().branches(name),   // (#4213)

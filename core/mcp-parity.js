@@ -49,6 +49,7 @@ export const MENU_PARITY = {
   'File > Pull from GitHub': ['git pull'],
   'File > History…': ['git log', 'git diff'],
   'File > GitHub Checks': ['git checks'],
+  'File > Submit as Pull Request…': ['git pull_request'],
   'File > New Branch…': ['git branch'],
   'File > Switch Branch…': ['git switch'],
   'File > Merge Branch…': ['git merge'],

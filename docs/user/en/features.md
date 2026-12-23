@@ -633,6 +633,11 @@ a project with no repository, Store Project in a GitHub Repository… and Open f
 - **A drawing changed on both sides** (a circuit too) is merged by its objects on Pull, never as text, and its HDL
   made again; two objects both sides added are both kept, even under one id; for an object both sides changed, Pull
   asks whose version it keeps (Mine or Theirs), and checks the result as Check Drawing does.
+- **Submit as Pull Request…** hands the project in to the repository it was forked from (a teacher's), its title and message
+  asked, once everything is committed and pushed. A branch has one pull request open: a push updates it. In a repository
+  that is no fork, a branch is submitted to the default branch. Everyone who can read that repository can read the pull
+  request, and the dialog says so. Where the sign-in cannot make it, the console gives GitHub's own page, filled in.
+  Silinx never merges, closes or edits a pull request ([a class by pull request](classroom.md#5-without-github-classroom-by-pull-request)).
 - **Store Project in a GitHub Repository…** makes a repository of a project, with a `.gitignore` that leaves `build/` and the tools'
   outputs out.
 

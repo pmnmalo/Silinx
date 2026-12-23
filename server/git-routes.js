@@ -54,6 +54,9 @@ export function registerGitRoutes(api) {
   api.post('/projects/:p/git/switch', route(req => B().gitSwitch(req.params.p, body(req).branch)));
   api.post('/projects/:p/git/merge', route(async req => B().gitMerge(req.params.p, body(req).branch, { resolve: (await import('../core/git-resolve.js')).checkChoices(body(req).resolve) })));
   api.get('/projects/:p/git/checks', route(req => B().gitChecks(req.params.p)));   // (#3194)
+  // (handed in as a pull request, #9241: its state; submitted)
+  api.get('/projects/:p/git/pull-request', route(async req => (await import('./git-pulls.js')).gitPullState(req.params.p)));
+  api.post('/projects/:p/git/pull-request', route(async req => (await import('./git-pulls.js')).gitSubmitPull(req.params.p, { title: body(req).title, body: body(req).body })));
   api.get('/projects/:p/git/log', route(req => B().gitLog(req.params.p, { limit: req.query.limit })));
   api.get('/projects/:p/git/show', route(req => B().gitShow(req.params.p, req.query.commit, req.query.path)));
   api.get('/projects/:p/git/between', route(req => B().gitBetween(req.params.p, req.query.from, req.query.to)));   // (#9240)

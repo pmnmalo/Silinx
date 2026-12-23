@@ -108,6 +108,8 @@ right-click menu in the Design pane, under Git):
 - **Changes…** lists the files changed since the last commit (the Design pane marks them too), **History…** the
   commits, a file opened as it was in one; **Compare** shows a drawing's two versions side by side: a commit's and the
   one before, or, with two commits ticked, any two.
+- **Submit as Pull Request…** hands your fork of a teacher's repository in to it, as a pull request
+  ([by pull request](classroom.md#5-without-github-classroom-by-pull-request)).
 - The last push's **GitHub Checks**: what GitHub's workflows said of it, a Classroom test's verdict among them.
 
 When the project's git status cannot be read, Silinx reads it again by itself, and the Git commands are disabled until

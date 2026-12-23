@@ -58,6 +58,29 @@ export function fakeGitHub({ clientId = 'Iv1.fake-client-id', tokens = ['gho_fak
     repos.set(full, { private: priv, description, branch, blobs: new Map(), trees: new Map(), commits: new Map(), refs: new Map(), writers: new Set(writers) });
     if (files) commitFiles(full, files, { message: 'Initial commit' });
   }
+  /** `full`: a fork of `parent` (#9241), its commits and branches the parent's then; seen: false, its parent not seen by the user. */
+  function fork(parent, full, { writers = [user], seen = true } = {}) {
+    const p = repos.get(parent);
+    repos.set(full, { private: p.private, description: null, branch: p.branch, blobs: new Map(p.blobs), trees: new Map(p.trees), commits: new Map(p.commits), refs: new Map(p.refs), writers: new Set(writers), parent, seen });
+  }
+  // a pull request as GitHub's API answers it
+  const pullJson = (full, p) => ({ number: p.number, state: p.state, title: p.title, body: p.body, html_url: `https://github.com/${full}/pull/${p.number}`,
+    head: { ref: p.head.branch, sha: repos.get(p.head.full).refs.get(p.head.branch), repo: { full_name: p.head.full } }, base: { ref: p.base, repo: { full_name: full } } });
+  // (#9241) POST /pulls: head 'branch' or 'owner:branch' (head_repo: which of the owner's), as a user who can read `full` and
+  // write to the head's repository
+  function makePull(full, r, body) {
+    if (fine) return FINE_REFUSED();
+    const [, owner, branch] = /^(?:([^:]+):)?(.+)$/.exec(body.head || '') || [], own = owner || full.split('/')[0];
+    const from = [...repos].find(([n, x]) => n.split('/')[0] === own && (body.head_repo ? n === `${own}/${body.head_repo}` : n === full || x.parent === full) && x.refs.has(branch));
+    if (!from || !r.refs.has(body.base)) return json(422, { message: 'Validation Failed', errors: [{ resource: 'PullRequest', field: from ? 'base' : 'head', code: 'invalid' }] });
+    if (!from[1].writers.has(user)) return json(403, { message: 'Resource not accessible by integration' });
+    r.pulls ||= [];
+    if (r.pulls.some(p => p.state === 'open' && p.head.full === from[0] && p.head.branch === branch)) return json(422, { message: 'Validation Failed', errors: [{ message: `A pull request already exists for ${own}:${branch}.` }] });
+    if (ancestors(r, r.refs.get(body.base)).has(from[1].refs.get(branch))) return json(422, { message: 'Validation Failed', errors: [{ message: `No commits between ${full.split('/')[0]}:${body.base} and ${own}:${branch}` }] });
+    const p = { number: r.pulls.length + 1, state: 'open', title: body.title, body: body.body, head: { full: from[0], branch }, base: body.base };
+    r.pulls.push(p);
+    return json(201, pullJson(full, p));
+  }
   const filesAt = (full, ref) => {
     const r = repos.get(full);
     const c = r.commits.get(r.refs.get(ref) || ref);
@@ -105,10 +128,16 @@ export function fakeGitHub({ clientId = 'Iv1.fake-client-id', tokens = ['gho_fak
     if (!r || (r.private && !signed)) return nope();
     const write = method !== 'GET';
     if (write && !signed) return json(401, { message: 'Requires authentication' });
+    if (rest === '/pulls' && method === 'POST') return makePull(full, r, body);
+    if (rest === '/pulls' && method === 'GET') {
+      const h = url.searchParams.get('head'), state = url.searchParams.get('state') || 'open';
+      return json(200, (r.pulls || []).filter(p => (state === 'all' || p.state === state) && (!h || h === `${p.head.full.split('/')[0]}:${p.head.branch}`)).map(p => pullJson(full, p)));
+    }
     if (write && !r.writers.has(user)) return json(403, { message: 'Resource not accessible by integration' });
     const empty = !r.refs.size;
     let x;
-    if (!rest && method === 'GET') return json(200, { name: m[2], full_name: full, owner: { login: m[1] }, default_branch: r.branch, private: r.private });
+    if (!rest && method === 'GET') return json(200, { name: m[2], full_name: full, owner: { login: m[1] }, default_branch: r.branch, private: r.private, fork: !!r.parent,
+      ...(r.parent && r.seen ? { parent: { full_name: r.parent, default_branch: repos.get(r.parent).branch, private: repos.get(r.parent).private } } : {}) });
     if ((x = /^\/git\/ref\/heads\/(.+)$/.exec(rest)) && method === 'GET') {
       if (empty) return json(409, { message: 'Git Repository is empty.' });
       const sha = r.refs.get(decodeURIComponent(x[1]));
@@ -293,10 +322,11 @@ export function fakeGitHub({ clientId = 'Iv1.fake-client-id', tokens = ['gho_fak
 
   const deviceOf = userCode => [...devices.values()].find(d => d.userCode === userCode);
   return {
-    clientId, token: tokens[0], repos, requests, gists, seed, commitFiles, filesAt, handle, fetch, route,
+    clientId, token: tokens[0], repos, requests, gists, seed, fork, commitFiles, filesAt, handle, fetch, route,
     codes: () => [...devices.values()].map(d => d.userCode),
     scopes: () => [...scopes],
     head: (full, branch) => repos.get(full).refs.get(branch || repos.get(full).branch),
+    pulls: full => repos.get(full).pulls || [],   // (#9241)
     commitOf: (full, sha) => repos.get(full).commits.get(sha),
     authorize: userCode => { deviceOf(userCode).state = 'authorized'; },
     deny: userCode => { deviceOf(userCode).state = 'denied'; },

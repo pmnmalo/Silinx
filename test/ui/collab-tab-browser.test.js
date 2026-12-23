@@ -84,7 +84,7 @@ uiTest('#4215 the browser edition\'s Collaboration tab: Open from GitHub Reposit
   await page.leftTab('collab');
   // one Git Repository box (#4581): the sign-in first, Commit and Push… (no Push to GitHub), Changes…, GitHub Checks
   const REPO_ENTRIES = (n = 0, ...tail) => ['Sign out of GitHub', 'GitHub: course/collab-ana', 'Branch: main', 'Commit and Push…', 'Pull from GitHub', 'New Branch…', 'Switch Branch…', 'Merge Branch…',
-    n ? `Changes… (${n})` : 'Changes…', 'History…', 'GitHub Checks', ...tail];
+    n ? `Changes… (${n})` : 'Changes…', 'History…', 'Submit as Pull Request…', 'GitHub Checks', ...tail];
   await waitBox(page, 'Git Repository', REPO_ENTRIES(), 'signed in, no change');
   assert.deepEqual((await page.eval(() => [...document.querySelectorAll('#collab-page .start-box h3')].map((e) => e.textContent))), ['Sharing', 'Cloudflare Relay', 'Git Repository']);   // (the relay's box: #4574; Sharing first, #4636)
   // (Sharing, #4259: the browser edition's page hosts live sharing)
@@ -139,7 +139,7 @@ uiTest('#4215 the browser edition\'s Collaboration tab: Open from GitHub Reposit
     await boot(page);
     await page.waitFor(() => document.documentElement.lang === 'pt' && window.Silinx.project?.name === 'collab-ana' && !!window.SilinxApp.S.git, [], { what: 'Portuguese, collab-ana' });
     await page.leftTab('collab');
-    const PT = (sign) => [sign, 'GitHub: course/collab-ana', 'Ramo: main', 'Registar e Enviar (Commit e Push)…', 'Receber do GitHub (Pull)', 'Novo Ramo…', 'Mudar de Ramo…', 'Juntar Ramo…', 'Alterações…', 'Histórico…', 'Verificações do GitHub (Checks)'];
+    const PT = (sign) => [sign, 'GitHub: course/collab-ana', 'Ramo: main', 'Registar e Enviar (Commit e Push)…', 'Receber do GitHub (Pull)', 'Novo Ramo…', 'Mudar de Ramo…', 'Juntar Ramo…', 'Alterações…', 'Histórico…', 'Entregar como Pull Request…', 'Verificações do GitHub (Checks)'];
     await waitBox(page, 'Repositório Git', PT('Terminar sessão no GitHub'), 'Portuguese');
     assert.equal(await page.eval(() => document.querySelector('#left-tabs .tab[data-page=collab] .tab-lbl').textContent), 'Colaboração');
     await tabCommand(page, 'Terminar sessão no GitHub');

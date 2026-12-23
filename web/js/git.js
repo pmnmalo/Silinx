@@ -343,6 +343,8 @@ export const gitMenuItems = () => [
   // (the changes since the last commit in a window, #4581: web/js/git-changes.js)
   { label: 'Changes…', action: () => import('./git-changes.js').then(m => m.changesDialog()), disabled: !filesState.git },
   { label: 'History…', action: () => import('./git-history.js').then(m => m.historyDialog()), disabled: !filesState.git },
+  // (a fork's branch handed in to the teacher's repository, #9241: web/js/git-pull-request.js)
+  { label: 'Submit as Pull Request…', action: () => import('./git-pull-request.js').then(m => m.submitPullRequestDialog()), disabled: !filesState.git },
   { label: 'GitHub Checks', action: () => gitChecks(), disabled: !filesState.git },
   '-',
   { label: 'Store Project in a GitHub Repository…', action: () => initDialog() },

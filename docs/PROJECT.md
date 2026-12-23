@@ -1309,7 +1309,9 @@ reload (#4754). With a token (`serve` makes one at every start, #2564), every re
 | POST | /projects/:p/git/branch | `{ branch }` -> `{ project, branch, from, commit }`: New Branch… |
 | POST | /projects/:p/git/switch | `{ branch }`: Switch Branch… |
 | POST | /projects/:p/git/merge | `{ branch, resolve? }`: Merge Branch… |
-| GET | /projects/:p/git/checks | the checks GitHub ran on the last pushed commit (#3194) |
+| GET | /projects/:p/git/checks | the checks GitHub ran on the last pushed commit (#3194), a fork's with those of its open pull request (#9241) |
+| GET | /projects/:p/git/pull-request | the project's pull request: the repository and branch it goes to, the one open, what is missing to submit it (#9241) |
+| POST | /projects/:p/git/pull-request | {title, body}: the project's branch submitted as a pull request, once: the one open is answered, or GitHub's own page where the token cannot make it (#9241) |
 | GET | /projects/:p/git/log?limit= | `[{ commit, parent, author, date, message, files }]`, newest first; `parent`: its first parent, null for the first commit, what History…'s Compare of a commit compares it with (#9812) |
 | GET | /projects/:p/git/show?commit=&path= | a file's text as it was in a commit (a binary one: a 415) |
 | GET | /projects/:p/git/between?from=&to= | `{ project, from, to, files: [{ path, state: 'new' or 'deleted' or 'modified' or 'renamed', from? }] }`: the project's files that differ between two commits, in either order; a renamed one with its path before (#9240) |

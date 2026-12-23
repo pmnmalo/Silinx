@@ -175,6 +175,8 @@ export const api = {
   gitPull: (name, { resolve = null } = {}) => req('POST', `/api/projects/${enc(name)}/git/pull`, resolve ? { resolve } : {}),
   gitLog: (name, limit = 100) => req('GET', `/api/projects/${enc(name)}/git/log?limit=${limit}`),
   gitChecks: name => req('GET', `/api/projects/${enc(name)}/git/checks`),   // (#3194)
+  gitPullRequest: name => req('GET', `/api/projects/${enc(name)}/git/pull-request`),   // (#9241)
+  gitSubmitPull: (name, { title, body = '' }) => req('POST', `/api/projects/${enc(name)}/git/pull-request`, { title, body }),
   gitBranches: name => req('GET', `/api/projects/${enc(name)}/git/branches`),   // (#4213)
   gitNewBranch: (name, branch) => req('POST', `/api/projects/${enc(name)}/git/branch`, { branch }),
   gitSwitch: (name, branch) => req('POST', `/api/projects/${enc(name)}/git/switch`, { branch }),

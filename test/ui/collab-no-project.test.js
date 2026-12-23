@@ -114,7 +114,7 @@ uiTest('#4619 the Collaboration tab with no project open: the sign-in, Open from
   assert.deepEqual(await shownTabs(page), ['design', 'sim', 'impl', 'files', 'collab', ...(buildInfo(ROOT, VERSION) ? ['teaching'] : [])]);   // (a development build's site: the Teaching tab, #10119)
   await page.leftTab('collab');
   await waitPage(page, [['Sharing', 'Not shared live.', 'Share a Copy…', 'Share Live…', 'To follow a project shared live, open its link.', 'Follow a Class…'], RELAY,
-    ['Git Repository', 'Sign out of GitHub', `GitHub: ${REPO}`, 'Branch: main', 'Commit and Push…', 'Pull from GitHub', 'New Branch…', 'Switch Branch…', 'Merge Branch…', 'Changes…', 'History…', 'GitHub Checks']], 'the repository\'s box');
+    ['Git Repository', 'Sign out of GitHub', `GitHub: ${REPO}`, 'Branch: main', 'Commit and Push…', 'Pull from GitHub', 'New Branch…', 'Switch Branch…', 'Merge Branch…', 'Changes…', 'History…', 'Submit as Pull Request…', 'GitHub Checks']], 'the repository\'s box');
   // closed: the Start and Collaboration tabs again, the tab's box with no project
   await page.eval(() => window.SilinxApp.closeProject());
   await page.waitFor(() => !window.Silinx.project && document.documentElement.hasAttribute('data-no-project'), [], { what: 'the project closed' });
