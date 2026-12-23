@@ -8,7 +8,7 @@ import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { readTimings } from '../scripts/test-shard.mjs';
-import { imports, dataPaths, entryFiles, relatedTests, reexportsOnly, reexported, pageImports, shardOf, planShards, PART_MINUTES, MAX_PARTS, sources, REPO_WIDE, withRepoWide, mcpTools, mcpToolModules, MCP_TOOL_TESTS, UNTESTED_DEPTH, HUBS, HUB_IMPORTERS, BOARD_LOOKS, BOARD_LOOK_TESTS, FAMILY_FLOWS, familyExamples, exampleFamilies, mcpFlowTests, changedFiles, nearestUiTests, NEAR_UI_TESTS, wrapped } from '../scripts/related-tests.mjs';
+import { imports, dataPaths, entryFiles, relatedTests, reexportsOnly, reexported, pageImports, shardOf, planShards, PART_MINUTES, MAX_PARTS, sources, REPO_WIDE, withRepoWide, mcpTools, mcpToolModules, MCP_TOOL_TESTS, UNTESTED_DEPTH, HUBS, HUB_IMPORTERS, BOARD_LOOKS, BOARD_LOOK_TESTS, FAMILY_FLOWS, familyExamples, exampleFamilies, mcpFlowTests, flowWorkerTests, changedFiles, nearestUiTests, NEAR_UI_TESTS, wrapped } from '../scripts/related-tests.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -1011,4 +1011,25 @@ test('#9628 related tests: a family\'s flow module selects the MCP tests that ru
   // bounded: no family's take more than five minutes
   const timings = readTimings();
   for (const [id, l] of Object.entries(byFamily)) assert.ok(l.reduce((a, t) => a + (timings[t] ?? 0), 0) < 300, id);
+});
+
+test('#9808 related tests: a module of a family\'s flow that the browser\'s worker loads selects the family\'s UI test in the worker', () => {
+  const src = 'packages/silinx-fpga/src/', ui = (...names) => names.map(n => `test/ui/flow-worker-${n}.test.js`);
+  const repo = sources(), of = f => relatedTests(repo, [src + f]).ui.filter(t => /flow-worker/.test(t));
+  assert.deepEqual(of('nextpnr-gowin-io.js'), ui('gowin'), 'PR 9665\'s');
+  // every module, by the function alone (its absolute imports as the page's)
+  const at = (f, s) => (s.startsWith('/js/') ? `web${s}` : s.startsWith('/') ? s.slice(1) : path.posix.join(path.posix.dirname(f), s));
+  const deps = Object.fromEntries(Object.entries(repo).map(([f, t]) => [f, [...imports(t), ...(f.startsWith('web/js/') ? pageImports(t) : [])].map(s => at(f, s))]));
+  const its = (...changed) => flowWorkerTests(changed.map(f => src + f), deps);
+  for (const [f, n] of [['open-flow-gowin.js', 'gowin'], ['cst.js', 'gowin'], ['open-flow-ecp5.js', 'ecp5'], ['nextpnr-ecp5-io.js', 'ecp5'], ['open-flow-ice40.js', 'ice40'],
+    ['pcf.js', 'ice40'], ['open-flow-gatemate.js', 'gatemate'], ['ccf.js', 'gatemate'], ['open-flow-machxo2.js', 'machxo2']]) assert.deepEqual(its(f), ui(n), f);
+  assert.deepEqual(its('lpf.js'), ui('ecp5', 'machxo2'), 'two families\'');
+  assert.deepEqual(its('open-flow-core.js'), ui('backend'), 'every family\'s: the short one alone');
+  assert.deepEqual(its('open-flow-gowin.js', 'open-flow-core.js'), ui('backend', 'gowin'));
+  // the server's, which the worker does not load; a family with no such test; no module of the toolchain
+  for (const f of ['nextpnr-gowin-node.js', 'open-flow-xc7.js', 'open-flow-s6.js', 'open-flow-nextpnr.js']) assert.deepEqual(its(f), [], f);
+  assert.deepEqual(flowWorkerTests(['core/circuit.js', 'web/js/open-flow-worker.js'], deps), []);
+  // each family's file is there, and each file is a family's or the shared one
+  const files = Object.keys(repo).filter(f => /^test\/ui\/flow-worker-/.test(f)).sort();
+  assert.deepEqual([...ui('backend'), ...Object.values(FAMILY_FLOWS).flatMap(f => f.worker ?? [])].sort(), files);
 });

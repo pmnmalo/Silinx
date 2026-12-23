@@ -27,7 +27,8 @@
 // and parts' own (test/mcp-<id>.test.js, #6905); a changed board drawing the UI tests that draw every board, and an emulator's
 // (web/js/emulator-<id>.js) its board's UI test (#8382); a changed module of a family's flow (packages/silinx-fpga/src)
 // the examples' test files of that family's boards, and the MCP tests that run its flow on one of them (mcpFlowTests, #9628),
-// one shared by several one file of the examples of each (familyExamples, #9363). And always the
+// one shared by several one file of the examples of each (familyExamples, #9363), and, when the browser's flow worker loads
+// it, the UI test that runs the family's flow there (flowWorkerTests, #9808). And always the
 // repository's checks (REPO_WIDE, #3461): the
 // tests that scan the whole repository, which a pull request can break with a file none of them imports.
 // The hubs (HUBS, #4166: the page scripts most of the others import, web/js/i18n.js, app.js, ui.js, drawings.js…)
@@ -237,18 +238,19 @@ export function mcpToolModules(f, above, toolModule) {
 const FLOW = 'packages/silinx-fpga/src';
 /** The toolchain's families (#9363): own, the modules that are a family's (its flow, its nextpnr's); targets, the lists of
  *  the boards the examples are built on (test/examples-lib.mjs, scripts/example-project.mjs); quick, the examples' test
- *  file a module shared with other families selects, one that builds on the family's boards. The examples' test files of
+ *  file a module shared with other families selects, one that builds on the family's boards; worker, the UI test that runs
+ *  its flow in the browser's worker (#9808), of the families that have one. The examples' test files of
  *  each family are read from what they build (exampleFamilies), never from their names: the iCE40's are in
  *  test/examples-nexys3.test.js. */
 export const FAMILY_FLOWS = {
   spartan3e: { own: /^(?:open-flow-nextpnr|fpga\/bitgen)\.js$/, targets: ['S3E_TARGETS', 'S3E_KIT_TARGETS'], quick: 'test/examples-nextpnr-s3e.test.js' },
   spartan6: { own: /^(?:open-flow-(?:s6|nextpnr-s6)|nextpnr-s6-node|fpga\/s6\/[^/]+)\.js$/, targets: ['S6_TARGETS'], quick: 'test/examples-mimas-v2.test.js' },
-  ice40: { own: /^(?:open-flow-ice40|nextpnr-ice40-(?:io|node))\.js$/, targets: ['ICE40_TARGETS'], quick: 'test/examples-sv-lattice.test.js' },
-  ecp5: { own: /^(?:open-flow-ecp5|nextpnr-ecp5-(?:io|node))\.js$/, targets: ['ECP5_TARGETS'], quick: 'test/examples-sv-lattice.test.js' },
-  machxo: { own: /^(?:open-flow-machxo2|nextpnr-machxo2-(?:io|node))\.js$/, targets: ['MACHXO_TARGETS'], quick: 'test/examples-sv-lattice.test.js' },
-  gatemate: { own: /^(?:open-flow-gatemate|nextpnr-gatemate-(?:io|node))\.js$/, targets: ['GATEMATE_TARGETS'], quick: 'test/examples-sv-lattice.test.js' },
+  ice40: { own: /^(?:open-flow-ice40|nextpnr-ice40-(?:io|node))\.js$/, targets: ['ICE40_TARGETS'], quick: 'test/examples-sv-lattice.test.js', worker: 'test/ui/flow-worker-ice40.test.js' },
+  ecp5: { own: /^(?:open-flow-ecp5|nextpnr-ecp5-(?:io|node))\.js$/, targets: ['ECP5_TARGETS'], quick: 'test/examples-sv-lattice.test.js', worker: 'test/ui/flow-worker-ecp5.test.js' },
+  machxo: { own: /^(?:open-flow-machxo2|nextpnr-machxo2-(?:io|node))\.js$/, targets: ['MACHXO_TARGETS'], quick: 'test/examples-sv-lattice.test.js', worker: 'test/ui/flow-worker-machxo2.test.js' },
+  gatemate: { own: /^(?:open-flow-gatemate|nextpnr-gatemate-(?:io|node))\.js$/, targets: ['GATEMATE_TARGETS'], quick: 'test/examples-sv-lattice.test.js', worker: 'test/ui/flow-worker-gatemate.test.js' },
   nexus: { own: /^(?:open-flow-nexus|nextpnr-nexus-(?:io|node))\.js$/, targets: ['NEXUS_TARGETS'], quick: 'test/examples-nexus.test.js' },
-  gowin: { own: /^(?:open-flow-gowin|nextpnr-gowin-(?:io|node))\.js$/, targets: ['GOWIN_TARGETS'], quick: 'test/examples-gowin-1k.test.js' },
+  gowin: { own: /^(?:open-flow-gowin|nextpnr-gowin-(?:io|node))\.js$/, targets: ['GOWIN_TARGETS'], quick: 'test/examples-gowin-1k.test.js', worker: 'test/ui/flow-worker-gowin.test.js' },
   xc7: { own: /^(?:open-flow-xc7|nextpnr-xc7-node(?:-worker)?)\.js$/, targets: ['XC7_TARGETS', 'ZYNQ_TARGETS'], quick: 'test/open-flow-cmod-a7-server.test.js' },
   cyclone5: { own: /^(?:open-flow-mistral|nextpnr-mistral-(?:io|node))\.js$/, targets: ['MISTRAL_TARGETS'], quick: 'test/examples-sv-cyclone5.test.js' },
 };
@@ -382,6 +384,28 @@ export function familyExamples(changed, deps, examples, families = FAMILY_FLOWS)
     const its = shared.has(f) ? all : all.filter((fam, i) => reached[i].has(f));
     for (const fam of its)
       for (const t of owns(fam, f) || its.length === 1 ? built[ids[all.indexOf(fam)]] : [fam.quick]) if (deps[t] != null) out.add(t);
+  }
+  return [...out].sort();
+}
+
+/** The browser's flow worker, and the UI test of what every family shares in it (a family of its own, made up). */
+const FLOW_WORKER = 'web/js/open-flow-worker.js', FLOW_WORKER_SHARED = 'test/ui/flow-worker-backend.test.js';
+
+/** The UI tests that run the flow in the browser's worker, of a changed module of the toolchain the worker loads (#9808: PR
+ *  9665's nextpnr-gowin-io.js chose none, no import of theirs): the test of its family, or of the two families that share it
+ *  (lpf.js: the ECP5's and the MachXO's); of a module that more of them share, FLOW_WORKER_SHARED alone, the rest the
+ *  nightly's. None for a module the worker does not load (the server's, nextpnr-gowin-node.js), nor for a family with no
+ *  such test. deps: each file's imports resolved. */
+export function flowWorkerTests(changed, deps, families = FAMILY_FLOWS) {
+  const flow = changed.filter(f => f.startsWith(`${FLOW}/`)), out = new Set();
+  if (!flow.length) return [];
+  const loaded = new Set([FLOW_WORKER]);
+  for (const f of loaded) for (const d of deps[f] || []) loaded.add(d);
+  const worker = Object.fromEntries(Object.entries(families).map(([id, fam]) => [id, fam.worker ? [fam.worker] : []]));
+  const quick = Object.fromEntries(Object.entries(families).map(([id, fam]) => [id, { ...fam, quick: fam.worker }]));
+  for (const f of flow.filter(f => loaded.has(f))) {
+    const its = familyExamples([f], deps, () => worker, quick);
+    for (const t of its.length > 2 ? [FLOW_WORKER_SHARED] : its) if (deps[t] != null) out.add(t);
   }
   return [...out].sort();
 }
@@ -524,6 +548,8 @@ export function relatedTests(files, changed, { hubs = HUBS } = {}) {
     return Object.fromEntries(Object.keys(built).map(id => [id, [...built[id], ...mcp[id]]]));
   };
   for (const t of familyExamples(changed, deps, flowTests)) unit.add(t);
+  // and the UI tests that run it in the browser's worker (#9808)
+  for (const t of flowWorkerTests(changed, deps)) ui.add(t);
   // the UI tests that draw the boards (#8382: a board's drawn parts changed in web/js/circuit-draw-board.js and the
   // emulators' drawings broke test/ui/circuit-board-look.test.js and test/ui/cmod-a7.test.js, which load them in the page,
   // no import of theirs): a changed board description or drawing (BOARD_LOOKS) selects those that draw every board
