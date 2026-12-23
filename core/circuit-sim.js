@@ -102,7 +102,11 @@ export function createCircuitSim(m, { nets = circuitNets(m), onLevel = null, onU
     nodeNets = Array.from({ length: ids.size }, () => []);
     nodeOf.forEach((k, i) => nodeNets[k].push(i));
     an?.regroup(nodeOf);
+    stamps = stamps.map((x) => x + 1);
   }
+  // (a net's stamp, #10021: another once a driver of its node changed, or the closed contacts)
+  let stamps = new Array(N).fill(0);
+  const stamp = (d) => { for (const net of nodeNets[nodeOf[d.net]]) stamps[net]++; };
   // a node's level and whether it is a short: its strongest drivers' level
   function resolveNode(k) {
     const strong = new Set(), weak = new Set();
@@ -232,6 +236,7 @@ export function createCircuitSim(m, { nets = circuitNets(m), onLevel = null, onU
         if (ev.wake) { woke.add(ev.wake); continue; }
         if (ev.gen !== ev.d.gen) continue;
         ev.d.value = ev.v;
+        stamp(ev.d);
         ev.d.pending = null;
       }
       update();
@@ -250,7 +255,7 @@ export function createCircuitSim(m, { nets = circuitNets(m), onLevel = null, onU
     if (!st || index < 0 || index >= st.length) throw new Error(`${id}${index ? ` (${index + 1})` : ''} is not a switch, a button or a clock of the circuit`);
     st[index] = !!value;
     const src = sources.get(`${id}:${index}`);
-    if (src) src.value = value ? '1' : '0';
+    if (src) { src.value = value ? '1' : '0'; stamp(src); }
     if (d.contacts) regroup();
     update();
     // (a device whose input it is, #5463: a motion sensor's someone moving)
@@ -265,6 +270,7 @@ export function createCircuitSim(m, { nets = circuitNets(m), onLevel = null, onU
     if (d.value === level && d.strength === strength) return;
     d.value = level;
     d.strength = strength;
+    stamp(d);
     update();
   }
 
@@ -291,6 +297,9 @@ export function createCircuitSim(m, { nets = circuitNets(m), onLevel = null, onU
     probes: () => Object.fromEntries(m.parts.filter((p) => p.type === 'probe').map((p) => [p.id, levels[netOfPin(p.id, 1)]])),
     get time() { return time; },
     level: (net) => levels[net],
+    /** a net's stamp: the same, its voltage has not changed (#10021); NaN, never the same, on an analog net, whose
+     *  voltage moves in time too */
+    voltsStamp: (net) => (an?.has(nodeOf[net]) ? NaN : stamps[net]),
     /** a pin's level ('U1.3', or a part id and a pin number) */
     pin: (ref, n) => levels[n == null ? nets.pinNet.get(ref) : netOfPin(ref, n)],
     shorts: () => levels.map((_, i) => i).filter((i) => shorted[i]),
