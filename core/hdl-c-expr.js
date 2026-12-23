@@ -222,6 +222,7 @@ export function mountExprs(G) {
       // (the comparisons that tell an x or a z from a 0 and a 1, as the simulator's evalBin1 makes them: ===, !==, VHDL's
       // = and /=, and ?= and ?/=, whose '-' is a wildcard, #9694, #9708)
       if (exact(n)) {
+        if (n.match === 'std' && W(n.a) !== W(n.b)) return '0';   // (operands of different lengths match never)
         const run = () => fail(`a comparison with an x or a z chosen at run time cannot be modelled`, n);
         const a = unknown(n.a, cw, os, run), b = unknown(n.b, cw, os, run);
         if (a.x || b.x) {

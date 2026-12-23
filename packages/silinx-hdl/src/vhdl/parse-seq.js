@@ -171,7 +171,7 @@ export const sequentialMethods = {
     this.acceptOp('?');
     if (this.isId()) this.next();
     this.expectOp(';');
-    return { kind: 'case', expr, variant: matching ? 'casex' : 'case', items, default: def, loc };
+    return { kind: 'case', expr, variant: matching ? 'casex' : 'case', ...(matching ? { matching } : {}), items, default: def, loc };
   },
 
   parseLoop(label, loc) {

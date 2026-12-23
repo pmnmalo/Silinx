@@ -177,7 +177,7 @@ function bindStmt0(E, s, loc) {
         for (const c of choices) ctxSize(c, m, ss);
         return { k: 'case', sel, items, def: s.default ? bindStmt(E, s.default, loc) : null, variant: s.variant || 'case', loc, cw: m, ss, ...qualifier(s) };
       }
-      return { k: 'case', sel, items, def: s.default ? bindStmt(E, s.default, loc) : null, variant: s.variant || 'case', loc };
+      return { k: 'case', sel, items, def: s.default ? bindStmt(E, s.default, loc) : null, variant: s.variant || 'case', ...(s.matching ? { match: true } : {}), loc };
     }
     case 'for': return {
       k: 'for', init: bindStmt(E, s.init, loc), cond: vsize(E, bindExpr(E, s.cond, null, loc)), step: bindStmt(E, s.step, loc),

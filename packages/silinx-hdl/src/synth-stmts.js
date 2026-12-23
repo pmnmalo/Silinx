@@ -148,6 +148,10 @@ export function mountStatements(ctx) {
         return `${out}${ind}end${el ? ` else begin\n${el}${ind}end` : ''}\n`;
       }
       case 'case': {
+        // (VHDL's case?: a choice with an X, a Z, a W or a U is `?=` to no value of the hardware's, and a wildcard of its
+        // casex: left out, #9785)
+        const never = (c) => c.k === 'c' && typeof c.val.x === 'bigint' && !!(c.val.x & ~(c.val.d || 0n));
+        if (s.match) s = { ...s, items: s.items.map((it) => ({ ...it, choices: it.choices.filter((c) => c.range || !never(c)) })).filter((it) => it.choices.length) };
         let sel = e(s.sel, ctx);
         // Verilog: the case expression and the items at the width of the widest, extended as signed
         // only when all are signed (elaborate.js: s.cw, s.ss); VHDL: the choices have the width of

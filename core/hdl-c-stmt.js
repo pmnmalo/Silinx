@@ -137,7 +137,7 @@ export function mountStmts(G) {
           const a = unknown(sel, cw, sg ?? SG(sel), run), b = unknown(ch, cw, sg ?? SG(ch), run);
           if (a.x || b.x) {
             const all = (1n << BigInt(cw)) - 1n;
-            const care = all & ~(s.variant === 'casex' ? a.x | b.x : s.variant === 'casez' ? a.z | b.z : 0n);
+            const care = all & ~(s.match ? a.d | b.d : s.variant === 'casex' ? a.x | b.x : s.variant === 'casez' ? a.z | b.z : 0n);
             if (((a.x ^ b.x) | (a.z ^ b.z)) & care) return '0';   // (an x or a z that is no wildcard: no value of the model's is one)
             if (!care) return '1';
             const v = ch.k === 'c' ? hex(V.resize(V.withSign({ ...ch.val, v: ch.val.v & ~(ch.val.x || 0n) }, sg ?? SG(ch)), cw).v & care, cw) : `(${ext(ch, ctx, cw, sg ?? SG(ch))} & ${hex(care, cw)})`;
