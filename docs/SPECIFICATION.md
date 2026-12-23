@@ -1541,7 +1541,8 @@ are:
   date.
 - A System document of before, with its FPGA nodes' `pins` in it, has them moved into the files when its project opens
   and migrates onto its bench. The console says so: `bench.circ.json: fpga: its pins written to its
-  constraints file fpga/uart.ucf (…)`.
+  constraints file fpga/uart.ucf (…)`. The bench opened, or changed, while the project is still opening follows it: its
+  edits not saved yet and its Undo kept, its next save written (#10155).
 - The MCP's `check_constraints` with a device's file checks it against that device's module and board (`edit_system`, which
   set a device's `pins`, is removed, #6590, #7925: #6700).
 

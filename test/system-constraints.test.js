@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { constraintsNodeOf, nodeConstraintsIn, nodeConstraintsTarget, nodeConstraintsPath, nodePinsOf, withNodePins, constraintsPaths, pinsText, pinsToConstraints } from '../core/bench-constraints.js';
+import { constraintsNodeOf, nodeConstraintsIn, nodeConstraintsTarget, nodeConstraintsPath, nodePinsOf, withNodePins, constraintsPaths, pinsText, pinsMovedOut, pinsToConstraints } from '../core/bench-constraints.js';
 import { readBenchModel } from '../core/bench-doc.js';
 import { nodeConstraints } from '../core/bench-fpga-project.js';
 import { ROOT } from './examples-lib.mjs';
@@ -106,6 +106,22 @@ test('#5581 a System\'s pins moved into its nodes\' constraints files: written o
     [['uno', null, null], ['f', 'f/top.ucf', null], ['g', 'g/own.ucf', null], ['h', null, null], ['k', null, { tx: 'A1' }]]);
   const same = pinsToConstraints(SYS);   // (the example's: no pin in its document)
   assert.deepEqual([same.writes, same.lines, same.system.nodes], [[], [], SYS.nodes]);
+});
+
+test('#10155 the pins moved out of a bench as a change of an editor\'s model: its edits kept; pins changed there meanwhile, a part taken off or placed as they are', () => {
+  const F = { id: 'F1', type: 'fpga-basys2', x: 0, y: 0, label: 'f', module: 'top', pins: { clk: 'B8', tx: 'A3' } }, G = { ...F, id: 'F2', label: 'g', pins: { clk: 'B8' } };
+  const T = { id: 'T1', type: 'terminal', x: 9, y: 0 }, moved = (p) => { const { pins, ...r } = p; return { ...r, constraints: `${p.label}/top.ucf` }; };
+  const was = JSON.stringify({ parts: [F, G, T] }), now = JSON.stringify({ parts: [moved(F), moved(G), T] }), change = pinsMovedOut(was, now);
+  assert.deepEqual(change({ name: 'bench', parts: [F, G, T] }), { name: 'bench', parts: [moved(F), moved(G), T] });
+  // (F1 moved on the canvas, its pins in another order; F2 taken off; a part placed with pins of its own)
+  const N = { id: 'F3', type: 'fpga-basys2', x: 5, y: 5, label: 'n', pins: { a: 'B8' } };
+  assert.deepEqual(change({ parts: [{ ...F, x: 4, pins: { tx: 'A3', clk: 'B8' } }, N] }).parts, [{ ...moved(F), x: 4 }, N]);
+  // (F1's pins changed meanwhile: its own kept)
+  const E = { ...F, pins: { clk: 'C8', tx: 'A3' } };
+  assert.deepEqual(change({ parts: [E, G] }).parts, [E, moved(G)]);
+  // (done twice, or no pin moved: nothing changed)
+  assert.deepEqual(change({ parts: [moved(F), moved(G)] }).parts, [moved(F), moved(G)]);
+  assert.deepEqual(pinsMovedOut(was, was)({ parts: [F, G] }).parts, [F, G]);
 });
 
 test('#6433 an FPGA board\'s pins on its connectors (its bench part\'s), and an interface\'s signals on them named by the ports its constraints put there', async () => {

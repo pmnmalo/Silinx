@@ -60,13 +60,18 @@ export async function openCircuit(path) {
   if (S.project?.name !== pj) return;   // (another project opened meanwhile, #1231)
   circuitModules();   // (its Parts panel's project modules, #6839)
   let model, tag, had;
-  try { had = await api.readFile(pj, path); tag = textTag(had); model = JSON.parse(had); }
-  catch (e) { logError(`cannot open ${path}: ${e.message}`); return; }
+  const read = async () => {
+    try { had = await api.readFile(pj, path); tag = textTag(had); model = JSON.parse(had); return true; }
+    catch (e) { logError(`cannot open ${path}: ${e.message}`); return false; }
+  };
+  if (!await read()) return;
   const [{ mountCircuitEditor }] = await Promise.all([import('./circuit-editor.js'), import('/core/circuit-boards.js').then((m) => m.loadBoardIo())]);   // (the boards' I/O pins, #8992)
   // (the project's KiCad parts, its parts/ folder, #4281)
   const K = await import('./circuit-kicad-import.js'), KB = await import('./circuit-kicad-browse.js'), KC = await import('./circuit-kicad-catalogue.js'), KX = await import('./circuit-kicad-export.js');
   await K.loadCircuitParts();
   await loadPrimitives();   // (a schematic's chip run by Try it's engine, #8219: its palette's flip-flops' primitives)
+  // (the bench read again, last: written meanwhile by the page itself, as its project opens, it would be shown as it was, #10155)
+  if (path === BENCH_PATH && !await read()) return;
   if (S.project?.name !== pj) return;   // another project opened meanwhile: not its drawing (#1231)
   // (a bench-only project's bench: its System itself, #6477)
   const ownBench = () => { const s = shownSystem(); return severalDevices(S.project) && s?.file === path; };
@@ -135,20 +140,32 @@ export async function openCircuit(path) {
         if (!auto || said !== seen) logError(changed);
         return !!(said = seen);
       };
-      const benchChanged = inTurn(isChanged), writeBench = inTurn(async (text, opts) => {
-        if (await isChanged(opts)) return false;
+      // (its file written again by the page itself, #10155: `write()` in the saves' turn, { from, to, change }: over the text it
+      // last read or wrote, the editor follows it, its edits kept; over another, a change it has not seen, found by its save)
+      d.rewritten = inTurn(async (write) => {
+        const w = await write();
+        if (tag === textTag(w.from)) { tag = textTag(d.had = w.to); ed.rewrite(w.change); }
+      });
+      const benchChanged = inTurn(isChanged), putBench = inTurn(async (text, opts) => {
+        if (await isChanged(opts)) return { written: false };
         try { await api.writeFile(S.project.name, path, text, { ifMatch: tag }); } catch (e) {
           if (e.status !== 412) throw e;
-          said = e.tag ?? null; logError(e.message); return false;
+          said = e.tag ?? null; logError(e.message); return { written: false };
         }
         tag = textTag(d.had = text);
         // (a Zynq node's PS program named and not in the project: its starter, as the System editor's save wrote it, #6674:
         // core/zynq-ps.js, loaded when a bench is saved)
         const sys = readBenchModel(text, { path, project: S.project.name }).system, starters = sys ? (await import('/core/zynq-ps.js')).psWrites(sys, filesState.fileTree || []) : [];
         for (const w of starters) { await api.writeFile(S.project.name, w.path, w.text); uiLog(`${path}: ${w.path}: the PS's starter program written`, 'info'); }
-        if (starters.length) await (await import('./project.js')).reloadProject();
-        return true;
+        return { written: true, reload: starters.length > 0 };
       });
+      // (its reload once the turn is let go: a reload waits for the one under way, which may wait for the turn, `rewritten`'s,
+      // #10155; nothing in a turn awaits a reload)
+      const writeBench = async (text, opts) => {
+        const { written, reload } = await putBench(text, opts);
+        if (reload) await (await import('./project.js')).reloadProject();
+        return written;
+      };
       // the circuit's text written (its model m): whether it was (a System's bench not, changed meanwhile; 'stale': its
       // model changed in its editor since, `stale()`: not written, or written as it was once its folders were moved)
       async function write(m, text, stale, opts) {
