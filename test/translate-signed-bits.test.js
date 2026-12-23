@@ -164,3 +164,16 @@ test('#10027 a name connected to a port of another width goes through a signal o
     assert.doesNotMatch(r.text, never, name);
   }
 });
+
+test('#10028 a literal or an operation of constants connected to a wider port: its value at the port\'s width', () => {
+  const U = 'module u(input signed [7:0] p, output [15:0] z);\n assign z = p;\nendmodule\n', W = U.replace('signed ', '');
+  all([
+    ['a signed port', "u x(.p(2'sb10), .z(y));", () => -2, U],
+    ['an unsigned one', "u x(.p(2'sb10), .z(y));", () => 0xfe, W],
+    ['one above 0', "u x(.p(3'sb010), .z(y));", () => 2, U],
+    ['an unsigned literal', "u x(.p(2'b10), .z(y));", () => 2, U],
+    ['a sum', "u x(.p(2'sb10 + 2'sb10), .z(y));", () => -4, U],
+    ['a product', "u x(.p(4'd9 * 4'd9), .z(y));", () => 81, W],
+    ['a longer one', "u x(.p(12'shf83), .z(y));", () => -125, U],
+  ]);
+});
