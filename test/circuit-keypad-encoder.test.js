@@ -16,6 +16,9 @@ import { designChecks } from '../core/lint.js';
 import { synthesisText } from '../core/translate-off.js';
 import { CIRCUIT_PT } from '../web/js/i18n-circuit.js';
 import { circuitBench } from './circuit-helpers.mjs';
+import { loadTranslator } from '../core/translate-lazy.js';
+
+await loadTranslator();   // (the circuits' Verilog, #10009)
 
 function bench({ clock = true } = {}) {
   const m = newCircuit('kpenc', 'vhdl', { breadboard: false });
