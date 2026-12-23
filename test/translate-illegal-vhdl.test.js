@@ -177,3 +177,12 @@ end;`;
     assert.deepEqual(run([{ path: 'src/top.vhd', text: vh }], tb('signed')), ['wrong 0'], `${item} in VHDL\n${vh}`);
   }
 });
+
+test('#9728 an instance\'s port, parameter or module with a name VHDL cannot write: refused with its line', () => {
+  const no = (inst, what) => assert.deepEqual(translateSource(`module t(input a, output y);\n  ${inst}\nendmodule\n`, { path: 't.v', to: 'vhdl' }).errors,
+    [{ line: 2, message: `the ${what[0]} '${what[1]}' of 'u' (not a VHDL name: rename ${what[2]}) cannot be translated to VHDL` }], inst);
+  no('sub u(.\\B[0] (a), .y(y));', ['port', 'B[0]', "it in the module 'sub'"]);
+  no('sub u(.b__0(), .y(y));', ['port', 'b__0', "it in the module 'sub'"]);
+  no('sub #(.W_(2)) u(.b(a), .y(y));', ['parameter', 'W_', "it in the module 'sub'"]);
+  no('\\sub.1 u(.b(a), .y(y));', ['module', 'sub.1', 'the module']);
+});
