@@ -77,6 +77,8 @@ const open = async (page, name) => {
   await page.dialogButton('Open');
   await page.waitNoDialog();
   await page.waitFor((n) => window.Silinx.project?.name === n && document.querySelector('#hier .row'), [name], { what: `${name} open` });
+  // (its Git commands enabled once its status is read, asked when it has opened)
+  await page.waitFor(() => !!window.SilinxApp.S.git, [], { what: `${name}'s git status` });
 };
 // the compare document open: its panes' notices, what its marks select
 const compareDoc = (page) => page.waitFor(() => {
