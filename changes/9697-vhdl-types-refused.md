@@ -11,7 +11,8 @@ In detail:
   the builds (a bench's devices' too), the labs, the grader, `silinx check` and `silinx sim`, and the MCP's `check_syntax`,
   `simulate` and `run_process` refuse them, each file in its own standard: `if a then` of a `std_logic` is an error in
   VHDL-93 and legal in VHDL-2008. `and` and `or` mixed and the conversion of a string literal are errors, as in ISE's XST;
-  the conversion of an aggregate is a warning. The messages and their help are in English and Portuguese.
+  the conversion of an aggregate is a warning. An index of what is no array (`e(0)` of a `std_logic`) is an error too.
+  The messages and their help are in English and Portuguese.
 - **The MCP's `run_process` checks the design first (#9697):** it runs Check Syntax before an FPGA's build, as the
   interface's Synthesize and Implement do, and builds nothing when it has errors.
 - **`silinx check` and `silinx sim` give the design checks' errors too (#9697):** a signal driven twice, a missing

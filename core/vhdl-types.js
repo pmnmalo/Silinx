@@ -22,7 +22,7 @@ import { typeMessage } from './vhdl-types-messages.js';
  *  and / or mixed or nand chained, are errors: XST's HDLParsers:3329 and :164). */
 export const TYPE_SEVERITY = {
   condition: 'error', operator: 'error', 'mixed-logic': 'error', argument: 'error', 'argument-count': 'error', conversion: 'error', 'conversion-literal': 'error',
-  'conversion-aggregate': 'warning', qualified: 'error', port: 'error', generic: 'error', choice: 'error', index: 'error', range: 'error', element: 'error', value: 'error',
+  'conversion-aggregate': 'warning', qualified: 'error', port: 'error', generic: 'error', choice: 'error', index: 'error', indexed: 'error', range: 'error', element: 'error', value: 'error',
 };
 export const TYPE_RULES = Object.keys(TYPE_SEVERITY);
 
