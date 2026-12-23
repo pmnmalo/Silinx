@@ -162,6 +162,7 @@ test('#9892 two clocks from two ports: the console names them and does not say e
   assert.deepEqual(r.lines.filter(l => /^Not timed|constraints? (was|were)/.test(l)), [
     'Not timed: the paths between clock clk and clock clk2 (unrelated clocks: not from one port with a PERIOD constraint).',
     'The constraints were met on the paths timed; the paths between 1 pair(s) of clocks were not.']);
+  assert.deepEqual(r.report.timing.untimed, [['clk', 'clk2']]);
   assert.deepEqual(r.lines.filter(l => /^WARNING:Timing/.test(l)), []);
   assert.match(r.store['open/timing.txt'], /^paths from clock clk \(rising\) to clock clk2 \(rising\): not timed \(unrelated clocks/m);
 });

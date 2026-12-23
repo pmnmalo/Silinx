@@ -19,6 +19,7 @@ import { portBits, bitConstraints, lostClock } from './nextpnr-ports.js';
 import { fasmToFrames } from './fpga/xc7/frames.js';
 import { bitstreamXc7 } from './fpga/xc7/bitstream.js';
 import { constrainedNets, clockLine } from './nextpnr-timing.js';
+import { NEXTPNR_UNTIMED, metOnTimed, nextpnrUntimed, untimedLine } from './timing-untimed.js';
 import { otherNetlist } from './nextpnr-netlist.js';
 import { XC7_STEPS } from './open-flow-steps.js';
 import { bestRun, logSeeds, seedsLine, seedsOfRuns } from './nextpnr-seeds.js';
@@ -212,7 +213,7 @@ const constrains = (report, net, mhz, ports) => Math.abs(mhz - DEFAULT_MHZ) >= 0
 
 /** nextpnr's timing (its --report's fmax; clockPorts: the create_clocks' [{ net, mhz }], to name the clocks): { met (null when no
  *  constraint asks for any clock), timingErrors, minPeriodNs, maxFreqMHz, constraints, clocks (a constraint null: none, #9373),
- *  model }; null with no clock. */
+ *  model, untimed (the pairs of clocks with paths between them nextpnr checks no constraint of, when any, #9903) }; null with no clock. */
 export function xc7Timing(report, clockPorts = []) {
   const clocks = Object.entries(report.fmax || {}).map(([net, f]) => {
     const asked = constrains(report, net, f.constraint, clockPorts);
@@ -223,7 +224,10 @@ export function xc7Timing(report, clockPorts = []) {
     timingErrors: c.achieved >= c.constraint ? 0 : 1, minPeriodNs: +(1000 / c.achieved).toFixed(3), maxFreqMHz: c.achieved }));
   const worst = clocks.reduce((a, c) => (c.achieved < a.achieved ? c : a));
   const timingErrors = constraints.reduce((n, c) => n + c.timingErrors, 0);
-  return { met: constraints.length ? !timingErrors : null, timingErrors, minPeriodNs: +(1000 / worst.achieved).toFixed(3), maxFreqMHz: worst.achieved, constraints, clocks, model: XC7_TIMING_MODEL };
+  // (a net's clock as named above; one with no path of its own, its net)
+  const names = new Map(Object.keys(report.fmax).map((net, k) => [net, clocks[k].clock]));
+  const untimed = constraints.length ? nextpnrUntimed(report, n => names.get(n) ?? n) : [];
+  return { ...(untimed.length && { untimed }), met: constraints.length ? !timingErrors : null, timingErrors, minPeriodNs: +(1000 / worst.achieved).toFixed(3), maxFreqMHz: worst.achieved, constraints, clocks, model: XC7_TIMING_MODEL };
 }
 
 /** The timing report's text (open/timing.txt). */
@@ -233,7 +237,8 @@ export function xc7TimingText(timing, part, seeds = null) {
     ...(seeds ? [seedsLine(seeds), ''] : [])];
   if (!timing) return [...out, 'No clock constrained or timed: no create_clock in the XDC, and no path between flip-flops on a clock.', ''].join('\n');
   for (const c of timing.clocks) out.push(`Clock ${c.clock}: ${c.achieved} MHz (${(1000 / c.achieved).toFixed(3)} ns), ${c.constraint == null ? 'no constraint' : `constraint ${c.constraint} MHz: ${c.achieved >= c.constraint ? 'met' : 'NOT met'}`}`);
-  out.push('', timing.met == null ? 'No clock constraint.' : timing.met ? 'All constraints met (nextpnr\'s estimate).' : `${timing.timingErrors} constraint(s) not met (nextpnr's estimate).`, '');
+  if (timing.untimed) out.push('', ...timing.untimed.map(p => untimedLine(p, NEXTPNR_UNTIMED)));
+  out.push('', timing.met == null ? 'No clock constraint.' : timing.met ? (timing.untimed ? `${metOnTimed(timing.untimed).slice(0, -1)} (nextpnr's estimate).` : 'All constraints met (nextpnr\'s estimate).') : `${timing.timingErrors} constraint(s) not met (nextpnr's estimate).`, '');
   return out.join('\n');
 }
 
@@ -335,9 +340,10 @@ function mountXc7(ctx) {
 
   function runTiming() {
     const timing = timingOf(reportOrEarlier());
-    log(timing ? `Timing (${XC7_TIMING_MODEL}): ${timing.met == null ? 'no clock constraint' : timing.met ? 'all constraints met' : `${timing.timingErrors} constraint(s) not met`}, minimum period ${timing.minPeriodNs} ns (${timing.maxFreqMHz} MHz).`
+    log(timing ? `Timing (${XC7_TIMING_MODEL}): ${timing.met == null ? 'no clock constraint' : timing.met ? (timing.untimed ? 'the constraints met on the paths timed' : 'all constraints met') : `${timing.timingErrors} constraint(s) not met`}, minimum period ${timing.minPeriodNs} ns (${timing.maxFreqMHz} MHz).`
       : 'Timing: no clock constrained or timed.');
     if (timing?.met === false) for (const c of timing.clocks.filter(c => c.constraint != null && c.achieved < c.constraint)) log(`WARNING:Timing - the clock ${c.clock} reaches ${c.achieved} MHz, not the ${c.constraint} MHz of its constraint (nextpnr's estimate).`);
+    for (const p of timing?.untimed || []) log(untimedLine(p, NEXTPNR_UNTIMED));
     log(`Timing report: ${report.files.timing}`);
   }
 

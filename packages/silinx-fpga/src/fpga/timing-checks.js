@@ -3,6 +3,7 @@
 // constraints, and the timing report.
 import { CLOCK_PIN } from './timing.js';
 import { lutThrough, tracedPort } from './timing-clocks.js';
+import { uniquePairs } from '../timing-untimed.js';
 
 /**
  * The port a clock net comes from: its driver is followed back through the clock buffers (BUFGMUX,
@@ -159,11 +160,7 @@ export function checkCross(r, design, constraints = []) {
 }
 
 /** The pairs of clocks (as the reports name them: clockNamer's) with paths between them that no check timed (checkCross's unrelated ones): [[a, b]], each once. */
-export function untimedClocks(cross, name = shownClock) {
-  const pairs = new Map();
-  for (const x of cross) if (!x.related) { const p = [name(x.from), name(x.to)].sort(); pairs.set(p.join('\u0000'), p); }
-  return [...pairs.values()];
-}
+export const untimedClocks = (cross, name = shownClock) => uniquePairs(cross.filter(x => !x.related).map(x => [name(x.from), name(x.to)]));
 
 /**
  * The OFFSET constraints of a UCF (#26; ucf.js parseUcf().other keeps them): `OFFSET = IN 5 ns BEFORE "clk"`

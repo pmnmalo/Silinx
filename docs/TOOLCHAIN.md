@@ -598,7 +598,10 @@ fastest. On the 7-series one pin given to two ports is an error that names them.
 constraints file's or the one it derives (a PLL's, an oscillator's or a divider's output at its own frequency), the same in
 Place & Route's log, the timing step, `open/timing.txt` and the Design Summary. nextpnr's own target of a clock nothing
 constrains (12 MHz, or its `--freq`) is never taken as asked: such a clock has "no constraint", its frequency alone, and with no
-constrained clock the verdict is "no clock constraint", not "all constraints met". On the 7-series a `create_clock` on a name that
+constrained clock the verdict is "no clock constraint", not "all constraints met". nextpnr checks each clock alone: the pairs of
+clocks with paths between them are named (`Not timed: …`, #9903), in the timing step and `open/timing.txt`, and the verdict is
+then that the constraints were met on the paths timed, in the Design Summary and the MCP server's report too, on the Spartans as
+on these families. On the 7-series a `create_clock` on a name that
 is no port of the design is a warning of Place & Route.
 
 **The clocks of the Spartans' timing** (#9892, `src/fpga/timing-clocks.js`): a clock that is another one through LUTs that only
