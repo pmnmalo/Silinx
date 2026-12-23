@@ -7,6 +7,7 @@
 //   analyzeTimingS6(design, device, opts) -> analyzeTiming's result (fpga/timing.js): { period, clocks, cross, crit,
 //     slack, conns, pads }
 import { netTree, treePath, timingGraph } from '../timing.js';
+import { derivedSkew } from '../timing-clocks.js';
 import { sliceArcs6, hardArcs6, siteClass } from './timing-arcs.js';
 import { S6_SPEED_3 } from './timing-model.js';
 import { S6_SPEED_2 } from './timing-model-2.js';
@@ -110,18 +111,46 @@ const placedPin = (device, inst, pin) => (inst?.placed !== false && inst?.site ?
  * not found) by an estimate (S6_ESTIMATE: base + per tile of Manhattan distance).
  */
 function connDelaysS6(design, device, tg, model = S6_SPEED_3) {
+  const delay = connDelayS6(design, device, model);
+  return Float64Array.from(tg.conns, c => delay(c.net, c.fromPin, c.toPin));
+}
+
+/** connDelaysS6's delay of one connection: (net, from pin, to pin) -> ns. */
+function connDelayS6(design, device, model) {
   const inst = new Map(design.insts.map(i => [i.name, i])), nets = new Map(design.nets.map(n => [n.name, n])), trees = new Map();
   let siteTile = null;
   const tileXY = s => { siteTile ??= new Map(device.sites().map(x => [x.name, device.tile(x.tileName)])); const k = siteTile.get(s); return k === undefined ? null : [device.tileCol[k], device.tileRow[k]]; };
-  return Float64Array.from(tg.conns, c => {
-    const n = nets.get(c.net), a = inst.get(c.fromPin.inst), b = inst.get(c.toPin.inst);
-    let t = trees.get(c.net);
-    if (t === undefined) { const s = placedPin(device, a, c.fromPin.pin); t = s >= 0 && n.pips?.length ? netTree(n.pips, [s], device) : null; trees.set(c.net, t); }
-    const sink = placedPin(device, b, c.toPin.pin), nodes = t && sink >= 0 ? treePath(t, sink) : null;
+  return (net, fromPin, toPin) => {
+    const n = nets.get(net), a = inst.get(fromPin.inst), b = inst.get(toPin.inst);
+    let t = trees.get(net);
+    if (t === undefined) { const s = placedPin(device, a, fromPin.pin); t = s >= 0 && n.pips?.length ? netTree(n.pips, [s], device) : null; trees.set(net, t); }
+    const sink = placedPin(device, b, toPin.pin), nodes = t && sink >= 0 ? treePath(t, sink) : null;
     if (nodes && nodes.length >= 2) return wireDelay(model.wires, { ...pathCounts(device, nodes), fanout: n.inpins.length });
     const p = a?.site && tileXY(a.site), q = b?.site && tileXY(b.site);
     return S6_ESTIMATE.base + (p && q ? S6_ESTIMATE.perTile * (Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1])) : 0);
+  };
+}
+
+/** The derived clocks (another clock through a LUT, #9892) in a design's arrivals (clockArrivalsS6's), as timing.js's addDerivedClocks. */
+function addDerivedClocksS6(clk, design, device, tg, model) {
+  const wire = connDelayS6(design, device, model), arcs = arcsS6(design, model), inst = new Map(design.insts.map(i => [i.name, i]));
+  const [la, lb] = model.clock.late, [ea, eb] = model.clock.early;
+  const d = derivedSkew(design, tg.derived, S6_CLOCK_PIN, {
+    wire: (n, load) => wire(n.name, n.outpins[0], load),
+    lut: (name, from, to) => arcs(inst.get(name)).comb.find(a => a[0] === from && a[1] === to)?.[2] ?? 0,
+    // (a pad's clock less its input buffer: the wire between the two is counted in it)
+    buffer: la - model.pad.Tiopi,
+    line: (n, load) => (S6_CLOCK_PIN.test(load.pin) && clk.net.has(load.inst) ? clk.net.get(load.inst) : wire(n.name, n.outpins[0], load)),
   });
+  // (a clock on a global buffer: its loads' arrivals from the pad, by the same line of the model)
+  const global = new Set(design.nets.filter(n => /^BUF[GH]$/.test(inst.get(n.outpins[0]?.inst)?.type)).map(n => n.name));
+  for (const c of d.clocks) for (const p of design.nets.find(n => n.name === c.net).inpins) {
+    const v = S6_CLOCK_PIN.test(p.pin) && d.inst.get(p.inst);
+    if (v === false || v === undefined) continue;
+    clk.net.set(p.inst, v);
+    if (global.has(c.clock)) { clk.late.set(p.inst, la + lb * v); clk.late.early.set(p.inst, ea + eb * v); }
+  }
+  return d.clocks;
 }
 
 /**
@@ -157,8 +186,10 @@ export function analyzeTimingS6(design, device, opts = {}) {
   const model = opts.model || speedModelS6(design.part);
   const tg = timingGraph(design, model, { arcs: arcsS6(design, model), clockPin: S6_CLOCK_PIN });
   const connDelay = connDelaysS6(design, device, tg, model), clk = clockArrivalsS6(design, device, model);
+  const derived = addDerivedClocksS6(clk, design, device, tg, model);
   const r = tg.analyze(connDelay, clk.net);
   r.conns = tg.conns.map((c, i) => ({ net: c.net, from: `${c.fromPin.inst}.${c.fromPin.pin}`, to: `${c.toPin.inst}.${c.toPin.pin}`, delay: connDelay[i], slack: r.slack[i], crit: r.crit[i] }));
+  r.derived = derived;
   r.pads = tg.pads(connDelay, clk.late);
   return r;
 }

@@ -2,28 +2,14 @@
 // and their requirements, the periods, cross-clock paths, OFFSET IN / OUT and switching limits checked against the
 // constraints, and the timing report.
 import { CLOCK_PIN } from './timing.js';
+import { lutThrough, tracedPort } from './timing-clocks.js';
 
 /**
  * The port a clock net comes from: its driver is followed back through the clock buffers (BUFGMUX,
  * BUFG, the input buffer) to the I/O site, which the packer names after the port. null when the net
- * does not come from a pad (a clock made by logic).
+ * does not come from a pad (a clock made by logic; through a LUT that only passes or inverts it, it does, #9892).
  */
-export function clockPort(design, netName) {
-  const driverOf = new Map();
-  for (const n of design.nets) for (const p of n.outpins || []) driverOf.set(n.name, p.inst);
-  const inst = new Map(design.insts.map(i => [i.name, i]));
-  const inNet = new Map();   // buffer instance -> the net on its data input (I0 / I, not the select S)
-  for (const n of design.nets) for (const p of n.inpins || []) if (/^I0?$/.test(p.pin)) inNet.set(p.inst, n.name);
-  let net = netName;
-  for (let k = 0; k < 6 && net; k++) {
-    const i = inst.get(driverOf.get(net));
-    if (!i) return null;
-    if (/^(IOB|IBUF|IBUFG|IOBS|IOBM|DIFFM|DIFFS)$/.test(i.type)) return i.name;
-    if (!/^BUFG/.test(i.type)) return null;
-    net = inNet.get(i.name);
-  }
-  return null;
-}
+export const clockPort = tracedPort;
 
 // The clocks of the clock switches (#846): Map net driven by a BUFGMUX with I1 -> the ports (lower case) of its I1
 function switchPorts(design) {
@@ -57,8 +43,8 @@ function dcmOutput(inst, pin) {
 
 /**
  * Where each clock of the design comes from (#601): Map clock net -> { port, f, o, via } or no entry for a clock made by
- * logic. port: the input pad's (as clockPort); f: its period, o: its first rising edge, in the port's periods; via:
- * [{ dcm, pin }] the DCM outputs on the way (none: the port's own clock). Through the clock buffers (BUFG, BUFGMUX's I0)
+ * logic (a LUT that only inverts one: that clock half a period later, #9892). port: the input pad's (as clockPort); f:
+ * its period, o: its first rising edge, in the port's periods; via: [{ dcm, pin }] the DCM outputs on the way (none: the port's own clock). Through the clock buffers (BUFG, BUFGMUX's I0)
  * and DCMs (CLKIN), as trce derives a DCM's outputs' PERIOD constraints from its input's.
  */
 export function clockSources(design) {
@@ -80,6 +66,9 @@ export function clockSources(design) {
       else if (/^DCM/.test(i.type)) {
         const n = inNet.get(`${i.name}\u0000CLKIN`), src = n ? of(n, depth + 1) : null, out = dcmOutput(i, d.pin);
         if (src && out) r = { port: src.port, f: src.f * out.f, o: src.o + src.f * out.o, via: [...src.via, { dcm: i.name, pin: d.pin }] };
+      } else {
+        const lut = lutThrough(i, d.pin), n = lut && inNet.get(`${i.name}\u0000${lut.pin}`), src = n ? of(n, depth + 1) : null;
+        if (src) r = { ...src, o: (src.o + lut.invert * src.f / 2) % src.f };
       }
     }
     memo.set(net, r);
@@ -167,6 +156,13 @@ export function checkCross(r, design, constraints = []) {
     if (required === null) return { kind: 'cross', ...x, related: false };
     return { kind: 'cross', ...x, related: true, required, slack: required - x.delay, met: x.delay <= required };
   });
+}
+
+/** The pairs of clocks (as the reports name them) with paths between them that no check timed (checkCross's unrelated ones): [[a, b]], each once. */
+export function untimedClocks(cross) {
+  const pairs = new Map();
+  for (const x of cross) if (!x.related) { const p = [shownClock(x.from), shownClock(x.to)].sort(); pairs.set(p.join('\u0000'), p); }
+  return [...pairs.values()];
 }
 
 /**
@@ -327,6 +323,8 @@ export function timingReport(r, checks = []) {
     skewed.add(d.clock);
     lines.push(`clock ${clockName(d.clock)}: ${d.pins} of its ${d.of} clock pins reached through general routing, not the global lines (clock skew up to ${d.skew.toFixed(3)} ns)`);
   }
+  // (#9892: a clock that is another through a LUT, timed as that clock)
+  for (const d of r.derived || []) lines.push(`clock ${clockName(d.clock)}: ${d.pins} clock pin(s) on ${d.invert ? 'its inverse' : 'a copy of it'} made in a LUT (${clockName(d.net)}), up to ${d.skew.toFixed(3)} ns later: ${d.invert ? 'timed at its other edge' : 'timed as it'}, with that skew`);
   // (#601: as trce, against the time between the clocks' edges; unrelated clocks not timed)
   for (const x of checks.filter(k => k.kind === 'cross')) {
     const what = `paths from clock ${clockName(x.from)} (${edgeName(x.launch)}) to clock ${clockName(x.to)} (${edgeName(x.capture)})`;
