@@ -21,7 +21,6 @@ after(() => { restore(); fs.rmSync(tmp, { recursive: true, force: true }); });
 const DIFFERENCES = {
   5: 'a damaged project opened: the browser\'s storage says it in words of its own, no file to correct in a text editor',
   7: 'a top that is no identifier: refused by the server alone',
-  8: 'a project that is not there saved: the server\'s error is the file system\'s',
   12: 'a file that is not there deleted: a 404 of the server\'s, nothing said by the others',
   13: 'silinx.json read as a file: by the server alone',
   14: 'a file of build/: in the project\'s files in the browser\'s storage; written but not read back in the folder once the project is opened again',
@@ -180,7 +179,7 @@ test('#9761 two files whose names differ only in case: each found by its exact n
 row('save: a field Silinx does not know kept; its id and origin never the page\'s to change', async ({ ops }) => { const p = await ops.open('p'); await ops.save('p', { ...p, id: 'x', origin: { a: 1 }, junk: 7 }); const q = await ops.open('p'); return [q.id ?? null, q.origin ?? null, q.junk]; }, [null, null, 7]);
 row('save: over another revision', then(async ({ ops }) => { const p = await ops.open('p'), ifMatch = ops.etag(p); assert.ok(ifMatch); await ops.write('p', 'src/c.vhd', VHDL); return ops.save('p', p, { ifMatch }); }, state),
   ['the project \'p\' was changed meanwhile (by another tab or process)', with_([...TREE, 'src/c.vhd'], [A, B, 'src/c.vhd vhdl design'])]);
-row('save: a project that is not there', ({ ops }) => ops.save('zz', { name: 'zz', files: [] }), differs(8, web(refused('ENOENT: no such file or directory, open …'), refused('project \'zz\' not found', 404))));
+row('save: a project that is not there', async (place) => { const r = await outcome(() => place.ops.save('zz', { name: 'zz', files: [] })); return [r.refused, r.status, await kept(place, /zz/)]; }, ['project \'zz\' not found', 404, []]);
 row('save: a top that is no identifier', async ({ ops }) => (await ops.save('p', { ...await ops.open('p'), top: 'a b' })).top, differs(7, web(refused('invalid top module name \'a b\' (a letter or _, then letters, digits and _)', 400), 'a b')));
 row('save: an untrusted project stays so until the user trusts it', async ({ ops, put, disk }) => {
   const p = await ops.open('p');
