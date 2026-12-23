@@ -12,14 +12,17 @@
 //   - the PS's GPIO over EMIO (#9245; `emio`): lines of its banks 2 (EMIO 0-31) and 3 (32-63), each a port of the top,
 //     emio_<line>, on a board's pin: an output EMIOGPIOO's bit, an input EMIOGPIOI's (the lines with no input low), a pin
 //     both ways driven while EMIOGPIOTN's bit is high (UG585, EMIO Signals: DIRM & OEN) and read back.
-// The map or the EMIO lines may be missing, not both: with no map, M_AXI_GP0 is not used.
+//   - a function of the PS's program in the PL (#9246; `fn`): the module Silinx HLS makes of it, its registers (s_axilite) a
+//     second AXI4-Lite slave in a window of its own (core/zynq-pl-slaves.js); alone on M_AXI_GP0 when there is no map.
+// The map, the function and the EMIO lines may each be missing, not all: with neither a map nor a function, M_AXI_GP0 is not used.
 // The PS7's port names are UG585's and Vivado's unisim PS7's (MAXIGP0*, FCLKCLK, FCLKRESETN, MIO, DDR*, PSCLK, PSPORB,
 // PSSRSTB). The top is built by Vivado (the PS7 a hard block); the PS is set up by Silinx's ps7_init over JTAG
 // (core/zynq-ps7.js, its post-configuration once the PL is configured). Isomorphic ES module, no DOM.
 //
-//   const { code, file, top, errors } = zynqPlTop({ module: { name, ports: [{ name, dir, width }] }, map, pins, emio: [{ line, dir }], lang });
+//   const { code, file, top, errors } = zynqPlTop({ module: { name, ports: [{ name, dir, width }] }, map, pins, emio: [{ line, dir }], fn: { name, aw, base }, lang });
 
 import { PS7_PORTS } from './unisim-ps7-ports.js';
+import { fnErrors, fnVerilog, fnVhdl, splitNets, splitVerilog, splitVhdl, windowHex } from './zynq-pl-slaves.js';
 
 // the PS7's fixed IO: [the top's port, the PS7's port, width]
 const FIXED = [['FIXED_IO_mio', 'MIO', 54], ['FIXED_IO_ps_clk', 'PSCLK', 1], ['FIXED_IO_ps_porb', 'PSPORB', 1], ['FIXED_IO_ps_srstb', 'PSSRSTB', 1],
@@ -41,8 +44,8 @@ function unusedPs7(own, fixedIo) {
   return PS7_PORTS.filter(([n]) => !used.has(n));
 }
 // the PS7's ports the top uses (its fixed IO apart): [its port, its direction, width, the top's net]
-const ownPs7 = (map, w, E) => [...(map || w.fclk ? [['FCLKCLK', 'out', 4, 'fclk_clk']] : []), ...(map ? [['FCLKRESETN', 'out', 4, 'fclk_resetn']] : []),
-  ...(map ? GP0.map(([s, d, wd]) => [`MAXIGP0${s}`, d, wd, gp(s)]) : []), ...(E.some((e) => e.dir !== 'out') ? [['EMIOGPIOI', 'in', 64, 'ps_emio_i']] : []),
+const ownPs7 = (bus, w, E) => [...(bus || w.fclk ? [['FCLKCLK', 'out', 4, 'fclk_clk']] : []), ...(bus ? [['FCLKRESETN', 'out', 4, 'fclk_resetn']] : []),
+  ...(bus ? GP0.map(([s, d, wd]) => [`MAXIGP0${s}`, d, wd, gp(s)]) : []), ...(E.some((e) => e.dir !== 'out') ? [['EMIOGPIOI', 'in', 64, 'ps_emio_i']] : []),
   ...(E.some((e) => e.dir !== 'in') ? [['EMIOGPIOO', 'out', 64, 'ps_emio_o']] : []), ...(E.some((e) => e.dir === 'inout') ? [['EMIOGPIOTN', 'out', 64, 'ps_emio_tn']] : [])];
 
 /** A line of the PS's GPIO over EMIO's port of the top. */
@@ -87,19 +90,23 @@ export function plTopWiring(module, map, pins = {}) {
 }
 
 // what the top holds, for its header; its M_AXI_GP0's bridge and slave only with a map
-const holds = (map, E) => [map ? `its M_AXI_GP0 bridged to the register\n@ map ${map.name}'s AXI4-Lite slave` : null, E.length ? `its GPIO's EMIO line${E.length > 1 ? 's' : ''} ${E.map((e) => e.line).join(', ')}` : null].filter(Boolean).join(', ');
+const holds = (map, E, fn) => [map ? `its M_AXI_GP0 bridged to the register\n@ map ${map.name}'s AXI4-Lite slave` : null,
+  fn ? `${map ? '' : 'its M_AXI_GP0 bridged to '}the registers of its program's\n@ function ${fn.name} (Silinx HLS), at ${windowHex(fn)}` : null, E.length ? `its GPIO's EMIO line${E.length > 1 ? 's' : ''} ${E.map((e) => e.line).join(', ')}` : null].filter(Boolean).join(', ');
+// what its header says to edit
+const edits = (map, fn) => `${map ? 'the map and ' : ''}${fn ? `${fn.name}'s C and ` : ''}the module`;
 const vRange = (w) => (w === 1 ? '' : `[${w - 1}:0]`);
 
-function verilog(top, module, map, w, E, fixedIo) {
-  const FX = fixedIo ? FIXED : [], own = ownPs7(map, w, E), rest = unusedPs7(own, fixedIo), clocked = own.some(([n]) => n === 'FCLKCLK');
-  const L = [`// ${top}: the Zynq PL's top of ${module.name}, written by Silinx (#4688): the PS7, ${holds(map, E).replace('@', '//')}, and the module. Generated (edit ${map ? 'the map and ' : ''}the module, not this file).`, `module ${top} (`];
+function verilog(top, module, map, w, E, fixedIo, fn) {
+  const bus = map || fn, split = map && fn, net = split ? 'gp0_map' : 'gp0';   // (the map's slave's own handshakes beside the function's)
+  const FX = fixedIo ? FIXED : [], own = ownPs7(bus, w, E), rest = unusedPs7(own, fixedIo), clocked = own.some(([n]) => n === 'FCLKCLK');
+  const L = [`// ${top}: the Zynq PL's top of ${module.name}, written by Silinx (#4688): the PS7, ${holds(map, E, fn).replaceAll('@', '//')}, and the module. Generated (edit ${edits(map, fn)}, not this file).`, `module ${top} (`];
   const ports = [...FX.map(([n, , wd]) => `    inout  wire ${vRange(wd).padEnd(7)}${n}`), ...w.board.map((p) => `    ${p.dir === 'in' ? 'input ' : p.dir === 'out' ? 'output' : 'inout '} wire ${vRange(p.width ?? 1).padEnd(7)}${p.name}`),
     ...E.map((e) => `    ${e.dir === 'in' ? 'input ' : e.dir === 'out' ? 'output' : 'inout '} wire ${' '.repeat(7)}${emioPort(e.line)}`)];
   L.push(ports.join(',\n'), ');');
   L.push(...FX.map(([, ps, wd]) => `    wire ${vRange(wd).padEnd(7)}ps_${ps.toLowerCase()};`),
-    ...(map ? ['    wire [3:0]  fclk_clk, fclk_resetn;'] : clocked ? ['    wire [3:0]  fclk_clk;'] : []), ...(clocked ? ['    wire        fclk;'] : []),
-    ...own.filter(([n]) => !/^FCLK/.test(n)).map(([, , wd, net]) => `    wire ${vRange(wd).padEnd(7)}${net};`),
-    ...(map ? ['    reg  [11:0] gp0_awid_q = 12\'d0, gp0_arid_q = 12\'d0;'] : []), '',
+    ...(bus ? ['    wire [3:0]  fclk_clk, fclk_resetn;'] : clocked ? ['    wire [3:0]  fclk_clk;'] : []), ...(clocked ? ['    wire        fclk;'] : []),
+    ...own.filter(([n]) => !/^FCLK/.test(n)).map(([, , wd, wire]) => `    wire ${vRange(wd).padEnd(7)}${wire};`),
+    ...(bus ? ['    reg  [11:0] gp0_awid_q = 12\'d0, gp0_arid_q = 12\'d0;'] : []), ...(split ? splitNets(false) : []), '',
     `    // the PS7: ${fixedIo ? 'its fixed IO through BIBUFs' : 'its fixed IO the PS\'s own pins (none in this flow)'}${clocked ? ', FCLK_CLK0 through a BUFG' : ''}`,
     `    // (its ${rest.length} ports this top does not use: the inputs tied low, the outputs and inouts on wires of their own)`,
     ...rest.filter(([, d]) => d !== 'in').map(([n, , wd]) => `    wire ${vRange(wd).padEnd(7)}${nc(n)};`),
@@ -110,15 +117,17 @@ function verilog(top, module, map, w, E, fixedIo) {
       `        BIBUF b (.IO(ps_${ps.toLowerCase()}[g_${ps.toLowerCase()}]), .PAD(${n}[g_${ps.toLowerCase()}]));`, '    end endgenerate');
   }
   if (clocked) L.push('    BUFG bufg_fclk0 (.I(fclk_clk[0]), .O(fclk));');
-  if (map) L.push('    assign gp0_aclk = fclk;', '',
+  if (bus) L.push('    assign gp0_aclk = fclk;', '',
     '    // M_AXI_GP0 (AXI3) to AXI4-Lite: single beats, each ID given back with its response, RLAST high',
     '    always @(posedge fclk) begin', '        if (gp0_awvalid && gp0_awready) gp0_awid_q <= gp0_awid;', '        if (gp0_arvalid && gp0_arready) gp0_arid_q <= gp0_arid;', '    end',
-    '    assign gp0_bid = gp0_awid_q;', '    assign gp0_rid = gp0_arid_q;', '    assign gp0_rlast = 1\'b1;', '',
-    `    ${map.name} regs (`, ['        .s_axi_aclk(fclk)', '        .s_axi_aresetn(fclk_resetn[0])', '        .s_axi_awaddr(gp0_awaddr[11:0])', '        .s_axi_awvalid(gp0_awvalid)',
-      '        .s_axi_awready(gp0_awready)', '        .s_axi_wdata(gp0_wdata)', '        .s_axi_wstrb(gp0_wstrb)', '        .s_axi_wvalid(gp0_wvalid)', '        .s_axi_wready(gp0_wready)',
-      '        .s_axi_bresp(gp0_bresp)', '        .s_axi_bvalid(gp0_bvalid)', '        .s_axi_bready(gp0_bready)', '        .s_axi_araddr(gp0_araddr[11:0])', '        .s_axi_arvalid(gp0_arvalid)',
-      '        .s_axi_arready(gp0_arready)', '        .s_axi_rdata(gp0_rdata)', '        .s_axi_rresp(gp0_rresp)', '        .s_axi_rvalid(gp0_rvalid)', '        .s_axi_rready(gp0_rready)',
+    '    assign gp0_bid = gp0_awid_q;', '    assign gp0_rid = gp0_arid_q;', '    assign gp0_rlast = 1\'b1;', '');
+  if (split) L.push(...splitVerilog(fn));
+  if (map) L.push(`    ${map.name} regs (`, ['        .s_axi_aclk(fclk)', '        .s_axi_aresetn(fclk_resetn[0])', '        .s_axi_awaddr(gp0_awaddr[11:0])', `        .s_axi_awvalid(${net}_awvalid)`,
+      `        .s_axi_awready(${net}_awready)`, '        .s_axi_wdata(gp0_wdata)', '        .s_axi_wstrb(gp0_wstrb)', `        .s_axi_wvalid(${net}_wvalid)`, `        .s_axi_wready(${net}_wready)`,
+      `        .s_axi_bresp(${net}_bresp)`, `        .s_axi_bvalid(${net}_bvalid)`, `        .s_axi_bready(${net}_bready)`, '        .s_axi_araddr(gp0_araddr[11:0])', `        .s_axi_arvalid(${net}_arvalid)`,
+      `        .s_axi_arready(${net}_arready)`, `        .s_axi_rdata(${net}_rdata)`, `        .s_axi_rresp(${net}_rresp)`, `        .s_axi_rvalid(${net}_rvalid)`, `        .s_axi_rready(${net}_rready)`,
       ...w.slave.map(([s, m]) => `        .${s}(r_${m})`)].join(',\n'), '    );');
+  if (fn) L.push(...fnVerilog(fn, split ? 'gp0_fn' : 'gp0'));
   if (E.length) L.push('    // the PS\'s GPIO over EMIO: an output its data, a pin both ways driven while its enable (DIRM and OEN) is high',
     ...E.filter((e) => e.dir !== 'in').map((e) => `    assign ${emioPort(e.line)} = ${e.dir === 'out' ? `ps_emio_o[${e.line}]` : `ps_emio_tn[${e.line}] ? ps_emio_o[${e.line}] : 1'bz`};`));
   if (E.some((e) => e.dir !== 'out')) {
@@ -139,23 +148,24 @@ function verilog(top, module, map, w, E, fixedIo) {
 
 const vType = (wd) => (wd === 1 ? 'STD_LOGIC' : `STD_LOGIC_VECTOR (${wd - 1} downto 0)`);
 
-function vhdl(top, module, map, w, E, fixedIo) {
-  const FX = fixedIo ? FIXED : [], own = ownPs7(map, w, E), clocked = own.some(([n]) => n === 'FCLKCLK');
+function vhdl(top, module, map, w, E, fixedIo, fn) {
+  const bus = map || fn, split = map && fn, net = split ? 'gp0_map' : 'gp0';
+  const FX = fixedIo ? FIXED : [], own = ownPs7(bus, w, E), clocked = own.some(([n]) => n === 'FCLKCLK');
   const reg = (m) => module.ports.find((p) => p.name === m);
   const vdir = (d) => (d === 'in' ? 'in   ' : d === 'out' ? 'out  ' : 'inout');
   const ports = [...FX.map(([n, , wd]) => [n, 'inout', vType(wd)]), ...w.board.map((p) => [p.name, vdir(p.dir).trim(), vType(p.width ?? 1)]),
     ...E.map((e) => [emioPort(e.line), e.dir, 'STD_LOGIC'])];
   const pw = Math.max(...ports.map((p) => p[0].length));
-  const L = [`-- ${top}: the Zynq PL's top of ${module.name}, written by Silinx (#4688): the PS7, ${holds(map, E).replace('@', '--')}, and the module. Generated (edit ${map ? 'the map and ' : ''}the module, not this file).`,
+  const L = [`-- ${top}: the Zynq PL's top of ${module.name}, written by Silinx (#4688): the PS7, ${holds(map, E, fn).replaceAll('@', '--')}, and the module. Generated (edit ${edits(map, fn)}, not this file).`,
     'library IEEE;', 'use IEEE.STD_LOGIC_1164.ALL;', 'library UNISIM;', 'use UNISIM.VCOMPONENTS.ALL;', '', `entity ${top} is`,
     ...ports.map((p, i) => `${i ? '           ' : '    Port ( '}${p[0].padEnd(pw)} : ${p[1].padEnd(5)} ${p[2]}${i === ports.length - 1 ? ');' : ';'}`), `end ${top};`, '',
     `architecture rtl of ${top} is`,
     '    component PS7', '        port (', [...FX.map(([, ps, wd]) => `            ${ps} : inout ${vType(wd)}`), ...own.map(([n, d, wd]) => `            ${n} : ${d} ${vType(wd)}`)].join(';\n'), '        );', '    end component;',
     ...(fixedIo ? ['    component BIBUF', '        port ( IO : inout STD_LOGIC; PAD : inout STD_LOGIC );', '    end component;'] : []),
     ...(clocked ? ['    component BUFG', '        port ( I : in STD_LOGIC; O : out STD_LOGIC );', '    end component;'] : []),
-    ...FX.map(([, ps, wd]) => `    signal ps_${ps.toLowerCase()} : ${vType(wd)};`), ...(map ? ['    signal fclk_clk, fclk_resetn : STD_LOGIC_VECTOR (3 downto 0);'] : clocked ? ['    signal fclk_clk : STD_LOGIC_VECTOR (3 downto 0);'] : []),
-    ...(clocked ? ['    signal fclk : STD_LOGIC;'] : []), ...own.filter(([n]) => !/^FCLK/.test(n)).map(([, , wd, net]) => `    signal ${net} : ${vType(wd)};`),
-    ...(map ? ['    signal gp0_awid_q, gp0_arid_q : STD_LOGIC_VECTOR (11 downto 0) := (others => \'0\');'] : []),
+    ...FX.map(([, ps, wd]) => `    signal ps_${ps.toLowerCase()} : ${vType(wd)};`), ...(bus ? ['    signal fclk_clk, fclk_resetn : STD_LOGIC_VECTOR (3 downto 0);'] : clocked ? ['    signal fclk_clk : STD_LOGIC_VECTOR (3 downto 0);'] : []),
+    ...(clocked ? ['    signal fclk : STD_LOGIC;'] : []), ...own.filter(([n]) => !/^FCLK/.test(n)).map(([, , wd, wire]) => `    signal ${wire} : ${vType(wd)};`),
+    ...(bus ? ['    signal gp0_awid_q, gp0_arid_q : STD_LOGIC_VECTOR (11 downto 0) := (others => \'0\');'] : []), ...(split ? splitNets(true) : []),
     ...w.slave.map(([, m]) => `    signal r_${m} : ${vType(reg(m).width ?? 1)};`), 'begin', `    -- the PS7: ${fixedIo ? 'its fixed IO through BIBUFs' : 'its fixed IO the PS\'s own pins (none in this flow)'}${clocked ? ', FCLK_CLK0 through a BUFG' : ''}`,
     '    ps7_i : PS7', '        port map (', [...FX.map(([, ps]) => `            ${ps} => ps_${ps.toLowerCase()}`), ...own.map(([n, , , net]) => `            ${n} => ${net}`)].join(',\n'), '        );'];
   for (const [n, ps, wd] of FX) {
@@ -164,16 +174,18 @@ function vhdl(top, module, map, w, E, fixedIo) {
     else L.push(`    bibuf_${s} : for i in 0 to ${wd - 1} generate`, `        b : BIBUF port map ( IO => ps_${s}(i), PAD => ${n}(i) );`, '    end generate;');
   }
   if (clocked) L.push('    bufg_fclk0 : BUFG port map ( I => fclk_clk(0), O => fclk );');
-  if (map) L.push('    gp0_aclk <= fclk;', '',
+  if (bus) L.push('    gp0_aclk <= fclk;', '',
     '    -- M_AXI_GP0 (AXI3) to AXI4-Lite: single beats, each ID given back with its response, RLAST high',
     '    process (fclk)', '    begin', '        if rising_edge(fclk) then', '            if gp0_awvalid = \'1\' and gp0_awready = \'1\' then gp0_awid_q <= gp0_awid; end if;',
     '            if gp0_arvalid = \'1\' and gp0_arready = \'1\' then gp0_arid_q <= gp0_arid; end if;', '        end if;', '    end process;',
-    '    gp0_bid <= gp0_awid_q;', '    gp0_rid <= gp0_arid_q;', '    gp0_rlast <= \'1\';', '',
-    `    regs : entity work.${map.name}`, '        port map (', ['            s_axi_aclk => fclk', '            s_axi_aresetn => fclk_resetn(0)', '            s_axi_awaddr => gp0_awaddr(11 downto 0)',
-      '            s_axi_awvalid => gp0_awvalid', '            s_axi_awready => gp0_awready', '            s_axi_wdata => gp0_wdata', '            s_axi_wstrb => gp0_wstrb', '            s_axi_wvalid => gp0_wvalid',
-      '            s_axi_wready => gp0_wready', '            s_axi_bresp => gp0_bresp', '            s_axi_bvalid => gp0_bvalid', '            s_axi_bready => gp0_bready', '            s_axi_araddr => gp0_araddr(11 downto 0)',
-      '            s_axi_arvalid => gp0_arvalid', '            s_axi_arready => gp0_arready', '            s_axi_rdata => gp0_rdata', '            s_axi_rresp => gp0_rresp', '            s_axi_rvalid => gp0_rvalid',
-      '            s_axi_rready => gp0_rready', ...w.slave.map(([s, m]) => `            ${s} => r_${m}`)].join(',\n'), '        );');
+    '    gp0_bid <= gp0_awid_q;', '    gp0_rid <= gp0_arid_q;', '    gp0_rlast <= \'1\';', '');
+  if (split) L.push(...splitVhdl(fn));
+  if (map) L.push(`    regs : entity work.${map.name}`, '        port map (', ['            s_axi_aclk => fclk', '            s_axi_aresetn => fclk_resetn(0)', '            s_axi_awaddr => gp0_awaddr(11 downto 0)',
+      `            s_axi_awvalid => ${net}_awvalid`, `            s_axi_awready => ${net}_awready`, '            s_axi_wdata => gp0_wdata', '            s_axi_wstrb => gp0_wstrb', `            s_axi_wvalid => ${net}_wvalid`,
+      `            s_axi_wready => ${net}_wready`, `            s_axi_bresp => ${net}_bresp`, `            s_axi_bvalid => ${net}_bvalid`, `            s_axi_bready => ${net}_bready`, '            s_axi_araddr => gp0_araddr(11 downto 0)',
+      `            s_axi_arvalid => ${net}_arvalid`, `            s_axi_arready => ${net}_arready`, `            s_axi_rdata => ${net}_rdata`, `            s_axi_rresp => ${net}_rresp`, `            s_axi_rvalid => ${net}_rvalid`,
+      `            s_axi_rready => ${net}_rready`, ...w.slave.map(([s, m]) => `            ${s} => r_${m}`)].join(',\n'), '        );');
+  if (fn) L.push(...fnVhdl(fn, split ? 'gp0_fn' : 'gp0'));
   if (E.length) L.push('    -- the PS\'s GPIO over EMIO: an output its data, a pin both ways driven while its enable (DIRM and OEN) is high',
     ...E.filter((e) => e.dir !== 'in').map((e) => `    ${emioPort(e.line)} <= ps_emio_o(${e.line})${e.dir === 'inout' ? ` when ps_emio_tn(${e.line}) = '1' else 'Z'` : ''};`),
     ...(E.some((e) => e.dir !== 'out') ? [`    ps_emio_i <= (${E.filter((e) => e.dir !== 'out').map((e) => `${e.line} => ${emioPort(e.line)}`).join(', ')}, others => '0');`] : []));
@@ -184,16 +196,17 @@ function vhdl(top, module, map, w, E, fixedIo) {
 
 /**
  * The PL's top of a Zynq node: its module `module` ({ name, ports: [{ name, dir, width }] }) and its AXI4-Lite register map
- * `map` (core/regmap.js; null: none) and its PS's EMIO lines `emio` ([{ line, dir }], given back with their ports, #9245), `pins` the node's (a module's port on a board's pin); fixedIo: the PS7's fixed IO brought out
+ * `map` (core/regmap.js; null: none) and its PS's EMIO lines `emio` ([{ line, dir }], given back with their ports, #9245) and its
+ * program's function in the PL `fn` ({ name: the module Silinx HLS makes of it, aw: its AXI4-Lite address's bits, base: its window's address }, #9246), `pins` the node's (a module's port on a board's pin); fixedIo: the PS7's fixed IO brought out
  * (Vivado's; false the Silinx toolchain's, whose flow has no PS pins: the PS7's MIO and DDR left unconnected): { code, file (`<module>_zynq.v` | `.vhd`),
  * top (`<module>_zynq`), emio, errors } (errors: the module's ports that do not meet the map's registers; no code then).
  */
-export function zynqPlTop({ module, map = null, pins = {}, emio = [], lang = 'vhdl', fixedIo = true }) {
-  if (!map && !emio.length) return { errors: [`${module.name} has no PS–PL register map and no EMIO line: its PL needs no top of Silinx's`] };
+export function zynqPlTop({ module, map = null, pins = {}, emio = [], fn = null, lang = 'vhdl', fixedIo = true }) {
+  if (!map && !fn && !emio.length) return { errors: [`${module.name} has no PS–PL register map and no EMIO line: its PL needs no top of Silinx's`] };
   if (map && map.bus !== 'axi') return { errors: [`the register map ${map.name} is not on AXI4-Lite: its bus is ${map.bus}`] };
-  const w = plTopWiring(module, map, pins), errors = [...w.errors, ...emioErrors(emio, module)];
+  const w = plTopWiring(module, map, pins), errors = [...w.errors, ...emioErrors(emio, module), ...(fn ? fnErrors(fn, module, map) : [])];
   const top = `${module.name}_zynq`;
   if (errors.length) return { top, errors };
   const V = lang === 'vhdl', E = [...emio].sort((a, b) => a.line - b.line);
-  return { code: (V ? vhdl : verilog)(top, module, map, w, E, fixedIo), file: `${top}.${V ? 'vhd' : 'v'}`, top, emio: E.map((e) => ({ line: e.line, dir: e.dir, port: emioPort(e.line) })), errors: [] };
+  return { code: (V ? vhdl : verilog)(top, module, map, w, E, fixedIo, fn), file: `${top}.${V ? 'vhd' : 'v'}`, top, emio: E.map((e) => ({ line: e.line, dir: e.dir, port: emioPort(e.line) })), errors: [] };
 }

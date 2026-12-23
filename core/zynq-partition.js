@@ -9,7 +9,8 @@
 // The program and the hardware give the same results where C defines them: the function's arguments and result are
 // integers of 8 to 64 bits (or a bool) by value, and what the two sides see differently is refused: the program's memory
 // (pointers, global and static variables, the registers), its other functions, long and size_t (32 bits on the
-// Cortex-A9, 64 in Silinx HLS), plain char (unsigned on the Cortex-A9, signed in Silinx HLS), sizeof.
+// Cortex-A9, 64 in Silinx HLS), plain char (unsigned on the Cortex-A9, signed in Silinx HLS), sizeof, an enum's type (its size the compiler's on the Cortex-A9; its constants, ints on
+// both, may be used).
 // Where C does not define the result they may differ: a division by zero or a shift by the width or more stops the program
 // on the PS's model, said, and gives some value in the PL; a variable read before it is written is anything.
 // Isomorphic ES module, no DOM.
@@ -98,6 +99,14 @@ function preambleOf(src, file, text) {
   return { errors, all, constants, text: kept.map((x) => src.slice(x.it.start, x.it.end)).join('\n') };
 }
 
+// an enum's type used (all: the masked text): more than its definition, which gives its constants, and its typedef's
+function enumType(all) {
+  const names = new Set();
+  let t = all.replace(/\btypedef\s+enum\b\s*\w*\s*(?:\{[^}]*\})?\s*(\w+)\s*;/g, (_, n) => { names.add(n); return ' '; });
+  t = t.replace(/\benum\b\s*\w*\s*\{[^}]*\}\s*;/g, ' ');
+  return /\benum\b/.test(t) || [...names].some((n) => says(t, n));
+}
+
 // the words whose width or sign the two sides do not share (all: the masked text)
 function widthErrors(all) {
   const t = all.replace(/\blong(\s+(?:int|signed|unsigned))*\s+long\b/g, ' ').replace(/\b(?:un)?signed\s+char\b/g, ' ').replace(/\bchar\s+(?:un)?signed\b/g, ' ');
@@ -105,6 +114,7 @@ function widthErrors(all) {
   if (/\blong\b/.test(t) || /(?<![\w.])(?:0[xX][\da-fA-F]+|\d+)(?:[uU][lL]|[lL][uU]?)(?![\w])/.test(t)) out.push('uses long, 32 bits on the Cortex-A9 and 64 in Silinx HLS: write int32_t or int64_t (a constant\'s L: LL)');
   if (/\bchar\b/.test(t)) out.push('uses plain char, unsigned on the Cortex-A9 and signed in Silinx HLS: write int8_t or uint8_t');
   if (/\b(?:s?size_t|u?intptr_t|ptrdiff_t|u?int_fast\d+_t|sizeof)\b/.test(t)) out.push('uses size_t, sizeof or a type as wide as an address, not the same on the Cortex-A9 and in Silinx HLS');
+  if (enumType(all)) out.push('uses an enum type, whose size is the compiler\'s choice on the Cortex-A9 and 32 bits in Silinx HLS: write int32_t (the enum\'s constants may be used)');
   if (/\b(?:struct|union)\b/.test(t)) out.push('uses a struct or a union: only integers are moved');
   return out;
 }
