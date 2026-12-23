@@ -27,7 +27,6 @@ const DIFFERENCES = {
   14: 'a file of build/: in the project\'s files in the browser\'s storage; written but not read back in the folder once the project is opened again',
   17: 'bytes, and the text of a file that is not UTF-8: the browser\'s storage keeps text only',
   18: 'a deleted project or file: no .trash in the browser\'s storage',
-  20: 'a project\'s name that is none, opened: not found in the browser\'s storage',
   21: 'what a list and the sources give: the server\'s has the constraints, `missing` only when true',
   22: 'a step that fails halfway: what is left (the rows of failures)',
   23: 'a project of before whose device\'s folder is there, empty: never moved in the folder, said again at each opening (the server\'s #7298)',
@@ -116,7 +115,19 @@ row('a refusal\'s status', async ({ ops }) => { try { await ops.read('p', 'no');
 // ---- open, list
 row('open: no such project', ({ ops }) => ops.open('zz'), refused('project \'zz\' not found', 404));
 const badName = 'invalid project name \'../x\': a letter, then up to 63 letters, digits, - and _';
-row('open: no project\'s name', ({ ops }) => ops.open('../x'), differs(20, { server: refused(badName, 400), browser: refused('project \'../x\' not found', 404), folder: refused(badName, 400) }));
+row('open: no project\'s name', ({ ops }) => ops.open('../x'), refused(badName, 400));
+test('#9761 a project of before whose name is no project\'s name any more: opened, changed, renamed and deleted in the browser\'s storage', async () => {
+  const place = await started('browser'), { ops } = place, d = await place.disk();
+  for (const f of ['silinx.json', BENCH]) await place.put(`1 old/${f}`, d[`p/${f}`].replace('"name": "p"', '"name": "1 old"'));
+  assert.equal((await ops.open('1 old')).name, '1 old');
+  await ops.write('1 old', 'src/a.vhd', VHDL);
+  assert.equal((await ops.save('1 old', { ...await ops.open('1 old'), top: 'a' })).top, 'a');
+  await ops.renameProject('1 old', 'good');
+  assert.equal(await ops.read('good', 'src/a.vhd'), VHDL);
+  assert.deepEqual(await kept(place, /^1 old/), []);
+  await ops.removeProject('good');
+  assert.deepEqual(await kept(place, /^good/), []);
+});
 const damaged = (text) => async ({ ops, put }) => { await put('d/silinx.json', text); return Object.keys(await ops.open('d')); };
 const isDamaged = (why) => { const m = refused(`the project 'd' is damaged: its silinx.json cannot be read: ${why} (correct it in a text editor, or delete the project)`, 422); return differs(5, { server: m, browser: refused('project \'d\' is damaged in the browser storage: not read (nor written over)', 422), folder: m }); };
 row('open: a silinx.json with a merge\'s marks', damaged('<<<<<<< ours\n{}\n'), isDamaged('…'));
