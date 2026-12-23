@@ -131,8 +131,8 @@ An exercise can grade a processor board's program in place of a module (#7894). 
 | Explorer 16/32 (PIC24) | `explorer-1632` | `c`, `asm` | its USB-UART (RF5, RF4), with a baud |
 | Nucleo-F401RE, Blue Pill (STM32) | `nucleo-f401re`, `bluepill` | `c` | USART2, USART1, with a baud |
 | MSP-EXP430G2ET, MSP-EXP430FR2433 | `msp-exp430g2et`, `msp-exp430fr2433` | `c` | UCA0, with a baud |
-| Raspberry Pi Pico, Pico W | `pico`, `pico-w` | `micropython`, `c` | MicroPython's console; none in C |
-| Raspberry Pi Pico 2, Pico 2 W | `pico2`, `pico2-w` | `micropython` | MicroPython's console |
+| Raspberry Pi Pico, Pico W | `pico`, `pico-w` | `micropython`, `c` | MicroPython's or CircuitPython's console; none in C |
+| Raspberry Pi Pico 2, Pico 2 W | `pico2`, `pico2-w` | `micropython` | MicroPython's or CircuitPython's console |
 | ESP32 DevKitC, C3, S3 | `esp32-devkitc`, `esp32-c3-devkitm`, `esp32-s3-devkitc` | `micropython` | MicroPython's console |
 | BBC micro:bit v2 | `microbit-v2` | `micropython` | MicroPython's console |
 
@@ -173,7 +173,30 @@ compiler, and a Pico its firmware, which Silinx downloads once, checks and keeps
 runs, and gives a Grading Error when it cannot. A Pico's program in C runs slower than the others here, about 5 s for a second of it.
 
 In MicroPython the program is `main.py` in the device's folder. A syntax error is a Compile Error at its line, and an
-exception that stops the program is a Runtime Error with its traceback. CircuitPython's programs are not graded.
+exception that stops the program is a Runtime Error with its traceback.
+
+### CircuitPython
+
+A Pico, a Pico W, a Pico 2 or a Pico 2 W can be graded in CircuitPython. The exercise says so with `runtime`:
+
+```json
+"program": { "board": "pico", "runtime": "circuitpython" }
+```
+
+**New Exercise** writes it in a project whose Pico has that firmware, and the **Python firmware** field of the exercise's
+properties changes it. Without it the exercise is in MicroPython. A submission on the other firmware, or in C, is an
+Interface Error.
+
+- The program is `code.py` in the device's folder. The folder's other files are on its CIRCUITPY drive, so
+  `lib/words.py` is imported as `words`.
+- **`code.py` starts about 280 ms into the run**, after the firmware has started. Leave room for it: a control, a text or
+  an expectation before that time finds no program running.
+- What the serial port sends begins with CircuitPython's own line, `code.py output:`. A pattern for all that was sent
+  starts with it: `/^code\\.py output:\\r\\nready\\r\\n$/`. When the program ends, `Code done running.` follows.
+- A text sent for `input()` ends with `\r`.
+- A syntax error is found by MicroPython's compiler, as when the project is built, and is a Compile Error at its line. What
+  CircuitPython alone refuses is a Runtime Error with its traceback.
+- Silinx makes no CircuitPython from a drawing: a drawing that the device lists from outside its folder is a Compile Error.
 
 ## A bench of several devices
 
@@ -219,7 +242,10 @@ A **run** test is a program's, and each entry also says where it is:
 
 A processor's program is built and an FPGA's design compiled as in the other exercises, each from the files of its device
 and of the Library. The first expectation that is not met is the Wrong Answer: `at 30 ms: fpga.LED1 is 0, expected 1`.
-The run's limits are a program's. A Zynq whose processors run, and a device on no board, are not graded yet.
+The run's limits are a program's. A Zynq whose processors run is not graded yet.
+
+A device on no board is not graded. Grade its top module instead: an exercise with `top` and `ports` needs no board, and has
+more kinds of test.
 
 ## The verdicts
 
@@ -326,7 +352,7 @@ verdict**: a common source, or work done together, gives the same. Read the two 
 
 - **What is compared**: the design without its names, comments, spacing, numbers and order, so a copy that was renamed or
   reordered is still found.
-  - Code (VHDL, Verilog, C, C++, MicroPython, assembly) is compared by its runs of 12 tokens.
+  - Code (VHDL, Verilog, C, C++, Python, assembly) is compared by its runs of 12 tokens.
   - A schematic, a circuit, a state diagram, an ASM chart or a Petri net is compared by its parts and how they are joined, so
     one that was drawn again is still found.
   - The percentage is what two designs share, of the smaller one.

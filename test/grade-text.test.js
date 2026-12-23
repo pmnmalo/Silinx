@@ -74,6 +74,7 @@ const SAID = [
   ['the submission\'s device is n1, on the Micro:bit; n2, on the Pico: this exercise is for the Arduino Uno', 'o dispositivo da submissão é n1, na Micro:bit; n2, na Pico: este exercício é para a Arduino Uno'],
   ['the submission has no Arduino Uno on its bench', 'a submissão não tem Arduino Uno na bancada'],
   ['the submission\'s program is CircuitPython\'s: this exercise grades MicroPython', 'o programa da submissão é de CircuitPython: este exercício avalia MicroPython'],
+  ['the submission\'s program is MicroPython\'s: this exercise grades CircuitPython', 'o programa da submissão é de MicroPython: este exercício avalia CircuitPython'],
   ['uno: no program in its folder uno/', 'uno: sem programa na sua pasta uno/'],
   ['the program could not be built here: no compiler for it', 'o programa não pôde ser compilado aqui: no compiler for it'],
   ['the program could not be run: boom', 'o programa não pôde ser executado: boom'],

@@ -43,6 +43,17 @@ test('#7894 a bench of an FPGA and an Arduino graded whole: right, wrong (the ti
   assert.deepEqual(await graded(ex), ['WA', [], [], [['AC'], ['WA', 'at 38 ms: fpga.LED1 is 1, expected 0'], ['AC']]]);
 });
 
+test('#9996 a bench with a Pico on CircuitPython: right, wrong, its program on MicroPython refused; its starter\'s program code.py', { timeout: 300000 }, async () => {
+  const pico = await load('uart-fpga-pico'), text = pico.files.get(BENCH), given = { circuit: JSON.parse(text) };
+  const ex = exercise([run('hello', { ms: 480, expect: [{ terminal: 'pico.repl', text: 'echo: Hello from the Pico!' }, { node: 'pico', pin: 'GP25', value: 1 }] }), run('wrong', { ms: 300, expect: [{ node: 'pico', pin: 'GP25', value: 1 }] })], {}, given);
+  assert.deepEqual(await graded(ex, pico), ['WA', [], [], [['AC'], ['WA', 'at 300 ms: pico.GP25 is z, expected 1']]]);
+  const c = JSON.parse(text);
+  Object.assign(c.parts.find(p => p.label === 'pico'), { runtime: undefined, firmware: 'pico/main.py' });
+  assert.deepEqual((await graded(ex, but({ [BENCH]: JSON.stringify(c), 'pico/main.py': 'print("a")\n' }, pico))).slice(0, 3), ['IE', ['the submission\'s program is MicroPython\'s: this exercise grades CircuitPython'], []]);
+  const files = starterProject(ex), node = JSON.parse(files.get('bench.circ.json')).parts.find(p => p.label === 'pico');
+  assert.deepEqual([node.runtime, node.firmware, files.has('pico/code.py'), files.has('pico/main.py')], ['circuitpython', 'pico/code.py', true, false]);
+});
+
 test('#7894 a bench whose wiring is the submission\'s: graded as it is wired, a wrong cable a wrong answer; the exercise\'s wiring else, the submission\'s not looked at', { timeout: 180000 }, async () => {
   const tests = [run('echo', { expect: ECHO })], cut = withBench((c) => { c.cables = []; });
   assert.deepEqual(await graded(exercise(tests, {}, { wiring: 'graded' })), ['AC', [], [], [['AC']]]);
@@ -205,7 +216,7 @@ test('#7894 the console\'s lines of a bench\'s exercise in Portuguese', () => {
   assert.equal(pt('bench.exercise.json: the bench of the project, uno (arduino-uno), fpga (basys2).'), 'bench.exercise.json: a bancada do projeto, uno (arduino-uno), fpga (basys2).');
   assert.equal(pt('bench.exercise.json: test run, the expected levels of its 2 pin check(s) from the project\'s bench.'), 'bench.exercise.json: teste run, os níveis esperados das suas 2 verificação(ões) de pinos tirados da bancada do projeto.');
   assert.equal(pt('test run: the project\'s bench: at 20 ms: the terminal pc has not received "ON" (it has received nothing)'), 'teste run: a bancada do projeto: aos 20 ms: o terminal pc não recebeu "ON" (não recebeu nada)');
-  for (const line of ['no bench taken: the project has no bench of several devices.', 'the project has no bench of several devices', 'ps: a Zynq\'s processors are not graded', 'dev: a device on no board is not graded']) assert.ok(pt(line), line);
+  for (const line of ['no bench taken: the project has no bench of several devices.', 'the project has no bench of several devices', 'ps: a Zynq\'s processors are not graded', 'dev: a device on no board is not graded (an exercise of its top module, with its "ports", needs no board)']) assert.ok(pt(line), line);
 });
 
 test('#7894 a bench\'s starter project: its devices\' empty programs and tops, in VHDL and in Verilog, its wiring the exercise\'s or none; graded with no error, never Accepted', { timeout: 180000 }, async () => {

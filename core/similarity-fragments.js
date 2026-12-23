@@ -1,6 +1,6 @@
 // The fragments of a submission's design (#9244, core/similarity.js compares them): what is left of its sources when their
 // names, comments, spacing and order are taken out.
-//   code (VHDL, Verilog, C / C++, MicroPython, assembly): every run of RUN tokens in a row; a language's own words are
+//   code (VHDL, Verilog, C / C++, Python, assembly): every run of RUN tokens in a row; a language's own words are
 //     kept, a number is 0, a text "", and the names of a run are numbered as they come in it (q <= q + 1 is
 //     1 <= 1 + 0), so a renamed copy has the same runs, and one whose declarations moved, all but those at their edges;
 //   drawings: every walk of a few steps along the drawing's graph: a state machine's states and transitions, an ASM
@@ -40,7 +40,7 @@ const LANGS = {
     token: String.raw`(?<num>(?:\d[\d_]*)?\s?'[sS]?[bBoOdDhH][\w?]+|${NUM}|'[01xz])|(?<str>${TEXT})|(?<name>${NAME})|<<<|>>>|===|!==|<=|>=|==|!=|&&|\|\||<<|>>|[^\s]` },
   'C / C++': { ext: /\.(c|cpp|cc|cxx|h|hpp|ino)$/i, words: C, drop: String.raw`//[^\n]*|/\*[^]*?(?:\*/|$)|#\s*(?:include|pragma)[^\n]*`,
     token: String.raw`(?<num>${NUM}|'(?:[^'\\\n]|\\.)+')|(?<str>${TEXT})|(?<name>${NAME})|<<=|>>=|->|\+\+|--|<=|>=|==|!=|&&|\|\||<<|>>|[-+*/%&|^]=|[^\s]` },
-  MicroPython: { ext: /\.py$/i, words: PYTHON, drop: String.raw`#[^\n]*|(?:from\s+\S+\s+)?\bimport\b[^\n]*`,
+  Python: { ext: /\.py$/i, words: PYTHON, drop: String.raw`#[^\n]*|(?:from\s+\S+\s+)?\bimport\b[^\n]*`,
     token: String.raw`(?<str>"""[^]*?(?:"""|$)|'''[^]*?(?:'''|$)|${TEXT}|'(?:[^'\\\n]|\\.)*'?)|(?<num>${NUM})|(?<name>${NAME})|\*\*|//|<=|>=|==|!=|<<|>>|->|[-+*/%&|^]=|[^\s]` },
   // (a line's first name is its instruction, kept; a label ends in a colon)
   assembly: { ext: /\.(s|asm)$/i, words: new Set(), fold: true, first: true, drop: String.raw`;[^\n]*|//[^\n]*|/\*[^]*?(?:\*/|$)`,

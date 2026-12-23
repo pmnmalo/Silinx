@@ -18,7 +18,7 @@ import { CHECKS, pattern } from './labs-check.js';
 import { MAX_DEPTH } from './verify.js';
 import { NAME_RE } from './ident.js';
 import { benchDevices, benchLanguages, benchProblems, benchRunProblems, exerciseBench, visibleBench } from './grade-bench-format.js';
-import { boardLanguages, PROGRAM_KINDS, PROGRAM_CHECKS, PROGRAM_LANGUAGES, PROGRAM_DRAWINGS, PROGRAM_LIMITS, programProblems, runProblems } from './grade-program-format.js';
+import { programLanguages, PROGRAM_KINDS, PROGRAM_CHECKS, PROGRAM_LANGUAGES, PROGRAM_DRAWINGS, PROGRAM_LIMITS, programProblems, runProblems } from './grade-program-format.js';
 
 const EXERCISE_VERSION = 1;
 export const isExerciseFile = p => /\.exercise\.json$/i.test(String(p || ''));
@@ -182,7 +182,7 @@ export function exerciseProblems(ex, where = 'the exercise') {
     if (!a || typeof a !== 'object' || Array.isArray(a)) bad('"allow": an object');
     else {
       const devices = bench && subjectOk ? benchLanguages(benchDevices(exerciseBench(ex.bench).system)) : null;
-      const langs = bench ? devices?.languages ?? [...LANGUAGES, ...PROGRAM_LANGUAGES] : !program ? LANGUAGES : boardLanguages(ex.program?.board).length ? boardLanguages(ex.program.board) : PROGRAM_LANGUAGES,
+      const langs = bench ? devices?.languages ?? [...LANGUAGES, ...PROGRAM_LANGUAGES] : !program ? LANGUAGES : programLanguages(ex.program).length ? programLanguages(ex.program) : PROGRAM_LANGUAGES,
         drawings = program || (devices && !devices.fpga) ? PROGRAM_DRAWINGS : DRAWINGS;
       if (a.languages !== undefined && !(Array.isArray(a.languages) && a.languages.every(l => langs.includes(l)))) bad(`"allow.languages": a list of ${langs.join(', ')}`);
       if (a.drawings !== undefined && !(Array.isArray(a.drawings) && a.drawings.every(d => drawings.includes(d)))) bad(`"allow.drawings": a list of ${drawings.join(', ')}`);
@@ -250,9 +250,9 @@ export function newExercise({ top, ports }) {
 }
 
 /** A new exercise of a project's program (its one microcontroller `node`, on a board GRADE_BOARDS has): one visible run test to fill in. */
-export function newProgramExercise({ node, board }) {
+export function newProgramExercise({ node, board, runtime }) {
   return {
-    silinxExercise: 1, id: node.toLowerCase().replace(/[^a-z0-9_-]/g, '_'), title: { en: node, pt: node }, statement: { en: '', pt: '' }, program: { board },
+    silinxExercise: 1, id: node.toLowerCase().replace(/[^a-z0-9_-]/g, '_'), title: { en: node, pt: node }, statement: { en: '', pt: '' }, program: { board, ...(runtime && { runtime }) },
     tests: [newRunTest('run', { title: { en: 'Run', pt: 'Execução' } })],
   };
 }

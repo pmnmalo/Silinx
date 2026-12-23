@@ -52,7 +52,7 @@ const EDITS = {
 };
 
 test('#9244 a disguised copy is found among the solutions, and it alone: renamed, laid out again, its parts in another order, some statements changed', () => {
-  const kinds = { vhd: 'VHDL', v: 'Verilog', ino: 'C / C++', py: 'MicroPython' };
+  const kinds = { vhd: 'VHDL', v: 'Verilog', ino: 'C / C++', py: 'Python' };
   for (const [stem, ext] of CODE) {
     const all = solutions(stem, ext);
     for (const f of Object.keys(all)) {

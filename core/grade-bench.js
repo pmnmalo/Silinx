@@ -60,7 +60,7 @@ export async function prepareBench(ex, submission, { tools = {}, yosys = null } 
   // (every device's errors said, the first verdict the submission's)
   for (const { id } of want) {
     const node = own.system.nodes.find(n => n.id === id);
-    const prep = isFpga(node) ? deviceDesign(ex, submission, files, node) : await prepareProgram(ex, submission, { tools, device: node });
+    const prep = isFpga(node) ? deviceDesign(ex, submission, files, node) : await prepareProgram(ex, submission, { tools, device: node, want: want.find(n => n.id === id) });
     res.warnings.push(...prep.warnings);
     if (prep.verdict) { fail(res.verdict ?? prep.verdict, [...res.messages, ...prep.messages]); continue; }
     if (isFpga(node)) {

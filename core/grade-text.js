@@ -97,7 +97,7 @@ export const MESSAGES_PT = [
   [/^the submission has (\d+) devices on the (.+) \((.*)\): this exercise grades one$/, 'a submissão tem $1 dispositivos na $2 ($3): este exercício avalia um'],
   [/^the submission's device is (.*): this exercise is for the (.+)$/, (_, m, b) => `o dispositivo da submissão é ${m.replace(/, on the /g, ', na ')}: este exercício é para a ${b}`],
   [/^the submission has no (.+) on its bench$/, 'a submissão não tem $1 na bancada'],
-  [/^the submission's program is CircuitPython's: this exercise grades MicroPython$/, 'o programa da submissão é de CircuitPython: este exercício avalia MicroPython'],
+  [/^the submission's program is (MicroPython|CircuitPython)'s: this exercise grades (MicroPython|CircuitPython)$/, 'o programa da submissão é de $1: este exercício avalia $2'],
   [/^(\S+): no program in its folder (\S+)$/, '$1: sem programa na sua pasta $2'],
   [/^the program could not be (built|run)( here)?: (.*)$/s, (_, w, h, m) => `o programa não pôde ser ${w === 'built' ? 'compilado' : 'executado'}${h ? ' aqui' : ''}: ${m}`],
   [/^the program stopped at (\S+ \S+) \((.*)\)$/s, 'o programa parou aos $1 ($2)'],
