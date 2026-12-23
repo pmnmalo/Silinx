@@ -119,6 +119,23 @@ test('#9237 a switch closes after the chip\'s delay; two in series join once bot
   assert.equal(sim.pin('U1.1'), '0', 'and back');
 });
 
+test('#10062 a net\'s stamp, by which a board\'s ADC pin reads its voltage again (#10021): another once a chip\'s switch changes', () => {
+  const { sim, settle, control } = bench(['4066']);
+  control('U1', '4066', [0, 0, 0, 0]); sim.drive('U1.1', '1'); settle();
+  const net = sim.nets.pinNet.get('U1.2');
+  let last = sim.voltsStamp(net);
+  settle();
+  assert.equal(sim.voltsStamp(net), last, 'nothing changed: the same');
+  for (const [on, level] of [[1, '1'], [0, 'Z']]) {
+    sim.drive('U1.13', String(on));
+    assert.equal(sim.voltsStamp(net), last, 'its control alone, the switch not yet');
+    settle();
+    assert.equal(sim.level(net), level);
+    assert.notEqual(sim.voltsStamp(net), last, `the switch ${on ? 'closed' : 'open'}`);
+    last = sim.voltsStamp(net);
+  }
+});
+
 // ------------------------------------------------------------------ Check Circuit and the HDL, on circuits with a supply
 const messages = (m) => checkCircuit(m).map((e) => `${e.severity}: ${e.message}`);
 /** Chips powered; `ins` { label: pin } each a switch, `outs` { label: pin } each an LED to −; `pulls` { pin: 'up' | 'down' },

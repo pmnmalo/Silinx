@@ -246,9 +246,8 @@ export function createCircuitSim(m, { nets = circuitNets(m), onLevel = null, onU
         if (ev.wake) { woke.add(ev.wake); continue; }
         if (ev.gen !== ev.d.gen) continue;
         ev.d.value = ev.v;
-        stamp(ev.d);
         ev.d.pending = null;
-        switched ||= !!ev.d.gate;
+        if (ev.d.gate) switched = true; else stamp(ev.d);   // (a chip's switch is on no net: regroup stamps them all, #10062)
       }
       if (switched) { an?.at(time * 1e-9); regroup(); }
       update();
