@@ -112,7 +112,7 @@ export class StLinkSim {
         this.reply(a.status, 0);
         return;
       }
-      case DBG.APIV2_DRIVE_NRST: if (soc && b[2] !== 1) this.systemReset(); this.reply(noTarget ? NO_DEVICE : OK, 0); return;
+      case DBG.APIV2_DRIVE_NRST: if (soc && b[2] !== 1) this.pinReset(); this.reply(noTarget ? NO_DEVICE : OK, 0); return;
       case DBG.APIV2_GETLASTRWSTATUS2: {
         const r = new Uint8Array(12); r[0] = this.rw.status;
         if (this.rw.status !== OK) put32(r, 4, this.rw.address);
@@ -156,11 +156,11 @@ export class StLinkSim {
   }
 
   /** AIRCR's SYSRESETREQ: the whole part reset (the core's halting debug kept). */
-  resetIfAsked() { if (this.soc?.cpu.resetRequest) this.systemReset(); }
+  resetIfAsked() { if (this.soc?.cpu.resetRequest) this.soc.cpu.takeReset(); }
 
-  systemReset() {
-    const soc = this.soc;
-    soc.resetPeripherals();
-    soc.cpu.reset();
+  /** NRST driven low: a system reset, the pin's. */
+  pinReset() {
+    this.soc.cpu.reset();
+    this.soc.systemReset({ pin: true });
   }
 }

@@ -184,7 +184,7 @@ export class Scs {
         if ((value >>> 16) !== 0x05fa) return;
         ex.prigroup = (value >>> 8) & 7;
         ex.changed();
-        if (value & 5) cpu.resetRequest = true;   // SYSRESETREQ, VECTRESET
+        if (value & 5) cpu.resetRequest = value & 4 ? 'system' : 'core';   // SYSRESETREQ, VECTRESET
         return;
       case 0xd10: this.scr = value & 0x16; return;
       case 0xd14: this.ccr = cpu.v8 ? (value & 0x51a) | 0x201 : value & 0x31b; return;

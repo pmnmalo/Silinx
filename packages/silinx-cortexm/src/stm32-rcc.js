@@ -6,7 +6,7 @@
 //     ADC prescaler and PLL (its source, HSE / 2, its multiplier); the F4's PLLCFGR (M, N, P, its source);
 //   - the reset and enable registers: a peripheral's clock off, its registers read 0 and ignore writes (stm32-periph.js);
 //     its reset bit resets it;
-//   - CSR's reset flags (the power-on's at the start);
+//   - CSR's reset flags (the power-on's at the start; a system reset's added, #10223), BDCR kept through a system reset;
 //   - FLASH->ACR's LATENCY, checked against HCLK (too few wait states said once: the part would fetch wrong
 //     instructions).
 // The clocks: SYSCLK, HCLK (the core's: cpu.cycles count it), PCLK1, PCLK2, the timers' (× 2 when their APB's prescaler
@@ -35,6 +35,10 @@ const F4 = {
   acrReset: 0,
 };
 
+/** CSR's flags of a reset from the NRST pin (an internal reset is output on it, so sets it too) and by software. */
+export const PINRSTF = 1 << 26, SFTRSTF = 1 << 28;
+const FLAGS = 0xfe000000;
+
 export class Rcc extends Peripheral {
   /** hse: the board's external clock { hz, bypassOnly } (bypassOnly: a clock from outside, no crystal: HSEBYP needed),
    *  or null. */
@@ -53,6 +57,14 @@ export class Rcc extends Peripheral {
     this.flash?.reset();
     this.source = 'HSI';
     this.update();
+  }
+
+  /** A system reset: CSR's flags kept, with those of its cause (`flags`), and the Backup domain's BDCR. */
+  systemReset(flags) {
+    const { CSR, BDCR } = this.r;
+    this.reset();
+    this.r.CSR = ((CSR & FLAGS) | flags) >>> 0;
+    this.r.BDCR = BDCR;
   }
 
   /** Whether a peripheral's enable bit is set. */

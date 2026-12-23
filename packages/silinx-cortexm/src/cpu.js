@@ -111,6 +111,14 @@ export class Cpu {
     this.dbg?.afterReset();
   }
 
+  /** The reset asked for taken: the core's, then with AIRCR's SYSRESETREQ the rest of the part's (onSystemReset, its part's
+   *  own: soc.js); VECTRESET the core's alone. */
+  takeReset() {
+    const system = this.resetRequest === 'system';
+    this.reset();
+    if (system) this.onSystemReset?.();
+  }
+
   // the registers
 
   /** Register n as an instruction reads it: the PC is the instruction's address + 4. */
@@ -302,7 +310,7 @@ export class Cpu {
   /** One instruction run, or an exception entered, or a stretch of sleep (at most `limit` cycles); its cycles. */
   step(limit = Infinity) {
     if (this.lockup || this.halted) return 0;
-    if (this.resetRequest) { this.reset(); return 1; }
+    if (this.resetRequest) { this.takeReset(); return 1; }
     const ex = this.exceptions;
     if (ex.dirty) {
       const n = ex.toTake();

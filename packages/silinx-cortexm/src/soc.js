@@ -15,7 +15,12 @@ export class Soc {
     this.changeListeners = [];     // fn(pin, driven, t)
     this.levelListeners = [];      // fn(pin, level, t)
     this.peripherals = [];
+    this.cpu.onSystemReset = () => this.systemReset();
   }
+
+  /** A system reset but the core's (cpu.js takeReset), the program's own unless the part is told another: the part's to say
+   *  what it clears and what it keeps. */
+  systemReset() {}
 
   /** A message of the run (the core's log), once per key when one is given. */
   say(message, key = null) { this.cpu.say(message, key); }

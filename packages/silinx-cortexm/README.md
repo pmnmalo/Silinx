@@ -59,7 +59,8 @@ reference manuals give them (RM0008 for the F1, RM0368 for the F4; since 0.2.0,
 [#6647](https://github.com/pmnmalo/Silinx/issues/6647)'s phase 3):
 
 - the RCC: HSI, HSE (a crystal, or the Nucleo's 8 MHz from outside through HSEBYP), the PLL, the AHB and APB
-  prescalers, the peripherals' clock enables and resets; and the flash's wait states, checked against HCLK;
+  prescalers, the peripherals' clock enables and resets; and the flash's wait states, checked against HCLK. A program's own system
+  reset (AIRCR's SYSRESETREQ) resets them all, but RCC_CSR's reset flags and the Backup domain;
 - the GPIO ports: the F1's CRL and CRH, the F4's MODER, OTYPER, PUPDR and AFR, with push-pull and open-drain outputs,
   pull-ups and pull-downs, floating inputs, and alternate functions on their pins; the F1's JTAG pins until AFIO's
   SWJ_CFG frees them;
