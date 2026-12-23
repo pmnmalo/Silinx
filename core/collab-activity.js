@@ -11,21 +11,24 @@ const CHANNEL_RE = /^[a-z]{1,16}$/;
 const enc = new TextEncoder();
 const dec = new TextDecoder('utf-8', { fatal: true });
 
-/** A channel's value as its frame's bytes (`{ ch, v }`); throws when the channel's name or the value's size is not one. */
-export function activityBytes(ch, value) {
+/** A channel's value as its frame's bytes (`{ ch, v }`); throws when the channel's name or the value's size is not one.
+ *  `n`: its number; `added`: `value` is what was added to the one before (`{ ch, add, n }`): core/collab-added.js, #10139. */
+export function activityBytes(ch, value, { n, added = false } = {}) {
   if (!CHANNEL_RE.test(String(ch))) throw new Error(`not an activity channel: '${String(ch).slice(0, 32)}'`);
-  const bytes = enc.encode(JSON.stringify({ ch, v: value ?? null }));
+  const bytes = enc.encode(JSON.stringify({ ch, [added ? 'add' : 'v']: value ?? null, ...(n === undefined ? {} : { n }) }));
   if (bytes.length > ACTIVITY_LIMITS.value) throw new Error(`the activity '${ch}' is too large (${bytes.length} bytes, at most ${ACTIVITY_LIMITS.value})`);
   return bytes;
 }
 
-/** A frame's bytes read back: { ch, v } (null: not one, or too large). */
+/** A frame's bytes read back: { ch, v } (with its n, when it has one) or { ch, add, n } (null: not one, or too large). */
 export function activityOf(bytes) {
   if (!(bytes instanceof Uint8Array) || bytes.length > ACTIVITY_LIMITS.value + 64) return null;
   let m;
   try { m = JSON.parse(dec.decode(bytes)); } catch { return null; }
-  if (!m || typeof m !== 'object' || Array.isArray(m) || !CHANNEL_RE.test(String(m.ch)) || !('v' in m)) return null;
-  return { ch: m.ch, v: m.v };
+  if (!m || typeof m !== 'object' || Array.isArray(m) || !CHANNEL_RE.test(String(m.ch))) return null;
+  const n = Number.isSafeInteger(m.n) && m.n >= 0 ? m.n : undefined;
+  if ('v' in m) return { ch: m.ch, v: m.v, ...(n === undefined ? {} : { n }) };
+  return 'add' in m && n !== undefined ? { ch: m.ch, add: m.add, n } : null;
 }
 
 /** The channels a participant keeps: set(ch, v) (false: unchanged, or past the channels' number), get(ch), all(). */
