@@ -554,6 +554,9 @@ const OTHER = { LED: 'o LED', 'Slide switch (SPDT)': 'o comutador deslizante (SP
 const OTHERS = `(${Object.keys(OTHER).map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`;
 const BY = { symbol: 'pelo seu símbolo', 'Silinx.Model': 'pelo seu Silinx.Model' };
 export const CIRCUIT_PT_PATTERNS = [
+  // (core/circuit-check.js, #10123)
+  [/^(\S+)'s (\S+) \(pin (\d+)\) is held at ([01]) by (.+): the (.+) reads it as it starts, and runs its program only if it is ([01])$/,
+    (m, p, n, k, v, by, b, w) => `${p}: ${n} (pino ${k}) está preso a ${v} por ${by === "the supply's +" ? '+ da fonte' : by}: a ${b} lê-o ao arrancar e só corre o seu programa se estiver a ${w}`],
   // (Identify, #8232)
   [/^The connected boards of (\w+)'s kind \((.+)\):$/, 'As placas ligadas do tipo de $1 ($2):'],
   [/^The boards of (\w+)'s kind \((.+)\) this browser may use:$/, 'As placas do tipo de $1 ($2) que este navegador pode usar:'],

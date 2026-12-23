@@ -41,7 +41,7 @@ test('#10123 the board: its chip, its pads\' GPIOs, its buses MicroPython\'s own
   assert.deepEqual([c.name, c.spi, c.i2c, c.uart, c.adc], ['ESP32-C3', { 1: [8, 10, 9] }, { 0: [7, 6] }, { 0: [21, 20], 1: [10, 9] }, [0, 1, 2, 3, 4, 5]]);
   assert.deepEqual(c.names, { ...PADS, A0: 2, A1: 3, A2: 4, BOOT: 9 });
   // (a board with no build of its own: its chip's, its description to Python as it was)
-  assert.deepEqual(Object.keys(ESP32_BOARDS), [ID, 'xiao-esp32s3']);
+  assert.deepEqual(Object.keys(ESP32_BOARDS), [ID, 'xiao-esp32s3', 'd1-mini']);
   const devkit = boardChip(mcuBoard('esp32-c3-devkitm'));
   assert.deepEqual([devkit, chipPython(devkit)], [esp32Chip('esp32c3'), chipPython(esp32Chip('esp32c3'))]);
   assert.ok(!chipPython(devkit).includes('names'));

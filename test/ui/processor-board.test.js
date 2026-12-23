@@ -98,7 +98,7 @@ uiTest('#5756 New Project: an Arduino Uno alone (the Arduino type: its boards), 
   await page.fill('.dlg-overlay .board-type', 'esp32');
   await page.dialogButton('Next >');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'EspB');
-  assert.deepEqual(await offered(page), ['esp32-devkitc', 'esp32-c3-devkitm', 'esp32-s3-devkitc', 'xiao-esp32c3', 'xiao-esp32s3']);
+  assert.deepEqual(await offered(page), ['esp32-devkitc', 'esp32-c3-devkitm', 'esp32-s3-devkitc', 'xiao-esp32c3', 'xiao-esp32s3', 'd1-mini']);
   await page.dialogButton('Cancel');
   await page.waitNoDialog();
 });

@@ -20,6 +20,7 @@ const esp32c3Pins = () => [...Array(11).keys(), 20, 21].map(n => `GPIO${n}`);
 // (a XIAO ESP32C3's pads D0…D10, #10123, Seeed's wiki's pin map)
 const xiaoC3Pins = () => [2, 3, 4, 5, 6, 7, 21, 20, 8, 9, 10].map(n => `GPIO${n}`);
 const xiaoS3Pins = () => [1, 2, 3, 4, 5, 6, 43, 44, 7, 8, 9, 21].map(n => `GPIO${n}`);   // (GPIO21 its LED's)
+const d1MiniPins = () => [...[0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16].map(n => `GPIO${n}`), 'A0'];
 const esp32s3Pins = () => [...Array(22).keys(), ...Array.from({ length: 14 }, (_, i) => 35 + i)].map(n => `GPIO${n}`);
 // (a Pico's LED on GP25; a W board's GPIO25 is its wireless chip's chip select, its LED that chip's: no pin of its, #9711)
 const picoPins = ({ w = false } = {}) => [...[...Array(23).keys()], ...(w ? [] : [25]), 26, 27, 28].map(n => `GP${n}`);
@@ -122,6 +123,13 @@ const BOARD_ROWS = [
   // its LED on GPIO21, on no pad, lit at 0; none of its pads 5 V tolerant (Espressif's ESP32-S3 data sheet v2.2, table 5-4))
   { id: 'xiao-esp32s3', name: 'XIAO ESP32S3', arch: 'esp32', chip: 'esp32s3', mcu: 'ESP32-S3', led: 'GPIO21', ledOn: 0, starterLed: 'GPIO21', clockHz: 240e6, vio: 3.3, pins: xiaoS3Pins(), firmwares: ['py'], network: true, uarts: { UART0: { tx: 'GPIO43', rx: 'GPIO44' } },
     spis: { SPI1: { sck: 'GPIO7', mosi: 'GPIO9', miso: 'GPIO8', ss: 'GPIO44' } }, i2cs: { I2C0: { scl: 'GPIO6', sda: 'GPIO5' } } },
+  // (the ESP8266's first board, #10123: WEMOS's D1 mini V4.0.0 (www.wemos.cc/en/latest/d1/d1_mini.html), its pins the numbers
+  // on its silkscreen; behavioural as the ESP32's, its machine MicroPython's esp8266 port's (core/esp8266-python.js); its
+  // console UART0's, on TX and RX; its LED on GPIO2, lit at 0, its A0 up to 3.2 V, on no GPIO, an input only (WEMOS's schematic
+  // V4.0.0); none of its pins 5 V tolerant: an input's highest level 3.6 V (Espressif's ESP8266EX data sheet, table 5-1);
+  // `boot`: the pins the chip reads as it starts and the level each needs to run its program (core/circuit-check.js))
+  { id: 'd1-mini', name: 'LOLIN D1 mini', arch: 'esp32', port: 'esp8266', chip: 'esp8266', mcu: 'ESP8266EX', led: 'GPIO2', ledOn: 0, starterLed: 'GPIO2', clockHz: 80e6, vio: 3.3, pins: d1MiniPins(), firmwares: ['py'], network: true, inputOnly: ['A0'],
+    boot: { GPIO0: 1, GPIO2: 1, GPIO15: 0 }, uarts: { UART0: { tx: 'GPIO1', rx: 'GPIO3' } }, spis: { SPI1: { sck: 'GPIO14', mosi: 'GPIO13', miso: 'GPIO12', ss: 'GPIO15' } }, i2cs: { I2C0: { scl: 'GPIO5', sda: 'GPIO4' } } },
   // (a BBC micro:bit v2, #6646: its nRF52833 in MicroPython, behavioural as the ESP32's, its program a .py; its edge
   // connector's pins P0…P20, button A on P5 and B on P11, its display's columns on P3, P4, P6, P7 and P10)
   // (its UART, SPI and I²C on the pins its program gives them, #6646's phase 3: these the System's interfaces' — its UART on

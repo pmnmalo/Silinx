@@ -107,6 +107,7 @@ const MCU_LAZY = {
   picdem2plus: () => import('./circuit-draw-picdem.js'),
   'xiao-esp32c3': () => import('./emulator-xiao.js').then((m) => m.xiaoArt),
   'xiao-esp32s3': () => import('./emulator-xiao.js').then((m) => m.xiaoArt),
+  'd1-mini': () => import('./emulator-d1mini.js').then((m) => m.d1MiniArt),
 };
 const MCU_ART = {};
 const lazy = (id) => LAZY[id] ?? MCU_LAZY[id], drawn = (id) => FPGA[id] ?? MCU_ART[id];
@@ -203,7 +204,7 @@ export function drawBoard(g, p, d, live = null, sig = null, { inside = false, de
     MCU_ART[id].drawPicdemParts(art, live);
   } else {
     // (an Arduino's LED L and power LED; an ESP32's power LED, #5495, #6645; a Pico's LED, no power LED, #5898, #6644, a Pico
-    // W's none live, its wireless chip's, #8515; a XIAO ESP32S3's on GPIO21, #10123; a
+    // W's none live, its wireless chip's, #8515; a XIAO ESP32S3's on GPIO21, a D1 mini's on GPIO2, #10123; a
     // micro:bit on its edge connector's breakout, #6646; an STM32 board's LED and power LED, #6647; an MSP430 LaunchPad's,
     // #6648; the micro:bit's display and buttons, the LaunchPads' LEDs and buttons, the Nucleo's B1, live on the bench's
     // run, #8366; their tips, the LED's name and pin, the power LED's, #8517)

@@ -21,7 +21,7 @@ export async function call(name, args = {}) {
 }
 export const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
 export const lines = t => t.split('\n').filter(l => l && !/^\[End of untrusted/.test(l));
-export const BOARDS = { esp32s3: 'esp32-s3-devkitc', esp32c3: 'esp32-c3-devkitm', xiaoc3: 'xiao-esp32c3', xiaos3: 'xiao-esp32s3' };
+export const BOARDS = { esp32s3: 'esp32-s3-devkitc', esp32c3: 'esp32-c3-devkitm', xiaoc3: 'xiao-esp32c3', xiaos3: 'xiao-esp32s3', d1mini: 'd1-mini' };
 export async function made(example, create = a => ok('new_project_from_example', a)) {
   const name = `${example.replace(/-/g, '_')}_${++id}`;
   await create({ name, example });

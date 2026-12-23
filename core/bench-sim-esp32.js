@@ -131,6 +131,13 @@ export const ESP32_FIDELITY = [
   { kind: 'omits', text: 'interrupts (Pin.irq), analog voltages, SPI and I²C peripheral modes, Wi-Fi but through the bench\'s network cables, the real firmware' },
 ];
 
+/** The same of an ESP8266's (#10123). */
+export const ESP8266_FIDELITY = [
+  { kind: 'models', text: 'an ESP8266 in MicroPython, behavioural: MicroPython\'s WebAssembly port runs the program with Silinx\'s machine, its esp8266 port\'s (Pin, UART, Timer, one PWM frequency for all pins, ADC(0), SPI(1), I2C in software), and time; each line of Python 1 µs, a sleep its time' },
+  { kind: 'approximates', text: 'the timing of the program (a line\'s time, not the chip\'s, at 80 or 160 MHz alike), a UART\'s, a PWM\'s, SPI\'s and I²C\'s pins as their waveforms at the program\'s rates, its console on no pin (the board\'s is on TX and RX)' },
+  { kind: 'omits', text: 'interrupts (Pin.irq), its watchdog\'s reset of a program that never waits, deep sleep, its memory\'s limit, how it starts by GPIO0, GPIO2 and GPIO15 (Check says of a circuit that holds one at the wrong level), Wi-Fi but through the bench\'s network cables, the real firmware' },
+];
+
 export class Esp32Node {
   // (its board's engine, and its MicroPython's modules and pins' names: a micro:bit's its own, core/bench-sim-nrf52.js)
   static arch = 'esp32';
@@ -154,7 +161,7 @@ export class Esp32Node {
     this.link = w.jspi ?? hostLink(w.sab);
     this.board = b;
     this.chip = boardChip(b);   // (its chip's MicroPython: its GPIOs, buses and their default pins, #6645)
-    this.fidelity = ESP32_FIDELITY;   // (the node contract's notes, #5499; a Pico 2's its own: core/bench-sim-rp2350.js)
+    this.fidelity = b.port === 'esp8266' ? ESP8266_FIDELITY : ESP32_FIDELITY;   // (the node contract's notes, #5499; a Pico 2's its own: core/bench-sim-rp2350.js)
     this.prefix = b.pinPrefix ?? 'GPIO';   // (its pins' names, the engine's too: GPIO<n>, a Pico 2's GP<n>, #6644)
     this.port = b.port ?? 'esp32';         // (its MicroPython port's machine: esp32, a Pico 2's rp2)
     this.pins = b.pins;
@@ -256,7 +263,7 @@ export class Esp32Node {
   // a UART the program set up: its pins (its defaults when none), its frame, its receiver
   uartInit(e) {
     // (its pins, or its chip's defaults in MicroPython's port: UART(n) with no tx nor rx)
-    const d = this.chip.uart[e.id] ?? [], tx = `${this.prefix}${e.tx >= 0 ? e.tx : d[0]}`, rx = `${this.prefix}${e.rx >= 0 ? e.rx : d[1]}`;
+    const d = this.chip.uart[e.id] ?? [], tx = `${this.prefix}${e.tx >= 0 ? e.tx : d[0]}`, rxn = e.rx >= 0 ? e.rx : d[1], rx = rxn == null ? null : `${this.prefix}${rxn}`;   // (no RX: an ESP8266's UART(1), #10123)
     const frame = `${e.bits}${e.parity < 0 ? 'N' : e.parity ? 'O' : 'E'}${e.stop}`;
     const u = { id: e.id, tx, rx, baud: e.baud, frame, level: 1, bits: [], end: 0, decoder: new UartLinkDecoder({ baud: e.baud, frame }) };
     u.decoder.feed([e.t, this.inVals.get(rx) ?? 1]);

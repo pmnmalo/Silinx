@@ -63,7 +63,7 @@ class Esp32Program {
     while (this.pending.length && this.pending[0].t <= this.vt) {
       const e = this.pending.shift();
       if (e.pin != null) {
-        const n = Number(String(e.pin).slice(this.prefix.length));
+        const n = String(e.pin).startsWith(this.prefix) ? Number(String(e.pin).slice(this.prefix.length)) : -1;   // (an ESP8266's A0: no GPIO)
         if (e.value === 0 && this.levelOf(e.pin, n) === 1) this.falls.set(n, (this.falls.get(n) ?? 0) + 1);
         this.pins.set(e.pin, e.value);
       }
@@ -139,9 +139,10 @@ class Esp32Program {
       // (the program waits for the node now: a bus step's result not there yet)
       hold: () => { p.target = p.vt; },
       pwm: (n, freq, duty) => p.out.push({ kind: 'pwm', t: p.vt, pin: `${p.prefix}${n}`, freq, duty }),
-      adc: n => p.level(n),
+      // (a pin's number, or its name where it is no GPIO: an ESP8266's A0, #10123)
+      adc: n => (typeof n === 'string' ? (p.take(), p.pins.get(n) ?? 0) : p.level(n)),
       // (a pin's voltage, #9268: a circuit's, its voltage pin's; none, -1e9)
-      adcv: n => { p.take(); const v = p.volts.get(`${p.prefix}${n}`); return v == null ? -1e9 : v; },
+      adcv: n => { p.take(); const v = p.volts.get(typeof n === 'string' ? n : `${p.prefix}${n}`); return v == null ? -1e9 : v; },
       // (a micro:bit's display, #6646: its 25 LEDs' brightness, 0 to 9, row after row; a pin's falling edges so far)
       display: levels => p.out.push({ kind: 'display', t: p.vt, levels: String(levels) }),
       falls: n => { p.take(); return p.falls.get(n) ?? 0; },

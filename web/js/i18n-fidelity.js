@@ -96,6 +96,16 @@ const NOTES = {
     'os seus contactos D0 a D10, pelo número do seu GPIO; em MicroPython também pelo seu nome na placa, com os pinos predefinidos do MicroPython para esta placa',
   "its BOOT and RESET buttons, its charge LED, its battery's charger and pads, the JTAG pads under it and its antenna":
     'os seus botões BOOT e RESET, o seu LED de carga, o carregador e os contactos da sua bateria, os contactos JTAG por baixo dela e a sua antena',
+  "an ESP8266 in MicroPython, behavioural: MicroPython's WebAssembly port runs the program with Silinx's machine, its esp8266 port's (Pin, UART, Timer, one PWM frequency for all pins, ADC(0), SPI(1), I2C in software), and time; each line of Python 1 µs, a sleep its time":
+    'um ESP8266 em MicroPython, comportamental: a versão WebAssembly do MicroPython corre o programa com o machine do Silinx, o da versão esp8266 (Pin, UART, Timer, uma só frequência de PWM para todos os pinos, ADC(0), SPI(1), I2C por software), e time; cada linha de Python 1 µs, um sleep o seu tempo',
+  "the timing of the program (a line's time, not the chip's, at 80 or 160 MHz alike), a UART's, a PWM's, SPI's and I²C's pins as their waveforms at the program's rates, its console on no pin (the board's is on TX and RX)":
+    'o tempo do programa (o de uma linha, não o do chip, igual a 80 ou 160 MHz), os pinos de uma UART, de um PWM, do SPI e do I²C como as suas formas de onda aos ritmos do programa, a sua consola em nenhum pino (a da placa está em TX e RX)',
+  "interrupts (Pin.irq), its watchdog's reset of a program that never waits, deep sleep, its memory's limit, how it starts by GPIO0, GPIO2 and GPIO15 (Check says of a circuit that holds one at the wrong level), Wi-Fi but through the bench's network cables, the real firmware":
+    'interrupções (Pin.irq), a reinicialização pelo watchdog de um programa que nunca espera, o deep sleep, o limite da sua memória, como arranca segundo GPIO0, GPIO2 e GPIO15 (Verificar avisa de um circuito que prende um no nível errado), Wi-Fi exceto pelos cabos de rede da bancada, o firmware real',
+  "its pins by their GPIO's number, its LED (GPIO2, on at 0) and its analog input A0, 0 to 3.2 V":
+    'os seus pinos pelo número do seu GPIO, o seu LED (GPIO2, aceso a 0) e a sua entrada analógica A0, 0 a 3,2 V',
+  "its RST button and pin, its I²C connector and its antenna":
+    'o seu botão e pino RST, o seu conector I²C e a sua antena',
   "its pads D0 to D10, by their GPIO's number or by their name on the board, its LED (GPIO21, on at 0), and MicroPython's default pins for this board":
     'os seus contactos D0 a D10, pelo número do seu GPIO ou pelo seu nome na placa, o seu LED (GPIO21, aceso a 0), e os pinos predefinidos do MicroPython para esta placa',
   "its BOOT and RESET buttons, its charge LED, its battery's charger and pads, the pads under it, its antenna, its PSRAM and its expansion connector (the Sense board's camera, microphone and microSD card)":
