@@ -13,7 +13,7 @@ import * as DEVICE_VIEWS_MODULE from '../core/source-types.js';
 const WIZARDS = ['clock_manager', 'block_memory', 'xadc'];   // (their own tools in the MCP server: New Source's Wizard >)
 
 test('the table: every kind of device, every type a source New Source makes (or a wizard of an FPGA), no constraints file', () => {
-  assert.deepEqual(Object.keys(DEVICE_SOURCES), ['fpga', 'design', 'bench', 'library', 'avr', 'pic24', 'rp2040', 'esp32', 'rp2350', 'nrf52', 'stm32', 'msp430']);   // (the bench's, #7427; the Library's, #7428)
+  assert.deepEqual(Object.keys(DEVICE_SOURCES), ['fpga', 'design', 'bench', 'library', 'avr', 'pic24', 'rp2040', 'esp32', 'esp32c3', 'rp2350', 'nrf52', 'stm32', 'msp430']);   // (the bench's, #7427; the Library's, #7428)
   assert.deepEqual(Object.keys(DEVICE_IMPORTS), Object.keys(DEVICE_SOURCES));
   for (const [kind, types] of Object.entries(DEVICE_SOURCES)) {
     assert.equal(new Set(types).size, types.length, kind);
@@ -24,6 +24,7 @@ test('the table: every kind of device, every type a source New Source makes (or 
   assert.deepEqual(DEVICE_SOURCES.avr, ['sketch', 'c_source', 'cpp_source', 'assembly', 'fsm', 'asm', 'petri', 'boolean']);
   // (a Pico's C too, #9231)
   assert.deepEqual(DEVICE_SOURCES.rp2040, ['python', 'c_source', 'c_header', 'assembly', 'fsm', 'asm', 'petri', 'boolean']);
+  assert.deepEqual(DEVICE_SOURCES.esp32c3, DEVICE_SOURCES.rp2040);   // (its C too, #9232)
   assert.deepEqual(DEVICE_SOURCES.esp32, ['python', 'fsm', 'asm', 'petri', 'boolean']);
   assert.deepEqual(DEVICE_SOURCES.rp2350, DEVICE_SOURCES.esp32);   // (a Pico 2's, #6644)
   // (a micro:bit's, #6646: its program only, no drawing generates its microbit's MicroPython)
@@ -35,16 +36,16 @@ test('the table: every kind of device, every type a source New Source makes (or 
   assert.deepEqual(DEVICE_SOURCES.pic24, ['c_source', 'assembly', 'c_header', 'fsm', 'asm', 'petri', 'boolean']);
   // (an FPGA: no microcontroller's program; a microcontroller: no HDL, no schematic, no HLS)
   for (const t of ['sketch', 'c_source', 'cpp_source', 'assembly', 'python']) assert.ok(!DEVICE_SOURCES.fpga.includes(t), t);
-  for (const k of ['avr', 'rp2040', 'esp32', 'rp2350', 'nrf52', 'pic24', 'stm32', 'msp430']) for (const t of ['module', 'test_bench', 'schematic', 'circuit', 'c', 'cpp']) assert.ok(!DEVICE_SOURCES[k].includes(t), `${k}: ${t}`);
+  for (const k of ['avr', 'rp2040', 'esp32', 'esp32c3', 'rp2350', 'nrf52', 'pic24', 'stm32', 'msp430']) for (const t of ['module', 'test_bench', 'schematic', 'circuit', 'c', 'cpp']) assert.ok(!DEVICE_SOURCES[k].includes(t), `${k}: ${t}`);
   assert.deepEqual(sourceTypesOf('nope'), []);
   assert.deepEqual(sourceTypesOf(null), []);
   assert.deepEqual(sourceTypesOf('__proto__'), []);
 });
 
-test('deviceKind: an FPGA, a design node, each microcontroller board by its architecture; none for a terminal, a circuit, an unknown board', () => {
+test('deviceKind: an FPGA, a design node, each microcontroller board by its architecture, an ESP32-C3\'s by its chip (#9232); none for a terminal, a circuit, an unknown board', () => {
   assert.equal(deviceKind({ kind: 'fpga' }), 'fpga');
   assert.equal(deviceKind({ kind: 'design' }), 'design');
-  const want = { 'arduino-uno': 'avr', 'arduino-nano': 'avr', 'explorer-1632': 'pic24', pico: 'rp2040', 'pico-w': 'rp2040', pico2: 'rp2350', 'pico2-w': 'rp2350', 'esp32-devkitc': 'esp32', 'esp32-c3-devkitm': 'esp32', 'esp32-s3-devkitc': 'esp32', 'microbit-v2': 'nrf52', 'nucleo-f401re': 'stm32', bluepill: 'stm32', 'msp-exp430g2et': 'msp430', 'msp-exp430fr2433': 'msp430' };
+  const want = { 'arduino-uno': 'avr', 'arduino-nano': 'avr', 'explorer-1632': 'pic24', pico: 'rp2040', 'pico-w': 'rp2040', pico2: 'rp2350', 'pico2-w': 'rp2350', 'esp32-devkitc': 'esp32', 'esp32-c3-devkitm': 'esp32c3', 'esp32-s3-devkitc': 'esp32', 'microbit-v2': 'nrf52', 'nucleo-f401re': 'stm32', bluepill: 'stm32', 'msp-exp430g2et': 'msp430', 'msp-exp430fr2433': 'msp430' };
   assert.deepEqual(Object.fromEntries(MCU_BOARDS.map(b => [b.id, deviceKind({ kind: 'mcu', board: b.id })])), want);
   for (const n of [{ kind: 'terminal' }, { kind: 'circuit' }, { kind: 'broker' }, { kind: 'mcu', board: 'nope' }, { kind: 'mcu' }, null, undefined]) assert.equal(deviceKind(n), null);
 });
@@ -55,6 +56,7 @@ test('Import Source: the files of each kind of device, its accept; a constraints
   assert.equal(importAcceptOf('avr'), '.ino,.c,.cc,.cpp,.cxx,.h,.hh,.hpp,.S,.asm,.hex,.json');
   assert.equal(importAcceptOf('rp2040'), '.py,.toml,.txt,.csv,.c,.h,.s,.S,.hex,.json');   // (its C too, #9231)
   assert.equal(importAcceptOf('esp32'), '.py,.toml,.txt,.csv,.json');   // (#6112)
+  assert.equal(importAcceptOf('esp32c3'), '.py,.toml,.txt,.csv,.c,.h,.s,.S,.hex,.json');   // (#9232)
   assert.equal(importAcceptOf('rp2350'), '.py,.toml,.txt,.csv,.json');   // (#6644)
   assert.equal(importAcceptOf('nrf52'), '.py,.txt,.csv');   // (#6646)
   assert.equal(importAcceptOf('stm32'), '.c,.h,.s,.S,.hex,.json');   // (#6647; its drawings, #7842)
@@ -65,6 +67,7 @@ test('Import Source: the files of each kind of device, its accept; a constraints
   for (const f of ['blink.ino', 'x.c', 'x.H', 'b.asm', 'fw.hex', 'a.fsm.json']) assert.equal(importRefusal('avr', f), null, f);
   assert.equal(importRefusal('fpga', 'main.py'), 'main.py: not a file of an FPGA (.v, .sv, .vh, .vhd, .vhdl, .ucf, .pcf, .lpf, .cst, .ccf, .xdc, .qsf, .pdc, .mem, .hex, .c, .cpp, .h, .hpp, .json)');
   assert.equal(importRefusal('rp2040', 'top.vhd'), 'top.vhd: not a file of an RP2040 (Pico) (.py, .toml, .txt, .csv, .c, .h, .s, .S, .hex, .json)');
+  assert.equal(importRefusal('esp32c3', 'top.vhd'), 'top.vhd: not a file of an ESP32-C3 (.py, .toml, .txt, .csv, .c, .h, .s, .S, .hex, .json)');
   assert.equal(importRefusal('design', 'top.vhd'), null);   // (#7892)
   assert.equal(importRefusal('design', 'top.ucf'), 'top.ucf: not a file of the bench (.v, .sv, .vh, .vhd, .vhdl, .mem, .hex, .c, .cpp, .h, .hpp, .json)');
   for (const f of ['f.c', 'f.cpp', 'f.h', 'rom.mem']) for (const k of ['design', 'bench']) assert.equal(importRefusal(k, f), null, `${k} ${f}`);   // (#8132 regression: refused before)
@@ -140,7 +143,7 @@ test('#6094 #6095 #6097 Import Source takes what the device builds: a sketch\'s 
   assert.deepEqual(firmwareSources(['uno/x.s'], 'uno'), []);   // (gcc's .s not compiled: not imported)
   assert.equal(importRefusal('avr', 'x.s'), 'x.s: not a file of an AVR (Arduino) (.ino, .c, .cc, .cpp, .cxx, .h, .hh, .hpp, .S, .asm, .hex, .json)');
   // a Pico: CircuitPython's settings.toml and data files (MicroPython's too); an ESP32 its MicroPython's (#6112)
-  for (const k of ['rp2040', 'esp32']) for (const f of ['settings.toml', 'notes.txt', 'table.csv', 'conf.json', 'lib.py']) assert.equal(importRefusal(k, f), null, `${k}: ${f}`);
+  for (const k of ['rp2040', 'esp32', 'esp32c3']) for (const f of ['settings.toml', 'notes.txt', 'table.csv', 'conf.json', 'lib.py']) assert.equal(importRefusal(k, f), null, `${k}: ${f}`);
   assert.equal(importRefusal('esp32', 'top.vhd'), 'top.vhd: not a file of an ESP32 (.py, .toml, .txt, .csv, .json)');
   // an FPGA: Silinx HLS's C and C++ and their headers, SystemVerilog and a Verilog header
   for (const f of ['f.c', 'f.cpp', 'f.h', 'f.hpp', 'top.sv', 'defs.vh']) assert.equal(importRefusal('fpga', f, findBoard('basys2').device), null, f);
@@ -151,7 +154,7 @@ test('#6157 deviceViews: an FPGA a drawing\'s gate-level schematic and its HDL, 
   const { deviceViews } = DEVICE_VIEWS_MODULE;
   assert.deepEqual(deviceViews('fpga'), { gates: true, hdl: true });
   assert.deepEqual(deviceViews('design'), { gates: true, hdl: true });
-  for (const k of ['avr', 'rp2040', 'esp32', 'nrf52', 'pic24', 'stm32', null, undefined, 'nope', '__proto__']) assert.deepEqual(deviceViews(k), { gates: false, hdl: false }, String(k));
+  for (const k of ['avr', 'rp2040', 'esp32', 'esp32c3', 'nrf52', 'pic24', 'stm32', null, undefined, 'nope', '__proto__']) assert.deepEqual(deviceViews(k), { gates: false, hdl: false }, String(k));
 });
 
 // #7427 (the two scopes' phase B): the bench's own modules, its node (bench: true) a kind of its own: HDL modules, their
