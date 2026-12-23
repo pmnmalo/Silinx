@@ -9,7 +9,7 @@
 // the waveform viewer (`openWaves`). The nodes' and the
 // decoders' warnings go to the console (`onMessage`), never into the panel (docs/UI-GUIDELINES.md).
 //
-//   const v = mountSystemSim(host, { system: () => model, prepare(model) -> run (startSystemRun's) | { error }, onMessage(text, level),
+//   const v = mountSystemSim(host, { system: () => model, prepare(model, signal) -> run (startSystemRun's) | { error }, onMessage(text, level),
 //     openWaves(design, now, name), ms() (its run's time, #5581), name() (Simulate Bench, Simulate Node <id>), status (a
 //     document's status line, its time there), cursor(file) (its editor's cursor's line, #6609), onStop(stopped) (a processor
 //     stopped at a line, { file, line }, or null when the run goes on, #9165: its line marked in its editor) });
@@ -34,6 +34,7 @@ const SHOWN = 200;        // a wire's last bytes shown
 
 export function mountSystemSim(host, opts) {
   let ready = null, report = null, preparing = null, target = 0, timer = null, destroyed = false, said = new Map(), saidDecoded = new Set(), stopped = null, lag = null;
+  const gone = new AbortController();   // (the view closed: what it makes ready still, given up, #9248)
   const btn = (label, title, onclick, cls = '') => h('button', { type: 'button', class: `asm-btn ${cls}`, title, onclick }, label);
   const runBtn = btn('▶ Run', 'Run the bench until Pause', () => (timer ? pauseRun() : runFor(Infinity)), 'sys-run');
   // (its run's time the Simulation Properties', 100 ms by default, #5581; `name` what the run is called: Simulate Bench,
@@ -74,7 +75,7 @@ export function mountSystemSim(host, opts) {
     if (ready) return ready;
     preparing ??= (async () => {
       setTime(''); say(`${NAME()}: compiling…`);   // (in the console; the status line empty until the time is known, #6256)
-      const r = await opts.prepare(opts.system());
+      const r = await opts.prepare(opts.system(), gone.signal);
       if (destroyed) { r.close?.(); return null; }   // (#6249: its worker closed with the view)
       if (r.error) { say(`ERROR: ${NAME()}: ${r.error}`, 'error'); setTime(''); return null; }
       ready = r; said = new Map(); saidDecoded = new Set();
@@ -201,6 +202,6 @@ export function mountSystemSim(host, opts) {
     held: () => !!timer && seen.held(),
     /** The slices run and the panel's redraws since it was mounted (#6255: a redraw a frame at most). */
     stats: () => ({ slices, draws }),
-    destroy() { if (stopped) opts.onStop?.(null); destroyed = true; timer = null; frame?.(); frame = null; wake?.(); wake = null; seen.destroy(); ready?.close(); host.replaceChildren(); },
+    destroy() { if (stopped) opts.onStop?.(null); destroyed = true; gone.abort(); timer = null; frame?.(); frame = null; wake?.(); wake = null; seen.destroy(); ready?.close(); host.replaceChildren(); },
   };
 }

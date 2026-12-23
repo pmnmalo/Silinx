@@ -4292,7 +4292,8 @@ Properties' **In Simulate Bench** on the bench (Simulated, Real board), kept in 
   and how far behind the bench was (`the bench was at most 12 ms behind real time`).
 - **In the interface** (`web/js/bench-real-ports.js`) the port is a Web Serial one (Chrome and Edge), asked for on the
   click that starts the run, before anything is built, after the trust check; it is kept for the page's next runs until the
-  board is gone or the device's choice is changed. The run is in its worker, the bytes messages between it and the page. The
+  board is gone or the device's choice is changed. It is open while the simulation's tab is, and closed with it, with its
+  project or when the run's worker fails. The run is in its worker, the bytes messages between it and the page. The
   time the run is paused is not counted.
 - **The MCP's** `simulate` opens it on the local server, by arduino-cli's monitor, the board matched by its USB id as
   Program's, or its port given (`ports`: an FPGA board's USB-UART adapter).

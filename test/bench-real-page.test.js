@@ -1,11 +1,12 @@
 // A bench's real boards in the page (#9248: web/js/bench-real-ports.js, core/bench-host.js), no browser nor board: fake Web
 // Serial ports, the bench's host on a MessageChannel. A project not trusted refused before a port is asked for; the ports
 // chosen once, kept, asked for again when forgotten or gone; opened at the cable's settings, an Arduino waited for, closed
-// before opened again; a port that does not open, one that fails; the board's bytes both ways while the bench runs, the
+// before opened again, and when the run is over early (its view closed, its worker failed); a port that does not open, one that fails; the board's bytes both ways while the bench runs, the
 // lag, the pause not counted, the board gone; the console's lines in Portuguese.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { choosePorts, forgetPort, joinPorts } from '../web/js/bench-real-ports.js';
+import { startSystemRun } from '../web/js/bench-remote.js';
 import { hostSystemRun } from '../core/bench-host.js';
 import { withRealDevices } from '../core/bench-real.js';
 import { systemInputs } from '../core/bench-run.js';
@@ -118,4 +119,58 @@ test('#9248 the bench\'s host: a real board\'s bytes both ways during a run, the
   assert.ok(lost(await state(3, 210 * MS)) - lost(s) < 1000);
   port1.postMessage({ type: 'gone', node: 'uno', why: 'The device has been lost.' });
   assert.deepEqual((await state(4, 220 * MS)).report.errors, ['uno: no longer connected: The device has been lost.']);
+});
+
+test('#9248 the run over before its board is ready: its port closed at once, free for the next run', async () => {
+  const project = { name: 'T' }, on = signal => ({ sys: SYS, project, bootMs: 60000, signal, onBytes() {}, onEnd: (id, why) => assert.fail(why) });
+  // while the Arduino starts
+  const p = fakePort(), one = new AbortController(), waiting = joinPorts([PLAN], new Map([['uno', p]]), on(one.signal));
+  await until(() => p.opened === 1, 'open');
+  one.abort();
+  const again = joinPorts([PLAN], new Map([['uno', p]]), { ...on(null), bootMs: 1 });   // (the bench run again meanwhile)
+  await assert.rejects(waiting, { message: 'uno: the run is over' });
+  const b = await again;
+  assert.deepEqual(p.order, ['open', 'close', 'open']);
+  b.close();
+  await until(() => p.closed === 2, 'closed');
+  // while the port itself opens; and before it does
+  const slow = fakePort(), open = slow.open, two = new AbortController();
+  slow.open = async o => { await new Promise(r => setTimeout(r, 40)); return open(o); };
+  const opening = joinPorts([PLAN], new Map([['uno', slow]]), on(two.signal));
+  await new Promise(r => setTimeout(r, 10));
+  two.abort();
+  await assert.rejects(opening, { message: 'uno: the run is over' });
+  await until(() => slow.closed === 1, 'closed once open');
+  await assert.rejects(joinPorts([PLAN], new Map([['uno', slow]]), on(two.signal)), { message: 'uno: the run is over' });
+  assert.deepEqual(slow.order, ['open', 'close']);
+});
+
+test('#9248 the run closed, its view closed, its worker failed: its real boards\' ports closed, the worker\'s end said', async (t) => {
+  // (a worker in memory: ready at its init, silent after)
+  const workers = [], was = globalThis.Worker;
+  globalThis.location = new URL('http://localhost/');   // (a page's address: the worker's script its own)
+  globalThis.Worker = class { constructor() { workers.push(this); this.ended = 0; } postMessage(m) { if (m.type === 'init') queueMicrotask(() => this.onmessage({ data: { type: 'ready', nodes: ['uno'], wires: [], terminals: [], boards: null } })); } terminate() { this.ended++; } };
+  t.after(() => { globalThis.Worker = was; delete globalThis.location; });
+  const start = (port, { signal = null, bootMs = 1 } = {}) => startSystemRun({ ...SYS }, {}, { signal, joinReal: on => joinPorts([PLAN], new Map([['uno', port]]), { sys: SYS, project: { name: 'U' }, bootMs, ...on }) });
+  const closed = fakePort(), a = await start(closed);
+  assert.equal(a.said.length, 1);
+  a.close();
+  await until(() => closed.closed === 1, 'closed by close()');
+  // its worker failing during a run: the run's error, the port closed
+  const failed = fakePort(), b = await start(failed), run = b.run(1);
+  workers.at(-1).onerror({ message: 'out of memory' });
+  await assert.rejects(run, { message: 'out of memory' });
+  await until(() => failed.closed === 1, 'closed by the failure');
+  // failing, then its view closed, while the board starts
+  const early = fakePort(), c = start(early, { bootMs: 60000 });
+  await until(() => early.opened === 1, 'open');
+  workers.at(-1).onerror({ message: 'out of memory' });
+  assert.deepEqual(await c, { error: 'out of memory' });
+  await until(() => early.closed === 1, 'closed');
+  const gone = fakePort(), view = new AbortController(), d = start(gone, { signal: view.signal, bootMs: 60000 });
+  await until(() => gone.opened === 1, 'open');
+  view.abort();
+  assert.deepEqual(await d, { error: 'uno: the run is over' });
+  await until(() => gone.closed === 1, 'closed with the view');
+  assert.equal(workers.at(-1).ended, 1);
 });
