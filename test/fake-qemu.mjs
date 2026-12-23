@@ -4,7 +4,7 @@
 // mode: 'ok'; 'exit' (an error said, then its end at once); 'hang' (nothing ever said); 'mute' (no serial port joined);
 // 'garbage' (no QMP); 'deaf' (quit never answered); 'crash' (its end two bytes after its start); 'off' (the machine
 // shuts itself down at the first byte); 'flood' (its serial port sent to without end, as fast as it is taken, the bytes
-// written so far in the file <log>.sent); 'unread' (its serial port never read).
+// written so far in the file <log>.sent), 'early' (a flood too, its answer that it runs 0.3 s after it began); 'unread' (its serial port never read).
 import fs from 'node:fs';
 import net from 'node:net';
 
@@ -36,7 +36,7 @@ if (mode !== 'hang' && mode !== 'exit' && mode !== 'garbage') {
   });
   const answers = {
     qmp_capabilities() { ready = true; return {}; },
-    cont() { if (state === 'prelaunch') { uart?.write('boot\n'); if (mode === 'flood') flood(); } state = 'running'; return {}; },
+    cont() { if (state === 'prelaunch') { uart?.write('boot\n'); if (mode === 'flood' || mode === 'early') flood(); } state = 'running'; return {}; },
     stop() { state = 'paused'; return {}; },
     'query-status': () => ({ running: state === 'running', status: state }),
     quit() { setTimeout(() => process.exit(0), 5); return {}; },
@@ -49,7 +49,7 @@ if (mode !== 'hang' && mode !== 'exit' && mode !== 'garbage') {
       text = text.slice(i + 1);
       if (mode === 'deaf' && execute === 'quit') continue;
       if (!answers[execute] || (!ready && execute !== 'qmp_capabilities')) say({ error: { class: 'CommandNotFound', desc: `The command ${execute} has not been found` }, id });
-      else say({ return: answers[execute](), id });
+      else { const m = { return: answers[execute](), id }; if (mode === 'early' && execute === 'cont') setTimeout(say, 300, m); else say(m); }
     }
   });
 }

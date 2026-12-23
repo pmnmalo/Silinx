@@ -24,13 +24,12 @@ export async function qemuDevice({ project, machine, files, clock, baud = 115200
   const quiet = p => p.catch(() => { /* (gone: said by its end) */ });
   const node = externalContract({ baud, frame, clock, volts: 3.3, fidelity: fidelity(QEMU_MACHINES[machine]?.name), channel: {
     write: bytes => run.write(bytes),
-    flow: on => run?.flow(on),
+    flow: on => run.flow(on),
     hold: on => { quiet(on ? run.pause() : run.resume()); },
     close: () => run?.stop(),
   } });
   // (its first bytes wait in the node until the bench runs)
   run = await startQemu({ ...o, project, machine, files, onBytes: bytes => node.engine.receive(bytes) });
-  if (node.engine.stopped) run.flow(false);   // (too much already: asked before there was a run to ask)
   run.ended.then(({ why, asked }) => { if (!asked) node.engine.end(why); });
   return node;
 }

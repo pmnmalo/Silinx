@@ -101,12 +101,12 @@ async function launch({ m, machine, found, paths, onBytes, startMs, stopMs }) {
   };
   // (the guard holds QEMU: its pipe closed, QEMU is killed)
   const kill = () => child?.stdio[3].destroy();
-  // (its UART's socket: QEMU connects to it, once; no other connection taken)
+  // (its UART's socket: QEMU connects to it, once; no other connection taken; not read before its handle is given, below)
   const listener = net.createServer();
   listener.maxConnections = 1;
   const joined = new Promise((ok, fail) => {
     listener.on('error', fail);
-    listener.once('connection', s => { listener.close(); uart = s; s.on('error', () => { /* (its end is the process's) */ }); s.on('data', take); ok(); });
+    listener.once('connection', s => { listener.close(); uart = s; s.on('error', () => { /* (its end is the process's) */ }); s.pause(); s.on('data', take); ok(); });
   });
   joined.catch(() => { /* (said below) */ });
   const clean = async () => { listener.close(); uart?.destroy(); await fs.rm(dir, { recursive: true, force: true }).catch(() => {}); };
@@ -137,6 +137,10 @@ async function launch({ m, machine, found, paths, onBytes, startMs, stopMs }) {
   await orEnd(qmp.start());
   await orEnd(Promise.race([joined, new Promise((ok, fail) => { late = setTimeout(() => fail(new Error(`QEMU did not open its serial port in ${startMs / 1000} s`)), startMs); })]).finally(() => clearTimeout(late)));
   await orEnd(qmp.execute('cont'));
+  // (its UART read once whoever started it has its handle, and can hold it back: a program may flood it before QEMU's
+  // answer that it runs is read)
+  let taken = true;
+  setImmediate(() => { if (taken) uart.resume(); });
   return {
     machine, version: found.version, path: found.path, ended,
     /** Bytes to its UART (none once it ended): false when they are lost, its program not reading those before them. */
@@ -147,7 +151,7 @@ async function launch({ m, machine, found, paths, onBytes, startMs, stopMs }) {
       return true;
     },
     /** What its UART sends taken (true) or left in it (false: its program waits, as on a real UART that is full). */
-    flow(on) { if (on) uart.resume(); else uart.pause(); },
+    flow(on) { taken = on; if (on) uart.resume(); else uart.pause(); },
     /** Its state, as QMP says it: 'running', 'paused', 'shutdown'… */
     async status() { return (await qmp.execute('query-status')).status; },
     pause: async () => { await qmp.execute('stop'); },
