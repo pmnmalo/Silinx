@@ -4,7 +4,7 @@
 // Copyright 2026 Pedro Maló
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { NEXTPNR_UNTIMED, besideCapture, metOnTimed, nextpnrUntimed, uniquePairs, untimedLine } from '../packages/silinx-fpga/src/timing-untimed.js';
+import { NEXTPNR_UNTIMED, besideCapture, metOnTimed, nextpnrUntimed, uniquePairs, untimedLine, untimedBlockLines, untimedBlocks } from '../packages/silinx-fpga/src/timing-untimed.js';
 import { xc7Timing, xc7TimingText } from '../packages/silinx-fpga/src/open-flow-xc7.js';
 import { runFlow, yosysNode, loadBitDbXc7, nextpnrIce40Node, nextpnrEcp5Node, nextpnrGatemateNode, nextpnrGowinNode, nextpnrMistralNode, nextpnrNexusNode, nextpnrXc7Node } from '../packages/silinx-fpga/src/node.js';
 import { OPEN_REPORTS } from '../server/mcp-processes.js';
@@ -37,6 +37,46 @@ test('xc7Timing: the pairs by the names of the create_clocks; none said when no 
   assert.ok(xc7TimingText(t, 'xc7a35t').endsWith(`\n${LINE}\n\n${MET.slice(0, -1)} (nextpnr's estimate).\n`));
   const free = xc7Timing({ fmax: { $a: { achieved: 200, constraint: 12 }, $b: { achieved: 200, constraint: 12 } }, constrained: [], critical_paths: report.critical_paths });
   assert.deepEqual([free.met, 'untimed' in free], [null, false]);
+});
+
+const NO_DELAY = "(nextpnr's 7-series timing has no delay for them).";
+const SRL_LINE = n => `Not timed: the paths from ${n} shift register(s) made of LUTs, and those to an SRL16E's data ${NO_DELAY}`;
+const RAM_LINE = n => `Not timed: the paths from a write of ${n} LUT RAM(s) to its output, and those to the odd data bits of a RAM32M ${NO_DELAY}`;
+const BRAM_LINE = n => `Not timed: the paths from the outputs of ${n} RAMB36E1(s), and those to its addresses and data ${NO_DELAY}`;
+const DSP_LINE = n => `Not timed: the paths to and from ${n} DSP48E1(s) with registers of its own ${NO_DELAY}`;
+const IO_LINE = n => `Not timed: the paths to and from ${n} DDR register(s) or SERDES of the pins ${NO_DELAY}`;
+const DSP_REGS = ['AREG', 'BREG', 'CREG', 'DREG', 'ADREG', 'MREG', 'PREG', 'ACASCREG', 'BCASCREG', 'ALUMODEREG', 'CARRYINREG', 'CARRYINSELREG', 'INMODEREG', 'OPMODEREG'];
+
+test('untimedBlocks: the top\'s blocks nextpnr\'s 7-series timing leaves paths out of, the others no; null with none; their lines', () => {
+  const net = (...cells) => ({ modules: { top: { cells: Object.fromEntries(cells.map((c, i) => [`c${i}`, typeof c === 'string' ? { type: c, parameters: {} } : c])) }, RAM32M: { cells: { x: { type: 'SRL16E' } } } } });
+  const all = net('SRL16E', 'SRLC32E', 'RAM32M', 'RAM64X1D', 'RAM128X1S', 'RAMB18E1', 'RAMB36E1', 'IDDR', 'ODDR', 'ISERDESE2', 'OSERDESE2', 'FDRE', 'LUT6');
+  assert.deepEqual(untimedBlocks(JSON.stringify(all), 'top'), { shiftRegisters: 2, lutRams: 3, blockRams: 1, ioRegisters: 4 });
+  assert.equal(untimedBlocks(net('RAMB18E1', 'FDRE', 'LUT6'), 'top'), null);
+  assert.deepEqual([untimedBlocks(net('SRL16E'), 'other'), untimedBlocks(null, 'top')], [null, null]);
+  // (the logic analyzer's: the netlist's top is its wrapper)
+  const wrapped = { modules: { silinx_capture_top: { attributes: { top: '1'.padStart(32, '0') }, cells: { a: { type: 'SRL16E' } } }, sub: { attributes: {}, cells: { b: { type: 'RAM32M' } } } } };
+  assert.deepEqual(untimedBlocks(JSON.stringify(wrapped), 'top'), { shiftRegisters: 1 });
+  // (a DSP48E1: timed with every register at 0 alone; one not given is 1)
+  const dsp = over => ({ type: 'DSP48E1', parameters: { ...Object.fromEntries(DSP_REGS.map(r => [r, '0'.repeat(32)])), ...over } });
+  assert.equal(untimedBlocks(net(dsp({}), dsp({ MREG: 0 })), 'top'), null);
+  assert.deepEqual(untimedBlocks(net(dsp({}), dsp({ MREG: '1'.padStart(32, '0') }), dsp({ PREG: 1 }), dsp({ AREG: undefined }), 'DSP48E1'), 'top'), { dsps: 4 });
+  assert.deepEqual(untimedBlockLines({ ioRegisters: 5, dsps: 4, blockRams: 1, lutRams: 3, shiftRegisters: 2 }), [SRL_LINE(2), RAM_LINE(3), BRAM_LINE(1), DSP_LINE(4), IO_LINE(5)]);
+  assert.deepEqual([untimedBlockLines({ lutRams: 1 }), untimedBlockLines(null)], [[RAM_LINE(1)], []]);
+});
+
+test('xc7Timing: with blocks nextpnr does not time in full, never all constraints met; a constraint missed is still said', () => {
+  const luts = { shiftRegisters: 1 }, of = achieved => xc7Timing({ fmax: { $a: { achieved, constraint: 100 } }, untimedBlocks: luts }, [{ net: 'clk', mhz: 100 }]);
+  assert.deepEqual([of(200).met, of(200).untimedBlocks], [true, luts]);
+  assert.ok(xc7TimingText(of(200), 'xc7a35t').endsWith(`\n\n${SRL_LINE(1)}\n\nThe constraints were met on the paths timed (nextpnr's estimate).\n`));
+  assert.ok(xc7TimingText(of(50), 'xc7a35t').endsWith(`\n\n${SRL_LINE(1)}\n\n1 constraint(s) not met (nextpnr's estimate).\n`));
+  assert.ok(xc7TimingText(null, 'xc7a35t', null, luts).endsWith(`\n\n${SRL_LINE(1)}\n\nNo clock timed: nextpnr times no path of the design on a clock.\n`));
+});
+
+test('the MCP server\'s Place & Route report: the shift registers and LUT RAMs not timed; no path timed', () => {
+  const r = { top: 'top', par: { routed: true }, timing: { met: true, minPeriodNs: 5, maxFreqMHz: 200, untimedBlocks: { shiftRegisters: 1, lutRams: 2 } } };
+  const said = `\n${SRL_LINE(1)}\n${RAM_LINE(2)}`;
+  assert.ok(OPEN_REPORTS.par(r).endsWith(`\nTiming constraints: met on the paths timed; minimum period 5 ns (200 MHz).${said}`));
+  assert.ok(OPEN_REPORTS.par({ ...r, timing: { met: null, untimedBlocks: r.timing.untimedBlocks } }).endsWith(`\nTiming constraints: no path timed.${said}`));
 });
 
 test('the MCP server\'s Place & Route report: met on the paths timed, the pairs not timed', () => {
@@ -89,3 +129,54 @@ for (const f of FAMILIES) {
     assert.match(one.text, /\nAll constraints (were met|met \(nextpnr's estimate\))\.\n$/);
   });
 }
+
+// #9916: on the 7-series a clock whose registers became a shift register was missing, 'all constraints met' said over it
+const XC7 = FAMILIES.find(f => f.spec.family === 'artix7');
+const lutFlow = async body => {
+  const files = {}, log = [];
+  const r = await runFlow({ top: 'top', steps: ['synth', 'translate', 'par', 'trce'], ...XC7.spec }, { log: l => log.push(l), ucf: XC7.cons, ucfName: 'top.xdc', yosys: yosysNode, nextpnr: XC7.nextpnr(), ...XC7.more,
+    sources: () => [{ path: 'top.v', lang: 'verilog', text: `module top(input clk, input clk2, input d, output reg q);\n${body}\nendmodule\n` }], write: (n, x) => { files[n] = x; return n; }, read: n => files[n] ?? null, save() {} });
+  assert.ok(r.ok, r.error);
+  assert.deepEqual(log.filter(l => /^(WARNING|ERROR)/.test(l)), []);
+  return { log, timing: r.report.timing, text: files['open/timing.txt'], timingLines: log.filter(l => /^(Timing(?! report)|Not timed)/.test(l)) };
+};
+
+test('#9916 artix7: a shift register on a clock of its own, a LUT RAM: said not timed, in the log and the report', { timeout: 300000 }, async () => {
+  const srl = await lutFlow(`reg [7:0] a = 0; reg [9:0] s = 0;
+    always @(posedge clk) a <= a + 1'b1;
+    always @(posedge clk2) begin s <= {s[8:0], d}; q <= s[9] ^ q; end`);
+  assert.equal(srl.timing.met, true);
+  assert.deepEqual(srl.timing.untimedBlocks, { shiftRegisters: 1 });
+  assert.match(srl.timingLines[0], /^Timing \(.*\): the constraints met on the paths timed, minimum period /);
+  assert.deepEqual(srl.timingLines.slice(1), [SRL_LINE(1)]);
+  assert.match(srl.text, /\nThe constraints were met on the paths timed \(nextpnr's estimate\)\.\n$/);
+  // (nothing but a shift register: no path timed, never 'no clock constrained')
+  const alone = await lutFlow('reg [9:0] s = 0; always @(posedge clk2) begin s <= {s[8:0], d}; q <= s[9]; end');
+  assert.deepEqual([alone.timing.met, alone.timing.untimedBlocks], [null, { shiftRegisters: 1 }]);
+  assert.deepEqual(alone.timingLines, ['Timing: no clock timed.', SRL_LINE(1)]);
+  const ram = await lutFlow(`(* ram_style = "distributed" *) reg m [0:31]; reg [4:0] a = 0; reg w = 0;
+    always @(posedge clk) begin a <= a + 1'b1; w <= d; if (w) m[a] <= d; q <= m[a]; end`);
+  assert.deepEqual([ram.timing.met, ram.timing.untimedBlocks], [true, { lutRams: 1 }]);
+  assert.deepEqual(ram.timingLines.slice(1), [RAM_LINE(1)]);
+});
+
+test('#9958 artix7: a multiplier with registers, a RAMB36E1: said not timed; a RAMB18E1 and a DSP48E1 with no register are timed', { timeout: 300000 }, async () => {
+  const body = reg => `reg [15:0] x = 0, z = 0; reg [31:0] p = 0;
+    always @(posedge clk) begin x <= {x[14:0], d}; z <= {z[14:0], x[15] ^ d}; end
+    ${reg ? 'always @(posedge clk) begin p <= x * z; q <= ^p; end' : '(* keep *) wire [15:0] a = ~x, b = ~z; always @(posedge clk) q <= ^(a * b);'}`;
+  const mult = await lutFlow(body(true));
+  assert.deepEqual([mult.timing.met, mult.timing.untimedBlocks], [true, { dsps: 1 }]);
+  assert.match(mult.timingLines[0], /: the constraints met on the paths timed, minimum period /);
+  assert.deepEqual(mult.timingLines.slice(1), [DSP_LINE(1)]);
+  const comb = await lutFlow(body(false));
+  assert.deepEqual([comb.timing.met, comb.timing.untimedBlocks, comb.timingLines.length], [true, undefined, 1]);
+  assert.ok(comb.timing.minPeriodNs > 5, `through the multiplier: ${comb.timing.minPeriodNs} ns`);
+  const ram = bits => lutFlow(`reg [15:0] m [0:${2 ** bits - 1}]; reg [${bits - 1}:0] a = 0; reg [15:0] o = 0;
+    always @(posedge clk) begin a <= a + 1'b1; if (d) m[a] <= {16{d}} ^ o; o <= m[a]; q <= ^o; end`);
+  const big = await ram(11);
+  assert.deepEqual(big.timing.untimedBlocks, { blockRams: 1 });
+  assert.deepEqual(big.timingLines.slice(1), [BRAM_LINE(1)]);
+  const small = await ram(10);
+  assert.deepEqual([small.timing.met, small.timing.untimedBlocks, small.timingLines.length], [true, undefined, 1]);
+  assert.match(small.timingLines[0], /: all constraints met, minimum period /);
+});

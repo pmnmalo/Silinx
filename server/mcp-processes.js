@@ -11,6 +11,7 @@ import { messageLocation, messagePaths, projectPath as sourcePath } from '../cor
 import { MODEL_PROCESS, hasSimModels, noSimModelMessage, silinxFlowOf } from './mcp-hdl.js';
 import { SILINX, processSteps } from '../core/tool-descriptors.js';
 import { builtTop, devicesApart } from '../core/project-devices.js';
+import { untimedBlockLines } from '../packages/silinx-fpga/src/index.js';
 
 // run_process's processes: those of the interface's tree (core/tool-descriptors.js, the Xilinx flow's names, #4751), each
 // the steps its process runs (processSteps): the flow up to its stage, then its own step (the simulation models: Generate
@@ -72,7 +73,7 @@ export const OPEN_REPORTS = {
   // (the nets and PIPs when the routed design is XDL, the Xilinx families'; the timing's model when it is said, the 7-series'
   // nextpnr's estimate, #3146)
   par: r => r.par && [`Place and route (Silinx toolchain) of ${r.top}: ${r.par.routed ? 'all signals are completely routed' : `${r.par.unroutedSignals} signal(s) not routed`}${r.par.nets != null ? ` (${r.par.nets} nets, ${r.par.pips} PIPs${r.par.iterations != null ? `, ${r.par.iterations} passes` : ''})` : ''}.`,
-    ...(r.timing ? [`Timing constraints: ${r.timing.met === false ? `not met (${r.timing.timingErrors})` : r.timing.met === null ? 'none' : r.timing.untimed ? 'met on the paths timed' : 'all met'}${r.timing.minPeriodNs ? `; minimum period ${r.timing.minPeriodNs} ns (${r.timing.maxFreqMHz} MHz)` : ''}${r.timing.model ? `, ${r.timing.model}` : ''}.`, ...(r.timing.untimed || []).map(([a, b]) => `Not timed: the paths between clock ${a} and clock ${b}.`)] : [])].join('\n'),
+    ...(r.timing ? [`Timing constraints: ${r.timing.met === false ? `not met (${r.timing.timingErrors})` : r.timing.met === null ? (r.timing.untimedBlocks && !r.timing.minPeriodNs ? 'no path timed' : 'none') : r.timing.untimed || r.timing.untimedBlocks ? 'met on the paths timed' : 'all met'}${r.timing.minPeriodNs ? `; minimum period ${r.timing.minPeriodNs} ns (${r.timing.maxFreqMHz} MHz)` : ''}${r.timing.model ? `, ${r.timing.model}` : ''}.`, ...(r.timing.untimed || []).map(([a, b]) => `Not timed: the paths between clock ${a} and clock ${b}.`),  ...untimedBlockLines(r.timing.untimedBlocks)] : [])].join('\n'),
 };
 
 /** run_process's text: the run's errors and warnings, then '…' and the end of its log, then its result; no '…' with

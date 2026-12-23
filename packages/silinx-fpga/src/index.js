@@ -75,6 +75,7 @@ export { readBit, writeBit, S3E_DEVICES } from './fpga/bitstream.js';
 export { analyzeTiming, SPEED_4 } from './fpga/timing.js';
 export { instArcs } from './fpga/timing-arcs.js';
 export { timingReport } from './fpga/timing-checks.js';
+export { untimedBlockLines } from './timing-untimed.js';   // (the 7-series' blocks nextpnr does not time in full, said, #9916)
 // the slowest paths, stage by stage, back to their source lines (#3178)
 export { betweenPaths, pathHighlight, pathsText, timingPaths } from './fpga/timing-paths.js';
 export { estimatePower, powerReport } from './power.js';

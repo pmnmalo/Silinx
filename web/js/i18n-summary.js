@@ -23,6 +23,11 @@ export const SUMMARY_PT = {
 
 export const SUMMARY_PT_PATTERNS = [
   [/^(\S+ \S+) \((Silinx toolchain, no ISE|AMD Vivado 2025\.2 flow|Xilinx ISE 14\.7 flow)\)$/, (m, v, f) => `${v} (${FLOW_PT[f]})`],
+  [/^some of (\d+) shift register\(s\) made of LUTs$/, 'alguns de $1 registo(s) de deslocamento feito(s) de LUTs'],
+  [/^some of (\d+) LUT RAM\(s\)$/, 'alguns de $1 RAM(s) de LUTs'],
+  [/^some of (\d+) RAMB36E1\(s\)$/, 'alguns de $1 RAMB36E1'],
+  [/^some of (\d+) DSP48E1\(s\) with registers$/, 'alguns de $1 DSP48E1 com registos'],
+  [/^some of (\d+) DDR register\(s\) or SERDES of the pins$/, 'alguns de $1 registo(s) DDR ou SERDES dos pinos'],
   [/^(\S+) ns \(maximum frequency (\S+) MHz\)$/, '$1 ns (frequência máxima $2 MHz)'],
   [/^(.+) — (met|(\d+) errors), (no path between flip-flops to time|(\S+) ns)$/, (m, c, met, n, path, ns) =>
     `${constraintPt(c)} — ${n ? `${n} erros` : 'cumprida'}, ${ns ? `${ns} ns` : 'nenhum caminho entre flip-flops a temporizar'}`],

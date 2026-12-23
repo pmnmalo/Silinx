@@ -205,7 +205,7 @@ export const PT = {
   'Placed and Routed': 'Posicionado e Encaminhado', 'Programming File Generated': 'Ficheiro de Programação Gerado',
   'Device Utilization Summary': 'Resumo da Utilização do Dispositivo', 'Logic Utilization': 'Utilização Lógica', 'Used': 'Usado',
   'Available': 'Disponível', 'Utilization': 'Utilização', 'Timing (post Place & Route)': 'Temporização (após Posicionar e Encaminhar)',
-  'Timing Constraints': 'Restrições de Temporização', 'All constraints met': 'Todas as restrições cumpridas', 'Met on the paths timed': 'Cumpridas nos caminhos analisados', 'Paths not timed': 'Caminhos não analisados', 'No clock constraint': 'Sem restrição de relógio', 'Minimum period': 'Período mínimo',
+  'Timing Constraints': 'Restrições de Temporização', 'All constraints met': 'Todas as restrições cumpridas', 'Met on the paths timed': 'Cumpridas nos caminhos analisados', 'Paths not timed': 'Caminhos não analisados', 'No clock constraint': 'Sem restrição de relógio', 'No path timed': 'Nenhum caminho analisado', 'Minimum period': 'Período mínimo',
   'Programming File': 'Ficheiro de Programação', 'Bitstream': 'Bitstream', 'Part': 'Componente', 'Generated': 'Gerado', 'Detailed Reports': 'Relatórios Detalhados', 'Project Status': 'Estado do Projeto',
   'Report Name': 'Nome do Relatório', 'Status': 'Estado', 'Synthesis Report': 'Relatório de Síntese', 'Map Report': 'Relatório de Mapeamento',
   'Place and Route Report': 'Relatório de Posicionamento e Encaminhamento', 'Post-PAR Static Timing Report': 'Relatório de Temporização Estática pós-PAR',

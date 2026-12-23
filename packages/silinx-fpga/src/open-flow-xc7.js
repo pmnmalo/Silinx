@@ -19,7 +19,7 @@ import { portBits, bitConstraints, lostClock } from './nextpnr-ports.js';
 import { fasmToFrames } from './fpga/xc7/frames.js';
 import { bitstreamXc7 } from './fpga/xc7/bitstream.js';
 import { constrainedNets, clockLine } from './nextpnr-timing.js';
-import { NEXTPNR_UNTIMED, besideCapture, metOnTimed, nextpnrUntimed, untimedLine } from './timing-untimed.js';
+import { NEXTPNR_UNTIMED, besideCapture, metOnTimed, nextpnrUntimed, untimedLine, untimedBlockLines, untimedBlocks } from './timing-untimed.js';
 import { otherNetlist } from './nextpnr-netlist.js';
 import { XC7_STEPS } from './open-flow-steps.js';
 import { bestRun, logSeeds, seedsLine, seedsOfRuns } from './nextpnr-seeds.js';
@@ -213,7 +213,8 @@ const constrains = (report, net, mhz, ports) => Math.abs(mhz - DEFAULT_MHZ) >= 0
 
 /** nextpnr's timing (its --report's fmax; clockPorts: the create_clocks' [{ net, mhz }], to name the clocks): { met (null when no
  *  constraint asks for any clock), timingErrors, minPeriodNs, maxFreqMHz, constraints, clocks (a constraint null: none, #9373),
- *  model, untimed (the pairs of clocks with paths between them nextpnr checks no constraint of, when any, #9903) }; null with no clock. */
+ *  model, untimed (the pairs of clocks with paths between them nextpnr checks no constraint of, when any, #9903), untimedBlocks (the
+ *  LUT memories, block RAMs, DSPs and IO registers it does not time in full, report.untimedBlocks, when any, #9916) }; null with no clock. */
 export function xc7Timing(report, clockPorts = []) {
   const clocks = Object.entries(report.fmax || {}).map(([net, f]) => {
     const asked = constrains(report, net, f.constraint, clockPorts);
@@ -227,18 +228,19 @@ export function xc7Timing(report, clockPorts = []) {
   // (a net's clock as named above; one with no path of its own, its net)
   const names = new Map(Object.keys(report.fmax).map((net, k) => [net, clocks[k].clock]));
   const untimed = constraints.length ? nextpnrUntimed(report, n => names.get(n) ?? n) : [];
-  return { ...(untimed.length && { untimed }), met: constraints.length ? !timingErrors : null, timingErrors, minPeriodNs: +(1000 / worst.achieved).toFixed(3), maxFreqMHz: worst.achieved, constraints, clocks, model: XC7_TIMING_MODEL };
+  return { ...(untimed.length && { untimed }), ...(report.untimedBlocks && { untimedBlocks: report.untimedBlocks }), met: constraints.length ? !timingErrors : null, timingErrors, minPeriodNs: +(1000 / worst.achieved).toFixed(3), maxFreqMHz: worst.achieved, constraints, clocks, model: XC7_TIMING_MODEL };
 }
 
 /** The timing report's text (open/timing.txt). */
-export function xc7TimingText(timing, part, seeds = null) {
+export function xc7TimingText(timing, part, seeds = null, blocks = timing?.untimedBlocks) {
   const out = [`Timing of ${part} after Place & Route: ${XC7_TIMING_MODEL}.`,
     'nextpnr\'s xilinx timing is conservative: its delays are Vivado\'s, its placement less compact, and on the same netlist it reports 0.7-0.95 times the maximum frequency Vivado gives; Vivado may meet a constraint it misses.', '',
     ...(seeds ? [seedsLine(seeds), ''] : [])];
+  if (!timing && blocks) return [...out, ...untimedBlockLines(blocks), '', 'No clock timed: nextpnr times no path of the design on a clock.', ''].join('\n');
   if (!timing) return [...out, 'No clock constrained or timed: no create_clock in the XDC, and no path between flip-flops on a clock.', ''].join('\n');
   for (const c of timing.clocks) out.push(`Clock ${c.clock}: ${c.achieved} MHz (${(1000 / c.achieved).toFixed(3)} ns), ${c.constraint == null ? 'no constraint' : `constraint ${c.constraint} MHz: ${c.achieved >= c.constraint ? 'met' : 'NOT met'}`}`);
-  if (timing.untimed) out.push('', ...timing.untimed.map(p => untimedLine(p, NEXTPNR_UNTIMED)));
-  out.push('', timing.met == null ? 'No clock constraint.' : timing.met ? (timing.untimed ? `${metOnTimed(timing.untimed).slice(0, -1)} (nextpnr's estimate).` : 'All constraints met (nextpnr\'s estimate).') : `${timing.timingErrors} constraint(s) not met (nextpnr's estimate).`, '');
+  if (timing.untimed || blocks) out.push('', ...(timing.untimed || []).map(p => untimedLine(p, NEXTPNR_UNTIMED)), ...untimedBlockLines(blocks));
+  out.push('', timing.met == null ? 'No clock constraint.' : timing.met ? (timing.untimed ? `${metOnTimed(timing.untimed).slice(0, -1)} (nextpnr's estimate).` : blocks ? 'The constraints were met on the paths timed (nextpnr\'s estimate).' : 'All constraints met (nextpnr\'s estimate).') : `${timing.timingErrors} constraint(s) not met (nextpnr's estimate).`, '');
   return out.join('\n');
 }
 
@@ -267,10 +269,10 @@ function mountXc7(ctx) {
   };
   const timingOf = r => {
     const timing = xc7Timing(r, r.clockPorts);
-    report.files.timing = io.write('open/timing.txt', xc7TimingText(timing, part, r.seeds || null));
+    report.files.timing = io.write('open/timing.txt', xc7TimingText(timing, part, r.seeds || null, r.untimedBlocks));
     // (the report and the console: not the logic analyzer's own pair, #9936)
     if (timing?.untimed) { const said = besideCapture(timing.untimed, spec.capture); if (said.length) timing.untimed = said; else delete timing.untimed; }
-    report.timing = timing ? { ...timing, clocks: undefined } : { met: null, timingErrors: 0, constraints: [], model: XC7_TIMING_MODEL };
+    report.timing = timing ? { ...timing, clocks: undefined } : { ...(r.untimedBlocks && { untimedBlocks: r.untimedBlocks }), met: null, timingErrors: 0, constraints: [], model: XC7_TIMING_MODEL };
     return timing;
   };
 
@@ -317,7 +319,8 @@ function mountXc7(ctx) {
     if (seeds.length > 1) logSeeds(runs, best, log);
     const warnings = best.lines.filter(l => /^Warning:/.test(l));
     for (const l of warnings) log(`WARNING:Place - ${l.replace(/^Warning:\s*/, '')}`);
-    nreport = { ...best.nreport, ...(seeds.length > 1 && { seeds: seedsOfRuns(runs, best) }) };
+    const blocks = untimedBlocks(netlistText(), top);
+    nreport = { ...best.nreport, ...(blocks && { untimedBlocks: blocks }), ...(seeds.length > 1 && { seeds: seedsOfRuns(runs, best) }) };
     // (the BSCANs' chains: features nextpnr's FASM does not write)
     fasm = text(best.out['routed.fasm']) + xc7BscanFeatures(io.bitDb(), netlist.chains);
     report.files.routed = io.write('open/routed.fasm', fasm);
@@ -341,11 +344,12 @@ function mountXc7(ctx) {
   }
 
   function runTiming() {
-    const timing = timingOf(reportOrEarlier());
-    log(timing ? `Timing (${XC7_TIMING_MODEL}): ${timing.met == null ? 'no clock constraint' : timing.met ? (timing.untimed ? 'the constraints met on the paths timed' : 'all constraints met') : `${timing.timingErrors} constraint(s) not met`}, minimum period ${timing.minPeriodNs} ns (${timing.maxFreqMHz} MHz).`
-      : 'Timing: no clock constrained or timed.');
+    const placed = reportOrEarlier(), timing = timingOf(placed);
+    log(timing ? `Timing (${XC7_TIMING_MODEL}): ${timing.met == null ? 'no clock constraint' : timing.met ? (timing.untimed || timing.untimedBlocks ? 'the constraints met on the paths timed' : 'all constraints met') : `${timing.timingErrors} constraint(s) not met`}, minimum period ${timing.minPeriodNs} ns (${timing.maxFreqMHz} MHz).`
+      : placed.untimedBlocks ? 'Timing: no clock timed.' : 'Timing: no clock constrained or timed.');
     if (timing?.met === false) for (const c of timing.clocks.filter(c => c.constraint != null && c.achieved < c.constraint)) log(`WARNING:Timing - the clock ${c.clock} reaches ${c.achieved} MHz, not the ${c.constraint} MHz of its constraint (nextpnr's estimate).`);
     for (const p of timing?.untimed || []) log(untimedLine(p, NEXTPNR_UNTIMED));
+    for (const l of untimedBlockLines(placed.untimedBlocks)) log(l);
     log(`Timing report: ${report.files.timing}`);
   }
 
