@@ -1,6 +1,7 @@
 // The example projects (examples/*): their sources, and the UCF Silinx's board pin assignment writes
 // for them on a board (what the New Project wizard and Update Constraints do), for every device the
 // examples run on.
+import assert from 'node:assert/strict';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compile, elaborate } from '../core/compile.js';
@@ -25,6 +26,25 @@ export const BOARD_WARNINGS = {
   'mimas-v2': Object.fromEntries(['traffic-fpga', 'blinky-fpga', 'pong-fpga', 'stopwatch-fpga', 'clock-fpga', 'isqrt-fpga', 'micro80-fpga', 'lock-fpga', 'selftest-fpga']
     .map(n => [n, [NO_PIN('an<3>', 'io_p6<0>')]]).concat([['uart-fpga', [NO_PIN('rx', 'io_p6<0>'), NO_PIN('an<3>', 'io_p6<1>')]]])),
 };
+/** An example that does not meet its board's clock, with its issue: exactly this constraint, needing about this period (ns). */
+const NOT_MET = { 'mimas-v2': { 'micro80-fpga': { issue: '#9940', required: 10, port: 'clk', period: 10.128, within: 0.15 } } };
+/**
+ * The timing step's outcome of an example on a board, checked in its log's lines, and every warning it has, in order (the
+ * board's, then the timing's): all constraints met, but for a NOT_MET one, whose warning must be there, alone and as
+ * expected. That one met one day fails too: its entry is then taken out and its issue closed.
+ */
+export function expectedWarnings(name, board, lines) {
+  const warnings = BOARD_WARNINGS[board]?.[name] ?? [], known = NOT_MET[board]?.[name];
+  if (!known) return warnings;
+  const { issue, required, port, period, within } = known;
+  const missed = lines.filter(l => /not met/i.test(l) && !/^constraint /.test(l)), what = `${name} on the ${board}, ${issue}`;
+  assert.ok(missed.length, `${what}: its constraint is met now: take its entry out of NOT_MET and close the issue`);
+  const needs = +new RegExp(`^WARNING:Timing - constraint PERIOD ${required} ns on ${port} not met: the clock needs (\\d+\\.\\d{3}) ns$`).exec(missed[0])?.[1];
+  assert.ok(needs > required && Math.abs(needs - period) <= within, `${what}: about ${period} ns expected: ${missed[0]}`);
+  assert.deepEqual(missed.slice(1), ['1 constraint(s) not met.'], what);
+  return [...warnings, missed[0]];
+}
+export const isNotMet = (name, board) => !!NOT_MET[board]?.[name];
 // the examples the Spartan-6 builds: all of them since micro80's (its ALU's carry chain, #2638; the post-synthesis model of
 // its distributed RAM, #2639; the bitstream of its two block RAMs, #2679), and selftest's since #7985 (its step counter's
 // carry out and sum of one stage both leaving their slice beside a gate: both Maps make it a gate too)

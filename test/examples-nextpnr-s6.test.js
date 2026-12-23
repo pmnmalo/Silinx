@@ -14,7 +14,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { S6_TARGETS, BOARD_WARNINGS, targetName, exampleProject, silinxFlow } from './examples-lib.mjs';
+import { S6_TARGETS, expectedWarnings, targetName, exampleProject, silinxFlow } from './examples-lib.mjs';
 
 for (const example of ['uart-fpga', 'blinky-fpga', 'clock-fpga', 'stopwatch-fpga', 'micro80-fpga']) {
   for (const t of S6_TARGETS) {
@@ -28,7 +28,7 @@ for (const example of ['uart-fpga', 'blinky-fpga', 'clock-fpga', 'stopwatch-fpga
         assert.equal(job.status, 'ok', lines.filter(l => /ERROR|nextpnr, seed/.test(l)).join('\n'));
         assert.deepEqual(lines.filter(l => /^nextpnr, seed/.test(l)).map(l => l.replace(/ [\d.]+ ns/, ' … ns')),
           ['nextpnr, seed 1: minimum period … ns.', 'nextpnr, seed 2: minimum period … ns.', 'nextpnr, seed 3: minimum period … ns.']);
-        assert.deepEqual(lines.filter(l => /WARNING/.test(l)), BOARD_WARNINGS[t.board]?.[example] ?? []);   // (the Mimas V2's pins, #7337)
+        assert.deepEqual(lines.filter(l => /WARNING/.test(l)), expectedWarnings(example, t.board, lines));   // (the Mimas V2's pins, #7337; a clock not met, #9940)
         assert.ok(lines.includes('All signals are completely routed.'));
       } finally {
         fs.rmSync(tmp, { recursive: true, force: true });

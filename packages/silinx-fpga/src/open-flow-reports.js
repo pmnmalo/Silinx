@@ -3,7 +3,7 @@
 // (pin2ucf) and the power estimate (#123).
 import { bitBinary } from './fpga/s6/bitstream.js';
 import { ESTIMATE_ERROR_PERCENT, estimatePower, powerReport } from './power.js';
-import { checkCross, checkOffsets, checkPeriods, clockPort, parseOffsets, switchingLine, timingReport, untimedClocks } from './fpga/timing.js';
+import { checkCross, checkOffsets, checkPeriods, clockNamer, clockPort, parseOffsets, switchingLine, timingReport, untimedClocks } from './fpga/timing.js';
 import { timingPaths } from './fpga/timing-paths.js';
 import { pinsUcf } from './ucf.js';
 import { parseXdl, placedPins } from './xdl.js';
@@ -34,7 +34,7 @@ export function mountFlowReports(ctx) {
     // (#661: the DCMs' pins against their switching limits, as trce's Component Switching Limit checks)
     const switching = reports.switching(design, constraints);
     const checks = [...periods, ...switching, ...cross, ...offsets];
-    const lines = timingReport(sta, checks);
+    const clockName = clockNamer(design, sta), lines = timingReport(sta, checks, clockName);
     report.files.timing = io.write('open/timing.txt', `Static timing analysis of ${top} (Silinx toolchain, delay model of ${reports.model})\n\n${lines.join('\n')}\n`);
     // (#3178: the slowest paths, stage by stage, back to the source lines: the timing report's Paths panel, the MCP's timing_paths)
     // (the netlist this run routed, its top the synthesis's: a logic analyzer's wrapper, #3176; else the build folder's)
@@ -53,7 +53,7 @@ export function mountFlowReports(ctx) {
     }
     for (const c of periods.filter(c => c.missing)) log(`WARNING:Timing - constraint PERIOD ${c.required} ns on ${c.port}: no clock of the design comes from this port`);
     for (const c of swFailed) log(`WARNING:Timing - component switching limit not met: ${switchingLine(c).replace(/^switching limit of /, '').replace(/: NOT MET,/, ':')}`);
-    for (const c of crossFailed) log(`WARNING:Timing - the paths from clock ${c.from} to clock ${c.to} not met: they need ${c.delay.toFixed(3)} ns, ${c.required.toFixed(3)} ns between the clocks' edges`);
+    for (const c of crossFailed) log(`WARNING:Timing - the paths from clock ${clockName(c.from)} to clock ${clockName(c.to)} not met: they need ${c.delay.toFixed(3)} ns, ${c.required.toFixed(3)} ns between the clocks' edges`);
     // (a pad bounded on several clocks, a DCM's: its clock named, #601)
     const onClocks = c => offsets.filter(o => o.text === c.text && o.port === c.port && o.clock).length;
     for (const c of offFailed) log(`WARNING:Timing - constraint ${c.text} not met on ${c.port}${onClocks(c) > 1 ? `, clock ${c.clock}` : ''}: ${c.dir === 'in' ? 'pad to setup' : 'clock to pad'} ${c.value.toFixed(3)} ns`);
@@ -78,7 +78,7 @@ export function mountFlowReports(ctx) {
     report.par.constraintsMet = report.timing.met;
     const nFailed = nErr;
     // (#9892: a constraint met says nothing of the paths between two clocks not timed against each other: named, never left out)
-    const untimed = constraints.length || offsets.length ? untimedClocks(cross) : [];
+    const untimed = constraints.length || offsets.length ? untimedClocks(cross, clockName) : [];
     for (const [a, b] of untimed) log(`Not timed: the paths between clock ${a} and clock ${b} (unrelated clocks: not from one port with a PERIOD constraint).`);
     log(nFailed ? `${nFailed} constraint(s) not met.` : !(constraints.length || offsets.length) ? 'No timing constraints (PERIOD) in the UCF.'
       : untimed.length ? `The constraints were met on the paths timed; the paths between ${untimed.length} pair(s) of clocks were not.` : 'All constraints were met.');

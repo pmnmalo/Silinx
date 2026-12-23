@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import zlib from 'node:zlib';
 import { parseXdl } from '../packages/silinx-fpga/src/xdl.js';
 import { loadDeviceCache } from '../packages/silinx-fpga/src/fpga/device-node.js';
-import { SPEED_4, analyzeTiming, checkCross, checkPeriods, clockPort, clockSources, timingGraph, timingReport, untimedClocks } from '../packages/silinx-fpga/src/fpga/timing.js';
+import { SPEED_4, analyzeTiming, checkCross, checkPeriods, clockNamer, clockPort, clockSources, timingGraph, timingReport, untimedClocks } from '../packages/silinx-fpga/src/fpga/timing.js';
 import { clockTracer, derivedClocks, derivedSkew, lutThrough, tracedPort } from '../packages/silinx-fpga/src/fpga/timing-clocks.js';
 import { analyzeTimingS6 } from '../packages/silinx-fpga/src/fpga/s6/timing.js';
 import { S6_SPEED_3 } from '../packages/silinx-fpga/src/fpga/s6/timing-model.js';
@@ -86,6 +86,28 @@ test('timingGraph: a path to the inverted clock is a half-period one, its skew o
   assert.deepEqual([flat.clocks.length, flat.cross.length], [1, 0]);
   near(flat.period, 2 * 1.8);
   near(tg.analyze(delays, new Map([['m', 3]])).period, 2 * (1.8 + 3));        // m -> b launched 3 later
+});
+
+test('timingGraph: a constant is no clock: a block RAM with its unused port\'s clock tied to 0 is timed by its other port\'s', () => {
+  const inst = (name, type) => ({ name, type, placed: true, cfg: [] }), n = (name, type, out, ...ins) => ({ name, type, outpins: [{ inst: out[0], pin: out[1] }], inpins: ins.map(([i, p]) => ({ inst: i, pin: p })), pips: [] });
+  const d = { insts: [inst('p', 'IBUF'), inst('z', 'SLICEL'), inst('q', 'SLICEL'), inst('r', 'RAMB16')],
+    nets: [n('clk', '', ['p', 'I'], ['q', 'CLK'], ['r', 'CLKA']), n('GLOBAL_LOGIC0_7', 'gnd', ['z', 'Y'], ['r', 'CLKB']), n('o', '', ['r', 'DOA0'], ['q', 'BX'])] };
+  const arcs = i => ({ comb: [], setup: i.name === 'q' ? [['BX', 0.3]] : [], clkToOut: i.name === 'r' ? [['DOA0', 3]] : [], input: [], output: [], clock: i.name !== 'z' });
+  const tg = timingGraph(d, SPEED_4, { arcs, clockPin: /^CLK[AB]?$/ }), r = tg.analyze(Float64Array.from(tg.conns, () => 0.5));
+  assert.deepEqual([r.clocks.map(c => [c.clock, +c.period.toFixed(3)]), r.cross], [[['clk', 3.8]], []]);
+  assert.deepEqual([...derivedClocks(d, /^CLK[AB]?$/).keys()], []);
+});
+
+test('clockNamer: a clock only Yosys names is said by its port; its own net\'s name when two clocks would share one', () => {
+  const n = (name, out, ...ins) => ({ name, outpins: [{ inst: out[0], pin: out[1] }], inpins: ins.map(([i, p]) => ({ inst: i, pin: p })), pips: [] });
+  const d = { insts: [{ name: 'clk', type: 'IOB', cfg: [] }, { name: 'b1', type: 'BUFG', cfg: [] }, { name: 'b2', type: 'BUFG', cfg: [] }, { name: 'l', type: 'SLICEL', cfg: [] }],
+    nets: [n('$iopadmap$clk', ['clk', 'I'], ['b1', 'I0'], ['b2', 'I0']), n('$abc$1$o3', ['b1', 'O']), n('$abc$1$o4', ['b2', 'O']), n('$abc$1$gated', ['l', 'X']), n('clk_BUFGP', ['b1', 'O'])] };
+  const named = (clocks, cross = []) => clocks.map(clockNamer(d, { clocks: clocks.map(clock => ({ clock })), cross }));
+  assert.deepEqual(named(['$abc$1$o3', '$abc$1$gated', 'tck']), ['clk', '$abc$1$gated', 'tck']);
+  assert.deepEqual(named(['clk_BUFGP', '$iopadmap$clk']), ['clk_BUFGP', 'clk']);
+  assert.deepEqual(named(['$abc$1$o3', '$abc$1$o4']), ['$abc$1$o3', '$abc$1$o4']);
+  // (a clock with no path of its own, only between two)
+  assert.deepEqual(untimedClocks([{ from: 'tck', to: '$abc$1$o3', related: false }], clockNamer(d, { clocks: [{ clock: 'tck' }], cross: [{ from: 'tck', to: '$abc$1$o3' }] })), [['clk', 'tck']]);
 });
 
 test('analyzeTimingS6: the Spartan-6\'s the same, a clock through a SLICEX\'s LUT its flip-flops\' other edge', () => {

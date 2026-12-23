@@ -11,3 +11,5 @@ In detail:
   paths between them that were not timed, instead of saying that all constraints were met.
 - **A LUT RAM written on the falling edge (#9892):** on the Spartan-3E its slice inverts the clock, as for the flip-flops: no
   LUT, no delay on its clock (5.38 ns instead of 11.6 for a 16x1 RAM), and a dual-port one, which failed to route, is implemented.
+- **A Spartan block RAM with one port unused (#9892):** its paths are checked against its clock, not against the constant on
+  the unused port. micro80-fpga on the Mimas V2, said to meet its 100 MHz, does not (10.128 ns): the warning says so (#9940).
