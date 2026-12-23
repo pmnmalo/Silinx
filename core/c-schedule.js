@@ -21,6 +21,7 @@ import { bindable, bindMuls } from './c-bind.js';
 import { fsmd } from './c-fsmd.js';
 import { hdlName } from './c-graph.js';
 import { operandOf, splitMuls } from './c-mul-split.js';
+import { leastCycles } from './c-least.js';
 import { placeLate } from './c-schedule-late.js';
 import { BOOL } from './c-types.js';
 import { mulBlocks } from './c-mul-blocks.js';
@@ -129,6 +130,9 @@ function schedule({ graph: g, states, stateT, done, piped, balance = true }, bud
   const plans = sts.map((st) => (piped.has(st.id) || !splittable(g, st) ? null : stagesOf(g, st, budget, family, mults)));
   // (each state's operations and their cycles, to measure the schedule against an exact one, #6625)
   if (look) sts.forEach((st, k) => { if (!piped.has(st.id) && splittable(g, st)) look({ kind: 'chain', state: st.id, g, roots: rootsOf(g, st), budget, family, mults, plan: plans[k] }); });
+  // (the states of several cycles, and whether they are proved the fewest, for the report, #10171)
+  const chains = (ps) => sts.flatMap((st, k) => (ps[k]?.n > 1 ? [{ state: st.id, cycles: ps[k].n, least: ps[k].n === leastCycles(g, rootsOf(g, st), { budget, family, mults }) }] : []));
+  const made = chains(plans);
   const extra = plans.reduce((a, p) => a + (p ? p.n - 1 : 0), 0);
   if ((done + extra).toString(2).length > stateT.w) return { overflow: extra };
   const r = extra ? split(g, sts, plans, stateT, done) : { states: sts, regs: [], subStates: new Map() };
@@ -161,10 +165,10 @@ function schedule({ graph: g, states, stateT, done, piped, balance = true }, bud
     if (nsH < unitsNs) {
       // (the multiplications' operands held instead: a cycle more before each, #2273)
       look?.({ kind: 'held', plans: new Map(sts.map((st, k) => [st.id, plansH[k]]).filter(([, p]) => p)) });
-      return { ...rH, ...boundH, regs: [...rH.regs.filter((x) => !boundH.dropped.has(x.name)), ...boundH.regs], unitsNs: nsH, slow };
+      return { ...rH, ...boundH, regs: [...rH.regs.filter((x) => !boundH.dropped.has(x.name)), ...boundH.regs], unitsNs: nsH, slow, chains: chains(plansH) };
     }
   }
-  return { ...r, ...bound, regs: r.regs, unitsNs, slow };
+  return { ...r, ...bound, regs: r.regs, unitsNs, slow, chains: made };
 }
 
 /** A state's operations by the cycle they run in: { n: cycles, stage: Map node -> cycle }, or null when it fits one

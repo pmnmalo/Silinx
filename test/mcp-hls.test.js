@@ -53,7 +53,9 @@ test('hls: fir\'s module, clock, ports and loop', async () => {
     '  ap_clk           in    1 bit', '  ap_rst           in    1 bit', '  ap_start         in    1 bit', '  ap_done          out   1 bit',
     '  ap_idle          out   1 bit', '  ap_ready         out   1 bit', '  x                in   32 bits', '  ap_return        out  32 bits',
     '', 'Loops:', '  line 12   3 iterations; in the state it is in, 0 cycles; unrolled', '  line 17   4 iterations; in the state it is in, 0 cycles; unrolled',
+    '', 'Operations over several cycles: 1 state, in the fewest cycles possible at this clock',   // (#10171)
     'Process "View C Synthesis Report" completed successfully'].join('\n'));
+  assert.deepEqual(r.data.report.chains.map((c) => c.least), [true]);
   assert.deepEqual(r.data.warnings, []);
 });
 
@@ -100,7 +102,7 @@ test('#2182 c_synthesis_report and c_cosimulation: a pipelined loop\'s iteration
   await ok('write_file', { project: 'gcd', path: 'xc3s250e/src/slow.c', text: `${slow}int main() {\n  return slow(3) == slow(3) ? 0 : 1;\n}\n` });
   await ok('set_design_properties', { project: 'gcd', board: 'basys2', variant: '250' });
   const r = await ok('hls', { action: 'synthesis_report', project: 'gcd', path: 'xc3s250e/src/slow.c' });
-  assert.ok(r.text.includes('\nLoops:\n  line 3    100 iterations; II=1 (an iteration over 2 cycles), 101 cycles; pipelined, II=1 asked\n'), r.text);
+  assert.ok(r.text.includes('\nLoops:\n  line 3    100 iterations; II=1 (an iteration over 2 cycles), 101 cycles; pipelined, II=1 asked\n            the least II there is, an iteration in the fewest cycles possible at this clock\n'), r.text);   // (#10171)
   assert.deepEqual(r.data.warnings, []);
   for (const language of ['vhdl', 'verilog']) {
     const c = await ok('hls', { action: 'cosimulation', project: 'gcd', path: 'xc3s250e/src/slow.c', language });

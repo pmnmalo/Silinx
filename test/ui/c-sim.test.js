@@ -93,7 +93,7 @@ uiTest('#1531 a C module\'s processes (C Synthesis (HLS)): View C Synthesis Repo
   assert.match(log, /Ports:\n {2}ap_clk {11}in {4}1 bit\n[\s\S]* {2}a_address0 {7}out {3}3 bits\n {2}a_ce0 {12}out {3}1 bit\n {2}a_q0 {13}in {3}32 bits\n/);
   assert.match(log, /Memories:\n {2}a {16}8 x 32 bits, ap_memory \(outside the module\)\n/);
   // (the second loop pipelined automatically, as Vitis HLS does, #1919)
-  assert.match(log, /Loops:\n {2}line 4 {4}8 iterations; II=2 \(an iteration over 4 cycles\), 18 cycles; pipelined, II=1 asked\n {2}line 8 {4}4 iterations; II=1, 5 cycles; pipelined automatically, as Vitis HLS does\n/);
+  assert.match(log, /Loops:\n {2}line 4 {4}8 iterations; II=2 \(an iteration over 4 cycles\), 18 cycles; pipelined, II=1 asked\n {12}the least II possible: the memory 'a' is accessed 2 times an iteration, once a cycle at most; an iteration in the fewest cycles possible at this clock\n {2}line 8 {4}4 iterations; II=1, 5 cycles; pipelined automatically, as Vitis HLS does\n {12}the least II there is\n/);   // (#10171: what is proved the least)
   // (its multiplication a unit, #2125: its widths, its blocks, its uses)
   assert.match(log, /\nMultipliers: 1 unit, \d+ multiplier blocks?\n {2}mul_0 {11}\d+ x \d+ bits, \d+ blocks?; 1 use, 1 input multiplexed\n/);
   assert.match(log, /WARNING:SilinxC - "xc3s250e\/src\/sum\.c" line 4: #pragma HLS PIPELINE II=1: II=2 made \(the memory 'a' has one port, accessed 2 times an iteration\)/);

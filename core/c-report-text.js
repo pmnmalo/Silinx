@@ -38,7 +38,15 @@ export function cReportLines(r, { path, lang, clock, clockFrom }) {
       const made = [l.unroll === 'whole' ? 'unrolled' : l.unroll ? `unrolled by ${l.unroll}` : null, l.pipeline ? (l.auto ? 'pipelined automatically, as Vitis HLS does' : `pipelined, II=${l.pipeline} asked`) : null].filter(Boolean).join(', ');
       const count = l.trip !== null ? `${l.trip} iterations` : l.max !== null ? `up to ${l.max} iterations` : 'iterations unknown';
       L.push(`  ${l.name ? `${l.name} (line ${l.line})` : `line ${String(l.line).padEnd(4)}`} ${count}; ${l.unroll === 'whole' ? 'in the state it is in' : `II=${l.ii}`}${l.depth > 1 ? ` (an iteration over ${l.depth} cycles)` : ''}${l.cycles !== null ? `, ${l.cycles} cycles` : ''}${made ? `; ${made}` : ''}`);
+      // (what is proved the least, and what keeps it from less, #10171; what is not proved is not said)
+      const p = l.least;
+      if (p) L.push(`${' '.repeat(12)}${p.why ? `the least II possible${p.clock ? ' at this clock' : ''}: ${p.why}` : 'the least II there is'}${p.depth && l.depth > 1 ? `${p.why ? ';' : ','} an iteration in the fewest cycles possible at this clock` : ''}`);
     }
+  }
+  // (the states whose operations take several cycles, those proved to take the fewest, #10171)
+  if (rep.chains?.length) {
+    const n = rep.chains.length, least = rep.chains.filter((c) => c.least).length;
+    L.push('', `Operations over several cycles: ${n} state${n > 1 ? 's' : ''}${!least ? '' : least < n ? `, ${least} of them in the fewest cycles possible at this clock` : `, ${n > 1 ? 'each ' : ''}in the fewest cycles possible at this clock`}`);
   }
   if (rep.units?.length) {
     // (the multiplications of different states bound to one unit, #2125)
