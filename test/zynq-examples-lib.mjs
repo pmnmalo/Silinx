@@ -30,7 +30,7 @@ const nextpnr = () => { const n = nextpnrXc7Node(); delete n.runApart; return { 
 // the sites' cells of the examples' routed designs (as the Artix-7's)
 const CELLS = ['BUFGCTRL', 'CARRY4', 'DSP48E1_DSP48E1', 'IOB33_INBUF_EN', 'IOB33_OUTBUF', 'PAD', 'PSEUDO_GND', 'PSEUDO_VCC', 'RAMB18E1_RAMB18E1', 'SELMUX2_1', 'SLICE_FFX', 'SLICE_LUTX'];
 
-/** The examples' post-place & route models (#4362) on a board's variants, as test/xc7-routed.test.js on the Artix-7's: each
+/** The examples' post-place & route models (#4362) on a board's variants, as test/xc7-routed-lib.mjs on the Artix-7's: each
  *  example placed on the board's pins (its XDC), nextpnr's routed design's sites' cells made UNISIM's again
  *  (core/xc7-routed.js) and simulated with Silinx's UNISIM models. Some examples alone (#9257: the Arty Z7-20's in two
  *  files), with the cells their routed designs are made of. */

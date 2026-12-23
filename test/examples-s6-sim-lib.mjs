@@ -14,7 +14,7 @@ import { readYosysJson } from '../packages/silinx-fpga/src/fpga/netlist.js';
 import { compareS6 } from '../packages/silinx-fpga/test/fpga-sim-s6.js';
 
 /** The examples on a board (a target of S6_TARGETS), each a test: implemented, then simulated against its netlist; or
- *  those named (#9257: the Atlys's in two files). */
+ *  those named (#9257, #10022: each board's in two files). */
 export function simTests(target, boardName, examples = S6_EXAMPLES) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), `silinx-s6-sim-${target.board}-`));
   process.env.SILINX_CONFIG_DIR = path.join(tmp, 'config');
