@@ -10,6 +10,7 @@
 //                                 `was`: its description of before, when that is what is written
 // and, for a file (writeOver):
 //   tagged(rel), stored(rel)      its text now, null when it is not there: as its writer's tag was made of it, as it is stored
+//   kind(path)                    what is at a path: 'file', 'folder', or null
 //   named(rel)                    (optional) its name checked (nameRefusal) where the place does it, after the tag
 //   keep(rel)                     (optional) before it: what puts the file back as it is now (none: removes it), or null: a
 //                                 file with no entry (build/'s), never put back
@@ -42,15 +43,28 @@ export function nameRefusal(rel, asked = rel) {
  *  (#7190); build/'s files (`rel`), a run's outputs, apart. */
 export const writeRefusal = (name, json, rel = null) => (rel != null && inBuild(rel) ? null : newerProjectRefusal(name, json));
 
+/** Refused (`at.fail`, `at.kind`: a place's): nothing new is put at `rel` when one of its folders is a file, on a disk nor in
+ *  the browser's storage, which would take both (#9761, difference 9). */
+export async function refuseInFile(at, rel) {
+  for (let i = rel.indexOf('/'); i > 0; i = rel.indexOf('/', i + 1)) {
+    const folder = rel.slice(0, i);
+    if (await at.kind(folder) === 'file') at.fail(400, `'${folder}' is a file, not a folder`);
+  }
+}
+
 /** The file `rel` of the project, its path the place's and checked, written with `data` (its text or its bytes; `text`: its
  *  text), and its entry in the project's description. `ifMatch`: over the text its writer read only, its tag given (#5915:
  *  else a 412 with the tag of the text now). Returns { converted }: its first character that made it UTF-8 (#9321). */
 export async function writeOver(at, rel, data, text, { ifMatch = null } = {}) {
+  const there = await at.kind(rel);
+  if (there === 'folder') at.fail(400, `'${rel}' is a folder, not a file`);
   if (ifMatch) {
     const now = await at.tagged(rel), changed = changedMeanwhile(rel, now, ifMatch);
     if (changed) at.fail(412, changed, { tag: textTag(now) });
   }
   at.named?.(rel);
+  // (one that is there already, in a project of before, is written: its text is not lost)
+  if (!there) await refuseInFile(at, rel);
   const was = await at.stored(rel);
   // (a drawing a newer Silinx saved never written over in an older format: what it added would be lost, #4756)
   const refused = downgradeRefusal(rel, was, text);

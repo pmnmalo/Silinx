@@ -100,6 +100,8 @@ export const PROJECT_PT_PATTERNS = [
   [/^What was done before the error could not all be taken back: (.+)\.$/, 'Nem tudo o que tinha sido feito antes do erro pôde ser anulado: $1.'],
   [/^'(.+)' could not be removed entirely \((.+)\), nor made whole again \((.+)\): its complete copy is in '(.+)'$/, "'$1' não pôde ser removido por inteiro ($2), nem reposto ($3): a sua cópia completa está em '$4'"],
   [/^'(.+)' could not be deleted entirely \((.+)\), nor made whole again \((.+)\): its complete copy is in '(.+)'$/, "'$1' não pôde ser apagado por inteiro ($2), nem reposto ($3): a sua cópia completa está em '$4'"],
+  [/^'(.+)' is a file, not a folder$/, "'$1' é um ficheiro, não uma pasta"],
+  [/^'(.+)' is a folder, not a file$/, "'$1' é uma pasta, não um ficheiro"],
   [/^'(.+)' was not copied whole$/, "'$1' não foi copiado por inteiro"],
   [/^(\w+) is a Library module already \((\S+)\)$/, '$1 já é um módulo da Biblioteca ($2)'],
   [/^(\S+) already exists: the Library has a file of that name$/, '$1 já existe: a Biblioteca tem um ficheiro com esse nome'],

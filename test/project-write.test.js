@@ -11,6 +11,8 @@ import { NO_FILE, textTag } from '../core/text-tag.js';
 import { DOCUMENTS } from '../core/doc-envelope.js';
 import { ON_BENCH } from '../core/project-devices.js';
 import { scratchEnv } from './server-helpers.js';
+import { browserStore, projectOps } from '../web/js/project-store.js';
+import { memStorage } from './fixtures/mem-storage.js';
 
 const VERSION = DOCUMENTS.find((d) => d.type === 'project').version;
 const said = (status, message, more = {}) => ({ status, message, ...more });
@@ -20,6 +22,7 @@ function place(files = {}, project = { files: [] }) {
     steps, files,
     fail: (status, message, more = {}) => { throw Object.assign(new Error(message), { status }, more); },
     keepVersion: async (was) => { steps.push(was === undefined ? 'version' : `version of ${was.top}`); },
+    kind: (p) => (files[p] !== undefined ? 'file' : Object.keys(files).some((f) => f.startsWith(`${p}/`)) ? 'folder' : null),
     tagged: (rel) => files[rel] ?? null, stored: (rel) => files[rel] ?? null,
     write: async (rel, data) => { steps.push(`write ${rel}`); files[rel] = data; },
     before: () => structuredClone(project), after: () => structuredClone(project),
@@ -69,6 +72,27 @@ test('#9761 a drawing in a newer format is not written over in an older one; one
   assert.deepEqual(newer.steps, []);
   assert.deepEqual(await over(version), [`write ${F}`]);
   assert.deepEqual(await over(version - 1), ['version', `write ${F}`]);
+});
+
+test('#9761 at a folder\'s name, or inside a file: refused, nothing written; one there already in both ways is still written', async () => {
+  const at = place({ 'src/a.vhd': 'A', 'notes.txt': 'N', 'notes.txt/in/x.vhd': 'X' });
+  await assert.rejects(writeOver(at, 'src', 'B', 'B', { ifMatch: 'old' }), said(400, "'src' is a folder, not a file"));
+  await assert.rejects(writeOver(at, 'src/a.vhd/b/c.vhd', 'B', 'B'), said(400, "'src/a.vhd' is a file, not a folder"));
+  await assert.rejects(writeOver(at, 'notes.txt/y.vhd', 'B', 'B'), said(400, "'notes.txt' is a file, not a folder"));
+  assert.deepEqual(at.steps, []);
+  await writeOver(at, 'notes.txt/in/x.vhd', 'B', 'B');
+  assert.equal(at.files['notes.txt/in/x.vhd'], 'B');
+});
+
+// (what the browser's storage took before)
+test('#9761 a project of the browser\'s storage with a file inside a file opens, is read and written, and the file moved out of it', async () => {
+  const store = browserStore(memStorage()), ops = projectOps(() => store, {});
+  await store.create('p', { name: 'p', version: VERSION, files: [entry('notes.txt/x.vhd')] }, { 'notes.txt': 'N', 'notes.txt/x.vhd': 'X' });
+  assert.deepEqual((await ops.project('p')).fileTree.filter((f) => /^notes/.test(f)), ['notes.txt', 'notes.txt/x.vhd']);
+  await ops.writeFile('p', 'notes.txt/x.vhd', 'Y');
+  assert.equal(await ops.readFile('p', 'notes.txt/x.vhd'), 'Y');
+  assert.deepEqual((await ops.renameFile('p', 'notes.txt/x.vhd', 'x.vhd')).files, [entry('x.vhd')]);
+  assert.deepEqual([await ops.readFile('p', 'x.vhd'), await ops.readFile('p', 'notes.txt')], ['Y', 'N']);
 });
 
 test('#9761 a file\'s name by the import gate\'s rules, said as it was asked for; build/\'s by the rest of its path', () => {

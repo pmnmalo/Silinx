@@ -1044,7 +1044,8 @@ checks: the server refuses a hidden file and a link out of the project. What sti
 `test/stores-table.test.js`.
 
 Its files and its description are written by the same rules too (`core/project-write.js`). A file is refused before anything is
-written: by its name, over a text its writer had not read, or over a drawing saved by a newer Silinx. A version of the project
+written: by its name, at a folder's name or inside a file (`notes.txt/a.vhd`; one a project of before has is still read, written and
+moved), over a text its writer had not read, or over a drawing saved by a newer Silinx. A version of the project
 is kept before a document's, or the project's own, first save in a newer format. A source written gets its entry in
 `silinx.json`. What a page saves never changes the project's trust, who made it, its id nor its origin.
 
