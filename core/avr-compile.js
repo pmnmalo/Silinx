@@ -4,6 +4,7 @@
 // the compiler's messages as the console says them, by the project's file and line. Isomorphic ES module, no DOM.
 import { boardLangError, mcuBoard } from './bench-doc.js';
 import { relInNode, builtFirmwarePath } from './bench-layout.js';
+import { compiles } from './device-classes.js';
 import { avrAssemble, avrMessage } from './avr-asm.js';
 
 /** The boards arduino-cli compiles for (a sketch), and Silinx's AVR assembler assembles for (an .asm, #5933): their Fully Qualified Board Name (the Arduino AVR core's, arduino:avr). */
@@ -21,11 +22,8 @@ export function firmwareRefusal(node) {
   // (MicroPython on a board that does not run it, an Arduino's: its language is what is wrong, #9619)
   const no = node.lang === 'micropython' ? boardLangError(b, node.lang) : null;
   if (no) return `${node.id}: ${no}: set its Base language in its Properties`;
-  if (b?.arch === 'pic24') return null;   // (its C and assembly by XC16, #5482: core/xc16-compile.js)
-  if (b?.build === 'stm32') return null;   // (its C by arm-none-eabi-gcc, #6647: core/bench-plan.js nodeStm32)
-  if (b?.build === 'msp430') return null;   // (its C by msp430-elf-gcc, #6648: core/bench-plan.js nodeMsp430)
-  if (b?.build === 'rp2040' && node.lang === 'c') return null;   // (a Pico's C by clang-arm, #9231: core/bench-plan.js nodeRp2040)
-  if (!AVR_FQBN[node.board]) return `${node.id}: no compiler for its board ${node.board}`;
+  // (an Arduino's: arduino-cli's boards alone)
+  if (!compiles(b?.arch, node.lang) || (b.arch === 'avr' && !AVR_FQBN[node.board])) return `${node.id}: no compiler for its board ${node.board}`;
   return null;
 }
 

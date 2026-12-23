@@ -40,7 +40,7 @@ export async function startSystemBuild(name, { node } = {}) {
     const build = async e => {
       const n = sys.model.nodes.find(x => x.id === e.id);
       if (e.build === 'silinx') await (await import('./bench-implement.js')).implementOne(j, name, sys.pj, n, BITGEN);
-      else await compileFirmware(j, name, sys, n);
+      else await compileFirmware(j, name, sys, n, e.build);
     };
     return buildByPlan(plan, chosen, { log: l => j.log(l), build, isStop: e => e?.name === 'JobCancelled' });
   }, { meta: { project: name, node } });
@@ -48,61 +48,53 @@ export async function startSystemBuild(name, { node } = {}) {
   return job;
 }
 
-// an Arduino node's sketch compiled (its .asm assembled, #5933), as its Compile Firmware: a trusted project's, arduino-cli found; a PIC24's C by
-// XC16 (#5482: server/xc16-compile.js); its firmware set in the System document when it had none
-async function compileFirmware(j, name, sys, n) {
-  const { isPic24 } = await import('../core/xc16-compile.js');
-  const { isStm32, isMsp430, isRp2040C } = await import('../core/bench-plan.js');
-  const { isMicrobitNode } = await import('../core/microbit-build.js');
-  if (isMicrobitNode(n)) {
-    // (a micro:bit's .hex, #9397: its program checked and put in MicroPython's file system; nothing native runs)
-    await (await import('./avr-compile.js')).pythonOne(j, name, sys, n);
-    return;
-  }
-  if (isRp2040C(n)) {
-    // (a Raspberry Pi Pico's C by clang-arm in WebAssembly, #9231: nothing native runs)
-    const { compileRp2040Node } = await import('./rp2040-device-build.js');
-    const { setMadeFirmwares } = await import('./avr-compile.js');
-    await setMadeFirmwares(j, name, sys, [await compileRp2040Node(j, name, sys, n)]);
-    return;
-  }
-  if (isMsp430(n)) {
-    // (an MSP430's C by msp430-elf-gcc in WebAssembly, #6648: nothing native runs)
-    const M = await import('./msp430-device-build.js');
-    const { setMadeFirmwares } = await import('./avr-compile.js');
-    await setMadeFirmwares(j, name, sys, [await M.compileMsp430Node(j, name, sys, n)]);
-    return;
-  }
-  if (isStm32(n)) {
-    // (an STM32's C by this computer's arm-none-eabi-gcc for a trusted project, #6647; else by clang-arm in WebAssembly, in
-    // its sandbox, installed or downloaded by its first use, #7817)
-    const S = await import('./stm32-device-build.js');
-    const { setMadeFirmwares } = await import('./avr-compile.js');
-    const gcc = isTrusted(sys.pj) ? await S.stm32Gcc().catch(() => null) : null;
-    await setMadeFirmwares(j, name, sys, [await (gcc ? S.compileStm32Node(j, name, sys, n, gcc) : S.compileStm32NodeClang(j, name, sys, n))]);
-    return;
-  }
-  const pic = isPic24(n);
-  // (a compiler of this computer for a trusted project only; Silinx's in WebAssembly in their sandbox, #7946)
-  const { sketchCompiler, compileOne, setMadeFirmwares, nativeRefusal } = await import('./avr-compile.js');
-  let made;
-  if (pic) {
-    const { detectXc16, compilePic24 } = await import('./xc16-compile.js');
-    // (an assembly program needs no XC16: silinx-pic24's assembler, #5932)
-    const { nodePic24Assembly } = await import('../core/pic24-asm-device.js');
-    const tool = nodePic24Assembly(n, sys.files) ? null : await detectXc16();
-    const refused = nativeRefusal(name, sys.pj, { xc16: tool });
-    if (refused) throw new Error(refused);
-    if (tool && !tool.available) throw new Error(`its firmware needs XC16 on the local server or the ISE machine: ${tool.reason}`);
-    made = await compilePic24(j, name, sys, n, tool);
-  } else {
-    // (an assembly program needs no arduino-cli: Silinx's AVR assembler, #5933)
-    const { nodeAssembly } = await import('../core/avr-compile.js');
-    const tool = nodeAssembly(n, sys.files) ? null : await sketchCompiler();
-    const refused = nativeRefusal(name, sys.pj, { sketch: tool });
-    if (refused) throw new Error(refused);
-    if (tool && !tool.available) throw new Error(`its firmware needs arduino-cli on the local server: ${tool.reason}`);
-    made = await compileOne(j, name, sys, n, tool?.kind === 'arduino-cli' ? tool.path : null);
-  }
-  await setMadeFirmwares(j, name, sys, [made]);
+// a PIC24's C by XC16 (#5482: server/xc16-compile.js), a trusted project's; its assembly by silinx-pic24's assembler, no XC16
+// needed (#5932)
+async function pic24(j, name, sys, n) {
+  const { detectXc16, compilePic24 } = await import('./xc16-compile.js');
+  const { nodePic24Assembly } = await import('../core/pic24-asm-device.js');
+  const tool = nodePic24Assembly(n, sys.files) ? null : await detectXc16();
+  const refused = (await import('./avr-compile.js')).nativeRefusal(name, sys.pj, { xc16: tool });
+  if (refused) throw new Error(refused);
+  if (tool && !tool.available) throw new Error(`its firmware needs XC16 on the local server or the ISE machine: ${tool.reason}`);
+  return compilePic24(j, name, sys, n, tool);
+}
+
+// an Arduino's sketch, by arduino-cli (a trusted project's) or Silinx's avr-gcc; its .asm by Silinx's AVR assembler, no
+// arduino-cli needed (#5933)
+async function avr(j, name, sys, n) {
+  const { sketchCompiler, compileOne, nativeRefusal } = await import('./avr-compile.js');
+  const { nodeAssembly } = await import('../core/avr-compile.js');
+  const tool = nodeAssembly(n, sys.files) ? null : await sketchCompiler();
+  const refused = nativeRefusal(name, sys.pj, { sketch: tool });
+  if (refused) throw new Error(refused);
+  if (tool && !tool.available) throw new Error(`its firmware needs arduino-cli on the local server: ${tool.reason}`);
+  return compileOne(j, name, sys, n, tool?.kind === 'arduino-cli' ? tool.path : null);
+}
+
+// an STM32's C by this computer's arm-none-eabi-gcc for a trusted project, #6647; else by clang-arm in WebAssembly, in its
+// sandbox, installed or downloaded by its first use, #7817
+async function stm32(j, name, sys, n) {
+  const S = await import('./stm32-device-build.js');
+  const gcc = isTrusted(sys.pj) ? await S.stm32Gcc().catch(() => null) : null;
+  return gcc ? S.compileStm32Node(j, name, sys, n, gcc) : S.compileStm32NodeClang(j, name, sys, n);
+}
+
+/** What makes each firmware here, by its build's id (core/device-classes.js BUILDS, a plan's `build`): (job, project, System, node)
+ *  → the firmware made. A compiler of this computer for a trusted project only; Silinx's in WebAssembly in their sandbox (#7946). */
+export const FIRMWARE_BUILDS = {
+  'avr-gcc': avr, 'arduino-cli': avr, 'avr-asm': avr,
+  xc16: pic24, 'pic24-asm': pic24,
+  stm32,
+  // (an MSP430's C by msp430-elf-gcc, #6648, a Raspberry Pi Pico's by clang-arm, #9231, in WebAssembly: nothing native runs)
+  msp430: async (...a) => (await import('./msp430-device-build.js')).compileMsp430Node(...a),
+  rp2040: async (...a) => (await import('./rp2040-device-build.js')).compileRp2040Node(...a),
+};
+
+// a node's firmware made, as its Compile Firmware; set in the System document when it had none
+async function compileFirmware(j, name, sys, n, build) {
+  const { pythonOne, setMadeFirmwares } = await import('./avr-compile.js');
+  // (a micro:bit's .hex, #9397: its program checked and put in MicroPython's file system; nothing native runs)
+  if (build === 'microbit-hex') await pythonOne(j, name, sys, n);
+  else await setMadeFirmwares(j, name, sys, [await FIRMWARE_BUILDS[build](j, name, sys, n)]);
 }
