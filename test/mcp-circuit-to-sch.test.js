@@ -104,6 +104,21 @@ test('#3901 a sub-circuit\'s chip: its module\'s symbol, checked with no warning
   assert.deepEqual([s.errors, s.sim.log.map((l) => String(l.text).trim()).filter((t) => /^[01xz]{2}$/.test(t))], [[], ['00', '01', '01', '10']]);
 });
 
+test('#3901 a circuit whose devices are only in its sub-circuits: refused by its name; beside logic of its own, left out with a warning', async () => {
+  await ok('new_project', { name: 'dev', start: 'circuit' });
+  const station = { format: 'silinx-circuit', version: 1, name: 'station', wires: [], parts: [{ id: 'X1', type: 'arduino-uno', x: 0, y: 0, label: 'uno' }, { id: 'T1', type: 'terminal', x: 30, y: 0, label: 'term' }], cables: [{ id: 'C1', a: 'uno.Serial', b: 'term.serial' }] };
+  await P.writeFile('dev', 'src/station.circ.json', JSON.stringify(station));
+  await P.writeFile('dev', 'src/room.circ.json', JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'room', wires: [], parts: [{ id: 'U1', type: 'module:station', x: 0, y: 0 }] }));
+  const tree = await P.fileTree('dev');
+  await fails('convert_drawing', { project: 'dev', path: 'src/room.circ.json', to: 'schematic' }, 'the circuit \'room\' has no LED nor display: a schematic of it would have no output');
+  assert.deepEqual(await P.fileTree('dev'), tree);
+  const m = wiredCircuit([{ id: 'P1', type: 'supply' }, { id: 'U1', type: '7404' }, { id: 'S1', type: 'logic-switch', label: 'a' }, { id: 'D1', type: 'led', label: 'y' }], ['P1.1 U1.14', 'P1.2 U1.7 D1.2', 'S1.1 U1.1', 'U1.2 D1.1'], { name: 'mixed' });
+  m.parts.push({ id: 'U2', type: 'module:station', x: 0, y: 200 });
+  await P.writeFile('dev', 'src/mixed.circ.json', JSON.stringify(m));
+  const r = await convert('dev', 'src/mixed.circ.json');
+  assert.deepEqual([r.data.made, r.data.warnings], [['src/mixed_sch.sch.json'], ['U2 (station) is not converted: no LED nor display depends on its outputs']]);
+});
+
 test('#3901 convert_drawing: refused, nothing written', async () => {
   await ok('new_project', { name: 'no', start: 'circuit' });
   await P.writeFile('no', 'src/dark.circ.json', JSON.stringify(wiredCircuit([{ id: 'P1', type: 'supply' }, { id: 'U1', type: '7404' }], ['P1.1 U1.14', 'P1.2 U1.7'], { name: 'dark' })));
