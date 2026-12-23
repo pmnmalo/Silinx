@@ -1,0 +1,356 @@
+// #9761 One table of tests for the places a project is kept in: the local server's disk (server/projects.js), the browser's
+// localStorage and the folder the user picks (projectOps of web/js/project-store.js). Each row is run on the three
+// (test/stores-table-lib.mjs) and says what each gives: the same for all, or, for a difference between them, what each one
+// gives today (`differs`, with its number in DIFFERENCES), so that a change of one place alone fails here.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { scratchEnv } from './server-helpers.js';
+import { browserPlace, folderPlace, serverPlace, restore, FULL } from './stores-table-lib.mjs';
+
+let tmp, PLACES;
+before(async () => {
+  tmp = fs.realpathSync(await scratchEnv('silinx-stores-'));
+  const P = await import('../server/projects.js'), { migrateOnOpen } = await import('../server/bench-migrate.js');
+  PLACES = { server: serverPlace(P, migrateOnOpen, tmp), browser: browserPlace, folder: folderPlace };
+});
+after(() => { restore(); fs.rmSync(tmp, { recursive: true, force: true }); });
+
+/** The differences between the places, as they are today (#9761's step 3 decides each). */
+const DIFFERENCES = {
+  1: 'the browser edition\'s refusals have no status, but a 412 and a 409 of a newer format or of the bench',
+  2: 'two writes at once (files written, renamed, deleted): the browser edition\'s lose an entry of silinx.json',
+  3: 'two saves at once over one revision: the browser edition\'s takes both, or names the bench\'s file',
+  4: 'two New Projects of one name at once: the server makes both, one over the other',
+  5: 'a damaged silinx.json: the server says it and lists the project; the folder says there is no project',
+  6: 'a silinx.json that is a list, no description: the folder opens it',
+  7: 'a top that is no identifier: refused by the server alone',
+  8: 'a project that is not there saved: the server\'s error is the file system\'s',
+  9: 'a file written, or moved, at a folder\'s name or inside a file: taken by the browser\'s storage; the folder\'s error is the browser\'s own',
+  10: 'a hidden file: refused by name by the server; read in the browser\'s storage, deleted in both of the browser edition\'s',
+  11: 'a folder that holds a hidden file renamed or deleted: refused by the server alone',
+  12: 'a file that is not there deleted: a 404 of the server\'s, nothing said by the others',
+  13: 'silinx.json as a file: read by the server alone; its refusals to rename and delete it in other words',
+  14: 'a file of build/: in the project\'s files in the browser\'s storage; written but not read back in the folder once the project is opened again',
+  15: 'a byte order mark: left out of the text by the folder alone',
+  16: 'a data that is no text nor bytes: each its own message',
+  17: 'bytes, and the text of a file that is not UTF-8: the browser\'s storage keeps text only',
+  18: 'a deleted project or file: no .trash in the browser\'s storage',
+  19: 'a folder of the workspace that is no project deleted as one: refused by the server alone',
+  20: 'a project\'s name that is none, opened: not found in the browser\'s storage',
+  21: 'what a list and the sources give: the server\'s has the constraints and the bench\'s devices, `missing` only when true',
+  22: 'a step that fails halfway: what is left (the rows of failures)',
+  23: 'a project of before whose device\'s folder is there, empty: never moved in the folder, said again at each opening (the server\'s #7298)',
+};
+
+const VHDL = 'entity a is end;\narchitecture r of a is begin end;\n';
+const BENCH = 'bench.circ.json', UCF = 'basys2/constraints/top.ucf';
+const latin = (...b) => new Uint8Array(b);
+const stamp = (s) => s.replace(/\d{12,}/g, 'TIME');
+// (what a JSON parser says of a text changes with its version)
+const said = (e) => stamp(e.message).replace(/(cannot be read: )(?!not an object)[\s\S]*?( \(correct it|$)/, '$1…$2').replace(/open '.*\.tmp'/, 'open …');
+
+/** A refusal: its message, and its status, the server's; both: the browser edition's too. */
+const refused = (message, status, { both = false } = {}) => ({ refused: message, status, both });
+const outcome = async (fn) => { try { return { value: await fn() }; } catch (e) { return { refused: said(e), status: e.status }; } };
+const differs = (n, each) => ({ difference: n, each });
+const plain = (v) => (v === undefined ? null : JSON.parse(JSON.stringify(v)));
+
+function check(kind, got, want) {
+  if (want?.refused === undefined) {
+    assert.equal(got.refused, undefined, `${kind}: refused: ${got.refused}`);
+    assert.deepEqual(plain(got.value), plain(want), kind);
+  } else {
+    assert.equal(got.refused, want.refused, `${kind}: ${JSON.stringify(got.value)}`);
+    assert.equal(got.status, kind === 'server' || want.both ? want.status : undefined, `${kind}: its status`);
+  }
+}
+
+// the project `p` every row starts from: a Basys2's, two sources, one in a folder of a folder, and a text file
+async function started(kind) {
+  const place = PLACES[kind]();
+  await place.ops.create({ name: 'p', board: 'basys2' });
+  await place.ops.write('p', 'src/a.vhd', VHDL);
+  await place.ops.write('p', 'src/sub/b.vhd', VHDL);
+  await place.ops.write('p', 'notes.txt', 'hi\n');
+  return place;
+}
+// a project's files, its entries (in one order: two writers' is any) and its constraints file
+const state = async ({ ops }, name = 'p') => { const p = await ops.project(name); return { tree: p.fileTree, files: p.files.map((f) => `${f.path} ${f.lang} ${f.role}`).sort(), constraints: p.constraints, ...(p.excluded?.length ? { excluded: p.excluded } : {}) }; };
+const A = 'src/a.vhd vhdl design', B = 'src/sub/b.vhd vhdl design';
+const TREE = [BENCH, 'notes.txt', 'src/a.vhd', 'src/sub/b.vhd'];
+const with_ = (tree, files, more = {}) => ({ tree: [...tree].sort(), files: [...files].sort(), constraints: UCF, ...more });
+const START = with_(TREE, [A, B]);
+const kept = async (place, re) => Object.keys(await place.disk()).map(stamp).filter((f) => re.test(f)).sort();
+
+const used = new Set();
+/** A row: `run(place)` on the three, `want` its outcome (or `differs(n, { server, browser, folder })`). */
+function row(what, run, want) {
+  if (want?.difference) used.add(want.difference);
+  test(`#9761 ${what}${want?.difference ? ` (difference ${want.difference})` : ''}`, async () => {
+    const each = want?.difference ? want.each : { server: want, browser: want, folder: want };
+    for (const kind of ['server', 'browser', 'folder']) check(kind, await outcome(async () => run(await started(kind))), each[kind]);
+    if (want?.difference) assert.ok(new Set(Object.values(each).map((x) => JSON.stringify(x))).size > 1, 'a difference: not the same for all');
+  });
+}
+const web = (server, browser) => ({ server, browser, folder: browser });
+// a call's refusal with the project's state after it
+const then = (fn, after) => async (place) => { const r = await outcome(() => fn(place)); return [r.refused ?? 'done', await after(place)]; };
+
+// ---- create
+row('create: its silinx.json and its bench, no other file', async ({ ops, disk }) => { await ops.create({ name: 'n', board: 'nexys2' }); const d = await disk(); return [Object.keys(d).filter((f) => /^n\//.test(f)).sort(), d['n/silinx.json'].includes('"name": "n"')]; }, [['n/bench.circ.json', 'n/silinx.json'], true]);
+test('#9761 create, write, rename, delete, save: the three places hold the same files, byte for byte', async () => {
+  const all = {};
+  for (const kind of Object.keys(PLACES)) {
+    const place = await started(kind), { ops } = place;
+    await ops.rename('p', 'src/sub', 'src/low');
+    await ops.write('p', 'src/top.v', 'module top; endmodule\n');
+    await ops.remove('p', 'src/a.vhd');
+    const pj = await ops.open('p');
+    await ops.save('p', { ...pj, top: 'top', junk: 7, excluded: ['notes.txt'] });
+    const d = await place.disk();
+    all[kind] = Object.fromEntries(Object.keys(d).sort().map((k) => [k, d[k]]));
+  }
+  assert.deepEqual(all.browser, all.server);
+  assert.deepEqual(all.folder, all.server);
+  assert.deepEqual(Object.keys(all.server), ['p/bench.circ.json', 'p/notes.txt', 'p/silinx.json', 'p/src/low/b.vhd', 'p/src/top.v']);
+});
+row('create: a name there in another case', ({ ops }) => ops.create({ name: 'P' }), refused('project \'p\' already exists', 409));
+row('create: no project\'s name', ({ ops }) => ops.create({ name: '1 x' }), refused('invalid project name \'1 x\': a letter, then up to 63 letters, digits, - and _', 400));
+row('create: no such template', ({ ops }) => ops.create({ name: 'q', template: 'nope' }), refused('unknown template \'nope\'', 400));
+row('create: no such start', ({ ops }) => ops.create({ name: 'q', start: 'bad' }), refused('no start \'bad\' (the starts: circuit, single, multi)', 400));
+row('create: over a damaged project', async ({ ops, put }) => { await put('d/silinx.json', '{ <<<'); return ops.create({ name: 'd' }); }, refused('project \'d\' already exists', 409));
+row('a refusal\'s status', async ({ ops }) => { try { await ops.read('p', 'no'); } catch (e) { return e.status ?? 'none'; } }, differs(1, web(404, 'none')));
+
+// ---- open, list
+row('open: no such project', ({ ops }) => ops.open('zz'), refused('project \'zz\' not found', 404));
+const badName = 'invalid project name \'../x\': a letter, then up to 63 letters, digits, - and _';
+row('open: no project\'s name', ({ ops }) => ops.open('../x'), differs(20, { server: refused(badName, 400), browser: refused('project \'../x\' not found'), folder: refused(badName) }));
+const damaged = (text) => async ({ ops, put }) => { await put('d/silinx.json', text); return Object.keys(await ops.open('d')); };
+row('open: a silinx.json with a merge\'s marks', damaged('<<<<<<< ours\n{}\n'), differs(5, {
+  server: refused('the project \'d\' is damaged: its silinx.json cannot be read: … (correct it in a text editor, or delete the project)', 422),
+  browser: refused('project \'d\' is damaged in the browser storage: not read (nor written over)'), folder: refused('project \'d\' not found') }));
+row('open: a silinx.json that is a list', damaged('[1]'), differs(6, {
+  server: refused('the project \'d\' is damaged: its silinx.json cannot be read: not an object (correct it in a text editor, or delete the project)', 422),
+  browser: refused('project \'d\' is damaged in the browser storage: not read (nor written over)'), folder: ['0', 'fileTree'] }));
+row('list: a damaged project', async ({ ops, put }) => { await put('d/silinx.json', '{ <<<'); return (await ops.list()).map((p) => [p.name, !!p.damaged]); }, differs(5, web([['d', true], ['p', false]], [['p', false]])));
+row('list: a project\'s fields', async ({ ops }) => { const [p] = await ops.list(); assert.ok(p.modified > 0); return [p.name, p.board, p.top, p.device.part, Object.keys(p).sort().join(' ')]; },
+  differs(21, web(['p', 'basys2', '', 'xc3s250e', 'board constraints device modified name onBench top'], ['p', 'basys2', '', 'xc3s250e', 'board device modified name top'])));
+row('list: a folder that is no project', async ({ ops, put, disk }) => { await put('other/x.txt', 'x'); assert.ok((await disk())['other/x.txt']); return (await ops.list()).map((p) => p.name).filter((n) => n !== 'other'); }, ['p']);
+row('sources: a listed file that is not there', async ({ ops }) => {
+  const p = await ops.open('p');
+  await ops.save('p', { ...p, files: [...p.files, { path: 'gone.vhd', lang: 'vhdl', role: 'design' }] });
+  return (await ops.sources('p')).map((s) => [s.path, s.text, s.missing ?? 'no word']);
+}, differs(21, web([['src/a.vhd', VHDL, 'no word'], ['src/sub/b.vhd', VHDL, 'no word'], ['gone.vhd', '', true]], [['src/a.vhd', VHDL, false], ['src/sub/b.vhd', VHDL, false], ['gone.vhd', '', true]])));
+
+// ---- save
+row('save: a field Silinx does not know kept; its id and origin never the page\'s to change', async ({ ops }) => { const p = await ops.open('p'); await ops.save('p', { ...p, id: 'x', origin: { a: 1 }, junk: 7 }); const q = await ops.open('p'); return [q.id ?? null, q.origin ?? null, q.junk]; }, [null, null, 7]);
+row('save: over another revision', then(async ({ ops }) => { const p = await ops.open('p'), ifMatch = ops.etag(p); assert.ok(ifMatch); await ops.write('p', 'src/c.vhd', VHDL); return ops.save('p', p, { ifMatch }); }, state),
+  ['the project \'p\' was changed meanwhile (by another tab or process)', with_([...TREE, 'src/c.vhd'], [A, B, 'src/c.vhd vhdl design'])]);
+row('save: a project that is not there', ({ ops }) => ops.save('zz', { name: 'zz', files: [] }), differs(8, web(refused('ENOENT: no such file or directory, open …'), refused('project \'zz\' not found'))));
+row('save: a top that is no identifier', async ({ ops }) => (await ops.save('p', { ...await ops.open('p'), top: 'a b' })).top, differs(7, web(refused('invalid top module name \'a b\' (a letter or _, then letters, digits and _)', 400), 'a b')));
+row('save: an untrusted project stays so until the user trusts it', async ({ ops, put, disk }) => {
+  const p = await ops.open('p');
+  await put('p/silinx.json', JSON.stringify({ ...JSON.parse((await disk())['p/silinx.json']), trusted: false }));
+  const read = (await ops.open('p')).trusted;
+  await ops.save('p', p);
+  const saved = (await ops.open('p')).trusted;
+  await ops.trust('p');
+  return [read, saved, (await ops.open('p')).trusted ?? 'trusted'];
+}, [false, false, 'trusted']);
+const NEWER = 'project of a newer Silinx version (its format 99; this one writes 7): not written, which would lose what that Silinx added: update Silinx to change it';
+row('a project of a newer Silinx: opened, nothing of it written but build/', async (place) => {
+  const { ops, put, disk } = place;
+  await put('p/silinx.json', JSON.stringify({ ...JSON.parse((await disk())['p/silinx.json']), version: 99 }));
+  assert.equal((await ops.open('p')).version, 99);
+  const was = await disk();
+  for (const f of [() => ops.write('p', 'a.txt', 'x'), () => ops.rename('p', 'notes.txt', 'n'), () => ops.remove('p', 'notes.txt'), async () => ops.save('p', await ops.project('p'))]) {
+    const r = await outcome(f);
+    assert.equal(r.refused, `'p' is a ${NEWER}`);
+    assert.equal(r.status, 409);
+  }
+  assert.deepEqual(await disk(), was);
+  await ops.write('p', 'build/x', 'x');
+  return state(place).then((s) => s.files);
+}, [A, B]);
+
+// ---- read, write
+row('read: a file that is not there', ({ ops }) => ops.read('p', 'no.vhd'), refused('file \'no.vhd\' not found', 404));
+row('read: a folder', ({ ops }) => ops.read('p', 'src'), refused('file \'src\' not found', 404));
+row('read: no path', ({ ops }) => ops.read('p', ''), refused('missing path', 400));
+for (const [what, f] of [['read', ({ ops }) => ops.read('p', '../x')], ['write', ({ ops }) => ops.write('p', '../x', 'x')], ['rename', ({ ops }) => ops.rename('p', 'notes.txt', '../x')], ['delete', ({ ops }) => ops.remove('p', '../x')]])
+  row(`${what}: a path that leaves the project`, f, refused('\'../x\': invalid path: path leaves the project (\'..\')', 400));
+row('read: a name in another case', ({ ops }) => ops.read('p', 'SRC/A.VHD'), VHDL);
+row('write: a name in another case is the file there', then(({ ops }) => ops.write('p', 'SRC/A.vhd', 'x'), async (place) => [await state(place), await place.ops.read('p', 'src/a.vhd')]), ['done', [START, 'x']]);
+row('read: silinx.json', async ({ ops }) => JSON.parse(await ops.read('p', 'silinx.json')).name, differs(13, web('p', refused('file \'silinx.json\' not found'))));
+row('write: silinx.json, in any case', ({ ops }) => ops.write('p', 'SILINX.json', '{}'), refused('silinx.json is the project\'s description', 400));
+row('write: a name no system has', ({ ops }) => ops.write('p', 'src/a:b.vhd', 'x'), refused('\'src/a:b.vhd\': not written: character not allowed in a name (< > : " | ? *): \'a:b.vhd\'', 400));
+row('write: a hidden file', ({ ops }) => ops.write('p', '.git/hooks', 'x'), refused('\'.git/hooks\': not written: hidden file or folder (\'.git\')', 400));
+row('write: a project that is not there', ({ ops }) => ops.write('zz', 'a.txt', 'x'), refused('project \'zz\' not found', 404));
+row('write: over a text the writer did not read', then(({ ops }) => ops.write('p', 'notes.txt', 'new', { ifMatch: 't-0' }), ({ ops }) => ops.read('p', 'notes.txt')),
+  ['\'notes.txt\' was changed meanwhile (by another window, tab or tool): not written over; reopen it to see that change, or save again to keep yours', 'hi\n']);
+row('write: an entry removed from the project is back in it', async (place) => { const { ops } = place; const p = await ops.open('p'); await ops.save('p', { ...p, files: p.files.slice(1), excluded: ['notes.txt'] }); await ops.write('p', 'notes.txt', '2'); await ops.write('p', 'src/a.vhd', VHDL); return state(place); }, START);
+row('write: line ends as they are', async ({ ops, disk }) => { await ops.write('p', 'c.txt', 'a\r\nb\r\n'); return [await ops.read('p', 'c.txt'), (await disk())['p/c.txt']]; }, ['a\r\nb\r\n', 'a\r\nb\r\n']);
+row('write: at a folder\'s name', then(({ ops }) => ops.write('p', 'src', 'x'), state), differs(9, { server: ['\'src\' is a folder, not a file', START], browser: ['done', with_([...TREE, 'src'], [A, B])], folder: ['\'src\' is a folder', START] }));
+row('write: inside a file', then(({ ops }) => ops.write('p', 'notes.txt/x.vhd', 'x'), state), differs(9, {
+  server: ['\'notes.txt\' is a file, not a folder', START], browser: ['done', with_([...TREE, 'notes.txt/x.vhd'], [A, B, 'notes.txt/x.vhd vhdl design'])], folder: ['\'notes.txt\' is a file', START] }));
+row('write: neither text nor bytes', ({ ops }) => ops.write('p', 'a.txt', undefined), differs(16, { server: refused('text: the whole text of the file', 400), browser: refused('a.txt: the browser\'s storage keeps text files only'), folder: refused('unsupported data') }));
+row('write: a file of build/', async (place) => { const { ops } = place; await ops.write('p', 'build/open/x.v', 'm'); await ops.open('p'); const r = await outcome(() => ops.read('p', 'build/open/x.v')); return [(await state(place)).tree, r.value ?? r.refused]; },
+  differs(14, { server: [TREE, 'm'], browser: [[BENCH, 'build/open/x.v', ...TREE.slice(1)], 'm'], folder: [TREE, 'file \'build/open/x.v\' not found'] }));
+row('read: a hidden file', async ({ ops, put }) => { await put('p/.git/config', 'x'); return ops.read('p', '.git/config'); }, differs(10, { server: refused('\'.git/config\': not read: hidden file or folder (\'.git\')', 400), browser: 'x', folder: refused('file \'.git/config\' not found') }));
+
+// ---- bytes that are not UTF-8
+row('read: a Latin-1 file, with its accents', async ({ ops, put }) => { await put('p/l.txt', latin(0x63, 0xe3, 0x6f, 10)); return ops.read('p', 'l.txt'); }, 'cão\n');
+const over = (text) => async ({ ops, put, disk }) => { await put('p/l.txt', latin(0x63, 0xe3, 0x6f, 10)); await ops.open('p'); const { converted = null } = await ops.write('p', 'l.txt', text); return [Buffer.from((await disk())['p/l.txt'], 'latin1').toString('hex'), converted]; };
+row('write: over a Latin-1 file', over('não\n'), differs(17, { server: ['6ee36f0a', null], browser: ['6ec3a36f0a', null], folder: ['6ee36f0a', null] }));
+row('write: over a Latin-1 file, a character it has not', over('Ω\n'), differs(17, { server: ['cea90a', 'Ω'], browser: ['cea90a', null], folder: ['cea90a', 'Ω'] }));
+row('write: bytes', async ({ ops }) => { await ops.write('p', 'b.bin', latin(0, 255, 1)); return [...await ops.bytes('p', 'b.bin')]; }, differs(17, { server: [0, 255, 1], browser: refused('b.bin: the browser\'s storage keeps text files only'), folder: [0, 255, 1] }));
+row('read: a file\'s bytes', async ({ ops }) => [...await ops.bytes('p', 'notes.txt')], differs(17, { server: [104, 105, 10],
+  browser: refused('notes.txt: the browser\'s storage keeps text files only: an .elf needs a workspace folder (File ▸ Open Workspace Folder…), or give the firmware\'s .hex'), folder: [104, 105, 10] }));
+row('read: a byte order mark', async ({ ops, put }) => { await put('p/b.txt', '\ufeffx'); return ops.read('p', 'b.txt'); }, differs(15, { server: '\ufeffx', browser: '\ufeffx', folder: 'x' }));
+
+// ---- rename
+row('rename: a file, its entry and its language with it', async (place) => { await place.ops.rename('p', 'src/a.vhd', 'src/z.v'); return state(place); }, with_([BENCH, 'notes.txt', 'src/sub/b.vhd', 'src/z.v'], ['src/z.v verilog design', B]));
+row('rename: a folder, its entries with it', async (place) => { await place.ops.rename('p', 'src', 'rtl'); return state(place); }, with_([BENCH, 'notes.txt', 'rtl/a.vhd', 'rtl/sub/b.vhd'], ['rtl/a.vhd vhdl design', 'rtl/sub/b.vhd vhdl design']));
+row('rename: its case alone', async (place) => { await place.ops.rename('p', 'src/a.vhd', 'src/A.vhd'); return [await state(place), await kept(place, /a\.vhd/i)]; }, [with_([BENCH, 'notes.txt', 'src/A.vhd', 'src/sub/b.vhd'], ['src/A.vhd vhdl design', B]), ['p/src/A.vhd']]);
+row('rename: the name it has', async (place) => { await place.ops.rename('p', 'notes.txt', 'notes.txt'); return state(place); }, START);
+row('rename: onto a file, in another case', then(({ ops }) => ops.rename('p', 'src/a.vhd', 'NOTES.txt'), state), ['\'NOTES.txt\' already exists', START]);
+row('rename: a folder into itself', ({ ops }) => ops.rename('p', 'src', 'src/x'), refused('cannot move \'src\' into itself', 400));
+row('rename: a file that is not there', ({ ops }) => ops.rename('p', 'q', 'r'), refused('file \'q\' not found', 404));
+row('rename: to a hidden name', ({ ops }) => ops.rename('p', 'notes.txt', '.x'), refused('\'.x\': not renamed: hidden file or folder (\'.x\')', 400));
+for (const [what, a, b] of [['silinx.json', 'silinx.json', 'r'], ['to silinx.json', 'notes.txt', 'silinx.json']])
+  row(`rename: ${what}`, ({ ops }) => ops.rename('p', a, b), differs(13, web(refused('silinx.json cannot be renamed', 400), refused('silinx.json is the project\'s description'))));
+row('rename: a file into a file', then(({ ops }) => ops.rename('p', 'src/a.vhd', 'notes.txt/a.vhd'), state), differs(9, {
+  server: ['\'notes.txt\' is a file, not a folder', START], browser: ['done', with_([BENCH, 'notes.txt', 'notes.txt/a.vhd', 'src/sub/b.vhd'], ['notes.txt/a.vhd vhdl design', B])], folder: ['\'notes.txt\' is a file', START] }));
+row('rename: a folder that holds a hidden file', then(async ({ ops, put }) => { await put('p/src/.keep', 'x'); return ops.rename('p', 'src', 'rtl'); }, (place) => kept(place, /keep/)),
+  differs(11, web(['\'src\': not renamed: the folder holds a hidden file or folder (\'src/.keep\')', ['p/src/.keep']], ['done', ['p/rtl/.keep']])));
+
+// ---- delete
+row('delete: a file, its entry with it', async (place) => { await place.ops.remove('p', 'src/a.vhd'); return state(place); }, with_([BENCH, 'notes.txt', 'src/sub/b.vhd'], [B]));
+row('delete: a folder, its entries with it', async (place) => { await place.ops.remove('p', 'src'); return state(place); }, with_([BENCH, 'notes.txt'], []));
+row('delete: the bench that holds the device', ({ ops }) => ops.remove('p', BENCH), refused('bench.circ.json holds the project\'s device (its board, device and settings): not deleted; take the device off the bench first', 409, { both: true }));
+row('delete: the project\'s folder', ({ ops }) => ops.remove('p', '.'), refused('\'.\': invalid path: the project\'s folder, not a file\'s path', 400));
+row('delete: a file that is not there', async (place) => { await place.ops.remove('p', 'no'); return state(place); }, differs(12, web(refused('no file or folder \'no\' in the project \'p\'', 404), START)));
+row('delete: silinx.json', ({ ops }) => ops.remove('p', 'silinx.json'), differs(13, web(refused('silinx.json cannot be deleted', 400), refused('silinx.json is the project\'s description'))));
+row('delete: a folder to the trash', then(({ ops }) => ops.remove('p', 'src', { trash: true }), (place) => kept(place, /\.vhd/)), differs(18, {
+  server: ['done', ['.trash/p-TIME/src/a.vhd', '.trash/p-TIME/src/sub/b.vhd']], browser: ['done', []], folder: ['done', ['.trash/p-TIME/src/a.vhd', '.trash/p-TIME/src/sub/b.vhd']] }));
+row('delete: a hidden folder', then(async ({ ops, put }) => { await put('p/.git/config', 'x'); return ops.remove('p', '.git'); }, (place) => kept(place, /git/)), differs(10, web(['\'.git\': not deleted: hidden file or folder (\'.git\')', ['p/.git/config']], ['done', []])));
+row('delete: a folder that holds a hidden file', then(async ({ ops, put }) => { await put('p/src/.keep', 'x'); return ops.remove('p', 'src'); }, (place) => kept(place, /keep/)),
+  differs(11, web(['\'src\': not deleted: the folder holds a hidden file or folder (\'src/.keep\')', ['p/src/.keep']], ['done', []])));
+
+// ---- a project renamed, deleted
+const under = (dir, name) => [BENCH, 'notes.txt', 'silinx.json', 'src/a.vhd', 'src/sub/b.vhd'].map((f) => `${dir}${name}/${f}`);
+for (const [what, to] of [['renamed', 'q'], ['renamed in its case alone', 'P']])
+  row(`a project ${what}`, async (place) => { const r = await place.ops.renameProject('p', to); return [r, await kept(place, /./), JSON.parse((await place.disk())[`${to}/silinx.json`]).name, (await place.ops.open(to)).trusted ?? 'trusted']; }, [{ name: to }, under('', to), to, 'trusted']);
+row('a project renamed, its .xise with it', async (place) => { await place.put('p/p.xise', '<x/>'); await place.ops.open('p'); await place.ops.renameProject('p', 'q'); return kept(place, /xise/); }, ['q/q.xise']);
+row('a project renamed to one there in another case', async ({ ops }) => { await ops.create({ name: 'Q' }); return ops.renameProject('p', 'q'); }, refused('a project named \'Q\' already exists: choose another name', 409));
+row('a project renamed to its name', ({ ops }) => ops.renameProject('p', 'p'), refused('\'p\' is the project\'s name already', 400));
+row('a project renamed to no project\'s name', ({ ops }) => ops.renameProject('p', 'a b'), refused('invalid project name \'a b\': a letter, then up to 63 letters, digits, - and _', 400));
+row('a project that is not there renamed', ({ ops }) => ops.renameProject('zz', 'b'), refused('project \'zz\' not found', 404));
+row('a project deleted', async (place) => { await place.ops.removeProject('p'); return [await kept(place, /./), (await place.ops.list()).length]; }, differs(18, { server: [under('.trash/', 'p-TIME'), 0], browser: [[], 0], folder: [under('.trash/', 'p-TIME'), 0] }));
+row('a folder that is no project deleted as one', then(async ({ ops, put, disk }) => { await put('misc/x.txt', 'x'); assert.ok((await disk())['misc/x.txt']); return ops.removeProject('misc'); }, (place) => kept(place, /misc\/|misc-.*x\.txt/)), differs(19, {
+  server: ['not found', ['misc/x.txt']], browser: ['done', []], folder: ['done', ['.trash/misc-TIME/x.txt']] }));
+
+// ---- a project of before
+const OLD = { device: { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' }, board: 'basys2', top: 'a', simTop: '', files: [{ path: 'src/a.vhd', lang: 'vhdl', role: 'design' }], constraints: 'constraints/top.ucf', stimuli: {}, impl: {} };
+// the project `name` opened as an earlier Silinx left it, in place of the one there: its files, what its opening said, what it is
+async function opened({ ops, put, disk }, name) {
+  for (const f of Object.keys(await disk()).filter((x) => x.startsWith(`${name}/`))) await put(f, null);
+  await put(`${name}/src/a.vhd`, VHDL);
+  await put(`${name}/constraints/top.ucf`, 'NET "x" LOC = "B8";\n');
+  await put(`${name}/silinx.json`, JSON.stringify({ name, ...OLD }));
+  const { moved } = await ops.open(name), again = await ops.open(name), d = await disk();
+  return [Object.keys(d).filter((f) => f.startsWith(`${name}/`) && !/\/\./.test(f)).sort(), moved, again.moved ?? null, [again.top, again.board, again.constraints, again.files.map((f) => f.path).join()], JSON.parse(d[`${name}/silinx.json`]).version ?? 1];
+}
+const movedOld = (name) => [[`${name}/basys2/constraints/a.ucf`, `${name}/basys2/src/a.vhd`, `${name}/bench.circ.json`, `${name}/silinx.json`],
+  `Project "${name}": its files moved into its device's folder, basys2/ (constraints, src), its version before kept.\nProject "${name}": basys2: its constraints file basys2/constraints/top.ucf renamed basys2/constraints/a.ucf, its top a's (a constraints file per top module, #8302), its version before kept.`,
+  null, ['a', 'basys2', 'basys2/constraints/a.ucf', 'basys2/src/a.vhd'], 7];
+row('a project of before (format 1, its files at its root) opened: moved, the same project', async (place) => { await place.ops.create({ name: 'old', start: 'circuit' }); return opened(place, 'old'); }, movedOld('old'));
+const STUCK = 'ERROR: Project "p": its files not moved into its device\'s folder, basys2/ (\'basys2/constraints\' already exists): left as they were, its version before kept.';
+row('a project of before, its device\'s folder there with nothing in it, opened', (place) => opened(place, 'p'), differs(23, { server: movedOld('p'), browser: movedOld('p'),
+  folder: [['p/bench.circ.json', 'p/constraints/top.ucf', 'p/silinx.json', 'p/src/a.vhd'], STUCK, STUCK, ['a', 'basys2', 'constraints/top.ucf', 'src/a.vhd'], 1] }));
+
+// ---- two writers
+const C = (x) => `src/${x}.vhd vhdl design`;
+// (which entries are lost depends on the order the steps run in: that the files are there, and whether each has its entry)
+const entries = async (place) => { const s = await state(place), hdl = s.tree.filter((f) => /\.vhd$/.test(f)); return [hdl, hdl.map((f) => `${f} vhdl design`).sort().join() === s.files.join() ? 'an entry each' : 'an entry wrong']; };
+const HDL = (...f) => f.sort();
+row('two writers: four files at once', async (place) => { await Promise.all(['c', 'd', 'e', 'f'].map((x) => place.ops.write('p', `src/${x}.vhd`, VHDL))); return entries(place); },
+  differs(2, web([HDL('src/a.vhd', 'src/c.vhd', 'src/d.vhd', 'src/e.vhd', 'src/f.vhd', 'src/sub/b.vhd'), 'an entry each'], [HDL('src/a.vhd', 'src/c.vhd', 'src/d.vhd', 'src/e.vhd', 'src/f.vhd', 'src/sub/b.vhd'), 'an entry wrong'])));
+row('two writers: a file renamed, another written', async (place) => { await Promise.all([place.ops.rename('p', 'src/a.vhd', 'src/a2.vhd'), place.ops.write('p', 'src/c.vhd', VHDL)]); return entries(place); },
+  differs(2, web([HDL('src/a2.vhd', 'src/c.vhd', 'src/sub/b.vhd'), 'an entry each'], [HDL('src/a2.vhd', 'src/c.vhd', 'src/sub/b.vhd'), 'an entry wrong'])));
+row('two writers: a file deleted, another written', async (place) => { await Promise.all([place.ops.remove('p', 'src/a.vhd'), place.ops.write('p', 'src/c.vhd', VHDL)]); return entries(place); },
+  differs(2, web([HDL('src/c.vhd', 'src/sub/b.vhd'), 'an entry each'], [HDL('src/c.vhd', 'src/sub/b.vhd'), 'an entry wrong'])));
+row('two writers: one after the other', async (place) => { await place.ops.write('p', 'src/c.vhd', VHDL); await place.ops.write('p', 'src/d.vhd', VHDL); return state(place); }, with_([...TREE, 'src/c.vhd', 'src/d.vhd'], [A, B, C('c'), C('d')]));
+row('two writers: two saves over one revision', async ({ ops }) => { const p = await ops.open('p'), ifMatch = ops.etag(p); return (await Promise.all(['t1', 't2'].map((top) => outcome(() => ops.save('p', { ...p, top }, { ifMatch }))))).map((r) => r.refused ?? r.value.top); },
+  differs(3, { server: ['t1', 'the project \'p\' was changed meanwhile (by another tab or process)'], browser: ['t1', 't2'], folder: ['t1', '\'bench.circ.json\' was changed meanwhile (by another window, tab or tool): not written over; reopen it to see that change, or save again to keep yours'] }));
+row('two writers: two New Projects of one name', async ({ ops, meanwhile }) => {
+  const make = () => outcome(() => ops.create({ name: 'n' }));
+  let other;
+  // (the server's second one made whole between the first one's check of the name and its folder: on its own, by chance)
+  if (meanwhile) meanwhile(async () => { other = await make(); }); else other = make();
+  return [await make(), await other].map((r) => r.refused ?? 'made').sort();
+}, differs(4, web(['made', 'made'], ['made', 'project \'n\' already exists'])));
+
+// ---- a step that fails halfway: each change of the place failing in turn, once
+const PART = 'as it was, a copy or part of one in the .trash';
+/** What the failures of `run` leave, each different state once, in the order of the steps: '' as it was, else the files
+ *  changed (~), new (+), gone (-) and its error when it is not the place's; `loses`: the operation removes files. */
+async function failures(kind, run, { loses = false } = {}) {
+  const states = [];
+  for (let k = 1; ; k++) {
+    const place = await started(kind), now = async () => Object.fromEntries(Object.entries(await place.disk()).map(([f, t]) => [stamp(f), t]));
+    const was = await now(), { error, steps } = await place.failing(k, () => run(place));
+    if (steps < k) { assert.equal(error, null); return states; }
+    assert.ok(k < 80, 'its steps end');
+    const is = await now(), all = [...new Set([...Object.keys(was), ...Object.keys(is)])].sort(), left = all.filter((f) => was[f] !== is[f]);
+    // (never a file's text lost: at its path, or at another)
+    if (!loses) for (const [f, t] of Object.entries(was)) if (!/silinx\.json$|bench\.circ\.json$|notes\.txt$/.test(f)) assert.ok(Object.values(is).filter((x) => x === t).length >= Object.values(was).filter((x) => x === t).length, `${kind}, step ${k}: ${f} lost`);
+    const own = !error ? 'NO ERROR ' : error.message.includes(FULL) ? '' : `${said(error)} `;
+    if (!own && left.length && left.every((f) => was[f] === undefined && f.startsWith('.trash/'))) { if (!states.includes(PART)) states.push(PART); continue; }
+    const text = `${own}${left.map((f) => `${was[f] === undefined ? '+' : is[f] === undefined ? '-' : '~'}${f}${is[f] === '' ? ' (empty)' : ''}`).join(' ')}`.trim();
+    if (!states.includes(text)) states.push(text);
+  }
+}
+function failing(what, run, each, opts) {
+  used.add(22);
+  test(`#9761 ${what}, each step failing: what is left (difference 22)`, async () => {
+    for (const kind of ['server', 'browser', 'folder']) assert.deepEqual(await failures(kind, run, opts), each[kind], kind);
+  });
+}
+failing('a new project', ({ ops }) => ops.create({ name: 'n', board: 'basys2' }), {
+  server: ['', '+n/bench.circ.json'], browser: [''],
+  folder: ['', '+n/bench.circ.json (empty)', '+n/bench.circ.json', '+n/bench.circ.json +n/silinx.json (empty)'] });
+failing('a new file written', ({ ops }) => ops.write('p', 'src/n.vhd', 'new'), {
+  server: ['', '+p/src/n.vhd'], browser: ['', '+p/src/n.vhd'], folder: ['', '+p/src/n.vhd (empty)', '+p/src/n.vhd'] });
+failing('a file written over', ({ ops }) => ops.write('p', 'notes.txt', 'new'), {
+  server: [''], browser: [''], folder: [''] });
+failing('a project saved, its top on its bench', async ({ ops }) => ops.save('p', { ...await ops.project('p'), top: 'tt' }), {
+  server: ['', '~p/bench.circ.json'], browser: ['', '~p/bench.circ.json'], folder: ['', '~p/bench.circ.json'] });
+failing('a file renamed', ({ ops }) => ops.rename('p', 'src/a.vhd', 'src/z.vhd'), {
+  server: ['', '-p/src/a.vhd +p/src/z.vhd'], browser: ['', '-p/src/a.vhd +p/src/z.vhd'], folder: ['', '+p/src/z.vhd (empty)', '-p/src/a.vhd +p/src/z.vhd'] });
+failing('a file renamed in its case alone', ({ ops }) => ops.rename('p', 'src/a.vhd', 'src/A.vhd'), {
+  server: ['', '+p/src/A.vhd -p/src/a.vhd'],
+  browser: ['', '+p/src/A.vhd.renaming-TIME -p/src/a.vhd', '+p/src/A.vhd -p/src/a.vhd'],
+  folder: ['', '+p/src/A.vhd.renaming-TIME (empty)', '+p/src/A.vhd.renaming-TIME -p/src/a.vhd', '+p/src/A.vhd (empty) +p/src/A.vhd.renaming-TIME -p/src/a.vhd', '+p/src/A.vhd -p/src/a.vhd'] });
+failing('a folder renamed', ({ ops }) => ops.rename('p', 'src', 'rtl'), {
+  server: ['', '+p/rtl/a.vhd +p/rtl/sub/b.vhd -p/src/a.vhd -p/src/sub/b.vhd'],
+  browser: ['', '+p/rtl/a.vhd +p/rtl/sub/b.vhd -p/src/a.vhd -p/src/sub/b.vhd'],
+  folder: ['', '+p/rtl/a.vhd +p/rtl/sub/b.vhd', '+p/rtl/a.vhd +p/rtl/sub/b.vhd -p/src/a.vhd -p/src/sub/b.vhd'] });
+failing('a file deleted', ({ ops }) => ops.remove('p', 'src/a.vhd'), {
+  server: ['', '-p/src/a.vhd'], browser: ['', '-p/src/a.vhd'], folder: ['', '-p/src/a.vhd'] }, { loses: true });
+failing('a folder deleted to the trash', ({ ops }) => ops.remove('p', 'src', { trash: true }), {
+  server: [''], browser: ['', '-p/src/a.vhd -p/src/sub/b.vhd'],
+  folder: ['', PART, '+.trash/p-TIME/src/a.vhd +.trash/p-TIME/src/sub/b.vhd -p/src/a.vhd -p/src/sub/b.vhd'] }, { loses: true });
+failing('a project renamed', ({ ops }) => ops.renameProject('p', 'q'), {
+  server: [''],
+  browser: ['', 'NO ERROR +q/bench.circ.json +q/notes.txt +q/silinx.json +q/src/a.vhd +q/src/sub/b.vhd'],
+  folder: ['', '-p/silinx.json +q/bench.circ.json +q/notes.txt +q/silinx.json +q/src/a.vhd +q/src/sub/b.vhd'] });
+failing('a project renamed in its case alone', ({ ops }) => ops.renameProject('p', 'P'), {
+  server: [''],
+  browser: ['', 'NO ERROR +P/bench.circ.json +P/notes.txt +P/silinx.json +P/src/a.vhd +P/src/sub/b.vhd'],
+  folder: ['', '~p/silinx.json', 'NO ERROR +.rename-P-TIME/bench.circ.json +.rename-P-TIME/notes.txt +.rename-P-TIME/silinx.json +.rename-P-TIME/src/a.vhd +.rename-P-TIME/src/sub/b.vhd +P/bench.circ.json +P/notes.txt +P/silinx.json +P/src/a.vhd +P/src/sub/b.vhd -p/bench.circ.json -p/notes.txt -p/silinx.json -p/src/a.vhd -p/src/sub/b.vhd'] });
+failing('a project deleted', ({ ops }) => ops.removeProject('p'), {
+  server: [''], browser: [''], folder: ['', PART] }, { loses: true });
+
+test('#9761 every difference listed has its row', () => assert.deepEqual([...used].sort((a, b) => a - b), Object.keys(DIFFERENCES).map(Number)));
