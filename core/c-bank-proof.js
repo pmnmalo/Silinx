@@ -17,6 +17,7 @@
 //     bankLoop(s)   the loop s with its partitioned arrays' accesses each on its memory, the inner loops with one unrolled
 //                   (those, bankInner's, for the report); or null
 //     bankGain(s)   whether an iteration of it all at once takes fewer states than its inner loop's accesses one by one
+import { loopPragma } from './c-pragma.js';
 import { INT } from './c-types.js';
 
 // (the statements an unrolled body may have: above it the loop is made as before, a state an access)
@@ -214,6 +215,7 @@ export const bankProofMethods = {
   /** The loop as bankLoop makes it, when a pipeline of stages can be made of it (core/c-pipe-sched.js); else null. */
   bankPiped(s) {
     if (this.banksApart === false || this.hasFifo(s)) return null;   // (more multipliers than the device's: core/c-schedule.js)
+    if (this.banksApart === 'pragma' && !loopPragma(s, 'PIPELINE')) return null;   // (only those pipelined by their pragma, #2454)
     const b = this.bankLoop(s);
     return b && !this.pipeFullWhy(b) && !this.pipeBodyWhy(b) ? b : null;
   },

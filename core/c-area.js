@@ -46,7 +46,7 @@ export const regBits = (m) => liveRegs(m).reduce((a, r) => a + r.w, 0);
 
 /** The warning of a loop made without its inner loops unrolled, and why. */
 export const notUnrolled = (why) => `this loop's inner loops are not unrolled over its arrays' memories: ${why}`;
-const overBlocks = (n, most) => `about ${n} multiplier blocks, ${most} at most`;
+export const overBlocks = (n, most) => `about ${n} multiplier blocks, ${most} at most`;
 export const overLuts = (n, device) => `about ${n} LUTs, over half the device's ${device}`;
 
 /** The loops so made of a module and those in it (key: banked, their inner loops over memories; nested, pipelined
@@ -61,7 +61,7 @@ const notWhole = (why) => `this loop is not pipelined automatically, the loops i
 // comes within the blocks: of a loop over a stream's vectors it made twice the logic, and slower)
 const worth = (key, now, m, most) => key !== 'nested' || (now.made <= most && now.logic.regs <= m.logic.regs && now.logic.luts <= m.logic.luts);
 export function fewer(m, most, make) {
-  const why = overBlocks(m.made, most), warn = (at, message) => ({ ...at, message, severity: 'warning' });
+  const why = overBlocks(m.made, most), warn = ({ file, line, col }, message) => ({ file, line, col, message, severity: 'warning' });
   let best = { made: m.made, how: null, said: [] }, how = {}, said = [], now = m;
   for (const [key, opt, text] of [['banked', 'banks', notUnrolled], ['nested', 'nests', notWhole]]) {
     if (best.made <= most || !now[key]) continue;
