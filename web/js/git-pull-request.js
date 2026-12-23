@@ -13,7 +13,9 @@ import { submitText } from '/core/github-pulls.js';
 
 const CHECKS_HINT = 'GitHub runs the exercise\'s visible tests on the pull request: Git ▸ GitHub Checks says their result. Each push updates it.';
 function said(r) {
-  collabLog(submitText(r), r.done === 'page' ? 'info' : 'ok');
+  const [did, readers] = submitText(r).split('\n');
+  collabLog(did, r.done === 'page' ? 'info' : 'ok');
+  collabLog(readers, 'info');
   if (r.done !== 'page') collabLog(CHECKS_HINT, 'info');
   return r;
 }

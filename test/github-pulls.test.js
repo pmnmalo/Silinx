@@ -24,7 +24,7 @@ beforeEach(() => {
 test('a fork\'s state: where it goes, none open yet, nothing missing; nothing written', async () => {
   const p = await pullState(client(), status());
   assert.deepEqual(p, { project: 'lab1', head: FORK, branch: 'main', base: BASE, baseBranch: 'main', basePrivate: false, fork: true, open: null, missing: null });
-  assert.equal(pullStateText(p), 'lab1: no pull request open, from student/lab1 (main) to teacher/lab1 (main).');
+  assert.equal(pullStateText(p), 'lab1: no pull request open, from student/lab1 (main) to teacher/lab1 (main).\nteacher/lab1 is public: anyone can read its pull requests, the other students too.');
   assert.deepEqual(posts(), []);
 });
 
@@ -33,12 +33,12 @@ test('submitted once: made with its title and message, then the one open is said
   const r = await submitPull(client(), status(), opts);
   assert.equal(r.done, 'created');
   assert.deepEqual(r.pull, { number: 1, title: 'Lab 1', url: 'https://github.com/teacher/lab1/pull/1' });
-  assert.equal(submitText(r), 'Pull request #1 made, from student/lab1 (main) to teacher/lab1 (main): https://github.com/teacher/lab1/pull/1');
+  assert.equal(submitText(r), 'Pull request #1 made, from student/lab1 (main) to teacher/lab1 (main): https://github.com/teacher/lab1/pull/1\nteacher/lab1 is public: anyone can read its pull requests, the other students too.');
   assert.deepEqual(gh.pulls(BASE), [{ number: 1, state: 'open', title: 'Lab 1', body: 'Done.', head: { full: FORK, branch: 'main' }, base: 'main' }]);
   gh.commitFiles(FORK, { 'a.vhd': '-- better\n' });
   const again = await submitPull(client(), status(), opts);
   assert.equal(again.done, 'open');
-  assert.equal(submitText(again), 'Pull request #1 is open already, and has every commit pushed: https://github.com/teacher/lab1/pull/1');
+  assert.equal(submitText(again), 'Pull request #1 is open already, and has every commit pushed: https://github.com/teacher/lab1/pull/1\nteacher/lab1 is public: anyone can read its pull requests, the other students too.');
   assert.equal(posts().length, 1);
   assert.deepEqual(asked, [BASE]);
   assert.match(pullStateText(await pullState(client(), status())), /^lab1: pull request #1 open, from /);
@@ -46,6 +46,21 @@ test('submitted once: made with its title and message, then the one open is said
   gh.pulls(BASE)[0].state = 'closed';
   assert.equal((await submitPull(client(), status(), opts)).pull.number, 2);
   assert.ok(gh.requests.every(q => !q.url.includes(gh.token)));
+});
+
+test('a private repository: who can read its pull requests said in the state and in every answer of a submission', async () => {
+  gh.seed('teacher/secret', { 'a.vhd': '-- a\n' }, { private: true, writers: ['teacher'] });
+  gh.fork('teacher/secret', 'student/secret');
+  gh.commitFiles('student/secret', { 'a.vhd': '-- mine\n' });
+  const s = status({ remote: 'student/secret' }), READERS = 'teacher/secret is private: everyone who can read it can read its pull requests, the other students too, where they have access.';
+  const p = await pullState(client(), s);
+  assert.equal(p.basePrivate, true);
+  assert.equal(pullStateText(p).split('\n')[1], READERS);
+  gh.fineGrained({});
+  const page = await submitPull(client(), s, { title: 'x' });
+  gh.fineGrained(null);
+  const made = await submitPull(client(), s, { title: 'x' }), open = await submitPull(client(), s, { title: 'x' });
+  assert.deepEqual([page, made, open].map(r => [r.done, submitText(r).split('\n')[1]]), [['page', READERS], ['created', READERS], ['open', READERS]]);
 });
 
 test('what is missing: not committed, not pushed, never pushed; on the default branch of a repository that is no fork', async () => {
@@ -59,7 +74,7 @@ test('what is missing: not committed, not pushed, never pushed; on the default b
   for (const [o, message] of cases) {
     const p = await pullState(client(), status(o));
     assert.equal(p.missing.message, message);
-    assert.equal(pullStateText(p).split('\n')[1], `Not ready to submit: ${message}. ${p.missing.hint}`);
+    assert.equal(pullStateText(p).split('\n')[2], `Not ready to submit: ${message}. ${p.missing.hint}`);
     await refused(submitPull(client(), status(o), { title: 'x' }), message, p.missing.hint);
   }
   assert.deepEqual(posts(), []);
@@ -90,7 +105,7 @@ test('no sign-in, or a token that may not: GitHub\'s own page, filled in, nothin
   const o = { title: 'Lab 1 & more', body: 'a\nb' };
   const r = await submitPull(client(null), status(), o);
   assert.deepEqual([r.done, r.pull, r.page], ['page', null, page]);
-  assert.equal(submitText(r), `Silinx cannot make the pull request with this sign-in: make it on GitHub's page, from student/lab1 (main) to teacher/lab1 (main): ${page}`);
+  assert.equal(submitText(r), `Silinx cannot make the pull request with this sign-in: make it on GitHub's page, from student/lab1 (main) to teacher/lab1 (main): ${page}\nteacher/lab1 is public: anyone can read its pull requests, the other students too.`);
   assert.deepEqual(posts(), []);
   gh.fineGrained({});
   assert.equal((await submitPull(client(), status(), o)).page, page);

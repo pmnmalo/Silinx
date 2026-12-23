@@ -113,7 +113,10 @@ deprecated, with a warning. The projects are those of the Project Navigator
 the same), so what the assistant does is seen in the interface when the project is opened again.
 Every path stays inside its project; the ISE machine's
 address never appears in a result. Where the assistant's results can be sent is yours to say (#3363): `git`'s `init` gives a project
-only a GitHub repository that `~/.silinx/config.json` names (`"mcp": { "remotes": ["owner/repo", "owner/*"] }`), and
+only a GitHub repository that `~/.silinx/config.json` names (`"mcp": { "remotes": ["owner/repo", "owner/*"] }`), and its
+`pull_request` submits only to one of those. The list is the same for both: a repository named there so that the assistant can
+submit to it may be pushed to as well, where the token has write access. A student's token has none on the teacher's
+repository. And
 `share_project` / `follow_project` go only through this computer's Silinx, a relay it names (`"relay": { "relays": [...] }`),
 or the Cloudflare relay that `live_relay` set (a Cloudflare Worker's address that `relay.relays` names, checked first;
 deploying it and naming it there are yours).

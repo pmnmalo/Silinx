@@ -53,11 +53,11 @@ test('through GitHub\'s API: the state, not committed, submitted only to one of 
   remotes('student/*');
   await ok({ action: 'clone', url: 'https://github.com/student/lab1' });
   const p = await ok({ action: 'pull_request', project: 'lab1' });
-  assert.equal(p.text, 'lab1: no pull request open, from student/lab1 (main) to teacher/lab1 (main).');
+  assert.equal(p.text, 'lab1: no pull request open, from student/lab1 (main) to teacher/lab1 (main).\nteacher/lab1 is public: anyone can read its pull requests, the other students too.');
   assert.deepEqual([p.data.base, p.data.fork, p.data.open, p.data.missing], ['teacher/lab1', true, null, null]);
   fs.writeFileSync(path.join(ws, 'lab1', 'notes.txt'), 'mine\n');
   const HINT = 'Commit your changes and Push them first, then Submit as Pull Request….';
-  assert.equal((await ok({ action: 'pull_request', project: 'lab1' })).text.split('\n')[1], `Not ready to submit: the project has 1 change(s) not committed. ${HINT}`);
+  assert.equal((await ok({ action: 'pull_request', project: 'lab1' })).text.split('\n')[2], `Not ready to submit: the project has 1 change(s) not committed. ${HINT}`);
   await fails({ action: 'pull_request', project: 'lab1', title: 'Lab 1' }, `the project has 1 change(s) not committed\nHint: ${HINT}`);
   await ok({ action: 'commit', project: 'lab1', message: 'Done' });
   await fails({ action: 'pull_request', project: 'lab1', body: 'x' }, 'give a title too: the pull request is submitted with both');
@@ -65,7 +65,7 @@ test('through GitHub\'s API: the state, not committed, submitted only to one of 
   assert.deepEqual(gh.pulls('teacher/lab1'), []);
   remotes('student/*', 'teacher/lab1');
   const made = await ok({ action: 'pull_request', project: 'lab1', title: 'Lab 1', body: 'Group 3' });
-  assert.equal(made.text, 'Pull request #1 made, from student/lab1 (main) to teacher/lab1 (main): https://github.com/teacher/lab1/pull/1');
+  assert.equal(made.text, 'Pull request #1 made, from student/lab1 (main) to teacher/lab1 (main): https://github.com/teacher/lab1/pull/1\nteacher/lab1 is public: anyone can read its pull requests, the other students too.');
   assert.deepEqual([gh.pulls('teacher/lab1')[0].title, gh.pulls('teacher/lab1')[0].body], ['Lab 1', 'Group 3']);
   assert.equal((await ok({ action: 'pull_request', project: 'lab1', title: 'Again' })).data.done, 'open');
   assert.equal(gh.pulls('teacher/lab1').length, 1);

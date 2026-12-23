@@ -4622,7 +4622,8 @@ is no fork, to its own default branch, never from that branch itself. Everything
 made. The dialog asks a title and a message, and says who can read the pull request: anyone when the repository it goes to is
 public, everyone who can read it when it is private. A branch has one pull request open: when it has one, its address is said and
 none is made. With no sign-in, or one GitHub refuses, the console gives GitHub's own page to make it, filled in. Silinx never merges, closes or
-edits a pull request. The MCP server submits only to a repository of `mcp.remotes`. GitHub Checks reads, for a fork, the checks of its open pull request in
+edits a pull request. The MCP server submits only to a repository of `mcp.remotes`. Its answers, and the console's after a
+submission, say who can read the pull request as the dialog does. GitHub Checks reads, for a fork, the checks of its open pull request in
 the repository it goes to beside the fork's own; what cannot be read there is a warning. The Classroom template's workflow runs the visible tests
 on a fork's pull request as on a push: on its last commit, read-only and with no secret (`pull_request`, never `pull_request_target`), and not on a
 pull request between the repository's own branches, whose push ran them. The teacher's run over a repository's pull requests is not made yet (#10154).
