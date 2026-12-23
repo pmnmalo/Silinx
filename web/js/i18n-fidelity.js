@@ -94,8 +94,8 @@ const NOTES = {
     'os ciclos das instruções: a Espressif não os dá; um cada, 3 num salto, 33 numa divisão, sem cache nem ciclos de espera da flash',
   'the clocks: they change at once, the RC oscillators at their nominal frequencies': 'os relógios: mudam de imediato, os osciladores RC às suas frequências nominais',
   "the chip's ROM and its boot, the flash (a program is in the SRAM), the memory protection": 'a ROM do chip e o seu arranque, a flash (um programa está na SRAM), a proteção de memória',
-  "the timer groups' timers, the LED PWM, SPI, I²C, the ADC, RMT, the DMA, the USB serial port, Wi-Fi and Bluetooth: each said when a program uses it (its registers read 0)":
-    'os temporizadores dos grupos, o PWM dos LEDs, o SPI, o I²C, o ADC, o RMT, o DMA, a porta série USB, o Wi-Fi e o Bluetooth: cada um dito quando um programa o usa (os seus registos leem 0)',
+  "the timer groups' timers, the LED PWM, SPI, I²C, the ADC, RMT, the DMA, the chip's own USB serial port (USB Serial/JTAG), Wi-Fi and Bluetooth: each said when a program uses it (its registers read 0)":
+    'os temporizadores dos grupos, o PWM dos LEDs, o SPI, o I²C, o ADC, o RMT, o DMA, a porta série USB do próprio chip (USB Serial/JTAG), o Wi-Fi e o Bluetooth: cada um dito quando um programa o usa (os seus registos leem 0)',
   // an MSP430's
   "the MSP430 or MSP430X CPU instruction by instruction at MCLK, each instruction's cycles by TI's tables, its interrupts and low-power modes":
     'a CPU MSP430 ou MSP430X instrução a instrução a MCLK, os ciclos de cada instrução pelas tabelas da TI, as suas interrupções e modos de baixo consumo',

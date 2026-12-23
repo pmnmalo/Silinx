@@ -16,13 +16,15 @@
 //               Worker)
 //   pull(node, pin)  optional: whether the node's pin is pulled up now (a circuit's pin it drives weak while so)
 //   fidelity    its engines' notes (#5499): [{ name (the engine's, when it has more than one), when(n) (whether the node n runs
-//               on it; the first with none, the usual one), notes }]; the same its node has once made
+//               on it; the first with none, the usual one), on(b) (whether
+//               the board b can run on it, when not every one of the kind can), notes }]; the same its node has once made
 //   saves       how its state is saved: 'replay' (its inputs replayed on a new engine), 'engine' (its engine's own), or
 //               a refusal's text (an engine in a Worker of its own)
 //
 // nodeKindOf(n) finds a document node's kind: an unknown kind or architecture is an error, never an idle terminal.
 // Isomorphic ES module, no DOM.
-import { mcuBoard, nodeArch, linkEnd, partNodeKind } from './bench-doc.js';
+import { boardKind, mcuBoard, nodeArch, linkEnd, partNodeKind } from './bench-doc.js';
+import { compiles } from './device-classes.js';
 import { AdapterNode } from './bench-contract.js';
 import { fpgaAdc } from './bench-analog.js';
 import { chipRunner } from './circuit-live-model.js';
@@ -34,7 +36,7 @@ import { stm32Contract, STM32_FIDELITY } from './bench-sim-stm32.js';
 import { msp430Contract, MSP430_FIDELITY } from './bench-sim-msp430.js';
 import { rp2040Contract, replOf, loadRp2040, RP2040_FIDELITY, CIRCUITPYTHON_FIDELITY } from './bench-sim-rp2040.js';
 import { rp2040CContract, RP2040_C_FIDELITY } from './bench-sim-rp2040-c.js';
-import { esp32c3Contract } from './bench-sim-esp32c3.js';
+import { esp32c3Contract, ESP32C3_FIDELITY } from './bench-sim-esp32c3.js';
 import { Esp32Node, prepareEsp32, ESP32_FIDELITY } from './bench-sim-esp32.js';
 import { Rp2350Node, RP2350_FIDELITY } from './bench-sim-rp2350.js';
 import { loadRp2350, rp2350Loaded, rp2350Contract, RP2350_EMU_FIDELITY, RP2350_CP_FIDELITY } from './bench-sim-rp2350-emu.js';
@@ -150,9 +152,9 @@ export const NODE_KIND_LIST = [
   {
     // (MicroPython in a Worker of its own, #5495: its console a terminal too; its MQTT, the Pico W's, #9038)
     id: 'mcu:esp32', kind: 'mcu', arch: 'esp32', saves: ESP32_REFUSAL, repl: true,
-    fidelity: [{ notes: ESP32_FIDELITY }],
+    fidelity: [{ name: 'MicroPython', notes: ESP32_FIDELITY }, { name: 'C', when: n => n.lang === 'c', on: b => compiles(boardKind(b), 'c'), notes: ESP32C3_FIDELITY }],
     // (each made now, before the run, #5495: in a Worker, or on this thread with JSPI, #5658)
-    // (an ESP32-C3's C, #9232: its chip emulated by silinx-riscv, on this thread, nothing to make before; no console)
+    // (an ESP32-C3's C, #9232: its chip emulated by silinx-riscv, on this thread, nothing to make before)
     load: async (nodes, { esp32 = null } = {}) => { const py = nodes.filter(n => n.lang !== 'c'); if (py.length) await prepareEsp32(py.map(n => n.id), { backend: esp32 }); },
     create(n, ctx) {
       if (n.lang === 'c') return { node: esp32c3Contract({ program: program(n, ctx) }), terminal: null };
@@ -333,7 +335,8 @@ export function partFidelity(d) {
   let k;
   try { k = nodeKindOf(n); } catch { return []; }
   const own = PS_BOARD_FIDELITY[n.board];
-  return [...(k.fidelity ?? []), ...(nodePs(n) ? nodeKind('zynq-ps').fidelity : []), ...(own ? [{ name: 'The board', notes: own }] : [])].map(f => ({ name: f.name ?? null, notes: f.notes }));
+  const engines = [...(k.fidelity ?? []).filter(f => f.on?.(mcuBoard(n.board)) ?? true), ...(nodePs(n) ? nodeKind('zynq-ps').fidelity : []), ...(own ? [{ name: 'The board', notes: own }] : [])];
+  return engines.map(f => ({ name: engines.length > 1 ? f.name ?? null : null, notes: f.notes }));
 }
 
 /** The engines of the System `sys`'s nodes loaded or made here, each kind's `load` with its nodes, in the kinds' order
