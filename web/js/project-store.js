@@ -19,6 +19,7 @@ import { clone } from '../../core/util.js';   // (a relative path: Node imports 
 import { PROJECT_NAME_RE, projectNameError, sameProject } from '../../core/project-name.js';
 import { renameProblem, renamedFile } from '../../core/project-rename.js';
 import { gateMessages, normalizePath, requireGated } from '../../core/import-gate.js';
+import { nameRefusal, savedOver, writeDescription, writeOver, writeRefusal } from '../../core/project-write.js';
 import { markUntrusted } from '../../core/trust.js';
 import * as trustRecords from './trust-records.js';
 import { ANCESTOR_FILE, isProjectId, originOf } from '../../core/project-rev.js';
@@ -54,12 +55,11 @@ const withBench = async (json, files) => {
 };
 import { foldName, PROJECT_FILE, sameNameIn } from '../../core/fold-name.js';
 import { langOfPath } from '../../core/file-kinds.js';
-import { registerWritten, renameEntries, deleteEntries } from '../../core/project-entries.js';
-import { downgradeRefusal, migratingWrite, newerProjectRefusal } from '../../core/doc-format.js';
+import { renameEntries, deleteEntries } from '../../core/project-entries.js';
 import { versionField } from '../../core/doc-envelope.js';
-import { changedMeanwhile, noteRewrite, textTag } from '../../core/text-tag.js';
+import { noteRewrite, textTag } from '../../core/text-tag.js';
 import { listed, revisions, sameText, textOf } from './folder-watch.js';
-import { captureOf, migrateProject, olderProject, sameDescription, unknownFields } from '../../core/project-json.js';
+import { captureOf, migrateProject, olderProject, unknownFields } from '../../core/project-json.js';
 import { importedBytes } from '../../core/file-bytes.js';
 import { listedDamaged, listedProject, onceListed, readBytes, readText, sourcesOf } from '../../core/project-read.js';
 import { newDeviceFolder } from '../../core/import-source.js';
@@ -451,24 +451,22 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
   // (a project of a newer Silinx version: read-only, nothing of it written, as the local server's, #7190; build/'s files, a
   // run's outputs, apart)
   const writable = (name, p, path = null) => {
-    const refused = (path == null || !/^build\//.test(path)) && newerProjectRefusal(name, p?.json);
+    const refused = writeRefusal(name, p?.json, path);
     if (refused) throw Object.assign(new Error(refused), { status: 409 });
   };
+  const refusal = (status, message, more = {}) => { throw Object.assign(new Error(message), { status }, more); };
   // (kept: its version kept already, core/project-open.js's format 6, #7925)
   const saveJson = async (name, json0, { kept = false, rewrote = null } = {}) => {
     const { [ON_BENCH]: _devs, ...json } = json0;   // eslint-disable-line no-unused-vars (its bench's devices: read, never written, #7892)
     const was = await S().load(name).catch(() => null);
-    writable(name, was);
-    if (olderProject(was?.json)) {
-      // (nothing changed but its version's form: kept as it is, as the local server's; but its format's step on its
-      // opening, its version kept, writes it in today's form, else it ran again at each opening, #7925)
-      if (!kept && sameDescription({ ...was.json, name }, { ...json, name })) return undefined;
-      if (beforeMigrate && !kept) await Promise.resolve().then(() => beforeMigrate(name, { json: was.json })).catch(() => {});
-    }
-    // (a single device's settings onto its bench part, #7191, as the local server's: the bench written first, when they changed)
-    const split = (await deviceSettings()).benchFromProject(migrateProject(json), was?.files?.[BENCH_PATH] ?? null);
-    if (split?.bench) { await S().writeFile(name, BENCH_PATH, split.bench, { over: was?.files?.[BENCH_PATH] ?? null }); rewrote?.(was?.files?.[BENCH_PATH] ?? null, split.bench); }
-    return S().saveJson(name, split ? split.json : migrateProject(json));
+    // (core/project-write.js, as the local server's)
+    const over = was?.files?.[BENCH_PATH] ?? null;
+    return writeDescription({
+      fail: refusal,
+      keepVersion: json_ => beforeMigrate && Promise.resolve().then(() => beforeMigrate(name, { json: json_ })).catch(() => {}),
+      writeBench: async text => { await S().writeFile(name, BENCH_PATH, text, { over }); rewrote?.(over, text); },
+      writeJson: j => S().saveJson(name, j),
+    }, name, migrateProject(json), { was: was?.json ?? null, next: json, bench: over, kept });
   };
   // a new project written whole (New Project, an import), as the local server writes one: a single device's settings on its
   // bench's part (#7191)
@@ -628,15 +626,8 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
     saveProject: async (name, pj, { ifMatch = null } = {}) => {
       const cur = await loaded(name, { fresh: true });
       revs.require(name, cur.json, ifMatch);
-      const clean = { ...clone(pj), name };
+      const clean = savedOver({ ...clone(pj), name }, cur.json);
       delete clean.fileTree;
-      // a project from outside stays so until the user trusts it (trustProject, #2830), as the server's writeProject
-      // (and who made it or changed it: its messages, #2981, #3355)
-      if (cur.json?.trusted === false) Object.assign(clean, { trusted: false }, cur.json.madeBy ? { madeBy: cur.json.madeBy } : {});
-      // (its id and origin, the copies' record, never the interface's to change: #4205)
-      delete clean.id; delete clean.origin;
-      if (cur.json?.id !== undefined) clean.id = cur.json.id;
-      if (cur.json?.origin !== undefined) clean.origin = cur.json.origin;
       let bench = null;   // (its bench written again with it, #9474)
       await saveJson(name, clean, { rewrote: (...w) => { bench = w; } });
       const out = revs.mark(clone((await import('../../core/bench-shape.js')).withBenchDevices(clean, cur.files?.[BENCH_PATH] ?? null)), (await loaded(name)).json);   // (its bench's devices, #7892)
@@ -658,26 +649,17 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
       const p = await loaded(name);
       // written again: back in the project
       path = notDescriptor(await spelled(p, cleanPath(path)));
-      const known = p.files[path] ?? null;
       writable(name, p, path);
-      // (over the text the writer read only, its tag given, as the local server's, #5915)
-      const changed = changedMeanwhile(path, p.files[path] ?? null, ifMatch);
-      if (changed) throw Object.assign(new Error(changed), { status: 412, tag: textTag(p.files[path] ?? null) });
-      // (a name by the import gate's rules, as the local server's, #3414; build/'s files by the rest of their path)
-      const gated = normalizePath(/^build\//.test(path) ? `b${path.slice(5)}` : path);   // (build/x as b/x)
-      if (gated.reason) fail(`'${path}': not written: ${gated.reason}`);
-      // (a drawing a newer Silinx saved never written over in an older format, as the local server's, #4756)
-      const refused = downgradeRefusal(path, p.files[path] ?? null, text);
-      if (refused) throw Object.assign(new Error(refused), { status: 409 });
-      // (a document's first save in a newer format: a version of the project as it was first, as the local server's,
-      // #5906; its error never stops the save)
-      if (beforeMigrate && migratingWrite(path, p.files[path] ?? null, text)) await Promise.resolve().then(() => beforeMigrate(name)).catch(() => {});
-      const { converted } = await S().writeFile(name, path, data, { over: known }) ?? {};
-      const json = clone(p.json);
-      // (its bench: its single device's settings kept in its silinx.json if the part that held them goes, as the server's, #7191)
-      const left = path === BENCH_PATH ? (await deviceSettings()).leftSettings(p.files[BENCH_PATH] ?? null, text, p.json) : null;
-      if (left) Object.assign(json, left);
-      if (registerWritten(json, path) || left) await saveJson(name, json);   // (core/project-entries.js, as the server's, #4733)
+      const known = p.files[path] ?? null;
+      const { converted } = await writeOver({
+        fail: refusal,
+        tagged: () => known, stored: () => known,
+        named: rel => { const misnamed = nameRefusal(rel); if (misnamed) fail(misnamed); },
+        keepVersion: () => beforeMigrate && Promise.resolve().then(() => beforeMigrate(name)).catch(() => {}),
+        before: () => p.json, after: () => clone(p.json),
+        write: (rel, d) => S().writeFile(name, rel, d, { over: known }),
+        save: json => saveJson(name, json),
+      }, path, data, text, { ifMatch });
       return { ok: true, tag: textTag(text), ...(converted ? { converted } : {}) };
     },
     renameFile: async (name, from, to) => {
