@@ -55,6 +55,10 @@ test('#5499 part_info: a device\'s simulation notes whole, an engine at a time; 
   const pynq = await ok('part_info', { type: 'fpga-pynq-z1' });
   assert.deepEqual(pynq.data.simulation.at(-1), { name: 'The board', notes: PS_BOARD_FIDELITY['pynq-z1'] });
   assert.ok(pynq.text.split('\n').includes('    Not simulated: its HDMI ports, its microphone, its audio output, its analog inputs, Ethernet, USB host, the microSD card, the DDR memory and the QSPI flash'), pynq.text);
+  // (the PYNQ-Z2's)
+  const z2 = await ok('part_info', { type: 'fpga-pynq-z2' });
+  assert.deepEqual(z2.data.simulation.at(-1), { name: 'The board', notes: PS_BOARD_FIDELITY['pynq-z2'] });
+  assert.ok(z2.text.split('\n').includes('    Not simulated: its HDMI ports, its audio codec, its analog inputs, Ethernet, USB host, the microSD card, the DDR memory and the QSPI flash'), z2.text);
   const gate = await ok('part_info', { type: '7400' });
   assert.deepEqual([gate.data.simulation, gate.text.includes('Simulation')], [undefined, false]);
 });
