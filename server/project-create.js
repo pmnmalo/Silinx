@@ -87,7 +87,12 @@ async function create({ name, template: given = 'empty', device, board, start = 
     else if (board && board !== fromBoard) pj.device = boardsDevice(board) ?? pj.device;
     if (board !== undefined) pj.board = board;
     // another board than the example's: its clock and its buttons' and switches' levels as the top's generics (#3710)
-    if (pj.board && pj.board !== fromBoard) await boardGenerics(dir, pj);
+    if (pj.board && pj.board !== fromBoard) {
+      await boardGenerics(dir, pj);
+      // (gates, a schematic with no generic: an inverter after switches that read '0' when on, #9753)
+      const g = await (await import('./example-levels.js')).boardGates(dir, pj);
+      if (g?.stimuli) pj.stimuli = g.stimuli;
+    }
     // a device whose constraints are of another format (the 7-series' XDC, #3142): the example's file replaced by the board's
     const ext = constraintsExtOf(pj.device);
     if (pj.constraints && !pj.constraints.toLowerCase().endsWith(ext)) {

@@ -133,6 +133,11 @@ export const PROJECT_PT_PATTERNS = [
   [/^(\S+) generated from (\S+) \((\S+) holds something else\)$/, '$1 gerado a partir de $2 ($3 contém outra coisa)'],
   [/^(\S+) replaced by the HDL generated from (\S+), linked to it$/, '$1 substituído pelo HDL gerado a partir de $2, ligado a ele'],
   [/^(\S+) generated again from (\S+), back in the project$/, '$1 gerado de novo a partir de $2, de volta ao projeto'],
+  // (gates-fpga on a board whose switches read '0' when on, #9753: core/example-levels.js)
+  [/^(\S+): an inverter, (\w+), after the switches, which read '0' when on on the (.+); its test bench and its stimuli inverted with it\.$/,
+    "$1: um inversor, $2, a seguir aos interruptores, que na $3 dão '0' quando ligados; a sua bancada de teste e os seus estímulos invertidos com ele."],
+  [/^(\S+): its inverter (\w+) taken away, the (.+)'s switches read '1' when on; its test bench and its stimuli as the example's\.$/,
+    "$1: o seu inversor $2 retirado, os interruptores da $3 dão '1' quando ligados; a sua bancada de teste e os seus estímulos como os do exemplo."],
   [/^(\S+): its module made$/, '$1: o seu módulo gerado'],
   [/^(\S+) updated from (\S+)$/, '$1 atualizado a partir de $2'],
   [/^(\S+) is in VHDL-2008, its own: its HDL made in it \(process\(all\)\)$/, '$1 está em VHDL-2008, a sua própria: o seu HDL feito nela (process(all))'],

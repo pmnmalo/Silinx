@@ -724,7 +724,11 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   on its bench), its pins the board's and its top's generics the board's clock and levels (#36, #3710; the LEDs' level,
   LED_LOW, #8481: true where the board's own LEDs come first, active low, an example's LEDs then lit at '0'; its test bench
   sets in its instance the clock it gives, CLK_HZ, and the levels it drives and reads, BTN_LOW, SW_LOW, LED_LOW, AN_LOW, so it
-  passes whatever the board's or the bench's, #8122), and in the
+  passes whatever the board's or the bench's, #8122; **gates-fpga, a schematic, has no generic**: where the switches its
+  `sw` goes on read '0' when on, the Mimas V2's, the Elbert V2's and the Certus-NX Versa's, and there only, its drawing has
+  a 4-bit inverter, `inv_sw`, between its port `sw` and its gates, its test bench and its Try it stimuli inverted with it,
+  the maintainer's decision, #9753, `core/example-levels.js`; Design Properties and Change… draw it or take it away with a
+  single device's board and say so, and leave a drawing the user changed there as it is), and in the
   Preferred Language the user set (by default Settings ▸ Device Languages' FPGA one, #7192): its drawings follow it, their
   HDL made again in it, its HDL written by hand stays as the example has it, a VHDL file in the example's own standard
   (its files entry's `vhdlStandard`, #6801), and the console says it (`core/example-language.js` exampleInLanguage:

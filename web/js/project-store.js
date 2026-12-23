@@ -539,6 +539,9 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
           const design = json.files.filter(f => f.role !== 'sim' && /^(vhdl|verilog)$/.test(f.lang) && typeof files[f.path] === 'string');
           const top = topForBoard(design.map(f => ({ path: f.path, lang: f.lang, text: files[f.path] })), json.top, resolveBoard(json.board, { part: json.device?.part }));
           if (top) files[top.path] = top.text;
+          // (gates, a schematic with no generic: an inverter after switches that read '0' when on, as the server's, #9753)
+          const g = await (await import('../../core/example-levels.js')).gatesForBoard(json, files, resolveBoard(json.board, { part: json.device?.part }));
+          if (g) { Object.assign(files, g.files); if (g.stimuli) json.stimuli = g.stimuli; }
         }
         // (no board: its bench the chip and the circuit the example needs around it, the top's levels its parts', as the
         // server's, #6898: core/chip-bench.js)
