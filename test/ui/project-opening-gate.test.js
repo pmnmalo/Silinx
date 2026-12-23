@@ -140,6 +140,39 @@ for (const ed of [SERVER, BROWSER]) {
     assert.ok((await rows(page)).includes('same'));
     assert.equal(await ed.text(page, 'FailA', SAME), A[SAME]);
   });
+
+  // (an opening saves what is open without asking; it asks only of a document that cannot be saved)
+  ui('a source changed, another project opened before it is saved: saved in its own project; one that cannot be saved asked about, No keeps the project open', async (page) => {
+    await ed.make(page, 'SavA', 'SavB');
+    await page.openProject('SavA');
+    const edit = async (first) => {
+      await page.eval((f) => window.SilinxApp.openFile(f), SAME);
+      await page.waitFor((f) => window.Silinx.active?.path === f && window.Silinx.active.editor, [SAME], { what: 'the source' });
+      await page.eval((l) => { const d = window.Silinx.active; d.editor.setValue(`${l}\n${d.editor.getValue()}`); clearTimeout(d._autosave); }, first);
+      assert.equal(await page.eval(() => window.Silinx.active.dirty), true);
+    };
+    await edit('-- changed');
+    await page.eval(() => window.SilinxApp.openProject('SavB'));
+    assert.equal(await page.eval(() => window.Silinx.project.name), 'SavB');
+    assert.equal(await ed.text(page, 'SavA', SAME), `-- changed\n${A[SAME]}`);
+    assert.equal(await ed.text(page, 'SavB', SAME), B[SAME]);
+    assert.deepEqual(await errors(page), []);
+    // (a command chosen while the question is up waits; the question is answered all the same)
+    await edit('-- not saved');
+    await page.eval(() => { window.Silinx.active.save = async () => { throw new Error('the disk is full'); }; window.__open = window.SilinxApp.openProject('SavA'); });
+    await page.waitDialog('Close');
+    await page.dialogButton('No');
+    await page.eval(() => window.__open);
+    assert.deepEqual(await page.eval(() => [window.Silinx.project.name, window.Silinx.active.dirty]), ['SavB', true]);
+    await addSource(page);
+    await page.eval(() => { window.__open = window.SilinxApp.openProject('SavA'); });
+    await page.waitDialog('Close');
+    await page.dialogButton('Yes');
+    await page.eval(() => window.__open);
+    assert.equal(await page.eval(() => window.Silinx.project.name), 'SavA');
+    assert.equal(await ed.text(page, 'SavB', SAME), B[SAME]);
+    for (const l of await errors(page)) assert.match(l, /cannot save .*same\.vhd: the disk is full/);
+  });
 }
 
 const addSource = async (page) => { await page.menu('Project', 'Add Source…'); await page.waitDialog('Add Source'); await page.dialogButton('Cancel'); await page.waitNoDialog(); };
@@ -177,4 +210,55 @@ uiTest('#9934 Import Project, which opens a project itself, does not wait on it;
   await page.waitFor(() => window.Silinx.project?.name === 'SelfD' && !window.Silinx.actions, [], { what: 'imported, the command ended' });
   await addSource(page);
   assert.deepEqual(await errors(page), []);
+});
+
+// a board placed on the open bench by the user, its autosave held back
+const placeBoard = (page) => page.eval(async () => {
+  const d = window.Silinx.active, m = d.circuitEditor.getModel();
+  d.circuitEditor.setModel({ ...m, parts: [...m.parts, { id: 'F1', type: 'fpga-basys2', x: 0, y: 40, label: 'fpga' }] });
+  (await import('/js/app.js')).setDirty(d, true);
+  clearTimeout(d._autosave);
+});
+const openBench = async (page) => {
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
+  await page.waitFor(() => window.Silinx.active?.circuitEditor, [], { what: 'the bench' });
+};
+const placed = async (name) => JSON.parse(await readWs(env, name, 'bench.circ.json')).parts.some((p) => p.type === 'fpga-basys2');
+
+uiTest('#9934 a board placed on the bench, another project opened before it is saved: placed in its own project, whose command the opening waits for', () => env, async (page) => {
+  await makeProject(env, { name: 'PlaceA', template: 'traffic-circuit' });
+  await makeProject(env, { name: 'PlaceB', template: 'traffic-circuit' });
+  const bench = await readWs(env, 'PlaceB', 'bench.circ.json');
+  await page.openProject('PlaceA');
+  await openBench(page);
+  await placeBoard(page);
+  await page.eval(() => window.SilinxApp.openProject('PlaceB'));
+  assert.equal(await page.eval(() => window.Silinx.project.name), 'PlaceB');
+  assert.equal(await placed('PlaceA'), true);
+  assert.equal(await readWs(env, 'PlaceB', 'bench.circ.json'), bench);
+  assert.ok((await page.consoleText()).includes('PlaceA: on its bench now: Digilent Basys2 (basys2).'));
+  assert.deepEqual(await errors(page), []);
+});
+
+uiTest('#9934 a board placed whose command fails as another project opens: said, asked about; No keeps the project and the board, Yes opens the other', () => env, async (page) => {
+  await makeProject(env, { name: 'FullA', template: 'traffic-circuit' });
+  await makeProject(env, { name: 'FullB', template: 'traffic-circuit' });
+  await page.openProject('FullA');
+  await openBench(page);
+  await placeBoard(page);
+  await page.eval(async () => { const { api } = await import('/js/api.js'), was = api.writeFile; api.writeFile = async (n, f, ...a) => { if (f === 'bench.circ.json') throw new Error('the disk is full'); return was(n, f, ...a); }; });
+  for (const answer of ['No', 'Yes']) {
+    await page.eval(() => { window.__open = window.SilinxApp.openProject('FullB'); });
+    await page.waitDialog('Close');
+    await page.dialogButton(answer);
+    await page.eval(() => window.__open);
+    if (answer === 'Yes') break;
+    assert.deepEqual(await page.eval(() => [window.Silinx.project.name, window.Silinx.active.dirty, window.Silinx.active.circuitEditor.getModel().parts.some((p) => p.id === 'F1')]), ['FullA', true, true]);
+    await page.eval(() => clearTimeout(window.Silinx.active._autosave));
+  }
+  assert.equal(await page.eval(() => window.Silinx.project.name), 'FullB');
+  assert.deepEqual([await placed('FullA'), await placed('FullB')], [false, false]);
+  const said = await errors(page);
+  assert.ok(said.length >= 1);
+  for (const l of said) assert.equal(l, 'ERROR: bench.circ.json: the disk is full');
 });

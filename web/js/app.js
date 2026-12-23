@@ -341,7 +341,9 @@ setActionRunner((label, fn, opts) => {
   let r;
   // (a command that replaces or removes files: a version of the project kept first, #5740: web/js/versions.js)
   // (while a project opens: once it is open, web/js/project-gate.js, #9934)
-  try { r = throughGate(label, () => (NOT_RECORDED.test(String(label || '')) ? fn() : history.run(label, riskyReason(label) ? async () => { await (await import('./versions.js')).versionBefore(label); return fn(); } : fn, opts))); } catch (e) { procState.actions--; throw e; }
+  // (`own`: a save's own command, which the opening waits for: never held by it, nor refused)
+  const run = () => (NOT_RECORDED.test(String(label || '')) ? fn() : history.run(label, riskyReason(label) ? async () => { await (await import('./versions.js')).versionBefore(label); return fn(); } : fn, opts));
+  try { r = opts?.own ? run() : throughGate(label, run); } catch (e) { procState.actions--; throw e; }
   Promise.resolve(r).finally(() => { procState.actions--; refreshSteps(); }).catch(() => {});
   return r;
 });
@@ -555,8 +557,8 @@ export async function flushDoc(doc, opts) {
   return true;
 }
 
-export async function closeDoc(doc) {
-  if (!await flushDoc(doc) && doc.dirty && !await confirmDlg('Close', `${doc.path || doc.title} could not be saved. Close it and lose the unsaved changes?`)) return false;
+export async function closeDoc(doc, { saved = null } = {}) {   // (`saved`: whether it was, when it was saved just now)
+  if (!(saved ?? await flushDoc(doc)) && doc.dirty && !await confirmDlg('Close', `${doc.path || doc.title} could not be saved. Close it and lose the unsaved changes?`)) return false;
   clearTimeout(doc._autosave);
   doc.closed = true;
   doc.destroy?.();

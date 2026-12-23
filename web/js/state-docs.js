@@ -7,3 +7,19 @@
 
 /** The slice: its fields, read and written as properties. */
 export const docsState = Object.seal({ docs: [], active: null });
+
+/** What follows a document's save, not part of it: `fn` run once the save is done (a device placed on the bench: the
+ *  command that writes it, its sources back in the project), one after the other; `failed`: its error said. Leaving the
+ *  project waits for them (web/js/view-state.js closeAllDocs, #9934): the page's, not the document's, which they may close
+ *  and open again. */
+export function afterSave(fn, failed) {
+  const mine = followUps = Promise.resolve(followUps).then(() => new Promise(r => setTimeout(r))).then(fn).catch(failed)
+    .finally(() => { if (followUps === mine) followUps = null; });
+}
+let followUps = null;
+/** Once what follows the saves is done (a failure too); whether there was any. */
+export async function savesFollowed() {
+  const any = !!followUps;
+  while (followUps) await followUps;
+  return any;
+}

@@ -10,4 +10,5 @@ In detail:
   name, and Add Source replaced one without asking. The menus', the toolbar's, the palette's, the panes' menus, keys, tags
   and drops now go through one gate (`web/js/project-gate.js`): done once the project is read, or not done, and said, when
   chosen in the project before. The panes are emptied as the new project takes its place; an opening that fails then is
-  said and leaves no project open, the Start page shown.
+  said and leaves no project open, the Start page shown. A device placed on the bench just before another project is opened is
+  waited for, in its own project.

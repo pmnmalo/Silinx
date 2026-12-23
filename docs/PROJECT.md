@@ -1057,6 +1057,11 @@ panes. The commands that choose, make or leave a project, and those of the view 
 read leaves the one before open; one that fails once it has taken its place is said, and no project is open then: the Start
 page is shown.
 
+Leaving a project saves its open documents without asking, each in its own project; one that cannot be saved is asked about,
+No keeping the project open. What a save leaves to do is waited for too, in the project it belongs to: a device just placed on
+the bench (its bench written, what the placing does to the project, its sources back in it), the project's settings being
+saved. None of these waits for the next project's opening.
+
 ## A file an assistant writes whole
 
 A tool of the MCP that writes a whole file the assistant gives (`write_file`, `import_source`'s `replace`, a PNML net
