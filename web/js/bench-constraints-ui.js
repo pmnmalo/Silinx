@@ -18,7 +18,7 @@ import { systemOnBench } from '/core/project-devices.js';
 import { textTag } from '/core/text-tag.js';
 import { changeNode } from '/core/bench-edit.js';
 import { nodeBoard } from '/core/bench-fpga-project.js';
-import { constraintsPaths, nodeConstraintsIn, pinsMovedOut, pinsToConstraints, withNodePins } from '/core/bench-constraints.js';
+import { constraintsPaths, isFpga, nodeConstraintsIn, pinsMovedOut, pinsToConstraints, withNodePins } from '/core/bench-constraints.js';
 
 /** The System `sys` with its FPGA nodes' pins read from their constraints files (as the project read them). */
 export const nodePinsHere = sys => withNodePins(sys, designState.viewTexts || {});
@@ -31,8 +31,8 @@ function portsOf(mod) {
 }
 
 // the System document of the open project: { file, system, text } (its text as last read), or null
-function projectSystemDoc() {
-  if (!systemOnBench(S.project)) return null;   // (a Circuit or an FPGA project's bench is no System's, #6834)
+function projectSystemDoc({ alone = false } = {}) {
+  if (!alone && !systemOnBench(S.project)) return null;   // (a Circuit or an FPGA project's bench is no System's, #6834)
   const file = benchFileOf(filesState.fileTree || []);
   return file ? readSystem(file, designState.viewTexts?.[file] ?? '') : null;
 }
@@ -104,19 +104,28 @@ async function benchRewritten(file, w, write) {
  *  the nodes' constraints files, said in the console. Whether it changed anything. */
 export async function movePinsOnOpen() {
   if (following()) return false;   // (a followed project's: its owner's to move, #3181)
-  const s = projectSystemDoc();
-  if (!s || !s.system.nodes.some(n => n.kind === 'fpga' && n.pins && Object.keys(n.pins).length)) return false;
-  const r = pinsToConstraints(s.system, { texts: constraintsHere(s.system), portsOf });
-  if (!r.writes.length) return false;
+  const s = projectSystemDoc({ alone: true });   // (a device alone on its bench's too, #10178)
+  if (!s || !s.system.nodes.some(n => isFpga(n) && n.pins && Object.keys(n.pins).length)) return false;
+  // (a device alone: its constraints file the project's when its part names none, and not among the texts the project read)
+  const given = !systemOnBench(S.project) && S.project.constraints;
+  if (given) s.system = { ...s.system, nodes: s.system.nodes.map(n => (isFpga(n) && !n.constraints ? { ...n, constraints: given } : n)) };
+  const texts = constraintsHere(s.system), files = filesState.fileTree || [];
+  for (const p of constraintsPaths(s.system)) if (texts[p] == null && files.includes(p)) {
+    // (there and not read: no file written over, no pin taken off)
+    try { texts[p] = await api.readFile(S.project.name, p); } catch { return false; }
+  }
+  const r = pinsToConstraints(s.system, { texts, portsOf });
+  if (!r.changed) return false;
   const text = systemFileText(s.file, r.system, s.text);
   // (each over the text the project read only, the bench last: one changed meanwhile by another program is left as it is,
   // and the next reading of the project moves the pins, #9394)
   try {
-    for (const w of r.writes) await api.writeFile(S.project.name, w.path, w.text, { ifMatch: textTag(designState.viewTexts?.[w.path]) });
+    for (const w of r.writes) await api.writeFile(S.project.name, w.path, w.text, { ifMatch: textTag(texts[w.path]) });
     const w = { from: s.text, to: text, change: pinsMovedOut(s.text, text) };
     await benchRewritten(s.file, w, () => api.writeFile(S.project.name, s.file, text, { ifMatch: textTag(s.text) }));
   } catch (e) { if (e.status === 412) return false; throw e; }
   designState.viewTexts = { ...designState.viewTexts, [s.file]: text, ...Object.fromEntries(r.writes.map(w => [w.path, w.text])) };
   for (const l of r.lines) appLog(`${s.file}: ${l} (a bench's pins are in its FPGAs' constraints files now).`, 'info');
+  for (const l of r.left) appLog(`${s.file}: ${l}.`, 'info');
   return true;
 }

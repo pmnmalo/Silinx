@@ -1660,10 +1660,15 @@ are:
   Pin Planning)`.
 - Implement uses the file as it is. It is one of the device's folder's sources, so a change to it puts the device out of
   date.
-- A System document of before, with its FPGA nodes' `pins` in it, has them moved into the files when its project opens
-  and migrates onto its bench. The console says so: `bench.circ.json: fpga: its pins written to its
+- A System document or a bench of before, with its FPGA devices' `pins` in it and no constraints file named, has them moved
+  into the files when its project opens, a device alone on its bench too (#10178). The console says so: `bench.circ.json: fpga: its pins written to its
   constraints file fpga/uart.ucf (…)`. The bench opened, or changed, while the project is still opening follows it: its
   edits not saved yet and its Undo kept, its next save written (#10155).
+- Pins left on the part of a device that names its constraints file are not its pins: the file's are, never written over.
+  They are taken off as the project opens, and the console names those that are not the file's, and those of a port with no
+  pin in the file: `bench.circ.json: fpga: its pins are its constraints file fpga/uart.ucf's; the older ones left on its
+  part taken off (tx A3, the file's P4; led<0> M5, none in the file).` A file named and missing is written with them; one
+  that cannot be read leaves both as they are (#10178).
 - The MCP's `check_constraints` with a device's file checks it against that device's module and board (`edit_system`, which
   set a device's `pins`, is removed, #6590, #7925: #6700).
 

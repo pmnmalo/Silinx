@@ -24,7 +24,7 @@ import { refreshSteps } from './menus.js';
 import { setDeviceFlag } from './project-device-flag.js';
 import { systemOnBench, noDevice } from '/core/project-devices.js';
 import { processorBoardOf } from '/core/processor-board.js';
-import { mcuBoard } from '/core/bench-doc.js';
+import { BENCH_PATH, mcuBoard } from '/core/bench-doc.js';
 import { reopenWaiting, forgetWaiting } from './storage-late.js';
 import { afterOpening } from './prefetch-schedule.js';
 import { resetSync } from './state-sync.js';
@@ -317,7 +317,8 @@ async function reloadProjectNow(render = true, depth = 0, asIs = false) {
   // file gets it (#207): read the project again with them
   if (depth < 2 && (await drawingsAsBase() || await adoptDrawnHdl())) return reloadProjectNow(render, depth + 1, asIs);
   // (a System document of before: its FPGA nodes' pins moved into their constraints files, #5581)
-  if (depth < 2 && systemOnBench(S.project) && await (await import('./bench-constraints-ui.js')).movePinsOnOpen()) return reloadProjectNow(render, depth + 1, asIs);
+  // (a device alone's too, #10178: the module loaded only for a bench with pins on a part)
+  if (depth < 2 && (systemOnBench(S.project) || /"pins"\s*:/.test(designState.viewTexts?.[BENCH_PATH] ?? '')) && await (await import('./bench-constraints-ui.js')).movePinsOnOpen()) return reloadProjectNow(render, depth + 1, asIs);
   await drawnHdlClashes();
   // the open drawings show their links as they are now (one linked meanwhile, #245)
   for (const d of docsState.docs) (d.ttEditor || d.fsmEditor || d.petriEditor)?.refreshLink?.();

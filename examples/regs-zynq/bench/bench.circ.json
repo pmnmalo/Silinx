@@ -14,12 +14,6 @@
       "module": "counter",
       "variant": "20",
       "constraints": "zybo/counter.xdc",
-      "pins": {
-        "led<0>": "M14",
-        "led<1>": "M15",
-        "led<2>": "G14",
-        "led<3>": "D18"
-      },
       "ps": "zybo/ps/main.c",
       "psMap": "zybo/cnt_regs.regs.json",
       "lang": "vhdl",

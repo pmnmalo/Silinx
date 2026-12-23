@@ -901,3 +901,8 @@ test('#9761 a file deleted that is not there any more: said in Portuguese, its r
   assert.equal(t("cannot delete src/a.vhd: no file or folder 'src/a.vhd' in the project 'p'"), "não foi possível apagar src/a.vhd: não há nenhum ficheiro nem pasta 'src/a.vhd' no projeto 'p'");
   assert.equal(t("cannot delete folder src: no file or folder 'src' in the project 'p'"), "não foi possível apagar a pasta src: não há nenhum ficheiro nem pasta 'src' no projeto 'p'");
 });
+
+test('#10178 the pins taken off a part whose constraints file has its own, in Portuguese', () => {
+  assert.equal(t("bench.circ.json: fpga: its pins are its constraints file fpga/uart.ucf's; the older ones left on its part taken off (tx A3, the file's P4; led<0> M5, none in the file)."),
+    'bench.circ.json: fpga: os seus pinos são os do seu ficheiro de restrições fpga/uart.ucf; os antigos que ficaram no seu componente foram retirados (tx A3, no ficheiro P4; led<0> M5, nenhum no ficheiro).');
+});

@@ -14,16 +14,6 @@
       "module": "leds",
       "variant": "20",
       "constraints": "zybo/leds.xdc",
-      "pins": {
-        "clk": "K17",
-        "sw<0>": "G15",
-        "sw<1>": "P15",
-        "sw<2>": "W13",
-        "led<0>": "M14",
-        "led<1>": "M15",
-        "led<2>": "G14",
-        "led<3>": "D18"
-      },
       "ps": "zybo/ps/main.c",
       "lang": "vhdl",
       "vhdlStandard": "2008",
