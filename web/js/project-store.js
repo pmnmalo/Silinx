@@ -59,6 +59,7 @@ import { changedMeanwhile, noteRewrite, textTag } from '../../core/text-tag.js';
 import { listed, revisions, sameText, textOf } from './folder-watch.js';
 import { captureOf, migrateProject, olderProject, sameDescription, unknownFields } from '../../core/project-json.js';
 import { importedBytes } from '../../core/file-bytes.js';
+import { listedDamaged, listedProject, onceListed, readBytes, readText, sourcesOf } from '../../core/project-read.js';
 import { newDeviceFolder } from '../../core/import-source.js';
 import { cleanPath, fail, isDescriptor, namesOf, notDescriptor, safePath, spelled, split, under } from './store-paths.js';
 
@@ -481,15 +482,31 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
     await trustRecords.migrateOnce(folder(), () => S().list());
     trustRecords.record(folder(), name);
   };
+  // the project, as it is loaded now, as core/project-read.js reads one
+  const placeOf = async name => {
+    const p = await loaded(name);
+    return {
+      fail: (_status, message) => fail(message),
+      names: onceListed(namesOf(p.files)),
+      // (a workspace folder's as it is on the disk now, as the local server reads it; build/'s and a hidden one as before)
+      text: async key => {
+        const t = p.files[key], now = S().current && listed(key) ? await S().current(name, key) : t;
+        return now == null || !sameText(now, t) ? now : t;
+      },
+      // (a workspace folder's file; the browser's storage keeps text only)
+      bytes: async key => (p.files[key] === undefined ? null : await S().readBinary(name, key)
+        || fail(`${key}: the browser's storage keeps text files only: an .elf needs a workspace folder (File ▸ Open Workspace Folder…), or give the firmware's .hex`)),
+    };
+  };
   const revs = revisions();
   const ops = {
     etagOf: revs.of,
     list: async () => Promise.all((await S().list()).map(async (j0) => {
-      if (j0.damaged) return { name: j0.name, damaged: j0.damaged, modified: j0.modified || 0 };   // (as the server's, #9800)
+      if (j0.damaged) return listedDamaged(j0.name, j0.damaged, j0.modified || 0);   // (as the server's, #9800)
       // (a single device's top on its bench part, #7191)
       const files = 'top' in j0 ? null : (await S().load(j0.name).catch(() => null))?.files ?? null;
       const j = 'top' in j0 ? j0 : (await deviceSettings()).projectFromBench(j0, files?.[BENCH_PATH] ?? null, files);
-      return { name: j.name, device: j.device, top: j.top, board: j.board, modified: j0.modified || 0 };
+      return listedProject(j.name, j, j0.modified || 0);
     })),
     load: name => loaded(name),
     create: async ({ name, template: given = 'empty', device, board, start: asked = null, kind = null }) => {
@@ -630,24 +647,9 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
       await saveJson(name, json);
       return clone({ ...json, name });
     },
-    readFile: async (name, path) => {
-      const p = await loaded(name);
-      const key = await spelled(p, cleanPath(path)), t = p.files[key];
-      // (a workspace folder's as it is on the disk now, as the local server reads it; build/'s and a hidden one as before)
-      const now = S().current && listed(key) ? await S().current(name, key) : t;
-      if (now == null) fail(`file '${path}' not found`);
-      return sameText(now, t) ? t : now;
-    },
-    // a file's bytes (a firmware's .elf, #5198), as the local server's readFileBytes: a workspace folder's file; the
-    // browser's storage keeps text only
-    readFileBytes: async (name, path) => {
-      const p = await loaded(name);
-      const key = await spelled(p, cleanPath(path));
-      if (p.files[key] === undefined) fail(`file '${path}' not found`);
-      const b = await S().readBinary(name, key);
-      if (!b) fail(`${key}: the browser's storage keeps text files only: an .elf needs a workspace folder (File ▸ Open Workspace Folder…), or give the firmware's .hex`);
-      return b;
-    },
+    readFile: async (name, path) => readText(await placeOf(name), path),
+    // (a file's bytes, a firmware's .elf, #5198)
+    readFileBytes: async (name, path) => readBytes(await placeOf(name), path),
     // (data: its text, or its bytes, as the local server's, #9291)
     writeFile: async (name, path, data, { ifMatch = null } = {}) => {
       const text = typeof data === 'string' ? data : textOf(data);
@@ -724,7 +726,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
     },
     sources: async name => {
       const p = await loaded(name);
-      return p.json.files.map(f => ({ ...f, text: p.files[f.path] ?? '', missing: p.files[f.path] === undefined }));
+      return sourcesOf(p.json.files, f => p.files[f], { every: true });
     },
   };
   return oneAtATime(ops, S);

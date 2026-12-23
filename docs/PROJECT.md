@@ -1005,6 +1005,13 @@ open documents of the files it wrote, its own project's only: another project op
 one's documents, and its own stay open (#9391); so with a version restored, a merge, a pull, Rename Signal and the
 files changed on the disk.
 
+A project's files are read by the same rules wherever it is kept (#9761, `core/project-read.js`): on the local server's disk,
+in the browser's storage and in the folder the user picks. The path is a file's of the project (no `..`, no backslash),
+its folders and its name spelled as the project spells them, each folder's names listed once in a call; a file that is not
+there is said by the path asked for, and a source that is not there is missing, its text empty. Each place adds its own
+checks: the server refuses a hidden file and a link out of the project. What still differs between the three is listed in
+`test/stores-table.test.js`.
+
 ## Files changed outside Silinx
 
 The open project's files changed on the disk by another program (an editor, a Git command outside Silinx, a

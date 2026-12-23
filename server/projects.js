@@ -8,8 +8,9 @@ import { fileURLToPath } from 'node:url';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { realOf, nativeRealOf, hiddenName, within, readWithin, createWithin } from './paths.js';
 import { topNameError } from './ident.js';
-import { filePath, normalizePath } from '../core/import-gate.js';
-import { foldName, sameNameIn, spelledAs } from '../core/fold-name.js';
+import { normalizePath } from '../core/import-gate.js';
+import { foldName, sameNameIn } from '../core/fold-name.js';
+import { listedDamaged, listedProject, onceListed, readBytes, readText, sourcesOf, spelledPath } from '../core/project-read.js';
 import { fsFailure } from './fs-error.js';
 import { mapLimit, filesOf } from './concurrent.js';
 import { PROJECT_NAME_RE, projectNameError } from '../core/project-name.js';
@@ -129,10 +130,10 @@ export async function listProjects() {
     // damaged, with why, its name taken; never hidden as if it were none
     let pj;
     try { pj = readDescription(text); }
-    catch (e) { return { name: ent.name, damaged: damagedText(e), modified: await lastChange(dir) }; }
+    catch (e) { return listedDamaged(ent.name, damagedText(e), await lastChange(dir)); }
     pj = await readWithBench(dir, pj, await benchText(dir));   // (a single device's top on its bench part, #7191)
     // (its constraints file too: whether its lone FPGA's sources sit apart from the devices' folders, #7925, core/project-devices.js devicesApart)
-    return { name: ent.name, device: pj.device, top: pj.top, board: pj.board, ...(pj.constraints ? { constraints: pj.constraints } : {}), ...(pj.onBench ? { onBench: pj.onBench } : {}), modified: await lastChange(dir) };
+    return listedProject(ent.name, pj, await lastChange(dir), { ...(pj.constraints ? { constraints: pj.constraints } : {}), ...(pj.onBench ? { onBench: pj.onBench } : {}) });
   });
   return out.filter(Boolean).sort((a, b) => a.name.localeCompare(b.name));
 }
@@ -591,32 +592,34 @@ const namesIn = dir => async folder => { try { return await fs.readdir(path.join
 // What one call that reads many of a project's files keeps (#9842, readSources): where its folder really is, and the names
 // in each folder, listed once. Made for each call and dropped with it: the next one sees the disk as it is then. Every
 // file is still checked on its own, before and once opened.
-function readingOf(dir) {
-  const list = namesIn(dir), listed = new Map();
-  return { root: realOf(dir), native: nativeRealOf(dir), names(folder) {
-    if (!listed.has(folder)) listed.set(folder, list(folder).then(l => new Set(l)));
-    return listed.get(folder);
-  } };
-}
+const readingOf = dir => ({ root: realOf(dir), native: nativeRealOf(dir), names: onceListed(namesIn(dir)) });
+// the project's folder as core/project-read.js reads one: each path kept inside it by its name and its links, a hidden
+// file refused, the file opened checked too
+const fail = (status, message) => { throw new HttpError(status, message); };
+const placeOf = (dir, at = null) => ({
+  fail,
+  names: at?.names ?? namesIn(dir),
+  key: rel => relKey(dir, safeJoin(dir, rel, at)),
+  text: async (key, rel) => { const b = await bytesIn(dir, key, rel, at); return b && textOfBytes(b); },
+  bytes: (key, rel) => bytesIn(dir, key, rel, at),
+});
 export async function spelledJoin(dir, rel, { last = true, at = null } = {}) {
-  // (the path by the browser store's rule: src/../x.v and src\y.v refused, not resolved by the system, #3598)
-  const shape = filePath(rel);
-  if (shape.reason) throw new HttpError(400, shape.message);
-  const key = relKey(dir, safeJoin(dir, rel, at));
-  return key ? safeJoin(dir, await spelledAs(key, at?.names ?? namesIn(dir), { last }), at) : dir;
+  const key = await spelledPath(placeOf(dir, at), rel, { last });
+  return key ? safeJoin(dir, key, at) : dir;
 }
 
 /** A file's text: UTF-8's, or, in another encoding (Latin-1), with its accents (#9321, core/file-bytes.js). */
-export const readFile = async (name, rel) => textOfBytes(await readFileBytes(name, rel));
+export const readFile = async (name, rel) => readText(placeOf(projectDir(name)), rel);
 
 /** A file's bytes (a firmware's .elf, #5198), a Uint8Array. */
-export const readFileBytes = (name, rel) => bytesIn(projectDir(name), rel);
-async function bytesIn(dir, rel, at = null) {
-  const full = await spelledJoin(dir, rel, { at });
+export const readFileBytes = async (name, rel) => readBytes(placeOf(projectDir(name)), rel);
+// (null: not there)
+async function bytesIn(dir, key, rel, at) {
+  const full = key ? safeJoin(dir, key, at) : dir;
   refuseHidden(dir, rel, full, 'read', at);
   // (the file opened checked too: its path's links may change once checked, #4744)
   try { return new Uint8Array(await readWithin(dir, full, undefined, at?.root)); }
-  catch (e) { throw e.status === 400 ? new HttpError(400, e.message) : new HttpError(404, `file '${rel}' not found`); }
+  catch (e) { return e.status === 400 ? fail(400, e.message) : null; }
 }
 
 /** `data`: the file's text, or its bytes (a Uint8Array: a binary file, another encoding, put back as it was, #9291). */
@@ -764,11 +767,6 @@ async function toTrash(dir, full, key) {
 }
 
 export async function readSources(name) {
-  const pj = await readProject(name), dir = projectDir(name), at = readingOf(dir);
-  const out = [];
-  for (const f of pj.files) {
-    try { out.push({ ...f, text: textOfBytes(await bytesIn(dir, f.path, at)) }); }
-    catch { out.push({ ...f, text: '', missing: true }); }
-  }
-  return out;
+  const pj = await readProject(name), dir = projectDir(name), place = placeOf(dir, readingOf(dir));
+  return sourcesOf(pj.files, f => readText(place, f));
 }
