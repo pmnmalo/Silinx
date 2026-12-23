@@ -81,8 +81,8 @@ const EMU_BOARDS = {
   'mcu:pic24': (n, { driven, used }) => explorerBoard(n, mcuBoard(n.board), driven, used),
   // (a PICDEM 2 Plus's, #5506)
   'mcu:pic16': (n, { driven, used }) => picdemBoard(n, mcuBoard(n.board), driven, used),
-  // (an ESP32 DevKitC's pins, #5495: no LED of its program's)
-  'mcu:esp32': (n, { used }) => { const b = mcuBoard(n.board); return { id: n.id, kind: 'mcu', board: b, header: true, inputs: headerInputs(n, b, used), outputs: [...b.pins], led: null }; },
+  // (an ESP32 board's pins, #5495: a DevKit has no LED of its program's, a XIAO ESP32S3 its own on GPIO21, on at 0, #10123)
+  'mcu:esp32': (n, { used }) => { const b = mcuBoard(n.board); return { id: n.id, kind: 'mcu', board: b, header: true, inputs: headerInputs(n, b, used), outputs: [...b.pins], led: b.led ?? null, ledOn: b.ledOn ?? 1 }; },
   // (a micro:bit's edge pins and its display's 25 LEDs, #6646: buttons A and B its pins P5 and P11; its sensors,
   // core/bench-emu-microbit.js)
   'mcu:nrf52': (n, { used }) => microbitBoard(n, mcuBoard(n.board), used),

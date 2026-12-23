@@ -94,13 +94,24 @@ const C3_QFN32 = ['LNA_IN', 'VDD3P3', 'VDD3P3', 'XTAL_32K_P', 'XTAL_32K_N', 'GPI
 const C3_GPIO = { MTMS: 'GPIO4', MTDI: 'GPIO5', MTCK: 'GPIO6', MTDO: 'GPIO7', U0RXD: 'GPIO20', U0TXD: 'GPIO21' };
 // (its VDD_SPI, the flash's supply inside it, on a net of its own)
 const c3Pin = (s) => C3_GPIO[s] ?? (/^VDD(A|3P3)/.test(s) ? '3V3' : s);
-/** The sources read (#5649): the datasheets RP2350A_QFN60 and C3_QFN32 are read from, the schematic the XIAO's wiring is. */
+// the ESP32-S3's QFN-56 pins (a XIAO's bare chip, #10123), Espressif's ESP32-S3 data sheet v2.2's (its table 2-1; its pin 57
+// the ground pad under it, not drawn), and the GPIOs of those named otherwise (its table 2-4)
+const S3_QFN56 = ['LNA_IN', 'VDD3P3', 'VDD3P3', 'CHIP_PU', 'GPIO0', 'GPIO1', 'GPIO2', 'GPIO3', 'GPIO4', 'GPIO5', 'GPIO6', 'GPIO7', 'GPIO8', 'GPIO9',
+  'GPIO10', 'GPIO11', 'GPIO12', 'GPIO13', 'GPIO14', 'VDD3P3_RTC', 'XTAL_32K_P', 'XTAL_32K_N', 'GPIO17', 'GPIO18', 'GPIO19', 'GPIO20', 'GPIO21', 'SPICS1',
+  'VDD_SPI', 'SPIHD', 'SPIWP', 'SPICS0', 'SPICLK', 'SPIQ', 'SPID', 'SPICLK_N', 'SPICLK_P', 'GPIO33', 'GPIO34', 'GPIO35', 'GPIO36', 'GPIO37',
+  'GPIO38', 'MTCK', 'MTDO', 'VDD3P3_CPU', 'MTDI', 'MTMS', 'U0TXD', 'U0RXD', 'GPIO45', 'GPIO46', 'XTAL_N', 'XTAL_P', 'VDDA', 'VDDA'];
+const s3Pin = (s) => ({ U0TXD: 'GPIO43', U0RXD: 'GPIO44' })[s] ?? (/^VDD(A|3P3)/.test(s) ? '3V3' : s);
+/** The sources read (#5649): the datasheets RP2350A_QFN60, C3_QFN32 and S3_QFN56 are read from, the schematics the XIAOs' wirings are. */
 export const PINNED = [{ kind: 'sha256', name: 'Raspberry Pi\'s RP2350 datasheet (the RP2350A\'s QFN-60 pins, core/board-chip-mcu.js)', url: 'https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf',
   sha256: 'b048edd5bed92643912697e04c70f3e482c9b7db88375863d21faf1cae09c537', update: 'a new revision: its figure 2 (the QFN-60\'s pins) read again into RP2350A_QFN60, then its SHA-256 here' },
 { kind: 'sha256', name: 'Espressif\'s ESP32-C3 data sheet (the ESP32-C3\'s QFN-32 pins, core/board-chip-mcu.js)', url: 'https://documentation.espressif.com/esp32-c3_datasheet_en.pdf',
   sha256: 'fede706c39ce663c861136724ffe32dff3f1407fa7f2dac18bbd0d21f0634205', update: 'a new version: its table 2-1 (the pins) read again into C3_QFN32, then its SHA-256 here' },
 { kind: 'sha256', name: 'Seeed Studio\'s XIAO ESP32C3 schematic v1.3 (its chip\'s wiring, core/board-chip-mcu.js)', url: 'https://files.seeedstudio.com/wiki/XIAO_WiFi/Resources/XIAO_ESP32C3_v1.3_SCH_260116.pdf',
-  sha256: '60d7d447d0d37b0c3ff6c50d372a45d50f750070b8b9d68ca7b906df43365081', update: 'a new revision: its sheet 3 (U4\'s nets) read again into MCU_CHIP, then its SHA-256 here' }];
+  sha256: '60d7d447d0d37b0c3ff6c50d372a45d50f750070b8b9d68ca7b906df43365081', update: 'a new revision: its sheet 3 (U4\'s nets) read again into MCU_CHIP, then its SHA-256 here' },
+{ kind: 'sha256', name: 'Espressif\'s ESP32-S3 data sheet (the ESP32-S3\'s QFN-56 pins, core/board-chip-mcu.js)', url: 'https://documentation.espressif.com/esp32-s3_datasheet_en.pdf',
+  sha256: '2d5a7cb7fd559d8d972bd88db32669c0196d23f22d7afaafb0f63d099b589a3f', update: 'a new version: its table 2-1 (the pins) read again into S3_QFN56, then its SHA-256 here' },
+{ kind: 'sha256', name: 'Seeed Studio\'s XIAO ESP32S3 schematic v1.4 (its chip\'s wiring, core/board-chip-mcu.js)', url: 'https://files.seeedstudio.com/wiki/SeeedStudio-XIAO-ESP32S3/new-res/202003751_XIAO%20ESP32S3_v1.4_SCH_260226.pdf.pdf',
+  sha256: '15993097cd695d177af352f4664ca91290a99c833f51d122d1165ef222f9923c', update: 'a new revision: its sheet 4 (U1\'s nets) read again into MCU_CHIP, then its SHA-256 here' }];
 
 // (an RP2040's or an RP2350's pin's Pico pin: GPIO0 GP0, GPIO26_ADC0 GP26; its RUN, its supplies' (an RP2350's regulator's
 // input, its OTP's and its flash's supplies the 3V3's, its regulator's ground the GND); its core's supply, DVDD, and its
@@ -367,6 +378,19 @@ export const MCU_CHIP = {
       // (its antenna's connector, its R and B buttons, its USB socket's end: the chip's own USB)
       antenna: { x: 189, y: 85, dir: 'io' }, 'RESET button': { x: 188, y: 42, dir: 'in' }, 'BOOT button': { x: 188, y: 127, dir: 'in' },
       'USB D-': { x: 69, y: 66, dir: 'io' }, 'USB D+': { x: 69, y: 72, dir: 'io' },
+    },
+    route: {},
+  },
+  // (Seeed's schematic v1.4, sheet 4: U1, 7 mm square, under the shield too, turned here so that
+  // its wires are the shortest; its flash and the expansion connector's wires not drawn)
+  'xiao-esp32s3': {
+    device: 'ESP32-S3R8', package: 'QFN56', form: 'module', names: () => S3_QFN56, sides: [['left', 14], ['bottom', 14], ['right', 14], ['top', 14]],
+    chip: { x: 98, y: 51, w: 66, h: 66 }, as: s3Pin,
+    to: { LNA_IN: ['antenna'], CHIP_PU: ['RESET button'], GPIO0: ['BOOT button'], GPIO19: ['USB D-'], GPIO20: ['USB D+'], GPIO21: ['LED'] },
+    points: {
+      // (its antenna's connector, its R and B buttons, its USB socket's end: the chip's own USB; its LED)
+      antenna: { x: 187, y: 127, dir: 'io' }, 'RESET button': { x: 41, y: 134, dir: 'in' }, 'BOOT button': { x: 41, y: 34, dir: 'in' },
+      'USB D-': { x: 72, y: 80, dir: 'io' }, 'USB D+': { x: 72, y: 88, dir: 'io' }, LED: { x: 56, y: 29, dir: 'out' },
     },
     route: {},
   },

@@ -96,6 +96,10 @@ const NOTES = {
     'os seus contactos D0 a D10, pelo número do seu GPIO; em MicroPython também pelo seu nome na placa, com os pinos predefinidos do MicroPython para esta placa',
   "its BOOT and RESET buttons, its charge LED, its battery's charger and pads, the JTAG pads under it and its antenna":
     'os seus botões BOOT e RESET, o seu LED de carga, o carregador e os contactos da sua bateria, os contactos JTAG por baixo dela e a sua antena',
+  "its pads D0 to D10, by their GPIO's number or by their name on the board, its LED (GPIO21, on at 0), and MicroPython's default pins for this board":
+    'os seus contactos D0 a D10, pelo número do seu GPIO ou pelo seu nome na placa, o seu LED (GPIO21, aceso a 0), e os pinos predefinidos do MicroPython para esta placa',
+  "its BOOT and RESET buttons, its charge LED, its battery's charger and pads, the pads under it, its antenna, its PSRAM and its expansion connector (the Sense board's camera, microphone and microSD card)":
+    'os seus botões BOOT e RESET, o seu LED de carga, o carregador e os contactos da sua bateria, os contactos por baixo dela, a sua antena, a sua PSRAM e o seu conector de expansão (a câmara, o microfone e o cartão microSD da placa Sense)',
   // an ESP32's, an ESP32-C3's
   "an ESP32 DevKitC in MicroPython, behavioural: MicroPython's WebAssembly port runs the program with Silinx's machine (Pin, UART, Timer, PWM, ADC, SPI, I2C) and time; each line of Python 1 µs, a sleep its time":
     'um ESP32 DevKitC em MicroPython, comportamental: a versão WebAssembly do MicroPython corre o programa com o machine do Silinx (Pin, UART, Timer, PWM, ADC, SPI, I2C) e o time; cada linha de Python 1 µs, um sleep o seu tempo',

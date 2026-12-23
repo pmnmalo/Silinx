@@ -21,7 +21,7 @@ test('#7604 a processor board\'s targets: its type\'s; a MicroPython program\'s,
   assert.equal(M.isProcessorDevice(part(bench('uart-avr'), 'fpga')), false);
   assert.equal(M.processorLanguage(uno), 'c');
   assert.deepEqual(M.processorTargets(uno, 'c').map((t) => [t.id, t.cross]), [['arduino-nano', false], ['arduino-mega', false], ['arduino-leonardo', false], ['chip:atmega328p-pdip28', false]]);   // (its bare chip too, #7675)
-  assert.deepEqual(M.processorTargets(pico, 'micropython').map((t) => t.id + (t.cross ? '*' : '')), ['pico-w', 'pico2', 'pico2-w', 'esp32-devkitc*', 'esp32-c3-devkitm*', 'esp32-s3-devkitc*', 'xiao-esp32c3*', 'microbit-v2*', 'chip:rp2040-qfn56']);
+  assert.deepEqual(M.processorTargets(pico, 'micropython').map((t) => t.id + (t.cross ? '*' : '')), ['pico-w', 'pico2', 'pico2-w', 'esp32-devkitc*', 'esp32-c3-devkitm*', 'esp32-s3-devkitc*', 'xiao-esp32c3*', 'xiao-esp32s3*', 'microbit-v2*', 'chip:rp2040-qfn56']);
 });
 
 test('#7604 its interfaces: the new board\'s of their kind, in order; MQTT on a network\'s; a GPIO\'s pins the new board\'s', () => {

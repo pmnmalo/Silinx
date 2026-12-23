@@ -16,15 +16,15 @@ import { boardExamples, NAMES } from '../scripts/esp32-examples.mjs';
 import { BOARDS, call, ok, lines, made, esp32BoardTests } from './processor-examples-esp32-s3-c3-lib.mjs';
 
 test('#6645 the examples: the DevKitC\'s, the S3\'s, the C3\'s; their boards by their suffix; each board its own, another\'s not', () => {
-  assert.deepEqual(PROCESSOR_EXAMPLES.esp32, [...NAMES.map(n => `${n}-esp32`), ...NAMES.map(n => `${n}-esp32s3`), ...NAMES.map(n => `${n}-esp32c3`), ...NAMES.map(n => `${n}-xiaoc3`)]);
-  assert.deepEqual(['blinky-esp32', 'blinky-esp32s3', 'uart-esp32c3', 'uart-xiaoc3', 'blinky-pico', 'gates-fpga'].map(exampleBoardOf), ['esp32-devkitc', 'esp32-s3-devkitc', 'esp32-c3-devkitm', 'xiao-esp32c3', null, null]);
-  const b = ['esp32-devkitc', 'esp32-s3-devkitc', 'esp32-c3-devkitm', 'xiao-esp32c3'];
+  assert.deepEqual(PROCESSOR_EXAMPLES.esp32, [...NAMES.map(n => `${n}-esp32`), ...NAMES.map(n => `${n}-esp32s3`), ...NAMES.map(n => `${n}-esp32c3`), ...NAMES.map(n => `${n}-xiaoc3`), ...NAMES.map(n => `${n}-xiaos3`)]);
+  assert.deepEqual(['blinky-esp32', 'blinky-esp32s3', 'uart-esp32c3', 'uart-xiaoc3', 'uart-xiaos3', 'blinky-pico', 'gates-fpga'].map(exampleBoardOf), ['esp32-devkitc', 'esp32-s3-devkitc', 'esp32-c3-devkitm', 'xiao-esp32c3', 'xiao-esp32s3', null, null]);
+  const b = ['esp32-devkitc', 'esp32-s3-devkitc', 'esp32-c3-devkitm', 'xiao-esp32c3', 'xiao-esp32s3'];
   assert.deepEqual(b.map(f => b.map(t => examplesFit(f, t))), b.map((_, i) => b.map((__, j) => i === j)));
 });
 
 test('#6645 the examples\' files are scripts/esp32-examples.mjs\'s', () => {
   const files = boardExamples(ROOT);
-  assert.equal(Object.keys(files).length, 57);   // (19 a board, but the DevKitC's, written by hand: the S3's, the C3's, the XIAO's)
+  assert.equal(Object.keys(files).length, 76);   // (19 a board, but the DevKitC's, written by hand: the S3's, the C3's, the XIAOs')
   for (const [f, text] of Object.entries(files)) assert.equal(fs.readFileSync(path.join(ROOT, f), 'utf8'), text, f);
 });
 

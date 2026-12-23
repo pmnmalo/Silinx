@@ -40,6 +40,11 @@ export const ESP32_BOARDS = {
   // (SEEED_XIAO_ESP32C3)
   'xiao-esp32c3': { spi: { 1: [8, 10, 9] }, i2c: { 0: [7, 6] },
     names: { D0: 2, D1: 3, D2: 4, D3: 5, D4: 6, D5: 7, D6: 21, D7: 20, D8: 8, D9: 9, D10: 10, A0: 2, A1: 3, A2: 4, BOOT: 9 } },
+  // (SEEED_XIAO_ESP32S3: at 240 MHz, sdkconfig.240mhz; its octal PSRAM's GPIO33 to GPIO37 no pins of it, machine_pin.h; D11
+  // to D19 the S3 Plus's, the names there for it too)
+  'xiao-esp32s3': { gpio: [...range(0, 21), ...range(38, 48)], spi: { 1: [7, 9, 8], 2: [36, 35, 37] }, i2c: { 0: [6, 5], 1: [9, 8] }, freq: 240e6,
+    names: { D0: 1, D1: 2, D2: 3, D3: 4, D4: 5, D5: 6, D6: 43, D7: 44, D8: 7, D9: 8, D10: 9, D11: 38, D12: 39, D13: 40, D14: 41, D15: 42, D16: 10, D17: 13, D18: 12, D19: 11,
+      A0: 1, A1: 2, A2: 3, A3: 4, LED: 21, BOOT: 0 } },
 };
 /** The chip of the board `b` (a row of core/boards-mcu.js) as its MicroPython has it: its chip's, its board's own defaults over them. */
 export const boardChip = (b) => { const c = esp32Chip(b?.chip); return c && { ...c, ...ESP32_BOARDS[b?.id] }; };

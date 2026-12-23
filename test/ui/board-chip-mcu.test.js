@@ -28,7 +28,8 @@ const BOARDS = [['arduino-uno', 'blinky-arduino', 'ATMEGA328P PDIP28', 33, 32, [
   ['msp-exp430g2et', 'blinky-g2et', 'MSP430G2553 PDIP20', 33, 33, ['P1.0 → D1', 'P1.3 → S1']], ['msp-exp430fr2433', 'blinky-fr2433', 'MSP430FR2433 VQFN24', 31, 31, ['P2.7 → S2', 'P2.1 → Q1 XIN']],
   ['explorer-1632', 'blinky-pic24', 'PIC24FJ1024GB610 TQFP100', 119, 116, ['RA0 → D3', 'RG15 → P8']],
   ['esp32-s3-devkitc', 'blinky-esp32s3', 'ESP32-S3-WROOM-1 module', 47, 47, ['IO38 → RGB', 'IO19 → USB D-']],
-  ['xiao-esp32c3', 'blinky-xiaoc3', 'ESP32-C3FH4 QFN32', 20, 17, ['GPIO9 → BOOT button', 'MTMS → GPIO4']]];
+  ['xiao-esp32c3', 'blinky-xiaoc3', 'ESP32-C3FH4 QFN32', 20, 17, ['GPIO9 → BOOT button', 'MTMS → GPIO4']],
+  ['xiao-esp32s3', 'blinky-xiaos3', 'ESP32-S3R8 QFN56', 21, 18, ['GPIO21 → LED', 'U0TXD → GPIO43']]];
 
 const inside = (page) => page.eval((ed) => {
   const g = document.querySelector(`${ed} .circ-board-chip[data-mcu]`);

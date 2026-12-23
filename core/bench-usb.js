@@ -48,6 +48,7 @@ export const MCU_USB = {
   'esp32-s3-devkitc': [{ vendor: '10c4', product: 'ea60' }, { vendor: '303a', product: '4001' }, { vendor: '303a', product: '1001' }],
   // (#10123: no USB-UART chip: the C3's own USB serial / JTAG)
   'xiao-esp32c3': [{ vendor: '303a', product: '1001' }],
+  'xiao-esp32s3': [{ vendor: '303a', product: '4001' }, { vendor: '303a', product: '1001' }],   // (MicroPython's own USB port, the S3's serial / JTAG)
   // (#8486: its DAPLink, the id the Micro:bit Educational Foundation's own library asks WebUSB for)
   'microbit-v2': [{ vendor: '0d28', product: '0204' }],
 };

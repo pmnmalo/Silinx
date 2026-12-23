@@ -32,6 +32,8 @@ const MEMORIES = {
   'esp32-s3-devkitc': { ram: { size: 512 * 1024, unit: 'bytes' }, fs: 6 * 1024 * 1024 },
   // (#10123: the ESP32-C3's, its 4 MiB of flash as the DevKitM-1's, by Seeed's wiki)
   'xiao-esp32c3': { ram: { size: 400 * 1024, unit: 'bytes' }, fs: 2 * 1024 * 1024 },
+  // (its S3's own 512 KiB, its 8 MiB of PSRAM not counted; its 8 MiB of flash as the DevKitC-1's)
+  'xiao-esp32s3': { ram: { size: 512 * 1024, unit: 'bytes' }, fs: 6 * 1024 * 1024 },
   // (a micro:bit v2's nRF52833: 128 KiB; its MicroPython's file system its firmware's, 20 KiB: core/microbit-firmware.js
   // MICROBIT_FS_BYTES, #6646's phase 4)
   'microbit-v2': { ram: { size: 128 * 1024, unit: 'bytes' }, fs: 20 * 1024 },

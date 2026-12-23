@@ -52,6 +52,7 @@ export const BOARD_ART = {
   // (#10123, Seeed's wiki: the XIAO ESP32C3, 21 x 17.8 mm, its USB-C socket 1.75 mm past its end; its rows of 7 pads 0.6
   // inch apart, centred: measured on Seeed's pinout picture)
   'xiao-esp32c3': { w: 215, h: 168, pitch: 24, pin1: [43.7, 156] },
+  'xiao-esp32s3': { w: 215, h: 168, pitch: 24, pin1: [43.7, 156] },   // (the same board's outline)
   // (51 x 21 mm, #5898: its 20 pins a side 0.1 inch apart, 1.37 mm from its ends, its rows 0.7 inch apart)
   pico: { w: 482, h: 198, pitch: 24, pin1: [13, 183] },
   'pico-w': { w: 482, h: 198, pitch: 24, pin1: [13, 183] },
@@ -260,7 +261,8 @@ function esp32Devkit(id) {
 // a Seeed Studio XIAO (#10123), seen from above, its USB-C socket on the left: D0…D6 along its bottom edge, D7…D10, 3V3, GND
 // and 5V back along its top edge, 0.6 inch above (it straddles a breadboard's channel), by Seeed's pinout picture; each pad
 // here its GPIO, its name on the board XIAO_SILK's
-const XIAO_PADS = { 'xiao-esp32c3': ['GPIO2', 'GPIO3', 'GPIO4', 'GPIO5', 'GPIO6', 'GPIO7', 'GPIO21', 'GPIO20', 'GPIO8', 'GPIO9', 'GPIO10', '3V3', 'GND', '5V'] };
+const XIAO_PADS = { 'xiao-esp32c3': ['GPIO2', 'GPIO3', 'GPIO4', 'GPIO5', 'GPIO6', 'GPIO7', 'GPIO21', 'GPIO20', 'GPIO8', 'GPIO9', 'GPIO10', '3V3', 'GND', '5V'],
+  'xiao-esp32s3': ['GPIO1', 'GPIO2', 'GPIO3', 'GPIO4', 'GPIO5', 'GPIO6', 'GPIO43', 'GPIO44', 'GPIO7', 'GPIO8', 'GPIO9', '3V3', 'GND', '5V'] };
 /** The XIAOs' pads' names on the board, in their order (#10123). */
 export const XIAO_SILK = ['D0', 'D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'D8', 'D9', 'D10', '3V3', 'GND', '5V'];
 function xiao(id) {
@@ -852,7 +854,7 @@ export function ioPins(d, art, boardIoPoints) {
 
 /** The boards as parts: the Arduinos, the ESP32, the Picos (#5898), the Explorer 16/32 (#5484), then the FPGA boards (the Cmod A7's DIP, #6636);
  *  an FPGA board's own I/O pins after its connectors' (#8931, ioPins), once their table is loaded (loadBoardIo). */
-export const BOARD_PARTS = [uno(), nano(), mega(), leonardo(), esp32(), esp32Devkit('esp32-c3-devkitm'), esp32Devkit('esp32-s3-devkitc'), xiao('xiao-esp32c3'), pico('pico'), pico('pico-w'), pico('pico2'), pico('pico2-w'), microbit(), bluepill(), nucleo(), launchpad('msp-exp430g2et', G2ET_HEADERS), launchpad('msp-exp430fr2433', FR2433_HEADERS), explorer(), picdem(), ...FPGA_BOARDS.map(fpgaBoard), cmodA7(), papilio(), ...KIT_BOARDS, ...TERASIC_BOARDS, fpgaBoard(ARTY_S7), edge(), realDigital('boolean'), realDigital('urbana'), icestick(), ...VGA_BOARDS.map(vgaBoard), icestickVga()];
+export const BOARD_PARTS = [uno(), nano(), mega(), leonardo(), esp32(), esp32Devkit('esp32-c3-devkitm'), esp32Devkit('esp32-s3-devkitc'), xiao('xiao-esp32c3'), xiao('xiao-esp32s3'), pico('pico'), pico('pico-w'), pico('pico2'), pico('pico2-w'), microbit(), bluepill(), nucleo(), launchpad('msp-exp430g2et', G2ET_HEADERS), launchpad('msp-exp430fr2433', FR2433_HEADERS), explorer(), picdem(), ...FPGA_BOARDS.map(fpgaBoard), cmodA7(), papilio(), ...KIT_BOARDS, ...TERASIC_BOARDS, fpgaBoard(ARTY_S7), edge(), realDigital('boolean'), realDigital('urbana'), icestick(), ...VGA_BOARDS.map(vgaBoard), icestickVga()];
 
 /** The FPGA boards' own I/O pins added to BOARD_PARTS, from their points' table (core/board-io-table.js). */
 function addIoPins({ boardIoPoints }) {
