@@ -1,8 +1,9 @@
 // Beginner help of the diagnostics in the web UI: the design checks (core/lint.js) with their
 // on/off setting (Edit ▸ Design Checks), and the plain-language explanation + fix of a message
-// (core/hints.js) shown under it in the Errors / Warnings tabs (expandable) and in the editor tooltip.
+// (core/hints.js) shown under it in the Errors / Warnings tabs (expandable) and in the editor tooltip. An elaboration's or a
+// simulation's error is drawn in Portuguese there (#9788, web/js/i18n-hdl.js), its English original in its help.
 import { designChecks } from '/core/lint.js';
-import { getLanguage } from './i18n.js';
+import { getLanguage, diagText, t } from './i18n.js';
 import { h } from './ui.js';
 import { prefKey } from './prefs.js';
 
@@ -32,26 +33,35 @@ const SEV = { error: 'ERROR', warning: 'WARNING', info: 'INFO' };
 /** ISE-style severity word of a diagnostic. */
 export const sevWord = d => SEV[d.severity] || 'WARNING';
 
+// (Silinx's own words: a check's, or the simulator's; not a tool's line of the console, nor the message of a design's own
+// assertion or $error, which carries its process)
+const isOwn = d => (d.source === 'sim' ? !d.proc : d.source !== 'console') && (!d.tool || d.tool === 'HDLCompiler' || d.tool === 'SSim');
+/** A diagnostic's message as it is drawn, in the interface's language; its `message` stays English (what finds its help and
+ *  its quick fixes, and what the followers and the MCP get). */
+export const drawnMessage = d => d.draw?.() ?? (isOwn(d) ? diagText(d.message) : d.message);
+// (the English of a message drawn in Portuguese; null: drawn as it is, or a line of the interface's own)
+const original = d => (!d.draw && drawnMessage(d) !== d.message ? d.message : null);
+
 /** Help text appended to the editor tooltip ('' when there is none). */
 export function hintTooltip(d) {
-  const hn = hintFor(d);
-  if (!hn) return '';
-  const L = hints.HINT_LABELS[lang()], t = hn[lang()];
-  return `\n\n${L.explain}: ${t.explain}\n${L.fix}: ${t.fix}`;
+  const hn = hintFor(d), en = original(d), out = [];
+  if (hn) { const L = hints.HINT_LABELS[lang()], x = hn[lang()]; out.push(`${L.explain}: ${x.explain}`, `${L.fix}: ${x.fix}`); }
+  if (en) out.push(`${t('In English')}: ${en}`);
+  return out.length ? `\n\n${out.join('\n')}` : '';
 }
 
 const open = new Set();   // messages whose help is expanded (kept when the list is redrawn)
 /** { toggle, box } for a row of the Errors / Warnings tabs, or null when the message has no help. */
 export function hintRow(d) {
-  const hn = hintFor(d);
-  if (!hn) return null;
-  const L = hints.HINT_LABELS[lang()], t = hn[lang()];
+  const hn = hintFor(d), en = original(d);
+  if (!hn && !en) return null;
+  const L = hn && hints.HINT_LABELS[lang()], x = hn?.[lang()], more = L?.more ?? t('In English');
   const key = `${d.file}:${d.line}:${d.message}`;
-  const box = h('div', { class: 'diag-hint', 'data-no-i18n': true, 'data-hint': hn.id },
-    h('div', {}, h('b', {}, `${L.explain}: `), t.explain),
-    h('div', {}, h('b', {}, `${L.fix}: `), t.fix));
-  const toggle = h('span', { class: 'diag-more', 'data-no-i18n': true, role: 'button', 'aria-expanded': 'false', title: L.more });
-  const show = (on) => { box.hidden = !on; toggle.setAttribute('aria-expanded', String(on)); toggle.textContent = `${on ? '▾' : '▸'} ${L.more}`; if (on) open.add(key); else open.delete(key); };
+  const box = h('div', { class: 'diag-hint', 'data-no-i18n': true, 'data-hint': hn?.id ?? 'original' },
+    ...(hn ? [h('div', {}, h('b', {}, `${L.explain}: `), x.explain), h('div', {}, h('b', {}, `${L.fix}: `), x.fix)] : []),
+    en ? h('div', { class: 'diag-original', lang: 'en' }, h('b', { lang: 'pt' }, `${t('In English')}: `), en) : null);
+  const toggle = h('span', { class: 'diag-more', 'data-no-i18n': true, role: 'button', 'aria-expanded': 'false', title: more });
+  const show = (on) => { box.hidden = !on; toggle.setAttribute('aria-expanded', String(on)); toggle.textContent = `${on ? '▾' : '▸'} ${more}`; if (on) open.add(key); else open.delete(key); };
   show(open.has(key));
   toggle.addEventListener('click', (e) => { e.stopPropagation(); show(box.hidden); });
   return { toggle, box };

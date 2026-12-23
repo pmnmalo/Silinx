@@ -18,7 +18,7 @@ import { checkC } from '/core/c-check.js';
 import { parse as parseVerilog } from '/core/verilog/parser.js';
 import { parse as parseVhdl } from '/core/vhdl/parser.js';
 import { vhdlIndent, VHDL_ELECTRIC } from '/core/vhdl/indent.js';
-import { hintTooltip } from './diaghelp.js';
+import { drawnMessage, hintTooltip } from './diaghelp.js';
 import { t, getLanguage, onLanguageChange } from './i18n.js';
 import { EDITOR_PHRASES_PT } from './i18n-editor.js';
 import { esc } from './dom.js';
@@ -336,7 +336,7 @@ export function createEditor(container, { text = '', lang = 'verilog', path = ''
       while (end < lt.length && /[\w$]/.test(lt[end])) end++;
       if (end === ch) end = Math.min(lt.length, ch + 1);
       const from = offsetOf({ line, ch }), to = offsetOf({ line, ch: end });
-      out.push({ from, to, line, message: `${src}${d.message}${hintTooltip(d)}`, severity: d.severity === 'warning' ? 'warning' : 'error', diag: d });
+      out.push({ from, to, line, message: `${src}${drawnMessage(d)}${hintTooltip(d)}`, severity: d.severity === 'warning' ? 'warning' : 'error', diag: d });
     };
     const seen = new Set();
     for (const d of [...(parsed.errors || []), ...externalDiags, ...runDiags]) {

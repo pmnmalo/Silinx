@@ -1,0 +1,183 @@
+// Portuguese of the elaboration's and the simulator's errors and warnings (#9788): the texts of packages/silinx-hdl/src (new
+// ElabError(…), diag(…), new SimError(…), the simulator's own messages); SystemVerilog's are in i18n-hdl-sv.js. A dictionary of
+// its own, not merged into i18n.js's: only a diagnostic is looked up in it (web/js/diag-text.js, which loads it with the
+// language, never in English), so its patterns meet no text of the interface. Names, numbers and the languages' keywords stay
+// as they are. test/i18n-hdl.test.js reads the texts from the code: a new one with no Portuguese fails.
+import { HDL_SV_PT, HDL_SV_PT_PATTERNS } from './i18n-hdl-sv.js';
+
+const MISSING = { 'the line': 'a linha', 'the file': 'o ficheiro', 'the value': 'o valor', 'the variable': 'a variável' };
+const ACTUAL = { 'the result of an operator on a signal': 'o resultado de um operador sobre um sinal', 'indexed by a signal': 'indexado por um sinal' };
+const ofObject = (k) => ({ 'a string': 'de uma string', 'a queue': 'de uma fila', 'a dynamic array': 'de um array dinâmico', 'an associative array': 'de um array associativo', 'an array': 'de um array' }[k] ?? `de ${k}`);
+const of = (name) => (name === 'expression' ? 'da expressão' : `de '${name}'`);
+
+export const HDL_PT = {
+  // calls and conversions (elab-call.js)
+  'cannot convert to boolean': 'não é possível converter para boolean',
+  '$clog2 is not supported by XST (ISE 14.7); use a constant function instead': 'o $clog2 não é suportado pelo XST (ISE 14.7); use antes uma função constante',
+  // expressions (elab-expr.js)
+  'slice bounds must be constant (or depend only on loop variables)': 'os limites de uma fatia têm de ser constantes (ou depender só de variáveis de ciclo)',
+  'an aggregate mixes positional and named elements': 'um agregado mistura elementos por posição e por nome',
+  'aggregate with others needs a constrained target': 'um agregado com others precisa de um destino com limites definidos',
+  "'event requires a signal": "'event precisa de um sinal",
+  "'value needs a constant string": "'value precisa de uma string constante",
+  "'stable requires a signal": "'stable precisa de um sinal",
+  "'stable(T) requires a whole signal": "'stable(T) precisa de um sinal inteiro, não de uma parte",
+  'cannot determine the type of the aggregate': 'não é possível determinar o tipo do agregado',
+  // instances (elab-instance.js)
+  'generate loop does not terminate': 'o ciclo generate não termina',
+  // statements (elab-stmt.js)
+  'fork is only allowed in initial / always blocks and tasks': 'fork só é permitido em blocos initial / always e em tarefas',
+  'loop outside of a process': 'ciclo fora de um processo',
+  'the subtype of the case expression is not locally static (XST: HDLCompiler:803): qualify it with a constrained subtype (subtype t is std_logic_vector(1 downto 0); … case t\'(a & b) is)':
+    'o subtipo da expressão do case não é localmente estático (XST: HDLCompiler:803): qualifique-a com um subtipo com limites (subtype t is std_logic_vector(1 downto 0); … case t\'(a & b) is)',
+  'wait until condition does not depend on any signal': 'a condição do wait until não depende de nenhum sinal',
+  'edge on a complex expression: treated as any change': 'flanco de uma expressão composta: tratado como qualquer mudança',
+  // declarations and types (elaborate.js)
+  'anonymous enum types are not supported': 'os tipos enum anónimos não são suportados',
+  "'range of a string is not supported (use std_logic_vector)": "'range de uma string não é suportado (use std_logic_vector)",
+  'array value expected': 'esperava-se o valor de um array',
+  'expression is not constant': 'a expressão não é constante',
+  'invalid assignment target': 'destino de atribuição inválido',
+  // the simulation (interp*.js, simulator.js)
+  "the simulation's time limit was reached in a process that does not wait": 'o limite de tempo da simulação foi atingido num processo que não espera',
+  'wait/delay statement not allowed inside a function': 'instrução de espera / atraso não permitida dentro de uma função',
+  'infinite loop without wait/delay': 'ciclo infinito sem wait / atraso',
+  'a string slice with an unknown bound': 'uma fatia de uma string com um limite desconhecido',
+  'writeline to INPUT': 'writeline para INPUT',
+  'sqrt of a negative real': 'sqrt de um real negativo',
+  'log of a real <= 0': 'log de um real <= 0', 'log2 of a real <= 0': 'log2 de um real <= 0', 'log10 of a real <= 0': 'log10 de um real <= 0',
+  'waveform recording limit reached; further changes are not recorded': 'limite de registo das formas de onda atingido; as mudanças seguintes não são registadas',
+};
+
+export const HDL_PT_PATTERNS = [
+  // the limits (util.js)
+  [/^expression nested more than (\d+) levels deep \(parentheses, calls, unary operators\)$/, 'expressão com mais de $1 níveis de encaixe (parênteses, chamadas, operadores unários)'],
+  [/^statement nested more than (\d+) levels deep \(blocks, if, case, loops, generates\)$/, 'instrução com mais de $1 níveis de encaixe (blocos, if, case, ciclos, generates)'],
+  [/^calls nested more than (\d+) levels deep \(a function calling another, that calls another…\)$/, 'chamadas com mais de $1 níveis de encaixe (uma função que chama outra, que chama outra…)'],
+  [/^the (expression|type) is (\d+) bits wide, more than the limit of (\d+) bits$/, (m, w, n, k) => `${w === 'type' ? 'o tipo' : 'a expressão'} tem ${n} bits, mais do que o limite de ${k} bits`],
+  [/^loop iteration limit exceeded: more than (\d+) iterations and calls in one evaluation \(a constant, or a process until it waits\)$/,
+    'limite de iterações excedido: mais de $1 iterações e chamadas numa só avaliação (uma constante, ou um processo até esperar)'],
+  [/^array too large \((.*) elements\)$/, 'array demasiado grande ($1 elementos)'],
+  // Silinx's own fault, its words as they are (compile.js, simulator.js)
+  [/^internal error reading this file: ([\s\S]*)$/, 'erro interno ao ler este ficheiro: $1'],
+  [/^internal error elaborating '(.*?)': ([\s\S]*)$/, "erro interno ao elaborar '$1': $2"],
+  [/^internal error: ([\s\S]*)$/, 'erro interno: $1'],
+  // calls and conversions (elab-call.js)
+  [/^(\w+): missing (the \w+)$/, (m, f, w) => `${f}: falta ${MISSING[w] ?? w}`],
+  [/^(\w+): justified is right or left$/, '$1: justified é right ou left'],
+  [/^textio procedure '(.*)' is not supported$/, "o procedimento '$1' do textio não é suportado"],
+  [/^procedure '(.*)' \(textio\) is not supported$/, "o procedimento '$1' (textio) não é suportado"],
+  [/^(\S*) requires a signal$/, '$1 precisa de um sinal'],
+  [/^cannot convert an integer with (.*)\(\); use to_unsigned\(x, n\)$/, 'não é possível converter um inteiro com $1(); use to_unsigned(x, n)'],
+  [/^'(.*)' takes one or two real arguments$/, "'$1' recebe um ou dois argumentos reais"],
+  [/^function '(.*)' is not declared$/, "a função '$1' não está declarada"],
+  [/^task\/procedure '(.*)' is not declared$/, "a tarefa / o procedimento '$1' não está declarado"],
+  [/^'(.*)' is not declared$/, "'$1' não está declarado"],
+  [/^cast to '(.*)' is not supported$/, "a conversão para '$1' não é suportada"],
+  [/^(.*): no dimension (.*)$/, '$1: não há a dimensão $2'],
+  [/^system function (.*?) (?:is )?not supported$/, 'a função de sistema $1 não é suportada'],
+  [/^'(.*)' is a procedure\/task, not a function$/, "'$1' é um procedimento / uma tarefa, não uma função"],
+  [/^too many arguments (?:in call to|for) '(.*)'$/, "argumentos a mais na chamada de '$1'"],
+  [/^'(.*)' has no parameter '(.*)'$/, "'$1' não tem nenhum parâmetro '$2'"],
+  [/^parameter '(.*)' of '(.*)' is given twice$/, "o parâmetro '$1' de '$2' é dado duas vezes"],
+  [/^missing argument '(.*)' in call to '(.*)'$/, "falta o argumento '$1' na chamada de '$2'"],
+  [/^(.*)'s (.*)\(\) changes it: a statement, not a value$/, (m, k, f) => `o ${f}() ${ofObject(k)} altera-o: é uma instrução, não um valor`],
+  [/^(.*)'s (.*)\(\) gives a value: use it in an expression$/, (m, k, f) => `o ${f}() ${ofObject(k)} dá um valor: use-o numa expressão`],
+  [/^'with' follows an array's method \(sum, find, sort…\)( or randomize\(\))?, not (.*)\(\)$/, (m, r, f) => `'with' segue-se a um método de um array (sum, find, sort…)${r ? ' ou a randomize()' : ''}, não a ${f}()`],
+  [/^'with \{ … \}' follows randomize\(\), not (.*)\(\)$/, "'with { … }' segue-se a randomize(), não a $1()"],
+  [/^(.*)\(\) is called on a call's result, which is not a class's object$/, '$1() é chamado sobre o resultado de uma chamada, que não é um objeto de uma classe'],
+  [/^(.*)\(\) is called on a value that is not a class's object, an array or a string$/, '$1() é chamado sobre um valor que não é um objeto de uma classe, um array nem uma string'],
+  // expressions (elab-expr.js)
+  [/^'(.*)' is a method of class '(.*)': call it$/, "'$1' é um método da classe '$2': chame-o"],
+  [/^'(.*)' is not a std_logic value \(in the string "(.*)"\)$/, "'$1' não é um valor de std_logic (na string \"$2\")"],
+  [/^type '(.*)' used as a value$/, "o tipo '$1' é usado como um valor"],
+  [/^implicit net '(.*)' \(declare it with 'wire'\)$/, "ligação implícita '$1' (declare-a com 'wire')"],
+  [/^unsupported (expression|statement|type|item) '(.*)'$/, (m, w, x) => `${{ expression: 'expressão', statement: 'instrução', type: 'tipo', item: 'elemento' }[w]} '${x}' não ${w === 'type' || w === 'item' ? 'suportado' : 'suportada'}`],
+  [/^structure has no member '(.*)'$/, "a estrutura não tem nenhum membro '$1'"],
+  [/^'(.*)' selected from an expression that is not a record$/, "'$1' selecionado de uma expressão que não é um record"],
+  [/^record has no field '(.*)'$/, "o record não tem nenhum campo '$1'"],
+  [/^'(.*)' is not a value$/, "'$1' não é um valor"],
+  [/^'(.*)' is not a value of type '(.*)'$/, "'$1' não é um valor do tipo '$2'"],
+  [/^index (.*) out of range for a string of length (\S*)$/, 'índice $1 fora dos limites de uma string de comprimento $2'],
+  [/^slice (.*) to (.*) out of range for a string of length (\S*)$/, 'fatia $1 a $2 fora dos limites de uma string de comprimento $3'],
+  [/^index (.*) out of range for '(.*)'$/, (m, i, n) => `índice ${i} fora dos limites ${of(n)}`],
+  [/^slice out of range for '(.*)'$/, (m, n) => `fatia fora dos limites ${of(n)}`],
+  [/^slice (.*) of '(.*)' against its direction \((.*)\)$/, "fatia $1 de '$2' no sentido contrário ao seu ($3)"],
+  [/^part-select (\[.*?\]) of '(.*)' in the opposite order of its range (\[.*\])$/, "seleção $1 de '$2' na ordem inversa à dos seus limites $3"],
+  [/^aggregate has no element for index (.*)$/, 'o agregado não tem elemento para o índice $1'],
+  [/^string aggregate: no value for character (.*)$/, 'agregado de uma string: nenhum valor para o carácter $1'],
+  [/^'(\w+) of a string is not supported \(use std_logic_vector\)$/, "'$1 de uma string não é suportado (use std_logic_vector)"],
+  [/^'value of '(.*)' is not supported$/, "'value de '$1' não é suportado"],
+  [/^'(\w+) requires a whole signal$/, "'$1 precisa de um sinal inteiro, não de uma parte"],
+  [/^attribute '(\w+) is not supported$/, "o atributo '$1 não é suportado"],
+  [/^'(.*)' indexed with (.*) indices$/, "'$1' indexado com $2 índices"],
+  // instances (elab-instance.js)
+  [/^instance hierarchy too deep at (.*) \(recursive instantiation\?\)$/, 'hierarquia de instâncias demasiado profunda em $1 (instanciação recursiva?)'],
+  [/^generic '(.*)' has no value$/, "o genérico '$1' não tem valor"],
+  [/^inout port '(.*)' connected to an expression is treated as input$/, "o porto inout '$1', ligado a uma expressão, é tratado como uma entrada"],
+  [/^output port '(.*)' of '(.*)' is connected to a non-assignable expression$/, "o porto de saída '$1' de '$2' está ligado a uma expressão que não pode ser atribuída"],
+  [/^input port '(.*)' of '(.*)' is not connected$/, "o porto de entrada '$1' de '$2' não está ligado"],
+  [/^too many port connections for '(.*)'$/, "ligações a portos a mais em '$1'"],
+  [/^too many parameter overrides for '(.*)'$/, "valores de parâmetros a mais para '$1'"],
+  [/^defparam: module '(.*)' has no parameter '(.*)'$/, "defparam: o módulo '$1' não tem nenhum parâmetro '$2'"],
+  [/^module '(.*)' has no (port|parameter) '(.*)'$/, (m, mod, w, n) => `o módulo '${mod}' não tem nenhum ${w === 'port' ? 'porto' : 'parâmetro'} '${n}'`],
+  [/^module\/entity '(.*)' not found \(instance '(.*)'\)$/, "módulo / entidade '$1' não encontrado (instância '$2')"],
+  [/^primitive '(.*)': generic '(.*)' is not modelled, ignored$/, "primitiva '$1': o genérico '$2' não está modelado, ignorado"],
+  [/^port '(.*)' of '(.*)': the actual is (.*), not a static signal name$/, (m, p, i, w) => `porto '${p}' de '${i}': o que lhe é ligado é ${ACTUAL[w] ?? w}, não o nome estático de um sinal`],
+  [/^port '(.*)': the actual has (.*) bits, neither (.*) nor (.*) x (.*)$/, "porto '$1': o que lhe é ligado tem $2 bits, nem $3 nem $4 x $5"],
+  // statements (elab-stmt.js)
+  [/^event '(.*)' is triggered by -> (.*): it is not assigned another event or null$/, "o evento '$1' é disparado por -> $2: não lhe é atribuído outro evento nem null"],
+  [/^'(.*)' is not an event: -> triggers a named event$/, "'$1' não é um evento: -> dispara um evento com nome"],
+  [/^'triggered' is a named event's: '(.*)' is not an event$/, "'triggered' é de um evento com nome: '$1' não é um evento"],
+  [/^'(.*)' is a variable: use ':='$/, "'$1' é uma variável: use ':='"],
+  [/^function assigns signal '(.*)'$/, "a função atribui um valor ao sinal '$1'"],
+  // declarations and types (elaborate.js)
+  [/^'(.*)': a static variable of a block or a subprogram is initialized once, before time 0: its initializer must be constant; declare it automatic to initialize it at each entry \(IEEE 1800-2017 6\.21\)$/,
+    "'$1': uma variável estática de um bloco ou de um subprograma é inicializada uma só vez, antes do instante 0: o seu valor inicial tem de ser constante; declare-a automatic para a inicializar em cada entrada (IEEE 1800-2017 6.21)"],
+  [/^package '(.*)' not found$/, "package '$1' não encontrado"],
+  [/^unknown type '(.*)'$/, "tipo '$1' desconhecido"],
+  [/^unconstrained type '(.*)' needs an index range$/, "o tipo sem limites '$1' precisa dos limites do índice"],
+  [/^'(.*)' has no range$/, "'$1' não tem limites"],
+  [/^cannot assign to '(.*)'$/, "não é possível atribuir um valor a '$1'"],
+  [/^'(.*)' redeclared$/, "'$1' declarado de novo"],
+  [/^width mismatch: target is (.*) bits, value is (.*) bits$/, 'larguras diferentes: o destino tem $1 bits, o valor tem $2 bits'],
+  // the simulation (interp*.js, simulator.js)
+  [/^process '(.*)' loops forever without waiting \(missing wait\/delay\?\)$/, "o processo '$1' repete-se para sempre sem esperar (falta um wait / atraso?)"],
+  [/^delta cycle limit \((.*)\) exceeded at (.*): combinational loop\?$/, 'limite de ciclos delta ($1) excedido em $2: ciclo combinatório?'],
+  [/^invalid assignment target (.+)$/, 'destino de atribuição $1 inválido'],
+  [/^value (.*) out of range (.*) to (.*)$/, 'valor $1 fora dos limites $2 a $3'],
+  [/^index (.*) out of range (\S+ (?:to|downto) \S+)$/, 'índice $1 fora dos limites $2'],
+  [/^cannot assign signal '(.*)' in a constant expression$/, "não é possível atribuir um valor ao sinal '$1' numa expressão constante"],
+  [/^writeline to '(.*)', a file opened for reading$/, "writeline para '$1', um ficheiro aberto para leitura"],
+  [/^readline from '(.*)', a file opened for writing$/, "readline de '$1', um ficheiro aberto para escrita"],
+  [/^readline: file '(.*)' not found in the project$/, "readline: ficheiro '$1' não encontrado no projeto"],
+  [/^readline: no line left in '(.*)' \(check endfile\)$/, "readline: não há mais linhas em '$1' (verifique com endfile)"],
+  [/^(\w+): no value of the variable's type at the start of the line "(.*)"$/, '$1: nenhum valor do tipo da variável no início da linha "$2"'],
+  [/^math_real function (.*) not supported$/, 'a função $1 do math_real não é suportada'],
+  [/^recursion too deep in function (.*) \(more than (\d+|\w+) nested calls\)$/, 'recursão demasiado profunda na função $1 (mais de $2 chamadas encaixadas)'],
+  [/^recursion too deep in function (.*)$/, 'recursão demasiado profunda na função $1'],
+  [/^cannot evaluate node '(.*)'$/, "não é possível avaliar o nó '$1'"],
+  [/^cannot execute '(.*)'$/, "não é possível executar '$1'"],
+  [/^operator (.*) on (arrays|strings|real values)$/, (m, o, w) => `operador ${o} sobre ${w === 'real values' ? 'valores reais' : w}`],
+  [/^unknown operator (.*)$/, 'operador $1 desconhecido'],
+  [/^division by zero \(operator (.*)\)$/, 'divisão por zero (operador $1)'],
+  [/^function (.*) ended without return$/, 'a função $1 terminou sem return'],
+  [/^function (.*) returned nothing$/, 'a função $1 não devolveu nenhum valor'],
+];
+
+const STRINGS = new Map([...Object.entries(HDL_PT), ...Object.entries(HDL_SV_PT)]);
+const PATTERNS = [...HDL_PT_PATTERNS, ...HDL_SV_PT_PATTERNS];
+
+/** The Portuguese of a diagnostic's English text; the text itself when it has none (a parser's error, a design's own message). */
+export function hdlText(text) {
+  const s = STRINGS.get(text);
+  if (s !== undefined) return s;
+  // (an error of a running process: where it is, after it)
+  const at = /^([\s\S]+) \(in ([^"]*\/[^"]*)\)$/.exec(text), said = at && hdlText(at[1]);
+  if (at && said !== at[1]) return `${said} (em ${at[2]})`;
+  // (a covergroup's new: why it failed, after it)
+  const cg = /^new of covergroup '(.*?)'\((.*?)\): ([\s\S]+)$/.exec(text);
+  if (cg) return `new do covergroup '${cg[1]}'(${cg[2]}): ${hdlText(cg[3])}`;
+  for (const [re, rep] of PATTERNS) if (re.test(text)) return text.replace(re, rep);
+  return text;
+}

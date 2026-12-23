@@ -3,7 +3,7 @@
 // Build's, #9463: web/js/bench-firmware-ui.js): each device's start,
 // its module or its program, its firmware, its result, the count. A compiler's messages stay as it wrote them. Loaded after
 // start-up, merged into the dictionary of i18n.js (lateDictionaries).
-import { t } from './i18n.js';   // (read only inside the patterns' functions: no cycle at load time)
+import { t, diagText } from './i18n.js';   // (read only inside the patterns' functions: no cycle at load time)
 
 const STATE = { 'up to date': 'atualizado', 'out of date': 'desatualizado', 'not built': 'não construído', given: 'dado',
   'nothing to build': 'nada para construir', 'not buildable': 'não se pode construir' };
@@ -164,7 +164,7 @@ export const BUILD_PT_PATTERNS = [
     (m, id, e) => `${id}: ${t(e)}`],
   [/^'(.*)' is not a node's id: a letter, then letters, digits and _$/, "'$1' não é um nome de dispositivo: uma letra, depois letras, algarismos e _"],
   [/^(\S+): only an FPGA node is implemented on a board$/, '$1: só uma FPGA é implementada numa placa'],
-  [/^the module '(.+)' does not elaborate: ([\s\S]+)$/, (m, mod, e) => `o módulo '${mod}' não elabora: ${e === 'it has errors' ? 'tem erros' : t(e)}`],
+  [/^the module '(.+)' does not elaborate: ([\s\S]+)$/, (m, mod, e) => `o módulo '${mod}' não elabora: ${e === 'it has errors' ? 'tem erros' : diagText(t(e))}`],
   // (a Zynq's register map and its module's ports: core/regmap.js, core/zynq-pl-top.js)
   [/^(\S+): not a register map(?: \((?:its format is not '(.+)'|(no version))\))?(?:: ([\s\S]+))?$/,
     (m, p, f, v, e) => `${p}: não é um mapa de registos${f ? ` (o seu formato não é '${f}')` : v ? ' (sem versão)' : ''}${e ? `: ${e}` : ''}`],

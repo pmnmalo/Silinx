@@ -13,7 +13,7 @@ import { naturalCompare } from '/core/hier-order.js';
 import { roleIn } from '/core/view-hdl.js';
 import { iseOnlyDevice, projectToolchain } from '/core/family-profile.js';
 import * as wiz from './wizards.js';
-import { designDiags, lintEnabled, sevWord } from './diaghelp.js';
+import { designDiags, drawnMessage, lintEnabled, sevWord } from './diaghelp.js';
 import { designSize, hdlCheck, svInVerilogFiles } from '/core/hdl-check.js';
 import { checkLive } from './hdl-check-client.js';
 import { S, flushDoc, openFile, openFpgaView, openImpact, openPinPlanner, openSummary,
@@ -419,7 +419,10 @@ async function checkSyntaxInner(mod, sim, id, hierarchy) {
 function checkedLines(R, diags, label, elaborated) {
   setDiagnostics(diags);
   const ne = diags.filter(d => d.severity === 'error').length, nw = diags.length - ne;
-  for (const d of diags) R.log(`${sevWord(d)}:${d.tool || 'HDLCompiler'} - ${d.drawn ? `"${d.file}"` : `"${d.file}" Line ${d.line}`}: ${d.message}`, d.severity === 'error' ? 'err' : 'warn', { diag: false, location: diagLocation(d) });
+  for (const d of diags) {
+    const line = message => `${sevWord(d)}:${d.tool || 'HDLCompiler'} - ${d.drawn ? `"${d.file}"` : `"${d.file}" Line ${d.line}`}: ${message}`;
+    R.log(line(d.message), d.severity === 'error' ? 'err' : 'warn', { diag: false, location: diagLocation(d), draw: d.message.includes('\n') ? null : () => line(drawnMessage(d)) });   // (in the interface's language, #9788)
+  }
   showProblems(diags);   // (the Errors tab, else the Warnings tab, in front: run again too, #2803)
   if (ne) R.log(`\nProcess "${label}" failed (${ne} error(s), ${nw} warning(s))`, 'err', { diag: false });
   else {

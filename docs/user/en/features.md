@@ -73,7 +73,8 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   VHDL-93, missing `use ieee.numeric_std.all`, unknown module, port map, a signal with several
   drivers (an error, as XST's *Multi-source*)…) keep their ISE-style
   message and get an *Explanation* and *How to fix* (English / Portuguese), expandable in the
-  Errors / Warnings tabs and in the editor tooltip. Check Syntax and the live editor also run
+  Errors / Warnings tabs and in the editor tooltip. With the interface in Portuguese, the elaboration's and the
+  simulator's errors are in Portuguese too, the English original in the same help (*Em inglês*). Check Syntax and the live editor also run
   design checks: latch inferred, incomplete sensitivity list, combinational loop,
   output never assigned, input / signal never used, clock used as data / logic used as clock,
   `=` / `<=` in the wrong Verilog always block, case without `others` / `default`, integer without

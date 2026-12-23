@@ -17,6 +17,8 @@ const KIND_PT = { 'a clock': 'um relógio', 'an LED': 'um LED', 'a switch or a b
 const kindPt = (k) => KIND_PT[k] ?? k;
 
 export const CONSOLE_PT = {
+  // (the help of an error drawn in Portuguese, #9788: web/js/diaghelp.js)
+  'In English': 'Em inglês',
   // (a Simulate run's triggers, #5497: web/js/bench-triggers-ui.js)
   'Triggers…': 'Disparos…', 'Triggers': 'Disparos', 'Add Trigger': 'Adicionar Disparo', 'Remove the trigger': 'Remover o disparo',
   'What stops the run: a pin\'s edge, a UART byte, an SPI or an I²C transfer': 'O que para a simulação: um flanco de um pino, um byte da UART, uma transferência SPI ou I²C',
