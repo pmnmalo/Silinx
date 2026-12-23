@@ -22,7 +22,7 @@ export async function saveBench(path, m, write, stale = () => false) {
   // (its model changed in its editor meanwhile, #7867: nothing moved nor written, 'stale', saved again; once its folders
   // are moved, written as it was, with them)
   if (stale()) return 'stale';
-  const back = await moveNodeFolders(renames);
+  const back = await moveNodeFolders(renames, m);
   // (the bench not written, a full disk or changed meanwhile: its folders their old names again, as it has them, #9369)
   let written;
   try { written = await write(); } catch (e) { await takenBack(back, e); throw e; }

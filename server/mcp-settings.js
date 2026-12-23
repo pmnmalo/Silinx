@@ -298,6 +298,7 @@ export const SETTINGS_TOOLS = [
       const move = changed ? folderForTarget(pj, { board: nextBoard, device: next }, await P.fileTree(name)) : null;
       if (move) {
         if (!move.empty) { await P.renameFile(name, move.from, move.to); await followLinks(name, move.from, move.to, P); }
+        else await (await import('../core/project-entries.js')).renameSettingsIn(P, name, [move]);   // (its Try it's model, #9826: with the folder else)
         const rename = move.empty ? renamedBenchPaths : renamedBenchDevice;
         const bench = (await P.fileTree(name)).includes('bench.circ.json') ? rename(await P.readFile(name, 'bench.circ.json'), move.from, move.to) : null;
         if (bench) await P.writeFile(name, 'bench.circ.json', bench);

@@ -12,6 +12,7 @@ import { filesState } from './state-files.js';
 import { systemOnBench } from '/core/project-devices.js';
 import { pageStore } from './page-store.js';
 import { allOrNothing } from '/core/take-back.js';
+import { renameSettingsIn } from '/core/project-entries.js';
 
 /** The single device's part `part` (its label its folder's) renamed `to`, its folder with it; the bench opened again on it. */
 export async function renameSingleDevice(part, to) {
@@ -32,6 +33,7 @@ export async function renameSingleDevice(part, to) {
   try {
     await allOrNothing(pageStore(), name, async (P) => {
       await P.writeFile(name, BENCH_PATH, JSON.stringify(m, null, 2));
+      await renameSettingsIn(P, name, [r], m);   // (what the project keeps by its name, #9826; before the folder's move, which reads the project again)
       if (folder) await moveFolder(r.from, r.to, { whole: true });
     });
     if (!folder) await (await import('./project.js')).reloadProject();

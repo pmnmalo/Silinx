@@ -22,6 +22,11 @@ uiTest('#6683 a board\'s node renamed in its Properties on the bench: its folder
   await makeProject(env, { name: 'BenchRename', template: 'uart-avr' });   // (its bench its System's, #6477)
   const tree = async () => (await env.server.api('GET', '/api/projects/BenchRename')).fileTree;
   for (const f of (await tree()).filter((x) => x.endsWith('.sys.json'))) await env.server.api('DELETE', `/api/projects/BenchRename/file?path=${encodeURIComponent(f)}`);
+  // (what its settings keep by its name, #9826: its tick, a trigger on its pin and one on its cable's wire)
+  const { fileTree: _t, ...pj0 } = await env.server.api('GET', '/api/projects/BenchRename');
+  const kept = (n) => ({ emulate: { nodes: [n], models: { fpga: 'postsynth' } }, simulate: { nodes: [n], triggers: [{ kind: 'edge', on: `${n}.D13`, edge: 'rising' }, { kind: 'uart', on: `serial_${n}` }] } });
+  await env.server.api('PUT', '/api/projects/BenchRename', { ...pj0, system: kept('uno') });
+  const settings = async (n) => { for (let i = 0; i < 150 && JSON.stringify((await env.server.api('GET', '/api/projects/BenchRename')).system) !== JSON.stringify(kept(n)); i++) await new Promise((r) => setTimeout(r, 100)); assert.deepEqual((await env.server.api('GET', '/api/projects/BenchRename')).system, kept(n)); };
   await page.setViewport(1440, 900);
   await page.openProject('BenchRename');
   await page.eval((f) => import('/js/drawings.js').then((m) => m.openCircuit(f)), BENCH_PATH);
@@ -66,16 +71,20 @@ uiTest('#6683 a board\'s node renamed in its Properties on the bench: its folder
   assert.equal((await uno()).firmware, 'avr/build/hello.hex');
   assert.deepEqual(await cable(), ['avr.Serial fpga.uart']);
   await onDisk('avr');
+  await settings('avr');
+  await page.waitFor(() => window.Silinx.project.system?.emulate?.nodes?.[0] === 'avr', [], { what: 'the page\'s project with it' });
   // Undo: uno again, its folder back when saved; Redo: avr
   await ed(() => window.Silinx.active.circuitEditor.undo());
   assert.equal((await uno()).label, 'uno');
   assert.equal((await uno()).firmware, 'uno/build/hello.hex');
   assert.deepEqual(await cable(), ['uno.Serial fpga.uart']);
   await onDisk('uno');
+  await settings('uno');
   await ed(() => window.Silinx.active.circuitEditor.redo());
   assert.equal((await uno()).label, 'avr');
   assert.equal(await ed(() => window.SilinxApp.saveAll()), true);
   const saved = await onDisk('avr');
+  await settings('avr');
   assert.equal(saved.parts.find((p) => p.id === 'M1').firmware, 'avr/build/hello.hex');
   assert.deepEqual(saved.cables.map((c) => [c.a, c.b].join(' ')), ['avr.Serial fpga.uart']);
   const files = await tree();

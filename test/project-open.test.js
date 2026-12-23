@@ -271,14 +271,16 @@ test('#7201 every example as a project of before: the local server, the browser 
 test('#7426 a device named lib: renamed lib_2 as it opens, its folder and links with it, warned', async () => {
   const bench = { format: 'silinx-circuit', version: 1, name: 'bench', parts: [{ id: 'F1', type: 'fpga-basys2', x: 0, y: 0, label: 'lib', module: 'top' }, { id: 'F2', type: 'fpga-nexys2', x: 80, y: 0, label: 'nexys2', module: 'top' }], wires: [] };
   const fsm = JSON.stringify({ format: 'silinx-fsm', generatedFile: 'lib/src/ctl.vhd' });
-  const pj = { ...asSystemProject({ ...newProjectJson('libdev'), files: [{ path: 'lib/src/top.vhd', lang: 'vhdl', role: 'design' }] }), profile: 'system' };
+  const pj = { ...asSystemProject({ ...newProjectJson('libdev'), files: [{ path: 'lib/src/top.vhd', lang: 'vhdl', role: 'design' }] }), profile: 'system', system: { emulate: { nodes: ['lib'], models: { lib: 'postsynth' } } } };
   const { io, log, files } = memIo('libdev', pj, { [BENCH_PATH]: JSON.stringify(bench), 'lib/src/top.vhd': '-- top\n', 'lib/src/ctl.fsm.json': fsm, 'lib/src/ctl.vhd': '-- ctl\n', 'nexys2/src/top.vhd': '-- top\n' });
   const r = await openMigration(io);
   assert.deepEqual(r, { migrated: [], removed: [], refused: null, moved: 'WARNING: the device lib renamed lib_2: lib is a reserved name of the project (its root\'s src, sim, lib, constraints, build, labs); its folder lib/ is lib_2/ now' });
-  assert.deepEqual(log.slice(0, 2), ['version', 'rename lib']);
+  assert.deepEqual(log.slice(0, 3), ['version', 'silinx.json', 'rename lib']);
   assert.deepEqual(Object.keys(files).filter((f) => /^lib/.test(f)).sort(), ['lib_2/src/ctl.fsm.json', 'lib_2/src/ctl.vhd', 'lib_2/src/top.vhd']);
   assert.equal(JSON.parse(files['lib_2/src/ctl.fsm.json']).generatedFile, 'lib_2/src/ctl.vhd');
   assert.deepEqual(JSON.parse(files[BENCH_PATH]).parts.map((p) => p.label), ['lib_2', 'nexys2']);
+  // (its tick and its model with it, #9826)
+  assert.deepEqual(io.saved.system, { emulate: { nodes: ['lib_2'], models: { lib_2: 'postsynth' } } });
   // (opened again: nothing of it)
   const again = memIo('libdev', pj, files);
   const r2 = await openMigration(again.io);

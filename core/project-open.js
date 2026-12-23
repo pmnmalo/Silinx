@@ -22,6 +22,7 @@ import { singleDeviceLayout, deviceFolderLine, EXERCISE_RE } from './device-fold
 import { migrateToBench } from './bench-migrate.js';
 import { VIEW_RE } from './view-hdl.js';
 import { reservedRenames } from './reserved-names.js';
+import { renameDeviceSettings } from './project-entries.js';
 import { newerProject, PROJECT_VERSION } from './doc-format.js';
 import { libraryPlan, libraryLines } from './library-migrate.js';
 import { benchFromProject, DEVICE_FIELDS, settingsPart, formatSix } from './device-settings.js';
@@ -108,6 +109,9 @@ async function reservedStep(io) {
   const r = reservedRenames(await io.read(BENCH_PATH).catch(() => ''), io.files, BENCH_PATH);
   if (!r?.renames.length) return r ? { migrated: [], removed: [], refused: null, moved: r.lines.join('\n') } : null;
   await io.keepVersion();
+  // (what the project keeps by their names, #9826)
+  const kept = renameDeviceSettings(io.project, r.renames, (JSON.parse(r.text).cables ?? []).map((c) => c.id));
+  if (kept !== io.project) await io.writeProject(kept, { kept: true });
   for (const { from, to } of r.renames) {
     if (io.files.some((f) => f.startsWith(`${from}/`))) await io.renameFile(from, to);
     // (a drawing's link to its HDL file of the folder: followed, as a renamed node's, server/bench-folders.js)

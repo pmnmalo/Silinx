@@ -73,6 +73,12 @@ export async function folderWithBoard(before, { whole = false } = {}) {
   const bench = had == null ? null : (move.empty ? renamedBenchPaths : renamedBenchDevice)(had, move.from, move.to);
   if (bench) await api.writeFile(name, 'bench.circ.json', bench);
   if (!move.empty && !await moveFolder(move.from, move.to, { whole })) { if (bench) await api.writeFile(name, 'bench.circ.json', had); return false; }
+  // (its Try it's model kept by its name, #9826: with its folder's move, else here)
+  if (move.empty) {
+    const { renameSettingsIn, renameDeviceSettings } = await import('/core/project-entries.js');
+    await renameSettingsIn((await import('./page-store.js')).pageStore(), name, [move]);   // (as it is on the disk)
+    Object.assign(S.project, renameDeviceSettings(S.project, [move]));
+  }
   appLog(folderMovedLine(move, !!S.project.board), 'info');
   return true;
 }

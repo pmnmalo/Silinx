@@ -47,7 +47,7 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
   in one of its packages, or an ATmega328P, an RP2040 or an MSP430G2553, which runs as its board's microcontroller (an
   Arduino Uno's, a Pico's, an MSP-EXP430G2ET's), named after its part. Each placed board is labelled with its device's name, said in the
   console (`uno: a device of the bench, its Arduino Uno (A1, labelled uno)`); change the label in its Properties to rename
-  the device, and its folder with it.
+  the device, and its folder with it (its choices in Try it Properties and in the Simulation Properties are kept).
   - An **ESP32** runs MicroPython, behavioural: its Python runs in a WebAssembly MicroPython with its `machine`'s Pin,
     UART, Timer, PWM, ADC, SPI and I2C (example **uart-fpga-esp32**); its program is a `.py` of its folder (which imports
     its folder's other `.py` modules, `lib/` too, and reads its data files, as on the board, #6098). `asyncio` runs too
