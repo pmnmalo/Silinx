@@ -116,16 +116,22 @@ export async function pullChecks(client, { owner, repo, branch, ref }) {
   }
 }
 
-/** What a submission did, as the console and the MCP server say it. */
+// who can read the pull request, in both texts below
+const readersText = p => (p.basePrivate ? `${p.base} is private: everyone who can read it can read its pull requests, the other students too, where they have access.`
+  : `${p.base} is public: anyone can read its pull requests, the other students too.`);
+
+/** What a submission did and who can read it, a line each, as the console and the MCP server say them. */
 export function submitText(r) {
   const where = `${r.head} (${r.branch}) to ${r.base} (${r.baseBranch})`;
-  if (r.done === 'created') return `Pull request #${r.pull.number} made, from ${where}: ${r.pull.url}`;
-  if (r.done === 'open') return `Pull request #${r.pull.number} is open already, and has every commit pushed: ${r.pull.url}`;
-  return `Silinx cannot make the pull request with this sign-in: make it on GitHub's page, from ${where}: ${r.page}`;
+  const did = r.done === 'created' ? `Pull request #${r.pull.number} made, from ${where}: ${r.pull.url}`
+    : r.done === 'open' ? `Pull request #${r.pull.number} is open already, and has every commit pushed: ${r.pull.url}`
+      : `Silinx cannot make the pull request with this sign-in: make it on GitHub's page, from ${where}: ${r.page}`;
+  return `${did}\n${readersText(r)}`;
 }
 /** The pull request of a project, as the MCP server says it (pullState's). */
 export function pullStateText(p) {
   const where = `${p.head} (${p.branch}) to ${p.base} (${p.baseBranch})`;
   return [p.open ? `${p.project}: pull request #${p.open.number} open, from ${where}: ${p.open.url}` : `${p.project}: no pull request open, from ${where}.`,
+    readersText(p),
     ...(p.missing ? [`Not ready to submit: ${p.missing.message}. ${p.missing.hint}`] : [])].join('\n');
 }

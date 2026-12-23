@@ -94,7 +94,7 @@ uiTest('#9241 the browser edition: a fork handed in as a pull request, once; its
   await page.fill('.dlg-overlay .git-pr-body', 'Group 3');
   await page.dialogButton('Submit');
   await page.waitNoDialog();
-  await page.waitConsole(/Pull request #1 made, from student\/lab1 \(main\) to teacher\/lab1 \(main\): https:\/\/github\.com\/teacher\/lab1\/pull\/1\nGitHub runs the exercise's visible tests on the pull request: Git ▸ GitHub Checks says their result\. Each push updates it\./);
+  await page.waitConsole(/Pull request #1 made, from student\/lab1 \(main\) to teacher\/lab1 \(main\): https:\/\/github\.com\/teacher\/lab1\/pull\/1\nteacher\/lab1 is public: anyone can read its pull requests, the other students too\.\nGitHub runs the exercise's visible tests on the pull request: Git ▸ GitHub Checks says their result\. Each push updates it\./);
   assert.deepEqual(gh.pulls('teacher/lab1').map((p) => [p.title, p.body, p.head.full, p.head.branch]), [['Lab 1', 'Group 3', 'student/lab1', 'main']]);
   // again: the one open said, no dialog
   await page.menu('File', 'Submit as Pull Request…');
@@ -154,7 +154,7 @@ uiTest('#9241 the server edition: the same dialog on the server\'s routes; cance
   await page.fill('.dlg-overlay .git-pr-title', 'Lab 1');
   await page.dialogButton('Submit');
   await page.waitNoDialog();
-  await page.waitConsole(/Pull request #4 made, from student\/fork1 \(main\) to teacher\/fork1 \(main\): https:\/\/github\.com\/teacher\/fork1\/pull\/4/);
+  await page.waitConsole(/Pull request #4 made, from student\/fork1 \(main\) to teacher\/fork1 \(main\): https:\/\/github\.com\/teacher\/fork1\/pull\/4\nteacher\/fork1 is private: everyone who can read it can read its pull requests, the other students too, where they have access\./);
   assert.deepEqual(await page.eval(() => window.__posts), [{ title: 'Lab 1', body: '' }]);
   await noWarnings(page);
 });
