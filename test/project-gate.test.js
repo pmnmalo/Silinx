@@ -3,7 +3,7 @@
 // choose or leave a project, or change the view, never held.
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { changing, closeGate, commandsEnded, gateHooks, projectLeft, projectsLeft, throughGate } from '../web/js/project-gate.js';
+import { changing, closeGate, commandsEnded, gateHooks, loadedFor, projectLeft, projectsLeft, throughGate } from '../web/js/project-gate.js';
 
 let project, said, ran;
 const run = (name) => throughGate(name, () => { ran.push(`${name} in ${project}`); return name; });
@@ -148,4 +148,45 @@ test('#9938 what is waited for is told once when it is not over soon; nothing fo
   quick.end(); await q;
   await new Promise((ok) => setTimeout(ok, 15));
   assert.deepEqual(told, ['Remove']);
+});
+
+// (#10173: Check Bench's module still loading, another project opened: it checked that one, its files not read)
+test('#10173 a command whose module is loaded first: run in its project; not on one opened, or opening, meanwhile, and said', async () => {
+  const loading = () => { let done; const module = new Promise((r) => { done = () => r({ check: (f) => { ran.push(`${f} in ${project}`); return f; } }); }); return { module, done }; };
+  const check = (l) => loadedFor('Check Bench', l.module, (m) => m.check('bench'));
+  let l = loading(), r = check(l);
+  assert.deepEqual(ran, [], 'its module first');
+  l.done();
+  assert.equal(await r, 'bench');
+  assert.deepEqual([ran, said], [['bench in A'], []]);
+  // B is the open project before the module is there, its files not read yet
+  l = loading(); r = check(l);
+  let open = closeGate();
+  project = 'B'; l.done();
+  assert.equal(await r, 'refused');
+  assert.deepEqual([ran, said], [['bench in A'], ['Check Bench']]);
+  open();
+  // the module there first, C opened after it: held, then not done
+  l = loading(); r = check(l); open = closeGate(); l.done();
+  await tick();
+  assert.deepEqual(ran, ['bench in A'], 'held');
+  project = 'C'; open();
+  assert.equal(await r, 'refused');
+  assert.deepEqual([ran, said], [['bench in A'], ['Check Bench', 'Check Bench']]);
+  // a module that cannot be loaded: its error
+  await assert.rejects(loadedFor('Check Bench', Promise.reject(new Error('offline')), () => ran.push('no')), /^Error: offline$/);
+  assert.deepEqual(ran, ['bench in A']);
+});
+
+// (#10173, #9938: from a menu the command is one the project left waits for, the gate closed after it only)
+test('#10173 a command whose module is loaded first, chosen from a menu: the opening waits for it, and it for no opening', async () => {
+  const h = historyOf('Check Bench');
+  let done;
+  const module = new Promise((r) => { done = () => r({ check: () => ran.push(`check in ${project}`) }); });
+  const r = loadedFor('Check Bench', module, (m) => m.check()).then(() => h.end());
+  const opening = commandsEnded(h).then((name) => { assert.equal(name, null); const open = closeGate(); project = 'B'; open(); });
+  await tick();
+  assert.equal(project, 'A');
+  done(); await r; await opening;
+  assert.deepEqual([ran, said, project], [['check in A'], [], 'B']);
 });

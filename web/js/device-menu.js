@@ -15,6 +15,7 @@ import { projectBenchModel } from '/core/project-bench-model.js';
 import { designState } from './state-design.js';
 import { deviceTryItem, deviceTryPropsItem } from './device-try.js';
 import { filesState } from './state-files.js';
+import { loadedFor } from './project-gate.js';
 
 // the open project's one node when it is no multi-device System (an FPGA's, a design project's), or null
 const implicitNode = () => {
@@ -28,7 +29,7 @@ const wizard = (f, o) => () => import('./wizards.js').then(w => w[f](o));
 
 /** Check Design: the top module's Check Syntax (disabled with no top); `system` a multi-device project's: Check Bench. */
 export function checkItem({ system = null } = {}) {
-  if (system) return { label: 'Check Bench', action: async () => (await import('./bench-open.js')).checkBench(system) };
+  if (system) return { label: 'Check Bench', action: () => loadedFor('Check Bench', import('./bench-open.js'), m => m.checkBench(system)) };
   return { label: 'Check Design', disabled: !S.project?.top, action: () => S.project?.top && import('./processes.js').then(p => p.checkSyntax(S.project.top)) };
 }
 
