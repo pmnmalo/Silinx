@@ -1,0 +1,136 @@
+// Simulate Bench's view (web/js/bench-sim-view.js) with a run in memory and the DOM's stand-in, no browser (#10201): run
+// again in the same document, the time of the run before gone at once; a Run clicked before the bench is ready, or while a
+// stopped processor is resumed, one run, the longer of the two; Restart or Pause meanwhile, none; the exact lines.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
+import { El, installDom } from './dom-stub.mjs';
+
+registerHooks({ resolve: (s, c, next) => next(/^\/(core|packages)\//.test(s) ? new URL(`..${s}`, import.meta.url).href : s, c) });
+installDom();
+Object.assign(document, { hidden: false, addEventListener() {}, removeEventListener() {}, querySelector: () => null, querySelectorAll: () => [], body: new El('body'), documentElement: new El('html') });
+globalThis.addEventListener ??= () => {};
+globalThis.removeEventListener ??= () => {};
+globalThis.requestAnimationFrame ??= (f) => setTimeout(f, 0);
+globalThis.cancelAnimationFrame ??= clearTimeout;
+const { mountSystemSim } = await import('../web/js/bench-sim-view.js');
+
+const MS = 1e9;
+const tick = () => new Promise((r) => setTimeout(r, 0));
+// a document (its status line, its console) whose views are mounted one after another; `stops`: a run's stops, by its time
+function doc({ stops = {} } = {}) {
+  const d = { said: [], status: { text: null, set(f) { this.text = f.join(' '); } }, asked: [], resumed: 0, ready: [], error: null };
+  d.mount = () => mountSystemSim(new El('div'), {
+    system: () => ({ name: 'b', nodes: [] }), status: d.status, ms: () => 100, onMessage: (t) => d.said.push(t),
+    // (compiled when the test says so: d.compiled())
+    prepare: () => new Promise((ok) => { d.ready.push(ok); }),
+  });
+  d.compiled = async () => {
+    d.ready.shift()(d.error ? { error: d.error } : { nodes: ['uno'], wires: [], terminals: [], hold() {}, close() {},
+      async resume() { d.resumed++; await tick(); return { error: null }; },
+      async run(until) { d.asked.push(until / MS); await tick(); const stop = stops[until / MS]; delete stops[until / MS]; return { report: { now: until, terminals: {}, traffic: [], errors: [], warnings: [], lines: [] }, finished: false, stopped: stop ?? null }; } });
+    await tick();
+  };
+  return d;
+}
+// (the slices of a run from `from` to `to`, in ms)
+const slices = (from, to) => Array.from({ length: (to - from) / 5 }, (_, k) => from + 5 * (k + 1));
+const READY = ['Simulate Bench: compiling…', 'Simulate Bench: uno ready, 0 wire(s).'];
+
+test('#10201 simulated again in the same document: the time of the run before gone as its view takes the place', async () => {
+  const d = doc(), first = d.mount(), run = first.runFor(100 * MS);
+  await d.compiled();
+  await run;
+  assert.equal(d.status.text, 't = 100 ms');
+  first.destroy();
+  d.mount();
+  assert.equal(d.status.text, '');
+});
+
+test('#10201 Run 100 ms clicked before the bench is ready: one run, its slices asked once, one end said; clicked after, 100 ms more', async () => {
+  const d = doc(), v = d.mount(), click = v.runFor(100 * MS), own = v.runFor(100 * MS);
+  await d.compiled();
+  await Promise.all([click, own]);
+  assert.deepEqual(d.asked, [0, ...slices(0, 100)]);
+  assert.deepEqual(d.said, [...READY, 'Simulate Bench: paused at 100 ms.']);
+  await v.runFor(100 * MS);
+  assert.deepEqual([d.status.text, d.asked.length, v.state().running], ['t = 200 ms', 41, false]);
+});
+
+test('#10201 two lengths asked before the bench is ready: the longer one, either first', async () => {
+  for (const [a, b] of [[20, 50], [50, 20]]) {
+    const d = doc(), v = d.mount(), runs = [v.runFor(a * MS), v.runFor(b * MS)];
+    await d.compiled();
+    await Promise.all(runs);
+    assert.deepEqual([d.asked, d.status.text], [[0, ...slices(0, 50)], 't = 50 ms']);
+  }
+});
+
+test('#10201 a processor stopped, Run clicked twice: resumed once, one run', async () => {
+  const d = doc({ stops: { 10: { node: 'uno', file: 'uno/a.ino', line: 3 } } }), v = d.mount(), run = v.runFor(20 * MS);
+  await d.compiled();
+  await run;
+  assert.deepEqual([d.asked, v.state().stopped?.line], [[0, 5, 10], 3]);
+  await Promise.all([v.runFor(20 * MS), v.runFor(20 * MS)]);
+  assert.deepEqual([d.resumed, d.asked, v.state().stopped], [1, [0, ...slices(0, 30)], null]);
+});
+
+test('#10201 a bench that does not compile, then one that does: the error said once, a Run after it runs; Restart while it is made ready too', async () => {
+  const d = doc(), v = d.mount();
+  d.error = 'no module \'x\'';
+  const runs = [v.runFor(10 * MS), v.runFor(10 * MS)];
+  await d.compiled();
+  await Promise.all(runs);
+  assert.deepEqual(d.said, ['Simulate Bench: compiling…', 'ERROR: Simulate Bench: no module \'x\'']);
+  assert.equal(v.state(), null);
+  d.error = null; d.said.length = 0;
+  const again = v.runFor(10 * MS);
+  const restarted = v.restart();
+  await d.compiled();
+  await Promise.all([again, restarted]);
+  await v.runFor(10 * MS);
+  assert.deepEqual([d.said, d.asked], [[...READY, 'Simulate Bench: paused at 10 ms.'], [0, 5, 10]]);
+});
+
+test('#10201 Restart clicked while the bench is made ready: at its time 0, not run by itself; Run after it runs, once', async () => {
+  const d = doc(), v = d.mount(), own = v.runFor(100 * MS), restarted = v.restart();
+  await d.compiled();
+  await Promise.all([own, restarted]);
+  assert.deepEqual([d.asked, d.status.text, v.state().running], [[0], 't = 0 ms', false]);
+  await v.runFor(20 * MS);
+  assert.deepEqual([d.asked, d.said], [[0, ...slices(0, 20)], [...READY, 'Simulate Bench: paused at 20 ms.']]);
+  // (Run clicked right after Restart, the bench still not ready: that run alone)
+  const e = doc(), w = e.mount(), first = w.runFor(100 * MS), again = w.restart(), click = w.runFor(20 * MS);
+  await e.compiled();
+  await Promise.all([first, again, click]);
+  assert.deepEqual([e.asked, e.said], [[0, ...slices(0, 20)], [...READY, 'Simulate Bench: paused at 20 ms.']]);
+});
+
+test('#10201 Pause while the bench is made ready: not run; Run after it runs, once', async () => {
+  const d = doc(), v = d.mount(), own = v.runFor(100 * MS);
+  v.pause();
+  await d.compiled();
+  await own;
+  assert.deepEqual([d.asked, v.state().running], [[0], false]);
+  await v.runFor(20 * MS);
+  assert.deepEqual([d.asked, d.said], [[0, ...slices(0, 20)], [...READY, 'Simulate Bench: paused at 20 ms.']]);
+});
+
+test('#10201 Pause, then Restart, while a stopped processor is resumed: not run; Run after each runs, once', async () => {
+  const stop = () => ({ 10: { node: 'uno', file: 'uno/a.ino', line: 3 } });
+  for (const what of ['pause', 'restart']) {
+    const d = doc({ stops: stop() }), v = d.mount(), run = v.runFor(20 * MS);
+    await d.compiled();
+    await run;
+    const on = v.runFor(20 * MS);
+    await null;   // (its processor's resume asked)
+    const done = v[what]();
+    if (what === 'restart') await d.compiled();
+    await Promise.all([on, done]);
+    await tick();
+    assert.deepEqual([what, d.resumed, v.state().running, v.state().stopped], [what, 1, false, null]);
+    const from = what === 'pause' ? 10 : 0, asked = d.asked.length;
+    await v.runFor(10 * MS);
+    assert.deepEqual([what, d.asked.slice(asked), d.resumed], [what, slices(from, from + 10), 1]);
+  }
+});

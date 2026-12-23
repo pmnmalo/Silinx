@@ -55,6 +55,7 @@ export function mountSystemSim(host, opts) {
   // (its time: a document's status line, #5581's Simulate Bench, else its bar's)
   const setTime = t => { if (opts.status) opts.status.set(t ? [t] : []); else timeEl.textContent = t; };
   if (opts.status) timeEl.hidden = true;
+  setTime('');   // (its document's run before this one: its time gone at once, not once this one starts, #10201)
   const terms = h('div', { class: 'sys-terms' });
   const wires = h('div', { class: 'sys-wires' });
   const regs = h('div', { class: 'sys-regs' });   // (each processor's registers when the run stops, #6558)
@@ -128,19 +129,36 @@ export function mountSystemSim(host, opts) {
     t.kind === 'uart' ? h('div', { class: 'sys-wire-text' }, bytesText(t.bytes.slice(-SHOWN))) : null,
     t.kind === 'uart' ? h('div', { class: 'sys-wire-bytes' }, ...t.bytes.slice(-SHOWN).map(b => h('span', { class: `sys-byte${b.error ? ' err' : ''}`, title: `${usText(b.t)}${b.error ? `: a ${b.error} error` : ''}` }, byteText(b.byte)))) : null);
 
-  /** Run for `ps` from now (Infinity: until Pause), in slices. */
-  async function runFor(ps, { mode = 'continue', line = null } = {}) {
-    if (timer || !(await prepare())) return;
+  // the run about to go on: the bench made ready, a stopped processor resumed; false: it does not (`off()`: Pause or
+  // Restart clicked meanwhile)
+  async function start({ mode, line }, off) {
+    const run = await prepare();
+    if (!run || off()) return false;
     // (on from a stop, or a step of it, #6565, #6609; a line with no instruction to run to: said, still stopped)
     if (stopped) {
-      const r = await ready.resume({ mode, line });
-      if (r?.error) { say(`ERROR: ${NAME()}: Run to Cursor: ${r.error}`, 'error'); return; }
+      const r = await run.resume({ mode, line });
+      if (ready !== run) return false;
+      if (r?.error) { say(`ERROR: ${NAME()}: Run to Cursor: ${r.error}`, 'error'); return false; }
       stopped = null; showSteps(false); dbg.replaceChildren(); opts.onStop?.(null);
+      if (off()) return false;
     }
-    target = report.now + ps;
+    timer = true;
+    return true;
+  }
+  let starting = null, asked = 0;   // (a run about to go on, until it does; how long it is asked for)
+  /** Run for `ps` from now (Infinity: until Pause), in slices. Asked again before it goes on (a click while the bench is
+   *  made ready): one run, the longer of the two; Pause or Restart before it goes on: it does not (#10201). */
+  async function runFor(ps, { mode = 'continue', line = null } = {}) {
+    if (timer) return;
+    if (starting) { asked = Math.max(asked, ps); return; }
+    asked = ps;
+    const mine = starting = {};
+    let on = false;
+    try { on = await start({ mode, line }, () => starting !== mine); } finally { if (starting === mine) starting = null; }
+    if (!on) return;
+    target = report.now + asked;
     runBtn.textContent = '⏸ Pause';
     const run = ready;
-    timer = true;
     while (timer && !destroyed && ready === run) {
       // (not seen, its When hidden Pause: held, on from where it was when seen again)
       if (seen.held()) { run.hold?.(); await new Promise(r => { wake = r; }); continue; }
@@ -192,7 +210,7 @@ export function mountSystemSim(host, opts) {
   // the stopped processor's call stack and memory, or its variables (#6609, #6619); each processor's registers (#6558)
   const showDebug = d => dbg.replaceChildren(...debugSections(d));
   const showRegisters = rep => regs.replaceChildren(...registerSections(rep));
-  function pause() { if (timer) timer = null; wake?.(); wake = null; }
+  function pause() { timer = starting = null; wake?.(); wake = null; }
   async function restart() { pause(); ready?.close(); ready = null; report = null; terms.replaceChildren(); wires.replaceChildren(); wireEls.clear(); regs.replaceChildren(); dbg.replaceChildren(); if (stopped) opts.onStop?.(null); stopped = null; showSteps(false); setTime(''); runBtn.textContent = '▶ Run'; await prepare(); }
 
   return {
