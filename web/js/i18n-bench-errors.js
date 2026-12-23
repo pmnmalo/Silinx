@@ -103,6 +103,9 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
     '$1: $2 $3 é o $5 de $4, um porto inout: ainda não junta ao circuito (uma entrada ou uma saída)'],
   [/^([A-Za-z]\w*): (\S+) (\S+) \(([A-Za-z]\w*)'s, 5 V\) and (\S+) (\S+) \(([A-Za-z]\w*)'s (\S+), pin (\S+), a ([\d.]+) V input\) are on one net: a level shifter or a divider on the real boards$/,
     "$1: $2 $3 (de $4, 5 V) e $5 $6 (porto $8 de $7, pino $9, uma entrada de $10 V) estão numa só rede: um conversor de nível ou um divisor nas placas reais"],
+  // (a 5 V output on an input of less, #9910: its level, its board or the FPGA, an FPGA's pin and its I/O standard)
+  [/^(\S+): ([A-Za-z]\w*)'s (\S+)(?: \(pin (\S+)\))?, a 5 V output, drives ([A-Za-z]\w*)'s (\S+)(?: \(pin (\S+)\))?, a ([\d.]+) V input of the (.+?)(?: \((.+)\))?: a level shifter or a divider on the real boards$/,
+    (m, l, n, p, loc, n2, p2, loc2, v, b, std) => `${l}: ${p} de ${n}${loc ? ` (pino ${loc})` : ''}, uma saída de 5 V, conduz ${p2} de ${n2}${loc2 ? ` (pino ${loc2})` : ''}, uma entrada de ${v} V da ${b}${std ? ` (${std})` : ''}: um conversor de nível ou um divisor nas placas reais`],
   // its edits (core/bench-edit.js: the System editor's, edit_system's)
   [/^no node kind '(.+)': (.+)$/, "nenhum tipo de nó '$1': $2"],
   [/^no microcontroller board '(.+)': (.+)$/, "nenhuma placa de microcontrolador '$1': $2"],
