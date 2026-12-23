@@ -61,19 +61,19 @@ async function deviceTexts(P, name, folder) {
 const hdlOf = (texts) => Object.entries(texts).filter(([f]) => !/\.json$/i.test(f)).map(([path, text]) => ({ path, lang: /\.s?v$/i.test(path) ? 'verilog' : 'vhdl', text }));
 
 // a multi-device project's device's top for its new board (#9804), as a single device's (Design Properties', #3710): the
-// board's clock and its parts' levels the defaults of its generics; gates-fpga's drawing, which has none, its switches'
-// inverter (#9753); its folder's files, said
+// board's clock and its parts' levels the defaults of its generics; gates-fpga's drawing, which has none, the inverters of
+// its switches and its LEDs (#9753); its folder's files, said
 async function nodeLevels(P, name, folder, top, from, board, H) {
   const texts = await deviceTexts(P, name, folder), sources = hdlOf(texts), g = topForBoard(sources, top, board);
   H.say(...handWrittenLines(sources, top, from, board));
   if (g) { await P.writeFile(name, g.path, g.text); H.say(topForBoardText(g, board.name)); }
   if (!Object.keys(texts).some((f) => /(^|\/)gates\.sch\.json$/i.test(f))) return;
-  const { gatesForBoard, gatesForBoardText } = await import('./example-levels.js');
+  const { gatesForBoard, gatesForBoardLines } = await import('./example-levels.js');
   const s = await gatesForBoard(await P.readProject(name), texts, board);
   if (!s) return;
   for (const [f, text] of Object.entries(s.files)) await P.writeFile(name, f, text);
   if (s.stimuli) await P.updateProject(name, (x) => ({ ...x, stimuli: s.stimuli }));
-  H.say(gatesForBoardText(s, board.name));
+  H.say(...gatesForBoardLines(s, board.name));
 }
 
 /** A multi-device project's FPGA device's part `p` (on the bench `m`) changed as `r` (changedBenchPart's): { device (its

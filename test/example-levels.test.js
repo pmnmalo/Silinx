@@ -1,6 +1,6 @@
-// gates-fpga on a board whose switches read '0' when on (#9753, core/example-levels.js, server/example-levels.js): its
-// drawing with an inverter after the port sw on the Mimas V2, the Elbert V2 and the Certus-NX Versa only, in VHDL and in
-// Verilog; the board emulated, its LEDs lit for the primes with each number set on its switches; its own test bench
+// gates-fpga on a board whose switches read '0' when on, or whose LEDs light at '0' (#9753, core/example-levels.js,
+// server/example-levels.js): its drawing with an inverter after the port sw on the Mimas V2, the Elbert V2 and the Certus-NX
+// Versa only, and with one before the port led on the OrangeCrab + VGA only, in VHDL and in Verilog; the board emulated, its LEDs lit for the primes with each number set on its switches; its own test bench
 // passing, its Try it stimuli inverted; the board changed to and from such a one (change_device, set_design_properties),
 // the example's files back byte for byte; the browser edition's project the server's; the user's own drawing left alone.
 import { test, before, after } from 'node:test';
@@ -35,32 +35,48 @@ const read = (f) => fs.readFileSync(path.join(DIR, f), 'utf8');
 const FILES = { 'src/gates.sch.json': read('src/gates.sch.json'), 'src/gates.vhd': read('src/gates.vhd'), 'sim/tb_gates.vhd': read('sim/tb_gates.vhd') };
 const PROJECT = JSON.parse(read('silinx.json')), DRAWING = JSON.parse(FILES['src/gates.sch.json']);
 const LOW = ['mimas-v2', 'elbert-v2', 'certus-nx-versa', 'certus-nx-versa-vga'];
+const LEDS_LOW = ['orangecrab-vga'];
+const SWITCHES = { sw: true, led: false }, LEDS = { sw: false, led: true }, NONE = { sw: false, led: false };
 const PRIMES = [2, 3, 5, 7, 11, 13];
 const SW = PROJECT.stimuli.gates.inputs.sw, FLIPPED = [...SW].reverse();   // (0..15 inverted: 15..0)
 
-test('#9753 the inverter on the Mimas V2, the Elbert V2 and the Certus-NX Versa only, of all the boards', async () => {
-  const changed = [];
-  for (const b of BOARDS) if (await gatesForBoard(PROJECT, FILES, resolveBoard(b.id))) changed.push(b.id);
-  assert.deepEqual(changed, LOW);
+test('#9753 the switches\' inverter on the Mimas V2, the Elbert V2 and the Certus-NX Versa only, the LEDs\' on the OrangeCrab + VGA only, of all the boards', async () => {
+  const sw = [], led = [];
+  for (const b of BOARDS) {
+    const r = await gatesForBoard(PROJECT, FILES, resolveBoard(b.id));
+    if (r?.changed.sw) sw.push(b.id);
+    if (r?.changed.led) led.push(b.id);
+  }
+  assert.deepEqual(sw, LOW);
+  assert.deepEqual(led, LEDS_LOW);
   assert.equal(await gatesForBoard(PROJECT, FILES, null), null);
 });
 
 test('#9753 the drawing: the inverter in the example\'s own layout, nothing over it, no diagnostic; the nets as before, on its output', () => {
-  const m = gatesDrawing(DRAWING, true), inv = m.symbols.at(-1), box = symbolBox(inv, {});
-  assert.deepEqual([inv.name, inv.type, inv.params.width, m.ports[0].x < box.x], ['inv_sw', 'inv', 4, true]);
   const over = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
-  for (const [name, b] of [...m.symbols.slice(0, -1).map((s) => [s.name, symbolBox(s, {})]), ...m.ports.map((p) => [p.name, portBox(p)])]) assert.ok(!over(box, b), name);
-  assert.ok(m.ports.every((p) => portBox(p).x >= 0));
-  assert.deepEqual(netlist(normalizeDoc(m)).diagnostics ?? [], []);
-  // (the rest where it was: the symbols, and every wire but the port's)
-  assert.deepEqual(m.symbols.slice(0, -1), DRAWING.symbols);
-  assert.deepEqual(m.wires.slice(1, -1), DRAWING.wires.slice(1));
-  assert.equal(gatesDrawing(m, true), null);
-  assert.deepEqual(gatesDrawing(m, false), DRAWING);
-  assert.equal(gatesDrawing(DRAWING, false), null);
+  for (const [levels, k, name, width] of [[SWITCHES, 'sw', 'inv_sw', 4], [LEDS, 'led', 'inv_led', 2]]) {
+    const { model: m, changed } = gatesDrawing(DRAWING, levels), inv = m.symbols.at(-1), box = symbolBox(inv, {}), port = m.ports.find((p) => p.name === k);
+    assert.deepEqual(changed, { [k]: true });
+    assert.deepEqual([inv.name, inv.type, inv.params.width, k === 'sw' ? port.x < box.x : port.x > box.x + box.w], [name, 'inv', width, true]);
+    for (const [n, b] of [...m.symbols.slice(0, -1).map((s) => [s.name, symbolBox(s, {})]), ...m.ports.map((p) => [p.name, portBox(p)])]) assert.ok(!over(box, b), n);
+    assert.ok(m.ports.every((p) => portBox(p).x >= 0));
+    assert.deepEqual(netlist(normalizeDoc(m)).diagnostics ?? [], []);
+    // (the rest where it was: the symbols, and every wire but the port's)
+    assert.deepEqual(m.symbols.slice(0, -1), DRAWING.symbols);
+    assert.equal(m.wires.slice(0, -1).filter((w, i) => JSON.stringify(w) !== JSON.stringify(DRAWING.wires[i])).length, k === 'sw' ? 1 : 0);
+    assert.equal(gatesDrawing(m, levels), null);
+    assert.deepEqual(gatesDrawing(m, NONE), { model: DRAWING, changed: { [k]: false } });
+  }
+  assert.equal(gatesDrawing(DRAWING, NONE), null);
+  // (both, and one of them taken away: each on its own)
+  const both = gatesDrawing(DRAWING, { sw: true, led: true });
+  assert.deepEqual(both.changed, { sw: true, led: true });
+  assert.deepEqual(netlist(normalizeDoc(both.model)).diagnostics ?? [], []);
+  assert.deepEqual(gatesDrawing(both.model, LEDS).changed, { sw: false });
+  assert.deepEqual(gatesDrawing(both.model, NONE).model, DRAWING);
 });
 
-test('#9753 on the board, in VHDL and in Verilog: the LEDs lit for the primes with each number set on the switches; without the inverter, not', async () => {
+test('#9753 on the board, in VHDL and in Verilog: the LEDs lit for the primes with each number set on the switches; without the switches\' inverter, not', async () => {
   for (const lang of ['vhdl', 'verilog']) {
     for (const board of LOW.slice(0, 3)) {
       const { text, device } = exampleUcf('gates-fpga', { board });
@@ -76,9 +92,31 @@ test('#9753 on the board, in VHDL and in Verilog: the LEDs lit for the primes wi
         }
         return on;
       };
-      assert.deepEqual(await lit(gatesDrawing(DRAWING, true)), [PRIMES, PRIMES], `${board} ${lang}`);
+      assert.deepEqual(await lit(gatesDrawing(DRAWING, SWITCHES).model), [PRIMES, PRIMES], `${board} ${lang}`);
       assert.notDeepEqual(await lit(DRAWING), [PRIMES, PRIMES], `${board} ${lang}: the fault of before`);
     }
+  }
+});
+
+test('#9753 the LEDs\' inverter: led \'0\' for the primes and \'1\' for the others, in VHDL and in Verilog; without it, the other way round', async () => {
+  for (const lang of ['vhdl', 'verilog']) {
+    const { text, device } = exampleUcf('gates-fpga', { board: 'orangecrab-vga' });
+    const low = async (drawing) => {
+      const r = viewHdl('src/gates.sch.json', JSON.stringify({ ...drawing, lang, generatedFile: undefined }));
+      assert.deepEqual(r.errors, []);
+      const b = await engines({ sources: [{ path: r.path, name: r.path, lang: r.lang, role: 'design', text: r.text }], top: 'gates', assignments: readPins(device, text).assignments, board: boardOf('orangecrab-vga') });
+      const at0 = [];
+      for (let n = 0; n < 16; n++) {
+        b.force('sw', BigInt(n));
+        b.window(4);
+        const { v, x } = b.design.top.ports.find((p) => p.name === 'led').sig.val;
+        assert.equal(x, 0n);
+        if (v === 0n) at0.push(n); else assert.equal(v, 3n, `${lang} ${n}`);
+      }
+      return at0;
+    };
+    assert.deepEqual(await low(gatesDrawing(DRAWING, LEDS).model), PRIMES, lang);
+    assert.deepEqual(await low(DRAWING), [...Array(16).keys()].filter((n) => !PRIMES.includes(n)), `${lang}: the fault of before`);
   }
 });
 
@@ -100,6 +138,30 @@ test('#9753 New Project: on the Mimas V2 in VHDL and in Verilog, its test bench 
   await ok('new_project_from_example', { name: 'b2', example: 'gates-fpga' });
   assert.equal(await P.readFile('b2', 'basys2/sim/tb_gates.vhd'), FILES['sim/tb_gates.vhd']);
   assert.ok(!(await P.readFile('b2', 'basys2/src/gates.sch.json')).includes('inv_sw'));
+});
+
+test('#9753 the OrangeCrab + VGA: New Project in VHDL and in Verilog, its test bench passes, the LEDs expected inverted; its board changed to the Mimas V2 and the Basys2', async () => {
+  const EXPECTED = PROJECT.stimuli.gates.expected.led, OFF = EXPECTED.map((v) => (v === '00' ? '11' : '00'));
+  for (const language of ['vhdl-2008', 'verilog']) {
+    const name = `o_${language.replace(/\W/g, '')}`;
+    await ok('new_project_from_example', { name, example: 'gates-fpga', board: 'orangecrab-vga', language });
+    const hdl = await P.readFile(name, `orangecrab_vga/src/gates.${language === 'verilog' ? 'v' : 'vhd'}`);
+    assert.match(hdl, language === 'verilog' ? /assign led = ~led_on;/ : /led <= not led_on;/);
+    const st = (await P.readProject(name)).stimuli.gates;
+    assert.deepEqual([st.inputs.sw, st.expected.led], [SW, OFF]);
+    const s = await ok('simulate', { project: name, time_ns: 200, signals: [] });
+    assert.match(s.text, /Simulation finished OK/);
+    assert.doesNotMatch(s.text, /ERROR|WARNING/);
+  }
+  const lines = (r) => r.text.split('\n').filter((l) => /inverter/.test(l));
+  const to = await ok('change_device', { project: 'o_vhdl2008', board: 'mimas-v2' });
+  assert.deepEqual(lines(to), ["mimas_v2/src/gates.sch.json: an inverter, inv_sw, after the switches, which read '0' when on on the Numato Mimas V2; its test bench and its stimuli inverted with it.",
+    "mimas_v2/src/gates.sch.json: its inverter inv_led taken away, the Numato Mimas V2's LEDs light at '1'; its test bench and its stimuli as the example's."]);
+  assert.equal(await P.readFile('o_vhdl2008', 'mimas_v2/sim/tb_gates.vhd'), await P.readFile('m_vhdl2008', 'mimas_v2/sim/tb_gates.vhd'));
+  assert.match((await ok('simulate', { project: 'o_vhdl2008', time_ns: 200, signals: [] })).text, /Simulation finished OK/);
+  await ok('change_device', { project: 'o_vhdl2008', board: 'basys2' });
+  assert.equal(await P.readFile('o_vhdl2008', 'basys2/sim/tb_gates.vhd'), FILES['sim/tb_gates.vhd']);
+  assert.deepEqual((await P.readProject('o_vhdl2008')).stimuli, PROJECT.stimuli);
 });
 
 test('#9753 change_device and set_design_properties: the inverter drawn on a board of switches active low, taken away on another, kept between two; said', async () => {
@@ -139,21 +201,28 @@ test('#9753 the browser edition\'s New Project and the tests\' project the serve
   // (left alone)
   const moved = structuredClone(DRAWING);
   moved.ports[0].y += 10;
-  assert.equal(gatesDrawing(moved, true), null);
-  assert.equal(gatesDrawing({ ...DRAWING, description: 'mine' }, true), null);
-  assert.equal(gatesDrawing({}, true), null);
+  assert.equal(gatesDrawing(moved, SWITCHES), null);
+  assert.deepEqual(gatesDrawing(moved, { sw: true, led: true }).changed, { led: true });
+  assert.equal(gatesDrawing({ ...DRAWING, description: 'mine' }, SWITCHES), null);
+  assert.equal(gatesDrawing({}, SWITCHES), null);
   assert.equal(await gatesForBoard(PROJECT, { 'src/gates.sch.json': 'Logic gates: a 4-bit prime-number detector. {' }, resolveBoard('mimas-v2')), null);
-  assert.equal(gatesBench('sw <= "0000";', true), null);
-  assert.ok(example('gates-fpga').sim.some((f) => gatesBench(f.text, true)));
+  assert.equal(gatesBench('sw <= "0000";', { sw: true, led: true }), null);
+  assert.ok(example('gates-fpga').sim.some((f) => gatesBench(f.text, { sw: true })));
+  const tb = FILES['sim/tb_gates.vhd'], both = gatesBench(tb, { sw: true, led: true });
+  assert.equal(gatesBench(both, { sw: false, led: false }), tb);
+  assert.equal(gatesBench(tb, { sw: false, led: false }), null);
 });
 
-test('#9753 the console\'s two lines in Portuguese', async () => {
+test('#9753 the console\'s four lines in Portuguese', async () => {
   const { LOCALES, lateDictionaries } = await import('../web/js/i18n.js');
-  const { gatesForBoardText } = await import('../core/example-levels.js');
+  const { gatesForBoardLines } = await import('../core/example-levels.js');
   await lateDictionaries;
   const t = (s) => { const [re, to] = LOCALES.pt.patterns.find(([r]) => r.test(s)); return s.replace(re, to); };
-  assert.equal(t(gatesForBoardText({ path: 'a/gates.sch.json', low: true }, 'Numato Mimas V2')),
-    "a/gates.sch.json: um inversor, inv_sw, a seguir aos interruptores, que na Numato Mimas V2 dão '0' quando ligados; a sua bancada de teste e os seus estímulos invertidos com ele.");
-  assert.equal(t(gatesForBoardText({ path: 'a/gates.sch.json', low: false }, 'Digilent Basys2')),
-    "a/gates.sch.json: o seu inversor inv_sw retirado, os interruptores da Digilent Basys2 dão '1' quando ligados; a sua bancada de teste e os seus estímulos como os do exemplo.");
+  const pt = (changed, board) => gatesForBoardLines({ path: 'a/gates.sch.json', changed }, board).map(t);
+  assert.deepEqual(pt({ sw: true, led: true }, 'Numato Mimas V2'),
+    ["a/gates.sch.json: um inversor, inv_sw, a seguir aos interruptores, que na Numato Mimas V2 dão '0' quando ligados; a sua bancada de teste e os seus estímulos invertidos com ele.",
+      "a/gates.sch.json: um inversor, inv_led, antes dos LEDs, que na Numato Mimas V2 acendem com '0'; a sua bancada de teste e os seus estímulos invertidos com ele."]);
+  assert.deepEqual(pt({ sw: false, led: false }, 'Digilent Basys2'),
+    ["a/gates.sch.json: o seu inversor inv_sw retirado, os interruptores da Digilent Basys2 dão '1' quando ligados; a sua bancada de teste e os seus estímulos como os do exemplo.",
+      "a/gates.sch.json: o seu inversor inv_led retirado, os LEDs da Digilent Basys2 acendem com '1'; a sua bancada de teste e os seus estímulos como os do exemplo."]);
 });

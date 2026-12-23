@@ -89,7 +89,7 @@ async function create({ name, template: given = 'empty', device, board, start = 
     // another board than the example's: its clock and its buttons' and switches' levels as the top's generics (#3710)
     if (pj.board && pj.board !== fromBoard) {
       await boardGenerics(dir, pj);
-      // (gates, a schematic with no generic: an inverter after switches that read '0' when on, #9753)
+      // (gates, a schematic with no generic: an inverter after switches that read '0' when on, before LEDs that light at '0', #9753)
       const g = await (await import('./example-levels.js')).boardGates(dir, pj);
       if (g?.stimuli) pj.stimuli = g.stimuli;
     }

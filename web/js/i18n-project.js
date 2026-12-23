@@ -139,11 +139,15 @@ export const PROJECT_PT_PATTERNS = [
   [/^WARNING: (\S+): (\w+) was (\w+)(?:, not the (.+)'s (\w+))?: it is now the (.+)'s, (\w+)\.$/, (m, f, n, v, was, w, now, x) =>
     `WARNING: ${f}: ${n} era ${v}${was ? `, não o da ${was}, ${w}` : ''}: é agora o da ${now}, ${x}.`],
   [/^WARNING: (\S+): (\w+) is (\S+), kept as written: the (.+)'s is (\w+)\.$/, 'WARNING: $1: $2 é $3, mantido como está escrito: o da $4 é $5.'],
-  // (gates-fpga on a board whose switches read '0' when on, #9753: core/example-levels.js)
+  // (gates-fpga on a board whose switches read '0' when on or whose LEDs light at '0', #9753: core/example-levels.js)
   [/^(\S+): an inverter, (\w+), after the switches, which read '0' when on on the (.+); its test bench and its stimuli inverted with it\.$/,
     "$1: um inversor, $2, a seguir aos interruptores, que na $3 dão '0' quando ligados; a sua bancada de teste e os seus estímulos invertidos com ele."],
   [/^(\S+): its inverter (\w+) taken away, the (.+)'s switches read '1' when on; its test bench and its stimuli as the example's\.$/,
     "$1: o seu inversor $2 retirado, os interruptores da $3 dão '1' quando ligados; a sua bancada de teste e os seus estímulos como os do exemplo."],
+  [/^(\S+): an inverter, (\w+), before the LEDs, which light at '0' on the (.+); its test bench and its stimuli inverted with it\.$/,
+    "$1: um inversor, $2, antes dos LEDs, que na $3 acendem com '0'; a sua bancada de teste e os seus estímulos invertidos com ele."],
+  [/^(\S+): its inverter (\w+) taken away, the (.+)'s LEDs light at '1'; its test bench and its stimuli as the example's\.$/,
+    "$1: o seu inversor $2 retirado, os LEDs da $3 acendem com '1'; a sua bancada de teste e os seus estímulos como os do exemplo."],
   [/^(\S+): its module made$/, '$1: o seu módulo gerado'],
   [/^(\S+) updated from (\S+)$/, '$1 atualizado a partir de $2'],
   [/^(\S+) is in VHDL-2008, its own: its HDL made in it \(process\(all\)\)$/, '$1 está em VHDL-2008, a sua própria: o seu HDL feito nela (process(all))'],
