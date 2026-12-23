@@ -5,6 +5,7 @@
 import { circuitNodePins } from './bench-circuit.js';
 import { circuitNets } from './circuit-net.js';
 import { partDef } from './circuit-parts.js';
+import { unbridgedPins } from './circuit-check.js';
 import { benchLinks, cableRefusal } from './circuit-cables.js';
 import { isNodePart } from './bench-doc.js';
 
@@ -47,6 +48,7 @@ export function checkCircuitNodes(sys, { circuits, modules }, wires, { err, warn
   for (const n of sys.nodes.filter((x) => x.kind === 'circuit' && x.circuit && circuits?.[x.circuit])) {
     const r = circuitNodePins(sys, n, circuits[n.circuit], { ports: modules });
     for (const p of r.problems) (p.severity === 'error' ? err : warn)(p.message, node(n.id));
+    for (const x of unbridgedPins(circuits[n.circuit])) warn(x.message, node(n.id));   // (a Nucleo's PA2 and PA3)
     if (r.boards.length) used.add(n.id.toLowerCase());
     const joined = joinedParts(circuits[n.circuit]);
     for (const b of r.boards) if (one || joined.has(b.part)) used.add(b.node.toLowerCase());

@@ -160,7 +160,9 @@ The umbrella issue is #3897; each phase has an issue of its own (#3898 to #3902)
   STM32 board's STM32 is its LQFP (the Nucleo's STM32F401RE's 64 pins, the Blue Pill's STM32F103C8's 48), its pins as ST's
   datasheets number them: each port pin to its header pin (the Nucleo's morpho connectors, which carry every one; its
   Arduino headers not wired again), its supply and reset to theirs; the Nucleo's LD2 (PA5), B1 (PC13), B2 (its reset), its
-  crystal X2 (PC14, PC15), its ST-LINK's virtual COM port (PA2, PA3) and SWD (PA13, PA14); the Blue Pill's PC13 LED, its
+  crystal X2 (PC14, PC15), its ST-LINK's virtual COM port (PA2, PA3) and SWD (PA13, PA14) (PA2 or PA3 wired on CN10: a
+  warning, once a pin, as on the board as shipped they reach only the ST-LINK: SB62 and SB63 are to be closed, SB13 and SB14
+  opened, #9774); the Blue Pill's PC13 LED, its
   reset button, its 8 MHz crystal (PD0, PD1), its BOOT0 and BOOT1 (PB2) jumpers, its SWD header, its USB socket (PA11,
   PA12). A LaunchPad's MSP430 (the G2ET's MSP430G2553 in its DIP-20 socket, the FR2433's MSP430FR2433 in its VQFN-24),
   its pins as TI's datasheets number them: each port pin to its header pin, its supply to 3V3 and GND; its LEDs' jumpers

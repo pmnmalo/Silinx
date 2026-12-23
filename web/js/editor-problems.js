@@ -21,7 +21,7 @@ import { procState } from './state-proc.js';
 
 const SHOW = 'Show it in the drawing';
 // what a problem says, whichever check says it (`says`, else a part that joins nothing), or null
-const saysOf = (d) => d.says ?? (/ joins nothing$/.test(d.message) && d.ref?.id ? `alone:${d.ref.id}` : null);
+const saysOf = (d) => d.says ?? (/ reaches only the ST-LINK's serial port /.test(d.message) ? d.message : null) ?? (/ joins nothing$/.test(d.message) && d.ref?.id ? `alone:${d.ref.id}` : null);
 
 export function editorProblems({ file, tool, what = 'Validate', goto, inLanguage = false, empty = null, yields = false }) {
   const mine = (d) => d.source === 'editor' && d.file === file && d.tool === tool;

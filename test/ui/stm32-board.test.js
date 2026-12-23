@@ -10,6 +10,7 @@ import { setupUi, uiTest, writeWs, makeProject } from './harness.js';
 import { tryDeviceOnBench, boardArtOf, clickOnBoard } from './try-device.js';
 import { partsView } from './bench-view.js';
 import { newCircuit } from '../../core/circuit.js';
+import { PARTS } from '../../core/circuit-parts.js';
 import { clangRun } from '../stm32-lib.mjs';
 import { nodeStm32 } from '../../core/bench-plan.js';
 import { buildStm32Node } from '../../core/stm32-device-build.js';
@@ -174,4 +175,31 @@ uiTest('#9039 a board part\'s Properties: the Nucleo\'s and the Blue Pill\'s + S
   await page.click(`${ED} .circ-selection .circ-add-spi`);
   await page.waitConsole(/^WARNING: bench\.circ\.json: nu: an interface named 'SPI1' is there already$/m);
   assert.deepEqual((await warnings(page)).length, 1);
+});
+
+uiTest('#9774 the Nucleo\'s PA2 and PA3 wired on CN10: one warning a pin in the console, in English and in Portuguese', E, async (page) => {
+  const q = (n) => PARTS['nucleo-f401re'].pins.find((x) => x.name === n), names = ['PA2', 'PA3'];
+  const doc = { ...newCircuit('s'), parts: [{ id: 'NU1', type: 'nucleo-f401re', x: 0, y: 0 }, { id: 'R1', type: 'resistor', x: 40, y: 0 }, { id: 'R2', type: 'resistor', x: 40, y: 4 }],
+    wires: names.map((n, i) => ({ id: `w${i + 1}`, points: [[q(n).dx, q(n).dy], [40, 4 * i]], color: 'blue' })) };
+  await makeProject(env, { name: 'NuPa', top: '', files: { 'bench.circ.json': JSON.stringify(doc) } });
+  await page.openProject('NuPa');
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
+  await partsView(page);
+  await page.waitFor((ed) => !!document.querySelector(`${ed} [data-id=NU1] .circ-board-art`), [ED], { what: 'the board drawn' });
+  // the lines one click on Check adds to the console, of its ST-LINK
+  const check = async () => {
+    const n = await page.eval(() => document.querySelectorAll('#console-log .ln').length);
+    await page.click(`${ED} .circ-check`);
+    await page.waitFor((k) => [...document.querySelectorAll('#console-log .ln')].slice(k).some((l) => /Check Circuit|Verificar/.test(l.textContent)), [n], { what: 'Check' });
+    return page.eval((k) => [...document.querySelectorAll('#console-log .ln')].slice(k).map((l) => l.textContent).filter((t) => /ST-LINK/.test(t)), n);
+  };
+  const en = await check();
+  assert.deepEqual([en.length, ...names.map((n) => en.filter((l) => l.includes(`${n} reaches only the ST-LINK's serial port on the board as shipped, not CN10`)).length)], [2, 1, 1], en.join('\n'));
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  try {
+    const pt = await check();
+    assert.deepEqual([pt.length, ...names.map((n) => pt.filter((l) => l.includes(`${n} só chega à porta série do ST-LINK na placa tal como vem de fábrica, não ao CN10`)).length)], [2, 1, 1], pt.join('\n'));
+  } finally {
+    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  }
 });
