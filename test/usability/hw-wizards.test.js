@@ -3,7 +3,8 @@
 // back and times the 65 MHz, Implement Top Module goes to the bitstream. A Basys 3 design: the XADC Wizard's module and a
 // register map on I²C (a register added, renamed, two at one address and corrected, its C header), its test bench writes a
 // register over I²C and reads the temperature's code, the Silinx toolchain synthesizes it and says why it cannot place the
-// XADC. The logic analyzer's settings on blinky-fpga: too many samples before the trigger refused, then saved (no board).
+// XADC. A Basys2 design on a register map on SPI (#5333: a register added, renamed, made read-only), its test bench writes
+// one register over SPI and reads the other, Implement Top Module goes to the bitstream. The logic analyzer's settings on blinky-fpga: too many samples before the trigger refused, then saved (no board).
 // After every step the project's state, the Errors and Warnings tabs and the console's lines. In Portuguese too
 // (SILINX_USABILITY_LANG=pt).
 import { before, after } from 'node:test';
@@ -154,6 +155,49 @@ begin
   end process;
 end sim;
 `;
+// a Basys2 design on the register map's module alone: the register ctrl on the LEDs, keys the switches
+const LAMPS = `library ieee; use ieee.std_logic_1164.all;
+entity lamps is port (clk, sck, mosi, ss : in std_logic; miso : out std_logic; sw : in std_logic_vector(7 downto 0); led : out std_logic_vector(7 downto 0)); end lamps;
+architecture rtl of lamps is begin
+  u_regs : entity work.lamp_regs port map (clk => clk, sck => sck, mosi => mosi, ss => ss, miso => miso, ctrl => led, keys => sw);
+end rtl;
+`;
+const LAMPS_UCF = ['clk B8', 'sck B2', 'mosi A3', 'ss J3', 'miso B5', ...['P11', 'L3', 'K3', 'B4', 'G3', 'F3', 'E2', 'N3'].map((l, k) => `sw<${k}> ${l}`), ...['M5', 'M11', 'P7', 'P6', 'N5', 'N4', 'P4', 'G1'].map((l, k) => `led<${k}> ${l}`)]
+  .map((x) => { const [n, l] = x.split(' '); return `NET "${n}" LOC = "${l}" | IOSTANDARD = LVCMOS33 ;\n`; }).join('');
+// (its bench: the SPI master writes 0x5A in ctrl, 0x00, then reads keys, 0x01: the switches at 0xC3)
+const TB_LAMPS = `library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity tb_lamps is end tb_lamps;
+architecture sim of tb_lamps is
+  signal clk, done, sck, mosi, miso : std_logic := '0';
+  signal ss : std_logic := '1';
+  signal sw : std_logic_vector(7 downto 0) := x"C3";
+  signal led : std_logic_vector(7 downto 0);
+begin
+  uut : entity work.lamps port map (clk => clk, sck => sck, mosi => mosi, ss => ss, miso => miso, sw => sw, led => led);
+  clk <= not clk after 10 ns when done = '0' else '0';
+  process
+    variable got : std_logic_vector(7 downto 0);
+    procedure swap(b : std_logic_vector(7 downto 0)) is begin
+      for k in 7 downto 0 loop
+        mosi <= b(k); wait for 200 ns; sck <= '1'; got := got(6 downto 0) & miso; wait for 200 ns; sck <= '0';
+      end loop;
+    end procedure;
+  begin
+    wait for 200 ns; ss <= '0'; wait for 200 ns;
+    swap(x"00"); swap(x"5A");
+    wait for 200 ns; ss <= '1'; wait for 200 ns;
+    assert led = x"5A" report "ctrl is not 0x5A" severity error;
+    ss <= '0'; wait for 200 ns;
+    swap(x"81"); swap(x"00");
+    wait for 200 ns; ss <= '1'; wait for 200 ns;
+    report "keys read: " & integer'image(to_integer(unsigned(got)));
+    assert got = sw report "keys is not the switches" severity error;
+    done <= '1';
+    report "TEST PASSED";
+    wait;
+  end process;
+end sim;
+`;
 
 /** Simulate Behavioral Model on the bench, then Run All: SSim's lines. */
 async function simulate(page, f, bench) {
@@ -190,6 +234,19 @@ async function holds(s, lines, want) {
   same(at, [...at].sort((a, b) => a - b), 'the order of its lines');
   same(lines.filter((l) => /^(WARNING|AVISO)/.test(l)), [], 'its warnings');
 }
+
+const ED = '.doc:not([hidden]) .regmap-editor';
+/** Add Source…, the type Register Map and its name, Finish: its editor in front, its first register's row. */
+async function registerMap(page, name) {
+  const [proj, item, dlg, type, fin] = await tr(page, ['Project', 'Add Source…', 'Add Source', 'Register Map', 'Finish']);
+  await page.menu(proj, item); await page.waitDialog(dlg); await pickSourceType(page, type);
+  await page.fill('.dlg-overlay .add-source-name input[type=text]', name);
+  await page.dialogButton(fin); await page.waitNoDialog();
+  await page.waitFor((e) => document.querySelector(`${e} .regs-row`), [ED], { what: 'the register map' });
+}
+const CTRL = { name: 'ctrl', addr: 0, width: 8, access: 'rw', reset: 0 };
+/** A step that changes the register map in front only: its bus and its registers after ctrl, exactly; nothing said. */
+const regsAre = (page, bus, ...r) => ({ changes: false, lines: [], expect: async () => { const m = await page.eval(() => window.Silinx.active.regsEditor.getModel()); same([m.bus, m.registers], [bus, [CTRL, ...r]], 'the register map'); } });
 
 uiTest('usability: the hardware wizards: a clock manager and a block memory in a Basys2, synthesized', E, async (page) => {
   await page.setViewport(1440, 900);
@@ -266,20 +323,11 @@ uiTest('usability: the hardware wizards: the XADC on a Basys 3, a register map o
       if (RUN.lang === 'en') same(sum, en.join('\n'), 'the wizard\'s summary'); else same(sum.split('\n').length, en.length, 'the summary\'s lines');
     },
   });
-  const ED = '.doc:not([hidden]) .regmap-editor';
-  const model = () => page.eval(() => window.Silinx.active.regsEditor.getModel());
-  await s.act('Add Source…: Register Map', {}, async () => {
-    const [proj, item, dlg, type, fin] = await tr(page, ['Project', 'Add Source…', 'Add Source', 'Register Map', 'Finish']);
-    await page.menu(proj, item); await page.waitDialog(dlg); await pickSourceType(page, type);
-    await page.fill('.dlg-overlay .add-source-name input[type=text]', 'pwm_regs');
-    await page.dialogButton(fin); await page.waitNoDialog();
-    await page.waitFor((e) => document.querySelector(`${e} .regs-row`), [ED], { what: 'the register map' });
-  }, {
+  await s.act('Add Source…: Register Map', {}, () => registerMap(page, 'pwm_regs'), {
     want: { active: 'regs:basys3/src/pwm_regs.regs.json', rows: ['UsabXadc [Circuit*]', DEV, '    ▲mon [VHDL-93*]', ...ADC, '      u_regs : pwm_regs [Registers*] [VHDL-93]'] },
     lines: ['basys3/src/pwm_regs.vhd generated from basys3/src/pwm_regs.regs.json (every source has its HDL)', 'Created Register Map \'basys3/src/pwm_regs.regs.json\'.'],
   });
-  const CTRL = { name: 'ctrl', addr: 0, width: 8, access: 'rw', reset: 0 };
-  const regs = (bus, ...r) => ({ changes: false, lines: [], expect: async () => { const m = await model(); same([m.bus, m.registers], [bus, [CTRL, ...r]], 'the register map'); } });
+  const regs = (bus, ...r) => regsAre(page, bus, ...r);
   const reg = (name, addr, width) => ({ name, addr, width, access: 'rw', reset: 0 });
   const TWICE = 'count and ctrl both at address 0', NOT = `basys3/src/pwm_regs.vhd not updated: basys3/src/pwm_regs.regs.json has errors: ${TWICE}`;
   await s.act('+ Register', {}, () => page.click(`${ED} .regs-add`), regs('spi', reg('reg1', 1, 8)));
@@ -320,6 +368,38 @@ uiTest('usability: the hardware wizards: the XADC on a Basys 3, a register map o
       await holds(s, r.lines.map((l) => (l === FAILED ? failed : l)), ['BUFGCTRL: 1', 'Number of bonded IOBs: 24 out of 106 23%', 'Netlist of <mon> read; constraints: mon.xdc, 24 pin location(s), 1 PERIOD constraint(s).', `ERROR:Silinx - ${XADC}`, FAILED]);
     },
   });
+}, { timeout: 300000 });
+
+uiTest('usability: the hardware wizards: a register map on SPI in a Basys2, simulated and implemented to its bitstream (#5333)', E, async (page) => {
+  await page.setViewport(1440, 900);
+  await makeProject(env, { name: 'UsabRegs', board: 'basys2', top: 'lamps', constraints: 'basys2/constraints/lamps.ucf', files: { 'basys2/src/lamps.vhd': LAMPS, 'basys2/sim/tb_lamps.vhd': TB_LAMPS, 'basys2/constraints/lamps.ucf': LAMPS_UCF } });
+  const s = new BenchSession(page, env, { file: FILE, title: 'the hardware wizards: a register map on SPI' });
+  await s.start();
+  const f = flowActions(page, s.a);
+  const DEV = '  Basys2 [VHDL-93] (xc3s250e-4-cp132)';
+  await s.act('Open Project…', { name: 'UsabRegs' }, () => s.a.open('UsabRegs'), {
+    want: { name: 'UsabRegs', top: 'lamps', rows: ['UsabRegs [Circuit*]', DEV, '    ▲lamps [VHDL-93*]', '      u_regs : lamp_regs (missing)'] }, lines: ['Project "UsabRegs" opened (xc3s250e-4-cp132).'],
+  });
+  await s.act('Add Source…: Register Map', {}, () => registerMap(page, 'lamp_regs'), {
+    want: { active: 'regs:basys2/src/lamp_regs.regs.json', rows: ['UsabRegs [Circuit*]', DEV, '    ▲lamps [VHDL-93*]', '      u_regs : lamp_regs [Registers*] [VHDL-93]'] },
+    lines: ['basys2/src/lamp_regs.vhd generated from basys2/src/lamp_regs.regs.json (every source has its HDL)', 'Created Register Map \'basys2/src/lamp_regs.regs.json\'.'],
+  });
+  const keys = (o) => regsAre(page, 'spi', { name: 'keys', addr: 1, width: 8, ...o });
+  await s.act('+ Register', {}, () => page.click(`${ED} .regs-add`), regsAre(page, 'spi', { name: 'reg1', addr: 1, width: 8, access: 'rw', reset: 0 }));
+  await s.act('Its name: keys', {}, () => page.fill(`${ED} .regs-row[data-name="reg1"] .regs-name`, 'keys'), keys({ access: 'rw', reset: 0 }));
+  await s.act('Its access: read only', {}, () => page.fill(`${ED} .regs-row[data-name="keys"] .regs-access`, 'ro'), keys({ access: 'ro' }));
+  await s.act('Simulate Behavioral Model', {}, () => simulate(page, f, 'tb_lamps'), { want: { active: 'isim:tb_lamps' }, 
+    // (0x5A written in ctrl, then the switches read: 195 is their 0xC3)
+    lines: [...SIMULATED('tb_lamps', '19 signals, 6 processes', ['basys2/src/lamps.vhd', 'basys2/sim/tb_lamps.vhd', 'basys2/src/lamp_regs.vhd']),
+      'Coverage of tb_lamps: statements 18/30 (60%), branches 9/18 (50%), toggles 5/42 (11%)', 'SSim> run all', 'at 14.2 us: Note: keys read: 195 (tb_lamps.vhd:26)',
+      'at 14.2 us: Note: TEST PASSED (tb_lamps.vhd:29)', 'Simulation stopped: no more events scheduled (time 14.2 us)'],
+  });
+  let r;
+  await s.act('Implement Top Module', {}, async () => { r = await implement(page); }, { changes: false, lines: null, expect: async () => {
+    same(r.states, ['ok', 'ok', 'ok', 'ok', 'ok', 'ok'], 'the processes');
+    await holds(s, r.lines, ['Started : "Generate Programming File".', 'Netlist of <lamps> read; constraints: lamps.ucf, 21 pin location(s), 0 PERIOD constraint(s).', 'Number of bonded IOBs: 21 out of 92 23%',
+      'All signals are completely routed.', '=== SILINX DONE ===', 'Process "Generate Programming File" completed successfully']);
+  } });
 }, { timeout: 300000 });
 
 uiTest('usability: the logic analyzer\'s settings: blinky-fpga\'s direction and count, a trigger', E, async (page) => {
