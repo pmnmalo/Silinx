@@ -14,7 +14,7 @@ import { PROCESSOR_EXAMPLES } from '../core/examples.js';
 import { oneDevice } from '../core/project-devices.js';
 import { readBenchModel } from '../core/bench-doc.js';
 import { normalizeCircuit } from '../core/circuit.js';
-import { partPins } from '../core/circuit-parts.js';
+import { partPins, partCorners } from '../core/circuit-parts.js';
 import { microbitExamples, LED_PINS, SW_PINS } from '../scripts/microbit-examples.mjs';
 
 let tmp;
@@ -78,6 +78,48 @@ test('#6646 blinky-microbit: the knight rider on LD0..LD7, a step every 400 ms; 
   assert.equal((await emulate(name, 1000))[1], '99999:90000:99990:00009:99990');
   assert.deepEqual((await emulate(name, 1300, [['SW1', 700]]))[0], ['LD0', 'LD1']);
   assert.deepEqual((await emulate(name, 1300, [...press('B', 700), ['B', 900]]))[0], ['LD6']);
+});
+
+// what is wrong in a bench's drawing: a wire's segment over a part but at a pin it is wired to; two wires of two nets one
+// along the other. A part's body in the grid's units about its place, as web/js/circuit-draw.js draws it (an LED turned
+// once: its legs, rim and dome at the right of its pins; a logic switch at the left of its pin; the board its corners)
+const BODY = { led: [0.3, -0.5, 2.8, 1.5], 'logic-switch': [-1.6, -0.6, -0.2, 0.6] };
+function drawnOver(m) {
+  const box = (p) => {
+    if (BODY[p.type]) { const [l, t, r, b] = BODY[p.type]; return [p.x + l, p.y + t, p.x + r, p.y + b]; }
+    const c = partCorners(p), xs = c.map(q => q[0]), ys = c.map(q => q[1]);
+    assert.ok(c.length > 1, `${p.id}: its body`);
+    return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+  };
+  const pins = m.parts.flatMap(p => partPins(p).map(q => ({ part: p, name: q.name, at: `${q.x},${q.y}`, x: q.x, y: q.y })));
+  const segs = m.wires.flatMap(w => w.points.slice(1).map((b, k) => { const a = w.points[k]; return { w, l: Math.min(a[0], b[0]), r: Math.max(a[0], b[0]), t: Math.min(a[1], b[1]), b: Math.max(a[1], b[1]) }; }));
+  const ends = w => [w.points[0], w.points.at(-1)].map(p => p.join());
+  // (the nets: the wires that meet at a pin)
+  const net = new Map(m.wires.map((w, i) => [w, i]));
+  for (const a of m.wires) for (const b of m.wires) if (net.get(a) !== net.get(b) && ends(a).some(e => ends(b).includes(e))) { const [x, y] = [net.get(a), net.get(b)]; for (const [w, n] of net) if (n === y) net.set(w, x); }
+  const out = [];
+  for (const s of segs) {
+    for (const p of m.parts) {
+      const [l, t, r, b] = box(p), own = pins.some(q => q.part === p && ends(s.w).includes(q.at));
+      if (s.r > l && s.l < r && s.b > t && s.t < b && !(p.type === 'microbit-v2' && own && s.l === s.r)) out.push(`${s.w.id} over ${p.id}`);
+    }
+    for (const q of pins) if (q.x >= s.l && q.x <= s.r && q.y >= s.t && q.y <= s.b && !ends(s.w).includes(q.at)) out.push(`${s.w.id} over ${q.part.id}.${q.name}`);
+    for (const u of segs) {
+      if (net.get(u.w) <= net.get(s.w)) continue;
+      const [x, y] = [Math.min(s.r, u.r) - Math.max(s.l, u.l), Math.min(s.b, u.b) - Math.max(s.t, u.t)];
+      if ((s.l === s.r) === (u.l === u.r) && x >= 0 && y >= 0) out.push(`${s.w.id} along ${u.w.id}`);
+    }
+  }
+  return [...new Set(out)];
+}
+
+test('#9845 the six benches\' drawings: no wire over a part but at the pin it is wired to, none along another\'s; the ones before said', () => {
+  for (const n of PROCESSOR_EXAMPLES.nrf52) assert.deepEqual(drawnOver(normalizeCircuit(JSON.parse(fs.readFileSync(path.join(EX(n), EX_SYS), 'utf8')))), [], n);
+  // (the check itself: SW3's wire as it was, from P14 down through LD7, and a wire along another)
+  const led = { id: 'LD7', type: 'led', x: 14, y: 6, rot: 1, color: 'red' }, mb = { id: 'MB1', type: 'microbit-v2', x: 0, y: 0 };
+  const w = (id, ...points) => ({ id, points });
+  assert.deepEqual(drawnOver({ parts: [mb, led], wires: [w('w20', [14, 0], [14, 31], [24, 31])] }), ['w20 over LD7.A', 'w20 over LD7.K']);
+  assert.deepEqual(drawnOver({ parts: [mb, led], wires: [w('a', [15, 0], [15, 9]), w('b', [16, 0], [16, 4], [15, 4], [15, 12])] }), ['a over LD7', 'a along b', 'b over LD7']);
 });
 
 test('#9845 blinky-microbit: SW2 (P13) the pause, SW3 (P14) the inversion, LD6 and LD7 on P19 and P20', async () => {
