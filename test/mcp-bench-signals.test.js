@@ -42,13 +42,18 @@ test('#8070 check_drawing of a bare chip\'s bench (#8049): its pins\' signals', 
   assert.deepEqual(Object.values(r.data.signals), [{ M5: 'led<0>', M11: 'led<1>', P11: 'sw<0>', L3: 'sw<1>', K3: 'sw<2>', B4: 'sw<3>' }]);
 });
 
+// (check_drawing's lines of what the engines of uart-avr's two devices leave out, #5499)
+const NOT_SIMULATED = ['uno: not simulated: SPI and TWI as a peripheral (master only); the rest of the board\'s bootloader (its registers, its stack, its uploads); the analog comparator; timer 2\'s own crystal.',
+  'fpga: not simulated: the gates\' and wires\' delays; clocks other than the main one.'];
 test('#8070 check_drawing of a multi-device bench: its FPGA board\'s signals before its check\'s lines; a circuit\'s bench none', async () => {
   await ok('new_project_from_example', { example: 'uart-avr', name: 'Sm' });
   const r = await check('Sm');
   const L = r.text.split('\n');
   assert.match(L.at(-2), /^WARNING: serial: uno's D1, a 5 V output/);
   assert.equal(L.at(-1), 'Process "Check Bench" of bench.circ.json completed successfully with 1 warning(s).', 'its check\'s lines last');
-  assert.equal(L.at(-3), 'Signals at fpga (Digilent Basys2): an<0> at AN0 (F12), an<1> at AN1 (J12), an<2> at AN2 (M13), an<3> at AN3 (K14), btn<0> at BTN0 (G12), clk at MCLK (B8), dp at DP (N13), led<0> at LED0 (M5), led<1> at LED1 (M11), led<2> at LED2 (P7), led<3> at LED3 (P6), led<4> at LED4 (N5), led<5> at LED5 (N4), led<6> at LED6 (P4), led<7> at LED7 (G1), rx at JA3 (J3), seg<0> at SEG0 (L14), seg<1> at SEG1 (H12), seg<2> at SEG2 (N14), seg<3> at SEG3 (N11), seg<4> at SEG4 (P12), seg<5> at SEG5 (L13), seg<6> at SEG6 (M12), tx at JA2 (A3)');
+  // (what its devices' engines leave out just before them, #5499)
+  assert.deepEqual(L.slice(-4, -2), NOT_SIMULATED);
+  assert.equal(L.at(-5), 'Signals at fpga (Digilent Basys2): an<0> at AN0 (F12), an<1> at AN1 (J12), an<2> at AN2 (M13), an<3> at AN3 (K14), btn<0> at BTN0 (G12), clk at MCLK (B8), dp at DP (N13), led<0> at LED0 (M5), led<1> at LED1 (M11), led<2> at LED2 (P7), led<3> at LED3 (P6), led<4> at LED4 (N5), led<5> at LED5 (N4), led<6> at LED6 (P4), led<7> at LED7 (G1), rx at JA3 (J3), seg<0> at SEG0 (L14), seg<1> at SEG1 (H12), seg<2> at SEG2 (N14), seg<3> at SEG3 (N11), seg<4> at SEG4 (P12), seg<5> at SEG5 (L13), seg<6> at SEG6 (M12), tx at JA2 (A3)');
   assert.equal(Object.keys(r.data.signals).length, 1);
   await ok('new_project', { name: 'Sn', start: 'circuit' });
   const n = await call('check_drawing', { project: 'Sn', file: 'bench.circ.json' });

@@ -29,6 +29,8 @@ test('#8931 edit_circuit wires an oscilloscope to a board\'s LED0; Check clean; 
   assert.equal(last(await ok('check_drawing', { project: 'io', file: 'bench.circ.json' })), 'Process "Check Circuit" of bench.circ.json completed successfully.');
   const t = await ok('try_it', { project: 'io', bench: true, time_ns: 20e6 });
   assert.deepEqual(t.text.split('\n').slice(1, -1), ['bench_F1_LED0 (basys2.led[0] → bench.F1:LED0): 1 change(s)', 'circuit bench: no lamps',
+    // (what their engines leave out, #5499)
+    'basys2: not simulated: the gates\' and wires\' delays; clocks other than the main one.', 'bench: not simulated: a digital net\'s voltages, currents, rise and fall times: its levels only.',
     'basys2\'s board: LEDs LD0; display 0000.', 'bench\'s circuit: lit none; OSC1 CH1 f –, T –, D –, Vpp 0 V, Vavg 3.3 V.']);
   // (the part's pins: its connectors', then its own I/O's)
   assert.match((await ok('circuit_parts', { type: 'fpga-basys2' })).text, /, 24 3V3 vcc, 25 MCLK board, 26 UCLK board, 27 LED0 board, 28 LED1 board, /);

@@ -69,7 +69,7 @@ test('#7785 try_it: a drawing, a program\'s routine, a bench\'s devices, the ben
   const sw = (on) => ({ project: 'tc', device: gd, time_ns: 1000, controls: on.map((c) => ({ node: gd, control: c, on: true, at_ns: 100 })) });
   const c3 = await ok(sw(['sw0', 'sw1']));
   assert.deepEqual(c3.data.boards[gd].leds, [1, 1]);
-  assert.match(c3.text, new RegExp(`^Try it: ${gd}: 0\\.001 ms simulated\\.\n${gd}'s board: LEDs LD0 LD1\\.`));
+  assert.match(c3.text, new RegExp(`^Try it: ${gd}: 0\\.001 ms simulated\\.\n${gd}: not simulated: the gates' and wires' delays; clocks other than the main one\\.\n${gd}'s board: LEDs LD0 LD1\\.`));
   assert.deepEqual([c3.data.warnings, c3.data.errors], [[], []]);
   const c15 = await ok(sw(['sw0', 'sw1', 'sw2', 'sw3']));
   assert.deepEqual([c15.data.boards[gd].leds, c15.data.warnings, c15.data.errors], [[0, 0], [], []]);
