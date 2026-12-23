@@ -34,6 +34,8 @@ export function watchLinks(target = window, seen) {
 /** The address's hash now handled as a link (false: none, or not opened). Exported for tests. */
 async function linkChanged(hash = location.hash) {
   if (hash.length <= 1 || TOKEN.test(hash)) return false;
+  // (the class's page, #9238: in a tab of its own, this one's project kept)
+  if (hash === '#class') { clearHash(); appLog('Follow a class: it opens in a tab of its own: Follow a Class… in the Collaboration tab.', 'info'); return false; }
   // (a part's link, #6394: its part offered, nothing saved nor replaced: web/js/part-link-open.js)
   if (/^#part=/.test(hash)) return (await import('./part-link-open.js')).openPartLink(hash);
   const what = FOLLOW.test(hash) ? 'Follow a shared project' : 'Open from a link';

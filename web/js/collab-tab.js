@@ -29,6 +29,7 @@ import { shortCommit, conflictCount } from '/core/git-messages.js';
 import { relayEntries } from './relay-setup.js';
 import { foldList } from '/core/list-fold.js';
 import { roleSwitch } from './collab-roles.js';
+import { openClassTab } from './collab-class-tab.js';
 import { panes } from './state-panes.js';
 import { filesState } from './state-files.js';
 
@@ -115,6 +116,9 @@ const sharingTitle = () => h('span', { 'data-no-i18n': '' }, getLanguage() === '
 // Share a Copy… (#4259): Share Project…'s copy, enabled as File ▸ Share Project… is (canShare)
 const copyEntry = () => command({ label: 'Share a Copy…', action: () => shareCopyDialog(), disabled: !canShare() }, 'share');
 
+// Follow a Class… (#9238): several students' shared projects, in a tab of its own
+const classEntry = () => command({ label: 'Follow a Class…', action: () => openClassTab() }, 'share');
+
 // a share's mode (#4643: Share Project… ▸ Live's two ways, #4634, and a Silinx server's relay) and a follower's path
 const MODE = { cloudflare: 'Live via your Cloudflare relay', p2p: 'Live peer to peer', server: 'Live via the Silinx server\'s relay' };
 const PATH = { p2p: 'P2P', relay: 'Relay' };
@@ -133,7 +137,8 @@ function liveBox() {
       why || !S.project
         ? entry('share', h('a', { class: 'disabled', 'aria-disabled': 'true', title: why || '' }, 'Share Live…'))
         : entry('share', h('a', { onclick: () => Promise.resolve(shareLiveDialog()).finally(renderCollabPage) }, 'Share Live…')),
-      hint('To follow a project shared live, open its link.'));
+      hint('To follow a project shared live, open its link.'),
+      classEntry());
   }
   const ROLE = { owner: 'owner', editor: 'editor', viewer: 'viewer' };
   const { shown, more } = foldList(p.all, { open: peersOpen });
@@ -148,7 +153,8 @@ function liveBox() {
     more ? entry('expand', h('a', { class: 'collab-fold', onclick: fold(true) }, `${more} more…`)) : null,
     peersOpen && foldList(p.all).more ? entry('collapse', h('a', { class: 'collab-fold', onclick: fold(false) }, 'Show fewer')) : null,
     copyEntry(),
-    ...p.commands.map(c => command(c, 'share')));
+    ...p.commands.map(c => command(c, 'share')),
+    classEntry());
 }
 
 // Relay (#4574): the browser edition's relay of this browser's settings, where Share Project… ▸ Live meets the

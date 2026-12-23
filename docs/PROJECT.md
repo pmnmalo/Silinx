@@ -1178,17 +1178,36 @@ editor's goes unsaid: what cannot be merged is refused, or both are kept, and it
 ## A class followed
 
 A teacher follows several students' shared projects at once (#9238, `core/collab-class.js`), each a follower's session of
-its own. This is the core only: no page and no MCP tool uses it yet.
+its own, in the class's page (`web/js/collab-class-page.js`). No MCP tool does it yet.
+
+- **The page:** Silinx opened at `…/#class`, in a browser tab of its own, by *Follow a Class…* in the Collaboration tab's
+  Sharing box (the maintainer's decision, 2026-12-23). It has no project, so none of the menus, panels and documents of one:
+  its toolbar (*Add Links…*, *Open List…*, *Save List…*, *Sort*), a row a student, its status line (how many are connected,
+  connecting, away, not shared, failed) and the console. `#class` given to a running Silinx says where to open it, that
+  one's project kept.
+- **Its rows:** the student, the project, the file open and its line, the last activity and what it was, the last run (the
+  process running, else the one that failed, else the furthest of the flow: when each ran is not known), and who is in it, or
+  why it is not followed. *Needs a look*, the default order, puts first a failed run, then a student not followed, then the
+  longest without a change; the others are by name and by last activity. The rows keep their places for 5 seconds after the
+  pointer or the keyboard was on them. On a phone a row is a card.
+- **A row opened** (a click, or *Open Project* of its ⋮ menu) is the student's project in the ordinary follow page, read
+  only, in another tab. The link goes to that tab through its session storage, taken once, never in its address. The menu
+  has *Try Again*, *New Link…* and *Remove* too.
 
 - **The list** (`core/collab-class-list.js`): a line a student, their link to follow and, before or after it, their name
   (none: the project's owner's). A line with no such link, a broken one, a project twice or past 32 students is said with
   its number, the others taken. An editors' link is taken as the viewers' of the same room, its signing key dropped.
-- **Read only, and seen:** each student has the teacher among their followers, by name, as any viewer. A room is told that
-  name and nothing else: not what the teacher looks at, nor who else is followed.
+  The links are pasted or read from a text file; one link for a whole class is not there yet. A page takes 32 students.
+- **Agreed to once:** before the first are followed, the user gives the name the students see; a relay that is not known is
+  confirmed (#4742) and the public servers a hosted room's follower reaches are named (#3361), each once. A room on another
+  Silinx server is not followed from here: the class is opened on that one.
+- **Read only, and seen:** each student always has the teacher among their followers, by name, as any viewer: there is no
+  hidden mode, and no editing from here. A room is told that name and nothing else: not what the teacher looks at, nor who else is followed.
 - **The links are secrets:** they hold the projects' keys. A row, a reason or a problem of the list never shows one, nor a
-  room's id, and none is written in the console, a log or a project. Only the list the user saves has them.
+  room's id, and none is written in the console, a log, an address or a project. Only the list the user saves has them, and,
+  from a reload of the page to its return, that tab's session storage: a page closed keeps nothing.
 - **Joining:** 8 rooms at a time, since a relay lets 16 connections of one address wait for their first message.
-- **A row's state:** waiting, joining, following, reconnecting (the session's own reconnection, #3835), away (the
+- **A row's state:** waiting, joining, following, reconnecting (the session's own reconnection, #3835, for 5 minutes), away (the
   student's connection lost, their room kept), lost (joined again every minute), ended (not shared any more) or failed (a
   wrong key, a project too large). An ended or a failed one is joined again only when asked. A row keeps what it showed
   last, and one row's failure leaves the others as they are.

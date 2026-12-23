@@ -488,6 +488,12 @@ viewer of its own:
   asks at once, File Changed on Disk.
 - A toast only says an action was done, carrying its Undo when it can be undone.
 
+## The class's page
+
+A class followed (#9238, the maintainer's decision, 2026-12-23) is not a document: it is Silinx at `#class`, in a browser tab
+of its own, with no project's menus, side panel nor documents. It keeps the rules of a viewer: its toolbar first, its status
+line last, every message in the console under it, no hint line ([PROJECT.md](PROJECT.md#a-class-followed)).
+
 ## A board drawn
 
 The boards (`web/js/emulator-<board>.js`, each its art and its parts' places, registered in `web/js/circuit-draw-board.js`;

@@ -46,6 +46,7 @@ import { collabLog } from './collab-log.js';
 import { followerRecord, restoredDoc } from '/core/collab-resume.js';
 import { keepOnReload, forgetRecord } from './collab-resume.js';
 import { docsState } from './state-docs.js';
+import { STUDENT_HASH, takeStudent } from './collab-class-tab.js';
 
 const ARRIVE_MS = 20_000;
 // (#8794: what the room says while its join is answered, before the project is followed: said once it is; an editor
@@ -58,7 +59,7 @@ let fol = null;   // { name, session, following, driven (the owner's view last f
 
 /** Whether a link's relay is unknown (#4742): neither one of this Silinx's (the site's, config.json's) nor the relay of
  *  this browser's settings. Whoever runs it sees the follower's address and name, so following through it is confirmed. */
-const unknownRelay = async r => !!r && !(await relaysHere()).includes(r) && relayAddress(savedRelay().address || '') !== r;
+export const unknownRelay = async r => !!r && !(await relaysHere()).includes(r) && relayAddress(savedRelay().address || '') !== r;
 
 const d0 = p => docsState.docs.find(x => x.path === p && x.editor?.view);
 const docPath = d => d?.path || (/^(sch|asm|tt|fsm|pn):/.test(String(d?.id || '')) ? String(d.id).replace(/^[a-z]+:/, '') : null);
@@ -67,6 +68,11 @@ const docPath = d => d?.path || (/^(sch|asm|tt|fsm|pn):/.test(String(d?.id || ''
  *  link to follow, broken, refused, or the follower did not agree). The hash is cleared (a reload does not join again
  *  from it: from the record the page kept, #4850, resumeFollowing). */
 export async function startFollowing(hash = location.hash) {
+  // (a student's project opened from the class's page, #9238: its link handed over by that page, never in the address)
+  if (hash === STUDENT_HASH) {
+    hash = takeStudent();
+    if (!hash) { history.replaceState(null, '', location.pathname + location.search); collabLog('ERROR: Follow a shared project: open it again from the class\'s page.', 'err'); return null; }
+  }
   let link;
   try { link = parseFollowLink(hash); } catch (e) { history.replaceState(null, '', location.pathname + location.search); collabLog(`ERROR: Follow a shared project: ${e.message}.`, 'err'); return null; }
   if (!link) return null;

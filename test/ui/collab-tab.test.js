@@ -97,7 +97,7 @@ const waitBoxOf = (page, heading, entries, what) => page.waitFor((hd, en) => {
 }, [heading, entries], { what });
 const SERVER_GITHUB = 'git signs in to GitHub with its own credentials.';
 // (#4259: the Sharing box, Share a Copy… in it)
-const NOT_LIVE = (off = false) => ['Sharing', 'Not shared live.', `Share a Copy…${off ? ' (disabled)' : ''}`, `Share Live…${off ? ' (disabled)' : ''}`, 'To follow a project shared live, open its link.'];
+const NOT_LIVE = (off = false) => ['Sharing', 'Not shared live.', `Share a Copy…${off ? ' (disabled)' : ''}`, `Share Live…${off ? ' (disabled)' : ''}`, 'To follow a project shared live, open its link.', 'Follow a Class…'];
 // (#4581: Changes… before History…, with how many files changed)
 // (#4581: one Git Repository box, the sign-in first, GitHub Checks last)
 const REPO = (n = 0) => ['Commit…', 'Push to GitHub', 'Pull from GitHub', 'New Branch…', 'Switch Branch…', 'Merge Branch…', n ? `Changes… (${n})` : 'Changes…', 'History…', 'GitHub Checks'];

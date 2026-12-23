@@ -536,7 +536,8 @@ editor a viewer and renews the editors' link: the old one then only
 follows, the other editors keep editing; *Renew Editor Link* renews it too, for a link that reached people it should
 not: copies of the old one no longer edit, nor do editors who are not in the project now, while those in it keep
 editing; the Collaboration tab's **Sharing** box shows the same, who is in and
-those commands, *Share Live…* opens the window with Live chosen, and *Share a Copy…* with A copy chosen). A live share outlives a dropped connection: its owner's page reconnects on
+those commands, *Share Live…* opens the window with Live chosen, *Share a Copy…* with A copy chosen, and *Follow a Class…* opens a page that follows up to 32 students' shares at once, a row
+each: [following a class](teaching.md#following-a-class)). A live share outlives a dropped connection: its owner's page reconnects on
 its own (*Reconnecting…* in the toolbar; the relay keeps the room for 2 minutes and the followers keep the project), and
 so does a follower of a room the owner's page hosts (#3835). The whole project goes inside the link (`#design=…`, compressed: 5 to 25 KB for the examples; anyone with the
 link has every file, its comments too), so nothing has to be hosted. Share Project… can make a **short link** instead
