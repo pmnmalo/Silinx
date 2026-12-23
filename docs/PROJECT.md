@@ -1210,7 +1210,7 @@ its own, in the class's page (`web/js/collab-class-page.js`) or by the MCP's `fo
 
 - **The list** (`core/collab-class-list.js`): a line a student, their link to follow and, before or after it, their name
   (none: the project's owner's). A line with no such link, a broken one, a project twice or past 32 students is said with
-  its number, the others taken. An editors' link is taken as the viewers' of the same room, its signing key dropped.
+  its number, the others taken; so is a line with two links. An editors' link is taken as the viewers' of the same room, its signing key dropped.
   The links are pasted or read from a text file; one link for a whole class is not there yet. A page takes 32 students.
 - **Agreed to once:** before the first are followed, the user gives the name the students see; a relay that is not known is
   confirmed (#4742) and the public servers a hosted room's follower reaches are named (#3361), each once. A room on another
@@ -1230,7 +1230,10 @@ its own, in the class's page (`web/js/collab-class-page.js`) or by the MCP's `fo
   says how it is now, more links add students (32 in all), one given again is tried again, and `stop` leaves those given or,
   with `[]`, all. A call waits 30 seconds for the students joining, then says who still is. It goes through the addresses
   `follow_project` may reach only, another one a problem of its line. The students see its `name`; it is always read only,
-  and one student's files are read with `link`. No answer nor error has a link, a key or a room's id. What a student wrote
+  and one student's files are read with `link`. No answer nor error has a link, a key or a room's id.
+  `links_file` reads the list from a `.txt` or `.csv` of the exchange folder instead, and `save_list` writes the class's to
+  a new one (never over a file there), as *Open List…* and *Save List…*: the links then need not pass through the
+  assistant. What a student wrote
   is untrusted text, kept on that student's line.
 - **A row's last activity:** a change of the project's files, drawings or settings, another document or line in front of
   the student, their open documents, selection or runs. What a join brings is none, since when it changed is not known;

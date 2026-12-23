@@ -48,6 +48,13 @@ test('a line that is no student is said with its number, the others taken: no li
   ]);
 });
 
+test('two links on one line: a problem, the second one\'s room never in a name', () => {
+  const one = followLink('http://127.0.0.1:8642/', 'a'.repeat(22), 'k'.repeat(43), 'relay'), two = followLink('http://127.0.0.1:8642/', 'b'.repeat(22), 'k'.repeat(43), 'relay');
+  for (const line of [`${one} ${two}`, `Ana, ${one}, ${two}`, `${one} ${two.slice(two.indexOf('#'))}`]) {
+    assert.deepEqual(parseClass(line), { students: [], problems: [{ line: 1, message: 'more than one link (a line a student)' }] });
+  }
+});
+
 test('the maximum: a server\'s relay\'s rooms, those followed already counted', () => {
   assert.equal(CLASS_MAX, ROOM_LIMITS.rooms);
   const all = Array.from({ length: CLASS_MAX + 1 }, (_, i) => link(i)).join('\n');

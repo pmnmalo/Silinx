@@ -356,6 +356,8 @@ export const COLLAB_TOOLS = [
     inputSchema: { type: 'object', properties: {
       link: STR('The link to follow (the whole address).'),
       links: { type: 'array', items: { type: 'string' }, description: 'Instead of link, a class (Follow a Class…): a student an item, "Group 1, https://…/#view=…", 32 at most, always read only. []: those followed already. With name and stop only; stop leaves those given, or all with [].' },
+      links_file: STR('Instead of links, the class\'s list in the exchange folder (a .txt or .csv, a line a student), as Open List…: its links stay out of the answer.'),
+      save_list: STR('The class followed: its list, links included, written to a new .txt or .csv of the exchange folder, as Save List….'),
       path: STR('A file of the project: its text as it is now.'),
       name: STR('The name the owner sees (default: "MCP agent").'),
       write: { type: 'object', description: 'Editor\'s link only: a file\'s new text (HDL, constraints, C / C++, notes, or a .fsm, .bool, .asm, .pn or .sch .json drawing), made from your last reading of it (path): merged; refused when the others changed the same part since, or it was not read.', properties: { path: STR('The file.'), text: STR('Its new text.') }, required: ['path', 'text'], additionalProperties: false },
@@ -366,12 +368,13 @@ export const COLLAB_TOOLS = [
       keep: { type: 'boolean', description: 'With stop, or once following ended: the project as the room has it copied into the workspace, untrusted (Keep a Copy); then leave.' },
     }, additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
-    async run({ link, links, path, name: who, write, source, settings, version, stop = false, keep = false }) {
-      if (link === undefined && links === undefined) throw toolError('missing link (or links, a class\'s)');
-      if (links !== undefined) {
+    async run({ link, links, links_file, save_list, path, name: who, write, source, settings, version, stop = false, keep = false }) {
+      const ofClass = links !== undefined || links_file !== undefined || save_list !== undefined;
+      if (link === undefined && !ofClass) throw toolError('missing link (or links, a class\'s)');
+      if (ofClass) {
         const other = Object.entries({ link, path, write, source, settings, version, keep: keep || undefined }).filter(([, v]) => v !== undefined).map(([k]) => k);
         if (other.length) throw toolError(`links: without ${other.join(', ')} (a class is read only; one student's project: link)`);
-        return theClass.run({ links, name: cleanName(who), stop });
+        return theClass.run({ links, links_file, save_list, name: cleanName(who), stop });
       }
       let l;
       try { l = parseFollowLink(link); } catch (e) { throw toolError(e.message); }

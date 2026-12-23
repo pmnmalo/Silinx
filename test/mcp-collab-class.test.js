@@ -2,7 +2,8 @@
 // shared on a real Silinx server's relay. A line a student with the project, the file, the last activity, the last run and
 // who is in it; the class kept between the calls (links: []); a line that is no link, an address not allowed, a share that
 // ended and a wrong key each said on its own; read only, the student told who follows; no link, key nor room's id in any
-// answer or error; what a student wrote on its own line, as untrusted text; 32 at most; stop, one or all.
+// answer or error; what a student wrote on its own line, as untrusted text; 32 at most; stop, one or all; the list read
+// from the exchange folder and written to it, its links in no answer.
 import { test, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -18,9 +19,12 @@ import { runsActivity } from '../core/collab-runs.js';
 import { mcpClass, studentLine } from '../server/mcp-collab-class.js';
 
 const until = async (fn, what, ms = 8000) => { const t0 = Date.now(); for (;;) { const v = await fn(); if (v) return v; if (Date.now() - t0 > ms) throw new Error(`timed out: ${what}`); await new Promise(r => setTimeout(r, 25)); } };
-let tmp, base, closeSrv;
+let tmp, base, closeSrv, exchange;
 before(async () => {
   tmp = fs.realpathSync(await scratchEnv('silinx-mcp-class-'));
+  exchange = path.join(tmp, 'exchange');
+  fs.mkdirSync(exchange);
+  process.env.SILINX_MCP_FOLDER = exchange;
   const { createApp, tokenFile } = await import('../server/server.js');
   const app = await createApp({ host: '127.0.0.1', token: 'tok-mcp' });
   const srv = app.listen(0, '127.0.0.1');
@@ -125,7 +129,7 @@ test('an editors\' link follows read only; an address not allowed and a room onl
   const hosted = followLink(base, a.s.room, a.s.key, 'host');
   const no = await call({ links: [hosted, 'nothing'] });
   assert.equal(no.isError, true);
-  assert.match(no.text, /^follow_project: links: none to follow\nline 1: a project its owner's page hosts [^\n]+\nline 2: no link to follow$/);
+  assert.match(no.text, /^follow_project: links: none to follow\nWARNING: links, line 1: a project its owner's page hosts [^\n]+\nWARNING: links, line 2: no link to follow$/);
 });
 
 test('a hosted room met at a relay is followed too', async () => {
@@ -173,6 +177,61 @@ test('32 students at most over several calls, the line of each one left out said
   assert.equal(r.data.students.length, 32);
   assert.deepEqual(r.data.problems, [{ line: 4, message: 'a class has 32 students at most' }]);
   await c.close();
+});
+
+const put = (name, text) => fs.writeFileSync(path.join(exchange, name), text);
+
+test('links_file: the list of the exchange folder followed, its problems by their lines, its links in no answer; save_list writes the class as it is, read back the same', async () => {
+  const a = await student('Ana'), b = await student('Bo');
+  put('class.txt', `\uFEFFGroup 1, ${a.link}\r\n# the second shift\r\nGroup 7\r\n${b.link}\r\n`);
+  const r = await ok({ links_file: 'class.txt', save_list: 'now.csv', name: 'Prof' });
+  assert.deepEqual(r.data.students.map(s => [s.student, s.state]), [['Bo', 'following'], ['Group 1', 'following']]);
+  assert.deepEqual([r.data.problems, r.data.savedList], [[{ line: 3, message: 'no link to follow' }], 'now.csv']);
+  assert.match(r.text, /\nThe list of 2 student\(s\) written to now\.csv in the exchange folder: whoever has it can follow their projects\.\nWARNING: links_file, line 3: no link to follow$/);
+  assert.equal(fs.readFileSync(path.join(exchange, 'now.csv'), 'utf8'), `Group 1, ${a.link}\nBo, ${b.link}\n`);
+  // (the list written, given again: the same class; then alone, as links: [])
+  assert.deepEqual((await ok({ links_file: 'now.csv' })).data.students.length, 2);
+  const again = await ok({ save_list: 'again.txt' });
+  assert.deepEqual([again.data.savedList, again.data.problems], ['again.txt', []]);
+  put('one.txt', a.link);
+  assert.equal((await ok({ links_file: 'one.txt', stop: true })).text, 'Stopped following 1 student(s); 1 still followed.');
+  await ok({ links: [], stop: true });
+  await fails({ save_list: 'none.txt' }, 'links: no class is followed (give the students\' links, one an item)');
+  assert.ok(!fs.existsSync(path.join(exchange, 'none.txt')));
+});
+
+test('links_file and save_list refused: a file outside, hidden, of another kind, too large, not there; one there already, before anyone is followed; an empty list stops nobody', async () => {
+  const a = await student('Ana');
+  put('there.txt', 'mine\n');
+  await fails({ links: [a.link], save_list: 'there.txt' }, 'save_list: \'there.txt\' is in the exchange folder already (give another name)');
+  assert.equal(fs.readFileSync(path.join(exchange, 'there.txt'), 'utf8'), 'mine\n');
+  await fails({ links: [] }, 'links: no class is followed (give the students\' links, one an item)');
+  await fails({ links_file: '../out.txt' }, 'links_file: \'../out.txt\' is outside the exchange folder (SILINX_MCP_FOLDER sets another)');
+  await fails({ links_file: '.hidden.txt' }, 'links_file: \'.hidden.txt\' is a hidden file or folder (\'.hidden.txt\'), which no tool reads nor writes');
+  for (const k of ['links_file', 'save_list']) await fails({ [k]: 'class.json', ...(k === 'save_list' ? { links: [a.link] } : {}) }, `${k}: a .txt or .csv file of the exchange folder`);
+  await fails({ links_file: 'no.txt' }, 'links_file: no file \'no.txt\' in the exchange folder');
+  fs.mkdirSync(path.join(exchange, 'dir.txt'));
+  await fails({ links_file: 'dir.txt' }, 'links_file: \'dir.txt\' is not a file');
+  put('big.txt', 'x'.repeat((1 << 20) + 1));
+  await fails({ links_file: 'big.txt' }, 'links_file: \'big.txt\' is too large for a list of links');
+  // (a file that is no list: its lines counted, never quoted)
+  put('other.csv', 'private,words\n'.repeat(50));
+  const no = await call({ links_file: 'other.csv' });
+  assert.equal(no.isError, true);
+  assert.deepEqual([no.text.split('\n').length, no.text.split('\n').at(-1), /private|words/.test(no.text)], [42, 'WARNING: links_file: 10 more lines not taken', false]);
+  await ok({ links: [a.link] });
+  put('empty.txt', '');
+  await fails({ links_file: 'empty.txt', stop: true }, 'links_file: none to leave');
+  await fails({ links_file: 'empty.txt', links: [] }, 'links_file: without links (the list is one or the other)');
+  await fails({ save_list: 'x.txt', stop: true }, 'save_list: without stop (save the list, then stop)');
+  await fails({ links_file: 'empty.txt', link: a.link }, 'links: without link (a class is read only; one student\'s project: link)');
+  assert.equal((await ok({ links: [] })).data.students.length, 1);
+});
+
+test('two links on one line: a problem, neither one\'s room read as a name', async () => {
+  const a = await student('Ana'), b = await student('Bo');
+  const r = await ok({ links: [`${a.link} ${b.link}`, a.link] });
+  assert.deepEqual([r.data.problems, r.data.students.map(s => s.student)], [[{ line: 1, message: 'more than one link (a line a student)' }], ['Ana']]);
 });
 
 test('a student\'s line: not followed any more, what it showed last kept; who else is in it; a run done with warnings', () => {
