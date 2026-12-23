@@ -161,8 +161,9 @@ test('#1862 the command: 0 and "no difference", 1 and each difference, 3 and wha
   // (stopped while a source runs: the one compared before it, those not)
   const hangs = checkout(t, { 'c-hdl.js': when('gcd', 'for (;;);') });
   const p = spawn(process.execPath, [SCRIPT, hangs, hangs, '--filter', 'test-designs:', '--keep', keep(t)], { stdio: ['ignore', 'pipe', 'inherit'] });
-  let out = '';
-  p.stdout.on('data', (d) => { out += d; if (/^equal: test-designs:fir/m.test(out)) p.kill('SIGTERM'); });
+  let out = '', sent = false;
+  // (one signal: another, while the process closes, would end it by the signal, its handlers gone)
+  p.stdout.on('data', (d) => { out += d; if (!sent && /^equal: test-designs:fir/m.test(out)) sent = p.kill('SIGTERM'); });
   assert.equal(await new Promise((resolve) => p.on('close', resolve)), process.platform === 'win32' ? null : 3);
   if (process.platform !== 'win32') assert.match(out, /^\d sources NOT compared, the run was stopped: test-designs:gcd\/gcd\.c, .*\n1 sources and \d+ paths of core\/ compared: no difference\n$/m);
   assert.equal(run().status, 2);
