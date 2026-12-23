@@ -1192,7 +1192,7 @@ editor's goes unsaid: what cannot be merged is refused, or both are kept, and it
 ## A class followed
 
 A teacher follows several students' shared projects at once (#9238, `core/collab-class.js`), each a follower's session of
-its own, in the class's page (`web/js/collab-class-page.js`). No MCP tool does it yet.
+its own, in the class's page (`web/js/collab-class-page.js`) or by the MCP's `follow_project` with `links`.
 
 - **The page:** Silinx opened at `…/#class`, in a browser tab of its own, by *Follow a Class…* in the Collaboration tab's
   Sharing box (the maintainer's decision, 2026-12-23). It has no project, so none of the menus, panels and documents of one:
@@ -1225,6 +1225,13 @@ its own, in the class's page (`web/js/collab-class-page.js`). No MCP tool does i
   student's connection lost, their room kept), lost (joined again every minute), ended (not shared any more) or failed (a
   wrong key, a project too large). An ended or a failed one is joined again only when asked. A row keeps what it showed
   last, and one row's failure leaves the others as they are.
+- **By an assistant** (`follow_project`'s `links`, `server/mcp-collab-class.js`): the list's lines, an item each, and the
+  answer is a line a student, in *Needs a look*'s order. The class is followed between the calls, one at a time: `links: []`
+  says how it is now, more links add students (32 in all), one given again is tried again, and `stop` leaves those given or,
+  with `[]`, all. A call waits 30 seconds for the students joining, then says who still is. It goes through the addresses
+  `follow_project` may reach only, another one a problem of its line. The students see its `name`; it is always read only,
+  and one student's files are read with `link`. No answer nor error has a link, a key or a room's id. What a student wrote
+  is untrusted text, kept on that student's line.
 - **A row's last activity:** a change of the project's files, drawings or settings, another document or line in front of
   the student, their open documents, selection or runs. What a join brings is none, since when it changed is not known;
   neither is a simulation or Try it, which run on with nobody there.

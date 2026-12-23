@@ -52,6 +52,7 @@ import { followedSim, simLines } from '../core/collab-sim.js';
 import { followedTry, tryLines } from '../core/collab-try.js';
 import { severityOf } from '../core/log-severity.js';
 import { ownerVersions, followVersion } from './mcp-collab-versions.js';
+import { mcpClass } from './mcp-collab-class.js';
 
 /** A share's warning of an editor's change refused (#3527), added to `warnings` unless it is there already: an editor's client
  * sends a refused change again at its next sync, refused again with the same words (twice on a slow machine, #6034). */
@@ -68,6 +69,22 @@ export const sharedHere = name => [...shares].some(([n, c]) => n.toLowerCase() =
 const follows = new Map();   // room:role (an editor's: its key too) -> { session, link, name, read: Map path -> its text as last given (#9374) }
 
 const WebSocketImpl = async () => globalThis.WebSocket || (await import('ws')).WebSocket;
+// a room its owner's page hosts, met at the relay its link names (#4543): followRoom's way there
+const hostedWay = async l => {
+  const meeting = relayMeeting({ url: serverOf(l.relay, 'link'), WebSocket: await WebSocketImpl(), RTC: null });
+  const owner = () => meetOwner({ meeting, room: l.room, key: l.key, host: l.host, ms: ARRIVE_MS, maxReceive: 16 << 20 });
+  return { WebSocket: await owner(), transport: owner };
+};
+// the address a link to follow goes through, one this server may reach (serverOf); a hosted room with no relay is refused:
+// reached over WebRTC, which this server has not (#3227)
+const followOrigin = l => {
+  if (!l || !l.base) throw toolError('link: a link to follow (http(s)://…/#view=…)');
+  if (l.via === 'host' && !(l.relay && l.host)) throw toolError('link: a project its owner\'s page hosts (…#view=….host) with no relay is followed in a browser, over WebRTC: open the link in Silinx');
+  // (through the relay the link names, #3227, else the link's own Silinx; the Cloudflare relay set too, #4574: one of relay.relays, #6237)
+  return serverOf(l.relay || l.base, 'link');
+};
+// the class followed (#9238): follow_project's links
+const theClass = mcpClass({ allowed: followOrigin, socket: () => WebSocketImpl(), hosted: hostedWay });
 const cleanName = n => String(n || '').replace(/\s+/g, ' ').trim().slice(0, 40);
 
 // a Silinx address (http(s), its origin only): this computer's (loopback), or a relay the user's settings name
@@ -335,9 +352,10 @@ export const COLLAB_TOOLS = [
   },
   {
     name: 'follow_project', title: 'Follow a shared project (read only)',
-    description: 'Follow a project someone shares (a …/#view=… link; …&relay=… through that relay; an older …/#follow=…), read only, as the interface opened at that link; an editor\'s link (…/#edit=…) writes, source and settings. Gives its files, who is in it, the owner\'s open file, cursor and selection (ownerView) and activity (ownerActivity: documents, processes, logs, simulations, Try it). path: that file\'s text now (a drawing as merged, with its Check). version: the owner\'s versions; an editor saves, restores. stop: leave; keep: an untrusted copy in the workspace (Keep a Copy). Reconnects on its own (connected; ownerAway, ownerResumed).',
+    description: 'Follow a project someone shares (a …/#view=… link; …&relay=… through that relay; an older …/#follow=…), read only, as the interface opened at that link; an editor\'s link (…/#edit=…) writes, source and settings. Gives its files, who is in it, the owner\'s open file, cursor and selection (ownerView) and activity (ownerActivity: documents, processes, logs, simulations, Try it). path: that file\'s text now (a drawing as merged, with its Check). version: the owner\'s versions; an editor saves, restores. stop: leave; keep: an untrusted copy in the workspace (Keep a Copy). links: a class instead, a line a student. Reconnects on its own (connected; ownerAway, ownerResumed).',
     inputSchema: { type: 'object', properties: {
       link: STR('The link to follow (the whole address).'),
+      links: { type: 'array', items: { type: 'string' }, description: 'Instead of link, a class (Follow a Class…): a student an item, "Group 1, https://…/#view=…", 32 at most, always read only. []: those followed already. With name and stop only; stop leaves those given, or all with [].' },
       path: STR('A file of the project: its text as it is now.'),
       name: STR('The name the owner sees (default: "MCP agent").'),
       write: { type: 'object', description: 'Editor\'s link only: a file\'s new text (HDL, constraints, C / C++, notes, or a .fsm, .bool, .asm, .pn or .sch .json drawing), made from your last reading of it (path): merged; refused when the others changed the same part since, or it was not read.', properties: { path: STR('The file.'), text: STR('Its new text.') }, required: ['path', 'text'], additionalProperties: false },
@@ -346,17 +364,20 @@ export const COLLAB_TOOLS = [
       version: { type: 'object', description: 'The owner\'s versions (list); an editor\'s link asks the owner to keep one (save, name) or restore one (restore: id, path for one file), this participant its author.', properties: { action: { type: 'string', enum: ['list', 'save', 'restore'] }, id: STR('restore: the version\'s number.'), path: STR('restore: one file only.'), name: STR('save: the version\'s name.') }, required: ['action'], additionalProperties: false },
       stop: { type: 'boolean', description: 'Stop following it.' },
       keep: { type: 'boolean', description: 'With stop, or once following ended: the project as the room has it copied into the workspace, untrusted (Keep a Copy); then leave.' },
-    }, required: ['link'], additionalProperties: false },
+    }, additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
-    async run({ link, path, name: who, write, source, settings, version, stop = false, keep = false }) {
+    async run({ link, links, path, name: who, write, source, settings, version, stop = false, keep = false }) {
+      if (link === undefined && links === undefined) throw toolError('missing link (or links, a class\'s)');
+      if (links !== undefined) {
+        const other = Object.entries({ link, path, write, source, settings, version, keep: keep || undefined }).filter(([, v]) => v !== undefined).map(([k]) => k);
+        if (other.length) throw toolError(`links: without ${other.join(', ')} (a class is read only; one student's project: link)`);
+        return theClass.run({ links, name: cleanName(who), stop });
+      }
       let l;
       try { l = parseFollowLink(link); } catch (e) { throw toolError(e.message); }
-      if (!l || !l.base) throw toolError('link: a link to follow (http(s)://…/#view=…)');
-      // (a room the owner's page hosts, #3227: reached over WebRTC, which this server has not; met at a relay, #4543: through
-      // that relay's meeting point, its messages through the relay, core/collab-meet-relay.js)
-      if (l.via === 'host' && !(l.relay && l.host)) throw toolError('link: a project its owner\'s page hosts (…#view=….host) with no relay is followed in a browser, over WebRTC: open the link in Silinx');
-      // (through the relay the link names, #3227, else the link's own Silinx)
-      const origin = serverOf(l.relay || l.base, 'link');   // (the Cloudflare relay set too, #4574: one of relay.relays, #6237)
+      // (a room the owner's page hosts, met at a relay, #4543: through that relay's meeting point, its messages through the
+      // relay, core/collab-meet-relay.js)
+      const origin = followOrigin(l);
       // (a room followed and edited: two participants; an editors' link renewed, #3997: another one, its key its own)
       const slot = `${l.room}:${l.sign ? `edit.${l.sign}` : 'follow'}`;
       let cur = follows.get(slot);
@@ -384,9 +405,7 @@ export const COLLAB_TOOLS = [
         try {
           const user = { name: cleanName(who) || 'MCP agent' };
           if (l.via === 'host') {
-            const meeting = relayMeeting({ url: origin, WebSocket: await WebSocketImpl(), RTC: null });
-            const owner = () => meetOwner({ meeting, room: l.room, key: l.key, host: l.host, ms: ARRIVE_MS, maxReceive: 16 << 20 });
-            session = await followRoom({ url: 'silinx-host:', room: l.room, key: l.key, sign: l.sign, owner: l.owner ?? null, user, WebSocket: await owner(), transport: owner });
+            session = await followRoom({ url: 'silinx-host:', room: l.room, key: l.key, sign: l.sign, owner: l.owner ?? null, user, ...await hostedWay(l) });
           } else session = await followRoom({ url: relayUrl(origin, 'follow'), room: l.room, key: l.key, sign: l.sign, owner: l.owner ?? null, user, WebSocket: await WebSocketImpl() });
           await Promise.race([session.ready, new Promise((_, no) => setTimeout(() => no(new Error('the project did not arrive (is its owner still sharing it?)')), ARRIVE_MS))]);
         } catch (e) { session?.close(); throw toolError(`cannot follow: ${e.message}`); }
@@ -550,6 +569,7 @@ function gatedText(path, text) {
 export async function endCollab() {
   for (const s of shares.values()) { s.off(); await s.session.close().catch(() => {}); }
   for (const f of follows.values()) await f.session.close().catch(() => {});
+  await theClass.close().catch(() => {});
   shares.clear();
   follows.clear();
 }

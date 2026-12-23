@@ -85,4 +85,7 @@ programs: in the interface, on the command line for a whole class, or as a GitHu
   the same moment, each with a full console: about 27 Mbit/s to your computer, fine on a cable and noticeable on a shared
   Wi-Fi.
 
+- **With an assistant**, `follow_project` with `links` does the same ([the MCP server](ai-mcp.md)). The assistant then has the
+  students' links, and their work goes to it: use one you may share these with.
+
 In detail: [the features](features.md#guided-labs).
