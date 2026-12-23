@@ -31,8 +31,8 @@ const lines = t => t.split('\n').filter(l => l && !/^\[End of untrusted/.test(l)
 test('#6644 list_devices: the Pico 2 among the processor boards, its MCU the RP2350, of the Pico\'s Board Type', async () => {
   const r = await ok('list_devices');
   const picos = r.data.processorBoards.filter(b => b.type === 'rp2040');
-  assert.deepEqual(picos, [{ id: 'pico', name: 'Raspberry Pi Pico', mcu: 'RP2040', type: 'rp2040' }, { id: 'pico-w', name: 'Raspberry Pi Pico W', mcu: 'RP2040', type: 'rp2040' },
-    { id: 'pico2', name: 'Raspberry Pi Pico 2', mcu: 'RP2350', type: 'rp2040' }, { id: 'pico2-w', name: 'Raspberry Pi Pico 2 W', mcu: 'RP2350', type: 'rp2040' }]);
+  assert.deepEqual(picos, [{ id: 'pico', name: 'Raspberry Pi Pico', class: 'mcu', mcu: 'RP2040', type: 'rp2040' }, { id: 'pico-w', name: 'Raspberry Pi Pico W', class: 'mcu', mcu: 'RP2040', type: 'rp2040' },
+    { id: 'pico2', name: 'Raspberry Pi Pico 2', class: 'mcu', mcu: 'RP2350', type: 'rp2040' }, { id: 'pico2-w', name: 'Raspberry Pi Pico 2 W', class: 'mcu', mcu: 'RP2350', type: 'rp2040' }]);
 });
 
 test('#6644 new_project for the Pico 2: its node and main.py blinking its LED; simulate runs it, GP25 blinks; set_design_properties: its board its node\'s', async () => {

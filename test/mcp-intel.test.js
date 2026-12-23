@@ -35,7 +35,7 @@ test('list_devices: the six DE boards and the MAX 10, Cyclone IV E and Cyclone V
   assert.match(all.text, /\n {2}MAX 10 \(max10\) \[experimental: Intel Quartus Prime's flow\]:\n {4}10m50da: f484 c7g\n/);
   assert.match(all.text, /\n {2}Cyclone IV E \(cyclone4e\) \[experimental: Intel Quartus Prime's flow\]:\n {4}ep4ce22: f17 c6\n {4}ep4ce115: f29 c7\n/);
   assert.match(all.text, /\n {2}Cyclone V \(cyclone5\) \[experimental: Intel Quartus Prime's flow\]:\n {4}5ceba4: f23 c7\n {4}5csema5: f31 c6\n {4}5cseba6: u23 i7(\n|$)/);
-  assert.deepEqual(all.data.boards.find(b => b.id === 'de0-cv'), { id: 'de0-cv', name: 'Terasic DE0-CV', device: '5ceba4f23c7', experimental: true, variants: [] });
+  assert.deepEqual(all.data.boards.find(b => b.id === 'de0-cv'), { id: 'de0-cv', name: 'Terasic DE0-CV', class: 'fpga', device: '5ceba4f23c7', experimental: true, variants: [] });
   assert.deepEqual(all.data.families.filter(f => f.experimental).map(f => f.id).slice(-3), ['max10', 'cyclone4e', 'cyclone5']);
   const c5 = await ok('list_devices', { family: 'cyclone5' });
   assert.deepEqual(c5.data.families.map(f => [f.id, f.experimental, f.parts.map(p => p.part)]), [['cyclone5', true, ['5ceba4', '5csema5', '5cseba6']]]);

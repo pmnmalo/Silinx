@@ -16,6 +16,7 @@ import { toolError, readProject, viewSourcesOf, STR, PROJECT, deviceName } from 
 import { DESIGN_ONLY_MESSAGES, systemOnBench, oneFpga, noDevice } from '../core/project-devices.js';
 import { benchFileOf, readBenchModel, mcuBoard, mcuType } from '../core/bench-doc.js';
 import { processorBoardOf } from '../core/processor-board.js';
+import { DEVICE_CLASSES, classOf } from '../core/device-classes.js';
 import { runnableNodes, emulateNodesOf, withEmulateNodes, simulateSettingsOf, withSimulateSettings } from '../core/bench-alone.js';
 import { MODEL_NAMES, emulateModelsOf, withEmulateModels } from '../core/bench-models.js';
 import { emulatorProperties } from './mcp-emulator-view.js';
@@ -145,7 +146,7 @@ async function deviceChangeMessages(name, pj, next) {
 export const SETTINGS_TOOLS = [
   {
     name: 'list_devices', title: 'The devices and boards',
-    description: 'The boards (variants, devices) and the devices (part, packages, speed grades, by family) a project can target, as Design Properties and New Project offer them.',
+    description: 'The boards (variants, devices) and the devices (part, packages, speed grades, by family) a project can target, as Design Properties and New Project offer them, each with its class (fpga, codesign, mcu).',
     inputSchema: { type: 'object', properties: { family: STR('Only this family\'s devices (e.g. spartan3e).') }, additionalProperties: false },
     annotations: { readOnlyHint: true },
     async run({ family }) {
@@ -157,15 +158,16 @@ export const SETTINGS_TOOLS = [
       // toolchain's too, #5377)
       const R = await parts(), exp = o => (o ? { experimental: true } : {});
       const mark = (o, device) => (!o.experimental ? '' : R.vivadoDevice(device) ? ' [experimental: AMD Vivado\'s flow]' : R.quartusDevice(device) ? ` [experimental: Intel Quartus Prime's flow${R.openFlowDevice(device) ? '; the Silinx toolchain\'s too' : ''}]` : ' [experimental: no implementation flow yet]');
-      const boards = D.BOARDS.map(b => ({ id: b.id, name: b.name, device: deviceName(D.resolveBoard(b.id).device), ...exp(R.experimentalDevice(b.device)),
+      const other = o => (o.class === 'fpga' ? '' : ` [${DEVICE_CLASSES[o.class].name}]`);   // (its class said when it is no FPGA's, #7899)
+      const boards = D.BOARDS.map(b => ({ id: b.id, name: b.name, class: classOf(R.deviceFamily(D.resolveBoard(b.id).device)), device: deviceName(D.resolveBoard(b.id).device), ...exp(R.experimentalDevice(b.device)),
         variants: (b.variants || []).map(v => ({ id: v.id, label: v.label, device: deviceName(v.device), ...(v.default ? { default: true } : {}) })) }));
-      const families = fams.map(f => ({ id: f.id, name: f.displayName || f.name, ...exp(f.experimental),
+      const families = fams.map(f => ({ id: f.id, name: f.displayName || f.name, class: classOf(f.id), ...exp(f.experimental),
         parts: D.partsOfFamily(f.id).map(p => ({ part: p.part, packages: Object.fromEntries(Object.entries(p.packages).map(([k, v]) => [k, v.speeds || p.speeds])) })) }));
-      const text = [...(family ? [] : ['Boards:', ...boards.map(b => `  ${b.id}: ${b.name} (${b.variants.length ? b.variants.map(v => `${v.id} ${v.device}${v.default ? ', the default' : ''}`).join('; ') : b.device})${mark(b, D.resolveBoard(b.id).device)}`), '']),
-        'Devices:', ...families.flatMap(f => [`  ${f.name} (${f.id})${mark(f, { family: f.id })}:`, ...f.parts.map(p => `    ${p.part}: ${Object.entries(p.packages).map(([k, s]) => `${k}${s.length ? ` ${s.join(' ')}` : ''}`).join(', ')}`)])];
+      const text = [...(family ? [] : ['Boards:', ...boards.map(b => `  ${b.id}: ${b.name} (${b.variants.length ? b.variants.map(v => `${v.id} ${v.device}${v.default ? ', the default' : ''}`).join('; ') : b.device})${other(b)}${mark(b, D.resolveBoard(b.id).device)}`), '']),
+        'Devices:', ...families.flatMap(f => [`  ${f.name} (${f.id})${other(f)}${mark(f, { family: f.id })}:`, ...f.parts.map(p => `    ${p.part}: ${Object.entries(p.packages).map(([k, s]) => `${k}${s.length ? ` ${s.join(' ')}` : ''}`).join(', ')}`)])];
       // (the processor boards, #5756: a single device project's alone, new_project's board; listed last, no family)
       const { PROCESSOR_BOARDS } = await import('../core/processor-board.js');
-      const processorBoards = family ? [] : PROCESSOR_BOARDS.map(b => ({ id: b.id, name: b.name, mcu: b.mcu, type: mcuType(b) }));   // (its Board Type, New Project's)
+      const processorBoards = family ? [] : PROCESSOR_BOARDS.map(b => ({ id: b.id, name: b.name, class: classOf(b.arch), mcu: b.mcu, type: mcuType(b) }));   // (its Board Type, New Project's)
       if (processorBoards.length) text.push('Processor boards (each alone on a bench: new_project board):', ...processorBoards.map(b => `  ${b.id}: ${b.name} (${b.mcu})`));
       return { text: text.join('\n'), data: { ...(family ? {} : { boards, processorBoards }), families } };
     },

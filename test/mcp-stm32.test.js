@@ -37,7 +37,7 @@ async function buildHere(project, node, board) {
 test('#6647 list_devices\' STM32 boards; list_examples\' Board Type stm32: each board\'s six (phase 6)', async () => {
   const d = await ok('list_devices', {});
   assert.deepEqual(d.data.processorBoards.filter(b => b.type === 'stm32'), [
-    { id: 'nucleo-f401re', name: 'Nucleo-F401RE', mcu: 'STM32F401RE', type: 'stm32' }, { id: 'bluepill', name: 'Blue Pill', mcu: 'STM32F103C8', type: 'stm32' }]);
+    { id: 'nucleo-f401re', name: 'Nucleo-F401RE', class: 'mcu', mcu: 'STM32F401RE', type: 'stm32' }, { id: 'bluepill', name: 'Blue Pill', class: 'mcu', mcu: 'STM32F103C8', type: 'stm32' }]);
   assert.ok(lines(d.text).includes('  nucleo-f401re: Nucleo-F401RE (STM32F401RE)'));
   assert.ok(lines(d.text).includes('  bluepill: Blue Pill (STM32F103C8)'));
   const e = await ok('list_examples', { board_type: 'stm32' });
