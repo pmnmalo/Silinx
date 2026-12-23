@@ -24,7 +24,7 @@ import { operandOf, splitMuls } from './c-mul-split.js';
 import { placeLate } from './c-schedule-late.js';
 import { BOOL } from './c-types.js';
 import { mulBlocks } from './c-mul-blocks.js';
-import { fewer, logicOf, notUnrolled, overLuts } from './c-area.js';
+import { fewer, logicOf, notUnrolled, overLuts, regBits } from './c-area.js';
 import { DEFAULT_CLOCK, UNCERTAINTY, nodeDelay } from './c-timing.js';
 
 /** A sequential function's machine (core/c-fsmd.js) with its states split by the clock (ns). */
@@ -73,7 +73,7 @@ function machine(checked, opts, { clock = DEFAULT_CLOCK, family = 'artix7', mult
     const ii = l.ii + more, n = l.trip ?? l.max;
     return { ...l, ii, cycles: n === null ? null : Math.ceil(n / (typeof l.unroll === 'number' ? l.unroll : 1)) * ii + 1 };
   });
-  return { ...m, loops, subStates, ...(mults !== null ? { made: mulBlocks(m) } : {}) };
+  return { ...m, loops, subStates, ...(mults !== null ? { made: mulBlocks(m), logic: { luts: logicOf(m), regs: regBits(m) } } : {}) };
 }
 
 // (a state that accesses a stream: next is "this state again while it waits, else where it goes", core/c-fsmd.js; the value

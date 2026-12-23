@@ -10,6 +10,7 @@
 //   fewer(m, most, make) -> { how, said }: the options that make m's function within `most` multiplier blocks, or nearer; none
 //                        when no other way takes fewer
 import { bindable } from './c-bind.js';
+import { liveRegs } from './c-hdl-seq.js';
 import { operandOf } from './c-mul-split.js';
 
 const constant = (g, x) => g.nodes[x].op === 'const';
@@ -38,7 +39,10 @@ export function logicOf(m, inLuts = false) {
   return graphLuts(g, g.needed([...new Set(roots.filter((x) => x !== null && x !== undefined))]), inLuts);
 }
 
-export const withInner = (own, gens) => gens.reduce((a, x) => ({ luts: a.luts + (x.logic?.luts ?? 0), blocks: a.blocks + (x.logic?.blocks ?? 0) }), own);
+export const withInner = (own, gens) => gens.reduce((a, x) => ({ luts: a.luts + (x.logic?.luts ?? 0), blocks: a.blocks + (x.logic?.blocks ?? 0), regs: a.regs + (x.logic?.regs ?? 0) }), { regs: 0, ...own });
+
+/** The bits of the registers a machine keeps. */
+export const regBits = (m) => liveRegs(m).reduce((a, r) => a + r.w, 0);
 
 /** The warning of a loop made without its inner loops unrolled, and why. */
 export const notUnrolled = (why) => `this loop's inner loops are not unrolled over its arrays' memories: ${why}`;
@@ -53,6 +57,9 @@ export function loopsOf(gens, key) {
 }
 
 const notWhole = (why) => `this loop is not pipelined automatically, the loops in it are: ${why}`;
+// (the loops in a nested one pipelined instead: only when that takes no more registers or LUTs, by the estimates, and
+// comes within the blocks: of a loop over a stream's vectors it made twice the logic, and slower)
+const worth = (key, now, m, most) => key !== 'nested' || (now.made <= most && now.logic.regs <= m.logic.regs && now.logic.luts <= m.logic.luts);
 export function fewer(m, most, make) {
   const why = overBlocks(m.made, most), warn = (at, message) => ({ ...at, message, severity: 'warning' });
   let best = { made: m.made, how: null, said: [] }, how = {}, said = [], now = m;
@@ -62,7 +69,7 @@ export function fewer(m, most, make) {
     said = [...said.filter((d) => !now[key].some((at) => at.line === d.line && at.col === d.col)), ...now[key].map((at) => warn(at, text(why)))];
     how = { ...how, [opt]: false };
     now = make(how);
-    if (now.made < best.made) best = { made: now.made, how, said };
+    if (now.made < best.made && worth(key, now, m, most)) best = { made: now.made, how, said };
   }
   return best;
 }

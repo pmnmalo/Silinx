@@ -111,6 +111,7 @@ test('#6996 the kernels co-simulated in VHDL and Verilog at 5 ns, no limit of bl
     const at = `${file} ${mults ?? '-'} ${lang}`;
     assert.deepEqual(r.errors, [], at);
     assert.equal(r.pass, true, at);
-    assert.deepEqual(r.gen.diagnostics.map((x) => `${x.severity}: ${x.message}`), [], at);
+    // (the diffeq's multiplications by few bits: a block each in Yosys, #9882)
+    assert.deepEqual(r.gen.diagnostics.map((x) => `${x.severity}: ${x.message}`), mults && file === 'diffeq.c' ? ["warning: 'diffeq' takes 5 multiplier blocks in the Silinx toolchain, the device has 1"] : [], at);
   }
 });

@@ -627,9 +627,11 @@ array's memories keeps to the device too (#2249): it is not unrolled when the fu
 processes, would take more multiplier blocks than the device has (or than `ALLOCATION` allows), more than twice the LUTs
 (floating-point operations, divisions), or, more than without it, over half the device's LUTs (`luts: N`), by an estimate. A warning at the loop then says so, with the
 count: *this loop's inner loops are not unrolled over its arrays' memories: 16 multiplier blocks, 4 at most*. A loop pipelined automatically around others keeps to the device's blocks too (#9882): over
-them, the loops in it are pipelined instead, and the warning is *this loop is not pipelined automatically, the loops in it are: 12
-multiplier blocks, 4 at most*; one with its own `PIPELINE` is kept, with a warning of the blocks it takes. Those blocks are the ones
-the synthesis makes: a `short` widened to an `int` counts as 16 bits. The report's `units` give each unit's widths, its
+them, the loops in it are pipelined instead when that comes within the blocks and takes no more registers or LUTs, by the estimates,
+and the warning is *this loop is not pipelined automatically, the loops in it are: 12 multiplier blocks, 4 at most*. Otherwise, or with
+the loop's own `PIPELINE`, the hardware stays, with a warning: *'top' takes 12 multiplier blocks in the Silinx toolchain, the device has
+4*. These are the blocks its synthesis makes: a `short` widened to an `int` counts as 16 bits, and a multiplication by few bits (`x * 3`)
+takes blocks too. The report's `units` give each unit's widths, its
 blocks, its uses and its inputs, `blocks` their sum and `unitsNs` the longest path with their multiplexers; the View
 C Synthesis Report lists them, and, when that path is over the clock, the machine is scheduled again with each multiplication's operands held in
 registers written the cycle before (core/c-schedule.js, #2273); the report warns if it is still over. A sub-module

@@ -109,13 +109,16 @@ test('#2125 a limit of blocks per cycle: the others wait, the C\'s results', () 
 });
 
 // The issue's test: the XC3S100E of the Basys2-100 has 4 MULT18X18
-for (const [name, call, args, t] of [['sinf', 'sinf(a)', 'float a', 'float'], ['sin', 'sin(a)', 'double a', 'double'], ['pow', 'pow(a, b)', 'double a, double b', 'double']]) {
-  test(`#2125 ${name} within the 4 multipliers of the Basys2-100, co-simulated, no warnings`, () => {
+// (their units; sin's and pow's multiplications by few bits, a block each in Yosys, are over them: said, #9882)
+for (const [name, call, args, t, over] of [['sinf', 'sinf(a)', 'float a', 'float'], ['sin', 'sin(a)', 'double a', 'double', 44], ['pow', 'pow(a, b)', 'double a, double b', 'double', 60]]) {
+  test(`#2125 ${name} its units within the 4 multipliers of the Basys2-100, co-simulated, the exact warnings`, () => {
     const src = `#include <math.h>\n${t} f(${args}) {\n  return ${call};\n}\n`;
     const vals = name === 'pow' ? '2.0, 10.0' : '0.5';
     const tb = `${src}int main() {\n  ${t} a = ${name === 'pow' ? '2.0' : '0.5'};${name === 'pow' ? '\n  double b = 10.0;' : ''}\n  return f(${vals}) == ${call} ? 0 : 1;\n}\n`;
+    const said = over ? [`warning: 2: 'f' takes ${over} multiplier blocks in the Silinx toolchain, the device has 4`] : [];
+    const warnings = (x) => x.diagnostics.map((d) => `${d.severity}: ${d.line}: ${d.message}`);
     const g = cToHdl(src, { file: 't.c', top: 'f', family: 'spartan3e', mults: 4 });
-    assert.deepEqual(g.diagnostics, []);
+    assert.deepEqual(warnings(g), said);
     assert.equal(g.report.blocks, 4);
     // (#2272: sin's and pow's VHDL, 2200 and 5600 states, were one if … elsif as deep, which overflowed the stack of
     // the VHDL simulator's parser and elaborator; now a case, as the Verilog's)
@@ -125,7 +128,7 @@ for (const [name, call, args, t] of [['sinf', 'sinf(a)', 'float a', 'float'], ['
     }
     for (const lang of LANGS) {
       const c = cosimulate(tb, { file: 't.c', lang, top: 'f', family: 'spartan3e', mults: 4 });
-      assert.deepEqual([c.pass, c.gen.diagnostics], [true, []], lang);
+      assert.deepEqual([c.pass, warnings(c.gen)], [true, said], lang);
     }
   });
 }
