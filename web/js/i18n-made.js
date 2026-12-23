@@ -71,7 +71,7 @@ export const MADE_PT_PATTERNS = [
   [/^([\s\S]+\n)?Board default programmer: (\S+) \(falls back to an installed tool that uses the on-board USB\)\.\n([\s\S]*)$/,
     (m, first = '', tool, rest) => `${first}Programador da placa: ${tool} (na sua falta, uma ferramenta instalada que use o USB da placa).\n${rest.replace(/on-board USB/g, 'USB da placa').replace(/: cable /g, ': cabo ').replace(/\(unverified\)/g, '(não verificado)')}`],
   [/^(PROM|FPGA|ARM DAP|\w+) · position (\d+)$/, '$1 · posição $2'],
-  [/^(.+) \(line (\d+)\)$/, '$1 (linha $2)'],
+  [/^(.+) \(line (\d+)\)$/, (m, e, n) => `${t(e)} (linha ${n})`],
   [/^SSim - \[design\]$/, 'SSim - [projeto]'],
   [/^Pin used by (.+)$/, 'Pino usado por $1'],
   [/^(.+?) \(unverified\)(?:\nassigned to (.+))?$/, (m, l, w) => `${l} (não verificado)${w ? `\natribuído a ${w}` : ''}`],

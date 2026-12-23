@@ -1,0 +1,86 @@
+// Portuguese of the synthesis's refusals (#9654): why the Silinx toolchain cannot synthesize a design, the fail(…) texts of
+// packages/silinx-hdl/src/synth-*.js, and the lines that carry one ("synthesis failed: …"; web/js/console.js draws them in the
+// interface's language). Names, numbers and the languages' keywords stay as they are; a refusal's " (line 4)" is translated
+// apart (web/js/i18n-made.js), as is Yosys's own error, left as it wrote it. test/i18n-synth.test.js reads the texts from the
+// code: a new one with no Portuguese fails. Loaded after start-up, merged into the dictionary of i18n.js (lateDictionaries).
+import { t } from './i18n.js';   // (read only inside the patterns' functions: no cycle at load time)
+
+const BENCH = 'pertence a uma bancada de teste';
+
+export const SYNTH_PT = {
+  'The Silinx toolchain does not support this yet.': 'A Toolchain Silinx ainda não suporta isto.',
+  // the processes and their clock (synth-module.js)
+  'an event list mixing edges and levels': 'uma lista de eventos que mistura flancos e níveis',
+  'a process with waits cannot be synthesized': 'um processo com esperas não pode ser sintetizado',
+  'a clocked process must be one if statement on the clock (and asynchronous resets before it)':
+    'um processo com relógio tem de ser uma única instrução if sobre o relógio (com os resets assíncronos antes dele)',
+  "a condition before the clock edge that is not an asynchronous reset (signal = '0' / '1')":
+    "uma condição antes do flanco de relógio que não é um reset assíncrono (sinal = '0' / '1')",
+  'no clock edge found in this process': 'nenhum flanco de relógio encontrado neste processo',
+  'statements after the clock edge branch (elsif / else after rising_edge)': 'instruções depois do ramo do flanco de relógio (elsif / else depois de rising_edge)',
+  'a clock edge not at the top of the process': 'um flanco de relógio que não está no início do processo',
+  'a clock edge outside the clock condition of a process': 'um flanco de relógio fora da condição de relógio de um processo',
+  // the initial blocks
+  'a delayed assignment in an initial block cannot be synthesized': 'uma atribuição com atraso num bloco initial não pode ser sintetizada',
+  '$readmemh / $readmemb (the file is not read by synthesis) cannot be synthesized': '$readmemh / $readmemb (o ficheiro não é lido pela síntese) não pode ser sintetizado',
+  '$random cannot be synthesized': '$random não pode ser sintetizado',
+  // the operators and the values (synth-operators.js, synth-values.js, synth-tables.js)
+  'real arithmetic cannot be synthesized': 'a aritmética de números reais não pode ser sintetizada',
+  'std_match / matching comparison not supported by synthesis': 'std_match / comparação com valores indiferentes não suportada pela síntese',
+  '** with a non-constant base other than 2': '** com uma base que não é constante nem 2',
+  'a string value cannot be synthesized': 'um valor string não pode ser sintetizado',
+  'a real value cannot be synthesized': 'um valor real não pode ser sintetizado',
+  'a conversion to or from REAL cannot be synthesized': 'uma conversão de ou para REAL não pode ser sintetizada',
+  'a replication count that is not constant': 'um número de repetições que não é constante',
+  'indexing an array expression': 'um índice aplicado a uma expressão que é um array',
+  'array slices (a part of an array of vectors) are not supported by the open synthesis': 'as fatias de um array (uma parte de um array de vetores) não são suportadas pela síntese aberta',
+  'a constant array used as a whole value': 'um array constante usado como um todo, não elemento a elemento',
+  'a constant array of strings or reals': 'um array constante de strings ou de números reais',
+  'a record field selected by a non-constant index': 'um campo de um record escolhido por um índice que não é constante',
+  'a SystemVerilog string cannot be synthesized: it belongs to a test bench': `uma string de SystemVerilog não pode ser sintetizada: ${BENCH}`,
+  'a SystemVerilog dynamic array or queue cannot be synthesized: it belongs to a test bench': `um array dinâmico ou uma fila de SystemVerilog não pode ser sintetizado: ${BENCH}`,
+  // the statements (synth-stmts.js)
+  'assignment to an element of an array expression': 'atribuição a um elemento de uma expressão que é um array',
+  'assignment to an array slice of non-constant bounds is not supported by the open synthesis': 'a atribuição a uma fatia de um array com limites que não são constantes não é suportada pela síntese aberta',
+  'assignment of an array to a part of an array': 'atribuição de um array a uma parte de um array',
+  'an array expression assigned to an array (only a constant, another array or a slice of one)': 'uma expressão atribuída a um array (só uma constante, outro array ou uma fatia de um)',
+  'an intra-assignment delay cannot be synthesized': 'um atraso dentro de uma atribuição não pode ser sintetizado',
+  'a loop whose bounds are not constant': 'um ciclo cujos limites não são constantes',
+  'return outside a function': 'return fora de uma função',
+};
+
+export const SYNTH_PT_PATTERNS = [
+  // the line that carries one, its tag kept by the console
+  [/^synthesis failed: ([\s\S]+)$/, (m, e) => `a síntese falhou: ${t(e)}`],
+  // the processes and the instances (synth-module.js, synth-verilog.js)
+  [/^SystemVerilog's program '(.*)' cannot be synthesized: it belongs to a test bench$/, `o program '$1' de SystemVerilog não pode ser sintetizado: ${BENCH}`],
+  [/^an always block that waits for the named event '(.*)' cannot be synthesized: it belongs to a test bench$/, `um bloco always que espera pelo evento '$1' não pode ser sintetizado: ${BENCH}`],
+  [/^an initial block that reads (.*), which another process drives$/, 'um bloco initial que lê $1, comandado por outro processo'],
+  [/^an initializer that reads the input (.*) \(evaluated once, at time 0\) cannot be synthesized$/, 'um valor inicial que lê a entrada $1 (avaliado uma só vez, no instante 0) não pode ser sintetizado'],
+  [/^an initial block that reads the input (.*) cannot be synthesized$/, 'um bloco initial que lê a entrada $1 não pode ser sintetizado'],
+  [/^initial block: ([\s\S]+)$/, (m, e) => `bloco initial: ${t(e)}`],
+  [/^(.*): generic (.*) has no synthesizable value$/, '$1: o genérico $2 não tem um valor que se possa sintetizar'],
+  [/^(.*): generic (.*) is undefined$/, '$1: o genérico $2 está indefinido'],
+  [/^(.*): the primitives of a post-implementation netlist \((.*)\) cannot be synthesized$/, '$1: as primitivas de uma netlist pós-implementação ($2) não podem ser sintetizadas'],
+  [/^SystemVerilog's virtual interface '(.*)' cannot be synthesized: it belongs to a test bench$/, `a interface virtual '$1' de SystemVerilog não pode ser sintetizada: ${BENCH}`],
+  [/^SystemVerilog's class '(.*)' cannot be synthesized: it belongs to a test bench$/, `a classe '$1' de SystemVerilog não pode ser sintetizada: ${BENCH}`],
+  // the operators, the values and the functions (synth-operators.js, synth-values.js, synth-tables.js)
+  [/^operator (.*) not supported by synthesis$/, 'operador $1 não suportado pela síntese'],
+  [/^expression '(.*)' not supported by synthesis$/, "expressão '$1' não suportada pela síntese"],
+  [/^array (.*) used as a whole value$/, 'array $1 usado como um todo, não elemento a elemento'],
+  [/^function (.*): the variables of the enclosing process \('(.*)'\) cannot be used in a function by synthesis$/, "função $1: as variáveis do processo que a contém ('$2') não podem ser usadas numa função pela síntese"],
+  [/^function (.*): output arguments of a function called in an expression cannot be synthesized$/, 'função $1: os argumentos de saída de uma função chamada numa expressão não podem ser sintetizados'],
+  [/^(function|procedure) (.*) cannot be synthesized \(no body\)$/, (m, w, f) => `${w === 'function' ? 'a função' : 'o procedimento'} ${f} não pode ser ${w === 'function' ? 'sintetizada' : 'sintetizado'} (sem corpo)`],
+  [/^SystemVerilog's imported C function (.*) \(import "DPI-C"\) cannot be synthesized: it belongs to a test bench$/, `a função C importada $1 (import "DPI-C") de SystemVerilog não pode ser sintetizada: ${BENCH}`],
+  [/^SystemVerilog's clocking block (.*) cannot be synthesized: it belongs to a test bench$/, `o clocking block $1 de SystemVerilog não pode ser sintetizado: ${BENCH}`],
+  [/^SystemVerilog's array method (.*)\(\) cannot be synthesized: it belongs to a test bench$/, `o método de arrays $1() de SystemVerilog não pode ser sintetizado: ${BENCH}`],
+  [/^SystemVerilog's (.*) inside an expression cannot be synthesized: write (.*); as a statement of its own$/, 'o $1 de SystemVerilog dentro de uma expressão não pode ser sintetizado: escreva $2; como uma instrução própria'],
+  [/^'(.*)': a hierarchical reference to a variable of another block cannot be synthesized$/, "'$1': uma referência hierárquica a uma variável de outro bloco não pode ser sintetizada"],
+  // the statements (synth-stmts.js)
+  [/^'(.*)' cannot be synthesized$/, "'$1' não pode ser sintetizado"],
+  [/^'(.*)' cannot be synthesized here \(only one clock edge or sensitivity list per process\)$/, "'$1' não pode ser sintetizado aqui (só um flanco de relógio ou uma lista de sensibilidade por processo)"],
+  [/^assignment target '(.*)' not supported by synthesis$/, "destino de atribuição '$1' não suportado pela síntese"],
+  [/^statement '(.*)' not supported by synthesis$/, "instrução '$1' não suportada pela síntese"],
+  [/^(.*) outside a loop$/, '$1 fora de um ciclo'],
+  [/^procedure (.*): return inside a procedure is not supported by synthesis$/, 'procedimento $1: return dentro de um procedimento não é suportado pela síntese'],
+];

@@ -1,0 +1,126 @@
+// The synthesis's refusals in Portuguese (#9654, web/js/i18n-synth.js): every fail(…) text of
+// packages/silinx-hdl/src/synth-*.js, read from the code (its ternaries' branches apart, its other ${…} filled), alone and
+// with its line; a new one with no Portuguese fails. The refusals of real designs, exactly; how each reaches the user: a
+// process's line of the console, the Errors tab's entry, the process's result, a bench's device's.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import './ui/core-hooks.js';
+import { expression, textsOf } from './tool-reasons.js';
+import { compile, elaborate } from '../core/compile.js';
+import { toVerilog } from '../core/synth-verilog.js';
+import { flowFrontEnd } from '../core/synth-front.js';
+import { ISE_HINT } from '../packages/silinx-fpga/src/open-flow-core.js';
+
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+Object.defineProperty(globalThis, 'localStorage', { value: { getItem: (k) => (k === 'silinx.lang' ? 'pt' : null), setItem() {}, removeItem() {} }, configurable: true, writable: true });
+const { t, lateDictionaries } = await import('../web/js/i18n.js');
+await lateDictionaries;
+
+// (an English word of a sentence; the names, the quoted keywords and Verilog's own words left out first)
+const ENGLISH = /\b(?:the|its|not|of|is|are|to|by|or|and|with|without|that|which|cannot|be|synthesized|supported|synthesis|used|only|outside|inside|before|after|here|line|write|assignment|statements?|expression|reads?|value|test bench)\b/i;
+const NAMES = /'[^']*'|"[^"]*"|\bREAL\b/g;
+const portuguese = (en) => {
+  const pt = t(en);
+  assert.notEqual(pt, en, `no Portuguese: ${en}`);
+  assert.doesNotMatch(pt.replace(NAMES, ''), ENGLISH, `${en}\n${pt}`);
+  return pt;
+};
+
+/** The texts of the fail(…) calls of `src`: [{ line, text }]; `fill` what a ${…} that is no text is filled with
+ *  ('': only one the code itself may leave empty, `… || ''`). */
+function refusals(src, fill) {
+  const out = [], code = src.split('\n').map((l) => (/^\s*\/\//.test(l) ? '' : l)).join('\n');
+  // (`${what} cannot be synthesized`: one for each no('<what>'))
+  const whats = [...code.matchAll(/\bno\(('(?:[^'\\]|\\.)*')\)/g)].map((m) => m[1]);
+  for (const m of code.matchAll(/\bfail\(/g)) {
+    const e = expression(code, m.index + m[0].length), line = code.slice(0, m.index).split('\n').length;
+    const each = e.includes('${what}') ? whats.map((w) => new Map([['what', w]])) : [new Map()];
+    for (const consts of each) for (const text of textsOf(e, (x) => fill || (/\|\| ''$/.test(x) ? '' : 'x1'), consts)) out.push({ line, text });
+  }
+  return out;
+}
+
+test('#9654 every refusal of the synthesis has its Portuguese, alone and with its line, whatever its names', () => {
+  const dir = path.join(ROOT, 'packages', 'silinx-hdl', 'src'), missing = [], seen = new Set();
+  for (const f of fs.readdirSync(dir).filter((x) => /^synth-.*\.js$/.test(x))) {
+    const src = fs.readFileSync(path.join(dir, f), 'utf8');
+    for (const fill of ['x1', '\\a b\\', '"+"', '']) for (const { line, text } of refusals(src, fill)) {
+      if (fill === 'x1') seen.add(text);
+      try {
+        const pt = portuguese(text);
+        assert.equal(t(`${text} (line 12)`), `${pt} (linha 12)`);
+        if (fill === 'x1') assert.equal(pt.split('x1').length, text.split('x1').length, `its names kept: ${text}\n${pt}`);
+      } catch (e) { missing.push(`${f}:${line}: ${e.message}`); }
+    }
+  }
+  assert.ok(seen.size >= 60, `${seen.size} texts`);
+  assert.deepEqual(missing, []);
+});
+
+test('#9654 the check itself: a new refusal is found, its branches apart, and fails with no Portuguese', () => {
+  const src = "const no = what => () => fail(`${what} cannot be synthesized`, p);\nno('a gizmo');\n// fail('a comment', n)\nif (a) fail(b ? `a gizmo ${n.name || ''} here` : 'no gizmo, none', n);";
+  assert.deepEqual(refusals(src, 'x1').map((r) => r.text), ['a gizmo cannot be synthesized', 'a gizmo x1 here', 'no gizmo, none']);
+  assert.throws(() => portuguese('a gizmo x1 here'), /no Portuguese/);
+});
+
+const refused = (lang, text, top) => {
+  const lib = compile([{ path: `a.${lang === 'vhdl' ? 'vhd' : 'v'}`, lang, text }]), design = elaborate(lib, top);
+  assert.deepEqual([...lib.errors, ...design.diags].filter((d) => d.severity === 'error').map((d) => d.message), []);
+  try { toVerilog(design); } catch (e) { return e.message; }
+  return assert.fail('not refused');
+};
+const V = (body, ports = 'input clk, input d, output reg q') => refused('verilog', `module m(${ports});\n${body}\nendmodule`, 'm');
+const VHDL = (body) => refused('vhdl', `library ieee; use ieee.std_logic_1164.all;
+entity m is port (clk, rst, d : in std_logic; q : out std_logic); end m;
+architecture a of m is begin
+${body}
+end a;`, 'm');
+
+test('#9654 the refusals of real designs, exactly', () => {
+  const said = [
+    [V('initial begin q = 0; #5 q = 1; end'), 'a process with waits cannot be synthesized (line 2)', 'um processo com esperas não pode ser sintetizado (linha 2)'],
+    [V('always @(posedge clk or d) q <= d;'), 'an event list mixing edges and levels (line 2)', 'uma lista de eventos que mistura flancos e níveis (linha 2)'],
+    [V('integer n = d; always @(posedge clk) q <= n[0];'), 'an initializer that reads the input d (evaluated once, at time 0) cannot be synthesized (line 2)',
+      'um valor inicial que lê a entrada d (avaliado uma só vez, no instante 0) não pode ser sintetizado (linha 2)'],
+    [VHDL("process (clk) begin if rising_edge(clk) then q <= d; else q <= '0'; end if; end process;"),
+      'statements after the clock edge branch (elsif / else after rising_edge) (line 4)', 'instruções depois do ramo do flanco de relógio (elsif / else depois de rising_edge) (linha 4)'],
+  ];
+  for (const [en, expected, pt] of said) {
+    assert.equal(en, expected);
+    assert.equal(t(en), pt);
+  }
+});
+
+// the console's own appText and choice of lines (web/js/console.js: read from it, the module needs the page)
+const src = fs.readFileSync(path.join(ROOT, 'web', 'js', 'console.js'), 'utf8');
+const { appText, ownProcessLine, TAGGED } = new Function('t', `${src.slice(src.indexOf('const TAGGED = '), src.indexOf('// (the language changed: the lines drawn again')).replace('export function', 'function')}
+return { appText, ownProcessLine, TAGGED };`)(t);
+
+test('#9654 the refusal as it reaches the user: the console\'s line, the Errors tab\'s entry, the process\'s result, a device\'s', () => {
+  const en = 'an event list mixing edges and levels (line 2)', pt = 'uma lista de eventos que mistura flancos e níveis (linha 2)';
+  const line = `ERROR:Silinx - synthesis failed: ${en}`;
+  assert.ok(ownProcessLine(line));
+  assert.equal(appText(line), `ERROR:Silinx - a síntese falhou: ${pt}`);
+  assert.equal(appText(line).replace(TAGGED, '$2').trim(), `a síntese falhou: ${pt}`);   // (its entry: its tool in a place of its own, as in English)
+  assert.equal(appText(`\nProcess failed: Silinx toolchain failed: synthesis failed: ${en}`.trim()), `O processo falhou: a Toolchain Silinx falhou: a síntese falhou: ${pt}`);
+  const device = `ERROR: fpga: Silinx toolchain failed: synthesis failed: ${en}`;
+  assert.ok(ownProcessLine(device));
+  assert.equal(appText(device), `ERROR: fpga: a Toolchain Silinx falhou: a síntese falhou: ${pt}`);
+  // the line after it
+  assert.ok(ownProcessLine(ISE_HINT));
+  assert.equal(appText(ISE_HINT), 'A Toolchain Silinx ainda não suporta isto.');
+  // an initial block's own error, as the simulator says it; Yosys's own words: as they are, after Silinx's
+  assert.equal(t('initial block: index 9 out of range 0 to 3 (line 3)'), 'bloco initial: index 9 out of range 0 to 3 (linha 3)');
+  assert.equal(appText('ERROR:Silinx - synthesis failed: Yosys: out of memory'), 'ERROR:Silinx - a síntese falhou: Yosys: out of memory');
+  // a tool's other lines are not the interface's
+  for (const l of ['ERROR:Xst:528 - synthesis failed: x', 'WARNING:Silinx - synthesis failed: x', 'ERROR:Silinx - the design has errors', 'ERROR: synthesis failed: x']) assert.ok(!ownProcessLine(l), l);
+});
+
+test('#9654 the flow front end gives the refusal its line names', () => {
+  const fe = flowFrontEnd([{ path: 'a.v', lang: 'verilog', text: 'module m(input clk, input d, output reg q);\nalways @(posedge clk or d) q <= d;\nendmodule' }], 'm');
+  assert.deepEqual(fe.errors, []);
+  assert.throws(() => fe.input(), (e) => t(e.message) === 'uma lista de eventos que mistura flancos e níveis (linha 2)');
+});
