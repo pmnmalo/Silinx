@@ -13,7 +13,8 @@
 //   sim.run(10e9); linkTraffic(sim, { frames: wireFrames(wires) });
 //
 // Isomorphic ES module, no DOM.
-import { mcuBoard, nodeArch, linkEnd } from './bench-doc.js';
+import { boardKind, mcuBoard, linkEnd } from './bench-doc.js';
+import { MCU_KINDS } from './device-classes.js';
 import { resolveBoard } from './devices.js';
 import { SystemSim } from './bench-sim.js';
 import { lookahead } from './bench-links.js';
@@ -76,9 +77,6 @@ function endOf(sys, end) {
   return { n, f, tx: 'tx', rx: 'rx' };
 }
 
-// what a microcontroller node with no firmware lacks, by its board's engine
-const FIRMWARE_OF = { pic24: 'firmware: a .hex of the project (XC16\'s)', rp2040: 'program: a .py of the project (MicroPython or CircuitPython)', esp32: 'program: a .py of the project (MicroPython)', rp2350: 'program: a .py of the project (MicroPython)', stm32: 'firmware: a .hex of the project (its Build\'s) or an .elf', msp430: 'firmware: a .hex of the project (its Build\'s) or an .elf' };
-
 /**
  * What to simulate: { fpga: [{ id, module, clock, pins }] (each FPGA node: its module, its clock ({ port, period, hz }),
  * the output pins its links read), circuits: [{ id, model, latency, pins }] (each circuit node: its circuit, its wires'
@@ -124,7 +122,7 @@ export function systemPlan(sys, { ports = {}, circuits = {}, psMaps = {}, psFns 
       }
       fpga.push({ id: n.id, module: n.module, clock, pins: [] });
     } else if (isRp2040C(n) && !n.firmware) errors.push(`${n.id}: no firmware: a .hex of the project (its Build's)`);
-    else if (n.kind === 'mcu' && !n.firmware) errors.push(`${n.id}: no ${FIRMWARE_OF[nodeArch(n)] ?? 'firmware: a .hex or an .elf of the project'}`);
+    else if (n.kind === 'mcu' && !n.firmware) errors.push(`${n.id}: no ${MCU_KINDS[boardKind(mcuBoard(n.board))]?.firmware ?? 'firmware: a .hex or an .elf of the project'}`);
     else if (n.kind === 'circuit' && !n.circuit) errors.push(`${n.id}: no circuit: a .circ.json of the project`);
     else if (n.kind === 'circuit' && !circuits[n.id]) errors.push(`${n.id}: its circuit ${n.circuit} not read`);
   }

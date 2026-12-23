@@ -21,6 +21,11 @@
 //   programmers  what programs them (PROGRAMMERS' ids), the first its default
 //   tool   a family's: the Silinx toolchain's back end that implements its parts, or some of them (core/tool-descriptors.js, by
 //          its id); none: the Silinx toolchain implements none of them
+//   type   an architecture's Board Type in New Project, its label the family a student knows its boards by, in the rows'
+//          order; none: its boards are another's type (core/bench-doc.js MCU_BOARDS' `type`: a Pico 2's the Pico's)
+//   buses  the buses an interface of its boards can be added for, as their master (core/bench-node.js interfaceAdds)
+//   usbUart  the UART behind its boards' USB serial port (a board's own `usbUart` first); none: no such port, or a REPL's
+//   firmware  what its node with none lacks, as the bench's check says it (core/bench-build.js)
 //   subs   its sub-classes, by their ids
 //   chips  in an architecture's row: its chips whose programs are not all its others', by their ids (a board's `chip`), each
 //          with what it has of its own, the rest its architecture's. A device's kind (mcuKind) is such a chip's id, else its architecture
@@ -40,6 +45,11 @@ const GCC = ['.c', '.h', '.s', '.S', '.hex'], GNU_ASM = { assembly: '.s' };
 const PY = ['.py', '.toml', '.txt', '.csv'];
 // its drawings beside their gate-level schematic and their HDL (#6157): hardware's; a microcontroller's its program alone
 const HARDWARE = { gates: true, hdl: true };
+
+// the buses' masters (an STM32's SPI1 and I2C1, #9039; a Pico's, #9095; an MSP430's none, #7360)
+const BUSES = ['spi', 'i2c'];
+const PY_PROGRAM = 'program: a .py of the project (MicroPython)', ANY_FIRMWARE = 'firmware: a .hex or an .elf of the project',
+  BUILT_FIRMWARE = 'firmware: a .hex of the project (its Build\'s) or an .elf';
 
 const FPGA = {
   // (no circuit, #8042, the maintainer's: a circuit is the bench's, the Library's or a project's with no device, never
@@ -62,22 +72,30 @@ export const DEVICE_CLASSES = {
     name: 'Microcontroller', node: 'mcu', langs: ['c', 'cpp', 'micropython'],
     subs: {
       // (imports: what arduino-cli compiles of a sketch's folder, core/avr-compile.js firmwareSources, #6094)
-      avr: { text: 'an AVR (Arduino)', langs: ['c', 'cpp'], builds: ['avr-gcc', 'arduino-cli', 'avr-asm'], programmers: ['avrdude'], sources: ['sketch', 'c_source', 'cpp_source', 'assembly', ...CPU_DRAWINGS],
+      avr: { text: 'an AVR (Arduino)', type: 'Arduino', buses: BUSES, usbUart: 'Serial', firmware: ANY_FIRMWARE,
+        langs: ['c', 'cpp'], builds: ['avr-gcc', 'arduino-cli', 'avr-asm'], programmers: ['avrdude'], sources: ['sketch', 'c_source', 'cpp_source', 'assembly', ...CPU_DRAWINGS],
         imports: ['.ino', '.c', '.cc', '.cpp', '.cxx', '.h', '.hh', '.hpp', '.S', '.asm', '.hex', DRAWING] },
+      // (XC16's C and headers, xc16-as's assembly, .s: Compile Firmware builds them, #5482; its drawings' C, #5552; #6093)
+      pic24: { text: 'a PIC24', type: 'PIC24', buses: BUSES, usbUart: 'UART', firmware: 'firmware: a .hex of the project (XC16\'s)',
+        builds: ['pic24-asm', 'xc16'], programmers: ['pickit'], langs: ['c'], sources: ['c_source', 'assembly', 'c_header', ...CPU_DRAWINGS],
+        imports: ['.c', '.h', '.s', '.asm', '.hex', DRAWING], exts: GNU_ASM },
       // (its C too, #9231: a node whose language is C, its Build's; CircuitPython's drive's files too, core/bench-run.js: its
       // settings.toml, #6095)
-      rp2040: { text: 'an RP2040 (Pico)', builds: ['rp2040'], programmers: ['repl', 'circuitpy', 'uf2'], langs: ['micropython', 'c'], sources: ['python', 'c_source', 'c_header', 'assembly', ...CPU_DRAWINGS],
+      rp2040: { text: 'an RP2040 (Pico)', type: 'Raspberry Pi Pico', buses: BUSES, firmware: 'program: a .py of the project (MicroPython or CircuitPython)',
+        builds: ['rp2040'], programmers: ['repl', 'circuitpy', 'uf2'], langs: ['micropython', 'c'], sources: ['python', 'c_source', 'c_header', 'assembly', ...CPU_DRAWINGS],
         imports: [...PY, ...GCC, DRAWING], exts: GNU_ASM },
-      esp32: { text: 'an ESP32', builds: [], programmers: ['repl'], langs: ['micropython'], sources: ['python', ...CPU_DRAWINGS], imports: [...PY, DRAWING] },
-      rp2350: { text: 'an RP2350 (Pico 2)', builds: [], programmers: ['repl', 'circuitpy'], langs: ['micropython'], sources: ['python', ...CPU_DRAWINGS], imports: [...PY, DRAWING] },
+      esp32: { text: 'an ESP32', type: 'ESP32', buses: BUSES, firmware: PY_PROGRAM,
+        builds: [], programmers: ['repl'], langs: ['micropython'], sources: ['python', ...CPU_DRAWINGS], imports: [...PY, DRAWING] },
+      rp2350: { text: 'an RP2350 (Pico 2)', buses: BUSES, firmware: PY_PROGRAM,
+        builds: [], programmers: ['repl', 'circuitpy'], langs: ['micropython'], sources: ['python', ...CPU_DRAWINGS], imports: [...PY, DRAWING] },
       // (its program alone, #6646: a drawing's generated MicroPython is the ESP32's or the Pico's machine, not microbit's)
-      nrf52: { text: 'an nRF52 (micro:bit)', builds: ['microbit-hex'], programmers: ['microbit'], langs: ['micropython'], sources: ['python'], imports: ['.py', '.txt', '.csv'] },
-      // (XC16's C and headers, xc16-as's assembly, .s: Compile Firmware builds them, #5482; its drawings' C, #5552; #6093)
-      pic24: { text: 'a PIC24', builds: ['pic24-asm', 'xc16'], programmers: ['pickit'], langs: ['c'], sources: ['c_source', 'assembly', 'c_header', ...CPU_DRAWINGS],
-        imports: ['.c', '.h', '.s', '.asm', '.hex', DRAWING], exts: GNU_ASM },
+      nrf52: { text: 'an nRF52 (micro:bit)', type: 'micro:bit', buses: BUSES, firmware: ANY_FIRMWARE,
+        builds: ['microbit-hex'], programmers: ['microbit'], langs: ['micropython'], sources: ['python'], imports: ['.py', '.txt', '.csv'] },
       // (an STM32 board's C, its headers and its GNU assembly, #6647, an MSP430 LaunchPad's, #6648: their Build's; their drawings' C, #7842)
-      stm32: { text: 'an STM32', builds: ['stm32'], programmers: ['stlink'], langs: ['c'], sources: ['c_source', 'c_header', 'assembly', ...CPU_DRAWINGS], imports: [...GCC, DRAWING], exts: GNU_ASM },
-      msp430: { text: 'an MSP430 (LaunchPad)', builds: ['msp430'], programmers: ['mspdebug'], langs: ['c'], sources: ['c_source', 'c_header', 'assembly', ...CPU_DRAWINGS], imports: [...GCC, DRAWING], exts: GNU_ASM },
+      stm32: { text: 'an STM32', type: 'STM32', buses: BUSES, firmware: BUILT_FIRMWARE,
+        builds: ['stm32'], programmers: ['stlink'], langs: ['c'], sources: ['c_source', 'c_header', 'assembly', ...CPU_DRAWINGS], imports: [...GCC, DRAWING], exts: GNU_ASM },
+      msp430: { text: 'an MSP430 (LaunchPad)', type: 'MSP430 LaunchPad', buses: [], firmware: BUILT_FIRMWARE,
+        builds: ['msp430'], programmers: ['mspdebug'], langs: ['c'], sources: ['c_source', 'c_header', 'assembly', ...CPU_DRAWINGS], imports: [...GCC, DRAWING], exts: GNU_ASM },
     },
   },
   // (its processing system's program is C, its fabric's sources the base language: core/zynq-ps.js)

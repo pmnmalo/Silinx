@@ -8,11 +8,9 @@
 // real terminal). A Raspberry Pi Pico's and an ESP32's USB console is their REPL's (`<id>.repl`, core/bench-build.js).
 // The terminal is a node of the scheduler, `<id>_usb`, its two wires the plan's (core/bench-build.js systemPlan).
 // Isomorphic module (browser + Node).
-import { mcuBoard } from './bench-doc.js';
+import { boardKind, mcuBoard } from './bench-doc.js';
+import { MCU_KINDS } from './device-classes.js';
 
-/** The UART behind each processor's USB serial port, by its board's arch (a board's own `usbUart` first: an STM32 board's,
- *  #6647). */
-const USB_UARTS = { avr: 'Serial', pic24: 'UART' };
 /** The terminal of node `id`'s USB serial port, as the terminals are named. */
 const usbTerminalId = id => `${id}.usb`;
 /** Whether the terminal `id` is a board's USB serial port. */
@@ -23,7 +21,7 @@ export const usbSimNode = id => `${id}_usb`;
 /** The USB serial port of the node `n` of `sys`: { id (its terminal's), node, uart (its UART's name), tx, rx (the board's
  *  pins), baud, frame }, or null (not a processor board with one, or its UART a link's). */
 export function usbSerialOf(sys, n) {
-  const b = n?.board && mcuBoard(n.board), name = b?.usbUart ?? USB_UARTS[b?.arch], u = name && b.uarts?.[name];
+  const b = n?.board && mcuBoard(n.board), name = b?.usbUart ?? MCU_KINDS[boardKind(b)]?.usbUart, u = name && b.uarts?.[name];
   if (!u) return null;
   const f = (n.interfaces || []).find(x => x.kind === 'uart' && x.name === name);
   const end = f && `${n.id}.${f.name}`;
