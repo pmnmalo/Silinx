@@ -462,3 +462,28 @@ uiTest('#3901 a step that checks a circuit: Check Circuit\'s warning its reason,
   assert.match(await checkStepOf(page, 1, 1), /Step done\./);
   assert.match(await ticks(page), /^✓/);
 });
+
+uiTest('#9874 a check\'s regular expression that backtracks without end: the step not done after 5 s, the page answering meanwhile, the reason in English and in Portuguese', E, async (page) => {
+  const step = (id, p) => ({ id, title: id, text: 'T', checks: [{ check: 'file', path: 'src/note.txt', contains: [p] }] });
+  await makeProject(env, { name: 'labSlow', start: 'circuit', top: '', files: { 'src/note.txt': `// ${'a'.repeat(40)}!\n`,
+    'labs/slow.lab.json': JSON.stringify({ silinxLab: 1, id: 'slow', title: 'Slow', steps: [step('late', '/ (a+)+$/'), step('ends', '/ a+!/')] }) } });
+  await page.openProject('labSlow');
+  await openLab(page, 'slow');
+  await page.eval(() => { window.__ticks = 0; window.__beat = setInterval(() => window.__ticks++, 50); });
+  const out = await checkStepOf(page, 1, 2);
+  const beats = await page.eval(() => { clearInterval(window.__beat); return window.__ticks; });
+  assert.ok(out.includes('WARNING: the pattern \'/ (a+)+$/\' took more than 5 s: it is the lab\'s to correct, not the project\'s\nNot done yet (1 problem(s)).'), out);
+  assert.ok(beats > 20, `${beats} ticks of the page's timer`);
+  assert.equal(await ticks(page), '·< ·');
+  await page.eval(() => import('/js/i18n.js').then((m) => m.setLanguage('pt')));
+  try {
+    const n = await page.eval(() => window.__console().length);
+    await page.click(`${D} .lab-bar [data-cmd="check-step"]`);
+    await page.waitFor((c) => /o padrão '\/ \(a\+\)\+\$\/' demorou mais de 5 s: é o laboratório que tem de ser corrigido, não o projeto/.test(window.__console().slice(c)), [n], { what: 'the reason in Portuguese' });
+    await page.waitFor((d) => !document.querySelector(`${d} .lab-bar [data-cmd="check-step"]`).disabled, [D], { what: 'the lab shown again' });
+  } finally {
+    await page.eval(() => import('/js/i18n.js').then((m) => m.setLanguage('en')));
+  }
+  await page.click(`${D} .lab-step`, { index: 1 });
+  assert.match(await checkStepOf(page, 2, 2), /Step done\./);
+});

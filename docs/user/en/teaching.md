@@ -39,7 +39,8 @@ breadboard-circuit, traffic-circuit, blinky-circuit, stopwatch-circuit, lock-cir
 *Project ▸ Guided Labs…* opens a step-by-step tutorial beside the project: each step says what to do, and
 *Check Step* checks it on the project (a file, a module's ports, the warnings, the simulation's values, a pin…).
 Silinx ships labs on gates, traffic, blinky and stopwatch, in English and Portuguese, and a teacher writes new ones
-(*Add Source ▸ Guided Lab*).
+(*Add Source ▸ Guided Lab*). The regular expressions (`/…/`) of one check have 5 seconds together: past them the step is not
+done, and the console says that the pattern is the lab's to correct, not the project's.
 
 ## Exercises graded automatically
 

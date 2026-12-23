@@ -5,8 +5,8 @@
 //   sources(sim) the HDL of the implementation view (false) or the simulation view (true): [{ path, lang, text, role }]
 //   reports(process) the last run's build/reports.json (null: none) and whether it is still the sources' (each backend
 //                knows it its own way: the page by its processes' marks, the server by the files' times): { reports, current }
-//   first(re, texts) (optional) the index of the first text a pattern's regular expression matches, -1 for none: the page's
-//                grading, which tries it in a Worker (core/grade.js, #9856); without it, tried in place
+//   first(re, texts, written) (optional) the index of the first text a pattern's regular expression (`written` in the lab) matches, -1 for none, stopped when
+//                its time is over: the page's grading (core/grade.js, #9856) and a lab's step (core/labs.js, #9874); without it, tried in place
 // The HDL is compiled, elaborated and checked as Check Syntax does (core/compile.js, core/lint.js designChecks), and a
 // test bench run as Simulate does (core/simulator.js). A pattern is a text (found in the message, case ignored) or
 // "/regex/flags". Isomorphic.
@@ -45,15 +45,19 @@ export function pattern(p) {
 }
 const patternProblems = (name, v) => (!list(v) ? [`"${name}": a list of patterns`] : (v || []).filter(p => !pattern(p)).map(p => `"${name}": '${p}' is not a regular expression`));
 
-// the index of the first of `texts` the pattern `p` matches, -1 for none (a regular expression by `io.first`, where it is given)
-const firstOf = (p, texts, io) => (io?.first && p instanceof RegExp && texts.length ? io.first(p, texts) : texts.findIndex(t => p.test(t)));
+// the index of the first of `texts` the pattern `written` (as the lab has it) matches, -1 for none (a regular expression by
+// `io.first`, where it is given)
+function firstOf(written, texts, io) {
+  const p = pattern(written);
+  return io?.first && p instanceof RegExp && texts.length ? io.first(p, texts, written) : texts.findIndex(t => p.test(t));
+}
 
 /** Matches each of `found` (texts) to one pattern of `want`: the reasons they differ ([] when they are the same). */
 export async function exactly(found, want, what, io) {
-  const pats = want.map(pattern), left = [...found], out = [];
-  for (const [k, p] of pats.entries()) {
+  const left = [...found], out = [];
+  for (const p of want) {
     const i = await firstOf(p, left, io);
-    if (i < 0) out.push(`no ${what} like '${want[k]}'`);
+    if (i < 0) out.push(`no ${what} like '${p}'`);
     else left.splice(i, 1);
   }
   for (const t of left) out.push(`${want.length ? 'another' : 'a'} ${what}: ${t}`);
@@ -163,7 +167,7 @@ export const CHECKS = {
       if (!at) return [`the project has no file ${c.path}`];
       const text = c.contains?.length ? await io.read(at) : '';
       const out = [];
-      for (const p of c.contains || []) if (await firstOf(pattern(p), [text], io) < 0) out.push(`${c.path} has nothing like '${p}'`);
+      for (const p of c.contains || []) if (await firstOf(p, [text], io) < 0) out.push(`${c.path} has nothing like '${p}'`);
       return out;
     },
   },
@@ -228,7 +232,7 @@ export const CHECKS = {
         if (have !== want) out.push(`${x.signal} is ${have ?? 'not set'} at ${x.at_ns} ns, not ${want}`);
       }
       const lines = log.map(e => e.text);
-      for (const p of c.messages || []) if (await firstOf(pattern(p), lines, io) < 0) out.push(`the simulation printed nothing like '${p}'`);
+      for (const p of c.messages || []) if (await firstOf(p, lines, io) < 0) out.push(`the simulation printed nothing like '${p}'`);
       if (!c.errors) for (const e of log.filter(e => e.kind === 'error' || e.kind === 'failure').slice(0, 3)) out.push(`the simulation reported an error at ${e.time / 1000} ns: ${e.text}`);
       return out;
     },

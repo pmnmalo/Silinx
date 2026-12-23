@@ -513,7 +513,8 @@ they are), ticking it in the Steps panel, or giving its hint and the reasons in 
 on the gates-fpga example, "A state machine" on traffic, "The clock and the board" on blinky and "Try it on the board" on stopwatch
 (in English and Portuguese); a teacher writes a lab as a `labs/<name>.lab.json` file of a project (*Add Source ▸
 Guided Lab* starts one from a template; its format: `core/labs.js`), checked as it is edited (each save, and its Check
-Syntax, say its problems), and shares it with the project. A link opens a lab beside the project (`lab=<its id>`, e.g.
+Syntax, say its problems), and shares it with the project. The regular expressions (`/…/`) of one check have 5 seconds
+together: past them the step is not done, its reason that the pattern is the lab's to correct. A link opens a lab beside the project (`lab=<its id>`, e.g.
 `…/Silinx/#open=example:stopwatch&lab=stopwatch-emulator`; the MCP's `link` `make` adds it to a project's link). The progress is the project's
 (`labs/progress.json`): a lab resumes where it was left.
 

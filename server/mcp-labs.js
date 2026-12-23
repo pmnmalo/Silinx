@@ -5,6 +5,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import * as P from './projects.js';
+import { firstInThread } from './pattern-thread.js';
 import { toolError, readProject, viewSourcesOf, STR, PROJECT } from './mcp-util.js';
 import { PROGRESS_FILE, checkLines, checkStep, isLabFile, labFileLines, labProgress, listLabs, localize, nextOpen, parseLab, parseProgress, progressText, recordTry, stepOf } from '../core/labs.js';
 
@@ -18,6 +19,7 @@ function projectIo(name) {
     read: rel => P.readFile(name, rel),
     sources: async sim => viewSourcesOf(name, await P.readProject(name), sim),
     reports: () => lastRun(name),
+    firstIn: firstInThread,
   };
 }
 

@@ -1,6 +1,6 @@
 // A regular expression tried in a Web Worker of its own (#9764): one that backtracks without end never gives control back,
-// so the page's run of an exercise's tests (web/js/exercise-view.js; core/grade.js's `matches` and `first`) tries the
-// teacher's patterns here and ends the Worker when the test's time is over. The Worker's script is these few lines, started
+// so the page's run of an exercise's tests (web/js/exercise-view.js; core/grade.js's `matches` and `first`) and its check of a
+// guided lab's step (web/js/lab-view.js, #9874) try the teacher's patterns here and end the Worker when their time is over. The Worker's script is these few lines, started
 // from a Blob in every edition. Where no Worker starts, the pattern is tried in the page.
 // Isomorphic (a page's or a Worker's).
 import { scriptBlobUrl, trustedScriptUrl } from './trusted-types.js';

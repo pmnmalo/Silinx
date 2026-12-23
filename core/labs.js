@@ -151,21 +151,41 @@ export function nextOpen(lab, p, from = 0) {
   return null;
 }
 
+// the reason of a regular expression that took too long, in Portuguese (#9874: the page's and the MCP server's; the other reasons
+// stay in English, as every process's messages)
+const latePt = m => m.replace(/^the pattern '([^]+)' took more than (\d+) s: it is the lab's to correct, not the project's$/,
+  'o padrão \'$1\' demorou mais de $2 s: é o laboratório que tem de ser corrigido, não o projeto');
+
 /** The lines of a check's result, as the console and the MCP tool give them: a header, the reasons, the result. */
 export function checkLines(lab, step, result, lang = 'en') {
   const k = lab.steps.indexOf(step) + 1;
   const head = `Lab "${localize(lab.title, lang)}", step ${k} of ${lab.steps.length}: ${localize(step.title, lang)}`;
-  const reasons = result.results.flatMap(r => r.reasons.map(m => `WARNING: ${m}`));
+  const reasons = result.results.flatMap(r => r.reasons.map(m => `WARNING: ${lang === 'pt' ? latePt(m) : m}`));
   return [head, ...reasons, result.ok ? 'Step done.' : `Not done yet (${reasons.length} problem(s)).`];
 }
 
+const PATTERNS_S = 5;   // (the regular expressions of one check, together, apart from its simulation's time, #9874)
+
+// a check's regular expressions tried by `firstIn` for what is left of their time: an error, the check's reason, when it is over
+function patternsInTime(firstIn) {
+  let left = PATTERNS_S * 1000;
+  return async (re, texts, written) => {
+    const from = performance.now(), i = await firstIn(re, texts, Math.max(0, left));
+    left -= performance.now() - from;
+    if (i === null) throw new Error(`the pattern '${written}' took more than ${PATTERNS_S} s: it is the lab's to correct, not the project's`);
+    return i;
+  };
+}
+
 /** Runs a step's checks on the project `io` (core/labs-check.js): { ok, results: [{ check, ok, reasons }] }. A step
- *  with no checks is done when the student says so: `ok` true. */
+ *  with no checks is done when the student says so: `ok` true. `io.firstIn(re, texts, ms)`: how a regular expression is
+ *  tried, stopped after `ms` (null), the page's in a Worker (core/pattern-worker.js firstInWorker), the MCP server's in a
+ *  thread (server/pattern-thread.js); without it, in place, with no limit. */
 export async function checkStep(step, io) {
   const results = [];
   for (const c of step.checks || []) {
     let reasons;
-    try { reasons = await CHECKS[c.check].run(c, io); } catch (e) { reasons = [e.message || String(e)]; }
+    try { reasons = await CHECKS[c.check].run(c, io.firstIn ? { ...io, first: patternsInTime(io.firstIn) } : io); } catch (e) { reasons = [e.message || String(e)]; }
     reasons = [...new Set(reasons)];   // (a signal missing at every time: said once)
     results.push({ check: c.check, ok: !reasons.length, reasons });
   }
