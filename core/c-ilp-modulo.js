@@ -33,13 +33,19 @@ export function moduloInstance({ g, ops, updates, exit, pinned = [], own = new S
     kind: qs.has(n.id) ? 'q' : n.args.length ? 'op' : n.op === 'reg' ? 'reg' : 'const' }));
   const accesses = ops.map((o) => ({ port: o.mem, mem: memOf(o.mem), write: !!o.write, stream: !!o.stream, roots: [...new Set(o.roots)], q: [o.q, ...(o.alias || [])].filter((q) => q != null) }));
   const mems = [...new Set(accesses.map((a) => a.mem))];
-  const flags = Object.fromEntries(mems.map((m) => [m, { intraWar: !!dep(m, 'intra', 'war'), intraRaw: !!dep(m, 'intra', 'raw'), interRaw: !!dep(m, 'inter', 'raw') }]));
-  const same = [];
-  ops.forEach((r, i) => ops.forEach((w, j) => { if (!r.write && w.write && !r.stream && !w.stream && memOf(r.mem) === memOf(w.mem) && sameIndex(r, w)) same.push([i, j]); }));
+  const flags = Object.fromEntries(mems.map((m) => [m, { intraWar: !!dep(m, 'intra', 'war'), intraRaw: !!dep(m, 'intra', 'raw'), inter: Object.fromEntries(['raw', 'war', 'waw'].map((way) => [way, !!dep(m, 'inter', way)])) }]));
+  // (the iterations between two accesses of a memory, one a write, that may meet: 1, or as sameIndex says; none, never)
+  const meet = [];
+  ops.forEach((x, i) => ops.forEach((y, j) => {
+    const way = !x.write ? 'war' : y.write ? 'waw' : 'raw';
+    if (i === j || (!x.write && !y.write) || memOf(x.mem) !== memOf(y.mem) || flags[memOf(x.mem)].inter[way]) return;
+    const far = x.stream ? 1 : sameIndex(x, y);
+    if (far !== true) meet.push([i, j, way === 'war' ? 0 : 1, far || 1]);
+  }));
   const perPort = new Map();
   for (const a of accesses) perPort.set(a.port, (perPort.get(a.port) || 0) + 1);
   return {
-    budget, nodes, accesses, flags, same, exit, together, pinned: [...new Set(pinned)],
+    budget, nodes, accesses, flags, meet, exit, together, pinned: [...new Set(pinned)],
     regs: updates.map(([r, v]) => ({ id: r, next: v, own: own.has(r), free: free.has(r) })),
     minII: Math.max(asked, ...perPort.values()),
     heuristic: { ii, depth: plan.depth, stage: plan.stage, opStage: plan.opStage, written: plan.written },
@@ -76,7 +82,7 @@ function program(inst, ii, H, pairs, fixed = null) {
     }
     for (const zs of slot) P.row(zs.map((z) => [1, z]), '<=', 1);
   }
-  // (one memory's accesses in the C's order; another iteration's read after this one's write)
+  // (one memory's accesses in the C's order; another iteration's access after this one's)
   for (let k = 0; k < accesses.length; k++) for (let l = k + 1; l < accesses.length; l++) {
     const a = accesses[k], b = accesses[l];
     if (a.mem !== b.mem) continue;
@@ -84,10 +90,7 @@ function program(inst, ii, H, pairs, fixed = null) {
     else if (!a.write && b.write && !flags[a.mem].intraWar) P.row([[1, t(l)], [-1, t(k)]], '>=', 0);
     else if (a.write && !b.write && !flags[a.mem].intraRaw) P.row([[1, t(l)], [-1, t(k)]], '>=', 1);
   }
-  const same = new Set(inst.same.map(([r, w]) => `${r},${w}`));
-  accesses.forEach((w, j) => accesses.forEach((r, i) => {
-    if (w.write && !r.write && r.mem === w.mem && !same.has(`${i},${j}`) && !flags[w.mem].interRaw) P.row([[1, t(j)], [-1, t(i)]], '<=', ii - 1);
-  }));
+  for (const [x, y, gap, far] of inst.meet) P.row([[1, t(x)], [-1, t(y)]], '<=', ii * far - gap);
   // (the variables: where each is read and written)
   const regIds = new Set(inst.regs.map((r) => r.id));
   const readers = new Map([...regIds].map((r) => [r, []]));

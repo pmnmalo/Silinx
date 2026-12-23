@@ -8,7 +8,7 @@
 //   loopPragma(loop, name) -> its pragma's args, or null
 //   readPragma(text after #pragma) -> { name, args, text } | null
 //   tripcountArgs(a LOOP_TRIPCOUNT's text) -> { min?, max?, avg? }: its values' texts
-//   dependenceOf(pragma) -> { variable, inter, raw, war } of a DEPENDENCE saying a dependence is false, else null (#1961)
+//   dependenceOf(pragma) -> { variable, inter, raw, war, waw } of a DEPENDENCE saying a dependence is false, else null (#1961)
 //   unrollBy(loop, n) -> the loop with n copies of its body (a 'for'), each after the first if its condition holds
 //   constArgs(pragma, value) -> its numeric arguments given by constants (factor=N) their values, in place (#2750)
 
@@ -36,7 +36,7 @@ export function storageOf({ name, args }) {
 export function dependenceOf({ name, args }) {
   if (name !== 'DEPENDENCE' || !(args.false === true || String(args.dependent).toLowerCase() === 'false')) return null;
   const any = !args.raw && !args.war && !args.waw;
-  return { variable: args.variable === undefined ? null : String(args.variable), inter: !args.intra, raw: any || !!args.raw, war: any || !!args.war };
+  return { variable: args.variable === undefined ? null : String(args.variable), inter: !args.intra, raw: any || !!args.raw, war: any || !!args.war, waw: any || !!args.waw };
 }
 /** `#pragma HLS NAME key=value key` -> { name, args, text }; null if not an HLS pragma (core/c-lex.js's). */
 export function readPragma(rest) {
