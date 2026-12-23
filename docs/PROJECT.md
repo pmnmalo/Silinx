@@ -1031,6 +1031,12 @@ written: by its name, over a text its writer had not read, or over a drawing sav
 is kept before a document's, or the project's own, first save in a newer format. A source written gets its entry in
 `silinx.json`. What a page saves never changes the project's trust, who made it, its id nor its origin.
 
+They are renamed, moved and deleted by the same rules too (`core/project-move.js`). A rename is refused before anything is moved:
+to a name another file or folder has, in another case too, to a folder inside itself, or to a name a file may not have. The
+file is moved first, then `silinx.json` is written: its entries, the constraints file, the files taken out of the project and
+the sources' languages follow. A file deleted leaves `silinx.json` with it; the bench that holds the project's device is not
+deleted.
+
 ## Files changed outside Silinx
 
 The open project's files changed on the disk by another program (an editor, a Git command outside Silinx, a

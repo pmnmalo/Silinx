@@ -8,23 +8,22 @@ import { fileURLToPath } from 'node:url';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { realOf, nativeRealOf, hiddenName, within, readWithin, createWithin } from './paths.js';
 import { topNameError } from './ident.js';
-import { normalizePath } from '../core/import-gate.js';
-import { foldName, sameNameIn } from '../core/fold-name.js';
+import { foldName } from '../core/fold-name.js';
 import { listedDamaged, listedProject, onceListed, readBytes, readText, sourcesOf, spelledPath } from '../core/project-read.js';
+import { deleteIn, newNameRefusal, renameIn } from '../core/project-move.js';
 import { nameRefusal, savedOver, writeDescription, writeOver, writeRefusal } from '../core/project-write.js';
 import { fsFailure } from './fs-error.js';
 import { mapLimit, filesOf } from './concurrent.js';
 import { PROJECT_NAME_RE, projectNameError } from '../core/project-name.js';
 import { exampleName } from '../core/examples.js';
 import { BENCH_PATH, FOLDER_BENCH_PATH } from '../core/bench-doc.js';
-import { projectWithBench, benchSettingsKey, benchDeleteRefusal } from '../core/device-settings.js';
+import { projectWithBench, benchSettingsKey } from '../core/device-settings.js';
 import { ON_BENCH } from '../core/project-devices.js';
 import { withBenchDevices } from '../core/bench-shape.js';
 import { projectJsonText } from '../core/project-defaults.js';
 import { renameProblem, renamedFile } from '../core/project-rename.js';
 import { withFileLock } from './project-lock.js';
 import { langOfPath } from '../core/file-kinds.js';
-import { renameEntries, deleteEntries } from '../core/project-entries.js';
 import { trashTime, expiredTrash } from '../core/trash.js';
 import { formatVersion } from '../core/doc-format.js';
 import { noteRewrite } from '../core/text-tag.js';
@@ -668,28 +667,28 @@ export async function renameFile(name, from, to, { checkName = true } = {}) {
   const fromKey = relKey(dir, src), toKey = relKey(dir, dst);
   if (await isProjectFileAt(dir, src) || await isProjectFileAt(dir, dst)) throw new HttpError(400, `${PROJECT_FILE} cannot be renamed`);
   refuseHidden(dir, from, src, 'renamed');
-  const gated = checkName ? normalizePath(toKey) : {};
-  if (gated.reason) throw new HttpError(400, `'${to}': not renamed: ${gated.reason}`);
+  const misnamed = checkName ? newNameRefusal(toKey, to) : null;
+  if (misnamed) throw new HttpError(400, misnamed);
   refuseHidden(dir, to, dst, 'renamed');   // (through a symbolic link too)
   return withProjectLock(name, async () => {
     await requireProject(name);   // (deleted or renamed meanwhile: its folder never made again, #4755)
     await requireWritable(name, fromKey);
-    let st;
-    try { st = await fs.stat(src); } catch { throw new HttpError(404, `file '${from}' not found`); }
-    const isDir = st.isDirectory();
-    if (isDir) await refuseHiddenInside(dir, from, src, 'renamed');
-    if (isDir && src !== dst && (dst + path.sep).startsWith(src + path.sep)) throw new HttpError(400, `cannot move '${from}' into itself`);
-    // (a name the folder has in another case is taken too, but the file's own: a rename of its case, #3536)
-    const taken = sameNameIn(path.basename(dst), await namesIn(dir)(relKey(dir, path.dirname(dst))));
-    if (taken && path.join(path.dirname(dst), taken) !== src) throw new HttpError(409, `'${to}' already exists`);
-    try {
-      await fs.mkdir(path.dirname(dst), { recursive: true });
-      await noteMoving(src, dst);
-      await renameOver(src, dst);
-    } catch (e) { throw await fsHttpError(e, dir, dst); }
-    // (core/project-entries.js renameEntries, as the browser edition's, #4766)
-    const pj = renameEntries(await readProject(name), fromKey, toKey);
-    return writeProjectUnlocked(name, pj);
+    // (core/project-move.js, as the browser edition's)
+    return renameIn({
+      fail,
+      kind: () => fs.stat(src).then(st => (st.isDirectory() ? 'folder' : 'file'), () => null),
+      inside: () => refuseHiddenInside(dir, from, src, 'renamed'),
+      names: namesIn(dir),
+      move: async () => {
+        try {
+          await fs.mkdir(path.dirname(dst), { recursive: true });
+          await noteMoving(src, dst);
+          await renameOver(src, dst);
+        } catch (e) { throw await fsHttpError(e, dir, dst); }
+      },
+      project: () => readProject(name),
+      save: pj => writeProjectUnlocked(name, pj),
+    }, fromKey, toKey, { from, to });
   });
 }
 
@@ -704,25 +703,24 @@ export async function deleteFile(name, rel, { trash = false, mustExist = false }
   const key = relKey(dir, full);
   if (await isProjectFileAt(dir, full)) throw new HttpError(400, `${PROJECT_FILE} cannot be deleted`);
   refuseHidden(dir, rel, full, 'deleted');
-  let trashed = null;
-  await withProjectLock(name, async () => {
+  const trashed = await withProjectLock(name, async () => {
     await requireProject(name);   // (deleted or renamed meanwhile, #4755)
     await requireWritable(name, key);
-    await refuseHiddenInside(dir, rel, full, 'deleted');
-    const there = await fs.lstat(full).then(() => true, () => false);
-    if (mustExist && !there) throw new HttpError(404, `no file or folder '${key}' in the project '${name}'`);
-    // (the bench whose part holds the project's device: not deleted, #7923)
-    const refusal = key === BENCH_PATH && there ? benchDeleteRefusal(await fs.readFile(full, 'utf8').catch(() => null)) : null;
-    if (refusal) throw new HttpError(409, refusal);
-    noteRemoved(full);
-    try {
-      if (trash && there) trashed = await toTrash(dir, full, key);
-      else await fs.rm(full, { recursive: true, force: true });
-    } catch (e) { throw await fsHttpError(e, dir, full); }
-    // (core/project-entries.js deleteEntries, as the browser edition's, #4766: the constraints file deleted, none)
-    const pj = await readProject(name);
-    // (its description not written: what went to the trash back from it, #9369)
-    if (deleteEntries(pj, key)) await writeProjectUnlocked(name, pj).catch(async e => { if (trashed) await renameOver(path.join(workspaceDir(), trashed), full); throw e; });
+    // (core/project-move.js, as the browser edition's)
+    const there = () => fs.lstat(full).then(() => true, () => false);
+    return deleteIn({
+      fail, there,
+      inside: () => refuseHiddenInside(dir, rel, full, 'deleted'),
+      text: () => fs.readFile(full, 'utf8').catch(() => null),
+      remove: async () => {
+        const kept = trash && await there();
+        noteRemoved(full);
+        try { return kept ? await toTrash(dir, full, key) : await fs.rm(full, { recursive: true, force: true }); } catch (e) { throw await fsHttpError(e, dir, full); }
+      },
+      project: () => readProject(name),
+      save: (pj, differs) => (differs ? writeProjectUnlocked(name, pj) : null),
+      putBack: at => renameOver(path.join(workspaceDir(), at), full),
+    }, name, key, { trash, mustExist });
   });
   changed(name);
   return { trashed };
