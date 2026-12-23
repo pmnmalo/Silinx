@@ -361,6 +361,13 @@ uiTest('#4215 the Collaboration tab\'s Sharing: Share a Copy…, Share Live…, 
     await fp.goto(`${u.origin}/?f=1${u.hash}`);
     await fp.waitDialog('Follow a Shared Project');
     await fp.fill('.dlg-overlay input[data-field=name]', 'Rui');
+    // (its opening held at its sources, asked of the owner: the follow puts its own read of them in the page's api)
+    await fp.eval(async () => {
+      const { api } = await import('/js/api.js');
+      let sources = api.sources;
+      const gate = new Promise((r) => { window.__letGo = r; });
+      Object.defineProperty(api, 'sources', { configurable: true, enumerable: true, get: () => sources, set: (f) => { sources = async (...a) => { window.__held = true; await gate; return f(...a); }; } });
+    });
     await fp.dialogButton('Follow');
     await fp.waitFor(() => window.Silinx?.project && window.Silinx.startupChecked, [], { what: 'the shared project open', timeout: 20000 });
     await waitBox(page, 'Sharing', [MODE, 'Sharing (1)', 'A Ana you', 'R Rui ViewerEditor Relay', 'Share a Copy…', ...OWNER], 'Rui in');
@@ -377,9 +384,13 @@ uiTest('#4215 the Collaboration tab\'s Sharing: Share a Copy…, Share Live…, 
     // (#9863: a project followed has no Git here, its reads refused: its status not asked for, nothing said of it)
     assert.equal(await fp.eval(async () => (await import('/js/git.js')).refreshGitStatus()), null);
     assert.deepEqual((await fp.consoleText()).split('\n').filter((l) => /\bgit\b|^ERROR/i.test(l)), []);
-    // (its opening ended: its end shows the Design page, over a tab clicked before it)
-    await fp.waitFor(() => window.Silinx.linksWatched, [], { what: 'the start-up ended' });
+    // (its tab clicked while the project still opens stays in front once it is open, #9915)
+    await fp.waitFor(() => window.__held, [], { what: 'its opening held' });
+    assert.equal(await fp.eval(() => !!window.Silinx.linksWatched), false, 'not open yet');
     await fp.leftTab('collab');
+    await fp.eval(() => window.__letGo());
+    await fp.waitFor(() => window.Silinx.linksWatched, [], { what: 'the start-up ended' });
+    assert.equal(await fp.eval(() => document.getElementById('left').dataset.page), 'collab');
     // (browsing alone at first, on the link's module; Follow Ana from the tab follows her)
     await waitBox(fp, 'Sharing', ['Follow Ana', 'A Ana owner', 'R Rui you', 'Share a Copy…', 'Follow Ana', 'Stop Following'], 'the follower\'s');
     assert.equal(await fp.eval(() => [...document.querySelectorAll('#collab-page .collab-live .entry a')].find((a) => a.textContent === 'Share a Copy…').className), '');
