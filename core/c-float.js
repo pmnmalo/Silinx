@@ -25,33 +25,35 @@ function parts(x) {
   if (exp) m |= 1n << 52n;
   return { m, e: (exp || 1) - 1075 };
 }
-/** round(x * 10^k) half to even, x = m * 2^e. */
+/** x * 10^k, x = m * 2^e: q its integer part, up: whether half to even rounds it to q + 1. */
 function scaled(m, e, k) {
   let num = m, den = 1n;
   if (e >= 0) num <<= BigInt(e); else den <<= BigInt(-e);
   if (k >= 0) num *= 10n ** BigInt(k); else den *= 10n ** BigInt(-k);
   const q = num / den, r = num % den;
-  return 2n * r > den || (2n * r === den && q % 2n === 1n) ? q + 1n : q;
+  return { q, up: 2n * r > den || (2n * r === den && q % 2n === 1n) };
 }
 /** |x| with p decimals (%f). */
 function fixed(x, p) {
   if (x === 0) return p ? `0.${'0'.repeat(p)}` : '0';
   const { m, e } = parts(x);
-  const d = scaled(m, e, p).toString().padStart(p + 1, '0');
+  const { q, up } = scaled(m, e, p);
+  const d = (up ? q + 1n : q).toString().padStart(p + 1, '0');
   return p ? `${d.slice(0, -p)}.${d.slice(-p)}` : d;
 }
 /** |x| as d.ddd and its exponent, p decimals (%e). */
 function sci(x, p) {
   if (x === 0) return { digits: '0'.repeat(p + 1), exp: 0 };
   const { m, e } = parts(x);
-  let X = Math.floor(Math.log10(x));
-  for (let n = 0; n < 3; n++) {
-    const d = scaled(m, e, p - X).toString();
-    if (d.length > p + 1) { X++; continue; }
-    if (d.length < p + 1) { X--; continue; }
-    return { digits: d, exp: X };
+  // (log10 is rounded: 35 for the double just below 1e35. The exponent is that of x's own digits, before they are rounded, #9948)
+  for (let X = Math.floor(Math.log10(x)); ; ) {
+    const { q, up } = scaled(m, e, p - X);
+    const n = q.toString().length;
+    if (n > p + 1) { X++; continue; }
+    if (n < p + 1) { X--; continue; }
+    const digits = (up ? q + 1n : q).toString();
+    return digits.length > n ? { digits: digits.slice(0, n), exp: X + 1 } : { digits, exp: X };   // (99.9 rounded up to 100)
   }
-  return { digits: scaled(m, e, p - X).toString().slice(0, p + 1), exp: X };
 }
 const expText = (X, upper) => `${upper ? 'E' : 'e'}${X < 0 ? '-' : '+'}${String(Math.abs(X)).padStart(2, '0')}`;
 
@@ -70,13 +72,14 @@ export function fmtFloat(conv, x, prec, flags = '') {
   }
   // %g: %e or %f by the exponent, P significant digits, the trailing zeros dropped (not with #)
   const P = prec === undefined ? 6 : prec === 0 ? 1 : prec;
-  const { exp } = sci(a, P - 1);
+  const { digits, exp } = sci(a, P - 1);
   let s;
-  if (P > exp && exp >= -4) s = fixed(a, P - 1 - exp);
-  else { const { digits } = sci(a, P - 1); s = `${digits[0]}.${digits.slice(1)}${expText(exp, upper)}`; }
+  if (P <= exp || exp < -4) s = `${digits[0]}.${digits.slice(1)}${expText(exp, upper)}`;
+  else if (exp < 0) s = `0.${'0'.repeat(-exp - 1)}${digits}`;
+  else s = `${digits.slice(0, exp + 1)}.${digits.slice(exp + 1)}`;
   if (!flags.includes('#')) {
     const [mant, ex = ''] = s.split(/(?=[eE])/);
-    s = (mant.includes('.') ? mant.replace(/0+$/, '').replace(/\.$/, '') : mant) + ex;
+    s = mant.replace(/\.?0*$/, '') + ex;
   }
   return sign + s;
 }
