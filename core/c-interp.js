@@ -363,6 +363,8 @@ class Machine {
       if (pt?.kind === 'stream' || (pt?.kind === 'ptr' && pt.to.kind === 'stream')) { if (!x.fifo) this.fail(a, `the argument of '${fn.params[k].name}' must be a stream`); return x; }
       if (pt?.kind === 'ptr' || pt?.kind === 'array') {
         if (x.str !== undefined) return this.strPtr(x.str);
+        // (the top function's pointer to one value, given an array: its first element, #10190)
+        if (x.arr && pt.kind === 'ptr' && fn.name === this.c.top) return { ptr: this.elemRef(x.arr, 0, x.t), t: x.t };
         if (x.arr) return { arr: x.arr, t: x.t };
         // (a pointer into an array, a malloc'ed buffer's, given to an array: its elements from there, the same cells, #2592)
         if (x.ptr && pt.kind === 'array' && x.ptr.arr) return { arr: x.ptr.index ? x.ptr.arr.slice(x.ptr.index) : x.ptr.arr, t: x.t };
