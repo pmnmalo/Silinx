@@ -98,22 +98,69 @@ test('#10171 the classic kernels against the exact schedules: every pipeline\'s 
   }
 });
 
-test('#10171 random pipelined loops (variables, two memories, a break) against the exact schedules: no claim is false', async () => {
-  const solver = await highsSolver({ timeLimit: 5 });
-  let seed = 10171, claims = 0, raised = 0;
-  const rnd = (n) => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor((seed / 2147483648) * n); };
-  const V = ['x', 'y', 'z'];
-  const expr = (d) => (d === 0 || rnd(4) === 0 ? [V[rnd(3)], V[rnd(3)], 'a[i]', `m[${V[rnd(3)]} & 15]`, String(rnd(90) + 3)][rnd(5)] : `(${expr(d - 1)} ${['+', '-', '*', '^'][rnd(4)]} ${expr(d - 1)})`);
-  for (let k = 0; k < 40; k++) {
-    const body = Array.from({ length: 1 + rnd(3) }, () => (rnd(4) === 0 ? `m[${V[rnd(3)]} & 15] = ${expr(1)};` : `${V[rnd(3)]} = ${expr(2)};`));
-    if (rnd(4) === 0) body.push(`if (${V[rnd(3)]} == ${rnd(50)}) break;`);
-    const src = loop('int a[100], int m[16], int x, int y, int z', body.join(' '), { ret: 'x ^ y ^ z' });
-    const { seen } = made(src, { clock: [5, 10, 20][rnd(3)] });
+// (found by the review of #10185: a round of dependences at 20 ns, 14.6 ns long to a rounding, fits its cycle)
+const EXACT_FIT = `int f(int a[128], int b[32], int m[16], int x, int y, int z) {
+  int t[128];
+  int w[4] = {1, 2, 3, 4};
+  for (int i = 0; i < 128; i++) t[i] = i;
+  for (int i = 0; i < 64; i++) {
+#pragma HLS PIPELINE II=1
+#pragma HLS DEPENDENCE variable=t inter false
+    if (x & 4) { if (x & 1) { w[1] = (z + 21); } else { x = ((x >> 1 & t[b[i & 31] & 15 & 127]) - (w[1] * m[z & 15 & 15])); } } else { if (y == 46) continue; }
+    if (x & 2) { y = w[0]; } else { if (x & 8) { t[i + 1 & 127] = 4; } else { z = ((y ^ x) + (x >> 1 & 34)); } }
+  }
+  return x ^ y ^ z ^ t[5] ^ w[1];
+}
+`;
+test('#10171 a path exactly as long as the period fits it: II=2, which exists, is not refused for a rounding', async () => {
+  const solver = await highsSolver({ timeLimit: 10 });
+  const { seen } = made(EXACT_FIT, { clock: 20 });
+  await against(seen, solver, 'at 20 ns');
+  const last = seen.filter((x) => x.kind === 'modulo').at(-1);
+  assert.equal((await exactModulo(last.inst, solver)).ii, 2);
+  assert.notEqual(last.ii > 2 ? last.below : last.at, null);
+});
+
+// (random loops, the same at each run: variables, two memories, a local one of one or two ports, an array of registers; if and
+// else around the accesses, break, continue, a DEPENDENCE said false; the generator is mulberry32)
+function randomLoop(rnd) {
+  const V = ['x', 'y', 'z'], v = () => V[rnd(3)];
+  const idx = () => ['i', 'i + 1', '(i * 2) & 31', `${v()} & 15`, 'b[i & 31] & 15', 'i & 15'][rnd(6)];
+  const at = () => [`a[${idx()}]`, `m[(${idx()}) & 15]`, `t[(${idx()}) & 127]`, `w[${rnd(4)}]`][rnd(4)];
+  const expr = (d) => (d === 0 || rnd(4) === 0 ? [v(), v(), at(), at(), String(rnd(90) + 3)][rnd(5)] : `(${expr(d - 1)} ${['+', '-', '*', '^', '>> 1 &', '<'][rnd(6)]} ${expr(d - 1)})`);
+  const stmt = (d) => {
+    const k = rnd(d > 0 ? 9 : 6);
+    if (k < 3) return `${v()} = ${expr(2)};`;
+    if (k < 4) return `m[(${idx()}) & 15] = ${expr(1)};`;
+    if (k < 5) return `t[(${idx()}) & 127] = ${expr(1)};`;
+    if (k < 6) return `w[${rnd(4)}] = ${expr(1)};`;
+    if (k < 8) return `if (${v()} & ${1 << rnd(4)}) { ${stmt(d - 1)} } else { ${stmt(d - 1)} }`;
+    return `if (${v()} == ${rnd(50)}) ${rnd(2) ? 'continue' : 'break'};`;
+  };
+  const body = Array.from({ length: 1 + rnd(4) }, () => stmt(2)).join('\n    ');
+  const ports = ['', '', '#pragma HLS BIND_STORAGE variable=t type=ram_2p', '#pragma HLS BIND_STORAGE variable=t type=ram_t2p'][rnd(4)];
+  const dep = rnd(4) === 0 ? `#pragma HLS DEPENDENCE variable=${['m', 't'][rnd(2)]} inter false\n` : '';
+  return `int f(int a[128], int b[32], int m[16], int x, int y, int z) {\n  int t[128];\n  int w[4] = {1, 2, 3, 4};\n${ports}\n  for (int i = 0; i < 128; i++) t[i] = i;\n  for (int i = 0; i < 64; i++) {\n#pragma HLS PIPELINE II=1\n${dep}    ${body}\n  }\n  return x ^ y ^ z ^ t[5] ^ w[1];\n}\n`;
+}
+const mulberry32 = (seed) => (n) => {
+  seed = (seed + 0x6d2b79f5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return Math.floor((((t ^ (t >>> 14)) >>> 0) / 4294967296) * n);
+};
+test('#10171 random pipelined loops (if and else, break, continue, memories of one and two ports, DEPENDENCE) against the exact schedules: no claim is false', async () => {
+  const solver = await highsSolver({ timeLimit: 5 }), rnd = mulberry32(Number(process.env.SILINX_LEAST_SEED || 10171)), loops = Number(process.env.SILINX_LEAST_LOOPS || 120);
+  let claims = 0, raised = 0;
+  const srcs = new Set();
+  for (let k = 0; k < loops; k++) {
+    const src = randomLoop(rnd), clock = [4, 7, 10, 20][rnd(4)];
+    srcs.add(src);
+    const { seen } = made(src, { clock });
     raised += seen.filter((x) => x.kind === 'modulo' && x.ii > 1).length;
-    claims += await against(seen, solver, src);
+    claims += await against(seen, solver, `at ${clock} ns: ${src}`);
   }
   // (not empty: loops over II=1 among them, and most claimed)
-  assert.ok(raised >= 15 && claims >= 30, `${claims} claims, ${raised} over II=1`);
+  assert.ok(srcs.size > 0.95 * loops && raised >= loops / 4 && claims >= loops, `${srcs.size} loops, ${claims} claims, ${raised} over II=1`);
 });
 
 test('#10171 what is proved is in the report\'s data, in VHDL and in Verilog alike; no warnings', () => {
