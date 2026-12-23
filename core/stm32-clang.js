@@ -12,7 +12,7 @@ import { STM32_CFLAGS, stm32FileOf, stm32Messages, stm32Script, stm32SilinxFiles
 
 /** Silinx's stdio of the browser's build (C): picolibc's printf writes to the program's `stdout`, and with none to
  *  write to it writes nothing, as gcc's newlib-nano with nosys's _write does; weak, a program's own replace them. */
-const STM32_STDIO = String.raw`/* Silinx's stdio of an STM32 program built by clang in the browser (#7037): picolibc's streams, writing nothing
+export const STM32_STDIO = String.raw`/* Silinx's stdio of an STM32 program built by clang in the browser (#7037): picolibc's streams, writing nothing
  * (as gcc's build with nosys's _write). A program's own stdin, stdout and stderr replace them. Copyright 2026 Pedro Maló,
  * AGPL-3.0-only (Silinx's own). */
 #include <stdio.h>
@@ -30,7 +30,7 @@ const objOf = (unit) => `out/obj/${unit.replace(/\//g, '_')}.o`;
 
 /** The build's units for clang: stm32Units's and Silinx's stdio; another part's program (the Raspberry Pi Pico's, #9231:
  *  core/rp2040-compile.js) gives its own Silinx units (`silinxUnits`), its files (`silinxFiles`), its linker script
- *  (`ld`) and its multilib's folder (`libdir`). */
+ *  (`ld`), its multilib's folder (`libdir`) and the linker's own options (`ldflags`). */
 const clangUnits = (prog) => (prog.silinxUnits ? [...prog.silinxUnits, ...prog.units.map((f) => stm32Src(prog, f))] : [...stm32Units(prog), 'silinx/stdio.c']);
 const clangScript = (prog) => (prog.ld && !prog.script ? prog.ld : stm32Script(prog));
 
@@ -46,7 +46,7 @@ export function stm32ClangSteps(prog) {
   const units = clangUnits(prog);
   return [
     ...units.map((u) => ({ tool: 'clang', args: [`--target=${prog.part.target}`, ...prog.part.cflags, ...STM32_CFLAGS, '-fno-builtin', '-c', u, '-o', objOf(u)] })),
-    { tool: 'ld.lld', args: ['-T', clangScript(prog), '--gc-sections', ...units.map(objOf), `-L${prog.libdir ?? STM32_LIBDIRS[prog.part.target]}`,
+    { tool: 'ld.lld', args: ['-T', clangScript(prog), ...(prog.ldflags ?? []), '--gc-sections', ...units.map(objOf), `-L${prog.libdir ?? STM32_LIBDIRS[prog.part.target]}`,
       '--start-group', '-lc', '-lm', '-lclang_rt.builtins', '--end-group', '-o', prog.elf, `-Map=${prog.elf.replace(/\.elf$/, '.map')}`] },
   ];
 }

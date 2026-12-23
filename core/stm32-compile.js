@@ -31,13 +31,18 @@ const UNIT = /\.(c|s|S)$/;
 const STARTUP = /^startup(_\w+)?\.(c|s|S)$/i;
 const CORE_HANDLERS = ['Reset', 'NMI', 'HardFault', 'MemManage', 'BusFault', 'UsageFault', null, null, null, null, 'SVC', 'DebugMon', null, 'PendSV', 'SysTick'];
 
+/** A part by its id, or the part itself: another family's (the RA4M1's, #10124: core/ra4m1-compile.js), its program's place
+ *  in the flash its own (`origin`). */
+const partOf = (part) => (part && typeof part === 'object' ? part : stm32Part(part));
+const originOf = (p) => p.origin ?? FLASH_BASE;
+
 /** Silinx's startup code of `part` (C, the same for gcc and clang): the vector table, the handlers, Reset_Handler. */
 export function stm32Startup(part) {
-  const p = stm32Part(part);
+  const p = partOf(part);
   const handlers = [...CORE_HANDLERS.map((h) => (h ? `${h}_Handler` : null)), ...p.irqs.map((n) => (n ? `${n}_IRQHandler` : null))];
   const weak = handlers.filter((h) => h && h !== 'Reset_Handler');
   return [
-    `/* Silinx's startup code of the ${p.name} (#6647): the vector table, its handlers, the reset. A startup.c or startup.s of`,
+    `/* Silinx's startup code of the ${p.name} (#${p.issue ?? 6647}): the vector table, its handlers, the reset. A startup.c or startup.s of`,
     ' * the program\'s replaces it. */',
     '#include <stdint.h>',
     '',
@@ -50,8 +55,10 @@ export function stm32Startup(part) {
     '',
     ...weak.map((h) => `void ${h}(void) __attribute__((weak, alias("Default_Handler")));`),
     '',
+    ...(p.vtor ? ['extern void (* const g_pfnVectors[])(void);', ''] : []),
     '/* the reset: .data copied from the flash, .bss zeroed, SystemInit, main; main\'s return a loop */',
     'void Reset_Handler(void) {',
+    ...(p.vtor ? ['  *(volatile uint32_t *) 0xE000ED08UL = (uint32_t) g_pfnVectors;   /* VTOR: this program\'s vector table */'] : []),
     '  uint32_t *src = &_sidata, *dst = &_sdata;',
     '  while (dst < &_edata) *dst++ = *src++;',
     '  for (dst = &_sbss; dst < &_ebss; ) *dst++ = 0;',
@@ -73,7 +80,7 @@ export function stm32Startup(part) {
 /** Silinx's system.c of `part`: SystemCoreClock (the reset's clock, the internal oscillator's), a weak SystemInit that
  *  leaves the clock as it is. */
 function stm32System(part) {
-  const p = stm32Part(part);
+  const p = partOf(part);
   return [
     `/* Silinx's system.c of the ${p.name} (#6647): the core's clock at the reset, ${p.hz / 1e6} MHz (its internal oscillator). */`,
     '#include <stdint.h>',
@@ -91,13 +98,13 @@ const hex = (n) => `0x${n.toString(16).toUpperCase().padStart(8, '0')}`;
 /** Silinx's linker script of `part`: the vector table first in the flash, .text and .rodata, .data loaded from the
  *  flash into the SRAM, .bss, and STACK bytes kept for the stack at the SRAM's top. */
 export function stm32LinkerScript(part) {
-  const p = stm32Part(part);
+  const p = partOf(part);
   return [
-    `/* Silinx's linker script of the ${p.name} (#6647): ${p.flash / 1024} KB of flash, ${p.sram / 1024} KB of SRAM. */`,
+    `/* Silinx's linker script of the ${p.name} (#${p.issue ?? 6647}): ${p.flash / 1024} KB of flash${p.origin ? ' after the bootloader' : ''}, ${p.sram / 1024} KB of SRAM. */`,
     'ENTRY(Reset_Handler)',
     'MEMORY',
     '{',
-    `  FLASH (rx) : ORIGIN = ${hex(FLASH_BASE)}, LENGTH = ${p.flash / 1024}K`,
+    `  FLASH (rx) : ORIGIN = ${hex(originOf(p))}, LENGTH = ${p.flash / 1024}K`,
     `  RAM (rwx)  : ORIGIN = ${hex(SRAM_BASE)}, LENGTH = ${p.sram / 1024}K`,
     '}',
     '_estack = ORIGIN(RAM) + LENGTH(RAM);',
@@ -119,7 +126,7 @@ export function stm32LinkerScript(part) {
 /** Silinx's files of a build of `part`: silinx/ path -> text (its headers, stm32.h the part's, the startup unless the
  *  program has its own, system.c, the linker script unless the program has its own). */
 export function stm32SilinxFiles(part, { startup = false, script = false } = {}) {
-  const p = stm32Part(part);
+  const p = partOf(part);
   const family = p.family === 'f1' ? ['stm32f1.h', STM32F1_H] : ['stm32f4.h', STM32F4_H];
   return {
     'cortex_m.h': CORTEX_M_H,
@@ -137,7 +144,7 @@ export function stm32SilinxFiles(part, { startup = false, script = false } = {})
  * (the user's linker script, or null), elf (its ELF in the build folder) } or { error }.
  */
 export function stm32Program(part, files, { dir = '', name = 'program' } = {}) {
-  const p = stm32Part(part);
+  const p = partOf(part);
   if (!p) return { error: `${part || '(no part)'}: not an STM32 part of Silinx's (the STM32F103C8, the STM32F401RE)` };
   const under = dir ? `${dir.replace(/\/$/, '')}/` : '';
   const sources = files.filter((f) => f.startsWith(under) && SOURCE.test(f)).sort();
@@ -146,7 +153,7 @@ export function stm32Program(part, files, { dir = '', name = 'program' } = {}) {
   const scripts = sources.filter((f) => /\.ld$/.test(f));
   if (scripts.length > 1) return { error: `${name}: two linker scripts (${scripts.join(', ')}): one, or none for Silinx's` };
   const startup = units.find((f) => STARTUP.test(f.split('/').pop())) || null;
-  return { part: p, id: String(part).toLowerCase(), dir: under.replace(/\/$/, ''), sources, units, startup, script: scripts[0] || null, elf: `out/${name}.elf` };
+  return { part: p, id: p.id ?? String(part).toLowerCase(), dir: under.replace(/\/$/, ''), sources, units, startup, script: scripts[0] || null, elf: `out/${name}.elf` };
 }
 
 /** A source's path in the build folder: src/ and its path under the program's folder. */
@@ -189,7 +196,7 @@ export function stm32Messages(text, fileOf = () => null, part = null) {
   }
   const g = xc16Messages(rest.join('\n'), fileOf);
   // (a part's id, or the part itself: another family's, the Raspberry Pi Pico's, #9231)
-  const p = part && typeof part === 'object' ? part : stm32Part(part);
+  const p = partOf(part);
   for (const [region, n] of over) {
     if (own[region]) { g.errors.push(`ERROR: the program does not fit in ${own[region]}: ${n} bytes too many`); continue; }
     g.errors.push(region === 'FLASH'
@@ -205,15 +212,15 @@ export function stm32Messages(text, fileOf = () => null, part = null) {
  * the flash, its vector table at the flash's start.
  */
 export function stm32Elf(bytes, part) {
-  const p = stm32Part(part);
+  const p = partOf(part);
   let e;
   try { e = readElf(bytes); } catch (err) { return { error: `its ELF: ${err.message}` }; }
   if (!e.segments.length) return { error: 'its ELF: nothing to load' };
-  const end = FLASH_BASE + p.flash;
-  const out = e.segments.find((s) => s.address < FLASH_BASE || s.address + s.bytes.length > end);
-  if (out) return { error: `its ELF: a segment at ${hex(out.address)}–${hex(out.address + out.bytes.length - 1)}, outside the ${p.name}'s flash ${hex(FLASH_BASE)}–${hex(end - 1)} (its linker script)` };
-  if (!e.segments.some((s) => s.address === FLASH_BASE)) return { error: `its ELF: nothing at the flash's start ${hex(FLASH_BASE)}, where the vector table is read at the reset` };
-  const flash = Math.max(...e.segments.map((s) => s.address + s.bytes.length)) - FLASH_BASE;
+  const base = originOf(p), end = base + p.flash;
+  const out = e.segments.find((s) => s.address < base || s.address + s.bytes.length > end);
+  if (out) return { error: `its ELF: a segment at ${hex(out.address)}–${hex(out.address + out.bytes.length - 1)}, outside the ${p.name}'s flash ${hex(base)}–${hex(end - 1)} (its linker script)` };
+  if (!e.segments.some((s) => s.address === base)) return { error: `its ELF: nothing at ${p.origin ? 'the program\'s' : 'the flash\'s'} start ${hex(base)}, where the vector table is read at the reset` };
+  const flash = Math.max(...e.segments.map((s) => s.address + s.bytes.length)) - base;
   const ebss = e.symbols.get('_ebss')?.value;
   return { entry: e.entry, segments: e.segments, symbols: e.symbols, flash, sram: ebss ? ebss - SRAM_BASE : null };
 }

@@ -12,7 +12,7 @@ import { Cpu } from './cpu.js';
 import { Soc } from './soc.js';
 import { SocNode } from './soc-node.js';
 import { NotModelled } from './ra4m1-periph.js';
-import { System } from './ra4m1-system.js';
+import { Fcache, System } from './ra4m1-system.js';
 import { Io } from './ra4m1-io.js';
 import { Icu } from './ra4m1-icu.js';
 import { Agt } from './ra4m1-agt.js';
@@ -22,8 +22,9 @@ import { AGT, LINKS, OTHER, RA4M1_PINS, SCI } from './ra4m1-maps.js';
 export const RA4M1 = { name: 'R7FA4M1AB', core: 'cortex-m4', maxHz: 48e6, flash: 256 * 1024, sram: 32 * 1024, dataFlash: 8 * 1024, irqs: LINKS };
 
 export class Ra4m1 extends Soc {
-  /** mosc: the board's crystal (Hz), or null. */
-  constructor({ mosc = null, log = null } = {}) {
+  /** mosc: the board's crystal (Hz), or null; start: its program's vector table when a bootloader is before it in the flash
+   *  (the Uno R4's: 0x4000), entered from there at each reset: the bootloader itself is not run. */
+  constructor({ mosc = null, start = 0, log = null } = {}) {
     const bus = new Bus({ bitBand: false });   // (its memory map has none: 4.1, those addresses reserved)
     const flash = bus.memory('flash', 0, RA4M1.flash, { readOnly: true });
     flash.bytes.fill(0xff);
@@ -31,6 +32,7 @@ export class Ra4m1 extends Soc {
     bus.memory('data flash', 0x40100000, RA4M1.dataFlash, { readOnly: true }).bytes.fill(0xff);
     super({ bus, cpu: new Cpu({ bus, core: RA4M1.core, irqs: LINKS, priorityBits: 4, log }) });
     this.part = RA4M1;
+    this.start = start;
     this.flash = flash;
     this.psPerCycle = 1;
     this.icu = new Icu(this);
@@ -38,12 +40,16 @@ export class Ra4m1 extends Soc {
     this.scis = new Map();
     this.system = new System(this, { mosc });
     this.io = new Io(this);
+    this.fcache = new Fcache(this);
     this.agts = AGT.map((s) => new Agt(this, s));
     for (const s of SCI) this.scis.set(s.name, new Sci(this, s));
     this.peripherals.push(...this.agts, ...this.scis.values());
     for (const o of OTHER) new NotModelled(this, o);
     this.cpu.tickers.push(this);
     this.cpu.clock = () => this.time;
+    // (any reset, the program's own by AIRCR's SYSRESETREQ too: the core's, then the whole part's)
+    const core = this.cpu.reset.bind(this.cpu);
+    this.cpu.reset = () => { core(); this.resetPeripherals(); if (this.start) this.enter(this.start); };
   }
 
   /** A word of the option-setting memory, in the flash. */
@@ -55,7 +61,19 @@ export class Ra4m1 extends Soc {
     this.flash.bytes.fill(0xff);
     for (const s of image.segments) this.bus.load(s.address, s.bytes);
     this.cpu.reset();
-    for (const p of [this.icu, this.system, ...this.agts, ...this.scis.values(), this.io]) p.reset();
+  }
+
+  resetPeripherals() {
+    for (const p of [this.icu, this.system, this.fcache, ...this.agts, ...this.scis.values(), this.io]) p.reset();
+  }
+
+  /** The program at `at` entered as a bootloader does: VTOR its table, its stack, its reset handler. */
+  enter(at) {
+    const { cpu, bus } = this, pc = bus.read(at + 4, 4);
+    cpu.scs.vtor = at;
+    cpu.r[13] = bus.read(at, 4) & ~3;
+    cpu.t = pc & 1;
+    cpu.pc = cpu.next = (pc & ~1) >>> 0;
   }
 
   clocksChanged(clocks = this.system.clocks) {
@@ -67,7 +85,7 @@ export class Ra4m1 extends Soc {
 /** The RA4M1 with its peripherals. */
 export const createRa4m1 = (options) => new Ra4m1(options);
 
-/** The RA4M1 as a System's node (soc-node.js): { mosc, image }. */
+/** The RA4M1 as a System's node (soc-node.js): { mosc, start, image }. */
 export class Ra4m1Node extends SocNode {
-  constructor({ mosc = null, image }) { super(new Ra4m1({ mosc }), { image, pins: RA4M1_PINS }); }
+  constructor({ mosc = null, start = 0, image }) { super(new Ra4m1({ mosc, start }), { image, pins: RA4M1_PINS }); }
 }

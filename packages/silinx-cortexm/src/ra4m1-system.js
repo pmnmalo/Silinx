@@ -93,3 +93,11 @@ export class System extends Block {
     if (PRC0.has(off) || off === 0xa0) this.update();
   }
 }
+
+/** The flash cache's registers (44.4): FCACHEE kept, FCACHEIV back to 0 at once. The emulator's fetches take no wait. */
+export class Fcache extends Block {
+  constructor(soc) { super(soc, { name: 'FCACHE', base: 0x4001c100 }, { 0: 2, 4: 2 }, 0x10); this.reset(); }
+  reset() { this.enabled = 0; }
+  read(off) { return off === 0 ? this.enabled : 0; }
+  write(off, v) { if (off === 0) this.enabled = v & 1; }
+}

@@ -144,6 +144,7 @@ Cortex-M4F with 256 KB of flash at 0 and 32 KB of SRAM, from Renesas's RA4M1 Gro
 - its clocks (HOCO at the option bytes' frequency, MOCO, LOCO, the sub-clock, a crystal and the PLL when the board has
   one), their dividers, PRCR's write protection, MEMWAIT, the operating modes' limits
   (OPCCR), the module stop bits;
+- a start after a bootloader (`createRa4m1({ start: 0x4000 })`, the Uno R4's), the bootloader itself not run;
 - its ports, by PCNTR1 to PCNTR3 and by each pin's PFS (pull-up, open drain, the peripheral it is given to);
 - the ICU's links from an event to the NVIC, AGT0 and AGT1 as timers, SCI0, SCI1, SCI2 and SCI9 as UARTs.
 
