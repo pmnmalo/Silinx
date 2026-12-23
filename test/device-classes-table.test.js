@@ -24,7 +24,7 @@ test('#7899 the table: a row for each family, architecture and chip of its own, 
   const listed = rows.flatMap((r) => (r[2] === '—' ? [] : r[2].split('; '))).sort();
   assert.deepEqual(listed, [...BOARDS.filter((b) => !/ \+ /.test(b.name)), ...MCU_BOARDS].map((b) => b.name).sort());
   const row = (name) => rows.find((r) => r[1] === name);
-  assert.deepEqual(row('Zynq-7000'), ['Co-design device', 'Zynq-7000', 'Digilent Zybo Z7; Digilent Arty Z7; Digilent PYNQ-Z1; TUL PYNQ-Z2', 'VHDL; Verilog', 'the Silinx toolchain (2 of its 7 parts); AMD Vivado', 'over JTAG']);
+  assert.deepEqual(row('Zynq-7000'), ['Co-design device', 'Zynq-7000', 'Digilent Zybo Z7; Digilent Arty Z7; Digilent PYNQ-Z1; TUL PYNQ-Z2; Digilent Cora Z7', 'VHDL; Verilog', 'the Silinx toolchain (2 of its 7 parts); AMD Vivado', 'over JTAG']);
   assert.deepEqual(row('MAX 10').slice(4), ['Intel Quartus Prime', 'over JTAG']);
   assert.deepEqual(row('iCE40')[4], 'the Silinx toolchain');
   assert.deepEqual(row('AVR (Arduino)').slice(3), ['C; C++', 'compiled by Silinx\'s avr-gcc; compiled by arduino-cli; assembled by Silinx\'s AVR assembler', 'by avrdude (arduino-cli upload)']);
