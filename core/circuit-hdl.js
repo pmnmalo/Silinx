@@ -17,6 +17,7 @@ import { pinPort, icPorts, vhdlIc, verilogIc, vhdlDigital, verilogDigital } from
 import { digitalTop } from './circuit-digital.js';
 import { vhdlEntity, vlogModule } from './hdl-emit.js';
 import { coreText, verilogCoreDigital } from './circuit-hdl-core.js';
+import { pulseMap } from './circuit-pulse.js';
 import { vhdlLcd, verilogLcd, lcdEntity, LCD_PORTS } from './circuit-hdl-lcd.js';
 import { vhdlOled, verilogOled, oledEntity } from './circuit-hdl-oled.js';
 import { vhdlLm75, verilogLm75, lm75Entity } from './circuit-hdl-lm75.js';
@@ -52,7 +53,8 @@ const genericsOf = (p, V) => {
 };
 
 // a module's instance's parameters (#7194: its part's generics): VHDL's generic map, Verilog's #(…); none: ''
-const instanceGenerics = (p, V) => {
+const instanceGenerics = (p, V, m) => {
+  if (partDefOf(p)?.pulse) return pulseMap(m, circuitNets(m), p, partDefOf(p), V);   // (a monostable's pulses' lengths, #9237)
   const g = partDefOf(p)?.fromModule && p.generics ? Object.entries(p.generics) : [];
   if (!g.length) return '';
   return V ? ` generic map (${g.map(([n, v]) => `${n} => ${v}`).join(', ')})` : ` #(${g.map(([n, v]) => `.${n}(${v})`).join(', ')})`;
@@ -90,7 +92,9 @@ export function generateCircuit(model, lang, { source } = {}) {
   for (const d of types) {
     const T = [];
     // (an IC written once in VHDL, #4397: its core first, which both its models instantiate)
-    if (d.core) coreText(L, entityOf(m, d), d, V);
+    // (a monostable's, #9237: the simulation's alone)
+    if (d.pulse) { const C = []; coreText(C, entityOf(m, d), d, V); L.push(OFF, ...C.slice(0, -1), ON, ''); }
+    else if (d.core) coreText(L, entityOf(m, d), d, V);
     (V ? vhdlIc : verilogIc)(T, entityOf(m, d), d);
     if (!d.model && !d.seq && !d.core) { L.push(OFF, ...T.slice(0, -1), ON, ''); continue; }   // (a gate IC: the digital body inlines its gates)
     if (V) {
@@ -150,7 +154,7 @@ export function generateCircuit(model, lang, { source } = {}) {
     if (plan.watched.length) L.push('  -- silinx: ignore unused-signal (watched by a logic probe)', `  signal ${plan.watched.join(', ')} : std_logic := 'X';`);
     L.push('begin');
     for (const [n, e, why] of plan.assigns) L.push(`  ${n} <= ${e};   -- ${why}`);
-    for (const p of m.parts) if (plan.inst.has(p.id)) L.push(`  ${plan.inst.get(p.id)} : entity work.${lcdOf(m, p) ?? entityOf(m, partDefOf(p))}${lcdOf(m, p) ? ` generic map (${genericsOf(p, true)})` : instanceGenerics(p, true)} port map (${joinBits(icMap(p), 'vhdl').map(([a, b]) => `${a} => ${b}`).join(', ')});`);
+    for (const p of m.parts) if (plan.inst.has(p.id)) L.push(`  ${plan.inst.get(p.id)} : entity work.${lcdOf(m, p) ?? entityOf(m, partDefOf(p))}${lcdOf(m, p) ? ` generic map (${genericsOf(p, true)})` : instanceGenerics(p, true, m)} port map (${joinBits(icMap(p), 'vhdl').map(([a, b]) => `${a} => ${b}`).join(', ')});`);
     for (const [o, a, k] of lamps) L.push(`  ${o} <= '1' when to_x01(${a}) = '1' and to_x01(${k}) = '0' else '0';`);
     L.push('end architecture circuit;', ON);
   } else {
@@ -159,7 +163,7 @@ export function generateCircuit(model, lang, { source } = {}) {
     if (plan.signals.length) L.push(`  wire ${plan.signals.join(', ')};`);
     if (plan.watched.length) L.push('  // silinx: ignore unused-signal (watched by a logic probe)', `  wire ${plan.watched.join(', ')};`);
     for (const [n, e, why] of plan.assigns) L.push(`  assign ${n} = ${e};   // ${why}`);
-    for (const p of m.parts) if (plan.inst.has(p.id)) L.push(`  ${lcdOf(m, p) ?? entityOf(m, partDefOf(p))}${lcdOf(m, p) ? ` #(${genericsOf(p, false)})` : instanceGenerics(p, false)} ${plan.inst.get(p.id)} (${joinBits(icMap(p), 'verilog', partDefOf(p).vectors).map(([a, b]) => `.${a}(${b})`).join(', ')});`);
+    for (const p of m.parts) if (plan.inst.has(p.id)) L.push(`  ${lcdOf(m, p) ?? entityOf(m, partDefOf(p))}${lcdOf(m, p) ? ` #(${genericsOf(p, false)})` : instanceGenerics(p, false, m)} ${plan.inst.get(p.id)} (${joinBits(icMap(p), 'verilog', partDefOf(p).vectors).map(([a, b]) => `.${a}(${b})`).join(', ')});`);
     for (const [o, a, k] of lamps) L.push(`  assign ${o} = (${a} === 1'b1) && (${k} === 1'b0);`);
     L.push('`else', ...dig.decl.map((x) => `  ${x}`), ...dig.body.map((x) => `  ${x}`), '`endif', 'endmodule');
   }

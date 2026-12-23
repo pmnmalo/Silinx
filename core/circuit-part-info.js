@@ -175,7 +175,8 @@ const ABOUT = {
 };
 /** A pin's role by its direction. */
 export const PIN_ROLES = { in: 'input', out: 'output', oc: 'open-collector output', vcc: 'supply +5 V', gnd: 'supply GND', nc: 'not connected',
-  pass: 'contact', weak: 'weak output', probe: 'tip', none: 'not simulated', sw: 'switch terminal', board: "the board's pin", vcc33: 'supply 3.3 V', analog: 'terminal' };
+  pass: 'contact', weak: 'weak output', probe: 'tip', none: 'not simulated', sw: 'switch terminal', board: "the board's pin", vcc33: 'supply 3.3 V', analog: 'terminal',
+  rc: 'timing resistor and capacitor', cx: 'timing capacitor', ri: 'its own timing resistor' };   // (a monostable's, #9237)
 const FAMILY = { ttl: '74LS (TTL)', cmos: '4000 (CMOS)' };
 const FN = { and: 'AND', or: 'OR', nand: 'NAND', nor: 'NOR', xor: 'XOR', xnor: 'XNOR', not: 'NOT', buf: 'BUF' };
 
@@ -235,7 +236,7 @@ export function partInfo(type) {
     if (why) info.note = why;
   }
   // (a board's pins, #5215: a 3V3 its supply's; an FPGA board's its package pin)
-  const role = (p) => (p.unread ? PIN_ROLES.none : p.supply && p.volts === 3.3 ? PIN_ROLES.vcc33 : PIN_ROLES[p.dir] ?? p.dir);
+  const role = (p) => (p.timing ? PIN_ROLES[p.timing] : p.unread ? PIN_ROLES.none : p.supply && p.volts === 3.3 ? PIN_ROLES.vcc33 : PIN_ROLES[p.dir] ?? p.dir);
   info.pins = d.pins.map((p) => ({ n: p.kicadN ?? p.n, name: p.name, role: role(p), ...(p.loc ? { loc: p.loc } : {}), ...(p.port ? { port: p.port } : {}), ...(p.kicadType ? { kicadType: p.kicadType } : {}) }));
   return info;
 }

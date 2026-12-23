@@ -14,11 +14,12 @@
 //   an output: '0', '1', 'Z' (off: three-state, or an open collector's 1), 'Q0' and 'Q̅0' (as it was: Q's, Q̅'s), 'toggle', an input's
 //     name (its level: 'D'), a group's value ('0000'), an input group's data ('a–d'), 'count up', 'count down', 'shift
 //     right' (each pin takes the one before's, the first the serial input's), 'shift left' (each pin the one after's, the
-//     last the serial input's), '—' (not given by the row).
+//     last the serial input's), '⊓' and '⊔' (a monostable's pulse, at 1 and at 0, #9237), '—' (not given by the row).
 // Isomorphic module.
 import { FF_TABLES } from './ic-tables-ff.js';
 import { COUNTER_TABLES } from './ic-tables-counters.js';
 import { REGISTER_TABLES } from './ic-tables-registers.js';
+import { MONOSTABLE_TABLES } from './ic-tables-monostables.js';
 
 /** Each sequential IC's function table, by its type. */
-export const IC_TABLES = { ...FF_TABLES, ...COUNTER_TABLES, ...REGISTER_TABLES };
+export const IC_TABLES = { ...FF_TABLES, ...COUNTER_TABLES, ...REGISTER_TABLES, ...MONOSTABLE_TABLES };

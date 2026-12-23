@@ -41,7 +41,7 @@ const random = (seed) => { let s = seed >>> 0 || 1; return (n) => { s ^= s << 13
 // an IC with a memory: a clock, a latch's enable or a set and reset among its inputs (the others are proved, test/circuit-to-sch-equiv.test.js)
 const CLOCK = /^(clk[\dab]?|phii_n|ck[ab]\d?|cck|rck|srclk|rclk|up|down|le|ld|gl_n|c12|c34|gw_n|osc)$/;
 const insOf = (d) => d.pins.filter((q) => q.dir === 'in').map((q) => q.port);
-const withMemory = Object.values(PARTS).filter((d) => d.kind === 'ic' && !d.gates && !insOf(d).includes('c10') && (insOf(d).some((n) => CLOCK.test(n)) || ['74279', '74256', '74259'].includes(d.type)));
+const withMemory = Object.values(PARTS).filter((d) => d.kind === 'ic' && !d.gates && !d.pulse && !insOf(d).includes('c10') && (insOf(d).some((n) => CLOCK.test(n)) || ['74279', '74256', '74259'].includes(d.type)));
 // outputs that take more clocks than these steps give
 const SLOW = { 4020: /q_q(8|9|1\d)$/, 4040: /q_q(8|9|1\d)$/, 74590: /q_q[gh]$|rco_n$/, 4060: /q_q(8|9|1\d)$/, 748154: /q_y7$|rcoa_n$/ };
 // inputs at rest at a level of their own, for the outputs to move: an enable on, a bit in
@@ -80,8 +80,8 @@ async function every(types, langs) {
 }
 
 for (const lang of ['vhdl', 'verilog']) test(`every IC with a memory: its schematic in ${lang} does what its circuit does in VHDL, step by step`, async () => {
-  // (every IC whose model has a clock's edge is one of them: one with a clock of another name would be left out in silence)
-  const edge = Object.values(PARTS).filter((d) => d.kind === 'ic' && !d.gates && !insOf(d).includes('c10') && /(rising|falling)_edge/.test(d.core?.vhdl ?? JSON.stringify(d.vhdl)));
+  // (every IC whose model has a clock's edge is one of them: one with a clock of another name would be left out in silence; the monostables are refused, test/circuit-to-sch.test.js)
+  const edge = Object.values(PARTS).filter((d) => d.kind === 'ic' && !d.gates && !d.pulse && !insOf(d).includes('c10') && /(rising|falling)_edge/.test(d.core?.vhdl ?? JSON.stringify(d.vhdl)));
   assert.deepEqual(edge.filter((d) => !withMemory.includes(d)).map((d) => d.type), []);
   assert.ok(withMemory.length >= 80, String(withMemory.length));
   assert.deepEqual(await every(withMemory, [lang]), []);

@@ -305,9 +305,10 @@ export function createCircuitAnalog(m, nets, { byNet }) {
 /**
  * The simulation's views of its analog side (#5382, moved from core/circuit-sim.js's createCircuitSim): `an` (or null: a
  * circuit with no analog part), `views` the devices' (deviceViews), the simulation's nets, netOfPin(id, n), lit (the
- * parts with lamps), level(net), nodeDrivers(net) (the drivers of its node), nodeOf() and update().
+ * parts with lamps), level(net), nodeDrivers(net) (the drivers of its node), nodeOf(), update() and
+ * retime() (the monostables evaluated again: a part of theirs may have been turned, #9237).
  */
-export function analogViews(m, an, views, { nets, netOfPin, lit, level, nodeDrivers, nodeOf, update }) {
+export function analogViews(m, an, views, { nets, netOfPin, lit, level, nodeDrivers, nodeOf, update, retime }) {
   // a net's voltage: an analog net's solved, another's its level's, its strongest driver's volts (a 74LS's 1 at 3.4 V);
   // NaN floating or unknown
   const volts = (net) => {
@@ -329,6 +330,7 @@ export function analogViews(m, an, views, { nets, netOfPin, lit, level, nodeDriv
       if (!Number.isFinite(n) || n < s.min || n > s.max) throw new Error(`${id}'s ${prop}: from ${s.min} to ${s.max} ${s.unit}`);
       an.setSensed(id, prop, onStep(n, s.step));
       update();
+      retime();
     },
     // (the devices' warnings, once each; an LED with too much current)
     servoWarnings: () => [...views.servoWarnings(), ...(an?.warnings() ?? [])],

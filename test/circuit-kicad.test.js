@@ -82,9 +82,12 @@ test('partOfNumber: 74xx and 4000 part numbers, their families\' letters, prefix
     // (KiCad's _Split symbols, #4397)
     '74LS244_Split': '74244', '74LS240_Split': '74240',
     // (the chips of switches, #9237)
-    '74HC4051': '4051', '74HCT4051': '4051', '74HC4052D': '4052', CD4066BE: '4066', '14529': '14529', MM74C923N: '74923', MC14529BCP: '14529', MC14051B: '4051', SN74CBT3861DW: '743861', '74CBTD3861': '743861', '74CBTLV3861': '743861' };
+    '74HC4051': '4051', '74HCT4051': '4051', '74HC4052D': '4052', CD4066BE: '4066', '14529': '14529', MM74C923N: '74923', MC14529BCP: '14529', MC14051B: '4051', SN74CBT3861DW: '743861', '74CBTD3861': '743861', '74CBTLV3861': '743861',
+    // (the monostables, #9237: each family's own pulse)
+    '74LS121': '74121', SN74121N: '74121', SN74LS122N: '74122', '74LS123': '74123', '74LS221': '74221', '74HC123': '74HC123', CD74HCT123E: '74HC123', SN74AHCT123AN: '74AHCT123', CD4098BE: '4098', '14528': '4528', CD4528BCN: '4528', '14538': '4538', MC14538BCP: '4538', CD14538BE: '4538' };
   for (const [n, t] of Object.entries(cases)) assert.equal(partOfNumber(n), t, n);
-  for (const n of ['74HC4067D', '74LS999', 'NE555', 'ATMEGA328P', '', null, '4000', 'LM7400', 'X74LS00']) assert.equal(partOfNumber(n), null, String(n));
+  // (and a monostable of a family whose data sheet is not one of these)
+  for (const n of ['74123', '74HC221', '74AHC123', '74LVC123', '74HC4538', 'HEF4528BP', '74HC4067D', '74LS999', 'NE555', 'ATMEGA328P', '', null, '4000', 'LM7400', 'X74LS00']) assert.equal(partOfNumber(n), null, String(n));
 });
 
 test('pinDirection and pinoutDifference: the first difference said', () => {

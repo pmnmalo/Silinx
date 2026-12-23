@@ -85,7 +85,7 @@ uiTest('Parts panel: the KiCad catalogue\'s parts say what they are, are found b
     return [b.dataset.catalogue, n.querySelector('b').textContent, f?.textContent ?? null, f?.getAttribute('lang') ?? null]; }), CAT(ED, g));
   await search('retriggerable monostable 74ls');
   await page.waitFor((s) => document.querySelectorAll(s).length === 2, [CAT(ED)], { what: 'the monostables' });
-  assert.deepEqual(await rows(), [['kicad-74xx/74LS122', '74LS122', 'Retriggerable monostable', null], ['kicad-74xx/74LS123', '74LS123', 'Dual retriggerable monostable', null]]);
+  assert.deepEqual(await rows(), [['kicad-74xx/74LS122', '74LS122', 'Retriggerable monostable, clear', null], ['kicad-74xx/74LS123', '74LS123', 'Dual retriggerable monostable, clear', null]]);
   // (the number bold, the function after it, on a second line in the panel's width)
   const look = await page.eval((s) => { const n = document.querySelector(`${s} .nm`), b = n.querySelector('b'), f = n.querySelector('.fn');
     return { bold: Number(getComputedStyle(b).fontWeight) >= 600, lines: Math.round(n.getBoundingClientRect().height / parseFloat(getComputedStyle(n).lineHeight)), below: f.getBoundingClientRect().bottom > b.getBoundingClientRect().bottom }; }, CAT(ED));
@@ -103,8 +103,8 @@ uiTest('Parts panel: the KiCad catalogue\'s parts say what they are, are found b
   // in Portuguese
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   await search('retriggerable monostable 74ls');
-  await page.waitFor((s) => document.querySelector(`${s} .fn`)?.textContent === 'Monoestável redisparável', [CAT(ED, 'KiCad catalogue')], { what: 'Portuguese' });
-  assert.deepEqual(await rows(), [['kicad-74xx/74LS122', '74LS122', 'Monoestável redisparável', null], ['kicad-74xx/74LS123', '74LS123', 'Dois monoestáveis redisparáveis', null]]);
+  await page.waitFor((s) => document.querySelector(`${s} .fn`)?.textContent === 'Monoestável redisparável, clear', [CAT(ED, 'KiCad catalogue')], { what: 'Portuguese' });
+  assert.deepEqual(await rows(), [['kicad-74xx/74LS122', '74LS122', 'Monoestável redisparável, clear', null], ['kicad-74xx/74LS123', '74LS123', 'Dois monoestáveis redisparáveis, clear', null]]);
   await search('seis buffers inversores');
   await page.waitFor((s) => [...document.querySelectorAll(s)].some((b) => b.dataset.catalogue === 'kicad-4xxx/4049'), [CAT(ED)], { what: 'the 4049 in Portuguese' });
   assert.deepEqual((await rows()).find((r) => r[0] === 'kicad-4xxx/4049'), ['kicad-4xxx/4049', '4049', 'Seis buffers inversores', null]);

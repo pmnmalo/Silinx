@@ -10,7 +10,8 @@ import { checkModels } from './circuit-kicad-hdl.js';
 import { keypadKey } from './circuit-keypad.js';
 import { resistiveLinks } from './circuit-analog-parts.js';
 import { headerPins, shieldOffBoard } from './circuit-shields.js';
-import { benchOnlyWarnings } from './mode-parts.js';
+import { benchOnlyWarnings, benchPlace } from './mode-parts.js';
+import { pulseWarnings } from './circuit-pulse.js';
 import { BENCH_NOT_MODULE } from './bench-flatten.js';
 import { BOARDS } from './boards.js';
 import { misplacedSignals, misplacedText } from './board-constraints.js';
@@ -71,7 +72,12 @@ export function checkCircuit(m, nets = circuitNets(m), { modules = null, runner 
   const cabled = new Set([...(m.cables ?? []), ...(m.parts ?? []).flatMap((p) => p.links ?? [])].flatMap((c) => [c.a, c.b]).map((e) => String(e).split('.')[0].toLowerCase()));
   for (const p of m.parts) {
     const d = partDefOf(p);
-    if (d?.kind === 'ic') checkIc(p, d, nets, driven, say);
+    if (d?.kind === 'ic') {
+      checkIc(p, d, nets, driven, say);
+      // (a monostable's resistor and capacitor, #9237)
+      const used = (n) => { const net = nets.nets[nets.pinNet.get(`${p.id}.${n}`)]; return net.pins.length > 1 || net.wires.length > 0; };
+      if (d.pulse) for (const w of pulseWarnings(m, nets, p, used, path != null && !benchPlace(path))) say.warn(w, part(p.id));
+    }
     // (a project's KiCad part with no logic, #4280: drawn only)
     // (a module's part, #6839: never its own circuit's module, a circuit holding itself)
     else if (d?.fromModule && d.module.toLowerCase() === String(m.name ?? '').toLowerCase()) say.err(`${p.id} (${d.module}): a circuit cannot hold its own module`, part(p.id));

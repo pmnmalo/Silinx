@@ -84,6 +84,20 @@ test('#9237 the library\'s chips of switches: each refused by its name when the 
   }
 });
 
+test('#9237 the monostables: each refused by its name when the logic reads its pulse, a warning when nothing does', async () => {
+  const chips = Object.values(PARTS).filter((d) => d.kind === 'ic' && d.pulse);
+  assert.deepEqual(chips.map((d) => d.type).sort(), ['4098', '4528', '4538', '74121', '74122', '74123', '74221', '74AHCT123', '74HC123']);
+  for (const d of chips) for (const lang of ['vhdl', 'verilog']) {
+    const u = d.pulse.units[0], ins = d.pins.filter((q) => q.dir === 'in').map((q) => q.n), of = (dir) => d.pins.filter((q) => q.dir === dir).map((q) => `U1.${q.n}`).join(' ');
+    const parts = [P, U(d.type), { id: 'U2', type: '7404' }, sw(1, 'a'), D, { id: 'R1', type: 'resistor', ohms: 10e3 }, { id: 'C1', type: 'capacitor', farads: 1e-8 }, ...ins.map((_, k) => sw(k + 2, `c${k}`))];
+    const nets = [`P1.1 U2.14 R1.1 ${of('vcc')}`, `P1.2 U2.7 D1.2 ${of('gnd')}`, 'S1.1 U2.1', `R1.2 C1.1 U1.${u.rc}`, `C1.2 U1.${u.cx}`, ...ins.map((n, k) => `S${k + 2}.1 U1.${n}`)];
+    const what = `U1 (${d.title})`, on = (y) => convert({ ...wiredCircuit(parts, [...nets, `${y} D1.1`]), lang });
+    for (const n of [u.q, u.qn]) assert.deepEqual(await on(`U1.${n}`), { errors: [`${what} cannot be converted, and the circuit's logic reads its pin ${d.pins.find((q) => q.n === n).name}`] }, `${d.type} ${lang}`);
+    const r = await on('U2.2');
+    assert.deepEqual([r.errors, symbolsOf(r), r.warnings], [undefined, { inv: 1 }, [`${what} is not converted: the schematic is the circuit's logic without it`, 'C1 (Capacitor) is not converted: the schematic is the circuit\'s logic without it']], `${d.type} ${lang}`);
+  }
+});
+
 const REFUSED = {
   'no LED': [[P, U('7404'), sw(1, 'a')], [VCC, 'P1.2 U1.7', 'S1.1 U1.1'], ['the circuit \'bench\' has no LED nor display: a schematic of it would have no output']],
   'an IC with no supply (Check Circuit\'s error)': [[P, U('7404'), sw(1, 'a'), D], ['P1.2 D1.2', 'S1.1 U1.1', 'U1.2 D1.1'],
@@ -147,7 +161,7 @@ test('#3901 one IC of each kind, proved: gates, open collectors, three-state buf
 });
 
 test('#3901 every IC of the library that has no gates: its module compiles, elaborates and is checked with no message, in VHDL and in Verilog', () => {
-  const ics = Object.values(PARTS).filter((d) => d.kind === 'ic' && !d.gates && !d.contacts), said = [];   // (the chips of switches are refused, above)
+  const ics = Object.values(PARTS).filter((d) => d.kind === 'ic' && !d.gates && !d.contacts && !d.pulse), said = [];   // (the chips of switches and the monostables are refused, above)
   assert.ok(ics.length > 100, `${ics.length} ICs`);
   for (const d of ics) for (const lang of ['vhdl', 'verilog']) {
     const name = moduleIcName(d), lib = compile([{ path: `${name}${lang === 'verilog' ? '.v' : '.vhd'}`, text: moduleIcHdl(d, name, lang) }]), e = elaborate(lib, name);
