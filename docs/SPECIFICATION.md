@@ -1418,6 +1418,11 @@ and warns when the program's SCK is faster than the interface says. A board part
 FPGA device's ports found by their names), and the **spi-avr** example shows it: an Arduino's count every 47 ms, the FPGA's
 LEDs, its answer on the Arduino's D2..D7.
 
+**The AVR engine reads its chip and its board from one table** (#10121, `core/avr-chips.js`): a chip's memories, its return
+address, the port pin of each peripheral and avr8js's configuration of it; a board's chip, the port pin of each of its header's
+pins and its bootloader's cycles. `core/bench-sim-avr.js` and its modules name no chip and no pin of their own, so another AVR
+board is a description there, plus what its chip has that the ATmega328P has not. The Uno and the Nano are the boards it has.
+
 **The ATmega328P's timers, sleep, watchdog and register names** (#9299, #9393) are its datasheet's, over avr8js, whose own differ
 (`core/bench-sim-avr-timer.js`, `core/bench-sim-avr-sleep.js`, `core/bench-sim-avr-watchdog.js`):
 

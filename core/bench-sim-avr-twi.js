@@ -1,6 +1,6 @@
-// Silinx - an AVR node's I²C master (#5214; the node: core/bench-sim-avr.js): the ATmega328P's TWI (avr8js's AVRTWI, its
+// Silinx - an AVR node's I²C master (#5214; the node: core/bench-sim-avr.js): the chip's TWI (avr8js's AVRTWI, its
 // registers TWBR, TWSR, TWDR, TWCR) made pins, as its SPI is: each step the program asks for (a START, a repeated
-// START, an address, a byte written, a byte read, a STOP) becomes SCL's and SDA's waveforms (A5, A4) at the TWI's SCL
+// START, an address, a byte written, a byte read, a STOP) becomes SCL's and SDA's waveforms (an Uno's A5, A4) at the TWI's SCL
 // rate (TWBR, its prescaler), each line pulled low (0) or released (null: the bus's pull-up's 1); SDA is read at the
 // middle of each SCL high from the levels the other end gave it (the peripheral's ACK, the bytes it sends), the step's
 // result given back to the program (TWINT, its status) at its end. A bit's SDA set in the middle of SCL low. The master
@@ -13,15 +13,15 @@ import { keepFrom } from './bench-sim-avr-spi.js';
 const TWEN = 0x04;
 
 export class AvrTwi {
-  /** node: the AvrNode; lib: avr8js's names; hz: the CPU's clock; cyclePs: a cycle's time (ps); pins: its board's
-   *  { scl, sda }. */
-  constructor(node, { AVRTWI, twiConfig }, hz, cyclePs, { scl = 'A5', sda = 'A4' } = {}) {
+  /** node: the AvrNode; lib: avr8js's names; config: the TWI's configuration; hz: the CPU's clock; cyclePs: a cycle's
+   *  time (ps); pins: its board's { scl, sda }. */
+  constructor(node, { AVRTWI }, config, hz, cyclePs, { scl, sda }) {
     this.node = node;
-    this.config = twiConfig;
+    this.config = config;
     this.cyclePs = cyclePs;
     this.scl = scl;
     this.sda = sda;
-    this.twi = new AVRTWI(node.cpu, twiConfig, hz);
+    this.twi = new AVRTWI(node.cpu, config, hz);
     this.twi.eventHandler = this;
     this.events = [];                      // SCL's and SDA's changes to come: [{ t, pin, value }]
     this.levels = { [scl]: null, [sda]: null };

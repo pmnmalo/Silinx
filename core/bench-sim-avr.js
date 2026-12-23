@@ -1,57 +1,47 @@
-// Silinx - a System's adapter of an AVR (#4698; the scheduler: core/bench-sim.js): an Arduino Uno or Nano's
-// ATmega328P at 16 MHz run by avr8js (MIT, Wokwi's), its firmware a given .hex or .elf (core/avr-firmware.js). Its pins
-// are the board's (D0..D13, A0..A5: ports D, B and C), each an input and an output of the node; its timers 0, 1 and 2
-// (the Arduino core's millis, delay, PWM) run. Its USART is pins: a byte the program writes becomes D1's waveform (its
-// start, data, parity and stop bits at its baud, from UBRR), and D0's waveform is sampled at the USART's own settings
-// back into a byte (a wrong baud gives garbage, as on a real board). A pin's value: 0 or 1 when it drives, 1 when an
-// input with its pull-up, null when an input floating.
+// Silinx - a System's adapter of an AVR (#4698; the scheduler: core/bench-sim.js): an Arduino board's chip at 16 MHz (an
+// Uno's or a Nano's ATmega328P; the chips and the boards: core/avr-chips.js, #10121) run by avr8js (MIT, Wokwi's), its
+// firmware a given .hex or .elf (core/avr-firmware.js). Its pins are the board's (D0..D13, A0..A5), each an input and an
+// output of the node; its timers (the Arduino core's millis, delay, PWM) run; its USARTs, SPI and TWI are pins
+// (core/bench-sim-avr-usart.js, -spi.js, -twi.js). A pin's value: 0 or 1 when it drives, 1 when an input with its
+// pull-up, null when an input floating.
 //
 //   const node = new AvrNode({ board: 'arduino-uno', firmware: { name: 'fw/echo.hex', data: text } });
 //
 // avr8js: node_modules in Node, the page's import map, a Web Worker's own (#4701). Isomorphic ES module, no DOM.
 // avr8js's names, bound on first use (bind): node_modules in Node, the page's import map, the browser edition's bundle
 // (loadAvr8js); a Web Worker, which has no import map, gives it as SILINX_AVR8JS (web/js/bench-worker.js, #4701)
-let CPU, avrInstruction, AVRIOPort, AVRUSART, AVRTimer, AVRSPI, AVRTWI, AVRADC, AVREEPROM, EEPROMMemoryBackend, portBConfig, portCConfig, portDConfig, usart0Config, timer0Config, timer1Config, timer2Config, spiConfig, twiConfig, adcConfig, PinState;
+let CPU, avrInstruction, AVRIOPort, AVRTimer, AVRADC, AVREEPROM, EEPROMMemoryBackend, PinState;
 let lib = null;
 function bind(l) {
   lib = l;
-  ({ CPU, avrInstruction, AVRIOPort, AVRUSART, AVRTimer, AVRSPI, AVRTWI, AVRADC, AVREEPROM, EEPROMMemoryBackend, portBConfig, portCConfig, portDConfig, usart0Config, timer0Config, timer1Config, timer2Config, spiConfig, twiConfig, adcConfig, PinState } = l);
+  ({ CPU, avrInstruction, AVRIOPort, AVRTimer, AVRADC, AVREEPROM, EEPROMMemoryBackend, PinState } = l);
 }
 /** avr8js loaded (once), before an AvrNode is made: the worker's, else imported by its name. */
 export async function loadAvr8js() {
   if (!lib) bind(globalThis.SILINX_AVR8JS ?? await import('avr8js'));
   return lib;
 }
+import { avrBoard, portPin } from './avr-chips.js';
 import { readFirmware } from './avr-firmware.js';
+import { AvrUsart } from './bench-sim-avr-usart.js';
 import { AvrSpi } from './bench-sim-avr-spi.js';
 import { AvrTwi } from './bench-sim-avr-twi.js';
 import { avrTimer } from './bench-sim-avr-timer.js';
 import { AvrSleep } from './bench-sim-avr-sleep.js';
-import { AvrWatchdog, BOOT_CYCLES, RESET_CYCLES, watchdogCycles } from './bench-sim-avr-watchdog.js';
+import { AvrWatchdog, RESET_CYCLES, watchdogCycles } from './bench-sim-avr-watchdog.js';
 import { watchOmitted } from './bench-sim-avr-omits.js';
 import { mcuBoard } from './bench-doc.js';
 import { adcPins, analogPin, isAnalogPin, pinOfAnalog } from './bench-analog.js';
 import { ContractNode } from './bench-contract.js';
 import { ProgramDebug, memoryRows } from './bench-debug.js';
-import { uartFrameBits, lineLevelAt } from './bench-decode.js';
 
-/** The ATmega328P's clock on the Uno and the Nano (Hz), and a cycle's time (ps). */
+/** The boards' clock (Hz), and a cycle's time (ps). */
 export const AVR_HZ = 16e6;
 export const CYCLE_PS = 1e12 / AVR_HZ;
-const SRAM = 2048;
-const UPE0 = 0x04;     // (UCSR0A's USART Parity Error)
 const MCUSR = 0x54, WDTCSR = 0x60;   // (their data addresses)
 
-// a board's pin: its port and bit (D0..D7: port D; D8..D13: port B 0..5; A0..A5: port C 0..5)
-export function avrPin(name) {
-  const m = /^([DA])(\d+)$/.exec(String(name).toUpperCase());
-  if (!m) return null;
-  const n = Number(m[2]);
-  if (m[1] === 'D' && n < 8) return { port: 'D', bit: n };
-  if (m[1] === 'D' && n < 14) return { port: 'B', bit: n - 8 };
-  if (m[1] === 'A' && n < 6) return { port: 'C', bit: n };
-  return null;
-}
+/** A board's pin's port and bit ({ port: 'B', bit: 5 }), or null: no pin of it, or one with no port. */
+export function avrPin(name, board = 'arduino-uno') { return avrBoard(board)?.at.get(String(name).toUpperCase()) ?? null; }
 
 const level = (s) => (s === PinState.Low ? 0 : s === PinState.High || s === PinState.InputPullUp ? 1 : null);
 
@@ -63,15 +53,19 @@ export class AvrNode {
     if (!lib && globalThis.SILINX_AVR8JS) bind(globalThis.SILINX_AVR8JS);
     if (!lib) throw new Error('avr8js is not loaded: await loadAvr8js() first');
     const b = mcuBoard(board);
-    if (!b) throw new Error(`no microcontroller board '${board}'`);
+    const avr = avrBoard(b?.id);
+    if (!avr) throw new Error(`no microcontroller board '${board}'`);
     this.board = b;
+    // (its chip and its pins, #10121: core/avr-chips.js)
+    this.avr = avr;
+    const chip = this.chip = avr.chip, words = chip.flash / 2;
     this.bootloader = bootloader;
     this.vars = firmware?.vars ?? [];   // (its assembly program's variables, #6558: core/program-vars.js)
     this.onVar = null;
     this.onReg = null;   // (its registers' changes, a Simulate run's waves, #6651: watchRegs)
     // (its debugger, #6565, #6609: its breakpoints, its steps, its call stack: core/bench-debug.js; a stop, `hit`, the
     // scheduler's to take)
-    this.dbg = new ProgramDebug(firmware, { down: true, retBytes: 2, sizes: [1, 2] });
+    this.dbg = new ProgramDebug(firmware, { down: true, retBytes: chip.retBytes, sizes: [1, 2] });
     this.data = firmware?.debug?.data ?? [];
     this.hit = null;
     this.log = [];
@@ -80,17 +74,18 @@ export class AvrNode {
     this.now = 0;
     this.queue = [];
     this.out = [];
-    let program = firmware?.program && Uint16Array.from({ length: 16384 }, (_, i) => firmware.program[i] ?? 0);   // (the flash's words, erased past the program)
+    let program = firmware?.program && Uint16Array.from({ length: words }, (_, i) => firmware.program[i] ?? 0);   // (the flash's words, erased past the program)
     if (!program) {
-      const r = readFirmware(String(firmware?.name ?? ''), firmware?.data ?? '');
-      if (r.error) { this.finished = 'error'; this.log.push({ kind: 'error', time: 0, text: r.error }); program = new Uint16Array(16384); }
+      const r = readFirmware(String(firmware?.name ?? ''), firmware?.data ?? '', chip.flash);
+      if (r.error) { this.finished = 'error'; this.log.push({ kind: 'error', time: 0, text: r.error }); program = new Uint16Array(words); }
       else program = r.program;
     }
-    this.cpu = new CPU(program, SRAM);
+    // (avr8js's data memory: 0x100 bytes of registers, then the RAM's given)
+    this.cpu = new CPU(program, chip.ramStart + chip.ram - 0x100);
     this.volts = new Map();
-    this.eepromMemory = new EEPROMMemoryBackend(1024);
+    this.eepromMemory = new EEPROMMemoryBackend(chip.eeprom);
     this.edge = null;
-    this.pins = b.pins.filter((p) => avrPin(p));
+    this.pins = b.pins.filter((p) => avr.at.has(p));
     this.inputs = [...this.pins, ...adcPins({ kind: 'mcu', board: b.id }).map(analogPin)];
     this.outputs = [...this.pins];
     this.inVals = new Map(this.pins.map((p) => [p, null]));
@@ -101,26 +96,30 @@ export class AvrNode {
 
   // the chip's peripherals, as after a reset, on its CPU; `flags`: MCUSR's at a watchdog reset, none at power-on
   build(flags = null) {
-    this.ports = { B: new AVRIOPort(this.cpu, portBConfig), C: new AVRIOPort(this.cpu, portCConfig), D: new AVRIOPort(this.cpu, portDConfig) };
+    const { chip, avr } = this, { nameOf } = avr;
+    this.ports = Object.fromEntries(chip.ports.map((k) => [k, new AVRIOPort(this.cpu, lib[`port${k}Config`])]));
     // (its timers as the datasheet has them, #9299; `edge`: the cycle of the pin change a timer makes now)
     const Timer = avrTimer(AVRTimer);
-    this.timers = [timer0Config, timer1Config, timer2Config].map((c) => new Timer(this.cpu, c, this));
-    this.usart = new AVRUSART(this.cpu, usart0Config, AVR_HZ);
-    // (its SPI master: SCK D13, MOSI D11, MISO D12, #5214)
-    this.spi = new AvrSpi(this, { AVRSPI, spiConfig }, AVR_HZ, CYCLE_PS);
-    // (its I²C master: SCL A5, SDA A4, each pulled low or released)
-    this.twi = new AvrTwi(this, { AVRTWI, twiConfig }, AVR_HZ, CYCLE_PS, this.board.i2cs?.Wire);
-    // (its ADC, #6258: A0..A5 read at their pins' levels, 0 V or the board's VCC; a pin's voltage when a circuit's cable
+    this.timers = chip.timers.map((t) => new Timer(this.cpu, lib[t.config], this, portPin(t.icp)));
+    this.usarts = chip.usarts.map((u) => new AvrUsart(this, lib, lib[u.config], AVR_HZ, CYCLE_PS, { txd: nameOf(u.txd), rxd: nameOf(u.rxd) }));
+    // (its SPI master: an Uno's SCK D13, MOSI D11, MISO D12, #5214)
+    const { spi, twi, adc } = chip;
+    this.spi = new AvrSpi(this, lib, lib[spi.config], AVR_HZ, CYCLE_PS, { sck: nameOf(spi.sck), mosi: nameOf(spi.mosi), miso: nameOf(spi.miso) });
+    // (its I²C master: an Uno's SCL A5, SDA A4, each pulled low or released)
+    this.twi = new AvrTwi(this, lib, lib[twi.config], AVR_HZ, CYCLE_PS, { scl: nameOf(twi.scl), sda: nameOf(twi.sda) });
+    // (its ADC, #6258: an Uno's A0..A5 read at their pins' levels, 0 V or the board's VCC; a pin's voltage when a circuit's cable
     // carries it, its voltage pin's (~A0, #9268: core/bench-analog.js), a Nano's A6 and A7 its only; its EEPROM's 1 KB,
     // written in its 3.4 ms; both were missing, analogRead() and a second EEPROM write waited for ever)
-    this.adc = new AVRADC(this.cpu, adcConfig);
+    this.adc = new AVRADC(this.cpu, lib[adc.config]);
     this.adc.avcc = this.board.vio ?? 5;
     const read = this.adc.onADCRead;
+    // (each channel's pin; no pin of the board: 0 V)
+    const channels = adc.pins.map(nameOf);
     this.adc.onADCRead = (input) => {
-      for (let i = 0; i < 8; i++) {
-        const v = this.volts.get(`A${i}`);
-        this.adc.channelValues[i] = v != null ? Math.min(Math.max(v, 0), this.adc.avcc) : i < 6 && this.value(`A${i}`) === 1 ? this.adc.avcc : 0;
-      }
+      channels.forEach((pin, i) => {
+        const v = this.volts.get(pin);
+        this.adc.channelValues[i] = v != null ? Math.min(Math.max(v, 0), this.adc.avcc) : avr.at.has(pin) && this.value(pin) === 1 ? this.adc.avcc : 0;
+      });
       read(input);
     };
     this.eeprom = new AVREEPROM(this.cpu, this.eepromMemory);
@@ -129,32 +128,27 @@ export class AvrNode {
     // (its watchdog, #9393)
     this.watchdog = new AvrWatchdog(this, flags);
     watchOmitted(this);   // (what it leaves out, said when used, #5499)
-    // the USART: its TX a waveform on D1 (idle high while it is enabled), its RX D0 sampled
-    this.tx = { level: 1, end: 0, bits: [] };   // the waveform to come: [{ t, value }]
-    this.rx = { busy: false };
-    this.spi.gotMiso(this.now, this.inVals.get('D12'));
+    this.spi.gotMiso(this.now, this.inVals.get(this.spi.miso));
     this.twi.gotSda(this.now, this.inVals.get(this.twi.sda));
     for (const [k, port] of Object.entries(this.ports)) port.addListener(() => this.portChanged(k));
-    this.usart.onByteTransmit = (byte) => this.transmit(byte);
-    this.usart.onConfigurationChange = () => this.pinChanged('D1');
   }
 
   /** The watchdog's reset (#9393), at its time-out's cycle: the I/O registers and the peripherals as at the start, so the
    *  pins inputs; r0..r31, the SRAM and the EEPROM kept; the program from 0 once the reset's delay, then the board's
    *  bootloader, are over. Said once a run: a program may reset for ever. */
   reset() {
-    const { cpu } = this, d = cpu.data, at = this.watchdog.expired, flags = d[MCUSR], ms = watchdogCycles(d[WDTCSR]) / (AVR_HZ / 1000);
+    const { cpu, chip, avr } = this, d = cpu.data, at = this.watchdog.expired, flags = d[MCUSR], ms = watchdogCycles(d[WDTCSR]) / (AVR_HZ / 1000);
     this.waves(at * CYCLE_PS);   // (what its USART, SPI and TWI sent before it)
-    d.fill(0, 0x20, 0x100);
+    d.fill(0, 0x20, chip.ramStart);
     cpu.reset();
     cpu.readHooks.length = 0; cpu.writeHooks.length = 0;
     cpu.gpioPorts.clear(); cpu.gpioByPort.length = 0;
     this.build(flags);
     for (const [p, v] of this.inVals) {
-      const { port, bit } = avrPin(p);
+      const { port, bit } = avr.at.get(p);
       this.ports[port].setPin(bit, !!v);
     }
-    this.sleep.reset(at + RESET_CYCLES + (this.bootloader ? BOOT_CYCLES : 0));
+    this.sleep.reset(at + RESET_CYCLES + (this.bootloader ? avr.boot : 0));
     this.edge = at;
     for (const p of this.pins) this.pinChanged(p);
     this.edge = null;
@@ -166,42 +160,41 @@ export class AvrNode {
 
   get time() { return this.cpu.cycles * CYCLE_PS; }
 
-  // a pin's value from the program's ports (D1 the USART's TX while it is enabled)
+  // a pin's value from the program's ports (a USART's TX while it is enabled, the SPI's and the TWI's pins)
   driven(name) {
-    if (name === 'D1' && this.usart.txEnable) return this.txLevel(this.time);
-    if (this.spi?.drives(name)) return this.spi.level(name);
-    if (this.twi?.drives(name)) return this.twi.level(name);
-    const { port, bit } = avrPin(name);
+    for (const u of this.usarts) if (u.drives(name)) return u.level(this.time);
+    if (this.spi.drives(name)) return this.spi.level(name);
+    if (this.twi.drives(name)) return this.twi.level(name);
+    const { port, bit } = this.avr.at.get(name);
     return level(this.ports[port].pinState(bit));
   }
 
   /** A pin's value now: as the AVR drives it (or its pull-up), else as it was set (an input). */
   value(name) {
-    const p = avrPin(name);
-    if (!p) throw new Error(`no pin '${name}'`);
-    const d = this.driven(String(name).toUpperCase());
-    return d ?? this.inVals?.get(String(name).toUpperCase()) ?? null;
+    const P = String(name).toUpperCase();
+    if (!this.avr.at.has(P)) throw new Error(`no pin '${name}'`);
+    return this.driven(P) ?? this.inVals?.get(P) ?? null;
   }
 
   /** Whether a pin is an input with its pull-up now (a weak 1: a circuit's button to GND pulls it low, #5215). */
   pulled(name) {
-    const p = avrPin(name);
-    return !!p && this.driven(String(name).toUpperCase()) === 1 && this.ports[p.port].pinState(p.bit) === PinState.InputPullUp;
+    const P = String(name).toUpperCase(), p = this.avr.at.get(P);
+    return !!p && this.driven(P) === 1 && this.ports[p.port].pinState(p.bit) === PinState.InputPullUp;
   }
 
-  // a port's DDR or PORT written: a floating input read as its pull-up; its pins' changes (D1 while the USART sends: its
-  // frames')
+  // a port's DDR or PORT written: a floating input read as its pull-up; its pins' changes (a TX pin while its
+  // USART sends: its frames')
   portChanged(k) {
     for (const p of this.pins) {
-      if (avrPin(p).port !== k) continue;
+      if (this.avr.at.get(p).port !== k) continue;
       if (this.inVals.get(p) == null) this.floating(p);
-      if (!(p === 'D1' && this.usart.txEnable)) this.pinChanged(p);
+      if (!this.usarts.some((u) => u.drives(p))) this.pinChanged(p);
     }
   }
 
   // a floating input pin: the program reads its pull-up (1), else 0
   floating(p) {
-    const { port, bit } = avrPin(p);
+    const { port, bit } = this.avr.at.get(p);
     this.ports[port].setPin(bit, this.ports[port].pinState(bit) === PinState.InputPullUp);
   }
 
@@ -215,24 +208,10 @@ export class AvrNode {
     this.out.push({ pin: p, t, value: v });
   }
 
-  // D1's level at t from the waveform sent (its bits up to t), idle high
-  txLevel(t) { return lineLevelAt(this.tx.bits, t, this.tx.level); }
-
-  // the USART's frame now (its UCSR0C: data bits, parity, stop bits), as parseFrame reads one
-  frame() { const u = this.usart; return { bits: u.bitsPerChar, parity: u.parityEnabled ? (u.parityOdd ? 'O' : 'E') : 'N', stop: u.stopBits }; }
-
-  // a byte written to UDR0: its frame on D1 from now (after the one being sent), at the USART's settings
-  transmit(byte) {
-    const u = this.usart, bit = (u.UBRR + 1) * u.multiplier * CYCLE_PS;
-    let t = Math.max(this.time, this.tx.end);
-    for (const v of uartFrameBits(byte, this.frame())) { this.tx.bits.push({ t, value: v }); t += bit; }
-    this.tx.end = t;
-  }
-
   /** An input pin's value from now on (null: floating; as 0, or 1 with its pull-up, for the program). */
   setPin(name, value) {
     if (isAnalogPin(name)) { this.volts.set(pinOfAnalog(name), value); return; }   // (its voltage, #9268)
-    const P = String(name).toUpperCase(), p = avrPin(P);
+    const P = String(name).toUpperCase(), p = this.avr.at.get(P);
     if (!p || !this.inVals.has(P)) throw new Error(`'${name}' is not a pin of the ${this.board.name}`);
     const v = value == null ? null : Number(value) ? 1 : 0;
     const was = this.inVals.get(P);
@@ -240,34 +219,9 @@ export class AvrNode {
     const port = this.ports[p.port];
     if (v == null) this.floating(P);
     else port.setPin(p.bit, !!v);
-    if (P === 'D0' && was === 1 && v === 0 && !this.rx.busy && this.usart.rxEnable && !this.sleep.deep) this.receive();
-    if (P === 'D12') this.spi.gotMiso(this.now, v);
+    if (was === 1 && v === 0 && !this.sleep.deep) for (const u of this.usarts) if (P === u.rxd) u.receive();
+    if (P === this.spi.miso) this.spi.gotMiso(this.now, v);
     if (P === this.twi.sda) this.twi.gotSda(this.now, v);
-  }
-
-  // a start bit on D0 now: the frame sampled at the middle of each bit, the byte to the USART at its stop bit's middle;
-  // its parity checked (#6263: UPE0 set with a byte of the wrong parity, cleared with one of the right, said)
-  receive() {
-    const u = this.usart, bitCycles = (u.UBRR + 1) * u.multiplier, n = u.bitsPerChar + (u.parityEnabled ? 1 : 0);
-    const start = this.now / CYCLE_PS;
-    const rxBit = () => (this.inVals.get('D0') ?? 1);
-    this.rx.busy = true;
-    let byte = 0, ones = 0, par = 0;
-    const at = (k, fn) => this.cpu.addClockEvent(fn, Math.max(1, Math.round(start + (k + 0.5) * bitCycles - this.cpu.cycles)));
-    at(0, () => { if (rxBit()) this.rx.busy = false; });   // (a glitch, not a start bit)
-    for (let i = 0; i < n; i++) at(i + 1, () => { if (!this.rx.busy) return; const b = rxBit(); if (i < u.bitsPerChar) { byte |= b << i; ones += b; } else par = b; });
-    at(n + 1, () => {
-      if (!this.rx.busy) return;
-      this.rx.busy = false;
-      if (!rxBit()) this.log.push({ kind: 'warning', time: this.time, text: `D0 (RX): a framing error (no stop bit) at ${u.baudRate} baud` });
-      else if (this.usart.rxEnable) {
-        if (this.cpu.data[usart0Config.UCSRA] & 0x80) this.log.push({ kind: 'warning', time: this.time, text: 'D0 (RX): a byte lost (the one before it not read)' });
-        this.usart.writeByte(byte, true);
-        const bad = u.parityEnabled && ((ones + par) & 1) !== (u.parityOdd ? 1 : 0), A = usart0Config.UCSRA;
-        this.cpu.data[A] = bad ? this.cpu.data[A] | UPE0 : this.cpu.data[A] & ~UPE0;
-        if (bad) this.log.push({ kind: 'warning', time: this.time, text: `D0 (RX): a parity error (${u.parityOdd ? 'odd' : 'even'} parity) at ${u.baudRate} baud: 0x${byte.toString(16).toUpperCase().padStart(2, '0')} received` });
-      }
-    });
   }
 
   at(t, fn) {
@@ -296,7 +250,7 @@ export class AvrNode {
   runChecked(end) {
     const cpu = this.cpu, d = cpu.data, dbg = this.dbg, sp = () => d[0x5d] | (d[0x5e] << 8);
     // (the return address on top of the stack: pushed high byte last, so first above SP)
-    const retAt = () => { const s = sp(); return (d[s + 1] << 8) | d[s + 2]; };
+    const retAt = () => this.returnAt(sp());
     while (cpu.cycles < end) {
       // (asleep, #9299, before no instruction: only Pause stops it; its wake-up's interrupt called from its SLEEP)
       const asleep = this.sleep.asleep;
@@ -310,6 +264,10 @@ export class AvrNode {
       if (this.onReg) this.checkRegs();
     }
   }
+
+  /** The return address on top of the stack, SP at `sp` (a word's address: pushed low byte first, so its high one first
+   *  above SP). */
+  returnAt(sp) { let a = 0; for (let i = 1; i <= this.chip.retBytes; i++) a = a * 256 + this.cpu.data[sp + i]; return a; }
 
   // stopped before the instruction at PC (`where`: its file and line, when known)
   halt(where) { this.dbg.halted = true; this.hit = { pc: this.cpu.pc, t: this.time, ...where }; }
@@ -332,7 +290,7 @@ export class AvrNode {
    *  stack's top). */
   debugState() {
     const d = this.cpu.data, sp = d[0x5d] | (d[0x5e] << 8);
-    return { stack: this.dbg.stack(this.cpu.pc), memory: memoryRows(a => d[a], { labels: this.data, sp, down: true, start: 0x100, end: SRAM + 0xff }) };
+    return { stack: this.dbg.stack(this.cpu.pc), memory: memoryRows(a => d[a], { labels: this.data, sp, down: true, start: this.chip.ramStart, end: this.chip.ramStart + this.chip.ram - 1 }) };
   }
 
   // a variable's value now: its bytes in the data memory, little-endian
@@ -399,13 +357,9 @@ export class AvrNode {
     return this.out.splice(0).sort((a, b) => a.t - b.t);
   }
 
-  // D1's frames' bits up to t, with the ports' changes, in time order
+  // the USARTs' frames' bits up to t, with the ports' changes, in time order
   waves(t) {
-    while (this.tx.bits.length && this.tx.bits[0].t <= t) {
-      const b = this.tx.bits.shift();
-      this.tx.level = b.value;
-      if (this.usart.txEnable && b.value !== this.last.get('D1')) { this.last.set('D1', b.value); this.out.push({ pin: 'D1', t: b.t, value: b.value }); }
-    }
+    for (const u of this.usarts) for (const e of u.take(t)) if (u.usart.txEnable && e.value !== this.last.get(e.pin)) { this.last.set(e.pin, e.value); this.out.push(e); }
     // SCK's and MOSI's (the SPI's) up to t
     for (const e of this.spi.take(t)) if (this.spi.on && e.value !== this.last.get(e.pin)) { this.last.set(e.pin, e.value); this.out.push(e); }
     // SCL's and SDA's (the TWI's)

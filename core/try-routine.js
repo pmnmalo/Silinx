@@ -120,22 +120,22 @@ async function callAvr(r, b, label, regs, maxCycles) {
   words.set(r.words);
   words[halt] = 0xcfff;   // (rjmp .: the harness's, where the routine returns)
   const node = new AvrNode({ board: b.id, firmware: { program: words } });
-  const cpu = node.cpu, d = cpu.data;
-  const sp = AVR.ram[1];
+  const { cpu, chip } = node, d = cpu.data;
   // (a CALL's: the return address pushed, its low byte first, at the RAM's end)
-  d[sp] = halt & 0xff; d[sp - 1] = (halt >> 8) & 0xff;
-  cpu.dataView.setUint16(0x5d, sp - 2, true);
+  const ram0 = chip.ramStart, ramEnd = ram0 + chip.ram - 1, sp = ramEnd - chip.retBytes;
+  for (let i = 0; i < chip.retBytes; i++) d[ramEnd - i] = (halt >> (8 * i)) & 0xff;
+  cpu.dataView.setUint16(0x5d, sp, true);
   for (const [k, v] of Object.entries(regs)) d[Number(k.slice(1))] = v;
   cpu.pc = r.labels[label];
-  const regsBefore = AVR.regs.map((_, i) => d[i]), ram = d.slice(AVR.ram[0], AVR.ram[1] + 1), pins = levels(b, p => node.value(p));
+  const regsBefore = AVR.regs.map((_, i) => d[i]), ram = d.slice(ram0, ramEnd + 1), pins = levels(b, p => node.value(p));
   const c0 = cpu.cycles;
-  let low = sp - 2;
+  let low = sp;
   while (cpu.pc !== halt && cpu.cycles - c0 < maxCycles) {
     node.step(c0 + maxCycles);
     low = Math.min(low, cpu.dataView.getUint16(0x5d, true));
   }
   const memory = [];
-  for (let a = AVR.ram[0]; a <= AVR.ram[1]; a++) if (a <= low && d[a] !== ram[a - AVR.ram[0]]) memory.push({ addr: a, before: ram[a - AVR.ram[0]], after: d[a] });
+  for (let a = ram0; a <= ramEnd; a++) if (a <= low && d[a] !== ram[a - ram0]) memory.push({ addr: a, before: ram[a - ram0], after: d[a] });
   return {
     cycles: cpu.cycles - c0, returned: cpu.pc === halt,
     regs: Object.fromEntries(AVR.regs.map((n, i) => [n, [regsBefore[i], d[i]]])),

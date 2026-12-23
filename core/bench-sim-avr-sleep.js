@@ -1,10 +1,11 @@
-// Silinx - the ATmega328P's sleep modes (#9299), which avr8js leaves out (its SLEEP does nothing): core/bench-sim-avr.js's
+// Silinx - an AVR's sleep modes (#9299), which avr8js leaves out (its SLEEP does nothing): core/bench-sim-avr.js's
 // node steps through it. As the datasheet has them (Power Management and Sleep Modes): SLEEP with SMCR's SE set stops the
 // CPU until an enabled interrupt, with SREG's I set, wakes it: four cycles and the mode's start-up time later its routine
 // runs, then the instruction after SLEEP; with I clear it sleeps for ever. Idle stops the CPU only; the other modes stop
-// the I/O clock too, so what runs on it is frozen (the timers, USART, SPI, TWI) and only a low level on INT0 or INT1, a
-// pin change, and what a mode keeps running wake it: the ADC and the EEPROM in ADC noise reduction, timer 2 in power-save
-// and extended standby; the watchdog in every mode (#9393), whose reset is waited for here too. Isomorphic module, no DOM.
+// the I/O clock too, so what runs on it is frozen (the timers, USART, SPI, TWI) and only a low level on INT0 or INT1 (the
+// chip's `extInts`, core/avr-chips.js), a pin change, and what a mode keeps running wake it: the ADC and the EEPROM in
+// ADC noise reduction, timer 2 in power-save and extended standby; the watchdog in every mode (#9393), whose reset is
+// waited for here too. Isomorphic module, no DOM.
 
 const SLEEP = 0x9588, SEI = 0x9478;
 const SMCR = 0x53, EICRA = 0x69, ASSR = 0xb6, SREG = 0x5f, ADCSRA = 0x7a, EECR = 0x3f;
@@ -77,7 +78,7 @@ export class AvrSleep {
 
   // the I/O clock stopped: its events held, its timers still
   freeze(m) {
-    const { cpu, node, owner } = this, t2 = node.timers[2];
+    const { cpu, node, owner } = this, t2 = node.timers[node.chip.asyncTimer];
     // (timer 2 on its own crystal, ASSR's AS2, runs in ADC noise reduction too)
     const t2on = m.t2 || (m.adc && cpu.data[ASSR] & 0x20);
     for (const t of node.timers) t.frozen = t !== t2 || !t2on;
@@ -111,13 +112,13 @@ export class AvrSleep {
   // an edge on INT0 or INT1 with the I/O clock stopped: not seen (only their low level is), said once
   edges() {
     const { cpu, node } = this;
-    for (const [address, at, pin] of [[2, 0, 'D2 (INT0)'], [4, 2, 'D3 (INT1)']]) {
-      const i = cpu.pendingInterrupts[address];
-      if (!i || !((cpu.data[EICRA] >> at) & 3)) continue;
+    for (const [n, { vector, isc, pin }] of node.chip.extInts.entries()) {
+      const i = cpu.pendingInterrupts[vector];
+      if (!i || !((cpu.data[EICRA] >> isc) & 3)) continue;
       cpu.clearInterrupt(i);
       if (this.edgeSaid) continue;
       this.edgeSaid = true;
-      node.log.push({ kind: 'warning', time: node.time, text: `${pin}: an edge does not wake the ATmega328P from ${this.mode.name} (its datasheet: only a low level, or a pin change interrupt)` });
+      node.log.push({ kind: 'warning', time: node.time, text: `${node.avr.nameOf(pin)} (INT${n}): an edge does not wake the ${node.chip.name} from ${this.mode.name} (its datasheet: only a low level, or a pin change interrupt)` });
     }
   }
 

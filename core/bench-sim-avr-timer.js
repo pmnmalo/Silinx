@@ -1,11 +1,11 @@
-// Silinx - the ATmega328P's timers as its datasheet has them (#9299), over avr8js's AVRTimer (core/bench-sim-avr.js):
+// Silinx - an AVR's timers as its datasheet has them (#9299), over avr8js's AVRTimer (core/bench-sim-avr.js):
 // its registers, its modes and its phase-correct counting are avr8js's; the count of the other modes is made here, a
 // timer clock at a time:
 //   - a compare match acts at the timer clock after the count equals OCRnx (its flag, its pin), so a fast PWM output is
 //     high OCRnx + 1 clocks of its period: one with OCRnx 0, all of them with OCRnx at TOP;
 //   - the count restarts only when it equals TOP: a TOP written below it is missed, and it counts on to MAX and wraps;
 //   - a write to TCNTn blocks the compare match of the next timer clock;
-//   - timer 1's input capture (ICP1, D8): its edge (ICES1), its noise canceler (ICNC1, four equal samples), ICR1, ICF1 and
+//   - a 16-bit timer's input capture (timer 1's ICP1, an Uno's D8): its edge (ICES1), its noise canceler (ICNC1, four equal samples), ICR1, ICF1 and
 //     its interrupt; with ICR1 as TOP the pin is disconnected and ICF1 is set at TOP;
 //   - a flag cleared by writing it 1, the others kept (avr8js's TIFRn write lost them);
 //   - its pins' changes at their own cycle (`node.edge`), not the instruction's end.
@@ -16,9 +16,10 @@ const TOP_OCRA = 1, TOP_ICR = 2;               // (its topValue when TOP is a re
 const AT_BOTTOM = 2, TOV_AT_TOP = 1;           // (its OCRUpdateMode, its TOVUpdateMode)
 const ICF = 0x20, ICES = 0x40, ICNC = 0x80;    // (TIFR1's and TIMSK1's bit 5; TCCR1B's)
 
-/** avr8js's AVRTimer (`Base`: loaded late, loadAvr8js) corrected; `node.edge`: the cycle of the pin change being made. */
+/** avr8js's AVRTimer (`Base`: loaded late, loadAvr8js) corrected; `node.edge`: the cycle of the pin change being
+ *  made; `icp`: its input capture's pin ({ port, bit }), when it has one. */
 export const avrTimer = (Base) => class extends Base {
-  constructor(cpu, config, node) {
+  constructor(cpu, config, node, icp = null) {
     super(cpu, config);
     this.node = node;
     this.frozen = false;    // (its clock stopped: a deep sleep, core/bench-sim-avr-sleep.js)
@@ -30,7 +31,7 @@ export const avrTimer = (Base) => class extends Base {
       rest(reschedule, false);
     };
     const flags = [this.OVF, this.OCFA, this.OCFB];
-    if (config.captureInterrupt) flags.push(this.capture());
+    if (config.captureInterrupt) flags.push(this.capture(icp));
     cpu.writeHooks[config.TIFR] = (value, old, addr, mask = 0xff) => {
       for (const f of flags) cpu.clearInterruptByFlag(f, value & mask);
       return true;
@@ -88,8 +89,8 @@ export const avrTimer = (Base) => class extends Base {
     if (v === this.MAX || this.tovUpdateMode === TOV_AT_TOP) cpu.setInterruptFlag(this.OVF);
   }
 
-  // timer 1's input capture unit on ICP1 (port B's bit 0, an output's level too); its flag
-  capture() {
+  // a timer's input capture unit on its ICPn pin (an output's level too); its flag
+  capture({ port, bit }) {
     const { cpu, config } = this;
     this.ICF = { address: config.captureInterrupt, flagRegister: config.TIFR, flagMask: ICF, enableRegister: config.TIMSK, enableMask: ICF };
     const enable = cpu.writeHooks[config.TIMSK];
@@ -105,7 +106,7 @@ export const avrTimer = (Base) => class extends Base {
       this.icr = this.tcnt;
       cpu.setInterruptFlag(this.ICF);
     };
-    cpu.gpioByPort[config.compPortA].externalClockListeners[0] = (value) => {
+    this.node.ports[port].externalClockListeners[bit] = (value) => {
       const n = ++last;
       if (this.TCCRB & ICNC && !this.frozen) cpu.addClockEvent(() => { if (n === last) edge(value); }, 4);
       else edge(value);
