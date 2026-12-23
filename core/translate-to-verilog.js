@@ -226,6 +226,8 @@ function fillArray(cx, name, R, v, d) {
 function functionV(cx, f) {
   if (!f.returnType) cannot(`the procedure '${cx.spell(f.name)}'`, f);
   let R = resolveType(cx, f.returnType);
+  // (a Verilog function neither takes nor gives an array: its elements would be lost in silence, #9993)
+  if (R.k === 'array') cannot(`the function '${cx.spell(f.name)}' (its result is an array)`, f);
   if (!tailReturns(f.body)) cannot(`the function '${cx.spell(f.name)}' (a return before its end)`, f);
   const name = outName(cx, f.name);
   cx.funcs.set(f.name, R);
@@ -233,6 +235,7 @@ function functionV(cx, f) {
   const types = [];
   const args = (f.params || []).map(p => {
     let T = resolveType(cx, p.type);
+    if (T.k === 'array') cannot(`the function '${cx.spell(f.name)}' (its parameter '${cx.spell(p.name)}' is an array)`, f);
     if (T.k === 'vec' && !T.range) T = { ...T, range: argRange(cx, f, p) };
     declare(cx, p.name, 'var', T);
     types.push(T);

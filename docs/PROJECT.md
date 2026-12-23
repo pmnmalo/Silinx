@@ -431,6 +431,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   operands'), where Verilog would take its context's; a cast (`8'(a + 1) == 0`, `$signed({1'b0, i})`; a generic's width, a
   concatenation or a mask) is written where the value would change, none elsewhere (`y = a + 1`); `mod` has the divisor's
   sign. An `integer` generic that gives a vector its width is taken as a positive one.
+  A function with an array (a memory) as a parameter or as its result is refused: Verilog's functions have none (#9993).
 * **SystemVerilog** (#8034, the maintainer's decisions D1, D2, D5; phase 2): a fourth Preferred Language and a fifth
   choice of a source's (`core/preferred-language.js` `LANGUAGES`: `vhdl-93`, `vhdl-2008`, `verilog`, `systemverilog`),
   stored as Verilog with its standard, as VHDL's is: silinx.json's `preferredLanguage: 'verilog'` and `verilogStandard:
