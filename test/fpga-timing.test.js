@@ -49,10 +49,12 @@ test('wire classes: from the names of a node\'s wires (long line, hex, double, O
   assert.equal(classOfWires(['IOIS_Y2']), WIRE.IO);
   assert.equal(classOfWires(['SOMETHING']), WIRE.OTHER);
   // the block-RAM interconnect wires into and out of a block RAM or multiplier (#457)
-  for (const w of ['BRAM_DIA_B16', 'BRAM_DIPB_B1', 'BRAM_ADDRA_B3', 'BRAM_MULTINB_B7']) assert.equal(classOfWires([w]), WIRE.HARD_IN, w);
+  // (a block RAM's address has a class of its own, #10069)
+  for (const w of ['BRAM_DIA_B16', 'BRAM_DIPB_B1', 'BRAM_MULTINB_B7']) assert.equal(classOfWires([w]), WIRE.HARD_IN, w);
   for (const w of ['BRAM_DOA0', 'BRAM_DOPB1', 'BRAM_MOUT32']) assert.equal(classOfWires([w]), WIRE.HARD_OUT, w);
+  for (const w of ['BRAM_ADDRA_B3', 'BRAM_ADDRB_B1']) assert.equal(classOfWires([w]), WIRE.HARD_ADDR, w);
   assert.equal(classOfWires(['BRAM_CE_B0']), WIRE.IMUX, 'a control pin\'s wire is an input multiplexer, as a slice\'s');
-  assert.deepEqual([SPEED_4.wire[WIRE.HARD_IN], SPEED_4.wire[WIRE.HARD_OUT]], [0.24, 0]);
+  assert.deepEqual([SPEED_4.wire[WIRE.HARD_IN], SPEED_4.wire[WIRE.HARD_OUT], SPEED_4.wire[WIRE.HARD_ADDR]], [0.24, 0, 0.423]);
   assert.equal(classOfWires(['F1_B_PINWIRE0'], true), WIRE.PIN);
   assert.equal(classOfWires(['XQ0'], false, true), WIRE.OUT);
   // on the device: every node classified once (cached), site pins by the sites' pin wires
@@ -299,6 +301,32 @@ test('static timing against trce on routed designs with block RAMs and multiplie
     assert.ok(Math.abs(sta.period - period) < 0.0005, `${name}: ${sta.period}`);
     assert.ok(Math.abs(sta.period - trce) / trce < 0.02, `${name}: ${sta.period} against trce's ${trce}`);
   }
+});
+
+// The wires into a block RAM's address against ISE's delay of each (reportgen -delay) on two designs the fit has not seen,
+// 0.18 and 0.15 ns short in the mean with the delay of the data's (#457); and the period of a 512x16 RAM written on one
+// edge and read on the other, whose critical path ends at an address: 3.896 ns then, 4.3 % shorter than trce's.
+test('#10069 the wires into a block RAM\'s address: no bias against ISE\'s delays on designs apart from the fit\'s, and the period of a path that ends there', async () => {
+  const { loadDeviceCache } = await import('../packages/silinx-fpga/src/fpga/device-node.js');
+  const g = loadDeviceCache('xc3s250ecp132-4');
+  const routed = name => parseXdl(zlib.gunzipSync(fs.readFileSync(path.join(FIX, 'trce', `${name}.xdl.gz`))).toString('utf8'));
+  for (const [name, wires] of [['stopwatch-ram', 20], ['micro80-ram', 19]]) {
+    const ise = new Map(JSON.parse(fs.readFileSync(path.join(FIX, 'trce', `${name}-delay.json`), 'utf8')).map(([n, load, ns]) => [`${n}|${load}`, ns]));
+    const errs = [];
+    for (const n of netEndpoints(routed(name), g).nets) {
+      const tree = n.clock || !n.sources.length ? null : netTree(n.net.pips, n.sources, g);
+      for (const s of tree ? n.sinks : []) {
+        const ns = ise.get(`${n.name}|${s.pin.inst}.${s.pin.pin}`);
+        if (ns !== undefined) errs.push(pathDelay(treePath(tree, s.node), tree, g) - ns);
+      }
+    }
+    assert.deepEqual([ise.size, errs.length], [wires, wires], `${name}: every wire of the reference is timed`);
+    const mean = errs.reduce((a, b) => a + b, 0) / errs.length;
+    assert.ok(Math.abs(mean) < 0.05, `${name}: ${mean.toFixed(3)} ns in the mean`);
+  }
+  const { period } = analyzeTiming(routed('ram-two-ports'), g);
+  assert.ok(Math.abs(period - 4.122) < 0.0005, `${period}`);
+  assert.ok(Math.abs(period - 4.070) / 4.070 < 0.02, `${period} against trce's 4.070`);
 });
 
 test('timing-fit: a block RAM\'s and a multiplier\'s arcs from trce\'s report, with the multiplier\'s registers (#457)', () => {

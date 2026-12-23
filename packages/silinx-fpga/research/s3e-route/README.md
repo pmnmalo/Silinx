@@ -294,6 +294,21 @@ then 4.086 .. 4.860, 4.873 from P17; from its input registers (AREG / BREG) to P
 The logic arcs on the critical paths now match trce's exactly; what is left is the wire model's error on single
 nets (0.02-0.27 ns, either way: feat_const_bram's critical net has 19 loads, 3.350 ns by Silinx, 3.622 by trce).
 
+**The wires into a block RAM's address (#10069).** The 0.240 ns of the wires in was one delay for the address, the data and
+a multiplier's operands: against reportgen -delay on five designs routed with nextpnr, those into an address were 0.18 ns
+short. They are a class of their own now (`hard_addr`, 0.423), fitted on hard_prim and feat_const_bram and checked on
+stopwatch-fpga and micro80-fpga:
+
+| Wires into a block RAM's address | Connections | Mean error (ns) | rms (ns) |
+|---|---|---|---|
+| fit | 198 | -0.183 -> 0.000 | 0.199 -> 0.077 |
+| check | 39 | -0.165 -> 0.018 | 0.183 -> 0.082 |
+
+A 512x16 RAM written on one edge and read on the other goes from 3.896 ns to 4.122 (trce 4.070); the ten other routings
+measured keep their period, none with an address on its critical path. The wires into the data and the operands are 0.12 and
+0.09 ns long in the mean, and stay so: with delays of their own the periods through a multiplier come out 1.1 to 1.6 % shorter
+than trce's (hard_prim, feat_mult, mult_reg, stopwatch), as that excess makes up for the other wires' scatter.
+
 **Timing-driven routing.** VPR's criticality term in PathFinder: for a connection of criticality c,
 a node costs c x its delay / 0.3 ns + (1 - c) x its congestion cost, and the A* search starts from
 each tree node at c x its delay from the source, so a critical load gets a direct, fast path and the

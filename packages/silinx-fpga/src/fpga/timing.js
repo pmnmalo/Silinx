@@ -32,8 +32,8 @@ export {
 
 // ------------------------------------------------------------------ the model (ns, XC3S250E -4)
 /** Classes of routing nodes. */
-export const WIRE = { PIN: 0, OUT: 1, OMUX: 2, DOUBLE: 3, HEX: 4, LONG: 5, IMUX: 6, GCLK: 7, IO: 8, OTHER: 9, HARD_IN: 10, HARD_OUT: 11 };
-export const WIRE_NAMES = ['pin', 'out', 'omux', 'double', 'hex', 'long', 'imux', 'gclk', 'io', 'other', 'hard_in', 'hard_out'];
+export const WIRE = { PIN: 0, OUT: 1, OMUX: 2, DOUBLE: 3, HEX: 4, LONG: 5, IMUX: 6, GCLK: 7, IO: 8, OTHER: 9, HARD_IN: 10, HARD_OUT: 11, HARD_ADDR: 12 };
+export const WIRE_NAMES = ['pin', 'out', 'omux', 'double', 'hex', 'long', 'imux', 'gclk', 'io', 'other', 'hard_in', 'hard_out', 'hard_addr'];
 
 // a multiplier's A / B -> P[j], trce's (#457)
 const MULT_P = [3.657, 3.657, 3.657, 3.657, 3.657, 3.657, 4.086, 4.344, 4.447, 4.525, 4.602, 4.654, 4.705, 4.757, 4.808, 4.834, 4.860,
@@ -55,9 +55,12 @@ export const SPEED_4 = {
   source: 0.049,
   // (hard_in / hard_out: the block-RAM interconnect wires into and out of a block RAM or multiplier, BRAM_DIA_B…,
   // BRAM_DOA…, BRAM_MOUT…: fitted on their own, #457: 1 108 and 853 connections of the designs of the bram /
-  // mult arcs below, rms error 0.167 and 0.095 ns; out of a block, ISE's delay is that of the wires after it)
-  wire: [0, 0, 0.345, 0.269, 0.350, 0.445, 0.208, 0.414, 0.162, 0.3, 0.240, 0],
-  branch: [0, 0, 0.027, 0.013, 0.018, 0, 0.213, 0.033, 0, 0, 0, 0],
+  // mult arcs below, rms error 0.167 and 0.095 ns; out of a block, ISE's delay is that of the wires after it.
+  // hard_addr: those into a block RAM's address, BRAM_ADDRA_B…, 0.18 ns short with the delay of the others, #10069: fitted on
+  // 198 connections of two designs, rms error 0.08 ns, and 0.08 on the 39 of two others. The others' is about 0.1 ns long for
+  // the data and a multiplier's operands, kept: without it the periods through a multiplier are shorter than trce's)
+  wire: [0, 0, 0.345, 0.269, 0.350, 0.445, 0.208, 0.414, 0.162, 0.3, 0.240, 0, 0.423],
+  branch: [0, 0, 0.027, 0.013, 0.018, 0, 0.213, 0.033, 0, 0, 0, 0, 0],
   // added at a LUT's input pin 1..4 (F1 / G1 … F4 / G4): ISE's delay differs by the pin (#1359: fitted on the residuals
   // of 31 748 connections of 9 designs, reportgen -delay; the same in every design, inputs 3 and 4 the fastest; the
   // common offset set on trce's periods of 114 routings: mean −0.37 % → +0.09 %)
@@ -172,7 +175,7 @@ export const SPEED_4 = {
 // ------------------------------------------------------------------ wire classes
 const RE_LONG = /(^|_)L[HV]\d+$/, RE_HEX = /(^|_)[NSEW]6(BEG|A|B|MID|C|D|END)(_[NSEW])?\d+$/, RE_DOUBLE = /(^|_)[NSEW]2(BEG|MID|END)(_[NSEW])?\d+$/;
 const RE_IMUX = /(^|_)([FG][1-4]_B|B[XY]|CE_B|SR|CLK)\d+$/;
-const RE_HARD_IN = /^BRAM_(DI[AB]_B|DIP[AB]_B|ADDR[AB]_B|MULTIN[AB]_B)\d+$/, RE_HARD_OUT = /^BRAM_(DO[AB]|DOP[AB]|MOUT)\d+$/;
+const RE_HARD_IN = /^BRAM_(DI[AB]_B|DIP[AB]_B|MULTIN[AB]_B)\d+$/, RE_HARD_ADDR = /^BRAM_ADDR[AB]_B\d+$/, RE_HARD_OUT = /^BRAM_(DO[AB]|DOP[AB]|MOUT)\d+$/;
 
 /** The class of a node from the names of its wires and whether it is a site pin (WIRE.*). */
 export function classOfWires(names, isPin = false, isOutPin = false) {
@@ -189,6 +192,7 @@ export function classOfWires(names, isPin = false, isOutPin = false) {
     else if (RE_IMUX.test(n) && c === WIRE.OTHER) c = WIRE.IMUX;
     else if (/^IOIS_/.test(n) && c === WIRE.OTHER) c = WIRE.IO;
     else if (RE_HARD_IN.test(n) && c === WIRE.OTHER) c = WIRE.HARD_IN;
+    else if (RE_HARD_ADDR.test(n) && c === WIRE.OTHER) c = WIRE.HARD_ADDR;
     else if (RE_HARD_OUT.test(n) && c === WIRE.OTHER) c = WIRE.HARD_OUT;
   }
   return c;
