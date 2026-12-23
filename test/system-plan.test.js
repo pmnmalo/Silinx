@@ -4,7 +4,7 @@
 // why); a sketch's compiler the one given (Silinx's avr-gcc or arduino-cli, #6123); the console's lines, exact.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { systemBuildPlan, buildRecord, describedNode, fpgaSources, sketchSources, needsBuild, planLine, planLines, PLAN_KINDS } from '../core/bench-plan.js';
+import { systemBuildPlan, buildRecord, describedNode, fpgaSources, sketchSources, needsBuild, planLine, planLines, buildStale, PLAN_KINDS } from '../core/bench-plan.js';
 
 const FPGA = { id: 'fpga', kind: 'fpga', module: 'uart', board: 'basys2', variant: '250', pins: { tx: 'A3', rx: 'J3' }, lang: 'vhdl', interfaces: [], x: 0, y: 0 };
 const UNO = { id: 'uno', kind: 'mcu', board: 'arduino-uno', firmware: 'uno/hello.hex', lang: 'c', interfaces: [], x: 100, y: 0 };
@@ -50,6 +50,22 @@ test('#5489 an FPGA node out of date: a source changed, new, removed (its constr
   assert.deepEqual(st(FPGA, { exists: new Set(FILES) }), ['not built', `no ${BIT} yet`]);
   // (a source's test bench changed: not its build's)
   assert.deepEqual(st(FPGA, { files: [...FILES, 'fpga/sim/tb2.vhd'] }), ['up to date', null]);
+});
+
+test('#9827 an FPGA node\'s netlist models: out of date as its last build is, by its record, with a bitstream or none', () => {
+  const exists = new Set(FILES), st = (o, node = FPGA) => { const [e] = plan([node], o).nodes; return [e.state, buildStale(e)]; };
+  assert.deepEqual(st({}), ['up to date', null]);
+  assert.deepEqual(st({ exists }), ['not built', null], 'a model alone made, no bitstream: up to date');
+  for (const o of [{}, { exists }]) {
+    const state = o.exists ? 'not built' : 'out of date';
+    assert.deepEqual(st({ ...o, hashes: { ...HASHES, 'fpga/uart.vhd': 'zz' } }), [state, 'fpga/uart.vhd changed since its last build']);
+    assert.deepEqual(st({ ...o, files: [...FILES, 'fpga/extra.v'] }), [state, 'fpga/extra.v is new since its last build']);
+    assert.deepEqual(st({ ...o, files: FILES.filter(f => f !== 'fpga/uart_tx.vhd') }), [state, 'fpga/uart_tx.vhd was removed since its last build']);
+    assert.deepEqual(st(o, { ...FPGA, variant: '100' }), [state, 'its variant changed since its last build']);
+    assert.deepEqual(st({ ...o, records: { fpga: null } }), [state, 'its last build left no record of its sources']);
+    assert.deepEqual(st({ ...o, files: [...FILES, 'fpga/sim/tb2.vhd'] }), [o.exists ? 'not built' : 'up to date', null], 'a test bench: not its build\'s');
+  }
+  assert.equal(st({}, { ...FPGA, pins: {} })[1], 'its module\'s ports are on no pin of its board (its I/O Pin Planning)', 'not buildable: its flow says why');
 });
 
 test('#5489 an FPGA node that cannot be built: why, no build', () => {

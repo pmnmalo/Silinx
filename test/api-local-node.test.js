@@ -94,12 +94,28 @@ test('#7984 a flow that fails: its ERROR line, the job\'s error the local server
   assert.deepEqual(s.written, {});
 });
 
+test('#9827 a flow that fails after a good one: the record of before emptied, so that no model it left is said up to date', async () => {
+  const at = 'build/nodes/basys2/built-from.json';
+  await P.writeFile('lone', at, '{"node":{},"sources":{}}\n');
+  const files = { ...(await load('lone')).files, [at]: '{"node":{},"sources":{}}\n' }, json = await P.readProject('lone');
+  const written = [], jobs = [];
+  const implement = localNodeImplement({ load: async () => ({ json, files }), sources: (n) => P.readSources(n), addJob: (j) => { jobs.push(j); return j; }, jobId: () => 'l1', buildOf: () => ({ files: {} }),
+    writeFile: async (n, p, t) => { written.push([p, t]); }, reportsOf: (pj, r) => r, run: async () => ({ ok: false, error: 'no' }) });
+  await implement('lone', { node: 'basys2', steps: ['synth', 'postsynth'] });
+  for (let t = Date.now(); jobs[0].status === 'running' && Date.now() - t < 10000;) await new Promise((r) => setTimeout(r, 5));
+  assert.equal(jobs[0].status, 'error');
+  assert.deepEqual(written, [[at, '{}\n']]);
+  fs.rmSync(P.safeJoin(P.projectDir('lone'), 'build'), { recursive: true, force: true });
+});
+
 test('#7984 a System example\'s FPGA node: every one (*), its constraints file\'s; with none, one made from its pins', async () => {
   const s = setup();
   const j = await s.done((await s.implement('ua', { node: '*', steps: ['synth'] })).job);
   assert.equal(j.status, 'ok', j.lines.join('\n'));
   assert.equal(j.lines[0], 'fpga: its module uart on basys2 (250), its constraints fpga/uart.ucf, built in build/nodes/fpga/.');
-  assert.deepEqual(s.written, {}, 'no record: not built down to its bitstream');
+  // (its record, a run to a netlist model or the synthesis alone too, #9827: its models out of date by it)
+  assert.deepEqual(Object.keys(s.written), ['ua:build/nodes/fpga/built-from.json']);
+  assert.deepEqual(Object.keys(JSON.parse(s.written['ua:build/nodes/fpga/built-from.json']).sources).filter((f) => /\.(vhd|ucf)$/.test(f)), fpgaSources(await P.fileTree('ua'), 'fpga').filter((f) => /\.(vhd|ucf)$/.test(f)));
   // (its constraints file gone: its pins none, refused as the local server refuses it, core/bench-fpga-project.js nodeRefusal)
   const t = setup({ drop: ['fpga/uart.ucf'] });
   const k = await t.done((await t.implement('ua', { node: 'fpga' })).job);

@@ -3414,7 +3414,8 @@ program's and a micro:bit's their drawings): an edit of one puts every device th
 Each device is **up to date**, **out of date** (a source changed, new or removed since its last build, or its board,
 variant, module, pins, firmware or language; its part's place on the bench does not count), **not built**, **given**,
 **nothing to build** or **not buildable** (said why). A device's build writes what it was built from, `built-from.json`
-in its build's folder (its description and its sources' hashes, taken when it starts), whichever process started it.
+in its build's folder (its description and its sources' hashes, taken when it starts), whichever process started it; an
+FPGA device's at every run that ends well, one up to a netlist model or its synthesis alone too (#9827).
 
 An FPGA device's **reports** (#5632, `web/js/bench-device-reports.js`, `server/bench-implement.js` nodeReports) are its
 build folder's, `build/nodes/<id>/build/reports.json` and its files. In the Implementation tab's tree, the device has its **Design Summary/Reports**: its own document, with its
@@ -4217,13 +4218,18 @@ toolchain makes a GateMate's, a CrossLink-NX's and a Certus-NX's (#9212) Post-Sy
   is not there, and made again when it is out of date: in the interface when its process, or its stage's, is marked Out of
   date (the marks kept between sessions); in the MCP when a file its build reads is newer than it (its HDL, the Library's,
   a drawing's HDL, made again first when the drawing changed, a drawing with no HDL file, a header, a memory image, the
-  constraints file), or the device is another. The console and the tool's result say which.
+  constraints file), one was removed from the project or added to it since (#9827: the list of them the build keeps,
+  `build/sources.json`; the interface marks the processes Out of date at a removal), or the device is another. The console
+  and the tool's result say which.
 - Its Processes list no models nor Try it (#8444: its Try it had them under it before, `Post-Synthesis Model`…); its model
   is the Try it Properties' (below), and the MCP's `try_it` takes one.
 - The Try it Properties choose each FPGA device's model for the bench's Try it (`silinx.json`'s `system.emulate.models`),
   each beside its device's name; a lone FPGA's have one line, The model it runs on (#8118).
 - A bench's device's model is read from its device's build (`build/nodes/<id>/build/reports.json`), made first by the device's flow when it is
-  not there. Its netlist runs with the device's primitives in place of the device's RTL.
+  not there, and made again when it is out of date (#9827), in the interface and in the MCP, with the same lines as a lone
+  FPGA's: by the record of what its build was made from (`built-from.json`, below, kept by every run of the device's flow),
+  so when a source of its folder or a Library module it lists changed, is new or was removed since, or its description
+  changed; a build with no record is made again. Its netlist runs with the device's primitives in place of the device's RTL.
 - The MCP: `set_process_properties`' `try_nodes` takes `fpga@postsynth`, a lone FPGA's too; `try_it` with `device` or `bench` runs the
   models; `run_process`' models take a `node`.
 

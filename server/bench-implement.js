@@ -86,8 +86,9 @@ export async function implementOne(job, name, pj, node, steps) {
   const c = has ? { path: file, own: true } : nodeConstraints(node, await portsOf(name, pj, node));
   // (the Library's modules it lists, #7197: their files with it, at their paths)
   const modules = node.modules?.length ? await (await import('../core/rename-module.js')).projectModules(P, name) : [], listed = listedFiles(node, modules);
-  // (what its bitstream is built from, for the System's build plan, #5489: its sources as they are now, the Library's too, #9572)
-  const record = !steps?.length || steps.includes('bitgen') ? await takeBuildRecord(name, node, fpgaBuildSources(await P.fileTree(name), node, modules)) : null;
+  // (what it is built from, for the System's build plan, #5489, and its netlist models, #9827: its sources as they are now,
+  // the Library's too, #9572)
+  const record = await takeBuildRecord(name, node, fpgaBuildSources(await P.fileTree(name), node, modules));
   const dir = nodeDir(name, node.id), src = P.projectDir(name);
   await fs.rm(dir, { recursive: true, force: true });
   await fs.mkdir(dir, { recursive: true });
@@ -116,7 +117,7 @@ export async function implementOne(job, name, pj, node, steps) {
   job.log(`${node.id}: its module ${node.module} on ${node.board}${node.variant ? ` (${node.variant})` : ''}, its constraints ${c.path}${c.own ? '' : ' from its pins'}, built in build/nodes/${node.id}/.`);
   if (ps) job.log(ps.said);
   const out = await runOpenImplementation(job, { project, projectDir: dir, steps: openSteps(steps, { family: openFamilyOf(deviceFamily(project.device)) }) });
-  if (record) await writeBuildRecord(name, node, record);
+  await writeBuildRecord(name, node, record);
   return out;
 }
 

@@ -29,6 +29,7 @@ import { validateDevice, findPart, findBoard } from './devices.js';
 import { vendorFlash, vendorFlashText } from '../core/vendor-flash.js';
 import { parseBitHeader } from './programmer.js';
 import { hiddenIn, within } from './paths.js';
+import { keepSources } from './build-sources.js';
 import { IDENT } from './ident.js';
 import { sourceSettingsSh } from './settings-guard.js';
 import { circuitXstNames, isCircuitXstWarning, circuitXstNote } from '../core/circuit-xst.js';
@@ -470,6 +471,7 @@ export async function generateBuild(project, projectDir, { steps, sourcesOnly = 
   await dropLinks(buildDir);
   await fs.rm(srcDir, { recursive: true, force: true });
   await fs.mkdir(srcDir, { recursive: true });
+  if (!sourcesOnly) await keepSources(projectDir, project);   // (what its netlist models are made from, #9827)
 
   // Copy sources, preserving their relative layout under build/src/ (paths stay unique).
   const sources = [];

@@ -359,19 +359,34 @@ test('#5581 Simulate Bench with the MCP server: the Simulation Properties (the F
   assert.equal(JSON.parse(fs.readFileSync(path.join(tmp, 'ws', 'us', 'silinx.json'), 'utf8')).system, undefined);
 });
 
-test('#5612 an FPGA node emulated on its Post-Synthesis model with the MCP server: refused before it is made (said how), made by run_process with its node, then its LEDs the byte typed as the RTL\'s; refusals', async () => {
+test('#5612 #9827 an FPGA node emulated on its Post-Synthesis model with the MCP server: made first, made again once a source changed or was removed, said; its LEDs the byte typed as the RTL\'s; refusals', async () => {
   await ok('new_project_from_example', { name: 'um', example: 'uart-avr' });
   const p = await ok('set_process_properties', { project: 'um', try_nodes: ['fpga@postsynth'] });
   assert.deepEqual([p.text, p.data.tryNodes, p.data.tryModels], ['um: The bench\'s Try it runs fpga, fpga on its Post-Synthesis model.', ['fpga'], { fpga: 'postsynth' }]);
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(tmp, 'ws', 'um', 'silinx.json'), 'utf8')).system, { emulate: { nodes: ['fpga'], models: { fpga: 'postsynth' } } });
-  // (not made yet: refused, said how)
-  const no = await call('try_it', { bench: true, project: 'um', time_ns: 20e6, type: { serial: 'A\n' }, controls: [] });
-  assert.deepEqual([no.isError, no.text], [true, 'try_it: fpga\'s post-synthesis model is not made yet: run_process post_synthesis_model with node fpga first']);
+  // (its LEDs the last byte it received, LF, as the RTL's; its model's line, or none)
+  const FIRST = 'Try it: bench: fpga\'s post-synthesis model was not made yet: its flow made it first.', AGAIN = 'Try it: bench: fpga\'s post-synthesis model was out of date: its flow made it again.';
+  const tried = async (lines, why) => {
+    const e = await ok('try_it', { bench: true, project: 'um', time_ns: 20e6, type: { serial: 'A\n' }, controls: [] });
+    assert.deepEqual(e.text.split('\n').filter(l => /model was/.test(l)), lines, why);
+    assert.deepEqual([e.data.nodes, e.data.terminals, e.data.boards.fpga.leds, e.data.warnings, e.data.errors], [['fpga', 'serial'], { serial: 'A\n' }, [0, 1, 0, 1, 0, 0, 0, 0],
+      ['WARNING: Try it: bench: link serial: uno is not run, its end fpga.uart is the terminal serial here (9600 baud, 8N1)'], []], why);
+  };
+  const file = f => path.join(tmp, 'ws', 'um', f);
+  await tried([FIRST], 'not made yet');
+  await tried([], 'up to date');
+  fs.appendFileSync(file('fpga/uart.vhd'), '-- changed\n');
+  await tried([AGAIN], 'a source changed');
+  await tried([], 'made again once');
+  fs.writeFileSync(file('fpga/spare.vhd'), 'entity spare is end;\narchitecture a of spare is begin end;\n');
+  await tried([AGAIN], 'a source new');
+  fs.rmSync(file('fpga/spare.vhd'));
+  await tried([AGAIN], 'a source removed, nothing else changed');
+  // (made by run_process with its node: read as it is)
+  fs.appendFileSync(file('fpga/uart.vhd'), '-- again\n');
   const m = await ok('run_process', { project: 'um', process: 'post_synthesis_model', node: 'fpga', toolchain: 'silinx' });
   assert.ok(m.text.includes('build/netgen/synthesis/uart_synthesis.vhd'), m.text);
-  // (its LEDs the last byte it received, LF, as the RTL's)
-  const e = await ok('try_it', { bench: true, project: 'um', time_ns: 20e6, type: { serial: 'A\n' }, controls: [] });
-  assert.deepEqual([e.data.nodes, e.data.terminals, e.data.boards.fpga.leds, e.data.errors], [['fpga', 'serial'], { serial: 'A\n' }, [0, 1, 0, 1, 0, 0, 0, 0], []]);
+  await tried([], 'made by run_process');
   const bad = async (try_nodes, text) => { const x = await call('set_process_properties', { project: 'um', try_nodes }); assert.deepEqual([x.isError, x.text], [true, `set_process_properties: ${text}`]); };
   await bad(['fpga@nope'], 'try_nodes: fpga: no model \'nope\' (its board\'s toolchain makes rtl, postsynth, posttrans, postmap, postpar)');
   await bad(['uno@postsynth'], 'try_nodes: uno: only an FPGA node has models');

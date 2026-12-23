@@ -1,7 +1,7 @@
 // When a lone FPGA's netlist model is out of date in the MCP (#8118, server/own-model.js modelOutOfDate), its flow not run:
 // a file newer than the netlist among those its build reads: its HDL, the Library's (lib/), its constraints, a drawing's HDL
 // (made again before try_it runs, server/mcp-drawing-check.js), a drawing with no HDL file, a header, a memory image; not a
-// test bench, nor its bench; another device.
+// test bench, nor its bench; another device. A source removed or added since its build (#9827: the list the build keeps).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -19,7 +19,7 @@ before(async () => {
   call = async (name, args) => { const r = (await handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } })).result; assert.equal(r.isError, false, r.content[0].text); };
   await call('new_project_from_example', { name: 't', example: 'traffic-fpga' });
   const put = (f, text) => call('write_file', { project: 't', path: f, text });
-  await put('lib/shared.vhd', 'library ieee;\nuse ieee.std_logic_1164.all;\nentity shared is port (a : in std_logic; y : out std_logic); end shared;\narchitecture rtl of shared is begin y <= a; end rtl;\n');
+  await put('lib/shared.vhd', 'library ieee;\nuse ieee.std_logic_1164.all;\nentity buf1 is port (a : in std_logic; y : out std_logic); end buf1;\narchitecture rtl of buf1 is begin y <= a; end rtl;\n');
 });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
@@ -80,4 +80,36 @@ test('#8118 what the build reads beside its HDL list: a drawing with no HDL file
     assert.equal(await stale(), true, f);
     fs.rmSync(full(f));
   }
+});
+
+test('#9827 a source removed since its build: the model out of date, nothing else changed; put back: up to date; a list changed by a later run', async () => {
+  const { generateBuild } = await import('../server/ise.js');
+  const { SOURCES_LIST } = await import('../server/build-sources.js');
+  const build = async (warnings = []) => { const r = await generateBuild(await P.readProject('t'), path.join(tmp, 'ws', 't'), { steps: ['synth'] }); assert.deepEqual(r.warnings, warnings); };
+  await build();
+  const list = JSON.parse(fs.readFileSync(full(SOURCES_LIST), 'utf8')).sources, constraints = (await P.readProject('t')).constraints;
+  assert.ok(list.includes('lib/shared.vhd') && list.includes(constraints) && list.includes(await listed(/timer\.vhd$/)), list.join(', '));
+  assert.ok(!list.some(f => /^build\//.test(f) || f === 'bench.circ.json' || f === 'silinx.json'), list.join(', '));
+  assert.ok(!list.includes((await P.readProject('t')).files.find(f => f.role === 'sim').path), 'no test bench');
+  const old = async () => { await made(); at(SOURCES_LIST, -60); };   // (the list of the netlist's own run)
+  await old();
+  assert.equal(await stale(), false);
+  // from the project, its file kept; from the folder
+  await call('remove_from_project', { project: 't', path: 'lib/shared.vhd' });
+  await old();
+  assert.equal(await stale(), true, 'removed from the project');
+  await call('add_to_project', { project: 't', path: 'lib/shared.vhd' });
+  await old();
+  assert.equal(await stale(), false, 'put back as it was');
+  const was = fs.readFileSync(full('lib/shared.vhd'));
+  fs.rmSync(full('lib/shared.vhd'));
+  assert.equal(await stale(), true, 'its file deleted');
+  // (another run without it, which did not make this model again: the model still of before)
+  await build(['missing source file lib/shared.vhd (skipped)']);
+  assert.equal(await stale(), true, 'the list of a later run');
+  // (a run of the same sources leaves the list as it was, and the model up to date)
+  await old();
+  await build(['missing source file lib/shared.vhd (skipped)']);
+  assert.equal(await stale(), false, 'the same list');
+  fs.writeFileSync(full('lib/shared.vhd'), was);
 });
