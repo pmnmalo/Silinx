@@ -114,3 +114,36 @@ uiTest('#4761 the document tabs, the Design tree, the console and the toasts: th
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   noProblems(page);
 });
+
+// (#9861: the widths', the defaults' and the sheet's fields had no name, or a label not tied to them)
+uiTest('#9861 the drawing editors\' Properties: every control named for a screen reader, a table\'s by its signal; Portuguese', E, async (page) => {
+  await env.server.api('POST', '/api/projects', { name: 'A11yProps', template: 'lock-fpga' });
+  await page.openProject('A11yProps');
+  await page.send('Accessibility.enable');
+  // the controls of the active document as the accessibility tree has them: the names of those named, the elements of the others
+  const controls = async (file) => {
+    await page.eval((f) => window.SilinxApp.openFile(f), file);
+    await page.waitFor((f) => window.Silinx.active?.id?.endsWith(`:${f}`) && !!document.querySelector('.doc:not([hidden]) .asm-table, .doc:not([hidden]) .se-field'), [file], { what: file });
+    const names = [], unnamed = [];
+    for (const n of (await page.send('Accessibility.getFullAXTree')).nodes) {
+      if (n.ignored || !/^(textbox|spinbutton|combobox|searchbox|checkbox|button)$/i.test(n.role?.value ?? '')) continue;
+      if (n.name?.value?.trim()) { names.push(n.name.value.trim()); continue; }
+      const { node } = await page.send('DOM.describeNode', { backendNodeId: n.backendDOMNodeId });
+      unnamed.push(`${file}: ${n.role.value} ${node.localName} ${(node.attributes ?? []).join(' ')}`);
+    }
+    assert.deepEqual(unnamed, []);
+    return names;
+  };
+  const has = (names, want) => assert.deepEqual(want.filter((w) => !names.includes(w)), [], names.join(' | '));
+  const src = (f) => `basys2/src/${f}`;
+  has(await controls(src('lock.fsm.json')), ['Width of enter', 'Width of pos', 'Default of pos']);
+  has(await controls(src('timer.asm.json')), ['Width of start', 'Width of secs', 'Default of done', 'Width of cnt', 'Reset value of cnt']);
+  has(await controls(src('alarm.pn.json')), ['Width of fail', 'Width of fails', 'Width of alarm']);
+  has(await controls(src('control.sch.json')), ['Categories', 'Language', 'Sheet width', 'Sheet height', 'Context clause', 'Generics', 'Declarations']);
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  try {
+    has(await controls(src('lock.fsm.json')), ['Largura de enter', 'Largura de pos', 'Valor por omissão de pos']);
+    has(await controls(src('control.sch.json')), ['Categorias', 'Largura da folha', 'Altura da folha', 'Declarações']);
+  } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
+  noProblems(page);
+});

@@ -42,6 +42,14 @@ function opener(opts, live) {
 // the Properties' Push into of a palette symbol built of others, or nothing
 const intoButton = (s, { pushInto, canPushInto }) => (s.type !== 'module' && canPushInto(s) ? h('button', { class: 'btn ro-ok se-pushinto', type: 'button', text: 'Push into', title: 'How it is built: its composition, down to the gates', onclick: () => pushInto(s) }) : null);
 
+let fieldIds = 0;   // (the fields' ids, one count for every editor open: a label tied to its own field)
+// a field of the panel (its label tied to its control, its name for a screen reader, #9861; a row of controls: each its own aria-label)
+function field(label, input, note) {
+  const one = /^(INPUT|SELECT|TEXTAREA)$/.test(input?.tagName ?? '');
+  if (one) input.id ||= `se-field-${++fieldIds}`;
+  return h('div', { class: 'se-field' }, h('label', { text: label, for: one ? input.id : null }), input, note ? h('div', { class: 'se-note', text: note }) : null);
+}
+
 /** { renderProps, openSelected, renamed, joinByName, renameLabel, pushInto, canPushInto } of a schematic editor (doc(), sel(), nl(), live(), modules(): its current ones). */
 export function mountProps(ctx) {
   const { opts, container, propBody, readOnly, doc, sel, nl, live, modules, setGenLang, edit, flash, message, rotateSel, mirrorSel, deleteSel, nextId,
@@ -49,7 +57,6 @@ export function mountProps(ctx) {
 
   const multiProps = mountMultiProps({ propBody, doc, edit, field: (...a) => field(...a), keepFocus: (...a) => keepFocus(...a) });   // (#1471)
   const compareTicks = mountCompareTicks({ container, doc, nl, modules, edit, flash });   // (#1555)
-  function field(label, input, note) { return h('div', { class: 'se-field' }, h('label', { text: label }), input, note ? h('div', { class: 'se-note', text: note }) : null); }
   // the single selected module instance (RTL view: "push into"), or null
   function selectedModuleSym() {
     const ids = [...sel()].filter(k => k.startsWith('sym:'));
@@ -140,8 +147,8 @@ export function mountProps(ctx) {
     propBody.append(field('Language', languageBox({ opts, doc, edit, setGenLang })));
     propBody.append(field('Description', ta(doc().description || '', v => { if (String(v).trim()) doc().description = v; else delete doc().description; }, 2), 'shown on the sheet and as a comment in the HDL'));
     propBody.append(field('Sheet size', h('div', { class: 'se-row' },
-      inp(doc().sheet.w, v => { doc().sheet.w = Math.max(400, +v || 1700); }, { type: 'number', step: 100 }),
-      h('span', { text: '×' }), inp(doc().sheet.h, v => { doc().sheet.h = Math.max(300, +v || 1100); }, { type: 'number', step: 100 }))));
+      inp(doc().sheet.w, v => { doc().sheet.w = Math.max(400, +v || 1700); }, { type: 'number', step: 100, 'aria-label': 'Sheet width' }),
+      h('span', { text: '×' }), inp(doc().sheet.h, v => { doc().sheet.h = Math.max(300, +v || 1100); }, { type: 'number', step: 100, 'aria-label': 'Sheet height' }))));
     const hd = doc().hdl || {};
     const sec = h('div', { class: 'se-sec' });   // (a plain section: the panel folds as a whole, #4764)
     sec.append(h('div', { class: 'se-sec-title', text: `HDL kept with the schematic${hd.lang ? ` (${hd.lang.toUpperCase()})` : ''}` }));
@@ -238,7 +245,7 @@ export function mountProps(ctx) {
       const gens = m?.generics || Object.keys(s.params.generics || {}).map(k => ({ name: k, default: '' }));
       if (gens.length) {
         const box = h('div', { class: 'se-gens' });
-        for (const g of gens) box.append(h('div', { class: 'se-row' }, h('span', { class: 'gn', 'data-no-i18n': '', text: g.name }), inp(s.params.generics?.[g.name] ?? '', x => { s.params.generics ||= {}; if (String(x).trim()) s.params.generics[g.name] = String(x).trim(); else delete s.params.generics[g.name]; }, { placeholder: g.default || '', 'data-no-i18n': '' })));
+        for (const g of gens) box.append(h('div', { class: 'se-row' }, h('span', { class: 'gn', 'data-no-i18n': '', text: g.name }), inp(s.params.generics?.[g.name] ?? '', x => { s.params.generics ||= {}; if (String(x).trim()) s.params.generics[g.name] = String(x).trim(); else delete s.params.generics[g.name]; }, { 'aria-label': g.name, placeholder: g.default || '', 'data-no-i18n': '' })));
         propBody.append(field(m?.lang === 'verilog' || doc().lang === 'verilog' ? 'Parameters' : 'Generics', box, 'empty = module default'));   // (a design project's: no VHDL word, #3891)
       }
       // a LUT of a technology schematic: its function from its INIT, on demand

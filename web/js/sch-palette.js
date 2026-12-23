@@ -60,7 +60,7 @@ export function mountSchPalette(ctx) {
 
   // ---------------- left: symbols palette
   const search = h('input', { type: 'search', class: 'se-search', placeholder: 'Search symbols…' });
-  const catSel = h('select', { class: 'se-cat' });
+  const catSel = h('select', { class: 'se-cat', 'aria-label': 'Categories' });
   const symList = h('div', { class: 'se-symlist' });
   const symInfo = h('div', { class: 'se-syminfo' });
   left.append(h('div', { class: 'se-cap', text: 'Symbols' }), h('div', { class: 'se-lefttools' }, h('label', { text: 'Categories' }), catSel, search), symList, symInfo);

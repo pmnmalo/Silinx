@@ -131,10 +131,10 @@ export function mountInspector(ctx) {
     const nameCell = (p, key) => h('td', {}, h('input', { class: 'asm-input mono', value: p.name, spellcheck: 'false', placeholder: 'name',
       oninput: (ev) => { p.name = ev.target.value.trim(); commit(key); } }));
     const signalCell = (list, i, key) => h('td', {}, named(() => list()[i]?.name ?? '', key));
-    const widthCell = (p, key) => h('td', {}, h('input', { class: 'asm-input mono w', type: 'number', min: '1', max: '256', value: String(p.width),
+    const widthCell = (p, key) => h('td', {}, h('input', { class: 'asm-input mono w', type: 'number', min: '1', max: '256', value: String(p.width), 'aria-label': `Width of ${p.name}`,
       oninput: (ev) => { p.width = parseInt(ev.target.value, 10) || 0; commit(key); } }));
     // a register's: a number or an expression of the generics (#4378: clog2(N), N + 1; core/asm-width.js)
-    const regWidthCell = (r, key) => h('td', {}, h('input', { class: 'asm-input mono w', value: String(r.width), spellcheck: 'false',
+    const regWidthCell = (r, key) => h('td', {}, h('input', { class: 'asm-input mono w', value: String(r.width), spellcheck: 'false', 'aria-label': `Width of ${r.name}`,
       title: 'Width: a number (1..256) or an expression of the generics, e.g. clog2(N)',
       oninput: (ev) => { r.width = widthValue(ev.target.value, 0); commit(key); } }));
     const removeCell = (list, i) => h('td', { class: 'c' }, h('button', { type: 'button', class: 'asm-x', title: 'Remove',
@@ -166,7 +166,7 @@ export function mountInspector(ctx) {
       '+ input', 'Add an input port', () => ({ name: freshName('in', M().inputs.length), width: 1 })));
     machineBody.append(table('Outputs', 'outs', [['Name'], ['Width'], ['Default'], ['Reg', 'Registered']], M().outputs,
       (p, i) => [signalCell(() => M().outputs, i, `p-n:out:${i}`), widthCell(p, `p-w:out:${i}`),
-        h('td', {}, h('input', { class: 'asm-input mono d', value: p.default, spellcheck: 'false', title: 'Default (combinational) or reset value (registered)',
+        h('td', {}, h('input', { class: 'asm-input mono d', value: p.default, spellcheck: 'false', 'aria-label': `Default of ${p.name}`, title: 'Default (combinational) or reset value (registered)',
           oninput: (ev) => { p.default = ev.target.value.trim() || '0'; commit(`p-d:${i}`); } })),
         h('td', { class: 'c' }, h('input', { type: 'checkbox', checked: p.registered, title: 'Registered output (holds its value, readable in conditions)',
           onchange: (ev) => { p.registered = ev.target.checked; commit(); } })),
@@ -176,7 +176,7 @@ export function mountInspector(ctx) {
     const regs = M().registers || [];
     machineBody.append(table('Registers', 'regs', [['Name'], ['Width'], ['Reset', 'Reset (initial) value']], regs,
       (r, i) => [signalCell(() => M().registers, i, `r-n:${i}`), regWidthCell(r, `r-w:${i}`),
-        h('td', {}, h('input', { class: 'asm-input mono d', value: r.init, spellcheck: 'false', title: 'Reset value',
+        h('td', {}, h('input', { class: 'asm-input mono d', value: r.init, spellcheck: 'false', 'aria-label': `Reset value of ${r.name}`, title: 'Reset value',
           oninput: (ev) => { r.init = ev.target.value.trim() || '0'; commit(`r-i:${i}`); } })),
         removeCell(regs, i)],
       '+ register', 'Add an internal register (data path)', () => ({ name: freshName('r', regs.length), width: 8, init: '0' }),
@@ -184,7 +184,7 @@ export function mountInspector(ctx) {
     const gens = M().generics || [];
     machineBody.append(table('Generics', 'gens', [['Name'], ['Default', 'Default value (integer)']], gens,
       (g, i) => [nameCell(g, `g-n:${i}`),
-        h('td', {}, h('input', { class: 'asm-input mono d', value: String(g.default), spellcheck: 'false', title: 'Default value (non-negative integer)',
+        h('td', {}, h('input', { class: 'asm-input mono d', value: String(g.default), spellcheck: 'false', 'aria-label': `Default of ${g.name}`, title: 'Default value (non-negative integer)',
           oninput: (ev) => { const t = ev.target.value.trim().replace(/_/g, ''); g.default = /^\d+$/.test(t) ? Number(t) : ev.target.value.trim(); commit(`g-d:${i}`); } })),
         removeCell(gens, i)],
       '+ generic', 'Add an integer generic / parameter', () => ({ name: freshName('N', gens.length + 1), default: 1 }),

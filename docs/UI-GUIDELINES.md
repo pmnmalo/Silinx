@@ -366,6 +366,8 @@ Whatever the mouse does in a pane, the keyboard does too, and what has the focus
 - **The Errors and the Warnings** (#9398) are one tab stop each: ↑ ↓, Home and End go from message to message, Enter opens
   its place as a click does, Tab goes on to that message's explanation, fixes and button, then out of the list
   (`web/js/message-list.js`). The Console, Errors and Warnings tabs: Tab to each, Enter or Space.
+- **Every field has its name for a screen reader** (#9861): its label tied to it, or, in a table or a row of fields, an
+  `aria-label` that says which ("Width of enter", "Sheet width"), in Portuguese too.
 - **What it opens takes the keyboard** (`openFocused` of `web/js/doc-focus.js`, #5300), but for what ends minutes later
   (a flow's run), which leaves the focus where it is.
 - **Drawn again, a pane keeps the focus** and the row or the message it was on.
