@@ -1,0 +1,117 @@
+// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// The RA4M1 programs' header (#10124: the Arduino Uno R4's Renesas R7FA4M1AB): Silinx's own, written from the RA4M1 Group
+// User's Manual: Hardware (R01UH0887: each register's address and bits), its blocks named as Renesas's CMSIS header names
+// them (R_PORT1->PODR, R_PFS->PORT[1].PIN[11].PmnPFS, R_SCI2->TDR), so that a register-level code reads the same. A C text,
+// the build's silinx/ra4m1.h. Isomorphic ES module, no DOM.
+import { bits, enumIrqs } from './stm32-header-lib.js';
+import { EVENTS, LINKS } from '../packages/silinx-cortexm/src/ra4m1-maps.js';
+
+/** The interrupts: the ICU's 32 links, each given an event by its IELSR (IEL0_IRQn, IEL0_IRQHandler…). */
+export const IRQ_RA4M1 = Array.from({ length: LINKS }, (_, n) => `IEL${n}`);
+
+const TYPE = { 1: 'uint8_t', 2: 'uint16_t', 4: 'uint32_t' };
+
+/** A block's struct, from its registers by offset ([offset, bytes, name, array's length]), the gaps reserved. */
+function block(name, regs) {
+  const out = [];
+  let at = 0;
+  for (const [off, size, reg, n] of regs) {
+    if (off > at) out.push(`  uint8_t RESERVED${at}[${off - at}];`);
+    out.push(`  __IO ${TYPE[size]} ${reg}${n ? `[${n}]` : ''};   /* 0x${off.toString(16).toUpperCase().padStart(2, '0')} */`);
+    at = off + size * (n || 1);
+  }
+  return `typedef struct {\n${out.join('\n')}\n} ${name}_Type;\n`;
+}
+
+// each bit named by its register: `of('R_SCI0_SCR', { TE: 5 })`
+const of = (reg, map) => Object.entries(map).flatMap(([n, bit]) => [`${reg}_${n}_Msk`, bit]);
+
+export const RA4M1_H = String.raw`/* Silinx's header of the RA4M1 (#10124): the R7FA4M1AB's registers as its hardware manual (R01UH0887) maps them, its
+ * blocks with the names of Renesas's CMSIS header. Copyright 2026 Pedro Maló, AGPL-3.0-only (Silinx's own). */
+#ifndef SILINX_RA4M1_H
+#define SILINX_RA4M1_H
+#define RA4M1
+#define __NVIC_PRIO_BITS 4U
+
+typedef enum {
+${enumIrqs(IRQ_RA4M1)}
+} IRQn_Type;
+
+#include "cortex_m.h"
+
+/* the clocks, the low power modes, the write protection (PRCR) */
+${block('R_SYSTEM', [[0x00, 1, 'HOCOCR2'], [0x0c, 2, 'SBYCR'], [0x1c, 4, 'MSTPCRA'], [0x20, 4, 'SCKDIVCR'], [0x26, 1, 'SCKSCR'],
+    [0x2a, 1, 'PLLCR'], [0x2b, 1, 'PLLCCR2'], [0x31, 1, 'MEMWAIT'], [0x32, 1, 'MOSCCR'], [0x36, 1, 'HOCOCR'], [0x38, 1, 'MOCOCR'],
+    [0x3c, 1, 'OSCSF'], [0x3e, 1, 'CKOCR'], [0xa0, 1, 'OPCCR'], [0xa2, 1, 'MOSCWTCR'], [0xa5, 1, 'HOCOWTCR'], [0xaa, 1, 'SOPCCR'],
+    [0x3fe, 2, 'PRCR'], [0x410, 1, 'RSTSR0'], [0x411, 1, 'RSTSR2'], [0x413, 1, 'MOMCR'], [0x480, 1, 'SOSCCR'], [0x481, 1, 'SOMCR'],
+    [0x490, 1, 'LOCOCR']])}
+/* the module stops (MSTPCRA is R_SYSTEM's): a bit at 0 starts its module */
+${block('R_MSTP', [[0, 4, 'MSTPCRB'], [4, 4, 'MSTPCRC'], [8, 4, 'MSTPCRD']])}
+/* the flash cache */
+${block('R_FCACHE', [[0, 2, 'FCACHEE'], [4, 2, 'FCACHEIV']])}
+/* a port: PCNTR1 to PCNTR4, or their halves */
+typedef struct {
+  union { __IO uint32_t PCNTR1; struct { __IO uint16_t PODR, PDR; }; };   /* 0x0 */
+  union { __I uint32_t PCNTR2; struct { __I uint16_t EIDR, PIDR; }; };    /* 0x4 */
+  union { __O uint32_t PCNTR3; struct { __O uint16_t PORR, POSR; }; };    /* 0x8 */
+  union { __IO uint32_t PCNTR4; struct { __IO uint16_t EORR, EOSR; }; };  /* 0xC */
+} R_PORT0_Type;
+
+/* the pins' functions: a pin's PmnPFS, or its low 16 bits (_HA) or 8 (_BY); written only after PWPR lets them */
+typedef struct {
+  struct {
+    union {
+      __IO uint32_t PmnPFS;
+      struct { uint16_t RESERVED0; __IO uint16_t PmnPFS_HA; };
+      struct { uint8_t RESERVED1[3]; __IO uint8_t PmnPFS_BY; };
+    } PIN[16];
+  } PORT[10];
+} R_PFS_Type;
+typedef struct { uint8_t RESERVED0[3]; __IO uint8_t PWPR; } R_PMISC_Type;
+
+/* the interrupt controller's links: IELSR[n] gives IELn_IRQn its event (ELC_EVENT_…) */
+${block('R_ICU', [[0, 1, 'IRQCR', 16], [0x300, 4, 'IELSR', 32]])}
+/* the asynchronous general purpose timers */
+${block('R_AGT0', [[0, 2, 'AGT'], [2, 2, 'AGTCMA'], [4, 2, 'AGTCMB'], [8, 1, 'AGTCR'], [9, 1, 'AGTMR1'], [10, 1, 'AGTMR2'],
+    [12, 1, 'AGTIOC'], [13, 1, 'AGTISR'], [14, 1, 'AGTCMSR'], [15, 1, 'AGTIOSEL']])}
+/* the serial interfaces */
+${block('R_SCI0', [[0, 1, 'SMR'], [1, 1, 'BRR'], [2, 1, 'SCR'], [3, 1, 'TDR'], [4, 1, 'SSR'], [5, 1, 'RDR'], [6, 1, 'SCMR'], [7, 1, 'SEMR'],
+    [8, 1, 'SNFR'], [9, 1, 'SIMR1'], [10, 1, 'SIMR2'], [11, 1, 'SIMR3'], [12, 1, 'SISR'], [13, 1, 'SPMR'], [14, 2, 'TDRHL'], [16, 2, 'RDRHL'],
+    [18, 1, 'MDDR'], [19, 1, 'DCCR'], [26, 2, 'CDR'], [28, 1, 'SPTR']])}
+#define R_ICU     ((R_ICU_Type *) 0x40006000UL)
+#define R_FCACHE  ((R_FCACHE_Type *) 0x4001C100UL)
+#define R_SYSTEM  ((R_SYSTEM_Type *) 0x4001E000UL)
+${[0, 1, 2, 3, 4, 5, 9].map((n) => `#define R_PORT${n}   ((R_PORT0_Type *) 0x${(0x40040000 + 0x20 * n).toString(16)}UL)`).join('\n')}
+#define R_PFS     ((R_PFS_Type *) 0x40040800UL)
+#define R_PMISC   ((R_PMISC_Type *) 0x40040D00UL)
+#define R_MSTP    ((R_MSTP_Type *) 0x40047000UL)
+${[0, 1, 2, 9].map((n) => `#define R_SCI${n}    ((R_SCI0_Type *) 0x${(0x40070000 + 0x20 * n).toString(16)}UL)`).join('\n')}
+#define R_AGT0    ((R_AGT0_Type *) 0x40084000UL)
+#define R_AGT1    ((R_AGT0_Type *) 0x40084100UL)
+
+/* the events an IELSR takes */
+${Object.entries(EVENTS).sort((a, b) => a[1] - b[1]).map(([n, v]) => `#define ELC_EVENT_${n} ${v}U`).join('\n')}
+
+/* the bits: a block's every instance has its first's names (R_SCI0_SCR_TE_Msk is R_SCI2's too) */
+${bits([
+    ...of('R_SYSTEM_HOCOCR', { HCSTP: 0 }), ...of('R_SYSTEM_MOCOCR', { MCSTP: 0 }), ...of('R_SYSTEM_MEMWAIT', { MEMWAIT: 0 }),
+    ...of('R_SYSTEM_OSCSF', { HOCOSF: 0, MOSCSF: 3, PLLSF: 5 }), ...of('R_SYSTEM_OPCCR', { OPCMTSF: 4 }), ...of('R_SYSTEM_PRCR', { PRC0: 0, PRC1: 1, PRC3: 3 }),
+    ...of('R_FCACHE_FCACHEE', { FCACHEEN: 0 }), ...of('R_FCACHE_FCACHEIV', { FCACHEIV: 0 }),
+    ...of('R_MSTP_MSTPCRB', { MSTPB22: 22, MSTPB29: 29, MSTPB30: 30, MSTPB31: 31 }), ...of('R_MSTP_MSTPCRD', { MSTPD2: 2, MSTPD3: 3 }),
+    ...of('R_PMISC_PWPR', { PFSWE: 6, B0WI: 7 }),
+    ...of('R_PFS_PORT_PIN_PmnPFS', { PODR: 0, PIDR: 1, PDR: 2, PCR: 4, NCODR: 6, ISEL: 14, ASEL: 15, PMR: 16 }),
+    ...of('R_ICU_IELSR', { IR: 16, DTCE: 24 }),
+    ...of('R_AGT0_AGTCR', { TSTART: 0, TCSTF: 1, TSTOP: 2, TEDGF: 4, TUNDF: 5, TCMAF: 6, TCMBF: 7 }),
+    ...of('R_AGT0_AGTCMSR', { TCMEA: 0, TCMEB: 4 }),
+    ...of('R_SCI0_SMR', { STOP: 3, PM: 4, PE: 5, CHR: 6, CM: 7 }), ...of('R_SCI0_SCR', { TEIE: 2, RE: 4, TE: 5, RIE: 6, TIE: 7 }),
+    ...of('R_SCI0_SSR', { TEND: 2, PER: 3, FER: 4, ORER: 5, RDRF: 6, TDRE: 7 }), ...of('R_SCI0_SEMR', { BRME: 2, ABCSE: 3, ABCS: 4, NFEN: 5, BGDM: 6 }),
+  ])}
+#define R_PFS_PORT_PIN_PmnPFS_PSEL_Pos 24U
+#define R_AGT0_AGTMR1_TCK_Pos 4U
+
+/* the pins' registers let, or kept from, being written (PWPR: B0WI off, then PFSWE) */
+__STATIC_INLINE void R_PFS_Unlock(void) { R_PMISC->PWPR = 0; R_PMISC->PWPR = R_PMISC_PWPR_PFSWE_Msk; }
+__STATIC_INLINE void R_PFS_Lock(void) { R_PMISC->PWPR = 0; R_PMISC->PWPR = R_PMISC_PWPR_B0WI_Msk; }
+
+#endif
+`;
