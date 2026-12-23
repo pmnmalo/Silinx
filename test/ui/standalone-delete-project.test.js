@@ -33,7 +33,9 @@ async function newProject(page, name) {
   await page.dialogButton('Next >');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
-  await page.waitFor((n) => window.Silinx.project?.name === n && window.Silinx.project.top, [name], { what: `${name} open` });
+  // (the wizard ended, its last message: the project is S.project as its opening starts, its files' list read after, then its
+  // pins written, #9928)
+  await page.waitFor((n) => window.Silinx.project?.name === n && [...document.querySelectorAll('.toast')].some((t) => t.textContent === `Project ${n} created`), [name], { what: `${name} made and opened`, timeout: 30000 });
 }
 async function openDialog(page) {
   await page.menu('File', 'Open Project…');
