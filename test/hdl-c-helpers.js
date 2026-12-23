@@ -8,6 +8,8 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { compile, elaborate, simulate } from '../core/compile.js';
 import { hdlToC } from '../core/hdl-c.js';
+import { Simulator } from '../core/simulator.js';
+import * as V from '../core/values.js';
 import { CC, lf } from './c-helpers.js';
 
 const mask = (w) => (1n << BigInt(w)) - 1n;
@@ -16,9 +18,12 @@ const mask = (w) => (1n << BigInt(w)) - 1n;
 export function runModel(sources, top, vectors) {
   const design = elaborate(compile(sources), top);
   const m = hdlToC(design);
-  const set = (v) => m.inputs.filter((i) => i.name !== m.clock).map((i) => `s.${i.name} = 0x${(BigInt(v[i.name] ?? 0n) & mask(i.w)).toString(16)}ULL;`).join(' ');
-  const show = m.outputs.map(() => '%llx').join(' ');
-  const args = m.outputs.map((o) => `(unsigned long long)s.${o.name}`).join(', ');
+  const lit = (x, w) => `0x${(BigInt(x ?? 0n) & mask(w)).toString(16)}ULL`;
+  // (an array's or a record's port, #9733: a value for each of its elements)
+  const set = (v) => m.inputs.filter((i) => i.name !== m.clock).map((i) => (i.elems ? i.elems.map((w, k) => `s.${i.name}[${k}] = ${lit(v[i.name]?.[k], w)};`).join(' ') : `s.${i.name} = ${lit(v[i.name], i.w)};`)).join(' ');
+  const outs = m.outputs.flatMap((o) => (o.elems ? o.elems.map((_, k) => `s.${o.name}[${k}]`) : `s.${o.name}`));
+  const show = outs.map(() => '%llx').join(' ');
+  const args = outs.map((o) => `(unsigned long long)${o}`).join(', ');
   const main = `\n#include <stdio.h>\nint main(void) {\n  ${m.top}_t s; ${m.top}_init(&s);\n${vectors.map((v) => `  ${set(v)} ${m.clock ? `${m.top}_step(&s);` : `${m.top}_eval(&s);`} printf("${show}\\n", ${args});`).join('\n')}\n  return 0;\n}\n`;
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-hc-'));
   try {
@@ -35,7 +40,7 @@ export function runSim(sources, top, model, vectors) {
   const L = ['module ap_tb;'];
   for (const p of model.inputs) L.push(`  reg ${p.w > 1 ? `[${p.w - 1}:0] ` : ''}${p.name} = 0;`);
   for (const p of model.outputs) L.push(`  wire ${p.w > 1 ? `[${p.w - 1}:0] ` : ''}${p.name};`);
-  L.push(`  ${top} dut(${ports.map((p) => `.${p.name}(${p.name})`).join(', ')});`, '  initial begin');
+  L.push(`  ${top} dut(${ports.map((p) => `.${p.port}(${p.name})`).join(', ')});`, '  initial begin');
   for (const v of vectors) {
     L.push(`    ${model.inputs.filter((i) => i.name !== model.clock).map((i) => `${i.name} = ${i.w}'h${(BigInt(v[i.name] ?? 0n) & mask(i.w)).toString(16)};`).join(' ')}`);
     if (model.clock) L.push(`    #5 ${model.clock} = 1; #1;`); else L.push('    #1;');
@@ -46,4 +51,24 @@ export function runSim(sources, top, model, vectors) {
   const r = simulate([...sources, { path: 'ap_tb.v', text: L.join('\n') }], 'ap_tb', { until: 1e15 });
   if (r.errors.length) throw new Error(r.errors.map((e) => `${e.file}:${e.line} ${e.message}`).join('; '));
   return r.sim.log.map((e) => String(e.text).trim()).filter((s) => s && !/finished/.test(s)).map((s) => s.split(/\s+/).map((x) => (/[xz]/i.test(x) ? x : BigInt(`0x${x}`).toString(16))).join(' '));
+}
+
+/** The same vectors through Silinx's simulator, the design itself at the top (no Verilog test bench can hold a VHDL
+ *  record's port, #9733): its inputs forced, its outputs read, each element of an array's or a record's. */
+export function runPorts(sources, top, model, vectors) {
+  const design = elaborate(compile(sources), top), sim = new Simulator(design, { maxWaveEvents: 0 });
+  const port = (n) => design.top.ports.find((p) => p.name === n).sig;
+  const text = (v) => (v.x ? V.toHex(v).toLowerCase() : v.v.toString(16)), out = [];
+  sim.start();
+  let t = 0;
+  const clk = (b) => { if (model.clock) sim.force(port(model.inputs.find((i) => i.name === model.clock).port), V.mk(1, b)); sim.run(t += 1000); };
+  clk(0n);
+  for (const v of vectors) {
+    for (const i of model.inputs) if (i.name !== model.clock) sim.force(port(i.port), i.elems ? i.elems.map((w, k) => V.mk(w, BigInt(v[i.name]?.[k] ?? 0n))) : V.mk(i.w, BigInt(v[i.name] ?? 0n)));
+    sim.run(t += 1000);
+    clk(1n);
+    out.push(model.outputs.flatMap((o) => { const x = port(o.port).val; return Array.isArray(x) ? x.map(text) : text(x); }).join(' '));
+    clk(0n);
+  }
+  return out;
 }

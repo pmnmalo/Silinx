@@ -10,7 +10,7 @@ import path from 'node:path';
 import { compile, elaborate } from '../core/compile.js';
 import { hdlToCSafe } from '../core/hdl-c.js';
 import { noCC, rng } from './c-helpers.js';
-import { runModel, runSim } from './hdl-c-helpers.js';
+import { runModel, runPorts, runSim } from './hdl-c-helpers.js';
 import { ROOT } from './examples-lib.mjs';
 
 /** The model and the simulator on n random cycles: the same outputs. pick(name, cycle, r) may give an input's value. */
@@ -361,4 +361,66 @@ begin
 end;
 ` }];
   same(src, 'd', { n: 200, seed: 13 });
+});
+
+// ---------------- #9733: ports of several values, C's own words, vectors of no bits; #9783: a part past the vector
+test('#9733 VHDL: a record\'s and an array\'s ports, in and out, their fields each at its own width', { skip: noCC }, () => {
+  const src = [{ path: 'd.vhd', text: `library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+package p is
+  type req_t is record stb: std_logic; addr: std_logic_vector(3 downto 0); data: std_logic_vector(31 downto 0); end record;
+  type rsp_t is record ack: std_logic; data: std_logic_vector(39 downto 0); end record;
+  type arr_t is array (2 to 4) of std_logic_vector(8 downto 0);
+end;
+library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all; use work.p.all;
+entity d is port (clk: in std_logic; req: in req_t; a: in arr_t; rsp: out rsp_t; b: out arr_t); end;
+architecture rtl of d is begin
+  process (clk) begin
+    if rising_edge(clk) then
+      rsp.ack <= req.stb;
+      if req.stb = '1' then rsp.data(31 downto 0) <= req.data; rsp.data(39 downto 36) <= req.addr; else rsp.data(35 downto 32) <= req.addr; end if;
+      b(3) <= a(2) xor a(4);
+    end if;
+  end process;
+  b(2) <= a(3); b(4) <= req.addr & a(2)(8 downto 4);
+end;` }];
+  const r = rng(21), big = (w) => BigInt(Math.abs(r(1 << 16))) * 65537n & ((1n << BigInt(w)) - 1n);
+  const vecs = Array.from({ length: 200 }, (_, k) => ({ req: [k < 2 ? BigInt(k) : big(1), big(4), big(32)], a: [big(9), big(9), big(9)] }));
+  const m = runModel(src, 'd', vecs), s = runPorts(src, 'd', m.model, vecs);
+  assert.deepEqual(m.model.inputs.map((i) => [i.name, i.elems]), [['clk', undefined], ['req', [1, 4, 32]], ['a', [9, 9, 9]]]);
+  assert.ok(new Set(s).size > 100, 'the outputs vary');
+  assert.deepEqual(m.lines.slice(3), s.slice(3));   // (from the first ones on, the registers written)
+});
+
+test('#9733 a signal, a port and a module of a name C keeps for itself; a vector of no bits', { skip: noCC }, () => {
+  same([{ path: 'd.v', text: 'module d(input [3:0] register, input [1:0] int, output [3:0] double, output bool);\n  wire [3:0] do, do_;\n  assign do = register + int;\n  assign do_ = ~do;\n  assign double = do_ ^ int;\n  assign bool = &do;\nendmodule\n' }], 'd', { n: 100 });
+  const src = [{ path: 'd.vhd', text: `library ieee; use ieee.std_logic_1164.all;
+entity d is generic (n: natural := 0); port (a: in std_logic_vector(3 downto 0); e: in std_logic_vector(n - 1 downto 0); y: out std_logic_vector(3 + n downto 0)); end;
+architecture rtl of d is begin y <= e & a; end;` }];
+  const vecs = Array.from({ length: 16 }, (_, k) => ({ a: BigInt(k) }));
+  const m = runModel(src, 'd', vecs);
+  assert.deepEqual(m.lines, runPorts(src, 'd', m.model, vecs));
+});
+
+test('#9783 Verilog: an indexed part select partly or wholly past its vector', { skip: noCC }, () => {
+  for (const [w, at] of [[32, 30], [16, 13], [8, 5]]) for (const dir of ['+:', '-:']) {
+    // (bits outside the vector are x: only those inside compared)
+    const src = [{ path: 'd.v', text: `module d(input [${w - 1}:0] x, input [5:0] s, output [2:0] y, output [2:0] in);\n  wire [6:0] p = ${at} + s;\n  assign y = x[p ${dir} 3];\n  assign in = ${dir === '+:' ? `{p + 2 < ${w}, p + 1 < ${w}, p < ${w}}` : `{p < ${w}, p - 1 < ${w}, p - 2 < ${w}}`};\nendmodule\n` }];
+    const vecs = Array.from({ length: 64 }, (_, k) => ({ x: 0xdeadbeefn, s: BigInt(k) }));
+    const m = runModel(src, 'd', vecs), s = runPorts(src, 'd', m.model, vecs);
+    m.lines.forEach((l, k) => {
+      const [y, inside] = l.split(' ').map((x) => parseInt(x, 16)), p = at + k, lo = dir === '+:' ? p : p - 2;
+      const want = [0, 1, 2].reduce((v, i) => v | (lo + i < w && (0xdeadbeefn >> BigInt(lo + i)) & 1n ? 1 << i : 0), 0);
+      assert.equal(y & inside, want, `${w} ${dir} ${k}`);
+      if (inside === 7) assert.equal(l, s[k]);
+    });
+  }
+});
+
+test('#9734 VHDL: a slice whose bounds come from a signal, read: as many bits as its bounds say', { skip: noCC }, () => {
+  const d = (st) => [{ path: 'd.vhd', text: `library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity d is port (k: in unsigned(1 downto 0); u: in std_logic_vector(7 downto 0); y: out std_logic_vector(7 downto 0)); end;
+architecture rtl of d is begin process (k, u) variable n: integer; begin y <= x"00"; ${st} end process; end;` }];
+  for (const st of ['y(3 downto 0) <= u(to_integer(k) + 3 downto to_integer(k));', 'y <= "0101" & u(to_integer(k) + 3 downto to_integer(k));',
+    'y(to_integer(k) downto 0) <= u(to_integer(k) downto 0);', 'y(to_integer(k) - 1 downto 0) <= u(to_integer(k) - 1 downto 0);',
+    'n := 0; n := to_integer(k); y(n downto 0) <= u(n + 2 downto 2);', 'if u(to_integer(k) + 3 downto to_integer(k)) = "0110" then y <= x"01"; end if;']) same(d(st), 'd', { n: 100 });
 });

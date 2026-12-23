@@ -110,6 +110,8 @@ export function mountExprs(G) {
   // (a shift or a product of 8 or 16-bit values: in 64 bits, not in the int C would promote them to, #9703)
   const wide = (x) => `(uint64_t)${x}`;
   const sv = (n, ctx) => (n.sig === G.clock() && ctx.clockedPhase ? '1' : `s->${field.get(n.sig)}`);
+  /** The bits of a part `n` of its base, from the position lo known here: those outside it 0. */
+  const part = (n, lo, ctx) => (n.t.w < 1 ? '0' : lo >= 0 && lo < W(n.base) ? `ap_m(${E(n.base, ctx)} >> ${lo}, ${n.t.w})` : `ap_get(${E(n.base, ctx)}, ${lo}, ${n.t.w})`);
   function E(n, ctx) {
     switch (n.k) {
       case 'c': {
@@ -124,27 +126,29 @@ export function mountExprs(G) {
       case 'bit': {
         const b = E(n.base, ctx);
         known(n.index, 'as an index');
-        if (n.index.k === 'c') return `((${b} >> ${bitpos(n.base.t, Number(n.index.val.v))}) & 1)`;
+        if (n.index.k === 'c') { const p = bitpos(n.base.t, V.toNum(n.index.val)); return p < 0 || p >= W(n.base) ? '0' : `((${b} >> ${p}) & 1)`; }   // (none outside it, #9733)
         const i = idx(n.index, ctx);
         const p = n.base.t.desc ? `(${i} - (${n.base.t.right}))` : `((${n.base.t.right}) - ${i})`;
         return `((uint64_t)${p} < ${W(n.base)} ? (${b} >> ${p}) & 1 : 0)`;
       }
-      case 'slice': return `ap_m(${E(n.base, ctx)} >> ${n.lo}, ${n.t.w})`;
+      case 'slice': return part(n, n.lo, ctx);
       case 'dslice': {
         for (const x of [n.left, n.right]) known(x, 'as an index');
         if (n.left.k === 'c' && n.right.k === 'c') {
-          const p1 = bitpos(n.base.t, Number(n.left.val.v)), p2 = bitpos(n.base.t, Number(n.right.val.v));
-          return `ap_m(${E(n.base, ctx)} >> ${Math.min(p1, p2)}, ${n.t.w})`;
+          const p1 = bitpos(n.base.t, V.toNum(n.left.val)), p2 = bitpos(n.base.t, V.toNum(n.right.val));
+          return part(n, Math.min(p1, p2), ctx);
         }
-        // (bounds known at run time: its bits from the lower position, as many as the bounds say, at its type's width)
+        // (bounds known at run time: its bits from the lower position, as many as the bounds say, at its type's width; a
+        // VHDL null slice has none)
+        if (n.dyn && n.t.s) fail('a signed slice of a width known at run time only cannot be modelled', n);
         const d = dynSlice(n.base.t, n.left, n.right, ctx);
-        return `ap_dsl(${E(n.base, ctx)}, ${d.p1}, ${d.p2}, ${n.t.w})`;
+        const x = `ap_dsl(${E(n.base, ctx)}, ${d.p1}, ${d.p2}, ${n.t.w})`;
+        return n.dir ? `(${idx(n.left, ctx)} ${n.dir === 'to' ? '<=' : '>='} ${idx(n.right, ctx)} ? ${x} : 0)` : x;
       }
       case 'pslice': {
         known(n.start, 'as an index');
-        if (n.start.k === 'c') return `ap_m(${E(n.base, ctx)} >> ${psLo(n.base.t, Number(n.start.val.v), n.t.w, n.dir)}, ${n.t.w})`;
-        const lo = psLoRun(n.base.t, n.start, n.t.w, n.dir, ctx);
-        return `((uint64_t)${lo} < 64 ? ap_m(${E(n.base, ctx)} >> ${lo}, ${n.t.w}) : 0)`;
+        if (n.start.k === 'c') return part(n, psLo(n.base.t, V.toNum(n.start.val), n.t.w, n.dir), ctx);
+        return `ap_get(${E(n.base, ctx)}, ${psLoRun(n.base.t, n.start, n.t.w, n.dir, ctx)}, ${n.t.w})`;   // (past the vector too, #9783)
       }
       case 'elem': {
         const a = n.base;
@@ -155,8 +159,8 @@ export function mountExprs(G) {
       case 'cat': {
         let off = 0;
         const parts = [];
-        for (const p of [...n.parts].reverse()) { parts.push(`(${wide(ext(p, ctx, p.t.w, SG(p)))} << ${off})`); off += p.t.w; }
-        return `ap_m(${parts.join(' | ')}, ${off})`;
+        for (const p of [...n.parts].reverse()) { if (!p.t.w) continue; parts.push(`(${wide(ext(p, ctx, p.t.w, SG(p)))} << ${off})`); off += p.t.w; }
+        return parts.length ? `ap_m(${parts.join(' | ')}, ${off})` : '0';
       }
       case 'repl': {
         if (n.count.k !== 'c') fail('a replication of a count that is not a constant', n);
