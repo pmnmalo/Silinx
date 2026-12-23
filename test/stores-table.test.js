@@ -36,6 +36,7 @@ const DIFFERENCES = {
   21: 'what a list and the sources give: the server\'s has the constraints and the bench\'s devices, `missing` only when true',
   22: 'a step that fails halfway: what is left (the rows of failures)',
   23: 'a project of before whose device\'s folder is there, empty: never moved in the folder, said again at each opening (the server\'s #7298)',
+  24: 'a project of before with its bench in bench/, listed or read before it is opened: its device read by the server alone',
 };
 
 const VHDL = 'entity a is end;\narchitecture r of a is begin end;\n';
@@ -130,6 +131,13 @@ row('list: a project whose silinx.json is a list', async ({ ops, put }) => { awa
 row('list: a project\'s fields', async ({ ops }) => { const [p] = await ops.list(); assert.ok(p.modified > 0); return [p.name, p.board, p.top, p.device.part, Object.keys(p).sort().join(' ')]; },
   differs(21, web(['p', 'basys2', '', 'xc3s250e', 'board constraints device modified name onBench top'], ['p', 'basys2', '', 'xc3s250e', 'board device modified name top'])));
 row('list: a folder that is no project', async ({ ops, put, disk, folders = true }) => { await put('other/x.txt', 'x'); assert.equal(!!(await disk())['other/x.txt'], folders); return (await ops.list()).map((p) => p.name); }, ['p']);
+row('list, read: a project of before, its bench in bench/, not opened yet', async ({ ops, put, disk }) => {
+  const bench = (await disk())[`p/${BENCH}`];
+  await put('old/silinx.json', JSON.stringify({ name: 'old', version: 3, files: [] }));
+  await put(`old/bench/${BENCH}`, bench);
+  const listed = (await ops.list()).find((p) => p.name === 'old');
+  return [listed.onBench?.map((d) => d.board) ?? 'none', (await ops.project('old')).onBench?.map((d) => d.board) ?? 'none'];
+}, differs(24, web([['basys2'], ['basys2']], ['none', 'none'])));
 row('sources: a listed file that is not there', async ({ ops }) => {
   const p = await ops.open('p');
   await ops.save('p', { ...p, files: [...p.files, { path: 'gone.vhd', lang: 'vhdl', role: 'design' }] });
@@ -221,6 +229,16 @@ row('rename: a folder that holds a hidden file', then(async ({ ops, put }) => { 
 // ---- delete
 row('delete: a file, its entry with it', async (place) => { await place.ops.remove('p', 'src/a.vhd'); return state(place); }, with_([BENCH, 'notes.txt', 'src/sub/b.vhd'], [B]));
 row('delete: a folder, its entries with it', async (place) => { await place.ops.remove('p', 'src'); return state(place); }, with_([BENCH, 'notes.txt'], []));
+// (#9757: the bench of several devices, then of its FPGA alone: its settings its part's still)
+row('the last instrument taken off a bench: its FPGA\'s top, constraints and PS program kept', async ({ ops }) => {
+  await ops.create({ name: 'z', board: 'zybo-z7' });
+  const b = JSON.parse(await ops.read('z', BENCH)), [fpga] = b.parts, set = { ...fpga, module: 'a', ps: 'zybo/ps/main.c' };
+  await ops.write('z', BENCH, JSON.stringify({ ...b, parts: [set, { id: 'T1', type: 'terminal', x: 0, y: 0, label: 'term' }] }));
+  await ops.write('z', BENCH, JSON.stringify({ ...b, parts: [set] }));
+  const p = await ops.project('z'), [now] = JSON.parse(await ops.read('z', BENCH)).parts;
+  assert.ok(fpga.constraints, 'its constraints on its part');
+  return [now.module, now.constraints === fpga.constraints, now.ps, p.top, p.constraints === fpga.constraints];
+}, ['a', true, 'zybo/ps/main.c', 'a', true]);
 row('delete: the bench that holds the device', ({ ops }) => ops.remove('p', BENCH), refused('bench.circ.json holds the project\'s device (its board, device and settings): not deleted; take the device off the bench first', 409, { both: true }));
 row('delete: the project\'s folder', ({ ops }) => ops.remove('p', '.'), refused('\'.\': invalid path: the project\'s folder, not a file\'s path', 400));
 row('delete: a file that is not there', async (place) => { await place.ops.remove('p', 'no'); return state(place); }, differs(12, web(refused('no file or folder \'no\' in the project \'p\'', 404), START)));
