@@ -9,6 +9,8 @@
 //                     variables of the index written nowhere in the loop
 // One access not proved, or proved outside the array, and the loop is made as before (null): an access a state. A proved
 // one is replaced by the access of its memory, so what follows (core/c-pipe-sched.js) sees plain memories.
+// A memory of wide words (core/c-reshape.js's, #2454) the same: every variable's factor a multiple of the word's N elements
+// proves the element's slice, so an iteration's accesses to one word are one access (core/c-agg-mem.js holds the word).
 // Isomorphic ES module: no DOM and no Node APIs.
 //
 //   bankProofMethods: SeqFlow's (core/c-fsmd.js)
@@ -53,9 +55,15 @@ function writes(x) {
   return any ? null : out;
 }
 
+/** A memory of words of several elements each (a reshaped array, a struct's member array): its elements a word, or 0. */
+const wordOf = (slot) => (slot?.kind === 'mem' && slot.group && slot.field?.k > 1 && !slot.field.block ? slot.field.k : 0);
+const apart = (slot) => !!slot?.banks || wordOf(slot) > 0;
+/** Nested blocks made one list (each local has a name of its own by now), so that a word is held across them. */
+const flat = (x) => (x?.kind === 'block' ? { ...x, items: x.items.flatMap((y) => { const z = flat(y); return z?.kind === 'block' ? z.items : [z]; }) } : x);
+
 export const bankProofMethods = {
-  /** An array of several memories named in x. */
-  hasBanks(x) { let hit = false; walk(x, (n) => { if (n.kind === 'id' && this.slots.get(n.name)?.banks) hit = true; return !hit; }); return hit; },
+  /** An array of several memories, or of wide words, named in x (an access already proved apart). */
+  hasBanks(x) { let hit = false; walk(x, (n) => { if (n.kind === 'index' && n.word) { hit ||= this.hasBanks(n.i); return false; } if (n.kind === 'id' && apart(this.slots.get(n.name))) hit = true; return !hit; }); return hit; },
   /** An index as { c, terms: Map variable -> factor, u: a constant in it may be unsigned }, else null. Its arithmetic is exact
    *  (C's signed overflow has no meaning, a narrower variable is an int in it), or modulo 2^32 with an unsigned constant. */
   linear(e) {
@@ -102,7 +110,7 @@ export const bankProofMethods = {
   bankCopies(x, loops, room = { left: MAX_COPIES }) {
     let ok = true, hasGoto = false;
     walk(x, (n) => { if (n.kind === 'goto') hasGoto = true; });
-    const inIndex = (y, v, k) => map(y, (n) => (n.kind === 'index' && n.e.kind === 'id' && this.slots.get(n.e.name)?.banks
+    const inIndex = (y, v, k) => map(y, (n) => (n.kind === 'index' && n.e.kind === 'id' && apart(this.slots.get(n.e.name))
       ? map(n, (m) => (m.kind === 'id' && m.name === v ? num(k, m.loc) : undefined)) : undefined));
     const go = (y) => map(y, (l) => {
       if (l.kind === 'label' && !hasGoto) return go(isLoop(l.stmt) ? { ...l.stmt, label: l.name } : l.stmt);   // (a loop's name: the report's)
@@ -120,7 +128,7 @@ export const bankProofMethods = {
   },
   /** The dimension's index of an access of a partitioned array, and the variables' sum it is of (its key). */
   bankIndex(n) {
-    const mem = this.slots.get(n.e.name), x = (n.idx ?? [n.i])[mem.plan.d], lin = this.linear(x);
+    const mem = this.slots.get(n.e.name), x = mem.banks ? (n.idx ?? [n.i])[mem.plan.d] : n.i, lin = this.linear(x);
     return { mem, lin, key: lin && `${mem.name}:${[...lin.terms].sort(([a], [b]) => (a < b ? -1 : 1)).map(([v, f]) => `${f}*${v}`).join('+')}` };
   },
   /** The constants' least and most, for each sum of variables, of the accesses every iteration of the body makes. */
@@ -131,7 +139,7 @@ export const bankProofMethods = {
     if (jump) return out;
     const see = (n) => {
       if (['if', 'cond', 'switch', 'call', 'sizeof'].includes(n.kind) || isLoop(n) || (n.kind === 'unary' && n.op === '&') || (n.kind === 'binary' && (n.op === '&&' || n.op === '||'))) return false;
-      if (n.kind === 'index' && n.e.kind === 'id' && this.slots.get(n.e.name)?.banks) {
+      if (n.kind === 'index' && n.e.kind === 'id' && apart(this.slots.get(n.e.name))) {
         const { lin, key } = this.bankIndex(n);
         if (lin) { const r = out.get(key); out.set(key, r ? [Math.min(r[0], lin.c), Math.max(r[1], lin.c)] : [lin.c, lin.c]); }
       }
@@ -144,18 +152,23 @@ export const bankProofMethods = {
   provenBank(n, ranges, written) {
     const { mem, lin, key } = this.bankIndex(n);
     if (!lin) return null;
-    const { type, d, N, size, ds } = mem.plan, loc = n.loc, at = (c) => ((c % N) + N) % N;
+    const N = wordOf(mem) || mem.plan.N, loc = n.loc, at = (c) => ((c % N) + N) % N;
     const sum = (terms, c) => {
       let e = null;
       for (const [v, f] of terms) { const id = { kind: 'id', name: v, loc }, t = f === 1 ? id : bin('*', id, num(f, loc), loc); e = e ? bin('+', e, t, loc) : t; }
       return !e ? num(c, loc) : c ? bin('+', e, num(c, loc), loc) : e;
     };
+    const whole = [...lin.terms.values()].every((f) => f % N === 0) && (!lin.terms.size || !lin.u || (N & (N - 1)) === 0);
+    const over = () => sum([...lin.terms].map(([v, f]) => [v, f / N]), Math.floor(lin.c / N));
+    // (a wide word's element: word * N + slice, as core/c-agg-mem.js's wordIndex takes it)
+    if (!mem.banks) return whole && (lin.terms.size || lin.c >= 0) ? { ...n, i: bin('+', bin('*', over(), num(N, loc), loc), num(at(lin.c), loc), loc), word: true } : null;
+    const { type, d, size, ds } = mem.plan;
     let bank = null, rest = null;
     if (type === 'complete') { if (!lin.terms.size) { bank = lin.c; rest = num(0, loc); } }
     else if (type === 'cyclic') {
-      if ([...lin.terms.values()].every((f) => f % N === 0) && (!lin.terms.size || !lin.u || (N & (N - 1)) === 0)) {
+      if (whole) {
         bank = !lin.terms.size && lin.c < 0 ? -1 : at(lin.c);
-        rest = sum([...lin.terms].map(([v, f]) => [v, f / N]), Math.floor(lin.c / N));
+        rest = over();
       }
     } else {
       const r = !lin.terms.size ? [0, 0] : [...lin.terms.keys()].every((v) => written && !written.has(v)) && ranges.has(key) ? [-ranges.get(key)[0], ds[d] - 1 - ranges.get(key)[1]] : null;
@@ -183,13 +196,15 @@ export const bankProofMethods = {
       const ranges = this.bankRanges(body), written = writes(body);
       let ok = true;
       const go = (y) => map(y, (n) => {
-        if (n.kind !== 'index' || n.e.kind !== 'id' || !this.slots.get(n.e.name)?.banks) return undefined;
+        if (n.kind !== 'index' || n.e.kind !== 'id' || !apart(this.slots.get(n.e.name))) return undefined;
         const one = this.provenBank(n, ranges, written);
         if (!one) { ok = false; return n; }
         return { ...one, i: go(one.i) };
       });
       const made = go(body);
-      body = ok && !this.hasBanks(made) ? made : null;
+      let words = false;
+      walk(made, (n) => { words ||= !!n.word; });
+      body = !ok || this.hasBanks(made) ? null : words ? flat(made) : made;
     }
     const out = body && { ...s, body };
     memo.set(s, out);
@@ -208,7 +223,7 @@ export const bankProofMethods = {
     const b = this.bankPiped(s), at = new Map();
     if (!b) return false;
     const text = (x) => (x.kind === 'id' ? x.name : x.kind === 'num' ? String(x.value) : `(${x.kind} ${x.op ?? ''} ${kids(x).filter((y) => y && typeof y === 'object').map(text).join(' ')})`);
-    walk(b.body, (n) => { if (this.isMem(n)) at.set(n.e.name, (at.get(n.e.name) || new Set()).add(text(n.i))); });
+    walk(b.body, (n) => { if (this.isMem(n)) at.set(n.e.name, (at.get(n.e.name) || new Set()).add(text(n.word ? n.i.l : n.i))); });
     let trips = 0;
     for (const l of this.bankInner.get(b)) trips += this.tripOf(l);
     return Math.max(0, ...[...at.values()].map((x) => x.size)) < trips;

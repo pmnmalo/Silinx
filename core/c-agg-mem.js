@@ -91,7 +91,7 @@ export const wordMethods = {
     const key = keyOf(word);
     let ent = this.words.get(G.name);
     if (ent && ent.key !== key) { this.flushWord(G, ent, at); this.words.delete(G.name); ent = null; }
-    if (!ent) { ent = { key, i: word, vars: idsOf(word), reg: this.wordReg(G), valid: false, mask: 0n, dirty: false, loc: word.loc }; this.words.set(G.name, ent); }
+    if (!ent) { ent = { key, i: word, vars: idsOf(word), reg: this.wordReg(G), valid: false, mask: 0n, dirty: false, loc: word.loc }; this.words.set(G.name, ent); if (this.inPipe) at.cur.stmts.push({ kind: 'wordnew', reg: ent.reg, loc: word.loc }); }
     if (need !== undefined && !ent.valid && (need === null || (need & ~ent.mask) !== 0n)) this.loadWord(G, ent, at);
     return ent;
   },
@@ -252,6 +252,7 @@ export const wordMethods = {
   },
   wordStmt(s, base) {
     const g = this.guard(base);
+    if (s.kind === 'wordnew') { const w = this.slots.get(s.reg); if (this.piping) w.val = this.g.const(0, w.t); return; }   // (a pipeline's: nothing of another iteration's word)
     if (s.kind === 'wordget') {
       const w = this.slots.get(s.reg), t = this.slots.get(s.tmp).t;
       let v = this.fieldGet(w.val, s.field, s.at ?? 0, t);
@@ -278,7 +279,9 @@ export const wordMethods = {
     const G = this.slots.get(s.mem), w = this.slots.get(s.reg), T = U(G.t.w);
     if (s.kind === 'wordload') {
       // (the fields written before it kept: a read-modify-write's)
-      const q = this.memQ(G);
+      // (a pipeline of stages: the value of the read before, a stage later, as a memlatch's)
+      const q = this.piping ? this.g.add('reg', [], T, { port: { key: `pipeq:${s.reg}`, name: `ap_q_${s.reg}` } }) : this.memQ(G);
+      if (this.piping) this.piping.qs.set(G.name, q);
       w.val = !s.mask ? q : this.g.add('or', [this.g.add('and', [q, this.g.const(ones(G.t.w) & ~s.mask, T)], T), this.g.add('and', [w.val, this.g.const(s.mask, T)], T)], T);
       return;
     }
