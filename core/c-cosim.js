@@ -223,7 +223,7 @@ export function cosimBench(gen0, calls0, { maxCycles = MAX_CYCLES, model = null 
       const want = free ? fifos.map((f) => (f.dir === 'in' ? `fi_${f.name} < ${reads.get(f.name)[ci]}` : `fo_${f.name} < ${(c.streamOut[f.name] || []).length}`)) : [];
       if (want.length) L.push(`    while ((${want.join(' || ')}) && cyc < ${callCycles(c, maxCycles)}) begin @(posedge ap_clk); #1 cyc = cyc + 1; end`);
     } else L.push(`    ${asg} #1;`);
-    L.push(`    $display("${each.map(() => '%h').join(' ')}", ${each.join(', ')});`);
+    if (each.length) L.push(`    $display("${each.map(() => '%h').join(' ')}", ${each.join(', ')});`);   // (a function with no output: nothing to compare, #10060)
   });
   L.push('    $display("bad %0d", bad);', '    $finish;', '  end', 'endmodule');
   return { text: L.join('\n'), shown, seq, reads: free ? reads : null };
