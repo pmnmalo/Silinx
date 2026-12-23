@@ -106,6 +106,7 @@ function convertHint(set, e, [to]) {
   return 'convert it';
 }
 function conditionHint(set, e) {
+  while (e.k === 'paren' && e.e.k === 'char') e = e.e;
   const w = written(e);
   if (set.some(logic)) return e.k === 'char' ? 'compare a signal with it' : `write ${w && e.k !== 'chain' ? w : `(${w || '…'})`} = '1'`;
   if (set.some(isVector)) return `compare it, as in ${w || 'v'} = "…"`;

@@ -196,7 +196,7 @@ for (const g of only) {
   console.log(`${g.padEnd(11)} ${n.designs} designs, ${n.lines} lines, ${n.values} expressions (${n.unknown} of a type not known), ${n.unread} files not read, ${n.found} findings, ${Math.round(n.ms)} ms`);
 }
 const byRule = Map.groupBy(findings, x => x.rule + (x.in2008 ? ' (VHDL-93 only)' : ''));
-for (const [rule, xs] of [...byRule].sort((x, y) => y[1].length - x[1].length)) console.log(`  ${rule}: ${xs.length} in ${new Set(xs.map(x => x.design)).size} designs`);
+for (const [rule, xs] of [...byRule].sort((x, y) => y[1].length - x[1].length)) console.log(`  ${rule}, ${xs[0].severity}: ${xs.length} in ${new Set(xs.map(x => x.design)).size} designs`);
 if (a.includes('--times')) for (const t of times.sort((x, y) => y.ms - x.ms).slice(0, 12)) console.log(`  ${Math.round(t.ms)} ms, ${t.lines} lines: ${t.name}`);
 if (option('--json')) fs.writeFileSync(option('--json'), `${JSON.stringify({ findings, failed }, null, 1)}\n`);
 else for (const x of findings) console.log(`${x.design}:${x.line}:${x.col} [${x.rule}] ${x.message}\n    ${x.source}`);

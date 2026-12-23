@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkVhdlTypes, TYPE_RULES } from '../core/vhdl-types.js';
+import { checkVhdlTypes, TYPE_RULES, TYPE_SEVERITY } from '../core/vhdl-types.js';
 import { readVhdl } from '../core/vhdl-types-parse.js';
 import { compile, elaborate } from '../core/compile.js';
 import { designChecks } from '../core/lint.js';
@@ -48,7 +48,23 @@ test('a condition is a boolean: if, elsif, while, until, exit, when … else, as
   for (const c of ['k', "a = '1'", "(a = '1' and k)", 'not k', 'n > 3', 'rising_edge(clk)', "clk'event and clk = '1'", 'u = 3', 'true']) for (const p of places(c)) fine(p);
   // (a std_logic: VHDL-2008's implicit ??; what is legal in no VHDL)
   for (const c of ['a', '(a and b)', 'v(0)']) for (const p of places(c)) only93(p, 'condition');
-  for (const c of ['v', 'u', 'n', "'1'", '1', '"01"']) for (const p of places(c)) wrong(p, 'condition');
+  for (const c of ['v', 'u', 'n', '1', '"01"']) for (const p of places(c)) wrong(p, 'condition');
+});
+
+test("if '1' then: an error in VHDL-93, nothing said in VHDL-2008, nor that VHDL-2008 accepts it", () => {
+  for (const c of ["'1'", "('1')"]) {
+    assert.deepEqual(rules(proc(`if ${c} then null; end if;`)), ['condition', '']);
+    assert.deepEqual(message(proc(`if ${c} then null; end if;`)), [`A condition is a boolean, and ${c} is a character literal: compare a signal with it.`]);
+  }
+});
+
+test('each rule has its severity: errors, but and / or mixed and the conversion of a literal, warnings', () => {
+  assert.deepEqual(Object.keys(TYPE_SEVERITY).filter(r => TYPE_SEVERITY[r] !== 'error'), ['mixed-logic', 'conversion-literal']);
+  const severities = (body, opts) => ['93', '2008'].map(std => check(design(body, opts), std).map(f => `${f.rule} ${f.severity}`).join(' '));
+  for (const [body, want] of [[proc('if v then null; end if;'), 'condition error'], ['y <= 1;', 'value error'],
+    ['y <= a and b or c;', 'mixed-logic warning'], ['y <= a nand b nand c;', 'mixed-logic warning'], ['q <= std_logic_vector(unsigned("0101"));', 'conversion-literal warning']]) {
+    assert.deepEqual(severities(body), [want, want], body);
+  }
 });
 
 test('the condition\'s message says what it is and how to write it', () => {
@@ -253,7 +269,7 @@ test('each source in its own standard; the findings in the sources\' order', () 
 
 test('every rule is one of TYPE_RULES, and nothing of the product says it yet', () => {
   const text = design(proc('if v then null; end if;'));
-  for (const f of check(text)) assert.ok(TYPE_RULES.includes(f.rule));
+  for (const f of check(text)) assert.ok(TYPE_RULES.includes(f.rule) && ['error', 'warning'].includes(f.severity));
   // (step 1 of #9697: Check Syntax's design checks are as they were)
   const lib = compile([{ path: 't.vhd', text }]);
   assert.deepEqual(designChecks(lib, elaborate(lib, 't')).filter(d => d.severity === 'error'), []);
