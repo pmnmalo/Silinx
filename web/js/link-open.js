@@ -10,7 +10,7 @@ import { confirmDlg, dialog, h } from './ui.js';
 import { S, app } from './app.js';
 import { applyViewState } from './view-state.js';
 import { applyLayout } from './tasks.js';
-import { loadTranslator, needsTranslator } from '/core/translate-lazy.js';   // (#10009)
+import { loadCircuitHdl, needsCircuitHdl } from '/core/circuit-hdl-lazy.js';   // (#9987)
 import { TRY_DRAWING, decodeDesign, decodeUi, designZip, freeName, onBoard, parseLink, sameFiles, tryBench, tryDrawing, viewProblem } from '/core/design-link.js';
 import { browserCodec, textOf } from '/core/zip.js';
 import { gateMessages, gateZip } from '/core/import-gate.js';
@@ -115,7 +115,7 @@ export async function openFromLink(opts, { prepare = null } = {}) {
   try {
     const d = await designOf(source);
     if (!d) { app.log('Open from a link: cancelled.', 'info'); return false; }
-    if (needsTranslator(Object.keys(d.files || {}))) await loadTranslator();   // (viewProblem, tryDrawing)
+    if (needsCircuitHdl(Object.keys(d.files || {}))) await loadCircuitHdl();   // (viewProblem, tryDrawing)
     if (d.project) {   // (a zip's: its view checked once it is open)
       // (a single device's top on its bench's part, #7191: the link's project read as it is)
       const problem = viewProblem((await import('/core/device-settings.js')).projectFromBench(d.project, d.files?.['bench.circ.json'] ?? null), d.files || {}, { view, top });
@@ -139,7 +139,7 @@ export async function openFromLink(opts, { prepare = null } = {}) {
     app.showOpenedPage();
     if (!d.project) {   // (a zip's: its drawings and HDL read now, for its view)
       d.files = Object.fromEntries(await Promise.all((filesState.fileTree || []).filter(p => TRY_DRAWING.test(p) || /\.(vhdl?|s?v)$/i.test(p)).map(async p => [p, await api.readFile(d.name, p)])));
-      if (needsTranslator(Object.keys(d.files))) await loadTranslator();
+      if (needsCircuitHdl(Object.keys(d.files))) await loadCircuitHdl();
       const problem = viewProblem(S.project, d.files, { view, top });
       if (problem) throw fail(problem);
     }

@@ -15,7 +15,7 @@ import * as P from './projects.js';
 import { toolError, readProject, STR, PROJECT, projectText, projectPath, elaborateView } from './mcp-util.js';
 import { exchangePath, writeExchange } from './mcp-transfer.js';
 import { isExerciseFile, exerciseProblems, visibleCopy, localize, isBench, isModule, newBenchExercise, newExercise, newProgramExercise, exerciseFileOf, withFileTexts } from '../core/grade-format.js';
-import { loadTranslator, needsTranslator } from '../core/translate-lazy.js';   // (#10009)
+import { loadCircuitHdl, needsCircuitHdl } from '../core/circuit-hdl-lazy.js';   // (#9987)
 import { noModule, entryLines, programProblems, projectProgram } from '../core/grade-program-format.js';
 import { NO_BENCH, benchProblems, devicesText, projectBench } from '../core/grade-bench-format.js';
 import { projectReference } from '../core/grade-author.js';
@@ -218,7 +218,7 @@ export const GRADE_TOOLS = [
         if (!isModule(ex)) throw toolError(noModule(ex));
         const sub = await readSubmission(P.projectDir(name));
         if (sub.error) throw toolError(sub.error);
-        if (needsTranslator([...sub.files.keys()])) await loadTranslator();
+        if (needsCircuitHdl([...sub.files.keys()])) await loadCircuitHdl();
         const { reference, problems } = projectReference(sub, dirOf(rel));
         if (problems.length) throw toolError(`no reference made: ${problems.join('\n')}`);
         await writeJson(name, rel, { ...ex, reference });

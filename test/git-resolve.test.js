@@ -12,6 +12,9 @@ import { normalizeFsm, generateFsm } from '../core/fsm.js';
 import { viewHdl } from '../core/view-hdl.js';
 import { simulate } from '../core/compile.js';
 import { randomVectors, runHdl, runModel } from './fsm-sim.js';
+import { loadCircuitHdl } from '../core/circuit-hdl-lazy.js';
+
+await loadCircuitHdl();   // (the circuits' HDL, #9987)
 
 const ROOT = path.join(import.meta.dirname, '..');
 const text = (...p) => fs.readFileSync(path.join(ROOT, ...p), 'utf8');

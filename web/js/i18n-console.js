@@ -121,6 +121,8 @@ export const CONSOLE_PT_PATTERNS = [
   [/^(\S+): its (\S+) not made: it has errors: (.+)$/, (m, p, l, why) => `${p}: o seu ${l} não gerado: tem erros: ${t(why)}`],
   [/^(\S+): its (\S+) not made$/, '$1: o seu $2 não gerado'],
   // (a circuit's Verilog, its translator not loaded, #10009: the project's opening, a command, the editor's banner)
+  [/^(?:(\S+): its HDL cannot be made: |(— ))?the circuits' HDL generator could not be loaded \(([\s\S]*)\): check the connection and reload the page$/,
+    (m, p, dash, why) => `${p ? `${p}: o seu HDL não pode ser gerado: ` : dash || ''}o gerador do HDL dos circuitos não pôde ser carregado (${why}): verifique a ligação e recarregue a página`],
   [/^(?:(\S+): its HDL cannot be made: |(— ))?the VHDL to Verilog translator could not be loaded \(([\s\S]*)\): check the connection and reload the page$/,
     (m, p, dash, why) => `${p ? `${p}: o seu HDL não pode ser gerado: ` : dash || ''}o tradutor de VHDL para Verilog não pôde ser carregado (${why}): verifique a ligação e recarregue a página`],
   // (a device changed for another board, #7604: core/device-change.js, its dialog's and the console's lines)

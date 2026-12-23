@@ -7,7 +7,7 @@
 // runs it in a worker with its limits, the interface on the student's own design. Isomorphic.
 import { VERDICTS, parseVectors, valueBits, limitsOf, testsOf, pointsOf, localize, isBench, isProgram, GRADE_CHECKS, NOT_GRADED } from './grade-format.js';
 import { prepareDesign, submissionStandards } from './grade-design.js';
-import { loadTranslator, needsTranslator } from './translate-lazy.js';   // (#10009)
+import { loadCircuitHdl, needsCircuitHdl } from './circuit-hdl-lazy.js';   // (#9987)
 import { runVectors, runTestbench, randomRows, referenceRows } from './grade-sim.js';
 import { CHECKS } from './labs-check.js';
 import { verifyEquivalence, provedBy, VERIFY_DEPTH } from './verify.js';
@@ -127,7 +127,7 @@ const filePaths = ({ files }) => [...(files instanceof Map ? files.keys() : Obje
 /** A submission made ready for its tests: its design compiled (prepareDesign), its program built, or its bench's devices (#7894). */
 export const prepareSubmission = async (ex, submission, { exerciseUnits, tools, yosys } = {}) => (isBench(ex)
   ? (await import('./grade-bench.js')).prepareBench(ex, submission, { tools, yosys }) : isProgram(ex)
-  ? (await import('./grade-program.js')).prepareProgram(ex, submission, { tools }) : (needsTranslator(filePaths(submission)) && await loadTranslator(), prepareDesign(ex, submission, { exerciseUnits })));
+  ? (await import('./grade-program.js')).prepareProgram(ex, submission, { tools }) : (needsCircuitHdl(filePaths(submission)) && await loadCircuitHdl(), prepareDesign(ex, submission, { exerciseUnits })));
 
 const resultOf = (test, r) => ({ id: test.id, title: localize(test.title) || test.id, kind: test.kind, visible: !!test.visible, max: pointsOf(test),
   points: r.verdict === 'AC' ? pointsOf(test) : 0, verdict: r.verdict, messages: r.messages || [], ...(r.detail && { detail: r.detail }), ...(r.used && { used: r.used }) });

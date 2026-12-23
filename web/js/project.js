@@ -9,7 +9,7 @@ import { loadBoardIo } from '/core/circuit-boards.js';
 import { OUTSIDE_SANDBOX, isTrusted, untrustedNotice } from '/core/trust.js';
 import { retiredToolchainNote } from '/core/family-profile.js';
 import { S, closeAllDocs, compileProject, renderFilesPage, showLeftPage, showOpenedPage, fixMissingTops,
-  restoreViewState, history } from './app.js';
+  restoreViewState, history, circuitsReady } from './app.js';
 import { appLog, commandError, commandInfo, log, logError, logWarning, renderDiagnostics, trustAction, uiLog } from './console.js';
 import { newerProject } from '/core/doc-format.js';
 import { setNewerProject, newerProjectOpen } from './newer-project.js';
@@ -38,7 +38,6 @@ import { designState } from './state-design.js';
 import { procState } from './state-proc.js';
 import { CONSTRAINTS_FILE } from '/core/flow-files.js';
 import { loadInterfaces } from '/packages/silinx-hdl/src/verilog/sv-interfaces-lazy.js';
-import { loadTranslator, needsTranslator } from '/core/translate-lazy.js';   // (#10009)
 
 // (the background download of the last project opened, cancelled when another opens: #4628)
 let cancelPrefetch = () => {};
@@ -307,7 +306,7 @@ async function reloadProjectNow(render = true, depth = 0, asIs = false) {
   for (const f of filesState.fileTree.filter(f => /\.sym\.json$/i.test(f))) { try { symbolFiles[f] = await api.readFile(pj.name, f); } catch { /* unreadable */ } }
   // (the RTL blackboxes of its C functions, as it opens, #1903)
   const hls = await readBlackboxes(pj.name);
-  if (needsTranslator(Object.keys(viewTexts))) await loadTranslator();
+  await circuitsReady(viewTexts);
   Object.assign(designState, { schOwners, hdlToSch, viewModule, viewTexts, symbolFiles });
   cState.hls = hls;
   compileProject();

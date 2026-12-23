@@ -18,7 +18,7 @@ const P = await import('../server/projects.js');
 let id = 0;
 const call = async (name, args) => (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result;
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.content[0].text); return { text: r.content[0].text, data: r.structuredContent }; };
-const cold = () => { delete globalThis[Symbol.for('silinx.translator')]; assert.equal(translatorLoaded(), false); };
+const cold = () => { delete globalThis[Symbol.for('silinx.translator')]; delete globalThis[Symbol.for('silinx.circuitHdl')]; assert.equal(translatorLoaded(), false); };
 
 // a Verilog project whose top is a circuit of the chip `type`, its HDL file not made
 async function project(name, type) {
