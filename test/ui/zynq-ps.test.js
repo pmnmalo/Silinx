@@ -191,6 +191,19 @@ uiTest('#4688 a System\'s Zynq node: its PS–PL register map in its board part\
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 });
 
+// (the fields are a board's with a processing system, by its description, not by its name)
+uiTest('#4692 a PYNQ-Z1\'s PS program, PS register map and PL function in its board part\'s Properties; none on the Basys 2', E, async (page) => {
+  const sys = JSON.parse(SYS);
+  Object.assign(sys.nodes[0], { id: 'pynq', board: 'pynq-z1', variant: undefined });
+  await openBench(page, 'PynqPs', { 'zynq.sys.json': JSON.stringify(sys, null, 2) });
+  const fields = async () => { const out = []; for (const k of ['ps', 'psMap', 'psFn']) out.push(await nodeField(page, k)); return out; };
+  await select(page, 'b2');
+  assert.deepEqual(await fields(), [null, null, null]);
+  await select(page, 'pynq');
+  assert.deepEqual(await fields(), [['PS program', ''], ['PS register map', ''], ['PL function', '']]);
+  assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
+});
+
 // (#9246: a Zynq device's program's function in the PL, its HLS source, in its Properties)
 uiTest('#9246 a Zynq device\'s PL function in its board part\'s Properties, saved; none on another board; Portuguese', E, async (page) => {
   await openBench(page, 'ZynqFn', { 'zybo/gcd.c': 'int gcd(int a) { return a; }\n', 'zybo/ps/main.c': 'int main(void) { return 0; }\n' });

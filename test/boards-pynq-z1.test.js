@@ -17,6 +17,7 @@ import { boardGenericValues } from '../core/board-generics.js';
 import { psOfBoard, psStarter, zynqBoardsSaid } from '../core/zynq-ps.js';
 import { psOpenocdScript } from '../core/zynq-ps-openocd.js';
 import { psLoadPlan } from '../core/zynq-ps-load.js';
+import { psFnProblems } from '../core/zynq-ps-map.js';
 import { psElf } from '../core/zynq-ps-compile.js';
 import { EXAMPLES, exampleUcf } from './examples-lib.mjs';
 import { writeElf32 } from './fixtures/arm-gcc-stub/elf.mjs';
@@ -65,6 +66,12 @@ test('#4692 its processing system the Arty Z7\'s; its OpenOCD script on the plai
   const layout = (o) => psOpenocdScript(p, o).tcl.split('\n').find((l) => l.startsWith('ftdi layout_init'));
   // (openFPGALoader's ft2232: ADBUS 0x08 out 0x0b, ACBUS 0x08 out 0x0b)
   assert.deepEqual([layout({ cable: 'ft2232' }), layout({ cable: 'digilent' }), layout()], ['ftdi layout_init 0x0808 0x0b0b', 'ftdi layout_init 0x00e8 0x60eb', 'ftdi layout_init 0x00e8 0x60eb']);
+});
+
+test('#4692 its program\'s function in the PL (#9246): the board\'s processing system known by its description', () => {
+  const n = { id: 'pynq', kind: 'fpga', module: 'm', board: 'pynq-z1', lang: 'vhdl', ps: 'pynq/ps/main.c', psFn: 'pynq/gcd.c' };
+  assert.deepEqual(psFnProblems(n, ['pynq/gcd.c']), []);
+  assert.deepEqual(psFnProblems({ ...n, board: 'basys2' }, ['pynq/gcd.c']).filter((l) => /processing system/.test(l)), ['pynq: the board basys2 has no processing system (its PL function pynq/gcd.c)']);
 });
 
 test('#4692 the Zynq boards said from their descriptions, in Portuguese too', async () => {
