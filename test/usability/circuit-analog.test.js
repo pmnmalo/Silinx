@@ -13,6 +13,7 @@
 import { before, after } from 'node:test';
 import { setupUi, uiTest, makeProject } from '../ui/harness.js';
 import { BenchSession } from './lib/bench-project.js';
+import { NOT_SIMULATED } from './lib/not-simulated.js';
 import { analogActions, rcTau } from './lib/analog-actions.js';
 import { SLOW } from './lib/mcu-actions.js';
 import { same } from './lib/project-session.js';
@@ -113,7 +114,8 @@ uiTest('usability: analog circuits: an RC drawn, its oscilloscope, its time cons
 
 // adc-pmod's Try it: the Basys2's lines (its design checked, then the bench's run), its potentiometer read
 const TRIED = ['Started : "Check Syntax".', 'Parsing VHDL file "fpga/adc_display.vhd" into library work', 'Elaborating top module <adc_display>: 16 signals, 9 processes.',
-  'Process "Check Syntax" completed successfully', 'Try it: adc_display on its board', 'Try it: bench: compiling…', 'Try it: bench: fpga: Clock clk: 50 MHz on the board · not emulated: ja, tx',
+  'Process "Check Syntax" completed successfully', 'Try it: adc_display on its board', 'Try it: bench: compiling…', NOT_SIMULATED.compiled('fpga'), NOT_SIMULATED.circuit('bench'),
+  'Try it: bench: fpga: Clock clk: 50 MHz on the board · not emulated: ja, tx',
   'Try it: bench: fpga, bench ready, 2 board(s).',
   'Try it: bench: fpga: the design is compiled (its netlist, by Yosys) and runs at up to the board\'s clock rate; registers without an initial value start at 0, as on the FPGA; the event-driven engine shows X values and the design\'s messages. Each display digit keeps the last pattern it showed between its refreshes, as your eye does on the real board.'];
 // (the code ⌊VIN × 4096 / VCC⌋, the wiper at 1 − pos of VCC: its + towards its end 3, GND; the LEDs its top 8 bits)

@@ -15,6 +15,7 @@ import path from 'node:path';
 import { setupUi, uiTest, makeProject } from '../ui/harness.js';
 import { boardArtOf, clickOnBoard } from '../ui/try-device.js';
 import { BenchSession } from './lib/bench-project.js';
+import { NOT_SIMULATED } from './lib/not-simulated.js';
 import { mcuActions, SLOW, PAUSED, blinkyLeds, blinkyLcd } from './lib/mcu-actions.js';
 import { same } from './lib/project-session.js';
 import { AVR_GCC } from '../../core/avr-gcc-pin.js';
@@ -46,14 +47,14 @@ const JSPI = (board, dev) => `Try it: bench: ${board} ${dev}: MicroPython on thi
 // opened's), its Build's own lines (between its Started and its end; `made`: the firmware it adds to the project's files)
 // and Try it's after its first three
 const FAMILIES = [
-  { id: 'arduino', made: 'uno/build/blinky.hex', device: 'uno', file: 'uno/blinky.ino', board: 'Arduino Uno', build: [
+  { id: 'arduino', omits: NOT_SIMULATED.avr, made: 'uno/build/blinky.hex', device: 'uno', file: 'uno/blinky.ino', board: 'Arduino Uno', build: [
     'uno: its sketch uno/blinky.ino (1 file(s) of uno/) for arduino-uno, by Silinx\'s avr-gcc 7.3.0 (Arduino\'s toolchain in WebAssembly, @silinx/avr-gcc 0.2.1).',
     'uno: its firmware uno/build/blinky.hex, 4378 bytes of the flash.',
     ...MEM('uno', 'ATmega328P', 'Arduino Uno', '4378 of 32256 bytes (14%)', '145 of 2048 bytes (7%), its static data (its global variables)')] },
   { id: 'pico', device: 'pico', file: 'pico/main.py', board: 'Raspberry Pi Pico', build: PY('pico', 'Raspberry Pi Pico', 'RP2040', '3251 of 1441792 bytes (0%), 1 file(s)', 270336) },
-  { id: 'esp32', device: 'esp32', file: 'esp32/main.py', board: 'ESP32 DevKitC', build: PY('esp32', 'ESP32 DevKitC', 'ESP32-WROOM-32', '3326 of 2097152 bytes (0%), 1 file(s)', 532480),
+  { id: 'esp32', omits: NOT_SIMULATED.esp32, device: 'esp32', file: 'esp32/main.py', board: 'ESP32 DevKitC', build: PY('esp32', 'ESP32 DevKitC', 'ESP32-WROOM-32', '3326 of 2097152 bytes (0%), 1 file(s)', 532480),
     tried: [JSPI('ESP32', 'esp32')] },
-  { id: 'microbit', device: 'microbit', file: null, board: 'BBC micro:bit v2', made: 'microbit/build/microbit.hex', build: [...PY('microbit', 'BBC micro:bit v2', 'nRF52833', '2052 of 20480 bytes (10%), 1 file(s)', 131072),
+  { id: 'microbit', omits: NOT_SIMULATED.microbit, device: 'microbit', file: null, board: 'BBC micro:bit v2', made: 'microbit/build/microbit.hex', build: [...PY('microbit', 'BBC micro:bit v2', 'nRF52833', '2052 of 20480 bytes (10%), 1 file(s)', 131072),
     'microbit: its .hex for the micro:bit\'s USB drive, microbit/build/microbit.hex: MicroPython v2.1.2 for the micro:bit v2 (MicroPython v1.18 on CODAL) and main.py in its file system (2176 of 20480 bytes).'],
     tried: [JSPI('BBC micro:bit v2', 'microbit')] },
   { id: 'nucleo', made: 'nucleo/build/nucleo.hex', device: 'nucleo', file: 'nucleo/main.c', board: 'Nucleo-F401RE', build: [
@@ -69,8 +70,9 @@ const FAMILIES = [
     'pic: its firmware pic/build/blinky.hex, 462 program word(s).',
     ...MEM('pic', 'PIC24FJ1024GB610', 'Explorer 16/32', '462 of 352256 program words (0%)', 'not known (32768 bytes): not reported by its build')] },
 ];
-// (Try it's lines: the device on its board, the bench compiled and ready: its devices, its boards; then the family's own)
-const TRIED = (f) => [`Try it: ${f.device} on its board`, 'Try it: bench: compiling…', f.shield === false ? `Try it: bench: ${f.device} ready, 1 board(s).` : `Try it: bench: ${f.device}, bench ready, 2 board(s).`, ...(f.tried ?? [])];
+// (Try it's lines: the device on its board, the bench compiled, what its engines do not simulate, #5499 (a family with no
+// `omits`: its engine's line not said, #10220), the bench ready: its devices, its boards; then the family's own)
+const TRIED = (f) => [`Try it: ${f.device} on its board`, 'Try it: bench: compiling…', ...(f.omits ? [f.omits(f.device)] : []), ...(f.shield === false ? [] : [NOT_SIMULATED.circuit('bench')]), f.shield === false ? `Try it: bench: ${f.device} ready, 1 board(s).` : `Try it: bench: ${f.device}, bench ready, 2 board(s).`, ...(f.tried ?? [])];
 
 for (const f of FAMILIES) {
   uiTest(`usability: processor boards: blinky-${f.id}: its program changed, Build, Try it, the shield's switches`, E, async (page) => {

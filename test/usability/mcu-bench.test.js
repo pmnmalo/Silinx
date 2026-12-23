@@ -14,6 +14,7 @@ import path from 'node:path';
 import { setupUi, uiTest } from '../ui/harness.js';
 import { pickSourceType } from '../ui/new-source-helpers.js';
 import { BenchSession } from './lib/bench-project.js';
+import { NOT_SIMULATED } from './lib/not-simulated.js';
 import { mcuActions, SLOW } from './lib/mcu-actions.js';
 import { same } from './lib/project-session.js';
 import { AVR_GCC } from '../../core/avr-gcc-pin.js';
@@ -135,7 +136,7 @@ uiTest('usability: processor boards: an Arduino\'s Add Bench, an LED and a butto
   });
   await s.act('Try it', {}, () => m.tryIt('uno'), {
     want: { active: 'circ:bench.circ.json' }, ignore: [SLOW],
-    lines: ['Try it: uno on its board', 'Try it: bench: compiling…', 'Try it: bench: uno, bench ready, 2 board(s).'],
+    lines: ['Try it: uno on its board', 'Try it: bench: compiling…', NOT_SIMULATED.avr('uno'), NOT_SIMULATED.circuit('bench'), 'Try it: bench: uno, bench ready, 2 board(s).'],
     expect: async () => same(await m.lit('D1'), false, 'the LED, the button let go'),
   });
   const until = async (want) => { for (const t0 = Date.now(); (await m.lit('D1')) !== want; await new Promise((r) => setTimeout(r, 100))) if (Date.now() - t0 > 10000) return; };

@@ -18,6 +18,7 @@ import { consoleCount } from './lib/project-actions.js';
 import { sameLines } from './lib/hier-kit.js';
 import { tr } from './lib/hdl-actions.js';
 import { tryOwnOnBench, boardArtOf, clickOnBoard, onBench } from '../ui/try-device.js';
+import { NOT_SIMULATED } from './lib/not-simulated.js';
 import { runRowItem } from '../ui/row-menu.js';
 
 const FILE = 'test/usability/tablet.test.js';
@@ -125,12 +126,12 @@ uiTest('usability: tablet: the traffic\'s state diagram by touch: opened from it
 // the stopwatch's opening lines: its Check Syntax, Try it's, the event-driven engine by default on a tablet (#8135)
 const parsed = ['debounce', 'to_decimal', 'sevenseg', 'stopwatch'].map((f) => `Parsing VHDL file "basys2/src/${f}.vhd" into library work`);
 const SW_CHECK = ['Started : "Check Syntax".', ...parsed, 'Elaborating top module <stopwatch>: 56 signals, 23 processes.', 'Process "Check Syntax" completed successfully'];
-const SW_READY = ['Try it: bench: compiling…', 'Try it: bench: basys2: Clock clk: 50 MHz on the board', 'Try it: bench: basys2 ready, 1 board(s).'];
+const SW_READY = ['Try it: bench: compiling…', NOT_SIMULATED.event('basys2'), 'Try it: bench: basys2: Clock clk: 50 MHz on the board', 'Try it: bench: basys2 ready, 1 board(s).'];
 const SW_EVENT = [...SW_CHECK, 'Try it: stopwatch on its board', ...SW_READY,
   'Try it: bench: basys2: the design is simulated from its HDL (behavioural RTL) at a reduced clock rate; registers without an initial value start at 0, as on the FPGA; each display digit keeps the last pattern it showed between its refreshes, as your eye does on the real board.',
   "Try it: bench: basys2: the event-driven engine by default on this device (a phone or tablet): choose Engine ▸ Compiled to run the design at the board's real speed."];
 // (the engine chosen in its side panel: the bench run again on it, its Check not again)
-const SW_COMPILED = ['Try it: bench: compiling…', 'Try it: bench: basys2 ready, 1 board(s).',   // (its clock said once, its first run, #8496)
+const SW_COMPILED = ['Try it: bench: compiling…', NOT_SIMULATED.compiled('basys2'), 'Try it: bench: basys2 ready, 1 board(s).',   // (its clock said once, its first run, #8496; what the engine does not simulate, #5499, the engine's)
   "Try it: bench: basys2: the design is compiled (its netlist, by Yosys) and runs at up to the board's clock rate; registers without an initial value start at 0, as on the FPGA; the event-driven engine shows X values and the design's messages. Each display digit keeps the last pattern it showed between its refreshes, as your eye does on the real board."];
 // (Pause's line, its time: "Try it: bench: paused at 1.234 s.", in Portuguese "… em pausa a …")
 const PAUSED = /: (paused at|em pausa a) [\d.]+ m?s\.$/;
@@ -159,7 +160,7 @@ uiTest('usability: tablet: the stopwatch on Try it by taps: Engine ▸ Compiled 
   // its FPGA's Engine ▸ Compiled, in its box in the Try it panel below the board (the old view's side panel behind its
   // ☰ Terminals): the bench run again on it
   await page.eval((b) => document.querySelector(`${b} .sysemu-engine`).scrollIntoView({ block: 'nearest' }), BAR);
-  const from = await consoleCount(page), [ready] = await tr(page, [SW_COMPILED[1]]);
+  const from = await consoleCount(page), [ready] = await tr(page, [SW_COMPILED[2]]);
   await page.fill(`${BAR} .sysemu-engine`, 'compiled');
   // (its time reset at once, its netlist compiled by Yosys later: its ready line waited for, which a slow runner writes
   // seconds after, #9179)
