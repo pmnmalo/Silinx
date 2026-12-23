@@ -20,7 +20,9 @@ import { markUntrusted } from '../core/trust.js';
 import { PROJECT_FILE } from '../core/fold-name.js';
 import { ANCESTOR_FILE, giveCopy, originOf, receivedCopy, snapshotText } from '../core/project-rev.js';
 import { readSnapshot, saveSnapshot } from './project-snapshots.js';
-import { hiddenName, readWithin } from './paths.js';
+import { hiddenName } from './paths.js';
+import { readProjectWhole } from './whole-read.js';
+import { textOfBytes } from '../core/file-bytes.js';
 import { exportCSources, exportIseSchematics, exportXise } from './xise.js';
 import { iseSvWarnings } from '../core/xise.js';
 import { ISE_ONLY_OUTPUT, describesFiles, projectFile, silinxJsonOf } from '../core/project-software.js';
@@ -44,35 +46,37 @@ export async function sourcesOf(P, name, project, warnings = null) {
   return out;
 }
 
-// a project file's contents (encoding: readFile's), the file opened checked to be the project's (#4744, #6931)
-const fileOf = (P, name, rel, encoding) => readWithin(P.projectDir(name), P.safeJoin(P.projectDir(name), rel), encoding);
-
 /** A project as a zip: { zip (bytes), file (its name), warnings } (the export's warnings: the schematics', the C's).
  *  copy (a Silinx zip given out: Export Project, the MCP's export_project, #4205): the copy's silinx.json names its
- *  origin, and the zip carries its ancestor (ANCESTOR_FILE), which the project keeps too (core/project-rev.js). */
+ *  origin, and the zip carries its ancestor (ANCESTOR_FILE), which the project keeps too (core/project-rev.js).
+ *  The project as it is at one moment (#9937): read again when its files change meanwhile, then refused, saying what
+ *  changed; a file that is there and cannot be read refused too, by its name. */
 export async function exportProjectZip(P, name, kind = 'xilinx', { copy = false } = {}) {
-  const project = await P.readProject(name);
-  const tree = await P.fileTree(name);
+  await P.readProject(name);   // (none there, or damaged: said)
+  const own = kind === 'silinx' ? /\.xise$/i : null;
+  const { text, first: project, tree, files } = await readProjectWhole(P, name, { first: () => P.readProject(name), skip: rel => (own ? own.test(rel) : rel === xiseName({ name })) });
+  const textAt = rel => files.get(rel).toString('utf8');
   if (kind === 'silinx') {
-    const entries = [{ path: 'silinx.json', data: await fs.readFile(path.join(P.projectDir(name), 'silinx.json')) }];
+    const entries = [{ path: 'silinx.json', data: text }];
     // (a bench's boards with no serial number: this computer's, never an export's, #8232)
-    for (const rel of tree) if (!/\.xise$/i.test(rel)) entries.push({ path: rel, data: /\.circ\.json$/i.test(rel) ? withoutSerials(rel, await fileOf(P, name, rel, 'utf8')) : await fileOf(P, name, rel) });
+    for (const [rel, data] of files) entries.push({ path: rel, data: /\.circ\.json$/i.test(rel) ? withoutSerials(rel, textAt(rel)) : data });
     if (copy) await asCopy(P, name, entries);
     return { zip: await createZip(entries, NODE_CODEC), file: `${name}-silinx.zip`, warnings: [] };
   }
   // (a SystemVerilog source: ISE reads none, said, #8034; the file kept and listed, as the user's)
   const unread = [...iseSvWarnings(project)];
-  const sources = await sourcesOf(P, name, project, unread);
+  // (one its description lists that is not among its files, in build/ or spelled in another case, read on its own)
+  const sources = await sourcesOf({ readFile: async (n, f) => (files.has(f) ? textOfBytes(files.get(f)) : P.readFile(n, f)) }, name, project, unread);
   // Silinx schematics go out as ISE schematics (.sch), listed in the .xise in place of their HDL
   const docs = {};
   for (const rel of tree.filter(f => /\.sch\.json$/i.test(f))) {
-    try { docs[rel] = JSON.parse(await fileOf(P, name, rel, 'utf8')); }
+    try { docs[rel] = JSON.parse(textAt(rel)); }
     catch (e) { unread.push(`${rel}: not read (${e instanceof SyntaxError ? 'not JSON' : whyNot(e)}): no ISE schematic made of it`); }
   }
   const sch = exportIseSchematics(project, docs, sources);
   // C sources go out as their HDL (#2320)
   const cSources = {};
-  for (const rel of tree.filter(isCSource)) cSources[rel] = await fileOf(P, name, rel, 'utf8');
+  for (const rel of tree.filter(isCSource)) cSources[rel] = textAt(rel);
   const c = exportCSources(project, cSources, sources);
   for (const f of c.files) sources[f.path] = f.text;
   const xml = exportXise(project, { sources, schematics: sch.schematics, extraFiles: [...sch.extraFiles, ...c.extraFiles], exists: p => tree.includes(p) });
@@ -84,7 +88,7 @@ export async function exportProjectZip(P, name, kind = 'xilinx', { copy = false 
   const added = new Set(generated.map(f => f.path));
   for (const rel of tree) {
     if (rel === xiseName(project) || added.has(rel) || SILINX_ONLY.test(rel) || isCSource(rel)) continue;
-    entries.push({ path: rel, data: forXst.has(rel) ? forXst.get(rel) : await fileOf(P, name, rel) });
+    entries.push({ path: rel, data: forXst.has(rel) ? forXst.get(rel) : files.get(rel) });
   }
   entries.unshift({ path: xiseName(project), data: xml }, ...generated.map(f => ({ path: f.path, data: f.text })));
   return { zip: await createZip(entries, NODE_CODEC), file: `${name}.zip`, warnings };

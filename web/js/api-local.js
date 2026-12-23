@@ -28,6 +28,7 @@ import { ownTexts, rewriteOf } from '../../core/text-tag.js';
 import { revisionedSaves } from '../../core/project-desc-merge.js';
 import { ANCESTOR_FILE, giveCopy, originOf, receivedCopy, snapshotText } from '../../core/project-rev.js';
 import { localSnapshots } from './snapshots-local.js';
+import { readStoreWhole } from './whole-local.js';
 import { runBrowserFlow, browserOpenStatus } from './open-flow-browser.js';
 import { localPsProgram } from './api-local-ps.js';
 import { localNodeImplement, localNodeReports } from './api-local-device.js';
@@ -676,13 +677,14 @@ export const api = {
   syncXise: async () => fail('not available in the standalone edition (use File > Export Project (.zip)…, Xilinx ISE)'),
   // (backup: Export Project (.zip)…'s, a Silinx project's a back-up of it, recorded: #4971)
   exportZip: async (name, kind = 'xilinx', { copy = false, backup = false } = {}) => {
-    const p = await store.load(name);
+    // (the project as it is at one moment, its files byte for byte, as the server's, #9937)
+    const p = await readStoreWhole(store, name, { exact: true }), dataOf = (path, text) => p.bytes.get(path) ?? text;
     if (kind === 'silinx') {   // the whole Silinx project as it is
       if (backup) recordProjectBackup(backupKey(store, name), 'export');
       // (a copy given out: its origin, its ancestor carried and kept, #4205)
       const c = copy ? await giveCopyLocal(name, p) : null;
       const entries = [{ path: 'silinx.json', data: JSON.stringify(c ? c.copy : p.json, null, 2) + '\n' },
-        ...Object.entries(p.files).filter(([k]) => !/\.xise$/i.test(k)).map(([path, data]) => ({ path, data: withoutSerials(path, data) })),   // (no serial number, #8232)
+        ...Object.entries(p.files).filter(([k]) => !/\.xise$/i.test(k)).map(([path, data]) => ({ path, data: /\.circ\.json$/i.test(path) ? withoutSerials(path, data) : dataOf(path, data) })),   // (no serial number, #8232)
         ...(c?.snapshot ? [{ path: ANCESTOR_FILE, data: snapshotText(c.snapshot) }] : [])];
       return { blob: new Blob([await createZip(entries, browserCodec())], { type: 'application/zip' }), filename: `${name}-silinx.zip`, warnings: [] };
     }
@@ -696,7 +698,7 @@ export const api = {
     // (XST does not parse VHDL-2008's process(all): the VHDL with its sensitivity lists written out, #6870)
     const { explicitSensitivity, hdlOf } = await import('../../core/xst-sensitivity.js');
     const forXst = explicitSensitivity(hdlOf(sources));
-    const xst = (path, data) => ({ path, data: forXst.has(path) ? forXst.get(path) : data });
+    const xst = (path, data) => ({ path, data: forXst.has(path) ? forXst.get(path) : /\.circ\.json$/i.test(path) || added.has(path) ? data : dataOf(path, data) });
     const generated = [...sch.files, ...c.files];
     const added = new Set(generated.map(f => f.path));
     // Xilinx ISE project: no Silinx-only files (silinx.json, ASM charts, Silinx schematics)

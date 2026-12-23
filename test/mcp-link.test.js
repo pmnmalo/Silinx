@@ -5,6 +5,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import fsp from 'node:fs/promises';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { scratchEnv } from './server-helpers.js';
@@ -243,4 +244,25 @@ test('#8533 regression: project_link refuses a schematic\'s symbol\'s entity (s_
   const r = await ok('link', { action: 'make', project: 'fdc', view: 'try', top: 's', base: 'http://localhost:3000/' });
   assert.match(r.data.link, /^http:\/\/localhost:3000\/#design=[A-Za-z0-9_-]+&top=s&view=try$/);
   assert.doesNotMatch(r.text, /WARNING/);
+});
+
+// #9937: `then` run once as the file `rel` of a project is about to be read (another program's change meanwhile)
+function onRead(t, rel, then) {
+  const open = fsp.open;
+  let done = false;
+  t.mock.method(fsp, 'open', (file, ...a) => { if (!done && String(file).endsWith(path.normalize(rel))) { done = true; then(); } return open.call(fsp, file, ...a); });
+}
+
+test('#9937 project_link: a file moved while the project is read is in the link, at its new place; one that cannot be read said', async t => {
+  await P.createProject({ name: 'moving' });
+  for (const f of ['aa/one', 'src/two', 'zz/three']) await P.writeFile('moving', `${f}.vhd`, `-- ${f}\n`);
+  const at = f => path.join(P.projectDir('moving'), f);
+  onRead(t, 'src/two.vhd', () => fs.renameSync(at('zz/three.vhd'), at('aa/three.vhd')));
+  const { data: { link } } = await ok('link', { action: 'make', project: 'moving' });
+  await ok('link', { action: 'open', link, name: 'moved' });
+  const all = await files('moved');
+  assert.deepEqual([all['aa/one.vhd'], all['aa/three.vhd'], all['src/two.vhd'], all['zz/three.vhd']], ['-- aa/one\n', '-- zz/three\n', '-- src/two\n', undefined]);
+  if (process.platform === 'win32' || process.getuid?.() === 0) return;   // (no file mode refuses this user)
+  fs.chmodSync(at('src/two.vhd'), 0);
+  try { await fails('link', { action: 'make', project: 'moving' }, 'src/two.vhd: could not be read (EACCES)'); } finally { fs.chmodSync(at('src/two.vhd'), 0o644); }
 });

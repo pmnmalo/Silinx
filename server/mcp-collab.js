@@ -19,6 +19,7 @@
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import * as P from './projects.js';
+import { readProjectWhole } from './whole-read.js';
 import { toolError, readProject, STR, PROJECT } from './mcp-util.js';
 import { projectDoc, publishProject, sharedPath, docProject, docFile, gatedDocFile, watchDoc, gateEdit } from '../core/collab-doc.js';
 import { isTrusted, markEditedByEditor } from '../core/trust.js';
@@ -28,7 +29,7 @@ import { relayConfig } from './toolchain.js';
 import { liveRelay } from './mcp-relay.js';
 import { SITE_URL } from '../core/design-link.js';
 import { writeFrom } from '../core/collab-write.js';
-import { convertedLine, sameEncoding } from '../core/file-bytes.js';
+import { convertedLine, sameEncoding, textOfBytes } from '../core/file-bytes.js';
 import { drawingFromDisk, overRead } from '../core/collab-disk.js';
 import { changedMeanwhile } from '../core/text-tag.js';
 import { liveDrawing, drawingText, sameDrawing, drawingModel, drawingPathsOf, pruneDrawing, revertDrawing, withView, viewFields, drawingKind } from '../core/collab-model.js';
@@ -96,15 +97,11 @@ async function tokenOf(origin) {
   return token;
 }
 
-// the project from the disk: { project (silinx.json, as the API gives it), files: { path: text } }
-async function readAll(name) {
-  const project = await P.readProject(name);
-  const files = {};
-  for (const rel of await P.fileTree(name)) {
-    if (!sharedPath(rel)) continue;
-    try { files[rel] = await P.readFile(name, rel); } catch { /* unreadable: left out */ }
-  }
-  return { project, files };
+// the project from the disk: { project (silinx.json, as the API gives it), files: { path: text } }, none of its files changed
+// meanwhile (#9937); one that cannot be read left out, said once among the share's warnings
+async function readAll(name, warnings) {
+  const r = await readProjectWhole(P, name, { first: () => P.readProject(name), skip: rel => !sharedPath(rel), unreadable: (rel, e) => refusalOnce(warnings, `${e.message}: not shared`) });
+  return { project: r.first, files: Object.fromEntries([...r.files].map(([rel, data]) => [rel, textOfBytes(data)])) };
 }
 
 // an editor's changes, at the owner's (#3182, core/collab-files.js applyEdits): a text file's, written to the disk; a
@@ -129,7 +126,7 @@ async function writeText(name, path, text, warn, { ifMatch = null } = {}) {
   await P.writeAtomic(file, data);   // (#3183: a reader never sees it half-written)
   if (converted) warn(convertedLine(path, converted));
 }
-function ownerWrites(name, doc, owner, warn, bases, late) {
+function ownerWrites(name, doc, owner, warn, bases, late, warnings) {
   const store = {
     read: async () => ({ json: await P.readProject(name), fileTree: await P.fileTree(name) }),
     write: (path, text, opts) => writeText(name, path, text, warn, opts),
@@ -149,7 +146,7 @@ function ownerWrites(name, doc, owner, warn, bases, late) {
     const texts = ev.changes.filter(c => c.kind === 'changed' && r.written.includes(c.path)).length;
     return !!(r.undone.length || r.gone || r.refused || r.project || r.removed.length || r.written.length > texts);
   };
-  const queue = editQueue(apply, async fresh => { try { const all = await readAll(name); if (fresh()) { publishProject(doc, { ...all, owner, bases }); late.synced(); } } catch { /* the next change */ } });
+  const queue = editQueue(apply, async fresh => { try { const all = await readAll(name, warnings); if (fresh()) { publishProject(doc, { ...all, owner, bases }); late.synced(); } } catch { /* the next change */ } });
   const offFiles = watchDoc(doc, ev => queue.push(ev));
   const drawn = drawingWrites(name, doc, warn, bases, queue, late);
   // (a change that came after its file was gone, in its new place, #9376)
@@ -287,7 +284,7 @@ export const COLLAB_TOOLS = [
       }
       await readProject(name);
       // (a module's links, Share Module…: one of the design's modules, #3631)
-      const all = await readAll(name);
+      const warnings = [], all = await readAll(name, warnings);
       const problem = top === undefined ? null : viewProblem(all.project, all.files, { top });
       if (problem) throw toolError(`top: ${problem}`);
       const on = l => (l && top !== undefined ? withTop(l, top) : l);
@@ -304,7 +301,6 @@ export const COLLAB_TOOLS = [
       const token = own ? own.key : key ? String(key) : await tokenOf(origin);
       let session;
       // (an editor's change the owner refused among them too, #3527; said once, refusalOnce)
-      const warnings = [];
       let writes = null;
       const late = editors ? lateEdits(doc, { bases, write: (path, kind) => writes?.write(path, kind), warn: text => warnings.push(text) }) : null;   // (#9376)
       const onEvent = ev => { if (ev.type === 'error' && ev.message) refusalOnce(warnings, ev.message); };
@@ -314,13 +310,13 @@ export const COLLAB_TOOLS = [
       // (what changes on disk, published again; the relay's end, the share's)
       const { createProjectWatcher } = await import('./project-watch.js');
       const watcher = createProjectWatcher({ dirOf: P.projectDir });
-      writes = session.editKey ? ownerWrites(name, doc, owner, w => warnings.push(w), bases, late) : null;
+      writes = session.editKey ? ownerWrites(name, doc, owner, w => warnings.push(w), bases, late, warnings) : null;
       // (its versions, its editors' requests of one, #5742: an answer's line among the warnings)
       const versions = ownerVersions(name, doc, line => warnings.push(line), { untrust: () => untrustShared(name) });
       const unsub = watcher.subscribe(name, async () => {
         versions.published();
         if (writes) { writes.queue.again(); return; }   // (after the editors' changes waiting, #4418)
-        try { publishProject(doc, { ...await readAll(name), owner, bases }); } catch { /* the next change */ }
+        try { publishProject(doc, { ...await readAll(name, warnings), owner, bases }); } catch { /* the next change */ }
       });
       const off = () => { unsub(); writes?.off(); versions.off(); watcher.close?.(); };
       const base = own ? SITE_URL : `${origin}/`, meetAt = own ? own.address : null;
@@ -330,8 +326,8 @@ export const COLLAB_TOOLS = [
       const mode = shareMode({ relay: origin, cloudflare: !!own });
       shares.set(name, { session, link, editLink, server: origin, mode, off, warnings });
       return {
-        text: `Sharing '${name}' live ${MODE_WORDS[mode]}${editLink ? '' : ', read only,'} as ${owner}${at}. Anyone with this link follows it (until share_project stop)${qr ? '; its QR code: qr, an SVG' : ''}:\n${on(link)}${editLink ? `\nAnyone with this one edits its text files and drawings too${qr ? ' (its QR code: editQr)' : ''}:\n${on(editLink)}` : ''}`,
-        data: { project: name, shared: true, link: on(link), ...withQr(on(link)), ...(editLink ? { editLink: on(editLink), ...withEditQr(on(editLink)) } : {}), ...(top !== undefined ? { top } : {}), mode, followers: [] },
+        text: `Sharing '${name}' live ${MODE_WORDS[mode]}${editLink ? '' : ', read only,'} as ${owner}${at}. Anyone with this link follows it (until share_project stop)${qr ? '; its QR code: qr, an SVG' : ''}:\n${on(link)}${editLink ? `\nAnyone with this one edits its text files and drawings too${qr ? ' (its QR code: editQr)' : ''}:\n${on(editLink)}` : ''}${warnings.map(w => `\nWARNING: ${w}`).join('')}`,
+        data: { project: name, shared: true, link: on(link), ...withQr(on(link)), ...(editLink ? { editLink: on(editLink), ...withEditQr(on(editLink)) } : {}), ...(top !== undefined ? { top } : {}), mode, followers: [], ...(warnings.length ? { warnings: [...warnings] } : {}) },
       };
     },
   },
