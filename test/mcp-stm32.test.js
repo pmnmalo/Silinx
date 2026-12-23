@@ -17,6 +17,8 @@ after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
 const { handle } = await import('../server/mcp.js');
 const P = await import('../server/projects.js');
+// (what check_drawing says the two boards' engine leaves out, #5499)
+const NOT_SIMULATED = 'nu, bp: not simulated: SPI1\'s and I2C1\'s slave modes, their CRC and PEC, SMBus, the other SPIs and I²Cs, DMA, the RTC, the watchdogs, the low-power modes\' clocks: each said (the peripherals\' registers read 0).';
 let id = 0;
 async function call(name, args = {}) {
   const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result;
@@ -105,7 +107,7 @@ test('#9039 edit_circuit gives an STM32 board its SPI1 as its Properties\' + SPI
     { op: 'interface', id: 'NU1', add: { kind: 'spi', hz: 1e6 } }, { op: 'interface', id: 'BP1', add: { kind: 'spi' } }] });
   assert.deepEqual(lines(e.text).filter(l => /SPI1/.test(l)), ['NU1 (node nu): nu.SPI1 added', 'BP1 (node bp): bp.SPI1 added']);
   const c = await call('check_drawing', { project: 'sp', file: 'bench.circ.json' });
-  assert.deepEqual(lines(c.text).filter(l => /SPI/.test(l)), ['  SPI1: SPI 1000000 Hz mode 0, SCK PA5, MOSI PA7, MISO PA6, SS PB6', '  SPI1: SPI 125000 Hz mode 0, SCK PA5, MOSI PA7, MISO PA6, SS PA4']);
+  assert.deepEqual(lines(c.text).filter(l => /SPI/.test(l)), ['  SPI1: SPI 1000000 Hz mode 0, SCK PA5, MOSI PA7, MISO PA6, SS PB6', '  SPI1: SPI 125000 Hz mode 0, SCK PA5, MOSI PA7, MISO PA6, SS PA4', NOT_SIMULATED]);
   const two = await call('edit_circuit', { project: 'sp', path: 'bench.circ.json', operations: [{ op: 'interface', id: 'NU1', add: { kind: 'spi' } }] });
   assert.deepEqual([two.isError, two.text], [true, 'edit_circuit: operation 0 (interface): nu: an interface named \'SPI1\' is there already (nothing written)']);
 });
@@ -117,7 +119,7 @@ test('#9039 edit_circuit gives an STM32 board its I2C1 as its Properties\' + I²
     { op: 'interface', id: 'NU1', add: { kind: 'i2c', hz: 400000 } }, { op: 'interface', id: 'BP1', add: { kind: 'i2c' } }] });
   assert.deepEqual(lines(e.text).filter(l => /I2C1/.test(l)), ['NU1 (node nu): nu.I2C1 added', 'BP1 (node bp): bp.I2C1 added']);
   const c = await call('check_drawing', { project: 'ic', file: 'bench.circ.json' });
-  assert.deepEqual(lines(c.text).filter(l => /I²C/.test(l)), ['  I2C1: I²C 400000 Hz, SCL PB8, SDA PB9', '  I2C1: I²C 100000 Hz, SCL PB6, SDA PB7']);
+  assert.deepEqual(lines(c.text).filter(l => /I²C/.test(l)), ['  I2C1: I²C 400000 Hz, SCL PB8, SDA PB9', '  I2C1: I²C 100000 Hz, SCL PB6, SDA PB7', NOT_SIMULATED]);
   const two = await call('edit_circuit', { project: 'ic', path: 'bench.circ.json', operations: [{ op: 'interface', id: 'BP1', add: { kind: 'i2c' } }] });
   assert.deepEqual([two.isError, two.text], [true, 'edit_circuit: operation 0 (interface): bp: an interface named \'I2C1\' is there already (nothing written)']);
   const bad = await call('edit_circuit', { project: 'ic', path: 'bench.circ.json', operations: [{ op: 'interface', id: 'BP1', add: { kind: 'i2c', name: 'I2C2' } }] });

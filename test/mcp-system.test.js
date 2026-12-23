@@ -38,6 +38,9 @@ const EMPTY = { format: 'silinx-circuit', version: 1, name: 'bench', lang: 'vhdl
 const writeBench = (m, circ = EMPTY) => fs.writeFileSync(path.join(P.projectDir('u'), BENCH_PATH),
   systemFileText(BENCH_PATH, { ...m, nodes: m.nodes.map(n => (n.kind === 'circuit' ? { ...n, circuit: BENCH_PATH } : n)) }, JSON.stringify(circ), { defOf: partDef }));
 
+// (what check_drawing says each device's engine leaves out, its data's `notSimulated`, #5499)
+const FPGA_OMITS = { ids: ['fpga'], omits: ['the gates\' and wires\' delays; clocks other than the main one'] };
+const UNO_OMITS = { ids: ['uno'], omits: ['SPI and TWI as a peripheral (master only); the rest of the board\'s bootloader (its registers, its stack, its uploads); the analog comparator; timer 2\'s own crystal'] };
 test('check_drawing on a System: a valid System, no warnings; an Arduino at 5 V, its warning; the module\'s ports and the firmware checked', async () => {
   await ok('new_project_from_example', { name: 'u', example: 'uart-fpga' });
   writeBench(system());
@@ -50,9 +53,11 @@ test('check_drawing on a System: a valid System, no warnings; an Arduino at 5 V,
     'node term: Serial terminal', '  serial: UART 9600 baud 8N1', 'node bench: the bench, circuit bench.circ.json', 'link console: UART term.serial ↔ fpga.uart',
     'console TX: term serial.tx → fpga rx (pin J3)', 'console TX: fpga tx (pin A3) → term serial.rx',   // (its wiring, #5216)
     'Signals at fpga (Digilent Basys2): rx at JA3 (J3), tx at JA2 (A3)',
+    'fpga: not simulated: the gates\' and wires\' delays; clocks other than the main one.',   // (its engine's notes, #5499)
     'Process "Check Bench" of bench.circ.json completed successfully.'].join('\n')]);
   const { wires: w0, ports: p0, plan: plan0, ...rest0 } = data0;
-  assert.deepEqual(rest0, { project: 'u', file: BENCH_PATH, ok: true, errors: [], warnings: [], signals: { F1: { J3: 'rx', A3: 'tx' } } });
+  assert.deepEqual(rest0, { project: 'u', file: BENCH_PATH, ok: true, errors: [], warnings: [], signals: { F1: { J3: 'rx', A3: 'tx' } },
+    notSimulated: [FPGA_OMITS] });
   // (its build plan, Build Plan's, #5489: its FPGA node not built yet)
   assert.deepEqual(plan0.lines, ['Build plan (the FPGA nodes first, then the microcontrollers):',
     '  fpga: not built (no build/nodes/fpga/build/uart.bit yet); built by the Silinx toolchain to build/nodes/fpga/build/uart.bit, programmed over JTAG']);
@@ -77,7 +82,7 @@ test('check_drawing on a System: a valid System, no warnings; an Arduino at 5 V,
   assert.match(untrusted.content, /the bench's names/, 'the names quoted: untrusted');
   assert.deepEqual(data, { project: 'u', file: BENCH_PATH, ok: true, errors: [], warnings: [
     { message: 'console: uno\'s D1, a 5 V output, drives fpga\'s rx (pin J3), a 3.3 V input of the FPGA (LVCMOS33): a level shifter or a divider on the real boards', item: 'console' },
-    { message: 'term joins nothing: no link reaches it', item: 'term' }] });
+    { message: 'term joins nothing: no link reaches it', item: 'term' }], notSimulated: [FPGA_OMITS, UNO_OMITS] });
   const desc = t => t.split('\n').filter(l => !/^(WARNING|ERROR|Process)/.test(l));
   assert.ok(r.text.includes('console TX: uno D1 → fpga rx (pin J3), 5 V → 3.3 V\n'), r.text);
   assert.equal(r.text, [...desc(r.text), ...data.warnings.map(w => `WARNING: ${w.message}`), 'Process "Check Bench" of bench.circ.json completed successfully with 2 warning(s).'].join('\n'));
