@@ -50,6 +50,8 @@ async function tryEdits(page) {
   return [before, await page.eval(() => window.Silinx.active.editor.getValue())];
 }
 
+const TRY = 'Try it: open the RTL schematic of the module at the cursor and try it, its inputs set by hand';   // (#9243)
+
 uiTest('#1176 the HDL generated from a schematic opens read-only: nothing typed reaches it, the bar links to the schematic, no editing commands; it follows an edit of the schematic', E, async (page) => {
   await makeProject(env, { name: 'GenRo', template: 'gates-fpga' });
   await page.openProject('GenRo');
@@ -59,9 +61,9 @@ uiTest('#1176 the HDL generated from a schematic opens read-only: nothing typed 
   assert.equal(await page.eval(() => window.Silinx.active.editor.readOnly()), true);
   assert.equal(await page.eval((d) => document.querySelector(`${d} .cm-content`).getAttribute('aria-readonly'), D), 'true');
 
-  // the bar: read-only, generated from the schematic; Find and Check Syntax, no Undo / Redo / Templates ▾
+  // the bar: read-only, generated from the schematic; Find, Try it (it changes nothing, #9243) and Check Syntax, no Undo / Redo / Templates ▾
   assert.equal(await banner(page), 'Read-only, generated from gates.sch.json');
-  assert.deepEqual(await barButtons(page), ['Find (Ctrl+F)', 'Check Syntax of this file', M]);
+  assert.deepEqual(await barButtons(page), ['Find (Ctrl+F)', TRY, 'Check Syntax of this file', M]);
   assert.equal(await hiddenShown(page), 0);
 
   // nothing typed reaches it, nor the file
@@ -91,6 +93,10 @@ uiTest('#1176 the HDL generated from a schematic opens read-only: nothing typed 
   assert.equal(await page.eval(() => window.Silinx.active.editor.getValue()), await readWs(env, 'GenRo', 'basys2/src/gates.vhd'));
   assert.equal(await page.eval(() => window.Silinx.active.editor.readOnly()), true);
   assert.equal(!!(await page.eval(() => window.Silinx.active.dirty)), false);
+
+  // its Try it (#9243): the RTL schematic of the generated HDL, tried
+  await page.click(`${D} .try-hdl-btn`);
+  await page.waitFor((d) => window.Silinx.active?.id === 'rtl:gates' && document.querySelector(`${d} .sch-editor`)?.classList.contains('sim-mode'), [D], { what: 'the generated module tried', timeout: 30000 });
   assert.doesNotMatch(await page.consoleText(), /WARNING|ERROR/);
 });
 
@@ -101,7 +107,7 @@ uiTest('#1176 a module written in HDL stays editable; converted to a schematic w
   await page.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/src/inv.vhd' && window.Silinx.active.editor, [], { what: 'the HDL editor' });
   assert.equal(await page.eval(() => window.Silinx.active.editor.readOnly()), false);
   assert.equal(await banner(page), null);
-  assert.deepEqual(await barButtons(page), ['Find (Ctrl+F)', 'Language Templates', 'Check Syntax of this file', M]);   // (no Undo / Redo of its own, #2514)
+  assert.deepEqual(await barButtons(page), ['Find (Ctrl+F)', 'Language Templates', TRY, 'Check Syntax of this file', M]);   // (no Undo / Redo of its own, #2514)
   assert.deepEqual(await editorMenu(page), ['Undo', 'Redo', 'Cut', 'Copy', 'Paste', 'Select All', 'Toggle Comment', 'Find…', 'Format DocumentShift+Alt+F', 'Rename Symbol…F2', 'Quick Fix…Ctrl+.',
     'Language Templates▸', 'Device Primitives▸', 'Instantiate module▸', 'Check Syntax']);
   // typed, then saved
@@ -118,7 +124,7 @@ uiTest('#1176 a module written in HDL stays editable; converted to a schematic w
   await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/inv.vhd'));
   await page.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/src/inv.vhd' && window.Silinx.active.editor.readOnly(), [], { what: 'the HDL editor read-only' });
   assert.equal(await banner(page), 'Read-only, generated from inv.sch.json');
-  assert.deepEqual(await barButtons(page), ['Find (Ctrl+F)', 'Check Syntax of this file', M]);
+  assert.deepEqual(await barButtons(page), ['Find (Ctrl+F)', TRY, 'Check Syntax of this file', M]);
   assert.equal(await page.eval(() => window.Silinx.active.editor.getValue()), await readWs(env, 'HdlRw', 'xc3s250e/src/inv.vhd'));
   const [was, now] = await tryEdits(page);
   assert.equal(now, was);
@@ -137,7 +143,7 @@ uiTest('#1176 Tasks interface: the HDL generated from a schematic is read-only t
     await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/src/gates.vhd' && window.Silinx.active.editor, [], { what: 'the HDL editor' });
     assert.equal(await page.eval(() => window.Silinx.active.editor.readOnly()), true);
     assert.equal(await banner(page), 'Read-only, generated from gates.sch.json');
-    assert.deepEqual(await barButtons(page), ['Find (Ctrl+F)', 'Check Syntax of this file', M]);
+    assert.deepEqual(await barButtons(page), ['Find (Ctrl+F)', TRY, 'Check Syntax of this file', M]);
     assert.equal(await hiddenShown(page), 0);
     const [was, now] = await tryEdits(page);
     assert.equal(now, was);
