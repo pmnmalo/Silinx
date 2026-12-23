@@ -22,7 +22,6 @@ const DIFFERENCES = {
   5: 'a damaged project opened: the browser\'s storage says it in words of its own, no file to correct in a text editor',
   7: 'a top that is no identifier: refused by the server alone',
   8: 'a project that is not there saved: the server\'s error is the file system\'s',
-  11: 'a folder that holds a hidden file renamed or deleted: refused by the server alone',
   12: 'a file that is not there deleted: a 404 of the server\'s, nothing said by the others',
   13: 'silinx.json as a file: read by the server alone; its refusals to rename and delete it in other words',
   14: 'a file of build/: in the project\'s files in the browser\'s storage; written but not read back in the folder once the project is opened again',
@@ -252,8 +251,8 @@ for (const [what, a, b] of [['silinx.json', 'silinx.json', 'r'], ['to silinx.jso
 row('rename: a file into a file', then(({ ops }) => ops.rename('p', 'src/a.vhd', 'notes.txt/a.vhd'), state), ['\'notes.txt\' is a file, not a folder', START]);
 row('rename: a file into itself', then(({ ops }) => ops.rename('p', 'src/a.vhd', 'src/a.vhd/b.vhd'), state), ['\'src/a.vhd\' is a file, not a folder', START]);
 row('rename: a folder into a file', then(({ ops }) => ops.rename('p', 'src', 'notes.txt/src'), state), ['\'notes.txt\' is a file, not a folder', START]);
-row('rename: a folder that holds a hidden file', then(async ({ ops, put }) => { await put('p/src/.keep', 'x'); return ops.rename('p', 'src', 'rtl'); }, (place) => kept(place, /keep/)),
-  differs(11, web(['\'src\': not renamed: the folder holds a hidden file or folder (\'src/.keep\')', ['p/src/.keep']], ['done', ['p/rtl/.keep']])));
+row('rename: a folder that holds a hidden file', then(async ({ ops, put }) => { await put('p/src/.keep', 'x'); return ops.rename('p', 'src', 'rtl'); }, (place) => kept(place, /keep|a\.vhd/)), ['\'src\': not renamed: the folder holds a hidden file or folder (\'src/.keep\')', ['p/src/.keep', 'p/src/a.vhd']]);
+row('rename: a folder that holds a Mac\'s .DS_Store alone', then(async ({ ops, put }) => { await put('p/src/.DS_Store', 'x'); return ops.rename('p', 'src', 'rtl'); }, (place) => kept(place, /a\.vhd/)), ['done', ['p/rtl/a.vhd']]);
 
 // ---- delete
 row('delete: a file, its entry with it', async (place) => { await place.ops.remove('p', 'src/a.vhd'); return state(place); }, with_([BENCH, 'notes.txt', 'src/sub/b.vhd'], [B]));
@@ -277,8 +276,10 @@ row('delete: a folder to the trash', then(({ ops }) => ops.remove('p', 'src', { 
 for (const [what, path] of [['folder', '.git'], ['file', '.git/config']]) row(`delete: a hidden ${what}, but in the browser's storage, where nothing else can`, then(async ({ ops, put }) => { await put('p/.git/config', 'x'); return ops.remove('p', path); }, (place) => kept(place, /git/)),
   differs(26, { server: [`'${path}': not deleted: hidden file or folder ('.git')`, ['p/.git/config']], browser: ['done', []], folder: [`'${path}': not deleted: hidden file or folder ('.git')`, ['p/.git/config']] }));
 row('rename: a hidden file', then(async ({ ops, put }) => { await put('p/.env', 'x'); return ops.rename('p', '.env', 'env.txt'); }, (place) => kept(place, /env/)), ['\'.env\': not renamed: hidden file or folder (\'.env\')', ['p/.env']]);
-row('delete: a folder that holds a hidden file', then(async ({ ops, put }) => { await put('p/src/.keep', 'x'); return ops.remove('p', 'src'); }, (place) => kept(place, /keep/)),
-  differs(11, web(['\'src\': not deleted: the folder holds a hidden file or folder (\'src/.keep\')', ['p/src/.keep']], ['done', []])));
+row('delete: a folder that holds a hidden file', then(async ({ ops, put }) => { await put('p/src/.keep', 'x'); return ops.remove('p', 'src'); }, (place) => kept(place, /keep|a\.vhd/)),
+  differs(26, { server: ['\'src\': not deleted: the folder holds a hidden file or folder (\'src/.keep\')', ['p/src/.keep', 'p/src/a.vhd']], browser: ['done', []], folder: ['\'src\': not deleted: the folder holds a hidden file or folder (\'src/.keep\')', ['p/src/.keep', 'p/src/a.vhd']] }));
+row('delete: a folder that holds a hidden folder, two down', then(async ({ ops, put }) => { await put('p/src/sub/.git/config', 'x'); return ops.remove('p', 'src', { trash: true }); }, (place) => kept(place, /config/)),
+  differs(26, { server: ['\'src\': not deleted: the folder holds a hidden file or folder (\'src/sub/.git\')', ['p/src/sub/.git/config']], browser: ['done', []], folder: ['\'src\': not deleted: the folder holds a hidden file or folder (\'src/sub/.git\')', ['p/src/sub/.git/config']] }));
 
 // ---- a project renamed, deleted
 const under = (dir, name) => [BENCH, 'notes.txt', 'silinx.json', 'src/a.vhd', 'src/sub/b.vhd'].map((f) => `${dir}${name}/${f}`);

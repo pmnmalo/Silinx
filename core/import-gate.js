@@ -78,6 +78,12 @@ const WINDOWS_DEVICE = /^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³]|conin\$|
 /** A hidden file's or folder's name (.git, .env), or what may be another name of one: a short (8.3) name, GIT~1 for
  *  .git on Windows, has a '~' and digits in its base name. */
 export const hiddenName = s => (s.startsWith('.') && s !== '.' && s !== '..') || /^[^.]*~\d/.test(s);
+/** The path of the first hidden file or folder that `path`, a file in the folder `folder`, is or is in, or null; a Mac's
+ *  .DS_Store (Finder's settings of the folder) apart. */
+export function hiddenPath(path, folder) {
+  const parts = path.split('/'), from = folder.split('/').length, i = parts.findIndex((s, k) => k >= from && hiddenName(s));
+  return i < 0 || (parts[i] === '.DS_Store' && i === parts.length - 1) ? null : parts.slice(0, i + 1).join('/');
+}
 /** Why the file or folder `path` of a project is not `verb` ('read', 'renamed'…), or null: a hidden one, or in a hidden
  *  folder, is no part of the project (#3036, #3354, #9761), said as it was asked for (`asked`). */
 export function hiddenRefusal(path, verb, asked = path) {

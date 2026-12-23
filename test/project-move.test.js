@@ -24,6 +24,7 @@ function place(more = {}, files = FILES) {
     project: () => structuredClone(PROJECT),
     kind: (p) => (files[p] !== undefined ? 'file' : isFolder(p) ? 'folder' : null),
     names: namesOfPaths(Object.keys(files)),
+    hiddenInside: () => null,
     there: (p) => files[p] !== undefined || isFolder(p), text: (p) => files[p] ?? null,
     move: async (from, to) => { steps.push(`move ${from} ${to}`); },
     remove: async (p, { trash }) => { steps.push(`remove ${p}`); return trash ? `.trash/${p}` : undefined; },
@@ -74,9 +75,9 @@ test('#9761 a name in another case is the file\'s own: its case renamed (#3536);
 });
 
 test('#9761 what a folder holds, checked by the place before it is moved or removed; a file renamed is not asked of', async () => {
-  const at = place({ inside: (p) => { throw new Error(`in ${p}`); } });
-  await assert.rejects(renameIn(at, 'src', 'rtl'), { message: 'in src' });
-  await assert.rejects(deleteIn(at, 'p', 'src'), { message: 'in src' });
+  const at = place({ hiddenInside: (p) => `${p}/.git` });
+  await assert.rejects(renameIn(at, 'src', 'rtl'), said(400, "'src': not renamed: the folder holds a hidden file or folder ('src/.git')"));
+  await assert.rejects(deleteIn(at, 'p', 'src', { asked: './src' }), said(400, "'./src': not deleted: the folder holds a hidden file or folder ('src/.git')"));
   assert.deepEqual(at.steps, []);
   await renameIn(at, 'c.vhd', 'd.vhd');
   assert.deepEqual(at.steps, ['move c.vhd d.vhd', 'save']);
