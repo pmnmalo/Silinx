@@ -15,7 +15,7 @@ export const ZYNQ_MOVE_PT_PATTERNS = [
   [/^([A-Za-z]\w*): (\w+) moved into the PL: its C in (\S+), for Silinx HLS; in (\S+), a driver of its registers at (0x[\dA-F]+)$/,
     '$1: $2 movida para a PL: o seu C em $3, para o Silinx HLS; em $4, um driver dos seus registos em $5'],
   [/^([A-Za-z]\w*): (\w+) moved back into the PS: its C in (\S+), as (\S+) had it; (\S+) sent to the trash$/, '$1: $2 movida de volta para o PS: o seu C em $3, como estava em $4; $5 enviado para o lixo'],
-  [/^the project has no bench \((\S+)\): no device whose program's function to move$/, 'o projeto não tem bancada ($1): nenhum dispositivo com um programa de que mover uma função'],
+  [/^the project has no bench \((\S+)\): no device with a PS program$/, 'o projeto não tem bancada ($1): nenhum dispositivo com um programa do PS'],
   [/^no device '(.+)' with a processing system on the bench \((.+)\)$/, "nenhum dispositivo '$1' com sistema de processamento na bancada ($2)"],
   [/^the bench has (\d+) devices with a processing system \((.+)\): name one$/, 'a bancada tem $1 dispositivos com sistema de processamento ($2): indique um'],
   [/^(\S+) is no C file of ([A-Za-z]\w*)'s PS program \((.+)\)$/, '$1 não é um ficheiro C do programa do PS de $2 ($3)'],

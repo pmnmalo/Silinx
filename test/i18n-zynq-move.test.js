@@ -47,7 +47,7 @@ test('#9246 each refusal of the move, in Portuguese, with its file and line', ()
 const SAID = [
   'zybo: gcd moved into the PL: its C in zybo/gcd.c, for Silinx HLS; in zybo/ps/main.c, a driver of its registers at 0x43C10000',
   'zybo: gcd moved back into the PS: its C in zybo/ps/main.c, as zybo/gcd.c had it; zybo/gcd.c sent to the trash',
-  'the project has no bench (bench.circ.json): no device whose program\'s function to move',
+  'the project has no bench (bench.circ.json): no device with a PS program',
   'the project has no device with a processing system (a Zynq board\'s: the Zybo Z7, the Arty Z7)',
   'no device \'b2\' with a processing system on the bench (zybo, arty)', 'the bench has 2 devices with a processing system (zybo, arty): name one',
   'zybo/a.vhd is no C file of zybo\'s PS program (zybo/ps/main.c)', 'zybo/ps/main.c: gcd is in the PL already', 'zybo/ps/main.c: gcd is in the PS: nothing to move back',
