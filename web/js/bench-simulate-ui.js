@@ -13,16 +13,20 @@ import { designState } from './state-design.js';
 import { filesState } from './state-files.js';
 import { api } from './api.js';
 import { relInNode } from '/core/bench-layout.js';
-import { runnableNodes, simulateSettingsOf, withSimulateSettings, runRefusal, runTimeRefusal } from '/core/bench-alone.js';
+import { runnableNodes } from '/core/bench-doc.js';
 import { isStimulusFile, newStimulus } from '/core/bench-stimulus-file.js';
 import { withShield } from '/core/processor-shield.js';
 import { benchRows } from './tasks-sim-rows.js';
 
+// (the Simulation Properties' module, loaded with a run or its dialog, not at start-up, #9988)
+const benchAlone = () => import('/core/bench-alone.js');
 
 // the System `file` simulated in a document of its own (web/js/bench-sim-open.js), for its time: the nodes `nodes`
 // (undefined: the Simulation Properties')
 async function simulate(file, nodes) {
   const view = await (await import('./bench-sim-open.js')).openSystemSimulation(file, { nodes, first: async () => (await import('./drawing-check.js')).drawingsBeforeFlow() });   // (its drawings' missing code made first, #7708)
+  // (after the view is open, never before it: a real board's serial port is asked for on the user's click, #9248)
+  const { simulateSettingsOf } = await benchAlone();
   const s = shownSystem();
   await view?.runFor(simulateSettingsOf(S.project, s?.system).ms * 1e9);
 }
@@ -80,6 +84,7 @@ export function systemSimulateProcesses() {
 /** Simulation Properties…: the nodes Simulate Bench runs, its run's time, its stimulus file (one of the project's, none,
  *  or a new one); saved in the project (silinx.json). */
 export async function simulationProperties() {
+  const { simulateSettingsOf, withSimulateSettings, runRefusal, runTimeRefusal } = await benchAlone();
   const s = shownSystem();
   if (!s?.system) return;
   const sys = s.system, cur = simulateSettingsOf(S.project, sys);

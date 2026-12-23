@@ -8,14 +8,11 @@ import { triggersRefusal, triggerOf } from './bench-trigger-list.js';
 import { partDef, partDefOf } from './circuit-parts.js';
 import { boardNodeId } from './bench-circuit.js';
 import { withCableLinks, withoutBareBenches } from './circuit-cables.js';
-import { isNodePart } from './bench-doc.js';
+import { isNodePart, RUN_KINDS, runnableNodes } from './bench-doc.js';
 import { DEVICE_CLASSES } from './device-classes.js';
 
-/** The kinds of node that are ticked to run; a terminal runs with the nodes it is linked to. */
-export const RUN_KINDS = ['fpga', 'mcu', 'circuit', 'design'];
-
-/** The nodes that can be ticked to run, in the document's order: their ids. */
-export const runnableNodes = sys => (sys?.nodes || []).filter(n => RUN_KINDS.includes(n.kind) && !n.bench).map(n => n.id);   // (a bench runs with its boards, #6328)
+// (moved: core/bench-doc.js, read by the page's tree at start-up, this module when a run or its properties need it, #9988)
+export { RUN_KINDS, runnableNodes };
 
 /** Why the nodes `ids` cannot run in `sys` (a name it has not, or none of them), or null. */
 export function runRefusal(sys, ids) {

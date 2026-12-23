@@ -119,6 +119,17 @@ test('#6389 Print\'s modules load on the first print, not at start-up', async ()
   }
 });
 
+test('#9988 a bench\'s run settings and its cables load with a run or its properties, not at start-up', async () => {
+  const r = await size;
+  for (const late of ['core/bench-alone.js', 'core/bench-trigger-list.js', 'core/circuit-cables.js']) assert.equal(why(r.graph, late), null, `${late} loads at start-up: ${why(r.graph, late)?.join(' → ')}`);
+  // (the Simulate task's tree does, and what it reads, which bench-alone.js still exports, the same)
+  assert.ok(why(r.graph, 'web/js/bench-simulate-ui.js'));
+  const [alone, doc] = await Promise.all([import('../core/bench-alone.js'), import('../core/bench-doc.js')]);
+  for (const k of ['RUN_KINDS', 'runnableNodes']) assert.equal(alone[k], doc[k], k);
+  // (loaded after the view is open: a real board's serial port is asked for on the user's click, #9248)
+  assert.match(fs.readFileSync(new URL('../web/js/bench-simulate-ui.js', import.meta.url), 'utf8'), /^async function simulate\(file, nodes\) \{\n  const view = await \(await import\('\.\/bench-sim-open\.js'\)\)\.openSystemSimulation\([^\n]*\n(?:  \/\/[^\n]*\n)*  const \{ simulateSettingsOf \} = await benchAlone\(\);\n/m);
+});
+
 test('#8992 the FPGA boards\' I/O points table loads after start-up, not with the boards', async () => {
   const r = await size;
   assert.equal(why(r.graph, 'core/board-io-table.js'), null, `core/board-io-table.js loads at start-up: ${why(r.graph, 'core/board-io-table.js')?.join(' → ')}`);
