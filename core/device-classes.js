@@ -22,6 +22,8 @@
 //   tool   a family's: the Silinx toolchain's back end that implements its parts, or some of them (core/tool-descriptors.js, by
 //          its id); none: the Silinx toolchain implements none of them
 //   subs   its sub-classes, by their ids
+//   chips  in an architecture's row: its chips whose programs are not all its others', by their ids (a board's `chip`), each
+//          with what it has of its own, the rest its architecture's. A device's kind (mcuKind) is such a chip's id, else its architecture
 // (the co-design devices a class of their own, not an FPGA with a field, the maintainer's, 2026-12-08: on the bench an FPGA
 // node, its fabric, with its processing system beside it, core/zynq-ps.js; the DE1-SoC's and the DE10-Nano's Cyclone V an
 // FPGA: Silinx offers nothing for its processor)
@@ -82,17 +84,30 @@ export const DEVICE_CLASSES = {
   codesign: { name: 'Co-design device', node: 'fpga', langs: ['vhdl', 'verilog'], ...FPGA, subs: { zynq: { tool: 'silinx-xc7' } } },
 };
 
-/** The class of the sub-class `sub` (a family's id, an architecture's): 'fpga', 'mcu', 'codesign', or null for none. */
-export const classOf = (sub) => Object.keys(DEVICE_CLASSES).find((c) => Object.hasOwn(DEVICE_CLASSES[c].subs, sub ?? '')) ?? null;
+/** The microcontrollers' kinds, by their ids: every architecture's row, and every chip's that has one of its own (its
+ *  architecture's with the chip's over it). */
+export const MCU_KINDS = Object.fromEntries(Object.entries(DEVICE_CLASSES.mcu.subs).flatMap(([arch, { chips = {}, ...row }]) =>
+  [[arch, row], ...Object.entries(chips).map(([chip, own]) => [chip, { ...row, ...own }])]));
+/** The kind of a microcontroller's board, by its architecture and its chip: the chip's id when it has a row of its own, else
+ *  the architecture. */
+export const mcuKind = (arch, chip) => (Object.hasOwn(DEVICE_CLASSES.mcu.subs, arch ?? '') && Object.hasOwn(DEVICE_CLASSES.mcu.subs[arch].chips ?? {}, chip ?? '') ? chip : arch);
+
+// the row of a sub-class or of a microcontroller's kind, or null
+const rowOf = (id) => (Object.hasOwn(MCU_KINDS, id ?? '') ? MCU_KINDS[id] : DEVICE_CLASSES[classOf(id)]?.subs[id] ?? null);
+
+/** The class of `sub` (a family's id, a microcontroller's kind: an architecture's id or a chip's): 'fpga', 'mcu',
+ *  'codesign', or null for none. */
+export const classOf = (sub) => (Object.hasOwn(MCU_KINDS, sub ?? '') ? 'mcu'
+  : Object.keys(DEVICE_CLASSES).find((c) => Object.hasOwn(DEVICE_CLASSES[c].subs, sub ?? '')) ?? null);
 
 /** The id of the Silinx toolchain's back end of the family `family` (core/tool-descriptors.js), or null. */
-export const familyTool = (family) => { const c = DEVICE_CLASSES[classOf(family)]; return c?.subs[family].tool ?? null; };
+export const familyTool = (family) => rowOf(family)?.tool ?? null;
 
-/** The base languages the boards of the architecture `arch` take, the first their default; undefined: no
- *  microcontroller's. */
-export const archLangs = (arch) => (classOf(arch) === 'mcu' ? DEVICE_CLASSES.mcu.subs[arch].langs : undefined);
-/** Whether the boards of the architecture `arch` run MicroPython. */
-export const runsPython = (arch) => !!archLangs(arch)?.includes('micropython');
+// (these four of a microcontroller's kind, mcuKind's: an architecture's id its own answer)
+/** The base languages the boards of the kind `kind` take, the first their default; undefined: no microcontroller's. */
+export const archLangs = (kind) => (classOf(kind) === 'mcu' ? rowOf(kind).langs : undefined);
+/** Whether the boards of the kind `kind` run MicroPython. */
+export const runsPython = (kind) => !!archLangs(kind)?.includes('micropython');
 
 /** The places of a project that hold sources and are no device, by their ids: the bench (its own modules), the Library (the
  *  devices' shared ones). A node that is one says so by a field of the place's name. */
@@ -123,10 +138,10 @@ export const BUILDS = {
   'microbit-hex': { said: 'made of its program and MicroPython\'s firmware' },
 };
 
-/** Whether a program in `lang` of the boards of the architecture `arch` is compiled into a firmware: not a MicroPython board's
+/** Whether a program in `lang` of the boards of the kind `kind` is compiled into a firmware: not a MicroPython board's
  *  (a Pico's in C, #9231). */
-export const compiles = (arch, lang) => classOf(arch) === 'mcu' && DEVICE_CLASSES.mcu.subs[arch].builds.some((b) => BUILDS[b].firmware)
-  && (!runsPython(arch) || lang === 'c');
+export const compiles = (kind, lang) => classOf(kind) === 'mcu' && rowOf(kind).builds.some((b) => BUILDS[b].firmware)
+  && (!runsPython(kind) || lang === 'c');
 
 /** What programs a device, by its id (a build plan's `programmer`): `said`, as the console says it;
  *  `tool`, what does it, as a failed step names it; `port`: it reaches its board by its serial port, not by its serial
@@ -143,5 +158,5 @@ export const PROGRAMMERS = {
   uf2: { said: 'by its .uf2, copied by hand to its RPI-RP2 drive', tool: 'its .uf2' },
 };
 
-/** The programmer of the boards of the architecture `arch`, its default; null: none. */
-export const archProgrammer = (arch) => (classOf(arch) === 'mcu' ? DEVICE_CLASSES.mcu.subs[arch].programmers[0] : null);
+/** The programmer of the boards of the kind `kind`, its default; null: none. */
+export const archProgrammer = (kind) => (classOf(kind) === 'mcu' ? rowOf(kind).programmers[0] : null);

@@ -10,7 +10,7 @@
 //   plan.nodes.map(planLine);   // the console's lines, one a node
 //
 // Isomorphic ES module, no DOM.
-import { mcuBoard, nodeArch } from './bench-doc.js';
+import { boardKind, mcuBoard, nodeArch } from './bench-doc.js';
 import { BUILDS, PROGRAMMERS, archProgrammer, runsPython } from './device-classes.js';
 import { relInNode, builtFirmwarePath, listedDrawings } from './bench-layout.js';
 import { firmwareRefusal, firmwareSources, nodeAssembly, nodeSketch } from './avr-compile.js';
@@ -190,7 +190,7 @@ function mcuEntry(n, { files, hashes, records, exists, sketch: compiler }) {
     if (!prog.error) return withState({ ...e, build: 'rp2040', image: prog.hex, programmer: 'uf2', sources: withDrawings(prog.sources, n, files) }, n, { hashes, records, exists });
     return { ...e, state: 'not buildable', reason: prog.error.replace(new RegExp(`^${n.id}: `), '') };
   }
-  const python = runsPython(b.arch);
+  const python = runsPython(boardKind(b));
   // (MicroPython on a board that does not run it, an Arduino's: said, #9619)
   if (n.lang === 'micropython' && !python) return { ...e, state: 'not buildable', reason: firmwareRefusal(n).replace(new RegExp(`^${n.id}: `), '') };
   if (python) {
@@ -210,7 +210,7 @@ function mcuEntry(n, { files, hashes, records, exists, sketch: compiler }) {
     // (an STM32 board's C, #6647: built by arm-none-eabi-gcc or the browser's clang; an MSP430 LaunchPad's C and assembly,
     // #6648: by TI's msp430-elf-gcc in WebAssembly, on the local server and in the browser alike; into <id>/build/<id>.hex
     // (#7787); else an .elf or a .hex made elsewhere)
-    const prog = GCC_PROGRAMS[b.build](n, files), programmer = archProgrammer(b.arch);
+    const prog = GCC_PROGRAMS[b.build](n, files), programmer = archProgrammer(boardKind(b));
     if (!prog.error) return withState({ ...e, build: b.build, image: prog.hex, programmer, sources: withDrawings(prog.sources, n, files) }, n, { hashes, records, exists });
     const fw = n.firmware;
     if (fw && exists.has(fw)) return { ...e, image: fw, programmer, state: 'given', reason: `its firmware ${fw}, no C to build` };
