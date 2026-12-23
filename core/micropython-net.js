@@ -60,10 +60,12 @@ class MQTTClient:
         self.server = server
         self.cb = None
         self._q = []
+        self._asks = (['authentication'] if user or password else []) + (['TLS'] if ssl else [])
     def set_callback(self, f):
         self.cb = f
     def connect(self, clean_session=True, timeout=None):
-        _send({'type': 'connect', 'client': self.client_id})
+        a = self._asks + ([] if clean_session else ['a session kept'])
+        _send(dict({'type': 'connect', 'client': self.client_id}, **({'asks': a} if a else {})))
         while True:
             m = _recv(1000)
             if m is None:
@@ -71,14 +73,16 @@ class MQTTClient:
             if m['type'] == 'connack':
                 return False
             self._q.append(m)
+    def set_last_will(self, topic, msg, retain=False, qos=0):
+        self._asks.append('a last will')
     def disconnect(self):
         _send({'type': 'disconnect'})
     def ping(self):
         pass
     def publish(self, topic, msg, retain=False, qos=0):
-        _send({'type': 'publish', 'topic': _s(topic), 'payload': _s(msg), 'retain': bool(retain)})
+        _send(dict({'type': 'publish', 'topic': _s(topic), 'payload': _s(msg), 'retain': bool(retain)}, **({'asks': ['QoS %d' % qos]} if qos else {})))
     def subscribe(self, topic, qos=0):
-        _send({'type': 'subscribe', 'topic': _s(topic)})
+        _send(dict({'type': 'subscribe', 'topic': _s(topic)}, **({'asks': ['QoS %d' % qos]} if qos else {})))
     def _deliver(self, m):
         if m and m['type'] == 'message' and self.cb:
             self.cb(m['topic'].encode(), str(m['payload']).encode())

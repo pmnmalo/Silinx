@@ -298,7 +298,9 @@ by its model); its supply and electrical notes (its supply pins, its logic famil
 VIH ≥ 2.0 V, VIL ≤ 0.8 V, VOH ≥ 2.7 V, VOL ≤ 0.5 V; 4000 VDD 3 V to 15 V, VIH ≥ 70 % and VIL ≤ 30 % of VDD; its typical
 delay, open-collector or three-state outputs, Schmitt-trigger inputs, how an input left open reads); a board's chip (its
 device and package, its FPGA family) with Show inside's wiring, each package pin to the board's I/O it drives or reads (a
-microcontroller board's, its fixed wiring); and its datasheets, where the part's data has them: a KiCad part's link, an
+microcontroller board's, its fixed wiring); a device's **Simulation** (#5499: what Silinx models of a board, a chip or an
+instrument, what it approximates and what it does not simulate, for each engine it can run on: an FPGA's compiled and
+event-driven ones, a Pico's MicroPython, CircuitPython and C); and its datasheets, where the part's data has them: a KiCad part's link, an
 FPGA family's document (Xilinx DS312…). No link is made up for a part whose data has none. A sequential IC (a flip-flop, a
 latch, a counter, a shift register, a register, a register file) shows its datasheet's **function table** instead
 (`core/ic-tables.js`): its inputs' levels (1, 0, X, ↑ and ↓ edges) and what its outputs do (a level, Q0 held, toggle, a
@@ -883,7 +885,7 @@ What the interface does, the MCP server does (CLAUDE.md, #2674):
 - `new_source` type `circuit` (a half breadboard and its supply, or the wizard's setup: `template` boards, io,
   seg7, counter, adder, gates, comparator, decoder, shift or flipflop (an unknown one, `empty` too, refused naming the
   valid ones, #4161), `template_params`: a chip, a display, a clock's frequency);
-- `part_info` (#8289): a part's datasheet, as Part Info shows it: by its type, or a part of a circuit of the project by its
+- `part_info` (#8289): a part's datasheet, as Part Info shows it (a device's simulation notes too, #5499): by its type, or a part of a circuit of the project by its
   label or id;
 - `circuit_parts`: the library, a part's pins, its logic and delay; one part's Part info too; with a project, its KiCad
   parts (as which IC, or drawn only; their file, source and licence) and the symbols that are no part, with why;

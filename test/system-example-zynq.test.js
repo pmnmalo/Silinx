@@ -15,6 +15,7 @@ import { withNodePins } from '../core/bench-constraints.js';
 import { nodeConstraints } from '../core/bench-fpga-project.js';
 import { psOfBoard, psStarter } from '../core/zynq-ps.js';
 import { exampleFiles, exampleSystem } from './example-system.mjs';
+import { benchLines } from './mcp-fidelity.js';
 
 const EX = path.join(ROOT, 'examples/uart-zynq');
 const BENCH = 'bench.circ.json';   // (its System its bench's, #6477)
@@ -48,7 +49,7 @@ test('#4687 uart-zynq made with the MCP server: checked (no warning), simulated 
   await ok('new_project_from_example', { name: 'uz', example: 'uart-zynq' });
   const c = await ok('check_drawing', { project: 'uz', file: BENCH });
   // (the bench a node, the link its cable)
-  assert.deepEqual(c.text.split('\n'), ['Bench uart_zynq: 2 devices, 1 cable',
+  assert.deepEqual(benchLines(c.text), ['Bench uart_zynq: 2 devices, 1 cable',
     'node zybo: FPGA, module leds on zybo-z7-20, in VHDL; its PS\'s program zybo/ps/main.c: the Cortex-A9 at 666.7 MHz, UART1 on MIO 48 (TX) and 49 (RX), FCLK0 50 MHz',
     '  PS_UART1: UART 115200 baud 8N1, its PS\'s UART1: TX MIO 48, RX MIO 49, the board\'s USB serial port',
     'node term: Serial terminal', '  serial: UART 115200 baud 8N1', 'node bench: the bench, circuit bench.circ.json', 'link serial: UART zybo.PS_UART1 ↔ term.serial',
@@ -73,7 +74,7 @@ test('#4687 MCP: edit_circuit adds a Zynq node\'s PS UART (ps), its cable to a t
   assert.deepEqual(e.text.split('\n'), ['F1 (node zybo): zybo.PS_UART1 added', 'c1: a cable from zybo.PS_UART1 to term.serial', 'Process "Check Circuit" of bench.circ.json completed successfully.']);
   const d = await ok('check_drawing', { project: 'ue', file: BENCH });
   assert.ok(d.text.split('\n').includes('  PS_UART1: UART 115200 baud 8N1, its PS\'s UART1: TX MIO 48, RX MIO 49, the board\'s USB serial port'), d.text);
-  assert.deepEqual(d.text.split('\n').slice(-4), ['link c1: UART zybo.PS_UART1 ↔ term.serial', 'No wires: no link joins two resolved interfaces.', SIG_ZYBO, 'Process "Check Bench" of bench.circ.json completed successfully.']);
+  assert.deepEqual(benchLines(d.text).slice(-4), ['link c1: UART zybo.PS_UART1 ↔ term.serial', 'No wires: no link joins two resolved interfaces.', SIG_ZYBO, 'Process "Check Bench" of bench.circ.json completed successfully.']);
   const bad = await call('edit_circuit', { project: 'ue', path: BENCH, operations: [{ op: 'interface', id: 'T1', add: { kind: 'uart', ps: true } }] });
   assert.deepEqual([bad.isError, bad.text], [true, 'edit_circuit: operation 0 (interface): term: a PS UART is a Zynq board\'s FPGA node\'s (the Zybo Z7, the Arty Z7, the PYNQ-Z1) (nothing written)']);
 });

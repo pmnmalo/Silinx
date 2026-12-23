@@ -28,6 +28,7 @@ import { AvrTwi } from './bench-sim-avr-twi.js';
 import { avrTimer } from './bench-sim-avr-timer.js';
 import { AvrSleep } from './bench-sim-avr-sleep.js';
 import { AvrWatchdog, BOOT_CYCLES, RESET_CYCLES, watchdogCycles } from './bench-sim-avr-watchdog.js';
+import { watchOmitted } from './bench-sim-avr-omits.js';
 import { mcuBoard } from './bench-doc.js';
 import { adcPins, analogPin, isAnalogPin, pinOfAnalog } from './bench-analog.js';
 import { ContractNode } from './bench-contract.js';
@@ -127,6 +128,7 @@ export class AvrNode {
     this.sleep = new AvrSleep(this, avrInstruction);
     // (its watchdog, #9393)
     this.watchdog = new AvrWatchdog(this, flags);
+    watchOmitted(this);   // (what it leaves out, said when used, #5499)
     // the USART: its TX a waveform on D1 (idle high while it is enabled), its RX D0 sampled
     this.tx = { level: 1, end: 0, bits: [] };   // the waveform to come: [{ t, value }]
     this.rx = { busy: false };
@@ -416,7 +418,7 @@ export class AvrNode {
 /** What the AVR's engine (avr8js) models and what it does not (the node contract's fidelity notes, #5499). */
 export const AVR_FIDELITY = [
   { kind: 'models', text: 'the ATmega328P at 16 MHz, instruction by instruction: its GPIO ports, timers 0, 1 and 2 (timer 1\'s input capture), sleep modes, watchdog (its interrupt, its reset), USART, SPI, TWI, ADC and EEPROM; on a board, MCUSR and the watchdog as its bootloader (Optiboot) leaves them, both 0' },
-  { kind: 'approximates', text: 'the USART\'s, SPI\'s and TWI\'s pins as their waveforms at the program\'s settings; the ADC\'s inputs at their circuit\'s voltages (#9268), else A0..A5 at 0 V or VCC, their pins\' levels, a Nano\'s A6 and A7 at 0 V; a USART, SPI or TWI byte begun before a deep sleep, whole on its pins' },
+  { kind: 'approximates', text: 'the USART\'s, SPI\'s and TWI\'s pins as their waveforms at the program\'s settings; the ADC\'s inputs at their circuit\'s voltages, else A0..A5 at 0 V or VCC, their pins\' levels, a Nano\'s A6 and A7 at 0 V; a USART, SPI or TWI byte begun before a deep sleep, whole on its pins' },
   { kind: 'omits', text: 'SPI and TWI as a peripheral (master only); the rest of the board\'s bootloader (its registers, its stack, its uploads); the analog comparator; timer 2\'s own crystal' },
 ];
 

@@ -15,7 +15,7 @@ import { Esp32Node } from './bench-sim-esp32.js';
 export const RP2350_FIDELITY = [
   { kind: 'models', text: 'a Raspberry Pi Pico 2 in MicroPython, behavioural: MicroPython\'s WebAssembly port runs the program with Silinx\'s machine (the RP2 port\'s Pin, UART, Timer, PWM, ADC, SPI, I2C) and time; each line of Python 1 µs, a sleep its time' },
   { kind: 'approximates', text: 'the timing of the program (a line\'s time, not the RP2350\'s), a UART\'s, a PWM\'s, SPI\'s and I²C\'s pins as their waveforms at the program\'s rates, a Timer\'s callback between two lines (its own lines untimed), an ADC\'s reading its pin\'s logic level (0 or full scale), its temperature sensor 27 °C' },
-  { kind: 'omits', text: 'interrupts (Pin.irq), the PIO state machines, analog voltages, SPI and I²C peripheral modes, the second core, the real firmware (no RP2350 emulator: its Cortex-M33 and Hazard3 cores not run)' },
+  { kind: 'omits', text: 'interrupts (Pin.irq), the PIO state machines, analog voltages, SPI and I²C peripheral modes, the second core, the real firmware (its Cortex-M33 and Hazard3 cores not run)' },
 ];
 
 /** A Pico 2 node: an ESP32's MicroPython node on the Pico 2's board (its pins, its port), its own fidelity notes. */

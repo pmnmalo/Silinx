@@ -3,7 +3,7 @@
 // part_info gives it, as Symbol Info is a symbol's (core/symdocs.js): what the part is, its package and its pins (each
 // pin's direction and function), its function (a gate IC's logic and its gate's truth table, computed from its gates),
 // its supply and electrical notes (its supply pins, its typical delay, its outputs, an open input, its family's levels),
-// a board's chip with Show inside's wiring (core/board-chip-wiring.js, core/board-chip-mcu.js) and the datasheets its data
+// a board's chip with Show inside's wiring (core/board-chip-wiring.js, core/board-chip-mcu.js), what the simulation of a device models and leaves out (#5499) and the datasheets its data
 // names (a KiCad part's link, an FPGA family's document). Built on the Properties' Part info (core/circuit-part-info.js).
 // Isomorphic module.
 import { partDef } from './circuit-parts.js';
@@ -13,6 +13,7 @@ import { mcuWiring } from './board-chip-mcu.js';
 import { BOARDS } from './boards.js';
 import { findFamily, familyOf } from './devices.js';
 import { IC_TABLES } from './ic-tables.js';
+import { FIDELITY_HEADS } from './bench-fidelity.js';
 
 // what kind of part it is, by its kind
 const KINDS = { ic: 'Integrated circuit', breadboard: 'Breadboard', supply: 'Power supply', input: 'Input', pull: 'Pull resistor', output: 'Output',
@@ -90,9 +91,10 @@ function boardChip(d) {
  * The datasheet of the part `type`, or null: { type, title, kind, about?, note?, chip?, family?, package?, pins: [{ n, name, role,
  * function? }], logic?, table? (gateTable's), functionTable? (a sequential IC's: { section?, cols, outs, rows, notes },
  * core/ic-tables.js), electrical: [lines], board? ({ device, package, family?, datasheet?, wiring:
- * [{ pin, to, dir, header? }] }), links: [{ text, url? }] }.
+ * [{ pin, to, dir, header? }] }), simulation? (`fidelity`: the engines that simulate it, core/bench-kinds.js partFidelity's:
+ * [{ name, notes: [{ kind, text }] }], #5499), links: [{ text, url? }] }.
  */
-export function partDatasheet(type) {
+export function partDatasheet(type, { fidelity = null } = {}) {
   const d = partDef(type), info = d && partInfo(type);
   if (!info) return null;
   const fn = pinFunctions(d);
@@ -118,6 +120,7 @@ export function partDatasheet(type) {
   out.electrical = el;
   const chip = d.kind === 'board' ? boardChip(d) : null;
   if (chip) out.board = chip;
+  if (fidelity?.length) out.simulation = fidelity;
   const links = [];
   if (info.kicad?.datasheet && /^https?:\/\//i.test(info.kicad.datasheet)) links.push({ text: `${info.kicad.value ?? info.title} datasheet`, url: info.kicad.datasheet });
   if (chip?.datasheet) links.push({ text: `${chip.family} datasheet ${chip.datasheet}` });
@@ -148,6 +151,10 @@ export function datasheetLines(s) {
   if (s.board) {
     lines.push('', `Its chip: ${s.board.device} ${s.board.package}${s.board.family ? ` (${s.board.family})` : ''}, its pins wired to the board (Show inside):`);
     lines.push(...pad([['Pin', 'To', 'Direction'], ...s.board.wiring.map((w) => [w.pin, w.to, w.dir])]));
+  }
+  if (s.simulation) {
+    lines.push('', 'Simulation (what Silinx models of it, and what it does not):');
+    for (const f of s.simulation) lines.push(...(f.name ? [`  ${f.name}:`] : []), ...f.notes.map((n) => `  ${f.name ? '  ' : ''}${FIDELITY_HEADS[n.kind]}: ${n.text}`));
   }
   if (s.links.length) lines.push('', 'Datasheets:', ...s.links.map((l) => `  ${l.text}${l.url ? `: ${l.url}` : ''}`));
   return lines;

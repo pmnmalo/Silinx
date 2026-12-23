@@ -62,7 +62,7 @@ export async function prepareZynqPs(ids) {
 }
 
 /** What the behavioural PS models and what it does not (the node contract's fidelity notes, #5499). */
-const PS_FIDELITY = [
+export const PS_FIDELITY = [
   { kind: 'models', text: 'a Zynq\'s processing system, behavioural: Silinx\'s C interpreter runs the program\'s bare-metal C, its memory-mapped registers the PS\'s model\'s (its UART, GPIO banks 0, 2 and 3, M_AXI_GP0\'s window), the PS as Silinx\'s ps7_init sets it up' },
   { kind: 'approximates', text: 'the program\'s timing: each step of the interpreter one clock of the Cortex-A9, not its instructions\' cycles; the UART\'s frames at the baud its registers make; a function in the PL cycle by cycle at FCLK0, the AXI transfers of its registers taking no time' },
   { kind: 'omits', text: 'the ARM instructions, the caches and the DDR, interrupts, the UART\'s receiver, the PS\'s other peripherals (an access to one stops the run, said)' },

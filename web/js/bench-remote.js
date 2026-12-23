@@ -45,7 +45,7 @@ export function startSystemRun(system, inputs, { emulate = false, stimulus = nul
       if (m.type === 'real') { boards?.write(m.node, m.bytes); return; }
       if (m.type === 'failed') { w.terminate(); resolve({ error: m.error }); return; }
       if (m.type === 'ready') {
-        ready = { nodes: m.nodes, wires: m.wires, terminals: m.terminals, boards: m.boards, engines: m.engines ?? {}, signals: m.signals ?? null,
+        ready = { nodes: m.nodes, wires: m.wires, terminals: m.terminals, boards: m.boards, engines: m.engines ?? {}, signals: m.signals ?? null, fidelity: m.fidelity ?? {},
           // (each state's report what is new since the last, merged into the run's, #6247)
           run: (until, { vga = false, budget = null } = {}) => ask({ type: 'run', until, vga, budget }).then((m) => { report = mergeReport(report, m.report); if (m.looks) ready.onLooks?.(m.looks, report.now); return { ...m, report }; }), waves: () => ask({ type: 'waves' }),
           send: (node, bytes) => w.postMessage({ type: 'send', node, bytes }), baud: (node, baud) => w.postMessage({ type: 'baud', node, baud }), set: (node, pin, value) => w.postMessage({ type: 'set', node, pin, value }),

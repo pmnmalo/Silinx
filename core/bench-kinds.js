@@ -15,35 +15,37 @@
 //               (avr8js; rp2040js and its firmware; an ESP32's MicroPython, `esp32` its back end forced; a Zynq PS's
 //               Worker)
 //   pull(node, pin)  optional: whether the node's pin is pulled up now (a circuit's pin it drives weak while so)
+//   fidelity    its engines' notes (#5499): [{ name (the engine's, when it has more than one), when(n) (whether the node n runs
+//               on it; the first with none, the usual one), notes }]; the same its node has once made
 //   saves       how its state is saved: 'replay' (its inputs replayed on a new engine), 'engine' (its engine's own), or
 //               a refusal's text (an engine in a Worker of its own)
 //
 // nodeKindOf(n) finds a document node's kind: an unknown kind or architecture is an error, never an idle terminal.
 // Isomorphic ES module, no DOM.
-import { mcuBoard, nodeArch, linkEnd } from './bench-doc.js';
+import { mcuBoard, nodeArch, linkEnd, partNodeKind } from './bench-doc.js';
 import { AdapterNode } from './bench-contract.js';
 import { fpgaAdc } from './bench-analog.js';
 import { chipRunner } from './circuit-live-model.js';
 import { CompiledNode, COMPILED_FIDELITY } from './bench-sim-compiled.js';
 import { EventNode, EVENT_FIDELITY } from './bench-sim-event.js';
 import { AvrNode, AVR_FIDELITY, loadAvr8js } from './bench-sim-avr.js';
-import { pic24Contract } from './bench-sim-pic24.js';
-import { stm32Contract } from './bench-sim-stm32.js';
-import { msp430Contract } from './bench-sim-msp430.js';
-import { rp2040Contract, replOf, loadRp2040 } from './bench-sim-rp2040.js';
-import { rp2040CContract } from './bench-sim-rp2040-c.js';
-import { Esp32Node, prepareEsp32 } from './bench-sim-esp32.js';
-import { Rp2350Node } from './bench-sim-rp2350.js';
-import { loadRp2350, rp2350Loaded, rp2350Contract } from './bench-sim-rp2350-emu.js';
-import { MicrobitNode } from './bench-sim-nrf52.js';
+import { pic24Contract, PIC24_FIDELITY } from './bench-sim-pic24.js';
+import { stm32Contract, STM32_FIDELITY } from './bench-sim-stm32.js';
+import { msp430Contract, MSP430_FIDELITY } from './bench-sim-msp430.js';
+import { rp2040Contract, replOf, loadRp2040, RP2040_FIDELITY, CIRCUITPYTHON_FIDELITY } from './bench-sim-rp2040.js';
+import { rp2040CContract, RP2040_C_FIDELITY } from './bench-sim-rp2040-c.js';
+import { Esp32Node, prepareEsp32, ESP32_FIDELITY } from './bench-sim-esp32.js';
+import { Rp2350Node, RP2350_FIDELITY } from './bench-sim-rp2350.js';
+import { loadRp2350, rp2350Loaded, rp2350Contract, RP2350_EMU_FIDELITY, RP2350_CP_FIDELITY } from './bench-sim-rp2350-emu.js';
+import { MicrobitNode, MICROBIT_FIDELITY } from './bench-sim-nrf52.js';
 import { RadioAir } from './microbit-radio.js';
-import { ZynqPsNode, prepareZynqPs } from './bench-sim-zynq.js';
+import { ZynqPsNode, prepareZynqPs, PS_FIDELITY } from './bench-sim-zynq.js';
 import { nodePs } from './zynq-ps-clocks.js';
 import { psNodeId } from './zynq-ps-map.js';
-import { BrokerNode } from './bench-mqtt.js';
+import { BrokerNode, BROKER_FIDELITY } from './bench-mqtt.js';
 import { TerminalNode, TERMINAL_FIDELITY } from './bench-sim-terminal.js';
 import { CircuitNode, CIRCUIT_FIDELITY } from './bench-sim-circuit.js';
-import { EXTERNAL_REFUSAL, RealTimeClock, externalContract } from './bench-realtime.js';
+import { EXTERNAL_REFUSAL, EXTERNAL_FIDELITY, RealTimeClock, externalContract } from './bench-realtime.js';
 
 // (why the Pico 2's firmware could not be read, its node behavioural then, #7038)
 let rp2350Unread = null;
@@ -70,6 +72,7 @@ const program = (n, ctx) => ctx.firmware?.[n.id];
 export const NODE_KIND_LIST = [
   {
     id: 'fpga', kind: 'fpga', saves: 'replay',
+    fidelity: [{ name: 'Compiled engine', notes: COMPILED_FIDELITY }, { name: 'Event-driven engine', when: n => n.engine === 'event', notes: EVENT_FIDELITY }],
     // (a Zynq's PS's program, in a Worker of its own, #4689)
     load: async nodes => { const ps = nodes.filter(n => n.ps && nodePs(n)).map(n => psNodeId(n.id)); if (ps.length) await prepareZynqPs(ps); },
     // (its module in Silinx's compiled engine, at its main clock's period)
@@ -84,6 +87,7 @@ export const NODE_KIND_LIST = [
   },
   {
     id: 'mcu:avr', kind: 'mcu', arch: 'avr', saves: 'replay',
+    fidelity: [{ notes: AVR_FIDELITY }],
     load: () => loadAvr8js(),
     // (a chip on its own has no bootloader, #9393)
     create: (n, ctx) => ({ node: new AdapterNode({ make: () => new AvrNode({ board: n.board, firmware: program(n, ctx), bootloader: !n.chip }), volts: vio(n), fidelity: AVR_FIDELITY }), terminal: null }),
@@ -92,12 +96,14 @@ export const NODE_KIND_LIST = [
   {
     // (silinx-pic24's behind the contract, #5484: its inputs replayed on a new engine)
     id: 'mcu:pic24', kind: 'mcu', arch: 'pic24', saves: 'replay',
+    fidelity: [{ notes: PIC24_FIDELITY }],
     create: (n, ctx) => ({ node: pic24Contract({ board: n.board, firmware: program(n, ctx) }), terminal: null }),
     pull: (node, pin) => !!node.engine?.pulled?.(pin),
   },
   {
     // (silinx-cortexm's STM32 behind the contract, #6647: its part and the board's external clock, its inputs replayed)
     id: 'mcu:stm32', kind: 'mcu', arch: 'stm32', saves: 'replay',
+    fidelity: [{ notes: STM32_FIDELITY }],
     create(n, ctx) {
       const b = mcuBoard(n.board);
       return { node: stm32Contract({ part: b.chip, hse: b.hse, firmware: program(n, ctx) }), terminal: null };
@@ -108,6 +114,7 @@ export const NODE_KIND_LIST = [
     // (silinx-msp430's MSP430G2553 or MSP430FR2433 behind the contract, #6648: its device and whether the board's
     // crystal reaches it, its inputs replayed)
     id: 'mcu:msp430', kind: 'mcu', arch: 'msp430', saves: 'replay',
+    fidelity: [{ notes: MSP430_FIDELITY }],
     create(n, ctx) {
       const b = mcuBoard(n.board);
       return { node: msp430Contract({ device: b.mcu, crystal: b.crystal, firmware: program(n, ctx) }), terminal: null };
@@ -118,6 +125,7 @@ export const NODE_KIND_LIST = [
     // (rp2040js on MicroPython or CircuitPython, its REPL a terminal of its own, `<id>.repl`, #5494, #5697; a Pico W's
     // MQTT, #5500; its C program its own firmware, no Python nor console, #9231)
     id: 'mcu:rp2040', kind: 'mcu', arch: 'rp2040', saves: 'replay', repl: true,
+    fidelity: [{ name: 'MicroPython', notes: RP2040_FIDELITY }, { name: 'CircuitPython', when: n => n.lang !== 'c' && n.runtime === 'circuitpython', notes: CIRCUITPYTHON_FIDELITY }, { name: 'C', when: n => n.lang === 'c', notes: RP2040_C_FIDELITY }],
     load: nodes => loadRp2040(nodes.filter(n => n.lang !== 'c').map(n => n.runtime || 'micropython')),
     create(n, ctx) {
       const network = !!mcuBoard(n.board)?.network && n.interfaces.some(f => f.kind === 'mqtt');
@@ -133,6 +141,7 @@ export const NODE_KIND_LIST = [
   {
     // (MicroPython in a Worker of its own, #5495: its console a terminal too; its MQTT, the Pico W's, #9038)
     id: 'mcu:esp32', kind: 'mcu', arch: 'esp32', saves: ESP32_REFUSAL, repl: true,
+    fidelity: [{ notes: ESP32_FIDELITY }],
     // (each made now, before the run, #5495: in a Worker, or on this thread with JSPI, #5658)
     load: (nodes, { esp32 = null } = {}) => prepareEsp32(nodes.map(n => n.id), { backend: esp32 }),
     create(n, ctx) {
@@ -147,6 +156,7 @@ export const NODE_KIND_LIST = [
     // MicroPython behavioural, on the ESP32's engine with the RP2 port's machine, #6644, said; on CircuitPython's firmware
     // too, as the Pico's, none behavioural)
     id: 'mcu:rp2350', kind: 'mcu', arch: 'rp2350', saves: 'replay', repl: true,
+    fidelity: [{ name: 'MicroPython', notes: RP2350_EMU_FIDELITY }, { name: 'CircuitPython', when: n => n.runtime === 'circuitpython', notes: RP2350_CP_FIDELITY }, { name: 'MicroPython, its firmware not read (behavioural)', when: n => !!n.behavioural, notes: RP2350_FIDELITY }],
     async load(nodes, { esp32 = null } = {}) {
       const cp = nodes.filter(n => n.runtime === 'circuitpython'), mp = nodes.filter(n => n.runtime !== 'circuitpython');
       if (cp.length) await loadRp2350(['circuitpython']);
@@ -176,6 +186,7 @@ export const NODE_KIND_LIST = [
   {
     // (a micro:bit v2, #6646: the ESP32's engine with the micro:bit's MicroPython modules; its console a terminal)
     id: 'mcu:nrf52', kind: 'mcu', arch: 'nrf52', saves: MICROBIT_REFUSAL, repl: true,
+    fidelity: [{ notes: MICROBIT_FIDELITY }],
     load: (nodes, { esp32 = null } = {}) => prepareEsp32(nodes.map(n => n.id), { backend: esp32 }),
     create(n, ctx) {
       // (the run's micro:bits share one air, their radio's, #6646's phase 3)
@@ -186,6 +197,7 @@ export const NODE_KIND_LIST = [
   },
   {
     id: 'circuit', kind: 'circuit', saves: 'replay',
+    fidelity: [{ notes: CIRCUIT_FIDELITY }],
     create(n, ctx) {
       const c = ctx.plan.circuits.find(x => x.id === n.id);
       // (its chips of the project's modules run, #7194: their HDL compiled, their drawings by their engines)
@@ -196,6 +208,7 @@ export const NODE_KIND_LIST = [
   {
     // (an MQTT broker, #5500: a pin pair for each client its links join; its traffic's view, a terminal's)
     id: 'broker', kind: 'broker', saves: 'replay',
+    fidelity: [{ notes: BROKER_FIDELITY }],
     create(n, ctx) {
       const clients = ctx.sys.links.filter(l => l.kind === 'mqtt').map(l => [linkEnd(l.a), linkEnd(l.b)]).filter(es => es.some(e => e?.node === n.id)).map(es => es.find(e => e?.node !== n.id)?.node).filter(Boolean);
       const node = new AdapterNode({ make: () => new BrokerNode({ clients }) });
@@ -204,6 +217,7 @@ export const NODE_KIND_LIST = [
   },
   {
     id: 'terminal', kind: 'terminal', saves: 'replay',
+    fidelity: [{ notes: TERMINAL_FIDELITY }],
     create(n) {
       const u = n.interfaces.find(f => f.kind === 'uart');
       const node = new AdapterNode({ make: () => new TerminalNode({ baud: u?.baud ?? 9600, frame: u?.frame ?? '8N1' }), fidelity: TERMINAL_FIDELITY });
@@ -214,6 +228,7 @@ export const NODE_KIND_LIST = [
   {
     // (a Zynq FPGA node's PS, its program in a Worker of its own, #4689: the plan's ps entry, its FPGA node `node`)
     id: 'zynq-ps', run: true, saves: PS_REFUSAL,
+    fidelity: [{ name: 'Its processing system (PS)', notes: PS_FIDELITY }],
     create(q, ctx) {
       const n = ctx.sys.nodes.find(x => x.id === q.node);
       // (its program's function in the PL, #9246: its hardware at FCLK0)
@@ -224,6 +239,7 @@ export const NODE_KIND_LIST = [
   {
     // (a processor board's USB serial port, #5885: the plan's usb entry)
     id: 'usb-terminal', run: true, saves: 'replay',
+    fidelity: [{ notes: TERMINAL_FIDELITY }],
     create(u) {
       const node = new AdapterNode({ make: () => new TerminalNode({ baud: u.baud, frame: u.frame }), fidelity: TERMINAL_FIDELITY });
       return { node, terminal: terminalView(node) };
@@ -232,6 +248,7 @@ export const NODE_KIND_LIST = [
   {
     // (a device set to real, #9248: its board on a serial port, core/bench-real.js; the run's one wall clock)
     id: 'real', run: true, saves: EXTERNAL_REFUSAL,
+    fidelity: [{ notes: EXTERNAL_FIDELITY }],
     create(n, ctx) {
       const channel = ctx.real?.[n.id], p = ctx.plan.real.find(x => x.id === n.id);
       if (!channel) throw new Error(`${n.id}: its real board is not connected`);
@@ -256,6 +273,30 @@ export function nodeKindOf(n) {
   const arch = nodeArch(n), k = docKinds.find(x => x.arch === arch);
   if (!k) throw new Error(`${n.id}: no simulation of the board '${n.board}'${arch ? ` (its architecture ${arch})` : ''}`);
   return k;
+}
+
+const engineNotes = (k, n) => (k.fidelity?.find(f => f.when?.(n)) ?? k.fidelity?.find(f => !f.when))?.notes ?? [];
+
+/** The notes of the engine each device of the System `sys` runs on, before a run (check_drawing's on the bench): { id:
+ *  notes }, a Zynq's PS with a program one of its own; a node of no kind left out. */
+export function systemFidelity(sys) {
+  const out = {};
+  for (const n of sys.nodes) {
+    try { out[n.id] = engineNotes(nodeKindOf(n), n); } catch { continue; }
+    if (n.ps && !n.real && nodePs(n)) out[psNodeId(n.id)] = engineNotes(nodeKind('zynq-ps'), n);
+  }
+  return out;
+}
+
+/** The engines that simulate the part of definition `d` (a board, a device's own chip, an instrument): [{ name (null: its
+ *  only one), notes }], a Zynq board's PS's too; [] for a part that is no device, or of no kind simulated. */
+export function partFidelity(d) {
+  const kind = partNodeKind({}, d);
+  if (!kind) return [];
+  const n = { id: 'n', kind, board: d.board ?? null };
+  let k;
+  try { k = nodeKindOf(n); } catch { return []; }
+  return [...(k.fidelity ?? []), ...(kind === 'fpga' && nodePs(n) ? nodeKind('zynq-ps').fidelity : [])].map(f => ({ name: f.name ?? null, notes: f.notes }));
 }
 
 /** The engines of the System `sys`'s nodes loaded or made here, each kind's `load` with its nodes, in the kinds' order

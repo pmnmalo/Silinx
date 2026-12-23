@@ -10,6 +10,7 @@ import { describeSystem } from '../core/bench-edit.js';
 import { analyzeSystem, systemCheckLines, wiringLines } from '../core/bench-check.js';
 import { ucfPort } from '../core/board-constraints.js';
 import { normalizeCircuit } from '../core/circuit.js';
+import { fidelityLines } from '../core/bench-fidelity.js';
 import { planLines } from '../core/bench-plan.js';
 import { boardLines, matchBoards } from '../core/bench-usb.js';
 import { constraintsTexts } from './bench-constraints.js';
@@ -92,17 +93,20 @@ export async function checkBench(name, file, { boards = false, inside = false } 
   }
   // (described with its benches' cables among its links, #6328: as it runs)
   const files = await P.fileTree(name), byPath = await projectCircuits(name, system, files);
-  const { withCableLinks } = await import('../core/circuit-cables.js');
+  const { withCableLinks, withoutBareBenches } = await import('../core/circuit-cables.js');
   const { partDef } = await import('../core/circuit-parts.js');
-  const ran = withCableLinks(system, Object.fromEntries(system.nodes.filter(n => n.circuit && byPath[n.circuit]).map(n => [n.id, byPath[n.circuit]])), { isBoard: t => isNodePart(partDef(t)) });   // (a Terminal's and a broker's parts too, #6477)
+  const circuits = Object.fromEntries(system.nodes.filter(n => n.circuit && byPath[n.circuit]).map(n => [n.id, byPath[n.circuit]])), isBoard = t => isNodePart(partDef(t));   // (a Terminal's and a broker's parts too, #6477)
+  const ran = withCableLinks(system, circuits, { isBoard });
   // (the design's signals at its boards' parts and its chips' pins, as its drawing shows them, #8070: before its check's lines)
   const { partSignals, signalLines } = await import('../core/bench-signals.js');
   const signals = byPath[file] ? partSignals(system, byPath[file]) : {};
   // (Show inside's, #8225: its boards' chips wired to their I/O by their constraints)
   const W = inside && byPath[file] ? await import('../core/board-chip-wiring.js') : null;
+  // (what its devices' engines do not simulate, #5499: as a run says it, a bench of boards and cables alone no device of it)
+  const omitted = fidelityLines((await import('../core/bench-kinds.js')).systemFidelity(withoutBareBenches(ran, circuits, { isBoard }).system));
   // (its wires: the editor's Wiring view, a line each, after the System described, #5216)
-  return { text: [...describeSystem(ran, { paths: new Set(files) }), ...wiringLines(wires), ...(byPath[file] ? signalLines(byPath[file], signals) : []), ...(W ? W.insideLines(byPath[file], signals, system) : []), ...lines].join('\n'),
-    data: { project: name, file, system, ok: !errors.length, errors, warnings, wires, ports, ...(byPath[file] ? { signals } : {}), ...(W ? { inside: W.insideData(byPath[file], signals, system) } : {}), plan: { ...plan, lines: planLines(plan) }, ...(usb ? { boards: usb } : {}) }, isError: false,
+  return { text: [...describeSystem(ran, { paths: new Set(files) }), ...wiringLines(wires), ...(byPath[file] ? signalLines(byPath[file], signals) : []), ...(W ? W.insideLines(byPath[file], signals, system) : []), ...omitted.map(l => l.text), ...lines].join('\n'),
+    data: { project: name, file, system, notSimulated: omitted.map(({ ids, omits }) => ({ ids, omits })), ok: !errors.length, errors, warnings, wires, ports, ...(byPath[file] ? { signals } : {}), ...(W ? { inside: W.insideData(byPath[file], signals, system) } : {}), plan: { ...plan, lines: planLines(plan) }, ...(usb ? { boards: usb } : {}) }, isError: false,
     untrusted: 'the bench\'s names and its problems, which quote them' };
 }
 

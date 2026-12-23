@@ -31,7 +31,11 @@ class Spi {
     this.rxWord = 0;
     this.busy = null;
     this.events = [];       // the word's SDI readings to come
-    mcu.register(base + CON1L, { reset: 0, mask: 0xbf7f, write: (v, old) => { if (!(v & SPIEN) && old & SPIEN) this.stop(); this.rest(); } });
+    mcu.register(base + CON1L, { reset: 0, mask: 0xbf7f, write: (v, old) => {
+      if (!(v & SPIEN) && old & SPIEN) this.stop();
+      if (v & SPIEN && !(v & MSTEN)) mcu.cpu.say('warning', `${this.name}: the slave mode (SPIxCON1L's MSTEN 0) is not emulated: it shifts nothing`, `${this.name}-slave`);
+      this.rest();
+    } });
     mcu.register(base + CON1H, { reset: 0 });
     mcu.register(base + CON2L, { reset: 0, mask: 0x001f });
     mcu.register(base + STATL, { reset: SPITBE | SPIRBE, mask: SPIROV, read: () => this.status() });

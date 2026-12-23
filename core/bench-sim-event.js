@@ -184,9 +184,9 @@ class EventBoard {
 
 /** What the event-driven simulator models and what it does not (the node contract's fidelity notes, #5499). */
 export const EVENT_FIDELITY = [
-  { kind: 'models', text: 'the design\'s signals with their unknown and high-impedance values, its delays, every clock' },
+  { kind: 'models', text: 'the design\'s signals with their unknown and high-impedance values, its delays, the clocks it makes of its main one' },
   { kind: 'approximates', text: 'the registers with no initial value start at 0, as on the FPGA' },
-  { kind: 'omits', text: 'the speed of the board: it is for short windows' },
+  { kind: 'omits', text: 'the board\'s clocks other than the main one; the speed of the board: it is for short windows' },
 ];
 
 /** An FPGA node of the event-driven simulator behind the node contract (core/bench-contract.js): `opts` EventNode's, its

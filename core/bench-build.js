@@ -57,6 +57,14 @@ export function fpgaClock(node, ports = [], { virtual = false } = {}) {
   return { port, period, hz: Math.round(1e12 / period) };
 }
 
+/** The other clocks of its board an FPGA node's module has inputs on (`main`: its main clock's port): their ports, which a
+ *  run does not drive (#5499). */
+export function undrivenClocks(node, ports = [], main = null) {
+  const r = node.board ? resolveBoard(node.board, { variant: node.variant }) : null;
+  const pins = new Set((r?.resources || []).filter(x => x.group === 'Clock' && x.dir === 'in').flatMap(x => x.pins.map(p => String(p).toUpperCase())));
+  return ports.filter(p => p.dir === 'in' && (p.width ?? 1) === 1 && p.name !== main && pins.has(String(node.pins?.[p.name] || '').toUpperCase())).map(p => p.name);
+}
+
 export { psNodeId } from './bench-kinds.js';   // (a Zynq FPGA node's PS, a node of the run of its own, #4689: its name)
 
 // a link's end: its node, its interface and the node's pins for it ({ tx, rx } a UART's; pins a GPIO's)

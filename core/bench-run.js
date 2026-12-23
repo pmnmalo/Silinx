@@ -5,7 +5,7 @@
 // (`firmware(path)`); said: each wire's decoded bytes, the terminals' text, the nodes' and the decoders' warnings.
 // Isomorphic ES module, no DOM.
 import { loadInterfaces } from '../packages/silinx-hdl/src/verilog/sv-interfaces-lazy.js';
-import { systemPlan, buildSystem, wireFrames } from './bench-build.js';
+import { systemPlan, buildSystem, wireFrames, undrivenClocks } from './bench-build.js';
 import { compiledNodeModel, recordedPins } from './bench-sim-compiled.js';
 import { compileNetlist } from './compiled-sim.js';
 import { eventDesign } from './bench-engines.js';
@@ -113,6 +113,10 @@ export async function systemInputs(sys, { ports = {}, netlist, firmware, regmap 
   }
   const fw = {}, designs = {}, notes = [];
   for (const f of plan.fpga) {
+    // (its board's other clocks its module has inputs on: not driven, said, #5499)
+    for (const p of undrivenClocks(sys.nodes.find(n => n.id === f.id), ports[f.module], f.clock?.port)) {
+      if (!plan.wires.some(w => w.to === `${f.id}.${p}`)) notes.push(`${f.id}: its clock ${p} is not simulated, it stays 0: a run drives one clock of the board${f.clock?.port ? `, ${f.clock.port}` : ''}`);
+    }
     // (its engine, #8051: the event-driven one chosen, or with `fallback` (Try it's) the compiled one's netlist not made; its timing
     // generics, `generics`, divided: core/bench-engines.js nodeTiming)
     const gen = generics[f.id] && Object.keys(generics[f.id]).length ? generics[f.id] : null;
@@ -213,13 +217,14 @@ export async function prepareSystem(sys, opts) {
   if (inputs.error) return inputs;
   try { await loadEngines(inputs.system); } catch (e) { return { error: e.message }; }
   const o = { record: !!opts?.record, clock: opts?.clock ?? null };
-  if (!inputs.plan.real.length) return systemFromInputs(inputs.system, inputs, o);
+  const said = run => (run.error ? run : Object.assign(run, { notes: inputs.notes }));   // (its inputs' warnings)
+  if (!inputs.plan.real.length) return said(systemFromInputs(inputs.system, inputs, o));
   // (its real boards' ports, #9248: opened last, the bench ready for what they send)
   let real;
   try { real = await openReal(inputs.plan.real, opts.real); } catch (e) { return { error: e.message }; }
   const run = systemFromInputs(inputs.system, inputs, { ...o, real });
   if (run.error) for (const c of Object.values(real)) c.close();
-  return run;
+  return said(run);
 }
 
 /** A terminal's caption: its id and its UART's baud and frame (`u`: its interface); an MQTT broker's; a Pico's REPL
