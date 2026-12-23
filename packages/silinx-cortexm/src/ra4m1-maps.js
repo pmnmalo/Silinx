@@ -1,0 +1,41 @@
+// silinx-cortexm - the RA4M1's map (#10124: the Arduino Uno R4's R7FA4M1AB): its pins, its blocks' addresses and module
+// stop bits, the events the ICU links to the NVIC, the SCIs' pins by their function's number (PmnPFS.PSEL).
+
+const range = (port, from, to) => Array.from({ length: to - from + 1 }, (_, i) => `P${port}${String(from + i).padStart(2, '0')}`);
+/** The part's I/O pins on the ports the board's package brings out. */
+export const RA4M1_PINS = [
+  ...range(0, 0, 4), ...range(0, 10, 15), ...range(1, 0, 13), ...range(2, 0, 1), ...range(2, 4, 6), ...range(2, 12, 15),
+  ...range(3, 0, 4), ...range(4, 0, 2), ...range(4, 7, 11), ...range(5, 0, 2), ...range(9, 14, 15),
+];
+
+/** The interrupts the ICU gives the NVIC: IELSR0 to IELSR31. */
+export const LINKS = 32;
+
+/** The events, by the number IELSRn.IELS selects. */
+export const EVENTS = { AGT0_INT: 30, AGT0_COMPARE_A: 31, AGT0_COMPARE_B: 32, AGT1_INT: 33, AGT1_COMPARE_A: 34, AGT1_COMPARE_B: 35 };
+[[0, 152], [1, 158], [2, 163], [9, 168]].forEach(([n, at]) => ['RXI', 'TXI', 'TEI', 'ERI'].forEach((e, k) => { EVENTS[`SCI${n}_${e}`] = at + k; }));
+
+/** A module's stop bit: { reg: 'MSTPCRB'…, bit } (1: stopped). */
+export const SCI = [0, 1, 2, 9].map((n) => ({ name: `SCI${n}`, base: 0x40070000 + 0x20 * n, stop: { reg: 'MSTPCRB', bit: 31 - n } }));
+export const AGT = [0, 1].map((n) => ({ name: `AGT${n}`, index: n, base: 0x40084000 + 0x100 * n, stop: { reg: 'MSTPCRD', bit: 3 - n } }));
+
+/** The blocks not modelled yet: name, base, size, their stop bit's register and bit when known. */
+export const OTHER = [
+  ['DMAC', 0x40005000, 0x200], ['DTC', 0x40005400, 0x20], ['ELC', 0x40041000, 0x100], ['RTC', 0x40044000, 0x100],
+  ['WDT', 0x40044200, 0x10], ['IWDT', 0x40044400, 0x10], ['CAC', 0x40044600, 0x10], ['CAN0', 0x40050000, 0x1000],
+  ['IIC0', 0x40053000, 0x100], ['IIC1', 0x40053100, 0x100], ['DOC', 0x40054100, 0x10], ['ADC0', 0x4005c000, 0x200],
+  ['DAC', 0x4005e000, 0x10], ['SPI0', 0x40072000, 0x100], ['SPI1', 0x40072100, 0x100], ['CRC', 0x40074000, 0x10],
+  ...[0, 1, 2, 3, 4, 5, 6, 7].map((n) => [`GPT${n}`, 0x40078000 + 0x100 * n, 0x100]),
+  ['KINT', 0x40080000, 0x10], ['CTSU', 0x40081000, 0x20], ['SLCDC', 0x40082000, 0x140], ['ACMPLP', 0x40085e00, 0x10],
+  ['OPAMP', 0x40086000, 0x20], ['USBFS', 0x40090000, 0x500], ['DAC8', 0x4009e000, 0x10],
+];
+
+// an SCI's pins: PSEL 4 (SCI0, SCI2, and SCI1's few) or 5 (SCI1, SCI9, and SCI2's few): pin -> { PSEL: [SCI, signal] }
+const PSEL = {};
+const f = (pin, n, sci, signal) => { (PSEL[pin] ??= {})[n] = [sci, signal]; };
+[['P411', 'TXD'], ['P410', 'RXD'], ['P205', 'TXD'], ['P206', 'RXD'], ['P104', 'RXD'], ['P101', 'TXD'], ['P100', 'RXD']].forEach(([p, s]) => f(p, 4, 'SCI0', s));
+[['P302', 'TXD'], ['P301', 'RXD'], ['P112', 'TXD']].forEach(([p, s]) => f(p, 4, 'SCI2', s));
+f('P102', 5, 'SCI2', 'TXD');
+[['P401', 'TXD'], ['P402', 'RXD'], ['P213', 'TXD'], ['P212', 'RXD'], ['P501', 'TXD'], ['P502', 'RXD']].forEach(([p, s]) => f(p, 5, 'SCI1', s));
+[['P409', 'TXD'], ['P408', 'RXD'], ['P109', 'TXD'], ['P110', 'RXD']].forEach(([p, s]) => f(p, 5, 'SCI9', s));
+export { PSEL };
