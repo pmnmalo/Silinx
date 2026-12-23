@@ -51,7 +51,7 @@ export function moduleToVhdl(mod, { modules = [], unit = 'ns' } = {}) {
   foldInitials(cx, mod);
   // the entity
   const defaults = genericDefaults((mod.params || []).filter(p => !p.local));
-  const generics = (mod.params || []).filter(p => !p.local).map(p => `${cx.name(p.name)} : ${typeText(cx, cx.type(p.name))} := ${p.default ? toType(exprH(cx, defaults.get(p.name)), cx.type(p.name)).c : '0'}`);
+  const generics = (mod.params || []).filter(p => !p.local).map(p => `${cx.name(p.name)} : ${typeText(cx, cx.type(p.name))} := ${p.default ? valueOfType(cx, defaults.get(p.name), cx.type(p.name)) : '0'}`);
   const ports = (mod.ports || []).map(p => `${cx.name(p.name)} : ${{ in: 'in', out: 'out', inout: 'inout' }[p.dir] || 'in'} ${typeText(cx, cx.type(p.name))}`);
   const name = cx.vname(mod.name);
   const entity = [`entity ${name} is`,
@@ -60,9 +60,9 @@ export function moduleToVhdl(mod, { modules = [], unit = 'ns' } = {}) {
   // the architecture: its declarations, then its statements
   for (const n of readOuts) { const T = cx.type(n); cx.names.set(n, { ...T, vhdl: T.internal, kind: 'signal' }); }
   const decls = [];
-  for (const p of (mod.params || []).filter(q => q.local)) decls.push(`constant ${cx.name(p.name)} : ${typeText(cx, cx.type(p.name))} := ${toType(exprH(cx, p.default), cx.type(p.name)).c};`);
+  for (const p of (mod.params || []).filter(q => q.local)) decls.push(`constant ${cx.name(p.name)} : ${typeText(cx, cx.type(p.name))} := ${valueOfType(cx, p.default, cx.type(p.name))};`);
   for (const d of mod.decls || []) {
-    if (d.kind === 'const') decls.push(`constant ${cx.name(d.name)} : ${typeText(cx, cx.type(d.name))} := ${toType(exprH(cx, d.value), cx.type(d.name)).c};`);
+    if (d.kind === 'const') decls.push(`constant ${cx.name(d.name)} : ${typeText(cx, cx.type(d.name))} := ${valueOfType(cx, d.value, cx.type(d.name))};`);
     else if (d.kind === 'signal' && cx.names.has(d.name) && !vars.has(d.name)) decls.push(signalDecl(cx, d.name, d.init));
     else if (d.kind === 'function') decls.push(...functionH(cx, d));
   }
@@ -151,6 +151,8 @@ function constType(cx, d) {
   if (d.value?.op === 'lit' && d.value.sized !== false) return { t: 'slv', w: d.value.bits.length, s: !!d.value.signed, range: { left: { op: 'int', value: String(d.value.bits.length - 1) }, right: { op: 'int', value: '0' } }, lsb: 0 };
   return paramType(cx, { default: d.value });
 }
+// a constant's or an initial value, at its declaration's width as an assignment's
+const valueOfType = (cx, e, T) => toType(exprH(cx, e, T.w ?? null), T).c;
 const constH = (cx, e) => toInt(exprH(cx, e)).c;
 function widthText(cx, range) {
   const l = intOf(range.left), r = intOf(range.right);
@@ -179,7 +181,7 @@ function typeText(cx, T, name) {
 function signalDecl(cx, n, init) {
   const T = cx.type(n);
   const v = cx.inits.get(n) ?? init;
-  return `signal ${cx.name(n)} : ${typeText(cx, T, cx.name(n))}${v && T.t !== 'array' ? ` := ${toType(exprH(cx, v), T).c}` : ''};`;
+  return `signal ${cx.name(n)} : ${typeText(cx, T, cx.name(n))}${v && T.t !== 'array' ? ` := ${valueOfType(cx, v, T)}` : ''};`;
 }
 
 // ------------------------------------------------------------------ analysis
@@ -429,7 +431,7 @@ function generateIfH(cx, g, vars) {
 // an always block: clocked (one edge), with an asynchronous reset (two), combinational, or a test bench's
 function processH(cx, p) {
   const vars = new Set(cx.pvars.get(p) || []);
-  const vdecls = [...vars].map(n => `variable ${cx.name(n)} : ${typeText(cx, cx.type(n))}${cx.inits.get(n) || initOf(cx, n) ? ` := ${toType(exprH(cx, cx.inits.get(n) || initOf(cx, n)), cx.type(n)).c}` : ''};`);
+  const vdecls = [...vars].map(n => `variable ${cx.name(n)} : ${typeText(cx, cx.type(n))}${cx.inits.get(n) || initOf(cx, n) ? ` := ${valueOfType(cx, cx.inits.get(n) || initOf(cx, n), cx.type(n))}` : ''};`);
   const proc = (sens, body) => [`process${sens ? ` (${sens})` : ''}`, ...indent(vdecls), 'begin', ...indent(body), 'end process;'];
   const edges = Array.isArray(p.sens) ? p.sens.filter(s => s.edge === 'pos' || s.edge === 'neg') : [];
   if (p.initial || !p.sens) {
@@ -473,7 +475,7 @@ function combH(cx, p, vars, vdecls) {
   const sens = readSet(cx, p.body, new Set([...vars, ...again])), own = [], last = [];
   for (const [n, T] of saved) {
     const init = cx.inits.get(n) || initOf(cx, n), name = uniqueName(cx, `${n}_v`);
-    own.push(`variable ${name} : ${T.t === 'array' ? `${T.vhdl}_t` : typeText(cx, T)}${init && T.t !== 'array' ? ` := ${toType(exprH(cx, init), T).c}` : ''};`);
+    own.push(`variable ${name} : ${T.t === 'array' ? `${T.vhdl}_t` : typeText(cx, T)}${init && T.t !== 'array' ? ` := ${valueOfType(cx, init, T)}` : ''};`);
     last.push(`${T.vhdl} <= ${name};`);
     cx.names.set(n, { ...T, vhdl: name, kind: 'var' });
   }
