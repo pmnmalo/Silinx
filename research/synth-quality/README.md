@@ -1339,6 +1339,45 @@ routings (main against the change): **−4.3 %** in geometric mean (femtorv32-qu
 the clock example −4.8 % at both efforts, vga +2.0 % at Normal and −1.3 % at High); every DRC 0 errors, 0 warnings, every
 `.bit` byte-identical to ISE's bitgen. The synthesis takes about 8 % longer on the corpus at Normal.
 
+### The MUXF5s on the way read through, on the netlist delivered (#652, 2026-12-23)
+
+spi-fpga-slave at Speed kept 3 levels on its enable where Fast had 2: the resynthesis read its cones through LUTs only, and
+Speed's mapping makes the slave's ready signal in a MUXF5, on the enable's way. With `muxf5` in the rule, an end with no
+other shallower form has its cone read through the MUXF5s too (a function of its two LUTs' outputs and its select).
+
+**In each candidate, as the other forms: dropped.** Speed chooses between its candidates by the estimate, so a better
+candidate can turn the choice: vtr-stereovision3's rejected one became 1.8 % faster by the estimate than the one chosen
+(7.27 → 7.14 ns, 131 → 105 LUTs, 5 → 6 levels) and routed **4.9 % slower** (7.96 → 8.35 ns, mean of ten seeds, 2 of 10
+faster). The step is therefore the last one, on the netlist delivered (`muxf5Result`), kept by `DEPTH_RULE`: that design is
+as before.
+
+69 designs (the 12 examples and 57 of the corpus) at Speed, Fast and Area: six change, the others' netlists are the same;
+no warning more or less. Open flow only (the app's nextpnr and Silinx's static timing, XC3S1200E, ten seeds, the mean
+period), at Speed; ISE's comparison is the weekly run's:
+
+| design | LUTs | slices | levels | estimate, ns | routed, ns | change | seeds faster |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| spi-fpga-slave | 21 → 22 | 15 → 14 | 3 | 5.18 → 4.70 | 5.13 → 4.47 | −12.9 % | 10 of 10 |
+| iwls05-sasc | 51 | 51 | 3 | 5.08 → 4.66 | 5.21 → 4.72 | −9.4 % | 10 of 10 |
+| itc99-b14 | 952 → 986 | 634 → 652 | 24 → 19 | 33.21 → 31.95 | 36.23 → 33.68 | −7.0 % | 9 of 10 |
+| iwls05-i2c | 203 | 123 | 5 | 6.47 → 6.36 | 6.62 → 6.28 | −5.2 % | 9 of 10 |
+| verilog-uart | 131 → 127 | 109 → 108 | 5 | 6.59 → 6.48 | 7.72 → 7.34 | −4.9 % | 8 of 10 |
+| itc99-b05 | 271 → 275 | 212 → 223 | 21 | 11.03 → 9.77 | 11.60 → 11.07 | −4.6 % | 9 of 10 |
+
+(The slices are the routed netlists'; the levels the whole design's: spi-fpga-slave's enable goes from 3 to 2, another end
+stays at 3.) itc99-b05 and itc99-b14 change at Fast too, by the same estimates; iwls05-sasc, iwls05-i2c and verilog-uart at Area,
+where Speed's netlist is the smaller. Not compared: the corpus's ten designs over `SPEED_RULE.maxLuts` (1500 LUTs), where
+the resynthesis does not run.
+
+A netlist resynthesized twice had a fault only the routing showed (itc99-b12): Yosys numbers the signals again between the
+two, and a new LUT, named by its signal's number, took the name of one still read, whose signal was left with no driver. The
+names taken are now left out.
+
+**At Fast, what is left.** iwls05-i2c (10.02 ns, 254 LUTs, 6 levels) is slow by its hand-written one-hot state machine: recoded
+as Speed recodes it, 6.40 ns, 220 LUTs, 4 levels; but looking for one costs every design at Fast at least a Yosys run more
+(3-4 → 4-6; iwls05-i2c 3 → 8), so it is not done. iwls05-usb-phy: neither that nor cones of 14 or 16 leaves helps, two of
+its three critical ends get shallower, the third (14 leaves) does not.
+
 ### A small design at Normal synthesized as at High too (#652, 2026-10-24)
 
 ISE's trce of today's main on the corpus's 53 designs of 1500 LUTs at most and the 7 examples (the routings of the app's
