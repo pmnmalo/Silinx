@@ -651,8 +651,10 @@ function exprV(cx, e, want = null) {
     case 'attr': return attrV(cx, e);
     case 'qualified': {
       // (signed'(0 => x): its bits signed, a 1-bit one -1 or 0, #5853)
-      const r = exprV(cx, e.expr, want);
-      const s = String(e.type).toLowerCase() === 'signed';
+      // (named choices of an unconstrained vector: their own range, not the target's, as the elaborator's ownVector, #9777)
+      const mark = String(e.type).toLowerCase(), s = mark === 'signed';
+      const own = /^(un)?signed$|^(std_u?logic|bit)_vector$/.test(mark) && e.expr.op === 'aggregate' && e.expr.items.every(i => i.choices && !i.choices.includes('others'));
+      const r = exprV(cx, e.expr, own ? null : want);
       return s && e.expr.op === 'aggregate' ? leaf({ c: `$signed(${r.c})`, p: ATOM, t: 'vec' }, r.w, true) : r.int ? r : readAs(r, s);
     }
     case 'field': return cannot('a record field', e);
@@ -740,14 +742,16 @@ function aggregateV(cx, e, want) {
   }
   if (e.items.every(i => !i.choices)) return { c: `{${e.items.map(i => exprV(cx, i.value).c).join(', ')}}`, p: ATOM, t: 'vec' };
   // named choices of single bits (and others, #5853): each bit's value, by its index, of the target's range or, with no
-  // others, of the choices' own (unsigned'(0 => ci), a std_logic made a 1-bit vector); its literals' runs one literal
+  // others, of the choices' own (unsigned'(0 => ci), a std_logic made a 1-bit vector), the greatest on the left as
+  // the elaborator's ownVector has it; its literals' runs one literal
   const idx = c => (c.range ? [intOf(c.range.left), intOf(c.range.right)] : [intOf(c), intOf(c)]);
   const named = e.items.flatMap(it => it.choices || []).filter(c => c !== 'others');
   if (named.some(c => idx(c).includes(null))) cannot('an aggregate with named choices that are not constant', e);
-  let lo, n;
+  let lo, n, rising = false;
   const w = widthOf(cx, want);
   if (w?.n != null && want.k === 'vec' && intOf(want.range.left) != null && intOf(want.range.right) != null) {
     lo = Math.min(intOf(want.range.left), intOf(want.range.right)); n = w.n;
+    rising = intOf(want.range.left) < intOf(want.range.right);
   } else if (!e.items.some(it => !it.choices || it.choices.includes('others'))) {
     const ends = named.flatMap(idx);
     lo = Math.min(...ends); n = Math.max(...ends) - lo + 1;
@@ -766,9 +770,9 @@ function aggregateV(cx, e, want) {
     }
   }
   if (bits.includes(null)) cannot('an aggregate that does not give every bit', e);
-  // from the left (the highest index): a literal per run of literal bits, the others' Verilog
+  // from the left (the highest index, a rising range's lowest, #9777): a literal per run of literal bits, the others' Verilog
   const parts = [];
-  for (const v of bits.reverse()) {
+  for (const v of rising ? bits : bits.reverse()) {
     if (v.lit && parts.length && parts[parts.length - 1].lit) parts[parts.length - 1].lit += v.lit;
     else parts.push(v.lit ? { lit: v.lit } : v);
   }
