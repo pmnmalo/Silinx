@@ -10,7 +10,7 @@ scripts/exact-place.mjs, which places, routes and times the result with nextpnr.
   python3 exact-place.py --crit placed.json      the model's critical path (ps) and HPWL, no solver needed
 
 Copyright 2026 Pedro Maló. AGPL-3.0-only."""
-import json, sys, re, collections, time
+import json, os, sys, re, collections, time
 if sys.argv[1] == '--crit':
     j = json.load(open(sys.argv[2])); OUT = None
 else:
@@ -218,7 +218,7 @@ def window(P, win, T):
     M.Minimize(1000 * Tc + sum(obj))
     for n in free:
         for t in win: M.AddHint(x[n, t], int(P[n] == t))
-    sv = cp_model.CpSolver(); sv.parameters.max_time_in_seconds = T; sv.parameters.num_workers = 8
+    sv = cp_model.CpSolver(); sv.parameters.max_time_in_seconds = T; sv.parameters.num_workers = int(os.environ.get('EXACT_PLACE_WORKERS', '8'))
     st = sv.Solve(M)
     if st not in (cp_model.OPTIMAL, cp_model.FEASIBLE): return None
     Q = dict(P)
