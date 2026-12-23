@@ -20,12 +20,10 @@
 //     { kind: 'several' } (the dependences together), those with `clock` when a slower clock alone would allow less; depth: whether
 //     the stages are proved the fewest too
 import { bindable } from './c-bind.js';
-import { nodeDelay } from './c-timing.js';
+import { nodeDelay, over } from './c-timing.js';
 
 // (the work past which nothing is said: rounds times what is gone over in each)
 const MAX_WORK = 3e6;
-// (a path as long as the period fits it, whatever its sum's rounding: a bound from below never cuts it, as core/c-ilp-chain.js)
-const EPS = 1e-9;
 const memOf = (key) => key.replace(/#1$/, '');
 
 /** The fewest cycles a state's operations can take: its longest path's, and its multiplications' over the blocks. */
@@ -36,7 +34,7 @@ export function leastCycles(g, roots, { budget, family, mults = null }) {
     let s = 0, t = 0;
     for (const a of node.args) { const sa = stage.get(a) ?? 0, ta = at.get(a) ?? 0; if (sa > s || (sa === s && ta > t)) { s = sa; t = ta; } }
     const d = nodeDelay(g, node, family);
-    if (d > 0 && t > 0 && t + d > budget + EPS) { s++; t = 0; }
+    if (d > 0 && t > 0 && over(t + d, budget)) { s++; t = 0; }
     stage.set(node.id, s);
     at.set(node.id, t + d);
     n = Math.max(n, s + 1);
@@ -109,7 +107,7 @@ function settle(p, body, ii, late) {
       }
       let s = 0, t = 0;
       for (const a of it.args) { const sa = of(a), ta = at.get(a) ?? 0; if (sa > s || (sa === s && ta > t)) { s = sa; t = ta; } }
-      if (it.d > 0 && t > 0 && t + it.d > budget + EPS) { s++; t = 0; }
+      if (it.d > 0 && t > 0 && over(t + it.d, budget)) { s++; t = 0; }
       stage.set(it.id, s);
       at.set(it.id, t + it.d);
       depth = Math.max(depth, s);
