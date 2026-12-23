@@ -59,6 +59,16 @@ test('#7038 its folder\'s other files as modules; its console typed to (its REPL
   assert.deepEqual(node.messages(), []);
 });
 
+test('#9829 regression: a soft reset at its REPL (Ctrl-D) runs its program again, its files there, as the Pico\'s', () => {
+  const node = rp2350Contract({ program: { name: 'pico2/main.py', data: 'import util\nprint(util.twice(21))\n' }, files: [{ name: 'util.py', data: 'def twice(x):\n    return 2 * x\n' }] });
+  node.run(150 * MS, []);
+  assert.equal(text(node), '42\r\n>>> ');
+  node.engine.send([4]);
+  node.run(500 * MS, []);
+  assert.equal(text(node), '42\r\n>>> \r\nMPY: soft reboot\r\n42\r\n>>> ');
+  assert.deepEqual(node.messages(), []);
+});
+
 const SYS = (py) => ({ format: 'silinx-system', version: 2, name: 's', nodes: [
   { id: 'pico2', kind: 'mcu', board: 'pico2', lang: 'micropython', firmware: 'pico2/main.py', interfaces: [{ name: 'UART0', kind: 'uart', baud: 9600, frame: '8N1' }] },
   { id: 'term', kind: 'terminal', interfaces: [{ name: 'serial', kind: 'uart', baud: 9600, frame: '8N1' }] }],

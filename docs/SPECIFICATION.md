@@ -433,7 +433,10 @@ A Raspberry Pi Pico (`board: 'pico'`, #5494, `core/bench-sim-rp2040.js`) is a mi
   its run's error says so ("the Raspberry Pi Pico's firmware has no address here").
 - **Its program** is a `.py` of its folder (its `firmware`), typed into MicroPython's raw REPL once its USB serial port is up;
   what it prints is its REPL's console, a terminal of its own (`<id>.repl`, in Simulate and Try it). A traceback is its
-  error. When the program ends, the friendly REPL (`>>>`) takes what is typed.
+  error. When the program ends, the friendly REPL (`>>>`) takes what is typed. A soft reset there (`machine.soft_reset()`; Ctrl-D,
+  which the bench's terminal, a line at a time, does not send) runs the program again (#9829; the Pico 2 too), as a board does its `main.py`: its folder's files are written as at its start (what the
+  program had written on them is lost), its console goes on after `MPY: soft reboot`, and what is typed or sent on its
+  network meanwhile waits for the program (typed) or is lost (the network's).
 - **Its folder's other files** (#6098, `core/micropython-files.js`: its `.py` modules, `lib/` too, and its `.txt`, `.json`,
   `.csv`, `.toml` data, not its drawings) are written on a file system before the program, at their places, as on the
   board once copied there (mpremote, Thonny): a LittleFS on a block device in its RAM (MicroPython's `vfs.VfsLfs2`), mounted

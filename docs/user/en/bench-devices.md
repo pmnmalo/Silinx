@@ -62,7 +62,7 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
     one stops with its name (`machine.RTC: not simulated in Silinx's behavioural ESP32`): the limit is Silinx's, not a
     mistake of the program.
   - A **Pico** runs MicroPython's own firmware, which the local server downloads once; what it prints is shown in a
-    terminal of its own, its REPL. A Pico in **CircuitPython** (its Properties' Firmware) runs the `code.py` of its
+    terminal of its own, its REPL (`import machine; machine.soft_reset()` typed there runs the program again). A Pico in **CircuitPython** (its Properties' Firmware) runs the `code.py` of its
     CIRCUITPY drive, with its folder's other files, as on the board; Program Node copies them to a real Pico's CIRCUITPY
     drive (the example **uart-fpga-pico**). A Pico in **C** (its Properties' Base language) runs its own firmware and has
     no terminal of its own: its `printf` goes out on UART0 (GP0, GP1) at 115200 baud, to the terminal or the device you cable there.

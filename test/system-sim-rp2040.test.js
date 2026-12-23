@@ -79,6 +79,28 @@ test('#5494 the node behind the contract: its pins at 3.3 V, its fidelity said; 
   assert.equal(bad.finished, 'error');
 });
 
+test('#9829 regression: Ctrl-D at its REPL (a soft reset) runs its program again, its files there; what was said before kept, _boot.py\'s error not shown', async () => {
+  const node = rp2040Contract({ program: { name: 'pico/main.py', data: 'from machine import Pin\nimport util\nled = Pin(25, Pin.OUT)\nled.value(1)\nprint("hello", util.twice(21))\n' }, files: [{ name: 'util.py', data: 'def twice(x):\n    return 2 * x\n' }] });
+  const text = () => String.fromCharCode(...node.engine.received.map(b => b.byte));
+  node.run(500e9);
+  assert.equal(text(), 'hello 42\r\n>>> ');
+  node.engine.send([...Buffer.from('led.value(0)\n')]);
+  node.run(600e9);
+  assert.equal(node.value('GP25'), 0);
+  const BEFORE = 'hello 42\r\n>>> led.value(0)\r\n>>> \r\nMPY: soft reboot\r\n';
+  node.engine.send([4]);
+  node.run(1100e9);
+  assert.equal(text(), `${BEFORE}hello 42\r\n>>> `);
+  assert.equal(node.value('GP25'), 1, 'its LED lit again');
+  // (its REPL goes on; a second reset the same, by machine.soft_reset(), as the bench's terminal can type it)
+  node.engine.send([...Buffer.from('print(1 + 1)\n')]);
+  node.run(1200e9);
+  node.engine.send([...Buffer.from('import machine; machine.soft_reset()\n')]);
+  node.run(1700e9);
+  assert.equal(text(), `${BEFORE}hello 42\r\n>>> print(1 + 1)\r\n2\r\n>>> import machine; machine.soft_reset()\r\nMPY: soft reboot\r\nhello 42\r\n>>> `);
+  assert.deepEqual(node.messages(), []);
+});
+
 test('#5494 a Pico and a terminal by UART: the program\'s bytes on the terminal, the terminal\'s typed to the program, its REPL its console', async () => {
   const { rep } = await run(ECHO, 600, 'ab');
   assert.deepEqual(rep.terminals, { 'pico.repl': 'sent 42\r\ngot b\'a\'\r\ngot b\'b\'\r\n', term: 'Hi\nAB' });

@@ -98,6 +98,8 @@ class Rp2350EmuNode {
     // its USB serial port: MicroPython's REPL, or CircuitPython's console from "code.py output:" on (`received`: what it
     // said, as a terminal's)
     this.received = [];
+    this.base = 0;      // (its console of now's beginning, after a soft reset, and what is typed while it restarts, #9829)
+    this.held = [];
     this.stage = 'boot';   // boot → setup (its files) → run (the program typed into its raw REPL) → banner → repl
     this.said = '';
     if (cp) {
@@ -148,7 +150,7 @@ class Rp2350EmuNode {
   setPin(name, value) {
     // (a message from its network link: typed to the program as a frame, #5500)
     if (name === 'net_rx' && this.network) {
-      if (value && typeof value === 'object' && value !== this.netIn) this.type(frameText(value));
+      if (value && typeof value === 'object' && value !== this.netIn && !this.restarting()) this.type(frameText(value));
       this.netIn = value;
       return;
     }
@@ -164,7 +166,10 @@ class Rp2350EmuNode {
   type(text) { this.soc.usbHost.write(new TextEncoder().encode(text)); }
 
   /** Bytes typed to the REPL (the console's line). */
-  send(bytes) { this.soc.usbHost.write(Uint8Array.from(bytes, (b) => (b === 10 ? 13 : b))); }
+  send(bytes) {
+    if (this.restarting()) { this.held.push(...bytes); return; }
+    this.soc.usbHost.write(Uint8Array.from(bytes, (b) => (b === 10 ? 13 : b)));
+  }
 
   // the RP2350 up to t (ps: an instruction that starts before t ends after it)
   run(t) {
@@ -201,7 +206,7 @@ class Rp2350EmuNode {
 }
 
 // (the console's REPL, the raw REPL's stages, the debugger's: the Pico's, borrowed)
-for (const m of ['heard', 'heardCp', 'recordByte', 'watchVars', 'takeBreak', 'resume', 'pause', 'debuggable', 'debugging', 'debugState', 'startProgram', 'frameByte', 'at', 'nextEventTime', 'starting']) {
+for (const m of ['heard', 'restarting', 'softReset', 'heardCp', 'recordByte', 'watchVars', 'takeBreak', 'resume', 'pause', 'debuggable', 'debugging', 'debugState', 'startProgram', 'frameByte', 'at', 'nextEventTime', 'starting']) {
   Rp2350EmuNode.prototype[m] = Rp2040Node.prototype[m];
 }
 // (its firmware's boot time on its emulator, measured, #8606)
