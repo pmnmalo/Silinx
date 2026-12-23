@@ -374,6 +374,19 @@ test('fuzz-remote: a result an earlier run left on the remote machine is reused 
   } finally { fs.rmSync(T, { recursive: true, force: true }); }
 });
 
+test('fuzz-remote: a local folder whose name has spaces: its designs run, come back and are counted (#10099)', { skip: process.platform === 'win32' && 'bash' }, () => {
+  const T = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-fuzzremote-'));
+  try {
+    const { env } = fakeRemote(T), W = path.join(T, 'a folder');
+    for (const v of ['V0', 'V1']) put(path.join(W, 'b1', `${v}.xdl`), `design ${v}\n`);
+    const r = spawnSync('bash', [path.join(TOOLS, 'fuzz-remote.sh'), 'b1'], { encoding: 'utf8', env: { ...env, W } });
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(r.stderr, '');
+    assert.match(r.stdout, /^2 designs, \d+ s\n$/);
+    assert.deepEqual(fs.readdirSync(path.join(W, 'b1')).sort(), ['V0.bit', 'V0.xdl', 'V1.bit', 'V1.xdl']);
+  } finally { fs.rmSync(T, { recursive: true, force: true }); }
+});
+
 test('impl-remote: a design folder an earlier run left on the remote machine is reused only with the same HDL and constraints (#48)', { skip: process.platform === 'win32' && 'bash' }, () => {
   const T = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-implremote-'));
   try {
