@@ -341,6 +341,7 @@ uiTest('#3534 #4619 #5878 the browser edition: Sign in with GitHub… in the Col
   await page.eval(() => localStorage.setItem('silinx.lang', 'pt'));
   await boot(page, { clientId: 'REPLACE-ME-with-the-client-ID-of-Silinx-GitHub-OAuth-App' });
   await page.waitFor(() => document.documentElement.lang === 'pt' && window.Silinx.project?.name === 'SignTree' && document.querySelectorAll('#hier .row .lbl').length >= 2, [], { what: 'Portuguese, SignTree' });
+  await page.waitFor(() => !document.documentElement.hasAttribute('data-starting'), [], { what: 'the start-up over' });   // (no click before: the page is not seen until its project is back, #1403)
   await page.leftTab('design');   // (reloaded on the Collaboration tab, the one last shown)
   for (const row of [0]) {
     const items = await treeItems(page, row);
