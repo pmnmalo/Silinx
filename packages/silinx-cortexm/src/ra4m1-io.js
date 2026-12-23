@@ -1,0 +1,97 @@
+// silinx-cortexm - the RA4M1's I/O ports (#10124): each PORT's direction, output and input registers with the set and
+// reset ones (PCNTR1 to PCNTR3), and each pin's PmnPFS with the same bits, its pull-up (PCR), open drain (NCODR), the
+// peripheral it is given to (PMR, PSEL), written only once PWPR's B0WI is cleared, then its PFSWE set.
+// Not modelled: the event link's (PCNTR4), the drive strength, the 5 V-tolerant pins' own rules.
+import { Block } from './ra4m1-periph.js';
+import { PSEL, RA4M1_PINS } from './ra4m1-maps.js';
+
+const PODR = 1, PDR = 4, PCR = 0x10, NCODR = 0x40, ASEL = 0x8000, PMR = 0x10000;
+const KEPT = 0x1f01fd75;   // (PmnPFS's bits a program writes)
+const PORTS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+const pinOf = (port, n) => `P${port}${String(n).padStart(2, '0')}`;
+
+class Port extends Block {
+  constructor(soc, io, port) {
+    super(soc, { name: `PORT${port}`, base: 0x40040000 + 0x20 * port }, { 0: 4, 4: 4, 8: 4, 12: 4 }, 0x20);
+    Object.assign(this, { io, port });
+  }
+
+  bits(bit) { let v = 0; for (let n = 0; n < 16; n++) if (this.io.pfs[this.port * 16 + n] & bit) v |= 1 << n; return v; }
+
+  read(off) {
+    if (off === 0) return (this.bits(PODR) << 16) | this.bits(PDR);
+    if (off !== 4) return 0;
+    let v = 0;
+    for (let n = 0; n < 16; n++) v |= this.io.input(this.port, n) << n;
+    return v;
+  }
+
+  write(off, v) {
+    const high = v >>> 16, low = v & 0xffff;
+    for (let n = 0; n < 16; n++) {
+      const i = this.port * 16 + n, b = 1 << n;
+      let p = this.io.pfs[i];
+      if (off === 0) p = (p & ~(PODR | PDR)) | (high & b ? PODR : 0) | (low & b ? PDR : 0);
+      else if (off === 8) { if (low & b) p |= PODR; else if (high & b) p &= ~PODR; }   // (POSR, PORR)
+      if (p !== this.io.pfs[i]) { this.io.pfs[i] = p; this.io.refresh(this.port, n); }
+    }
+  }
+}
+
+export class Io extends Block {
+  constructor(soc) {
+    super(soc, { name: 'PFS', base: 0x40040800 }, Object.fromEntries(PORTS.flatMap((p) => Array.from({ length: 16 }, (_, n) => [64 * p + 4 * n, 4]))), 0x280);
+    this.has = new Set(RA4M1_PINS);
+    this.pfs = new Uint32Array(PORTS.length * 16);
+    this.pwpr = new Block(soc, { name: 'PMISC', base: 0x40040d00 }, { 3: 1 }, 0x10);
+    this.pwpr.read = () => this.protect;
+    this.pwpr.write = (off, v) => { this.protect = (v & 0x80) | ((this.protect & 0x80) ? this.protect & 0x40 : v & 0x40); };
+    this.ports = PORTS.map((p) => new Port(soc, this, p));
+    this.reset();
+  }
+
+  reset() {
+    this.protect = 0x80;
+    this.pfs.fill(0);
+    // (the debug port's: SWDIO P108, SWCLK P300, pulled up)
+    this.pfs[16 + 8] = this.pfs[48] = PMR | PCR;
+    this.refreshAll();
+  }
+
+  refreshAll() { for (const p of PORTS) for (let n = 0; n < 16; n++) this.refresh(p, n); }
+
+  /** A pin's drive and pull told to the part. */
+  refresh(port, n) {
+    const name = pinOf(port, n);
+    if (!this.has.has(name)) return;
+    const c = this.pfs[port * 16 + n], drain = !!(c & NCODR);
+    let v = null;
+    if (c & PMR) { const fn = PSEL[name]?.[(c >>> 24) & 31]; v = fn ? this.soc.sci(fn[0])?.output(fn[1]) ?? null : null; }
+    else if (c & PDR) v = c & PODR;
+    this.soc.pinChanged(name, drain && v === 1 ? null : v, (c & PCR) && v === null ? 1 : null, drain);
+  }
+
+  /** What a program reads on a pin: its level, 0 when it floats or is analog. */
+  input(port, n) { return this.pfs[port * 16 + n] & ASEL ? 0 : this.soc.pinLevel(pinOf(port, n)) ?? 0; }
+
+  /** The first pin given to an SCI's signal, or null. */
+  pinFor(sci, signal) {
+    for (const [pin, fns] of Object.entries(PSEL)) {
+      const c = this.pfs[Number(pin[1]) * 16 + Number(pin.slice(2))], fn = c & PMR ? fns[(c >>> 24) & 31] : null;
+      if (fn && fn[0] === sci && fn[1] === signal) return pin;
+    }
+    return null;
+  }
+
+  read(off) { const i = off >> 2; return (this.pfs[i] | (this.input(i >> 4, i & 15) << 1)) >>> 0; }
+
+  write(off, v) {
+    const i = off >> 2;
+    if (!(this.protect & 0x40)) {
+      this.soc.say(`${pinOf(i >> 4, i & 15)}'s PFS written while PWPR protects it (PFSWE is 0): the write is lost`, 'pwpr');
+      return;
+    }
+    this.pfs[i] = v & KEPT;
+    this.refresh(i >> 4, i & 15);
+  }
+}

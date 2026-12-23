@@ -1,0 +1,73 @@
+// silinx-cortexm - the RA4M1 (#10124), the Arduino Uno R4's Renesas R7FA4M1AB: a Cortex-M4F, 256 KB of flash at 0, 32 KB
+// of SRAM, 8 KB of data flash (read only here), its clocks and module stops (ra4m1-system.js), ports (ra4m1-io.js), interrupt
+// links (ra4m1-icu.js), AGT0 and AGT1 (ra4m1-agt.js) and SCIs as UARTs (ra4m1-sci.js); the other blocks read 0 and ignore
+// writes, said once. Its time and pins are soc.js's, its pins named as the part's: P111, P301.
+//
+//   const soc = createRa4m1();
+//   soc.load(readElf(bytes));
+//   soc.onChange((pin, value, t) => …);
+//   soc.runTo(1e9);   // 1 ms
+import { Bus } from './bus.js';
+import { Cpu } from './cpu.js';
+import { Soc } from './soc.js';
+import { SocNode } from './soc-node.js';
+import { NotModelled } from './ra4m1-periph.js';
+import { System } from './ra4m1-system.js';
+import { Io } from './ra4m1-io.js';
+import { Icu } from './ra4m1-icu.js';
+import { Agt } from './ra4m1-agt.js';
+import { Sci } from './ra4m1-sci.js';
+import { AGT, LINKS, OTHER, RA4M1_PINS, SCI } from './ra4m1-maps.js';
+
+export const RA4M1 = { name: 'R7FA4M1AB', core: 'cortex-m4', maxHz: 48e6, flash: 256 * 1024, sram: 32 * 1024, dataFlash: 8 * 1024, irqs: LINKS };
+
+export class Ra4m1 extends Soc {
+  /** mosc: the board's crystal (Hz), or null. */
+  constructor({ mosc = null, log = null } = {}) {
+    const bus = new Bus();
+    const flash = bus.memory('flash', 0, RA4M1.flash, { readOnly: true });
+    flash.bytes.fill(0xff);
+    bus.memory('sram', 0x20000000, RA4M1.sram);
+    bus.memory('data flash', 0x40100000, RA4M1.dataFlash, { readOnly: true }).bytes.fill(0xff);
+    super({ bus, cpu: new Cpu({ bus, core: RA4M1.core, irqs: LINKS, priorityBits: 4, log }) });
+    this.part = RA4M1;
+    this.flash = flash;
+    this.psPerCycle = 1;
+    this.icu = new Icu(this);
+    this.agts = [];
+    this.scis = new Map();
+    this.system = new System(this, { mosc });
+    this.io = new Io(this);
+    this.agts = AGT.map((s) => new Agt(this, s));
+    for (const s of SCI) this.scis.set(s.name, new Sci(this, s));
+    this.peripherals.push(...this.agts, ...this.scis.values());
+    for (const o of OTHER) new NotModelled(this, o);
+    this.cpu.tickers.push(this);
+    this.cpu.clock = () => this.time;
+  }
+
+  /** A word of the option-setting memory, in the flash. */
+  option(address) { return this.bus.read(address, 4); }
+  sci(name) { return this.scis?.get(name) ?? null; }
+
+  /** A program's image (image.js) loaded into the flash, the part reset. */
+  load(image) {
+    this.flash.bytes.fill(0xff);
+    for (const s of image.segments) this.bus.load(s.address, s.bytes);
+    this.cpu.reset();
+    for (const p of [this.icu, this.system, ...this.agts, ...this.scis.values(), this.io]) p.reset();
+  }
+
+  clocksChanged(clocks = this.system.clocks) {
+    this.since = { ps: this.told, cycles: 0 };
+    this.psPerCycle = 1e12 / clocks.ICLK;
+  }
+}
+
+/** The RA4M1 with its peripherals. */
+export const createRa4m1 = (options) => new Ra4m1(options);
+
+/** The RA4M1 as a System's node (soc-node.js): { mosc, image }. */
+export class Ra4m1Node extends SocNode {
+  constructor({ mosc = null, image }) { super(new Ra4m1({ mosc }), { image, pins: RA4M1_PINS }); }
+}
