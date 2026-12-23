@@ -6,6 +6,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { decodeSvg } from './qr-helpers.js';
 import fs from 'node:fs';
+import fsp from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
@@ -1100,4 +1101,29 @@ test('#4543 follow_project: a project its owner\'s page hosts, met at a relay: f
   await fails('follow_project', { link: link.replace(/&relay=.*$/, `&relay=${encodeURIComponent('https://silinx-relay.ana.workers.dev')}`) }, 'link: https://silinx-relay.ana.workers.dev is neither a Silinx server on this computer nor a relay the user\'s settings name (relay.relays in config.json): the MCP server shares and follows through those only');
   await session.close();
   await at.leave();
+});
+
+test('#9937 share_project: a file moved while the project is read is shared, at its new place; one that cannot be read left out, said', async t => {
+  await P.createProject({ name: 'moving' });
+  for (const f of ['aa/one', 'src/two', 'zz/three']) await P.writeFile('moving', `${f}.vhd`, `-- ${f}\n`);
+  const at = f => path.join(P.projectDir('moving'), f), open = fsp.open;
+  let done = false;
+  t.mock.method(fsp, 'open', (file, ...a) => { if (!done && String(file).endsWith(path.normalize('src/two.vhd'))) { done = true; fs.renameSync(at('zz/three.vhd'), at('aa/three.vhd')); } return open.call(fsp, file, ...a); });
+  const share = async () => ok('share_project', { project: 'moving', name: 'Ana', server: base });
+  const a = await share();
+  assert.equal(a.data.warnings, undefined);
+  assert.doesNotMatch(a.text, /WARNING/);
+  const files = Object.keys((await ok('follow_project', { link: a.data.link })).data.files ?? {}), given = (await ok('follow_project', { link: a.data.link, path: 'aa/three.vhd' })).data.text;
+  assert.equal(given, '-- zz/three\n', files.join(' '));
+  await ok('follow_project', { link: a.data.link, stop: true });
+  await ok('share_project', { project: 'moving', action: 'stop' });
+  if (process.platform === 'win32' || process.getuid?.() === 0) return;   // (no file mode refuses this user)
+  fs.chmodSync(at('src/two.vhd'), 0);
+  try {
+    const b = await share(), said = 'src/two.vhd: could not be read (EACCES): not shared';
+    assert.deepEqual(b.data.warnings, [said]);
+    assert.ok(b.text.endsWith(`\nWARNING: ${said}`), b.text);
+    assert.deepEqual((await ok('share_project', { project: 'moving', action: 'status' })).data.warnings, [said]);
+    await ok('share_project', { project: 'moving', action: 'stop' });
+  } finally { fs.chmodSync(at('src/two.vhd'), 0o644); }
 });

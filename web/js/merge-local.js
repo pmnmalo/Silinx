@@ -4,8 +4,8 @@
 // what the project was before the last merge kept for Undo Merge in the browser's localStorage, one key per project of
 // each storage (the edition's own: the development site's, silinx.dev.). A merge whose backup does not fit there is not
 // made: its error says so.
-import { changedInRead, exactly, exactText, isBytes, readWhole, sameFiles } from '../../core/file-bytes.js';
-import { PROJECT_FILE } from '../../core/fold-name.js';
+import { exactly, exactText } from '../../core/file-bytes.js';
+import { readStoreWhole } from './whole-local.js';
 import { markMerged } from '../../core/trust.js';
 import { DEV_SITE } from './prefs.js';
 
@@ -16,26 +16,16 @@ const PREFIX = DEV_SITE ? 'silinx.dev.merge:' : 'silinx.merge:';
 export function localMergeStorage({ store, ops, snapshots, storage = () => globalThis.localStorage }) {
   const key = name => `${PREFIX}${store().kind}:${store().label || ''}:${name}`;
   return {
-    // (none of its files changed meanwhile, as the server's, #9931: a workspace folder's files may be changed by another program or tab
-    // meanwhile; the browser's own storage reads a project whole, one entry)
-    read: name => readWhole(async () => {
-      const folder = store().kind === 'folder', before = folder ? await store().stamps(name) : null, p = await store().load(name, { fresh: true });
-      const { json, text: described } = p, files = {}, bytes = {};
+    // (none of its files changed meanwhile, #9931; a file that is no UTF-8 as its bytes, as the server's, #9292, never its
+    // text decoded in their place)
+    read: async name => {
+      const p = await readStoreWhole(store(), name, { skip: k => /\.xise$/i.test(k) || /^build\//.test(k) }), files = {}, bytes = {};
       for (const [k, t] of Object.entries(p.files)) {
-        if (/\.xise$/i.test(k) || /^build\//.test(k)) continue;
-        // (a workspace folder's file that may be no UTF-8: its bytes, as the server's, #9292, never its text decoded in
-        // their place; the browser's own storage has none: its text is the file)
-        const asked = folder && !isBytes(t) && /[\0\x80-\uffff]/.test(t), data = isBytes(t) ? t : asked ? await store().readBinary(name, k) : null;
-        if (asked && !data) throw changedInRead(`${k} went away`);
-        const text = data ? exactText(data) : t;
+        const data = p.bytes.get(k), text = data ? exactText(data) : t;
         if (text !== null) files[k] = text; else bytes[k] = data;
       }
-      if (folder) {
-        sameFiles(before, await store().stamps(name));
-        if (await store().readText(name, PROJECT_FILE) !== described) throw changedInRead(`${PROJECT_FILE} was written`);
-      }
-      return { json, files, bytes };
-    }),
+      return { json: p.json, files, bytes };
+    },
     write: (name, path, text) => ops.writeFile(name, path, store().kind === 'folder' ? exactly(text) : text),
     remove: (name, path) => ops.deleteFile(name, path, { trash: true }),   // (into the folder's .trash, #9290)
     rename: (name, from, to) => ops.renameFile(name, from, to),

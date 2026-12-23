@@ -869,6 +869,10 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   is refused so is tried again later, with nothing said, and a project of before is then migrated at its next opening.
   What this does not see: a write that leaves a file's size and date as they were (a disk whose dates are coarse), and a
   command's several writes with a pause between them.
+  A project exported (Export Project (.zip)…), put in a link or shared by the MCP's `share_project` is read the same way
+  (#9937, `server/whole-read.js`, `web/js/whole-local.js`), in both editions: the zip holds the project as it is at one
+  moment, each file byte for byte (#10084; the bench without its boards' serial numbers, #8232). A shared project's file that cannot
+  be read is left out, with a warning.
   The project row's menu has Save Version… and Versions…, and a module's row (a drawn module's: its drawing's) and a
   file's have Versions… (#6529, `core/versions.js` fileVersions): the versions that changed that file, newest first,
   each with what it did to it (added, changed, removed), Open (read only), Compare (with now) and Restore (that file
@@ -1193,7 +1197,7 @@ reload (#4754). With a token (`serve` makes one at every start, #2564), every re
 | POST | /jtag/scan | `{ tool?, cable? }` -> `{ job }` |
 | POST | /projects/:p/editor/open | `{ path?, line? }`: Open in VS Code -> `{ opened, editor, path }` or `{ url, editor, path }` (`POST /editor/open` with `project`: kept) |
 | GET | /editor | `{ available, label?, reason?, warning? }`: the editor Open in VS Code starts (#4017) |
-| GET | /projects/:p/export.zip | the project as a zip (`?kind=xilinx`, the default, a Xilinx ISE project; `?kind=silinx` the Silinx project, `&copy=1` a copy given out, #4205, `&backup=1` its back-up, #4971); `X-Silinx-Warnings` |
+| GET | /projects/:p/export.zip | the project as a zip (`?kind=xilinx`, the default, a Xilinx ISE project; `?kind=silinx` the Silinx project, `&copy=1` a copy given out, #4205, `&backup=1` its back-up, #4971), of one moment, else a 409 (#9937); `X-Silinx-Warnings` |
 | GET | /projects/:p/export.xise | the project's ISE `.xise`, nothing written (#1432) |
 | POST | /projects/:p/sync-xise | `{ direction?: 'auto' or 'import' or 'export' }` -> `{ direction, file, project, skipped?, warnings? }`: the `.xise` beside the project written or read back |
 | POST | /import-zip?name= | a project's zip (the body) imported as the project `name` (`/projects/import-zip`: kept) |

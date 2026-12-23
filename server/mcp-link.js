@@ -8,10 +8,10 @@
 // open_link opens one (its gist read through GitHub's API, no token needed).
 import { BENCH_PATH } from '../core/bench-doc.js';
 import fs from 'node:fs';
-import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { exampleName } from '../core/examples.js';
 import * as P from './projects.js';
+import { readProjectWhole } from './whole-read.js';
 import { actionTool } from './mcp-actions.js';
 import { toolError, readProject, STR, PROJECT } from './mcp-util.js';
 import { projectNameError } from '../core/project-name.js';
@@ -22,12 +22,8 @@ const VIEW_NAMES = { try: 'Try it', simulate: 'the simulation' };
 const NEXT = { simulate: 'simulate runs its test bench', try: 'Try it is the interface\'s: a schematic\'s or a circuit\'s live simulation, a state diagram\'s, a Petri net\'s or an ASM chart\'s simulation, an HDL top module\'s on its board (try_it device)' };
 const text = d => (typeof d === 'string' ? d : Buffer.from(d).toString('utf8'));
 
-// a project's files as { path: text } (silinx.json left out)
-async function projectFiles(name) {
-  const out = {};
-  for (const rel of await P.fileTree(name)) out[rel] = await fsp.readFile(P.safeJoin(P.projectDir(name), rel), 'utf8');
-  return out;
-}
+// a project's files as { path: text } (silinx.json left out), none of them changed meanwhile (#9937)
+const projectFiles = async name => Object.fromEntries([...(await readProjectWhole(P, name)).files].map(([rel, data]) => [rel, data.toString('utf8')]));
 const linkFail = e => (e.linkError ? toolError(e.message) : e);
 // (the KiCad part files no drawing uses, left out of the link, #4573: core/link-parts.js)
 const partsLeft = e => (e.parts.length ? `; ${e.parts.length} file${e.parts.length > 1 ? 's' : ''} of its KiCad parts that no drawing uses left out (parts/)` : '');
