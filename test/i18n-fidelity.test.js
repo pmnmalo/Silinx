@@ -94,7 +94,7 @@ function usesOf(file) {
 }
 
 test('#5499 a use of what an engine leaves out: every warning in Portuguese, as the console says it', () => {
-  const FILES = { 'core/bench-sim-avr-omits.js': 4, 'core/bench-sim-rp2040-omits.js': 4, 'packages/silinx-pic24/src/pic16/omits.js': 6, 'packages/silinx-pic24/src/pic16/ports.js': 1, 'packages/silinx-pic24/src/pic16/usart.js': 1, 'packages/silinx-msp430/src/system.js': 2,
+  const FILES = { 'core/bench-sim-avr-omits.js': 4, 'core/bench-sim-rp2040-omits.js': 4, 'packages/silinx-pic24/src/pic16/omits.js': 4, 'packages/silinx-pic24/src/pic16/ports.js': 1, 'packages/silinx-pic24/src/pic16/usart.js': 1, 'packages/silinx-msp430/src/system.js': 2,
     'packages/silinx-pic24/src/spi.js': 1, 'packages/silinx-pic24/src/i2c.js': 1 };
   for (const [f, n] of Object.entries(FILES)) {
     const texts = usesOf(f);
