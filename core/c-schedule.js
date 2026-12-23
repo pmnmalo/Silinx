@@ -25,7 +25,7 @@ import { placeLate } from './c-schedule-late.js';
 import { BOOL } from './c-types.js';
 import { mulBlocks } from './c-mul-blocks.js';
 import { fewer, logicOf, notUnrolled, overLuts, regBits } from './c-area.js';
-import { DEFAULT_CLOCK, UNCERTAINTY, nodeDelay } from './c-timing.js';
+import { DEFAULT_CLOCK, UNCERTAINTY, nodeDelay, over } from './c-timing.js';
 
 /** A sequential function's machine (core/c-fsmd.js) with its states split by the clock (ns). */
 export function scheduled(checked, opts = {}, timing = {}) {
@@ -125,7 +125,7 @@ function schedule({ graph: g, states, stateT, done, piped, balance = true }, bud
     return rebuilt(g, st, (x) => m.get(x), stateT, st.id);
   });
   const slow = new Map();
-  for (const st of sts) if (piped.has(st.id)) { const d = longest(g, st, family); if (d > budget) slow.set(st.id, d); }
+  for (const st of sts) if (piped.has(st.id)) { const d = longest(g, st, family); if (over(d, budget)) slow.set(st.id, d); }
   const plans = sts.map((st) => (piped.has(st.id) || !splittable(g, st) ? null : stagesOf(g, st, budget, family, mults)));
   // (each state's operations and their cycles, to measure the schedule against an exact one, #6625)
   if (look) sts.forEach((st, k) => { if (!piped.has(st.id) && splittable(g, st)) look({ kind: 'chain', state: st.id, g, roots: rootsOf(g, st), budget, family, mults, plan: plans[k] }); });
@@ -137,7 +137,7 @@ function schedule({ graph: g, states, stateT, done, piped, balance = true }, bud
   const unitsNs = bound.units.some((u) => u.inputs > 1) ? longestOf(g, bound.states, family) : 0;
   // (the device's blocks shared and their multiplexers over the period: each multiplication's operands held in the unit's
   // registers, written the cycle before it, the multiplexers before them, #2273; kept when the path is shorter so)
-  if (mults != null && unitsNs > budget) {
+  if (mults != null && over(unitsNs, budget)) {
     // (two ways: a multiplication whose operands come late in their cycle two cycles after them, so their registers'
     // multiplexers are within the clock (as before #6998), or one after; the one within the clock, then the shorter, #6998)
     const plansOf = (spare, place = true) => sts.map((st) => (piped.has(st.id) || !splittable(g, st) ? null : stagesOf(g, st, budget, family, mults, true, spare, place)));
@@ -153,9 +153,9 @@ function schedule({ graph: g, states, stateT, done, piped, balance = true }, bud
     // not: sin's, pow's) and it takes fewer cycles, its cycles known before its operations are placed late)
     const cycles = (ps) => ps.reduce((a, p) => a + (p ? p.n : 0), 0);
     const spared = plansOf(true), first = heldWay(spared);
-    const ways = [first, ...(!first.overflow && first.nsH <= budget && cycles(plansOf(false, false)) < cycles(spared) ? [heldWay(plansOf(false))] : [])];
+    const ways = [first, ...(!first.overflow && !over(first.nsH, budget) && cycles(plansOf(false, false)) < cycles(spared) ? [heldWay(plansOf(false))] : [])];
     if (ways[0].overflow) return { overflow: ways[0].overflow };
-    const fit = (w) => !w.overflow && w.nsH <= budget;
+    const fit = (w) => !w.overflow && !over(w.nsH, budget);
     const best = ways.filter((w) => !w.overflow).sort((x, y) => (fit(y) - fit(x)) || (fit(x) ? x.extraH - y.extraH : x.nsH - y.nsH))[0];
     const { plansH, rH, boundH, nsH } = best;
     if (nsH < unitsNs) {
@@ -186,7 +186,7 @@ function stagesOf(g, st, budget, family, mults, held = false, spare = true, plac
     }
     const d = nodeDelay(g, node, family);
     // (a new cycle when it does not fit what is left of this one; an operation longer than the period alone in its own)
-    if (d > 0 && t > 0 && t + d > budget) { s++; t = 0; }
+    if (d > 0 && t > 0 && over(t + d, budget)) { s++; t = 0; }
     stage.set(node.id, s);
     at.set(node.id, t + d);
     n = Math.max(n, s + 1);
@@ -240,9 +240,9 @@ export function listStages(g, roots, { budget, family, mults, held = false, spar
         // (held: its operands written to the unit's registers the cycle before it, their path and the registers'
         // multiplexers then in that cycle; with spare, operands that come late in theirs (the multiplication over the
         // period after them) written the cycle after, as stagesOf did, #2273)
-        if (m && held) { if (c < s + 1 + (spare && dn > 0 && t > 0 && t + dn > budget ? 1 : 0)) continue; t = 0; }
+        if (m && held) { if (c < s + 1 + (spare && dn > 0 && t > 0 && over(t + dn, budget) ? 1 : 0)) continue; t = 0; }
         if (s < c) t = 0;
-        if (dn > 0 && t > 0 && t + dn > budget) continue;
+        if (dn > 0 && t > 0 && over(t + dn, budget)) continue;
         ready.push({ node, t, m });
       }
       const plain = ready.filter((r) => !r.m);
