@@ -22,10 +22,13 @@ export async function tryProperties() {
   const chosen = emulateModelsOf(S.project, sys);
   const selects = sys.nodes.filter(n => n.kind === 'fpga').map(n => h('select', { class: 'sys-emu-model', 'data-node': n.id },
     ...['rtl', ...nodeModels(n)].map(m => h('option', { value: m, selected: (chosen[n.id] ?? 'rtl') === m }, MODEL_NAMES[m]))));
+  // (a lone FPGA's in one line, its device the row's the dialog was opened from; a bench's each beside its device's name)
+  const models = own ? selects.map(x => h('label', { class: 'sys-emu-model-row' }, h('span', {}, 'The model it runs on:'), x))
+    : selects.length ? [h('label', {}, 'Each FPGA node\'s model:'), ...selects.map(x => h('label', { class: 'sys-emu-model-row' }, h('span', { 'data-no-i18n': '' }, x.dataset.node), x))] : [];
   const why = h('div', { class: 'dlg-err', hidden: true });   // (beside its fields, docs/UI-GUIDELINES.md)
   const body = h('div', { class: 'sys-emu-props' }, own ? null : h('label', {}, 'The devices Try it runs:'),
     ...boxes.map(b => h('label', { class: 'check' }, b, h('span', { 'data-no-i18n': '' }, b.value))),
-    ...(selects.length ? [h('label', {}, 'Each FPGA node\'s model:'), ...selects.map(x => h('label', { class: 'sys-emu-model-row' }, h('span', { 'data-no-i18n': '' }, x.dataset.node), x))] : []), why);
+    ...models, why);
   const ok = await dialog({ title: 'Try it Properties', body, buttons: [
     // (core's refusal, the MCP's too, #6257)
     { label: 'OK', primary: true, value: true, validate: () => { if (own) return true; why.textContent = runRefusal(sys, boxes.filter(b => b.checked).map(b => b.value)) ?? ''; why.hidden = !why.textContent; return why.hidden; } },

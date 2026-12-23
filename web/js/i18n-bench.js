@@ -88,7 +88,7 @@ export const SYSTEM_PT = {
   'Emulate': 'Emular',
   // (an FPGA node's constraints file, #5581: web/js/bench-constraints-ui.js)
   'Its module\'s ports on its board\'s pins, written to its constraints file': 'Os portos do seu módulo nos pinos da sua placa, escritos no seu ficheiro de restrições',
-  'Each FPGA node\'s model:': 'O modelo de cada nó FPGA:',
+  'Each FPGA node\'s model:': 'O modelo de cada nó FPGA:', 'The model it runs on:': 'O modelo em que corre:',   // (a bench's; a lone FPGA's, #8118)
   // (the System Emulator's toolbar, #5613: web/js/bench-emu-view.js)
   'Run the bench at its rate until Pause': 'Correr a bancada ao seu ritmo até Pausa', 'Rate:': 'Ritmo:',
   'Advance one clock cycle of its FPGA board (a bench of several boards: one step of its scheduler, 100 µs)': 'Avançar um ciclo de relógio da sua placa FPGA (numa bancada de várias placas: um passo do seu escalonador, 100 µs)',

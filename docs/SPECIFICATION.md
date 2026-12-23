@@ -4220,7 +4220,8 @@ toolchain makes a GateMate's, a CrossLink-NX's and a Certus-NX's (#9212) Post-Sy
   constraints file), or the device is another. The console and the tool's result say which.
 - Its Processes list no models nor Try it (#8444: its Try it had them under it before, `Post-Synthesis Model`…); its model
   is the Try it Properties' (below), and the MCP's `try_it` takes one.
-- The Try it Properties choose each FPGA device's model for the bench's Try it (`silinx.json`'s `system.emulate.models`).
+- The Try it Properties choose each FPGA device's model for the bench's Try it (`silinx.json`'s `system.emulate.models`),
+  each beside its device's name; a lone FPGA's have one line, The model it runs on (#8118).
 - A bench's device's model is read from its device's build (`build/nodes/<id>/build/reports.json`), made first by the device's flow when it is
   not there. Its netlist runs with the device's primitives in place of the device's RTL.
 - The MCP: `set_process_properties`' `try_nodes` takes `fpga@postsynth`, a lone FPGA's too; `try_it` with `device` or `bench` runs the

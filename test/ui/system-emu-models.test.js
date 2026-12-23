@@ -61,6 +61,8 @@ uiTest('#5612 #8444 an FPGA node emulated on its models: no Try it nor model row
   await run(page, 'SysModels', 'Try it Properties…');   // (the bench's Processes')
   await page.waitFor(() => document.querySelector('.dlg .sys-emu-model'), [], { what: 'its model\'s choice' });
   assert.deepEqual(await page.eval(() => [...document.querySelector('.dlg .sys-emu-model').options].map((o) => o.textContent)), ['Behavioral (RTL)', 'Post-Synthesis', 'Post-Translate', 'Post-Map', 'Post-Place & Route']);
+  // (its device's name beside its list, apart, #8118)
+  assert.deepEqual(await page.eval(() => [document.querySelector('.dlg .sys-emu-model-row span').textContent, Math.round((() => { const r = document.querySelector('.dlg .sys-emu-model-row'), s = r.querySelector('span').getBoundingClientRect(); return r.querySelector('select').getBoundingClientRect().left - s.right; })())]), ['fpga', 8]);
   await page.eval(() => { document.querySelector('.dlg .sys-emu-model').value = 'postmap'; [...document.querySelectorAll('.dlg .btn')].find((b) => b.textContent === 'OK').click(); });
   await page.waitConsole(/^Try it Properties: Try it runs every device; fpga on its Post-Map model$/m);
   const json = () => JSON.parse(fs.readFileSync(path.join(env.server.workspace, 'SysModels', 'silinx.json'), 'utf8'));

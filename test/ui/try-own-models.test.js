@@ -36,7 +36,9 @@ async function choose(page, dev, m, item = 'Try it Properties…') {
   await page.leftTab('design');
   await runRowItem(page, '#hier', dev, item);
   await page.waitFor(() => document.querySelector('.dlg .sys-emu-model'), [], { what: 'its model\'s choice' });
-  const seen = await page.eval(() => ({ options: [...document.querySelector('.dlg .sys-emu-model').options].map((o) => o.textContent), boxes: document.querySelectorAll('.dlg input[type=checkbox]').length, title: document.querySelector('.dlg .dlg-title span').textContent }));
+  const seen = await page.eval(() => ({ options: [...document.querySelector('.dlg .sys-emu-model').options].map((o) => o.textContent), boxes: document.querySelectorAll('.dlg input[type=checkbox]').length, title: document.querySelector('.dlg .dlg-title span').textContent,
+    labels: [...document.querySelectorAll('.dlg .sys-emu-props label span')].map((x) => x.textContent), gap: Math.round((() => { const r = document.querySelector('.dlg .sys-emu-model-row'), s = r.querySelector('span').getBoundingClientRect(); return r.querySelector('select').getBoundingClientRect().left - s.right; })()) }));
+  assert.equal(seen.gap, 8, 'the line and its list apart');
   await page.eval((v) => { document.querySelector('.dlg .sys-emu-model').value = v; document.querySelector('.dlg .dlg-buttons .btn').click(); }, m);
   await page.waitNoDialog();
   return seen;
@@ -53,7 +55,7 @@ const nodeOf = (page) => page.eval(() => document.querySelector('.doc:not([hidde
 
 uiTest('#8118 #490 a lone FPGA on its Post-Synthesis model: chosen in its Try it Properties, made once and run, made again after a change; Portuguese', E, async (page) => {
   const dev = await open(page, 'OwnModel', 'gates-fpga');
-  assert.deepEqual(await choose(page, dev, 'postsynth'), { options: ['Behavioral (RTL)', 'Post-Synthesis', 'Post-Translate', 'Post-Map', 'Post-Place & Route'], boxes: 0, title: 'Try it Properties' });
+  assert.deepEqual(await choose(page, dev, 'postsynth'), { options: ['Behavioral (RTL)', 'Post-Synthesis', 'Post-Translate', 'Post-Map', 'Post-Place & Route'], boxes: 0, title: 'Try it Properties', labels: ['The model it runs on:'], gap: 8 });
   await page.waitConsole(/^Try it Properties: Try it runs every device; basys2 on its Post-Synthesis model$/m);
   await page.waitFor(async () => !!(await (await fetch('/api/projects/OwnModel')).json()).system, [], { what: 'its model saved' });
   assert.deepEqual(JSON.parse(await readWs(env, 'OwnModel', 'silinx.json')).system, { emulate: { models: { basys2: 'postsynth' } } });
@@ -76,7 +78,7 @@ uiTest('#8118 #490 a lone FPGA on its Post-Synthesis model: chosen in its Try it
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
     const pt = await choose(page, dev, 'rtl', 'Propriedades do Experimentar…');
-    assert.deepEqual([pt.title, pt.options[1]], ['Propriedades do Experimentar', 'Pós-Síntese']);
+    assert.deepEqual([pt.title, pt.options[1], pt.labels], ['Propriedades do Experimentar', 'Pós-Síntese', ['O modelo em que corre:']]);
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
   await clean(page);
 }, { timeout: 480000 });
