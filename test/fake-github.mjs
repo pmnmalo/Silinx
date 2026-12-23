@@ -39,7 +39,8 @@ export function fakeGitHub({ clientId = 'Iv1.fake-client-id', tokens = ['gho_fak
     return sha;
   }
   // a commit of these files ({ path: text | Buffer | null (deleted) }) on a branch, as someone pushing to GitHub would
-  function commitFiles(full, files, { message = 'a change', branch, author = user } = {}) {
+  // (merge: another commit, its second parent)
+  function commitFiles(full, files, { message = 'a change', branch, author = user, merge = null } = {}) {
     const r = repos.get(full);
     branch ||= r.branch;
     const parent = r.refs.get(branch) || null;
@@ -48,7 +49,7 @@ export function fakeGitHub({ clientId = 'Iv1.fake-client-id', tokens = ['gho_fak
       if (v === null) delete entries[p];
       else entries[p] = { sha: putBlob(r, Buffer.isBuffer(v) ? v : Buffer.from(v)), mode: '100644' };
     }
-    const sha = putCommit(r, { tree: putTree(r, entries), parents: parent ? [parent] : [], message, author });
+    const sha = putCommit(r, { tree: putTree(r, entries), parents: [parent, merge].filter(Boolean), message, author });
     r.refs.set(branch, sha);
     return sha;
   }
@@ -175,9 +176,9 @@ export function fakeGitHub({ clientId = 'Iv1.fake-client-id', tokens = ['gho_fak
       if (empty) return json(409, { message: 'Git Repository is empty.' });
       const start = r.refs.get(url.searchParams.get('sha') || r.branch);
       const per = Number(url.searchParams.get('per_page') || 30), page = Number(url.searchParams.get('page') || 1);
-      const line = [];
-      for (let s = start; s; s = r.commits.get(s).parents[0]) line.push(s);
-      return json(200, line.slice((page - 1) * per, page * per).map(sha => { const c = r.commits.get(sha); return { sha, commit: { message: c.message, author: { name: c.author, date: c.date } }, author: { login: c.author } }; }));
+      // (both sides of a merge, the newest first, as GitHub's)
+      const line = [...(start ? ancestors(r, start) : [])].sort((a, b) => (r.commits.get(a).date < r.commits.get(b).date ? 1 : -1));
+      return json(200, line.slice((page - 1) * per, page * per).map(sha => { const c = r.commits.get(sha); return { sha, commit: { message: c.message, author: { name: c.author, date: c.date } }, author: { login: c.author }, parents: c.parents.map(p => ({ sha: p })) }; }));
     }
     // (#4237) a commit's workflow runs (by its hash or a branch), a run's jobs, a commit's statuses
     if (rest === '/actions/runs' && method === 'GET') {

@@ -164,7 +164,7 @@ const GIT_ACTIONS = [
   },
   {
     name: 'git_log', title: 'A project\'s history',
-    description: 'The project\'s commits, newest first (hash, author, date, message, files changed), as File ▸ Git ▸ History… lists them; with commit and path: that file\'s text in the commit, read only.',
+    description: 'The project\'s commits, newest first (hash, author, date, message, files changed; in data its parent, the commit before, the from of git diff), as File ▸ Git ▸ History… lists them; with commit and path: that file\'s text in the commit, read only.',
     inputSchema: { type: 'object', properties: { project: PROJECT, limit: { type: 'integer', description: 'How many commits (default 100, at most 1000).' }, commit: STR('A commit\'s hash: with path, that file as it was.'), path: STR('A file of the project, e.g. src/top.vhd: its text in the commit.') }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: true },
     async run({ project, limit, commit, path: rel }) {

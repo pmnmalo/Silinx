@@ -231,6 +231,29 @@ uiTest('#9240 History…: two commits ticked, the files that differ between them
   assert.deepEqual(warnings(page), []);
 }, { timeout: 150000 });
 
+// #9812 regression: compared with the commit listed next, the other side's after a merge
+uiTest('#9812 History…: after a merge, a commit\'s own Compare is with its first parent, not the other side\'s commit listed next', E, async (page) => {
+  await open(page, 'sides');
+  const dir = path.join(env.server.workspace, 'sides'), day = (n) => ({ GIT_AUTHOR_DATE: `2030-01-0${n}T10:00:00Z`, GIT_COMMITTER_DATE: `2030-01-0${n}T10:00:00Z` });
+  const git = (n, ...args) => execFileSync('git', args, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, ...day(n) } }).trim();
+  const commit = (n, file, text, message) => { fs.writeFileSync(path.join(dir, file), text); git(n, 'add', '--', file); git(n, 'commit', '--quiet', '-m', message); return git(n, 'rev-parse', 'HEAD'); };
+  const first = git(1, 'rev-parse', 'HEAD');
+  const ana1 = commit(1, 'ana.txt', 'one\n', 'Ana 1');
+  git(2, 'switch', '--quiet', '-c', 'rui', first);
+  commit(2, 'rui.txt', 'rui\n', 'Rui');
+  git(3, 'switch', '--quiet', 'main');
+  const ana2 = commit(3, 'ana.txt', 'one\ntwo\n', 'Ana 2');
+  git(4, 'merge', '--quiet', '--no-ff', '-m', 'Merge', 'rui');
+  await page.menu('File', 'History…');
+  await page.waitDialog('History');
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .git-commit .git-subject')].map((x) => x.textContent)), ['Merge', 'Ana 2', 'Rui', 'Ana 1', 'Starter']);
+  await page.click(`.dlg-overlay .git-commit[data-commit="${ana2}"] .git-compare[data-path="ana.txt"]`);
+  await page.waitNoDialog();
+  assert.deepEqual(await page.waitFor(() => { const tb = document.querySelector('.diff-text'); return tb && [[...tb.querySelectorAll('thead th')].map((x) => x.textContent), tb.querySelectorAll('tbody tr:not(.diff-same)').length]; }, [], { what: 'the comparison' }),
+    [[`as it was in the commit ${ana1.slice(0, 7)}`, `as it was in the commit ${ana2.slice(0, 7)}`], 1]);
+  assert.deepEqual(warnings(page), []);
+}, { timeout: 90000 });
+
 uiTest('#3197 Compare and Resolve Conflicts in Portuguese', E, async (page) => {
   await open(page, 'luzes');
   await edit(page, (m) => { m.states[1].x += 30; });

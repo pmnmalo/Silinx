@@ -2,7 +2,7 @@
 // hash, the date, the author, the message, the files each changed); a file of a commit opens as it was then, read only,
 // in a document of its own: the project's editor in its read-only mode, the notice at the right end of its toolbar
 // (docs/UI-GUIDELINES.md, "A read-only view"). Compare (#3197, web/js/drawing-diff-view.js): a file of a commit against
-// the commit before, a drawing by its objects, any other file by its lines; two commits ticked (#9240): the files that
+// the commit before (its first parent, #9812), a drawing by its objects, any other file by its lines; two commits ticked (#9240): the files that
 // differ between them, each compared the same way, the older commit on the left (core/git-compare.js).
 import { api } from './api.js';
 import { h, dialog } from './ui.js';
@@ -47,13 +47,12 @@ export async function historyDialog() {
   let log;
   try { log = await api.gitLog(S.project.name, 200); } catch (e) { logGitError(e, run); return null; }
   let picked = null, compare = null, close = null;
-  const parentOf = c => log[log.indexOf(c) + 1]?.commit || null;
   const fileItem = (c, f) => h('li', {},
     f.state === 'deleted'
       ? h('span', { 'data-no-i18n': '' }, f.path)
       : h('a', { href: '#', 'data-path': f.path, 'data-no-i18n': '', onclick: e => { e.preventDefault(); picked = { commit: c.commit, path: f.path, date: c.date }; close?.(); } }, f.path),
     ` (${stateWord(f.state)}) `,
-    h('a', { href: '#', class: 'git-compare', 'data-path': f.path, onclick: e => { e.preventDefault(); compare = { commit: c.commit, parent: parentOf(c), path: f.path }; close?.(); } }, 'Compare'));
+    h('a', { href: '#', class: 'git-compare', 'data-path': f.path, onclick: e => { e.preventDefault(); compare = { commit: c.commit, parent: c.parent, path: f.path }; close?.(); } }, 'Compare'));
   const two = log.length > 1 ? twoCommits(log, run, c => { compare = c; close?.(); }) : null;
   const commitRow = c => h('li', { class: 'git-commit', 'data-commit': c.commit },
     h('div', { class: 'git-commit-head' }, two?.box(c), h('code', { 'data-no-i18n': '' }, shortCommit(c.commit)), ` ${day(c.date)} `,
