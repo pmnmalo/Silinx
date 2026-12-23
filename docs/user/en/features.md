@@ -650,6 +650,8 @@ In the browser edition the same commands go through GitHub's API (there is no gi
   pull first.
 - **Store Project in a GitHub Repository…** takes an empty GitHub repository (make it at github.com/new); the first commit is the
   project's.
+- With the projects in a workspace folder, every file goes to GitHub and comes back byte for byte, a picture or a source in
+  Latin-1 too. The browser's own storage keeps text only: a repository's pictures and other binary files stay on GitHub.
 
 A computer or a server with no git can use GitHub's API the same way, for the interface and the MCP's git tools:
 start Silinx with `SILINX_GIT=github` and a token in `GH_TOKEN` (`GH_TOKEN=$(gh auth token)`), which Silinx never
