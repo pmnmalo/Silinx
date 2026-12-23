@@ -10,6 +10,7 @@ import { withPlaces } from './project-places.js';
 import { orderExamples } from '../core/examples.js';
 import { requestStart } from '../core/project-start.js';
 import { mountAssets } from './asset-routes.js';
+import { mountTeachingTab } from './teaching-build.js';
 import { contentSecurityPolicy, inlineScriptHashes, inlineStyleHashes, relaySources, trustedTypesReportOnly, workerCsp } from './csp.js';
 import { configDir, relayConfig } from './toolchain.js';
 import { createProjectWatcher } from './project-watch.js';
@@ -65,7 +66,7 @@ const isLoopback = host => {
 };
 
 
-export async function createApp({ host = '127.0.0.1', token = null, codes = createOpenCodes(), relay = relayConfig() } = {}) {
+export async function createApp({ host = '127.0.0.1', token = null, codes = createOpenCodes(), relay = relayConfig(), teachingTab = null } = {}) {
   const app = express();
   app.use(partsScope);   // (each request its own project parts, #4294)
   // The API changes files and runs the ISE flow: only the Silinx page itself may call it.
@@ -218,6 +219,7 @@ export async function createApp({ host = '127.0.0.1', token = null, codes = crea
     if (csp) res.set({ 'Content-Security-Policy': csp, ...(reportOnly ? { 'Content-Security-Policy-Report-Only': reportOnly } : {}) });
   };
   app.use('/', express.static(path.join(ROOT, 'web'), { setHeaders }));
+  mountTeachingTab(app, ROOT, teachingTab);   // (the development build's alone, #10119)
   mountAssets(app, ROOT);
 
   const api = express.Router();

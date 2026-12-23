@@ -176,7 +176,8 @@ whose question it answers, never under a name of its own.
   narrow screen Design's side panel folds while a board is open (its room, #5299; the bench's drawing while its Try it
   runs, #8511) and shows again once it closes (stops).
 - **One side panel** (#8545, the maintainer's decision, 2026-12-15): the window has one main side panel, its tabs, in
-  this order, **Start, Design, Simulation, Implementation, Files, Collaboration** (then Teaching when it is shown). No task,
+  this order, **Start, Design, Simulation, Implementation, Files, Collaboration** (then Teaching, in the development build alone, #10119).
+  In a panel too narrow for them the tabs narrow, their icons whole and the open page's name cut: none is out of the row. No task,
   editor or viewer has a main side panel of its own beside it (a document's own side panel, below, is the document's).
 - **The Start tab only with no project open** (#8874, #8936, the maintainer's decision, 2026-12-19, after #8918 had undone
   it): with no project open the side panel shows the Start tab (and Collaboration's), its page in front; once a project

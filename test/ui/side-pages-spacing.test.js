@@ -60,7 +60,7 @@ function alike(m, what) {
 }
 
 uiTest('#6144 the Start, Collaboration and Teaching pages alike: padding, boxes, headings, rows; light and dark; Portuguese', E, async (page) => {
-  await page.eval(async () => { (await import('/core/teaching-tab.js')).setTeaching(true); (await import('/js/teaching-page.js')).showTeachingTab(); });   // (the tab hidden until it is mature, #7391: shown here)
+  await page.eval(async () => { (await import('/core/teaching-tab.js')).setTeaching(true); (await import('/js/teaching-page.js')).showTeachingTab(); });   // (the development build's tab, #10119: shown here)
   await page.setViewport(1366, 768);
   await makeProject(env, { name: 'SidePages', template: 'gates-fpga' });
   const light = await measure(page, 'SidePages');
@@ -87,7 +87,7 @@ uiTest('#6144 the Start, Collaboration and Teaching pages alike: padding, boxes,
 
 // a narrow screen: the pages in the drawer, alike
 uiTest('#6144 the three pages alike on a narrow screen', E, async (page) => {
-  await page.eval(async () => { (await import('/core/teaching-tab.js')).setTeaching(true); (await import('/js/teaching-page.js')).showTeachingTab(); });   // (the tab hidden until it is mature, #7391: shown here)
+  await page.eval(async () => { (await import('/core/teaching-tab.js')).setTeaching(true); (await import('/js/teaching-page.js')).showTeachingTab(); });   // (the development build's tab, #10119: shown here)
   await makeProject(env, { name: 'SidePagesNarrow', template: 'gates-fpga' });
   await page.setViewport(820, 1180);
   try {

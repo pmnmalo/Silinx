@@ -1,7 +1,7 @@
-// UI (#7391): the side panel's Teaching tab hidden in every build until it is mature (core/teaching-tab.js's
-// TEACHING_SHOWN): no Teaching tab with a project open, in English
+// UI (#7391): the side panel's Teaching tab hidden in a release (core/teaching-tab.js, #10119: the development
+// build's alone; the tests' server serves the page as a release's, test/ui/serve.js): no Teaching tab with a project open, in English
 // and in Portuguese; its page asked for (a saved view's) opens the Design page instead; the Project menu's labs and
-// exercises as they were. No warnings. (The tab itself, shown by setTeaching: test/ui/teaching-tab.test.js.)
+// exercises as they were. No warnings. (The tab itself, shown: test/ui/teaching-tab.test.js.)
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';

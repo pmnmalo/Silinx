@@ -7,6 +7,7 @@ export const LABS_PT = {
   'Guided Lab': 'Laboratório Guiado',   // (New Source's type)
   'Teaching': 'Ensino',   // (the Design pane's Teaching tab, #3533)
   'Labs and Exercises': 'Laboratórios e Exercícios',
+  'Class': 'Turma',   // (the Teaching tab's, #10119)
   'A guided lab is in the labs folder: Location labs.': 'Um laboratório guiado fica na pasta labs: Localização labs.',
   'This project has no lab.': 'Este projeto não tem laboratórios.',
   'Check Step': 'Verificar Passo',

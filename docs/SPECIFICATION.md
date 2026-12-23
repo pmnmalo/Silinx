@@ -4742,8 +4742,20 @@ everything that exists"): the site's root, the release's zip and its local serve
 site's `dev/`, a checkout's local server) does, the processor boards, New Project's Multi-device start, the bench
 examples, a second device and the instruments on the bench, its runs, and the MCP server's tools alike. There is no
 build's channel and no switch holding a feature back in a release (#5202's, removed). What tells a development build from a release is its
-version label and its Development menu's list of changes (`core/version.js` `BUILD`), never what it can do. The Teaching
-tab, hidden until it is mature (#7391, `core/teaching-tab.js`), is hidden in every build alike.
+version label and its Development menu's list of changes (`core/version.js` `BUILD`), never what it can do, with one
+exception.
+
+**The Teaching tab is the development build's alone** (#10119, the maintainer's decision, 2026-12-23): the side panel's
+Teaching tab is shown in the published development build (the site's `dev/`, the development single file and zip) and in a
+checkout's local server, and hidden in a release (the site's root, the single file, the release's zip, the local server of
+either, a checkout of the release's tagged commit). A build that cannot tell hides it. The tab alone is limited: the
+Project menu's Guided Labs… and Exercise…, the exercise document's commands and the MCP server's tools are in every build.
+The page lists, for the project open, Guided Labs… and Exercise…, and the class's tools of the project's exercise (Export
+Student Copy, Classroom Template…, Class Results…: the one exercise, one of several picked from a list, or Exercise…'s
+dialog with none), by the menus' own functions. The single file knows by its `BUILD`; the local server says it in
+`core/teaching-tab.js` as it serves it (`server/teaching-build.js`: its own `.git` and no release's tag on the commit, or
+the mark `scripts/package-release.mjs dev` leaves in the development zip). `web/index.html` holds the tab hidden, so a
+release never shows it as it starts.
 
 ## Decided
 
