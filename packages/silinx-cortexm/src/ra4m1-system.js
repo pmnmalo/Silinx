@@ -1,16 +1,19 @@
 // silinx-cortexm - the RA4M1's clocks and module stops (#10124): the SYSTEM block's oscillators (HOCO, its frequency the
 // option bytes' OFS1.HOCOFRQ1; MOCO, 8 MHz; LOCO and the sub-clock, 32.768 kHz; the main oscillator and the PLL only with
-// a crystal, which the Uno R4 Minima has none of), the clock source (SCKSCR), the dividers (SCKDIVCR: ICLK, the core's;
-// PCLKA to PCLKD; FCLK), MEMWAIT above 32 MHz, the write protection (PRCR), MSTPCRA to MSTPCRD.
-// An oscillator is stable as soon as it is on. Not modelled: the power modes' limits, the oscillation stop detection.
+// a crystal), the clock source (SCKSCR), the dividers (SCKDIVCR: ICLK, the core's;
+// PCLKA to PCLKD; FCLK), MEMWAIT above 32 MHz, the operating power control modes' limits (OPCCR; the data sheet's tables
+// 2.17 to 2.20, at 5 V), the write protection (PRCR), MSTPCRA to MSTPCRD: the manual's (R01UH0887) sections 6, 8, 10, 12.
+// An oscillator is stable, and a mode entered, as soon as asked. Not modelled: the Subosc-speed mode, the oscillation
+// stop detection, the ratios the clocks must keep.
 import { Block } from './ra4m1-periph.js';
 
 const HOCO_HZ = { 0: 24e6, 2: 32e6, 4: 48e6, 5: 64e6 };
+const MODES = [['High-speed', 48e6, 32e6], ['Middle-speed', 12e6, 12e6], ['Low-voltage', 4e6, 4e6], ['Low-speed', 1e6, 1e6]];   // OPCCR's: ICLK's and PCLKB's most
 const SOURCES = ['HOCO', 'MOCO', 'LOCO', 'MOSC', 'SOSC', 'PLL'];
 const DIV = { ICLK: 24, FCLK: 28, PCLKA: 12, PCLKB: 8, PCLKC: 4, PCLKD: 0 };
-const REGS = { 0x0c: 2, 0x1c: 4, 0x20: 4, 0x26: 1, 0x2a: 1, 0x2b: 1, 0x31: 1, 0x32: 1, 0x36: 1, 0x38: 1, 0x3c: 1, 0xa0: 1, 0xa5: 1, 0xaa: 1, 0x3fe: 2, 0x410: 1, 0x480: 1, 0x481: 1, 0x490: 1 };
+const REGS = { 0x00: 1, 0x0c: 2, 0x1c: 4, 0x20: 4, 0x26: 1, 0x2a: 1, 0x2b: 1, 0x31: 1, 0x32: 1, 0x36: 1, 0x38: 1, 0x3c: 1, 0xa0: 1, 0xa2: 1, 0xa5: 1, 0xaa: 1, 0x3fe: 2, 0x410: 1, 0x413: 1, 0x480: 1, 0x481: 1, 0x490: 1 };
 // the registers PRCR's PRC0 (the clocks') and PRC1 (the low power modes') protect
-const PRC0 = new Set([0x20, 0x26, 0x2a, 0x2b, 0x31, 0x32, 0x36, 0x38, 0x480, 0x481, 0x490]);
+const PRC0 = new Set([0x00, 0xa2, 0xa5, 0x413, 0x20, 0x26, 0x2a, 0x2b, 0x31, 0x32, 0x36, 0x38, 0x480, 0x481, 0x490]);
 const PRC1 = new Set([0x0c, 0xa0, 0xaa]);
 const MHZ = (hz) => `${+(hz / 1e6).toFixed(3)} MHz`;
 
@@ -26,9 +29,8 @@ export class System extends Block {
 
   reset() {
     const ofs1 = this.soc.option(0x404);
-    this.hoco = HOCO_HZ[(ofs1 >>> 12) & 7] ?? 24e6;
-    this.stops = { MSTPCRA: 0xffbfff1c, MSTPCRB: 0xffffffff, MSTPCRC: 0xffffffff, MSTPCRD: 0xffffffff };
-    this.r = { 0x20: 0x44044444, 0x26: 1, 0x2a: 1, 0x2b: 7, 0x32: 1, 0x36: (ofs1 >>> 8) & 1, 0x38: 0, 0xa0: 2, 0xa5: 5, 0x410: 1, 0x480: 1, 0x490: 0 };
+    this.stops = { MSTPCRA: 0xffbfffbe, MSTPCRB: 0xffffffff, MSTPCRC: 0xffffffff, MSTPCRD: 0xffffffff };
+    this.r = { 0x00: ((ofs1 >>> 12) & 7) << 3, 0x20: 0x44044444, 0x26: 1, 0x2a: 1, 0x2b: 7, 0x32: 1, 0x36: (ofs1 >>> 8) & 1, 0x38: 0, 0xa0: 2, 0xa5: 5, 0x410: 1, 0x480: 1, 0x490: 0 };
     this.prcr = 0;
     this.update();
   }
@@ -39,7 +41,7 @@ export class System extends Block {
   /** An oscillator's frequency now, 0 when it does not run. */
   hz(source) {
     const on = (off) => !(this.r[off] & 1);
-    if (source === 'HOCO') return on(0x36) ? this.hoco : 0;
+    if (source === 'HOCO') return on(0x36) ? HOCO_HZ[(this.r[0] >>> 3) & 7] ?? 0 : 0;
     if (source === 'MOCO') return on(0x38) ? 8e6 : 0;
     if (source === 'LOCO') return on(0x490) ? 32768 : 0;
     if (source === 'SOSC') return on(0x480) ? 32768 : 0;
@@ -53,9 +55,11 @@ export class System extends Block {
     const c = { source, system: hz };
     for (const [name, at] of Object.entries(DIV)) c[name] = hz / 2 ** Math.min(6, (d >>> at) & 7);
     this.clocks = c;
-    if (c.ICLK > 48e6) this.soc.say(`ICLK at ${MHZ(c.ICLK)}, past the RA4M1's 48 MHz`, `max-${c.ICLK}`);
-    else if (c.ICLK > 32e6 && !(this.r[0x31] & 1)) this.soc.say(`ICLK at ${MHZ(c.ICLK)} needs a flash wait (MEMWAIT = 1): the part would fetch wrong instructions`, 'memwait');
-    if (c.PCLKB > 32e6) this.soc.say(`PCLKB at ${MHZ(c.PCLKB)}, past the RA4M1's 32 MHz`, `max-pclkb-${c.PCLKB}`);
+    const [mode, iclk, pclkb] = MODES[this.r[0xa0] & 3];
+    if (c.ICLK > iclk) this.soc.say(`ICLK at ${MHZ(c.ICLK)}, past the ${MHZ(iclk)} of the ${mode} mode (OPCM in OPCCR)`, `max-${c.ICLK}-${mode}`);
+    if (this.r[0x31] & 1 && mode !== 'High-speed') this.soc.say(`MEMWAIT is 1 in the ${mode} mode: only the High-speed mode allows it (OPCM in OPCCR)`, 'memwait-mode');
+    if (c.ICLK > 32e6 && !(this.r[0x31] & 1)) this.soc.say(`ICLK at ${MHZ(c.ICLK)} needs a flash wait (MEMWAIT = 1): the part would fetch wrong instructions`, 'memwait');
+    if (c.PCLKB > pclkb) this.soc.say(`PCLKB at ${MHZ(c.PCLKB)}, past the ${MHZ(pclkb)} of the ${mode} mode (OPCM in OPCCR)`, `max-pclkb-${c.PCLKB}-${mode}`);
     this.soc.clocksChanged(c);
   }
 
@@ -86,6 +90,6 @@ export class System extends Block {
       this.soc.say(`${this.clocks.source} is the system clock: it is not stopped`, 'source-stopped');
       return;
     }
-    if (PRC0.has(off)) this.update();
+    if (PRC0.has(off) || off === 0xa0) this.update();
   }
 }

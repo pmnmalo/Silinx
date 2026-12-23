@@ -2,7 +2,9 @@
 // SEMR's BGDM, ABCS and ABCSE for the bit's time, SCR's TE, RE and interrupt enables, TDR and RDR, SSR's flags. A frame
 // goes out on the pin PSEL gives its TXD and is told (onTransmit) at its end; one comes in from its RXD's pin, each bit
 // sampled at its middle, or from a terminal (receive). The events: TXI as TDR empties, TEI as the last frame ends, RXI at
-// a character, ERI at an overrun, a framing or a parity error.
+// a character, ERI at an overrun, a framing or a parity error. The manual's (R01UH0887) section 28: TE's rise puts out a
+// frame of 1 first; TEND rises as the last stop bit begins, TDR not written; a character with an error raises no RXI, and none
+// goes to RDR until the errors' flags are cleared.
 // Not modelled: the FIFOs, the clock synchronous, SPI, I²C and smart card modes, 9 bits, MDDR's correction.
 import { Block } from './ra4m1-periph.js';
 import { EVENTS } from './ra4m1-maps.js';
@@ -22,12 +24,17 @@ export class Sci extends Block {
   reset() {
     this.r = { 1: 0xff, 6: 0xf2, 14: 0xffff, 18: 0xff, 20: 0xf800, 28: 3 };
     this.scr = 0; this.ssr = TDRE | TEND; this.tdr = 0xff; this.rdr = 0;
-    this.tx = null; this.rx = null; this.line = 1; this.terminal = [];
+    this.tx = null; this.rx = null; this.line = 1; this.idle = 0; this.terminal = [];
   }
 
   /** A character sent: fn(byte, t). */
   onTransmit(fn) { this.listeners.push(fn); }
-  event(name) { this.soc.icu.event(EVENTS[`${this.name}_${name}`]); }
+  event(name) { this.soc.icu.event(EVENTS[`${this.name}_${name}`], true); }
+  /** TEI and ERI, held while their flags and their enable bits are 1. */
+  holds() {
+    this.soc.icu.hold(EVENTS[`${this.name}_TEI`], !!(this.scr & TEIE) && !!(this.scr & TE) && !!(this.ssr & TEND));
+    this.soc.icu.hold(EVENTS[`${this.name}_ERI`], !!(this.scr & RIE) && !!(this.ssr & (ORER | FER | PER)));
+  }
 
   /** A bit's time in the core's cycles. */
   bitCycles() {
@@ -44,11 +51,13 @@ export class Sci extends Block {
 
   startTx() {
     if (this.tx || (this.ssr & TDRE) || !(this.scr & TE)) return;
+    const wait = Math.max(0, (this.idle - this.soc.time) / this.soc.psPerCycle);
     const data = Array.from({ length: this.bits }, (_, i) => (this.tdr >>> i) & 1);
     const levels = [0, ...data, ...(this.smr & 0x20 ? [this.parity(data)] : []), 1, ...(this.smr & 8 ? [1] : [])];
-    this.tx = { byte: this.tdr & ((1 << this.bits) - 1), levels, i: 0, left: this.bitCycles() };
+    // (in TE's first frame of 1: it waits for its end)
+    this.tx = { byte: this.tdr & ((1 << this.bits) - 1), levels, i: wait ? -1 : 0, left: wait || this.bitCycles() };
     this.ssr |= TDRE;
-    this.drive(0);
+    if (!wait) this.drive(0);
     if (this.scr & TIE) this.event('TXI');
   }
 
@@ -67,11 +76,16 @@ export class Sci extends Block {
       f.left -= step;
       if (f.left > 1e-9) break;
       const t = t0 + done * ps;
-      if (++f.i < f.levels.length) { f.left = this.bitCycles(); this.drive(f.levels[f.i], t); continue; }
+      if (++f.i < f.levels.length) {
+        f.left = this.bitCycles();
+        if (f.i === f.levels.length - 1 && (this.ssr & TDRE)) { this.soc.eventTime = t; this.ssr |= TEND; this.holds(); }
+        this.drive(f.levels[f.i], t);
+        continue;
+      }
       this.tx = null;
       this.soc.eventTime = t;
       for (const fn of this.listeners) fn(f.byte, t);
-      if (this.ssr & TDRE) { this.ssr |= TEND; if (this.scr & TEIE) this.event('TEI'); } else this.startTx();
+      this.startTx();
     }
     const end = t0 + cycles * ps;
     while (this.rx && this.rx.next <= end) this.sample();
@@ -109,9 +123,10 @@ export class Sci extends Block {
   received(byte, error) {
     if (!(this.scr & RE)) return;
     if (this.ssr & RDRF) error = ORER;
+    else if (this.ssr & (ORER | FER | PER)) return;
     else { this.rdr = byte; if (!error) this.ssr |= RDRF; }
     this.ssr |= error;
-    if (this.scr & RIE) this.event(error ? 'ERI' : 'RXI');
+    if (error) this.holds(); else if (this.scr & RIE) this.event('RXI');
   }
 
   /** A character from a terminal: received a frame's time from now. */
@@ -133,18 +148,29 @@ export class Sci extends Block {
     if (off === 2) {
       const was = this.scr;
       this.scr = v;
-      if (v & 3) this.soc.say(`${this.name}'s external clock (SCR's CKE) is not modelled`, `cke-${this.name}`);
-      if ((was ^ v) & TE) { if (!(v & TE)) { this.tx = null; this.line = 1; this.ssr |= TDRE | TEND; } this.soc.io.refreshAll(); }
+      if (v & 3) this.soc.say(`${this.name}'s clock on its SCK pin (SCR's CKE) is not modelled`, `cke-${this.name}`);
+      if ((was ^ v) & TE) {
+        if (v & TE) this.idle = this.soc.time + (2 + this.bits + (this.smr & 0x20 ? 1 : 0) + (this.smr & 8 ? 1 : 0)) * this.bitCycles() * this.soc.psPerCycle;
+        else { this.tx = null; this.line = 1; this.ssr |= TDRE | TEND; }
+        this.soc.io.refreshAll();
+      }
       if (!(v & RE)) this.rx = null;
-      if ((v & TE) && (v & TIE) && !(was & TIE) && (this.ssr & TDRE)) this.event('TXI');
-      if ((v & TEIE) && !(was & TEIE) && (this.ssr & TEND) && (v & TE)) this.event('TEI');
+      if (v & TE && v & TIE && !(was & (TE | TIE))) this.event('TXI');   // (both set at once: 28.10.3)
+      if (!(v & TIE)) this.soc.icu.discard(EVENTS[`${this.name}_TXI`]);
+      if (!(v & RIE)) this.soc.icu.discard(EVENTS[`${this.name}_RXI`]);
+      this.holds();
     } else if (off === 3) {
       if (!(this.scr & TE)) { this.soc.say(`${this.name}: TDR written with the transmitter off (SCR's TE): the character is lost`, `txoff-${this.name}`); return; }
       this.tdr = v;
       this.ssr &= ~(TDRE | TEND);
+      this.holds();
       this.startTx();
-    } else if (off === 4) this.ssr &= v | ~(RDRF | ORER | FER | PER);   // (cleared by 0)
+    } else if (off === 4) { this.ssr &= v | ~(RDRF | ORER | FER | PER); this.holds(); }   // (cleared by 0)
     else if (off !== 5) {
+      if ((off === 1 || off === 7) && (this.scr & (TE | RE))) {
+        this.soc.say(`${this.name}: ${off === 1 ? 'BRR' : 'SEMR'} written while it transmits or receives (SCR's TE or RE is 1): the write is lost`, `on-${this.name}`);
+        return;
+      }
       if (off === 0 && (v & 0x80)) this.soc.say(`${this.name}'s clock synchronous mode (SMR's CM) is not modelled`, `cm-${this.name}`);
       if (off === 20 && (v & 1)) this.soc.say(`${this.name}'s FIFOs (FCR's FM) are not modelled`, `fifo-${this.name}`);
       this.r[off] = v;

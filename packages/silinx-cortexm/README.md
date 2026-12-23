@@ -123,17 +123,6 @@ MicroPython's own firmware for the Pico 2 (RPI_PICO2 v1.24.1's .uf2) runs on it 
 Core 1, PIO, the DMA's other DREQs (PIO's, HSTX's…), the SPI's and I²C's slave modes, the DCP's arithmetic and the redundancy coprocessor are not modelled yet (each
 said once when a program reaches it). Its pins are GP0-GP29, as the STM32's are named by their ports.
 
-The RA4M1 (`createRa4m1`: the Arduino Uno R4's part, [#10124](https://github.com/pmnmalo/Silinx/issues/10124)) is a
-Cortex-M4F with 256 KB of flash at 0 and 32 KB of SRAM, from Renesas's RA4M1 Group User's Manual: Hardware (R01UH0887):
-
-- its clocks (HOCO at the option bytes' frequency, MOCO, LOCO, the sub-clock, a crystal and the PLL when the board has
-  one), their dividers, PRCR's write protection, MEMWAIT, the module stop bits;
-- its ports, by PCNTR1 to PCNTR3 and by each pin's PFS (pull-up, open drain, the peripheral it is given to);
-- the ICU's links from an event to the NVIC, AGT0 and AGT1 as timers, SCI0, SCI1, SCI2 and SCI9 as UARTs.
-
-A stopped module reads 0 and ignores writes, said once, and so do the blocks not modelled yet (GPT, the ADC, SPI, I²C,
-the USB, CAN…). Its pins are named as Renesas names them: P111, P301.
-
 A peripheral with its clock off reads 0 and ignores writes, and the console says so once. The others the part has
 (SPI2, I2C2, DMA…) read 0 and ignore writes, also said once. The part's time is in ps, from HCLK. Its pins report what
 the part drives (`onChange`); outside levels are set with `setInput`, analog voltages with `setAnalog`.
@@ -147,6 +136,18 @@ soc.onChange((pin, value, t) => console.log(pin, value, t));   // PA5 (LD2), ps
 soc.runTo(1e12);              // a second
 console.log(soc.cpu.log);     // the faults, a lockup, what the program did wrong
 ```
+
+The RA4M1 (`createRa4m1`: the Arduino Uno R4's part, [#10124](https://github.com/pmnmalo/Silinx/issues/10124)) is a
+Cortex-M4F with 256 KB of flash at 0 and 32 KB of SRAM, from Renesas's RA4M1 Group User's Manual: Hardware (R01UH0887):
+
+- its clocks (HOCO at the option bytes' frequency, MOCO, LOCO, the sub-clock, a crystal and the PLL when the board has
+  one), their dividers, PRCR's write protection, MEMWAIT, the operating modes' limits
+  (OPCCR), the module stop bits;
+- its ports, by PCNTR1 to PCNTR3 and by each pin's PFS (pull-up, open drain, the peripheral it is given to);
+- the ICU's links from an event to the NVIC, AGT0 and AGT1 as timers, SCI0, SCI1, SCI2 and SCI9 as UARTs.
+
+A stopped module reads 0 and ignores writes, said once, and so do the blocks not modelled yet (GPT, the ADC, SPI, I²C,
+the USB, CAN…). Its pins are named as Renesas names them: P111, P301.
 
 The tests are Silinx's (`test/cortexm-*.test.js`). They use programs assembled and compiled by LLVM (clang and lld
 in WebAssembly, `@silinx/clang-arm`), whose results are checked against references computed apart.

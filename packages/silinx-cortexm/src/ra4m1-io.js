@@ -1,18 +1,19 @@
 // silinx-cortexm - the RA4M1's I/O ports (#10124): each PORT's direction, output and input registers with the set and
 // reset ones (PCNTR1 to PCNTR3), and each pin's PmnPFS with the same bits, its pull-up (PCR), open drain (NCODR), the
 // peripheral it is given to (PMR, PSEL), written only once PWPR's B0WI is cleared, then its PFSWE set.
-// Not modelled: the event link's (PCNTR4), the drive strength, the 5 V-tolerant pins' own rules.
+// The manual's (R01UH0887) section 19. Not modelled: the event link's (PCNTR4), the drive strength, the 5 V-tolerant pins' own rules.
 import { Block } from './ra4m1-periph.js';
 import { PSEL, RA4M1_PINS } from './ra4m1-maps.js';
 
 const PODR = 1, PDR = 4, PCR = 0x10, NCODR = 0x40, ASEL = 0x8000, PMR = 0x10000;
 const KEPT = 0x1f01fd75;   // (PmnPFS's bits a program writes)
 const PORTS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+const INPUT_ONLY = new Set(['P200', 'P214', 'P215']);
 const pinOf = (port, n) => `P${port}${String(n).padStart(2, '0')}`;
 
 class Port extends Block {
   constructor(soc, io, port) {
-    super(soc, { name: `PORT${port}`, base: 0x40040000 + 0x20 * port }, { 0: 4, 4: 4, 8: 4, 12: 4 }, 0x20);
+    super(soc, { name: `PORT${port}`, base: 0x40040000 + 0x20 * port }, { 0: 4, 4: 4, 8: 4, 12: 4 }, 0x20, { mirrored: true });
     Object.assign(this, { io, port });
   }
 
@@ -30,6 +31,7 @@ class Port extends Block {
     const high = v >>> 16, low = v & 0xffff;
     for (let n = 0; n < 16; n++) {
       const i = this.port * 16 + n, b = 1 << n;
+      if (!this.io.has.has(pinOf(this.port, n)) || INPUT_ONLY.has(pinOf(this.port, n))) continue;   // (reserved: read as 0)
       let p = this.io.pfs[i];
       if (off === 0) p = (p & ~(PODR | PDR)) | (high & b ? PODR : 0) | (low & b ? PDR : 0);
       else if (off === 8) { if (low & b) p |= PODR; else if (high & b) p &= ~PODR; }   // (POSR, PORR)
@@ -40,7 +42,7 @@ class Port extends Block {
 
 export class Io extends Block {
   constructor(soc) {
-    super(soc, { name: 'PFS', base: 0x40040800 }, Object.fromEntries(PORTS.flatMap((p) => Array.from({ length: 16 }, (_, n) => [64 * p + 4 * n, 4]))), 0x280);
+    super(soc, { name: 'PFS', base: 0x40040800 }, Object.fromEntries(PORTS.flatMap((p) => Array.from({ length: 16 }, (_, n) => [64 * p + 4 * n, 4]))), 0x280, { mirrored: true });
     this.has = new Set(RA4M1_PINS);
     this.pfs = new Uint32Array(PORTS.length * 16);
     this.pwpr = new Block(soc, { name: 'PMISC', base: 0x40040d00 }, { 3: 1 }, 0x10);
@@ -53,8 +55,8 @@ export class Io extends Block {
   reset() {
     this.protect = 0x80;
     this.pfs.fill(0);
-    // (the debug port's: SWDIO P108, SWCLK P300, pulled up)
-    this.pfs[16 + 8] = this.pfs[48] = PMR | PCR;
+    // (the debug port's P108, P109, P110 and P300, the mode's P201, the USB's P914 and P915: 19.2.5's note 2)
+    for (const [port, n, v] of [[1, 8, PMR | PCR], [1, 9, PMR], [1, 10, PMR | PCR], [2, 1, PCR], [3, 0, PMR | PCR], [9, 14, PMR], [9, 15, PMR]]) this.pfs[port * 16 + n] = v;
     this.refreshAll();
   }
 
@@ -65,10 +67,10 @@ export class Io extends Block {
     const name = pinOf(port, n);
     if (!this.has.has(name)) return;
     const c = this.pfs[port * 16 + n], drain = !!(c & NCODR);
-    let v = null;
-    if (c & PMR) { const fn = PSEL[name]?.[(c >>> 24) & 31]; v = fn ? this.soc.sci(fn[0])?.output(fn[1]) ?? null : null; }
-    else if (c & PDR) v = c & PODR;
-    this.soc.pinChanged(name, drain && v === 1 ? null : v, (c & PCR) && v === null ? 1 : null, drain);
+    let v = null, out = !(c & PMR) && !!(c & PDR);
+    if (c & PMR) { const fn = PSEL[name]?.[(c >>> 24) & 31]; out = fn?.[1] === 'TXD'; v = fn ? this.soc.sci(fn[0])?.output(fn[1]) ?? null : null; }
+    else if (out) v = c & PODR;
+    this.soc.pinChanged(name, drain && v === 1 ? null : v, (c & PCR) && !out ? 1 : null, drain);
   }
 
   /** What a program reads on a pin: its level, 0 when it floats or is analog. */
@@ -91,7 +93,7 @@ export class Io extends Block {
       this.soc.say(`${pinOf(i >> 4, i & 15)}'s PFS written while PWPR protects it (PFSWE is 0): the write is lost`, 'pwpr');
       return;
     }
-    this.pfs[i] = v & KEPT;
+    this.pfs[i] = v & (INPUT_ONLY.has(pinOf(i >> 4, i & 15)) ? KEPT & ~(PDR | PODR) : KEPT);
     this.refresh(i >> 4, i & 15);
   }
 }

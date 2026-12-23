@@ -24,7 +24,7 @@ export const RA4M1 = { name: 'R7FA4M1AB', core: 'cortex-m4', maxHz: 48e6, flash:
 export class Ra4m1 extends Soc {
   /** mosc: the board's crystal (Hz), or null. */
   constructor({ mosc = null, log = null } = {}) {
-    const bus = new Bus();
+    const bus = new Bus({ bitBand: false });   // (its memory map has none: 4.1, those addresses reserved)
     const flash = bus.memory('flash', 0, RA4M1.flash, { readOnly: true });
     flash.bytes.fill(0xff);
     bus.memory('sram', 0x20000000, RA4M1.sram);

@@ -1,7 +1,10 @@
 // silinx-cortexm - the RA4M1's asynchronous general purpose timers in timer mode (#10124): a 16-bit count down from AGT's
 // value on PCLKB, its half or its eighth, or LOCO or the sub-clock by CKS; at its underflow it is reloaded, TUNDF set, the
 // AGTn_INT event; the compare matches A and B, their flags and events. AGT1 counts AGT0's underflows by TCK 5.
-// Not modelled: the pulse output, event counter and measurement modes (said once), the pins.
+// The manual's (R01UH0887) section 23: a write of AGT while it counts goes to its reload value, and to its count at once, or
+// at the underflow with a compare match on (23.3.1); 0 on a clock that is not PCLKB / 8 or / 2 asks for an interrupt as it
+// starts (23.2.1). Not modelled: the count source's own delay to start, stop and load, the pulse output, event
+// counter and measurement modes (said once), the pins.
 import { Block } from './ra4m1-periph.js';
 import { EVENTS } from './ra4m1-maps.js';
 
@@ -20,6 +23,7 @@ export class Agt extends Block {
   period() {
     const c = this.soc.system.clocks, tck = (this.mr1 >>> 4) & 7;
     if (tck === 5 && this.index === 1) return null;
+    if (tck === 5) this.soc.say('AGT0 counts its own underflows (AGTMR1\'s TCK is 5): only AGT1 can; it does not count', 'agt0-tck');
     const hz = tck === 0 ? c.PCLKB : tck === 1 ? c.PCLKB / 8 : tck === 3 ? c.PCLKB / 2
       : tck === 4 ? this.soc.system.hz('LOCO') / 2 ** (this.mr2 & 7) : tck === 6 ? this.soc.system.hz('SOSC') / 2 ** (this.mr2 & 7) : 0;
     return hz ? c.ICLK / hz : Infinity;
@@ -87,15 +91,20 @@ export class Agt extends Block {
 
   write(off, v) {
     switch (off) {
-      case 0: this.count = this.reload = v; this.phase = 0; break;
+      case 0:
+        this.reload = v;
+        if (!(this.cr & TSTART) || !(this.cmsr & 0x11)) { this.count = v; this.phase = 0; }
+        break;
       case 2: this.cma = v; break;
       case 4: this.cmb = v; break;
       case 8: {
+        const was = this.cr & TSTART;
         const flags = this.cr & v & (TUNDF | TCMAF | TCMBF);   // (cleared by 0)
         let run = this.cr & (TSTART | TCSTF);
-        if (v & TSTOP) { run = 0; this.count = this.reload; this.phase = 0; } else if (v & TSTART) run = TSTART | TCSTF;
+        if (v & TSTOP) { run = 0; this.count = this.reload = 0xffff; this.phase = 0; } else if (v & TSTART) run = TSTART | TCSTF;
         else run = 0;
         this.cr = flags | run;
+        if (run && !was && this.reload === 0 && ![1, 3].includes((this.mr1 >>> 4) & 7)) this.soc.icu.event(EVENTS[`AGT${this.index}_INT`]);
         break;
       }
       case 9:

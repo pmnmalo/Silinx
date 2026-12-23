@@ -11,6 +11,7 @@ const HEAD = String.raw`
 #define SCKDIVCR R32(0x4001E020)
 #define SCKSCR R8(0x4001E026)
 #define MEMWAIT R8(0x4001E031)
+#define OPCCR R8(0x4001E0A0)
 #define PRCR R16(0x4001E3FE)
 #define MSTPCRB R32(0x40047000)
 #define MSTPCRD R32(0x40047008)
@@ -23,7 +24,7 @@ const HEAD = String.raw`
 #define ISER R32(0xE000E100)
 #define AGT(n, o) (0x40084000 + 0x100 * (n) + (o))
 #define SCI2(o) R8(0x40070040 + (o))
-static inline void clock48(void) { PRCR = 0xA501; MEMWAIT = 1; SCKDIVCR = 0x10010100; SCKSCR = 0; PRCR = 0xA500; }
+static inline void clock48(void) { PRCR = 0xA503; OPCCR = 0; MEMWAIT = 1; SCKDIVCR = 0x10010100; SCKSCR = 0; PRCR = 0xA500; }
 static inline void pfs(void) { PWPR = 0; PWPR = 0x40; }
 `;
 const START = String.raw`#include <stdint.h>
