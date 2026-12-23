@@ -7,7 +7,7 @@ import { isName } from './ident.js';
 import { runsPython } from './device-classes.js';
 import { nodeLangs, langError, LANG_NAMES, relInNode, renamedPath, reservedNameError } from './bench-layout.js';
 import { usbError } from './usb-id.js';
-import { RUNTIME_NAMES } from './rp2040-firmware.js';
+import { RUNTIME_NAMES } from './boards-mcu.js';
 import { psOfBoard, psProgramError, psSummary, zynqBoardsSaid } from './zynq-ps.js';
 import { psClocksError } from './zynq-ps-clocks.js';
 import { psMapError, psMapSummary, psFnError, psFnSummary, editEmio, psEmioSummary } from './zynq-ps-map.js';

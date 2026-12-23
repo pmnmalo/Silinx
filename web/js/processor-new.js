@@ -5,7 +5,7 @@
 // example on the board chosen, its program opened.
 import { PROCESSOR_BOARDS, boardType, boardsOfType, isProcessorBoard, processorProject, processorProjectText, processorNodeId, processorNodeOf, starterFiles, processorExampleText } from '/core/processor-board.js';
 import { benchFileOf, mcuBoard, mcuType, readBenchModel } from '/core/bench-doc.js';
-import { RUNTIME_NAMES } from '/core/rp2040-firmware.js';
+import { RUNTIME_NAMES } from '/core/boards-mcu.js';
 import { api } from './api.js';
 import { app } from './app.js';
 import { openFirstDocument } from './view-state.js';
