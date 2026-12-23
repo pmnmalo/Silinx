@@ -6,7 +6,7 @@
 // <id>.elf, a single device project's build/ps/out/ps.elf; in a workspace folder, written there too).
 import { benchFileOf } from '../../core/bench-doc.js';
 import { withBenchDevices } from '../../core/bench-shape.js';
-import { psBuildDir, psDoneLine, psElf, psFileOf, psNodeOfProject, psProgram, psStartLine } from '../../core/zynq-ps-compile.js';
+import { psBuildDir, psDoneLine, psElf, psFileOf, psNodeOfProject, psProgram, psRecord, psRecordPath, psStartLine } from '../../core/zynq-ps-compile.js';
 import { CLANG_LLVM, psClangMessages, psClangSteps, psClangTree } from '../../core/zynq-ps-clang.js';
 
 const TOOL = 'clang';
@@ -65,7 +65,11 @@ async function compile({ st, name, node, prog, files, push, signal, buildOf, run
   const elf = psElf(bytes);
   if (elf.error) throw new Error(elf.error);
   const at = `${psBuildDir(node)}/${prog.elf}`;
-  buildOf(name).files[at] = bytes;
-  if (st.kind === 'folder') await st.writeBuild(name, at, bytes).catch((e) => push(`WARNING: ${at} was not written into the workspace folder: ${e.message}`));
+  // (what it was compiled from: a run of the compiled program checks it, #4690)
+  const record = JSON.stringify(await psRecord(prog, (f) => files[f]), null, 2) + '\n';
+  for (const [f, data] of [[at, bytes], [psRecordPath(node), record]]) {
+    buildOf(name).files[f] = data;
+    if (st.kind === 'folder') await st.writeBuild(name, f, data).catch((e) => push(`WARNING: ${f} was not written into the workspace folder: ${e.message}`));
+  }
   push(psDoneLine(node, at, elf));
 }

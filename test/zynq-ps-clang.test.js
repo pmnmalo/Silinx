@@ -8,6 +8,7 @@
 // and the same entry.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { PS_CFLAGS, PS_LINKER_SCRIPT, PS_STARTUP, psProgram, psFileOf } from '../core/zynq-ps-compile.js';
 import { CLANG_LIBDIR, CLANG_TARGET, psClangMessages, psClangSteps, psClangTree } from '../core/zynq-ps-clang.js';
 import { localPsProgram } from '../web/js/api-local-ps.js';
@@ -93,7 +94,10 @@ test('#5904 the browser edition\'s job: the server\'s first and last lines, the 
     "zybo_z7: its PS program (1 C and assembly file(s) of zybo_z7/ps/) for the Cortex-A9, by clang and lld (LLVM 22.1.0, in WebAssembly) in this browser, with Silinx's startup code and Silinx's linker script (the on-chip memory), in build/nodes/zybo_z7/ps/.",
     "WARNING: zybo_z7/ps/main.c:3:5: unused variable 'n' [-Wunused-variable]",
     'zybo_z7: its PS program build/nodes/zybo_z7/ps/out/zybo_z7.elf, 4 bytes loaded in the on-chip memory (16640 of its 192 KB used, its .bss and stack included), its entry 0x00000000.']);
-  assert.deepEqual(Object.keys(build), ['build/nodes/zybo_z7/ps/out/zybo_z7.elf']);
+  assert.deepEqual(Object.keys(build), ['build/nodes/zybo_z7/ps/out/zybo_z7.elf', 'build/nodes/zybo_z7/ps/built-from.json']);
+  // (what it was compiled from, its source's hash: SHA-256's first 16 digits, #4690)
+  assert.deepEqual(JSON.parse(build['build/nodes/zybo_z7/ps/built-from.json']),
+    { sources: { 'zybo_z7/ps/main.c': createHash('sha256').update('int main(void) { int n; return 0; }\n').digest('hex').slice(0, 16) } });
   // startup.S and main.c compiled, then linked: each step on the tree the one before left
   assert.deepEqual(seen.map((s) => [s.tool, s.args.at(-1)]), [['clang', 'out/obj/silinx_startup.S.o'], ['clang', 'out/obj/src_main.c.o'], ['ld.lld', '-Map=out/zybo_z7.map']]);
   assert.equal(seen[0].tree.src['main.c'], 'int main(void) { int n; return 0; }\n');

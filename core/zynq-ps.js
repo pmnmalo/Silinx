@@ -65,13 +65,20 @@ export function psProblems(n, files = null) {
   return out;
 }
 
+/** What can run a PS's program in Simulate and Try it (#4690), by the device's `psEngine`: [its value, its name]; none set:
+ *  its C by the interpreter. */
+export const PS_ENGINES = Object.freeze([['arm', 'Compiled ARM code']]);
+/** Why `v` is no `psEngine`, or null. */
+export const psEngineError = (v) => (PS_ENGINES.some(([id]) => id === v) ? null : `its PS's engine is 'arm' (its compiled program's instructions), or '' (its C, interpreted), not '${v}'`);
+
 const mhz = (hz) => `${Math.round(hz / 1e5) / 10} MHz`;
 /** The PS of FPGA node `n` in a few words (describeSystem's): its program, its CPU's clock, its UART on the MIO; or null. */
 export function psSummary(n) {
   if (!n?.ps) return null;
   const ps = nodePs(n), init = ps && ps7Init(ps);
-  if (!ps || init.error) return `its PS's program ${n.ps}`;
-  return `its PS's program ${n.ps}: the Cortex-A9 at ${mhz(init.clocks.cpu)}, UART${ps.uart.id} on MIO ${ps.uart.tx} (TX) and ${ps.uart.rx} (RX), FCLK0 ${mhz(init.clocks.fclk0)}`;
+  const by = n.psEngine === 'arm' ? ', simulated as compiled ARM code' : '';
+  if (!ps || init.error) return `its PS's program ${n.ps}${by}`;
+  return `its PS's program ${n.ps}: the Cortex-A9 at ${mhz(init.clocks.cpu)}, UART${ps.uart.id} on MIO ${ps.uart.tx} (TX) and ${ps.uart.rx} (RX), FCLK0 ${mhz(init.clocks.fclk0)}${by}`;
 }
 
 // a UART's registers (UG585, appendix B: UART), UART0's and UART1's base

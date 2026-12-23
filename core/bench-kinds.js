@@ -38,6 +38,7 @@ import { loadRp2350, rp2350Loaded, rp2350Contract } from './bench-sim-rp2350-emu
 import { MicrobitNode } from './bench-sim-nrf52.js';
 import { RadioAir } from './microbit-radio.js';
 import { ZynqPsNode, prepareZynqPs } from './bench-sim-zynq.js';
+import { ZynqPsArmNode, PS_ARM_FIDELITY } from './bench-sim-zynq-arm.js';
 import { nodePs } from './zynq-ps-clocks.js';
 import { psNodeId } from './zynq-ps-map.js';
 import { BrokerNode } from './bench-mqtt.js';
@@ -70,8 +71,8 @@ const program = (n, ctx) => ctx.firmware?.[n.id];
 export const NODE_KIND_LIST = [
   {
     id: 'fpga', kind: 'fpga', saves: 'replay',
-    // (a Zynq's PS's program, in a Worker of its own, #4689)
-    load: async nodes => { const ps = nodes.filter(n => n.ps && nodePs(n)).map(n => psNodeId(n.id)); if (ps.length) await prepareZynqPs(ps); },
+    // (a Zynq's PS's program, in a Worker of its own, #4689; its compiled one's engine needs none, #4690)
+    load: async nodes => { const ps = nodes.filter(n => n.ps && nodePs(n) && n.psEngine !== 'arm').map(n => psNodeId(n.id)); if (ps.length) await prepareZynqPs(ps); },
     // (its module in Silinx's compiled engine, at its main clock's period)
     create(n, ctx) {
       const p = ctx.plan.fpga.find(x => x.id === n.id), m = ctx.fpga?.[n.id];
@@ -217,6 +218,14 @@ export const NODE_KIND_LIST = [
     create(q, ctx) {
       const n = ctx.sys.nodes.find(x => x.id === q.node);
       return { node: new AdapterNode({ make: () => new ZynqPsNode({ id: q.id, ps: nodePs(n), program: ctx.firmware?.[q.id], pl: q.pl ?? null, emio: q.emio ?? [] }), refusal: PS_REFUSAL }), terminal: null };
+    },
+  },
+  {
+    // (the same PS, its compiled program run instruction by instruction, #4690: the plan's ps entry with `engine: 'arm'`)
+    id: 'zynq-ps-arm', run: true, saves: 'replay',
+    create(q, ctx) {
+      const n = ctx.sys.nodes.find(x => x.id === q.node);
+      return { node: new AdapterNode({ make: () => new ZynqPsArmNode({ id: q.id, ps: nodePs(n), program: ctx.firmware?.[q.id], pl: q.pl ?? null, emio: q.emio ?? [] }), fidelity: PS_ARM_FIDELITY }), terminal: null };
     },
   },
   {

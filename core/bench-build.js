@@ -104,7 +104,7 @@ export function systemPlan(sys, { ports = {}, circuits = {}, psMaps = {} } = {})
       // (its PS, a Zynq board's with a program, #4689)
       if (n.ps && nodePs(n)) {
         const emio = nodeEmio(n).map(({ line, dir }) => ({ line, dir }));   // (its GPIO's lines over EMIO, #9245)
-        ps.push({ id: psNodeId(n.id), node: n.id, program: n.ps, ...(emio.length ? { emio } : {}) });
+        ps.push({ id: psNodeId(n.id), node: n.id, program: n.ps, ...(n.psEngine === 'arm' ? { engine: 'arm' } : {}), ...(emio.length ? { emio } : {}) });
       }
       if (!n.module) { errors.push(`${n.id}: no top module (Set as Top Module on one of its modules)`); continue; }
       // (a module with no clock, combinational, run at its board's clock's steps, #7808)
@@ -238,8 +238,8 @@ export function buildSystem(sys, plan, { fpga = {}, firmware = {}, real = {}, cl
     sim.addNode(n.id, r.node);
     made.set(n.id, { k, node: r.node });
     if (r.terminal) terminals.set(k.repl ? `${n.id}.repl` : n.id, r.terminal);
-    // (a Zynq FPGA node's PS, its program in a Worker of its own, #4689)
-    for (const q of (plan.ps ?? []).filter(x => x.node === n.id)) sim.addNode(q.id, nodeKind('zynq-ps').create(q, ctx).node);
+    // (a Zynq FPGA node's PS, its program in a Worker of its own, #4689, or its compiled one's emulator, #4690)
+    for (const q of (plan.ps ?? []).filter(x => x.node === n.id)) sim.addNode(q.id, nodeKind(q.engine === 'arm' ? 'zynq-ps-arm' : 'zynq-ps').create(q, ctx).node);
   }
   // (a board's USB serial port, its terminal, #5885)
   for (const u of plan.usb ?? []) { const r = nodeKind('usb-terminal').create(u, ctx); sim.addNode(usbSimNode(u.node), r.node); terminals.set(u.id, r.terminal); }

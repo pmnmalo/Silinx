@@ -48,6 +48,12 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
   // its run made ready (core/bench-run.js, bench-models.js, bench-host.js, web/js/bench-open.js)
   [/^([A-Za-z]\w*): its (circuit|firmware|file|PS's program|PS–PL register map) (\S+) cannot be read: ([\s\S]*)$/,
     (m, id, w, p, e) => `${id}: ${{ circuit: 'o seu circuito', firmware: 'o seu firmware', file: 'o seu ficheiro', "PS's program": 'o programa do seu PS', 'PS–PL register map': 'o seu mapa de registos PS–PL' }[w]} ${p} não pode ser lido: ${t(e)}`],
+  // (a Zynq's compiled PS program, #4690: core/zynq-ps-compile.js psBuilt; core/zynq-ps.js psEngineError)
+  [/^([A-Za-z]\w*): its PS's compiled program (is not there yet|has no record of its sources|is out of date \((\S+) (changed|is new|was removed)\)): Compile PS Program, then run it again$/,
+    (m, id, why, f, how) => `${id}: o programa compilado do seu PS ${f ? `está desatualizado (${f} ${{ changed: 'mudou', 'is new': 'é novo', 'was removed': 'foi retirado' }[how]})`
+      : why === 'is not there yet' ? 'ainda não existe' : 'não tem registo das suas fontes'}: Compilar o Programa do PS e correr outra vez`],
+  [/^([A-Za-z]\w*): its PS's engine is 'arm' \(its compiled program's instructions\), or '' \(its C, interpreted\), not '([^']*)'$/,
+    "$1: o motor do seu PS é 'arm' (as instruções do seu programa compilado) ou '' (o seu C, interpretado), não '$2'"],
   [/^([A-Za-z]\w*): its PS–PL register map (\S+): ([\s\S]*)$/, (m, id, p, e) => `${id}: o seu mapa de registos PS–PL ${p}: ${t(e)}`],
   [/^([A-Za-z]\w*): its module (\S+) does not compile: ([\s\S]*)$/, (m, id, mod, e) => `${id}: o seu módulo ${mod} não compila: ${t(e)}`],
   [/^([A-Za-z]\w*): its module (\S+) does not elaborate: ([\s\S]*)$/, (m, id, mod, e) => `${id}: o seu módulo ${mod} não elabora: ${t(e)}`],

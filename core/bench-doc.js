@@ -245,6 +245,7 @@ function normalNode(n) {
     if (n.ps) out.ps = String(n.ps);
     // (its PS's clocks of its own, #5896: core/zynq-ps-clocks.js)
     if (n.psClocks && typeof n.psClocks === 'object') out.psClocks = Object.fromEntries(['cpu', 'fclk0'].filter((k) => n.psClocks[k] != null).map((k) => [k, Number(n.psClocks[k])]));
+    if (n.psEngine === 'arm') out.psEngine = 'arm';   // (its PS's program run compiled, instruction by instruction, #4690; else its C by the interpreter)
     if (n.psMap) out.psMap = String(n.psMap);   // (its PS–PL register map, #4688: core/zynq-ps-map.js)
     // (its PS's GPIO lines over EMIO, each on a pin of its board, #9245: core/zynq-ps-map.js)
     if (n.psEmio && typeof n.psEmio === 'object' && Object.keys(n.psEmio).length) out.psEmio = Object.fromEntries(Object.entries(n.psEmio).map(([k, v]) => [k, String(v)]));
@@ -361,7 +362,7 @@ const UART_DEFAULTS = { baud: 9600, frame: '8N1' };
  *  language: the Pico's MicroPython). Here, as the circuit's normal form keeps a part's node settings on the page's
  *  start-up (#6440). */
 const PART_KINDS = {
-  fpga: { props: ['module', 'variant', 'speed', 'constraints', 'pins', 'ps', 'psClocks', 'psMap', 'psEmio', 'lang', 'vhdlStandard', 'verilogStandard', 'modules', 'usb', 'interfaces'], board: true, interfaces: () => [] },
+  fpga: { props: ['module', 'variant', 'speed', 'constraints', 'pins', 'ps', 'psEngine', 'psClocks', 'psMap', 'psEmio', 'lang', 'vhdlStandard', 'verilogStandard', 'modules', 'usb', 'interfaces'], board: true, interfaces: () => [] },
   mcu: { props: ['firmware', 'runtime', 'lang', 'modules', 'usb', 'interfaces'], board: true, mcu: true,
     interfaces: (board) => { const b = mcuBoard(board); return [...Object.keys(b?.uarts ?? {}).map((name) => ({ name, kind: 'uart', ...UART_DEFAULTS })), ...(b?.network ? [{ name: 'mqtt', kind: 'mqtt' }] : [])]; },
     lang: (board) => mcuBoard(board)?.langs?.[0] ?? null },

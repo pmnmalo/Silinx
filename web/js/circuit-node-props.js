@@ -15,7 +15,7 @@ import { RUNTIME_NAMES } from '/core/rp2040-firmware.js';
 import { LANGUAGES, fieldsLanguage, languageFields } from '/core/preferred-language.js';
 import { BOARDS } from '/core/boards.js';
 import { interfaceFields } from './circuit-device-ifaces.js';
-import { psOfBoard } from '/core/zynq-ps.js';
+import { PS_ENGINES, psOfBoard } from '/core/zynq-ps.js';
 import { NODE_FIELDS } from '/core/bench-node.js';
 import { readUsbId, usbIdText } from '/core/usb-id.js';
 
@@ -84,6 +84,11 @@ function boardFields(p, d, kind, set, field) {
   const out = [], input = (cls, value, attrs = {}) => h('input', { class: `circ-node-in ${cls}`, value: value ?? '', spellcheck: 'false', type: 'text', ...attrs });
   const ps = NODE_FIELDS[kind]?.includes('psClocks') && psOfBoard(d.board, p.variant);
   if (ps) {
+    // (what runs its program in Simulate and Try it, #4690: its C interpreted, or its compiled ELF's instructions)
+    const by = h('select', { class: 'circ-node-in', 'data-prop': 'psEngine' }, h('option', { value: '' }, 'Interpreted C'),
+      ...PS_ENGINES.map(([v, t]) => h('option', { value: v, selected: p.psEngine === v }, t)));
+    by.addEventListener('change', () => set({ psEngine: by.value }));
+    out.push(field('PS program simulated as', by));
     const mhz = (hz) => String(Math.round(hz / 1e3) / 1e3);
     const clock = (k, def, label, hint) => {
       const el = input(`circ-ps-${k}`, p.psClocks?.[k] ? mhz(p.psClocks[k]) : '', { type: 'number', min: '0', step: 'any', placeholder: mhz(def), title: hint });

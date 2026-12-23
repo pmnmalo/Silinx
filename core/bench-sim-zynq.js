@@ -14,6 +14,7 @@
 // (`emio`, #9245, core/zynq-ps-map.js) are pins of its own, `emio_<line>`, on its board's pins as the PL's top puts them
 // (core/zynq-pl-top.js): an output its DATA's bit, one both ways driven while DIRM and OEN are set, else floating (null);
 // its inputs read at the program's read, as this node sees them, a floating one 0.
+// These pins and registers are PsNode's, whatever runs the program: the compiled one's engine is core/bench-sim-zynq-arm.js's.
 // Its engine is made before the run (prepareZynqPs; a SharedArrayBuffer: in Node, or a page cross-origin isolated).
 //
 //   await prepareZynqPs(['zybo_ps']);
@@ -65,19 +66,16 @@ const PS_FIDELITY = [
   { kind: 'omits', text: 'the ARM instructions, the caches and the DDR, interrupts, the UART\'s receiver, the PS\'s other peripherals (an access to one stops the run, said)' },
 ];
 
-export class ZynqPsNode {
-  /** id: the node's (`<fpga id>_ps`, its Worker made by prepareZynqPs); ps: the board's PS (nodePs); program: { name, data } (a .c);
+/** A PS's pins and registers, whatever runs its program: engineTo(t), a subclass's, runs it to t (ps), gives what it did to
+ *  took(), and returns why it could not (an Error), or null. */
+export class PsNode {
+  /** id: the node's (`<fpga id>_ps`); ps: the board's PS (nodePs); fidelity: its engine's notes;
    *  pl: its PS–PL registers, { regs: the map's registers, fclkHz } (core/bench-ps-pl.js), or null; emio: its GPIO's lines
    *  over EMIO on its board's pins, [{ line, dir }]. */
-  constructor({ id, ps, program, pl = null, emio = [] }) {
-    const w = workers.get(id);
-    if (!w) throw new Error(`${id}: its PS's engine not started (prepareZynqPs first)`);
-    workers.delete(id);
+  constructor({ id, ps, pl = null, emio = [], fidelity }) {
     this.id = id;
-    this.worker = w;
-    this.link = hostLink(w.sab, { engine: 'its PS\'s C interpreter' });
     this.ps = ps;
-    this.fidelity = PS_FIDELITY;
+    this.fidelity = fidelity;
     this.leds = (ps.gpio ?? []).filter((g) => g.dir === 'out');
     // (the slave's registers: the written ones' pins out, a strobe's <name>_wr; the ro ones' in)
     this.pl = pl;
@@ -102,11 +100,9 @@ export class ZynqPsNode {
     this.bits = [];              // (the TX frames' bits not yet reached: { t, value })
     this.changes = [];           // (the LEDs' changes not yet reached: { pin, t, value })
     this.rx = 1;
-    this.program = { source: String(program?.data ?? ''), file: String(program?.name ?? 'main.c') };
     this.started = false;
     this.engineAt = 0;
     this.ended = false;
-    if (!/\.c$/i.test(this.program.file)) { this.finished = 'error'; this.log.push({ kind: 'error', time: 0, text: `its program ${program?.name ?? '(none)'} is not a .c` }); }
   }
 
   value(name) {
@@ -203,19 +199,9 @@ export class ZynqPsNode {
     if (!this.finished && !this.ended && !(this.started && this.engineAt >= t)) {
       // (its registers' reset values on their pins from 0)
       if (!this.started) for (const [name, v] of this.regVal) { const r = this.pl.regs.find((x) => x.name === name); sigPins(name, r.width).forEach((p, i) => { if ((v >> BigInt(i)) & 1n) this.changes.push({ pin: p, t: 0, value: 1 }); }); }
-      let cmd = this.started ? {} : { program: this.program, ps: this.ps, pl: !!this.pl, emio: this.emio.size > 0 };
+      const why = this.engineTo(t);
       this.started = true;
-      // (a read of the PL's registers: answered, the run to t going on)
-      for (;;) {
-        let r;
-        try { r = this.link.command(t, cmd); } catch (e) { return this.failed(t, e); }
-        this.engineAt = r.vt;
-        if (r.out.baud) this.baud = r.out.baud;
-        this.took(r.out, this.baud);
-        if (!r.out.read) break;
-        const q = r.out.read;
-        cmd = { value: q.emio != null ? this.emioRead(q.emio, q.t) : this.plRead(q.off, q.t) };
-      }
+      if (why) return this.failed(t, why);
       this.changes.sort((a, b) => a.t - b.t);
     }
     this.now = t;
@@ -228,6 +214,37 @@ export class ZynqPsNode {
   }
 
   messages() { return this.log.slice(this.logN, (this.logN = this.log.length)); }
+
+  dispose() {}
+}
+
+export class ZynqPsNode extends PsNode {
+  /** PsNode's; id: its Worker made by prepareZynqPs; program: { name, data } (a .c). */
+  constructor({ program, ...o }) {
+    const w = workers.get(o.id);
+    if (!w) throw new Error(`${o.id}: its PS's engine not started (prepareZynqPs first)`);
+    workers.delete(o.id);
+    super({ ...o, fidelity: PS_FIDELITY });
+    this.worker = w;
+    this.link = hostLink(w.sab, { engine: 'its PS\'s C interpreter' });
+    this.program = { source: String(program?.data ?? ''), file: String(program?.name ?? 'main.c') };
+    if (!/\.c$/i.test(this.program.file)) { this.finished = 'error'; this.log.push({ kind: 'error', time: 0, text: `its program ${program?.name ?? '(none)'} is not a .c` }); }
+  }
+
+  engineTo(t) {
+    let cmd = this.started ? {} : { program: this.program, ps: this.ps, pl: !!this.pl, emio: this.emio.size > 0 };
+    // (a read of the PL's registers: answered, the run to t going on)
+    for (;;) {
+      let r;
+      try { r = this.link.command(t, cmd); } catch (e) { return e; }
+      this.engineAt = r.vt;
+      if (r.out.baud) this.baud = r.out.baud;
+      this.took(r.out, this.baud);
+      if (!r.out.read) return null;
+      const q = r.out.read;
+      cmd = { value: q.emio != null ? this.emioRead(q.emio, q.t) : this.plRead(q.off, q.t) };
+    }
+  }
 
   /** Its Worker ended (the run over). */
   dispose() { this.worker.terminate?.(); }

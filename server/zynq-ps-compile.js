@@ -14,7 +14,7 @@ import * as P from './projects.js';
 import { createJob, getJob, capture, runCommand } from './jobs.js';
 import { loadConfig, which } from './toolchain.js';
 import { benchFileOf } from '../core/bench-doc.js';
-import { ARM_GCC_IMAGE, PS_LINKER_SCRIPT, PS_STARTUP, psBuildDir, psCommand, psDoneLine, psElf, psFileOf, psMessages, psNodeOfProject, psProgram, psScript, psStartLine } from '../core/zynq-ps-compile.js';
+import { ARM_GCC_IMAGE, PS_LINKER_SCRIPT, PS_STARTUP, psBuildDir, psCommand, psDoneLine, psElf, psFileOf, psMessages, psNodeOfProject, psProgram, psRecord, psRecordPath, psScript, psStartLine } from '../core/zynq-ps-compile.js';
 import { localImage, runInImage, runInLocalImage } from './image-remote.js';
 
 const GCC = 'arm-none-eabi-gcc';
@@ -134,6 +134,9 @@ async function compilePs(job, name, files, node, tool) {
   const elf = psElf(new Uint8Array(bytes));
   if (elf.error) throw new Error(elf.error);
   const at = `${psBuildDir(node)}/${prog.elf}`;
+  // (what it was compiled from, the copies in src/: a run of the compiled program checks it, #4690)
+  const record = await psRecord(prog, (f) => fs.readFile(path.join(root, 'src', f.slice(prog.dir.length + 1)), 'utf8'));
+  await fs.writeFile(P.safeJoin(P.projectDir(name), psRecordPath(node)), JSON.stringify(record, null, 2) + '\n');
   job.log(psDoneLine(node, at, elf));
   return { node: node.id, elf: at, entry: elf.entry, size: elf.size, memsz: elf.memsz, warnings: warnings.length };
 }

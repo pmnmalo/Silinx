@@ -34,6 +34,16 @@ uiTest('#6675 a Zynq\'s PS clocks and a board\'s USB id in its Properties: set, 
   const value = (cls) => page.eval((ed, c) => document.querySelector(`${ed} .circ-selection .${c}`)?.value ?? null, ED, cls);
   const until = (id, key, want) => page.waitFor((i, k, w) => JSON.stringify(window.Silinx.active.circuitEditor.getModel().parts.find((p) => p.id === i)[k] ?? null) === JSON.stringify(w), [id, key, want], { what: `${id}'s ${key}` });
 
+  // (what simulates its PS's program, #4690: its C, interpreted, by default; its compiled ARM code; back)
+  await select('F1', 'zybo');
+  const engine = () => page.eval((ed) => { const s = document.querySelector(`${ed} .circ-selection [data-prop=psEngine]`); return s && [s.value, [...s.options].map((o) => o.textContent)]; }, ED);
+  const choose = (v) => page.eval((ed, x) => { const s = document.querySelector(`${ed} .circ-selection [data-prop=psEngine]`); s.value = x; s.dispatchEvent(new Event('change', { bubbles: true })); }, ED, v);
+  assert.deepEqual(await engine(), ['', ['Interpreted C', 'Compiled ARM code']]);
+  await choose('arm');
+  await until('F1', 'psEngine', 'arm');
+  await choose('');
+  await until('F1', 'psEngine', null);
+
   // the Zybo Z7: its board's clocks as the placeholders, FCLK0 and the CPU's set (MHz here, Hz on the part)
   await select('F1', 'zybo');
   assert.deepEqual(await page.eval((ed) => ['circ-ps-cpu', 'circ-ps-fclk0'].map((c) => document.querySelector(`${ed} .circ-selection .${c}`).placeholder), ED), ['666.667', '50']);
@@ -57,6 +67,7 @@ uiTest('#6675 a Zynq\'s PS clocks and a board\'s USB id in its Properties: set, 
   // the Uno: no PS clocks; its USB id and serial number set, a vendor id that is none refused
   await select('M1', 'uno');
   assert.equal(await value('circ-ps-fclk0'), null);
+  assert.equal(await engine(), null);
   await set('circ-usb-id', '2341:0043');
   await until('M1', 'usb', { vendor: '2341', product: '0043' });
   await set('circ-usb-serial', 'A1B2');

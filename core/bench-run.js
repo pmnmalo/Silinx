@@ -37,6 +37,7 @@ import { msp430NodeDebug } from './msp430-debug.js';
 import { isMsp430, isRp2040C } from './bench-plan.js';
 
 import { sdText } from './circuit-sd.js';
+import { psBuilt } from './zynq-ps-compile.js';
 import { displayText } from './circuit-shields.js';
 
 export { esp32EngineText };   // (the views' console lines, #5658)
@@ -145,6 +146,13 @@ export async function systemInputs(sys, { ports = {}, netlist, firmware, regmap 
   }
   // (a Zynq's PS's program, #4689)
   for (const q of plan.ps ?? []) {
+    // (its compiled program, #4690: the ELF Compile PS Program made of the sources as they are now)
+    if (q.engine === 'arm') {
+      const r = await psBuilt(sys.nodes.find(x => x.id === q.node), await (projectFiles ?? nodeFiles)?.(q.node) ?? [], firmware);
+      if (r.error) return { error: r.error };
+      fw[q.id] = r;
+      continue;
+    }
     try { fw[q.id] = { name: q.program, data: await firmware(q.program) }; } catch (e) { return { error: `${q.node}: its PS's program ${q.program} cannot be read: ${e.message}` }; }
   }
   const regmaps = {};

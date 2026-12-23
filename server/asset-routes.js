@@ -42,6 +42,8 @@ export function mountAssets(app, root) {
   app.use('/packages/silinx-msp430/src', (req, res, next) => (/^(?!.*\.\.)\/[\w./-]+\.js$/.test(decodedPath(req)) ? next() : res.status(404).end()), asset(path.join(root, 'packages/silinx-msp430/src')));
   // the Cortex-M emulator's package (silinx-cortexm, #6647): its code, which a System's STM32 node imports; its .js files only
   app.use('/packages/silinx-cortexm/src', (req, res, next) => (/^(?!.*\.\.)\/[\w./-]+\.js$/.test(decodedPath(req)) ? next() : res.status(404).end()), asset(path.join(root, 'packages/silinx-cortexm/src')));
+  // the Cortex-A9 emulator's package (silinx-cortexa, #4690): its code, which a System's Zynq PS imports; its .js files only
+  app.use('/packages/silinx-cortexa/src', (req, res, next) => (/^(?!.*\.\.)\/[\w./-]+\.js$/.test(decodedPath(req)) ? next() : res.status(404).end()), asset(path.join(root, 'packages/silinx-cortexa/src')));
   // Arduino's avr-gcc's driver (@silinx/avr-gcc, #5934): its .js files only, the browser edition's sketch build (its tools,
   // the package's dist/, downloaded by the page from npm's registry: web/js/avr-gcc-browser.js)
   app.use('/packages/silinx-avr-gcc/src', (req, res, next) => (/^(?!.*\.\.)\/[\w./-]+\.js$/.test(decodedPath(req)) ? next() : res.status(404).end()), asset(path.join(root, 'packages/silinx-avr-gcc/src')));

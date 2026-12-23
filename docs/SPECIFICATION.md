@@ -3258,7 +3258,7 @@ clock of the Cortex-A9 (1.5 ns at 666.7 MHz). The PS is as Silinx's ps7_init set
 
 Any other address stops the run, and the address is said.
 
-An engine that runs the compiled program instruction by instruction is being made (#4690): its core is
+The device can run its compiled program instead, instruction by instruction (#4690, below): the engine's core is
 `packages/silinx-cortexa` (MIT). It has the A32 and the Thumb (Thumb-2) instructions of ARMv7-A but the floating-point
 and NEON ones, the modes, the exceptions and the interrupts. An instruction it does not have, or a use the architecture
 calls UNPREDICTABLE, stops the run, named with its address. It takes one clock per instruction, assumed, and it models no
@@ -3267,7 +3267,7 @@ cache and no MMU (an unaligned access is an alignment fault).
 the on-chip memory as after a reset: 192 KB at 0 and its last 64 KB at 0xFFFF0000. An access to an address with no register
 ends the run, named with its instruction. So does a byte or a halfword written to a register other than the UART's FIFO;
 one read is taken from its word. An exception is said and goes to the program's vector. The memory starts at 0, where the
-chip's holds anything. No run of the interface uses it yet.
+chip's holds anything.
 
 In **Simulate and Try it** (#4689, part 5b; `core/bench-sim-zynq.js`), a Zynq FPGA device with a PS program has its PS
 as a device of the run of its own, `<id>_ps` (the plan's `ps`, `core/bench-build.js`). The interpreter cannot stop
@@ -3280,6 +3280,22 @@ an ESP32 does. The device's pins are:
 - its board's PS LEDs on the MIO (the Zybo Z7's `LD4`).
 
 The program's end is said: returned (info), or an error that stops the device.
+
+**What simulates the PS's program** (#4690) is the device's `psEngine`: none, its C by the interpreter (the default), or
+`arm`, its compiled ARM code. It is set in the device's Properties (PS program simulated as) or through the MCP's
+`edit_circuit` (`psEngine`; `''` removes it). It changes Simulate and Try it only, never the board's program. With `arm`:
+- the run takes the ELF Compile PS Program made (`build/nodes/<id>/ps/out/<id>.elf`), all the C and assembly of the `ps/`
+  folder, with its startup code and linker script. Compile PS Program writes what it compiled beside it
+  (`built-from.json`, each source's hash). With no ELF, no record, or a source changed, added or removed since, the run
+  does not start and says which: an old program is never run in place of the one shown. It does not compile by itself;
+- the pins, the PS–PL registers and the EMIO lines are the interpreter's (`PsNode` in `core/bench-sim-zynq.js`;
+  the engine's device `core/bench-sim-zynq-arm.js`). It needs no Worker and no cross-origin isolation, and its state is saved
+  and restored as the other engines';
+- `main` returning is no message: the startup code waits for ever, as on the chip. An exception the program meets is a
+  warning (not its own SVC); an instruction the engine has not, or an address with no register, ends the program, said with
+  the instruction's address;
+- the two engines count time differently (a step of the interpreter, or an instruction, is one clock), so a delay loop's
+  length differs between them, and from the board's.
 
 **The PS–PL registers** (#4689, part 5c; `core/bench-ps-pl.js`). With the device's PS–PL register map (its `psMap`, read
 by `systemInputs`), the PS device is the map's AXI4-Lite slave too, transaction by transaction, wired to the module as the

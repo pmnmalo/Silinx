@@ -17,6 +17,7 @@ import { projectBenchModel } from './project-bench-model.js';
 import { isTrusted, untrustedMessage } from './trust.js';
 import { readElf32 } from './elf32.js';
 import { xc16Messages } from './xc16-compile.js';
+import { hashText } from './hdl-cache.js';
 
 /** The Docker image of arm-none-eabi-gcc on the ISE machine, built from Debian bookworm's gcc-arm-none-eabi and
  *  libnewlib-arm-none-eabi (never shipped): its tag gcc's version. */
@@ -148,6 +149,37 @@ export function psNodeOfProject(name, pj, files, texts, node, tool) {
 
 /** The build folder of a node's PS program (the project's path): build/nodes/<id>/ps/, a single device project's node's too (#7200's step 3). */
 export const psBuildDir = (node) => `build/nodes/${node.id}/ps`;
+
+/** Where the record of what a node's PS program was compiled from is (#4690), beside its ELF's out/. */
+export const psRecordPath = (node) => `${psBuildDir(node)}/built-from.json`;
+
+/** The record of the program `prog` (psProgram's) compiled from its sources (`read(path)`: a source's text): { sources: { path: hash } }. */
+export async function psRecord(prog, read) {
+  const sources = {};
+  for (const f of prog.sources) sources[f] = await hashText(await read(f));
+  return { sources };
+}
+
+/**
+ * The node `node`'s compiled PS program for a run (#4690): { name (its ELF's path), data (its bytes) }, or { error }: not
+ * compiled, or compiled from other sources than the project's now (never run: it would not be the program shown).
+ * `files`: the project's paths; `read(path)`: a file's text, an .elf's bytes (an error when it is not there).
+ */
+export async function psBuilt(node, files, read) {
+  const prog = psProgram(node, files);
+  if (prog.error) return prog;
+  const at = `${psBuildDir(node)}/${prog.elf}`, again = 'Compile PS Program, then run it again';
+  const no = (why) => ({ error: `${node.id}: its PS's compiled program ${why}: ${again}` });
+  let data = null, record = null;
+  try { data = await read(at); } catch { /* none */ }
+  if (!data?.length) return no('is not there yet');
+  try { record = JSON.parse(await read(psRecordPath(node))); } catch { /* none */ }
+  if (!record?.sources) return no('has no record of its sources');
+  const now = (await psRecord(prog, read)).sources, was = record.sources;
+  for (const f of prog.sources) if (now[f] !== was[f]) return no(`is out of date (${f} ${f in was ? 'changed' : 'is new'})`);
+  const gone = Object.keys(was).find((f) => !(f in now));
+  return gone ? no(`is out of date (${gone} was removed)`) : { name: at, data };
+}
 
 /**
  * The command that makes the program's ELF in its build folder, from its sources copied into src/ (`units`, their paths

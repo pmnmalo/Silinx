@@ -142,6 +142,7 @@ export const PROPERTY_PARITY = {
   'Name': { setting: 'label', tools: ['edit_circuit'] },
   'Variant': { setting: 'variant', tools: ['edit_circuit'] },
   'PS program': { setting: 'ps', tools: ['edit_circuit'] },
+  'PS program simulated as': { setting: 'psEngine', tools: ['edit_circuit'] },
   'PS register map': { setting: 'psMap', tools: ['edit_circuit'] },
   'HDL language': { setting: 'lang', tools: ['edit_circuit', 'set_device_languages'] },
   'Firmware': { setting: 'firmware', tools: ['edit_circuit'] },
