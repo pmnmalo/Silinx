@@ -115,6 +115,15 @@ function oneValue(gen, calls) {
   });
 }
 
+/** The AXI interfaces with each master's memory as long as the C's array behind it, when its depth= says fewer: the address on the bus is
+ *  whole, so the hardware reaches what the C does (#10149). */
+function wholeArrays(axi, calls0) {
+  const calls = wordCalls(axi.view, calls0), longest = (n, name) => calls.reduce((m, c) => Math.max(m, c.memIn?.[name]?.length ?? 0, c.memOut?.[name]?.length ?? 0), n);
+  const of = new Set((axi.buses || []).flatMap((b) => b.clients.map((c) => c.mem)));
+  return { ...axi, buses: axi.buses?.map((b) => ({ ...b, clients: b.clients.map((c) => (c.n ? { ...c, n: longest(c.n, c.mem) } : c)) })),
+    view: { ...axi.view, memories: (axi.view.memories || []).map((x) => (of.has(x.name) ? { ...x, n: longest(x.n, x.name) } : x)) } };
+}
+
 /** The Verilog test bench replaying the calls: one line of hex values per call (and the protocol's faults last). */
 export function cosimBench(gen0, calls0, { maxCycles = MAX_CYCLES, model = null } = {}) {
   // (AXI interfaces, #1893: the buses' model in the test bench, in place of the module, on its memories, core/c-axi-bfm.js)
@@ -238,12 +247,12 @@ export function cosimulate(source, { file = 'input.c', lang = 'vhdl', maxCycles 
   if (alter && made.ok) made.hdl = alter(made.hdl);   // (the tests: an HDL that differs, its mismatches reported)
   const base = { ok: false, pass: false, calls: 0, mismatches: [], latency: null, output: sim.output, sim, gen: made, errors: [] };
   // (AXI interfaces, #1893: the calls replayed on the function's ports of a model of the buses, around the module)
-  const gen = made.axi ? made.axi.view : made;
   if (!sim.ok) return { ...base, errors: [sim.error ? `the C simulation failed: line ${sim.error.line}: ${sim.error.message}` : 'the C simulation cannot run: the source has errors'] };
   if (!made.ok) return { ...base, errors: made.diagnostics.filter((d) => d.severity === 'error').map((d) => `line ${d.line}: ${d.message}`) };
-  if (!sim.calls.length) return { ...base, ok: true, pass: false, errors: [`the test bench (main) does not call the top function '${gen.top}': nothing to compare`] };
-  const calls = oneValue(gen, sim.calls);
-  const tb = cosimBench(gen, calls, { maxCycles, model: made.axi ? axiModel(made, { delays: busDelays }) : null });
+  if (!sim.calls.length) return { ...base, ok: true, pass: false, errors: [`the test bench (main) does not call the top function '${(made.axi?.view ?? made).top}': nothing to compare`] };
+  const calls = oneValue(made.axi ? made.axi.view : made, sim.calls), served = made.axi ? { ...made, axi: wholeArrays(made.axi, calls) } : made;
+  const gen = made.axi ? served.axi.view : made;
+  const tb = cosimBench(gen, calls, { maxCycles, model: made.axi ? axiModel(served, { delays: busDelays }) : null });
   // (a deep combinational path, math.h's pow in soft-float, #1761, settles in more delta cycles than the simulator's
   // default allows: up to a million)
   const r = simulate([{ path: `${made.top}.${lang === 'vhdl' ? 'vhd' : 'v'}`, text: made.hdl }, { path: 'silinx_cosim_tb.v', text: tb.text }, ...(made.blackboxes || []).flatMap((d) => d.rtl)], 'silinx_cosim_tb', { until: 1e15, maxDeltas: 1e6 });

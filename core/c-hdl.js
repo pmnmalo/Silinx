@@ -107,7 +107,7 @@ function toHdl(source, opts) {
   const side = () => new Set((checked.ast.structArgs?.get(checked.top) || []).filter((a) => a.axis).map((a) => a.name));
   if (axi && !module) {
     const name = portOf(checked.top);
-    const gen = fitted(fromChecked(source, checked, { ...opts, module: `${name}_core`, stall: axi.masters.size > 0, taken: new Set([...axi.masters].flatMap(([p, m]) => [p, m.of])) }));
+    const gen = fitted(fromChecked(source, checked, { ...opts, module: `${name}_core`, stall: axi.masters.size > 0, wide: [...axi.masters.keys()], taken: new Set([...axi.masters].flatMap(([p, m]) => [p, m.of])) }));
     if (gen.plain) return gen.plain;
     const wrapped = gen.ok ? axiWrap(gen, axi, { name: names.size ? `${name}_axi` : name, src: file.split('/').pop(), lang, file }) : gen;
     return wrapped.ok && names.size ? axisTop(wrapped, names, lang, side()) : wrapped;
@@ -118,8 +118,9 @@ function toHdl(source, opts) {
   return gen.ok ? axisTop(gen, names, lang, side()) : gen;
 }
 
-function fromChecked(source, checked, { file = 'input.c', lang = 'vhdl', headers = null, top = null, depths = null, module = null, flat = false, pipelineLoops, clock = DEFAULT_CLOCK, family = 'artix7', blackboxes = null, mults = null, luts = null, stall = false, modules = null, taken = null, host = null, large = false, observe = null, banks = true, nests = true } = {}) {
+function fromChecked(source, checked, { file = 'input.c', lang = 'vhdl', headers = null, top = null, depths = null, module = null, flat = false, pipelineLoops, clock = DEFAULT_CLOCK, family = 'artix7', blackboxes = null, mults = null, luts = null, stall = false, wide = null, modules = null, taken = null, host = null, large = false, observe = null, banks = true, nests = true } = {}) {
   const diagnostics = [...checked.diagnostics];
+  checked.wide = new Set(wide);   // (the arrays of an AXI master: their address whole, #10149)
   // (syn.blackbox: the functions a project's RTL modules replace, core/c-blackbox.js, #1903; those this source declares,
   // #3022)
   const bbs = loadBlackboxes(declaredBlackboxes(blackboxes, checked.funcs), headers);
@@ -155,7 +156,7 @@ function fromChecked(source, checked, { file = 'input.c', lang = 'vhdl', headers
   // #pragma HLS DATAFLOW: the top's calls processes of their own (#1707); a region not of calls, sequential (said); one
   // with streams of its own cannot be (said, #1931)
   if (checked.dataflow) {
-    const r = cProcesses(source, checked, { file, lang, headers, cToHdl, pipelineLoops, module, stall, flat, taken, blackboxes, banks, nests });
+    const r = cProcesses(source, checked, { file, lang, headers, cToHdl, pipelineLoops, module, stall, wide, flat, taken, blackboxes, banks, nests });
     if (!r.fallback) return r;
     if (hasStreams(checked.funcs.get(checked.top))) {
       const why = { ...r.fallback, severity: 'error', message: r.fallback.message.replace(/: made sequential \(not as processes\)$/, ': its streams are FIFOs between processes, so it cannot be made sequential') };

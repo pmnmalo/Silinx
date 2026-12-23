@@ -10,6 +10,7 @@
 //   read first when some of its fields were not written (read-modify-write).
 // Isomorphic ES module: no DOM and no Node APIs.
 import { BOOL, INT, typeOf } from './c-types.js';
+import { WIDE } from './c-mem.js';
 
 const clog2 = (n) => Math.max(1, (n - 1).toString(2).length);
 const U = (w) => ({ w, s: false });
@@ -40,7 +41,7 @@ export const wordMethods = {
       const full = gr.fields.reduce((m, f) => { for (let j = 0; j < f.k; j++) m |= fieldMask(f, j); return m; }, 0n);
       const G = gr.kind === 'fifo'
         ? { kind: 'fifo', name, port: gr.name, t, read: false, written: false, reads: 0, fields: gr.fields }
-        : { kind: 'mem', name, port: gr.name, t, n: gr.n, aw: clog2(gr.n), ext: true, init: null, rom: false, static: false, read: false, written: false, reads: 0, fields: gr.fields, full };
+        : { kind: 'mem', name, port: gr.name, t, n: gr.n, aw: [gr.name, ...gr.fields.map((f) => f.param)].some((p) => this.c.wide?.has(p)) ? WIDE : clog2(gr.n), ext: true, init: null, rom: false, static: false, read: false, written: false, reads: 0, fields: gr.fields, full };
       if (G.kind === 'mem') this.bramOf(G, gr.fields[0].param);
       this.slots.set(name, G);
       gr.fields.forEach((field, index) => this.wordOf.set(field.param, { G: name, field, index, last: index === gr.fields.length - 1 }));

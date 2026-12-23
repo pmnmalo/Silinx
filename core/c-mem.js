@@ -19,6 +19,8 @@ import { MAX_MEMORY_BITS, memoryMessage } from './c-limits.js';
 export const MEM_MIN = 64;   // a local array of more elements than this is a memory (fewer: registers)
 
 const clog2 = (n) => Math.max(1, (n - 1).toString(2).length);
+/** The bits of the address of an AXI master's array: C's, whatever its depth=, as Vitis HLS (#10149). */
+export const WIDE = 64;
 const U = (w) => ({ w, s: false });
 const SIDE = new Set(['assign', 'postfix', 'call']);
 
@@ -91,7 +93,7 @@ export const memMethods = {
     if (!init && !ext && v.static) init = [];
     const st = this.storage?.get(v.orig ?? v.name);
     const style = this.impls?.get(v.orig ?? v.name);
-    return { ...(style && style !== 'register' ? { style } : {}), kind: 'mem', name: v.name, t: et, n: Number(n), aw: clog2(Number(n)), ext, init, rom: !!v.const, static: !!v.static, read: false, written: false, loc: v.loc, reads: 0, ...(st === '2p' || st === 't2p' ? { storage: st } : {}) };
+    return { ...(style && style !== 'register' ? { style } : {}), kind: 'mem', name: v.name, t: et, n: Number(n), aw: ext && this.c.wide?.has(v.name) ? WIDE : clog2(Number(n)), ext, init, rom: !!v.const, static: !!v.static, read: false, written: false, loc: v.loc, reads: 0, ...(st === '2p' || st === 't2p' ? { storage: st } : {}) };
   },
   isMem(e) { return e?.kind === 'index' && e.e.kind === 'id' && this.slots.get(e.e.name)?.kind === 'mem'; },
   hasMem(x) {
