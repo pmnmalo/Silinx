@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { setupUi, uiTest, makeProject, ROOT } from './harness.js';
+import { browserEdition } from './browser-edition.mjs';
 import { AVR_GCC } from '../../core/avr-gcc-pin.js';
 import { nodeMain } from '../node-main-helpers.mjs';
 
@@ -59,7 +60,8 @@ uiTest('#5934 an Arduino node\'s sketch built by Silinx\'s avr-gcc, no arduino-c
   fs.rmSync(path.join(dir, 'uno/build/hello.hex'), { force: true });
   // (the project read again first: the file tree without the .hex; then the browser edition's api)
   // (and the Git panel's question the browser edition's api answers: signed in to GitHub, no)
-  await page.eval(async () => { await (await import('/js/project.js')).reloadProject(); const { api } = await import('/js/api.js'); api.standalone = true; api.githubSignedIn = () => false; });
+  await page.eval(async () => { await (await import('/js/project.js')).reloadProject(); });
+  await page.eval(browserEdition, true);
   try {
     await compile(page);
     await nth(page, DONE, 2);
@@ -83,10 +85,12 @@ uiTest('#5934 an Arduino node\'s sketch built by Silinx\'s avr-gcc, no arduino-c
     // (its C nowhere beside the drawing: the build's alone; its HDL the design's, as any drawing's)
     assert.deepEqual(fs.readdirSync(path.join(dir, 'src')).filter((f) => /\.(c|cpp|h)$/.test(f)), [], 'no C beside the drawing');
     // Portuguese
-    await page.eval(async () => { const { api } = await import('/js/api.js'); delete api.standalone; delete api.githubSignedIn; (await import('/js/i18n.js')).setLanguage('pt'); });
+    await page.eval(browserEdition, false);
+    await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
     await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Construir'), [], { what: 'Portuguese' });
   } finally {
-    await page.eval(async () => { const { api } = await import('/js/api.js'); delete api.standalone; delete api.githubSignedIn; (await import('/js/i18n.js')).setLanguage('en'); });
+    await page.eval(browserEdition, false);
+    await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   }
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 420000 });

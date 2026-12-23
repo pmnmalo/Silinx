@@ -8,6 +8,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { browserEdition } from './browser-edition.mjs';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -104,11 +105,8 @@ uiTest('#9493 a bench\'s processes that fail, in Portuguese: implement, build, p
     });
     await page.eval(() => [...document.querySelectorAll('.dlg .dlg-buttons button')].at(-1).click());
     // the browser edition's Program: a device it cannot program, said, none asked for
-    await page.eval(async () => {
-      const { api } = await import('/js/api.js');
-      for (const [n, f] of [['standalone', true], ['githubSignedIn', () => false]]) { window.__was[n] = [Object.hasOwn(api, n), api[n]]; api[n] = f; }
-      (await import('/js/console.js')).clearConsole();
-    });
+    await page.eval(browserEdition, true);
+    await page.eval(async () => { (await import('/js/console.js')).clearConsole(); });
     assert.equal(await page.eval(async () => {
       const usb = Object.getOwnPropertyDescriptor(Navigator.prototype, 'usb');
       if (usb) Object.defineProperty(navigator, 'usb', { value: undefined, configurable: true });   // (a browser with no WebUSB)
@@ -116,5 +114,5 @@ uiTest('#9493 a bench\'s processes that fail, in Portuguese: implement, build, p
     }), false);
     assert.deepEqual(await page.eval(() => { const l = [...document.querySelectorAll('#console-log .ln')].filter((x) => x.textContent.trim()).at(-1); return [l.firstChild.nodeValue, l.message.text]; }),
       ['O processo falhou: o(s) dispositivo(s) fpga não programado(s)', 'Process failed: the device(s) fpga not programmed']);
-  } finally { await put(page); await setLanguage(page, 'en'); }
+  } finally { await page.eval(browserEdition, false); await put(page); await setLanguage(page, 'en'); }
 }, { timeout: 180000 });
