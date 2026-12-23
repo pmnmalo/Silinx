@@ -20,8 +20,9 @@ const msgs = (gen) => gen.diagnostics.map((d) => `${d.line} ${d.severity}: ${d.m
 const AUTO = (line, ii, mem, n) => `${line} warning: this loop is pipelined automatically, as Vitis HLS does (II=1): II=${ii} made (the memory '${mem}' has one port, accessed ${n} times an iteration); #pragma HLS PIPELINE off in it turns that off`;
 
 function cosim(src, warnings, top, opts = {}) {
-  for (const lang of LANGS) {
-    const r = cosimulate(src, { file: 'a.cpp', lang, top, ...opts });
+  // (the buses' model a beat a cycle, and its handshakes now and then late, #2613)
+  for (const lang of LANGS) for (const busDelays of [false, true]) {
+    const r = cosimulate(src, { file: 'a.cpp', lang, top, busDelays, ...opts });
     assert.deepEqual(r.errors, [], lang);
     assert.equal(r.pass, true, `${lang} ${JSON.stringify(r.mismatches, big)}`);
     assert.deepEqual(msgs(r.gen), warnings, lang);
@@ -63,6 +64,18 @@ test('#1893 a wrong byte lane is found through the bus', () => {
   const r = cosimulate(TWO, { file: 'a.cpp', top: 'f', lang: 'verilog', alter: (h) => h.replace(/assign (m_axi_gmem_WSTRB) = (\w+);/, "assign $1 = 4'h1;") });
   assert.equal(r.pass, false);
   assert.ok(r.mismatches.some((m) => m.port === 'AXI'));
+});
+
+test('#2613 the delays of the buses\' model find a module that does not wait for WREADY or RVALID; without them each is there when asked', () => {
+  const src = 'void f(int *d) {\n#pragma HLS INTERFACE m_axi port=d depth=8\n  for (int i = 0; i < 8; i++) d[i] = d[i] + i;\n}\nint main() { int d[8] = { 5, 6, 7 }; f(d); f(d); return 0; }\n';
+  const deaf = (n) => (h) => { const t = h.replace(new RegExp(`(assign \\w+ = )m_axi_gmem_${n};`), "$11'b1;"); assert.notEqual(t, h, n); return t; };
+  for (const n of ['WREADY', 'RVALID']) {
+    const r = cosimulate(src, { file: 'a.cpp', top: 'f', lang: 'verilog', maxCycles: 2000, busDelays: true, alter: deaf(n) });
+    assert.deepEqual([r.ok && r.pass, msgs(r.gen)], [false, [AUTO(3, 2, 'd', 2)]], n);
+  }
+  const good = [false, true].map((busDelays) => cosimulate(src, { file: 'a.cpp', top: 'f', lang: 'verilog', busDelays }));
+  assert.deepEqual(good.map((r) => r.pass), [true, true]);
+  assert.ok(good[0].latency.max < good[1].latency.max);
 });
 
 test('#1893 offset=direct a port of 64 bits, offset=off none; no s_axilite: control made for a slave address, the block protocol ports', () => {
@@ -135,7 +148,7 @@ test('#1893 the corpus designs with m_axi and s_axilite: the ports of Vitis HLS 
     const texts = Object.fromEntries([...d.files, ...d.tb, ...d.headers].map((f) => [f, fs.readFileSync(path.join(corpusDir, f), 'utf8')]));
     const { unit, headers } = unitOf(d, texts);
     for (const lang of LANGS) {
-      const r = cosimulate(unit, { file: d.language === 'c' ? 'unit.c' : 'unit.cpp', headers, top: d.top, files: texts, lang, directives: d.directives });
+      const r = cosimulate(unit, { file: d.language === 'c' ? 'unit.c' : 'unit.cpp', headers, top: d.top, files: texts, lang, directives: d.directives, busDelays: lang === 'verilog' });
       assert.deepEqual(r.errors, [], `${name} ${lang}`);
       assert.equal(r.pass, true, `${name} ${lang} ${JSON.stringify(r.mismatches.slice(0, 3), big)}`);
       assert.deepEqual(comparePorts(r.gen.ports, (vitis.designs || vitis)[name].vitis.ports), { same: true, missing: [], extra: [], differ: [] }, `${name} ${lang}`);
