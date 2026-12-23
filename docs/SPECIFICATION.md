@@ -2687,6 +2687,17 @@ the mutant of an item's mutation check) going on, with nothing kept. The MCP's `
 problems as warnings) or writes it (`items`, `escapes`, each replacing its list, refused with the plan's problems); `regression` runs it (`items`: only those items' checks), a
 plan with problems refused.
 
+## What Verify reads
+
+Verify proves what is built (#9837). The lines between `synthesis translate_off` and `synthesis translate_on` (also `pragma`
+and `synopsys`), which synthesis skips, are the simulation's:
+- **Verify Equivalence**, and the grading's proofs, read none of them, in the module's sources and in the reference's;
+- **Verify Assertions**, part by part too, reads none of them either, except in a file that has an assertion or an
+  assumption there: that file is read whole, its assertions there proved with the others. A process there that drives a
+  signal driven outside too is the simulation's second model of it, left out unless it holds an assertion itself;
+- **the counterexample of an assertion** is replayed on the sources as they are. When that does not show the failure, it is
+  replayed on them as Verify read them.
+
 ## Unbounded proofs
 
 Verify Assertions and Verify Property (`core/verify-assert.js`) prove first by Yosys's SAT solver to the depth, then

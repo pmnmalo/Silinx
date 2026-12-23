@@ -38,6 +38,9 @@ showing where it fails. A time limit (60 seconds by default) stops a long check 
   machine **always returns to**, whatever the inputs do. That one fails on a loop of clock cycles that keeps the machine
   away, and Verify shows the loop.
 
+The proofs are of the design that is built: the lines between `synthesis translate_off` and `synthesis translate_on`, which
+synthesis skips, are not part of it. Your assertions may be written there all the same: Verify Assertions proves them.
+
 Verify Equivalence and Verify Assertions are in a module's right-click menu in the Design pane. The model is a course's design: one clock, every register taking its next
 value once per cycle, a register with no initial value starting at 0, as the FPGA's do. The same proof grades
 exercises: see [Automatic grading](grading.md).

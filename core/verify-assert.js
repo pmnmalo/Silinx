@@ -17,6 +17,7 @@ import { compile, simulate } from './compile.js';
 import { primitiveSources } from './unisim.js';
 import { toVerilog } from './synth-verilog.js';
 import { clocksOf } from './schematic.js';
+import { assertionSources, synthesisSkips } from './translate-off.js';
 import { VERIFY_DEPTH, MAX_DEPTH, assertScript, readVerifyLog, moduleOf, timeoutEnd } from './verify.js';
 import { VERIFY_TIME_LIMIT, timeLimitError, runLimited, runWithin, cyclesChecked } from './verify-limit.js';
 import { counterexampleBench, benchName, PERIOD } from './verify-bench.js';
@@ -41,6 +42,18 @@ export function countAssertions(design) {
   return n;
 }
 
+// (#9837) the design of the sources as read (assertionSources'), a file with assertions between translate_off and
+// translate_on being whole: its processes there that drive what a process outside also drives are the simulation's second
+// model of it (a flip-flop's held controls, #9692), left out; one with an assertion is kept
+function withoutSecondDrivers(design, read) {
+  const skips = new Map(read.map(s => [s.path, synthesisSkips(s.text)]));
+  const simOnly = p => !!skips.get(p.file || p.inst?.file)?.(p.loc?.line);
+  const driven = new Set();
+  for (const p of design.procs) if (p.mode !== 'initial' && !simOnly(p)) for (const s of p.writes || []) driven.add(s);
+  const second = p => { const n = countAssertions({ procs: [p] }); return !n.asserts && !n.assumes && [...(p.writes || [])].some(s => driven.has(s)); };
+  return { ...design, procs: design.procs.filter(p => !(simOnly(p) && second(p))) };
+}
+
 /**
  * Prove the assertions of module `top` of the sources ([{ path, text, lang }]): proved (by induction), bounded (none
  * fails in the first `depth` clock cycles) or failed (the counterexample, replayed). run(args, files, onLine): Yosys's.
@@ -50,11 +63,13 @@ export async function verifyAssertions(sources, { top, depth = VERIFY_DEPTH, tim
   if (!top) return error('no module to verify');
   if (!(Number.isInteger(depth) && depth >= 1 && depth <= MAX_DEPTH)) return error(`the depth must be a number of clock cycles from 1 to ${MAX_DEPTH}`);
   if (timeLimitError(timeLimit)) return error(timeLimitError(timeLimit));
-  const lib = compile([...primitiveSources(sources), ...sources]);
+  const read = assertionSources(sources);
+  const lib = compile([...primitiveSources(read), ...read]);
   const libErrs = lib.errors.filter(e => e.severity === 'error');
   if (libErrs.length) return error(...libErrs.slice(0, 5).map(e => `${e.file}:${e.line} ${e.message}`));
   const uut = moduleOf(lib, top, 'the module');
   if (uut.error) return error(uut.error);
+  uut.design = withoutSecondDrivers(uut.design, read);
   // (#8774: the design abstracted, core/verify-compose.js's; free: what nothing drives left free in ABC's proofs too)
   if (transform) uut.design = transform(uut.design);
   const { asserts, assumes } = countAssertions(uut.design);
@@ -93,7 +108,9 @@ export async function verifyAssertions(sources, { top, depth = VERIFY_DEPTH, tim
   // the counterexample replayed: the first assertion the simulator reports, and its clock cycle: a clocked assertion
   // fails at the rising edge of the cycle whose values it reads (which Yosys reports a cycle later), a combinational one
   // when its values change: at an input change, in that cycle, at a rising edge, in the next one (its values then)
-  const failure = replayFailure(sources, out);
+  // (the sources as they are, as the user simulates them; else as they were read, their simulation-only lines changing
+  // the design, #9837)
+  const failure = replayFailure(sources, out) ?? replayFailure(read, out);
   if (!failure) {
     out.warnings.push(`the simulator does not reproduce the counterexample (${out.cycle} clock cycle(s)): a signal with no initial value may start at 'U' in the simulation and at 0 in the proof`);
     return out;
