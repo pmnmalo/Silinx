@@ -1,13 +1,13 @@
 // The open synthesis's last depth candidates (#405: out of withDepth in synth-open-depth.js), each kept by
 // DEPTH_RULE: the netlist chosen of all the others with its critical LUTs made one level shallower, their fan-out kept
 // (lut-resynth.js), then with its critical path's wide decodes collapsed and mapped again (#1360,
-// synth-open-bdd.js).
+// synth-open-bdd.js); and, last of all, the delivered netlist's critical LUTs once more, read through the MUXF5s (muxf5Result).
 import { asText } from './synth-open-yosys.js';
 import { criticalDelay, domainDelays, pathEnds } from './synth-open-path.js';
-import { resynthCritical } from './lut-resynth.js';
+import { resynthCritical, RESYNTH_RULE } from './lut-resynth.js';
 import { bddRemap } from './synth-open-bdd.js';
 import {
-  DEPTH_RULE, RESYNTH_FILE, SPEED_RULE, SRL_CELLS, SRL_CELLS_FILE, cellCounts, keepDepth, resynthCommands, utilization
+  DEPTH_RULE, RESYNTH_FILE, SPEED_RULE, SRL_CELLS, SRL_CELLS_FILE, cellCounts, keepDepth, resynthCommands, sliceCount, utilization
 } from './synth-open.js';
 
 // The ends the resynthesis takes as critical: those within NEAR of the worst (#6682). With a fixed delay per connection
@@ -95,4 +95,31 @@ export async function bddStage({ run, speed, top, withBdd }, { chosen, cells, in
     sayNew(`Warning: the critical path's decodes could not be mapped again (${e.message}): the netlist chosen before is kept`);
   }
   return { chosen, cells };
+}
+
+/** The netlist a synthesis delivers (r: synthesizeVerilog's or synthesizeFast's result, the choices between its candidates
+ *  made) with its critical LUTs made shallower once more, their cones read through the MUXF5s in them (#652, RESYNTH_RULE's
+ *  muxf5): r, or the new result when DEPTH_RULE keeps it; r.depth.muxf5 { rounds, changed, ns, luts, slices, kept } when
+ *  there is one. Last, not a candidate's: in each candidate it made vtr-stereovision3's rejected one 1.8 % faster by the
+ *  estimate than the one chosen, 20 % smaller, routed 4.9 % slower (the estimate's resolution is about 3 %, #6793). */
+export async function muxf5Result(r, { run, onLine = () => {} }) {
+  const top = r.top, j0 = r.files?.[`${top}.json`];
+  if (!j0 || !run || r.util.luts > SPEED_RULE.maxLuts || r.depth?.resynth?.failed || !(r.cells.MUXF5 > 0)) return r;
+  try {
+    const n = resynthCritical(asText(j0) || j0, top, nl => { const { worst, ends } = pathEnds(nl, top); return ends.filter(e => e.ns >= worst * (1 - NEAR) - 1e-9); }, { ...RESYNTH_RULE, muxf5: true });
+    if (!n) return r;
+    const out = await run(['-q', '-p', resynthCommands(top)], { [RESYNTH_FILE]: JSON.stringify(n.json), [SRL_CELLS_FILE]: SRL_CELLS }, () => {});
+    const json = out[`${top}.json`];
+    if (!json) return r;
+    const cells = cellCounts(json, top), util = utilization(cells);
+    const ns = [criticalDelay(j0, top), criticalDelay(json, top)], luts = [r.util.luts, util.luts], sl = [sliceCount(j0, top), sliceCount(json, top)];
+    const muxf5 = { rounds: n.rounds, changed: n.luts, ns: ns[1], luts: luts[1], slices: sl[1], kept: keepDepth(ns, luts, DEPTH_RULE, sl) };
+    const depth = { ...r.depth, muxf5 };
+    if (!muxf5.kept) return { ...r, depth };
+    return { ...r, depth, cells, util, files: { ...r.files, [`${top}.json`]: json, [`${top}_yosys.v`]: out[`${top}_yosys.v`] || '', [`${top}_stat.txt`]: out[`${top}_stat.txt`] || '' } };
+  } catch (e) {
+    const said = `Warning: the critical path's LUTs could not be made shallower through the MUXF5s (${e.message}): the netlist chosen before is kept`;
+    onLine(said);
+    return { ...r, depth: { ...r.depth, muxf5: { kept: false, failed: e.message } }, warnings: [...r.warnings, said], log: [...r.log, said] };
+  }
 }

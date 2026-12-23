@@ -12,10 +12,11 @@
 // order, the resynthesis works on the shallower netlist when the balancing is kept (and leaves a design above SPEED_RULE.maxLuts, as
 // the balanced arbiter, as it is).
 import { synthesizeVerilog, FAST_SYNTH, criticalDelay, deepDesign, logicLevels, sliceCount, utilization, DEEP_RULE, DEPTH_RULE, LUT4_FAMILIES, YOSYS_FAMILY } from './synth-open.js';
-import { resynthStage } from './synth-open-resynth.js';
+import { muxf5Result, resynthStage } from './synth-open-resynth.js';
 
 // the usual mapping's result with its critical LUTs made shallower when DEPTH_RULE keeps it (r.depth.resynth, r.depth.domains), on
 // the 4-input-LUT families as at Speed; its warning when that fails said (onLine) and in r.warnings, the netlist kept as it was
+// (then through its MUXF5s, muxf5Result)
 async function shallower(r, { run, family = 'spartan3e', onLine = () => {} }) {
   const top = r.top, json = r.files?.[`${top}.json`];
   if (!json || !run || !LUT4_FAMILIES.has(YOSYS_FAMILY[family])) return r;
@@ -23,9 +24,9 @@ async function shallower(r, { run, family = 'spartan3e', onLine = () => {} }) {
   const { chosen, cells } = await resynthStage({ run, speed: true, top, withResynth: true },
     { chosen: r.files, cells: r.cells, info, slices: j => sliceCount(j, top), sayNew: l => { said.push(l); onLine(l); } });
   const warnings = [...r.warnings, ...said], log = [...r.log, ...said];
-  if (chosen === r.files) return { ...r, warnings, log, depth: info };
+  if (chosen === r.files) return muxf5Result({ ...r, warnings, log, depth: info }, { run, onLine });
   const files = { ...r.files, [`${top}.json`]: chosen[`${top}.json`], [`${top}_yosys.v`]: chosen[`${top}_yosys.v`] || '', [`${top}_stat.txt`]: chosen[`${top}_stat.txt`] || '' };
-  return { ...r, files, cells, util: utilization(cells), warnings, log, depth: info };
+  return muxf5Result({ ...r, files, cells, util: utilization(cells), warnings, log, depth: info }, { run, onLine });
 }
 
 /** synthesizeVerilog at Optimization Fast: the usual mapping's netlist, or Speed's for a deep design when DEEP_RULE.gain faster
