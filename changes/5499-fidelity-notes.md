@@ -15,5 +15,5 @@ In detail:
   peripheral, its analog comparator, timer 2's own crystal; a Pico's SPI and I²C as a peripheral, its second core, a C
   program's USB; what an MQTT client asks the broker for (QoS 1 and 2, a last will, authentication, TLS, a session kept);
   an FPGA module's input on a second clock of its board, which a run does not drive. umqtt's `set_last_will` no longer fails.
-- **The notes put right (#5499):** the micro:bit's had its compass, sound, microphone, radio, UART, I²C and SPI as left out,
-  and they are simulated; the PIC16F877A's data EEPROM is not read either.
+- **The micro:bit's notes put right (#5499):** they had its compass, sound, microphone, radio, UART, I²C and SPI as left out,
+  and they are simulated.

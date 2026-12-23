@@ -24,33 +24,39 @@ const portuguese = (en) => {
   return pt;
 };
 
-// the code's lists: { name: notes }
-const LISTS = {};
+// the code's lists, whatever notes they hold: { name: notes }, and each one's file
+const LISTS = {}, FILE = {};
 for (const f of fs.readdirSync(new URL('../core/', import.meta.url)).filter((x) => /^bench-.*\.js$/.test(x))) {
   const names = [...read(`core/${f}`).matchAll(/^(?:export )?const (\w+_FIDELITY) = \[/gm)].map((m) => m[1]);
-  if (names.length) { const m = await import(`../core/${f}`); for (const n of names) LISTS[n] = m[n]; }
+  if (names.length) { const m = await import(`../core/${f}`); for (const n of names) { LISTS[n] = m[n]; FILE[n] = `core/${f}`; } }
 }
 
 test('#5499 every engine\'s notes: well made, in Portuguese, each the notes of a kind of device', () => {
   assert.ok(Object.keys(LISTS).length >= 19, Object.keys(LISTS).join(' '));
+  // (every text with something to put right, each with what and where)
+  const wrong = [];
   const ofKinds = new Set(NODE_KIND_LIST.flatMap((k) => (k.fidelity ?? []).map((f) => f.notes)));
   for (const [name, notes] of Object.entries(LISTS)) {
-    assert.ok(notes, `${name} is exported`);
-    assert.equal(fidelityProblem(notes), null, name);
+    assert.ok(notes, `${FILE[name]}: export ${name}`);
+    assert.equal(fidelityProblem(notes), null, `${FILE[name]}: ${name}`);
     // (an ESP32-C3's and a PIC16F877A's instruction set engines: no board of a bench runs on them yet)
-    if (!/^(ESP32C3|PIC16)_/.test(name)) assert.ok(ofKinds.has(notes), `${name} is a kind's (core/bench-kinds.js)`);
-    for (const n of notes) {
-      portuguese(n.text);
-      assert.doesNotMatch(n.text, / · |#\d|\.$/, `${name}: a line's separator, an issue's number, a full stop`);
+    if (!/^(ESP32C3|PIC16)_/.test(name)) assert.ok(ofKinds.has(notes), `${FILE[name]}: ${name}: give it to its kind of device in core/bench-kinds.js`);
+    for (const { text } of notes) {
+      const pt = t(text);
+      if (pt === text) wrong.push(`no Portuguese: add this text of ${FILE[name]} (${name}) to NOTES in web/js/i18n-fidelity.js: ${JSON.stringify(text)}`);
+      else if (ENGLISH.test(pt)) wrong.push(`English left in its Portuguese in web/js/i18n-fidelity.js: ${JSON.stringify(pt)}`);
+      if (/ · |#\d|\.$/.test(text)) wrong.push(`${FILE[name]} (${name}): a user reads this text: no ' · ', issue number or full stop at its end: ${JSON.stringify(text)}`);
     }
   }
+  assert.equal(wrong.join('\n'), '');
   for (const k of NODE_KIND_LIST) assert.equal(!!k.fidelity?.length, k.create !== null, `${k.id}'s notes`);
   for (const f of NODE_KIND_LIST.flatMap((k) => k.fidelity ?? [])) if (f.name && !/^(MicroPython|CircuitPython|C)$/.test(f.name)) portuguese(f.name);
   for (const h of [...Object.values(FIDELITY_HEADS), 'Simulation']) portuguese(h);
 });
 
 test('#5499 the console\'s line of a run, in Portuguese: every engine\'s, one device\'s or several\'s', () => {
-  for (const notes of Object.values(LISTS)) {
+  // (a text with no Portuguese is the test's above)
+  for (const notes of Object.values(LISTS).filter((l) => l.every((n) => t(n.text) !== n.text))) {
     for (const byNode of [{ uno: notes }, { uno: notes, fpga_1: notes }]) for (const l of fidelityLines(byNode)) {
       const ids = Object.keys(byNode).join(', ');
       assert.equal(portuguese(l.text), `${ids}: não simulado: ${l.omits.map(t).join(' · ')}.`);

@@ -102,8 +102,8 @@ const NOTES = {
   "the watchdog's time-out, its typical 18 ms (7 to 33 ms on a real device)": 'o tempo do watchdog, os seus 18 ms típicos (7 a 33 ms num dispositivo real)',
   "a bit the USART receives, read once at its middle, not by three samples' majority": 'um bit que a USART recebe, lido uma vez a meio, não pela maioria de três amostras',
   "what is unknown after a power-on (the RAM, the ports' latches), 0": 'o que é desconhecido depois de ligar a alimentação (a RAM, os registos de saída dos portos), 0',
-  "the A/D converter, the CCP modules, the MSSP (SPI, I²C), the data EEPROM, the comparators and their reference, the Parallel Slave Port, the USART's synchronous modes":
-    'o conversor A/D, os módulos CCP, o MSSP (SPI, I²C), a EEPROM de dados, os comparadores e a sua referência, o Parallel Slave Port, os modos síncronos da USART',
+  "the A/D converter, the CCP modules, the MSSP (SPI, I²C), the data EEPROM's writes, the comparators and their reference, the Parallel Slave Port, the USART's synchronous modes":
+    'o conversor A/D, os módulos CCP, o MSSP (SPI, I²C), as escritas na EEPROM de dados, os comparadores e a sua referência, o Parallel Slave Port, os modos síncronos da USART',
   "the MCLR pin, Timer1's own crystal, the pins' voltages and currents": 'o pino MCLR, o cristal próprio do Timer1, as tensões e as correntes dos pinos',
   // an Explorer 16/32's PIC24
   "the PIC24FJ1024GB610 instruction by instruction at Fcy (its configuration words' oscillator): its ports, PPS, timers, input capture and output compare, UARTs, A/D converter, PMP, interrupts and watchdog":

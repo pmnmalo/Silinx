@@ -14,7 +14,7 @@ export const PIC16_FIDELITY = [
   { kind: 'approximates', text: 'the watchdog\'s time-out, its typical 18 ms (7 to 33 ms on a real device)' },
   { kind: 'approximates', text: 'a bit the USART receives, read once at its middle, not by three samples\' majority' },
   { kind: 'approximates', text: 'what is unknown after a power-on (the RAM, the ports\' latches), 0' },
-  { kind: 'omits', text: 'the A/D converter, the CCP modules, the MSSP (SPI, I²C), the data EEPROM, the comparators and their reference, the Parallel Slave Port, the USART\'s synchronous modes' },
+  { kind: 'omits', text: 'the A/D converter, the CCP modules, the MSSP (SPI, I²C), the data EEPROM\'s writes, the comparators and their reference, the Parallel Slave Port, the USART\'s synchronous modes' },
   { kind: 'omits', text: 'the MCLR pin, Timer1\'s own crystal, the pins\' voltages and currents' },
 ];
 
