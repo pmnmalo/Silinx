@@ -133,7 +133,7 @@ const BOARD_ROWS = [
   // default pins for the chip, SS the program's pin)
   // (the C3's UART(1) on GPIO10 and GPIO9; the S3's UART(2) on GPIO17 and GPIO16, as the DevKitC's; SS FSPICS0, GPIO10, and
   // SPI(2)'s GPIO39; the S3's module a WROOM-1 of quad PSRAM or none, N8 or N8R2, its GPIO35…GPIO37 free)
-  { id: 'esp32-c3-devkitm', name: 'ESP32-C3-DevKitM-1', arch: 'esp32', chip: 'esp32c3', mcu: 'ESP32-C3-MINI-1', clockHz: 160e6, vio: 3.3, pins: esp32c3Pins(), firmwares: ['py'], network: true, uarts: { UART1: { tx: 'GPIO10', rx: 'GPIO9' } },
+  { id: 'esp32-c3-devkitm', name: 'ESP32-C3-DevKitM-1', arch: 'esp32', chip: 'esp32c3', mcu: 'ESP32-C3-MINI-1', clockHz: 160e6, vio: 3.3, pins: esp32c3Pins(), firmwares: ['py', 'hex'], build: 'esp32c3', network: true, uarts: { UART1: { tx: 'GPIO10', rx: 'GPIO9' } },
     spis: { SPI1: { sck: 'GPIO6', mosi: 'GPIO7', miso: 'GPIO2', ss: 'GPIO10' } }, i2cs: { I2C0: { scl: 'GPIO9', sda: 'GPIO8' } } },
   { id: 'esp32-s3-devkitc', name: 'ESP32-S3-DevKitC-1', arch: 'esp32', chip: 'esp32s3', mcu: 'ESP32-S3-WROOM-1', clockHz: 160e6, vio: 3.3, pins: esp32s3Pins(), firmwares: ['py'], network: true, uarts: { UART2: { tx: 'GPIO17', rx: 'GPIO16' } },
     spis: { SPI1: { sck: 'GPIO12', mosi: 'GPIO11', miso: 'GPIO13', ss: 'GPIO10' }, SPI2: { sck: 'GPIO36', mosi: 'GPIO35', miso: 'GPIO37', ss: 'GPIO39' } }, i2cs: { I2C0: { scl: 'GPIO9', sda: 'GPIO8' } } },

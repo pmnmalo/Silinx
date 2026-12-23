@@ -1,0 +1,104 @@
+// An ESP32-C3's C program run on the bench (#9232, phase 4; core/bench-sim-esp32c3.js, core/bench-kinds.js, core/bench-build.js,
+// core/bench-run.js, core/bench-check.js): a firmware .hex run by the scheduler on silinx-riscv, no MicroPython made for it;
+// its pins at their times, its pull-up; its state saved and replayed; its firmware by its language, a file that is no
+// firmware and an MQTT link refused with their reasons. Its program assembled by the tests' assembler; the one in C, its UART1 to a
+// terminal, built by clang only with a compiler's folder in SILINX_CLANG_RISCV (test/esp32c3-riscv-lib.mjs), skipped without.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { normalizeSystem } from '../core/bench-doc.js';
+import { systemPlan } from '../core/bench-build.js';
+import { checkSystem } from '../core/bench-check.js';
+import { contractProblems } from '../core/bench-contract.js';
+import { nodeKind } from '../core/bench-kinds.js';
+import { isCByChoice } from '../core/bench-plan.js';
+import { programFirmware } from '../core/bench-top.js';
+import { prepareSystem, systemReport } from '../core/bench-run.js';
+import { esp32c3Contract, ESP32C3_FIDELITY } from '../core/bench-sim-esp32c3.js';
+import { nodeProgramOf, compileProgram } from '../core/device-program-build.js';
+import { writeHex } from '../packages/silinx-cortexm/src/image.js';
+import { clangRunner } from '../server/stm32-device-build.js';
+import { image, NO_WATCHDOGS, FAST, REGS, US, MS } from './esp32c3-lib.mjs';
+import { RISCV } from './esp32c3-riscv-lib.mjs';
+
+const FILE = 'c3/build/c3.hex';
+const put = (address, value) => `li t5, ${address}\n li t6, ${value}\n sw t6, 0(t5)\n`;
+// GPIO5 an output that follows GPIO9 (its pull-up on after a reset)
+const FOLLOW = `${NO_WATCHDOGS}${FAST}${put(`0x${(REGS.IO_MUX_GPIO0 + 20).toString(16)}`, 0x1a00)}${put('GPIO_ENABLE_W1TS', 0x20)} li s0, GPIO_IN\n li s1, GPIO_OUT\n 1: lw t0, 0(s0)\n srli t0, t0, 4\n andi t0, t0, 0x20\n sw t0, 0(s1)\n j 1b`;
+const hexOf = (text) => { const { entry, segments } = image(text); return writeHex(segments.map((s) => ({ address: s.address, bytes: s.data })), entry); };
+
+const C3 = (extra = {}) => ({ id: 'c3', kind: 'mcu', board: 'esp32-c3-devkitm', lang: 'c', firmware: FILE, interfaces: [], ...extra });
+const SYS = (nodes, links = []) => normalizeSystem({ format: 'silinx-system', name: 's', nodes, links });
+
+test('#9232 its .hex behind the contract: its pins at 3.3 V, its fidelity said, an input followed; saved and replayed the same', () => {
+  const node = esp32c3Contract({ program: { name: FILE, data: hexOf(FOLLOW) } });
+  assert.deepEqual(contractProblems(node), []);
+  assert.equal(node.fidelity, ESP32C3_FIDELITY);
+  node.run(50 * US, []);
+  assert.deepEqual([node.value('GPIO5'), nodeKind('mcu:esp32').pull(node, 'GPIO9'), nodeKind('mcu:esp32').pull(node, 'GPIO5')], [1, true, false]);
+  const state = node.save(), next = [{ pin: 'GPIO9', t: 60 * US, value: 0 }];
+  const a = node.run(100 * US, next).outputs;
+  assert.deepEqual(a.map((o) => [o.pin, o.value]), [['GPIO5', 0]]);
+  assert.ok(a[0].t > 60 * US && a[0].t < 61 * US, `${a[0].t}`);
+  node.restore(state);
+  assert.deepEqual(node.run(100 * US, next).outputs, a);
+  assert.deepEqual(node.messages(), []);
+});
+
+test('#9232 run by the scheduler: no console of its own, no warning; none of its Python files read', async () => {
+  const sys = SYS([C3()]), read = [];
+  assert.deepEqual(checkSystem(sys, { files: ['c3/main.c'] }), []);
+  const r = await prepareSystem(sys, { firmware: async (f) => { read.push(f); return hexOf(FOLLOW); }, nodeFiles: async () => ['c3/main.py', 'c3/lib.py'] });
+  assert.ok(!r.error, r.error);
+  r.sim.run(MS);
+  const rep = systemReport(r);
+  assert.deepEqual([rep.warnings, rep.errors, rep.terminals, read], [[], [], {}, [FILE]]);
+  assert.equal(r.sim.nodes.get('c3').node.value('GPIO5'), 1);
+});
+
+test('#9232 what does not run, said: no firmware, one that is no .hex, is empty or is another chip\'s; an MQTT link in C', () => {
+  assert.deepEqual(systemPlan(SYS([C3({ firmware: undefined })])).errors, ['c3: no firmware: a .hex of the project (its Build\'s)']);
+  const said = (data) => { const n = esp32c3Contract({ program: { name: FILE, data } }), { outputs } = n.run(MS, []); return [n.finished, outputs, n.messages().map((m) => `${m.kind}: ${m.text}`), n.messages()]; };
+  assert.deepEqual(said('hello'), ['error', [], [`error: its firmware ${FILE}: line 1: not an Intel HEX record`], []]);
+  const [state, outputs, [other]] = said(writeHex([{ address: 0x08000000, bytes: new Uint8Array(8) }], 0x08000000));
+  assert.deepEqual([state, outputs], ['error', []]);
+  assert.match(other, /^error: its firmware c3\/build\/c3\.hex: a segment at 0x08000000–0x08000007, outside the SRAM/);
+  const w = SYS([C3({ interfaces: [{ name: 'mqtt', kind: 'mqtt' }] }), { id: 'broker', kind: 'broker', interfaces: [{ name: 'mqtt', kind: 'mqtt' }] }], [{ id: 'net', kind: 'mqtt', a: 'c3.mqtt', b: 'broker.mqtt' }]);
+  assert.deepEqual(systemPlan(w).errors, ['c3: its program is in C, which has no Wi-Fi in Silinx yet: its MQTT link needs its Base language to be MicroPython, in its Properties']);
+});
+
+test('#9232 its firmware by its language: C\'s a .hex, MicroPython\'s a .py; the ESP32\'s a .py alone', () => {
+  const said = (extra) => checkSystem(SYS([C3(extra)]), { files: ['c3/main.py', 'c3/main.c'] }).map((d) => `${d.severity}: ${d.message}`);
+  assert.deepEqual(said({ firmware: 'c3/main.py' }), ['error: c3: its program is in C, but its firmware c3/main.py is a Python program: clear its Firmware (Implement\'s Build makes its .hex from its C), or set its Base language to MicroPython, in its Properties']);
+  assert.deepEqual(said({ lang: 'micropython', firmware: 'c3/main.py' }), []);
+  assert.deepEqual(said({ lang: 'micropython' }), [`error: c3: its firmware ${FILE} is not a .py`]);
+  assert.deepEqual([C3(), C3({ lang: 'micropython' }), C3({ board: 'esp32-devkitc' }), C3({ board: 'pico' }), C3({ board: 'pico2' }), C3({ board: 'bluepill' }), C3({ board: 'nope' }), null].map(isCByChoice), [true, false, false, true, false, false, false, false]);
+  assert.deepEqual(programFirmware(C3(), 'c3/main.c'), { firmware: 'c3/build/main.hex' });
+  assert.deepEqual(programFirmware(C3({ lang: 'micropython' }), 'c3/main.py'), { firmware: 'c3/main.py' });
+});
+
+test('#9232 its C on the bench: UART1 on GPIO10 and GPIO9 to a terminal, a line typed back; its LED', { skip: RISCV ? false : 'SILINX_CLANG_RISCV: no RISC-V compiler' }, async () => {
+  const files = { 'c3/main.c': `#include "silinx.h"
+int main(void) {
+  gpio_init(2); gpio_set_dir(2, GPIO_OUT);
+  uart_init(uart1, 115200);
+  uart_set_pins(uart1, 10, 9);
+  uart_puts(uart1, "ready\\n");
+  for (;;) { char c = uart_getc(uart1); uart_putc(uart1, c + 1); gpio_put(2, 1); }
+}
+` };
+  const { kind, prog } = nodeProgramOf(C3(), Object.keys(files));
+  const b = await compileProgram(kind, prog, { node: C3(), files: Object.keys(files), read: async (f) => files[f], log() {}, tools: { clangRiscv: async () => clangRunner(() => {}, { module: RISCV }) } });
+  assert.deepEqual([b.ok, b.warnings], [true, 0], b.lines.join('\n'));
+  const serial = { kind: 'uart', baud: 115200, frame: '8N1' };
+  const sys = SYS([C3({ interfaces: [{ name: 'UART1', ...serial }] }), { id: 'term', kind: 'terminal', interfaces: [{ name: 'serial', ...serial }] }], [{ id: 'cable', kind: 'uart', a: 'c3.UART1', b: 'term.serial' }]);
+  assert.deepEqual(checkSystem(sys, { files: ['c3/main.c'] }), []);
+  const r = await prepareSystem(sys, { firmware: async () => b.hex });
+  assert.ok(!r.error, r.error);
+  r.sim.run(5 * MS);
+  assert.equal(r.sim.nodes.get('c3').node.value('GPIO2'), 0);
+  r.terminals.get('term').send([...Buffer.from('x')]);
+  r.sim.run(10 * MS);
+  const rep = systemReport(r);
+  assert.deepEqual([rep.warnings, rep.errors, rep.terminals], [[], [], { term: 'ready\r\ny' }]);
+  assert.equal(r.sim.nodes.get('c3').node.value('GPIO2'), 1);
+});

@@ -13,7 +13,8 @@
 // Each node's resolved pins are its typed ports (#5485, core/bench-ports.js: a direction, a kind, a level), each wire's
 // ends checked against its link's kind (core/bench-links.js endsProblem: the port kinds it joins, a driver and a driven
 // end); the levels are there for the 3.3 V / 5 V check (#5498).
-import { NODE_KINDS, LINK_KINDS, INTERFACE_KINDS, FRAME_RE, MCU_BOARDS, boardLangError, mcuBoard, linkEnd, nodeIdError } from './bench-doc.js';
+import { NODE_KINDS, LINK_KINDS, INTERFACE_KINDS, FRAME_RE, MCU_BOARDS, boardKind, boardLangError, mcuBoard, linkEnd, nodeIdError } from './bench-doc.js';
+import { compiles, runsPython } from './device-classes.js';
 import { isName } from './ident.js';
 import { boardDescription } from './board-description.js';
 import { BAUDS } from './uart.js';
@@ -250,10 +251,10 @@ function checkMcu(n, at, { files }, { err, warn }) {
   const no = boardLangError(b, n.lang);   // (a language its board does not run: an Arduino's MicroPython, #9619)
   if (no) err(`${n.id}: ${no}`, ref);
   if (n.firmware) {
-    // (a Pico's by its language, #9231: its C's .hex, its MicroPython's .py)
-    const exts = b?.build === 'rp2040' ? (n.lang === 'c' ? ['hex'] : ['py']) : b?.firmwares ?? ['hex', 'elf'], ext = /\.([a-z0-9]+)$/i.exec(n.firmware)?.[1]?.toLowerCase();
+    // (a board's of both by its language, a Pico's, #9231, an ESP32-C3's, #9232: its C's .hex, its MicroPython's .py)
+    const both = b && runsPython(boardKind(b)) && compiles(boardKind(b), 'c'), exts = both ? (n.lang === 'c' ? ['hex'] : ['py']) : b?.firmwares ?? ['hex', 'elf'], ext = /\.([a-z0-9]+)$/i.exec(n.firmware)?.[1]?.toLowerCase();
     // (its program in C, a .py still its firmware: what to do, #9231)
-    if (b?.build === 'rp2040' && n.lang === 'c' && ext === 'py') err(`${n.id}: its program is in C, but its firmware ${n.firmware} is a Python program: clear its Firmware (Implement's Build makes its .hex from its C), or set its Base language to MicroPython, in its Properties`, ref);
+    if (both && n.lang === 'c' && ext === 'py') err(`${n.id}: its program is in C, but its firmware ${n.firmware} is a Python program: clear its Firmware (Implement's Build makes its .hex from its C), or set its Base language to MicroPython, in its Properties`, ref);
     else if (!exts.includes(ext)) err(`${n.id}: its firmware ${n.firmware} is not ${exts.map(e => (e === 'elf' ? 'an .elf' : `a .${e}`)).join(' or ')}${b?.arch === 'pic24' ? ' (XC16\'s Intel HEX)' : ''}`, ref);
     // (its build's output, in its folder's build/: made when it runs or is programmed, #7787)
     else if (/^build\//.test(relInNode(n.firmware, n.id) ?? '')) { /* nothing to check */ }

@@ -216,11 +216,17 @@ export function esp32c3Elf(bytes) {
   return { entry: e.entry, segments: e.segments, symbols: e.symbols, sram: ebss ? ebss - DRAM : null, image: writeEspImage(e.segments, e.entry) };
 }
 
-/** The image for the flash's start of a program's firmware `file` (its Build's .hex, its `text`), checked as its ELF is:
- *  { image (its bytes) } or { error }. */
-export function esp32c3HexImage(file, text) {
+/** A program's firmware `file` (its Build's .hex, its `text`), checked as its ELF is: { entry, segments ([{ address,
+ *  bytes }], in the SRAM) } or { error }. */
+export function esp32c3HexProgram(file, text) {
   let hexed;
   try { hexed = readHex(text); } catch (e) { return { error: `its firmware ${file}: ${e.message}` }; }
   const fault = hexed.entry == null ? 'no entry point' : imageFault(hexed.segments, hexed.entry);
-  return fault ? { error: `its firmware ${file}: ${fault}` } : { image: writeEspImage(hexed.segments, hexed.entry) };
+  return fault ? { error: `its firmware ${file}: ${fault}` } : { entry: hexed.entry, segments: hexed.segments };
+}
+
+/** The image for the flash's start of the firmware `file` (esp32c3HexProgram's): { image (its bytes) } or { error }. */
+export function esp32c3HexImage(file, text) {
+  const p = esp32c3HexProgram(file, text);
+  return p.error ? p : { image: writeEspImage(p.segments, p.entry) };
 }

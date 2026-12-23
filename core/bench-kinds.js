@@ -34,6 +34,7 @@ import { stm32Contract, STM32_FIDELITY } from './bench-sim-stm32.js';
 import { msp430Contract, MSP430_FIDELITY } from './bench-sim-msp430.js';
 import { rp2040Contract, replOf, loadRp2040, RP2040_FIDELITY, CIRCUITPYTHON_FIDELITY } from './bench-sim-rp2040.js';
 import { rp2040CContract, RP2040_C_FIDELITY } from './bench-sim-rp2040-c.js';
+import { esp32c3Contract } from './bench-sim-esp32c3.js';
 import { Esp32Node, prepareEsp32, ESP32_FIDELITY } from './bench-sim-esp32.js';
 import { Rp2350Node, RP2350_FIDELITY } from './bench-sim-rp2350.js';
 import { loadRp2350, rp2350Loaded, rp2350Contract, RP2350_EMU_FIDELITY, RP2350_CP_FIDELITY } from './bench-sim-rp2350-emu.js';
@@ -151,12 +152,16 @@ export const NODE_KIND_LIST = [
     id: 'mcu:esp32', kind: 'mcu', arch: 'esp32', saves: ESP32_REFUSAL, repl: true,
     fidelity: [{ notes: ESP32_FIDELITY }],
     // (each made now, before the run, #5495: in a Worker, or on this thread with JSPI, #5658)
-    load: (nodes, { esp32 = null } = {}) => prepareEsp32(nodes.map(n => n.id), { backend: esp32 }),
+    // (an ESP32-C3's C, #9232: its chip emulated by silinx-riscv, on this thread, nothing to make before; no console)
+    load: async (nodes, { esp32 = null } = {}) => { const py = nodes.filter(n => n.lang !== 'c'); if (py.length) await prepareEsp32(py.map(n => n.id), { backend: esp32 }); },
     create(n, ctx) {
+      if (n.lang === 'c') return { node: esp32c3Contract({ program: program(n, ctx) }), terminal: null };
       const network = !!mcuBoard(n.board)?.network && n.interfaces.some(f => f.kind === 'mqtt');
       const node = new AdapterNode({ make: () => new Esp32Node({ id: n.id, board: n.board, program: program(n, ctx), files: program(n, ctx)?.files, network }), refusal: ESP32_REFUSAL });
       return { node, terminal: terminalView(node) };
     },
+    // (its C's input with its pull-up or pull-down on; MicroPython's engine tells none)
+    pull: (node, pin) => !!node.engine?.pulled?.(pin),
   },
   {
     // (a Raspberry Pi Pico 2: its RP2350 emulated by silinx-cortexm on MicroPython's own firmware, #7038, its REPL a
