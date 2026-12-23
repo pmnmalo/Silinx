@@ -217,7 +217,7 @@ uiTest('#6093 #6417 a single device project on the Explorer 16/32: its row\'s [A
   assert.deepEqual(await lines(page), ['Created C Source \'pic/main.c\'.']);
 });
 
-uiTest('#6096 #6095 #6112 #6417 Add Source\'s Import Files takes the device\'s files: a Zybo Z7\'s XDC only of the constraints files, a Pico\'s CircuitPython files, an ESP32\'s data files', E, async (page) => {
+uiTest('#6096 #6095 #6112 #6417 Add Source\'s Import Files takes the device\'s files: a Zybo Z7\'s XDC only of the constraints files, a Pico\'s Python and C files, an ESP32\'s data files', E, async (page) => {
   await makeProject(env, { name: 'TagsZybo', board: 'zybo-z7' });
   await page.openProject('TagsZybo');
   await page.leftTab('design');
@@ -229,7 +229,7 @@ uiTest('#6096 #6095 #6112 #6417 Add Source\'s Import Files takes the device\'s f
   await page.leftTab('design');
   await page.waitFor(() => !!document.querySelector('#hier .row-tags'), [], { what: 'the tags' });
   const [, [pico]] = await tags(page);   // (the project's row first, its bench's [Add Source], #7593)
-  assert.equal((await importOf(page, pico)).accept, '.py,.toml,.txt,.csv,.json');
+  assert.equal((await importOf(page, pico)).accept, '.py,.toml,.txt,.csv,.c,.h,.s,.S,.hex,.json');   // (its program in C too, by its device whatever its language now, #9231)
   // (an ESP32's: its MicroPython's file system's data files too, #6112)
   await makeProject(env, { name: 'TagsEsp32', template: 'blinky-esp32' });
   await page.openProject('TagsEsp32');

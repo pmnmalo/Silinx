@@ -73,6 +73,9 @@ const newProject = async (page, name, pt = false) => {
   await page.click('.dlg-overlay .dlg-buttons button.primary');          // (Finish)
   await page.waitNoDialog();
   await page.waitFor((n) => window.Silinx.project?.name === n && window.Silinx.project.top, [name]);
+  // (its tabs in the place of the Start page's, the Design page in front: with no project the Collaboration tab is where the
+  // Design tab comes, which took a click meant for it)
+  await page.waitFor(() => !document.documentElement.hasAttribute('data-no-project') && document.getElementById('left').dataset.page === 'design', [], { what: 'the project\'s tabs' });
 };
 // the box's entries (an entry's parts joined by a space), or null
 const boxOf = (page, heading) => page.eval((hd) => {
