@@ -1140,3 +1140,46 @@ test('#9795 #9796 two tabs that write one project at once (its Web Lock): every 
   assert.equal((await two.project('T')).junk, 1);
   assert.equal(asked.size, 1, 'one lock, the project\'s');
 });
+
+test('#9798 a file renamed in its case alone, the storage full from its second move on: where it is said, its text there', async () => {
+  let full = false, moves = 0;
+  const st = memStorage((k, v) => full && /renaming-/.test(v) === false && ++moves > 0), ops = projectOps(() => browserStore(st));
+  await ops.create({ name: 'C' });
+  await ops.writeFile('C', 'src/a.vhd', 'entity a is end;');
+  full = true;
+  const e = await ops.renameFile('C', 'src/a.vhd', 'src/A.vhd').then(() => null, (x) => x.message);
+  full = false;
+  const m = /^'src\/a\.vhd' was not renamed \(browser storage is full.*\), and it could not be given its name back: it is now '(src\/A\.vhd\.renaming-\d+)', complete: rename it$/.exec(e);
+  assert.ok(m, e);
+  assert.equal(moves, 2, 'to its new name, then back');
+  assert.equal(await ops.readFile('C', m[1]), 'entity a is end;');
+  await ops.renameFile('C', m[1], 'src/a.vhd');
+  assert.deepEqual((await ops.project('C')).fileTree, ['bench.circ.json', 'src/a.vhd']);
+});
+
+test('#9799 the browser\'s storage: a project renamed whose old entry is not removed: as it was, the error said; the new entry not removed either, said', async () => {
+  const st = memStorage(), ops = projectOps(() => browserStore(st)), { removeItem } = st;
+  await ops.create({ name: 'Old' });
+  const was = [...st.m];
+  let fails = 1;
+  st.removeItem = (k) => { if (fails-- > 0) throw new Error('refused'); removeItem(k); };
+  await assert.rejects(ops.renameProject('Old', 'New'), /^Error: browser storage is full or unavailable \(refused\)/);
+  assert.deepEqual([...st.m], was);
+  fails = 2;
+  await assert.rejects(ops.renameProject('Old', 'New'), /^Error: 'Old' was renamed 'New', but its old entry could not be removed \(browser storage is full or unavailable \(refused\).*\): 'New' is complete, delete 'Old'$/);
+  assert.deepEqual((await ops.list()).map((p) => p.name), ['New', 'Old']);
+  // (its own entry gone, one of an earlier version's left behind, #4725: the new one, the newer, never taken back)
+  const legacy = 'silinx.standalone.fs', { setItem } = st;
+  st.m.set(legacy, JSON.stringify({ Old: { json: { name: 'Old' }, files: { 'old.txt': 'old' } } }));
+  fails = 0;
+  st.setItem = (k, v) => { if (k === legacy) throw new Error('full'); setItem(k, v); };
+  st.removeItem = (k) => { if (k !== legacy) removeItem(k); else throw new Error('full'); };
+  await ops.writeFile('Old', 'new.txt', 'new');
+  await ops.renameProject('Old', 'Newer').catch(() => {});
+  assert.equal(await ops.readFile('Newer', 'new.txt'), 'new');
+  Object.assign(st, { setItem, removeItem });
+  st.m.delete(legacy);
+  if (!st.m.has('silinx.standalone.project:Old')) await ops.create({ name: 'Old' });
+  assert.deepEqual(await ops.renameProject('Old', 'Other'), { name: 'Other' });
+  assert.deepEqual((await ops.list()).map((p) => p.name), ['New', 'Newer', 'Other']);
+});
