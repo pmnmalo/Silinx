@@ -78,7 +78,7 @@ function toNum(r) {
     case 'slv': return atom(numeric(r.s ? 'signed' : 'unsigned', r), r.s ? 'sgn' : 'uns', { w: r.w });
     // (s: a signed one in a signed expression, negative with its first bit set)
     case 'lit': { const v = litVal(r); if (v != null && r.s && r.bits[0] === '1') return negated(atom(String(2 ** r.bits.length - v), 'int', { v: 2 ** r.bits.length - v }), r.bits.length); return v != null ? atom(String(v), 'int', { v }) : atom(`${r.s ? 'signed' : 'unsigned'}'(${bitString(r.bits)})`, r.s ? 'sgn' : 'uns', { w: r.bits.length }); }
-    case 'sl': return atom(`unsigned'(0 => ${r.c})`, 'uns', { w: 1 });
+    case 'sl': return atom(`${r.sb ? 'signed' : 'unsigned'}'(0 => ${r.c})`, r.sb ? 'sgn' : 'uns', { w: 1 });
   }
   return cannot('a condition used as a number');
 }
@@ -187,6 +187,8 @@ function typedBy(e) {
   }
   return [];
 }
+// a type's sign in Verilog (s: of a std_logic, a signed reg or wire of one bit, #9951)
+export const signedType = T => T?.t === 'sgn' || !!T?.s;
 const bothTypes = (a, b) => ({ w: a.w == null || b.w == null ? null : Math.max(a.w, b.w), s: a.s && b.s });
 const binaryType = (o, a, b) => (REL[o] || o === '&&' || o === '||' ? { w: 1, s: false } : SHIFT[o] || o === '**' ? a : bothTypes(a, b));
 // (its operands' types already kept: ownType)
@@ -196,8 +198,8 @@ function nodeType(cx, e) {
     case 'binary': return binaryType(e.o, ownType(cx, e.a), ownType(cx, e.b));
     case 'int': return { w: 32, s: true };
     case 'lit': return { w: e.sized === false ? Math.max(32, e.bits.length) : e.bits.length, s: !!e.signed };
-    case 'ref': { const T = cx.type(e.name); return T?.t === 'int' ? { w: 32, s: true } : { w: T?.w ?? null, s: T?.t === 'sgn' }; }
-    case 'index': { const T = e.base.op === 'ref' ? cx.type(e.base.name) : null; return T?.t === 'array' ? { w: T.elem.w ?? null, s: T.elem.t === 'sgn' } : bits(1); }
+    case 'ref': { const T = cx.type(e.name); return T?.t === 'int' ? { w: 32, s: true } : { w: T?.w ?? null, s: signedType(T) }; }
+    case 'index': { const T = e.base.op === 'ref' ? cx.type(e.base.name) : null; return T?.t === 'array' ? { w: T.elem.w ?? null, s: signedType(T.elem) } : bits(1); }
     case 'slice': { const l = intOf(e.left), r = intOf(e.right); return bits(l != null && r != null ? Math.abs(l - r) + 1 : null); }
     case 'pslice': return bits(intOf(e.width));
     case 'concat': return bits(e.parts.reduce((n, x) => { const w = ownType(cx, x).w; return n == null || w == null ? null : n + w; }, 0));
@@ -207,7 +209,7 @@ function nodeType(cx, e) {
     case 'call': {
       if (e.name === '$signed' || e.name === '$unsigned') return { w: ownType(cx, e.args[0]).w, s: e.name === '$signed' };
       const T = cx.func(e.name)?.ret;
-      return T?.t === 'int' ? { w: 32, s: true } : { w: T?.w ?? null, s: T?.t === 'sgn' };
+      return T?.t === 'int' ? { w: 32, s: true } : { w: T?.w ?? null, s: signedType(T) };
     }
   }
   return bits(null);
@@ -233,9 +235,11 @@ function spanOf(cx, e) {
  */
 function amountH(cx, e, size = Infinity) {
   const t = ownType(cx, e), sum = e?.op === 'binary' || e?.op === 'unary';
-  // (a product: its low bits, as many as Verilog gives it, a * 4'd6 four with an a of four)
-  const cut = x => (VEC[x.t] && t.w != null && x.w > t.w ? atom(`resize(${x.t === 'sgn' ? `unsigned(${x.c})` : toNum({ ...x, s: false }).c}, ${t.w})`, 'uns', { w: t.w }) : x);
+  // (a product: its low bits, as many as Verilog gives it, a * 4'd6 four with an a of four; a signed one of fewer bits, its
+  // sign's above them, c % 8'sd5)
+  const cut = x => (VEC[x.t] && x.w < t.w && (x.t === 'sgn' || x.s) ? atom(`unsigned(resize(${toNum(x).c}, ${Math.min(t.w, 31)}))`, 'uns', { w: Math.min(t.w, 31) }) : VEC[x.t] && t.w != null && x.w > t.w ? atom(`resize(${x.t === 'sgn' ? `unsigned(${x.c})` : toNum({ ...x, s: false }).c}, ${t.w})`, 'uns', { w: t.w }) : x);
   let r = cut(exprH(cx, e));
+  if (r.t === 'int' || r.t === 'lit') r = cut(exprH(cx, e, t.w)); // (a constant: at its width, ~5'sd29 - 8'd0 of eight bits)
   // (a shift's amount is unsigned: 3'sd4 is 4, not -4; an index may be below 0, in a vector [3:-2])
   if (size === Infinity && r.s) r = { ...r, s: false };
   if (size === Infinity && r.t === 'int' && r.v < 0) {
@@ -256,7 +260,8 @@ function amountH(cx, e, size = Infinity) {
 // its bits count (under >>, / and %, which bring the high ones down; compared, joined, where no width is wanted)
 const contextOf = (t, want) => ({ w: t.w == null ? null : Math.max(t.w, want ?? 0), s: t.s, all: want == null });
 // a value of the context's sign: a signed operand of an unsigned expression is unsigned, a vector of a signed one signed
-const inContext = (r, k) => (r.t === 'sgn' && !k.s ? atom(`unsigned(${r.c})`, 'uns', { w: r.w }) : r.t === 'slv' && k.s ? { ...r, s: true } : r);
+// (sb: a signed signal of one bit, its sign what a wider signed expression has above it, #9951)
+const inContext = (r, k) => (r.sb ? (k.s && k.w > 1 ? toNum(r) : { ...r, sb: k.s }) : r.t === 'sgn' && !k.s ? atom(`unsigned(${r.c})`, 'uns', { w: r.w }) : r.t === 'slv' && k.s ? { ...r, s: true } : r);
 
 /**
  * A Verilog expression in VHDL: { c, p, t, w } (t: bool, sl, slv, uns, sgn, int, lit, str; w: a vector's width when known).
@@ -291,14 +296,15 @@ function primaryH(cx, e, want, k) {
     case 'ref': {
       const T = cx.type(e.name);
       if (!T) return cannot(`the name '${e.name}' (not declared in this module)`, e);
-      return atom(cx.name(e.name), T.t, { w: T.w, wc: T.wc, name: true, ...endOf(T), v: T.v });
+      return atom(cx.name(e.name), T.t, { w: T.w, wc: T.wc, name: true, ...endOf(T), v: T.v, sb: T.t === 'sl' && T.s });
     }
     case 'index': return indexH(cx, e);
     case 'slice': case 'pslice': return sliceH(cx, e);
     case 'concat': {
       const parts = e.parts.map(x => partH(cx, x)).map(r => (r.t === 'sl' || r.t === 'lit' && r.bits.length === 1 ? toSl(r) : toSlv(r, r.w)));
       const w = parts.reduce((a, r) => (a == null || (r.t !== 'sl' && r.w == null) ? null : a + (r.t === 'sl' ? 1 : r.w)), 0);
-      return parts.length === 1 ? parts[0] : { c: parts.map(r => wrap(r, P.add + 1)).join(' & '), p: P.add, t: 'slv', w, concat: true, open: parts.every(r => r.t === 'sl' || r.open) };
+      // (unsigned, whatever its part, #9949)
+      return parts.length === 1 ? { ...parts[0], s: false, sb: false } : { c: parts.map(r => wrap(r, P.add + 1)).join(' & '), p: P.add, t: 'slv', w, concat: true, open: parts.every(r => r.t === 'sl' || r.open) };
     }
     case 'repl': return replH(cx, e);
     case 'unary': return unaryH(cx, e, want, k);
@@ -312,7 +318,7 @@ function indexH(cx, e) {
   const b = exprH(cx, e.base);
   const T = e.base.op === 'ref' ? cx.type(e.base.name) : null;
   const i = amountH(cx, e.index, T?.size ?? (T?.w != null ? T.w + (T.lsb ?? 0) : Number.MAX_VALUE));
-  if (T?.t === 'array') return atom(`${b.c}(${i.c})`, T.elem.t, { w: T.elem.w, name: true, ...endOf(T.elem) });
+  if (T?.t === 'array') return atom(`${b.c}(${i.c})`, T.elem.t, { w: T.elem.w, name: true, ...endOf(T.elem), sb: T.elem.t === 'sl' && T.elem.s });
   if (b.t !== 'slv' && b.t !== 'uns' && b.t !== 'sgn') cannot('an index of something other than a vector or a memory', e);
   return atom(`${wrap(b, P.atom)}(${i.c})`, 'sl', { name: b.name });
 }
@@ -351,7 +357,7 @@ function unaryH(cx, e, want, k) {
       if (a.t === 'lit' && want > a.w) { const bits = k.s ? a.bits.padStart(want, a.bits[0]) : fit(a.bits, want); a = { ...a, bits, w: want }; }
       if (a.t === 'lit') return atom(bitString(a.bits.replace(/[01]/g, b => (b === '1' ? '0' : '1'))), 'lit', { bits: a.bits.replace(/[01]/g, b => (b === '1' ? '0' : '1')), w: a.w, s: a.s });
       if (a.t === 'int') return cannot('~ of an integer', e);
-      return { c: `not ${wrap(a, P.misc + 1)}`, p: P.misc, t: a.t, w: a.w, open: a.open };
+      return { c: `not ${wrap(a, P.misc + 1)}`, p: P.misc, t: a.t, w: a.w, open: a.open, sb: a.sb };
     case '-': { if (a.t === 'lit' && litVal(a) == null && want > a.w) { const bits = k.s ? a.bits.padStart(want, a.bits[0]) : fit(a.bits, want); a = { ...a, bits, w: want }; }
       const n = toNum(a);
       // (minus a negative constant, -(4'sb1000 <<< 5): a positive one, at its width)
@@ -441,7 +447,7 @@ function logicH(e, a, b, want, k) {
   }
   // (~^ sets the bits above its operands, as ~: at the width it goes to, #9690)
   const upTo = o === 'xnor' ? Math.max(want ?? 0, k.w ?? 0) : 0;
-  if (bitLike(a) && bitLike(b) && upTo < 2) { const x = toSl(a), y = toSl(b); return { c: `${logicOperand(x, o)} ${o} ${logicOperand(y, o)}`, p: P.logic, t: 'sl', op: o }; }
+  if (bitLike(a) && bitLike(b) && upTo < 2) { const x = toSl(a), y = toSl(b); return { c: `${logicOperand(x, o)} ${o} ${logicOperand(y, o)}`, p: P.logic, t: 'sl', op: o, sb: k.s && k.w === 1 }; } // (1 & 1: 32 bits, not -1)
   let n = Math.max(a.w ?? 0, b.w ?? 0, upTo) || null;
   // (a negative number has ones above the vector, one larger than the vector has bits there: at the width it goes to)
   const over = r => r.neg || r.v < 0 || big(toNum(r), n, k.s ? 'sgn' : 'uns');
@@ -504,7 +510,8 @@ function compareH(e, a, b, k) {
     if ([a, b].some(r => r.t !== 'bool' && !bitLike(r) && r.w !== 1)) cannot('a condition compared with a vector', e);
     return rel(toBool(a), toBool(b));
   }
-  if (bitLike(a) && bitLike(b) && (a.t === 'sl' || b.t === 'sl')) return rel(toSl(a), toSl(b));
+  // (signed ones ordered the other way: 1 is -1, below 0)
+  if (bitLike(a) && bitLike(b) && (a.t === 'sl' || b.t === 'sl')) return k.s && k.w === 1 ? rel(toSl(b), toSl(a)) : rel(toSl(a), toSl(b));
   // equal vectors of one width: as they are; else as numbers
   if ((op === '=' || op === '/=') && a.t === 'slv' && (b.t === 'slv' || b.t === 'lit') && a.w != null && a.w === b.w) return rel(a, b.t === 'lit' ? toSlv(b, a.w) : b);
   if ((op === '=' || op === '/=') && b.t === 'slv' && a.t === 'lit' && b.w != null && a.w === b.w) return rel(toSlv(a, b.w), b);
@@ -534,6 +541,6 @@ function callH(cx, e) {
   if (!f) return cannot(`the function ${e.name}`, e);
   // (each argument given to its parameter, as an assignment)
   const args = (e.args || []).map((x, i) => toType(exprH(cx, x, f.params[i]?.w ?? null), f.params[i]).c);
-  return atom(`${cx.name(e.name)}(${args.join(', ')})`, f.ret.t, { w: f.ret.w });
+  return atom(`${cx.name(e.name)}(${args.join(', ')})`, f.ret.t, { w: f.ret.w, sb: f.ret.t === 'sl' && f.ret.s });
 }
 export { P as PREC, contextOf, ownType };

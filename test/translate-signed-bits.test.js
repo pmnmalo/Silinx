@@ -1,0 +1,88 @@
+// Verilog translated to VHDL, the sign and the width an expression gives its operands: a signed signal of one bit (#9960), a
+// ?: inside an operation, a concatenation or a port (#9949, #9951, #9961), a constant shifted by a variable amount (#9950), a
+// shift's amount (#9942), constants (#9782, #9880). Each Verilog and its translation simulated with no message, against values worked out here.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { simulate } from '../core/compile.js';
+import { translateSource } from '../core/translate.js';
+
+/** y, of 16 bits, for every e, s, c and d in turn. */
+function values(path, text) {
+  const tb = `module tb; reg e, s; reg [3:0] c, d; wire [15:0] y; integer i; t dut (.e(e), .s(s), .c(c), .d(d), .y(y));
+    initial begin for (i = 0; i < 1024; i = i + 1) begin {e, s, c, d} = i; #10 $display("%b", y); end $finish; end endmodule`;
+  const r = simulate([{ path, text }, { path: 'tb.v', text: tb }], 'tb', { until: 1e9 });
+  assert.deepEqual([r.errors, r.warnings ?? []], [[], []], text);
+  return r.sim.log.map(l => String(l.text).trim()).filter(s => /^[01xz]{16}$/.test(s));
+}
+const sg = (v, w = 4) => (v >> (w - 1) & 1 ? v - 2 ** w : v);
+/** f: (e, s, c, d) => y, c and d of four bits and s of one signed; the module's text after its ports, and other modules. */
+function same(name, body, f, more = '') {
+  const v = `module t(input e, input signed s, input signed [3:0] c, input signed [3:0] d, output [15:0] y);\n${body}\nendmodule\n${more}`;
+  const r = translateSource(v, { path: 't.v', to: 'vhdl' });
+  assert.deepEqual([r.ok, r.errors ?? []], [true, []], name);
+  const want = Array.from({ length: 1024 }, (_, i) => (f(i >> 9, -(i >> 8 & 1), sg(i >> 4 & 15), sg(i & 15)) & 0xffff).toString(2).padStart(16, '0'));
+  assert.deepEqual(values('t.v', v), want, `${name}: the Verilog`);
+  assert.deepEqual(values('t.vhd', r.text), want, `${name}: ${r.text}`);
+}
+const all = cases => { for (const [name, body, f, more] of cases) same(name, body, f, more); };
+
+test('#9960 a signed signal of one bit is -1 or 0 in a wider signed expression, 1 or 0 in an unsigned one', () => all([
+  ['given', 'assign y = s;', (e, s) => s],
+  ['a sum', 'assign y = c + s;', (e, s, c) => c + s],
+  ['negated', 'assign y = -s;', (e, s) => -s],
+  ['with an unsigned one', "assign y = s + 8'd4;", (e, s) => 4 - s],
+  ['compared', 'assign y = (s < c ? 4 : 0) + (s == c ? 2 : 0) + (s > d ? 1 : 0);', (e, s, c, d) => (s < c) << 2 | (s === c) << 1 | s > d],
+  ['two of them ordered', 'wire signed q = c[0]; assign y = (s < q ? 2 : 0) + (s >= q ? 1 : 0);', (e, s, c) => { const q = -(c & 1); return (s < q) << 1 | s >= q; }],
+  ['shifted', "wire signed q = c[0]; assign y = q >= (s >> 1'b1) ? 1 : 0;", (e, s, c) => +(-(c & 1) >= 0)],
+  ['a reg', 'reg signed q; reg [15:0] r; always @* begin q = c[0]; r = q; if (q < s) r = r + 3; end assign y = r;', (e, s, c) => { const q = -(c & 1); return q + (q < s ? 3 : 0); }],
+  ['a function', 'function signed f(input signed [3:0] v); f = v[2]; endfunction\nassign y = f(c);', (e, s, c) => -(c >> 2 & 1)],
+  ['an argument', 'function [15:0] f(input signed v); f = v; endfunction\nassign y = f(c[0]);', (e, s, c) => -(c & 1)],
+  ['a memory', 'reg signed m [0:1]; reg [15:0] r; always @* begin m[0] = s; m[1] = c[0]; r = m[1] + m[0]; end assign y = r;', (e, s, c) => s - (c & 1)],
+  ['localparams', "localparam A = 1'sb1, B = 4'shc; assign y = e ? A : B;", e => (e ? -1 : -4)],
+  ['a case', 'reg [15:0] r; always @* case (s) -1: r = 5; default: r = 7; endcase\nassign y = r;', (e, s) => (s ? 5 : 7)],
+  ['a port', 'u x(.p(s), .z(y));', (e, s) => s, 'module u(input signed p, output [15:0] z);\n assign z = p;\nendmodule\n'],
+  ['two numbers, not signals', 'assign y = e ? c + (1 & 1) : (1 | 0) << d[1:0];', (e, s, c, d) => (e ? c + 1 : 1 << (d & 3))],
+  ['on its own', 'assign y = {c, s, {3{s}}, d};', (e, s, c, d) => (c & 15) << 8 | (s & 15) << 4 | d & 15],
+]));
+
+test('#9949 a concatenation of one ?: is unsigned', () => all([
+  ['wider', 'assign y = {(e ? c : d)};', (e, s, c, d) => (e ? c : d) & 15],
+  ['compared', 'assign y = {(e ? c : d)} > 5 ? 1 : 0;', (e, s, c, d) => +(((e ? c : d) & 15) > 5)],
+  ['of one bit', 'assign y = {(e ? s : c[0])};', (e, s, c) => (e ? s : c) & 1],
+]));
+
+test('#9951 a ?: inside an operation inside another has the sign and the width of the whole expression', () => all([
+  ['signed', 'assign y = d[0] ? (c & (e ? s : c)) : c;', (e, s, c, d) => (d & 1 ? c & (e ? s : c) : c)],
+  ['unsigned', "assign y = (d[3] ? 3'sb010 & (e ? s : c) : 2'sb11) ^ 4'd8;", (e, s, c, d) => (d < 0 ? 2 & (e ? s & 1 : c & 15) : 3) ^ 8],
+  ['one of them', 'assign y = (e ? s : c) & d;', (e, s, c, d) => (e ? s : c) & d],
+  ['of two bits', 'wire signed q = c[0]; assign y = (e ? s : q) - d;', (e, s, c, d) => (e ? s : -(c & 1)) - d],
+  ['a reduction of one, in another', 'assign y = e ? c ^ {3{^(s ? c : d)}} : d;', (e, s, c, d) => { const x = (s ? c : d) & 15, r = (x ^ x >> 1 ^ x >> 2 ^ x >> 3) & 1; return e ? (c & 15) ^ 7 * r : d & 15; }],
+  ['a sum', 'assign y = (e ? c + d : c) ^ d;', (e, s, c, d) => (e ? c + d : c) ^ d],
+]));
+
+const U = 'module u(input signed [7:0] p, output [15:0] z);\n assign z = p;\nendmodule\n';
+test('#9961 a ?: connected to a wider port is written at the port\'s width', () => all([
+  ['alone', 'u x(.p(e ? c : d), .z(y));', (e, s, c, d) => (e ? c : d), U],
+  ['a sum', 'u x(.p(e ? c + d : c), .z(y));', (e, s, c, d) => (e ? c + d : c), U],
+  ['in an operation', 'u x(.p((e ? c + d : c) ^ d), .z(y));', (e, s, c, d) => (e ? c + d : c) ^ d, U],
+  ['an unsigned port', 'u x(.p(e ? c + d : c), .z(y));', (e, s, c, d) => (e ? c + d : c) & 255, U.replace('signed ', '')],
+]));
+
+test('#9950 a constant shifted left and then right by a variable amount loses the bits Verilog loses', () => all([
+  ['signed', "assign y = ((8'shff << 2) << c[2:0]) >> c[2:0];", (e, s, c) => (-4 << (c & 7) & 0xffff) >> (c & 7)],
+  ['unsigned', "assign y = (16'd40000 << c[2:0]) >> c[2:0];", (e, s, c) => (40000 << (c & 7) & 0xffff) >> (c & 7)],
+]));
+
+test('#9942 a shift amount of a negated constant, of ~ and of a signed remainder: unsigned, at its own width', () => all([
+  ['a negated constant', "assign y = {c, d} >> (-(2'sb01));", (e, s, c, d) => ((c & 15) << 4 | d & 15) >> 3],
+  ['a constant shifted by one', "assign y = 5'sb10001 << (-(2'b01));", () => -15 << 3],
+  ['of ~', "assign y = c << ((~3'sd2) - 3'sd2);", (e, s, c) => c << 3],
+  ['a signed remainder', "assign y = 16'hffff >> (c % 5'sd3);", (e, s, c) => (c % 3 < 0 ? 0 : 0xffff >> c % 3)],
+]));
+
+test('#9782, #9880 constants beside a comparison, and divided: the numbers they are in Verilog', () => all([
+  ['a sum and a product', "assign y = ({c, d} < 8'hff + 4'd8 ? 2 : 0) + ({c, d} < 8'hff * 4'd8 ? 1 : 0);", (e, s, c, d) => { const a = (c & 15) << 4 | d & 15; return (a < 7) << 1 | a < 0xf8; }],
+  ['a negation', "assign y = -(3'd7) < 1 ? 1 : 0;", () => 0],
+  ['a quotient of a negated one', "assign y = (-(1)) / 3'd5;", () => 0x33333333],
+  ['a quotient of ~, signed', "assign y = (~(1'sh0)) / 7;", () => 0],
+]));
