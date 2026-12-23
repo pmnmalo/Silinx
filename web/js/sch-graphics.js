@@ -70,7 +70,7 @@ export function graphicGhost(d, tool) {
 export function graphicProps(g, { propBody, field, inp, ta }) {
   propBody.append(h('div', { class: 'se-ptitle', text: GRAPHIC_LABELS[g.kind] }));
   const num = (key, attrs = {}) => inp(g[key], v => { g[key] = Math.round(+v || 0); }, { type: 'number', step: 10, ...attrs });
-  const pair = (a, b) => h('div', { class: 'se-row' }, num(a), num(b));
+  const pair = (a, b) => h('div', { class: 'se-row' }, ...[a, b].map(k => num(k, { 'aria-label': k.toUpperCase() })));
   if (g.kind === 'text') {
     propBody.append(field('Text', ta(g.text, v => { if (String(v).trim()) g.text = v; }, 3)));
     propBody.append(field('Text size', inp(g.size ?? TEXT_SIZE, v => { g.size = Math.round(+v || TEXT_SIZE); }, { type: 'number', min: TEXT_SIZES[0], max: TEXT_SIZES[1] })));

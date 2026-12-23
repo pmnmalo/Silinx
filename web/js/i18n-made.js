@@ -78,6 +78,8 @@ export const MADE_PT_PATTERNS = [
   [/^(.+)\nassigned to (.+)$/, '$1\natribuído a $2'],
   [/^This file was (changed|deleted) (.+), and it has changes in the editor not saved yet\.$/, (m, k, where) => `Este ficheiro foi ${k === 'changed' ? 'alterado' : 'apagado'} ${where === 'outside Silinx' ? 'fora do Silinx' : t(where)}, e tem alterações no editor ainda não guardadas.`],
   [/^(.+) \(not yet\)$/, (m, l) => `${t(l)} (ainda não)`],
+  // (a field's name for a screen reader, in the Properties of the state diagram, the ASM chart and the Petri net, #9861)
+  [/^Width of (\S+)$/, 'Largura de $1'], [/^Default of (\S+)$/, 'Valor por omissão de $1'], [/^Reset value of (\S+)$/, 'Valor de reset de $1'],
   [/^Until (\d{4}-\d\d-\d\d.*)$/, 'Até $1'],
   [/^(\d+) vector\(s\)(?: \(the first (\d+) shown\))?, (\d+) with expected values\. Values: binary 0101, .+$/, (m, n, first, e) => `${n} vetor(es)${first ? ` (mostrados os primeiros ${first})` : ''}, ${e} com valores esperados. ${VECTOR_HINT}`],
   [/^Sequential test: inputs change at the falling edge of (\w+), the design reacts at the rising edge, and the outputs are checked at the next falling edge \(one vector per clock cycle\)\.$/,

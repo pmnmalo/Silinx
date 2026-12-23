@@ -16,6 +16,7 @@ export const SCH_PT = {
   // a module's symbol out of date (#1183)
   'Update Symbol': 'Atualizar Símbolo',
   // palette
+  'Sheet width': 'Largura da folha', 'Sheet height': 'Altura da folha',
   'Symbols': 'Símbolos', 'Categories': 'Categorias', '<--All Symbols-->': '<--Todos os Símbolos-->',
   'No other modules in the project': 'Nenhum outro módulo no projeto',
   // a symbol's or a part's tip (web/js/symbol-tip.js, #4524): what a gate does (core/symbol-standard.js gateFunction)

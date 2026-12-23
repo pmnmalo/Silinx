@@ -31,6 +31,7 @@ export function mountPetriSide(ctx) {
     const tbl = h('table', { class: 'asm-table pn-ports' }, h('tr', {}, h('th', {}, 'Name'), h('th', {}, 'Width'), h('th', {})));
     L().forEach((p, i) => {
       const w = number(p.width, 1, 32, v => { if (L()[i]) { L()[i].width = v; commit(); } });
+      w.setAttribute('aria-label', `Width of ${p.name}`);
       // (an output removed: its values in the places and the transitions too)
       const x = h('button', { type: 'button', class: 'asm-x', title: 'Remove', onclick: () => {
         const [gone] = L().splice(i, 1);

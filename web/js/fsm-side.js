@@ -22,8 +22,8 @@ export function mountSide(ctx) {
     readOnly = false, locked = () => readOnly, render, updateToolbar, flash = () => {}, renameSignal = null, say = () => {}, count = null } = ctx;
 
   const field = (label, input, hintText) => h('label', { class: 'asm-field' }, h('span', { class: 'asm-label' }, label), input, hintText ? h('span', { class: 'asm-fhint' }, hintText) : null);
-  const input = (value, onchange, { cls = '', ph = '', key = null, title = null } = {}) => {
-    const el = h('input', { type: 'text', class: `asm-input ${cls}`, value: value ?? '', placeholder: ph || null, title, spellcheck: 'false' });
+  const input = (value, onchange, { cls = '', ph = '', key = null, title = null, label = null } = {}) => {
+    const el = h('input', { type: 'text', class: `asm-input ${cls}`, value: value ?? '', placeholder: ph || null, title, 'aria-label': label, spellcheck: 'false' });
     el.addEventListener('input', () => onchange(el.value, false));
     el.addEventListener('change', () => onchange(el.value, true));
     if (key) el.dataset.key = key;
@@ -170,8 +170,8 @@ export function mountSide(ctx) {
       list.forEach((p, i) => {
         // (renamed everywhere when it is left: its conditions, its values in the states and transitions, #3814, #7644)
         const nm = named(() => L()[i]?.name ?? p.name, `p${kind}${i}`);
-        const w = input(String(p.width), (v) => { const n = parseInt(v, 10); if (Number.isFinite(n) && L()[i]) { L()[i].width = n; commit(`w${kind}${i}`); } }, { cls: 'w', key: `w${kind}${i}` });
-        const df = kind === 'out' ? input(p.default, (v) => { if (!L()[i]) return; L()[i].default = v.trim() || '0'; commit(`d${i}`); }, { cls: 'mono d', key: `d${i}` }) : null;
+        const w = input(String(p.width), (v) => { const n = parseInt(v, 10); if (Number.isFinite(n) && L()[i]) { L()[i].width = n; commit(`w${kind}${i}`); } }, { cls: 'w', key: `w${kind}${i}`, label: `Width of ${p.name}` });
+        const df = kind === 'out' ? input(p.default, (v) => { if (!L()[i]) return; L()[i].default = v.trim() || '0'; commit(`d${i}`); }, { cls: 'mono d', key: `d${i}`, label: `Default of ${p.name}` }) : null;
         const x = h('button', { type: 'button', class: 'asm-x', title: 'Remove', onclick: () => { const [gone] = L().splice(i, 1); if (kind === 'out' && gone && !L().some((o) => o.name === gone.name)) dropOutputValues(M(), gone.name); commit(); renderMachine(); } }, '✕');
         tbl.append(h('tr', {}, h('td', {}, nm), h('td', { class: 'c' }, w), df ? h('td', {}, df) : null, h('td', { class: 'c' }, x)));
       });
