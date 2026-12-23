@@ -298,9 +298,7 @@ async function closeProjectNow() {
 
 export function updateTitle() {
   const pj = S.project;
-  // the header: the project and its document, not the product and version (#987): those are the logo's tooltip, the
-  // window's title, Help ▸ About
-  $('title-text').textContent = pj ? `${pj.name} - [${docsState.active?.title || 'Design Summary'}]` : 'Project Navigator';
+  // (the header has the logo alone, no product and version: those are its tooltip, the window's title, Help ▸ About, #987)
   document.querySelector('#titlebar .app-logo').title = `${PRODUCT} ${VERSION_LABEL}`;
   // (the browser tab: the product and its version, no "Project Navigator", #3224)
   document.title = pj ? `${pj.name} — ${PRODUCT} ${VERSION_LABEL}` : `${PRODUCT} ${VERSION_LABEL}`;

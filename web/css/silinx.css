@@ -166,7 +166,6 @@ html[data-ui="silinx"] * { scrollbar-color: var(--m-border-strong) transparent; 
 html[data-ui="silinx"] #topbar { flex-direction: row; align-items: center; gap: 10px; height: 48px; padding: 0 12px 0 14px; background: var(--m-surface); border-bottom: 1px solid var(--m-border); }
 html[data-ui="silinx"] #titlebar { height: auto; padding: 0; background: none; border: none; gap: 10px; color: var(--m-fg); font-size: 13px; flex: none; }
 html[data-ui="silinx"] .app-logo { width: 26px; height: 26px; border-radius: 7px; font-size: 15px; background: linear-gradient(135deg, #e0252c, #a5121a); box-shadow: var(--m-shadow); font-family: var(--font); }
-html[data-ui="silinx"] #title-text { display: none; }
 html[data-ui="silinx"] #top-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; min-width: 0; }
 .m-search { display: inline-flex; align-items: center; gap: 8px; width: 320px; max-width: 32vw; height: 32px; padding: 0 6px 0 10px; border: 1px solid var(--m-border); border-radius: var(--m-radius);
   background: var(--m-surface-2); color: var(--m-muted); cursor: text; text-align: left; }

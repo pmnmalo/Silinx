@@ -97,8 +97,7 @@ uiTest('Silinx interface by default: the Tasks layout, header with search and th
       consoleTabsOnTop: r('console-tabs').top < r('console-body').top,
       empty: [vis('#task-empty'), document.querySelector('#task-empty h2')?.textContent],
       project: document.getElementById('title-project'),
-      titlebar: document.getElementById('titlebar').innerText,
-      iseTitle: vis('#title-text'),
+      titlebar: document.getElementById('titlebar').textContent,
     };
   });
   assert.deepEqual(L.layout, ['tasks', 'edit']);
@@ -109,8 +108,7 @@ uiTest('Silinx interface by default: the Tasks layout, header with search and th
   assert.ok(L.consoleTabsOnTop, 'Console / Errors / Warnings above the log');
   assert.deepEqual(L.empty, [true, 'Start'], 'no project: Start\'s empty state (#8388)');
   assert.equal(L.project, null, 'no project chip in the header (#1042)');
-  assert.doesNotMatch(L.titlebar, /Silinx|\d+\.\d+\.\d+/, 'no product and version in the header (#987)');
-  assert.equal(L.iseTitle, false);
+  assert.equal(L.titlebar, 'S', 'the logo alone: no product and version in the header (#987), no hidden ISE style title (#6593)');
   // a project: Design's empty state goes away with its first document
   await makeProject(env, { name: 'SilinxPj', template: 'blinky-fpga' });
   await page.openProject('SilinxPj');
