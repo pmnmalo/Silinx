@@ -12,6 +12,7 @@ import { verifyProperty, propertyMessages, propertyBench, propertyCopy, property
 import { generateFsm } from '../core/fsm-hdl.js';
 import { generate } from '../core/asm.js';
 import { simulate } from '../core/compile.js';
+import { timeoutSaid } from './verify-timeout-said.js';
 
 // A -go-> B -go-> C -> A; x in A and C, y in B and C; D never entered
 const FSM = lang => ({
@@ -129,14 +130,14 @@ test('#3261 the time limit: blinky\'s ASM chart, reaching WAIT_RELEASE within 20
   const asm = slowChart(fs.readFileSync(new URL('../examples/blinky-fpga/src/speed_ctrl.asm.json', import.meta.url), 'utf8'));
   const t0 = Date.now();
   const r = await verifyProperty([{ path: 'src/speed_ctrl.vhd', lang: 'vhdl', text: generate(asm, 'vhdl').code }], { drawing: asm, property: { kind: 'reach', state: 'WAIT_RELEASE' }, depth: 200, timeLimit: 3, run: yosysNode });
-  assert.ok(Date.now() - t0 < 6000, 'stopped at its limit');
+  assert.ok(Date.now() - t0 < 30000, 'stopped at its limit');   // (unlimited, a quarter of its cycles take 25 s)
   assert.deepEqual([r.status, r.holds, r.timeLimit, r.errors, r.warnings], ['timeout', false, 3, [], []]);
-  assert.ok(r.checked >= 1 && r.checked < 200, String(r.checked));
-  assert.deepEqual(msgs(r).slice(1), [
-    ['info', 'Proving that \'speed_ctrl\' reaches state WAIT_RELEASE: Yosys\'s SAT solver, at most 200 clock cycle(s), then a proof by induction (ABC\'s pdr when it does not succeed).'],
-    ['warn', `WARNING:Verify - the check did not finish in 3 s (its time limit): 'speed_ctrl' does not reach state WAIT_RELEASE in the first ${r.checked} clock cycle(s), not checked beyond them: a larger time limit, or a smaller depth.`],
-    ['ok', 'Process "Verify Property" completed successfully with 1 warning(s)'],
+  assert.ok(Number.isInteger(r.checked) && r.checked >= 0 && r.checked < 200, String(r.checked));   // (none on a slow machine is right too, #10120; some: test/verify-limit.test.js)
+  assert.deepEqual(msgs(r).slice(1).map(([, t]) => t), [
+    'Proving that \'speed_ctrl\' reaches state WAIT_RELEASE: Yosys\'s SAT solver, at most 200 clock cycle(s), then a proof by induction (ABC\'s pdr when it does not succeed).',
+    ...timeoutSaid('Verify Property', 3, r.checked, '\'speed_ctrl\' does not reach state WAIT_RELEASE'),
   ]);
+  assert.deepEqual(msgs(r).slice(1).map(([kind]) => kind), r.checked ? ['info', 'warn', 'ok'] : ['info', 'err', 'err']);
 });
 
 // #8774: returns, a liveness property: proved (B and C left at once: A again whatever go does, staying in A too), or

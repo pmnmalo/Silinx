@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import { scratchEnv } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
 import { rewrite } from './mcp-rewrite-helper.js';
+import { timeoutSaid } from './verify-timeout-said.js';
 
 
 let tmp;
@@ -147,7 +148,7 @@ test('verify with a property: a state diagram\'s state never reached (failed, re
   assert.deepEqual([x.isError, x.data.errors], [true, ['\'phase\' is not a 1-bit output of \'traffic\' (its 1-bit outputs: none)']]);
 });
 
-test('#3261 verify\'s time_limit: blinky\'s ASM chart stopped after 3 s (timeout, the cycles checked, a warning); a limit out of range refused', async () => {
+test('#3261 verify\'s time_limit: blinky\'s ASM chart stopped after 3 s (timeout, the cycles checked by then said, none on a slow machine); a limit out of range refused', async () => {
   await ok('new_project_from_example', { example: 'blinky-fpga', name: 'bt' });
   // (its chart with a debounce of a million cycles in 22-bit counters, as before #4377 counted ticks in 2 bits:
   // WAIT_RELEASE out of reach in 200 cycles, a check longer than 3 s)
@@ -157,13 +158,12 @@ test('#3261 verify\'s time_limit: blinky\'s ASM chart stopped after 3 s (timeout
   await rewrite(ok, { project: 'bt', path: 'basys2/src/speed_ctrl.asm.json', text: JSON.stringify(asm, null, 2) + '\n' });
   const t0 = Date.now();
   const r = await ok('verify', { project: 'bt', module: 'speed_ctrl', property: 'reach', state: 'WAIT_RELEASE', depth: 200, time_limit: 3 });
-  assert.ok(Date.now() - t0 < 8000, 'stopped at its limit');
+  assert.ok(Date.now() - t0 < 30000, 'stopped at its limit');   // (unlimited, a quarter of its cycles take 25 s)
   const k = r.data.checked;
-  assert.ok(k >= 1 && k < 200, String(k));
+  assert.ok(Number.isInteger(k) && k >= 0 && k < 200, String(k));   // (none is right too, #10120; some, with a Yosys that stands in: test/mcp-verify-timeout.test.js)
   assert.deepEqual([r.data.status, r.data.holds, r.data.timeLimit, r.data.testBench, r.data.errors, r.data.warnings], ['timeout', false, 3, undefined, [], []]);
   assert.equal(r.text, ['Started : "Verify Property".', 'Proving that \'speed_ctrl\' reaches state WAIT_RELEASE: Yosys\'s SAT solver, at most 200 clock cycle(s), then a proof by induction (ABC\'s pdr when it does not succeed).',
-    `WARNING:Verify - the check did not finish in 3 s (its time limit): 'speed_ctrl' does not reach state WAIT_RELEASE in the first ${k} clock cycle(s), not checked beyond them: a larger time limit, or a smaller depth.`,
-    'Process "Verify Property" completed successfully with 1 warning(s)'].join('\n'));
+    ...timeoutSaid('Verify Property', 3, k, '\'speed_ctrl\' does not reach state WAIT_RELEASE')].join('\n'));
   const bad = await call('verify', { project: 'v', reference: 'cnt_ref', time_limit: 0 });
   assert.deepEqual([bad.isError, bad.data.errors], [true, ['the time limit must be a number of seconds, more than 0 and at most 3600']]);
 });
