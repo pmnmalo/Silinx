@@ -22,12 +22,12 @@ test('#7899 list_devices: every board and family with its class; the Zynq-7000\'
   const { text, data } = await ok({});
   assert.deepEqual([data.boards.length, data.processorBoards.length, data.families.length], [BOARDS.length, MCU_BOARDS.length, FAMILIES.length]);
   const zynq = data.boards.filter((b) => b.class === 'codesign').map((b) => b.id);
-  assert.deepEqual(zynq, ['zybo-z7', 'arty-z7']);
+  assert.deepEqual(zynq, ['zybo-z7', 'arty-z7', 'pynq-z1']);
   assert.ok(data.boards.every((b) => b.class === (zynq.includes(b.id) ? 'codesign' : 'fpga')));
   assert.ok(data.processorBoards.every((b) => b.class === 'mcu'));
   assert.deepEqual(data.families.filter((f) => f.class !== 'fpga').map((f) => [f.id, f.class]), [['zynq', 'codesign']]);
   const marked = text.split('\n').filter((l) => l.includes('[Co-design device]'));
-  assert.deepEqual(marked.map((l) => l.trim().split(/[: ]/)[0]), ['zybo-z7', 'arty-z7', 'Zynq-7000']);
+  assert.deepEqual(marked.map((l) => l.trim().split(/[: ]/)[0]), ['zybo-z7', 'arty-z7', 'pynq-z1', 'Zynq-7000']);
   assert.match(text, /^ {2}basys2: Digilent Basys2 \(/m);
 });
 
