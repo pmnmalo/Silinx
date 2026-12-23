@@ -5,6 +5,7 @@ import { bitBinary } from './fpga/s6/bitstream.js';
 import { ESTIMATE_ERROR_PERCENT, estimatePower, powerReport } from './power.js';
 import { checkCross, checkOffsets, checkPeriods, clockNamer, clockPort, parseOffsets, switchingLine, timingReport, untimedClocks } from './fpga/timing.js';
 import { timingPaths } from './fpga/timing-paths.js';
+import { metOnTimed, untimedLine } from './timing-untimed.js';
 import { pinsUcf } from './ucf.js';
 import { parseXdl, placedPins } from './xdl.js';
 import { StepError } from './open-flow-core.js';
@@ -79,9 +80,10 @@ export function mountFlowReports(ctx) {
     const nFailed = nErr;
     // (#9892: a constraint met says nothing of the paths between two clocks not timed against each other: named, never left out)
     const untimed = constraints.length || offsets.length ? untimedClocks(cross, clockName) : [];
-    for (const [a, b] of untimed) log(`Not timed: the paths between clock ${a} and clock ${b} (unrelated clocks: not from one port with a PERIOD constraint).`);
+    if (untimed.length) report.timing.untimed = untimed;
+    for (const [a, b] of untimed) log(untimedLine([a, b], 'unrelated clocks: not from one port with a PERIOD constraint'));
     log(nFailed ? `${nFailed} constraint(s) not met.` : !(constraints.length || offsets.length) ? 'No timing constraints (PERIOD) in the UCF.'
-      : untimed.length ? `The constraints were met on the paths timed; the paths between ${untimed.length} pair(s) of clocks were not.` : 'All constraints were met.');
+      : untimed.length ? metOnTimed(untimed) : 'All constraints were met.');
   }
 
   // (bin: its configuration data alone written too, as bitgen -g Binary:yes, the .bin of a board's flash tool, #6956)

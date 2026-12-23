@@ -228,6 +228,27 @@ uiTest('#2300 Design Summary of an iCE40 run: nextpnr\'s resources, its timing (
   }
 });
 
+// #9903: paths between two clocks no check timed: not 'All constraints met', the pairs named
+uiTest('#9903 Design Summary: the constraints met on the paths timed, the clocks not timed against each other; in Portuguese too', E, async (page) => {
+  await makeProject(env, { name: 'UntimedSum', template: 'blinky-fpga', device: { family: 'ice40', part: 'ice40up5k', package: 'sg48', speed: '' }, synthTool: 'silinx' });
+  const rep = JSON.parse(ICE40_REPORTS);
+  rep.timing.untimed = [['clk', 'slow'], ['clk', 'rx']];
+  await writeWs(env, 'UntimedSum', 'build/reports.json', JSON.stringify(rep));
+  await page.openProject('UntimedSum');
+  await page.eval(() => window.SilinxApp.openSummary());
+  const title = 'Timing (post Place & Route, nextpnr\'s analysis)';
+  await page.waitFor((x) => window.SilinxApp.findDoc('summary') && (document.querySelector('.doc:not([hidden])')?.textContent || '').includes(x), [title], { what: 'the summary\'s timing' });
+  assert.deepEqual((await page.eval(TABLE, title)).slice(0, 2), [['Timing Constraints', 'Met on the paths timed'], ['Paths not timed', 'clk ↔ slow, clk ↔ rx']]);
+  await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
+  try {
+    const pt = 'Temporização (após Posicionar e Encaminhar, análise do nextpnr)';
+    await page.waitFor((x) => (document.querySelector('.doc:not([hidden])')?.textContent || '').includes(x), [pt], { what: 'the summary in Portuguese' });
+    assert.deepEqual((await page.eval(TABLE, pt)).slice(0, 2), [['Restrições de Temporização', 'Cumpridas nos caminhos analisados'], ['Caminhos não analisados', 'clk ↔ slow, clk ↔ rx']]);
+  } finally {
+    await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
+  }
+});
+
 // #9372, #9373: no constraint asks for any clock (the timing's met null): said so, not 'All constraints met'
 uiTest('#9372 Design Summary of a run with no clock constraint: No clock constraint, the clock\'s frequency alone; in Portuguese too', E, async (page) => {
   const rep = JSON.parse(ICE40_REPORTS);

@@ -15,6 +15,7 @@
 // cells it holds (an iCE40's logic cell: the LUT's name, then _LC).
 import { cellSources } from './fpga/timing-paths.js';
 import { seedsLine } from './nextpnr-seeds.js';
+import { NEXTPNR_UNTIMED, metOnTimed, nextpnrUntimed, untimedLine } from './timing-untimed.js';
 
 const r3 = x => +x.toFixed(3);
 const ns = mhz => 1000 / mhz;
@@ -58,7 +59,8 @@ export const clocksMet = clocks => clocks.every(f => f.constraint == null || f.a
 
 /** The clocks of nextpnr's fmax ([{ clock, achieved, constraint }]) that a constraint asks for (asked(clock): the
  *  constraints' own, not nextpnr's default frequency) as the Design Summary's timing: { met, timingErrors, score,
- *  minPeriodNs, maxFreqMHz, clocks, constraints, engine }; met null when no constraint asks for any (#9372). */
+ *  minPeriodNs, maxFreqMHz, clocks, constraints, engine }; met null when no constraint asks for any (#9372). The timing step
+ *  adds untimed, the pairs of clocks with paths between them nextpnr checks no constraint of, when there are any (#9903). */
 export function nextpnrTiming(fmax, asked = f => f.constraint != null) {
   const constraints = fmax.filter(f => f.constraint != null && asked(f)).map(f => ({
     name: `clock ${f.clock}`, constraint: `${f.clock} at ${f.constraint} MHz (${ns(f.constraint).toFixed(3)} ns)`, required: r3(ns(f.constraint)), constraintMHz: f.constraint,
@@ -193,7 +195,8 @@ export function mountNextpnrTiming(ctx, { tool, clockName }) {
     const json = ctx.netlistText?.() ?? io.read(`open/${top}.json`);
     const netlist = json == null ? null : typeof json === 'string' ? JSON.parse(json) : json;
     const synTop = Object.entries(netlist?.modules || {}).find(([, m]) => m.attributes?.top)?.[0] ?? top;
-    const timing = nextpnrTiming(saved.clocks);
+    const timing = nextpnrTiming(saved.clocks), untimed = nextpnrUntimed(saved, clockName);
+    if (timing.constraints.length && untimed.length) timing.untimed = untimed;
     const paths = nextpnrPaths(saved, { clockName, fmax: saved.clocks, netlist, synText: io.read(`open/${synTop}_syn.v`) || '', top: synTop });
     report.timing = timing;
     report.files.timing = io.write('open/timing.txt', nextpnrTimingText({ top, part: spec.part || spec.device, tool, timing, paths, seeds: saved.seeds }));
@@ -210,9 +213,10 @@ export function mountNextpnrTiming(ctx, { tool, clockName }) {
       if (saved == null) { const t = io.read('open/nextpnr-report.json'); saved = t == null ? null : JSON.parse(t); }
       if (!saved?.clocks) throw new StepError('no routed design: run Place & Route first', [], '');
       const timing = write();
-      log(timing.clocks.length ? `Timing (${tool}'s analysis): ${timing.met == null ? 'no clock constraint' : timing.met ? 'all constraints met' : `${timing.timingErrors} constraint(s) not met`}, minimum period ${timing.minPeriodNs} ns (${timing.maxFreqMHz} MHz).`
+      log(timing.clocks.length ? `Timing (${tool}'s analysis): ${timing.met == null ? 'no clock constraint' : timing.met ? (timing.untimed ? 'the constraints met on the paths timed' : 'all constraints met') : `${timing.timingErrors} constraint(s) not met`}, minimum period ${timing.minPeriodNs} ns (${timing.maxFreqMHz} MHz).`
         : 'Timing: no clock to time.');
       for (const c of timing.constraints.filter(x => x.timingErrors)) log(`WARNING:Timing - the clock ${c.name.replace(/^clock /, '')} reaches ${c.maxFreqMHz} MHz, not the ${c.constraintMHz} MHz of its constraint.`);
+      for (const p of timing.untimed || []) log(untimedLine(p, NEXTPNR_UNTIMED));
       log(`Timing report: ${report.files.timing}`);
     },
   };
@@ -235,6 +239,7 @@ export function nextpnrTimingText({ top, part, tool, timing, paths, seeds = null
   for (const p of paths.inputs) out.push('', `Critical path from the inputs to clock ${p.clock}: ${p.delay.toFixed(3)} ns`, head, ...p.stages.map(stageLine));
   for (const p of paths.outputs) out.push('', `Critical path from clock ${p.clock} to the outputs: ${p.delay.toFixed(3)} ns`, head, ...p.stages.map(stageLine));
   for (const p of paths.through) out.push('', `Critical path from the inputs to the outputs: ${p.delay.toFixed(3)} ns`, head, ...p.stages.map(stageLine));
-  out.push('', timing.timingErrors ? `${timing.timingErrors} constraint(s) not met.` : timing.constraints.length ? 'All constraints were met.' : 'No clock constraint.', '');
+  if (timing.untimed) out.push('', ...timing.untimed.map(p => untimedLine(p, NEXTPNR_UNTIMED)));
+  out.push('', timing.timingErrors ? `${timing.timingErrors} constraint(s) not met.` : !timing.constraints.length ? 'No clock constraint.' : timing.untimed ? metOnTimed(timing.untimed) : 'All constraints were met.', '');
   return out.join('\n');
 }
