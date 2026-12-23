@@ -8,11 +8,11 @@ import { iseWorkBase, configPath } from '../server/toolchain.js';
 
 export const ISE_SETTINGS = '/opt/Xilinx/14.7/ISE_DS/settings64.sh';
 
-/** host: null for the image on this machine (SILINX_ISE_HOST=local), else { user, host }. */
-export function iseExamplesConfig({ host, image, env = process.env }) {
+/** host: null for the image on this machine (SILINX_ISE_HOST=local), else { user, host }; folder: the test's own folder there. */
+export function iseExamplesConfig({ host, image, folder = 'silinx-examples', env = process.env }) {
   if (!host) return { mode: 'docker', docker: { image, platform: 'linux/amd64', settings: ISE_SETTINGS } };
   const base = iseWorkBase('', env);
-  const remoteDir = base ? `${base}/silinx-examples` : 'silinx-examples';
+  const remoteDir = base ? `${base}/${folder}` : folder;
   return { mode: 'ssh', ssh: { host: host.host, user: host.user || '', ...userSshKeys(host.host, env), remoteDir, image, settings: ISE_SETTINGS } };
 }
 

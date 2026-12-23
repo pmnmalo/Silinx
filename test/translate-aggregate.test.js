@@ -38,7 +38,7 @@ test('#5853 translate: named choices of single bits with others and ranges, a co
   assert.deepEqual(v("  y <= (1 => '1', others => '0');"), ['assign y = 4\'b0010;']);
   assert.deepEqual(v("  y <= (others => '0');"), ['assign y = 4\'d0;']);
   // no target's width: the choices' own range
-  assert.deepEqual(v("  s <= resize(unsigned'(1 => x, 0 => ci), 5);"), ['assign s = {{3{1\'b0}}, {x, ci}};']);
+  assert.deepEqual(v("  s <= resize(unsigned'(1 => x, 0 => ci), 5);"), ['assign s = {{3{1\'b0}}, {ci, x}};']);
 });
 
 test('#5853 translate: what a concatenation cannot express, refused with its reason', () => {

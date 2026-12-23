@@ -1,7 +1,7 @@
-// The order of a vector aggregate's named choices (#9777): one given to a vector takes that vector's range, a rising one's
-// lowest index on the left; one qualified by an unconstrained vector type has its own, the greatest on the left whatever its
-// target's, as Silinx reads it (#9727: the standard's order, to compare with XST's). The values worked out by hand; the VHDL
-// and its translation to Verilog, both simulated: the two never disagree.
+// The order of a vector aggregate's named choices (#9727, #9777): an aggregate qualified by an unconstrained vector type takes
+// its direction from the type's index subtype, natural, which rises: its least choice is the leftmost, whatever the order
+// they are written in and the direction of a range among them (IEEE 1076-2002 7.3.2, array aggregates); one given to a vector takes that
+// vector's range. The values worked out by hand from that rule; the VHDL and its translation to Verilog, both simulated.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { simulate } from '../core/compile.js';
@@ -21,14 +21,14 @@ function value(path, text, n) {
   return r.sim.log.map((l) => String(l.text).trim()).find((x) => /^[01xz]+$/.test(x));
 }
 const CASES = [
-  // qualified: the greatest choice on the left, whatever the target's range
-  ['1 downto 0', "std_logic_vector'(1 => a, 0 => b)", '10'],
-  ['1 downto 0', "std_logic_vector'(0 => b, 1 => a)", '10'],
-  ['0 to 1', "std_logic_vector'(1 => a, 0 => b)", '10'],
-  ['1 downto 0', "std_logic_vector(unsigned'(1 => a, 0 => b))", '10'],
-  ['3 downto 0', "std_logic_vector(resize(unsigned'(1 => a, 0 => b), 4))", '0010'],
-  ['3 downto 0', "std_logic_vector'(3 downto 2 => a, 1 downto 0 => b)", '1100'],
-  ['2 downto 0', "std_logic_vector'(5 => a, 4 downto 3 => b)", '100'],
+  // qualified: the least choice on the left
+  ['1 downto 0', "std_logic_vector'(1 => a, 0 => b)", '01'],
+  ['1 downto 0', "std_logic_vector'(0 => b, 1 => a)", '01'],
+  ['0 to 1', "std_logic_vector'(1 => a, 0 => b)", '01'],
+  ['1 downto 0', "std_logic_vector(unsigned'(1 => a, 0 => b))", '01'],
+  ['3 downto 0', "std_logic_vector(resize(unsigned'(1 => a, 0 => b), 4))", '0001'],
+  ['3 downto 0', "std_logic_vector'(3 downto 2 => a, 1 downto 0 => b)", '0011'],
+  ['2 downto 0', "std_logic_vector'(5 => a, 4 downto 3 => b)", '001'],
   // a vector's own range
   ['1 downto 0', '(1 => a, 0 => b)', '10'],
   ['0 to 1', '(1 => a, 0 => b)', '01'],
@@ -38,7 +38,7 @@ const CASES = [
   ['0 to 3', "(1 downto 0 => a, others => '0')", '1100'],
 ];
 
-test('#9777 a named aggregate\'s order in VHDL: its target\'s when given to a vector, its own when qualified', () => {
+test('#9727 a named aggregate\'s order in VHDL: its type\'s direction when qualified, its target\'s when given to a vector', () => {
   for (const [range, expr, want] of CASES) assert.equal(value('e.vhd', entity(range, expr), want.length), want, `${range}: ${expr}`);
 });
 

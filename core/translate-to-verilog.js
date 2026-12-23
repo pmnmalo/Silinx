@@ -742,12 +742,12 @@ function aggregateV(cx, e, want) {
   }
   if (e.items.every(i => !i.choices)) return { c: `{${e.items.map(i => exprV(cx, i.value).c).join(', ')}}`, p: ATOM, t: 'vec' };
   // named choices of single bits (and others, #5853): each bit's value, by its index, of the target's range or, with no
-  // others, of the choices' own (unsigned'(0 => ci), a std_logic made a 1-bit vector), the greatest on the left as
-  // the elaborator's ownVector has it; its literals' runs one literal
+  // others, of the choices' own (unsigned'(0 => ci), a std_logic made a 1-bit vector), the least on the left as
+  // the elaborator's ownVector has it (natural's direction, #9727); its literals' runs one literal
   const idx = c => (c.range ? [intOf(c.range.left), intOf(c.range.right)] : [intOf(c), intOf(c)]);
   const named = e.items.flatMap(it => it.choices || []).filter(c => c !== 'others');
   if (named.some(c => idx(c).includes(null))) cannot('an aggregate with named choices that are not constant', e);
-  let lo, n, rising = false;
+  let lo, n, rising = true;
   const w = widthOf(cx, want);
   if (w?.n != null && want.k === 'vec' && intOf(want.range.left) != null && intOf(want.range.right) != null) {
     lo = Math.min(intOf(want.range.left), intOf(want.range.right)); n = w.n;
