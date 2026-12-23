@@ -1,4 +1,4 @@
-// silinx-pic24 - the mid-range PIC's core (#5506), the PIC16F877A's: its register file (the banks, indirect
+// silinx-pic24 - the mid-range PIC's core (#5506), any chip's of device.js: its register file (the banks, indirect
 // addressing), its program counter and 8-level stack, the instruction cycle, the interrupts, Sleep and the resets.
 // The instructions are in exec.js. The reference is the PIC16F87XA's data sheet (DS39582C).
 //
@@ -10,27 +10,28 @@
 //   writeHooks[addr](value, old) -> true when the hook took the write (else its writable bits are stored)
 
 import {
-  FLASH_WORDS, ERASED, VECTOR, NOWHERE, PIC16F877A, REG, Z, DC, C, PD, TO, RP, IRP, GIE, PEIE, INTCON_FLAGS, BOR,
+  ERASED, VECTOR, NOWHERE, PIC16F877A, REG, Z, DC, C, PD, TO, RP, IRP, GIE, PEIE, INTCON_FLAGS, BOR,
 } from './device.js';
 import { readConfig } from './config.js';
 import { execute } from './exec.js';
 
 const { INTCON, PIR1, PIR2, PIE1, PIE2, STATUS, PCL, PCLATH, FSR, PCON } = REG;
 const INTERRUPT_REGS = new Set([INTCON, PIR1, PIR2, PIE1, PIE2]);
-const PC_MASK = FLASH_WORDS - 1;
 /** An interrupt's latency (section 14.11: 3 or 4 cycles): from its flag to the instruction at the vector. */
 const LATENCY = 3;
-/** The oscillator's start-up after Sleep, but the RC's: 1024 Tosc (table 14-3), in instruction cycles. */
-const START_UP = 256;
+/** The start-up after Sleep of a crystal's oscillator: 1024 Tosc (table 14-3), in instruction cycles. (The PIC16F62XA's
+ *  internal oscillator takes 6 us, DS40044G table 14-3: not counted yet.) */
+const START_UP = 256, CRYSTAL = new Set(['LP', 'XT', 'HS']);
 const hex = (v, n = 4) => v.toString(16).toUpperCase().padStart(n, '0');
 
 export class Pic16Cpu {
   /** program: the program memory's words (14 bits each) from 0, erased past it; config: the configuration word. */
   constructor(program = [], { config = ERASED, device = PIC16F877A, log = null } = {}) {
     this.device = device;
-    this.prog = new Uint16Array(FLASH_WORDS).fill(ERASED);
-    for (let i = 0; i < Math.min(program.length, FLASH_WORDS); i++) this.prog[i] = program[i] & 0x3fff;
-    this.config = readConfig(config);
+    this.pcMask = device.flashWords - 1;   // (an address past the program memory wraps around it)
+    this.prog = new Uint16Array(device.flashWords).fill(ERASED);
+    for (let i = 0; i < Math.min(program.length, device.flashWords); i++) this.prog[i] = program[i] & 0x3fff;
+    this.config = readConfig(config, device);
     this.mem = new Uint8Array(0x200);   // (by each register's first address)
     this.w = 0;
     this.result = 0;                    // (an addition's or a rotation's flags, exec.js)
@@ -68,7 +69,8 @@ export class Pic16Cpu {
     if (cause !== 'power-on') {
       const why = { 'brown-out': TO | PD, watchdog: PD, MCLR: this.sleeping ? TO : status & (TO | PD) }[cause];
       m[STATUS] = (status & (Z | DC | C)) | why;
-      m[PCON] = cause === 'brown-out' ? pcon & ~BOR : pcon;
+      const left = (pcon & kept[PCON]) | (por[PCON] & ~kept[PCON]);
+      m[PCON] = cause === 'brown-out' ? left & ~BOR : left;
     }
     this.pc = 0;
     this.sleeping = false;
@@ -111,7 +113,7 @@ export class Pic16Cpu {
 
   // ---- the program counter and the stack (sections 2.3, 2.4)
   /** The next instruction elsewhere: a second cycle. */
-  jump(pc) { this.npc = pc & PC_MASK; this.cyc = 2; }
+  jump(pc) { this.npc = pc & this.pcMask; this.cyc = 2; }
   /** CALL's and GOTO's 11 bits with PCLATH<4:3>. */
   page(k) { return ((this.mem[PCLATH] & 0x18) << 8) | k; }
   skip() { if (this.cyc === 1) this.jump(this.npc + 1); }
@@ -175,7 +177,7 @@ export class Pic16Cpu {
 
   wake() {
     this.sleeping = false;
-    if (this.config.oscillator !== 'RC') this.cycles += START_UP;
+    if (CRYSTAL.has(this.config.oscillator)) this.cycles += START_UP;
     if (this.eventAt !== null) this.eventAt = this.cycles;   // (woken by the watchdog's: what follows is after it)
     if (this.irqSince !== null) this.irqSince = this.cycles;
     this.onWake?.();
@@ -226,7 +228,7 @@ export class Pic16Cpu {
     else {
       const op = this.prog[this.pc];
       if (op === ERASED) this.say('warning', `PC 0x${hex(this.pc)}: the program runs into erased program memory`, 'erased');
-      this.npc = (this.pc + 1) & PC_MASK;
+      this.npc = (this.pc + 1) & this.pcMask;
       this.cyc = 1;
       this.executing = true;
       try { execute(this, op); } finally { this.executing = false; }

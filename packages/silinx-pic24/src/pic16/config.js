@@ -1,15 +1,22 @@
-// silinx-pic24 - the PIC16F87XA's configuration word read (#5506, DS39582C register 14-1). An erased one is 0x3FFF:
-// the RC oscillator, the watchdog, the brown-out reset and low-voltage programming on, no protection.
+// silinx-pic24 - the mid-range PICs' configuration words read: the PIC16F87XA's (#5506, DS39582C register 14-1) and the
+// PIC16F627A/628A/648A's (#10068, DS40044G register 14-1). An erased one is 0x3FFF: the RC oscillator, the watchdog, the
+// brown-out reset and low-voltage programming on, no protection.
+
+import { PIC16F877A } from './device.js';
 
 const OSCILLATORS = ['LP', 'XT', 'HS', 'RC'];
+// (the PIC16F62XA's, by FOSC2:FOSC0, bits 4, 1 and 0; the odd ones of the last four give the clock out on RA6)
+const F62XA_OSCILLATORS = ['LP', 'XT', 'HS', 'EC', 'INTOSC', 'INTOSC', 'RC', 'RC'];
 // WRT1:WRT0 (the 8K devices): the first words that the program may not write
 const WRITE_PROTECTED = [0x1000, 0x0800, 0x0100, 0];
 
 /** The configuration: the oscillator's mode ('LP', 'XT', 'HS', 'RC'; its frequency is the board's), the watchdog, the
  *  power-up timer, the brown-out reset, low-voltage programming (RB3 is then PGM, not a port's pin), the in-circuit
  *  debugger (RB6 and RB7 are then its own), the code and data EEPROM protections, writeProtected (how many words from
- *  0 the program may not write). */
-export function readConfig(word) {
+ *  0 the program may not write). The PIC16F62XA's oscillator is one of 'EC' and 'INTOSC' too, and it has clockOut (the
+ *  clock out on RA6) and masterClear (RA5 is MCLR, else an input). */
+export function readConfig(word, device = PIC16F877A) {
+  if (device.configuration === 'F62XA') return readF62xa(word);
   const on = (bit) => ((word >> bit) & 1) === 1;
   return {
     word: word & 0x3fff,
@@ -21,6 +28,25 @@ export function readConfig(word) {
     dataProtected: !on(8),
     writeProtected: WRITE_PROTECTED[(word >> 9) & 3],
     debugger: !on(11),
+    codeProtected: !on(13),
+  };
+}
+
+// (bits 12 to 9 read as 0; no debugger, no write protection of the program memory)
+function readF62xa(word) {
+  const on = (bit) => ((word >> bit) & 1) === 1, fosc = ((word >> 2) & 4) | (word & 3);
+  return {
+    word: word & 0x21ff,
+    oscillator: F62XA_OSCILLATORS[fosc],
+    clockOut: fosc === 5 || fosc === 7,
+    masterClear: on(5),
+    watchdog: on(2),
+    powerUpTimer: !on(3),
+    brownOut: on(6),
+    lowVoltageProgramming: on(7),
+    dataProtected: !on(8),
+    writeProtected: 0,
+    debugger: false,
     codeProtected: !on(13),
   };
 }
