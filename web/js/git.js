@@ -199,6 +199,7 @@ async function commitDialog() {
   if (!await saveAll()) return null;
   const s = await refreshGitStatus();
   if (!s) { collabLog(`ERROR: the project '${S.project.name}' is not in a git repository`, 'err'); collabLog('Hint: Store Project in a GitHub Repository… puts it in one, or Open from GitHub Repository… opens a project from GitHub.', 'info'); return null; }
+  if (!s.files.length) for (const w of s.warnings || []) collabLog(`WARNING: ${w}`, 'warn');   // (else the commit's own say it, #10088)
   const STATE = { modified: 'changed', new: 'new', deleted: 'deleted', conflict: 'in conflict' };
   const msg = h('textarea', { class: 'git-message', rows: 4, style: { width: '100%' } });
   // (Compare: the file against the last commit, #3197; the dialog closed for it)
@@ -224,6 +225,7 @@ async function commitDialog() {
   try {
     const c = await api.gitCommit(S.project.name, r);
     collabLog(commitText(c), 'ok');
+    for (const w of c.warnings || []) collabLog(`WARNING: ${w}`, 'warn', run);   // (a file that cannot be read, #10088)
     if (c.pushed) { collabLog(pushText(c), 'ok'); collabLog(CHECKS_HINT, 'info'); }   // (the browser edition's: pushed at once)
     toast('Committed', 'ok');
     return c;

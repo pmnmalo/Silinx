@@ -121,7 +121,7 @@ const GIT_ACTIONS = [
       // (the files' names and the branches', a clone's own: labelled, #4174)
       // (the conflicts first and counted, as Changes… lists them, #4581)
       const conflicts = conflictCount(s.files);
-      return { text: [`${project}: ${where}; ${s.files.length ? `${s.files.length} change(s)${conflicts ? `, ${conflicts} in conflict` : ''}:` : 'no change since the last commit.'}`, ...fileLines(changesFirst(s.files))].join('\n'), data: s,
+      return { text: [`${project}: ${where}; ${s.files.length ? `${s.files.length} change(s)${conflicts ? `, ${conflicts} in conflict` : ''}:` : 'no change since the last commit.'}`, ...fileLines(changesFirst(s.files)), ...(s.warnings || []).map(w => `WARNING: ${w}`)].join('\n'), data: s,
         untrusted: 'the files\' and the branches\' names, the repository\'s' };
     },
   },
@@ -134,7 +134,7 @@ const GIT_ACTIONS = [
       await readProject(project);
       await clonePushedAllowed(project);
       const r = await run(() => B().gitCommit(project, message));
-      return { text: commitText(r), data: r };
+      return { text: [commitText(r), ...(r.warnings || []).map(w => `WARNING: ${w}`)].join('\n'), data: r, ...(r.warnings ? { untrusted: 'the warnings, which name the project\'s files' } : {}) };
     },
   },
   {

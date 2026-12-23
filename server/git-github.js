@@ -11,8 +11,10 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import * as P from './projects.js';
 import { intoNewProjectDir } from './new-project-dir.js';
-import { githubClient, textOf, GitHubError } from '../core/github-api.js';
+import { githubClient, GitHubError } from '../core/github-api.js';
 import { restGit } from '../core/git-rest.js';
+import { exactText } from '../core/file-bytes.js';
+import { readProjectWhole } from './whole-read.js';
 import { markUntrusted, markMadeByMcp } from '../core/trust.js';
 import { parseDescription } from '../core/project-json.js';
 import { folderKey } from './trust-store.js';
@@ -28,16 +30,6 @@ const token = () => process.env.GH_TOKEN || process.env.GITHUB_TOKEN || null;
 const TOKEN_HINT = 'set GH_TOKEN before starting Silinx (with GitHub\'s command line: GH_TOKEN=$(gh auth token)); Silinx never stores it';
 export const HINTS = { signIn: `GitHub's API needs a token: ${TOKEN_HINT}.`, again: `GitHub refused the token of GH_TOKEN: ${TOKEN_HINT}.` };
 
-// the project's own files, as text (its hidden ones, build/ and its binary ones apart: core/git-rest.js leaves them)
-async function walk(dir, base = '', out = {}) {
-  for (const e of await fsp.readdir(path.join(dir, base), { withFileTypes: true })) {
-    if (e.name.startsWith('.') || (!base && e.name === 'build')) continue;
-    const rel = base ? `${base}/${e.name}` : e.name;
-    if (e.isDirectory()) await walk(dir, rel, out);
-    else if (e.isFile()) { const t = textOf(await fsp.readFile(path.join(dir, rel))); if (t !== null) out[rel] = t; }
-  }
-  return out;
-}
 const render = json => `${JSON.stringify(json, null, 2)}\n`;
 const exists = name => fs.existsSync(path.join(P.projectDir(name), P.PROJECT_FILE));
 
@@ -83,10 +75,12 @@ function backend({ madeBy = null } = {}) {
   const projects = {
     exists: async name => exists(name),
     // silinx.json as committed: without the trust mark, which is this computer's (#2830)
-    files: async name => {
-      const dir = P.projectDir(name);
-      const files = await walk(dir);
-      try { const { trusted, madeBy: m, ...json } = parseDescription(files[P.PROJECT_FILE]); files[P.PROJECT_FILE] = render(json); } catch { /* as it is */ }   // eslint-disable-line no-unused-vars
+    // (all of one moment, #9937; one that is no UTF-8 text as its bytes, #10088)
+    bytes: () => true,
+    files: async (name, unreadable = null) => {
+      const r = await readProjectWhole(P, name, { unreadable }), files = { [P.PROJECT_FILE]: r.text };
+      for (const [rel, data] of r.files) files[rel] = exactText(data) ?? new Uint8Array(data);
+      try { const { trusted, madeBy: m, ...json } = parseDescription(r.text); files[P.PROJECT_FILE] = render(json); } catch { /* as it is */ }   // eslint-disable-line no-unused-vars
       return files;
     },
     // a clone: written into a folder of its own, then moved into place; untrusted
