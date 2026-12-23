@@ -15,7 +15,7 @@
 // end); the levels are there for the 3.3 V / 5 V check (#5498).
 import { NODE_KINDS, LINK_KINDS, INTERFACE_KINDS, FRAME_RE, MCU_BOARDS, boardLangError, mcuBoard, linkEnd, nodeIdError } from './bench-doc.js';
 import { isName } from './ident.js';
-import { resolveBoard } from './devices.js';
+import { boardDescription } from './board-description.js';
 import { BAUDS } from './uart.js';
 import { checkCircuitFields, checkCircuitNodes, withBenchCables, emptyBenches } from './bench-check-circuit.js';
 import { port } from './bench-ports.js';
@@ -33,20 +33,8 @@ const node = id => ({ kind: 'node', id });
 const link = id => ({ kind: 'link', id });
 const lc = s => String(s).toLowerCase();
 
-// an I/O standard's voltage (LVCMOS33, LVTTL: 3.3 V; LVCMOS25: 2.5 V…; the iCE40's SB_LVCMOS: 3.3 V)
-function ioVolts(std) {
-  const m = /LVCMOS(\d)(\d)/i.exec(std || '');
-  return m ? Number(`${m[1]}.${m[2]}`) : 3.3;
-}
-
-// an FPGA node's board: its pins ({ PIN: its I/O standard }), or null
-function fpgaPins(n) {
-  const r = n.board ? resolveBoard(n.board, { variant: n.variant }) : null;
-  if (!r) return null;
-  const pins = new Map(), labels = new Map();
-  for (const res of r.resources) for (const p of res.pins) { const P = String(p).toUpperCase(); pins.set(P, res.iostandard || ''); if (!labels.has(P)) labels.set(P, res.label || res.name); }
-  return { name: r.board.name, pins, labels };
-}
+// an FPGA node's board, described (core/board-description.js), or null: none, or a processor's
+const fpgaBoardOf = (n) => { const d = boardDescription(n.board, { variant: n.variant }); return d && d.class !== 'mcu' ? d : null; };
 
 // a module's port of a name (`led<0>`: a bus's bit), or undefined
 function portOf(ports, name) {
@@ -190,7 +178,7 @@ function checkFpga(n, at, { modules, files, texts }, { err, warn }) {
   const entry = n.module && modules ? Object.entries(modules).find(([k]) => lc(k) === lc(n.module)) : null;
   const ports = entry?.[1] ?? null;   // (null: a module whose ports are not known, not elaborated: not checked)
   if (n.module && modules && !entry) err(`${n.id}: no module '${n.module}' in the project`, ref);
-  const board = fpgaPins(n);
+  const board = fpgaBoardOf(n);
   // (a device's own chip, #7189: a node, run with the circuit its pins are wired to, #8049, not implemented here: said)
   if (!n.board && n.chip) warn(chipNotRun(n), ref);
   else if (!n.board) err(`${n.id}: an FPGA node with no board`, ref);
@@ -219,7 +207,7 @@ function checkFpga(n, at, { modules, files, texts }, { err, warn }) {
     const key = Object.keys(n.pins || {}).find(k => lc(k) === lc(name)) ?? (one ? Object.keys(n.pins || {}).find(k => lc(k) === lc(alt)) : undefined);
     if (key == null) { err(`${n.id}.${f.name}: ${name} has no pin of the board`, ref); return null; }
     const P = String(n.pins[key]).toUpperCase();
-    return { pin: name, dir, loc: n.pins[key], volts: board?.pins.has(P) ? ioVolts(board.pins.get(P)) : null, std: board?.pins.get(P) || null, place: board?.labels.get(P) || null };
+    return { pin: name, dir, loc: n.pins[key], volts: board?.pins.get(P)?.volts ?? null, std: board?.pins.get(P)?.std ?? null, place: board?.pins.get(P)?.label ?? null };
   };
   for (const f of n.interfaces) {
     if (!checkInterface(n, f, at, { err, warn })) continue;
@@ -275,8 +263,8 @@ function checkMcu(n, at, { files }, { err, warn }) {
     else if (files && !files.includes(n.firmware) && b?.build === 'stm32' && nodeStm32(n, files).hex === n.firmware) warn(`${n.id}: its firmware ${n.firmware} is not built yet (Implement's Build makes it from its C)`, ref);
     else if (files && !files.includes(n.firmware)) err(`${n.id}: no firmware ${n.firmware} in the project`, ref);
   }
-  const has = p => !b || b.pins.includes(String(p).toUpperCase());
-  const pin = (p, dir) => ({ pin: String(p).toUpperCase(), dir, volts: b?.vio ?? null });
+  const pins = b && boardDescription(b.id).pins, has = p => !b || pins.has(String(p).toUpperCase());
+  const pin = (p, dir) => ({ pin: String(p).toUpperCase(), dir, volts: pins?.get(String(p).toUpperCase())?.volts ?? null });
   for (const f of n.interfaces) {
     if (!checkInterface(n, f, at, { err, warn })) continue;
     if (f.kind === 'uart') {

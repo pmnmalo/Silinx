@@ -155,6 +155,9 @@ An architecture's row has the rest that its boards share: the buses an interface
 USB serial port, their Board Type in New Project, and what the bench says one with no firmware lacks. What differs from
 one board to another is the board's own (`core/bench-doc.js` MCU_BOARDS).
 
+A board is described once, whatever its class (#5496; `core/board-description.js`): its name, its class, its clocks and
+its pins, each with its I/O standard and its level. The bench's check reads a board's pins there.
+
 Every family and architecture, with the boards Silinx has of it, the languages its folder takes (the first its default),
 what builds its image and what programs it. An FPGA's `—` in Built by: the Silinx toolchain implements none of its parts,
 nor does a vendor's tool run from Silinx; a microcontroller's: its program runs as it is, nothing built. The MCP's
