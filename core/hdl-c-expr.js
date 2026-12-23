@@ -3,6 +3,7 @@
 // Silinx's simulator evaluates it with (core/interp.js: evalE, evalBin, evalUn). Isomorphic ES module.
 import { bitpos } from './interp.js';
 import * as V from './values.js';
+import { wideReads } from './hdl-c-wide.js';
 
 const CMP = new Set(['==', '!=', '===', '!==', '<', '<=', '>', '>=']);
 const REDUCE = new Set(['&', '~&', '|', '~|', '^', '~^', '^~', 'nand', 'nor', 'xnor']);
@@ -36,7 +37,9 @@ export function mountExprs(G) {
     }
   };
   // (an index, a bound: its value with its own sign, as the simulator reads it: a 3-bit k[2:0] of 7 is 7, #1530)
+  const reads = wideReads({ W, psLo, fail });
   const idx = (n, ctx) => {
+    reads(n);
     known(n, 'as an index');
     return SG(n) ? `ap_s(${E(n, ctx)}, ${W(n)})` : `(int64_t)${E(n, ctx)}`;
   };
@@ -159,13 +162,13 @@ export function mountExprs(G) {
       case 'cat': {
         let off = 0;
         const parts = [];
-        for (const p of [...n.parts].reverse()) { if (!p.t.w) continue; parts.push(`(${wide(ext(p, ctx, p.t.w, SG(p)))} << ${off})`); off += p.t.w; }
+        for (const p of [...n.parts].reverse()) { if (p.t.w && off < 64) parts.push(`(${wide(ext(p, ctx, p.t.w, SG(p)))} << ${off})`); off += p.t.w; }
         return parts.length ? `ap_m(${parts.join(' | ')}, ${off})` : '0';
       }
       case 'repl': {
         if (n.count.k !== 'c') fail('a replication of a count that is not a constant', n);
         const k = Number(n.count.val.v), w = n.a.t.w, x = ext(n.a, ctx, w, SG(n.a));
-        return `ap_m(${Array.from({ length: k }, (_, j) => `(${wide(x)} << ${j * w})`).join(' | ') || '0'}, ${k * w})`;
+        return `ap_m(${Array.from({ length: w ? Math.min(k, Math.ceil(64 / w)) : 0 }, (_, j) => `(${wide(x)} << ${j * w})`).join(' | ') || '0'}, ${k * w})`;
       }
       case 'conv': {
         if (n.t.kind === 'real') fail('a real value', n);
@@ -282,5 +285,8 @@ export function mountExprs(G) {
     const pos = (x) => { const i = idx(x, ctx); return t.desc ? `(${i} - (${t.right}))` : `((${t.right}) - ${i})`; };
     return { p1: pos(l), p2: pos(r) };
   }
-  return { E, W, SG, ext, idx, dynSlice, psLo, psLoRun, unknown, known, undriven };
+  // (what a statement reads: `need` low bits of the value, all of them by default, none from bit 64 on, #9888)
+  const read = (n, ctx, need) => { reads(n, need); return E(n, ctx); };
+  const readExt = (n, ctx, to, s) => { reads(n, to); return ext(n, ctx, to, s); };
+  return { E: read, W, SG, ext: readExt, idx, dynSlice, psLo, psLoRun, unknown, known, undriven };
 }

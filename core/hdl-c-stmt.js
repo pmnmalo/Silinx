@@ -69,6 +69,7 @@ export function mountStmts(G) {
         }
         const { at } = of, still = typeof lo === 'number' && typeof of.lo === 'number';
         const pos = still ? of.lo + lo : of.lo === 0 ? lo : `(${of.lo} + ${lo})`;
+        if (at.w > 64 && !(still && pos + w <= 64)) fail(`a part of a value of ${at.w} bits: a C model's values have at most 64`, L);
         return { w, part: { at, lo: pos, run }, set: (v, nb) => {
           const t = at.base(nb);
           const upd = still && pos >= 0 && pos + w <= at.w ? `ap_m((${t} & ~(ap_m(~0ULL, ${w}) << ${pos})) | (ap_m(${v}, ${w}) << ${pos}), ${at.w})` : `ap_put(${t}, ${v}, ${pos}, ${run || w}, ${at.w})`;
@@ -103,11 +104,13 @@ export function mountStmts(G) {
         const nb = !!s.nb && s.target.k !== 'loc';
         const T = lv(s.target, ctx);
         if (undriven(s.value)) lines.push(`${ind}/* not driven (z) in some cases or bits: given as 0 */`);
-        const vw = W(s.value), vs = SG(s.value), vx = E(s.value, ctx);
+        const vw = W(s.value), vs = SG(s.value), vx = E(s.value, ctx, T.w);
         if (T.cat) {
           lines.push(`${ind}{ uint64_t ap_v = ap_x(${vx}, ${vw}, ${T.w}, ${vs ? 1 : 0});`);
+          // (a group of more than 64 bits: those from 64 on are its value's sign, or 0)
+          const from = (o) => (T.w > 64 && vs ? `(uint64_t)((int64_t)ap_v >> ${Math.min(o, 63)})` : o >= 64 ? '0' : `ap_v >> ${o}`);
           let off = T.w;
-          for (const p of T.cat) { off -= p.w; lines.push(`${ind}  ${p.set(`ap_m(ap_v >> ${off}, ${p.w})`, nb)}`); }
+          for (const p of T.cat) { off -= p.w; lines.push(`${ind}  ${p.set(`ap_m(${from(off)}, ${p.w})`, nb)}`); }
           lines.push(`${ind}}`);
           return;
         }
@@ -126,7 +129,7 @@ export function mountStmts(G) {
         let first = true;
         const cond = (ch) => {
           if (ch.range) {
-            const v = `ap_s(${ext(sel, ctx, 64, !!sel.t.s)}, 64)`;
+            const v = `ap_s(${ext(sel, ctx, Math.max(64, sw), !!sel.t.s)}, 64)`;
             const a = E(ch.range.lo, ctx), b = E(ch.range.hi, ctx);
             return `(${v} >= (int64_t)${a} && ${v} <= (int64_t)${b}) || (${v} >= (int64_t)${b} && ${v} <= (int64_t)${a})`;
           }

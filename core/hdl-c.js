@@ -18,7 +18,7 @@ import { mountStmts } from './hdl-c-stmt.js';
 class CModelError extends Error {}
 
 const ctype = (w) => (w <= 8 ? 'uint8_t' : w <= 16 ? 'uint16_t' : w <= 32 ? 'uint32_t' : 'uint64_t');
-const hex = (v, w) => `0x${BigInt.asUintN(Math.max(1, w), BigInt(v ?? 0n)).toString(16)}ULL`;
+const hex = (v, w) => `0x${BigInt.asUintN(Math.min(64, Math.max(1, w)), BigInt(v ?? 0n)).toString(16)}ULL`;
 const RT = `static inline uint64_t ap_m(uint64_t x, int w) { return w >= 64 ? x : x & ((1ULL << w) - 1); }
 /* x of 'from' bits extended to 'to' bits: with its sign bit when s */
 static inline uint64_t ap_x(uint64_t x, int from, int to, int s) {
@@ -27,9 +27,9 @@ static inline uint64_t ap_x(uint64_t x, int from, int to, int s) {
   return ap_m(x, to);
 }
 static inline int64_t ap_s(uint64_t x, int w) { return (int64_t)ap_x(x, w, 64, 1); }
-static inline uint64_t ap_shl(uint64_t x, uint64_t n, int w) { return n >= (uint64_t)w ? 0 : ap_m(x << n, w); }
+static inline uint64_t ap_shl(uint64_t x, uint64_t n, int w) { return n >= (uint64_t)w || n >= 64 ? 0 : ap_m(x << n, w); }
 static inline uint64_t ap_shr(uint64_t x, uint64_t n, int w, int s) {
-  if (n >= (uint64_t)w) return s && ((x >> (w - 1)) & 1) ? ap_m(~0ULL, w) : 0;
+  if (n >= (uint64_t)w || n >= 64) return s && ap_s(x, w) < 0 ? ap_m(~0ULL, w) : 0;
   return s ? ap_m((uint64_t)(ap_s(x, w) >> n), w) : ap_m(x, w) >> n;
 }
 /* w bits of x from position lo: 0 those outside it */

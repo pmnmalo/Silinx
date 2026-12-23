@@ -647,7 +647,9 @@ void top_step(top_t *s);   /* a sequential design: a rising edge of its clock, t
 
 The processes are C functions run in delta cycles (a VHDL signal or a Verilog nonblocking assignment takes its value
 in the next one), the clocked ones once per `top_step`; the HDL functions are C functions. One clock and its rising
-edges only; a wait with a time, file I/O, real values, more than 64 bits are said, not modelled. A C test bench sets
+edges only; a wait with a time, file I/O, real values, more than 64 bits are said, not modelled. An expression may be
+wider than 64 bits when only its low 64 are read (`{4{p}}` cut to 26 bits, the low half of a product); one that reads a
+bit from 64 on (`{a, b} >> 70`) is refused, with its line (#9888). A C test bench sets
 the inputs, calls `top_step` (or `top_eval`) and reads the outputs, as Silinx's tests do against the simulator.
 
 ## Checking it
