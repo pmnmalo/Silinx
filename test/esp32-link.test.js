@@ -7,13 +7,18 @@ import assert from 'node:assert/strict';
 import { Worker } from 'node:worker_threads';
 import { esp32Buffer, hostLink } from '../core/esp32-link.js';
 
-// an engine that answers each command it takes with its input and how many it has taken
+// an engine that answers each command it takes with its input and how many it has taken; with a `gate` (an Int32Array's
+// buffer), each answer held until the gate is opened that many times
 const ENGINE = `
   const { workerData } = require('node:worker_threads');
   import(workerData.url).then(({ mailbox }) => {
     const box = mailbox(workerData.sab);
+    const gate = workerData.gate && new Int32Array(workerData.gate);
     let cmd = box.handOver({ vt: 0, out: [] });
-    for (let taken = 1; ; taken++) cmd = box.handOver({ vt: box.target(), out: [{ input: cmd.inputs[0], taken }] });
+    for (let taken = 1; ; taken++) {
+      for (let open; gate && (open = Atomics.load(gate, 0)) < taken;) Atomics.wait(gate, 0, open);
+      cmd = box.handOver({ vt: box.target(), out: [{ input: cmd.inputs[0], taken }] });
+    }
   });`;
 
 for (const late of [false, true]) test(`#9525 the link's commands, ${late ? 'each wake-up coming again after the answer' : 'as they come'}: each taken once, its own answer read`, async () => {
@@ -41,14 +46,17 @@ for (const late of [false, true]) test(`#9525 the link's commands, ${late ? 'eac
 });
 
 test('#9525 the link\'s answers, each coming as the scheduler looks for it: read at once, no wait left to its limit', async () => {
-  const sab = esp32Buffer(), { load, wait } = Atomics;
-  const w = new Worker(ENGINE, { eval: true, workerData: { sab, url: new URL('../core/esp32-link.js', import.meta.url).href } });
+  const sab = esp32Buffer(), gate = new Int32Array(new SharedArrayBuffer(4)), { load, wait } = Atomics;
+  const w = new Worker(ENGINE, { eval: true, workerData: { sab, gate: gate.buffer, url: new URL('../core/esp32-link.js', import.meta.url).href } });
   const pause = (ms) => wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms), waits = [];
   let between = 0;
-  // the scheduler's look finds no answer yet; before it does anything else, the answer comes and its wake-up goes by
+  // the scheduler's look finds no answer yet (held until it looked, however fast the Worker is); before it does anything
+  // else, the answer comes and its wake-up goes by
   Atomics.load = (a, i) => {
     const seen = load(a, i);
     if (a.buffer !== sab || i !== 1 || seen === load(a, 0)) return seen;
+    Atomics.add(gate, 0, 1);
+    Atomics.notify(gate, 0);
     const end = Date.now() + 10_000;
     while (load(a, 1) !== load(a, 0) && Date.now() < end) pause(1);
     pause(50);
