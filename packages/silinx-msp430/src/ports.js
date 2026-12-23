@@ -32,7 +32,7 @@ const FR2433_PORTS = [
 ];
 // the pins' functions by their selection (the G2553's PxSEL2:PxSEL, the FR2433's PxSEL1:PxSEL0): out, a peripheral's
 // output when PxDIR is 1; in, its input when PxDIR is 0; io, the USCI's own direction
-const G2553_FUNCTIONS = {
+export const G2553_FUNCTIONS = {
   'P1.0': { 1: { out: 'ACLK', in: 'TA0CLK' } },
   'P1.1': { 1: { out: 'TA0.0', in: 'TA0.CCI0A' }, 3: { io: 'UCA0RXD' } },
   'P1.2': { 1: { out: 'TA0.1', in: 'TA0.CCI1A' }, 3: { io: 'UCA0TXD' } },
@@ -48,7 +48,7 @@ const G2553_FUNCTIONS = {
   'P2.4': { 1: { out: 'TA1.2', in: 'TA1.CCI2A' } },
   'P2.5': { 1: { out: 'TA1.2', in: 'TA1.CCI2B' } },
 };
-const FR2433_FUNCTIONS = {
+export const FR2433_FUNCTIONS = {
   'P1.0': { 1: { io: 'UCB0STE' }, 2: { in: 'TA0CLK' } },
   'P1.1': { 1: { io: 'UCB0CLK' }, 2: { out: 'TA0.1', in: 'TA0.CCI1A' } },
   'P1.2': { 1: { io: 'UCB0SIMO/UCB0SDA' }, 2: { out: 'TA0.2', in: 'TA0.CCI2A' } },

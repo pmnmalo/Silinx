@@ -17,10 +17,10 @@ import { createCcps } from './ccp.js';
 import { createIcOc } from './icoc.js';
 
 // MCCPx's OCMxA-F pins, the modules' ICMx pins (table 5)
-const OCM_PINS = [['RG6', 'RG7', 'RG15', 'RC1', 'RA6', 'RA7'], ['RG8', 'RG9', 'RC2', 'RC3', 'RG12', 'RG13'], ['RB5', 'RB4', 'RC4', 'RA0', 'RD12', 'RD13']];
+export const OCM_PINS = [['RG6', 'RG7', 'RG15', 'RC1', 'RA6', 'RA7'], ['RG8', 'RG9', 'RC2', 'RC3', 'RG12', 'RG13'], ['RB5', 'RB4', 'RC4', 'RA0', 'RD12', 'RD13']];
 const ICM_PINS = ['RG6', 'RG8', 'RB5', 'RD1', 'RD8', 'RD0', 'RD3'];
 // OC4-6's and IC4-6's fixed pins
-const OC_PINS = ['RD6', 'RD7', 'RF0'], IC_PINS = ['RE5', 'RE6', 'RE7'];
+export const OC_PINS = ['RD6', 'RD7', 'RF0'], IC_PINS = ['RE5', 'RE6', 'RE7'];
 
 /** The device: { mcu, cpu, osc, wdt, ports, timers, uarts (UART1-6), pps, adc, pmp, spis (SPI1-3), i2cs (I2C1-3), ccps (MCCP1-3, SCCP4-7), ocs (OC1-6), ics (IC1-6) }. opts: Pic24Mcu's (program, config, primaryHz, log); fcy: the instruction
  *  clock forced (the oscillator's ignored). */

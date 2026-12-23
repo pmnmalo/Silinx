@@ -85,8 +85,8 @@ const BOARD_ROWS = [
   { id: 'picdem2plus', name: 'PICDEM 2 Plus', arch: 'pic16', mcu: 'PIC16F877A', clockHz: 4e6, vio: 5, pins: pic16Pins(), firmwares: ['hex'], programmer: 'ipe',
     uarts: { UART: { tx: 'RC6', rx: 'RC7' } }, spis: {}, i2cs: { I2C: { scl: 'RC3', sda: 'RC4' } } },
   // (Microchip's PICDEM 4 of 2003, #10068: a PIC16F628A in its socket of 18 pins, 5 V, its RC oscillator's 2 MHz; its UART
-  // the USART's pins, not its RS-232 connector's; no SPI nor I²C bus: the device has none)
-  { id: 'picdem4', name: 'PICDEM 4', arch: 'pic16', mcu: 'PIC16F628A', clockHz: 2e6, vio: 5, pins: ['RA', 'RB'].flatMap((p) => Array.from({ length: 8 }, (_, k) => `${p}${k}`)), firmwares: ['hex'], programmer: 'ipe',
+  // the USART's pins, not its RS-232 connector's; no SPI nor I²C bus: the device has none; its RA5 an input only)
+  { id: 'picdem4', name: 'PICDEM 4', arch: 'pic16', mcu: 'PIC16F628A', clockHz: 2e6, vio: 5, pins: ['RA', 'RB'].flatMap((p) => Array.from({ length: 8 }, (_, k) => `${p}${k}`)), inputOnly: ['RA5'], firmwares: ['hex'], programmer: 'ipe',
     uarts: { UART: { tx: 'RB2', rx: 'RB1' } }, spis: {}, i2cs: {} },
   // (a Raspberry Pi Pico, #5494: its RP2040 under MicroPython's own firmware, its program a .py; its pins GP0..GP22, the LED's
   // GP25, GP26..GP28; MicroPython's UART(0) and UART(1), SPI(0) and SPI(1), I2C(0) and I2C(1) on their default pins, #9095;

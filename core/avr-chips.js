@@ -22,7 +22,7 @@ const CATERINA_CYCLES = 1744;
 // ---- the ATmega2560's peripherals (its data sheet, DS40002211A, and avr-libc's iomxx0_1.h)
 // a 16-bit timer: its registers from TCCRnA on, its vectors from its capture's on, its pins
 const timer16 = (n, base, vector, [A, B, C], clk, icp) => ({
-  config: 'timer1Config', icp, pins: { A, B, C, clk },
+  n, config: 'timer1Config', icp, pins: { A, B, C, clk },
   at: { TCCRA: base, TCCRB: base + 1, TCCRC: base + 2, TCNT: base + 4, ICR: base + 6, OCRA: base + 8, OCRB: base + 10, OCRC: base + 12, TIMSK: 0x6e + n, TIFR: 0x35 + n,
     captureInterrupt: vector, compAInterrupt: vector + 2, compBInterrupt: vector + 4, compCInterrupt: vector + 6, ovfInterrupt: vector + 8, OCFC: 0x08, OCIEC: 0x08 },
 });
@@ -68,7 +68,7 @@ function mega32u4Mux() {
  *   retBytes             a return address's bytes on the stack (2: a 16-bit program counter's);
  *   ports                its ports' letters; portAt: a port's interrupts when they are not the ATmega328P's (avr8js's
  *                        `pinChange` and `externalInterrupts`, one per bit);
- *   timers               { config, icp }: avr8js's configuration, its input capture's pin; asyncTimer: the one that may
+ *   timers               { config, icp, n }: avr8js's configuration, its input capture's pin, its number (its config's when none); asyncTimer: the one that may
  *                        have a crystal of its own and runs in power-save (its index; none: null);
  *   usarts               { config, rxd, txd }, as its board's Serial, Serial1…;
  *   spi, twi, adc        { config } and their pins; adc's `pins`: channel 0's, 1's…;

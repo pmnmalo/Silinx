@@ -1,0 +1,153 @@
+// Silinx - what each pin of a processor board can do (#5496): its GPIO, ADC and PWM, and the UARTs', SPIs' and I²Cs'
+// signals it can take, beside its level and its connector (core/board-description.js). Read from the tables the bench's
+// engines run by, each from its chip's documents (CHIPS), not told again here; what a chip's document gives a pin and
+// the bench's run does not do is there with `run` false, so that nothing promises it. Loaded where it is read, not with
+// the page: it brings the engines' tables. Isomorphic module.
+//
+//   boardFunctions('arduino-uno').pins.get('D9')
+//     [{ kind: 'gpio', name: null, role: 'io', run: true }, { kind: 'pwm', name: 'OC1A', role: 'out', run: true }]
+//
+// kind: 'gpio', 'adc', 'pwm', 'uart', 'spi', 'i2c'; name: the module's (USART2) or its output's (OC1A, TIM3_CH1), null: any
+// of the chip's, its program choosing the pin (an ESP32's matrix, a PIC24's PPS); role: a GPIO's and a chosen pin's 'io', or
+// 'in' (an input only); 'in' an ADC's, 'out' a PWM's; a UART's tx, rx, cts, rts; an SPI's sck, mosi, miso, ss (as its
+// master); an I²C's scl, sda.
+import { mcuBoard } from './boards-mcu.js';
+import { adcPins } from './bench-analog.js';
+import { spiPinOf, i2cPinOf } from './bench-sim-rp2040-buses.js';
+import { AVR_BOARDS, AVR_CHIPS } from './avr-chips.js';
+import { stm32Map } from '../packages/silinx-cortexm/src/stm32-maps.js';
+import { uartSignal } from '../packages/silinx-cortexm/src/rp2350-io.js';
+import { pwmSignal } from '../packages/silinx-cortexm/src/rp2350-pwm.js';
+import { spiSignal } from '../packages/silinx-cortexm/src/rp2350-spi.js';
+import { i2cSignal } from '../packages/silinx-cortexm/src/rp2350-i2c.js';
+import { G2553_FUNCTIONS, FR2433_FUNCTIONS } from '../packages/silinx-msp430/src/ports.js';
+import { RP_PINS } from '../packages/silinx-pic24/src/pps.js';
+import { AN_PINS } from '../packages/silinx-pic24/src/adc.js';
+import { PIC16F877A, PIC16F628A } from '../packages/silinx-pic24/src/pic16/device.js';
+
+const fn = (kind, name, role, run = true) => ({ kind, name, role, run });
+// (a pin its program gives any of the chip's buses, and, an output, a PWM)
+const chosen = (role) => ['uart', 'spi', 'i2c'].map((k) => fn(k, null, role));
+
+// the board's own buses, as its row has them (their SS the program's pin, none of the chip's: not here)
+function rowBuses(b, pin) {
+  const out = [];
+  for (const [kind, buses] of [['uart', b.uarts], ['spi', b.spis], ['i2c', b.i2cs]]) for (const [name, pins] of Object.entries(buses)) {
+    for (const [role, p] of Object.entries(pins)) if (p === pin && role !== 'ss') out.push(fn(kind, name, role));
+  }
+  return out;
+}
+
+// an Arduino's PWM pins: its chip's timers' compare outputs (core/avr-chips.js, which has the ATmega328P's as avr8js's: here
+// as its data sheet has them), each on the board's pin its port pin is; an ATmega32U4's timer 4 its complements too (/OC4A).
+// (The flow control of the ATmega32U4's USART1, its UCSR1D's CTSEN and RTSEN: its pins in no table here, so not said)
+const M328P_OC = { 0: { A: 'PD6', B: 'PD5' }, 1: { A: 'PB1', B: 'PB2' }, 2: { A: 'PB3', B: 'PD3' } };
+function avrOutputs(name) {
+  const chip = AVR_CHIPS[name], out = [];
+  for (const t of chip.timers) {
+    const n = t.n ?? Number(/\d/.exec(t.config)[0]), pins = t.pins ?? (name === 'atmega328p' ? M328P_OC[n] : {});
+    for (const x of 'ABC') if (pins[x]) out.push([`OC${n}${x}`, pins[x]]);
+  }
+  for (const [x, pair] of Object.entries(chip.timer4?.pins ?? {})) pair.forEach((p, k) => out.push([`${k ? '/' : ''}OC4${x}`, p]));
+  return out;
+}
+const avr = (name) => {
+  const outputs = avrOutputs(name);
+  return (b, pin) => [...outputs.filter(([, p]) => p === AVR_BOARDS[b.id].pins[pin]).map(([oc]) => fn('pwm', oc, 'out')), ...rowBuses(b, pin)];
+};
+
+// a PIC24's: RP0-31 any PPS function, RPI32-43 inputs only; I2C1-3, OC4-6, MCCP1-3's outputs and UART5-6 on pins of their own
+const PIC24_MCCP = [['RG6', 'RG7', 'RG15', 'RC1', 'RA6', 'RA7'], ['RG8', 'RG9', 'RC2', 'RC3', 'RG12', 'RG13'], ['RB5', 'RB4', 'RC4', 'RA0', 'RD12', 'RD13']];
+const PIC24_OWN = { RD6: [fn('pwm', 'OC4', 'out'), fn('uart', 'UART5', 'rx')], RD7: [fn('pwm', 'OC5', 'out')], RF0: [fn('pwm', 'OC6', 'out')],
+  RD1: [fn('uart', 'UART5', 'tx')], RB7: [fn('uart', 'UART6', 'tx')], RB12: [fn('uart', 'UART6', 'rx')],
+  RA14: [fn('i2c', 'I2C1', 'scl')], RA15: [fn('i2c', 'I2C1', 'sda')], RA2: [fn('i2c', 'I2C2', 'scl')], RA3: [fn('i2c', 'I2C2', 'sda')],
+  RE6: [fn('i2c', 'I2C3', 'scl')], RE7: [fn('i2c', 'I2C3', 'sda')] };
+function pic24(b, pin) {
+  const rp = RP_PINS.indexOf(pin), role = rp < 32 ? 'io' : 'in';
+  return [...(rp < 0 ? [] : [...(rp < 32 ? [fn('pwm', null, 'out')] : []), fn('uart', null, role), fn('spi', null, role)]), 
+    ...PIC24_MCCP.flatMap((pins, k) => (pins.includes(pin) ? [fn('pwm', `OCM${k + 1}${'ABCDEF'[pins.indexOf(pin)]}`, 'out')] : [])), ...(PIC24_OWN[pin] ?? [])];
+}
+
+// a PIC16's: every function on a pin of its own, its engine's by its data sheet (the PIC16F877A's DS39582C, table 1-3; the
+// PIC16F628A's DS40044G, table 3-2): its CCP modules' PWM outputs, its USART and its MSSP, an I²C bus or an SPI one, which its
+// run leaves out (the USART's synchronous mode, the Parallel Slave Port and the comparators: no kind here)
+const F877A_SPI = { RC3: [fn('spi', 'SPI', 'sck', false)], RC4: [fn('spi', 'SPI', 'miso', false)], RC5: [fn('spi', 'SPI', 'mosi', false)], RA5: [fn('spi', 'SPI', 'ss', false)] };
+const pic16 = (chip, own = {}) => (b, pin) => [...chip.ccps.filter((c) => c.pin === pin).map((c) => fn('pwm', `CCP${c.n}`, 'out')), ...(own[pin] ?? []), ...rowBuses(b, pin)];
+
+// a Pico's: its GPIO n's function table; the UARTs' flow control not run, nor the RP2040's CSn (the program's pin)
+const RP_SPI = { RX: 'miso', CSn: 'ss', SCK: 'sck', TX: 'mosi' };
+function rp2(pin, spi, i2c) {
+  const n = Number(pin.slice(2)), u = uartSignal(n, 2), p = pwmSignal(n), flow = u.signal === 'CTS' || u.signal === 'RTS';
+  return [fn('pwm', `PWM${p.slice}${p.channel}`, 'out'), fn('uart', `UART${u.uart}`, u.signal.toLowerCase(), !flow), spi(n), i2c(n)];
+}
+const rp2040 = (b, pin) => rp2(pin, (n) => { const s = spiPinOf(n); return fn('spi', `SPI${s.k}`, s.role === 'csn' ? 'ss' : s.role, s.role !== 'csn'); },
+  (n) => { const s = i2cPinOf(n); return fn('i2c', `I2C${s.k}`, s.role); });
+const rp2350 = (b, pin) => rp2(pin, (n) => { const s = spiSignal(n); return fn('spi', `SPI${s.spi}`, RP_SPI[s.signal]); },
+  (n) => { const s = i2cSignal(n); return fn('i2c', `I2C${s.i2c}`, s.signal.toLowerCase()); });
+
+// an ESP32's and a micro:bit's: any pin, by its program; an input only pin the inputs' alone
+const matrix = (b, pin) => (b.inputOnly?.includes(pin) ? chosen('in').filter((f) => f.kind !== 'i2c') : [fn('pwm', null, 'out'), ...chosen('io')]);
+
+// an STM32's: its peripherals' signals on the pin, the F1's by the remaps its engine has too (I2C1's, SPI1's, USART1's)
+const STM32_ROLE = { NSS: 'ss' };
+const stm32 = (map) => (b, pin) => {
+  const at = [];
+  const all = (pins) => { for (const [per, signals] of Object.entries(pins)) for (const [s, ps] of Object.entries(signals)) if (ps.includes(pin)) at.push([per, s]); };
+  if (map.af) at.push(...Object.values(map.af[pin] ?? {}));
+  else { all(map.pins); all(Object.fromEntries(Object.entries(map.remaps).map(([per, [, pins]]) => [per, pins]))); }
+  return at.map(([per, s]) => (/^TIM/.test(per) ? fn('pwm', `${per}_${s}`, 'out')
+    : fn(/^USART/.test(per) ? 'uart' : per.slice(0, 3).toLowerCase(), per, STM32_ROLE[s] ?? s.toLowerCase())));
+};
+
+// an MSP430's: its ports' selections (a timer's TAx.1 and TAx.2; TAx.0 its period's, no PWM); the A modules' TXD and RXD
+// their SPI's SIMO and SOMI too; the 4-pin SPI's STE not run. The G2553's P2.6 its TA0.1 with P2SEL alone (SLAS735J table 21)
+const MSP_SIGNAL = { TXD: [['uart', 'tx'], ['spi', 'mosi']], RXD: [['uart', 'rx'], ['spi', 'miso']], CLK: [['spi', 'sck']], STE: [['spi', 'ss']],
+  SIMO: [['spi', 'mosi']], SOMI: [['spi', 'miso']], SCL: [['i2c', 'scl']], SDA: [['i2c', 'sda']] };
+const msp430 = (table) => (b, pin) => {
+  if (table === G2553_FUNCTIONS && pin === 'P2_6') return [fn('pwm', 'TA0.1', 'out')];
+  const at = Object.values(table[pin.replace('_', '.')] ?? {});
+  return at.flatMap((s) => [...(/^TA\d\.[12]$/.test(s.out ?? '') ? [fn('pwm', s.out, 'out')] : []),
+    ...(s.io?.split('/') ?? []).flatMap((io) => { const [, per, sig] = /^(UC[AB]\d)(.+)$/.exec(io); return MSP_SIGNAL[sig].map(([k, role]) => fn(k, per, role, sig !== 'STE')); })]);
+};
+
+// an STM32's modules its run leaves out: their registers read 0
+const stm32Left = (map) => map.other.map((o) => o.name).filter((n) => /^(SPI|I2C|ADC)\d/.test(n));
+
+// each chip's, by its name in its board's row (`mcu`), never another's of its family: `source`, its documents and the module
+// that has them; its pins' functions (`of`); its ADC's channels' pins (`an`, a PIC24's AN0-23, a PIC16F877A's AN0-7); whether an input only pin is
+// its ADC's alone (`adcOnly`, a Nano's A6 and A7); whether it has no ADC (`noAdc`: a PIC16F628A's analog pins are its comparators'); the chip's modules the bench's run leaves out (`notRun`), whose pins no
+// table here has
+const F1 = stm32Map('f1'), F4 = stm32Map('f4');
+const ESP32 = (chip) => ({ source: `MicroPython's esp32 port, its machine module's checks for the ${chip}: core/esp32-chips.js`, of: matrix });
+const AVR = (name, sheet) => ({ source: `${AVR_CHIPS[name].name} data sheet${sheet}, alternate port functions: core/avr-chips.js; the buses: core/boards-mcu.js`, of: avr(name), adcOnly: true });
+const CHIPS = {
+  ATmega328P: AVR('atmega328p', ''), ATmega2560: AVR('atmega2560', ' (DS40002211A)'), ATmega32U4: AVR('atmega32u4', ' (Atmel-7766J)'),
+  PIC24FJ1024GB610: { source: 'PIC24FJ1024GB610 data sheet (DS30010074: the peripheral pin select, the A/D converter, OC4-6\'s, MCCP1-3\'s, UART5-6\'s and I2C1-3\'s own pins): silinx-pic24', of: pic24, an: AN_PINS },
+  PIC16F877A: { source: 'PIC16F877A data sheet (DS39582C), table 1-3: core/board-functions.js; its A/D converter\'s pins and its CCPs\': silinx-pic24\'s pic16/device.js', of: pic16(PIC16F877A, F877A_SPI), an: PIC16F877A.analogPins },
+  PIC16F628A: { source: 'PIC16F628A data sheet (DS40044G), table 3-2: silinx-pic24\'s pic16/device.js', of: pic16(PIC16F628A), noAdc: true },
+  RP2040: { source: 'RP2040 datasheet, GPIO functions: core/bench-sim-rp2040-buses.js', of: rp2040 },
+  RP2350: { source: 'RP2350 datasheet, GPIO functions: silinx-cortexm\'s rp2350-io.js, rp2350-pwm.js', of: rp2350 },
+  'ESP32-WROOM-32': ESP32('ESP32'), 'ESP32-C3-MINI-1': ESP32('ESP32-C3'), 'ESP32-S3-WROOM-1': ESP32('ESP32-S3'),
+  nRF52833: { source: 'MicroPython\'s micro:bit port, for the nRF52833: core/microbit-python.js, core/microbit-python-io.js', of: matrix },
+  STM32F103C8: { source: 'STM32F103C8 data sheet, alternate functions, and RM0008: silinx-cortexm\'s stm32-maps.js', of: stm32(F1), notRun: stm32Left(F1) },
+  STM32F401RE: { source: 'STM32F401RE data sheet, alternate functions, and RM0368: silinx-cortexm\'s stm32-maps.js', of: stm32(F4), notRun: stm32Left(F4) },
+  MSP430G2553: { source: 'MSP430G2553 data sheet (SLAS735J), pin functions: silinx-msp430\'s ports.js', of: msp430(G2553_FUNCTIONS) },
+  MSP430FR2433: { source: 'MSP430FR2433 data sheet (SLASE59F), pin functions: silinx-msp430\'s ports.js', of: msp430(FR2433_FUNCTIONS) },
+};
+
+/**
+ * What a processor board's pins can do, or null (no such board; an FPGA's: its pins are its design's; a chip with no
+ * table here: unknown, never another chip's): { source, pins: Map (pin -> its functions: above), notRun (the chip's
+ * modules the run leaves out, by name: their pins not said) }. `b`: its row, the table's.
+ */
+export function boardFunctions(id, b = mcuBoard(id)) {
+  if (!b || !Object.hasOwn(CHIPS, b.mcu)) return null;
+  const { source, of, an = [], adcOnly = false, noAdc = false, notRun = [] } = CHIPS[b.mcu], adc = new Set(noAdc ? [] : adcPins({ board: id }));
+  const functions = (pin) => {
+    const input = !!b.inputOnly?.includes(pin), channel = an.indexOf(pin);
+    return [...(input && adcOnly ? [] : [fn('gpio', null, input ? 'in' : 'io')]),
+      // (a PIC24's AN16-23: the bench carries no voltage to them, core/bench-sim-pic24.js)
+      ...(adc.has(pin) || channel >= 0 ? [fn('adc', channel >= 0 ? `AN${channel}` : null, 'in', adc.has(pin))] : []), ...of(b, pin)];
+  };
+  return { source, pins: new Map(b.pins.map((p) => [p, functions(p)])), notRun: [...notRun] };
+}
