@@ -53,7 +53,7 @@
     "@codemirror/view": "^6.44.3",
     "@lezer/highlight": "^1.2.5",
     "@micropython/micropython-webassembly-pyscript": "^1.29.0-6",
-    "@silinx/nextpnr-himbaechel-spartan3e": "1.5.2",
+    "@silinx/nextpnr-himbaechel-spartan3e": "1.6.0",
     "@silinx/nextpnr-himbaechel-spartan6": "0.7.2",
     "@silinx/nextpnr-himbaechel-xc7": "0.8.0",
     "@trystero-p2p/torrent": "^0.27.0",
