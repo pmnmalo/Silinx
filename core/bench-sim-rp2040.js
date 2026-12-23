@@ -105,6 +105,8 @@ export function loadUf2(uf2, flash) {
 const gpOf = name => { const m = /^GP(\d+)$/.exec(String(name).toUpperCase()); return m ? Number(m[1]) : null; };
 const UART_FUNC = 2;
 const BANNER_END = 'Type "help()" for more information.\r\n';
+// (what MicroPython says as it is soft-reset: Ctrl-D at its REPL, machine.soft_reset() typed there)
+const REBOOT = 'MPY: soft reboot\r\n';
 
 // (its console's REPL, the program typed into its raw REPL, its debugger's and its network's records: the Pico 2's
 // emulated node's too, #7038, core/bench-sim-rp2350-emu.js, which borrows these methods)
@@ -161,6 +163,8 @@ export class Rp2040Node {
     this.weak = new Map();   // (each pin's: whether it was only pulled, at its last change)
     // its USB serial port: MicroPython's REPL (`repl`: what it said and what was typed, as a terminal's)
     this.received = [];
+    this.base = 0;      // (where its console of now begins in `received`: after a soft reset, what was said before kept, #9829)
+    this.held = [];     // (typed while it restarts: its program's, once typed again)
     this.typing = [];   // (the bytes to type, waiting for the USB FIFO)
     this.stage = 'boot';   // boot → setup (its network's modules, #5500) → run (the program typed into its raw REPL) → banner → repl
     this.said = '';
@@ -345,7 +349,7 @@ export class Rp2040Node {
   setPin(name, value) {
     // (a message from its network link: typed to the program as a frame, #5500)
     if (name === 'net_rx' && this.network) {
-      if (value && typeof value === 'object' && value !== this.netIn) this.type(frameText(value));
+      if (value && typeof value === 'object' && value !== this.netIn && !this.restarting()) this.type(frameText(value));
       this.netIn = value;
       return;
     }
@@ -396,11 +400,14 @@ export class Rp2040Node {
       if (this.dbg && (this.record || byte === RECORD)) { this.recordByte(byte); continue; }
       // (a network frame: off the console, onto its link)
       if (this.network && (this.frame || byte === FRAME_START)) { this.frameByte(byte, t); continue; }
-      this.received.push({ t, byte });
+      if (!this.restarting()) this.received.push({ t, byte });
     }
+    if (this.stage === 'repl') this.softReset();
+    // (soft-reset: its friendly REPL again, no main.py in its flash: its raw one asked)
+    if (this.restarting() && this.stage === 'boot' && this.said.includes(BANNER_END)) { this.said = ''; this.type('\x01'); return; }
     if (this.stage === 'boot' && this.said.includes('raw REPL; CTRL-B to exit\r\n>')) {
       this.said = '';
-      this.received.length = 0;   // (the console from the program on: the banner and the raw REPL's prompt not shown)
+      this.received.length = this.base;   // (the console from the program on: the banner and the raw REPL's prompt not shown)
       // (its network's modules and its files written first, in an exec of their own, #5500, #6098)
       if (this.setup) { this.stage = 'setup'; this.type(`${this.setup}\x04`); return; }
       this.startProgram();
@@ -411,7 +418,7 @@ export class Rp2040Node {
       if (!m) return;
       if (m[2].trim()) this.log.push({ kind: 'error', time: t, text: `${this.setupWhat} not written: ${m[2].trim().split(/\r?\n/).filter(Boolean).join(' | ')}` });
       this.said = '';
-      this.received.length = 0;
+      this.received.length = this.base;
       this.startProgram();
       return;
     }
@@ -423,9 +430,24 @@ export class Rp2040Node {
       this.said = '';
       const err = m[2].trim();
       if (err) this.log.push({ kind: 'error', time: t, text: `its program: ${err.split(/\r?\n/).filter(Boolean).join(' | ')}` });
-      this.received.splice(0, this.received.length, ...[...m[1].replace(/[\x1e\x1f][^\n]*\n/g, '')].map(c => ({ t, byte: c.charCodeAt(0) })), ...[...(err ? `${err}\r\n` : '')].map(c => ({ t, byte: c.charCodeAt(0) })));
+      this.received.splice(this.base, this.received.length, ...[...m[1].replace(/[\x1e\x1f][^\n]*\n/g, '')].map(c => ({ t, byte: c.charCodeAt(0) })), ...[...(err ? `${err}\r\n` : '')].map(c => ({ t, byte: c.charCodeAt(0) })));
       this.type('\x02');   // (its friendly REPL, >>>, for what is typed)
     }
+  }
+
+  /** Whether it was soft-reset and its program does not run again yet (#9829). */
+  restarting() { return this.base > 0 && (this.stage === 'boot' || this.stage === 'setup'); }
+
+  // a soft reset said at its REPL (#9829): a board runs its main.py again. Its simulated flash has none (its firmware's
+  // _boot.py cannot mount it, which is not shown): its files are written and its program typed again, as at its start
+  softReset() {
+    const k = this.said.indexOf(REBOOT);
+    if (k < 0) { this.said = this.said.slice(-REBOOT.length); return; }
+    this.said = this.said.slice(k + REBOOT.length);
+    this.received.length -= this.said.length;
+    this.base = this.received.length;
+    this.stage = 'boot';
+    if (this.dbg) this.dbg.addr = null;   // (its flag gone with its RAM: its setup says the new one's address)
   }
 
   // a byte of its debugger's record (\x1f, its text, LF): to its debugger once whole
@@ -467,6 +489,7 @@ export class Rp2040Node {
     this.stage = 'run';
     this.skip = 2;
     this.type(`${this.program}\x04`);
+    if (this.held.length) this.send(this.held.splice(0));
   }
 
   // a byte of a network frame (RS, its JSON, LF): the message on net_tx at its time, once whole
@@ -515,7 +538,11 @@ export class Rp2040Node {
   }
 
   /** Bytes typed to the REPL (the console's line). */
-  send(bytes) { for (const b of bytes) this.typing.push(b === 10 ? 13 : b); this.pump(); }
+  send(bytes) {
+    if (this.restarting()) { this.held.push(...bytes); return; }
+    for (const b of bytes) this.typing.push(b === 10 ? 13 : b);
+    this.pump();
+  }
 
   at(t, fn) {
     let i = this.queue.length;
