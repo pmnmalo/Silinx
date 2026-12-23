@@ -94,7 +94,7 @@ function streamWords(checked, fn, use, rn, flat) {
 
 // (what its processes take together, and their loops, #2249, #9882)
 function inside(gens) {
-  const logic = withInner({ luts: 0, blocks: 0 }, gens);
+  const logic = withInner({ luts: 0, blocks: 0, regs: 0 }, gens);
   return { logic, made: logic.blocks, banked: loopsOf(gens, 'banked'), nested: loopsOf(gens, 'nested') };
 }
 

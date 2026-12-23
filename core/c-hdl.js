@@ -30,7 +30,7 @@ import { latencyPragma, markFabric, mulLimit } from './c-op-pragmas.js';
 import { isUnit, shareUnits, unitSource } from './c-float-units.js';
 import { bindable } from './c-bind.js';
 import { mulBlocks } from './c-mul-blocks.js';
-import { fewer, graphLuts, logicOf, loopsOf, notUnrolled, overLuts, withInner } from './c-area.js';
+import { fewer, graphLuts, logicOf, loopsOf, notUnrolled, overLuts, regBits, withInner } from './c-area.js';
 import { hierarchy, inlineMode, latencyOf, moduleRegistry, sharedGlobals } from './c-submodule.js';
 import { fftTop } from './hls-fft-hdl.js';
 import { DEEP_MESSAGE, isStackOverflow } from './c-limits.js';
@@ -60,15 +60,15 @@ function toHdl(source, opts) {
   const given = source;
   // (a function and its sub-modules, or a region's processes, each within the device but not together: made as without the
   // inner loops unrolled over a partitioned array's memories, #2249, as core/c-schedule.js does for one)
-  const piped = (g) => [g, ...(g.modules || [])].some((x) => x.report?.loops?.some((l) => l.ii != null));
+  const piped = (g) => [g, ...(g.modules || [])].some((x) => x.report?.loops?.some((l) => l.pipeline));
   const fitted = (gen) => {
     if (flat || opts.banks === false || opts.nests === false) return gen;
     const { mults = null, luts = null } = opts, fn = checked.funcs.get(checked.top);
     const less = (p, said) => ({ plain: { ...p, diagnostics: [...p.diagnostics, ...said].sort((a, b) => a.line - b.line || a.col - b.col) } });
     if (mults !== null && gen.made > mults) {
       const b = fewer(gen, mults, (o) => toHdl(given, { ...opts, ...o })), g = b.how ? toHdl(given, { ...opts, ...b.how }) : gen;
-      // (still over: a loop pipelined by its pragma, its II kept)
-      const over = g.made > mults ? [{ file, line: fn.loc.line, col: fn.loc.col, message: `'${checked.top}' takes ${g.made} multiplier blocks, the device has ${mults}${piped(g) ? ": a pipelined loop's multiplications each have their own (#pragma HLS PIPELINE off in it shares them)" : ''}`, severity: 'warning' }] : [];
+      // (still over: a loop pipelined by its pragma, its II kept; or multiplications by few bits, which Yosys gives a block each)
+      const over = g.made > mults ? [{ file, line: fn.loc.line, col: fn.loc.col, message: `'${checked.top}' takes ${g.made} multiplier blocks in the Silinx toolchain, the device has ${mults}${piped(g) ? ": a pipelined loop's multiplications each have their own (#pragma HLS PIPELINE off in it shares them)" : ''}`, severity: 'warning' }] : [];
       if (b.how) return less(g, [...b.said, ...over]);
       gen.diagnostics.push(...over);
       gen.diagnostics.sort((x, y) => x.line - y.line || x.col - y.col);
@@ -269,7 +269,7 @@ function fromChecked(source, checked, { file = 'input.c', lang = 'vhdl', headers
   const src = file.split('/').pop();
   // (estimated before its operations are narrowed, as core/c-schedule.js does: on the high side, #2249)
   const inLuts = mults === null && luts !== null;
-  const logic = withInner(df.seq ? { luts: logicOf(df, inLuts), blocks: df.made ?? mulBlocks(df) } : { luts: graphLuts(df.graph, df.graph.nodes, inLuts), blocks: mulBlocks(df) }, (df.instances || []).map((i) => i.gen));
+  const logic = withInner(df.seq ? { luts: logicOf(df, inLuts), regs: regBits(df), blocks: df.made ?? mulBlocks(df) } : { luts: graphLuts(df.graph, df.graph.nodes, inLuts), blocks: mulBlocks(df) }, (df.instances || []).map((i) => i.gen));
   if (df.seq) freeMachine(df);
   // (each operation only as wide as its users read it, #2290)
   df.graph.narrow(df.seq ? seqRoots(df) : [...df.outputs.values()]);

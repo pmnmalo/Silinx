@@ -56,12 +56,21 @@ test('#9882 a product of shorts: 4 blocks, not the 16 of its operations\' own wi
 test('#9882 a loop pipelined by its pragma: its II kept, a warning with the count', () => {
   const src = PRODUCT('int', { cols: '#pragma HLS PIPELINE\n' }), g = made(src, { mults: 4 });
   assert.equal(g.hdl, made(src).hdl);
-  assert.deepEqual(said(g), ["1 warning: 'top' takes 12 multiplier blocks, the device has 4: a pipelined loop's multiplications each have their own (#pragma HLS PIPELINE off in it shares them)"]);
+  assert.deepEqual(said(g), ["1 warning: 'top' takes 12 multiplier blocks in the Silinx toolchain, the device has 4: a pipelined loop's multiplications each have their own (#pragma HLS PIPELINE off in it shares them)"]);
+});
+
+test('#9882 a loop over a stream of vectors: more registers with its inner loops pipelined, so made as it was, a warning', () => {
+  const src = `#include <hls_vector.h>\n#include <hls_stream.h>\ntypedef hls::vector<unsigned, 8> V;\nvoid top(hls::stream<V>& s, hls::stream<V>& q, int size) {\n  for (int i = 0; i < size; i++) {\n#pragma HLS LOOP_TRIPCOUNT max=8\n    V t = s.read();\n    q.write(t * 3);\n  }\n}\n`;
+  const o = { file: 'a.cpp' }, g = made(src, { ...o, mults: 4 }), roomy = made(src, { ...o, mults: 16 }), inner = made(src, { ...o, nests: false });
+  assert.deepEqual([g.made, inner.made, inner.logic.regs > g.logic.regs], [16, 2, true]);
+  assert.equal(g.hdl, roomy.hdl);
+  assert.deepEqual(said(roomy), []);
+  assert.deepEqual(said(g), ["4 warning: 'top' takes 16 multiplier blocks in the Silinx toolchain, the device has 4: a pipelined loop's multiplications each have their own (#pragma HLS PIPELINE off in it shares them)"]);
 });
 
 test('#9882 a function of no loop, over the device: the warning says the count alone', () => {
   const g = made('long long top(long long a, long long b) { return a * b; }', { mults: 4 });
-  assert.deepEqual(said(g), ["1 warning: 'top' takes 10 multiplier blocks, the device has 4"]);
+  assert.deepEqual(said(g), ["1 warning: 'top' takes 10 multiplier blocks in the Silinx toolchain, the device has 4"]);
 });
 
 test('#9882 two sub-modules, each within the device and together over it: their inner loops pipelined', () => {
