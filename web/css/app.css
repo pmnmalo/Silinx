@@ -182,6 +182,7 @@ body.resizing-v, body.resizing-v * { cursor: row-resize !important; user-select:
 .share-about > .share-about-ghost { visibility: hidden; }
 .collab-dlg .collab-rule { border: none; border-top: 1px solid #dfdfdf; margin: 10px 0; }   /* (Share Project… ▸ Live's parts, #4668: the dialog's dividers' line) */
 .dlg label { display: block; margin: 6px 0 2px; }
+.dlg label.sys-emu-model-row { display: flex; align-items: center; gap: 8px; }   /* (Try it Properties: a device's name, its model's list, #8118) */
 .dlg input[type=text], .dlg input[type=number], .dlg select, .dlg textarea { border: 1px solid #abadb3; padding: 2px 4px; background: #fff; height: 22px; }
 /* (a list, its rows: its size's, not a field's height, #3326) */
 .dlg select[multiple] { height: auto; }
