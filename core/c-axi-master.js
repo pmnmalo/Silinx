@@ -39,6 +39,7 @@ export const wordBytes = (w) => { let b = 1; while (b * 8 < w) b *= 2; return b;
 
 const pow2 = (n) => { let k = 1; while (k < n) k *= 2; return k; };
 const OUT = 4;   // (the writes' bursts whose response has not come, at most)
+const LONG = 448;   // (the beats sent and counted, at most, before their responses are all waited for)
 
 export function masterBus(r, b, w, clients, ceNet, { done = null, rlen = BURST, wlen = BURST } = {}) {
   const M = (n) => `m_axi_${b}_${n}`, reg = (n, wd) => r.reg(`m_${b}_${n}`, wd), g = r.g;
@@ -89,7 +90,11 @@ export function masterBus(r, b, w, clients, ceNet, { done = null, rlen = BURST, 
   });
   const merge = (old, x) => bor(band(old, bnot(x.bm)), band(x.dsh, x.bm));
   const W_ = xs.filter((y) => y.c.written), R_ = xs.filter((y) => y.c.read);
-  const rq = queue('r'), wq = queue('w');
+  // (a bus only read, or only written: nothing of the other's)
+  const some = (list) => (n, wd) => (list.length ? reg(n, wd) : r.const(0, wd)), rreg = some(R_), wreg = some(W_);
+  const next = (q, v) => { if (r.regs.has(q)) r.next(q, v); };
+  const NO = r.const(0, 1), idleQueue = { has: NO, last: NO, room: NO, wire: () => {} };
+  const rq = R_.length ? queue('r') : idleQueue, wq = W_.length ? queue('w') : idleQueue;
 
   // the read windows: rn beats from the beat rb on, rl more asked and not come
   for (const x of R_) {
@@ -113,11 +118,12 @@ export function masterBus(r, b, w, clients, ceNet, { done = null, rlen = BURST, 
   }
   const missing = any(R_.map((x) => x.miss));
 
-  // the write rings: wn beats from the beat wb on, each with its strobes, the first wc of them in a burst asked; the writes
-  // whose response has not come from the beat ub on
-  const bo = reg('bo', 3), none = r.is(bo, 0);
+  // the write rings: wn beats from the beat wb on, each with its strobes, the first wc of them in a burst asked; the
+  // uc beats before it sent, their response maybe not come: ub the first of them
+  const bo = wreg('bo', 3), none = r.is(bo, 0);
   for (const x of W_) {
-    x.wn = reg(`wn${x.k}`, CW); x.wc = reg(`wc${x.k}`, CW); x.wb = reg(`wb${x.k}`, AB); x.ub = reg(`ub${x.k}`, AB);
+    x.wn = reg(`wn${x.k}`, CW); x.wc = reg(`wc${x.k}`, CW); x.wb = reg(`wb${x.k}`, AB); x.uc = reg(`uc${x.k}`, CW);
+    x.ub = sub(x.wb, r.ext(x.uc, AB));
     x.wbuf = Array.from({ length: WS }, (_, j) => reg(`wbuf${x.k}_${j}`, w));
     x.wst = Array.from({ length: WS }, (_, j) => reg(`wst${x.k}_${j}`, BY));
     x.empty = r.is(x.wn, 0);
@@ -133,44 +139,43 @@ export function masterBus(r, b, w, clients, ceNet, { done = null, rlen = BURST, 
   }
 
   // a read's burst: chosen (a miss first), then asked the cycle after, unless a write of its beats waits or is on its way
-  const cv = reg('cv', 1), cmiss = reg('cmiss', 1), cwho = reg('cwho', cw), caddr = reg('caddr', AB);
-  const arv = reg('arv', 1), araddr = reg('araddr', AB), arlen = reg('arlen', 8);
+  const cv = rreg('cv', 1), cmiss = rreg('cmiss', 1), cwho = rreg('cwho', cw), caddr = rreg('araddr', AB);
+  const arv = rreg('arv', 1), arlen = rreg('arlen', 8);   // (its address the chosen one's, kept until the bus takes it)
   const aheads = R_.filter((x) => x.want2);
   const asks = any(R_.map((x) => x.ask)), ahead = r.and(any(aheads.map((x) => r.and(x.want2, x.idle))), r.not(missing), ...(done ? [r.not(done)] : []));
   const reach = add(caddr, r.const(RL, AB));
   const over = (x) => r.and(x.live, lt(caddr, x.tail), lt(x.ub, reach));
   const clash = any(W_.map((x) => r.or(over(x), r.and(x.want, r.not(lt(x.ba, caddr)), lt(x.ba, reach)))));
   const held = any(W_.map(over));
-  const canAsk = r.and(rq.room, r.or(r.not(arv), ARREADY));
-  const goR = r.and(cv, canAsk, r.not(r.mux(cmiss, held, clash)));
+  const goR = r.and(cv, rq.room, r.not(r.mux(cmiss, held, clash)));
   const drop = r.and(cv, r.not(cmiss), clash);
   const cend = first(R_, (x) => x.end ?? x.ba, (x) => r.is(cwho, x.k), caddr);
   const most = r.mux(cmiss, r.const(RL, AB), r.const(AHEAD || 1, AB));
   const room = r.slice(min(add(sub(cend, caddr), r.const(1, AB)), most), CW - 1, 0);
   const clen = r.slice(min(r.ext(room, 13), to4K(caddr)), CW - 1, 0);
-  const choose = r.and(r.not(cv), r.or(asks, ahead));
-  r.next(cv, r.mux(r.or(goR, drop), r.const(0, 1), r.mux(choose, r.const(1, 1), cv)));
-  r.next(cmiss, r.mux(choose, asks, cmiss));
+  const choose = r.and(r.not(cv), r.not(arv), r.or(asks, ahead));
+  next(cv, r.mux(r.or(goR, drop), r.const(0, 1), r.mux(choose, r.const(1, 1), cv)));
+  next(cmiss, r.mux(choose, asks, cmiss));
   const aheadOf = (x) => r.and(x.want2, x.idle);
-  r.next(cwho, r.mux(choose, r.mux(asks, first(R_, (x) => r.const(x.k, cw), (x) => x.ask, r.const(0, cw)), first(aheads, (x) => r.const(x.k, cw), aheadOf, r.const(0, cw))), cwho));
-  r.next(caddr, r.mux(choose, r.mux(asks, first(R_, (x) => x.ba, (x) => x.ask, r.const(0, AB)), first(aheads, (x) => x.after, aheadOf, r.const(0, AB))), caddr));
+  next(cwho, r.mux(choose, r.mux(asks, first(R_, (x) => r.const(x.k, cw), (x) => x.ask, r.const(0, cw)), first(aheads, (x) => r.const(x.k, cw), aheadOf, r.const(0, cw))), cwho));
+  next(caddr, r.mux(choose, r.mux(asks, first(R_, (x) => x.ba, (x) => x.ask, r.const(0, AB)), first(aheads, (x) => x.after, aheadOf, r.const(0, AB))), caddr));
   const clen1 = r.slice(sub(clen, cn(1)), 7, 0);
-  r.next(arv, r.mux(goR, r.const(1, 1), r.mux(ARREADY, r.const(0, 1), arv)));
-  r.next(araddr, r.mux(goR, caddr, araddr));
-  r.next(arlen, r.mux(goR, clen1, arlen));
+  next(arv, r.mux(goR, r.const(1, 1), r.mux(ARREADY, r.const(0, 1), arv)));
+  next(arlen, r.mux(goR, clen1, arlen));
   const fill = r.and(rq.has, RVALID);
   rq.wire(goR, cwho, clen1, fill);
 
   // a write's burst: half a ring while the writes follow, all of it when it must go out
-  const awv = reg('awv', 1), awaddr = reg('awaddr', AB), awlen = reg('awlen', 8);
+  const awv = wreg('awv', 1), awaddr = wreg('awaddr', AB), awlen = wreg('awlen', 8);
   const canWrite = r.and(wq.room, r.or(r.not(awv), AWREADY), lt(bo, r.const(OUT, 3)));
   for (const x of W_) {
+    x.long = r.not(lt(x.uc, cn(LONG)));   // (the beats counted since a time with none on its way: that time waited for)
     x.un = sub(x.wn, x.wc);
     x.force = r.or(r.and(x.want, r.not(x.fits)), r.is(x.wn, WS), r.and(cv, cmiss, over(x)), done ?? r.const(1, 1));
     // (its last beat kept while a narrower write may still go into it)
     const whole = x.c.bytes === BY, ready = whole ? x.un : r.mux(r.is(x.un, 0), x.un, sub(x.un, cn(1)));
     x.count = r.mux(x.force, x.un, ready);
-    x.goes = r.mux(x.force, r.not(r.is(x.un, 0)), r.not(lt(ready, cn(WHALF))));
+    x.goes = r.and(r.not(x.long), r.mux(x.force, r.not(r.is(x.un, 0)), r.not(lt(ready, cn(WHALF)))));
     x.from = add(x.wb, r.ext(x.wc, AB));
   }
   const goW = r.and(canWrite, any(W_.map((x) => x.goes)));
@@ -178,12 +183,12 @@ export function masterBus(r, b, w, clients, ceNet, { done = null, rlen = BURST, 
   const waddr = first(W_, (x) => x.from, (x) => x.goes, r.const(0, AB));
   const wcount = r.slice(min(r.ext(min(first(W_, (x) => x.count, (x) => x.goes, cn(1)), cn(WL)), 13), to4K(waddr)), CW - 1, 0);
   const wlen1 = r.slice(sub(wcount, cn(1)), 7, 0);
-  r.next(awv, r.mux(goW, r.const(1, 1), r.mux(AWREADY, r.const(0, 1), awv)));
-  r.next(awaddr, r.mux(goW, waddr, awaddr));
-  r.next(awlen, r.mux(goW, wlen1, awlen));
+  next(awv, r.mux(goW, r.const(1, 1), r.mux(AWREADY, r.const(0, 1), awv)));
+  next(awaddr, r.mux(goW, waddr, awaddr));
+  next(awlen, r.mux(goW, wlen1, awlen));
   const sent = r.and(wq.has, WREADY), answered = r.and(BVALID, r.not(none));
   wq.wire(goW, wwho, wlen1, sent);
-  r.next(bo, r.mux(r.and(goW, r.not(answered)), add(bo, r.const(1, 3)), r.mux(r.and(answered, r.not(goW)), sub(bo, r.const(1, 3)), bo)));
+  next(bo, r.mux(r.and(goW, r.not(answered)), add(bo, r.const(1, 3)), r.mux(r.and(answered, r.not(goW)), sub(bo, r.const(1, 3)), bo)));
   for (const x of W_) {
     const mine = r.and(sent, r.is(wq.who, x.k)), asked = r.and(goW, r.is(wwho, x.k)), start = r.and(x.take, x.fresh), more = r.and(x.take, r.or(x.fresh, r.not(x.onLast)));
     const joins = r.and(x.onLast, r.not(x.fresh)), sl = slotOf(x.ba, WS);
@@ -196,7 +201,7 @@ export function masterBus(r, b, w, clients, ceNet, { done = null, rlen = BURST, 
     by(x.wn, x.wn, more, cn(1), mine);
     by(x.wc, x.wc, asked, wcount, mine);
     r.next(x.wb, r.mux(start, x.ba, r.mux(mine, add(x.wb, r.const(1, AB)), x.wb)));
-    r.next(x.ub, r.mux(start, x.ba, r.mux(none, x.wb, x.ub)));
+    r.next(x.uc, r.mux(none, cn(0), r.mux(mine, add(x.uc, cn(1)), x.uc)));
   }
 
   // done: every write out and answered, no read on its way; the windows then emptied (the memory may change between calls)
@@ -223,15 +228,15 @@ export function masterBus(r, b, w, clients, ceNet, { done = null, rlen = BURST, 
     const now = r.or(x.served, ...(x.c.read ? [x.hit] : []), ...(x.c.written ? [x.take] : []));
     r.next(x.served, r.mux(ceNet, r.const(0, 1), now));
     if (x.c.read) {
-      const next = reg(`next${x.k}`, x.c.w), q = reg(`q${x.k}`, x.c.w);
-      r.next(next, r.mux(r.and(x.hit, r.not(x.served)), x.data, next));
-      r.next(q, r.mux(r.and(ceNet, x.c.ce), r.mux(x.served, next, x.data), q));
+      const kept = reg(`next${x.k}`, x.c.w), q = reg(`q${x.k}`, x.c.w);
+      r.next(kept, r.mux(r.and(x.hit, r.not(x.served)), x.data, kept));
+      r.next(q, r.mux(r.and(ceNet, x.c.ce), r.mux(x.served, kept, x.data), q));
       x.c.q = q;
     }
     ok = r.and(ok, r.or(r.not(x.c.ce), now));
   }
   // the bus's channels
-  for (const [x, valid, addr, len] of [['AR', arv, araddr, arlen], ['AW', awv, awaddr, awlen]]) {
+  for (const [x, valid, addr, len] of [['AR', arv, caddr, arlen], ['AW', awv, awaddr, awlen]]) {
     r.out(M(`${x}VALID`), 1, valid);
     r.out(M(`${x}ADDR`), 64, r.cat(addr, r.const(0, lg)));
     r.out(M(`${x}LEN`), 8, len);
