@@ -14,3 +14,8 @@ In detail:
 - **Clocks not timed against each other are named (#9892):** the timing step says each pair of unrelated clocks with paths
   between them, and that the constraints were met on the paths timed, instead of "All constraints were met." (untimedClocks).
   Tests: timing-inverted-clock.
+- **A LUT RAM's and a shift register's clock inverted by its slice (#9892):** on the Spartan-3E, the inverter Yosys makes of a
+  RAM's clock on the falling edge (extractinv) is the slice's CLKINV, as a flip-flop's (lowerControlInverters, the slice
+  estimate with it), not a LUT and a clock on general routing: the 16x1 RAM's design needs 5.38 ns instead of 11.6, and a
+  dual-port one, whose clock could not be routed to the LUT, is implemented. Tests: timing-inverted-clock (routed, simulated
+  after Place & Route), nextpnr-engine.
