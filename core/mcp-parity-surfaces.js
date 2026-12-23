@@ -59,6 +59,7 @@ export const SURFACE_PARITY = {
     '⋮ > ∑ Analysis': ['related_view'], '⋮ > PNML ⇩': ['pnml export'], '⋮ > PNML ⇧': ['pnml import'],
   }),
   ...under('Truth table', {
+    ...TRY,
     '⋮ > Algebra from Module…': ['set_output_logic'],
     '⋮ > Handwritten Algebra…': { editor: EDITOR, tools: ['set_output_logic'] },   // (the pen's input: its table written by write_file)
     '⋮ > Handwritten Boolean Algebra…': { editor: EDITOR, tools: ['set_output_logic'] },   // (the whole table drawn by hand, #9160: written as any table)
