@@ -1,6 +1,6 @@
 {
   "name": "@silinx/avr-gcc",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Arduino's AVR toolchain (avr-gcc 7.3.0 and binutils 2.26, arduino/toolchain-avr 7.3.0-atmel3.6.1-arduino7) compiled to WebAssembly, with Arduino's sysroot and its AVR core precompiled: an Arduino Uno's, Nano's, Mega 2560's or Leonardo's sketch built to its .hex in the browser or in Node, the same .hex arduino-cli builds with the same flags",
   "type": "module",
   "exports": {
