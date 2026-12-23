@@ -45,7 +45,7 @@ import { psNodeId } from './zynq-ps-map.js';
 import { BrokerNode, BROKER_FIDELITY } from './bench-mqtt.js';
 import { TerminalNode, TERMINAL_FIDELITY } from './bench-sim-terminal.js';
 import { CircuitNode, CIRCUIT_FIDELITY } from './bench-sim-circuit.js';
-import { EXTERNAL_REFUSAL, EXTERNAL_FIDELITY, RealTimeClock, externalContract } from './bench-realtime.js';
+import { EXTERNAL_REFUSAL, RealTimeClock, externalContract } from './bench-realtime.js';
 
 // (why the Pico 2's firmware could not be read, its node behavioural then, #7038)
 let rp2350Unread = null;
@@ -248,11 +248,11 @@ export const NODE_KIND_LIST = [
   {
     // (a device set to real, #9248: its board on a serial port, core/bench-real.js; the run's one wall clock)
     id: 'real', run: true, saves: EXTERNAL_REFUSAL,
-    fidelity: [{ notes: EXTERNAL_FIDELITY }],
+    fidelity: [],   // (the board itself, no emulation of it: no note, #5499)
     create(n, ctx) {
       const channel = ctx.real?.[n.id], p = ctx.plan.real.find(x => x.id === n.id);
       if (!channel) throw new Error(`${n.id}: its real board is not connected`);
-      const node = externalContract({ baud: p.baud, frame: p.frame, volts: vio(n), channel, clock: ctx.clock ??= new RealTimeClock() });
+      const node = externalContract({ baud: p.baud, frame: p.frame, volts: vio(n), fidelity: [], channel, clock: ctx.clock ??= new RealTimeClock() });
       channel.join?.(node.engine);
       return { node, terminal: null };
     },

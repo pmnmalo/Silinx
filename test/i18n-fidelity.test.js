@@ -39,8 +39,9 @@ test('#5499 every engine\'s notes: well made, in Portuguese, each the notes of a
   for (const [name, notes] of Object.entries(LISTS)) {
     assert.ok(notes, `${FILE[name]}: export ${name}`);
     assert.equal(fidelityProblem(notes), null, `${FILE[name]}: ${name}`);
-    // (an ESP32-C3's and a PIC16F877A's instruction set engines: no board of a bench runs on them yet)
-    if (!/^(ESP32C3|PIC16)_/.test(name)) assert.ok(ofKinds.has(notes), `${FILE[name]}: ${name}: give it to its kind of device in core/bench-kinds.js`);
+    // (an ESP32-C3's and a PIC16F877A's instruction set engines: no board of a bench runs on them yet; a device outside
+    // the simulation: a real board has no note)
+    if (!/^(ESP32C3|PIC16|EXTERNAL)_/.test(name)) assert.ok(ofKinds.has(notes), `${FILE[name]}: ${name}: give it to its kind of device in core/bench-kinds.js`);
     for (const { text } of notes) {
       const pt = t(text);
       if (pt === text) wrong.push(`no Portuguese: add this text of ${FILE[name]} (${name}) to NOTES in web/js/i18n-fidelity.js: ${JSON.stringify(text)}`);
@@ -49,7 +50,7 @@ test('#5499 every engine\'s notes: well made, in Portuguese, each the notes of a
     }
   }
   assert.equal(wrong.join('\n'), '');
-  for (const k of NODE_KIND_LIST) assert.equal(!!k.fidelity?.length, k.create !== null, `${k.id}'s notes`);
+  for (const k of NODE_KIND_LIST) assert.equal(!!k.fidelity?.length, k.create !== null && k.id !== 'real', `${k.id}'s notes`);
   for (const f of NODE_KIND_LIST.flatMap((k) => k.fidelity ?? [])) if (f.name && !/^(MicroPython|CircuitPython|C)$/.test(f.name)) portuguese(f.name);
   for (const h of [...Object.values(FIDELITY_HEADS), 'Simulation']) portuguese(h);
 });

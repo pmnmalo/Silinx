@@ -16,6 +16,7 @@ import { PS_FIDELITY } from '../core/bench-sim-zynq.js';
 import { BrokerNode } from '../core/bench-mqtt.js';
 import { undrivenClocks } from '../core/bench-build.js';
 import { systemFidelity, partFidelity } from '../core/bench-kinds.js';
+import { withRealDevices } from '../core/bench-real.js';
 import { fidelityLines } from '../core/bench-fidelity.js';
 import { partDef } from '../core/circuit-parts.js';
 import { BOARDS } from '../core/boards.js';
@@ -154,6 +155,8 @@ test('#5499 the notes by kind: a node\'s by the engine it runs on, a part\'s eve
     { id: 'c', kind: 'mcu', board: 'pico', lang: 'c' }, { id: 'f', kind: 'fpga', board: 'basys2' }, { id: 'term', kind: 'terminal' }, { id: 'odd', kind: 'mcu', board: 'none' }] };
   const by = systemFidelity(sys);
   assert.deepEqual([by.uno, by.mp, by.cp, by.c, by.f, 'odd' in by], [AVR_FIDELITY, RP2040_FIDELITY, CIRCUITPYTHON_FIDELITY, RP2040_C_FIDELITY, COMPILED_FIDELITY, false]);
+  // (a real board on the bench, #9248: nothing emulates it)
+  assert.deepEqual(fidelityLines(systemFidelity(withRealDevices(sys, ['uno', 'mp']))).map((l) => l.ids), [['nano'], ['cp'], ['c'], ['f']]);
   const lines = fidelityLines(by);
   assert.deepEqual(lines.map((l) => l.ids), [['uno', 'nano'], ['mp'], ['cp'], ['c'], ['f']], 'one line an engine, none for a terminal');
   assert.equal(lines.at(-1).text, 'f: not simulated: the gates\' and wires\' delays; clocks other than the main one.');
