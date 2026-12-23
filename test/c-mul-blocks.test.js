@@ -51,9 +51,9 @@ test('#9882 a product of ints, 12 blocks on a device of 4: the inner loop pipeli
   }
 });
 
-test('#9882 a product of shorts: 4 blocks, not the 16 of its operations\' own widths, so unchanged on a device of 4', () => {
+test('#9882 a product of shorts: 4 blocks, its operands estimated at their 16 bits (#10152), so unchanged on a device of 4', () => {
   const src = PRODUCT('short'), g = made(src, { mults: 4 });
-  assert.deepEqual([said(g), g.made, g.report.blocks], [[], 4, 16]);
+  assert.deepEqual([said(g), g.made, g.report.blocks], [[], 4, 4]);
   assert.equal(g.hdl, made(src).hdl);
 });
 
@@ -130,7 +130,7 @@ const OWN = ": a pipelined loop's multiplications each have their own (#pragma H
 const TAKES = (line, fn, n, most, why = OWN) => `${line} warning: '${fn}' takes about ${n} multiplier blocks in the Silinx toolchain, by an estimate; the device has ${most}${why}`;
 const PARTED = (line, most) => `${line} warning: this loop's inner loops are not unrolled over its arrays' memories: about 52 multiplier blocks, ${most} at most`;   // (#2249's)
 const STENCIL = 'modeling-using-array-stencil-2d', FIFOS = 'task-level-parallelism-control-driven-channels-using-fifos', CYCLIC = 'array-array-partition-block-cyclic', COMPLETE = 'array-array-partition-complete';
-const LARGE = (most) => ({ [STENCIL]: [TAKES(22, 'Filter2DKernel', 239, most)], [FIFOS]: [TAKES(22, 'diamond', 32, most, '')] });
+const LARGE = (most) => ({ [STENCIL]: [TAKES(22, 'Filter2DKernel', 233, most)], [FIFOS]: [TAKES(22, 'diamond', 32, most, '')] });
 const NEXYS2 = (most) => ({ [CYCLIC]: [PARTED(75, most)], [COMPLETE]: [PARTED(70, most)], ...LARGE(most) });
 const OVER = [
   ['Basys2-100', { mults: 4, luts: 1920 }, { [CYCLIC]: [TAKES(24, 'matmul_partition', 7, 4), PARTED(75, 4)], [COMPLETE]: [TAKES(24, 'matmul_partition', 7, 4), PARTED(70, 4)],
