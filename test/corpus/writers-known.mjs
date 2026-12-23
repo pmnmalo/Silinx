@@ -35,8 +35,9 @@ export const KNOWN_TRANSLATE = [
 ];
 
 export const KNOWN_C_MODEL = [
-  { issue: 9783, probe: verilog('input [31:0] x, input [2:0] s, output [2:0] y', '  assign y = x[30 + s +: 3];'),
-    is: (d, r) => r.kind === 'undefined' && /shift exponent/.test(r.reason) && /[+-]: ?\d/.test(d.text) },
+  // (a part of a concatenation or repetition from bit 64 on)
+  { issue: 9888, probe: verilog('input [24:0] p, output [25:0] y', '  assign y = {4{p}};'),
+    is: (d, r) => r.kind === 'undefined' && /shift exponent (6[4-9]|[7-9]\d|\d{3,}) /.test(r.reason) && (d.lang === 'vhdl' ? / & / : /\{/).test(d.text) },
 ];
 
 export const KNOWN_HLS = [
