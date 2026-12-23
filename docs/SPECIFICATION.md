@@ -277,8 +277,9 @@ or board is an error. The PIC24's and the RP2040's devices are their factories';
 `AdapterNode`s, an adapter behind the contract that the scheduler still drives as its adapter, its inputs and controls
 (a terminal's typed bytes, a circuit's switches) kept for a replay; a device's views are read through its engine
 (`engineOf`). Every device of the bench examples is saved mid-run and restored to the same end but those whose engine
-runs in a Worker of its own (or under JSPI), the ESP32's, the micro:bit's and a Zynq PS's, which refuse, said
-(`core/bench-kinds.js` ESP32_REFUSAL, `test/system-kinds-examples.test.js`); the scheduler puts a device of the contract only behind an adapter
+runs in a Worker of its own (or under JSPI), the ESP32's MicroPython, the micro:bit's and a Zynq PS's, which refuse, said
+(`core/bench-kinds.js` ESP32_REFUSAL, `test/system-kinds-examples.test.js`); an ESP32-C3 in C is saved, its inputs
+replayed (#9232); the scheduler puts a device of the contract only behind an adapter
 (`NodeEngine`), and a device's lookahead bounds its windows as a cable's latency does. One conformance test runs every
 engine against it (`test/system-contract-engines.test.js`). The bench's check (`core/bench-check.js`) makes each device's
 resolved pins its typed ports, each with its level (a board's I/O voltage, an FPGA bank's standard), and checks each

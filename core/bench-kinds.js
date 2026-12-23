@@ -19,7 +19,8 @@
 //               on it; the first with none, the usual one), on(b) (whether
 //               the board b can run on it, when not every one of the kind can), notes }]; the same its node has once made
 //   saves       how its state is saved: 'replay' (its inputs replayed on a new engine), 'engine' (its engine's own), or
-//               a refusal's text (an engine in a Worker of its own)
+//               a refusal's text (an engine in a Worker of its own): its usual engine's, the node made says its own
+//               (`refusal`: an ESP32-C3's in C is replayed, a behavioural Pico 2 refuses)
 //
 // nodeKindOf(n) finds a document node's kind: an unknown kind or architecture is an error, never an idle terminal.
 // Isomorphic ES module, no DOM.
@@ -53,7 +54,7 @@ import { EXTERNAL_REFUSAL, RealTimeClock, externalContract } from './bench-realt
 // (why the Pico 2's firmware could not be read, its node behavioural then, #7038)
 let rp2350Unread = null;
 
-/** Why an ESP32's state is not saved. */
+/** Why an ESP32's state is not saved (its MicroPython's; an ESP32-C3's in C is, its inputs replayed, #9232). */
 export const ESP32_REFUSAL = 'an ESP32 node\'s state cannot be saved: its MicroPython runs in a Worker of its own (or under JSPI), its engine made once';
 /** Why a behavioural Pico 2's state is not saved (#6644: its MicroPython an ESP32's engine; the emulated one's is, #7038). */
 export const RP2350_REFUSAL = 'a Pico 2 node\'s state cannot be saved: its MicroPython runs in a Worker of its own (or under JSPI), its engine made once';
