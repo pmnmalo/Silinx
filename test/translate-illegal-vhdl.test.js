@@ -135,3 +135,45 @@ end;`;
     assert.deepEqual(run([{ path: 'src/top.vhd', text: vh }], tb), ['wrong 0'], `${e} in VHDL`);
   }
 });
+
+// [y's width, the statement in Verilog, its VHDL, y of h (3 bits) and c (5 bits, signed)]: bits i to i + n - 1 of c
+const part = (c, i, n) => (c >> i) & (2 ** n - 1);
+const SLICES = [
+  [1, 'assign y = h != c[3:1];', "y <= '1' when h /= std_logic_vector(c(3 downto 1)) else '0';", (h, c) => +(h !== part(c, 1, 3))],
+  [1, 'assign y = {h, c[3:1]} == 5;', "y <= '1' when unsigned(h & std_logic_vector(c(3 downto 1))) = 5 else '0';", (h, c) => +(h * 8 + part(c, 1, 3) === 5)],
+  [3, 'assign y = h & c[3:1];', 'y <= h and std_logic_vector(c(3 downto 1));', (h, c) => h & part(c, 1, 3)],
+  [3, 'assign y = c[3:1];', 'y <= std_logic_vector(c(3 downto 1));', (h, c) => part(c, 1, 3)],
+  [2, 'assign y = c[4:1];', 'y <= std_logic_vector(c(2 downto 1));', (h, c) => part(c, 1, 2)],
+  [8, 'assign y = c[3:1] + h;', 'y <= std_logic_vector(resize(unsigned(c(3 downto 1)), 8) + unsigned(h));', (h, c) => part(c, 1, 3) + h],
+  [1, 'assign y = &c[3:1];', "y <= '1' when c(3 downto 1) = (c(3 downto 1)'range => '1') else '0';", (h, c) => +(part(c, 1, 3) === 7)],
+  [5, 'reg signed [4:0] r; always @* begin r[4:3] = h[1:0]; r[2:0] = c[3:1]; end assign y = r;', 'r(2 downto 0) <= c(3 downto 1);', (h, c) => part(h, 0, 2) * 8 + part(c, 1, 3)],
+  [3, 'reg [2:0] r; always @* case (c[3:1]) 3\'d1: r = h; 3\'d6: r = 2; default: r = 0; endcase assign y = r;', "case case3_t'(std_logic_vector(c(3 downto 1))) is", (h, c) => ({ 1: h, 6: 2 }[part(c, 1, 3)] ?? 0)],
+];
+test('#9886 a part-select of a signed vector: a std_logic_vector where one is needed, the signed slice in a conversion and as a target', () => {
+  for (const [w, item, want, value] of SLICES) {
+    const v = `module top(input [2:0] h, input signed [4:0] c, output ${w > 1 ? `[${w - 1}:0] ` : ''}y);\n${item}\nendmodule\n`, vh = vhdl(v);
+    assert.ok(vh.includes(want), `${item}: ${want} in\n${vh}`);
+    const checks = [];
+    for (let i = 0; i < 256; i++) {
+      const c = i >> 3, h = i & 7, bin = (x, n) => x.toString(2).padStart(n, '0');
+      const y = bin(value(h, c > 15 ? c - 32 : c), w);
+      checks.push(`    h <= "${bin(h, 3)}"; c <= "${bin(c, 5)}"; wait for 1 ns;\n    if y /= ${w > 1 ? `"${y}"` : `'${y}'`} then bad := bad + 1; end if;`);
+    }
+    const tb = t => `library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity tb is end;
+architecture s of tb is
+  signal h : std_logic_vector(2 downto 0); signal c : ${t}(4 downto 0); signal y : ${w > 1 ? `std_logic_vector(${w - 1} downto 0)` : 'std_logic'};
+begin
+  u : entity work.top port map (h => h, c => c, y => y);
+  process
+    variable bad : integer := 0;
+  begin
+${checks.join('\n')}
+    report "wrong " & integer'image(bad);
+    wait;
+  end process;
+end;`;
+    assert.deepEqual(run([{ path: 'src/top.v', text: v }], tb('signed')), ['wrong 0'], `${item} in Verilog`);
+    assert.deepEqual(run([{ path: 'src/top.vhd', text: vh }], tb('signed')), ['wrong 0'], `${item} in VHDL\n${vh}`);
+  }
+});

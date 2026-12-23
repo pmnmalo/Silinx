@@ -58,7 +58,10 @@ const litVal = r => (r.t === 'lit' && /^[01]+$/.test(r.bits) && r.bits.length <=
 // A vector's text as an unsigned (signed): converted, unsigned(a & '0'), when it has a type of its own; qualified,
 // unsigned'(x & '0'), when it is made of bits and literals only (open), whose type VHDL takes from where it is, and a
 // conversion gives none (#9736)
-const numeric = (T, r) => `${T}${r.open ? "'" : ''}(${r.c})`;
+// (raw: a part-select of a signed vector, a slice of a signed, #9886)
+const numeric = (T, r) => (r.raw && T === 'signed' ? r.raw : `${T}${r.open ? "'" : ''}(${r.raw ?? r.c})`);
+// a slice's text as a std_logic_vector: of a signed vector, converted; raw, the slice itself (a target, a conversion's argument)
+const sliceOf = (c, sgn, more) => atom(sgn ? `std_logic_vector(${c})` : c, 'slv', { ...more, raw: sgn ? c : undefined });
 /** To a numeric operand: unsigned (signed), or an integer (a literal's value). */
 function toNum(r) {
   switch (r.t) {
@@ -81,7 +84,7 @@ function toSlv(r, n, wc) {
   switch (r.t) {
     case 'slv':
       if (n == null || r.w == null || r.w === n) return r;
-      if (r.p === P.atom && r.name && r.end != null && r.w > n) return atom(lowBits(r, n), 'slv', { w: n });
+      if (r.p === P.atom && r.name && r.end != null && r.w > n) return sliceOf(lowBits(r, n), r.raw, { w: n });
       return atom(`std_logic_vector(resize(${wrap(toNum(r.w > n ? { ...r, s: false } : r), P.atom)}, ${n}))`, 'slv', { w: n });
     case 'uns': case 'sgn':
       if (n == null || r.w == null || r.w === n) return atom(`std_logic_vector(${r.c})`, 'slv', { w: r.w });
@@ -294,7 +297,7 @@ function sliceH(cx, e) {
     [l, r] = e.dir === '+' ? (asc ? [lo, hi] : [hi, lo]) : (asc ? [{ c: `${s.c} - ${w.v != null ? w.v - 1 : `${w.c} + 1`}`, p: P.add }, s] : [s, { c: `${s.c} - ${w.v != null ? w.v - 1 : `${w.c} + 1`}`, p: P.add }]);
   }
   const n = intOf(e.left) != null && intOf(e.right) != null ? Math.abs(intOf(e.left) - intOf(e.right)) + 1 : e.op === 'pslice' ? intOf(e.width) : null;
-  return atom(`${b.c}(${toInt(l).c} ${asc ? 'to' : 'downto'} ${toInt(r).c})`, b.t === 'sgn' ? 'slv' : b.t, { w: n, name: true, asc: !!asc, end: intOf(e.right), of: b.c });
+  return sliceOf(`${b.c}(${toInt(l).c} ${asc ? 'to' : 'downto'} ${toInt(r).c})`, b.t === 'sgn', { w: n, name: true, asc: !!asc, end: intOf(e.right), of: b.c });
 }
 function replH(cx, e) {
   const n = intOf(e.count);
@@ -329,7 +332,8 @@ function unaryH(cx, e, want, k) {
     case '|': case '~|': { const n = toNum(a); return { c: `${wrap(n, P.rel + 1)} ${e.o === '|' ? '/=' : '='} 0`, p: P.rel, t: 'bool' }; }
     case '&': case '~&': {
       if (!a.name) cannot(`the reduction ${e.o} of an expression`, e);
-      return { c: `${a.c} ${e.o === '&' ? '=' : '/='} (${a.c}'range => '1')`, p: P.rel, t: 'bool' };
+      const v = a.raw ?? a.c;
+      return { c: `${v} ${e.o === '&' ? '=' : '/='} (${v}'range => '1')`, p: P.rel, t: 'bool' };
     }
     case '^': case '~^': case '^~': {
       if (!a.name || a.w == null || a.end == null || a.w > 16) cannot(`the reduction ${e.o} of this vector`, e);
