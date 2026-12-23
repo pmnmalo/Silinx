@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { SystemSim } from '../core/bench-sim.js';
 import { TerminalNode } from '../core/bench-sim-terminal.js';
 import { contractProblems } from '../core/bench-contract.js';
-import { EXTERNAL_REFUSAL, ExternalNode, RealTimeClock, externalContract } from '../core/bench-realtime.js';
+import { EXTERNAL_FIDELITY, EXTERNAL_REFUSAL, ExternalNode, RealTimeClock, externalContract } from '../core/bench-realtime.js';
 
 const MS = 1e9;
 // a wall clock that goes on only when it is waited for, or by hand
@@ -162,7 +162,8 @@ test('its contract: its ports at their level, its notes, its state refused; its 
   const { node } = bench();
   assert.deepEqual(contractProblems(node), []);
   assert.deepEqual(node.ports.map(p => [p.name, p.dir, p.volts]), [['tx', 'out', 3.3], ['rx', 'in', 3.3]]);
-  assert.deepEqual(node.fidelity.map(f => f.kind), ['models', 'approximates', 'omits']);
+  assert.equal(node.fidelity, EXTERNAL_FIDELITY);   // (its own when none is given: a real board of the bench gives [], #5499)
+  assert.deepEqual(EXTERNAL_FIDELITY.map(f => f.kind), ['models', 'approximates', 'omits']);
   assert.throws(() => node.save(), { message: EXTERNAL_REFUSAL });
   assert.throws(() => node.restore({ t: 0, log: [] }), { message: EXTERNAL_REFUSAL });
   assert.throws(() => new ExternalNode({ clock: new RealTimeClock() }), { message: 'an external device needs its channel: { write(bytes), close() }' });
