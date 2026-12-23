@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# @silinx/avr-gcc (#5934, part of #5892): Arduino's AVR toolchain for an Arduino Uno's or Nano's sketch, built inside
+# @silinx/avr-gcc (#5934, part of #5892): Arduino's AVR toolchain for an Arduino Uno's, Nano's, Mega 2560's or Leonardo's sketch, built inside
 # Silinx in the browser and on the local server. The compiler and the binutils are Arduino's own (arduino/toolchain-avr
 # 7.3.0-atmel3.6.1-arduino7: GCC 7.3.0 with Atmel's patches, avr-binutils 2.26), compiled here to WebAssembly with a pinned
 # Emscripten: cc1, cc1plus, as, ld, ar, objcopy (the gcc driver is the package's JavaScript, src/, since gcc's uses vfork).
-# Its sysroot (avr-libc, libgcc, the ATmega328P's startup and linker script) is Arduino's Linux toolchain's, the one
+# Its sysroot (avr-libc, libgcc, each chip's startup and linker script) is Arduino's Linux toolchain's, the one
 # arduino-cli installs, so that a sketch built here is the .hex arduino-cli builds with the same flags (no LTO: WebAssembly
 # has no linker plugin); the Arduino AVR core (and its Wire and SPI libraries) is Arduino's, precompiled by these tools
 # (build/precompile.mjs). Run by .github/workflows/silinx-avr-gcc.yml (it installs emsdk: not on a developer's machine,
@@ -128,27 +128,31 @@ for t in gas/as-new:as ld/ld-new:ld binutils/ar:ar binutils/objcopy:objcopy; do
 done
 for t in cc1 cc1plus; do cp "$WORK/gcc-build/gcc/$t" "$OUT/tools/$t.js"; cp "$WORK/gcc-build/gcc/$t.wasm" "$OUT/tools/$t.wasm"; done
 # (each tool's .js loads its .wasm by its own name: the package gives it the bytes, any name will do)
-cp "$WORK/binutils-build/ld/ldscripts/avr5.x" "$WORK/avr5.x"
+cp "$WORK/binutils-build/ld/ldscripts/avr5.x" "$WORK/binutils-build/ld/ldscripts/avr6.x" "$WORK/"
 
-# the sysroot: Arduino's Linux toolchain's avr5 (the ATmega328P) parts (extracted above)
+# the sysroot: Arduino's Linux toolchain's avr5 (the ATmega328P, the ATmega32U4) and avr6 (the ATmega2560, #10121: folders
+# of their own, avr6/) parts (extracted above)
 S="$OUT/sysroot"
-mkdir -p "$S/gcc/lib" "$S/avr/lib" "$S/ldscripts"
+mkdir -p "$S/gcc/lib/avr6" "$S/avr/lib/avr6" "$S/ldscripts"
 cp -R "$TC/lib/gcc/avr/7.3.0/include" "$S/gcc/include"
 cp -R "$TC/lib/gcc/avr/7.3.0/include-fixed" "$S/gcc/include-fixed"
 cp "$TC/lib/gcc/avr/7.3.0/avr5/libgcc.a" "$S/gcc/lib/"
+cp "$TC/lib/gcc/avr/7.3.0/avr6/libgcc.a" "$S/gcc/lib/avr6/"
 cp -R "$TC/avr/include" "$S/avr/include"
-# (the other devices' I/O headers left out: avr/io.h includes the ATmega328P's only)
-find "$S/avr/include/avr" -name 'io*.h' ! -name io.h ! -name iom328p.h ! -name 'iox*.h' -delete
+# (the other devices' I/O headers left out: avr/io.h includes the chip's own only, the ATmega2560's its family's)
+find "$S/avr/include/avr" -name 'io*.h' ! -name io.h ! -name iom328p.h ! -name iom2560.h ! -name iomxx0_1.h ! -name iom32u4.h ! -name 'iox*.h' -delete
 find "$S/avr/include/avr" -name 'iox*.h' -delete
-cp "$TC/avr/lib/avr5/crtatmega328p.o" "$TC/avr/lib/avr5/libc.a" "$TC/avr/lib/avr5/libm.a" "$TC/avr/lib/avr5/libatmega328p.a" "$S/avr/lib/"
-cp "$WORK/avr5.x" "$S/ldscripts/avr5.x"
+cp "$TC/avr/lib/avr5/crtatmega328p.o" "$TC/avr/lib/avr5/libc.a" "$TC/avr/lib/avr5/libm.a" "$TC/avr/lib/avr5/libatmega328p.a" \
+  "$TC/avr/lib/avr5/crtatmega32u4.o" "$TC/avr/lib/avr5/libatmega32u4.a" "$S/avr/lib/"
+cp "$TC/avr/lib/avr6/crtatmega2560.o" "$TC/avr/lib/avr6/libc.a" "$TC/avr/lib/avr6/libm.a" "$TC/avr/lib/avr6/libatmega2560.a" "$S/avr/lib/avr6/"
+cp "$WORK/avr5.x" "$WORK/avr6.x" "$S/ldscripts/"
 
 # the Arduino AVR core and its Wire and SPI libraries: their headers, and archives the tools make
 rm -rf "$WORK/core" && mkdir "$WORK/core" && tar -xjf "$(fetch "$CORE_URL" "$CORE_SHA256")" -C "$WORK/core" --strip-components=1
 A="$OUT/arduino"
 mkdir -p "$A/core" "$A/variants" "$A/libraries"
 cp -R "$WORK/core/cores/arduino/." "$A/core/"
-cp -R "$WORK/core/variants/standard" "$WORK/core/variants/eightanaloginputs" "$A/variants/"
+for v in standard eightanaloginputs mega leonardo; do cp -R "$WORK/core/variants/$v" "$A/variants/"; done
 for l in Wire SPI; do mkdir -p "$A/libraries/$l"; cp -R "$WORK/core/libraries/$l/src" "$A/libraries/$l/src"; done
 node "$HERE/precompile.mjs" "$OUT"
 

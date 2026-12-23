@@ -1,6 +1,6 @@
 // @silinx/avr-gcc (#5934, packages/silinx-avr-gcc): its modules import one another only (no Silinx module, no npm package);
 // its package.json's files and exports. On the built package (dist/, built by build/build.sh: the release workflow's;
-// skipped, said why, elsewhere): every oracle sketch built, no warning; a sketch's error and warning at its own file and
+// skipped, said why, elsewhere): every oracle sketch built for a board of each chip (#10121), no warning; a sketch's error and warning at its own file and
 // line (the .ino made C++ mapped back by its #line lines), the build failed; a sketch too big for the flash, or for the RAM,
 // refused as arduino-cli refuses it; the Nano's build; its files' list and sums.
 import { test } from 'node:test';
@@ -9,6 +9,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { BOARDS } from '../packages/silinx-avr-gcc/src/index.js';
+import { boardsOf } from '../packages/silinx-avr-gcc/build/oracle-sketches.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PKG = path.join(ROOT, 'packages/silinx-avr-gcc');
@@ -37,18 +39,22 @@ const oracle = (name) => Object.fromEntries(fs.readdirSync(path.join(PKG, 'build
 
 test('#5934 every oracle sketch built, no warning; its files and their sums', { skip: BUILT }, async () => {
   for (const name of fs.readdirSync(path.join(PKG, 'build/oracle')).sort()) {
-    const r = await gcc.buildSketch({ files: oracle(name), main: `${name}.ino` });
-    assert.equal(r.ok, true, `${name}: ${r.log}`);
-    // no warning: its log arduino-cli's two lines of its sizes only
-    assert.deepEqual(r.log.trim().split('\n'), [`Sketch uses ${r.size} bytes (${Math.round((100 * r.size) / 32256)}%) of program storage space. Maximum is 32256 bytes.`,
-      `Global variables use ${r.data} bytes (${Math.round((100 * r.data) / 2048)}%) of dynamic memory, leaving ${2048 - r.data} bytes for local variables. Maximum is 2048 bytes.`], name);
-    assert.match(r.hex, /^:10000000[0-9A-F]{32}[0-9A-F]{2}\r\n[\s\S]*:00000001FF\r\n$/);   // (avr-objcopy's CR LF, as arduino-cli's)
-    assert.ok(r.size > 300 && r.size < 32256, `${name}: ${r.size} bytes`);
+    for (const board of boardsOf(name)) {
+      const r = await gcc.buildSketch({ files: oracle(name), main: `${name}.ino`, board }), { flash, ram } = BOARDS[board], what = `${name} (${board})`;
+      assert.equal(r.ok, true, `${what}: ${r.log}`);
+      // no warning: its log arduino-cli's two lines of its sizes only
+      assert.deepEqual(r.log.trim().split('\n'), [`Sketch uses ${r.size} bytes (${Math.round((100 * r.size) / flash)}%) of program storage space. Maximum is ${flash} bytes.`,
+        `Global variables use ${r.data} bytes (${Math.round((100 * r.data) / ram)}%) of dynamic memory, leaving ${ram - r.data} bytes for local variables. Maximum is ${ram} bytes.`], what);
+      assert.match(r.hex, /^:10000000[0-9A-F]{32}[0-9A-F]{2}\r\n[\s\S]*:00000001FF\r\n$/);   // (avr-objcopy's CR LF, as arduino-cli's)
+      assert.ok(r.size > 300 && r.size < flash, `${what}: ${r.size} bytes`);
+      if (name === 'mega') assert.ok(r.size > 0x20000, `${r.size} bytes: past 128 KB`);
+    }
   }
   const sums = Object.fromEntries(fs.readFileSync(path.join(DIST, 'SHA256SUMS'), 'utf8').trim().split('\n').map((l) => l.split(/\s+/).reverse()));
   const { files } = JSON.parse(fs.readFileSync(path.join(DIST, 'manifest.json'), 'utf8'));
   assert.deepEqual(Object.keys(sums).sort(), [...files].sort());
-  for (const f of ['tools/cc1.wasm', 'tools/cc1plus.wasm', 'tools/ld.js', 'sysroot/avr/lib/crtatmega328p.o', 'arduino/lib/core.a', 'arduino/lib/Wire.a', 'arduino/lib/SPI.a', 'arduino/core/Arduino.h', 'LICENSES/SOURCES.md']) {
+  for (const f of ['tools/cc1.wasm', 'tools/cc1plus.wasm', 'tools/ld.js', 'sysroot/avr/lib/crtatmega328p.o', 'arduino/lib/core.a', 'arduino/lib/Wire.a', 'arduino/lib/SPI.a',
+    'sysroot/avr/lib/avr6/crtatmega2560.o', 'sysroot/gcc/lib/avr6/libgcc.a', 'sysroot/ldscripts/avr6.x', 'arduino/lib/atmega2560/core.a', 'sysroot/avr/lib/crtatmega32u4.o', 'arduino/lib/atmega32u4/core.a', 'arduino/core/Arduino.h', 'LICENSES/SOURCES.md']) {
     assert.ok(files.includes(f), f);
     assert.equal(createHash('sha256').update(fs.readFileSync(path.join(DIST, f))).digest('hex'), sums[f], f);
   }
@@ -73,5 +79,5 @@ test('#5934 a sketch\'s error and warning at its own file and line; the build fa
   // the Nano: its variant (A6, A7)
   const nano = await gcc.buildSketch({ files: { 'n.ino': 'void setup() { Serial.begin(9600); }\nvoid loop() { Serial.println(analogRead(A7)); }\n' }, board: 'arduino-nano' });
   assert.equal(nano.ok, true, nano.log);
-  await assert.rejects(gcc.buildSketch({ files: { 'x.ino': '' }, board: 'arduino-mega' }), /no board 'arduino-mega' \(arduino-uno, arduino-nano\)/);
+  await assert.rejects(gcc.buildSketch({ files: { 'x.ino': '' }, board: 'arduino-due' }), /no board 'arduino-due' \(arduino-uno, arduino-nano, arduino-mega, arduino-leonardo\)/);
 });

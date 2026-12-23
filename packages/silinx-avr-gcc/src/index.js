@@ -1,4 +1,4 @@
-// @silinx/avr-gcc (#5934): an Arduino Uno's or Nano's sketch built to its .hex in the browser or in Node, by Arduino's own
+// @silinx/avr-gcc (#5934): an Arduino Uno's, Nano's, Mega 2560's or Leonardo's sketch built to its .hex in the browser or in Node, by Arduino's own
 // avr-gcc 7.3.0 and binutils compiled to WebAssembly (the package's dist/tools/), with Arduino's sysroot (dist/sysroot/) and
 // its AVR core, Wire and SPI precompiled (dist/arduino/). Isomorphic, no dependency: the caller gives the package's files
 // (`read(path)`: a dist/ file's bytes, as Silinx's loader keeps them), each tool runs in a WebAssembly instance of its own
@@ -7,10 +7,10 @@
 //   const gcc = await createAvrGcc({ read: (p) => fs.promises.readFile(new URL(`../dist/${p}`, import.meta.url)) });
 //   const r = await gcc.buildSketch({ files: { 'blink.ino': 'void setup() {}\nvoid loop() {}\n' } });
 //   r.ok, r.hex, r.size, r.messages, r.log
-import { compileSteps, linkSteps, BOARDS, ARDUINO_CORE } from './flags.js';
+import { archivesOf, chipOf, compileSteps, linkSteps, BOARDS, ARDUINO_CORE } from './flags.js';
 import { sketchCpp } from './sketch.js';
 
-export { BOARDS, ARDUINO_CORE, compileSteps, linkSteps } from './flags.js';
+export { BOARDS, CHIPS, ARDUINO_CORE, archivesOf, compileSteps, linkSteps } from './flags.js';
 export { sketchCpp, inoFunctions } from './sketch.js';
 
 const TOOLS = ['cc1', 'cc1plus', 'as', 'ld', 'ar', 'objcopy'];
@@ -25,6 +25,13 @@ const SOURCE = /\.(c|cpp|cc|cxx|S)$/;
 function factoryOf(text, require, scriptFunction = (params, body) => new Function(...params, body)) {
   // (its #! line, Node's, is no JavaScript of a function's body)
   return scriptFunction(['require', '__filename', '__dirname'], `${text.replace(/^#!.*/, '')}\n;return createTool;`)(require, '/tool.js', '/');
+}
+
+/** The linker's files of `files` ([path, bytes]) a link reads: those of the folders its arguments name (a chip's
+ *  libraries, not the others': 6 MB each). */
+function linked(files, args) {
+  const dir = (p) => p.slice(0, p.lastIndexOf('/')), dirs = new Set(args.map((a) => (a.startsWith('-L') ? a.slice(2) : dir(a))));
+  return files.filter(([p]) => dirs.has(dir(p)));
 }
 
 /**
@@ -58,12 +65,12 @@ export async function createAvrGcc({ read, require, scriptFunction }) {
     try { return await runTool(name, args, work); } finally { if (proc) proc.exitCode = exitCode; }
   }
   async function runTool(name, args, work) {
-    const t = await tool(name), log = [];
+    const t = await tool(name), log = [], files = name === 'ld' ? linked(t.files, args) : t.files;
     const m = await t.factory({
       print: (s) => log.push(s), printErr: (s) => { if (!/^warning: unsupported syscall/.test(s)) log.push(s); },
       instantiateWasm: (imports, done) => { WebAssembly.instantiate(t.module, imports).then((i) => done(i)); return {}; },
     });
-    for (const [p, b] of t.files) { m.FS.mkdirTree(p.slice(0, p.lastIndexOf('/'))); m.FS.writeFile(p, b); }
+    for (const [p, b] of files) { m.FS.mkdirTree(p.slice(0, p.lastIndexOf('/'))); m.FS.writeFile(p, b); }
     m.FS.mkdirTree('/w');
     for (const [p, b] of Object.entries(work)) { if (p.includes('/')) m.FS.mkdirTree(`/w/${p.slice(0, p.lastIndexOf('/'))}`); m.FS.writeFile(`/w/${p}`, b); }
     m.FS.chdir('/w');
@@ -89,7 +96,7 @@ export async function createAvrGcc({ read, require, scriptFunction }) {
 
   /**
    * A sketch built: files (its folder's: name → text; .ino joined, .c / .cpp / .S compiled, .h included), main (its main
-   * .ino: the first else), board ('arduino-uno', 'arduino-nano'); debug: its sources compiled with -g, as the Arduino AVR
+   * .ino: the first else), board (one of BOARDS); debug: its sources compiled with -g, as the Arduino AVR
    * core's recipes do (#6618: its ELF's line table and symbols, a debugger's; its .hex the same). { ok, hex, elf (its
    * bytes), size (the flash's bytes), data (the RAM's static bytes), log (the tools' messages, the sketch's files and
    * lines; then arduino-cli's two lines of its sizes, and its "Sketch too big" or "Not enough memory" past the board's),
@@ -97,6 +104,9 @@ export async function createAvrGcc({ read, require, scriptFunction }) {
    */
   async function buildSketch({ files, main = null, board = 'arduino-uno', fcpu = '16000000L', debug = true }) {
     if (!BOARDS[board]) throw new Error(`@silinx/avr-gcc: no board '${board}' (${Object.keys(BOARDS).join(', ')})`);
+    // (this driver with an earlier version's files, which have the ATmega328P's alone)
+    const archives = archivesOf(board);
+    if (!archives.every((a) => manifest.files.includes(a.slice(1)))) throw new Error(`@silinx/avr-gcc: this version of the package has no ${chipOf(board).name} (the board '${board}')`);
     const names = Object.keys(files).sort();
     const inos = names.filter((n) => /\.ino$/.test(n));
     const first = main && inos.includes(main) ? main : inos[0];
@@ -122,8 +132,7 @@ export async function createAvrGcc({ read, require, scriptFunction }) {
     // the core's and the libraries' archives (an archive's member linked only when the sketch uses it)
     // (the sketch's objects in their names' order, as arduino-cli links them: counter.cpp.o before multi.ino.cpp.o)
     objs.sort();
-    const archives = ['/arduino/lib/Wire.a', '/arduino/lib/SPI.a', '/arduino/lib/core.a'];   // (the libraries before the core they call)
-    for (const step of linkSteps(objs, archives)) {
+    for (const step of linkSteps(objs, archives, { board })) {
       const r = await run(step.tool, step.args, work);
       log += r.log ? `${r.log}\n` : '';
       work = r.work;
