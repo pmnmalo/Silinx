@@ -106,3 +106,27 @@ test('#10021 the same voltages at the same times as a node that reads every pin 
     assert.deepEqual(a.c.messages(), b.c.messages());
   }
 });
+
+test('#10062 a board\'s ADC pin and its digital input behind a chip\'s switch, a 4066\'s and a 4051\'s: their new level once it changes, no reading before', () => {
+  // (the Uno's D2 to one side of the switch, its D3 its control, on at `on`; the other side on the Pico's GP26 and GP2)
+  for (const [type, vcc, gnd, ctl, a, b, on] of [['4066', 14, [7], 13, 1, 2, 1], ['4051', 16, [7, 8, 10, 9, 11], 6, 13, 3, 0]]) {
+    const u = (n) => { const q = PARTS[type].pins.find((x) => x.n === n); return [120 + q.dx, 40 + q.dy]; };
+    const m = normalizeCircuit({ name: 'bench', parts: [{ id: 'A1', type: 'arduino-uno', x: 0, y: 0 }, { id: 'P1', type: 'pico', x: 0, y: 60 }, { id: 'U1', type, x: 120, y: 40 }],
+      wires: [[uno('5V').xy, u(vcc)], ...gnd.map((n) => [uno('GND').xy, u(n)]), [uno('D2').xy, u(a)], [uno('D3').xy, u(ctl)], [pico('GP26').xy, u(b)], [pico('GP2').xy, u(b)]].map(([x, y], i) => wire(`w${i}`, x, y)) });
+    const c = new CircuitNode({ model: m, pins: [...['D2', 'D3'].map((k) => ({ name: `A1:${k}`, part: 'A1', n: uno(k).n })), { name: 'P1:GP2', part: 'P1', n: pico('GP2').n }, { name: 'P1:GP26', part: 'P1', n: pico('GP26').n, analog: true }] });
+    let reads = 0, t = 0;
+    const read = c.sim.pinVolts, step = () => { t += 2e6; return c.advanceTo(t); };
+    c.sim.pinVolts = (ref) => { reads++; return read(ref); };
+    c.setPin('A1:D2', 1); c.setPin('A1:D3', 1 - on); step();
+    assert.equal(c.value('P1:GP2'), null, `${type} open: nothing drives the pin`);
+    for (const [ctlAt, d, level] of [[on, 1, 1], [on, 0, 0], [on, 1, 1], [1 - on, 1, null], [on, 1, 1]]) {
+      c.setPin('A1:D3', ctlAt); c.setPin('A1:D2', d); step();
+      assert.equal(c.value('P1:GP2'), level, `${type}: its control ${ctlAt}, D2 ${d}`);
+      const v = c.value('~P1:GP26');
+      if (level == null) assert.ok(v == null, `${type} open: ${v} V`); else assert.ok(level ? v > 4 : v < 0.5, `${type}: ${v} V at ${level}`);
+      const n = reads; step(); step();
+      assert.equal(reads, n, `${type}: nothing changed, no reading`);
+    }
+    assert.deepEqual(c.messages(), []);
+  }
+});
