@@ -70,12 +70,29 @@ export function refreshGitStatus() {
   newest = run;
   return run;
 }
+// a read that fails is made again by itself (#9863), at once twice, then every STATUS_LATER ms; a failure that lasts is
+// said once (`statusRun`: its lines' run while it lasts, dropped once a read answers)
+const STATUS_AGAIN = [500, 1500], STATUS_LATER = 10000;
+let statusRun = null;
 async function readStatus(n) {
   if (!await gitAvailable() || !S.project) { filesState.git = null; return null; }
   const name = S.project.name;
-  let s;
-  try { s = await api.gitStatus(name); } catch { s = null; }
-  if (n !== seq || S.project?.name !== name) return null;   // (a later read, or another project: not this answer)
+  const overtaken = () => n !== seq || S.project?.name !== name;   // (a later read, or another project: not this answer)
+  let s = null, failed = null;
+  for (let k = 0; ; k++) {
+    try { s = await api.gitStatus(name); failed = null; } catch (e) { failed = e; }
+    if (overtaken()) return null;
+    if (!failed || k === STATUS_AGAIN.length) break;
+    await new Promise(r => setTimeout(r, STATUS_AGAIN[k]));
+    if (overtaken()) return null;
+  }
+  if (failed) {
+    scheduleGitStatus(STATUS_LATER);
+    if (!statusRun) {
+      statusRun = gitRun('status');
+      logGitError(Object.assign(new Error(`the project's git status could not be read: ${failed.message}`), { hint: failed.hint || 'The Git commands are enabled once it is read: Silinx tries again by itself.' }), statusRun);
+    }
+  } else if (statusRun) { gitRun('status'); statusRun = null; }
   const before = JSON.stringify(filesState.git?.files || []), had = !!filesState.git;
   filesState.git = s?.repository ? { ...s, byPath: new Map(s.files.map(f => [f.path, f.state])) } : null;
   if (JSON.stringify(filesState.git?.files || []) !== before) renderHierarchy();
@@ -110,7 +127,7 @@ export function hookGitStatus() {
     api[k] = async (...a) => { const r = await f(...a); scheduleGitStatus(); return r; };
   }
   addEventListener('silinx:project-opened', () => refreshGitStatus());
-  addEventListener('silinx:project-closed', () => { filesState.git = null; dispatchEvent(new CustomEvent('silinx:git-status')); });
+  addEventListener('silinx:project-closed', () => { filesState.git = null; statusRun = null; dispatchEvent(new CustomEvent('silinx:git-status')); });
   // (git's presence asked once: the Start page and the Teaching page then have Open from GitHub Repository…; a project reopened at start-up, which
   // says no project-opened, gets its status; a request that failed, asked again a few times, #3968)
   const ask = wait => gitAvailable().then(on => {

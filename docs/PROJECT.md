@@ -1184,7 +1184,7 @@ reload (#4754). With a token (`serve` makes one at every start, #2564), every re
 | GET | /git | `{ enabled }`: whether git is on (`SILINX_GIT=off`: the git routes refused, 403) |
 | GET | /git/repositories | `{ source, repositories: [{ repository, url, private, description, pushedAt }] }`: the user's GitHub repositories (#4653) |
 | POST | /git/clone | `{ url, name?, ifExists?: 'error' or 'open' or 'replace' or 'rename', discardChanges? }`: a GitHub repository cloned as a project (a project of the name: a 409 with what to ask, #4618) |
-| GET | /projects/:p/git/status | `{ repository, root, remote, branch, upstream, ahead, behind, files: [{ path, state }] }` (#3195) |
+| GET | /projects/:p/git/status | `{ repository, root, remote, branch, upstream, ahead, behind, files: [{ path, state }] }` (#3195); the page makes a request that failed again by itself, a failure that lasts said once in the console (#9863) |
 | POST | /projects/:p/git/init | `{ remote? }`: a repository made of the project |
 | POST | /projects/:p/git/commit | `{ message }` -> `{ commit, branch, files }` |
 | POST | /projects/:p/git/push | -> `{ branch, remote, pushed }` (the project's back-up on GitHub, #4971) |

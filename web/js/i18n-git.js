@@ -14,6 +14,7 @@ export const GIT_PT = {
     'O git autentica-se no GitHub com as suas próprias credenciais (a linha de comandos do GitHub, o Git Credential Manager ou uma chave SSH): o Silinx nunca pede uma palavra-passe nem um token.',
   'A .gitignore leaves build/ and the tools\' outputs out of the commits.': 'Um .gitignore deixa build/ e os resultados das ferramentas fora dos commits.',
   'In conflict': 'Em conflito', 'New: not committed yet': 'Novo: ainda sem commit', 'Changed since the last commit': 'Alterado desde o último commit',
+  'The Git commands are enabled once it is read: Silinx tries again by itself.': 'Os comandos do Git ficam ativos assim que for lido: o Silinx volta a tentar sozinho.',   // (#9863)
   'Committed': 'Registado', 'History…': 'Histórico…', 'History': 'Histórico', 'No commit yet.': 'Ainda sem commits.',
   'GitHub Checks': 'Verificações do GitHub (Checks)',   // (#3194)
   // the browser edition (#3196: GitHub's API, its own sign-in)
@@ -140,5 +141,6 @@ export const GIT_PT_PATTERNS = [
   [/^its commits were never pushed to GitHub$/, 'os seus commits nunca foram enviados para o GitHub'],
   [/^it is in no git repository: its files are nowhere else$/, 'não está em nenhum repositório git: os seus ficheiros não estão em mais lado nenhum'],
   [/^(\d+) of your (\d+) GitHub repositories, the most recently pushed first:$/, '$1 dos seus $2 repositórios do GitHub, os enviados mais recentemente primeiro:'],
+  [/^the project's git status could not be read: (.*)$/, 'não foi possível ler o estado git do projeto: $1'],   // (#9863)
   [/^its changes could not be read: (.*)$/, 'não foi possível ler as suas alterações: $1'],
 ];

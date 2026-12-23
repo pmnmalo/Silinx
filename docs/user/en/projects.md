@@ -107,6 +107,9 @@ right-click menu in the Design pane, under Git):
   one before, or, with two commits ticked, any two.
 - The last push's **GitHub Checks**: what GitHub's workflows said of it, a Classroom test's verdict among them.
 
+When the project's git status cannot be read, Silinx reads it again by itself, and the Git commands are disabled until
+it answers; the console says so, once, only if the failure lasts.
+
 With Silinx on your computer, git signs in with its own credentials (`gh auth login`, Git Credential Manager or an SSH
 key): Silinx never asks for a password. In the browser edition there is no git, so the same commands go through
 GitHub's API: *Sign in with GitHub…* first (a public repository opens without it), and **Commit and Push…** in one
