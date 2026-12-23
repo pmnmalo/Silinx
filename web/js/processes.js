@@ -27,7 +27,7 @@ import { isAsm, isFsm, isPn, isTt, openAsm, openFsm, openPetri, openSch, openTt 
 import { inView, setTop, testBench } from './design.js';
 import { openWizardModule, wizardProcessOf } from './wizard-modules.js';
 import { openSchematic, openTechSchematic, runSimulation } from './viewers.js';
-import { cProcesses, cpuDiagnostics, cpuName, cpuOf, cpuOfFile, failedCDiags, hlsClock, hlsFamily, hlsMults, isC } from './c-source.js';
+import { cProcesses, cpuDiagnostics, cpuName, cpuOf, cpuOfFile, failedCDiags, hlsClock, hlsFamily, hlsLuts, hlsMults, isC } from './c-source.js';
 import { openCModel } from './c-model.js';
 import { EXTRA_STEPS, FLOW_PROCS, IMPL_IDS, buildProcesses, simModelsOf, toolOf } from './tool-descriptors.js';
 import { noDevice } from '/core/project-devices.js';
@@ -502,7 +502,7 @@ export async function checkFileSyntax(path) {
 // Silinx HLS (#1524): the checks of a C source (core/c-syntax.js), its top function said: HLS's, the RTL blackboxes it calls
 // (#2995: in their own files), the errors of its HDL (#8865); the simulation's C, the DPI's, its own (#8865)
 function cDiagnostics(C, path, text, info) {
-  const r = C.checkCFile(path, text, { role: roleIn(S.project, path), hls: cState.hls, lang: S.project.preferredLanguage, clock: hlsClock(), family: hlsFamily(), mults: hlsMults() });
+  const r = C.checkCFile(path, text, { role: roleIn(S.project, path), hls: cState.hls, lang: S.project.preferredLanguage, clock: hlsClock(), family: hlsFamily(), mults: hlsMults(), luts: hlsLuts() });
   if (r.top) info.push(`Top function: ${r.top}`);
   return r.diagnostics.map(d => ({ ...d, tool: 'SilinxC' }));
 }

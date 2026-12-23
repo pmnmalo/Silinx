@@ -29,6 +29,7 @@ import { loadBlackboxes, applyBlackboxes, blackboxHdl, declaredBlackboxes } from
 import { latencyPragma, markFabric, mulLimit } from './c-op-pragmas.js';
 import { isUnit, shareUnits, unitSource } from './c-float-units.js';
 import { bindable } from './c-bind.js';
+import { blocksIn, graphBlocks, graphLuts, logicOf, withInner } from './c-area.js';
 import { hierarchy, inlineMode, latencyOf, moduleRegistry, sharedGlobals } from './c-submodule.js';
 import { fftTop } from './hls-fft-hdl.js';
 import { DEEP_MESSAGE, isStackOverflow } from './c-limits.js';
@@ -55,6 +56,16 @@ export function cToHdl(source, opts = {}) {
 }
 function toHdl(source, opts) {
   const { file = 'input.c', lang = 'vhdl', headers = null, top = null, depths = null, module = null, flat = false, axis = true, directives = null, host = null } = opts;
+  const given = source;
+  // (a function and its sub-modules, or a region's processes, each within the device but not together: made as without the
+  // inner loops unrolled over a partitioned array's memories, #2249, as core/c-schedule.js does for one)
+  const fitted = (gen) => {
+    if (flat || opts.banks === false || !gen.banked) return gen;
+    const { mults = null, luts = null } = opts, many = mults !== null && gen.logic.blocks > mults;
+    if (!many && !(luts !== null && gen.logic.luts > luts / 2)) return gen;
+    const plain = toHdl(given, { ...opts, banks: false });
+    return many || plain.logic?.luts < gen.logic.luts ? { plain } : gen;
+  };
   // (host: a loop of that top's DATAFLOW region made a process, core/c-dataflow-loops.js, #1706)
   const check = (src, t = host ?? top) => checkC(src, file, { headers, top: t, depths: host ? null : depths, synthesis: true, directives });   // (__SYNTHESIS__ defined, as Vitis HLS's, #1897)
   let checked = check(source);
@@ -84,16 +95,18 @@ function toHdl(source, opts) {
   const side = () => new Set((checked.ast.structArgs?.get(checked.top) || []).filter((a) => a.axis).map((a) => a.name));
   if (axi && !module) {
     const name = portOf(checked.top);
-    const gen = fromChecked(source, checked, { ...opts, module: `${name}_core`, stall: axi.masters.size > 0, taken: new Set([...axi.masters].flatMap(([p, m]) => [p, m.of])) });
+    const gen = fitted(fromChecked(source, checked, { ...opts, module: `${name}_core`, stall: axi.masters.size > 0, taken: new Set([...axi.masters].flatMap(([p, m]) => [p, m.of])) }));
+    if (gen.plain) return gen.plain;
     const wrapped = gen.ok ? axiWrap(gen, axi, { name: names.size ? `${name}_axi` : name, src: file.split('/').pop(), lang, file }) : gen;
     return wrapped.ok && names.size ? axisTop(wrapped, names, lang, side()) : wrapped;
   }
-  if (!names.size) return fromChecked(source, checked, opts);
-  const gen = fromChecked(source, checked, { ...opts, module: `${portOf(checked.top)}_core`, taken: new Set() });
+  if (!names.size) { const gen = fitted(fromChecked(source, checked, opts)); return gen.plain ?? gen; }
+  const gen = fitted(fromChecked(source, checked, { ...opts, module: `${portOf(checked.top)}_core`, taken: new Set() }));
+  if (gen.plain) return gen.plain;
   return gen.ok ? axisTop(gen, names, lang, side()) : gen;
 }
 
-function fromChecked(source, checked, { file = 'input.c', lang = 'vhdl', headers = null, top = null, depths = null, module = null, flat = false, pipelineLoops, clock = DEFAULT_CLOCK, family = 'artix7', blackboxes = null, mults = null, stall = false, modules = null, taken = null, host = null, large = false, observe = null } = {}) {
+function fromChecked(source, checked, { file = 'input.c', lang = 'vhdl', headers = null, top = null, depths = null, module = null, flat = false, pipelineLoops, clock = DEFAULT_CLOCK, family = 'artix7', blackboxes = null, mults = null, luts = null, stall = false, modules = null, taken = null, host = null, large = false, observe = null, banks = true } = {}) {
   const diagnostics = [...checked.diagnostics];
   // (syn.blackbox: the functions a project's RTL modules replace, core/c-blackbox.js, #1903; those this source declares,
   // #3022)
@@ -130,7 +143,7 @@ function fromChecked(source, checked, { file = 'input.c', lang = 'vhdl', headers
   // #pragma HLS DATAFLOW: the top's calls processes of their own (#1707); a region not of calls, sequential (said); one
   // with streams of its own cannot be (said, #1931)
   if (checked.dataflow) {
-    const r = cProcesses(source, checked, { file, lang, headers, cToHdl, pipelineLoops, module, stall, flat, taken, blackboxes });
+    const r = cProcesses(source, checked, { file, lang, headers, cToHdl, pipelineLoops, module, stall, flat, taken, blackboxes, banks });
     if (!r.fallback) return r;
     if (hasStreams(checked.funcs.get(checked.top))) {
       const why = { ...r.fallback, severity: 'error', message: r.fallback.message.replace(/: made sequential \(not as processes\)$/, ': its streams are FIFOs between processes, so it cannot be made sequential') };
@@ -147,7 +160,7 @@ function fromChecked(source, checked, { file = 'input.c', lang = 'vhdl', headers
   const fn = checked.funcs.get(checked.top);
   const lat = latencyPragma(fn);
   // (the functions not inlined, sub-modules, #1960)
-  const { subs, sub, kept } = subsOf(source, checked, { file, lang, headers, pipelineLoops, clock, family, blackboxes, mults, stall, modules, large });
+  const { subs, sub, kept } = subsOf(source, checked, { file, lang, headers, pipelineLoops, clock, family, blackboxes, mults, luts, stall, modules, large, banks });
   // (a region a sub-module of its own: made, #1706)
   if ([...checked.funcs.values()].some((f) => f.body && f !== fn && sub(f) && hasDataflow(f))) diagnostics.splice(0, diagnostics.length, ...diagnostics.filter((d) => !/^#pragma HLS DATAFLOW is accepted and ignored/.test(d.message)));
   const pragmaOf = (f) => f.body.items.find((s) => s.kind === 'pragma' && s.pragma.name === 'INLINE').loc;
@@ -160,7 +173,7 @@ function fromChecked(source, checked, { file = 'input.c', lang = 'vhdl', headers
   // not combinational (a loop whose count depends on the inputs, a static or global variable): a sequential module,
   // a state machine (core/c-fsmd.js, #1526)
   const seqOnly = df.diagnostics.some((d) => d.severity === 'error') && df.diagnostics.every((d) => d.severity !== 'error' || d.message.includes('#1526'));
-  if (seqOnly) df = { ...scheduled(checked, { groups, pipelineLoops, subs, sub }, { clock, family, mults, observe }), seq: true };
+  if (seqOnly) df = { ...scheduled(checked, { groups, pipelineLoops, subs, sub, banks }, { clock, family, mults, luts, observe }), seq: true };
   else {
     // (its sums balanced first, as the scheduler balances them, unless EXPRESSION_BALANCE off: the path decided on is
     // the one made, combinational or not, #3028)
@@ -168,7 +181,7 @@ function fromChecked(source, checked, { file = 'input.c', lang = 'vhdl', headers
     // a combinational top whose longest path does not fit the clock (the project's, syn.clock, else 10 ns): scheduled
     // over cycles, as Vitis HLS does, a sequential module (#1924); kept combinational when it cannot be made so
     if ((!flat || isUnit(checked.top)) && df.ctrl !== 'ap_ctrl_none' && !df.diagnostics.some((d) => d.severity === 'error') && (!fitsClock(df.graph, clock, family) || lat?.min > 0 || (limit !== null && mulsIn(df.graph) > limit))) {
-      const sq = scheduled(checked, { groups, pipelineLoops, subs, sub }, { clock, family, mults, observe });
+      const sq = scheduled(checked, { groups, pipelineLoops, subs, sub, banks }, { clock, family, mults, luts, observe });
       if (!sq.diagnostics.some((d) => d.severity === 'error')) df = { ...sq, seq: true };
     }
   }
@@ -176,7 +189,7 @@ function fromChecked(source, checked, { file = 'input.c', lang = 'vhdl', headers
   if (lat && df.seq && !df.diagnostics.some((d) => d.severity === 'error')) {
     const { min } = hierarchyReport(df).latency;
     if (df.fnPipe) diagnostics.push({ file, line: lat.loc.line, col: lat.loc.col, message: '#pragma HLS LATENCY of a pipelined function: not made: its stages are its pipeline\'s', severity: 'warning' });
-    else if (lat.min > min) df = { ...scheduled(checked, { groups, pipelineLoops, subs, sub, wait: lat.min - min }, { clock, family, mults, observe }), seq: true };
+    else if (lat.min > min) df = { ...scheduled(checked, { groups, pipelineLoops, subs, sub, banks, wait: lat.min - min }, { clock, family, mults, luts, observe }), seq: true };
     const { max } = hierarchyReport(df).latency;
     if (lat.max !== null && max !== null && max > lat.max) diagnostics.push({ file, line: lat.loc.line, col: lat.loc.col, message: `#pragma HLS LATENCY max=${lat.max}: ${max} cycles made at this clock`, severity: 'warning' });
   }
@@ -255,7 +268,9 @@ function fromChecked(source, checked, { file = 'input.c', lang = 'vhdl', headers
       memories: [...df.mems.map((x) => ({ name: x.port ?? x.name, words: x.n, bits: x.t.w, kind: x.rom || (!x.written && x.init) ? 'ROM' : 'RAM' })), ...df.extMems.map((x) => ({ name: x.name, words: x.n, bits: x.w, kind: 'ap_memory' }))],
       loops: df.loops, ...(df.fnPipe ? { pipeline: df.fnPipe } : {}), slowLoops: df.slowLoops || [], units: df.units || [], blocks: blocksOf(df), unitsNs: df.unitsNs || 0, ...hierarchyReport(df) }
     : { sequential: false };
-  return { ok: true, ...(df.blackboxes?.length ? { blackboxes: bbs.list } : {}), hdl, top: name, ports, diagnostics, sequential: !!df.seq, ...(df.freeRun ? { freeRun: true } : {}), states: df.seq ? df.states.length + 2 : 0, memories: df.seq ? df.extMems.map((x) => ({ ...x, port: rn(x.name) })) : [], fifos: df.seq ? df.fifos.map((x) => ({ ...x, port: rn(x.name) })) : [], report };
+  return { ok: true, ...(df.blackboxes?.length ? { blackboxes: bbs.list } : {}), hdl, top: name, ports, diagnostics, sequential: !!df.seq, ...(df.freeRun ? { freeRun: true } : {}), states: df.seq ? df.states.length + 2 : 0, memories: df.seq ? df.extMems.map((x) => ({ ...x, port: rn(x.name) })) : [], fifos: df.seq ? df.fifos.map((x) => ({ ...x, port: rn(x.name) })) : [], report,
+    logic: withInner(df.seq ? { luts: logicOf(df, mults === null && luts !== null), blocks: blocksOf(df) } : { luts: graphLuts(df.graph, df.graph.nodes, mults === null && luts !== null), blocks: graphBlocks(df.graph) }, (df.instances || []).map((i) => i.gen)),
+    banked: !!df.banked || (df.instances || []).some((i) => i.gen.banked) };
 }
 
 /** A function's arguments made constants of its body ({ name: BigInt }): its ports no more (FUNCTION_INSTANTIATE, #2244). */
@@ -270,13 +285,13 @@ function constArgs(fn, consts) {
 
 /** The sub-modules of a top (core/c-submodule.js, #1960): the registry and what is a sub-module; the functions off kept inlined. */
 // (large: a function with no pragma and a loop of its own a sub-module, as Vitis HLS keeps a large one, #2244; off by default)
-export function subsOf(source, checked, { file, lang, headers, pipelineLoops, clock, family, blackboxes = null, mults = null, stall = false, modules = null, large = false }) {
+export function subsOf(source, checked, { file, lang, headers, pipelineLoops, clock, family, blackboxes = null, mults = null, luts = null, stall = false, modules = null, large = false, banks = true }) {
   const fn = checked.funcs.get(checked.top);
   const globals = new Map(checked.ast.items.filter((it) => it.kind === 'var').map((it) => [it.name, it]));
   const { sub, kept, shared } = hierarchy(fn, checked.funcs, globals, checked.ast.structArgs, stall ? 'its caller waits for an AXI master (ap_ce), it would not (not yet)' : null, { large });
   // (a global a sub-module shares with its caller: its argument, the caller's variable passed at each call, #2244)
   for (const [f, names] of shared) sharedGlobals(checked.funcs.get(f), names, globals, checked.funcs);
-  const subs = modules || moduleRegistry({ make: (callee, depths, module, consts) => cToHdl(source, { file, lang, headers, top: callee, depths, module, flat: true, pipelineLoops, clock, family, blackboxes, mults, modules: subs, consts, large, globals: shared.get(callee) }) });
+  const subs = modules || moduleRegistry({ make: (callee, depths, module, consts) => cToHdl(source, { file, lang, headers, top: callee, depths, module, flat: true, pipelineLoops, clock, family, blackboxes, mults, luts, modules: subs, consts, large, banks, globals: shared.get(callee) }) });
   return { subs, sub, kept };
 }
 
@@ -319,7 +334,7 @@ function hierarchyReport(m) {
 // (the multiplications a combinational module holds, #1961)
 const mulsIn = (g) => g.nodes.filter((n) => n.op === 'mul' && bindable(g, n)).length;
 // (the multiplier blocks of a machine's units, #2125)
-const blocksOf = (df) => (df.units || []).reduce((a, u) => a + u.blocks, 0);
+const blocksOf = (df) => blocksIn(df.units);
 
 /** The nodes to write: those the outputs need. */
 function nodesOf(df) { return df.graph.written([...df.outputs.values()]); }

@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { cToHdl } from '../core/c-hdl.js';
-import { cReportLines, hlsClockOf, hlsClockSource, hlsFamilyOf, hlsMultsOf } from '../core/c-report.js';
+import { cReportLines, hlsClockOf, hlsClockSource, hlsFamilyOf, hlsLutsOf, hlsMultsOf } from '../core/c-report.js';
 import { cosimulate } from '../core/c-cosim.js';
 import { resolveBoard, findPart } from '../server/devices.js';
 
@@ -40,6 +40,11 @@ test('#2783 hlsMultsOf: the device\'s MULT18X18s or DSP48A1s, from its part reco
   assert.equal(hlsMultsOf(DEV('xc3s250e')), null);
   assert.equal(hlsMultsOf(DEV('xc3s250e'), null), null);
   assert.equal(hlsMultsOf(null, findPart('xc3s250e')), null);
+});
+
+test('#2249 hlsLutsOf: the device\'s LUTs, from its part record; no device or no record, no limit', () => {
+  for (const [part, n] of [['xc3s100e', 1920], ['xc3s500e', 9312], ['xc6slx9', 5720], ['ice40hx1k', 1280]]) assert.equal(hlsLutsOf(DEV(part), findPart(part)), n, part);
+  assert.deepEqual([hlsLutsOf(null, findPart('xc3s100e')), hlsLutsOf(DEV('xc3s100e')), hlsLutsOf(DEV('xc3s100e'), null)], [null, null, null]);
 });
 
 // (six multiplications in one state: six blocks with no limit)

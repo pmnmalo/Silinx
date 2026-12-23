@@ -18,7 +18,7 @@ import { cToHdl, subsOf } from './c-hdl.js';
 import { portOf } from './c-names.js';
 import { loadBlackboxes, applyBlackboxes } from './c-blackbox.js';
 
-export function cAsm(source, { file = 'input.c', lang = 'vhdl', headers = null, top = null, clock, family, blackboxes = null } = {}) {
+export function cAsm(source, { file = 'input.c', lang = 'vhdl', headers = null, top = null, clock, family, blackboxes = null, mults = null, luts = null } = {}) {
   const checked = checkC(source, file, { headers, top, synthesis: true });
   if (!checked.ok || !checked.top) return { ok: false, model: null, diagnostics: checked.diagnostics };
   // (the RTL blackboxes, #1903: cToHdl below says what is wrong with them)
@@ -31,11 +31,11 @@ export function cAsm(source, { file = 'input.c', lang = 'vhdl', headers = null, 
   }
   // (a function not inlined: a state that starts it and waits, #1960)
   const { subs, sub } = subsOf(source, checked, { file, lang, headers, clock, family });
-  const m = scheduled(checked, { subs, sub }, { clock, family });
-  if (m.diagnostics.some((d) => d.severity === 'error')) return { ok: false, model: null, diagnostics: m.diagnostics };
-  // (the ports the module is made with: ap_ctrl_none's none of the block protocol, an argument renamed, #1927)
-  const gen = cToHdl(source, { file, lang, headers, top, clock, family, blackboxes, axis: false });
+  // (the module's HDL: whether its inner loops are unrolled over its memories, #2249, and the ports it is made with: ap_ctrl_none's none of the block protocol, an argument renamed, #1927)
+  const gen = cToHdl(source, { file, lang, headers, top, clock, family, blackboxes, mults, luts, axis: false });
   if (!gen.ok) return { ok: false, model: null, diagnostics: gen.diagnostics };
+  const m = scheduled(checked, { subs, sub, banks: !!gen.banked }, { clock, family });
+  if (m.diagnostics.some((d) => d.severity === 'error')) return { ok: false, model: null, diagnostics: m.diagnostics };
   return { ok: true, model: asmLayout(chart(checked.top, m, lang, gen.ports)), diagnostics: m.diagnostics };
 }
 

@@ -16,8 +16,8 @@ export const cCheckerName = (path, text, role) => (isSimC(path, text, role) ? 'D
 
 /** Check Syntax of the C source `path`: { checker, top, diagnostics: [{ file, line, col, message, severity }] }. role:
  *  its role in the project; hls: the project's RTL blackboxes and headers (core/c-blackbox.js blackboxesIn's); lang,
- *  clock, family, mults: its HDL's, as the Design pane makes it (core/view-hdl.js viewHdl's). */
-export function checkCFile(path, text, { role, hls = null, lang, clock, family, mults } = {}) {
+ *  clock, family, mults, luts: its HDL's, as the Design pane makes it (core/view-hdl.js viewHdl's). */
+export function checkCFile(path, text, { role, hls = null, lang, clock, family, mults, luts } = {}) {
   const src = String(text ?? '');
   if (isSimC(path, src, role)) {
     // (the DPI's C: a program, every function its own, nothing synthesized; svdpi.h Silinx's unless the project has one)
@@ -28,7 +28,7 @@ export function checkCFile(path, text, { role, hls = null, lang, clock, family, 
   const diagnostics = [...r.diagnostics.map(d => ({ ...d, file: path })), ...(r.ok && hls ? blackboxChecks(r, hls) : [])];
   // (its HDL made only when HLS's checks find no error: a front end's error is the answer, no synthesis run for it)
   if (!diagnostics.some(d => d.severity === 'error')) {
-    const h = viewHdl(path, src, { lang, clock, family, hls, mults, role });
+    const h = viewHdl(path, src, { lang, clock, family, hls, mults, luts, role });
     const said = new Set(diagnostics.map(d => `${d.file}:${d.line}:${d.message}`));
     for (const d of h?.diagnostics || []) if (!said.has(`${d.file}:${d.line}:${d.message}`)) diagnostics.push(d);
   }
