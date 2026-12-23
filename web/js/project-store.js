@@ -591,13 +591,13 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
           keepVersion: async () => {
             if (!beforeMigrate) return;
             const was = await S().load(name).catch(() => null);
-            await Promise.resolve().then(() => beforeMigrate(name, olderProject(was?.json) ? { json: was.json } : undefined)).catch(() => {});
+            await Promise.resolve().then(() => beforeMigrate(name, olderProject(was?.json) ? { json: was.json } : undefined)).catch(e => { if (e?.unsettled) throw e; });
           },
           writeProject: (j, o) => saveJson(name, j, o), writeFile: (f, t) => S().writeFile(name, f, t),
           renameFile: (from, to) => ops.renameFile(name, from, to), deleteFile: (f) => S().removePath(name, f),
           // (the project as it is now, after a step of the opening: #8302's constraints step in the same opening)
           refresh: async () => { const q = await loaded(name, { fresh: true }); return { project: q.json, files: Object.keys(q.files), read: async (f) => q.files[f] ?? '' }; },
-        });
+        }).catch(async e => { if (!e?.unsettled) throw e; p = await loaded(name, { fresh: true }); return null; });   // (no version kept, the project changing: migrated at its next opening, #9931)
         if (r && !r.refused) { moved = r.moved ?? null; p = await loaded(name, { fresh: true }); }
       }
       return revs.mark({ ...clone(p.json), fileTree: Object.keys(p.files).sort(), ...(moved ? { moved } : {}) }, p.json);

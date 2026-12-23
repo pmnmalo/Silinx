@@ -862,6 +862,13 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   tabs, a Web Lock; IndexedDB, one transaction). An index read back is checked (#5908): an entry that cannot be read is
   left out and the others kept; a damaged index is set aside (`index.json.damaged-<time>`), never written over, and
   rebuilt from the records, said in the console and by the MCP's version tools; a version's number is never given again.
+  The project is read for a version, as for a merge, with none of its files changed meanwhile (#9931,
+  `core/file-bytes.js` readWhole): its files (their sizes and dates) and its description the same after the read as
+  before it, else it is read again, a few times, then refused (a 409), saying what changed; a build's outputs never hold
+  it back. A file that is there and cannot be read is said by its name, never left out. A version saved on its own that
+  is refused so is tried again later, with nothing said, and a project of before is then migrated at its next opening.
+  What this does not see: a write that leaves a file's size and date as they were (a disk whose dates are coarse), and a
+  command's several writes with a pause between them.
   The project row's menu has Save Version… and Versions…, and a module's row (a drawn module's: its drawing's) and a
   file's have Versions… (#6529, `core/versions.js` fileVersions): the versions that changed that file, newest first,
   each with what it did to it (added, changed, removed), Open (read only), Compare (with now) and Restore (that file

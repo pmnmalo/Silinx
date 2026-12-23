@@ -100,7 +100,7 @@ export async function versionsWarning(P, name) {
  *  never stops the command (the version is null, the warning said by the caller); a damaged index's repair kept for the
  *  next list (#7298). */
 export async function versionBefore(P, name, reason, { author = '', json = null } = {}) {
-  try { return (await keepUnsaid(P, name, await save(P, name, { reason, author, json }))).version; } catch (e) { return { error: e.message }; }
+  try { return (await keepUnsaid(P, name, await save(P, name, { reason, author, json }))).version; } catch (e) { return { error: e.message, ...(e.unsettled ? { unsettled: true } : {}) }; }
 }
 
 /** A version restored (the whole project, or `path`), as core/versions.js restoreVersion. */

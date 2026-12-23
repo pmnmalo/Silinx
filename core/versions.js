@@ -349,16 +349,22 @@ async function restoreLocked(storage, versions, name, id, { path = null, author 
 }
 
 /** A version saved once a project is quiet (`quiet` ms with no change; save(name) makes it, its `saveGap` the most
- *  often): changed(name) after each change. */
+ *  often): changed(name) after each change. One refused because the project kept changing while it was read (#9931) is
+ *  tried again, twice as long after each time, an hour at most, with nothing said; any other error, at the next change. */
 export function autoVersions(save, { quiet = 20e3 } = {}) {
   const timers = new Map();
-  const changed = name => {
+  let stopped = false;
+  const later = (name, wait) => {
     clearTimeout(timers.get(name));
-    const t = setTimeout(() => { timers.delete(name); Promise.resolve().then(() => save(name)).catch(() => {}); }, quiet);
+    const t = setTimeout(() => {
+      timers.delete(name);
+      Promise.resolve().then(() => save(name)).catch(e => { if (e?.unsettled && !stopped && !timers.has(name)) later(name, Math.min(wait * 2, 3600e3)); });
+    }, wait);
     t.unref?.();
     timers.set(name, t);
   };
-  changed.cancel = () => { for (const t of timers.values()) clearTimeout(t); timers.clear(); };
+  const changed = name => { stopped = false; later(name, quiet); };
+  changed.cancel = () => { stopped = true; for (const t of timers.values()) clearTimeout(t); timers.clear(); };
   return changed;
 }
 
