@@ -641,7 +641,7 @@ export async function implProperties() {
       h('div', { class: 'effort-hint', style: { gridColumn: '1 / 3', color: 'var(--grey-3)' } },
         'Fast: one mapping and one placement, the quickest build. Area: the smallest circuit, the mappings for speed tried too. Speed: the fastest circuit, every mapping for speed and several placements tried. ISE gets Speed / Normal, Area / High and Speed / High.'),
       ...(most ? [h('div', { class: 'maximum-hint', style: { gridColumn: '1 / 3', color: 'var(--grey-3)' } },
-        'Maximum: Speed with up to 40 placements, for two minutes at most, the fastest kept; about 2 % faster than Speed.')] : []),
+        'Maximum: Speed with up to 40 placements, for five minutes at most, the fastest kept; about 2 % faster than Speed.')] : []),
       h('div', { style: { gridColumn: '1 / 3', color: 'var(--grey-3)' } }, 'Use JTAG Clock when programming over JTAG (iMPACT, xc3sprog, djtgcfg); CCLK when booting from the PROM/flash.')),
   });
   if (!r) return;

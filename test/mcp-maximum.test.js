@@ -44,7 +44,7 @@ test('run_process implement at Maximum: blinky on the iCEBreaker, more seeds tha
   // (the board's five LEDs for blinky's eight, the same at every Optimization: the kept seed's warnings once)
   assert.deepEqual(r.data.warnings, [...[5, 6, 7].map(i => `WARNING:Place - the port led[${i}] has no pin (set_io in the PCF): nextpnr places it anywhere.`),
     ...[7, 6, 5].map(i => `WARNING:Place - IO 'led[${i}]' is unconstrained in PCF and will be automatically placed`)]);
-  assert.ok(r.data.log.some(l => /with seeds 1 to 40, for 2 minutes at most, the best kept \(Optimization Maximum\)\.$/.test(l)), r.data.log.join('\n'));
+  assert.ok(r.data.log.some(l => /with seeds 1 to 40, for 5 minutes at most, the best kept \(Optimization Maximum\)\.$/.test(l)), r.data.log.join('\n'));
   const { par } = JSON.parse(fs.readFileSync(`${await P.projectDir('i')}/build/open/report.json`, 'utf8'));
   assert.ok(par.seeds.length > 10 && par.seeds.length <= 40, String(par.seeds.length));
   assert.equal(par.seeds.find(s => s.kept).fmaxMHz, Math.max(...par.seeds.map(s => s.fmaxMHz)));
