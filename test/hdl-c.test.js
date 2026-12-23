@@ -430,3 +430,36 @@ architecture rtl of d is begin process (k, u) variable n: integer; begin y <= x"
     'y(to_integer(k) downto 0) <= u(to_integer(k) downto 0);', 'y(to_integer(k) - 1 downto 0) <= u(to_integer(k) - 1 downto 0);',
     'n := 0; n := to_integer(k); y(n downto 0) <= u(n + 2 downto 2);', 'if u(to_integer(k) + 3 downto to_integer(k)) = "0110" then y <= x"01"; end if;']) same(d(st), 'd', { n: 100 });
 });
+
+// ---------------- #9888: values of more than 64 bits: right where their low 64 bits are enough, else refused
+const wideV = (ports, body) => [{ path: 'd.v', text: `module d(${ports});\n${body}\nendmodule\n` }];
+const wideVhdl = (ports, body) => [{ path: 'd.vhd', text: `library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;\nentity d is port (${ports}); end;\narchitecture rtl of d is begin\n${body}\nend;\n` }];
+const AB = 'input [32:0] a, input [32:0] b, input signed [39:0] c, input [6:0] s, output [7:0] y';
+const ABV = 'a, b: in unsigned(32 downto 0); c: in signed(39 downto 0); y: out unsigned(7 downto 0)';
+
+test('#9888 a value of more than 64 bits whose low bits alone are read: the simulator\'s values, no undefined shift', { skip: noCC }, () => {
+  same(wideV('input [24:0] p, output [25:0] y', '  assign y = {4{p}};'), 'd');
+  same(wideV('input [15:0] p, output [25:0] y', '  assign y = {8{p}};'), 'd');
+  for (const e of ['{a[31:0], a[31:0], b} >> 3', '{2{a}}', '{a, b}', '{a, b} >> 56', '{a, b} << 3', '{a, b} << s', '~{a, b} + {b, a} * 3', '-{a, b}',
+    's[0] ? {a, b} : {b, a}', '{a, {a, b}} >> 40', '({47\'d0, a} * b) >> 50', '(a + 100\'d0) << s', '{c, 60\'d5}', '{a, 100\'h123456789abcdef0123456789}'])
+    same(wideV(AB, `  assign y = ${e};`), 'd');
+  // (a part of a wide variable, and a group of targets of more than 64 bits)
+  same(wideV('input signed [7:0] a, output [31:0] x, output [31:0] y, output [31:0] z', '  assign {x, y, z} = a;'), 'd');
+  same(wideV('input [7:0] a, output [31:0] x, output [39:0] y, output [31:0] z', '  assign {x, y, z} = a;'), 'd');
+  for (const e of ['resize(a & a, 8)', 'resize(a(31 downto 0) & a(31 downto 0) & a(31 downto 0), 8)', 'resize(a * b, 8)', 'resize(shift_right(a * b, 50), 8)',
+    'resize(shift_left(a * b, 2), 8)', 'unsigned(std_logic_vector(resize(a, 100)(7 downto 0)))']) same(wideVhdl(ABV, `  y <= ${e};`), 'd');
+});
+
+test('#9888 a value of more than 64 bits with one of its bits from 64 on read: refused, never wrong', () => {
+  const err = (sources) => hdlToCSafe(elaborate(compile(sources), 'd')).errors.map((e) => e.replace(/ \(line.*/, ''));
+  const says = (w) => [`a value of ${w} bits: a C model's values have at most 64`];
+  assert.deepEqual(err(wideV('input [24:0] p, output [25:0] y', '  assign y = {4{p}} >> 70;')), says(100));
+  for (const e of ['{a, b} >> 57', '{a, b} >> s', '{a, b} == 0', '^{a, b}', '!{a, b}', '{a, b} / 3', '{a, b} && s', '{a, b} ? 1 : 2', 's << {a, b}'])
+    assert.deepEqual(err(wideV(AB, `  assign y = ${e};`)), says(66), e);
+  assert.deepEqual(err(wideV(`${AB}, output [65:0] z`, '  assign y = 0;\n  assign z = 0;')), ["'z' has 66 bits: a C model's values have at most 64"]);
+  assert.deepEqual(err(wideV('input [32:0] a, output x, output [64:0] y', '  assign y = 0;')).length, 1);
+  assert.deepEqual(err(wideV('input [32:0] a, input [32:0] b, output [32:0] x, output [32:0] y', '  assign {x, y} = {a, b};')), says(66));
+  assert.deepEqual(err(wideV(`${AB.replace('output', 'output reg')}`, '  always @* case ({a, b}) 0: y = 1; default: y = 0; endcase')), says(66));
+  for (const [e, w] of [['resize(shift_right(a * b, 60), 8)', 66], ['unsigned(resize(c * c, 8))', 80], ['resize(a & b, 8) when a * b > 5 else x"00"', 66]])
+    assert.deepEqual(err(wideVhdl(ABV, `  y <= ${e};`)), says(w), e);
+});

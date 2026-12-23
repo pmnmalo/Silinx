@@ -60,12 +60,7 @@ export const KNOWN_TRANSLATE = [
     is: (d, r) => { const t = d.lang === 'vhdl' ? d.text : r.report; return r.kind === 'value' && /: in signed\(/.test(t) && /\w\(\d+ downto \d+\) \/?= "1[01]*"/.test(t); } },
 ];
 
-export const KNOWN_C_MODEL = [
-  // (a part of a concatenation or repetition from bit 64 on)
-  { issue: 9888, probe: verilog('input [24:0] p, output [25:0] y', '  assign y = {4{p}};'),
-    is: (d, r) => ((r.kind === 'undefined' && /shift exponent (6[4-9]|[7-9]\d|\d{3,}) /.test(r.reason))
-      || (r.kind === 'compile' && /integer literal is too large/.test(r.reason))) && (d.lang === 'vhdl' ? / & / : /\{/).test(d.text) },
-];
+export const KNOWN_C_MODEL = [];
 
 export const KNOWN_HLS = [
   // (the same double, its text alone different)
