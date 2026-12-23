@@ -299,7 +299,7 @@ uiTest('#3534 #4619 #5878 the browser edition: Sign in with GitHub… in the Col
   // the Collaboration tab's Git Repository box: Sign in with GitHub… first, Open from GitHub Repository…, Store Project in a
   // GitHub Repository… last (#4343, #4619)
   await page.leftTab('collab');
-  await page.waitFor(() => [...document.querySelectorAll('#collab-page .entry a')].some((a) => a.textContent === 'Sign in with GitHub…'), [], { what: 'the tab\'s sign-in' });
+  await page.waitFor(() => [...document.querySelectorAll('#collab-page .entry a')].some((a) => a.getClientRects().length && a.textContent === 'Sign in with GitHub…'), [], { what: 'the tab\'s sign-in' });   // (seen: the page is drawn behind another tab too)
   let links = await collabLinks(page);
   assert.deepEqual(links.slice(links.indexOf('Sign in with GitHub…'), links.indexOf('Sign in with GitHub…') + 3), ['Sign in with GitHub…', 'Open from GitHub Repository…', 'Store Project in a GitHub Repository…'], links.join(' | '));
   // its dialog, the File menu's; cancelled: still there

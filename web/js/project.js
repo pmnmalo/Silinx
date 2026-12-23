@@ -119,6 +119,10 @@ async function openProjectNow(name, { startup = false, read = () => {} } = {}) {
     viewOpening(true);
     S.project = pj;
     emptyDesign();
+    // (its tabs in the side panel from here on, all in one step, Design's in front: shown one after another, and Design's
+    // name with the opening's end, they moved under the pointer and a click fell on the next one, #10093; the Processes
+    // drawn, the Simulation and Implementation tabs follow, web/js/tasks.js; at start-up the page is not seen yet)
+    if (!startup) { setDeviceFlag(pj); showOpenedPage({ save: false }); renderProcesses(); }
     await dropLateDocs();   // (of the project left, #9391)
     // (its files moved into its device's folder as it opened, #7013: said once, never saved with it)
     moved = S.project.moved ?? null;
@@ -186,7 +190,7 @@ async function openProjectNow(name, { startup = false, read = () => {} } = {}) {
   if (startup || panes.leftPage === undefined) showOpenedPage({ save: false });
   document.documentElement.dataset.restoring = '';
   viewOpening(false);
-  try { await restoreViewState(name); } finally { if (!startup) delete document.documentElement.dataset.restoring; }
+  try { await restoreViewState(name, { page: startup }); } finally { if (!startup) delete document.documentElement.dataset.restoring; }
   // (said once its documents are in place, the tasks they brought to the front followed (a tick later): the Tasks
   // layout opens it in Design, #1171; before the opening ends, not over what is opened right after it; not when it is
   // reopened at start-up, where the user was, #1191)
