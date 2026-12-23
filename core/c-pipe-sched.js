@@ -187,6 +187,38 @@ function counterIndexed(s) {
   return bad ? [] : [...ok].filter(([, y]) => y).map(([x]) => x);
 }
 
+// (the conditions a condition is all of: a and b, each; not (a or b), neither; `!` before the id of one that must be false)
+function conditions(g, c) {
+  const all = new Set(), left = [[c, false]];
+  while (left.length) {
+    const [id, no] = left.pop(), n = g.get(id);
+    if (n.op === 'not') left.push([n.args[0], !no]);
+    else if (n.op === (no ? 'or' : 'and')) left.push(...n.args.map((a) => [a, no]));
+    else if (!(g.isConst(id) && !g.k(id) === no)) all.add(`${no ? '!' : ''}${id}`);
+  }
+  return [...all];
+}
+// (whether a condition needs a value read by an access or by one after it, #10187)
+function readSince(g, ops, op, c) {
+  const qs = new Set(ops.slice(ops.indexOf(op)).flatMap((o) => [o.q, ...(o.alias || [])]).filter((q) => q != null));
+  return g.needed([c]).some((n) => qs.has(n.id));
+}
+/** What of a plan uses a value before it is there, or null (#10187): an operation in a stage before its operand's, an
+ *  access before its address, enables or data, a memory's value not the stage after its read (a stream's, its own). */
+export function tooEarly({ g, ops, updates, exit }, plan) {
+  const at = (v) => plan.stage.get(v) ?? -1, name = (v) => g.get(v).op;
+  const qs = new Set(ops.flatMap((op) => [op.q, ...(op.alias || [])]).filter((q) => q != null));
+  for (const n of g.needed([...ops.flatMap((op) => op.roots), ...updates.map((u) => u[1]), ...(exit != null ? [exit] : [])])) {
+    if (!qs.has(n.id)) for (const a of n.args) if (at(a) > at(n.id)) return `${n.op} in stage ${at(n.id)}, its operand (${name(a)}) in ${at(a)}`;
+  }
+  for (const [k, op] of ops.entries()) {
+    const s = plan.opStage[k];
+    for (const r of op.roots) if (at(r) > s) return `an access of ${memOf(op.mem)} in stage ${s}, its ${name(r)} in ${at(r)}`;
+    for (const q of [op.q, ...(op.alias || [])]) if (q != null && at(q) < s + (op.stream ? 0 : 1)) return `the value of ${memOf(op.mem)} in stage ${at(q)}, its access in ${s}`;
+  }
+  return null;
+}
+
 export const pipelineSchedMethods = {
   /** Each DEPENDENCE of a body said (on what is no memory, a warning: nothing to free) and set on the loops it is in and on
    *  those in them, `deps`; the function's own returned. */
@@ -317,7 +349,10 @@ export const pipelineSchedMethods = {
       for (const [mem, a] of this.access) {
         // (a read of the element read before, no write of the memory between: that read, its value the same)
         const same = a.d === null && [...ops].reverse().find((o) => (o.write && memOf(o.mem) === memOf(mem)) || (o.mem === mem && o.a.addr === a.addr));
-        if (same && !same.write) { same.a = { ...same.a, ce: this.or(same.a.ce, a.ce) }; same.roots = [same.a.addr, same.a.ce]; same.more = [...(same.more || []), true]; continue; }
+        // (not when it is made under a condition of a value read since, a break's (#10187): the read would then wait for a
+        // value that comes after it. Where the first read's condition is part of that one, it is enough; else a read of its own)
+        const since = same && !same.write && readSince(g, ops, same, a.ce);
+        if (same && !same.write && (!since || conditions(g, same.a.ce).every((c) => conditions(g, a.ce).includes(c)))) { if (!since) same.a = { ...same.a, ce: this.or(same.a.ce, a.ce) }; same.roots = [same.a.addr, same.a.ce]; same.more = [...(same.more || []), true]; continue; }
         ops.push({ mem, a, write: a.d !== null, roots: [a.addr, a.ce, ...(a.d !== null ? [a.we, a.d] : [])], q: null });
       }
     }
@@ -411,6 +446,9 @@ export const pipelineSchedMethods = {
       else last = t.fail;
     }
     if (!timed.fail) plan = timed;
+    // (no hardware of a plan that uses a value before it is there, #10187)
+    const early = tooEarly({ g, ops, updates, exit: exitNode }, plan);
+    if (early) this.error(p.loc, `internal: this pipelined loop's schedule uses a value before it is there (${early}): not made; #pragma HLS PIPELINE off in it makes it without a pipeline`);
     const crowded = [...perMem].filter(([, n]) => n > asked).sort((x, y) => y[1] - x[1])[0];
     if (slowWhy) why = slowWhy;
     if (ii > asked) {
