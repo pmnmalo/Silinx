@@ -14,7 +14,7 @@ import { cToHdl } from './c-hdl.js';
 import { fifoPort } from './c-axis.js';
 import { simulate } from './compile.js';
 import { f32Bits, f64Bits } from './c-dataflow-float.js';
-import { axiBfm } from './c-axi-bfm.js';
+import { axiModel } from './c-axi-bfm.js';
 import { vlogRange } from './hdl-emit.js';
 
 const MAX_CYCLES = 100000;
@@ -116,7 +116,9 @@ function oneValue(gen, calls) {
 }
 
 /** The Verilog test bench replaying the calls: one line of hex values per call (and the protocol's faults last). */
-export function cosimBench(gen, calls0, { maxCycles = MAX_CYCLES } = {}) {
+export function cosimBench(gen0, calls0, { maxCycles = MAX_CYCLES, model = null } = {}) {
+  // (AXI interfaces, #1893: the buses' model in the test bench, in place of the module, on its memories, core/c-axi-bfm.js)
+  const gen = model ? { ...gen0, ports: model.ports } : gen0;
   const calls = wordCalls(gen, calls0);
   const port = (n) => gen.ports.find((p) => p.name === n);
   const seq = !!port('ap_clk'), hs = !!port('ap_start'), chain = !!port('ap_continue'), low = !!port('ap_rst_n');   // (axis's reset: active low, #1894)
@@ -127,7 +129,7 @@ export function cosimBench(gen, calls0, { maxCycles = MAX_CYCLES } = {}) {
   else if (port('ap_rst')) L.push('  reg ap_rst = 0;');
   // (ap_ctrl_chain, #1965: its ap_ready's counted in each call, ap_done and the outputs held while ap_continue is 0)
   if (chain) L.push('  integer readys = 0, held;');
-  for (const p of gen.ports) if (!['ap_clk', 'ap_rst', 'ap_rst_n', 'ap_start', 'ap_continue'].includes(p.name)) L.push((p.role === 'mem' || p.role === 'fifo') && p.dir === 'in' ? `  wire [${p.w - 1}:0] ${p.name};` : `  ${p.dir === 'in' ? 'reg' : 'wire'} ${vlogRange(p.w)}${p.name};`);
+  for (const p of gen.ports) if (!['ap_clk', 'ap_rst', 'ap_rst_n', 'ap_start', 'ap_continue'].includes(p.name)) L.push((p.role === 'mem' || p.role === 'fifo') && p.dir === 'in' ? `  wire [${p.w - 1}:0] ${p.name};` : `  ${p.dir === 'in' || model?.regs.has(p.name) ? 'reg' : 'wire'} ${vlogRange(p.w)}${p.name};`);
   const outs = gen.ports.filter((p) => p.dir === 'out' && p.role === 'arg');
   if (chain) L.push('  reg ap_continue = 0;');
   if (chain && port('ap_return')) L.push(`  reg [${port('ap_return').w - 1}:0] ret_held;`);
@@ -168,7 +170,8 @@ export function cosimBench(gen, calls0, { maxCycles = MAX_CYCLES } = {}) {
       L.push(`  reg [${f.w - 1}:0] fout_${f.name} [0:${depth(f, 'streamOut') - 1}]; integer fo_${f.name} = 0;`, `  assign ${fifoPort(f, 'full_n')} = ${f.polled ? "1'b1" : 'ap_tick % 4 != 2'};`);
     }
   }
-  L.push(`  ${gen.top} dut(${gen.ports.map((p) => `.${p.name}(${p.name})`).join(', ')});`);
+  if (model) L.push(...model.body);
+  else L.push(`  ${gen.top} dut(${gen.ports.map((p) => `.${p.name}(${p.name})`).join(', ')});`);
   if (seq) {
     L.push('  always #5 ap_clk = ~ap_clk;', '  always @(posedge ap_clk) begin');
     if (chain) L.push('    if (ap_ready) readys = readys + 1;');
@@ -227,7 +230,7 @@ export function cosimBench(gen, calls0, { maxCycles = MAX_CYCLES } = {}) {
 }
 
 // (files: the test bench's, core/c-interp.js's, #1897)
-export function cosimulate(source, { file = 'input.c', lang = 'vhdl', maxCycles = MAX_CYCLES, alter = null, headers = null, top = null, files = null, pipelineLoops, clock, family, blackboxes = null, directives = null, mults, luts, maxSteps, large } = {}) {
+export function cosimulate(source, { file = 'input.c', lang = 'vhdl', maxCycles = MAX_CYCLES, alter = null, headers = null, top = null, files = null, pipelineLoops, clock, family, blackboxes = null, directives = null, mults, luts, maxSteps, large, busDelays = false } = {}) {
   const sim = simulateC(source, { file, headers, top, files, blackboxes, directives, mults, ...(maxSteps ? { maxSteps } : {}) });   // (maxSteps: the C simulation's limit, #2503)
   const made = cToHdl(source, { file, lang, headers, top, pipelineLoops, clock, family, blackboxes, directives, mults, luts, large });
   if (alter && made.ok) made.hdl = alter(made.hdl);   // (the tests: an HDL that differs, its mismatches reported)
@@ -238,10 +241,10 @@ export function cosimulate(source, { file = 'input.c', lang = 'vhdl', maxCycles 
   if (!made.ok) return { ...base, errors: made.diagnostics.filter((d) => d.severity === 'error').map((d) => `line ${d.line}: ${d.message}`) };
   if (!sim.calls.length) return { ...base, ok: true, pass: false, errors: [`the test bench (main) does not call the top function '${gen.top}': nothing to compare`] };
   const calls = oneValue(gen, sim.calls);
-  const tb = cosimBench(gen, calls, { maxCycles });
+  const tb = cosimBench(gen, calls, { maxCycles, model: made.axi ? axiModel(made, { delays: busDelays }) : null });
   // (a deep combinational path, math.h's pow in soft-float, #1761, settles in more delta cycles than the simulator's
   // default allows: up to a million)
-  const r = simulate([{ path: `${made.top}.${lang === 'vhdl' ? 'vhd' : 'v'}`, text: made.hdl }, ...(made.axi ? [{ path: 'silinx_axi_bfm.v', text: axiBfm(made) }] : []), { path: 'silinx_cosim_tb.v', text: tb.text }, ...(made.blackboxes || []).flatMap((d) => d.rtl)], 'silinx_cosim_tb', { until: 1e15, maxDeltas: 1e6 });
+  const r = simulate([{ path: `${made.top}.${lang === 'vhdl' ? 'vhd' : 'v'}`, text: made.hdl }, { path: 'silinx_cosim_tb.v', text: tb.text }, ...(made.blackboxes || []).flatMap((d) => d.rtl)], 'silinx_cosim_tb', { until: 1e15, maxDeltas: 1e6 });
   if (r.errors.length) return { ...base, errors: r.errors.map((d) => `${d.file || ''}: ${d.message}`) };
   // (the test bench's lines only: the simulator's own, as its waveform recording's limit, left out, #1734)
   const lines = r.sim.log.map((e) => String(e.text).trim()).filter((s) => /^(bad \d+|[0-9a-fxz]+( [0-9a-fxz]+)*)$/i.test(s));

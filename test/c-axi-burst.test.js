@@ -1,7 +1,7 @@
 // Silinx HLS: AXI4 bursts on m_axi (#2276, core/c-axi-master.js): a read that misses fetches a burst (ARLEN > 0) into its
 // port's buffer, the next reads of it served at once; consecutive writes gathered into a burst (AWLEN > 0), written out
 // when the buffer is full, a write does not follow, a read misses or the function is done (ap_done after them). Each
-// design co-simulated in VHDL and Verilog through the buses' model (its handshakes now and then late, a fault printed),
+// design co-simulated in VHDL and Verilog through the buses' model (a beat a cycle, then its handshakes now and then late; a fault printed),
 // its warnings asserted; the bursts counted on the bus, and the latency against a beat at a time.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -15,14 +15,16 @@ const msgs = (gen) => gen.diagnostics.map((d) => `${d.line} ${d.severity}: ${d.m
 
 /** The source co-simulated in VHDL and Verilog: its latency the same in both, its warnings. */
 function cosim(src, warnings, top, opts = {}) {
-  const out = LANGS.map((lang) => {
-    const r = cosimulate(src, { file: 'a.cpp', lang, top, ...opts });
+  const runs = (busDelays) => LANGS.map((lang) => {
+    const r = cosimulate(src, { file: 'a.cpp', lang, top, busDelays, ...opts });
     assert.deepEqual(r.errors, [], lang);
     assert.equal(r.pass, true, `${lang} ${JSON.stringify(r.mismatches, big)}`);
     assert.deepEqual(msgs(r.gen), warnings, lang);
     return r;
   });
-  assert.deepEqual(out[0].latency, out[1].latency);
+  // (the latency: of a bus never late, #2613)
+  const [late, out] = [runs(true), runs(false)];
+  for (const [vhdl, verilog] of [late, out]) assert.deepEqual(vhdl.latency, verilog.latency);
   return out[0];
 }
 
@@ -41,15 +43,15 @@ int main() {
 `;
 
 test('#2276 a copy of 40 words: the reads in bursts of 16 (and the rest), the writes gathered into bursts of 16; fewer cycles than a beat at a time', () => {
-  // (the bus model's beats each a memory's access and a handshake now and then late: 277 cycles; a beat at a time, 486)
+  // (the bus model a beat a cycle, #2613)
   const r = cosim(COPY(40), [], 'f');
-  assert.equal(r.latency.max, 277);
+  assert.equal(r.latency.max, 152);
   // (ARLEN and AWLEN the bursts' lengths less 1, from the adapter's register)
   const g = cToHdl(COPY(40), { file: 'a.cpp', top: 'f', lang: 'verilog' });
   assert.match(g.hdl, /assign m_axi_gmem_ARLEN = ap_t\d+;/);
   // (max_read_burst_length=1 and max_write_burst_length=1: a beat a burst, as before)
   const one = cosim(COPY(40, 'max_read_burst_length=1 max_write_burst_length=1'), [], 'f');
-  assert.equal(one.latency.max, 478);
+  assert.equal(one.latency.max, 338);
 });
 
 test('#2276 a read after a write of the same element (in place): the write in the read buffer, the value read the one written', () => {

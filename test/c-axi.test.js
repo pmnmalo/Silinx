@@ -17,8 +17,9 @@ const vitis = JSON.parse(fs.readFileSync(new URL('./hls-corpus/vitis.json', impo
 const portsOf = (name) => (vitis.designs || vitis)[name].vitis.ports;
 
 function cosim(src, warnings, top) {
-  for (const lang of LANGS) {
-    const r = cosimulate(src, { file: 'a.cpp', lang, top });
+  // (the buses' model at once, and its handshakes now and then late, #2613)
+  for (const lang of LANGS) for (const busDelays of [false, true]) {
+    const r = cosimulate(src, { file: 'a.cpp', lang, top, busDelays });
     assert.deepEqual(r.errors, [], lang);
     assert.equal(r.pass, true, `${lang} ${JSON.stringify(r.mismatches, big)}`);
     assert.deepEqual(msgs(r.gen), warnings, lang);

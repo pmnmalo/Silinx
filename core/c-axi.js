@@ -105,7 +105,7 @@ export function axiWrap(gen, plan, { name, src, lang, file }) {
     return { bundle, w, rlen, wlen, clients: mine.map(({ x, m, key, off, stride }) => {
       const P = x.port ?? x.name, cp = (sfx) => coreOut(`${P}${sfx}`);
       const base = m.offset === 'slave' ? given.get(`${key}_base`) : m.offset === 'direct' ? r.in(key, 64) : r.const(0, 64);
-      return { name: P, q0: `${P}_q0`, key, offset: m.offset, w: x.w, bytes: wordBytes(x.w), off, stride, n: x.n ?? null, base, ce: cp('_ce0'), we: x.written ? cp('_we0') : null, d: x.written ? cp('_d0') : null, addr: cp('_address0'), read: !!x.read, written: !!x.written };
+      return { name: P, mem: x.name, q0: `${P}_q0`, key, offset: m.offset, w: x.w, bytes: wordBytes(x.w), off, stride, n: x.n ?? null, base, ce: cp('_ce0'), we: x.written ? cp('_we0') : null, d: x.written ? cp('_d0') : null, addr: cp('_address0'), read: !!x.read, written: !!x.written };
     }) };
   });
   if (stalled) {
@@ -130,5 +130,5 @@ export function axiWrap(gen, plan, { name, src, lang, file }) {
   const view = core.filter((p) => !HS.includes(p.name) && !['ap_clk', 'ap_rst', 'ap_ce'].includes(p.name));
   const vlds = maps.flatMap((m) => m.regs.filter((g) => g.dir === 'out' && !g.ret && !g.vld).map((g) => ({ name: `${g.port}_ap_vld`, dir: 'out', w: 1, role: 'arg_vld', param: g.param })));
   return { ...gen, top, ports, hdl: `${gen.hdl}\n${wrapper}`, diagnostics: diagnostics.sort((a, b) => a.line - b.line || a.col - b.col),
-    axi: { lite: maps, buses: buses.map((b) => ({ bundle: b.bundle, w: b.w, clients: b.clients.map(({ name, key, w, bytes, off, stride, n, read, written, offset }) => ({ name, key, w, bytes, off, stride, n, read, written, offset })) })), ret: ctl ? retB : null, core: module, view: { ...gen, top: 'silinx_axi_bfm', ports: [{ name: 'ap_clk', dir: 'in', w: 1 }, { name: 'ap_rst', dir: 'in', w: 1 }, ...(has('ap_start') ? core.filter((p) => HS.includes(p.name)) : []), ...view, ...vlds] } } };
+    axi: { lite: maps, buses: buses.map((b) => ({ bundle: b.bundle, w: b.w, clients: b.clients.map(({ name, mem, key, w, bytes, off, stride, n, read, written, offset }) => ({ name, mem, key, w, bytes, off, stride, n, read, written, offset })) })), ret: ctl ? retB : null, core: module, view: { ...gen, top: 'silinx_axi_bfm', ports: [{ name: 'ap_clk', dir: 'in', w: 1 }, { name: 'ap_rst', dir: 'in', w: 1 }, ...(has('ap_start') ? core.filter((p) => HS.includes(p.name)) : []), ...view, ...vlds] } } };
 }
