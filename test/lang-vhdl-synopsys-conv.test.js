@@ -11,7 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { designOf, compiledOf } from './compiled-diff.js';
-import { CC, noCC } from './c-helpers.js';
+import { CC, lf, noCC } from './c-helpers.js';
 import { Simulator } from '../core/simulator.js';
 import { hdlToC } from '../core/hdl-c.js';
 import * as V from '../core/values.js';
@@ -97,7 +97,7 @@ for (const [name, outs, use] of DESIGNS) {
       const file = path.join(dir, 'm.c'), exe = path.join(dir, process.platform === 'win32' ? 'm.exe' : 'm');
       fs.writeFileSync(file, `${m.text}\n#include <stdio.h>\nint main(void) {\n  t_t s; t_init(&s);\n${INPUTS.map(({ x, z }) => `  s.a = ${x}; s.b = ${x}; s.e = ${x}; s.z = ${z}; t_eval(&s);\n${outs.map((o, k) => `  printf("%u ", (unsigned)(s.y${k} & ${(1 << o.w) - 1}));`).join('\n')}\n  printf("\\n");`).join('\n')}\n  return 0;\n}\n`);
       execFileSync(CC, ['-std=c99', '-w', '-O0', '-o', exe, file]);
-      const rows = execFileSync(exe, { encoding: 'utf8' }).trim().split(/\r?\n/).map((l) => l.trim().split(' ').map(Number));
+      const rows = lf(execFileSync(exe, { encoding: 'utf8' })).trim().split('\n').map((l) => l.trim().split(' ').map(Number));
       assert.deepEqual(wrong(outs, rows), []);
     } finally { fs.rmSync(dir, { recursive: true, force: true }); }
   });
