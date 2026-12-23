@@ -233,13 +233,21 @@ function spanOf(cx, e) {
  */
 function amountH(cx, e, size = Infinity) {
   const t = ownType(cx, e), sum = e?.op === 'binary' || e?.op === 'unary';
-  const r = exprH(cx, e);
+  // (a product: its low bits, as many as Verilog gives it, a * 4'd6 four with an a of four)
+  const cut = x => (VEC[x.t] && t.w != null && x.w > t.w ? atom(`resize(${x.t === 'sgn' ? `unsigned(${x.c})` : toNum({ ...x, s: false }).c}, ${t.w})`, 'uns', { w: t.w }) : x);
+  let r = cut(exprH(cx, e));
+  // (a shift's amount is unsigned: 3'sd4 is 4, not -4; an index may be below 0, in a vector [3:-2])
+  if (size === Infinity && r.s) r = { ...r, s: false };
+  if (size === Infinity && r.t === 'int' && r.v < 0) {
+    const v = t.w == null ? null : BigInt.asUintN(t.w, BigInt(r.v));
+    return v != null && v <= 2147483647n ? atom(String(v), 'int', { v: Number(v) }) : cannot('a shift by a negative number', e);
+  }
   if (r.t === 'int' || r.t === 'lit' || !sum && r.t !== 'sgn') return toInt(r);
   if (!sum) return toInt(atom(`unsigned(${r.c})`, 'uns', { w: r.w }));
   if (t.w == null || r.w != null && size <= 2 ** r.w) return toInt(r);
   const span = spanOf(cx, e), below = !span || span[0] < 0;
   const w = below ? t.w : Math.min(t.w, Math.max(1, Math.ceil(Math.log2(span[1] + 1))));
-  let x = toNum(exprH(cx, e, w));
+  let x = cut(toNum(exprH(cx, e, w)));
   if (x.t === 'int') return x;
   if (x.t === 'sgn') x = atom(`unsigned(${x.c})`, 'uns', { w: x.w });
   return toInt(below && x.w > 31 ? atom(`resize(${x.c}, 31)`, 'uns', { w: 31 }) : x);
@@ -303,7 +311,7 @@ function primaryH(cx, e, want, k) {
 function indexH(cx, e) {
   const b = exprH(cx, e.base);
   const T = e.base.op === 'ref' ? cx.type(e.base.name) : null;
-  const i = amountH(cx, e.index, T?.size ?? (T?.w != null ? T.w + (T.lsb ?? 0) : undefined));
+  const i = amountH(cx, e.index, T?.size ?? (T?.w != null ? T.w + (T.lsb ?? 0) : Number.MAX_VALUE));
   if (T?.t === 'array') return atom(`${b.c}(${i.c})`, T.elem.t, { w: T.elem.w, name: true, ...endOf(T.elem) });
   if (b.t !== 'slv' && b.t !== 'uns' && b.t !== 'sgn') cannot('an index of something other than a vector or a memory', e);
   return atom(`${wrap(b, P.atom)}(${i.c})`, 'sl', { name: b.name });

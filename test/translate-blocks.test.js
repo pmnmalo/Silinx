@@ -1,7 +1,7 @@
 // Verilog's always blocks translated to VHDL, the values they compute: a combinational block that reads again what it
 // assigned with = (#9780), a case item of another width than its selector (#9781), a bit given to a part-select that does
-// not end at 0 (#9891), a part of a concatenation (#9924), a shift of constants (#9923). Each Verilog and its translation
-// simulated with no message, against values worked out here.
+// not end at 0 (#9891), a part of a concatenation (#9924), a shift of constants (#9923), a shift's amount
+// (#9942). Each Verilog and its translation simulated with no message, against values worked out here.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { simulate } from '../core/compile.js';
@@ -96,4 +96,15 @@ test('#9923 a shift of constants beside a bit: at its Verilog width, not cut to 
   same('| a one-bit wire', 'wire e = a[0]; always @* y = a % ((1 << 4) | e);', a => a % (16 | (a & 1)));
   same('to the right', "always @* y = a % ((64 >> 2) | 1'b1);", a => a % 17);
   same('a sum', "always @* y = a + ((1 << 5) | 1'b1);", a => a + 33);
+});
+
+const AMOUNT = [
+  ['a product, of two bits', "a << (a[1:0] * 2'd3)", a => a << ((a & 3) * 3 & 3)],
+  ['a product, to the right', "a >> (a[1:0] * 2'd3)", a => a >> ((a & 3) * 3 & 3)],
+  ['a signed literal', "a >> 3'sd4", a => a >> 4],
+  ['a signed sum of constants', "a[2:0] << (2'sd3 + 1'sd1)", a => (a & 7) << 2],
+  ['a signed ?:', "a >> (a[0] ? 3'sd4 : 2'sd2)", a => a >> (a & 1 ? 4 : 6)],
+];
+test('#9942 a shift amount is the unsigned number Verilog reads, at its own width: a product, a signed one below 0', () => {
+  for (const [name, x, f] of AMOUNT) same(name, `wire [7:0] w = ${x}; always @* y = w;`, f);
 });
