@@ -28,18 +28,21 @@ export const EX = name => path.join(ROOT, 'examples', name);
 export const PICO = PROCESSOR_EXAMPLES.rp2040;
 // (its System file: its shield's or its bench's, #6477)
 export const sysName = n => exampleSystem(n).file;
-export async function made(example) {
+async function madeBy(create, example) {
   const name = `${example.replace(/-/g, '_')}_${++id}`;
-  await ok('new_project_from_example', { name, example });
+  await create({ name, example });
   return { name, sys: sysName(example) };
 }
 // the Pico and its shield emulated to `ms`, [control, at ms, on (default true)] each: the LEDs lit, the LCD's rows; no
 // warning nor error
-export async function emulate(p, ms, controls = []) {
-  const s = await ok('try_it', { project: p.name, bench: p.sys, time_ns: ms * 1e6, controls: controls.map(([control, at, on = true]) => ({ node: 'bench', control, on, at_ns: at * 1e6 })) });
+async function emulated(tryIt, p, ms, controls = []) {
+  const s = await tryIt({ project: p.name, bench: p.sys, time_ns: ms * 1e6, controls: controls.map(([control, at, on = true]) => ({ node: 'bench', control, on, at_ns: at * 1e6 })) });
   assert.deepEqual([s.data.warnings, s.data.errors], [[], []], s.text);
   const b = s.data.boards.bench;
   return [Object.entries(b.leds).filter(([, v]) => v === 'on').map(([k]) => k), b.lcds.LCD1.lines];
 }
 // a button pressed at `at` (ms) and let go 100 ms later
 export const press = (b, at) => [[b, at], [b, at + 100, false]];
+/** made and emulate by the MCP server's tools, their calls the test file's (create, tryIt), so that a change to a tool
+ *  chooses it (scripts/related-tests.mjs, #8675, #10022). */
+export const picoRuns = ({ create, tryIt }) => ({ made: example => madeBy(create, example), emulate: (...a) => emulated(tryIt, ...a) });

@@ -3,7 +3,9 @@
 // as the Board Emulator runs them, their LEDs, their LCD and their warnings asserted (test/processor-examples-pico-lib.mjs).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { made, emulate, press } from './processor-examples-pico-lib.mjs';
+import { ok, press, picoRuns } from './processor-examples-pico-lib.mjs';
+
+const { made, emulate } = picoRuns({ create: a => ok('new_project_from_example', a), tryIt: a => ok('try_it', a) });   // (the tools' names here: scripts/related-tests.mjs chooses this file by them, #8675, #10022)
 
 test('#5874 stopwatch-pico: BTN0 start / stop, BTN1 laps (LD0..LD7 their count), BTN3 recall, BTN2 clear', async () => {
   const p = await made('stopwatch-pico');

@@ -49,4 +49,5 @@ test('#6648 the MSP430 examples: single device projects of the LaunchPad with it
   assert.deepEqual([BOARDS.g2et.btns, BOARDS.fr2433.sws], [['P1_4', 'P1_5', 'P1_6', 'P1_7'], ['P1_6', 'P1_7', 'P2_4', 'P2_5']]);
 });
 
-msp430BoardTests('g2et');
+// (the tools' names here: scripts/related-tests.mjs chooses this file by them, #8675, #10022)
+msp430BoardTests('g2et', { create: a => ok('new_project_from_example', a), tryIt: a => ok('try_it', a), simulate: a => ok('simulate', a) });
