@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { simulate } from '../core/compile.js';
+import { checkVhdlTypes } from '../core/vhdl-types.js';
 import { newDoc, normalizeDoc, defaultParams, netlist, generateHdl, symbolDef, symbolPins, SYMBOLS, SYMBOL_CATEGORIES, gateVariant, symbolTypeName } from '../core/schdoc.js';
 
 // ------------------------------------------------------------------ JS models: (params, inputs { pin: BigInt }) -> { pin: BigInt }
@@ -161,6 +162,7 @@ function check(name, cases, count = 64) {
     assert.deepEqual(nl.diagnostics.filter(d => d.severity === 'error').map(d => d.message), [], `${name} netlist`);
     const g = generateHdl(doc, { lang });
     assert.deepEqual(g.diagnostics.filter(d => d.severity === 'error').map(d => d.message), [], g.code);
+    if (lang === 'vhdl') assert.deepEqual(checkVhdlTypes([{ path: g.filename, text: g.code }]).findings.map(f => f.message), [], `${name}: VHDL other tools take\n${g.code}`);
     const vecs = vectors(items, count);
     const tb = testbench(lang, name, doc, vecs);
     const r = simulate([{ path: g.filename, text: g.code }, { path: lang === 'vhdl' ? 'tb.vhd' : 'tb.v', text: tb }], 'tb', { until: 1e7 });
@@ -270,6 +272,13 @@ test('simulation: decoders n = 1..5 with/without enable, bit and bus pins (exhau
   const cases = [];
   for (const n of [1, 2, 3, 4, 5]) for (const en of [true, false]) for (const bus of [false, true]) cases.push({ type: 'decoder', params: { n, en, bus } });
   check('decoders', cases, 64);
+});
+
+test('#10047 a decoder of one select bit with bus pins: its A is a scalar, no bit of it taken, in VHDL and in Verilog', () => {
+  const lines = (lang, en) => { const { doc } = buildDoc('d1', lang, [{ type: 'decoder', params: { n: 1, en, bus: true } }]); return generateHdl(doc, { lang }).code; };
+  for (const en of [false, true]) for (const lang of ['vhdl', 'verilog']) assert.doesNotMatch(lines(lang, en), /\bA[([]0[)\]]/, lang);
+  assert.match(lines('vhdl', false), /\bD\(0\) <= \(not A\);\n\s*D\(1\) <= A;/);
+  assert.match(lines('verilog', false), /\bD\[0\] = ~A;\n\s*assign D\[1\] = A;/);
 });
 
 test('simulation: priority and one-hot encoders n = 2..5, bit and bus pins (random)', () => {
