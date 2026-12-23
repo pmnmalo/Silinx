@@ -580,7 +580,8 @@ after), the operations are chained while they fit the clock, its inner loops of 
 with accesses too (but one that accesses a memory and has a `break` or a `continue` of its own: the loop around it is
 then not pipelined, with a warning, #9382), and an element read twice is one read. The II is the one the ports and the dependences allow: two iterations' accesses
 of a memory, one a write, keep the C's order whenever they may reach the same element; through one index that moves by a constant at
-every iteration (`b[i] += …`, `b[2 * i + n] += …`) they do not (#9794). The operations are then
+every iteration (`b[i] += …`, `b[2 * i + n] += …`) they do not, nor before its cycle ends through a counter set back at a
+constant (`if (c == 639) c = 0; else c++;`) (#9794). The operations are then
 cut into stages by the clock, an iteration over several cycles at that II (#2182: the report's `depth`, and View C
 Synthesis Report's "an iteration N cycles"), a sum's variable that the next iteration reads added last (`s += a + b + c`:
 one addition in the recurrence). When the clock's stages need a larger II (a recurrence through a long operation, as a
