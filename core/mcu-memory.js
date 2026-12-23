@@ -50,6 +50,8 @@ export function memorySizes(node) {
   if (!m.fs) return { flash: m.flash ?? null, ram: m.ram, fs: null };
   // (a Pico's C program, #9231: its flash its own, the board's 2 MB, no file system)
   if (node.lang === 'c' && mcuBoard(node.board)?.build === 'rp2040') return { flash: { size: 2 * 1024 * 1024, unit: 'bytes' }, ram: m.ram, fs: null };
+  // (an ESP32-C3's C program, #9232: all of it in the SRAM, the last 64 KB its stack's: core/esp32c3-compile.js)
+  if (node.lang === 'c' && mcuBoard(node.board)?.chip === 'esp32c3') return { flash: null, ram: { size: 320 * 1024, unit: 'bytes' }, fs: null };
   const circuit = node.runtime === 'circuitpython';
   return { flash: null, ram: m.ram, fs: { size: circuit ? CIRCUITPY : m.fs, unit: 'bytes', firmware: circuit ? 'CircuitPython\'s CIRCUITPY drive' : 'MicroPython\'s file system' } };
 }
@@ -63,6 +65,11 @@ const row = (name, used, { size, unit }, note = null) => ({ name, used, size, un
  */
 export function firmwareMemory(node, { flash, ram = null, assembly = false }) {
   const s = memorySizes(node), b = mcuBoard(node.board);
+  // (a program all in the RAM, an ESP32-C3's C, #9232: no flash of its own)
+  if (!s.flash) {
+    const all = [row('RAM', ram, s.ram, 'its code and its static data (its global variables)')];
+    return { node: node.id, board: b.name, mcu: b.mcu, rows: all, warnings: memoryWarnings(node, all, b) };
+  }
   const rows = [row('Flash', flash, s.flash),
     row('RAM', ram, s.ram, ram == null ? (assembly ? 'an assembly program\'s is what it uses at run time' : 'not reported by its build') : 'its static data (its global variables)')];
   return { node: node.id, board: b.name, mcu: b.mcu, rows, warnings: memoryWarnings(node, rows, b) };

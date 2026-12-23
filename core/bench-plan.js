@@ -165,6 +165,17 @@ export function nodeRp2040(node, files) {
   return { part: b.arch, sources, hex: fw || builtFirmwarePath(node.id, node.id), led: b.network ? null : 25 };
 }
 
+/** Whether the node (a System's) is an ESP32-C3's C program (#9232); the ESP32 and the ESP32-S3 (Xtensa) take none. */
+export const isEsp32c3C = node => mcuBoard(node?.board)?.chip === 'esp32c3' && node?.lang === 'c';
+/** The node's C program: { sources, hex (its firmware: <id>/build/<id>.hex, or the node's own .hex) } or { error }, as a Pico's. */
+export function nodeEsp32c3(node, files) {
+  if (!isEsp32c3C(node)) return { error: `${node?.id}: it is not an ESP32-C3's C program (its board ${node?.board}, its language ${node?.lang ?? 'none'})` };
+  const sources = stm32Sources(files, node.id);
+  if (!sources.some(f => STM32_UNIT.test(f) && /\.c$/.test(f))) return { error: `${node.id}: no C in its folder ${node.id}/ (its main.c: write one)` };
+  const fw = /\.hex$/i.test(node.firmware || '') ? node.firmware : null;
+  return { sources, hex: fw || builtFirmwarePath(node.id, node.id) };
+}
+
 // a built entry's state from its image and its record
 function withState(e, n, { hashes, records, exists }) {
   if (!exists.has(e.image)) return { ...e, state: 'not built', reason: `no ${e.image} yet` };
@@ -196,6 +207,12 @@ function mcuEntry(n, { files, hashes, records, exists, sketch: compiler }) {
     // the browser alike; its Program its .uf2, which the user copies to its RPI-RP2 drive)
     const prog = nodeRp2040(n, files);
     if (!prog.error) return withState({ ...e, build: 'rp2040', image: prog.hex, programmer: 'uf2', sources: withDrawings(prog.sources, n, files) }, n, { hashes, records, exists });
+    return { ...e, state: 'not buildable', reason: prog.error.replace(new RegExp(`^${n.id}: `), '') };
+  }
+  if (isEsp32c3C(n)) {
+    // (an ESP32-C3's C, #9232: built by clang-riscv in WebAssembly, as a Pico's; its programming the next phase)
+    const prog = nodeEsp32c3(n, files);
+    if (!prog.error) return withState({ ...e, build: 'esp32c3', image: prog.hex, sources: withDrawings(prog.sources, n, files) }, n, { hashes, records, exists });
     return { ...e, state: 'not buildable', reason: prog.error.replace(new RegExp(`^${n.id}: `), '') };
   }
   const python = runsPython(boardKind(b));

@@ -153,6 +153,7 @@ export const BUILDS = {
   stm32: { said: 'compiled by arm-none-eabi-gcc (in the browser, clang)', firmware: true },
   msp430: { said: 'compiled by Silinx\'s msp430-elf-gcc', firmware: true },
   rp2040: { said: 'compiled by Silinx\'s clang', firmware: true },
+  esp32c3: { said: 'compiled by Silinx\'s clang', firmware: true },
   'microbit-hex': { said: 'made of its program and MicroPython\'s firmware' },
 };
 

@@ -3,7 +3,7 @@
 // Build (web/js/bench-firmware-ui.js) and Build All (web/js/api-local-build.js, #7988), as the local server's compileOne and
 // its like (server/avr-compile.js, server/xc16-compile.js, server/*-device-build.js) are its Build's and Build All's: an
 // Arduino's .asm by Silinx's AVR assembler (#5933), its sketch by avr-gcc (#5934); a PIC24's assembly by silinx-pic24's
-// (#5932), its C by Silinx's XC16 (#7813); an STM32's (#6647) and a Raspberry Pi Pico's C (#9231) by clang-arm, an MSP430's
+// (#5932), its C by Silinx's XC16 (#7813); an STM32's (#6647) and a Raspberry Pi Pico's C (#9231) by clang-arm, an ESP32-C3's (#9232) by clang-riscv, an MSP430's
 // by msp430-elf-gcc (#6648), each in WebAssembly in its worker; a Python device's checked (#6542), a micro:bit's .hex made
 // (#6646). Its .hex, its debugger's ELF, its memory report and the record of what it is built from written in the project,
 // its firmware set on the bench when it had none.
@@ -27,6 +27,11 @@ export const PAGE_TOOLS = {
   // (clang's and ld.lld's steps in the flow's worker, as core/stm32-clang.js's runner)
   clang: async (log, signal) => async (tool, args, tree) => {
     const r = await (await import('./open-flow-browser.js')).runBrowserClang({ tool, args, tree, onLine: log, signal });
+    return r.ok ? { ok: r.code === 0, output: r.text, tree: r.files } : { ok: false, output: r.error };
+  },
+  // (the same for the RISC-V, an ESP32-C3's C, #9232)
+  clangRiscv: async (log, signal) => async (tool, args, tree) => {
+    const r = await (await import('./open-flow-browser.js')).runBrowserClang({ tool, args, tree, onLine: log, signal, pkg: 'clang-riscv' });
     return r.ok ? { ok: r.code === 0, output: r.text, tree: r.files } : { ok: false, output: r.error };
   },
   // (MicroPython's firmware for the micro:bit: the local server's, /vendor/microbit/)
