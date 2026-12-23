@@ -106,7 +106,27 @@ export function currentViewState(key = reopenKey) {
 }
 // a project opening, its kept view not read yet: a tab clicked meanwhile saves none over it (its documents would be lost)
 let viewHeld = false;
-export const viewOpening = (on) => { viewHeld = on; };
+export const viewOpening = (on) => { viewHeld = on; if (on) watchChosen(); };
+// the document the user brought to the front since the project began to open (#9965), and the first documents Silinx opens
+// itself (a new project's), never taken for the user's
+let usersDoc = null, firsts = [], watching = false;
+function watchChosen() {
+  usersDoc = null; firsts = [];
+  if (watching) return;
+  watching = true;
+  addEventListener('silinx:doc-activated', ({ detail: { doc } }) => {
+    if (!keepView && doc.project === S.project?.name && !firsts.some(p => doc.id.endsWith(`:${p}`))) usersDoc = doc;
+  });
+}
+/** The first document of a project just made (`path`: its bench, its program) opened: in front, but behind the one the user
+ *  brought to the front meanwhile (#9965), with the tab of the side panel they clicked (#9915). */
+export async function openFirstDocument(path) {
+  firsts.push(path);
+  await openFile(path);
+  if (!usersDoc || !docsState.docs.includes(usersDoc)) return;
+  activateDoc(usersDoc);
+  if (panes.leftChosen) showLeftPage(panes.leftChosen);
+}
 export function saveViewState() {
   if (keepView || viewHeld || !S.project) return;
   try { localStorage.setItem(VIEW_KEY(S.project.name), JSON.stringify(currentViewState())); } catch { /* storage unavailable */ }
@@ -142,6 +162,7 @@ export async function applyViewState(v, { keepFront = false } = {}) {
     removeEventListener('silinx:doc-activated', other);
     const active = front && docsState.docs.includes(front) ? front : v.active && docsState.docs.find(d => reopenKey(d) === v.active);
     if (active) activateDoc(active);
+    if (keepFront && active && active === front) usersDoc = front;   // (the user's, while the others were reopened, #9965)
   } finally { keepView = false; removeEventListener('silinx:doc-activated', other); }
   saveViewState();
 }

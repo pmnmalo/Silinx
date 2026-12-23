@@ -60,6 +60,9 @@ const newProject = async (page, name, pt = false) => {
   await page.click('.dlg-overlay .dlg-buttons button.primary');          // (Finish)
   await page.waitNoDialog();
   await page.waitFor((n) => window.Silinx.project?.name === n && window.Silinx.project.top, [name]);
+  // (its tabs in the place of the Start page's, the Design page in front: a click meant for the Collaboration tab landed on
+  // the Design tab, which comes where it was, #4640)
+  await page.waitFor(() => !document.documentElement.hasAttribute('data-no-project') && document.getElementById('left').dataset.page === 'design', [], { what: 'the project\'s tabs' });
 };
 const open = async (page, pt = false) => {
   await page.menu(pt ? 'Ficheiro' : 'File', pt ? 'Partilhar Projeto…' : 'Share Project…').catch(() => page.menu(pt ? 'Ficheiro' : 'File', 'Share Project…'));

@@ -33,6 +33,7 @@ import { silinxFolderError, silinxFolderSkips } from '/core/project-folder.js';
 import { filesState } from './state-files.js';
 import { designState } from './state-design.js';
 import { docsState } from './state-docs.js';
+import { openFirstDocument } from './view-state.js';
 
 // Device used when no evaluation board is selected.
 const DEFAULT_DEVICE = { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' };
@@ -340,9 +341,10 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
     // (an example's circuit first, #6786: its bench, or a circuit of its own; with none, its Design Summary; an empty
     // System's, its System, #4702; a simulation-only example's, its test bench, #9116)
     const first = tplSel.value !== 'empty' && (await import('/core/first-document.js')).firstDocument((await api.project(pj.name)).fileTree || [], { top: pj.top, circuitProject: noDevice(pj), testBench: simulationExample(tplSel.value) ? pj.simTop : '' });
-    if (first) await app.openFile(first);
+    // (behind a document the user opened meanwhile, #9965)
+    if (first) await openFirstDocument(first);
     else if (asSystem) await openNewSystem(pj.name);   // (its System, its top, #4702)
-    else if (design) await app.openFile('bench.circ.json');   // (an empty Circuit project's bench, its breadboard and supply ready, #7745)
+    else if (design) await openFirstDocument('bench.circ.json');   // (an empty Circuit project's bench, its breadboard and supply ready, #7745)
     toast(`Project ${pj.name} created`, 'ok');
   } catch (e) { commandError('New Project', e.message); }
 }
