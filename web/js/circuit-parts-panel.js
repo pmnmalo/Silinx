@@ -55,6 +55,8 @@ const BLOCK = { 7447: 'decoder', 7448: 'decoder', 4511: 'decoder', 74138: 'decod
   ...Object.fromEntries([7491, 7495, 74166, 74195, 74295, 74594, 74596, 4021].map((t) => [t, 'fdce'])),
   // (group F's decoders and encoders, #4397)
   ...Object.fromEntries([7442, 74145, 74137, 74237, 74238, 74154, 74155, 74156, 7446, 7449].map((t) => [t, 'decoder'])), 74147: 'encoder', 74148: 'encoder',
+  // (the analog multiplexers, #9237)
+  4051: 'mux8', 4052: 'mux4', 14529: 'mux4', 4053: 'mux2',
   // (group F's multiplexers, ALU, carry generator, parity and comparator, #4397: the 74280's parity an XOR)
   74158: 'mux2', 74257: 'mux2', 74258: 'mux2', 74253: 'mux4', 74352: 'mux4', 74353: 'mux4', 74251: 'mux8', 74298: 'fdce', 74398: 'fdce', 74399: 'fdce', 74181: 'add', 74182: 'add',
   74280: 'xor4', 74688: 'compare',

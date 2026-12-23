@@ -17,6 +17,7 @@ export const REFERENCE_TESTS = {
   'circuit-model-mux.test.js': ['SHEETS'],
   'circuit-model-memory.test.js': ['SHEETS'],
   'circuit-model-shift.test.js': ['SHEETS'],
+  'circuit-model-switches.test.js': ['SHEETS'],         // the chips of switches: which switches are on (#9237)
 };
 
 // the source with its strings, template literals and comments blanked (their length kept), so that only code is read

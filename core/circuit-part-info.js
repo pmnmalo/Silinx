@@ -173,7 +173,7 @@ const ABOUT = {
 };
 /** A pin's role by its direction. */
 export const PIN_ROLES = { in: 'input', out: 'output', oc: 'open-collector output', vcc: 'supply +5 V', gnd: 'supply GND', nc: 'not connected',
-  pass: 'contact', weak: 'weak output', probe: 'tip', none: 'not simulated', board: "the board's pin", vcc33: 'supply 3.3 V', analog: 'terminal' };
+  pass: 'contact', weak: 'weak output', probe: 'tip', none: 'not simulated', sw: 'switch terminal', board: "the board's pin", vcc33: 'supply 3.3 V', analog: 'terminal' };
 const FAMILY = { ttl: '74LS (TTL)', cmos: '4000 (CMOS)' };
 const FN = { and: 'AND', or: 'OR', nand: 'NAND', nor: 'NOR', xor: 'XOR', xnor: 'XNOR', not: 'NOT', buf: 'BUF' };
 
@@ -182,7 +182,8 @@ const PKG_ABOUT = { table: 'Simulated by its truth table, in Try it and in the H
   hdl: 'Simulated by its module of HDL, in Try it and in the HDL.' };
 /**
  * The details of the part `type`, or null: { type, title, about? (a part that is not an IC), chip?, family?, package?,
- * power? ('VCC 14, GND 7'), logic? (a gate IC's: '1Y = NAND(1A, 1B)', …), delay? (ns), openCollector?, openInput? (how an
+ * power? ('VCC 14, GND 7'), logic? (a gate IC's: '1Y = NAND(1A, 1B)', …; a chip of
+ * switches': 'A – A′ while CA = 1', …), delay? (ns), openCollector?, openInput? (how an
  * input left open reads: '1', 'X'), pins: [{ n, name, role }], note? (an IC's second supply; why a KiCad logic IC is drawn only) }.
  */
 export function partInfo(type) {
@@ -199,6 +200,8 @@ export function partInfo(type) {
     // (a three-state buffer's: while its enables are at their active levels)
     const en = (g) => (g.en ? ` while ${g.en.map(([n, a]) => `${name(n)} = ${a}`).join(', ')}` : '');
     if (d.gates) info.logic = d.gates.map((g) => `${name(g.out)} = ${g.fn === 'aoi' ? aoi(g) : `${FN[g.fn] ?? g.fn.toUpperCase()}(${g.ins.map(name).join(', ')})`}${en(g)}`);
+    // (a chip of switches, #9237: each one's two terminals, joined while its control pins are at their levels)
+    if (d.contacts) info.logic = d.contacts.map((c) => `${name(c.a)} – ${name(c.b)} while ${c.on.map(([n, v]) => `${name(n)} = ${v}`).join(', ')}`);
     if (d.note) info.note = d.note;
     if (d.tpd) info.delay = d.tpd;
     if (d.oc || d.pins.some((p) => p.dir === 'oc')) info.openCollector = true;   // (a 7447's outputs, its flag not set)

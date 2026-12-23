@@ -21,8 +21,9 @@ test('#4126 every part: its details, consistent with its description', () => {
       // (a level shifter's two, #9236)
       const rail = (dir) => d.pins.filter((q) => q.dir === dir).map((q) => `${q.name} ${q.n}`);
       assert.equal(info.power, [...rail('vcc'), ...rail('gnd')].join(', '), t);
-      // (a note: its second supply's; the 4060's, its oscillator not simulated, #9236)
-      assert.equal(!!info.note, rail('vcc').length + rail('gnd').length > 2 || t === '4060', `${t}: its note`);
+      // (a note: its second supply's; the 4060's, its oscillator not simulated, #9236; a chip of switches', ideal, #9237)
+      assert.equal(!!info.note, rail('vcc').length + rail('gnd').length > 2 || t === '4060' || !!d.contacts, `${t}: its note`);
+      if (d.contacts) assert.match(info.note, /no on-resistance/, t);
       if (t === '4060') assert.match(info.note, /^Digital only: /);
       assert.equal(info.delay, d.tpd, t);
       assert.equal(!!info.openCollector, !!d.oc || d.pins.some((q) => q.dir === 'oc'), t);
@@ -37,6 +38,11 @@ test('#4126 every part: its details, consistent with its description', () => {
           const en = g.en ? ` while ${g.en.map(([n, a]) => `${nm(n)} = ${a}`).join(', ')}` : '';
           assert.equal(info.logic[i], terms ? `${nm(g.out)} = NOR(${terms.map((x) => `AND(${x.map(nm).join(', ')})`).join(', ')})` : `${nm(g.out)} = ${g.fn.toUpperCase()}(${g.ins.map(nm).join(', ')})${en}`, t);
         });
+      } else if (d.contacts) {
+        // (a chip of switches, #9237: each one's terminals, and its control pins' levels while it is on)
+        const nm = (n) => d.pins.find((q) => q.n === n).name;
+        assert.deepEqual(info.logic, d.contacts.map((c) => `${nm(c.a)} – ${nm(c.b)} while ${c.on.map(([n, v]) => `${nm(n)} = ${v}`).join(', ')}`), t);
+        for (const c of d.contacts) for (const n of [c.a, c.b]) assert.equal(info.pins.find((q) => q.n === n).role, 'switch terminal', `${t} pin ${n}`);
       } else assert.equal(info.logic, undefined, t);
     } else {
       assert.ok(info.about?.length > 20, `${t}: what it does`);
