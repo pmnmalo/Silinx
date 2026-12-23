@@ -1564,6 +1564,9 @@ uiTest('browser edition: Simulate Post-Synthesis Model with no model: "Generate 
 // FPGA's Try it runs on it, not made again
 uiTest('#625 #8118 browser edition: a Post-Synthesis model stays generated after another run of the flow; Try it runs on it, made once', E, async (page) => {
   await newSiteProject(page, 'WebTryModel', 'blinky-fpga');
+  // (New Project ended, its last word its toast: its tree is drawn while the side panel is still the Start page's, hidden)
+  await page.waitFor(() => [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('Project WebTryModel created')), [], { what: 'made and opened', timeout: 30000 });
+  await page.leftTab('design');
   const dev = await page.waitFor(() => document.querySelector('#hier .row[data-key="device"] .lbl')?.textContent, [], { what: 'the device\'s row' });
   await runRowItem(page, '#hier', dev, 'Try it Properties…');
   await page.waitFor(() => document.querySelector('.dlg .sys-emu-model'), [], { what: 'its model\'s choice' });
