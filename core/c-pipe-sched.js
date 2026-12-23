@@ -535,7 +535,8 @@ export const pipelineSchedMethods = {
     if (p.fn) {
       let any = start;
       for (let k = 1; k <= last; k++) any = this.or(any, valid[k]);
-      this.freeRun = { ready: v0, done: valid[last], idle: this.not(any), state: b.num };
+      // (idle: no call in it, and a new one taken at once: at a II over 1, not before the last one's II cycles, #10108)
+      this.freeRun = { ready: v0, done: valid[last], idle: ii > 1 ? this.and(this.not(any), ph0) : this.not(any), state: b.num };
     }
     return { id: b.num, updates: updatesOut, next, line: p.loc.line, access, fifo, stall };
   },
