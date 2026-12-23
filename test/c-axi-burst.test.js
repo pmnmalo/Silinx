@@ -45,13 +45,13 @@ int main() {
 test('#2276 a copy of 40 words: the reads in bursts of 16 (and the rest), the writes gathered into bursts of 16; fewer cycles than a beat at a time', () => {
   // (the bus model a beat a cycle, #2613)
   const r = cosim(COPY(40), [], 'f');
-  assert.equal(r.latency.max, 152);
+  assert.equal(r.latency.max, 81);
   // (ARLEN and AWLEN the bursts' lengths less 1, from the adapter's register)
   const g = cToHdl(COPY(40), { file: 'a.cpp', top: 'f', lang: 'verilog' });
   assert.match(g.hdl, /assign m_axi_gmem_ARLEN = ap_t\d+;/);
   // (max_read_burst_length=1 and max_write_burst_length=1: a beat a burst, as before)
   const one = cosim(COPY(40, 'max_read_burst_length=1 max_write_burst_length=1'), [], 'f');
-  assert.equal(one.latency.max, 338);
+  assert.equal(one.latency.max, 228);
 });
 
 test('#2276 a read after a write of the same element (in place): the write in the read buffer, the value read the one written', () => {
@@ -115,4 +115,28 @@ int main() {
   return e;
 }
 `, [], 'f');
+});
+
+// (what the bus's reads and writes at once must not change, #2613: a read asked ahead of a write of its beats, a write in a
+// beat still on its way, a window's beats given up, a page crossed, a ring full)
+const IN = (p, n, x) => `#pragma HLS INTERFACE m_axi port=${p} depth=${n} bundle=gmem ${x}\n`;
+const ONE = (t, n, body, x = '') => `typedef ${t} T;\nvoid f(T *d) {\n${IN('d', n, x)}${body}\n}\nint main() { static T d[${n}]; for (int i = 0; i < ${n}; i++) d[i] = (i * 37 + 11) % ${n}; f(d); f(d); return 0; }\n`;
+const BOTH = (t, n, body, x = '') => `typedef ${t} T;\nvoid f(T *a, T *b) {\n${IN('a', n, x)}${IN('b', n, x)}${body}\n}\nint main() { static T a[${n}], b[${n}]; for (int i = 0; i < ${n}; i++) { a[i] = (i * 29 + 3) % ${n}; b[i] = i ^ 5; } f(a, b); f(b, a); f(a, b); return 0; }\n`;
+const AFTER = "4 warning: this loop is pipelined automatically, as Vitis HLS does (II=1): II=3 made (a dependence at this clock: another iteration's read of the memory 'd' must come after this one's write); #pragma HLS PIPELINE off in it turns that off";
+const ORDER = {
+  'in place': [ONE('int', 70, 'for (int i = 0; i < 70; i++) d[i] = d[i] * 3 + i;'), 166, [AUTO(4, 2, 'd', 2)]],
+  'the element before': [ONE('int', 50, 'for (int i = 1; i < 50; i++) d[i] = d[i] + d[i - 1];'), 188, [AUTO(4, 3, 'd', 3)]],
+  'written 20 ahead of the reads': [ONE('int', 90, 'for (int i = 0; i < 70; i++) d[i + 20] = d[i] + 1;'), 220, [AUTO(4, 2, 'd', 2)]],
+  'backwards': [ONE('int', 50, 'for (int i = 48; i >= 0; i--) d[i] = d[i] + d[i + 1];'), 1031, [AUTO(4, 3, 'd', 3)]],
+  'any element': [ONE('int', 64, 'int k = 1; for (int i = 0; i < 80; i++) { k = (k * 13 + 7) & 63; int v = d[k]; d[(k * 5 + i) & 63] = v + i; }'), 1260, [AFTER]],
+  'bytes, any element': [ONE('unsigned char', 64, 'for (int i = 0; i < 64; i++) d[(i * 11) & 63] = d[(i * 5) & 63] + i;'), 399, [AUTO(4, 2, 'd', 2)]],
+  'a 4 KB page crossed': [BOTH('int', 1060, 'for (int i = 1000; i < 1060; i++) b[i] = a[i] + i;'), 108, []],
+  'two reads and a write an iteration': [BOTH('int', 60, 'for (int i = 0; i < 60; i++) b[i] = a[i] + b[i];'), 164, [AUTO(5, 2, 'b', 2)]],
+  'written now and then': [BOTH('int', 60, 'for (int i = 0; i < 60; i++) if (a[i] & 4) b[i] = a[i];'), 158, []],
+  'bursts of 3': [BOTH('int', 45, 'for (int i = 0; i < 45; i++) b[i] = a[44 - i] + 1;', 'max_read_burst_length=3 max_write_burst_length=3'), 289, []],
+  'bursts of 10 shorts': [BOTH('short', 45, 'for (int i = 0; i < 45; i++) b[i] = a[i] + 1;', 'max_read_burst_length=10 max_write_burst_length=10'), 77, []],
+  'a bus of 128 bits': [BOTH('int', 50, 'for (int i = 0; i < 50; i++) b[i] = a[i] ^ i;', 'max_widen_bitwidth=128'), 80, []],
+};
+for (const [name, [src, cycles, warnings]] of Object.entries(ORDER)) test(`#2613 the bus's reads and writes at once, in the C's order: ${name}`, () => {
+  assert.equal(cosim(src, warnings, 'f').latency.max, cycles);
 });
