@@ -47,7 +47,7 @@ const BTN_X = [668, 738, 810, 879], BTN_Y = 588;         // BTN3 (left) .. BTN0
 export function pynqZ2Art(board) {
   return `
     <defs><linearGradient id="pz2pcb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d8566a"/><stop offset="1" stop-color="#cc4a5e"/></linearGradient></defs>
-    <rect x="4" y="4" width="${W - 8}" height="${H - 8}" rx="6" fill="url(#pz2pcb) #d2505f" stroke="#983248" stroke-width="3"/>
+    <rect x="4" y="4" width="${W - 8}" height="${H - 8}" rx="6" fill="url(#pz2pcb) #d8566a" stroke="#983248" stroke-width="3"/>
     ${holes4(W, H)}
     <rect x="87" y="0" width="49" height="108" rx="4" fill="#1a1a1a"/>${tagV(68, 74, 'HP+MIC', 9)}
     <rect x="0" y="115" width="71" height="66" rx="4" fill="#1a1a1a"/>${tag(38, 110, 'LINE IN', 8)}${ic(129, 134, 44, 42)}
