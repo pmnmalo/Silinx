@@ -31,7 +31,7 @@ test('#5484 the Explorer 16/32 among the microcontrollers\' boards: its PIC24, i
   assert.deepEqual(b.pins, pic.pic.device.ports.names);
   assert.equal(b.pins.length, 84);
   assert.ok(b.pins.every(p => Ports.parse(p)));
-  assert.deepEqual(MCU_BOARDS.map(m => [m.id, m.arch, m.firmwares]), [['arduino-uno', 'avr', ['hex', 'elf']], ['arduino-nano', 'avr', ['hex', 'elf']], ['explorer-1632', 'pic24', ['hex']], ['pico', 'rp2040', ['py', 'hex']], ['pico-w', 'rp2040', ['py', 'hex']], ['pico2', 'rp2350', ['py']], ['pico2-w', 'rp2350', ['py']], ['esp32-devkitc', 'esp32', ['py']], ['esp32-c3-devkitm', 'esp32', ['py']], ['esp32-s3-devkitc', 'esp32', ['py']], ['microbit-v2', 'nrf52', ['py']], ['nucleo-f401re', 'stm32', ['elf', 'hex']], ['bluepill', 'stm32', ['elf', 'hex']], ['msp-exp430g2et', 'msp430', ['elf', 'hex']], ['msp-exp430fr2433', 'msp430', ['elf', 'hex']]]);
+  assert.deepEqual(MCU_BOARDS.map(m => [m.id, m.arch, m.firmwares]), [['arduino-uno', 'avr', ['hex', 'elf']], ['arduino-nano', 'avr', ['hex', 'elf']], ['explorer-1632', 'pic24', ['hex']], ['pico', 'rp2040', ['py', 'hex']], ['pico-w', 'rp2040', ['py', 'hex']], ['pico2', 'rp2350', ['py']], ['pico2-w', 'rp2350', ['py']], ['esp32-devkitc', 'esp32', ['py']], ['esp32-c3-devkitm', 'esp32', ['py', 'hex']], ['esp32-s3-devkitc', 'esp32', ['py']], ['microbit-v2', 'nrf52', ['py']], ['nucleo-f401re', 'stm32', ['elf', 'hex']], ['bluepill', 'stm32', ['elf', 'hex']], ['msp-exp430g2et', 'msp430', ['elf', 'hex']], ['msp-exp430fr2433', 'msp430', ['elf', 'hex']]]);
 });
 
 test('#5484 the PIC24 on its board: S3 pressed lights D3 (RA0); RA1 follows RD13 from outside, at the instruction that reads it', () => {

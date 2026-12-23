@@ -36,7 +36,7 @@ import { isNodePart } from './bench-doc.js';
 import { pyVariables } from './micropython-vars.js';
 import { stm32NodeDebug } from './stm32-debug.js';
 import { msp430NodeDebug } from './msp430-debug.js';
-import { isMsp430, isRp2040C } from './bench-plan.js';
+import { isCByChoice, isMsp430 } from './bench-plan.js';
 
 import { sdText } from './circuit-sd.js';
 import { displayText } from './circuit-shields.js';
@@ -147,7 +147,7 @@ export async function systemInputs(sys, { ports = {}, netlist, firmware, regmap 
     // (a MicroPython program's breakpoints: its lines, #6619, its engine stopping there itself)
     else if (/\.py$/i.test(String(n.firmware ?? ''))) Object.assign(fw[n.id], { vars: typeof fw[n.id].data === 'string' ? pyVariables(fw[n.id].data) : [], breaks: breakpoints.filter(b => b?.file === n.firmware).map(b => Number(b.line)), ...(pausable ? { debug: true } : {}) });   // (debug: a run that may be paused, a Pico's program hooked, #6649)
     // (a Python node's other files: CircuitPython's drive's, #5697; MicroPython's file system's, #6098)
-    const mine = isRp2040C(n) ? null : n.runtime === 'circuitpython' ? p => /\.(py|toml|txt|json|csv)$/i.test(p) && !/^build\//i.test(p) : mcuBoard(n.board)?.langs?.includes('micropython') ? isNodeFile : null;
+    const mine = isCByChoice(n) ? null : n.runtime === 'circuitpython' ? p => /\.(py|toml|txt|json|csv)$/i.test(p) && !/^build\//i.test(p) : mcuBoard(n.board)?.langs?.includes('micropython') ? isNodeFile : null;
     if (mine && nodeFiles) {
       const files = fw[n.id].files = [];
       for (const p of (await nodeFiles(n.id)).filter(p => p !== n.firmware && relInNode(p, n.id) != null && mine(relInNode(p, n.id)))) {

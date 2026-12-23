@@ -20,7 +20,7 @@ import { SystemSim } from './bench-sim.js';
 import { lookahead } from './bench-links.js';
 import { adcPins, analogPin } from './bench-analog.js';
 import { nodePs } from './zynq-ps-clocks.js';
-import { mqttRefusal, isRp2040C } from './bench-plan.js';
+import { mqttRefusal, isCByChoice } from './bench-plan.js';
 import { psPlPlan } from './bench-ps-pl.js';
 import { nodeEmio } from './zynq-ps-map.js';
 import { usbSerialPlan, usbSimNode } from './bench-usb-serial.js';
@@ -129,7 +129,7 @@ export function systemPlan(sys, { ports = {}, circuits = {}, psMaps = {}, psFns 
         if (r.fclk && r.fclk === clock.port) clock = { port: clock.port, period: Math.round(1e12 / r.fclkHz), hz: r.fclkHz };
       }
       fpga.push({ id: n.id, module: n.module, clock, pins: [] });
-    } else if (isRp2040C(n) && !n.firmware) errors.push(`${n.id}: no firmware: a .hex of the project (its Build's)`);
+    } else if (isCByChoice(n) && !n.firmware) errors.push(`${n.id}: no firmware: a .hex of the project (its Build's)`);
     else if (n.kind === 'mcu' && !n.firmware) errors.push(`${n.id}: no ${MCU_KINDS[boardKind(mcuBoard(n.board))]?.firmware ?? 'firmware: a .hex or an .elf of the project'}`);
     else if (n.kind === 'circuit' && !n.circuit) errors.push(`${n.id}: no circuit: a .circ.json of the project`);
     else if (n.kind === 'circuit' && !circuits[n.id]) errors.push(`${n.id}: its circuit ${n.circuit} not read`);

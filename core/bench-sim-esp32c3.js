@@ -4,14 +4,16 @@
 // program's segments in the SRAM. Its pins are the chip's GPIOs (GPIO0…GPIO21), each an input and an output of the node
 // at 3.3 V: a pin's value 0 or 1 when the chip drives it, else its level from outside or its own pull's, null floating.
 //
-// No board of the bench runs it yet: an ESP32-C3's program is MicroPython's (core/esp32-chips.js) until one in C can be
-// built.
+// It runs a node's program in C, its Build's .hex (core/esp32c3-device-build.js); its MicroPython is another engine's
+// (core/bench-sim-esp32.js). It has no console of its own: its printf is on UART0, GPIO21 and GPIO20.
 //
+//   const node = esp32c3Contract({ program: { name: 'c3/build/c3.hex', data: text } });
 //   const node = esp32c3Contract({ image: { entry, segments: [{ address, data }] } });
 //
 // Isomorphic ES module, no DOM: silinx-riscv has no dependency.
-import { Esp32c3Node } from '../packages/silinx-riscv/src/index.js';
+import { Esp32c3Node, IRAM } from '../packages/silinx-riscv/src/index.js';
 import { ContractNode } from './bench-contract.js';
+import { esp32c3HexProgram } from './esp32c3-compile.js';
 
 /** What silinx-riscv models of the ESP32-C3 and what it does not (the node contract's fidelity notes, #5499). */
 export const ESP32C3_FIDELITY = [
@@ -25,11 +27,14 @@ export const ESP32C3_FIDELITY = [
 
 /** The ESP32-C3 as an engine with the contract's run of its own (wrapped by esp32c3Contract). */
 class Esp32c3Board {
-  constructor({ image }) {
-    this.node = new Esp32c3Node({ image });
+  constructor({ image = null, program = null }) {
+    const p = image ? {} : esp32c3HexProgram(program?.name ?? '', program?.data ?? '');
+    // (a firmware that is not one: said, the chip left empty, never run)
+    this.refused = p.error ? [{ kind: 'error', time: 0, text: p.error }] : [];
+    this.node = new Esp32c3Node({ image: image ?? { entry: p.entry ?? IRAM, segments: (p.segments ?? []).map((s) => ({ address: s.address, data: s.bytes })) } });
     this.inputs = [...this.node.pins];
     this.outputs = [...this.node.pins];
-    this.finished = null;
+    this.finished = p.error ? 'error' : null;
   }
 
   get now() { return this.node.time; }
@@ -40,9 +45,9 @@ class Esp32c3Board {
   /** Whether a pin is pulled now, not driven (a weak level: a circuit's switch on it wins). */
   pulled(pin) { return this.node.pulled(pin); }
 
-  run(t1, inputEvents = []) { return this.node.run(t1, inputEvents); }
+  run(t1, inputEvents = []) { return this.finished ? { outputs: [], t: t1 } : this.node.run(t1, inputEvents); }
 
-  messages() { return this.node.messages(); }
+  messages() { return [...this.refused.splice(0), ...this.node.messages()]; }
 }
 
 /** An ESP32-C3 node behind the node contract: its pins at 3.3 V; its state its inputs, replayed on a new engine. */
