@@ -1,0 +1,111 @@
+// Verify and the lines a synthesis skips (#9837, core/translate-off.js): between translate_off and translate_on, the
+// simulation's alone. Verify Equivalence and Verify Assertions prove the design that is built: a register's second always
+// block there (as the generated Verilog has, #9692, #9741) gives no latch, a constant shortened there for the simulation
+// changes no verdict; the assertions written there are proved all the same. In Verilog and in VHDL, the warnings exact.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { yosysNode } from '../packages/silinx-fpga/src/synth-open-node.js';
+import { verifyEquivalence } from '../core/verify.js';
+import { verifyAssertions } from '../core/verify-assert.js';
+import { verifyComposed } from '../core/verify-compose.js';
+import { assertionSources } from '../core/translate-off.js';
+
+const OFF = '  // synthesis translate_off', ON = '  // synthesis translate_on';
+const v = (name, text) => ({ path: `src/${name}.v`, lang: 'verilog', text });
+const equal = (srcs, top, reference, more = {}) => verifyEquivalence(srcs, { top, reference, run: yosysNode, ...more });
+const proved = (srcs, top) => verifyAssertions(srcs, { top, run: yosysNode });
+const verdict = r => [r.status, r.warnings, r.errors];
+
+// a counter with an asynchronous reset, that stops at 9; `held`: its reset followed while it is held, in simulation
+const cnt = (name, { held = false, extra = '' } = {}) => v(name, `module ${name} (input clk, input rst, input en, output [3:0] q);
+  reg [3:0] c = 0;
+  assign q = c;
+  always @(posedge clk or posedge rst) if (rst) c <= 0; else if (en && c != 9) c <= c + 4'd1;
+${held ? `${OFF}\n  always @(rst) if (rst) c <= 0;\n${ON}\n` : ''}${extra}endmodule
+`);
+// a counter that goes back to 0 after its last value, 9; `fast`: after 3 in simulation
+const wrap = (name, last, { fast = false, extra = '' } = {}) => v(name, `${fast ? `// synthesis translate_off\n\`define FAST_${name}\n// synthesis translate_on\n` : ''}module ${name} (input clk, input en, output [3:0] q);
+\`ifdef FAST_${name}
+  localparam LAST = 3;
+\`else
+  localparam LAST = ${last};
+\`endif
+  reg [3:0] c = 0;
+  assign q = c;
+  always @(posedge clk) if (en) c <= (c == LAST) ? 4'd0 : c + 4'd1;
+${extra}endmodule
+`);
+
+test('#9837 Verify Equivalence: a register\'s second always block of the simulation gives no latch, in the module or in its reference', async () => {
+  const srcs = [cnt('cnt', { held: true }), cnt('cnt_ref')];
+  assert.deepEqual(verdict(await equal(srcs, 'cnt', 'cnt_ref')), ['proved', [], []]);
+  assert.deepEqual(verdict(await equal(srcs, 'cnt_ref', 'cnt')), ['proved', [], []]);
+  // the reference's own sources (the grading's)
+  assert.deepEqual(verdict(await equal([cnt('cnt')], 'cnt', 'cnt', { referenceSources: [cnt('cnt', { held: true })] })), ['proved', [], []]);
+});
+
+test('#9837 Verify Equivalence: a constant shortened for the simulation, the verdict that of the design that is built', async () => {
+  const srcs = [wrap('slow', 9, { fast: true }), wrap('nine', 9), wrap('three', 3)];
+  assert.deepEqual(verdict(await equal(srcs, 'slow', 'nine')), ['proved', [], []]);
+  // (proved, before: the simulation's design)
+  const r = await equal(srcs, 'slow', 'three');
+  assert.deepEqual([...verdict(r), r.cycle, r.differs], ['failed', [], [], 5, ['q']]);
+});
+
+const NINE = '  always @* assert (c <= 9) else $error("c above 9");\n', FIVE = '  always @* assert (c <= 5) else $error("c above 5");\n';
+
+test('#9837 Verify Assertions: no latch of the simulation\'s always block, whole and part by part', async () => {
+  const c = cnt('cnt', { held: true, extra: NINE });
+  assert.deepEqual(verdict(await proved([c], 'cnt')), ['proved', [], []]);
+  const two = v('two', 'module two (input clk, input rst, input en, output [3:0] q);\n  cnt u1 (.clk(clk), .rst(rst), .en(en), .q(q));\nendmodule\n');
+  const r = await verifyComposed([two, c], { top: 'two', run: yosysNode });
+  assert.deepEqual([...verdict(r), r.parts.map(p => [p.module, p.status])], ['proved', [], [], [['cnt', 'proved']]]);
+});
+
+test('#9837 Verify Assertions: a constant shortened for the simulation, the assertion that fails in what is built found, and replayed', async () => {
+  const r = await proved([wrap('slow', 9, { fast: true, extra: '  always @* assert (c <= 3) else $error("c above 3");\n' })], 'slow');
+  assert.deepEqual([...verdict(r), r.failure?.text], ['failed', [], [], 'c above 3']);
+});
+
+test('#9837 Verify Assertions: the assertions between translate_off and translate_on are proved, beside a second always block there', async () => {
+  const at = text => `${OFF}\n${text}${ON}\n`;
+  const ok = await proved([cnt('cnt', { held: true, extra: at(NINE) })], 'cnt');
+  assert.deepEqual([...verdict(ok), ok.asserts], ['proved', [], [], 1]);
+  const bad = await proved([cnt('cnt', { held: true, extra: at(FIVE) })], 'cnt');
+  assert.deepEqual([...verdict(bad), bad.failure?.text], ['failed', [], [], 'c above 5']);
+  // with a register of its own there, which nothing else drives
+  const last = await proved([cnt('cnt', { extra: at(`  reg [3:0] was = 0;\n  always @(posedge clk) was <= c;\n${'  always @* assert (was <= 9) else $error("was above 9");\n'}`) })], 'cnt');
+  assert.deepEqual([...verdict(last), last.asserts], ['proved', [], [], 1]);
+});
+
+test('#9837 Verify Assertions in VHDL: an assertion between translate_off and translate_on proved, or failing with its message', async () => {
+  const sat = max => ({ path: 'src/sat.vhd', lang: 'vhdl', text: `library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity sat is port (clk, en : in std_logic; q : out unsigned(3 downto 0)); end sat;
+architecture rtl of sat is
+  signal c : unsigned(3 downto 0) := (others => '0');
+begin
+  process (clk) begin
+    if rising_edge(clk) then
+      if en = '1' and c /= 9 then c <= c + 1; end if;
+    end if;
+  end process;
+  -- synthesis translate_off
+  assert c <= ${max} report "c above ${max}" severity error;
+  -- synthesis translate_on
+  q <= c;
+end rtl;
+` });
+  const ok = await proved([sat(9)], 'sat');
+  assert.deepEqual([...verdict(ok), ok.asserts], ['proved', [], [], 1]);
+  const bad = await proved([sat(5)], 'sat');
+  assert.deepEqual([...verdict(bad), bad.failure?.text], ['failed', [], [], 'c above 5']);
+});
+
+test('#9837 assertionSources: a file as synthesis reads it, whole when an assertion is between the two comments', () => {
+  const held = cnt('cnt', { held: true, extra: NINE }), inside = cnt('cnt', { extra: `${OFF}\n${NINE}${ON}\n` }), plain = cnt('cnt', { extra: NINE });
+  const [a, b, c] = assertionSources([held, inside, plain]);
+  assert.doesNotMatch(a.text, /translate_off|always @\(rst\)/);
+  assert.equal(a.text.split('\n').length, held.text.split('\n').length);
+  assert.equal(b, inside);
+  assert.equal(c, plain);
+});

@@ -13,6 +13,7 @@ import { verifyAssertions, assertMessages, countAssertions } from './verify-asse
 import { compile } from './compile.js';
 import { moduleOf, VERIFY_DEPTH } from './verify.js';
 import { primitiveSources } from './unisim.js';
+import { assertionSources } from './translate-off.js';
 
 // a process's assertions and assumptions; whether it drives anything
 const assertsOf = p => countAssertions({ procs: [p] });
@@ -81,7 +82,8 @@ function swapped(x, seen = new Map()) {
 
 /** Prove the module's assertions part by part (see the header). */
 export async function verifyComposed(sources, { top, depth = VERIFY_DEPTH, timeLimit, run, onLine = () => {} } = {}) {
-  const lib = compile([...primitiveSources(sources), ...sources]);
+  const read = assertionSources(sources);   // (as verifyAssertions reads them, #9837)
+  const lib = compile([...primitiveSources(read), ...read]);
   const uut = moduleOf(lib, top, 'the module');
   const parts = uut.error ? new Map() : partsOf(uut.design);
   const opts = { depth, timeLimit, run, onLine };

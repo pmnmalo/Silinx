@@ -24,6 +24,7 @@ import { primitiveSources } from './unisim.js';
 import { toVerilog, signedInt } from './synth-verilog.js';
 import { tbPorts } from './testbench.js';
 import { clocksOf } from './schematic.js';
+import { synthesisSources } from './translate-off.js';
 import { VERIFY_TIME_LIMIT, timeLimitError, runWithin, timeoutText } from './verify-limit.js';
 import { structuralScript, readStructural, abcScript, abcFiles, readAbc, readAbcStatus, replayWitness, BMC_CEX, PDR_CEX, SAT_CEX } from './verify-abc.js';
 
@@ -147,11 +148,14 @@ export async function verifyEquivalence(sources, { top, reference, referenceSour
   if (!reference) return error(`no reference module for '${top}'`);
   if (!(Number.isInteger(depth) && depth >= 1 && depth <= MAX_DEPTH)) return error(`the depth must be a number of clock cycles from 1 to ${MAX_DEPTH}`);
   if (timeLimitError(timeLimit)) return error(timeLimitError(timeLimit));
+  // (what is built is what is compared: no line between translate_off and translate_on, #9837)
+  sources = synthesisSources(sources);
   const lib = compile([...primitiveSources(sources), ...sources]);
   const libErrs = lib.errors.filter(e => e.severity === 'error');
   if (libErrs.length) return error(...libErrs.slice(0, 5).map(e => `${e.file}:${e.line} ${e.message}`));
   let refLib = lib;
   if (referenceSources) {
+    referenceSources = synthesisSources(referenceSources);
     refLib = compile([...primitiveSources(referenceSources), ...referenceSources]);
     const refErrs = refLib.errors.filter(e => e.severity === 'error');
     if (refErrs.length) return error(...refErrs.slice(0, 5).map(e => `the reference: ${e.file}:${e.line} ${e.message}`));
