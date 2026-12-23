@@ -1,9 +1,10 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // Portuguese of the devices' fidelity notes (#5499): what each engine models, approximates and leaves out (the
 // …_FIDELITY lists beside the engines, core/bench-kinds.js), as Part Info shows them and the console says them when a
-// bench runs (core/bench-fidelity.js), and the warnings of a program that uses what its engine leaves out. Loaded after
-// start-up (web/js/i18n.js lateDictionaries). test/i18n-fidelity.test.js reads the English from the code: a new note or
-// warning with no Portuguese here fails.
+// bench runs (core/bench-fidelity.js), and the warnings of a program that uses what its engine leaves out; and all that
+// the Cortex-M's, the PIC's and the MSP430's engines say of a program (#9830). Loaded after start-up (web/js/i18n.js
+// lateDictionaries). test/i18n-fidelity.test.js and test/i18n-engine-warnings.test.js read the English from the code: a
+// new note or warning with no Portuguese here fails.
 import { escRegExp } from '../../core/escape.js';
 import { t } from './i18n.js';   // (read only inside the patterns' functions: no cycle at load time)
 
@@ -175,7 +176,252 @@ const USES = {
   'the CRC module (CRCDI, CRCINIRES) is not emulated: no checksum is computed': 'o módulo CRC (CRCDI, CRCINIRES) não é emulado: nenhuma soma de verificação é calculada',
   "LPM3.5 and LPM4.5 (PMMCTL0's PMMREGOFF) are not emulated: the device goes into LPM3 or LPM4": 'LPM3.5 e LPM4.5 (PMMREGOFF de PMMCTL0) não são emulados: o dispositivo entra em LPM3 ou LPM4',
 };
+// The engines' own warnings (#9830): what silinx-cortexm, silinx-pic24 and silinx-msp430 say while a program runs, as
+// the code writes them, {} each value put in (its Portuguese: {1} the first, {2} the second…). A value that is a text of
+// its own (a fault's reason, a word chosen) is looked up in WARNING_PARTS, which are never translated alone.
+const WARNINGS = {
+  // packages/silinx-cortexm/src: the core
+  'lockup: {}': 'bloqueio (lockup): {1}',
+  "the core's register at {} is not modelled: it reads as 0{}": 'o registo do núcleo em {1} não é modelado: lê-se como 0{2}',
+  "DCRSR written while the core runs: no register transferred (halt it first, DHCSR's C_HALT)": 'DCRSR escrito com o núcleo a correr: nenhum registo transferido (pará-lo primeiro, C_HALT de DHCSR)',
+  "DCRSR's REGSEL {} names no register: it reads 0": 'o REGSEL {1} de DCRSR não é de nenhum registo: lê-se 0',
+  "DCRSR's REGSEL {} names no register: the write is ignored": 'o REGSEL {1} de DCRSR não é de nenhum registo: a escrita é ignorada',
+  '{} driven to {} by the part and to {} from outside: a short circuit on the board': '{1} posto a {2} pelo chip e a {3} de fora: um curto-circuito na placa',
+  '{} is not modelled yet: its registers read 0 and ignore writes (at 0x{})': '{1} ainda não é modelado: os seus registos leem-se a 0 e ignoram as escritas (em 0x{2})',
+  // the STM32
+  "{} {} while its clock is off (RCC->{}'s {}): {}": '{1} {2} com o seu relógio desligado ({4} de RCC->{3}): {5}',
+  "{}: arbitration lost (ARLO): a 1 it sent read back as 0, another master's": '{1}: arbitragem perdida (ARLO): um 1 que enviou foi lido como 0, o de outro mestre',
+  "{}: a 10-bit address's header (0x{}) is sent as a 7-bit address: 10-bit addresses are not modelled": '{1}: o cabeçalho de um endereço de 10 bits (0x{2}) é enviado como um endereço de 7 bits: os endereços de 10 bits não são modelados',
+  "{}: SMBus and PEC (CR1's SMBUS, ENPEC) are not modelled": '{1}: o SMBus e o PEC (SMBUS e ENPEC de CR1) não são modelados',
+  '{}: START asked for while the bus is busy (SCL or SDA low): it waits': '{1}: START pedido com o barramento ocupado (SCL ou SDA a 0): espera',
+  "{}: its DMA requests (CR2's DMAEN) are not modelled": '{1}: os seus pedidos de DMA (DMAEN de CR2) não são modelados',
+  "{}: its DMA requests (CR2's TXDMAEN, RXDMAEN) are not modelled": '{1}: os seus pedidos de DMA (TXDMAEN e RXDMAEN de CR2) não são modelados',
+  'FLASH->KEYR written with a wrong key: the flash stays locked until a reset': 'FLASH->KEYR escrito com uma chave errada: a flash fica bloqueada até um reset',
+  'FLASH->AR (0x{}) is not in the flash: no page erased': 'FLASH->AR (0x{1}) não está na flash: nenhuma página apagada',
+  "FLASH->CR's SNB ({}) names no sector of the part's flash": 'o SNB de FLASH->CR ({1}) não é de nenhum setor da flash do chip',
+  "the F1's flash is programmed by halfwords: a byte or word write sets PGERR": 'a flash do F1 é programada em meias palavras: uma escrita de um byte ou de uma palavra põe PGERR a 1',
+  "a write into the flash without FLASH->CR's PG sets PGSERR": 'uma escrita na flash sem o PG de FLASH->CR põe PGSERR a 1',
+  "{}: a conversion started with the ADC off (CR2's ADON)": '{1}: uma conversão iniciada com o ADC desligado (ADON de CR2)',
+  "{}'s clock at {} MHz, past its {} MHz ({})": 'o relógio do {1} a {2} MHz, acima dos seus {3} MHz ({4})',
+  "{}: a master whose NSS is low (CR1's SSM and SSI, or its NSS pin): a mode fault (MODF), SPE and MSTR cleared": '{1}: um mestre com o NSS a 0 (SSM e SSI de CR1, ou o seu pino NSS): uma falha de modo (MODF), SPE e MSTR postos a 0',
+  "{}: DR written with the SPI off (CR1's SPE): the frame is lost": '{1}: DR escrito com o SPI desligado (SPE de CR1): a trama perde-se',
+  "{}: the I²S mode (I2SCFGR's I2SMOD) is not modelled": '{1}: o modo I²S (I2SMOD de I2SCFGR) não é modelado',
+  '{}: the slave mode (SPE with MSTR clear) is not modelled: it shifts nothing': '{1}: o modo periférico (SPE com MSTR a 0) não é modelado: não desloca nada',
+  "{}: the CRC (CR1's CRCEN) is not modelled": '{1}: o CRC (CRCEN de CR1) não é modelado',
+  "{}: the bidirectional and receive-only modes (CR1's BIDIMODE, RXONLY) are not modelled": '{1}: os modos bidirecional e só de receção (BIDIMODE e RXONLY de CR1) não são modelados',
+  'HSE turned on without HSEBYP: the board has no crystal (its 8 MHz comes from outside), so HSERDY never rises': 'HSE ligado sem HSEBYP: a placa não tem cristal (os seus 8 MHz vêm de fora), por isso HSERDY nunca sobe',
+  "the PLL's input {} (its source / PLLM) is out of its range, 1 to 2 MHz": 'a entrada da PLL, {1} (a sua fonte / PLLM), está fora da sua gama, 1 a 2 MHz',
+  "the PLL's VCO at {} (× PLLN) is out of its range, 192 to 432 MHz": 'o VCO da PLL a {1} (× PLLN) está fora da sua gama, 192 a 432 MHz',
+  "{} at {}, past the {}'s {}": '{1} a {2}, acima dos {4} do {3}',
+  "HCLK at {} needs {} flash wait state{} (FLASH->ACR's LATENCY), it has {}: the part would fetch wrong instructions": 'HCLK a {1} precisa de {2} ciclo(s) de espera da flash (LATENCY de FLASH->ACR), tem {4}: o chip leria instruções erradas',
+  "the PLL's settings (CFGR's PLLSRC, PLLXTPRE, PLLMUL) changed while it is on: kept as they were (RM0008: written only with the PLL off)": 'a configuração da PLL (PLLSRC, PLLXTPRE e PLLMUL de CFGR) mudada com ela ligada: fica como estava (RM0008: só se escreve com a PLL desligada)',
+  'PLLCFGR written while the PLL is on: kept as it was (RM0368: written only with the PLL off)': 'PLLCFGR escrito com a PLL ligada: fica como estava (RM0368: só se escreve com a PLL desligada)',
+  '{}: a character written with no baud rate (BRR is 0): it is not sent': '{1}: um carácter escrito sem baud (BRR a 0): não é enviado',
+  "{}: DR written with the transmitter off (CR1's UE and TE): the character is lost": '{1}: DR escrito com o transmissor desligado (UE e TE de CR1): o carácter perde-se',
+  "{} is an output, but the debug port keeps it (AFIO->MAPR's SWJ_CFG): it drives nothing": '{1} é uma saída, mas a porta de depuração fica com ele (SWJ_CFG de AFIO->MAPR): não põe nenhum nível no pino',
+  // the RP2350
+  'a part of the image at {} ({} bytes) is not in the flash: it is left out': 'uma parte da imagem em {1} ({2} bytes) não está na flash: fica de fora',
+  "{} {} while it is held in reset (RESETS->RESET's {}): {}": '{1} {2} enquanto está mantido em reset ({3} de RESETS->RESET): {4}',
+  "{}: a frame written with no clock (SSPCPSR's CPSDVSR, clk_peri): it is not sent": '{1}: uma trama escrita sem relógio (CPSDVSR de SSPCPSR, clk_peri): não é enviada',
+  "{}: the TI and National Microwire frame formats (SSPCR0's FRF) are not modelled: Motorola's is shifted": '{1}: os formatos de trama da TI e Microwire da National (FRF de SSPCR0) não são modelados: é deslocado o da Motorola',
+  "{}: the slave mode (SSPCR1's MS) is not modelled: it drives and shifts nothing": '{1}: o modo periférico (MS de SSPCR1) não é modelado: não põe nada nos pinos nem desloca nada',
+  "{}: the loopback (SSPCR1's LBM) is not modelled": '{1}: o loopback (LBM de SSPCR1) não é modelado',
+  '{}: SSPDR written with the transmit FIFO full: the frame is lost': '{1}: SSPDR escrito com o FIFO de transmissão cheio: a trama perde-se',
+  "ADC: a conversion started with clk_adc stopped (CLOCKS' CLK_ADC_CTRL): it never ends": 'ADC: uma conversão iniciada com clk_adc parado (CLK_ADC_CTRL de CLOCKS): nunca acaba',
+  "ADC: input {} is the RP2350B's (GPIO {}), not on the RP2350A: it reads 0": 'ADC: a entrada {1} é do RP2350B (GPIO {2}), não existe no RP2350A: lê-se 0',
+  "the double-precision coprocessor's (DCP, CP4) instruction 0x{} 0x{} is not emulated yet": 'a instrução 0x{1} 0x{2} do coprocessador de precisão dupla (DCP, CP4) ainda não é emulada',
+  "GP{}'s function {} is not modelled yet: the pin is not driven by it": 'a função {2} do GP{1} ainda não é modelada: não põe nenhum nível no pino',
+  "DMA: channel {}'s TRANS_COUNT mode {} (trigger self, endless) is not modelled: a normal count": 'DMA: o modo {2} do TRANS_COUNT do canal {1} (dispara-se a si próprio, sem fim) não é modelado: uma contagem normal',
+  'DMA: the DREQ {} (TREQ_SEL) is not modelled: the channel waits': 'DMA: o DREQ {1} (TREQ_SEL) não é modelado: o canal espera',
+  "DMA: channel {}'s read at 0x{} failed (no memory or device there): the channel stopped": 'DMA: a leitura do canal {1} em 0x{2} falhou (não há aí memória nem dispositivo): o canal parou',
+  "DMA: channel {}'s written at 0x{} failed (no memory or device there): the channel stopped": 'DMA: a escrita do canal {1} em 0x{2} falhou (não há aí memória nem dispositivo): o canal parou',
+  "DMA: the CRC sniffer (CTRL_TRIG's SNIFF_EN) is not modelled": 'DMA: o cálculo do CRC (o sniffer, SNIFF_EN de CTRL_TRIG) não é modelado',
+  'DMA: the CRC sniffer (SNIFF_CTRL) is not modelled': 'DMA: o cálculo do CRC (o sniffer, SNIFF_CTRL) não é modelado',
+  '{} written while LOCKED: the write is ignored': '{1} escrito com LOCKED a 1: a escrita é ignorada',
+  'POWMAN written without its password (0x5AFE in the top half) at 0x{}: the write is ignored': 'POWMAN escrito sem a sua palavra-passe (0x5AFE na metade de cima) em 0x{1}: a escrita é ignorada',
+  "SIO's FIFO to core 1 written: core 1 is not emulated, the word is lost": 'o FIFO do SIO para o núcleo 1 escrito: o núcleo 1 não é emulado, a palavra perde-se',
+  "SIO's doorbell to core 1 rung: core 1 is not emulated": 'a campainha (doorbell) do SIO para o núcleo 1 tocada: o núcleo 1 não é emulado',
+  "SIO's {} not modelled yet: it reads 0 and ignores writes": 'SIO: {1} por modelar: lê-se 0 e as escritas são ignoradas',
+  '{}: a character written with no baud rate (IBRD is 0): it is not sent': '{1}: um carácter escrito sem baud (IBRD a 0): não é enviado',
+  "{}: UARTDR written with the transmitter off (UARTCR's UARTEN and TXE): the character is lost": '{1}: UARTDR escrito com o transmissor desligado (UARTEN e TXE de UARTCR): o carácter perde-se',
+  '{}: UARTDR written with the transmit FIFO full: the character is lost': '{1}: UARTDR escrito com o FIFO de transmissão cheio: o carácter perde-se',
+  "{}'s loopback (UARTCR's LBE) is not modelled": 'o loopback da {1} (LBE de UARTCR) não é modelado',
+  // (the reboot's before the functions', whose {} would take it)
+  "the boot ROM's reboot of type {} ({}) is not emulated: it returns BOOTROM_ERROR_NOT_PERMITTED": 'o reinício de tipo {1} ({2}) da ROM de arranque não é emulado: devolve BOOTROM_ERROR_NOT_PERMITTED',
+  "the boot ROM's {} is not emulated: it returns BOOTROM_ERROR_NOT_PERMITTED": 'a função {1} da ROM de arranque não é emulada: devolve BOOTROM_ERROR_NOT_PERMITTED',
+  "the boot ROM's otp_access: writing the OTP is not emulated (refused)": 'otp_access da ROM de arranque: a escrita na OTP não é emulada (recusada)',
+  "{}: IC_TAR's general call and START BYTE (SPECIAL) are not modelled: its address is sent": '{1}: a chamada geral e o START BYTE de IC_TAR (SPECIAL) não são modelados: é enviado o seu endereço',
+  "{}: 10-bit addresses (IC_CON's IC_10BITADDR_MASTER) are not modelled: its low 7 bits are sent": '{1}: os endereços de 10 bits (IC_10BITADDR_MASTER de IC_CON) não são modelados: são enviados os seus 7 bits de baixo',
+  "{}: the slave mode (IC_CON's MASTER_MODE, SLAVE_DISABLE) is not modelled: it answers no master": '{1}: o modo periférico (MASTER_MODE e SLAVE_DISABLE de IC_CON) não é modelado: não responde a nenhum mestre',
+  'the USB device has no CDC serial port (no CDC data interface with bulk endpoints)': 'o dispositivo USB não tem porta série CDC (nenhuma interface de dados CDC com endpoints bulk)',
+  // packages/silinx-pic24/src: the PIC24
+  '{}: I2CxTRN written while a byte is shifting (TBF): ignored': '{1}: I2CxTRN escrito enquanto um byte é deslocado (TBF): ignorado',
+  '{}: SPIxBUF written while a word is shifting (SPITBF): the word is lost': '{1}: SPIxBUF escrito enquanto uma palavra é deslocada (SPITBF): a palavra perde-se',
+  '{}: UxTXREG written with its buffer full (UTXBF): the character is lost': '{1}: UxTXREG escrito com o seu buffer cheio (UTXBF): o carácter perde-se',
+  'PC 0x{}: {}: the device resets': 'PC 0x{1}: {2}: o dispositivo faz reset',
+  'PC 0x{}: {}: {} trap': 'PC 0x{1}: {2}: trap de {3}',
+  'the watchdog timed out ({} ms): the device resets': 'o watchdog esgotou o seu tempo ({1} ms): o dispositivo faz reset',
+  "CLRWDT before the watchdog's window ({} ms): the device resets": 'CLRWDT antes da janela do watchdog ({1} ms): o dispositivo faz reset',
+  "{}'s clock (CLKSEL {}) is not emulated: the system clock is used": 'o relógio do {1} (CLKSEL {2}) não é emulado: é usado o relógio do sistema',
+  "{}'s sync source (SYNC {}) is not emulated: its own period is used": 'a fonte de sincronismo do {1} (SYNC {2}) não é emulada: é usado o seu próprio período',
+  "{}'s capture mode {} is reserved: no capture": 'o modo de captura {2} do {1} é reservado: sem captura',
+  "{}'s mode {} ({}) is not emulated: no output": 'o modo {2} do {1} ({3}) não é emulado: sem saída',
+  "{}'s output mode (OUTM {}) is not emulated: a single output steered to the enabled pins": 'o modo de saída do {1} (OUTM {2}) não é emulado: uma só saída levada aos pinos ativados',
+  "{}'s sync source (SYNCSEL {}) is not emulated: free-running": 'a fonte de sincronismo do {1} (SYNCSEL {2}) não é emulada: conta livremente',
+  "{}'s cascaded 32-bit mode (OC32) is not emulated: a 16-bit module": 'o modo de 32 bits em cascata do {1} (OC32) não é emulado: um módulo de 16 bits',
+  "{}'s Trigger mode (OCTRIG) is not emulated: synchronised to its source": 'o modo Trigger do {1} (OCTRIG) não é emulado: sincronizado com a sua fonte',
+  "{}'s center-aligned PWM (OCM 111) is not emulated: no output": 'o PWM alinhado ao centro do {1} (OCM 111) não é emulado: sem saída',
+  "{}'s cascaded 32-bit mode (IC32) is not emulated: a 16-bit module": 'o modo de 32 bits em cascata do {1} (IC32) não é emulado: um módulo de 16 bits',
+  "{}'s Trigger mode (ICTRIG) is not emulated: synchronised to its source": 'o modo Trigger do {1} (ICTRIG) não é emulado: sincronizado com a sua fonte',
+  "the oscillator {} gives no clock (FOSC's POSCMD: the primary oscillator disabled)": 'o oscilador {1} não dá relógio (POSCMD de FOSC: o oscilador primário desativado)',
+  "Fosc {} MHz, above the device's 32 MHz": 'Fosc a {1} MHz, acima dos 32 MHz do dispositivo',
+  "the oscillator's {} MHz is above the device's 32 MHz": 'os {1} MHz do oscilador estão acima dos 32 MHz do dispositivo',
+  "OSWEN: clock switching is disabled (FOSC's FCKSM)": 'OSWEN: a troca de relógio está desativada (FCKSM de FOSC)',
+  "an EDS access at 0x{} with the EPMP off (PMCON1's PMPEN, MODE 11): nothing there": 'um acesso ao EDS em 0x{1} com o EPMP desligado (PMPEN de PMCON1, MODE 11): não há lá nada',
+  "DIV executed {} times, not 18 (as REPEAT #17's target): its result is the 18 iterations'": 'DIV executado {1} vezes, não 18 (como alvo de REPEAT #17): o seu resultado é o das 18 iterações',
+  'TBLWT to the configuration space: not allowed (table reads only)': 'TBLWT para o espaço de configuração: não permitido (só leituras de tabela)',
+  "BOOTSWP: the dual partitions' swap is not emulated": 'BOOTSWP: a troca das partições duplas não é emulada',
+  "a timer's external clock input (TECS 01, 11): not emulated, it counts nothing": 'a entrada de relógio externo de um temporizador (TECS 01, 11): não emulada, não conta nada',
+  "a PPS register written while OSCCON's IOLOCK is set: unchanged": 'um registo do PPS escrito com o IOLOCK de OSCCON a 1: não muda',
+  "{} is the JTAG port's {} while FICD's JTAGEN is on (an erased FICD): the program's output on it does not reach the pin (#pragma config JTAGEN = OFF)": '{1} é o {2} da porta JTAG com o JTAGEN de FICD ligado (um FICD apagado): a saída do programa não chega ao pino (#pragma config JTAGEN = OFF)',
+  'the LCD was written while busy (its busy flag set): the write is ignored': 'o LCD foi escrito enquanto estava ocupado (a sua flag busy a 1): a escrita é ignorada',
+  "{} program word(s) beyond the flash's end (0x{}) ignored": '{1} palavra(s) de programa para lá do fim da flash (0x{2}) ignorada(s)',
+  // the PIC16F877A
+  "{} is {}'s in the configuration word: the program does not drive it": '{1} está reservado na palavra de configuração ({2}): o programa não o controla',
+  'PC 0x{}: a ninth return address on the 8-level stack: the oldest one is overwritten': 'PC 0x{1}: um nono endereço de retorno na pilha de 8 níveis: o mais antigo é substituído',
+  'PC 0x{}: a return with no return address on the stack': 'PC 0x{1}: um retorno sem endereço de retorno na pilha',
+  'PC 0x{}: the program runs into erased program memory': 'PC 0x{1}: o programa entra em memória de programa apagada',
+  'PC 0x{}: {} (0x{}): done as a NOP': 'PC 0x{1}: {2} (0x{3}): feito como um NOP',
+  "the watchdog timed out: the device resets (CLRWDT in the program's loop, or WDTEN off in its configuration word)": 'o watchdog esgotou o seu tempo: o dispositivo faz reset (CLRWDT no ciclo do programa, ou WDTEN desligado na sua palavra de configuração)',
+  'TXREG written before the USART took its last word (TXIF 0): that word is lost': 'TXREG escrito antes de a USART levar a sua última palavra (TXIF 0): essa palavra perde-se',
+  'the USART received a third word with two unread in RCREG: it is lost, and nothing more is received until CREN is cleared (OERR)': 'a USART recebeu uma terceira palavra com duas por ler em RCREG: perde-se, e não recebe mais nada até CREN ser posto a 0 (OERR)',
+  "{} program word(s) wider than 14 bits: is the .hex another family's?": '{1} palavra(s) de programa com mais de 14 bits: o .hex é de outra família?',
+  "{} word(s) outside the PIC16F877A's memories ignored": '{1} palavra(s) fora das memórias do PIC16F877A ignorada(s)',
+  'no configuration word ({}) in the .hex: the erased one is used (the RC oscillator, the watchdog on, RB3 kept for low-voltage programming)': 'nenhuma palavra de configuração ({1}) no .hex: é usada a apagada (o oscilador RC, o watchdog ligado, RB3 reservado para a programação de baixa tensão)',
+  // packages/silinx-msp430/src
+  'reset: {}': 'reset: {1}',
+  '{} has no bit clock (its clock {} stopped): its START waits': '{1} não tem relógio de bit (o seu relógio {2} parado): o seu START espera',
+  "{}'s 10-bit slave addresses (UCSLA10) are not emulated: its address sent as 7 bits": 'os endereços de periférico de 10 bits da {1} (UCSLA10) não são emulados: o seu endereço enviado com 7 bits',
+  '{} drives the I²C bus, but {} is not its {} (its PxSEL bits): the bus does not see it': '{1} controla o barramento I²C, mas {2} não é o seu {3} (os seus bits PxSEL): o barramento não o vê',
+  '{} as an I²C slave (UCMST 0) is not emulated: it neither answers nor drives the bus': '{1} como periférico I²C (UCMST 0) não é emulada: não responde nem controla o barramento',
+  'a write to vacant memory at 0x{}, lost': 'uma escrita em memória inexistente em 0x{1}, perdida',
+  "a write to the BSL's ROM at 0x{}, lost": 'uma escrita na ROM do BSL em 0x{1}, perdida',
+  'a write to the flash at 0x{} by the CPU, lost (the flash controller writes it)': 'uma escrita da CPU na flash em 0x{1}, perdida (é o controlador da flash que a escreve)',
+  "a write to the {} FRAM at 0x{} while SYSCFG0's {} protects it, lost": 'uma escrita na FRAM de {1} em 0x{2} com {3} de SYSCFG0 a protegê-la, perdida',
+  "{}'s sequence modes (CONSEQ {}) are not modelled: one channel converted": 'os modos de sequência do {1} (CONSEQ {2}) não são modelados: um só canal convertido',
+  "the pins are not driven: PM5CTL0's LOCKLPM5 is still set (the program clears it after configuring them, PM5CTL0 &= ~LOCKLPM5)": 'os pinos não têm nenhum nível: LOCKLPM5 de PM5CTL0 ainda está a 1 (o programa põe-no a 0 depois de os configurar, PM5CTL0 &= ~LOCKLPM5)',
+  '{} transmits with no baud rate (UCBRx 0, or its clock {} stopped): the character waits': '{1} transmite sem baud (UCBRx 0, ou o seu relógio {2} parado): o carácter espera',
+  '{} transmitted {}, but {} is not its {} (its PxSEL bits): the character is lost': '{1} transmitiu {2}, mas {3} não é o seu {4} (os seus bits PxSEL): o carácter perde-se',
+  '{} received {} while held in reset (UCSWRST): lost': '{1} recebeu {2} enquanto mantida em reset (UCSWRST): perdido',
+  '{} received {}, but {} is not its {} (its PxSEL bits): lost': '{1} recebeu {2}, mas {3} não é o seu {4} (os seus bits PxSEL): perdido',
+  'SYSCFG0 written with no password ({}), lost': 'SYSCFG0 escrito sem palavra-passe ({1}), perdido',
+  '{} shifts a byte, but {} is not its {} (its PxSEL bits): the byte is not on the pin': '{1} desloca um byte, mas {2} não é o seu {3} (os seus bits PxSEL): o byte não está no pino',
+  '{} transmits with no bit clock (its clock {} stopped): the byte waits': '{1} transmite sem relógio de bit (o seu relógio {2} parado): o byte espera',
+  '{} as an SPI slave (UCMST 0) is not emulated: the byte written to its TXBUF is lost': '{1} como periférico SPI (UCMST 0) não é emulada: o byte escrito no seu TXBUF perde-se',
+  "{}'s 4-pin SPI (UCMODEx {}): its STE pin is not emulated, the transfer runs as in 3-pin mode": 'o SPI de 4 pinos da {1} (UCMODEx {2}): o seu pino STE não é emulado, a transferência corre como no modo de 3 pinos',
+  "ACLK has no clock: LFXT1 is in its crystal's mode (BCSCTL3's LFXT1S 0) and no crystal is connected (the VLO: LFXT1S_2)": 'ACLK não tem relógio: LFXT1 está no modo do seu cristal (LFXT1S de BCSCTL3 a 0) e nenhum cristal está ligado (o VLO: LFXT1S_2)',
+  "MPY32's saturation and fractional modes (MPYSAT, MPYFRAC) are not modelled: the plain product taken": 'os modos de saturação e fracionário do MPY32 (MPYSAT, MPYFRAC) não são modelados: fica o produto simples',
+  "{}'s clock TASSEL {} (TACLK or INCLK, an outside clock) is not modelled: the timer stays still": 'o relógio TASSEL {2} do {1} (TACLK ou INCLK, um relógio de fora) não é modelado: o temporizador fica parado',
+  'a flash access violation (ACCVIFG): {}': 'uma violação de acesso à flash (ACCVIFG): {1}',
+  'the flash timing generator has no clock (FSSELx {} stopped): the operation fails (FAIL)': 'o gerador de tempos da flash não tem relógio (FSSELx {1} parado): a operação falha (FAIL)',
+  "the flash timing generator runs at {} kHz, outside 257 to 476 kHz (FCTL2's FSSELx and FNx): a real device's write or erase is unreliable then": 'o gerador de tempos da flash corre a {1} kHz, fora de 257 a 476 kHz (FSSELx e FNx de FCTL2): num dispositivo real, a escrita ou o apagamento não são então fiáveis',
+  "a flash write sets a 0 bit to 1 at {}: only an erase does (the bits written are ANDed with the flash's)": 'uma escrita na flash põe a 1 um bit a 0 em {1}: só um apagamento o faz (faz-se o AND dos bits escritos com os da flash)',
+  'the flash word at {} is written more than twice between erasures (SLAU144 §7.3.3: it may be damaged)': 'a palavra da flash em {1} é escrita mais de duas vezes entre apagamentos (SLAU144 §7.3.3: pode ficar danificada)',
+  "a segment erase of the information memory's segment A ({}) while LOCKA protects it: not erased": 'um apagamento do segmento A da memória de informação ({1}) com LOCKA a protegê-lo: não apagado',
+  'a block write goes past its 64-byte block ({}): each block is written by a block write of its own': 'uma escrita em bloco passa do seu bloco de 64 bytes ({1}): cada bloco é escrito por uma escrita em bloco própria',
+  "a write to the information memory's segment A ({}) while LOCKA protects it: lost": 'uma escrita no segmento A da memória de informação ({1}) com LOCKA a protegê-lo: perdida',
+  'a flash operation stopped by EMEX: its result is unpredictable on a device (the flash left as it was)': 'uma operação da flash parada por EMEX: o seu resultado é imprevisível num dispositivo (a flash fica como estava)',
+};
+const WARNING_PARTS = {
+  // the words put in
+  read: 'lido', written: 'escrito', 'it reads 0': 'lê-se 0', 'the write is lost': 'a escrita perde-se', ', the write ignored': ', a escrita ignorada',
+  "RCC->CFGR's ADCPRE": 'ADCPRE de RCC->CFGR', "ADC->CCR's ADCPRE": 'ADCPRE de ADC->CCR',
+  'JTAG or HSTX': 'JTAG ou HSTX', 'a clock or trace': 'de relógio ou trace',
+  interpolators: 'os interpoladores', 'TMDS encoder': 'o codificador TMDS', 'RISC-V platform timer (MTIME) and soft IRQs': 'o temporizador da plataforma RISC-V (MTIME) e as IRQs por software', 'register at 0x{}': 'o registo em 0x{1}',
+  'a RAM image': 'uma imagem na RAM', 'a flash update': 'uma atualização da flash', other: 'outro',
+  'center-aligned PWM': 'PWM alinhado ao centro', 'variable frequency': 'frequência variável', 'external input': 'entrada externa',
+  'low-voltage programming (LVP)': 'programação de baixa tensão (LVP)', 'the in-circuit debugger': 'o depurador no circuito (ICD)',
+  program: 'programa', information: 'informação',
+  // a Cortex-M's faults and lockups
+  '{} at {} with a priority that cannot preempt': '{1} em {2} com uma prioridade que não pode interromper',
+  'BKPT #{} with no debugger': 'BKPT #{1} sem depurador',
+  'a fault where a HardFault cannot be taken ({})': 'uma falha onde não se pode entrar num HardFault ({1})',
+  "stacking for {} at {}, under the stack's limit {} (a stack overflow)": 'ao empilhar para {1} em {2}, abaixo do limite da pilha {3} (a pilha transbordou)',
+  'stacking for {} failed: {} (a stack overflow?)': 'falhou o empilhamento para {1}: {2} (a pilha transbordou?)',
+  'unstacking failed: {}': 'falhou o desempilhamento: {1}',
+  "{}'s vector at {} unreadable": 'o vetor de {1} em {2} não se consegue ler',
+  'exception return with EXC_RETURN {}': 'retorno de exceção com EXC_RETURN {1}',
+  'no vector table at address 0 ({})': 'nenhuma tabela de vetores no endereço 0 ({1})',
+  'stack overflow: the SP to {}, under its limit {} ({})': 'a pilha transbordou: o SP para {1}, abaixo do seu limite {2} ({3})',
+  'unaligned access at {}': 'acesso desalinhado em {1}',
+  'instruction at {} in the ARM state (an address with bit 0 clear)': 'instrução em {1} no estado ARM (um endereço com o bit 0 a 0)',
+  'instruction fetch at {}, an execute-never region': 'leitura de instrução em {1}, uma região que não se executa',
+  'division by zero at 0x{}': 'divisão por zero em 0x{1}',
+  '{} to {}: a call into the Non-secure state, which is not emulated': '{1} para {2}: uma chamada para o estado Non-secure, que não é emulado',
+  "no bootable image in the flash (no PICOBIN block with an IMAGE_DEF in its first 4 KB): the boot ROM would wait in BOOTSEL mode, which is not emulated": 'nenhuma imagem de arranque na flash (nenhum bloco PICOBIN com um IMAGE_DEF nos seus primeiros 4 KB): a ROM de arranque esperaria no modo BOOTSEL, que não é emulado',
+  "the flash's image is {} (IMAGE_TYPE {} at {}): the boot ROM does not launch it": 'a imagem da flash {1} (IMAGE_TYPE {2} em {3}): a ROM de arranque não a lança',
+  'not an executable': 'não é um executável', 'a Non-secure executable': 'é um executável Non-secure', 'not for the Arm cores': 'não é para os núcleos Arm',
+  'undefined instruction {}': 'instrução indefinida {1}',
+  'a coprocessor instruction with CP{} off (SCB->CPACR) 0x{} 0x{}': 'uma instrução de coprocessador com CP{1} desligado (SCB->CPACR) 0x{2} 0x{3}',
+  'an instruction CP{} has not 0x{} 0x{}': 'uma instrução que o CP{1} não tem 0x{2} 0x{3}',
+  "a coprocessor instruction (no coprocessor but the FPU's CP10 and CP11) 0x{} 0x{}": 'uma instrução de coprocessador (não há coprocessadores além de CP10 e CP11 da FPU) 0x{1} 0x{2}',
+  'a floating-point instruction, but the {} has no FPU 0x{} 0x{}': 'uma instrução de vírgula flutuante, mas o {1} não tem FPU 0x{2} 0x{3}', core: 'núcleo',
+  "a floating-point instruction with the FPU off (SCB->CPACR's CP10 and CP11) 0x{} 0x{}": 'uma instrução de vírgula flutuante com a FPU desligada (CP10 e CP11 de SCB->CPACR) 0x{1} 0x{2}',
+  'a double-precision instruction (the {}-SP has single precision only) 0x{} 0x{}': 'uma instrução de precisão dupla (a {1}-SP só tem precisão simples) 0x{2} 0x{3}',
+  'a floating-point transfer not of the FPv4-SP 0x{} 0x{}': 'uma transferência de vírgula flutuante que a FPv4-SP não tem 0x{1} 0x{2}',
+  "a DSP instruction, the Cortex-M4's (none on the Cortex-M3) 0x{} 0x{}": 'uma instrução DSP, do Cortex-M4 (o Cortex-M3 não as tem) 0x{1} 0x{2}',
+  // a bus error, inside a fault or a lockup: its access, then why
+  'bus error: {}': 'erro de barramento: {1}',
+  'read of 0x{}: {}': 'leitura de 0x{1}: {2}', 'write to 0x{}: {}': 'escrita em 0x{1}: {2}',
+  'no memory or device there': 'não há aí memória nem dispositivo', 'past the end of {}': 'para lá do fim de {1}', '{} is read-only': '{1} é só de leitura', 'no memory there to load': 'não há aí memória para carregar',
+  'the System Control Space is privileged': 'o System Control Space é privilegiado',
+  "the flash is written only with FLASH->CR's PG set (the FPEC unlocked)": 'a flash só se escreve com o PG de FLASH->CR a 1 (o FPEC desbloqueado)',
+  // a PIC24's resets and traps; a PIC16's opcodes
+  'illegal instruction 0x{}': 'instrução ilegal 0x{1}',
+  'W{} used as an address pointer before it was written': 'W{1} usado como ponteiro de endereço antes de ser escrito',
+  'BREAK with no debugger attached': 'BREAK sem depurador ligado',
+  'the stack pointer at 0x{} (SPLIM 0x{})': 'o ponteiro da pilha em 0x{1} (SPLIM 0x{2})',
+  'a word read at the odd address 0x{}': 'uma leitura de palavra no endereço ímpar 0x{1}',
+  'a word write at the odd address 0x{}': 'uma escrita de palavra no endereço ímpar 0x{1}',
+  'a read at 0x{} in the EDS window with DSRPAG 0': 'uma leitura em 0x{1} na janela do EDS com DSRPAG 0',
+  'a write at 0x{} in the EDS window with DSWPAG 0': 'uma escrita em 0x{1} na janela do EDS com DSWPAG 0',
+  'an instruction fetched at 0x{}, outside the program memory': 'uma instrução lida em 0x{1}, fora da memória de programa',
+  'a divide by zero': 'uma divisão por zero',
+  'oscillator failure': 'falha do oscilador', 'address error': 'erro de endereço', 'general hardware error': 'erro geral de hardware', 'stack error': 'erro da pilha', 'math error': 'erro aritmético', 'general software error': 'erro geral de software',
+  "{} is not in the PIC16F87XA's instruction set": '{1} não está no conjunto de instruções do PIC16F87XA', 'no instruction has this opcode': 'nenhuma instrução tem este código',
+  // an MSP430's resets and its flash's access violations
+  'an illegal instruction 0x{} at 0x{}': 'uma instrução ilegal 0x{1} em 0x{2}',
+  'the PC out of range, 0x{}': 'o PC fora da gama, 0x{1}',
+  'a flash controller register ({}) written with a wrong password ({})': 'um registo do controlador da flash ({1}) escrito com uma palavra-passe errada ({2})',
+  'FRCTL0 written with a wrong password ({})': 'FRCTL0 escrito com uma palavra-passe errada ({1})',
+  'WDTCTL written with a wrong password ({})': 'WDTCTL escrito com uma palavra-passe errada ({1})',
+  'the watchdog timer expired (WDTCTL: neither held, WDTHOLD, nor cleared, WDTCNTCL, in time)': 'o temporizador watchdog expirou (WDTCTL: nem parado, WDTHOLD, nem posto a zero, WDTCNTCL, a tempo)',
+  "a block write's next byte or word at {} written while WAIT is clear (FCTL3): lost, LOCK set": 'o byte ou a palavra seguinte de uma escrita em bloco em {1} escrito com WAIT a 0 (FCTL3): perdido, LOCK a 1',
+  'a write to the flash at {} while it is being erased (BUSY): lost': 'uma escrita na flash em {1} enquanto está a ser apagada (BUSY): perdida',
+  'a write to the flash at {} while it is being written (BUSY): lost': 'uma escrita na flash em {1} enquanto está a ser escrita (BUSY): perdida',
+  "a write to the flash at {} while it is locked (FCTL3's LOCK): lost": 'uma escrita na flash em {1} enquanto está bloqueada (LOCK de FCTL3): perdida',
+  "a write to the flash at {} with FCTL1's WRT clear: lost": 'uma escrita na flash em {1} com o WRT de FCTL1 a 0: perdida',
+  "a block write started by a program in the flash (only the RAM's may: SLAU144 §7.3.3): lost, LOCK set": 'uma escrita em bloco iniciada por um programa na flash (só um na RAM o pode fazer: SLAU144 §7.3.3): perdida, LOCK a 1',
+  'FCTL1 written while the flash is {}: ignored': 'FCTL1 escrito enquanto a flash está {1}: ignorado',
+  'being block written and WAIT is clear': 'a ser escrita em bloco e WAIT está a 0', 'being erased': 'a ser apagada', 'being written': 'a ser escrita',
+  'FCTL2 written while the flash is busy (BUSY): ignored': 'FCTL2 escrito com a flash ocupada (BUSY): ignorado',
+};
 const ASKS = { authentication: 'autenticação', 'a session kept': 'uma sessão guardada', 'a last will': 'uma última vontade (last will)' };
+// a text of the tables as a pattern, each {} a value (one that begins a warning, a name: no space in it), and its
+// Portuguese with the values put in
+const bodyOf = (en, first) => en.split('{}').map(escRegExp).reduce((a, b, i) => `${a}${i === 1 && !a ? first : '(.*?)'}${b}`);
+const filled = (pt, values) => pt.replace(/\{(\d)\}/g, (m, n) => partOf(values[n - 1]));
+const PART_PATTERNS = Object.entries(WARNING_PARTS).filter(([en]) => en.includes('{}')).map(([en, pt]) => [new RegExp(`^${bodyOf(en, '(.+?)')}$`), pt]);
+function partOf(text) {
+  if (Object.hasOwn(WARNING_PARTS, text)) return WARNING_PARTS[text];
+  for (const [re, pt] of PART_PATTERNS) { const m = re.exec(text); if (m) return filled(pt, m.slice(1)); }
+  return text;
+}
+// (a PIC24's say where, its PC)
+const warningPattern = (en, pt, first = '(\\S+)') => [new RegExp(`^([A-Za-z]\\w*): ${bodyOf(en, first)}( \\(PC 0x[0-9a-f]+\\))?$`),
+  (m, id, ...rest) => { const n = en.split('{}').length - 1; return `${id}: ${filled(pt, rest.slice(0, n))}${rest[n] ?? ''}`; }];
+// a Cortex-M's exceptions, as they begin a fault's line
+const EXCEPTION = '((?:Reset|NMI|HardFault|MemManage|BusFault|UsageFault|SecureFault|SVCall|DebugMonitor|PendSV|SysTick|IRQ\\d+|exception \\d+))';
 
 export const FIDELITY_PT = {
   ...NOTES,
@@ -199,4 +445,8 @@ export const FIDELITY_PT_PATTERNS = [
   [/^([A-Za-z]\w*): MQTT: (\S+) asks for (.+), which the broker does not simulate: done without it$/, (m, id, c, x) => `${id}: MQTT: ${c} pede ${ASKS[x] ?? x}, que o broker não simula: feito sem isso`],
   // (core/bench-run.js: a second clock of the board)
   [/^([A-Za-z]\w*): its clock (\S+) is not simulated, it stays 0: a run drives one clock of the board(?:, (\S+))?$/, (m, id, p, main) => `${id}: o seu relógio ${p} não é simulado, fica a 0: uma execução gera um só relógio da placa${main ? `, ${main}` : ''}`],
+  // (the engines' own warnings, #9830)
+  ...Object.entries(WARNINGS).map(([en, pt]) => warningPattern(en, pt)),
+  warningPattern('{} at {}: {}', '{1} em {2}: {3}', EXCEPTION),
+  warningPattern('{}: {}', '{1}: {2}', EXCEPTION),
 ];

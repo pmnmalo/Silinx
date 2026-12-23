@@ -1,0 +1,160 @@
+// The engines' own warnings in Portuguese (#9830, web/js/i18n-fidelity.js): every text that silinx-cortexm, silinx-pic24
+// and silinx-msp430 say of a running program (its warnings, faults, lockups, traps and resets), read from their code,
+// each value put in by a sample and each of its words as the code writes it: a new one with no Portuguese fails, with its
+// text and its file. And whole lines, exactly.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+Object.defineProperty(globalThis, 'localStorage', { value: { getItem: (k) => (k === 'silinx.lang' ? 'pt' : null), setItem() {}, removeItem() {} }, configurable: true, writable: true });
+const { t, lateDictionaries } = await import('../web/js/i18n.js');
+await lateDictionaries;
+
+const ENGLISH = /\b(?:the|its|not|of|is|are|with|without|which|and|by|from|said|only|other|each|while|written|read|lost)\b/;
+
+// ---- the texts of the code
+// what says a text, or gives one its reason: how its argument is found, and the line that carries it to the console
+const line = (x) => x;
+const CARRIERS = {
+  'say': line, 'stop': (x) => `lockup: ${x}`, 'warnings.push': line,
+  'new Fault': (x) => `UsageFault at 0x08000100: ${x}`, 'new BusError': (x) => `BusFault at 0x08000100: bus error: read of 0x20005000: ${x}`,
+  'refuse': (x) => `BusFault at 0x08000100: bus error: write to 0x08000000: ${x}`,
+  'nocp': (x) => `UsageFault at 0x08000100: ${x} 0xEE00 0x0A00`, 'undefined32': (x) => `UsageFault at 0x08000100: ${x} 0xEE00 0x0A00`,
+  'forceHard': (x) => `lockup: a fault where a HardFault cannot be taken (${x})`, 'debugEvent': (x) => `lockup: a fault where a HardFault cannot be taken (${x})`,
+  'deviceReset': (x) => `PC 0x000200: ${x}: the device resets`, 'trap': (x) => `PC 0x000200: ${x}: address error trap`, 'expire': (x) => `${x} (18 ms): the device resets`,
+  'requestReset': (x) => `reset: ${x}`, 'violation': (x) => `a flash access violation (ACCVIFG): ${x}`,
+};
+const CALL = new RegExp(`(?<![\\w])(${Object.keys(CARRIERS).map((k) => k.replace('.', '\\.')).join('|')})(?:\\?\\.)?\\(`, 'g');
+
+/** The literal (', " or `) at i of the code: its end. */
+function literalEnd(code, i) {
+  const q = code[i];
+  for (let j = i + 1; j < code.length; j++) {
+    if (code[j] === '\\') j++;
+    else if (code[j] === q) return j + 1;
+    else if (q === '`' && code[j] === '$' && code[j + 1] === '{') j = braceEnd(code, j + 2) - 1;
+  }
+  throw new Error('a literal with no end');
+}
+/** The end of the ${…} whose inside begins at i. */
+function braceEnd(code, i) {
+  for (let depth = 1; ; i++) {
+    if ('\'"`'.includes(code[i])) i = literalEnd(code, i) - 1;
+    else if (code[i] === '{') depth++;
+    else if (code[i] === '}' && !--depth) return i + 1;
+  }
+}
+/** A call's literals at its own level, from after its '(': each argument that is one, those joined by + one. */
+function argumentsOf(code, i) {
+  const out = [];
+  let depth = 1, joins = false;
+  for (; depth; i++) {
+    const c = code[i];
+    if ('\'"`'.includes(c)) {
+      const end = literalEnd(code, i);
+      if (depth === 1) { const x = code.slice(i, end); if (joins) out[out.length - 1].push(x); else out.push([x]); joins = false; }
+      i = end - 1;
+    } else if ('([{'.includes(c)) depth++; else if (')]}'.includes(c)) depth--;
+    else if (c === '+' && depth === 1 && out.length) joins = true;
+    else if (c === ',') joins = false;
+  }
+  return out;
+}
+
+/** The texts a literal makes: a ${…} that chooses between words is each of them, any other a sample. */
+function textsOf(literal, sample) {
+  const q = literal[0], code = literal.slice(1, -1);
+  let out = [''];
+  for (let i = 0; i < code.length; i++) {
+    if (code[i] === '\\') { i++; out = out.map((x) => x + code[i]); continue; }
+    if (q !== '`' || code[i] !== '$' || code[i + 1] !== '{') { out = out.map((x) => x + code[i]); continue; }
+    const end = braceEnd(code, i + 2), inside = code.slice(i + 2, end - 1);
+    out = out.flatMap((x) => valuesOf(inside, sample, x === '').map((v) => x + v));
+    i = end - 1;
+  }
+  return out;
+}
+function valuesOf(inside, sample, first) {
+  if (Object.hasOwn(sample, inside)) return [].concat(sample[inside]);
+  // (a ternary's words: what comes after its ? and its :, not what is compared)
+  if (/\?[^.?]/.test(inside)) {
+    const words = [...inside.matchAll(/[?:]\s*('(?:\\.|[^'\\])*'|`[^`]*`)/g)].flatMap((m) => textsOf(m[1], sample));
+    if (words.length) return [...new Set(words)];
+  }
+  return [first ? 'SPI1' : '7'];
+}
+
+// what a value holds when it is a text of its own, by its expression in the file
+const SAMPLES = {
+  'silinx-cortexm/src/exceptions.js': { 'exceptionName(f.exception)': 'BusFault', 'exceptionName(derived)': 'HardFault', 'exceptionName(n)': ['SysTick', 'IRQ3'],
+    'f.message': 'division by zero at 0x8000100', 'e.message': 'read of 0x30000000: no memory or device there',
+    why: ["stacking for SysTick at 0x20000000, under the stack's limit 0x20000100 (a stack overflow)", 'BKPT #1 with no debugger'] },
+  'silinx-cortexm/src/cpu.js': { reason: 'unstacking failed: read of 0x30000000: no memory or device there', 'e.message': 'write to 0x08000000: flash is read-only' },
+  'silinx-cortexm/src/rp2350-bootrom.js': { why: ['not an executable', 'a Non-secure executable', 'not for the Arm cores'], "['normal', '', 'BOOTSEL', 'a RAM image', 'a flash update'][type] || 'other'": ['normal', 'BOOTSEL', 'a RAM image', 'a flash update', 'other'] },
+  'silinx-cortexm/src/rp2350-dma.js': { what: ['read', 'written'] },
+  'silinx-cortexm/src/rp2350-io.js': { 'FUNCTION_NAMES[f] ?? f': ['JTAG or HSTX', 'SPI', 'a clock or trace', 'USB'] },
+  'silinx-cortexm/src/rp2350-sio.js': { what: ['interpolators', 'TMDS encoder', 'RISC-V platform timer (MTIME) and soft IRQs', 'register at 0xD0000060'] },
+  'silinx-pic24/src/cpu.js': { cause: 'illegal instruction 0xFF0000', why: 'a divide by zero', 'TRAPS[n].name': ['oscillator failure', 'address error', 'general hardware error', 'stack error', 'math error', 'general software error'] },
+  'silinx-pic24/src/i2c.js': { 'this.name': 'I2C1' },
+  'silinx-pic24/src/wdt.js': { why: ['the watchdog timed out', "CLRWDT before the watchdog's window"] },
+  'silinx-pic24/src/pic16/exec.js': { what: ["TRIS PORTA is not in the PIC16F87XA's instruction set", 'no instruction has this opcode'] },
+  'silinx-pic24/src/pic16/ports.js': { name: 'RB3', 'this.taken[name]': ['low-voltage programming (LVP)', 'the in-circuit debugger'] },
+  'silinx-msp430/src/flash.js': { text: 'FCTL2 written while the flash is busy (BUSY): ignored' },
+};
+
+/** Every line that the packages' code can say: { file, text }. */
+function* said(dir) {
+  for (const f of fs.readdirSync(new URL(`../packages/${dir}`, import.meta.url), { recursive: true }).map((x) => String(x).replace(/\\/g, '/')).filter((x) => x.endsWith('.js')).sort()) {
+    const file = `${dir}/${f}`, sample = SAMPLES[file] ?? {};
+    // (its comments out: a line of its own, or after the code)
+    const code = fs.readFileSync(new URL(`../packages/${file}`, import.meta.url), 'utf8').split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).map((l) => l.replace(/\s\/\/ .*$/, '')).join('\n');
+    for (const m of code.matchAll(CALL)) {
+      // (a definition is no call)
+      const args = /^[^()]*(?:\([^()]*\)[^()]*)*\)\s*\{/.test(code.slice(m.index + m[0].length)) ? [] : argumentsOf(code, m.index + m[0].length);
+      // (what is said, not its key, one word or two: an MSP430's say(key, text), the others' say(text, key))
+      const texts = args.map((parts) => parts.reduce((all, p) => all.flatMap((a) => textsOf(p, sample).map((b) => a + b)), [''])).filter((x) => x[0].split(' ').length > 2);
+      const own = dir.includes('msp430') ? texts.at(-1) : texts[0];
+      for (const text of own ?? []) yield { file, text: CARRIERS[m[1]](text) };
+    }
+  }
+}
+
+test('#9830 every warning, fault, lockup, trap and reset that the engines say, in Portuguese', () => {
+  // (fewer: the code no longer read as it is written)
+  const AT_LEAST = { 'silinx-cortexm/src': 130, 'silinx-pic24/src': 60, 'silinx-msp430/src': 45 };
+  const wrong = [];
+  for (const [dir, n] of Object.entries(AT_LEAST)) {
+    const all = [...said(dir)];
+    assert.ok(all.length >= n, `${dir}: ${all.length} texts`);
+    for (const { file, text } of all) {
+      const pt = t(`uno: ${text}`);
+      if (pt === `uno: ${text}`) wrong.push(`no Portuguese: add this text of packages/${file} to WARNINGS in web/js/i18n-fidelity.js: ${JSON.stringify(text)}`);
+      else if (!pt.startsWith('uno: ') || ENGLISH.test(pt)) wrong.push(`English left in web/js/i18n-fidelity.js (WARNINGS or WARNING_PARTS), of packages/${file}: ${JSON.stringify(text)}: ${JSON.stringify(pt)}`);
+      if (dir.includes('pic24') && t(`uno: ${text} (PC 0x1a2)`) !== `${pt} (PC 0x1a2)`) wrong.push(`with its PC, of packages/${file}: ${JSON.stringify(text)}`);
+    }
+  }
+  assert.equal([...new Set(wrong)].join('\n'), '');
+});
+
+test('#9830 the console\'s lines, exactly: a value, a word chosen, a fault\'s reason inside', () => {
+  const LINES = {
+    'SPI1: the slave mode (SPE with MSTR clear) is not modelled: it shifts nothing': 'SPI1: o modo periférico (SPE com MSTR a 0) não é modelado: não desloca nada',
+    'CAN1 is not modelled yet: its registers read 0 and ignore writes (at 0x40006400)': 'CAN1 ainda não é modelado: os seus registos leem-se a 0 e ignoram as escritas (em 0x40006400)',
+    "GPIOC read while its clock is off (RCC->APB2ENR's IOPCEN): it reads 0": 'GPIOC lido com o seu relógio desligado (IOPCEN de RCC->APB2ENR): lê-se 0',
+    "HCLK at 72 MHz needs 2 flash wait states (FLASH->ACR's LATENCY), it has 0: the part would fetch wrong instructions": 'HCLK a 72 MHz precisa de 2 ciclo(s) de espera da flash (LATENCY de FLASH->ACR), tem 0: o chip leria instruções erradas',
+    "the core's register at 0xE000E008 is not modelled: it reads as 0": 'o registo do núcleo em 0xE000E008 não é modelado: lê-se como 0',
+    "the core's register at 0xE000E008 is not modelled: it reads as 0, the write ignored": 'o registo do núcleo em 0xE000E008 não é modelado: lê-se como 0, a escrita ignorada',
+    'BusFault at 0x08000102: bus error: read of 0x30000000: no memory or device there': 'BusFault em 0x08000102: erro de barramento: leitura de 0x30000000: não há aí memória nem dispositivo',
+    'lockup: a fault where a HardFault cannot be taken (BKPT #0 with no debugger)': 'bloqueio (lockup): uma falha onde não se pode entrar num HardFault (BKPT #0 sem depurador)',
+    'PC 0x000200: a divide by zero: math error trap (PC 0x200)': 'PC 0x000200: uma divisão por zero: trap de erro aritmético (PC 0x200)',
+    "RB6 is the in-circuit debugger's in the configuration word: the program does not drive it": 'RB6 está reservado na palavra de configuração (o depurador no circuito (ICD)): o programa não o controla',
+    'reset: the PC out of range, 0x0000': 'reset: o PC fora da gama, 0x0000',
+    "a write to the program FRAM at 0xc400 while SYSCFG0's PFWP protects it, lost": 'uma escrita na FRAM de programa em 0xc400 com PFWP de SYSCFG0 a protegê-la, perdida',
+  };
+  for (const [en, pt] of Object.entries(LINES)) {
+    assert.equal(t(`uno: ${en}`), `uno: ${pt}`);
+    assert.equal(t(`WARNING: Simulate Bench: uno: ${en}`), `WARNING: Simular a Bancada: uno: ${pt}`);
+  }
+  // (another line with an "at" and a ':' is none of theirs)
+  assert.equal(t('uno: the user\'s own at 3: text'), 'uno: the user\'s own at 3: text');
+});
