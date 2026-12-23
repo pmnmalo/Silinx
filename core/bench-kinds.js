@@ -305,6 +305,10 @@ export const PS_BOARD_FIDELITY = {
     { kind: 'models', text: PL_IO },
     { kind: 'omits', text: 'its HDMI ports, its microphone, its audio output, its analog inputs, Ethernet, USB host, the microSD card, the DDR memory and the QSPI flash' },
   ],
+  'pynq-z2': [
+    { kind: 'models', text: PL_IO },
+    { kind: 'omits', text: 'its HDMI ports, its audio codec, its analog inputs, Ethernet, USB host, the microSD card, the DDR memory and the QSPI flash' },
+  ],
 };
 
 /** The engines that simulate the part of definition `d` (a board, a device's own chip, an instrument): [{ name (null: its

@@ -20,6 +20,8 @@ const NOTES = {
     'as suas portas HDMI, a sua saída de áudio, as suas entradas analógicas, a Ethernet, o USB anfitrião, o cartão microSD, a memória DDR e a flash QSPI',
   'its HDMI ports, its microphone, its audio output, its analog inputs, Ethernet, USB host, the microSD card, the DDR memory and the QSPI flash':
     'as suas portas HDMI, o seu microfone, a sua saída de áudio, as suas entradas analógicas, a Ethernet, o USB anfitrião, o cartão microSD, a memória DDR e a flash QSPI',
+  'its HDMI ports, its audio codec, its analog inputs, Ethernet, USB host, the microSD card, the DDR memory and the QSPI flash':
+    'as suas portas HDMI, o seu codec de áudio, as suas entradas analógicas, a Ethernet, o USB anfitrião, o cartão microSD, a memória DDR e a flash QSPI',
   // an FPGA's: the compiled engine, the event-driven one
   "the design's registers and logic, cycle by cycle, at its main clock": 'os registos e a lógica do projeto, ciclo a ciclo, ao seu relógio principal',
   'an input is seen at the first rising edge after it is set; an unknown or high-impedance input is 0 (two states)': 'uma entrada é vista no primeiro flanco ascendente depois de mudar; uma entrada desconhecida ou em alta impedância é 0 (dois estados)',
