@@ -1,5 +1,5 @@
 // Git through GitHub's REST API (#3196, phase 2 of #3194): the back end of the browser edition, which has no git, with
-// the functions and the results of the server's (server/git.js): clone, init, status, commit, push, pull, log, show; the
+// the functions and the results of the server's (server/git.js): clone, init, status, commit, push, pull, log, show, between; the
 // interface (web/js/git.js) and the messages (core/git-messages.js) are the same.
 //
 // A project has no .git here: what it was at its last commit or pull is kept beside it (meta: the repository, the
@@ -20,22 +20,21 @@ import { respellFiles } from './case-renames.js';
 import { otherSpelling } from './fold-name.js';
 import { GitHubError, HINT, blobSha, fromBase64, textOf } from './github-api.js';
 import { checkUrl, nameFromRepo } from './github-url.js';
-import { isOutput, GITIGNORE } from './git-ignore.js';
+import { isOwn as own, GITIGNORE } from './git-ignore.js';
 import { gateEntries, gateMessages, GateError, GATE_LIMITS } from './import-gate.js';
 import { resolveConflict, pullConflictHint } from './git-resolve.js';
 import { resolveText } from './text-merge.js';
 import { mergeConflicts, pullRenames } from './git-rest-merge.js';
 
 import { commitChecks } from './github-checks.js';
+import { notText } from './git-messages.js';
 import { restBranches } from './git-rest-branch.js';
+import { restBetween } from './git-rest-compare.js';
 
 export const GitError = GitHubError;
 // the words of a merge's messages: a pull's, Switch Branch…'s, Merge Branch…'s (#4213)
 const WORDS = { pull: { did: 'pulled', again: 'Pull' }, switch: { did: 'switched', again: 'Switch Branch…' }, merge: { did: 'merged', again: 'Merge Branch…' } };
 export const PROJECT_FILE = 'silinx.json';
-
-// a path of the project's own (not hidden, not a tool's output)
-const own = p => !p.split('/').some(s => s.startsWith('.')) && !isOutput(p);
 
 const notRepo = name => new GitError(`the project '${name}' is not in a git repository`, 'Store Project in a GitHub Repository… puts it in one, or Open from GitHub Repository… opens a project from GitHub.', 409);
 const rejected = () => new GitError('git push: rejected by GitHub (fetch first)', HINT.rejected, 409);
@@ -77,11 +76,15 @@ export function restGit({ client, projects, meta }) {
     if (ref.status) return null;
     const commit = ref.object.sha;
     const c = await request('GET', `${R(m.owner, m.repo)}/git/commits/${commit}`);
-    const t = await request('GET', `${R(m.owner, m.repo)}/git/trees/${c.tree.sha}?recursive=1`);
+    return { commit, ...await treeOf(m, c.tree.sha) };
+  }
+  // a tree's blobs: { tree (its hash), blobs }
+  async function treeOf(m, tree) {
+    const t = await request('GET', `${R(m.owner, m.repo)}/git/trees/${tree}?recursive=1`);
     if (t.truncated) throw new GitError('the repository is too large for GitHub\'s API to list at once', 'Open it with git, in the server editions of Silinx.', 413);
     const blobs = {};
     for (const e of t.tree) if (e.type === 'blob') blobs[e.path] = { sha: e.sha, mode: e.mode, size: e.size ?? 0 };
-    return { commit, tree: c.tree.sha, blobs };
+    return { tree, blobs };
   }
   // the blobs of the project's own files that pass the gate: { files: { path: text }, warnings } (or a GitError)
   async function fetchOwn(m, blobs, paths) {
@@ -335,8 +338,9 @@ export function restGit({ client, projects, meta }) {
     if (!key || key.split('/').some(s => !s || s.startsWith('.'))) throw new GitError(`'${rel}': not a file of the project`);
     const m = await need(name);
     const c = await request('GET', `${R(m.owner, m.repo)}/contents/${pathOf(key)}?ref=${encodeURIComponent(commitSha)}`, undefined, { allow: [404, 422] });
-    const text = !c.status && c.type === 'file' ? textOf(fromBase64(c.content)) : null;
-    if (text === null) throw new GitError(`no file '${key}' in the commit ${String(commitSha).slice(0, 7)}`, null, 404);
+    if (c.status || c.type !== 'file') throw new GitError(`no file '${key}' in the commit ${String(commitSha).slice(0, 7)}`, null, 404);
+    const text = textOf(fromBase64(c.content));
+    if (text === null || text.includes('\0')) throw new GitError(notText(key, commitSha), null, 415);
     return { project: name, commit: commitSha, path: key, text };
   }
 
@@ -356,5 +360,7 @@ export function restGit({ client, projects, meta }) {
 
   // the branches (#4213): listed, made, switched, merged (core/git-rest-branch.js)
   const branches = restBranches({ request, R, pathOf, need, headOf, status, pullFrom, commit, meta, own });
-  return { status, clone, init, commit, push, pull, log, show, checks, remote, ...branches };
+  // the files that differ between two commits (#9240, core/git-rest-compare.js)
+  const between = restBetween({ request, R, need, treeOf, blobText });
+  return { status, clone, init, commit, push, pull, log, show, between, checks, remote, ...branches };
 }

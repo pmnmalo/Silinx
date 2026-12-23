@@ -4,7 +4,7 @@
 // private one refused, its hint the sign-in); Sign in with GitHub… (the device flow: the code shown, authorized on
 // "GitHub"); the Design pane's marks; Commit and Push… (several files in one commit, pushed at once: no Push in the menu);
 // Pull from GitHub (an open document read again); a rejected commit and a conflict as ERROR lines with their hint;
-// History… and a file as it was; Sign out of GitHub; the token never in a URL nor in the console, kept in the browser's
+// History… and a file as it was, two commits compared (#9240); Sign out of GitHub; the token never in a URL nor in the console, kept in the browser's
 // storage (Remember me, the default), or in this tab's when unticked (#3356; the device flow's scope: the private
 // repositories when asked). In Portuguese; with no relay nor OAuth App set up, the sign-in with a pasted token (its steps, a refusal).
 // GitHub Checks (#3194): none yet, the hint after a push, queued, the verdicts. The open documents after Switch Branch…
@@ -164,6 +164,16 @@ uiTest('#3196 the browser edition: Open from GitHub Repository…, Sign in with 
   await page.waitFor((i) => !!window.SilinxApp.S.docs.find((d) => d.id === i)?.editor, [id], { what: 'the file as it was' });
   assert.equal(await page.eval((i) => window.SilinxApp.S.docs.find((d) => d.id === i).editor.getValue(), id), counter);
   assert.equal(await page.eval((i) => window.SilinxApp.S.docs.find((d) => d.id === i).editor.readOnly(), id), true);
+  // two commits ticked (#9240): the files that differ between them, by GitHub's API, one compared by its lines
+  await page.menu('File', 'History…');
+  await page.waitDialog('History');
+  await page.click('.dlg-overlay .git-commit:first-child .git-pick');
+  await page.click('.dlg-overlay .git-commit:last-child .git-pick');
+  const files = await page.waitFor(() => { const l = [...document.querySelectorAll('.dlg-overlay .git-between li')].map((e) => e.textContent); return l.length && l; }, [], { what: 'the files that differ' });
+  assert.ok(files.includes('src/counter.v (changed) Compare') && files.includes('src/sevenseg.v (changed) Compare'), files.join('\n'));
+  await page.click('.dlg-overlay .git-between .git-compare[data-path="src/counter.v"]');
+  await page.waitNoDialog();
+  assert.deepEqual(await page.waitFor(() => { const h = [...document.querySelectorAll('.diff-text thead th')].map((e) => e.textContent.replace(/[0-9a-f]{7}$/, 'X')); return h.length && h; }, [], { what: 'the comparison' }), ['as it was in the commit X', 'as it was in the commit X']);
   // the token: in this tab's storage only (not remembered), never in a URL, never in the console
   assert.deepEqual(await page.eval(() => [sessionStorage.getItem('silinx.github-token'), localStorage.getItem('silinx.github-token')]), [gh.token, null]);
   for (const r of gh.requests) assert.ok(!r.url.includes(gh.token), r.url);

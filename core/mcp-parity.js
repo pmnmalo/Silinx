@@ -47,7 +47,7 @@ export const MENU_PARITY = {
   'File > Use Browser Storage': { exception: EXCEPTIONS.storage },
   'File > Push to GitHub': ['git push'],
   'File > Pull from GitHub': ['git pull'],
-  'File > History…': ['git log'],
+  'File > History…': ['git log', 'git diff'],
   'File > GitHub Checks': ['git checks'],
   'File > New Branch…': ['git branch'],
   'File > Switch Branch…': ['git switch'],

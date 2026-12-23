@@ -180,7 +180,9 @@ export async function needRepo(name) {
 }
 
 // the tools' outputs and Silinx's .gitignore (core/git-ignore.js, the browser's back end's too)
-import { GLOBS, EXCLUDE, isOutput, isWriteTemp, WRITE_TEMP, GITIGNORE } from '../core/git-ignore.js';
+import { GLOBS, EXCLUDE, isOutput, isOwn, isWriteTemp, WRITE_TEMP, GITIGNORE } from '../core/git-ignore.js';
+import { byPath } from '../core/git-compare.js';
+import { notText } from '../core/git-messages.js';
 import { repoConfigProblem } from './git-repo-config.js';
 import { parseDescription } from '../core/project-json.js';
 export { GITIGNORE };
@@ -573,7 +575,34 @@ export async function gitShow(name, commit, rel) {
   if (!key || key.split('/').some(s => s.startsWith('.'))) throw new GitError(`'${rel}': not a file of the project`);
   const r = await git(['show', `${commit}:${repo.prefix}${key}`], { cwd: repo.dir });
   if (r.code) throw new GitError(`no file '${key}' in the commit ${String(commit).slice(0, 7)}`, null, 404);
+  if (r.stdout.includes('\0')) throw new GitError(notText(key, commit), null, 415);   // (binary, as git tells it, #9240)
   return { project: name, commit, path: key, text: r.stdout };
+}
+
+/** The project's files that differ between two commits (#9240): { project, from, to (whole hashes), files: [{ path, state:
+ *  'new' | 'deleted' | 'modified' | 'renamed', from? }] }, a renamed one with its path before (git's own detection). */
+export async function gitBetween(name, from, to) {
+  const repo = await needRepo(name);
+  const [a, b] = await Promise.all([from, to].map(async c => {
+    if (!/^[0-9a-f]{7,64}$/i.test(String(c ?? ''))) throw new GitError(`not a commit: ${String(c ?? '')}`, 'Give a commit\'s hash, as the history lists it.');
+    const r = await git(['rev-parse', '--verify', '--quiet', `${c}^{commit}`], { cwd: repo.dir });
+    if (r.code) throw new GitError(`no commit ${String(c).slice(0, 7)} in the project's repository`, 'Give a commit\'s hash, as the history lists it.', 404);
+    return r.stdout.trim();
+  }));
+  const recs = (await ok('diff', ['diff', '-z', '-M', '--relative', '--name-status', a, b, '--', '.'], { cwd: repo.dir })).split('\0');
+  const files = [];
+  for (let i = 0; recs[i]; i += 2) {
+    const st = recs[i][0];
+    // (a rename's two paths: one end that is no file of the project's own leaves the other new, or deleted)
+    if (st === 'R') {
+      const [was, now] = [recs[i + 1], recs[i + 2]];
+      i++;
+      if (isOwn(was) && isOwn(now)) files.push({ path: now, state: 'renamed', from: was });
+      else if (isOwn(now)) files.push({ path: now, state: 'new' });
+      else if (isOwn(was)) files.push({ path: was, state: 'deleted' });
+    } else if (isOwn(recs[i + 1])) files.push({ path: recs[i + 1], state: st === 'A' ? 'new' : st === 'D' ? 'deleted' : 'modified' });
+  }
+  return { project: name, from: a, to: b, files: byPath(files) };
 }
 
 // the files of a clone (its hidden ones apart: .git, .github, .gitignore are no part of the project), for the gate

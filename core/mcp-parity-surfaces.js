@@ -223,7 +223,7 @@ export const SURFACE_PARITY = {
     'Row > Import Test Bench…': ['import_source'],
     'Row > Git > Commit…': ['git commit'], 'Row > Git > Push to GitHub': ['git push'], 'Row > Git > Pull from GitHub': ['git pull'],
     'Row > Git > New Branch…': ['git branch'], 'Row > Git > Switch Branch…': ['git switch'], 'Row > Git > Merge Branch…': ['git merge'],
-    'Row > Git > Changes…': ['git status', 'git diff'], 'Row > Git > History…': ['git log'], 'Row > Git > GitHub Checks': ['git checks'],
+    'Row > Git > Changes…': ['git status', 'git diff'], 'Row > Git > History…': ['git log', 'git diff'], 'Row > Git > GitHub Checks': ['git checks'],
     'Row > Git > Store Project in a GitHub Repository…': ['git init'],
   }),
   // (the Files page: a file's menu, in the project or not; a folder's)

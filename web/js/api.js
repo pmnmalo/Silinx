@@ -180,6 +180,7 @@ export const api = {
   gitSwitch: (name, branch) => req('POST', `/api/projects/${enc(name)}/git/switch`, { branch }),
   gitMerge: (name, branch, { resolve = null } = {}) => req('POST', `/api/projects/${enc(name)}/git/merge`, { branch, ...(resolve ? { resolve } : {}) }),
   gitShow: (name, commit, path) => req('GET', `/api/projects/${enc(name)}/git/show?commit=${enc(commit)}&path=${enc(path)}`),
+  gitBetween: (name, from, to) => req('GET', `/api/projects/${enc(name)}/git/between?from=${enc(from)}&to=${enc(to)}`),   // (#9240)
   devices: () => req('GET', '/api/devices'),
   toolchain: (project = null) => req('GET', `/api/toolchain${project ? `?project=${enc(project)}` : ''}`),
   saveToolchain: (cfg, project = null) => req('PUT', `/api/toolchain${project ? `?project=${enc(project)}` : ''}`, cfg),

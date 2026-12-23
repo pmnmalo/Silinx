@@ -4,7 +4,8 @@
 // read-only mode, its moved and changed objects marked on both sides, the counts in the newer one's notice. A pull whose
 // same object of the drawing changed on both sides: the ERROR in the console, then Resolve Conflicts (a choice missing
 // said beside), Theirs chosen, pulled, the drawing merged, its HDL made again. History…'s Compare: the HDL file by its
-// lines. In Portuguese. Both interfaces; no warnings.
+// lines; two commits ticked (#9240): the files that differ between them, a drawing by its objects, one renamed, one
+// binary, a project with one commit. In Portuguese. Both interfaces; no warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -151,6 +152,80 @@ uiTest('#3197 Compare (a drawing by its objects, an HDL file by its lines) and a
   assert.equal(text.changed, 1);
   // (its toolbar the read-only notice alone, the count in its status line, #8603)
   assert.deepEqual([text.bar, text.status], ['Read-only', '1 line(s) changed']);
+  assert.deepEqual(warnings(page), []);
+}, { timeout: 150000 });
+
+// History…'s two commits (#9240): what its list says, once it holds a file or says there is none
+const between = (page) => page.waitFor(() => {
+  const el = document.querySelector('.dlg-overlay .git-between');
+  if (!el || (!el.querySelector('li') && !/^(No file|Nenhum)/.test(el.textContent))) return null;
+  return { text: el.querySelector('.hint').textContent, files: [...el.querySelectorAll('li')].map((li) => li.textContent) };
+}, [], { what: 'the files that differ' });
+const tick = (page, commit) => page.click(`.dlg-overlay .git-commit[data-commit="${commit}"] .git-pick`);
+const ticked = (page) => page.eval(() => [...document.querySelectorAll('.dlg-overlay .git-commit')].filter((c) => c.querySelector('.git-pick').checked).map((c) => c.querySelector('.git-subject').textContent));
+
+uiTest('#9240 History…: two commits ticked, the files that differ between them, a drawing by its objects; a rename, a deletion, a binary file, one commit; Portuguese', E, async (page) => {
+  await open(page, 'weeks');
+  const dir = path.join(env.server.workspace, 'weeks');
+  // one commit: nothing to tick
+  await page.menu('File', 'History…');
+  await page.waitDialog('History');
+  assert.deepEqual(await page.eval(() => [document.querySelectorAll('.dlg-overlay .git-commit').length, document.querySelectorAll('.dlg-overlay .git-pick, .dlg-overlay .git-between').length]), [1, 0]);
+  await page.dialogButton('Close');
+  await page.waitNoDialog();
+  // three weeks' commits, by git itself: the drawing moved, then its transition changed; a file renamed, one deleted
+  // (these files alone: the page makes the drawing's HDL again when it sees the drawing changed)
+  const commit = (message, files, fn) => { fn(); sh(dir, 'add', '-A', '--', ...files); sh(dir, 'commit', '--quiet', '-m', message); return sh(dir, 'rev-parse', 'HEAD').trim(); };
+  const change = (fn) => { const f = path.join(dir, FSM); const m = JSON.parse(fs.readFileSync(f, 'utf8')); fn(m); fs.writeFileSync(f, `${JSON.stringify(m, null, 2)}\n`); };
+  const first = sh(dir, 'rev-parse', 'HEAD').trim();
+  const week1 = commit('Week 1', [FSM, 'notes.txt', 'logo.png'], () => { change((m) => { m.states[0].x += 40; }); fs.writeFileSync(path.join(dir, 'notes.txt'), 'one\ntwo\nthree\nfour\n'); fs.writeFileSync(path.join(dir, 'logo.png'), Buffer.from([0x89, 0, 1])); });
+  const week2 = commit('Week 2', [FSM, 'notes.txt', 'log.txt'], () => { change((m) => { t(m, 't2').cond = 'night and req'; }); fs.renameSync(path.join(dir, 'notes.txt'), path.join(dir, 'log.txt')); fs.appendFileSync(path.join(dir, 'log.txt'), 'five\n'); });
+  const week3 = commit('Week 3', ['logo.png'], () => { fs.writeFileSync(path.join(dir, 'logo.png'), Buffer.from([0x89, 0, 2])); });
+  const s = (c) => c.slice(0, 7);
+  await page.menu('File', 'History…');
+  await page.waitDialog('History');
+  await page.waitFor(() => document.querySelectorAll('.dlg-overlay .git-commit').length === 4, [], { what: 'the commits' });
+  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .git-between').textContent), 'Tick two commits to compare a file between them.');
+  // the newer ticked first: the older one first all the same
+  await tick(page, week3); await tick(page, first);
+  let b = await between(page);
+  assert.equal(b.text.replace(/\(\d{4}-\d\d-\d\d\)/g, '(D)'), `3 file(s) differ from ${s(first)} (D) to ${s(week3)} (D):`);
+  assert.deepEqual(b.files, ['log.txt (new) Compare', 'logo.png (new) Compare', `${FSM} (changed) Compare`]);
+  // a third ticked: the first ticked no longer is
+  await tick(page, week1);
+  await page.waitFor((w) => document.querySelector('.dlg-overlay .git-between .hint').textContent.includes(` to ${w} `), [s(week1)], { what: 'the other pair' });
+  assert.deepEqual(await ticked(page), ['Week 1', 'Starter']);
+  await tick(page, first); await tick(page, week2);
+  await page.waitFor((w) => document.querySelector('.dlg-overlay .git-between .hint').textContent.includes(` to ${w} `) && document.querySelector('.dlg-overlay .git-between li'), [s(week2)], { what: 'weeks 1 and 2' });
+  assert.deepEqual((await between(page)).files, ['log.txt (renamed from notes.txt) Compare', `${FSM} (changed) Compare`]);
+  await page.click('.dlg-overlay .git-between .git-compare[data-path="log.txt"]');
+  await page.waitNoDialog();
+  assert.deepEqual(await page.waitFor(() => { const tb = document.querySelector('.diff-text'); return tb && [[...tb.querySelectorAll('thead th')].map((x) => x.textContent), tb.querySelectorAll('tbody tr:not(.diff-same)').length]; }, [], { what: 'the renamed file compared' }),
+    [[`as notes.txt was in the commit ${s(week1)}`, `as it was in the commit ${s(week2)}`], 1]);
+  // the drawing over three weeks, in Portuguese: by its objects, both weeks' changes
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  await page.menu('Ficheiro', 'Histórico…');
+  await page.waitDialog('Histórico');
+  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .git-between').textContent), 'Marque dois commits para comparar um ficheiro entre eles.');
+  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .git-pick').title), 'Comparar este commit com outro');
+  await tick(page, first); await tick(page, week3);
+  b = await between(page);
+  assert.match(b.text, /^3 ficheiro\(s\) diferente\(s\) de [0-9a-f]{7} \(.+\) para [0-9a-f]{7} \(.+\):$/);
+  assert.ok(b.files.includes(`${FSM} (alterado) Comparar`), b.files.join('\n'));
+  await page.click(`.dlg-overlay .git-between .git-compare[data-path="${FSM}"]`);
+  await page.waitNoDialog();
+  const c = await compareDoc(page);
+  assert.deepEqual([c.banners, c.counts], [[`Só de leitura, como era no commit ${s(first)}`, `Só de leitura, como era no commit ${s(week3)}`], '0 acrescentado(s), 0 removido(s), 2 movido(s) ou alterado(s)']);
+  assert.deepEqual(c.marked, [['s1', 't2'], ['s1', 't2']]);
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  // a binary file: said in the console, nothing opened
+  await page.menu('File', 'History…');
+  await page.waitDialog('History');
+  await tick(page, week2); await tick(page, week3);
+  assert.deepEqual((await between(page)).files, ['logo.png (changed) Compare']);
+  await page.click('.dlg-overlay .git-between .git-compare[data-path="logo.png"]');
+  await page.waitNoDialog();
+  await page.waitConsole(/ERROR: 'logo\.png' in the commit [0-9a-f]{7} is not a text file: it is neither shown nor compared/);
   assert.deepEqual(warnings(page), []);
 }, { timeout: 150000 });
 

@@ -15,7 +15,7 @@ const GIT = {
   'Git > Switch Branch…': ['git switch'],
   'Git > Merge Branch…': ['git merge'],
   'Git > Changes…': ['git status', 'git diff'],
-  'Git > History…': ['git log'],
+  'Git > History…': ['git log', 'git diff'],
   'Git > GitHub Checks': ['git checks'],
   'Git > Store Project in a GitHub Repository…': ['git init'],
 };
