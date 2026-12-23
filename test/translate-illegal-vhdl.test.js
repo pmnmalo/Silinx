@@ -107,3 +107,31 @@ test('#9737 a port left open, and one with the name of a signal renamed in the m
   const t = vhdl('module sub(input next, input Mem, output y, output out);\nassign y = next & Mem;\nassign out = next;\nendmodule\nmodule top(input a, output y);\nwire mem, Mem;\nassign mem = a;\nassign Mem = ~mem;\nsub u(.next(a), .Mem(mem), .y(y), .out());\nendmodule\n');
   assert.match(t, /port map \(\s+next_v => a,\s+Mem => mem,\s+y => y,\s+out_v => open\s+\);/);
 });
+
+test('#9871 $signed and $unsigned of a bit in a wider expression, 1 | e: resized to its 32 bits, no aggregate with others', () => {
+  for (const [e, want, value] of [
+    ['$signed(1 | x)', "std_logic_vector(resize(unsigned(signed(resize(unsigned'(0 => '1' or x), 32))), 8))", () => 1],
+    ['$unsigned(x & 1) + a', "std_logic_vector(resize(resize(unsigned'(0 => x and '1'), 32) + unsigned(a), 8))", (a, x) => x + a],
+    ["$signed(1'b1 & x)", "std_logic_vector(resize(signed'(0 => '1' and x), 8))", (a, x) => (x ? 255 : 0)],
+  ]) {
+    const v = `module top(input [3:0] a, input x, output [7:0] y);\nassign y = ${e};\nendmodule\n`, vh = vhdl(v);
+    assert.equal(/y <= (.*);/.exec(vh)[1], want, e);
+    const checks = Array.from({ length: 32 }, (_, i) => `    a <= "${(i >> 1).toString(2).padStart(4, '0')}"; x <= '${i & 1}'; wait for 1 ns;\n    if to_integer(unsigned(y)) /= ${value(i >> 1, i & 1)} then bad := bad + 1; end if;`).join('\n');
+    const tb = `library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity tb is end;
+architecture s of tb is
+  signal a : std_logic_vector(3 downto 0); signal x : std_logic; signal y : std_logic_vector(7 downto 0);
+begin
+  u : entity work.top port map (a => a, x => x, y => y);
+  process
+    variable bad : integer := 0;
+  begin
+${checks}
+    report "wrong " & integer'image(bad);
+    wait;
+  end process;
+end;`;
+    assert.deepEqual(run([{ path: 'src/top.v', text: v }], tb), ['wrong 0'], `${e} in Verilog`);
+    assert.deepEqual(run([{ path: 'src/top.vhd', text: vh }], tb), ['wrong 0'], `${e} in VHDL`);
+  }
+});
