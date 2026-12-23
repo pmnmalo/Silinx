@@ -7,6 +7,7 @@
 import { HDL_SV_PT, HDL_SV_PT_PATTERNS } from './i18n-hdl-sv.js';
 import { HDL_SYNTAX_PT, HDL_SYNTAX_PT_PATTERNS } from './i18n-hdl-syntax.js';
 import { HDL_CHECKS_PT, HDL_CHECKS_PT_PATTERNS } from './i18n-hdl-checks.js';
+import { vhdlTypeText } from './i18n-vhdl-types.js';
 
 const MISSING = { 'the line': 'a linha', 'the file': 'o ficheiro', 'the value': 'o valor', 'the variable': 'a variável' };
 const ACTUAL = { 'the result of an operator on a signal': 'o resultado de um operador sobre um sinal', 'indexed by a signal': 'indexado por um sinal' };
@@ -211,6 +212,9 @@ export function hdlText(text) {
   // (a PSL property's monitor that does not read: its error, after it; vhdl/parse-psl.js)
   const psl = /^PSL property not checked by the simulation nor by Verify: ([\s\S]+)$/.exec(text);
   if (psl) return `propriedade PSL não verificada pela simulação nem por Verificar: ${hdlText(psl[1])}`;
+  // (the types of VHDL's expressions, #9697)
+  const types = vhdlTypeText(text);
+  if (types) return types;
   for (const [re, rep] of PATTERNS) if (re.test(text)) return text.replace(re, rep);
   return text;
 }

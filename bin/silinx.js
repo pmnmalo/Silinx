@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { within } from '../server/paths.js';
 import { parseDescription } from '../core/project-json.js';
-import { designSize } from '../core/hdl-check.js';
+import { designSize } from '../core/design-size.js';
 import { nodeVersionError } from '../core/node-version.js';
 
 // (an older Node.js refused at once, with the version needed and the one found: its Yosys would fail later, #7921)
@@ -19,7 +19,7 @@ const USAGE = `usage:
   silinx serve [--port 8642] [--host 127.0.0.1] [--open]   start the Project Navigator web UI
                [--tls-cert cert.pem --tls-key key.pem]   over HTTPS (another --host than this computer's needs it,
                [--insecure-http]                         or --insecure-http to accept plain HTTP there)
-  silinx check <projectDir> [--top name]            parse + elaborate the design
+  silinx check <projectDir> [--top name]            parse, elaborate and check the design
   silinx sim   <projectDir> [--top tb] [--time ns] [--vcd out.vcd]   run a behavioural simulation
   silinx ucf   <projectDir> --board <board> [--part xc3s100e]   pins from the board (basys2, nexys2, s3e-starter…)
   silinx grade <exercise.json> <submission…> [--visible] [--json out.json] [--csv out.csv] [--annotations out.txt] [--quiet]
@@ -104,7 +104,10 @@ async function main() {
       const top = opt('top', cmd === 'sim' ? pj.simTop : pj.top);
       const lib = compile(cmd === 'check' ? sources.filter(s => s.role !== 'sim') : sources);
       const design = elaborate(lib, top);
-      const diags = [...lib.errors, ...design.diags];
+      // (the design checks' errors, as Check Syntax's: VHDL's types among them, #9697)
+      const { designChecks } = await import('../core/lint.js');
+      const { withStandards } = await import('../core/preferred-language.js');
+      const diags = [...lib.errors, ...design.diags, ...designChecks(lib, design, { lint: false, sources: withStandards(pj, sources) })];
       for (const d of diags) console.log(`${d.severity.toUpperCase()}: ${d.file}:${d.line}:${d.col}: ${d.message}`);
       if (diags.some(d => d.severity === 'error')) process.exit(1);
       if (cmd === 'check') { console.log(`OK: ${top} elaborated (${designSize(design)})`); break; }

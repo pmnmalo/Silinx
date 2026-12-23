@@ -132,11 +132,11 @@ test('arrays of records', () => {
 
 test('constants: scalar, vector, array, computed from other constants and functions', () => {
   const r = out(vproc(`
-    report integer'image(W) & " " & integer'image(D) & " " & to_string(ONES) & " " & integer'image(TAB(2)) & " " & integer'image(SQ);`,
+    report integer'image(W) & " " & integer'image(D) & " " & to_string(ONES) & " " & integer'image(TABLE(2)) & " " & integer'image(SQ);`,
   '',
   `constant W : integer := 4; constant D : natural := 2 ** W - 1;
    constant ONES : std_logic_vector(W - 1 downto 0) := (others => '1');
-   type tab is array (0 to 3) of integer; constant TAB : tab := (10, 20, 30, 40);
+   type tab is array (0 to 3) of integer; constant TABLE : tab := (10, 20, 30, 40);
    function sq(x : integer) return integer is begin return x * x; end function;
    constant SQ : integer := sq(W + 1);`));
   assert.deepEqual(r, ['4 15 1111 30 25']);

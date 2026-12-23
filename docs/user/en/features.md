@@ -82,6 +82,7 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   same help (*Em inglês*). Check Syntax and the live editor also run
   design checks: latch inferred, incomplete sensitivity list, combinational loop,
   output never assigned, input / signal never used, clock used as data / logic used as clock,
+  VHDL expressions of the wrong type (errors: `if v` of a vector, `v + 1` of a `std_logic_vector`, `a and b or c`),
   `=` / `<=` in the wrong Verilog always block, case without `others` / `default`, integer without
   range. Turn the warnings off with *Edit ▸ Design Checks*, or one line with a comment
   `-- silinx: ignore latch` (`// silinx: ignore sensitivity`, or `silinx: ignore` for all).

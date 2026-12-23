@@ -178,6 +178,12 @@ sensitivity list, a combinational loop, an output never assigned, a signal never
 without `others`. Each common message has an **Explanation** and a **How to fix**, in English or Portuguese, for
 beginners. *Edit ▸ Design Checks* turns the warnings off; a comment `-- silinx: ignore latch` silences one line.
 
+In VHDL they also check the **types**: `if v then` of a vector, `v + 1` of a `std_logic_vector`, `a and b or c` with no
+brackets, a port given a value of another type. These are errors, as in the other tools, and nothing is simulated or built
+until they are corrected; the message says how (`convert it, as in std_logic_vector(unsigned(v) + 1)`). A project of an
+earlier Silinx that simulated with such code is refused now. What VHDL-2008 accepts, such as `if a then` of a
+`std_logic`, is an error only in a VHDL-93 file.
+
 ## Timing
 
 After *Implement Design*, the **Static Timing Report** (the Silinx toolchain's or AMD Vivado's) gives

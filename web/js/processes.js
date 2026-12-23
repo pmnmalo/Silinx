@@ -13,8 +13,8 @@ import { naturalCompare } from '/core/hier-order.js';
 import { roleIn } from '/core/view-hdl.js';
 import { iseOnlyDevice, projectToolchain } from '/core/family-profile.js';
 import * as wiz from './wizards.js';
-import { designDiags, drawnMessage, lintEnabled, sevWord } from './diaghelp.js';
-import { designSize, hdlCheck, svInVerilogFiles } from '/core/hdl-check.js';
+import { designDiags, drawnMessage, hdlCheck, lintEnabled, loadDesignChecks, sevWord } from './diaghelp.js';
+import { designSize, svInVerilogFiles } from '/core/design-size.js';
 import { checkLive } from './hdl-check-client.js';
 import { S, flushDoc, openFile, openFpgaView, openImpact, openPinPlanner, openSummary,
   viewRoots, withPrimitives } from './app.js';
@@ -375,7 +375,7 @@ export async function checkSyntax(mod, sim = false, { hierarchy = false, device 
   catch (e) { setStatus(id, 'err'); uiLog(`ERROR: ${e.message}`, 'err'); return false; }
 }
 async function checkSyntaxInner(mod, sim, id, hierarchy, device) {
-  await loadPrimitives();   // (the primitives' libraries, loaded on first use, #7107)
+  await Promise.all([loadPrimitives(), loadDesignChecks()]);   // (the primitives' libraries, #7107, and the design checks, #9697, loaded on first use)
   if (!await saveAll()) { setStatus(id, 'err'); return false; }
   // (the drawings' HDL files checked against their drawings first, #5872: never a stale or hand-edited one)
   // (a drawing's missing target made first, #7708)
@@ -435,7 +435,8 @@ function checkedLines(R, diags, label, elaborated) {
 
 // Check Syntax of one HDL file (editor toolbar / right-click): parses the project, elaborates every
 // module the file defines and reports the diagnostics (core/hdl-check.js).
-// Diagnostics of one HDL file in the context of the project (text: the editor's current text).
+// Diagnostics of one HDL file in the context of the project (text: the editor's current text); its callers await
+// loadPrimitives() and loadDesignChecks() first.
 export function hdlDiagnostics(path, text, info = []) {
   const r = hdlCheck(hdlJob(path, text));
   info.push(...r.info);
@@ -494,7 +495,7 @@ export async function checkFileSyntax(path) {
   R.log(cpu ? `Analyzing ${cpuName(cpu)} file "${path}"` : cFile ? `Analyzing ${C.cCheckerName(path, text, roleIn(S.project, path))} file "${path}"` : `${/\.vhdl?$/i.test(path) ? 'Parsing VHDL' : 'Analyzing Verilog'} file "${path}" into library work`);
   const info = [];
   const diags = cpu ? cpuDiagnostics(path, text, cpu).map(d => ({ ...d, tool: 'SilinxC' }))
-    : cFile ? cDiagnostics(C, path, text, info) : (await loadPrimitives(), hdlDiagnostics(path, null, info));
+    : cFile ? cDiagnostics(C, path, text, info) : (await Promise.all([loadPrimitives(), loadDesignChecks()]), hdlDiagnostics(path, null, info));
   if (cFile) for (const l of info) R.log(l);   // (a C source's top function, its analysis's; an HDL file's modules elaborated: with no error only, #5332)
   const { ne, nw } = checkedLines(R, diags, 'Check Syntax', () => (cFile ? [] : info));
   return !ne;

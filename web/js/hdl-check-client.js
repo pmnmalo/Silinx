@@ -2,7 +2,6 @@
 // the project is compiled and the file's modules elaborated, and the worker keeps the parses from one check to the
 // next. A newer check of the same file makes the older one's answer unused. Where no worker starts (a worker that
 // failed, a browser without them), the check runs in the page.
-import { hdlCheck } from '/core/hdl-check.js';
 import { scriptBlobUrl, trustedScriptUrl } from '/core/trusted-types.js';
 
 let worker = null, failed = false, nextId = 1;
@@ -34,7 +33,7 @@ export async function checkLive(job) {
   const w = workerOf();
   let r = w ? await new Promise(resolve => { waiting.set(id, resolve); w.postMessage({ id, job }); }) : { inPage: true };
   if (latest.get(job.path) !== id) return null;
-  if (r.inPage) r = hdlCheck(job);
+  if (r.inPage) r = (await import('/core/hdl-check.js')).hdlCheck(job);   // (loaded on first use, #9697)
   if (r.error) throw new Error(r.error);
   return { diags: r.diags, info: r.info };
 }

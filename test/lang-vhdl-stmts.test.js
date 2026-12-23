@@ -390,7 +390,7 @@ test('a slice with a variable\'s bounds of a constant width: that width, no warn
   begin
     for k in 0 to 15 loop
       a := k;
-      par(a * 1 + 0 downto a * 1) := to_bitvector(b);
+      par(a * 1 + 0 downto a * 1) := to_bitvector(std_logic_vector'(0 => b));
       mem(a * 4 + 3 downto a * 4) := to_bitvector(n);
     end loop;
     a := 3;

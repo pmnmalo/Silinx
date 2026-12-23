@@ -42,7 +42,7 @@ function messages(src) {
   }
   return out;
 }
-const FILES = ['lint.js', 'lint-design.js', 'lint-drivers.js', 'hdl-check.js', 'reserved.js'];
+const FILES = ['lint.js', 'lint-design.js', 'lint-drivers.js', 'hdl-check.js', 'design-size.js', 'reserved.js'];
 const texts = () => FILES.flatMap((f) => messages(fs.readFileSync(path.join(ROOT, 'core', f), 'utf8')).map((m) => ({ ...m, f })));
 
 test('#9995 every design check\'s message has its Portuguese, its names kept', () => {

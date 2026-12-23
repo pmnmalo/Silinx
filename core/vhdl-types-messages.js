@@ -126,7 +126,7 @@ export function typeMessage(rule, d) {
       ? `'${d.ops[0]}' and '${d.ops[1]}' have the same precedence in VHDL: put brackets, as in (a ${d.ops[0]} b) ${d.ops[1]} c.`
       : `'${d.ops[0]}' does not chain in VHDL: put brackets, as in (a ${d.ops[0]} b) ${d.ops[0]} c.`;
     case 'argument-count': return `No ${d.name} takes ${d.given === 1 ? 'one argument' : `these ${d.given} arguments`}: see their number and their names in its declaration.`;
-    case 'conversion-literal': return `${d.to.name}(…) does not convert ${d.literal === 'string' ? 'a string literal' : 'an aggregate'}: write ${d.to.name}'(…), with an apostrophe.`;
+    case 'conversion-literal': case 'conversion-aggregate': return `${d.to.name}(…) does not convert ${rule === 'conversion-literal' ? 'a string literal' : 'an aggregate'}: write ${d.to.name}'(…), with an apostrophe.`;
     case 'conversion': return `${d.to.name}(…) does not convert ${an(words(d.set, e))}: ${convertHint(d.set, e, [d.to])}.`;
     case 'range': return isAny(d.right) || words(d.set) === words(d.right) ? `A range goes over whole numbers or the values of an enumeration, not ${an(words(d.set))}.` : `A range's two bounds are of one type, and these are ${an(words(d.set))} and ${an(words(d.right))}.`;
     default: return `${place(rule, d)} ${an(wantedWords(d.wanted))}${rule === 'argument' ? ' here' : ''}, and ${is(e, d.set)}: ${convertHint(d.set, e, d.wanted)}.`;

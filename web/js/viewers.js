@@ -3,7 +3,7 @@
 import { api } from './api.js';
 import { h, confirmDlg, promptDlg, toast } from './ui.js';
 import { compile, elaborate } from '/core/compile.js';
-import { designSize } from '/core/hdl-check.js';
+import { designSize } from '/core/design-size.js';
 import { loadPrimitives } from '/core/unisim-lazy.js';
 import { naturalCompare } from '/core/hier-order.js';
 import { hierarchySources } from '/core/top-hierarchy.js';

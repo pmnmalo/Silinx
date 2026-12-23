@@ -8,8 +8,8 @@
 //          count: { values, unknown } }              the expressions typed, and those whose type is not known
 //
 // Nothing is said of an expression whose type is not known (a package that is not here, an external name, a Verilog
-// module's port): a false error on correct code is worse than a missed one. Not part of Check Syntax yet: its tests and
-// scripts/vhdl-types-measure.mjs alone call it.
+// module's port): a false error on correct code is worse than a missed one. The design checks call it
+// (core/lint-vhdl-types.js: Check Syntax, the flows, the grader, the MCP server); scripts/vhdl-types-measure.mjs measures it.
 import { readVhdl } from './vhdl-types-parse.js';
 import { ANY, UINT, isAny, predefined, unify } from './vhdl-types-ops.js';
 import { COMPONENTS_ONLY, standardPackage } from './vhdl-types-std.js';
@@ -17,11 +17,12 @@ import { Declarer, Scope } from './vhdl-types-scope.js';
 import { valueMethods } from './vhdl-types-values.js';
 import { typeMessage } from './vhdl-types-messages.js';
 
-/** Each rule's severity (#9697, the maintainer's decision): an error is what the language does not allow. Two are warnings
- *  until an ISE run says whether XST refuses them: and / or mixed (nand chained), and the conversion of a literal. */
+/** Each rule's severity (#9697, the maintainer's decision): an error is what the language does not allow. One is a
+ *  warning until an ISE run says whether XST refuses it: the conversion of an aggregate (that of a string literal, and
+ *  and / or mixed or nand chained, are errors: XST's HDLParsers:3329 and :164). */
 export const TYPE_SEVERITY = {
-  condition: 'error', operator: 'error', 'mixed-logic': 'warning', argument: 'error', 'argument-count': 'error', conversion: 'error', 'conversion-literal': 'warning',
-  qualified: 'error', port: 'error', generic: 'error', choice: 'error', index: 'error', range: 'error', element: 'error', value: 'error',
+  condition: 'error', operator: 'error', 'mixed-logic': 'error', argument: 'error', 'argument-count': 'error', conversion: 'error', 'conversion-literal': 'error',
+  'conversion-aggregate': 'warning', qualified: 'error', port: 'error', generic: 'error', choice: 'error', index: 'error', range: 'error', element: 'error', value: 'error',
 };
 export const TYPE_RULES = Object.keys(TYPE_SEVERITY);
 

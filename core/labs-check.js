@@ -12,7 +12,6 @@
 // "/regex/flags". Isomorphic.
 import { compile, elaborate } from './compile.js';
 import { primitiveSources, loadPrimitives } from './unisim-lazy.js';   // (#7107)
-import { designChecks } from './lint.js';
 import { Simulator } from './simulator.js';
 import { toBin } from './values.js';
 import { parseUcf } from '../packages/silinx-fpga/src/parts.js';
@@ -74,6 +73,7 @@ async function elaborateView(io, { top, sim }) {
   const lib = compile([...primitiveSources(srcs), ...srcs]);
   let design = null, extra = [];
   try { design = elaborate(lib, mod); } catch (e) { extra = [{ severity: 'error', file: srcs[0]?.path || '', line: 1, message: e.message }]; }
+  const { designChecks } = await import('./lint.js');   // (loaded on first use, not at the page's start-up, #9697)
   if (design?.top) { try { extra = designChecks(lib, design, { lint: true, sources: srcs }); } catch { /* no checks */ } }
   const seen = new Set();
   const diags = [...lib.errors, ...(design?.diags || []), ...extra].filter(d => { const k = `${d.file}:${d.line}:${d.message}`; if (seen.has(k)) return false; seen.add(k); return true; });
