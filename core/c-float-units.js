@@ -34,7 +34,7 @@ const walk = (x, f) => {
 
 /** The C type's precision: 32 a float, 64 a double, 0 an integer (core/c-float.js's floatType's); null another or not known (#9673). */
 const flOf = (t) => (t?.kind === 'float' ? floatType(t).fl : t?.kind === 'int' && !t.fixed ? 0 : null);
-const FL = { 32: { kind: 'float', name: 'float' }, 64: { kind: 'float', name: 'double' } }, INTEGER = { kind: 'int' };
+const FL = { __proto__: null, 32: { kind: 'float', name: 'float' }, 64: { kind: 'float', name: 'double' } }, INTEGER = { kind: 'int' };
 /** The type of an operation of two operands, C's usual conversions: a double whatever the other; else null when the type
  *  of one is not known (it may be a double, #9673). */
 const common = (a, b) => {
