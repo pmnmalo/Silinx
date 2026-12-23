@@ -318,8 +318,14 @@ row('two writers: a file deleted, another written', async (place) => { await Pro
 row('two writers: one after the other', async (place) => { await place.ops.write('p', 'src/c.vhd', VHDL); await place.ops.write('p', 'src/d.vhd', VHDL); return state(place); }, with_([...TREE, 'src/c.vhd', 'src/d.vhd'], [A, B, C('c'), C('d')]));
 row('two writers: a project renamed, a file written in it after', async (place) => {
   const [r, w] = await Promise.all([outcome(() => place.ops.renameProject('p', 'q')), outcome(() => place.ops.write('p', 'src/c.vhd', VHDL))]);
-  return [r.value, w.refused, await state(place, 'q'), await kept(place, /^p\//)];
-}, [{ name: 'q' }, 'project \'p\' not found', START, []]);
+  // (whichever has the project's lock first: the write refused, its file nowhere; or its file, whole, gone with the project,
+  // its entry too. Never one said written and lost)
+  const written = !w.refused, now = await place.disk();
+  assert.deepEqual(await state(place, 'q'), written ? with_([...TREE, 'src/c.vhd'], [A, B, C('c')]) : START);
+  assert.deepEqual(Object.entries(now).filter(([f]) => /c\.vhd$/.test(f)), written ? [['q/src/c.vhd', VHDL]] : []);
+  assert.equal(now['q/src/a.vhd'], VHDL);
+  return [r.value, w.refused ?? 'project \'p\' not found', await kept(place, /^p\//)];
+}, [{ name: 'q' }, 'project \'p\' not found', []]);
 row('two writers: two saves over one revision', async ({ ops }) => { const p = await ops.open('p'), ifMatch = ops.etag(p); return [...(await Promise.all(['t1', 't2'].map((top) => outcome(() => ops.save('p', { ...p, top }, { ifMatch }))))).map((r) => r.refused ?? r.value.top), (await ops.open('p')).top]; },
   ['t1', 'the project \'p\' was changed meanwhile (by another tab or process)', 't1']);
 row('two writers: two New Projects of one name', async ({ ops, meanwhile }) => {
