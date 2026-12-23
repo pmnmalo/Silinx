@@ -57,7 +57,7 @@ const sys = (nodes, links = []) => ({ nodes, links });
 test('#6183 every node kind of the document and every microcontroller architecture has its kind; ids unique', () => {
   const ids = NODE_KIND_LIST.map(k => k.id);
   assert.equal(new Set(ids).size, ids.length);
-  assert.deepEqual(ids, ['fpga', 'mcu:avr', 'mcu:pic24', 'mcu:pic16', 'mcu:stm32', 'mcu:msp430', 'mcu:rp2040', 'mcu:esp32', 'mcu:rp2350', 'mcu:nrf52', 'circuit', 'broker', 'terminal', 'design', 'zynq-ps', 'usb-terminal', 'real']);
+  assert.deepEqual(ids, ['fpga', 'mcu:avr', 'mcu:pic24', 'mcu:pic16', 'mcu:stm32', 'mcu:msp430', 'mcu:rp2040', 'mcu:esp32', 'mcu:rp2350', 'mcu:nrf52', 'circuit', 'broker', 'terminal', 'design', 'zynq-ps', 'zynq-ps-arm', 'usb-terminal', 'real']);
   for (const kind of NODE_KINDS) assert.ok(NODE_KIND_LIST.some(k => !k.run && k.kind === kind), kind);
   for (const b of MCU_BOARDS) assert.equal(nodeKindOf({ id: 'm', kind: 'mcu', board: b.id }).id, `mcu:${b.arch}`, b.id);
   for (const k of NODE_KIND_LIST) {
@@ -67,6 +67,7 @@ test('#6183 every node kind of the document and every microcontroller architectu
   assert.equal(nodeKind('mcu:esp32').saves, ESP32_REFUSAL);
   assert.equal(nodeKind('mcu:nrf52').saves, MICROBIT_REFUSAL);
   assert.equal(nodeKind('zynq-ps').saves, PS_REFUSAL);
+  assert.equal(nodeKind('zynq-ps-arm').saves, 'replay');
   assert.equal(nodeKind('real').saves, EXTERNAL_REFUSAL);
   assert.equal(nodeKindOf({ id: 'm', kind: 'mcu', board: 'arduino-uno', real: true }).id, 'real');
   assert.equal(nodeKind('nope'), null);

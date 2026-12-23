@@ -6,28 +6,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { commands } from '@silinx/clang-arm';
 import { PsArm, runPsElf } from '../core/zynq-ps-arm.js';
-import { psClangMessages, psClangSteps, psClangTree } from '../core/zynq-ps-clang.js';
 import { runPs } from '../core/zynq-ps-sim.js';
 import { psOfBoard, psStarter } from '../core/zynq-ps.js';
 import { build as assemble, symbols } from './cortexa-lib.mjs';
+import { compilePs as compile } from './zynq-ps-arm-lib.mjs';
+import { writeElf32 } from './fixtures/arm-gcc-stub/elf.mjs';
 
 const PS = psOfBoard('zybo-z7', '20');
 const CYCLE = 1e12 / (1333333333.3333333 / 2);   // (its Cortex-A9: its ARM PLL / 2, 666.7 MHz)
 const text = (r) => String.fromCharCode(...r.uart.bytes.map((b) => b.byte));
 
-/** The ELF of a PS program's C, with no message of the compiler. */
-async function compile(c) {
-  const prog = { dir: 'ps', sources: ['ps/main.c'], units: ['ps/main.c'], startup: null, script: null, elf: 'out/a.elf' };
-  let tree = psClangTree(prog, { 'ps/main.c': c }), said = '';
-  const d = new TextDecoder(), io = { stdout: () => {}, stderr: (b) => { if (b) said += d.decode(b); } };
-  for (const s of psClangSteps({ prog, units: ['src/main.c'] })) {
-    try { tree = await commands[s.tool](s.args, tree, io); } catch { throw new Error(said); }
-  }
-  assert.deepEqual([psClangMessages(said), said], [{ errors: [], warnings: [] }, '']);
-  return tree.out['a.elf'];
-}
 // a program with its waits shortened and its endless loop 6 times (the Arty Z7's, empty, left out), so that both runs end
 const short = (src) => {
   const out = src.replace('for (;;) { }\n}', '\n}').replaceAll('20000000u', '2000u').replace('for (;;) {', 'for (int k = 0; k < 6; k++) {').replace(/\}\s*$/, '  return 0;\n}\n');
@@ -172,4 +161,10 @@ test('#4690 an exception is said, with its time, and the program goes to its vec
   assert.deepEqual([vfp.ok, vfp.messages], [false, []]);
   assert.match(vfp.error.message, /^the engine does not have a floating-point \(VFP\) or Advanced SIMD \(NEON\) instruction: the instruction 0x[0-9A-F]{8} at 0x00000000$/);
   assert.throws(() => runPsElf(new Uint8Array(100), { ps: PS }), /^Error: its ELF: /);
+  // (one that does not fit in the on-chip memory, by its code or by its .bss alone, one elsewhere: refused, none run)
+  const code = new Uint8Array([0xfe, 0xff, 0xff, 0xea]), big = new Uint8Array(192 * 1024 + 4);
+  for (const [seg, at] of [[{ addr: 0, bytes: big }, '0x00000000–0x00030003'], [{ addr: 0, bytes: code, memsz: 0x7fffffff }, '0x00000000–0x7FFFFFFE'], [{ addr: 0x00100000, bytes: code }, '0x00100000–0x00100003']]) {
+    assert.throws(() => runPsElf(writeElf32([seg]), { ps: PS }), { message: `its ELF: a segment at ${at}, outside the on-chip memory's 0x00000000–0x0002FFFF (its linker script)` });
+  }
+  assert.equal(runPsElf(writeElf32([{ addr: 0, bytes: code, memsz: 192 * 1024 }]), { ps: PS, untilNs: 1000 }).error, null);
 });

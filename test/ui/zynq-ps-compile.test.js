@@ -7,6 +7,7 @@
 // not), its run says the node. Both interfaces.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -27,6 +28,8 @@ const E = () => env;
 const procs = (page) => page.eval(() => [...document.querySelectorAll('#procs .row .lbl')].map((l) => l.textContent.trim()).filter((t) => t !== 'Design Summary/Reports' && t !== 'Resumo do Projeto/Relatórios'));
 const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent));
 const MAIN = '#warning check the clock\nint main(void) { for (;;) { } }\n';
+// (the record Compile PS Program leaves beside its ELF, #4690: each source's hash, SHA-256's first 16 digits)
+const RECORD = (sources) => ({ sources: Object.fromEntries(Object.entries(sources).map(([f, t]) => [f, createHash('sha256').update(t).digest('hex').slice(0, 16)])) });
 const ELF = (who, dir, elf) => `${who}: its PS program ${dir}/out/${elf}, 8 bytes loaded in the on-chip memory (16392 of its 192 KB used, its .bss and stack included), its entry 0x00000000.`;
 
 uiTest('#4687 a single device project on the Zybo Z7: Compile PS Program from its PS row and its ps/ file; its warning by file and line; Portuguese; the browser edition', E, async (page) => {
@@ -49,7 +52,9 @@ uiTest('#4687 a single device project on the Zybo Z7: Compile PS Program from it
     'WARNING: zybo_z7/ps/main.c:1:2: #warning check the clock',
     ELF('zybo_z7', 'build/nodes/zybo_z7/ps', 'zybo_z7.elf'),
   ]);
-  assert.ok(fs.existsSync(path.join(env.server.workspace, 'ZyboCc/build/nodes/zybo_z7/ps/out/zybo_z7.elf')));
+  const psDir = path.join(env.server.workspace, 'ZyboCc/build/nodes/zybo_z7/ps');
+  assert.ok(fs.existsSync(path.join(psDir, 'out/zybo_z7.elf')));
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(psDir, 'built-from.json'), 'utf8')), RECORD({ 'zybo_z7/ps/main.c': MAIN }));
   // Run PS Program: the ELF loaded over JTAG by OpenOCD (its stand-in), its lines in the console (#4687, part 3b)
   await page.treeRow('#procs', 'Run PS Program', { exact: true, dbl: true });
   await page.waitConsole(/^Process "Run PS Program" completed successfully$/m);
@@ -99,7 +104,9 @@ uiTest('#4687 a single device project on the Zybo Z7: Compile PS Program from it
   assert.equal(browserRun[0], 'zybo_z7: its PS program (1 C and assembly file(s) of zybo_z7/ps/) for the Cortex-A9, by clang and lld (LLVM 22.1.0, in WebAssembly) in this browser, with Silinx\'s startup code and Silinx\'s linker script (the on-chip memory), in build/nodes/zybo_z7/ps/.');
   assert.equal(browserRun[1], 'WARNING: zybo_z7/ps/main.c:1:2: check the clock [-W#warnings]');
   assert.match(browserRun[2], /^zybo_z7: its PS program build\/nodes\/zybo_z7\/ps\/out\/zybo_z7\.elf, \d+ bytes loaded in the on-chip memory \(\d+ of its 192 KB used, its \.bss and stack included\), its entry 0x00000000\.$/);
-  assert.deepEqual(await page.eval(() => Object.keys(window.__psBuild.files)), ['build/nodes/zybo_z7/ps/out/zybo_z7.elf']);
+  // (its ELF and the record of what it was compiled from, #4690: the same as the server's)
+  assert.deepEqual(await page.eval(() => Object.keys(window.__psBuild.files)), ['build/nodes/zybo_z7/ps/out/zybo_z7.elf', 'build/nodes/zybo_z7/ps/built-from.json']);
+  assert.deepEqual(JSON.parse(await page.eval(() => window.__psBuild.files['build/nodes/zybo_z7/ps/built-from.json'])), RECORD({ 'zybo_z7/ps/main.c': MAIN }));
   await page.treeRow('#procs', 'Run PS Program', { exact: true, dbl: true });
   await page.waitConsole(/^ERROR: Run PS Program: a Zynq's PS program is loaded and started by the local server's OpenOCD for now \(the browser edition compiles it, it does not load it\): run Silinx's server$/m);
   await page.eval(async () => { const { api } = await import('/js/api.js'); delete globalThis.SILINX_ASSETS; [api.psProgram, api.job] = window.__serverPs; });

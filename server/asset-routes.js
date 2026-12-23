@@ -44,7 +44,7 @@ export function mountAssets(app, root) {
   app.use('/packages/silinx-cortexm/src', (req, res, next) => (/^(?!.*\.\.)\/[\w./-]+\.js$/.test(decodedPath(req)) ? next() : res.status(404).end()), asset(path.join(root, 'packages/silinx-cortexm/src')));
   // the RISC-V emulator's package (silinx-riscv, #9232): its code, which a System's ESP32-C3 node imports; its .js files only
   app.use('/packages/silinx-riscv/src', (req, res, next) => (/^(?!.*\.\.)\/[\w./-]+\.js$/.test(decodedPath(req)) ? next() : res.status(404).end()), asset(path.join(root, 'packages/silinx-riscv/src')));
-  // the Cortex-A9 emulator's package (silinx-cortexa, #4690): its code, which core/zynq-ps-arm.js imports; its .js files only
+  // the Cortex-A9 emulator's package (silinx-cortexa, #4690): its code, which a System's Zynq PS imports; its .js files only
   app.use('/packages/silinx-cortexa/src', (req, res, next) => (/^(?!.*\.\.)\/[\w./-]+\.js$/.test(decodedPath(req)) ? next() : res.status(404).end()), asset(path.join(root, 'packages/silinx-cortexa/src')));
   // Arduino's avr-gcc's driver (@silinx/avr-gcc, #5934): its .js files only, the browser edition's sketch build (its tools,
   // the package's dist/, downloaded by the page from npm's registry: web/js/avr-gcc-browser.js)

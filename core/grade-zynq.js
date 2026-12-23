@@ -76,8 +76,9 @@ export async function prepareFunction(node, text, yosys) {
   } catch (e) { return { error: `${node.id}: its PL function ${made.name} does not compile: ${e.message}` }; }
 }
 
-/** The device `n` without its processors' fields: the exercise's, in whose place the submission's are. */
-export const withoutPs = ({ ps, psMap, psFn, psEmio, psClocks, ...n }) => n;   // eslint-disable-line no-unused-vars
+/** The device `n` without its processors' fields: the exercise's, in whose place the submission's are (but psEngine: the C
+ *  interpreter runs every graded program, #4690, its compiled one needing Compile PS Program's ELF). */
+export const withoutPs = ({ ps, psEngine, psMap, psFn, psEmio, psClocks, ...n }) => n;   // eslint-disable-line no-unused-vars
 
 /** A PS's program that does nothing, for a starter project. */
 export const emptyPsProgram = (path, own) => `/* ${path.split('/').pop()}: ${own} */\n#include <stdint.h>\n\nint main(void) {\n    for (;;) {\n    }\n}\n`;

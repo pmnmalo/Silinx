@@ -18,6 +18,7 @@
 // its inputs read at the program's read, as this node sees them, a floating one 0.
 // A function of its program in the PL (`pl.fn`, #9246) is in this node too, core/bench-ps-pl.js's PlFunction: its registers in
 // their own window (alone, every other address has no register), its hardware run in the compiled engine to each access's time.
+// These pins and registers are PsNode's, whatever runs the program: the compiled one's engine is core/bench-sim-zynq-arm.js's.
 // Its engine is made before the run (prepareZynqPs; a SharedArrayBuffer: in Node, or a page cross-origin isolated).
 //
 //   await prepareZynqPs(['zybo_ps']);
@@ -72,7 +73,7 @@ const PS_FIDELITY = [
 
 /** A PS's pins and registers, whatever runs its program: engineTo(t), a subclass's, runs it to t (ps), gives what it did to
  *  took(), and returns why it could not (an Error), or null. */
-class PsNode {
+export class PsNode {
   /** id: the node's (`<fpga id>_ps`); ps: the board's PS (nodePs); fidelity: its engine's notes;
    *  pl: its PS–PL registers, { regs: the map's registers, fclkHz } (core/bench-ps-pl.js), or null, `fn` its
    *  program's function in the PL's { name, base, regs, node: its hardware's CompiledNode }; emio: its GPIO's lines
