@@ -103,7 +103,7 @@ test('the routes: listed, one by hand (the page\'s reasons only), read, restored
     assert.equal(s.status, 200);
     assert.deepEqual([s.body.saved, s.body.version.id, s.body.version.reason, s.body.version.author], [true, '1', 'manual', 'Ana']);
     const bad = await app.call('POST', '/projects/rt/versions', { reason: 'restore' });
-    assert.deepEqual([bad.status, bad.body.error], [400, 'reason: manual, or before-remove, before-delete, before-convert, before-import, before-merge, before-git, before-mode, before-change, before-regenerate, before-rename, before-bench']);
+    assert.deepEqual([bad.status, bad.body.error], [400, 'reason: manual, or before-remove, before-delete, before-convert, before-import, before-merge, before-git, before-mode, before-change, before-function, before-regenerate, before-rename, before-bench']);
     assert.equal((await app.call('POST', '/projects/rt/versions', { label: 3 })).status, 400);
     await P.writeFile('rt', T, '-- b\n');
     assert.equal((await app.call('POST', '/projects/rt/versions', { reason: 'before-remove' })).body.version.reason, 'before-remove');
@@ -205,7 +205,8 @@ test('#7690 the routes: every reason the page keeps a version for (web/js/versio
   try {
     await P.createProject({ name: 'rr', template: 'traffic-fpga' });
     const { riskyReason } = await import('../web/js/versions-risky.js');
-    const labels = ['Remove from Project', 'Delete File', 'Convert', 'Add Source', 'Merge Contribution', 'Pull', 'Place Device', 'Change Device', 'Rename Signal in HDL'];
+    const labels = ['Remove from Project', 'Delete File', 'Convert', 'Add Source', 'Merge Contribution', 'Pull', 'Place Device', 'Change Device', 'Move Function', 'Rename Signal in HDL'];
+    assert.equal(riskyReason('Move Function to the PL'), null);   // (the menu's item: its command keeps one, #9246)
     for (const l of labels) {
       await P.writeFile('rr', T, `-- ${l}\n`);
       const r = await app.call('POST', '/projects/rr/versions', { reason: riskyReason(l) });
