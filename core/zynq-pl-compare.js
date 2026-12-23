@@ -2,7 +2,7 @@
 // A function of a Zynq device's PS program compared in the PS and in the PL (#9246, step 4; the maintainer's decision: the two
 // versions' figures side by side, each said for what it is, and no speed-up ratio: they are not of one unit). Wherever the
 // function is now, both versions are made of its one C (core/zynq-pl-move.js bothSides), nothing written:
-//   - in the PS: the program run alone by the simulated PS (core/zynq-ps-sim.js) with the function in it, each call's
+//   - in the PS: the program run alone by the simulated PS (core/zynq-pl-calls.js) with the function in it, each call's
 //     arguments, result and steps taken: steps of Silinx's C interpreter, not a Cortex-A9's cycles;
 //   - in the PL: the same calls, one after another, on the function's hardware (core/zynq-pl-fn.js, the run's and the
 //     build's), its FCLK0 cycles from ap_start to ap_done, as the co-simulation counts
@@ -13,15 +13,12 @@
 //   const r = await compareFunction(P, 'proj', { fn: 'gcd', yosys });
 //   r -> { device, function, program, source, calls, ps: { steps }, pl: { cycles, clockHz, latency, states, registerBits,
 //          multipliers }, differences, lines, warnings }; an Error says why there is none
-import { CompiledNode, compiledNodeModel } from './bench-sim-compiled.js';
-import { Stop } from './c-interp.js';
+import { LIMITS, runCalls } from './zynq-pl-calls.js';
 import { bothSides, zynqContext } from './zynq-pl-move.js';
 import { plFunction, runNetlist } from './zynq-pl-fn.js';
-import { runPs } from './zynq-ps-sim.js';
 import { nodePs } from './zynq-ps-clocks.js';
 
-/** The program's time run, its calls taken and a call's cycles waited for, at most. */
-export const LIMITS = Object.freeze({ ns: 20e6, calls: 1000, cycles: 1_000_000 });
+export { LIMITS };
 const DIFFERENCES = 5;   // (said one by one)
 
 const n = (v) => Number(v).toLocaleString('en');
@@ -29,51 +26,23 @@ const span = (l) => ({ min: Math.min(...l), max: Math.max(...l), total: l.reduce
 const range = (s) => (s.min === s.max ? n(s.min) : `${n(s.min)} to ${n(s.max)}`);
 const s = (k) => (k === 1 ? '' : 's');
 
-// the function's hardware called with `args`: { ret (null: void), cycles } or null, not finished
-function hardware(fn, model) {
-  const period = Math.round(1e12 / fn.fclkHz), node = new CompiledNode({ ...model, period });
-  const ins = fn.regs.filter((r) => !r.ret), ret = fn.regs.find((r) => r.ret);
-  const to = (cycle) => node.advanceTo(cycle * period);
-  let at = 8;   // (its reset over)
-  to(at);
-  return (args) => {
-    ins.forEach((r, k) => { const v = BigInt.asUintN(r.w, args[k]); for (let i = 0; i < r.w; i++) node.setPin(r.w === 1 ? `r${r.off}` : `r${r.off}[${i}]`, Number((v >> BigInt(i)) & 1n)); });
-    node.setPin('start', 1);
-    let seen = to(++at);
-    node.setPin('start', 0);
-    const from = at;
-    for (let wait = 16; at - from < LIMITS.cycles; wait = Math.min(2 * wait, 4096)) {
-      seen = [...seen, ...to(at += wait)];
-      const done = seen.find((c) => c.pin === 'fin');
-      if (!done) continue;
-      let v = null;
-      if (ret) { v = 0n; for (let i = 0; i < ret.w; i++) if (node.value(ret.w === 1 ? 'ret' : `ret[${i}]`)) v |= 1n << BigInt(i); }
-      // (from the edge that takes ap_start, the one after it rises, to ap_done's rise, the one before `fin` keeps it)
-      return { ret: v, cycles: Math.max(0, Math.round((done.t - seen.find((c) => c.pin === 'st').t) / period) - 2) };
-    }
-    return null;
-  };
-}
-
 /** The function `fn` of the project's Zynq device `device` compared in the PS and in the PL (`file`: the program's C file it
- *  is in, else found; `ns`: the program's time run; `yosys`: Yosys's run). */
-export async function compareFunction(P, name, { fn, device = null, file = null, ns = LIMITS.ns, yosys }) {
+ *  is in, else found; `ns`: the program's time run; `yosys`: Yosys's run;
+ *  `engine`: core/zynq-pl-calls.js's runCalls, a page's in the bench's worker). */
+export async function compareFunction(P, name, { fn, device = null, file = null, ns = LIMITS.ns, yosys, engine = runCalls }) {
   const ctx = await zynqContext(P, name, { device, file, fn }), id = ctx.node.id;
   const both = await bothSides(ctx, fn, file), hw = plFunction(both.node, both.hls);
   if (hw.error) throw new Error(hw.error);
-  const calls = [];
-  let began = 0;
-  const run = runPs(both.program, { ps: nodePs(both.node), file: both.path, untilNs: ns,
-    onCall: { name: fn, began: () => { began++; }, done: (c) => { calls.push(c); if (calls.length >= LIMITS.calls) throw new Stop('its calls taken'); } } });
-  const ms = `${n(ns / 1e6)} ms`, stopped = run.error ? `${run.error.line ? `line ${run.error.line}: ` : ''}${run.error.message}` : null;
+  const net = await runNetlist(hw, yosys);
+  const { calls, began, error, answers } = await engine({ source: both.program, file: both.path, ps: nodePs(both.node), ns, fn: { name: fn, regs: hw.regs, fclkHz: hw.fclkHz }, net });
+  const ms = `${n(ns / 1e6)} ms`, stopped = error;
   if (!calls.length) {
     throw new Error(stopped ? `${both.path}: the program stopped before a call of ${fn} returned: ${stopped}`
       : began ? `${both.path}: ${fn}'s first call had not returned after ${ms} of the program` : `${both.path}: the program did not call ${fn} in its first ${ms}: nothing to compare`);
   }
-  const net = await runNetlist(hw, yosys), call = hardware(hw, compiledNodeModel(net.json, { top: net.top, clock: 'clk', pins: ['st', 'fin'] }));
   const cycles = [], differences = [], w = hw.regs.find((r) => r.ret)?.w, warnings = [];
   for (const [k, c] of calls.entries()) {
-    const r = call(c.args), said = `call ${k + 1}, ${fn}(${c.args.join(', ')})`;
+    const r = answers[k], said = `call ${k + 1}, ${fn}(${c.args.join(', ')})`;
     if (!r) throw new Error(`${said}: in the PL it had not finished after ${n(LIMITS.cycles)} cycles`);
     cycles.push(r.cycles);
     // (the PL's bits read as the program reads them, signed or not, as the PS's result is)

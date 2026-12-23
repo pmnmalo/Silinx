@@ -49,8 +49,8 @@ export async function compareFunctionUi(path, { text, line, source = false }) {
   if (!fn || !await saveAll()) return;   // (said)
   const name = S.project.name;
   try {
-    const [{ compareFunction }, { emulatorYosys }] = await Promise.all([import('/core/zynq-pl-compare.js'), import('./emulator-yosys.js')]);
-    const r = await compareFunction(pageStore(), name, { fn, device: path.split('/')[0], file: source ? null : path, yosys: await emulatorYosys(api.standalone) });
+    const [{ compareFunction }, { emulatorYosys }, { callsInWorker }] = await Promise.all([import('/core/zynq-pl-compare.js'), import('./emulator-yosys.js'), import('./bench-remote.js')]);
+    const r = await compareFunction(pageStore(), name, { fn, device: path.split('/')[0], file: source ? null : path, yosys: await emulatorYosys(api.standalone), engine: callsInWorker });
     if (S.project?.name !== name) return;   // (another project opened meanwhile)
     showConsolePage('console');
     for (const l of r.lines) appLog(l, 'info');
