@@ -9,6 +9,9 @@ const kind = (k) => KINDS[k] ?? k.replace(/^a /, 'um ');
 
 export const ZYNQ_MOVE_PT = {
   'Move Function to the PL': 'Mover Função para a PL', 'Move Function Back to the PS': 'Mover Função de Volta para o PS', 'Move Function': 'Mover Função',
+  'Compare Function in the PS and the PL': 'Comparar Função no PS e na PL', 'Compare Function': 'Comparar Função',
+  'the same results in both': 'os mesmos resultados em ambos',
+  'the program run alone: what it reads of the PL\'s other registers and lines is not the bench\'s': 'o programa executado sozinho: o que lê dos outros registos e linhas da PL não é o da bancada',
   "the project has no device with a processing system (a Zynq board's: the Zybo Z7, the Arty Z7)": 'o projeto não tem nenhum dispositivo com sistema de processamento (de uma placa Zynq: a Zybo Z7, a Arty Z7)',
 };
 export const ZYNQ_MOVE_PT_PATTERNS = [
@@ -27,7 +30,23 @@ export const ZYNQ_MOVE_PT_PATTERNS = [
     '$1: a função $2 do seu programa está na PL ($3): uma função por dispositivo, por agora; mova-a primeiro de volta'],
   [/^(\S+) is in the project already: the function's HLS source would be written there$/, '$1 já está no projeto: a fonte HLS da função seria escrita aí'],
   [/^([A-Za-z]\w*): no HLS source (\S+) in the project: (\w+)'s C is there, not in (\S+)$/, '$1: não há nenhuma fonte HLS $2 no projeto: o C de $3 está nela, não em $4'],
-  [/^(\S+):(\d+): no function on this line: choose it on the function to move$/, '$1:$2: nenhuma função nesta linha: escolha-o na função a mover'],
+  [/^(\S+):(\d+): no function on this line: choose it on the function$/, '$1:$2: nenhuma função nesta linha: escolha-o na função'],
+  // (its two versions compared: core/zynq-pl-compare.js)
+  [/^([A-Za-z]\w*): (\w+) in the PS and in the PL, the same (\S+) (calls?) of (\S+)( \(its first ones\))?$/,
+    (m, id, f, k, c, p, first) => `${id}: ${f} no PS e na PL, ${c === 'call' ? `a mesma ${k} chamada` : `as mesmas ${k} chamadas`} de ${p}${first ? ' (as primeiras)' : ''}`],
+  [/^in the PS: (\S+)(?: to (\S+))? steps? a call, (\S+) in all \(steps of Silinx's C interpreter, not Cortex-A9 cycles\)$/,
+    (m, a, b, all) => `no PS: ${b ? `${a} a ${b}` : a} passos por chamada, ${all} no total (passos do interpretador de C do Silinx, não ciclos do Cortex-A9)`],
+  [/^in the PL: (\S+)(?: to (\S+))? cycles? a call, (\S+) in all \(of FCLK0, (\S+) MHz, from ap_start to ap_done, without the driver's register accesses\)$/,
+    (m, a, b, all, f) => `na PL: ${b ? `${a} a ${b}` : a} ciclos por chamada, ${all} no total (do FCLK0, ${f} MHz, de ap_start a ap_done, sem os acessos do driver aos registos)`],
+  [/^its hardware, as Silinx HLS reports it: latency (at least )?(\S+)(?: to (\S+))? cycles?, (\S+) states?, (\S+) register bits?, (\S+) multiplier blocks? \(its LUTs: once implemented, the Device Utilization Summary\)$/,
+    (m, least, a, b, st, bits, mul) => `o seu hardware, como o Silinx HLS o relata: latência de ${least ? 'pelo menos ' : ''}${b ? `${a} a ${b}` : a} ciclos, ${st} estados, ${bits} bits de registo, ${mul} blocos multiplicadores (as suas LUTs: depois de implementado, o Resumo da Utilização do Dispositivo)`],
+  [/^call (\d+), (\w+\(.*\)): (-?\d+) in the PS, (-?\d+) in the PL$/, 'chamada $1, $2: $3 no PS, $4 na PL'],
+  [/^(\w+): (\d+) more calls with another result in the PL$/, '$1: mais $2 chamadas com outro resultado na PL'],
+  [/^(\S+): the program stopped after these calls: ([\s\S]+)$/, (m, p, e) => `${p}: o programa parou depois destas chamadas: ${t(e)}`],
+  [/^(\S+): the program stopped before a call of (\w+) returned: ([\s\S]+)$/, (m, p, f, e) => `${p}: o programa parou antes de uma chamada de ${f} terminar: ${t(e)}`],
+  [/^(\S+): (\w+)'s first call had not returned after (\S+) ms of the program$/, '$1: a primeira chamada de $2 não tinha terminado ao fim de $3 ms do programa'],
+  [/^(\S+): the program did not call (\w+) in its first (\S+) ms: nothing to compare$/, '$1: o programa não chamou $2 nos seus primeiros $3 ms: nada a comparar'],
+  [/^call (\d+), (\w+\(.*\)): in the PL it had not finished after (\S+) cycles$/, 'chamada $1, $2: na PL não tinha terminado ao fim de $3 ciclos'],
   // (the program's file and line, then why the function stays: core/zynq-partition.js)
   [/^(\S+\/ps\/\S+\.c):(\d+): ([\s\S]+)$/i, (m, f, n, e) => `${f}:${n}: ${t(e)}`],
   [/^main is the program itself: it stays in the PS$/, 'main é o próprio programa: fica no PS'],
