@@ -174,7 +174,7 @@ function bramCfg(inst, add) {
   const width = P => parseInt(bitsOf(p[`PORT${P}_WIDTH`]), 2);
   const prm = (name, P) => (single ? p[name] : p[`${name}_${P}`]);
   for (const P of ports) {
-    for (const pin of ['CLK', 'EN', 'SSR', 'WE']) add(`${pin}${P}INV`, '', `${pin}${P}`);
+    for (const pin of ['CLK', 'EN', 'SSR', 'WE']) add(`${pin}${P}INV`, '', `${pin}${P}${pin === 'CLK' && paramBits(p[`IS_CLK${single ? '' : P}_INVERTED`] ?? 0)?.[0] ? '_B' : ''}`);   // (#9904: a port on the falling edge)
     add(`PORT${P}_ATTR`, '', BRAM_WIDTH[width(P)].attr);
     add(`WRITEMODE${P}`, '', String(strParam(c, single ? 'WRITE_MODE' : `WRITE_MODE_${P}`) || 'WRITE_FIRST').trim());
   }

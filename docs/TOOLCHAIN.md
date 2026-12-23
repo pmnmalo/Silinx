@@ -609,7 +609,8 @@ other: the timing step names each such pair (`Not timed: …`, information, no w
 on the paths timed, never "All constraints were met.". A constant is no clock (the clock of a block RAM's unused port, tied to
 0), and a clock only Yosys names (`$abc$…`) is said by its port (`clockNamer`). A design with the logic analyzer has one such pair
 of its own, its clock and JTAG's `tck`. On the Spartan-3E a flip-flop's, a LUT RAM's and a shift register's
-clock on the falling edge is the slice's own inversion (`lowerControlInverters`), no LUT.
+clock on the falling edge is the slice's own inversion (`lowerControlInverters`), a block RAM's the block's (`CLKAINV`,
+`CLKBINV`, #9904), no LUT; each port of a block RAM is timed by its own clock and its own edge.
 
 And around the flow, one issue each: the boards and examples (#2297), the primitives' simulation models
 (#2299), the reports (#2300). In the interface: the device profile (#2310), the tool descriptor (#2311), personalities (#2312).

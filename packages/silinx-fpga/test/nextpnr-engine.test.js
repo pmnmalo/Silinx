@@ -449,16 +449,16 @@ test('#2797 lowerControlInverters: an inverter on a flip-flop\'s reset, enable o
   // i1 also read by the LUT: kept for it, the LUT's input unchanged
   assert.deepEqual(m.cells.g.connections.I0, [11]);
   assert.deepEqual([m.cells.f2.connections.R, m.cells.f3.connections.R, m.cells.f2.parameters, m.cells.f3.parameters], [[17], [16], undefined, undefined]);
-  // (#9892) a LUT RAM's and a shift register's clock, but not another pin of theirs, nor a block RAM's clock (nextpnr has no setting for it)
+  // (#9892, #9904) a LUT RAM's, a shift register's and a block RAM's clock (each port's its own), but not another pin of theirs
   const mem = (type, clk, more = {}) => ({ type, connections: { [clk]: [10], D: [20], O: [40], ...more }, port_directions: io([clk, 'D', ...Object.keys(more)], ['O']) });
-  for (const [type, clk] of [['RAM16X1S', 'WCLK'], ['RAM16X1D', 'WCLK'], ['RAM32X1S', 'WCLK'], ['SRL16E', 'CLK'], ['SRLC16E', 'CLK']]) {
+  for (const [type, clk] of [['RAM16X1S', 'WCLK'], ['RAM16X1D', 'WCLK'], ['RAM32X1S', 'WCLK'], ['SRL16E', 'CLK'], ['SRLC16E', 'CLK'], ['RAMB16_S18', 'CLK'], ['RAMB16_S1_S36', 'CLKA'], ['RAMB16_S1_S36', 'CLKB']]) {
     const x = { ports: {}, cells: { i0: inv(2, 10), r: mem(type, clk) } };
     lowerControlInverters(x);
     assert.deepEqual([Object.keys(x.cells), x.cells.r.connections[clk], x.cells.r.parameters], [['r'], [2], { [`IS_${clk}_INVERTED`]: '1' }], type);
   }
-  const we = { ports: {}, cells: { i0: inv(2, 10), i1: inv(3, 11), r: mem('RAM16X1S', 'WCLK', { WE: [11] }), b: mem('RAMB16_S18', 'CLK') } };
+  const we = { ports: {}, cells: { i0: inv(2, 10), i1: inv(3, 11), r: mem('RAM16X1S', 'WCLK', { WE: [11] }), b: mem('RAMB16_S18', 'CLK', { EN: [11] }) } };
   lowerControlInverters(we);
-  assert.deepEqual([Object.keys(we.cells), we.cells.r.connections.WCLK, we.cells.r.connections.WE, we.cells.b.connections.CLK], [['i0', 'i1', 'r', 'b'], [2], [11], [10]]);
+  assert.deepEqual([Object.keys(we.cells), we.cells.r.connections.WCLK, we.cells.r.connections.WE, we.cells.b.connections.CLK, we.cells.b.connections.EN], [['i1', 'r', 'b'], [2], [11], [2], [11]]);
   // in nextpnrNetlist
   const json = { modules: { top: { attributes: { top: 1 }, ports: {}, cells: { i0: inv(2, 10), f0: mod().cells.f0 }, netnames: {} } } };
   assert.equal(cellsOf(nextpnrNetlist(JSON.stringify(json), 'top', '').json).f0.parameters.IS_R_INVERTED, '1');
