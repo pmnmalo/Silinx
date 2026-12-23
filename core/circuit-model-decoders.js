@@ -7,7 +7,7 @@
 // lights a, 9 lights d), as their datasheets draw them. The 74246–74248's BI̅/RBO̅ (a wired AND on the chip) is their
 // RBO̅ output, an open collector low while a zero is blanked: driven low, it does not blank them.
 // Isomorphic module.
-import { ic, BAR } from './circuit-model-ics.js';
+import { ic, BAR, M20 } from './circuit-model-ics.js';
 import { dip } from './circuit-ics.js';
 import { SEGMENTS } from './circuit-msi.js';
 
@@ -132,7 +132,29 @@ const c74148 = ic('74148', '8-line to 3-line priority encoder', 15, PINS_148, EN
 // 74348: the 74148's, its A0̅–A2̅ three-state: off while GS̅ is high (EI̅ high, or no input low)
 const c74348 = ic('74348', '8-line to 3-line priority encoder, 3-state outputs', 15, PINS_148, ENC8, 'ttl', { enable: [['gs_n', '0']], outs: ['a0_n', 'a1_n', 'a2_n'] });
 
+// ------------------------------------------------------------------ the keypad encoder: MM74C923 (#9237, National TL/F/6037)
+// Its columns X1–X4 (open drain) go low one at a time, a step each rising edge of OSC; a row Y1–Y5 (pulled up inside)
+// low, a key's of that column, holds the scan and locks the other rows out (two rows at once: the first). Low for four
+// periods of OSC (KEY_WAIT: the chip's own time is its KBM capacitor's, which no level says), the key's code,
+// 4 × row + column, goes to the outputs, kept until the next key's, and DA goes high; the key released for four periods,
+// DA goes low and the scan goes on. Its scan starts at X1, no key read: the chip has no reset.
+const KEY_WAIT = 4;
+const Y = [1, 2, 3, 4, 5].map((k) => `y${k}`);
+const c74923raw = ic('74923', '20-key encoder, 3-state outputs', 60, M20([...Y.map((y, k) => [k + 1, y.toUpperCase(), 'in', y]), [6, 'OSC', 'in', 'osc'], [7, 'KBM', 'nc'], [8, 'X4', 'oc', 'x4'], [9, 'X3', 'oc', 'x3'],
+  [10, 'GND', 'gnd'], [11, 'X2', 'oc', 'x2'], [12, 'X1', 'oc', 'x1'], [13, 'DA', 'out', 'da'], [14, `OE${BAR}`, 'in', 'oe_n'], [15, 'E', 'out', 'e'], [16, 'D', 'out', 'd'], [17, 'C', 'out', 'c'], [18, 'B', 'out', 'b'],
+  [19, 'A', 'out', 'a'], [20, 'VCC', 'vcc']]), {
+  decl: ['signal col, cnt : unsigned(1 downto 0) := "00";', 'signal row : unsigned(2 downto 0) := "000";', "signal busy, got : std_logic := '0';", 'signal low : std_logic;', "signal code : std_logic_vector(4 downto 0) := (others => 'X');"],
+  body: [...[0, 1, 2, 3].map((k) => `x${k + 1} <= '0' when col = ${k} else '1';`), '-- the row held is low', `low <= ${Y.slice(0, 4).map((y, k) => `not ${y} when row = ${k} else `).join('')}not y5;`,
+    '-- silinx: ignore data-as-clock', 'process (osc)', 'begin', '  if rising_edge(osc) then', "    if busy = '0' then",
+    ...Y.flatMap((y, k) => [`      ${k ? 'elsif' : 'if'} ${y} = '0' then`, `        row <= to_unsigned(${k}, 3);`, "        busy <= '1';"]), '      else', '        col <= col + 1;', '      end if;', '      cnt <= "00";',
+    "    elsif (low xor got) /= '1' then", '      cnt <= "00";', "      if got = '0' then", '        -- let go too soon: a bounce', "        busy <= '0';", '      end if;',
+    `    elsif cnt = ${KEY_WAIT - 1} then`, '      cnt <= "00";', "      if got = '0' then", "        got <= '1';", '        code <= std_logic_vector(row) & std_logic_vector(col);', '      else', "        got <= '0';", "        busy <= '0';", '      end if;',
+    '    else', '      cnt <= cnt + 1;', '    end if;', '  end if;', 'end process;', 'da <= got;', ...['a', 'b', 'c', 'd', 'e'].map((q, k) => `${q} <= code(${k});`)],
+}, 'cmos', { enable: [['oe_n', '0']], outs: ['a', 'b', 'c', 'd', 'e'] }, 'MM74C923');
+const c74923 = { ...c74923raw, pins: c74923raw.pins.map((p) => (Y.includes(p.port) ? { ...p, pullup: true } : p.name === 'KBM' ? { ...p, unread: true } : p)),
+  note: 'Its clock goes on OSC (pin 6), 10 kHz at most: a capacitor on it does not oscillate. A key counts once down, or up, for four periods of OSC; the chip\'s own time is its KBM capacitor\'s (pin 7), which is not read.' };
+
 /** The decoders, display drivers and encoders written once in VHDL (#4397, group F), as the library lists them (the Parts panel's MSI ICs). */
 export const DECODER_ICS = [c7442, c74145, c4028, c74137, c74237, c74238, c74154, c74155, c74156, c7446, c7449, c74246, c74247, c74248, c74249, c4056, c4543, c74147, c74148,
-  c74348]
+  c74348, c74923]
   .map((d) => ({ ...d, msi: true }));

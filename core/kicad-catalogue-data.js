@@ -180,7 +180,7 @@ export const CATALOGUE = [
   {"id":"kicad-74xx/74LS95","library":"kicad-74xx","symbol":"74LS95","value":"74LS95","as":"7495","package":"DIP-14","pins":14},
   {"id":"kicad-74xx/74LV14","library":"kicad-74xx","symbol":"74LV14","value":"74LV14","as":"7414","package":"DIP-14","pins":14},
   {"id":"kicad-74xx/74LV8154","library":"kicad-74xx","symbol":"74LV8154","value":"74LV8154","as":"748154","package":"DIP-20","pins":20},
-  {"id":"kicad-74xx/MM74C923","library":"kicad-74xx","symbol":"MM74C923","value":"MM74C923","as":null,"package":"DIP-20","pins":20},
+  {"id":"kicad-74xx/MM74C923","library":"kicad-74xx","symbol":"MM74C923","value":"MM74C923","as":"74923","package":"DIP-20","pins":20},
   {"id":"kicad-74xx/7400","library":"kicad-74xx","symbol":"7400","value":"7400","as":"7400","package":"DIP-14","pins":14,"needs":["74LS00"]},
   {"id":"kicad-74xx/7402","library":"kicad-74xx","symbol":"7402","value":"7402","as":"7402","package":"DIP-14","pins":14,"needs":["74LS02"]},
   {"id":"kicad-74xx/74AHC04","library":"kicad-74xx","symbol":"74AHC04","value":"74AHC04","as":"7404","package":"DIP-14","pins":14,"needs":["74LS04"]},

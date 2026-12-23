@@ -233,7 +233,7 @@ export function partInfo(type) {
     if (why) info.note = why;
   }
   // (a board's pins, #5215: a 3V3 its supply's; an FPGA board's its package pin)
-  const role = (p) => (p.supply && p.volts === 3.3 ? PIN_ROLES.vcc33 : PIN_ROLES[p.dir] ?? p.dir);
+  const role = (p) => (p.unread ? PIN_ROLES.none : p.supply && p.volts === 3.3 ? PIN_ROLES.vcc33 : PIN_ROLES[p.dir] ?? p.dir);
   info.pins = d.pins.map((p) => ({ n: p.kicadN ?? p.n, name: p.name, role: role(p), ...(p.loc ? { loc: p.loc } : {}), ...(p.port ? { port: p.port } : {}), ...(p.kicadType ? { kicadType: p.kicadType } : {}) }));
   return info;
 }

@@ -280,8 +280,9 @@ export function gateValue(fn, ins, terms = null) {
   }
 }
 
-/** How a family's input reads a net's level: a floating (Z) 74LS input reads high, a 4000's reads X. */
-export const readInput = (family, level) => (level === 'Z' ? (family === 'ttl' ? '1' : 'X') : level === '0' || level === '1' ? level : 'X');
+/** How a family's input reads a net's level: a floating (Z) 74LS input reads high, a 4000's reads X; one pulled up inside
+ *  the chip (`pullup`, the MM74C923's rows, #9237) high. */
+export const readInput = (family, level, pullup = false) => (level === 'Z' ? (pullup || family === 'ttl' ? '1' : 'X') : level === '0' || level === '1' ? level : 'X');
 
 /** The library as the MCP server's circuit_parts lists it: each part's type, title, pins and delay. */
 /**
