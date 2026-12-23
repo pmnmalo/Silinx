@@ -1,0 +1,145 @@
+// An ESP32's real firmware in QEMU on the bench (#9773), with the small program that stands for QEMU (test/fake-qemu.mjs; the
+// real one is not tried): its choice in the Simulation Properties and its refusals; its cables' refusals, its pins left out;
+// the MCP: set, refused until the project is trusted, simulated (its boot message, its answer to what is typed), its end, a
+// QEMU or an image missing, a call cancelled, no QEMU left alive; the exact lines and warnings, in Portuguese too.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import './ui/core-hooks.js';
+import { scratchEnv, writeConfig, POSIX_ONLY } from './server-helpers.js';
+import { simulateSettingsOf, withSimulateSettings } from '../core/bench-alone.js';
+import { withRealDevices, realPlan, qemuText } from '../core/bench-real.js';
+import { prepareSystem } from '../core/bench-run.js';
+
+Object.defineProperty(globalThis, 'localStorage', { value: { getItem: k => (k === 'silinx.lang' ? 'pt' : null), setItem() {}, removeItem() {} }, configurable: true, writable: true });
+const { t: pt, lateDictionaries } = await import('../web/js/i18n.js');
+await lateDictionaries;
+
+const uart = name => ({ name, kind: 'uart', baud: 9600, frame: '8N1' });
+const PC = { id: 'pc', kind: 'terminal', interfaces: [uart('uart')], x: 0, y: 0 };
+const ESP = { id: 'esp', kind: 'mcu', board: 'esp32-devkitc', interfaces: [uart('UART2')], x: 0, y: 0 };
+const bench = (over = {}) => ({ format: 'silinx-system', version: 2, name: 'loop', nodes: [PC, ESP], links: [{ id: 'serial', kind: 'uart', a: 'esp.UART2', b: 'pc.uart' }], ...over });
+const IMAGE = 'esp/flash.bin';
+
+test('#9773 the choice: kept in the Simulation Properties, left out when none; what cannot be refused', () => {
+  const sys = bench({ nodes: [PC, ESP, { ...ESP, id: 's3', board: 'esp32-s3-devkitc' }, { ...ESP, id: 'uno', board: 'arduino-uno' }] });
+  const pj = withSimulateSettings({}, sys, { qemu: { esp: IMAGE } });
+  assert.deepEqual(pj, { system: { simulate: { qemu: { esp: IMAGE } } } });
+  assert.deepEqual(simulateSettingsOf(pj, sys).qemu, { esp: IMAGE });
+  assert.deepEqual(simulateSettingsOf(pj, { ...sys, nodes: [PC] }).qemu, {}, 'a device deleted since');
+  assert.deepEqual(simulateSettingsOf({ system: { simulate: { qemu: { esp: 3, s3: 'x' } } } }, sys).qemu, {});
+  assert.deepEqual(withSimulateSettings(pj, sys, { qemu: {} }), {});
+  for (const [set, error] of [
+    [{ qemu: ['esp'] }, 'qemu: { device: its flash image }'],
+    [{ qemu: { s3: IMAGE } }, 'qemu: the ESP32s that run in QEMU: s3 is not one of esp'],
+    [{ qemu: { uno: IMAGE } }, 'qemu: the ESP32s that run in QEMU: uno is not one of esp'],
+    [{ qemu: { esp: ' ' } }, 'qemu: esp: its flash image\'s path'],
+    [{ qemu: { esp: IMAGE }, real: ['esp'] }, 'esp: a real board or in QEMU, not both'],
+  ]) assert.deepEqual(withSimulateSettings({}, sys, set), { error });
+  assert.deepEqual(withSimulateSettings(pj, sys, { real: ['esp'] }), { error: 'esp: a real board or in QEMU, not both' });
+});
+
+test('#9773 its plan: one UART cable; the refusals; none outside the local server; its line', async () => {
+  const plan = s => { const q = withRealDevices(s, [], { esp: IMAGE }); return realPlan(q, q.nodes.find(n => n.id === 'esp')); };
+  const p = plan(bench());
+  assert.deepEqual(p, { id: 'esp', link: 'serial', baud: 9600, frame: '8N1', qemu: IMAGE });
+  const none = 'esp: a QEMU needs one UART cable, its serial port\'s: it has none', led = 'esp: a QEMU is on the bench by a UART cable alone: its cable led cannot reach it';
+  assert.deepEqual(plan(bench({ links: [] })), { error: none });
+  assert.deepEqual(plan(bench({ links: [...bench().links, { id: 'led', kind: 'gpio', a: 'esp.GPIO2', b: 'x.led' }] })), { error: led });
+  assert.deepEqual(await prepareSystem(withRealDevices(bench(), [], { esp: IMAGE }), {}), { error: 'esp: QEMU runs on the local server only' });
+  const line = `${qemuText(p, '9.2.2')}.`;
+  assert.equal(line, 'esp runs esp/flash.bin in QEMU 9.2.2, its UART0 on the cable serial (9600 baud, 8N1): the bench runs in real time.');
+  assert.equal(pt(line), 'esp corre esp/flash.bin no QEMU 9.2.2, a sua UART0 no cabo serial (9600 baud, 8N1): a bancada corre em tempo real.');
+  assert.equal(pt('esp: a real board or in QEMU, not both'), 'esp: uma placa real ou no QEMU, não os dois');
+  assert.equal(pt(none), 'esp: um QEMU precisa de um cabo UART, o da sua porta série: tem nenhum');
+  assert.equal(pt(led), 'esp: um QEMU está na bancada só por um cabo UART: led não chega a ele');
+  assert.equal(pt('esp: a QEMU, only its serial port is on the bench: its GPIO2 in the circuit is left out'), 'esp: um QEMU, só a sua porta série está na bancada: GPIO2 no circuito fica de fora');
+  assert.equal(pt('uno: a real board, only its serial port is on the bench: its D13 in the circuit is left out'), 'uno: uma placa real, só a sua porta série está na bancada: D13 no circuito fica de fora');
+});
+
+let tmp, log;
+before(async () => { tmp = await scratchEnv('silinx-esp-qemu-'); log = path.join(tmp, 'qemu.log'); });
+after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+const FAKE = fileURLToPath(new URL('./fake-qemu.mjs', import.meta.url));
+async function fake(mode) {
+  const bin = path.join(tmp, `qemu-${mode}`), q = s => `'${s.replaceAll('\'', '\'\\\'\'')}'`;
+  fs.writeFileSync(bin, `#!/bin/sh\nexec ${[process.execPath, FAKE, mode, '9.2.2 (esp_develop_9.2.2_20261109)', log].map(q).join(' ')} "$@"\n`, { mode: 0o755 });
+  await writeConfig({ paths: { 'qemu-system-xtensa': bin } });
+}
+const up = pid => { try { process.kill(pid, 0); return true; } catch { return false; } };
+const started = () => (fs.existsSync(log) ? JSON.parse(fs.readFileSync(log, 'utf8')).pid : null);
+async function gone() {
+  const pid = started();
+  assert.ok(pid);
+  for (let i = 0; i < 200 && up(pid); i++) await new Promise(r => setTimeout(r, 25));
+  assert.equal(up(pid), false, 'its QEMU ended with the run');
+  fs.rmSync(log);
+}
+
+test('#9773 the MCP: an ESP32 set to QEMU, simulated, each end of its run; exact lines', { skip: POSIX_ONLY, timeout: 120000 }, async () => {
+  const { handle } = await import('../server/mcp.js');
+  const P = await import('../server/projects.js');
+  let id = 0;
+  const call = async (name, args, opts) => {
+    const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } }, undefined, opts))?.result;
+    return r && { isError: r.isError, text: r.content[0].text, data: r.structuredContent };
+  };
+  const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
+  const no = async (name, args, text) => { const r = await call(name, args); assert.deepEqual([r.isError, r.text], [true, text]); };
+  // (but what a busy computer adds: the bench slower than real time)
+  const problems = r => r.text.split('\n').filter(l => /^(WARNING|ERROR)/.test(l) && !/^WARNING: esp: the bench is slower than real time: [\d.]+ s behind/.test(l));
+  const LINK = 'WARNING: Simulate Node esp: link serial: fpga is not run, its end esp.UART2 is the terminal serial here (9600 baud, 8N1)';
+  await fake('ok');
+  await ok('new_project_from_example', { name: 'q', example: 'uart-fpga-esp32' });
+  const flash = path.join(P.projectDir('q'), IMAGE);
+  fs.writeFileSync(flash, '');
+  fs.truncateSync(flash, 4 << 20);
+  // the ESP32 alone, a terminal in place of the FPGA
+  const set = await ok('set_process_properties', { project: 'q', simulation: { qemu: { esp: IMAGE }, nodes: ['esp'], ms: 1000 } });
+  assert.match(set.text, /Simulate Bench runs esp for 1000 ms, in QEMU esp \(esp\/flash\.bin\)\.$/);
+  assert.deepEqual(set.data.simulation.qemu, { esp: IMAGE });
+  // made by an assistant, not trusted: no QEMU started
+  const kept = await call('simulate', { project: 'q' });
+  assert.equal(kept.isError, true);
+  assert.match(kept.text, /^simulate: project 'q' was made through the MCP server \(by an assistant\): a QEMU on the bench runs only once you trust it/);
+  assert.equal(started(), null);
+  await P.trustProject('q');
+  const one = await ok('simulate', { project: 'q', type: { serial: 'ab' } });
+  assert.match(one.text, /^Simulate Node esp: esp runs esp\/flash\.bin in QEMU 9\.2\.2, its UART0 on the cable serial \(9600 baud, 8N1\): the bench runs in real time\.$/m);
+  assert.match(one.text, /^terminal serial: "boot\\nAB"$/m);
+  assert.match(one.text, /^Simulate Node esp: the bench was at most \d+ ms behind real time/m);
+  assert.deepEqual(problems(one), [LINK]);
+  await gone();
+  // its port is no serial port of the computer's
+  await no('simulate', { project: 'q', ports: { esp: '/dev/x' } }, 'simulate: ports: \'esp\' is not a real device of the run (set_process_properties\' simulation: { real })');
+  assert.equal(started(), null);
+  // it ends on its own: an error, the run gone on with
+  await fake('off');
+  const off = await call('simulate', { project: 'q', type: { serial: 'x' } });
+  assert.deepEqual(problems(off), [LINK, 'ERROR: esp: no longer connected: the machine shut down']);
+  await gone();
+  // cancelled: over long before its 10 s, no QEMU left
+  await fake('ok');
+  const stop = new AbortController(), t0 = Date.now();
+  const poll = setInterval(() => { if (started()) { clearInterval(poll); setTimeout(() => stop.abort(), 300); } }, 25);
+  await call('simulate', { project: 'q', time_ns: 1e10 }, { signal: stop.signal });
+  assert.ok(Date.now() - t0 < 8000, `${Date.now() - t0} ms`);
+  await gone();
+  // no image, no QEMU: why
+  fs.rmSync(flash);
+  await no('simulate', { project: 'q' }, 'simulate: bench.circ.json: esp: flash image esp/flash.bin: no such file');
+  fs.writeFileSync(flash, 'x');
+  const small = await call('simulate', { project: 'q' });
+  assert.match(small.text, /esp: flash image esp\/flash\.bin: ESP32 \(Espressif's QEMU\) takes a flash image of 2, 4, 8 or 16 MB .*, not one of 1 bytes$/);
+  fs.truncateSync(flash, 4 << 20);
+  await writeConfig({ paths: { 'qemu-system-xtensa': '/no/such' } });
+  const missing = await call('simulate', { project: 'q' });
+  assert.equal(missing.isError, true);
+  assert.match(missing.text, /esp: .*qemu-system-xtensa/);
+  assert.equal(started(), null);
+  // simulated again
+  const back = await ok('set_process_properties', { project: 'q', simulation: { qemu: {} } });
+  assert.equal(back.data.simulation.qemu, undefined);
+});
