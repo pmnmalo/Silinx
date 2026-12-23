@@ -2,20 +2,22 @@
 // The function's memory ports (ap_memory's) are served over the bundle's bus in bursts, as Vitis HLS makes them, the bus's
 // reads and writes at the same time (#2613). A read port has a window of consecutive beats (a ring of
 // max_read_burst_length, 16 by default): a read in it is served at once, as a memory's; one that misses fetches a burst
-// from its element on, within its array and its 4 KB page; when the reads come within half a window of its end, the next
-// half is asked ahead, the beats behind given up. A write port has a ring of its own (max_write_burst_length beats): a
+// from its element on, within its array and its 4 KB page; when the reads come within half a window of the last beat asked,
+// the next half is asked ahead, the beats behind given up. A write port has a ring of its own (max_write_burst_length beats): a
 // write that follows is taken at once, half a ring written out as a burst while the next ones come, the rest when a write
 // does not follow, when a read needs it and when the function is done (ap_done waits for it).
 // What keeps the C's order: a read's burst is not asked while a write of its beats waits or is on its way (its response not
 // come); a write is not taken in a beat asked and not come yet, nor while a read misses; one taken updates the windows that
 // hold its beat. While an access is not served ap_ce is 0 and the module waits; the value read reaches _q0 as a memory's
-// would, the cycle after. A word's bytes on their lanes of the bus. Isomorphic ES module: no DOM and no Node APIs.
+// would, the cycle after. A word's bytes on their lanes of the bus. A bus with nothing to do at once: core/c-axi-master-one.js. Isomorphic ES module: no DOM and no Node APIs.
 //
 //   masterPorts(bundle, w) -> the ports, in Vitis HLS's names and widths
 //   masterBus(rtl, bundle, w, clients, ceNet, { done, rlen, wlen }) -> { ok: "no access waits", flushed: "no write
 //     waits to go out" }; each client { name, w, bytes, off, stride (a struct's member: its offset, the struct's size),
 //     n (its elements, or null), base (the node of its address), ce, we, addr, d, read, written }; done: the module's
 //     ap_done (its writes then written out, its read buffers emptied), or null (each write out at once)
+import { oneAtATime } from './c-axi-master-one.js';
+
 const P = (b, n, dir, w) => ({ name: `m_axi_${b}_${n}`, dir, w });
 const log2 = (n) => Math.log2(n);
 export const BURST = 16;   // (Vitis HLS's max_read_burst_length and max_write_burst_length)
@@ -41,7 +43,16 @@ const pow2 = (n) => { let k = 1; while (k < n) k *= 2; return k; };
 const OUT = 4;   // (the writes' bursts whose response has not come, at most)
 const LONG = 448;   // (the beats sent and counted, at most, before their responses are all waited for)
 
+/** Whether a bus's reads and writes have nothing to do at once: single elements, or arrays only read, or only written, that
+ *  one burst (half a write buffer) holds. */
+export const nothingAtOnce = (clients, w, { rlen = BURST, wlen = BURST } = {}) => {
+  const beats = (c) => (c.n ? Math.ceil((c.n * (c.stride ?? c.bytes) * 8) / w) + (c.n > 1 ? 1 : 0) : Infinity);   // (one more: an array that starts within a beat)
+  const within = (n) => clients.every((c) => beats(c) <= n);
+  return clients.every((c) => c.n === 1) || (!clients.some((c) => c.written) && within(rlen)) || (!clients.some((c) => c.read) && within(wlen / 2));
+};
+
 export function masterBus(r, b, w, clients, ceNet, { done = null, rlen = BURST, wlen = BURST } = {}) {
+  if (nothingAtOnce(clients, w, { rlen, wlen })) return oneAtATime(r, b, w, clients, ceNet, { done, rlen, wlen });
   const M = (n) => `m_axi_${b}_${n}`, reg = (n, wd) => r.reg(`m_${b}_${n}`, wd), g = r.g;
   const U = (x) => ({ w: x, s: false }), BY = w / 8, lg = log2(BY), AB = 64 - lg;
   const add = (a, x) => g.add('add', [a, x], U(g.get(a).w)), sub = (a, x) => g.add('sub', [a, x], U(g.get(a).w));
@@ -109,11 +120,13 @@ export function masterBus(r, b, w, clients, ceNet, { done = null, rlen = BURST, 
     x.idle = r.is(x.rl, 0);
     x.ask = r.and(x.miss, r.not(coming), x.idle);
     x.after = add(x.rb, r.ext(x.rn, AB));
+    x.beyond = add(x.after, r.ext(x.rl, AB));   // (the beat after those asked)
     x.end = c.n ? r.slice(add(c.base, r.const((c.off ?? 0) + (c.n - 1) * (c.stride ?? c.bytes) + c.bytes - 1, 64)), 63, lg) : null;
-    // (the reads within half a window of its end: the next beats asked ahead, those behind the read given up at most)
+    // (the reads within half a window of the last beat asked: the next ones asked ahead, those that come before them or not;
+    // only beats behind the read are given up for them)
     if (AHEAD && c.n) {
       x.want2 = reg(`ahead${x.k}`, 1);
-      x.near = r.and(x.hit, x.idle, r.not(lt(add(r.slice(r.ext(x.off, AB), CW - 1, 0), cn(AHEAD)), x.rn)), r.not(lt(x.end, x.after)));
+      x.near = r.and(x.hit, r.not(lt(add(r.slice(r.ext(x.off, AB), CW - 1, 0), cn(AHEAD)), add(x.rn, x.rl))), r.not(lt(x.end, x.beyond)));
     }
   }
   const missing = any(R_.map((x) => x.miss));
@@ -142,7 +155,7 @@ export function masterBus(r, b, w, clients, ceNet, { done = null, rlen = BURST, 
   const cv = rreg('cv', 1), cmiss = rreg('cmiss', 1), cwho = rreg('cwho', cw), caddr = rreg('araddr', AB);
   const arv = rreg('arv', 1), arlen = rreg('arlen', 8);   // (its address the chosen one's, kept until the bus takes it)
   const aheads = R_.filter((x) => x.want2);
-  const asks = any(R_.map((x) => x.ask)), ahead = r.and(any(aheads.map((x) => r.and(x.want2, x.idle))), r.not(missing), ...(done ? [r.not(done)] : []));
+  const asks = any(R_.map((x) => x.ask)), ahead = r.and(any(aheads.map((x) => x.want2)), r.not(missing), ...(done ? [r.not(done)] : []));
   const reach = add(caddr, r.const(RL, AB));
   const over = (x) => r.and(x.live, lt(caddr, x.tail), lt(x.ub, reach));
   const clash = any(W_.map((x) => r.or(over(x), r.and(x.want, r.not(lt(x.ba, caddr)), lt(x.ba, reach)))));
@@ -156,9 +169,8 @@ export function masterBus(r, b, w, clients, ceNet, { done = null, rlen = BURST, 
   const choose = r.and(r.not(cv), r.not(arv), r.or(asks, ahead));
   next(cv, r.mux(r.or(goR, drop), r.const(0, 1), r.mux(choose, r.const(1, 1), cv)));
   next(cmiss, r.mux(choose, asks, cmiss));
-  const aheadOf = (x) => r.and(x.want2, x.idle);
-  next(cwho, r.mux(choose, r.mux(asks, first(R_, (x) => r.const(x.k, cw), (x) => x.ask, r.const(0, cw)), first(aheads, (x) => r.const(x.k, cw), aheadOf, r.const(0, cw))), cwho));
-  next(caddr, r.mux(choose, r.mux(asks, first(R_, (x) => x.ba, (x) => x.ask, r.const(0, AB)), first(aheads, (x) => x.after, aheadOf, r.const(0, AB))), caddr));
+  next(cwho, r.mux(choose, r.mux(asks, first(R_, (x) => r.const(x.k, cw), (x) => x.ask, r.const(0, cw)), first(aheads, (x) => r.const(x.k, cw), (x) => x.want2, r.const(0, cw))), cwho));
+  next(caddr, r.mux(choose, r.mux(asks, first(R_, (x) => x.ba, (x) => x.ask, r.const(0, AB)), first(aheads, (x) => x.beyond, (x) => x.want2, r.const(0, AB))), caddr));
   const clen1 = r.slice(sub(clen, cn(1)), 7, 0);
   next(arv, r.mux(goR, r.const(1, 1), r.mux(ARREADY, r.const(0, 1), arv)));
   next(arlen, r.mux(goR, clen1, arlen));
