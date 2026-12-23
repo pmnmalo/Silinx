@@ -641,6 +641,11 @@ export async function writeFile(name, rel0, data, { ifMatch = null } = {}) {
       stored: () => (formatVersion(rel) !== null || rel === BENCH_PATH ? fs.readFile(full, 'utf8').catch(() => null) : null),
       keepVersion: async () => (await import('./versions.js')).versionBefore(await import('./projects.js'), name, 'before-migrate'),
       before: () => readProject(name).catch(() => null),
+      keep: async () => {
+        if (inBuild) return null;
+        const was = await fs.readFile(full).catch(e => { if (['ENOENT', 'ENOTDIR'].includes(e.code)) return null; throw e; });
+        return async () => { if (was) return writeAtomic(full, was, dir); noteRemoved(full); await fs.rm(full, { force: true }); };
+      },
       write: async () => {
         const out = sameEncoding(data, inBuild ? null : await fs.readFile(full).catch(() => null));   // (in the encoding the file has, #9321)
         try {
@@ -679,12 +684,13 @@ export async function renameFile(name, from, to, { checkName = true } = {}) {
       kind: () => fs.stat(src).then(st => (st.isDirectory() ? 'folder' : 'file'), () => null),
       inside: () => refuseHiddenInside(dir, from, src, 'renamed'),
       names: namesIn(dir),
-      move: async () => {
+      move: async a => {
+        const [was, now] = a === fromKey ? [src, dst] : [dst, src];   // (or back)
         try {
-          await fs.mkdir(path.dirname(dst), { recursive: true });
-          await noteMoving(src, dst);
-          await renameOver(src, dst);
-        } catch (e) { throw await fsHttpError(e, dir, dst); }
+          await fs.mkdir(path.dirname(now), { recursive: true });
+          await noteMoving(was, now);
+          await renameOver(was, now);
+        } catch (e) { throw await fsHttpError(e, dir, now); }
       },
       project: () => readProject(name),
       save: pj => writeProjectUnlocked(name, pj),
@@ -708,23 +714,36 @@ export async function deleteFile(name, rel, { trash = false, mustExist = false }
     await requireWritable(name, key);
     // (core/project-move.js, as the browser edition's)
     const there = () => fs.lstat(full).then(() => true, () => false);
+    let aside = null;   // (where it is in the trash, there for good or until its description is saved, #9761)
     return deleteIn({
       fail, there,
       inside: () => refuseHiddenInside(dir, rel, full, 'deleted'),
       text: () => fs.readFile(full, 'utf8').catch(() => null),
       remove: async () => {
-        const kept = trash && await there();
         noteRemoved(full);
-        try { return kept ? await toTrash(dir, full, key) : await fs.rm(full, { recursive: true, force: true }); } catch (e) { throw await fsHttpError(e, dir, full); }
+        try {
+          if (await there()) aside = await toTrash(dir, full, key);
+          else await fs.rm(full, { recursive: true, force: true });   // (nothing to do; inside a file: refused)
+        } catch (e) { throw await fsHttpError(e, dir, full); }
+        return trash ? aside : null;
       },
       project: () => readProject(name),
       save: (pj, differs) => (differs ? writeProjectUnlocked(name, pj) : null),
-      putBack: at => renameOver(path.join(workspaceDir(), at), full),
+      putBack: async () => {
+        if (!aside) return;
+        await fs.mkdir(path.dirname(full), { recursive: true });
+        await renameOver(path.join(workspaceDir(), aside), full);
+        await fs.rm(asideRoot(aside), { recursive: true, force: true }).catch(() => {});
+      },
+      // (one that stays there goes with the trash's old ones)
+      removed: () => (trash || !aside ? null : fs.rm(asideRoot(aside), { recursive: true, force: true }).catch(() => {})),
     }, name, key, { trash, mustExist });
   });
   changed(name);
   return { trashed };
 }
+// the folder of the .trash made for what was moved to `at` (toTrash's path)
+const asideRoot = at => path.join(workspaceDir(), ...at.split('/').slice(0, 2));
 // a project's file or folder into the workspace's .trash, at .trash/<project>-<time>/<its path> -> that path (the
 // workspace's, with '/'); dir: the project's folder (projectDir's)
 async function toTrash(dir, full, key) {

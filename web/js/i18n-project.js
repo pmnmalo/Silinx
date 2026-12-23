@@ -98,6 +98,9 @@ export const PROJECT_PT_PATTERNS = [
   // (a move or a rename that failed halfway, #9367: core/take-back.js)
   [/^Nothing was changed: what was done before the error was taken back\.$/, 'Nada foi alterado: o que tinha sido feito antes do erro foi anulado.'],
   [/^What was done before the error could not all be taken back: (.+)\.$/, 'Nem tudo o que tinha sido feito antes do erro pôde ser anulado: $1.'],
+  [/^'(.+)' could not be removed entirely \((.+)\), nor made whole again \((.+)\): its complete copy is in '(.+)'$/, "'$1' não pôde ser removido por inteiro ($2), nem reposto ($3): a sua cópia completa está em '$4'"],
+  [/^'(.+)' could not be deleted entirely \((.+)\), nor made whole again \((.+)\): its complete copy is in '(.+)'$/, "'$1' não pôde ser apagado por inteiro ($2), nem reposto ($3): a sua cópia completa está em '$4'"],
+  [/^'(.+)' was not copied whole$/, "'$1' não foi copiado por inteiro"],
   [/^(\w+) is a Library module already \((\S+)\)$/, '$1 já é um módulo da Biblioteca ($2)'],
   [/^(\S+) already exists: the Library has a file of that name$/, '$1 já existe: a Biblioteca tem um ficheiro com esse nome'],
   [/^(\w+) is no Library module: its file is (\S+)$/, '$1 não é um módulo da Biblioteca: o seu ficheiro é $2'],

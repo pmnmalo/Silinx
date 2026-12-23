@@ -12,17 +12,19 @@
 // and, for a rename (renameIn):
 //   kind(path)              'file', 'folder', or null: not there
 //   names(folder)           the names in a folder of the project ('' its root), or a promise of them
-//   move(from, to)          the file, or the folder and all in it, moved
+//   move(from, to)          the file, or the folder and all in it, moved, all of it or none; back too, its description not saved
 //   save(project)           its description saved; what it returns is the rename's answer
 // or, for a delete (deleteIn):
 //   there(path), text(path) whether there is a file or a folder; the file's text
-//   remove(path, { trash }) it and all in it removed: its path in the trash when it went there
+//   remove(path, { trash }) it and all in it removed, all of it or none: its path in the trash when it goes there
 //   save(project, changed)  its description saved (`changed`: whether it did)
-//   putBack(trashed)        (optional) what went to the trash back from it, its description not saved (#9369)
+//   putBack()               what was removed there again, as it was: its description was not saved (#9369)
+//   removed()               (optional) all done: what the place held aside to put back, let go
 import { normalizePath } from './import-gate.js';
 import { sameNameIn } from './fold-name.js';
 import { BENCH_PATH } from './bench-doc.js';
 import { deleteEntries, renameEntries } from './project-entries.js';
+import { takenBack } from './take-back.js';
 
 /** Why nothing is renamed to `to`, said as it was asked for (`asked`), or null: a name's rules, the import gate's (#2973). */
 export function newNameRefusal(to, asked = to) {
@@ -44,8 +46,12 @@ export async function renameIn(at, from, to, asked = { from, to }) {
   const cut = to.lastIndexOf('/'), folder = to.slice(0, Math.max(cut, 0));
   const taken = sameNameIn(to.slice(cut + 1), await at.names(folder));
   if (taken && (folder ? `${folder}/${taken}` : taken) !== from) at.fail(409, `'${asked.to}' already exists`);
-  await at.move(from, to);
-  return at.save(renameEntries(await at.project(), from, to));
+  // (its description not saved: moved back, #9761)
+  return takenBack(async undo => {
+    await at.move(from, to);
+    undo(`${to} → ${from}`, () => at.move(to, from));
+    return at.save(renameEntries(await at.project(), from, to));
+  });
 }
 
 /** The file or the folder `path` of the project `name` deleted, its entries with it (core/project-entries.js deleteEntries:
@@ -59,8 +65,13 @@ export async function deleteIn(at, name, path, { trash = false, mustExist = fals
     const refused = (await import('./device-settings.js')).benchDeleteRefusal(await at.text(path));
     if (refused) at.fail(409, refused);
   }
-  const trashed = await at.remove(path, { trash }) || null;
-  const pj = await at.project(), changed = deleteEntries(pj, path);
-  try { await at.save(pj, changed); } catch (e) { if (trashed) await at.putBack?.(trashed); throw e; }
-  return trashed;
+  // (its description not saved: put back, for good or to the trash, #9369, #9761)
+  return takenBack(async undo => {
+    const trashed = await at.remove(path, { trash }) || null;
+    undo(path, () => at.putBack());
+    const pj = await at.project(), changed = deleteEntries(pj, path);
+    await at.save(pj, changed);
+    await at.removed?.();
+    return trashed;
+  });
 }

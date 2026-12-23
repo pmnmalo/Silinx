@@ -28,7 +28,7 @@ function place(more = {}, files = FILES) {
     move: async (from, to) => { steps.push(`move ${from} ${to}`); },
     remove: async (p, { trash }) => { steps.push(`remove ${p}`); return trash ? `.trash/${p}` : undefined; },
     save: async (pj, changed) => { steps.push(changed === false ? 'save, as it was' : 'save'); at.saved = pj; return pj; },
-    putBack: async (p) => { steps.push(`back ${p}`); },
+    putBack: async () => { steps.push('back'); },
     ...more,
   };
   return at;
@@ -121,20 +121,23 @@ test('#9761 the bench whose part holds the project\'s device is not deleted (#79
   assert.equal(empty.steps[0], `remove ${BENCH_PATH}`);
 });
 
-test('#9761 half-way: a move or a removal that fails saves nothing; a save that fails puts back what went to the trash, no more', async () => {
-  const stuck = { message: 'no space left' };
+test('#9761 half-way: a move or a removal that fails saves nothing; a save that fails has the file moved back, or put back, and says so', async () => {
+  const stuck = { message: 'no space left' }, undone = { message: 'no space left\nNothing was changed: what was done before the error was taken back.' };
   const move = place({ move: broken });
   await assert.rejects(renameIn(move, 'src', 'rtl'), stuck);
   assert.deepEqual(move.steps, []);
   const removal = place({ remove: broken });
   await assert.rejects(deleteIn(removal, 'p', 'src', { trash: true }), stuck);
   assert.deepEqual(removal.steps, []);
-  const trashed = place({ save: broken });
-  await assert.rejects(deleteIn(trashed, 'p', 'src', { trash: true }), stuck);
-  assert.deepEqual(trashed.steps, ['remove src', 'back .trash/src']);
-  // (deleted for good, or a place that puts nothing back: the save's own error said)
-  const gone = place({ save: broken });
-  await assert.rejects(deleteIn(gone, 'p', 'src'), stuck);
-  assert.deepEqual(gone.steps, ['remove src']);
-  await assert.rejects(deleteIn(place({ save: broken, putBack: undefined }), 'p', 'src', { trash: true }), stuck);
+  const moved = place({ save: broken });
+  await assert.rejects(renameIn(moved, 'src', 'rtl'), undone);
+  assert.deepEqual(moved.steps, ['move src rtl', 'move rtl src']);
+  for (const trash of [true, false]) {
+    const kept = place({ save: broken, removed: () => assert.fail('let go') });
+    await assert.rejects(deleteIn(kept, 'p', 'src', { trash }), undone);
+    assert.deepEqual(kept.steps, ['remove src', 'back']);
+  }
+  // (what could not be taken back, said)
+  await assert.rejects(deleteIn(place({ save: broken, putBack: async () => { throw new Error('it is read-only'); } }), 'p', 'src'),
+    { message: 'no space left\nWhat was done before the error could not all be taken back: src (it is read-only).' });
 });

@@ -337,7 +337,6 @@ row('two writers: two New Projects of one name', async ({ ops, meanwhile }) => {
 }, ['made', 'project \'n\' already exists']);
 
 // ---- a step that fails halfway: each change of the place failing in turn, once
-const PART = 'as it was, a copy or part of one in the .trash';
 /** What the failures of `run` leave, each different state once, in the order of the steps: '' as it was, else the files
  *  changed (~), new (+), gone (-) and its error when it is not the place's; `loses`: the operation removes files. */
 async function failures(kind, run, { loses = false } = {}) {
@@ -351,40 +350,29 @@ async function failures(kind, run, { loses = false } = {}) {
     // (never a file's text lost: at its path, or at another)
     if (!loses) for (const [f, t] of Object.entries(was)) if (!/silinx\.json$|bench\.circ\.json$|notes\.txt$/.test(f)) assert.ok(Object.values(is).filter((x) => x === t).length >= Object.values(was).filter((x) => x === t).length, `${kind}, step ${k}: ${f} lost`);
     const own = !error ? 'NO ERROR ' : error.message.includes(FULL) ? '' : `${said(error)} `;
-    if (!own && left.length && left.every((f) => was[f] === undefined && f.startsWith('.trash/'))) { if (!states.includes(PART)) states.push(PART); continue; }
     const text = `${own}${left.map((f) => `${was[f] === undefined ? '+' : is[f] === undefined ? '-' : '~'}${f}${is[f] === '' ? ' (empty)' : ''}`).join(' ')}`.trim();
     if (!states.includes(text)) states.push(text);
   }
 }
+const WHOLE = { server: [''], browser: [''], folder: [''] };   // (as it was, in every place)
 function failing(what, run, each, opts) {
   used.add(22);
   test(`#9761 ${what}, each step failing: what is left (difference 22)`, async () => {
     for (const kind of ['server', 'browser', 'folder']) assert.deepEqual(await failures(kind, run, opts), each[kind], kind);
   });
 }
-failing('a new project', ({ ops }) => ops.create({ name: 'n', board: 'basys2' }), {
-  server: ['', '+n/bench.circ.json'], browser: [''],
-  folder: [''] });   // (its new folder removed, #9801)
-failing('a new file written', ({ ops }) => ops.write('p', 'src/n.vhd', 'new'), {
-  server: ['', '+p/src/n.vhd'], browser: ['', '+p/src/n.vhd'], folder: ['', '+p/src/n.vhd (empty)', '+p/src/n.vhd'] });
-failing('a file written over', ({ ops }) => ops.write('p', 'notes.txt', 'new'), {
-  server: [''], browser: [''], folder: [''] });
-failing('a project saved, its top on its bench', async ({ ops }) => ops.save('p', { ...await ops.project('p'), top: 'tt' }), {
-  server: ['', '~p/bench.circ.json'], browser: ['', '~p/bench.circ.json'], folder: ['', '~p/bench.circ.json'] });
-failing('a file renamed', ({ ops }) => ops.rename('p', 'src/a.vhd', 'src/z.vhd'), {
-  server: ['', '-p/src/a.vhd +p/src/z.vhd'], browser: ['', '-p/src/a.vhd +p/src/z.vhd'], folder: ['', '-p/src/a.vhd +p/src/z.vhd'] });
+failing('a new project', ({ ops }) => ops.create({ name: 'n', board: 'basys2' }), WHOLE);   // (the picked folder's: #9801)
+failing('a new file written', ({ ops }) => ops.write('p', 'src/n.vhd', 'new'), WHOLE);
+failing('a file written over', ({ ops }) => ops.write('p', 'notes.txt', 'new'), WHOLE);
+failing('a project saved, its top on its bench', async ({ ops }) => ops.save('p', { ...await ops.project('p'), top: 'tt' }), WHOLE);
+failing('a file renamed', ({ ops }) => ops.rename('p', 'src/a.vhd', 'src/z.vhd'), WHOLE);
 // (#9798: never left under the name it goes through)
-failing('a file renamed in its case alone', ({ ops }) => ops.rename('p', 'src/a.vhd', 'src/A.vhd'), {
-  server: ['', '+p/src/A.vhd -p/src/a.vhd'], browser: ['', '+p/src/A.vhd -p/src/a.vhd'], folder: ['', '+p/src/A.vhd -p/src/a.vhd'] });
-failing('a folder renamed', ({ ops }) => ops.rename('p', 'src', 'rtl'), {
-  server: ['', '+p/rtl/a.vhd +p/rtl/sub/b.vhd -p/src/a.vhd -p/src/sub/b.vhd'],
-  browser: ['', '+p/rtl/a.vhd +p/rtl/sub/b.vhd -p/src/a.vhd -p/src/sub/b.vhd'],
-  folder: ['', '+p/rtl/a.vhd +p/rtl/sub/b.vhd', '+p/rtl/a.vhd +p/rtl/sub/b.vhd -p/src/a.vhd -p/src/sub/b.vhd'] });
-failing('a file deleted', ({ ops }) => ops.remove('p', 'src/a.vhd'), {
-  server: ['', '-p/src/a.vhd'], browser: ['', '-p/src/a.vhd'], folder: ['', '-p/src/a.vhd'] }, { loses: true });
-failing('a folder deleted to the trash', ({ ops }) => ops.remove('p', 'src', { trash: true }), {
-  server: [''], browser: ['', '-p/src/a.vhd -p/src/sub/b.vhd'],
-  folder: ['', PART, '+.trash/p-TIME/src/a.vhd +.trash/p-TIME/src/sub/b.vhd -p/src/a.vhd -p/src/sub/b.vhd'] }, { loses: true });
+failing('a file renamed in its case alone', ({ ops }) => ops.rename('p', 'src/a.vhd', 'src/A.vhd'), WHOLE);
+failing('a folder renamed', ({ ops }) => ops.rename('p', 'src', 'rtl'), WHOLE);
+// (deleted, what was held aside for it in the .trash not removed: it goes with the trash's old ones)
+const GONE = ['', 'NO ERROR +.trash/p-TIME/src/a.vhd ~p/silinx.json -p/src/a.vhd'], HELD = { server: GONE, browser: [''], folder: GONE };
+failing('a file deleted', ({ ops }) => ops.remove('p', 'src/a.vhd'), HELD, { loses: true });
+failing('a folder deleted to the trash', ({ ops }) => ops.remove('p', 'src', { trash: true }), WHOLE, { loses: true });
 failing('a project renamed', ({ ops }) => ops.renameProject('p', 'q'), {
   server: [''],
   browser: [''],   // (never there twice, #9799)
@@ -393,7 +381,6 @@ failing('a project renamed in its case alone', ({ ops }) => ops.renameProject('p
   server: [''],
   browser: [''],   // (never there twice, #9799)
   folder: ['', '~p/silinx.json', 'NO ERROR +.rename-P-TIME/bench.circ.json +.rename-P-TIME/notes.txt +.rename-P-TIME/silinx.json +.rename-P-TIME/src/a.vhd +.rename-P-TIME/src/sub/b.vhd +P/bench.circ.json +P/notes.txt +P/silinx.json +P/src/a.vhd +P/src/sub/b.vhd -p/bench.circ.json -p/notes.txt -p/silinx.json -p/src/a.vhd -p/src/sub/b.vhd'] });
-failing('a project deleted', ({ ops }) => ops.removeProject('p'), {
-  server: [''], browser: [''], folder: ['', PART] }, { loses: true });
+failing('a project deleted', ({ ops }) => ops.removeProject('p'), WHOLE, { loses: true });
 
 test('#9761 every difference listed has its row', () => assert.deepEqual([...used].sort((a, b) => a - b), Object.keys(DIFFERENCES).map(Number)));
