@@ -16,7 +16,7 @@ import { mapLimit, filesOf } from './concurrent.js';
 import { PROJECT_NAME_RE, projectNameError } from '../core/project-name.js';
 import { exampleName } from '../core/examples.js';
 import { BENCH_PATH, FOLDER_BENCH_PATH } from '../core/bench-doc.js';
-import { projectFromBench, benchFromProject, benchSettingsKey, leftSettings, benchDeleteRefusal } from '../core/device-settings.js';
+import { projectWithBench, benchFromProject, benchSettingsKey, leftSettings, benchDeleteRefusal } from '../core/device-settings.js';
 import { ON_BENCH } from '../core/project-devices.js';
 import { withBenchDevices } from '../core/bench-shape.js';
 import { projectJsonText } from '../core/project-defaults.js';
@@ -133,7 +133,7 @@ export async function listProjects() {
     catch (e) { return listedDamaged(ent.name, damagedText(e), await lastChange(dir)); }
     pj = await readWithBench(dir, pj, await benchText(dir));   // (a single device's top on its bench part, #7191)
     // (its constraints file too: whether its lone FPGA's sources sit apart from the devices' folders, #7925, core/project-devices.js devicesApart)
-    return listedProject(ent.name, pj, await lastChange(dir), { ...(pj.constraints ? { constraints: pj.constraints } : {}), ...(pj.onBench ? { onBench: pj.onBench } : {}) });
+    return listedProject(ent.name, pj, await lastChange(dir), pj.constraints ? { constraints: pj.constraints } : {});
   });
   return out.filter(Boolean).sort((a, b) => a.name.localeCompare(b.name));
 }
@@ -313,8 +313,8 @@ const changed = name => { for (const fn of changeHooks) { try { fn(name); } catc
 const benchText = dir => fs.readFile(safeJoin(dir, BENCH_PATH), 'utf8').catch(() => null);
 // the project `pj` read with its bench `bench` (its text, or null); with none, the devices of its bench of format 3 in bench/
 // (a project not migrated yet, an untrusted clone's, #7426): what it is its bench's, never its description's (#7925)
-const readWithBench = async (dir, pj, bench) => (bench != null ? projectFromBench(pj, bench, await benchCircuits(dir, bench))
-  : withBenchDevices(projectFromBench(pj, null), await fs.readFile(safeJoin(dir, FOLDER_BENCH_PATH), 'utf8').catch(() => null)));
+const readWithBench = async (dir, pj, bench) => (bench != null ? projectWithBench(pj, bench, null, await benchCircuits(dir, bench))
+  : projectWithBench(pj, null, await fs.readFile(safeJoin(dir, FOLDER_BENCH_PATH), 'utf8').catch(() => null)));
 // the project's circuits ({ path: text }) when its bench places one (#7716: their devices the bench's, what the project is
 // with them, #7925), else null
 async function benchCircuits(dir, bench) {

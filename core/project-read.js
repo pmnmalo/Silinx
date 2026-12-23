@@ -52,7 +52,8 @@ export async function sourcesOf(files, read, { every = false } = {}) {
   return out;
 }
 
-/** What a list says of a project: its device, top and board, and when it last changed (ms); more: what a place adds. */
-export const listedProject = (name, { device, top, board }, modified, more = {}) => ({ name, device, top, board, ...more, modified });
+/** What a list says of a project: its device, top and board, what its bench holds (`onBench`, read with it: Open Project's
+ *  Board), and when it last changed (ms); more: what a place adds. */
+export const listedProject = (name, { device, top, board, onBench }, modified, more = {}) => ({ name, device, top, board, ...more, ...(onBench ? { onBench } : {}), modified });
 /** What a list says of a project whose description cannot be read (#4755, #9800): there, its name taken, with why. */
 export const listedDamaged = (name, damaged, modified) => ({ name, damaged, modified });

@@ -101,5 +101,6 @@ test('#9761 a list\'s lines: a project, with what the place adds, and a damaged 
   const pj = { name: 'other', device: { part: 'xc3s250e' }, top: 't', board: 'basys2', files: [] };
   assert.equal(JSON.stringify(listedProject('p', pj, 7)), '{"name":"p","device":{"part":"xc3s250e"},"top":"t","board":"basys2","modified":7}');
   assert.equal(JSON.stringify(listedProject('p', pj, 7, { constraints: 'c' })), '{"name":"p","device":{"part":"xc3s250e"},"top":"t","board":"basys2","constraints":"c","modified":7}');
+  assert.deepEqual(listedProject('p', { ...pj, onBench: [] }, 7).onBench, []);   // (what its bench holds, when it was read with it: nothing)
   assert.deepEqual(listedDamaged('d', 'why', 0), { name: 'd', damaged: 'why', modified: 0 });
 });

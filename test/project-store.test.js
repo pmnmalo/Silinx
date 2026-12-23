@@ -112,7 +112,8 @@ test('folder: a new empty project is the server\'s (silinx.json text, src/ sim/ 
   // (modified: its project file's date, #1156)
   const [listed] = await ops.list();
   assert.ok(listed.modified > Date.now() - 60e3 && listed.modified <= Date.now());
-  assert.deepEqual([listed], [{ name: 'Empty', device: { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' }, top: '', board: 'basys2', modified: listed.modified }]);
+  assert.deepEqual([listed], [{ name: 'Empty', device: { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' }, top: '', board: 'basys2',
+    onBench: [{ id: 'F1', kind: 'fpga', board: 'basys2', type: 'fpga-basys2' }], modified: listed.modified }]);   // (what its bench holds, as the server's list, #9761)
 });
 
 test('#6111 a new multi-device project (a processor board\'s single device project\'s first step too): the server\'s, no src/ sim/ constraints/', async () => {

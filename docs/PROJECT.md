@@ -1017,7 +1017,11 @@ files changed on the disk.
 A project's files are read by the same rules wherever it is kept (#9761, `core/project-read.js`): on the local server's disk,
 in the browser's storage and in the folder the user picks. The path is a file's of the project (no `..`, no backslash),
 its folders and its name spelled as the project spells them, each folder's names listed once in a call; a file that is not
-there is said by the path asked for, and a source that is not there is missing, its text empty. Each place adds its own
+there is said by the path asked for, and a source that is not there is missing, its text empty. The sources read together, for
+a check or a simulation, are found by the same spelling: one that `silinx.json` spells in another case than its file is that
+file. Where two files' names differ only in case, the exact name wins, and neither is written over nor deleted through the
+other. A project is read, and listed, with what its bench holds, so Open Project's list says its board, or that it has no
+device; a project of format 3 not opened yet, whose bench is still in `bench/`, with that bench's. Each place adds its own
 checks: the server refuses a hidden file and a link out of the project. What still differs between the three is listed in
 `test/stores-table.test.js`.
 

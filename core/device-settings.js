@@ -109,6 +109,11 @@ export function projectFromBench(pj, benchText, circuits = null) {
   // circuit's placed device counts, #7716)
 }
 
+/** The project `pj` read with its bench (its text, or null), as every place reads one (#9761): with none, the devices of
+ *  `older`, its bench of format 3 in bench/ (a project not migrated yet, #7426), its settings silinx.json's. */
+export const projectWithBench = (pj, bench, older = null, circuits = null) => (bench != null ? projectFromBench(pj, bench, circuits)
+  : withBenchDevices(projectFromBench(pj, null), older));
+
 // (its part's alone, PART_FIELDS: whatever a description says of them left out)
 function settingsFromBench(pj, benchText) {
   if (!pj || typeof pj !== 'object') return pj;
