@@ -184,7 +184,6 @@ uiTest('#9774 the Nucleo\'s PA2 and PA3 wired on CN10: one warning a pin in the 
   await makeProject(env, { name: 'NuPa', top: '', files: { 'bench.circ.json': JSON.stringify(doc) } });
   await page.openProject('NuPa');
   await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
-  await partsView(page);
   await page.waitFor((ed) => !!document.querySelector(`${ed} [data-id=NU1] .circ-board-art`), [ED], { what: 'the board drawn' });
   // the lines one click on Check adds to the console, of its ST-LINK
   const check = async () => {
