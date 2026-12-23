@@ -177,3 +177,19 @@ test('#10028 a literal or an operation of constants connected to a wider port: i
     ['a longer one', "u x(.p(12'shf83), .z(y));", () => -125, U],
   ]);
 });
+
+test('#10033 a reduction of a single bit is the bit, or its negation', () => {
+  const both = (o, a) => `(${o}${a} ? 2 : 0) + (${o}${a} ? 1 : 0)`, f = v => (v & 1) * 3;
+  all([
+    ['&', `assign y = ${both('&', 'e')};`, e => f(e)],
+    ['~&', `assign y = ${both('~&', 's')};`, (e, s) => f(~s)],
+    ['|', `assign y = ${both('|', 'c[1]')};`, (e, s, c) => f(c >> 1)],
+    ['~|', `assign y = ${both('~|', 'e')};`, e => f(~e)],
+    ['^', 'assign y = {^e, ^c[1], ^s};', (e, s, c) => e << 2 | (c >> 1 & 1) << 1 | s & 1],
+    ['~^ and ^~', 'assign y = {~^e, ^~c[1]};', (e, s, c) => (~e & 1) << 1 | ~c >> 1 & 1],
+    ['of an element', 'reg m [0:1]; always @* begin m[0] = e; m[1] = s; end assign y = {^m[0], ~^m[1]};', (e, s) => e << 1 | ~s & 1],
+  ]);
+  // (e(0) of a std_logic: not VHDL, though the check of the types says nothing of it)
+  const r = translateSource('module t(input e, output y);\n assign y = ^e;\nendmodule', { path: 't.v', to: 'vhdl' });
+  assert.match(r.text, /y <= e;/);
+});
