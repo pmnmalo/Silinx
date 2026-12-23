@@ -43,11 +43,6 @@ test('test shard: the heaviest first into the lightest part; every file in one p
   for (const n of [0, 1.5, -1]) assert.throws(() => balance(['x'], { x: 1 }, n), /the number of parts must be a whole number from 1/);
 });
 
-// the unit test files past fifteen minutes that hold one test (none to move to another file): their reasons, for now
-const LONG_ONE_TEST = {
-  'test/ecp5-netlist-micro80.test.js': 'one test, the netlist simulation, can\'t be split (#9262: sped up since; removed when timings.json, refreshed from a run with it, says under 900 s)',
-};
-
 // #3124: the toolchain's heaviest unit tests, on Linux only in CI (macOS and Windows: --light): test files that exist, sorted;
 // about half the unit tests' time, none of the open flow's smoke test (blinky to a bitstream) nor a file over a part's time
 test('test shard: the heaviest unit tests (HEAVY): existing files, about half the time, the smoke test left in', () => {
@@ -58,10 +53,8 @@ test('test shard: the heaviest unit tests (HEAVY): existing files, about half th
   const w = weights(files, t), sum = l => l.reduce((s, f) => s + w[f], 0);
   const share = sum(HEAVY) / sum(files);
   assert.ok(share > 0.4 && share < 0.7, `${Math.round(share * 100)}% of the time`);
-  // every file within a fifteen minutes' budget (#566, scripts/test-file-times.mjs; every one since #6991), but those of
-  // one test, which no split makes shorter, each with its reason and the issue that removes it
-  assert.deepEqual(files.filter(f => w[f] >= 15 * 60 && !LONG_ONE_TEST[f]).map(f => `${f}: ${w[f]} s, split it (#3124, #6991)`), []);
-  for (const f of Object.keys(LONG_ONE_TEST)) assert.ok(files.includes(f), `${f}: not a unit test file`);
+  // every file within a fifteen minutes' budget (#566, scripts/test-file-times.mjs; every one since #6991)
+  assert.deepEqual(files.filter(f => w[f] >= 15 * 60).map(f => `${f}: ${w[f]} s, split it (#3124, #6991)`), []);
 });
 
 // the parts of the repository's files by its timings: within a fifth of each other, or the longest file's time
