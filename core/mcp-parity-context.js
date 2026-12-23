@@ -139,7 +139,8 @@ export const CONTEXT_PARITY = {
 /**
  * A device's Properties fields (the Circuit editor's side panel, web/js/circuit-node-props.js, #6433, #7192, #7529), by
  * their label: the node setting each sets (core/bench-node.js NODE_FIELDS; `label`, its name, by renameNode), all by
- * edit_circuit's set; its interfaces' buttons by edit_circuit's interface operations.
+ * edit_circuit's set; its interfaces' buttons by edit_circuit's interface operations. In Simulate Bench is no node setting:
+ * the Simulation Properties' (`simulation`: core/bench-alone.js), by set_process_properties (#9248).
  */
 export const PROPERTY_PARITY = {
   'Name': { setting: 'label', tools: ['edit_circuit'] },
@@ -156,6 +157,7 @@ export const PROPERTY_PARITY = {
   'USB serial': { setting: 'usb', tools: ['edit_circuit'] },
   'Identify…': { setting: 'usb', tools: ['edit_circuit', 'program_board'] },   // (the board signalled and its serial stored on this computer: program_board's identify and use, #8232)
   'Forget': { setting: 'usb', tools: ['edit_circuit', 'program_board'] },   // (program_board's forget)
+  'In Simulate Bench': { simulation: 'real', tools: ['set_process_properties'] },
   '+ UART': { setting: 'interfaces', tools: ['edit_circuit'] },
   '+ GPIO': { setting: 'interfaces', tools: ['edit_circuit'] },
   '+ SPI': { setting: 'interfaces', tools: ['edit_circuit'] },
