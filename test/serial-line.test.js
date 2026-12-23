@@ -55,6 +55,9 @@ test('#5449 Web Serial missing (Safari, the iPad) said; the chooser\'s filters; 
   assert.deepEqual(portFilters({ kind: 'mcu', board: 'explorer-1632' }), [{ usbVendorId: 0x04d8, usbProductId: 0x00dd }]);
   assert.deepEqual(portFilters({ kind: 'mcu', board: 'explorer-1632', usb: { serial: 'BUR214500001' } }), [{ usbVendorId: 0x04d8, usbProductId: 0x00dd }]);
   assert.deepEqual(portFilters({ kind: 'mcu', board: 'bluepill' }), []);
+  // (#8486: a micro:bit's DAPLink; a Pico's own serial port alone, no BOOTSEL id, which has none)
+  assert.deepEqual(portFilters({ kind: 'mcu', board: 'microbit-v2' }), [{ usbVendorId: 0x0d28, usbProductId: 0x0204 }]);
+  assert.deepEqual(portFilters({ kind: 'mcu', board: 'pico' }), [{ usbVendorId: 0x2e8a, usbProductId: 0x0005 }]);
   assert.deepEqual(portFilters({ kind: 'mcu', board: 'nucleo-f401re' }), [{ usbVendorId: 0x0483, usbProductId: 0x374b }, { usbVendorId: 0x0483, usbProductId: 0x3752 }]);
   assert.deepEqual(portFilters({ kind: 'fpga', board: 'basys2', usb: { vendor: '0403', product: null } }), [{ usbVendorId: 0x0403 }]);
   assert.equal(serialPortText({ usbVendorId: 0x2341, usbProductId: 0x43 }), 'USB 2341:0043');

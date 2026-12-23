@@ -42,6 +42,16 @@ export const MCU_USB = {
   'esp32-devkitc': [{ vendor: '10c4', product: 'ea60' }, { vendor: '1a86', product: '7523' }, { vendor: '1a86', product: '55d4' }],
   'esp32-c3-devkitm': [{ vendor: '10c4', product: 'ea60' }, { vendor: '303a', product: '1001' }],
   'esp32-s3-devkitc': [{ vendor: '10c4', product: 'ea60' }, { vendor: '303a', product: '4001' }, { vendor: '303a', product: '1001' }],
+  // (#8486: its DAPLink, the id the Micro:bit Educational Foundation's own library asks WebUSB for)
+  'microbit-v2': [{ vendor: '0d28', product: '0204' }],
+};
+
+// (#8486: the Raspberry Pi boards' chips waiting in BOOTSEL, by Raspberry Pi's list of its USB product ids: no board of a
+// device, since Silinx writes none there, #9231; said beside `no board connected for it`)
+const BOOTSEL_USB = { pico: '0003', 'pico-w': '0003', pico2: '000f', 'pico2-w': '000f' };
+const bootsel = (node, devices) => {
+  const waits = devices.filter(d => d.vendor === '2e8a' && d.product === BOOTSEL_USB[node.board]);
+  return waits.length ? `; in BOOTSEL mode: ${waits.map(deviceText).join('; ')}: copy a .uf2 to its drive, or plug it in again without BOOTSEL held to run what it has` : '';
 };
 
 // (#9395: the boards whose serial port is not on the USB device they are programmed through: the Explorer 16/32's USB-UART,
@@ -59,9 +69,16 @@ const CABLE_USB = {
   xpc: [id('03fd')], ft2232: [id('0403', '6010')], papilio: [id('0403', '6010')],
   'usb-blaster': [id('09fb', '6001')], 'usb-blasterII': [id('09fb', '6010'), id('09fb', '6810')],
 };
+// (a board openFPGALoader names, by its cable in openFPGALoader's own board.hpp and cable.hpp, #8486: the Tang Nano 4K's and
+// 1K's BL702 (cable ft2232), the GateMate board's FT2232H (gatemate_evb_jtag), the Colorlight i5 extension board's
+// DAPLink (cmsisdap))
+const OFL_BOARD_USB = {
+  tangnano4k: [id('0403', '6010')], tangnano1k: [id('0403', '6010')], gatemate_evb_jtag: [id('0403', '6010')],
+  'colorlight-i5': [id('0d28', '0204')],
+};
 /** An FPGA board's USB ids: its programmer's the browser drives (core/usb-program.js usbTarget); a Digilent Adept board's
  *  (djtgcfg's or adepttool's: Digilent's vendor id); else the cable of a tool of its own programmer, not an external one
- *  (CABLE_USB); [] when it is programmed through an external cable only (the Mimas V2's, the S3 Starter's parallel port) or
+ *  (CABLE_USB), or openFPGALoader's own for the board (OFL_BOARD_USB); [] when it is programmed through an external cable only (the Mimas V2's, the S3 Starter's parallel port) or
  *  Silinx has no id of it. */
 export function fpgaUsbIds(b) {
   if (!b) return [];
@@ -69,7 +86,7 @@ export function fpgaUsbIds(b) {
   if (t) return t.filters.map(f => id(hex4(f.vendorId), f.productId != null ? hex4(f.productId) : null));
   const tools = b.programmer?.tools || {};
   if (tools.djtgcfg || tools.adepttool) return [id('1443')];
-  const own = Object.values(tools).filter(x => x.onboard !== false).map(x => CABLE_USB[x.cable]).find(Boolean);
+  const own = Object.values(tools).filter(x => x.onboard !== false).map(x => CABLE_USB[x.cable]).find(Boolean) || OFL_BOARD_USB[tools.openFPGALoader?.board];
   return own ? own.map(x => ({ ...x })) : [];
 }
 
@@ -114,7 +131,8 @@ export function boardKey(d, devices = []) {
  * that no node took (Identify's, #8232); one whose serial number is not connected, `stale` (that serial number): another
  * board of its kind is never taken in its place, its message says it is there (use it, or identify it). A node's serial
  * number is its board's key (boardKey: a port for a board whose serial number another connected board shares, or that has
- * none, #8487); one that several connected boards share takes none of them, said.
+ * none, #8487); one that several connected boards share takes none of them, said. A Raspberry Pi board waiting in BOOTSEL
+ * mode is matched to no node, said in the message of a node with no board that it could be (#8486).
  */
 export function matchBoards(sys, devices = []) {
   const all = (sys?.nodes || []).filter(n => n.kind === 'fpga' || n.kind === 'mcu');
@@ -129,7 +147,7 @@ export function matchBoards(sys, devices = []) {
     const d = devices.find(x => boardKey(x, devices) === n.usb.serial && mine(x));
     const shared = d ? [] : devices.filter(x => x.serial === n.usb.serial && mine(x));
     if (d) { out.get(n.id).device = d; taken.add(d); } else if (shared.length > 1) out.get(n.id).message = `${n.id}: ${shared.length} connected boards share the serial number ${n.usb.serial} (${shared.map(deviceText).join('; ')}): identify the one to use (by its port)`;
-    else Object.assign(out.get(n.id), { stale: n.usb.serial, message: `${n.id}: no board connected for it (${want(n)}, serial ${n.usb.serial})` });
+    else Object.assign(out.get(n.id), { stale: n.usb.serial, message: `${n.id}: no board connected for it (${want(n)}, serial ${n.usb.serial})${bootsel(n, devices)}` });
   }
   // (the others: a node whose one board is no other's alone takes it, until none is left to take; a Nano that can only be
   // the CH340 leaves the Uno its ATmega16U2)
@@ -150,7 +168,7 @@ export function matchBoards(sys, devices = []) {
   for (const n of nodes.filter(x => !x.usb?.serial && !nodeUsbIds(x).length)) out.get(n.id).message = `${n.id}: Silinx knows no USB id of its board ${n.board ?? '(none)'}: give it its board's (its usb vendor and product)`;
   for (const n of rest) {
     const r = out.get(n.id), mine = cands(n);
-    if (!mine.length) r.message = `${n.id}: no board connected for it (${want(n)})`;
+    if (!mine.length) r.message = `${n.id}: no board connected for it (${want(n)})${bootsel(n, devices)}`;
     else if (mine.length > 1) r.message = `${n.id}: ${mine.length} connected boards could be it (${mine.map(deviceText).join('; ')}): give it its board's serial number`;
     else {
       const rivals = rest.filter(o => cands(o).includes(mine[0]));

@@ -3506,12 +3506,18 @@ a board connected to the computer by its USB id:
   bootloader 1209:5af0), a Digilent Adept board's (djtgcfg's or adepttool's: Digilent's vendor 1443, theirs only), else
   its own tools' cable (`CABLE_USB`: the S3E and S3A Starter's embedded Platform Cable, Xilinx's 03fd; the EDGE Spartan
   6's and the Papilio One's FT2232, 0403:6010; an Intel board's USB-Blaster 09fb:6001, USB-Blaster II 09fb:6010 or
-  09fb:6810 before its firmware); none for a board programmed through an external cable only (the Mimas V2, the Elbert
+  09fb:6810 before its firmware), else openFPGALoader's own cable for its board (`OFL_BOARD_USB`, #8486: the Tang Nano
+  4K's and 1K's BL702 and the GateMate board's FT2232H, 0403:6010; the Colorlight i5's DAPLink, 0d28:0204); none for a board programmed through an external cable only (the Mimas V2, the Elbert
   V2, the S3 Starter's parallel port), never another vendor's; openFPGALoader picks a board by its serial number only on
   an FTDI cable (`--ftdi-serial`), so Identify refuses the others' (`openFPGALoader picks only an FTDI cable by its serial
   number, not this board's: connect one board of its kind at a time`); an Arduino Uno's ATmega16U2
   (2341:0043, 2341:0001, 2341:0243, 2a03:0043) and its clones' CH340 (1a86:7523); a Nano's FT232RL (0403:6001) and
-  CH340; the Explorer 16/32's debugger, a Microchip device (04d8);
+  CH340; the Explorer 16/32's debugger, a Microchip device (04d8); a micro:bit v2's DAPLink (0d28:0204, #8486), in the
+  chooser of its serial port too;
+- a Raspberry Pi board waiting in BOOTSEL mode (2e8a:0003 the RP2040's, 2e8a:000f the RP2350's, #8486) is matched to no
+  device, since Silinx writes none there: a Pico's message says it is there (`pico: no board connected for it (…); in
+  BOOTSEL mode: USB 2e8a:0003, …: copy a .uf2 to its drive, or plug it in again without BOOTSEL held to run what it
+  has`);
 - a device may give its own USB id (`usb`: `{ vendor, product }`, a board part's **USB id** in its Properties, the
   MCP's `edit_circuit`); the check refuses an id that is not 4 hexadecimal digits and two devices with one serial number;
 - **its board's serial number is this computer's, not the project's** (#8232, the maintainer's decision): it names one

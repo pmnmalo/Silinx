@@ -38,8 +38,6 @@ const CABLES = {
     xpc: [id('03fd', '0008')], xpc_internal: [id('03fd', '0008')],
   },
 };
-// (an openFPGALoader board whose USB Silinx has no id of otherwise, by its board.hpp's cable)
-const OFL_BOARDS = { tangnano4k: FT2232, tangnano1k: FT2232 };
 const cableIds = (tool, cable) => (Object.hasOwn(CABLES[tool], cable) ? CABLES[tool][cable] : []);
 
 /** The USB ids the programmer `o` (server/programmer.js resolveOptions's) chooses its board from, in groups, each one a
@@ -48,12 +46,13 @@ const cableIds = (tool, cable) => (Object.hasOwn(CABLES[tool], cable) ? CABLES[t
 export function programmerUsb(o, board = null) {
   if (o.tool === 'djtgcfg') return [ADEPT];
   if (o.tool === 'adepttool') return [[id('1443', '0007')]];
-  const own = fpgaUsbIds(board);
+  // (a CMSIS-DAP's 0d28 left out: openFPGALoader refuses several by itself)
+  const own = fpgaUsbIds(board).filter(x => x.vendor !== '0d28');
   // (-port auto: a Platform Cable, whatever the board, or the board's own USB)
   if (o.tool === 'impact') return [[id('03fd')], ...(own.length && own[0].vendor !== '03fd' ? [own] : [])];
   if (o.tool === 'xc3sprog') return [cableIds('xc3sprog', o.cable)].filter(g => g.length);
   if (o.tool !== 'openFPGALoader') return [];
-  const ids = o.cable ? cableIds('openFPGALoader', o.cable) : !o.fpgaBoard ? FT2232 : own.length ? own : Object.hasOwn(OFL_BOARDS, o.fpgaBoard) ? OFL_BOARDS[o.fpgaBoard] : [];
+  const ids = o.cable ? cableIds('openFPGALoader', o.cable) : !o.fpgaBoard ? FT2232 : own;
   return ids.length ? [ids] : [];
 }
 
