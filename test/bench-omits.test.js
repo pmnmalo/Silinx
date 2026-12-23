@@ -93,14 +93,14 @@ test('#5499 a Pico\'s MicroPython: _thread.start_new_thread said; the REPL\'s so
 test('#5499 a PIC16F877A: each peripheral not emulated said once when it is turned on; its reset and its pins made digital, nothing', () => {
   const program = Array.from({ length: 0x2000 }, () => op('NOP')), mcu = new Pic16f877a({ program, config: 0x3f3a });
   const w = (name, v) => mcu.cpu.wr(R[name], v);
-  // (a usual start: the comparators off, PORTD a port; the A/D converter, emulated, turned on)
-  w('CMCON', 0x07); w('TRISE', 0x07); w('ADCON0', 0x81); w('CCP1CON', 0); w('SSPCON', 0); w('T1CON', 0x01); w('T1CON', 0xfe); w('CVRCON', 0);
+  // (a usual start: the comparators off, PORTD a port; the A/D converter and the I²C master, emulated, turned on)
+  w('CMCON', 0x07); w('TRISE', 0x07); w('ADCON0', 0x81); w('CCP1CON', 0); w('SSPCON', 0x28); w('T1CON', 0x01); w('T1CON', 0xfe); w('CVRCON', 0);
   assert.deepEqual(texts(mcu.cpu), []);
-  for (let i = 0; i < 2; i++) for (const [r, v] of [['CCP1CON', 0x0c], ['CCP2CON', 0x0c], ['SSPCON', 0x28], ['EECON1', 0x01], ['CMCON', 0x02], ['CVRCON', 0x80], ['TRISE', 0x17], ['T1CON', 0x0b]]) w(r, v);
+  for (let i = 0; i < 2; i++) for (const [r, v] of [['CCP1CON', 0x0c], ['CCP2CON', 0x0c], ['SSPCON', 0x20], ['EECON1', 0x01], ['CMCON', 0x02], ['CVRCON', 0x80], ['TRISE', 0x17], ['T1CON', 0x0b]]) w(r, v);
   assert.deepEqual(texts(mcu.cpu), [
     'warning: the CCP1 module (CCP1CON) is not emulated: no capture, compare or PWM',
     'warning: the CCP2 module (CCP2CON) is not emulated: no capture, compare or PWM',
-    'warning: the MSSP (SSPCON\'s SSPEN; SPI, I²C) is not emulated: it sends and receives nothing',
+    'warning: the MSSP as SPI (SSPM 0000) is not emulated: RC3, RC4 and RC5 stay ports',
     'warning: the data EEPROM and the program memory\'s access (EECON1\'s RD and WR) are not emulated: nothing is read or written',
     'warning: the comparators (CMCON\'s CM) are not emulated: their outputs stay 0',
     'warning: the comparators\' voltage reference (CVRCON\'s CVREN) is not emulated',

@@ -109,15 +109,15 @@ const NOTES = {
     'a temporização do programa (o tempo de uma linha, não o do Cortex-M4), os LEDs do ecrã como o seu brilho (não a multiplexagem das suas linhas e colunas), write_analog como o PWM do seu pino, o nível analógico de um pino como 0 ou 1023, um toque como o seu pino a GND, o espaçamento do texto a deslizar; os seus sensores como os valores dados de fora: x, y e z do acelerómetro (os seus gestos os do DAL do micro:bit), um abanão, a bússola (calibrada de imediato), o logótipo tátil, o nível de luz, o nível do microfone, a temperatura',
   'audio frames (audio.play of an AudioFrame), speech, interrupts, the real firmware': 'as tramas de áudio (audio.play de um AudioFrame), speech, as interrupções, o firmware real',
   // a PIC16F877A's
-  "the PIC16F877A instruction by instruction at Fosc / 4: its ports, Timer0, Timer1 and Timer2, the USART's asynchronous mode, the A/D converter, interrupts, Sleep, resets and configuration word, from its data sheet (DS39582C), not yet checked against MPLAB X's simulator":
-    'o PIC16F877A instrução a instrução a Fosc / 4: os seus portos, Timer0, Timer1 e Timer2, o modo assíncrono da USART, o conversor A/D, as interrupções, o Sleep, os resets e a palavra de configuração, pela sua folha de dados (DS39582C), ainda não comparados com o simulador do MPLAB X',
+  "the PIC16F877A instruction by instruction at Fosc / 4: its ports, Timer0, Timer1 and Timer2, the USART's asynchronous mode, the A/D converter, the MSSP as an I²C master, interrupts, Sleep, resets and configuration word, from its data sheet (DS39582C), not yet checked against MPLAB X's simulator":
+    'o PIC16F877A instrução a instrução a Fosc / 4: os seus portos, Timer0, Timer1 e Timer2, o modo assíncrono da USART, o conversor A/D, o MSSP como mestre I²C, as interrupções, o Sleep, os resets e a palavra de configuração, pela sua folha de dados (DS39582C), ainda não comparados com o simulador do MPLAB X',
   "the watchdog's time-out, its typical 18 ms (7 to 33 ms on a real device)": 'o tempo do watchdog, os seus 18 ms típicos (7 a 33 ms num dispositivo real)',
   "a bit the USART receives, read once at its middle, not by three samples' majority": 'um bit que a USART recebe, lido uma vez a meio, não pela maioria de três amostras',
   "what is unknown after a power-on (the RAM, the ports' latches), 0": 'o que é desconhecido depois de ligar a alimentação (a RAM, os registos de saída dos portos), 0',
   "the A/D converter, ideal, its own clock at its typical 4 us; a conversion too soon after its channel was selected said, its result the pin's voltage":
     'o conversor A/D, ideal, o seu relógio próprio nos seus 4 us típicos; uma conversão cedo demais depois de escolhido o seu canal é dita, o seu resultado a tensão do pino',
-  "the CCP modules, the MSSP (SPI, I²C), the data EEPROM, the comparators and their reference, the Parallel Slave Port, the USART's synchronous modes":
-    'os módulos CCP, o MSSP (SPI, I²C), a EEPROM de dados, os comparadores e a sua referência, o Parallel Slave Port, os modos síncronos da USART',
+  "the CCP modules, the MSSP's other modes (SPI, an I²C slave), the data EEPROM, the comparators and their reference, the Parallel Slave Port, the USART's synchronous modes":
+    'os módulos CCP, os outros modos do MSSP (SPI, um periférico I²C), a EEPROM de dados, os comparadores e a sua referência, o Parallel Slave Port, os modos síncronos da USART',
   "the MCLR pin, Timer1's own crystal, the pins' voltages and currents": 'o pino MCLR, o cristal próprio do Timer1, as tensões e as correntes dos pinos',
   // an Explorer 16/32's PIC24
   "the PIC24FJ1024GB610 instruction by instruction at Fcy (its configuration words' oscillator): its ports, PPS, timers, input capture and output compare, UARTs, A/D converter, PMP, interrupts and watchdog":
@@ -166,7 +166,6 @@ const USES = {
   // packages/silinx-pic24/src/pic16/omits.js, ports.js, usart.js
   'the CCP1 module (CCP1CON) is not emulated: no capture, compare or PWM': 'o módulo CCP1 (CCP1CON) não é emulado: sem captura, comparação nem PWM',
   'the CCP2 module (CCP2CON) is not emulated: no capture, compare or PWM': 'o módulo CCP2 (CCP2CON) não é emulado: sem captura, comparação nem PWM',
-  "the MSSP (SSPCON's SSPEN; SPI, I²C) is not emulated: it sends and receives nothing": 'o MSSP (SSPEN de SSPCON; SPI, I²C) não é emulado: não envia nem recebe nada',
   "the data EEPROM and the program memory's access (EECON1's RD and WR) are not emulated: nothing is read or written": 'a EEPROM de dados e o acesso à memória de programa (RD e WR de EECON1) não são emulados: nada é lido nem escrito',
   "the comparators (CMCON's CM) are not emulated: their outputs stay 0": 'os comparadores (CM de CMCON) não são emulados: as suas saídas ficam a 0',
   "the comparators' voltage reference (CVRCON's CVREN) is not emulated": 'a referência de tensão dos comparadores (CVREN de CVRCON) não é emulada',
@@ -300,6 +299,12 @@ const WARNINGS = {
   "the A/D converter's clock is too fast: TAD {} us (Fosc / {}), 1.6 us at least": 'o relógio do conversor A/D é rápido demais: TAD de {1} us (Fosc / {2}), no mínimo 1.6 us',
   'an A/D conversion of {} {} us after its channel was selected: it needs 10 us at least to acquire it': 'uma conversão A/D de {1} {2} us depois de escolhido o seu canal: precisa de pelo menos 10 us para o adquirir',
   "the A/D converter's reference is {} V: 2 V at least": 'a referência do conversor A/D é de {1} V: no mínimo 2 V',
+  'the MSSP as {} (SSPM {}) is not emulated: RC3, RC4 and RC5 stay ports': 'o MSSP como {1} (SSPM {2}) não é emulado: RC3, RC4 e RC5 continuam portos',
+  "SSPCON2's events written before the MSSP's last one ended (SSPIF): not taken": 'eventos de SSPCON2 escritos antes de o último do MSSP acabar (SSPIF): não são aceites',
+  "SSPBUF written before the MSSP's last event ended (SSPIF): not sent (WCOL)": 'SSPBUF escrito antes de o último evento do MSSP acabar (SSPIF): não é enviado (WCOL)',
+  "RC3 (SCL) and RC4 (SDA) must be inputs in TRISC for the MSSP's I2C": 'RC3 (SCL) e RC4 (SDA) têm de ser entradas em TRISC para o I2C do MSSP',
+  'an I2C bus collision (BCLIF): {}; is each line pulled up?': 'uma colisão no barramento I2C (BCLIF): {1}; cada linha tem a sua resistência de pull-up?',
+  'the MSSP received a byte with the last one unread in SSPBUF: it is lost (SSPOV)': 'o MSSP recebeu um byte com o último por ler em SSPBUF: perde-se (SSPOV)',
   "{} program word(s) wider than 14 bits: is the .hex another family's?": '{1} palavra(s) de programa com mais de 14 bits: o .hex é de outra família?',
   "{} word(s) outside the PIC16F877A's memories ignored": '{1} palavra(s) fora das memórias do PIC16F877A ignorada(s)',
   'no configuration word ({}) in the .hex: the erased one is used (the RC oscillator, the watchdog on, RB3 kept for low-voltage programming)': 'nenhuma palavra de configuração ({1}) no .hex: é usada a apagada (o oscilador RC, o watchdog ligado, RB3 reservado para a programação de baixa tensão)',
@@ -394,6 +399,11 @@ const WARNING_PARTS = {
   'a divide by zero': 'uma divisão por zero',
   'oscillator failure': 'falha do oscilador', 'address error': 'erro de endereço', 'general hardware error': 'erro geral de hardware', 'stack error': 'erro da pilha', 'math error': 'erro aritmético', 'general software error': 'erro geral de software',
   "{} is not in the PIC16F87XA's instruction set": '{1} não está no conjunto de instruções do PIC16F87XA', 'no instruction has this opcode': 'nenhuma instrução tem este código',
+  // a PIC16's MSSP: its modes not emulated, why the bus collided
+  'an I2C slave': 'um periférico I2C', 'a firmware controlled I2C master': 'um mestre I2C controlado pelo programa', 'a reserved mode': 'um modo reservado',
+  '{} at 0 at a start': '{1} a 0 num start', '{} at 0 in a start': '{1} a 0 durante um start', '{} at 0 in a repeated start': '{1} a 0 num start repetido',
+  '{} at 0 in a stop': '{1} a 0 num stop', '{} at 0 after a stop': '{1} a 0 depois de um stop',
+  '{} at 0 while the MSSP sends a 1': '{1} a 0 enquanto o MSSP envia um 1', '{} at 0 while the MSSP does not acknowledge': '{1} a 0 quando o MSSP não dá o acknowledge',
   // an MSP430's resets and its flash's access violations
   'an illegal instruction 0x{} at 0x{}': 'uma instrução ilegal 0x{1} em 0x{2}',
   'the PC out of range, 0x{}': 'o PC fora da gama, 0x{1}',
