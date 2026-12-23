@@ -172,9 +172,15 @@ test('#9219 clock_manager on the DE10-Nano: the Cyclone V\'s altera_pll, its out
   const five = await ok('clock_manager', { ...many(5), name: 'k6' });
   assert.equal(five.data.notes.at(-1), '5 outputs: connect its input to fpga_clk2_50 (PIN_Y13); from clk (PIN_V11) the Silinx toolchain routes 4.');
   await no({ ...many(9), name: 'k7' }, 'k7: 9 outputs, and the Silinx toolchain routes 8 of a PLL at most: share them between two modules, or implement the design with Intel Quartus Prime.');
-  // the DE0-CV's and the DE1-SoC's parts: not yet (their PLL settings not checked against Quartus's)
+  // the DE0-CV's and the DE1-SoC's parts too (nextpnr-mistral 0.4.0); a MAX 10's not
   for (const board of ['de0-cv', 'de1-soc']) {
     await ok('new_project', { name: `p-${board}`, board });
-    await no({ project: `p-${board}` }, 'The Clocking Wizard makes a DCM for the Spartan-3E, a PLL for the Spartan-6, for the Gowin GW5A-25A and for the Cyclone V 5CSEBA6 (the DE10-Nano\'s): choose one of them as the target device (set_design_properties).');
+    const made = await ok('clock_manager', { project: `p-${board}`, language: 'verilog', outputs: [{ port: 'clk100', mhz: 100 }, { port: 'clk25', mhz: 25 }] });
+    assert.deepEqual([made.data.primitive, made.data.outputs.map(o => o.mhz)], ['altera_pll', [100, 25]]);
+    await ok('set_design_properties', { project: `p-${board}`, synth_tool: 'silinx' });
+    const eight = await ok('clock_manager', { ...many(8), project: `p-${board}`, name: 'k8' });
+    assert.deepEqual(eight.data.notes.slice(1), board === 'de0-cv' ? [] : ['8 outputs: connect its input to clock2_50 (PIN_AA16); from clk (PIN_AF14) the Silinx toolchain routes 4.']);
   }
+  await ok('new_project', { name: 'p-max10', board: 'de10-lite' });
+  await no({ project: 'p-max10' }, 'The Clocking Wizard makes a DCM for the Spartan-3E, a PLL for the Spartan-6, for the Gowin GW5A-25A and for the Cyclone V: choose one of them as the target device (set_design_properties).');
 });

@@ -3,7 +3,7 @@
 // fractional-N mode when no whole M makes them, its refusals; the module in VHDL and Verilog (the parameters Quartus Prime's IP
 // generator writes for a "General" PLL, which @silinx/nextpnr-mistral parses); simulated in both languages (the outputs'
 // periods, packages/silinx-hdl/src/intel-prims.js altera_pll); synthesized in both by the Silinx toolchain to a netlist that
-// keeps the altera_pll with its parameters. clockManagerOf: the DE10-Nano's 5CSEBA6 alone among the Cyclone V's parts.
+// keeps the altera_pll with its parameters. clockManagerOf: the three boards' parts, another Cyclone V's none.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { planClock, clockModule, clockPlanner, readWizardSpec, projectPllClocks, ALTERA_PLL_OUTPUTS } from '../core/clocking.js';
@@ -22,10 +22,12 @@ const SPEC = { wizard: 'clock', version: 1, name: 'clkgen', family: 'cyclone5', 
 assert.throws(() => planClock(SPEC), /^Error: the Clocking Wizard's Cyclone V planner is not loaded: await clockPlanner\(spec\) first$/);
 await clockPlanner(SPEC);
 
-test('clockManagerOf: the altera_pll the 5CSEBA6\'s (the DE10-Nano\'s) alone among the Cyclone V\'s parts', () => {
-  assert.deepEqual(clockManagerOf({ family: 'cyclone5', part: '5cseba6' }), { manager: 'altera_pll', primitive: 'altera_pll', resource: 'pll', parts: /^5cseba6$/ });
-  // (the DE0-CV's and the DE1-SoC's: their PLL settings not checked against Quartus's yet)
-  for (const part of ['5ceba4', '5csema5']) assert.equal(clockManagerOf({ family: 'cyclone5', part }), null, part);
+test('clockManagerOf: the altera_pll on the DE0-CV\'s, the DE1-SoC\'s and the DE10-Nano\'s parts; another Cyclone V\'s none', () => {
+  for (const part of ['5ceba4', '5csema5', '5cseba6']) {
+    assert.deepEqual(clockManagerOf({ family: 'cyclone5', part }), { manager: 'altera_pll', primitive: 'altera_pll', resource: 'pll', parts: /^(5ceba4|5csema5|5cseba6)$/ }, part);
+  }
+  // (a part of Mistral's whose PLL settings were not compared with Quartus's)
+  for (const part of ['5ceba2', '5csema6']) assert.equal(clockManagerOf({ family: 'cyclone5', part }), null, part);
   assert.equal(ALTERA_PLL_OUTPUTS, 9);
 });
 
@@ -79,6 +81,12 @@ test('#9614 the outputs the Silinx toolchain routes on the DE10-Nano: four from 
   }
   assert.deepEqual(plan(9, pllClocks).errors, ['clkgen: 9 outputs, and the Silinx toolchain routes 8 of a PLL at most: share them between two modules, or implement the design with Intel Quartus Prime.']);
   assert.deepEqual(plan(10, pllClocks).errors, ['A PLL has 9 outputs.']);
+  // (the DE1-SoC: four from clk, eight from clock2_50; the DE0-CV: eight from its clk, nothing to say)
+  const on = (part, package_, speed, id) => projectPllClocks({ device: { family: 'cyclone5', part, package: package_, speed }, synthTool: 'silinx' }, resolveBoard(id));
+  assert.deepEqual(plan(5, on('5csema5', 'f31', 'c6', 'de1-soc')).notes, [vco, '5 outputs: connect its input to clock2_50 (PIN_AA16); from clk (PIN_AF14) the Silinx toolchain routes 4.']);
+  const cv = on('5ceba4', 'f23', 'c7', 'de0-cv');
+  assert.deepEqual([plan(8, cv).errors, plan(8, cv).notes], [[], [vco]]);
+  assert.deepEqual(plan(9, cv).errors, plan(9, pllClocks).errors);
   for (const clocks of [null, []]) assert.deepEqual([plan(9, clocks).errors, plan(9, clocks).notes], [[], [vco]]);
 });
 

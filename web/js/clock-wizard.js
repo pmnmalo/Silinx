@@ -1,6 +1,6 @@
 // The Clocking Wizard (#793), New Source ▸ 'Clock Manager (DCM / PLL)' ▸ Wizard (#958): a module with the target device's clock manager for
 // the frequencies asked, a DCM_SP on Spartan-3E, a PLL_BASE on Spartan-6, a PLLA on the Gowin GW5A-25A (#7041: no IBUFG, no
-// phase, its outputs on the clock network; core/clocking.js), an altera_pll on the Cyclone V 5CSEBA6 (#9219: no IBUFG, no phase,
+// phase, its outputs on the clock network; core/clocking.js), an altera_pll on the Cyclone V (#9219: no IBUFG, no phase,
 // up to nine outputs, as the place and route's solver makes them; core/clocking-intel.js). The pages: the name,
 // language and location -> the input clock (the board's oscillator by default; the input from a pin, the reset,
 // LOCKED, on Spartan-3E the input divided by 2 and a fixed phase shift) -> the outputs (each with the frequency it
@@ -47,7 +47,7 @@ export async function clockWizard({ name = '', location = 'src', lang = null, ch
   const pj = S.project;
   const family = old?.family || pj.device.family;
   const clock = clockManagerOf({ ...pj.device, family });   // (the device's clock manager, #2310; a part's, #7041)
-  if (!clock) return commandError('Clocking Wizard', 'The Clocking Wizard makes a DCM for the Spartan-3E, a PLL for the Spartan-6, for the Gowin GW5A-25A and for the Cyclone V 5CSEBA6 (the DE10-Nano\'s): choose one of them as the target device (Design Properties).');
+  if (!clock) return commandError('Clocking Wizard', 'The Clocking Wizard makes a DCM for the Spartan-3E, a PLL for the Spartan-6, for the Gowin GW5A-25A and for the Cyclone V: choose one of them as the target device (Design Properties).');
   if (old && old.family !== pj.device.family) {
     return commandError('Clocking Wizard', `${editPath} was made for another family of devices than the project's: create a new one with Add Source ▸ Clock Manager (DCM / PLL) ▸ Wizard.`);
   }

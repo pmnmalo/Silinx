@@ -41,8 +41,8 @@ export const CLOCKING_PT = {
   'Output': 'Saída', 'Port': 'Porto', 'Asked (MHz)': 'Pedida (MHz)', 'Phase (°)': 'Fase (°)', 'Frequency': 'Frequência', 'Made as': 'Feita como',
   'Reachable near it': 'Alcançáveis perto', 'Ask for this frequency': 'Pedir esta frequência',
   // messages
-  'The Clocking Wizard makes a DCM for the Spartan-3E, a PLL for the Spartan-6, for the Gowin GW5A-25A and for the Cyclone V 5CSEBA6 (the DE10-Nano\'s): choose one of them as the target device (Design Properties).':
-    'O Assistente de Relógio faz um DCM para o Spartan-3E, uma PLL para o Spartan-6, para o Gowin GW5A-25A e para o Cyclone V 5CSEBA6 (o da DE10-Nano): escolha um deles como dispositivo alvo (Propriedades do Desenho).',
+  'The Clocking Wizard makes a DCM for the Spartan-3E, a PLL for the Spartan-6, for the Gowin GW5A-25A and for the Cyclone V: choose one of them as the target device (Design Properties).':
+    'O Assistente de Relógio faz um DCM para o Spartan-3E, uma PLL para o Spartan-6, para o Gowin GW5A-25A e para o Cyclone V: escolha um deles como dispositivo alvo (Propriedades do Desenho).',
   'This device has no PLL.': 'Este dispositivo não tem PLL.', 'This device has no DCM.': 'Este dispositivo não tem DCM.',
   'Enter the input clock frequency.': 'Indique a frequência do relógio de entrada.', 'Choose at least one output.': 'Escolha pelo menos uma saída.',
   'Enter the frequency of CLKFX.': 'Indique a frequência de CLKFX.', 'Enter the frequency of CLKDV.': 'Indique a frequência de CLKDV.',

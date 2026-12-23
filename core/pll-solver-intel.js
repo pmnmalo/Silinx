@@ -1,5 +1,6 @@
 // Silinx - the Cyclone V's PLL solver (#9219): Quartus Prime 17.0.2's choices for a generic altera_pll ("General", direct
-// compensation) on the 5CSEBA6U23I7, the DE10-Nano's part. A port of DeanoC/nextpnr's mistral/pll_solver.h (ISC licence,
+// compensation) on the 5CSEBA6U23I7, the DE10-Nano's part; the DE0-CV's and the DE1-SoC's published bitstreams have the
+// same settings for the PLLs it answers (Quartus Prime 17 to 23, #9219). A port of DeanoC/nextpnr's mistral/pll_solver.h (ISC licence,
 // NOTICE), which @silinx/nextpnr-mistral 0.2.0 runs on the same parameters: the Clocking Wizard offers what the place and
 // route takes, at the frequencies it makes. Frequencies only, as the place and route takes them: integer and fractional-N,
 // 1 to 9 outputs, a 50 % duty, no phase shift. Where Quartus's choice was not measured the solver fails closed (an error),

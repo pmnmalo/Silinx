@@ -52,7 +52,7 @@ test('#9212 set_design_properties: the CrossLink-NX Evaluation Board, its pins w
   assert.equal((await ok('set_design_properties', { project: 'e', board: 'none', part: 'lfd2nx-40', package: 'bg196', speed: '-8' })).text,
     'Its device\'s folder xc3s250e/ renamed lfd2nx_40/ with its device.\nits bench bench.circ.json: its XC3S250E CP132 the LFD2NX-40 BG196 now, where it was\nDevice set to lfd2nx-40-8-bg196; synthesis tool silinx.');
   await fails('set_design_properties', { project: 'e', board: 'none', part: 'lifcl-17', package: 'bg400', speed: '-8' }, 'lifcl-17 is not available in package \'bg400\' (valid: mg121, uwg72, sg72, bg256) (list_devices)');
-  await fails('clock_manager', { project: 'e' }, 'The Clocking Wizard makes a DCM for the Spartan-3E, a PLL for the Spartan-6, for the Gowin GW5A-25A and for the Cyclone V 5CSEBA6 (the DE10-Nano\'s): choose one of them as the target device (set_design_properties).');
+  await fails('clock_manager', { project: 'e' }, 'The Clocking Wizard makes a DCM for the Spartan-3E, a PLL for the Spartan-6, for the Gowin GW5A-25A and for the Cyclone V: choose one of them as the target device (set_design_properties).');
 });
 
 test('#9212 run_process: blinky on the CrossLink-NX Evaluation Board to its .bit, no warnings; get_report its reports; no power', { timeout: 600000 }, async () => {

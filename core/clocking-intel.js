@@ -1,8 +1,8 @@
 // Silinx - the Clocking Wizard's Cyclone V PLL (#9219), loaded on first use (core/clocking.js clockPlanner: its weight out of the
 // start-up, #5093).
-// The Cyclone V 5CSEBA6U23I7's (the DE10-Nano's): an altera_pll, Quartus Prime's generic PLL with the parameters its IP generator
+// The Cyclone V's (the DE0-CV's 5CEBA4F23C7, the DE1-SoC's 5CSEMA5F31C6, the DE10-Nano's 5CSEBA6U23I7): an altera_pll, Quartus Prime's generic PLL with the parameters its IP generator
 // writes for a "General" PLL, so that the same module builds in Quartus Prime and in the Silinx toolchain, whose place and
-// route (@silinx/nextpnr-mistral 0.2.0) puts it on an FPLL. Its plan is core/pll-solver-intel.js's, the place and route's own
+// route (@silinx/nextpnr-mistral, the first two parts since 0.4.0) puts it on an FPLL. Its plan is core/pll-solver-intel.js's, the place and route's own
 // solver (Quartus Prime 17.0.2's choices): up to nine outputs from one VCO (300 to 1600 MHz), each at most 550 MHz and within
 // Quartus's tolerance of the one asked (500 Hz, 100 ppm below 5 MHz), the integer mode first (a reference of 5 to 320 MHz),
 // the fractional-N one when that fails (50 to 100 MHz). No phase and a 50 % duty: the place and route takes no other yet. The

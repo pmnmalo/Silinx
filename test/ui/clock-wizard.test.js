@@ -351,6 +351,30 @@ uiTest('#9614 Clocking Wizard on the DE10-Nano with the Silinx toolchain: five o
   await page.waitNoDialog();
 }, { timeout: 120000 });
 
+uiTest('#9219 Clocking Wizard on the DE1-SoC and the DE0-CV with the Silinx toolchain: an altera_pll, five outputs, the clock to connect said where the main one routes four; Portuguese', E, async (page) => {
+  const vco = () => page.eval(() => document.querySelector('.dlg-overlay .cw-vco').textContent);
+  const setLang = (l) => page.eval(async (x) => { (await import('/js/i18n.js')).setLanguage(x); }, l);
+  const RANGE = 'VCO: 50.000 MHz / 2 x 12 = 300.000 MHz (its range 300 to 1600 MHz).', GAMA = 'VCO: 50.000 MHz / 2 x 12 = 300.000 MHz (a sua gama é de 300 a 1600 MHz).';
+  for (const [name, board, en, pt] of [
+    ['CwSoc', 'de1-soc', ' 5 outputs: connect its input to clock2_50 (PIN_AA16); from clk (PIN_AF14) the Silinx toolchain routes 4.', ' 5 saídas: ligue a sua entrada a clock2_50 (PIN_AA16); a partir de clk (PIN_AF14) o toolchain do Silinx encaminha 4.'],
+    ['CwCv0', 'de0-cv', '', '']]) {
+    await makeProject(env, { name, board });
+    await page.openProject(name);
+    await page.eval(() => { window.Silinx.project.synthTool = 'silinx'; });
+    await openClockWizard(page);
+    await next(page, 'Output Clocks');
+    await page.fill('.dlg-overlay .cw-mhz[data-pin="outclk[0]"]', '100');
+    for (let i = 1; i <= 4; i++) { await page.fill(`.dlg-overlay .cw-on[data-pin="outclk[${i}]"]`, true); await page.fill(`.dlg-overlay .cw-mhz[data-pin="outclk[${i}]"]`, '25'); }
+    await page.waitFor(() => document.querySelector('.dlg-overlay .cw-note[data-pin="outclk[4]"]').textContent === 'VCO / 12');
+    assert.equal(await vco(), RANGE + en);
+    await setLang('pt');
+    assert.equal(await vco(), GAMA + pt);
+    await setLang('en');
+    await page.dialogButton('Cancel');
+    await page.waitNoDialog();
+  }
+}, { timeout: 120000 });
+
 uiTest('Clocking Wizard: another family than the Spartan-3E or the Spartan-6 refused', E, async (page) => {
   await makeProject(env, { name: 'CwS3', device: { family: 'spartan3', part: 'xc3s200', package: 'ft256', speed: '-4' } });
   await page.openProject('CwS3');

@@ -1,9 +1,14 @@
 // Silinx toolchain - how many outputs of a Cyclone V PLL nextpnr-mistral routes, by the pin its reference comes from (#9614).
-// Each output used takes a counter of the PLL that reaches a global clock multiplexer: four of the PLLs at the chip's left side
-// have, eight of the one at its bottom right corner, and a pin reaches some PLLs only. Quartus Prime takes nine (the ninth, and
-// more from the other pins, on regional clocks and on links nextpnr-mistral has not). Measured, a design built from each pin with
-// the outputs below and with one more (nextpnr-mistral 0.2.0); a part or a pin not here is left to nextpnr-mistral to judge.
-const PIN_OUTPUTS = { '5CSEBA6U23I7': { V11: 4, V12: 4, E11: 4, D12: 4, Y13: 8, Y15: 8, W21: 8, Y24: 8 } };
+// Each output used takes a counter of the PLL that reaches a global clock multiplexer: on the 5CSEBA6's and the 5CSEMA5's die
+// (the sx120f) four of the PLLs at the chip's left side have, eight of the one at its bottom right corner; on the 5CEBA4's (the
+// e50f) eight of every one; and a pin reaches some PLLs only. Quartus Prime takes nine (the ninth, and more from the other pins,
+// on regional clocks and on links nextpnr-mistral has not). Measured, a design built from each pin with the outputs below and with
+// one more (nextpnr-mistral 0.2.0, the last two parts 0.4.0); a part or a pin not here is left to nextpnr-mistral to judge.
+const PIN_OUTPUTS = {
+  '5CSEBA6U23I7': { V11: 4, V12: 4, E11: 4, D12: 4, Y13: 8, Y15: 8, W21: 8, Y24: 8 },
+  '5CSEMA5F31C6': { AF14: 4, K14: 4, AA16: 8, Y26: 8 },
+  '5CEBA4F23C7': { M9: 8, H13: 8, E10: 8, V15: 8 },
+};
 
 /** The most outputs of a PLL the Silinx toolchain routes from a pin ('PIN_V11', 'V11') of a part (as Quartus names it), or null. */
 export const pllPinOutputs = (model, pin) => PIN_OUTPUTS[model]?.[String(pin || '').toUpperCase().replace(/^PIN_/, '')] ?? null;

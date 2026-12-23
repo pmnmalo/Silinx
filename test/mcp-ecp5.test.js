@@ -67,7 +67,7 @@ test('new_source constraints: the LPF template; the Xilinx primitives\' wizards 
   assert.match(await (await import('../core/new-source-text.js')).sourceText('constraints', { pj: await P.readProject('e') }), /^# Logical preference file for e\n# Target: lfe5u-45f-8-cabga381\n#\n# Example:\n# LOCATE COMP "clk" SITE "G2";\n/);
   // (I/O Pin Planning, #2296, #5877: test/mcp-constraints.test.js; this project has no top yet)
   await fails('pin_planning', { project: 'e' }, "the project 'e' has no top module: set_top first");
-  await fails('clock_manager', { project: 'e' }, 'The Clocking Wizard makes a DCM for the Spartan-3E, a PLL for the Spartan-6, for the Gowin GW5A-25A and for the Cyclone V 5CSEBA6 (the DE10-Nano\'s): choose one of them as the target device (set_design_properties).');
+  await fails('clock_manager', { project: 'e' }, 'The Clocking Wizard makes a DCM for the Spartan-3E, a PLL for the Spartan-6, for the Gowin GW5A-25A and for the Cyclone V: choose one of them as the target device (set_design_properties).');
   await fails('block_memory', { project: 'e' }, 'The Block Memory wizard makes block RAMs of the Spartan-3E and the Spartan-6: choose one of them as the target device (set_design_properties).');
 });
 

@@ -27,9 +27,9 @@ const NAMES = { luts: 'Number of ALUTs', ffs: 'Number of flip-flops', iob: 'Numb
 
 const text = v => (typeof v === 'string' ? v : new TextDecoder().decode(v));
 // (#9219: nextpnr-mistral's refusal of a PLL, the part's or the frequencies': what to do)
-export const PLL_HINT = 'The Silinx toolchain makes a Cyclone V PLL on the DE10-Nano\'s 5CSEBA6 only, at the frequencies the Clocking Wizard offers: make it with the wizard, or implement the design with Intel Quartus Prime (Design Properties\' synthesis tool).';
+export const PLL_HINT = 'The Silinx toolchain makes a Cyclone V PLL on the parts of the DE0-CV, the DE1-SoC and the DE10-Nano only, at the frequencies the Clocking Wizard offers: make it with the wizard, or implement the design with Intel Quartus Prime (Design Properties\' synthesis tool).';
 // (#9614: more outputs of a PLL than are routed from its pin, said before the place and route)
-export const PLL_OUTPUTS_HINT = 'Take its reference from a clock pin that reaches more outputs (on the DE10-Nano, fpga_clk2_50, PIN_Y13: 8), share the outputs between two PLLs, or implement the design with Intel Quartus Prime (Design Properties\' synthesis tool).';
+export const PLL_OUTPUTS_HINT = 'Take its reference from a clock pin that reaches more outputs (8 from the DE10-Nano\'s fpga_clk2_50, PIN_Y13, and from the DE1-SoC\'s clock2_50, PIN_AA16), share the outputs between two PLLs, or implement the design with Intel Quartus Prime (Design Properties\' synthesis tool).';
 // a clock as the report names its net: its input buffer's ($iopadmap$clk) or a global buffer's, or nextpnr-mistral's net out
 // of the port's input buffer and its clock buffer (clk_MISTRAL_IB_PAD_O_MISTRAL_CLKBUF_A_Q) -> clk
 export const clockName = n => n.replace(/^\$(iopadmap|glbnet|clkbuf)\$/, '').replace(/_MISTRAL_IB_PAD_O(_MISTRAL_CLKBUF_A_Q)?$/, '');

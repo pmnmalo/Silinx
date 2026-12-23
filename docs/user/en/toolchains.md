@@ -218,10 +218,12 @@ Quartus Prime is the default): Yosys's `synth_intel_alm`, nextpnr-mistral (Proje
 its first use) to `build/<top>.rbf`, loaded into the FPGA by *Configure Target Device* through the board's USB-Blaster
 (#5379). Every example builds on the three boards with no warning, its clock at the board's 50 MHz; the multipliers are made
 of logic (nextpnr-mistral has no place for the DSP blocks yet). A PLL, the Clocking Wizard's `altera_pll`, is made on the
-DE10-Nano's part alone; on the other two Place & Route stops, saying so. How many of a PLL's outputs it routes depends on
-the pin of its reference: 8 from `fpga_clk2_50` (PIN_Y13), 4 from `clk` (PIN_V11) and `fpga_clk3_50` (PIN_E11); with more used,
-Place & Route stops before it starts, naming the PLL, the pin and the number (Quartus Prime takes 9). A phase shift or a duty
-cycle other than 50 %, in an `altera_pll` written by hand, is simulated but stops Place & Route too. A pin takes its
+three boards' parts. How many of a PLL's outputs it routes depends on the pin of its reference: on the DE0-CV 8 from each
+of its clocks; on the DE1-SoC 8 from `clock2_50` (PIN_AA16) and `clock3_50` (PIN_Y26), 4 from `clk` (PIN_AF14) and
+`clock4_50` (PIN_K14); on the DE10-Nano 8 from `fpga_clk2_50` (PIN_Y13), 4 from `clk` (PIN_V11) and `fpga_clk3_50`
+(PIN_E11); with more used, Place & Route stops before it starts, naming the PLL, the pin and the number (Quartus Prime
+takes 9). A phase shift or a duty cycle other than 50 %, in an `altera_pll` written by hand, is simulated but stops Place
+& Route too. A pin takes its
 `WEAK_PULL_UP_RESISTOR`, an `IO_STANDARD` of 3.3-V LVTTL (the default) or 3.3-V LVCMOS and, an output, a `CURRENT_STRENGTH_NEW` of
 4, 8 or 16 mA (LVTTL) or 2 mA (LVCMOS), given to a pin, a whole bus or a pattern: Place & Route warns of any other of them, of another
 assignment to a pin (`SLEW_RATE`…), of a line it does not read and of a clock on a name the design
