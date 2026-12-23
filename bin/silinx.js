@@ -33,6 +33,8 @@ const USAGE = `usage:
   silinx classroom grade <exercise.json> --org <org> --assignment <name> --out <folder> [--before <date>]
                          [--csv grades.csv] [--json grades.json] [--issues]
                          [--similarity [--starter <project>]]   every test on the students' repositories
+  silinx classroom grade <exercise.json> --pulls <owner>/<repository> --out <folder> [--comments] [--before …]
+                                                    the same on the students' pull requests to one repository
   silinx toolchain [--docker <image>]                show / set the ISE toolchain (docker image)
   silinx mcp                                        an MCP server on stdin / stdout: the workspace's
                                                         projects for an AI assistant (Claude Desktop…); the projects
