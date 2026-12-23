@@ -81,9 +81,10 @@ test('#6646 blinky-microbit: the knight rider on LD0..LD7, a step every 400 ms; 
 });
 
 // what is wrong in a bench's drawing: a wire's segment over a part but at a pin it is wired to; two wires of two nets one
-// along the other. A part's body in the grid's units about its place, as web/js/circuit-draw.js draws it (an LED turned
-// once: its legs, rim and dome at the right of its pins; a logic switch at the left of its pin; the board its corners)
-const BODY = { led: [0.3, -0.5, 2.8, 1.5], 'logic-switch': [-1.6, -0.6, -0.2, 0.6] };
+// along the other. A part's body and its name in the grid's units about its place, as web/js/circuit-draw.js draws them (an
+// LED turned once: its legs, rim, dome and name at the right of its pins; a logic switch at the left of its pin, its name
+// above it; the board its corners)
+const BODY = { led: [0.3, -0.5, 4.1, 1.5], 'logic-switch': [-1.6, -1.4, -0.2, 0.6] };
 function drawnOver(m) {
   const box = (p) => {
     if (BODY[p.type]) { const [l, t, r, b] = BODY[p.type]; return [p.x + l, p.y + t, p.x + r, p.y + b]; }
@@ -113,13 +114,14 @@ function drawnOver(m) {
   return [...new Set(out)];
 }
 
-test('#9845 the six benches\' drawings: no wire over a part but at the pin it is wired to, none along another\'s; the ones before said', () => {
+test('#9845 #10006 the six benches\' drawings: no wire over a part or its name but at the pin it is wired to, none along another\'s; the ones before said', () => {
   for (const n of PROCESSOR_EXAMPLES.nrf52) assert.deepEqual(drawnOver(normalizeCircuit(JSON.parse(fs.readFileSync(path.join(EX(n), EX_SYS), 'utf8')))), [], n);
   // (the check itself: SW3's wire as it was, from P14 down through LD7, and a wire along another)
   const led = { id: 'LD7', type: 'led', x: 14, y: 6, rot: 1, color: 'red' }, mb = { id: 'MB1', type: 'microbit-v2', x: 0, y: 0 };
   const w = (id, ...points) => ({ id, points });
   assert.deepEqual(drawnOver({ parts: [mb, led], wires: [w('w20', [14, 0], [14, 31], [24, 31])] }), ['w20 over LD7.A', 'w20 over LD7.K']);
   assert.deepEqual(drawnOver({ parts: [mb, led], wires: [w('a', [15, 0], [15, 9]), w('b', [16, 0], [16, 4], [15, 4], [15, 12])] }), ['a over LD7', 'a along b', 'b over LD7']);
+  assert.deepEqual(drawnOver({ parts: [mb, led], wires: [w('a', [18, 0], [18, 9])] }), ['a over LD7']);   // (its name)
 });
 
 test('#9845 blinky-microbit: SW2 (P13) the pause, SW3 (P14) the inversion, LD6 and LD7 on P19 and P20', async () => {

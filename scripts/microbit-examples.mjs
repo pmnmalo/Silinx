@@ -22,10 +22,10 @@ export const LED_PINS = ['P0', 'P1', 'P2', 'P8', 'P9', 'P12', 'P19', 'P20'];
 export const SW_PINS = ['P15', 'P16', 'P13', 'P14'];
 
 // the shield's row: its LEDs' anodes' and its switches' pins' y, the first one's x and the step to the next; an LED's body is
-// at the right of its pins, a switch's at the left of its own. GND's pin, x 20, comes down between them
-const ROW = 16, LED = { x: -12, step: 4 }, SW = { x: 23, step: 3 };
+// at the right of its pins and its name after it, a switch's at the left of its own. GND's pin, x 20, comes down between them
+const ROW = 16, LED = { x: -20, step: 5 }, SW = { x: 23, step: 3 };
 // the lanes from the board down (y 2, 3…), the order in which the fewest wires cross, and none lies over another
-const LANES = ['LD0', 'SW3', 'LD1', 'LD2', 'LD6', 'LD3', 'SW2', 'SW1', 'LD7', 'SW0', 'LD4', 'LD5'];
+const LANES = ['LD0', 'SW3', 'LD1', 'LD2', 'LD3', 'LD4', 'SW2', 'LD5', 'LD6', 'SW1', 'SW0', 'LD7'];
 
 // the parts: the micro:bit (its node), LD0..LD7 and SW0..SW3 in a row below it
 const PARTS = [
