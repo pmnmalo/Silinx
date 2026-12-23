@@ -317,6 +317,12 @@ export const SETTINGS_TOOLS = [
       if (changed && nextBoard) for (const f of after.files ?? []) if (f.role !== 'sim' && /^(vhdl|verilog)$/.test(f.lang)) await P.keep(f.path);
       const generics = changed && nextBoard && nextBoard !== (pj.board || null) ? await P.boardGenerics(P.projectDir(name), after) : null;
       if (generics) languageLines.push(topForBoardText(generics, generics.board));
+      // (gates-fpga, a schematic with no generic: its switches' inverter drawn or taken away, #9753)
+      if (changed && nextBoard && nextBoard !== (pj.board || null)) {
+        const g = await (await import('./example-levels.js')).boardGates(P.projectDir(name), after, { keep: (f) => P.keep(f) });
+        if (g?.stimuli) await P.updateProject(name, (p) => ({ ...p, stimuli: g.stimuli }));
+        if (g) languageLines.push((await import('../core/example-levels.js')).gatesForBoardText(g, g.board));
+      }
       const pins = [];
       if (constraints) { await P.keep(after.constraints || `constraints/top${ext}`); await P.boardConstraints(P.projectDir(name), after); }
       else if (changed && !nextBoard && after.constraints && fs.existsSync(path.join(P.projectDir(name), after.constraints))) pins.push(`WARNING: check the pin locations in ${after.constraints} — they must exist on the ${next.package.toUpperCase()} package.`);

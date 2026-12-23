@@ -9,6 +9,7 @@ import { boardAutoAssign, boardConstraintsText, constraintsExtOf } from '../pack
 import { resolveBoard } from '../server/devices.js';
 import { isCSource, viewHdl } from '../core/view-hdl.js';
 import { topForBoard } from '../core/board-generics.js';
+import { gatesChange } from '../core/example-levels.js';
 import { synthesisSources } from '../core/translate-off.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -67,6 +68,11 @@ export function exampleProject(name, target, into) {
   if (target.board !== ex.project.board) {
     const top = topForBoard(ex.design, ex.project.top, resolveBoard(target.board, { variant: target.variant }));
     if (top) fs.writeFileSync(path.join(dir, top.path), top.text);
+    // (gates, a schematic with no generic: an inverter after switches that read '0' when on, #9753)
+    const texts = Object.fromEntries([...project.files.map(f => f.path), 'src/gates.sch.json'].filter(f => fs.existsSync(path.join(dir, f))).map(f => [f, fs.readFileSync(path.join(dir, f), 'utf8')]));
+    const g = gatesChange(project, texts, resolveBoard(target.board, { variant: target.variant }));
+    for (const [f, text] of Object.entries(g?.files ?? {})) fs.writeFileSync(path.join(dir, f), text);
+    if (g?.stimuli) project.stimuli = g.stimuli;
   }
   // (the iCE40's constraints are a PCF, #2517; the ECP5's an LPF, #2302; the 7-series' an XDC, #3142: the example's UCF not kept)
   const ext = constraintsExtOf(device);

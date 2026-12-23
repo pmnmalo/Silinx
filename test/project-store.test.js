@@ -181,7 +181,8 @@ test('folder: a project from each example for the Mimas V2: its top\'s generics 
     const pj = EXAMPLES[t].json, changed = Object.keys(EXAMPLES[t].files).filter(f => !same(f));
     // (the browser edition writes the board's constraints when the project opens: the UCF aside)
     for (const f of Object.keys(EXAMPLES[t].files).filter(f => f !== pj.constraints)) assert.equal(mine[at(f)], server[at(f)], `${t}: ${f}`);
-    if (t === 'gates-fpga') { assert.deepEqual(changed, [], t); continue; }   // (no generics: a schematic)
+    // (no generics, a schematic: an inverter after its switches, which read '0' when on, its test bench's inverted with it, #9753)
+    if (t === 'gates-fpga') { assert.deepEqual(changed.sort(), ['sim/tb_gates.vhd', 'src/gates.sch.json', 'src/gates.vhd'], t); continue; }
     assert.equal(changed.length, 1, `${t}: ${changed}`);
     assert.match(mine[at(changed[0])], /CLK_HZ\s*(?::\s*integer\s*:=\s*100_000_000|=\s*100000000)/, t);
   }
