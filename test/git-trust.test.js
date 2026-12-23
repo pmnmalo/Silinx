@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { scratchEnv, startApp, ROOT } from './server-helpers.js';
+import { gitAuthor } from './git-env.js';
 
 let tmp, ws;
 const G = await import('../server/git.js');
@@ -31,8 +32,7 @@ const PROGRAM_OUTSIDE = name => `project '${name}' came from outside (imported):
 before(async () => {
   tmp = fs.realpathSync(await scratchEnv('silinx-git-trust-'));
   ws = process.env.SILINX_WORKSPACE;
-  fs.writeFileSync(path.join(tmp, 'gitconfig'), '[user]\n\tname = Ana Aluna\n\temail = ana@example.com\n[init]\n\tdefaultBranch = main\n');
-  Object.assign(process.env, { GIT_CONFIG_GLOBAL: path.join(tmp, 'gitconfig'), GIT_CONFIG_NOSYSTEM: '1', HOME: tmp });
+  gitAuthor(tmp, { HOME: tmp });
   G.GIT_TESTING.localRemotes = true;
   // (the remotes the MCP may set, #3363: the tests' local repositories)
   fs.writeFileSync(path.join(process.env.SILINX_CONFIG_DIR, 'config.json'), JSON.stringify({ mcp: { remotes: ['local/*'] } }));

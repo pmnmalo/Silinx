@@ -73,7 +73,8 @@ test('#3193 #3194 the workflow: silinx grade --visible on each push, its verdict
 });
 
 // ---------------------------------------------------------------- the teacher's run
-const git = (cwd, ...args) => execFileSync('git', ['-c', 'user.name=Student', '-c', 'user.email=student@example.invalid', '-c', 'commit.gpgsign=false', ...args], { cwd, encoding: 'utf8', env: { ...process.env, GIT_AUTHOR_DATE: process.env.D, GIT_COMMITTER_DATE: process.env.D } });
+// (no maintenance in the background of a commit: the clone just after it reads the same objects, #10195)
+const git = (cwd, ...args) => execFileSync('git', ['-c', 'user.name=Student', '-c', 'user.email=student@example.invalid', '-c', 'commit.gpgsign=false', '-c', 'maintenance.auto=false', ...args], { cwd, encoding: 'utf8', env: { ...process.env, GIT_AUTHOR_DATE: process.env.D, GIT_COMMITTER_DATE: process.env.D } });
 // a student's repository: the template's files, then their commits ({ date, files }), as a bare repository
 function studentRepo(name, commits) {
   const work = path.join(tmp, 'work', name);

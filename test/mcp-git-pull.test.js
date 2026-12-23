@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv, ROOT } from './server-helpers.js';
 import { fakeGitHub } from './fake-github.mjs';
+import { gitAuthor } from './git-env.js';
 
 const G = await import('../server/git.js');
 const GH = await import('../server/git-github.js');
@@ -99,8 +100,7 @@ test('the interface\'s routes: the user\'s own submission, whatever mcp.remotes 
 
 test('through the system\'s git: a branch committed and pushed, then submitted from it; its checks', async () => {
   delete process.env.SILINX_GIT;
-  fs.writeFileSync(path.join(tmp, 'gitconfig'), '[user]\n\tname = Ana Aluna\n\temail = ana@example.com\n[init]\n\tdefaultBranch = main\n');
-  Object.assign(process.env, { GIT_CONFIG_GLOBAL: path.join(tmp, 'gitconfig'), GIT_CONFIG_NOSYSTEM: '1', HOME: tmp });
+  gitAuthor(tmp, { HOME: tmp });
   G.GIT_TESTING.localRemotes = true;
   const sh = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   const bare = path.join(tmp, 'lab9.git'), seed = path.join(tmp, 'seed');

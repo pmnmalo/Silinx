@@ -13,6 +13,7 @@ import { setupUi, uiTest, ROOT } from './harness.js';
 import { repositoryOpen } from './git-open.js';
 import { buildSite } from './site-lib.js';
 import { fakeGitHub } from '../fake-github.mjs';
+import { gitAuthor } from '../git-env.js';
 
 const BLINKY = path.join(ROOT, 'examples', 'blinky-fpga');
 const filesOf = (dir, base = '') => Object.fromEntries(fs.readdirSync(path.join(dir, base), { withFileTypes: true }).flatMap((e) => {
@@ -22,8 +23,7 @@ const filesOf = (dir, base = '') => Object.fromEntries(fs.readdirSync(path.join(
 let env, site, gh, tmp;
 before(async () => {
   tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-ui-pull-')));
-  fs.writeFileSync(path.join(tmp, 'gitconfig'), '[user]\n\tname = Ana Aluna\n\temail = ana@example.com\n[init]\n\tdefaultBranch = main\n');
-  Object.assign(process.env, { GIT_CONFIG_GLOBAL: path.join(tmp, 'gitconfig'), GIT_CONFIG_NOSYSTEM: '1', SILINX_UI_GIT_REMOTES: path.join(tmp, 'remotes') });
+  gitAuthor(tmp, { SILINX_UI_GIT_REMOTES: path.join(tmp, 'remotes') });
   env = await setupUi();
   if (env.skip) return;
   gh = fakeGitHub({ interval: 1 });

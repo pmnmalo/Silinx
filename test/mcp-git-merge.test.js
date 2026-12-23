@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { scratchEnv, ROOT } from './server-helpers.js';
+import { gitAuthor } from './git-env.js';
 
 let tmp, ws, bare;
 const G = await import('../server/git.js');
@@ -29,8 +30,7 @@ before(async () => {
   // (the projects the MCP clones here pushed by it: their owner in mcp.remotes, #6982)
   fs.writeFileSync(path.join(process.env.SILINX_CONFIG_DIR, 'config.json'), JSON.stringify({ mcp: { remotes: ['local/*'] } }));
   ws = process.env.SILINX_WORKSPACE;
-  fs.writeFileSync(path.join(tmp, 'gitconfig'), '[user]\n\tname = Ana Aluna\n\temail = ana@example.com\n[init]\n\tdefaultBranch = main\n');
-  Object.assign(process.env, { GIT_CONFIG_GLOBAL: path.join(tmp, 'gitconfig'), GIT_CONFIG_NOSYSTEM: '1', HOME: tmp });
+  gitAuthor(tmp, { HOME: tmp });
   G.GIT_TESTING.localRemotes = true;
   bare = path.join(tmp, 'traffic.git');
   fs.mkdirSync(bare);

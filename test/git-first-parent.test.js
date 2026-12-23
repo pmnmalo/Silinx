@@ -12,6 +12,7 @@ import { fakeGitHub } from './fake-github.mjs';
 import { githubClient } from '../core/github-api.js';
 import { restGit } from '../core/git-rest.js';
 import { compareCommits } from '../core/git-compare.js';
+import { gitAuthor } from './git-env.js';
 
 const G = await import('../server/git.js');
 const PJ = `${JSON.stringify({ name: 'merged', device: { family: 'spartan3e', part: 'xc3s100e' }, top: 'a', files: [] }, null, 2)}\n`;
@@ -21,8 +22,7 @@ const back = (name) => ({ between: (a, b) => G.gitBetween(name, a, b), show: (c,
 const project = (name) => { const dir = path.join(process.env.SILINX_WORKSPACE, name); fs.mkdirSync(dir, { recursive: true }); git(dir, ['init', '--quiet']); return dir; };
 before(async () => {
   tmp = fs.realpathSync(await scratchEnv('silinx-git-parent-'));
-  fs.writeFileSync(path.join(tmp, 'gitconfig'), '[user]\n\tname = Ana Aluna\n\temail = ana@example.com\n[init]\n\tdefaultBranch = main\n');
-  Object.assign(process.env, { GIT_CONFIG_GLOBAL: path.join(tmp, 'gitconfig'), GIT_CONFIG_NOSYSTEM: '1', HOME: tmp });
+  gitAuthor(tmp, { HOME: tmp });
 });
 after(() => { fs.rmSync(tmp, { recursive: true, force: true }); });
 

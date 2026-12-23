@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { scratchEnv, startApp, ROOT } from './server-helpers.js';
+import { gitAuthor } from './git-env.js';
 
 let tmp, ws, remote;
 const G = await import('../server/git.js');
@@ -50,8 +51,7 @@ before(async () => {
   tmp = fs.realpathSync(await scratchEnv('silinx-git-'));
   ws = process.env.SILINX_WORKSPACE;
   // git's own configuration, the tests': an author, no system's file
-  write(path.join(tmp, 'gitconfig'), '[user]\n\tname = Ana Aluna\n\temail = ana@example.com\n[init]\n\tdefaultBranch = main\n');
-  Object.assign(process.env, { GIT_CONFIG_GLOBAL: path.join(tmp, 'gitconfig'), GIT_CONFIG_NOSYSTEM: '1', HOME: tmp });
+  gitAuthor(tmp, { HOME: tmp });
   G.GIT_TESTING.localRemotes = true;
   remote = bareWith('gates', gates);
 });

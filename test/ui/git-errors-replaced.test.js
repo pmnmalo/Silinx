@@ -11,6 +11,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { setupUi, uiTest, readWs, ROOT } from './harness.js';
 import { repositoryOpen } from './git-open.js';
+import { gitAuthor } from '../git-env.js';
 
 let env, tmp, remotes;
 const TIMER = 'src/timer.vhd';
@@ -42,8 +43,7 @@ function theirs(name, branch, fn) {
 before(async () => {
   tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-ui-git-errors-')));
   remotes = path.join(tmp, 'remotes');
-  fs.writeFileSync(path.join(tmp, 'gitconfig'), '[user]\n\tname = Ana Aluna\n\temail = ana@example.com\n[init]\n\tdefaultBranch = main\n');
-  Object.assign(process.env, { GIT_CONFIG_GLOBAL: path.join(tmp, 'gitconfig'), GIT_CONFIG_NOSYSTEM: '1', SILINX_UI_GIT_REMOTES: remotes });
+  gitAuthor(tmp, { SILINX_UI_GIT_REMOTES: remotes });
   env = await setupUi();
 });
 after(async () => {

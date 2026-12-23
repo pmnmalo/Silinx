@@ -18,6 +18,7 @@ import { readStamp } from '../core/hdl-cache.js';
 import { normalizeFsm, generateFsm } from '../core/fsm.js';
 import { randomVectors, runHdl, runModel } from './fsm-sim.js';
 import { simulate } from '../core/compile.js';
+import { gitAuthor } from './git-env.js';
 
 let tmp, ws, bare;
 const G = await import('../server/git.js');
@@ -52,8 +53,7 @@ const t = (m, id) => m.transitions.find((x) => x.id === id);
 before(async () => {
   tmp = fs.realpathSync(await scratchEnv('silinx-git-merge-'));
   ws = process.env.SILINX_WORKSPACE;
-  fs.writeFileSync(path.join(tmp, 'gitconfig'), '[user]\n\tname = Ana Aluna\n\temail = ana@example.com\n[init]\n\tdefaultBranch = main\n');
-  Object.assign(process.env, { GIT_CONFIG_GLOBAL: path.join(tmp, 'gitconfig'), GIT_CONFIG_NOSYSTEM: '1', HOME: tmp });
+  gitAuthor(tmp, { HOME: tmp });
   G.GIT_TESTING.localRemotes = true;
   bare = path.join(tmp, 'traffic.git');
   fs.mkdirSync(bare);
