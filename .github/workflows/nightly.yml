@@ -74,8 +74,9 @@ jobs:
         with:
           name: vloghammer-failures
           path: vloghammer-failures
-  # the writers (#9760, test/corpus/writers.mjs): VHDL to Verilog and Verilog to VHDL, View C Model, Silinx HLS, random
-  # designs of new seeds every run, one to three minutes each; the faults of open issues (test/corpus/writers-known.mjs)
+  # the writers (#9760, test/corpus/writers.mjs): VHDL to Verilog and Verilog to VHDL, VHDL to Verilog of Synopsys's
+  # packages (#9759), View C Model, Silinx HLS, random designs of new seeds every run, up to three minutes each; the
+  # faults of open issues (test/corpus/writers-known.mjs, synopsys's in its own file)
   # do not fail it; the refusals and their reasons are in the run's summary
   writers:
     needs: changes
@@ -87,6 +88,8 @@ jobs:
         include:
           - writer: translate
             count: 700
+          - writer: synopsys
+            count: 1500
           - writer: c-model
             count: 300
           - writer: hls

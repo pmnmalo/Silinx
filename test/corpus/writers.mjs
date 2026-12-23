@@ -2,10 +2,11 @@
 // The parts of Silinx that write expressions in another language, compared with the simulator on random designs (#9760,
 // test/corpus/README.md):
 //   translate   VHDL to Verilog and Verilog to VHDL (core/translate-*.js): the original and its translation simulated
+//   synopsys    VHDL to Verilog again, on designs of std_logic_arith, std_logic_signed and std_logic_unsigned (#9759)
 //   c-model     View C Model (core/hdl-c-*.js): a module simulated, its C compiled and run with -fsanitize=undefined
 //   hls         Silinx HLS (core/c-dataflow-*.js): a C function compiled and run, in the C simulation, and as hardware
 //
-//   node test/corpus/writers.mjs translate|c-model|hls [--seed N] [--count M] [--out dir] [--show]
+//   node test/corpus/writers.mjs translate|synopsys|c-model|hls [--seed N] [--count M] [--out dir] [--show]
 //   (npm run test:writers -- hls --seed 1200 --count 1)
 //
 // Design k of a run is that of seed N + k, alone: any one runs again from its own seed. A failing design is reduced and
@@ -18,6 +19,7 @@ import { runWriter } from './writers-lib.mjs';
 
 const WRITERS = {
   translate: async () => (await import('./writers-translate.mjs')).translate,
+  synopsys: async () => (await import('./writers-synopsys.mjs')).synopsys,
   'c-model': async () => (await import('./writers-c-model.mjs')).cModel,
   hls: async () => (await import('./writers-hls.mjs')).hls,
 };

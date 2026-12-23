@@ -85,14 +85,14 @@ test('the command: a run, its summary; a wrong one says how', () => {
   for (const a of [[], ['other'], ['hls', '--count', '0'], ['hls', '--seed', 'x']]) {
     const r = run(...a);
     assert.equal(r.status, 2, a.join(' '));
-    assert.match(r.stderr, /^usage: node test\/corpus\/writers\.mjs translate\|c-model\|hls /);
+    assert.match(r.stderr, /^usage: node test\/corpus\/writers\.mjs translate\|synopsys\|c-model\|hls /);
   }
 });
 
 test('the Nightly: a job for each writer, a new seed every run, its failing designs kept, a failure an issue', () => {
   const yml = read('.github/workflows/nightly.yml');
   const job = yml.slice(yml.indexOf('\n  writers:\n'), yml.indexOf('\n  designs:\n'));
-  for (const w of ['translate', 'c-model', 'hls']) assert.match(job, new RegExp(`- writer: ${w}\\n +count: \\d+\\n`));
+  for (const w of ['translate', 'synopsys', 'c-model', 'hls']) assert.match(job, new RegExp(`- writer: ${w}\\n +count: \\d+\\n`));
   assert.match(job, /run: npm run test:writers -- "\$WRITER" --seed \$\(\( RUN_NUMBER \* 10000 \)\) --count "\$COUNT" --out writers-failures\n/);
   assert.match(yml, /\n {4}needs: \[changes, [^\]]*\bwriters\b[^\]]*\]\n/, 'reported');
   assert.equal(JSON.parse(read('package.json')).scripts['test:writers'], 'node test/corpus/writers.mjs');
