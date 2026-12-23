@@ -461,7 +461,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
 * **A Verilog source translated to VHDL** (#9690) computes what the Verilog does: every expression at the width and the
   sign IEEE 1364-2005 gives it (5.4, 5.5), its context's, or its own where Verilog reads it on its own (a shift's amount,
   an index, a concatenation's parts, `$signed`'s argument, a condition). VHDL's operands are resized only where the value
-  would change; what has no VHDL of the same value is refused, with its line.
+  would change; what has no VHDL of the same value is refused, with its line. A value's low bits are taken from its
+  vector's own range: `b[7:3]` given to 4 bits is `b(6 downto 3)`, a `[0:7]` vector `r(4 to 7)` (#9878).
 * **SystemVerilog's interfaces and modports** (#8034, the maintainer's D6; phase 6) are parsed, elaborated, simulated and
   synthesized: as the sources are compiled, each interface is flattened into its signals
   (`packages/silinx-hdl/src/verilog/sv-interfaces.js`), so the simulation, the Silinx toolchain's synthesis and the
