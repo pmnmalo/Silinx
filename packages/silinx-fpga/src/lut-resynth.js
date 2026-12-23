@@ -25,6 +25,8 @@
 // shallower instead, and so on down the path (through a carry chain too) up to RESYNTH_RULE.descend cells, the first that
 // has one: the end one level shallower with it (the EPFL router, femtorv32-quark, the clock and vga examples: the LUTs on
 // the way to a wide end are narrower);
+// a cone is read through a MUXF5 in it too (a function of its two LUTs' outputs and its select; the root itself always a
+// LUT): Speed's mapping makes spi-fpga-slave's ready signal so, on the way to the enable, which had no shallower form;
 // all found by truth tables of up to 2^MAX_LEAVES rows, so the new netlist computes the same functions by
 // construction. A round makes the ends of the critical path that it can one level shallower (or more: the wide
 // multiplexers) and leaves the others (vtr-stereovision3: its I2C data line, a function of 20 flip-flops, kept the
@@ -33,14 +35,17 @@
 export const RESYNTH_RULE = { rounds: 16, leaves: 8, candidates: 10, treeLeaves: 12, wideLeaves: 7, descend: 40, descendGain: 0.03 };
 
 const isLut = t => /^(LUT[1-4]|INV|BUF)$/.test(t);
+// what a cone is read through: a MUXF5 too, a function of its two LUTs' outputs and its select
+const isRead = t => isLut(t) || t === 'MUXF5';
 export const LEVEL_CELL = t => /^(LUT[1-6]|INV|MUXF5)$/.test(t);
 export const COMB_CELL = t => /^(LUT[1-6]|INV|BUF|MUXF[5-8]|MUXCY|XORCY)$/.test(t);
 
-const lutInputs = c => (c.type === 'INV' || c.type === 'BUF' ? [c.connections.I[0]] : Array.from({ length: +c.type[3] }, (_, i) => c.connections[`I${i}`][0]));
+const lutInputs = c => (c.type === 'MUXF5' ? ['I0', 'I1', 'S'].map(p => c.connections[p][0]) : c.type === 'INV' || c.type === 'BUF' ? [c.connections.I[0]] : Array.from({ length: +c.type[3] }, (_, i) => c.connections[`I${i}`][0]));
 // a LUT's table: entry i (inputs I0 … as bits 0 …) 0 or 1
 function lutTable(c) {
   if (c.type === 'INV') return [1, 0];
   if (c.type === 'BUF') return [0, 1];
+  if (c.type === 'MUXF5') return [0, 1, 0, 1, 0, 0, 1, 1];   // (I0, I1, S as bits 0, 1, 2)
   const k = +c.type[3], s = String(c.parameters?.INIT ?? '');
   const bits = /^[01]+$/.test(s) ? s : (Number(s) >>> 0).toString(2);
   return Array.from({ length: 1 << k }, (_, i) => +(bits[bits.length - 1 - i] ?? 0));
@@ -77,7 +82,7 @@ function cone(cells, driver, root, late, max) {
     if (seen.has(b)) return;
     seen.add(b);
     const c = typeof b === 'number' && cells[driver.get(b)];
-    if (c && isLut(c.type) && (b === root || late(b))) { inner.add(b); for (const x of lutInputs(c)) walk(x); }
+    if (c && isRead(c.type) && (b === root || late(b))) { inner.add(b); for (const x of lutInputs(c)) walk(x); }
     else leaves.add(b);
   };
   walk(root);
@@ -277,7 +282,7 @@ function shallowerTree(mod, root, { driver, level }, rule) {
       if (t) return { root, tree: t.luts };
     }
     // expand the latest LUT leaf
-    const lut = leaves.filter(b => typeof b === 'number' && isLut(cells[driver.get(b)]?.type ?? '')).sort((a, b) => level(b) - level(a))[0];
+    const lut = leaves.filter(b => typeof b === 'number' && isRead(cells[driver.get(b)]?.type ?? '')).sort((a, b) => level(b) - level(a))[0];
     if (lut === undefined) return null;
     const next = [...new Set([...leaves.filter(b => b !== lut), ...lutInputs(cells[driver.get(lut)])])];
     if (next.length > rule.treeLeaves) return null;
@@ -307,7 +312,7 @@ function shallowerLut(mod, root, { driver, level }, rule) {
   }
   // h(g(A), S): F over a cut Z of the cone, X with some of its signals of level L-2 made their LUTs' inputs (level
   // L-3 at most, what g may read), the smallest cuts first; S of X, A of Z's leaves of level L-3 at most
-  const mids = X.leaves.filter(b => level(b) === L - 2 && isLut(cells[driver.get(b)]?.type ?? ''));
+  const mids = X.leaves.filter(b => level(b) === L - 2 && isRead(cells[driver.get(b)]?.type ?? ''));
   const cuts = [];
   for (let k = 0; k <= Math.min(mids.length, 4); k++) for (const e of combinations(mids, k)) {
     const z = [...new Set([...X.leaves.filter(b => !e.includes(b)), ...e.flatMap(b => lutInputs(cells[driver.get(b)]))])];
@@ -425,13 +430,13 @@ function applyWide(mod, ch, name, fresh) {
   return ch.root;
 }
 
-// the LUTs whose outputs nothing reads, removed
+// the LUTs, and the MUXF5s, whose outputs nothing reads, removed
 function sweep(mod) {
   for (;;) {
     const read = new Set();
     for (const c of Object.values(mod.cells)) for (const [p, bits] of Object.entries(c.connections)) if (c.port_directions[p] === 'input') for (const b of bits) read.add(b);
     for (const w of Object.values(mod.ports || {})) for (const b of w.bits) read.add(b);
-    const dead = Object.entries(mod.cells).filter(([, c]) => isLut(c.type) && !read.has(c.connections.O[0]));
+    const dead = Object.entries(mod.cells).filter(([, c]) => isRead(c.type) && !read.has(c.connections.O[0]));
     if (!dead.length) return;
     for (const [n] of dead) delete mod.cells[n];
   }
