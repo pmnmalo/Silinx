@@ -26,7 +26,7 @@ export const TYPE_SEVERITY = {
 export const TYPE_RULES = Object.keys(TYPE_SEVERITY);
 
 /** A design's units in one standard: its packages' scopes, made when they are first used, and the pass over each file. */
-class Pass {
+export class Pass {
   constructor(files, std) {
     this.std = std;
     this.files = files;
