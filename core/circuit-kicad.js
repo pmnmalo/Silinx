@@ -28,14 +28,18 @@ export const isKicadPartFile = (path) => LIB_RE.test(path) || DIR_FILE_RE.test(p
 export const kicadPartType = (lib, symbol) => `${lib}#${symbol}`;
 
 // ------------------------------------------------------------------ a part number
-// (KiCad's _Split symbols, #4397: the same chip, its units split another way; LV4T: TI's level translating gates, #9236)
-const SERIES74 = /^(?:SN|DM|MC|HD|MM|CD|IN|N)?(?:74|54)(?:ALVC|AHCT|ALS|AHC|ABT|ACT|HCT|HCU|LVC|LCX|LV\dT|AC|AS|HC|LS|LV|F|S|H|L|C)?(\d{2,4})(?:[A-Z][A-Z0-9-]*)?(?:_SPLIT)?$/;
+// (KiCad's _Split symbols, #4397: the same chip, its units split another way; LV4T: TI's level translating gates, #9236; CBT: TI's bus
+// switches, #9237)
+const SERIES74 = /^(?:SN|DM|MC|HD|MM|CD|IN|N)?(?:74|54)(?:CBTLV|CBTD|CBT|ALVC|AHCT|ALS|AHC|ABT|ACT|HCT|HCU|LVC|LCX|LV\dT|AC|AS|HC|LS|LV|F|S|H|L|C)?(\d{2,4})(?:[A-Z][A-Z0-9-]*)?(?:_SPLIT)?$/;
 const SERIES4000 = /^(?:CD|HEF|MC1|MC|TC|NTE)?(40\d{3}|4\d{3})(?:[A-Z][A-Z0-9-]*)?$/;
 /** The library part a part number is (SN74LS00N, 74HC00, CD4011BE → '7400', '4011'), or null. */
 export function partOfNumber(number) {
   const s = String(number ?? '').trim().toUpperCase().replace(/^[^:]*:/, '');
   const m = SERIES74.exec(s), c = !m && SERIES4000.exec(s);
-  // (the 74HC4060, #9236: the high speed CMOS family's 4060, its pins and its function)
+  // (Motorola's 14529, #9237: no 4000 series' number of its own)
+  const own = /^(?:MC)?(14529)(?:[A-Z][A-Z0-9-]*)?$/.exec(s);
+  if (own) return PARTS[own[1]] ? own[1] : null;
+  // (the 74HC4060, #9236, the 74HC4051, #9237: the high speed CMOS family's 4060 and 4051, their pins and their function)
   const type = m ? (/^4\d{3}$/.test(m[1]) ? m[1] : `74${m[1]}`) : c ? c[1] : null;
   return type && PARTS[type]?.kind === 'ic' ? type : null;
 }
@@ -63,7 +67,9 @@ const fits = (kicad, silinx, q = {}) => kicad.type === 'passive' || kicad.type =
   // (an output the chip pulls up inside, which KiCad's symbol says is an open collector: the 74LS48's and 74LS248's, #4397)
   || (kicad.type === 'open_collector' && silinx === 'out' && !!q.pullup)
   // (an open collector KiCad's symbol says is three-state: its 74LS170's, extending the 74LS670, #4397)
-  || (kicad.type === 'tri_state' && silinx === 'oc');
+  || (kicad.type === 'tri_state' && silinx === 'oc')
+  // (a switch's terminal, #9237: neither an input nor an output, whichever KiCad's symbol says)
+  || (silinx === 'sw' && ['bidirectional', 'input', 'output', 'tri_state'].includes(kicad.type));
 
 /** The types a symbol's Silinx.Pins gives its pins ('9 output, 10 output', #9236: its datasheet's, where KiCad's differ,
  *  written by the catalogue as it imports one): { types: Map(number → type), error? }. */

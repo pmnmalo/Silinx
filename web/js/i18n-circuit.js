@@ -151,7 +151,7 @@ export const CIRCUIT_PT = {
   'Typical delay': 'Atraso típico', 'Open collector': 'Coletor aberto', 'An input left open': 'Uma entrada deixada no ar',
   'Reads 1 (a TTL input)': 'Lê 1 (uma entrada TTL)', 'Reads X (unknown): connect every CMOS input': 'Lê X (desconhecido): ligue todas as entradas CMOS',
   'input': 'entrada', 'output': 'saída', 'open-collector output': 'saída de coletor aberto', 'supply +5 V': 'alimentação +5 V', 'supply GND': 'alimentação GND',
-  'not connected': 'não ligado', 'contact': 'contacto', 'weak output': 'saída fraca', 'tip': 'ponta',
+  'not connected': 'não ligado', 'contact': 'contacto', 'weak output': 'saída fraca', 'switch terminal': 'terminal de interruptor', 'tip': 'ponta',
   // (a servo, #5347)
   "Its arm at the angle its signal's pulses ask for: 0.5 ms 0°, 2.5 ms 180°, every 20 ms (an Arduino's or an FPGA's PWM), moving at 60° in 0.1 s. Not a port of the HDL.":
     'O seu braço no ângulo que os impulsos do sinal pedem: 0,5 ms 0°, 2,5 ms 180°, a cada 20 ms (o PWM de um Arduino ou de uma FPGA), a mover-se 60° em 0,1 s. Não é um porto do HDL.',
@@ -524,6 +524,10 @@ export const CIRCUIT_PT = {
   'Digital only: its clock goes on φI̅ (pin 11), a resistor and capacitor or a crystal on φO and φO̅ (pins 10 and 9) does not oscillate.': 'Só digital: o relógio liga a φI̅ (pino 11); uma resistência e um condensador, ou um cristal, em φO e φO̅ (pinos 10 e 9) não oscilam.',
   'KiCad\'s 74LS293 symbol is not the chip of its datasheet: it is its 74LS290\'s, with set inputs on pins 1 and 3, where TI\'s 74LS293 has them not connected. The library\'s 74293 behaves.': 'O símbolo 74LS293 do KiCad não é o circuito da sua folha de dados: é o do seu 74LS290, com entradas de set nos pinos 1 e 3, que no 74LS293 da TI não estão ligados. O 74293 da biblioteca funciona.',
   'KiCad\'s 74LS385 symbol cannot be the chip: of its four adders\' sums, it has two (pins 2 and 9) as inputs and two (pins 12 and 19) as outputs. No datasheet of the 74LS385 could be read to put it right.': 'O símbolo 74LS385 do KiCad não pode ser o circuito: das somas dos seus quatro somadores, tem duas (pinos 2 e 9) como entradas e duas (pinos 12 e 19) como saídas. Não foi possível ler nenhuma folha de dados do 74LS385 para o corrigir.',
+  'An ideal switch: joined while on, either way, with no on-resistance; digital use.': 'Um interruptor ideal: ligado, une nos dois sentidos, sem resistência; uso digital.',
+  'A phase-locked loop: its oscillator\'s frequency follows a voltage, a capacitor and resistors. That is analog, not logic: it is not simulated.': 'Uma malha de captura de fase (PLL): a frequência do seu oscilador segue uma tensão, um condensador e resistências. É analógico, não é lógica: não é simulado.',
+  'A multivibrator that oscillates by itself, at a period its resistor and capacitor set: it is not simulated. A clock source gives a clock.': 'Um multivibrador que oscila sozinho, com um período dado pela sua resistência e pelo seu condensador: não é simulado. Uma fonte de relógio dá um relógio.',
+  'Two voltage-controlled oscillators: their frequency follows a voltage and a capacitor. That is analog, not logic: they are not simulated. A clock source gives a clock.': 'Dois osciladores controlados por tensão: a sua frequência segue uma tensão e um condensador. É analógico, não é lógica: não são simulados. Uma fonte de relógio dá um relógio.',
   'VSS (pin 8) is its inputs\' low level, VEE (pin 7) its outputs\': here both go on the supply\'s −, and it works while they are.': 'VSS (pino 8) é o nível baixo das suas entradas, VEE (pino 7) o das suas saídas: aqui ambos ligam ao − da fonte, e funciona enquanto lá estão.',
   'KiCad\'s 7454 symbol is not the chip of its datasheet: it has its output on pin 6, where TI\'s 7454 has it on pin 8 (pin 6 not connected). The 74LS54N behaves.': 'O símbolo 7454 do KiCad não é o circuito da sua folha de dados: tem a saída no pino 6, e o 7454 da TI tem-na no pino 8 (o pino 6 não está ligado). O 74LS54N funciona.',
 };
@@ -536,6 +540,11 @@ const TITLE = { 'Multi-function Shield': 'Shield multifunções', 'Arduino Uno':
   'Pull-up (a weak 1)': 'Pull-up (um 1 fraco)', 'Pull-down (a weak 0)': 'Pull-down (um 0 fraco)', LED: 'LED',
   '7-segment display, common cathode': 'Mostrador de 7 segmentos, cátodo comum', '7-segment display, common anode': 'Mostrador de 7 segmentos, ânodo comum',
   'LED bar (10)': 'Barra de LEDs (10)', 'Character LCD 16×2 (HD44780)': 'LCD de caracteres 16×2 (HD44780)', 'Temperature sensor LM75 (I²C)': 'Sensor de temperatura LM75 (I²C)', 'Servo (SG90, PWM)': 'Servo (SG90, PWM)', 'Graphic OLED 128×64 (SSD1306, I²C)': 'OLED gráfico 128×64 (SSD1306, I²C)', 'Logic probe': 'Sonda lógica', 'Hex inverter': 'Seis inversores', 'Hex Schmitt-trigger inverter': 'Seis inversores Schmitt-trigger',
+  // (the chips of switches, #9237)
+  'Quad bilateral switch': 'Quatro interruptores bilaterais', 'Quad bilateral switch, low on-resistance': 'Quatro interruptores bilaterais, baixa resistência',
+  '8-channel analog multiplexer/demultiplexer': 'Multiplexador/desmultiplexador analógico de 8 canais', 'Dual 4-channel analog multiplexer/demultiplexer': 'Dois multiplexadores/desmultiplexadores analógicos de 4 canais',
+  'Triple 2-channel analog multiplexer/demultiplexer': 'Três multiplexadores/desmultiplexadores analógicos de 2 canais', 'Dual 4-channel analog data selector': 'Dois seletores de dados analógicos de 4 canais',
+  '10-bit bus switch': 'Interruptor de barramento de 10 bits',
   // (KiCad's level shifters, #9236)
   'Hex inverting buffer/converter, two supplies': 'Seis buffers inversores/conversores, duas alimentações', 'Hex buffer/converter, two supplies': 'Seis buffers/conversores, duas alimentações',
   'Hex level shifter, two supplies': 'Seis conversores de nível, duas alimentações',
@@ -830,6 +839,9 @@ export const CIRCUIT_PT_PATTERNS = [
   [/^Short circuit: (.+) \(open collector\) on the supply's \+ rail: a short whenever (one is|it is) 0$/, (m, q, w) => `Curto-circuito: ${pins(q)} (coletor aberto) na linha + da fonte: um curto-circuito sempre que ${w === 'one is' ? 'um estiver' : 'estiver'} a 0`],
   [/^Short circuit: (.+) (drives?) the supply's ([+−]) rail$/, (m, q, d, r) => `Curto-circuito: ${pins(q)} ${d === 'drive' ? 'comandam' : 'comanda'} a linha ${r} da fonte`],
   [/^Short circuit: (.+) drive one net \(a short whenever they differ\)$/, (m, q) => `Curto-circuito: ${pins(q)} comandam uma rede (um curto-circuito sempre que forem diferentes)`],
+  // (a chip's switch, #9237)
+  [/^Short circuit while a switch of (\S+) is on: it joins the supply's \+ and −$/, 'Curto-circuito enquanto um interruptor de $1 está ligado: une o + e o − da fonte'],
+  [/^A switch of (\S+) joins two driven nets while it is on \((.+); (.+)\): a short whenever they differ$/, (m, p, a, b) => `Um interruptor de ${p} une duas redes comandadas enquanto está ligado (${pins(a)}; ${pins(b)}): um curto-circuito sempre que forem diferentes`],
   [/^(.+): open collector with no pull-up: the net floats while (they are|it is) off \(a 74LS input reads it high, an LED stays off\)$/,
     (m, q, w) => `${pins(q)}: coletor aberto sem pull-up: a rede flutua enquanto ${w === 'they are' ? 'estiverem desligados' : 'estiver desligado'} (uma entrada 74LS lê-a a 1, um LED fica apagado)`],
   [/^Short circuit while (\S+) is (pressed|on|off|turned)(?: \(its key (\S+)\)| \((its switch)\)| \(its ([AB]) contact closed\))?: it joins the supply's \+ and −$/,

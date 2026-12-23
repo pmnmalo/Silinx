@@ -54,13 +54,12 @@ test('#4397 the register files, addressable latches and 74395 written once in VH
   assert.deepEqual(PARTS['74170'].pins.filter((q) => q.dir === 'oc').map((q) => q.name), ['Q4', 'Q3', 'Q2', 'Q1']);
 });
 
-test('#4397 KiCad\'s symbols of them behave as them (the 74LS170\'s three-state pins its open collectors); the 74322, 74385 and 74CBT3861s drawn only', () => {
+test('#4397 KiCad\'s symbols of them behave as them (the 74LS170\'s three-state pins its open collectors); the 74322 and 74385 drawn only', () => {
   assert.deepEqual(CATALOGUE.filter((e) => Object.keys(SHEETS).includes(e.as)).map((e) => `${e.symbol}:${e.as}`).sort(), ['74LS170:74170', '74LS256:74256', '74LS259:74259',
     '74LS395:74395', '74LS670:74670']);
   // (the 74469, a counter: from its datasheet since #9236, test/circuit-model-counters.test.js)
   assert.deepEqual(CATALOGUE.filter((e) => e.symbol === '74469').map((e) => e.as), ['74469']);
-  assert.deepEqual(CATALOGUE.filter((e) => /^74(LS322|LS385|CBT\w*3861)$/.test(e.symbol)).map((e) => `${e.symbol}:${e.as}`).sort(), ['74CBT3861:null', '74CBTD3861:null', '74CBTLV3861:null',
-    '74LS322:null', '74LS385:null']);
+  assert.deepEqual(CATALOGUE.filter((e) => /^74(LS322|LS385)$/.test(e.symbol)).map((e) => `${e.symbol}:${e.as}`).sort(), ['74LS322:null', '74LS385:null']);
 });
 
 test('#4397 their function against their datasheets\': through the engine (each core run live), Check clean', () => {

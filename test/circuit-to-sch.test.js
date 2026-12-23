@@ -58,7 +58,7 @@ for (const [name, [parts, nets, symbols, warnings]] of Object.entries(DRAWN)) {
 }
 
 // (a made-up chip of the shape of the analog switches', #9237: a contact its own pin 13 closes)
-const SWITCH = { type: 'switch-ic', title: 'Analog switch', kind: 'ic', family: 'cmos', dip: 14, pins: [...Array(14)].map((_, k) => ({ n: String(k + 1), name: { 0: 'X', 1: 'Y', 6: 'GND', 12: 'C', 13: 'VCC' }[k] ?? `NC${k + 1}`, dir: { 0: 'sw', 1: 'sw', 6: 'gnd', 12: 'in', 13: 'vcc' }[k] ?? 'nc' })), contacts: [{ a: '1', b: '2', on: [['13', '1']] }] };
+const SWITCH = { type: 'switch-ic', title: 'Analog switch', kind: 'ic', family: 'cmos', dip: 14, pins: [...Array(14)].map((_, k) => ({ n: String(k + 1), name: { 0: 'X', 1: 'Y', 6: 'GND', 12: 'C', 13: 'VCC' }[k] ?? `NC${k + 1}`, dir: { 0: 'sw', 1: 'sw', 6: 'gnd', 12: 'in', 13: 'vcc' }[k] ?? 'nc' })), contacts: [{ a: '1', b: '2', on: [[13, '1']] }] };
 test('#3901 a chip whose contacts its own pins close: refused by its name when the logic reads it, a warning when nothing does', async () => {
   const base = PARTS['4011'], pins = base.pins.map((q) => { const w = SWITCH.pins[Number(q.n) - 1]; return { ...q, name: w.name, port: w.name.toLowerCase(), dir: w.dir }; });
   setProjectParts([{ ...base, ...SWITCH, gates: undefined, pins }]);
@@ -68,6 +68,20 @@ test('#3901 a chip whose contacts its own pins close: refused by its name when t
     const r = await convert(wiredCircuit(parts, [...rails.slice(0, 4), 'U1.2 D1.1']));
     assert.deepEqual([r.errors, symbolsOf(r), r.warnings], [undefined, { inv: 1 }, ['U2 (Analog switch) is not converted: the schematic is the circuit\'s logic without it']]);
   } finally { setProjectParts([]); }
+});
+
+test('#9237 the library\'s chips of switches: each refused by its name when the logic reads it, a warning when nothing does', async () => {
+  const chips = Object.values(PARTS).filter((d) => d.kind === 'ic' && d.contacts);
+  assert.deepEqual(chips.map((d) => d.type).sort(), ['14529', '4016', '4051', '4052', '4053', '4066', '743861']);
+  for (const d of chips) for (const lang of ['vhdl', 'verilog']) {
+    const c = d.contacts[0], ins = d.pins.filter((q) => q.dir === 'in').map((q) => q.n), of = (dir) => d.pins.filter((q) => q.dir === dir).map((q) => `U1.${q.n}`).join(' ');
+    const parts = [P, U(d.type), { id: 'U2', type: '7404' }, sw(1, 'a'), D, ...ins.map((_, k) => sw(k + 2, `c${k}`))];
+    const nets = [`P1.1 U2.14 ${of('vcc')}`, `P1.2 U2.7 D1.2 ${of('gnd')}`, 'S1.1 U2.1 U2.3', ...ins.map((n, k) => `S${k + 2}.1 U1.${n}`), `U2.4 U1.${c.a}`];
+    const y = d.pins.find((q) => q.n === c.b), what = `U1 (${d.title})`, on = (more) => convert({ ...wiredCircuit(parts, [...nets, more]), lang });
+    assert.deepEqual(await on(`U1.${c.b} D1.1`), { errors: [`${what} cannot be converted, and the circuit's logic reads its pin ${y.name}`] }, `${d.type} ${lang}`);
+    const r = await on('U2.2 D1.1');
+    assert.deepEqual([r.errors, symbolsOf(r), r.warnings], [undefined, { inv: 1 }, [`${what} is not converted: the schematic is the circuit's logic without it`]], `${d.type} ${lang}`);
+  }
 });
 
 const REFUSED = {
@@ -133,7 +147,7 @@ test('#3901 one IC of each kind, proved: gates, open collectors, three-state buf
 });
 
 test('#3901 every IC of the library that has no gates: its module compiles, elaborates and is checked with no message, in VHDL and in Verilog', () => {
-  const ics = Object.values(PARTS).filter((d) => d.kind === 'ic' && !d.gates), said = [];
+  const ics = Object.values(PARTS).filter((d) => d.kind === 'ic' && !d.gates && !d.contacts), said = [];   // (the chips of switches are refused, above)
   assert.ok(ics.length > 100, `${ics.length} ICs`);
   for (const d of ics) for (const lang of ['vhdl', 'verilog']) {
     const name = moduleIcName(d), lib = compile([{ path: `${name}${lang === 'verilog' ? '.v' : '.vhd'}`, text: moduleIcHdl(d, name, lang) }]), e = elaborate(lib, name);

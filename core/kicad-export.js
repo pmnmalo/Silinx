@@ -19,7 +19,7 @@ export const EXPORTED_ICS = PART_ORDER.filter((t) => PARTS[t].kind === 'ic');
 const mm = (v) => String(Math.round(v * 100) / 100);
 const effects = (hide) => `(effects (font (size 1.27 1.27))${hide ? ' (hide yes)' : ''})`;
 const prop = (k, v, hide = true, y = 0) => `(property ${quote(k)} ${quote(v)} (at 0 ${mm(y)} 0) ${effects(hide)})`;
-const TYPE = { in: 'input', out: 'output', oc: 'open_collector', vcc: 'power_in', gnd: 'power_in', nc: 'no_connect' };
+const TYPE = { in: 'input', out: 'output', oc: 'open_collector', vcc: 'power_in', gnd: 'power_in', nc: 'no_connect', sw: 'passive' };
 /** A Silinx pin's name as KiCad writes it: an active low one (its overbar) ~{NAME}. */
 export const kicadPinName = (name) => (String(name).includes(BAR) ? `~{${String(name).replaceAll(BAR, '')}}` : String(name));
 const pinOf = (p, x, y, rot, types = TYPE) => `(pin ${types[p.dir]} line (at ${mm(x)} ${mm(y)} ${rot}) (length ${mm(G)}) (name ${quote(kicadPinName(p.name))} ${effects()}) (number ${quote(String(p.n))} ${effects()}))`;
@@ -53,7 +53,9 @@ export function icSymbol(type) {
     units = d.gates.map((g, i) => unit(name, i + 1, [...g.ins, ...(g.en || []).map(([n]) => n).filter((n) => !seen.has(n) && seen.add(n)), ...(i ? [] : rest)].map((n) => pin.get(n)), [pin.get(g.out)]));
     units.push(`(symbol ${quote(`${name}_${d.gates.length + 1}_1`)} ${box(2 * G, 2 * G)} ${supplyPins(d.pins, 2 * G).join(' ')})`);
   } else {
-    const ins = d.pins.filter((p) => p.dir === 'in'), outs = d.pins.filter((p) => p.dir === 'out' || p.dir === 'oc');
+    // (a chip of switches, #9237: each switch's first terminal on the left, its other one on the right)
+    const side = (k) => d.pins.filter((p) => p.dir === 'sw' && d.contacts.some((c) => c[k] === p.n));
+    const ins = [...d.pins.filter((p) => p.dir === 'in'), ...side('a')], outs = [...d.pins.filter((p) => p.dir === 'out' || p.dir === 'oc'), ...side('b')];
     const h = (Math.max(ins.length, outs.length, 1) * G) / 2 + G / 2;
     units = [unit(name, 1, ins, outs).replace(/\)$/, ` ${supplyPins(d.pins, h).join(' ')})`)];
   }

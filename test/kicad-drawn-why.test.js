@@ -55,6 +55,15 @@ test('#9236 KiCad\'s 74LS385, two of its adders\' sums inputs, two outputs: draw
   setProjectParts([]);
 });
 
+test('#9237 the PLL and the oscillators: drawn only in the catalogue, why in both languages', () => {
+  for (const [value, why] of [['4046', /^A phase-locked loop: /], ['4047', /^A multivibrator that oscillates by itself/], ['74LS629', /^Two voltage-controlled oscillators: /]]) {
+    const e = CATALOGUE.find((x) => x.value === value && /^kicad-(74xx|4xxx)$/.test(x.library));
+    assert.equal(e.as, null, value);
+    assert.match(drawnWhy({ value, symbol: value }), why);
+    assert.match(CIRCUIT_PT[drawnWhy({ value, symbol: value })], /não (?:é|são) simulados?/, value);
+  }
+});
+
 test('#9236 the catalogue\'s: the 7454, 74LS293 and 74LS385 drawn only; those that behave: the 4060 and 74HC4060 (their pins corrected), the 74LV8154, the CD4033B (V_{SS}, V_{DD})', () => {
   const as = (value) => CATALOGUE.find((e) => e.value === value && /^kicad-(74xx|4xxx)$/.test(e.library))?.as;
   assert.deepEqual(['7454', '4060', '74HC4060', '74LS293', '74LS385', '74LV8154', 'CD4033B', '74LS249', '74LS398', '74LS399', '74469', '4056'].map(as),

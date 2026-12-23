@@ -273,7 +273,8 @@ generated HDL and the MCP server.
 | Shift registers (#4397, written once in VHDL) | 7491 (8-bit serial in, serial out), 7495 (4-bit, shift right or load, its two clocks gated by MODE), 74166 (8-bit parallel in, serial out, clock inhibit), 74195 (4-bit parallel access, J-K̅ serial input), 74295 (4-bit, shift right or load, three-state outputs), 74594 (8-bit, output register with clear), 74596 (the 74595 with open-collector outputs), 4021 (8-stage, asynchronous parallel load). Each a VHDL model of the chip, run live in Try it, its Verilog translated by Silinx (`core/circuit-model-shift.js`). The 74299 and 74323, their I/O pins bidirectional, are drawn only (#4485) | 3 |
 | Decoders, display drivers and encoders (#4397, written once in VHDL) | 7442, 74145 (BCD to decimal, active low; open collector), 4028 (active high); 74137, 74237 (3-to-8, address latches; outputs low, high), 74238 (the 74138, outputs high), 74154 (4-to-16, DIP-24 0.6 inch wide), 74155, 74156 (dual 2-to-4; open collector); 7446, 7449 (BCD to 7 segments, open collector; the 7449 active high), 74246, 74247, 74248 (with tails on 6 and 9; their BI̅/RBO̅ its RBO̅ output only), 74249 (the 74248, its segments open collectors, #9236), 4543 (latched, phase input for an LCD), 4056 (latched, L, H, P, A, − and blank for 10 to 15, DF IN inverting its segments for an LCD; its VSS and its VEE both on the supply's −, #9236); 74147, 74148 (priority encoders), 74348 (its A̅ three-state, enabled while its GS̅ is low). Each a VHDL model of the chip, its logic sums of products, its Verilog translated by Silinx (`core/circuit-model-decoders.js`); in the Parts panel's MSI group. KiCad's 74LS48 is the 7448 (its segments pulled up inside, open collectors for KiCad) | 3 |
 | Multiplexers, arithmetic, parity, comparators (#4397, written once in VHDL) | 74158 (quad 2-to-1, inverting), 74257, 74258 (quad 2-to-1, three-state; inverting), 74251 (8-to-1, Y and W three-state), 74253, 74352, 74353 (dual 4-to-1: three-state, an enable each section; inverting; both), 74298 (quad 2-to-1 with storage, falling edge), 74398, 74399 (rising edge, #9236; the 74398 with Q and Q̅); 74181 (4-bit ALU, its 32 functions; Cn and Cn+4 active low, P̅ and G̅ for the 74182), 74182 (look-ahead carry generator), 74280 (9-bit parity), 74688 (8-bit identity comparator). Each a VHDL model of the chip, its Verilog translated by Silinx (`core/circuit-model-mux.js`); in the Parts panel's MSI group. | 3 |
-| Memories and storage (#4397, written once in VHDL) | 74670, 74170 (4 × 4 register files: words written as latches while GW̅ is low, read while GR̅ is; three-state, open-collector outputs), 74259 (8-bit addressable latch), 74256 (dual 4-bit), 74395 (4-bit shift register, three-state outputs, falling edge). Each a VHDL model of the chip, its Verilog translated by Silinx (`core/circuit-model-memory.js`). Drawn only: the 74322 (its I/O pins bidirectional, #4485), the 74385 (KiCad's symbol gives two of its outputs as inputs, #9236) and the 74CBT3861 bus switches (contacts, as group G's analog switches) | 3 |
+| Memories and storage (#4397, written once in VHDL) | 74670, 74170 (4 × 4 register files: words written as latches while GW̅ is low, read while GR̅ is; three-state, open-collector outputs), 74259 (8-bit addressable latch), 74256 (dual 4-bit), 74395 (4-bit shift register, three-state outputs, falling edge). Each a VHDL model of the chip, its Verilog translated by Silinx (`core/circuit-model-memory.js`). Drawn only: the 74322 (its I/O pins bidirectional, #4485) and the 74385 (KiCad's symbol gives two of its outputs as inputs, #9236) | 3 |
+| Analog and bus switches (#9237) | 4016, 4066 (four switches, each on while its control is 1), 4051 (8 to 1), 4052 (twice 4 to 1), 4053 (three times 2 to 1; all off while INH is 1), 14529 (twice 4 to 1, each on while its strobe is 1), 743861 (the 74CBT3861: ten switches, on while OE̅ is 0). Each switch is a contact its control pins close, an ideal one: on, it joins its two pins either way, with no on-resistance; off, it joins nothing. An analog level is not carried: digital use (`core/circuit-model-switches.js`). Drawn only: the 4047 and 74LS629 (they oscillate by themselves) and the 4046 (a phase-locked loop) | 3 |
 | MSI | 7447 / 7448, 4511 (BCD to 7 segments), 74138 / 74139 (decoders), 74151 / 74153 / 74157 (multiplexers), 7483 / 74283 (adders), 7485 (comparator) | 3 |
 | Sequential | 7474, 7476, 74112 (flip-flops), 7490 / 7493 / 74161 / 74163 / 74191 / 74193 (counters), 74164 / 74165 / 74194 / 74595 (shift registers), 4017 | 3 |
 
@@ -474,7 +475,8 @@ footprint is known by its name only (a DIP, a pin header) has a dashed body roun
 when it fits, else above it. Why one of KiCad's logic ICs is drawn only is in its Part info
 (#9236, `core/kicad-drawn-why.js`): the plain 7454, whose symbol has its output on pin 6 and TI's datasheet on pin 8;
 the 74LS293, the 74LS290's set inputs on pins it leaves not
-connected; the 74LS385, two of its adders' sums given as inputs, two as outputs. The library's own 7454 and 74293 behave. The 4060 and 74HC4060 have their oscillator's
+connected; the 74LS385, two of its adders' sums given as inputs, two as outputs; the 4046, 4047
+and 74LS629, analog or oscillating by themselves (#9237). The library's own 7454 and 74293 behave. The 4060 and 74HC4060 have their oscillator's
 outputs (pins 9 and 10) as inputs in KiCad's symbols: the catalogue's correct those two types, so they behave; read from
 KiCad's library itself they are drawn only. Its Part info adds its KiCad symbol and file, its part number, its datasheet (a link), its footprint, its
 source, author and licence. **Import KiCad Part…** (the Parts panel's KiCad catalogue section, not in a read-only editor) takes a `.kicad_sym` or a
@@ -485,7 +487,7 @@ already is replaced only when confirmed, and each symbol is said in the console.
 request) has its own project's parts (`server/parts-scope.js`, #4294).
 
 **KiCad's libraries** (#4285): **Browse KiCad Libraries…** (the Parts panel's KiCad catalogue section, on the local server) lists KiCad's own symbol
-libraries (74xx and 4xxx of KiCad 9.0.0: 229 and 36 of their parts behave as Silinx's ICs, `core/kicad-catalogue-data.js`) and the library packages of the
+libraries (74xx and 4xxx of KiCad 9.0.0: 234 and 42 of their parts behave as Silinx's ICs, `core/kicad-catalogue-data.js`) and the library packages of the
 KiCad Plugin and Content Manager's official index, each one's version, licence and size before it is fetched. A library
 picked is fetched, and what its symbol libraries hold is said (their parts as ICs of the library, drawn only, the symbols
 that are no part). Those ticked are imported into `parts/` with the footprints their symbols name, their source, author
@@ -589,6 +591,10 @@ folder, with `libraries` to choose among them.
   pull-up too.
 - **Contacts:** a button, a slide switch (its common to A while off, to B while on) and a DIP switch's levers join two
   nets while closed.
+- **A chip's switches** (a 4066's, a 4051's…, #9237) join two nets while their control pins are at their levels, the
+  chip's delay after they change: either way, and through several in series. All of them off, their nets float, or keep
+  their pull's level; the chip not powered, they are off. While a control is unknown, a net only such a switch would
+  drive is X. Two nets driven to opposite levels and joined are a short circuit: X, as two outputs on one net.
 - **The clock source** is an input like a switch, which Try it flips in real time at its frequency (0.1 to 50 Hz): the
   gates' nanoseconds settle between its ticks.
 - **At power-on** every IC's output is unknown (X) until its inputs make it known, as in the generated HDL: a latch is X
@@ -736,7 +742,8 @@ part or wire:
   used twice or not a valid HDL name;
 - **warnings:** an IC input floating (and what it reads: "U1 pin 1 (1A) is floating: a 74LS input reads high", "… a
   CMOS input reads X"; or while a contact is open: "floats while S1 is off"); an open collector output with no pull-up
-  (nor a resistor, or a chain of them, to the supply's +); an I²C part's SCL or SDA with no pull-up, the same two ways;
+  (nor a resistor, or a chain of them, to the supply's +); a chip's switch joining two driven nets while it is on (a short
+  whenever they differ; its joining the supply's + and − is an error, #9237); an I²C part's SCL or SDA with no pull-up, the same two ways;
   an LED that can never light (its anode and cathode on the same net, or reversed between the rails), a display's
   common on the wrong rail; a shield on no board it fits; a part or a wire end
   that joins nothing; an IC whose gates are partly unused is not warned (their inputs unwired are the bench's habit),
@@ -760,6 +767,9 @@ of the bench has none (#8219), the same HDL made in memory where a flow reads it
   the real chip reads them (`'Z'` as `'1'` for a 74LS);
 - a contact (a button, a slide switch, a DIP lever): an assignment copying its strongly driven side's net to its other
   side while closed, `'Z'` while open; one between two strongly driven nets is an error of the check;
+- a chip's switches (#9237): each one's state a signal, its chip's delay after its controls; a net they reach is resolved
+  from its own drivers and from those of every net its closed switches lead to, in series too, a path ending at the
+  supply's rails. A three-state transceiver's pin on such a net has no HDL, which an error says (Try it runs it);
 - a pulled net (a pull-up or -down): its strong drivers on `<net>_d`, the net `<net>_d`'s level, or the pull's while
   `<net>_d` is `'Z'`: written so, not as `'H'` / `'L'`, the same in both languages (Silinx's VHDL resolution of the
   weak values is wrong, #3926; its Verilog has no `pullup`);
@@ -792,7 +802,8 @@ A circuit's HDL file holds two models of it, one for the simulation and one for 
 - **the digital model** (`core/circuit-digital.js`), which synthesis builds: each net one expression, no `'Z'`, no
   delay, no power. A gate is inlined (only those whose output is read); an MSI or sequential IC is an instance of its
   entity's `digital` architecture (`core/circuit-hdl-ics.js`), its registers flip-flops of the FPGA; open collector
-  outputs on one net are ANDed; a contact gives its strong side's level while closed, else the net's default; the
+  outputs on one net are ANDed; a contact gives its strong side's level while closed, else the net's default (a chip's switch the same, by its
+  controls' levels, #9237); the
   default is the pull's level (a resistor from the supply's rail one too), else its driven side's level through a series
   resistor (#9671), else `'1'` where an IC's input reads the net (a floating 74LS input reads high), else
   `'0'` (an LED on an open line is dark); a three-state output (a 74595's) gives its level while enabled, else the net's

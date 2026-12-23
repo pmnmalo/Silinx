@@ -80,13 +80,13 @@ const packageOf = (d) => (d.dip ? `DIP-${d.dip}` : 'grid');
 async function main() {
   const libraries = {}, parts = [], functions = {};
   // (only: the symbols kept, by name; set: the Silinx.Footprint written when one is imported; its library's SHA-256 the
-  // file's as fetched, `original`)
-  const add = (id, lib, text, footprints = {}, { only = null, set = {}, types = {}, original = text } = {}) => {
+  // file's as fetched, `original`; plugs: no IC whose own footprint is surface-mount, #9237: SparkFun's 74HC4052D)
+  const add = (id, lib, text, footprints = {}, { only = null, set = {}, types = {}, original = text, plugs = false } = {}) => {
     libraries[id] = { ...lib, sha256: sha(original) };
     const rel = `parts/${lib.file}`;
     const r = kicadPartsOf({ [rel]: text, ...Object.fromEntries(Object.entries(footprints).map(([k, f]) => [k, f.text])) });
     const syms = readKicadSymbols(text).symbols;
-    for (const d of r.defs.filter((x) => !only || only.includes(x.kicad.symbol))) {
+    for (const d of r.defs.filter((x) => (!only || only.includes(x.kicad.symbol)) && !(plugs && x.kind === 'ic'))) {
       const fp = d.kicad.footprint && Object.entries(footprints).find(([k]) => k.endsWith(`/${d.kicad.footprint.replace(/^(?:PCM_)?([^:]*):(.*)$/, '$1.pretty/$2')}.kicad_mod`));
       if (shortFunction(d.kicad.description)) functions[`${id}/${d.kicad.symbol}`] = shortFunction(d.kicad.description);
       parts.push({ id: `${id}/${d.kicad.symbol}`, library: id, symbol: d.kicad.symbol, value: d.kicad.value, as: d.behaves, package: packageOf(d), pins: d.pins.length,
@@ -129,7 +129,7 @@ async function main() {
   // import fetches, are not byte for byte the zip's: the parts read again on them, their SHA-256 theirs)
   const texts = Object.fromEntries(await Promise.all(files.map(async (f) => [f, await get(raw(`symbols/${f}`))])));
   const sparkfun = (f, footprints) => add(f.replace(/\.kicad_sym$/, '').toLowerCase(), { name: `SparkFun ${f.replace(/^SparkFun-|\.kicad_sym$/g, '')}`, version: SPARKFUN.tag.replace(/^v/, ''),
-    licence: SPARKFUN.licence, author: SPARKFUN.author, url: raw(`symbols/${f}`), file: f }, texts[f], footprints);
+    licence: SPARKFUN.licence, author: SPARKFUN.author, url: raw(`symbols/${f}`), file: f }, texts[f], footprints, { plugs: true });
   const first = parts.length;
   for (const f of files) sparkfun(f, allFootprints);
   const named = [...new Set(parts.slice(first).filter((p) => p.footprint).map((p) => p.footprint.url))];
