@@ -102,18 +102,48 @@ function orthoRoute(start, bends, end) {
   return fixed;
 }
 
+/**
+ * The bus joins to turn upside down (#9847): their ids. A join has its most significant input at the top, a decoder's or a
+ * counter's outputs often go down from bit 0: with more of the pairs of inputs that come from one symbol the other way up
+ * there than the same way, its wires cross less with the join turned.
+ */
+export function joinsTurned(doc, conns, modules) {
+  const joins = new Map(doc.symbols.filter(s => s.type === 'busjoin').map(s => [s.id, []]));
+  if (!joins.size) return new Set();
+  const byId = new Map(doc.symbols.map(s => [s.id, s])), pins = new Map();
+  const yOf = ep => {
+    if (!pins.has(ep.sym)) pins.set(ep.sym, new Map(symbolDef(byId.get(ep.sym), modules).pins.map(p => [p.name, p])));
+    return pins.get(ep.sym).get(ep.pin)?.y;
+  };
+  for (const n of conns) {
+    const src = n.drivers[0];
+    if (!src?.sym) continue;
+    for (const e of n.eps) if (e !== src && e.sym !== src.sym) joins.get(e.sym)?.push({ from: src.sym, y0: yOf(src), y1: yOf(e) });
+  }
+  const turned = new Set();
+  for (const [id, ins] of joins) {
+    let same = 0, other = 0;
+    ins.forEach((a, i) => { for (const b of ins.slice(i + 1)) if (a.from === b.from) { const s = Math.sign(a.y0 - b.y0) * Math.sign(a.y1 - b.y1); if (s > 0) same++; else if (s < 0) other++; } });
+    if (other > same) turned.add(id);
+  }
+  return turned;
+}
+
 export async function placeAndRoute(doc, conns, { layout, modules, nk }) {
   const portW = p => portBox(p).w;
   let done = false;
   if (typeof layout === 'function' && (doc.symbols.length + doc.ports.length) > 0) {
     try {
       const SIDE = { W: 'WEST', E: 'EAST', N: 'NORTH', S: 'SOUTH' };
+      const turned = joinsTurned(doc, conns, modules);
       const children = doc.symbols.map(s => {
         const def = symbolDef(s, modules);
+        // (upside down: half a turn and its mirror, its inputs still on the left)
+        if (turned.has(s.id)) { s.rot = 180; s.mirror = true; }
         return {
           id: s.id, width: def.w, height: def.h,
           layoutOptions: { 'elk.portConstraints': 'FIXED_POS' },
-          ports: def.pins.map(p => ({ id: `${s.id}\u0001${p.name}`, x: p.x, y: p.y, width: 0, height: 0, layoutOptions: { 'elk.port.side': SIDE[p.side] } })),
+          ports: def.pins.map(p => ({ id: `${s.id}\u0001${p.name}`, x: p.x, y: turned.has(s.id) ? def.h - p.y : p.y, width: 0, height: 0, layoutOptions: { 'elk.port.side': SIDE[p.side] } })),
         };
       });
       for (const p of doc.ports) {
@@ -202,6 +232,7 @@ export async function placeAndRoute(doc, conns, { layout, modules, nk }) {
     }
   }
   if (!done) {
+    for (const s of doc.symbols) if (s.type === 'busjoin') { s.rot = 0; s.mirror = false; }
     columnLayout(doc, conns, modules);
     stubNets(doc, conns, new Set(conns.map((_, k) => k)), modules);
   }

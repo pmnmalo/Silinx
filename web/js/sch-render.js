@@ -7,6 +7,7 @@ import { esc } from './dom.js';
 import { symbolSvg, portSvg, hopPath, inLineRuns, wireRun } from './sch-svg.js';
 import { snap } from './sch-editor.js';
 import { graphicSvg } from '/core/schgraphics.js';
+import { busNames } from '/core/schbusname.js';
 import { arrayedDef } from '/core/sch-array.js';
 import { GRAPHIC_TOOLS, graphicGhost } from './sch-graphics.js';
 import { setChoice } from './toolbar-menu.js';
@@ -68,6 +69,7 @@ export function mountRender(ctx) {
       const labelled = new Set(doc.labels.map(l => nl.labelNet.get(l.id)?.id));
       // (Names: also the 1-bit and the automatic nets, their name once, on their longest run)
       const once = new Set();
+      const nameAt = busNames(doc.wires), markers = new Set(doc.ports.map(p => `${p.x},${p.y}`));
       // (a wire split at a tap or a branch, #678: its pieces in line one wire, the name on the longest)
       const run = inLineRuns(doc.wires, w => nl.wireNet.get(w.id)?.id), runNamed = new Set();
       for (const w of [...doc.wires].sort((a, b) => wireRun(b) - wireRun(a))) {
@@ -85,18 +87,11 @@ export function mountRender(ctx) {
           parts.push(txt.replace('%X', at.x).replace('%Y', at.y));
           continue;
         }
-        let best = null;
-        for (let i = 0; i + 1 < w.points.length; i++) {
-          const a = w.points[i], b = w.points[i + 1];
-          const len = a.y === b.y ? Math.abs(b.x - a.x) : Math.abs(b.y - a.y) * 0.5;   // (horizontal runs first)
-          if (!best || len > best.len) best = { a, b, len };
-        }
-        if (!best || best.len < 30) continue;
-        // (near the start of the run, clear of the taps and pins further on)
-        const hz = best.a.y === best.b.y;
-        const x = hz ? Math.min(best.a.x, best.b.x) + 12 : best.a.x + 4, y = hz ? best.a.y - 4 : Math.min(best.a.y, best.b.y) + 16;
+        // (near the start of its longest run, where no other wire goes through it, #9847)
+        const at = nameAt(w, n.width > 1 ? `${n.name}(${n.width - 1}:0)` : n.name, { marked: w.points.some(p => markers.has(`${p.x},${p.y}`)) });
+        if (!at) continue;
         if (!named) once.add(n.id);
-        parts.push(txt.replace('%X', x).replace('%Y', y));
+        parts.push(txt.replace('%X', at.x).replace('%Y', at.y));
       }
     }
     // symbols
