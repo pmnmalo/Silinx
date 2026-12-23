@@ -1,14 +1,17 @@
 // The devices' fidelity notes in Portuguese (#5499, web/js/i18n-fidelity.js): every note of every …_FIDELITY list of
 // core/, the lists found in the code, and every warning of a program that uses what its engine leaves out, read from the
 // code: a new one with no Portuguese fails. The console's line, one device or several, with its run's name; the kinds'
-// lists each reach a kind of device.
+// lists each reach a kind of device; every board its notes, a new one too (a Zynq's with its own parts').
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import './ui/core-hooks.js';
 import { fidelityLines, FIDELITY_HEADS } from '../core/bench-fidelity.js';
 import { fidelityProblem } from '../core/bench-contract.js';
-import { NODE_KIND_LIST } from '../core/bench-kinds.js';
+import { NODE_KIND_LIST, PS_BOARD_FIDELITY, partFidelity } from '../core/bench-kinds.js';
+import { MCU_BOARDS } from '../core/bench-doc.js';
+import { BOARDS } from '../core/boards.js';
+import { partDef } from '../core/circuit-parts.js';
 
 Object.defineProperty(globalThis, 'localStorage', { value: { getItem: (k) => (k === 'silinx.lang' ? 'pt' : null), setItem() {}, removeItem() {} }, configurable: true, writable: true });
 const { t, lateDictionaries } = await import('../web/js/i18n.js');
@@ -53,6 +56,24 @@ test('#5499 every engine\'s notes: well made, in Portuguese, each the notes of a
   for (const k of NODE_KIND_LIST) assert.equal(!!k.fidelity?.length, k.create !== null && k.id !== 'real', `${k.id}'s notes`);
   for (const f of NODE_KIND_LIST.flatMap((k) => k.fidelity ?? [])) if (f.name && !/^(MicroPython|CircuitPython|C)$/.test(f.name)) portuguese(f.name);
   for (const h of [...Object.values(FIDELITY_HEADS), 'Simulation']) portuguese(h);
+});
+
+test('#5499 every board of the bench has its notes, in Portuguese; one with a processing system its own parts\' too', () => {
+  const noted = (id, type) => {
+    const all = partFidelity(partDef(type));
+    assert.ok(all.length, `${id}: no notes (core/bench-kinds.js)`);
+    for (const f of all) { assert.equal(fidelityProblem(f.notes), null, id); for (const n of f.notes) portuguese(n.text); }
+    return all;
+  };
+  for (const b of MCU_BOARDS.filter((x) => partDef(x.id))) noted(b.id, b.id);
+  // (the FPGA boards the bench places: of a new one with a processing system, what the bench has of its parts is written)
+  const fpga = BOARDS.filter((b) => partDef(`fpga-${b.id}`));
+  assert.ok(fpga.length > 40 && MCU_BOARDS.filter((x) => partDef(x.id)).length > 8, `${fpga.length} FPGA boards`);
+  for (const b of fpga) {
+    const own = noted(b.id, `fpga-${b.id}`).filter((f) => f.name === 'The board');
+    assert.equal(own.length, b.ps ? 1 : 0, `${b.id}: its own parts' notes, PS_BOARD_FIDELITY of core/bench-kinds.js`);
+  }
+  assert.deepEqual(Object.keys(PS_BOARD_FIDELITY).sort(), BOARDS.filter((b) => b.ps).map((b) => b.id).sort(), 'PS_BOARD_FIDELITY of core/bench-kinds.js: a board with a processing system each');
 });
 
 test('#5499 the console\'s line of a run, in Portuguese: every engine\'s, one device\'s or several\'s', () => {

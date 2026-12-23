@@ -1269,7 +1269,9 @@ a device of the bench yet.
     lines, their texts in their data (`notSimulated`). A device whose engine leaves nothing out has no line, nor has a real
     board on the bench (#9248), which nothing emulates;
   - **whole, in the device's Part Info:** its section Simulation, every note of every engine it can run on, a Zynq board's
-    processing system too; the MCP's `part_info` the same;
+    processing system too, and which of that board's own parts the bench has or not (its LEDs and buttons, its HDMI, its
+    audio: `PS_BOARD_FIDELITY`, an entry for each board with a processing system, asked of a new one by the notes'
+    test); the MCP's `part_info` the same;
   - **when a program uses it:** a warning, once a run, that names what the program uses and what happens instead (an
     Arduino's SPI as a peripheral, a Pico's second core, an MQTT client's QoS 1, an FPGA's second clock), never a silent
     wrong result.

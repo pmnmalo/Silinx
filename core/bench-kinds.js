@@ -288,15 +288,35 @@ export function systemFidelity(sys) {
   return out;
 }
 
+/** What the bench has of each board with a processing system (a Zynq's), by its id: its own parts (#5499), whole in its Part
+ *  Info alone, its engines' notes apart. A new one's go here with it (test/i18n-fidelity.test.js: a board with none fails). */
+const PL_IO = 'its LEDs, RGB LEDs, switches and buttons on the programmable logic, and its Pmods\' and headers\' pins as Silinx has them';
+export const PS_BOARD_FIDELITY = {
+  'zybo-z7': [
+    { kind: 'models', text: PL_IO },
+    { kind: 'models', text: 'its processing system\'s LED LD4, a pin of the run, not lit on the board\'s drawing' },
+    { kind: 'omits', text: 'its processing system\'s buttons BTN4 and BTN5 and its Pmod JF, its HDMI ports, its audio codec, its analog inputs, its camera connector, Ethernet, USB host, the microSD card, the DDR memory and the QSPI flash' },
+  ],
+  'arty-z7': [
+    { kind: 'models', text: PL_IO },
+    { kind: 'omits', text: 'its HDMI ports, its audio output, its analog inputs, Ethernet, USB host, the microSD card, the DDR memory and the QSPI flash' },
+  ],
+  'pynq-z1': [
+    { kind: 'models', text: PL_IO },
+    { kind: 'omits', text: 'its HDMI ports, its microphone, its audio output, its analog inputs, Ethernet, USB host, the microSD card, the DDR memory and the QSPI flash' },
+  ],
+};
+
 /** The engines that simulate the part of definition `d` (a board, a device's own chip, an instrument): [{ name (null: its
- *  only one), notes }], a Zynq board's PS's too; [] for a part that is no device, or of no kind simulated. */
+ *  only one), notes }], a Zynq board's PS's too, then the board's own parts; [] for a part that is no device, or of no kind simulated. */
 export function partFidelity(d) {
   const kind = partNodeKind({}, d);
   if (!kind) return [];
   const n = { id: 'n', kind, board: d.board ?? null };
   let k;
   try { k = nodeKindOf(n); } catch { return []; }
-  return [...(k.fidelity ?? []), ...(nodePs(n) ? nodeKind('zynq-ps').fidelity : [])].map(f => ({ name: f.name ?? null, notes: f.notes }));
+  const own = PS_BOARD_FIDELITY[n.board];
+  return [...(k.fidelity ?? []), ...(nodePs(n) ? nodeKind('zynq-ps').fidelity : []), ...(own ? [{ name: 'The board', notes: own }] : [])].map(f => ({ name: f.name ?? null, notes: f.notes }));
 }
 
 /** The engines of the System `sys`'s nodes loaded or made here, each kind's `load` with its nodes, in the kinds' order

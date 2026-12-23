@@ -10,7 +10,8 @@ In detail:
   kind of device (`core/bench-kinds.js`). Simulate Bench, Simulate Node and Try it say what is not simulated, one line for
   the devices that share an engine, once a project while the page is open; a board's, a chip's and an instrument's Part Info
   has a section, Simulation, with every note; the MCP's `check_drawing` of a bench, `simulate` and `try_it` say the lines
-  (`notSimulated` in their data), and `part_info` the notes.
+  (`notSimulated` in their data), and `part_info` the notes. The Zybo Z7's, the Arty Z7's and the
+  PYNQ-Z1's say too which of the board's own parts are not simulated (HDMI, audio, Ethernet…).
 - **A use of what an engine leaves out warned, once a run (#5499),** where nothing said it: an Arduino's SPI and TWI as a
   peripheral, its analog comparator, timer 2's own crystal; a Pico's SPI and I²C as a peripheral, its second core, a C
   program's USB; what an MQTT client asks the broker for (QoS 1 and 2, a last will, authentication, TLS, a session kept);
