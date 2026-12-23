@@ -86,3 +86,11 @@ test('#9782, #9880 constants beside a comparison, and divided: the numbers they 
   ['a quotient of a negated one', "assign y = (-(1)) / 3'd5;", () => 0x33333333],
   ['a quotient of ~, signed', "assign y = (~(1'sh0)) / 7;", () => 0],
 ]));
+
+test('#9966 a constant and an initial value are computed at the width they are declared with', () => all([
+  ['~', "localparam [5:0] P = ~4'd1; assign y = P;", () => 0b111110],
+  ['a negation', "localparam [4:0] P = -{4'd11}; assign y = P;", () => 0b10101],
+  ['a shift', "localparam [3:0] P = 2'sd1 << 4'd2; assign y = P;", () => 4],
+  ['a sum', "localparam signed [5:0] P = 4'sd7 + 4'sd7; assign y = P;", () => 14],
+  ['a reg', "reg [5:0] r = ~4'd1; assign y = r;", () => 0b111110],
+]));
