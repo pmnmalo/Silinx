@@ -374,6 +374,11 @@ uiTest('#4215 the Collaboration tab\'s Sharing: Share a Copy…, Share Live…, 
     } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
     // (no console line about Rui's path: his arrival only)
     assert.deepEqual((await page.consoleText()).split('\n').filter((l) => /Rui/.test(l)).map((l) => l.trim()), ['Rui follows your project "CollabLive".']);
+    // (#9863: a project followed has no Git here, its reads refused: its status not asked for, nothing said of it)
+    assert.equal(await fp.eval(async () => (await import('/js/git.js')).refreshGitStatus()), null);
+    assert.deepEqual((await fp.consoleText()).split('\n').filter((l) => /\bgit\b|^ERROR/i.test(l)), []);
+    // (its opening ended: its end shows the Design page, over a tab clicked before it)
+    await fp.waitFor(() => window.Silinx.linksWatched, [], { what: 'the start-up ended' });
     await fp.leftTab('collab');
     // (browsing alone at first, on the link's module; Follow Ana from the tab follows her)
     await waitBox(fp, 'Sharing', ['Follow Ana', 'A Ana owner', 'R Rui you', 'Share a Copy…', 'Follow Ana', 'Stop Following'], 'the follower\'s');

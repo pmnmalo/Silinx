@@ -81,7 +81,8 @@ function statusEnded() {
   if (statusRun) { gitRun('status'); statusRun = null; }
 }
 async function readStatus(n) {
-  if (!await gitAvailable() || !S.project) { filesState.git = null; return null; }
+  // (a project followed has no Git here: its owner's, every read of it refused, #9863)
+  if (api.following || !await gitAvailable() || !S.project) { filesState.git = null; return null; }
   const name = S.project.name;
   const overtaken = () => n !== seq || S.project?.name !== name;   // (a later read, or another project: not this answer)
   let s = null, failed = null;
