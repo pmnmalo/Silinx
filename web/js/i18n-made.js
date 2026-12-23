@@ -9,7 +9,29 @@ const MODEL = { 'post-synthesis': 'pós-síntese', 'post-translate': 'pós-Trans
 const PORTS = (v) => (v === 'none' ? 'nenhuma' : v);
 const VECTOR_HINT = 'Valores: binário 0101, hexadecimal 0x1F, decimal d12 (ou 12: só 0s e 1s lê-se como binário); - ou x = bit não verificado; um valor esperado vazio não é verificado.';
 
+// (a project's name before its line: none when a pattern of capitals, LAB3: …, took it off first)
+const NAMED = (p) => (p ? `${p}: ` : '');
+// (what a chip's bench line says after its parts, core/chip-bench.js chipBenchLine: those not wired and why, its pins chosen)
+const BY = (v) => (v === "its device description's" ? 'da sua descrição de dispositivo' : v === "its package file's" ? 'do seu ficheiro de encapsulamento' : v.replace(/^those the (.+) wires$/, 'os que a $1 liga'));
+const PLACE = "; coloque-as no Planeamento de Pinos de E/S e ligue-as depois aos pinos do chip";
+const BENCH_REST = [
+  [/; not wired, the (\d+) pin\(s\) Silinx knows of the (.+?) \((its device description's|its package file's|those the .+? wires)\) all taken: (.+?); place them in I\/O Pin Planning, then wire them to the chip's pins/,
+    (m, n, chip, by, l) => `; não ligadas, os ${n} pino(s) que o Silinx conhece do ${chip} (${BY(by)}) todos ocupados: ${l}${PLACE}`],
+  [/; not wired, its constraints placing them on no pin of the (.+?) \(an example's pins are its own board's device's\): (.+?); place them in I\/O Pin Planning, then wire them to the chip's pins/,
+    (m, chip, l) => `; não ligadas, as suas restrições não as põem em nenhum pino do ${chip} (os pinos de um exemplo são os do dispositivo da sua própria placa): ${l}${PLACE}`],
+  [/; its pins chosen by Silinx among the (.+?)'s free I\/O pins \(the example's are its own board's device's\), written to its constraints: change them in I\/O Pin Planning/,
+    '; os seus pinos escolhidos pelo Silinx entre os pinos de E/S livres do $1 (os do exemplo são os do dispositivo da sua própria placa), escritos nas suas restrições: mude-os no Planeamento de Pinos de E/S'],
+];
+
 export const MADE_PT = {
+  "Projects are now kept in this browser's storage.": 'Os projetos ficam agora no armazenamento deste navegador.',
+  // (the browser edition's projects, where they are kept: web/js/storage-choice.js, storage-persist.js, #9860)
+  "This browser can keep the projects in a folder on the disk, where clearing the browser's data does not lose them: choose a workspace folder, or keep them in this browser's storage.":
+    'Este navegador pode guardar os projetos numa pasta no disco, onde não se perdem ao limpar os dados do navegador: escolha uma pasta de trabalho, ou mantenha-os no armazenamento deste navegador.',
+  "Projects stay in this browser's storage (File > Open Workspace Folder… keeps them in a folder on the disk).":
+    'Os projetos ficam no armazenamento deste navegador (Ficheiro > Abrir Pasta de Trabalho… guarda-os numa pasta no disco).',
+  'The browser did not make its storage persistent: it may delete the projects kept in it when the disk runs short (File > Export Project (.zip)… keeps a copy).':
+    'O navegador não tornou o seu armazenamento persistente: pode apagar os projetos lá guardados quando faltar espaço no disco (Ficheiro > Exportar Projeto (.zip)… guarda uma cópia).',
   '0-exit on the left side': 'Saída 0 do lado esquerdo', '→ output': '→ saída',
   'erased.': 'apagado.', 'written.': 'escrito.', 'verified.': 'verificado.',
   'the project has no bench of devices': 'o projeto não tem uma bancada de dispositivos',
@@ -87,4 +109,20 @@ export const MADE_PT_PATTERNS = [
   [/^— (\d+) input bit\(s\): (\d+) vectors, more than (\d+)$/, '— $1 bit(s) de entrada: $2 vetores, mais de $3'],
   [/^— (\d+) input bit\(s\): (\d+) vector\(s\)$/, '— $1 bit(s) de entrada: $2 vetor(es)'],
   [/^Generate and (.+)$/, (m, a) => `Gerar e ${t(a)}`],
+  [/^Projects are now kept in the folder '(.+)' on the disk: each project is a folder in the format of the full Silinx application\.$/,
+    "Os projetos ficam agora na pasta '$1' no disco: cada projeto é uma pasta no formato da aplicação Silinx completa."],
+  // (the browser's projects copied or moved into a folder: web/js/storage-choice.js, #9860)
+  [/^Kept (\d+) project\(s\) in this browser's storage too: (.+)\.$/, 'Mantido(s) também $1 projeto(s) no armazenamento deste navegador: $2.'],
+  [/^Deleted (\d+) project\(s\) from this browser's storage: (.+) \(now in the folder '(.+)'\)\.$/, "Apagado(s) $1 projeto(s) do armazenamento deste navegador: $2 (agora na pasta '$3')."],
+  [/^Copied (\d+) project\(s\) from the browser's storage into the folder '(.+)': (.+)\.$/, "Copiado(s) $1 projeto(s) do armazenamento do navegador para a pasta '$2': $3."],
+  [/^No project copied into the folder '(.+)'\.$/, "Nenhum projeto copiado para a pasta '$1'."],
+  // (a drawing's HDL in another language now: core/drawing-sync.js)
+  [/^(\S+): its HDL is now in (.+), (\S+) \((\S+) removed\)$/, '$1: o seu HDL é agora em $2, $3 ($4 removido)'],
+  // (a project made from an example in another language: core/example-language.js; its bench: core/chip-bench.js, #9860)
+  [/^(?:(.+?): )?made from the example (\S+) in (.+?), the project's Preferred Language \(the example's own: (.+?)\)(?:; (\d+) drawing\(s\) made again in it)?\.$/,
+    (m, p, ex, l, own, n) => `${NAMED(p)}feito a partir do exemplo ${ex} em ${l}, a Linguagem Preferida do projeto (a do exemplo: ${own})${n ? `; ${n} desenho(s) gerado(s) de novo nela` : ''}.`],
+  [/^(?:(.+?): )?its HDL written by hand stays as the example has it: (.+); new sources are (.+)\.$/,
+    (m, p, l, lang) => `${NAMED(p)}o seu HDL escrito à mão fica como o exemplo o tem: ${l.split('; ').map((x) => x.replace(/ in ([^,]+)$/, ' em $1')).join('; ')}; as fontes novas são em ${lang}.`],
+  [/^(?:(.+?): )?its bench bench\.circ\.json: the (.+?) and around it (\d+) part\(s\) on its ports, as a board would give them(.*)\.$/,
+    (m, p, chip, n, rest) => `${NAMED(p)}a sua bancada bench.circ.json: o ${chip} e, à sua volta, ${n} componente(s) nas suas portas, como uma placa os daria${BENCH_REST.reduce((r, [re, to]) => r.replace(re, to), rest)}.`],
 ];
