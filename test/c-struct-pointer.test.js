@@ -94,3 +94,51 @@ test('#1685 a struct copied as the statement of an if, a for, a while, an else, 
   assert.deepEqual([sim.error, sim.diagnostics.filter((d) => d.severity === 'error')], [null, []]);
   assert.equal(sim.output, compiledRun(src).output);
 });
+
+// ------------------------------------------------------------------ a struct with an array member (#10056)
+const OFF = '\n#pragma HLS PIPELINE off\n';
+const ROWS = (body, { pragmas = '', head = 'struct V { int d[4]; };', at = '.d' } = {}) => `${head}
+static void row(V *q, int k) { for (int j = 0; j < 4; j++) {${OFF}  q[k]${at}[j] += k; } }
+void f(V *a, V *b) {
+${pragmas}${body}
+}
+int main() {
+  static V a[8], b[8];
+  for (int i = 0; i < 8; i++) for (int j = 0; j < 4; j++) { a[i]${at}[j] = i * 7 + j; b[i]${at}[j] = -i; }
+  f(a, b);
+  return 0;
+}
+`;
+const depthOf = (n, mode = 'ap_memory') => ['a', 'b'].map((v) => `#pragma HLS INTERFACE ${mode} port=${v} depth=${n}${mode === 'm_axi' ? ` bundle=g${v}` : ''}\n`).join('');
+const EVERY = `  for (int i = 0; i < 8; i++) for (int j = 0; j < 4; j++) {${OFF}    b[i].d[j] = a[i].d[j] + 5;
+  }`;
+const bothOf = (src) => ['vhdl', 'verilog'].map((lang) => {
+  const r = cosimulate(src, { file: 'f.cpp', top: 'f', lang });
+  assert.deepEqual(r.errors, [], lang);
+  return { pass: r.pass, wrong: r.mismatches.map((m) => m.port), words: r.gen.report.memories.map((m) => `${m.name} ${m.words}x${m.bits}`), address: r.gen.ports.find((p) => p.name === 'b_address0')?.w,
+    said: r.gen.diagnostics.map((d) => `${d.line} ${d.severity}: ${d.message}`) };
+});
+const right = (words, address, said = []) => { const x = { pass: true, wrong: [], words, address, said }; return [x, x]; };
+
+test('#10056 a pointer to structs with an array member indexed: a memory of its depth\'s structs, as an array\'s, over m_axi too; an hls::vector the same', () => {
+  assert.deepEqual(bothOf(ROWS(EVERY, { pragmas: depthOf(8) })), right(['a 8x128', 'b 8x128'], 3));
+  assert.deepEqual(bothOf(ROWS(EVERY, { pragmas: depthOf(8, 'm_axi') })), right(['a 8x128', 'b 8x128'], undefined));
+  assert.deepEqual(bothOf(ROWS('  for (int i = 0; i < 8; i++) b[i] = a[i] + a[i];', { pragmas: depthOf(8), head: '#include <hls_vector.h>\ntypedef hls::vector<int, 4> V;', at: '' })), right(['a 8x128', 'b 8x128'], 3));
+});
+
+test('#10056 its depth not given: 1024 structs, said once each; indexed only in a function it is passed to: the same', () => {
+  const said = (v) => `5 warning: the pointer to structs '${v}' is indexed: a memory (ap_memory) of 1024 structs, its depth not given (#pragma HLS INTERFACE port=${v} depth=N)`;
+  assert.deepEqual(bothOf(ROWS(EVERY)), right(['a 1024x128', 'b 1024x128'], 10, [said('a'), said('b')]));
+  assert.deepEqual(bothOf(ROWS('  for (int i = 0; i < 8; i++) { row(a, i); row(b, i); }', { pragmas: depthOf(8) })), right(['a 8x128', 'b 8x128'], 3));
+});
+
+test('#10056 not indexed, a->d[j]: one struct, as before, no warning', () => {
+  assert.deepEqual(bothOf(ROWS(`  for (int j = 0; j < 4; j++) {${OFF}    b->d[j] = a->d[j] + 5;
+  }`)), right(['a 1x128', 'b 1x128'], 1));
+});
+
+test('#10056 an element the C writes past the memory made, its depth too small: the co-simulation fails and names it (it passed)', () => {
+  for (const r of bothOf(ROWS(EVERY, { pragmas: depthOf(4) }))) assert.deepEqual([r.pass, r.wrong.at(-1)], [false, "b[4] (past the memory's 4 words)"]);
+  const ints = 'void f(int *b) {\n#pragma HLS INTERFACE ap_memory port=b depth=4\n  for (int i = 0; i < 6; i++) b[i] = i + 1;\n}\nint main() { static int b[6]; f(b); return 0; }\n';
+  assert.equal(cosimulate(ints, { file: 'f.cpp', top: 'f' }).mismatches.at(-1).port, "b[4] (past the memory's 4 words)");
+});

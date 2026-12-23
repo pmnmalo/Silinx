@@ -401,6 +401,7 @@ function structPath(ts, k, { look, rewrite, report }) {
       const e = closing(ts, j);
       const inner = [];
       rewrite(ts.slice(j + 1, e), inner, false);
+      if (b.kind === 'ptr' && b.arg && !idx.length && !sub && !(inner.length === 1 && inner[0].v === '0')) b.arg.indexed = true;   // (its member arrays' depth, #10056)
       // (an hls::vector indexed, v[i] (core/cpp-hls-lib.js, #1891): its array's element)
       if (!leaf && S?.members[0]?.name === 'ap_d' && idx.length >= dims.length) {
         sub += '_ap_d';
@@ -501,7 +502,7 @@ function uses(toks, cx) {
           const text = leaves(pa.S).find((l) => l.type.some((x) => op(x, '*')));
           if (text) report(pa.loc, `the parameter '${pa.name}': its struct's member '${text.suffix.slice(1)}' is a const char * (a test bench's variable of the struct only, not a parameter)`);
           for (const l of leaves(pa.S)) flat.push(paramTokens(pa, l, pa.name, t, cpp));
-          sc.set(pa.name, { S: pa.S, prefix: pa.name, dims: pa.kind === 'arr' ? pa.dims : [], kind: pa.kind === 'ref' || pa.kind === 'ptr' ? (cpp && pa.kind === 'ref' ? 'ref' : 'ptr') : 'val' });
+          sc.set(pa.name, { S: pa.S, prefix: pa.name, arg: cx.structArgs.get(t.v)?.find((a) => a.name === pa.name), dims: pa.kind === 'arr' ? pa.dims : [], kind: pa.kind === 'ref' || pa.kind === 'ptr' ? (cpp && pa.kind === 'ref' ? 'ref' : 'ptr') : 'val' });
         });
         if (sg.ret) {
           const ret = cpp ? 'ref' : 'ptr';

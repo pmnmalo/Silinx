@@ -83,7 +83,7 @@ Not part of `npm test` (it needs the network once).
 | modeling-using-cpp-templates | C++ | pass | pass | pass | 2 |  |
 | modeling-using-fixed-point | C++ | pass | pass | pass | 1 |  |
 | modeling-using-float-and-double | C | pass | pass | pass | 2 |  |
-| modeling-using-vectors | C++ | pass | pass | pass | 5372 |  |
+| modeling-using-vectors | C++ | pass | pass | pass | 5765 |  |
 | modeling-variable-bound-loops | C++ | pass | pass | pass | 2-34 |  |
 | pipelining-functions-function-instantiate | C++ | pass | pass | pass | - |  |
 | pipelining-functions-hier-func | C++ | pass | pass | pass | - |  |
@@ -96,7 +96,7 @@ Not part of `npm test` (it needs the network once).
 | task-level-parallelism-control-driven-channels-merge-split-split-load-balance | C++ | pass | pass | pass | 120 |  |
 | task-level-parallelism-control-driven-channels-merge-split-split-round-robin | C++ | pass | pass | pass | 120 |  |
 | task-level-parallelism-control-driven-channels-simple-fifos | C++ | pass | pass | pass | 315 |  |
-| task-level-parallelism-control-driven-channels-using-fifos | C++ | pass | pass | pass | 1160 |  |
+| task-level-parallelism-control-driven-channels-using-fifos | C++ | pass | pass | pass | 1719 |  |
 | task-level-parallelism-control-driven-channels-using-stream-of-blocks | C++ | pass | pass | pass | 431-433 |  |
 | task-level-parallelism-data-driven-mixed-control-and-data-driven | C++ | pass | pass | pass | 139 |  |
 | task-level-parallelism-data-driven-simple-data-driven | C++ | pass | pass | pass | 45 |  |
@@ -177,7 +177,7 @@ Vitis HLS (xilinx/vitis-hls:2025.2, xc7a35tcpg236-1) against Silinx HLS: the C s
 | modeling-using-cpp-templates | pass / pass | pass / pass | same | 1 / 2 | - |
 | modeling-using-fixed-point | pass / pass | pass / pass | same | 3 / 1 | - |
 | modeling-using-float-and-double | pass / pass | pass / pass | same | 2 / 2 | - |
-| modeling-using-vectors | pass / pass | pass / pass | m_axi_gmem0_WDATA: out 32, not out 512; m_axi_gmem0_WSTRB: out 4, not out 64; m_axi_gmem0_RDATA: in 32, not in 512; m_axi_gmem1_WDATA: out 32, not out 512; m_axi_gmem1_WSTRB: out 4, not out 64; m_axi_gmem1_RDATA: in 32, not in 512 | - / 5372 | - |
+| modeling-using-vectors | pass / pass | pass / pass | m_axi_gmem0_WDATA: out 32, not out 512; m_axi_gmem0_WSTRB: out 4, not out 64; m_axi_gmem0_RDATA: in 32, not in 512; m_axi_gmem1_WDATA: out 32, not out 512; m_axi_gmem1_WSTRB: out 4, not out 64; m_axi_gmem1_RDATA: in 32, not in 512 | - / 5765 | - |
 | modeling-variable-bound-loops | pass / pass | pass / pass | same | 1-63 / 2-34 | - |
 | pipelining-functions-function-instantiate | pass / pass | pass / pass | same | 0 / - | - |
 | pipelining-functions-hier-func | pass / pass | pass / pass | same | 0 / - | - |
@@ -190,7 +190,7 @@ Vitis HLS (xilinx/vitis-hls:2025.2, xc7a35tcpg236-1) against Silinx HLS: the C s
 | task-level-parallelism-control-driven-channels-merge-split-split-load-balance | pass / pass | pass / pass | same | 18 / 120 | VITIS_LOOP_22_1 1 / - |
 | task-level-parallelism-control-driven-channels-merge-split-split-round-robin | pass / pass | pass / pass | same | 18 / 120 | VITIS_LOOP_22_1 1 / - |
 | task-level-parallelism-control-driven-channels-simple-fifos | pass / pass | pass / pass | same | 109 / 315 | Loop0 1 / - |
-| task-level-parallelism-control-driven-channels-using-fifos | pass / pass | pass / pass | m_axi_gmem_WDATA: out 32, not out 512; m_axi_gmem_WSTRB: out 4, not out 64; m_axi_gmem_RDATA: in 32, not in 512 | 27-91 / 1160 | Loop_Ld 2 / - |
+| task-level-parallelism-control-driven-channels-using-fifos | pass / pass | pass / pass | m_axi_gmem_WDATA: out 32, not out 512; m_axi_gmem_WSTRB: out 4, not out 64; m_axi_gmem_RDATA: in 32, not in 512 | 27-91 / 1719 | Loop_Ld 2 / - |
 | task-level-parallelism-control-driven-channels-using-stream-of-blocks | pass / pass | pass / pass | same | 264 / 431-433 | funcA_Loop0 10 / - |
 | task-level-parallelism-data-driven-mixed-control-and-data-driven | pass / pass | pass / pass | same | - / 139 | VITIS_LOOP_26_1 2 / - |
 | task-level-parallelism-data-driven-simple-data-driven | pass / pass | pass / pass | same | 3 / 45 | - |
