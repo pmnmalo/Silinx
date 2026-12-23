@@ -4,6 +4,8 @@
 // A VHDL std_logic value may also carry h, the mask of its weak bits (#3926): L (v 0, x 0), H (v 1, x 0) and W
 // (v 0, x 1). Only a literal, a copy and std_logic's resolution keep it: an operator's result is strong (mk drops h),
 // as IEEE 1164's operators give '0' / '1' for 'L' / 'H'.
+// And d, the mask of its '-' bits (#9708): an X to all that reads it (v 0, x 1), a wildcard to ?=, ?/= and std_match. A
+// literal, a copy, a slice, a concatenation and an aggregate keep it.
 
 export const mask = w => (w <= 0 ? 0n : (1n << BigInt(w)) - 1n);
 
@@ -18,12 +20,17 @@ export const allX = (w, s = false) => mk(w, 0n, mask(w), s);
 // a packed struct's or union's 2-state mark: a 2-state type's when all its members (fields: { t }) are (IEEE 1800-2017 7.2.1)
 export const twoOf = fields => (fields.length && fields.every(f => f.t.two) ? { two: true } : {});
 export const twoState = a => (Array.isArray(a) ? a.map(twoState) : typeof a?.v === 'bigint' && a.x && a.real === undefined ? mk(a.w, a.v & ~a.x, 0n, a.s) : a);
-// a with the weak bits h (none: a itself, strong)
-export function weak(a, h) {
+// a with the weak bits h and the '-' bits d (none: a itself, strong)
+export function weak(a, h, d = 0n) {
   h &= mask(a.w) & ~(a.x & a.v);   // (a Z has no strength)
-  if (!h) return a.h ? mk(a.w, a.v, a.x, a.s) : a;
-  return { ...a, h };
+  d &= mask(a.w) & a.x & ~a.v & ~h;
+  if (!h && !d) return a.h || a.d ? mk(a.w, a.v, a.x, a.s) : a;
+  const r = { w: a.w, v: a.v, x: a.x, s: a.s };
+  if (h) r.h = h;
+  if (d) r.d = d;
+  return r;
 }
+const marked = a => !!(a.h || a.d);
 export const zero = (w = 1) => mk(w, 0n);
 export const ONE = mk(1, 1n);
 export const ZERO = mk(1, 0n);
@@ -72,14 +79,14 @@ export function toNum(a) { return Number(toBig(a)); }
 
 export function resize(a, w, s = a.s) {
   if (w === a.w) return a.s === s ? a : { ...a, s };
-  if (w < a.w) return a.h ? weak(mk(w, a.v, a.x, s), a.h) : mk(w, a.v, a.x, s);
+  if (w < a.w) return marked(a) ? weak(mk(w, a.v, a.x, s), a.h || 0n, a.d) : mk(w, a.v, a.x, s);
   let v = a.v, x = a.x;
   if (a.s && a.w > 0) {
     const ext = mask(w) ^ mask(a.w);
     if ((a.x >> BigInt(a.w - 1)) & 1n) x |= ext;
     else if (msb(a)) v |= ext;
   }
-  return a.h ? weak({ w, v, x, s }, a.h) : { w, v, x, s };
+  return marked(a) ? weak({ w, v, x, s }, a.h || 0n, a.d) : { w, v, x, s };
 }
 
 export const withSign = (a, s) => (a.s === s ? a : { ...a, s });
@@ -222,11 +229,18 @@ export function cmp(o, a, b) {
   throw new Error('bad cmp ' + o);
 }
 
+// VHDL-2008's ?= of two std_logic values (IEEE 1076-2008 9.2.3, #9708): a '-' of either matches anything; a bit that
+// differs makes it 0, else an X, a Z, a W or a U makes it X
+export function matchEq(A, B) {
+  const care = mask(Math.max(A.w, B.w)) & ~((A.d || 0n) | (B.d || 0n)), x = (A.x | B.x) & care;
+  return (A.v ^ B.v) & care & ~x ? ZERO : x ? X1 : ONE;
+}
+
 // casez / casex matching
 export function caseMatch(a, b, variant) {
   const w = Math.max(a.w, b.w);
   const A = resize(a, w, false), B = resize(b, w, false);
-  if (variant === 'case') return A.v === B.v && A.x === B.x;
+  if (variant === 'case') return A.v === B.v && A.x === B.x && (A.d || 0n) === (B.d || 0n);
   let dont;
   if (variant === 'casez') dont = (A.x & A.v) | (B.x & B.v); // z bits
   else dont = A.x | B.x;
@@ -240,7 +254,8 @@ export function concat(parts) {
     const k = BigInt(p.w);
     v = (v << k) | p.v; x = (x << k) | p.x; w += p.w;
   }
-  return mk(w, v, x, false);
+  const r = mk(w, v, x, false);
+  return parts.some(p => p.d) ? weak(r, 0n, parts.reduce((d, p) => (d << BigInt(p.w)) | (p.d || 0n), 0n)) : r;
 }
 
 // (by doubling, #3555: the copies joined one at a time took a time of the square of the width)
@@ -251,7 +266,8 @@ export function repl(n, a) {
     if (k & 1) { v = (v << s) | pv; x = (x << s) | px; w += pw; }
     if (k > 1) { pv = (pv << s) | pv; px = (px << s) | px; pw *= 2; }
   }
-  return mk(w, v, x, false);
+  const r = mk(w, v, x, false);
+  return a.d ? weak(r, 0n, repl(n, mk(a.w, a.d)).v) : r;
 }
 
 // Extract w bits starting at bit position lo (lo may be out of range -> X).
@@ -265,16 +281,17 @@ export function getBits(a, lo, w) {
       if (p < 0 || p >= a.w) x |= 1n;
       else { v |= (a.v >> BigInt(p)) & 1n; x |= (a.x >> BigInt(p)) & 1n; }
     }
-    return a.h ? weak(mk(w, v, x), lo < 0 ? a.h << BigInt(-lo) : a.h >> BigInt(lo)) : mk(w, v, x);
+    const at = m => (lo < 0 ? (m || 0n) << BigInt(-lo) : (m || 0n) >> BigInt(lo));
+    return marked(a) ? weak(mk(w, v, x), at(a.h), at(a.d)) : mk(w, v, x);
   }
   const L = BigInt(lo);
-  return a.h ? weak(mk(w, a.v >> L, a.x >> L), a.h >> L) : mk(w, a.v >> L, a.x >> L);
+  return marked(a) ? weak(mk(w, a.v >> L, a.x >> L), (a.h || 0n) >> L, (a.d || 0n) >> L) : mk(w, a.v >> L, a.x >> L);
 }
 
 // Return a copy of a with w bits at position lo replaced by b (out of range bits ignored).
 export function setBits(a, lo, w, b) {
-  let v = a.v, x = a.x, h = a.h || 0n;
-  const bh = b.h || 0n;
+  let v = a.v, x = a.x, h = a.h || 0n, d = a.d || 0n;
+  const bh = b.h || 0n, bd = b.d || 0n;
   for (let i = 0; i < w; i++) {
     const p = lo + i;
     if (p < 0 || p >= a.w) continue;
@@ -282,11 +299,12 @@ export function setBits(a, lo, w, b) {
     v = (v & ~bit) | (((b.v >> I) & 1n) << P);
     x = (x & ~bit) | (((b.x >> I) & 1n) << P);
     h = (h & ~bit) | (((bh >> I) & 1n) << P);
+    d = (d & ~bit) | (((bd >> I) & 1n) << P);
   }
-  return h ? weak({ w: a.w, v, x, s: a.s }, h) : { w: a.w, v, x, s: a.s };
+  return h || d ? weak({ w: a.w, v, x, s: a.s }, h, d) : { w: a.w, v, x, s: a.s };
 }
 
-export const same = (a, b) => a.v === b.v && a.x === b.x && (a.h || 0n) === (b.h || 0n) && (a.real === b.real || toReal(a) === toReal(b));
+export const same = (a, b) => a.v === b.v && a.x === b.x && (a.h || 0n) === (b.h || 0n) && (a.d || 0n) === (b.d || 0n) && (a.real === b.real || toReal(a) === toReal(b));
 
 // REAL values: a 64-bit integer value (rounded, for code that reads bits) carrying the exact
 // JS number in `real`.
@@ -308,14 +326,14 @@ export function toBin(a) {
   return s;
 }
 
-// std_logic's characters, MSB first: 0 1 X Z, and the weak L H W (#3926)
+// std_logic's characters, MSB first: 0 1 X Z, the weak L H W (#3926) and - (#9708)
 export function toLogic(a) {
-  if (!a.h) return toBin(a).toUpperCase();
+  if (!marked(a)) return toBin(a).toUpperCase();
   let s = '';
   for (let i = a.w - 1; i >= 0; i--) {
     const I = BigInt(i);
-    const xb = (a.x >> I) & 1n, vb = (a.v >> I) & 1n, hb = (a.h >> I) & 1n;
-    s += xb ? (vb ? 'Z' : hb ? 'W' : 'X') : hb ? (vb ? 'H' : 'L') : (vb ? '1' : '0');
+    const xb = (a.x >> I) & 1n, vb = (a.v >> I) & 1n, hb = ((a.h || 0n) >> I) & 1n, db = ((a.d || 0n) >> I) & 1n;
+    s += xb ? (vb ? 'Z' : hb ? 'W' : db ? '-' : 'X') : hb ? (vb ? 'H' : 'L') : (vb ? '1' : '0');
   }
   return s;
 }

@@ -8,7 +8,7 @@ import { bindBlock } from './elab-stmt.js';
 import * as V from './values.js';
 import { walk } from './bound-walk.js';
 import { evalE, strToVal, bitpos, locFrame } from './interp.js';
-import { mapBits, weakBits } from './vhdl/parser.js';
+import { dashBits, mapBits, weakBits } from './vhdl/parser.js';
 import { MAX_BITS, MAX_ELEMENTS, widthMessage } from './util.js';
 import {
   BIT, BOOL, CHAR, ElabError, INT, PHYS, REAL, STR, TIME, charConst, constOf, ctxSize, defaultValue, diag, elabType,
@@ -108,9 +108,9 @@ function bindExpr0(E, e, expect, loc) {
       if (E.lang === 'vhdl' && expect && expect.kind === 'enum' && e.scalar && e.ch) { const c = enumChar(expect, e.ch); if (c) return c; }
       if (E.lang === 'vhdl' && expect && expect.kind === 'str' && e.text !== undefined) return { k: 'str', value: e.text, t: STR };
       if (E.lang === 'vhdl' && expect && expect.kind === 'str' && !e.scalar && /^[01]+$/.test(e.bits)) return { k: 'str', value: e.bits, t: STR };
-      // (a VHDL std_logic literal's L H W: its weak bits, #3926)
+      // (a VHDL std_logic literal's L H W: its weak bits, #3926; its -, #9708)
       const lt = E.lang === 'vhdl' ? e.ch ?? e.text : undefined;
-      const val = lt ? V.weak(V.fromBits(e.bits, !!e.signed), weakBits(lt)) : V.fromBits(e.bits, !!e.signed);
+      const val = lt ? V.weak(V.fromBits(e.bits, !!e.signed), weakBits(lt), dashBits(lt)) : V.fromBits(e.bits, !!e.signed);
       const t = e.scalar ? BIT : vecT(val.w, !!e.signed);
       if (E.lang === 'verilog' && e.sized === false && /^[xz]/.test(e.bits)) return { k: 'c', val, t, xext: e.bits[0] };
       if (E.lang === 'vhdl' && e.scalar && expect && expect.kind === 'logic' && expect.w > 1 && !expect.unconstrained) {
@@ -533,7 +533,7 @@ export function strAsLogic(n, other) {
   const cat = n.k === 'strcat' && other.t.kind === 'logic' && n.parts.filter(p => p.k !== 'str' || p.value).map(p => strAsLogic(p, other));
   if (cat && cat.length && cat.every(p => p.t.kind === 'logic')) return fold({ k: 'cat', parts: cat, t: vecT(cat.reduce((w, p) => w + p.t.w, 0)) });
   if (n.k !== 'str' || other.t.kind !== 'logic' || !/^[01uxzwlh-]+$/i.test(n.value)) return n;
-  const val = V.weak(V.fromBits(mapBits(n.value)), weakBits(n.value));
+  const val = V.weak(V.fromBits(mapBits(n.value)), weakBits(n.value), dashBits(n.value));
   return { k: 'c', val, t: vecT(val.w) };
 }
 
@@ -643,7 +643,7 @@ function bindBinary1(E, e, expect, loc, a) {
     if (E.lang === 'vhdl' && !E.slvArith && (o === '==' || o === '!=') && a.t.kind === 'logic' && b.t.kind === 'logic' &&
         (a.t.mark || b.t.mark) && a.t.w !== b.t.w) return { k: 'c', val: V.fromBool(o === '!='), t: BOOL };
     // VHDL '=' / '/=' compare the enumeration values exactly ('X' = 'X' is true, 'U' /= '1' too);
-    // the matching ?= / ?/= treat '-' (constant) bits as don't cares
+    // the matching ?= / ?/= treat the '-' bits as don't cares
     if (E.lang === 'vhdl') return { k: 'bin', o, a, b, t: BOOL, vh: o === '==' || o === '!=', ...(e.match && a.t.kind === 'logic' ? { match: true } : {}) };
     return { k: 'bin', o, a, b, t: BIT };
   }

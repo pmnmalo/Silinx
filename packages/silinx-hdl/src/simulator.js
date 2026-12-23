@@ -63,15 +63,16 @@ export const resolveExcept = (sig, id) => (sig.forced || !sig.res ? sig.val : re
 
 // std_logic / Verilog wire resolution of the drivers of sig, per bit as IEEE 1164's resolution table (#3926): an X or
 // a strong 0 and 1 make X, else a strong value wins; with none, a W or a weak L and H make W, else the weak value
-// (L, H) wins; Z when every driver is Z (the 'U' and '-' of std_logic are X here). Verilog's drivers are all strong.
+// (L, H) wins; Z when every driver is Z (the 'U' of std_logic is X here, and a '-' too but its only driver's, which stays, #9708). Verilog's drivers are all strong.
 // Bits no driver has assigned yet keep the signal's current value. except: a driver left out, whose bits no other
 // driver has assigned are Z (an inout's value seen from one side of its connection, #4360).
 function resolve(sig, except) {
   if (sig.wired && except === undefined) return resolveWired(sig);
   const w = sig.t.w, M = V.mask(w);
-  let s0 = 0n, s1 = 0n, sx = 0n, w0 = 0n, w1 = 0n, wx = 0n, D = except === undefined ? 0n : M;
-  for (const [key, { val: { v, x, h = 0n }, m }] of sig.res) {
+  let s0 = 0n, s1 = 0n, sx = 0n, w0 = 0n, w1 = 0n, wx = 0n, dash = 0n, D = except === undefined ? 0n : M;
+  for (const [key, { val: { v, x, h = 0n, d = 0n }, m }] of sig.res) {
     if (key === except) continue;
+    dash = (dash & ~m) | (d & m & ~D);
     D |= m;
     const st = m & ~h, wk = m & h;
     s0 |= st & ~x & ~v; s1 |= st & ~x & v; sx |= st & x & ~v;
@@ -83,7 +84,7 @@ function resolve(sig, except) {
   const cur = sig.val, und = M & ~D;
   const v = (((s1 & ~bad) | H | zb) & D) | (cur.v & und);
   const x = ((bad | W | zb) & D) | (cur.x & und);
-  return V.weak(V.mk(w, v, x, sig.t.s), ((W | H | L) & D) | ((cur.h || 0n) & und));
+  return V.weak(V.mk(w, v, x, sig.t.s), ((W | H | L) & D) | ((cur.h || 0n) & und), dash | ((cur.d || 0n) & und));
 }
 
 // a SystemVerilog program's initial procedure (its threads share it): reactive, and the simulation's end when all have ended

@@ -24,6 +24,12 @@ export function weakBits(s) {
   for (const ch of s) h = (h << 1n) | (/^[lhw]$/i.test(ch) ? 1n : 0n);
   return h;
 }
+/** The '-' bits (#9708) of a VHDL std_logic character string, as a mask (LSB: its last character). */
+export function dashBits(s) {
+  let d = 0n;
+  for (const ch of s) d = (d << 1n) | (ch === '-' ? 1n : 0n);
+  return d;
+}
 /** The name an expression is of (through its indices, slices and fields), or null. */
 export function baseName(e) {
   while (e && (e.op === 'index' || e.op === 'slice' || e.op === 'field')) e = e.base;

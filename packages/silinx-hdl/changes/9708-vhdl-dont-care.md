@@ -1,0 +1,8 @@
+In detail:
+
+- **VHDL's `-`, a value of its own (#9708):** `?=`, `?/=` and `std_match` took a `-` as a wildcard only in an operand that is
+  wholly a constant, and a constant's `X` as one too. A `-` of a signal, a variable, a slice, a concatenation, an aggregate
+  or a line read by textio is one now, and an `X` is none: `?=` gives `'X'` for it (`h ?= "1X0"`), unless another bit differs,
+  and `std_match` false. `'-' = 'X'` is false; an operator on a `-` gives an `X`, and so does a `-` driven beside another
+  driver, as IEEE 1164's tables say. `std_logic'image`, `to_string` and textio's `write` write it `-` (it was `X`), and
+  `write` an `L`, an `H` and a `W` as such.

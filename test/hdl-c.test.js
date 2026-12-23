@@ -200,8 +200,11 @@ test('#9694 VHDL\'s ?=, ?/= and std_match with a constant\'s -, a wildcard; = an
     onEvery(cmp(`h = ${k}`), 3, '22222222');
     onEvery(cmp(`h /= ${k}`), 3, '11111111');
   }
-  // (a - in a value the inputs make: the simulator matches none; an operator on one: said)
-  onEvery(cmp("(h ?= std_logic_vector'('1' & '-' & h(0))) = '1'"), 3, '22222222');
+  // (a - in a value the inputs make, #9708; an X or a Z, no wildcard: never '1', ?/= where a known bit differs; an operator on one: said)
+  onEvery(cmp("(h ?= std_logic_vector'('1' & '-' & h(0))) = '1'"), 3, '22221111');
+  onEvery(cmp("(h ?= \"1X0\") = '1'"), 3, '22222222');
+  onEvery(cmp("(h ?/= \"1Z-\") = '1'"), 3, '11112222');
+  onEvery(cmp('std_match(h, "1X0")'), 3, '22222222');
   assert.deepEqual(errorsOf(cmp('h = (h or "1-1")')), ['a comparison with an x or a z chosen at run time cannot be modelled (line 5)']);
 });
 
