@@ -123,6 +123,11 @@ export const BUILDS = {
   'microbit-hex': { said: 'made of its program and MicroPython\'s firmware' },
 };
 
+/** Whether a program in `lang` of the boards of the architecture `arch` is compiled into a firmware: not a MicroPython board's
+ *  (a Pico's in C, #9231). */
+export const compiles = (arch, lang) => classOf(arch) === 'mcu' && DEVICE_CLASSES.mcu.subs[arch].builds.some((b) => BUILDS[b].firmware)
+  && (!runsPython(arch) || lang === 'c');
+
 /** What programs a device, by its id (a build plan's `programmer`): `said`, as the console says it;
  *  `tool`, what does it, as a failed step names it; `port`: it reaches its board by its serial port, not by its serial
  *  number (avrdude, a MicroPython board's raw REPL, #8945). */

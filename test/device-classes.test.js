@@ -2,7 +2,9 @@
 // architecture and every board in one class, no sub-class of two; the membership tests that read it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BUILDS, DEVICE_CLASSES, PLACES, PROGRAMMERS, archLangs, archProgrammer, classOf, familyTool, runsPython } from '../core/device-classes.js';
+import { BUILDS, DEVICE_CLASSES, PLACES, PROGRAMMERS, archLangs, archProgrammer, classOf, compiles, familyTool, runsPython } from '../core/device-classes.js';
+import { firmwareRefusal } from '../core/avr-compile.js';
+import { FIRMWARE_BUILDS } from '../server/bench-build-all.js';
 import { FAMILIES, BOARDS, PARTS, resolveBoard } from '../core/devices.js';
 import { deviceFamily } from '../packages/silinx-fpga/src/parts.js';
 import { silinxImplements } from '../core/family-profile.js';
@@ -149,4 +151,18 @@ test('#7899 a PS UART is given to the boards with a processing system, asked of 
   }
   assert.equal(adds('fpga-zybo-z7').some((a) => a.ps), true);
   assert.equal(adds('pico').some((a) => a.ps), false);
+});
+
+test('#7899 the server makes every firmware of the table, no other; a program is compiled as its architecture\'s builds say', () => {
+  assert.deepEqual(Object.keys(FIRMWARE_BUILDS).sort(), Object.keys(BUILDS).filter((b) => BUILDS[b].firmware).sort());
+  const all = Object.keys(DEVICE_CLASSES.mcu.subs);
+  assert.deepEqual(all.filter((a) => compiles(a, 'c')).sort(), ['avr', 'msp430', 'pic24', 'rp2040', 'stm32']);
+  assert.deepEqual(all.filter((a) => compiles(a, 'micropython')).sort(), ['avr', 'msp430', 'pic24', 'stm32']);   // (its language is refused before)
+  for (const none of ['zynq', 'artix7', 'nope', '__proto__', null, undefined]) assert.equal(compiles(none, 'c'), false, String(none));
+  // (the refusal of each board: a compiled one's none, a MicroPython board's no compiler)
+  for (const b of MCU_BOARDS) for (const lang of b.langs) {
+    const no = firmwareRefusal({ id: 'm', kind: 'mcu', board: b.id, lang });
+    assert.equal(no, lang === 'micropython' ? `m: no compiler for its board ${b.id}` : null, `${b.id} ${lang}`);
+  }
+  assert.equal(firmwareRefusal({ id: 'm', kind: 'mcu', board: 'nope', lang: 'c' }), 'm: no compiler for its board nope');
 });
