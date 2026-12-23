@@ -1180,6 +1180,8 @@ its own. This is the core only: no page and no MCP tool uses it yet.
   its number, the others taken. An editors' link is taken as the viewers' of the same room, its signing key dropped.
 - **Read only, and seen:** each student has the teacher among their followers, by name, as any viewer. A room is told that
   name and nothing else: not what the teacher looks at, nor who else is followed.
+- **The links are secrets:** they hold the projects' keys. A row, a reason or a problem of the list never shows one, nor a
+  room's id, and none is written in the console, a log or a project. Only the list the user saves has them.
 - **Joining:** 8 rooms at a time, since a relay lets 16 connections of one address wait for their first message.
 - **A row's state:** waiting, joining, following, reconnecting (the session's own reconnection, #3835), away (the
   student's connection lost, their room kept), lost (joined again every minute), ended (not shared any more) or failed (a

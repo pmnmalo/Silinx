@@ -11,6 +11,8 @@
 // - Its last activity: a change of the project's files, drawings or settings, another document or line in front of the
 //   student, their open documents, selection or runs. Neither what a join brings (the project as it is: when it changed is
 //   not known) nor a simulation or Try it, which run on with nobody there.
+// - The links are secrets (the room and its key): a row, its reason and what onChange tells have neither; its id is this
+//   class's own. Only students() gives the links, for the list the user saves.
 import { followRoom } from './collab-client.js';
 import { parseFollowLink, relayUrl } from './collab-link.js';
 import { docProject } from './collab-doc.js';
@@ -39,8 +41,9 @@ const text = (v, max = 128) => (typeof v === 'string' && v ? v.slice(0, max) : n
  * `hosted(link)` -> { WebSocket, transport } (followRoom's), for a room its owner's page hosts (parseFollowLink's link; none:
  * such a row fails, NOT_REACHED); `onChange()`, the rows changed (several changes told once); `now`, the time of an
  * activity; `follow`: followRoom's other options.
- * Returns { add(students) (parseClass's), rows(), retry(id), remove(id), session(id) (null: not joined), close() }.
- * A row: { id, label (the list's, else the owner's name), link, state, reason (why it is lost, ended or failed), project,
+ * Returns { add(students) (parseClass's), rows(), retry(id), remove(id), session(id) (null: not joined), rooms() (their ids:
+ * parseClass's `have`), students() ({ label, link }: classText's), close() }.
+ * A row: { id (this class's own), label (the list's, else the owner's name), state, reason (why it is lost, ended or failed), project,
  * top, file, line (the student's cursor's), at (the last activity's time, null: none seen), did ({ kind: 'edit', path } |
  * { kind: 'view' } | { kind: 'runs' }), runs (its processes' marks: { id: 'ok' | 'warn' | 'err' | … }), others (the other
  * participants' names, the student out) }.
@@ -49,7 +52,7 @@ export function followClass({ user, WebSocket: WS = globalThis.WebSocket, hosted
   const lim = { ...CLASS_LIMITS, ...limits };
   const rows = new Map();   // id -> its row's record
   const queue = [];
-  let joining = 0, closed = false;
+  let joining = 0, closed = false, count = 0;
   const told = soon(() => { if (!closed) onChange(); }, { ms: lim.changed });
 
   const did = (r, what) => { r.at = now(); r.did = what; told.poke(); };
@@ -152,16 +155,17 @@ export function followClass({ user, WebSocket: WS = globalThis.WebSocket, hosted
   return {
     /** The students followed too; one whose room is followed already is left as it is. */
     add(students) {
-      for (const { id, label = '', link } of students) {
-        if (closed || rows.has(id)) continue;
-        const r = { id, label, link, state: 'waiting', reason: null, session: null, turn: 0, timer: null, fatal: null, channels: new Set(),
+      for (const { id: room, label = '', link } of students) {
+        if (closed || [...rows.values()].some(r => r.room === room)) continue;
+        const id = `s${++count}`;
+        const r = { id, room, label, link, state: 'waiting', reason: null, session: null, turn: 0, timer: null, fatal: null, channels: new Set(),
           project: null, top: null, owner: null, file: null, line: null, view: null, at: null, did: null, runs: {}, others: [] };
         rows.set(id, r);
         ask(r);
       }
     },
     /** The rows, in the order they were added. */
-    rows: () => [...rows.values()].map(r => ({ id: r.id, label: r.label || r.owner || '', link: r.link, state: r.state, reason: r.reason, project: r.project, top: r.top,
+    rows: () => [...rows.values()].map(r => ({ id: r.id, label: r.label || r.owner || '', state: r.state, reason: r.reason, project: r.project, top: r.top,
       file: r.file, line: r.line, at: r.at, did: r.did, runs: r.runs, others: [...r.others] })),
     /** A lost, ended or failed one joined again now; false: it is followed, or on its way. */
     retry(id) {
@@ -173,6 +177,9 @@ export function followClass({ user, WebSocket: WS = globalThis.WebSocket, hosted
     /** A student no longer followed. */
     async remove(id) { const r = rows.get(id); if (!r) return false; await drop(r); told.poke(); return true; },
     session: id => rows.get(id)?.session ?? null,
+    /** The rooms followed (parseClass's `have`), and the list to save (classText's): secrets, never shown nor logged. */
+    rooms: () => [...rows.values()].map(r => r.room),
+    students: () => [...rows.values()].map(r => ({ label: r.label || r.owner || '', link: r.link })),
     /** Every one left. */
     async close() { closed = true; told.cancel(); queue.length = 0; await Promise.all([...rows.values()].map(drop)); },
   };
