@@ -390,7 +390,7 @@ export function writeProject(name, pj, { ifMatch = null, kept: versionKept = fal
   projectDir(name);
   return withProjectLock(name, async () => {
     let cur = null;
-    try { cur = await readProject(name); } catch (e) { if (e.status !== 404) throw e; /* a new project */ }
+    try { cur = await readProject(name); } catch (e) { if (e.status !== 404 || !await exists(projectDir(name))) throw e; /* a new project, its folder made */ }
     if (ifMatch && cur && etagOf(cur) !== ifMatch) {
       throw Object.assign(new HttpError(412, `the project '${name}' was changed meanwhile (by another tab or process)`), { project: cur, etag: etagOf(cur) });
     }

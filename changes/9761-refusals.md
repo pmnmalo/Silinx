@@ -5,3 +5,5 @@ In detail:
   - `silinx.json` renamed or deleted: `silinx.json cannot be renamed`, `… cannot be deleted` in the browser edition too;
   - a file written with neither text nor bytes: `text: the whole text of the file`;
   - a project opened by what is no project's name: `invalid project name …`, not `not found`, in the browser's storage;
+  - a project saved that is not there (deleted meanwhile): `project 'x' not found`, where the server said the file system's
+    error;
