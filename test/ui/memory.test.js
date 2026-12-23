@@ -10,6 +10,11 @@ import { setupUi, uiTest, makeProject, ROOT, chromeOnly } from './harness.js';
 import { tryOwnOnBench, stopBench, BENCH_DOC } from './try-device.js';
 
 let env;
+// (this file's Chrome without V8's optimising compilers, #10102: the JS heap counts the machine code they make of the
+// functions that get hot, when the machine has the time. It is no leak of ours, and no collection frees it: of the 20.6 KB
+// an ISim run left behind, 16.5. From its 12th run to its 37th, by fives: 19 to 34 KB a run with them, 46 once on CI; 5 to
+// 11 without)
+process.env.SILINX_UI_CHROME_ARGS = `${process.env.SILINX_UI_CHROME_ARGS || ''} --js-flags=--no-opt,--no-maglev`.trim();
 // (forced garbage collection and heap metrics: Chrome DevTools Protocol)
 before(async () => { env = chromeOnly ? { skip: chromeOnly } : await setupUi(); });
 after(async () => { await env?.teardown?.(); });
