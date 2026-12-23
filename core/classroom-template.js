@@ -1,7 +1,8 @@
 // The text of a GitHub Classroom assignment's template repository (#3193, #3841: moved from server/classroom.js as it
 // was): its workflow, which installs a release of Silinx and runs `silinx grade --visible` on each push, and the
 // students' README. Isomorphic: server/classroom.js makeTemplate writes them.
-import { localize, isProgram } from './grade-format.js';
+import { localize, isBench, isModule, isProgram } from './grade-format.js';
+import { benchDevices, deviceBoard, exerciseBench, gradesWiring } from './grade-bench-format.js';
 import { mcuBoard } from './bench-doc.js';
 import { boardLanguages, withArticle } from './grade-program-format.js';
 import { VERSION } from './version.js';
@@ -24,11 +25,15 @@ const COMPILER = { avr: 'avr-gcc', pic24: 'xc16', stm32: 'clang-arm', msp430: 'm
 const FIRMWARE = ['rp2040', 'rp2350'];
 /** The folders of ~/.silinx the grading of the exercise `ex` keeps ([]: none, nothing downloaded). */
 export function keptFolders(ex) {
-  if (!ex || !isProgram(ex)) return [];
-  const { arch, id } = mcuBoard(ex.program.board), langs = ex.allow?.languages ?? boardLanguages(id);
+  return [...new Set(boardsOf(ex).flatMap(b => boardFolders(b, ex.allow?.languages)))];
+}
+// the processor boards an exercise grades: its program's, its bench's
+const boardsOf = ex => (!ex || isModule(ex) ? [] : isBench(ex) ? [...new Set(benchDevices(exerciseBench(ex.bench).system).map(n => n.board).filter(mcuBoard))] : [ex.program.board]);
+function boardFolders(board, allowed) {
+  const { arch, id } = mcuBoard(board), langs = boardLanguages(id).filter(l => !allowed || allowed.includes(l));
   return [...(COMPILER[arch] && langs.some(l => l === 'c' || l === 'cpp') ? [COMPILER[arch]] : []), ...(FIRMWARE.includes(arch) ? ['rp2040'] : [])];
 }
-// (the cache is the repository's own, by the release and the board: a new release gets its own compilers)
+// (the cache is the repository's own, by the release and the boards: a new release gets its own compilers)
 function cacheStep(ex) {
   const kept = keptFolders(ex);
   if (!kept.length) return '';
@@ -37,7 +42,7 @@ function cacheStep(ex) {
         with:
           path: |
 ${kept.map(k => `            ~/.silinx/${k}`).join('\n')}
-          key: silinx-\${{ env.SILINX_VERSION }}-${ex.program.board}
+          key: silinx-\${{ env.SILINX_VERSION }}-${boardsOf(ex).join('-')}
 `;
 }
 
@@ -93,10 +98,15 @@ ${cacheStep(ex)}      - name: Run the visible tests
 /** The students' README of the template (English and Portuguese): the statement, what runs on each push. */
 export function readmeText(ex, exerciseFile) {
   // (what is made: the top module and its ports, or a board's program, #7894)
-  const ports = isProgram(ex) ? '' : ex.ports.map(p => `\`${p.name}\``).join(', ');
+  const ports = !isModule(ex) ? '' : ex.ports.map(p => `\`${p.name}\``).join(', ');
   const board = isProgram(ex) ? mcuBoard(ex.program.board).name : '';
   const made = { pt: board ? `O programa é o de um ${board}, no projeto` : `O módulo de topo é \`${ex.top}\`, com os portos ${ports}`,
     en: board ? `The program is ${withArticle(board)}'s, in the project` : `The top module is \`${ex.top}\`, with the ports ${ports}` };
+  if (isBench(ex)) {
+    const devices = benchDevices(exerciseBench(ex.bench).system).map(n => `\`${n.id}\` (${deviceBoard(n)})`).join(', '), wired = gradesWiring(ex);
+    made.pt = `A bancada tem os dispositivos ${devices}, cada um com a sua pasta no projeto${wired ? '. As ligações entre eles são suas e são avaliadas' : ', já ligados'}`;
+    made.en = `The bench has the devices ${devices}, each with its folder in the project${wired ? '. Their wiring is yours to make, and is graded' : ', already wired'}`;
+  }
   const part = lang => [
     `## ${localize(ex.title, lang)}`, '', localize(ex.statement, lang), '',
     ...(lang === 'pt'

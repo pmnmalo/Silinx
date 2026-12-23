@@ -319,7 +319,6 @@ export const CONSOLE_PT_PATTERNS = [
   [/^the project has no bench of several devices$/, 'o projeto não tem uma bancada de vários dispositivos'],
   [/^(\w+): a Zynq's processors are not graded$/, '$1: os processadores de um Zynq não são avaliados'],
   [/^(\w+): a device on no board is not graded$/, '$1: um dispositivo sem placa não é avaliado'],
-  [/^the exercise grades a bench: it has no starter project nor Classroom template yet$/, 'o exercício avalia uma bancada: ainda não tem projeto inicial nem modelo do Classroom'],
   [/^an exercise grades the program of one processor board, and the project's bench has (.+)$/, 'um exercício avalia o programa de uma só placa com processador, e a bancada do projeto tem $1'],
   [/^(controls|type|expect) line (\d+): '([\s\S]*)' is not (.+?)(?:, nor (.+))?$/, (m, l, n, x, a, b) => `${l}, linha ${n}: '${x}' não é ${a}${b ? `, nem ${b}` : ''}`],
   [/^(\S+) cannot be read: ([\s\S]*)$/, (m, p, e) => `${p} não pode ser lido: ${t(e)}`],
@@ -411,7 +410,7 @@ export const CONSOLE_PT_PATTERNS = [
   [/^(\S+)\.exercise\.json: the student's copy of (\S+), its (\d+) visible test\(s\), no hidden test and no reference\.$/,
     '$1.exercise.json: a cópia do estudante de $2, os seus $3 teste(s) visível(eis), nenhum teste escondido e nenhuma referência.'],
   [/^(\S+): the Classroom template of (\S+) \((\d+) files: the starter project (.+), the visible tests, README\.md, the workflow\)\.$/,
-    (m, f, p, n, w) => `${f}: o modelo do Classroom de ${p} (${n} ficheiros: o projeto inicial ${w.replace(/^in /, 'em ').replace(/^for the /, 'para o ')}, os testes visíveis, o README.md, o workflow).`],
+    (m, f, p, n, w) => `${f}: o modelo do Classroom de ${p} (${n} ficheiros: o projeto inicial ${w.replace(/^in /, 'em ').replace(/^for the bench of /, 'para a bancada de ').replace(/^for the /, 'para o ')}, os testes visíveis, o README.md, o workflow).`],
   [/^(\S+): the reference, the project's design: (.+)$/, '$1: a referência, o projeto atual: $2'],
   // a System's constraints (bench-constraints-ui.js)
   [/^(\S+): ([\s\S]+) \(a bench's pins are in its FPGAs' constraints files now\)\.$/, (m, f, l) => `${f}: ${t(l)} (os pinos de uma bancada estão agora nos ficheiros de restrições das suas FPGAs).`],

@@ -10,7 +10,6 @@ import { fileURLToPath } from 'node:url';
 import { exerciseProblems, newBenchExercise, visibleCopy } from '../core/grade-format.js';
 import { projectBench } from '../core/grade-bench-format.js';
 import { entryLines, readEntries } from '../core/grade-program-format.js';
-import { NO_BENCH_TEMPLATE, starterProject } from '../core/grade-package.js';
 import { CONSOLE_PT_PATTERNS } from '../web/js/i18n-console.js';
 import { gradeTests, summarize } from '../core/grade.js';
 import { benchExpected } from '../core/grade-bench.js';
@@ -18,6 +17,8 @@ import { firstInWorker } from '../core/pattern-worker.js';
 import { hostSystemRun } from '../core/bench-host.js';
 import { askBenchTest } from '../core/grade-bench-ask.js';
 import { yosysNode } from '../packages/silinx-fpga/src/node.js';
+import { starterHasHdl, starterProject, starterText, templateFiles } from '../core/grade-package.js';
+import { keptFolders } from '../core/classroom-template.js';
 import { readSubmission, gradeSubmission, expectedOf } from '../server/grade.js';
 import { PageWorker } from './page-worker.mjs';
 
@@ -169,13 +170,12 @@ test('#7894 the student\'s copy of a bench\'s exercise: the teacher\'s wiring wh
   assert.deepEqual(exerciseProblems(copy, 'x'), []);
 });
 
-test('#7894 a new exercise of a project\'s bench: its devices and wiring; none for a bench of fewer than two; no starter project yet', () => {
+test('#7894 a new exercise of a project\'s bench: its devices and wiring; none for a bench of fewer than two', () => {
   const b = projectBench(UART.files), ex = newBenchExercise('Uart Avr', b);
   assert.deepEqual([ex.id, b.devices.map(n => n.id), ex.bench.circuit.cables, ex.tests.map(t => t.kind)], ['uart_avr', ['uno', 'fpga'], circuit().cables, ['run']]);
   assert.deepEqual(exerciseProblems(ex, 'x'), ['x: test 1: "expect": what the run must show, a list of { "node", "pin", "value", "at_ms" } or { "terminal", "text", "at_ms" }']);
   assert.equal(projectBench(new Map()), null);
   assert.equal(projectBench(withBench((c) => { c.parts.pop(); c.cables = []; }).files), null);
-  assert.throws(() => starterProject(ex), { message: NO_BENCH_TEMPLATE });
 });
 
 test('#7894 the format of a bench\'s exercise: its problems said', () => {
@@ -206,4 +206,39 @@ test('#7894 the console\'s lines of a bench\'s exercise in Portuguese', () => {
   assert.equal(pt('bench.exercise.json: test run, the expected levels of its 2 pin check(s) from the project\'s bench.'), 'bench.exercise.json: teste run, os níveis esperados das suas 2 verificação(ões) de pinos tirados da bancada do projeto.');
   assert.equal(pt('test run: the project\'s bench: at 20 ms: the terminal pc has not received "ON" (it has received nothing)'), 'teste run: a bancada do projeto: aos 20 ms: o terminal pc não recebeu "ON" (não recebeu nada)');
   for (const line of ['no bench taken: the project has no bench of several devices.', 'the project has no bench of several devices', 'ps: a Zynq\'s processors are not graded', 'dev: a device on no board is not graded']) assert.ok(pt(line), line);
+});
+
+test('#7894 a bench\'s starter project: its devices\' empty programs and tops, in VHDL and in Verilog, its wiring the exercise\'s or none; graded with no error, never Accepted', { timeout: 180000 }, async () => {
+  const tests = [run('r', { ms: 5, expect: [{ node: 'fpga', pin: 'LED1', value: 1 }] })], allow = { languages: ['vhdl', 'verilog', 'asm'] };
+  const lack = ['tx on JA2 (A3)', 'rx on JA3 (J3)'].map(w => `fpga: its uart's ${w}: no port of its module is there (its constraints file)`);
+  for (const [lang, ext] of [['vhdl', 'vhd'], ['verilog', 'v']]) {
+    for (const wiring of ['given', 'graded']) {
+      const ex = exercise(tests, { allow }, { wiring }), files = starterProject(ex, { lang });
+      assert.deepEqual([...files.keys()], ['silinx.json', 'bench.circ.json', 'uno/uno.asm', `fpga/uart.${ext}`, 'fpga/uart.ucf']);
+      const project = JSON.parse(files.get('silinx.json')), bench = JSON.parse(files.get('bench.circ.json'));
+      assert.deepEqual([project.files, project.preferredLanguage], [[{ path: `fpga/uart.${ext}`, lang, role: 'design' }], lang]);
+      assert.deepEqual([bench.cables.length, bench.parts.map(p => p.firmware ?? p.lang)], [wiring === 'given' ? 1 : 0, ['uno/build/uno.hex', lang]]);
+      const r = await graded(ex, { name: 's', project, files });
+      assert.deepEqual(r, wiring === 'given' ? ['IE', [], lack, [['IE', 'the bench cannot run: fpga: no port \'JA2\'', ...lack]]] : ['WA', [], [], [['WA', 'at 5 ms: fpga.LED1 is z, expected 1']]]);
+    }
+  }
+  // (an HDL the exercise does not allow: the one it does)
+  assert.ok(starterProject(exercise(tests, { allow: { languages: ['verilog', 'asm'] } }), { lang: 'vhdl' }).has('fpga/uart.v'));
+});
+
+test('#7894 a bench\'s Classroom template: its files, its README\'s devices and whose the wiring is, its boards\' compilers kept between the pushes', () => {
+  const tests = [run('seen', { expect: ECHO }), run('hidden', { visible: false, expect: ECHO })];
+  const of = (wiring, allow) => { const ex = exercise(tests, allow ? { allow } : {}, { wiring }); return { ex, files: templateFiles(ex, ex, { starter: starterProject(ex), beside: () => '' }) }; };
+  const { ex, files } = of('graded', null);
+  assert.deepEqual([starterText(ex, 'vhdl'), starterHasHdl(ex), keptFolders(ex)], ['for the bench of uno, fpga', true, ['avr-gcc']]);
+  assert.deepEqual([...files.keys()], ['silinx.json', 'bench.circ.json', 'uno/uno.ino', 'fpga/uart.vhd', 'fpga/uart.ucf', 'uart.exercise.json', 'README.md', '.gitignore', '.github/workflows/silinx-grade.yml']);
+  const copy = JSON.parse(files.get('uart.exercise.json'));
+  assert.deepEqual([copy.tests.map(t => t.id), copy.bench.circuit.cables, exerciseProblems(copy, 'x')], [['seen'], [], []]);
+  assert.match(files.get('README.md'), /The bench has the devices `uno` \(Arduino Uno\), `fpga` \(Digilent Basys2\), each with its folder in the project\. Their wiring is yours to make, and is graded\./);
+  assert.match(files.get('README.md'), /A bancada tem os dispositivos .*As ligações entre eles são suas e são avaliadas\./);
+  assert.match(files.get('.github/workflows/silinx-grade.yml'), /~\/\.silinx\/avr-gcc\n {10}key: silinx-\$\{\{ env\.SILINX_VERSION \}\}-arduino-uno\n/);
+  const given = of('given', { languages: ['vhdl', 'asm'] });
+  assert.match(given.files.get('README.md'), /each with its folder in the project, already wired\./);
+  assert.deepEqual(keptFolders(given.ex), []);
+  assert.doesNotMatch(given.files.get('.github/workflows/silinx-grade.yml'), /actions\/cache/);
 });

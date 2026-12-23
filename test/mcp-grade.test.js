@@ -297,6 +297,6 @@ test('#7894 grade: a bench\'s exercise made of the project, checked, filled, run
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(xchg, 'duo.exercise.json'), 'utf8')).bench.circuit.cables, []);
   const err = async (args, text) => { const x = await call('grade', args); assert.deepEqual([x.isError, x.text], [true, text]); };
   await err({ project: 'duo', action: 'reference' }, 'grade: the exercise grades a bench: it has no ports, no vectors and no reference design');
-  await err({ project: 'duo', action: 'template', folder: 'duo-template' }, 'grade: the exercise grades a bench: it has no starter project nor Classroom template yet');
-  assert.equal(fs.existsSync(path.join(xchg, 'duo-template')), false);
+  assert.match((await ok('grade', { project: 'duo', action: 'template', folder: 'duo-template', starter_language: 'verilog' })).text, /: the template of duo\.exercise\.json \(9 files: the starter project for the bench of uno, fpga, the visible tests, README\.md, the workflow\)$/);
+  assert.ok(fs.existsSync(path.join(xchg, 'duo-template/fpga/uart.v')));
 });
