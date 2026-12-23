@@ -66,6 +66,9 @@ uiTest('#7925 A3 Design Properties: a board placed on a circuit, its folder basy
   const bench = { format: 'silinx-circuit', version: 1, name: 'bench', module: '', wires: [],
     parts: [{ id: 'F1', type: 'fpga-basys2', x: 0, y: 0, label: 'basys2', constraints: 'basys2/constraints/top.ucf', lang: 'vhdl' }] };
   await makeProject(env, { name: 'Named7925', start: 'circuit', files: { 'bench.circ.json': `${JSON.stringify(bench, null, 2)}\n` } });
+  // (its Try it's model, kept by its name, #9826)
+  const { fileTree: _t, ...pj0 } = await env.server.api('GET', '/api/projects/Named7925');
+  await env.server.api('PUT', '/api/projects/Named7925', { ...pj0, system: { emulate: { models: { basys2: 'postsynth' } } } });
   await page.openProject('Named7925');
   await page.waitFor(() => window.Silinx.project.constraints === 'basys2/constraints/top.ucf', [], { what: 'its board on its bench' });
   assert.ok(!roots('Named7925').includes('basys2'), 'its folder only named');
@@ -76,6 +79,7 @@ uiTest('#7925 A3 Design Properties: a board placed on a circuit, its folder basy
   const dev = () => JSON.parse(read('Named7925', 'bench.circ.json')).parts.find((p) => /^fpga-/.test(p.type));
   for (let i = 0; i < 100 && dev().type !== 'fpga-nexys2'; i++) await new Promise((r) => setTimeout(r, 100));
   assert.deepEqual([dev().type, dev().label, dev().constraints], ['fpga-nexys2', 'nexys2', 'nexys2/constraints/top.ucf']);
+  assert.deepEqual(JSON.parse(read('Named7925', 'silinx.json')).system, { emulate: { models: { nexys2: 'postsynth' } } });
   assert.deepEqual(roots('Named7925').filter((f) => /^(basys2|nexys2)$/.test(f)), []);
   assert.deepEqual((await page.consoleText()).split('\n').filter((l) => /^(WARNING|ERROR)/.test(l)), []);
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);

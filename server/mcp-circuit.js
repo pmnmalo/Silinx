@@ -474,6 +474,8 @@ export const CIRCUIT_TOOLS = [
         const { layoutPlan } = await import('../core/bench-layout.js');
         const plan = layoutPlan(D.readBenchModel(text, { path: rel }).system, D.readBenchModel(JSON.stringify(m), { path: rel }).system, renames);
         try { lines.push(...await (await import('./bench-folders.js')).applyNodeFolders(name, plan, { deleteFolders, P })); } catch (e) { throw toolError(`${e.message} (the bench not written)`); }
+        // (what the project keeps by their names, #9826: their ticks, models, triggers)
+        if (plan.renames.length) await (await import('../core/project-entries.js')).renameSettingsIn(P, name, plan.renames, m);
       }
       if (singleMove) {
         try { await P.renameFile(name, singleMove.from, singleMove.to); } catch (e) { throw toolError(`${singleMove.from}/ cannot be renamed ${singleMove.to}/: ${e.message} (the bench not written)`); }

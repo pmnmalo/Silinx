@@ -44,9 +44,10 @@ const refuse = (page, what, { renamed = false, times = 1 } = {}) => page.eval((w
     return real(u, o);
   };
 }, what, renamed, times);
-async function open(page, name, template) {
+async function open(page, name, template, system = null) {
   page.allowErrors.push(/507/);
   await makeProject(env, { name, template });
+  if (system) { const { fileTree: _t, ...pj } = await env.server.api('GET', `/api/projects/${name}`); await env.server.api('PUT', `/api/projects/${name}`, { ...pj, system }); }
   await page.openProject(name);
   await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
   await page.waitFor(() => !!window.Silinx.active?.circuitEditor, [], { what: 'the bench' });
@@ -73,7 +74,7 @@ uiTest('#9369 Rename Folder…, a link of a drawing refused: the folder its old 
 }, { timeout: 120000 });
 
 uiTest('#9369 a single device\'s Id, a write refused after its folder\'s rename: its bench and its folder as they were, the bench open; tried again, done', E, async (page) => {
-  const was = await open(page, 'SingleBack', 'traffic-fpga');
+  const was = await open(page, 'SingleBack', 'traffic-fpga', { emulate: { models: { basys2: 'postsynth' } } });
   const rename = () => page.eval(async () => {
     const p = window.Silinx.active.circuitEditor.getModel().parts.find((x) => x.label === 'basys2');
     await (await import('/js/device-rename.js')).renameSingleDevice(p, 'lights');
@@ -87,10 +88,12 @@ uiTest('#9369 a single device\'s Id, a write refused after its folder\'s rename:
   assert.equal(await page.eval(() => window.Silinx.active.circuitEditor.getModel().parts.some((x) => x.label === 'basys2')), true, 'the bench open, as it was');
   await rename();
   assert.ok(files('SingleBack')['lights/src/top.vhd'] && JSON.parse(Buffer.from(files('SingleBack')['bench.circ.json'], 'hex')).parts.some((p) => p.label === 'lights'));
+  // (its model kept with its name, #9826; taken back with the rest above)
+  assert.deepEqual(JSON.parse(files('SingleBack')['silinx.json']).system, { emulate: { models: { lights: 'postsynth' } } });
 }, { timeout: 120000 });
 
 uiTest('#9369 a node\'s Id, its bench refused as it is saved: its folder its old name until the bench can be written, then both', E, async (page) => {
-  const was = await open(page, 'NodeBack', 'uart-avr');
+  const was = await open(page, 'NodeBack', 'uart-avr', { emulate: { nodes: ['fpga'], models: { fpga: 'postsynth' } } });
   await refuse(page, 'file\\?path=bench\\.circ\\.json', { renamed: true, times: 1000 });
   await page.eval(async () => {
     const ed = window.Silinx.active.circuitEditor, id = ed.getModel().parts.find((p) => p.label === 'fpga').id;
@@ -102,6 +105,7 @@ uiTest('#9369 a node\'s Id, its bench refused as it is saved: its folder its old
   await until(() => same(files('NodeBack'), was), 'the folder its old name');
   await page.eval(() => window.__free());
   await until(() => { const f = files('NodeBack'); return !Object.keys(f).some((x) => x.startsWith('fpga/')) && !!f['logic/uart.vhd'] && JSON.parse(Buffer.from(f['bench.circ.json'], 'hex')).parts.some((p) => p.label === 'logic'); }, 'both saved, on its own');
+  assert.deepEqual(JSON.parse(files('NodeBack')['silinx.json']).system, { emulate: { nodes: ['logic'], models: { logic: 'postsynth' } } });   // (#9826)
 }, { timeout: 120000 });
 
 uiTest('#9369 a device deleted, silinx.json refused: the bench and the project as they were, no Undo step; tried again, done', E, async (page) => {

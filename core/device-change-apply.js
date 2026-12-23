@@ -15,6 +15,7 @@ import * as C from './device-change.js';
 import { BENCH_PATH } from './bench-doc.js';
 import { nodeConstraintsPath } from './bench-constraints.js';
 import { renameNode } from './bench-node.js';
+import { renameSettingsIn } from './project-entries.js';
 import { deviceDir, deviceSub } from './import-source.js';
 import { constraintsExtOf } from '../packages/silinx-fpga/src/parts.js';
 
@@ -68,7 +69,8 @@ export async function changeNode(P, name, m, p, r, H) {
   const oldPath = nodeConstraintsPath({ id: label, kind: 'fpga', board: C.partBoard(p), variant: p.variant, module: p.module, constraints: p.constraints });
   const text = (await P.fileTree(name)).includes(oldPath) ? await P.readFile(name, oldPath) : null;
   await P.writeFile(name, BENCH_PATH, JSON.stringify(model, null, 2));
-  if (to !== label) H.say(...await H.moveFolder(label, to));
+  // (what the project keeps by its name first, #9826: the folder's move reads the project again)
+  if (to !== label) { await renameSettingsIn(P, name, [{ from: label, to }], model); H.say(...await H.moveFolder(label, to)); }
   const now = model.parts.find((x) => x.id === p.id), at = (f) => (to !== label && f.startsWith(`${label}/`) ? to + f.slice(label.length) : f);
   const path = at(C.constraintsFor(now.constraints ?? oldPath, r.target.device)), from = boardOf(p);
   // (its device of before: its board's, or its own chip's, #8078)
@@ -115,7 +117,7 @@ export async function changeProcessor(P, name, m, p, r, H) {
     model = rn.model;
   }
   await P.writeFile(name, BENCH_PATH, JSON.stringify(model, null, 2));
-  if (r.name !== label) H.say(...await H.moveFolder(label, r.name));
+  if (r.name !== label) { await renameSettingsIn(P, name, [{ from: label, to: r.name }], model); H.say(...await H.moveFolder(label, r.name)); }   // (#9826, as changeNode)
   // (a single device project's board, its silinx.json's, core/processor-board.js processorBoardOf)
   const pj = await P.readProject(name);
   if (pj.board && pj.board === r.was.type) await P.updateProject(name, (x) => ({ ...x, board: r.board.id }));

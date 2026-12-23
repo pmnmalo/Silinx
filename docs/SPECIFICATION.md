@@ -1266,7 +1266,9 @@ project's devices (#5414, #5416's phase 2).
   bench `bench.circ.json` at the project's root (`core/bench-doc.js`; an example's `bench/bench.circ.json` moved there when
   the project opens, `core/project-open.js`); the edits refuse a firmware outside its device's folder. A device renamed (its part's label, in its
   Properties or by the MCP's `edit_circuit`) renames its folder, its files' entries, the drawings' cables and its cables'
-  ends following (#6683); a part removed keeps its folder on the disk and in the Files view, its sources out of the
+  ends following (#6683), and what the project's settings keep by its name (#9826, `core/project-entries.js`
+  renameDeviceSettings): its tick and its model in the Try it Properties, its tick, its real board, its triggers and its
+  breakpoints in the Simulation Properties; a change of board that renames it, the same; a part removed keeps its folder on the disk and in the Files view, its sources out of the
   project (#7570, the maintainer's decision: a question naming them first, one Undo; Add to Project, or a device of the
   folder's name placed again, brings them back, its top its folder's one root; `core/device-remove.js`; a lone device's
   the same, its top and test bench unset with them, #7588); the MCP's

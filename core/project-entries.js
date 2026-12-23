@@ -5,6 +5,7 @@
 // and the live share (core/collab-files.js) all go through these. Isomorphic module (browser + Node).
 
 import { hdlLangOf, roleOfPath, isConstraintsFile } from './file-kinds.js';
+import { systemOnBench } from './project-devices.js';
 
 /** An HDL source's entry as Add to Project makes it ({ path, lang, role }); null for another file. */
 export function fileEntry(path) {
@@ -81,7 +82,9 @@ export function registerWritten(pj, path) {
 /** A file or a folder of the project renamed (or moved) from `from` to `to` (paths of the project), on `pj` (changed, and
  *  returned; #4766, one for the server and the browser): a file's path maps exactly, a folder's every path under it; a
  *  listed source's language follows its new name when that is an HDL one (`.vh` too), else it is kept; the constraints
- *  path, the files removed from the project (#1228) and the sources' languages follow. */
+ *  path, the files removed from the project (#1228), the sources' languages, the breakpoints' files and the stimulus file
+ *  follow; a lone device's settings too, its name its folder's (#9826: renameDeviceSettings; a device's of a bench of
+ *  several where its part is renamed, its folder's name not what names it). */
 export function renameEntries(pj, from, to) {
   const remap = p => (p === from ? to : typeof p === 'string' && p.startsWith(`${from}/`) ? to + p.slice(from.length) : null);
   pj.files = (pj.files || []).map(f => {
@@ -91,7 +94,41 @@ export function renameEntries(pj, from, to) {
   if (pj.constraints) pj.constraints = remap(pj.constraints) ?? pj.constraints;
   if (pj.excluded) pj.excluded = pj.excluded.map(p => remap(p) ?? p);
   if (pj.sourceLanguage) pj.sourceLanguage = Object.fromEntries(Object.entries(pj.sourceLanguage).map(([p, l]) => [remap(p) ?? p, l]));
+  const sim = pj.system?.simulate;
+  if (sim?.stimulus) sim.stimulus = remap(sim.stimulus) ?? sim.stimulus;
+  if (Array.isArray(sim?.breakpoints)) sim.breakpoints = sim.breakpoints.map(b => (remap(b?.file) ? { ...b, file: remap(b.file) } : b));
+  if (pj.system && !systemOnBench(pj)) pj.system = renameDeviceSettings(pj, [{ from, to }]).system;
   return pj;
+}
+
+/** The devices of a bench renamed (`renames`: [{ from, to }], their names on it) in what the project `pj` keeps by their
+ *  names (#9826; silinx.json's `system`): Try it Properties' ticks and models, the Simulation Properties' ticks, real
+ *  boards and triggers (a pin's, uno.D13; a wire's, serial_uno, of the bench's cables `cables`: their ids). A copy; `pj`
+ *  itself when it keeps nothing by them. */
+export function renameDeviceSettings(pj, renames, cables = []) {
+  const { emulate, simulate } = pj?.system ?? {}, now = new Map(renames.map(r => [r.from, r.to]));
+  const id = x => now.get(x) ?? x, ids = l => (Array.isArray(l) ? l.map(id) : l);
+  const on = x => {
+    if (typeof x !== 'string') return x;
+    const dot = x.indexOf('.');
+    if (dot > 0) return id(x.slice(0, dot)) + x.slice(dot);
+    const c = cables.find(k => x.startsWith(`${k}_`) && now.has(x.slice(k.length + 1)));
+    return c ? `${c}_${id(x.slice(c.length + 1))}` : x;
+  };
+  const system = { ...pj?.system };
+  if (emulate) system.emulate = { ...emulate, ...(emulate.nodes ? { nodes: ids(emulate.nodes) } : {}),
+    ...(emulate.models ? { models: Object.fromEntries(Object.entries(emulate.models).map(([k, m]) => [id(k), m])) } : {}) };
+  if (simulate) system.simulate = { ...simulate, ...(simulate.nodes ? { nodes: ids(simulate.nodes) } : {}), ...(simulate.real ? { real: ids(simulate.real) } : {}),
+    ...(Array.isArray(simulate.triggers) ? { triggers: simulate.triggers.map(x => (x && on(x.on) !== x.on ? { ...x, on: on(x.on) } : x)) } : {}) };
+  return JSON.stringify(system) === JSON.stringify(pj?.system ?? {}) ? pj : { ...pj, system };
+}
+
+/** renameDeviceSettings on the project `name` of the store `P` (the server's or the page's), written when it changes
+ *  something; `bench`: its bench (its cables). */
+export async function renameSettingsIn(P, name, renames, bench) {
+  const cables = (bench?.cables ?? []).map(c => c.id), change = pj => renameDeviceSettings(pj, renames, cables);
+  const pj = await P.readProject(name);
+  if (change(pj) !== pj) await P.updateProject(name, change);
 }
 
 /** A file or a folder of the project deleted (`path`), on `pj` (changed): what was in it leaves the list, the excluded
