@@ -280,7 +280,7 @@ Silinx's VHDL or Verilog would not compile with, are renamed, and their warning 
 A function with no `static` variable whose loops all have constant bounds (fully unrolled) is
 **combinational**: with `ap_ctrl_hs`, `ap_done` and `ap_ready` follow `ap_start` and `ap_idle` is 1;
 with `ap_ctrl_none`, only the data ports. Any other function (a loop whose count depends on its inputs, a
-`static` or global variable) is a **sequential** module: a finite state machine with a datapath. Its code is cut
+`static` or global variable, more than 65,536 iterations or 100,000 operations to unroll, #10100) is a **sequential** module: a finite state machine with a datapath. Its code is cut
 into basic blocks (what runs with no jump, its ifs and switches with no loop in them included), one state each,
 run in one clock cycle; its variables are registers (a `static` or a global keeps its value between calls, its
 initial value set at the reset); its loops, `break`, `continue` and `return` choose the next state. The arguments

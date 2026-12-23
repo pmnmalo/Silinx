@@ -18,7 +18,7 @@ export function hdlName(name) {
 }
 
 export class Graph {
-  constructor() { this.nodes = []; this.keys = new Map(); }
+  constructor() { this.nodes = []; this.keys = new Map(); this.ops = 0; }   // (ops: its operations, its constants not counted, #10100)
   get(id) { return this.nodes[id]; }
   isConst(id) { return this.nodes[id].op === 'const'; }
   k(id) { return this.nodes[id].k; }
@@ -29,6 +29,7 @@ export class Graph {
     if (this.keys.has(key)) return this.keys.get(key);
     const id = this.nodes.length;
     this.nodes.push({ id, op, args, w: t.w, s: !!t.s, ...extra });
+    this.ops++;
     this.keys.set(key, id);
     return id;
   }
