@@ -217,6 +217,7 @@ export const SURFACE_PARITY = {
     'Row > Share Project…': ['share_project', 'follow_project', 'link make'],
     'Row > Store Project in a GitHub Repository…': ['git init'],
     'Row > Try it': ['try_it'],
+    'Row > Try it Properties…': ['set_process_properties'],   // (a lone FPGA's model: its try_nodes, #8118)
     'Row > Versions…': ['versions list', 'versions diff', 'versions restore'],
     'Row > Build All': ['run_process'],
     'Row > Program All': ['program_board'],

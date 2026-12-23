@@ -13,7 +13,7 @@ import { noFlowReason } from './design-only.js';
 import { BENCH_PATH, mcuBoard } from '/core/bench-doc.js';
 import { projectBenchModel } from '/core/project-bench-model.js';
 import { designState } from './state-design.js';
-import { deviceTryItem } from './device-try.js';
+import { deviceTryItem, deviceTryPropsItem } from './device-try.js';
 import { filesState } from './state-files.js';
 
 // the open project's one node when it is no multi-device System (an FPGA's, a design project's), or null
@@ -73,7 +73,9 @@ export function deviceItems({ node = null, extra = [], open = null, processes = 
   const bench = !noDevice(S.project) && (filesState.fileTree || []).includes(BENCH_PATH);
   // (its Try it, #7785: the device on its board, right after its Open)
   // (a bench with no device's: its circuit run, #8129)
-  return groups(extra, [open], [noDevice(S.project) ? (node ? null : benchTryItem()) : deviceTryItem(node)], [
+  // (a lone FPGA's Try it Properties…, its model: #8118; a bench's FPGA's in its bench's; an FPGA with a top module, as
+  // its pins' item)
+  return groups(extra, [open], [noDevice(S.project) ? (node ? null : benchTryItem()) : deviceTryItem(node), !node && pinsItem() ? deviceTryPropsItem() : null], [
     // (New Source… and Import Source… in one, #6417: its New Source tab first, else its Import Files')
     sourceTypesOf(kind).length || importsOf(kind).length ? { label: 'Add Source…', action: wizard('newSourceWizard', { node: at }) } : null,
     pins ? pinsItem({ node }) : null,

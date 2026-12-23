@@ -88,8 +88,9 @@ Try it is paused is kept in the same way: the button stays down, and the design 
 again (*Run*). **Shift+click** holds a button down until it is Shift+clicked again; *Power cycle* lets
 every button go.
 
-An FPGA on a bench of several devices can also run what the tools built (the post-synthesis to post-place & route
-models, chosen in *Try it Properties…*), to see that the synthesized design still does what the HDL said. A board alone
-runs its HDL; its built models are simulated as waveforms (*Simulate Post-… Model*).
+An FPGA, alone or on a bench of several devices, can also run what the tools built (the post-synthesis to post-place &
+route models, chosen in *Try it Properties…*), to see that the synthesized design still does what the HDL said. For a
+board alone, *Try it Properties…* is in its row's menu in the Design pane; its built models can be simulated as waveforms
+too (*Simulate Post-… Model*).
 
 Next: [Boards and toolchains](boards.md). In detail: [the features](features.md).

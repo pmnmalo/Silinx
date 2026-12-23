@@ -348,7 +348,8 @@ async function runImplInner(mod, steps, opts, pjName) {
     if (ran) { await applyReportWarnings(track); await saveImplStatus(); }
     if (res.status === 'ok' && ran) {
       R.log(`\nProcess "${procName}" completed successfully${track.warnings ? ` with ${track.warnings} warning(s)` : ''}`, 'ok');
-      if (extra) setStatus(procId, track.warnings ? 'warn' : 'ok');
+      // (its mark kept too, #8118: a model out of date is known so in the next session)
+      if (extra) { setStatus(procId, track.warnings ? 'warn' : 'ok'); await saveImplStatus(); }
       ok = true;
       // the browser edition: the bitstream is downloaded (there is no build folder to find it in)
       if (res.download && steps.includes('bitgen')) {

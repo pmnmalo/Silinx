@@ -307,7 +307,8 @@ test('#5581 uart-avr\'s nodes run alone with the MCP server: the FPGA with a ter
   await no('set_process_properties', { project: 'un', try_nodes: ['x'] }, 'set_process_properties: try_nodes: x: no such node to run in uart_avr (its nodes: uno, fpga)');
   await no('set_process_properties', { project: 'un', try_nodes: ['fpga'], optimization: 'area' }, 'set_process_properties: try_nodes: the bench\'s, given alone (its FPGAs\' properties are not the project\'s)');
   await ok('new_project_from_example', { name: 'ug', example: 'gates-fpga' });
-  await no('set_process_properties', { project: 'ug', try_nodes: ['fpga'] }, 'set_process_properties: try_nodes: the project \'ug\' has no bench of several devices');
+  // (a lone FPGA's its model, #8118: test/mcp-try-own-model.test.js)
+  await no('set_process_properties', { project: 'ug', try_nodes: ['fpga'] }, 'set_process_properties: try_nodes: fpga: no such node to run in ug (its nodes: basys2)');
   await no('simulate', { project: 'ug', top: '#fpga', time_ns: 1e6 }, 'simulate: top: #fpga: the project \'ug\' has no bench of several devices');
 });
 

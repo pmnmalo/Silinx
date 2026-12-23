@@ -28,7 +28,7 @@ const REOPEN = [
   // (Try it's board, #8135: the project's own device's, a bench's device's, on its model; web/js/try-it.js reopenKey: the
   // System Emulator's view's, reopened there (a followed owner's, #4002), #8372; on the bench's drawing, `bench-try:…`, and
   // the bench's own, web/js/circuit-try-bench.js BENCH_REOPEN: run again there, #8465)
-  [/^(bench-)?try:(?:([^@]+)(?:@(\w+))?)?$/, async (bench, node, model) => await tryReopenable(node) && (await import('./try-it.js')).tryIt(node ? { node: { id: node }, model: model || null } : {}, { emu: !bench })],
+  [/^(bench-)?try:([^@]+)?(?:@(\w+))?$/, async (bench, node, model) => await tryReopenable(node) && (await import('./try-it.js')).tryIt(node ? { node: { id: node }, model: model || null } : { model: model || null }, { emu: !bench })],
   [/^trybench:(.+)$/, async p => inProject(p) && (await import('./circuit-try-bench.js')).tryBench(p)],
   [/^chdl:(.+)$/, p => inProject(p) && openCHdl(p)],   // (a C source's HDL, beside it: #1619)
   [/^summary$/, () => openSummary()], [/^pins$/, () => S.project.top && openPinPlanner()], [/^impact$/, () => openImpact()],

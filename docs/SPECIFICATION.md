@@ -3876,9 +3876,9 @@ toolbar's Implement and Try it; its Processes (the Design pane's, Implement's) h
 board") are the project's Try it (`web/js/try-it.js` `tryProject`), a
 lone device on its board, a bench of several devices' whole bench; enabled with a top module or a bench,
 hidden in a project with no device, as before. The Tools menu has no board view of its own (Try it is the device's row's menu's and the
-toolbar's), nor has the MCP. Decided at night (#8051, for the maintainer to revisit): a
-lone device's Try it runs its behavioral model only, as the MCP's `try_it` already did (its netlist models simulated:
-Simulate Post-… Model); its netlist models in Try it are #8118. The flow step's key is `try` (`emulate` before #8051).
+toolbar's), nor has the MCP. A lone FPGA's
+Try it runs on its behavioral model or on one of its netlist models, its Try it Properties' (#8118, below, An FPGA
+device's models), as the MCP's `try_it` does. The flow step's key is `try` (`emulate` before #8051).
 
 **Every FPGA runs in Try it** (#8051's phase 6b, engine B): there is no board view of its own (the Board Emulator,
 `openEmulator`, its module `emulator.js`, its toolbar, side panel, serial terminal and compiled engine's worker,
@@ -3888,8 +3888,8 @@ Board Emulator's DOM layouts, their breadboard kits and their parts' style gone 
 `emulator-board.js`, the LEDs' look and the print view with #8372 phase 6), the Try it panel's boxes' style and the
 7-segment digit (`web/js/emulator-style.js`, the bench's drawing's and Try it panel's), the compiled
 engine's Yosys (`web/js/emulator-yosys.js`, Verify's and the exercises' too), the scope and the XADC panel. A view kept before (a reload, a design link's `ui=`, a followed owner's) with an old board view's document (`emulator:<top>[@<model>]`) opens nothing in its place, without a message (its other documents open as before);
-a shared project's follower follows only Try it. The console's emulation lines are Try it's, Design's (no filter of their own, #8386). No text the app shows names the Board Emulator (#8183): the netlist models' lines ("Post-Synthesis model for Try it, with the design's own generics: …"), the MCP's `emulator` property ("<project>: Try it on <module>: Watch …") and its tools' descriptions say Try it; its labels' translations went with it. Until #8118, a lone FPGA's netlist models run as waves only (Simulate Post-… Model), not on its
-board: the loss is written on #8118, with the tests to bring back with it; a model's line, once it is made, offers the
+a shared project's follower follows only Try it. The console's emulation lines are Try it's, Design's (no filter of their own, #8386). No text the app shows names the Board Emulator (#8183): the netlist models' lines ("Post-Synthesis model for Try it, with the design's own generics: …"), the MCP's `emulator` property ("<project>: Try it on <module>: Watch …") and its tools' descriptions say Try it; its labels' translations went with it. A lone FPGA's netlist models run on its
+board in Try it (#8118) and as waves (Simulate Post-… Model); a model's line, once it is made, offers the
 Simulation view alone ("Post-Map simulation model: … (simulate it in the Simulation view).", #8942). `core/emulate-compiled.js` stays: the
 examples' unit tests run their designs on it as a reference.
 
@@ -4209,12 +4209,20 @@ Simulate and Implement have the same kind of tree (#5581's parts 3 and 4, #7660)
 its board's toolchain makes (Post-Synthesis, Post-Translate, Post-Map, Post-Place & Route), as a lone FPGA's Try it is. The Silinx
 toolchain makes a GateMate's, a CrossLink-NX's and a Certus-NX's (#9212) Post-Synthesis model only, and none of a MachXO2 or a MachXO3.
 
+- A lone FPGA has the same (#8118, `web/js/try-own-model.js`, `server/own-model.js`): its row's menu's **Try it
+  Properties…**, right after its Try it, chooses its model (the dialog has no devices to tick), kept by the same key; the
+  models are those its project's tool makes, and a device whose tool makes none (AMD Vivado's and Intel Quartus's flows, a
+  MachXO2's, a MachXO3's, a Cyclone V's) has no such item. Its Try it, the toolbar's and its bench's all run on that model.
+- A lone FPGA's model is read from the project's own build (`build/reports.json`), made first by the project's flow when it
+  is not there, and made again when it is out of date: in the interface when its process, or its stage's, is marked Out of
+  date (the marks kept between sessions); in the MCP when a design source or the constraints file is newer than it, or the
+  device is another. The console and the tool's result say which.
 - Its Processes list no models nor Try it (#8444: its Try it had them under it before, `Post-Synthesis Model`…); its model
   is the Try it Properties' (below), and the MCP's `try_it` takes one.
 - The Try it Properties choose each FPGA device's model for the bench's Try it (`silinx.json`'s `system.emulate.models`).
-- A model is read from its device's build (`build/nodes/<id>/build/reports.json`), made first by the device's flow when it is
+- A bench's device's model is read from its device's build (`build/nodes/<id>/build/reports.json`), made first by the device's flow when it is
   not there. Its netlist runs with the device's primitives in place of the device's RTL.
-- The MCP: `set_process_properties`' `try_nodes` takes `fpga@postsynth`; `try_it` with `device` or `bench` runs the
+- The MCP: `set_process_properties`' `try_nodes` takes `fpga@postsynth`, a lone FPGA's too; `try_it` with `device` or `bench` runs the
   models; `run_process`' models take a `node`.
 
 **Its run** (#5212, `web/js/bench-emu-view.js`): the bench's Try it's, on the bench's own drawing (#7785, #8372; a

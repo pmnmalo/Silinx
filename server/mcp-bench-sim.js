@@ -59,14 +59,15 @@ async function circuitsOf(name, sys, texts = null) {
 }
 
 // the FPGA nodes' models (`models`: { id: model }) read from their builds ({ id: { path, lang, text } }), or the tool's
-// error: one not made yet (its run_process says how, #5612)
-async function modelNetlists(name, sys, models) {
+// error: one not made yet (its run_process says how, #5612); `own`: a lone FPGA's, its project's build's, made when it is not
+// made yet or out of date (#8118: server/own-model.js), its line in `said`
+async function modelNetlists(name, sys, models, { own = false, said = [], run = '' } = {}) {
   const out = {};
   for (const [id, m] of Object.entries(models)) {
     if (!sys.nodes.some(n => n.id === id)) continue;
     let reports = null;
-    try { reports = JSON.parse(await P.readFile(name, nodeReportsPath(id))); } catch { /* not built */ }
-    const file = nodeModelFile(reports, id, m);
+    if (!own) try { reports = JSON.parse(await P.readFile(name, nodeReportsPath(id))); } catch { /* not built */ }
+    const file = own ? await (await import('./own-model.js')).ownNetlist(name, id, m, { said, run }) : nodeModelFile(reports, id, m);
     if (!file) throw toolError(`${id}'s ${MODEL_NAMES[m].toLowerCase()} model is not made yet: run_process ${MODEL_PROCESS[m]} with node ${id} first`);
     const raw = await P.readFile(name, file), verilog = /\.v$/i.test(file);
     out[id] = { path: file, lang: verilog ? 'verilog' : 'vhdl', text: verilog ? raw : scalarizeNetlist(raw), role: 'design', netlist: m };
@@ -133,6 +134,7 @@ async function checkFpgas(name, sys, run) {
  * A System document of the project built to run, as Simulate Bench and Emulate Bench build it (its nodes, pins,
  * modules, firmware, stimulus; the boards emulated with controls): { file, sys, ready (prepareSystem's: { sim,
  * terminals… } or { error }), emu, stimulus, set, ms, said, ids, run }. The caller runs it, then disposeSystem(ready).
+ * A single device project's own (`system`): its models its project's build's (#8118).
  * try_it's (#7785): `models` its FPGA nodes' models ({ id: model }, the Emulation Properties' else), `as` its messages'
  * name (Try it: uno), `system` a single device project's own System ({ file, system }: its project file's, no bench),
  * `engines` its FPGAs' engines ({ id: 'compiled' | 'event' }, #8051: the event-driven one's timing generics divided, as
@@ -176,7 +178,7 @@ export async function systemRun(name, top, { ms, ports: serial = null, signal = 
   const { ports, designs } = await modulesOf(name, sys);
   const generics = await engineGenerics(sys, designs, engines, run, said, timing);
   // (Emulate Bench's: each FPGA node's model, its Emulation Properties', #5612; read from its node's build)
-  const models = controls ? await modelNetlists(name, sys, chosen ?? emulateModelsOf(pj, sys)) : {};
+  const models = controls ? await modelNetlists(name, sys, chosen ?? emulateModelsOf(pj, sys), { own: !!system, said, run }) : {};
   // (a model's cell with no model, an empty black box: the page's "Run anyway?" a warning here, #8135)
   const { modelErrors, elabErrorsText } = await import('../core/model-errors.js');
   for (const [id, net] of Object.entries(models)) {

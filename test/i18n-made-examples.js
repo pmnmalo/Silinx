@@ -6,6 +6,7 @@ export const EXAMPLES = [
   'The reset (active-high, synchronous): click to toggle it', 'The reset (active-low, asynchronous): click to toggle it',
   "Show this signal on the oscilloscope's CH1",
   "Simulate Bench: u1's post-map model is not made yet: its flow makes it first.", "Simulate Bench: u1's post-map model could not be made", "Simulate Bench: u1's flow made no post-map model",
+  "Try it: bench: u1's post-map model is out of date: its flow makes it again.",
   "Simulate Bench: u1's post-map model: build/top.vhd:12: X1", "Simulate Bench: u1's post-map model: build/top.vhd: X1", "Simulate Bench: u1's post-map model: X1",
   "Simulate Bench: not run (u1's post-map model has errors).",
   'Simulate Bench: bench.circ.json is not read', 'Try it: the device: bench.circ.json is not read',

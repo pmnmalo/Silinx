@@ -4,7 +4,8 @@
 // device project's own device on its board (its bench of one), a bench's FPGA or microcontroller with what it needs, an
 // FPGA's on one of its models (#5612: Try it Properties' model; its Processes row's children before #8444); a device with no board, its
 // own chip, on its bench with the circuit around it (#8049). Loaded when it runs.
-import { S } from './app.js';
+import { S, app } from './app.js';
+import { simModelsOf } from './tool-descriptors.js';
 
 const tried = async () => import('./try-it.js');
 
@@ -22,3 +23,8 @@ export function deviceTryItem(n) {
   if (n) return TRIED.includes(n.kind) ? { label: 'Try it', action: () => tryDevice(n) } : null;
   return { label: 'Try it', disabled: !S.project?.top, action: async () => (await tried()).tryIt() };
 }
+
+/** A lone FPGA's Try it Properties… in its row's menu (#8118: its model; a bench's FPGA's in its bench's), or null: its
+ *  toolchain makes no model. */
+export const deviceTryPropsItem = () => (S.project?.top && simModelsOf(app.projectTool()).length
+  ? { label: 'Try it Properties…', action: async () => (await import('./bench-emulate-ui.js')).tryProperties() } : null);

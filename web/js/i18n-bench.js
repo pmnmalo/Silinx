@@ -256,6 +256,7 @@ export const SYSTEM_PT_PATTERNS = [
   [/^(\S+): it has no program \(a \.py of its folder, its Program\)$/, '$1: não tem programa (um .py da sua pasta, o seu Programa)'],
   // (an FPGA node's model, #5612)
   [/^(Simulate Bench|Simulate Node \S+|Try it: [\w$]+(?:, [\w$]+)*): (\S+)'s (.+) model is not made yet: its flow makes it first\.$/, (m, n, id, mo) => `${runName(n)}: o modelo ${mo} de ${id} ainda não está feito: o seu fluxo fá-lo primeiro.`],
+  [/^(Try it: [\w$]+(?:, [\w$]+)*): (\S+)'s (.+) model is out of date: its flow makes it again\.$/, (m, n, id, mo) => `${runName(n)}: o modelo ${mo} de ${id} está desatualizado: o seu fluxo volta a fazê-lo.`],   // (#8118)
   // (a model with a cell that has no model, not run, #8135)
   [/^(Try it: [\w$]+(?:, [\w$]+)*): not run \((\S+)'s (.+) model has errors\)\.$/, (m, n, id, mo) => `${runName(n)}: não executado (o modelo ${mo} de ${id} tem erros).`],
   [/^(Simulate Bench|Simulate Node \S+|Try it: [\w$]+(?:, [\w$]+)*): (\S+)'s (.+) model could not be made$/, (m, n, id, mo) => `${runName(n)}: o modelo ${mo} de ${id} não pôde ser feito`],

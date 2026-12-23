@@ -58,10 +58,12 @@ async function systemProperties(name, pj, { nodes, simulation }, others) {
   const what = nodes !== undefined ? 'try_nodes' : 'simulation';
   // (another project's Simulate: its breakpoints alone, on its VHDL and Verilog lines, #6650)
   if (!systemOnBench(pj) && nodes === undefined && simulation && typeof simulation === 'object' && Object.keys(simulation).length && Object.keys(simulation).every(k => ['breakpoints', 'seed', 'plusargs'].includes(k))) return hdlBreakpoints(name, pj, simulation, others);
-  if (!systemOnBench(pj)) throw toolError(`${what}: the project '${name}' has no bench of several devices${what === 'simulation' ? ' (another project\'s: { breakpoints, seed, plusargs } alone)' : ''}`);
+  // (a lone FPGA's Try it Properties, #8118: its model)
+  const own = nodes !== undefined && simulation === undefined ? (await import('./own-model.js')).ownTry(pj) : null;
+  if (!own && !systemOnBench(pj)) throw toolError(`${what}: the project '${name}' has no bench of several devices${what === 'simulation' ? ' (another project\'s: { breakpoints, seed, plusargs } alone)' : ''}`);
   if (Object.values(others).some(v => v !== undefined)) throw toolError(`${what}: the bench's, given alone (its FPGAs' properties are not the project's)`);
   const files = await P.fileTree(name), f = benchFileOf(files);
-  const r = f ? readBenchModel(await P.readFile(name, f), { path: f, project: name }) : { error: 'no bench (bench.circ.json)' };
+  const r = own ? { system: own } : f ? readBenchModel(await P.readFile(name, f), { path: f, project: name }) : { error: 'no bench (bench.circ.json)' };
   if (r.error) throw toolError(`${what}: ${f || name}: ${r.error}`);
   let next = pj;
   // (fpga@postsynth: the node and its model, #5612; a node named alone: its RTL; null: every node, [] refused as the

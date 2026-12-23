@@ -7,7 +7,7 @@
 // System (server/mcp-try-it.js). Loaded when it runs (the menus' and the Processes rows' actions).
 import { S, app, projectBoard } from './app.js';
 import { uiLog, logError } from './console.js';
-import { MODEL_NAMES, emulateModelsOf } from '/core/bench-models.js';
+import { MODEL_NAMES, emulateModelsOf, modelRefusal } from '/core/bench-models.js';
 import { withShield } from '/core/processor-shield.js';
 import { deviceDir } from '/core/import-source.js';
 import { BENCH_PATH } from '/core/bench-doc.js';
@@ -40,14 +40,14 @@ export async function withOwnPins(sys) {
 /**
  * Try it on `target`: { node, model } a bench's device on its board (an FPGA's on `model`: 'rtl', null, or one its
  * toolchain makes; a processor board's with its bench), { bench: true } the whole bench on its drawing, else the project's
- * own device (a single device project's). A device's runs on the bench's drawing (#8372: Try it runs on the circuit, the
+ * own device (a single device project's, on `model` too, #8118; none: its Try it Properties'). A device's runs on the bench's drawing (#8372: Try it runs on the circuit, the
  * emulator's view of its own retired, and gone since its phase 6). `quiet`: no dialog, nothing said before it runs.
  * Whether it opened.
  */
 export async function tryIt(target = {}, { quiet = false } = {}) {
   if (target.bench) { await (await import('./circuit-try-bench.js')).tryBench(); return true; }
   if (target.node) return tryNode(target.node, target.model ?? null, quiet);
-  return tryOwn(quiet);
+  return tryOwn(target.model ?? null, quiet);
 }
 
 /** The project's Try it (the toolbar's and the flow's, #8051 phase 5b: Emulate's before): a bench of several devices' the
@@ -63,8 +63,9 @@ const TRIED = ['fpga', 'mcu'];
 const triesDevice = (n) => !!n && TRIED.includes(n.kind);
 
 /** Try it's key in the view kept for a reload (web/js/view-state.js, #8135, as the Board Emulator's `emulator:<top>`):
- *  `try:` the project's own device, `try:<node>` a bench's device, `try:<node>@<model>` on a netlist model. */
-export const reopenKey = (node = null, model = null) => `try:${node ?? ''}${node && model && model !== 'rtl' ? `@${model}` : ''}`;
+ *  `try:` the project's own device, `try:<node>` a bench's device, `try:<node>@<model>` on a netlist model (`try:@<model>`
+ *  the project's own device's, asked for: #8118). */
+export const reopenKey = (node = null, model = null) => `try:${node ?? ''}${model && model !== 'rtl' ? `@${model}` : ''}`;
 
 // a bench's device on its board, with what it needs (its processor board's bench)
 async function tryNode(n, model, quiet) {
@@ -86,12 +87,15 @@ async function tryNode(n, model, quiet) {
 }
 
 // the project's own device on its board (a single FPGA project's: its top), its bench of one (#8051 phase 4: the System
-// Emulator's, as a bench's device; the Board Emulator's before)
-async function tryOwn(quiet) {
+// Emulator's, as a bench's device; the Board Emulator's before); on `asked` (#8118), else its Try it Properties' model
+async function tryOwn(asked, quiet) {
   const top = S.project?.top;
   if (!top) { logError(`Try it: the device has no top module (its Top module, in its Properties)`); return false; }
+  const { ownModelHere, ownSystemHere } = await import('./try-own-model.js');
+  const why = asked ? modelRefusal(ownSystemHere()?.nodes[0], asked) : null;
+  if (why) { logError(`Try it: ${why}`); return false; }
   // (a device with no board, #8049: its own chip on the bench, tried there with the circuit around it, as the bench's Try it)
-  if (!S.project.board) return (await import('./circuit-try-bench.js')).tryChipBench(deviceDir(S.project) ?? 'fpga');
+  if (!S.project.board) return (await import('./circuit-try-bench.js')).tryChipBench(deviceDir(S.project) ?? 'fpga', asked);
   if (!await tryChecks([top])) return false;
   const { loadUcfText } = await import('./processes.js');
   const ucf = await loadUcfText();
@@ -102,9 +106,10 @@ async function tryOwn(quiet) {
   if (!await (await import('./implement.js')).boardConstraints(projectBoard(), { emulate: true, quiet, name: AS })) return false;
   const sys = await ownSystem();
   if (!sys) { logError(`Try it: ${top}: its board is not on its bench (View/Edit Bench)`); return false; }
-  if (!quiet) uiLog(`Try it: ${top} on its board`);
+  const model = asked ?? ownModelHere();
+  if (!quiet) uiLog(`Try it: ${top} on its board${model !== 'rtl' ? `, its ${MODEL_NAMES[model]} model` : ''}`);
   // (on the bench's drawing, #8372: the bench's own Try it, its board's node the project's device, its pins its constraints')
-  return (await import('./circuit-try-bench.js')).tryOnBench({ checked: true, reopen: reopenKey() });
+  return (await import('./circuit-try-bench.js')).tryOnBench({ model, checked: true, reopen: reopenKey(null, asked) });
 }
 
 // a single FPGA project's bench as its System, its board's node the project's device, its pins its constraints file's;

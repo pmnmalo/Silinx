@@ -646,9 +646,8 @@ uiTest('#490 open mode: Simulate Post-Synthesis Model with no model offers "Gene
 // test/ui/system-emu-models.test.js "#5612 an FPGA node emulated on its models …", its model made first with no question)
 
 // #490, #561, #695 #698: the Board Emulator on a single device's netlist models (Post-Synthesis made once and run, the
-// vga example's picture from its Post-Synthesis model, Post-Map on the event-driven engine): Try it runs a single
-// device's RTL only (the model choice is #8118's), a bench FPGA's models test/ui/system-emu-models.test.js's; removed
-// with the Board Emulator (#8051 phase 6), to come back with #8118
+// vga example's picture from its Post-Synthesis model, Post-Map on the event-driven engine): a single
+// device's in Try it now (#8118): test/ui/try-own-models.test.js; a bench FPGA's test/ui/system-emu-models.test.js
 
 // #280: Implement Design does not synthesize again while the synthesis is up to date (the design sources,
 // the top, the device the same): a change of the pins only starts at Translate, from the saved netlist, the
