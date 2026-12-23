@@ -144,8 +144,8 @@ function fileLink(div, msg) {
 onLanguageChange(() => { for (const ln of document.querySelectorAll('#console-log .ln.mc-file')) ln.title = t(FILE_LINK); });
 
 // An application's line as it is drawn (#4749, step 5): its translation, its ERROR: / WARNING: / INFO: tag kept (a
-// line of the interface's where a process's lines go too, uiLog's, #6274).
-const TAGGED = /^(\s*(?:ERROR|WARNING|INFO)\s*:\s*)(.*)$/s;
+// line of the interface's where a process's lines go too, uiLog's, #6274), the Silinx toolchain's name in it too (#9654).
+const TAGGED = /^(\s*(?:ERROR|WARNING|INFO)\s*:\s*(?:Silinx - )?)(.*)$/s;
 // (a process's header or result, #9178: the interface's words, whichever tool's run it is)
 const PROCESS_LINE = /^(Started : "|Process ")/;
 // (a job's line that says a tool cannot be used, #9542: Silinx's own words, their Portuguese in web/js/i18n-tools.js, whichever
@@ -159,8 +159,11 @@ const TOOL_LINES = [
   /^(?:ERROR: )?(?:(?:Xilinx ISE|AMD Vivado|Intel Quartus Prime) not available \(|(?:ISE|Vivado|Quartus) is not available in mode '|How to fix: )/,
   /^ERROR: (?:(?:Xilinx ISE tools|AMD Vivado|Intel Quartus Prime) \(\w+\) not found\. Put |the Silinx toolchain cannot implement this design: |Silinx toolchain not available for )/,
 ];
-/** Whether a process's line is Silinx's own, drawn in the interface's language: its header, its result, a missing tool. */
-const ownProcessLine = line => PROCESS_LINE.test(line) || TOOL_LINES.some(re => re.test(line));
+// (the Silinx toolchain's refusal of a design, #9654: why its synthesis failed, a bench's device's named first, and the line after
+// it; their Portuguese in web/js/i18n-synth.js)
+const REFUSAL_LINE = /^ERROR:(?:Silinx - | \w+: Silinx toolchain failed: )synthesis failed: |^The Silinx toolchain does not support this yet\.$/;
+/** Whether a process's line is Silinx's own, drawn in the interface's language: its header, its result, a missing tool, a refusal. */
+const ownProcessLine = line => PROCESS_LINE.test(line) || REFUSAL_LINE.test(line) || TOOL_LINES.some(re => re.test(line));
 export function appText(line) {
   const m = TAGGED.exec(line);
   return m ? m[1] + t(m[2]) : t(line);

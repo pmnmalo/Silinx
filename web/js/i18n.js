@@ -654,7 +654,7 @@ export function onLanguageChange(fn) { langListeners.add(fn); return () => langL
  *  Emulator: …", "… saved.", last); the page's texts and the console's lines drawn again then. Resolves once merged (the
  *  tests wait for it). */
 export const lateDictionaries = Promise.all([import('./i18n-bench-errors.js'), import('./i18n-console.js'), import('./i18n-circuit.js'), import('./i18n-git.js'), import('./i18n-merge.js'),
-  import('./i18n-wizard-summary.js'), import('./i18n-made.js'), import('./i18n-build.js'), import('./i18n-tools.js')]).then(([e, c, circ, git, merge, sum, made, build, tools]) => {
+  import('./i18n-wizard-summary.js'), import('./i18n-made.js'), import('./i18n-build.js'), import('./i18n-tools.js'), import('./i18n-synth.js')]).then(([e, c, circ, git, merge, sum, made, build, tools, synth]) => {
   // (git's and Merge Contribution's, #7555: the later one first, each at its place counted from the front, the patterns
   // unshifted after it ahead of it; then the circuit's, counted from the end)
   const late = { git: [git.GIT_PT, git.GIT_PT_PATTERNS], merge: [merge.MERGE_PT, merge.MERGE_PT_PATTERNS] };
@@ -667,7 +667,7 @@ export const lateDictionaries = Promise.all([import('./i18n-bench-errors.js'), i
   }
   for (const [k, v] of Object.entries(circ.CIRCUIT_PT)) if (!circuitBefore.has(k)) PT[k] = v;
   PT_PATTERNS.splice(PT_PATTERNS.length - circuitTail, 0, ...circ.CIRCUIT_PT_PATTERNS);
-  for (const [strings, patterns] of [[tools.TOOLS_PT, tools.TOOLS_PT_PATTERNS], [build.BUILD_PT, build.BUILD_PT_PATTERNS], [sum.WIZARD_SUMMARY_PT, sum.WIZARD_SUMMARY_PT_PATTERNS], [made.MADE_PT, made.MADE_PT_PATTERNS], [e.SYSTEM_ERRORS_PT, e.SYSTEM_ERRORS_PT_PATTERNS], [c.CONSOLE_PT, c.CONSOLE_PT_PATTERNS]]) {
+  for (const [strings, patterns] of [[tools.TOOLS_PT, tools.TOOLS_PT_PATTERNS], [build.BUILD_PT, build.BUILD_PT_PATTERNS], [sum.WIZARD_SUMMARY_PT, sum.WIZARD_SUMMARY_PT_PATTERNS], [made.MADE_PT, made.MADE_PT_PATTERNS], [e.SYSTEM_ERRORS_PT, e.SYSTEM_ERRORS_PT_PATTERNS], [synth.SYNTH_PT, synth.SYNTH_PT_PATTERNS], [c.CONSOLE_PT, c.CONSOLE_PT_PATTERNS]]) {
     for (const [k, v] of Object.entries(strings)) if (!(k in PT)) PT[k] = v;
     PT_PATTERNS.push(...patterns);
   }
