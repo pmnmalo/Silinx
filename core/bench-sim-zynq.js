@@ -14,6 +14,8 @@
 // (`emio`, #9245, core/zynq-ps-map.js) are pins of its own, `emio_<line>`, on its board's pins as the PL's top puts them
 // (core/zynq-pl-top.js): an output its DATA's bit, one both ways driven while DIRM and OEN are set, else floating (null);
 // its inputs read at the program's read, as this node sees them, a floating one 0.
+// A function of its program in the PL (`pl.fn`, #9246) is in this node too, core/bench-ps-pl.js's PlFunction: its registers in
+// their own window (alone, every other address has no register), its hardware run in the compiled engine to each access's time.
 // Its engine is made before the run (prepareZynqPs; a SharedArrayBuffer: in Node, or a page cross-origin isolated).
 //
 //   await prepareZynqPs(['zybo_ps']);
@@ -22,11 +24,12 @@
 // Isomorphic ES module, no DOM.
 import { esp32Buffer, hostLink } from './esp32-link.js';
 import { isolationProblem } from './cross-origin.js';
-import { sigPins } from './bench-ps-pl.js';
+import { sigPins, PlFunction } from './bench-ps-pl.js';
 import { workerFrom } from './worker-assets.js';
 import { emioPin } from './zynq-ps-map.js';
 
 const workers = new Map();   // (a node's engine made before its run: { sab, terminate })
+const GP0 = 0x40000000, gp0Hex = (off) => `0x${(GP0 + off).toString(16).toUpperCase()}`;   // (M_AXI_GP0's window)
 const isNode = typeof process !== 'undefined' && !!process.versions?.node && typeof window === 'undefined' && !globalThis.WorkerGlobalScope;
 
 // a Worker running the engine on `sab`: a page's or a worker's (web/js/zynq-ps-worker.js; the browser edition's from its
@@ -61,13 +64,14 @@ export async function prepareZynqPs(ids) {
 /** What the behavioural PS models and what it does not (the node contract's fidelity notes, #5499). */
 const PS_FIDELITY = [
   { kind: 'models', text: 'a Zynq\'s processing system, behavioural: Silinx\'s C interpreter runs the program\'s bare-metal C, its memory-mapped registers the PS\'s model\'s (its UART, GPIO banks 0, 2 and 3, M_AXI_GP0\'s window), the PS as Silinx\'s ps7_init sets it up' },
-  { kind: 'approximates', text: 'the program\'s timing: each step of the interpreter one clock of the Cortex-A9, not its instructions\' cycles; the UART\'s frames at the baud its registers make' },
+  { kind: 'approximates', text: 'the program\'s timing: each step of the interpreter one clock of the Cortex-A9, not its instructions\' cycles; the UART\'s frames at the baud its registers make; a function in the PL cycle by cycle at FCLK0, the AXI transfers of its registers taking no time' },
   { kind: 'omits', text: 'the ARM instructions, the caches and the DDR, interrupts, the UART\'s receiver, the PS\'s other peripherals (an access to one stops the run, said)' },
 ];
 
 export class ZynqPsNode {
   /** id: the node's (`<fpga id>_ps`, its Worker made by prepareZynqPs); ps: the board's PS (nodePs); program: { name, data } (a .c);
-   *  pl: its PS–PL registers, { regs: the map's registers, fclkHz } (core/bench-ps-pl.js), or null; emio: its GPIO's lines
+   *  pl: its PS–PL registers, { regs: the map's registers, fclkHz } (core/bench-ps-pl.js), or null, `fn` its
+   *  program's function in the PL's { name, base, regs, node: its hardware's CompiledNode }; emio: its GPIO's lines
    *  over EMIO on its board's pins, [{ line, dir }]. */
   constructor({ id, ps, program, pl = null, emio = [] }) {
     const w = workers.get(id);
@@ -81,6 +85,7 @@ export class ZynqPsNode {
     this.leds = (ps.gpio ?? []).filter((g) => g.dir === 'out');
     // (the slave's registers: the written ones' pins out, a strobe's <name>_wr; the ro ones' in)
     this.pl = pl;
+    this.fn = pl?.fn ? new PlFunction(pl.fn, pl.fn.node) : null;
     const regs = pl?.regs ?? [];
     this.regOut = regs.filter((r) => r.access !== 'ro').flatMap((r) => [...sigPins(r.name, r.width), ...(r.strobe ? [`${r.name}_wr`] : [])]);
     this.regIn = regs.filter((r) => r.access === 'ro').flatMap((r) => sigPins(r.name, r.width));
@@ -123,15 +128,31 @@ export class ZynqPsNode {
     this.rx = value;
   }
 
+  // whether the word `off` is the function's, its window's
+  inFn(off) { return !!this.fn && Math.floor(off / 0x1000) * 0x1000 === this.fn.base - GP0; }
+
+  // an access to the function's window: its value (a read's); a word with no register, or an interrupt's, said once
+  fnAccess(off, t, value = null) {
+    const at = off & 0xfff, what = value == null ? 'reads' : 'writes';
+    if (!this.fn.has(at) && !this.saidOff.has(off)) {
+      this.saidOff.add(off);
+      this.log.push({ kind: 'warning', time: t, text: `its program ${what} ${gp0Hex(off)}, ${at < 0x10 ? `an interrupt register of ${this.fn.name} in the PL, not simulated` : `where ${this.fn.name} in the PL has no register`}: ${value == null ? 'read as 0' : 'written to nothing'}` });
+    }
+    const v = value == null ? this.fn.read(at, t) : this.fn.write(at, value, t);
+    for (const m of this.fn.node.messages()) this.log.push({ ...m, text: `${this.fn.name}, in the PL: ${m.text}` });
+    return v;
+  }
+
   // the register at the word `off` of M_AXI_GP0's window (its low 12 bits, the slave's 4 KB), or null, said once
   regAt(off, t, what) {
     const r = this.pl.regs.find((x) => x.addr === (off & 0xfff));
-    if (!r && !this.saidOff.has(off)) { this.saidOff.add(off); this.log.push({ kind: 'warning', time: t, text: `its program ${what} 0x${(0x40000000 + off).toString(16).toUpperCase()}, where the PS–PL register map has no register: ${what === 'reads' ? 'read as 0' : 'written to nothing'}` }); }
+    if (!r && !this.saidOff.has(off)) { this.saidOff.add(off); this.log.push({ kind: 'warning', time: t, text: `its program ${what} ${gp0Hex(off)}, where the ${this.fn && !this.pl.regs.length ? 'PL' : 'PS–PL register map'} has no register: ${what === 'reads' ? 'read as 0' : 'written to nothing'}` }); }
     return r ?? null;
   }
 
   // a write of the program's: its register's bits from t, a strobe's pulse
   plWrite(off, value, t) {
+    if (this.inFn(off)) { this.fnAccess(off, t, value); return; }
     const r = this.regAt(off, t, 'writes');
     if (!r || r.access === 'ro') return;
     const v = BigInt.asUintN(r.width, BigInt(value));
@@ -142,6 +163,7 @@ export class ZynqPsNode {
 
   // a read of the program's: its register's value as the slave gives it
   plRead(off, t) {
+    if (this.inFn(off)) return this.fnAccess(off, t);
     const r = this.regAt(off, t, 'reads');
     if (!r || r.access === 'wo') return 0;
     if (r.access === 'rw') return Number(this.regVal.get(r.name));
@@ -226,6 +248,9 @@ export class ZynqPsNode {
     for (const c of due.sort((a, b) => a.t - b.t)) if (c.value !== this.last.get(c.pin)) { this.last.set(c.pin, c.value); this.out.push(c); }
     return this.out.splice(0);
   }
+
+  /** What its program was still waiting for when the run ended (a function in the PL not finished, #9246), or null. */
+  waitedFor() { return this.ended || this.finished ? null : this.fn?.waitedFor() ?? null; }
 
   messages() { return this.log.slice(this.logN, (this.logN = this.log.length)); }
 

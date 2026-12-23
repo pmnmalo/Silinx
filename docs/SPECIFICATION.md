@@ -1512,12 +1512,12 @@ wrapper and a block design would, with no block design. It holds:
   register map it is the only slave. Beside a map's, the address tells them apart: the function has a 4 KB window of its
   own (0x43C10000), and every other address is the map's, as with no function. A write is one slave's from its address
   to its response and a read to its data, the next one waiting. A window that is the map's, or a module of the function's
-  with the name of the device's module or of the map, is said. No device setting gives the function yet.
+  with the name of the device's module or of the map, is said. The device's PL function (below) gives it.
 A register the module has no port for, or the wrong direction or width, is said. It is compiled, elaborated and
 simulated against stand-ins of the PS7. Vivado's build with the real PS7 is #5985.
 
-**A function of the PS's program in the PL** (#9246, `core/zynq-partition.js`; the texts and the top are made, no command
-of the interface uses them yet):
+**A function of the PS's program in the PL** (#9246, `core/zynq-partition.js`; the move itself, its two
+texts, has no command of the interface yet):
 - The function's C is then only in its Silinx HLS source. The program keeps its signature, with a generated driver as its
   body: the arguments written, `ap_start` set, `ap_done` waited for, the result read. Moved back, the function is the HLS
   source's, its edits included.
@@ -1531,7 +1531,18 @@ of the interface uses them yet):
 - Where C does not define the result, the two may differ: a division by zero or a shift by the width or more stops the
   simulated program, said, and gives some value in the PL.
 
-A Zynq device uses the top when it has a **PS–PL register map** (#4688, part 2b, `core/zynq-ps-map.js`) or EMIO lines (below). Its `psMap` is
+A device's **PL function** (#9246, `core/zynq-ps-map.js`) is its `psFn`: the function's HLS source, a `.c` of the device's
+folder outside `ps/`, named as its function (`zybo/gcd.c`: `gcd`), one a device. It is chosen in the device's Properties
+(the MCP's `edit_circuit` `set` of its part `psFn`; empty: none). That edit and the bench's Check refuse it on a board with
+no PS, out of the folder, in `ps/` or not a `.c` with a function's name; Check also says one the project has not, and one
+with no PS program to call it. Silinx HLS makes its hardware when the bench runs and when the device is built
+(`core/zynq-pl-fn.js`), the same in both: in the device's language, scheduled for FCLK0's period and the device's family. A source
+that does not define the function, or whose arguments and result are not all on `s_axilite`, refuses both. Implement writes
+the function's HDL, `<function>_hls.vhd` or `.v`, beside the top in the build folder, never in the project. Silinx HLS's warnings on a
+loop's pipelining are its report's (View C Synthesis Report), not the run's nor the build's. The build plan calls the device out
+of date once the setting, or the source, changes.
+
+A Zynq device uses the top when it has a **PS–PL register map** (#4688, part 2b, `core/zynq-ps-map.js`), a PL function (above) or EMIO lines (below). Its `psMap` is
 an AXI4-Lite `.regs.json` of its folder, chosen in the device's Properties (the MCP's `edit_circuit` `set` of its part
 `psMap`). The bench's Check refuses it on a board with no PS, out of the device's folder, missing, or on another bus.
 The device's Implement (`core/zynq-pl-build.js`, both editions') writes the top, `<module>_zynq`, into its build folder
@@ -1550,13 +1561,13 @@ one of the module's ports is on. Implement adds the lines' pins, each with its b
 folder's copy of the constraints file: the project's is not changed. The module may then have no pin of its own on the
 board. The build plan calls the device out of date once its register map's path or its EMIO lines change.
 A Zynq device **alone on its project's bench**, no terminal nor other device, is checked, built, simulated and tried the same
-(#9683, `core/zynq-pl-build.js` `loneBuild`, both editions'). Its register map and its lines are its part's, read into the
-project as `psMap` and `psEmio` and never written from it. Its bench's Check Circuit says its PS's problems (its program, clocks,
-register map, lines) as Check Bench does. Its Implement is the project's own: the top, and with EMIO lines the copy of the constraints
+(#9683, `core/zynq-pl-build.js` `loneBuild`, both editions'). Its register map, its PL function and its lines are its part's, read into the
+project as `psMap`, `psFn` and `psEmio` and never written from it. Its bench's Check Circuit says its PS's problems (its program, clocks,
+register map, PL function, lines) as Check Bench does. Its Implement is the project's own: the top, the function's HDL, and with EMIO lines the copy of the constraints
 file, are written in `build/zynq/`, the bitstream and the reports are `build/<module>_zynq…`, synthesized at every run, and the
 pages and the MCP's tools read them by that name. The Silinx toolchain alone builds it: a project that chose AMD Vivado is
 built by the Silinx toolchain, its Toolchain list locked, and Vivado asked for by name is refused. A simulation model
-(Post-Synthesis…) stays the module's own, which its test bench tests. With no map nor line, its module is its top, built as
+(Post-Synthesis…) stays the module's own, which its test bench tests. With no map, function nor line, its module is its top, built as
 any other device alone.
 
 The map is a drawing of the project (#5288, step 2): New Source ▸ Register Map; its HDL file always
@@ -3371,6 +3382,20 @@ PL's top wires it (`plTopWiring`):
 - the module's `clk` is FCLK0 (50 MHz on the Zybo Z7), as the top gives it, not the board's clock.
 
 Each register's wires have the scheduler's latency (a write reaches the module about 1 µs after the program wrote it).
+
+**The function in the PL** (#9246; `core/bench-ps-pl.js` PlFunction). With the device's PL function (its `psFn`), the PS device
+holds the function's registers too, in their own 4 KB window, and its hardware:
+- the hardware is the HDL the build uses, without its AXI slave: compiled by Yosys and run by the compiled engine, clock by
+  clock at FCLK0. A call takes the clocks its HDL takes;
+- a write or a read of a register is answered at its time in the program: the transfers on AXI take no time, and there is no
+  scheduler latency. The handshake itself is not run on the bench: it is proved by the HDL's own tests, where the slaves are
+  simulated against a stand-in of the PS7;
+- `ap_done` and `ap_ready` are cleared by the read, and an argument reads back as written, as in the slave;
+- the interrupt's registers (0x04 to 0x0C) are not simulated: read as 0, said once, as a word with no register is;
+- the program's own time is the simulated PS's, one step a clock: not a Cortex-A9's;
+- a run that ends while the program waits for the function says so (Simulate Bench's lines, the MCP's warnings), with the time the call
+  started. It is not said when an earlier call took as long or longer: a program that calls the function over and over ends its run
+  in a call.
 
 **The PS's EMIO lines** (#9245). In the bench's run, each of the device's EMIO lines is a pin of its PS device, `emio_<line>`, on
 the board's pin the PL's top would put it on: Simulate, Try it and the MCP's `try_it` show it on the board's LED, and set it by

@@ -11,6 +11,8 @@ import { benchFpgaModel } from '../core/bench-fpga-build.js';
 import { readRegmap, writeRegmap } from '../core/regmap.js';
 import { zynqPlTop } from '../core/zynq-pl-top.js';
 import { nodePlTop } from '../core/zynq-pl-build.js';
+import { plFunction } from '../core/zynq-pl-fn.js';
+import { moveToPl } from '../core/zynq-partition.js';
 import { deviceLibraryFiles } from '../core/library-hdl.js';
 import { pageFlowRefusal } from '../web/js/api-local-device.js';
 
@@ -147,4 +149,27 @@ test('#9611 a Library drawing\'s HDL made for a device, its lines', async () => 
   const made = await lines(chart), not = await lines({ ...chart, states: [], transitions: [] });
   assert.equal(made.length, 1, JSON.stringify(made)); assert.equal(not.length, 1, JSON.stringify(not));
   inPortuguese(made[0]); inPortuguese(not[0].replace(/^WARNING: /, ''));
+});
+
+test('#9246 a Zynq\'s program\'s function in the PL: its top\'s line, its source\'s refusals, a run ended while it is waited for', async () => {
+  const n = { id: 'zybo', kind: 'fpga', module: 'm', board: 'zybo-z7', variant: '20', lang: 'vhdl', ps: 'zybo/ps/main.c', psFn: 'zybo/gcd.c' };
+  const { hls } = moveToPl('unsigned char gcd(unsigned char a, unsigned char b) { while (a != b) { if (a > b) a -= b; else b -= a; } return a; }\nint main(void) { return gcd(48, 36); }\n', 'gcd', { lang: 'vhdl' });
+  const top = await nodePlTop({ ...n, psEmio: { 0: 'led[0]' } }, { ports: async () => [{ name: 'clk', dir: 'in', width: 1 }], read: async () => hls });
+  assert.equal(t(top.said), 'zybo: o topo da sua PL m_zynq (zybo/m_zynq.vhd), escrito pelo Silinx: o PS7, a função do seu programa gcd (zybo/gcd.c), o EMIO do seu GPIO 0 em led[0], e m.');
+  const why = (text) => plFunction(n, text).error;
+  assert.equal(t(why('int f(int a) { return a; }\n')), 'zybo: a fonte da sua função na PL zybo/gcd.c: não define nenhuma função gcd');
+  assert.equal(t(why('int gcd(int a) { return a; }\n')), 'zybo: a fonte da sua função na PL zybo/gcd.c: os argumentos de gcd e o seu retorno estão todos em s_axilite, sem mais nenhum porto (#pragma HLS INTERFACE s_axilite port=…): ap_rst, ap_start, ap_done, ap_idle, ap_ready, a, ap_return');
+  const F = "zybo: its PL function's source";
+  for (const [en, pt] of [
+    [`${F} b2/gcd.c is not in zybo/`, 'zybo: a fonte da sua função na PL b2/gcd.c não está em zybo/'],
+    [`${F} zybo/ps/gcd.c is in the PS's program's folder: the program would define the function twice`, 'zybo: a fonte da sua função na PL zybo/ps/gcd.c está na pasta do programa do PS: o programa definiria a função duas vezes'],
+    [`${F} zybo/gcd.v is not a .c named as its function (gcd.c)`, 'zybo: a fonte da sua função na PL zybo/gcd.v não é um .c com o nome da sua função (gcd.c)'],
+    ["zybo: no PL function's source zybo/lcm.c in the project", 'zybo: não há nenhuma fonte de função na PL zybo/lcm.c no projeto'],
+    ['zybo: its PL function zybo/gcd.c has no PS program to call it', 'zybo: a sua função na PL zybo/gcd.c não tem nenhum programa do PS que a chame'],
+    ['zybo: the board basys2 has no processing system (its PL function zybo/gcd.c)', 'zybo: a placa basys2 não tem sistema de processamento (a sua função na PL zybo/gcd.c)'],
+    ["zybo: the function gcd in the PL makes a module gcd, the name of the device's own: rename one of them", 'zybo: a função gcd na PL faz um módulo gcd, o nome do próprio dispositivo: mude o nome a um deles'],
+    ["zybo: the function gcd's window, 0x43C10000, is the register map regs's", 'zybo: a janela da função gcd, 0x43C10000, é a do mapa de registos regs'],
+    ['zybo_ps: f, in the PL, had not finished when the run ended: started at 95.2 µs, its ap_done still 0 at 2000 µs (a function that never ends, or a run too short)',
+      'zybo_ps: f, na PL, não tinha terminado quando a simulação terminou: iniciada aos 95.2 µs, o seu ap_done ainda a 0 aos 2000 µs (uma função que nunca termina, ou uma simulação demasiado curta)'],
+  ]) assert.equal(t(en), pt);
 });

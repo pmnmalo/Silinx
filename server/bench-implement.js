@@ -107,12 +107,12 @@ export async function implementOne(job, name, pj, node, steps) {
   if (listed.files.length) job.log(`${node.id}: its Library modules: ${lib.files.join(', ')}`);
   for (const l of lib.lines) job.log(l);
   const plain = withLibraryFiles(nodeProject(pj, node, c.path, listed.files), lib.made);
-  // (a Zynq node's PL top, with its register map or its PS's EMIO lines, #4688, #9245: written in its build folder, the
+  // (a Zynq node's PL top, with its register map, its function in the PL or its PS's EMIO lines, #4688, #9245, #9246: written in its build folder, the
   // lines' pins added to the constraints file's copy there)
   const ps = await nodePlTop(node, { ports: () => portsOf(name, pj, node), read: f => P.readFile(name, f).catch(() => '') });
-  if (ps) await fs.writeFile(P.safeJoin(dir, ps.file), ps.text);
+  if (ps) for (const f of [ps, ...ps.extra]) await fs.writeFile(P.safeJoin(dir, f.file), f.text);
   if (ps?.constraints) await fs.appendFile(P.safeJoin(dir, c.path), ps.constraints);
-  const project = ps ? { ...plain, top: ps.top, files: [...plain.files, { path: ps.file, lang: ps.lang, role: 'design' }] } : plain;
+  const project = ps ? { ...plain, top: ps.top, files: [...plain.files, ...[...ps.extra, ps].map(f => ({ path: f.file, lang: f.lang, role: 'design' }))] } : plain;
   job.log(`${node.id}: its module ${node.module} on ${node.board}${node.variant ? ` (${node.variant})` : ''}, its constraints ${c.path}${c.own ? '' : ' from its pins'}, built in build/nodes/${node.id}/.`);
   if (ps) job.log(ps.said);
   const out = await runOpenImplementation(job, { project, projectDir: dir, steps: openSteps(steps, { family: openFamilyOf(deviceFamily(project.device)) }) });

@@ -30,9 +30,9 @@ export const DEVICE_SETTINGS = Object.freeze({ top: 'module', constraints: 'cons
  *  device's first), its Zynq PS's program and clocks (`ps`, `psClocks`, as a System's FPGA node's). */
 export const DEVICE_FIELDS = Object.freeze(['board', 'device', 'ps', 'psClocks']);
 
-/** A single Zynq device's fields read from its part and never written from its project (#9683): its PS–PL register map and its
- *  PS's EMIO lines (`psMap`, `psEmio`), its bench's edits' alone (core/bench-edit.js). */
-const PART_FIELDS = Object.freeze(['psMap', 'psEmio']);
+/** A single Zynq device's fields read from its part and never written from its project (#9683): its PS–PL register map, its
+ *  program's function in the PL and its PS's EMIO lines (`psMap`, `psFn`, `psEmio`), its bench's edits' alone (core/bench-edit.js). */
+const PART_FIELDS = Object.freeze(['psMap', 'psFn', 'psEmio']);
 
 /** silinx.json's fields format 6 leaves out (#7925): what the project is, its bench's (`kind` a description of version 1's). */
 export const BENCH_FIELDS = Object.freeze(['top', 'profile', 'board', 'device']);

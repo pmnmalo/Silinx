@@ -39,7 +39,7 @@ function fpgaLanguage(p, set, inherits = false) {
 // each field: its setting, its label, its choices (none: a text), its own field (its input, `own(p, set)`) if any
 const FIELDS = {
   fpga: [['variant', 'Variant', (b) => (BOARDS.find((x) => x.id === b)?.variants ?? []).map((v) => [v.id, v.id])],
-    ['ps', 'PS program'], ['psMap', 'PS register map'], ['lang', 'HDL language', null, (p, set, inherits) => fpgaLanguage(p, set, inherits)]],
+    ['ps', 'PS program'], ['psMap', 'PS register map'], ['psFn', 'PL function'], ['lang', 'HDL language', null, (p, set, inherits) => fpgaLanguage(p, set, inherits)]],
   mcu: [['firmware', 'Firmware'], ['lang', 'Base language', (b) => (mcuBoard(b)?.langs ?? nodeLangs('mcu')).map((l) => [l, LANG_NAMES[l]])],
     ['runtime', 'Python firmware', (b) => (mcuBoard(b)?.runtimes ?? []).map((r) => [r, RUNTIME_NAMES[r] ?? r])]],
 };
@@ -62,7 +62,7 @@ export function nodeFields(p, d, set, field, editIface = null, rename = null, in
     const opts = choices?.(d.board) ?? null;
     if (opts && !opts.length) continue;   // (a board with no variants, no Python firmware to choose)
     if (k === 'runtime' && p.lang === 'c') continue;   // (a Pico's program in C, #9231)
-    if ((k === 'ps' || k === 'psMap') && !p[k] && !/zybo|arty-z7|zynq/i.test(d.board)) continue;   // (a Zynq board's alone)
+    if ((k === 'ps' || k === 'psMap' || k === 'psFn') && !p[k] && !/zybo|arty-z7|zynq/i.test(d.board)) continue;   // (a Zynq board's alone)
     const input = opts
       ? h('select', { class: 'circ-node-in', 'data-prop': k }, h('option', { value: '' }, '(default)'), ...opts.map(([v, t]) => h('option', { value: v, selected: p[k] === v, 'data-no-i18n': 'true' }, t)))
       : h('input', { type: 'text', class: 'circ-node-in', 'data-prop': k, value: p[k] ?? '', spellcheck: 'false', 'data-no-i18n': 'true' });

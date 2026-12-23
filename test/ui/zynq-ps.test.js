@@ -191,6 +191,35 @@ uiTest('#4688 a System\'s Zynq node: its PS–PL register map in its board part\
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 });
 
+// (#9246: a Zynq device's program's function in the PL, its HLS source, in its Properties)
+uiTest('#9246 a Zynq device\'s PL function in its board part\'s Properties, saved; none on another board; Portuguese', E, async (page) => {
+  await openBench(page, 'ZynqFn', { 'zybo/gcd.c': 'int gcd(int a) { return a; }\n', 'zybo/ps/main.c': 'int main(void) { return 0; }\n' });
+  await select(page, 'b2');
+  assert.equal(await nodeField(page, 'psFn'), null, 'none on the Basys 2');
+  await select(page, 'zybo');
+  assert.deepEqual(await nodeField(page, 'psFn'), ['PL function', '']);
+  await setNodeField(page, 'psFn', 'zybo/gcd.c');
+  await page.waitFor(() => window.Silinx.active.circuitEditor.getModel().parts.find((p) => p.label === 'zybo').psFn === 'zybo/gcd.c', [], { what: 'its function chosen' });
+  await page.eval(() => window.SilinxApp.saveAll());
+  for (let i = 0; i < 100 && !(await readWs(env, 'ZynqFn', BENCH)).includes('psFn'); i++) await new Promise((r) => setTimeout(r, 100));
+  assert.equal((await benchSaved(await readWs(env, 'ZynqFn', BENCH))).nodes.find((n) => n.id === 'zybo').psFn, 'zybo/gcd.c');
+  try {
+    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+    await select(page, 'zybo').catch(() => null);
+    await page.waitFor((ed) => document.querySelector(`${ed} .circ-selection .circ-node-in[data-prop=psFn]`)?.closest('.asm-field').querySelector('span').textContent === 'Função na PL', [CED], { what: 'Portuguese' });
+  } finally {
+    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  }
+  // (with no PS program nothing calls it: Check Bench's error; with one, nothing said of it)
+  const said = async () => (await checkBench(page)).filter((l) => /PL function/.test(l));
+  assert.deepEqual(await said(), ['ERROR: zybo: its PL function zybo/gcd.c has no PS program to call it']);
+  await select(page, 'zybo');
+  await setNodeField(page, 'ps', 'zybo/ps/main.c');
+  await page.waitFor(() => window.Silinx.active.circuitEditor.getModel().parts.find((p) => p.label === 'zybo').ps === 'zybo/ps/main.c', [], { what: 'its program chosen' });
+  assert.deepEqual(await said(), []);
+  assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
+});
+
 // a row's tags: { its label: [its tags' texts] } (the rows that have some)
 const rowTags = (page) => page.eval(() => Object.fromEntries([...document.querySelectorAll('#hier .row')].filter((r) => r.querySelector('.row-tags'))
   .map((r) => [r.querySelector('.lbl').textContent.trim(), [...r.querySelectorAll('.row-tag')].map((b) => b.textContent)])));

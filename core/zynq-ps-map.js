@@ -6,15 +6,18 @@
 // its checks and its description here. And the PS's GPIO over EMIO (#9245): `psEmio`, { line: pin }, lines of the GPIO's
 // banks 2 (0 to 31) and 3 (32 to 63) on pins of the board named as its description names them ({ 0: 'led[0]', 1: 'sw[0]' }),
 // which gives each its direction (an LED's an output, a switch's an input, a header's both ways); the PL's top brings
-// them out. A node with a map or EMIO lines is built from that top. Isomorphic module (browser + Node).
+// them out. And a function of the PS's program in the PL (#9246): `psFn`, its Silinx HLS source, a .c of the node's folder
+// (not its ps/) named as its function (zybo/gcd.c: gcd). A node with a map, a function or EMIO lines is built from that top.
+// Isomorphic module (browser + Node).
 import { relInNode, relPathError } from './bench-layout.js';
+import { isIdent } from './ident.js';
 import { isRegmapFile, readRegmap } from './regmap.js';
-import { psOfBoard, psNodeRoot } from './zynq-ps.js';
+import { psOfBoard, psNodeRoot, isPsPath } from './zynq-ps.js';
 import { resolveBoard } from './devices.js';
 import { psTopName, psTopped } from './project-devices.js';
 
 export { psTopName };
-/** The top the FPGA node `n` is built from, its bitstream's name: Silinx's with a map or EMIO lines, else its module. */
+/** The top the FPGA node `n` is built from, its bitstream's name: Silinx's with a map, a function or EMIO lines, else its module. */
 export const builtTopName = (n) => (psTopped(n) ? psTopName(n.module) : n.module);
 
 /** Why `path` cannot be node `id`'s PS–PL map (a .regs.json of its folder; a single device project's, `id` null, the project's), or null. */
@@ -44,6 +47,40 @@ export function psMapProblems(n, files = null, texts = null) {
 
 /** Node `n`'s PS–PL map in a few words (describeSystem's), or null. */
 export const psMapSummary = (n) => (n?.psMap ? `its PL built as ${psTopName(n.module ?? 'top')}: the PS7, its M_AXI_GP0 on the registers of ${n.psMap}, and ${n.module ?? 'its module'}` : null);
+
+// ---- a function of the PS's program in the PL (#9246)
+
+/** The function of the HLS source `path`: its file's name. */
+export const psFnName = (path) => String(path ?? '').split('/').pop().replace(/\.c$/i, '');
+
+/** Why `path` cannot be node `id`'s function's HLS source (a .c of its folder, not its ps/, named as a C function), or null. */
+export function psFnError(path, id) {
+  const s = String(path ?? ''), rel = id ? relInNode(s, id) : (relPathError(s) ? null : s);
+  if (rel == null) return `its PL function's source ${s} is not in ${id ? `${id}/` : 'the project'}`;
+  if (isPsPath(rel)) return `its PL function's source ${s} is in the PS's program's folder: the program would define the function twice`;
+  if (!/\.c$/i.test(s) || !isIdent(psFnName(s))) return `its PL function's source ${s} is not a .c named as its function (gcd.c)`;
+  return null;
+}
+
+/** The problems of FPGA node `n`'s function in the PL (its `psFn`), each a sentence: its board with no PS, its place, a file
+ *  the project has not (`files`), no program to call it. Its C is Silinx HLS's to check (core/zynq-pl-fn.js). */
+export function psFnProblems(n, files = null) {
+  if (!n?.psFn) return [];
+  const out = [];
+  if (!psOfBoard(n.board, n.variant)) out.push(`${n.id}: the board ${n.board ?? '(none)'} has no processing system (its PL function ${n.psFn})`);
+  const where = psFnError(n.psFn, psNodeRoot(n, files));
+  if (where) out.push(`${n.id}: ${where}`);
+  else if (files && !files.includes(n.psFn)) out.push(`${n.id}: no PL function's source ${n.psFn} in the project`);
+  if (!n.ps) out.push(`${n.id}: its PL function ${n.psFn} has no PS program to call it`);
+  return out;
+}
+
+/** Node `n`'s function in the PL in a few words (describeSystem's), or null. */
+export function psFnSummary(n) {
+  if (!n?.psFn) return null;
+  const said = `its program's function ${psFnName(n.psFn)} in the PL (${n.psFn})`;
+  return n.psMap ? said : `its PL built as ${psTopName(n.module ?? 'top')}: the PS7 and ${n.module ?? 'its module'}; ${said}`;
+}
 
 // ---- the PS's GPIO over EMIO (#9245)
 
@@ -109,5 +146,5 @@ export function psEmioSummary(n) {
   const lines = nodeEmio(n);
   if (!lines.length) return null;
   const said = `its PS's GPIO over EMIO: ${lines.map((x) => `line ${x.line} on ${x.name} (${DIR_TEXT[x.dir]})`).join(', ')}`;
-  return n.psMap ? said : `its PL built as ${psTopName(n.module ?? 'top')}: the PS7 and ${n.module ?? 'its module'}; ${said}`;
+  return n.psMap || n.psFn ? said : `its PL built as ${psTopName(n.module ?? 'top')}: the PS7 and ${n.module ?? 'its module'}; ${said}`;
 }

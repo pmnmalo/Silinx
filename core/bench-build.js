@@ -87,14 +87,15 @@ const FIRMWARE_OF = { pic24: 'firmware: a .hex of the project (XC16\'s)', rp2040
  * to it too, #8971), wires: [{ name, link, kind, from, to, baud, frame,
  * latency }], idle: [{ node, pin, value, held }] (held: a GPIO
  * input held at 0, its link cut, #5581), usb: [usbSerialOf's] (a board's USB serial port, core/bench-usb-serial.js, #5885), ps: [{ id, node, program, pl }] (a Zynq FPGA node's PS and its program, #4689;
- * pl: its PS–PL registers, { regs, fclkHz }, when its map is read, `psMaps`: { id: its psMap's register map }, its
+ * pl: its PS–PL registers, { regs, fclkHz }, when its map is read, `psMaps`: { id: its psMap's register map }, or its
+ * program's function in the PL, fn: { name, base, regs }, #9246, `psFns`: { id: core/zynq-pl-fn.js's }; its
  * registers' wires the plan's, core/bench-ps-pl.js; emio: its GPIO's lines over EMIO, [{ line, dir }], #9245), real:
  * [{ id, link, baud, frame, unjoined: [pin] }] (a real board, core/bench-real.js, #9248; unjoined: its pins a circuit
  * wires, which do not reach it), errors: [text] }
  * (`ports`: { module: [{ name, dir, width }] }; `circuits`: { id: its circuit, read }). An error: the System cannot be
  * simulated (a node with no module, no clock, no firmware, no circuit; a circuit's board that names no node).
  */
-export function systemPlan(sys, { ports = {}, circuits = {}, psMaps = {} } = {}) {
+export function systemPlan(sys, { ports = {}, circuits = {}, psMaps = {}, psFns = {} } = {}) {
   const errors = [], wires = [], idle = [], mirrors = [], outs = new Map();
   const fpga = [], circ = [], ps = [], real = [];
   for (const n of sys.nodes) {
@@ -112,10 +113,11 @@ export function systemPlan(sys, { ports = {}, circuits = {}, psMaps = {} } = {})
       outs.set(n.id, new Set());
       // (its PS–PL registers: the PS's slave's wires to the module and back, its clk FCLK_CLK0, #4689)
       const q = ps.find(x => x.node === n.id);
-      if (q && psMaps[n.id]) {
-        const r = psPlPlan(n, psMaps[n.id], ports[n.module] || [], q.id);
+      const fn = psFns[n.id] ?? null;
+      if (q && (psMaps[n.id] || fn)) {
+        const r = psPlPlan(n, psMaps[n.id] ?? null, ports[n.module] || [], q.id, fn);
         errors.push(...r.errors);
-        q.pl = { regs: r.regs, fclkHz: r.fclkHz };
+        q.pl = { regs: r.regs, fclkHz: r.fclkHz, ...(fn ? { fn: { name: fn.name, base: fn.base, regs: fn.regs } } : {}) };
         wires.push(...r.wires);
         for (const p of r.reads) outs.get(n.id).add(p);
         if (r.fclk && r.fclk === clock.port) clock = { port: clock.port, period: Math.round(1e12 / r.fclkHz), hz: r.fclkHz };
@@ -224,13 +226,13 @@ export const wireFrames = wires => Object.fromEntries(wires.filter(w => w.kind =
 /**
  * The scheduler's system of a plan: { sim, terminals: Map(id → TerminalNode), wires }. fpga: { id: { model, pins } }
  * (compiledNodeModel's, its pins the plan's); firmware: { id: { name, data } } (a microcontroller's .hex text or .elf bytes);
- * real: { id: channel } (each real board's, core/bench-real.js), clock: their RealTimeClock (a test's own).
+ * psFns: { id: { model, pins } } (a PS node's function in the PL's, #9246); real: { id: channel } (each real board's, core/bench-real.js), clock: their RealTimeClock (a test's own).
  */
-export function buildSystem(sys, plan, { fpga = {}, firmware = {}, real = {}, clock = null } = {}) {
+export function buildSystem(sys, plan, { fpga = {}, psFns = {}, firmware = {}, real = {}, clock = null } = {}) {
   if (plan.errors.length) throw new Error(plan.errors[0]);
   const sim = new SystemSim();
   const terminals = new Map(), made = new Map();
-  const ctx = { sys, plan, fpga, firmware, real, clock };
+  const ctx = { sys, plan, fpga, psFns, firmware, real, clock };
   // (each node by its kind, core/bench-kinds.js, #6189: an unknown kind or board an error; a microcontroller's terminal
   // its console's, `<id>.repl`, an RP2040's and an ESP32's, #5494, #5495; a broker's its traffic's, #5500)
   for (const n of sys.nodes) {

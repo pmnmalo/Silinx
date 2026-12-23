@@ -29,8 +29,8 @@ function benchHoldsNone(pj, texts) {
   return noDevice(pj);
 }
 
-// the folder of a lone Zynq's PS program (zybo of zybo/ps/main.c) or of its register map (zybo/cnt.regs.json), or null
-const psDirOf = (pj) => /^([A-Za-z]\w*)\/ps\//.exec(String(pj.ps ?? ''))?.[1] ?? /^([A-Za-z]\w*)\/[^/]+$/.exec(String(pj.psMap ?? ''))?.[1] ?? null;
+// the folder of a lone Zynq's PS program (zybo of zybo/ps/main.c) or of its register map (zybo/cnt.regs.json) or its function in the PL (zybo/gcd.c), or null
+const psDirOf = (pj) => /^([A-Za-z]\w*)\/ps\//.exec(String(pj.ps ?? ''))?.[1] ?? /^([A-Za-z]\w*)\/[^/]+$/.exec(String(pj.psMap ?? pj.psFn ?? ''))?.[1] ?? null;
 
 /** The one node of a project that is no multi-device System (#5416, #7200's step 3: a node as a System's, no `implicit` of its
  *  own): an FPGA project's, its id its device's folder, or, its bench holding no device, a design and simulation one's. */
@@ -45,7 +45,7 @@ function singleNode(pj, texts) {
   // (a Zynq's, its files at its folder's root, zybo/counter.xdc: its PS's program's or its register map's folder, #9683)
   return { id: deviceDir(pj) ?? psDirOf(pj) ?? 'fpga', kind: 'fpga', module: pj.top || null, board: pj.board ?? null, ...(variant != null ? { variant: String(variant) } : {}),
     device: pj.device ?? null, constraints: pj.constraints ?? null, ...(pj.ps ? { ps: String(pj.ps) } : {}), ...(pj.psClocks ? { psClocks: pj.psClocks } : {}),
-    ...(pj.psMap ? { psMap: String(pj.psMap) } : {}), ...(pj.psEmio ? { psEmio: pj.psEmio } : {}), lang: baseLang({ kind: 'fpga' }, pj.preferredLanguage), ...at };
+    ...(pj.psMap ? { psMap: String(pj.psMap) } : {}), ...(pj.psFn ? { psFn: String(pj.psFn) } : {}), ...(pj.psEmio ? { psEmio: pj.psEmio } : {}), lang: baseLang({ kind: 'fpga' }, pj.preferredLanguage), ...at };
 }
 
 // the circuits among a project's texts (#7716), or null when there is none

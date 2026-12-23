@@ -62,11 +62,11 @@ export function systemOnBench(pj) {
 }
 
 // (a Zynq device's PL top written by Silinx, #4688, #9245, #9683: here, light, for the start-up's pages; core/zynq-ps-map.js's)
-/** The top Silinx builds for a device with a PS–PL register map or EMIO lines: its module's, `<module>_zynq`. */
+/** The top Silinx builds for a device with a PS–PL register map, a function in the PL or EMIO lines: its module's, `<module>_zynq`. */
 export const psTopName = (module) => `${module}_zynq`;
-/** Whether the device `d` (a bench's node, or a project read: its one device's `psMap` and `psEmio`, its part's) is built from
+/** Whether the device `d` (a bench's node, or a project read: its one device's `psMap`, `psFn` and `psEmio`, its part's) is built from
  *  the top Silinx writes. */
-export const psTopped = (d) => !!d && (!!d.psMap || Object.keys(d.psEmio ?? {}).length > 0);
+export const psTopped = (d) => !!d && (!!d.psMap || !!d.psFn || Object.keys(d.psEmio ?? {}).length > 0);
 /** The top the project `pj` is built from, its build's files' name (build/<top>.bit): Silinx's, else its own. */
 export const builtTop = (pj) => (pj?.top && psTopped(pj) ? psTopName(pj.top) : pj?.top);
 

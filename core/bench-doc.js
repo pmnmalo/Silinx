@@ -4,7 +4,7 @@
 //
 //   { format: 'silinx-system', version: 2, name,
 //     nodes: [ { id, kind: 'fpga', module, board, variant?, constraints?: <its constraints file, in its folder>, ps?: <a Zynq
-//                board's PS's program, a .c of its folder's ps/, #4686>, psClocks?: { cpu, fclk0 } <its PS's clocks, Hz, #5896>, psMap?: <its PS–PL register map,
+//                board's PS's program, a .c of its folder's ps/, #4686>, psClocks?: { cpu, fclk0 } <its PS's clocks, Hz, #5896>, psFn?: <its program's function in the PL, its HLS source, #9246>, psMap?: <its PS–PL register map,
 //                an AXI4-Lite .regs.json of its folder, #4688>, psEmio?: { <line>: <a board's pin, 'led[0]'> } <its PS's GPIO over EMIO, #9245>, lang, interfaces, x, y }
 //              { id, kind: 'mcu', board: 'arduino-uno' | 'arduino-nano' | 'explorer-1632' | 'pico' | 'pico-w' | 'pico2' | 'pico2-w' | 'esp32-devkitc' | 'esp32-c3-devkitm' | 'esp32-s3-devkitc' | 'microbit-v2' | 'nucleo-f401re' | 'bluepill' | 'msp-exp430g2et' | 'msp-exp430fr2433', firmware: <a .hex / .elf of the project; a Pico's .py>, runtime?: 'circuitpython', lang, usb, interfaces, x, y }
 //              { id, kind: 'terminal', interfaces, x, y }
@@ -249,6 +249,7 @@ function normalNode(n) {
     // (its PS's clocks of its own, #5896: core/zynq-ps-clocks.js)
     if (n.psClocks && typeof n.psClocks === 'object') out.psClocks = Object.fromEntries(['cpu', 'fclk0'].filter((k) => n.psClocks[k] != null).map((k) => [k, Number(n.psClocks[k])]));
     if (n.psMap) out.psMap = String(n.psMap);   // (its PS–PL register map, #4688: core/zynq-ps-map.js)
+    if (n.psFn) out.psFn = String(n.psFn);   // (a function of its program in the PL, its HLS source, #9246: core/zynq-ps-map.js)
     // (its PS's GPIO lines over EMIO, each on a pin of its board, #9245: core/zynq-ps-map.js)
     if (n.psEmio && typeof n.psEmio === 'object' && Object.keys(n.psEmio).length) out.psEmio = Object.fromEntries(Object.entries(n.psEmio).map(([k, v]) => [k, String(v)]));
     // (its VHDL standard, #7191: VHDL-2008, else VHDL-93, the project's of before, #6147)
@@ -364,7 +365,7 @@ const UART_DEFAULTS = { baud: 9600, frame: '8N1' };
  *  language: the Pico's MicroPython). Here, as the circuit's normal form keeps a part's node settings on the page's
  *  start-up (#6440). */
 const PART_KINDS = {
-  fpga: { props: ['module', 'variant', 'speed', 'constraints', 'pins', 'ps', 'psClocks', 'psMap', 'psEmio', 'lang', 'vhdlStandard', 'verilogStandard', 'modules', 'usb', 'interfaces'], board: true, interfaces: () => [] },
+  fpga: { props: ['module', 'variant', 'speed', 'constraints', 'pins', 'ps', 'psClocks', 'psMap', 'psFn', 'psEmio', 'lang', 'vhdlStandard', 'verilogStandard', 'modules', 'usb', 'interfaces'], board: true, interfaces: () => [] },
   mcu: { props: ['firmware', 'runtime', 'lang', 'modules', 'usb', 'interfaces'], board: true, mcu: true,
     interfaces: (board) => { const b = mcuBoard(board); return [...Object.keys(b?.uarts ?? {}).map((name) => ({ name, kind: 'uart', ...UART_DEFAULTS })), ...(b?.network ? [{ name: 'mqtt', kind: 'mqtt' }] : [])]; },
     lang: (board) => mcuBoard(board)?.langs?.[0] ?? null },

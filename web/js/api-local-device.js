@@ -117,10 +117,10 @@ export async function implementOne({ name, p, paths, steps, push, signal, source
   for (const l of lib.lines) push(l);
   const plain = withLibraryFiles(nodeProject(p.json, node, c.path, listed.files), lib.made);
   // (a Zynq node's PL top, #4688, #9245, as the local server's)
-  const ps = node.psMap || node.psEmio ? await (await import('../../core/zynq-pl-build.js')).nodePlTop(node, { ports, read: async (f) => p.files[f] ?? '' }) : null;
-  if (ps) files[ps.file] = ps.text;
+  const ps = node.psMap || node.psFn || node.psEmio ? await (await import('../../core/zynq-pl-build.js')).nodePlTop(node, { ports, read: async (f) => p.files[f] ?? '' }) : null;
+  if (ps) for (const f of [ps, ...ps.extra]) files[f.file] = f.text;
   if (ps?.constraints) files[c.path] += ps.constraints;
-  const project = ps ? { ...plain, top: ps.top, files: [...plain.files, { path: ps.file, lang: ps.lang, role: 'design' }] } : plain;
+  const project = ps ? { ...plain, top: ps.top, files: [...plain.files, ...[...ps.extra, ps].map((f) => ({ path: f.file, lang: f.lang, role: 'design' }))] } : plain;
   const dir = nodeBuildDir(node.id);
   push(`${node.id}: its module ${node.module} on ${node.board}${node.variant ? ` (${node.variant})` : ''}, its constraints ${c.path}${c.own ? '' : ' from its pins'}, built in ${dir}/.`);
   if (ps) push(ps.said);
