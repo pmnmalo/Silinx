@@ -56,6 +56,10 @@ import { deviceLanguages, placedLanguage } from './device-languages.js';
 // (the language a device placed takes, #7192: the defaults read once the editor is loaded, for placedLanguage)
 deviceLanguages().catch(() => {});
 
+// (the steps of Undo / Redo, their texts, each changed by `f`, a change of a model: the pins moved out of the bench's file by the
+// page itself, #10155, the edits not saved kept; the drawing's HDL file linked, #245: nothing else changes, Undo / Redo keep it)
+const stepsChanged = (hist, f) => hist.forEach((x, i) => { hist[i] = JSON.stringify(normalizeCircuit(f(JSON.parse(x)))); });
+
 export function mountCircuitEditor(container, opts = {}) {
   let M = normalizeCircuit(opts.model || newCircuit('circuit'));
   let sel = null;                       // { kind: 'part' | 'wire' | 'cable', id }: the selection's first item (#7518: pick, the others)
@@ -339,8 +343,8 @@ export function mountCircuitEditor(container, opts = {}) {
     // (Cut, Copy and Paste, #4066: circuit-clip.js)
     copy: () => clip.copy(), cut: () => clip.copy(true), paste: () => clip.paste(),
     canCopy: copyable, canPaste: () => !readOnly && !trying() && clip.has(), canDelete: () => !readOnly && !trying() && !!sel && deletable().length > 0, deleteSelection: () => deleteSelection(),
-    // its HDL file linked (generatedFile, #245): nothing else changes, Undo / Redo keep the link
-    setLink(file) { M.generatedFile = file; hist.forEach((x, i) => { hist[i] = JSON.stringify(normalizeCircuit({ ...JSON.parse(x), generatedFile: file })); }); },
+    // its file written again by the page itself (#10155); its HDL file linked (generatedFile, #245): stepsChanged
+    rewrite(f) { if (destroyed) return; stepsChanged(hist, f); M = normalizeCircuit(f(clone(M))); render(); }, setLink(file) { M.generatedFile = file; stepsChanged(hist, (m) => ({ ...m, generatedFile: file })); },
     fit, ready, print: () => print(), printView: () => (trying() ? print({}) : null), simulating: () => !!tryIt.sim(), toggleSim, sim: tryIt.sim, partsChanged: () => { if (!destroyed) render(); },   // (partsChanged: its Parts panel drawn again, the project's modules' parts changed, #6839)
     select(ref) { if (!ref?.id || !itemOf(ref.id)) return; pick.set({ kind: ref.kind || 'part', id: ref.id }); render(); },
     // (a part selected and brought to the middle of the view, the parts' or the components', #7569)

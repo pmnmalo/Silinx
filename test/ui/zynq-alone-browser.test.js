@@ -46,12 +46,13 @@ uiTest('#9683 the browser edition: a Zynq alone with its register map, its toolc
   await page.waitFor(() => window.Silinx.project?.name === 'Alone');
   await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
   await page.waitFor(() => !!window.SilinxApp.findDoc('circ:bench.circ.json')?.circuitEditor, [], { what: 'the bench open' });
-  await page.eval(async () => {
+  // (while its project is still opening, its pins moved out of the bench: saved all the same, #10155)
+  assert.equal(await page.eval(async () => {
     const d = window.SilinxApp.findDoc('circ:bench.circ.json'), { cables, ...m } = d.circuitEditor.getModel();
     d.circuitEditor.applyModel({ ...m, parts: m.parts.filter((p) => p.type !== 'terminal') }, { mine: true });
     window.SilinxApp.setDirty(d, true);
-    await window.SilinxApp.saveAll();
-  });
+    return window.SilinxApp.saveAll();
+  }), true, 'the bench saved');
   await page.goto(site.url);
   await page.waitFor(() => window.SilinxApp && window.Silinx.project?.name === 'Alone' && window.Silinx.project.top === 'counter', [], { what: 'the project of one device', timeout: 30000 })
     .catch(async (e) => { throw new Error(`${e.message}: ${await page.eval(() => JSON.stringify(window.Silinx?.project))}`); });

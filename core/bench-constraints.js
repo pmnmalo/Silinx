@@ -167,3 +167,17 @@ export function pinsToConstraints(sys, { texts = {}, portsOf = () => null } = {}
   });
   return { system: { ...sys, nodes }, writes, lines };
 }
+
+/** The pins moved out of a bench (its text `was`, then `now`: pinsToConstraints' written) as a change of a model of it, an
+ *  editor's with its own edits since (#10155): each part's pins that were moved leave it and its constraints file is named;
+ *  pins changed there meanwhile, or a part taken off, as they are. */
+export function pinsMovedOut(was, now) {
+  const at = new Map((JSON.parse(now).parts ?? []).map(p => [p.id, p]));
+  const moved = new Map((JSON.parse(was).parts ?? []).filter(p => p.pins && at.has(p.id) && !at.get(p.id).pins).map(p => [p.id, p]));
+  const key = pins => JSON.stringify(Object.entries(pins ?? {}).sort(([a], [b]) => (a < b ? -1 : 1)));
+  return m => ({ ...m, parts: m.parts.map((p) => {
+    if (!moved.has(p.id) || key(p.pins) !== key(moved.get(p.id).pins)) return p;
+    const { pins, ...rest } = p, file = at.get(p.id).constraints;   // eslint-disable-line no-unused-vars
+    return { ...rest, ...(file ? { constraints: file } : {}) };
+  }) });
+}

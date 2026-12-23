@@ -18,7 +18,7 @@ import { systemOnBench } from '/core/project-devices.js';
 import { textTag } from '/core/text-tag.js';
 import { changeNode } from '/core/bench-edit.js';
 import { nodeBoard } from '/core/bench-fpga-project.js';
-import { constraintsPaths, nodeConstraintsIn, pinsToConstraints, withNodePins } from '/core/bench-constraints.js';
+import { constraintsPaths, nodeConstraintsIn, pinsMovedOut, pinsToConstraints, withNodePins } from '/core/bench-constraints.js';
 
 /** The System `sys` with its FPGA nodes' pins read from their constraints files (as the project read them). */
 export const nodePinsHere = sys => withNodePins(sys, designState.viewTexts || {});
@@ -90,6 +90,16 @@ export async function openNodePins(id, { view, path: file = null } = {}) {
  *  on the Design page from any tree (#8085). */
 export const nodeConstraintsProcs = n => ({ id: `uc-pins-${n.id}`, label: 'I/O Pin Planning', ico: 'pins', run: () => openNodePins(n.id) });
 
+// the bench `file` written again by `write()` (`w`: { from, to, change }, its text before and now and that change of a model)
+// with its open document following (#10155: the user may open and change it while the project opens; its save was refused as
+// over another program's change), one that opened while it was written too
+async function benchRewritten(file, w, write) {
+  const { systemDocOf } = await import('./bench-doc-open.js'), doc = systemDocOf(file);
+  if (doc?.rewritten) await doc.rewritten(async () => { await write(); return w; }); else await write();
+  const now = systemDocOf(file);
+  if (now !== doc) await now?.rewritten?.(async () => w);
+}
+
 /** A System document of before (its FPGA nodes' pins in it) made one of now as the project opens: the pins moved into
  *  the nodes' constraints files, said in the console. Whether it changed anything. */
 export async function movePinsOnOpen() {
@@ -103,7 +113,8 @@ export async function movePinsOnOpen() {
   // and the next reading of the project moves the pins, #9394)
   try {
     for (const w of r.writes) await api.writeFile(S.project.name, w.path, w.text, { ifMatch: textTag(designState.viewTexts?.[w.path]) });
-    await api.writeFile(S.project.name, s.file, text, { ifMatch: textTag(s.text) });
+    const w = { from: s.text, to: text, change: pinsMovedOut(s.text, text) };
+    await benchRewritten(s.file, w, () => api.writeFile(S.project.name, s.file, text, { ifMatch: textTag(s.text) }));
   } catch (e) { if (e.status === 412) return false; throw e; }
   designState.viewTexts = { ...designState.viewTexts, [s.file]: text, ...Object.fromEntries(r.writes.map(w => [w.path, w.text])) };
   for (const l of r.lines) appLog(`${s.file}: ${l} (a bench's pins are in its FPGAs' constraints files now).`, 'info');
