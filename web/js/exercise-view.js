@@ -44,7 +44,7 @@ const TEXT = p => !/\.(bit|bin|ncd|ngc|ngd|zip|png|jpe?g|gif|pdf)$/i.test(p) && 
 // (a program's compilers, the page's Build's, each had when a program needs it, #7894)
 async function programCompilers(log) {
   const { PAGE_TOOLS } = await import('./bench-firmware-build.js');
-  return Object.fromEntries(['avrGcc', 'msp430Gcc', 'xc16', 'clang'].map(k => [k, () => PAGE_TOOLS[k](log)]));
+  return Object.fromEntries(['avrGcc', 'msp430Gcc', 'xc16', 'clang', 'clangRiscv'].map(k => [k, () => PAGE_TOOLS[k](log)]));
 }
 
 /** The project `name` as a submission (core/grade-design.js): its silinx.json and its files' texts, as they are saved. */
