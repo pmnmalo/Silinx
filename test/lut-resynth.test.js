@@ -111,6 +111,50 @@ test('#652 the enable of spi-fpga-slave\'s shift register: 2 levels instead of 3
   assert.equal(netlistLevels(mod).level(22), 3);
 });
 
+// The same enable as Speed's depth-oriented mapping gives spi-fpga-slave's (#652): its ready signal, `(cs & ~busy) | rx`, two
+// LUTs into a MUXF5 selected by busy (level 2); the enable a LUT of it, vld and the shift's LUT (level 3)
+function muxf5Netlist({ others = true } = {}) {
+  const { bit, json } = spiNetlist();
+  const mod = json.modules.spi, lut = (ins, f, out) => ({ ...mod.cells.d, type: `LUT${ins.length}`, parameters: { INIT: Array.from({ length: 1 << ins.length }, (_, m) => +!!f(ins.map((_, i) => (m >> i) & 1))).reverse().join('') },
+    port_directions: { ...Object.fromEntries(ins.map((_, i) => [`I${i}`, 'input'])), O: 'output' }, connections: { ...Object.fromEntries(ins.map((b, i) => [`I${i}`, [b]])), O: [out] } });
+  const [f0, f1, ready, shift] = [24, 25, 26, 27];
+  Object.assign(mod.cells, {
+    f0: lut([bit.sc, bit.sp, bit.last, bit.cs], ([a, b, c, s]) => (a & !b & c) | s, f0),
+    f1: lut([bit.sc, bit.sp, bit.last], ([a, b, c]) => a & !b & c, f1),
+    ready: { type: 'MUXF5', parameters: {}, port_directions: { I0: 'input', I1: 'input', S: 'input', O: 'output' }, connections: { I0: [f0], I1: [f1], S: [bit.busy], O: [ready] } },
+    shift: lut([bit.sp, bit.sc, bit.cs], ([p, c, s]) => p & !c & !s, shift),
+    en: lut([ready, bit.vld, shift], ([r, v, s]) => (r & v) | s, 22),
+  });
+  if (others) mod.cells.load = lut([ready, bit.vld], ([r, v]) => r & v, 21);
+  else { for (const c of ['load', 'd']) delete mod.cells[c]; mod.cells.ff.connections.D = [bit.d0]; }
+  delete mod.cells.rx;
+  return { bit, json };
+}
+
+test('#652 a cone with a MUXF5 in it is read through it: the enable 2 levels instead of 3; the MUXF5 and its LUTs kept while another LUT reads it, removed when none does; the same function on every input', () => {
+  for (const others of [true, false]) {
+    const { bit, json } = muxf5Netlist({ others }), mod = json.modules.spi, lv = netlistLevels(mod), what = others ? 'read by the load too' : 'read by the enable alone';
+    assert.deepEqual([24, 25, 26, 27, 22].map(lv.level), [1, 1, 2, 1, 3], what);
+    const r = resynthCritical(json, 'spi', () => [{ cell: 'ff', port: 'CE' }]);
+    assert.ok(r, `${what}: a shallower form found`);
+    const m = r.json.modules.spi;
+    assert.equal(netlistLevels(m).level(22), 2, what);
+    assert.deepEqual(m.cells.ff.connections.CE, [22], what);
+    // (the MUXF5 reads its own two LUTs, whichever else reads them)
+    assert.equal(!!m.cells.ready, others, what);
+    if (others) assert.deepEqual([m.cells.ready.connections, m.cells.f0.type, m.cells.f1.type, m.cells.load.connections.I0], [{ I0: [24], I1: [25], S: [bit.busy], O: [26] }, 'LUT4', 'LUT3', [26]], what);
+    // every LUT and MUXF5 left is read
+    const read = new Set(Object.values(m.cells).flatMap(c => Object.entries(c.connections).filter(([p]) => c.port_directions[p] === 'input').flatMap(([, b]) => b)));
+    assert.deepEqual(Object.entries(m.cells).filter(([, c]) => /^(LUT|MUXF)/.test(c.type) && !read.has(c.connections.O[0])).map(([n]) => n), [], what);
+    for (let v = 0; v < 1 << INPUTS.length; v++) {
+      const x = Object.fromEntries(INPUTS.map((n, i) => [n, (v >> i) & 1])), inputs = new Map(INPUTS.map(n => [bit[n], x[n]]));
+      const load = x.vld & ((x.cs & !x.busy) | (x.sc & !x.sp & x.last));
+      assert.equal(value(m, 22, inputs), +(load | (x.sp & !x.sc & !x.cs)), `${what}, en, inputs ${v}`);
+      if (others) assert.equal(value(m, 21, inputs), load, `${what}, load, inputs ${v}`);
+    }
+  }
+});
+
 test('#652 a round makes the ends it can shallower and leaves the others; none it can: nothing changed', () => {
   const { bit, json } = spiNetlist();
   // the D logic (a LUT3 of load, level 3) has no shallower form (8 leaves: too many for the wide multiplexers either);
@@ -439,6 +483,78 @@ test('#652 the open synthesis: the enable on 2 levels of LUTs (the speedup\'s 2 
   const before = await synthesizeOpen(des, { run: yosysNode, effort: 'normal', resynth: false });
   close(criticalDelay(before.files['shift.json'], 'shift'), 0.59 + NET.ff + 0.70 + LN(2) + 0.70 + LN(4) + 0.70 + LN(9) + 0.55, 'before');
   assert.deepEqual([before.util.luts, before.depth.resynth], [11, undefined]);
+});
+
+// An SPI slave as spi-fpga-slave (#652): its ready signal an output too, which Speed's depth-oriented mapping makes two LUTs
+// and a MUXF5, on the way to the shift register's enable
+const SLAVE_VERILOG = `module slave(input clk, rst, sclk, cs, mosi, vld, input [7:0] din, output rdy, output rxv, output reg miso = 0, output [7:0] q);
+  reg rsclk = 0, rspi = 0, rcs = 0, rmosi = 0, last = 0, busy = 0;
+  reg [2:0] cnt = 0, meta = 0;
+  reg [7:0] sh = 0;
+  wire fall = ~rsclk & rspi, rise = rsclk & ~rspi, rx = fall & last;
+  wire load = rdy & vld;
+  assign rdy = (rcs & ~busy) | rx;
+  assign rxv = rx;
+  assign q = sh;
+  always @(posedge clk) begin
+    meta <= {sclk, cs, mosi}; {rsclk, rcs, rmosi} <= meta;
+    if (rst) begin rspi <= 0; last <= 0; busy <= 0; cnt <= 0; end
+    else begin
+      rspi <= rsclk; last <= cnt == 7;
+      if (fall & ~rcs) cnt <= cnt == 7 ? 0 : cnt + 1;
+      if (vld & (rcs | rx)) busy <= 1; else if (rx) busy <= 0;
+    end
+    if (load) sh <= din; else if (rise & ~rcs) sh <= {sh[6:0], rmosi};
+    if (load) miso <= din[7]; else if (fall & ~rcs) miso <= sh[7];
+  end
+endmodule
+`;
+const SLAVE_VHDL = `library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity slave is port (clk, rst, sclk, cs, mosi, vld : in std_logic; din : in std_logic_vector(7 downto 0);
+  rdy, rxv, miso : out std_logic; q : out std_logic_vector(7 downto 0)); end slave;
+architecture rtl of slave is
+  signal rsclk, rspi, rcs, rmosi, last, busy, rmiso : std_logic := '0';
+  signal cnt : unsigned(2 downto 0) := "000";
+  signal meta : std_logic_vector(2 downto 0) := "000";
+  signal sh : std_logic_vector(7 downto 0) := (others => '0');
+  signal fall, rise, rx, ready, load : std_logic;
+begin
+  fall <= not rsclk and rspi; rise <= rsclk and not rspi; rx <= fall and last;
+  ready <= (rcs and not busy) or rx; load <= ready and vld;
+  rdy <= ready; rxv <= rx; miso <= rmiso; q <= sh;
+  process (clk) begin
+    if rising_edge(clk) then
+      meta <= sclk & cs & mosi; rsclk <= meta(2); rcs <= meta(1); rmosi <= meta(0);
+      if rst = '1' then rspi <= '0'; last <= '0'; busy <= '0'; cnt <= "000";
+      else
+        rspi <= rsclk;
+        if cnt = 7 then last <= '1'; else last <= '0'; end if;
+        if fall = '1' and rcs = '0' then if cnt = 7 then cnt <= "000"; else cnt <= cnt + 1; end if; end if;
+        if vld = '1' and (rcs = '1' or rx = '1') then busy <= '1'; elsif rx = '1' then busy <= '0'; end if;
+      end if;
+      if load = '1' then sh <= din; elsif rise = '1' and rcs = '0' then sh <= sh(6 downto 0) & rmosi; end if;
+      if load = '1' then rmiso <= din(7); elsif fall = '1' and rcs = '0' then rmiso <= sh(7); end if;
+    end if;
+  end process;
+end rtl;
+`;
+
+test('#652 the open synthesis at Speed: a MUXF5 on the way to the enable read through, 2 levels instead of 3 for one LUT more, kept by DEPTH_RULE, in VHDL and in Verilog; the netlist simulates as the design, no warning', { timeout: 300000 }, async () => {
+  for (const [lang, text, slices] of [['verilog', SLAVE_VERILOG, 12], ['vhdl', SLAVE_VHDL, 14]]) {
+    const des = elaborate(compile([{ path: lang === 'vhdl' ? 'd.vhd' : 'd.v', lang, text }]), 'slave');
+    const r = await synthesizeOpen(des, { run: yosysNode, effort: 'high' });
+    const json = r.files['slave.json'], { depth: { resynth } } = r;
+    // (5.18 ns with 21 LUTs before: no shallower form found)
+    assert.deepEqual({ ...resynth, ns: +resynth.ns.toFixed(2) }, { rounds: 2, changed: 2, ns: 4.7, luts: 22, slices, kept: true }, lang);
+    assert.equal(+criticalDelay(json, 'slave').toFixed(2), 4.7, lang);
+    assert.equal(r.util.luts, 22, lang);
+    const mod = JSON.parse(json).modules.slave, { level } = netlistLevels(mod);
+    const enables = Object.values(mod.cells).filter(c => /^FD/.test(c.type) && typeof c.connections.CE?.[0] === 'number').map(c => level(c.connections.CE[0]));
+    assert.ok(enables.length >= 8 && enables.every(l => l <= 2), `${lang}: the enables' levels ${enables}`);
+    assert.deepEqual(r.warnings, [], lang);
+    const cmp = compareNetlist(des, r, { name: `resynth-muxf5-${lang}`, seed: 'slave', sim: { cycles: 600 } });
+    assert.equal(cmp.status, 'pass', cmp.report || cmp.reason);
+  }
 });
 
 // an I2C sequencer as vtr-stereovision3 writes it (#652): a 7-bit state counted while not stopped, restarted by start;
