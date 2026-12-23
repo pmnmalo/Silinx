@@ -192,7 +192,7 @@ again: lds r21, 0x200\n in r22, PIND\n in r24, SPL\n in r25, SPH\n sbi EECR, 0\n
   n.advanceTo(cycles(10 * MS));
   assert.deepEqual([n.value('D4'), n.pulled('D4'), n.value('D1')], [1, true, 1]);
   const out = n.advanceTo(cycles(17 * MS)), last = (p) => out.filter((c) => c.pin === p).at(-1).value;
-  assert.deepEqual([last('D4'), last('D6'), last('D1'), n.value('D4'), n.usart.txEnable], [null, null, null, null, false]);
+  assert.deepEqual([last('D4'), last('D6'), last('D1'), n.value('D4'), n.usarts[0].usart.txEnable], [null, null, null, null, false]);
   assert.deepEqual([0x24, 0x25, 0x2a, 0x2b, 0x44, 0x45, 0x47, 0xc1, 0xc4].map((a) => n.cpu.data[a]), Array(9).fill(0));
   assert.deepEqual([n.cpu.data[0xc0], n.cpu.data[0xc2]], [0x20, 0x06], 'UCSR0A\'s and UCSR0C\'s initial values');
   assert.deepEqual(n.advanceTo(cycles(17 * MS + RESET_CYCLES)), [], 'no PWM after it');
