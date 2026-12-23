@@ -12,7 +12,7 @@ import { collectReports, normalizeSteps } from './ise.js';
 import { runVivado, isVivadoDevice, vivadoSteps, collectVivadoReports } from './vivado.js';
 import { runQuartus, isQuartusDevice, quartusSteps } from './quartus.js';
 import { collectQuartusReports } from './quartus-reports.js';
-import { DESIGN_ONLY_MESSAGES, builtTop, noDevice, psTopped } from '../core/project-devices.js';
+import { DESIGN_ONLY_MESSAGES, builtTop, flowTop, noDevice, psTopped } from '../core/project-devices.js';
 import { deviceFamily, experimentalDevice, familyName, noFlowMessage, noOpenFlowMessage, openFlowDevice, openFamilyOf, openOnlyDevice, bitstreamExtOf, quartusDevice } from '../packages/silinx-fpga/src/parts.js';
 import { runOpenImplementation, openStatus, openSteps, buildDeviceJob, reportPart } from './open-flow.js';
 import { programJob, scanJob, promJob, readBitInfo, checkBitPart, expectedDevice, parseBitHeader } from './programmer.js';
@@ -42,10 +42,11 @@ export const SILINX_ONLY = /(^|\/)(silinx\.json|[^/]+\.(asm|sch|tt|bool|fsm|sym|
 const implJobs = new Map();   // project name -> id of its latest implementation job
 
 // A project's top as the build's file names take it (build/<top>.bit, <top>.ncd, <top>.xdl): an identifier,
-// else 400 (#1431: silinx.json written by hand, or by an older server, could name a path outside the project).
+// else 400 (#1431: silinx.json written by hand, or by an older server, could name a path outside the project). With no top
+// module, a lone Zynq's that needs none (#9657): the one Silinx writes, core/project-devices.js builtTop.
 function topOf(project) {
   if (project.top && !IDENT.test(project.top)) throw new Projects.HttpError(400, `invalid top module name '${project.top}'`);
-  return project.top;
+  return flowTop(project);
 }
 
 // An absolute .bit of the workspace is programmed as its project's (#3039): the project it is in, by its name and once
@@ -191,7 +192,8 @@ export async function startImplementation(name, body = {}) {
   let steps;
   try { steps = normalizeSteps(body.steps); } catch (e) { throw bad(e.message); }
   if (noDevice(project)) throw bad(DESIGN_ONLY_MESSAGES.flow(project.name));   // (a design and simulation project, #3780)
-  if (!topOf(project)) throw bad('set the top module of the project before implementing');
+  // (a simulation model is the top module's own, #9657)
+  if (!topOf(project) || (!project.top && steps.some(s => /^post(synth|trans|map|par)$/.test(s)))) throw bad('set the top module of the project before implementing');
   // (an experimental family with no back end: its flows to come; the 7-series' is Vivado's, #1649, the Silinx toolchain's #3146)
   if (experimentalDevice(project.device) && !isVivadoDevice(project.device) && !isQuartusDevice(project.device)) throw bad(noFlowMessage(project.device));
   // one ISE run per project: two runs would share (and wipe) the same build/ folder

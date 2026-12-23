@@ -10,7 +10,8 @@ import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
 import '../server/zynq-ps-spawn.js';
-import { psAlone } from '../core/project-devices.js';
+import { psAlone, psAloneName } from '../core/project-devices.js';
+import { fnErrors } from '../core/zynq-pl-slaves.js';
 import { nodePlTop } from '../core/zynq-pl-build.js';
 import { builtTopName } from '../core/zynq-ps-map.js';
 import { nodeConstraints } from '../core/bench-fpga-project.js';
@@ -55,6 +56,19 @@ test('#9657 a device that needs no module: a PS program and EMIO lines, no regis
   for (const x of [{ module: 'leds' }, { ps: null }, { psEmio: {} }, { psEmio: null }, { psMap: 'zybo/m.regs.json' }]) assert.equal(psAlone({ ...N, ...x }), false, JSON.stringify(x));
   assert.equal(psAlone(null), false);
   assert.deepEqual([builtTopName(N), builtTopName({ ...N, module: 'leds' })], ['zybo_zynq', 'leds_zynq']);
+});
+
+test('#9657 a device whose name VHDL refuses in a longer one (cpu_, a__b): its top\'s name is legal in VHDL and in Verilog, the same everywhere', async () => {
+  for (const [dev, top] of [['cpu_', 'cpu_zynq'], ['a__b', 'a_b_zynq'], ['a___b__', 'a_b_zynq'], ['Z7_a', 'Z7_a_zynq']]) for (const [lang, ext] of [['vhdl', 'vhd'], ['verilog', 'v']]) {
+    const n = { ...N, id: dev, ps: `${dev}/ps/main.c`, lang }, t = await nodePlTop(n, {});
+    assert.deepEqual([t.top, t.file, builtTopName(n)], [top, `${dev}/${top}.${ext}`, top]);
+    const lib = compile([...primitiveSources([t]), { path: t.file, text: t.text }]), d = elaborate(lib, top);
+    assert.deepEqual([...lib.errors, ...d.diags].map((e) => `${e.severity}: ${e.message}`), [], `${dev}, ${lang}`);
+  }
+  // (a function in the PL of that very name refused, another taken)
+  const own = (name) => fnErrors({ name, aw: 6, base: 0x43C10000 }, { name: psAloneName({ ps: 'cpu_/ps/main.c' }), ports: [], none: true }, null);
+  assert.deepEqual(own('cpu_zynq'), ['the function cpu_zynq in the PL makes a module cpu_zynq, the name of the device\'s own: rename one of them']);
+  assert.deepEqual(own('scale'), []);
 });
 
 test('#9657 the constraints made for a device: the pins of any other with no module kept, a Zynq\'s that needs none left out', () => {

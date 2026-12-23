@@ -17,7 +17,7 @@ import { openOnlyDevice, quartusDevice } from '/packages/silinx-fpga/src/parts.j
 import { vendorFlashText } from '/core/vendor-flash.js';
 import { refusedProject, isTrusted } from '/core/trust.js';
 import { noWebUsb } from '/core/webusb-support.js';
-import { builtTop } from '/core/project-devices.js';
+import { builtTop, flowTop } from '/core/project-devices.js';
 import { browserProgramNote } from '/core/usb-program-note.js';
 import { downloadUrl } from './download.js';
 import { procState } from './state-proc.js';
@@ -53,8 +53,8 @@ export function mountImpact(el) {
   const boardSel = h('select', {}, h('option', { value: '' }, '(no board / generic JTAG)'), ...(db?.boards || []).map(b => h('option', { value: b.id, selected: b.id === board?.id }, b.name)));
   const toolSel = h('select', {}, ...['', 'impact', 'djtgcfg', 'adepttool', 'xc3sprog', 'openFPGALoader'].map(t => h('option', { value: t }, t || 'Board default / auto')));
   const cable = h('input', { type: 'text', placeholder: 'board default', style: { width: '160px' } });
-  const fpgaFile = pj?.top ? `build/${builtTop(pj)}.bit` : '';
-  const promFile = pj?.top ? `build/${builtTop(pj)}_prom.bit` : '';
+  const fpgaFile = flowTop(pj) ? `build/${builtTop(pj)}.bit` : '';
+  const promFile = flowTop(pj) ? `build/${builtTop(pj)}_prom.bit` : '';
   const bitfile = h('input', { type: 'text', style: { width: '360px' }, value: fpgaFile });
   const chainHost = h('div', { class: 'impact-chain' });
   const info = h('div', { class: 'imp-file', style: { color: 'var(--grey-2)', margin: '6px 0' } });

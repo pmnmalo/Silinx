@@ -47,6 +47,7 @@ import { docsState } from './state-docs.js';
 import { designState } from './state-design.js';
 import { procState } from './state-proc.js';
 import { trustedHtml } from '../../core/trusted-types.js';
+import { flowTop } from '../../core/project-devices.js';
 
 // the tasks, from the tools' descriptors (#2311; a tool shows its own: refreshDots): the task bar's, not Implement's nor
 // Simulate's, pages of the side panel since #8388 and #8545: Design's alone
@@ -436,7 +437,7 @@ function refreshDots() {
   // Implementation tab was in front, #802; one open is brought up to date, web/js/implement.js)
   if (on()) arrangeProgram(true);   // (Program's iMPACT, also once its document has its task: #803)
   // no top module: no Design Summary, whether opened behind with the project or restored with its documents (#1295)
-  const summary = on() && app?.S.project && !app.S.project.top && app.findDoc('summary');
+  const summary = on() && app?.S.project && !flowTop(app.S.project) && app.findDoc('summary');
   if (summary) app.closeDoc(summary);
   // no project: Design (its Start page) only, the other tasks off; a project closed brings Design back (#1260)
   const none = !!app && !app.S.project;

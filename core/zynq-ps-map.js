@@ -14,11 +14,11 @@ import { isIdent } from './ident.js';
 import { isRegmapFile, readRegmap } from './regmap.js';
 import { psOfBoard, psNodeRoot, isPsPath } from './zynq-ps.js';
 import { resolveBoard } from './devices.js';
-import { psAlone, psTopName, psTopped } from './project-devices.js';
+import { psAlone, psAloneName, psTopName, psTopped } from './project-devices.js';
 
 export { psTopName };
 /** The top the FPGA node `n` is built from, its bitstream's name: Silinx's with a map, a function or EMIO lines, else its module. */
-export const builtTopName = (n) => (psTopped(n) ? psTopName(psAlone(n) ? n.id : n.module) : n.module);
+export const builtTopName = (n) => (psTopped(n) ? psTopName(psAlone(n) ? psAloneName(n) : n.module) : n.module);
 // a node's PL built from that top, in a few words: of a node with no module (#9657), its device's name on it
 const builtAs = (n) => (psAlone(n) ? `its PL built as ${builtTopName(n)}: the PS7, no module of its own` : `its PL built as ${psTopName(n.module ?? 'top')}: the PS7 and ${n.module ?? 'its module'}`);
 

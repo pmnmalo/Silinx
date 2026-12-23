@@ -22,7 +22,7 @@ import { setViewAsTop, topOfView, viewSel } from './drawings.js';
 import { checkSyntax, projectTool, runProcess, saveAll } from './processes.js';
 import { hasTask } from './tool-descriptors.js';
 import { flowOnly, noFlowReason } from './design-only.js';
-import { noDevice } from '/core/project-devices.js';
+import { flowTop, noDevice } from '/core/project-devices.js';
 import { addFromFolderDialog, setTop, unsetTop } from './design.js';
 import { benchDrawingOf, isDeviceTop, systemTop } from './design-bench.js';
 import { openSchematic, runSimulation } from './viewers.js';
@@ -195,7 +195,7 @@ export function setupMenus() {
       { label: 'Exercise…', icon: icon('run'), action: async () => (await import('./exercise-view.js')).exerciseDialog(), disabled: hasPj },
     ] },
     { label: 'Process', items: () => [
-      ...flowOnly({ label: 'Implement Top Module', icon: icon('run'), action: () => S.project?.top && runImpl(S.project.top, ['synth', 'translate', 'map', 'par', 'bitgen']), disabled: () => !S.project?.top || procState.busy || !toolHas('impl') }),
+      ...flowOnly({ label: 'Implement Top Module', icon: icon('run'), action: () => flowTop(S.project) && runImpl(flowTop(S.project), ['synth', 'translate', 'map', 'par', 'bitgen']), disabled: () => !flowTop(S.project) || procState.busy || !toolHas('impl') }),
       { label: 'Stop', icon: icon('stop'), action: () => stopProcesses(), disabled: () => !runState.currentJob },
       { label: 'Run', action: () => panes.selProc && runProcess(panes.selProc), disabled: () => !panes.selProc?.run },
       { label: 'Check Syntax', action: () => panes.sel?.module && checkSyntax(panes.sel.module, designState.view === 'sim'), disabled: () => !panes.sel?.module },
@@ -211,7 +211,7 @@ export function setupMenus() {
       // (Board Emulator gone with Emulate, #8051 phase 5b: the device's Try it, its row's and the toolbar's)
       // (a project with no device's: its RTL schematic (#7892), no FPGA view nor toolchain, #3891)
       { label: 'RTL Schematic', icon: icon('schematic'), action: () => panes.sel?.module && openSchematic(panes.sel.module), disabled: () => !panes.sel?.module },
-      ...flowOnly({ label: 'Implemented Design (FPGA View)', icon: icon('chip'), action: () => openFpgaView(), disabled: () => !S.project?.top }),
+      ...flowOnly({ label: 'Implemented Design (FPGA View)', icon: icon('chip'), action: () => openFpgaView(), disabled: () => !flowTop(S.project) }),
       ...(api.standalone ? [] : ['-', { label: 'Toolchain Settings…', icon: icon('gear'), action: () => wiz.toolchainDialog() }]),   // (#8556)
     ] },
     { label: 'Window', items: () => [
@@ -266,7 +266,7 @@ export function setupToolbar() {
     btn('paste', 'Paste', () => pasteAny(), canPasteAny),
     btn('find', 'Find in Project', () => openFindInProject(), () => !!S.project),   // (every source of the project, #1430; an editor's own Find in its bar)
     h('div', { class: 'tb-sep' }),
-    btn('run', 'Implement Top Module', () => S.project?.top && !procState.busy && runImpl(S.project.top, ['synth', 'translate', 'map', 'par', 'bitgen'])),
+    btn('run', 'Implement Top Module', () => flowTop(S.project) && !procState.busy && runImpl(flowTop(S.project), ['synth', 'translate', 'map', 'par', 'bitgen'])),
     btn('stop', 'Stop the running process', () => stopProcesses()),
     btn('wave', 'Simulate Behavioral Model', () => panes.sel?.module && runSimulation(panes.sel.module)),
     // the project's Try it (#8051 phase 5b; Emulate Behavioral Model before, #5114): its device on its board, a bench of several
@@ -290,7 +290,7 @@ export function setupToolbar() {
     step('mCheck', 'Check', 'Check Syntax of the selected module', () => checkSyntax(mod(), designState.view === 'sim'), () => !!S.project && !!mod()),
     // (a project with no device and no module selected: its bench's circuit simulated, #8129)
     step('mWave', 'Simulate', 'Simulate Behavioral Model of the selected module', () => (mod() ? runSimulation(mod()) : runBench()), () => !!S.project && (!!mod() || noDevice(S.project))),
-    step('mBolt', 'Implement', 'Implement Top Module', () => runImpl(S.project.top, ['synth', 'translate', 'map', 'par', 'bitgen']), () => !!S.project?.top && !procState.busy && toolHas('impl') && !noDevice(S.project)),
+    step('mBolt', 'Implement', 'Implement Top Module', () => runImpl(flowTop(S.project), ['synth', 'translate', 'map', 'par', 'bitgen']), () => !!flowTop(S.project) && !procState.busy && toolHas('impl') && !noDevice(S.project)),
     step('mBoard', 'Try it', 'Try it: the design on its board', () => tryProject(), canTry, 'try'),   // (the Emulate task's step before #8051)
     step('mUpload', 'Program', 'Configure Target Device (iMPACT)', () => openImpact(), () => !S.project || !!projectTool().program),
   ));
@@ -303,7 +303,7 @@ const toolHas = task => !S.project || hasTask(projectTool(), task);
 // device, its circuit run on its drawing (#8129: a project started as a Circuit tries its bench)
 const runBench = async () => (await import('./circuit-try-bench.js')).runCircuitBench();
 const tryProject = async () => (noDevice(S.project) ? runBench() : (await import('./try-it.js')).tryProject());
-const canTry = () => !!S.project && (noDevice(S.project) || !!S.project.top || !!systemTop());
+const canTry = () => !!S.project && (noDevice(S.project) || !!flowTop(S.project) || !!systemTop());
 
 // the steps of an FPGA's flow (their reason said while the bench holds no device, #8129)
 const FLOW_STEPS = ['implement', 'program'];

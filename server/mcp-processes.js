@@ -10,7 +10,7 @@ import { lineMessage, messageData } from '../core/message.js';
 import { messageLocation, messagePaths, projectPath as sourcePath } from '../core/message-location.js';
 import { MODEL_PROCESS, hasSimModels, noSimModelMessage, silinxFlowOf } from './mcp-hdl.js';
 import { SILINX, processSteps } from '../core/tool-descriptors.js';
-import { builtTop, devicesApart } from '../core/project-devices.js';
+import { builtTop, devicesApart, flowTop } from '../core/project-devices.js';
 import { untimedBlockLines } from '../packages/silinx-fpga/src/index.js';
 
 // run_process's processes: those of the interface's tree (core/tool-descriptors.js, the Xilinx flow's names, #4751), each
@@ -121,8 +121,8 @@ export async function runProcess(name, proc, { toolchain, node, timeoutS = 1800,
   // (a System's FPGA node, or every one, on its own board, #5446: server/bench-implement.js; else its top's)
   // (no device chosen, its devices each in its folder: every one built, the maintainer's decision on #7925, as Build does;
   // by what its bench holds, core/project-devices.js devicesApart)
-  if (node === undefined && !pj.top && devicesApart(pj) && ['synthesize', 'implement', 'bitstream'].includes(proc)) node = '*';
-  if (node === undefined && !pj.top) throw toolError(`the project '${name}' has no top module`);
+  if (node === undefined && !builtTop(pj) && devicesApart(pj) && ['synthesize', 'implement', 'bitstream'].includes(proc)) node = '*';
+  if (node === undefined && (!builtTop(pj) || (!pj.top && Object.values(MODEL_PROCESS).includes(proc)))) throw toolError(`the project '${name}' has no top module`);   // (a lone Zynq's with no module of its own built, #9657)
   // (a node's simulation models too, its emulation's, #5612)
   if (node !== undefined && ![...['synthesize', 'implement', 'bitstream'], ...Object.values(MODEL_PROCESS)].includes(proc)) throw toolError(`node: a device of the bench runs synthesize, implement, bitstream or a simulation model (not ${proc})`);
   // (a model the flow does not make: refused, as simulate refuses it, #3707)
@@ -136,7 +136,7 @@ export async function runProcess(name, proc, { toolchain, node, timeoutS = 1800,
   const paths = messagePaths((await P.readSources(name).catch(() => [])).map(s => s.path), pj.constraints);   // (its constraints file too, #6057)
   const { errors, warnings, locations } = processMessages(lines, paths);
   const tc = ['vivado', 'quartus'].includes(job.meta?.toolchain) ? job.meta.toolchain : 'silinx';
-  return { top: node === undefined ? pj.top : node === '*' ? 'System' : `node ${node}`, lines, errors, warnings, locations, paths, ok: job.status === 'ok', silinx: tc === 'silinx', toolchain: tc };
+  return { top: node === undefined ? flowTop(pj) : node === '*' ? 'System' : `node ${node}`, lines, errors, warnings, locations, paths, ok: job.status === 'ok', silinx: tc === 'silinx', toolchain: tc };
 }
 
 // a node's firmware compiled (node: its id, or * every Arduino and PIC24 node): run_process firmware's result, as a flow's

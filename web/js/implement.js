@@ -9,7 +9,7 @@ import { api, followJob } from './api.js';
 import { h, confirmDlg } from './ui.js';
 import { elaborate } from '/core/compile.js';
 import { severityOf } from '/core/log-severity.js';
-import { builtTop } from '/core/project-devices.js';
+import { builtTop, flowTop } from '/core/project-devices.js';
 import { countEvent } from './analytics.js';
 import { S, closeDoc, findDoc, moduleInfo, openDoc, projectBoard, refreshSummary, setDirty } from './app.js';
 import { appText, log, logError, logInfo, logLine, setDiagnostics, showConsolePage, showProblems, startRun, uiLog } from './console.js';
@@ -256,7 +256,8 @@ export async function runImpl(mod, steps, opts = {}) {
 }
 async function runImplInner(mod, steps, opts, pjName) {
   let ok = false;
-  if (S.project.top !== mod) {
+  const alone = !S.project.top && mod === flowTop(S.project);   // (a Zynq with no module of its own, #9657: Silinx's top, no source to check nor constraints of its own)
+  if (!alone && S.project.top !== mod) {
     if (!await confirmDlg('Set Top Module', `'${mod}' is not the top-level module of the implementation.\nSet it as top and continue?`)) return;
     await setTop(mod, false);
   }
@@ -265,14 +266,14 @@ async function runImplInner(mod, steps, opts, pjName) {
   const procId = extra || (steps.includes('bitgen') ? 'bitgen' : steps.includes('translate') ? 'impl' : 'synth');
   const procName = EXTRA_STEPS[procId] || { synth: openMode() ? OPEN_SYNTH : vivadoMode() ? 'Synthesize - Vivado' : quartusMode() ? 'Synthesize - Quartus' : OPEN_SYNTH, impl: 'Implement Design', bitgen: 'Generate Programming File' }[procId];
   // Synthesize always starts with Check Syntax (same messages as the Check Syntax process)
-  if (!await checkSyntax(mod, false, { hierarchy: true })) {
+  if (alone) { if (!await saveAll()) return; } else if (!await checkSyntax(mod, false, { hierarchy: true })) {
     setStatus('synth', 'err');
     uiLog(`Process "${procName}" stopped: Check Syntax found errors (see the Errors tab).`, 'err');
     return;
   }
   // the constraints' warnings: printed as the process's own once it has started, and counted (#129)
   const ucfWarnings = [];
-  if (!await checkConstraints(ucfWarnings)) {
+  if (!alone && !await checkConstraints(ucfWarnings)) {
     for (const l of ucfWarnings) log(l, 'warn', { diag: false });
     setStatus(steps.includes('translate') ? 'translate' : 'synth', 'err');
     uiLog(`Process "${procName}" stopped: the constraints have errors.`, 'err');

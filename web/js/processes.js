@@ -29,7 +29,7 @@ import { openWizardModule, wizardProcessOf } from './wizard-modules.js';
 import { openSchematic, openTechSchematic, runSimulation } from './viewers.js';
 import { cProcesses, cpuDiagnostics, cpuName, cpuOf, cpuOfFile, failedCDiags, mcuOfFile, hlsClock, hlsFamily, hlsLuts, hlsMults, isC } from './c-source.js';
 import { EXTRA_STEPS, FLOW_PROCS, IMPL_IDS, buildProcesses, simModelsOf, toolOf } from './tool-descriptors.js';
-import { builtTop, noDevice, psTopped } from '/core/project-devices.js';
+import { builtTop, flowTop, noDevice, psTopped } from '/core/project-devices.js';
 import { noFlowReason, withBadgeStandards } from './design-only.js';
 import { failedModule, withDrawingErrors } from '/core/drawing-diags.js';
 import { hierarchyDiags } from '/core/top-hierarchy.js';
@@ -85,12 +85,16 @@ const implTop = () => { const d = document.documentElement.dataset; return d.lay
 /** The item whose processes are shown and the view: the selection's, or on the Implementation tab the top module's. */
 function procsShown() {
   if (!implTop()) return { sel: panes.sel || {}, view: designState.view };
-  const top = S.project?.top;
+  const top = flowTop(S.project);
   return { sel: top ? { type: 'module', module: top, file: designState.modules.find(m => m.name === top)?.file } : {}, view: 'impl' };
 }
+// a lone Zynq's with no module of its own (#9657): its flow's processes, those of a module's source, ports or models left out
+const MODULE_PROCS = new Set(['pins', 'rtl', 'check', 'cmodel', 'pin2ucf', 'capture', 'capture-settings', 'capture-view', 'postsynth', 'posttrans', 'postmap', 'postpar']);
+const withoutModule = (defs) => defs.filter((p) => !MODULE_PROCS.has(p.id)).map((p) => (p.children ? { ...p, children: withoutModule(p.children) } : p));
 function processDefs(sel, view) {
   if (!S.project) return [];
-  const defs = selectionProcesses(sel, view);
+  const all = selectionProcesses(sel, view), alone = !S.project.top && sel.type === 'module' && sel.module === flowTop(S.project);
+  const defs = alone ? withoutModule(all) : all;
   // (a design and simulation project: no Design Summary, its reports the flow's, #3780)
   if (noDevice(S.project)) return defs.filter(p => p.id !== 'summary');
   return defs.some(p => p.id === 'summary') ? defs : [SUMMARY_PROC, ...defs.filter(p => p.id !== 'none')];
@@ -195,10 +199,10 @@ function drawProcesses() {
   // set one (#1224)
   // (a multi-device project's: its System's and its nodes' tree, #5581's part 4: web/js/bench-implement-tree.js)
   const implSys = implTop() && systemTop() ? systemImplementProcesses() : null;
-  const noTop = !implSys && implTop() && S.project && !S.project.top;
+  const noTop = !implSys && implTop() && S.project && !flowTop(S.project);
   // (the Tasks interface's Implement: under the project, its device and its top module, #5789)
   const defs = noTop ? [] : processDefs(sel, view);
-  renderProcessTree(host, implSys || (implTop() && defs.length ? withMenus(hierarchyDefs(S.project, [topDef(S.project.top, defs, 'impl')], 'impl'), 'impl') : defs));
+  renderProcessTree(host, implSys || (implTop() && defs.length ? withMenus(hierarchyDefs(S.project, [topDef(flowTop(S.project), defs, 'impl')], 'impl'), 'impl') : defs));
   if (noTop) host.append(noTopNote());
   // (Build All and Program All, the System's, #5581's part 4: its row's menu, a bar above the tree before #5939)
   // (Emulate's list, the Tasks interface's, #1204, #5581: gone with the task, #8051)
@@ -559,7 +563,7 @@ export async function saveImplStatus() {
   try {
     await loadUcfText();
     const status = Object.fromEntries(IMPL_IDS.filter(id => procState.status[id] && procState.status[id] !== 'running').map(id => [id, procState.status[id]]));
-    await api.writeFile(S.project.name, STATUS_FILE, JSON.stringify({ top: S.project.top, fingerprint: sourcesFingerprint(), time: new Date().toISOString(), status, ...(runState.synthDone && { synth: runState.synthDone }) }, null, 2));
+    await api.writeFile(S.project.name, STATUS_FILE, JSON.stringify({ top: flowTop(S.project), fingerprint: sourcesFingerprint(), time: new Date().toISOString(), status, ...(runState.synthDone && { synth: runState.synthDone }) }, null, 2));
   } catch { /* best effort */ }
 }
 
@@ -568,14 +572,15 @@ export async function saveImplStatus() {
 export async function restoreImplStatus({ fromReports = false } = {}) {
   runState.synthDone = null;
   await loadUcfText();
-  if (!S.project?.top) return;
+  const top = flowTop(S.project);
+  if (!top) return;
   let saved = null;
   if (fromReports) for (const id of IMPL_IDS) delete procState.status[id];
   else try { saved = JSON.parse(await api.readFile(S.project.name, STATUS_FILE)); } catch { /* none */ }
   await loadUcfText();
   let status = {};
-  runState.synthDone = saved?.top === S.project.top && saved.synth?.fingerprint ? saved.synth : null;
-  if (saved && saved.top === S.project.top) status = saved.status || {};
+  runState.synthDone = saved?.top === top && saved.synth?.fingerprint ? saved.synth : null;
+  if (saved && saved.top === top) status = saved.status || {};
   else {
     // derive from ISE's reports (builds made before status saving, or by run.sh elsewhere)
     let rep = null;

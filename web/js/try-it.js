@@ -11,6 +11,7 @@ import { MODEL_NAMES, emulateModelsOf, modelRefusal } from '/core/bench-models.j
 import { withShield } from '/core/processor-shield.js';
 import { deviceDir } from '/core/import-source.js';
 import { BENCH_PATH } from '/core/bench-doc.js';
+import { flowTop } from '/core/project-devices.js';
 
 /** Its name, in its titles and its messages. */
 const AS = 'Try it';
@@ -117,21 +118,21 @@ async function tryNode(n, model, quiet) {
 // the project's own device on its board (a single FPGA project's: its top), its bench of one (#8051 phase 4: the System
 // Emulator's, as a bench's device; the Board Emulator's before); on `asked` (#8118), else its Try it Properties' model
 async function tryOwn(asked, quiet) {
-  const top = S.project?.top;
+  const top = flowTop(S.project), alone = !!top && !S.project.top;   // (a Zynq with no module of its own, #9657: its program on its EMIO lines, no syntax, pins nor constraints of a module's)
   if (!top) { logError(`Try it: the device has no top module (its Top module, in its Properties)`); return false; }
   const { ownModelHere, ownSystemHere } = await import('./try-own-model.js');
   const why = asked ? modelRefusal(ownSystemHere()?.nodes[0], asked) : null;
   if (why) { logError(`Try it: ${why}`); return false; }
   // (a device with no board, #8049: its own chip on the bench, tried there with the circuit around it, as the bench's Try it)
   if (!S.project.board) return (await import('./circuit-try-bench.js')).tryChipBench(deviceDir(S.project) ?? 'fpga', asked);
-  if (!await tryChecks([{ module: top }])) return false;
+  if (!await tryChecks(alone ? [] : [{ module: top }])) return false;
   const { loadUcfText } = await import('./processes.js');
   const ucf = await loadUcfText();
   // (no pins set: said first, I/O Pin Planning one click away; a run again on a change says nothing, as the Board
   // Emulator's, #1508)
-  if (!quiet && !await (await import('./pins-check.js')).pinsReady(ucf, 'try', () => app.openPinPlanner(top), S.project.device)) return false;
+  if (!alone && !quiet && !await (await import('./pins-check.js')).pinsReady(ucf, 'try', () => app.openPinPlanner(top), S.project.device)) return false;
   // (constraints made for another board: said, their regeneration offered, #3742)
-  if (!await (await import('./implement.js')).boardConstraints(projectBoard(), { emulate: true, quiet, name: AS })) return false;
+  if (!alone && !await (await import('./implement.js')).boardConstraints(projectBoard(), { emulate: true, quiet, name: AS })) return false;
   const sys = await ownSystem();
   if (!sys) { logError(`Try it: ${top}: its board is not on its bench (View/Edit Bench)`); return false; }
   const model = asked ?? ownModelHere();
