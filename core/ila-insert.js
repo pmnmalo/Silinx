@@ -68,6 +68,9 @@ const BSCAN = {
   artix7: { cell: 'BSCANE2', params: ' #(.JTAG_CHAIN(1))', pins: ['DRCK', 'SEL', 'CAPTURE', 'SHIFT', 'TDI', 'TDO'], tie: [] },
 };
 const LINK = ['tck', 'sel', 'capture', 'shift', 'tdi', 'tdo'];
+// the wrapper's nets of them: names of their own, a port of the design may be named sel or tck (#10097); silinx_tck is the
+// clock the timing knows the analyzer's by (besideCapture, packages/silinx-fpga/src/timing-untimed.js)
+const linkNet = (n, link) => (link === 'ports' ? n : `silinx_${n}`);
 /** The BSCAN primitive of a family (BSCAN_SPARTAN3, BSCAN_SPARTAN6, BSCANE2), or null. */
 export const bscanCell = family => BSCAN[family]?.cell ?? null;
 
@@ -175,11 +178,11 @@ function wrapperOf(design, ins, family, link) {
     `  wire [${W - 1}:0] silinx_probe = {${ins.probes.map((p, i) => `silinx_p${i}`).reverse().join(', ')}};`,
   ];
   if (link !== 'ports') {
-    lines.push('  wire tck, sel, capture, shift, tdi, tdo;');
-    const pins = b.pins.map((pin, i) => `.${pin}(${LINK[i]})`);
+    lines.push(`  wire ${LINK.map(n => linkNet(n, link)).join(', ')};`);
+    const pins = b.pins.map((pin, i) => `.${pin}(${linkNet(LINK[i], link)})`);
     lines.push(`  ${b.cell}${b.params} silinx_bscan (${[...pins, ...b.tie.map(t => `.${t}(1'b0)`)].join(', ')});`);
   }
-  lines.push(`  ${CAPTURE_CORE} silinx_ila (.clk(${ins.boardClock ? BOARD_CLOCK_PORT : `dut.${vpath(ins.clock)}`}), .probe(silinx_probe), .tck(tck), .sel(sel), .capture(capture), .shift(shift), .tdi(tdi), .tdo(tdo));`);
+  lines.push(`  ${CAPTURE_CORE} silinx_ila (.clk(${ins.boardClock ? BOARD_CLOCK_PORT : `dut.${vpath(ins.clock)}`}), .probe(silinx_probe), ${LINK.map(n => `.${n}(${linkNet(n, link)})`).join(', ')});`);
   lines.push('endmodule', '');
   return lines.join('\n');
 }

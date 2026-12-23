@@ -62,7 +62,7 @@ test('#3767 the board\'s clock on the Basys 3: gates (no clock) captured on its 
   // (the core's samples in LUT RAMs, counted though the netlist's top is the analyzer's wrapper, #9916)
   assert.match(timing.text, /^Timing \(.*\): the constraints met on the paths timed, minimum /m);
   assert.deepEqual(timing.text.split('\n').filter(l => /^Not timed/.test(l)), ['Not timed: the paths from a write of 1 LUT RAM(s) to its output, and those to the odd data bits of a RAM32M (nextpnr\'s 7-series timing has no delay for them).']);
-  assert.match(fs.readFileSync(path.join(P.projectDir('g'), 'build', 'open', 'timing.txt'), 'utf8'), /^Not timed: the paths between clock silinx_board_clk and clock tck \(no constraint between two clocks: nextpnr checks each clock alone\)\.$/m);
+  assert.match(fs.readFileSync(path.join(P.projectDir('g'), 'build', 'open', 'timing.txt'), 'utf8'), /^Not timed: the paths between clock silinx_board_clk and clock silinx_tck \(no constraint between two clocks: nextpnr checks each clock alone\)\.$/m);
   assert.match(fs.readFileSync(path.join(P.projectDir('g'), 'build', 'open', 'routed.fasm'), 'utf8'), /^CFG_CENTER_MID_X46Y32\.BSCAN\.JTAG_CHAIN_1$/m);
   await ok('new_project_from_example', { name: 'k', example: 'blinky-fpga', board: 'basys3' });
   await ok('capture_settings', { project: 'k', probes: ['u_knight.count'], clock: 'board', depth: 16, trigger: {} });

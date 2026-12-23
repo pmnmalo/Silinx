@@ -27,10 +27,10 @@ export function nextpnrUntimed(report, clockName = n => n) {
 }
 
 /**
- * The pairs to say, without the logic analyzer's own: its clock and JTAG's (tck, the wrapper's net: core/ila-insert.js), whose
+ * The pairs to say, without the logic analyzer's own: its clock and JTAG's (silinx_tck, the wrapper's net: core/ila-insert.js), whose
  * paths are its core's alone and cross safely (#9936); that pair stays in timing.txt. capture: the flow's (null: none).
  */
-export const besideCapture = (pairs, capture) => (capture ? (pairs || []).filter(p => !p.includes('tck')) : pairs || []);
+export const besideCapture = (pairs, capture) => (capture ? (pairs || []).filter(p => !p.includes('silinx_tck')) : pairs || []);
 
 // a register parameter of a DSP48E1 as nextpnr takes it (Yosys's bits, or a number; not given: 1, a register)
 const DSP_REGS = ['AREG', 'BREG', 'CREG', 'DREG', 'ADREG', 'MREG', 'PREG', 'ACASCREG', 'BCASCREG', 'ALUMODEREG', 'CARRYINREG', 'CARRYINSELREG', 'INMODEREG', 'OPMODEREG'];

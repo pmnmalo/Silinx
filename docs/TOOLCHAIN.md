@@ -612,15 +612,16 @@ refuses a design with a latch, before nextpnr, which has no place for one (#9964
 latch's signal and its place in the sources. On the 7-series a `create_clock` on a name that
 is no port of the design is a warning of Place & Route.
 
-**The clocks of the Spartans' timing** (#9892, `src/fpga/timing-clocks.js`): a clock that is another one through LUTs that only
-invert or pass it (on a global buffer of its own or not) is that clock, at its other edge when inverted: the paths between the two
-are timed, half a period when their edges differ, the delay of its way there as clock skew; the report says how many clock pins
-it has and the largest skew. Clocks not from one port with a PERIOD constraint, and a gated clock, are not timed against each
-other: the timing step names each such pair (`Not timed: …`, information, no warning), and then says that the constraints were met
-on the paths timed, never "All constraints were met.". A constant is no clock (the clock of a block RAM's unused port, tied to
-0), and a clock only Yosys names (`$abc$…`) is said by its port (`clockNamer`). The logic analyzer's own pair, its clock and JTAG's
-`tck`, is in `timing.txt` alone (`besideCapture`): its core's crossing is safe (#9936), its flags read in order while their routes
-differ by less than two JTAG clocks. On the Spartan-3E a flip-flop's, a LUT RAM's and a shift register's
+**The clocks of the Spartans' timing** (#9892, `src/fpga/timing-clocks.js`): a clock that is another one through LUTs that
+only invert or pass it (on a global buffer of its own or not) is that clock, at its other edge when inverted: the paths
+between the two are timed, half a period when their edges differ, the delay of its way there as clock skew; the report says
+how many clock pins it has and the largest skew. Clocks not from one port with a PERIOD constraint, and a gated clock, are
+not timed against each other: the timing step names each such pair (`Not timed: …`, information, no warning), and then says
+that the constraints were met on the paths timed, never "All constraints were met.". A constant is no clock (the clock of a
+block RAM's unused port, tied to 0), and a clock only Yosys names (`$abc$…`) is said by its port (`clockNamer`). The logic
+analyzer's own pair, its clock and JTAG's (`silinx_tck`, a net of the wrapper's: a design's own clock named `tck` is said as
+any other, #10097), is in `timing.txt` alone (`besideCapture`): its core's crossing is safe (#9936), its flags read in order
+while their routes differ by less than two JTAG clocks. On the Spartan-3E a flip-flop's, a LUT RAM's and a shift register's
 clock on the falling edge is the slice's own inversion (`lowerControlInverters`), a block RAM's the block's (`CLKAINV`,
 `CLKBINV`, #9904), no LUT; each port of a block RAM is timed by its own clock and its own edge.
 

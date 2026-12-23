@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { NEXTPNR_UNTIMED, besideCapture, metOnTimed, nextpnrUntimed, uniquePairs, untimedLine, untimedBlockLines, untimedBlocks } from '../packages/silinx-fpga/src/timing-untimed.js';
 import { xc7Timing, xc7TimingText } from '../packages/silinx-fpga/src/open-flow-xc7.js';
 import { runFlow, yosysNode, loadBitDbXc7, nextpnrIce40Node, nextpnrEcp5Node, nextpnrGatemateNode, nextpnrGowinNode, nextpnrMistralNode, nextpnrNexusNode, nextpnrXc7Node } from '../packages/silinx-fpga/src/node.js';
+import { runOpenFlow } from '../core/flow-ide.js';
 import { OPEN_REPORTS } from '../server/mcp-processes.js';
 
 const LINE = 'Not timed: the paths between clock clk and clock clk2 (no constraint between two clocks: nextpnr checks each clock alone).';
@@ -23,10 +24,10 @@ test('nextpnrUntimed: the pairs of two clocks, each once by its clocks\' names; 
   assert.equal(metOnTimed([['clk', 'clk2']]), MET);
 });
 
-test('besideCapture: the logic analyzer\'s own pair (its clock, JTAG\'s tck) left out with a capture alone; every other pair kept', () => {
-  const pairs = [['clk', 'clk2'], ['clk', 'tck'], ['silinx_board_clk', 'tck'], ['clk', 'tck_2']];
-  assert.deepEqual(besideCapture(pairs, { probes: ['q'] }), [['clk', 'clk2'], ['clk', 'tck_2']]);
-  assert.deepEqual(besideCapture(pairs, undefined), pairs);   // (a design's own tck)
+test('besideCapture: the logic analyzer\'s own pair (its clock, JTAG\'s silinx_tck) left out with a capture alone; every other pair kept, a design\'s own tck too (#10097)', () => {
+  const pairs = [['clk', 'clk2'], ['clk', 'silinx_tck'], ['silinx_board_clk', 'silinx_tck'], ['clk', 'tck']];
+  assert.deepEqual(besideCapture(pairs, { probes: ['q'] }), [['clk', 'clk2'], ['clk', 'tck']]);
+  assert.deepEqual(besideCapture(pairs, undefined), pairs);
   assert.deepEqual([besideCapture(undefined, {}), besideCapture(undefined, null)], [[], []]);
 });
 
@@ -179,4 +180,21 @@ test('#9958 artix7: a multiplier with registers, a RAMB36E1: said not timed; a R
   const small = await ram(10);
   assert.deepEqual([small.timing.met, small.timing.untimedBlocks, small.timingLines.length], [true, undefined, 1]);
   assert.match(small.timingLines[0], /: all constraints met, minimum period /);
+});
+
+test('#10097 the logic analyzer in a design with ports tck and sel of its own (Basys 3): placed and routed, no warning; the pair of the design\'s clocks said not timed, the analyzer\'s own in timing.txt alone', { timeout: 300000 }, async () => {
+  const files = {}, log = [], text = `module top(input clk, input tck, input sel, input d, output reg q);
+reg a = 0, b = 0;
+always @(posedge tck) a <= d ^ a;
+always @(posedge clk) begin b <= sel ? a : b; q <= b; end
+endmodule
+`;
+  const r = await runOpenFlow({ top: 'top', steps: ['synth', 'translate', 'par', 'trce'], ...XC7.spec, capture: { clock: 'clk', probes: ['q'], depth: 16, pre: 4, trigger: null } }, { log: l => log.push(l), yosys: yosysNode, nextpnr: XC7.nextpnr(), ...XC7.more,
+    ucf: `${XC7.cons.replace(/\bclk2\b/g, 'tck')}${pin('W16', 'sel')}`, ucfName: 'top.xdc', sources: () => [{ path: 'top.v', lang: 'verilog', text }], write: (n, x) => { files[n] = x; return n; }, read: n => files[n] ?? null, save() {} });
+  assert.ok(r.ok, r.error);
+  assert.deepEqual(log.filter(l => /^(WARNING|ERROR)/.test(l)), []);
+  const own = 'Not timed: the paths between clock clk and clock tck (no constraint between two clocks: nextpnr checks each clock alone).';
+  assert.deepEqual(r.report.timing.untimed, [['clk', 'tck']]);
+  assert.deepEqual(log.filter(l => /^Not timed: the paths between/.test(l)), [own]);
+  assert.deepEqual(files['open/timing.txt'].match(/^Not timed: the paths between.*$/gm).sort(), [own.replace('clock tck', 'clock silinx_tck'), own].sort());
 });
