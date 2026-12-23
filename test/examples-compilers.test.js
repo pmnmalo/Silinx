@@ -42,7 +42,7 @@ const PIC24 = NODES.filter(([, n]) => isPic24(n));
 const [gcc, xc16] = [await detectArmGcc(), await detectXc16()];
 
 test('#6019 the examples\' processors\' nodes: the Zynq\'s with a PS program, the PIC24\'s', () => {
-  assert.deepEqual(ZYNQ.map(([ex, n]) => `${ex}.${n.id}`), ['gpio-zynq.zybo', 'regs-zynq.zybo', 'uart-zynq.zybo']);
+  assert.deepEqual(ZYNQ.map(([ex, n]) => `${ex}.${n.id}`), ['crc-zynq.zybo', 'gpio-zynq.zybo', 'regs-zynq.zybo', 'uart-zynq.zybo']);
   assert.deepEqual(PIC24.map(([ex, n]) => `${ex}.${n.id}`), ['blinky-pic24.pic', 'clock-pic24.pic', 'lock-pic24.pic', 'stopwatch-pic24.pic', 'traffic-pic24.pic', 'uart-fpga-pic24.pic']);   // (the Explorer 16/32's own, #5874)
 });
 

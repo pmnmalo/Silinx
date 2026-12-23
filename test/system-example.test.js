@@ -57,14 +57,14 @@ test('#4702 uart-avr: its FPGA module the uart example\'s sources, its firmware 
   assert.deepEqual([pj.kind, pj.board, pj.constraints, pj.top], ['system', null, null, '']);   // (the example's own silinx.json: a kind of before #5440, read as the System profile)
   const sys = readBenchModel(exampleSystemText('uart-avr'));
   assert.deepEqual([sys.system.links, linksOf(EX, sys.system)], [[], [{ id: 'serial', kind: 'uart', a: 'uno.Serial', b: 'fpga.uart' }]]);   // (a cable of its bench, #6328)
-  assert.deepEqual(SYSTEM_EXAMPLES, ['uart-avr', 'spi-avr', 'i2c-avr', 'regs-avr', 'uart-fpga-pic24', 'adc-pmod', 'adc-xadc', 'uart-fpga-pico', 'uart-fpga-esp32', 'uart-fpga-microbit', 'uart-zynq', 'gpio-zynq', 'regs-zynq', 'uart-two-fpga']);
+  assert.deepEqual(SYSTEM_EXAMPLES, ['uart-avr', 'spi-avr', 'i2c-avr', 'regs-avr', 'uart-fpga-pic24', 'adc-pmod', 'adc-xadc', 'uart-fpga-pico', 'uart-fpga-esp32', 'uart-fpga-microbit', 'uart-zynq', 'gpio-zynq', 'regs-zynq', 'crc-zynq', 'uart-two-fpga']);
 });
 
 test('#4702 the starts\' rules: multi-device empty or from a System example; a new one\'s silinx.json and System', () => {
   assert.equal(createRefusal('multi', 'empty'), null);
   assert.equal(createRefusal('multi', 'uart-avr'), null);
   assert.equal(createRefusal(null, 'uart'), null);
-  assert.equal(createRefusal('multi', 'uart'), 'multi-device starts empty or from a System example (uart-avr, spi-avr, i2c-avr, regs-avr, uart-fpga-pic24, adc-pmod, adc-xadc, uart-fpga-pico, uart-fpga-esp32, uart-fpga-microbit, uart-zynq, gpio-zynq, regs-zynq, uart-two-fpga)');
+  assert.equal(createRefusal('multi', 'uart'), 'multi-device starts empty or from a System example (uart-avr, spi-avr, i2c-avr, regs-avr, uart-fpga-pic24, adc-pmod, adc-xadc, uart-fpga-pico, uart-fpga-esp32, uart-fpga-microbit, uart-zynq, gpio-zynq, regs-zynq, crc-zynq, uart-two-fpga)');
   assert.equal(createRefusal(null, 'uart-avr'), null);   // (the example's start)
   assert.equal(createRefusal('circuit', 'uart-avr'), 'a circuit starts empty or from a Circuit or simulation-only example (gates-circuit, breadboard-circuit, traffic-circuit, blinky-circuit, stopwatch-circuit, lock-circuit, isqrt-sim)');
   // (a single device, never from a System example)
@@ -85,10 +85,10 @@ test('#4702 the starts\' rules: multi-device empty or from a System example; a n
 });
 
 test('#4702 uart-avr made with the MCP server: its System checked (the 5 V warning) and simulated (the Arduino\'s hello echoed)', async () => {
-  // (listed after the FPGA examples, as the System ones: uart-avr, spi-avr, i2c-avr, regs-avr, uart-fpga-pic24, adc-pmod, adc-xadc, uart-fpga-pico, uart-fpga-esp32, uart-fpga-microbit, uart-zynq, gpio-zynq, regs-zynq, uart-two-fpga)
+  // (listed after the FPGA examples, as the System ones: uart-avr, spi-avr, i2c-avr, regs-avr, uart-fpga-pic24, adc-pmod, adc-xadc, uart-fpga-pico, uart-fpga-esp32, uart-fpga-microbit, uart-zynq, gpio-zynq, regs-zynq, crc-zynq, uart-two-fpga)
   const ex = await ok('list_examples', {});
-  assert.deepEqual(ex.text.split('\n').slice(-14, -10), ['uart-avr: a multi-device example (the Arduino Uno uno and the Digilent Basys2 fpga on its bench), 5 file(s)', 'spi-avr: a multi-device example (the Arduino Uno uno and the Digilent Basys2 fpga on its bench), 1 file(s)', 'i2c-avr: a multi-device example (the Arduino Uno uno and the Digilent Basys2 fpga on its bench), 1 file(s)', 'regs-avr: a multi-device example (the Arduino Uno uno and the Digilent Basys2 fpga on its bench), 2 file(s)']);
-  assert.deepEqual(ex.data.examples.at(-14), { name: 'uart-avr', starts: ['multi'], boardType: null, top: null, simTop: null, board: null, device: null, devices: [{ label: 'uno', board: 'arduino-uno', name: 'Arduino Uno' }, { label: 'fpga', board: 'basys2', name: 'Digilent Basys2' }], files: 5 });
+  assert.deepEqual(ex.text.split('\n').slice(-15, -11), ['uart-avr: a multi-device example (the Arduino Uno uno and the Digilent Basys2 fpga on its bench), 5 file(s)', 'spi-avr: a multi-device example (the Arduino Uno uno and the Digilent Basys2 fpga on its bench), 1 file(s)', 'i2c-avr: a multi-device example (the Arduino Uno uno and the Digilent Basys2 fpga on its bench), 1 file(s)', 'regs-avr: a multi-device example (the Arduino Uno uno and the Digilent Basys2 fpga on its bench), 2 file(s)']);
+  assert.deepEqual(ex.data.examples.at(-15), { name: 'uart-avr', starts: ['multi'], boardType: null, top: null, simTop: null, board: null, device: null, devices: [{ label: 'uno', board: 'arduino-uno', name: 'Arduino Uno' }, { label: 'fpga', board: 'basys2', name: 'Digilent Basys2' }], files: 5 });
   await ok('new_project_from_example', { name: 'ua', example: 'uart-avr' });
   const warn = "serial: uno's D1, a 5 V output, drives fpga's rx (pin J3), a 3.3 V input of the FPGA (LVCMOS33): a level shifter or a divider on the real boards";
   const c = await ok('check_drawing', { project: 'ua', file: 'bench.circ.json' });
@@ -212,8 +212,8 @@ test('#5484 uart-fpga-pic24: its firmware lcd_uart.c built by Silinx\'s XC16 (#7
   assert.ok(!fs.existsSync(path.join(UP, 'pic/build/lcd_uart.hex')));
   for (const f of fs.readdirSync(path.join(EX, 'fpga'))) assert.equal(fs.readFileSync(path.join(UP, 'fpga', f), 'utf8'), fs.readFileSync(path.join(EX, 'fpga', f), 'utf8'), f);
   const ex = await ok('list_examples', {});
-  assert.equal(ex.text.split('\n').at(-10), 'uart-fpga-pic24: a multi-device example (the Explorer 16/32 pic and the Digilent Basys2 fpga on its bench), 5 file(s)');
-  assert.equal(ex.text.split('\n').at(-8), 'adc-xadc: a multi-device example (the Digilent Basys 3 fpga on its bench), 1 file(s)');
+  assert.equal(ex.text.split('\n').at(-11), 'uart-fpga-pic24: a multi-device example (the Explorer 16/32 pic and the Digilent Basys2 fpga on its bench), 5 file(s)');
+  assert.equal(ex.text.split('\n').at(-9), 'adc-xadc: a multi-device example (the Digilent Basys 3 fpga on its bench), 1 file(s)');
   await ok('new_project_from_example', { name: 'up', example: 'uart-fpga-pic24' });
   const c = await ok('check_drawing', { project: 'up', file: 'bench.circ.json' });
   assert.deepEqual(benchLines(c.text), ['Bench uart_fpga_pic24: 2 devices, 1 cable', 'node pic: Explorer 16/32, firmware pic/build/lcd_uart.hex, in C', '  UART: UART 9600 baud 8N1, TX RF5, RX RF4',
@@ -237,7 +237,7 @@ test('#5495 uart-fpga-esp32: its FPGA module uart-avr\'s; made with the MCP serv
   const UE = path.join(ROOT, 'examples/uart-fpga-esp32');
   for (const f of fs.readdirSync(path.join(EX, 'fpga'))) assert.equal(fs.readFileSync(path.join(UE, 'fpga', f), 'utf8'), fs.readFileSync(path.join(EX, 'fpga', f), 'utf8'), f);
   const ex = await ok('list_examples', {});
-  assert.equal(ex.text.split('\n').at(-6), 'uart-fpga-esp32: a multi-device example (the ESP32 DevKitC esp and the Digilent Basys2 fpga on its bench), 5 file(s)');
+  assert.equal(ex.text.split('\n').at(-7), 'uart-fpga-esp32: a multi-device example (the ESP32 DevKitC esp and the Digilent Basys2 fpga on its bench), 5 file(s)');
   await ok('new_project_from_example', { name: 'ue', example: 'uart-fpga-esp32' });
   const c = await ok('check_drawing', { project: 'ue', file: 'bench.circ.json' });
   assert.deepEqual(benchLines(c.text), ['Bench uart_fpga_esp32: 2 devices, 1 cable', 'node esp: ESP32 DevKitC, program esp/main.py, in MicroPython', '  UART2: UART 9600 baud 8N1, TX GPIO17, RX GPIO16',
@@ -257,7 +257,7 @@ test('#6646 uart-fpga-microbit: its FPGA module uart-avr\'s; made with the MCP s
   const UM = path.join(ROOT, 'examples/uart-fpga-microbit');
   for (const f of fs.readdirSync(path.join(EX, 'fpga'))) assert.equal(fs.readFileSync(path.join(UM, 'fpga', f), 'utf8'), fs.readFileSync(path.join(EX, 'fpga', f), 'utf8'), f);
   const ex = await ok('list_examples', {});
-  assert.equal(ex.text.split('\n').at(-5), 'uart-fpga-microbit: a multi-device example (the BBC micro:bit v2 microbit and the Digilent Basys2 fpga on its bench), 5 file(s)');
+  assert.equal(ex.text.split('\n').at(-6), 'uart-fpga-microbit: a multi-device example (the BBC micro:bit v2 microbit and the Digilent Basys2 fpga on its bench), 5 file(s)');
   await ok('new_project_from_example', { name: 'umb', example: 'uart-fpga-microbit' });
   const c = await ok('check_drawing', { project: 'umb', file: 'bench.circ.json' });
   assert.deepEqual(benchLines(c.text), ['Bench uart_fpga_microbit: 2 devices, 1 cable', 'node microbit: BBC micro:bit v2, program microbit/main.py, in MicroPython', '  UART: UART 9600 baud 8N1, TX P1, RX P2',
@@ -401,7 +401,7 @@ test('#5697 uart-fpga-pico: uart-avr\'s System with a Pico on CircuitPython; mad
   for (const f of fs.readdirSync(path.join(EX, 'fpga'))) assert.equal(fs.readFileSync(path.join(UP, 'fpga', f), 'utf8'), fs.readFileSync(path.join(EX, 'fpga', f), 'utf8'), f);
   process.env.SILINX_RP2040_CACHE ??= path.join((await import('node:os')).tmpdir(), 'silinx-rp2040');
   const ex = await ok('list_examples', {});
-  assert.equal(ex.text.split('\n').at(-7), 'uart-fpga-pico: a multi-device example (the Raspberry Pi Pico pico and the Digilent Basys2 fpga on its bench), 5 file(s)');
+  assert.equal(ex.text.split('\n').at(-8), 'uart-fpga-pico: a multi-device example (the Raspberry Pi Pico pico and the Digilent Basys2 fpga on its bench), 5 file(s)');
   await ok('new_project_from_example', { name: 'upi', example: 'uart-fpga-pico' });
   const c = await ok('check_drawing', { project: 'upi', file: 'bench.circ.json' });
   assert.deepEqual(benchLines(c.text), ['Bench uart_fpga_pico: 2 devices, 1 cable', 'node pico: Raspberry Pi Pico, CircuitPython, program pico/code.py', '  UART0: UART 9600 baud 8N1, TX GP0, RX GP1',
