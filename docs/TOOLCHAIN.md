@@ -174,6 +174,9 @@ keeps a port's clock on its pad's net, so the SDC names each buffer's output it 
 checks to the SPX9, four times over (nextpnr's 538fd34, after that package); the dual-port ones have them back and the SPX9 has none.
 With another version of the package, or a database without exactly that fault, nextpnr runs on the package's own, and
 `test/gowin-chipdb-timing.test.js` fails, so that whoever updates the package sees it: the module goes when the package has 538fd34.
+A dual-port block RAM (DPB, DPX9B) with both ports' output registers on, in words under 16 bits, is given to nextpnr with port B's
+register made of flip-flops of the fabric (`src/gowin-dual-port.js`, #9864; the GW1N-9C and the GW2A-18C): nextpnr makes them itself there,
+port A's too, but gave both ports' the same names and stopped (corrected in its 6458893, after that package; the module goes with it).
 The GateMate is the fourth (#2431, `src/open-flow-gatemate.js`, `src/ccf.js`): `@yowasp/nextpnr-himbaechel-gatemate` the same way
 (4 MB packed), `io.nextpnr.gatemate` with gmpack (`pack(config)`), the routed design Project Peppercorn's text configuration
 (`open/routed.cfg`), the bitstream `<top>.bit`; its constraints Cologne Chip's CCF (`NET` / `Pin_in` / `Pin_out` / `Pin_inout`,

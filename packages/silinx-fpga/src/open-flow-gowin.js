@@ -5,13 +5,15 @@
 // files, onLine) -> files, pack(routedJson, family) -> .fs text } (nextpnr-gowin-io.js: YoWASP's @yowasp/nextpnr-himbaechel-gowin).
 // nextpnr-himbaechel-gowin places no port without a pin: such a port is an error here, named, before nextpnr runs; so is what it does
 // not place or keep (gowin-checks.js, #4352). A differential pair's N port takes the second pin of its P port's IO_LOC ("p" 62,61:
-// Gowin's convention, #4351).
+// Gowin's convention, #4351). A dual-port block RAM with both output registers on is given to nextpnr with port B's made of flip-flops
+// (gowin-dual-port.js, #9864).
 import { scriptSynthesis } from './synth-script.js';
 import { CST } from './cst.js';
 import { portBits, bitConstraints, portClocks, clockPortsOf } from './nextpnr-ports.js';
 import { mountNextpnrTiming, constrainedNets } from './nextpnr-timing.js';
 import { gowinClocks } from './gowin-clocks.js';
 import { gowinChecks } from './gowin-checks.js';
+import { gowinDualPortRegisters } from './gowin-dual-port.js';
 import { otherNetlist } from './nextpnr-netlist.js';
 import { GOWIN_DEVICES, GOWIN_PARTS, GOWIN_STEPS } from './open-flow-steps.js';
 import { bestOfSeeds, netlistCells, seedPlan } from './nextpnr-seeds.js';
@@ -150,7 +152,7 @@ function mountGowin(ctx) {
     const args = seed => ['--device', dev.device, '--vopt', `family=${dev.family}`, ...(dev.vopts || []).flatMap(v => ['--vopt', v]), '--vopt', 'cst=design.cst', '--json', 'netlist.json', '--write', 'routed.json',
       '--report', 'report.json', '--seed', String(seed), ...(mhz ? ['--freq', String(+mhz.toFixed(6))] : []),
       ...(sdc.sdc ? ['--sdc', 'design.sdc'] : [])];
-    const nextpnr = tool(), files = { 'netlist.json': netlistText(), 'design.cst': CST.write(cst), ...(sdc.sdc && { 'design.sdc': sdc.sdc }) };
+    const nextpnr = tool(), files = { 'netlist.json': gowinDualPortRegisters(netlistText(), dev.family), 'design.cst': CST.write(cst), ...(sdc.sdc && { 'design.sdc': sdc.sdc }) };
     // (Optimization Speed: several seeds, the fastest routed one kept, #9536; Maximum: up to 40, #9522; else one)
     const { run: { out, lines, clocks: fmax }, seed, seeds } = await bestOfSeeds({
       first: spec.seed || 1, ...seedPlan(spec, netlistCells(netlistText(), top)), now, tool: 'nextpnr-himbaechel-gowin', top, log,
