@@ -5,6 +5,10 @@ import assert from 'node:assert/strict';
 import { cToHdl } from '../core/c-hdl.js';
 import { cosimulate } from '../core/c-cosim.js';
 import { cAsm } from '../core/c-asm.js';
+import fs from 'node:fs';
+import path from 'node:path';
+import { sourceDir } from '../scripts/fetch-design-corpus.mjs';
+import { optionsOf } from './hls-corpus/lib.mjs';
 
 // (arrays of 64 elements or fewer: registers, the inner loop's 4 multiplications in one state's pipeline)
 const PRODUCT = (T, { cols = '', name = 'top', first = '' } = {}) => `void ${name}(${T} a[16], ${T} b[16], ${T} r[16]) {
@@ -33,7 +37,7 @@ const TB = (T) => `int main() {
 const ON = { file: 'a.c', top: 'top', family: 'spartan3e', clock: 20 };
 const made = (src, o = {}) => cToHdl(src, { ...ON, lang: 'verilog', ...o });
 const said = (g) => g.diagnostics.map((d) => `${d.line} ${d.severity}: ${d.message}`);
-const INSIDE = '4 warning: this loop is not pipelined automatically, the loops in it are: 12 multiplier blocks, 4 at most';
+const INSIDE = '4 warning: this loop is not pipelined automatically, the loops in it are: about 12 multiplier blocks, 4 at most';
 
 test('#9882 a product of ints, 12 blocks on a device of 4: the inner loop pipelined instead, within them, co-simulated', () => {
   const src = PRODUCT('int'), g = made(src, { mults: 4 }), roomy = made(src, { mults: 12 });
@@ -56,7 +60,7 @@ test('#9882 a product of shorts: 4 blocks, not the 16 of its operations\' own wi
 test('#9882 a loop pipelined by its pragma: its II kept, a warning with the count', () => {
   const src = PRODUCT('int', { cols: '#pragma HLS PIPELINE\n' }), g = made(src, { mults: 4 });
   assert.equal(g.hdl, made(src).hdl);
-  assert.deepEqual(said(g), ["1 warning: 'top' takes 12 multiplier blocks in the Silinx toolchain, the device has 4: a pipelined loop's multiplications each have their own (#pragma HLS PIPELINE off in it shares them)"]);
+  assert.deepEqual(said(g), ["1 warning: 'top' takes about 12 multiplier blocks in the Silinx toolchain, by an estimate; the device has 4: a pipelined loop's multiplications each have their own (#pragma HLS PIPELINE off in it shares them)"]);
 });
 
 test('#9882 a loop over a stream of vectors: more registers with its inner loops pipelined, so made as it was, a warning', () => {
@@ -65,12 +69,12 @@ test('#9882 a loop over a stream of vectors: more registers with its inner loops
   assert.deepEqual([g.made, inner.made, inner.logic.regs > g.logic.regs], [16, 2, true]);
   assert.equal(g.hdl, roomy.hdl);
   assert.deepEqual(said(roomy), []);
-  assert.deepEqual(said(g), ["4 warning: 'top' takes 16 multiplier blocks in the Silinx toolchain, the device has 4: a pipelined loop's multiplications each have their own (#pragma HLS PIPELINE off in it shares them)"]);
+  assert.deepEqual(said(g), ["4 warning: 'top' takes about 16 multiplier blocks in the Silinx toolchain, by an estimate; the device has 4: a pipelined loop's multiplications each have their own (#pragma HLS PIPELINE off in it shares them)"]);
 });
 
 test('#9882 a function of no loop, over the device: the warning says the count alone', () => {
   const g = made('long long top(long long a, long long b) { return a * b; }', { mults: 4 });
-  assert.deepEqual(said(g), ["1 warning: 'top' takes 10 multiplier blocks in the Silinx toolchain, the device has 4"]);
+  assert.deepEqual(said(g), ["1 warning: 'top' takes about 10 multiplier blocks in the Silinx toolchain, by an estimate; the device has 4"]);
 });
 
 test('#9882 two sub-modules, each within the device and together over it: their inner loops pipelined', () => {
@@ -78,14 +82,14 @@ test('#9882 two sub-modules, each within the device and together over it: their 
   const src = `${PRODUCT('int', { ...off, name: 'm1' })}${PRODUCT('int', { ...off, name: 'm2' })}void top(int a[16], int b[16], int r[16], int q[16]) {\n  m1(a, b, r);\n  m2(b, a, q);\n}\n`;
   const g = made(src, { mults: 20 });
   assert.equal(g.made, 6);
-  assert.deepEqual(said(g), [5, 15].map((l) => `${l} warning: this loop is not pipelined automatically, the loops in it are: 24 multiplier blocks, 20 at most`));
+  assert.deepEqual(said(g), [5, 15].map((l) => `${l} warning: this loop is not pipelined automatically, the loops in it are: about 24 multiplier blocks, 20 at most`));
   assert.deepEqual([made(src, { mults: 24 }).made, said(made(src, { mults: 24 }))], [24, []]);
 });
 
 test('#9882 two processes of a region, together over the device: the loops in theirs pipelined', () => {
   const src = `${PRODUCT('int', { name: 'm1' })}${PRODUCT('int', { name: 'm2' })}void top(int a[16], int b[16], int c[16], int d[16], int r[16], int q[16]) {\n#pragma HLS DATAFLOW\n  m1(a, b, r);\n  m2(c, d, q);\n}\n`;
   assert.deepEqual([20, 24].map((mults) => made(src, { mults }).made), [6, 24]);
-  assert.equal(said(made(src, { mults: 20 })).filter((x) => x.endsWith('the loops in it are: 24 multiplier blocks, 20 at most')).length, 2);
+  assert.equal(said(made(src, { mults: 20 })).filter((x) => x.endsWith('the loops in it are: about 24 multiplier blocks, 20 at most')).length, 2);
 });
 
 test('#9882 the ASM chart drawn from the machine the HDL is made of', () => {
@@ -109,5 +113,40 @@ test('#9882 the blocks counted are those the open synthesis makes (Spartan-3E)',
     const g = made(src, { mults: 4 }), r = await synthesizeOpen(elaborate(compile([{ path: 'top.v', lang: 'verilog', text: g.hdl }]), g.top), { family: 'spartan3e', run: yosysNode });
     const count = Object.entries(r.cells).filter(([k]) => /^MULT18X18/.test(k)).reduce((a, [, v]) => a + (v.count ?? v), 0);
     assert.deepEqual([g.made, count], [n, n]);
+  }
+});
+
+// ------------------------------------------------------------------ the repository's C and the corpus (when fetched)
+test('#9882 the examples\' and the test designs\' C, for a Basys2-100: none over its blocks', () => {
+  const root = new URL('../', import.meta.url);
+  for (const [f, n] of [['examples/isqrt-fpga/src/isqrt.c', 0], ['examples/isqrt-sim/src/isqrt.c', 0], ['examples/lock-fpga/src/penalty.c', 0], ['examples/lock-fpga/src/typed.cpp', 0],
+    ['test-designs/fir/src/fir.c', 4], ['test-designs/gcd/src/gcd.c', 0], ['test-designs/popcount/src/popcount.c', 0], ['test-designs/sort/src/sort.c', 0], ['test-designs/stream_sum/src/stream_sum.cpp', 0]]) {
+    const g = cToHdl(fs.readFileSync(new URL(f, root), 'utf8'), { file: path.basename(f), family: 'spartan3e', mults: 4, luts: 1920 });
+    assert.deepEqual([g.made, said(g).filter((x) => /blocks/.test(x))], [n, []], f);
+  }
+});
+
+const OWN = ": a pipelined loop's multiplications each have their own (#pragma HLS PIPELINE off in it shares them)";
+const TAKES = (line, fn, n, most, why = OWN) => `${line} warning: '${fn}' takes about ${n} multiplier blocks in the Silinx toolchain, by an estimate; the device has ${most}${why}`;
+const PARTED = (line, fn) => [TAKES(24, fn, 7, 4), `${line} warning: this loop's inner loops are not unrolled over its arrays' memories: about 52 multiplier blocks, 4 at most`];
+const LARGE = (most) => ({ 'modeling-using-array-stencil-2d': [TAKES(22, 'Filter2DKernel', 239, most)], 'task-level-parallelism-control-driven-channels-using-fifos': [TAKES(22, 'diamond', 32, most, '')] });
+const OVER = [
+  ['Basys2-100', { mults: 4, luts: 1920 }, { 'array-array-partition-block-cyclic': PARTED(75, 'matmul_partition'), 'array-array-partition-complete': PARTED(70, 'matmul_partition'),
+    'pipelining-loops-imperfect-loop': [TAKES(20, 'loop_imperfect', 5, 4)], 'pipelining-loops-perfect-loop': [TAKES(20, 'loop_perfect', 5, 4)], ...LARGE(4) }],
+  ['Nexys2-500', { mults: 20, luts: 9312 }, LARGE(20)],
+  ['Nexys2-1200', { mults: 28, luts: 17344 }, LARGE(28)],
+];
+const manifest = JSON.parse(fs.readFileSync(new URL('./hls-corpus/manifest.json', import.meta.url), 'utf8'));
+const fetched = Object.values(manifest.sources).every((x) => fs.existsSync(sourceDir(x))) ? false : 'the HLS corpus is not fetched (npm run test:hls fetches it)';
+test('#9882 the corpus on a Basys2-100 and the Nexys2s: the designs over the blocks, by name, their exact warnings', { skip: fetched }, () => {
+  for (const [board, limits, over] of OVER) {
+    const got = {};
+    for (const d of manifest.designs) {
+      const dir = sourceDir(manifest.sources[d.source]);
+      const { unit, opts } = optionsOf(d, Object.fromEntries([...d.files, ...d.tb, ...d.headers].map((f) => [f, fs.readFileSync(path.join(dir, f), 'utf8')])));
+      const w = said(cToHdl(unit, { ...opts, family: 'spartan3e', ...limits })).filter((x) => /multiplier blocks/.test(x));
+      if (w.length) got[d.name] = w;
+    }
+    assert.deepEqual(got, over, board);
   }
 });

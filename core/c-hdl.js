@@ -68,7 +68,7 @@ function toHdl(source, opts) {
     if (mults !== null && gen.made > mults) {
       const b = fewer(gen, mults, (o) => toHdl(given, { ...opts, ...o })), g = b.how ? toHdl(given, { ...opts, ...b.how }) : gen;
       // (still over: a loop pipelined by its pragma, its II kept; or multiplications by few bits, which Yosys gives a block each)
-      const over = g.made > mults ? [{ file, line: fn.loc.line, col: fn.loc.col, message: `'${checked.top}' takes ${g.made} multiplier blocks in the Silinx toolchain, the device has ${mults}${piped(g) ? ": a pipelined loop's multiplications each have their own (#pragma HLS PIPELINE off in it shares them)" : ''}`, severity: 'warning' }] : [];
+      const over = g.made > mults ? [{ file, line: fn.loc.line, col: fn.loc.col, message: `'${checked.top}' takes about ${g.made} multiplier blocks in the Silinx toolchain, by an estimate; the device has ${mults}${piped(g) ? ": a pipelined loop's multiplications each have their own (#pragma HLS PIPELINE off in it shares them)" : ''}`, severity: 'warning' }] : [];
       if (b.how) return less(g, [...b.said, ...over]);
       gen.diagnostics.push(...over);
       gen.diagnostics.sort((x, y) => x.line - y.line || x.col - y.col);

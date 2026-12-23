@@ -190,7 +190,7 @@ test('#2249 a matrix product with more multipliers than the device has: made as 
   const [small, large, plain] = [text(src, BASYS2), text(src, NEXYS2), text(src, { ...BASYS2, banks: false })];
   assert.ok(small.report.blocks <= 4 && large.report.blocks > 4 && large.report.blocks <= 20, `${small.report.blocks} ${large.report.blocks}`);
   assert.equal(small.hdl, plain.hdl);
-  assert.deepEqual([said(small), said(large)], [[NOT(5, '5 multiplier blocks, 4 at most'), AUTO(5), NOT(6, '5 multiplier blocks, 4 at most'), AUTO(8)],
+  assert.deepEqual([said(small), said(large)], [[NOT(5, 'about 5 multiplier blocks, 4 at most'), AUTO(5), NOT(6, 'about 5 multiplier blocks, 4 at most'), AUTO(8)],
     [AUTO(5).replace('II=2 made (it accesses a memory, an access a state)', "II=4 made (the memory 'a' has one port, accessed 4 times an iteration)")]]);
   assert.ok(large.report.latency.max * 5 < small.report.latency.max);
   for (const lang of ['vhdl', 'verilog']) for (const [o, g] of [[BASYS2, small], [NEXYS2, large]]) {
@@ -209,7 +209,7 @@ test('#2249 two sub-modules, and two processes of a region, each within the devi
     const one = { family: 'spartan3e', clock: 20 }, plain = text(src, { ...one, mults: 8, banks: false });
     const g = text(src, { ...one, mults: 8 }), more = said(g).filter((x) => !said(plain).includes(x));
     assert.equal(g.hdl, plain.hdl, name);
-    assert.deepEqual([more.length, more.every((x) => x.endsWith(NOT('', '10 multiplier blocks, 8 at most')))], [4, true], more.join('\n'));
+    assert.deepEqual([more.length, more.every((x) => x.endsWith(NOT('', 'about 10 multiplier blocks, 8 at most')))], [4, true], more.join('\n'));
     assert.ok(text(src, { ...one, mults: 12 }).report.latency.max * 5 < plain.report.latency.max, name);
   }
   const tb = subs + PRODUCT_TB.replace('CALL', 'top(a, b, c, r, q);').replace('TWO', '1');
@@ -222,7 +222,7 @@ test('#2249 two sub-modules, and two processes of a region, each within the devi
 test('#2249 ALLOCATION limit= of mul: kept to, no inner loop unrolled past it, said', () => {
   const src = PRODUCT('top', { first: '#pragma HLS ALLOCATION instances=mul limit=1 operation\n' }), g = text(src, NEXYS2);
   assert.equal(g.report.blocks, 1);
-  assert.deepEqual(said(g), [NOT(6, '5 multiplier blocks, 1 at most'), AUTO(6), NOT(7, '5 multiplier blocks, 1 at most'), AUTO(9)]);
+  assert.deepEqual(said(g), [NOT(6, 'about 5 multiplier blocks, 1 at most'), AUTO(6), NOT(7, 'about 5 multiplier blocks, 1 at most'), AUTO(9)]);
 });
 
 test('#2249 an inner loop whose operations are large in LUTs (floats, divisions, BIND_OP fabric\'s multiplications): not unrolled, on any device', () => {

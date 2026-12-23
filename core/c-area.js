@@ -46,7 +46,7 @@ export const regBits = (m) => liveRegs(m).reduce((a, r) => a + r.w, 0);
 
 /** The warning of a loop made without its inner loops unrolled, and why. */
 export const notUnrolled = (why) => `this loop's inner loops are not unrolled over its arrays' memories: ${why}`;
-const overBlocks = (n, most) => `${n} multiplier blocks, ${most} at most`;
+const overBlocks = (n, most) => `about ${n} multiplier blocks, ${most} at most`;
 export const overLuts = (n, device) => `about ${n} LUTs, over half the device's ${device}`;
 
 /** The loops so made of a module and those in it (key: banked, their inner loops over memories; nested, pipelined
