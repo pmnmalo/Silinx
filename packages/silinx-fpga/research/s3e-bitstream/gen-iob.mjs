@@ -12,13 +12,16 @@
 // changed pad only (ana-perpad.mjs).
 // With --perstd: the same for the drive and slew of the outputs of each other I/O standard (a
 // standard's drive changes other bits than LVCMOS33's): one base design per standard.
-//   node gen-iob.mjs dev-full.xdlrc outdir [--sparse | --third | --perpad | --perstd]
+// With --mix: every pad at every setting the family's database has, in few designs (30): a different one on each pad and
+// in each design, to check settings known otherwise (predict-pads.mjs, #10099) by comparing whole bitstreams; the pads
+// of the file `without` (a JSON array) left out.
+//   node gen-iob.mjs dev-full.xdlrc outdir [--sparse | --third | --perpad | --perstd | --mix [without.json]]
 import fs from 'node:fs';
 import { loadGraph } from './xdlrc-graph.mjs';
 import { makeRouter } from './router.mjs';
 import { PART } from './db.mjs';
 
-const [xdlrc, out, mode] = process.argv.slice(2);
+const [xdlrc, out, mode, without] = process.argv.slice(2);
 const g = loadGraph(xdlrc);
 const R = makeRouter(g, { radius: 4, maxDepth: 9 });
 fs.mkdirSync(out, { recursive: true });
@@ -67,7 +70,7 @@ const IN = { IDELMUX: '1', IMUX: '1', IOATTRBOX: 'LVCMOS33' };
 const write = (name, r, changes, keep = () => true) => {
   const txt = [`design "iob" ${PART} v3.2 ,\n  cfg "";`];
   const nets = r.nets.filter(n => keep(n.pad));
-  const used = new Set(nets.map(n => n.text.match(/(?:outpin|inpin) "(SLICE_X\d+Y\d+)"/)[1]));
+  const used = new Set(nets.map(n => n.text.match(/(?:outpin|inpin) "(SLICE_X\d+Y\d+)"/)?.[1]));
   for (const [s, u] of r.slices) {
     if (!used.has(s)) continue;
     const cfg = [`F:${s}_f:#LUT:D=(A1*A2*A3*A4)`, `G:${s}_g:#LUT:D=(A1*A2*A3*A4)`];
@@ -108,6 +111,27 @@ if (mode === '--sparse') {
     n++;
   }
   console.log(`${n} sparse designs`);
+  process.exit(0);
+}
+if (mode === '--mix') {
+  const skip = new Set(without ? JSON.parse(fs.readFileSync(without, 'utf8')) : []);
+  const drives = { LVCMOS33: ['2', '4', '6', '8', '12', '16'], LVTTL: ['2', '4', '6', '8', '12', '16'], LVCMOS25: ['2', '4', '6', '8', '12'] };
+  // (each standard's drives alternate SLOW and FAST; the pull of a pad moves on from design to design. An input's pull
+  // clears bits its standard sets: every standard without one first)
+  const OUTS = Object.entries(drives).flatMap(([std, ds]) => ds.map((d, i) => ({ IOATTRBOX: std, DRIVEATTRBOX: d, SLEW: i % 2 ? 'FAST' : 'SLOW' })));
+  const INS = ['LVCMOS33', 'LVCMOS25', 'LVTTL', 'LVCMOS18', 'LVCMOS15', 'LVCMOS12'].map(std => ({ IOATTRBOX: std }));
+  const PULLS = [{}, { PULL: 'PULLUP' }, { PULL: 'PULLDOWN' }, { PULL: 'KEEPER' }];
+  let n = 0;
+  const out = (k, v) => ({ ...OUTS[(k + v) % OUTS.length], ...PULLS[(k * 3 + v) % 4] });
+  const input = (k, v) => ({ ...INS[(k + v) % INS.length], ...(v < INS.length ? {} : PULLS[1 + (k + v) % 3]) });
+  for (const [m, r, count] of [['O', ro, OUTS.length], ['I', ri, 2 * INS.length]]) for (let v = 0; v < count; v++) {
+    const changes = new Map(r.nets.map((x, k) => [x.pad.site, (x.out ? out : input)(k, v)]));
+    write(`${m}_M${String(v).padStart(2, '0')}`, r, changes, p => !skip.has(p.site));
+    n++;
+  }
+  // every pad an input that drives nothing (I:NOLOAD)
+  write('I_NOLOAD', { nets: ri.nets.map(x => ({ ...x, text: '' })), slices: new Map() }, new Map(), p => !skip.has(p.site));
+  console.log(`${n + 1} designs`);
   process.exit(0);
 }
 if (mode === '--perstd') {

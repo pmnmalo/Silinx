@@ -17,6 +17,8 @@
 //             (impl-remote.sh), its bitstream compared with Silinx's
 //     clkh    the splitters of the centre row (CLKH_LL), on a die that has them
 //     ll      the other splitters, round after round until every one is measured (at most 16 of each kind)
+//     mix     the pads' other settings as the other dies' pads have them (predict-pads.mjs), checked by designs that put every
+//             one on every pad (gen-iob.mjs --mix): in the database only when every bitstream is ISE's; in place of iostd
 //     iostd   the other standards, drives, slews and pulls of every pad
 //     absent  the shared types' switches the die's tiles do not have (pip-exceptions.mjs; no ISE run): W/bitdb's
 //             s3e-tiles.json and the other dies' lists change too, when the die has a switch that the others all miss
@@ -29,7 +31,8 @@ import { DB_DIR as PACKAGE_DB } from '../../src/fpga/bitdb-node.js';
 import { splitPart } from '../../src/fpga/bitdb.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-export const STAGES = ['graph', 'map', 'clock', 'bram', 'pads', 'design', 'clkh', 'll', 'iostd', 'absent'];
+export const STAGES = ['graph', 'map', 'clock', 'bram', 'pads', 'design', 'clkh', 'll', 'mix', 'iostd', 'absent'];
+const DEFAULT = STAGES.filter(s => s !== 'iostd');   // (mix does its work in 30 designs)
 // the splitters besides CLKH_LL: the centre column's, one tile per row, and those of one tile each
 const COLUMN = ['CLKV_LL'], SINGLE = ['CLKT_LL', 'CLKB_LL', 'CLKL_IOIS_LL', 'CLKR_IOIS_LL', 'CLKLH_DCM_LL', 'CLKRH_DCM_LL'];
 const SWITCHES = 48;   // the long lines joined by a splitter tile: 24, each in both directions
@@ -41,7 +44,7 @@ const clockRowsIn = names => new Set([...names].map(n => /GCLKH_X\d+Y(\d+)$/.exe
  * (folder): has the HDL design of the folder implemented (top.xdl, top.bit); list: only writes the designs of the stages.
  * Returns { stage: designs run or, with list, to run }.
  */
-export function measureDie({ part, dir, stages = STAGES, run, implement, list = false, log = () => {} }) {
+export function measureDie({ part, dir, stages = DEFAULT, run, implement, list = false, log = () => {} }) {
   const { device } = splitPart(part), W = path.resolve(dir), db = path.join(W, 'bitdb');
   const at = (...f) => path.join(W, ...f);
   const own = f => f.startsWith(`${device}-`);
@@ -160,6 +163,36 @@ export function measureDie({ part, dir, stages = STAGES, run, implement, list = 
         splitters(want);
       }
     },
+    mix() {
+      // (the count alone, before the pads are measured: every pad's designs)
+      if (list && !fs.existsSync(path.join(db, `${device}-${splitPart(part).pkg}-pads.json`))) { tool('gen-iob.mjs', [graph(), at('mix'), '--mix']); ise('mix', 'mix'); return; }
+      log(tool('predict-pads.mjs', [], { out: at('predicted.json') }).stderr.trim());
+      // a pad with any setting the other dies do not give is left whole to stage iostd
+      const { padFeatures, without, split } = read(at('predicted.json'));
+      const rest = [...new Set([...without, ...split.map(s => s.split(' ')[0])])].sort();
+      for (const p of rest) delete padFeatures[p];
+      fs.writeFileSync(at('predicted.json'), JSON.stringify({ padFeatures }));
+      fs.writeFileSync(at('without.json'), JSON.stringify(rest));
+      tool('gen-iob.mjs', [graph(), at('mix'), '--mix', at('without.json')]);
+      // (on a copy of the database until ISE has agreed with every setting)
+      const trial = at('bitdb-predicted');
+      fs.rmSync(trial, { recursive: true, force: true });
+      fs.cpSync(db, trial, { recursive: true });
+      env.SILINX_BITDB = trial;
+      try {
+        merge(at('predicted.json'));
+        const hidden = JSON.parse(tool('predict-pads.mjs', ['--hidden', at('mix'), at('predicted.json')]).stdout);
+        if (hidden.length) throw new Error(`stage mix: ${hidden.length} predicted bits that no design would show wrong (${hidden.slice(0, 3).join(', ')})`);
+        if (!ise('mix', 'mix')) return;
+        const xdl = fs.readdirSync(at('mix')).filter(f => f.endsWith('.xdl')).sort();
+        const { stdout } = tool('check-writer.mjs', ['-v', ...xdl.flatMap(f => [at('mix', f), at('mix', f.replace(/xdl$/, 'bit'))])], { ok: [0, 1] });
+        const same = (stdout.match(/BYTE-IDENTICAL/g) || []).length;
+        log(`${same} of ${xdl.length} designs byte-identical`);
+        if (same !== xdl.length) { fs.writeFileSync(at('mix-differences.txt'), stdout); throw new Error(`stage mix: ${xdl.length - same} designs are not ISE's (mix-differences.txt): nothing taken`); }
+      } finally { env.SILINX_BITDB = db; }
+      merge(at('predicted.json'));
+      if (rest.length) log(`still to measure: ${rest.join(' ')} (stage iostd)`);
+    },
     iostd() {
       for (const m of ['perpad', 'perstd']) {
         tool('gen-iob.mjs', [graph(), at(m), `--${m}`]);
@@ -194,7 +227,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     if (r.status) throw new Error(`${script}: exit ${r.status}`);
   };
   const rw = `${process.env.RWBASE ? `${process.env.RWBASE.replace(/\/$/, '')}/` : ''}silinx-die-${splitPart(part).device}`;
-  measureDie({ part, dir, list, stages: stages.length ? stages : STAGES, log: console.log,
+  measureDie({ part, dir, list, stages: stages.length ? stages : DEFAULT, log: console.log,
     run: folder => remote('fuzz-remote.sh', folder, { RW: rw }),
     implement: folder => remote('impl-remote.sh', folder, { RW: `${rw}-impl`, PART: part.replace(/^(xc3s\d+e)/, '$1-') }) });
 }

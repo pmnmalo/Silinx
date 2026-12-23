@@ -11,6 +11,7 @@ import { spawnSync } from 'node:child_process';
 import { measureDie, STAGES } from '../research/s3e-bitstream/measure-die.mjs';
 import { clockRows } from '../research/s3e-bitstream/clock-rows.mjs';
 import { clockRowBits, frameGrid, tileNamesOf, typeTables } from '../research/s3e-bitstream/gen-layout.mjs';
+import { predictPads, hiddenBits } from '../research/s3e-bitstream/predict-pads.mjs';
 import { dbParts, measuredOn } from '../research/s3e-bitstream/db.mjs';
 import { PARTS } from '../research/s3e-device/build-measured.mjs';
 import { loadDb, DB_DIR } from '../src/fpga/bitdb-node.js';
@@ -60,6 +61,43 @@ test('measure-die: the XC3S100E measured from nothing gives the shipped LUTs, la
   assert.throws(() => measureDie({ part, dir, stages: ['design'], run, implement }), new RegExp(`no clock through the rows at Y ${y}$`));
 }));
 
+test('measure-die mix: the XC3S100E\'s pad settings predicted from the other dies are the shipped ones, taken only when every design agrees (#10099)', () => temp(dir => {
+  const part = 'xc3s100ecp132-4', name = 'xc3s100e-cp132-pads.json', want = read(DB_DIR, name), db = path.join(dir, 'bitdb'), log = [];
+  measureDie({ part, dir, stages: [] });
+  for (const f of ['layout', 'lut', 'bram', 'tiles']) fs.copyFileSync(path.join(DB_DIR, `xc3s100e-${f}.json`), path.join(db, `xc3s100e-${f}.json`));
+  // the pads as the stage pads leaves them: LVCMOS33 and LVCMOS25 alone
+  const first = JSON.stringify({ ...want, padFeatures: Object.fromEntries(Object.entries(want.padFeatures).map(([p, f]) => [p, Object.fromEntries(Object.entries(f).filter(([k]) => /^[IO]:LVCMOS(33|25)$/.test(k)))])) });
+  fs.writeFileSync(path.join(db, name), first);
+  // one setting of one pad with another bit in "ISE's" bitstreams: nothing is taken
+  const good = loadDb(part), [pad, fs0] = Object.entries(want.padFeatures).find(([p, f]) => p !== 'B5' && p !== 'P1' && f['O:DRIVE:4']);
+  const wrong = { ...good, padFeats: { ...good.padFeats, [pad]: { ...fs0, 'O:DRIVE:4': fs0['O:DRIVE:4'].slice(1) } } };
+  const convert = by => d => { for (const f of fs.readdirSync(d).filter(x => x.endsWith('.xdl'))) fs.writeFileSync(path.join(d, f.replace(/xdl$/, 'bit')), bitgen(parseXdl(fs.readFileSync(path.join(d, f), 'utf8')), by, {}).bytes); };
+  assert.throws(() => measureDie({ part, dir, stages: ['mix'], run: convert(wrong) }), /stage mix: 1 designs are not ISE's \(mix-differences\.txt\): nothing taken/);
+  assert.equal(fs.readFileSync(path.join(db, name), 'utf8'), first);
+  for (const f of fs.readdirSync(path.join(dir, 'mix')).filter(x => x.endsWith('.bit'))) fs.unlinkSync(path.join(dir, 'mix', f));
+  assert.deepEqual(measureDie({ part, dir, stages: ['mix'], run: convert(good), log: m => log.push(m) }), { mix: 30 });
+  assert.ok(log.includes('30 of 30 designs byte-identical'), log.join('\n'));
+  assert.ok(log.includes('still to measure: B5 P1 (stage iostd)'), log.join('\n'));
+  const got = read(db, name).padFeatures;
+  for (const [p, f] of Object.entries(want.padFeatures)) for (const k of Object.keys(f).filter(x => /^[IO]:/.test(x) && !['B5', 'P1'].includes(p))) assert.deepEqual([...got[p][k]].sort(), [...f[k]].sort(), `${p} ${k}`);
+  // with a design less, some bit could be wrong unseen
+  const designs = fs.readdirSync(path.join(dir, 'mix')).filter(f => f.endsWith('.xdl')).map(f => parseXdl(fs.readFileSync(path.join(dir, 'mix', f), 'utf8')));
+  const { padFeatures } = read(dir, 'predicted.json');
+  assert.deepEqual(hiddenBits(designs, padFeatures, good), []);
+  assert.ok(hiddenBits(designs.slice(1), padFeatures, good).length > 0);
+}));
+
+test('predict-pads: a setting is taken only when every pad of the same shape and place agrees; the rest is said (#10099)', () => {
+  const base = { frame: 100, bit: 1000 }, pad = (name, key, features) => ({ pad: name, key, base, features });
+  const A = { 'I:LVCMOS33': '1,2' }, donors = {
+    d1: [pad('X', 'T|0', { ...A, 'I:LVTTL': '!3,4 5,6', 'O:DRIVE:2': '1,1', IFF1: '9,9' }), pad('Y', 'T|1', { ...A, 'I:LVTTL': '7,7' })],
+    d2: [pad('X', 'T|0', { ...A, 'I:LVTTL': '!3,4 5,6', 'O:DRIVE:2': '1,2' }), pad('Z', 'T|0', { 'I:LVCMOS33': '1,3', 'I:LVTTL': '8,8' })],
+  };
+  const r = predictPads([pad('P', 'T|0', A), pad('Q', 'T|2', A), pad('R', 'T|1', { ...A, 'I:LVTTL': '0,0' }), pad('S', 'T|0', {})], donors);
+  assert.deepEqual(r, { padFeatures: { P: { 'I:LVTTL': ['!103,1004', '105,1006'] }, R: {} }, without: ['Q', 'S'], split: ['P O:DRIVE:2'] });
+  assert.deepEqual(predictPads([pad('P', 'T|0', A)], donors, { which: /./ }).padFeatures.P.IFF1, ['109,1009']);
+});
+
 test('measure-die: the LUTs, the clock rows, the layout and the block RAMs of the other three dies as shipped, and the splitters of the XC3S1200E\'s centre row (#10099)', () => {
   const rows = { xc3s250e: { 5: 2335, 13: 2334, 21: 2, 29: 3 }, xc3s500e: { 7: 3103, 15: 3102, 31: 2, 39: 3 }, xc3s1200e: { 6: 3999, 22: 3998, 38: 3, 54: 4 } };
   for (const die of Object.keys(rows)) temp(dir => {
@@ -78,10 +116,10 @@ test('measure-die: the LUTs, the clock rows, the layout and the block RAMs of th
 });
 
 test('measure-die --list: the ISE runs of each stage, with no machine and nothing run (#10099)', () => temp(dir => {
-  const r = tool('measure-die.mjs', [dir, '--list', 'map', 'clock', 'bram', 'pads', 'design', 'clkh'], { PART: 'xc3s1200efg320-4', SILINX_FUZZ_HOST: '' });
+  const r = tool('measure-die.mjs', [dir, '--list', 'map', 'clock', 'bram', 'pads', 'design', 'clkh', 'mix'], { PART: 'xc3s1200efg320-4', SILINX_FUZZ_HOST: '' });
   assert.equal(r.status, 0, r.stderr);
   assert.equal(r.stderr, '');
-  assert.deepEqual(r.stdout.trim().split('\n'), ['map: 4', 'clock: 9', 'bram: 17', 'pads: 36', 'design: 1', 'clkh: 9'].map(s => `${s} ISE runs at most`));
+  assert.deepEqual(r.stdout.trim().split('\n'), ['map: 4', 'clock: 9', 'bram: 17', 'pads: 36', 'design: 1', 'clkh: 9', 'mix: 30'].map(s => `${s} ISE runs at most`));
   assert.ok(!fs.readdirSync(dir, { recursive: true }).some(f => String(f).endsWith('.bit')));
   assert.equal(tool('measure-die.mjs', [], { PART: '' }).status, 2);
   // a die with no description yet: said, with the stage that makes it
