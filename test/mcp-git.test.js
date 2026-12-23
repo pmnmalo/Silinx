@@ -10,6 +10,7 @@ import { scratchEnv, ROOT } from './server-helpers.js';
 import { unlabelled, noteN, NOTE as noteOf } from './mcp-label.js';
 import { escRegExp } from '../core/escape.js';
 import { rewrite } from './mcp-rewrite-helper.js';
+import { gitAuthor } from './git-env.js';
 
 let tmp, ws, bare;
 const G = await import('../server/git.js');
@@ -26,8 +27,7 @@ const fails = async (name, args, message) => { const r = await call(name, args);
 before(async () => {
   tmp = fs.realpathSync(await scratchEnv('silinx-mcp-git-'));
   ws = process.env.SILINX_WORKSPACE;
-  fs.writeFileSync(path.join(tmp, 'gitconfig'), '[user]\n\tname = Ana Aluna\n\temail = ana@example.com\n[init]\n\tdefaultBranch = main\n');
-  Object.assign(process.env, { GIT_CONFIG_GLOBAL: path.join(tmp, 'gitconfig'), GIT_CONFIG_NOSYSTEM: '1', HOME: tmp });
+  gitAuthor(tmp, { HOME: tmp });
   G.GIT_TESTING.localRemotes = true;
   bare = path.join(tmp, 'lab1.git');
   fs.mkdirSync(bare);

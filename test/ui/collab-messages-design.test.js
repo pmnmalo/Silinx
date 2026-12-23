@@ -15,6 +15,7 @@ import { repositoryOpen } from './git-open.js';
 import { buildSite } from './site-lib.js';
 import { serveWorker } from '../workers-shim.js';
 import worker, { RelayRoom } from '../../packages/silinx-relay-cloudflare/src/worker.js';
+import { gitAuthor } from '../git-env.js';
 
 const KEY = 'a-relay-key-of-24-characters-or-more';
 let env, tmp, remotes, site, relay;
@@ -38,8 +39,7 @@ function bare(name) {
 before(async () => {
   tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-ui-collab-design-')));
   remotes = path.join(tmp, 'remotes');
-  fs.writeFileSync(path.join(tmp, 'gitconfig'), '[user]\n\tname = Ana Aluna\n\temail = ana@example.com\n[init]\n\tdefaultBranch = main\n');
-  Object.assign(process.env, { GIT_CONFIG_GLOBAL: path.join(tmp, 'gitconfig'), GIT_CONFIG_NOSYSTEM: '1', SILINX_UI_GIT_REMOTES: remotes });
+  gitAuthor(tmp, { SILINX_UI_GIT_REMOTES: remotes });
   env = await setupUi();
   if (env.skip) return;
   relay = await serveWorker({ worker, env: { RELAY_KEY: KEY, ORIGINS: '' }, objects: { ROOMS: ctx => new RelayRoom(ctx, {}) } });

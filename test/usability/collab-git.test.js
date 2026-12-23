@@ -18,6 +18,7 @@ import { drawKit } from './lib/draw-kit.js';
 import { fsmActions } from './lib/fsm-actions.js';
 import { tr } from './lib/hdl-actions.js';
 import { same } from './lib/project-session.js';
+import { gitAuthor } from '../git-env.js';
 
 const FILE = 'test/usability/collab-git.test.js';
 let env, tmp, remotes;
@@ -48,8 +49,7 @@ function theirs(name, file, fn) {
 before(async () => {
   tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-usability-git-')));
   remotes = path.join(tmp, 'remotes');
-  fs.writeFileSync(path.join(tmp, 'gitconfig'), '[user]\n\tname = Ana Aluna\n\temail = ana@example.com\n[init]\n\tdefaultBranch = main\n');
-  Object.assign(process.env, { GIT_CONFIG_GLOBAL: path.join(tmp, 'gitconfig'), GIT_CONFIG_NOSYSTEM: '1', SILINX_UI_GIT_REMOTES: remotes });
+  gitAuthor(tmp, { SILINX_UI_GIT_REMOTES: remotes });
   env = await setupUi();
 });
 after(async () => {

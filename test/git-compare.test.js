@@ -14,6 +14,7 @@ import { githubClient } from '../core/github-api.js';
 import { restGit } from '../core/git-rest.js';
 import { compareCommits, treeChanges } from '../core/git-compare.js';
 import { betweenText, betweenWord } from '../core/git-messages.js';
+import { gitAuthor } from './git-env.js';
 
 const G = await import('../server/git.js');
 const sh = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
@@ -39,8 +40,7 @@ let tmp, dir;
 const backs = {};   // each back end: { commits (their hashes, the oldest first), between(a, b), show(commit, path) }
 before(async () => {
   tmp = fs.realpathSync(await scratchEnv('silinx-git-compare-'));
-  fs.writeFileSync(path.join(tmp, 'gitconfig'), '[user]\n\tname = Ana Aluna\n\temail = ana@example.com\n[init]\n\tdefaultBranch = main\n');
-  Object.assign(process.env, { GIT_CONFIG_GLOBAL: path.join(tmp, 'gitconfig'), GIT_CONFIG_NOSYSTEM: '1', HOME: tmp });
+  gitAuthor(tmp, { HOME: tmp });
   dir = path.join(process.env.SILINX_WORKSPACE, 'two');
   fs.mkdirSync(dir, { recursive: true });
   sh(dir, 'init', '--quiet');

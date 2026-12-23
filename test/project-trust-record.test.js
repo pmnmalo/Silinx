@@ -74,7 +74,7 @@ test('#4735 a project cloned by command-line git: untrusted, whatever its silinx
   const src = path.join(tmp, 'src-repo');
   fs.mkdirSync(src);
   fs.writeFileSync(path.join(src, 'silinx.json'), pjText('Repo'));
-  const git = (cwd, ...a) => execFileSync('git', ['-c', 'user.name=A', '-c', 'user.email=a@example.com', '-c', 'core.hooksPath=', ...a], { cwd, stdio: 'ignore' });
+  const git = (cwd, ...a) => execFileSync('git', ['-c', 'user.name=A', '-c', 'user.email=a@example.com', '-c', 'core.hooksPath=', '-c', 'maintenance.auto=false', ...a], { cwd, stdio: 'ignore' });
   git(src, 'init', '--quiet');
   git(src, 'add', 'silinx.json');
   git(src, 'commit', '--quiet', '-m', 'p');

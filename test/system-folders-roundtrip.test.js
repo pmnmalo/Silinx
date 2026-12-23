@@ -12,6 +12,7 @@ import { execFileSync } from 'node:child_process';
 import { scratchEnv, ROOT } from './server-helpers.js';
 import { closable } from './server-close.js';
 import { unlabelled } from './mcp-label.js';
+import { gitAuthor } from './git-env.js';
 
 let tmp, srv, base, closeSrv;
 const G = await import('../server/git.js');
@@ -20,8 +21,7 @@ before(async () => {
   tmp = fs.realpathSync(await scratchEnv('silinx-system-roundtrip-'));
   process.env.SILINX_MCP_FOLDER = path.join(tmp, 'exchange');
   fs.mkdirSync(process.env.SILINX_MCP_FOLDER, { recursive: true });
-  fs.writeFileSync(path.join(tmp, 'gitconfig'), '[user]\n\tname = Ana Aluna\n\temail = ana@example.com\n[init]\n\tdefaultBranch = main\n');
-  Object.assign(process.env, { GIT_CONFIG_GLOBAL: path.join(tmp, 'gitconfig'), GIT_CONFIG_NOSYSTEM: '1', HOME: tmp });
+  gitAuthor(tmp, { HOME: tmp });
   G.GIT_TESTING.localRemotes = true;
   const { createApp, tokenFile } = await import('../server/server.js');
   const app = await createApp({ host: '127.0.0.1', token: 'tok-sys' });

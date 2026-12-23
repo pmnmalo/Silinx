@@ -13,6 +13,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { setupUi, uiTest, readWs, ROOT } from './harness.js';
+import { gitAuthor } from '../git-env.js';
 
 let env, tmp, remotes;
 const sh = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
@@ -44,11 +45,10 @@ function theirs(name, file, text) {
 before(async () => {
   tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-ui-git-exists-')));
   remotes = path.join(tmp, 'remotes');
-  fs.writeFileSync(path.join(tmp, 'gitconfig'), '[user]\n\tname = Ana Aluna\n\temail = ana@example.com\n[init]\n\tdefaultBranch = main\n');
   // GitHub's command line, the stand-in's (#4666): the user has no repository, so Open from GitHub Repository…'s list
   // says nothing in the console, whatever gh the machine has
   fs.writeFileSync(path.join(tmp, 'repos.json'), '[]');
-  Object.assign(process.env, { GIT_CONFIG_GLOBAL: path.join(tmp, 'gitconfig'), GIT_CONFIG_NOSYSTEM: '1', SILINX_UI_GIT_REMOTES: remotes,
+  gitAuthor(tmp, { SILINX_UI_GIT_REMOTES: remotes,
     SILINX_UI_GH: path.join(ROOT, 'test', 'fake-gh.mjs'), FAKE_GH_REPOS: path.join(tmp, 'repos.json') });
   env = await setupUi();
 });
