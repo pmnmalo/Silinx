@@ -9,7 +9,7 @@
 // It starts with a starter program, a template that is the user's from then on (#7735, #7189 §5 as amended), that blinks the board's LED (the micro:bit's beats a heart on its display; the PIC24's a C program, built by Silinx's XC16, #7896;
 // an STM32 board's a main.c, its .hex built by its Build, #6647; an MSP430 LaunchPad's too, #6648).
 // Isomorphic module (browser + Node).
-import { MCU_BOARDS, mcuBoard, mcuType, newSystem, writeSystem, BENCH_PATH } from './bench-doc.js';
+import { MCU_BOARDS, boardKind, mcuBoard, mcuType, newSystem, writeSystem, BENCH_PATH } from './bench-doc.js';
 import { DEVICE_CLASSES } from './device-classes.js';
 import { addNode } from './bench-edit.js';
 import { withBenchDevices } from './bench-shape.js';
@@ -206,6 +206,38 @@ int main(void) {
 `;
 }
 
+/** An ESP32-C3's C starter (#9232): an LED on GPIO2 (its own is an addressable RGB one) blinked every half second by
+ *  Silinx's library (silinx.h), "Hello" on UART0 (GPIO21, its USB serial port). */
+function esp32c3CStarter(board) {
+  const b = mcuBoard(board);
+  return `/* main.c: the starter program of an ${b.name} project in C (its ${b.mcu}).
+ * An LED on GPIO2 (the board's own is an addressable RGB LED) blinks every half second, and it says hello on UART0
+ * (GPIO21, 115200 baud: the board's USB serial port). Silinx's library, silinx.h, has the Raspberry Pi Pico's names.
+ * Build it (Implement's Build). */
+#include <stdio.h>
+#include "silinx.h"
+
+#define LED 2
+
+int main(void) {
+  stdio_init_all();
+  printf("Hello from the ${b.name}\\n");
+  gpio_init(LED);
+  gpio_set_dir(LED, GPIO_OUT);
+  for (;;) {
+    gpio_put(LED, 1);
+    sleep_ms(500);
+    gpio_put(LED, 0);
+    sleep_ms(500);
+  }
+}
+`;
+}
+
+// (the C starters of the boards that run MicroPython too, by their kind)
+const C_BY_CHOICE = { rp2040: picoCStarter, esp32c3: esp32c3CStarter };
+const cByChoice = b => C_BY_CHOICE[boardKind(b)];
+
 export function stm32Starter(board) {
   const b = mcuBoard(board), f1 = b.chip === 'stm32f103c8';
   const port = b.led.slice(1, 2), bit = Number(b.led.slice(2)), hz = f1 ? 8 : 16;
@@ -240,11 +272,11 @@ int main(void) {
 }
 
 /** A processor board's starter files ([{ path, text }]) and its firmware (its node's, or null), in its node's folder `id`;
- *  `runtime` a Pico's Python firmware, `lang` its node's language (a Pico's C, #9231). */
+ *  `runtime` a Pico's Python firmware, `lang` its node's language (a Pico's C, #9231, an ESP32-C3's, #9232). */
 export function starterFiles(board, id, runtime = null, lang = null) {
   const b = mcuBoard(board);
-  // (a Pico's C, #9231: its firmware the .hex its Build makes)
-  if (lang === 'c' && b.build === 'rp2040') return { firmware: builtFirmwarePath(id, id), files: [{ path: `${id}/main.c`, text: picoCStarter(board) }] };
+  // (a Pico's C, #9231, an ESP32-C3's, #9232: its firmware the .hex its Build makes)
+  if (lang === 'c' && cByChoice(b)) return { firmware: builtFirmwarePath(id, id), files: [{ path: `${id}/main.c`, text: cByChoice(b)(board) }] };
   // (an AVR's assembly, its .hex built when it runs or by its Build into the project's build/, #7787: none shipped)
   if (b.arch === 'avr') return { firmware: builtFirmwarePath(id, 'blink'), files: [{ path: `${id}/blink.asm`, text: AVR_ASM }] };
   if ((runtime ?? b.runtimes?.[0]) === 'circuitpython' && b.runtimes?.includes('circuitpython')) return { firmware: `${id}/code.py`, files: [{ path: `${id}/code.py`, text: CIRCUITPYTHON(b.name) }] };
@@ -293,9 +325,9 @@ export function processorProject(pj, board, { runtime = null, languages = null }
 }
 
 // (the starter's program, its .hex built from it: Implement's Build, or a run's first, #7787)
-// (a Pico's by its firmware, #9231: its C's a .hex, its MicroPython's a .py)
+// (a Pico's and an ESP32-C3's by its firmware, #9231, #9232: its C's a .hex, its MicroPython's a .py)
 const programOf = (board, firmware) => {
-  const lang = mcuBoard(board).build === 'rp2040' && /\.hex$/i.test(firmware ?? '') ? 'c' : null;
+  const lang = cByChoice(mcuBoard(board)) && /\.hex$/i.test(firmware ?? '') ? 'c' : null;
   const start = starterFiles(board, processorNodeId(board), null, lang);
   return /\.hex$/.test(start.firmware ?? '') ? start.files[0]?.path ?? null : null;
 };
