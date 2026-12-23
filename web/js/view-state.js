@@ -9,6 +9,7 @@ import { restoreSplit, splitKeys } from './split-view.js';
 import { S, activateDoc, closeDoc, flushDoc, moduleInfo, openFile, openImpact, openPinPlanner, openSummary, setView, showLeftPage } from './app.js';
 import { panes } from './state-panes.js';
 import { filesState } from './state-files.js';
+import { logError } from './console.js';
 import { docsState, savesFollowed } from './state-docs.js';
 import { designState } from './state-design.js';
 
@@ -63,14 +64,18 @@ export async function closeAllDocs() {
   keepView = true;
   // (one that an Undo reopens while the others close: closed too, #9391)
   try {
-    await savesFollowed();
+    if (await savesFollowed() === 'late') return stillSaving();
     while (docsState.docs.length) {
       const d = docsState.docs[0], saved = await savedWhole(d);
+      if (saved === 'late') return stillSaving();
       if (docsState.docs.includes(d) && !await closeDoc(d, { saved })) return false;
     }
   } finally { keepView = false; }
   return true;
 }
+// (what follows a save not done in its time, web/js/state-docs.js: the project not left, its changes neither lost nor
+// written in another)
+function stillSaving() { logError(`Project "${S.project.name}" is still being saved: it stays open. Try again in a moment.`); return false; }
 // a document of the project being left saved, and what follows its save ended (a device placed on the bench: the command
 // that writes it, #7536, which may close the document and open it again; its sources back): the next project's opening
 // would have it lost, or written there (#9934). Whether it was saved: a command that failed, said, leaves it to save, asked
@@ -78,7 +83,9 @@ export async function closeAllDocs() {
 async function savedWhole(d) {
   for (;;) {
     const edits = d._edits, saved = await flushDoc(d);
-    if (!await savesFollowed()) return saved;
+    const followed = await savesFollowed();
+    if (followed === 'late') return followed;
+    if (!followed) return saved;
     if (d.closed || !d.dirty) return true;
     if (d._edits === edits) return false;   // (edited meanwhile: saved again)
   }

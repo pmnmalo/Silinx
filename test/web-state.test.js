@@ -280,3 +280,12 @@ test('#9934 what follows the saves: run after the save, in turn, waited for with
   assert.deepEqual(did, ['the save ends', 'a', 'failed: the disk is full', 'its own']);
   assert.equal(await savesFollowed(), false);
 });
+
+test('#9934 what follows a save and waits for its own end (it would leave the project) ends: the wait has a limit, said by its answer', async () => {
+  const { afterSave, savesFollowed } = await import('../web/js/state-docs.js');
+  const did = [];
+  afterSave(async () => { did.push(await savesFollowed({ limit: 20 })); }, (e) => did.push(e.message));
+  assert.equal(await savesFollowed(), true, 'one from outside waits for it');
+  assert.deepEqual(did, ['late']);
+  assert.equal(await savesFollowed(), false);
+});

@@ -886,3 +886,8 @@ test('#6274 no plain log() writes an interface\'s line: uiLog or appLog, drawn i
   assert.deepEqual(plainLogLines("log('Stopping…'); log(`${p} saved.`); log(`ERROR: ${e.message}`); log(line); log(`ERROR:Xst - x`); R.log(`a b c`); uiLog('Done now.')"),
     ['Stopping…', '${p} saved.']);
 });
+
+test('#9934 a project still being saved as another is opened: said in Portuguese', async () => {
+  await lateDictionaries;
+  assert.equal(t('Project "A" is still being saved: it stays open. Try again in a moment.'), 'O projeto "A" ainda está a ser gravado: fica aberto. Tente de novo daqui a pouco.');
+});

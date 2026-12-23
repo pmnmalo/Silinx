@@ -262,3 +262,77 @@ uiTest('#9934 a board placed whose command fails as another project opens: said,
   assert.ok(said.length >= 1);
   for (const l of said) assert.equal(l, 'ERROR: bench.circ.json: the disk is full');
 });
+
+// the project's settings' saves: each one's answer held once the server has it, until let go
+const holdSaves = (page) => page.eval(async () => {
+  const { api } = await import('/js/api.js'), was = api.saveProject;
+  const w = window.__saves = { waiting: 0 };
+  const gone = new Promise((r) => { w.go = r; });
+  api.saveProject = async (...a) => { const r = await was(...a); w.waiting++; await gone; return r; };
+});
+// another project opened while they are held: let go once it is the open one (the code before), or once the page has read
+// it five times over itself, the opening waiting (each a round trip to the server: no delay)
+const openOver = (page, name) => page.eval(async (n) => {
+  const { api } = await import('/js/api.js');
+  window.__open = window.SilinxApp.openProject(n);
+  for (let i = 0; i < 5 && window.Silinx.project.name !== n; i++) await api.project(n);
+  const waited = window.Silinx.project.name !== n;
+  window.__saves.go();
+  await window.__open;
+  return waited;
+}, name);
+const settings = async (name) => JSON.parse(await readWs(env, name, 'silinx.json'));
+
+uiTest('#9934 the project\'s settings changed twice, the second save waiting for the first, another project opened: both in their own project', () => env, async (page) => {
+  await SERVER.make(page, 'SetA', 'SetB');
+  await page.openProject('SetA');
+  const other = await settings('SetB');
+  await holdSaves(page);
+  await page.eval(async () => {
+    const { saveProjectJson } = await import('/js/design.js'), pj = () => window.Silinx.project;
+    pj().impl = { ...pj().impl, optMode: 'Area' };
+    saveProjectJson();
+  });
+  await page.waitFor(() => window.__saves.waiting === 1, [], { what: 'the first save held' });
+  await page.eval(async () => {
+    const { saveProjectJson } = await import('/js/design.js'), pj = window.Silinx.project;
+    pj.impl = { ...pj.impl, optLevel: 2 };
+    saveProjectJson();
+  });
+  const waited = await openOver(page, 'SetB');
+  assert.equal(await page.eval(() => window.Silinx.project.name), 'SetB');
+  const { impl } = await settings('SetA');
+  assert.deepEqual([impl.optMode, impl.optLevel], ['Area', 2]);
+  assert.deepEqual(await settings('SetB'), other);
+  assert.equal(waited, true, 'the opening waits');
+  assert.deepEqual(await errors(page), []);
+});
+
+uiTest('#9934 a device placed again, its sources coming back as another project opens: they and its top in their own project', () => env, async (page) => {
+  await makeProject(env, { name: 'BackA', template: 'blinky-fpga' });
+  await makeProject(env, { name: 'BackB', template: 'blinky-fpga' });
+  await page.openProject('BackA');
+  const all = (await settings('BackA')).files.length, other = [await settings('BackB'), await readWs(env, 'BackB', 'bench.circ.json')];
+  const top = async () => JSON.parse(await readWs(env, 'BackA', 'bench.circ.json')).parts.find((p) => p.type === 'fpga-basys2')?.module;
+  assert.equal(await top(), 'top');
+  await openBench(page);
+  await page.eval(async () => { const m = await import('/js/device-remove-ui.js'); window.__gone = m.deleteDevices(window.Silinx.active.circuitEditor, ['F1']); });
+  await page.waitDialog('Delete Device');
+  await page.dialogButton('Delete');
+  await page.eval(() => window.__gone);
+  assert.deepEqual([(await settings('BackA')).files.length, await top()], [0, undefined]);
+  await page.waitFor(() => { const d = window.SilinxApp.findDoc('circ:bench.circ.json'); return !d?.dirty && d?.circuitEditor && !d.circuitEditor.getModel().parts.some((p) => p.id === 'F1'); }, [], { what: 'the bench shown as written' });
+  await holdSaves(page);
+  await page.eval(async () => {
+    const d = window.SilinxApp.findDoc('circ:bench.circ.json'), m = d.circuitEditor.getModel();
+    d.circuitEditor.applyModel({ ...m, parts: [...m.parts, { id: 'F1', type: 'fpga-basys2', x: 40, y: 0, label: 'fpga' }] }, { mine: true });
+    await (await import('/js/app.js')).flushDoc(d);
+  });
+  await page.waitFor(() => window.__saves.waiting === 1, [], { what: 'its sources coming back, held' });
+  const waited = await openOver(page, 'BackB');
+  assert.equal(await page.eval(() => window.Silinx.project.name), 'BackB');
+  assert.deepEqual([(await settings('BackA')).files.length, await top()], [all, 'top']);
+  assert.deepEqual([await settings('BackB'), await readWs(env, 'BackB', 'bench.circ.json')], other);
+  assert.equal(waited, true, 'the opening waits');
+  assert.deepEqual(await errors(page), []);
+});
