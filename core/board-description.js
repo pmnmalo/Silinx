@@ -6,6 +6,7 @@
 import { resolveBoard } from './devices.js';
 import { boardKind, mcuBoard } from './boards-mcu.js';
 import { classOf } from './device-classes.js';
+import { BOARD_PARTS } from './circuit-boards.js';
 import { deviceFamily } from '../packages/silinx-fpga/src/parts.js';
 
 // the standards whose names do not say their voltage as a number (#9910): the Spartan-3E's LVTTL, the iCE40's SB_LVCMOS (its
@@ -21,6 +22,20 @@ function ioVolts(std) {
 // a clock's frequency by its period as a resource says it ('20 ns'), or null
 const hzOf = (period) => { const m = /^([\d.]+)\s*ns$/.exec(period ?? ''); return m ? Math.round(1e9 / Number(m[1])) : null; };
 
+// the connectors of the board `id`, from its drawing (core/circuit-boards.js: each pin's `conn` and `no`)
+function connectorsOf(id) {
+  const by = new Map();
+  for (const p of BOARD_PARTS.find((d) => d.board === id)?.pins ?? []) {
+    if (!p.conn) continue;
+    if (!by.has(p.conn)) by.set(p.conn, []);
+    by.get(p.conn).push({ no: p.no ?? null, name: p.name, pin: p.dir === 'board' ? String(p.loc ?? p.as ?? p.name).toUpperCase() : null, supply: p.supply ? p.volts ?? 0 : null });
+  }
+  return [...by].map(([name, pins]) => ({ name, pmod: isPmod(pins), pins }));
+}
+// a Pmod's wiring, one row of 6 or two: 1–4 and 7–10 the board's pins, 5 and 11 GND, 6 and 12 at 3.3 V
+const isPmod = (pins) => [6, 12].includes(pins.length) && pins.every((p) => (p.no === null ? false
+  : [5, 11].includes(p.no) ? p.supply === 0 : [6, 12].includes(p.no) ? p.supply === 3.3 : p.pin !== null));
+
 // an FPGA board's (a pin of two resources: named by the first, its standard the last's)
 function fpgaBoard({ board, device, resources }) {
   const pins = new Map();
@@ -32,18 +47,20 @@ function fpgaBoard({ board, device, resources }) {
     }
   }
   const kind = deviceFamily(device);
-  return { id: board.id, name: board.name, class: classOf(kind), kind, pins,
+  return { id: board.id, name: board.name, class: classOf(kind), kind, pins, connectors: connectorsOf(board.id),
     clocks: resources.filter((r) => r.group === 'Clock').map((r) => ({ name: r.name, pin: String(r.pins[0]).toUpperCase(), hz: hzOf(r.extra?.period) })) };
 }
 
 // a processor board's (its clock its chip's own: no pin of the board)
 const mcu = (b) => ({ id: b.id, name: b.name, class: 'mcu', kind: boardKind(b), pins: new Map(b.pins.map((id) => [id, { id, label: null, std: null, volts: b.vio ?? null }])),
-  clocks: [{ name: b.mcu, pin: null, hz: b.clockHz }] });
+  connectors: connectorsOf(b.id), clocks: [{ name: b.mcu, pin: null, hz: b.clockHz }] });
 
 /**
  * The board `id`'s description (`variant`: an FPGA board's), or null for no such board: { id, name, class (core/
  * device-classes.js), kind (its FPGA's family, its microcontroller's kind), clocks: [{ name, pin (null: no pin of the board),
- * hz (null: not said) }], pins: a Map by the pin's name (an FPGA's package pin in capitals, a processor board's own), each
+ * hz (null: not said) }], connectors: the named ones of its drawing [{ name, pmod (wired as a Pmod), pins: [{ no (its number
+ * there; null: not said), name, pin (the board's pin; null: a supply, or not connected), supply (its volts, 0 GND; null: no
+ * supply) }] }], pins: a Map by the pin's name (an FPGA's package pin in capitals, a processor board's own), each
  * { id, label (what the board has there; null: not said), std (its I/O standard, or null), volts (its level; null: not
  * known) } }.
  */

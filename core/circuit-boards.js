@@ -20,6 +20,19 @@ const power = (pins) => {
   return [...new Set(pins.filter((p) => p.supply).map((p) => p.name))].map(of).flatMap((ns) => ns.slice(1).map((n) => [ns[0], n]));
 };
 
+// each pin's connector (#5496: `conn`, its name on the board; `no`, its number there), as the board's documents number them: the
+// connectors' runs of pins in their order ([name, how many]); a board whose headers no source names (an Uno's, a Pico's): none,
+// and a connector whose numbering none gives (the ESP32 DevKitC's, the OrangeCrab's J1, a LaunchPad's J3): its name alone
+const onHeaders = (pins, runs) => {
+  const at = runs.flatMap(([conn, count]) => Array.from({ length: count }, (_, i) => ({ conn, no: i + 1 })));
+  return pins.map((p, i) => ({ ...p, ...at[i] }));
+};
+// (a list's name JA1, JP1_5, P1A7 says both; the Urbana's JAB_0..2 its connector alone)
+function connOf(name) {
+  const m = /^(.+)_(\d+)$/.exec(name) ?? /^(J[A-D]|P1[AB])(\d+)$/.exec(name);
+  return !m ? {} : m[1] === 'JAB' ? { conn: 'JAB' } : { conn: m[1], no: Number(m[2]) };
+}
+
 /** The boards' drawings (#5366): { w, h } in pixels, its pitch in pixels, pin1 the part's pin at dx 0, dy 0 on it; `lcd`: its
  *  character LCD written on it in Try it (#8372, #8496). */
 export const BOARD_ART = {
@@ -220,7 +233,7 @@ function esp32() {
   const b = mcuBoard('esp32-devkitc'), V = { volts: b.vio };
   const pins = [...ESP32_J2.map((s, i) => [s, i, 0]), ...ESP32_J3.map((s, i) => [s, i, -10])].map(([s, dx, dy], i) => pin(i + 1, s, ...mcuPin(b, s), dx, dy, mcuMore(b, s, V)));
   return { type: 'esp32-devkitc', title: 'ESP32 DevKitC', kind: 'board', board: b.id, vio: b.vio, prefix: 'E', size: artSize('esp32-devkitc'),
-    pins, bridges: power(pins) };
+    pins: pins.map((p, i) => ({ ...p, conn: i < ESP32_J2.length ? 'J2' : 'J3' })), bridges: power(pins) };
 }
 // Espressif's ESP32-C3-DevKitM-1 and ESP32-S3-DevKitC-1 (#6645), seen from above as the DevKitC, their module's antenna on
 // the left and their USB sockets on the right: J1 along the bottom edge, J3 along the top edge (each its pin 1 at the
@@ -234,7 +247,7 @@ export const ESP32_DEVKIT_HEADERS = { 'esp32-c3-devkitm': { j1: ESP32C3_J1, j3: 
 function esp32Devkit(id) {
   const b = mcuBoard(id), V = { volts: b.vio }, { j1, j3, apart } = ESP32_DEVKIT_HEADERS[id];
   const pins = [...j1.map((s, i) => [s, i, 0]), ...j3.map((s, i) => [s, i, -apart])].map(([s, dx, dy], i) => pin(i + 1, s, ...mcuPin(b, s), dx, dy, mcuMore(b, s, V)));
-  return { type: id, title: b.name, kind: 'board', board: b.id, vio: b.vio, prefix: 'E', size: artSize(id), pins, bridges: power(pins) };
+  return { type: id, title: b.name, kind: 'board', board: b.id, vio: b.vio, prefix: 'E', size: artSize(id), pins: onHeaders(pins, [['J1', j1.length], ['J3', j3.length]]), bridges: power(pins) };
 }
 // a Raspberry Pi Pico (or Pico W, #5898; or Pico 2, #6644: the same pinout), seen from above, its micro-USB socket on the left: its pins 1–20 (GP0, GP1, GND,
 // GP2…GP15) along its bottom edge, 21–40 (GP16…GP22, RUN, GP26…GP28, ADC_VREF, 3V3, 3V3_EN, GND, VSYS, VBUS) back along its
@@ -276,7 +289,7 @@ function nucleo() {
   // (PA2 and PA3, its ST-LINK's serial port, reach CN10 only by solder bridges open as shipped: UM1724 7.10, `unbridged`)
   const cn10 = (s) => (s === 'PA2' || s === 'PA3' ? { unbridged: 'CN10' } : {});
   const pins = [...CN7.map((s, i) => stm32Pin(b, i + 1, s, i % 2, i >> 1)), ...CN10.map((s, i) => ({ ...stm32Pin(b, 39 + i, s, 24 + (i % 2), i >> 1), ...cn10(s) }))];
-  return { type: 'nucleo-f401re', title: b.name, kind: 'board', board: b.id, vio: b.vio, prefix: 'NU', size: artSize('nucleo-f401re'), pins, bridges: power(pins) };
+  return { type: 'nucleo-f401re', title: b.name, kind: 'board', board: b.id, vio: b.vio, prefix: 'NU', size: artSize('nucleo-f401re'), pins: onHeaders(pins, [['CN7', CN7.length], ['CN10', CN10.length]]), bridges: power(pins) };
 }
 // the MSP430 LaunchPads (#6648), seen from above, their eZ-FET at the top: their BoosterPack headers J1 (by the left edge,
 // pins 1-10 top to bottom) and J2 (1.8 inch to its right, pin 20 at the top down to 11), and J3 beside J1's top (5V,
@@ -287,7 +300,8 @@ function launchpad(id, h) {
   const b = mcuBoard(id);
   const one = (n, name, dx, dy) => (name === '3V3' || name === '5V' ? pin(n, name, 'vcc', dx, dy, { supply: true, volts: name === '5V' ? 5 : 3.3 })
     : name === 'GND' ? pin(n, name, 'gnd', dx, dy, { supply: true }) : b.pins.includes(name) ? pin(n, name, 'board', dx, dy, { volts: b.vio }) : pin(n, name, 'nc', dx, dy));
-  const pins = [...h.j1.map((s, i) => one(i + 1, s, 0, i)), ...h.j2.map((s, i) => one(20 - i, s, 18, i)), one(21, '5V', 1, 0), one(22, 'GND', 1, 1)];
+  const pins = [...h.j1.map((s, i) => ({ ...one(i + 1, s, 0, i), conn: 'J1', no: i + 1 })), ...h.j2.map((s, i) => ({ ...one(20 - i, s, 18, i), conn: 'J2', no: 20 - i })),
+    ...[one(21, '5V', 1, 0), one(22, 'GND', 1, 1)].map((p) => ({ ...p, conn: 'J3' }))];
   return { type: id, title: b.name, kind: 'board', board: b.id, vio: b.vio, prefix: id === 'msp-exp430g2et' ? 'LP' : 'LF', size: artSize(id), pins, bridges: power(pins) };
 }
 // a BBC micro:bit v2 (#6646), seen from the front: its edge connector's pins in their order, left to right, as an edge
@@ -327,7 +341,7 @@ function explorer() {
   const same = [...by.values()].filter((ns) => ns.length > 1);
   // (no shield: its buttons and display are its own, core/processor-shield.js)
   return { type: 'explorer-1632', title: 'Explorer 16/32', kind: 'board', board: b.id, vio: b.vio, prefix: 'X', size: artSize('explorer-1632'),
-    shield: false, pins, bridges: [...power(pins), ...same] };
+    shield: false, pins: onHeaders(pins, [['J46', 50], ['J48', 50]]), bridges: [...power(pins), ...same] };
 }
 // a microcontroller's pin: its direction (a board's pin; a supply's terminal; one not simulated) and what it is
 function mcuPin(b, name) {
@@ -428,14 +442,14 @@ function fpgaBoard(f) {
     // (a connector its description lacks: drawn, no pins)
     if (!res && !f.own?.[id]) continue;
     const locs = f.own?.[id] ?? res?.pins ?? [];
-    const J = f.names?.[id] ?? id.toUpperCase(), at = f.at?.[id];
+    const J = f.names?.[id] ?? id.toUpperCase(), at = f.at?.[id], conn = J.replace(/_$/, '');
     // (pin i of a row: along the top edge's row, or where the board's own place puts it)
     const xy = (row, i) => (!at ? [k * PMOD_W + i, row] : pmodPlace(at, row, i));
     const was = (row, i) => (at?.inner || at?.up ? { was: wasPlace(at, row, i) } : {});
     for (let row = 0; row < f.rows; row++) {
       const first = row * 6 + 1;
-      for (let i = 0; i < 4; i++) pins.push(pin(pins.length + 1, `${J}${first + i}`, 'board', ...xy(row, i), { loc: locs[row * 4 + i], volts: 3.3, ...was(row, i) }));
-      pins.push(pin(pins.length + 1, 'GND', 'gnd', ...xy(row, 4), { supply: true, ...was(row, 4) }), pin(pins.length + 2, '3V3', 'vcc', ...xy(row, 5), { supply: true, volts: 3.3, ...was(row, 5) }));
+      for (let i = 0; i < 4; i++) pins.push(pin(pins.length + 1, `${J}${first + i}`, 'board', ...xy(row, i), { loc: locs[row * 4 + i], volts: 3.3, conn, no: first + i, ...was(row, i) }));
+      pins.push(pin(pins.length + 1, 'GND', 'gnd', ...xy(row, 4), { supply: true, conn, no: first + 4, ...was(row, 4) }), pin(pins.length + 2, '3V3', 'vcc', ...xy(row, 5), { supply: true, volts: 3.3, conn, no: first + 5, ...was(row, 5) }));
     }
   }
   return { type: `fpga-${f.id}`, title: f.title, kind: 'board', board: f.id, vio: 3.3, prefix: 'F', size: artSize(f.id),
@@ -473,8 +487,8 @@ function papilio() {
   for (const [id, w] of Object.entries(PAPILIO_WINGS)) {
     const locs = b.resources.find((r) => r.name === id).pins;
     WING_ROWS.forEach((r, dy) => pins.push(typeof r === 'number'
-      ? pin(pins.length + 1, `${w.name}${r}`, 'board', w.dx, dy, { loc: locs[r], volts: 3.3 })
-      : pin(pins.length + 1, r, r === 'GND' ? 'gnd' : 'vcc', w.dx, dy, { supply: true, ...(WING_VOLTS[r] ? { volts: WING_VOLTS[r] } : {}) })));
+      ? pin(pins.length + 1, `${w.name}${r}`, 'board', w.dx, dy, { loc: locs[r], volts: 3.3, conn: w.name })
+      : pin(pins.length + 1, r, r === 'GND' ? 'gnd' : 'vcc', w.dx, dy, { supply: true, ...(WING_VOLTS[r] ? { volts: WING_VOLTS[r] } : {}), conn: w.name })));
   }
   return { type: 'fpga-papilio-one', title: 'Gadget Factory Papilio One', kind: 'board', board: 'papilio-one', vio: 3.3, prefix: 'F', size: artSize('papilio-one'),
     pins, bridges: power(pins) };
@@ -528,13 +542,13 @@ const SUPPLY = { GND: ['gnd'], '3V3': ['vcc', 3.3], '3.3V': ['vcc', 3.3], '5V': 
 // (a board's other supplies, the Tang Nano 4K's 1V8 and 2V5, #6961, and the Tang Nano 1K's BL702's GPIO, BL_IO23…, #6984:
 // drawn, not pins)
 const DRAWN = new Set(['1V8', '2V5', 'BL_IO23', 'BL_IO26', 'BL_IO27']);
-// (a pin's volts: its bank's, when the list gives it, #6961; else 3.3)
+// (a pin's volts: its bank's, when the list gives it, #6961; else 3.3; its connector its name's, or the list's `conn`)
 function kitBoard(id, title, list) {
-  const pins = list.map(([name, dx, dy, loc, volts], i) => {
-    const sup = SUPPLY[loc];
+  const pins = list.map(([name, dx, dy, loc, volts, conn], i) => {
+    const sup = SUPPLY[loc], on = conn ? { conn } : connOf(name);
     if (DRAWN.has(loc)) return null;
-    return sup ? pin(i + 1, loc === '3.3V' ? '3V3' : loc, sup[0], dx, dy, { supply: true, ...(sup[1] ? { volts: sup[1] } : {}) })
-      : pin(i + 1, name, 'board', dx, dy, { loc, volts: volts ?? 3.3 });
+    return sup ? pin(i + 1, loc === '3.3V' ? '3V3' : loc, sup[0], dx, dy, { supply: true, ...(sup[1] ? { volts: sup[1] } : {}), ...on })
+      : pin(i + 1, name, 'board', dx, dy, { loc, volts: volts ?? 3.3, ...on });
   }).filter(Boolean);
   return { type: `fpga-${id}`, title, kind: 'board', board: id, vio: 3.3, prefix: 'F', size: artSize(id), pins, bridges: power(pins) };
 }
@@ -546,8 +560,8 @@ function upduino() {
   const rows = [...UPDUINO_J2.map((p, j) => [`J2_${j + 1}`, 23 - j, -7, p]), ...UPDUINO_J3.map((p, j) => [`J3_${j + 1}`, 23 - j, 0, p]).reverse()];
   const pins = rows.map(([name, dx, dy, loc], i) => {
     const sup = SUPPLY[loc];
-    if (sup) return pin(i + 1, loc, sup[0], dx, dy, { supply: true, ...(sup[1] ? { volts: sup[1] } : {}) });
-    return /^\d+$/.test(loc) ? pin(i + 1, name, 'board', dx, dy, { loc, volts: 3.3 }) : null;
+    if (sup) return pin(i + 1, loc, sup[0], dx, dy, { supply: true, ...(sup[1] ? { volts: sup[1] } : {}), ...connOf(name) });
+    return /^\d+$/.test(loc) ? pin(i + 1, name, 'board', dx, dy, { loc, volts: 3.3, ...connOf(name) }) : null;
   }).filter(Boolean);
   return { type: 'fpga-upduino', title: 'tinyVision.ai UPduino v3', kind: 'board', board: 'upduino', vio: 3.3, prefix: 'F', dip: 48, size: artSize('upduino'), pins, bridges: power(pins) };
 }
@@ -556,11 +570,11 @@ function upduino() {
 // 0.8 inch over them and 0.4 inch to the right (the DIP's pins 1–28: J2's, then J1's); its pins named as its silkscreen,
 // each its FPGA pin, its VUSB (the USB's 5 V), 3V3 and GND the breadboard's power; VBAT, EN, RST and AREF drawn, not pins
 function orangecrab() {
-  const rows = [...ORANGECRAB_J2.map(([s, p], j) => [s, j, 0, p]), ...ORANGECRAB_J1.map(([s, p], j) => [s, 4 + j, -8, p])];
-  const pins = rows.map(([name, dx, dy, loc], i) => {
-    if (loc) return pin(i + 1, name, 'board', dx, dy, { loc, volts: 3.3 });
-    if (name === 'GND') return pin(i + 1, name, 'gnd', dx, dy, { supply: true });
-    return name === '3V3' || name === 'VUSB' ? pin(i + 1, name, 'vcc', dx, dy, { supply: true, volts: name === 'VUSB' ? 5 : 3.3 }) : null;
+  const rows = [...ORANGECRAB_J2.map(([s, p], j) => [s, j, 0, p, { conn: 'J2', no: j + 1 }]), ...ORANGECRAB_J1.map(([s, p], j) => [s, 4 + j, -8, p, { conn: 'J1' }])];
+  const pins = rows.map(([name, dx, dy, loc, on], i) => {
+    if (loc) return pin(i + 1, name, 'board', dx, dy, { loc, volts: 3.3, ...on });
+    if (name === 'GND') return pin(i + 1, name, 'gnd', dx, dy, { supply: true, ...on });
+    return name === '3V3' || name === 'VUSB' ? pin(i + 1, name, 'vcc', dx, dy, { supply: true, volts: name === 'VUSB' ? 5 : 3.3, ...on }) : null;
   }).filter(Boolean);
   return { type: 'fpga-orangecrab', title: 'GsD OrangeCrab', kind: 'board', board: 'orangecrab', vio: 3.3, prefix: 'F', size: artSize('orangecrab'), pins, bridges: power(pins) };
 }
@@ -630,7 +644,7 @@ const topPmods = (list) => list.flatMap(([J, locs, dx]) =>
 const KIT_BOARDS = [
   kitBoard('icebreaker', '1BitSquared iCEBreaker', [[ICEBREAKER_PMOD1A, '1A', 0], [ICEBREAKER_PMOD1B, '1B', 10]].flatMap(([locs, P, dx]) =>
     [0, 1].flatMap((row) => [0, 1, 2, 3, 4, 5].map((i) => [`P${P}${row * 6 + i + 1}`, ...pmodPlace({ dx, dy: 0, dir: 'h' }, row, i), i < 4 ? locs[row * 4 + i] : i === 4 ? 'GND' : '3V3'])))),
-  kitBoard('ulx3s', 'Radiona ULX3S', Array.from({ length: 14 }, (_, n) => [[`GP${n}`, 0, ULX3S_ROW(n), ULX3S_GP[n]], [`GN${n}`, 1, ULX3S_ROW(n), ULX3S_GN[n]]]).flat()),
+  kitBoard('ulx3s', 'Radiona ULX3S', Array.from({ length: 14 }, (_, n) => [[`GP${n}`, 0, ULX3S_ROW(n), ULX3S_GP[n], 3.3, 'J1'], [`GN${n}`, 1, ULX3S_ROW(n), ULX3S_GN[n], 3.3, 'J1']]).flat()),
   kitBoard('step-mxo2', 'STEP-MXO2 V1.1', [...STEP_P1.map(([t, b], j) => [`P1_${j + 1}`, j, 0, b ?? t]), ...STEP_P2.map(([t, b], j) => [`P2_${j + 1}`, 19 - j, 6, b ?? t])]),
   kitBoard('machxo3-sk', 'Lattice MachXO3LF Starter Kit', [['J6', MACHXO3_J6, 0], ['J8', MACHXO3_J8, 2]].flatMap(([J, balls, dy]) =>
     balls.map((b, i) => b && [`${J}_${i + 1}`, MACHXO3_PIN(i + 1)[0], MACHXO3_PIN(i + 1)[1] + dy, b]).filter(Boolean))),
@@ -744,7 +758,7 @@ export const DE10_NANO_ARDUINO = { j2: ['IO15', 'IO14', null, 'GND', 'IO13', 'IO
   j4: [null, null, 'RESET', '3V3', '5V', 'GND', 'GND', null], at: { j2: [0, 2], j3: [11, 2], j4: [4, 21], j5: [13, 21] } };
 function de10NanoArduino() {
   const io = gpioOf('de10-nano', 'arduino_io'), reset = gpioOf('de10-nano', 'arduino_reset_n')[0], { at } = DE10_NANO_ARDUINO;
-  return ['j2', 'j3', 'j4'].flatMap((j) => DE10_NANO_ARDUINO[j].map((p, i) => p && [p, at[j][0] + i, at[j][1], /^IO/.test(p) ? io[+p.slice(2)] : p === 'RESET' ? reset : p])).filter(Boolean);
+  return ['j2', 'j3', 'j4'].flatMap((j) => DE10_NANO_ARDUINO[j].map((p, i) => p && [p, at[j][0] + i, at[j][1], /^IO/.test(p) ? io[+p.slice(2)] : p === 'RESET' ? reset : p, null, j.toUpperCase()])).filter(Boolean);
 }
 const TERASIC_BOARDS = [
   kitBoard('de1-soc', 'Terasic DE1-SoC', [...header40('de1-soc', 'gpio_0', 'JP1', upright(0)), ...header40('de1-soc', 'gpio_1', 'JP2', upright(8))]),

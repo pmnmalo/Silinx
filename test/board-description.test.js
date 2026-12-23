@@ -6,6 +6,7 @@ import { boardDescription } from '../core/board-description.js';
 import { BOARDS, resolveBoard } from '../core/devices.js';
 import { checkSystem } from '../core/bench-check.js';
 import { MCU_BOARDS, boardKind } from '../core/bench-doc.js';
+import { BOARD_PARTS } from '../core/circuit-boards.js';
 import { DEVICE_CLASSES } from '../core/device-classes.js';
 
 const LEVELS = [1.35, 1.5, 1.8, 2.5, 3.3];
@@ -74,4 +75,54 @@ test('#9910 Check Bench: an Uno\'s 5 V output on each of them, its level and its
     assert.deepEqual(said(board, pin), warned(pin, volts, std), `${board} ${pin}`);
   }
   assert.deepEqual(said('gatemate-evb', 'IO_SA_A0'), []);
+});
+
+// the connectors (#5496): each board's, from its drawing
+const conns = (id) => Object.fromEntries(boardDescription(id).connectors.map((c) => [c.name, c]));
+
+test('#5496 every board\'s connectors: each drawn pin of one once, its number once, its signals the board\'s own pins, its supplies\' volts', () => {
+  for (const b of [...BOARDS, ...MCU_BOARDS]) {
+    const d = boardDescription(b.id), drawn = (BOARD_PARTS.find((p) => p.board === b.id)?.pins ?? []).filter((p) => !p.onboard);
+    const all = d.connectors.flatMap((c) => c.pins);
+    assert.equal(new Set(d.connectors.map((c) => c.name)).size, d.connectors.length, b.id);
+    // (a board's connectors all named, or none is; but the DE10-Lite's Arduino header, beside its JP1)
+    const unnamed = b.id === 'de10-lite' ? drawn.filter((p) => /^(D\d+|SCL|SDA|RESET)$/.test(p.name) || (p.supply && !p.conn)).length : 0;
+    if (b.id === 'de10-lite') assert.equal(unnamed, 24);
+    assert.equal(all.length, d.connectors.length ? drawn.length - unnamed : 0, `${b.id}: a header's pin in no connector`);
+    for (const c of d.connectors) {
+      const nos = c.pins.map((p) => p.no).filter((n) => n !== null);
+      assert.equal(new Set(nos).size, nos.length, `${b.id} ${c.name}: a number twice`);
+      assert.ok(nos.length === 0 || nos.length === c.pins.length, `${b.id} ${c.name}: some of its pins with no number`);
+      for (const p of c.pins) {
+        if (p.supply !== null) assert.ok(p.pin === null && [0, 2.5, 3.3, 5].includes(p.supply), `${b.id} ${c.name} ${p.name}`);
+        else if (p.pin !== null && d.class === 'mcu') assert.ok(d.pins.has(p.pin), `${b.id} ${c.name} ${p.name}: ${p.pin}`);
+      }
+    }
+  }
+});
+
+test('#5496 a Pmod: its eight signals its resource\'s pins in their order, 5 and 11 GND, 6 and 12 at 3.3 V', () => {
+  // (the Basys2's JA: two of its pins its UART's in its description, #2537)
+  const OWN = { 'basys2 JA': ['B2', 'A3', 'J3', 'B5'] };
+  let n = 0;
+  for (const b of BOARDS) for (const c of boardDescription(b.id).connectors) {
+    const res = b.resources.find((r) => r.name === c.name.toLowerCase());
+    if (!/^J([A-D]|XADC)$/.test(c.name) || !res) continue;
+    const by = new Map(c.pins.map((p) => [p.no, p]));
+    assert.ok(c.pmod, `${b.id} ${c.name}`);
+    assert.deepEqual([1, 2, 3, 4, 7, 8, 9, 10].filter((k) => by.has(k)).map((k) => by.get(k).pin), (OWN[`${b.id} ${c.name}`] ?? res.pins).map((p) => p.toUpperCase()), `${b.id} ${c.name}`);
+    assert.deepEqual([5, 6].map((k) => by.get(k).supply), [0, 3.3]);
+    n++;
+  }
+  assert.ok(n >= 30, `${n} Pmods`);
+});
+
+test('#5496 the connectors as the boards\' documents have them, and none named or numbered where no source does', () => {
+  const nucleo = conns('nucleo-f401re'), names = (id) => Object.keys(conns(id));
+  assert.deepEqual([nucleo.CN10.pins[10], nucleo.CN7.pins[15]].map((p) => [p.no, p.name, p.pin, p.supply]), [[11, 'PA5', 'PA5', null], [16, '3V3', null, 3.3]]);
+  assert.deepEqual(conns('explorer-1632').J46.pins.slice(0, 2).map((p) => [p.no, p.name]), [[1, 'P77'], [2, 'P76']]);
+  assert.deepEqual(conns('msp-exp430g2et').J2.pins.map((p) => p.no), [20, 19, 18, 17, 16, 15, 14, 13, 12, 11]);
+  for (const id of ['arduino-uno', 'arduino-nano', 'arduino-mega', 'arduino-leonardo', 'pico', 'bluepill', 'microbit-v2', 'cmod-a7', 's3e-starter']) assert.deepEqual(names(id), [], id);
+  assert.deepEqual([names('esp32-devkitc'), names('orangecrab'), names('papilio-one'), names('nexys2')], [['J2', 'J3'], ['J2', 'J1'], ['A', 'B', 'C'], ['JA', 'JB', 'JC']]);
+  for (const [id, c] of [['esp32-devkitc', 'J2'], ['orangecrab', 'J1'], ['msp-exp430g2et', 'J3'], ['ulx3s', 'J1']]) assert.ok(conns(id)[c].pins.every((p) => p.no === null), `${id} ${c}`);
 });
