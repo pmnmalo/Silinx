@@ -21,7 +21,7 @@ import { readRegmap } from './regmap.js';
 import { functionPlace, moveToPl, moveToPs } from './zynq-partition.js';
 import { plFunction } from './zynq-pl-fn.js';
 import { fnErrors, windowHex } from './zynq-pl-slaves.js';
-import { psOfBoard } from './zynq-ps.js';
+import { psOfBoard, zynqBoardsSaid } from './zynq-ps.js';
 import { psProgram } from './zynq-ps-compile.js';
 import { psFnName, psFnProblems } from './zynq-ps-map.js';
 
@@ -38,7 +38,7 @@ function zynqDevices(pj, m) {
 // the device asked for: `device` its name, else the one whose folder `file` is in, else the one with the function `fn` in the PL, else the only one
 function deviceOf(all, { device, file, fn }) {
   const names = all.map((d) => d.node.id).join(', ');
-  if (!all.length) throw new Error('the project has no device with a processing system (a Zynq board\'s: the Zybo Z7, the Arty Z7)');
+  if (!all.length) throw new Error(`the project has no device with a processing system (a Zynq board's: ${zynqBoardsSaid()})`);
   if (device) {
     const d = all.find((x) => lc(x.node.id) === lc(device));
     if (!d) throw new Error(`no device '${device}' with a processing system on the bench (${names})`);

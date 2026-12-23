@@ -110,7 +110,7 @@ test('#9246 what is refused, each with its words, nothing written', async () => 
   await P.deleteFile('c', GCD);
   await refused({ fn: 'gcd', to: 'ps' }, 'zybo: no HLS source zybo/gcd.c in the project: gcd\'s C is there, not in zybo/ps/main.c');
   await ok('new_project_from_example', { example: 'gates-fpga', name: 'g' });
-  await assert.rejects(moveFunction(P, 'g', { fn: 'f', to: 'pl' }), { message: 'the project has no device with a processing system (a Zynq board\'s: the Zybo Z7, the Arty Z7)' });
+  await assert.rejects(moveFunction(P, 'g', { fn: 'f', to: 'pl' }), { message: 'the project has no device with a processing system (a Zynq board\'s: the Zybo Z7, the Arty Z7, the PYNQ-Z1)' });
 });
 
 test('#9246 a Zynq device alone on its project\'s bench: moved and moved back, its setting on its part, none in silinx.json', async () => {
@@ -127,4 +127,17 @@ test('#9246 a Zynq device alone on its project\'s bench: moved and moved back, i
   await moveFunction(P, 'one', { fn: 'gcd', to: 'ps' });
   assert.equal(await P.readFile('one', MAIN), was[MAIN]);
   assert.equal(await psFn('one'), undefined);
+});
+
+test('#9246 the same on the PYNQ-Z1: the function moved into its PL and back, the bench\'s run the same, the files as before', async () => {
+  await project('pynq');
+  await ok('change_device', { project: 'pynq', device: 'zybo', board: 'pynq-z1' });
+  await P.writeFile('pynq', MAIN, PROGRAM.replace('0xE0001000u', '0xE0000000u'));   // (its USB serial port on the PS's UART0)
+  const was = await texts('pynq'), ran = [[], [], { term: 'MHC\n' }];
+  assert.deepEqual(await run('pynq'), ran);
+  const r = await moveFunction(P, 'pynq', { fn: 'gcd', to: 'pl' });
+  assert.deepEqual([r.lines, r.warnings], [['zybo: gcd moved into the PL: its C in zybo/gcd.c, for Silinx HLS; in zybo/ps/main.c, a driver of its registers at 0x43C10000'], [LOOP]]);
+  assert.deepEqual(await run('pynq'), ran);
+  await moveFunction(P, 'pynq', { fn: 'gcd', to: 'ps' });
+  assert.deepEqual(await texts('pynq'), was);
 });

@@ -48,7 +48,7 @@ const SAID = [
   'zybo: gcd moved into the PL: its C in zybo/gcd.c, for Silinx HLS; in zybo/ps/main.c, a driver of its registers at 0x43C10000',
   'zybo: gcd moved back into the PS: its C in zybo/ps/main.c, as zybo/gcd.c had it; zybo/gcd.c sent to the trash',
   'the project has no bench (bench.circ.json): no device with a PS program',
-  'the project has no device with a processing system (a Zynq board\'s: the Zybo Z7, the Arty Z7)',
+  'the project has no device with a processing system (a Zynq board\'s: the Zybo Z7, the Arty Z7, the PYNQ-Z1)',
   'no device \'b2\' with a processing system on the bench (zybo, arty)', 'the bench has 2 devices with a processing system (zybo, arty): name one',
   'zybo/a.vhd is no C file of zybo\'s PS program (zybo/ps/main.c)', 'zybo/ps/main.c: gcd is in the PL already', 'zybo/ps/main.c: gcd is in the PS: nothing to move back',
   'no function gcd in zybo\'s PS program (zybo/ps/main.c, zybo/ps/a.c)', 'the function gcd in the PL makes a module gcd_core, which the project has already (zybo/a.v): rename one of them',
@@ -69,6 +69,7 @@ const SAID = [
 ];
 test('#9246 each text of the project\'s move and of its command has an example here and its Portuguese', () => {
   SAID.forEach(translated);
+  assert.equal(t(SAID[3]), 'o projeto não tem nenhum dispositivo com sistema de processamento (de uma placa Zynq: a Zybo Z7, a Arty Z7, a PYNQ-Z1)');
   const texts = ['core/zynq-pl-move.js', 'core/zynq-pl-compare.js', 'web/js/zynq-move-ui.js'].flatMap((f) => {
     const src = fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join('\n');
     return [...src.matchAll(/(?:new Error\(|lines: \[|place === 'ps' \? | : (?=`\$\{other\})|return m \? |commandError\(title, |^ {4}(?=`)|began \? |warnings\.push\(|\? \[(?='))(`(?:[^`\\]|\\.)*`|'(?:[^'\\]|\\.)*')/gm)].map((m) => m[1].slice(1, -1));
