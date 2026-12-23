@@ -128,13 +128,15 @@ export function mountSymbolCases(ctx) {
           const nm = outRead.get(n) || netName(n);
           return bus ? (ci ? `${nm}(${j})` : `${nm}[${j}]`) : nm;
         };
+        const scalarIn = pin => bitIn(false, pin, '');
         const AND = ci ? ' and ' : ' & ', OR = ci ? ' or ' : ' | ';
         const NOT = x => (ci ? `(not ${x})` : `~${x}`);
         const B0 = ci ? "'0'" : "1'b0";
         const lines = [cmt];
         if (s.type === 'decoder') {
           const n = Math.max(1, Math.min(5, int(p.n, 2)));
-          const a = [...Array(n).keys()].map(j => bitIn(!!p.bus, 'A', j));
+          // (one select bit: its bus pin A is a scalar, no A(0) of it)
+          const a = n === 1 && p.bus ? [scalarIn('A')] : [...Array(n).keys()].map(j => bitIn(!!p.bus, 'A', j));
           const e = p.en ? bitIn(false, 'E', '') : true;
           const outBus = p.bus ? OUTN(s, 'D') : null;
           if (p.bus && !outBus) return;
