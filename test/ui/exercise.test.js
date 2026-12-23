@@ -13,6 +13,7 @@
 //   Portuguese;
 // - a program's exercise (#7894, the shipped lamp-arduino's): made by New Exercise, its board in place of the ports, its
 //   run test's lines edited, graded in the page, right and wrong; in Portuguese;
+// - a run test's regular expression that backtracks without end (#9764): Time Limit Exceeded, the page answering;
 // - the class's results (#3864): a grades.json opened from the Files and by Class Results…, its tables, a student's
 //   report in the console, Export CSV; in Portuguese.
 import { before, after } from 'node:test';
@@ -414,6 +415,30 @@ uiTest('#3864 the class\'s results: a grades.json from the Files and by Class Re
   await page.eval(() => import('/js/i18n.js').then((m) => m.setLanguage('en')));
   await page.waitFor(() => document.documentElement.lang === 'en');
 }, { timeout: 120000 });
+
+uiTest('#9764 a run test\'s regular expression that backtracks without end: Time Limit Exceeded, the page answering meanwhile, the next test graded', E, async (page) => {
+  await env.server.api('POST', '/api/projects', { name: 'lampre', template: 'empty', start: 'multi' });
+  const pj = await env.server.api('GET', '/api/projects/lampre');
+  delete pj.fileTree;
+  const made = processorProject(pj, 'arduino-uno');
+  for (const w of made.writes) await writeWs(env, 'lampre', w.path, w.text);
+  await env.server.api('PUT', '/api/projects/lampre', made.project);
+  // (it sends 40 letters a, then !, at 9600 baud)
+  await writeWs(env, 'lampre', 'uno/blink.asm', 'ldi r16, 103\nsts 0xC4, r16\nldi r16, 0x08\nsts 0xC1, r16\nldi r18, 40\nnext:\nldi r17, 0x61\nrcall send\ndec r18\nbrne next\nldi r17, 0x21\nrcall send\nloop:\nrjmp loop\nsend:\nlds r16, 0xC0\nsbrs r16, 5\nrjmp send\nsts 0xC6, r17\nret\n');
+  const run = (id, text) => ({ id, visible: true, points: 10, kind: 'run', ms: 60, limits: { seconds: 5 }, expect: [{ text }] });
+  await writeWs(env, 'lampre', 'uno.exercise.json', JSON.stringify({ silinxExercise: 1, id: 'lampre', title: 'Lamp', program: { board: 'arduino-uno' }, tests: [run('slow', '/^(a+)+$/'), run('next', '/a!$/')] }));
+  await page.openProject('lampre');
+  await page.menu('Project', 'Exercise…');
+  await page.waitFor((d) => document.querySelector(d)?.dataset.ready === '1', [D], { what: 'the exercise' });
+  const from = await page.eval(() => window.__console().length);
+  await page.eval(() => { window.__ticks = 0; window.__beat = setInterval(() => window.__ticks++, 50); });
+  await page.click(`${D} .ex-bar .asm-btn`, { text: 'Run Visible Tests' });
+  await page.waitFor((n) => /Process "Run Visible Tests" (completed|failed)/.test(window.__console().slice(n)), [from], { what: 'the tests run', timeout: 60000 });
+  const [text, ticks] = await page.eval((n) => { clearInterval(window.__beat); return [window.__console().slice(n), window.__ticks]; }, from);
+  assert.match(text, /lampre: 10 \/ 20 points \(Time Limit Exceeded\), the visible tests\n {2}- slow: TLE Time Limit Exceeded, 0 \/ 10\n {6}the test took more than 5 s\n {2}\+ next: AC Accepted, 10 \/ 10\n/);
+  assert.doesNotMatch(text, /WARNING|ERROR/);
+  assert.ok(ticks > 10, `${ticks} ticks of the page's timer`);
+});
 
 uiTest('#7894 a program\'s exercise: New Exercise on an Arduino\'s project, its board shown, its run test\'s lines in the Properties, run in the page wrong and then right; a wrong line said; Portuguese', E, async (page) => {
   // (a processor board's project, as New Project makes it: its bench and its starter, blink.asm)

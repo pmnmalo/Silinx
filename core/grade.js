@@ -98,9 +98,9 @@ async function runChecks(test, io) {
 
 /** One test of a prepared design (prepareDesign): its { verdict, messages, detail? }. `project`: the submission's
  *  silinx.json (the check tests'). */
-async function runTest(ex, test, design, { files = new Map(), vectors = null, synthesize = null, yosys = null, project = {} } = {}) {
+async function runTest(ex, test, design, { files = new Map(), vectors = null, synthesize = null, yosys = null, project = {}, matches } = {}) {
   const limits = limitsOf(ex, test);
-  if (test.kind === 'run') return (await import('./grade-program.js')).runProgram(ex, test, design, limits);
+  if (test.kind === 'run') return (await import('./grade-program.js')).runProgram(ex, test, design, { ...limits, matches });
   if (test.kind === 'testbench') return runTestbench(design.sources, test, { files, limits });
   if (test.kind === 'check') return runChecks(test, submissionIo(project, files, design));
   if (test.kind === 'synthesis') return runSynthesis(ex, test, design, synthesize);
@@ -121,9 +121,9 @@ const resultOf = (test, r) => ({ id: test.id, title: localize(test.title) || tes
  * A submission's tests from the `from`-th on (of those `visible` selects): onTest(k, result) after each (the worker
  * reports them one by one, so that a test past its time limit is that test's). `vectors`: a test's by its id (the
  * reference tests' expected rows, a vectors test's file); `prepared`: the design's prepareDesign, made already (prepareSubmission); `tools`:
- * the compilers of a program's exercise (#7894: core/device-program-build.js compileProgram's). Returns { design: { verdict, messages, warnings }, tests }.
+ * the compilers of a program's exercise (#7894: core/device-program-build.js compileProgram's); `matches`: its texts' patterns tried (core/grade-program.js runProgram's). Returns { design: { verdict, messages, warnings }, tests }.
  */
-export async function gradeTests(ex, submission, { visible = false, from = 0, vectors = {}, synthesize = null, yosys = null, tools = {}, exerciseUnits, prepared = null, onTest = () => {}, onStart = () => {} } = {}) {
+export async function gradeTests(ex, submission, { visible = false, from = 0, vectors = {}, synthesize = null, yosys = null, tools = {}, matches, exerciseUnits, prepared = null, onTest = () => {}, onStart = () => {} } = {}) {
   const tests = testsOf(ex, { visible });
   const prep = prepared || await prepareSubmission(ex, submission, { exerciseUnits, tools });
   const design = { verdict: prep.verdict, messages: prep.messages, warnings: prep.warnings };
@@ -136,7 +136,7 @@ export async function gradeTests(ex, submission, { visible = false, from = 0, ve
     if (prep.verdict) r = { verdict: prep.verdict, messages: [] };
     else {
       const v = vectors[t.id];
-      try { r = await runTest(ex, t, prep, { files, synthesize, yosys, project: submission.project || {}, vectors: v && (v.rows ? { ...v, problems: v.problems || [] } : testVectors(ex, t, { text: v.text })) }); }
+      try { r = await runTest(ex, t, prep, { files, synthesize, yosys, matches, project: submission.project || {}, vectors: v && (v.rows ? { ...v, problems: v.problems || [] } : testVectors(ex, t, { text: v.text })) }); }
       catch (e) {
         // (the grader's own failure, not the submission's: a Grading Error, with what failed: a refused read names its path)
         const why = `${e.message}${e.resource ? ` (${e.permission || 'access'} ${e.resource})` : ''}`;
