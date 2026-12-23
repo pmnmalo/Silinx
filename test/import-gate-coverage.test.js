@@ -46,6 +46,7 @@ const ALLOW = {
   'web/js/petri-toolbar.js': { why: 'Import PNML…\'s file picked (#8613) goes to core/petri-pnml.js pnmlNet, which gates it (gateFile)', via: 'core/petri-pnml.js' },
   'server/mcp-pnml.js': { why: 'pnml import\'s file of the exchange folder (#8613) goes to core/petri-pnml.js pnmlNet, which gates it (gateFile); pnml export writes a file: an output', via: 'core/petri-pnml.js' },
   'web/js/grade-results-view.js': { why: 'Class Results… (#3864): a results file picked is read as data, checked by core/grade-class.js parseResults and shown as text, never kept in a project' },
+  'web/js/collab-class-dialogs.js': { why: 'Open List… (#9238): a class\'s list of links picked is read as text, over 1 MB refused unread, each line checked by core/collab-class-list.js parseClass; never kept in a project' },
   'web/js/skins-user.js': { why: 'Import Skin… (#6347, #6399): a skin\'s file is read as data, never kept in a project: core/skin-store.js addSkin checks it (core/skin-check.js, its drawings rebuilt by core/skin-svg.js, at most 64 KB) and keeps what passed in the browser\'s preferences' },
 };
 
