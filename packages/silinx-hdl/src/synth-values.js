@@ -223,12 +223,14 @@ export function mountValues(ctx) {
         const parts = vals.map((v, i) => sized(fit(v.x, v.w, v.s, ps[i].t.w), ps[i].t.w));
         // (a concatenation is unsigned: {s} of a signed s is $unsigned(s))
         const one = parts.length === 1 && vals[0].s && !t.s ? `$unsigned(${parts[0]})` : parts[0];
-        return { x: parts.length === 1 ? one : `{${parts.join(', ')}}`, w: t.w, s: !!t.s };
+        const x = parts.length === 1 ? one : `{${parts.join(', ')}}`;
+        return { x: t.s ? S(x, t.w) : x, w: t.w, s: !!t.s };   // (VHDL's, of a signed part, #9952)
       }
       case 'repl': {
         if (n.count.k !== 'c') fail('a replication count that is not constant', n);
         const a = e(n.a, ctx);
-        return { x: `{${V.toNum(n.count.val)}{${sized(fit(a.x, a.w, a.s, n.a.t.w), n.a.t.w)}}}`, w: t.w, s: !!t.s };
+        const x = `{${V.toNum(n.count.val)}{${sized(fit(a.x, a.w, a.s, n.a.t.w), n.a.t.w)}}}`;
+        return { x: t.s ? S(x, t.w) : x, w: t.w, s: !!t.s };
       }
       case 'conv': {
         if (t.kind === 'real' || n.rtoi) fail('a conversion to or from REAL cannot be synthesized', n);

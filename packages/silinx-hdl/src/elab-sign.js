@@ -1,0 +1,29 @@
+// The sign of VHDL's vectors in an expression (#9952): numeric_std's operators take two signed or two unsigned, so a
+// string literal beside a signed is a signed (c = "1000", c + "111"), a concatenation with a signed among its parts is
+// one, and one of literals and bits alone (a & "000") is what its neighbour is. Out of elab-expr.js, which calls them.
+import * as V from './values.js';
+import { fold, vecT } from './elaborate.js';
+
+/** A vector whose text names no type: a string literal, or a concatenation of literals and bits. */
+const untyped = n => n.t.kind === 'logic' && !n.t.scalar && (n.strText !== undefined || !!n.bare);
+
+/** n beside `other`: signed when n names no type and the other is a signed. */
+export function besideSigned(n, other) {
+  if (other.t.kind !== 'logic' || !other.t.s || n.t.s || !untyped(n)) return n;
+  return { ...n, ...(n.k === 'c' && { val: V.withSign(n.val, true) }), t: { ...n.t, s: true } };
+}
+
+/** A VHDL concatenation of the vectors and bits `parts`: signed with a signed part; bare when none names a type. */
+export function concatNode(parts) {
+  const typed = parts.filter(p => !p.t.scalar && !untyped(p));
+  const n = fold({ k: 'cat', parts, t: vecT(parts.reduce((w, p) => w + p.t.w, 0), typed.some(p => p.t.kind === 'logic' && p.t.s)) });
+  return typed.length ? n : { ...n, bare: true };
+}
+
+// std_logic_arith mixes unsigned and signed operands as signed: the unsigned one is extended
+// with a 0 sign bit (numeric_std does not allow the mix, so this never changes its results)
+export function mixedSign(a, b) {
+  if (a.t.kind !== 'logic' || b.t.kind !== 'logic' || !!a.t.s === !!b.t.s) return [a, b];
+  const widen = n => fold({ k: 'conv', a: n, ext: false, t: vecT(n.t.w + 1, true) });
+  return a.t.s ? [a, widen(b)] : [widen(a), b];
+}
