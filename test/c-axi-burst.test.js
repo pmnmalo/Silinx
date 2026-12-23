@@ -192,6 +192,53 @@ int main() { static unsigned char a[70], b[70]; for (int i = 0; i < 70; i++) { a
   assert.ok(cosim(src, [], 'f').latency.max > 0);
 });
 
+// (the generated HDL driven directly, a memory of bytes behind each bus: the co-simulation refuses an access past depth=)
+const PAST = (bundles, dw) => `module tb;
+  reg clk = 0, rst_n = 0, start = 0; wire done; reg [63:0] a = 64'h103, b = 64'h203; reg [7:0] m [0:1023]; integer i, n = 0;
+  always #5 clk = ~clk;
+${bundles.map((g) => `  wire ${g}arv, ${g}awv, ${g}wv, ${g}br, ${g}rr, ${g}wl; wire [63:0] ${g}ara, ${g}awa; wire [7:0] ${g}arl; wire [${dw - 1}:0] ${g}wd; wire [${dw / 8 - 1}:0] ${g}ws; reg [${dw - 1}:0] ${g}rd = 0;
+  reg ${g}rv = 0, ${g}bv = 0, ${g}wo = 0; reg [63:0] ${g}ra = 0, ${g}wa = 0; reg [8:0] ${g}rn = 0; integer ${g}k;
+  always @(posedge clk) begin
+    if (${g}arv && ${g}rn == 0) begin ${g}ra <= ${g}ara; ${g}rn <= ${g}arl + 1; end
+    if (${g}rn != 0 && (!${g}rv || ${g}rr)) begin ${g}rv <= 1; for (${g}k = 0; ${g}k < ${dw / 8}; ${g}k = ${g}k + 1) ${g}rd[8 * ${g}k +: 8] <= m[${g}ra + ${g}k]; ${g}ra <= ${g}ra + ${dw / 8}; ${g}rn <= ${g}rn - 1; end else if (${g}rr) ${g}rv <= 0;
+    if (${g}awv && !${g}wo && !${g}bv) begin ${g}wo <= 1; ${g}wa <= ${g}awa; end
+    if (${g}wv && ${g}wo) begin for (${g}k = 0; ${g}k < ${dw / 8}; ${g}k = ${g}k + 1) if (${g}ws[${g}k]) m[${g}wa + ${g}k] <= ${g}wd[8 * ${g}k +: 8]; ${g}wa <= ${g}wa + ${dw / 8}; if (${g}wl) begin ${g}wo <= 0; ${g}bv <= 1; end end
+    if (${g}bv && ${g}br) ${g}bv <= 0;
+  end`).join('\n')}
+  f dut(.ap_clk(clk), .ap_rst_n(rst_n), .ap_start(start), .ap_done(done), .a(a), .b(b)${bundles.map((g) => `, .m_axi_${g}_ARVALID(${g}arv), .m_axi_${g}_ARREADY(${g}rn == 0), .m_axi_${g}_ARADDR(${g}ara), .m_axi_${g}_ARLEN(${g}arl), .m_axi_${g}_RVALID(${g}rv), .m_axi_${g}_RREADY(${g}rr), .m_axi_${g}_RDATA(${g}rd), .m_axi_${g}_RLAST(1'b0), .m_axi_${g}_RID(1'b0), .m_axi_${g}_RUSER(1'b0), .m_axi_${g}_RRESP(2'b0)
+    , .m_axi_${g}_AWVALID(${g}awv), .m_axi_${g}_AWREADY(!${g}wo && !${g}bv), .m_axi_${g}_AWADDR(${g}awa), .m_axi_${g}_WVALID(${g}wv), .m_axi_${g}_WREADY(${g}wo), .m_axi_${g}_WDATA(${g}wd), .m_axi_${g}_WSTRB(${g}ws), .m_axi_${g}_WLAST(${g}wl), .m_axi_${g}_BVALID(${g}bv), .m_axi_${g}_BREADY(${g}br), .m_axi_${g}_BRESP(2'b0), .m_axi_${g}_BID(1'b0), .m_axi_${g}_BUSER(1'b0)`).join('')});
+  initial begin
+    for (i = 0; i < 1024; i = i + 1) m[i] = i * 7 + (i >> 5);
+    #22 rst_n = 1; @(posedge clk); #1 start = 1;
+    while (!done && n < 5000) begin @(posedge clk); #1 n = n + 1; end
+    start = 0; repeat (3) @(posedge clk);
+    for (i = 0; i < 34; i = i + 1) $display("m %0d", m[64'h202 + i]);
+    $finish;
+  end
+endmodule`;
+test('#10148 a depth= smaller than what the C accesses: the bursts no longer than the buffer, whose beats do not overwrite each other', () => {
+  // (17 bytes said, 32 accessed, from the last byte of a word on: 9 beats of 32 bits, a buffer of 8)
+  const m = Array.from({ length: 1024 }, (_, i) => (i * 7 + (i >> 5)) & 255), want = m.slice(0x202, 0x202 + 34).map((v, i) => (i >= 1 && i < 33 ? (m[0x103 + i - 1] + 1) & 255 : v));
+  // (each on a bus of its own, one burst at a time; both on one, a small one beside a large; twice)
+  for (const [bundles, da, db, one] of [[['ga', 'gb'], 17, 17, true], [['g', 'g'], 17, 200, false], [['g', 'g'], 200, 17, false]]) for (const lang of ['vhdl', 'verilog']) {
+    const c = (n, read) => ({ n, read, written: !read, bytes: 1, stride: 1 });
+    assert.equal(nothingAtOnce(bundles[0] === bundles[1] ? [c(da, true), c(db, false)] : [c(da, true)], 32), one);
+    const g = cToHdl(`void f(unsigned char *a, unsigned char *b) {
+#pragma HLS INTERFACE m_axi port=a depth=${da} bundle=${bundles[0]} offset=direct
+#pragma HLS INTERFACE m_axi port=b depth=${db} bundle=${bundles[1]} offset=direct
+  for (int k = 0; k < 2; k++) for (int i = 0; i < 32; i++) {
+#pragma HLS PIPELINE off
+    b[i] = a[i] + 1;
+  }
+}
+`, { file: 'a.cpp', top: 'f', lang });
+    assert.deepEqual(g.diagnostics, []);
+    const r = simulate([{ path: `f.${lang === 'vhdl' ? 'vhd' : 'v'}`, text: g.hdl }, { path: 'tb.v', text: PAST([...new Set(bundles)], 32) }], 'tb', { until: 1e9 });
+    assert.deepEqual(r.errors, [], lang);
+    assert.deepEqual(r.sim.log.map((e) => String(e.text).trim()).filter((l) => l.startsWith('m ')), want.map((v) => `m ${v}`), `depth ${da} and ${db}, ${lang}`);
+  }
+});
+
 test('#10129 the buffer of the beats read alone, 2 beats in registers and 16 in memory: random fills and two writers, the same bytes of one beat too (one array passed twice), against a model', () => {
   for (const n of [2, 16]) for (const lang of ['vhdl', 'verilog']) {
     const r = new Rtl(), lg = Math.log2(n), names = [['fill', 1], ['into', lg], ['data', 32], ['at', lg], ...[0, 1].flatMap((k) => [[`on${k}`, 1], [`sl${k}`, lg], [`d${k}`, 32], [`m${k}`, 4]])];
