@@ -5,6 +5,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { esp32c3Program, esp32c3HexImage, esp32c3Elf } from '../core/esp32c3-compile.js';
+import { processorProject, processorProjectText, starterFiles } from '../core/processor-board.js';
+import { setNodeProps } from '../core/bench-node.js';
+import { normalizeCircuit } from '../core/circuit.js';
+import { checkCpuC } from '../core/cpu-c.js';
+import { Esp32c3 } from '../packages/silinx-riscv/src/index.js';
 import { writeEspImage } from '../core/esp32c3-image.js';
 import { isEsp32c3C, nodeEsp32c3, systemBuildPlan } from '../core/bench-plan.js';
 import { nodeProgramOf, compileProgram } from '../core/device-program-build.js';
@@ -76,6 +81,49 @@ test('#9232 built by clang: its lines, no warning, its .hex the image its ELF gi
   assert.deepEqual(esp32c3HexImage('c3.hex', r.hex).image, elf.image);
   assert.equal(readHex(r.hex).entry, elf.entry);
   assert.equal(r.memory.rows[0].used, elf.sram);
+});
+
+test('#9232 its starter in C: made when C is chosen, MicroPython else; the other ESP32s\' MicroPython always; nothing said by Check Syntax', () => {
+  const made = (board, languages) => { const p = processorProject({ name: 'blink', files: [] }, board, { languages }); return [p.firmware, p.writes.map((w) => w.path)]; };
+  assert.deepEqual(made('esp32-c3-devkitm', { python: 'c' }), ['esp32c3/build/esp32c3.hex', ['bench.circ.json', 'esp32c3/main.c']]);
+  assert.deepEqual(made('esp32-c3-devkitm', null), ['esp32c3/main.py', ['bench.circ.json', 'esp32c3/main.py']]);
+  for (const board of ['esp32-devkitc', 'esp32-s3-devkitc']) assert.match(made(board, { python: 'c' })[0], /main\.py$/, board);
+  const part = JSON.parse(processorProject({ name: 'blink', files: [] }, 'esp32-c3-devkitm', { languages: { python: 'c' } }).writes[0].text).parts[0];
+  assert.deepEqual([part.type, part.lang, part.runtime], ['esp32-c3-devkitm', 'c', undefined]);
+  const [f, ...more] = starterFiles('esp32-c3-devkitm', 'c3', null, 'c').files;
+  assert.deepEqual([f.path, more, checkCpuC(f.text, f.path, 'esp32c3', { files: [f.path] }).diagnostics], ['c3/main.c', [], []]);
+  assert.deepEqual(f.text.match(/^#.*$/gm), ['#include <stdio.h>', '#include "silinx.h"', '#define LED 2']);
+  assert.match(processorProjectText('p', 'esp32-c3-devkitm', 'esp32c3/build/esp32c3.hex'), /its program esp32c3\/main\.c, which blinks its LED: Implement's Build makes its firmware esp32c3\/build\/esp32c3\.hex\.$/);
+});
+
+test('#9232 its language changed in its Properties: a firmware of the other language taken off; C refused on an ESP32', () => {
+  const set = (type, part, fields) => setNodeProps(normalizeCircuit({ name: 'bench', parts: [{ id: 'A1', type, label: 'c3', ...part }], wires: [] }), 'A1', fields);
+  const of = (r) => [r.model.parts[0].lang, r.model.parts[0].firmware];
+  assert.deepEqual(of(set('esp32-c3-devkitm', { firmware: 'c3/main.py' }, { lang: 'c' })), ['c', undefined]);
+  assert.deepEqual(of(set('esp32-c3-devkitm', { lang: 'c', firmware: 'c3/build/c3.hex' }, { lang: '' })), [undefined, undefined]);
+  assert.deepEqual(of(set('esp32-c3-devkitm', { lang: 'c', firmware: 'c3/build/c3.hex' }, { lang: 'c' })), ['c', 'c3/build/c3.hex']);
+  assert.match(set('esp32-devkitc', {}, { lang: 'c' }).error, /the ESP32 DevKitC runs MicroPython, not C/);
+});
+
+test('#9232 its starter and an empty program: built with no warning; the LED and the hello, no reset', { skip }, async () => {
+  const run = async (text, ms) => {
+    const r = await build({ 'c3/main.c': text });
+    assert.deepEqual([r.ok, r.warnings, r.lines.filter((l) => /^(WARNING|ERROR)/.test(l))], [true, 0, []], r.lines.join('\n'));
+    const { entry, segments } = esp32c3Elf(r.elf), c = new Esp32c3(), led = [];
+    let sent = '';
+    c.gpio.onChange((pin, value, t) => { if (pin === 2) led.push([value, Math.floor(t / 1e9)]); });
+    c.uarts[0].onTransmit((b) => { sent += String.fromCharCode(b); });
+    c.load({ entry, segments: segments.map((s) => ({ address: s.address, data: s.bytes })) });
+    c.runTo(ms * 1e9);
+    return { led, sent, cause: c.rtc.cause, said: c.cpu.log.map((m) => m.message) };
+  };
+  const text = starterFiles('esp32-c3-devkitm', 'c3', null, 'c').files[0].text, s = await run(text, 700);
+  assert.deepEqual([s.sent, s.cause, s.said], ['Hello from the ESP32-C3-DevKitM-1\r\n', 1, []]);
+  const [on, off] = s.led.slice(-2);
+  assert.deepEqual([on[0], off[0], off[1] - on[1]], [1, 0, 500], JSON.stringify(s.led));
+  // (as the Classroom's starter: its includes, a main that does nothing; past the time each watchdog would reset it)
+  const empty = await run(`${text.match(/^#include.*$/gm).join('\n')}\n\nint main(void) {\n  for (;;) {\n  }\n}\n`, 2000);
+  assert.deepEqual(empty, { led: [], sent: '', cause: 1, said: [] });
 });
 
 test('#9232 not built: an error by its file and line, a program too big by its SRAM', { skip }, async () => {
