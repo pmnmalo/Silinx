@@ -12,10 +12,10 @@
 #   console         : the digits typed, and what they did (Open, Wait 3 s, ALARM)
 from microbit import *
 
-# the shield (bench/bench.circ.json): LD0..LD7 on P0, P1, P2, P8, P9, P12, P13, P14, SW0..SW3 on P15, P16, P19, P20
+# the shield (bench/bench.circ.json): LD0..LD7 on P0, P1, P2, P8, P9, P12, P19, P20, SW0..SW3 on P15, P16, P13, P14
 # (1 when on); buttons A and B and the logo the micro:bit's own
-LEDS = [pin0, pin1, pin2, pin8, pin9, pin12, pin13, pin14]
-SWS = [pin15, pin16, pin19, pin20]
+LEDS = [pin0, pin1, pin2, pin8, pin9, pin12, pin19, pin20]
+SWS = [pin15, pin16, pin13, pin14]
 shown = [None, None]
 
 

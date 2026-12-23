@@ -54,8 +54,9 @@ the project holds. There is no menu to change it.
   (blinky-esp32s3 … uart-esp32s3) on the same shield wired to its pins, and the ESP32-C3-DevKitM-1 (blinky-esp32c3 …
   uart-esp32c3) on a smaller one: its header has fewer pins, so its LEDs and its LCD are on two 74HC595 shift registers
   in a chain. Each ESP32 board offers its own examples. The BBC micro:bit has the same six (blinky-microbit … uart-microbit) on a shield
-  of LEDs and switches on its edge connector, its own buttons A and B and its touch logo for the buttons, its display and
-  its console for the LCD. The Nucleo-F401RE and the Blue Pill have the same six in C (blinky-nucleo … uart-nucleo,
+  of LEDs and switches on its edge connector (LD0..LD7 on P0, P1, P2, P8, P9, P12, P19 and P20, SW0..SW3 on P15, P16, P13 and
+  P14), its own buttons A and B and its touch logo for the buttons, its display and its console for the LCD. (A project
+  made from them before, with SW2 and SW3 on P19 and P20, keeps its own wiring and runs as before with its shield.) The Nucleo-F401RE and the Blue Pill have the same six in C (blinky-nucleo … uart-nucleo,
   blinky-bluepill … uart-bluepill) on the Pico's shield wired to their pins, each program's `.hex` with it; their uart
   runs on the Nucleo's ST-Link's virtual COM port, or on a USB-serial adapter on the Blue Pill's PA9 and PA10. The MSP430
   LaunchPads, the MSP-EXP430G2ET and the MSP-EXP430FR2433, have the same six in C (blinky-g2et … uart-g2et,

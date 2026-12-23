@@ -49,6 +49,15 @@ for (const [k, led] of Object.entries(OWN)) {
   });
 }
 
+test('#9845 the micro:bit\'s six with no shield: every switch reads off, SW2 and SW3 on pins the board does not pull up; no warnings', async () => {
+  const LEDS = ['P0', 'P1', 'P2', 'P8', 'P9', 'P12', 'P19', 'P20'];
+  const lit = (b) => LEDS.map((p, i) => (b.pins[p] === 1 ? `LD${i}` : null)).filter(Boolean);
+  // (blinky neither paused nor inverted; lock's digit, LD7..LD4, 0; traffic by day, the cars' green; clock at 1 s)
+  const at1300 = { blinky: ['LD3'], traffic: ['LD1', 'LD5'], stopwatch: [], clock: ['LD0', 'LD7'], lock: [], uart: [] };
+  assert.deepEqual(Object.keys(at1300).map((n) => `${n}-microbit`), PROCESSOR_EXAMPLES.nrf52);
+  for (const [n, leds] of Object.entries(at1300)) assert.deepEqual(lit(await shows(await bare(`${n}-microbit`), 1300)), leds, n);
+});
+
 test('#9790 uart with no shield: "Hi" typed on the board\'s USB serial port comes back', async () => {
   for (const [k, port] of [['nucleo', 'usb'], ['pico', 'repl']]) {
     const { name, node } = await bare(`uart-${k}`);

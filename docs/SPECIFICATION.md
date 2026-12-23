@@ -845,9 +845,13 @@ MicroPython, **behavioural and said so**, as the ESP32 is: no Cortex-M4 instruct
   the board. Its board names its pins' prefix (`pinPrefix: 'P'`) and its port (`port: 'microbit'`), as the Pico 2's does. The
   console says `BBC micro:bit v2 <id>: MicroPython …`.
 - **Its pins** are its edge connector's, `P0`…`P16`, `P19`, `P20` (17 and 18 are its 3V), at 3.3 V: `pin0`…`pin20`'s
-  `write_digital`, `read_digital` (pulled down, but P0, P1, P2 and the buttons' pins), `read_analog` (P0…P4 and P10: its
+  `write_digital`, `read_digital` (pulled down, but P0, P1, P2 and the pins the board pulls up, below), `read_analog` (P0…P4 and P10: its
   circuit's voltage of 3.3 V in 10 bits, #9268, else 0 or 1023), `write_analog` (its pin's PWM, `set_analog_period`), `set_pull`, `get_mode`, `is_touched` (P0, P1, P2: the pin
   to GND).
+- **The pins the board pulls up** (#9845, `BOARD_PULL_UPS`): the buttons' P5 and P11 (10 kΩ) and the external I²C bus's P19
+  and P20 (4.7 kΩ), as micro:bit's edge connector page gives them. With nothing wired the program reads 1 there, its own
+  `set_pull(PULL_DOWN)` too: the chip's pull-down (about 12 kΩ) is the weaker. A switch, a circuit or a cable that
+  drives the pin decides, as on any other.
 - **Its buttons** A and B are P5 and P11, as on the board (pulled up by it, 0 while pressed): `is_pressed`,
   `was_pressed` and `get_presses` (each press counted between two reads, its falling edges).
 - **Its display**'s 25 LEDs are the device's outputs `LED00`…`LED44` (`LED<x><y>`, display.set_pixel's x and y), 1 while
@@ -4532,8 +4536,8 @@ MicroPython reads its console by lines), a Timer watching BTN0 meanwhile (#6171)
 built by Silinx's avr-gcc when it first runs, no `.hex` shipped) on its shield: LD0..LD7 on a 74HC595's QA..QH (SER D11, SRCLK D13, RCLK D10: the Uno's
 twenty pins are too few for them all), BTN0..BTN3 on D2..D5 (pull-downs on the shield), SW0..SW3 on A0..A3, the LCD on D6,
 D7, D8, D9, D12, A4; `uart-arduino` on its USB serial port's terminal, `uno.usb` (#5885, #6171). The BBC micro:bit's (`blinky-microbit` … `uart-microbit`, #6646) are the same designs in MicroPython on a
-shield of LEDs and switches on its edge connector (`scripts/microbit-examples.mjs`: LD0..LD7 on P0, P1, P2, P8, P9, P12, P13, P14,
-SW0..SW3 on P15, P16, P19, P20), its own buttons A and B, A and B together and its touch logo for the FPGA boards' buttons,
+shield of LEDs and switches on its edge connector (`scripts/microbit-examples.mjs`: LD0..LD7 on P0, P1, P2, P8, P9, P12, P19, P20,
+SW0..SW3 on P15, P16, P13, P14: no switch on P19 or P20, which the board pulls up, #9845), its own buttons A and B, A and B together and its touch logo for the FPGA boards' buttons,
 its display and its console for the LCD; `uart-microbit` echoes each byte on its console, the character on its display.
 The STM32 boards' (`blinky-nucleo` … `uart-nucleo`, `blinky-bluepill` … `uart-bluepill`, #6647) are the same designs in
 C on the Pico's shield (`scripts/stm32-examples.mjs`): the same `main.c` on both boards, the shield's functions in
