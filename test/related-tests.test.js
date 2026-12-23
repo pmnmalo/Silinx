@@ -913,7 +913,7 @@ test('related tests: every examples\' test file that builds on a family\'s board
   // the examples' files of no family, each with its reason: a new one that builds is read as a family's, or is added here
   const NONE = {
     'examples-bare-chips': 'a chip of every family', 'examples-bench-top': 'the benches', 'examples-compilers': 'the processors\' compilers',
-    'examples-device-standard': 'the devices\' VHDL standard', 'examples-intel': 'Quartus\'s boards', 'examples-tb-levels': 'the test benches, simulated',
+    'examples-device-standard': 'the devices\' VHDL standard', 'examples-intel': 'Quartus\'s boards', 'examples-not-met': 'the warnings expected, none built', 'examples-tb-levels': 'the test benches, simulated',
     'examples-xst-registers': 'ISE\'s warnings, from the sources',
   };
   const names = Object.keys(repo).map(f => /^test\/(examples[^/]*)\.test\.js$/.exec(f)?.[1]).filter(Boolean);
