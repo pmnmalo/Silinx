@@ -9,8 +9,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import './ui/core-hooks.js';
 import { scratchEnv, writeConfig, POSIX_ONLY } from './server-helpers.js';
-import { simulateSettingsOf, withSimulateSettings } from '../core/bench-alone.js';
-import { withRealDevices, realPlan, qemuText } from '../core/bench-real.js';
+import { simulateSettingsOf, withSimulateSettings, deviceRun, withDeviceRun } from '../core/bench-alone.js';
+import { withRealDevices, realPlan, qemuText, qemuNotHere, controlsWithReal } from '../core/bench-real.js';
 import { prepareSystem } from '../core/bench-run.js';
 
 Object.defineProperty(globalThis, 'localStorage', { value: { getItem: k => (k === 'silinx.lang' ? 'pt' : null), setItem() {}, removeItem() {} }, configurable: true, writable: true });
@@ -39,6 +39,22 @@ test('#9773 the choice: kept in the Simulation Properties, left out when none; w
     [{ qemu: { esp: IMAGE }, real: ['esp'] }, 'esp: a real board or in QEMU, not both'],
   ]) assert.deepEqual(withSimulateSettings({}, sys, set), { error });
   assert.deepEqual(withSimulateSettings(pj, sys, { real: ['esp'] }), { error: 'esp: a real board or in QEMU, not both' });
+});
+
+test('#9773 a device\'s choice in its Properties: its QEMU left for its real board or for simulated, the others\' kept', () => {
+  const sys = bench({ nodes: [PC, ESP, { ...ESP, id: 'esp2' }, { ...ESP, id: 'uno', board: 'arduino-uno' }] });
+  const pj = withSimulateSettings({}, sys, { qemu: { esp: IMAGE, esp2: 'b.bin' }, real: ['uno'], ms: 50 });
+  assert.deepEqual(['esp', 'esp2', 'uno', 'pc'].map(id => deviceRun(pj, sys, id)), ['qemu', 'qemu', 'real', '']);
+  const real = withDeviceRun(pj, sys, 'esp', true), off = withDeviceRun(pj, sys, 'esp', false);
+  assert.deepEqual(real, { system: { simulate: { ms: 50, real: ['esp', 'uno'], qemu: { esp2: 'b.bin' } } } });
+  assert.deepEqual(off, { system: { simulate: { ms: 50, real: ['uno'], qemu: { esp2: 'b.bin' } } } });
+  assert.deepEqual(withDeviceRun(real, sys, 'esp', false), off);
+  assert.deepEqual(withDeviceRun(withSimulateSettings({}, sys, { qemu: { esp: IMAGE } }), sys, 'esp', false), {});
+  assert.equal(pt(qemuNotHere('esp')), 'esp: definido para correr o seu firmware no QEMU, o que só o simulate do servidor MCP faz: aqui é simulado o seu MicroPython');
+  // a stimulus of a board's controls beside them
+  assert.equal(controlsWithReal('s.txt', ['uno']), 's.txt: it sets a board\'s controls, in a run with real boards (uno): not together yet');
+  assert.equal(pt(controlsWithReal('s.txt', ['uno'])), 's.txt: define os controlos de uma placa, numa execução com placas reais (uno): ainda não em conjunto');
+  assert.equal(pt(controlsWithReal('s.txt', ['esp'], true)), 's.txt: define os controlos de uma placa, numa execução com dispositivos fora dela (esp): ainda não em conjunto');
 });
 
 test('#9773 its plan: one UART cable; the refusals; none outside the local server; its line', async () => {
