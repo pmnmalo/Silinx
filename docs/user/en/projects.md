@@ -103,7 +103,8 @@ right-click menu in the Design pane, under Git):
 - **New Branch…**, **Switch Branch…** and **Merge Branch…**: a branch per person of a group, another one's branch
   merged into yours.
 - **Changes…** lists the files changed since the last commit (the Design pane marks them too), **History…** the
-  commits, a file opened as it was in one; **Compare** shows a drawing's two versions side by side.
+  commits, a file opened as it was in one; **Compare** shows a drawing's two versions side by side: a commit's and the
+  one before, or, with two commits ticked, any two.
 - The last push's **GitHub Checks**: what GitHub's workflows said of it, a Classroom test's verdict among them.
 
 With Silinx on your computer, git signs in with its own credentials (`gh auth login`, Git Credential Manager or an SSH

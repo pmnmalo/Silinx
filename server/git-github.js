@@ -139,6 +139,7 @@ export const gitChecks = async name => backend().checks(await known(name));
 export const gitPull = async (name, { resolve = null } = {}) => backend().pull(await known(name), { resolve });
 export const gitLog = async (name, { limit = 100 } = {}) => backend().log(await known(name), { limit });
 export const gitShow = async (name, commit, rel) => backend().show(await known(name), commit, rel);
+export const gitBetween = async (name, from, to) => backend().between(await known(name), from, to);
 // the branches (#4213, core/git-rest-branch.js)
 export const gitBranches = async name => backend().branches(await known(name));
 export const gitNewBranch = async (name, branch) => backend().newBranch(await known(name), branch);

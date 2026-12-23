@@ -42,6 +42,9 @@ export const GIT_PT = {
   // the drawings' diffs and conflicts (#3197)
   'Compare': 'Comparar', 'Resolve Conflicts': 'Resolver Conflitos', 'Mine': 'O meu', 'Theirs': 'O deles',
   'Not there yet.': 'Ainda não existia.', 'Deleted.': 'Apagado.', 'Read-only': 'Só de leitura',
+  'Tick two commits to compare a file between them.': 'Marque dois commits para comparar um ficheiro entre eles.',
+  'Compare this commit with another': 'Comparar este commit com outro',
+  'These two commits could not be compared: the console says why.': 'Não foi possível comparar estes dois commits: a consola diz porquê.',
   'as it is now': 'como está agora', 'before the first commit': 'antes do primeiro commit',
   // the sign-in with a token (#3196)
   'Sign in with a fine-grained personal access token of your GitHub account:': 'Inicie sessão com um token de acesso pessoal de granularidade fina da sua conta do GitHub:',
@@ -103,6 +106,13 @@ export const GIT_PT = {
 export const GIT_PT_PATTERNS = [
   [/^(\d+) commit\(s\), the newest first: a file opens as it was then, read only\.$/, '$1 commit(s), o mais recente primeiro: um ficheiro abre-se como era então, só de leitura.'],
   [/^Read-only, as it was in the commit ([0-9a-f]{7})( \(.+\))?$/, 'Só de leitura, como era no commit $1$2'],
+  // two commits compared (#9240, web/js/git-history.js)
+  [/^Comparing (\w+ \(.*\)) to (\w+ \(.*\))…$/, 'A comparar $1 com $2…'],
+  [/^(\d+) file\(s\) differ from (\w+ \(.*\)) to (\w+ \(.*\)):$/, '$1 ficheiro(s) diferente(s) de $2 para $3:'],
+  [/^No file differs from (\w+ \(.*\)) to (\w+ \(.*\))\.$/, 'Nenhum ficheiro difere de $1 para $2.'],
+  [/^\(renamed from (.+)\)$/, '(antes $1)'],
+  [/^Read-only, as (.+) was in the commit ([0-9a-f]{7})$/, 'Só de leitura, como $1 era no commit $2'],
+  [/^as (.+) was in the commit ([0-9a-f]{7})$/, 'como $1 estava no commit $2'],
   [/^Read-only, as it is now$/, 'Só de leitura, como está agora'], [/^Read-only, before the first commit$/, 'Só de leitura, antes do primeiro commit'],
   [/^(\d+) added$/, '$1 acrescentado(s)'], [/^(\d+) removed$/, '$1 removido(s)'], [/^(\d+) moved or changed$/, '$1 movido(s) ou alterado(s)'],
   [/^(\d+) line\(s\) changed$/, '$1 linha(s) alterada(s)'],

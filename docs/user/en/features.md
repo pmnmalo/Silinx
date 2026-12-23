@@ -618,7 +618,10 @@ a project with no repository, Store Project in a GitHub Repository… and Open f
 - **The Design pane** marks what changed (M) or is new (N) since the last commit; **Changes…** (the Collaboration tab,
   before History…; the Git menus) lists every changed file in a window, deleted ones (D) too, the files in conflict (C)
   first, and a click compares a file with the last commit; the window follows the changes while it is open.
-- **History…** lists the commits, and opens a file as it was in one, read only.
+- **History…** lists the commits, and opens a file as it was in one, read only. Compare beside a file shows what that
+  commit changed in it. Tick two commits, in any order, to compare further apart: the files that differ between them are
+  listed (changed, new, deleted, or renamed, with the name each had), each with its Compare, the older commit on the left.
+  A binary file (a picture) is neither shown nor compared: the console says so.
 - **Compare** (in Changes…, History… and Commit…) shows a drawing's two versions side by side, what was added, removed, moved
   or changed marked on them, and an HDL file's lines side by side, each side's name the head of its column; its status
   line counts what was added, removed, moved or changed (a drawing's) or the lines changed (an HDL file's).

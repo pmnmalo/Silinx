@@ -212,9 +212,10 @@ export function fakeGitHub({ clientId = 'Iv1.fake-client-id', tokens = ['gho_fak
       const c = [...(r.checks?.values() || [])].flat().find(k => String(k.id) === x[1]);
       return c ? json(200, (c.annotations || []).map(a => ({ path: '.github', start_line: 1, end_line: 1, annotation_level: a.level, title: a.title, message: a.message }))) : nope();
     }
-    if ((x = /^\/commits\/([0-9a-f]{40})$/.exec(rest)) && method === 'GET') {
-      const c = r.commits.get(x[1]);
-      if (!c) return nope();
+    if ((x = /^\/commits\/([0-9a-f]{7,40})$/.exec(rest)) && method === 'GET') {   // (a short hash too, as GitHub's)
+      const sha = [...r.commits.keys()].find(k => k.startsWith(x[1]));
+      const c = r.commits.get(sha);
+      if (!c) return json(422, { message: `No commit found for SHA: ${x[1]}` });
       const now = r.trees.get(c.tree), before = c.parents[0] ? r.trees.get(r.commits.get(c.parents[0]).tree) : {};
       const files = [];
       for (const p of new Set([...Object.keys(now), ...Object.keys(before)])) {
@@ -222,7 +223,7 @@ export function fakeGitHub({ clientId = 'Iv1.fake-client-id', tokens = ['gho_fak
         else if (!now[p]) files.push({ filename: p, status: 'removed' });
         else if (before[p].sha !== now[p].sha) files.push({ filename: p, status: 'modified' });
       }
-      return json(200, { sha: x[1], files: files.sort((a, b) => (a.filename < b.filename ? -1 : 1)) });
+      return json(200, { sha, commit: { tree: { sha: c.tree } }, files: files.sort((a, b) => (a.filename < b.filename ? -1 : 1)) });
     }
     if ((x = /^\/contents\/(.+)$/.exec(rest))) {
       const p = x[1].split('/').map(decodeURIComponent).join('/');

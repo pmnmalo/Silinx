@@ -12,6 +12,9 @@ export const isOutput = rel => {
   return OUTPUTS.some(p => (p.startsWith('*') ? rel.toLowerCase().endsWith(p.slice(1)) : parts[0] === p));
 };
 
+/** Whether a repository's path is one of the project's own files: not hidden, not a tool's output. */
+export const isOwn = rel => !rel.split('/').some(s => s.startsWith('.')) && !isOutput(rel);
+
 // a write's temporary file (server/projects.js writeAtomic: .<name>.<pid>.<random>.tmp beside the file, renamed over it
 // once flushed, #4758): no change of the project's, never listed nor committed, though a status read during the write
 // sees it (#5016)

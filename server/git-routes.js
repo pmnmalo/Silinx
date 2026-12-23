@@ -56,4 +56,5 @@ export function registerGitRoutes(api) {
   api.get('/projects/:p/git/checks', route(req => B().gitChecks(req.params.p)));   // (#3194)
   api.get('/projects/:p/git/log', route(req => B().gitLog(req.params.p, { limit: req.query.limit })));
   api.get('/projects/:p/git/show', route(req => B().gitShow(req.params.p, req.query.commit, req.query.path)));
+  api.get('/projects/:p/git/between', route(req => B().gitBetween(req.params.p, req.query.from, req.query.to)));   // (#9240)
 }

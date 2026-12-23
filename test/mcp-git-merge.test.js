@@ -69,6 +69,41 @@ test('git: a state diagram by its objects (the last commit to now, a commit to a
   await ok('git', { action: 'push', project: 'traffic' });
 });
 
+// (as History…'s Compare of two commits, core/git-compare.js; #2674)
+test('#9240 git diff between two commits: the files that differ (no path), a drawing renamed by its objects, either order, the same in both, a binary file', async () => {
+  // (a project of its own: the others' commits pushed and pulled)
+  const { data: { project } } = await ok('git', { action: 'clone', url: bare, name: 'weeks' });
+  const dir = path.join(ws, project), first = sh(dir, 'rev-parse', 'HEAD').trim();
+  const one = async (args, message) => { const r = await call('git', { action: 'diff', project, ...args }); assert.deepEqual([r.isError, r.text], [true, `git: ${message}`]); };
+  fs.writeFileSync(path.join(dir, 'logo.png'), Buffer.from([0x89, 0, 1]));
+  edit(dir, (m) => { m.states[0].x += 20; });
+  await ok('git', { action: 'commit', project, message: 'Monday' });
+  sh(dir, 'mv', FSM, 'src/lights.fsm.json');
+  sh(dir, 'commit', '--quiet', '-m', 'Friday');
+  const last = sh(dir, 'rev-parse', 'HEAD').trim(), [f, l] = [first.slice(0, 7), last.slice(0, 7)];
+  const was = sh(dir, 'diff', '--name-status', '-M', first, last).trim().split('\n').filter((x) => !/\s\./.test(x));
+  const list = await ok('git', { action: 'diff', project, from: first, to: last });
+  assert.equal(list.data.files.length, was.length, 'as many as git\'s own');
+  assert.equal(list.text.split('\n')[0], `${was.length} file(s) differ from ${f} to ${l}:`);
+  assert.ok(list.text.includes(`\n  src/lights.fsm.json (renamed from ${FSM})`), list.text);
+  assert.ok(list.text.includes('\n  logo.png (new)'), list.text);
+  assert.equal(list.data.untrusted.content, 'the files\' names, the repository\'s');
+  // the drawing renamed: by its objects, whichever name is given, and back
+  for (const p of ['src/lights.fsm.json', FSM]) {
+    const d = await ok('git', { action: 'diff', project, path: p, from: first, to: last });
+    assert.equal(d.text, `src/lights.fsm.json, ${FSM} in ${f} to ${l}: 1 change(s).\n  moved states/s1 (CARS)`);
+    assert.deepEqual([d.data.path, d.data.renamedFrom], ['src/lights.fsm.json', FSM]);
+  }
+  assert.equal((await ok('git', { action: 'diff', project, path: FSM, from: last, to: first })).text, `${FSM}, src/lights.fsm.json in ${l} to ${f}: 1 change(s).\n  moved states/s1 (CARS)`);
+  assert.equal((await ok('git', { action: 'diff', project, path: 'src/lamps.vhd', from: first, to: last })).text, `src/lamps.vhd, ${f} to ${l}: no change.`);
+  // (from none: the last commit)
+  assert.equal((await ok('git', { action: 'diff', project, to: last })).text, `No file differs between ${l} and ${l}.`);
+  await one({ path: 'logo.png', from: first, to: last }, `'logo.png' in the commit ${l} is not a text file: it is neither shown nor compared`);
+  await one({ path: 'src/none.vhd', from: first, to: last }, `no file 'src/none.vhd' in ${f} nor ${l}`);
+  await one({ from: '0123456789', to: last }, 'no commit 0123456 in the project\'s repository\nHint: Give a commit\'s hash, as the history lists it.');
+  await one({ from: first }, 'give path (a file\'s changes), or to (the files that differ between two commits); git status lists the changes since the last commit');
+});
+
 test('git: a drawing\'s conflict named with each object\'s id; resolved with resolve; a choice neither mine nor theirs refused', async () => {
   const dir = path.join(ws, 'traffic');
   const other = path.join(tmp, 'other');

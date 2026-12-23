@@ -17,7 +17,8 @@ import { IF_EXISTS, openedText, replacedText, keptBothText } from '../core/git-c
 import { gitCloneChoosing } from './git-clone.js';
 import { mcpCloneOf } from './mcp-clones.js';
 import { filterRepositories, repoLine } from '../core/github-repos.js';
-import { cloneText, initText, commitText, pushText, pullText, fileLines, changesFirst, conflictCount, shortCommit as short, hunkLines, pullMergeLines, branchesText, newBranchText, switchText, mergeBranchText } from '../core/git-messages.js';
+import { compareCommits } from '../core/git-compare.js';
+import { betweenText, cloneText, initText, commitText, pushText, pullText, fileLines, changesFirst, conflictCount, shortCommit as short, hunkLines, pullMergeLines, branchesText, newBranchText, switchText, mergeBranchText } from '../core/git-messages.js';
 
 // the back end: the system's git, or GitHub's API (SILINX_GIT=github, #3196)
 const B = () => (GH.githubBackend() ? GH : Git);
@@ -190,17 +191,32 @@ const GIT_ACTIONS = [
   },
   {
     name: 'git_diff', title: 'What changed in a file',
-    description: 'A file of the project between two versions, as the history\'s Compare shows it: a drawing by its objects (added, removed, moved, changed: each by its id), any other file as a unified diff.',
-    inputSchema: { type: 'object', properties: { project: PROJECT, path: STR('A file of the project, e.g. src/ctl.fsm.json.'), from: STR('A commit\'s hash (default: the last commit).'), to: STR('A commit\'s hash (default: the project now).') }, required: ['project', 'path'], additionalProperties: false },
+    description: 'A file of the project between two versions, as the history\'s Compare shows it: a drawing by its objects (added, removed, moved, changed: each by its id), any other file as a unified diff; a file renamed between two commits against what it was. With to and no path: the files that differ between the two commits.',
+    inputSchema: { type: 'object', properties: { project: PROJECT, path: STR('A file of the project, e.g. src/ctl.fsm.json (none: the files that differ between from and to).'), from: STR('A commit\'s hash (default: the last commit).'), to: STR('A commit\'s hash, older or newer than from (default: the project now).') }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: true },
     async run({ project, path: rel, from, to }) {
       await readProject(project);
-      const at = async c => { try { return (await B().gitShow(project, c, rel)).text; } catch (e) { if (e.status === 404) return null; throw e; } };
-      const a = await run(async () => at(from || (await B().gitLog(project, { limit: 1 }))[0]?.commit || toolErrorOf('the project has no commit yet')));
-      const b = to ? await run(() => at(to)) : await projectText(project, rel, `no file '${rel}' in the project '${project}'`).catch(() => null);
-      const fromL = from ? short(from) : 'the last commit', toL = to ? short(to) : 'now';
+      if (!rel && !to) throw toolError('give path (a file\'s changes), or to (the files that differ between two commits); git status lists the changes since the last commit');
+      const first = from || await run(async () => (await B().gitLog(project, { limit: 1 }))[0]?.commit || toolErrorOf('the project has no commit yet'));
+      const between = (x, y) => B().gitBetween(project, x, y), show = (c, p) => B().gitShow(project, c, p);
+      if (!rel) {
+        const r = await run(() => between(first, to));
+        return { text: betweenText(r), data: r, untrusted: r.files.length ? 'the files\' names, the repository\'s' : undefined };
+      }
+      const toL = to ? short(to) : 'now';
+      let fromL = from ? short(from) : 'the last commit';
+      if (to) {
+        // (as History…'s Compare of two commits, #9240)
+        const c = await run(() => compareCommits({ between, show }, first, to, rel));
+        if (c.a === null && c.b === null) throw toolError(`no file '${rel}' in ${fromL} nor ${toL}`);
+        const renamed = c.from !== c.path;
+        if (renamed) fromL = `${c.from} in ${fromL}`;
+        return fileDiff(c.path, c.a, c.b, { fromL, toL, data: { project, path: c.path, from: from || null, to, ...(renamed ? { renamedFrom: c.from } : {}) } });
+      }
+      const a = await run(async () => { try { return (await show(first, rel)).text; } catch (e) { if (e.status === 404) return null; throw e; } });
+      const b = await projectText(project, rel, `no file '${rel}' in the project '${project}'`).catch(() => null);
       if (a === null && b === null) throw toolError(`no file '${rel}' in ${fromL} nor ${toL}`);
-      return fileDiff(rel, a, b, { fromL, toL, data: { project, path: rel, from: from || null, to: to || null } });
+      return fileDiff(rel, a, b, { fromL, toL, data: { project, path: rel, from: from || null, to: null } });
     },
   },
   {
@@ -249,7 +265,7 @@ const toolErrorOf = m => { throw toolError(m); };
 const ACTION = Object.fromEntries(GIT_ACTIONS.map(t => [t.name.slice(4), t]));
 export const GIT_TOOLS = [actionTool({
   name: 'git', title: 'A project in a GitHub repository (File ▸ Git)',
-  description: 'A project in a GitHub repository, as File ▸ Git does; git\'s own credentials. action: repositories (the user\'s, to clone; query), clone (url as a project of the workspace, untrusted; if_exists), init (remote: one of mcp.remotes), status (the changes since the last commit, the branch, commits ahead or behind), commit (message), push, pull (a merge: drawings by their objects, text by lines; a conflict named: pull again with resolve), log (commits; commit and path: a file as it was), diff (path between commits from and to), checks (GitHub\'s on the last push), branch (none: listed; branch: made), switch (branch), merge (branch merged in; resolve). Files brought in pass the import gate.',
+  description: 'A project in a GitHub repository, as File ▸ Git does; git\'s own credentials. action: repositories (the user\'s, to clone; query), clone (url as a project of the workspace, untrusted; if_exists), init (remote: one of mcp.remotes), status (the changes, the branch, commits ahead or behind), commit (message), push, pull (a merge: drawings by their objects, text by lines; a conflict named: pull again with resolve), log (commits; commit and path: a file as it was), diff (path from a commit to another; no path: which files differ), checks (GitHub\'s on the last push), branch (none: listed; branch: made), switch (branch), merge (branch merged in; resolve). Files brought in pass the import gate.',
   actions: { repositories: ACTION.repositories, clone: ACTION.clone, init: ACTION.init, status: ACTION.status, commit: ACTION.commit, push: ACTION.push, pull: ACTION.pull,
     log: ACTION.log, diff: ACTION.diff, checks: ACTION.checks, branch: ACTION.branch, switch: ACTION.switch, merge: ACTION.merge },
   properties: {

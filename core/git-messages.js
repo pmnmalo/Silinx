@@ -11,6 +11,12 @@ export const changesFirst = files => [...files.filter(f => f.state === 'conflict
 /** How many of a status's files are in conflict (a pull's or a merge's left unresolved). */
 export const conflictCount = files => files.filter(f => f.state === 'conflict').length;
 export const shortCommit = c => String(c || '').slice(0, 7);
+/** A binary file of a commit, neither shown nor compared (#9240): both back ends' show. */
+export const notText = (path, commit) => `'${path}' in the commit ${shortCommit(commit)} is not a text file: it is neither shown nor compared`;
+/** What a file is between two commits (#9240): its state, or the name it had. */
+export const betweenWord = f => (f.state === 'renamed' ? `renamed from ${f.from}` : stateWord(f.state));
+/** The files that differ between two commits (server/git.js gitBetween), as git_diff lists them. */
+export const betweenText = r => (r.files.length ? [`${r.files.length} file(s) differ from ${shortCommit(r.from)} to ${shortCommit(r.to)}:`, ...r.files.map(f => `  ${f.path} (${betweenWord(f)})`)].join('\n') : `No file differs between ${shortCommit(r.from)} and ${shortCommit(r.to)}.`);
 
 export const cloneText = r => `Project '${r.project}' opened from the GitHub repository ${r.repository}.`;
 export const initText = (project, r) => (r.created ? `Repository made for '${project}'${r.remote ? `, its remote ${r.remote}` : ''}${r.gitignore ? '; .gitignore written' : ''}.` : `'${project}': its remote is now ${r.remote}.`);

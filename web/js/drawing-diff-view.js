@@ -2,7 +2,7 @@
 // side by side in its editor's read-only mode, the older on the left, the newer on the right: what was removed marked
 // on the left, what was added on the right, what was moved or changed on both; its counts at the right of the toolbar
 // (docs/UI-GUIDELINES.md). An HDL file (or any text) side by side by lines (core/text-diff.js sideBySide). It opens
-// from History… (a file of a commit against the commit before) and from Commit… (a changed file against the last
+// from History… (a file of a commit against the commit before, or between two commits, #9240) and from Commit… (a changed file against the last
 // commit).
 import { h } from './ui.js';
 import { adoptStyle } from './adopt-style.js';

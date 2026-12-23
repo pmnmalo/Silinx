@@ -114,6 +114,7 @@ export function browserGit({ store, ops, prefix = 'silinx.' }) {
     gitLog: (name, limit = 100) => backend().log(name, { limit }),
     gitChecks: name => backend().checks(name),
     gitShow: (name, commit, path) => backend().show(name, commit, path),
+    gitBetween: (name, from, to) => backend().between(name, from, to),   // (#9240)
     gitBranches: name => backend().branches(name),   // (#4213)
     gitNewBranch: (name, branch) => backend().newBranch(name, branch),
     gitSwitch: (name, branch) => backend().switchBranch(name, branch),
