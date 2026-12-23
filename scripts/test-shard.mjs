@@ -44,7 +44,7 @@ export const HEAVY = [
   // (the Arty Z7's and the iCE40's routed examples, about 1400 s each in CI's run of 2026-12-02: the heavy share back
   // above 40% when the timings were refreshed, #6975; a file a part, vga's apart, #6991)
   'test/arty-z7-10-routed-vga.test.js', 'test/arty-z7-10-routed.test.js', 'test/arty-z7-routed-2.test.js', 'test/arty-z7-routed.test.js', 'test/blockram-flow.test.js',
-  'test/carry-chain.test.js', 'test/carry-select.test.js', 'test/clocking-flow.test.js', 'test/examples-atlys.test.js',
+  'test/carry-chain.test.js', 'test/carry-select.test.js', 'test/clocking-flow.test.js', 'test/cora-z7-routed.test.js', 'test/examples-atlys.test.js',
   'test/examples-cyclone5-2.test.js', 'test/examples-cyclone5.test.js', 'test/examples-nextpnr-s3e-2.test.js', 'test/examples-nextpnr-s3e-3.test.js', 'test/examples-nextpnr-s3e.test.js', 'test/examples-nextpnr-s6-2.test.js', 'test/examples-nextpnr-s6-pack-atlys-clock.test.js',
   'test/examples-nextpnr-s6-pack-atlys.test.js', 'test/examples-nextpnr-s6-pack-edge-spartan6.test.js', 'test/examples-nextpnr-s6-pack-mimas-v2-2.test.js', 'test/examples-nextpnr-s6-pack-mimas-v2.test.js', 'test/examples-nextpnr-s6-pack.test.js',
   'test/examples-nextpnr-s6.test.js', 'test/examples-nexys2-1200.test.js', 'test/examples-nexys2.test.js', 'test/examples-nexys3.test.js',
