@@ -18,7 +18,8 @@ import { ISE_ONLY_OUTPUT, ISE_OUTPUT, describesFiles, projectFile, silinxJsonOf 
 import { clone } from '../../core/util.js';   // (a relative path: Node imports this module too, as api-local.js)
 import { PROJECT_NAME_RE, projectNameError, sameProject } from '../../core/project-name.js';
 import { renameProblem, renamedFile } from '../../core/project-rename.js';
-import { gateMessages, normalizePath, requireGated } from '../../core/import-gate.js';
+import { gateMessages, requireGated } from '../../core/import-gate.js';
+import { deleteIn, newNameRefusal, renameIn } from '../../core/project-move.js';
 import { nameRefusal, savedOver, writeDescription, writeOver, writeRefusal } from '../../core/project-write.js';
 import { markUntrusted } from '../../core/trust.js';
 import * as trustRecords from './trust-records.js';
@@ -53,9 +54,8 @@ const withBench = async (json, files) => {
   const b = (await import('../../core/project-bench.js')).missingBench(json, Object.keys(files));
   return b ? { ...files, [b.path]: b.text } : files;
 };
-import { foldName, PROJECT_FILE, sameNameIn } from '../../core/fold-name.js';
+import { foldName, PROJECT_FILE } from '../../core/fold-name.js';
 import { langOfPath } from '../../core/file-kinds.js';
-import { renameEntries, deleteEntries } from '../../core/project-entries.js';
 import { versionField } from '../../core/doc-envelope.js';
 import { noteRewrite, textTag } from '../../core/text-tag.js';
 import { listed, revisions, sameText, textOf } from './folder-watch.js';
@@ -63,7 +63,7 @@ import { captureOf, migrateProject, olderProject, unknownFields } from '../../co
 import { importedBytes } from '../../core/file-bytes.js';
 import { listedDamaged, listedProject, onceListed, readBytes, readText, sourcesOf } from '../../core/project-read.js';
 import { newDeviceFolder } from '../../core/import-source.js';
-import { cleanPath, fail, isDescriptor, namesOf, notDescriptor, safePath, spelled, split, under } from './store-paths.js';
+import { cleanPath, fail, isDescriptor, namesOf, notDescriptor, safePath, spelled, under } from './store-paths.js';
 
 export { folderStore, RACY_MS } from './folder-store.js';   // (#405: a module of its own)
 export { cleanPath, safePath };
@@ -666,36 +666,31 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
       const p = await loaded(name);
       from = notDescriptor(await spelled(p, cleanPath(from))); to = notDescriptor(await spelled(p, cleanPath(to), { last: false }));
       writable(name, p);
-      // the new name by the import gate's rules for a name, as the local server's Rename (#2973)
-      const gated = normalizePath(to);
-      if (gated.reason) fail(`'${to}': not renamed: ${gated.reason}`);
-      const json = clone(p.json);
-      const isDir = p.files[from] === undefined && Object.keys(p.files).some(k => k.startsWith(`${from}/`));
-      if (p.files[from] === undefined && !isDir) fail(`file '${from}' not found`);
-      if (isDir && to.startsWith(`${from}/`)) fail(`cannot move '${from}' into itself`);
-      // a name the folder has in another case is taken too, but the file's own (a rename of its case, #3536)
-      const { parts, last } = split(to), folder = parts.join('/');
-      const taken = sameNameIn(last, namesOf(p.files)(folder));
-      if (taken && (folder ? `${folder}/${taken}` : taken) !== from) fail(`'${to}' already exists`);
-      // a file, or a folder (every file under it): the registrations, the constraints path, the files removed from the
-      // project (#1228) and the sources' languages follow (core/project-entries.js renameEntries, as the server's, #4766)
-      await movePath(S(), name, from, to);
-      renameEntries(json, from, to);
-      await saveJson(name, json);
-      return clone(json);
+      const misnamed = newNameRefusal(to);
+      if (misnamed) fail(misnamed);
+      // (core/project-move.js, as the local server's)
+      return renameIn({
+        fail: (_status, message) => fail(message),
+        kind: f => (p.files[f] !== undefined ? 'file' : Object.keys(p.files).some(k => k.startsWith(`${f}/`)) ? 'folder' : null),
+        names: namesOf(p.files),
+        move: (a, b) => movePath(S(), name, a, b),
+        project: () => clone(p.json),
+        save: async json => { await saveJson(name, json); return clone(json); },
+      }, from, to);
     },
     // (trash: into the folder's .trash, where the store keeps one, the folder's: keepsTrash, #3364)
     deleteFile: async (name, path, { trash = false } = {}) => {
       const p = await loaded(name);
       path = notDescriptor(await spelled(p, cleanPath(path)));
       writable(name, p, path);
-      // (the bench whose part holds the project's device: not deleted, as the server's, #7923)
-      const refusal = path === BENCH_PATH && p.files[BENCH_PATH] != null ? (await deviceSettings()).benchDeleteRefusal(p.files[BENCH_PATH]) : null;
-      if (refusal) throw Object.assign(new Error(refusal), { status: 409 });
-      const trashed = (await S().removePath(name, path, { trash })) || null;
-      const json = clone(p.json);
-      deleteEntries(json, path);   // (core/project-entries.js, as the server's, #4766)
-      await saveJson(name, json);
+      // (core/project-move.js, as the local server's)
+      const trashed = await deleteIn({
+        fail: refusal,
+        there: f => p.files[f] != null, text: f => p.files[f],
+        remove: (f, o) => S().removePath(name, f, o),
+        project: () => clone(p.json),
+        save: json => saveJson(name, json),
+      }, name, path, { trash });
       return { ok: true, ...(trashed ? { trashed } : {}) };
     },
     deleteProject: async name => { await S().deleteProject(name); if (folder() !== null) trustRecords.forget(folder(), name); return { ok: true }; },
