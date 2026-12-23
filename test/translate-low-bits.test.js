@@ -19,7 +19,7 @@ const CASES = [
   ['b', 4, 'b(3 downto 0)', low(B, 0, 4)],
   ['b[7:3]', 4, 'b(6 downto 3)', low(B, 3, 4)],
   ['b[7:3]', 1, 'b(3)', low(B, 3, 1)],
-  ['s[7:3]', 4, 's(6 downto 3)', low(B, 3, 4)],
+  ['s[7:3]', 4, 'std_logic_vector(s(6 downto 3))', low(B, 3, 4)],
   ['u', 4, 'u(7 downto 4)', low(U, 0, 4)],
   ['u', 1, 'u(4)', low(U, 0, 1)],
   ['u[10:6]', 3, 'u(8 downto 6)', low(U, 2, 3)],

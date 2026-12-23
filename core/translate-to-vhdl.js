@@ -351,7 +351,7 @@ function instanceConns(cx, it, before) {
       const T = PT && (PT.t === 'sl' || PT.w != null) ? PT : r.t === 'sl' ? { t: 'sl', w: 1 } : r.w != null ? vecType(r.w) : cannot(`the expression connected to the port '${n}' of '${it.name}' (its width is not known)`, it);
       r = exprH(cx, { op: 'ref', name: intermediate(cx, `${it.name}_${n}`, T.t === 'sl' ? T : vecType(T.w), c.expr, before) });
     }
-    return `${interfaceName(cx, n)} => ${r.t === 'lit' || r.t === 'int' ? toType(r, port ? typeOf(cx, port.type) : { t: r.w === 1 ? 'sl' : 'slv', w: r.w }).c : r.c}`;
+    return `${interfaceName(cx, n)} => ${r.t === 'lit' || r.t === 'int' ? toType(r, port ? typeOf(cx, port.type) : { t: r.w === 1 ? 'sl' : 'slv', w: r.w }).c : r.raw && (port?.dir !== 'in' || port.type?.signed) ? r.raw : r.c}`;
   });
   return [`${cx.vname(it.name)}: entity work.${interfaceName(cx, it.module)}`, ...indent([
     ...(params.length ? [`generic map (${params.join(', ')})`] : []),
@@ -474,14 +474,14 @@ function targetType(cx, t) {
   if (t.op === 'index') { const T = targetType(cx, t.base); return T.t === 'array' ? T.elem : { t: 'sl', w: 1 }; }
   if (t.op === 'slice' || t.op === 'pslice') {
     const w = t.op === 'pslice' ? intOf(t.width) : intOf(t.left) != null && intOf(t.right) != null ? Math.abs(intOf(t.left) - intOf(t.right)) + 1 : null;
-    return { t: 'slv', w };
+    return { t: targetType(cx, t.base).t === 'sgn' ? 'sgn' : 'slv', w };
   }
   return cannot('an assignment to a concatenation', t);
 }
 /** An assignment, of a value VHDL writes as a statement when it is a condition (?:, a comparison given to a bit). */
 function assignH(cx, target, value, o, ctx = null) {
   const T = targetType(cx, target);
-  const tc = exprH(cx, target).c;
+  const tr = exprH(cx, target), tc = tr.raw ?? tr.c;
   const op = o.vars.has(targetName(target)) ? ':=' : '<=';
   // (the two values of a ?: in one expression: the width and the sign of both, #9690)
   const k = ctx ?? contextOf(ownType(cx, value), T.w);
@@ -591,7 +591,7 @@ function caseH(cx, s, o) {
   const byInt = sel.t === 'int' || s.items.some(i => i.choices.some(c => exprH(cx, c).t === 'int' && c.op !== 'int'));
   const T = byInt ? { t: 'int' } : sel.t === 'sl' ? { t: 'sl', w: 1 } : { t: 'slv', w: sel.w };
   if (!byInt && T.t === 'slv' && T.w == null) cannot('a case on a vector of a width not known', s);
-  const selC = byInt ? toInt(sel).c : sel.t === 'uns' || sel.t === 'sgn' ? `${caseSubtype(cx, T.w)}'(std_logic_vector(${sel.c}))` : sel.concat ? `${caseSubtype(cx, T.w)}'(${sel.c})` : sel.c;
+  const selC = byInt ? toInt(sel).c : sel.t === 'uns' || sel.t === 'sgn' ? `${caseSubtype(cx, T.w)}'(std_logic_vector(${sel.c}))` : sel.concat || sel.raw ? `${caseSubtype(cx, T.w)}'(${sel.c})` : sel.c;
   const out = [`case ${selC} is`];
   for (const it of s.items) out.push(...indent([`when ${it.choices.map(c => toType(exprH(cx, c), T).c).join(' | ')} =>`, ...indent(stmtsH(cx, stmtsOf(it.body), o))]));
   out.push(...indent(['when others =>', ...indent(s.default ? stmtsH(cx, stmtsOf(s.default), o) : ['null;'])]));
