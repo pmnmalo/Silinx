@@ -350,6 +350,11 @@ function unaryH(cx, e, want, k) {
   // (~ and - set the bits above their operand: at the width it goes to)
   if ((e.o === '~' || e.o === '-') && a.t === 'sl' && want > 1) a = atom(`resize(${toNum(a).c}, ${want})`, 'uns', { w: want });
   if ((e.o === '~' || e.o === '-') && a.w != null && want > a.w && VEC[a.t] && !(a.t === 'sgn' && e.o === '~')) a = atom(`resize(${toNum(a).c}, ${want})`, toNum(a).t, { w: want });
+  // (a reduction of a single bit: the bit, or its negation, #10033)
+  if (a.t === 'sl' && /^~?[&|^]$|^\^~$/.test(e.o)) {
+    const not = e.o.length > 1, bit = { ...a, sb: false }, r = /\^/.test(e.o) ? bit : toBool(bit);
+    return not ? { c: `not ${wrap(r, P.misc + 1)}`, p: P.misc, t: r.t } : r;
+  }
   switch (e.o) {
     case '!': return { c: `not ${wrap(toBool(a), P.misc + 1)}`, p: P.misc, t: 'bool' };
     case '~':
