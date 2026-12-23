@@ -11,4 +11,5 @@ In detail:
   and drops now go through one gate (`web/js/project-gate.js`): done once the project is read, or not done, and said, when
   chosen in the project before. The panes are emptied as the new project takes its place; an opening that fails then is
   said and leaves no project open, the Start page shown. A device placed on the bench just before another project is opened is
-  waited for, in its own project.
+  waited for, in its own project; so are the sources and the top of one placed again, and the project's settings still
+  being saved.

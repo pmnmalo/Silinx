@@ -17,9 +17,12 @@ export function afterSave(fn, failed) {
     .finally(() => { if (followUps === mine) followUps = null; });
 }
 let followUps = null;
-/** Once what follows the saves is done (a failure too); whether there was any. */
-export async function savesFollowed() {
-  const any = !!followUps;
-  while (followUps) await followUps;
-  return any;
+/** Once what follows the saves is done (a failure too): whether there was any; 'late' when it is not done after `limit` ms.
+ *  A project is not left then, and it is said. So the wait always ends: for a server that does not answer, and for one of
+ *  them that would leave the project itself, waiting for its own end (none does). */
+export async function savesFollowed({ limit = 30000 } = {}) {
+  if (!followUps) return false;
+  let timer;
+  const all = (async () => { while (followUps) await followUps; return true; })();
+  try { return await Promise.race([all, new Promise(r => { timer = setTimeout(r, limit, 'late'); })]); } finally { clearTimeout(timer); }
 }
