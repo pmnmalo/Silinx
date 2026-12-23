@@ -10,6 +10,7 @@
 import { partDef, gateValue, readInput, supplyPins, partDefOf } from './circuit-parts.js';
 import { circuitNets, netText } from './circuit-net.js';
 import { supplyPinsOf } from './circuit-supply.js';
+import { switchState, spreadUnknown } from './circuit-switches.js';
 import { savedInputs, partLamps } from './circuit-io.js';
 import { coreModel, MODEL_TPD } from './circuit-live-model.js';
 import { setupDevice, evaluateDevice, deviceViews } from './circuit-sim-devices.js';
@@ -132,10 +133,7 @@ export function createCircuitSim(m, { nets = circuitNets(m), onLevel = null, onU
       return;
     }
     const on = powered(ic);
-    for (const c of ic.switches) {
-      const at = c.on.map(([net, v]) => { const r = readInput(ic.def.family, levels[net]); return r === 'X' ? 'X' : r === v ? '1' : '0'; });
-      drive(gates.get(c), !on || at.includes('0') ? '0' : at.includes('X') ? 'X' : '1');
-    }
+    for (const c of ic.switches) drive(gates.get(c), switchState(c.on, ic.def.family, on, (net) => levels[net]));
     for (const x of ic.gates) {
       // (a three-state buffer, #4397: its output while all its enables are at their active level, off (Z) once one is not)
       const en = x.en.map(([net, a]) => { const r = readInput(ic.def.family, levels[net]); return r === 'X' ? 'X' : r === a ? '1' : '0'; });
@@ -209,15 +207,7 @@ export function createCircuitSim(m, { nets = circuitNets(m), onLevel = null, onU
     const touched = new Set();
     an?.at(time * 1e-9);
     const node = nodeNets.map((_, k) => (an?.has(k) ? { level: an.resolve(k, levels[nodeNets[k][0]]), short: resolveNode(k).short, strong: true } : resolveNode(k)));
-    // (a switch neither open nor closed, #9237: a side nothing drives strongly is X once the other side's level differs)
-    for (let more = gates.size > 0; more;) {
-      more = false;
-      for (const [c, g] of gates) {
-        if (g.value !== 'X') continue;
-        const a = node[nodeOf[c.a]], b = node[nodeOf[c.b]];
-        if (a.level !== b.level) for (const r of [a, b]) if (!r.strong && r.level !== 'X') { r.level = 'X'; more = true; }
-      }
-    }
+    spreadUnknown(node, nodeOf, gates);   // (a switch neither open nor closed, #9237)
     for (let k = 0; k < nodeNets.length; k++) {
       const r = node[k];
       for (const net of nodeNets[k]) {

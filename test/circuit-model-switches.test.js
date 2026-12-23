@@ -3,7 +3,13 @@
 // through each switch; all channels off; two driven nets joined; a control unknown; no power; two chips in series.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PARTS } from '../core/circuit-parts.js';
+import { PARTS, partPins } from '../core/circuit-parts.js';
+import { newCircuit, normalizeCircuit } from '../core/circuit.js';
+import { checkCircuit } from '../core/circuit-check.js';
+import { generateCircuit } from '../core/circuit-hdl.js';
+import { compile, elaborate, simulate } from '../core/compile.js';
+import { designChecks } from '../core/lint.js';
+import { circuitBench } from './circuit-helpers.mjs';
 import { createCircuitSim } from '../core/circuit-sim.js';
 
 // each chip: its supply, its controls (the lsb first), and the pairs of pins joined at each setting of them
@@ -111,4 +117,78 @@ test('#9237 a switch closes after the chip\'s delay; two in series join once bot
   assert.equal(sim.pin('U2.5'), '1', 'through both');
   sim.drive('U1.1', 'Z'); sim.drive('U2.5', '0'); settle();
   assert.equal(sim.pin('U1.1'), '0', 'and back');
+});
+
+// ------------------------------------------------------------------ Check Circuit and the HDL, on circuits with a supply
+const messages = (m) => checkCircuit(m).map((e) => `${e.severity}: ${e.message}`);
+/** Chips powered; `ins` { label: pin } each a switch, `outs` { label: pin } each an LED to −; `pulls` { pin: 'up' | 'down' },
+ *  `ties` { pin: '+' | '-' }, `wires` between pins, `buttons` { label: [pin, pin] }. */
+function circuit(name, types, { ins = {}, outs = {}, pulls = {}, ties = {}, wires = [], buttons = {} }) {
+  const m = newCircuit(name, 'vhdl', { breadboard: false }), pin = new Map();
+  types.forEach((type, i) => { const p = { id: `U${i + 1}`, type, x: 0, y: 40 * i }; m.parts.push(p); for (const q of partPins(p)) pin.set(`${p.id}.${q.n}`, [q.x, q.y]); });
+  m.parts.push({ id: 'P1', type: 'supply', x: -20, y: -20 });
+  const W = (...points) => m.wires.push({ id: `w${m.wires.length + 1}`, points, color: 'blue' }), rail = { '+': [-20, -20], '-': [-20, -19] };
+  types.forEach((type, i) => { for (const q of PARTS[type].pins) if (q.dir === 'vcc' || q.dir === 'gnd') W(rail[q.dir === 'vcc' ? '+' : '-'], pin.get(`U${i + 1}.${q.n}`)); });
+  Object.entries(ins).forEach(([label, to], k) => { m.parts.push({ id: `S${k + 1}`, type: 'logic-switch', x: -40, y: 2 * k, label }); W([-40, 2 * k], pin.get(to)); });
+  Object.entries(outs).forEach(([label, from], k) => { m.parts.push({ id: `D${k + 1}`, type: 'led', x: 40 + 3 * k, y: 0, label }); W(pin.get(from), [40 + 3 * k, 0]); W([41 + 3 * k, 0], rail['-']); });
+  Object.entries(pulls).forEach(([to, way], k) => { m.parts.push({ id: `R${k + 1}`, type: `pull-${way}`, x: 40 + 3 * k, y: 30 }); W([40 + 3 * k, 30], pin.get(to)); });
+  Object.entries(buttons).forEach(([label, [a, b]], k) => { const p = { id: `B${k + 1}`, type: 'button', x: -60, y: 10 * k, label }; m.parts.push(p); const q = partPins(p); W([q[0].x, q[0].y], pin.get(a)); W([q[1].x, q[1].y], pin.get(b)); });
+  for (const [to, r] of Object.entries(ties)) W(rail[r], pin.get(to));
+  for (const [a, b] of wires) W(pin.get(a), pin.get(b));
+  return normalizeCircuit(m);
+}
+const vectorsOf = (ins) => Array.from({ length: 2 ** ins.length }, (_, k) => Object.fromEntries(ins.map((n, i) => [n, (k >> i) & 1])));
+// the engine's outputs for each vector, as the HDL's ports
+function engineLines(m, vectors, ins, outs) {
+  const sim = createCircuitSim(m), id = new Map(m.parts.filter((p) => p.label).map((p) => [p.label, p.id]));
+  return vectors.map((v) => { for (const n of ins) sim.set(id.get(n), !!v[n]); assert.ok(sim.run().quiet); assert.deepEqual(sim.shorts(), []); return outs.map((n) => sim.outputs()[n]).join(''); });
+}
+// both models of both languages against `want`, no warnings
+function hdlLines(m, vectors, ins, outs, want) {
+  for (const lang of ['vhdl', 'verilog']) {
+    const code = generateCircuit(m, lang).code, file = lang === 'vhdl' ? 'dut.vhd' : 'dut.v';
+    for (const digital of [false, true]) {
+      const text = !digital ? code : lang === 'vhdl' ? code.replace(/-- synthesis translate_off[\s\S]*?-- synthesis translate_on/g, '') : code.replace(/\/\/ synthesis translate_off[\s\S]*?\/\/ synthesis translate_on/g, '');
+      const files = [{ path: file, text }, { path: 'tb.v', text: circuitBench(m, vectors, { ins, outs, ns: 2000 }) }], what = `${m.name} ${lang} ${digital ? 'digital' : 'simulation'}`;
+      const lib = compile(files.slice(0, 1)), d = elaborate(lib, m.name);
+      assert.deepEqual([...lib.errors, ...d.diags, ...designChecks(lib, d, { lint: true })].map((e) => e.message), [], what);
+      const r = simulate(files, 'tb', { until: 1e9 });
+      assert.deepEqual(r.errors, [], what);
+      assert.deepEqual(r.sim.log.map((e) => String(e.text).trim()).filter((x) => /^[01xz]+$/.test(x)), want, what);
+    }
+  }
+}
+function same(m, ins, outs, want = null) {
+  assert.deepEqual(messages(m), [], m.name);
+  const vectors = vectorsOf(ins), lines = engineLines(m, vectors, ins, outs);
+  if (want) assert.deepEqual(lines, vectors.map(want), `${m.name}: the engine`);
+  hdlLines(m, vectors, ins, outs, lines);
+}
+
+test('#9237 a 4051 as a multiplexer and as a demultiplexer: Check clean, the engine, both models of the HDL', () => {
+  const sel = { a: 'U1.11', b: 'U1.10', c: 'U1.9', inh: 'U1.6' }, tie = Object.fromEntries(X8.map((n, k) => [`U1.${n}`, [1, 2, 4, 7].includes(k) ? '+' : '-']));   // (odd parity)
+  same(circuit('mux', ['4051'], { ins: sel, outs: { y: 'U1.3' }, ties: tie, pulls: { 'U1.3': 'down' } }), Object.keys(sel), ['y'], (v) => String(v.inh ? 0 : (v.a + v.b + v.c) % 2));
+  const outs = Object.fromEntries(X8.map((n, k) => [`y${k}`, `U1.${n}`])), pulls = Object.fromEntries(X8.map((n) => [`U1.${n}`, 'down']));
+  same(circuit('demux', ['4051'], { ins: { ...sel, d: 'U1.3' }, outs, pulls }), [...Object.keys(sel), 'd'], Object.keys(outs), (v) => X8.map((_, k) => String(!v.inh && v.d && k === v.a + 2 * v.b + 4 * v.c ? 1 : 0)).join(''));
+});
+
+test('#9237 switches in series, one a button; a bus joined either way between two three-state buffers', () => {
+  same(circuit('series', ['4066'], { ins: { x: 'U1.13', y: 'U1.5' }, ties: { 'U1.1': '+', 'U1.6': '-', 'U1.12': '-' }, wires: [['U1.2', 'U1.4']], buttons: { go: ['U1.3', 'U1.8'] }, outs: { q: 'U1.8' }, pulls: { 'U1.8': 'down' } }),
+    ['x', 'y', 'go'], ['q'], (v) => String(v.x && v.y && v.go ? 1 : 0));
+  // (a drives the A side while dir is 0, b the B side while it is 1: 74125s, their enables active low; p the A side, q the B)
+  const m = circuit('two_way', ['743861', '74125', '7404'], { ins: { oe: 'U1.23', dir: 'U2.1', a: 'U2.2', b: 'U2.5' }, wires: [['U2.1', 'U3.1'], ['U3.2', 'U2.4'], ['U2.3', 'U1.2'], ['U2.6', 'U1.22']],
+    outs: { p: 'U1.2', q: 'U1.22' }, pulls: { 'U1.2': 'down', 'U1.22': 'down' } });
+  same(m, ['oe', 'dir', 'a', 'b'], ['p', 'q'], (v) => { const A = v.dir ? 0 : v.a, B = v.dir ? v.b : 0; return v.oe ? `${A}${B}` : `${v.dir ? v.b : v.a}`.repeat(2); });
+});
+
+test('#9237 Check Circuit: a control open; a switch between two driven nets; one across the supply', () => {
+  assert.deepEqual(messages(circuit('ctl_open', ['4066'], { ins: { d: 'U1.1' }, outs: { q: 'U1.2' }, pulls: { 'U1.2': 'down' } })), ['warning: U1 pin 13 (CA) is floating: a CMOS input reads X']);
+  const two = messages(circuit('two', ['4066'], { ins: { c: 'U1.13', d: 'U1.1', e: 'U1.2' } }));
+  assert.deepEqual(two, ['warning: A switch of U1 joins two driven nets while it is on (U1 A, S2 out; U1 A′, S3 out): a short whenever they differ']);
+  assert.deepEqual(messages(circuit('rails', ['4066'], { ins: { c: 'U1.13' }, ties: { 'U1.1': '+', 'U1.2': '-' } })), ['error: Short circuit while a switch of U1 is on: it joins the supply\'s + and −']);
+});
+
+test('#9237 a transceiver\'s pin on a chip\'s switch: no HDL, its reason said', () => {
+  const m = circuit('tr', ['4066', '74243'], { ins: { c: 'U1.13' }, wires: [['U1.2', `U2.${PARTS['74243'].pins.find((q) => q.io).n}`]] });
+  assert.throws(() => generateCircuit(m, 'vhdl'), /A transceiver's pin is on a chip's switch .*Try it runs it/);
 });
