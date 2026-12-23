@@ -96,6 +96,14 @@ uiTest('#9863 git status: a failure that lasts, said once with its hint; the com
   assert.deepEqual(warnings(page), []);
 }, { timeout: 90000 });
 
+uiTest('#9863 git status: a project in no repository: answered, no failure, nothing said', E, async (page) => {
+  await makeProject(env, { name: 'plain', template: 'gates-fpga' });
+  await page.openProject('plain');
+  assert.equal(await page.eval(async () => (await import('/js/git.js')).refreshGitStatus()), null);
+  assert.equal(await said(page), 0);
+  assert.deepEqual(warnings(page), []);
+}, { timeout: 60000 });
+
 uiTest('#9863 git status: the project closed while its reads fail, or another opened: none of its reads after that, its error dropped', E, async (page) => {
   await repository('closed'); await repository('next');
   await refuse(page, Infinity);
