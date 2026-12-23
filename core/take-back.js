@@ -17,6 +17,21 @@ export const NOTHING = 'Nothing was changed: what was done before the error was 
 const notAll = left => `What was done before the error could not all be taken back: ${left.join(', ')}.`;
 /** The error `e` saying so, once: a step of its command, whole itself, may have said it already. */
 export const sayTakenBack = (e, left) => { e.message = `${e.message.replace(`\n${NOTHING}`, '')}\n${left.length ? notAll(left) : NOTHING}`; };
+/** One operation of a place in several steps, each undone when a later one fails (#9761): `fn(undo)`, which gives
+ *  `undo(what, back)` after each step it did. The error says that nothing was changed, or what could not be taken back; one
+ *  of an operation inside it is said once, with what that one left. */
+export async function takenBack(fn) {
+  const steps = [];
+  try { return await fn((what, back) => { steps.push({ what, back }); }); } catch (e) {
+    if (!steps.length) throw e;
+    const inner = e.notBack ?? [], left = [...inner];
+    if (inner.length) e.message = e.message.replace(`\n${notAll(inner)}`, '');
+    for (const { what, back } of steps.reverse()) { try { await back(); } catch (x) { left.push(`${what} (${x.message})`); } }
+    sayTakenBack(e, left);
+    if (left.length) e.notBack = left;
+    throw e;
+  }
+}
 const canon = v => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(n => [n, x[n]])) : x));
 const settingsOf = async (P, name) => { const { fileTree, ...pj } = await P.readProject(name); return structuredClone(pj); };
 const under = (tree, p) => tree.filter(f => f === p || f.startsWith(`${p}/`));   // (the file p, or the folder's files)

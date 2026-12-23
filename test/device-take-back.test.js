@@ -68,6 +68,7 @@ async function eachStep(make, run, least, said = 2) {
     assert.equal(r.isError, true, `step ${i}: ${r.text}`);
     assert.deepEqual(await shot(SP, name), was, `step ${i}: as it was`);
     if (i >= said) assert.ok(r.text.endsWith(`\n${NOTHING}`), `step ${i}: ${r.text}`);
+    assert.doesNotMatch(r.text, /taken back\. \S/, `step ${i}`);   // (nothing after it, #9761)
     const again = await run(name);
     assert.equal(again.isError, false, `step ${i}, tried again: ${again.text}`);
     assert.deepEqual(Object.keys((await shot(SP, name)).files), done, `step ${i}: tried again`);

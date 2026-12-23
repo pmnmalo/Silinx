@@ -20,6 +20,7 @@ import { newSystemFiles, BENCH_PATH, FOLDER_BENCH_PATH } from '../core/bench-doc
 import { withBenchDevices } from '../core/bench-shape.js';
 import { DEFAULT_DEVICE, newProjectJson, newProjectDirs } from '../core/project-defaults.js';
 import { sameEncoding, textOfBytes } from '../core/file-bytes.js';
+import { takenBack } from '../core/take-back.js';
 import * as trustStore from './trust-store.js';
 import { parseDescription } from '../core/project-json.js';
 import { newDeviceFolder } from '../core/import-source.js';
@@ -54,6 +55,16 @@ async function create({ name, template: given = 'empty', device, board, start = 
   // (one in another case too: the same folder on a case-insensitive file system, #3538)
   const other = sameProject(await fs.readdir(workspaceDir()).catch(() => []), name);
   if (other || await exists(dir)) throw new HttpError(409, `project '${other ?? name}' already exists`);
+  // (one that is not made whole: its folder and its trust record taken back, as the browser edition's, #9761)
+  return takenBack(undo => make(dir, { name, template, device, board, start, fromOutside, madeBy }, () => undo(name, async () => {
+    const key = trustStore.folderKey(dir);
+    await fs.rm(dir, { recursive: true, force: true });
+    await trustStore.forget(key);
+  })));
+}
+
+// the project's folder `dir` made, its name free; begins(): called once nothing refuses it, before its folder is there
+async function make(dir, { name, template, device, board, start, fromOutside, madeBy }, begins) {
   if (template && template !== 'empty') {
     // an example, else a test design (#1746)
     const ok = /^[a-z0-9_-]+$/i.test(template);
@@ -66,6 +77,7 @@ async function create({ name, template: given = 'empty', device, board, start = 
     const noBoard = boardRefusal(withBenchDevices(pj, await fs.readFile(path.join(src, FOLDER_BENCH_PATH), 'utf8').catch(() => null)), { board, device });   // (a System example, #4702)
     if (noBoard) throw new HttpError(400, noBoard);
     pj.files ||= [];
+    begins();
     await copyDir(src, dir, { skipRoot: PROJECT_FILE });
     // (its bench at the project's root, format 4's, #7426: an example's of format 3 in bench/ moved)
     await fs.rename(safeJoin(dir, FOLDER_BENCH_PATH), safeJoin(dir, BENCH_PATH)).then(() => fs.rmdir(safeJoin(dir, 'bench')).catch(() => {}), () => {});
@@ -119,6 +131,7 @@ async function create({ name, template: given = 'empty', device, board, start = 
   // (a board given alone: its own device, not the default chip, #8241)
   if (board && !device && !noDeviceStart(start) && !multiStart(start)) device = boardsDevice(board) ?? undefined;
   // (its folders, as the browser edition's: none but its own for a multi-device project, #6111)
+  begins();
   await fs.mkdir(dir, { recursive: true });
   // (an FPGA project's files in its device's folder, #7013, always: one layout, #7925)
   const folder = newDeviceFolder(board, device || DEFAULT_DEVICE);   // (an FPGA project's: core/project-defaults.js; no device: its default chip's, xc3s250e, #7297)

@@ -11,11 +11,14 @@
 // and, for a file (writeOver):
 //   tagged(rel), stored(rel)      its text now, null when it is not there: as its writer's tag was made of it, as it is stored
 //   named(rel)                    (optional) its name checked (nameRefusal) where the place does it, after the tag
-//   write(rel, data)              the file written: { converted }, or nothing
+//   keep(rel)                     (optional) before it: what puts the file back as it is now (none: removes it), or null: a
+//                                 file with no entry (build/'s), never put back
+//   write(rel, data)              the file written, whole or not at all: { converted }, or nothing
 //   before(), after()             the project as it is before the write and, to be changed and saved, after it
 //   save(project)                 its description saved
 // or, for its description (writeDescription):
-//   writeBench(text), writeJson(json)   the bench and silinx.json written
+//   writeBench(text), writeJson(json)   the bench and silinx.json written; the bench again as it was, silinx.json not written
+// A step that fails has the ones before it taken back, and the error says so (core/take-back.js, #9761).
 import { normalizePath } from './import-gate.js';
 import { BENCH_PATH } from './bench-doc.js';
 import { changedMeanwhile, textTag } from './text-tag.js';
@@ -23,6 +26,7 @@ import { downgradeRefusal, migratingWrite, newerProjectRefusal } from './doc-for
 import { registerWritten } from './project-entries.js';
 import { olderProject, sameDescription } from './project-json.js';
 import { ON_BENCH } from './project-devices.js';
+import { takenBack } from './take-back.js';
 
 const inBuild = rel => /^build\//.test(rel);
 
@@ -56,14 +60,18 @@ export async function writeOver(at, rel, data, text, { ifMatch = null } = {}) {
   // (its bench: the project as it was read with it, its single device's settings kept in its silinx.json if the part that
   // held them goes, #7191)
   const bench = rel === BENCH_PATH, before = bench ? await at.before() : null;
-  const { converted } = await at.write(rel, data) ?? {};
-  // (an HDL file registered by its write, not build/'s, e.g. the open synthesis's netlists; one written again is back in the
-  // project, not excluded; the description written only when it changes, #4733)
-  const pj = await at.after();
-  const left = bench ? (await import('./device-settings.js')).leftSettings(was, text, before) : null;
-  if (left) Object.assign(pj, left);
-  if (registerWritten(pj, rel) || left) await at.save(pj);
-  return { converted };
+  return takenBack(async undo => {
+    const back = await at.keep?.(rel);
+    const { converted } = await at.write(rel, data) ?? {};
+    if (back) undo(rel, back);
+    // (an HDL file registered by its write, not build/'s, e.g. the open synthesis's netlists; one written again is back in the
+    // project, not excluded; the description written only when it changes, #4733)
+    const pj = await at.after();
+    const left = bench ? (await import('./device-settings.js')).leftSettings(was, text, before) : null;
+    if (left) Object.assign(pj, left);
+    if (registerWritten(pj, rel) || left) await at.save(pj);
+    return { converted };
+  });
 }
 
 /** The description `pj` a page saves over the project's current one, `cur`: with what is not the page's to change. A
@@ -91,7 +99,9 @@ export async function writeDescription(at, name, json, { was, asStored = was, ne
   // (a single device's settings onto its bench's part, #7191: its description without them; the bench written first, only
   // when they changed)
   const split = (await import('./device-settings.js')).benchFromProject(devices ? { ...json, [ON_BENCH]: devices } : json, bench);
-  if (split?.bench) await at.writeBench(split.bench);
-  await at.writeJson(split ? split.json : json);
-  return { bench: split?.bench ?? null };
+  return takenBack(async undo => {
+    if (split?.bench) { await at.writeBench(split.bench); undo(BENCH_PATH, () => at.writeBench(bench)); }
+    await at.writeJson(split ? split.json : json);
+    return { bench: split?.bench ?? null };
+  });
 }

@@ -361,11 +361,11 @@ test('#4724 a workspace folder: Rename of a file or a folder in a project, a ste
   await assert.rejects(ops.renameFile('p', 'lib/a.vhd', 'lib/c.vhd'), /NoModificationAllowedError/);
   undo();
   assert.deepEqual(await dump(root), before);
-  // a folder not removed: its copy kept, complete, and said; the project read again
+  // a folder not removed: its copy removed, the folder as it was (#9761; one half removed: test/half-failed.test.js)
   undo = failing(root, 'removeEntry', (dir, n) => dir.name === 'p' && n === 'lib');
-  await assert.rejects(ops.renameFile('p', 'lib', 'rtl'), { message: '\'lib\' was copied to \'rtl\', but \'lib\' could not be removed entirely (NoModificationAllowedError): the copy is complete, remove what is left of \'lib\'' });
+  await assert.rejects(ops.renameFile('p', 'lib', 'rtl'), /NoModificationAllowedError/);
   undo();
+  assert.deepEqual(await dump(root), before);
   const p = await store.load('p');
-  assert.equal(p.files['rtl/a.vhd'], 'a');
-  assert.equal(p.files['rtl/b.vhd'], 'b');
+  assert.deepEqual([p.files['lib/a.vhd'], p.files['lib/b.vhd'], p.files['rtl/a.vhd']], ['a', 'b', undefined]);
 });

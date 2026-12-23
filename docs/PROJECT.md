@@ -1037,6 +1037,15 @@ file is moved first, then `silinx.json` is written: its entries, the constraints
 the sources' languages follow. A file deleted leaves `silinx.json` with it; the bench that holds the project's device is not
 deleted.
 
+A change of which a step fails (a full disk, a file another program holds) is taken back (#9761, `core/take-back.js`): the
+project is as it was before it, or as it is after it, never in between, and no file is lost. A new project not made whole
+leaves no folder; a file whose entry could not be saved has its bytes of before again, or is not there when it was new; a
+bench is as it was when `silinx.json` could not be written; what was renamed or deleted is back at its place. The error says
+that nothing was changed, or names what could not be taken back. In the folder the user picks a move is a copy and a removal:
+the original is removed only when its copy was written and read back the same; one half removed is made whole again from its
+copy; when that fails too, the copy is kept and the error says where. A file deleted for good is held in the `.trash` until
+`silinx.json` is written; one that cannot be removed from there goes with the trash's old ones.
+
 ## Files changed outside Silinx
 
 The open project's files changed on the disk by another program (an editor, a Git command outside Silinx, a

@@ -28,9 +28,23 @@ async function dirAt(root, parts, create = false) {
 }
 async function writeAt(root, path, data) {
   const { parts, last } = split(path);
-  const fh = await (await dirAt(root, parts, true)).getFileHandle(last, { create: true });
-  const w = await fh.createWritable();   // written to a temporary file, swapped in at close (atomic)
-  try { await w.write(data); await w.close(); } catch (e) { await w.abort?.().catch(() => {}); throw e; }
+  const dir = await dirAt(root, parts, true), there = await dir.getFileHandle(last).then(() => true, () => false);
+  const fh = await dir.getFileHandle(last, { create: true });
+  let w = null;
+  // (written to a temporary file, swapped in at close (atomic); a new file that is not written: not left there, empty, #9761)
+  try { w = await fh.createWritable(); await w.write(data); await w.close(); } catch (e) {
+    await w?.abort?.().catch(() => {});
+    if (!there) await dir.removeEntry(last).catch(() => {});
+    throw e;
+  }
+}
+const bytesAt = async h => new Uint8Array(await (await h.getFile()).arrayBuffer());
+// a file copied: read back, byte for byte, before its original is removed (#9761)
+async function copyFile(h, dst, path) {
+  const bytes = await bytesAt(h);
+  await writeAt(dst, path, bytes);
+  const back = await bytesAt((await entryAt(dst, path)).handle);
+  if (back.length !== bytes.length || back.some((b, i) => b !== bytes[i])) throw new Error(`'${path}' was not copied whole`);
 }
 async function entryAt(root, path) {
   const { parts, last } = split(path);
@@ -40,12 +54,19 @@ async function entryAt(root, path) {
   try { return { dir, name: last, handle: await dir.getDirectoryHandle(last) }; } catch (e) { if (!notFound(e)) throw e; }
   return null;
 }
-async function copyDir(src, dst, { skip = () => false } = {}) {
+// (missing: what `dst` has not only, a folder half removed made whole again from its copy)
+async function copyDir(src, dst, { skip = () => false, missing = false } = {}) {
   for await (const [name, h] of src.entries()) {
     if (skip(name, h)) continue;
-    if (h.kind === 'directory') await copyDir(h, await dst.getDirectoryHandle(name, { create: true }));
-    else await writeAt(dst, name, new Uint8Array(await (await h.getFile()).arrayBuffer()));
+    if (h.kind === 'directory') await copyDir(h, await dst.getDirectoryHandle(name, { create: true }), { missing });
+    else if (!missing || !await entryAt(dst, name)) await copyFile(h, dst, name);
   }
+}
+// what is at `path` of `from` (its entry `e`) copied to the same path, or `to`, of `into`
+async function copyEntry(e, into, to, opts) {
+  if (e.handle.kind !== 'directory') { if (!opts?.missing || !await entryAt(into, to)) await copyFile(e.handle, into, to); return; }
+  const { parts, last } = split(to);
+  await copyDir(e.handle, await (await dirAt(into, parts, true)).getDirectoryHandle(last, { create: true }), opts);
 }
 // the .trash's entries deleted more than TRASH_DAYS days ago removed (core/trash.js, as the server's, #4758); one that
 // cannot be removed is left for the next time
@@ -143,6 +164,11 @@ export function folderStore(root) {
   const get = name => cache.get(name) || read(name);
   // (what another program changes: told, never written over, #9301, web/js/folder-watch.js)
   const watcher = folderWatch({ look: name => locked(name, () => read(name)), get, fileAt: async (name, path) => entryAt(await projectDir(name), path) });
+  // what is in the .trash at `trashed` copied back to `path` of the project, what is not there of it, then let go
+  const restore = async (name, trashed, path) => {
+    await copyEntry(await entryAt(root, trashed), await projectDir(name), path, { missing: true });
+    await store.dropTrash(trashed);
+  };
   const store = {
     kind: 'folder', label: root.name, handle: root,
     list: async () => {
@@ -199,21 +225,29 @@ export function folderStore(root) {
         const stamp = `${name}-${Date.now()}`, bin = await root.getDirectoryHandle('.trash', { create: true });
         let base = stamp;
         for (let i = 2; await bin.getDirectoryHandle(base).then(() => true, () => false); i++) base = `${stamp}-${i}`;
-        const into = await bin.getDirectoryHandle(base, { create: true });
-        if (e.handle.kind === 'directory') {
-          const { parts, last } = split(path);
-          await copyDir(e.handle, await (await dirAt(into, parts, true)).getDirectoryHandle(last, { create: true }));
-        } else await writeAt(into, path, new Uint8Array(await (await e.handle.getFile()).arrayBuffer()));
         trashed = `.trash/${base}/${cleanPath(path)}`;
+        try { await copyEntry(e, await bin.getDirectoryHandle(base, { create: true }), path); } catch (err) { await store.dropTrash(trashed); throw err; }
         await emptyTrash(bin);
       }
-      if (e) await e.dir.removeEntry(e.name, { recursive: true });
+      if (e) {
+        try { await e.dir.removeEntry(e.name, { recursive: true }); } catch (err) {
+          // (a folder half removed: whole again from its copy, or its copy said, #9761)
+          if (trashed) {
+            cache.delete(name);
+            try { await restore(name, trashed, path); } catch (x) { fail(`'${path}' could not be removed entirely (${err.message}), nor made whole again (${x.message}): its complete copy is in '${trashed}'`); }
+          }
+          throw err;
+        }
+      }
       for (const k of Object.keys(p.files)) if (under(k, path)) delete p.files[k];
       return trashed;
     }),
+    /** What removePath put in the .trash, at `trashed`, back at `path`; dropTrash: let go (one that stays goes with the old ones). */
+    untrash: (name, trashed, path) => locked(name, async () => { cache.delete(name); await restore(name, trashed, path); }),
+    dropTrash: async trashed => { const [bin, base] = trashed.split('/'); await (await root.getDirectoryHandle(bin)).removeEntry(base, { recursive: true }).catch(() => {}); },
     // a file or a folder (copied, then the original removed: a folder handle cannot be moved). A copy that fails is
-    // removed, the original as it was; an original that is not removed: a file's copy removed (a file goes at once, so
-    // the original is whole), a folder's copy kept, complete, and said (what is left of the original is, #4724)
+    // removed, the original as it was; an original that is not removed: whole again from its copy, the copy removed (#9761);
+    // when that fails too, the copy kept, complete, and said (what is left of the original is, #4724)
     renamePath: (name, from, to) => locked(name, async () => {
       const p = await get(name);
       const dir = await projectDir(name);
@@ -228,13 +262,13 @@ export function folderStore(root) {
           throw err;
         }
       } else {
-        const bytes = new Uint8Array(await (await e.handle.getFile()).arrayBuffer());
-        // (a write that fails leaves the new file there, empty: removed, #9798)
-        try { await writeAt(dir, to, bytes); } catch (err) { const c = await entryAt(dir, to).catch(() => null); await c?.dir.removeEntry(c.name).catch(() => {}); throw err; }
+        // (one that is not written whole: removed, #9798)
+        try { await copyFile(e.handle, dir, to); } catch (err) { const c = await entryAt(dir, to).catch(() => null); await c?.dir.removeEntry(c.name).catch(() => {}); throw err; }
       }
       try { await e.dir.removeEntry(e.name, { recursive: true }); } catch (err) {
-        if (!isDir) { const c = await entryAt(dir, to); await c?.dir.removeEntry(c.name).catch(() => {}); throw err; }
+        const c = await entryAt(dir, to);
         cache.delete(name);
+        if (await copyEntry(c, dir, from, { missing: true }).then(() => true, () => false)) { await c.dir.removeEntry(c.name, { recursive: true }).catch(() => {}); throw err; }
         fail(`'${from}' was copied to '${to}', but '${from}' could not be removed entirely (${err.message}): the copy is complete, remove what is left of '${from}'`);
       }
       for (const k of Object.keys(p.files).filter(x => under(x, from))) { const v = p.files[k], n = to + k.slice(from.length); delete p.files[k]; p.files[n] = v; await watcher.current(name, n); }
@@ -247,8 +281,15 @@ export function folderStore(root) {
       try { await dir.getFileHandle(PROJECT_FILE); } catch (e) { if (notFound(e)) fail(`project '${name}' not found`); throw e; }
       const trash = await root.getDirectoryHandle('.trash', { create: true });
       // (its build's outputs not kept, #4758: a run makes them again)
-      await copyDir(dir, await trash.getDirectoryHandle(`${name}-${Date.now()}`, { create: true }), { skip: (n, h) => n === 'build' && h.kind === 'directory' });
-      await root.removeEntry(name, { recursive: true });
+      const kept = `${name}-${Date.now()}`, copy = await trash.getDirectoryHandle(kept, { create: true });
+      try { await copyDir(dir, copy, { skip: (n, h) => n === 'build' && h.kind === 'directory' }); } catch (e) { await store.dropTrash(`.trash/${kept}`); throw e; }
+      try { await root.removeEntry(name, { recursive: true }); } catch (e) {
+        // (half removed: whole again from its copy, or its copy said, #9761)
+        forget(name);
+        try { await copyDir(copy, await projectDir(name, true), { missing: true }); } catch (x) { fail(`'${name}' could not be deleted entirely (${e.message}), nor made whole again (${x.message}): its complete copy is in '.trash/${kept}'`); }
+        await store.dropTrash(`.trash/${kept}`);
+        throw e;
+      }
       forget(name);
       await emptyTrash(trash);
     }),

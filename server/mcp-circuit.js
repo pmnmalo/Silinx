@@ -11,6 +11,8 @@ import { benchTexts } from './bench-texts.js';
 import { wholeCommand } from './command-store.js';
 
 const SERVER = P;   // (the store of a function given none: no command's, #9369)
+// (after the error's own words, before what was taken back, on a line of its own: core/take-back.js)
+const benchNotWritten = (e) => e.message.replace(/\n|$/, (end) => ` (the bench not written)${end}`);
 
 // the bench's change of the project `name` (#6906, core/bench-shape.js), its bench `before` its text, `after` its model
 async function benchShapeChange(name, before, after) {
@@ -473,12 +475,12 @@ export const CIRCUIT_TOOLS = [
       if (benchOnly) {
         const { layoutPlan } = await import('../core/bench-layout.js');
         const plan = layoutPlan(D.readBenchModel(text, { path: rel }).system, D.readBenchModel(JSON.stringify(m), { path: rel }).system, renames);
-        try { lines.push(...await (await import('./bench-folders.js')).applyNodeFolders(name, plan, { deleteFolders, P })); } catch (e) { throw toolError(`${e.message} (the bench not written)`); }
+        try { lines.push(...await (await import('./bench-folders.js')).applyNodeFolders(name, plan, { deleteFolders, P })); } catch (e) { throw toolError(`${benchNotWritten(e)}`); }
         // (what the project keeps by their names, #9826: their ticks, models, triggers)
         if (plan.renames.length) await (await import('../core/project-entries.js')).renameSettingsIn(P, name, plan.renames, m);
       }
       if (singleMove) {
-        try { await P.renameFile(name, singleMove.from, singleMove.to); } catch (e) { throw toolError(`${singleMove.from}/ cannot be renamed ${singleMove.to}/: ${e.message} (the bench not written)`); }
+        try { await P.renameFile(name, singleMove.from, singleMove.to); } catch (e) { throw toolError(`${singleMove.from}/ cannot be renamed ${singleMove.to}/: ${benchNotWritten(e)}`); }
         await (await import('./bench-folders.js')).followLinks(name, singleMove.from, singleMove.to, P);
         // (its description's paths with it: its constraints, its excluded files, its PS program, #7529)
         const { renameEntries } = await import('../core/project-entries.js'), { from: a, to: b } = singleMove;

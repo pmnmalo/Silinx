@@ -461,10 +461,11 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
     const was = await S().load(name).catch(() => null);
     // (core/project-write.js, as the local server's)
     const over = was?.files?.[BENCH_PATH] ?? null;
+    let there = over;   // (the bench's text now: written, and again as it was when silinx.json is not, #9761)
     return writeDescription({
       fail: refusal,
       keepVersion: json_ => beforeMigrate && Promise.resolve().then(() => beforeMigrate(name, { json: json_ })).catch(() => {}),
-      writeBench: async text => { await S().writeFile(name, BENCH_PATH, text, { over }); rewrote?.(over, text); },
+      writeBench: async text => { await S().writeFile(name, BENCH_PATH, text, { over: there }); there = text; if (text !== over) rewrote?.(over, text); },
       writeJson: j => S().saveJson(name, j),
     }, name, migrateProject(json), { was: was?.json ?? null, next: json, bench: over, kept });
   };
@@ -657,6 +658,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
         named: rel => { const misnamed = nameRefusal(rel); if (misnamed) fail(misnamed); },
         keepVersion: () => beforeMigrate && Promise.resolve().then(() => beforeMigrate(name)).catch(() => {}),
         before: () => p.json, after: () => clone(p.json),
+        keep: async rel => { const was = await S().readBinary(name, rel) ?? known; return () => (was === null ? S().removePath(name, rel) : S().writeFile(name, rel, was, { over: text })); },
         write: (rel, d) => S().writeFile(name, rel, d, { over: known }),
         save: json => saveJson(name, json),
       }, path, data, text, { ifMatch });
@@ -684,10 +686,18 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
       path = notDescriptor(await spelled(p, cleanPath(path)));
       writable(name, p, path);
       // (core/project-move.js, as the local server's)
+      let aside = null;
+      const was = Object.fromEntries(Object.entries(p.files).filter(([f]) => under(f, path)));
       const trashed = await deleteIn({
         fail: refusal,
         there: f => p.files[f] != null, text: f => p.files[f],
-        remove: (f, o) => S().removePath(name, f, o),
+        remove: async f => { aside = await S().removePath(name, f, { trash: true }) || null; return trash ? aside : null; },
+        // (from the folder's .trash; the browser's storage has none: as they were read)
+        putBack: async () => {
+          if (S().untrash) { if (aside) await S().untrash(name, aside, path); return; }
+          for (const [f, t] of Object.entries(was)) await S().writeFile(name, f, t);
+        },
+        removed: () => (trash || !aside ? null : S().dropTrash(aside)),
         project: () => clone(p.json),
         save: json => saveJson(name, json),
       }, name, path, { trash });
