@@ -39,19 +39,22 @@ async function compared(m0, steps, what, { from = 0, langs = ['vhdl', 'verilog']
 const random = (seed) => { let s = seed >>> 0 || 1; return (n) => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s % n; }; };
 
 // an IC with a memory: a clock, a latch's enable or a set and reset among its inputs (the others are proved, test/circuit-to-sch-equiv.test.js)
-const CLOCK = /^(clk\d?|ck[ab]\d?|cck|rck|srclk|rclk|up|down|le|ld|gl_n|c12|c34|gw_n)$/;
+const CLOCK = /^(clk[\dab]?|phii_n|ck[ab]\d?|cck|rck|srclk|rclk|up|down|le|ld|gl_n|c12|c34|gw_n)$/;
 const insOf = (d) => d.pins.filter((q) => q.dir === 'in').map((q) => q.port);
 const withMemory = Object.values(PARTS).filter((d) => d.kind === 'ic' && !d.gates && !insOf(d).includes('c10') && (insOf(d).some((n) => CLOCK.test(n)) || ['74279', '74256', '74259'].includes(d.type)));
 // outputs that take more clocks than these steps give
-const SLOW = { 4020: /q_q(8|9|1\d)$/, 4040: /q_q(8|9|1\d)$/, 74590: /q_q[gh]$|rco_n$/ };
+const SLOW = { 4020: /q_q(8|9|1\d)$/, 4040: /q_q(8|9|1\d)$/, 74590: /q_q[gh]$|rco_n$/, 4060: /q_q(8|9|1\d)$/, 748154: /q_y7$|rcoa_n$/ };
 // inputs at rest at a level of their own, for the outputs to move: an enable on, a bit in
-const REST = { 4518: { en1: 1, en2: 1 }, 4520: { en1: 1, en2: 1 }, 74173: { g1_n: 0, g2_n: 0, d4: 1 }, 74590: { ccken_n: 0, g_n: 0 }, 74595: { oe_n: 0, ser: 1 } };
+const REST = { 4518: { en1: 1, en2: 1 }, 4520: { en1: 1, en2: 1 }, 74173: { g1_n: 0, g2_n: 0, d4: 1 }, 74590: { ccken_n: 0, g_n: 0 }, 74595: { oe_n: 0, ser: 1 }, 748154: { gal_n: 0, clkben_n: 0 } };
+// inputs of which at most one is low at a time: two are not in the chip's table (its outputs unknown)
+const ONE_LOW = { 748154: ['gal_n', 'gau_n', 'gbl_n', 'gbu_n'] };
 /** An IC's steps: WARM random ones that give its memory a known state, 700 more, then 70 clocks with its other inputs at rest. */
 const WARM = 300;
 function stepsOf(d) {
   const ins = insOf(d), clocks = ins.filter((n) => CLOCK.test(n)), others = ins.filter((n) => !CLOCK.test(n)), rnd = random([...d.type].reduce((a, c) => a * 31 + c.charCodeAt(0), 7));
   const rest = { ...Object.fromEntries(ins.map((n) => [n, /_n$/.test(n) ? 1 : 0])), ...REST[d.type] }, level = { ...rest }, steps = [{ ...rest }];
-  const set = (n, v) => { if (level[n] !== v) { level[n] = v; steps.push({ [n]: v }); } };
+  const put = (n, v) => { if (level[n] !== v) { level[n] = v; steps.push({ [n]: v }); } }, one = ONE_LOW[d.type] ?? [];
+  const set = (n, v) => { if (v === 0 && one.includes(n)) for (const x of one) if (x !== n) put(x, 1); put(n, v); };
   for (let k = 1; k < WARM + 700; k++) { const from = rnd(3) && clocks.length ? clocks : others.length ? others : clocks, n = from[rnd(from.length)]; set(n, 1 - level[n]); }
   for (const n of ins) set(n, rest[n]);
   for (let k = 0; k < 70; k++) for (const n of clocks) { set(n, 1 - level[n]); set(n, 1 - level[n]); }
@@ -69,7 +72,10 @@ async function every(types, langs) {
 }
 
 for (const lang of ['vhdl', 'verilog']) test(`every IC with a memory: its schematic in ${lang} does what its circuit does in VHDL, step by step`, async () => {
-  assert.ok(withMemory.length >= 70, String(withMemory.length));
+  // (every IC whose model has a clock's edge is one of them: one with a clock of another name would be left out in silence)
+  const edge = Object.values(PARTS).filter((d) => d.kind === 'ic' && !d.gates && !insOf(d).includes('c10') && /(rising|falling)_edge/.test(d.core?.vhdl ?? JSON.stringify(d.vhdl)));
+  assert.deepEqual(edge.filter((d) => !withMemory.includes(d)).map((d) => d.type), []);
+  assert.ok(withMemory.length >= 80, String(withMemory.length));
   assert.deepEqual(await every(withMemory, [lang]), []);
 });
 

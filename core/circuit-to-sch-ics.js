@@ -63,10 +63,11 @@ export function threeState(d) {
   return t && ((port) => (!t.outs.includes(port) ? [] : (t.sections?.find((s) => s.outs.includes(port)) ?? t).enable));
 }
 /** The ports of an IC's module: [{ name, dir, width }], the inputs, then the outputs, each in their names' order. An input
- *  that only enables the three-state outputs is none: the schematic does that at the outputs. */
+ *  that only enables the three-state outputs is none: the schematic does that at the outputs (one its core reads too, the
+ *  74LV8154's, whose outputs are on while any of theirs is, `any`, is one). */
 export function moduleIcPorts(d) {
   const ts = d.threeState ?? (d.seq?.threeState && { enable: [[d.seq.threeState.enable]] });
-  const off = new Set((ts?.enable ?? []).map(([e]) => e));
+  const off = new Set((ts?.any ? [] : ts?.enable ?? []).map(([e]) => e));
   const of = (f, dir) => d.pins.filter(f).map(pinPort).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).map((name) => ({ name, dir, width: 1 }));
   return [...of((p) => p.dir === 'in' && !off.has(pinPort(p)), 'in'), ...of(isOut, 'out')];
 }

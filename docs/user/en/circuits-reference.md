@@ -849,8 +849,8 @@ all written or nothing is.
 - **Switches, buttons and clocks** are input markers and **LEDs and displays** output markers, with the names of the circuit's
   ports: 1 while on or pressed, 1 while lit. The supply is VCC and GND; a contact passes its driven side's level
   while closed; a pull, or a resistor from the supply, is the level of a net while nothing drives it; a series resistor is a wire.
-- **Open collector outputs** on one net are a wired AND; **three-state outputs** a multiplexer of their enables, their buffer
-  alone when it is always on; the net's pull is its level while none is on.
+- **Open collector outputs** on one net are a wired AND; **three-state outputs** a multiplexer of their enables (all of them
+  active, or any of them where the chip's do so, the 74LV8154's), their buffer alone when it is always on; the net's pull is its level while none is on.
 
 Move to ▸ takes the schematic to an FPGA (#8236): its HDL file is generated there, in the FPGA's language, and its ICs' modules
 stay where they are, compiled from there; Move to ▸ takes each of them too, if wished.
