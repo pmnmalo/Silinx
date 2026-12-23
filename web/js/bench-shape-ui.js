@@ -45,11 +45,11 @@ async function apply(name, plan) {
 const benchChangeLabel = (r) => (r.added.length > 1 ? 'Place Devices' : 'Place Device');
 
 /** The bench's change `r` made one command (#7536: one Undo, a version kept before it): the bench written by `write`
- *  (whether it was), then its plan; started once the save calling it is done (the project opened again closes the bench's
- *  document, which waits for its save, #6906). */
+ *  (whether it was), then its plan; run once the save calling it is done (web/js/state-docs.js afterSave: the project read
+ *  again closes the bench's document, which waits for its save, #6906). The save's own (`own`): leaving the project waits
+ *  for it, so it does not wait for the next one's opening (#9934). */
 export function benchChangeCommand(r, write) {
-  setTimeout(() => Promise.resolve(runAction(benchChangeLabel(r), async () => { if (await write()) await benchAfterSave(r); }))
-    .catch(e => appLog(`ERROR: ${BENCH_PATH}: ${e.message}`, 'err')));
+  return runAction(benchChangeLabel(r), async () => { if (await write()) await benchAfterSave(r); }, { own: true });
 }
 
 /** The change `r` done once the bench is written: its plan applied, the project opened again; its lines in the console. */

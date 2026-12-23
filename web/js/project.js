@@ -105,6 +105,7 @@ async function openProjectNow(name, { startup = false, read = () => {} } = {}) {
   // (a project followed whose following ended, #4198: its changes kept or not, as the user says, before it closes)
   if (api.following && !await (await import('./collab-leave.js')).leaveFollowed()) return;
   if (!await closeAllDocs()) return;   // (the documents of the project left are kept as they were)
+  await projectSaved();   // (its settings' saves asked so far: each writes the open project's, #9934)
   // (the reloads of the project left done first, #7677: one under way, an Undo's, would set it back over this one)
   await filesState.reloadChain?.catch(() => {});
   resetProjectState();
@@ -314,6 +315,7 @@ async function closeProjectNow() {
   // (a project followed whose following ended, #4198: its changes kept or not, as the user says, before it closes)
   if (api.following && !await (await import('./collab-leave.js')).leaveFollowed()) return;
   if (!await closeAllDocs()) return;
+  await projectSaved();
   leaveProject();
 }
 

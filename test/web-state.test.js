@@ -268,3 +268,15 @@ test('S\'s fields, sliced: the project, its devices and its toolchain are the on
   const plain = [...body.matchAll(/(?:^|[{,\s])([A-Za-z_]\w*)\s*:/g)].map(m => m[1]);
   assert.deepEqual(plain, ['project', 'devices', 'toolchain']);
 });
+
+test('#9934 what follows the saves: run after the save, in turn, waited for with what it asks itself; a failure said, the wait ended', async () => {
+  const { afterSave, savesFollowed } = await import('../web/js/state-docs.js');
+  const did = [], failed = (e) => did.push(`failed: ${e.message}`);
+  assert.equal(await savesFollowed(), false);
+  afterSave(async () => { did.push('a'); afterSave(() => did.push('its own'), failed); }, failed);
+  afterSave(async () => { throw new Error('the disk is full'); }, failed);
+  did.push('the save ends');
+  assert.equal(await savesFollowed(), true);
+  assert.deepEqual(did, ['the save ends', 'a', 'failed: the disk is full', 'its own']);
+  assert.equal(await savesFollowed(), false);
+});

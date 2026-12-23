@@ -17,7 +17,7 @@ import { deviceDir } from '/core/import-source.js';
 import { modulesFromLibrary } from '/core/schdoc.js';
 import { setModuleParts, partDefOf, setInstanceDefs } from '/core/circuit-parts.js';
 import { moduleParts } from '/core/circuit-modules.js';
-import { docsState } from './state-docs.js';
+import { afterSave, docsState } from './state-docs.js';
 import { loadPrimitives } from '/core/unisim-lazy.js';
 import { circuitChipsOf } from '/core/circuit-check.js';
 import { S, activateDoc, closeDocByPath, compileProject, findDoc, flushDoc, hdlInProject, moduleInfo, openDoc,
@@ -552,7 +552,7 @@ export async function openCircuit(path) {
         const put = async () => (written = await writeBench(text, opts));
         if (!ownBench()) { if (stale()) return 'stale'; await put(); }
         else if (await benchChanged(opts)) return false;
-        else if (await (await import('./circuit-device-rename.js')).saveBench(path, m, put, stale) === 'stale') return 'stale';
+        else if (await (await import('./circuit-device-rename.js')).saveBench(path, m, put, stale, (fn) => afterSave(fn, (e) => logError(`${path}: ${e.message}`))) === 'stale') return 'stale';
         return written === true && stale() ? 'stale' : written;
       }
       // (the model changed while it was being saved, #7867: a board placed meanwhile, its own save written, not written
@@ -567,12 +567,13 @@ export async function openCircuit(path) {
         const done = () => { if (JSON.stringify(ed.getModel(), null, 2) === text) setDirty(d, false); else uiLog(`${path}: changed while it was being saved: saved as it was, its later changes still to save`, 'info'); };
         // (a device placed that changes what the project is: its write and its plan one command, #7536; refused before it, #9296)
         if (shape && !shape.placed && shownSystem()?.file === path && await benchChanged(opts)) return { refused: true };
-        if (shape && !shape.placed) return B.benchChangeCommand(shape, async () => { const w = await write(m, text, stale, opts); if (w === 'stale') setTimeout(() => save(opts, tries + 1)); if (w === true) done(); return w === true; });
+        const later = (fn) => afterSave(fn, (e) => logError(`${path}: ${e.message}`));
+        if (shape && !shape.placed) return later(() => B.benchChangeCommand(shape, async () => { const w = await write(m, text, stale, opts); if (w === 'stale') later(() => save(opts, tries + 1)); if (w === true) done(); return w === true; }));
         const w = await write(m, text, stale, opts);
         if (w === 'stale') return save(opts, tries + 1);
         if (!w) return { refused: true };
         done();
-        if (shape?.placed) setTimeout(shape.placed);   // (a single device's sources back, #7570)
+        if (shape?.placed) later(shape.placed);   // (a single device's sources back, #7570)
         await syncDrawingHdl(path).catch(e => uiLog(`WARNING: HDL not synchronized: ${e.message}`, 'warn'));
       }
       return {

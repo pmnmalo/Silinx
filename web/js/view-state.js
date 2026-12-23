@@ -6,10 +6,10 @@ import { openAsm, openCircuit, openFsm, openPetri, openSch, openTt, openTtSchema
 import { openSchematic, runSimulation } from './viewers.js';
 import { prefKey } from './prefs.js';
 import { restoreSplit, splitKeys } from './split-view.js';
-import { S, activateDoc, closeDoc, moduleInfo, openFile, openImpact, openPinPlanner, openSummary, setView, showLeftPage } from './app.js';
+import { S, activateDoc, closeDoc, flushDoc, moduleInfo, openFile, openImpact, openPinPlanner, openSummary, setView, showLeftPage } from './app.js';
 import { panes } from './state-panes.js';
 import { filesState } from './state-files.js';
-import { docsState } from './state-docs.js';
+import { docsState, savesFollowed } from './state-docs.js';
 import { designState } from './state-design.js';
 
 // ---- where the user was (#160, #163): the open documents of a project, the one in front, the left pane
@@ -62,8 +62,26 @@ let keepView = false;   // while documents are closed or reopened together (a pr
 export async function closeAllDocs() {
   keepView = true;
   // (one that an Undo reopens while the others close: closed too, #9391)
-  try { while (docsState.docs.length) if (!await closeDoc(docsState.docs[0])) return false; } finally { keepView = false; }
+  try {
+    await savesFollowed();
+    while (docsState.docs.length) {
+      const d = docsState.docs[0], saved = await savedWhole(d);
+      if (docsState.docs.includes(d) && !await closeDoc(d, { saved })) return false;
+    }
+  } finally { keepView = false; }
   return true;
+}
+// a document of the project being left saved, and what follows its save ended (a device placed on the bench: the command
+// that writes it, #7536, which may close the document and open it again; its sources back): the next project's opening
+// would have it lost, or written there (#9934). Whether it was saved: a command that failed, said, leaves it to save, asked
+// about as any document that cannot be. It waits for no command of the user's nor for an opening, only for its own writes.
+async function savedWhole(d) {
+  for (;;) {
+    const edits = d._edits, saved = await flushDoc(d);
+    if (!await savesFollowed()) return saved;
+    if (d.closed || !d.dirty) return true;
+    if (d._edits === edits) return false;   // (edited meanwhile: saved again)
+  }
 }
 /** The documents of the project left that an Undo reopened since closeAllDocs, while the next project was read: dropped once
  *  the next one is there, never shown nor saved in it (#9391). The view kept for it is left as it is. */
