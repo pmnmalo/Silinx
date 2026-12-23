@@ -7,8 +7,18 @@
 import { escRegExp } from '../../core/escape.js';
 import { t } from './i18n.js';   // (read only inside the patterns' functions: no cycle at load time)
 
-// the engines' notes
+// the engines' notes, and those of the boards with a processing system
 const NOTES = {
+  // core/bench-kinds.js: PS_BOARD_FIDELITY
+  "its LEDs, RGB LEDs, switches and buttons on the programmable logic, and its Pmods' and headers' pins as Silinx has them":
+    'os seus LEDs, LEDs RGB, interruptores e botões na lógica programável, e os pinos dos seus Pmods e conectores como o Silinx os tem',
+  "its processing system's LED LD4, a pin of the run, not lit on the board's drawing": 'o LED LD4 do seu sistema de processamento, um pino da simulação, não aceso no desenho da placa',
+  "its processing system's buttons BTN4 and BTN5 and its Pmod JF, its HDMI ports, its audio codec, its analog inputs, its camera connector, Ethernet, USB host, the microSD card, the DDR memory and the QSPI flash":
+    'os botões BTN4 e BTN5 e o Pmod JF do seu sistema de processamento, as suas portas HDMI, o seu codec de áudio, as suas entradas analógicas, o seu conector de câmara, a Ethernet, o USB anfitrião, o cartão microSD, a memória DDR e a flash QSPI',
+  'its HDMI ports, its audio output, its analog inputs, Ethernet, USB host, the microSD card, the DDR memory and the QSPI flash':
+    'as suas portas HDMI, a sua saída de áudio, as suas entradas analógicas, a Ethernet, o USB anfitrião, o cartão microSD, a memória DDR e a flash QSPI',
+  'its HDMI ports, its microphone, its audio output, its analog inputs, Ethernet, USB host, the microSD card, the DDR memory and the QSPI flash':
+    'as suas portas HDMI, o seu microfone, a sua saída de áudio, as suas entradas analógicas, a Ethernet, o USB anfitrião, o cartão microSD, a memória DDR e a flash QSPI',
   // an FPGA's: the compiled engine, the event-driven one
   "the design's registers and logic, cycle by cycle, at its main clock": 'os registos e a lógica do projeto, ciclo a ciclo, ao seu relógio principal',
   'an input is seen at the first rising edge after it is set; an unknown or high-impedance input is 0 (two states)': 'uma entrada é vista no primeiro flanco ascendente depois de mudar; uma entrada desconhecida ou em alta impedância é 0 (dois estados)',
@@ -171,7 +181,7 @@ export const FIDELITY_PT = {
   ...NOTES,
   // Part Info's section
   Simulation: 'Simulação', Modelled: 'Modelado', Approximate: 'Aproximado', 'Not simulated': 'Não simulado',
-  'Compiled engine': 'Motor compilado', 'Event-driven engine': 'Motor por eventos', 'Its processing system (PS)': 'O seu sistema de processamento (PS)',
+  'Compiled engine': 'Motor compilado', 'Event-driven engine': 'Motor por eventos', 'Its processing system (PS)': 'O seu sistema de processamento (PS)', 'The board': 'A placa',
   'MicroPython, its firmware not read (behavioural)': 'MicroPython, o seu firmware não lido (comportamental)',
 };
 

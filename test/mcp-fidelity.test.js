@@ -8,6 +8,7 @@ import { scratchEnv } from './server-helpers.js';
 import { AVR_FIDELITY } from '../core/bench-sim-avr.js';
 import { RP2040_FIDELITY, CIRCUITPYTHON_FIDELITY } from '../core/bench-sim-rp2040.js';
 import { RP2040_C_FIDELITY } from '../core/bench-sim-rp2040-c.js';
+import { PS_BOARD_FIDELITY } from '../core/bench-kinds.js';
 import { intelHex, echoProgram } from './avr-asm.mjs';
 
 let tmp;
@@ -49,7 +50,11 @@ test('#5499 part_info: a device\'s simulation notes whole, an engine at a time; 
   const pico = await ok('part_info', { type: 'pico' });
   assert.deepEqual(pico.data.simulation, [{ name: 'MicroPython', notes: RP2040_FIDELITY }, { name: 'CircuitPython', notes: CIRCUITPYTHON_FIDELITY }, { name: 'C', notes: RP2040_C_FIDELITY }]);
   assert.ok(pico.text.split('\n').includes('  CircuitPython:'));
-  assert.deepEqual((await ok('part_info', { type: 'fpga-zybo-z7' })).data.simulation.map((f) => f.name), ['Compiled engine', 'Event-driven engine', 'Its processing system (PS)']);
+  assert.deepEqual((await ok('part_info', { type: 'fpga-zybo-z7' })).data.simulation.map((f) => f.name), ['Compiled engine', 'Event-driven engine', 'Its processing system (PS)', 'The board']);
+  // (the PYNQ-Z1's own parts, #4692)
+  const pynq = await ok('part_info', { type: 'fpga-pynq-z1' });
+  assert.deepEqual(pynq.data.simulation.at(-1), { name: 'The board', notes: PS_BOARD_FIDELITY['pynq-z1'] });
+  assert.ok(pynq.text.split('\n').includes('    Not simulated: its HDMI ports, its microphone, its audio output, its analog inputs, Ethernet, USB host, the microSD card, the DDR memory and the QSPI flash'), pynq.text);
   const gate = await ok('part_info', { type: '7400' });
   assert.deepEqual([gate.data.simulation, gate.text.includes('Simulation')], [undefined, false]);
 });
