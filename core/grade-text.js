@@ -63,8 +63,8 @@ export const MESSAGES_PT = [
   // the limits
   [/^not run$/, 'não executado'],
   [/^the test took more than ([\d.]+) s$/, 'o teste demorou mais de $1 s'],
-  [/^the (program's run|simulation) needed more than (\d+) MB$/, (_, w, n) => `a ${w === 'simulation' ? 'simulação' : 'execução do programa'} precisou de mais de ${n} MB`],
-  [/^compiling the (program|design) (needed|took) more than ([\d.]+ (?:MB|s))$/, (_, w, v, n) => `compilar o ${w === 'program' ? 'programa' : 'desenho'} ${v === 'needed' ? 'precisou de' : 'demorou'} mais de ${n}`],
+  [/^the (bench's run|program's run|simulation) needed more than (\d+) MB$/, (_, w, n) => `a ${w === 'simulation' ? 'simulação' : `execução ${w.startsWith('bench') ? 'da bancada' : 'do programa'}`} precisou de mais de ${n} MB`],
+  [/^compiling the (bench|program|design) (needed|took) more than ([\d.]+ (?:MB|s))$/, (_, w, v, n) => `compilar ${w === 'bench' ? 'a bancada' : w === 'program' ? 'o programa' : 'o desenho'} ${v === 'needed' ? 'precisou de' : 'demorou'} mais de ${n}`],
   [/^the grading stopped: (.*)$/s, 'a avaliação parou: $1'],
   // the simulations (core/grade-sim.js)
   [/^(.*) \(the delta cycle limit\)$/s, '$1 (o limite de ciclos delta)'],
@@ -103,6 +103,20 @@ export const MESSAGES_PT = [
   [/^the program stopped at (\S+ \S+) \((.*)\)$/s, 'o programa parou aos $1 ($2)'],
   [/^at (\S+ \S+): the serial port has not sent (anything like )?(.*) \(it has sent (.*)\)$/s, (_, t, like, want, got) => `aos ${t}: a porta série não enviou ${like ? 'nada como ' : ''}${want} (enviou ${got === 'nothing' ? 'nada' : got})`],
   [/^at (\S+ \S+): (\S+) is (\S+), expected (\S+)$/, 'aos $1: $2 é $3, esperado $4'],
+  // a bench of several devices (core/grade-bench.js)
+  [/^the submission has no bench$/, 'a submissão não tem bancada'],
+  [/^the submission's bench has no device (\S+) \((.*)\)$/, 'a bancada da submissão não tem o dispositivo $1 ($2)'],
+  [/^the submission's device (\S+) is on the (.+): this exercise's is on the (.+)$/, 'o dispositivo $1 da submissão está na $2: o deste exercício está na $3'],
+  [/^the submission's bench has a device the exercise has not: (\S+) \((.*)\)$/, 'a bancada da submissão tem um dispositivo que o exercício não tem: $1 ($2)'],
+  [/^(\S+): no top module$/, '$1: sem módulo de topo'],
+  [/^two devices have a top named (\S+) with other ports: name each its own$/, 'dois dispositivos têm um topo chamado $1 com portos diferentes: dê um nome a cada um'],
+  [/^the FPGAs of a bench run where Yosys is$/, 'as FPGAs de uma bancada são executadas onde há o Yosys'],
+  [/^(\S+): its module does not compile for the simulation: (.*)$/s, '$1: o seu módulo não compila para a simulação: $2'],
+  [/^the bench cannot run: (.*)$/s, 'a bancada não pode ser executada: $1'],
+  [/^the test cannot run on the bench: (.*)$/s, 'o teste não pode ser executado na bancada: $1'],
+  [/^at (\S+ \S+): the terminal (\S+) has not received (anything like )?(.*) \(it has received (.*)\)$/s, (_, t, term, like, want, got) => `aos ${t}: o terminal ${term} não recebeu ${like ? 'nada como ' : ''}${want} (${got === 'nothing' ? 'não recebeu nada' : `recebeu ${got}`})`],
+  [/^the bench could not be run( here)?: (.*)$/s, (_, h, m) => `a bancada não pôde ser executada${h ? ' aqui' : ''}: ${m}`],
+  [/^the bench stopped at (\S+ \S+) \((.*)\)$/s, 'a bancada parou aos $1 ($2)'],
   [/^WARNING: (.*)$/s, 'AVISO: $1'],
   // the guided labs' checks (core/labs-check.js)
   [/^the project's (top module|test bench|board|device) is (not set|'.*'), not '(.*)'$/, (_, k, have, want) => `${k === 'board' ? 'a' : 'o'} ${SETTING[k]} do projeto ${have === 'not set' ? 'não está definid' + (k === 'board' ? 'a' : 'o') : `é ${have}`}, não é '${want}'`],

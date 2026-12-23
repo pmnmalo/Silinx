@@ -37,7 +37,8 @@
 //     files and its Spartan-3 pinout zips' Web Archive copies (scripts/gen-package-io-xc7.mjs: reported only, each file's
 //     SHA-256 checked by the generator, #8057, #8212), Cologne Chip's GateMate pin lists (scripts/gen-package-io-gatemate.mjs:
 //     the same, #8124), Lattice's MachXO3 pinout files (scripts/gen-package-io-trellis.mjs: the same, #8212), Raspberry Pi's
-//     RP2350 datasheet (core/board-chip-mcu.js: the RP2350A's pins read from it, its SHA-256, #8263)
+//     RP2350 datasheet (core/board-chip-mcu.js: the RP2350A's pins read from it, its SHA-256, #8263),
+//     the actions of the GitHub Classroom template's workflow (core/classroom-template.js, #7894)
 // What is behind becomes one issue, "Pinned sources: newer versions available" (labels enhancement and
 // tests & CI), opened or updated (its text replaced); none when all are current, and the issue is closed
 // when they become so. As scripts/report-failure.mjs (#251), the issue is written by the workflow.

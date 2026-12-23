@@ -13,10 +13,11 @@ import path from 'node:path';
 import * as P from './projects.js';
 import { toolError, readProject, STR, PROJECT, projectText, projectPath, elaborateView } from './mcp-util.js';
 import { exchangePath, writeExchange } from './mcp-transfer.js';
-import { isExerciseFile, exerciseProblems, visibleCopy, localize, isProgram, newExercise, newProgramExercise, exerciseFileOf, withFileTexts } from '../core/grade-format.js';
-import { NO_MODULE, entryLines, programProblems, projectProgram } from '../core/grade-program-format.js';
+import { isExerciseFile, exerciseProblems, visibleCopy, localize, isBench, isModule, newBenchExercise, newExercise, newProgramExercise, exerciseFileOf, withFileTexts } from '../core/grade-format.js';
+import { noModule, entryLines, programProblems, projectProgram } from '../core/grade-program-format.js';
+import { NO_BENCH, benchProblems, devicesText, projectBench } from '../core/grade-bench-format.js';
 import { projectReference } from '../core/grade-author.js';
-import { starterProject, starterText, templateFiles, STARTER_LANGUAGES } from '../core/grade-package.js';
+import { NO_BENCH_TEMPLATE, starterProject, starterText, templateFiles, STARTER_LANGUAGES } from '../core/grade-package.js';
 import { parseResults, classSummary, classCsv, classText } from '../core/grade-class.js';
 import { textReport, csvReport } from '../core/grade-report.js';
 import { wordsOf } from '../core/grade-text.js';
@@ -47,7 +48,7 @@ const writeJson = (name, rel, ex) => P.writeFile(name, rel, `${JSON.stringify(ex
 // reference in a grading process, written where its text is (its file beside the exercise, or the exercise)
 async function fillExpected(name, rel, id) {
   const raw = await rawExercise(name, rel);
-  if (isProgram(raw)) return fillProgram(name, rel, raw, id);
+  if (!isModule(raw)) return fillProgram(name, rel, raw, id);
   const vectors = (Array.isArray(raw.tests) ? raw.tests : []).filter(t => t?.kind === 'vectors');
   const test = id ? vectors.find(t => t.id === id) : vectors.length === 1 ? vectors[0] : null;
   if (!test) throw toolError(id ? `test: '${id}' is not a vectors test of ${rel} (${vectors.map(t => t.id).join(', ') || 'none'})` : `test: ${rel} has ${vectors.length} vectors tests${vectors.length ? ` (${vectors.map(t => t.id).join(', ')})` : ''}: give one`);
@@ -62,10 +63,10 @@ async function fillExpected(name, rel, id) {
   return { text: `${where}: test ${test.id}, the expected outputs of its ${r.rows} row(s) from the reference\n${r.text}`, data: { project: name, exercise: rel, test: test.id, file: where, rows: r.rows, vectors: r.text } };
 }
 
-// the same of a program's exercise (#7894): the run test `id` (by default its only one), its pins' levels those of the
-// project's own program
+// the same of a program's exercise (#7894), or a bench's: the run test `id` (by default its only one), its pins' levels
+// those of the project's own program, or bench
 async function fillProgram(name, rel, raw, id) {
-  const bad = programProblems(raw.program);
+  const bad = isBench(raw) ? benchProblems(raw.bench) : programProblems(raw.program);
   if (bad.length) throw toolError(bad.map(m => `${rel}: ${m}`).join('\n'));
   const runs = (Array.isArray(raw.tests) ? raw.tests : []).filter(t => t?.kind === 'run'), ids = runs.map(t => t.id).join(', ');
   const test = id ? runs.find(t => t.id === id) : runs.length === 1 ? runs[0] : null;
@@ -77,7 +78,7 @@ async function fillProgram(name, rel, raw, id) {
   if (r.problems.length) throw toolError(r.problems.map(m => `test ${test.id}: ${m}`).join('\n'));
   test.expect = r.expect;
   await writeJson(name, rel, raw);
-  return { text: [`${rel}: test ${test.id}, the expected levels of its ${r.pins} pin check(s) from the project's program`, ...r.unmet.map(m => `WARNING: test ${test.id}: the project's program: ${m}`), entryLines(r.expect)].join('\n'),
+  return { text: [`${rel}: test ${test.id}, the expected levels of its ${r.pins} pin check(s) from the project's ${isBench(raw) ? 'bench' : 'program'}`, ...r.unmet.map(m => `WARNING: test ${test.id}: the project's ${isBench(raw) ? 'bench' : 'program'}: ${m}`), entryLines(r.expect)].join('\n'),
     data: { project: name, exercise: rel, test: test.id, file: rel, pins: r.pins, expect: r.expect, unmet: r.unmet } };
 }
 
@@ -94,6 +95,7 @@ async function writeTemplate(name, rel, ex, folder, lang) {
   const at = dirOf(rel);
   const besides = new Map();
   for (const t of raw.tests || []) for (const f of [t?.file, ...(Array.isArray(t?.files) ? t.files.map(x => x?.file) : [])]) if (t?.visible && typeof f === 'string') besides.set(f, await projectText(name, at ? `${at}/${f}` : f, `no file ${f} beside ${rel}`));
+  if (isBench(ex)) throw toolError(NO_BENCH_TEMPLATE);
   // (its project made through the MCP server, from what an assistant wrote: untrusted, as new_project's, #2981)
   const starter = starterProject(ex, { lang: language, board: pj.board, device: pj.device });
   starter.set('silinx.json', `${JSON.stringify(markMadeByMcp(JSON.parse(starter.get('silinx.json'))), null, 2)}\n`);
@@ -151,7 +153,7 @@ async function writeNew(p, text, what) {
 export const GRADE_TOOLS = [
   {
     name: 'grade', title: 'Grade an exercise',
-    description: 'Automatic grading, as `silinx grade` and the Exercise document (Project ▸ Exercise…): run (the exercise\'s tests on the project, or on submissions of the exchange folder; each test\'s verdict, Accepted, Wrong Answer, Compile Error, Time Limit Exceeded…, and points), check (its problems), ports ("Ports from the Top"), reference ("Reference from the Project"), expected ("Expected from the Reference"), student_copy (no hidden tests nor reference), template (a GitHub Classroom template repository), results (a class\'s results file, as the Results document), new (New Exercise of the top, or of a processor board\'s program: "program", its run tests drive and read its pins and serial port).',
+    description: 'Automatic grading, as `silinx grade` and the Exercise document (Project ▸ Exercise…): run (its tests on the project, or on submissions of the exchange folder: each one\'s verdict and points), check (its problems), ports ("Ports from the Top"), reference ("Reference from the Project"), expected ("Expected from the Reference"), student_copy (no hidden tests nor reference), template (a GitHub Classroom template repository), results (a class\'s results file, as the Results document), new (New Exercise of the top, of a processor board\'s program: "program", its run tests drive and read its pins and serial port, or of a bench: "bench", each entry with its node or terminal).',
     inputSchema: { type: 'object', properties: {
       project: PROJECT, action: { type: 'string', enum: ACTIONS, description: 'run (default), check, ports, reference, expected, student_copy, template, results or new.' },
       exercise: STR('The exercise: a .exercise.json of the project (default: its only one).'),
@@ -169,7 +171,14 @@ export const GRADE_TOOLS = [
       await readProject(name);
       if (!ACTIONS.includes(action)) throw toolError(`action: one of ${ACTIONS.join(', ')}`);
       if (action === 'new') {
-        const pg = projectProgram(await benchTexts(name));
+        const texts = await benchTexts(name), bench = projectBench(texts);
+        if (bench?.error) throw toolError(`no exercise made: ${bench.error}`);
+        if (bench) {
+          const out = exerciseFileOf('bench', await P.fileTree(name));
+          await P.writeFile(name, out, `${JSON.stringify(newBenchExercise(name, bench), null, 2)}\n`);
+          return { text: `${out}: a new exercise of the project's bench (${devicesText(bench.devices)}), a first visible test to fill in.`, data: { project: name, exercise: out, bench: { devices: bench.devices.map(n => ({ id: n.id, board: n.board })) } } };
+        }
+        const pg = projectProgram(texts);
         if (pg?.error) throw toolError(`no exercise made: ${pg.error}`);
         if (pg) {
           const out = exerciseFileOf(pg.node, await P.fileTree(name));
@@ -187,14 +196,21 @@ export const GRADE_TOOLS = [
       const { loadExercise, gradeAll, gradeSubmission, readSubmission, referenceVectorsOf } = await import('./grade.js');
       if (action === 'ports') {
         const ex = await rawExercise(name, rel);
-        if (isProgram(ex)) throw toolError(NO_MODULE);
+        // (a bench's exercise: its bench the project's, as it is now)
+        if (isBench(ex)) {
+          const bench = projectBench(await benchTexts(name));
+          if (!bench || bench.error) throw toolError(`no bench taken: ${bench?.error ?? NO_BENCH}`);
+          await writeJson(name, rel, { ...ex, bench: { ...ex.bench, circuit: bench.circuit } });
+          return { text: `${rel}: the bench of the project, ${devicesText(bench.devices)}`, data: { project: name, exercise: rel, bench: { devices: bench.devices.map(n => ({ id: n.id, board: n.board })) } } };
+        }
+        if (!isModule(ex)) throw toolError(noModule(ex));
         const { top, ports } = await topPorts(name);
         await writeJson(name, rel, { ...ex, top, ports });
         return { text: `${rel}: the top ${top}, ${ports.map(p => `${p.name} (${p.dir}, ${p.width})`).join(', ')}`, data: { project: name, exercise: rel, top, ports } };
       }
       if (action === 'reference') {
         const ex = await rawExercise(name, rel);
-        if (isProgram(ex)) throw toolError(NO_MODULE);
+        if (!isModule(ex)) throw toolError(noModule(ex));
         const sub = await readSubmission(P.projectDir(name));
         if (sub.error) throw toolError(sub.error);
         const { reference, problems } = projectReference(sub, dirOf(rel));

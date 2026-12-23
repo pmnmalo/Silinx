@@ -18,14 +18,14 @@ import { listedCode } from './listed-code.js';
 import { isNodeFile } from './micropython-files.js';
 import { buildPythonNode, isPythonNode } from './python-build.js';
 import { checkPython } from './py-check.js';
-import { systemInputs, systemFromInputs, loadEngines, disposeSystem, bytesText } from './bench-run.js';
+import { systemInputs, systemFromInputs, loadEngines } from './bench-run.js';
 import { emulationBoards, withBoards, watchBoards } from './bench-emu.js';
-import { stimulusSteps, runSteps } from './bench-stimulus.js';
+import { stimulusSteps } from './bench-stimulus.js';
 import { pinLevelNow, nsText } from './bench-expect.js';
 import { drawingKind } from './grade-design.js';
+import { runTest, lacking, levelText, sentText, textMet, textOf } from './grade-run.js';
 import { benchMcus, boardLanguages, PROGRAM_DRAWINGS, baudOf, boardPin, entryNs, runProblems, textPattern, usbUart } from './grade-program-format.js';
 
-const SLICE_MS = 50;   // (the run's slices of the engine's time: the page breathes and the time limit is seen between them)
 const FIRMWARE = 'program.hex';
 const said = (lines, kind) => lines.filter(l => l.startsWith(`${kind}: `)).map(l => l.slice(kind.length + 2));
 
@@ -68,8 +68,6 @@ function redraw(node, drawings, files, lang) {
 const refusedLanguages = (sources, allowed) => [...new Set(sources.map(p => (/\.ino$/i.test(p) && allowed.includes('c') ? null : /\.S$/.test(p) ? 'asm' : /\.h$/i.test(p) ? null : sourceLang(p)))
   .filter(l => l && !allowed.includes(l)))];
 
-// what the grader lacks (a compiler, MicroPython, a firmware): a Grading Error, never the submission's
-const lacking = message => Object.assign(new Error(message), { lacking: true });
 const givenTools = tools => Object.fromEntries(['avrGcc', 'msp430Gcc', 'xc16', 'clang'].map(k => [k, async (...a) => {
   if (!tools[k]) throw lacking('no compiler for it');
   try { return await tools[k](...a); } catch (e) { throw lacking(e.message); }
@@ -96,13 +94,15 @@ async function pythonProgram(node, files, preferred) {
  * A submission's program made ready for its tests, as prepareDesign's a design: { verdict: null | 'CE' | 'IE' | 'GE',
  * messages, warnings, sources: [], program: { node, python, firmware (its file), files (its texts by path) } }. Its
  * drawings' code is made again from them. `tools`: the compilers (core/device-program-build.js compileProgram's), each
- * asked for by a program that needs it alone; when one cannot be had, a Grading Error, not the submission's.
+ * asked for by a program that needs it alone; when one cannot be had, a Grading Error, not the submission's. `device`:
+ * the device of the submission's bench whose program it is (a bench's exercise, core/grade-bench.js), else the one on the
+ * exercise's board.
  */
-export async function prepareProgram(ex, submission, { tools = {} } = {}) {
+export async function prepareProgram(ex, submission, { tools = {}, device = null } = {}) {
   const res = { verdict: null, messages: [], warnings: [], sources: [], program: null };
   const fail = (verdict, messages) => Object.assign(res, { verdict, messages });
   const files = new Map(submission.files instanceof Map ? submission.files : Object.entries(submission.files || {}));
-  const dev = submissionDevice(ex, files);
+  const dev = device ? { node: device } : submissionDevice(ex, files);
   if (dev.verdict) return fail(dev.verdict, dev.messages);
   const { node } = dev, { id } = node, python = isPythonNode(node), preferred = submission.project?.preferredLanguage ?? null;
   if (node.runtime === 'circuitpython') return fail('IE', ['the submission\'s program is CircuitPython\'s: this exercise grades MicroPython']);
@@ -157,34 +157,13 @@ async function graderBench(ex, { node: id, python, firmware, files }) {
   return { run, boards, terminal: `${id}.${python ? 'repl' : 'usb'}` };
 }
 
-const breath = () => new Promise(resolve => { setTimeout(resolve, 0); });
-// the run to `until` (ps), its steps on the way, in slices: false when the test's time limit (`deadline`) passed first
-async function advance(run, steps, until, deadline) {
-  for (;;) {
-    await runSteps(run, steps, until, { deadline: performance.now() + SLICE_MS });
-    if (run.sim.finished || (run.sim.now >= until && !(steps[0]?.t <= until))) return true;
-    if (performance.now() > deadline) return false;
-    await breath();
-  }
-}
-
-const levelText = v => (v == null ? 'z' : String(v));
-const textOf = term => new TextDecoder().decode(new Uint8Array(term.received.filter(b => !b.error).map(b => b.byte)));
-// the last of what the serial port sent, as a terminal shows it
-const sentText = term => (term.received.length ? `it has sent ${term.received.length > 60 ? '…' : ''}${JSON.stringify(bytesText(term.received.slice(-60)))}` : 'it has sent nothing');
-
-// a pattern tried in place (`matches`' default): where the run is in a process of its own, stopped when its time is over
-const inPlace = (re, text) => re.test(text);
-const MATCH_MS = 1000;   // (a pattern's least time: a Worker's start is in it)
-
 // an expectation `e` checked now, at `ns`: null as expected, else { message, detail }, or { late } when its pattern was
-// still being tried at the test's `deadline` (`matches`, #9764)
-async function difference({ run, terminal }, board, node, e, ns, { matches = inPlace, deadline }) {
+// still being tried at the test's end (`how`: textMet's { matches, deadline })
+async function difference({ run, terminal }, board, node, e, ns, how) {
   const at = nsText(ns), time = ns / 1e6;
   if (e.text !== undefined) {
     const term = run.terminals.get(terminal), got = textOf(term);
-    const pattern = textPattern(e.text);
-    const met = pattern.re ? await matches(pattern.re, got, Math.max(MATCH_MS, deadline - performance.now())) : pattern.test(got);
+    const met = await textMet(e.text, got, how);
     if (met === null) return { late: true };
     return met ? null : { message: `at ${at}: the serial port has not sent ${/^\/.+\/[a-z]*$/s.test(e.text) ? `anything like ${e.text}` : JSON.stringify(e.text)} (${sentText(term)})`, detail: { time, signal: 'serial', expected: e.text, obtained: got } };
   }
@@ -192,37 +171,14 @@ async function difference({ run, terminal }, board, node, e, ns, { matches = inP
   return got === want ? null : { message: `at ${at}: ${pin} is ${got}, expected ${want}`, detail: { time, signal: pin, expected: want, obtained: got } };
 }
 
-// the run test's run on the grader's bench: its controls and texts at their times, `look(bench, e, ns, deadline)` at each
-// expectation's, in time's order, until it gives something ({ late }: the test's time is over): { refused: a result } (not run to its end), or { warnings }
-async function runTest(ex, test, prep, { seconds }, look) {
-  const deadline = performance.now() + seconds * 1000, end = test.ms * 1e6;
-  const late = { refused: { verdict: 'TLE', messages: [`the test took more than ${seconds} s`] } };
-  let bench;
-  try { bench = await graderBench(ex, prep.program); } catch (e) {
-    if (!e.lacking) throw e;
-    return { refused: { verdict: 'GE', messages: [`the program could not be run here: ${e.message}`] } };
-  }
-  const { run, boards, terminal } = bench, id = prep.program.node;
-  try {
-    const at = e => entryNs(e) ?? 0;
-    const steps = stimulusSteps({
-      controls: (test.controls || []).map(e => ({ node: id, control: boardPin(ex.program.board, e.control), ...(e.on !== undefined ? { on: e.on } : { value: e.value }), at_ns: at(e) })),
-      type: (test.type || []).map(e => ({ terminal, text: e.text, at_ns: at(e) })),
-    }, { boards, terminals: [...run.terminals.keys()], nodes: run.sim.nodes, end: end * 1e3 });
-    const expects = test.expect.map(e => ({ e, ns: entryNs(e) ?? end })).sort((a, b) => a.ns - b.ns);
-    for (const { e, ns } of expects) {
-      if (!await advance(run, steps, ns * 1e3, deadline)) return late;
-      if (run.sim.finished) break;
-      const seen = await look(bench, e, ns, deadline);
-      if (seen?.late) return late;
-      if (seen) break;
-    }
-    const errors = run.sim.messages('error');
-    if (errors.length) return { refused: { verdict: 'RE', messages: errors.slice(0, 3) } };
-    if (run.sim.finished) return { refused: { verdict: 'RE', messages: [`the program stopped at ${nsText(run.sim.now / 1e3)} (${run.sim.finished.why})`] } };
-    return { warnings: [...new Set(run.sim.messages('warning'))].slice(0, 3).map(w => `WARNING: ${w}`) };
-  } finally { disposeSystem(run); }
-}
+// a run test of the program alone on its board (`prep`: prepareProgram's), the grader's its pins and its serial port
+const runAlone = (ex, test, prep, limits, look) => runTest(test, limits, {
+  make: () => graderBench(ex, prep.program), look,
+  stimulus: ({ run, boards, terminal }, end) => stimulusSteps({
+    controls: (test.controls || []).map(e => ({ node: prep.program.node, control: boardPin(ex.program.board, e.control), ...(e.on !== undefined ? { on: e.on } : { value: e.value }), at_ns: entryNs(e) ?? 0 })),
+    type: (test.type || []).map(e => ({ terminal, text: e.text, at_ns: entryNs(e) ?? 0 })),
+  }, { boards, terminals: [...run.terminals.keys()], nodes: run.sim.nodes, end }),
+});
 
 /** A run test on the submission's program (prepareProgram's): { verdict, messages, detail? }; the run's warnings said
  *  after its verdict's reason. `seconds`: the test's time limit; `matches(re, text, ms)`: a text's pattern tried for at most
@@ -230,7 +186,7 @@ async function runTest(ex, test, prep, { seconds }, look) {
 export async function runProgram(ex, test, prep, { seconds, matches }) {
   if (test.warnings === false && prep.warnings.length) return { verdict: 'CE', messages: ['this exercise allows no warning', ...prep.warnings].slice(0, 6) };
   let wrong = null;
-  const r = await runTest(ex, test, prep, { seconds }, async (bench, e, ns, deadline) => { wrong = await difference(bench, ex.program.board, prep.program.node, e, ns, { matches, deadline }); return wrong; });
+  const r = await runAlone(ex, test, prep, { seconds }, async (bench, e, ns, deadline) => { wrong = await difference(bench, ex.program.board, prep.program.node, e, ns, { matches, deadline }); return wrong; });
   if (r.refused) return r.refused;
   return wrong ? { verdict: 'WA', messages: [wrong.message, ...r.warnings], detail: wrong.detail } : { verdict: 'AC', messages: r.warnings };
 }
@@ -250,7 +206,7 @@ export async function programExpected(ex, test, submission, { tools = {}, second
   const prep = await prepareProgram(ex, submission, { tools });
   if (prep.verdict) return fail(prep.messages);
   const unmet = [], level = new Map();
-  const r = await runTest(ex, blank, prep, { seconds }, async (bench, e, ns, deadline) => {
+  const r = await runAlone(ex, blank, prep, { seconds }, async (bench, e, ns, deadline) => {
     if (e.text === undefined) level.set(e, pinLevelNow(bench.run.sim, prep.program.node, boardPin(ex.program.board, e.pin)) ?? 'z');
     else { const d = await difference(bench, ex.program.board, prep.program.node, e, ns, { matches, deadline }); if (d?.late) return d; if (d) unmet.push(d.message); }
     return null;

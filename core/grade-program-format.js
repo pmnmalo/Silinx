@@ -42,8 +42,8 @@ export const baudOf = program => program?.baud ?? BAUD;
 /** An entry's time in ns, or null when it has none. */
 export const entryNs = e => (e.at_ms !== undefined ? e.at_ms * 1e6 : e.at_ns ?? null);
 
-/** What a program's exercise has not, said where a module's is asked of it (its ports, its reference, its vectors' outputs). */
-export const NO_MODULE = 'the exercise grades a program: it has no ports, no vectors and no reference design';
+/** What a program's or a bench's exercise has not, said where a module's is asked of it (its ports, its reference, its vectors' outputs). */
+export const noModule = ex => `the exercise grades a ${ex.bench !== undefined ? 'bench' : 'program'}: it has no ports, no vectors and no reference design`;
 
 /** The processor boards of a project's bench (`files`: its texts by path): { mcus: [node], bench } or { error }. */
 export function benchMcus(files) {
@@ -88,7 +88,7 @@ export const usbUart = board => usbSerialOf({ links: [] }, { id: 'board', board 
 /** Whether the board's serial port has a baud: behind a UART, not MicroPython's console. */
 export const hasBaud = board => !!usbUart(board);
 const serialPins = board => { const u = usbUart(board); return u ? [u.tx, u.rx] : []; };
-const isLevel = v => v === 0 || v === 1 || v === 'z';
+export const isLevel = v => v === 0 || v === 1 || v === 'z';
 
 const LISTS = {
   controls: { keys: ['control', 'value', 'on'], check(e, board) {
@@ -117,10 +117,17 @@ const noSerial = (program, allow) => !usbUart(program.board) && (allow?.language
 export function runProblems(t, program, allow = null) {
   const out = [];
   if (noSerial(program, allow) && [t.type, t.expect].some(l => Array.isArray(l) && l.some(e => e?.text !== undefined))) out.push(`a "text" needs "allow": { "languages": ["micropython"] }: the ${mcuBoard(program.board).name}'s program in C has no USB serial port`);
+  return [...out, ...entriesProblems(t, LISTS, program.board, '{ "pin", "value", "at_ms" } or { "text", "at_ms" }')];
+}
+
+/** The problems of a run test `t`'s time, warnings and lists, each entry's by `lists` ({ name: { keys, check(entry, arg) } });
+ *  `shape` what an expectation is, said when there is none. */
+export function entriesProblems(t, lists, arg, shape) {
+  const out = [];
   const msOk = typeof t.ms === 'number' && t.ms > 0 && t.ms <= RUN_MS_MAX;
   if (!msOk) out.push(`"ms": the run's time, more than 0 and at most ${RUN_MS_MAX} ms`);
   if (t.warnings !== undefined && typeof t.warnings !== 'boolean') out.push('"warnings": true or false');
-  for (const [name, { keys, check }] of Object.entries(LISTS)) {
+  for (const [name, { keys, check }] of Object.entries(lists)) {
     if (t[name] === undefined) continue;
     if (!Array.isArray(t[name])) { out.push(`"${name}": a list`); continue; }
     t[name].forEach((e, i) => {
@@ -128,41 +135,46 @@ export function runProblems(t, program, allow = null) {
       if (!e || typeof e !== 'object' || Array.isArray(e)) { bad('an object'); return; }
       const other = Object.keys(e).find(k => ![...keys, 'at_ms', 'at_ns'].includes(k));
       if (other) { bad(`no "${other}" (${[...keys, 'at_ms', 'at_ns'].join(', ')})`); return; }
-      const why = check(e, program.board);
+      const why = check(e, arg);
       if (why) bad(why);
       const at = e.at_ms ?? e.at_ns;
       if (e.at_ms !== undefined && e.at_ns !== undefined) bad('"at_ms" or "at_ns", not both');
       else if (at !== undefined && !(typeof at === 'number' && at >= 0 && (!msOk || entryNs(e) <= t.ms * 1e6))) bad('its time: from 0 to the run\'s time');
     });
   }
-  if (!Array.isArray(t.expect) || !t.expect.length) out.push('"expect": what the run must show, a list of { "pin", "value", "at_ms" } or { "text", "at_ms" }');
+  if (!Array.isArray(t.expect) || !t.expect.length) out.push(`"expect": what the run must show, a list of ${shape}`);
   return out;
 }
 
 // ---------------------------------------------------------------- the Exercise document's lines
-/** A list of a run test as lines, one entry each: its time (ms; none: '-'), then `D2 1` or a text as JSON writes it. */
+/** A list of a run test as lines, one entry each: its time (ms; none: '-'), then `D2 1` or a text as JSON writes it; on a
+ *  bench (core/grade-bench-format.js) with where it is: `uno.D2 1`, `pc "ON"`. */
 export const entryLines = list => (Array.isArray(list) ? list : []).map((e) => {
   const ns = entryNs(e), at = ns == null ? '-' : String(ns / 1e6);
-  return `${at} ${e.text !== undefined ? JSON.stringify(e.text) : `${e.control ?? e.pin} ${e.value ?? (e.on ? 1 : 0)}`}`;
+  return `${at} ${e.text !== undefined ? `${e.terminal !== undefined ? `${e.terminal} ` : ''}${JSON.stringify(e.text)}` : `${e.node !== undefined ? `${e.node}.` : ''}${e.control ?? e.pin} ${e.value ?? (e.on ? 1 : 0)}`}`;
 }).join('\n');
 
-/** The entries of the lines `text` of the list `name` (controls, type, expect): { entries, problems }. */
-export function readEntries(name, text) {
-  const entries = [], problems = [];
+/** The entries of the lines `text` of the list `name` (controls, type, expect): { entries, problems }. `bench`: a bench's,
+ *  each with where it is; a control's value any number (a sensor's). */
+export function readEntries(name, text, { bench = false } = {}) {
+  const entries = [], problems = [], pin = bench ? '<device>.<pin>' : '<pin>', said = bench ? '<terminal> "<text>"' : '"<text>"';
+  const PIN = !bench ? /^(\w+)\s+([01zZ])$/ : name === 'controls' ? /^(\w+)\.([\w:]+)\s+([zZ]|-?\d+(?:\.\d+)?)$/ : /^(\w+)\.(\w+)\s+([01zZ])$/;
   String(text).split(/\r?\n/).forEach((raw, i) => {
     const line = raw.trim();
     if (!line) return;
-    const bad = () => problems.push(`${name} line ${i + 1}: '${line}' is not ${name === 'type' ? '<ms> "<text>"' : name === 'controls' ? '<ms> <pin> <0, 1 or z>' : '<ms> <pin> <0, 1 or z>, nor <ms> "<text>"'}`);
+    const bad = () => problems.push(`${name} line ${i + 1}: '${line}' is not ${name === 'type' ? `<ms> ${said}` : name === 'controls' ? `<ms> ${pin} <0, 1 or z>` : `<ms> ${pin} <0, 1 or z>, nor <ms> ${said}`}`);
     const m = /^(-|\d+(?:\.\d+)?)\s+(.+)$/.exec(line);
     if (!m) { bad(); return; }
     const at = m[1] === '-' ? {} : { at_ms: Number(m[1]) };
-    if (m[2].startsWith('"') && name !== 'controls') {
-      try { entries.push({ text: JSON.parse(m[2]), ...at }); } catch { bad(); }
+    const s = (bench ? /^([\w.]+)\s+(".*)$/s : /^()(".*)$/s).exec(m[2]);
+    if (s && name !== 'controls') {
+      try { entries.push({ ...(bench && { terminal: s[1] }), text: JSON.parse(s[2]), ...at }); } catch { bad(); }
       return;
     }
-    const p = /^(\w+)\s+([01zZ])$/.exec(m[2]);
+    const p = PIN.exec(m[2]);
     if (!p || name === 'type') { bad(); return; }
-    entries.push({ [name === 'controls' ? 'control' : 'pin']: p[1], value: /z/i.test(p[2]) ? 'z' : Number(p[2]), ...at });
+    const v = p.at(-1);
+    entries.push({ ...(bench && { node: p[1] }), [name === 'controls' ? 'control' : 'pin']: p.at(-2), value: /z/i.test(v) ? 'z' : Number(v), ...at });
   });
   return { entries, problems };
 }

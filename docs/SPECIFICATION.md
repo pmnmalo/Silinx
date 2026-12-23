@@ -4416,10 +4416,24 @@ MicroPython, and that Worker reads no more than it does. Its compiler's warnings
 the report and cost no points, unless the test says `"warnings": false`. Expected from the Reference fills a run test from the
 teacher's project's own program, which is not kept in the exercise: each pin check's value becomes the pin's level at its time, a
 text stays as written, one not sent then being a warning; nothing is filled when the program does not build or stops. The page
-tries an expected text's regular expression in a Worker of its own, ended when the test's time is over (#9764): Time Limit Exceeded,
+tries an expected text's regular expression, a bench's terminal's too, in a Worker of its own, ended when the test's time is over (#9764): Time Limit Exceeded,
 as in the grader's process, and the page answers meanwhile; a `check` test's patterns and a test bench's end message (`done`) the
 same way (#9856). The
 Classroom template's workflow keeps the board's compiler and firmware in the repository's cache, by the release and the board.
+A submitted `.hex` is never run.
+`grade` runs a bench of several devices so too (#7894): an exercise with a `bench` (`{ circuit, wiring }`, `circuit` the bench
+as `bench.circ.json` holds it) in place of `program`, or of `top` and `ports`. The submission's bench must have the exercise's
+devices, the same names on the same boards, and no other (else an Interface Error). Its processors' programs are built and its
+FPGAs' designs compiled from its own files, an FPGA's ports on the pins its own constraints file gives, and all of them run
+together on the exercise's wiring: the submission's does not count, unless the exercise says `"wiring": "graded"`. Then the
+submission's bench is run as it is wired, and the student's copy of the exercise holds none of the teacher's wiring. A `run`
+test's entries are the stimulus file's, each with its `node` or `terminal`; an expectation names an FPGA's pin as its board
+does (`LED0`, `JA2`), a pin with no port on it being `z`. The page runs each in the bench's worker, as Simulate Bench: the page itself runs no
+compiled engine. A bench or a test that cannot run is an Interface Error when
+the submission is why: its wiring is graded, or its design has no port on a pin that a cable or a control uses. Otherwise it is a
+Grading Error. New Exercise makes such an exercise in a project whose bench has
+two devices or more, Ports from the Top takes the project's bench again, and Expected from the Reference takes the levels of
+the project's bench. A Zynq whose processors run and a device on no board are not graded.
 With `language: pt` the MCP's `grade` answers its report, and the
 class's `results`, in Portuguese (#9726): the verdicts' names, the grader's messages, the tests' titles; a compiler's, a simulator's or a program's own
 line stays as printed, and the results, the CSV, the verdicts' codes, the page's console and the Classroom's issue stay in English. The format: [grading.md](user/en/grading.md).

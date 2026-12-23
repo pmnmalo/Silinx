@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { pinError } from '../scripts/check-pins.mjs';
 import * as core from '../core/classroom-template.js';
 import * as server from '../server/classroom.js';
 import { VERSION } from '../core/version.js';
@@ -33,4 +34,12 @@ test('#3841 the README: the statement and the top in English and Portuguese', ()
   assert.match(r, /The top module is `counter4`, with the ports `clk`, `rst`, `en`, `q`\./);
   assert.match(r, /\n## Contador de 4 bits com enable\n\nFaça o counter4,/);
   assert.match(r, /O módulo de topo é `counter4`, com os portos `clk`, `rst`, `en`, `q`\./);
+});
+
+test('#7894 the actions of the template\'s workflow, each one followed by the monthly check of the pinned sources, by its tag and its commit', () => {
+  const ex = { program: { board: 'arduino-uno' } };   // (a processor board's: its cache step too)
+  const used = [...core.workflowYaml('a.exercise.json', { ex }).matchAll(/uses: (\S+)@([0-9a-f]{40}) # (v\S+)/g)].map(m => m.slice(1));
+  assert.deepEqual(used.map(u => u[0]).sort(), ['actions/cache', 'actions/checkout', 'actions/setup-node']);
+  assert.deepEqual(core.PINNED.map(p => [p.repo, p.commit, p.tag]).sort(), used.sort());
+  assert.deepEqual(core.PINNED.map(pinError), ['', '', '']);
 });

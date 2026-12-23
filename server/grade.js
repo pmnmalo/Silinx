@@ -13,7 +13,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { parseExercise, isProgram, limitsOf, testsOf, localize, pointsOf } from '../core/grade-format.js';
+import { parseExercise, isBench, isModule, isProgram, limitsOf, testsOf, localize, pointsOf } from '../core/grade-format.js';
 import { summarize } from '../core/grade.js';
 import { gateEntries, gateZip } from '../core/import-gate.js';
 import { hiddenIn, within } from './paths.js';
@@ -214,11 +214,12 @@ export async function referenceVectorsOf(ex) {
 
 /** A test filled from the reference, in a grading process as the reference tests' rows are: a vectors test (`test`, its
  *  text read) from the exercise's (core/grade-author.js expectedFromReference: { text, rows, problems }), a program's run
- *  test from the teacher's own program, `sub` (readSubmission's; core/grade-program.js programExpected, #7894). */
+ *  test from the teacher's own program, `sub` (readSubmission's; core/grade-program.js programExpected, #7894), a bench's
+ *  from the teacher's project (core/grade-bench.js benchExpected). */
 export async function expectedOf(ex, test, sub = null) {
   const limits = limitsOf(ex, test);
   let got = null;
-  const program = isProgram(ex) ? { submission: { project: sub.project, files: [...sub.files] }, seconds: limits.seconds, tools: await programTools(ex) } : {};
+  const program = !isModule(ex) ? { submission: { project: sub.project, files: [...sub.files] }, seconds: limits.seconds, tools: await programTools(ex) } : {};
   const r = await runProcess({ type: 'expected', exercise: ex, test, ...program }, { memoryMb: limits.memoryMb, seconds: limits.seconds * 2, onMessage: m => { if (m.type === 'expected') got = m.expected; } });
   return got || { text: null, rows: 0, problems: [r.timedOut ? `the reference took more than ${limits.seconds * 2} s` : `the reference could not run: ${r.stderr.split('\n').find(Boolean) || `exit ${r.code}`}`] };
 }
@@ -254,10 +255,10 @@ export async function gradeSubmission(ex, sub, { visible = false, vectors = {}, 
     const l = limitOf(k);
     const t = tests[k];
     const verdict = r.outOfMemory ? 'MLE' : r.timedOut ? 'TLE' : 'RE';
-    const why = r.outOfMemory ? `the ${isProgram(ex) ? 'program\'s run' : 'simulation'} needed more than ${l.memoryMb} MB` : r.timedOut ? `the test took more than ${l.seconds} s` : `the grading stopped: ${r.stderr.split('\n').find(Boolean) || `exit ${r.code}`}`;
+    const why = r.outOfMemory ? `the ${isBench(ex) ? 'bench\'s run' : isProgram(ex) ? 'program\'s run' : 'simulation'} needed more than ${l.memoryMb} MB` : r.timedOut ? `the test took more than ${l.seconds} s` : `the grading stopped: ${r.stderr.split('\n').find(Boolean) || `exit ${r.code}`}`;
     if (current === null && !design) {
       // (before the first test: the design itself, compiling or elaborating)
-      design = { verdict, messages: [r.outOfMemory ? `compiling the ${isProgram(ex) ? 'program' : 'design'} needed more than ${l.memoryMb} MB` : r.timedOut ? `compiling the ${isProgram(ex) ? 'program' : 'design'} took more than ${l.seconds} s` : why], warnings: [] };
+      design = { verdict, messages: [r.outOfMemory ? `compiling the ${isBench(ex) ? 'bench' : isProgram(ex) ? 'program' : 'design'} needed more than ${l.memoryMb} MB` : r.timedOut ? `compiling the ${isBench(ex) ? 'bench' : isProgram(ex) ? 'program' : 'design'} took more than ${l.seconds} s` : why], warnings: [] };
       break;
     }
     results[k] = { id: t.id, title: localize(t.title) || t.id, kind: t.kind, visible: !!t.visible, max: pointsOf(t), points: 0, verdict, messages: [why] };

@@ -108,6 +108,22 @@ const SAID = [
   ['led<0> is on the pin M5, not M11', 'led<0> está no pino M5, não no M11'],
   ['check 1 (process): a process check is a guided lab\'s: grading runs its own synthesis test ("kind": "synthesis")', 'verificação 1 (process): uma verificação de processo é de um laboratório guiado: a avaliação executa o seu próprio teste de síntese ("kind": "synthesis")'],
   ['check 2 (x): "check": one of project, file', 'verificação 2 (x): "check": um de project, file'],
+  // a bench of several devices (#7894)
+  ['the submission has no bench', 'a submissão não tem bancada'],
+  ['the submission\'s bench has no device fpga (Digilent Basys2)', 'a bancada da submissão não tem o dispositivo fpga (Digilent Basys2)'],
+  ['the submission\'s device uno is on the Arduino Nano: this exercise\'s is on the Arduino Uno', 'o dispositivo uno da submissão está na Arduino Nano: o deste exercício está na Arduino Uno'],
+  ['the submission\'s bench has a device the exercise has not: extra (Arduino Uno)', 'a bancada da submissão tem um dispositivo que o exercício não tem: extra (Arduino Uno)'],
+  ['fpga: no top module', 'fpga: sem módulo de topo'],
+  ['two devices have a top named uart with other ports: name each its own', 'dois dispositivos têm um topo chamado uart com portos diferentes: dê um nome a cada um'],
+  ['the FPGAs of a bench run where Yosys is', 'as FPGAs de uma bancada são executadas onde há o Yosys'],
+  ['fpga: its module does not compile for the simulation: x', 'fpga: o seu módulo não compila para a simulação: x'],
+  ['the bench cannot run: fpga: no port \'JA2\'', 'a bancada não pode ser executada: fpga: no port \'JA2\''],
+  ['the test cannot run on the bench: x', 'o teste não pode ser executado na bancada: x'],
+  ['at 20 ms: the terminal pc has not received "no" (it has received "ok")', 'aos 20 ms: o terminal pc não recebeu "no" (recebeu "ok")'],
+  ['the bench\'s run needed more than 1024 MB', 'a execução da bancada precisou de mais de 1024 MB'],
+  ['compiling the bench took more than 60 s', 'compilar a bancada demorou mais de 60 s'],
+  ['the bench could not be run: x', 'a bancada não pôde ser executada: x'],
+  ['the bench stopped at 3 ms (x)', 'a bancada parou aos 3 ms (x)'],
 ];
 
 test('#9726 each message of the grader in Portuguese; each pattern used by one, its words in the code that says them', () => {

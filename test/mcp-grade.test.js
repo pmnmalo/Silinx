@@ -273,3 +273,30 @@ test('#7894 grade: a program\'s exercise made of the project, checked, run (righ
   await ok('new_project', { name: 'pic', board: 'explorer-1632' });
   assert.deepEqual((await ok('grade', { project: 'pic', action: 'new' })).data.program, { board: 'explorer-1632' });
 });
+
+test('#7894 grade: a bench\'s exercise made of the project, checked, filled, run (right, then wrong), its bench taken again, its student\'s copy; what it has not refused', { timeout: 200000 }, async () => {
+  await ok('new_project_from_example', { name: 'duo', example: 'uart-avr' });
+  const made = await ok('grade', { project: 'duo', action: 'new' }), rel = 'bench.exercise.json';
+  assert.equal(made.text, `${rel}: a new exercise of the project's bench (uno (arduino-uno), fpga (basys2)), a first visible test to fill in.`);
+  assert.deepEqual(made.data.bench, { devices: [{ id: 'uno', board: 'arduino-uno' }, { id: 'fpga', board: 'basys2' }] });
+  const ex = JSON.parse((await ok('read_file', { project: 'duo', path: rel })).text);
+  const write = (tests, more = {}) => ok('write_file', { project: 'duo', path: rel, text: JSON.stringify({ ...ex, ...more, tests }) });
+  const t = { ...ex.tests[0], ms: 40, expect: [{ node: 'fpga', pin: 'LED1' }, { node: 'uno', pin: 'D13', value: 1, at_ms: 39 }] };
+  await write([t]);
+  const filled = await ok('grade', { project: 'duo', action: 'expected' });
+  assert.equal(filled.text, `${rel}: test run, the expected levels of its 2 pin check(s) from the project's bench\n- fpga.LED1 1\n39 uno.D13 0`);
+  assert.equal((await ok('grade', { project: 'duo', action: 'check' })).text, `${rel}: no problem (1 test(s), 1 visible)`);
+  assert.equal((await ok('grade', { project: 'duo' })).text, 'duo\nduo: 10 / 10 points (Accepted)\n  + run (Run): AC Accepted, 10 / 10\n');
+  await write([{ ...t, expect: [{ node: 'fpga', pin: 'LED1', value: 0 }] }]);
+  assert.equal((await ok('grade', { project: 'duo' })).text, 'duo\nduo: 0 / 10 points (Wrong Answer)\n  - run (Run): WA Wrong Answer, 0 / 10\n      at 40 ms: fpga.LED1 is 1, expected 0\n');
+  // Ports from the Top: the project's bench, the wiring's choice kept
+  await write([{ ...t, expect: filled.data.expect }], { bench: { circuit: { ...ex.bench.circuit, cables: [] }, wiring: 'graded' } });
+  assert.equal((await ok('grade', { project: 'duo', action: 'ports' })).text, `${rel}: the bench of the project, uno (arduino-uno), fpga (basys2)`);
+  assert.deepEqual(JSON.parse((await ok('read_file', { project: 'duo', path: rel })).text).bench, { ...ex.bench, wiring: 'graded' });
+  await ok('grade', { project: 'duo', action: 'student_copy', file: 'duo.exercise.json' });
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(xchg, 'duo.exercise.json'), 'utf8')).bench.circuit.cables, []);
+  const err = async (args, text) => { const x = await call('grade', args); assert.deepEqual([x.isError, x.text], [true, text]); };
+  await err({ project: 'duo', action: 'reference' }, 'grade: the exercise grades a bench: it has no ports, no vectors and no reference design');
+  await err({ project: 'duo', action: 'template', folder: 'duo-template' }, 'grade: the exercise grades a bench: it has no starter project nor Classroom template yet');
+  assert.equal(fs.existsSync(path.join(xchg, 'duo-template')), false);
+});

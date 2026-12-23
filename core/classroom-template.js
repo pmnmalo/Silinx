@@ -11,6 +11,11 @@ const RELEASES = 'https://github.com/pmnmalo/Silinx/releases/download';
 export const CHECKOUT = 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1';
 export const SETUP_NODE = 'actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0';
 const CACHE = 'actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0';
+// (followed by pins.yml, scripts/check-pins.mjs: they go to every teacher's repository, where no Dependabot of ours sees them)
+export const PINNED = [CHECKOUT, SETUP_NODE, CACHE].map((uses) => {
+  const [, repo, commit, tag] = /^(\S+)@([0-9a-f]{40}) # (v\S+)$/.exec(uses);
+  return { kind: 'tag', name: `${repo} (the GitHub Classroom template's workflow)`, repo, tag, commit, update: 'core/classroom-template.js: its commit and its tag' };
+});
 export const WORKFLOW = '.github/workflows/silinx-grade.yml';
 
 // what a program's grading downloads once and keeps under ~/.silinx (server/grade-tools.js), by its board's processor: its

@@ -1,5 +1,5 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// What a grading process (server/grade-run.js) needs to build and run the programs of an exercise's board (#7894): its
+// What a grading process (server/grade-run.js) needs to build and run the programs of an exercise's board, or of its bench's (#7894): its
 // compiler (Arduino's avr-gcc, msp430-elf-gcc, Silinx's XC16, clang) and a Pico's MicroPython, kept on this machine or got
 // by the process that starts it (programTools: the grading process itself downloads nothing and reads only the folders it
 // is given, toolFolders), then made from those folders in the grading process (compilersOf, giveFirmware).
@@ -7,7 +7,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { mcuBoard } from '../core/bench-doc.js';
-import { isProgram } from '../core/grade-format.js';
+import { isBench, isModule } from '../core/grade-format.js';
+import { benchDevices, exerciseBench } from '../core/grade-bench-format.js';
 import { boardLanguages } from '../core/grade-program-format.js';
 import { isMsp430, isRp2040C, isStm32 } from '../core/bench-plan.js';
 import { isPythonNode } from '../core/python-build.js';
@@ -38,8 +39,21 @@ const got = async fn => { try { return await fn(); } catch (e) { return { reason
  * no program. A compiler none of the exercise's languages needs is not asked for.
  */
 export async function programTools(ex) {
-  if (!isProgram(ex)) return null;
-  const board = mcuBoard(ex.program.board), langs = ex.allow?.languages ?? boardLanguages(board.id), compilers = {};
+  if (isModule(ex)) return null;
+  const boards = isBench(ex) ? [...new Set(benchDevices(exerciseBench(ex.bench).system).map(n => n.board))].filter(mcuBoard) : [ex.program.board];
+  const out = { compilers: {}, firmware: null, worker: false };
+  for (const id of boards) {
+    const t = await boardTools(id, ex.allow?.languages, out.compilers);
+    // (two boards' firmware, a Pico's and a Pico 2's: both; one that cannot be had, the reason)
+    out.firmware = !t.firmware || !out.firmware ? t.firmware ?? out.firmware : t.firmware.reason || out.firmware.reason ? { reason: out.firmware.reason ?? t.firmware.reason } : { files: { ...out.firmware.files, ...t.firmware.files } };
+    out.worker ||= t.worker;
+  }
+  return out;
+}
+
+// what the programs of the board `id` need, its compilers added to `compilers`: { firmware, worker }
+async function boardTools(id, allowed, compilers) {
+  const board = mcuBoard(id), own = boardLanguages(id), langs = (allowed ?? own).filter(l => own.includes(l));
   for (const l of langs.filter(x => x === 'c' || x === 'cpp')) {
     const [name, c] = Object.entries(COMPILERS).find(([, k]) => k.of({ id: 'device', board: board.id, lang: l }));
     compilers[name] ??= await got(async () => ({ dir: await c.folder() }));
@@ -50,7 +64,7 @@ export async function programTools(ex) {
     const { rp2040Path } = await import('./rp2040-firmware.js');
     return { files: Object.fromEntries(await Promise.all(files.map(async f => [f, await rp2040Path(f)]))) };
   }) : null;
-  return { compilers, firmware, worker: python && IN_WORKER.includes(board.arch) };
+  return { firmware, worker: python && IN_WORKER.includes(board.arch) };
 }
 
 /** The folders and files of `tools` (programTools') the grading process may read. */
