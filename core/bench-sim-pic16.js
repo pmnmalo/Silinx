@@ -11,12 +11,12 @@ import { analogPin, runWithVolts } from './bench-analog.js';
 
 /** What silinx-pic24/pic16 models and what it does not (the contract's fidelity notes, #5499). */
 export const PIC16_FIDELITY = [
-  { kind: 'models', text: 'the PIC16F877A instruction by instruction at Fosc / 4: its ports, Timer0, Timer1 and Timer2, the USART\'s asynchronous mode, the A/D converter, interrupts, Sleep, resets and configuration word, from its data sheet (DS39582C), not yet checked against MPLAB X\'s simulator' },
+  { kind: 'models', text: 'the PIC16F877A instruction by instruction at Fosc / 4: its ports, Timer0, Timer1 and Timer2, the USART\'s asynchronous mode, the A/D converter, the MSSP as an I²C master, interrupts, Sleep, resets and configuration word, from its data sheet (DS39582C), not yet checked against MPLAB X\'s simulator' },
   { kind: 'approximates', text: 'the watchdog\'s time-out, its typical 18 ms (7 to 33 ms on a real device)' },
   { kind: 'approximates', text: 'a bit the USART receives, read once at its middle, not by three samples\' majority' },
   { kind: 'approximates', text: 'what is unknown after a power-on (the RAM, the ports\' latches), 0' },
   { kind: 'approximates', text: 'the A/D converter, ideal, its own clock at its typical 4 us; a conversion too soon after its channel was selected said, its result the pin\'s voltage' },
-  { kind: 'omits', text: 'the CCP modules, the MSSP (SPI, I²C), the data EEPROM, the comparators and their reference, the Parallel Slave Port, the USART\'s synchronous modes' },
+  { kind: 'omits', text: 'the CCP modules, the MSSP\'s other modes (SPI, an I²C slave), the data EEPROM, the comparators and their reference, the Parallel Slave Port, the USART\'s synchronous modes' },
   { kind: 'omits', text: 'the MCLR pin, Timer1\'s own crystal, the pins\' voltages and currents' },
 ];
 

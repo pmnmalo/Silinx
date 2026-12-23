@@ -118,3 +118,19 @@ test('#5506 a circuit\'s voltage on an analog pin, at its own time: converted wi
   };
   assert.deepEqual([top(5, 2.6), top(3, 2.6), top(5, 1.3)], [[1, 0], [1, 1], [0, 1]]);
 });
+
+test('#5506 the MSSP\'s I²C on the contract\'s pins, pulled up from outside: an address\'s bits, saved in the middle and restored, the same', () => {
+  // SSPADD 9 (100 kHz): a start, 0x9A, not acknowledged
+  const p = [BANK1, ['MOVLW', 9], ['MOVWF', 0x13], BANK0, ['MOVLW', 0x28], ['MOVWF', 0x14], BANK1, ['BSF', 0x11, 0], BANK0, ['BTFSS', 0x0c, 3], ['GOTO', 9],
+    ['MOVLW', 0x9a], ['MOVWF', 0x13], ['GOTO', 13]];
+  const pulls = [{ pin: 'RC3', t: 0, value: 1 }, { pin: 'RC4', t: 0, value: 1 }], bus = (o) => o.filter((e) => /^RC[34]$/.test(e.pin));
+  const whole = pic16Contract({ firmware: fw(p) }), all = bus(whole.run(MS, pulls).outputs);
+  let sda = 1;
+  const bits = all.flatMap((e) => { if (e.pin === 'RC4') sda = e.value ?? 1; return e.pin === 'RC3' && e.value === null ? [sda] : []; });
+  assert.deepEqual([bits.slice(-9), whole.messages()], [[1, 0, 0, 1, 1, 0, 1, 0, 1], []]);
+  const cut = pic16Contract({ firmware: fw(p) }), first = bus(cut.run(60 * US, pulls).outputs), state = cut.save();
+  cut.run(MS, []);
+  cut.restore(state);
+  assert.ok(first.length > 4 && first.length < all.length);
+  assert.deepEqual([...first, ...bus(cut.run(MS, []).outputs)], all);
+});

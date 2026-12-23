@@ -98,6 +98,8 @@ const SAMPLES = {
   'silinx-pic24/src/i2c.js': { 'this.name': 'I2C1' },
   'silinx-pic24/src/wdt.js': { why: ['the watchdog timed out', "CLRWDT before the watchdog's window"] },
   'silinx-pic24/src/pic16/exec.js': { what: ["TRIS PORTA is not in the PIC16F87XA's instruction set", 'no instruction has this opcode'] },
+  'silinx-pic24/src/pic16/mssp.js': { what: ['SPI', 'an I2C slave', 'a firmware controlled I2C master', 'a reserved mode', 'SCL at 0 at a start', 'SCL at 0 in a start', 'SDA at 0 in a repeated start',
+    'SCL at 0 in a stop', 'SDA at 0 after a stop', 'SDA at 0 while the MSSP sends a 1', 'SDA at 0 while the MSSP does not acknowledge'] },
   'silinx-pic24/src/pic16/ports.js': { name: 'RB3', 'this.taken[name]': ['low-voltage programming (LVP)', 'the in-circuit debugger'] },
   'silinx-msp430/src/flash.js': { text: 'FCTL2 written while the flash is busy (BUSY): ignored' },
 };
@@ -150,6 +152,8 @@ test('#9830 the console\'s lines, exactly: a value, a word chosen, a fault\'s re
     "RB6 is the in-circuit debugger's in the configuration word: the program does not drive it": 'RB6 está reservado na palavra de configuração (o depurador no circuito (ICD)): o programa não o controla',
     "the A/D converter's clock is too fast: TAD 0.4 us (Fosc / 2), 1.6 us at least": 'o relógio do conversor A/D é rápido demais: TAD de 0.4 us (Fosc / 2), no mínimo 1.6 us',
     'an A/D conversion of RA0 4.5 us after its channel was selected: it needs 10 us at least to acquire it': 'uma conversão A/D de RA0 4.5 us depois de escolhido o seu canal: precisa de pelo menos 10 us para o adquirir',
+    'the MSSP as an I2C slave (SSPM 0110) is not emulated: RC3, RC4 and RC5 stay ports': 'o MSSP como um periférico I2C (SSPM 0110) não é emulado: RC3, RC4 e RC5 continuam portos',
+    'an I2C bus collision (BCLIF): SDA at 0 at a start; is each line pulled up?': 'uma colisão no barramento I2C (BCLIF): SDA a 0 num start; cada linha tem a sua resistência de pull-up?',
     'reset: the PC out of range, 0x0000': 'reset: o PC fora da gama, 0x0000',
     "a write to the program FRAM at 0xc400 while SYSCFG0's PFWP protects it, lost": 'uma escrita na FRAM de programa em 0xc400 com PFWP de SYSCFG0 a protegê-la, perdida',
   };

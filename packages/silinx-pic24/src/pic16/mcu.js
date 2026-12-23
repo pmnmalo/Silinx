@@ -1,12 +1,13 @@
 // silinx-pic24 - the PIC16F877A as a device (#5506): the core (cpu.js) with its ports, its timers, its USART, its A/D
-// converter and its watchdog, its clock (the crystal's or the oscillator's frequency, the board's: Fosc / 4 an instruction cycle) and so its time
-// in ps. While it sleeps its cycles go on as the time's measure, with no instruction run and no internal clock counted.
+// converter, its MSSP (I2C) and its watchdog, its clock (the crystal's or the oscillator's frequency, the board's:
+// Fosc / 4 an instruction cycle) and so its time in ps. While it sleeps its cycles go on as the time's measure, with no instruction run and no internal clock counted.
 
 import { Pic16Cpu } from './cpu.js';
 import { PIC16F877A } from './device.js';
 import { Ports } from './ports.js';
 import { Timer0, Timer1, Timer2 } from './timers.js';
 import { Adc } from './adc.js';
+import { Mssp } from './mssp.js';
 import { Usart } from './usart.js';
 import { Watchdog } from './wdt.js';
 import { watchOmitted } from './omits.js';
@@ -27,8 +28,9 @@ export class Pic16f877a {
     this.timer2 = new Timer2(this);
     this.usart = new Usart(this);
     this.adc = new Adc(this);
+    this.mssp = new Mssp(this);
     this.watchdog = new Watchdog(this);
-    this.peripherals = [this.ports, this.timer0, this.timer1, this.timer2, this.usart, this.adc, this.watchdog];
+    this.peripherals = [this.ports, this.timer0, this.timer1, this.timer2, this.usart, this.adc, this.mssp, this.watchdog];
     watchOmitted(this);
     const all = (what) => (arg) => { for (const p of this.peripherals) p[what]?.(arg); };
     Object.assign(this.cpu, { onReset: all('reset'), onSleep: all('sleep'), onWake: all('wake'), onClrwdt: () => this.watchdog.clear() });

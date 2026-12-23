@@ -124,6 +124,8 @@ pic.runTo(1e9);                      // 1 ms
   framing and overrun errors, the address detect;
 - the A/D converter: its eight channels, its references, its clocks, Sleep (`adc.setAnalog('RA0', 2.5)` gives a pin its
   voltage); a conversion too soon after its channel was selected, or too fast a clock, is said;
+- the MSSP as an I2C master on RC3 and RC4, its waveforms: starts, stops, bytes, acknowledges, a slave's clock stretching,
+  the bus collisions (the lines need pull-ups from outside);
 - the watchdog, its time-out the data sheet's typical one (18 ms; 7 to 33 ms on a real device).
 
 `Pic16Node` is the device for a scheduler: `run(t1, [{ pin, t, value }])` gives back the outputs' changes, each with its
@@ -136,7 +138,7 @@ simulator (its comparison is ready, `test/fixtures/pic16-mplab/` in Silinx's rep
 data sheet does not settle, as they are here: after an instruction (RETFIE too) that lets a waiting interrupt in, one
 more instruction runs before it; and the unknown values after a power-on (the RAM's, W's, the ports' latches') are 0.
 
-Not emulated yet: the CCP modules, the USART's synchronous modes, the MSSP, the data EEPROM, the comparators
+Not emulated yet: the CCP modules, the USART's synchronous modes, the MSSP's SPI and I2C slave modes, the data EEPROM, the comparators
 and their reference. Left out: the Parallel Slave Port (said when a program turns it on), Timer1's own crystal (its
 clock is RC1's level, given from outside), an external clock's synchronisation delay, the pins' voltages and currents.
 
