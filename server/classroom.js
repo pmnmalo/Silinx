@@ -7,7 +7,8 @@
 //   gradeClassroom   the teacher's run, with the GitHub CLI (`gh`, the teacher's sign-in): the assignment's repositories
 //                    of the organization (<assignment>-<student>), each cloned (its last commit, or its last before the
 //                    deadline), graded on the whole exercise (server/grade.js: each in a process of its own) into a CSV,
-//                    and optionally an issue in each with that student's report (a hidden test's verdict only).
+//                    and optionally an issue in each with that student's report (a hidden test's verdict only); or over a
+//                    repository's pull requests, one per student (#10154, server/classroom-pulls.js).
 // The hidden tests never go in a student's repository: they stay in the teacher's exercise, which the teacher's run reads
 // on the teacher's machine. A student's repository is only read: cloned with no hooks and no symbolic links, none of its
 // workflows run, nothing pushed.
@@ -18,10 +19,11 @@ import { commandPath } from './exe-path.js';
 import { promisify } from 'node:util';
 import { loadExercise, gradeAll } from './grade.js';
 import { localize } from '../core/grade-format.js';
-import { textReport, csvReport } from '../core/grade-report.js';
+import { csvReport } from '../core/grade-report.js';
 import { resultsJson, similarityCsv, similarityFile } from '../core/similarity.js';
 import { VERSION } from '../core/version.js';
 import { starterProject, templateFiles } from '../core/grade-package.js';
+import { listPulls, choosePulls, pullCommits, commentPulls, reportBody, deadlineMs } from './classroom-pulls.js';
 import { untrustedGitConfig, untrustedGitEnv, SPARSE_NO_HIDDEN } from './git-untrusted.js';
 
 export { CHECKOUT, SETUP_NODE, WORKFLOW, workflowYaml } from '../core/classroom-template.js';
@@ -84,22 +86,32 @@ export async function assignmentRepos(org, assignment, { runner = RUNNER } = {})
 
 // a student's repository cloned into dir as server/git.js clones one (#8713, server/git-untrusted.js): no hooks, no
 // symbolic links, no git-lfs, no submodules, https and ssh only, no prompt, no tags, its hidden files left out (a sparse
-// checkout); its last commit, or its last before the deadline (null: none before it)
-async function cloneRepo(org, repo, dir, { before, runner, top }) {
-  const cfg = untrustedGitConfig(), opts = { env: untrustedGitEnv(top) };
+// checkout); its last commit, or its last before the deadline (null: none before it). pull: a pull request of the
+// repository instead (#10154), its head read from the repository itself (the student's fork may be gone); commits: its own
+async function cloneRepo(slug, dir, { before, runner, top, pull = null, commits = null }) {
+  const cfg = untrustedGitConfig(), opts = { env: untrustedGitEnv(top) }, head = pull ? 'refs/silinx/pull' : 'HEAD';
   const git = ['--quiet', '--no-tags', '--no-checkout', '--no-recurse-submodules', ...cfg,
-    '-c', 'core.sparseCheckout=true', '-c', 'core.sparseCheckoutCone=false', ...(before ? [] : ['--depth', '1'])];
-  await runner('gh', ['repo', 'clone', `${org}/${repo}`, dir, '--', ...git], opts);
+    '-c', 'core.sparseCheckout=true', '-c', 'core.sparseCheckoutCone=false', ...(before ? [] : ['--depth', '1']),
+    // (--depth alone would ask for the default branch only, and not find the pull request's)
+    ...(pull ? ['--no-single-branch', '-c', `remote.origin.fetch=+refs/pull/${pull.number}/head:${head}`] : [])];
+  await runner('gh', ['repo', 'clone', slug, dir, '--', ...git], opts);
   fs.mkdirSync(path.join(dir, '.git', 'info'), { recursive: true });
   fs.writeFileSync(path.join(dir, '.git', 'info', 'sparse-checkout'), SPARSE_NO_HIDDEN);
-  let commit = 'HEAD';
+  let commit = head;
   if (before) {
-    commit = (await runner('git', [...cfg, '-C', dir, 'rev-list', '-1', `--before=${before}`, 'HEAD'], opts)).stdout.trim();
+    const list = (await runner('git', [...cfg, '-C', dir, 'rev-list', ...(commits ? [] : ['-1']), `--before=${before}`, head], opts)).stdout.trim().split('\n');
+    commit = commits ? list.find(c => commits.has(c)) : list[0];
     if (!commit) return null;
-  }
+  } else if (pull) commit = (await runner('git', [...cfg, '-C', dir, 'rev-parse', head], opts)).stdout.trim();
   await runner('git', [...cfg, '-C', dir, 'read-tree', '-mu', commit], opts);
-  if (before) await runner('git', [...cfg, '-C', dir, 'checkout', '--quiet', '--detach', commit], opts);
+  if (before || pull) await runner('git', [...cfg, '-C', dir, 'checkout', '--quiet', '--detach', commit], opts);
   return commit;
+}
+
+// the submissions of a repository's pull requests: { subs, notes }, each { student, slug, pull }
+async function pullSubmissions(repository, { before, runner }) {
+  const { students, notes } = choosePulls(await listPulls(repository, { runner }), { deadline: before && deadlineMs(before), isStudent: n => STUDENT_RE.test(n) });
+  return { subs: students.map(({ student, pull }) => ({ student, slug: repository, pull })), notes };
 }
 
 /**
@@ -108,36 +120,55 @@ async function cloneRepo(org, repo, dir, { before, runner, top }) {
  * file; json: the results'; issues: an issue in each repository with its student's report; before: the deadline (a date
  * git reads: the last commit before it). similar: the submissions compared too (server/grade.js gradeAll's: { similarity },
  * in the results' JSON and in a CSV beside theirs, in no student's issue). onResult(result) after each.
+ * pulls (<owner>/<repository>) in place of org and assignment (#10154): that repository's pull requests, one per student
+ * (server/classroom-pulls.js choosePulls), the student their author's GitHub name; comments: the report as a comment on
+ * each (none where the clone failed). notes: what the teacher is told of them, also given to onNote before the grading.
  */
-export async function gradeClassroom(exerciseFile, { org, assignment, outDir, before = null, csv = null, json = null, issues = false, similar = null, runner = RUNNER, onResult = () => {} }) {
+export async function gradeClassroom(exerciseFile, { org, assignment, pulls = null, outDir, before = null, csv = null, json = null, issues = false, comments = false, similar = null, runner = RUNNER, onResult = () => {}, onNote = () => {} }) {
   const { exercise: ex, problems } = loadExercise(exerciseFile);
   if (!ex) return { results: [], problems };
-  if (before && !/^\d{4}-\d\d-\d\d([T ]\d\d:\d\d(:\d\d)?)?(Z|[+-]\d\d:?\d\d)?$/.test(before)) return { results: [], problems: [`--before: a date, or a date and time (2026-12-01T23:59), not '${before}'`] };
+  if (before && (!/^\d{4}-\d\d-\d\d([T ]\d\d:\d\d(:\d\d)?)?(Z|[+-]\d\d:?\d\d)?$/.test(before) || (pulls && Number.isNaN(deadlineMs(before))))) return { results: [], problems: [`--before: a date, or a date and time (2026-12-01T23:59), not '${before}'`] };
   if (fs.existsSync(outDir) && fs.readdirSync(outDir).length) return { results: [], problems: [`${outDir} is not empty: give a new folder`] };
   fs.mkdirSync(outDir, { recursive: true });
-  const repos = await assignmentRepos(org, assignment, { runner });
-  if (!repos.length) return { results: [], problems: [`the organization ${org} has no repository of the assignment ${assignment} (${assignment}-<student>)`] };
-  const student = repo => repo.slice(assignment.length + 1);
-  const note = {};
-  for (const repo of repos) {
-    const dir = path.resolve(outDir, student(repo));
-    if (path.dirname(dir) !== path.resolve(outDir)) throw new Error(`${repo}: no student's folder of ${outDir}`);   // (#8712)
+  const { subs, notes } = pulls ? await pullSubmissions(pulls, { before, runner })
+    : { subs: (await assignmentRepos(org, assignment, { runner })).map(repo => ({ student: repo.slice(assignment.length + 1), slug: `${org}/${repo}`, repo })), notes: [] };
+  if (!subs.length) return { results: [], problems: [...notes, pulls ? `${pulls} has no pull request from a student's fork` : `the organization ${org} has no repository of the assignment ${assignment} (${assignment}-<student>)`] };
+  for (const n of notes) onNote(n);
+  // (git's reading of a date alone is that day at the present time of day: the pull requests' the instant itself)
+  const until = before && pulls ? new Date(deadlineMs(before)).toISOString() : before;
+  const note = {}, uncloned = new Set();
+  for (const s of subs) {
+    const dir = path.resolve(outDir, s.student);
+    if (path.dirname(dir) !== path.resolve(outDir)) throw new Error(`${s.slug}: no student's folder of ${outDir}`);   // (#8712)
+    if (pulls && !s.pull) { note[s.student] = 'no pull request opened before the deadline'; fs.mkdirSync(dir); continue; }
     try {
-      if (await cloneRepo(org, repo, dir, { before, runner, top: outDir }) === null) { note[student(repo)] = 'no commit before the deadline'; fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir); }
-    } catch (e) { note[student(repo)] = `the repository could not be cloned: ${String(e.stderr || e.message).trim().split('\n')[0]}`; fs.mkdirSync(dir, { recursive: true }); }
+      const commits = pulls && before ? await pullCommits(pulls, s.pull.number, { runner }) : null;
+      s.commit = await cloneRepo(s.slug, dir, { before: until, runner, top: outDir, pull: s.pull, commits });
+      if (s.commit === null) { note[s.student] = 'no commit before the deadline'; fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir); }
+    } catch (e) {
+      note[s.student] = `the ${pulls ? 'pull request' : 'repository'} could not be cloned: ${String(e.stderr || e.message).trim().split('\n')[0]}`;
+      uncloned.add(s.student); fs.mkdirSync(dir, { recursive: true });
+    }
   }
-  const { results, problems: bad, similarity } = await gradeAll(exerciseFile, repos.map(r => path.join(outDir, student(r))), { onResult, similar, expand: false });
+  const { results, problems: bad, similarity } = await gradeAll(exerciseFile, subs.map(s => path.join(outDir, s.student)), { onResult, similar, expand: false });
   if (bad.length) return { results: [], problems: bad };
   for (const r of results) if (note[r.submission]) r.design.messages = [note[r.submission]];
   const text = csvReport(results, ex);
   if (csv) fs.writeFileSync(csv, text);
   if (csv && similarity) fs.writeFileSync(similarityFile(csv), similarityCsv(similarity));
   if (json) fs.writeFileSync(json, resultsJson(results, similarity));
-  if (issues) {
+  let commented = 0;
+  if (pulls && comments) {
+    const of = new Map(subs.map(s => [s.student, s]));
+    const graded = results.map(r => ({ r, ...of.get(r.submission) })).filter(g => g.pull && !uncloned.has(g.student));
+    const failed = await commentPulls(pulls, graded, ex, { before, runner });
+    commented = graded.length - failed.length;
+    for (const n of failed) { notes.push(n); onNote(n); }
+  } else if (issues && !pulls) {
     for (const r of results) {
-      const body = `Silinx's grading of ${localize(ex.title, 'en')}${before ? ` (the last commit before ${before})` : ''}:\n\n\`\`\`\n${textReport(r)}\`\`\`\n`;
+      const body = reportBody(r, ex, before ? ` (the last commit before ${before})` : '');
       await runner('gh', ['issue', 'create', '--repo', `${org}/${assignment}-${r.submission}`, '--title', `${localize(ex.title, 'en')}: ${r.points} / ${r.max} points`, '--body', body]);
     }
   }
-  return { results, csv: text, problems: [], repos, ...(similarity && { similarity }) };
+  return { results, csv: text, problems: [], ...(pulls ? { pulls: subs.map(s => [s.student, s.pull?.number ?? null, s.commit ?? null]), notes, commented } : { repos: subs.map(s => s.repo) }), ...(similarity && { similarity }) };
 }

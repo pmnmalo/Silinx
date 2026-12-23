@@ -175,7 +175,7 @@ test('#3193 the teacher\'s run: the assignment\'s repositories graded on every t
 test('#3193 the docs\' commands: silinx classroom template and grade as docs/user/en/classroom.md writes them; the wrong arguments', { timeout: 300000 }, async () => {
   const doc = fs.readFileSync(path.join(ROOT, 'docs/user/en/classroom.md'), 'utf8');
   const commands = [...doc.matchAll(/^silinx classroom (.+)$/gm)].map(m => m[1]);
-  assert.deepEqual(commands.map(c => c.split(' ')[0]), ['template', 'grade', 'grade']);
+  assert.deepEqual(commands.map(c => c.split(' ')[0]), ['template', 'grade', 'grade', 'grade', 'grade']);
   let out = '', err = '';
   const io = { out: t => { out += t; }, err: t => { err += t; } };
   // the template command, in a folder of the test's: as the docs write it
@@ -188,7 +188,7 @@ test('#3193 the docs\' commands: silinx classroom template and grade as docs/use
   // the grade commands' options: the CLI's
   for (const c of commands.slice(1)) {
     const opts = c.split(' ').filter(a => a.startsWith('--')).map(a => a.slice(2));
-    for (const o of opts) assert.ok(['org', 'assignment', 'out', 'before', 'csv', 'json', 'issues', 'quiet'].includes(o), o);
+    for (const o of opts) assert.ok(['org', 'assignment', 'pulls', 'out', 'before', 'csv', 'json', 'issues', 'comments', 'quiet'].includes(o), o);
   }
   const run = async a => { out = ''; err = ''; const code = await classroomCommand(a, io); return { code, out, err }; };
   assert.deepEqual(await run([]), { code: 1, out: '', err: 'silinx classroom: template or grade (silinx help)\n' });

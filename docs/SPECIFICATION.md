@@ -4647,7 +4647,16 @@ edits a pull request. The MCP server submits only to a repository of `mcp.remote
 submission, say who can read the pull request as the dialog does. GitHub Checks reads, for a fork, the checks of its open pull request in
 the repository it goes to beside the fork's own; what cannot be read there is a warning. The Classroom template's workflow runs the visible tests
 on a fork's pull request as on a push: on its last commit, read-only and with no secret (`pull_request`, never `pull_request_target`), and not on a
-pull request between the repository's own branches, whose push ran them. The teacher's run over a repository's pull requests is not made yet (#10154).
+pull request between the repository's own branches, whose push ran them.
+
+The teacher's run grades a repository's pull requests too (#10154: `silinx classroom grade --pulls <owner>/<repository>`), in place of an
+organization's repositories: one submission per student, the account that opened the pull request from a fork. Of a student's several,
+the last one opened that was not closed without merging counts, and with none, the last one closed; the run says which. With a
+deadline (`--before`), one opened after it does not count, and the submission is the last of the pull request's own commits before it; a
+date alone is the end of that day. A bot's pull request and one from the repository's own branch are not graded. They are read as the
+assignment's repositories are: no hooks, no symbolic links, none of the students' workflows run, nothing pushed, each graded in a process of its
+own, into the same CSV and JSON. Nothing is written on GitHub unless the teacher gives `--comments`: each report is then a comment on the
+student's pull request, a hidden test's verdict and points alone, never the comparison of the submissions; one that could not be read gets none.
 
 A teacher's run can compare the submissions with each other (#9244: `silinx grade --similarity`, `silinx classroom grade
 --similarity`, the MCP's `grade` with `similarity`), a hint to look at and never a verdict, and its texts say so. Each design is read as

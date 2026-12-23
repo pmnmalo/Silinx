@@ -117,8 +117,7 @@ What the teacher does:
   Run workflows from fork pull requests. Both are in Settings ▸ Actions ▸ General.
 - Read the submissions in the repository's Pull requests tab. Do not merge them: the starter project would become a student's.
 - The check is a help to the student, not the grade: its workflow and its visible tests are in the student's copy, where they can
-  be changed. The grade is the teacher's own run, with the hidden tests. `silinx classroom grade` reads an organization's
-  repositories, not yet a repository's pull requests: grade a student's fork by cloning it and running `silinx grade` on it.
+  be changed. The grade is [the teacher's own run](#the-teachers-run-over-the-pull-requests), with the hidden tests.
 
 What each student does:
 
@@ -133,3 +132,25 @@ A later push updates the pull request: there is nothing to submit again, and Sub
 Silinx makes the pull request with your sign-in: *Sign in with GitHub…* in the browser edition, `GH_TOKEN` for Silinx on your
 computer. With none, or with a token that may not (a fine-grained token cannot act on a repository of another account), the
 console gives GitHub's own page for it, filled in, and you press Create pull request there.
+
+### The teacher's run over the pull requests
+
+As in step 4, on the teacher's machine, with the repository in place of the organization and the assignment:
+
+```bash
+silinx classroom grade exercises/counter4/counter4.exercise.json --pulls teacher/counter4 --out runs/counter4-pulls --before 2026-12-01T23:59 --csv grades.csv
+silinx classroom grade exercises/counter4/counter4.exercise.json --pulls teacher/counter4 --out runs/counter4-comments --before 2026-12-01T23:59 --comments --quiet
+```
+
+- There is one submission per student, named by the GitHub account that opened the pull request. A student who opened none is
+  not in the results: compare them with your class list. A pull request from the repository's own branch is not graded.
+- **A student with several pull requests:** the last one opened counts, open or merged. One closed without merging counts only when
+  the student has no other. The run says which one counts, and which do not.
+- `--before` takes the pull request's last commit before the deadline. One opened after the deadline does not count, whatever
+  the dates of its commits. A date alone is the end of that day. A student with nothing in time is graded as having no submission.
+- A commit's date comes from the student's computer, which can be set wrong. When it matters, look at the pull request's page.
+- The pull requests are read as the repositories are in step 4: no hooks, no symbolic links, none of the students' workflows run,
+  nothing pushed, each graded in a process of its own. `--csv`, `--json` and `--similarity` are the same.
+- Nothing is written on GitHub unless you give `--comments`: each student's report is then a comment on their pull request, with
+  a visible test's details, and a hidden test's verdict and points only. **Everyone who can read the repository can read the
+  comment, the student's points included.** Each run with `--comments` adds a comment.
