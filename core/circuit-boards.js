@@ -53,6 +53,7 @@ export const BOARD_ART = {
   // inch apart, centred: measured on Seeed's pinout picture)
   'xiao-esp32c3': { w: 215, h: 168, pitch: 24, pin1: [43.7, 156] },
   'xiao-esp32s3': { w: 215, h: 168, pitch: 24, pin1: [43.7, 156] },   // (the same board's outline)
+  'd1-mini': { w: 324, h: 240, pitch: 24, pin1: [84, 228] },       // (34.3 x 25.4 mm, its rows 0.9 inch apart: WEMOS's dimension drawing, #10123)
   // (51 x 21 mm, #5898: its 20 pins a side 0.1 inch apart, 1.37 mm from its ends, its rows 0.7 inch apart)
   pico: { w: 482, h: 198, pitch: 24, pin1: [13, 183] },
   'pico-w': { w: 482, h: 198, pitch: 24, pin1: [13, 183] },
@@ -854,7 +855,15 @@ export function ioPins(d, art, boardIoPoints) {
 
 /** The boards as parts: the Arduinos, the ESP32, the Picos (#5898), the Explorer 16/32 (#5484), then the FPGA boards (the Cmod A7's DIP, #6636);
  *  an FPGA board's own I/O pins after its connectors' (#8931, ioPins), once their table is loaded (loadBoardIo). */
-export const BOARD_PARTS = [uno(), nano(), mega(), leonardo(), esp32(), esp32Devkit('esp32-c3-devkitm'), esp32Devkit('esp32-s3-devkitc'), xiao('xiao-esp32c3'), xiao('xiao-esp32s3'), pico('pico'), pico('pico-w'), pico('pico2'), pico('pico2-w'), microbit(), bluepill(), nucleo(), launchpad('msp-exp430g2et', G2ET_HEADERS), launchpad('msp-exp430fr2433', FR2433_HEADERS), explorer(), picdem(), ...FPGA_BOARDS.map(fpgaBoard), cmodA7(), papilio(), ...KIT_BOARDS, ...TERASIC_BOARDS, fpgaBoard(ARTY_S7), edge(), realDigital('boolean'), realDigital('urbana'), icestick(), ...VGA_BOARDS.map(vgaBoard), icestickVga()];
+// the LOLIN D1 mini V4.0.0 (#10123), its USB on the left: its two rows of 8 holes, 0.9 inch apart, from its 5V, then back
+// along the other from its RST; its RST not simulated
+const D1_MINI_PADS = ['5V', 'GND', 'GPIO2', 'GPIO0', 'GPIO4', 'GPIO5', 'GPIO3', 'GPIO1', 'RST', 'A0', 'GPIO16', 'GPIO14', 'GPIO12', 'GPIO13', 'GPIO15', '3V3'];
+function d1Mini() {
+  const b = mcuBoard('d1-mini'), V = { volts: b.vio };
+  const pins = D1_MINI_PADS.map((s, i) => pin(i + 1, s, ...mcuPin(b, s), i < 8 ? i : 15 - i, i < 8 ? 0 : -9, mcuMore(b, s, V)));
+  return { type: 'd1-mini', title: b.name, kind: 'board', board: b.id, vio: b.vio, prefix: 'E', size: artSize('d1-mini'), pins, bridges: power(pins) };
+}
+export const BOARD_PARTS = [uno(), nano(), mega(), leonardo(), esp32(), esp32Devkit('esp32-c3-devkitm'), esp32Devkit('esp32-s3-devkitc'), xiao('xiao-esp32c3'), xiao('xiao-esp32s3'), d1Mini(), pico('pico'), pico('pico-w'), pico('pico2'), pico('pico2-w'), microbit(), bluepill(), nucleo(), launchpad('msp-exp430g2et', G2ET_HEADERS), launchpad('msp-exp430fr2433', FR2433_HEADERS), explorer(), picdem(), ...FPGA_BOARDS.map(fpgaBoard), cmodA7(), papilio(), ...KIT_BOARDS, ...TERASIC_BOARDS, fpgaBoard(ARTY_S7), edge(), realDigital('boolean'), realDigital('urbana'), icestick(), ...VGA_BOARDS.map(vgaBoard), icestickVga()];
 
 /** The FPGA boards' own I/O pins added to BOARD_PARTS, from their points' table (core/board-io-table.js). */
 function addIoPins({ boardIoPoints }) {

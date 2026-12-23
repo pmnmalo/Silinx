@@ -39,7 +39,7 @@ import { msp430Contract, MSP430_FIDELITY } from './bench-sim-msp430.js';
 import { rp2040Contract, replOf, loadRp2040, RP2040_FIDELITY, CIRCUITPYTHON_FIDELITY } from './bench-sim-rp2040.js';
 import { rp2040CContract, RP2040_C_FIDELITY } from './bench-sim-rp2040-c.js';
 import { esp32c3Contract, ESP32C3_FIDELITY } from './bench-sim-esp32c3.js';
-import { Esp32Node, prepareEsp32, ESP32_FIDELITY } from './bench-sim-esp32.js';
+import { Esp32Node, prepareEsp32, ESP32_FIDELITY, ESP8266_FIDELITY } from './bench-sim-esp32.js';
 import { Rp2350Node, RP2350_FIDELITY } from './bench-sim-rp2350.js';
 import { loadRp2350, rp2350Loaded, rp2350Contract, RP2350_EMU_FIDELITY, RP2350_CP_FIDELITY } from './bench-sim-rp2350-emu.js';
 import { MicrobitNode, MICROBIT_FIDELITY } from './bench-sim-nrf52.js';
@@ -174,7 +174,7 @@ export const NODE_KIND_LIST = [
   {
     // (MicroPython in a Worker of its own, #5495: its console a terminal too; its MQTT, the Pico W's, #9038)
     id: 'mcu:esp32', kind: 'mcu', arch: 'esp32', saves: ESP32_REFUSAL, repl: true,
-    fidelity: [{ name: 'MicroPython', notes: ESP32_FIDELITY }, { name: 'C', when: n => n.lang === 'c', on: b => compiles(boardKind(b), 'c'), notes: ESP32C3_FIDELITY }],
+    fidelity: [{ name: 'MicroPython', on: b => b?.port !== 'esp8266', notes: ESP32_FIDELITY }, { name: 'MicroPython', on: b => b?.port === 'esp8266', notes: ESP8266_FIDELITY }, { name: 'C', when: n => n.lang === 'c', on: b => compiles(boardKind(b), 'c'), notes: ESP32C3_FIDELITY }],
     // (each made now, before the run, #5495: in a Worker, or on this thread with JSPI, #5658)
     // (an ESP32-C3's C, #9232: its chip emulated by silinx-riscv, on this thread, nothing to make before)
     load: async (nodes, { esp32 = null } = {}) => { const py = nodes.filter(n => n.lang !== 'c'); if (py.length) await prepareEsp32(py.map(n => n.id), { backend: esp32 }); },
@@ -366,6 +366,10 @@ export const MCU_BOARD_FIDELITY = {
   'xiao-esp32s3': [
     { kind: 'models', text: 'its pads D0 to D10, by their GPIO\'s number or by their name on the board, its LED (GPIO21, on at 0), and MicroPython\'s default pins for this board' },
     { kind: 'omits', text: 'its BOOT and RESET buttons, its charge LED, its battery\'s charger and pads, the pads under it, its antenna, its PSRAM and its expansion connector (the Sense board\'s camera, microphone and microSD card)' },
+  ],
+  'd1-mini': [
+    { kind: 'models', text: 'its pins by their GPIO\'s number, its LED (GPIO2, on at 0) and its analog input A0, 0 to 3.2 V' },
+    { kind: 'omits', text: 'its RST button and pin, its I²C connector and its antenna' },
   ],
 };
 

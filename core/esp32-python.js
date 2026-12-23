@@ -15,6 +15,7 @@ import { nodeFilesSetup } from './micropython-files.js';
 import { NETWORK_SETUP } from './micropython-net.js';
 import { esp32Chip, chipPython } from './esp32-chips.js';
 import { microbitModules } from './microbit-python.js';
+import { ESP8266 } from './esp8266-python.js';
 import { ASYNCIO_SETUP } from './micropython-asyncio.js';
 
 /** The time a line of Python takes on the node (ps): 1 µs, a behavioural ESP32's (said in its fidelity notes). */
@@ -618,7 +619,7 @@ class _SilinxPoll:
 _module("select", poll=_SilinxPoll, POLLIN=1, POLLOUT=4, POLLERR=8, POLLHUP=16)
 `;
 // each MicroPython port's machine beyond the ESP32's (MODULES)
-const PORTS = { esp32: STDIN + ASYNCIO_SETUP, rp2: RP2 + STDIN + ASYNCIO_SETUP, microbit: microbitModules() };
+const PORTS = { esp32: STDIN + ASYNCIO_SETUP, esp8266: ESP8266 + STDIN + ASYNCIO_SETUP, rp2: RP2 + STDIN + ASYNCIO_SETUP, microbit: microbitModules() };
 
 /** The Python run before the program: its chip's description (`chip`, core/esp32-chips.js: an ESP32's when none, #6645),
  *  the modules (`port` their MicroPython port's: esp32, a Pico 2's rp2, #6644, a micro:bit's microbit, #6646:

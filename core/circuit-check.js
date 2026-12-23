@@ -1,5 +1,6 @@
 // A circuit's check (#3897, #3899, docs/CIRCUITS.md): its errors and warnings, as the console says them (the editor
 // after every change and on Check, the MCP server's check_drawing), each pointing at its part or wire. Isomorphic module.
+import { mcuBoard } from './bench-doc.js';
 import { partDef, partPins, partDefOf, pullAt } from './circuit-parts.js';
 import { circuitNets, netSupply, netText, isSupplyPin } from './circuit-net.js';
 import { portName, partInputs, partLamps, busOf } from './circuit-io.js';
@@ -125,6 +126,8 @@ export function checkCircuit(m, nets = circuitNets(m), { modules = null, runner 
   const own = (p) => partDefOf(p)?.module?.toLowerCase() === String(m.name ?? '').toLowerCase();
   checkModels(m.parts.filter((p) => !own(p)), partDef, modules, say, part, runner);
   for (const x of unbridgedPins(m, nets)) say.warn(x.message, part(x.part));
+  // (a pin a board's chip starts by held at the wrong level, #10123)
+  for (const w of bootWarnings(m, nets)) say.warn(w.text, part(w.part));
   // a wire's end that joins nothing
   for (const w of m.wires) {
     for (const [i, q] of [w.points[0], w.points[w.points.length - 1]].entries()) {
@@ -190,6 +193,33 @@ function withDesignOutputs(m, nets, signals, modules) {
   }
   if (!outs.size) return nets;
   return { ...nets, nets: nets.nets.map((net) => (net.pins.some((q) => outs.has(`${q.part}.${q.n}`)) ? { ...net, pins: net.pins.map((q) => (outs.has(`${q.part}.${q.n}`) ? { ...q, dir: 'out' } : q)) } : net)) };
+}
+
+// the pins a board's chip reads as it starts (#10123, docs/SPECIFICATION.md, The ESP8266): an ESP8266 runs its program only
+// if GPIO0 and GPIO2 are 1 and GPIO15 is 0 then; a circuit that holds one the other way is warned of. A button does not: it
+// holds its pin only while it is pressed. `boot`, its board's row's (core/boards-mcu.js): { pin: the level it needs }
+// what holds the net `i` at `level` (1 or 0): its rail, a pull part, a resistor to that rail; or null
+function pinHolder(m, nets, typeOf, i, level) {
+  const on = (k) => { const s = netSupply(nets.nets[k]); return level ? s.vcc && !s.gnd : s.gnd && !s.vcc; };
+  if (on(i)) return level ? 'the supply\'s +' : 'GND';
+  const pull = nets.nets[i].pins.find((q) => q.dir === 'weak' && partDef(typeOf.get(q.part))?.pulls?.[0]?.value === String(level));
+  if (pull) return pull.part;
+  const link = resistiveLinks(m, nets.pinNet).find((l) => typeOf.get(l.part) === 'resistor' && ((l.a === i && on(l.b)) || (l.b === i && on(l.a))));
+  return link?.part ?? null;
+}
+
+/** The warnings of the circuit `m` (its nets `nets`): [{ part (its board's id), text }]. */
+function bootWarnings(m, nets) {
+  const out = [], typeOf = new Map(m.parts.map((p) => [p.id, p.type]));
+  for (const p of m.parts) {
+    const d = partDef(p.type), boot = d?.kind === 'board' ? mcuBoard(d.board)?.boot : null;
+    for (const [name, needs] of Object.entries(boot ?? {})) {
+      const q = d.pins.find((x) => x.name === name), i = q && nets.pinNet.get(`${p.id}.${q.n}`);
+      const by = i == null ? null : pinHolder(m, nets, typeOf, i, 1 - needs);
+      if (by) out.push({ part: p.id, text: `${p.id}'s ${name} (pin ${q.n}) is held at ${1 - needs} by ${by}: the ${d.title} reads it as it starts, and runs its program only if it is ${needs}` });
+    }
+  }
+  return out;
 }
 
 // the nets a resistor, or a chain of them, joins to the supply's + (#9274: an open collector's pull-up), or to a

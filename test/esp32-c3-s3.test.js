@@ -29,8 +29,9 @@ test('#6645 the ESP32 boards: the DevKitC, the C3\'s and the S3\'s, their chips,
     ['esp32-c3-devkitm', 'ESP32-C3-DevKitM-1', 'ESP32-C3-MINI-1', 'esp32c3', 160e6, 'esp32c3'],
     ['esp32-s3-devkitc', 'ESP32-S3-DevKitC-1', 'ESP32-S3-WROOM-1', 'esp32s3', 160e6, 'esp32s3'],
     ['xiao-esp32c3', 'XIAO ESP32C3', 'ESP32-C3', 'esp32c3', 160e6, 'xiaoc3'],
-    ['xiao-esp32s3', 'XIAO ESP32S3', 'ESP32-S3', 'esp32s3', 240e6, 'xiaos3']]);   // (#10123: test/xiao-esp32c3.test.js, xiao-esp32s3.test.js)
-  assert.deepEqual(Object.keys(ESP32_CHIPS), ['esp32', 'esp32c3', 'esp32s3', 'rp2350']);   // (and the Pico 2's RP2350, #6644: test/system-sim-rp2350.test.js)
+    ['xiao-esp32s3', 'XIAO ESP32S3', 'ESP32-S3', 'esp32s3', 240e6, 'xiaos3'],
+    ['d1-mini', 'LOLIN D1 mini', 'ESP8266EX', 'esp8266', 80e6, 'd1mini']]);   // (#10123: test/xiao-esp32c3.test.js, xiao-esp32s3.test.js)
+  assert.deepEqual(Object.keys(ESP32_CHIPS), ['esp32', 'esp32c3', 'esp32s3', 'rp2350', 'esp8266']);   // (and the Pico 2's RP2350, #6644: test/system-sim-rp2350.test.js)
   assert.equal(esp32Chip(), ESP32_CHIPS.esp32);
   assert.equal(esp32Chip('esp32c6'), null);
 });
@@ -44,15 +45,15 @@ test('#6645 the chips\' MicroPython (v1.29.0\'s machine_pin.h, machine_adc.c, ma
   assert.equal(chipPython({ name: 'x', gpio: [1], adc: [], spi: {}, i2c: {}, uart: {}, freq: 1 }), '_CHIP = {"name": "x", "gpio": (1,), "input": (), "adc": (), "spi": {}, "i2c": {}, "uart": {}, "freq": 1}\n');
 });
 
-test('#6645 each board\'s pins and buses: its headers\' GPIOs, each one its chip\'s; its System buses on its chip\'s default pins; no input-only pin', () => {
+test('#6645 each board\'s pins and buses: its headers\' GPIOs, each one its chip\'s; its System buses on its chip\'s default pins; no input-only pin but the ESP8266\'s A0', () => {
   const c3 = mcuBoard('esp32-c3-devkitm'), s3 = mcuBoard('esp32-s3-devkitc');
   assert.deepEqual(c3.pins, gp(...range(0, 10), 20, 21));
   assert.deepEqual(s3.pins, gp(...range(0, 21), ...range(35, 48)));
   for (const b of MCU_BOARDS.filter((x) => x.arch === 'esp32')) {
     const chip = esp32Chip(b.chip), all = [...Object.values(b.uarts), ...Object.values(b.spis), ...Object.values(b.i2cs)].flatMap((x) => Object.values(x));
-    assert.deepEqual(b.pins.filter((p) => !chip.gpio.includes(Number(p.slice(4)))), [], b.id);
+    assert.deepEqual(b.pins.filter((p) => p !== 'A0' && !chip.gpio.includes(Number(p.slice(4)))), [], b.id);
     assert.deepEqual(all.filter((p) => !b.pins.includes(p)), [], `${b.id}: its buses on its pins`);
-    if (b.chip) assert.equal(b.inputOnly, undefined, b.id);
+    if (b.chip) assert.deepEqual(b.inputOnly, b.id === 'd1-mini' ? ['A0'] : undefined, b.id);   // (the ESP8266's analog input, no GPIO, #10123)
   }
   assert.deepEqual([c3.uarts, c3.spis, c3.i2cs], [{ UART1: { tx: 'GPIO10', rx: 'GPIO9' } }, { SPI1: { sck: 'GPIO6', mosi: 'GPIO7', miso: 'GPIO2', ss: 'GPIO10' } }, { I2C0: { scl: 'GPIO9', sda: 'GPIO8' } }]);
   assert.deepEqual([s3.uarts, s3.spis, s3.i2cs], [{ UART2: { tx: 'GPIO17', rx: 'GPIO16' } },

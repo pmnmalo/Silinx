@@ -717,6 +717,8 @@ test('#5185 the Petri net\'s and the circuit\'s Check messages in Portuguese', a
     'Short circuit while a switch of U1 is on: it joins the supply\'s + and −', 'A switch of U1 joins two driven nets while it is on (net 1; net 2): a short whenever they differ',
     // (circuit-keypad.test.js, #5364)
     'U1 pin 1 (1A) floats while no key of KP1 is pressed: a 74LS input reads high', 'Short circuit while KP1 is pressed (its key 1): it joins the supply\'s + and −',
+    // (d1-mini.test.js, #10123)
+    "E1's GPIO0 (pin 4) is held at 0 by GND: the LOLIN D1 mini reads it as it starts, and runs its program only if it is 1",
     // (circuit-sd.test.js, #5477)
     'SD1 (SD card module (SPI, microSD)) is not powered: its VCC (pin 2) is not on the supply\'s +', 'SD1\'s SCK, MOSI, CS are driven by nothing: no host talks to it',
     // (circuit-stepper.test.js, #5476)
@@ -770,7 +772,7 @@ test('#5185 the Petri net\'s and the circuit\'s Check messages in Portuguese', a
     assert.deepEqual(English[k].filter((x) => !list.some((m) => m.includes(x))), [], `${k}: the parts no message has`);
     assert.deepEqual(list.map((m) => [m, t(m)]).filter(([m, pt]) => pt === m || English[k].some((x) => x.length > 5 && pt.includes(x))), [], `${k}: English left`);
   }
-  assert.deepEqual([CIRCUIT.length, PETRI.length], [105, 22]);
+  assert.deepEqual([CIRCUIT.length, PETRI.length], [106, 22]);
   // (the issue's, exactly; a guard's error and Try it's reason are the parser's and the simulator's own, as they come)
   const T = {
     'the net can reach a deadlock, no transition able to fire: after fail1, fail2, fail3': 'a rede pode chegar a um bloqueio, sem nenhuma transição capaz de disparar: depois de fail1, fail2, fail3',

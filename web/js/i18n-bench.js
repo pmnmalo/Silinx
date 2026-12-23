@@ -121,7 +121,7 @@ export const SYSTEM_PT = {
   "Join this terminal to a real board's USB serial port (Web Serial), at its link's baud and frame": 'Ligar este terminal à porta série USB de uma placa real (Web Serial), com o baud e a trama da sua ligação',
   'LED L (D13)': 'LED L (pino D13)', 'Power': 'Alimentação',
   // a Raspberry Pi Pico's (#5909)
-  'LED (GP25)': 'LED (pino GP25)', 'LED (GPIO21, on at 0)': 'LED (GPIO21, aceso a 0)', 'RP2040, MicroPython (its firmware on rp2040js)': 'RP2040, MicroPython (o seu firmware no rp2040js)',
+  'LED (GP25)': 'LED (pino GP25)', 'LED (GPIO21, on at 0)': 'LED (GPIO21, aceso a 0)', 'LED (GPIO2, on at 0)': 'LED (GPIO2, aceso a 0)', 'RP2040, MicroPython (its firmware on rp2040js)': 'RP2040, MicroPython (o seu firmware no rp2040js)',
   // a Raspberry Pi Pico 2's (#6644)
   'RP2350, MicroPython (its firmware on silinx-cortexm)': 'RP2350, MicroPython (o seu firmware no silinx-cortexm)',
   // a BBC micro:bit's (#6646)

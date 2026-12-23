@@ -29,6 +29,11 @@ export const ESP32_CHIPS = {
   // machine_i2c.h, machine_uart.c); 150 MHz)
   rp2350: { name: 'RP2350', core: 'Cortex-M33', gpio: range(0, 29), adc: range(26, 29),
     spi: { 0: [18, 19, 16], 1: [10, 11, 8] }, i2c: { 0: [5, 4], 1: [7, 6] }, uart: { 0: [0, 1], 1: [4, 5] }, freq: 150e6 },
+  // (nor an ESP32: the ESP8266, Xtensa L106, #10123, MicroPython v1.29.0's ESP8266_GENERIC on this node, its machine its own
+  // port's (core/esp8266-python.js): GPIO0…GPIO5, GPIO9, GPIO10 and GPIO12…GPIO16; one analog input, on no GPIO, its board's
+  // A0 (`adc` none); SPI(1) (HSPI); I²C in software, on GPIO5 and GPIO4 by custom; UART(0) and UART(1)'s TX; 80 MHz)
+  esp8266: { name: 'ESP8266', core: 'Xtensa L106', gpio: [...range(0, 5), 9, 10, ...range(12, 16)], adc: [],
+    spi: { 1: [14, 13, 12] }, i2c: { 0: [5, 4] }, uart: { 0: [1, 3], 1: [2] }, freq: 80e6 },
 };
 
 /** A chip by its id (an ESP32 board's `chip`; none: the ESP32's). */
@@ -45,6 +50,8 @@ export const ESP32_BOARDS = {
   'xiao-esp32s3': { gpio: [...range(0, 21), ...range(38, 48)], spi: { 1: [7, 9, 8], 2: [36, 35, 37] }, i2c: { 0: [6, 5], 1: [9, 8] }, freq: 240e6,
     names: { D0: 1, D1: 2, D2: 3, D3: 4, D4: 5, D5: 6, D6: 43, D7: 44, D8: 7, D9: 8, D10: 9, D11: 38, D12: 39, D13: 40, D14: 41, D15: 42, D16: 10, D17: 13, D18: 12, D19: 11,
       A0: 1, A1: 2, A2: 3, A3: 4, LED: 21, BOOT: 0 } },
+  // (its A0's divider before the chip's 1.0 V: 3.2 V, by WEMOS)
+  'd1-mini': { adcFull: 3.2 },
 };
 /** The chip of the board `b` (a row of core/boards-mcu.js) as its MicroPython has it: its chip's, its board's own defaults over them. */
 export const boardChip = (b) => { const c = esp32Chip(b?.chip); return c && { ...c, ...ESP32_BOARDS[b?.id] }; };
@@ -57,4 +64,4 @@ const py = (v) => (Array.isArray(v) ? `(${v.map(py).join(', ')}${v.length === 1 
 const pyNames = (names) => (names ? `, "names": {${Object.entries(names).map(([k, v]) => `${JSON.stringify(k)}: ${Number(v)}`).join(', ')}}` : '');
 
 /** The chip's description as the Python the node's machine module reads (`_CHIP`), its name a string. */
-export const chipPython = (chip) => `_CHIP = {"name": ${JSON.stringify(chip.name)}, "gpio": ${py(chip.gpio)}, "input": ${py(chip.input ?? [])}, "adc": ${py(chip.adc)}, "spi": ${py(chip.spi)}, "i2c": ${py(chip.i2c)}, "uart": ${py(chip.uart)}, "freq": ${py(chip.freq)}${pyNames(chip.names)}}\n`;
+export const chipPython = (chip) => `_CHIP = {"name": ${JSON.stringify(chip.name)}, "gpio": ${py(chip.gpio)}, "input": ${py(chip.input ?? [])}, "adc": ${py(chip.adc)}, "spi": ${py(chip.spi)}, "i2c": ${py(chip.i2c)}, "uart": ${py(chip.uart)}, "freq": ${py(chip.freq)}${chip.adcFull ? `, "adcFull": ${Number(chip.adcFull)}` : ''}${pyNames(chip.names)}}\n`;

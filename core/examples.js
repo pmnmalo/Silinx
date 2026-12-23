@@ -26,7 +26,9 @@ export const PROCESSOR_EXAMPLES = {
     ...['s3', 'c3'].flatMap(c => ['blinky', 'traffic', 'stopwatch', 'clock', 'lock', 'uart'].map(n => `${n}-esp32${c}`)),
     // (the XIAO ESP32C3's and ESP32S3's, #10123, on the C3's shield wired to their pads)
     ...['blinky', 'traffic', 'stopwatch', 'clock', 'lock', 'uart'].map(n => `${n}-xiaoc3`),
-    ...['blinky', 'traffic', 'stopwatch', 'clock', 'lock', 'uart'].map(n => `${n}-xiaos3`)],
+    ...['blinky', 'traffic', 'stopwatch', 'clock', 'lock', 'uart'].map(n => `${n}-xiaos3`),
+    // (the D1 mini's, #10123, its buttons and switches on a 74HC165)
+    ...['blinky', 'traffic', 'stopwatch', 'clock', 'lock', 'uart'].map(n => `${n}-d1mini`)],
   // (the BBC micro:bit's, #6646: in MicroPython on its shield, LD0..LD7 and SW0..SW3, with its own buttons A and B, its
   // touch logo and its display; uart on its console; scripts/microbit-examples.mjs)
   nrf52: ['blinky-microbit', 'traffic-microbit', 'stopwatch-microbit', 'clock-microbit', 'lock-microbit', 'uart-microbit'],
@@ -38,7 +40,7 @@ export const PROCESSOR_EXAMPLES = {
 };
 /** The boards whose examples are their own (#6645), each its examples' suffix: an example of another board of their type
  *  is not theirs (its bench wired to its board's headers). */
-export const BOARD_SUFFIX = { 'esp32-devkitc': 'esp32', 'esp32-s3-devkitc': 'esp32s3', 'esp32-c3-devkitm': 'esp32c3', 'xiao-esp32c3': 'xiaoc3', 'xiao-esp32s3': 'xiaos3', 'nucleo-f401re': 'nucleo', bluepill: 'bluepill',
+export const BOARD_SUFFIX = { 'esp32-devkitc': 'esp32', 'esp32-s3-devkitc': 'esp32s3', 'esp32-c3-devkitm': 'esp32c3', 'xiao-esp32c3': 'xiaoc3', 'xiao-esp32s3': 'xiaos3', 'd1-mini': 'd1mini', 'nucleo-f401re': 'nucleo', bluepill: 'bluepill',
   'msp-exp430g2et': 'g2et', 'msp-exp430fr2433': 'fr2433' };
 /** The board a processor board's example is of, by its suffix (BOARD_SUFFIX), or null (its type's first board's). */
 export const exampleBoardOf = name => Object.keys(BOARD_SUFFIX).find(b => String(name).endsWith(`-${BOARD_SUFFIX[b]}`)) ?? null;

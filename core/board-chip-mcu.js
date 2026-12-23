@@ -101,7 +101,12 @@ const S3_QFN56 = ['LNA_IN', 'VDD3P3', 'VDD3P3', 'CHIP_PU', 'GPIO0', 'GPIO1', 'GP
   'VDD_SPI', 'SPIHD', 'SPIWP', 'SPICS0', 'SPICLK', 'SPIQ', 'SPID', 'SPICLK_N', 'SPICLK_P', 'GPIO33', 'GPIO34', 'GPIO35', 'GPIO36', 'GPIO37',
   'GPIO38', 'MTCK', 'MTDO', 'VDD3P3_CPU', 'MTDI', 'MTMS', 'U0TXD', 'U0RXD', 'GPIO45', 'GPIO46', 'XTAL_N', 'XTAL_P', 'VDDA', 'VDDA'];
 const s3Pin = (s) => ({ U0TXD: 'GPIO43', U0RXD: 'GPIO44' })[s] ?? (/^VDD(A|3P3)/.test(s) ? '3V3' : s);
-/** The sources read (#5649): the datasheets RP2350A_QFN60, C3_QFN32 and S3_QFN56 are read from, the schematics the XIAOs' wirings are. */
+// the ESP8266EX's QFN-32 pins (a D1 mini's bare chip, #10123), Espressif's data sheet's (its table 2-1; its pin 33 the ground
+// pad under it, not drawn), its GPIOs by their numbers; its TOUT the board's A0 (through its divider), EXT_RSTB its RST
+const ESP8266_QFN32 = ['VDDA', 'LNA', 'VDD3P3', 'VDD3P3', 'VDD_RTC', 'TOUT', 'CHIP_EN', 'GPIO16', 'GPIO14', 'GPIO12', 'VDDPST', 'GPIO13', 'GPIO15', 'GPIO2', 'GPIO0', 'GPIO4',
+  'VDDPST', 'GPIO9', 'GPIO10', 'GPIO11', 'GPIO6', 'GPIO7', 'GPIO8', 'GPIO5', 'GPIO3', 'GPIO1', 'XTAL_OUT', 'XTAL_IN', 'VDDD', 'VDDA', 'RES12K', 'EXT_RSTB'];
+const esp8266Pin = (s) => ({ TOUT: 'A0', EXT_RSTB: 'RST' })[s] ?? (/^VDD(A|D|3P3|PST)$/.test(s) ? '3V3' : s);
+/** The sources read (#5649): the datasheets RP2350A_QFN60, C3_QFN32, S3_QFN56 and ESP8266_QFN32 are read from, the schematics the XIAOs' and the D1 mini's wirings are. */
 export const PINNED = [{ kind: 'sha256', name: 'Raspberry Pi\'s RP2350 datasheet (the RP2350A\'s QFN-60 pins, core/board-chip-mcu.js)', url: 'https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf',
   sha256: 'b048edd5bed92643912697e04c70f3e482c9b7db88375863d21faf1cae09c537', update: 'a new revision: its figure 2 (the QFN-60\'s pins) read again into RP2350A_QFN60, then its SHA-256 here' },
 { kind: 'sha256', name: 'Espressif\'s ESP32-C3 data sheet (the ESP32-C3\'s QFN-32 pins, core/board-chip-mcu.js)', url: 'https://documentation.espressif.com/esp32-c3_datasheet_en.pdf',
@@ -111,7 +116,11 @@ export const PINNED = [{ kind: 'sha256', name: 'Raspberry Pi\'s RP2350 datasheet
 { kind: 'sha256', name: 'Espressif\'s ESP32-S3 data sheet (the ESP32-S3\'s QFN-56 pins, core/board-chip-mcu.js)', url: 'https://documentation.espressif.com/esp32-s3_datasheet_en.pdf',
   sha256: '2d5a7cb7fd559d8d972bd88db32669c0196d23f22d7afaafb0f63d099b589a3f', update: 'a new version: its table 2-1 (the pins) read again into S3_QFN56, then its SHA-256 here' },
 { kind: 'sha256', name: 'Seeed Studio\'s XIAO ESP32S3 schematic v1.4 (its chip\'s wiring, core/board-chip-mcu.js)', url: 'https://files.seeedstudio.com/wiki/SeeedStudio-XIAO-ESP32S3/new-res/202003751_XIAO%20ESP32S3_v1.4_SCH_260226.pdf.pdf',
-  sha256: '15993097cd695d177af352f4664ca91290a99c833f51d122d1165ef222f9923c', update: 'a new revision: its sheet 4 (U1\'s nets) read again into MCU_CHIP, then its SHA-256 here' }];
+  sha256: '15993097cd695d177af352f4664ca91290a99c833f51d122d1165ef222f9923c', update: 'a new revision: its sheet 4 (U1\'s nets) read again into MCU_CHIP, then its SHA-256 here' },
+{ kind: 'sha256', name: 'Espressif\'s ESP8266EX data sheet (the ESP8266EX\'s QFN-32 pins, core/board-chip-mcu.js)', url: 'https://documentation.espressif.com/0a-esp8266ex_datasheet_en.pdf',
+  sha256: '3a038e2fd3040ad06d95d41b16afc8292090339e9f8e728ce46a83db439cecf1', update: 'a new version: its table 2-1 (the pins) read again into ESP8266_QFN32, then its SHA-256 here' },
+{ kind: 'sha256', name: 'WEMOS\'s D1 mini V4.0.0 schematic (its chip\'s wiring, core/board-chip-mcu.js)', url: 'https://www.wemos.cc/en/latest/_static/files/sch_d1_mini_v4.0.0.pdf',
+  sha256: '831c53db151995272787cae8bd8e01532b626314627920df88541be44e2364b4', update: 'a new revision: U1\'s nets read again into MCU_CHIP, then its SHA-256 here' }];
 
 // (an RP2040's or an RP2350's pin's Pico pin: GPIO0 GP0, GPIO26_ADC0 GP26; its RUN, its supplies' (an RP2350's regulator's
 // input, its OTP's and its flash's supplies the 3V3's, its regulator's ground the GND); its core's supply, DVDD, and its
@@ -391,6 +400,23 @@ export const MCU_CHIP = {
       // (its antenna's connector, its R and B buttons, its USB socket's end: the chip's own USB; its LED)
       antenna: { x: 187, y: 127, dir: 'io' }, 'RESET button': { x: 41, y: 134, dir: 'in' }, 'BOOT button': { x: 41, y: 34, dir: 'in' },
       'USB D-': { x: 72, y: 80, dir: 'io' }, 'USB D+': { x: 72, y: 88, dir: 'io' }, LED: { x: 56, y: 29, dir: 'out' },
+    },
+    route: {},
+  },
+  // (WEMOS's schematic V4.0.0: U1, 5 mm square, turned as its dimension drawing's crystal and antenna have it: their pins
+  // towards them; its LED through its resistor, its A0 through its divider; its flash U2, its CH340C U4)
+  'd1-mini': {
+    device: 'ESP8266EX', package: 'QFN32', form: 'module', names: () => ESP8266_QFN32, sides: [['right', 8], ['top', 8], ['left', 8], ['bottom', 8]],
+    chip: { x: 174, y: 121, w: 48, h: 49 }, as: esp8266Pin,
+    to: { LNA: ['antenna'], EXT_RSTB: ['RST button'], GPIO2: ['LED'], GPIO1: ['CH340C RXD'], GPIO3: ['CH340C TXD'], XTAL_IN: ['XTAL1'], XTAL_OUT: ['XTAL2'],
+      GPIO11: ['FLASH CS'], GPIO6: ['FLASH CLK'], GPIO7: ['FLASH DO'], GPIO8: ['FLASH DI'], GPIO9: ['FLASH HOLD'], GPIO10: ['FLASH WP'] },
+    points: {
+      // (its antenna's end, its reset button's corner, its LED, its CH340C's and its flash's pins, its crystal's edge: which way
+      // round those two chips lie no document says, here the one with the shortest wires)
+      antenna: { x: 280, y: 118, dir: 'io' }, 'RST button': { x: 58, y: 27, dir: 'in' }, LED: { x: 26, y: 174, dir: 'out' },
+      'CH340C RXD': { x: 145, y: 180, dir: 'out' }, 'CH340C TXD': { x: 145, y: 192, dir: 'in' }, XTAL1: { x: 206, y: 183, dir: 'in' }, XTAL2: { x: 194, y: 183, dir: 'in' },
+      'FLASH CS': { x: 175, y: 42, dir: 'out' }, 'FLASH DO': { x: 175, y: 54, dir: 'in' }, 'FLASH WP': { x: 175, y: 66, dir: 'io' },
+      'FLASH DI': { x: 224, y: 78, dir: 'out' }, 'FLASH CLK': { x: 224, y: 66, dir: 'out' }, 'FLASH HOLD': { x: 224, y: 54, dir: 'io' },
     },
     route: {},
   },

@@ -98,6 +98,46 @@ def shift():
 `),
 });
 
+// a board of fewer GPIOs still (an ESP8266's, #10123): the buttons and switches on a 74HC165 too, its clock the 74HC595s'
+// (their outputs change at RCLK only): `load` its SH/LD, `keys` its QH
+const chainedIn = ({ load, keys, ...o }) => {
+  const c = chained({ ...o, btn: [], sw: [] }), KEYS = ['H', 'G', 'F', 'E', 'D', 'C', 'B', 'A'];
+  return { ...c,
+    parts: [...c.parts, { id: 'U3', type: '74165', x: 20, y: 55 }],
+    joins: [...c.joins,
+      [`B.GPIO${load}`, 'U3.SH/LD\u0305', 'white'], [`B.GPIO${o.srclk}`, 'U3.CLK', 'white'], ['U3.QH', `B.GPIO${keys}`, 'blue'],
+      ['U3.VCC', 'B.3V3', 'red'], ['U3.CLK INH', 'B.GND', 'black'], ['U3.SER', 'B.GND', 'black'], ['U3.GND', 'B.GND', 'black'],
+      ...[0, 1, 2, 3].flatMap((i) => [[`U3.${KEYS[i]}`, `BTN${i}.1`, 'blue'], [`BTN${i}.2`, 'B.3V3', 'red'], [`RB${i}.out`, `U3.${KEYS[i]}`, 'blue']]),
+      ...[0, 1, 2, 3].map((i) => [`U3.${KEYS[4 + i]}`, `SW${i}.out`, 'yellow'])],
+    shield: `# the shield (bench/bench.circ.json): two 74HC595s in a chain, SER on GPIO${o.ser}, SRCLK on GPIO${o.srclk}, RCLK on GPIO${o.rclk}: U2's
+# QA..QH LD0..LD7, U1's QA..QF the LCD 16x2's RS, E and D4..D7 (its RW on GND); a 74HC165, its SH/LD on GPIO${load}, its CLK
+# on GPIO${o.srclk} too, its QH on GPIO${keys}: its H..E BTN0..BTN3 (1 while pressed: pull-downs on the shield), its D..A SW0..SW3
+# (1 when on)
+SER, SRCLK, RCLK = Pin(${o.ser}, Pin.OUT), Pin(${o.srclk}, Pin.OUT), Pin(${o.rclk}, Pin.OUT)
+LOAD, KEYS = Pin(${load}, Pin.OUT, value=1), Pin(${keys}, Pin.IN)
+
+
+class Key:
+    # the 74HC165's input n, the first out of it n = 0
+    def __init__(self, n):
+        self.n = n
+
+    def value(self):
+        LOAD.value(0)
+        LOAD.value(1)
+        for _ in range(self.n):
+            SRCLK.value(1)
+            SRCLK.value(0)
+        # (its output's time to settle)
+        time.sleep_us(5)
+        return KEYS.value()
+
+
+BTNS = [Key(n) for n in range(4)]
+SWS = [Key(n) for n in range(4, 8)]
+${c.shield.slice(c.shield.indexOf("# the two 74HC595s' bytes"))}` };
+};
+
 /** The boards: their part, their node (its folder), their name, their shield (its parts but the board, its joins),
  *  the shield's text in the program, its pins in Python (the DevKitC's program's lines replaced). */
 const BOARDS = {
@@ -129,6 +169,9 @@ SWS = [Pin(n, Pin.IN, Pin.PULL_DOWN) for n in (39, 21, 47, 48)]
   // (the XIAO ESP32S3's, #10123: SRCLK on D6 (GPIO43), its UART0's TX, which its boot writes on; D2 (GPIO3), read as it
   // starts, an output)
   xiaos3: chained({ board: 'xiao-esp32s3', name: 'XIAO ESP32S3', uart: 'UART0', ser: 1, srclk: 43, rclk: 3, btn: [2, 4, 5, 6], sw: [7, 8, 9, 44] }),
+  // (the D1 mini's, #10123: none of the pins the chip starts by, GPIO0, 2 and 15, nor its console's GPIO1 and 3, nor I²C's
+  // GPIO4)
+  d1mini: chainedIn({ board: 'd1-mini', name: 'LOLIN D1 mini', uart: 'UART0', ser: 13, srclk: 14, rclk: 12, load: 16, keys: 5 }),
 };
 
 // ------------------------------------------------------------------ the bench
@@ -159,7 +202,7 @@ function bench(n, k, devkitc) {
 function program(py, k) {
   const b = BOARDS[k];
   // (its sentence may be broken over two lines after `with`)
-  let out = py.replace(/\bon an ESP32 DevKitC( with\s+(?:# )?its shield)/, `on ${b.name.startsWith('XIAO') ? 'a' : 'an'} ${b.name}$1`);
+  let out = py.replace(/\bon an ESP32 DevKitC( with\s+(?:# )?its shield)/, `on ${/^(XIAO|LOLIN)/.test(b.name) ? 'a' : 'an'} ${b.name}$1`);
   const shield = /# the shield \(bench\/bench\.circ\.json\)[\s\S]*?\nSWS = [^\n]*\n/;
   if (!shield.test(out)) throw new Error('no shield in its program');
   out = out.replace(shield, b.shield);
