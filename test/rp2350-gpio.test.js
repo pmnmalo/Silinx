@@ -154,3 +154,36 @@ int main(void) {
   assert.ok(seen[3] > 9 * 150 && seen[3] <= 11 * 150, `10 µs (within a tick) of clk_sys: ${seen[3]}`);
   assert.deepEqual(soc.cpu.log, []);
 });
+
+test('#9829 regression: core 1 reset by the PSM (the SDK\'s multicore_reset_core1): its boot ROM\'s 0 in SIO\'s FIFO, once; nothing said', async () => {
+  const c = `${RP2350_H}
+uint32_t seen[5];
+int main(void) {
+  clocks_init();
+  seen[0] = REG(SIO + 0x50) & 1;          /* FIFO_ST's VLD: nothing yet */
+  REG(0x40018000 + 0x2004) = 1u << 24;    /* PSM's FRCE_OFF, its SET alias: PROC1 */
+  while (!(REG(0x40018000 + 4) & (1u << 24))) ;
+  seen[1] = REG(SIO + 0x50) & 1;
+  REG(0x40018000 + 0x3004) = 1u << 24;    /* its CLR alias */
+  while (!(REG(SIO + 0x50) & 1)) ;
+  seen[2] = 1;
+  seen[3] = REG(SIO + 0x58);              /* FIFO_RD */
+  seen[4] = REG(SIO + 0x50) & 1;
+  return 0;
+}`;
+  const soc = boot(await build({ c }));
+  soc.runTo(10e3 * US);
+  assert.equal(soc.cpu.halted?.pc, soc.sym('halt') & ~1);
+  assert.deepEqual(words(soc, 'seen', 5), [0, 0, 1, 0, 0]);
+  assert.deepEqual(soc.cpu.log.map((m) => m.message), []);
+  // (the part's reboot, core 1 forced off or its word not read yet: the PSM's registers cleared, the FIFO empty)
+  const PSM_OFF = 0x40018004, FIFO_ST = 0xd0000050;
+  soc.bus.write(PSM_OFF, 4, 1 << 24);
+  soc.reboot('watchdog', 2);
+  assert.deepEqual([soc.bus.read(PSM_OFF, 4), soc.bus.read(FIFO_ST, 4)], [0, 2]);
+  soc.bus.write(PSM_OFF, 4, 1 << 24);
+  soc.bus.write(PSM_OFF, 4, 0);
+  assert.equal(soc.bus.read(FIFO_ST, 4), 3);
+  soc.reboot('rom');
+  assert.equal(soc.bus.read(FIFO_ST, 4), 2);
+});

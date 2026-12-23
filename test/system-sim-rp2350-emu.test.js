@@ -69,6 +69,14 @@ test('#9829 regression: a soft reset at its REPL (Ctrl-D) runs its program again
   assert.deepEqual(node.messages(), []);
 });
 
+test('#9829 a program that starts the second core (_thread) is told that it is not emulated, once, and waits', () => {
+  const node = rp2350Contract({ program: { name: 'pico2/main.py', data: 'import _thread, time\nprint("before")\ntime.sleep_ms(10)\n_thread.start_new_thread(print, ("second",))\nprint("after")\n' } });
+  node.run(400 * MS, []);
+  assert.deepEqual(node.messages().map((m) => [m.kind, m.text]), [['warning', "SIO's FIFO to core 1 written: core 1 is not emulated, the word is lost"]]);
+  // (what it printed is out by then: what is still in its USB port when it stops there is not)
+  assert.equal(text(node), 'before\r\n');
+});
+
 const SYS = (py) => ({ format: 'silinx-system', version: 2, name: 's', nodes: [
   { id: 'pico2', kind: 'mcu', board: 'pico2', lang: 'micropython', firmware: 'pico2/main.py', interfaces: [{ name: 'UART0', kind: 'uart', baud: 9600, frame: '8N1' }] },
   { id: 'term', kind: 'terminal', interfaces: [{ name: 'serial', kind: 'uart', baud: 9600, frame: '8N1' }] }],

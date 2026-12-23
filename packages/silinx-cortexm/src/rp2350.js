@@ -21,7 +21,7 @@ import { Cpu } from './cpu.js';
 import { readUf2, UF2_FAMILY } from './uf2.js';
 import { Registers, Unmodelled } from './rp2350-periph.js';
 import { Clocks, Xosc, Rosc, Pll, Ticks } from './rp2350-clocks.js';
-import { Resets, Watchdog, Powman, Sysinfo, Tbman, BootramRegisters } from './rp2350-sys.js';
+import { Resets, Watchdog, Powman, Sysinfo, Tbman, BootramRegisters, Psm } from './rp2350-sys.js';
 import { IoBank0, PadsBank0, GPIOS, uartSignal, functionSignal } from './rp2350-io.js';
 import { Sio, gpioCoprocessor } from './rp2350-sio.js';
 import { Uart } from './rp2350-uart.js';
@@ -41,7 +41,7 @@ const FLASH = 0x10000000, SRAM = 0x20000000, SRAM_SIZE = 0x82000;
 
 // the blocks the SDK configures and the emulator only keeps: name, base, { ones: bits that read 1 }
 const KEPT = [
-  ['SYSCFG', 0x40008000], ['PSM', 0x40018000, { 0x0c: 0x1ffffff }], ['IO_QSPI', 0x40030000], ['PADS_QSPI', 0x40040000],
+  ['SYSCFG', 0x40008000], ['IO_QSPI', 0x40030000], ['PADS_QSPI', 0x40040000],
   ['ACCESSCTRL', 0x40060000], ['BUSCTRL', 0x40068000], ['XIP_CTRL', 0x400c8000], ['XIP_QMI', 0x400d0000],
 ];
 // the blocks not modelled yet: name, base
@@ -101,7 +101,7 @@ export class Rp2350 {
     this.usb = new Usb(this);
     this.usbHost = new UsbCdcHost(this.usb);
     this.blocks = [this.usb, this.resets, this.xosc, this.rosc, this.pllSys, this.pllUsb, this.clockGen, this.ticks, this.watchdog,
-      this.powman, this.sio, this.io, this.pads, ...this.uarts, ...this.spis, ...this.i2cs, this.dma, this.pwm, this.adc, ...this.timers, new Sysinfo(this), new Tbman(this), new BootramRegisters(this)];
+      this.powman, this.sio, this.io, this.pads, ...this.uarts, ...this.spis, ...this.i2cs, this.dma, this.pwm, this.adc, ...this.timers, new Sysinfo(this), new Tbman(this), new BootramRegisters(this), new Psm(this)];
     for (const [name, base, ones] of KEPT) this.blocks.push(new Registers(this, name, base, { ones }));
     this.blocks.push(new Registers(this, 'EPPB', 0xe0080000, { atomic: false, size: 0x1000 }));
     for (const [name, base] of UNMODELLED) new Unmodelled(this, name, base);

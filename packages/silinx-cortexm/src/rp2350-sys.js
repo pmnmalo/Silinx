@@ -9,8 +9,10 @@
 //   - SYSINFO: CHIP_ID (an RP2350 A2), PACKAGE_SEL (QFN60: the RP2350A of the Pico 2), PLATFORM (ASIC); TBMAN's
 //     PLATFORM (ASIC, which the SDK's running_on_fpga reads);
 //   - BOOTRAM's registers: WRITE_ONCE0-1 (set-only), BOOTLOCK0-7 (as SIO's spinlocks: a read claims, a write
-//     releases; BOOTLOCK_STAT 1 when unclaimed).
-import { Peripheral } from './rp2350-periph.js';
+//     releases; BOOTLOCK_STAT 1 when unclaimed);
+//   - PSM: its registers kept as written, every block's DONE; core 1 forced off, then on again (the SDK's
+//     multicore_reset_core1): its boot ROM's word to core 0 (rp2350-sio.js core1Started).
+import { Peripheral, Registers } from './rp2350-periph.js';
 
 const RESET_BITS = ['ADC', 'BUSCTRL', 'DMA', 'HSTX', 'I2C0', 'I2C1', 'IO_BANK0', 'IO_QSPI', 'JTAG', 'PADS_BANK0',
   'PADS_QSPI', 'PIO0', 'PIO1', 'PIO2', 'PLL_SYS', 'PLL_USB', 'PWM', 'SHA256', 'SPI0', 'SPI1', 'SYSCFG', 'SYSINFO', 'TBMAN',
@@ -146,5 +148,17 @@ export class BootramRegisters extends Peripheral {
   write(off, value) {
     if (off === 0x00 || off === 0x04) this.once[off >> 2] = (this.once[off >> 2] | value) >>> 0;
     else if (off >= 0x0c && off < 0x2c) this.locks &= ~(1 << ((off - 0x0c) >> 2));
+  }
+}
+
+const FRCE_OFF = 0x04, PROC1 = 1 << 24;
+/** PSM, the power-on state machine. */
+export class Psm extends Registers {
+  constructor(soc) { super(soc, 'PSM', 0x40018000, { ones: { 0x0c: 0x1ffffff } }); }
+
+  write(off, value) {
+    const started = off === FRCE_OFF && this.read(off) & PROC1 && !(value & PROC1);
+    super.write(off, value);
+    if (started) this.soc.sio.core1Started();
   }
 }

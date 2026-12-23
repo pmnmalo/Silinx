@@ -2,8 +2,9 @@
 // hardware/regs/sio.h and hardware/gpio_coproc.h), core 0's:
 //   - SIO (0xd0000000, no atomic aliases: its own SET, CLR and XOR registers): CPUID (0), GPIO_IN, GPIO_OUT and GPIO_OE
 //     with their SET, CLR and XOR, the high bank's (GPIO32-47, QSPI, USB: kept); the spinlocks (a read claims, a write
-//     releases; SPINLOCK_ST); FIFO_ST (core 1 not emulated: the FIFO to it never full, from it empty, a word written to
-//     it said lost); the doorbells kept; the interpolators, TMDS encoder and RISC-V platform timer not modelled, said;
+//     releases; SPINLOCK_ST); FIFO_ST and FIFO_RD (core 1 not emulated: the FIFO to it never full, a word written
+//     to it said lost; from it only the 0 its boot ROM sends as it starts, which the SDK's multicore_reset_core1 waits
+//     for, as MicroPython does at a soft reset, #9829); the doorbells kept; the interpolators, TMDS encoder and RISC-V platform timer not modelled, said;
 //   - the GPIO coprocessor (CP0, the M33's MCR, MCRR, MRC and MRRC: the SDK's gpio_put, gpio_set_dir… by default): the
 //     same GPIO_OUT and GPIO_OE written as a word or 64 bits (put, XOR, set, clear), a bit (put, XOR, set, clear, and
 //     those only when a value is 1), a word by its index; and read, GPIO_IN too (its high word's QSPI chip select high:
@@ -22,7 +23,10 @@ export class Sio extends Peripheral {
     this.reset();
   }
 
-  reset() { this.out = 0; this.outHi = 0; this.oe = 0; this.oeHi = 0; this.locks = 0; this.bells = 0; this.peri = 0; }
+  reset() { this.out = 0; this.outHi = 0; this.oe = 0; this.oeHi = 0; this.locks = 0; this.bells = 0; this.peri = 0; this.fifo = []; }
+
+  /** Core 1 out of its reset (PSM): its boot ROM empties its FIFO, then sends core 0 a 0. */
+  core1Started() { this.fifo = [0]; }
 
   /** GPIO_IN: GPIO0-31's inputs. */
   inputs() {
@@ -40,8 +44,8 @@ export class Sio extends Peripheral {
       case 0x014: return this.outHi;
       case 0x030: return this.oe;
       case 0x034: return this.oeHi;
-      case 0x050: return 0x2;   // FIFO_ST: RDY (the FIFO to core 1 not full), nothing from it
-      case 0x058: return 0;
+      case 0x050: return this.fifo.length ? 0x3 : 0x2;   // FIFO_ST: RDY (the FIFO to core 1 not full), VLD (a word from it)
+      case 0x058: return (peek ? this.fifo[0] : this.fifo.shift()) ?? 0;   // FIFO_RD
       case 0x05c: return this.locks;
       case 0x188: case 0x18c: return this.bells;
       case 0x190: return this.peri;
