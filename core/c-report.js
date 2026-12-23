@@ -32,3 +32,6 @@ export function hlsMultsOf(device, part) {
   // (the family's multiplier, #2310; a family with no profile: the Spartan-3 generation's MULT18X18)
   try { return resourceCount(part, familyProfile(deviceFamily(device)).multiplier || 'mult18x18') || null; } catch { return null; }
 }
+
+/** The LUTs the hardware of a C function has (#2249): the device's, else no limit. part: the device's part record. */
+export const hlsLutsOf = (device, part) => (device?.part && part?.luts) || null;

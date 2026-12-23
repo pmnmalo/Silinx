@@ -5,7 +5,7 @@ import { icons, icon } from './icons.js';
 import { h, dialog, confirmDlg, popupMenu, splitter, setMessageSink, LEFT_SPLIT } from './ui.js';
 import { instTemplate, snippetsFor } from './editor-templates.js';
 import { typeText } from '/core/type-text.js';
-import { cRunButtons, cpuDiagnostics, cpuOf, cpuOfFile, debuggable, hlsClock, hlsFamily, hlsMults, isC, noteFailedC } from './c-source.js';
+import { cRunButtons, cpuDiagnostics, cpuOf, cpuOfFile, debuggable, hlsClock, hlsFamily, hlsLuts, hlsMults, isC, noteFailedC } from './c-source.js';
 import { compile, implRoots, topCandidates } from '/core/compile.js';
 import { compileForList } from '/core/uvm-outline.js';
 import { addToProject as addEntry, declares, drawnHdlOf, missingTops } from '/core/project-entries.js';
@@ -192,7 +192,7 @@ export function compileProject() {
     for (;;) {
       designState.viewSources = []; designState.viewElsewhere = {}; designState.failedDrawings = []; failedC.length = 0;
       for (const [f, t] of views) {
-        const r = viewHdl(f, t, { modules: mods0, linked: hdlInProject, lang: S.project.preferredLanguage, clock: hlsClock(), family: hlsFamily(), hls: cState.hls, mults: hlsMults(), role: roleIn(S.project, f) });
+        const r = viewHdl(f, t, { modules: mods0, linked: hdlInProject, lang: S.project.preferredLanguage, clock: hlsClock(), family: hlsFamily(), hls: cState.hls, mults: hlsMults(), luts: hlsLuts(), role: roleIn(S.project, f) });
         if (!r?.text) { if (isC(f)) failedC.push([f, r]); else if (r?.errors?.length) designState.failedDrawings.push({ path: f, module: r.module, errors: r.errors }); continue; }
         // (one with errors whose HDL is still made: Check Syntax says them, its HDL not compiled there, #5799)
         if (!hdlMods.has(String(r.module).toLowerCase()) && r.errors.length && !isC(f)) designState.failedDrawings.push({ path: f, module: r.module, errors: r.errors });

@@ -622,7 +622,10 @@ the uses of a kind whose unit's path (the latest operands of its uses, the multi
 them) has no room in the period: the latency is the schedule's, never longer. The soft-float's operations share their multiplications so.
 With the device's multiplier blocks known (the IDE gives them: a Spartan-3E's MULT18X18s, a Spartan-6's DSP48A1s;
 `cToHdl(…, { mults: N })`), a cycle takes no more than that many, every multiplication made of 18 x 18 ones: the
-others wait for a later cycle (`pow` in double on a Basys2-100's 4). The report's `units` give each unit's widths, its
+others wait for a later cycle (`pow` in double on a Basys2-100's 4). An inner loop unrolled over a partitioned
+array's memories keeps to the device too (#2249): it is not unrolled when the function, with its sub-modules or its region's
+processes, would take more multiplier blocks than the device has (or than `ALLOCATION` allows), more than twice the LUTs
+(floating-point operations, divisions), or, more than without it, over half the device's LUTs (`luts: N`), by an estimate. The report's `units` give each unit's widths, its
 blocks, its uses and its inputs, `blocks` their sum and `unitsNs` the longest path with their multiplexers; the View
 C Synthesis Report lists them, and, when that path is over the clock, the machine is scheduled again with each multiplication's operands held in
 registers written the cycle before (core/c-schedule.js, #2273); the report warns if it is still over. A sub-module

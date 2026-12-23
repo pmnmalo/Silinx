@@ -37,9 +37,10 @@ import { balances } from './c-balance.js';
 // (split: core/c-schedule.js's, the states split by the clock; spare: the states it adds, room for them in the state's
 // register, #2080; subs, sub: the design's modules, whether a call of a function is a sub-module's, core/c-submodule.js, #1960)
 // (deep: the keys of the pipelined loops of one state an iteration made a pipeline of stages instead, their iteration over
-// the clock, #2182)
-export function fsmd(checked, { groups = [], pipelineLoops = PIPELINE_LOOPS, spare = 0, split = null, timing = null, subs = null, sub = () => false, wait = 0, deep = null } = {}) {
+// the clock, #2182; banks: false, no inner loop unrolled over a partitioned array's memories, core/c-bank-proof.js, #2249)
+export function fsmd(checked, { groups = [], pipelineLoops = PIPELINE_LOOPS, spare = 0, split = null, timing = null, subs = null, sub = () => false, wait = 0, deep = null, banks = true } = {}) {
   const f = new SeqFlow(checked);
+  f.banksApart = banks;
   f.deep = deep;
   f.groups = groups;
   f.pipelineLoops = pipelineLoops;
@@ -223,7 +224,7 @@ class SeqFlow extends Flow {
             // as a pipeline of stages, its key in deep, #2182)
             // (its partitioned arrays' accesses each of a memory known: a pipeline of stages, its inner loops unrolled, #2249)
             const parted = bad ? null : this.bankPiped(s);
-            if (parted) { for (const l of this.bankInner.get(parted)) this.loopInfo(l).unroll = 'whole'; cur = this.pipeFull(parted, cur, mk, lp, info); continue; }
+            if (parted) { this.banked = true; for (const l of this.bankInner.get(parted)) this.loopInfo(l).unroll = 'whole'; cur = this.pipeFull(parted, cur, mk, lp, info); continue; }
             const key = loopKey(s), deep = !!this.deep?.has(key), full = !bad && !this.pipeFullWhy(s);
             if (full && (deep || ((this.hasMem(s) || hasContinue(s.body)) && !this.hasFifo(s)))) { cur = this.pipeFull(s, cur, mk, lp, info); continue; }
             if (!bad && this.hasMem(s)) { cur = this.pipeMem(s, cur, mk, lp, info); if (full) info.deepKey = key; continue; }
@@ -771,7 +772,7 @@ class SeqFlow extends Flow {
       instances: this.instances || [], stateT: this.stateT, ports, outputs, ctrl: this.ctrl ?? 'ap_ctrl_hs', diagnostics: this.diags, mems: (this.mems || []).filter((x) => !x.ext),
       ...(this.freeRun ? { freeRun: this.freeRun, fnPipe: { ii: this.fnPipe.pipeII, depth: this.fnPipe.depth, ...(this.fnPipe.memII ? { why: this.fnPipe.memII } : {}) } } : {}),
       ...(this.statesAdded ? { overflow: this.statesAdded } : {}), ...(this.subStates ? { subStates: this.subStates, units: this.units, unitsNs: this.unitsNs } : {}), slowLoops: this.slowLoops || [],
-      ...(this.deepen?.length ? { deepen: this.deepen } : {}),
+      ...(this.deepen?.length ? { deepen: this.deepen } : {}), ...(this.banked ? { banked: true } : {}),
       loops: this.loops || [], blocks: this.reached || [], loopStates: (this.loopReport || []).map((l) => l.blocks.filter((b) => b.num).map((b) => b.num)), fifos: (this.fifos || []).filter((x) => x.used).map((x) => ({ name: x.port ?? x.name, dir: x.dir, w: x.t.w, s: x.t.s, ...(x.polled ? { polled: true } : {}), ...(x.ptr ? { ptr: x.ptr } : {}), ...(x.hs ? { hs: true } : {}), ...(x.fields ? { fields: x.fields } : {}) })),
       extMems: (this.mems || []).filter((x) => x.ext).map((x) => ({ name: x.port ?? x.name, n: x.n, w: x.t.w, s: x.t.s, aw: x.aw, read: x.read, written: x.written, ...(x.fields ? { fields: x.fields } : {}), ...(x.bram ? { bram: x.bram } : {}), ...(x.part ? { part: x.part } : {}), ...(x.storage ? { storage: x.storage } : {}) })),
     };

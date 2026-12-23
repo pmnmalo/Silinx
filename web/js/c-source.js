@@ -5,7 +5,7 @@ import { S, findDoc, closeDoc, openDoc, openFile } from './app.js';
 import { icons } from './icons.js';
 import { log, showConsolePage, startRun } from './console.js';
 import { showCommandLines } from './messages.js';
-import { cReportLines, hlsClockOf, hlsClockSource, hlsFamilyOf, hlsMultsOf } from '/core/c-report.js';
+import { cReportLines, hlsClockOf, hlsClockSource, hlsFamilyOf, hlsLutsOf, hlsMultsOf } from '/core/c-report.js';
 import { hdlBadge } from './design-only.js';
 import { blackboxModels, undeclaredBlackboxes } from '/core/c-blackbox.js';
 import { cState } from './state-c.js';
@@ -72,7 +72,7 @@ export async function openCAsm(path) {
   const old = findDoc(id);
   if (old) await closeDoc(old);
   const { cAsm } = await import('/core/c-asm.js');
-  const r = cAsm(await text(path), { file: path, lang: hdlLang(), clock: hlsClock(), family: hlsFamily(), mults: hlsMults(), ...(cState.hls || {}) });
+  const r = cAsm(await text(path), { file: path, lang: hdlLang(), clock: hlsClock(), family: hlsFamily(), mults: hlsMults(), luts: hlsLuts(), ...(cState.hls || {}) });
   if (!r.ok) { log(`ERROR:SilinxC - "${path}" ${r.diagnostics.filter((d) => d.severity === 'error').map((d) => `line ${d.line}: ${d.message}`).join('; ')}`, 'err'); return null; }
   const { mountAsmEditor } = await import('./asm-editor.js');
   const name = `${r.model.name}.asm`;
@@ -166,7 +166,7 @@ async function runCosimulation(path) {
   showConsolePage('console');
   showCommandLines('sim');
   const src = await text(path);
-  const r = cosimulate(src, { file: path, lang, files: await tbFiles(src), clock: hlsClock(), family: hlsFamily(), mults: hlsMults(), ...(cState.hls || {}) });
+  const r = cosimulate(src, { file: path, lang, files: await tbFiles(src), clock: hlsClock(), family: hlsFamily(), mults: hlsMults(), luts: hlsLuts(), ...(cState.hls || {}) });
   for (const e of r.errors) R.log(`ERROR:SilinxC - "${path}" ${e}`, 'err');
   if (!r.ok || r.errors.length) { R.log('\nProcess "C/RTL Co-simulation" failed', 'err', { diag: false }); return false; }
   R.log(`C simulation: ${r.calls} call(s) of '${r.gen.top}' replayed on its ${lang === 'vhdl' ? 'VHDL' : 'Verilog'}.`);
@@ -201,6 +201,12 @@ export function hlsMults() {
   return hlsMultsOf(d, d && S.devices?.parts?.find((p) => p.part === d.part));
 }
 
+/** The LUTs the hardware has (#2249): the project's device's, else no limit. */
+export function hlsLuts() {
+  const d = S.project?.device;
+  return hlsLutsOf(d, d && S.devices?.parts?.find((p) => p.part === d.part));
+}
+
 /** View C Synthesis Report (#1531): what the C was made into (core/c-hdl.js's report): the module, its ports, its
  *  states and registers, its memories, each loop's pragmas, II and cycles. */
 async function runCReport(path) {
@@ -210,7 +216,7 @@ async function runCReport(path) {
   showConsolePage('console');
   showCommandLines('impl');
   const clock = hlsClock();
-  const r = cToHdl(await text(path), { file: path, lang, clock, family: hlsFamily(), mults: hlsMults(), ...(cState.hls || {}) });
+  const r = cToHdl(await text(path), { file: path, lang, clock, family: hlsFamily(), mults: hlsMults(), luts: hlsLuts(), ...(cState.hls || {}) });
   for (const d of r.diagnostics) R.log(`${d.severity === 'error' ? 'ERROR' : 'WARNING'}:SilinxC - "${path}" line ${d.line}: ${d.message}`, d.severity === 'error' ? 'err' : 'warn');
   if (!r.ok) { R.log('\nProcess "View C Synthesis Report" failed', 'err', { diag: false }); return false; }
   // (its lines and its warnings: core/c-report.js, #2674)

@@ -148,3 +148,101 @@ ${off}    int s = 0;
   assert.equal(all.ii, 1);
   assert.ok(one.ii > 1 && one.mults < all.mults, JSON.stringify([all, one]));
 });
+
+// a matrix product, its inner loop's 4 multiplications each of a memory of its own
+const PRODUCT = (name, { type = 'short', first = '', op = '' } = {}) => `void ${name}(${type} a[80], ${type} b[80], ${type} r[400]) {
+${first}  ${type} A[20][4], B[4][20];
+#pragma HLS ARRAY_PARTITION variable=A type=complete dim=2
+#pragma HLS ARRAY_PARTITION variable=B type=complete dim=1
+  for (int i = 0; i < 20; i++) for (int j = 0; j < 4; j++) { A[i][j] = a[i * 4 + j]; B[j][i] = b[i * 4 + j]; }
+  for (int i = 0; i < 20; i++) for (int j = 0; j < 20; j++) {
+    ${type} s = 0;
+    for (int k = 0; k < 4; k++) {
+      ${type} p = A[i][k] * B[k][j];
+${op}      s += p;
+    }
+    r[i * 20 + j] = s;
+  }
+}
+`;
+const PRODUCT_TB = `int main() {
+  static short a[80], b[80], c[80], r[400], q[400];
+  int e = 0;
+  for (int i = 0; i < 80; i++) { a[i] = i * 7 - 90; b[i] = 50 - i * 3; c[i] = i * i - 400; }
+  CALL
+  for (int i = 0; i < 20; i++) for (int j = 0; j < 20; j++) {
+    short x = 0, y = 0;
+    for (int k = 0; k < 4; k++) { x += a[i * 4 + k] * b[j * 4 + k]; y += b[i * 4 + k] * c[j * 4 + k]; }
+    e += r[i * 20 + j] != x;
+    if (TWO) e += q[i * 20 + j] != y;
+  }
+  return e;
+}
+`;
+const BASYS2 = { family: 'spartan3e', clock: 20, mults: 4, luts: 1920 }, NEXYS2 = { family: 'spartan3e', clock: 20, mults: 20, luts: 9312 };
+const AUTO = (line) => `${line} warning: this loop is pipelined automatically, as Vitis HLS does (II=1): II=2 made (it accesses a memory, an access a state); #pragma HLS PIPELINE off in it turns that off`;
+const said = (g) => g.diagnostics.map((d) => `${d.line} ${d.severity}: ${d.message}`);
+const text = (src, o) => cToHdl(src, { file: 'a.c', top: 'top', lang: 'verilog', ...o });
+
+test('#2249 a matrix product with more multipliers than the device has: made as without its inner loop unrolled, the same HDL and warnings, co-simulated', () => {
+  const src = PRODUCT('top'), tb = src + PRODUCT_TB.replace('CALL', 'top(a, b, r);').replace('TWO', '0');
+  const [small, large, plain] = [text(src, BASYS2), text(src, NEXYS2), text(src, { ...BASYS2, banks: false })];
+  assert.ok(small.report.blocks <= 4 && large.report.blocks > 4 && large.report.blocks <= 20, `${small.report.blocks} ${large.report.blocks}`);
+  assert.equal(small.hdl, plain.hdl);
+  assert.deepEqual([said(small), said(large)], [[AUTO(5), AUTO(8)],
+    [AUTO(5).replace('II=2 made (it accesses a memory, an access a state)', "II=4 made (the memory 'a' has one port, accessed 4 times an iteration)")]]);
+  assert.ok(large.report.latency.max * 5 < small.report.latency.max);
+  for (const lang of ['vhdl', 'verilog']) for (const [o, g] of [[BASYS2, small], [NEXYS2, large]]) {
+    const c = cosimulate(tb, { file: 'a.c', top: 'top', lang, ...o });
+    assert.deepEqual([c.errors, c.mismatches, c.pass], [[], [], true], lang);
+    // (without them unrolled, the report's a bound)
+    if (g === large) assert.equal(c.latency.max, g.report.latency.max, lang); else assert.ok(c.latency.max <= g.report.latency.max, lang);
+  }
+});
+
+test('#2249 two sub-modules, and two processes of a region, each within the device\'s multipliers and together over them: as without', () => {
+  const off = { first: '#pragma HLS INLINE off\n' };
+  const subs = `${PRODUCT('m1', off)}${PRODUCT('m2', off)}void top(short a[80], short b[80], short c[80], short r[400], short q[400]) {\n  m1(a, b, r);\n  m2(b, c, q);\n}\n`;
+  const flow = `${PRODUCT('m1')}${PRODUCT('m2')}void top(short a[80], short b[80], short c[80], short d[80], short r[400], short q[400]) {\n#pragma HLS DATAFLOW\n  m1(a, b, r);\n  m2(c, d, q);\n}\n`;
+  for (const [src, name] of [[subs, 'subs'], [flow, 'flow']]) {
+    const one = { family: 'spartan3e', clock: 20 }, plain = text(src, { ...one, mults: 8, banks: false });
+    assert.equal(text(src, { ...one, mults: 8 }).hdl, plain.hdl, name);
+    assert.ok(text(src, { ...one, mults: 12 }).report.latency.max * 5 < plain.report.latency.max, name);
+  }
+  const tb = subs + PRODUCT_TB.replace('CALL', 'top(a, b, c, r, q);').replace('TWO', '1');
+  for (const lang of ['vhdl', 'verilog']) for (const mults of [8, 12]) {
+    const c = cosimulate(tb, { file: 'a.c', top: 'top', lang, family: 'spartan3e', clock: 20, mults });
+    assert.deepEqual([c.errors, c.mismatches, c.pass], [[], [], true], `${lang} ${mults}`);
+  }
+});
+
+test('#2249 ALLOCATION limit= of mul: kept to, no inner loop unrolled past it, no warning of it', () => {
+  const src = PRODUCT('top', { first: '#pragma HLS ALLOCATION instances=mul limit=1 operation\n' }), g = text(src, NEXYS2);
+  assert.equal(g.report.blocks, 1);
+  assert.deepEqual(said(g), [AUTO(6), AUTO(9)]);
+});
+
+test('#2249 an inner loop whose operations are large in LUTs (floats, divisions, BIND_OP fabric\'s multiplications): not unrolled, on any device', () => {
+  const sum = (type, op) => `void top(${type} a[160], ${type} r[20]) {
+  ${type} A[20][8];
+#pragma HLS ARRAY_PARTITION variable=A type=complete dim=2
+  for (int i = 0; i < 20; i++) for (int j = 0; j < 8; j++) A[i][j] = a[i * 8 + j];
+  for (int i = 0; i < 20; i++) {
+    ${type} s = 0;
+    for (int k = 0; k < 8; k++) s += ${op};
+    r[i] = s;
+  }
+}
+`;
+  const fabric = PRODUCT('top', { op: '#pragma HLS BIND_OP variable=p op=mul impl=fabric\n' });
+  for (const src of [sum('float', 'A[i][k]'), sum('int', 'A[i][k] / (k + i + 1)'), fabric]) for (const o of [{}, NEXYS2]) assert.equal(text(src, o).hdl, text(src, { ...o, banks: false }).hdl);
+  // (additions alone: unrolled where there is room, not where they would take over half the device's LUTs)
+  const add = sum('int', 'A[i][k]').replaceAll('8', '16').replace('a[160]', 'a[320]').replaceAll('a[1160]', 'a[320]');
+  const same = (o) => text(add, o).hdl === text(add, { ...o, banks: false }).hdl;
+  assert.deepEqual([same({}), same(NEXYS2), same(BASYS2)], [false, false, true]);
+});
+
+test('#2249 a device with no multiplier blocks (an iCE40 HX1K): the product, its multiplications of LUTs, as without', () => {
+  const src = PRODUCT('top'), o = { mults: null, luts: 1280 };
+  assert.equal(text(src, o).hdl, text(src, { ...o, banks: false }).hdl);
+});

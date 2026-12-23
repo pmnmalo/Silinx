@@ -23,14 +23,14 @@ export async function cContext(name, rel) {
   for (const f of [benchFileOf(tree0)].filter(Boolean)) { try { texts[f] = await P.readFile(name, f); } catch { /* unreadable */ } }
   const refusal = hlsRefusal(rel, inCpuNode(pj, { files: tree0, texts }));
   if (refusal) throw toolError(refusal);
-  const { hlsClockOf, hlsClockSource, hlsFamilyOf, hlsMultsOf } = await import('../core/c-report.js');
+  const { hlsClockOf, hlsClockSource, hlsFamilyOf, hlsLutsOf, hlsMultsOf } = await import('../core/c-report.js');
   const { resolveBoard, findPart } = await import('./devices.js');
   const { blackboxesIn } = await import('../core/c-blackbox.js');
   const tree = await P.fileTree(name);
   const hls = await blackboxesIn(tree, f => P.readFile(name, f)).catch(() => null);
   const lang = hdlLanguageOf(pj);
   const board = pj.board ? resolveBoard(pj.board)?.board : null;
-  return { pj, text, tree, lang, clock: hlsClockOf(board), clockFrom: hlsClockSource(board), family: hlsFamilyOf(pj.device), mults: hlsMultsOf(pj.device, findPart(pj.device?.part)), hls: hls || {} };
+  return { pj, text, tree, lang, clock: hlsClockOf(board), clockFrom: hlsClockSource(board), family: hlsFamilyOf(pj.device), mults: hlsMultsOf(pj.device, findPart(pj.device?.part)), luts: hlsLutsOf(pj.device, findPart(pj.device?.part)), hls: hls || {} };
 }
 
 // the test bench's files (c-source.js tbFiles): the project's files its strings name
@@ -78,7 +78,7 @@ const HLS_ACTIONS = [
       const lang = language || c.lang;
       const L = lang === 'vhdl' ? 'VHDL' : 'Verilog';
       const { cosimulate } = await import('../core/c-cosim.js');
-      const r = cosimulate(c.text, { file: rel, lang, files: await tbFiles(name, c.text, c.tree), clock: c.clock, family: c.family, mults: c.mults, ...c.hls });
+      const r = cosimulate(c.text, { file: rel, lang, files: await tbFiles(name, c.text, c.tree), clock: c.clock, family: c.family, mults: c.mults, luts: c.luts, ...c.hls });
       const lines = r.errors.map(e => `ERROR:SilinxC - "${rel}" ${e}`);
       if (!r.ok || r.errors.length) return { text: [...lines, 'Process "C/RTL Co-simulation" failed'].join('\n'), data: { project: name, path: rel, language: lang, ok: false, pass: false, errors: r.errors }, isError: true, untrusted: QUOTES };
       lines.push(`C simulation: ${r.calls} call(s) of '${r.gen.top}' replayed on its ${L}.`);
@@ -99,7 +99,7 @@ const HLS_ACTIONS = [
       const c = await cContext(name, rel);
       const { cToHdl } = await import('../core/c-hdl.js');
       const { cReportLines } = await import('../core/c-report.js');
-      const r = cToHdl(c.text, { file: rel, lang: c.lang, clock: c.clock, family: c.family, mults: c.mults, ...c.hls });
+      const r = cToHdl(c.text, { file: rel, lang: c.lang, clock: c.clock, family: c.family, mults: c.mults, luts: c.luts, ...c.hls });
       const diags = r.diagnostics.map(d => `${d.severity === 'error' ? 'ERROR' : 'WARNING'}:SilinxC - "${rel}" line ${d.line}: ${d.message}`);
       if (!r.ok) return { text: [...diags, 'Process "View C Synthesis Report" failed'].join('\n'), data: { project: name, path: rel, ok: false, diagnostics: r.diagnostics }, isError: true, untrusted: QUOTES };
       const { lines, warnings } = cReportLines(r, { path: rel, lang: c.lang, clock: c.clock, clockFrom: c.clockFrom });
@@ -116,13 +116,13 @@ const HLS_ACTIONS = [
       const c = await cContext(name, rel);
       if (what === 'asm') {
         const { cAsm } = await import('../core/c-asm.js');
-        const r = cAsm(c.text, { file: rel, lang: c.lang, clock: c.clock, family: c.family, mults: c.mults, ...c.hls });
+        const r = cAsm(c.text, { file: rel, lang: c.lang, clock: c.clock, family: c.family, mults: c.mults, luts: c.luts, ...c.hls });
         if (!r.ok) throw toolError(`ERROR:SilinxC - "${rel}" ${r.diagnostics.filter(d => d.severity === 'error').map(d => `line ${d.line}: ${d.message}`).join('; ')}`);
         return { text: JSON.stringify(r.model, null, 2), data: { project: name, path: rel, what, module: r.model.name } };
       }
       if (what !== 'hdl') throw toolError('what: hdl or asm');
       const { viewHdl } = await import('../core/view-hdl.js');
-      const r = viewHdl(rel, c.text, { lang: c.lang, clock: c.clock, family: c.family, hls: c.hls, mults: c.mults });
+      const r = viewHdl(rel, c.text, { lang: c.lang, clock: c.clock, family: c.family, hls: c.hls, mults: c.mults, luts: c.luts });
       if (!r.text) throw toolError(r.errors.join('; ') || `${rel} makes no HDL`);
       return { text: r.text, data: { project: name, path: rel, what, module: r.module, language: r.lang, sequential: !!r.sequential } };
     },

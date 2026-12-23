@@ -47,7 +47,7 @@ export async function checkFile(name, rel) {
     const c = await cContext(name, rel);
     const { checkCFile } = await import('../core/c-syntax.js');
     const { roleIn } = await import('../core/view-hdl.js');
-    const r = checkCFile(rel, text, { role: roleIn(pj, rel), hls: c.hls, lang: c.lang, clock: c.clock, family: c.family, mults: c.mults });
+    const r = checkCFile(rel, text, { role: roleIn(pj, rel), hls: c.hls, lang: c.lang, clock: c.clock, family: c.family, mults: c.mults, luts: c.luts });
     checker = r.checker;
     lines.push(`Analyzing ${checker} file "${rel}"`);
     if (r.top) info.push(`Top function: ${r.top}`);
