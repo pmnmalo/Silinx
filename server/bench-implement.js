@@ -50,7 +50,7 @@ async function systemOf(name) {
 
 /**
  * The FPGA node `id`'s reports (#5632): its build folder's (build/nodes/<id>/build/reports.json, the Silinx toolchain's),
- * with { node, module, dir (its build folder, the project's path) }; { available: false, node, module, dir } before its
+ * with { node, module (the top it was built from), dir (its build folder, the project's path) }; { available: false, node, module, dir } before its
  * first run. A node that is no FPGA node of the System refused.
  */
 export async function nodeReports(name, id) {
@@ -60,7 +60,8 @@ export async function nodeReports(name, id) {
   const at = { node: node.id, module: node.module, dir: `build/nodes/${node.id}/build` };
   // (no link on its way from the project's folder, #6931)
   const root = P.projectDir(name), file = path.relative(root, path.join(nodeDir(name, node.id), 'build', 'reports.json'));
-  try { return { ...JSON.parse(await readOwn(root, file, 'utf8')), ...at }; }
+  // (its reports named by the top it was built from, a Zynq's <module>_zynq, #10043; as the browser edition's localNodeReports)
+  try { const r = JSON.parse(await readOwn(root, file, 'utf8')); return { ...r, ...at, module: r.top ?? node.module }; }
   catch { return { available: false, ...at }; }
 }
 
