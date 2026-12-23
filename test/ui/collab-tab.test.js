@@ -100,7 +100,7 @@ const SERVER_GITHUB = 'git signs in to GitHub with its own credentials.';
 const NOT_LIVE = (off = false) => ['Sharing', 'Not shared live.', `Share a Copy…${off ? ' (disabled)' : ''}`, `Share Live…${off ? ' (disabled)' : ''}`, 'To follow a project shared live, open its link.', 'Follow a Class…'];
 // (#4581: Changes… before History…, with how many files changed)
 // (#4581: one Git Repository box, the sign-in first, GitHub Checks last)
-const REPO = (n = 0) => ['Commit…', 'Push to GitHub', 'Pull from GitHub', 'New Branch…', 'Switch Branch…', 'Merge Branch…', n ? `Changes… (${n})` : 'Changes…', 'History…', 'GitHub Checks'];
+const REPO = (n = 0) => ['Commit…', 'Push to GitHub', 'Pull from GitHub', 'New Branch…', 'Switch Branch…', 'Merge Branch…', n ? `Changes… (${n})` : 'Changes…', 'History…', 'Submit as Pull Request…', 'GitHub Checks'];
 const REPO_COMMANDS = REPO();
 // Changes…'s window (#4581): its lines (the hint, the conflicts' line) and its files (mark, path, state)
 const changesWindow = (page) => page.eval(() => {
@@ -200,7 +200,7 @@ uiTest('#4215 #4257 #4322 #4581 #4619 the Collaboration tab: shown with no proje
     await page.waitFor(() => document.querySelector('#collab-page .collab-repo h3')?.textContent === 'Repositório Git', [], { what: 'Portuguese' });
     assert.deepEqual((await collab(page)).boxes, [
       ['Partilha', 'Não partilhado em direto.', 'Partilhar uma Cópia…', 'Partilhar em Direto…', 'Para seguir um projeto partilhado em direto, abra a sua ligação.', 'Seguir uma Turma…'],
-      ['Repositório Git', 'O git autentica-se no GitHub com as suas próprias credenciais.', 'GitHub: local/collab1', 'Ramo: main', 'Registar (Commit)…', 'Enviar para o GitHub (Push)', 'Receber do GitHub (Pull)', 'Novo Ramo…', 'Mudar de Ramo…', 'Juntar Ramo…', 'Alterações…', 'Histórico…', 'Verificações do GitHub (Checks)']]);
+      ['Repositório Git', 'O git autentica-se no GitHub com as suas próprias credenciais.', 'GitHub: local/collab1', 'Ramo: main', 'Registar (Commit)…', 'Enviar para o GitHub (Push)', 'Receber do GitHub (Pull)', 'Novo Ramo…', 'Mudar de Ramo…', 'Juntar Ramo…', 'Alterações…', 'Histórico…', 'Entregar como Pull Request…', 'Verificações do GitHub (Checks)']]);
     assert.equal(await page.eval(() => document.querySelector('#left-tabs .tab[data-page=collab] .tab-lbl').textContent), 'Colaboração');
     await tabCommand(page, 'Alterações…');
     await page.waitDialog('Alterações');

@@ -118,7 +118,7 @@ test('the tools: those of the areas, the ones of before the split in their order
   assert.deepEqual(names(COLLAB_TOOLS), ['share_project', 'follow_project']);
   assert.deepEqual(names(RELAY_TOOLS), ['live_relay']);   // (the Cloudflare relay of one's own, #4574)
   assert.deepEqual(names(GIT_TOOLS), ['git']);
-  assert.deepEqual(Object.keys(GIT_TOOLS[0].actions), ['repositories', 'clone', 'init', 'status', 'commit', 'push', 'pull', 'log', 'diff', 'checks', 'branch', 'switch', 'merge']);
+  assert.deepEqual(Object.keys(GIT_TOOLS[0].actions), ['repositories', 'clone', 'init', 'status', 'commit', 'push', 'pull', 'log', 'diff', 'checks', 'pull_request', 'branch', 'switch', 'merge']);
   assert.deepEqual(names(HDL_TOOLS), ['check_syntax', 'simulate']);
   assert.deepEqual(names(VERIFY_TOOLS), ['verify']);
   assert.deepEqual(names(REGRESSION_TOOLS), ['verification_plan', 'regression']);

@@ -43,7 +43,7 @@ export async function commitChecks(client, { owner, repo, ref }) {
 }
 
 // the whole of a commit's runs: none, pending (one not completed) or completed; failed if one failed
-function summary(runs) {
+export function summary(runs) {
   const state = !runs.length ? 'none' : runs.every(r => r.status === 'completed') ? 'completed' : 'pending';
   return { state, conclusion: runs.some(r => FAILED.has(r.conclusion)) ? 'failure' : state === 'completed' ? 'success' : null };
 }
@@ -88,12 +88,17 @@ const STATE = { queued: 'queued', in_progress: 'running', waiting: 'waiting', pe
 
 /** The console's lines of a commit's checks: [{ level ('info' | 'warning' | 'error'), text }]. Read from the workflow
  *  runs (via 'actions', #4237): said first, and a permission refused as a warning. */
-export function checksLines({ commit, state, runs, via = 'checks', unread = [] }) {
+export function checksLines({ commit, state, runs: all, via = 'checks', unread = [], pull = null, warnings = [] }) {
   const short = String(commit).slice(0, 7);
-  const lines = via !== 'actions' ? [] : [
+  // (a job skipped beside its own run: the template's workflow, on a pull request of the repository's own, #9241)
+  const runs = all.filter(r => r.conclusion !== 'skipped' || !all.some(o => o !== r && o.name === r.name && o.conclusion !== 'skipped'));
+  const lines = [
+    ...(pull ? [{ level: 'info', text: `Pull request #${pull.number} to ${pull.base}${pull.url ? `: ${pull.url}` : ''}` }] : []),
+    ...warnings.map(text => ({ level: 'warning', text }))];
+  if (via === 'actions') lines.push(
     { level: 'info', text: 'This token cannot read GitHub\'s Checks (a fine-grained personal access token has no such permission): the workflows\' jobs and the commit\'s statuses instead, without the tests\' verdicts (their annotations).' },
-    ...unread.map(p => ({ level: 'warning', text: `GitHub refused ${p === ACTIONS ? 'the workflow runs' : 'the commit\'s statuses'}: the token needs ${p} on the repository.` }))];
-  if (state === 'none') return [...lines, { level: 'info', text: `No check on GitHub for commit ${short}: the repository has no workflow, or it has not started yet.` }];
+    ...unread.map(p => ({ level: 'warning', text: `GitHub refused ${p === ACTIONS ? 'the workflow runs' : 'the commit\'s statuses'}: the token needs ${p} on the repository.` })));
+  if (state === 'none') return [...lines, { level: 'info', text: `No check on GitHub for commit ${short}: the repository has no workflow, or it has not started yet${pull ? ' (the teacher approves the first run of a new contributor, on GitHub)' : ''}.` }];
   for (const r of runs) {
     if (r.status !== 'completed') { lines.push({ level: 'info', text: `${r.name}: ${STATE[r.status] || r.status} (commit ${short}); Checks again shows its result.` }); continue; }
     const failed = FAILED.has(r.conclusion);

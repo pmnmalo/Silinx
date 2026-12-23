@@ -51,6 +51,7 @@ export function githubClient({ fetch: f = globalThis.fetch, token = () => null, 
   }
   return {
     request,
+    signedIn: () => !!token(),
     repo: (o, r) => `/repos/${seg(o)}/${seg(r)}`,
     pathOf,
   };

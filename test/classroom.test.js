@@ -51,9 +51,11 @@ test('#3193 the template: the starter project, the student\'s copy and the files
 
 test('#3193 #3194 the workflow: silinx grade --visible on each push, its verdicts as annotations, a release checked against its SHA256SUMS, the summary, no secret, read only', () => {
   const y = workflowYaml('counter4.exercise.json');
-  assert.match(y, /^on:\n {2}push:\n {2}workflow_dispatch:\npermissions:\n {2}contents: read\n/m);
+  assert.match(y, /^on:\n {2}push:\n {2}pull_request:\n {2}workflow_dispatch:\npermissions:\n {2}contents: read\n/m);
   assert.match(y, new RegExp(`SILINX_VERSION: ${VERSION.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\n`));
-  assert.ok(y.includes(`uses: ${CHECKOUT}\n        with:\n          persist-credentials: false`));
+  assert.ok(y.includes(`uses: ${CHECKOUT}\n        with:\n          persist-credentials: false\n          ref: \${{ github.event.pull_request.head.sha || github.sha }}\n`));
+  // (#9241: a fork's pull request, its last commit; one of the repository's own branches ran on its push, never twice)
+  assert.ok(y.includes('  grade:\n    # (a pull request from a fork; one of this repository\'s own branches ran on its push)\n    if: github.event_name != \'pull_request\' || github.event.pull_request.head.repo.full_name != github.repository\n'));
   assert.ok(y.includes(`uses: ${SETUP_NODE}`));
   assert.match(y, /curl -fsSL -o "silinx-\$SILINX_VERSION\.zip" "https:\/\/github\.com\/pmnmalo\/Silinx\/releases\/download\/v\$SILINX_VERSION\/silinx-\$SILINX_VERSION\.zip"\n/);
   assert.ok(y.includes('grep " silinx-$SILINX_VERSION.zip$" SHA256SUMS | sha256sum -c -\n'));

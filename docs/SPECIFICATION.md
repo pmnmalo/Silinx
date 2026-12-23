@@ -4606,6 +4606,18 @@ With `language: pt` the MCP's `grade` answers its report, and the
 class's `results`, in Portuguese (#9726): the verdicts' names, the grader's messages, the tests' titles; a compiler's, a simulator's or a program's own
 line stays as printed, and the results, the CSV, the verdicts' codes, the page's console and the Classroom's issue stay in English. The format: [grading.md](user/en/grading.md).
 
+An exercise is handed in by pull request too (#9241), with no GitHub Classroom: the student forks the teacher's repository on
+github.com (Silinx does not fork) and opens the fork. Submit as Pull Request… (the Git menu, the Collaboration tab, the MCP's `git`
+`pull_request`) submits the project's branch to the repository it was forked from, on its default branch; from a repository that
+is no fork, to its own default branch, never from that branch itself. Everything is committed and pushed first, else what is missing is said and nothing is
+made. The dialog asks a title and a message, and says who can read the pull request: anyone when the repository it goes to is
+public, everyone who can read it when it is private. A branch has one pull request open: when it has one, its address is said and
+none is made. With no sign-in, or one GitHub refuses, the console gives GitHub's own page to make it, filled in. Silinx never merges, closes or
+edits a pull request. The MCP server submits only to a repository of `mcp.remotes`. GitHub Checks reads, for a fork, the checks of its open pull request in
+the repository it goes to beside the fork's own; what cannot be read there is a warning. The Classroom template's workflow runs the visible tests
+on a fork's pull request as on a push: on its last commit, read-only and with no secret (`pull_request`, never `pull_request_target`), and not on a
+pull request between the repository's own branches, whose push ran them. The teacher's run over a repository's pull requests is not made yet (#10154).
+
 A teacher's run can compare the submissions with each other (#9244: `silinx grade --similarity`, `silinx classroom grade
 --similarity`, the MCP's `grade` with `similarity`), a hint to look at and never a verdict, and its texts say so. Each design is read as
 fragments without its names, comments, spacing, numbers and order: a code's runs of 12 tokens, a drawing's short walks along its

@@ -19,7 +19,7 @@ let rpc = 0;
 const call = async (name, args) => { const r = (await handle({ jsonrpc: '2.0', id: ++rpc, method: 'tools/call', params: { name, arguments: args } })).result; return { text: r.content[0].text, data: r.structuredContent, isError: r.isError }; };
 const tool = name => TOOLS.find(t => t.name === name);
 const FAMILIES = {
-  git: { repositories: 'git_repositories', clone: 'git_clone', init: 'git_init', status: 'git_status', commit: 'git_commit', push: 'git_push', pull: 'git_pull', log: 'git_log', diff: 'git_diff', checks: 'git_checks', branch: 'git_branch', switch: 'git_switch', merge: 'git_merge' },
+  git: { repositories: 'git_repositories', clone: 'git_clone', init: 'git_init', status: 'git_status', commit: 'git_commit', push: 'git_push', pull: 'git_pull', log: 'git_log', diff: 'git_diff', checks: 'git_checks', pull_request: 'git_pull_request', branch: 'git_branch', switch: 'git_switch', merge: 'git_merge' },
   set_fsm: { outputs: 'set_fsm_outputs', look: 'set_fsm_look', condition: 'set_fsm_condition', encoding: 'set_fsm_encoding', arrange: 'set_fsm_arrange', style: 'set_fsm_style' },
   hls: { simulation: 'c_simulation', cosimulation: 'c_cosimulation', synthesis_report: 'c_synthesis_report', generated: 'c_generated' },
   link: { make: 'project_link', open: 'open_link', list: 'short_links', delete: 'delete_short_link' },

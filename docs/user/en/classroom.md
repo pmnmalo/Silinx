@@ -33,7 +33,8 @@ The folder `counter4-template` then holds:
 - `counter4.exercise.json`, the student's copy of the exercise (`silinx grade --student-copy`);
 - the files its visible tests read, such as `tests/count.vec`;
 - a `README.md` for the students, in English and Portuguese;
-- `.github/workflows/silinx-grade.yml`. On each push, it installs a release of Silinx (the version in
+- `.github/workflows/silinx-grade.yml`. On each push, and on each pull request from a fork
+  ([below](#5-without-github-classroom-by-pull-request)), it installs a release of Silinx (the version in
   `SILINX_VERSION`, the zip checked against the release's `SHA256SUMS`), then runs
   `silinx grade counter4.exercise.json . --visible`. The report goes in the job's summary, each verdict is an annotation of the
   commit's check (`--annotations`), and the job fails while a visible test is not Accepted. The workflow uses no secret and reads the repository only.
@@ -97,3 +98,38 @@ The same run can be a workflow of a private repository of the teacher's, holding
 It is triggered by hand, runs `silinx classroom grade` with a token that may read the organization's repositories (a
 secret of that private repository, as `GH_TOKEN`), and keeps the CSV as an artifact. The token is never given to the
 students' repositories.
+
+## 5. Without GitHub Classroom: by pull request
+
+A small class can do without an organization and an assignment: each student works on a fork of the teacher's repository
+and hands it in as a pull request. For graded work, prefer Classroom's private repositories, because a pull request is not private:
+
+> **Whoever can read the teacher's repository can read every student's pull request**, its code included, from the moment it
+> is made: in a public repository, anyone; in a private one, every student who was given access to it.
+
+What the teacher does:
+
+- Push the template's folder as a repository, as in step 1 (it need not be marked a template). The students need read access only.
+- A private repository can be forked only where its settings allow it (Settings ▸ General ▸ Allow forking), and in an
+  organization, where the organization's settings do too.
+- In a public repository, GitHub runs no workflow on a new contributor's first pull request until the teacher approves it: open the
+  pull request on GitHub and approve its run. In a private one, it runs none on a fork's pull request until the teacher ticks
+  Run workflows from fork pull requests. Both are in Settings ▸ Actions ▸ General.
+- Read the submissions in the repository's Pull requests tab. Do not merge them: the starter project would become a student's.
+- The check is a help to the student, not the grade: its workflow and its visible tests are in the student's copy, where they can
+  be changed. The grade is the teacher's own run, with the hidden tests. `silinx classroom grade` reads an organization's
+  repositories, not yet a repository's pull requests: grade a student's fork by cloning it and running `silinx grade` on it.
+
+What each student does:
+
+1. On github.com, open the teacher's repository and press **Fork**.
+2. In Silinx, open the fork, not the teacher's repository, with **Open from GitHub Repository…**.
+3. Do the exercise, then **Commit…** and **Push to GitHub** (**Commit and Push…** in the browser edition).
+4. **Submit as Pull Request…** (the Collaboration tab, or Git ▸ Submit as Pull Request…): give it a title and, if you want, a
+   message. The dialog says which repository it goes to and who can read it. The console gives the pull request's address.
+5. **GitHub Checks** says the visible tests' verdicts, those of the pull request too.
+
+A later push updates the pull request: there is nothing to submit again, and Submit as Pull Request… only says which one is open.
+Silinx makes the pull request with your sign-in: *Sign in with GitHub…* in the browser edition, `GH_TOKEN` for Silinx on your
+computer. With none, or with a token that may not (a fine-grained token cannot act on a repository of another account), the
+console gives GitHub's own page for it, filled in, and you press Create pull request there.

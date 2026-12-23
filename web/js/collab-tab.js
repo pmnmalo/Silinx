@@ -47,7 +47,7 @@ const command = (it, ic) => (it.disabled
   ? entry(ic, h('a', { class: 'disabled', 'aria-disabled': 'true' }, it.label))
   : entry(ic, h('a', { onclick: () => Promise.resolve(it.action()).finally(renderCollabPage) }, it.label)));
 const ICON = { 'Commit…': 'save', 'Commit and Push…': 'save', 'Push to GitHub': 'up', 'Pull from GitHub': 'refresh', 'Changes…': 'report', 'History…': 'summary',
-  'GitHub Checks': 'run', 'New Branch…': 'add', 'Switch Branch…': 'open', 'Merge Branch…': 'procGroup', 'Store Project in a GitHub Repository…': 'project', 'Sign in with GitHub…': 'project', 'Sign out of GitHub': 'project' };
+  'Submit as Pull Request…': 'share', 'GitHub Checks': 'run', 'New Branch…': 'add', 'Switch Branch…': 'open', 'Merge Branch…': 'procGroup', 'Store Project in a GitHub Repository…': 'project', 'Sign in with GitHub…': 'project', 'Sign out of GitHub': 'project' };
 const cmd = it => command(it, ICON[it.label] || 'file');
 // Changes… with how many there are (#4581), as the window lists them
 function changesCmd(it) {
@@ -106,7 +106,7 @@ function repositoryBox(items, init, open) {
     g.behind ? hint(`${g.behind} commit(s) to pull`) : null,
     // (a pull's or a merge's conflicts left unresolved: said here, as the Design pane's C marks, #4581)
     conflicts ? h('div', { class: 'entry hint collab-conflicts' }, `${conflicts} file(s) in conflict`) : null,
-    ...items.filter(it => /^(Commit|Push|Pull|Changes|History|New Branch|Switch Branch|Merge Branch|GitHub Checks)/.test(it.label)).map(it => (it.label === 'Changes…' ? changesCmd(it) : cmd(it))),
+    ...items.filter(it => /^(Commit|Push|Pull|Changes|History|New Branch|Switch Branch|Merge Branch|Submit as Pull Request|GitHub Checks)/.test(it.label)).map(it => (it.label === 'Changes…' ? changesCmd(it) : cmd(it))),
     kept ? h('div', { class: 'entry collab-checks', 'data-state': state }, h('span', {}, CHECKS[state]), h('span', { 'data-no-i18n': '' }, `(${shortCommit(kept.commit)})`)) : null,
     g.remote ? null : cmd(init));
 }

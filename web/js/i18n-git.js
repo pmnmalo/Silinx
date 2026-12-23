@@ -17,6 +17,12 @@ export const GIT_PT = {
   'The Git commands are enabled once it is read: Silinx tries again by itself.': 'Os comandos do Git ficam ativos assim que for lido: o Silinx volta a tentar sozinho.',   // (#9863)
   'Committed': 'Registado', 'History…': 'Histórico…', 'History': 'Histórico', 'No commit yet.': 'Ainda sem commits.',
   'GitHub Checks': 'Verificações do GitHub (Checks)',   // (#3194)
+  // (#9241: web/js/git-pull-request.js)
+  'Submit as Pull Request…': 'Entregar como Pull Request…', 'Submit as Pull Request': 'Entregar como Pull Request', 'Submit': 'Entregar',
+  'From:': 'De:', 'To:': 'Para:', 'Title:': 'Título:', 'Message (optional):': 'Mensagem (opcional):',
+  'Say in a few words what you hand in.': 'Diga em poucas palavras o que entrega.',
+  'Everyone who can read the repository it goes to can read the pull request: the other students too, where they have access.': 'Quem pode ler o repositório de destino pode ler o pull request: os outros alunos também, se tiverem acesso.',
+  'The repository it goes to is public: anyone can read the pull request, the other students too.': 'O repositório de destino é público: qualquer pessoa pode ler o pull request, os outros alunos também.',
   // the browser edition (#3196: GitHub's API, its own sign-in)
   'Commit and Push…': 'Registar e Enviar (Commit e Push)…', 'Commit and Push': 'Registar e Enviar (Commit e Push)',
   'Sign in with GitHub…': 'Iniciar sessão no GitHub…', 'Sign in with GitHub': 'Iniciar sessão no GitHub', 'Sign out of GitHub': 'Terminar sessão no GitHub',

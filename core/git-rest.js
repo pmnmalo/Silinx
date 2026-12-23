@@ -29,7 +29,6 @@ import { resolveConflict, pullConflictHint } from './git-resolve.js';
 import { resolveText } from './text-merge.js';
 import { mergeConflicts, pullRenames } from './git-rest-merge.js';
 
-import { commitChecks } from './github-checks.js';
 import { notText } from './git-messages.js';
 import { restBranches } from './git-rest-branch.js';
 import { restBetween, treeReader } from './git-rest-compare.js';
@@ -339,7 +338,7 @@ export function restGit({ client, projects, meta }) {
   async function checks(name) {
     const m = await need(name);
     if (!m.commit) throw new GitError('nothing pushed to GitHub yet: the project has no commit there', 'Commit and Push first: GitHub then runs the repository\'s workflows on the commit.', 409);
-    return { project: name, remote: `${m.owner}/${m.repo}`, ...await commitChecks(client, { owner: m.owner, repo: m.repo, ref: m.commit }) };
+    return { project: name, remote: `${m.owner}/${m.repo}`, ...await (await import('./github-pulls.js')).pullChecks(client, { owner: m.owner, repo: m.repo, branch: m.branch, ref: m.commit }) };
   }
 
   /** The project's repository on GitHub, 'owner/repo', or null: not in one (#3995: where a short link is made). */

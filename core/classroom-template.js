@@ -47,7 +47,8 @@ ${kept.map(k => `            ~/.silinx/${k}`).join('\n')}
 `;
 }
 
-/** The template's workflow: on each push (and by hand), a release of Silinx installed (its zip checked against the
+/** The template's workflow: on each push, each pull request from a fork (#9241: its last commit, a read-only token and no
+ *  secret, never pull_request_target) and by hand, a release of Silinx installed (its zip checked against the
  *  release's SHA256SUMS) and the exercise's visible tests run on the repository; the report in the job's summary, each
  *  verdict an annotation of the job's check run (core/grade-annotations.js: Silinx's Git ▸ GitHub Checks reads them); the
  *  job fails when a visible test is not Accepted. No secret, no write permission. `ex`: the exercise, for what a
@@ -55,17 +56,20 @@ ${kept.map(k => `            ~/.silinx/${k}`).join('\n')}
 export function workflowYaml(exerciseFile, { version = VERSION, ex = null } = {}) {
   if (!/^[A-Za-z0-9._-]+\.exercise\.json$/.test(exerciseFile)) throw new Error(`the exercise's file: a name of letters, digits, . _ - (${exerciseFile})`);
   if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error(`a release of Silinx: a version x.y.z (${version})`);
-  return `# Silinx: the exercise's visible tests on each push (#3193). The verdicts are in the job's summary; the hidden tests
+  return `# Silinx: the exercise's visible tests on each push and each pull request from a fork (#3193, #9241). The verdicts are in the job's summary; the hidden tests
 # are the teacher's, run at the deadline. Made by \`silinx classroom template\`: SILINX_VERSION is the release of Silinx
 # that grades.
 name: Silinx grade
 on:
   push:
+  pull_request:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   grade:
+    # (a pull request from a fork; one of this repository's own branches ran on its push)
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -74,6 +78,7 @@ jobs:
       - uses: ${CHECKOUT}
         with:
           persist-credentials: false
+          ref: \${{ github.event.pull_request.head.sha || github.sha }}
       - uses: ${SETUP_NODE}
         with:
           node-version: 24
