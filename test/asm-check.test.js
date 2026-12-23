@@ -52,7 +52,7 @@ test('every example\'s assembly program checked clean (no error, no warning), as
   for (const f of PIC24_PROGRAMS) assert.deepEqual(checkAsm(fs.readFileSync(path.join(fixtures, f), 'utf8'), `pic/${f}`, 'pic24'), [], f);
 });
 
-test('an AVR\'s errors and warning: by line, the statement\'s column, Compile Firmware\'s messages; CRLF; an empty file', () => {
+test('an AVR\'s errors and warning: by line, the statement\'s column, Compile Firmware\'s messages; CRLF; an empty file', async () => {
   const src = '.include "m328Pdef.inc"\r\nreset:\r\n  ldi r16, 0x20\r\n  rjmp nowhere\r\n    ldi r33, 1\r\n  .db 1, 2, 3\r\n';
   const d = checkAsm(src, 'uno/blink.asm', 'avr');
   assert.deepEqual(d, [
@@ -61,7 +61,7 @@ test('an AVR\'s errors and warning: by line, the statement\'s column, Compile Fi
     { file: 'uno/blink.asm', line: 6, col: 3, message: '.db with an odd number of bytes (3): a 0 byte is added to fill its last word', severity: 'warning' },
   ]);
   // (Compile Firmware's lines: the same messages)
-  const built = assembleNode({ id: 'uno', board: 'arduino-uno' }, { main: 'uno/blink.asm', hex: 'uno/blink.hex' }, src).lines;
+  const built = (await assembleNode({ id: 'uno', board: 'arduino-uno' }, { main: 'uno/blink.asm', hex: 'uno/blink.hex' }, src)).lines;
   assert.deepEqual(built.filter((l) => /^(ERROR|WARNING)/.test(l)), d.map((x) => `${x.severity === 'error' ? 'ERROR' : 'WARNING'}: ${avrMessage(x)}`));
   assert.deepEqual(checkAsm('', 'uno/e.asm', 'avr'), []);
   assert.deepEqual(checkAsm(undefined, 'uno/e.asm', 'avr'), []);

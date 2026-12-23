@@ -5,7 +5,7 @@ import { icons, icon } from './icons.js';
 import { h, dialog, confirmDlg, popupMenu, splitter, setMessageSink, LEFT_SPLIT } from './ui.js';
 import { instTemplate, snippetsFor } from './editor-templates.js';
 import { typeText } from '/core/type-text.js';
-import { cRunButtons, cpuDiagnostics, cpuOf, cpuOfFile, debuggable, functionMoves, hlsClock, hlsFamily, hlsLuts, hlsMults, isC, noteFailedC } from './c-source.js';
+import { cRunButtons, cpuDiagnostics, cpuOf, cpuOfFile, debuggable, functionMoves, hlsClock, hlsFamily, hlsLuts, hlsMults, isC, mcuOfFile, noteFailedC } from './c-source.js';
 import { compile, implRoots, topCandidates } from '/core/compile.js';
 import { compileForList } from '/core/uvm-outline.js';
 import { addToProject as addEntry, declares, drawnHdlOf, missingTops } from '/core/project-entries.js';
@@ -632,7 +632,7 @@ export async function openFile(path, line, col) {
     // (its Language Templates: an HDL's and Silinx HLS's, else its own: a processor's C and assembly, Python, constraints…,
     // core/source-templates.js, #6532)
     const cpuNow = cpuOf(path), hdlTemplates = !/\.ucf$/i.test(path) && !cpuNow ? snippetsFor(/\.(vhd|vhdl)$/i.test(path) ? 'vhdl' : /\.(v|vh|sv)$/i.test(path) ? 'verilog' : isC(path) ? 'c' : '', path) : null;
-    const templates = hdlTemplates ?? (await import('/core/source-templates.js')).templatesOf(path, cpuOfFile(path));
+    const templates = hdlTemplates ?? (await import('/core/source-templates.js')).templatesOf(path, cpuOfFile(path), mcuOfFile(path));
     const cpu = cpuOf(path), lang = /\.(vhd|vhdl)$/i.test(path) ? 'vhdl' : /\.(v|vh|sv)$/i.test(path) ? 'verilog' : isConstraintsFile(path) ? 'ucf' : isC(path) || cpu ? 'c' : 'text';   // (ucf: every family's constraints file, its check, #6475; c: Silinx HLS, #1524; C++ too, #1590; a processor's C, its own checks, #6127)
     doc = openDoc({
       id, path, title: path.split('/').pop(), tooltip: path, icon: /\.ucf$/i.test(path) ? 'ucf' : (await import('./file-kind-icons.js')).fileKind(path).icon,   // (its kind's, #6126)
@@ -666,7 +666,7 @@ export async function openFile(path, line, col) {
         const host = h('div', { class: 'editor-host' });
         el.append(bar, host);
         d.editor = createEditor(host, {
-          text, lang, path, cpu: cpuOfFile(path), readOnly: generated(), breakpoints: debuggable(path), check: cpu ? (t) => cpuDiagnostics(path, t, cpu) : own && !own.async ? (t) => own.check(t) : null,   // (cpu: its processor's, its assembly's language, #6407)
+          text, lang, path, cpu: cpuOfFile(path), mcu: mcuOfFile(path), readOnly: generated(), breakpoints: debuggable(path), check: cpu ? (t) => cpuDiagnostics(path, t, cpu) : own && !own.async ? (t) => own.check(t) : null,   // (cpu: its processor's, its assembly's language, #6407)
           project: () => ({ modules: designState.modules, constraints: lang === 'ucf' ? constraintsData(consTarget) : null, files: filesState.fileTree || [], read: (f) => api.readFile(S.project.name, f) }),   // (a constraints file's words, #6512; files, read: Go to Definition's, #6518)
           onChange: (info) => { setDirty(d, !d.editor.isClean(), info); if (lang === 'ucf') liveUcf(); else if (lang === 'vhdl' || lang === 'verilog') liveHdl(); else if (own?.async) liveOwn(); },
           onSave: () => flushDoc(d),

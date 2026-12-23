@@ -21,6 +21,7 @@ import { debugElfPath, elfText } from '../core/c-debug.js';
 import { AVR_GCC_NAME } from '../core/avr-gcc-pin.js';
 import { AVR_CORE, AVR_FQBN, assembleNode, compilerMessages, firmwareRefusal, nodeAssembly, nodeSketch, sketchFileOf } from '../core/avr-compile.js';
 import { readFirmware } from '../core/avr-firmware.js';
+import { avrFlash } from '../core/avr-chips.js';
 import { arduinoRam, firmwareMemory, memoryLines, withMemory } from '../core/mcu-memory.js';
 import { writeMemoryReport } from './mcu-memory.js';
 import { buildPythonNode, isPythonNode } from '../core/python-build.js';
@@ -182,7 +183,7 @@ export async function compileOne(job, name, sys, node, bin) {
   }
   const hex = await fs.readFile(path.join(out, `${sketch.name}.ino.hex`), 'utf8').catch(() => null);
   if (hex == null) throw new Error(`${node.id}: arduino-cli made no ${sketch.name}.ino.hex`);
-  const fw = readFirmware(sketch.hex, hex);
+  const fw = readFirmware(sketch.hex, hex, avrFlash(node.board));
   if (fw.error) throw new Error(fw.error);
   await P.writeFile(name, sketch.hex, hex);
   // (its ELF, arduino-cli's with -g: its debugger's, #6618)
@@ -200,7 +201,7 @@ export async function compileOne(job, name, sys, node, bin) {
 // the node's .asm assembled (core/avr-compile.js assembleNode, as the browser edition does): its lines logged, its .hex written
 async function assembleOne(job, name, node, asm, files) {
   const record = await takeBuildRecord(name, { ...node, firmware: node.firmware || asm.hex }, asmSources(files, node.id));
-  const a = assembleNode(node, asm, await P.readFile(name, asm.main));
+  const a = await assembleNode(node, asm, await P.readFile(name, asm.main));
   // (its memory report, #6542)
   const r = a.ok ? withMemory(a, firmwareMemory(node, { flash: a.size, assembly: true })) : a;
   for (const l of r.lines) job.log(l);

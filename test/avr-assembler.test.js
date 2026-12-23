@@ -144,15 +144,15 @@ test('#5933 the manual\'s undefined combinations are warnings: a pointer\'s own 
   ]);
 });
 
-test('#5933 the ATmega328P\'s names are scripts/avr-symbols.mjs\'s output of avr-libc\'s iom328p.h (skipped where no avr-libc is installed)', async (t) => {
+for (const [chip, of, also] of [['ATmega328P', 'm328p', []], ['ATmega2560', 'm2560', ['iomxx0_1.h']]]) test(`#5933 #10121 the ${chip}'s names are scripts/avr-symbols.mjs\'s output of avr-libc's header (skipped where no avr-libc is installed)`, async (t) => {
   const os = await import('node:os');
   const { execFileSync } = await import('node:child_process');
-  const header = [path.join(os.homedir(), 'Library/Arduino15/packages/arduino/tools/avr-gcc/7.3.0-atmel3.6.1-arduino7/avr/include/avr/iom328p.h'),
-    path.join(os.homedir(), '.arduino15/packages/arduino/tools/avr-gcc/7.3.0-atmel3.6.1-arduino7/avr/include/avr/iom328p.h'),
-    '/usr/lib/avr/include/avr/iom328p.h'].find((f) => fs.existsSync(f));
+  const header = [path.join(os.homedir(), 'Library/Arduino15/packages/arduino/tools/avr-gcc/7.3.0-atmel3.6.1-arduino7/avr/include/avr'),
+    path.join(os.homedir(), '.arduino15/packages/arduino/tools/avr-gcc/7.3.0-atmel3.6.1-arduino7/avr/include/avr'),
+    '/usr/lib/avr/include/avr'].map((d) => path.join(d, `io${of}.h`)).find((f) => fs.existsSync(f));
   if (!header) { t.skip('no avr-libc header here (Arduino\'s avr-gcc 7.3.0 or Debian\'s avr-libc)'); return; }
-  const out = execFileSync(process.execPath, [path.join(ROOT, 'scripts/avr-symbols.mjs'), header], { encoding: 'utf8' });
+  const out = execFileSync(process.execPath, [path.join(ROOT, 'scripts/avr-symbols.mjs'), chip, header, ...also.map((f) => path.join(path.dirname(header), f))], { encoding: 'utf8' });
   // (another avr-libc's header: the same names and addresses, its notice's text maybe not)
   const table = (s) => s.slice(s.indexOf('/** The registers'));
-  assert.equal(table(out), table(fs.readFileSync(path.join(ROOT, 'core/avr-m328p.js'), 'utf8')));
+  assert.equal(table(out), table(fs.readFileSync(path.join(ROOT, `core/avr-${of}.js`), 'utf8')));
 });

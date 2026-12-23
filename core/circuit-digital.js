@@ -7,7 +7,7 @@
 // three-state output's level while it is enabled. No 'Z', no 'X', no delays,
 // no power: a circuit with errors (a short, an unpowered IC) has no HDL. A lamp's port is its anode and not its cathode.
 // Isomorphic module.
-import { partDef, supplyPins, partDefOf } from './circuit-parts.js';
+import { partDef, supplyPins, partDefOf, pullAt } from './circuit-parts.js';
 import { circuitNets, netSupply } from './circuit-net.js';
 import { resistiveLinks } from './circuit-analog-parts.js';
 import { supplyPinsOf } from './circuit-supply.js';
@@ -65,7 +65,7 @@ export function digitalTop(m, V, entityOf) {
     else if (a == null) railPull.set(l.a, railPull.get(l.a) ?? b);
     else if (b == null) railPull.set(l.b, railPull.get(l.b) ?? a);
   }
-  const driven = strong.map((s, i) => s || railPull.has(i) || nets.nets[i].pins.some((q) => q.dir === 'weak'));
+  const driven = strong.map((s, i) => s || railPull.has(i) || nets.nets[i].pins.some((q) => pullAt(typeOf.get(q.part), q)));
   for (let grew = true; grew;) {
     grew = false;
     for (const [a, b] of sw?.pairs ?? []) if (driven[a] !== driven[b]) { driven[a] = driven[b] = grew = true; }
@@ -74,8 +74,8 @@ export function digitalTop(m, V, entityOf) {
   // a net no one drives: its pull's level; else high where an IC's input reads it (a 74LS input, open: 1), low where only an
   // LED or a probe does (an LED on an open line: dark, as the engine shows it)
   const pullOf = (i) => {
-    const w = nets.nets[i].pins.find((q) => q.dir === 'weak');
-    if (w) return partDef(typeOf.get(w.part)).pulls[0].value;
+    const w = nets.nets[i].pins.find((q) => pullAt(typeOf.get(q.part), q));
+    if (w) return pullAt(typeOf.get(w.part), w);
     if (railPull.has(i)) return railPull.get(i);
     return nets.nets[i].pins.some((q) => q.dir === 'in' && partDef(typeOf.get(q.part))?.kind === 'ic') ? '1' : '0';
   };

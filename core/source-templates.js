@@ -50,9 +50,14 @@ const CONSTRAINTS = {
 };
 const SETTINGS = [{ name: 'Wi-Fi (CIRCUITPY_WIFI_SSID)', text: 'CIRCUITPY_WIFI_SSID = "$0"\nCIRCUITPY_WIFI_PASSWORD = ""\n' }];
 
-/** The Language Templates of the file `path` (its processor `cpu`: core/cpu-c.js cpuOfSources's): [{ name, text }], or
+/** The Language Templates of the file `path` (its processor `cpu`: core/cpu-c.js cpuOfSources's, and its `mcu`, mcuOfSources's): [{ name, text }], or
  *  null (none here: an HDL's, Silinx HLS's C, a plain text). */
-export function templatesOf(path, cpu = null) {
+export function templatesOf(path, cpu = null, mcu = null) {
+  const l = templates(path, cpu);
+  // (an ATmega2560's LED, D13, is PB7 and its include its own, #10121)
+  return mcu === 'ATmega2560' && cpu === 'avr' ? l?.map((x) => ({ ...x, text: x.text.replace('m328Pdef.inc', 'm2560def.inc').replace(/PB5|DDB5|PORTB5/g, (s) => s.replace('5', '7')) })) : l;
+}
+function templates(path, cpu) {
   const lang = editorLangOf(path, { cpu });
   if (lang === 'arduino' || (lang === 'cpp' && cpu === 'avr')) return SKETCH;
   if (lang === 'c' && cpu === 'avr') return AVR_C;

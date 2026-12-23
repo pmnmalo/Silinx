@@ -11,6 +11,7 @@ import { PIM_PINS } from '../packages/silinx-pic24/src/explorer1632-pins.js';
 import { partDef } from './circuit-parts.js';
 import { boardNodeId } from './bench-circuit.js';
 import { mcuChipPart } from './mcu-chips.js';
+import { AVR_BOARDS } from './avr-chips.js';
 
 // (a DIP's pins over the rectangle r: 1…n/2 along its bottom edge left to right, then back along its top edge; a QFP's from
 // its left side's top, counter-clockwise: its left side down, its bottom, its right side up, its top; a module's along the
@@ -32,6 +33,27 @@ const ATMEGA328P_TQFP32 = ['PD3', 'PD4', 'GND', 'VCC', 'GND', 'VCC', 'PB6', 'PB7
   'PB3', 'PB4', 'PB5', 'AVCC', 'ADC6', 'AREF', 'GND', 'ADC7', 'PC0', 'PC1', 'PC2', 'PC3', 'PC4', 'PC5', 'PC6', 'PD0', 'PD1', 'PD2'];
 // (an ATmega328P's pin's Arduino pin: PD0 D0, PB0 D8, PC0 A0, ADC6 A6)
 const arduinoPin = (s) => (/^PD[0-7]$/.test(s) ? `D${s[2]}` : /^PB[0-5]$/.test(s) ? `D${8 + +s[2]}` : /^PC[0-5]$/.test(s) ? `A${s[2]}` : /^ADC[67]$/.test(s) ? `A${s[3]}` : null);
+
+// the ATmega2560's TQFP-100 (the Mega 2560's), its datasheet's pins (DS40002211A, figure 1-1), and each one's Arduino pin, the
+// board's schematic's (A000067, sheet 1)
+const ATMEGA2560_TQFP100 = ['PG5', 'PE0', 'PE1', 'PE2', 'PE3', 'PE4', 'PE5', 'PE6', 'PE7', 'VCC', 'GND', 'PH0', 'PH1', 'PH2', 'PH3', 'PH4', 'PH5', 'PH6', 'PB0', 'PB1', 'PB2', 'PB3', 'PB4', 'PB5', 'PB6',
+  'PB7', 'PH7', 'PG3', 'PG4', 'RESET', 'VCC', 'GND', 'XTAL2', 'XTAL1', 'PL0', 'PL1', 'PL2', 'PL3', 'PL4', 'PL5', 'PL6', 'PL7', 'PD0', 'PD1', 'PD2', 'PD3', 'PD4', 'PD5', 'PD6', 'PD7',
+  'PG0', 'PG1', 'PC0', 'PC1', 'PC2', 'PC3', 'PC4', 'PC5', 'PC6', 'PC7', 'VCC', 'GND', 'PJ0', 'PJ1', 'PJ2', 'PJ3', 'PJ4', 'PJ5', 'PJ6', 'PG2', 'PA7', 'PA6', 'PA5', 'PA4', 'PA3',
+  'PA2', 'PA1', 'PA0', 'PJ7', 'VCC', 'GND', 'PK7', 'PK6', 'PK5', 'PK4', 'PK3', 'PK2', 'PK1', 'PK0', 'PF7', 'PF6', 'PF5', 'PF4', 'PF3', 'PF2', 'PF1', 'PF0', 'AREF', 'GND', 'AVCC'];
+// (the Mega's double header, D22…D53, on the board's right end: a wire reaches an even pin along its own row, an odd one, in
+// the outer column, along the gap under its row, so none runs over another's pad; D22…D24 out of the chip's top, D42…D49
+// and D38 out of its bottom, D50…D53 out of its left side and under it; AVCC reaches its 5V, over D22, from the left)
+function megaRoutes() {
+  const out = { 'AVCC 5V': { exit: 'top', via: [{ v: 650 }, { v: 18 }] } };
+  for (let n = 22; n <= 53; n++) {
+    const y = 18 + 18 * ((n - (n % 2)) / 2 - 10), odd = n % 2 ? [{ v: y + 9 }] : [];
+    out[`D${n}`] = n <= 24 ? { exit: 'top', via: [{ v: 600 + 2 * (n - 22) }, ...odd] }
+      : n >= 50 ? { exit: 'left', via: [{ v: 268 + 2 * (n - 50) }, { v: 480 + 2 * (53 - n) }, ...odd] }
+        : n >= 42 || n === 38 ? { exit: 'bottom', via: [{ v: 500 + 2 * (n === 38 ? 8 : 49 - n) }, ...odd] } : { exit: 'right', via: odd };
+  }
+  return out;
+}
+const MEGA_PINS = new Map(Object.entries(AVR_BOARDS['arduino-mega'].pins).map(([name, port]) => [port, name]));
 
 /** Each microcontroller board drawn with its chip: { device, package, form ('dip' | 'qfp' | 'module': its pads along
  *  `sides`), names (its pins in their
@@ -168,6 +190,19 @@ export const MCU_CHIP = {
       XTAL1: { x: 160, y: 108, dir: 'in' }, XTAL2: { x: 160, y: 114, dir: 'in' },
     },
     route: {},
+  },
+  // (its chip as Arduino's picture has it, its pin 1 at the top left)
+  'arduino-mega': {
+    device: 'ATMEGA2560', package: 'TQFP100', form: 'qfp', names: () => ATMEGA2560_TQFP100,
+    chip: { x: 309, y: 127, w: 101, h: 100 }, as: (s) => MEGA_PINS.get(s) ?? null,
+    to: { PB7: ['L'], PE0: ['16U2 TX'], PE1: ['16U2 RX'], XTAL1: ['XTAL1'], XTAL2: ['XTAL2'], RESET: ['RESET', 'RESET button'],
+      PD0: ['SCL'], PD1: ['SDA'], VCC: ['5V'], AVCC: ['5V'], AREF: ['AREF'], GND: ['GND'] },
+    points: {
+      // (its LED L, its USB serial chip's pins on its right edge, its reset button, its 16 MHz resonator by the chip)
+      L: { x: 207, y: 79, dir: 'out' }, '16U2 TX': { x: 156, y: 122, dir: 'io' }, '16U2 RX': { x: 156, y: 130, dir: 'io' },
+      'RESET button': { x: 58, y: 40, dir: 'in' }, XTAL1: { x: 344, y: 246, dir: 'in' }, XTAL2: { x: 340, y: 246, dir: 'in' },
+    },
+    route: megaRoutes(),
   },
   pico: pico(false),
   'pico-w': pico(true),

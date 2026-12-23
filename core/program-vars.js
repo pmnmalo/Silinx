@@ -13,6 +13,7 @@ import { nodeAssembly, nodeSketch } from './avr-compile.js';
 import { sketchDebug, debugElfPath, elfFromText } from './c-debug.js';
 import { relInNode } from './bench-layout.js';
 import { readFirmware } from './avr-firmware.js';
+import { avrFlash } from './avr-chips.js';
 import { nodePic24Assembly } from './pic24-asm-program.js';
 import { isPic24, nodeProgram } from './xc16-compile.js';
 import { pic24CDebug } from './pic24-c-debug.js';
@@ -76,10 +77,10 @@ export async function programDebug(node, files, read, hex) {
       if (!asm) return sketchDebugOf(node, files, read, hex);
       if (asm.hex !== node.firmware) return null;
       file = asm.main;
-      const { avrAssemble } = await import('./avr-asm.js');
-      r = avrAssemble(await read(asm.main), { file: asm.main });
+      const { avrAssemble, avrNames } = await import('./avr-asm.js');
+      r = avrAssemble(await read(asm.main), { file: asm.main, names: await avrNames(mcuBoard(node.board)?.mcu) });
       if (r.errors.length || !r.hex) return null;
-      const [a, b] = [readFirmware('a.hex', r.hex), readFirmware('b.hex', hex)];
+      const [a, b] = [readFirmware('a.hex', r.hex, avrFlash(node.board)), readFirmware('b.hex', hex, avrFlash(node.board))];
       if (a.error || b.error || !sameWords([...a.program], [...b.program])) return null;
     }
   } catch { return null; }
@@ -113,7 +114,7 @@ async function sketchDebugOf(node, files, read, hex) {
   if (sketch.error || sketch.hex !== node.firmware) return null;
   let elf;
   try { elf = elfFromText(await read(debugElfPath(node.id))); } catch { return null; }
-  const fw = elf && readFirmware('b.hex', hex);
+  const fw = elf && readFirmware('b.hex', hex, avrFlash(node.board));
   if (!fw || fw.error) return null;
   const names = Object.fromEntries(sketch.sources.map(f => [relInNode(f, node.id), f]));
   const d = sketchDebug(elf, fw.program, names);

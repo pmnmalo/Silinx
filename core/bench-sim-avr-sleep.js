@@ -8,7 +8,7 @@
 // waited for here too. Isomorphic module, no DOM.
 
 const SLEEP = 0x9588, SEI = 0x9478;
-const SMCR = 0x53, EICRA = 0x69, ASSR = 0xb6, SREG = 0x5f, ADCSRA = 0x7a, EECR = 0x3f;
+const SMCR = 0x53, ASSR = 0xb6, SREG = 0x5f, ADCSRA = 0x7a, EECR = 0x3f;
 const HALT = 4;              // (the cycles the CPU is halted at a wake-up, besides the start-up time)
 const CRYSTAL = 16384;       // (the Uno's and the Nano's crystal's start-up: CKSEL0 = 1, SUT = 11, 16K cycles)
 // SMCR's SM2..0: deep: the I/O clock stopped; start: its start-up time; t2, adc, eeprom: running, so waking it
@@ -109,16 +109,16 @@ export class AvrSleep {
     cpu.data[SREG] = sreg;
   }
 
-  // an edge on INT0 or INT1 with the I/O clock stopped: not seen (only their low level is), said once
+  // an edge on one of the chip's `extInts` with the I/O clock stopped: not seen (only their low level is), said once
   edges() {
     const { cpu, node } = this;
-    for (const [n, { vector, isc, pin }] of node.chip.extInts.entries()) {
+    for (const { name, vector, eicr, isc, pin } of node.chip.extInts) {
       const i = cpu.pendingInterrupts[vector];
-      if (!i || !((cpu.data[EICRA] >> isc) & 3)) continue;
+      if (!i || !((cpu.data[eicr] >> isc) & 3)) continue;
       cpu.clearInterrupt(i);
       if (this.edgeSaid) continue;
       this.edgeSaid = true;
-      node.log.push({ kind: 'warning', time: node.time, text: `${node.avr.nameOf(pin)} (INT${n}): an edge does not wake the ${node.chip.name} from ${this.mode.name} (its datasheet: only a low level, or a pin change interrupt)` });
+      node.log.push({ kind: 'warning', time: node.time, text: `${node.avr.nameOf(pin)} (${name}): an edge does not wake the ${node.chip.name} from ${this.mode.name} (its datasheet: ${node.chip.wakes})` });
     }
   }
 

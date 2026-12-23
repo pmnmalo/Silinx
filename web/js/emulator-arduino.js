@@ -1,9 +1,10 @@
-// Silinx - the Arduino Uno and Nano (#5212): Silinx's own drawing, as the FPGA boards' (web/js/emulator-pcb.js): the
+// Silinx - the Arduino Uno and Nano (#5212; the Mega 2560's: emulator-arduino-mega.js): Silinx's own drawing, as the FPGA boards' (web/js/emulator-pcb.js): the
 // board, its microcontroller, its USB connector, its headers, its LED L (D13) and its power LED. The pins'
 // names are data (the board's, core/bench-doc.js MCU_BOARDS). Its headers are where the circuit's part has its pins
 // (core/circuit-boards.js: BOARD_ART, the part's pins), and its drawing (arduinoArt) is the circuit editor's too (#5366).
 import { svgText, ic, mountingHoles } from './emulator-pcb.js';
 import { BOARD_ART, BOARD_PARTS } from '/core/circuit-boards.js';
+import { megaArt } from './emulator-arduino-mega.js';
 
 const C = { pcb: '#00748a', edge: '#004f5e', metal: '#b9bec2', metalEdge: '#7d8286', black: '#151515', dark: '#202020', silk: '#eaf6f8' };
 // an Uno's headers, [first, last, row] on the grid (its power header's first pin not connected)
@@ -18,6 +19,7 @@ const UNO_HOLES = [[99, 360], [108, 18], [468, 324], [468, 126]];
 
 /** The board's drawing: { art (an SVG's body), W, H, at(pin) its place, l and on its LEDs' places }. */
 export function arduinoArt(board) {
+  if (board.id === 'arduino-mega') return megaArt(board, C);
   const nano = board.id === 'arduino-nano';
   const a = BOARD_ART[board.id], part = BOARD_PARTS.find(p => p.type === board.id);
   const W = a.w, H = a.h, xy = (dx, dy) => ({ x: a.pin1[0] + dx * a.pitch, y: a.pin1[1] + dy * a.pitch });

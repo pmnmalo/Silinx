@@ -1,12 +1,13 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // The text editor's vocabulary (#6488): the words a language and its device know, for the editor's completion and its
-// hover: an AVR's assembly (its instructions, directives, registers r0..r31, the ATmega328P's I/O registers, bits and
-// vectors), a PIC24's (its instructions, directives, W0..W15, the PIC24FJ1024GB610's SFRs, bits and vectors), C and C++
+// hover: an AVR's assembly (its instructions, directives, registers r0..r31, its chip's I/O registers, bits and
+// vectors, the ATmega328P's or the ATmega2560's), a PIC24's (its instructions, directives, W0..W15, the PIC24FJ1024GB610's SFRs, bits and vectors), C and C++
 // (C's keywords and types, the node's processor's registers and bits: avr-libc's names, XC16's). Each word { label, type
 // (instruction, directive, register, bit, vector, keyword, type), detail (its address, its number) }. Loaded with the
 // editor (web/js/editor-words.js), not at the page's start. Isomorphic module.
-import { MNEMONICS as AVR_MNEMONICS } from './avr-asm.js';
-import { REGISTERS as AVR_REGISTERS, BITS as AVR_BITS, VECTORS as AVR_VECTORS } from './avr-m328p.js';
+import { mnemonicsOf } from './avr-asm.js';
+import * as M328P from './avr-m328p.js';
+import * as M2560 from './avr-m2560.js';
 import { MNEMONICS as PIC_MNEMONICS } from '../packages/silinx-pic24/src/asm.js';
 import { REGISTERS as PIC_REGISTERS, BITS as PIC_BITS, VECTORS as PIC_VECTORS } from '../packages/silinx-pic24/src/gb610-names.js';
 import { MNEMONICS as MSP430_MNEMONICS } from '../packages/silinx-msp430/src/asm.js';
@@ -16,6 +17,8 @@ const words = (s) => s.trim().split(/\s+/);
 const of = (list, type, detail = () => '') => list.map((label) => ({ label, type, detail: detail(label) }));
 const entries = (obj, type, detail) => Object.entries(obj).map(([label, v]) => ({ label, type, detail: detail(v) }));
 
+// an AVR's names, its chip's by a board's `mcu` (#10121)
+const avrOf = (mcu) => (mcu === 'ATmega2560' ? M2560 : M328P);
 // an AVR's I/O register: its I/O address (in, out, sbi…) and its data address (lds, sts, C's), or its data address only
 const avrRegister = (a) => (a < 0x40 ? `I/O ${hex(a)} · data ${hex(a + 0x20)}` : `data ${hex(a)}`);
 const C_KEYWORDS = words(`auto break case char const continue default do double else enum extern float for goto if inline int long
@@ -27,11 +30,11 @@ const PIC_DIRECTIVES = words('.include .global .equ .set .org .section .text .da
 // (msp430-elf-as's, #6648)
 const MSP430_DIRECTIVES = words('.include .global .equ .set .org .section .text .data .bss .byte .word .long .space .skip .align .balign .end .type .size');
 
-const avrAsm = () => [
-  ...of(AVR_MNEMONICS, 'instruction'), ...of(AVR_DIRECTIVES, 'directive'),
+const avrAsm = (N) => [
+  ...of(mnemonicsOf(N), 'instruction'), ...of(AVR_DIRECTIVES, 'directive'),
   ...of(Array.from({ length: 32 }, (_, i) => `r${i}`), 'register', (r) => `r${r.slice(1)}`),
-  ...entries(AVR_REGISTERS, 'register', avrRegister), ...entries(AVR_BITS, 'bit', (b) => `bit ${b}`),
-  ...entries(AVR_VECTORS, 'vector', (a) => `vector ${hex(a)}`),
+  ...entries(N.REGISTERS, 'register', avrRegister), ...entries(N.BITS, 'bit', (b) => `bit ${b}`),
+  ...entries(N.VECTORS, 'vector', (a) => `vector ${hex(a)}`),
 ];
 const picAsm = () => [
   ...of(PIC_MNEMONICS.map((m) => m.toLowerCase()), 'instruction'), ...of(PIC_DIRECTIVES, 'directive'),
@@ -41,30 +44,30 @@ const picAsm = () => [
 ];
 // C's: its keywords and types; an AVR's registers and bits (avr-libc's names), a PIC24's (XC16's: REGbits too, and its
 // interrupts' functions, _T1Interrupt)
-const cWords = (cpp, cpu) => [
+const cWords = (cpp, cpu, N) => [
   ...of(cpp ? [...C_KEYWORDS, ...CPP_KEYWORDS] : C_KEYWORDS, 'keyword'), ...of(C_TYPES, 'type'),
-  ...(cpu === 'avr' ? [...entries(AVR_REGISTERS, 'register', avrRegister), ...entries(AVR_BITS, 'bit', (b) => `bit ${b}`)] : []),
+  ...(cpu === 'avr' ? [...entries(N.REGISTERS, 'register', avrRegister), ...entries(N.BITS, 'bit', (b) => `bit ${b}`)] : []),
   ...(cpu === 'pic24' ? [...entries(PIC_REGISTERS, 'register', (a) => `SFR ${hex(a, 4)}`), ...entries(PIC_BITS, 'bit', (b) => `bit ${b}`),
     ...Object.entries(PIC_REGISTERS).filter(([k]) => !/^WREG/.test(k)).map(([k, a]) => ({ label: `${k}bits`, type: 'register', detail: `SFR ${hex(a, 4)}` })),
     ...entries(Object.fromEntries(Object.entries(PIC_VECTORS).map(([k, v]) => [k.slice(1), v])), 'vector', (a) => `vector ${hex(a, 4)}`)] : []),
 ];
 
 const VOCABULARIES = {
-  'asm-avr': () => avrAsm(), 'asm-avr-gnu': () => avrAsm(), 'asm-pic24': () => picAsm(),
+  'asm-avr': (cpu, N) => avrAsm(N), 'asm-avr-gnu': (cpu, N) => avrAsm(N), 'asm-pic24': () => picAsm(),
   // (an MSP430's: its instructions (silinx-msp430's), msp430-elf-as's directives, R0..R15, #6648)
   'asm-msp430': () => [...of(MSP430_MNEMONICS.map((m) => m.toLowerCase()), 'instruction'), ...of(MSP430_DIRECTIVES, 'directive'),
     ...of(Array.from({ length: 16 }, (_, i) => `R${i}`), 'register', (r) => r)],
-  c: (cpu) => cWords(false, cpu), cpp: (cpu) => cWords(true, cpu), arduino: (cpu) => cWords(true, cpu ?? 'avr'),
+  c: (cpu, N) => cWords(false, cpu, N), cpp: (cpu, N) => cWords(true, cpu, N), arduino: (cpu, N) => cWords(true, cpu ?? 'avr', N),
 };
 const made = new Map();
 
 /** The vocabulary of the language `syntax` (core/editor-langs.js's) for the processor `cpu` ('avr', 'pic24', 'ps', or
- *  null): [{ label, type, detail }], each label once; [] for a language with none here. */
-export function vocabularyOf(syntax, cpu = null) {
-  const key = `${syntax}:${cpu ?? ''}`;
+ *  null), an AVR's its device's (`mcu`, a board's: 'ATmega2560'; the ATmega328P's when not given): [{ label, type, detail }], each label once; [] for a language with none here. */
+export function vocabularyOf(syntax, cpu = null, mcu = null) {
+  const N = avrOf(mcu), key = `${syntax}:${cpu ?? ''}:${N.CHIP}`;
   if (!made.has(key)) {
     const seen = new Set(), list = [];
-    for (const w of VOCABULARIES[syntax]?.(cpu) ?? []) if (!seen.has(w.label)) { seen.add(w.label); list.push(w); }
+    for (const w of VOCABULARIES[syntax]?.(cpu, N) ?? []) if (!seen.has(w.label)) { seen.add(w.label); list.push(w); }
     made.set(key, list);
   }
   return made.get(key);
@@ -82,7 +85,7 @@ const PIC_FILE = new Set(words(`add addc sub subb and xor ior subr subbr inc inc
 /** Which words come first at an operand of the assembly `syntax` (#6572), its line's text before the word `before`: a test of
  *  a vocabulary's word, true for a register the operand takes (`out `: the I/O registers; `bset `: the SFRs), or null where
  *  no register's address is expected (another instruction, a register's or a bit's place, an immediate `#`). */
-export function firstWords(syntax, before) {
+export function firstWords(syntax, before, mcu = null) {
   const avr = syntax === 'asm-avr' || syntax === 'asm-avr-gnu';
   if (!avr && syntax !== 'asm-pic24') return null;
   const m = /^\s*(?:[\w.$]+:\s*)*([a-z]\w*)((?:\.[a-z]+)*)\s+(.*)$/i.exec(before);
@@ -90,14 +93,15 @@ export function firstWords(syntax, before) {
   const name = m[1].toLowerCase(), operands = m[3].split(','), at = operands.length - 1;
   if (avr) {
     const o = !m[2] && Object.hasOwn(AVR_OPERANDS, name) ? AVR_OPERANDS[name] : null;
-    return o?.[0] === at ? (w) => w.type === 'register' && Object.hasOwn(AVR_REGISTERS, w.label) && o[1](AVR_REGISTERS[w.label]) : null;
+    const { REGISTERS } = avrOf(mcu);
+    return o?.[0] === at ? (w) => w.type === 'register' && Object.hasOwn(REGISTERS, w.label) && o[1](REGISTERS[w.label]) : null;
   }
   if (!PIC_FILE.has(name) || at > (name === 'mov' ? 1 : 0) || /[#[]/.test(operands[at])) return null;
   return (w) => w.type === 'register' && Object.hasOwn(PIC_REGISTERS, w.label);
 }
 
-/** The word `word`'s entry in the vocabulary of `syntax` and `cpu` (an assembly's: its case aside), or null. */
-export function wordInfo(word, syntax, cpu = null) {
-  const list = vocabularyOf(syntax, cpu), asm = syntax.startsWith('asm-');
+/** The word `word`'s entry in the vocabulary of `syntax`, `cpu` and `mcu` (an assembly's: its case aside), or null. */
+export function wordInfo(word, syntax, cpu = null, mcu = null) {
+  const list = vocabularyOf(syntax, cpu, mcu), asm = syntax.startsWith('asm-');
   return list.find((w) => w.label === word) ?? (asm ? list.find((w) => w.label.toLowerCase() === String(word).toLowerCase()) : null) ?? null;
 }

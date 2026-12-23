@@ -15,9 +15,9 @@ import { mcuBoard } from './bench-doc.js';
 // of it, arduino-cli's "Low memory available"); a Python board's RAM (its chip's: MicroPython's heap a part of it) and its
 // MicroPython firmware's file system (the Pico's 1408 KiB, the Pico W's 848 KiB, the Pico 2's 3 MiB of its 4 MiB flash,
 // #6644, the ESP32's 2 MiB partition)
-const AVR = (flash) => ({ flash: { size: flash, unit: 'bytes' }, ram: { size: 2048, unit: 'bytes' }, stack: true });
+const AVR = (flash, ram = 2048) => ({ flash: { size: flash, unit: 'bytes' }, ram: { size: ram, unit: 'bytes' }, stack: true });
 const MEMORIES = {
-  'arduino-uno': AVR(32256), 'arduino-nano': AVR(30720),
+  'arduino-uno': AVR(32256), 'arduino-nano': AVR(30720), 'arduino-mega': AVR(253952, 8192),
   'explorer-1632': { flash: { size: 352256, unit: 'program words' }, ram: { size: 32768, unit: 'bytes' } },
   pico: { ram: { size: 264 * 1024, unit: 'bytes' }, fs: 1408 * 1024 }, 'pico-w': { ram: { size: 264 * 1024, unit: 'bytes' }, fs: 848 * 1024 },
   pico2: { ram: { size: 520 * 1024, unit: 'bytes' }, fs: 3 * 1024 * 1024 },

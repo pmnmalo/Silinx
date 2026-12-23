@@ -13,7 +13,7 @@ New Project's **Single device** card asks the **Device Type**; each lists its bo
 
 | Device Type | Boards | Its program | Built by | Run in Silinx by |
 |---|---|---|---|---|
-| **Arduino** | Arduino Uno, Arduino Nano | an Arduino sketch (`.ino`, C or C++), or AVR assembly | Silinx's avr-gcc (Arduino's own, downloaded on first use, nothing to install), or arduino-cli when Toolchain Settings name it | avr8js: the ATmega328P at 16 MHz |
+| **Arduino** | Arduino Uno, Arduino Nano, Arduino Mega 2560 | an Arduino sketch (`.ino`, C or C++), or AVR assembly | Silinx's avr-gcc (Arduino's own, downloaded on first use, nothing to install), or arduino-cli when Toolchain Settings name it | avr8js: the ATmega328P at 16 MHz, the Mega's ATmega2560 |
 | **PIC24** | Explorer 16/32 (PIC24FJ1024GB610) | C or assembly (`.c`, `.s`, `.asm`), or a `.hex` | Silinx's XC16 | Silinx's own PIC24 emulator (the `silinx-pic24` package), with the board's LCD, LEDs, buttons and potentiometer |
 | **Raspberry Pi Pico** | Pico, Pico W, Pico 2, Pico 2 W | MicroPython, or CircuitPython (the Pico and the Pico 2); or C (the Pico and the Pico W) | nothing to build; C: clang (in the browser too), its `.hex` | rp2040js on MicroPython's or CircuitPython's own firmware, or on your C's, its pins, UART, SPI and I²C (the Pico 2's RP2350 on its own emulator, silinx-cortexm) |
 | **ESP32** | ESP32 DevKitC, ESP32-C3-DevKitM-1, ESP32-S3-DevKitC-1 | MicroPython; or C (the ESP32-C3) | nothing to build; C: clang (in the browser too), its `.hex` | MicroPython in WebAssembly, its `machine`'s pins, UART, SPI and I²C; the ESP32-C3's C on Silinx's RISC-V emulator, its pins and UARTs |
@@ -99,7 +99,8 @@ The ATmega328P's timers, sleep modes and watchdog run as its datasheet describes
 - **Fast PWM at 0 is not off**: with OCRnx 0 the output is still high for one timer clock in 256 (`analogWrite(pin, 0)`
   turns the pin off instead).
 - **`sleep` stops the program** until an enabled interrupt wakes it. From power-down, only a low level on D2 or D3, or a
-  pin change interrupt, does; an edge does not, and the console says so.
+  pin change interrupt, does; an edge does not, and the console says so. On a Mega 2560 an edge on D18 to D21 wakes it
+  too; on D2 and D3 only a low level does.
 - **The watchdog resets a program that hangs**: with `wdt_enable(WDTO_1S)`, a program that does not call `wdt_reset()` in
   time starts again: its variables initialised anew, its pins inputs meanwhile. The console says it once, however often it happens.
 - **A sketch cannot read why it started**: on an Uno and a Nano the bootloader runs first, clears `MCUSR` and turns the
@@ -107,6 +108,12 @@ The ATmega328P's timers, sleep modes and watchdog run as its datasheet describes
   mark in a variable the reset does not clear (`__attribute__((section(".noinit")))`). An ATmega328P chip placed on its own
   has no bootloader: there `MCUSR` has its `WDRF` bit set and the watchdog is still on, at 16 ms, so start `setup()` with
   `MCUSR = 0; wdt_disable();`, or the program is reset again and again.
+
+**The Arduino Mega 2560** has an ATmega2560: more pins (D0 to D53, A0 to A15), four serial ports (`Serial` to `Serial3`) and
+more timers. A sketch for the Uno runs on it as it is when it uses the pins by their names (`LED_BUILTIN`, `digitalWrite`). What
+moves is the hardware behind them: D13 is PB7, not PB5; SPI is on D50 to D53 and `Wire` on D20 (SDA) and D21 (SCL). A program
+that writes `PORTB` or `TCCR1A` itself, or in assembly, is rewritten for its chip. After a watchdog reset its bootloader takes 0.84 s
+before the program starts again.
 
 The watchdog also wakes a sleeping program by its interrupt (`WDIE`, `ISR(WDT_vect)`), from power-down too.
 

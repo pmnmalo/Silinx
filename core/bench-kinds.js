@@ -31,7 +31,7 @@ import { fpgaAdc } from './bench-analog.js';
 import { chipRunner } from './circuit-live-model.js';
 import { CompiledNode, COMPILED_FIDELITY } from './bench-sim-compiled.js';
 import { EventNode, EVENT_FIDELITY } from './bench-sim-event.js';
-import { AvrNode, AVR_FIDELITY, loadAvr8js } from './bench-sim-avr.js';
+import { AvrNode, AVR_FIDELITY, AVR2560_FIDELITY, avrFidelity, loadAvr8js } from './bench-sim-avr.js';
 import { pic24Contract, PIC24_FIDELITY } from './bench-sim-pic24.js';
 import { stm32Contract, STM32_FIDELITY } from './bench-sim-stm32.js';
 import { msp430Contract, MSP430_FIDELITY } from './bench-sim-msp430.js';
@@ -99,10 +99,11 @@ export const NODE_KIND_LIST = [
   },
   {
     id: 'mcu:avr', kind: 'mcu', arch: 'avr', saves: 'replay',
-    fidelity: [{ notes: AVR_FIDELITY }],
+    // (each chip's notes its boards' alone, `on`, #10121)
+    fidelity: [AVR_FIDELITY, AVR2560_FIDELITY].map(notes => ({ on: b => avrFidelity(b?.id) === notes, notes })),
     load: () => loadAvr8js(),
     // (a chip on its own has no bootloader, #9393)
-    create: (n, ctx) => ({ node: new AdapterNode({ make: () => new AvrNode({ board: n.board, firmware: program(n, ctx), bootloader: !n.chip }), volts: vio(n), fidelity: AVR_FIDELITY }), terminal: null }),
+    create: (n, ctx) => ({ node: new AdapterNode({ make: () => new AvrNode({ board: n.board, firmware: program(n, ctx), bootloader: !n.chip }), volts: vio(n), fidelity: avrFidelity(n.board) }), terminal: null }),
     pull: (node, pin) => !!node.engine.pulled?.(pin),
   },
   {
@@ -291,7 +292,9 @@ export function nodeKindOf(n) {
   return k;
 }
 
-const engineNotes = (k, n) => (k.fidelity?.find(f => f.when?.(n)) ?? k.fidelity?.find(f => !f.when))?.notes ?? [];
+// (a kind's notes that are of the node `n`'s board)
+const notesOf = (k, n) => (k.fidelity ?? []).filter(f => f.on?.(mcuBoard(n.board)) ?? true);
+const engineNotes = (k, n) => { const l = notesOf(k, n); return (l.find(f => f.when?.(n)) ?? l.find(f => !f.when))?.notes ?? []; };
 
 /** The notes of the engine each device of the System `sys` runs on, before a run (check_drawing's on the bench): { id:
  *  notes }, a Zynq's PS with a program one of its own; a node of no kind left out. */
@@ -336,7 +339,7 @@ export function partFidelity(d) {
   let k;
   try { k = nodeKindOf(n); } catch { return []; }
   const own = PS_BOARD_FIDELITY[n.board];
-  const engines = [...(k.fidelity ?? []).filter(f => f.on?.(mcuBoard(n.board)) ?? true), ...(nodePs(n) ? nodeKind('zynq-ps').fidelity : []), ...(own ? [{ name: 'The board', notes: own }] : [])];
+  const engines = [...notesOf(k, n), ...(nodePs(n) ? nodeKind('zynq-ps').fidelity : []), ...(own ? [{ name: 'The board', notes: own }] : [])];
   return engines.map(f => ({ name: engines.length > 1 ? f.name ?? null : null, notes: f.notes }));
 }
 

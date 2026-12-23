@@ -11,7 +11,7 @@ import { blackboxModels, undeclaredBlackboxes } from '/core/c-blackbox.js';
 import { cState } from './state-c.js';
 import { filesState } from './state-files.js';
 import { designState } from './state-design.js';
-import { checkCpuC, cpuC, cpuOfSources, isCpuSource } from '/core/cpu-c.js';
+import { checkCpuC, cpuC, cpuOfSources, isCpuSource, mcuOfSources } from '/core/cpu-c.js';
 
 import { hdlLanguageOf } from '/core/preferred-language.js';
 import { BENCH_PATH } from '/core/bench-doc.js';
@@ -22,6 +22,8 @@ export const isC = (p) => /\.(c|cpp|cc|cxx)$/i.test(p || '');
 export const cpuOf = (p) => (S.project && isCpuSource(p) ? cpuOfSources(S.project, { files: filesState.fileTree || [], texts: designState.viewTexts || {} })(p) : null);
 /** The processor any file of the project is for ('avr', 'pic24', 'ps'), or null: its assembly's language (#6407). */
 export const cpuOfFile = (p) => (S.project ? cpuOfSources(S.project, { files: filesState.fileTree || [], texts: designState.viewTexts || {} })(p) : null);
+/** The device any file of the project is for ('ATmega2560'), or null (#10121). */
+export const mcuOfFile = (p) => (S.project ? mcuOfSources(S.project, { files: filesState.fileTree || [], texts: designState.viewTexts || {} })(p) : null);
 // the processors whose C a Simulate run debugs by its lines (an Arduino's sketch: its Build's ELF, #6618; a PIC24's,
 // XC16's ELF, #7069; an STM32's and a Raspberry Pi Pico's, their Build's ELF, #7068, #9231), and whose MicroPython (an ESP32's, traced line by line, #6619; a Pico's, its lines hooked, #6649; a
 // micro:bit's traced, #6646)

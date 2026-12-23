@@ -31,6 +31,8 @@ export const avrTimer = (Base) => class extends Base {
       rest(reschedule, false);
     };
     const flags = [this.OVF, this.OCFA, this.OCFB];
+    // (a third output, OCRnC, #10121: avr8js leaves its interrupt's enable out)
+    if (this.hasOCRC) flags.push(this.enabled(this.OCFC));
     if (config.captureInterrupt) flags.push(this.capture(icp));
     cpu.writeHooks[config.TIFR] = (value, old, addr, mask = 0xff) => {
       for (const f of flags) cpu.clearInterruptByFlag(f, value & mask);
@@ -57,7 +59,7 @@ export const avrTimer = (Base) => class extends Base {
     this.node.edge = null;
   }
 
-  loadOcr() { this.ocrA = this.nextOcrA; this.ocrB = this.nextOcrB; }
+  loadOcr() { this.ocrA = this.nextOcrA; this.ocrB = this.nextOcrB; this.ocrC = this.nextOcrC; }
 
   // a timer clock, phase correct: avr8js's
   phaseClock() {
@@ -69,32 +71,41 @@ export const avrTimer = (Base) => class extends Base {
 
   // a timer clock in the other modes: its matches, then the count on, or back to 0 from TOP or MAX
   clock() {
-    const { cpu, tcnt: v, blocked, compA, compB } = this;
+    const { cpu, tcnt: v, blocked, compA, compB, compC } = this;
     this.blocked = false;
-    const a = !blocked && v === this.ocrA, b = !blocked && v === this.ocrB;
+    const a = !blocked && v === this.ocrA, b = !blocked && v === this.ocrB, c = !blocked && this.hasOCRC && v === this.ocrC;
     const top = this.topValue === TOP_OCRA ? a : v === this.TOP, wrap = top || v === this.MAX;
     const pwm = this.timerMode === FAST_PWM;
     this.tcnt = wrap ? 0 : v + 1;
     if (a) cpu.setInterruptFlag(this.OCFA);
     if (b) cpu.setInterruptFlag(this.OCFB);
+    if (c) cpu.setInterruptFlag(this.OCFC);
     if (top && this.topValue === TOP_ICR) cpu.setInterruptFlag(this.ICF);
     // (a fast PWM's match at TOP: the output's change at BOTTOM, at the same clock, wins; a toggle is the match's)
     const acts = (on, comp) => on && comp && !(pwm && wrap && comp !== 1);
     if (acts(a, compA)) this.updateCompPin(compA, 'A');
     if (acts(b, compB)) this.updateCompPin(compB, 'B');
+    if (acts(c, compC)) this.updateCompPin(compC, 'C');
     if (!wrap) return;
     if (pwm && compA) this.updateCompPin(compA, 'A', true);
     if (pwm && compB) this.updateCompPin(compB, 'B', true);
+    if (pwm && compC) this.updateCompPin(compC, 'C', true);
     if (this.ocrUpdateMode === AT_BOTTOM) this.loadOcr();
     if (v === this.MAX || this.tovUpdateMode === TOV_AT_TOP) cpu.setInterruptFlag(this.OVF);
+  }
+
+  // an interrupt of its own enabled by TIMSKn's writes, after avr8js's
+  enabled(interrupt) {
+    const { cpu, config } = this, enable = cpu.writeHooks[config.TIMSK];
+    cpu.writeHooks[config.TIMSK] = (value, ...a) => { cpu.updateInterruptEnable(interrupt, value); return enable(value, ...a); };
+    return interrupt;
   }
 
   // a timer's input capture unit on its ICPn pin (an output's level too); its flag
   capture({ port, bit }) {
     const { cpu, config } = this;
     this.ICF = { address: config.captureInterrupt, flagRegister: config.TIFR, flagMask: ICF, enableRegister: config.TIMSK, enableMask: ICF };
-    const enable = cpu.writeHooks[config.TIMSK];
-    cpu.writeHooks[config.TIMSK] = (value, ...a) => { cpu.updateInterruptEnable(this.ICF, value); return enable(value, ...a); };
+    this.enabled(this.ICF);
     // (ICR1 read low byte first, its high byte kept for the next read)
     cpu.readHooks[config.ICR] = (addr) => { cpu.data[addr + 1] = this.icr >> 8; return (cpu.data[addr] = this.icr & 0xff); };
     let level = false, last = 0;

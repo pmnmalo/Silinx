@@ -185,6 +185,12 @@ export const nudged = (x, v, dir) => Math.min(x.max, Math.max(x.min, onStep(v + 
 /** A sensed value's control (a System's, the MCP's): the part's id, or <id>.<prop> for a part that senses more than one. */
 export const sensePin = (p, x) => (partDefOf(p).sense.length > 1 ? `${p.id}.${x.prop}` : p.id);
 // (a device's chip, chip:<part>-<package>, #6840: made from its package, below)
+/** What pulls a net at the pin `q` of a part of the type `type`: '1' or '0', null when nothing does. A pull's own pin, or a
+ *  board's that has resistors on it (a Mega 2560's SDA and SCL, #10121). */
+export function pullAt(type, q) {
+  const d = partDef(type);
+  return (q.dir === 'weak' ? d?.pulls?.[0] : d?.kind === 'board' ? d.pulls?.find((u) => u.pin === q.n) : null)?.value ?? null;
+}
 export const partDef = (type) => (Object.hasOwn(PARTS, String(type)) ? PARTS[type] : theParts().get(String(type)) ?? chipPartDef(type));
 // an instance's own definition by its parameters (#7194): setInstanceDefs's resolver, (part) → its definition or null
 let instanceDef = null;

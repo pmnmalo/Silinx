@@ -27,7 +27,7 @@ import { isAsm, isFsm, isPn, isTt, openAsm, openFsm, openPetri, openSch, openTt 
 import { inView, setTop, testBench } from './design.js';
 import { openWizardModule, wizardProcessOf } from './wizard-modules.js';
 import { openSchematic, openTechSchematic, runSimulation } from './viewers.js';
-import { cProcesses, cpuDiagnostics, cpuName, cpuOf, cpuOfFile, failedCDiags, hlsClock, hlsFamily, hlsLuts, hlsMults, isC } from './c-source.js';
+import { cProcesses, cpuDiagnostics, cpuName, cpuOf, cpuOfFile, failedCDiags, mcuOfFile, hlsClock, hlsFamily, hlsLuts, hlsMults, isC } from './c-source.js';
 import { openCModel } from './c-model.js';
 import { EXTRA_STEPS, FLOW_PROCS, IMPL_IDS, buildProcesses, simModelsOf, toolOf } from './tool-descriptors.js';
 import { builtTop, noDevice, psTopped } from '/core/project-devices.js';
@@ -472,7 +472,7 @@ export async function ownChecker(path) {
     return { name: D.dataName(kind), tool: 'SilinxData', check: (t) => D.checkData(t, path, kind) };
   }
   const cpu = /\.(asm|s)$/i.test(path) ? cpuOfFile(path) : null, A = cpu ? await import('/core/asm-check.js') : null, kind = A?.asmOf(path, cpu);
-  return kind ? { name: A.asmName(kind), tool: 'SilinxAsm', check: (t) => A.checkAsm(t, path, kind) } : null;
+  return kind ? { name: A.asmName(kind), tool: 'SilinxAsm', check: (t) => A.checkAsm(t, path, kind, mcuOfFile(path)) } : null;
 }
 
 export async function checkFileSyntax(path) {

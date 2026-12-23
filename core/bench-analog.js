@@ -17,12 +17,12 @@ export const analogPin = (pin) => `~${pin}`;
 export const isAnalogPin = (name) => typeof name === 'string' && name.startsWith('~');
 export const pinOfAnalog = (name) => name.slice(1);
 
-// (each architecture's ADC pins, those of its board's pins: an Uno's A0..A5, a Nano's A0..A7; a Pico's GP26..GP28 (a
+// (each architecture's ADC pins, those of its board's pins: an Uno's A0..A5, a Nano's A0..A7, a Mega 2560's A0..A15; a Pico's GP26..GP28 (a
 // Pico 2's GP29 too, none on its board); an STM32's PA0..PA7, PB0, PB1, PC0..PC5; an MSP430's P1.0..P1.7 (its bench pins
 // P1_0…); a PIC24's AN0..AN15 on RB0..RB15; an ESP32's by its chip, core/esp32-chips.js; a micro:bit's P0..P4, P10)
 const RANGE = (pre, a, b) => Array.from({ length: b - a + 1 }, (_, k) => `${pre}${a + k}`);
 const ADC = {
-  avr: () => RANGE('A', 0, 7),
+  avr: () => RANGE('A', 0, 15),
   rp2040: () => RANGE('GP', 26, 28),
   rp2350: () => RANGE('GP', 26, 29),
   stm32: () => [...RANGE('PA', 0, 7), 'PB0', 'PB1', ...RANGE('PC', 0, 5)],

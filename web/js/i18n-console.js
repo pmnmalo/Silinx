@@ -156,6 +156,9 @@ export const CONSOLE_PT_PATTERNS = [
   [/^(\S+): its USB id taken off \(the (.+)'s\)$/, '$1: o seu id USB retirado (o da $2)'],
   [/^(\S+): named (\S+), its folder with it$/, '$1: passa a chamar-se $2, com a sua pasta'],
   [/^(\S+): its program (\S+) kept$/, '$1: o seu programa $2 mantido'],
+  // (its firmware another chip's, #10121)
+  [/^(\S+): its firmware (\S+) was the (\S+)'s: its next Build, or its next run, makes the (\S+)'s$/, '$1: o seu firmware $2 era do $3: o próximo Construir, ou a próxima execução, faz o do $4'],
+  [/^(\S+): its program (\S+) was built for the (\S+): build it again for the (\S+)$/, '$1: o seu programa $2 foi construído para o $3: construa-o de novo para o $4'],
   [/^(\S+): its program in (.+) does not run on the (.+) \((.+)\): a board of its type, (.+) \((.+)\)(, or a MicroPython program on another type)?$/,
     (m, id, l, b, ty, own, list, other) => `${id}: o seu programa em ${l} não corre na ${b} (${ty}): uma placa do seu tipo, ${own} (${list})${other ? ', ou um programa MicroPython noutro tipo' : ''}`],
   // (a device deleted from the bench, its sources out of the project; placed again, back, #7570: core/device-remove.js)

@@ -52,7 +52,7 @@ async function listedUnits({ node, files, read, log, preferred }) {
 export async function compileProgram(kind, prog, ctx) {
   const { node, read, log, signal, tools } = ctx;
   if (kind === 'avr-asm') {
-    const r = assembleNode(node, prog, await read(prog.main));
+    const r = await assembleNode(node, prog, await read(prog.main));
     return r.ok ? withMemory(r, firmwareMemory(node, { flash: r.size, assembly: true })) : r;
   }
   if (kind === 'pic24-asm') return (await import('./pic24-asm-device.js')).assemblePic24Node(node, prog, await read(prog.main));

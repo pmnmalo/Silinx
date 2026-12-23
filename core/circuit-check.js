@@ -1,6 +1,6 @@
 // A circuit's check (#3897, #3899, docs/CIRCUITS.md): its errors and warnings, as the console says them (the editor
 // after every change and on Check, the MCP server's check_drawing), each pointing at its part or wire. Isomorphic module.
-import { partDef, partPins, partDefOf } from './circuit-parts.js';
+import { partDef, partPins, partDefOf, pullAt } from './circuit-parts.js';
 import { circuitNets, netSupply, netText, isSupplyPin } from './circuit-net.js';
 import { portName, partInputs, partLamps, busOf } from './circuit-io.js';
 import { supplyPinsOf } from './circuit-supply.js';
@@ -185,7 +185,7 @@ function resistorPulls(nets, m) {
   const stops = nets.nets.map((net) => net.pins.some((q) => q.dir === 'out' || isSupply(q)));
   const up = new Set(nets.nets.map((_, i) => i).filter((i) => {
     const sup = netSupply(nets.nets[i]);
-    return (sup.vcc && !sup.gnd) || (!stops[i] && nets.nets[i].pins.some((q) => q.dir === 'weak' && partDef(typeOf.get(q.part))?.pulls?.[0]?.value === '1'));
+    return (sup.vcc && !sup.gnd) || (!stops[i] && nets.nets[i].pins.some((q) => pullAt(typeOf.get(q.part), q) === '1'));
   }));
   for (let size = -1; size !== up.size;) {
     size = up.size;
@@ -336,7 +336,7 @@ function checkOled(p, d, nets, say, m) {
   const typeOf = (id) => m.parts.find((x) => x.id === id)?.type, up = resistorPulls(nets, m), links = resistiveLinks(m, nets.pinNet);
   const pulled = (name) => {
     const i = nets.pinNet.get(`${p.id}.${pinOf(name).n}`);
-    return netOf(name).pins.some((q) => q.dir === 'weak' && partDef(typeOf(q.part))?.pulls?.[0]?.value === '1')
+    return netOf(name).pins.some((q) => pullAt(typeOf(q.part), q) === '1')
       || (!netOf(name).pins.some(isSupply) && links.some(({ a, b }) => (a === i && up.has(b)) || (b === i && up.has(a))));
   };
   for (const name of ['SCL', 'SDA']) {
