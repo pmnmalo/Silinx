@@ -7,7 +7,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cToHdl } from '../core/c-hdl.js';
 import { cosimulate } from '../core/c-cosim.js';
-import { nothingAtOnce } from '../core/c-axi-master.js';
+import { nothingAtOnce, readBuffer } from '../core/c-axi-master.js';
+import { Rtl } from '../core/c-axi-rtl.js';
+import { simulate } from '../core/compile.js';
 
 const LANGS = ['vhdl', 'verilog'];
 const big = (k, v) => (typeof v === 'bigint' ? `${v}` : v);
@@ -150,16 +152,76 @@ test('#2613 a bus only read: 200 elements at one a cycle but for the first', () 
   assert.equal(cosim(SUM(200), [], 'f').latency.max, 216);
 });
 
-test('#2613 a bus with nothing to do at once keeps the master of one burst at a time, no register more: single elements, a few elements only read or only written', () => {
+test('#2613 a bus with nothing to do at once keeps the master of one burst at a time, single elements, a few elements only read or only written', () => {
   const c = (n, read, written) => ({ n, read, written, bytes: 4, stride: 4 });
   for (const [clients, one] of [[[c(1, true, true)], true], [[c(1, true, false), c(1, false, true)], true], [[c(15, true, false)], true], [[c(16, true, false)], false], [[c(7, false, true)], true],
     [[c(8, false, true)], false], [[c(4, true, true)], false], [[c(4, true, false), c(4, false, true)], false], [[c(null, true, false)], false]]) assert.equal(nothingAtOnce(clients, 32), one, JSON.stringify(clients));
   assert.equal(nothingAtOnce([c(8, true, false)], 32, { rlen: 4 }), false);
-  // (the bits of the registers, the memories' apart: the first and the third as before #2613; the copy had 1631, the 200 elements 936)
-  const bits = (src) => [...cToHdl(src, { file: 'a.cpp', top: 'f', lang: 'verilog' }).hdl.matchAll(/^\s*(?:output )?reg\s*(?:signed\s*)?(?:\[(\d+):0\])?\s*([^;,)\n]+)/gm)]
-    .reduce((n, [, hi, names]) => (/\[\d+:\d+\]\s*$/.test(names.trim()) ? n : n + (hi ? Number(hi) + 1 : 1) * names.split(',').length), 0);
-  assert.deepEqual([bits('void f(int *d) {\n#pragma HLS INTERFACE m_axi port=d depth=1 bundle=gmem\n  *d = *d + 5;\n}\n'), bits(COPY(40)), bits(SUM(10)), bits(SUM(200))], [1516, 1789, 936, 967]);
   assert.equal(cosim(SUM(10), [], 'f').latency.max, 25);
+});
+
+/** A module's bits kept in registers, and in memories. */
+const bits = (src) => {
+  let regs = 0, mems = 0;
+  for (const [, hi, names] of cToHdl(src, { file: 'a.cpp', top: 'f', lang: 'verilog' }).hdl.matchAll(/^\s*(?:output )?reg\s*(?:signed\s*)?(?:\[(\d+):0\])?\s*([^;,)\n]+)/gm)) {
+    const w = hi ? Number(hi) + 1 : 1, m = names.trim().match(/\[0:(\d+)\]$/);
+    if (m) mems += w * (Number(m[1]) + 1); else regs += w * names.split(',').length;
+  }
+  return [regs, mems];
+};
+test('#10129 the bursts\' buffers in distributed memory, those of a few beats in registers, no more beats than the array has', () => {
+  // (were all registers: 1516, 1789, 936 and 967 bits)
+  assert.deepEqual([bits('void f(int *d) {\n#pragma HLS INTERFACE m_axi port=d depth=1 bundle=gmem\n  *d = *d + 5;\n}\n'), bits(COPY(40)), bits(SUM(10)), bits(SUM(200))],
+    [[496, 0], [769, 1600], [424, 512], [455, 512]]);
+});
+
+test('#10129 a buffer the bus fills and two arrays\' writes update in one cycle: the last value of each byte read', () => {
+  // (a and b on one bus of 128 bits, 16 bytes a beat: the end of a and the start of b in one beat)
+  const src = `unsigned f(unsigned char *a, unsigned char *b) {
+${IN('a', 70, 'max_widen_bitwidth=128')}${IN('b', 70, 'max_widen_bitwidth=128')}  unsigned s = 0;
+  for (int k = 0; k < 3; k++) for (int i = 0; i < 70; i++) {
+#pragma HLS PIPELINE off
+    unsigned char x = a[i], y = b[69 - i];
+    a[i] = y + k; b[69 - i] = x + i; s = s * 3 + a[i] + b[i];
+  }
+  return s;
+}
+int main() { static unsigned char a[70], b[70]; for (int i = 0; i < 70; i++) { a[i] = i * 7 + 3; b[i] = i ^ 21; } f(a, b); f(a, b); return 0; }
+`;
+  assert.match(cToHdl(src, { file: 'a.cpp', top: 'f', lang: 'verilog' }).hdl, /reg \[7:0\] ap_m_m_gmem_rbuf0_p1_b15 \[0:15\];/);
+  assert.ok(cosim(src, [], 'f').latency.max > 0);
+});
+
+test('#10129 the buffer of the beats read alone, 2 beats in registers and 16 in memory: random fills and two writers, the same bytes of one beat too (one array passed twice), against a model', () => {
+  for (const n of [2, 16]) for (const lang of ['vhdl', 'verilog']) {
+    const r = new Rtl(), lg = Math.log2(n), names = [['fill', 1], ['into', lg], ['data', 32], ['at', lg], ...[0, 1].flatMap((k) => [[`on${k}`, 1], [`sl${k}`, lg], [`d${k}`, 32], [`m${k}`, 4]])];
+    const p = Object.fromEntries(names.map(([x, w]) => [x, r.in(x, w)]));
+    const mask = (m) => [0, 1, 2, 3].map((k) => r.mux(r.slice(m, k, k), r.const(255, 8), r.const(0, 8))).reduce((lo, hi) => r.cat(hi, lo));
+    const b = readBuffer(r, 'b', 32, n, 2);
+    r.out('q', 32, b.at(p.at));
+    b.wire(p.fill, p.into, p.data, [0, 1].map((k) => ({ on: p[`on${k}`], sl: p[`sl${k}`], x: { dsh: p[`d${k}`], bm: mask(p[`m${k}`]), sm: p[`m${k}`] } })));
+    const ports = [{ name: 'ap_clk', dir: 'in', w: 1 }, { name: 'ap_rst_n', dir: 'in', w: 1 }, ...names.map(([name, w]) => ({ name, dir: 'in', w })), { name: 'q', dir: 'out', w: 32 }];
+    const inner = lang === 'vhdl' ? 'library ieee;\nuse ieee.std_logic_1164.all;\nentity nothing is port (c : in std_logic); end nothing;\narchitecture a of nothing is begin end a;\n' : 'module nothing(input c);\nendmodule\n';
+    const hdl = inner + r.write(lang, { name: 'buf16', src: 'a test', ports, instance: { module: 'nothing', map: [['c', 'ap_clk']] }, nets: [] });
+    // (each beat filled first, then anything)
+    let x = 77;
+    const R = (k) => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x % k; };
+    const model = Array(n).fill(0), steps = [], want = [];
+    for (let i = 0; i < 400; i++) {
+      const v = { fill: i < n ? 1 : +(R(3) === 0), into: i < n ? i : R(n), data: R(2 ** 32), at: i < n ? 0 : R(n) };
+      for (const k of [0, 1]) Object.assign(v, { [`on${k}`]: i < n ? 0 : R(2), [`sl${k}`]: R(3) ? R(n) : v.into, [`d${k}`]: R(2 ** 32), [`m${k}`]: R(16) });
+      if (R(2)) v.sl1 = v.sl0;
+      for (const k of [0, 1]) if (v[`on${k}`]) for (let j = 0; j < 4; j++) if ((v[`m${k}`] >> j) & 1) { const f = 255 * 2 ** (8 * j); model[v[`sl${k}`]] = ((model[v[`sl${k}`]] & ~f) | (v[`d${k}`] & f)) >>> 0; }
+      if (v.fill) model[v.into] = v.data;
+      steps.push(`    ${names.map(([y, w]) => `${y} = ${w}'d${v[y]};`).join(' ')} @(posedge clk); #1`);
+      if (i >= n) { const at = R(n); steps.push(`    fill = 0; on0 = 0; on1 = 0; at = ${lg}'d${at}; #1 $display("q %h", q);`); want.push(`q ${model[at].toString(16).padStart(8, '0')}`); } else steps.push('    ;');
+    }
+    const tb = `module tb;\n  reg clk = 0, rst_n = 0; wire [31:0] q;\n${names.map(([y, w]) => `  reg [${w - 1}:0] ${y} = 0;`).join('\n')}
+  buf16 dut(.ap_clk(clk), .ap_rst_n(rst_n), ${names.map(([y]) => `.${y}(${y})`).join(', ')}, .q(q));\n  always #5 clk = ~clk;\n  initial begin\n    #22 rst_n = 1; @(posedge clk); #1;\n${steps.join('\n')}\n    $finish;\n  end\nendmodule\n`;
+    const s = simulate([{ path: `f.${lang === 'vhdl' ? 'vhd' : 'v'}`, text: hdl }, { path: 'tb.v', text: tb }], 'tb', { until: 1e9 });
+    assert.deepEqual(s.errors, [], lang);
+    assert.deepEqual(s.sim.log.map((e) => String(e.text).trim()).filter((l) => l.startsWith('q ')), want, `${n} beats, ${lang}`);
+  }
 });
 
 /** A loop over m_axi arrays drawn from a seed: reads and writes at any elements, of any widths, with any bursts. */
