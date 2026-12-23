@@ -2,10 +2,12 @@
 // the page on an SVG of its own with the editor's state given (the model of a new diagram): the states (the initial
 // one, their codes, their outputs, the selection, the problems, the current one while simulating), the transitions
 // (their labels, a self-loop away from the other arrows, the selection, the one taken while simulating); the geometry
-// of a transition against its states.
+// of a transition against its states; the examples' diagrams, their labels apart (#9862).
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { setupUi, uiTest } from './harness.js';
+import fs from 'node:fs';
+import path from 'node:path';
+import { setupUi, uiTest, ROOT } from './harness.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -131,4 +133,41 @@ uiTest('#3882 FSM drawing: a state\'s and a transition\'s outputs one per line, 
   assert.deepEqual(out.t4.lines, ['x /', 'y=1', 'z=1']);
   for (const k of ['t1', 't2', 't3', 't4']) assert.deepEqual([k, out[k].covered, out[k].apexOut], [k, true, true]);
   assert.deepEqual([out.t1.height, out.t2.height, out.t3.height], [46, 18, 32]);
+});
+
+// (#9862: the lock's transitions' labels were drawn over each other, two of its arrows through the states between)
+uiTest('#9862 the examples\' state diagrams: no transition\'s label over another or over a state, no arrow through a state not its own', E, async (page) => {
+  const files = fs.readdirSync(path.join(ROOT, 'examples')).flatMap((ex) => {
+    const src = path.join(ROOT, 'examples', ex, 'src');
+    return fs.existsSync(src) ? fs.readdirSync(src).filter((f) => f.endsWith('.fsm.json')).map((f) => [`${ex}/${f}`, fs.readFileSync(path.join(src, f), 'utf8')]) : [];
+  });
+  assert.ok(files.some(([f]) => f === 'lock-fpga/lock.fsm.json') && files.some(([f]) => f === 'lock-circuit/lock.fsm.json'), files.map(([f]) => f).join(', '));
+  const faults = await page.eval(async (all) => {
+    const { mountRender } = await import('/js/fsm-render.js');
+    const { radiusOf } = await import('/js/fsm-editor.js');
+    const { normalizeFsm } = await import('/core/fsm.js');
+    const out = [];
+    for (const [file, text] of all) {
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.innerHTML = __tt.html('<g class="e"></g><g class="s"></g>');
+      document.body.append(svg);
+      const M = normalizeFsm(JSON.parse(text)), stateById = (id) => M.states.find((s) => s.id === id), name = (id) => stateById(id).name;
+      mountRender({ state: () => ({ M, sel: null, diags: [], sim: null, destroyed: false }), uid: 'ex', gEdges: svg.querySelector('.e'), gStates: svg.querySelector('.s'), stateById, updateToolbar() {} }).render();
+      const said = (t) => `${file}: ${name(t.from)} to ${name(t.to)}`;
+      const drawn = M.transitions.map((t) => { const g = svg.querySelector(`[data-trans="${t.id}"]`); return { t, line: g.querySelector('.fsm-edge-line'), box: g.querySelector('.fsm-label')?.getBBox() }; });
+      drawn.forEach(({ t, line, box }, i) => {
+        for (const o of drawn.slice(i + 1)) if (box && o.box && box.x < o.box.x + o.box.width && o.box.x < box.x + box.width && box.y < o.box.y + o.box.height && o.box.y < box.y + box.height) out.push(`${said(t)}: its label over ${name(o.t.from)} to ${name(o.t.to)}'s`);
+        for (const s of M.states) {
+          const r = radiusOf(s), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+          if (box && Math.hypot(clamp(s.x, box.x, box.x + box.width) - s.x, clamp(s.y, box.y, box.y + box.height) - s.y) < r) out.push(`${said(t)}: its label over ${s.name}`);
+          if (s.id === t.from || s.id === t.to) continue;
+          const n = line.getTotalLength();
+          for (let d = 0; d <= n; d += 4) { const p = line.getPointAtLength(d); if (Math.hypot(p.x - s.x, p.y - s.y) < r) { out.push(`${said(t)}: through ${s.name}`); break; } }
+        }
+      });
+      svg.remove();
+    }
+    return out;
+  }, files);
+  assert.deepEqual(faults, []);
 });
