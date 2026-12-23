@@ -51,7 +51,8 @@ function registerForms(cpu, w) {
 }
 
 // the sixteen operations on Rn and the second operand b, its shift's carry in out.c (A5.2.1 to A5.2.3)
-function dataProcessing(cpu, w, b) {
+// (the Thumb state's too, thumb16.js and thumb32.js, with the word of the same A32 instruction)
+export function dataProcessing(cpu, w, b) {
   const r = cpu.r, psr = cpu.psr, op = (w >>> 21) & 15, s = w & (1 << 20), rd = (w >>> 12) & 15, rn = (w >>> 16) & 15, a = r[rn];
   let v, logical = false;
   switch (op) {
@@ -87,7 +88,7 @@ function dataProcessing(cpu, w, b) {
 }
 
 // the multiplies (A5.2.5)
-function multiply(cpu, w) {
+export function multiply(cpu, w) {
   const r = cpu.r, psr = cpu.psr, op = (w >>> 20) & 15, rd = (w >>> 16) & 15, ra = (w >>> 12) & 15, rm = (w >>> 8) & 15, rn = w & 15;
   if (op === 5 || op === 7) throw undefinedInstruction('no multiply');
   if (rd === 15 || ra === 15 || rm === 15 || rn === 15) throw unpredictable('the PC as a multiply\'s register');
@@ -124,7 +125,7 @@ function wideOrStatus(cpu, w) {
   writeStatus(cpu, op === 3, mask, expandImm(w & 0xfff, 0));
 }
 
-function hint(cpu, w) {
+export function hint(cpu, w) {
   if ((w >>> 8) & 15) throw unpredictable('a hint\'s bits 11 to 8 not 0');
   switch (w & 255) {
     case 2: cpu.waitForEvent(); return;
@@ -134,7 +135,7 @@ function hint(cpu, w) {
   }
 }
 
-function writeStatus(cpu, spsr, mask, v) {
+export function writeStatus(cpu, spsr, mask, v) {
   if (!mask) throw unpredictable('MSR of no field');
   if (spsr) cpu.psr.writeSpsr(v, mask); else cpu.psr.write(v, mask);
 }
@@ -151,7 +152,7 @@ function miscellaneous(cpu, w) {
       } else {
         if ((w & 0x000f0fff) !== 0x000f0000 || rd === 15) throw unpredictable('MRS\'s fields');
         // (the masks and the mode given in the User mode too, where the architecture has them UNKNOWN)
-        r[rd] = op ? cpu.psr.spsr : cpu.psr.cpsr;
+        r[rd] = op ? cpu.psr.spsr : cpu.psr.read;
       }
       return;
     case 1:
@@ -193,7 +194,11 @@ const bits = (w, ones, name) => { if ((w & ones) !== ones) throw unpredictable(`
 
 // the unconditional instructions, bits 31:28 1111 (A5.7)
 function unconditional(cpu, w) {
-  if ((w & 0x0e000000) === 0x0a000000) throw unsupported('BLX to the Thumb state');
+  if ((w & 0x0e000000) === 0x0a000000) {   // BLX to the Thumb state, bit 24 its halfword
+    cpu.r[14] = cpu.pc + 4;
+    cpu.branchTo((cpu.r[15] + ((w << 8) >> 6) + ((w >>> 23) & 2)) | 1);
+    return;
+  }
   if ((w & 0x0e000000) === 0x08000000) {
     const op = (w >>> 20) & 5;
     if (op === 4) { srs(cpu, w); return; }
@@ -217,7 +222,7 @@ function unconditional(cpu, w) {
 }
 
 /** CPS: the interrupt masks set or cleared, the mode changed; nothing in the User mode. */
-function changeState(cpu, w) {
+export function changeState(cpu, w) {
   const imod = (w >>> 18) & 3, m = w & (1 << 17), aif = (w >>> 6) & 7, mode = w & 31, psr = cpu.psr;
   if (w & 0xfe00 || imod === 1 || (!imod && !m) || (mode && !m) || !!(imod & 2) !== !!aif) throw unpredictable('CPS\'s fields');
   if (!psr.privileged) return;

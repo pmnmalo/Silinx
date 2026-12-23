@@ -1,7 +1,7 @@
 # silinx-cortexa
 
 A Cortex-A9 emulator in JavaScript, with no dependency, the same in Node and in the browser: the compiled program run
-instruction by instruction, in the ARM state (A32). It is written for Silinx, the IDE that will run it for the programs of
+instruction by instruction, in the ARM state (A32) and the Thumb one (T32, Thumb-2). It is written for Silinx, the IDE that will run it for the programs of
 a Zynq-7000's processing system ([#4690](https://github.com/pmnmalo/Silinx/issues/4690)); no board of Silinx uses it yet.
 It follows the ARM Architecture Reference Manual, ARMv7-A and ARMv7-R edition (DDI 0406C), whose sections its files name.
 
@@ -16,9 +16,22 @@ What stands behind its A32 instructions:
   that write the PC, LDM and STM with the base in the list, the exceptions' entry and return addresses. It is the text of a
   later edition, the AArch32 state of Armv8-A (DDI 0597, 2024-12). The other instructions were not compared with Arm's text.
 
+And behind its Thumb instructions, which decode on their own and then run by the A32 ones' code:
+
+- the same LLVM encodings, model and C programs, these compiled for the Thumb state too, and the C library's own Thumb
+  routines;
+- `silinx-cortexm`, the Cortex-M4's emulator, another decoder of Silinx's, on every 16-bit encoding and on 24000 32-bit ones
+  over the whole space but the coprocessors' and NEON's: where both run one, the registers, the flags, the IT block and the
+  memory are the same;
+- LLVM's disassembler on those same 32-bit ones: what it does not know, the engine does not run (but a preload not
+  allocated, which does nothing), and what it knows is not said undefined;
+- Arm's pseudocode (DDI 0597) read for these alone: IT, TBB and TBH, LDRD, LDREXD and STREXD, SUB of an immediate, CPS, LDR
+  of a literal, the exceptions' entry and return addresses. That edition allows the SP where ARMv7-A calls it
+  UNPREDICTABLE; the engine keeps ARMv7-A's rule, and stops.
+
 What it has:
 
-- the A32 instructions of ARMv7-A, but for the floating-point and Advanced SIMD ones: the data processing, the multiplies,
+- the A32 and the Thumb instructions of ARMv7-A, 16-bit and 32-bit, the IT blocks and the changes of state, but for the floating-point and Advanced SIMD ones: the data processing, the multiplies,
   the media instructions (the parallel additions, the saturation, the packing, the bit fields), the loads and stores, LDM
   and STM with the User registers and the exception's return, the exclusives, the branches, the hints and the barriers;
 - the modes but the Monitor one, their banked registers and SPSRs; the exceptions (undefined instruction, SVC, prefetch and
@@ -28,7 +41,7 @@ What it has:
 - the exceptions said in the run's messages (`cpu.log`), once for each instruction.
 
 What it does not have stops the run (`cpu.stopped`), with the instruction and its address, and nothing changed: a
-floating-point or NEON instruction, the Thumb state, big-endian data, the Monitor mode, the MMU turned on, a CP15 register it
+floating-point or NEON instruction, the Jazelle and ThumbEE states, big-endian data, the Monitor mode, the MMU turned on, a CP15 register it
 has not, and any encoding or use the architecture calls UNPREDICTABLE. An instruction the Cortex-A9 itself does not have
 (SDIV, UDIV) is the undefined instruction's exception, as on the chip.
 
@@ -41,9 +54,8 @@ What it does not model:
 - the second core, the Security Extensions, the interrupt controller and the private timers: a part gives `cpu.irq` and
   `cpu.fiq`.
 
-The C library of the browser edition's compiler (`@silinx/clang-arm`'s picolibc) has two routines in the Thumb state,
-`strlen` and `memchr`: a program that calls one, `printf` of a string among them, stops there. The rest of it is A32 with
-no floating-point nor NEON instruction.
+The C library of the browser edition's compiler (`@silinx/clang-arm`'s picolibc) is A32 with no floating-point nor NEON
+instruction, but for two routines in the Thumb state, `strlen` and `memchr`: they run, and `printf` of a string with them.
 
 No program of it was compared with a real chip, and none built by GCC was tried yet.
 

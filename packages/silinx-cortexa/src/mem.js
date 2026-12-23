@@ -121,23 +121,50 @@ export function exclusive(cpu, w) {
   if (op & 1) {
     if (rm !== 15) throw unpredictable('a load exclusive\'s bits 3 to 0 not 1');
     if (rn === 15 || rd === 15 || (size === 8 && (rd & 1 || rd === 14))) throw unpredictable('a load exclusive\'s registers');
-    cpu.aligned(a, size, false);
-    const lo = cpu.load(a, size === 8 ? 4 : size), hi = size === 8 ? cpu.load(a + 4, 4) : 0;
-    r[rd] = lo;
-    if (size === 8) r[rd + 1] = hi;
-    cpu.monitor = { address: a, size };
+    loadExclusive(cpu, a, size, rd, rd + 1);
     return;
   }
   if (rn === 15 || rd === 15 || rm === 15 || rd === rn || rd === rm || (size === 8 && (rm & 1 || rm === 14 || rd === rm + 1))) throw unpredictable('a store exclusive\'s registers');
+  storeExclusive(cpu, a, size, rd, rm, rm + 1);
+}
+
+/** The exclusives' accesses, both states': rt loaded from `a` (rt2 the doubleword's second word), the monitor set. */
+export function loadExclusive(cpu, a, size, rt, rt2) {
+  const r = cpu.r;
+  cpu.aligned(a, size, false);
+  const lo = cpu.load(a, size === 8 ? 4 : size), hi = size === 8 ? cpu.load(a + 4, 4) : 0;
+  r[rt] = lo;
+  if (size === 8) r[rt2] = hi;
+  cpu.monitor = { address: a, size };
+}
+
+/** rt (and rt2) stored at `a` when the monitor lets it; rd 0 when it was, 1 when not. */
+export function storeExclusive(cpu, a, size, rd, rt, rt2) {
+  const r = cpu.r, m = cpu.monitor;
   cpu.aligned(a, size, true);
-  const m = cpu.monitor;
   if (m && (m.address !== a || m.size !== size)) throw unpredictable('a store exclusive of another address or size than the load exclusive\'s');
   if (m) {
-    cpu.store(a, size === 8 ? 4 : size, r[rm]);
-    if (size === 8) cpu.store(a + 4, 4, r[rm + 1]);
+    cpu.store(a, size === 8 ? 4 : size, r[rt]);
+    if (size === 8) cpu.store(a + 4, 4, r[rt2]);
   }
   cpu.monitor = null;
   r[rd] = m ? 0 : 1;
+}
+
+/** A load or a store of the Thumb state: rt at `address`, `size` 1, 2 or 4, signed or not; then rn, unless it is null, is
+ *  `after`. */
+export function transfer(cpu, load, size, signed, rt, address, rn = null, after = 0) {
+  const r = cpu.r;
+  if (!load) {
+    cpu.store(address, size, size === 4 ? r[rt] : size === 2 ? r[rt] & 0xffff : r[rt] & 0xff);
+    if (rn !== null) r[rn] = after;
+    return;
+  }
+  let v = cpu.load(address, size);
+  if (signed) v = size === 1 ? (v << 24) >> 24 : (v << 16) >> 16;
+  if (rt === 15) cpu.checkTarget(v);
+  if (rn !== null) r[rn] = after;
+  if (rt === 15) cpu.branchTo(v); else r[rt] = v;
 }
 
 /** RFE: the PC and the CPSR loaded from the stack. */
