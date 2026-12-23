@@ -48,6 +48,8 @@ process.env.SILINX_RP2040_CACHE ??= path.join(os.tmpdir(), 'silinx-rp2040');
 async function triedCompiled(page) {
   const start = (await page.consoleText()).length;
   // (its device row's Try it, as a person starts it: the one-file edition has no module to import)
+  // (its tabs shown once the new project is read, a moment after Silinx.project is set)
+  await page.waitFor(() => !!document.querySelector('#left-tabs .tab[data-page="design"]').getClientRects().length, [], { what: 'the project\'s tabs shown' });
   await page.leftTab('design');
   const dev = await page.waitFor(() => document.querySelector('#hier .row[data-key="device"] .lbl')?.textContent, [], { what: 'the device\'s row' });
   await page.rightClick('#hier .row .lbl', { text: dev });
