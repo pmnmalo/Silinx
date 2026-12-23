@@ -16,7 +16,8 @@ const importedFrom = (code, mod) => {
 const definedIn = (code, name) => new RegExp(`^(?:export )?(?:async )?function ${name}\\(|^(?:export )?(?:let|const) ${name}\\b`, 'm').test(code);
 
 // the modules split out of a part later (#405): a part's functions are defined in it or in them
-const SPLIT = { 'drawings.js': ['drawings-tt.js'], 'menus.js': ['print-doc.js'] };   // (Print: print-doc.js, #1509)
+// (Print: print-doc.js, #1509; the netlist models and the Silinx Technology Schematic: netlist-sources.js, #9683)
+const SPLIT = { 'drawings.js': ['drawings-tt.js'], 'menus.js': ['print-doc.js'], 'viewers.js': ['netlist-sources.js'] };
 const readPart = mod => [mod, ...(SPLIT[mod] || [])].map(read).join('\n');
 
 // the modules taken out of app.js and the functions each one owns
@@ -186,7 +187,10 @@ test('#405 menus.js: the menu bar, the toolbar, the command palette, printing an
 test('#405 viewers.js: the RTL and technology schematics and ISim left app.js (the Board Emulator gone, #8051)', () => {
   const code = read('viewers.js');
   assert.ok(!code.includes("import('./emulator.js')"));
-  for (const s of ["import('./isim.js')", 'function offerSimModel(']) assert.ok(code.includes(s) && !app.includes(s), s);
+  assert.ok(code.includes("import('./isim.js')") && !app.includes("import('./isim.js')"));
+  // (the netlist models and the Silinx Technology Schematic on their first use, never at the start-up, #9683)
+  assert.equal(code.split("import('./netlist-sources.js')").length, 3);
+  assert.equal(importedFrom(code, 'netlist-sources.js'), null);
   for (const name of ['runSimulation']) assert.match(app, new RegExp(`export const app = \\{[^}]*\\b${name}\\b`), name);
 });
 

@@ -87,8 +87,8 @@ const REVIEWED = {
   'truthtable.js: kmap:${n}': 'a note\'s key, never shown',
   'tt-col-menu.js: Rename ${what}…': ['Input'],
   'tt-col-menu.js: Delete ${what}': ['Output'],
-  'viewers.js: WARNING: the ${name.toLowerCase()} model is older ': ['post-synthesis', 'Generate Post-Synthesis Simulation Model'],
-  'viewers.js: Generate and ${action}': ['Simulate'],
+  'netlist-sources.js: WARNING: the ${name.toLowerCase()} model is older ': ['post-synthesis', 'Generate Post-Synthesis Simulation Model'],
+  'netlist-sources.js: Generate and ${action}': ['Simulate'],
   'viewers.js: ERROR: ${kindName} schematic of ${inst.module}: ${': ['RTL', 'gates', 'x'],
   'wizards.js: WARNING:${d.tool} - "${d.file}" Line ${d.line}: ${': 'a tool\'s diagnostic in its own form (XST\'s WARNING:Xst - "file" Line n), as the Console shows the tools\' lines',
 };
