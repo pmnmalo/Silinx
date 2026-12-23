@@ -3036,6 +3036,10 @@ server uses it when config.json names it (`paths["arduino-cli"]`), its Arduino A
   undefined combinations (`ld r26, X+`) are warnings. Macros and conditional assembly are not supported yet.
 - The browser edition builds both in the page: an `.asm` by the assembler, a sketch by Silinx's avr-gcc in a Web Worker of
   its own (`web/js/avr-gcc-worker.js`).
+- **The code editor's completion in an assembly** (`core/editor-vocab.js`, #6488, #6572) puts first, where an instruction
+  takes a register's address, the registers it takes there: an AVR's `in` and `out` the I/O registers, `sbi`, `cbi`,
+  `sbic` and `sbis` the ones up to 0x1f, `lds` and `sts` every one; a PIC24's file register operand (`mov`, `bset`,
+  `clr`…) the SFRs. At any other operand (a bit's place, after `#`) the words come by their match alone.
 - Not compiled to a firmware: a MicroPython device's program, which its Build checks by MicroPython's compiler (below).
 
 ### Compiling a PIC24 device's firmware

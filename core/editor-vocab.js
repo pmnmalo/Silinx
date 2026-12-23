@@ -70,6 +70,32 @@ export function vocabularyOf(syntax, cpu = null) {
   return made.get(key);
 }
 
+// The operand that is a register's address, by instruction (#6572): its place among the operands, and the registers it takes.
+// An AVR's: in's second and out's first any I/O address, sbi's, cbi's, sbic's and sbis's first the lower 32, lds's second
+// and sts's first any register's data address
+const io = (a) => a < 0x40, ioBits = (a) => a < 0x20, any = () => true;
+const AVR_OPERANDS = { in: [1, io], out: [0, io], sbi: [0, ioBits], cbi: [0, ioBits], sbic: [0, ioBits], sbis: [0, ioBits], lds: [1, any], sts: [0, any] };
+// a PIC24's: the first operand (f) of these; mov's either one
+const PIC_FILE = new Set(words(`add addc sub subb and xor ior subr subbr inc inc2 dec dec2 neg com clr setm sl lsr asr rlc rlnc rrc rrnc
+  cp cpb cp0 bset bclr btg btst btsts btss btsc push pop mul mov`));
+
+/** Which words come first at an operand of the assembly `syntax` (#6572), its line's text before the word `before`: a test of
+ *  a vocabulary's word, true for a register the operand takes (`out `: the I/O registers; `bset `: the SFRs), or null where
+ *  no register's address is expected (another instruction, a register's or a bit's place, an immediate `#`). */
+export function firstWords(syntax, before) {
+  const avr = syntax === 'asm-avr' || syntax === 'asm-avr-gnu';
+  if (!avr && syntax !== 'asm-pic24') return null;
+  const m = /^\s*(?:[\w.$]+:\s*)*([a-z]\w*)((?:\.[a-z]+)*)\s+(.*)$/i.exec(before);
+  if (!m) return null;
+  const name = m[1].toLowerCase(), operands = m[3].split(','), at = operands.length - 1;
+  if (avr) {
+    const o = !m[2] && Object.hasOwn(AVR_OPERANDS, name) ? AVR_OPERANDS[name] : null;
+    return o?.[0] === at ? (w) => w.type === 'register' && Object.hasOwn(AVR_REGISTERS, w.label) && o[1](AVR_REGISTERS[w.label]) : null;
+  }
+  if (!PIC_FILE.has(name) || at > (name === 'mov' ? 1 : 0) || /[#[]/.test(operands[at])) return null;
+  return (w) => w.type === 'register' && Object.hasOwn(PIC_REGISTERS, w.label);
+}
+
 /** The word `word`'s entry in the vocabulary of `syntax` and `cpu` (an assembly's: its case aside), or null. */
 export function wordInfo(word, syntax, cpu = null) {
   const list = vocabularyOf(syntax, cpu), asm = syntax.startsWith('asm-');

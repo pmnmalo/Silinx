@@ -5,6 +5,8 @@
 // MicroPython's and CircuitPython's APIs (core/editor-api.js, #6507): their names, a module's or a class's members after a
 // dot, a name's signature and help on hover, and a call's signature above it while its arguments are typed. Python keeps
 // its grammar's completion too (lang-python's); a plain text, a JSON or a CSV none.
+// After an assembly's instruction that takes a register's address (out, sbi, a PIC24's bset…), the registers come before
+// the bits (#6572).
 //
 //   wordsCompletion(syntax, cpu, renderKind, project)   // the editor's extensions ([] for a language with none); project():
 //                                                     // the editor's project (a constraints file's data, #6512)
@@ -12,7 +14,7 @@ import { EditorState, StateField } from '@codemirror/state';
 import { hoverTooltip, showTooltip } from '@codemirror/view';
 import { syntaxTree } from '@codemirror/language';
 import { autocompletion } from '@codemirror/autocomplete';
-import { vocabularyOf, wordInfo } from '/core/editor-vocab.js';
+import { firstWords, vocabularyOf, wordInfo } from '/core/editor-vocab.js';
 import { apiOf, membersOf, apiEntry } from '/core/editor-api.js';
 import { CONSTRAINT_FORMATS, constraintsWords } from '/core/constraints-words.js';
 import { getLanguage } from './i18n.js';
@@ -42,14 +44,16 @@ function source(syntax, cpu, { words = true, project = null } = {}) {
     const word = ctx.matchBefore(wordOf(syntax));
     if (!ctx.explicit && (!word || word.to - word.from < 2)) return null;
     const typed = word ? ctx.state.sliceDoc(word.from, word.to) : '';
-    return { from: word ? word.from : ctx.pos, options: optionsOf(text, syntax, cpu, typed, api, words, project), validFor: /^[-.]?[\w$]*$/ };
+    const from = word ? word.from : ctx.pos, line = ctx.state.doc.lineAt(from);
+    const first = firstWords(syntax, ctx.state.sliceDoc(line.from, from));
+    return { from, options: optionsOf(text, syntax, cpu, typed, api, words, project, first), validFor: /^[-.]?[\w$]*$/ };
   };
 }
-function optionsOf(text, syntax, cpu, typed, api, words, project) {
+function optionsOf(text, syntax, cpu, typed, api, words, project, first) {
   const apis = (api?.globals ?? []).map(apiOption), vocab = words ? [...constraintsOf(syntax, project), ...vocabularyOf(syntax, cpu)] : [];
   const have = new Set([...apis, ...vocab].map((w) => w.label));
   const own = words ? [...new Set(text.match(OWN) || [])].filter((w) => w !== typed && !have.has(w)).map((label) => ({ label, type: 'text' })) : [];
-  return [...apis, ...own, ...vocab.map(({ label, type, detail }) => ({ label, type, detail }))];
+  return [...apis, ...own, ...vocab.map((w) => ({ label: w.label, type: w.type, detail: w.detail, ...(first?.(w) && { boost: 50 }) }))];
 }
 
 // a word's information on hover: an API's name's signature and help, a register's or a bit's address or number
