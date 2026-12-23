@@ -38,3 +38,9 @@ of two flip-flops against them.
 `blinky-carry.xdl.gz` (#2286): Silinx's routing of examples/blinky (seed 1, before #2286's delays), and
 `blinky-carry-trce.json`: trce's minimum period for it (7.075 ns), its critical path through a carry chain's CIN -> XB;
 test/fpga-slice-delays.test.js checks the period and the slice's delays through the carry against trce's.
+
+`stopwatch-ram.xdl.gz` and `micro80-ram.xdl.gz` (#10069): Silinx's routing, with nextpnr, of examples/stopwatch-fpga and
+examples/micro80-fpga (XC3S250E-CP132, seed 1), and `stopwatch-ram-delay.json`, `micro80-ram-delay.json`: ISE 14.7's delay
+of each connection to a block RAM's address, as `reportgen -delay` gives it for that routing ([net, load pin, ns]). The wire
+model was not fitted on them: it is checked against them. `ram-two-ports.xdl.gz`: a 512x16 block RAM written on one edge of
+its clock and read on the other, whose critical path ends at an address (trce's minimum period 4.070 ns).
