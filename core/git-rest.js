@@ -29,7 +29,7 @@ import { mergeConflicts, pullRenames } from './git-rest-merge.js';
 import { commitChecks } from './github-checks.js';
 import { notText } from './git-messages.js';
 import { restBranches } from './git-rest-branch.js';
-import { restBetween } from './git-rest-compare.js';
+import { restBetween, treeReader } from './git-rest-compare.js';
 
 export const GitError = GitHubError;
 // the words of a merge's messages: a pull's, Switch Branch…'s, Merge Branch…'s (#4213)
@@ -60,6 +60,7 @@ function editedSince(now, later, paths, resolve) {
  *  remove(name, path), rename(name, from, to), regenerate(name, drawing) (its HDL file made from it again) }; meta: { get(name), set(name, m) }. */
 export function restGit({ client, projects, meta }) {
   const { request, repo: R, pathOf } = client;
+  const treeOf = treeReader({ request, R });
 
   const need = async name => {
     if (!await projects.exists(name)) throw new GitError(`project '${name}' not found`, null, 404);
@@ -77,14 +78,6 @@ export function restGit({ client, projects, meta }) {
     const commit = ref.object.sha;
     const c = await request('GET', `${R(m.owner, m.repo)}/git/commits/${commit}`);
     return { commit, ...await treeOf(m, c.tree.sha) };
-  }
-  // a tree's blobs: { tree (its hash), blobs }
-  async function treeOf(m, tree) {
-    const t = await request('GET', `${R(m.owner, m.repo)}/git/trees/${tree}?recursive=1`);
-    if (t.truncated) throw new GitError('the repository is too large for GitHub\'s API to list at once', 'Open it with git, in the server editions of Silinx.', 413);
-    const blobs = {};
-    for (const e of t.tree) if (e.type === 'blob') blobs[e.path] = { sha: e.sha, mode: e.mode, size: e.size ?? 0 };
-    return { tree, blobs };
   }
   // the blobs of the project's own files that pass the gate: { files: { path: text }, warnings } (or a GitError)
   async function fetchOwn(m, blobs, paths) {
@@ -360,7 +353,6 @@ export function restGit({ client, projects, meta }) {
 
   // the branches (#4213): listed, made, switched, merged (core/git-rest-branch.js)
   const branches = restBranches({ request, R, pathOf, need, headOf, status, pullFrom, commit, meta, own });
-  // the files that differ between two commits (#9240, core/git-rest-compare.js)
-  const between = restBetween({ request, R, need, treeOf, blobText });
+  const between = restBetween({ request, R, need, treeOf, blobText });   // (#9240)
   return { status, clone, init, commit, push, pull, log, show, between, checks, remote, ...branches };
 }

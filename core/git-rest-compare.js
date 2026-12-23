@@ -7,6 +7,17 @@ import { treeChanges } from './git-compare.js';
 
 const HINT = 'Give a commit\'s hash, as the history lists it.';
 
+/** treeOf(m, tree) -> { tree (its hash), blobs: { path: { sha, mode, size } } }: a tree's files, all its folders'. */
+export function treeReader({ request, R }) {
+  return async function treeOf(m, tree) {
+    const t = await request('GET', `${R(m.owner, m.repo)}/git/trees/${tree}?recursive=1`);
+    if (t.truncated) throw new GitError('the repository is too large for GitHub\'s API to list at once', 'Open it with git, in the server editions of Silinx.', 413);
+    const blobs = {};
+    for (const e of t.tree) if (e.type === 'blob') blobs[e.path] = { sha: e.sha, mode: e.mode, size: e.size ?? 0 };
+    return { tree, blobs };
+  };
+}
+
 /** between(name, from, to) -> { project, from, to (whole hashes), files: [{ path, state, from? }] }, a renamed file with its
  *  path before; from the back end's own request, repository address, meta, trees and blobs (core/git-rest.js restGit). */
 export function restBetween({ request, R, need, treeOf, blobText }) {
