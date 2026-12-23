@@ -95,3 +95,29 @@ uiTest('#9863 git status: a failure that lasts, said once with its hint; the com
   assert.equal(await listed(page), 0);
   assert.deepEqual(warnings(page), []);
 }, { timeout: 90000 });
+
+uiTest('#9863 git status: the project closed while its reads fail, or another opened: none of its reads after that, its error dropped', E, async (page) => {
+  await repository('closed'); await repository('next');
+  await refuse(page, Infinity);
+  await page.openProject('closed');
+  await page.waitConsole(/ERROR: the project's git status could not be read/);
+  // closed with a read in flight: whoever waits for it gets no status
+  const inFlight = await page.eval(async () => {
+    const waited = (await import('/js/git.js')).refreshGitStatus();
+    await (await import('/js/project.js')).closeProject();
+    return { status: await waited, project: window.SilinxApp.S.project };
+  });
+  assert.deepEqual(inFlight, { status: null, project: null });
+  assert.equal(await listed(page), 0);
+  const n = await page.eval(() => window.__refused);
+  await page.eval(() => new Promise((r) => setTimeout(r, 12000)));   // (longer than the reads' interval, 10 s)
+  assert.equal(await page.eval(() => window.__refused), n);
+  // another project opened, its own failure said; then a third over it, its status read
+  await page.openProject('next');
+  await page.waitFor(() => (window.__console().match(/git status could not be read/g) || []).length === 2, [], { what: 'the other project\'s own error' });
+  await heal(page);
+  await page.openProject('written');
+  await comesBack(page, 'the Git commands of the project opened over it');
+  assert.equal(await listed(page), 0);
+  assert.deepEqual(warnings(page), []);
+}, { timeout: 90000 });
