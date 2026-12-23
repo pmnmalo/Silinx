@@ -366,6 +366,10 @@ export const PS_BOARD_FIDELITY = {
     { kind: 'models', text: PL_IO },
     { kind: 'omits', text: 'its HDMI ports, its audio codec, its analog inputs, Ethernet, USB host, the microSD card, the DDR memory and the QSPI flash' },
   ],
+  'cora-z7': [
+    { kind: 'models', text: 'its two RGB LEDs and its two buttons on the programmable logic, and its Pmods\' and headers\' pins as Silinx has them' },
+    { kind: 'omits', text: 'its unloaded header J1, its analog inputs, Ethernet, USB host, the microSD card and the DDR memory' },
+  ],
 };
 
 /** The same of a processor board, by its id (#10123): what the bench has of the board itself, its engine's notes apart. */
