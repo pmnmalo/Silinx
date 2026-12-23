@@ -157,7 +157,7 @@ Each design ends as one of:
   the values expected and got, and the run fails;
 - **known**: different, by a fault with an open issue, in the list of `writers-known.mjs`. It does not fail the run. Each entry has
   a case of its own, tried at the start of a run: once it no longer fails, the entry hides nothing any more, and the run
-  says to remove it. An entry that covers a family of faults (#9688, #9690) hides the others of its family until then;
+  says to remove it. An entry that covers a family of faults (as those of #9688 and #9690 did) hides the others of its family until then;
 - **not legal**: the design itself is refused, by Silinx's front end or by the C compiler. The run fails: the generator, or the front
   end, is wrong.
 
