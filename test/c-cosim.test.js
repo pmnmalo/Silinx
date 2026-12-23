@@ -300,3 +300,12 @@ test('#8007 the report\'s latency of a pipelined loop deeper than II + 1 is the 
   }
   assert.ok(deep >= 1, 'a clock where the pipeline is deeper than II + 1');
 });
+
+test('#10060 a combinational function with no output, with arguments or none: its test bench compiles, each call made, nothing to compare, no warning', () => {
+  for (const [src, calls] of [['#include <stdint.h>\nvoid none(uint8_t a) { }\nint main() { none(3); none(4); return 0; }\n', 2], ['void none() { }\nint main() { none(); return 0; }\n', 1]]) {
+    for (const lang of ['vhdl', 'verilog']) {
+      const r = cosimulate(src, { file: 'none.cpp', lang, top: 'none' });
+      assert.deepEqual([r.errors, r.ok, r.pass, r.calls, r.mismatches, r.gen.diagnostics], [[], true, true, calls, [], []], lang);
+    }
+  }
+});
