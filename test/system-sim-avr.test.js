@@ -286,7 +286,7 @@ test('#6251 regression: D12 and SDA (A4) toggled as inputs, SPI and TWI off: the
     n.advanceTo(1e6 + (i + 1) * 1e4);
   }
   assert.equal([n.spi.on, n.twi.on].join(), 'false,false');
-  assert.ok(n.spi.miso.length <= 2, `MISO's history: ${n.spi.miso.length} levels`);
+  assert.ok(n.spi.misoIn.length <= 2, `MISO's history: ${n.spi.misoIn.length} levels`);
   assert.ok(n.twi.sdaIn.length <= 2, `SDA's history: ${n.twi.sdaIn.length} levels`);
   // (their last level kept: what a transfer to come starts from)
   assert.deepEqual([n.spi.misoAt(n.time), n.twi.sdaAt(n.time)], [(N - 1) & 1, 1 - ((N - 1) & 1)]);

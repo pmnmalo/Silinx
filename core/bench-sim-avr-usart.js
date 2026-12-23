@@ -58,7 +58,6 @@ export class AvrUsart {
     const bitCycles = (u.UBRR + 1) * u.multiplier, n = u.bitsPerChar + (u.parityEnabled ? 1 : 0);
     const start = node.now / this.cyclePs;
     const rxBit = () => (node.inVals.get(rxd) ?? 1);
-    const warn = (text) => node.log.push({ kind: 'warning', time: node.time, text: `${rxd} (RX): ${text}` });
     this.busy = true;
     let byte = 0, ones = 0, par = 0;
     const at = (k, fn) => cpu.addClockEvent(fn, Math.max(1, Math.round(start + (k + 0.5) * bitCycles - cpu.cycles)));
@@ -67,14 +66,14 @@ export class AvrUsart {
     at(n + 1, () => {
       if (!this.busy) return;
       this.busy = false;
-      if (!rxBit()) warn(`a framing error (no stop bit) at ${u.baudRate} baud`);
+      if (!rxBit()) node.log.push({ kind: 'warning', time: node.time, text: `${rxd} (RX): a framing error (no stop bit) at ${u.baudRate} baud` });
       else if (u.rxEnable) {
         const A = config.UCSRA;
-        if (cpu.data[A] & RXC) warn('a byte lost (the one before it not read)');
+        if (cpu.data[A] & RXC) node.log.push({ kind: 'warning', time: node.time, text: `${rxd} (RX): a byte lost (the one before it not read)` });
         u.writeByte(byte, true);
         const bad = u.parityEnabled && ((ones + par) & 1) !== (u.parityOdd ? 1 : 0);
         cpu.data[A] = bad ? cpu.data[A] | UPE : cpu.data[A] & ~UPE;
-        if (bad) warn(`a parity error (${u.parityOdd ? 'odd' : 'even'} parity) at ${u.baudRate} baud: 0x${byte.toString(16).toUpperCase().padStart(2, '0')} received`);
+        if (bad) node.log.push({ kind: 'warning', time: node.time, text: `${rxd} (RX): a parity error (${u.parityOdd ? 'odd' : 'even'} parity) at ${u.baudRate} baud: 0x${byte.toString(16).toUpperCase().padStart(2, '0')} received` });
       }
     });
   }
