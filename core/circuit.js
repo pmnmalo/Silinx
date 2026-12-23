@@ -152,6 +152,14 @@ export function holdsCircuit(m) {
  *  Simulation tab's list, Simulate, the Test Bench Wizard and the MCP's simulate and test_bench_wizard read it. */
 export const simBench = (pj, path, text) => ownBench(pj, path) && holdsCircuit(text);
 
+/** The files of `texts` ({ path: text }) the page makes a circuit's HDL of as it compiles the project `pj` (#9987,
+ *  web/js/app.js compileProject): its circuits, but its own bench while it holds none (every project has one: a board alone
+ *  loads no generator) and has no HDL file. A part not known counts: a chip of a module of the project, or a KiCad part,
+ *  is known only once the project's modules are compiled. */
+export const circuitsMade = (pj, texts) => Object.keys(texts || {}).filter((f) => /\.circ\.json$/i.test(f)
+  && (!ownBench(pj, f) || /"generatedFile"/.test(texts[f]) || holdsCircuit(texts[f]) || unknownParts(texts[f])));
+const unknownParts = (text) => { try { return JSON.parse(text).parts.some((p) => !partDefOf(p)); } catch { return false; } };
+
 /** The circuit's counts, as its status line says them: "2 ICs · 3 switches · 2 LEDs · 9 wires". */
 export function circuitCounts(m) {
   const n = (f) => m.parts.filter(f).length;

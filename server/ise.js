@@ -22,7 +22,7 @@ import { primitiveSources } from '../core/unisim.js';
 import { hierarchySources, leftOutWarning, notBuiltLine } from '../core/top-hierarchy.js';
 import { isSystemVerilog, iseSvMessage } from '../core/xise.js';
 import { loadPrimitives } from '../core/unisim-lazy.js';
-import { loadTranslator, needsTranslator } from '../core/translate-lazy.js';   // (#10009)
+import { loadCircuitHdl, needsCircuitHdl } from '../core/circuit-hdl-lazy.js';   // (#9987)
 import { spawn } from 'node:child_process';
 import { runCommand, JobCancelled } from './jobs.js';
 import { loadConfig, detectIse, iseStatus, iseModeOf, which } from './toolchain.js';
@@ -404,7 +404,7 @@ export async function viewSources(project, projectDir, hdl = [], { bench = false
   const ownOut = bench && disk.includes(BENCH_PATH) && await simBenchOf(BENCH_PATH) ? () => false : f => ownBench(project, f);
   const views = disk.filter(f => isGeneratedSource(f) && !out.includes(f) && !/^build\//.test(f) && !cpu(f) && !ownOut(f));
   if (!views.length) return [];
-  if (needsTranslator(views)) await loadTranslator();
+  if (needsCircuitHdl(views)) await loadCircuitHdl();
   // (a drawing whose HDL file is gone, deleted or removed from the project, is one without it: #231)
   const inProject = new Set((project.files || []).map(f => f.path).filter(f => disk.includes(f)));
   let modules = {};

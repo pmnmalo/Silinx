@@ -17,6 +17,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkVhdlTypes } from '../core/vhdl-types.js';
 import { viewHdl, isView, isCSource } from '../core/view-hdl.js';
+import { loadCircuitHdl } from '../core/circuit-hdl-lazy.js';   // (#9987)
 import { CACHE, sourceDir } from './fetch-design-corpus.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -31,6 +32,7 @@ const walk = (dir, out = []) => {
   return out;
 };
 const rel = p => path.relative(ROOT, p);
+await loadCircuitHdl();   // (the circuits' HDL, drawn's)
 const failed = [];
 const attempt = (what, f) => { try { return f(); } catch (e) { failed.push(`${what}: ${String(e.message).split('\n')[0].slice(0, 120)}`); return null; } };
 

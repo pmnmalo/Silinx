@@ -38,7 +38,11 @@ import { bootSize, eagerSize, pageScripts, why } from '../scripts/boot-size.mjs'
 // maintainer's choice, 2026-12-21, rather than moving another module out)
 // on 2026-12-23 main at 642 modules, 3,591 KiB, the VHDL to Verilog translator loaded on first use (#10009,
 // core/translate-lazy.js): 641 modules, 3,555 KiB, the budget kept as it was, for the types of VHDL's expressions (#9759)
-const BUDGET = { modules: 646, eagerKiB: 3636 };
+// then main at 646 modules, 3,629 KiB, the circuits' HDL generator loaded on first use (#9987, core/circuit-hdl-lazy.js):
+// 632 modules, 3,532 KiB, the modules' budget lowered from 646 to 636, four above what loads, not at it (a limit with no
+// room fails any change that adds one start-up module, and two that pass alone go over it together on main); the KiB's kept
+// at 3,636 for now, for the boards and the HLS estimate already on their way, whose table rows add KiB and no module
+const BUDGET = { modules: 636, eagerKiB: 3636 };
 
 const size = bootSize();
 
@@ -234,6 +238,12 @@ test('#8258 Set / Unset as Top Module, Share Project… the netlist models and t
   for (const late of ['web/js/project-top-ui.js', 'web/js/bench-top-ui.js', 'web/js/share-how.js', 'web/js/netlist-sources.js', 'core/quickfix.js']) {
     assert.equal(why(r.graph, late), null, `${late} loads at start-up: ${why(r.graph, late)?.join(' → ')}`);
   }
+});
+
+test('#9987 the circuits\' HDL generator and what only it needs load with the first circuit whose HDL is made, not at start-up: its loader only', async () => {
+  const r = await size, closure = [...r.graph.keys()];
+  // (circuit-kicad-hdl.js: the KiCad parts' models, the parts' and the check's)
+  assert.deepEqual(closure.filter((f) => /^core\/circuit-(hdl|digital)/.test(f)), ['core/circuit-hdl-lazy.js']);
 });
 
 test('#9844 the circuits\' live models load as a circuit is opened, not at start-up', async () => {

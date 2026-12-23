@@ -15,7 +15,7 @@ import { benchDevices, benchRunProblems, deviceBoard, exerciseBench, gradesWirin
 import { runBenchTest } from './grade-bench-run.js';
 import { prepareProgram } from './grade-program.js';
 import { prepareDesign } from './grade-design.js';
-import { loadTranslator, needsTranslator } from './translate-lazy.js';   // (#10009)
+import { loadCircuitHdl, needsCircuitHdl } from './circuit-hdl-lazy.js';   // (#9987)
 
 
 // the submission's bench's devices against the exercise's: the messages of what is not the same
@@ -47,7 +47,7 @@ export async function prepareBench(ex, submission, { tools = {}, yosys = null } 
   const res = { verdict: null, messages: [], warnings: [], sources: [], bench: null };
   const fail = (verdict, messages) => Object.assign(res, { verdict, messages });
   const files = new Map(submission.files instanceof Map ? submission.files : Object.entries(submission.files || {}));
-  if (needsTranslator([...files.keys()])) await loadTranslator();
+  if (needsCircuitHdl([...files.keys()])) await loadCircuitHdl();
   const path = benchFileOf([...files.keys()]);
   if (!path) return fail('IE', ['the submission has no bench']);
   const own = readBench(files.get(path), path, files);

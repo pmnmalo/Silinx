@@ -16,7 +16,7 @@
 // Isomorphic: the codec is the browser's CompressionStream (in Node too), or one given.
 import { browserCodec, createZip } from './zip.js';
 import { VIEW_RE, isCSource, viewHdl } from './view-hdl.js';
-import { loadTranslator, needsTranslator, translatorError } from './translate-lazy.js';   // (#10009)
+import { circuitHdlError, loadCircuitHdl, needsCircuitHdl } from './circuit-hdl-lazy.js';   // (#9987)
 import { drawingHash, stampHdl } from './hdl-cache.js';
 import { gateEntries, gateMessages, normalizePath } from './import-gate.js';
 import { foldsToProjectFile, PROJECT_FILE } from './fold-name.js';
@@ -67,7 +67,7 @@ async function regenerable(files) {
 }
 // (the HDL file as Silinx writes it, its silinx-sync line too, #5872)
 async function made(path, text, mods, target) {
-  if (needsTranslator(path)) await loadTranslator();
+  if (needsCircuitHdl(path)) await loadCircuitHdl();
   let r;
   try { r = viewHdl(path, text, { modules: /\.sch\.json$/i.test(path) ? mods : {}, linked: () => false }); } catch { return null; }
   return r && !r.errors.length ? stampHdl(r.text, await drawingHash(text), /\.s?v$/i.test(target) ? 'verilog' : 'vhdl') : null;
@@ -159,7 +159,7 @@ export async function decodeDesign(design, { codec = browserCodec() } = {}) {
     for (const target of made_) {
       const from = Object.keys(texts).find(p => VIEW_RE.test(p) && (() => { try { return JSON.parse(texts[p])?.generatedFile === target; } catch { return false; } })());
       const text = from ? await made(from, texts[from], mods, target) : null;
-      if (text === null) warnings.push(`${target}: not made again from ${from || 'its drawing'}${from && translatorError() && /\.circ\.json$/i.test(from) ? `: ${translatorError()}` : ''}`);
+      if (text === null) warnings.push(`${target}: not made again from ${from || 'its drawing'}${from && circuitHdlError() && /\.circ\.json$/i.test(from) ? `: ${circuitHdlError()}` : ''}`);
       else madeEntries.push({ path: target, data: text });
     }
   }
@@ -238,7 +238,7 @@ export function tryBench(files) {
  * Whether a design has what a link's view opens (null: it has; else the message): Try it a schematic's, a state
  * diagram's, a Petri net's, an ASM chart's or a circuit's (the module's drawn as one: top, else the project's top), or its top module on its board (its device's Try it), the simulation
  * a test bench (the project's). files: { path: text } of the project's files (silinx.json's project given apart). Its
- * callers, linkModules's and tryDrawing's await core/translate-lazy.js loadTranslator() first (a circuit's module, #10009).
+ * callers, linkModules's and tryDrawing's await core/translate-lazy.js loadCircuitHdl() first (a circuit's module, #10009).
  */
 export function viewProblem(project, files, { view, top } = {}) {
   const module = top || project?.top || '';
@@ -297,8 +297,9 @@ const DRAWN_MODULES = new Map();
 function drawingModule(path, text) {
   const key = `${path}\0${text}`;
   if (!DRAWN_MODULES.has(key)) {
-    let m = null;
-    try { m = viewHdl(path, String(text), { linked: () => false })?.module || null; } catch { /* not a drawing */ }
+    let m = null, r = null;
+    try { r = viewHdl(path, String(text), { linked: () => false }); m = r?.module || null; } catch { /* not a drawing */ }
+    if (r?.notLoaded) return m;   // (the circuit's name alone: asked again once its generator is loaded, not kept, #9987)
     if (DRAWN_MODULES.size > 256) DRAWN_MODULES.clear();
     DRAWN_MODULES.set(key, m);
   }

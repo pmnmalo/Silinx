@@ -24,8 +24,8 @@ import { createHistory } from './history.js';
 import { sharedUndo } from './history-shared.js';
 import { riskyReason } from './versions-risky.js';
 import { roleIn, viewHdl, whyNotMade } from '/core/view-hdl.js';
-import { loadTranslator, needsTranslator } from '/core/translate-lazy.js';   // (#10009)
-import { simBench } from '/core/circuit.js';
+import { circuitHdlLoaded, loadCircuitHdl } from '/core/circuit-hdl-lazy.js';   // (#9987)
+import { circuitsMade, simBench } from '/core/circuit.js';
 import { BENCH_PATH } from '/core/bench-doc.js';
 import { inCpuNode } from '/core/drawing-code.js';
 import { isConstraintsFile } from '/core/file-kinds.js';
@@ -165,14 +165,18 @@ async function recheckFile(path) {
 export const withPrimitives = srcs => [...primitiveSources(srcs), ...srcs];
 // whether a drawing's HDL file (generatedFile) is there, in the project (#231: else it has none)
 export const hdlInProject = f => (filesState.fileTree || []).includes(f);
-// the circuits whose Verilog cannot be made, the translator not loaded: why, once until it changes
-let notLoadedSaid = '';
+// the circuits whose HDL cannot be made, its generator or its translator not loaded: why, once until it changes
+let notLoadedSaid = '', notLoadedModules = [];   // (their modules, still the project's: fixMissingTops, #9987)
 function sayNotLoaded(circuits) {
   const lines = [...circuits].map(([f, r]) => `WARNING: ${f}: ${whyNotMade(r, f)}`), text = lines.join('\n');
   if (text !== notLoadedSaid) for (const l of lines) appLog(l, 'warn');
   notLoadedSaid = text;
+  notLoadedModules = [...circuits.values()].map(r => String(r.module).toLowerCase());
 }
-// (its callers await core/translate-lazy.js loadTranslator() too, for the circuits' HDL, #10009)
+/** The circuits' HDL generator loaded (core/circuit-hdl-lazy.js), when a project of the drawings `texts` has a circuit
+ *  whose HDL compileProject() makes: awaited just before it, with the texts it compiles (#9987). */
+export async function circuitsReady(texts = designState.viewTexts) { if (!circuitHdlLoaded() && circuitsMade(S.project, texts).length) await loadCircuitHdl(); }
+// (its callers await circuitsReady() too)
 export function compileProject() {
   if (!S.project) return;
   const srcs = designState.sources.filter(s => !s.view && (s.lang === 'vhdl' || s.lang === 'verilog'));
@@ -183,7 +187,7 @@ export function compileProject() {
   const cpu = inCpuNode(S.project, { files: filesState.fileTree || [], texts: designState.viewTexts || {} }), views = Object.entries(designState.viewTexts || {}).filter(([f]) => !designState.schOwners?.[f] && !cpu(f) && !isOwnBench(S.project, f));   // (not a System's CPU node's C nor drawings: its board's, #5486; nor a project's bench, #6834)
   // the modules of the HDL files, compiled once for the drawings below (#402)
   let hdlModules = null;
-  const notLoaded = new Map();   // (the circuits whose Verilog waits for a translator that could not be loaded, #10009)
+  const notLoaded = new Map();   // (the circuits whose HDL waits for what could not be loaded, #10009, #9987)
   const failedC = [];   // (a C source whose HDL cannot be made: its row and its errors, #2995)
   designState.failedDrawings = [];   // (a drawing whose module cannot be made: Check Syntax says its errors, #3934)
   if (views.length) {
@@ -299,7 +303,7 @@ export function viewRoots(sim) {
 // when it changed. (Not while a source of the project still declares it, nor a C source's module not made, #2995.)
 export async function fixMissingTops() {
   const cMade = name => Object.values(cState.cFailed || {}).some(c => String(c.module || '').toLowerCase() === String(name).toLowerCase());
-  const has = name => !!moduleInfo(name) || (designState.sources || []).some(f => declares(f.text, name)) || cMade(name);
+  const has = name => !!moduleInfo(name) || (designState.sources || []).some(f => declares(f.text, name)) || cMade(name) || notLoadedModules.includes(String(name).toLowerCase());
   const { set, messages } = missingTops(S.project, { has, roots: viewRoots });
   Object.assign(S.project, set);
   for (const m of messages) log(m.text, m.level);
@@ -557,8 +561,9 @@ export async function flushDoc(doc, opts) {
     if (isLabFile(vp) && S.project) import('./lab-view.js').then(m => m.labFileSaved(vp)).catch(() => {});   // (a guided lab checked as it is edited, #3179)
     if (vp && /\.(sch|asm|tt|bool|fsm|pn|circ|regs)\.json$/.test(vp) && !designState.schOwners?.[vp] && S.project) {
       try {
-        if (needsTranslator([vp, ...Object.keys(designState.viewTexts || {})])) await loadTranslator();
-        designState.viewTexts = { ...(designState.viewTexts || {}), [vp]: await api.readFile(S.project.name, vp) }; compileProject();
+        designState.viewTexts = { ...(designState.viewTexts || {}), [vp]: await api.readFile(S.project.name, vp) };
+        await circuitsReady();   // (the text saved: a bench's first chip, #9987)
+        compileProject();
         if (await adoptDrawnHdl()) { await reloadProject(false); markStale(); } else { await drawnHdlClashes(); renderHierarchy(); }
       } catch { /* read later */ }
     }
@@ -762,7 +767,7 @@ export async function openFile(path, line, col) {
             if (isC(path)) designState.viewTexts[path] = text; else if (src) src.text = text;   // (a C source: its HDL made again, #1531)
             else await reloadProject(false);
             await refreshBlackboxes(path);   // (an RTL blackbox's module or C model: the C sources' HDL made with it, #2342)
-            if (needsTranslator(Object.keys(designState.viewTexts || {}))) await loadTranslator();
+            await circuitsReady();
             compileProject(); renderHierarchy(); markStale();
             // the other open editors depend on this file (ports, instances): check them again
             for (const od of docsState.docs) if (od !== d) od.liveCheck?.();

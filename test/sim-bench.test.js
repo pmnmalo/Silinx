@@ -12,6 +12,9 @@ import { holdsCircuit, simBench, newCircuit } from '../core/circuit.js';
 import { simChoices, simChoiceLabel } from '../core/sim-hierarchy.js';
 import { viewHdl } from '../core/view-hdl.js';
 import { compile, elaborate } from '../core/compile.js';
+import { loadCircuitHdl } from '../core/circuit-hdl-lazy.js';
+
+await loadCircuitHdl();   // (the circuits' HDL, #9987)
 
 const EX = path.join(import.meta.dirname, '..', 'examples');
 const benchOf = (ex) => fs.readFileSync(path.join(EX, ex, 'bench', 'bench.circ.json'), 'utf8');

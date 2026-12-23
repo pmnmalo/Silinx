@@ -14,7 +14,7 @@ import { generatePetri, petriErrors, normalizePetri } from './petri.js';
 import { cToHdl } from './c-hdl.js';
 import { roleOfPath } from './file-kinds.js';
 import { VIEW_RE } from './bench-layout.js';
-import { generateCircuit } from './circuit-hdl.js';
+import { generateCircuit } from './circuit-hdl-lazy.js';   // (loaded on first use, #9987: viewHdl's callers await loadCircuitHdl())
 import { normalizeCircuit } from './circuit.js';
 import { circuitErrors } from './circuit-check.js';
 import { definesUnit } from './hdl-defines.js';

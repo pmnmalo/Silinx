@@ -9,6 +9,9 @@ import { validate as validateAsm } from '../../../core/asm.js';
 import { checkPetri } from '../../../core/petri-analysis.js';
 import { viewHdl } from '../../../core/view-hdl.js';
 import { compile, elaborate } from '../../../core/compile.js';
+import { loadCircuitHdl } from '../../../core/circuit-hdl-lazy.js';
+
+await loadCircuitHdl();   // (the circuits' HDL, #9987)
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 

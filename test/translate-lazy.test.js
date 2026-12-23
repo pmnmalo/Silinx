@@ -1,8 +1,8 @@
 // The VHDL to Verilog translator loaded on first use (#10009, core/translate-lazy.js), as the primitives' libraries are
 // (test/unisim-lazy.test.js): a circuit's Verilog holds the library's chips, translated from their VHDL. A call before
 // the load says so; each path to it, from a cold start (the translator not loaded, a chip not translated yet), loads it
-// itself and gives the chip's module with no error; no caller of those functions without the load (the files listed, a new
-// one refused); not at the page's start-up. The HDL itself: test/circuit-hdl-core.test.js, each core against the whole
+// itself and gives the chip's module with no error (the generator's load too, not loaded either, #9987; the callers' list:
+// test/circuit-hdl-lazy.test.js); not at the page's start-up. The HDL itself: test/circuit-hdl-core.test.js, each core against the whole
 // translator's.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,7 +11,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadTranslator, moduleToVerilog, needsTranslator, translatorLoaded } from '../core/translate-lazy.js';
+import { loadTranslator, moduleToVerilog, translatorLoaded } from '../core/translate-lazy.js';
+import { loadCircuitHdl, needsCircuitHdl } from '../core/circuit-hdl-lazy.js';
 import { PARTS } from '../core/circuit-parts.js';
 import { circuitSchematic } from '../core/circuit-sch.js';
 import { adoptDrawing, setSourceLanguage, staleDrawings, syncDrawing } from '../core/drawing-sync.js';
@@ -33,6 +34,7 @@ const CHIPS = Object.entries(PARTS).filter(([, d]) => d.core?.vhdl && !d.core.ve
 let next = 0;
 function cold(more = {}) {
   delete globalThis[KEY];
+  delete globalThis[Symbol.for('silinx.circuitHdl')];   // (nor the generator, loaded with it, #9987)
   assert.equal(translatorLoaded(), false);
   const type = CHIPS[next++];
   assert.ok(type, 'no chip left');
@@ -56,15 +58,17 @@ function store(files, project) {
   } };
 }
 
-test('before the load: said; needsTranslator only for a circuit, until it is loaded; after: the translator, once', async () => {
+test('before the load: said; needsCircuitHdl only for a circuit, until it is loaded; after: the translator, once', async () => {
   const { type, model } = cold();
   assert.throws(() => moduleToVerilog({}), /^Error: the VHDL to Verilog translator is not loaded yet: await loadTranslator\(\) before moduleToVerilog$/);
+  await loadCircuitHdl();
+  delete globalThis[KEY];   // (the generator alone loaded)
   assert.match(viewHdl('c.circ.json', JSON.stringify(model), { lang: 'verilog' }).errors.join(), /translator is not loaded yet/);
-  assert.deepEqual([needsTranslator('src/c.circ.json'), needsTranslator(['a.vhd', 'X.CIRC.JSON']), needsTranslator(['a.vhd', 'b.sch.json']), needsTranslator([])], [true, true, false, false]);
+  assert.deepEqual([needsCircuitHdl('src/c.circ.json'), needsCircuitHdl(['a.vhd', 'X.CIRC.JSON']), needsCircuitHdl(['a.vhd', 'b.sch.json']), needsCircuitHdl([])], [true, true, false, false]);
   const t = await loadTranslator();
   assert.equal(await loadTranslator(), t);
   assert.equal(typeof t.moduleToVerilog, 'function');   // (not imported here: scripts/related-tests.mjs would take this test for the translator's)
-  assert.deepEqual([translatorLoaded(), needsTranslator('src/c.circ.json')], [true, false]);
+  assert.deepEqual([translatorLoaded(), needsCircuitHdl('src/c.circ.json')], [true, false]);
   const r = viewHdl('c.circ.json', JSON.stringify(model), { lang: 'verilog' });
   assert.deepEqual(r.errors, []);
   holds(r.text, type);
@@ -81,7 +85,8 @@ test('a load that fails: its cause said, no error of the circuit\'s, its HDL fil
     const L = await import(${at('core/translate-lazy.js')}), { viewHdl } = await import(${at('core/view-hdl.js')}), { syncDrawing, staleDrawings } = await import(${at('core/drawing-sync.js')});
     const { prepareSubmission } = await import(${at('core/grade.js')}), { drawingDiags } = await import(${at('core/drawing-diags.js')});
     const model = JSON.parse(fs.readFileSync(0, 'utf8')), c = 'src/c.circ.json', out = {};
-    out.load = await L.loadTranslator(); out.cause = L.translatorError(); out.needs = L.needsTranslator(c);
+    const G = await import(${at('core/circuit-hdl-lazy.js')}); await G.loadCircuitHdl();
+    out.load = await L.loadTranslator(); out.cause = L.translatorError(); out.needs = G.needsCircuitHdl(c);
     const r = viewHdl(c, JSON.stringify(model), { lang: 'verilog' });
     out.view = [r.text, r.module, r.errors, r.notLoaded]; out.diag = drawingDiags([{ ...r, path: c }]).map((d) => d.message);
     out.vhdl = viewHdl(c, JSON.stringify({ ...model, lang: 'vhdl' }), { lang: 'vhdl' }).errors;
@@ -203,26 +208,6 @@ test('from a cold start, each path to a circuit\'s Verilog: the chip\'s module, 
     assert.deepEqual([r.verdict, r.messages], ['GE', ['the FPGAs of a bench run where Yosys is']], type);
     assert.equal(translatorLoaded(), true);
   });
-});
-
-// Each file that calls a synchronous function a circuit's Verilog may be made in: one that loads the translator itself, or
-// one that needs none, with why. A new caller is added here, once it awaits the load.
-const CALLS = /\b(viewHdl|drawingInLanguage|generateCircuit|viewProblem|linkModules|tryDrawing|submissionSources|prepareDesign|projectReference|compileProject|nodeTry)\(/;
-const NO_NEED = {
-  'core/c-syntax.js': 'C sources only', 'core/xise.js': 'C sources only', 'server/mcp-hls.js': 'C sources only', 'scripts/example-project.mjs': 'C sources only',
-  'scripts/vhdl-types-measure.mjs': 'VHDL only', 'core/example-levels.js': 'schematics only',
-  'core/view-hdl.js': 'synchronous: its callers', 'core/circuit-hdl.js': 'synchronous: its callers', 'core/grade-design.js': 'synchronous: its callers',
-  'core/grade-author.js': 'synchronous: its callers', 'core/drawing-code.js': 'synchronous: its callers', 'core/device-try.js': 'synchronous: its callers',
-  'web/js/device-menu.js': 'a processor board\'s program, no drawing\'s text given',
-  'scripts/xc7-timing-vivado.mjs': 'its own prepareDesign, Vivado\'s', 'scripts/xc7-vivado-compare.mjs': 'its own prepareDesign, Vivado\'s',
-  'server/mcp-try-it.js': 'its own tryDrawing, the MCP server\'s: the engine\'s', 'server/mcp-hdl.js': 'the MCP server\'s tryDrawing: the engine\'s', 'server/mcp-simulate-drawing.js': 'the MCP server\'s tryDrawing: the engine\'s',
-};
-test('every caller of what makes a circuit\'s HDL loads the translator, or says why not', () => {
-  const files = ['core', 'web/js', 'server', 'scripts'].flatMap((d) => fs.readdirSync(path.join(ROOT, d)).filter((f) => /\.m?js$/.test(f)).map((f) => `${d}/${f}`));
-  const callers = files.filter((f) => fs.readFileSync(path.join(ROOT, f), 'utf8').split('\n').some((l) => !/^\s*(\/\/|\*|\/\*)/.test(l) && CALLS.test(l.replace(/\s\/\/ .*$/, ''))));
-  const loads = (f) => /await loadTranslator\(\)/.test(fs.readFileSync(path.join(ROOT, f), 'utf8'));
-  assert.deepEqual(callers.filter((f) => !loads(f) && !NO_NEED[f]), []);
-  assert.deepEqual(Object.keys(NO_NEED).filter((f) => !callers.includes(f)), [], 'no longer a caller: out of the list');
 });
 
 test('the translator is not in the page\'s start-up: its loader only', async () => {

@@ -13,6 +13,9 @@ import { circuitPorts, normalizeCircuit, newCircuit } from '../core/circuit.js';
 import { partPins } from '../core/circuit-parts.js';
 import { viewHdl } from '../core/view-hdl.js';
 import { halfAdder, icBench, circuitBench } from './circuit-helpers.mjs';
+import { loadCircuitHdl } from '../core/circuit-hdl-lazy.js';
+
+await loadCircuitHdl();   // (the circuits' HDL, #9987)
 
 const LANGS = ['vhdl', 'verilog'];
 const file = (lang) => (lang === 'vhdl' ? 'dut.vhd' : 'dut.v');

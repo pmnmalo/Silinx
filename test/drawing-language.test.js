@@ -14,6 +14,9 @@ import { compile, elaborate } from '../core/compile.js';
 import { newPetri } from '../core/petri.js';
 import { generateCircuit } from '../core/circuit-hdl.js';
 import { example } from './examples-lib.mjs';
+import { loadCircuitHdl } from '../core/circuit-hdl-lazy.js';
+
+await loadCircuitHdl();   // (the circuits' HDL, #9987)
 
 // the examples' drawings: [example, drawing, its HDL file]
 const DRAWINGS = [
