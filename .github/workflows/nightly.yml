@@ -4,6 +4,8 @@ name: Nightly
 #     front end, simulator and open synthesis, against test/corpus/expected.json (fails on regressions)
 #   - a new batch of VlogHammer-style random modules (a different seed every run: the run number),
 #     Silinx's simulator against Yosys's netlist; a failing module is reduced and printed
+#   - the parts of Silinx that write expressions in another language, the same way (#9760): the translators and
+#     View C Model against the simulator, Silinx HLS against the C compiler
 on:
   schedule:
     - cron: '17 21 * * *'     # 21:17 UTC: GitHub starts scheduled runs hours late (03:17 started at 08:00-10:40)
@@ -72,6 +74,42 @@ jobs:
         with:
           name: vloghammer-failures
           path: vloghammer-failures
+  # the writers (#9760, test/corpus/writers.mjs): VHDL to Verilog and Verilog to VHDL, View C Model, Silinx HLS, random
+  # designs of new seeds every run, one to three minutes each; the faults of open issues (test/corpus/writers-known.mjs)
+  # do not fail it; the refusals and their reasons are in the run's summary
+  writers:
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
+    name: writers (${{ matrix.writer }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - writer: translate
+            count: 700
+          - writer: c-model
+            count: 300
+          - writer: hls
+            count: 100
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Random designs (seed = run number)
+        run: npm run test:writers -- "$WRITER" --seed $(( RUN_NUMBER * 10000 )) --count "$COUNT" --out writers-failures
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
+          WRITER: ${{ matrix.writer }}
+          COUNT: ${{ matrix.count }}
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: writers-failures-${{ matrix.writer }}
+          path: writers-failures
+          if-no-files-found: ignore
   designs:
     # open-source designs (CPUs, peripherals, crypto, benchmarks; test/designs-corpus/manifest.json,
     # fetched at pinned commits, never committed) through the whole toolchain: front end, their own
@@ -115,7 +153,7 @@ jobs:
 
   # a failed job is an issue (#251): .github/workflows/failure-report.yml
   report:
-    needs: [changes, corpus, vloghammer, designs]
+    needs: [changes, corpus, vloghammer, writers, designs]
     if: always() && github.event_name == 'schedule' && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled'))
     uses: ./.github/workflows/failure-report.yml
     permissions:

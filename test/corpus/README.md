@@ -35,6 +35,7 @@ Two netlists are possible for a design:
 | `test/synth-diff.test.js` | the example projects, `test/fixtures/vhdl` and `verilog` designs, a design of the regressions below, the harness itself (a wrong LUT is caught) | ~12 s |
 | `test/synth-diff-fixtures.test.js` | the 13 designs of `test/fixtures/designs` (block RAMs, DCM, BUFGMUX, latches, multipliers, shift registers, tri-state), and two Verilog ones through Yosys's front end | ~30 s |
 | `test/vloghammer.test.js` | the generator, the reducer, and 48 VlogHammer-style modules | ~8 s |
+| `test/writers-*.test.js` | the writers (below): a fixed batch of each, a fault put in on purpose found | ~45 s |
 
 (The files run in parallel: `npm test` takes about 8 s more than before.)
 
@@ -129,6 +130,42 @@ Results, Yosys's front end: `--seed 0 --count 400` and `--seed 50 --count 2000` 
 0–299 of each family): 2399 of 2400 agree; the one left (`wideexpr_00262`) is a Yosys difference
 (below). Through Silinx's synthesis path (`--synth`): `--seed 100 --count 64` all agree,
 `--seed 200 --count 400` 399 of 400 (`partsel_00217`, open, below).
+
+## The writers: `npm run test:writers`
+
+Three parts of Silinx write expressions in another language, each with its own rules for widths and signs. Each is compared
+on random designs (#9760), as VlogHammer's modules are:
+
+| writer | what is compared |
+| --- | --- |
+| `translate` | VHDL to Verilog and Verilog to VHDL (`core/translate-*.js`): a module and its translation, both on the event-driven simulator, the same input vectors |
+| `c-model` | View C Model (`core/hdl-c-*.js`): a module on the simulator, and its C compiled by the host's compiler with `-fsanitize=undefined` |
+| `hls` | Silinx HLS (`core/c-dataflow-*.js`): a C program compiled by the host's compiler, in the C simulation, and its function as hardware in VHDL and Verilog, co-simulated (a program of floats in one of the two: they are slow to simulate) |
+
+    npm run test:writers -- translate|c-model|hls [--seed N] [--count M] [--out dir] [--show]
+
+Design k of a run is that of seed N + k, alone: any one runs again with `--seed <its seed> --count 1`, and `--show` prints
+it. The Verilog modules are VlogHammer's (above; one output of each) and those of `writers-verilog-gen.mjs` (blocks, cases,
+loops, registers); the VHDL ones are `writers-vhdl-gen.mjs`'s, the C programs `writers-c-gen.mjs`'s. A bit that the
+simulator has at x or z is not compared.
+
+Each design ends as one of:
+
+- **the same**;
+- **refused**: the writer says, with a message, that it does not write it. No fault; counted by reason, so that a rise shows;
+- **different**: other values, a text that does not compile, undefined behaviour, an exception. It is reduced and printed with
+  the values expected and got, and the run fails;
+- **known**: different, by a fault with an open issue, in the list of `writers-known.mjs`. It does not fail the run. Each entry has
+  a case of its own, tried at the start of a run: once it no longer fails, the entry hides nothing any more, and the run
+  says to remove it. An entry that covers a family of faults (#9688, #9690) hides the others of its family until then;
+- **not legal**: the design itself is refused, by Silinx's front end or by the C compiler. The run fails: the generator, or the front
+  end, is wrong.
+
+A generator draws its choices through `writers-lib.mjs`, which keeps them as a tree: a failing design is reduced by making the
+tree smaller and generating again, so that it stays legal in any language. (VlogHammer's modules keep their own reducer.)
+
+The nightly runs the three at once, new seeds every run (the run's number times 10000), 700, 300 and 100 designs: one to three
+minutes each. `test/writers-*.test.js` run a small fixed batch and check that a fault put in on purpose is found.
 
 ## Found and fixed
 
