@@ -53,7 +53,7 @@ test('every IC\'s bench as synthesis reads it: the digital model\'s outputs the 
     ...Object.keys(PARTS).filter((t) => PARTS[t].model || PARTS[t].seq || PARTS[t].core).map((t) => [t, msiBench(t, { name: `m${t}` })])];   // (the ICs written once in VHDL, #4397, too)
   assert.ok(benches.length >= 40, `${benches.length} benches`);
   for (const [t, m] of benches) {
-    const { inputs, outputs } = circuitPorts(m);
+    const { inputs, outputs } = circuitPorts(m), pulse = PARTS[t]?.pulse;
     const cur = Object.fromEntries(inputs.map((i) => [i.name, 0])), vectors = [{ ...cur }];
     for (let k = 0; k < 40; k++) { const n = inputs[rnd() % inputs.length].name; cur[n] ^= 1; vectors.push({ ...cur }); }
     const sim = createCircuitSim(m);
@@ -66,7 +66,9 @@ test('every IC\'s bench as synthesis reads it: the digital model\'s outputs the 
       // an input neither 0 nor 1, a port's default: synthesis's don't care)
       assert.doesNotMatch(digital(full, lang), /'Z'|1'bz|\bafter\b|#\d/, `${t} ${lang}: no Z, no delay`);
       const lib = compile([{ path: file(lang), text: code }]), d = elaborate(lib, m.name);
-      assert.deepEqual([...lib.errors, ...d.diags, ...designChecks(lib, d, { lint: true })].map((e) => `${e.severity}: ${e.message}`), [], `${t} ${lang}`);
+      assert.deepEqual([...lib.errors, ...d.diags, ...designChecks(lib, d, { lint: true })].map((e) => `${e.severity}: ${e.message}`).sort(),
+        // (a monostable, #9237: no resistor, no capacitor and so no pulse in a device, its inputs read by nothing)
+        pulse ? [...inputs.map((x) => x.name), ...PARTS[t].pins.filter((q) => ['in', 'vcc', 'gnd'].includes(q.dir)).map((q) => q.port ?? q.name.toLowerCase())].map((x) => `warning: Input <${x}> is never used.`).sort() : [], `${t} ${lang}`);
       const r = simulate([{ path: file(lang), text: code }, { path: 'tb.v', text: circuitBench(m, vectors, { ins: inputs.map((x) => x.name), outs: outputs.map((x) => x.name), ns: 1000 }) }], 'tb', { until: 1e10 });
       assert.deepEqual(r.errors, [], `${t} ${lang}`);
       const got = r.sim.log.map((e) => String(e.text).trim()).filter((x) => /^[01xz]+$/.test(x));
@@ -81,6 +83,7 @@ test('every IC\'s bench as synthesis reads it: the digital model\'s outputs the 
       // asynchronous load, its data changed while it is held: VHDL's process follows it, as the engine does (#8297),
       // Verilog's always block takes it as the load starts: the 74190, 74191, 74192, 74193, 74196, 74197,
       // 4029, 4510, 74165, 4021; the 7490 too, its R0 and R9 held then one released, once #4397's decoders shifted its vectors)
+      if (pulse) { assert.deepEqual([...new Set(got)], [outputs.map((o) => (/_n$/.test(o.name) ? '1' : '0')).join('')], `${t} ${lang}: at rest`); continue; }
       const corner = lang === 'verilog' && ['7474', '74112', '7476', '7478', '74109', '74114', '4013', '4027', '74190', '74191', '74192', '74193', '74196', '74197', '4029', '4510',
         '74165', '4021', '7490'].includes(t);
       got.forEach((x, k) => { if (k > 0 && !/x/i.test(engine[k] + x) && !corner) assert.equal(x, engine[k], `${t} ${lang}: vector ${k}`); });

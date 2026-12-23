@@ -61,7 +61,7 @@ function storeVhdl(e, k) {
  * A core's VHDL: the entity `name`, its ports the pins' (but the supply's and NC), its storage elements `stores`, or the
  * architecture written for it ({ decl, body }: its declarations and its statements, numeric_std's unsigned at hand).
  */
-function coreVhdl(name, pins, stores) {
+export function coreVhdl(name, pins, stores) {
   const ins = pins.filter((p) => p.dir === 'in').map((p) => p.port), outs = pins.filter((p) => p.dir === 'out' || p.dir === 'oc').map((p) => p.port);
   const raw = !Array.isArray(stores);
   const L = ['library ieee;', 'use ieee.std_logic_1164.all;', ...(raw ? ['use ieee.numeric_std.all;'] : []), '', ...vhdlEntity(name, { ports: [{ name: ins.join(', '), dir: 'in', type: 'std_logic' }, { name: outs.join(', '), dir: 'out', type: 'std_logic' }] }), '',

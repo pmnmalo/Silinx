@@ -695,6 +695,11 @@ test('#5185 the Petri net\'s and the circuit\'s Check messages in Portuguese', a
     // (circuit-kicad.test.js, circuit-parts.test.js, circuit-kicad-hdl.test.js)
     'M1 (TEST-SENSOR) is drawn only: it is not simulated and its pins drive nothing',
     'U1 pin 1 (1A) floats while S9 is off: a 74LS input reads high',
+    // (circuit-monostables.test.js, #9237)
+    ...['it has no timing resistor: one goes from its pin 15 (1Rext/Cext) to the supply\'s +', 'it has no timing capacitor: one goes between its pin 14 (1Cext) and its pin 15 (1Rext/Cext)', 'its timing resistor is 1 kΩ: its data sheet takes 5 kΩ to 260 kΩ',
+      'its timing capacitor is 47 pF: its data sheet takes 100 pF or more', 'its timing capacitor is 2 mF: its data sheet takes up to 1 mF', 'its pulse would last 5 µs: its data sheet takes 10 µs or more',
+      'its pin 15 (1Rext/Cext) is driven: only its timing resistor, to the supply\'s +, and its capacitor go there'].map((w) => `U1: ${w}. The length of its pulse on pin 13 (1Q) is not known: it reads X`),
+    'U1 (74LS123): a resistor and a capacitor time its pulse, and a device has neither: in it, its pulse never starts',
     'DS1 never lights: its common anode is on the supply\'s − (a common cathode display\'s place)',
     'DS2 never lights: its common cathode is on the supply\'s + (a common anode display\'s place)',
     'U1 (TEST-INV): no module \'test_inv\' in the project', 'U1 (TEST-INV): its module test_inv has no port y (its pin 2)',
@@ -758,14 +763,14 @@ test('#5185 the Petri net\'s and the circuit\'s Check messages in Portuguese', a
   const src = (f, from, to) => { const s = fs.readFileSync(new URL(`../core/${f}`, import.meta.url), 'utf8'); const i = s.indexOf(from); return s.slice(i, to ? s.indexOf(to, i) : undefined); };
   const parts = (s) => { const { strings, templates } = templatesOf(s); return [...strings.filter((x) => / /.test(x)), ...templates.flatMap((x) => x.parts)].map((x) => x.trim()).filter((x) => /[a-z]{3}/i.test(x)); };
   const English = {
-    circuit: [...parts(src('circuit-check.js', 'export function checkCircuit', '/** The circuit\'s errors only')), ...parts(src('circuit-kicad-hdl.js', 'export function checkModels', '\n}\n'))],
+    circuit: [...parts(src('circuit-check.js', 'export function checkCircuit', '/** The circuit\'s errors only')), ...parts(src('circuit-pulse.js', 'export function pulseTiming', '/** The live core')), ...parts(src('circuit-kicad-hdl.js', 'export function checkModels', '\n}\n'))],
     petri: [...parts(src('petri.js', 'export function validatePetri', 'export const petriErrors')), ...parts(src('petri-analysis.js', 'export function checkPetri', '/** Strongly'))],
   };
   for (const [k, list] of Object.entries({ circuit: CIRCUIT, petri: PETRI })) {
     assert.deepEqual(English[k].filter((x) => !list.some((m) => m.includes(x))), [], `${k}: the parts no message has`);
     assert.deepEqual(list.map((m) => [m, t(m)]).filter(([m, pt]) => pt === m || English[k].some((x) => x.length > 5 && pt.includes(x))), [], `${k}: English left`);
   }
-  assert.deepEqual([CIRCUIT.length, PETRI.length], [97, 22]);
+  assert.deepEqual([CIRCUIT.length, PETRI.length], [105, 22]);
   // (the issue's, exactly; a guard's error and Try it's reason are the parser's and the simulator's own, as they come)
   const T = {
     'the net can reach a deadlock, no transition able to fire: after fail1, fail2, fail3': 'a rede pode chegar a um bloqueio, sem nenhuma transição capaz de disparar: depois de fail1, fail2, fail3',

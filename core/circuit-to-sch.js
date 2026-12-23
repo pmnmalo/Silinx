@@ -28,7 +28,7 @@ const named = (p, d) => `${p.id} (${d.kicad?.value ?? d.title})`;
 const switched = (d) => !!d?.contacts?.some((c) => c.on);
 /** Whether the conversion draws the part of the description `d` (else it is left out, said). */
 function converts(d) {
-  if (switched(d)) return false;
+  if (switched(d) || d.pulse) return false;   // (a monostable, #9237: its resistor and capacitor time its pulse, and a schematic has neither)
   if (['ic', 'input', 'pull', 'output', 'supply', 'breadboard'].includes(d.kind) || d.type === 'resistor') return true;
   if (d.kind === 'model') return !d.hdls;   // (a level of a palette symbol's composition: Silinx's own HDL, no module of the project)
   return d.kind === 'drawn' && !!d.pkgBits?.length;   // (a part package's switches and LEDs, #6394)

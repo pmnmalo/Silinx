@@ -21,8 +21,11 @@ export function icModel(d) {
   }
   const core = coreModel(d), ts = d.threeState;
   if (!core.run) throw new Error(`${d.type}: its core does not run: ${core.reason}`);
-  return (i) => {
-    const o = core.run(i);
+  // (a monostable's, #9237: its pulses' ends, done<k>, given by the step; none held)
+  const pulse = (v) => Object.fromEntries((d.pulse?.units ?? []).flatMap((u) => [[`done${u.k}`, v], [`hold${u.k}`, '0']]));
+  return (i, { ends = false } = {}) => {
+    if (ends) core.run({ ...i, ...pulse('1') });
+    const o = core.run({ ...i, ...pulse('0') });
     const offOf = (port) => {
       if (!ts?.outs.includes(port)) return null;
       const en = (ts.sections?.find((s) => s.outs.includes(port)) ?? ts).enable.map(([p, a]) => { const v = i[p] ?? o[p]; return v === 'X' || v == null ? 'X' : v === a ? '1' : '0'; });
@@ -74,6 +77,7 @@ export function checkTable(d, t, { steps = 600, seed = 1 } = {}) {
       t.cols.forEach((c, k) => { if (!clocks.has(c)) set(k, want[k]); });
       out = step({ ...level });
     }
+    if (d.pulse) out = step({ ...level }, { ends: true });
     const before = out;
     // then the row: its other inputs, its edge
     t.cols.forEach((c, k) => set(k, want[k] === '↑' ? '1' : want[k] === '↓' ? '0' : want[k]));
@@ -84,7 +88,8 @@ export function checkTable(d, t, { steps = 600, seed = 1 } = {}) {
       const rule = row[t.cols.length + j], ps = outs[j], now = val(ps, after), was = val(ps, before);
       let exp = null;
       if (rule === '—') return;
-      if (/^[01Z]+$/.test(rule)) exp = rule.split('');
+      if (rule === '⊓' || rule === '⊔') exp = [rule === '⊓' ? '1' : '0'];
+      else if (/^[01Z]+$/.test(rule)) exp = rule.split('');
       else if (['Q0', 'Q̅0', 'toggle'].includes(rule)) { if (was.some((b) => b !== '0' && b !== '1')) { known = false; return; } exp = rule === 'toggle' ? was.map((b) => (b === '1' ? '0' : '1')) : was; }
       else if (t.cols.some((c) => c.toLowerCase() === rule.toLowerCase())) { const k = t.cols.includes(rule) ? t.cols.indexOf(rule) : t.cols.findIndex((c) => c.toLowerCase() === rule.toLowerCase()); exp = want[k].split(''); }
       else if (/^count (up|down)$/.test(rule)) {

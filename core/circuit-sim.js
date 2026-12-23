@@ -18,6 +18,7 @@ import { setupDevice, evaluateDevice, deviceViews } from './circuit-sim-devices.
 import { createCircuitAnalog, isAnalogCircuit, analogViews } from './circuit-analog.js';
 import { OUTPUT_SPEC, supplySpec, boardSpec } from './circuit-analog-parts.js';
 import { pinKey } from './circuit-modules.js';
+import { pulsedCore, pulseTiming } from './circuit-pulse.js';
 // (a circuit's chip run by this simulation, #7195: its model set for the runners)
 import './circuit-chip.js';
 
@@ -72,7 +73,8 @@ export function createCircuitSim(m, { nets = circuitNets(m), onLevel = null, onU
       // (an MSI IC: its model, its inputs and outputs by port, core/circuit-msi.js)
       if (d.model || d.seq || d.core) {
         // (an IC written once in VHDL, #4397: its own copy of its core, run live)
-        if (d.core) ic.core = coreModel(d);
+        // (a monostable's, its pulses timed by the circuit's resistors and capacitors, #9237)
+        if (d.core) ic.core = d.pulse ? pulsedCore(coreModel(d), d, { now: () => time, wake: (at) => wake(ic, at), timing: (u) => pulseTiming(m, nets, p, u, (id, k) => (an?.senses(id, k) ? an.sensed(id, k) : null)) }) : coreModel(d);
         ic.ins = d.pins.filter((q) => q.dir === 'in').map((q) => ({ port: q.port, net: netOfPin(p.id, q.n), pullup: q.pullup }));
         ic.outs = d.pins.filter((q) => q.dir === 'out' || q.dir === 'oc').map((q) => ({ port: q.port, oc: q.dir === 'oc', d: addDriver(netOfPin(p.id, q.n), 'X', 's', d.tpd, elec) }));
       }
@@ -275,7 +277,7 @@ export function createCircuitSim(m, { nets = circuitNets(m), onLevel = null, onU
     shorts: () => levels.map((_, i) => i).filter((i) => shorted[i]),
     ...views,
     // (the analog side's views, #5382: core/circuit-analog.js)
-    ...analogViews(m, an, views, { nets, netOfPin, lit, level: (net) => levels[net], nodeDrivers: (net) => nodeNets[nodeOf[net]].flatMap((i) => byNet[i]), nodeOf: () => nodeOf, update }),
+    ...analogViews(m, an, views, { nets, netOfPin, lit, level: (net) => levels[net], nodeDrivers: (net) => nodeNets[nodeOf[net]].flatMap((i) => byNet[i]), nodeOf: () => nodeOf, update, retime: () => { for (const ic of ics.filter((x) => x.def.pulse)) evaluate(ic); } }),
     powered: (id) => { const ic = ics.find((x) => x.part.id === id); return ic ? powered(ic) : null; },
     /** each part's lamps: an LED's state, a display's or a bar's list of them */
     leds: () => Object.fromEntries(lit.map((p) => { const s = partLamps(p).map(lampState); return [p.id, s.length === 1 ? s[0] : s]; })),

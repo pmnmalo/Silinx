@@ -54,7 +54,7 @@ export const ANALOG_PARTS = [RESISTOR, CAPACITOR, POTENTIOMETER, LDR, THERMISTOR
 const RESISTIVE = { resistor: [[1, 2]], ldr: [[1, 2]], thermistor: [[1, 2]], potentiometer: [[1, 2], [2, 3]] };
 /** A circuit's resistive links, as its logic reads them (the checks, the HDL): [{ part, a, b }], the nets each resistive
  *  part joins (`pinNet`: circuitNets'). */
-export const resistiveLinks = (m, pinNet) => m.parts.flatMap((p) => (RESISTIVE[p.type] ?? []).map(([x, y]) => ({ part: p.id, a: pinNet.get(`${p.id}.${x}`), b: pinNet.get(`${p.id}.${y}`) })))
+export const resistiveLinks = (m, pinNet) => m.parts.flatMap((p) => (RESISTIVE[p.type] ?? []).map(([x, y], end) => ({ part: p.id, end, a: pinNet.get(`${p.id}.${x}`), b: pinNet.get(`${p.id}.${y}`) })))
   .filter((l) => l.a != null && l.b != null && l.a !== l.b);
 
 /** The resistance of a light-dependent resistor at `lux`. */

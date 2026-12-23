@@ -37,11 +37,14 @@ export function partOfNumber(number) {
   const s = String(number ?? '').trim().toUpperCase().replace(/^[^:]*:/, '');
   const m = SERIES74.exec(s), c = !m && SERIES4000.exec(s);
   // (Motorola's 14529, no 4000 series' number of its own, and National's MM74C923, #9237)
+  // (a monostable's pulse is its family's own, #9237: only those whose data sheets were read)
+  const mono = /^(?:(?:CD|SN)?74HCT?(123)|(?:SN)?(74AHCT123)|(?:SN)?(?:74|54)(?:LS)?(121)|(?:SN)?(?:74|54)LS(12[23]|221)|(?:CD1?|MC1|1)?(4098|4528|4538))(?:[A-Z][A-Z0-9-]*)?$/.exec(s);
+  if (mono) return mono[1] ? '74HC123' : mono[2] ?? (mono[3] ?? mono[4] ? `74${mono[3] ?? mono[4]}` : mono[5]);
   const own = /^(?:MC)?(14529)(?:[A-Z][A-Z0-9-]*)?$/.exec(s) ?? /^(?:MM)?(74)C(923)(?:[A-Z][A-Z0-9-]*)?$/.exec(s);
   if (own) return own.slice(1).join('');
   // (the 74HC4060, #9236, the 74HC4051, #9237: the high speed CMOS family's 4060 and 4051, their pins and their function)
   const type = m ? (/^4\d{3}$/.test(m[1]) ? m[1] : `74${m[1]}`) : c ? c[1] : null;
-  return type && PARTS[type]?.kind === 'ic' ? type : null;
+  return type && PARTS[type]?.kind === 'ic' && !PARTS[type].pulse ? type : null;
 }
 
 // ------------------------------------------------------------------ the pins
@@ -68,7 +71,7 @@ const fits = (kicad, silinx, q = {}) => kicad.type === 'passive' || kicad.type =
   || (kicad.type === 'open_collector' && silinx === 'out' && !!q.pullup)
   // (an open collector KiCad's symbol says is three-state: its 74LS170's, extending the 74LS670, #4397)
   || (kicad.type === 'tri_state' && silinx === 'oc')
-  // (a pin the library's model does not read, #9237: the MM74C923's KBM, its capacitor's)
+  // (a pin the library's model does not read, #9237: the MM74C923's KBM, its capacitor's; a monostable's, its resistor's and capacitor's)
   || (kicad.type === 'input' && silinx === 'nc' && !!q.unread)
   // (a switch's terminal, #9237: neither an input nor an output, whichever KiCad's symbol says)
   || (silinx === 'sw' && ['bidirectional', 'input', 'output', 'tri_state'].includes(kicad.type));

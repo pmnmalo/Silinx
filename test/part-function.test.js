@@ -83,16 +83,15 @@ test('functionPt agrees with the interface\'s own Portuguese of Silinx\'s ICs\' 
   for (const p of both) assert.equal(functionPt(p.title), tr(p.title), p.title);
 });
 
-test('functionPt covers most of the catalogue\'s logic ICs drawn only', () => {
+test('functionPt covers the catalogue\'s logic ICs drawn only, but two (a formula, a PLL\'s abbreviations)', () => {
   const fns = [...new Set(CATALOGUE.filter((e) => /^kicad-(?:74xx|4xxx)$/.test(e.library) && !e.as && CATALOGUE_FUNCTIONS[e.id]).map((e) => CATALOGUE_FUNCTIONS[e.id]))];
-  const pt = fns.filter((f) => functionPt(f));
-  assert.ok(pt.length / fns.length >= 0.85, `${pt.length} of ${fns.length}: not ${fns.filter((f) => !functionPt(f)).join('; ')}`);
+  assert.deepEqual(fns.filter((f) => !functionPt(f)).sort(), ['And-nor (Y = /(AB + CD + EF + GH) )', 'Phase comp & VCO']);
 });
 
 test('catalogueFunction: Silinx\'s IC\'s title, else KiCad\'s function, else the library part\'s; the search by it, in English and Portuguese', () => {
   const by = (id) => CATALOGUE.find((e) => e.id === id);
   assert.deepEqual(catalogueFunction(by('kicad-74xx/74HC00')), { text: 'Quad 2-input NAND', pt: null, silinx: true });
-  assert.deepEqual(catalogueFunction(by('kicad-74xx/74LS123')), { text: 'Dual retriggerable monostable', pt: 'Dois monoestáveis redisparáveis', silinx: false });
+  assert.deepEqual(catalogueFunction(by('kicad-4xxx/4047')), { text: 'Monostable/astable multivibrator', pt: 'Multivibrador monoestável/astável', silinx: false });
   assert.deepEqual(catalogueFunction(by('kicad-device/R')), { text: 'Resistor', pt: 'Resistência', silinx: false });
   assert.deepEqual(catalogueFunction(by('sparkfun-led/LED_Red_5mm_PTH_NoSilk')), { text: 'Light emitting diode', pt: 'Díodo emissor de luz', silinx: false });
   assert.equal(catalogueFunction(by('kicad-4xxx/4049')).text, PARTS['4049'].title);
@@ -103,9 +102,9 @@ test('catalogueFunction: Silinx\'s IC\'s title, else KiCad\'s function, else the
   assert.ok(ids('inverter').includes('kicad-4xxx/40106') && ids('inverter').includes('kicad-74xx/74LS04'), 'inverter');
   assert.ok(ids('flip-flop').length >= 20 && ids('flip-flop').includes('kicad-74xx/74LS109'), 'flip-flop');
   assert.ok(ids('multiplexer').includes('kicad-74xx/74LS251') && ids('multiplexer').includes('kicad-4xxx/4051'), 'multiplexer');
-  assert.deepEqual(ids('retriggerable monostable').sort(), ['kicad-74xx/74AHCT123', 'kicad-74xx/74HC123', 'kicad-74xx/74HCT123', 'kicad-74xx/74LS122', 'kicad-74xx/74LS123']);
+  assert.deepEqual(ids('retriggerable monostable').sort(), ['kicad-4xxx/14528', 'kicad-4xxx/14538', 'kicad-4xxx/4098', 'kicad-4xxx/4528', 'kicad-4xxx/4538', 'kicad-74xx/74AHCT123', 'kicad-74xx/74HC123', 'kicad-74xx/74HCT123', 'kicad-74xx/74LS122', 'kicad-74xx/74LS123']);
   // (in Portuguese: KiCad's functions by the vocabulary, accents aside; Silinx's titles as the interface gives them, more)
-  assert.deepEqual(ids('monoestaveis redisparaveis').sort(), ['kicad-74xx/74AHCT123', 'kicad-74xx/74HC123', 'kicad-74xx/74HCT123', 'kicad-74xx/74LS123']);
+  assert.deepEqual(ids('multivibrador monoestavel'), ['kicad-4xxx/4047']);
   // (a counter drawn only, KiCad's 74LS293: KiCad's function in Portuguese; a decoder that behaves, the 74LS249 as the
   // 74249 since #9236, by its title the interface's)
   assert.ok(ids('contador').includes('kicad-74xx/74LS293') && !ids('descodificador').includes('kicad-74xx/74LS249'));

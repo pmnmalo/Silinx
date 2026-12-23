@@ -122,6 +122,11 @@ function preview(type) {
     if (!previews.has('switch')) previews.set('switch', switchPreview());
     return copyOf('switch');
   }
+  // (a monostable, #9237: no symbol of the schematic's, a box with its pulse)
+  if (d?.pulse) {
+    if (!previews.has('pulse')) previews.set('pulse', pulsePreview());
+    return copyOf('pulse');
+  }
   // (a board whose drawing is not loaded yet: its outline, not kept, drawn again when it has loaded, #6815)
   const keep = d?.kind !== 'board' || boardArtLoaded(d);
   return fitted(drawCircuit({ parts: [{ id: 'X', type, x: 0, y: 0 }], wires: [] }), key, keep);
@@ -173,6 +178,14 @@ function switchPreview() {
   const s = sv('svg', { class: 'circ-pv circ-pv-sym circ-pv-switch', viewBox: `0 0 ${W} ${H}`, width: W, height: H });
   for (const pts of ['6,23 17,23', '20.5,21.5 34,13', '37,23 48,23', '27,4 27,17']) s.append(sv('polyline', { points: pts, class: 'pin' }));
   for (const cx of [19, 35]) s.append(sv('circle', { cx, cy: 23, r: 2, class: 'gate' }));
+  return s;
+}
+
+// a monostable's symbol (#9237), the same in both standards: a box, a pulse in it, its trigger in, its Q and Q̅ out
+function pulsePreview() {
+  const s = sv('svg', { class: 'circ-pv circ-pv-sym circ-pv-pulse', viewBox: `0 0 ${W} ${H}`, width: W, height: H });
+  s.append(sv('rect', { x: 15, y: 4, width: 24, height: 26, class: 'box' }));
+  for (const pts of ['8,17 15,17', '39,11 46,11', '39,23 46,23', '19,21 24,21 24,12 30,12 30,21 35,21']) s.append(sv('polyline', { points: pts, class: 'pin' }));
   return s;
 }
 

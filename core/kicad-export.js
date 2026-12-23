@@ -22,7 +22,7 @@ const prop = (k, v, hide = true, y = 0) => `(property ${quote(k)} ${quote(v)} (a
 const TYPE = { in: 'input', out: 'output', oc: 'open_collector', vcc: 'power_in', gnd: 'power_in', nc: 'no_connect', sw: 'passive' };
 /** A Silinx pin's name as KiCad writes it: an active low one (its overbar) ~{NAME}. */
 export const kicadPinName = (name) => (String(name).includes(BAR) ? `~{${String(name).replaceAll(BAR, '')}}` : String(name));
-const pinOf = (p, x, y, rot, types = TYPE) => `(pin ${types[p.dir]} line (at ${mm(x)} ${mm(y)} ${rot}) (length ${mm(G)}) (name ${quote(kicadPinName(p.name))} ${effects()}) (number ${quote(String(p.n))} ${effects()}))`;
+const pinOf = (p, x, y, rot, types = TYPE) => `(pin ${p.unread ? 'passive' : types[p.dir]} line (at ${mm(x)} ${mm(y)} ${rot}) (length ${mm(G)}) (name ${quote(kicadPinName(p.name))} ${effects()}) (number ${quote(String(p.n))} ${effects()}))`;
 const box = (w, h) => `(rectangle (start ${mm(-w)} ${mm(h)}) (end ${mm(w)} ${mm(-h)}) (stroke (width 0.254) (type default)) (fill (type background)))`;
 
 // a unit of pins: inputs on the left, outputs on the right, each column centred, a box between

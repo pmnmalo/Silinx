@@ -276,6 +276,7 @@ generated HDL and the MCP server.
 | Keypad encoder (#9237, written once in VHDL) | 74923 (the MM74C923, 20 keys): its columns X1–X4, open drain, go low one at a time, a step each rising edge of OSC; a key joins its column to a row, Y1–Y5, pulled up inside the chip; down for four periods of OSC, its code (4 × row + column) goes to A–E, three-state, and DA goes high; let go for four, DA goes low, the code kept; a second key waits for the first. Its clock goes on OSC (10 kHz at most): a capacitor on it does not oscillate, and KBM's, the real chip's debounce time, is not read | 3 |
 | Memories and storage (#4397, written once in VHDL) | 74670, 74170 (4 × 4 register files: words written as latches while GW̅ is low, read while GR̅ is; three-state, open-collector outputs), 74259 (8-bit addressable latch), 74256 (dual 4-bit), 74395 (4-bit shift register, three-state outputs, falling edge). Each a VHDL model of the chip, its Verilog translated by Silinx (`core/circuit-model-memory.js`). Drawn only: the 74322 (its I/O pins bidirectional, #4485) and the 74385 (KiCad's symbol gives two of its outputs as inputs, #9236) | 3 |
 | Analog and bus switches (#9237) | 4016, 4066 (four switches, each on while its control is 1), 4051 (8 to 1), 4052 (twice 4 to 1), 4053 (three times 2 to 1; all off while INH is 1), 14529 (twice 4 to 1, each on while its strobe is 1), 743861 (the 74CBT3861: ten switches, on while OE̅ is 0). Each switch is a contact its control pins close, an ideal one: on, it joins its two pins either way, with no on-resistance; off, it joins nothing. An analog level is not carried: digital use (`core/circuit-model-switches.js`). Drawn only: the 4047 and 74LS629 (they oscillate by themselves) and the 4046 (a phase-locked loop) | 3 |
+| Monostables (#9237, written once in VHDL) | 74121, 74221 (not retriggerable), 74122, 74123, 74HC123 (74HCT123 too), 74AHCT123, 4098, 4528 (14528 too), 4538 (14538 too; retriggerable). An edge of its inputs starts a pulse on Q (and Q̅), as long as the circuit's own resistor and capacitor make it, by its data sheet's formula (**Monostables' pulses**, below). (`core/circuit-model-monostables.js`, `core/circuit-pulse.js`) | 3 |
 | MSI | 7447 / 7448, 4511 (BCD to 7 segments), 74138 / 74139 (decoders), 74151 / 74153 / 74157 (multiplexers), 7483 / 74283 (adders), 7485 (comparator) | 3 |
 | Sequential | 7474, 7476, 74112 (flip-flops), 7490 / 7493 / 74161 / 74163 / 74191 / 74193 (counters), 74164 / 74165 / 74194 / 74595 (shift registers), 4017 | 3 |
 
@@ -488,7 +489,7 @@ already is replaced only when confirmed, and each symbol is said in the console.
 request) has its own project's parts (`server/parts-scope.js`, #4294).
 
 **KiCad's libraries** (#4285): **Browse KiCad Libraries…** (the Parts panel's KiCad catalogue section, on the local server) lists KiCad's own symbol
-libraries (74xx and 4xxx of KiCad 9.0.0: 235 and 42 of their parts behave as Silinx's ICs, `core/kicad-catalogue-data.js`) and the library packages of the
+libraries (74xx and 4xxx of KiCad 9.0.0: 242 and 47 of their parts behave as Silinx's ICs, `core/kicad-catalogue-data.js`) and the library packages of the
 KiCad Plugin and Content Manager's official index, each one's version, licence and size before it is fetched. A library
 picked is fetched, and what its symbol libraries hold is said (their parts as ICs of the library, drawn only, the symbols
 that are no part). Those ticked are imported into `parts/` with the footprints their symbols name, their source, author
@@ -588,6 +589,17 @@ folder, with `libraries` to choose among them.
   are a short circuit: the net is X.
 - **An IC reads its inputs as the real one:** a floating 74LS input reads high, a floating 4000 input reads X; one the chip pulls up inside (the
   MM74C923's rows, #9237) reads high, and Check Circuit does not warn of it.
+- **Monostables' pulses (#9237):** a pulse's length is K × R × C, K the chip's data sheet's (0.7 the 74121's and 74221's; 0.33 the
+  74122's and 74123's from 1 µF, by their data sheet's figure below it; 0.45 the 74HC123's; 1 the 74AHCT123's and 4538's; 0.5 the
+  4098's; 0.32 the 4528's, at 5 V). R is what the resistors, potentiometers, LDRs and thermistors between its Rext/Cext pin and
+  the supply's + come to, in series and in parallel (the 74121's and 74122's own Rint, when it is wired); C the capacitors
+  between its Cext and Rext/Cext pins (or from Rext/Cext to the supply's −, where Cext is the chip's ground: the 74122, 74123, 4098, 4528, 4538). A potentiometer turned while the circuit runs changes the next pulse. A
+  retriggerable one starts its whole length again at each trigger, but one that comes too early (the first 0.22 ns per pF of
+  the 74122 and 74123, the first 0.3 of the 74AHCT123's pulse); the 74121 and 74221 ignore them all until the pulse ends.
+  With no resistor or no capacitor, or a value or a length its data sheet does not take, nothing is guessed: Check Circuit
+  says which, and the outputs read X. While the circuit runs, a pulse started without a length ends as soon as it has one.
+  In the circuit's HDL the lengths are its instance's generics, in the simulation's
+  model; synthesis has no pulse (Q 0, Q̅ 1), and Check Circuit says so in a device's circuit.
 - **Open collector outputs** drive a 0 or nothing: several on one net are a wired AND, which a pull-up makes 1 while
   they are all off (with none, the check warns: the net floats). A resistor to the supply's +, or a chain of them, is a
   pull-up too.
@@ -873,7 +885,7 @@ while its contacts are open, read high (VCC, as a 74LS input does; the warning s
 probe, an instrument), the schematic being the circuit's logic without it. The conversion is **refused**, nothing written, for a
 circuit with Check Circuit's errors, with no LED or display, or whose logic reads what a schematic cannot say: an analog or a
 sensor's output, a board's pin, contacts in series, a contact on an open collector's line, a transceiver whose direction or
-enable is not fixed, a chip whose contacts its own pins close (an analog switch), a chip whose module is not in the
+enable is not fixed, a chip whose contacts its own pins close (an analog switch), a monostable (its resistor and capacitor time its pulse), a chip whose module is not in the
 project. A circuit whose devices are only in its sub-circuits has no LED or display of its own: refused too.
 
 ## The MCP server
