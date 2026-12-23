@@ -85,7 +85,10 @@ uiTest('#7894 browser edition: a bench\'s exercise, its run tests in the bench\'
   fs.writeFileSync(zipFile, await createZip(Object.entries(files).map(([p, data]) => ({ path: p, data })), codec));
   for (const [p, t] of Object.entries(files)) { fs.mkdirSync(path.dirname(path.join(dir, p)), { recursive: true }); fs.writeFileSync(path.join(dir, p), t); }
   const server = await gradeSubmission(loadExercise(path.join(dir, 'uart.exercise.json')).exercise, { ...await readSubmission(dir), name: 'Duo' }, { visible: true });
-  assert.deepEqual([server.design.warnings, server.tests.map((t) => [t.id, t.verdict, t.messages])], [[], [['right', 'AC', []], ['wrong', 'WA', ['at 40 ms: fpga.LED1 is 1, expected 0']], ['late', 'TLE', ['the test took more than 1 s']]]]);
+  // (how much was simulated by then: a number of each run's own, #9996)
+  const then = (text) => text.replace(/by then \d[\d.]* ms of/, 'by then N ms of');
+  assert.deepEqual([server.design.warnings, server.tests.map((t) => [t.id, t.verdict, t.messages.map(then)])], [[], [['right', 'AC', []], ['wrong', 'WA', ['at 40 ms: fpga.LED1 is 1, expected 0']],
+    ['late', 'TLE', ['the test took more than 1 s: by then N ms of its 10000 ms had been simulated (a shorter run is needed, or a longer time limit)']]]]);
 
   await page.goto(site.url);
   await page.booted({ devices: true, what: 'site boot' });
@@ -101,6 +104,6 @@ uiTest('#7894 browser edition: a bench\'s exercise, its run tests in the bench\'
   await page.click(`${D} .ex-bar .asm-btn`, { text: 'Run Visible Tests' });
   await page.waitFor((n) => /Process "Run Visible Tests" (completed|failed)/.test(window.__console().slice(n)), [before], { what: 'the tests run', timeout: 120000 });
   const out = await page.eval((n) => window.__console().slice(n), before);
-  assert.ok(out.includes(textReport(server, { teacher: true }).trimEnd()), `${out}\n--- the server's:\n${textReport(server, { teacher: true })}`);
+  assert.ok(then(out).includes(then(textReport(server, { teacher: true })).trimEnd()), `${out}\n--- the server's:\n${textReport(server, { teacher: true })}`);
   assert.doesNotMatch(out, /WARNING|ERROR/);
 }, { url: () => 'about:blank', timeout: 400000 });

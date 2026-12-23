@@ -224,6 +224,10 @@ export async function expectedOf(ex, test, sub = null) {
   return got || { text: null, rows: 0, problems: [r.timedOut ? `the reference took more than ${limits.seconds * 2} s` : `the reference could not run: ${r.stderr.split('\n').find(Boolean) || `exit ${r.code}`}`] };
 }
 
+// (s) a run test ends itself at its time limit and says how much of it was simulated (core/grade-run.js, #9996): its process is
+// killed a little later, when it did not
+const RUN_GRACE = 3;
+
 /** One submission graded: core/grade.js summarize's result. `vectors`: the reference tests' (referenceVectorsOf). */
 export async function gradeSubmission(ex, sub, { visible = false, vectors = {}, exerciseUnits = [], synthesis, tools } = {}) {
   const tests = testsOf(ex, { visible });
@@ -244,7 +248,7 @@ export async function gradeSubmission(ex, sub, { visible = false, vectors = {}, 
       memoryMb: limitOf(from).memoryMb, seconds: limitOf(from).seconds,
       onMessage: m => {
         if (m.type === 'design') { design = m.design; return undefined; }
-        if (m.type === 'start') { current = m.k; return limitOf(m.k).seconds; }
+        if (m.type === 'start') { current = m.k; return limitOf(m.k).seconds + (tests[m.k].kind === 'run' ? RUN_GRACE : 0); }
         if (m.type === 'test') { results[m.k] = m.result; current = null; return m.k + 1 < tests.length ? limitOf(m.k + 1).seconds : null; }
         return undefined;
       },

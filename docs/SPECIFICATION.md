@@ -4714,7 +4714,15 @@ compiled engine. A bench or a test that cannot run is an Interface Error when
 the submission is why: its wiring is graded, or its design has no port on a pin that a cable or a control uses. Otherwise it is a
 Grading Error. New Exercise makes such an exercise in a project whose bench has
 two devices or more, Ports from the Top takes the project's bench again, and Expected from the Reference takes the levels of
-the project's bench. A Zynq whose processors run is not graded. Nor is a device
+the project's bench. A Zynq whose processors run
+(#9996) is such a device, and a bench's exercise may have it alone: the submission's PS program, register map and EMIO lines take
+the place of the exercise's, as its module and its constraints file do; the program is checked by the C interpreter that runs it (an
+error a Compile Error at its line), needs `c` among the languages allowed, and runs in a Worker of the grading process, with no
+compiler; an expectation's pin is the module's, an EMIO line's or a PS LED's on the MIO. A PS program that one of the two devices,
+the exercise's and the submission's, has and the other has not is an Interface Error, and so are a map that does not fit the
+module and a function in the PL (`psFn`), not graded yet. Its new exercise's run is of 20 ms, the C interpreter doing 666 000
+steps in each millisecond; its starter has an empty program, and no map nor EMIO lines. A `run` test past its time limit, of a
+program or of a bench, says how many milliseconds of its run had been simulated. Not graded is a device
 on no board, by decision (#9996): what a course would grade there is its module, and a module's exercise (`top`, `ports`) needs no
 board; the refusal says so.
 The starter project of such an exercise, in its Classroom template, has the bench with an empty program for each processor, a top

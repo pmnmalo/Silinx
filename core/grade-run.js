@@ -38,6 +38,9 @@ export async function textMet(text, got, { matches = inPlace, deadline }) {
   return pattern.re ? matches(pattern.re, got, Math.max(MATCH_MS, deadline - performance.now())) : pattern.test(got);
 }
 
+// a run too slow for the test's time limit: how much of its own time it had run (`ps`), of the `ms` it was to run (#9996)
+const slowText = (seconds, ps, ms) => `the test took more than ${seconds} s: by then ${Math.floor(ps / 1e7) / 100} ms of its ${ms} ms had been simulated (a shorter run is needed, or a longer time limit)`;
+
 // (a run's own messages, by what is run: written whole, as core/grade-text.js translates them)
 const RUN_TEXT = { program: { notRun: 'the program could not be run here', stopped: 'the program stopped at' }, bench: { notRun: 'the bench could not be run here', stopped: 'the bench stopped at' } };
 /**
@@ -60,7 +63,7 @@ export async function runTest(test, { seconds }, { make, stimulus, look, what = 
     try { steps = stimulus(bench, end * 1e3); } catch (e) { if (e.refused) return { refused: e.refused }; throw e; }
     const expects = test.expect.map(e => ({ e, ns: entryNs(e) ?? end })).sort((a, b) => a.ns - b.ns);
     for (const { e, ns } of expects) {
-      if (!await advance(run, steps, ns * 1e3, deadline)) return late;
+      if (!await advance(run, steps, ns * 1e3, deadline)) return { refused: { verdict: 'TLE', messages: [slowText(seconds, run.sim.now, test.ms)] } };
       if (run.sim.finished) break;
       const seen = await look(bench, e, ns, deadline);
       if (seen?.late) return late;

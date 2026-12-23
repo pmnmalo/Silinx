@@ -18,7 +18,7 @@ import { MCU_BOARDS, mcuBoard, benchFileOf, readBenchModel, BENCH_PATH } from '.
 import { boardPinLocs, isFpga } from './bench-constraints.js';
 import { flattenBench } from './bench-flatten.js';
 import { resolveBoard } from './devices.js';
-import { psOfBoard } from './zynq-ps.js';
+import { psLeds, runsPs } from './grade-zynq.js';
 import { boardPin, programLanguages, entriesProblems, isLevel, textPattern } from './grade-program-format.js';
 
 const HDL = ['vhdl', 'verilog'];
@@ -41,18 +41,18 @@ export function readBench(text, path = BENCH_PATH, files = new Map()) {
 export const exerciseBench = bench => readBench(JSON.stringify(bench.circuit));
 
 // why a device cannot be graded, or null
-const deviceRefusal = n => (isFpga(n) && psOfBoard(n.board, n.variant) ? `${n.id}: a Zynq's processors are not graded`
+const deviceRefusal = n => (isFpga(n) && n.psFn ? `${n.id}: a function of its program in the PL is not graded`
   : isFpga(n) && !resolveBoard(n.board) ? `${n.id}: a device on no board is not graded (an exercise of its top module, with its "ports", needs no board)` : null);
 
 /** The bench a new exercise of a project grades (`files`: its texts by path): { circuit, devices }, { error }, or null (fewer
- *  than two devices on it: its program or its top module is graded). */
+ *  than two devices on it, and no Zynq whose processors run, #9996: its program or its top module is graded). */
 export function projectBench(files) {
   const path = benchFileOf([...files.keys()]);
   if (!path) return null;
   const r = readBench(files.get(path), path, files);
   if (r.error) return r;
   const devices = benchDevices(r.system), why = devices.map(deviceRefusal).find(Boolean);
-  return devices.length < 2 ? null : why ? { error: why } : { circuit: r.circuit, devices };
+  return devices.length < 2 && !devices.some(runsPs) ? null : why ? { error: why } : { circuit: r.circuit, devices };
 }
 
 /** What a project with no bench of several devices is told, and its devices as they are said. */
@@ -62,7 +62,7 @@ export const devicesText = devices => devices.map(n => `${n.id} (${n.board})`).j
 /** The languages a bench's devices take, and whether one is a processor, an FPGA. */
 export function benchLanguages(devices) {
   const cpus = devices.filter(n => !isFpga(n));
-  return { languages: [...new Set([...(cpus.length < devices.length ? HDL : []), ...cpus.flatMap(programLanguages)])], cpu: cpus.length > 0, fpga: cpus.length < devices.length };
+  return { languages: [...new Set([...(cpus.length < devices.length ? HDL : []), ...cpus.flatMap(programLanguages), ...(devices.some(runsPs) ? ['c'] : [])])], cpu: cpus.length > 0, fpga: cpus.length < devices.length };
 }
 
 /** Why `bench` is none ([] when it can be graded). */
@@ -105,7 +105,7 @@ const LISTS = {
     }
     const n = benchDevices(sys).find(x => x.id === e.node);
     if (!n) return `"node": no device '${e.node ?? ''}' on the bench (${benchDevices(sys).map(x => x.id).join(', ')})`;
-    if (!(isFpga(n) ? fpgaPins(n).has(String(e.pin).toUpperCase()) : boardPin(n.board, e.pin))) return `"pin": no pin '${e.pin}' of the ${deviceBoard(n)}`;
+    if (!(isFpga(n) ? fpgaPins(n).has(String(e.pin).toUpperCase()) || psLeds(n).some(l => l.toLowerCase() === String(e.pin).toLowerCase()) : boardPin(n.board, e.pin))) return `"pin": no pin '${e.pin}' of the ${deviceBoard(n)}`;
     return isLevel(e.value) ? null : '"value": 0, 1 or "z"';
   } },
 };

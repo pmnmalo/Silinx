@@ -243,7 +243,37 @@ A **run** test is a program's, and each entry also says where it is:
 
 A processor's program is built and an FPGA's design compiled as in the other exercises, each from the files of its device
 and of the Library. The first expectation that is not met is the Wrong Answer: `at 30 ms: fpga.LED1 is 0, expected 1`.
-The run's limits are a program's. A Zynq whose processors run is not graded yet.
+The run's limits are a program's.
+
+### A Zynq whose processors run
+
+A Zynq board can be graded with its program and its programmable logic running together (the Zybo Z7, the Arty Z7, the
+PYNQ-Z1, the PYNQ-Z2). It is a bench's exercise, even when the Zynq is its only device: **New Exercise** makes one in a project whose Zynq
+has a PS program.
+
+- The submission's own files are run: its program (`zybo/ps/main.c`), its module, its constraints file, its PS register map
+  and its EMIO lines.
+- An expectation names the board's pins, whichever side drives them: `LED0` of the module or of an EMIO line, and the
+  processors' own LED (`LD4` on the Zybo Z7). The text the program prints is read on a terminal of the bench, wired to the
+  board's PS UART as in the example `uart-zynq`. `gpio-zynq` shows a switch and an LED on EMIO lines.
+- `allow.languages` needs `c` beside the HDL.
+- A program with an error is a Compile Error at its line. The program is one C file, with none of your own headers. A register
+  map that does not fit the module is an Interface Error.
+
+What to know before writing its tests:
+
+- **Keep the runs short**: each millisecond of the board's time takes about 0.05 s on a recent computer, so 20 ms take 1 s and
+  200 ms about 10 s, and two or three times as long on a slow or busy one. A program that reads a switch or a register over and over,
+  as the example `gpio-zynq` does, is much slower, a second or more for each millisecond: a run of a few milliseconds is enough
+  for it, and a wait in its loop helps. A test past its time limit (60 s) says
+  how many milliseconds were simulated by then: shorten its run (`ms`), or raise the limit (`limits`, `seconds`).
+  Give a blinking LED a short period for the exercise.
+- The program's time is approximate: each step of the simulation is one clock of the processor, not an instruction's. Leave room
+  in the times.
+- The simulated UART receives nothing, so a test cannot send a text to the program: use the board's switches and buttons.
+- The program can use the UART, the GPIO and the registers in the PL. An address of anything else is a Runtime Error that
+  says the address.
+- A function moved into the PL (Move Function to the PL) is not graded yet.
 
 A device on no board is not graded. Grade its top module instead: an exercise with `top` and `ports` needs no board, and has
 more kinds of test.

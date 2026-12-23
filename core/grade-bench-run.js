@@ -9,14 +9,16 @@ import { systemInputs, systemFromInputs, loadEngines } from './bench-run.js';
 import { stimulusSteps } from './bench-stimulus.js';
 import { expectSteps, pinLevelNow, nsText } from './bench-expect.js';
 import { fpgaPins } from './grade-bench-format.js';
+import { psPinOf } from './grade-zynq.js';
 import { runTest, lacking, levelText, sentText, textMet, textOf } from './grade-run.js';
 
 const refusal = (verdict, messages) => Object.assign(new Error(messages[0]), { refused: { verdict, messages } });
 
 // the bench built to run, its boards emulated: { run, boards }. What keeps it from running is the submission's (an Interface
-// Error) when its wiring is graded, or when a cable's pin has no port of its design (`lacks`), else the exercise's
+// Error) when its wiring is graded, when a cable's pin has no port of its design (`lacks`), or when a Zynq's register map does
+// not fit its module (#9996), else the exercise's
 async function benchRun({ system, text, files, ports, netlists, lacks }, graded) {
-  const cannot = why => refusal(graded || lacks.length ? 'IE' : 'GE', [`the bench cannot run: ${why}`, ...lacks]);
+  const cannot = why => refusal(graded || lacks.length || system.nodes.some(n => n.psMap) ? 'IE' : 'GE', [`the bench cannot run: ${why}`, ...lacks]);
   const inputs = await systemInputs(system, { ports, netlist: async (_, id) => netlists[id], firmware: async f => files.get(f), circuit: async () => text,
     nodeFiles: async () => [...files.keys()] });
   if (inputs.error) throw cannot(inputs.error);
@@ -27,14 +29,19 @@ async function benchRun({ system, text, files, ports, netlists, lacks }, graded)
   return { run, boards };
 }
 
-// the pin of the run an expectation names: a processor's as it is; an FPGA's, the board's (LED0, JA2), the port the submission's
-// constraints put on it, or null (none: nothing drives it)
-function pinOf(system, { node, pin }) {
+// the node and the pin of the run an expectation names: a processor's as they are; an FPGA's pin, the board's (LED0, JA2), the port
+// the submission's constraints put on it, or its Zynq's PS's (a PS LED, an EMIO line), or null (none: nothing drives it)
+function placeOf(system, { node, pin }) {
   const n = system.nodes.find(x => x.id === node);
-  if (!isFpga(n)) return pin;
-  const loc = fpgaPins(n).get(pin.toUpperCase()), port = Object.keys(n.pins || {}).find(p => String(n.pins[p]).toUpperCase() === loc);
-  return port ? port.replace(/[<(](\d+)[>)]$/, '[$1]') : null;
+  if (!isFpga(n)) return { node, pin };
+  const loc = fpgaPins(n).get(pin.toUpperCase()), ps = psPinOf(n, pin, loc);
+  if (ps) return ps;
+  const port = Object.keys(n.pins || {}).find(p => String(n.pins[p]).toUpperCase() === loc);
+  return port ? { node, pin: port.replace(/[<(](\d+)[>)]$/, '[$1]') } : null;
 }
+
+// the level an expectation's pin has now (null: nothing drives it)
+const levelAt = (system, run, e) => { const at = placeOf(system, e); return at && pinLevelNow(run.sim, at.node, at.pin); };
 
 // a run test's entry as a stimulus file's (core/bench-stimulus.js): its time in ns, `dflt` when it has none
 const entry = ({ at_ms: ms, ...e }, dflt) => ({ ...e, at_ns: ms !== undefined ? ms * 1e6 : e.at_ns ?? dflt });
@@ -51,7 +58,7 @@ async function difference(system, { run }, e, ns, how) {
     return met ? null : { message: `at ${at}: the terminal ${e.terminal} has not received ${/^\/.+\/[a-z]*$/s.test(e.text) ? `anything like ${e.text}` : JSON.stringify(e.text)} (${sentText(term).replace('it has sent', 'it has received')})`,
       detail: { time, signal: e.terminal, expected: e.text, obtained: textOf(term).slice(-60) } };
   }
-  const pin = pinOf(system, e), want = levelText(e.value), got = levelText(pin && pinLevelNow(run.sim, e.node, pin));
+  const want = levelText(e.value), got = levelText(levelAt(system, run, e));
   return got === want ? null : { message: `at ${at}: ${e.node}.${e.pin} is ${got}, expected ${want}`, detail: { time, signal: `${e.node}.${e.pin}`, expected: want, obtained: got } };
 }
 
@@ -61,7 +68,7 @@ const runOn = ({ test, bench: made, graded }, limits, look) => runTest(test, lim
   stimulus({ run, boards }, end) {
     const how = { boards, terminals: [...run.terminals.keys()], nodes: run.sim.nodes, end };
     try {
-      expectSteps(test.expect.map(e => (e.pin === undefined ? e : { ...e, pin: pinOf(made.system, e) })).filter(e => e.pin !== null).map(e => entry(e, end / 1e3)), how);   // (its nodes, pins and terminals: on the bench)
+      expectSteps(test.expect.map(e => (e.pin === undefined ? e : { ...e, pin: null, ...placeOf(made.system, e) })).filter(e => e.pin !== null).map(e => entry(e, end / 1e3)), how);   // (its nodes, pins and terminals: on the bench)
       return stimulusSteps({ controls: (test.controls || []).map(control), type: (test.type || []).map(e => entry(e, 0)) }, how);
     } catch (e) {
       // (an FPGA's button or switch, which its board has: no port of the submission's design on it)
@@ -81,7 +88,7 @@ export async function runBenchTest({ test, bench: made, graded = false, seconds,
   const levels = test.expect.map(() => null), unmet = [], { system } = made;
   let wrong = null;
   const r = await runOn({ test, bench: made, graded }, { seconds }, async (bench, e, ns, deadline) => {
-    if (fill && e.text === undefined) { const pin = pinOf(system, e); levels[test.expect.indexOf(e)] = (pin && pinLevelNow(bench.run.sim, e.node, pin)) ?? 'z'; return null; }
+    if (fill && e.text === undefined) { levels[test.expect.indexOf(e)] = levelAt(system, bench.run, e) ?? 'z'; return null; }
     const d = await difference(system, bench, e, ns, { matches, deadline });
     if (d?.late || !fill) { wrong = d; return d; }
     if (d) unmet.push(d.message);

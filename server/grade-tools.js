@@ -9,6 +9,7 @@ import { pathToFileURL } from 'node:url';
 import { mcuBoard } from '../core/bench-doc.js';
 import { isBench, isModule } from '../core/grade-format.js';
 import { benchDevices, exerciseBench } from '../core/grade-bench-format.js';
+import { runsPs } from '../core/grade-zynq.js';
 import { programLanguages } from '../core/grade-program-format.js';
 import { isEsp32c3C, isMsp430, isRp2040C, isStm32 } from '../core/bench-plan.js';
 import { isPythonNode } from '../core/python-build.js';
@@ -41,8 +42,9 @@ const got = async fn => { try { return await fn(); } catch (e) { return { reason
  */
 export async function programTools(ex) {
   if (isModule(ex)) return null;
-  const programs = isBench(ex) ? benchDevices(exerciseBench(ex.bench).system).filter(n => mcuBoard(n.board)) : [ex.program];
-  const out = { compilers: {}, firmware: null, worker: false };
+  const devices = isBench(ex) ? benchDevices(exerciseBench(ex.bench).system) : [], programs = isBench(ex) ? devices.filter(n => mcuBoard(n.board)) : [ex.program];
+  // (a Zynq's program, #9996: run by Silinx's C interpreter in a Worker, no compiler)
+  const out = { compilers: {}, firmware: null, worker: devices.some(runsPs) };
   for (const p of programs) {
     const t = await boardTools(p, ex.allow?.languages, out.compilers);
     // (two programs' firmware, a Pico's and a Pico 2's, or MicroPython's and CircuitPython's: both; one that cannot be had, the reason)
@@ -102,7 +104,7 @@ export function compilersOf(tools) {
 }
 
 /** In the grading process: a Pico's firmware read from the files given (none looked for), an ESP32's or a micro:bit's
- *  MicroPython in a Worker. */
+ *  MicroPython and a Zynq's program in a Worker. */
 export async function giveFirmware(tools) {
   if (tools?.firmware) {
     const { files, reason } = tools.firmware;
@@ -111,5 +113,5 @@ export async function giveFirmware(tools) {
       return new Uint8Array(fs.readFileSync(files[file]));
     });
   }
-  if (tools?.worker) await import('./esp32-spawn.js');
+  if (tools?.worker) await Promise.all([import('./esp32-spawn.js'), import('./zynq-ps-spawn.js')]);
 }

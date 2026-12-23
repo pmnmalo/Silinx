@@ -63,6 +63,7 @@ export const MESSAGES_PT = [
   // the limits
   [/^not run$/, 'não executado'],
   [/^the test took more than ([\d.]+) s$/, 'o teste demorou mais de $1 s'],
+  [/^the test took more than ([\d.]+) s: by then ([\d.]+) ms of its ([\d.]+) ms had been simulated \(a shorter run is needed, or a longer time limit\)$/, 'o teste demorou mais de $1 s: até aí tinham sido simulados $2 ms dos seus $3 ms (é precisa uma execução mais curta, ou um limite de tempo maior)'],
   [/^the (bench's run|program's run|simulation) needed more than (\d+) MB$/, (_, w, n) => `a ${w === 'simulation' ? 'simulação' : `execução ${w.startsWith('bench') ? 'da bancada' : 'do programa'}`} precisou de mais de ${n} MB`],
   [/^compiling the (bench|program|design) (needed|took) more than ([\d.]+ (?:MB|s))$/, (_, w, v, n) => `compilar ${w === 'bench' ? 'a bancada' : w === 'program' ? 'o programa' : 'o desenho'} ${v === 'needed' ? 'precisou de' : 'demorou'} mais de ${n}`],
   [/^the grading stopped: (.*)$/s, 'a avaliação parou: $1'],
@@ -109,6 +110,9 @@ export const MESSAGES_PT = [
   [/^the submission's device (\S+) is on the (.+): this exercise's is on the (.+)$/, 'o dispositivo $1 da submissão está na $2: o deste exercício está na $3'],
   [/^the submission's bench has a device the exercise has not: (\S+) \((.*)\)$/, 'a bancada da submissão tem um dispositivo que o exercício não tem: $1 ($2)'],
   [/^(\S+): no top module$/, '$1: sem módulo de topo'],
+  [/^(\S+): no program of its processing system, which this exercise's device runs$/, '$1: sem programa do seu sistema de processamento, que o dispositivo deste exercício executa'],
+  [/^(\S+): a program of its processing system, which this exercise's device does not run$/, '$1: um programa do seu sistema de processamento, que o dispositivo deste exercício não executa'],
+  [/^(\S+): a function of its program in the PL is not graded$/, '$1: uma função do seu programa na PL não é avaliada'],
   [/^two devices have a top named (\S+) with other ports: name each its own$/, 'dois dispositivos têm um topo chamado $1 com portos diferentes: dê um nome a cada um'],
   [/^the FPGAs of a bench run where Yosys is$/, 'as FPGAs de uma bancada são executadas onde há o Yosys'],
   [/^(\S+): its module does not compile for the simulation: (.*)$/s, '$1: o seu módulo não compila para a simulação: $2'],
