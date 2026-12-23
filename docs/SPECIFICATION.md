@@ -1573,8 +1573,17 @@ wrapper and a block design would, with no block design. It holds:
 A register the module has no port for, or the wrong direction or width, is said. It is compiled, elaborated and
 simulated against stand-ins of the PS7. Vivado's build with the real PS7 is #5985.
 
-**A function of the PS's program in the PL** (#9246, `core/zynq-partition.js`; the move itself, its two
-texts, has no command of the interface yet):
+**A function of the PS's program in the PL** (#9246, `core/zynq-partition.js`, `core/zynq-pl-move.js`):
+- It is moved by a command on the function, never by a mark in the C: in the text editor's right-click menu, on a line of
+  the function, **Move Function to the PL** in a C file of a Zynq device's `ps/`; **Move Function Back to the PS** on its
+  driver there, or anywhere in its HLS source. The MCP's `move_function` does the same.
+- To the PL, the command writes the HLS source `<device>/<function>.c`, the driver in the program and the device's
+  `psFn` (below), then opens the source. Back, the program has the function again, `psFn` is cleared and the source goes to the trash.
+- It is one step: a refusal changes no file, a failure halfway is taken back, and Undo undoes it whole. A version of the
+  project is kept first ("before a function moved to the PL or back").
+- What was done, each refusal with its file and line, and Silinx HLS's warnings on the function are said in the console.
+- One function a device, for now. Refused too: a second one, an HLS source or a module of the function's names
+  (`<function>`, `<function>_core`) the project already has, and what Silinx HLS cannot compile.
 - The function's C is then only in its Silinx HLS source. The program keeps its signature, with a generated driver as its
   body: the arguments written, `ap_start` set, `ap_done` waited for, the result read. Moved back, the function is the HLS
   source's, its edits included.
@@ -1589,7 +1598,7 @@ texts, has no command of the interface yet):
   simulated program, said, and gives some value in the PL.
 
 A device's **PL function** (#9246, `core/zynq-ps-map.js`) is its `psFn`: the function's HLS source, a `.c` of the device's
-folder outside `ps/`, named as its function (`zybo/gcd.c`: `gcd`), one a device. It is chosen in the device's Properties
+folder outside `ps/`, named as its function (`zybo/gcd.c`: `gcd`), one a device. The move above sets it; it is also chosen in the device's Properties
 (the MCP's `edit_circuit` `set` of its part `psFn`; empty: none). That edit and the bench's Check refuse it on a board with
 no PS, out of the folder, in `ps/` or not a `.c` with a function's name; Check also says one the project has not, and one
 with no PS program to call it. Silinx HLS makes its hardware when the bench runs and when the device is built

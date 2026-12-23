@@ -14,6 +14,7 @@ import { designState } from './state-design.js';
 import { checkCpuC, cpuC, cpuOfSources, isCpuSource } from '/core/cpu-c.js';
 
 import { hdlLanguageOf } from '/core/preferred-language.js';
+import { BENCH_PATH } from '/core/bench-doc.js';
 import { archLangs, runsPython } from '/core/device-classes.js';
 export const isC = (p) => /\.(c|cpp|cc|cxx)$/i.test(p || '');
 /** The processor a source of the open project is for (core/cpu-c.js: pic24, avr, ps…), or null: an FPGA's, Silinx HLS's
@@ -34,6 +35,17 @@ export const debuggable = (p) => { const c = cpuOfFile(p); return /\.(vhdl?|v|sv
 export const cpuDiagnostics = (path, text, cpu) => checkCpuC(text, path, cpu, { files: filesState.fileTree || [] }).diagnostics;
 /** A processor's C's name (Check Syntax's "Analyzing XC16 C file"). */
 export const cpuName = (cpu) => cpuC(cpu).name;
+/** The editor's menu's moves of a function of a Zynq's PS program (#9246, web/js/zynq-move-ui.js) on line `line` of the text
+ *  `text` of `path`: to the PL, or back where its driver is; back on its HLS source, a device's `psFn`; [] elsewhere. */
+export function functionMoves(path, text, line) {
+  const source = /\.c$/i.test(path) && (designState.viewTexts?.[BENCH_PATH] ?? '').includes(`"psFn": ${JSON.stringify(path)}`);
+  if (!source && !(/\.c$/i.test(path) && cpuOf(path) === 'ps')) return [];
+  // (in its driver: between its two comments, core/zynq-partition.js's, each of them too)
+  const lines = text.split('\n'), marks = lines.slice(0, line - 1).join('\n').match(/\/\* silinx:pl \w+(?::| end)/g);
+  const back = source || !!marks?.at(-1).endsWith(':') || /\/\* silinx:pl \w+:/.test(lines[line - 1] ?? '');
+  return ['-', { label: back ? 'Move Function Back to the PS' : 'Move Function to the PL',
+    action: () => import('./zynq-move-ui.js').then((m) => m.moveFunctionUi(path, { text, line, to: back ? 'ps' : 'pl', source })) }];
+}
 // (its badge: C or C++, #1590)
 export const cBadge = (p) => (/\.c$/i.test(p || '') ? 'C' : 'C++');
 

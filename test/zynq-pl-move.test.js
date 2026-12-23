@@ -106,7 +106,7 @@ test('#9246 what is refused, each with its words, nothing written', async () => 
   await refused({ fn: 'gcd', to: 'pl' }, 'zybo/gcd.c is in the project already: the function\'s HLS source would be written there');
   await P.deleteFile('c', GCD);
   await moveFunction(P, 'c', { fn: 'gcd', to: 'pl' });
-  await refused({ fn: 'gcd', to: 'pl' }, 'zybo: its program\'s function gcd is in the PL (zybo/gcd.c): one function a device, for now; move it back first');
+  await refused({ fn: 'gcd', to: 'pl' }, `${MAIN}: gcd is in the PL already`);
   await P.deleteFile('c', GCD);
   await refused({ fn: 'gcd', to: 'ps' }, 'zybo: no HLS source zybo/gcd.c in the project: gcd\'s C is there, not in zybo/ps/main.c');
   await ok('new_project_from_example', { example: 'gates-fpga', name: 'g' });

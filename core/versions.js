@@ -47,7 +47,7 @@ export const VERSION_LIMITS = Object.freeze({ max: 200, bytes: 64 << 20, file: 8
 export const REASONS = Object.freeze({
   save: 'saved on its own', manual: 'saved by hand', 'before-merge': 'before Merge Contribution', 'before-remove': 'before Remove from Project',
   'before-delete': 'before Delete', 'before-convert': 'before a conversion', 'before-import': 'before an import',
-  'before-git': 'before a git pull or merge', 'before-mode': 'before Change Mode', 'before-change': 'before Change… a device', 'before-migrate': 'before a document\'s new format', 'before-restore': 'before a restore', restore: 'restored',
+  'before-git': 'before a git pull or merge', 'before-mode': 'before Change Mode', 'before-change': 'before Change… a device', 'before-function': 'before a function moved to the PL or back', 'before-migrate': 'before a document\'s new format', 'before-restore': 'before a restore', restore: 'restored',
   'before-regenerate': 'before an HDL file changed outside Silinx was made again from its drawing',
   'before-rename': 'before a signal renamed in the HDL sources and constraints',
   'before-bench': 'before a drawing moved to the bench, its HDL file changed outside Silinx removed',

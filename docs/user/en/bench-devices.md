@@ -202,6 +202,36 @@ and a value, then **Step**: the console says the accesses and the bytes on the b
 0xa5`, `go_wr pulsed` for a strobe), and the module's outputs follow. **Reset** puts every register back to its reset
 value.
 
+## A function of a Zynq's program in its programmable logic
+
+On a Zynq board (Zybo Z7, Arty Z7), a C function of the program its processors run (the PS) can be moved into the
+programmable logic (the PL). Silinx HLS makes its hardware, and the program goes on calling it as before.
+
+- **To the PL:** in the program (`zybo/ps/main.c`), right-click the function and choose **Move Function to the PL**. Its C
+  goes to a file of its own, `zybo/gcd.c`, which opens. In the program, the function keeps its name and its arguments,
+  and its body becomes a generated driver: it writes the arguments to the hardware's registers, starts it, waits and reads the result.
+- **Back to the PS:** right-click the driver, or anywhere in `zybo/gcd.c`, and choose **Move Function Back to the PS**.
+  The program has the function again, with the changes you made in `zybo/gcd.c`; that file goes to the trash.
+
+Undo undoes either move, and a version of the project is kept before each. **Simulate Bench** runs the program with the
+function's hardware, clock by clock, and **Implement** builds the hardware into the bitstream. The MCP's
+`move_function` does the same moves.
+
+**What can be moved.** A function whose arguments and result are integers of 8 to 64 bits (or `bool`), passed by value; the
+result may be `void`. It may have arrays of its own. The console says why another function stays, and on which line:
+it uses a pointer, a global or a `static` variable, a register, floating point or a struct, or it calls another function.
+`long`, `size_t`, plain `char` and an `enum` type are refused too, as they are not the same on both sides: write
+`int32_t` or `uint8_t`. An `enum`'s constants may be used. One function a device can be in the PL, for now.
+
+**What to know:**
+
+- Where C does not define the result, the two sides may differ. A division by zero, or a shift by the type's width or
+  more, stops the simulated program with a message; in the PL the function gives some value and the program goes on.
+- The hardware is one, with one set of registers. Do not move a function that an interrupt handler also calls: the
+  handler's call would overwrite the arguments of the call it interrupted. Silinx does not check this.
+- Simulate Bench runs the function itself clock by clock, but not each signal of the AXI bus between the processor and
+  it. The bus's handshake is tested in Silinx's own tests of the generated HDL.
+
 ## Simulate Bench
 
 In the **Simulation** tab, the Bench's **Simulate Bench** opens the bench's simulation in a tab of its own (a board's
