@@ -33,3 +33,18 @@ test('#9779 a vector and a parameter, or an expression of constants: at Verilog\
     }
   }
 });
+
+test('#9793 a negated literal of 32 bits or more in a wider expression: at that width in the VHDL', () => {
+  // (f is 0: each value 2^33 - 511 taken through the operator, by JavaScript's BigInt)
+  const m = 2n ** 33n - 511n;
+  for (const [expr, want] of [["(-'h1ff) + f", m], ["(-32'd511) + f", m], ["(-'h1ff) % 255 + f", m % 255n], ["(-'h1ff) / 255 + f", m / 255n], ["(-32'd511) % 32'd255 + f", m % 255n]]) {
+    const v = `module t(input [32:0] f, output [32:0] y);\n  assign y = ${expr};\nendmodule\n`, t = translateSource(v, { path: 't.v', to: 'vhdl' });
+    assert.deepEqual([t.ok, t.errors ?? []], [true, []], expr);
+    const tb = 'module tb; reg [32:0] f = 0; wire [32:0] y; t dut (.f(f), .y(y)); initial begin #10 $display("%0d", y); $finish; end endmodule';
+    for (const [path, text] of [['t.v', v], ['t.vhd', t.text]]) {
+      const r = simulate([{ path, text }, { path: 'tb.v', text: tb }], 'tb', { until: 1e9 });
+      assert.deepEqual(r.errors, [], text);
+      assert.equal(String(r.sim.log[0].text).trim(), String(want), `${expr}: ${path}`);
+    }
+  }
+});
