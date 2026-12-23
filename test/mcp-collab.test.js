@@ -64,7 +64,7 @@ test('the tools are listed, with their schemas', () => {
   const byName = Object.fromEntries(TOOLS.map(t => [t.name, t]));
   assert.deepEqual(byName.share_project.inputSchema.required, ['project']);
   assert.deepEqual(byName.share_project.inputSchema.properties.action.enum, ['start', 'status', 'promote', 'demote', 'renew', 'stop']);
-  assert.deepEqual(byName.follow_project.inputSchema.required, ['link']);
+  assert.equal(byName.follow_project.inputSchema.required, undefined);   // (link, or a class's links, #9238)
   // (an editor's link writes, #3182)
   assert.equal(byName.follow_project.annotations.readOnlyHint, false);
   assert.deepEqual(byName.follow_project.inputSchema.properties.write.required, ['path', 'text']);
