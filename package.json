@@ -24,6 +24,7 @@
     "package:release": "node scripts/package-release.mjs",
     "test:corpus": "node test/corpus/run-corpus.mjs",
     "test:vloghammer": "node test/corpus/vloghammer.mjs",
+    "test:writers": "node test/corpus/writers.mjs",
     "test:designs": "node test/designs-corpus/run.mjs",
     "fetch:designs": "node scripts/fetch-design-corpus.mjs",
     "test:hls": "node test/hls-corpus/run.mjs",
