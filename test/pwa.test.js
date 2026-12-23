@@ -104,7 +104,7 @@ test('#1051 the manifest: each edition an app of its own, standalone, started an
   const m = webManifest();
   assert.deepEqual(m, {
     id: './', name: 'Silinx', short_name: 'Silinx',
-    description: 'An ISE-like FPGA IDE for teaching digital systems: design, simulate and implement for Spartan-3E boards, in the browser.',
+    description: 'An open digital and embedded systems lab in the browser, for teaching: circuits, HDL and drawings, simulation, FPGA and microcontroller boards.',
     lang: 'en', start_url: './', scope: './', display: 'standalone', background_color: '#ffffff', theme_color: THEME, icons: ICONS,
   });
   const d = webManifest({ dev: true });

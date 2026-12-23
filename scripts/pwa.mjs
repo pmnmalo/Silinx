@@ -23,7 +23,7 @@ export function webManifest({ dev = false } = {}) {
     id: './',
     name: dev ? 'Silinx (development)' : 'Silinx',
     short_name: dev ? 'Silinx dev' : 'Silinx',
-    description: 'An ISE-like FPGA IDE for teaching digital systems: design, simulate and implement for Spartan-3E boards, in the browser.',
+    description: 'An open digital and embedded systems lab in the browser, for teaching: circuits, HDL and drawings, simulation, FPGA and microcontroller boards.',
     lang: 'en',
     start_url: './',
     scope: './',

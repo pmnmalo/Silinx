@@ -1,4 +1,4 @@
-// Silinx Project Navigator — main application shell (ISE-like).
+// Silinx — the main application shell of an open digital and embedded systems lab in the browser.
 import { convertedLine } from '/core/file-bytes.js';
 import { api, followJob } from './api.js';
 import { icons, icon } from './icons.js';
