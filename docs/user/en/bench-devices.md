@@ -225,7 +225,7 @@ it uses a pointer, a global or a `static` variable, a register, floating point o
 
 **Comparing the two versions.** Right-click the function, its driver or its HLS source and choose **Compare Function in the
 PS and the PL**. The function stays where it is. The console shows, for the calls the program itself makes (in its first 20 ms,
-at most 1000 calls):
+at most 1000 calls, or as many as the hardware's simulation does in 5 seconds; the first line says when there were more):
 
 - **in the PS**, the steps a call takes. They are steps of Silinx's C interpreter, not cycles of a Cortex-A9;
 - **in the PL**, the clock cycles a call takes, from start to done. The time the driver takes to write and read the registers is not in them;

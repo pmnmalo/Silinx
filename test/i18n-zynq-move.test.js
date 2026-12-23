@@ -57,6 +57,7 @@ const SAID = [
   'zybo: no HLS source zybo/gcd.c in the project: gcd\'s C is there, not in zybo/ps/main.c',
   'zybo/ps/main.c:3: no function on this line: choose it on the function',
   'zybo: gcd in the PS and in the PL, the same 1 call of zybo/ps/main.c', 'zybo: gcd in the PS and in the PL, the same 1,000 calls of zybo/ps/main.c (its first ones)',
+  'zybo: gcd in the PS and in the PL, the same 12 calls of zybo/ps/main.c (its first ones, 5 s of simulation)',
   '  in the PS: 6 to 2,195 steps a call, 2,240 in all (steps of Silinx\'s C interpreter, not Cortex-A9 cycles)', '  in the PS: 1 step a call, 1 in all (steps of Silinx\'s C interpreter, not Cortex-A9 cycles)',
   '  in the PL: 2 to 201 cycles a call, 208 in all (of FCLK0, 50 MHz, from ap_start to ap_done, without the driver\'s register accesses)',
   '  in the PL: 1 cycle a call, 1 in all (of FCLK0, 33.333 MHz, from ap_start to ap_done, without the driver\'s register accesses)',
@@ -65,11 +66,12 @@ const SAID = [
   '  the program run alone: what it reads of the PL\'s other registers and lines is not the bench\'s', '  the same results in both',
   'call 2, f(1, -3): -7 in the PS, -8 in the PL', 'f: 2 more calls with another result in the PL', 'zybo/ps/main.c: the program stopped after these calls: line 2: division by zero',
   'zybo/ps/main.c: the program stopped before a call of f returned: line 2: division by zero', 'zybo/ps/main.c: f\'s first call had not returned after 20 ms of the program',
-  'zybo/ps/main.c: the program did not call f in its first 20 ms: nothing to compare', 'call 3, f(1): in the PL it had not finished after 1,000,000 cycles',
+  'zybo/ps/main.c: the program did not call f in its first 20 ms: nothing to compare', 'call 3, f(1): in the PL it had not finished after 1,000,000 cycles', 'call 1, f(1): in the PL it had not finished after 81,936 cycles, 5 s of simulation',
 ];
 test('#9246 each text of the project\'s move and of its command has an example here and its Portuguese', () => {
   SAID.forEach(translated);
   assert.equal(t(SAID[3]), 'o projeto não tem nenhum dispositivo com sistema de processamento (de uma placa Zynq: a Zybo Z7, a Arty Z7, a PYNQ-Z1)');
+  assert.equal(t(SAID.find((s) => s.includes('ones, 5 s'))), 'zybo: gcd no PS e na PL, as mesmas 12 chamadas de zybo/ps/main.c (as primeiras, 5 s de simulação)');
   const texts = ['core/zynq-pl-move.js', 'core/zynq-pl-compare.js', 'web/js/zynq-move-ui.js'].flatMap((f) => {
     const src = fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join('\n');
     return [...src.matchAll(/(?:new Error\(|lines: \[|place === 'ps' \? | : (?=`\$\{other\})|return m \? |commandError\(title, |^ {4}(?=`)|began \? |warnings\.push\(|\? \[(?='))(`(?:[^`\\]|\\.)*`|'(?:[^'\\]|\\.)*')/gm)].map((m) => m[1].slice(1, -1));

@@ -33,8 +33,8 @@ export const ZYNQ_MOVE_PT_PATTERNS = [
   [/^([A-Za-z]\w*): no HLS source (\S+) in the project: (\w+)'s C is there, not in (\S+)$/, '$1: não há nenhuma fonte HLS $2 no projeto: o C de $3 está nela, não em $4'],
   [/^(\S+):(\d+): no function on this line: choose it on the function$/, '$1:$2: nenhuma função nesta linha: escolha-o na função'],
   // (its two versions compared: core/zynq-pl-compare.js)
-  [/^([A-Za-z]\w*): (\w+) in the PS and in the PL, the same (\S+) (calls?) of (\S+)( \(its first ones\))?$/,
-    (m, id, f, k, c, p, first) => `${id}: ${f} no PS e na PL, ${c === 'call' ? `a mesma ${k} chamada` : `as mesmas ${k} chamadas`} de ${p}${first ? ' (as primeiras)' : ''}`],
+  [/^([A-Za-z]\w*): (\w+) in the PS and in the PL, the same (\S+) (calls?) of (\S+)( \(its first ones(?:, (\S+) s of simulation)?\))?$/,
+    (m, id, f, k, c, p, first, sec) => `${id}: ${f} no PS e na PL, ${c === 'call' ? `a mesma ${k} chamada` : `as mesmas ${k} chamadas`} de ${p}${first ? ` (as primeiras${sec ? `, ${sec} s de simulação` : ''})` : ''}`],
   [/^in the PS: (\S+)(?: to (\S+))? steps? a call, (\S+) in all \(steps of Silinx's C interpreter, not Cortex-A9 cycles\)$/,
     (m, a, b, all) => `no PS: ${b ? `${a} a ${b}` : a} passos por chamada, ${all} no total (passos do interpretador de C do Silinx, não ciclos do Cortex-A9)`],
   [/^in the PL: (\S+)(?: to (\S+))? cycles? a call, (\S+) in all \(of FCLK0, (\S+) MHz, from ap_start to ap_done, without the driver's register accesses\)$/,
@@ -47,7 +47,8 @@ export const ZYNQ_MOVE_PT_PATTERNS = [
   [/^(\S+): the program stopped before a call of (\w+) returned: ([\s\S]+)$/, (m, p, f, e) => `${p}: o programa parou antes de uma chamada de ${f} terminar: ${t(e)}`],
   [/^(\S+): (\w+)'s first call had not returned after (\S+) ms of the program$/, '$1: a primeira chamada de $2 não tinha terminado ao fim de $3 ms do programa'],
   [/^(\S+): the program did not call (\w+) in its first (\S+) ms: nothing to compare$/, '$1: o programa não chamou $2 nos seus primeiros $3 ms: nada a comparar'],
-  [/^call (\d+), (\w+\(.*\)): in the PL it had not finished after (\S+) cycles$/, 'chamada $1, $2: na PL não tinha terminado ao fim de $3 ciclos'],
+  [/^call (\d+), (\w+\(.*\)): in the PL it had not finished after (\S+) cycles(?:, (\S+) s of simulation)?$/,
+    (m, k, f, c, sec) => `chamada ${k}, ${f}: na PL não tinha terminado ao fim de ${c} ciclos${sec ? `, ${sec} s de simulação` : ''}`],
   // (the program's file and line, then why the function stays: core/zynq-partition.js)
   [/^(\S+\/ps\/\S+\.c):(\d+): ([\s\S]+)$/i, (m, f, n, e) => `${f}:${n}: ${t(e)}`],
   [/^main is the program itself: it stays in the PS$/, 'main é o próprio programa: fica no PS'],
