@@ -10,6 +10,7 @@ In detail:
   datasheet. A switch is ideal, joined while on, either way and in series, with no on-resistance, which its Part info
   says with each switch's terminals and controls. All off, a net floats or keeps its pull; two driven nets joined are a
   short circuit whenever they differ, which Check Circuit warns of. The circuit's HDL, in VHDL and in Verilog, simulated
-  and synthesised, gives each net its level through the closed switches.
+  and synthesised, gives each net its level through the closed switches. In the Parts panel, the multiplexers have a
+  multiplexer's symbol, the 4016, 4066 and 74CBT3861 a contact's.
 - **KiCad's parts (#9237):** the 74HC4051, 74HCT4051, 74CBTD3861 and 74CBTLV3861 behave as those chips too; its 4046, 4047
   and 74LS629 stay drawn only, and their Part info says why.

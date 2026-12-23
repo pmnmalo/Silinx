@@ -28,8 +28,8 @@ uiTest('Circuit editor: a 74259 addressable latch written once in VHDL: Parts pa
   await page.openProject('CircLatch');
   await page.eval(() => window.SilinxApp.openFile('src/c74259.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="74259"]`), [ED], { what: 'its row' });
-  assert.equal(await page.eval((ed) => { let e = document.querySelector(`${ed} .circ-lib-part[data-part="74259"]`); while (e && !e.classList.contains('circ-lib-title')) e = e.previousElementSibling; return e?.textContent ?? null; }, ED),
-    'Sequential (74LS, 4000) (71)');
+  assert.equal(await page.eval((ed) => { let e = document.querySelector(`${ed} .circ-lib-part[data-part="74259"]`); while (e && !e.classList.contains('circ-lib-title')) e = e.previousElementSibling; return e?.querySelector('span')?.textContent ?? null; }, ED),
+    'Sequential (74LS, 4000)');   // (how many it holds: circuit-parts.test.js)
   assert.equal(await page.eval((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="74259"]`).textContent, ED), '74259 8-bit addressable latch');
   await page.click(`${ED} .circ-check`);
   await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /^Process "Check Circuit" completed successfully$/.test(l.textContent)), [], { what: 'Check' });
