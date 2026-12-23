@@ -82,3 +82,6 @@ export function startSystemRun(system, inputs, { emulate = false, stimulus = nul
 /** A run test of an exercise's bench (core/grade-bench-run.js runBenchTest's `request`, #7894) in a worker of its own: its result.
  *  The page itself runs no compiled engine (#4741). */
 export const benchTestInWorker = async request => askBenchTest(spawn(), request, { bases: bases() });
+
+/** A Zynq program's function's calls, in the PS and in the PL (core/zynq-pl-calls.js, #9246), in a worker of its own. */
+export const callsInWorker = async request => (await import('/core/zynq-pl-calls.js')).askCalls(spawn(), request);

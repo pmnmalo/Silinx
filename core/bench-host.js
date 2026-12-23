@@ -114,6 +114,11 @@ export function hostSystemRun(port) {
       const { runBenchTest } = await import('./grade-bench-run.js');
       post({ type: 'graded', id, result: await runBenchTest(request, { matches: matchInWorker }) });
     },
+    // (a Zynq program's function compared in the PS and in the PL, #9246: loaded when asked)
+    async calls({ id, request }) {
+      const { runCalls } = await import('./zynq-pl-calls.js');
+      post({ type: 'called', id, result: runCalls(request) });
+    },
     waves({ id }) {
       if (!run) throw new Error('no bench: init first');
       post({ type: 'waves', id, design: systemWaves(run.sim, { name, frames: wireFrames(run.wires) }).design, now: run.sim.now });

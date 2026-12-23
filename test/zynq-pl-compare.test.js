@@ -9,6 +9,8 @@ import { scratchEnv, writeConfig } from './server-helpers.js';
 import { simulateC } from '../core/c-interp.js';
 import { cosimulate } from '../core/c-cosim.js';
 import { compareFunction, LIMITS } from '../core/zynq-pl-compare.js';
+import { hostSystemRun } from '../core/bench-host.js';
+import { askCalls } from '../core/zynq-pl-calls.js';
 import { moveFunction } from '../core/zynq-pl-move.js';
 import { yosysNode } from '../packages/silinx-fpga/src/node.js';
 
@@ -116,4 +118,13 @@ test('#9246 no call to compare, each said', async () => {
 test('#9246 a program that never ends: its first calls taken', async () => {
   const name = await project('int f(int a) { return a ^ 5; }\nint main(void) { int t = 0; for (;;) t = f(t + 1); }\n'), r = await compare(name, 'f');
   assert.deepEqual([r.calls, r.warnings, r.lines[0]], [LIMITS.calls, [], `zybo: f in the PS and in the PL, the same 1,000 calls of ${MAIN} (its first ones)`]);
+});
+
+test('#9246 its runs in the bench\'s worker, as the page\'s: the same; the worker ended with its answer, an error its own', async () => {
+  const name = await project(PROGRAM);
+  let ended = 0;
+  const engine = (request) => { const { port1, port2 } = new MessageChannel(); hostSystemRun(port2); const w = { postMessage: (m) => port1.postMessage(m), terminate: () => { ended++; port1.close(); port2.close(); } }; port1.onmessage = (e) => w.onmessage(e); return askCalls(w, request); };
+  assert.deepEqual(await compare(name, 'wide', { engine }), await compare(name, 'wide'));
+  await assert.rejects(compare(name, 'wide', { engine: (r) => engine({ ...r, net: { json: { modules: {} }, top: 'x' } }) }));
+  assert.equal(ended, 2);
 });
