@@ -1,9 +1,9 @@
 // An ESP32-C3's C program's debugger (#9232, after #9231's Pico: core/bench-sim-esp32c3.js, core/stm32-debug.js,
-// core/program-vars.js). Without a compiler, an assembled program and the debug information it would have: a stop before
+// core/program-vars.js). An assembled program and the debug information it would have: a stop before
 // its line's first instruction, at an undebugged run's time; Over, Into, Out, Run to Cursor, Continue, Pause; its calls of 2 and of
 // 4 bytes, a branch just before a call none; an interrupt's handler in the call stack; a watchdog's reset; its variables,
-// registers and SRAM's rows; its pins the same watched, stopped or not. By clang (a compiler's folder in SILINX_CLANG_RISCV,
-// test/esp32c3-riscv-lib.mjs; skipped without): its Build's ELF its lines and globals, none with another firmware; a crash's place; every line of
+// registers and SRAM's rows; its pins the same watched, stopped or not. By clang
+// (test/esp32c3-riscv-lib.mjs): its Build's ELF its lines and globals, none with another firmware; a crash's place; every line of
 // the starter; the MCP's simulate, its VCD. No warning.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -167,7 +167,6 @@ L41: mret
   assert.deepEqual(r.messages().map(m => m.kind), ['error']);
 });
 
-const skip = RISCV ? false : 'SILINX_CLANG_RISCV: no RISC-V compiler';
 const MAIN = `#include "silinx.h"
 volatile uint32_t count;
 volatile uint8_t flag;
@@ -193,7 +192,7 @@ async function build(text) {
   return built.get(text);
 }
 
-test('#9232 programDebug: its Build\'s ELF beside its .hex its lines, functions and globals, a stop on them; none with no ELF, another firmware or MicroPython', { skip }, async () => {
+test('#9232 programDebug: its Build\'s ELF beside its .hex its lines, functions and globals, a stop on them; none with no ELF, another firmware or MicroPython', async () => {
   const { hex, elf } = await build(MAIN), d = await programDebug(NODE, [FILE], async () => elfText(elf), hex);
   assert.deepEqual([d.file, d.code], [FILE, {}]);
   assert.deepEqual(d.vars.filter(v => ['count', 'flag'].includes(v.name)).map(v => [v.name, v.size]).sort(), [['count', 4], ['flag', 1]]);
@@ -215,13 +214,13 @@ test('#9232 programDebug: its Build\'s ELF beside its .hex its lines, functions 
   assert.equal(await programDebug({ ...NODE, lang: 'micropython' }, [FILE], async () => elfText(elf), hex), null);
 });
 
-test('#9232 every line of its C a breakpoint of its own: the starter\'s, gpio_put and sleep_ms among them', { skip }, async () => {
+test('#9232 every line of its C a breakpoint of its own: the starter\'s, gpio_put and sleep_ms among them', async () => {
   const text = starterFiles(NODE.board, ID, null, 'c').files[0].text, { hex, elf } = await build(text);
   const d = await programDebug(NODE, [FILE], async () => elfText(elf), hex);
   for (const [i, l] of text.split('\n').entries()) if (/^  +(stdio_init_all|printf|gpio_\w+|sleep_ms)\(/.test(l)) assert.deepEqual(nodeBreaks(d, [{ file: FILE, line: i + 1 }]).map(b => b.line), [i + 1], l);
 });
 
-test('#9232 the MCP: simulate stops at a line of its C, Step Out, Continue, its call stack; its globals and registers in the VCD; Pause', { skip, timeout: 180000 }, async () => {
+test('#9232 the MCP: simulate stops at a line of its C, Step Out, Continue, its call stack; its globals and registers in the VCD; Pause', { timeout: 180000 }, async () => {
   const { handle } = await import('../server/mcp.js');
   const P = await import('../server/projects.js');
   const { readVcd } = await import('../core/vcd.js');

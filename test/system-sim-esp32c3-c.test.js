@@ -2,7 +2,7 @@
 // core/bench-run.js, core/bench-check.js): a firmware .hex run by the scheduler on silinx-riscv, no MicroPython made for it;
 // its pins at their times, its pull-up; its state saved and replayed; its firmware by its language, a file that is no
 // firmware and an MQTT link refused with their reasons. Its program assembled by the tests' assembler; the one in C, its UART1 to a
-// terminal, and the starter's hello on its console (UART0, `<id>.usb`) by the MCP's simulate and try_it, built by clang only with a compiler's folder in SILINX_CLANG_RISCV (test/esp32c3-riscv-lib.mjs), skipped without.
+// terminal, and the starter's hello on its console (UART0, `<id>.usb`) by the MCP's simulate and try_it, built by clang (test/esp32c3-riscv-lib.mjs).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -108,7 +108,7 @@ test('#9232 its console: UART0 on GPIO21 and GPIO20, C\'s alone, with other devi
   assert.deepEqual([said('esp32-c3-devkitm'), said('pico')], [0, 1]);
 });
 
-test('#9232 the starter\'s hello on its console, in Simulate Bench and in Try it (the MCP\'s simulate and try_it); no warning', { skip: RISCV ? false : 'SILINX_CLANG_RISCV: no RISC-V compiler' }, async () => {
+test('#9232 the starter\'s hello on its console, in Simulate Bench and in Try it (the MCP\'s simulate and try_it); no warning', async () => {
   const { handle } = await import('../server/mcp.js');
   const ok = async (name, args) => { const r = (await handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } })).result; assert.equal(r.isError, false, r.content[0].text); return r; };
   const text = starterFiles('esp32-c3-devkitm', 'c3', null, 'c').files[0].text;
@@ -126,7 +126,7 @@ test('#9232 the starter\'s hello on its console, in Simulate Bench and in Try it
   }
 });
 
-test('#9232 its C on the bench: UART1 on GPIO10 and GPIO9 to a terminal, a line typed back; its LED', { skip: RISCV ? false : 'SILINX_CLANG_RISCV: no RISC-V compiler' }, async () => {
+test('#9232 its C on the bench: UART1 on GPIO10 and GPIO9 to a terminal, a line typed back; its LED', async () => {
   const files = { 'c3/main.c': `#include "silinx.h"
 int main(void) {
   gpio_init(2); gpio_set_dir(2, GPIO_OUT);

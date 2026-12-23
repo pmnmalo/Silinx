@@ -342,6 +342,13 @@ export const THIRD_PARTY = [
     "ported": true
   },
   {
+    "name": "clang-riscv",
+    "version": "22.1.0-1",
+    "license": "Apache-2.0 WITH LLVM-exception AND Apache-2.0 AND ISC AND BSD-3-Clause AND BSD-2-Clause AND MIT",
+    "url": "https://github.com/pmnmalo/clang-riscv",
+    "ported": true
+  },
+  {
     "name": "codal-microbit-v2",
     "version": "c849b86",
     "license": "MIT",
