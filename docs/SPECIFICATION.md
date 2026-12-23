@@ -902,8 +902,8 @@ is C (#6647). Its device kind is `mcu:stm32`.
     SWD pins (PA13, PA14) and its clocks' (PC14, PC15, PH0, PH1);
   - the Blue Pill's two rows hold every pin of its STM32F103C8 except its SWD pins and PB2 (BOOT1).
 - **Its LED and its button**: the Nucleo's LD2 is PA5 and B1 is PC13 (pulled up by the board, 0 while pressed); the Blue
-  Pill's LED is PC13, on at 0, and it has no button. The MCP's `try_it` presses B1 with its `controls`
-  (`server/mcp-try-it.js`).
+  Pill's LED is PC13, on at 0 (off while the program does not drive it, #9843), and it has no button.
+  The MCP's `try_it` presses B1 with its `controls` (`server/mcp-try-it.js`).
 - **Its build** (`core/bench-plan.js` nodeStm32): its folder's C, headers, assembly and linker script are compiled with Silinx's
   `stm32.h` into its ELF, written as `<id>/build/<id>.hex` (the device's firmware) and kept for its debugger. The local server
   uses this computer's arm-none-eabi-gcc (`server/stm32-device-build.js`), else (none, or the project not trusted) clang-arm
