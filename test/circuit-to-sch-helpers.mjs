@@ -5,7 +5,7 @@ import { circuitToSchematic } from '../core/circuit-to-sch.js';
 import { generateHdl, modulesFromLibrary, normalizeDoc } from '../core/schdoc.js';
 import { compile } from '../core/compile.js';
 import { generateCircuit } from '../core/circuit-hdl.js';
-import { synthesisText } from '../core/translate-off.js';
+import { synthesisSources, synthesisText } from '../core/translate-off.js';
 import { verifyEquivalence } from '../core/verify.js';
 import { yosysNode } from '../packages/silinx-fpga/src/synth-open-node.js';
 
@@ -26,7 +26,8 @@ export async function proved(m0, lang) {
   const m = { ...m0, lang }, r = await convert(m);
   if (r.errors) return { r };
   const { sources, diagnostics } = schematicHdl(r, lang), lib = compile(sources);
-  const v = await verifyEquivalence(sources, { top: r.doc.name, reference: m.name, depth: 8, run: yosysNode,
+  // (both as synthesis reads them: a chip's Verilog has an always block of the simulation's alone, #9741)
+  const v = await verifyEquivalence(synthesisSources(sources), { top: r.doc.name, reference: m.name, depth: 8, run: yosysNode,
     referenceSources: [{ path: `ref${lang === 'verilog' ? '.v' : '.vhd'}`, text: synthesisText(generateCircuit(m, lang).code), lang }] });
   return { r, diagnostics, compiled: lib.errors.map((e) => e.message), status: v.status, warnings: v.warnings ?? [], why: v.errors ?? v.differs };
 }
