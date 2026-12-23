@@ -3,7 +3,7 @@
 // web/js/project-store.js, #405, which says what a store is and exports it still): its files read, written, renamed and
 // removed through the File System Access API. No browser global touched at import time.
 import { BENCH_PATH } from '../../core/bench-doc.js';
-import { sameEncoding } from '../../core/file-bytes.js';
+import { changedInRead, readWhole, sameEncoding } from '../../core/file-bytes.js';
 import { PROJECT_FILE } from '../../core/fold-name.js';
 import { projectJsonText } from '../../core/project-defaults.js';
 import { damagedMessage, damagedText, readDescription } from '../../core/project-json.js';
@@ -15,6 +15,12 @@ import { cleanPath, fail, isDescriptor, split, under } from './store-paths.js';
 import * as trustRecords from './trust-records.js';
 
 const notFound = e => e && (e.name === 'NotFoundError' || e.name === 'TypeMismatchError');
+// (a file or a folder gone, or written, by another program or tab since it was listed: the project is read again, #9931;
+// one that stays unreadable is said by its name)
+const changedAt = (rel, e) => {
+  if (notFound(e)) return changedInRead(`${rel} went away`);
+  return e?.name === 'NotReadableError' ? changedInRead(`${rel} could not be read: ${e.message}`) : e;
+};
 async function dirAt(root, parts, create = false) {
   let d = root;
   for (const p of parts) d = await d.getDirectoryHandle(p, { create });
@@ -60,12 +66,26 @@ async function walk(dir, base = '', out = {}, { seen = null, stamps = new Map() 
   for await (const [name, h] of dir.entries()) {
     if (name.startsWith('.') || (base === '' && name === 'build')) continue;
     const rel = base ? `${base}/${name}` : name;
-    if (h.kind === 'directory') await walk(h, rel, out, { seen, stamps });
+    if (h.kind === 'directory') await walk(h, rel, out, { seen, stamps }).catch(e => { throw changedAt(rel, e); });
     else if (!isDescriptor(rel)) {
-      const f = await h.getFile(), was = seen?.get(rel);
-      out[rel] = unchanged(was, f) ? was.text : await fileText(f);
-      stamps.set(rel, unchanged(was, f) ? was : stampOf(f, out[rel]));
+      try {
+        const f = await h.getFile(), was = seen?.get(rel);
+        out[rel] = unchanged(was, f) ? was.text : await fileText(f);
+        stamps.set(rel, unchanged(was, f) ? was : stampOf(f, out[rel]));
+      } catch (e) { throw changedAt(rel, e); }
     }
+  }
+  return out;
+}
+// the stamps of the files walk reads, path -> size and date, none read
+async function stampsIn(dir, base = '', out = new Map()) {
+  for await (const [name, h] of dir.entries()) {
+    if (name.startsWith('.') || (base === '' && name === 'build')) continue;
+    const rel = base ? `${base}/${name}` : name;
+    try {
+      if (h.kind === 'directory') await stampsIn(h, rel, out);
+      else if (!isDescriptor(rel)) { const f = await h.getFile(); out.set(rel, `${f.size}:${f.lastModified}`); }
+    } catch (e) { throw changedAt(rel, e); }
   }
   return out;
 }
@@ -103,7 +123,8 @@ export function folderStore(root) {
   const readJson = async (dir, name) => (await readJsonAt(dir, name)).json;
   // (#4735: trusted only with this browser's record of it)
   const described = (name, json) => { json.name = name; trustRecords.marked(root.name, name, json); if (!Array.isArray(json.files)) json.files = []; return json; };
-  async function read(name) {
+  const read = name => readWhole(() => readOnce(name));
+  async function readOnce(name) {
     const dir = await projectDir(name);
     let d;
     try { d = await readJsonAt(dir, name); } catch (e) { if (notFound(e)) fail(`project '${name}' not found`); throw e; }
@@ -134,6 +155,8 @@ export function folderStore(root) {
     exists: async name => { try { await root.getDirectoryHandle(name); return true; } catch (e) { if (notFound(e)) return false; throw e; } },
     // fresh: read again from the disk (the folder may have been changed by another program)
     load: (name, { fresh = false } = {}) => locked(name, () => (fresh ? read(name) : get(name))),
+    // the project's files on the disk now, path -> size and date (#9931: the same before a version's read and after it)
+    stamps: name => locked(name, async () => stampsIn(await projectDir(name))),
     // dirs: empty folders to make (a new empty project: src, sim, constraints, as the server does)
     create: (name, json, files = {}, { dirs = [], bytes = {} } = {}) => locked(name, async () => {
       if (await store.exists(name)) fail(`project '${name}' already exists`);

@@ -27,7 +27,11 @@ async function migrate(P, name) {
   if (pj.trusted === false) return null;
   const { openMigration } = await import('../core/project-open.js');
   // (its description as stored when it is of an older format, as writeProject's first save keeps it, #5907: else the one read)
-  const versionBefore = async () => (await import('./versions.js')).versionBefore(P, name, 'before-migrate', { json: await olderStored(P, name) });
+  // (none kept because the project kept changing while it was read, #9931: nothing migrated, till its next opening)
+  const versionBefore = async () => {
+    const v = await (await import('./versions.js')).versionBefore(P, name, 'before-migrate', { json: await olderStored(P, name) });
+    if (v?.unsettled) throw Object.assign(new Error(v.error), { unsettled: true });
+  };
   return openMigration({
     name, project: pj, files: await P.fileTree(name),
     read: (f) => P.readFile(name, f), older: () => olderDescription(P, name), version: () => storedVersion(P, name), keepVersion: versionBefore,

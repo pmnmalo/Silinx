@@ -10,6 +10,7 @@
 //   exactly(data) -> its bytes: a merge's, an undo's or a restore's write, never in the encoding of the file it replaces
 //   convertedLine(path, char)   what is said of a file that had to become UTF-8
 //   sameBytes(a, b), isBytes(data)
+//   readWhole(read), changedInRead(what), sameFiles(before, after): a project's files read, none changed meanwhile (#9931)
 
 const strict = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });   // (a byte order mark kept: written back as it was)
 // Windows-1252's characters of the bytes 80 to 9F (its five unused ones as themselves, so that every byte has a character
@@ -78,4 +79,30 @@ export function bytesBeside(text, bytes) {
 export function importedBytes({ data, kind, text }) {
   const exact = exactText(data);
   return exact === text ? null : { bytes: data, binary: exact === null && kind === 'opaque' };
+}
+
+/** What a read of a project's files throws when the project changed under it (what: "src/a.vhd went away"): readWhole reads again. */
+export const changedInRead = what => Object.assign(new Error(what), { changedInRead: true });
+
+/** A project's files read with none of them changed meanwhile (#9931): read() run again, whole, when one was (it throws
+ *  changedInRead), a few times, a little later each; then refused (409, `unsettled`), saying what changed. Any other error
+ *  is thrown as it is: a file that is there and cannot be read is never left out. */
+export async function readWhole(read, { tries = 8, wait = 25 } = {}) {
+  for (let i = 1; ; i++) {
+    try { return await read(); } catch (e) {
+      if (!e?.changedInRead) throw e;
+      if (i >= tries) throw Object.assign(new Error(`the project kept changing while it was read (${e.message}): try again`), { status: 409, unsettled: true });
+    }
+    await new Promise(ok => setTimeout(ok, wait * i));
+  }
+}
+
+// (what a version does not read, ISE's project, and a firmware a build writes in its device's folder, <id>/build/<name>.hex:
+// a build in progress never holds a version back)
+const UNCOMPARED = /\.xise$|^[^/]+\/build\/[^/]+\.hex$/i;
+/** Throws changedInRead when the project's files are not the same after a read as before it (path -> its stamp: its size and
+ *  date): one gone, one more, one written. */
+export function sameFiles(before, after) {
+  const changed = [...new Set([...before.keys(), ...after.keys()])].find(f => !UNCOMPARED.test(f) && before.get(f) !== after.get(f));
+  if (changed !== undefined) throw changedInRead(`${changed} ${!after.has(changed) ? 'went away' : before.has(changed) ? 'was written' : 'was added'}`);
 }
