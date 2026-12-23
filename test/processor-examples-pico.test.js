@@ -12,7 +12,9 @@ import path from 'node:path';
 import { oneDevice } from '../core/project-devices.js';
 import { readBenchModel } from '../core/bench-doc.js';
 import { normalizeCircuit } from '../core/circuit.js';
-import { ok, lines, EX, PICO, sysName, made, emulate, press } from './processor-examples-pico-lib.mjs';
+import { ok, lines, EX, PICO, sysName, press, picoRuns } from './processor-examples-pico-lib.mjs';
+
+const { made, emulate } = picoRuns({ create: a => ok('new_project_from_example', a), tryIt: a => ok('try_it', a) });   // (the tools' names here: scripts/related-tests.mjs chooses this file by them, #8675, #10022)
 
 test('#5874 the Pico\'s examples: single device projects of the Pico with its shield (the System\'s two nodes), main.py; the shield\'s parts and the pins they are on; checked, no warning', async () => {
   assert.deepEqual(PICO, ['blinky-pico', 'traffic-pico', 'stopwatch-pico', 'clock-pico', 'lock-pico', 'uart-pico']);

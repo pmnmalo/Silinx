@@ -29,15 +29,15 @@ export const ok = async (name, args) => { const r = await call(name, args); asse
 export const lines = t => t.split('\n').filter(l => l && !/^\[End of untrusted/.test(l));
 export const SYS = 'bench.circ.json';   // (a copy's bench at its root, #7426; the example's, format 3's, in bench/: EX_SYS)
 export const EX_SYS = 'bench/bench.circ.json';
-export async function made(example) {
+export async function made(example, create = a => ok('new_project_from_example', a)) {
   const name = `${example.replace(/-/g, '_')}_${++id}`;
-  await ok('new_project_from_example', { name, example });
+  await create({ name, example });
   return name;
 }
 // the board and its shield emulated to `ms`, the shield's controls [control, at ms, on] (BTN0..BTN3: pressed while on;
 // SW0..SW3): the LEDs lit, the LCD's rows, its terminal; no warning nor error
-async function emulate(name, k, ms, controls = []) {
-  const s = await ok('try_it', { project: name, bench: SYS, time_ns: ms * 1e6, controls: controls.map(([control, at, on = true]) => ({ node: 'bench', control, on, at_ns: at * 1e6 })) });
+async function emulated(tryIt, name, k, ms, controls = []) {
+  const s = await tryIt({ project: name, bench: SYS, time_ns: ms * 1e6, controls: controls.map(([control, at, on = true]) => ({ node: 'bench', control, on, at_ns: at * 1e6 })) });
   assert.deepEqual([s.data.warnings, s.data.errors], [[], []], s.text);
   const b = s.data.boards.bench;
   return [Object.entries(b.leds).filter(([, v]) => v === 'on').map(([x]) => x), b.lcds.LCD1.lines.map(l => l.trimEnd()), s.data.terminals[`${k}.usb`]];
@@ -45,37 +45,39 @@ async function emulate(name, k, ms, controls = []) {
 // a button pressed at `at` (ms) and let go 100 ms later
 const press = (b, at) => [[b, at], [b, at + 100, false]];
 
-/** A LaunchPad's examples run (k: g2et, fr2433): their LEDs, LCD, USB serial terminal and warnings. */
-export function msp430BoardTests(k) {
+/** A LaunchPad's examples run (k: g2et, fr2433): their LEDs, LCD, USB serial terminal and warnings; by the MCP server's
+ *  tools, their calls the test file's (create, tryIt, simulate), so that a change to a tool chooses it (#8675, #10022). */
+export function msp430BoardTests(k, { create, tryIt, simulate }) {
+  const make = example => made(example, create), emulate = (...a) => emulated(tryIt, ...a);
   test(`#6648 blinky-${k}: the knight rider on LD0..LD7, a step every 400 ms, its steps and speed on the LCD; SW1 the binary counter; BTN1 faster`, async () => {
-    const name = await made(`blinky-${k}`);
+    const name = await make(`blinky-${k}`);
     assert.deepEqual(await emulate(name, k, 1300), [['LD3'], ['Knight rider', 'Steps 0003  sp 5'], '']);
     assert.deepEqual((await emulate(name, k, 1300, [['SW1', 700]]))[0], ['LD0', 'LD1']);
     assert.deepEqual((await emulate(name, k, 1300, [...press('BTN1', 700)]))[1], ['Knight rider', 'Steps 0004  sp 4']);
   });
 
   test(`#6648 traffic-${k} and stopwatch-${k}: the cars' green until BTN0, then yellow; the stopwatch started, a lap`, async () => {
-    const t = await made(`traffic-${k}`);
+    const t = await make(`traffic-${k}`);
     assert.deepEqual(await emulate(t, k, 1500, press('BTN0', 700)), [['LD1', 'LD5'], ['Cars: green', ''], '']);
     assert.deepEqual(await emulate(t, k, 5500, press('BTN0', 700)), [['LD1', 'LD6'], ['Cars: yellow', ''], '']);
     // (started at 700 ms; a loop of 10 ms asleep and the LCD's two rows shifted through the 74HC595s at 8 MHz, a few ms
     // more than the STM32 boards': its last time shown by 1.8 s 1.08 s, theirs 1.09 s)
-    const sw = await made(`stopwatch-${k}`);
+    const sw = await make(`stopwatch-${k}`);
     assert.deepEqual(await emulate(sw, k, 1800, [...press('BTN0', 700), ...press('BTN1', 1200)]), [['LD0'], ['Time    01.08', 'Laps 01  running'], '']);
   });
 
   test(`#6648 clock-${k} and lock-${k}: the seconds on LD0..LD5, LD7 each second's first half; BTN3 hours + 1; a wrong digit locks out 3 s (LD2)`, async () => {
-    const c = await made(`clock-${k}`);
+    const c = await make(`clock-${k}`);
     assert.deepEqual(await emulate(c, k, 1300), [['LD0', 'LD7'], ['     00:00', '24-hour'], '']);
     assert.deepEqual((await emulate(c, k, 1300, press('BTN3', 700)))[1], ['     01:00', '24-hour']);
-    const lock = await made(`lock-${k}`);
+    const lock = await make(`lock-${k}`);
     assert.deepEqual(await emulate(lock, k, 1000, [['SW1', 650]]), [['LD5'], ['Code _ _ _ _', 'Digit 2'], '']);
     assert.deepEqual(await emulate(lock, k, 1500, [['SW0', 650], ...press('BTN0', 800)]), [['LD2', 'LD4'], ['Code 1 _ _ _', 'Wait 3 s'], '']);
   });
 
   test(`#6648 uart-${k}: its stimulus types "Hi" on its USB serial terminal, echoed, LD0..LD7 its last character; BTN0 sends the message; no warning`, async () => {
-    const name = await made(`uart-${k}`);
-    const s = await ok('simulate', { project: name, top: SYS });
+    const name = await make(`uart-${k}`);
+    const s = await simulate({ project: name, top: SYS });
     assert.deepEqual([s.data.time, s.data.stimulus, s.data.terminals], ['1.2 s', 'uart.stim.json', { [`${k}.usb`]: 'HiHello from Silinx!\r\n' }]);
     // ('i', 0x69, its last: LD0, LD3, LD5, LD6)
     assert.deepEqual(Object.entries(s.data.circuits.bench).filter(([, v]) => v.on).map(([x]) => x), ['LD0', 'LD3', 'LD5', 'LD6']);

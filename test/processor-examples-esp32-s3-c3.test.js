@@ -43,7 +43,8 @@ test('#6645 each a single device project of its board: its node, its bench\'s pa
   }
 });
 
-esp32BoardTests('esp32s3');
+// (the tools' names here: scripts/related-tests.mjs chooses this file by them, #8675, #10022)
+esp32BoardTests('esp32s3', { create: a => ok('new_project_from_example', a), tryIt: a => ok('try_it', a), simulate: a => ok('simulate', a) });
 
 test('#6645 new_project_from_example: the DevKitC\'s on the C3\'s refused, its own named; the S3\'s on its own board', async () => {
   const r = await call('new_project_from_example', { name: 'x1', example: 'blinky-esp32', board: 'esp32-c3-devkitm' });
