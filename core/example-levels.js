@@ -3,7 +3,7 @@
 // switches) or whose LEDs light at '0' (the OrangeCrab + VGA's, its RGB LED's), #9753. The other examples take the levels as
 // generics, SW_LOW and LED_LOW (core/board-generics.js); gates is a schematic, which has none: its drawing gets a 4-bit
 // inverter, inv_sw, between its port sw and its gates (the net sw_on), and a 2-bit one, inv_led, between its gates and its
-// port led (the net led_on), each on its own, placed by hand in the drawing's own layout; its test bench and its Try it
+// port led (the net led_on), each on its own, placed by hand in the drawing's own layout, within the sheet's frame (the switches' upright on the bus, above its first tap: at the port's left its name crossed the frame, #10112); its test bench and its Try it
 // stimuli give the switches inverted, and expect the LEDs inverted, with them. On another board they go back to the
 // example's. Only the example's own drawing is changed: a port, its wire and the symbols beside it where the example has
 // them; one the user changed there is left as it is.
@@ -18,17 +18,17 @@ const TITLE = 'Logic gates: a 4-bit prime-number detector.';
 // where they are), the wire from it, the inverter, the wire added with it, its net and its line in the description
 const SIDES = {
   sw: {
-    port: { name: 'sw', dir: 'in', width: 4 }, plain: { x: 120, y: 260 }, inverted: { x: 70, y: 260 },
+    port: { name: 'sw', dir: 'in', width: 4 }, plain: { x: 120, y: 260 }, inverted: { x: 120, y: 170 },
     beside: [['tap_d', 'slice', 160, 290], ['tap_c', 'slice', 160, 370], ['tap_b', 'slice', 160, 450], ['tap_a', 'slice', 160, 530]],
-    wire: { plain: [[120, 260], [160, 260], [160, 290]], inverted: [[160, 260], [160, 290]] },
-    inv: { name: 'inv_sw', x: 80, y: 250 }, added: [[70, 260], [80, 260]], label: { net: 'sw_on', x: 160, y: 280 },
+    wire: { plain: [[120, 260], [160, 260], [160, 290]], inverted: [[160, 270], [160, 290]] },
+    inv: { name: 'inv_sw', x: 150, y: 190, rot: 90 }, added: [[120, 170], [160, 170], [160, 190]], label: { net: 'sw_on', x: 160, y: 280 },
     note: " The switches read '0' when on: inv_sw turns them.",
   },
   led: {
     port: { name: 'led', dir: 'out', width: 2 }, plain: { x: 1200, y: 980 }, inverted: { x: 1320, y: 980 },
     beside: [['join_led', 'busjoin', 1100, 960]],
     wire: { plain: [[1160, 980], [1200, 980]], inverted: [[1160, 980], [1200, 980]] },
-    inv: { name: 'inv_led', x: 1200, y: 970 }, added: [[1280, 980], [1320, 980]], label: { net: 'led_on', x: 1160, y: 980 },
+    inv: { name: 'inv_led', x: 1200, y: 970, rot: 0 }, added: [[1280, 980], [1320, 980]], label: { net: 'led_on', x: 1160, y: 980 },
     note: " The LEDs light at '0': inv_led turns them.",
   },
 };
@@ -56,11 +56,11 @@ function side(d, k, low) {
   const wire = d.wires.find((w) => same(w, S.wire[was]));
   const inv = d.symbols.find((s) => s.name === S.inv.name), added = d.wires.find((w) => same(w, S.added));
   if (!port || port.x !== S[was].x || port.y !== S[was].y || !beside || !wire) return false;
-  if (low ? inv || d.labels.some((l) => l.net === S.label.net) : !inv || inv.type !== 'inv' || inv.x !== S.inv.x || inv.y !== S.inv.y || !added) return false;
+  if (low ? inv || d.labels.some((l) => l.net === S.label.net) : !inv || inv.type !== 'inv' || inv.x !== S.inv.x || inv.y !== S.inv.y || (inv.rot || 0) !== S.inv.rot || !added) return false;
   Object.assign(port, S[to]);
   wire.points = at(S.wire[to]);
   if (low) {
-    d.symbols.push({ id: freeId(d.symbols, 'S'), type: 'inv', x: S.inv.x, y: S.inv.y, rot: 0, mirror: false, name: S.inv.name, params: { width: S.port.width, bits: false } });
+    d.symbols.push({ id: freeId(d.symbols, 'S'), type: 'inv', x: S.inv.x, y: S.inv.y, rot: S.inv.rot, mirror: false, name: S.inv.name, params: { width: S.port.width, bits: false } });
     d.wires.push({ id: freeId(d.wires, 'W'), points: at(S.added), bus: true });
     d.labels.push({ id: freeId(d.labels, 'L'), x: S.label.x, y: S.label.y, net: S.label.net });
     d.description += S.note;
