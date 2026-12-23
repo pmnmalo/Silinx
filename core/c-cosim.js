@@ -273,6 +273,9 @@ export function cosimulate(source, { file = 'input.c', lang = 'vhdl', maxCycles 
       // (the elements the C's array has: a pointer argument's memory may be deeper than it, #1599)
       const n = c.memOut[x.name] && exp.length < x.n ? exp.length : x.n;
       for (let k = 0; k < x.n; k++) { const got = row[q++], e = B(exp[k] ?? 0n, x.w); if (k < n && got !== e) say(`${x.name}[${k}]`, e, got); }
+      // (an element the C changed past the memory's last: no hardware reaches it, its depth too small, #10056)
+      const was = c.memIn?.[x.name] || [], past = exp.findIndex((v, i) => i >= x.n && B(v, x.w) !== B(was[i] ?? 0n, x.w));
+      if (past >= 0) say(`${x.name}[${past}] (past the memory's ${x.n} words)`, B(exp[past], x.w), B(was[past] ?? 0n, x.w));
     }
     for (const f of gen.fifos || []) {
       if (f.dir === 'in') {

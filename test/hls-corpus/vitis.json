@@ -28908,8 +28908,8 @@
         "synth": "pass",
         "cosim": "pass",
         "latency": {
-          "min": 5372,
-          "max": 5372
+          "min": 5765,
+          "max": 5765
         },
         "loops": [
           {
@@ -33811,8 +33811,8 @@
         "synth": "pass",
         "cosim": "pass",
         "latency": {
-          "min": 1160,
-          "max": 1160
+          "min": 1719,
+          "max": 1719
         },
         "loops": [],
         "ports": [
