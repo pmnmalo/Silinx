@@ -16,7 +16,7 @@ import { asSsim, benchItems, treeItems } from './tasks-sim-tree.js';
 import { benchLabel, benchUuts } from './tasks-sim-rows.js';
 import { projectDef } from './task-hierarchy.js';
 import { newBench } from './tasks-sim.js';
-import { appLog, commandError, log, logError, setDiagnostics, showConsolePage, simDiagnostics, startRun, uiLog } from './console.js';
+import { appLog, appText, commandError, log, logError, setDiagnostics, showConsolePage, simDiagnostics, startRun, uiLog } from './console.js';
 import { reloadProject } from './project.js';
 import { SIM_MODEL_NAMES, checkSyntax, diagsFor, openMode, saveAll, setStatus, withUvmSources } from './processes.js';
 import { inView, moduleBadges, openModuleSource, saveProjectJson } from './design.js';
@@ -26,6 +26,7 @@ import { isHdlBadge } from './design-only.js';
 import { filesState } from './state-files.js';
 import { designState } from './state-design.js';
 import { schMessage } from './sch-messages.js';
+import { drawnMessage } from './diaghelp.js';
 import { VERSION } from '/core/version.js';
 
 const isPrimitive = inst => /^<silinx>\//.test(inst?.mod?.file || inst?.file || '');
@@ -167,7 +168,12 @@ async function runSimulationInner(mod, model, stale) {
   // (its coverage, the behavioural model's, #8661: counted from its start, its Coverage report web/js/coverage-ui.js's)
   const coverage = model ? null : await import('./coverage-ui.js');
   coverage?.trackCoverage(mod, sim, srcs.filter(s => s.role !== 'library'));   // (the design's files, not UVM's, #8665)
-  if (!design.top) { setStatus(procId, 'err'); R.log(`ERROR: cannot elaborate '${mod}': ${design.diags.map(d => d.message).join('; ')}`, 'err'); return; }
+  if (!design.top) {
+    const line = `ERROR: cannot elaborate '${mod}'`, why = say => design.diags.map(say).join('; ');
+    setStatus(procId, 'err');
+    R.log(`${line}: ${why(d => d.message)}`, 'err', { draw: () => `${appText(line)}: ${why(drawnMessage)}` });
+    return;
+  }
   if (!await confirmElabErrors(title, lib, design)) { setStatus(procId, 'err'); return; }
   R.log(`Simulation model ready: ${designSize(design)}. Launching SSim view.`, 'ok');
   setStatus(procId, 'ok');
@@ -292,7 +298,10 @@ async function confirmElabErrors(title, lib, design) {
   if (!errs.length) return true;
   setDiagnostics(diagsFor(lib, design));
   // (listed in the Errors tab by setDiagnostics: not again, #4728)
-  for (const d of errs.slice(0, 20)) log(`ERROR: ${d.file ? `${d.file}${d.line ? `:${d.line}` : ''}: ` : ''}${d.message}`, 'err', { diag: false });
+  for (const d of errs.slice(0, 20)) {
+    const line = message => `ERROR: ${d.file ? `${d.file}${d.line ? `:${d.line}` : ''}: ` : ''}${message}`;
+    log(line(d.message), 'err', { diag: false, draw: () => line(drawnMessage(d)) });   // (in the interface's language, #9788)
+  }
   if (errs.length > 20) uiLog(`… ${errs.length - 20} more error(s) in the Errors tab.`, 'err', { diag: false });
   const { runAnywayText } = await import('/core/model-errors.js');   // (lazily: the start-up's budget, #5093)
   return !!await confirmDlg(title, runAnywayText(errs));

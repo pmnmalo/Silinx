@@ -3,7 +3,7 @@
 // interface's language). Names, numbers and the languages' keywords stay as they are; a refusal's " (line 4)" is translated
 // apart (web/js/i18n-made.js), as is Yosys's own error, left as it wrote it. test/i18n-synth.test.js reads the texts from the
 // code: a new one with no Portuguese fails. Loaded after start-up, merged into the dictionary of i18n.js (lateDictionaries).
-import { t } from './i18n.js';   // (read only inside the patterns' functions: no cycle at load time)
+import { t, diagText } from './i18n.js';   // (read only inside the patterns' functions: no cycle at load time)
 
 const BENCH = 'pertence a uma bancada de teste';
 
@@ -58,7 +58,7 @@ export const SYNTH_PT_PATTERNS = [
   [/^an initial block that reads (.*), which another process drives$/, 'um bloco initial que lê $1, comandado por outro processo'],
   [/^an initializer that reads the input (.*) \(evaluated once, at time 0\) cannot be synthesized$/, 'um valor inicial que lê a entrada $1 (avaliado uma só vez, no instante 0) não pode ser sintetizado'],
   [/^an initial block that reads the input (.*) cannot be synthesized$/, 'um bloco initial que lê a entrada $1 não pode ser sintetizado'],
-  [/^initial block: ([\s\S]+)$/, (m, e) => `bloco initial: ${t(e)}`],
+  [/^initial block: ([\s\S]+)$/, (m, e) => `bloco initial: ${diagText(e)}`],
   [/^(.*): generic (.*) has no synthesizable value$/, '$1: o genérico $2 não tem um valor que se possa sintetizar'],
   [/^(.*): generic (.*) is undefined$/, '$1: o genérico $2 está indefinido'],
   [/^(.*): the primitives of a post-implementation netlist \((.*)\) cannot be synthesized$/, '$1: as primitivas de uma netlist pós-implementação ($2) não podem ser sintetizadas'],

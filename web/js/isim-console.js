@@ -5,7 +5,7 @@ import { h } from './dom.js';
 import { fmtTime, parseTime, formatValue, parseValue } from './isim.js';
 import { isSvType } from '/core/values.js';
 import { makeMessage } from '/core/message.js';
-import { t, onLanguageChange } from './i18n.js';
+import { t, diagText, onLanguageChange } from './i18n.js';
 
 // an application's line (#5223: Silinx's own, not the simulator's output) as it is drawn: in the interface's language,
 // its ERROR: / WARNING: tag kept (web/js/console.js appText's); its message keeps its English
@@ -14,6 +14,8 @@ const appText = (line) => { const m = TAGGED.exec(line); return m ? m[1] + t(m[2
 // a line's drawing, made out here: the Console's copy keeps it after SSim is closed, and a closure of mountConsole's
 // would keep SSim itself with it (its window, its simulator: #9186, its coverage summary's line)
 const drawOf = (line) => () => appText(line);
+// (an error or a warning of the simulator's own, #9788: its text in the interface's language, its tag as it is)
+const drawError = (tag, text) => () => tag + diagText(text);
 
 /** The Console of the SSim window: { logLine(text, kind, { app }), echo(cmd), execCommand(line) } (app: an application's
  *  line, drawn in the interface's language, #5223). */
@@ -23,12 +25,12 @@ export function mountConsole(ctx) {
   const KIND_LABEL = { note: 'Note', warning: 'Warning', error: 'Error', failure: 'Failure' };
   let consoleLines = 0;
   const KIND_SEVERITY = { 'k-error': 'error', 'k-failure': 'error', 'k-warning': 'warning', 'k-cmd': 'header', 'k-info': 'info' };
-  function appendConsole(text, cls, src, app = false) {
+  function appendConsole(text, cls, src, app = false, draw = app ? drawOf(text) : null) {
     const atBottom = cons.scrollHeight - cons.scrollTop - cons.clientHeight < 30;
     const d = h('div', { class: 'isim-ln ' + (cls || '') });
-    d.textContent = app ? appText(text) : text;
+    d.textContent = draw ? draw() : text;
     // (drawn again when the language changes; the Console's copy of it too, web/js/messages.js)
-    if (app) d.draw = drawOf(text);
+    if (draw) d.draw = draw;
     // (its message, #4749: the console's copy of the line is made from it, its location the assertion's)
     d.message = makeMessage({ text, severity: KIND_SEVERITY[cls] ?? 'text', source: 'sim', location: src?.file ? { file: src.file, line: src.line } : null });
     if (src && src.file && onOpenSource) {
@@ -44,15 +46,18 @@ export function mountConsole(ctx) {
   const offLang = onLanguageChange(() => { for (const d of cons.children) if (d.draw) d.textContent = d.draw(); });
   cleanups.push(offLang);
   function echo(cmd) { appendConsole(`SSim> ${cmd}`, 'k-cmd'); }
+  // (own: the simulator's own error or warning, not a report of the design's: drawn in the interface's language, #9788)
+  const isOwn = (e) => !e.proc && e.kind !== 'print' && e.kind !== 'note';
+  const tagOf = (e) => `${(KIND_LABEL[e.kind] || e.kind).toUpperCase()}: `;
   function formatLog(e) {
     if (e.kind === 'print') return e.text;
     const lbl = KIND_LABEL[e.kind] || e.kind;
-    if (!e.proc) return e.kind === 'note' ? e.text : `${lbl.toUpperCase()}: ${e.text}`;
+    if (!e.proc) return e.kind === 'note' ? e.text : tagOf(e) + e.text;
     const scope = e.proc ? ` (${e.file ? e.file.split('/').pop() : ''}${e.line ? `:${e.line}` : ''})` : '';
     return `at ${fmtTime(e.time)}: ${lbl}: ${e.text}${scope}`;
   }
   const prevOnLog = sim.onLog;
-  sim.onLog = (e) => { prevOnLog?.(e); appendConsole(formatLog(e), 'k-' + e.kind, e); };
+  sim.onLog = (e) => { prevOnLog?.(e); appendConsole(formatLog(e), 'k-' + e.kind, e, false, isOwn(e) ? drawError(tagOf(e), e.text) : null); };
   cleanups.push(() => { sim.onLog = prevOnLog; });
   $('.isim-clear').addEventListener('click', () => { cons.replaceChildren(); consoleLines = 0; });
 

@@ -554,6 +554,16 @@ and their places (`test/ui/emu-boards.test.js`).
   shown (`web/js/i18n-tools.js`), with what needs the tool and how to set it up; what the tool itself says stays as it wrote it. The
   server and the MCP give it in English. `test/tool-reasons.test.js` reads these messages from the code: a new one with no
   Portuguese fails.
+- **Portuguese, the elaboration's and the simulator's errors** (#9788): an error or a warning of Silinx's own
+  elaboration (Check Syntax, the editor as one types, a simulation's start) or simulator is drawn in Portuguese in the
+  console, the Errors / Warnings tabs, the editor's tooltip and SSim's console, its **English original in the
+  message's help** (*Em inglês*, after *Explicação* and *Como corrigir*, or alone when the message has neither), in
+  the Errors / Warnings tabs and in the tooltip. Its names, numbers and language keywords stay as they are, and so do
+  a design's own messages (an assertion's, `$error`'s), a tool's lines, and the parsers' and the design checks'
+  messages, in English. The message itself stays English: the MCP, a shared project's followers, the help and the
+  quick fixes read it. The translations (`web/js/i18n-hdl.js`, `web/js/i18n-hdl-sv.js`) are a dictionary of their own,
+  loaded only when the interface is in Portuguese; `test/i18n-hdl.test.js` reads the errors from the code: a new one
+  with no Portuguese fails.
 - **Tests**: a UI test in every interface (the Silinx one) for anything visible. `test/ui/editor-toolbars.test.js` (the status line too),
   `test/ui/text-editor-bar.test.js` and `test/ui/readonly-notice.test.js` check the rules above on every editor; a
   new editor or view joins them.

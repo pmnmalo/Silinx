@@ -4,7 +4,7 @@ import { icon } from './icons.js';
 import { h } from './ui.js';
 import { t, onLanguageChange, getLanguage } from './i18n.js';
 import { messageList } from './message-list.js';
-import { hintRow, hintsLoaded, sevWord } from './diaghelp.js';
+import { drawnMessage, hintRow, hintsLoaded, sevWord } from './diaghelp.js';
 import { S, app } from './app.js';
 import { isTrusted, refusedProject } from '/core/trust.js';
 import { needsWinUsb, WINUSB_GUIDE } from '/core/webusb-support.js';
@@ -244,7 +244,7 @@ export function simDiagnostics(run) {
   return e => {
     const severity = SIM_SEVERITY[e?.kind];
     if (!severity || seen.size >= SIM_ENTRIES) return;
-    const d = { severity, tool: 'SSim', message: String(e.text ?? ''), file: e.file || null, line: e.line || 0, source: 'sim', run, src: 'sim' };   // (src: Simulation's filter, #4749)
+    const d = { severity, tool: 'SSim', message: String(e.text ?? ''), file: e.file || null, line: e.line || 0, source: 'sim', run, src: 'sim', ...(e.proc ? { proc: e.proc } : {}) };   // (src: Simulation's filter, #4749)
     if (seen.has(diagKey(d))) return;
     seen.add(diagKey(d));
     procState.diags.push(d);
@@ -383,7 +383,7 @@ export function renderDiagnostics({ quiet = false } = {}) {
       const row = h('div', { class: 'diag', role: 'listitem' }, icon(ico),
         h('span', {}, `${sevWord(d)}:${d.tool || 'HDLCompiler'} - `),
         d.file && !d.inText ? h('span', { class: 'loc' }, d.line ? `"${d.file}" Line ${d.line}` : `"${d.file}"`) : null,
-        h('span', { 'data-no-i18n': true }, d.file && !d.inText ? `: ${d.draw?.() ?? d.message}` : d.draw?.() ?? d.message), hint?.toggle,
+        h('span', { 'data-no-i18n': true }, d.file && !d.inText ? `: ${drawnMessage(d)}` : drawnMessage(d)), hint?.toggle,
         ...diagFixes(d).map(f => h('span', { class: 'diag-fix', role: 'button', 'data-no-i18n': true, onclick: e => { e.stopPropagation(); applyDiagFix(d, f); } }, `${t('Fix:')} ${t(f.title)}`)),
         actionButton(d));
       stamp(row, entryTime(d));

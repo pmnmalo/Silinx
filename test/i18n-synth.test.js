@@ -113,7 +113,7 @@ test('#9654 the refusal as it reaches the user: the console\'s line, the Errors 
   assert.ok(ownProcessLine(ISE_HINT));
   assert.equal(appText(ISE_HINT), 'A Toolchain Silinx ainda não suporta isto.');
   // an initial block's own error, as the simulator says it; Yosys's own words: as they are, after Silinx's
-  assert.equal(t('initial block: index 9 out of range 0 to 3 (line 3)'), 'bloco initial: index 9 out of range 0 to 3 (linha 3)');
+  assert.equal(t('initial block: index 9 out of range 0 to 3 (line 3)'), 'bloco initial: índice 9 fora dos limites 0 to 3 (linha 3)');
   assert.equal(appText('ERROR:Silinx - synthesis failed: Yosys: out of memory'), 'ERROR:Silinx - a síntese falhou: Yosys: out of memory');
   // a tool's other lines are not the interface's
   for (const l of ['ERROR:Xst:528 - synthesis failed: x', 'WARNING:Silinx - synthesis failed: x', 'ERROR:Silinx - the design has errors', 'ERROR: synthesis failed: x']) assert.ok(!ownProcessLine(l), l);

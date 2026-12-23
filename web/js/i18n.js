@@ -647,14 +647,22 @@ const TREE_PT = { Bench: 'Bancada', Library: 'Biblioteca' };
 /** A tree's own row name in the current language. */
 export const treeName = text => (lang === 'pt' && TREE_PT[text]) || text;
 
+const tellLanguage = () => { for (const fn of [...langListeners]) { try { fn(lang); } catch (e) { console.error(e); } } };
 export function onLanguageChange(fn) { langListeners.add(fn); return () => langListeners.delete(fn); }
+
+// (the elaboration's and the simulator's errors, #9788: a dictionary of its own, web/js/i18n-hdl.js, never merged into PT;
+// loaded with the language, after start-up when it is Portuguese, else when Portuguese is chosen)
+let hdlText = null;
+const loadHdlText = async () => { if (lang === 'pt' && !hdlText) ({ hdlText } = await import('./i18n-hdl.js')); };
+/** The text of an elaboration's or a simulation's diagnostic in the interface's language; as it is when it has no other. */
+export const diagText = (text) => (lang === 'pt' && hdlText ? hdlText(String(text)) : text);
 
 /** The dictionaries loaded after start-up (#6274: a System's error texts and the console's own lines, out of the page's
  *  start, #5093; the circuit editor's, #6596, where it was), merged when they come, after every other module's patterns (the console's catch-alls, "Board
  *  Emulator: …", "… saved.", last); the page's texts and the console's lines drawn again then. Resolves once merged (the
  *  tests wait for it). */
 export const lateDictionaries = Promise.all([import('./i18n-bench-errors.js'), import('./i18n-console.js'), import('./i18n-circuit.js'), import('./i18n-git.js'), import('./i18n-merge.js'),
-  import('./i18n-wizard-summary.js'), import('./i18n-made.js'), import('./i18n-build.js'), import('./i18n-tools.js'), import('./i18n-synth.js')]).then(([e, c, circ, git, merge, sum, made, build, tools, synth]) => {
+  import('./i18n-wizard-summary.js'), import('./i18n-made.js'), import('./i18n-build.js'), import('./i18n-tools.js'), import('./i18n-synth.js'), loadHdlText()]).then(([e, c, circ, git, merge, sum, made, build, tools, synth]) => {
   // (git's and Merge Contribution's, #7555: the later one first, each at its place counted from the front, the patterns
   // unshifted after it ahead of it; then the circuit's, counted from the end)
   const late = { git: [git.GIT_PT, git.GIT_PT_PATTERNS], merge: [merge.MERGE_PT, merge.MERGE_PT_PATTERNS] };
@@ -673,7 +681,7 @@ export const lateDictionaries = Promise.all([import('./i18n-bench-errors.js'), i
   }
   if (lang === 'en' || typeof document === 'undefined' || !document.body) return;
   translateTree(document.body);
-  for (const fn of [...langListeners]) { try { fn(lang); } catch (e) { console.error(e); } }
+  tellLanguage();
 });
 
 export function setLanguage(next) {
@@ -683,5 +691,6 @@ export function setLanguage(next) {
   document.documentElement.lang = lang;
   translateTree(document.body);     // re-translate from the stored English originals
   translateTitle();
-  for (const fn of [...langListeners]) { try { fn(lang); } catch (e) { console.error(e); } }
+  tellLanguage();
+  if (lang === 'pt' && !hdlText) loadHdlText().then(tellLanguage, (e) => console.error(e));
 }
