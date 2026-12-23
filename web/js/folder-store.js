@@ -6,7 +6,7 @@ import { BENCH_PATH } from '../../core/bench-doc.js';
 import { sameEncoding } from '../../core/file-bytes.js';
 import { PROJECT_FILE } from '../../core/fold-name.js';
 import { projectJsonText } from '../../core/project-defaults.js';
-import { parseDescription } from '../../core/project-json.js';
+import { damagedMessage, damagedText, readDescription } from '../../core/project-json.js';
 import { PROJECT_NAME_RE as NAME_RE, projectNameError } from '../../core/project-name.js';
 import { renamedFile } from '../../core/project-rename.js';
 import { expiredTrash } from '../../core/trash.js';
@@ -90,12 +90,13 @@ export function folderStore(root) {
     try { return await root.getDirectoryHandle(name, { create }); } catch (e) { if (notFound(e)) fail(`project '${name}' not found`); throw e; }
   };
   // (as stored, its byte order mark skipped as the local server's, #5914; its migration is projectOps', #5907)
-  // (name: its stamp kept, the file read again only when its date or size changed, #7585; returns { json, at })
+  // (name: its stamp kept, the file read again only when its date or size changed, #7585; returns { json, at }; no description: an
+  // error that says it, `damaged`: why, as the server's, #9800)
   const readJsonAt = async (dir, name) => {
     const f = await (await dir.getFileHandle(PROJECT_FILE)).getFile(), was = jsonStamps.get(name);
     const text = unchanged(was, f) ? was.text : await f.text();
     jsonStamps.set(name, unchanged(was, f) ? was : stampOf(f, text));
-    return { json: parseDescription(text, { migrate: false }), at: f.lastModified || 0, text };
+    try { return { json: readDescription(text, { migrate: false }), at: f.lastModified || 0, text }; } catch (e) { throw Object.assign(new Error(damagedMessage(name, e)), { damaged: damagedText(e), at: f.lastModified || 0 }); }
   };
   // (its bench's text, for its devices in Open Project's list, #7925; null with none)
   const benchAt = async (dir) => { try { return await (await (await dir.getFileHandle(BENCH_PATH)).getFile()).text(); } catch { return null; } };
@@ -105,7 +106,7 @@ export function folderStore(root) {
   async function read(name) {
     const dir = await projectDir(name);
     let d;
-    try { d = await readJsonAt(dir, name); } catch { fail(`project '${name}' not found`); }
+    try { d = await readJsonAt(dir, name); } catch (e) { if (notFound(e)) fail(`project '${name}' not found`); throw e; }
     // (#4735: the folder's projects recorded once the first time)
     await trustRecords.migrateOnce(root.name, () => store.list());
     const stamps = new Map(), was = cache.get(name);
@@ -124,8 +125,8 @@ export function folderStore(root) {
       const out = [], { withBenchDevices } = await import('../../core/bench-shape.js');
       for await (const [name, h] of root.entries()) {
         if (h.kind !== 'directory' || name.startsWith('.') || !NAME_RE.test(name)) continue;
-        // (modified: its project file's date, #1156)
-        try { const { json, at } = await readJsonAt(h, name); out.push({ ...withBenchDevices(json, await benchAt(h)), name, modified: at }); } catch { /* not a project */ }
+        // (modified: its project file's date, #1156; a damaged one listed, with why, as the server's, #9800)
+        try { const { json, at } = await readJsonAt(h, name); out.push({ ...withBenchDevices(json, await benchAt(h)), name, modified: at }); } catch (e) { if (e.damaged) out.push({ name, damaged: e.damaged, modified: e.at }); /* else not a project */ }
       }
       return out.sort((a, b) => a.name.localeCompare(b.name));
     },
@@ -136,9 +137,12 @@ export function folderStore(root) {
     create: (name, json, files = {}, { dirs = [], bytes = {} } = {}) => locked(name, async () => {
       if (await store.exists(name)) fail(`project '${name}' already exists`);
       const dir = await projectDir(name, true);
-      for (const d of dirs) await dirAt(dir, d.split('/'), true);
-      for (const [path, data] of Object.entries(files)) if (!isDescriptor(cleanPath(path))) await writeAt(dir, path, bytes[path] ?? data);
-      await writeAt(dir, PROJECT_FILE, projectJsonText(name, trustRecords.unmarked(json)));
+      // (one that fails halfway removed, its folder new: no folder left that is no project, its name taken, #9801)
+      try {
+        for (const d of dirs) await dirAt(dir, d.split('/'), true);
+        for (const [path, data] of Object.entries(files)) if (!isDescriptor(cleanPath(path))) await writeAt(dir, path, bytes[path] ?? data);
+        await writeAt(dir, PROJECT_FILE, projectJsonText(name, trustRecords.unmarked(json)));
+      } catch (e) { await root.removeEntry(name, { recursive: true }).catch(() => {}); throw e; }
       jsonStamps.delete(name);
       return read(name);
     }),
@@ -209,9 +213,11 @@ export function folderStore(root) {
       for (const k of Object.keys(p.files).filter(x => under(x, from))) { const v = p.files[k], n = to + k.slice(from.length); delete p.files[k]; p.files[n] = v; await watcher.current(name, n); }
     }),
     current: (name, path) => locked(name, () => watcher.current(name, path)), watch: watcher.watch,
-    // as the server: the project folder goes to <folder>/.trash/<name>-<time> (recoverable)
+    // as the server: the project folder goes to <folder>/.trash/<name>-<time> (recoverable); a folder with no silinx.json is
+    // no project, never deleted as one (#9801)
     deleteProject: name => locked(name, async () => {
       const dir = await projectDir(name);
+      try { await dir.getFileHandle(PROJECT_FILE); } catch (e) { if (notFound(e)) fail(`project '${name}' not found`); throw e; }
       const trash = await root.getDirectoryHandle('.trash', { create: true });
       // (its build's outputs not kept, #4758: a run makes them again)
       await copyDir(dir, await trash.getDirectoryHandle(`${name}-${Date.now()}`, { create: true }), { skip: (n, h) => n === 'build' && h.kind === 'directory' });

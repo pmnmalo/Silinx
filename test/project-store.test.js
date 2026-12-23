@@ -12,7 +12,8 @@ import { scratchEnv, HERE } from './server-helpers.js';
 import { projectFromBench, benchFromProject } from '../core/device-settings.js';
 import { BENCH_PATH } from '../core/bench-doc.js';
 import { fakeDirectory, dump } from './fixtures/fs-access-fake.js';
-import { byLastUsed, browserStore, folderStore, projectOps as storeOps, copyProjects, projectJsonText, saveBuildResults, readBuildResults, BUILD_REPORTS, BUILD_VIEW, RACY_MS } from '../web/js/project-store.js';
+import { migrateOnce } from '../web/js/trust-records.js';
+import { byLastUsed, browserStore, folderStore, projectOps as storeOps, copyProjects, projectJsonText, emptyProjectJson as emptyJson, saveBuildResults, readBuildResults, BUILD_REPORTS, BUILD_VIEW, RACY_MS } from '../web/js/project-store.js';
 
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-store-test-'); });
@@ -919,8 +920,8 @@ test('#4725 a damaged or unreadable entry is said, never written over; a write t
   await ops.writeFile('Good', 'src/a.vhd', '-- a\n');
   ls.setItem('silinx.standalone.project:Bad', '{"json": {"name": "Bad"}, "files": {"src/x.vhd": "-- x');
   const bad = ls.getItem('silinx.standalone.project:Bad');
-  // (not listed, its name taken, not opened, not written: kept as it is for the user to export or repair)
-  assert.deepEqual((await ops.list()).map(p => p.name), ['Good']);
+  // (listed as damaged, #9800, its name taken, not opened, not written: kept as it is for the user to export or repair)
+  assert.deepEqual((await ops.list()).map(p => p.name), ['Bad', 'Good']);
   await assert.rejects(ops.create({ name: 'Bad' }), { message: 'project \'Bad\' already exists' });
   await assert.rejects(ops.project('Bad'), { message: 'project \'Bad\' is damaged in the browser storage: not read (nor written over)' });
   await assert.rejects(ops.writeFile('Bad', 'src/x.vhd', 'y'), { message: 'project \'Bad\' is damaged in the browser storage: not read (nor written over)' });
@@ -937,7 +938,7 @@ test('#4725 a damaged or unreadable entry is said, never written over; a write t
   await assert.rejects(ops.renameProject('Good', 'Better'), /QuotaExceededError/);
   full = false;
   assert.deepEqual(Object.keys((await s.load('Good')).files).sort(), ['bench.circ.json', 'src/a.vhd', 'src/b.vhd']);
-  assert.deepEqual((await ops.list()).map(p => p.name), ['Good']);
+  assert.deepEqual((await ops.list()).map(p => p.name), ['Bad', 'Good']);
 });
 
 test('#4725 the one entry of earlier versions: moved out project by project; one that does not fit stays, read as before; a damaged one left', async () => {
@@ -1182,4 +1183,39 @@ test('#9799 the browser\'s storage: a project renamed whose old entry is not rem
   if (!st.m.has('silinx.standalone.project:Old')) await ops.create({ name: 'Old' });
   assert.deepEqual(await ops.renameProject('Old', 'Other'), { name: 'Other' });
   assert.deepEqual((await ops.list()).map((p) => p.name), ['New', 'Newer', 'Other']);
+});
+
+test('#9800 a damaged project beside sound ones: listed in both stores, not copied to the folder, not recorded as trusted, not renamed; deleted, its name free', async () => {
+  const st = memStorage(), b = browserStore(st), bops = projectOps(() => b);
+  await bops.create({ name: 'Good' });
+  st.m.set('silinx.standalone.project:Bad', '{ <<<');
+  assert.deepEqual((await bops.list()).map((p) => [p.name, p.damaged ?? null]), [['Bad', 'its entry in the browser storage cannot be read'], ['Good', null]]);
+  const { root, store, ops } = folder();
+  assert.deepEqual(await copyProjects(b, store), { copied: ['Good'], skipped: [] });
+  assert.equal(st.m.get('silinx.standalone.project:Bad'), '{ <<<', 'left as it was');
+  await bops.deleteProject('Bad');
+  await bops.create({ name: 'Bad' });
+  const put = async (text) => { const w = await (await (await root.getDirectoryHandle('Bad', { create: true })).getFileHandle('silinx.json', { create: true })).createWritable(); await w.write(text); await w.close(); };
+  for (const text of ['<<<<<<< ours\n{}\n', '[1]', '7']) {
+    await put(text);
+    const why = (await ops.list()).find((p) => p.name === 'Bad').damaged;
+    assert.match(why, /^its silinx\.json cannot be read: ./);
+    const says = { message: `the project 'Bad' is damaged: ${why} (correct it in a text editor, or delete the project)` };
+    for (const run of [() => ops.project('Bad'), () => ops.writeFile('Bad', 'a.txt', 'x'), () => ops.renameProject('Bad', 'Other')]) await assert.rejects(run, says);
+    assert.deepEqual(Object.keys(await dump(root)).filter((f) => /^(Bad|Other)\/./.test(f)), ['Bad/silinx.json'], 'nothing written');
+    assert.equal((await dump(root))['Bad/silinx.json'], text);
+  }
+  // (corrected outside, it opens)
+  await put(projectJsonText('Bad', emptyJson('Bad')));
+  assert.equal((await ops.project('Bad')).name, 'Bad');
+});
+
+test('#9800 the trust records\' migration: a damaged project not recorded as trusted', async () => {
+  const seen = [], ls = memStorage(), was = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', { value: ls, configurable: true });
+  try {
+    await migrateOnce('W', async () => [{ name: 'Good' }, { name: 'Bad', damaged: 'why' }, { name: 'Out', trusted: false }]);
+    for (const t of ls.m.values()) seen.push(...Object.values(JSON.parse(t).folders).flat().map((r) => r.name));
+  } finally { if (was) Object.defineProperty(globalThis, 'localStorage', was); else delete globalThis.localStorage; }
+  assert.deepEqual(seen, ['good']);
 });

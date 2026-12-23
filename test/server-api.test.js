@@ -165,7 +165,7 @@ test('projects: create (empty + template), list, read with file tree, write, del
   await fs.mkdir(path.join(ws, 'Notes'), { recursive: true });
   await fs.writeFile(path.join(ws, 'Notes', 'a.txt'), 'mine');
   r = await call('DELETE', '/projects/Notes');
-  assert.deepEqual([r.status, r.body], [404, { error: 'not found' }]);
+  assert.deepEqual([r.status, r.body], [404, { error: 'project \'Notes\' not found' }]);
   assert.equal(await fs.readFile(path.join(ws, 'Notes', 'a.txt'), 'utf8'), 'mine');
   await fs.rm(path.join(ws, 'Notes'), { recursive: true });
 });

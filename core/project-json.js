@@ -5,6 +5,7 @@
 // form on its next save (core/project-defaults.js projectJsonText, every writer's), a version of the project kept
 // before (the stores').
 import { DOCUMENTS, runMigrations, versionField } from './doc-envelope.js';
+import { PROJECT_FILE } from './fold-name.js';
 
 const PROJECT = DOCUMENTS.find(d => d.type === 'project');
 const isObject = v => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -37,6 +38,17 @@ export function parseDescription(text, { migrate = true } = {}) {
   if (pj && typeof pj === 'object' && !Array.isArray(pj)) delete pj.topSourceType;
   return migrate ? migrateProject(pj) : pj;
 }
+
+/** parseDescription's, of what is a description only: a text that is JSON but no object (a list, a number) throws too. */
+export function readDescription(text, o) {
+  const pj = parseDescription(text, o);
+  if (!isObject(pj)) throw new SyntaxError('not an object');
+  return pj;
+}
+/** A project whose silinx.json is no description (#4755; e: readDescription's error): why, as the lists show it. */
+export const damagedText = e => `its ${PROJECT_FILE} cannot be read: ${e.message}`;
+/** And the message of what reads it. */
+export const damagedMessage = (name, e) => `the project '${name}' is damaged: ${damagedText(e)} (correct it in a text editor, or delete the project)`;
 
 const texts = v => Array.isArray(v) && v.every(x => typeof x === 'string');
 const whole = v => Number.isInteger(v) && v >= 0;

@@ -261,7 +261,8 @@ export function browserStore(storage = () => globalThis.localStorage) {
   const parse = (name, text) => {
     let p;
     try { p = JSON.parse(text); } catch { p = null; }
-    return plain(p) && plain(p.json) && plain(p.files) ? p : fail(`project '${name}' is damaged in the browser storage: not read (nor written over)`);
+    if (plain(p) && plain(p.json) && plain(p.files)) return p;
+    throw Object.assign(new Error(`project '${name}' is damaged in the browser storage: not read (nor written over)`), { damaged: 'its entry in the browser storage cannot be read' });
   };
   // the old entry's projects ({} when none; null when it cannot be read: left as it is)
   const legacy = () => {
@@ -305,8 +306,8 @@ export function browserStore(storage = () => globalThis.localStorage) {
   };
   const store = {
     kind: 'browser', label: null,
-    // (modified: when it last changed, ms, kept beside it; 0 for one saved before, #1156; a damaged one not listed)
-    list: async () => { const { withBenchDevices } = await import('../../core/bench-shape.js'); return names().flatMap(n => { try { const p = read(n); return p ? [{ ...withBenchDevices(p.json, p.files?.[BENCH_PATH] ?? null), name: n, modified: p.modified || 0 }] : []; } catch { return []; } })
+    // (modified: when it last changed, ms, kept beside it; 0 for one saved before, #1156; a damaged one listed, with why, #9800)
+    list: async () => { const { withBenchDevices } = await import('../../core/bench-shape.js'); return names().flatMap(n => { try { const p = read(n); return p ? [{ ...withBenchDevices(p.json, p.files?.[BENCH_PATH] ?? null), name: n, modified: p.modified || 0 }] : []; } catch (e) { return e.damaged ? [{ name: n, damaged: e.damaged, modified: 0 }] : []; } })
       .sort((a, b) => a.name.localeCompare(b.name)); },
     // (a damaged entry is there: its name taken)
     exists: async name => getItem(keyOf(name)) != null || !!legacy()?.[name],
@@ -327,8 +328,9 @@ export function browserStore(storage = () => globalThis.localStorage) {
       from = cleanPath(from); to = cleanPath(to);
       for (const k of Object.keys(p.files).filter(x => under(x, from))) { const v = p.files[k]; delete p.files[k]; p.files[to + k.slice(from.length)] = v; }
     }),
+    // (a damaged one too: its name free again, #9800)
     deleteProject: async name => {
-      get(name);
+      try { get(name); } catch (e) { if (!e.damaged) throw e; }
       try { ls().removeItem(keyOf(name)); } catch (e) { throw storageFull(e); }
       const old = legacy();
       if (old?.[name]) { delete old[name]; setItem(BROWSER_KEY, JSON.stringify(old)); }
@@ -476,6 +478,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
   const ops = {
     etagOf: revs.of,
     list: async () => Promise.all((await S().list()).map(async (j0) => {
+      if (j0.damaged) return { name: j0.name, damaged: j0.damaged, modified: j0.modified || 0 };   // (as the server's, #9800)
       // (a single device's top on its bench part, #7191)
       const files = 'top' in j0 ? null : (await S().load(j0.name).catch(() => null))?.files ?? null;
       const j = 'top' in j0 ? j0 : (await deviceSettings()).projectFromBench(j0, files?.[BENCH_PATH] ?? null, files);
@@ -725,12 +728,13 @@ export function byLastUsed(list, opened = {}) {
 }
 
 /** Copies every project of store `from` into store `to`; one already there (same name) is not
- *  copied. Returns { copied: [names], skipped: [names] }. */
+ *  copied, nor a damaged one. Returns { copied: [names], skipped: [names] }. */
 export async function copyProjects(from, to) {
   const copied = [], skipped = [];
   // (#4735: into a folder on the disk, a project trusted here recorded as trusted there, the folder's migration first)
   if (to.kind === 'folder') await trustRecords.migrateOnce(to.label, () => to.list());
   for (const j of await from.list()) {
+    if (j.damaged) continue;   // (it stays where it is, #9800)
     if (await to.exists(j.name)) { skipped.push(j.name); continue; }
     const p = await from.load(j.name);
     if (to.kind === 'folder' && p.json.trusted !== false) trustRecords.record(to.label, j.name, typeof p.json.id === 'string' ? p.json.id : null);

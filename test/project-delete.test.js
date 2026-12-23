@@ -61,7 +61,7 @@ test('the server: a process running refused, a project shared refused, then dele
   assert.ok(!fs.existsSync(P.projectDir('k1')));
   const trashed = fs.readdirSync(path.join(P.workspaceDir(), '.trash'));
   assert.equal(trashed.filter(n => /^k1-\d+$/.test(n)).length, 1);
-  await rejects(deleteProjectChecked('k1'), 404, 'not found');
+  await rejects(deleteProjectChecked('k1'), 404, 'project \'k1\' not found');
   await rejects(deleteProjectChecked('1k'), 400, 'invalid project name \'1k\': a letter, then up to 63 letters, digits, - and _');
 });
 

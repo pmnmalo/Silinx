@@ -31,7 +31,7 @@ import { noteWritten, noteRemoved, noteMoving } from './own-writes.js';
 import { UNRECORDED } from '../core/trust.js';
 import * as trustStore from './trust-store.js';
 import * as backupStore from './backup-store.js';
-import { parseDescription, olderProject, sameDescription } from '../core/project-json.js';
+import { parseDescription, olderProject, sameDescription, damagedMessage, damagedText, readDescription } from '../core/project-json.js';
 import { currentWorkspace } from './workspace-folder.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -127,7 +127,7 @@ export async function listProjects() {
     // a silinx.json that is no description (a merge's conflict marks, an editor's mistake, #4755): the project listed,
     // damaged, with why, its name taken; never hidden as if it were none
     let pj;
-    try { pj = parseDescription(text); if (!pj || typeof pj !== 'object' || Array.isArray(pj)) throw new SyntaxError('not an object'); }
+    try { pj = readDescription(text); }
     catch (e) { return { name: ent.name, damaged: damagedText(e), modified: await lastChange(dir) }; }
     pj = await readWithBench(dir, pj, await benchText(dir));   // (a single device's top on its bench part, #7191)
     // (its constraints file too: whether its lone FPGA's sources sit apart from the devices' folders, #7925, core/project-devices.js devicesApart)
@@ -198,16 +198,13 @@ export async function recordedTrust(dir, id) {
   if (ok) await trustStore.claim(dir, id);   // (a record made with no id takes the project's, #6931)
   return ok;
 }
-// a project whose silinx.json is no description (#4755): why, as the lists show it, and the message of what reads it
-const damagedText = e => `its ${PROJECT_FILE} cannot be read: ${e.message}`;
-const damagedMessage = (name, e) => `the project '${name}' is damaged: ${damagedText(e)} (correct it in a text editor, or delete the project)`;
 
 export async function readProject(name) {
   const dir = projectDir(name);
   let pj, text;
   try { text = await fs.readFile(await projectFile(dir), 'utf8'); }
   catch { throw new HttpError(404, `project '${name}' not found`); }
-  try { pj = parseDescription(text); if (!pj || typeof pj !== 'object' || Array.isArray(pj)) throw new SyntaxError('not an object'); }
+  try { pj = readDescription(text); }
   catch (e) { throw new HttpError(422, damagedMessage(name, e)); }
   // (a single device's settings on its bench part, #7191: read into the project as they were in its description; its
   // revision theirs too)
@@ -453,7 +450,7 @@ export async function deleteProject(name) {
   // (under its lock: a write in progress ends first, and one after it finds no project, #4755)
   await withProjectLock(name, async () => {
     // (a project's folder only: one with its silinx.json, never another folder of the workspace's)
-    if (!await exists(dir) || !await exists(await projectFile(dir))) throw new HttpError(404, 'not found');
+    if (!await exists(dir) || !await exists(await projectFile(dir))) throw new HttpError(404, `project '${name}' not found`);
     const trash = path.join(workspaceDir(), '.trash');
     await fs.mkdir(trash, { recursive: true });
     const key = trustStore.folderKey(dir);

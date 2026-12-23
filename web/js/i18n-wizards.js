@@ -11,6 +11,7 @@ export const WIZARDS_PT = {
   'Export Project (.zip)': 'Exportar Projeto (.zip)',
   'Wizard >': 'Assistente >',   // New Source's button (#958, #2082)
   'Damaged: silinx.json cannot be read': 'Danificado: o silinx.json não pode ser lido',   // (Open Project's damaged project, #4755)
+  'its entry in the browser storage cannot be read': 'a sua entrada no armazenamento do navegador não pode ser lida',   // (its tip there, #9800)
   'Read-only, saved by a newer Silinx': 'Só de leitura, guardado por um Silinx mais recente',   // (a drawing a newer Silinx saved, #4756)
   'Read-only, a project of a newer Silinx': 'Só de leitura, um projeto de um Silinx mais recente', 'Update Silinx to change it': 'Atualize o Silinx para o alterar',   // (a project a newer Silinx saved, #7190)
   // a design and simulation project (#3780: New Project's Project Mode, Design Properties' board list)
