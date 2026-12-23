@@ -27,10 +27,10 @@ const said = (r) => r.text.split('\n').filter((l) => l.includes(': not simulated
 
 test('#5499 check_drawing, simulate and try_it of a bench say what its devices do not simulate: one line for two Arduinos, none for the terminal', async () => {
   await ok('new_project', { name: 'f', start: 'multi' });
-  await ok('write_file', { project: 'f', path: 'uno/echo.hex', text: intelHex(echoProgram()) });
+  for (const d of ['uno', 'uno2']) await ok('write_file', { project: 'f', path: `${d}/echo.hex`, text: intelHex(echoProgram()) });
   await ok('edit_circuit', { project: 'f', path: BENCH, operations: [
     { op: 'add', type: 'arduino-uno', at: [0, 0], label: 'uno' }, { op: 'add', type: 'arduino-uno', at: [0, 60], label: 'uno2' },
-    { op: 'set', id: 'A1', firmware: 'uno/echo.hex' }, { op: 'set', id: 'A2', firmware: 'uno/echo.hex' },
+    { op: 'set', id: 'A1', firmware: 'uno/echo.hex' }, { op: 'set', id: 'A2', firmware: 'uno2/echo.hex' },
     { op: 'add', type: 'terminal', at: [100, 0], label: 'pc' }, { op: 'cable', id: 'usb', a: 'uno.Serial', b: 'pc.serial' }] });
   const NOT = [{ ids: ['uno', 'uno2'], omits: AVR_FIDELITY.filter((n) => n.kind === 'omits').map((n) => n.text) }];
   const c = await ok('check_drawing', { project: 'f', file: BENCH });

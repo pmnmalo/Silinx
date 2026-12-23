@@ -296,7 +296,7 @@ export function partFidelity(d) {
   const n = { id: 'n', kind, board: d.board ?? null };
   let k;
   try { k = nodeKindOf(n); } catch { return []; }
-  return [...(k.fidelity ?? []), ...(kind === 'fpga' && nodePs(n) ? nodeKind('zynq-ps').fidelity : [])].map(f => ({ name: f.name ?? null, notes: f.notes }));
+  return [...(k.fidelity ?? []), ...(nodePs(n) ? nodeKind('zynq-ps').fidelity : [])].map(f => ({ name: f.name ?? null, notes: f.notes }));
 }
 
 /** The engines of the System `sys`'s nodes loaded or made here, each kind's `load` with its nodes, in the kinds' order

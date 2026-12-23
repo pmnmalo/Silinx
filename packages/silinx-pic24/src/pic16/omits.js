@@ -2,7 +2,7 @@
 // CCP modules, the MSSP, the data EEPROM, the comparators and their reference, Timer1's own crystal.
 // (The Parallel Slave Port: ports.js; the USART's synchronous modes: usart.js.)
 
-// each: its register, whether a value written turns it on, what is said
+// each: its register, whether a value written turns it on (Timer1's crystal: when Timer1 is on and counts it), what is said
 const OMITTED = [
   ['ADCON0', (v) => v & 0x01, 'adc', 'the A/D converter (ADCON0\'s ADON) is not emulated: a conversion never ends'],
   ['CCP1CON', (v) => v & 0x0f, 'ccp1', 'the CCP1 module (CCP1CON) is not emulated: no capture, compare or PWM'],
@@ -11,7 +11,7 @@ const OMITTED = [
   ['EECON1', (v) => v & 0x03, 'eeprom', 'the data EEPROM and the program memory\'s access (EECON1\'s RD and WR) are not emulated: nothing is read or written'],
   ['CMCON', (v) => (v & 0x07) !== 0x07, 'comparators', 'the comparators (CMCON\'s CM) are not emulated: their outputs stay 0'],
   ['CVRCON', (v) => v & 0x80, 'reference', 'the comparators\' voltage reference (CVRCON\'s CVREN) is not emulated'],
-  ['T1CON', (v) => v & 0x08, 't1osc', 'Timer1\'s own crystal (T1CON\'s T1OSCEN) is not emulated: its clock is RC1\'s level, given from outside'],
+  ['T1CON', (v) => (v & 0x0b) === 0x0b, 't1osc', 'Timer1\'s own crystal (T1CON\'s T1OSCEN) is not emulated: its clock is RC1\'s level, given from outside'],
 ];
 
 /** The registers of `mcu` (a Pic16f877a, its peripherals made) watched, each write then stored as before. */

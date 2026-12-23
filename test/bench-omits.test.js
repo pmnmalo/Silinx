@@ -93,7 +93,7 @@ test('#5499 a PIC16F877A: each peripheral not emulated said once when it is turn
   const program = Array.from({ length: 0x2000 }, () => op('NOP')), mcu = new Pic16f877a({ program, config: 0x3f3a });
   const w = (name, v) => mcu.cpu.wr(R[name], v);
   // (a usual start: the comparators off, PORTD a port, the A/D off)
-  w('CMCON', 0x07); w('TRISE', 0x07); w('ADCON0', 0); w('CCP1CON', 0); w('SSPCON', 0); w('T1CON', 0x01); w('CVRCON', 0);
+  w('CMCON', 0x07); w('TRISE', 0x07); w('ADCON0', 0); w('CCP1CON', 0); w('SSPCON', 0); w('T1CON', 0x01); w('T1CON', 0xfe); w('CVRCON', 0);
   assert.deepEqual(texts(mcu.cpu), []);
   for (let i = 0; i < 2; i++) for (const [r, v] of [['ADCON0', 0x81], ['CCP1CON', 0x0c], ['CCP2CON', 0x0c], ['SSPCON', 0x28], ['EECON1', 0x01], ['CMCON', 0x02], ['CVRCON', 0x80], ['TRISE', 0x17], ['T1CON', 0x0b]]) w(r, v);
   assert.deepEqual(texts(mcu.cpu), [
