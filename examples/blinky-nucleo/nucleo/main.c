@@ -1,6 +1,7 @@
 /* main.c: the blinky example (the FPGA's: a knight rider and its steps counted in decimal) on an STM32 board with its
  * shield, in C (Silinx's stm32.h; the shield's functions in shield.c and board.c).
  *   LD0..LD7  : a knight rider (one LED going to and fro), or (SW1) the steps in binary; SW3 inverts them
+ *   own LED   : the board's own, where the shield leaves one free: on, off at each step
  *   LCD       : the mode on its first row; the steps counted in decimal, 0000 to 9999, and the speed on its second
  *   BTN1/BTN0 : faster / slower (8 speeds, 80 / 2^speed steps a second, from 80 to 0.6; 5, 2.5 a second, at the start)
  *   SW0       : reset (the steps 0000, the knight at LD0)
@@ -26,6 +27,7 @@ int main(void) {
     }
     uint32_t shown = sw(1) ? (steps & 0xFF) : 1UL << pos;
     leds(sw(3) ? shown ^ 0xFF : shown);
+    own_led(steps & 1);
     lcd_row(0, sw(1) ? "Binary counter" : "Knight rider");
     char *p = put_dec(put_str(row, "Steps "), steps, 4);
     put_dec(put_str(p, "  sp "), (uint32_t) speed, 1);

@@ -1,6 +1,7 @@
 # main.py: the blinky example (the FPGA's: a knight rider and its steps counted in decimal) on a Raspberry Pi Pico with
 # its shield, in MicroPython.
 #   LD0..LD7  : a knight rider (one LED going to and fro), or (SW1) the steps in binary; SW3 inverts them
+#   own LED   : the Pico's, on, off at each step
 #   LCD       : the mode on its first row; the steps counted in decimal, 0000 to 9999, and the speed on its second
 #   BTN1/BTN0 : faster / slower (8 speeds, 80 / 2^speed steps a second, from 80 to 0.6; 5, 2.5 a second, at the start)
 #   SW0       : reset (the steps 0000, the knight at LD0)
@@ -11,9 +12,10 @@ import time
 # the shield (bench/bench.circ.json): LD0..LD7 on GP6..GP13, BTN0..BTN3 on GP14..GP17 (1 while pressed), SW0..SW3 on
 # GP18..GP21 (1 when on), the LCD 16x2 on GP22 (RS), GP26 (E), GP27, GP28, GP2 and GP3 (D4..D7), its RW on GND
 LEDS = [Pin(n, Pin.OUT) for n in range(6, 14)]
-# (inputs with no pull: the shield's pull-downs and switches give their levels)
-BTNS = [Pin(n, Pin.IN, 0) for n in range(14, 18)]
-SWS = [Pin(n, Pin.IN, 0) for n in range(18, 22)]
+# (inputs pulled down, off with no shield: its pull-downs and switches win)
+BTNS = [Pin(n, Pin.IN, Pin.PULL_DOWN) for n in range(14, 18)]
+SWS = [Pin(n, Pin.IN, Pin.PULL_DOWN) for n in range(18, 22)]
+OWN = Pin(25, Pin.OUT)   # (the Pico's own LED)
 
 
 def leds(v):
@@ -91,6 +93,7 @@ while True:
         pos += way
     shown = steps & 0xFF if sw(1) else 1 << pos
     leds(shown ^ 0xFF if sw(3) else shown)
+    OWN.value(steps & 1)
     lcd.row(0, 'Binary counter' if sw(1) else 'Knight rider')
     lcd.row(1, 'Steps %04d  sp %d' % (steps, speed))
     time.sleep_ms(10)

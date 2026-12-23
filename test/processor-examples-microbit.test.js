@@ -72,7 +72,8 @@ test('#6646 the micro:bit\'s examples: Board projects of the micro:bit with its 
 
 test('#6646 blinky-microbit: the knight rider on LD0..LD7, a step every 400 ms; the speed on the display; SW1 the binary counter; B faster', async () => {
   const name = await made('blinky-microbit');
-  assert.deepEqual(await emulate(name, 1300), [['LD3'], '99999:90000:99990:00009:99990', '']);
+  assert.deepEqual(await emulate(name, 1300), [['LD3'], '44444:40000:44440:00004:44440', '']);   // (dim at an odd step, #9790)
+  assert.equal((await emulate(name, 1000))[1], '99999:90000:99990:00009:99990');
   assert.deepEqual((await emulate(name, 1300, [['SW1', 700]]))[0], ['LD0', 'LD1']);
   assert.deepEqual((await emulate(name, 1300, [...press('B', 700), ['B', 900]]))[0], ['LD6']);
 });

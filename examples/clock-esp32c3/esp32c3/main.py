@@ -15,9 +15,9 @@ import time
 # QA..QH LD0..LD7, U1's QA..QF the LCD 16x2's RS, E and D4..D7 (its RW on GND); BTN0..BTN3 on GPIO0, 1, 3, 4 (1 while
 # pressed: pull-downs on the shield), SW0..SW3 on GPIO5, 6, 7, 8 (1 when on)
 SER, SRCLK, RCLK = Pin(2, Pin.OUT), Pin(10, Pin.OUT), Pin(9, Pin.OUT)
-# (inputs with no pull: the shield's pull-downs and switches give their levels)
-BTNS = [Pin(n, Pin.IN, 0) for n in (0, 1, 3, 4)]
-SWS = [Pin(n, Pin.IN, 0) for n in (5, 6, 7, 8)]
+# (inputs pulled down, off with no shield: its pull-downs and switches win)
+BTNS = [Pin(n, Pin.IN, Pin.PULL_DOWN) for n in (0, 1, 3, 4)]
+SWS = [Pin(n, Pin.IN, Pin.PULL_DOWN) for n in (5, 6, 7, 8)]
 # the two 74HC595s' bytes: U2's (the LEDs), U1's (the LCD's RS on QA, E on QB, D4..D7 on QC..QF)
 OUT = [0, 0]
 

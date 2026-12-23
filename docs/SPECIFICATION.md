@@ -4472,10 +4472,16 @@ of one board (its one microcontroller device on its bench, `core/processor-board
 Type and the MCP's `list_examples` `board_type`, and made on any board of their type (`exampleOnBoard`). The Explorer
 16/32's (`blinky-pic24` … `lock-pic24`) are C (`pic/<name>.c` and `pic/explorer.c`), built by XC16 when they first
 run (#7787: no `.hex` ships); each runs on a 10 ms tick of Timer1, its buttons S3..S6 standing for the FPGA boards' buttons and switches, R6 for
-the lock's switches. The Raspberry Pi Pico's (`blinky-pico` … `lock-pico`, and `uart-pico` on its console) are
+the lock's switches. **On a board with no shield** (#9790) the others' switches and buttons read off: each program pulls
+them down in the chip, a weak level the shield's own wins over (#6072), but where the chip has no pull-down, the Arduino
+Uno's and the ESP32's GPIO34, 35, 36 and 39 (its buttons'); the micro:bit's by MicroPython's default. Blinky also lights
+the board's own LED, on at each odd step: the Pico's (GP25), the Nucleo's LD2, the Blue Pill's (PC13), the Arduino's L and
+the G2ET's D3 red, these two on the pin of the shift register's clock, held at the LED's level between two shifts; the
+micro:bit's display shows its speed bright and dim. The FR2433's two LEDs are on BTN0's and BTN1's pins, the ESP32 DevKitC
+has none, and the S3's and the C3's RGB LED needs a driver Silinx's MicroPython does not have: theirs is not lit. The Raspberry Pi Pico's (`blinky-pico` … `lock-pico`, and `uart-pico` on its console) are
 MicroPython on a shield (#5898) that gives it the FPGA boards' parts: LD0..LD7 on GP6..GP13, BTN0..BTN3 on GP14..GP17
 (each to 3V3, a pull-down on its pin), SW0..SW3 on GP18..GP21 (logic switches) and an HD44780 16x2 LCD in 4-bit mode for
-their display; the RP2040's own pulls are not used (#6072). The ESP32 DevKitC's (`blinky-esp32` … `uart-esp32`) are the
+their display. The ESP32 DevKitC's (`blinky-esp32` … `uart-esp32`) are the
 same programs on its shield (LD0..LD7 on GPIO13, 12, 14, 27, 26, 25, 33, 32, BTN0..BTN3 on GPIO34, 35, 36, 39, SW0..SW3
 on GPIO4, 5, 18, 19, the LCD on GPIO21, 22, 23, 15, 2, 0); `uart-esp32` echoes a line at a time, read by input() (its
 MicroPython reads its console by lines), a Timer watching BTN0 meanwhile (#6171). The Arduino Uno's (`blinky-arduino` … `uart-arduino`) are the same designs as Arduino sketches (`uno/<name>.ino`,
@@ -4489,7 +4495,7 @@ The STM32 boards' (`blinky-nucleo` … `uart-nucleo`, `blinky-bluepill` … `uar
 C on the Pico's shield (`scripts/stm32-examples.mjs`): the same `main.c` on both boards, the shield's functions in
 `shield.c` (SysTick's milliseconds, the core asleep in WFI between them; the LCD's HD44780 in 4-bit mode; the serial port
 received by its interrupt), each board's pins, USART and clock (its HSI) in `board.c`. On the Nucleo: LD0..LD7 on
-PC0..PC7, BTN0..BTN3 on PB4..PB7 (pulled down, as the shield), SW0..SW3 on PB12..PB15, the LCD on PB0, PB1, PC8..PC11.
+PC0..PC7, BTN0..BTN3 on PB4..PB7, SW0..SW3 on PB12..PB15, the LCD on PB0, PB1, PC8..PC11.
 On the Blue Pill: LD0..LD7 on PB8..PB15, BTN0..BTN3 on PA4..PA7, SW0..SW3 on PA0..PA3, the LCD on PB0, PB1, PB5..PB7,
 PA8. They ship no `.hex` (#7787): each is built into `<id>/build/<id>.hex` when it first runs; `uart-nucleo` runs on the ST-Link's virtual COM port (USART2,
 `nucleo.usb`), `uart-bluepill` on a USB-serial adapter on USART1 (`bluepill.usb`). A circuit sends a pin's level back
@@ -4501,7 +4507,7 @@ ESP32-C3's shield (`scripts/msp430-examples.mjs`: the G2553 has 16 port pins, th
 74HC595s in a chain, SER on P2.0, SRCLK on P2.1, RCLK on P2.2 (U2's QA..QH the LEDs, U1's QA..QF the LCD's RS, E and
 D4..D7); `shield.c` counts Timer0_A's milliseconds with the CPU in LPM0 between them, and `board.c` holds each LaunchPad's
 clock (8 MHz: the G2553's DCO by its calibration constants, the FR2433's locked by its FLL to REFO), inputs and UART. On
-the G2ET: BTN0..BTN3 on P1.4..P1.7 (pulled down, as the shield), SW0..SW3 on P2.3, P2.4, P2.5 and P1.0 (P1.3 left to S1
+the G2ET: BTN0..BTN3 on P1.4..P1.7, SW0..SW3 on P2.3, P2.4, P2.5 and P1.0 (P1.3 left to S1
 and its pull-up). On the FR2433: BTN0..BTN3 on P1.0..P1.3, SW0..SW3 on P1.6, P1.7, P2.4, P2.5. They ship no `.hex` (#7787):
 Silinx's msp430-elf-gcc builds each when it first runs; `uart-g2et` and `uart-fr2433` run on the eZ-FET's backchannel UART (UCA0, `g2et.usb`,
 `fr2433.usb`).

@@ -47,7 +47,9 @@ the project holds. There is no menu to change it.
   switches, each program's first lines say which. The Raspberry Pi Pico has **blinky-pico**, **traffic-pico**,
   **stopwatch-pico**, **clock-pico**, **lock-pico** and **uart-pico** (its console the terminal), in MicroPython, on a
   shield with the FPGA boards' parts: LEDs LD0..LD7, buttons BTN0..BTN3, switches SW0..SW3 and a 16x2 LCD for their
-  display, the same names and the same behaviour. The ESP32 DevKitC has the same six (blinky-esp32 … uart-esp32) on its
+  display, the same names and the same behaviour. With only the board, its switches and buttons read off, **blinky** blinks
+  the board's own LED (the Pico's, the Arduino Uno's, the Nucleo's, the Blue Pill's and the MSP-EXP430G2ET's; on the micro:bit
+  its display) and **uart** answers in the terminal; the others need the shield. The ESP32 DevKitC has the same six (blinky-esp32 … uart-esp32) on its
   shield; its uart echoes a line at a time, as its MicroPython reads its console. The ESP32-S3-DevKitC-1 has them too
   (blinky-esp32s3 … uart-esp32s3) on the same shield wired to its pins, and the ESP32-C3-DevKitM-1 (blinky-esp32c3 …
   uart-esp32c3) on a smaller one: its header has fewer pins, so its LEDs and its LCD are on two 74HC595 shift registers

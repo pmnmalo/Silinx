@@ -7,9 +7,13 @@
 #include "board.h"
 
 void board_init(void) {
-  RCC->APB2ENR |= RCC_APB2ENR_IOPAEN | RCC_APB2ENR_IOPBEN | RCC_APB2ENR_USART1EN;
+  RCC->APB2ENR |= RCC_APB2ENR_IOPAEN | RCC_APB2ENR_IOPBEN | RCC_APB2ENR_IOPCEN | RCC_APB2ENR_USART1EN;
   GPIOB->CRH = 0x22222222UL;                                       /* PB8..PB15: outputs, push-pull, 2 MHz */
   GPIOB->CRL = (GPIOB->CRL & 0x000FFF00UL) | 0x22200022UL;         /* PB0, PB1, PB5..PB7: outputs */
+  GPIOA->BSRR = 0xFFUL << 16;
+  GPIOA->CRL = 0x88888888UL;                                       /* PA0..PA7: inputs pulled down, off with no shield */
+  GPIOC->BSRR = 1UL << 13;                                         /* PC13, the board's LED, on at 0: off */
+  GPIOC->CRH = (GPIOC->CRH & ~0x00F00000UL) | 0x00200000UL;        /* PC13 an output */
   GPIOA->CRH = (GPIOA->CRH & ~0x00000FFFUL) | 0x000004B2UL;        /* PA8 an output, PA9 USART1's TX, PA10 its RX */
   USART1->BRR = (8000000 + 9600 / 2) / 9600;
   USART1->CR1 = USART_CR1_UE | USART_CR1_TE | USART_CR1_RE | USART_CR1_RXNEIE;
@@ -17,6 +21,7 @@ void board_init(void) {
 }
 
 void leds(uint32_t v) { GPIOB->BSRR = ((v & 0xFF) << 8) | ((~v & 0xFF) << 24); }
+void own_led(int on) { GPIOC->BSRR = on ? 1UL << 29 : 1UL << 13; }   /* the LED on PC13, on at 0 */
 int sw(int i) { return (GPIOA->IDR >> i) & 1; }
 uint32_t board_buttons(void) { return (GPIOA->IDR >> 4) & 15; }
 

@@ -15,9 +15,9 @@ import time
 # (1 while pressed: pull-downs on the shield), SW0..SW3 on GPIO39, 21, 47, 48 (1 when on), the LCD 16x2 on GPIO9 (RS),
 # GPIO10 (E), GPIO11, 12, 13 and 14 (D4..D7), its RW on GND
 LEDS = [Pin(n, Pin.OUT) for n in (4, 5, 6, 7, 15, 18, 8, 1)]
-# (inputs with no pull: the shield's pull-downs and switches give their levels)
-BTNS = [Pin(n, Pin.IN, 0) for n in (2, 42, 41, 40)]
-SWS = [Pin(n, Pin.IN, 0) for n in (39, 21, 47, 48)]
+# (inputs pulled down, off with no shield: its pull-downs and switches win)
+BTNS = [Pin(n, Pin.IN, Pin.PULL_DOWN) for n in (2, 42, 41, 40)]
+SWS = [Pin(n, Pin.IN, Pin.PULL_DOWN) for n in (39, 21, 47, 48)]
 
 
 def leds(v):
