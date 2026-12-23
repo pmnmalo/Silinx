@@ -350,7 +350,7 @@ function binary1H(cx, e, want, k, a) {
     }
     if (n.t === 'int') {
       const f = by.v != null ? String(2 ** by.v) : `2 ** ${wrap(by, P.misc + 1)}`;
-      return { c: `${wrap(n, P.mul)} ${o === '<<' || o === '<<<' ? '*' : '/'} ${f}`, p: P.mul, t: 'int' };
+      return { c: `${wrap(n, P.mul)} ${o === '<<' || o === '<<<' ? '*' : '/'} ${f}`, p: P.mul, t: 'int', v: left && n.v != null && by.v != null ? n.v * 2 ** by.v : undefined };
     }
     const logical = o === '>>' && n.t === 'sgn';
     // (at the width it goes to: the bits shifted out of the operand to the left, the sign's shifted in from its left)
@@ -384,8 +384,8 @@ function logicH(e, a, b, want, k) {
   if (x.others || y.others) return cannot('a bitwise operation with a constant whose width is not known', e);
   return { c: `${logicOperand(x, o)} ${o} ${logicOperand(y, o)}`, p: P.logic, t: 'slv', w: n, op: o, open: x.open && y.open };
 }
-// a positive integer that does not fit a vector of w bits (numeric_std cuts it)
-const big = (r, w, t) => r.t === 'int' && r.v != null && r.v >= 2 ** (t === 'sgn' ? w - 1 : w);
+// a positive integer that does not fit a vector of w bits (numeric_std cuts it), or may not: a parameter's, not known (#9779)
+const big = (r, w, t) => r.t === 'int' && !(r.v < 2 ** (t === 'sgn' ? w - 1 : w));
 // a quotient at the width of its context: its integer larger than the vector, a negative one, the most negative number by -1
 const quotWide = (x, y, t, w, o) => !!(x.neg || y.neg) || big(x, w, t) || big(y, w, t) || (t === 'sgn' && o === '/' && !(y.t === 'int' && y.v > 0));
 function arithH(e, a, b, want, k) {
