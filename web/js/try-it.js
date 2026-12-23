@@ -15,12 +15,21 @@ import { BENCH_PATH } from '/core/bench-doc.js';
 /** Its name, in its titles and its messages. */
 const AS = 'Try it';
 
-/** The checks before a run (the Board Emulator's, #8051 phase 4): the open documents saved, the drawings' missing code
- *  made, each module of `modules` (the FPGAs that run) through its Check Syntax (its errors said there). Whether it runs. */
-export async function tryChecks(modules) {
-  const { saveAll, checkSyntax } = await import('./processes.js');
+/** The checks before a run (the Board Emulator's, #8051 phase 4): savedFirst, then checkedModules. Whether it runs. */
+const tryChecks = async (modules) => await savedFirst() && checkedModules(modules);
+
+/** The open documents saved, the drawings' missing code made: what a run changes of the design itself, before it takes the
+ *  design as run (#10135). Whether they were saved. */
+export async function savedFirst() {
+  const { saveAll } = await import('./processes.js');
   if (!await saveAll()) return false;
   await (await import('./drawing-check.js')).drawingsBeforeFlow();
+  return true;
+}
+
+/** Each module of `modules` (the FPGAs that run) through its Check Syntax (its errors said there). Whether they pass. */
+export async function checkedModules(modules) {
+  const { checkSyntax } = await import('./processes.js');
   for (const m of new Set(modules.filter(Boolean))) if (!await checkSyntax(m, false, { hierarchy: true })) return false;
   return true;
 }

@@ -36,9 +36,13 @@ export async function startBenchTry({ path, root, render, model, single = null, 
   // (a device's own Try it, #8372: the devices it asked for and their models, else the Try it Properties')
   const choice = asked;
   asked = null;
-  const { tryChecks, withOwnPins } = await import('./try-it.js');
+  const { savedFirst, checkedModules, withOwnPins } = await import('./try-it.js');
   const { shownSystem } = await import('./design-bench.js');
   const { designNow } = await import('./bench-emu-open.js');
+  // (what Try it itself changes of the design first, its documents saved, its drawings' code made (#8051 phase 4): an edit of
+  // the bench it saved after it took the design was a change, run again at once, the switches moved meanwhile lost, #10135)
+  // (once: a device's Try it did before it asked, #8455)
+  if (!choice?.checked && !await savedFirst()) return null;
   // (the design as run, taken before the run reads it, its pins too: a change saved meanwhile runs again, #8177, #8456;
   // its constraints read first, as runAgain's `now()` is: ones Try it regenerated just before, #3742, are not a change, #8792)
   await settled();
@@ -47,9 +51,8 @@ export async function startBenchTry({ path, root, render, model, single = null, 
   const s = single ? { file: path, system: await withOwnPins(single) } : shownSystem();
   if (!s?.system) { logError(`${BENCH_RUN}: ${s ? `${s.file} is not read` : 'the project has no bench of devices'}`); return null; }
   const nodes = choice?.nodes ?? (single ? null : emulateNodesOf(S.project, s.system));
-  // (Try it's checks first, #8051 phase 4: its documents saved, its drawings' code made, each FPGA that runs checked)
-  // (once: a device's Try it ran them before it asked, #8455)
-  if (!choice?.checked && !await tryChecks(s.system.nodes.filter((n) => !nodes || nodes.includes(n.id)).map((n) => n.module))) return null;
+  // (then each FPGA that runs checked)
+  if (!choice?.checked && !await checkedModules(s.system.nodes.filter((n) => !nodes || nodes.includes(n.id)).map((n) => n.module))) return null;
   const pj = S.project?.name;
   // (a lone FPGA's model, #8118: the one asked for, else its Try it Properties'; its change of the design said, as a device's)
   const models = single ? (await import('./try-own-model.js')).ownModelsOn(s.system, choice?.model ?? null) : choice?.models ?? null;

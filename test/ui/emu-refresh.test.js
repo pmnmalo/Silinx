@@ -2,11 +2,11 @@
 // since #8372, its pins read again, #8456: the LED lit by SW0 clicked on the drawing the one on its new pin): a source saved with a
 // change, or the constraints (the pins) changed, run it again, its settings kept, behind the document in front (whose
 // task stays in front); a save with no change runs nothing again; a change saved while the run is first prepared runs again
-// (#8405). No warnings.
+// (#8405); an edit Try it itself saves as it starts does not (#10135). No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
-import { tryOwnOnBench, boardArtOf, clickOnBoard, BENCH_DOC } from './try-device.js';
+import { tryOwnOnBench, onBench, boardArtOf, clickOnBoard, BENCH_DOC } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -143,4 +143,72 @@ uiTest('#8405 Try it: a source saved while the run is first prepared runs again'
   await ledOn(page, sel, '10', 'led <= sw: SW0 lights LD0');
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((t) => /^(WARNING|ERROR)/.test(t))), []);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
+}, { timeout: 240000 });
+
+// #10135: the bench edited and its Try it started before the edit is saved: Try it saves it first, no change of the design
+// after it. The check of the design 0.8 s after the run starts (web/js/circuit-try-bench.js runAgain) held until
+// checkNow(), whatever the machine's speed.
+// (led <= sw; the board moved on the bench and Try it started at once, the edit's autosave still to come) Returns the board's
+// drawing's selector, once it runs, LD0 off.
+async function tryUnsaved(page, name) {
+  await makeProject(env, { name, top: 'inv', board: 'basys2', files: { 'basys2/src/inv.vhd': INV.replace('not sw', 'sw'), 'basys2/constraints/inv.ucf': UCF }, constraints: 'basys2/constraints/inv.ucf' });
+  await page.openProject(name);
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
+  await page.waitFor((d) => { const b = document.querySelector('.doc:not([hidden]) .circ-sim-btn'); return window.Silinx.active?.id === d && b && !b.disabled; }, [BENCH_DOC], { what: 'the bench, its Try it enabled', timeout: 60000 });
+  const r = await page.eval(() => {
+    const later = window.setTimeout, check = window.__check = { run: null, later };
+    window.setTimeout = (f, ms, ...a) => (ms === 800 && /circuit-try-bench/.test(new Error().stack) ? later(() => { check.run = f; }, 0) : later(f, ms, ...a));
+    const d = window.Silinx.active, ed = d.circuitEditor, m = ed.getModel(), p = m.parts.find((q) => q.type?.startsWith('fpga-'));
+    ed.applyModel({ ...m, parts: m.parts.map((q) => (q === p ? { ...q, x: q.x + 40 } : q)) }, { mine: true });
+    const unsaved = d.dirty;
+    ed.toggleSim();
+    return { node: p.label || p.id, unsaved };
+  });
+  assert.equal(r.unsaved, true, 'the bench not saved as Try it starts');
+  await onBench(page);
+  const sel = await boardArtOf(page, r.node);
+  await drawn(page, sel, '00', 'led <= sw: LD0 off');
+  await page.waitFor(() => !!window.__check.run, [], { what: 'the design\'s check held' });
+  return sel;
+}
+const checkNow = (page) => page.eval(async () => { const f = window.__check.run; window.__check.run = null; await f(); });
+// (the source made led <= not sw and saved, behind the bench, back in front)
+async function saveNotSw(page) {
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/inv.vhd'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/src/inv.vhd', [], { what: 'the source' });
+  await page.eval(async () => { const d = window.Silinx.active; d.editor.setValue(d.editor.getValue().replace('led <= sw;', 'led <= not sw;')); await d.save(); });
+  await page.eval((d) => window.SilinxApp.activateDoc(window.SilinxApp.findDoc(d)), BENCH_DOC);
+}
+async function noWarnings(page) {
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((t) => /^(WARNING|ERROR)/.test(t))), []);
+  assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
+}
+
+uiTest('#10135 Try it started on a bench edited and not saved yet: run once, a switch moved before the design is checked keeps its position', E, async (page) => {
+  const sel = await tryUnsaved(page, 'EmuUnsaved');
+  await clickOnBoard(page, sel, 'sw0');
+  await drawn(page, sel, '10', 'SW0 on: LD0 lit');
+  await checkNow(page);
+  assert.equal(await runs(page), 0, 'not run again: nothing changed since it took the design');
+  await readies(page, 1, 'one run');
+  await drawn(page, sel, '10', 'SW0 still on: LD0 lit');
+  assert.equal(await page.eval(() => window.Silinx.active.circuitEditor.sim().shared().running), true);
+  await noWarnings(page);
+}, { timeout: 240000 });
+
+uiTest('#10135 Try it started on a bench not saved yet, the source changed by the user before the design is checked: run again, once, the change running', E, async (page) => {
+  const sel = await tryUnsaved(page, 'EmuUnsavedEdit');
+  await clickOnBoard(page, sel, 'sw0');
+  await drawn(page, sel, '10', 'SW0 on: LD0 lit');
+  await saveNotSw(page);
+  await page.waitFor(() => !!window.__check.run, [], { what: 'the design\'s check held again' });
+  assert.equal(await runs(page), 0, 'not checked yet');
+  await checkNow(page);
+  await ran(page, 1, 'run again for the change');
+  await readies(page, 2, 'run again ready');
+  // (its switches off, as every run again's, #8508)
+  await drawn(page, sel, '10', 'led <= not sw, SW0 off again: LD0 lit');
+  await clickOnBoard(page, sel, 'sw0');
+  await drawn(page, sel, '00', 'led <= not sw, SW0 on: LD0 off');
+  await noWarnings(page);
 }, { timeout: 240000 });
