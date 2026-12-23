@@ -607,7 +607,7 @@ class SeqFlow extends Flow {
   }
   stmt(s, base) {
     if (s?.kind === 'subcall') return this.subStmt(s, base);
-    if (s && /^word(get|set|load|write)$/.test(s.kind)) return this.wordStmt(s, base);
+    if (s && /^word(new|get|set|load|write)$/.test(s.kind)) return this.wordStmt(s, base);
     // (the condition a statement runs under: a pointer's read under it, #2241)
     const prev = this.outBase;
     this.outBase = base;

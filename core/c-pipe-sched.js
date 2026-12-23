@@ -212,8 +212,9 @@ export const pipelineSchedMethods = {
   pipeFullWhy(x) {
     let why = null;
     const streams = new Set();
-    walk(x, (n) => {
+    const see = (n) => {
       if (why) return false;
+      if (n.kind === 'index' && n.word) { walk(n.i, see); return false; }   // (a wide word's element, proved: core/c-bank-proof.js, #2454)
       const op = this.fifoOp(n), f = op != null ? this.slots.get(n.callee.e.name) : null;
       if (n.kind === 'goto') why = "a 'goto' is in it";
       else if (n.kind === 'return' && !this.fnPiping) why = "a 'return' is in it";
@@ -223,7 +224,8 @@ export const pipelineSchedMethods = {
       else if (n.kind === 'id' && this.slots.get(n.name)?.group) why = 'it accesses a memory of structs';
       else if (n.kind === 'id' && this.slots.get(n.name)?.banks) why = 'it accesses a partitioned array';
       return !why;
-    });
+    };
+    walk(x, see);
     return why;
   },
   /** A body with its inner loops of constant count that access a memory as statements (each a loop of the report),
@@ -334,7 +336,7 @@ export const pipelineSchedMethods = {
     const updates = [], vals = new Map(), together = [], element = new Map();
     const next = (r, v) => { if (v !== this.regNode(r)) { updates.push([this.regNode(r), v]); vals.set(this.regNode(r), r); } };
     for (const [name, slot] of this.slots) {
-      if (slot.kind === 'var') { if (p.locals.has(name)) continue; if (/^ap_mem_/.test(name)) continue; next(slot.reg, slot.val); }
+      if (slot.kind === 'var') { if (p.locals.has(name)) continue; if (/^ap_(mem|w)_/.test(name)) continue; next(slot.reg, slot.val); }
       // (an array's registers: a warning names the array, not its element's register, #6999)
       if (slot.kind === 'array') slot.regs.forEach((r, k) => { next(r, slot.elems[k]); element.set(this.regNode(r), name); });
       if (slot.kind === 'out') {
@@ -348,7 +350,7 @@ export const pipelineSchedMethods = {
     const latched = p.fn ? [...this.regs.values()].filter((r) => r.latch != null) : [];
     // (one index in two accesses: the iterations apart that may reach the same element through it, #9794)
     const varying = new Set(ops.flatMap((op) => [op.q, ...(op.alias || [])]).filter((q) => q != null));
-    for (const [name, slot] of this.slots) if (slot.kind === 'var' && (p.locals.has(name) || /^ap_(mem|fifo|sel)_/.test(name))) varying.add(this.regNode(slot.reg));
+    for (const [name, slot] of this.slots) if (slot.kind === 'var' && (p.locals.has(name) || /^ap_(mem|fifo|sel|w)_/.test(name))) varying.add(this.regNode(slot.reg));
     const apart = iterationsApart({ g, updates, varying, trip: p.src?.kind === 'for' ? this.tripOf(p.src) : null });
     const sameIndex = (x, y) => { const n = x.a.addr === y.a.addr ? apart(x.a.addr) : 1; return n === Infinity || (n > 1 ? n : false); };
     const own = new Set([...vals].filter(([, r]) => p.own?.has(r.name)).map(([n]) => n));
@@ -356,7 +358,8 @@ export const pipelineSchedMethods = {
     // (a memory's port: an access a cycle, so at least its accesses an iteration)
     const perMem = new Map();
     for (const op of ops) perMem.set(op.mem, (perMem.get(op.mem) || 0) + 1);
-    const dep = (mem, way, dir) => (p.deps || []).some((d) => (d.variable == null || d.variable === mem || d.variable === this.slots.get(mem)?.part?.of) && d.inter === (way === 'inter') && d[dir]);
+    const called = (mem) => { const x = this.slots.get(mem); return x?.fields ? x.port : mem; };   // (wide words': the array's name)
+    const dep = (mem, way, dir) => (p.deps || []).some((d) => (d.variable == null || d.variable === called(mem) || d.variable === this.slots.get(mem)?.part?.of) && d.inter === (way === 'inter') && d[dir]);
     // (a sum of many terms a tree, as Vitis HLS's EXPRESSION_BALANCE, #2613)
     if (this.balance !== false) balanceSums(g, [...ops.flatMap((op) => op.roots), ...updates.map((u) => u[1]), ...(exitNode != null ? [exitNode] : [])], 4, new Map(updates.map(([r, v]) => [v, r])));
     // (an array of registers the body reads and writes only at the loop's counter, each element's next value a choice of
@@ -412,9 +415,9 @@ export const pipelineSchedMethods = {
     if (slowWhy) why = slowWhy;
     if (ii > asked) {
       const clockSaid = slowWhy ? ' at this clock' : '';
-      p.info.memII = crowded && crowded[1] >= ii ? `the memory '${memOf(crowded[0])}' has one port, accessed ${crowded[1]} times an iteration`
+      p.info.memII = crowded && crowded[1] >= ii ? `the memory '${called(memOf(crowded[0]))}' has one port, accessed ${crowded[1]} times an iteration`
         : why?.kind === 'var' ? `a dependence${clockSaid}: the next iteration reads ${element.has(why.reg) ? `an element of '${element.get(why.reg)}'` : `'${vals.get(why.reg).name}'`} before this one has written it`
-          : why?.kind === 'mem' ? `a dependence${clockSaid}: another iteration's ${why.way === 'raw' ? 'read' : 'write'} of the memory '${why.mem}' must come after this one's ${why.way === 'war' ? 'read' : 'write'}`
+          : why?.kind === 'mem' ? `a dependence${clockSaid}: another iteration's ${why.way === 'raw' ? 'read' : 'write'} of the memory '${called(why.mem)}' must come after this one's ${why.way === 'war' ? 'read' : 'write'}`
             : why?.kind === 'exit' ? `a dependence${clockSaid}: the next iteration must wait for this one to say the loop goes on` : null;
     }
     p.info.pipeII = ii;
