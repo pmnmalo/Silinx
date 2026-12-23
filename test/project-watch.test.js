@@ -427,6 +427,7 @@ test('#9468 the server: git/switch and git/merge: the files they changed told to
     sh('init', '--quiet');
     sh('symbolic-ref', 'HEAD', 'refs/heads/main');
     commit('main');
+    sh('branch', 'old');
     sh('switch', '--quiet', '-c', 'ana');
     await fs.writeFile(path.join(src, 'a.vhd'), '-- ana\n');
     await fs.writeFile(path.join(src, 'b.vhd'), '-- ana\n');
@@ -452,6 +453,21 @@ test('#9468 the server: git/switch and git/merge: the files they changed told to
     };
     assert.deepEqual(await post('switch', 'main'), ['changed src/a.vhd', 'deleted src/b.vhd']);
     assert.deepEqual(await post('merge', 'ana'), ['changed src/a.vhd', 'created src/b.vhd']);
+    // #9901 regression: a page that listens only once its command has started (Open and Pull): the watch began in the middle
+    // of it, and the command's files were told as another program's
+    ctl.abort();
+    while (watcher.watching('Branches')) await sleep(10);
+    const late = [], { watching, command } = watcher;
+    let off = null;
+    const listen = () => { off ??= watcher.subscribe('Branches', ev => late.push(ev), { client: 'tab-a' }); };
+    watcher.watching = n => { const on = watching(n); listen(); return on; };
+    watcher.command = async (...a) => { const end = await command(...a); listen(); await watcher.check('Branches'); return end; };
+    const y = await fetch(`${app.base}/projects/Branches/git/switch`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Silinx-Client': 'tab-a' }, body: JSON.stringify({ branch: 'old' }) });
+    assert.equal(y.status, 200, await y.text());
+    assert.ok(off, 'the page listens since the command started');
+    await watcher.check('Branches'); await watcher.check('Branches');
+    assert.deepEqual(late.map(e => [e.command, e.changes.map(c => `${c.kind} ${c.path}`).sort()]), [['switch', ['changed src/a.vhd', 'deleted src/b.vhd']]]);
+    off();
   } finally {
     ctl.abort();
     await app.close();

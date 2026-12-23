@@ -159,7 +159,6 @@ export async function createApp({ host = '127.0.0.1', token = null, codes = crea
   async function gitCommand([, p, command], client, res) {
     let name;
     try { name = decodeURIComponent(p); } catch { return; }   // (a bad name: refused by its route)
-    if (!watcher.watching(name)) return;
     let ended = false;
     res.once('close', () => { ended = true; });
     const mine = await gitWrites(name);
