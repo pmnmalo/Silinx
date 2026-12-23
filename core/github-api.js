@@ -126,6 +126,13 @@ export async function blobSha(data) {
   return hex(await globalThis.crypto.subtle.digest('SHA-1', all));
 }
 
+/** A file's bytes as a blob is given to GitHub (base64). */
+export function toBase64(bytes) {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  return btoa(s);
+}
+
 /** A blob's content from GitHub (base64) -> its bytes. */
 export function fromBase64(b64) {
   return bytesOfBase64(String(b64 || '').replace(/\s+/g, ''));

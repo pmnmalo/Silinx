@@ -28,7 +28,9 @@ function mergeTexts(items, resolve) {
  *  blobs: GitHub's head's, mine: the project's files, conflicts and take: the pull's; base(path), theirs(path): texts. */
 export async function pullRenames({ paths, blobs, mine, conflicts, take, base, theirs }) {
   const text = p => !DRAWING_RE.test(p);
-  const all = async (list, fn) => Object.fromEntries(await Promise.all(list.map(async p => [p, await fn(p)])));
+  // (a file with no text, a picture, is in no pair: null)
+  const texts = o => Object.fromEntries(Object.entries(o).filter(([, t]) => typeof t === 'string'));
+  const all = async (list, fn) => texts(Object.fromEntries(await Promise.all(list.map(async p => [p, await fn(p)]))));
   const goneThere = conflicts.filter(p => text(p) && !blobs[p] && mine[p] !== undefined);
   const goneHere = conflicts.filter(p => text(p) && mine[p] === undefined && blobs[p]);
   const addedThere = take.filter(p => text(p) && !paths[p]), addedHere = Object.keys(mine).filter(p => text(p) && !paths[p] && !blobs[p]);
@@ -39,18 +41,18 @@ export async function pullRenames({ paths, blobs, mine, conflicts, take, base, t
   }
   if (goneHere.length && addedHere.length) {
     const removed = await all(goneHere, base);
-    for (const r of findRenames(removed, Object.fromEntries(addedHere.map(p => [p, mine[p]])))) out.push({ path: r.to, from: r.from, side: 'mine', v: { base: removed[r.from], mine: mine[r.to], theirs: await theirs(r.from) } });
+    for (const r of findRenames(removed, texts(Object.fromEntries(addedHere.map(p => [p, mine[p]]))))) out.push({ path: r.to, from: r.from, side: 'mine', v: { base: removed[r.from], mine: mine[r.to], theirs: await theirs(r.from) } });
   }
   return out;
 }
 
 // the drawings among a pull's conflicts merged by their objects, the text files by their lines (renamed: the
-// renamed file's, its versions given): { drawings, pending, texts, waiting, left, generated }; blobText(sha): a blob's
+// renamed file's, its versions given): { drawings, pending, texts, waiting, left, generated }; blobText(sha, path): a blob's
 // text, each: a few requests at a time (core/git-rest.js's)
 export async function mergeConflicts({ blobText, each }, m, head, mine, conflicts, resolve, renamed = []) {
   const drawings = [], pending = [];
   for (const p of conflicts.filter(x => DRAWING_RE.test(x))) {
-    const v = { base: await blobText(m.paths[p]?.remote), mine: mine[p] ?? null, theirs: await blobText(head.blobs[p]?.sha) };
+    const v = { base: await blobText(m.paths[p]?.remote, p), mine: mine[p] ?? null, theirs: await blobText(head.blobs[p]?.sha, p) };
     const c = v.mine !== null && v.theirs !== null ? drawingConflicts(p, v.base, v.mine, v.theirs) : null;
     if (!c) continue;
     drawings.push({ ...c, v });
@@ -58,7 +60,7 @@ export async function mergeConflicts({ blobText, each }, m, head, mine, conflict
   }
   const generated = new Set();
   for (const d of drawings) for (const t of [d.v.mine, d.v.theirs]) { try { const g = JSON.parse(t).generatedFile; if (g) generated.add(g); } catch { /* none */ } }
-  const text = async p => ({ path: p, v: { base: await blobText(m.paths[p]?.remote), mine: mine[p] ?? null, theirs: await blobText(head.blobs[p]?.sha) } });
+  const text = async p => ({ path: p, v: { base: await blobText(m.paths[p]?.remote, p), mine: mine[p] ?? null, theirs: await blobText(head.blobs[p]?.sha, p) } });
   const { texts, waiting, left } = mergeTexts([...await each(conflicts.filter(p => !drawings.some(d => d.path === p) && !generated.has(p)), text), ...renamed], resolve);
   return { drawings, pending, texts, waiting, left, generated: [...generated].filter(g => conflicts.includes(g)) };
 }

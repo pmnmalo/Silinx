@@ -10,7 +10,8 @@
 // its last commit or pull is kept beside the storage (localStorage, one key per project of each storage). The single file
 // opened from the disk (file:, #3530) keeps the token in its tab only, never in localStorage: every page opened from the
 // disk shares that one origin's storage.
-import { exactly } from '../../core/file-bytes.js';
+import { exactly, exactText, isBytes, textOfBytes } from '../../core/file-bytes.js';
+import { readStoreWhole } from './whole-local.js';
 import { githubClient, startDeviceFlow, pollDeviceFlow, GitHubError, SCOPE, PRIVATE_SCOPE } from '../../core/github-api.js';
 import { restGit } from '../../core/git-rest.js';
 import { cloneOrChoose } from '../../core/git-clone-exists.js';
@@ -42,18 +43,22 @@ export function browserGit({ store, ops, prefix = 'silinx.' }) {
   };
 
   // the project's files as the repository holds them: silinx.json as committed (without the trust mark, which is this
-  // browser's: #2830), the others as they are
+  // browser's: #2830), the others as they are: a workspace folder's by its bytes where they are no UTF-8 text (#10085), all of
+  // one moment (#9937); the browser's own storage has texts only
   const projects = {
+    bytes: () => store().kind === 'folder',
     exists: name => store().exists(name),
     files: async name => {
-      const p = await store().load(name);
+      const p = await readStoreWhole(store(), name, { exact: true }), files = { ...p.files };
+      for (const [k, b] of p.bytes) files[k] = exactText(b) ?? b;
       const { trusted, madeBy, ...json } = p.json;   // eslint-disable-line no-unused-vars
-      return { ...p.files, 'silinx.json': projectJsonText(name, json) };
+      return { ...files, 'silinx.json': projectJsonText(name, json) };
     },
     // a clone: a project from outside, untrusted until the user trusts it
     create: async (name, files) => {
       const { 'silinx.json': pj, ...rest } = files;
-      await ops.put(name, markUntrusted(JSON.parse(pj)), rest);
+      const bytes = Object.fromEntries(Object.entries(rest).filter(([, d]) => isBytes(d)));
+      await ops.put(name, markUntrusted(JSON.parse(pj)), { ...rest, ...Object.fromEntries(Object.entries(bytes).map(([k, b]) => [k, textOfBytes(b)])) }, { bytes });
     },
     write: async (name, path, text) => {
       if (path !== 'silinx.json') return store().writeFile(name, path, store().kind === 'folder' ? exactly(text) : text);   // (as GitHub has it: UTF-8, #9321)

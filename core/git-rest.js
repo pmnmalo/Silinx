@@ -8,8 +8,10 @@
 // one commit through the Git Data API (a tree on the last one's, a commit, the branch moved: never forced, so a branch
 // GitHub moved meanwhile rejects it: Pull first). A pull is a merge of the files: one changed on GitHub only is taken,
 // one changed here only is kept, one changed on both sides is a conflict, and a conflict pulls nothing. Only the
-// project's text files are its own (what passes the import gate, core/import-gate.js); the repository's other files (its
-// hidden ones: .gitignore, .github; its binary ones) stay on GitHub as they are, never deleted by a commit. A drawing
+// project's files are its own (what passes the import gate, core/import-gate.js): its text files, and, where the project's
+// storage keeps bytes (projects.bytes, #10085), the others as their bytes, a picture, a source in Latin-1; the repository's
+// other files (its hidden ones: .gitignore, .github; its binary ones in a storage of texts) stay on GitHub as they are,
+// never deleted by a commit. A drawing
 // changed on both sides is merged by its objects (#3197, core/git-resolve.js): at once when no object is in conflict,
 // else by the user's choices; its HDL file made from it again (projects.regenerate). A text file changed on both sides
 // is merged by its lines (#4214, core/text-merge.js): at once when its changes are apart, else by the user's choices
@@ -18,6 +20,7 @@
 // Isomorphic: the project's files and the meta are the caller's (adapters), GitHub's client core/github-api.js.
 import { respellFiles } from './case-renames.js';
 import { otherSpelling } from './fold-name.js';
+import { blobEntry, changesOf, encodedAs, mergeable, takenFiles } from './git-bytes.js';
 import { GitHubError, HINT, blobSha, fromBase64, textOf } from './github-api.js';
 import { checkUrl, nameFromRepo } from './github-url.js';
 import { isOwn as own, GITIGNORE } from './git-ignore.js';
@@ -56,7 +59,8 @@ function editedSince(now, later, paths, resolve) {
 }
 
 /** The back end: client (core/github-api.js githubClient); projects: { exists(name), files(name) -> { path: text } (with
- *  silinx.json, as committed), create(name, files) (a clone: untrusted, the caller's), write(name, path, text),
+ *  silinx.json, as committed), bytes() (whether the storage keeps a file that is no UTF-8 text: a Uint8Array then in place of
+ *  its text, given and taken; none: texts only), create(name, files) (a clone: untrusted, the caller's), write(name, path, text),
  *  remove(name, path), rename(name, from, to), regenerate(name, drawing) (its HDL file made from it again) }; meta: { get(name), set(name, m) }. */
 export function restGit({ client, projects, meta }) {
   const { request, repo: R, pathOf } = client;
@@ -92,10 +96,7 @@ export function restGit({ client, projects, meta }) {
     let gated;
     try { gated = gateEntries(entries); } catch (e) { throw e instanceof GateError ? new GitError(`not opened: ${e.message}`, null, 422) : e; }
     if (gated.refusals.length) throw new GitError(`not opened: ${gateMessages({ refusals: gated.refusals, warnings: [] }).join('; ')}`, null, 422);
-    // (a text file only: a binary one is the repository's, left on GitHub)
-    const files = {};
-    for (const f of gated.files) if (typeof f.text === 'string') files[f.path] = f.text;
-    return { files, warnings: gated.warnings };
+    return { files: takenFiles(gated.files, projects.bytes?.()), warnings: gated.warnings };
   }
   // the meta after a commit or a pull: the head, and each own file's hashes (GitHub's, the project's)
   async function remember(name, m, head, mine) {
@@ -111,15 +112,7 @@ export function restGit({ client, projects, meta }) {
     if (!await projects.exists(name)) throw new GitError(`project '${name}' not found`, null, 404);
     const m = await meta.get(name);
     if (!m) return { project: name, repository: false, files: [] };
-    const files = [];
-    const now = await hashes(await local(name));
-    for (const [p, sha] of Object.entries(now)) {
-      const base = m.paths[p];
-      if (!base) files.push({ path: p, state: 'new' });
-      else if (base.local !== sha) files.push({ path: p, state: 'modified' });
-    }
-    for (const p of Object.keys(m.paths)) if (!(p in now)) files.push({ path: p, state: 'deleted' });
-    files.sort((a, b) => a.path.localeCompare(b.path));
+    const files = changesOf(m, await hashes(await local(name)));
     return { project: name, repository: true, root: 'project', remote: `${m.owner}/${m.repo}`, branch: m.branch, upstream: `origin/${m.branch}`, ahead: 0, behind: 0, files };
   }
 
@@ -170,9 +163,8 @@ export function restGit({ client, projects, meta }) {
     if (!msg) throw new GitError('a commit needs a message', 'Say in a few words what changed.');
     if (msg.length > 10_000) throw new GitError('the commit message is too long (at most 10000 characters)');
     let m = await need(name);
-    const { files } = await status(name);
+    const mine = await local(name), now = await hashes(mine), files = changesOf(m, now);
     if (!files.length && !parents) throw new GitError('nothing to commit: the project has no change since the last commit', null, 409);
-    const mine = await local(name);
     const gitignore = !m.gitignore;
     let parent = m.commit, base = m.tree;
     if (!parent) {
@@ -181,18 +173,18 @@ export function restGit({ client, projects, meta }) {
       if (put.status) throw rejected();
       parent = put.commit.sha; base = put.commit.tree.sha;
     }
-    const tree = files.map(f => (f.state === 'deleted' ? { path: f.path, mode: '100644', type: 'blob', sha: null } : { path: f.path, mode: '100644', type: 'blob', content: mine[f.path] }));
+    const blobOf = data => blobEntry(data, body => request('POST', `${R(m.owner, m.repo)}/git/blobs`, body));
+    const tree = await each(files, async f => ({ path: f.path, mode: '100644', type: 'blob', ...(f.state === 'deleted' ? { sha: null } : await blobOf(mine[f.path])) }));
     if (gitignore && m.commit) tree.push({ path: '.gitignore', mode: '100644', type: 'blob', content: GITIGNORE });
     const t = tree.length ? await request('POST', `${R(m.owner, m.repo)}/git/trees`, { base_tree: base, tree }) : { sha: base };
     const c = await request('POST', `${R(m.owner, m.repo)}/git/commits`, { message: msg, tree: t.sha, parents: parents || [parent] });
     const moved = await request('PATCH', `${R(m.owner, m.repo)}/git/refs/heads/${pathOf(m.branch)}`, { sha: c.sha, force: false }, { allow: [409, 422] });
     if (moved.status) throw rejected();
     // (what was committed is the base now; a file changed while committing stays a change)
-    const now = await hashes(mine);
     const paths = { ...m.paths };
     for (const f of files) {
       if (f.state === 'deleted') delete paths[f.path];
-      else paths[f.path] = { remote: await blobSha(mine[f.path]), local: now[f.path] };
+      else paths[f.path] = { remote: now[f.path], local: now[f.path] };
     }
     m = { ...m, commit: c.sha, tree: t.sha, paths, gitignore: true };
     await meta.set(name, m);
@@ -206,11 +198,12 @@ export function restGit({ client, projects, meta }) {
     return { project: name, branch: m.branch, remote: `${m.owner}/${m.repo}`, pushed: false };
   }
 
-  // a blob's text (a drawing's version in a merge)
-  const blobText = async (m, sha) => {
+  // a blob's text (a version in a merge); path: its file's, whose text a storage of bytes takes in another encoding too
+  const blobText = async (m, sha, path = null) => {
     if (!sha) return null;
     const b = await request('GET', `${R(m.owner, m.repo)}/git/blobs/${sha}`);
-    return textOf(b.encoding === 'base64' ? fromBase64(b.content) : new TextEncoder().encode(b.content || ''));
+    const data = b.encoding === 'base64' ? fromBase64(b.content) : new TextEncoder().encode(b.content || '');
+    return path !== null && projects.bytes?.() ? mergeable(path, data) : textOf(data);
   };
   /** Pull GitHub's commits into the project (a merge of its files): { branch, upToDate, files, resolved, merged,
    *  renamed }; a conflict left (a drawing's objects, a text file's hunks, a file removed on one side and changed on the
@@ -229,8 +222,8 @@ export function restGit({ client, projects, meta }) {
   // head, on m's branch
   async function pullFrom(name, m, head, resolve, op = 'pull') {
     const w = WORDS[op];
-    const mine = await local(name);
-    const now = await hashes(mine);
+    const held = await local(name), now = await hashes(held);
+    const mine = Object.fromEntries(Object.entries(held).map(([p, d]) => [p, mergeable(p, d)]));   // (as a merge reads them)
     const theirs = Object.keys(head.blobs).filter(p => own(p) && head.blobs[p].mode !== '120000');
     let take = [], drop = [], conflicts = [];
     for (const p of new Set([...theirs, ...Object.keys(m.paths)])) {
@@ -247,7 +240,7 @@ export function restGit({ client, projects, meta }) {
     conflicts.sort();
     // (a file renamed on one side, changed on the other: the conflict is the renamed file's; GitHub's renamed file
     // is no longer taken as it is, and the old one GitHub removed goes)
-    const renamed = conflicts.length ? await pullRenames({ paths: m.paths, blobs: head.blobs, mine, conflicts, take, base: p => blobText(m, m.paths[p]?.remote), theirs: p => blobText(m, head.blobs[p]?.sha) }) : [];
+    const renamed = conflicts.length ? await pullRenames({ paths: m.paths, blobs: head.blobs, mine, conflicts, take, base: p => blobText(m, m.paths[p]?.remote, p), theirs: p => blobText(m, head.blobs[p]?.sha, p) }) : [];
     if (renamed.length) {
       const from = new Set(renamed.map(r => r.from)), to = new Set(renamed.filter(r => r.side === 'theirs').map(r => r.path));
       conflicts = conflicts.filter(p => !from.has(p));
@@ -256,7 +249,7 @@ export function restGit({ client, projects, meta }) {
     }
     let merge = { drawings: [], texts: [], generated: [] };
     if (conflicts.length || renamed.length) {
-      merge = await mergeConflicts({ blobText: sha => blobText(m, sha), each }, m, head, mine, conflicts, resolve, renamed);
+      merge = await mergeConflicts({ blobText: (sha, p) => blobText(m, sha, p), each }, m, head, mine, conflicts, resolve, renamed);
       if (merge.pending.length || merge.waiting.length || merge.left.length) {
         const c = pullConflictHint({ drawings: merge.pending, texts: merge.waiting, others: merge.left }, { op });
         throw new GitError(`git ${op}: a conflict in ${[...conflicts, ...renamed.map(r => r.path)].sort().join(', ')}: nothing was ${w.did}, the project's files are as they were`,
@@ -275,17 +268,18 @@ export function restGit({ client, projects, meta }) {
     for (const [p, t] of Object.entries(plan.write)) await projects.write(name, p, t);
     for (const p of plan.remove) await projects.remove(name, p);
     for (const d of merge.drawings) await projects.write(name, d.path, d.out.text);
-    for (const t of merge.texts) await projects.write(name, t.path, resolveText(t.m, resolve?.[t.path] || {}));
+    // (in the encoding the file has here, as an edit of it is saved)
+    for (const t of merge.texts) await projects.write(name, t.path, encodedAs(resolveText(t.m, resolve?.[t.path] || {}), held[t.side === 'theirs' ? t.from : t.path]));
     for (const d of merge.drawings) await projects.regenerate?.(name, d.path);
     // (what GitHub has of the merged files, as the project would hold it: the base of their change, which a commit
     // pushes; a file renamed here has none: it is a new file still)
-    const theirsLocal = {};
+    const theirsLocal = {}, hashOf = (p, t) => (projects.bytes?.() && p !== PROJECT_FILE ? head.blobs[p].sha : blobSha(t));   // (a storage of bytes holds GitHub's own)
     for (const p of [...merge.drawings.map(d => d.path), ...merge.texts.filter(t => t.side !== 'mine').map(t => t.path), ...merge.generated]) {
-      const t = merge.drawings.find(d => d.path === p)?.v.theirs ?? merge.texts.find(x => x.path === p)?.v.theirs ?? await blobText(m, head.blobs[p]?.sha);
-      if (t !== null) theirsLocal[p] = await blobSha(t);
+      const t = merge.drawings.find(d => d.path === p)?.v.theirs ?? merge.texts.find(x => x.path === p)?.v.theirs ?? await blobText(m, head.blobs[p]?.sha, p);
+      if (t !== null) theirsLocal[p] = await hashOf(p, t);
     }
     // (a file renamed here: GitHub's version its base, so that a commit removes it there)
-    for (const r of renamed) if (r.side === 'mine') theirsLocal[r.from] = await blobSha(r.v.theirs);
+    for (const r of renamed) if (r.side === 'mine') theirsLocal[r.from] = await hashOf(r.from, r.v.theirs);
     // the new base: a file taken from GitHub (or the same on both sides) at GitHub's; one changed here only keeps its
     // base, so that it stays a change (a file GitHub's version of which is no text of the project's: left out, as at
     // the clone)
