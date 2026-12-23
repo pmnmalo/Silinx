@@ -86,3 +86,13 @@ test('#9690 ~^ of a condition in an expression of more than one bit: refused wit
   assert.equal(t.ok, false);
   assert.deepEqual(t.errors.map(e => e.line), [4]);
 });
+
+test('#10008 a division by a constant 0, x in Verilog: refused with its line', () => {
+  for (const e of ['4 / 0', "4'd3 % 2'd0", "-4'sd1 / 2'd0", 'a / 0', "a % 4'd0", "a / 40'd0", 'a + 4 / 0']) {
+    for (const [v, line] of [[`  assign y = ${e};`, 2], [`  wire z;\n  assign y = ${e};`, 3], ...(e.includes('a') ? [] : [[`  wire z;\n  localparam signed [5:0] P = ${e};\n  assign y = P;`, 3], [`  wire z;\n  parameter P = ${e};\n  assign y = P;`, 3], [`  wire z;\n  reg [7:0] r = ${e};\n  assign y = r;`, 3]])]) {
+      const t = translateSource(`module t(input [7:0] a, output [7:0] y);\n${v}\nendmodule\n`, { path: 't.v', to: 'vhdl' });
+      assert.deepEqual([t.ok, t.errors], [false, [{ line, message: 'a division by a constant 0 cannot be translated to VHDL' }]], v);
+    }
+  }
+  assert.equal(translateSource("module t(input [7:0] a, output [7:0] y);\n  assign y = a / 4'd2 + 0 / 3;\nendmodule\n", { path: 't.v', to: 'vhdl' }).ok, true);
+});
