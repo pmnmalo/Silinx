@@ -3291,10 +3291,15 @@ clock of the Cortex-A9 (1.5 ns at 666.7 MHz). The PS is as Silinx's ps7_init set
 Any other address stops the run, and the address is said.
 
 An engine that runs the compiled program instruction by instruction is being made (#4690): its core is
-`packages/silinx-cortexa` (MIT), which nothing uses yet. It has the A32 and the Thumb (Thumb-2) instructions of ARMv7-A
-but the floating-point and NEON ones, the modes, the exceptions and the interrupts. An instruction it does not have, or a use the architecture calls
-UNPREDICTABLE, stops the run, named with its address. It takes one clock per instruction, assumed, and it models no
+`packages/silinx-cortexa` (MIT). It has the A32 and the Thumb (Thumb-2) instructions of ARMv7-A but the floating-point
+and NEON ones, the modes, the exceptions and the interrupts. An instruction it does not have, or a use the architecture
+calls UNPREDICTABLE, stops the run, named with its address. It takes one clock per instruction, assumed, and it models no
 cache and no MMU (an unaligned access is an alignment fault).
+`core/zynq-ps-arm.js` runs a PS program's ELF on it, with the registers of the same model the C interpreter's run has, in
+the on-chip memory as after a reset: 192 KB at 0 and its last 64 KB at 0xFFFF0000. An access to an address with no register
+ends the run, named with its instruction. So does a byte or a halfword written to a register other than the UART's FIFO;
+one read is taken from its word. An exception is said and goes to the program's vector. The memory starts at 0, where the
+chip's holds anything. No run of the interface uses it yet.
 
 In **Simulate and Try it** (#4689, part 5b; `core/bench-sim-zynq.js`), a Zynq FPGA device with a PS program has its PS
 as a device of the run of its own, `<id>_ps` (the plan's `ps`, `core/bench-build.js`). The interpreter cannot stop
