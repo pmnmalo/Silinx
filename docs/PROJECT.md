@@ -1012,6 +1012,12 @@ The browser edition also compares the disk with the text the writer knew at ever
 `build/`): another one there is told and the write refused, as with an `If-Match` below; the next one, the change known, is
 made. A rename onto a file made outside meanwhile is refused.
 
+In both editions the operations that change a project (a file written, renamed or deleted, the project saved, trusted,
+renamed or deleted, its opening's migration) run one at a time, each whole: in the local server under the project's lock,
+every process's; in the browser edition one after another in the page and, by the browser's Web Locks where it has them,
+in its other tabs (#9795). So two at once keep each its entry in `silinx.json`, and of two saves over one revision the
+second is refused (412, #9796). Two New Projects of one name at once: the second is refused, the name taken (#9797).
+
 ## A file an assistant writes whole
 
 A tool of the MCP that writes a whole file the assistant gives (`write_file`, `import_source`'s `replace`, a PNML net

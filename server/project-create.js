@@ -13,7 +13,7 @@ import { boardConstraintsFile, ucfPort } from '../core/board-constraints.js';
 import { resolveBoard } from './devices.js';
 import { topForBoard } from '../core/board-generics.js';
 import { normalizePath } from '../core/import-gate.js';
-import { sameProject } from '../core/project-name.js';
+import { projectNameError, sameProject } from '../core/project-name.js';
 import { boardRefusal, circuitExample, createRefusal, multiStart, noDeviceStart } from '../core/project-start.js';
 import { exampleName } from '../core/examples.js';
 import { newSystemFiles, BENCH_PATH, FOLDER_BENCH_PATH } from '../core/bench-doc.js';
@@ -24,7 +24,7 @@ import * as trustStore from './trust-store.js';
 import { parseDescription } from '../core/project-json.js';
 import { newDeviceFolder } from '../core/import-source.js';
 import { workspaceDir, projectDir, safeJoin, HttpError, PROJECT_FILE, isProjectFile, EXAMPLES_DIR, TEST_DESIGNS_DIR,
-  exists, walk, recordedTrust, writeProject, writeAtomic } from './projects.js';
+  exists, walk, recordedTrust, writeProject, writeAtomic, lockProject } from './projects.js';
 
 async function copyDir(src, dst, { skipRoot = null } = {}) {
   await fs.mkdir(dst, { recursive: true });
@@ -40,7 +40,12 @@ async function copyDir(src, dst, { skipRoot = null } = {}) {
 // madeBy 'mcp': a project the MCP server makes, untrusted too, its messages saying so (#2981)
 // start: what it starts with (core/project-start.js, #7892): circuit, no device (#3780: an empty one or a Circuit example's,
 // no board, no constraints); multi, several devices (its bench empty, or a System example's); single or none, one
-export async function createProject({ name, template: given = 'empty', device, board, start = null, fromOutside = false, madeBy = null }) {
+// (under the name's lock: two at once were both made, one over the other, #9797)
+export async function createProject(o) {
+  return projectNameError(o.name) ? create(o) : lockProject(o.name, () => create(o));   // (no project's name: refused, no lock)
+}
+
+async function create({ name, template: given = 'empty', device, board, start = null, fromOutside = false, madeBy = null }) {
   const template = exampleName(given);   // (an example's old name, #5894)
   // (a circuit starts empty or from a Circuit or simulation-only example, multi-device empty or from a System example: core/project-start.js, #4702)
   const refused = createRefusal(start, template);

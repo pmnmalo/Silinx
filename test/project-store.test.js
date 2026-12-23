@@ -1122,3 +1122,21 @@ test('#8849 projectFromZip: a .xise with a silinx.json of settings, the ISE proj
     { textOf, xiseProject: () => { throw new Error('read as an ISE project'); } });
   assert.deepEqual(Object.keys(a.files).sort(), ['p.xise', 'src/top.vhd']);
 });
+
+test('#9795 #9796 two tabs that write one project at once (its Web Lock): every entry kept, the second save over one revision refused', async (t) => {
+  const waits = new Map(), asked = new Set();   // (the browser's locks, one for its tabs)
+  const locks = { request: (key, fn) => { asked.add(key); const r = (waits.get(key) ?? Promise.resolve()).then(fn); waits.set(key, r.catch(() => {})); return r; } };
+  const was = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  Object.defineProperty(globalThis, 'navigator', { value: { locks }, configurable: true });
+  t.after(() => (was ? Object.defineProperty(globalThis, 'navigator', was) : delete globalThis.navigator));
+  const other = await import('../web/js/project-store.js?tab=2');   // (another page: a queue of its own)
+  const st = memStorage(), one = projectOps(() => browserStore(st)), two = other.projectOps(() => other.browserStore(st));
+  await one.create({ name: 'T' });
+  await Promise.all([one.writeFile('T', 'src/a.vhd', 'a'), two.writeFile('T', 'src/b.vhd', 'b'), one.writeFile('T', 'src/c.vhd', 'c'), two.writeFile('T', 'src/d.vhd', 'd')]);
+  assert.deepEqual((await one.project('T')).files.map((f) => f.path).sort(), ['src/a.vhd', 'src/b.vhd', 'src/c.vhd', 'src/d.vhd']);
+  const p = await one.project('T'), q = await two.project('T');
+  const r = await Promise.allSettled([one.saveProject('T', { ...p, junk: 1 }, { ifMatch: one.etagOf(p) }), two.saveProject('T', { ...q, junk: 2 }, { ifMatch: two.etagOf(q) })]);
+  assert.deepEqual(r.map((x) => x.reason?.status ?? 'saved'), ['saved', 412]);
+  assert.equal((await two.project('T')).junk, 1);
+  assert.equal(asked.size, 1, 'one lock, the project\'s');
+});

@@ -384,6 +384,34 @@ export async function readBuildResults(store, name, { modelVersion }) {
 }
 
 // ------------------------------------------------------------------ the project operations
+// one operation at a time on a project of a store: this page's, one after the other, and the browser's other tabs' by its
+// Web Lock, where it has them (as the versions', web/js/versions-local.js)
+const running = new Map();
+function withProjectLock(store, name, fn) {
+  const key = `silinx-project\u0000${store.kind}:${store.label || ''}\u0000${String(name).toLowerCase()}`, web = globalThis.navigator?.locks;
+  const run = (running.get(key) || Promise.resolve()).then(() => (web ? web.request(key, fn) : fn()));
+  const tail = run.catch(() => {});
+  running.set(key, tail);
+  tail.then(() => { if (running.get(key) === tail) running.delete(key); });
+  return run;
+}
+// the operations that read a project, change it and write it, each run whole, as under the local server's project lock: two
+// at once each wrote the description they had read, an entry lost (#9795), two saves over one revision both taken (#9796).
+// One operation calls another by `ops`, inside the lock it holds
+function oneAtATime(ops, S) {
+  const locked = fn => async (name, ...a) => withProjectLock(S(), name, () => fn(name, ...a));
+  return {
+    ...ops,
+    // (opened: its migration writes it; read in the middle of a command, nothing is written)
+    project: (name, o) => (o?.asIs ? ops.project(name, o) : locked(ops.project)(name, o)),
+    ...Object.fromEntries(['saveProject', 'trustProject', 'writeFile', 'renameFile', 'deleteFile', 'deleteProject'].map(k => [k, locked(ops[k])])),
+    // (both names held, in one order whoever asks, as the server's)
+    renameProject: async (from, to) => {
+      const names = [...new Set([from, to].map(n => String(n).toLowerCase()))].sort();
+      return names.reduceRight((run, n) => () => withProjectLock(S(), n, run), () => ops.renameProject(from, to))();
+    },
+  };
+}
 /** The API's project calls on the store `getStore()` returns (the one in use). */
 export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {}) {
   const S = () => getStore();
@@ -678,7 +706,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
       return p.json.files.map(f => ({ ...f, text: p.files[f.path] ?? '', missing: p.files[f.path] === undefined }));
     },
   };
-  return ops;
+  return oneAtATime(ops, S);
 }
 
 /** The projects of a listing ({ name, modified }) by when each was last used, the newest first (#1156): its last change
