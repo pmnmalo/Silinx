@@ -11,7 +11,7 @@ import * as V from './values.js';
 import { asText, bindExpr, bindTo, edgeOperand, hierResolve, lookupScoped, slvNum, strAsLogic } from './elab-expr.js';
 import { aliasBounds } from './elab-instance.js';
 import { CALL_NESTING_MESSAGE, MAX_CALL_NESTING, MAX_VLOG_CALL_NESTING, callNestingMessage } from './util.js';
-import { besideSigned } from './elab-sign.js';
+import { besideSigned, markOf, resultType } from './elab-sign.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 
 // Calls nested in calls (#3508): the subprograms being bound, one inside another's body. A call past MAX_CALL_NESTING is
@@ -449,8 +449,8 @@ export function bindCall(E, entry, rawArgs, name, loc) {
   // a function's output / inout arguments (SystemVerilog f(k, o) in an expression): the actuals
   // are assigned when it returns
   const outs = decl.params.map((p, k) => (p.dir === 'out' || p.dir === 'inout') && argExprs[k] && isLvalueExpr(argExprs[k]) ? bindLvalue(E, argExprs[k], loc) : null);
-  if (outs.some(Boolean)) return { k: 'call', fn, args, t: fn.retT, outTargets: outs, loc };
-  return fold({ k: 'call', fn, args, t: fn.retT });
+  if (outs.some(Boolean)) return { k: 'call', fn, args, t: resultType(fn, args), outTargets: outs, loc };
+  return fold({ k: 'call', fn, args, t: resultType(fn, args) });
 }
 
 // Bound function / procedure for these argument types (cached per argument types).
@@ -459,7 +459,7 @@ export function bindCall(E, entry, rawArgs, name, loc) {
 // again with its constant integer arguments known as constants (cached per argument value).
 // The cache key of an argument's type: its kind, width and sign, and for a vector or an array its
 // index range and direction (an unconstrained parameter takes them: 'range, 'left, indexing)
-const argTypeKey = t => `${t.kind}${t.w}${t.s ? 's' : ''}`
+const argTypeKey = t => `${t.kind}${t.w}${t.s ? 's' : ''}${t.moving ? 'm' : ''}`
   + (t.kind === 'array' ? `[${t.left}:${t.right}${t.desc ? 'd' : ''}x${t.len}]{${t.elem ? argTypeKey(t.elem) : ''}}`
     : t.kind === 'logic' && t.left !== undefined ? `[${t.left}:${t.right}${t.desc ? 'd' : ''}]` : '');
 
@@ -555,10 +555,11 @@ function bindSubprogram(entry, args, key, sigActuals, consts) {
       fn.body = bindBlock(FE, decl.body, decl.loc);
       if (FE.entry?.length) fn.body.stmts.unshift(...FE.entry);
       if (retOpen) {
-        // unconstrained return type (VHDL): the width of the returned values, when they agree
+        // unconstrained return type (VHDL): the width of the returned values, when they agree, with the declared type's sign and mark (#9955)
         const ws = new Set();
-        walk(fn.body, x => { if (x.k === 'ret' && x.value && x.value.t) ws.add(x.value.t.kind === 'logic' ? x.value.t.w : -1); });
-        if (ws.size === 1 && !ws.has(-1)) fn.retT = vecT([...ws][0], !!fn.retT.s);
+        let moving = false;   // (a returned slice of run-time bounds)
+        walk(fn.body, x => { if (x.k === 'ret' && x.value && x.value.t) moving ||= !!x.value.t.moving, ws.add(x.value.t.kind === 'logic' ? x.value.t.w : -1); });
+        if (ws.size === 1 && !ws.has(-1)) fn.retT = { ...vecT([...ws][0], !!FE.retArray.s), ...(moving ? { moving } : markOf(FE.retArray)) };
       }
       if (retArray) {
         // (an unconstrained array's: the first returned one's bounds, the others' elements left to right with its, #10271)

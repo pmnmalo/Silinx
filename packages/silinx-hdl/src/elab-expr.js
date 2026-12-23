@@ -16,7 +16,7 @@ import {
 } from './elaborate.js';
 import { arrayConcat, bindBuiltin, bindCall, bindVlogCall, compareStrings, joins, ownVector, positional, stringOf, svMethod, turnTo } from './elab-call.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
-import { besideSigned, concatNode, mixedSign } from './elab-sign.js';
+import { besideSigned, concatNode, lengthsDiffer, markOf, mixedSign } from './elab-sign.js';
 export { BUILTIN_SUBPROGRAMS, TEXTIO_PROCS, aggregateParamType, bindTextio, boundFunction, checkCallNesting, pickOverload, positional } from './elab-call.js';
 
 const ARITH = new Set(['+', '-', '*', '/', '%', 'mod', 'rem', '**']);
@@ -240,11 +240,11 @@ function bindExpr0(E, e, expect, loc) {
       return fold({ k: 'repl', count: { k: 'c', val: V.fromInt(n), t: INT }, a, t: vecT(n * a.t.w) });
     }
     case 'unary': {
-      const a = bindExpr(E, e.a, expect, loc);
+      const v = bindExpr(E, e.a, expect, loc), a = e.o === 'abs' ? slvNum(E, v) : v;
       let t;
       if (e.o === '+' && E.lang === 'vhdl') return a;
       if (a.t.kind === 'real' && (e.o === '-' || e.o === 'abs')) return fold({ k: 'un', o: e.o, a, t: REAL, fp: true });
-      if (e.o === '~' || e.o === '-' || e.o === 'abs') t = a.t.kind === 'bool' ? BOOL : (a.t.kind === 'int' || a.t.kind === 'time' ? a.t : vecT(a.t.w, a.t.s));
+      if (e.o === '~' || e.o === '-' || e.o === 'abs') t = a.t.kind === 'bool' ? BOOL : (a.t.kind === 'int' || a.t.kind === 'time' ? a.t : { ...vecT(a.t.w, a.t.s), ...markOf(a.t) });
       else t = E.lang === 'vhdl' && e.o === '!' ? BOOL : BIT;
       if (e.o === '~' && a.t.kind === 'logic' && a.t.scalar) t = BIT;
       return fold({ k: 'un', o: e.o, a, t });
@@ -495,13 +495,15 @@ export function sliceNode(E, base, leftE, rightE, loc, dir) {
   // one is 0: `u(k + 3 downto k)` was of 1 bit, #9734; `l(w - 1 downto 0)` with w's integer'low, #4358): its width is known at run time only; its type
   // has the prefix's, and its value keeps the run-time width (an assignment takes the target's)
   // (not in a function: its result's width is the slice's, and a constant argument binds it again with its value, #4476)
-  if (vdir && !(E.inFunction && !E.inTask) && [left, right].some(varBound)) {
+  let moving = false;
+  if (vdir && [left, right].some(varBound)) {
     // (unless its width does not depend on them: a 1-bit `par(a * 1 + 0 downto a * 1)` with a at integer'low, #4487)
     const fw = fixedWidth(E, left, right, vdir);
-    if (fw == null) return { k: 'dslice', base, left, right, t: vecT(base.t.w, base.t.s), dir: vdir, dyn: true };
-    w = fw;
+    moving = fw == null;
+    if (moving && !(E.inFunction && !E.inTask)) return { k: 'dslice', base, left, right, t: { ...vecT(base.t.w, base.t.s), moving }, dir: vdir, dyn: true };
+    if (!(E.inFunction && !E.inTask)) w = fw;
   }
-  return { k: 'dslice', base, left, right, t: vecT(w, E.lang === 'vhdl' && base.t.s), ...(vdir ? { dir: vdir } : {}) };   // (VHDL: its prefix's type, #9952)
+  return { k: 'dslice', base, left, right, t: { ...vecT(w, E.lang === 'vhdl' && base.t.s), ...(moving ? { moving } : markOf(base.t)) }, ...(vdir ? { dir: vdir } : {}) };   // (VHDL: its prefix's type, #9952)
 }
 
 // A slice of an array (`mem(0 to 3)` of an array of vectors, #11): the elements of a constant
@@ -545,8 +547,8 @@ export function strAsLogic(n, other) {
 export const asText = (E, n, e, loc) => (E.lang === 'vhdl' && n.k === 'c' && n.t.kind === 'logic' ? bindExpr(E, e, STR, loc) : n);
 
 // std_logic_signed: std_logic_vector operands of arithmetic and comparisons are signed
-export function slvNum(E, n) {
-  if (E.slvArith !== 'signed' || n.t.kind !== 'logic' || n.t.mark !== 'std_logic_vector' || n.t.s) return n;
+export function slvNum(E, n, beside) {
+  if (E.slvArith !== 'signed' || (n.t.made && beside?.t.moving) || n.t.kind !== 'logic' || n.t.mark !== 'std_logic_vector' || n.t.s) return n;
   return fold({ k: 'conv', a: n, ext: true, t: { ...n.t, s: true } });
 }
 
@@ -626,7 +628,7 @@ function bindBinary1(E, e, expect, loc, a) {
   if (E.lang === 'verilog' && (svString(E, a) || svString(E, b))) { const c = compareStrings(o, a, b); if (c) return c; }
   if (E.lang === 'verilog' && (a.t.w === 0 || b.t.w === 0) && (a.t.kind === 'class' || a.t.kind === 'null' || b.t.kind === 'class' || b.t.kind === 'null' || a.t.kind === 'vif' || b.t.kind === 'vif')) return svClasses(ElabError, loc).compareHandles(o, a, b, loc);   // (#8804)
   if (E.lang === 'verilog') { a = strVec(E, a); b = strVec(E, b); }
-  if (E.lang === 'vhdl' && (ARITH.has(o) || CMP.has(o))) { a = slvNum(E, a); b = slvNum(E, b); }
+  if (E.lang === 'vhdl' && (ARITH.has(o) || CMP.has(o))) { const l = a; a = slvNum(E, a, b); b = slvNum(E, b, l); }
   if (E.lang === 'vhdl' && (ARITH.has(o) || CMP.has(o) || BITWISE.has(o))) { a = besideSigned(a, b); b = besideSigned(b, a); }
   // REAL operands: floating point (time * real, real / real, comparisons...)
   const fp = a.t.kind === 'real' || b.t.kind === 'real';
@@ -638,7 +640,7 @@ function bindBinary1(E, e, expect, loc, a) {
     // std_logic_1164 '=' on std_logic_vector (no std_logic_unsigned / _signed): arrays of
     // different lengths are never equal (IEEE 1076 §9.2.3)
     if (E.lang === 'vhdl' && !E.slvArith && (o === '==' || o === '!=') && a.t.kind === 'logic' && b.t.kind === 'logic' &&
-        (a.t.mark || b.t.mark) && a.t.w !== b.t.w) return { k: 'c', val: V.fromBool(o === '!='), t: BOOL };
+        lengthsDiffer(a.t, b.t)) return { k: 'c', val: V.fromBool(o === '!='), t: BOOL };
     // VHDL '=' / '/=' compare the enumeration values exactly ('X' = 'X' is true, 'U' /= '1' too);
     // the matching ?= / ?/= treat the '-' bits as don't cares
     if (E.lang === 'vhdl') return { k: 'bin', o, a, b, t: BOOL, vh: o === '==' || o === '!=', ...(e.match && a.t.kind === 'logic' ? { match: true } : {}) };
@@ -646,7 +648,7 @@ function bindBinary1(E, e, expect, loc, a) {
   }
   if (o === '&&' || o === '||') return { k: 'bin', o, a, b, t: BIT };
   if (SHIFT.has(o)) {
-    const n = { k: 'bin', o, a, b, t: a.t.kind === 'int' ? a.t : { ...vecT(a.t.w, a.t.s), ...(a.t.mark ? { mark: a.t.mark } : {}) } };
+    const n = { k: 'bin', o, a, b, t: a.t.kind === 'int' ? a.t : { ...vecT(a.t.w, a.t.s), ...markOf(a.t) } };
     // VHDL sll/srl/sla/sra/rol/ror: a negative count shifts the other way; bit_vector sla / sra
     // replicate the rightmost / leftmost bit (numeric_std's sla / sra are shift_left / shift_right)
     if (E.lang === 'vhdl') { n.vs = true; if (a.t.mark === 'bit_vector') n.fill = true; }
@@ -667,7 +669,7 @@ function bindBinary1(E, e, expect, loc, a) {
   if (o === '*' && E.lang === 'vhdl') w = a.t.w + b.t.w;
   // (VHDL boolean and / or / nand / nor are short-circuit operators: sc)
   if (BITWISE.has(o) && a.t.kind === 'bool' && b.t.kind === 'bool') return { k: 'bin', o, a, b, t: BOOL, ...(o !== '^' && o !== '~^' ? { sc: true } : {}) };
-  const t = BITWISE.has(o) && w === 1 && (a.t.scalar || b.t.scalar) ? BIT : vecT(w, s);
+  const t = BITWISE.has(o) && w === 1 && (a.t.scalar || b.t.scalar) ? BIT : { ...vecT(w, s), ...(BITWISE.has(o) && !s && markOf(a.t, b.t)) };
   // (numeric_std: a quotient has the dividend's length, rem and mod the divisor's, #9345)
   const own = E.lang !== 'vhdl' ? w : o === '/' ? a.t.w : o === 'rem' || o === 'mod' ? b.t.w : w;
   return own < w ? fold({ k: 'conv', a: { k: 'bin', o, a, b, t }, ext: s, t: vecT(own, s) }) : { k: 'bin', o, a, b, t };

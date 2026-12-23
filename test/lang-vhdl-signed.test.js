@@ -83,38 +83,132 @@ ${OUTS.map((o, k) => (o.w === 1 ? `  y${k} <= '1' when ${o.text} else '0';` : ` 
 end rtl;
 ` }];
 const INPUTS = Array.from({ length: 64 }, (_, k) => ({ c: k & 31, a: k >> 5 }));
-/** The outputs that differ from their value: got(k, { c, a }) is output k's for the inputs. */
-const wrong = (rows) => OUTS.flatMap((o, k) => INPUTS.map((v, j) => [rows[j][k], o.value(v.c, v.a), v]).filter(([got, want]) => got !== want).slice(0, 1)
+/** The outputs that differ from their value: rows[j][k] is output k's for the inputs j. */
+const wrong = (rows, outs) => outs.flatMap((o, k) => INPUTS.map((v, j) => [rows[j][k], o.value(v.c, v.a), v]).filter(([got, want]) => got !== want).slice(0, 1)
   .map(([got, want, v]) => `${o.text}: ${got}, not ${want}, for c = ${v.c.toString(2).padStart(5, '0')}, a = ${v.a}`));
 
-test('#9952 the simulator: a literal, a slice and a concatenation beside a signed', () => {
-  const d = designOf(SOURCE, 't');
-  assert.deepEqual(d.diags.map((x) => x.message), []);
-  const s = new Simulator(d, {}), port = new Map(d.top.ports.map((p) => [p.name, p.sig]));
-  const rows = INPUTS.map(({ c, a }, j) => {
-    s.force(port.get('c'), V.fromInt(BigInt(c), 5, true)); s.force(port.get('u'), V.fromInt(BigInt(c), 5, false)); s.force(port.get('a'), V.fromInt(BigInt(a), 1, false));
-    s.run((j + 1) * 1000);
-    return OUTS.map((_, k) => Number(`0b${V.toBin(port.get(`y${k}`).val)}`));
+/** The tests of a design t's outputs (outs: { text, w, value }) on the three engines. */
+function engineTests(what, source, outs) {
+  test(`${what}: the simulator`, () => {
+    const d = designOf(source, 't');
+    assert.deepEqual(d.diags.map((x) => x.message), []);
+    const s = new Simulator(d, {}), port = new Map(d.top.ports.map((p) => [p.name, p.sig]));
+    const rows = INPUTS.map(({ c, a }, j) => {
+      s.force(port.get('c'), V.fromInt(BigInt(c), 5, !!port.get('c').t.s)); s.force(port.get('u'), V.fromInt(BigInt(c), 5, false)); s.force(port.get('a'), V.fromInt(BigInt(a), 1, false));
+      s.run((j + 1) * 1000);
+      return outs.map((_, k) => Number(`0b${V.toBin(port.get(`y${k}`).val)}`));
+    });
+    assert.deepEqual(wrong(rows, outs), []);
   });
-  assert.deepEqual(wrong(rows), []);
-});
 
-test('#9952 the synthesis Verilog, on the compiled engine', async () => {
-  const s = await compiledOf(SOURCE, 't');
-  const rows = INPUTS.map(({ c, a }) => { s.set('c', c); s.set('u', c); s.set('a', a); s.cycle(1); return OUTS.map((_, k) => Number(s.get(`y${k}`))); });
-  assert.deepEqual(wrong(rows), []);
-});
+  test(`${what}: the synthesis Verilog, on the compiled engine`, async () => {
+    const s = await compiledOf(source, 't');
+    const rows = INPUTS.map(({ c, a }) => { s.set('c', c); s.set('u', c); s.set('a', a); s.cycle(1); return outs.map((_, k) => Number(s.get(`y${k}`))); });
+    assert.deepEqual(wrong(rows, outs), []);
+  });
 
-test('#9952 View C Model', { skip: noCC }, () => {
-  const m = hdlToC(designOf(SOURCE, 't')), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-signed-'));
-  try {
-    const file = path.join(dir, 'm.c'), exe = path.join(dir, process.platform === 'win32' ? 'm.exe' : 'm');
-    fs.writeFileSync(file, `${m.text}\n#include <stdio.h>\nint main(void) {\n  t_t s; t_init(&s);\n${INPUTS.map(({ c, a }) => `  s.c = ${c}; s.u = ${c}; s.a = ${a}; t_eval(&s);\n${OUTS.map((_, k) => `  printf("%u ", (unsigned)s.y${k});`).join('\n')}\n  printf("\\n");`).join('\n')}\n  return 0;\n}\n`);
-    execFileSync(CC, ['-std=c99', '-w', '-O0', '-o', exe, file]);
-    const rows = lf(execFileSync(exe, { encoding: 'utf8' })).trim().split('\n').map((l) => l.trim().split(' ').map(Number));
-    assert.deepEqual(wrong(rows), []);
-  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
-});
+  test(`${what}: View C Model`, { skip: noCC }, () => {
+    const m = hdlToC(designOf(source, 't')), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-signed-'));
+    try {
+      const file = path.join(dir, 'm.c'), exe = path.join(dir, process.platform === 'win32' ? 'm.exe' : 'm');
+      fs.writeFileSync(file, `${m.text}\n#include <stdio.h>\nint main(void) {\n  t_t s; t_init(&s);\n${INPUTS.map(({ c, a }) => `  s.c = ${c}; s.u = ${c}; s.a = ${a}; t_eval(&s);\n${outs.map((_, k) => `  printf("%u ", (unsigned)s.y${k});`).join('\n')}\n  printf("\\n");`).join('\n')}\n  return 0;\n}\n`);
+      execFileSync(CC, ['-std=c99', '-w', '-O0', '-o', exe, file]);
+      const rows = lf(execFileSync(exe, { encoding: 'utf8' })).trim().split('\n').map((l) => l.trim().split(' ').map(Number));
+      assert.deepEqual(wrong(rows, outs), []);
+    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  });
+}
+
+engineTests('#9952 a literal, a slice and a concatenation beside a signed', SOURCE, OUTS);
+
+// std_logic_signed's std_logic_vectors (#9955): whatever a vector is made of, its operators read a signed
+const V6 = (c, a) => (c << 1) | a, B = 'conv_integer(\'0\' & a)';
+const SLV = [
+  ['(c & a) < 0', (c, a) => S(V6(c, a), 6) < 0],
+  ['(c & a) = -8', (c, a) => S(V6(c, a), 6) === -8],
+  ['(c & a) + 1 < 0', (c, a) => S(V6(c, a) + 1, 6) < 0],
+  ['conv_integer(c & a) < 0', (c, a) => S(V6(c, a), 6) < 0],
+  ['c > a & "000"', (c, a) => S(c, 5) > (a ? -8 : 0)],
+  [`c(3 + ${B} downto ${B}) < 0`, (c, a) => S(c >> a, 4) < 0],
+  ['(c and "11100") < 0', (c) => S(c & 28, 5) < 0],
+  ['(not c) < 0', (c) => S(~c, 5) < 0],
+  ['(not (c & a)) > 3', (c, a) => S(~V6(c, a), 6) > 3],
+  ['(-c) < 0', (c) => S(-S(c, 5), 5) < 0],
+  ['(abs c) = 5', (c) => Math.abs(S(c, 5)) === 5],
+  ['c(3 downto 0) < 0', (c) => S(c, 4) < 0],
+  ['c = "111"', (c) => S(c, 5) === -1],
+  ['(c and u) < a & "00"', (c, a) => S(c, 5) < (a ? -4 : 0)],
+  ['(c(4 downto 3) & u(2 downto 0)) < 5', (c) => S(c, 5) < 5],
+  ['same(c) < 5', (c) => S(c, 5) < 5],
+  ['same(c) < c(3 downto 0)', (c) => S(c, 5) < S(c, 4)],
+  ['same(same(c)) + 1 < 0', (c) => S(S(c, 5) + 1, 5) < 0],
+  ['(not same(c)) < 0', (c) => S(~c, 5) < 0],
+  ['low(c) < 0', (c) => S(c, 4) < 0],
+  ['fixed(c) < 0', (c) => S(c, 5) < 0],
+  ['gate(1, c) < 0', (c) => S(c, 5) < 0],
+].map(([text, f]) => ({ text, w: 1, value: (c, a) => Number(f(c, a)) }));
+// (functions returning a std_logic_vector: of their argument's length, of another, of their own subtype, of a natural)
+const FUNCTIONS = `  function same(v : std_logic_vector) return std_logic_vector is begin return v; end same;
+  function low(v : std_logic_vector(4 downto 0)) return std_logic_vector is begin return v(3 downto 0); end low;
+  subtype five is std_logic_vector(4 downto 0);
+  function fixed(v : std_logic_vector) return five is begin return v; end fixed;
+  function gate(n : natural; v : std_logic_vector(4 downto 0)) return std_logic_vector is
+    variable r : std_logic_vector(4 downto 0);
+  begin
+    r := v;
+    if n = 0 then r := "00000"; end if;
+    return r;
+  end gate;`;
+const slvDesign = (lib, outs, decls = FUNCTIONS) => [{ path: 't.vhd', lang: 'vhdl', text: `library ieee;
+use ieee.std_logic_1164.all;
+use ieee.${lib}.all;
+entity t is port (c, u : in std_logic_vector(4 downto 0); a : in std_logic${outs.map((o, k) => `;\n  y${k} : out std_logic`).join('')}); end t;
+architecture rtl of t is
+${decls}
+begin
+${outs.map((o, k) => `  y${k} <= '1' when ${o.text} else '0';`).join('\n')}
+end rtl;
+` }];
+engineTests('#9955 std_logic_signed: a concatenation, a moving slice, not, and', slvDesign('std_logic_signed', SLV), SLV);
+
+// numeric_std alone: std_logic_vectors of different lengths are never equal, made of others too; std_logic_unsigned's as they were
+const PLAIN = [
+  ['(c & a) = "1000"', () => false],
+  ['(c and "11111") = "1000"', () => false],
+  ['(c & a) = "001000"', (c, a) => V6(c, a) === 8],
+  ['signed(c & a) < 0', (c) => c > 15],
+  ['same(c) = "1000"', () => false],
+  ['same(c) = "01000"', (c) => c === 8],
+  ['same(std_logic_vector(signed(c))) = "001000"', () => false],
+].map(([text, f]) => ({ text, w: 1, value: (c, a) => Number(f(c, a)) }));
+engineTests('#9955 std_logic_1164\'s equality', slvDesign('numeric_std', PLAIN), PLAIN);
+const UNSIGNED = [['(c & a) > 40', (c, a) => V6(c, a) > 40], ['(not c) > "00111"', (c) => U(~c, 5) > 7], [`c(3 + ${B} downto ${B}) > 7`, (c, a) => U(c >> a, 4) > 7],
+  ['same(c) > 7', (c) => c > 7], ['gate(1, c) > 7', (c) => c > 7], ['gate(1, c) > c(3 downto 0)', (c) => c > U(c, 4)]]
+  .map(([text, f]) => ({ text, w: 1, value: (c, a) => Number(f(c, a)) }));
+engineTests('#9955 std_logic_unsigned', slvDesign('std_logic_unsigned', UNSIGNED), UNSIGNED);
+
+// a vector made of a slice whose length is known at run time only (K = 1 or 2, the bits past the slice zeros: #9956) has no
+// length of its own (#9963): equal where the lengths and the bits are the same, not false for its type's width; different
+// where the lengths and the values are, on both sides of = and /=, however deep the slice is
+const movingCases = (K) => {
+  const s = `c(${K} downto 0)`, zeros = '(c(4 downto 3) = "00" and (a = \'1\' or c(2) = \'0\'))', fits = (c, a) => c < (a ? 8 : 4);
+  const three = [[`('0' & ${s})`, 2], [`('0' & (not (not ${s})))`, 2], [`same('0' & ${s})`, 2], [`('0' & same(not (not ${s})))`, 2],
+    [s, 3], [`(${s} and ${s})`, 3], [`same(${s})`, 3], [`same(not (not same(${s})))`, 3]];
+  return three.flatMap(([x, n]) => {
+    const at = n === 2 ? 0 : 1;   // (a: the K that gives x three bits)
+    const same3 = (c) => U(c, n) === 3, other = (c) => c >= 4;   // (the other K: four bits with the first a 1, or two)
+    return [
+      [`${zeros} and a = '${at}' and ${x} = "011"`, (c, a) => fits(c, a) && a === at && same3(c)],
+      [`${zeros} and a = '${at}' and ${x} /= "011"`, (c, a) => fits(c, a) && a === at && !same3(c)],
+      [`${zeros} and a = '1' and c(2) = '1' and ${x} = "11"`, () => false],
+      [`${zeros} and a = '1' and c(2) = '1' and ${x} /= "11"`, (c, a) => fits(c, a) && a === 1 && other(c)],
+      [`${zeros} and ${x} = ${x.replaceAll(s, `u(${K} downto 0)`)}`, (c, a) => fits(c, a)],
+    ];
+  }).map(([text, f]) => ({ text, w: 1, value: (c, a) => Number(f(c, a)) }));
+};
+for (const [lib, K] of [['numeric_std', "to_integer(unsigned'('0' & a)) + 1"], ['std_logic_signed', "conv_integer('0' & a) + 1"], ['std_logic_unsigned', "conv_integer('0' & a) + 1"]]) {
+  engineTests(`#9955 a vector made of a slice of a run-time length, ${lib}`, slvDesign(lib, movingCases(K)), movingCases(K));
+}
 
 test('#9952 micro80-fpga\'s light8080: DAA, whose high nibble is a slice of a signed compared with "1001"', () => {
   const d = designOf(example('micro80-fpga').design.filter((f) => /light8080/.test(f.path)), 'light8080');
