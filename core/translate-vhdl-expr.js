@@ -445,6 +445,11 @@ function logicH(e, a, b, want, k) {
     const x = toBool(a), y = toBool(b);
     return { c: `${logicOperand(x, o)} ${o} ${logicOperand(y, o)}`, p: P.logic, t: 'bool', op: o };
   }
+  // (two numbers in a signed expression of more than a bit, c + (1 & 1): their value's bits, signed, #10025)
+  if (k.s && k.w > 1 && LOGIC[e.o] && o !== 'xnor') {
+    const [x, y] = [a, b].map(r => (r.t !== 'sl' && (bitLike(r) || r.t === 'lit' && /^0[01]$/.test(r.bits)) ? toNum(r).v ?? null : null));
+    if (x != null && y != null) { const bits = `0${o === 'and' ? x & y : o === 'or' ? x | y : x ^ y}`; return atom(bitString(bits), 'lit', { bits, w: 2, s: true }); }
+  }
   // (~^ sets the bits above its operands, as ~: at the width it goes to, #9690)
   const upTo = o === 'xnor' ? Math.max(want ?? 0, k.w ?? 0) : 0;
   if (bitLike(a) && bitLike(b) && upTo < 2) { const x = toSl(a), y = toSl(b); return { c: `${logicOperand(x, o)} ${o} ${logicOperand(y, o)}`, p: P.logic, t: 'sl', op: o, sb: k.s && k.w === 1 }; } // (1 & 1: 32 bits, not -1)
