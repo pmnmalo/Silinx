@@ -129,7 +129,7 @@ test('#10025 a port connected to something of another type: a signal of the port
   ]);
   // (an inout cannot go through a signal)
   const r = translateSource('module t(inout [3:0] h);\n io x(.a(h));\nendmodule\nmodule io(inout signed [3:0] a);\nendmodule\n', { path: 't.v', to: 'vhdl' });
-  assert.deepEqual([r.ok, r.errors.map(e => e.message)], [false, ["'h' connected to the inout port 'a' of 'x', of another type cannot be translated to VHDL"]]);
+  assert.deepEqual([r.ok, r.errors.map(e => e.message)], [false, ["'h' connected to the inout port 'a' of 'x', of another type or width cannot be translated to VHDL"]]);
 });
 
 test('#10025 an operation of two numbers beside a signed value is a number, signed as they are', () => all([
@@ -146,3 +146,21 @@ test('#10025 an operation of two numbers beside a signed value is a number, sign
   ['in another', 'assign y = c + ((1 & 1) ^ (1 | 0));', (e, s, c) => c],
   ['two of them, given to a bit', 'wire q; assign q = (1 & 1) & (1 | 0); assign y = q;', () => 1],
 ]));
+
+test('#10027 a name connected to a port of another width goes through a signal of the port\'s width', () => {
+  const U = 'module u(input signed [7:0] p, output [15:0] z);\n assign z = p;\nendmodule\n', W = U.replace('signed ', '');
+  const O = "module o(input signed [3:0] p, output signed [7:0] q);\n assign q = p * 8'sd9;\nendmodule\n", h = '{c, d}';
+  // (the last: the port given the name as it is, which the simulator takes)
+  for (const [name, body, f, more, never] of [
+    ['a signed one, wider', 'u x(.p(c), .z(y));', (e, s, c) => c, U, /p => c\b/],
+    ['to an unsigned port', 'wire [3:0] h = c; u x(.p(h), .z(y));', (e, s, c) => c & 15, W, /p => h\b/],
+    ['cut', `wire signed [11:0] h = {${h}, d}; u x(.p(h), .z(y));`, (e, s, c, d) => sg((d & 15) * 17, 8), U, /p => h\b/],
+    ['a bit of it', 'module_b x(.p(c), .z(y[0])); assign y[15:1] = 0;', (e, s, c) => c & 1, 'module module_b(input p, output z);\n assign z = p;\nendmodule\n', /p => c\b/],
+    ['an output, cut', 'wire [3:0] h; o x(.p(c), .q(h)); assign y = h;', (e, s, c) => c * 9 & 15, O, /q => h\b/],
+    ['an output, extended with its sign', 'wire [11:0] h; o x(.p(c), .q(h)); assign y = h;', (e, s, c) => c * 9 & 0xfff, O, /q => h\b/],
+  ]) {
+    same(name, body, f, more);
+    const r = translateSource(`module t(input e, input signed s, input signed [3:0] c, input signed [3:0] d, output [15:0] y);\n${body}\nendmodule\n${more}`, { path: 't.v', to: 'vhdl' });
+    assert.doesNotMatch(r.text, never, name);
+  }
+});
