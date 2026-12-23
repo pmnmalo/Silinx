@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
+import { browserEdition } from './browser-edition.mjs';
 import { benchSaved } from './system-helpers.js';
 import { ROOT } from '../server-helpers.js';
 
@@ -77,9 +78,9 @@ uiTest('#5489 Connected Boards: the System\'s nodes and their boards by USB id; 
   }
   // the browser edition: the local server's, said
   // (and its GitHub sign-in, for the Collaboration tab drawn again meanwhile by a git status read: the browser edition's api has it)
-  await page.eval(async () => { const { api } = await import('/js/api.js'); api.standalone = true; if (!api.githubSignedIn) { api.githubSignedIn = () => false; api.signedInStub = true; } });
+  await page.eval(browserEdition, true);
   await runBoards(page);
   await page.waitConsole(/^ERROR: Connected Boards: the local server lists the boards connected to its computer \(the browser edition sees only a board it was given, when it programs it\)$/m);
-  await page.eval(async () => { const { api } = await import('/js/api.js'); delete api.standalone; if (api.signedInStub) { delete api.githubSignedIn; delete api.signedInStub; } });
+  await page.eval(browserEdition, false);
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 180000 });

@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { browserEdition } from './browser-edition.mjs';
 import { avrAssemble } from '../../core/avr-asm.js';
 
 let env;
@@ -61,7 +62,7 @@ uiTest('#5933 an Arduino node\'s .asm assembled by Build, no arduino-cli: its .h
   assert.deepEqual(await page.eval(() => window.Silinx.diags.filter((d) => d.file).map((d) => `${d.severity} ${d.file}:${d.line}`)), ['error uno/hello.asm:2', 'warning uno/hello.asm:1']);
   // the browser edition: assembled in the page, its .hex written
   await write(page, 'AsmFw', 'loop: rjmp loop\n');
-  await page.eval(async () => { (await import('/js/api.js')).api.standalone = true; });
+  await page.eval(browserEdition, true);
   try {
     await page.eval(async () => { await (await import('/js/project.js')).reloadProject(); });
     await compile(page);
@@ -73,13 +74,13 @@ uiTest('#5933 an Arduino node\'s .asm assembled by Build, no arduino-cli: its .h
     await page.eval(async () => { await (await import('/js/project.js')).reloadProject(); });
     await compile(page);
     await page.waitConsole(/^ERROR: Build: the node has no sketch \(an \.ino\) nor assembly program \(an \.asm\) in its folder uno\/: write one, or give the node a \.hex made elsewhere$/m);
-    // (the language changed with the server's api: the page redrawn as it is)
-    await page.eval(async () => { const { api } = await import('/js/api.js'); delete api.standalone; (await import('/js/i18n.js')).setLanguage('pt'); api.standalone = true; });
+    await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
     await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Construir'), [], { what: 'Portuguese' });
     await compile(page, 'Construir');
     await page.waitConsole(/^ERROR: .+: o nó não tem sketch \(um \.ino\) nem programa em assembly \(um \.asm\) na sua pasta uno\/: escreva um, ou dê ao nó um \.hex feito noutro lado$/m);
   } finally {
-    await page.eval(async () => { delete (await import('/js/api.js')).api.standalone; (await import('/js/i18n.js')).setLanguage('en'); });
+    await page.eval(browserEdition, false);
+    await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   }
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 180000 });
@@ -103,7 +104,7 @@ uiTest('#9463 a device\'s own Build in Portuguese: its lines, its errors, the lo
   const DONE_PT = OK.at(-1), FAILED_PT = BAD.at(-1), good = fs.readFileSync(path.join(dir, 'uno/hello.asm'), 'utf8');
   try {
     for (const [k, standalone] of [[1, false], [2, true]]) {
-      await page.eval(async (on) => { const { api } = await import('/js/api.js'); if (on) { api.standalone = true; api.githubSignedIn = () => false; } }, standalone);   // (the browser edition's API has it: its git menu asks)
+      if (standalone) await page.eval(browserEdition, true);
       await write(page, 'AsmPt', good);
       await page.eval(async () => { await (await import('/js/project.js')).reloadProject(); });
       await build();
@@ -116,7 +117,8 @@ uiTest('#9463 a device\'s own Build in Portuguese: its lines, its errors, the lo
       assert.deepEqual(await run(), standalone ? BAD : BAD.toSpliced(-1, 0, 'ERROR: o(s) dispositivo(s) uno falhou(aram)'), `failed, ${standalone ? 'the browser edition' : 'the local server'}`);
     }
   } finally {
-    await page.eval(async () => { const { api } = await import('/js/api.js'); delete api.standalone; delete api.githubSignedIn; (await import('/js/i18n.js')).setLanguage('en'); });
+    await page.eval(browserEdition, false);
+    await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   }
   // (the lines said drawn again in English)
   await nth(page, DONE, 2);

@@ -13,6 +13,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { pic24Main } from '../node-main-helpers.mjs';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { browserEdition } from './browser-edition.mjs';
 import { ROOT } from '../server-helpers.js';
 import { XC16_OPEN, XC16_OPEN_NAME } from '../../core/xc16-pin.js';
 import { Pic24Node } from '../../packages/silinx-pic24/src/index.js';
@@ -92,7 +93,8 @@ uiTest('#5482 a PIC24 node\'s Build from its row: XC16, its .hex the node\'s fir
     await seedXc16(page);
     fs.writeFileSync(path.join(dir, 'pic/main.c'), '#include <xc.h>\n#pragma config JTAGEN = OFF\n#warning check the baud\nint main(void) {\n  TRISA = 0;\n  LATA = 0x5a;\n  for (;;);\n}\n');
     fs.writeFileSync(path.join(dir, 'pic/build/lcd_uart.hex'), ':00000001FF\n');
-    await page.eval(async () => { await (await import('/js/project.js')).reloadProject(); const { api } = await import('/js/api.js'); api.standalone = true; api.githubSignedIn = () => false; });
+    await page.eval(async () => { await (await import('/js/project.js')).reloadProject(); });
+    await page.eval(browserEdition, true);
     const done = (await lines(page)).filter((l) => l === 'Process "Build (pic)" completed successfully').length;
     await page.treeRow('#procs', 'Build', { exact: true, dbl: true });
     await page.waitFor((k) => [...document.querySelectorAll('#console-log .ln')].filter((l) => l.textContent === 'Process "Build (pic)" completed successfully').length > k, [done], { what: 'built in the page', timeout: 120000 });
@@ -104,20 +106,20 @@ uiTest('#5482 a PIC24 node\'s Build from its row: XC16, its .hex the node\'s fir
     assert.ok(at >= 0, all.join('\n'));
     assert.deepEqual(all.slice(at + 1, at + 2), ['WARNING: pic/main.c:3:2: #warning check the baud']);
     assert.match(all[at + 2], /^pic: its firmware pic\/build\/lcd_uart\.hex, \d+ program word\(s\)\.$/);
-    await page.eval(async () => { const { api } = await import('/js/api.js'); delete api.standalone; delete api.githubSignedIn; });
+    await page.eval(browserEdition, false);
   }
   // its assembly alone (#5932): assembled in the page by silinx-pic24's assembler, its .hex the example's, no warning
-  await page.eval(async () => { delete (await import('/js/api.js')).api.standalone; });
   fs.rmSync(path.join(dir, 'pic/main.c'));
   fs.mkdirSync(path.join(dir, 'pic/build'), { recursive: true });
   fs.writeFileSync(path.join(dir, 'pic/build/lcd_uart.hex'), ':00000001FF\n');
-  await page.eval(async () => { await (await import('/js/project.js')).reloadProject(); const { api } = await import('/js/api.js'); api.standalone = true; api.githubSignedIn = () => false; });
+  await page.eval(async () => { await (await import('/js/project.js')).reloadProject(); });
+  await page.eval(browserEdition, true);
   const before = (await lines(page)).filter((l) => l === 'Process "Build (pic)" completed successfully').length;
   await page.treeRow('#procs', 'Build', { exact: true, dbl: true });
   await page.waitFor((k) => [...document.querySelectorAll('#console-log .ln')].filter((l) => l.textContent === 'Process "Build (pic)" completed successfully').length > k, [before], { what: 'assembled in the page', timeout: 60000 });
   assert.ok((await lines(page)).includes('pic: its program pic/lcd_uart.asm for the PIC24FJ1024GB610 (Explorer 16/32), by silinx-pic24\'s assembler.'));
   assert.equal(fs.readFileSync(path.join(dir, 'pic/build/lcd_uart.hex'), 'utf8'), LCD_HEX);
-  await page.eval(async () => { const { api } = await import('/js/api.js'); delete api.standalone; delete api.githubSignedIn; });
+  await page.eval(browserEdition, false);
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 180000 });
 
