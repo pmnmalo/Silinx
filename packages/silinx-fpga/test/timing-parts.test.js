@@ -23,7 +23,7 @@ test('#405 timing parts, the logic: a slice\'s LUT into its flip-flop, a pad\'s 
   assert.deepEqual(a.setup.find(x => x[0] === 'F1'), ['F1', S.Tilo[0] + S.Tdxck[0], timing.SPEED_4.clock.minLogic * S.Tilo[0] - S.Tckdx[0]]);
   assert.deepEqual(a.clkToOut, [['XQ', S.TckoX[0]]]);
   const p = instArcs({ type: 'IOB', site: 'P1', cfg: [] });
-  assert.deepEqual([p.input, p.output], [[['I', timing.SPEED_4.pad.Tiopi]], [['O1', timing.SPEED_4.pad.Tioop]]]);
+  assert.deepEqual([p.input, p.output], [[['I', timing.SPEED_4.pad.Tiopi, timing.SPEED_4.pad.Tiopi - timing.SPEED_4.pad.early]], [['O1', timing.SPEED_4.pad.Tioop]]]);
 });
 
 test('#405 timing parts, the checks: a clocks\' requirement, OFFSET constraints read, a switching limit\'s line', () => {

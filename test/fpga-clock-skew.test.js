@@ -36,12 +36,12 @@ test('#2224 a global clock on general routing: the loads ISE delays, each one\'s
   const rms = Math.sqrt(err.reduce((a, e) => a + e * e, 0) / err.length);
   assert.ok(rms < 0.12, `rms ${rms}`);
   assert.ok(Math.max(...err.map(Math.abs)) < 0.25, err.join(' '));
-  // a load on the global lines: Tgclk after the pad, as before; a detour later by its skew (the earliest by minScale x it)
-  const { Tgclk, minScale } = SPEED_4.clock;
+  // a load on the global lines: at once, the pad's delay and the buffer's after the pad; a detour later by its skew (the earliest by minNet x it)
+  const { buffer, minNet } = SPEED_4.clock, { Tiopi } = SPEED_4.pad.std.LVCMOS33, pad = { Tiopi, early: Tiopi - SPEED_4.pad.early };
   for (const [i, t] of arr) {
     const s = arr.skew.get(i) ?? 0;
-    assert.equal(t, Tgclk + s, i);
-    assert.ok(Math.abs(arr.early.get(i) - (minScale * Tgclk + minScale * s)) < 1e-9, i);
+    assert.ok(Math.abs(t - (pad.Tiopi + buffer[0] + s)) < 1e-9, i);
+    assert.ok(Math.abs(arr.early.get(i) - (pad.early + buffer[1] + minNet * s)) < 1e-9, i);
   }
   assert.deepEqual(arr.detours.map(x => ({ ...x, skew: +x.skew.toFixed(3) })), [{ clock: '$iopadmap$clk', pins: 28, of: 77, skew: 2.094 }]);
 });

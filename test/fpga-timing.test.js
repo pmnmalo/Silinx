@@ -152,7 +152,12 @@ test('slice arcs: LUT, F5 / FX multiplexers, carry chain (its data input), flip-
   assert.deepEqual(find(c0, 'CIN', 'COUT'), []);
   // pads start and end paths; other sites have no arcs
   const p = instArcs({ type: 'IOB', site: 'P1', cfg: [] });
-  assert.deepEqual([p.input, p.output], [[['I', SPEED_4.pad.Tiopi]], [['O1', SPEED_4.pad.Tioop]]]);
+  const { Tiopi, Tioop, early, std } = SPEED_4.pad;
+  assert.deepEqual([p.input, p.output], [[['I', Tiopi, Tiopi - early]], [['O1', Tioop]]]);
+  // (#10075: by the pad's I/O standard; one not measured has the default's, LVCMOS25's)
+  const io = v => { const a = instArcs({ type: 'IOB', site: 'P1', cfg: [{ attr: 'IOATTRBOX', name: '', value: v }] }); return [a.input[0][1], a.output[0][1]]; };
+  assert.deepEqual([io('LVCMOS25'), io('LVCMOS33'), io('LVCMOS18')], [[1.3, 3.248], [1.726, 2.983], [1.3, 3.248]]);
+  assert.deepEqual(io('LVCMOS33'), [std.LVCMOS33.Tiopi, std.LVCMOS33.Tioop]);
   assert.deepEqual(instArcs({ type: 'BUFGMUX', site: 'B', cfg: [] }).comb, []);
 });
 
@@ -611,28 +616,29 @@ ${net('clk', [['ck', 'I']], [['a', 'CLK']])}${net('clk2', [['ck2', 'I']], [['b',
 });
 
 test('#601 clock arrivals through a DCM: from its CLKIN\'s, deskewed by its taps; a cascade after the first DCM\'s; the phase and a falling edge with the PERIOD', () => {
-  const { Tiopi } = SPEED_4.pad, { minScale: sc, Tgclk, dcm: D } = SPEED_4.clock;
+  const { Tiopi, early } = SPEED_4.pad, { buffer: B, dcm: D } = SPEED_4.clock;
   // (the small device has none of these sites: no wire delay, the model's terms alone)
   const withC = { ...DCMS, insts: [...DCMS.insts, { name: 'c', type: 'SLICEL', placed: false, cfg: [{ attr: 'CLKINV', name: '', value: 'CLK_B' }] }] };
   const three = (m, i) => [m.get(i), m.early.get(i), m.hold.get(i)];
   const near = (got, want, msg) => { assert.equal(got.length, want.length); got.forEach((g, k) => close(g, want[k], `${msg} [${k}]`)); };
-  const pin = [Tiopi, sc * Tiopi, Tiopi];   // at CLKIN, from the pad
+  const pin = [Tiopi, Tiopi - early, Tiopi];   // at CLKIN, from the pad
+  const own = pin.map((x, k) => x + B[k % 2]);   // the pad's own global clock, through its buffer
   const dcm0 = pin.map((x, k) => x + D.pad[k]);
   const a = clockArrivals(withC, device);
   // CLK0, CLK2X, CLKDV, CLKFX of u_dcm: deskewed alike (no skew between the outputs, as trce)
   for (const i of ['a', 'b', 'c', 'd']) near(three(a, i), dcm0, i);
-  // u_dcm2's CLKIN on CLKFX's global line: after it; the pad's own global clock Tgclk
+  // u_dcm2's CLKIN on CLKFX's global line: after it; the pad's own global clock
   near(three(a, 'e'), dcm0.map((x, k) => x + D.global[k]), 'e');
-  near(three(a, 'f'), [Tgclk, sc * Tgclk, Tgclk], 'f');
+  near(three(a, 'f'), own, 'f');
   // a DCM's clocks earlier than the pad's own global clock (deskewed), the earliest before the latest
-  assert.ok(a.get('a') < Tgclk && a.early.get('a') < a.get('a'));
+  assert.ok(a.get('a') < own[0] && a.early.get('a') < a.get('a'));
   // with the PERIOD: c90's first edge a third of the pad's 20 ns later; c's, a falling-edge flip-flop on CLKDV (80 ns),
   // half of CLKDV's period later
   const b = clockArrivals(withC, device, SPEED_4, [{ net: 'clk', period: 20 }]);
   near(three(b, 'e'), dcm0.map((x, k) => x + D.global[k] + 20 / 3), 'e, phase');
   near(three(b, 'c'), dcm0.map(x => x + 40), 'c, falling edge');
   near(three(b, 'a'), dcm0, 'a');
-  near(three(b, 'f'), [Tgclk, sc * Tgclk, Tgclk], 'f');
+  near(three(b, 'f'), own, 'f');
   // DESKEW_ADJUST 0 (SOURCE_SYNCHRONOUS): 7 taps later
   const src = { ...withC, insts: withC.insts.map(i => i.name === 'u_dcm' ? { ...i, cfg: [...i.cfg, { attr: 'DESKEW_ADJUST', name: '', value: '0' }] } : i) };
   near(three(clockArrivals(src, device), 'a'), dcm0.map((x, k) => x + 7 * D.tap[k]), 'a, source synchronous');
@@ -676,7 +682,7 @@ test('#601 static timing of a DCM\'s clocks against trce on routed designs: the 
     assert.equal(offs.filter(o => o.dir === 'in').length, t.setup.length, name);
   }
   const rms = a => Math.sqrt(a.reduce((s, x) => s + x * x, 0) / a.length);
-  // (fitted: rms 0.131 / 0.094 / 0.116 ns, the paths between two clocks 0.179, the model's data paths' error)
+  // (fitted: rms 0.124 / 0.098 / 0.115 ns, the paths between two clocks 0.179, the model's data paths' error)
   for (const [k, max, r] of [['setup', 0.35, 0.14], ['hold', 0.25, 0.1], ['toPad', 0.4, 0.125], ['cross', 0.3, 0.19]]) {
     assert.ok(err[k].length >= 9, k);
     assert.ok(Math.max(...err[k].map(Math.abs)) < max, `${k}: ${err[k].map(x => x.toFixed(3))}`);
@@ -778,14 +784,14 @@ ${net('clk', [['ck', 'I']], [['a', 'CLK'], ['b', 'CLK']])}${net('din', [['i', 'I
 test('pads and hold (#26): pad to setup, clock to pad, pad to pad, the shortest flip-flop to flip-flop path', () => {
   const tg = timingGraph(PADS);
   assert.deepEqual(tg.conns.map(c => `${c.fromPin.inst}.${c.fromPin.pin} -> ${c.toPin.inst}.${c.toPin.pin}`), ['i.I -> a.F1', 'i.I -> c.G1', 'a.XQ -> o.O1', 'a.XQ -> b.BY', 'c.Y -> p.O1']);
-  const { Tiopi, Tioop } = SPEED_4.pad, { minScale: sc, hold: Th } = SPEED_4.clock;
+  const { Tiopi, Tioop, early } = SPEED_4.pad, { minLogic, minNet } = SPEED_4.clock;
   const r = tg.pads(Float64Array.from([1, 2, 3, 0.5, 4]), new Map([['a', 2], ['b', 2.25]]));
   // pad to setup: the data at a's flip-flop (pad, net, LUT, setup) less the clock's earliest arrival at a
-  // (minScale x it); hold: the clock's arrival less the data's earliest (minScale x the pad and the net), plus
-  // the hold time
+  // (none given: minNet x it); hold: the clock's arrival less the data's earliest (the pad's, minNet x the net) and the
+  // flip-flop's hold margin (#10075)
   assert.deepEqual(r.inputs.map(x => [x.pad, x.clock]), [['i', 'clk']]);
-  close(r.inputs[0].setup, Tiopi + 1 + S.Tilo[0] + S.Tdxck[0] - sc * 2);
-  close(r.inputs[0].hold, 2 - sc * (Tiopi + 1) + Th);
+  close(r.inputs[0].setup, Tiopi + 1 + S.Tilo[0] + S.Tdxck[0] - minNet * 2);
+  close(r.inputs[0].hold, 2 - (Tiopi - early + minNet * 1) - instArcs(PADS.insts.find(i => i.name === 'a')).setup.find(x => x[0] === 'F1')[2]);
   assert.deepEqual(r.inputs[0].path.map(s => `${s.kind} ${s.inst}.${s.pin}`), ['pad i.I', 'net a.F1', 'setup a.F1']);
   // clock to pad: the clock's arrival at a, its clock to out, the net, the output pad
   assert.deepEqual(r.outputs.map(x => [x.pad, x.clock]), [['o', 'clk']]);
@@ -797,7 +803,7 @@ test('pads and hold (#26): pad to setup, clock to pad, pad to pad, the shortest 
   // hold: a's clock to out and the 0.5 ns net into b's BY at their earliest (#2226: the logic's minLogic x, the wire's
   // minNet x), plus b's hold margin at BY (its flip-flop's hold time, trce's Tckdi); one clock time
   assert.deepEqual(r.hold.map(h => h.clock), ['clk']);
-  const { minLogic, minNet } = SPEED_4.clock, hb = instArcs(PADS.insts.find(i => i.name === 'b')).setup.find(x => x[0] === 'BY')[2];
+  const hb = instArcs(PADS.insts.find(i => i.name === 'b')).setup.find(x => x[0] === 'BY')[2];
   assert.ok([S.Tckdy[0], S.Tckdy[1]].includes(hb));
   close(r.hold[0].slack, minLogic * S.TckoX[0] + minNet * 0.5 + hb);
   assert.deepEqual(r.hold[0].path.map(s => `${s.kind} ${s.inst}.${s.pin}`), ['clock-to-out a.XQ', 'net b.BY', 'hold b.BY']);
@@ -849,8 +855,29 @@ test('clock arrivals (#26): from the clock\'s pad through the global buffer to e
   const clocked = new Set(d.nets.filter(n => /^BUFG/.test(typeOf.get(n.outpins[0]?.inst) || '')).flatMap(n => n.inpins.filter(p => /^CLK[AB]?$/.test(p.pin)).map(p => p.inst)));
   assert.ok(clocked.size > 100, clocked.size);
   assert.deepEqual([...clocked].filter(i => !arr.has(i)), []);
-  // through the global buffer, every clock pin at once, Tgclk after the pad (trce: no clock skew on the global lines)
-  assert.deepEqual([...new Set(arr.values())], [SPEED_4.clock.Tgclk]);
+  // through the global buffer, every clock pin at once, the pad's delay and the buffer's after the pad (trce: no clock skew on the global lines)
+  assert.deepEqual([...new Set(arr.values())], [SPEED_4.pad.Tiopi + SPEED_4.clock.buffer[0]]);
+});
+
+// trce's data sheet (setup, hold, clock to pad) of six of Silinx's routings: two on LVCMOS33 and four on LVCMOS25, the latter out of
+// the fit of what a wire into an output pad adds (pads-trce.json)
+test('#10075 the pads\' setup, hold and clock to pad against trce\'s, on six routed designs of two I/O standards', async () => {
+  const { loadDeviceCache } = await import('../packages/silinx-fpga/src/fpga/device-node.js');
+  const ref = JSON.parse(fs.readFileSync(path.join(FIX, 'trce', 'pads-trce.json'), 'utf8')), dev = loadDeviceCache('xc3s250ecp132-4');
+  const mean = a => a.reduce((s, x) => s + x, 0) / a.length;
+  for (const [name, t] of Object.entries(ref)) {
+    const { inputs, outputs } = analyzeTiming(parseXdl(zlib.gunzipSync(fs.readFileSync(path.join(FIX, 'trce', `${name}.xdl.gz`))).toString('utf8')), dev).pads;
+    const at = (list, pad) => { const x = list.find(y => y.pad === pad); assert.ok(x, `${name}: ${pad}`); return x; };
+    const err = {
+      setup: t.setup.map(([pad, s]) => at(inputs, pad).setup - s), hold: t.setup.map(([pad, , h]) => at(inputs, pad).hold - h),
+      toPad: t.toPad.map(([pad, d]) => at(outputs, pad).delay - d),
+    };
+    for (const [k, e] of Object.entries(err)) {
+      // (the hold was 0.5 ns under trce's: an input's hold that fails would have been said met; hard_prim's wires out of
+      // its input pads are 0.2 ns long in the model, its setup with them)
+      assert.ok(e.length >= 4 && Math.abs(mean(e)) < (name === 'hard_prim' && k === 'setup' ? 0.26 : 0.12), `${name}, ${k}: ${mean(e).toFixed(3)}`);
+    }
+  }
 });
 
 test('delayTable: the fastest routes from a CLB\'s outputs to the inputs at each offset, on the allowed PIPs only; cached', () => {
