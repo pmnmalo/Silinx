@@ -606,7 +606,8 @@ folder, with `libraries` to choose among them.
   they are all off (with none, the check warns: the net floats). A resistor to the supply's +, or a chain of them, is a
   pull-up too.
 - **Contacts:** a button, a slide switch (its common to A while off, to B while on) and a DIP switch's levers join two
-  nets while closed.
+  nets while closed. Open collector lines joined by closed contacts (two keys of a keypad's row, #9945) are a wired AND: low
+  while any of them is; outputs driven both ways (totem pole ones) at opposite levels fight, a short circuit.
 - **A chip's switches** (a 4066's, a 4051's…, #9237) join two nets while their control pins are at their levels, the
   chip's delay after they change: either way, and through several in series. All of them off, their nets float, or keep
   their pull's level; the chip not powered, they are off. While a control is unknown, a net only such a switch would
@@ -782,7 +783,9 @@ of the bench has none (#8219), the same HDL made in memory where a flow reads it
   so that two circuits of a project never define the same entity), its gates with their delays and its inputs read as
   the real chip reads them (`'Z'` as `'1'` for a 74LS);
 - a contact (a button, a slide switch, a DIP lever): an assignment copying its strongly driven side's net to its other
-  side while closed, `'Z'` while open; one between two strongly driven nets is an error of the check;
+  side while closed, `'Z'` while open; one between two strongly driven nets is an error of the check. A net that open
+  collector lines reach through contacts of their own (#9945) is resolved as a chip's switches' nets are: from the lines' own
+  drivers, a line released giving nothing (`oc1`… a line only such a net reads), then from the pulls, its own and the lines';
 - a chip's switches (#9237): each one's state a signal, its chip's delay after its controls; a net they reach is resolved
   from its own drivers and from those of every net its closed switches lead to, in series too, a path ending at the
   supply's rails. A three-state transceiver's pin on such a net has no HDL, which an error says (Try it runs it);
@@ -818,7 +821,8 @@ A circuit's HDL file holds two models of it, one for the simulation and one for 
 - **the digital model** (`core/circuit-digital.js`), which synthesis builds: each net one expression, no `'Z'`, no
   delay, no power. A gate is inlined (only those whose output is read); an MSI or sequential IC is an instance of its
   entity's `digital` architecture (`core/circuit-hdl-ics.js`), its registers flip-flops of the FPGA; open collector
-  outputs on one net are ANDed; a contact gives its strong side's level while closed, else the net's default (a chip's switch the same, by its
+  outputs on one net are ANDed; a contact gives its strong side's level while closed, open collector lines each through a contact of
+  its own the AND of the closed ones (#9945), else the net's default (a chip's switch the same, by its
   controls' levels, #9237); the
   default is the pull's level (a resistor from the supply's rail one too), else its driven side's level through a series
   resistor (#9671), else `'1'` where an IC's input reads the net (a floating 74LS input reads high), else
@@ -876,7 +880,7 @@ all written or nothing is.
 - **Switches, buttons and clocks** are input markers and **LEDs and displays** output markers, with the names of the circuit's
   ports: 1 while on or pressed, 1 while lit. The supply is VCC and GND; a contact passes its driven side's level
   while closed; a pull (one inside a chip too, the MM74C923's rows), or a resistor from the supply, is the level of a net while nothing drives it; a series resistor is a wire.
-- **Open collector outputs** on one net are a wired AND; **three-state outputs** a multiplexer of their enables (all of them
+- **Open collector outputs** on one net are a wired AND, their lines joined by contacts too, those of the closed ones (#9945); **three-state outputs** a multiplexer of their enables (all of them
   active, or any of them where the chip's do so, the 74LV8154's), their buffer alone when it is always on; the net's pull is its level while none is on.
 
 Move to ▸ takes the schematic to an FPGA (#8236): its HDL file is generated there, in the FPGA's language, and its ICs' modules

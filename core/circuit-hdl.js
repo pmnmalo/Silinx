@@ -6,7 +6,7 @@
 // written in the same file and named after the circuit (<circuit>_sn74ls00: two circuits of a project never define the
 // same entity). A closed contact copies its driven side's net to its other side (one between two driven nets is an
 // error of the check, core/circuit-check.js). Isomorphic module.
-import { switchNets, switchLines } from './circuit-hdl-switches.js';
+import { switchNets, switchLines, wiredContacts } from './circuit-hdl-switches.js';
 import { partDef, supplyPins, partDefOf } from './circuit-parts.js';
 import { circuitNets, netSupply } from './circuit-net.js';
 import { resistiveLinks } from './circuit-analog-parts.js';
@@ -213,18 +213,30 @@ function netPlan(m, V, ports) {
   // (a net driven both ways first: a contact from GND to an open-drain line with its pull-up, #5470)
   const hard = nets.nets.map((net) => net.pins.some((q) => q.dir === 'out' || isSupply(q)));
   const from = (k) => (hard[k.a] && !hard[k.b] ? k.a : hard[k.b] && !hard[k.a] ? k.b : strong[k.a] && !strong[k.b] ? k.a : strong[k.b] && !strong[k.a] ? k.b : !driven[k.a] && driven[k.b] ? k.b : driven[k.a] && !driven[k.b] ? k.a : null);
-  for (const k of nets.contacts) { if (sw?.joins(k)) continue; const f = from(k); if (f != null && read[f === k.a ? k.b : k.a]) read[f] = true; }
+  // (the nets that open collector lines reach, each through a contact of its own: resolved from the lines' own drivers and
+  // their pulls, as a chip's switches do, not from their levels: a released line's 1 would fight another's 0, #9945)
+  const wired = new Map();
+  if (nets.contacts.length > 1) nets.nets.forEach((_, i) => {
+    const on = nets.contacts.filter((k) => !sw?.joins(k) && k.a !== k.b && (k.a === i || k.b === i)).map((c) => ({ from: from(c), c })).filter((x) => x.from != null && x.from !== i);
+    if (wiredContacts(nets, on).length) wired.set(i, on.map(({ from: to, c }) => ({ to, by: [c] })));
+  });
+  const joined = wired.size && { has: (i) => wired.has(i), paths: (i) => wired.get(i) };
+  // (a line only such a net reads: its drivers alone, `oc1`…, its own level a signal nobody would read)
+  const alone = (f, to) => strong[f] && wired.has(to);
+  for (const k of nets.contacts) { if (sw?.joins(k)) continue; const f = from(k), to = f === k.a ? k.b : k.a; if (f != null && read[to] && !alone(f, to)) read[f] = true; }
   for (let grew = true; grew;) { grew = false; for (const [l, f] of linkFrom) if (read[f === l.a ? l.b : l.a] && !read[f]) { read[f] = true; grew = true; } }
   const watchedOnly = probed.map((p, i) => p && !read[i]);
   probed.forEach((p, i) => { if (p) read[i] = true; });
+  const reached = new Set([...wired].flatMap(([i, ps]) => (read[i] ? ps.map((p) => p.to) : [])));
   const name = [], drv = [];
   nets.nets.forEach((net, i) => {
     // (a switched net: what drives it itself a signal of its own, read by the nets its switches reach)
-    if (sw?.has(i)) {
+    if (sw?.has(i) || wired.has(i)) {
       if (read[i]) name[i] = fresh(`n${name.filter(Boolean).length + 1}`);
       if (strong[i] || [...linkFrom].some(([l, f]) => (f === l.a ? l.b : l.a) === i)) drv[i] = fresh(`${name[i] ?? `n${i}`}_d`);
       return;
     }
+    if (!read[i] && strong[i] && reached.has(i)) { drv[i] = fresh(`oc${drv.filter((n) => /^oc/.test(n)).length + 1}`); return; }
     if (!read[i] || (net.pins.length === 1 && !net.wires.length)) return;
     name[i] = fresh(`n${name.filter(Boolean).length + 1}`);
     drv[i] = pulls[i].length ? fresh(`${name[i]}_d`) : name[i];
@@ -259,13 +271,14 @@ function netPlan(m, V, ports) {
     for (const ct of nets.contacts.filter((x) => x.part === p.id && !x.on && !sw?.joins(x))) {
       const f = from(ct);   // (both strongly driven: an error of the check; neither driven: nothing to copy)
       if (f == null) continue;
+      if (wired.has(f === ct.a ? ct.b : ct.a)) continue;   // (its lines below)
       const to = f === ct.a ? ct.b : ct.a, port = portRef(inputs[ct.input].port, V);
       if (name[f]) add(to, V ? `${name[f]} when ${port} = '${ct.when ? 1 : 0}' else 'Z'` : `${ct.when ? port : `!${port}`} ? ${name[f]} : 1'bz`, `${p.id} ${p.type === 'button' || p.type === 'keypad-4x4' || (p.type === 'rotary-encoder' && ct.input === 2) ? 'pressed' : p.type === 'rotary-encoder' ? 'turned' : ct.when ? 'on' : 'off'}`);
     }
   }
   for (const [l, f] of linkFrom) if (name[f]) add(f === l.a ? l.b : l.a, name[f], `through ${l.part}`);
   nets.nets.forEach((net, i) => {
-    if (!name[i] || sw?.has(i)) return;
+    if (!name[i] || sw?.has(i) || wired.has(i)) return;
     const icOut = net.pins.some((q) => isOut(q.dir) && ['ic', 'model', 'sonar', 'pir', 'sd'].includes(partDef(typeOf.get(q.part))?.kind));   // (an ultrasonic sensor's echo, #5456; a PIR's OUT, #5463; an SD card's MISO, #5477)
     // a pulled net: its strong side's level, or the pull's (two pulls of opposite levels: X)
     if (pulls[i].length) {
@@ -274,10 +287,10 @@ function netPlan(m, V, ports) {
       assigns.push([name[i], V ? `${lit(pv)} when ${drv[i]} = 'Z' else ${drv[i]}` : `(${drv[i]} === 1'bz) ? ${lit(pv)} : ${drv[i]}`, `pulled ${pv === '1' ? 'up' : pv === '0' ? 'down' : 'both ways'}`]);
     } else if (!driven[i] && !targets.has(i)) assigns.push([name[i], Z, 'floating: a 74LS input reads it high, a 4000 input X']);
   });
-  const through = sw ? switchLines(m, V, nets, sw, { name: (i) => name[i], own: (i) => drv[i], pulls: (i) => pulls[i], pinNet, fresh }) : { signals: [], assigns: [] };
-  assigns.push(...through.assigns);
+  const through = [sw, joined].filter(Boolean).map((by) => switchLines(m, V, nets, by, { name: (i) => name[i], own: (i) => drv[i], pulls: (i) => pulls[i], pinNet, fresh }));
+  assigns.push(...through.flatMap((x) => x.assigns));
   const watched = new Set(name.filter((n, i) => n && watchedOnly[i]));
-  const signals = [...new Set([...name, ...drv, ...through.signals].filter((n) => n && !watched.has(n)))];
+  const signals = [...new Set([...name, ...drv, ...through.flatMap((x) => x.signals)].filter((n) => n && !watched.has(n)))];
   const probes = m.parts.filter((p) => p.type === 'probe').map((p) => ({ part: p.id, label: p.label || p.id, signal: name[netOf(p.id, 1)] ?? null }));
   return { signals, watched: [...watched], assigns, inst, pinNet, probes };
 }
