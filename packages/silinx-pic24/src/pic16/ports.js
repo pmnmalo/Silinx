@@ -11,7 +11,8 @@ const PORTS = { A: 6, B: 8, C: 8, D: 8, E: 3 };
 const RBPU = 0x80, INTEDG = 0x40, INTF = 0x02, RBIF = 0x01, PSPMODE = 0x10, T1OSCEN = 0x08;
 // register 11-2: how PCFG3:PCFG0 leave AN0 to AN7, a bit each that is analog (a reference's pin too)
 const ANALOG = [0xff, 0xff, 0x1f, 0x1f, 0x0b, 0x0b, 0, 0, 0xff, 0x3f, 0x3f, 0x3f, 0x1f, 0x0f, 0x01, 0x0d];
-const AN = ['RA0', 'RA1', 'RA2', 'RA3', 'RA5', 'RE0', 'RE1', 'RE2'];
+/** AN0 to AN7. */
+export const ANALOG_PINS = ['RA0', 'RA1', 'RA2', 'RA3', 'RA5', 'RE0', 'RE1', 'RE2'];
 
 export class Ports {
   constructor(mcu) {
@@ -60,7 +61,7 @@ export class Ports {
   /** What is on a pin: what the device drives, else what does outside, else the pull-up's 1; null: floating. */
   value(pin) { return this.driven.get(pin) ?? this.inputs.get(pin) ?? (this.pullsUp(this.byName.get(pin)) ? 1 : null); }
 
-  isAnalog(pin) { const i = AN.indexOf(pin); return i >= 0 && ((ANALOG[this.mcu.get('ADCON1') & 15] >> i) & 1) === 1; }
+  isAnalog(pin) { const i = ANALOG_PINS.indexOf(pin); return i >= 0 && ((ANALOG[this.mcu.get('ADCON1') & 15] >> i) & 1) === 1; }
   // (Timer1's oscillator makes RC0 and RC1 inputs that read as 0, section 6.0)
   isTimer1Oscillator(pin) { return (pin === 'RC0' || pin === 'RC1') && (this.mcu.get('T1CON') & T1OSCEN) !== 0; }
 

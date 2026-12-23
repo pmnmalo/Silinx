@@ -122,6 +122,8 @@ pic.runTo(1e9);                      // 1 ms
 - Timer0, Timer1 and Timer2 with their prescalers, postscaler and interrupts, Timer0 and Timer1 on an external clock too;
 - the USART's asynchronous mode on RC6 and RC7: the baud rate generator, 8 or 9 bits, the two-word receive FIFO, the
   framing and overrun errors, the address detect;
+- the A/D converter: its eight channels, its references, its clocks, Sleep (`adc.setAnalog('RA0', 2.5)` gives a pin its
+  voltage); a conversion too soon after its channel was selected, or too fast a clock, is said;
 - the watchdog, its time-out the data sheet's typical one (18 ms; 7 to 33 ms on a real device).
 
 `Pic16Node` is the device for a scheduler: `run(t1, [{ pin, t, value }])` gives back the outputs' changes, each with its
@@ -134,9 +136,9 @@ simulator (its comparison is ready, `test/fixtures/pic16-mplab/` in Silinx's rep
 data sheet does not settle, as they are here: after an instruction (RETFIE too) that lets a waiting interrupt in, one
 more instruction runs before it; and the unknown values after a power-on (the RAM's, W's, the ports' latches') are 0.
 
-Not emulated yet: the CCP modules, the ADC, the USART's synchronous modes, the MSSP, the data EEPROM's writes, the comparators and their
-reference. Left out: the Parallel Slave Port (said when a program turns it on), Timer1's own crystal (its clock is RC1's
-level, given from outside), an external clock's synchronisation delay, the pins' voltages and currents.
+Not emulated yet: the CCP modules, the USART's synchronous modes, the MSSP, the data EEPROM, the comparators
+and their reference. Left out: the Parallel Slave Port (said when a program turns it on), Timer1's own crystal (its
+clock is RC1's level, given from outside), an external clock's synchronisation delay, the pins' voltages and currents.
 
 It imports nothing of Silinx and no npm package (`test/silinx-pic24-package.test.js`). Its tests are Silinx's,
 `test/pic24-*.test.js` (the mid-range's `test/pic24-pic16-*.test.js`).
