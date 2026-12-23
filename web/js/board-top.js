@@ -21,13 +21,13 @@ export async function boardTop(pj, board, log) {
   return true;
 }
 
-// (gates-fpga, a schematic with no generic: its switches' inverter drawn or taken away, its test bench and its stimuli
+// (gates-fpga, a schematic with no generic: the inverters of its switches and its LEDs drawn or taken away, its test bench and its stimuli
 // with it, #9753, as the server's boardGates, server/example-levels.js) true when written
 async function boardGates(pj, board, log) {
   const { filesState } = await import('./state-files.js');
   const drawings = filesState.fileTree.filter((f) => /(^|\/)gates\.sch\.json$/i.test(f));
   if (!drawings.length) return false;
-  const { gatesForBoard, gatesForBoardText } = await import('/core/example-levels.js');
+  const { gatesForBoard, gatesForBoardLines } = await import('/core/example-levels.js');
   const texts = {};
   for (const f of [...drawings, ...(pj.files || []).filter((x) => x.role === 'sim' && x.lang === 'vhdl').map((x) => x.path)]) {
     try { texts[f] = await api.readFile(pj.name, f); } catch { /* missing: skipped */ }
@@ -37,6 +37,6 @@ async function boardGates(pj, board, log) {
   for (const [f, text] of Object.entries(g.files)) await api.writeFile(pj.name, f, text);
   // (on the project open now: `pj` may be the copy of before Design Properties' reload, which saveProjectJson does not save)
   if (g.stimuli) { (await import('./app.js')).S.project.stimuli = g.stimuli; await (await import('./design.js')).saveProjectJson(); }
-  log(gatesForBoardText(g, board.name), 'info');
+  for (const l of gatesForBoardLines(g, board.name)) log(l, 'info');
   return true;
 }

@@ -323,7 +323,7 @@ export const SETTINGS_TOOLS = [
       if (changed && nextBoard && nextBoard !== (pj.board || null)) {
         const g = await (await import('./example-levels.js')).boardGates(P.projectDir(name), after, { keep: (f) => P.keep(f) });
         if (g?.stimuli) await P.updateProject(name, (p) => ({ ...p, stimuli: g.stimuli }));
-        if (g) languageLines.push((await import('../core/example-levels.js')).gatesForBoardText(g, g.board));
+        if (g) languageLines.push(...(await import('../core/example-levels.js')).gatesForBoardLines(g, g.board));
       }
       const pins = [];
       if (constraints) { await P.keep(after.constraints || `constraints/top${ext}`); await P.boardConstraints(P.projectDir(name), after); }
