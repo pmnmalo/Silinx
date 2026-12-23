@@ -87,8 +87,8 @@ uiTest('#5878 #5939 #6834 a Circuit project: its project\'s row\'s menu (no Desi
   // (no Design Properties…: no FPGA of its own, #6808; its name and mode the project's row's Project Properties…)
   // (the former Design row's items first, then the project's own)
   const pjMenu = await rowMenu(page, '#hier', 'DevCircuit');
-  // (its Try it first, the bench's circuit run, #8129)
-  assert.deepEqual(pjMenu.slice(0, 4), ['Try it', 'Add Source…', 'Check Design', 'Project Properties…']);
+  // (its Try it first, the bench's circuit run, #8129; its circuit's Convert to Schematic, #3901)
+  assert.deepEqual(pjMenu.slice(0, 5), ['Try it', 'Convert to Schematic', 'Add Source…', 'Check Design', 'Project Properties…']);
   assert.ok(!pjMenu.includes('I/O Pin Planning') && !pjMenu.includes('Design Properties…'), pjMenu.join(', '));
   // (Simulate's: the project's row on top since #9129 (none from #8875 to #9129), its [Add] New Test Bench…; New Test
   // Bench… and Import Test Bench… the empty space's menu's; its bench, empty, not among the modules to simulate, #9135)
