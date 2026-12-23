@@ -1480,9 +1480,30 @@ wrapper and a block design would, with no block design. It holds:
 - the PS's GPIO lines over EMIO given to the generator (#9245, `emio`: a line 0–63 and its direction), each a port of the top,
   `emio_<line>`: an output is EMIOGPIOO's bit; an input is EMIOGPIOI's, the lines with no input low, an output's too; a
   pin both ways is driven while EMIOGPIOTN's bit is high, and read back. With EMIO lines the register map may be
-  missing: the top then has no bridge and no slave.
+  missing: the top then has no bridge and no slave (but a function's, below);
+- the registers of a function of the PS's program moved into the PL, given to the generator (#9246, `fn`,
+  `core/zynq-pl-slaves.js`): the module Silinx HLS makes of it, clocked by FCLK_CLK0, on M_AXI_GP0's AXI4-Lite. With no
+  register map it is the only slave. Beside a map's, the address tells them apart: the function has a 4 KB window of its
+  own (0x43C10000), and every other address is the map's, as with no function. A write is one slave's from its address
+  to its response and a read to its data, the next one waiting. A window that is the map's, or a module of the function's
+  with the name of the device's module or of the map, is said. No device setting gives the function yet.
 A register the module has no port for, or the wrong direction or width, is said. It is compiled, elaborated and
 simulated against stand-ins of the PS7. Vivado's build with the real PS7 is #5985.
+
+**A function of the PS's program in the PL** (#9246, `core/zynq-partition.js`; the texts and the top are made, no command
+of the interface uses them yet):
+- The function's C is then only in its Silinx HLS source. The program keeps its signature, with a generated driver as its
+  body: the arguments written, `ap_start` set, `ap_done` waited for, the result read. Moved back, the function is the HLS
+  source's, its edits included.
+- Its arguments are integers of 8 to 64 bits (or `bool`) by value, and its result one such integer or `void`. It may
+  declare arrays of its own. The rest is refused, with the reason and the line: pointers, the program's variables and
+  registers, a static variable, a call to another function, floating point, structs, and the types that are not the same
+  on the Cortex-A9 and in Silinx HLS (`long`, `size_t`, plain `char`, an enum's type; an enum's constants may be used).
+- Its registers are `s_axilite`'s, at Vitis HLS's offsets.
+- It is one piece of hardware, with one set of registers: a function that an interrupt's handler also calls must not be
+  moved. The handler's call would write over the arguments of the call it interrupted. Silinx does not check this.
+- Where C does not define the result, the two may differ: a division by zero or a shift by the width or more stops the
+  simulated program, said, and gives some value in the PL.
 
 A Zynq device uses the top when it has a **PS–PL register map** (#4688, part 2b, `core/zynq-ps-map.js`) or EMIO lines (below). Its `psMap` is
 an AXI4-Lite `.regs.json` of its folder, chosen in the device's Properties (the MCP's `edit_circuit` `set` of its part

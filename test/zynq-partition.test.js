@@ -228,6 +228,13 @@ test('#9246 what stays in the PS, each refusal with its line', () => {
   assert.deepEqual(why('\nint f(int a) { return a >> 1L; }'), [long]);
   assert.deepEqual(why('int f(char a) { return a; }'), ['2: f uses plain char, unsigned on the Cortex-A9 and signed in Silinx HLS: write int8_t or uint8_t']);
   assert.deepEqual(why('int f(int a) { return a + sizeof(int); }'), ['2: f uses size_t, sizeof or a type as wide as an address, not the same on the Cortex-A9 and in Silinx HLS']);
+  // (an enum's type, by its tag, its typedef or a macro, as an argument, a result, a variable or a cast; its constants alone are allowed)
+  const en = 'f uses an enum type, whose size is the compiler\'s choice on the Cortex-A9 and 32 bits in Silinx HLS: write int32_t (the enum\'s constants may be used)';
+  for (const [def, f] of [['enum m { A, B };', 'int f(enum m a) { return a; }'], ['enum m { A, B };', 'enum m f(int a) { return a ? A : B; }'], ['typedef enum { A, B } m_t;', 'int f(int a) { m_t s = A; return a + s; }'],
+    ['typedef enum m { A, B } m_t; typedef m_t n_t;', 'int f(int a) { return (n_t)a; }'], ['enum m { A, B };\n#define M enum m', 'int f(int a) { M s = B; return a + s; }'], ['', 'int f(int a) { enum { A, B } s = B; return a + s; }']]) {
+    assert.deepEqual(why(`${def}\n${f}`), [`${def.split('\n').length + 2}: ${en}`], f);
+  }
+  assert.deepEqual(why('typedef enum m { A, B } m_t; typedef enum m n_t;\nint f(int a) { return a ? A : B; }'), []);
   assert.deepEqual(why('#if 1\nint f(int a) { return a; }\n#endif'), ['3: f is defined inside an #if: write it outside to move it']);
   assert.deepEqual(why('#ifndef N\n#define N 1\n#endif\nint f(int a) { return a + N; }'), ['3: \'N\' is defined inside an #if: write it outside to move the function that uses it']);
   assert.deepEqual(why('int f(int a) {\n#define N 1\n return a + N; }'), ['2: f defines a macro in its body: write it before the function to move it']);
