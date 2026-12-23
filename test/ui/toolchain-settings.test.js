@@ -6,6 +6,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
+import { browserEdition } from './browser-edition.mjs';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -145,11 +146,10 @@ uiTest('#8556 #8557 the browser edition: no Toolchain Settings in its menus, Abo
   await makeProject(env, { name: 'TcWeb', template: 'blinky-fpga', board: 'basys2' });
   await page.openProject('TcWeb');
   // (the browser edition's api, as web/js/api-local.js answers: its toolchain carries no device status, `open`)
+  await page.eval(browserEdition, true);
   await page.eval(async () => {
     const { api } = await import('/js/api.js');
-    window.__tcApi = { standalone: api.standalone, toolchain: api.toolchain, githubSignedIn: api.githubSignedIn };
-    api.standalone = true;
-    api.githubSignedIn = async () => false;   // (the browser edition's, asked by the File menu while it is standalone)
+    window.__tcApi = { toolchain: api.toolchain };
     api.toolchain = async () => ({ platform: 'browser', configPath: '(browser edition)', config: { mode: 'docker', legacy: { toolchain: 'silinx', programmer: { tool: '', cable: '' } } },
       ise: { mode: 'silinx', available: true, reason: 'the Silinx toolchain, in the browser (no Xilinx tool)' }, programmers: {}, helpers: {} });
   });
@@ -198,6 +198,7 @@ uiTest('#8556 #8557 the browser edition: no Toolchain Settings in its menus, Abo
     assert.deepEqual(await warnings(page), []);
   } finally {
     await page.eval(async () => { const { api } = await import('/js/api.js'); Object.assign(api, window.__tcApi); });
+    await page.eval(browserEdition, false);
   }
 });
 

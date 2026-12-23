@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { browserEdition } from './browser-edition.mjs';
 import { ROOT } from '../server-helpers.js';
 import { TRY_C } from '../fixtures/xc16-stub/try-stub.mjs';
 import { XC16_OPEN } from '../../core/xc16-pin.js';
@@ -94,7 +95,7 @@ uiTest('#7897 Try it a PIC24\'s C function in the browser edition: built in the 
   await page.eval(async (url, b64) => {
     await (await caches.open('silinx-xc16')).put(url, new Response(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))));
   }, XC16_OPEN.url, OPEN);
-  await page.eval(async () => { const { api } = await import('/js/api.js'); api.standalone = true; api.githubSignedIn = () => false; });
+  await page.eval(browserEdition, true);
   try {
     await page.eval(async () => (await import('/js/app.js')).app.openFile('pic/main.c'));
     await page.waitFor(() => /int add\(int a/.test(document.querySelector('.doc:not([hidden]) .cm-content')?.textContent ?? '') && !!document.querySelector('.doc:not([hidden]) .try-routine-btn'), [], { what: 'the C, its Try it' });
@@ -118,7 +119,8 @@ uiTest('#7897 Try it a PIC24\'s C function in the browser edition: built in the 
     await page.waitConsole(/^Experimentar pic\/main\.c: neg construída pelo XC16 do Silinx nesta página…$/m);
     await page.waitFor((p) => /^neg\(5\) retornou -5 ao fim de \d+ ciclo\(s\)\.$/.test(document.querySelector(`${p} .try-routine-line`)?.textContent ?? ''), [P], { what: 'its result in Portuguese', timeout: 120000 });
   } finally {
-    await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); const { api } = await import('/js/api.js'); delete api.standalone; delete api.githubSignedIn; });
+    await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
+    await page.eval(browserEdition, false);
   }
   assert.deepEqual((await lines(page)).filter((l) => /^(WARNING|ERROR)/.test(l)), [], 'no warning');
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);

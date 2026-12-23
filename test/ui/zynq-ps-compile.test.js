@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { browserEdition } from './browser-edition.mjs';
 import { oldSystemProject } from './old-system.js';
 import { ROOT } from '../server-helpers.js';
 
@@ -84,10 +85,9 @@ uiTest('#4687 a single device project on the Zybo Z7: Compile PS Program from it
     window.__serverPs = [api.psProgram, api.job];
     api.psProgram = localPsProgram({ store: () => store, addJob: (j) => { jobs.set(j.id, j); return j; }, jobId: () => `browser-${++seq}`, buildOf: () => window.__psBuild });
     api.job = async (id, since = 0) => { const j = jobs.get(id); return j ? { ...j, lines: j.lines.slice(+since), next: j.lines.length } : job(id, since); };
-    api.standalone = true;
-    api.githubSignedIn = () => false;   // (the browser edition's API has it, web/js/git-browser.js: its git menu asks)
     globalThis.SILINX_ASSETS = new URL('/', location.href).href;   // (the bundle served by this server's /vendor/clang-arm, as LAYOUT's clangArm says)
   });
+  await page.eval(browserEdition, true);
   // (its own run's end: one more "completed successfully" than the server's runs above left in the console)
   const ended = () => page.eval(() => (window.__console().match(/^Process "Compile PS Program" completed successfully$/gm) || []).length);
   const before = await ended();
@@ -102,7 +102,8 @@ uiTest('#4687 a single device project on the Zybo Z7: Compile PS Program from it
   assert.deepEqual(await page.eval(() => Object.keys(window.__psBuild.files)), ['build/nodes/zybo_z7/ps/out/zybo_z7.elf']);
   await page.treeRow('#procs', 'Run PS Program', { exact: true, dbl: true });
   await page.waitConsole(/^ERROR: Run PS Program: a Zynq's PS program is loaded and started by the local server's OpenOCD for now \(the browser edition compiles it, it does not load it\): run Silinx's server$/m);
-  await page.eval(async () => { const { api } = await import('/js/api.js'); delete api.standalone; delete api.githubSignedIn; delete globalThis.SILINX_ASSETS; [api.psProgram, api.job] = window.__serverPs; });
+  await page.eval(async () => { const { api } = await import('/js/api.js'); delete globalThis.SILINX_ASSETS; [api.psProgram, api.job] = window.__serverPs; });
+  await page.eval(browserEdition, false);
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 300000 });
 
