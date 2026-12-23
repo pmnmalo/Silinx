@@ -10,3 +10,5 @@ In detail:
     Silinx's own.
   - One changed just after the project's files were read, or while the connection to the server was broken, is shown too.
   - A document whose file changed while it was being opened shows the file as it is on the disk.
+  - A drawing read while another program was writing it was closed and not opened again; its document is now kept, and shown
+    once the file is whole.
