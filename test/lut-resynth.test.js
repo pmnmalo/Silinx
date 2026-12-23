@@ -157,6 +157,24 @@ test('#652 a cone with a MUXF5 in it is read through it with the rule\'s muxf5 (
   }
 });
 
+test('#652 a netlist made shallower before, its signals numbered again since: a name it has already is not given to a new LUT (itc99-b12: a LUT still read overwritten, its signal left with no driver)', () => {
+  const { bit, json } = spiNetlist(), mod = json.modules.spi;
+  // the load's LUT, still read by D's, has the name that the signal after the netlist's last would give the new LUT
+  const last = Math.max(...[...Object.values(mod.cells).flatMap(c => Object.values(c.connections)), ...Object.values(mod.netnames || {}).map(w => w.bits)].flat().filter(b => typeof b === 'number'));
+  const name = `$silinx$resynth$lut${last + 1}`, load = mod.cells.load;
+  delete mod.cells.load;
+  mod.cells[name] = load;
+  const r = resynthCritical(json, 'spi', () => [{ cell: 'ff', port: 'CE' }]);
+  assert.ok(r);
+  const m = r.json.modules.spi;
+  assert.deepEqual(m.cells[name], load);
+  assert.equal(netlistLevels(m).level(22), 2);
+  for (let v = 0; v < 1 << INPUTS.length; v++) {
+    const inputs = new Map(INPUTS.map((n, i) => [bit[n], (v >> i) & 1]));
+    for (const b of [21, 22, 23]) assert.equal(value(m, b, inputs), value(mod, b, inputs), `signal ${b}, inputs ${v}`);
+  }
+});
+
 test('#652 a round makes the ends it can shallower and leaves the others; none it can: nothing changed', () => {
   const { bit, json } = spiNetlist();
   // the D logic (a LUT3 of load, level 3) has no shallower form (8 leaves: too many for the wide multiplexers either);
