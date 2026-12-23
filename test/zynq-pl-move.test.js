@@ -10,6 +10,7 @@ import { scratchEnv, writeConfig } from './server-helpers.js';
 import '../server/zynq-ps-spawn.js';
 import { functionAt, functionPlace, moveToPl } from '../core/zynq-partition.js';
 import { moveFunction } from '../core/zynq-pl-move.js';
+import { zynqBoardsSaid } from '../core/zynq-ps.js';
 
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-zynq-pl-move-'); await writeConfig({ mode: 'silinx' }); });
@@ -110,7 +111,7 @@ test('#9246 what is refused, each with its words, nothing written', async () => 
   await P.deleteFile('c', GCD);
   await refused({ fn: 'gcd', to: 'ps' }, 'zybo: no HLS source zybo/gcd.c in the project: gcd\'s C is there, not in zybo/ps/main.c');
   await ok('new_project_from_example', { example: 'gates-fpga', name: 'g' });
-  await assert.rejects(moveFunction(P, 'g', { fn: 'f', to: 'pl' }), { message: 'the project has no device with a processing system (a Zynq board\'s: the Zybo Z7, the Arty Z7, the PYNQ-Z1)' });
+  await assert.rejects(moveFunction(P, 'g', { fn: 'f', to: 'pl' }), { message: `the project has no device with a processing system (a Zynq board's: ${zynqBoardsSaid()})` });
 });
 
 test('#9246 a Zynq device alone on its project\'s bench: moved and moved back, its setting on its part, none in silinx.json', async () => {
