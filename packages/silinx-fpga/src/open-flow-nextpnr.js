@@ -182,14 +182,16 @@ export function lowerRam64(mod) {
 
 /**
  * The inverters on control pins as Silinx's packer takes them (pack-prep.js, #80, #527): an inverter's loads that are
- * a flip-flop's or latch's clock, enable or set / reset (and an IOB's DDR register's C0 / C1) read its input with their
- * IS_<pin>_INVERTED toggled, the slice's CLKINV / CEINV / SRINV (not a LUT each, a slice's worth on pong, #2797); the
+ * a flip-flop's or latch's clock, enable or set / reset (an IOB's DDR register's C0 / C1, a LUT RAM's or a shift
+ * register's clock, #9892) read its input with their IS_<pin>_INVERTED toggled, the slice's CLKINV / CEINV / SRINV (not a LUT each, a slice's worth on pong, #2797); the
  * inverter left out when nothing else reads it. Not an inverter of a constant or of a port. In place.
  */
 export function lowerControlInverters(mod) {
   const cells = mod.cells, ports = new Set(Object.values(mod.ports).flatMap(p => p.bits));
   const ctrlPin = (c, pin) => {
     if (/^(IDDR2|ODDR2)$/.test(c.type)) return pin === 'C0' || pin === 'C1';
+    if (/^RAM(16|32)X1[SD]$/.test(c.type)) return pin === 'WCLK';
+    if (/^SRLC?16E?$/.test(c.type)) return pin === 'CLK';
     const k = ffKind(c.type);
     return !!k && [k.latch ? 'G' : 'C', k.latch ? 'GE' : 'CE', k.sr].includes(pin);
   };

@@ -13,7 +13,8 @@ import { clockTracer, derivedClocks, derivedSkew, lutThrough, tracedPort } from 
 import { analyzeTimingS6 } from '../packages/silinx-fpga/src/fpga/s6/timing.js';
 import { S6_SPEED_3 } from '../packages/silinx-fpga/src/fpga/s6/timing-model.js';
 import { orderOpenSteps } from '../packages/silinx-fpga/src/open-steps.js';
-import { flow } from './timesim-lib.mjs';
+import { parseSdf, annotateSdf } from '../core/sdf.js';
+import { flow, simulate } from './timesim-lib.mjs';
 
 const near = (a, b, eps = 0.0015) => assert.ok(Math.abs(a - b) <= eps, `${a} is not ${b}`);
 const slice = (name, cfg = {}, type = 'SLICEL') => ({ name, type, placed: true, cfg: Object.entries(cfg).map(([attr, value]) => ({ attr, name: '', value })) });
@@ -142,3 +143,64 @@ test('#9892 two clocks from two ports: the console names them and does not say e
   assert.deepEqual(r.lines.filter(l => /^WARNING:Timing/.test(l)), []);
   assert.match(r.store['open/timing.txt'], /^paths from clock clk \(rising\) to clock clk2 \(rising\): not timed \(unrelated clocks/m);
 });
+
+// written half a period after its data's edge: q is d two edges later (bad counts the others); written on the rising edge it
+// would be three (late counts those that are not)
+const TB = `\`timescale 1ps/1ps
+module tb;
+  reg clk = 0, d = 0; reg [3:0] a = 4'd6; reg [15:0] bits = 16'b1011001110001011; wire q; integer k, bad = 0, late = 0; reg d1 = 0, d2 = 0;
+  top dut (.clk(clk), .we(1'b1), .a(a), .d(d), .q(q));
+  initial begin
+    #200000;
+    for (k = 0; k < 64; k = k + 1) begin
+      #2000 if (k > 4) begin if (q !== d1) bad = bad + 1; if (q !== d2) late = late + 1; end
+      d2 = d1; d1 = d; d = bits[k % 16];
+      #3000 clk = 1; #5000 clk = 0;
+    end
+    $display("done %0d %0d", bad, late);
+  end
+endmodule
+`;
+const verilog = body => ({ path: 'top.v', lang: 'verilog', text: `module top(input clk, input we, input [3:0] a, input d, output reg q);\nreg w, di; reg [3:0] ad;\nalways @(posedge clk) begin w <= we; di <= d; ad <= a; end\n${body}\nendmodule\n` });
+const vhdl = (signals, read) => ({ path: 'top.vhd', lang: 'vhdl', text: `library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity top is port (clk, we : in std_logic; a : in std_logic_vector(3 downto 0); d : in std_logic; q : out std_logic); end;
+architecture rtl of top is
+  type mem is array (0 to 15) of std_logic; signal m : mem; signal w, di : std_logic; signal ad${signals} : unsigned(3 downto 0);
+begin
+  process (clk) begin if rising_edge(clk) then w <= we; di <= d; ad <= unsigned(a); ${read} end if; end process;
+  process (clk) begin if falling_edge(clk) then if w = '1' then m(to_integer(ad)) <= di; end if; end if; end process;
+end;
+` });
+const RAMS = {
+  'RAM16X1S in Verilog': verilog('reg m [0:15]; always @(posedge clk) q <= m[ad]; always @(negedge clk) if (w) m[ad] <= di;'),
+  'RAM16X1D in Verilog': verilog('reg m [0:15]; reg [3:0] ra; always @(posedge clk) begin ra <= a; q <= m[ra]; end always @(negedge clk) if (w) m[ad] <= di;'),
+  'RAM16X1S in VHDL': vhdl('', 'q <= m(to_integer(ad));'),
+  'RAM16X1D in VHDL': vhdl(', ra', 'ra <= unsigned(a); q <= m(to_integer(ra));'),
+};
+for (const [type, source] of Object.entries(RAMS)) {
+  test(`#9892 a ${type} written on the falling edge: the slice inverts its clock, no LUT; its half period in the timing, simulated placed and routed`, { timeout: 300000 }, async () => {
+    const src = [source];
+    const ucf = p => `NET "clk" LOC = "B8";\nNET "clk" TNM_NET = "clk";\nTIMESPEC "TS_clk" = PERIOD "clk" ${p} ns;\n`;
+    const r = await flow({ top: 'top', steps: orderOpenSteps(['trce', 'postpar', 'bitgen']) }, src, [], ucf(3));
+    assert.equal(r.ok, true, r.lines.join('\n'));
+    const d = parseXdl(r.store['open/routed.xdl']), cfg = (i, a) => i.cfg.find(c => c.attr === a)?.value;
+    const rams = d.insts.filter(i => i.cfg.some(c => /^#RAM/.test(c.value ?? '')));
+    assert.ok(rams.length >= 1 && rams.every(i => cfg(i, 'CLKINV') === 'CLK_B'), JSON.stringify(rams.map(i => i.cfg)));
+    assert.deepEqual([...derivedClocks(d, /^CLK$/).keys()], []);
+    // a half-period path longer than 1.5 ns: not met at 3 ns, one clock, nothing untimed; met at 10
+    const [c] = r.report.timing.constraints;
+    assert.deepEqual([r.report.timing.constraints.length, r.report.timing.met], [1, false]);
+    assert.doesNotMatch(r.store['open/timing.txt'], /not timed|made in a LUT/);
+    const p = analyzeTiming(d, device).period;
+    assert.ok(p > 4 && p < 7, `${p} ns`);
+    assert.deepEqual(r.lines.filter(l => /^WARNING:Timing/.test(l)), [`WARNING:Timing - constraint PERIOD 3 ns on clk not met: the clock needs ${p.toFixed(3)} ns`]);
+    assert.equal(c.name, 'PERIOD clk');
+    assert.deepEqual(checkPeriods(analyzeTiming(d, device), d, [{ net: 'clk', period: 10 }]).map(k => k.met), [true]);
+    // the routed design, its delays, at 10 ns: right, no violation
+    const a = annotateSdf(r.store['netgen/par/top_timesim.v'], 'verilog', parseSdf(r.store['netgen/par/top_timesim.sdf']));
+    assert.deepEqual(a.missing, []);
+    const s = simulate([{ path: 'tb.v', lang: 'verilog', text: TB }], 'm.v', a.text, 'tb', 1e6, /^done/);
+    assert.deepEqual(s.diags, []);
+    assert.deepEqual(s.log.filter(l => /^done|WARNING|ERROR/.test(l)), ['done 0 29']);
+  });
+}

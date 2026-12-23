@@ -48,14 +48,15 @@ export function sliceEstimate(json, top) {
   const driverOf = k => (k > 1 && nets[k].driver ? nets[k].driver.cell : -1);
   let slices = 0;
   // the inverters on control pins (open-flow-nextpnr.js lowerControlInverters): a flip-flop's clock, enable or set / reset
-  // reads the inverter's input (the slice's CLKINV, CEINV, SRINV), the inverter left out when nothing else reads it
+  // reads the inverter's input (the slice's CLKINV, CEINV, SRINV), a LUT RAM's and a shift register's clock too, the
+  // inverter left out when nothing else reads it
   const CTRL = /^(C|G|CE|GE|R|S|CLR|PRE)$/;
   const invOf = new Map();
   cells.forEach((c, i) => {
     const src = c.pins.I, out = c.pins.O;
     if (c.type !== 'INV' || !(src > 1) || !(out > 1) || nets[out].port) return;
     invOf.set(out, src);
-    if (nets[out].loads.every(l => kind[l.cell] === 'ff' && CTRL.test(l.pin))) kind[i] = 'gone';
+    if (nets[out].loads.every(l => (kind[l.cell] === 'ff' && CTRL.test(l.pin)) || (/^RAM(16|32)X1[SD]$/.test(kind[l.cell]) && l.pin === 'WCLK') || (/^SRLC?16E?$/.test(kind[l.cell]) && l.pin === 'CLK'))) kind[i] = 'gone';
   });
   const pinNet = k => invOf.get(k) ?? k;
   // a flip-flop's control set (pack_luts_ffs: an enable at 1, a set / reset at 0, none; same_mode: the set / reset
