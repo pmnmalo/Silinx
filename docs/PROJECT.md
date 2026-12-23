@@ -1044,10 +1044,13 @@ storage, which no other program writes, tells nothing). The folder is looked at 
 - after such a command, an open document with no changes of its own shows the branch's file, with no question, and one of a
   file the branch does not have, or the pull deletes, is closed. In the browser edition, a file the command changes or
   deletes that is edited and saved while GitHub's files come is a conflict: nothing is pulled, and the edit stays (#9524).
-- Git through GitHub's API in the browser edition (`core/git-rest.js`) carries a workspace folder's files byte for byte (#10085):
-  a file that is no UTF-8 text (a picture, a source in Latin-1) is compared, committed, cloned and pulled as its bytes. A
-  Latin-1 source changed on both sides is merged by its lines and written in Latin-1; a picture changed on both sides is a
-  conflict that pulls nothing. The browser's own storage keeps text only: a repository's binary files stay on GitHub, never
+- Git through GitHub's API in the browser edition (`core/git-rest.js`) carries a workspace folder's files byte for byte
+  (#10085): a file that is no UTF-8 text (a picture, a source in Latin-1) is compared, committed, cloned and pulled as
+  its bytes. A Latin-1 source changed on both sides is merged by its lines and written in Latin-1; a picture changed on
+  both sides is a conflict that pulls nothing. A merge that brings a character Latin-1 does not have writes the file in
+  UTF-8 and says so. The local server with `SILINX_GIT=github` does the same (#10088); there, a file that cannot be read
+  is never taken as deleted: the status and a commit name it in a warning and leave GitHub's version as it is, and a
+  pull changes nothing. The browser's own storage keeps text only: a repository's binary files stay on GitHub, never
   changed nor deleted there.
 
 The browser edition also compares the disk with the text the writer knew at every write of a file of the project (not of

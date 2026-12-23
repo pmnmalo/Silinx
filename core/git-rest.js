@@ -20,7 +20,7 @@
 // Isomorphic: the project's files and the meta are the caller's (adapters), GitHub's client core/github-api.js.
 import { respellFiles } from './case-renames.js';
 import { otherSpelling } from './fold-name.js';
-import { blobEntry, changesOf, encodedAs, mergeable, takenFiles } from './git-bytes.js';
+import { blobEntry, changesOf, encodedAs, mergeable, takenFiles, unreadLines } from './git-bytes.js';
 import { GitHubError, HINT, blobSha, fromBase64, textOf } from './github-api.js';
 import { checkUrl, nameFromRepo } from './github-url.js';
 import { isOwn as own, GITIGNORE } from './git-ignore.js';
@@ -58,8 +58,8 @@ function editedSince(now, later, paths, resolve) {
   return edited.size ? { resolve: resolve && Object.fromEntries(Object.entries(resolve).filter(([p]) => !edited.has(p))) } : null;
 }
 
-/** The back end: client (core/github-api.js githubClient); projects: { exists(name), files(name) -> { path: text } (with
- *  silinx.json, as committed), bytes() (whether the storage keeps a file that is no UTF-8 text: a Uint8Array then in place of
+/** The back end: client (core/github-api.js githubClient); projects: { exists(name), files(name, unreadable) -> { path: text } (with
+ *  silinx.json, as committed; unreadable(path, error): told of a file that cannot be read, left out then; none: it fails), bytes() (whether the storage keeps a file that is no UTF-8 text: a Uint8Array then in place of
  *  its text, given and taken; none: texts only), create(name, files) (a clone: untrusted, the caller's), write(name, path, text),
  *  remove(name, path), rename(name, from, to), regenerate(name, drawing) (its HDL file made from it again) }; meta: { get(name), set(name, m) }. */
 export function restGit({ client, projects, meta }) {
@@ -72,7 +72,8 @@ export function restGit({ client, projects, meta }) {
     if (!m) throw notRepo(name);
     return m;
   };
-  const local = async name => Object.fromEntries(Object.entries(await projects.files(name)).filter(([p]) => own(p)));
+  // (unread: told of a file that is there and cannot be read, { path: why }, the others given; with none, it fails)
+  const local = async (name, unread = null) => Object.fromEntries(Object.entries(await projects.files(name, unread && ((p, e) => { if (own(p)) unread[p] = e.message; }))).filter(([p]) => own(p)));
   const hashes = async files => Object.fromEntries(await each(Object.entries(files), async ([p, t]) => [p, await blobSha(t)]));
 
   // the branch's head and its tree's blobs ({ path: { sha, mode, size } }); null: an empty repository
@@ -112,8 +113,8 @@ export function restGit({ client, projects, meta }) {
     if (!await projects.exists(name)) throw new GitError(`project '${name}' not found`, null, 404);
     const m = await meta.get(name);
     if (!m) return { project: name, repository: false, files: [] };
-    const files = changesOf(m, await hashes(await local(name)));
-    return { project: name, repository: true, root: 'project', remote: `${m.owner}/${m.repo}`, branch: m.branch, upstream: `origin/${m.branch}`, ahead: 0, behind: 0, files };
+    const unread = {}, files = changesOf(m, await hashes(await local(name, unread)), unread);
+    return { project: name, repository: true, root: 'project', remote: `${m.owner}/${m.repo}`, branch: m.branch, upstream: `origin/${m.branch}`, ahead: 0, behind: 0, files, ...unreadLines(unread) };
   }
 
   /** Open from GitHub Repository: the repository's project into a new one, untrusted (projects.create) -> { project, url,
@@ -163,8 +164,8 @@ export function restGit({ client, projects, meta }) {
     if (!msg) throw new GitError('a commit needs a message', 'Say in a few words what changed.');
     if (msg.length > 10_000) throw new GitError('the commit message is too long (at most 10000 characters)');
     let m = await need(name);
-    const mine = await local(name), now = await hashes(mine), files = changesOf(m, now);
-    if (!files.length && !parents) throw new GitError('nothing to commit: the project has no change since the last commit', null, 409);
+    const unread = {}, mine = await local(name, unread), now = await hashes(mine), files = changesOf(m, now, unread), said = unreadLines(unread);
+    if (!files.length && !parents) throw new GitError('nothing to commit: the project has no change since the last commit', said.warnings?.join('\n') ?? null, 409);
     const gitignore = !m.gitignore;
     let parent = m.commit, base = m.tree;
     if (!parent) {
@@ -188,7 +189,7 @@ export function restGit({ client, projects, meta }) {
     }
     m = { ...m, commit: c.sha, tree: t.sha, paths, gitignore: true };
     await meta.set(name, m);
-    return { project: name, commit: c.sha, branch: m.branch, files, gitignore, pushed: true, remote: `${m.owner}/${m.repo}` };
+    return { project: name, commit: c.sha, branch: m.branch, files, gitignore, pushed: true, remote: `${m.owner}/${m.repo}`, ...said };
   }
 
   /** Push: a commit is pushed when it is made, so nothing is left to push. */
@@ -269,7 +270,8 @@ export function restGit({ client, projects, meta }) {
     for (const p of plan.remove) await projects.remove(name, p);
     for (const d of merge.drawings) await projects.write(name, d.path, d.out.text);
     // (in the encoding the file has here, as an edit of it is saved)
-    for (const t of merge.texts) await projects.write(name, t.path, encodedAs(resolveText(t.m, resolve?.[t.path] || {}), held[t.side === 'theirs' ? t.from : t.path]));
+    const warnings = [];
+    for (const t of merge.texts) await projects.write(name, t.path, encodedAs(t.path, resolveText(t.m, resolve?.[t.path] || {}), held[t.side === 'theirs' ? t.from : t.path], warnings));
     for (const d of merge.drawings) await projects.regenerate?.(name, d.path);
     // (what GitHub has of the merged files, as the project would hold it: the base of their change, which a commit
     // pushes; a file renamed here has none: it is a new file still)
@@ -292,7 +294,7 @@ export function restGit({ client, projects, meta }) {
     const resolved = merge.drawings.map(d => d.path), merged = merge.texts.map(t => t.path);
     return {
       project: name, branch: m.branch, upToDate: false, files: [...new Set([...take.filter(p => files[p] !== undefined), ...drop, ...resolved, ...merged, ...merge.generated])].sort(),
-      ...(resolved.length ? { resolved } : {}), ...(merged.length ? { merged } : {}), ...(renamed.length ? { renamed: renamed.map(r => ({ from: r.from, to: r.path, side: r.side })) } : {}),
+      ...(resolved.length ? { resolved } : {}), ...(merged.length ? { merged } : {}), ...(renamed.length ? { renamed: renamed.map(r => ({ from: r.from, to: r.path, side: r.side })) } : {}), ...(warnings.length ? { warnings } : {}),
     };
   }
 

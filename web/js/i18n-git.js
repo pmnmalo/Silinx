@@ -142,5 +142,6 @@ export const GIT_PT_PATTERNS = [
   [/^it is in no git repository: its files are nowhere else$/, 'não está em nenhum repositório git: os seus ficheiros não estão em mais lado nenhum'],
   [/^(\d+) of your (\d+) GitHub repositories, the most recently pushed first:$/, '$1 dos seus $2 repositórios do GitHub, os enviados mais recentemente primeiro:'],
   [/^the project's git status could not be read: (.*)$/, 'não foi possível ler o estado git do projeto: $1'],   // (#9863)
+  [/^(\S.*): could not be read \((\w+)\): its changes are not known nor committed; its version on GitHub stays as it is$/, '$1: não foi possível ler ($2): as suas alterações não são conhecidas nem entram no commit; a sua versão no GitHub fica como está'],   // (#10088)
   [/^its changes could not be read: (.*)$/, 'não foi possível ler as suas alterações: $1'],
 ];
