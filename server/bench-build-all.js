@@ -89,6 +89,8 @@ export const FIRMWARE_BUILDS = {
   // (an MSP430's C by msp430-elf-gcc, #6648, a Raspberry Pi Pico's by clang-arm, #9231, in WebAssembly: nothing native runs)
   msp430: async (...a) => (await import('./msp430-device-build.js')).compileMsp430Node(...a),
   rp2040: async (...a) => (await import('./rp2040-device-build.js')).compileRp2040Node(...a),
+  // (an ESP32-C3's C by clang-riscv, #9232, the same way)
+  esp32c3: async (...a) => (await import('./esp32c3-device-build.js')).compileEsp32c3Node(...a),
 };
 
 // a node's firmware made, as its Compile Firmware; set in the System document when it had none

@@ -108,6 +108,8 @@ export function mountAssets(app, root) {
   // (clang and lld: a Zynq's PS programs in the browser edition, #5904, an STM32's and a Pico's Try it of a function here,
   // #9603: installed, else the copy this server keeps for its own builds)
   app.use('/vendor/clang-arm', ownSite, keptAsset('@silinx/clang-arm', asset, vendorError, () => import('./clang-arm.js').then(m => m.clangArmPackage({ log: line => console.log(line) }))));
+  // (the same for the RISC-V, an ESP32-C3's C, #9232)
+  app.use('/vendor/clang-riscv', ownSite, keptAsset('@silinx/clang-riscv', asset, vendorError, () => import('./clang-riscv.js').then(m => m.clangRiscvPackage({ log: line => console.log(line) }))));
   app.use('/vendor/nextpnr-ecp5', asset(path.join(root, 'node_modules/@yowasp/nextpnr-ecp5')));   // (the ECP5's, #2302)
   app.use('/vendor/nextpnr-himbaechel-gowin', asset(path.join(root, 'node_modules/@yowasp/nextpnr-himbaechel-gowin')));   // (the Gowin's, #2303)
   app.use('/vendor/nextpnr-himbaechel-gatemate', asset(path.join(root, 'node_modules/@yowasp/nextpnr-himbaechel-gatemate')));   // (the GateMate's, #2431)

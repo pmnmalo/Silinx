@@ -247,10 +247,12 @@ export async function startFirmwareCompile(name, { node } = {}) {
   const why = node !== '*' && firmwareRefusal(chosen[0]);
   if (why) throw new P.HttpError(400, why);
   const { isPic24 } = await import('../core/xc16-compile.js');
-  const { isStm32, isMsp430, isRp2040C } = await import('../core/bench-plan.js');
-  const stms = chosen.filter(isStm32), pics = chosen.filter(isPic24), avrs = chosen.filter(n => !isPic24(n) && !isStm32(n) && !isMsp430(n) && !isRp2040C(n) && !isMicrobitNode(n));
+  const { isStm32, isMsp430, isRp2040C, isEsp32c3C } = await import('../core/bench-plan.js');
+  const stms = chosen.filter(isStm32), pics = chosen.filter(isPic24), avrs = chosen.filter(n => !isPic24(n) && !isStm32(n) && !isMsp430(n) && !isRp2040C(n) && !isEsp32c3C(n) && !isMicrobitNode(n));
   // (a Raspberry Pi Pico's C by clang-arm in WebAssembly, #9231: server/rp2040-device-build.js)
   const R = chosen.some(isRp2040C) ? await import('./rp2040-device-build.js') : null;
+  // (an ESP32-C3's C by clang-riscv in WebAssembly, #9232: server/esp32c3-device-build.js)
+  const E = chosen.some(isEsp32c3C) ? await import('./esp32c3-device-build.js') : null;
   // (an MSP430's C by msp430-elf-gcc in WebAssembly, #6648: server/msp430-device-build.js)
   const M = chosen.some(isMsp430) ? await import('./msp430-device-build.js') : null;
   // (an STM32's C by this computer's arm-none-eabi-gcc, #6647: server/stm32-device-build.js; with none, by clang-arm in
@@ -274,13 +276,13 @@ export async function startFirmwareCompile(name, { node } = {}) {
   const job = createJob('firmware', async j => {
     const failed = [], made = [];
     for (const n of chosen) {
-      try { made.push(isMicrobitNode(n) ? await pythonOne(j, name, sys, n) : isMsp430(n) ? await M.compileMsp430Node(j, name, sys, n) : isRp2040C(n) ? await R.compileRp2040Node(j, name, sys, n) : isStm32(n) ? await (gcc ? S.compileStm32Node(j, name, sys, n, gcc) : S.compileStm32NodeClang(j, name, sys, n)) : isPic24(n) ? await X.compilePic24(j, name, sys, n, xc16) : await compileOne(j, name, sys, n, tool?.kind === 'arduino-cli' ? tool.path : null)); }
+      try { made.push(isMicrobitNode(n) ? await pythonOne(j, name, sys, n) : isMsp430(n) ? await M.compileMsp430Node(j, name, sys, n) : isRp2040C(n) ? await R.compileRp2040Node(j, name, sys, n) : isEsp32c3C(n) ? await E.compileEsp32c3Node(j, name, sys, n) : isStm32(n) ? await (gcc ? S.compileStm32Node(j, name, sys, n, gcc) : S.compileStm32NodeClang(j, name, sys, n)) : isPic24(n) ? await X.compilePic24(j, name, sys, n, xc16) : await compileOne(j, name, sys, n, tool?.kind === 'arduino-cli' ? tool.path : null)); }
       catch (e) { if (e?.name === 'JobCancelled') throw e; failed.push(n.id); j.log(`ERROR: ${n.id}: ${e.message}`); }
     }
     await setMadeFirmwares(j, name, sys, made);
     if (failed.length) throw new Error(`the device(s) ${failed.join(', ')} failed`);
     return { nodes: made };
-  }, { meta: { project: name, node, toolchain: !stms.length && !pics.length && !avrs.length && M ? 'msp430-gcc' : !stms.length && !pics.length && !avrs.length && R ? 'clang-arm' : stms.length && !pics.length && !avrs.length ? (gcc ? 'arm-gcc' : 'clang-arm') : !pics.length ? (!tool ? 'avr-asm' : tool.kind === 'avr-gcc' ? 'avr-gcc' : 'arduino') : !avrs.length ? (xc16 ? 'xc16' : 'pic24-asm') : 'arduino+xc16' } });
+  }, { meta: { project: name, node, toolchain: !stms.length && !pics.length && !avrs.length && M ? 'msp430-gcc' : !stms.length && !pics.length && !avrs.length && R ? 'clang-arm' : !stms.length && !pics.length && !avrs.length && E ? 'clang-riscv' : stms.length && !pics.length && !avrs.length ? (gcc ? 'arm-gcc' : 'clang-arm') : !pics.length ? (!tool ? 'avr-asm' : tool.kind === 'avr-gcc' ? 'avr-gcc' : 'arduino') : !avrs.length ? (xc16 ? 'xc16' : 'pic24-asm') : 'arduino+xc16' } });
   running.set(key, job.id);
   return job;
 }

@@ -1,8 +1,9 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A C program of the ESP32-C3 (#9232, phase 3): Silinx's files of its build (silinx/), as the Raspberry Pi Pico's
 // (core/rp2040-compile.js): esp32c3.h, silinx.h (pico.h the same) and silinx.c (core/esp32c3-header.js), the startup, system.c (the clock),
-// the linker script; and its ELF checked and made the image the chip's ROM loads (core/esp32c3-image.js). The compiler is
-// not here: Silinx has none that makes RISC-V code yet, so no program in C is offered for the chip.
+// the linker script; the program of a node's folder for clang's build (core/stm32-clang.js stm32ClangBuild, by
+// @silinx/clang-riscv: core/esp32c3-device-build.js); and its ELF checked and made the image the chip's ROM loads
+// (core/esp32c3-image.js), again from its firmware's .hex when it is programmed.
 //
 // The program is all in the SRAM, no flash mapped: the ROM reads the image at the flash's start, puts its segments in the
 // SRAM and jumps to its entry, no second-stage bootloader (none of ESP-IDF's code). The SRAM has two addresses, the
@@ -15,7 +16,7 @@
 // would reset the chip in about a second. Isomorphic ES module, no DOM.
 import { ESP32C3_H, SILINX_H, SILINX_C, PICO_H } from './esp32c3-header.js';
 import { writeEspImage } from './esp32c3-image.js';
-import { readElf } from '../packages/silinx-cortexm/src/image.js';
+import { readElf, readHex } from '../packages/silinx-cortexm/src/image.js';
 
 const EM_RISCV = 243;
 const IRAM = 0x40380000, DRAM = 0x3fc80000, SRAM = 0x60000;
@@ -23,10 +24,12 @@ const IRAM = 0x40380000, DRAM = 0x3fc80000, SRAM = 0x60000;
 const ROOM = 0x50000;
 const hex = (n) => `0x${n.toString(16).toUpperCase().padStart(8, '0')}`;
 
-/** The chip: { id, name, hz (the CPU's clock as SystemInit sets it), sram (the SRAM a program's code and data may take),
+/** The chip: { id, name, target (clang's), cflags (the core's, before an STM32's options; every line of the C a statement of
+ *  its line table's, as the Pico's), libdir (clang-riscv's libraries), hz (the CPU's clock as SystemInit sets it), sram (the SRAM a program's code and data may take),
  *  regions (its linker script's, by the names a message gives them: core/stm32-compile.js stm32Messages) }. */
 export const ESP32C3_PART = {
-  id: 'esp32c3', name: 'ESP32-C3', hz: 160000000, sram: ROOM,
+  id: 'esp32c3', name: 'ESP32-C3', target: 'riscv32-unknown-none-elf', cflags: ['-march=rv32imc_zicsr_zifencei', '-mabi=ilp32', '-gno-key-instructions'],
+  libdir: '/usr/riscv32-unknown-none-elf/lib', hz: 160000000, sram: ROOM,
   regions: { IRAM: 'the ESP32-C3\'s SRAM (its code)', DRAM: `the ESP32-C3's SRAM (its code and data, the stack's ${(SRAM - ROOM) / 1024} KB kept)` },
 };
 
@@ -157,6 +160,31 @@ export const esp32c3SilinxFiles = ({ startup = false, script = false } = {}) => 
   ...(script ? {} : { 'esp32c3.ld': esp32c3LinkerScript() }),
 });
 
+// a program's sources: C, headers, assembly (.s, and .S preprocessed), a linker script
+const SOURCE = /\.(c|h|s|S|ld)$/;
+const UNIT = /\.(c|s|S)$/;
+const STARTUP = /^startup(_\w+)?\.(c|s|S)$/i;
+
+/**
+ * The program of `files` (the paths of its folder: `dir`, its node's in the project), as rp2040Program's
+ * (core/rp2040-compile.js): { part, id, dir, sources, units, startup, script, elf, silinxFiles, silinxUnits, ld, libdir }
+ * or { error }.
+ */
+export function esp32c3Program(files, { dir = '', name = 'program' } = {}) {
+  const under = dir ? `${dir.replace(/\/$/, '')}/` : '';
+  const sources = files.filter((f) => f.startsWith(under) && SOURCE.test(f)).sort();
+  const units = sources.filter((f) => UNIT.test(f));
+  if (!units.some((f) => /\.c$/.test(f))) return { error: `${name}: no C in ${dir || 'the program'} (its main.c)` };
+  const scripts = sources.filter((f) => /\.ld$/.test(f));
+  if (scripts.length > 1) return { error: `${name}: two linker scripts (${scripts.join(', ')}): one, or none for Silinx's` };
+  const startup = units.find((f) => STARTUP.test(f.split('/').pop())) || null;
+  return {
+    part: ESP32C3_PART, id: ESP32C3_PART.id, dir: under.replace(/\/$/, ''), sources, units, startup, script: scripts[0] || null, elf: `out/${name}.elf`,
+    silinxFiles: esp32c3SilinxFiles({ startup: !!startup, script: !!scripts[0] }),
+    silinxUnits: [...(startup ? [] : ['silinx/startup.s']), 'silinx/system.c', 'silinx/silinx.c'], ld: 'silinx/esp32c3.ld', libdir: ESP32C3_PART.libdir,
+  };
+}
+
 /** The SRAM's offset of an address, by either of its two, or -1. */
 const offsetOf = (a) => (a >= IRAM && a < IRAM + SRAM ? a - IRAM : a >= DRAM && a < DRAM + SRAM ? a - DRAM : -1);
 
@@ -186,4 +214,13 @@ export function esp32c3Elf(bytes) {
   if (fault) return { error: `its ELF: ${fault}` };
   const ebss = e.symbols.get('_ebss')?.value;
   return { entry: e.entry, segments: e.segments, symbols: e.symbols, sram: ebss ? ebss - DRAM : null, image: writeEspImage(e.segments, e.entry) };
+}
+
+/** The image for the flash's start of a program's firmware `file` (its Build's .hex, its `text`), checked as its ELF is:
+ *  { image (its bytes) } or { error }. */
+export function esp32c3HexImage(file, text) {
+  let hexed;
+  try { hexed = readHex(text); } catch (e) { return { error: `its firmware ${file}: ${e.message}` }; }
+  const fault = hexed.entry == null ? 'no entry point' : imageFault(hexed.segments, hexed.entry);
+  return fault ? { error: `its firmware ${file}: ${fault}` } : { image: writeEspImage(hexed.segments, hexed.entry) };
 }

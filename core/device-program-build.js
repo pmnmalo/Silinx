@@ -2,12 +2,12 @@
 // A microcontroller device's program found and compiled by the toolchains it is given (moved from web/js/bench-firmware-build.js,
 // #7894), written nowhere: an Arduino's .asm by Silinx's AVR assembler (#5933), its sketch by avr-gcc (#5934); a PIC24's
 // assembly by silinx-pic24's (#5932), its C by Silinx's XC16 (#7813); an STM32's (#6647) and a Raspberry Pi Pico's C (#9231)
-// by clang-arm, an MSP430's by msp430-elf-gcc (#6648). What a build does with it (its files, its record) is its caller's: the
+// by clang-arm, an ESP32-C3's by clang-riscv (#9232), an MSP430's by msp430-elf-gcc (#6648). What a build does with it (its files, its record) is its caller's: the
 // page's Build and Build All (web/js/bench-firmware-build.js). Isomorphic module.
 import { assembleNode, nodeAssembly, nodeSketch } from './avr-compile.js';
 import { nodePic24Assembly } from './pic24-asm-program.js';   // (its assembler loaded on first use, #6302)
 import { isPic24, nodeProgram } from './xc16-compile.js';
-import { isMsp430, isRp2040C, isStm32, nodeMsp430, nodeRp2040, nodeStm32 } from './bench-plan.js';
+import { isEsp32c3C, isMsp430, isRp2040C, isStm32, nodeEsp32c3, nodeMsp430, nodeRp2040, nodeStm32 } from './bench-plan.js';
 import { isPythonNode } from './python-build.js';
 import { firmwareMemory, withMemory } from './mcu-memory.js';
 
@@ -16,6 +16,7 @@ import { firmwareMemory, withMemory } from './mcu-memory.js';
 export function nodeProgramOf(node, files) {
   const of = (kind, prog) => (prog.error ? { error: prog.error } : { kind, prog });
   if (isRp2040C(node)) return of('rp2040', nodeRp2040(node, files));
+  if (isEsp32c3C(node)) return of('esp32c3', nodeEsp32c3(node, files));
   if (isPythonNode(node)) return { kind: 'python', prog: { files } };
   if (isStm32(node)) return of('stm32', nodeStm32(node, files));
   if (isMsp430(node)) return of('msp430', nodeMsp430(node, files));
@@ -47,7 +48,7 @@ async function listedUnits({ node, files, read, log, preferred }) {
 
 /** The program `prog` of the kind `kind` (nodeProgramOf's) compiled or assembled: core/'s result { ok, lines, hex, elf, memory,
  *  error }. ctx: { node, files (the project's paths), read(path), log(line), signal, preferred (its Preferred Language), tools: {
- *  avrGcc(log), msp430Gcc(log), xc16(log), clang(log, signal) } (each a toolchain, had when its program needs it) }. */
+ *  avrGcc(log), msp430Gcc(log), xc16(log), clang(log, signal), clangRiscv(log, signal) } (each a toolchain, had when its program needs it) }. */
 export async function compileProgram(kind, prog, ctx) {
   const { node, read, log, signal, tools } = ctx;
   if (kind === 'avr-asm') {
@@ -68,6 +69,7 @@ export async function compileProgram(kind, prog, ctx) {
   const units = await listedUnits(ctx);
   const own = (await import('./listed-code.js')).withListed(node.id, prog.sources, read, units), all = { ...prog, sources: own.sources };
   if (kind === 'msp430') return (await import('./msp430-device-build.js')).buildMsp430Node(await tools.msp430Gcc(log), node, all, own.read);
+  if (kind === 'esp32c3') return (await import('./esp32c3-device-build.js')).buildEsp32c3Node(node, all, own.read, await tools.clangRiscv(log, signal));
   const run = await tools.clang(log, signal);
   if (kind === 'rp2040') return (await import('./rp2040-device-build.js')).buildRp2040Node(node, all, own.read, run);
   return (await import('./stm32-device-build.js')).buildStm32Node(node, all, own.read, run);
