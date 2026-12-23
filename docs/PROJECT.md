@@ -1039,8 +1039,10 @@ there is said by the path asked for, and a source that is not there is missing, 
 a check or a simulation, are found by the same spelling: one that `silinx.json` spells in another case than its file is that
 file. Where two files' names differ only in case, the exact name wins, and neither is written over nor deleted through the
 other. A project is read, and listed, with what its bench holds, so Open Project's list says its board, or that it has no
-device; a project of format 3 not opened yet, whose bench is still in `bench/`, with that bench's. Each place adds its own
-checks: the server refuses a hidden file and a link out of the project. What still differs between the three is listed in
+device; a project of format 3 not opened yet, whose bench is still in `bench/`, with that bench's. A hidden file or folder (`.git`, `.env`; a
+short Windows name that may be one's, `GIT~1`) is no part of the project: never read, written, renamed nor deleted as one.
+One that a project of before has in the browser's storage may be deleted there, where nothing else could remove it.
+Each place adds its own checks: the server refuses a link out of the project, or to a hidden file. What still differs between the three is listed in
 `test/stores-table.test.js`.
 
 Its files and its description are written by the same rules too (`core/project-write.js`). A file is refused before anything is

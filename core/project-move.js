@@ -19,8 +19,10 @@
 //   remove(path, { trash }) it and all in it removed, all of it or none: its path in the trash when it goes there
 //   save(project, changed)  its description saved (`changed`: whether it did)
 //   putBack()               what was removed there again, as it was: its description was not saved (#9369)
+//   deletesHidden           (optional) a hidden file may be deleted: the browser's storage, where one of before could not be
+//                           removed otherwise, and which has no repository's .git (#9761)
 //   removed()               (optional) all done: what the place held aside to put back, let go
-import { normalizePath } from './import-gate.js';
+import { hiddenRefusal, normalizePath } from './import-gate.js';
 import { sameNameIn } from './fold-name.js';
 import { BENCH_PATH } from './bench-doc.js';
 import { deleteEntries, renameEntries } from './project-entries.js';
@@ -33,10 +35,14 @@ export function newNameRefusal(to, asked = to) {
   return reason ? `'${asked}': not renamed: ${reason}` : null;
 }
 
+// (a hidden file is no part of the project, wherever it is kept, #9761, difference 10; the server's links: the place's)
+const refuseHidden = (at, path, verb, asked) => { const hidden = hiddenRefusal(path, verb, asked); if (hidden) at.fail(400, hidden); };
+
 /** The file or the folder `from` of the project renamed `to`, both the place's paths, checked; `asked`: as they were asked
  *  for, for the messages. The entries, the constraints path, the files removed from the project (#1228) and the sources'
  *  languages follow (core/project-entries.js renameEntries). Returns what the place's save does. */
 export async function renameIn(at, from, to, asked = { from, to }) {
+  refuseHidden(at, from, 'renamed', asked.from);
   const kind = await at.kind(from);
   if (!kind) at.fail(404, `file '${asked.from}' not found`);
   if (kind === 'folder') {
@@ -59,7 +65,8 @@ export async function renameIn(at, from, to, asked = { from, to }) {
 /** The file or the folder `path` of the project `name` deleted, its entries with it (core/project-entries.js deleteEntries:
  *  the constraints file deleted, none). `trash`: to the place's trash, where it keeps one (#3364); `mustExist`: nothing
  *  there is a 404 (#3537), else nothing to do. Returns its path in the trash, or null. */
-export async function deleteIn(at, name, path, { trash = false, mustExist = false } = {}) {
+export async function deleteIn(at, name, path, { trash = false, mustExist = false, asked = path } = {}) {
+  if (!at.deletesHidden) refuseHidden(at, path, 'deleted', asked);
   await at.inside?.(path);
   if (mustExist && !await at.there(path)) at.fail(404, `no file or folder '${path}' in the project '${name}'`);
   // (the bench whose part holds the project's device: not deleted, #7923)

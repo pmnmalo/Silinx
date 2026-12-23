@@ -10,7 +10,7 @@
 //   key(rel)                (optional) the path `rel`, of a right shape, as the place has it, once checked: the server's
 //   text(key, rel), bytes(key, rel)   the contents of the file `key` (`rel`: as it was asked for), or a promise of them;
 //                           null or undefined: not there. What the place refuses, it throws
-import { filePath } from './import-gate.js';
+import { filePath, hiddenRefusal } from './import-gate.js';
 import { spelledAs } from './fold-name.js';
 
 /** `list(folder)` asked once for each folder (#9842): the names one call keeps, never past it: the next one sees the place
@@ -33,11 +33,17 @@ export async function spelledPath(at, rel, { last = true } = {}) {
   return key ? spelledAs(key, at.names, { last }) : key;
 }
 
+// (a hidden file is no part of the project, wherever it is kept, #9761, difference 10)
+async function readPath(at, rel) {
+  const key = await spelledPath(at, rel), hidden = hiddenRefusal(key, 'read', rel);
+  if (hidden) at.fail(400, hidden);
+  return key;
+}
 const there = (at, rel, data) => data ?? at.fail(404, `file '${rel}' not found`);
 /** A file's text. */
-export const readText = async (at, rel) => there(at, rel, await at.text(await spelledPath(at, rel), rel));
+export const readText = async (at, rel) => there(at, rel, await at.text(await readPath(at, rel), rel));
 /** A file's bytes, a Uint8Array (a firmware's .elf, #5198). */
-export const readBytes = async (at, rel) => there(at, rel, await at.bytes(await spelledPath(at, rel), rel));
+export const readBytes = async (at, rel) => there(at, rel, await at.bytes(await readPath(at, rel), rel));
 
 /** The project's sources (its description's `files`) with their texts: read(path) -> a text; none, or an error: the file
  *  is not there, its text '' and `missing` true. every: `missing` said of each, false for one that is there. */

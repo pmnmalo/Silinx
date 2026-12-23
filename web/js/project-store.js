@@ -667,10 +667,11 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
       return { ok: true, tag: textTag(text), ...(converted ? { converted } : {}) };
     },
     renameFile: async (name, from, to) => {
+      const asked = { from, to };
       const p = await loaded(name);
       from = notDescriptor(await spelled(p, cleanPath(from))); to = notDescriptor(await spelled(p, cleanPath(to), { last: false }));
       writable(name, p);
-      const misnamed = newNameRefusal(to);
+      const misnamed = newNameRefusal(to, asked.to);
       if (misnamed) fail(misnamed);
       // (core/project-move.js, as the local server's)
       return renameIn({
@@ -680,10 +681,11 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
         move: (a, b) => movePath(S(), name, a, b),
         project: () => clone(p.json),
         save: async json => { await saveJson(name, json); return clone(json); },
-      }, from, to);
+      }, from, to, asked);
     },
     // (trash: into the folder's .trash, where the store keeps one, the folder's: keepsTrash, #3364)
     deleteFile: async (name, path, { trash = false } = {}) => {
+      const asked = path;
       const p = await loaded(name);
       path = notDescriptor(await spelled(p, cleanPath(path)));
       writable(name, p, path);
@@ -692,6 +694,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
       const was = Object.fromEntries(Object.entries(p.files).filter(([f]) => under(f, path)));
       const trashed = await deleteIn({
         fail: refusal,
+        deletesHidden: S().kind === 'browser',
         there: f => p.files[f] != null, text: f => p.files[f],
         remove: async f => { aside = await S().removePath(name, f, { trash: true, held: trash ? null : b => { bytes = b; } }) || null; return trash ? aside : null; },
         // (from the folder's .trash, or its bytes when it had no room there; the browser's storage has none: as they were read)
@@ -703,7 +706,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
         removed: () => (trash || !aside ? null : S().dropTrash(aside)),
         project: () => clone(p.json),
         save: json => saveJson(name, json),
-      }, name, path, { trash });
+      }, name, path, { trash, asked });
       return { ok: true, ...(trashed ? { trashed } : {}) };
     },
     deleteProject: async name => { await S().deleteProject(name); if (folder() !== null) trustRecords.forget(folder(), name); return { ok: true }; },
