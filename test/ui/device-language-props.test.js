@@ -90,3 +90,21 @@ for (const [name, before, after] of [['DevLangNow', 0, 0], ['DevLangLate', 600, 
     assert.deepEqual(page.console.filter((c) => ['warning', 'warn', 'error'].includes(c.type)).map((c) => c.text), []);
   });
 }
+
+uiTest('#9670 a Zynq board with a PS program: its HDL language changed in its Properties, nothing said against it; its program kept', E, async (page) => {
+  await makeProject(env, { name: 'DevLangZynq', template: 'uart-zynq' });
+  await page.openProject('DevLangZynq');
+  await page.eval((f) => import('/js/drawings.js').then((m) => m.openCircuit(f)), BENCH_PATH);
+  await page.waitFor((ed) => document.querySelector(ed) && window.Silinx.active.circuitEditor?.getModel().parts.some((p) => p.label === 'zybo'), [ED], { what: 'the bench' });
+  await page.eval(() => { const c = window.Silinx.active.circuitEditor; c.select({ id: c.getModel().parts.find((p) => p.label === 'zybo').id }); });
+  await page.waitFor((ed) => document.querySelector(`${ed} .circ-selection .circ-node-in[data-prop=lang]`), [ED], { what: 'its HDL language' });
+  const said = page.console.length;
+  await setLang(page, 'verilog');
+  await page.waitFor(() => window.Silinx.active.circuitEditor.getModel().parts.find((p) => p.label === 'zybo').lang === 'verilog', [], { what: 'its part Verilog' });
+  await page.eval(() => window.SilinxApp.saveAll());
+  await settled(page);
+  const part = JSON.parse(await readWs(env, 'DevLangZynq', BENCH_PATH)).parts.find((p) => p.label === 'zybo');
+  assert.deepEqual([part.lang, part.ps], ['verilog', 'zybo/ps/main.c']);
+  assert.deepEqual(page.console.slice(said).filter((c) => /^(warn|error)/.test(c.type)).map((c) => c.text), []);
+  assert.equal(await page.eval(() => /cannot run in/.test(document.body.textContent)), false);
+});

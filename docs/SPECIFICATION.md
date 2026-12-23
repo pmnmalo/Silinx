@@ -162,6 +162,10 @@ STM32 and an MSP430 C, an ESP32, a Pico 2 and a micro:bit MicroPython, a Pico Mi
 it is given, by its Properties and by `edit_circuit`. A bench that has one already opens as it is, nothing in it changed:
 Check Bench gives an error, and its Build and the build plan say which languages its board runs.
 
+A device's language changed, in its Properties or by `edit_circuit`, is refused when a source written by hand in its folder cannot
+run in the new one, each named (#7192, `core/bench-layout.js` langChangeRefusal). An FPGA's is never refused (#9670): its VHDL and
+Verilog mix, Silinx HLS makes its C in either, and a Zynq's PS program, in `ps/`, is no HDL.
+
 **The cable kinds:**
 
 | Cable | What crosses it | Examples |

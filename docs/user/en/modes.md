@@ -109,7 +109,8 @@ project keeps them there too: the project's description holds what no device hol
 placed: an FPGA's VHDL-93, VHDL-2008 or Verilog; a MicroPython board's MicroPython or CircuitPython; a C board's C or
 C++. They are yours, kept for every project on this computer, and the MCP server's `set_device_languages` sets the
 same. A device's own language is changed in its Properties: its drawings' code is made again in it, and a change that
-a file written by hand in the other language would break is refused, said, nothing changed.
+a file written by hand in the other language would break is refused, said, nothing changed. An FPGA's is never refused:
+VHDL and Verilog mix, its C is made hardware in either, and a Zynq's PS program is not its HDL.
 
 Every device has exactly one top:
 

@@ -112,10 +112,7 @@ for (const lang of ['vhdl', 'verilog']) {
   test(`#9246 the device's Implement in ${lang === 'vhdl' ? 'VHDL' : 'Verilog'}: its top with the function's module, synthesized with no error and no warning; nothing written into the project`, { timeout: 600000 }, async () => {
     const name = `s_${lang}`, ext = lang === 'vhdl' ? 'vhd' : 'v';
     await project(name, lang);
-    // (its language in the bench's file: edit_circuit refuses it with a PS's program in the folder, #9670)
-    const at = path.join(P.projectDir(name), BENCH), bench = JSON.parse(fs.readFileSync(at, 'utf8'));
-    bench.parts.find((p) => p.label === 'zybo').lang = lang;
-    fs.writeFileSync(at, JSON.stringify(bench, null, 2));
+    await set(name, { lang });   // (its PS's program and its function's source in its folder: none in the way, #9670)
     const before = await P.fileTree(name);
     const r = await ok('run_process', { project: name, process: 'synthesize', node: 'zybo' });
     assert.deepEqual([r.data.errors, r.data.warnings], [[], []]);
@@ -152,10 +149,9 @@ async function alone(name, lang, { map = false } = {}) {
   const at = path.join(P.projectDir(name), BENCH), b = JSON.parse(fs.readFileSync(at, 'utf8')), zybo = b.parts.find((p) => p.label === 'zybo');
   b.parts = b.parts.filter((p) => p.type !== 'terminal');
   delete b.cables;
-  zybo.lang = lang;
-  if (lang === 'verilog') delete zybo.vhdlStandard;
   if (!map) delete zybo.psMap;
   await P.writeFile(name, BENCH, JSON.stringify(b, null, 2));
+  await set(name, { lang });
 }
 
 test('#9246 a lone Zynq device with a function in the PL: read from its part, never written in silinx.json; its top\'s name; its problems, exact', async () => {
