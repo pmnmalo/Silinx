@@ -111,7 +111,7 @@ test('#9232 its starter and an empty program: built with no warning; the LED and
     assert.deepEqual([r.ok, r.warnings, r.lines.filter((l) => /^(WARNING|ERROR)/.test(l))], [true, 0, []], r.lines.join('\n'));
     const { entry, segments } = esp32c3Elf(r.elf), c = new Esp32c3(), led = [];
     let sent = '';
-    c.gpio.onChange((pin, value, t) => { if (pin === 2) led.push([value, Math.floor(t / 1e9)]); });
+    c.gpio.onChange((pin, value, t) => { if (pin === 'GPIO2') led.push([value, Math.floor(t / 1e9)]); });
     c.uarts[0].onTransmit((b) => { sent += String.fromCharCode(b); });
     c.load({ entry, segments: segments.map((s) => ({ address: s.address, data: s.bytes })) });
     c.runTo(ms * 1e9);
