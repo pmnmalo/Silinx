@@ -17,7 +17,7 @@ import { nodeConstraintsPath } from './bench-constraints.js';
 import { renameNode } from './bench-node.js';
 import { renameSettingsIn } from './project-entries.js';
 import { deviceDir, deviceSub } from './import-source.js';
-import { topForBoard, topForBoardText } from './board-generics.js';
+import { handWrittenLines, topForBoard, topForBoardText } from './board-generics.js';
 import { constraintsExtOf } from '../packages/silinx-fpga/src/parts.js';
 
 const named = (p) => String(p.label || p.id);
@@ -52,14 +52,20 @@ async function chipConstraints(P, name, device, { text, fromDevice, top, path, o
   return C.chipPinsLines(label, path, c, device, oldPath);
 }
 
+// a device's folder's HDL and schematics, by path; its HDL as sources
+async function deviceTexts(P, name, folder) {
+  const texts = {};
+  for (const f of (await P.fileTree(name)).filter((x) => x.startsWith(`${folder}/`) && /\.(vhdl?|s?v|sch\.json)$/i.test(x))) texts[f] = await P.readFile(name, f);
+  return texts;
+}
+const hdlOf = (texts) => Object.entries(texts).filter(([f]) => !/\.json$/i.test(f)).map(([path, text]) => ({ path, lang: /\.s?v$/i.test(path) ? 'verilog' : 'vhdl', text }));
+
 // a multi-device project's device's top for its new board (#9804), as a single device's (Design Properties', #3710): the
 // board's clock and its parts' levels the defaults of its generics; gates-fpga's drawing, which has none, its switches'
 // inverter (#9753); its folder's files, said
-async function nodeLevels(P, name, folder, top, board, H) {
-  const inFolder = (f) => f.startsWith(`${folder}/`), texts = {};
-  for (const f of (await P.fileTree(name)).filter((x) => inFolder(x) && /\.(vhdl?|s?v|sch\.json)$/i.test(x))) texts[f] = await P.readFile(name, f);
-  const lang = (f) => (/\.s?v$/i.test(f) ? 'verilog' : 'vhdl');
-  const g = topForBoard(Object.entries(texts).filter(([f]) => !/\.json$/i.test(f)).map(([path, text]) => ({ path, lang: lang(path), text })), top, board);
+async function nodeLevels(P, name, folder, top, from, board, H) {
+  const texts = await deviceTexts(P, name, folder), sources = hdlOf(texts), g = topForBoard(sources, top, board);
+  H.say(...handWrittenLines(sources, top, from, board));
   if (g) { await P.writeFile(name, g.path, g.text); H.say(topForBoardText(g, board.name)); }
   if (!Object.keys(texts).some((f) => /(^|\/)gates\.sch\.json$/i.test(f))) return;
   const { gatesForBoard, gatesForBoardText } = await import('./example-levels.js');
@@ -94,7 +100,7 @@ export async function changeNode(P, name, m, p, r, H) {
   const path = at(C.constraintsFor(now.constraints ?? oldPath, r.target.device)), from = boardOf(p);
   // (its device of before: its board's, or its own chip's, #8078)
   await constraints(P, name, r, { text, fromDevice: from?.device ?? null, wasDevice: from?.device ?? C.ownTarget(p).device ?? null, from, top: now.module, path, oldPath: at(oldPath), label: to }, H);
-  if (!r.same && r.target.board) await nodeLevels(P, name, to, now.module, r.target.board, H);
+  if (!r.same && r.target.board) await nodeLevels(P, name, to, now.module, from, r.target.board, H);
   // (its drawings' HDL in its new language, as its Properties' language does, #7192)
   if (r.lang) H.say(...await H.afterLanguage(model, p.id));
   return { device: to, constraints: path };
@@ -113,8 +119,12 @@ export async function changeSingle(P, name, m, p, r, H) {
   // (its board and device of before held in silinx.json, the part's no longer: format 5, #7892, read the part's once it
   // changed; Design Properties then sees them change, its folder renamed with them)
   await P.updateProject(name, (x) => ({ ...x, board: pj.board ?? null, device: pj.device }));
+  // (what the change does to the values the user wrote in its top's generics, #9804: read before it, its new board's written by setSingle)
+  const byHand = t.board && !r.same && pj.top ? handWrittenLines(hdlOf(await deviceTexts(P, name, deviceDir(pj) ?? named(p))), pj.top, from, t.board) : [];
   H.say(...await H.setSingle(r));
-  const after = await P.readProject(name), label = deviceDir(after) ?? named(p);
+  const after = await P.readProject(name), label = deviceDir(after) ?? named(p), folder = deviceDir(pj);
+  // (its folder renamed with its board: its file named where it is now)
+  H.say(...byHand.map((l) => (folder && folder !== label ? l.replace(`WARNING: ${folder}/`, () => `WARNING: ${label}/`) : l)));
   // (a device on its own chip: setSingle's to say its pins, unless `H.chipLine`, the interface's: said here)
   if (!t.board && !H.chipLine) return { device: label, constraints: after.constraints || null };
   const path = after.constraints || `${deviceSub(after, 'constraints')}/top${constraintsExtOf(after.device)}`;
