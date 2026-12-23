@@ -2,6 +2,9 @@
 // on a global buffer or not) is the same clock half a period later, by the delay of its way there, not a clock of its own.
 import { evalLut } from '../xdl.js';
 
+/** A net that is a constant (a power net: ISE's types). */
+export const isConstNet = n => /^(vcc|gnd|power|ground|vdd)$/i.test(n.type || '');
+
 const PAD = /^(IOB|IBUF|IBUFG|IOBS|IOBM|DIFFM|DIFFS)$/;
 
 /**
@@ -59,7 +62,7 @@ export function derivedClocks(design, clockPin) {
   const trace = clockTracer(design), byRoot = new Map(), out = new Map();
   for (const n of design.nets) {
     const loads = (n.inpins || []).filter(p => clockPin.test(p.pin)).length;
-    if (!loads) continue;
+    if (!loads || isConstNet(n)) continue;
     const t = trace(n.name);
     if (!byRoot.has(t.root)) byRoot.set(t.root, []);
     byRoot.get(t.root).push({ ...t, loads });

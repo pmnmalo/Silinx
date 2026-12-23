@@ -13,7 +13,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { S6_EXAMPLES, targetName, exampleProject, BOARD_WARNINGS } from './examples-lib.mjs';
+import { S6_EXAMPLES, targetName, exampleProject, expectedWarnings, isNotMet } from './examples-lib.mjs';
 
 // the bar of #3139: 5 % on average (the maintainer's, 2026-11-12; the Spartan-3E's about 4 %, #2797. Measured on
 // 2026-11-12: 1.7 % on the Nexys3, 4.1 % on the Atlys, the best of 3 seeds; over 9 seeds the two Maps' mean periods within
@@ -63,14 +63,14 @@ export function packTests(t, examples = S6_EXAMPLES) {
         const lines = linesOf(job);
         assert.ok(!lines.some(l => /^Netlist: /.test(l)), 'the synthesis run again');
         assert.equal(job.status, 'ok', lines.filter(l => /ERROR|nextpnr, seed|^ {2}/.test(l)).join('\n'));
-        assert.deepEqual(lines.filter(l => /WARNING/.test(l)), BOARD_WARNINGS[t.board]?.[example] ?? []);   // (the Mimas V2's pins, #7337)
+        assert.deepEqual(lines.filter(l => /WARNING/.test(l)), expectedWarnings(example, t.board, lines));   // (the Mimas V2's pins, #7337; a clock not met, #9940)
         const seeds = lines.filter(l => /^nextpnr, seed/.test(l));
         assert.deepEqual(seeds.map(l => l.replace(/ [\d.]+ ns/, ' … ns')), [1, 2, 3].map(s => `nextpnr, seed ${s}: ${example === 'gates-fpga' ? 'no clocked paths' : 'minimum period … ns'}.`));
         const sites = +/^Packed and placed (\d+) sites by nextpnr in /.exec(lines.find(l => /^Packed and placed /.test(l)) ?? '')?.[1];
         assert.ok(sites > 0, lines.join('\n'));
         assert.ok(lines.includes('All signals are completely routed.'));
-        // (every PERIOD met: one not met is a warning)
-        if (example !== 'gates-fpga') assert.ok(lines.some(l => /^constraint PERIOD [\d.]+ ns on \w+: met \(period \d+\.\d{3} ns, slack \d+\.\d{3} ns\)$/.test(l)), lines.filter(l => /PERIOD/.test(l)).join('\n'));
+        // (every PERIOD met: one not met is a warning, expectedWarnings')
+        if (example !== 'gates-fpga' && !isNotMet(example, t.board)) assert.ok(lines.some(l => /^constraint PERIOD [\d.]+ ns on \w+: met \(period \d+\.\d{3} ns, slack \d+\.\d{3} ns\)$/.test(l)), lines.filter(l => /PERIOD/.test(l)).join('\n'));
         assert.ok(lines.some(l => /^Bitstream: build\/\w+\.bit \(\d+ bytes, every feature in the bit database\)$/.test(l)), lines.slice(-20).join('\n'));
         const nextpnr = figures(lines);
         // the size: no more slices than Silinx's Map (the same sites: the same slices, LUTs and flip-flops)

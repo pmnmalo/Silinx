@@ -31,8 +31,10 @@ for (const [board, map] of [['nexys3', 'silinx'], ['atlys', 'silinx'], ['nexys3'
     await ok('set_process_properties', { project: name, s6_map: map });
     const s = await ok('capture_settings', { project: name, ...SETTINGS });
     assert.equal(s.text.split('\n')[1], `Block RAMs: 1 (RAMB8BWER) of the device's ${board === 'atlys' ? 116 : 32} RAMB16BWER.`);
-    const run = await ok('run_process', { project: name, process: 'bitstream', toolchain: 'silinx' });
+    const run = await ok('run_process', { project: name, process: 'bitstream', toolchain: 'silinx', log_lines: 100 });
     assert.deepEqual(run.data.warnings, []);
+    // (the core's two clocks, the design's and JTAG's, are unrelated: said not timed against each other, #9892)
+    assert.match(run.text, /^Not timed: the paths between clock clk and clock tck \(unrelated clocks: not from one port with a PERIOD constraint\)\.$/m);
     assert.match(run.text, /^Logic analyzer: u_knight\.count\[8\], u_knight\.dir; 9 bits x 1024 samples on clk, 64 before the trigger \(u_knight\.dir rises and u_knight\.count = 20\); 1 block RAM\(s\), read over JTAG USER1 \(BSCAN_SPARTAN6\)\.$/m);
     assert.match(run.text, /^Bitstream: build\/top\.bit \(\d+ bytes, every feature in the bit database\)$/m);
     const routed = fs.readFileSync(path.join(P.projectDir(name), 'build', 'open', 'routed.xdl'), 'utf8');

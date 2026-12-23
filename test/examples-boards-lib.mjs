@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { EXAMPLES, targetsOf, S3E_KIT_TARGETS, ICE40_TARGETS, targetsFor, exampleBoard, targetName, exampleProject, silinxFlow, BOARD_WARNINGS } from './examples-lib.mjs';
+import { EXAMPLES, targetsOf, S3E_KIT_TARGETS, ICE40_TARGETS, targetsFor, exampleBoard, targetName, exampleProject, silinxFlow, expectedWarnings, isNotMet } from './examples-lib.mjs';
 
 // known failures, with their issue: the test still runs, as a todo
 const KNOWN = {};
@@ -33,9 +33,11 @@ export function boardTests(boards) {
           assert.match(log, /All signals are completely routed\./);
           assert.match(log, new RegExp(`Bitstream: build/${project.top}\\.bit \\(\\d+ bytes, every feature in the bit database\\)`));
           // a combinational example (gates) has no clock, so no PERIOD constraint to meet
-          if (/PERIOD/.test(fs.readFileSync(path.join(dir, project.constraints), 'utf8'))) assert.match(log, /All constraints were met\./);
+          // (one that does not meet its clock, NOT_MET: exactly as expected, in expectedWarnings)
+          if (isNotMet(name, t.board)) assert.doesNotMatch(log, /constraints were met/);
+          else if (/PERIOD/.test(fs.readFileSync(path.join(dir, project.constraints), 'utf8'))) assert.match(log, /All constraints were met\./);
           else assert.match(log, /No timing constraints \(PERIOD\) in the UCF\./);
-          assert.deepEqual(job.lines.filter(l => /warning/i.test(l)), BOARD_WARNINGS[t.board]?.[name] ?? []);
+          assert.deepEqual(job.lines.filter(l => /warning/i.test(l)), expectedWarnings(name, t.board, job.lines));
         });
       }
     }

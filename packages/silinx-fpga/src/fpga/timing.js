@@ -23,11 +23,11 @@
 // recompute the criticalities of the connections as the routing changes.
 import { clockSources } from './timing-checks.js';
 import { instArcs } from './timing-arcs.js';
-import { derivedClocks, derivedSkew } from './timing-clocks.js';
+import { derivedClocks, derivedSkew, isConstNet } from './timing-clocks.js';
 export { instArcs } from './timing-arcs.js';
 export {
   checkCross, checkOffsets, checkPeriods, checkSwitching, clockPort, clockRequirement, clockSources, parseOffsets,
-  switchingLine, timingReport, untimedClocks,
+  switchingLine, timingReport, untimedClocks, clockNamer,
 } from './timing-checks.js';
 
 // ------------------------------------------------------------------ the model (ns, XC3S250E -4)
@@ -419,7 +419,6 @@ export function delayTable(device, { allowPip = null, model = SPEED_4, sources =
 }
 
 // ------------------------------------------------------------------ static timing analysis
-const isConstNet = n => /^(vcc|gnd|power|ground|vdd)$/i.test(n.type || '');
 // an instance clocked on the falling edge: its clock inverted (a slice's CLKINV, a block RAM's CLKAINV / CLKBINV, a
 // multiplier's CLKINV = *_B; a latch with an active-high gate, CLK_B, closes on the falling edge too)
 const fallingEdge = inst => (inst.cfg.some(c => /^(CLK[AB]?|ICLK[12]|OTCLK[12])INV$/.test(c.attr) && /_B$/.test(c.value)) ? 1 : 0);
@@ -460,7 +459,8 @@ export function timingGraph(design, model = SPEED_4, { arcs = instArcs, clockPin
   const clockOf = new Map();
   // (a block RAM's CLKA / CLKB: its clock too)
   const clockAt = new Map();   // 'inst\0clock pin' -> its clock net
-  for (const n of design.nets) for (const p of n.inpins) if (clockPin.test(p.pin)) { clockOf.set(p.inst, n.name); clockAt.set(`${p.inst}\u0000${p.pin}`, n.name); }
+  // (a constant is no clock: a block RAM's unused port has its clock tied to 0)
+  for (const n of design.nets) if (!isConstNet(n)) for (const p of n.inpins) if (clockPin.test(p.pin)) { clockOf.set(p.inst, n.name); clockAt.set(`${p.inst}\u0000${p.pin}`, n.name); }
   const derived = derivedClocks(design, clockPin);
   const own = (net, edge) => { const d = derived.get(net); return d ? [d.clock, edge ^ d.invert] : [net, edge]; };
   // edges: from pin, to pin, delay, connection (-1: an arc through an instance)

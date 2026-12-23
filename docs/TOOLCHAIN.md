@@ -601,7 +601,9 @@ invert or pass it (on a global buffer of its own or not) is that clock, at its o
 are timed, half a period when their edges differ, the delay of its way there as clock skew; the report says how many clock pins
 it has and the largest skew. Clocks not from one port with a PERIOD constraint, and a gated clock, are not timed against each
 other: the timing step names each such pair (`Not timed: …`, information, no warning), and then says that the constraints were met
-on the paths timed, never "All constraints were met.". On the Spartan-3E a flip-flop's, a LUT RAM's and a shift register's
+on the paths timed, never "All constraints were met.". A constant is no clock (the clock of a block RAM's unused port, tied to
+0), and a clock only Yosys names (`$abc$…`) is said by its port (`clockNamer`). A design with the logic analyzer has one such pair
+of its own, its clock and JTAG's `tck`. On the Spartan-3E a flip-flop's, a LUT RAM's and a shift register's
 clock on the falling edge is the slice's own inversion (`lowerControlInverters`), no LUT.
 
 And around the flow, one issue each: the boards and examples (#2297), the primitives' simulation models

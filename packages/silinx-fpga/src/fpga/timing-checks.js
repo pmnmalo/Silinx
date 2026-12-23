@@ -158,10 +158,10 @@ export function checkCross(r, design, constraints = []) {
   });
 }
 
-/** The pairs of clocks (as the reports name them) with paths between them that no check timed (checkCross's unrelated ones): [[a, b]], each once. */
-export function untimedClocks(cross) {
+/** The pairs of clocks (as the reports name them: clockNamer's) with paths between them that no check timed (checkCross's unrelated ones): [[a, b]], each once. */
+export function untimedClocks(cross, name = shownClock) {
   const pairs = new Map();
-  for (const x of cross) if (!x.related) { const p = [shownClock(x.from), shownClock(x.to)].sort(); pairs.set(p.join('\u0000'), p); }
+  for (const x of cross) if (!x.related) { const p = [name(x.from), name(x.to)].sort(); pairs.set(p.join('\u0000'), p); }
   return [...pairs.values()];
 }
 
@@ -285,14 +285,23 @@ export function switchingLine(k) {
  *  the port's (clk), as the constraint's line and ISE's trce say it; another net's as it is. */
 export const shownClock = n => String(n ?? '').replace(/^\$iopadmap\$/, '');
 
+/** How the reports name a design's clocks (#9892): one whose net only Yosys names ($abc$31133$aiger$o302) by the port it comes
+ *  from through its buffers, when no other clock of the analysis has that name; another as shownClock. */
+export function clockNamer(design, r) {
+  const nets = new Set([...r.clocks.map(c => c.clock), ...(r.cross || []).flatMap(x => [x.from, x.to])]);
+  const named = new Map([...nets].map(n => [n, (/^\$/.test(n) && clockPort(design, n)) || shownClock(n)]));
+  const count = new Map();
+  for (const n of named.values()) count.set(n, (count.get(n) || 0) + 1);
+  return n => (count.get(named.get(n)) === 1 ? named.get(n) : shownClock(n));
+}
+
 /** A readable report of the critical path of each clock (lines of text), with the PERIOD checks
  *  (checkPeriods), the switching limits (checkSwitching, #661) and the OFFSET checks (checkOffsets) when given; the
- *  paths between two clocks (checkCross, #601); then the pads' paths and the hold check (#26). */
-export function timingReport(r, checks = []) {
+ *  paths between two clocks (checkCross, #601); then the pads' paths and the hold check (#26). clockName: clockNamer's. */
+export function timingReport(r, checks = [], clockName = shownClock) {
   const lines = [];
   const step = s => `  ${s.kind.padEnd(12)} ${s.delay.toFixed(3).padStart(7)} ${s.arrival.toFixed(3).padStart(8)}  ${s.inst}.${s.pin}`;
   const edgeName = e => (e ? 'falling' : 'rising');
-  const clockName = n => shownClock(n);
   // (a pad bounded on two clocks or more, a DCM's: each line names its clock, #601)
   const clocksOf = new Map();
   for (const k of checks) if (k.kind === 'offset' && k.clock) clocksOf.set(`${k.text}\u0000${k.port}`, (clocksOf.get(`${k.text}\u0000${k.port}`) || 0) + 1);
@@ -338,8 +347,8 @@ export function timingReport(r, checks = []) {
   const table = (title, rows, fmt) => { if (rows.length) lines.push('', title, ...rows.map(fmt)); };
   const w = Math.max(8, ...[...p.inputs, ...p.outputs].map(x => x.pad.length), ...p.padToPad.map(x => x.from.length));
   for (const clk of [...new Set([...p.inputs, ...p.outputs].map(x => x.clock))]) {
-    table(`OFFSET IN (pad to setup; hold), clock ${clk}:`, p.inputs.filter(x => x.clock === clk), x => `  ${x.pad.padEnd(w)} ${x.setup.toFixed(3).padStart(7)} ns; hold ${x.hold.toFixed(3).padStart(7)} ns`);
-    table(`OFFSET OUT (clock to pad), clock ${clk}:`, p.outputs.filter(x => x.clock === clk), x => `  ${x.pad.padEnd(w)} ${x.delay.toFixed(3).padStart(7)} ns`);
+    table(`OFFSET IN (pad to setup; hold), clock ${clockName(clk)}:`, p.inputs.filter(x => x.clock === clk), x => `  ${x.pad.padEnd(w)} ${x.setup.toFixed(3).padStart(7)} ns; hold ${x.hold.toFixed(3).padStart(7)} ns`);
+    table(`OFFSET OUT (clock to pad), clock ${clockName(clk)}:`, p.outputs.filter(x => x.clock === clk), x => `  ${x.pad.padEnd(w)} ${x.delay.toFixed(3).padStart(7)} ns`);
   }
   table('pad to pad:', p.padToPad, x => `  ${x.from.padEnd(w)} -> ${x.to.padEnd(w)} ${x.delay.toFixed(3).padStart(7)} ns`);
   for (const h of p.hold) {
