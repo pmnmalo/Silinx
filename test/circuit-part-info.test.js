@@ -21,8 +21,8 @@ test('#4126 every part: its details, consistent with its description', () => {
       // (a level shifter's two, #9236)
       const rail = (dir) => d.pins.filter((q) => q.dir === dir).map((q) => `${q.name} ${q.n}`);
       assert.equal(info.power, [...rail('vcc'), ...rail('gnd')].join(', '), t);
-      // (a note: its second supply's; the 4060's, its oscillator not simulated, #9236; a chip of switches', ideal, #9237)
-      assert.equal(!!info.note, rail('vcc').length + rail('gnd').length > 2 || t === '4060' || !!d.contacts, `${t}: its note`);
+      // (a note: its second supply's; the 4060's, its oscillator not simulated, #9236; a chip of switches', ideal, the MM74C923's clock, #9237)
+      assert.equal(!!info.note, rail('vcc').length + rail('gnd').length > 2 || ['4060', '74923'].includes(t) || !!d.contacts, `${t}: its note`);
       if (d.contacts) assert.match(info.note, /no on-resistance/, t);
       if (t === '4060') assert.match(info.note, /^Digital only: /);
       assert.equal(info.delay, d.tpd, t);

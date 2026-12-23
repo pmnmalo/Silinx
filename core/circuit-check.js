@@ -277,6 +277,7 @@ function checkIc(p, d, nets, { driven, via, typeOf }, { err, warn }) {
     if (g.out != null && !used(g.out)) continue;
     for (const n of g.ins) {
       const k = nets.pinNet.get(`${p.id}.${n}`);
+      if (d.pins.find((x) => x.n === n).pullup) continue;   // (pulled up inside the chip, the MM74C923's rows, #9237)
       // (a board's pin drives it: its node's, in the System, #7027)
       if (driven[k] || nets.nets[k].pins.some((q) => q.dir === 'board')) continue;
       const q = pins.find((x) => x.n === n), c = via.get(k);

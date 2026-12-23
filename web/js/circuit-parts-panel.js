@@ -63,7 +63,7 @@ const BLOCK = { 7447: 'decoder', 7448: 'decoder', 4511: 'decoder', 74138: 'decod
   // (group F's register files and shift register, #4397; its addressable latches the panel's latch, as the 7475's)
   74670: 'fdce', 74170: 'fdce', 74395: 'fdce',
   // (group F's decoders read from their datasheets, #4397)
-  4028: 'decoder', 74246: 'decoder', 74247: 'decoder', 74248: 'decoder', 74249: 'decoder', 4056: 'decoder', 4543: 'decoder', 74348: 'encoder' };
+  4028: 'decoder', 74246: 'decoder', 74247: 'decoder', 74248: 'decoder', 74249: 'decoder', 4056: 'decoder', 4543: 'decoder', 74348: 'encoder', 74923: 'encoder' };
 /** The schematic symbol of an IC: its gate's (and2…, nand4, inv), or its block's; null for another part. */
 function symbolOfPart(type) {
   const d = partDef(type);

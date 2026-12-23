@@ -11,6 +11,8 @@ import { vhdlEntity, vlogModule } from './hdl-emit.js';
 import { poweredHdl } from './circuit-supply.js';
 
 const pinPort = (p) => p.port;
+// (an input pulled up inside the chip, the MM74C923's rows, #9237: floating, it reads 1)
+const readVhdl = (p) => (p.pullup ? `'1' when ${pinPort(p)} = 'Z' else ` : '') + `rd(${pinPort(p)})`, readVlog = (p) => (p.pullup ? `${pinPort(p)} === 1'bz ? 1'b1 : ` : '') + `rd(${pinPort(p)})`;
 const isOut = (p) => p.dir === 'out' || p.dir === 'oc';
 const icPins = (d) => d.pins.filter((p) => p.dir !== 'nc');
 const coreOf = (name) => `${name}_core`;
@@ -53,7 +55,7 @@ export function vhdlCoreIc(L, name, d, rd) {
   L.push('library ieee;', 'use ieee.std_logic_1164.all;', '', `-- ${d.chip}: ${d.title.toLowerCase()} (typical delay ${d.tpd} ns)`, ...vhdlEntity(name, { ports: icPins(d).map((p) => ({ name: pinPort(p), dir: isOut(p) ? 'out' : 'in', type: 'std_logic', init: isOut(p) ? "'X'" : null })) }), '');
   L.push(`architecture model of ${name} is`, ...rd, `  signal ${ins.map((p) => `i_${pinPort(p)}`).join(', ')} : std_logic := 'X';`, `  signal ${outs.map((p) => `o_${pinPort(p)}`).join(', ')} : std_logic;`,
     ...(outs.some((p) => p.dir === 'oc') ? ['  -- an open collector output: a 0, or nothing', '  function oc(s : std_logic) return std_logic is', '  begin', "    if s = '0' then return '0'; elsif s = '1' then return 'Z'; else return 'X'; end if;", '  end function oc;'] : []),
-    '  signal pw : boolean;', 'begin', `  pw <= ${pw.vhdl};`, ...ins.map((p) => `  i_${pinPort(p)} <= rd(${pinPort(p)});`),
+    '  signal pw : boolean;', 'begin', `  pw <= ${pw.vhdl};`, ...ins.map((p) => `  i_${pinPort(p)} <= ${readVhdl(p)};`),
     `  u_core : entity work.${coreOf(name)} port map (${[...coreIns(d, ins).map((p) => `${pinPort(p)} => i_${pinPort(p)}`), ...outs.map((p) => `${pinPort(p)} => o_${pinPort(p)}`)].join(', ')});`,
     ...outs.map((p) => (tri(d, p) ? `  ${pinPort(p)} <= 'Z' after ${d.tpd} ns when not pw or ${offVhdl(d, p)} else 'X' after ${d.tpd} ns when ${enOf(d, p).map(([e]) => `${outEn(d, e) ? 'o' : 'i'}_${e} = 'X'`).join(' or ')} else o_${pinPort(p)} after ${d.tpd} ns;`
       : `  ${pinPort(p)} <= ${p.dir === 'oc' ? `oc(o_${pinPort(p)})` : `o_${pinPort(p)}`} after ${d.tpd} ns when pw else 'Z' after ${d.tpd} ns;`)), 'end architecture model;', '');
@@ -74,7 +76,7 @@ export function verilogCoreIc(L, name, d, rd) {
   L.push(`// ${d.chip}: ${d.title.toLowerCase()} (typical delay ${d.tpd} ns)`, ...vlogModule(name, { inline: true, ports: icPins(d).map((p) => ({ name: pinPort(p), dir: isOut(p) ? 'out' : 'in', range: '' })) }), ...rd,
     ...(outs.some((p) => p.dir === 'oc') ? ['  // an open collector output: a 0, or nothing', '  function oc(input s);', "    oc = (s === 1'b0) ? 1'b0 : (s === 1'b1) ? 1'bz : 1'bx;", '  endfunction'] : []),
     `  wire pw = ${pw.verilog};`, `  wire ${outs.map((p) => `o_${pinPort(p)}`).join(', ')};`,
-    `  ${coreOf(name)} u_core (${[...coreIns(d, ins).map((p) => `.${pinPort(p)}(rd(${pinPort(p)}))`), ...outs.map((p) => `.${pinPort(p)}(o_${pinPort(p)})`)].join(', ')});`,
+    `  ${coreOf(name)} u_core (${[...coreIns(d, ins).map((p) => `.${pinPort(p)}(${readVlog(p)})`), ...outs.map((p) => `.${pinPort(p)}(o_${pinPort(p)})`)].join(', ')});`,
     ...outs.map((p) => (tri(d, p) ? `  assign #${d.tpd} ${pinPort(p)} = (!pw || ${enOf(d, p).map(([e, a]) => `(${outEn(d, e) ? `o_${e}` : `rd(${e})`} === 1'b${a === '0' ? 1 : 0})`).join(some(d, ' && ', ' || '))}) ? 1'bz : (${enOf(d, p).map(([e]) => `(${outEn(d, e) ? `o_${e}` : `rd(${e})`} === 1'bx)`).join(' || ')}) ? 1'bx : o_${pinPort(p)};`
       : `  assign #${d.tpd} ${pinPort(p)} = pw ? ${p.dir === 'oc' ? `oc(o_${pinPort(p)})` : `o_${pinPort(p)}`} : 1'bz;`)), 'endmodule', '');
 }

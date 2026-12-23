@@ -47,6 +47,34 @@ const enc148 = (tri) => ({ names: [bar('4'), bar('5'), bar('6'), bar('7'), bar('
     const a = (b) => (c[5] || k == null ? (tri ? 0 : 1) : 1 - ((k >> b) & 1));
     return { 9: a(0), 7: a(1), 6: a(2), 14: c[5] || k == null ? 1 : 0, 15: !c[5] && k == null ? 0 : 1 };
   } });
+// MM74C923 (#9237, National TL/F/6037), written here from its theory of operation: the scan's column low; a row low, a
+// key's, holds it and locks the other rows out; four rising edges of OSC later, still low, its code (Y1,X1 0 … Y5,X4 19)
+// on A–E and DA high, kept; DA low four edges after the key is let go. `at` the key's column, `row` its row (null: none)
+const keypad = { names: ['Y1', 'Y2', 'Y3', 'Y4', 'Y5', 'OSC', 'KBM', 'X4', 'X3', 'GND', 'X2', 'X1', 'DA', bar('OE'), 'E', 'D', 'C', 'B', 'A', 'VCC'],
+  init: () => ({ at: 0, row: null, same: 0, da: 0, code: null }),
+  procs: [{ sens: [[pin(6), 'r']], run(c, e, o, nx) {
+    if (!e(pin(6), 'r')) return;
+    if (o.row == null) {
+      const r = [1, 2, 3, 4, 5].findIndex((p) => c[p] === 0);
+      if (r < 0) nx.at = (o.at + 1) % 4; else Object.assign(nx, { row: r, same: 0 });
+    } else if ((c[o.row + 1] === 0) === (o.da === 0)) {
+      if (o.same < 3) nx.same = o.same + 1;
+      else if (o.da === 0) Object.assign(nx, { da: 1, same: 0, code: 4 * o.row + o.at });
+      else Object.assign(nx, { da: 0, same: 0, row: null });
+    } else Object.assign(nx, { same: 0, row: o.da ? o.row : null });
+  } }],
+  // (OE̅ high: off, 0 on the bench's LEDs)
+  out: (c, s) => ({ ...one([12, 11, 9, 8], s.at, true), 13: s.da, ...Object.fromEntries([19, 18, 17, 16, 15].map((p, b) => [p, c[14] ? 0 : s.code == null ? null : (s.code >> b) & 1])) }),
+  // each key held n periods and let go for m: the twenty; a bounce; one let go for too short; two rows at once; the outputs off
+  vectors() {
+    const v = [], up = { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 14: 0 };
+    const tick = (over, n) => { for (let k = 0; k < n; k++) for (const osc of [0, 1]) v.push({ ...up, ...over, 6: osc }); };
+    tick({}, 1);
+    for (let k = 0; k < 20; k++) { tick({ [(k % 5) + 1]: 0 }, 6); tick({}, 6); }
+    for (const [low, high] of [[2, 1], [1, 3], [4, 4], [5, 2], [3, 5], [7, 3], [1, 1]]) { tick({ 2: 0 }, low); tick({}, high); }
+    tick({}, 6); tick({ 3: 0, 5: 0 }, 6); tick({ 5: 0 }, 12); tick({ 14: 1 }, 6); tick({ 14: 1, 1: 0 }, 6); tick({ 1: 0 }, 2);
+    return v;
+  } };
 const DEC42 = [1, 2, 3, 4, 5, 6, 7, 9, 10, 11];
 const latched137 = (low) => ({ names: ['A', 'B', 'C', bar('GL'), bar('G2'), 'G1', low ? bar('Y7') : 'Y7', 'GND', ...[6, 5, 4, 3, 2, 1, 0].map((k) => (low ? bar(`Y${k}`) : `Y${k}`)), 'VCC'],
   steps: 300, init: () => ({ l: null }),
@@ -101,6 +129,7 @@ const SHEETS = {
     out(c) { const k = highest(c, [null, 11, 12, 13, 1, 2, 3, 4, 5, 10]) ?? 0; return { 9: 1 - (k & 1), 7: 1 - ((k >> 1) & 1), 6: 1 - ((k >> 2) & 1), 14: 1 - ((k >> 3) & 1) }; } },
   74148: enc148(false),
   74348: enc148(true),
+  74923: keypad,
 };
 SHEETS[74145] = { ...SHEETS[7442] };
 
@@ -108,7 +137,7 @@ test('#4397 the decoders, display drivers and encoders written once in VHDL: the
   checkCores(DECODER_ICS, SHEETS);
   // (the 74145's, 74156's, 7446's, 7449's, 74246's and 74247's outputs open collectors; the 74248's segments pulled up
   // inside the chip, its RBO̅ an open collector; the 74348's A̅ three-state, enabled while its GS̅ is low)
-  assert.deepEqual(DECODER_ICS.filter((d) => d.pins.some((q) => q.dir === 'oc')).map((d) => d.type), ['74145', '74156', '7446', '7449', '74246', '74247', '74248', '74249']);
+  assert.deepEqual(DECODER_ICS.filter((d) => d.pins.some((q) => q.dir === 'oc')).map((d) => d.type), ['74145', '74156', '7446', '7449', '74246', '74247', '74248', '74249', '74923']);
   assert.deepEqual(PARTS['74249'].pins.filter((q) => q.dir === 'oc').length, 8);
   assert.deepEqual(PARTS['74248'].pins.filter((q) => q.dir === 'oc').map((q) => q.name), [`${bar('BI')}/${bar('RBO')}`]);
   assert.deepEqual(PARTS['74248'].pins.filter((q) => q.pullup).map((q) => q.name), ['e', 'd', 'c', 'b', 'a', 'g', 'f']);
@@ -122,7 +151,7 @@ test('#4397 KiCad\'s symbols of them behave as them; KiCad\'s 74LS48 as the 7448
   assert.deepEqual(CATALOGUE.filter((e) => Object.keys(SHEETS).includes(e.as) || e.symbol === '74LS48' || e.symbol === '4056').map((e) => `${e.symbol}:${e.as}`).sort(),
     ['4028:4028', '4056:4056', '4543:4543', '74HC137:74137', '74HC237:74237', '74HC238:74238', '74HCT137:74137', '74HCT237:74237', '74HCT238:74238', '74LS137:74137', '74LS145:74145', '74LS147:74147', '74LS148:74148',
       '74LS154:74154', '74LS155:74155', '74LS156:74156', '74LS246:74246', '74LS247:74247', '74LS248:74248', '74LS249:74249', '74LS348:74348', '74LS42:7442', '74LS46:7446', '74LS48:7448',
-      '74LS49:7449', 'CD74AC238:74238']);
+      '74LS49:7449', 'CD74AC238:74238', 'MM74C923:74923']);
   assert.deepEqual(PARTS['7448'].pins.filter((q) => q.pullup).map((q) => q.name), ['e', 'd', 'c', 'b', 'a', 'g', 'f']);
 });
 

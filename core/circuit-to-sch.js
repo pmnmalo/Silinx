@@ -98,6 +98,8 @@ class Builder {
       const a = rail(l.a), b = rail(l.b);
       if (a != null && b == null) push(this.pulls, l.b, a); else if (b != null && a == null) push(this.pulls, l.a, b); else if (a == null) series.push(l);
     }
+    // (an input pulled up inside its chip, the MM74C923's rows, #9237)
+    for (const { p, d } of this.parts) if (d.kind === 'ic') for (const q of d.pins) if (q.dir === 'in' && q.pullup) push(this.pulls, this.netOf(p, q.n), '1');
     const driven = (i) => strong(i) || this.contacts.has(i) || this.pulls.has(i) || this.same.has(i);
     for (let grew = true; grew;) {
       grew = false;

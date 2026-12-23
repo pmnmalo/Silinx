@@ -72,7 +72,7 @@ export function createCircuitSim(m, { nets = circuitNets(m), onLevel = null, onU
       if (d.model || d.seq || d.core) {
         // (an IC written once in VHDL, #4397: its own copy of its core, run live)
         if (d.core) ic.core = coreModel(d);
-        ic.ins = d.pins.filter((q) => q.dir === 'in').map((q) => ({ port: q.port, net: netOfPin(p.id, q.n) }));
+        ic.ins = d.pins.filter((q) => q.dir === 'in').map((q) => ({ port: q.port, net: netOfPin(p.id, q.n), pullup: q.pullup }));
         ic.outs = d.pins.filter((q) => q.dir === 'out' || q.dir === 'oc').map((q) => ({ port: q.port, oc: q.dir === 'oc', d: addDriver(netOfPin(p.id, q.n), 'X', 's', d.tpd, elec) }));
       }
       // (its switches, #9237: each closed, after the chip's delay, while its controls are at their levels)
@@ -158,7 +158,7 @@ export function createCircuitSim(m, { nets = circuitNets(m), onLevel = null, onU
       for (const x of ic.outs) drive(x.d, !on ? 'Z' : x.oc && o[x.port] === '1' ? 'Z' : o[x.port]);
     } else if (ic.core) {
       // (its core's outputs from its inputs as the chip reads them, while powered; a core that cannot run: X)
-      const i = Object.fromEntries(ic.ins.map((x) => [x.port, readInput(ic.def.family, levels[x.net])]));
+      const i = Object.fromEntries(ic.ins.map((x) => [x.port, readInput(ic.def.family, levels[x.net], x.pullup)]));
       const o = ic.core.run ? ic.core.run(i) : {};
       // (three-state outputs, a 74373's: off once an enable is not at its level, X while one is unknown)
       // (an output's own section's, the 74253's; an enable one of its outputs, the 74348's GS̅: the core's level)

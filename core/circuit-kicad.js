@@ -36,9 +36,9 @@ const SERIES4000 = /^(?:CD|HEF|MC1|MC|TC|NTE)?(40\d{3}|4\d{3})(?:[A-Z][A-Z0-9-]*
 export function partOfNumber(number) {
   const s = String(number ?? '').trim().toUpperCase().replace(/^[^:]*:/, '');
   const m = SERIES74.exec(s), c = !m && SERIES4000.exec(s);
-  // (Motorola's 14529, #9237: no 4000 series' number of its own)
-  const own = /^(?:MC)?(14529)(?:[A-Z][A-Z0-9-]*)?$/.exec(s);
-  if (own) return PARTS[own[1]] ? own[1] : null;
+  // (Motorola's 14529, no 4000 series' number of its own, and National's MM74C923, #9237)
+  const own = /^(?:MC)?(14529)(?:[A-Z][A-Z0-9-]*)?$/.exec(s) ?? /^(?:MM)?(74)C(923)(?:[A-Z][A-Z0-9-]*)?$/.exec(s);
+  if (own) return own.slice(1).join('');
   // (the 74HC4060, #9236, the 74HC4051, #9237: the high speed CMOS family's 4060 and 4051, their pins and their function)
   const type = m ? (/^4\d{3}$/.test(m[1]) ? m[1] : `74${m[1]}`) : c ? c[1] : null;
   return type && PARTS[type]?.kind === 'ic' ? type : null;
@@ -68,6 +68,8 @@ const fits = (kicad, silinx, q = {}) => kicad.type === 'passive' || kicad.type =
   || (kicad.type === 'open_collector' && silinx === 'out' && !!q.pullup)
   // (an open collector KiCad's symbol says is three-state: its 74LS170's, extending the 74LS670, #4397)
   || (kicad.type === 'tri_state' && silinx === 'oc')
+  // (a pin the library's model does not read, #9237: the MM74C923's KBM, its capacitor's)
+  || (kicad.type === 'input' && silinx === 'nc' && !!q.unread)
   // (a switch's terminal, #9237: neither an input nor an output, whichever KiCad's symbol says)
   || (silinx === 'sw' && ['bidirectional', 'input', 'output', 'tri_state'].includes(kicad.type));
 

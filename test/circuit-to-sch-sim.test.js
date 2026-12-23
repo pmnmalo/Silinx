@@ -39,19 +39,21 @@ async function compared(m0, steps, what, { from = 0, langs = ['vhdl', 'verilog']
 const random = (seed) => { let s = seed >>> 0 || 1; return (n) => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s % n; }; };
 
 // an IC with a memory: a clock, a latch's enable or a set and reset among its inputs (the others are proved, test/circuit-to-sch-equiv.test.js)
-const CLOCK = /^(clk[\dab]?|phii_n|ck[ab]\d?|cck|rck|srclk|rclk|up|down|le|ld|gl_n|c12|c34|gw_n)$/;
+const CLOCK = /^(clk[\dab]?|phii_n|ck[ab]\d?|cck|rck|srclk|rclk|up|down|le|ld|gl_n|c12|c34|gw_n|osc)$/;
 const insOf = (d) => d.pins.filter((q) => q.dir === 'in').map((q) => q.port);
 const withMemory = Object.values(PARTS).filter((d) => d.kind === 'ic' && !d.gates && !insOf(d).includes('c10') && (insOf(d).some((n) => CLOCK.test(n)) || ['74279', '74256', '74259'].includes(d.type)));
 // outputs that take more clocks than these steps give
 const SLOW = { 4020: /q_q(8|9|1\d)$/, 4040: /q_q(8|9|1\d)$/, 74590: /q_q[gh]$|rco_n$/, 4060: /q_q(8|9|1\d)$/, 748154: /q_y7$|rcoa_n$/ };
 // inputs at rest at a level of their own, for the outputs to move: an enable on, a bit in
-const REST = { 4518: { en1: 1, en2: 1 }, 4520: { en1: 1, en2: 1 }, 74173: { g1_n: 0, g2_n: 0, d4: 1 }, 74590: { ccken_n: 0, g_n: 0 }, 74595: { oe_n: 0, ser: 1 }, 748154: { gal_n: 0, clkben_n: 0 } };
+const REST = { 4518: { en1: 1, en2: 1 }, 4520: { en1: 1, en2: 1 }, 74173: { g1_n: 0, g2_n: 0, d4: 1 }, 74590: { ccken_n: 0, g_n: 0 }, 74595: { oe_n: 0, ser: 1 }, 748154: { gal_n: 0, clkben_n: 0 }, 74923: { oe_n: 0, ...Object.fromEntries([1, 2, 3, 4, 5].map((k) => [`y${k}`, 1])) } };
 // inputs of which at most one is low at a time: two are not in the chip's table (its outputs unknown)
 const ONE_LOW = { 748154: ['gal_n', 'gau_n', 'gbl_n', 'gbu_n'] };
 // steps of its own, for an output the others do not reach: the 74469 loaded with 255 and counting up through it (its CBO̅ low
-// at 255, high at 0), then down through 0
+// at 255, high at 0), then down through 0; a key of each row of the 74923, down and up for some periods of OSC, at a column of its own
+const osc = (n) => Array.from({ length: 2 * n }, (_, k) => ({ osc: 1 - (k % 2) }));
 const bits8 = (v) => Object.fromEntries(Array.from({ length: 8 }, (_, k) => [`d${k}`, v]));
-const OWN = { 74469: [{ oe_n: 0, ud_n: 0, ld_n: 0, ...bits8(1) }, { clk: 1 }, { clk: 0 }, { ld_n: 1 }, { cbi_n: 0 }, { clk: 1 }, { clk: 0 }, { ud_n: 1 }, { clk: 1 }, { clk: 0 }, { cbi_n: 1 }, { oe_n: 1 }] };
+const OWN = { 74469: [{ oe_n: 0, ud_n: 0, ld_n: 0, ...bits8(1) }, { clk: 1 }, { clk: 0 }, { ld_n: 1 }, { cbi_n: 0 }, { clk: 1 }, { clk: 0 }, { ud_n: 1 }, { clk: 1 }, { clk: 0 }, { cbi_n: 1 }, { oe_n: 1 }],
+  74923: [{ oe_n: 0 }, ...osc(12), ...[1, 2, 3, 4, 5].flatMap((k) => [{ [`y${k}`]: 0 }, ...osc(6), { [`y${k}`]: 1 }, ...osc(5 + k)])] };
 /** An IC's steps: WARM random ones that give its memory a known state, 700 more, its own (OWN), then 70 clocks with its other inputs at rest. */
 const WARM = 300;
 function stepsOf(d) {
@@ -125,4 +127,19 @@ test('latches made of gates, a loop no proof covers: an SR latch of NANDs, one o
   assert.deepEqual([b.bad, b.outs, b.want.join(' ')], [[], ['q', 'qn'], '10 10 01 01 10 10 10 00 01 01']);
   const c = await compared(gated, [{ d: 1, en: 1 }, { en: 0 }, { d: 0 }, { d: 1 }, { d: 0 }, { en: 1 }, { d: 1 }, { d: 0 }, { en: 0 }, { d: 1 }], 'd_latch');
   assert.deepEqual([c.bad, c.outs, c.want.join(' ')], [[], ['q', 'qn'], '10 10 10 10 10 01 10 01 01 01']);
+});
+
+test('#9237 a keypad on an MM74C923, its rows pulled up inside it: converted with no warning, each key read as in the circuit', async () => {
+  const lamps = ['da', 'd', 'c', 'b', 'a'];
+  const m = wiredCircuit([{ id: 'P1', type: 'supply' }, { id: 'U1', type: '74923' }, { id: 'K1', type: 'keypad-4x4' }, { id: 'S1', type: 'logic-switch', label: 'osc' }, ...lamps.map((label, k) => ({ id: `D${k + 1}`, type: 'led', label }))],
+    ['P1.1 U1.20', `P1.2 U1.10 U1.14 ${lamps.map((_, k) => `D${k + 1}.2`).join(' ')}`, 'S1.1 U1.6', 'U1.13 D1.1', 'U1.16 D2.1', 'U1.17 D3.1', 'U1.18 D4.1', 'U1.19 D5.1',
+      ...[1, 2, 3, 4].map((k) => `U1.${k} K1.${k}`), 'U1.12 K1.5', 'U1.11 K1.6', 'U1.9 K1.7', 'U1.8 K1.8']);
+  const names = circuitPorts(m).inputs.map((x) => x.name), keys = names.filter((n) => n !== 'osc'), held = 24;
+  const steps = [Object.fromEntries(names.map((n) => [n, 0])), ...osc(4), ...keys.flatMap((k) => [{ [k]: 1 }, ...osc(held / 2), { [k]: 0 }, ...osc(8)])];
+  // (from the first key read on: before it the chip's code is unknown)
+  const r = await compared(m, steps, 'keypad', { from: 1 + 8 + held });
+  assert.deepEqual([keys.length, r.bad, r.seen], [16, [], Object.fromEntries(lamps.map((n) => [n, '01']))]);
+  // (4 × row + column, as each key is held: DCBA)
+  const at = (k) => r.want[1 + 8 + k * (2 + held + 16) + held], bit = (w, n) => w[r.outs.indexOf(n)];
+  assert.deepEqual(keys.map((_, k) => lamps.map((n) => bit(at(k), n)).join('')), keys.map((_, k) => `1${k.toString(2).padStart(4, '0')}`));
 });
