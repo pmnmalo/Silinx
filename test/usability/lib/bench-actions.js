@@ -29,12 +29,12 @@ export function benchRunActions(page, a) {
     return linesFrom(page, n);
   };
   const r = {
-    /** The project's row's Check Bench: the console's lines it wrote. */
+    /** The project's row's Check Bench, passed or failed: the console's lines it wrote. */
     async checkBench(project) {
       const n = await count(page);
       await a.rowMenu(project, 'Check Bench');
-      const [endL] = await L(['Process "Check Bench" completed successfully']);
-      await page.waitFor((k, e) => [...document.querySelectorAll('#console-log .ln')].slice(k).some((x) => x.textContent.startsWith(e)), [n, endL], { what: 'Check Bench done' });
+      const ends = await L(['Process "Check Bench" completed successfully', 'Process "Check Bench" failed']);
+      await page.waitFor((k, e) => [...document.querySelectorAll('#console-log .ln')].slice(k).some((x) => e.some((l) => x.textContent.startsWith(l))), [n, ends], { what: 'Check Bench done' });
       return linesFrom(page, n);
     },
     /** The bench opened (its components view: its devices and their cables). */
@@ -52,7 +52,7 @@ export function benchRunActions(page, a) {
       await page.waitFor((c) => !(window.Silinx.active.circuitEditor.getModel().cables ?? []).some((x) => x.id === c), [id], { what: `${id} deleted` });
     },
     /** The Cable tool: a device clicked, its interface `ia` chosen in its menu, the other device clicked, its `ib`; the
-     *  menus' items (each device's interfaces) returned. */
+     *  menus' items (each device's interfaces) returned. A device with none yet: the one its menu adds ('+ UART': uart1). */
     async drawCable(pa, ia, pb, ib) {
       const menus = [];
       await page.click(`${CED} .circ-cable-tool`);
@@ -62,7 +62,7 @@ export function benchRunActions(page, a) {
         menus.push(items);
         await page.click('body > .menu-popup .mi', { text: (await L([i]))[0] });
       }
-      await page.waitFor((x, y) => (window.Silinx.active.circuitEditor.getModel().cables ?? []).some((c) => c.a.endsWith(`.${x}`) && c.b.endsWith(`.${y}`)), [ia.replace(/ \(.*/, ''), ib.replace(/ \(.*/, '')], { what: 'the cable drawn' });
+      await page.waitFor((x, y) => (window.Silinx.active.circuitEditor.getModel().cables ?? []).some((c) => c.a.endsWith(`.${x}`) && c.b.endsWith(`.${y}`)), [ia, ib].map((i) => (i.startsWith('+ ') ? `${i.slice(2).toLowerCase()}1` : i.replace(/ \(.*/, ''))), { what: 'the cable drawn' });
       return menus;
     },
     /** Build All (the project's processes): the console's lines it wrote. */
