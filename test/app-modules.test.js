@@ -17,7 +17,7 @@ const definedIn = (code, name) => new RegExp(`^(?:export )?(?:async )?function $
 
 // the modules split out of a part later (#405): a part's functions are defined in it or in them
 // (Print: print-doc.js, #1509; the netlist models and the Silinx Technology Schematic: netlist-sources.js, #9683)
-const SPLIT = { 'drawings.js': ['drawings-tt.js'], 'menus.js': ['print-doc.js'], 'viewers.js': ['netlist-sources.js'] };
+const SPLIT = { 'drawings.js': ['drawings-tt.js', 'drawings-circ.js'], 'menus.js': ['print-doc.js'], 'viewers.js': ['netlist-sources.js'] };
 const readPart = mod => [mod, ...(SPLIT[mod] || [])].map(read).join('\n');
 
 // the modules taken out of app.js and the functions each one owns
@@ -36,7 +36,7 @@ const PARTS = {
     'ttFromHdl', 'pickModule', 'moduleTable', 'loadTtFromModule', 'ttSchematicDoc', 'openTtSchematic', 'ttSchT', 'refreshTtSchematic', 'ttContextMenu',
     'openFsm', 'fsmModel', 'fsmDir', 'freeName',
     'fsmFromHdlFile', 'convertToFsm', 'fsmToAsmChart', 'asmToFsmDiagram', 'fsmTruthTables', 'openPetri',
-    'petriContextMenu', 'fsmContextMenu', 'schModules', 'openSch', 'isAsm', 'isTt', 'isFsm',
+    'petriContextMenu', 'circuitModules', 'refreshModuleParts', 'openCircuit', 'circuitContextMenu', 'fsmContextMenu', 'schModules', 'openSch', 'isAsm', 'isTt', 'isFsm',
     'isPn', 'viewNoun', 'viewTitle', 'viewIcon', 'viewKind', 'viewContextMenu', 'openView', 'viewBadge',
     'drawingCommands', 'adoptDrawnHdl', 'writeDrawnHdl', 'linkOpenEditor', 'clashTip',
     'drawnHdlClashes', 'clashItem', 'resolveHdlClash', 'syncBanner', 'refreshSyncBanner',
