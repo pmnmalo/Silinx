@@ -18,9 +18,9 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
   Arduino and the `uart-fpga` example's FPGA cabled by UART), **spi-avr**, **i2c-avr** and **regs-avr** (an Arduino and
   an FPGA over SPI and I²C, the last through a register map), **uart-fpga-pic24** (the Explorer 16/32 and an FPGA),
   **adc-pmod** (a Basys2 reading a Pmod AD1 and a potentiometer on its bench), **adc-xadc** (a Basys 3 reading a potentiometer with its XADC, on its JXADC header), **uart-fpga-pico** (a Pico in
-  CircuitPython), **uart-fpga-esp32** (an ESP32 in MicroPython), **uart-fpga-microbit** (a BBC micro:bit in MicroPython), **uart-zynq**, **gpio-zynq** and **regs-zynq** (a Zybo Z7 alone: its
+  CircuitPython), **uart-fpga-esp32** (an ESP32 in MicroPython), **uart-fpga-microbit** (a BBC micro:bit in MicroPython), **uart-zynq**, **gpio-zynq**, **regs-zynq** and **crc-zynq** (a Zybo Z7 alone: its
   Cortex-A9's C program and its programmable logic, the second reading a switch and driving an LED over EMIO, the third through
-  a register map on AXI4-Lite), **uart-two-fpga**
+  a register map on AXI4-Lite, the fourth with a function to move into the logic), **uart-two-fpga**
   (a Basys2 sending to a Nexys2 over a UART cable, the UART receiver and the display the project's Library modules,
   `lib/`, one file both boards list in their Modules).
 - **The bench** opens in the **Circuit editor** (`bench.circ.json`). Each board and instrument on it is a **device**,
@@ -226,6 +226,18 @@ programmable logic (the PL). Silinx HLS makes its hardware, and the program goes
   and its body becomes a generated driver: it writes the arguments to the hardware's registers, starts it, waits and reads the result.
 - **Back to the PS:** right-click the driver, or anywhere in `zybo/gcd.c`, and choose **Move Function Back to the PS**.
   The program has the function again, with the changes you made in `zybo/gcd.c`; that file goes to the trash.
+
+**Try it with the crc-zynq example.** Its program prints the CRC-32 of a text, one byte at a time, by the function `crc_byte`.
+
+1. New Project ▸ Multi-device, example **crc-zynq**. **Simulate Bench**: the terminal shows `CRC-32 of 123456789: CBF43926`,
+   the published check value of a CRC-32.
+2. Open `zybo/ps/main.c`, right-click `crc_byte` and choose **Compare Function in the PS and the PL**: the console gives the
+   figures of its nine calls, explained below, and says that the results are the same.
+3. Right-click it again and choose **Move Function to the PL**. `zybo/crc_byte.c` opens, and the program has the driver.
+4. **Simulate Bench** again: the terminal shows the same line, its CRC now worked out by the hardware.
+5. In `zybo/crc_byte.c`, write `#pragma HLS UNROLL` as the first line inside the loop, save, and compare again: a call
+   takes 2 cycles, not 11, as its eight steps are done at once. The results are the same.
+6. **Implement** the board, or choose **Move Function Back to the PS**: the program has the function again.
 
 Undo undoes either move, and a version of the project is kept before each. **Simulate Bench** runs the program with the
 function's hardware, clock by clock, and **Implement** builds the hardware into the bitstream. The MCP's

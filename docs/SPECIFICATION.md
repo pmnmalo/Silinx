@@ -3332,7 +3332,7 @@ device of the bench, its Arduino Uno (A1, labelled uno)`); a part already labell
 `renamedInBench`, said: `bench.circ.json: its boards and cables follow uno → avr`) and its folder.
 
 **The examples on a bench** (#6328's fourth step): the bench examples (uart-avr, spi-avr, i2c-avr, regs-avr,
-uart-fpga-esp32, uart-fpga-microbit, uart-fpga-pic24, uart-fpga-pico, adc-pmod, adc-xadc, uart-zynq, gpio-zynq, regs-zynq, uart-two-fpga) hold their boards and instruments on
+uart-fpga-esp32, uart-fpga-microbit, uart-fpga-pic24, uart-fpga-pico, adc-pmod, adc-xadc, uart-zynq, gpio-zynq, regs-zynq, crc-zynq, uart-two-fpga) hold their boards and instruments on
 their bench (`bench.circ.json`), their cables its cables (the System document's old links' ids). `check_drawing`
 describes the cables among the bench's devices.
 
@@ -4731,7 +4731,13 @@ What it is for, and what is planned:
     top, `counter_zynq` (the PS7, its M_AXI_GP0 on the map's slave, the counter); Simulate runs both sides, the counts
     on the terminal (#4689: with a shorter period and delay, as its tests do). It teaches memory-mapped
     registers between a processor and the logic, the Zynq's way.
-16. **`uart-two-fpga`** (#7431). Two FPGA boards joined by a UART cable: a Basys2 (`sender/`, uart-avr's FPGA module:
+16. **`crc-zynq`** (#9246). A Zybo Z7 alone, its PS's program with a function to move into the PL. The program
+    (`zybo/ps/main.c`) prints the CRC-32 of "123456789" on the USB serial port, `CBF43926`, the published check value; its
+    function `crc_byte` (a byte more in the CRC, a bit at a time) is in the PS as the example is made. **Move Function to
+    the PL** makes its hardware, **Compare Function in the PS and the PL** gives both versions' figures, and the
+    terminal shows the same line with it on either side. Its PL (`zybo/blink.vhd`) only blinks LD3; once the function is there, the
+    device's Implement builds Silinx's top, `blink_zynq`. It teaches the choice of what runs in software and what in hardware.
+17. **`uart-two-fpga`** (#7431). Two FPGA boards joined by a UART cable: a Basys2 (`sender/`, uart-avr's FPGA module:
     BTN0 sends "Hello from Silinx!") and a Nexys2 (`receiver/show.vhd`: each byte received on its LEDs, the count and
     the byte on its display). The modules both use, the UART receiver and the display, are the project's Library
     modules (`lib/uart_rx.vhd`, `lib/sevenseg.vhd`), each board listing them in its modules: one file built into both.

@@ -1,0 +1,59 @@
+{
+  "format": "silinx-circuit",
+  "version": 1,
+  "name": "bench",
+  "lang": "vhdl",
+  "system": "crc_zynq",
+  "parts": [
+    {
+      "id": "F1",
+      "type": "fpga-zybo-z7",
+      "x": 8,
+      "y": 29,
+      "label": "zybo",
+      "module": "blink",
+      "variant": "20",
+      "constraints": "zybo/blink.xdc",
+      "pins": {
+        "clk": "K17",
+        "led": "D18"
+      },
+      "ps": "zybo/ps/main.c",
+      "lang": "vhdl",
+      "vhdlStandard": "2008",
+      "interfaces": [
+        {
+          "name": "PS_UART1",
+          "kind": "uart",
+          "ps": true,
+          "baud": 115200,
+          "frame": "8N1"
+        }
+      ]
+    },
+    {
+      "id": "T1",
+      "type": "terminal",
+      "x": 53,
+      "y": 0,
+      "label": "term",
+      "interfaces": [
+        {
+          "name": "serial",
+          "kind": "uart",
+          "baud": 115200,
+          "frame": "8N1"
+        }
+      ]
+    }
+  ],
+  "wires": [],
+  "cables": [
+    {
+      "id": "serial",
+      "a": "zybo.PS_UART1",
+      "b": "term.serial"
+    }
+  ],
+  "vhdlStandard": "2008"
+}

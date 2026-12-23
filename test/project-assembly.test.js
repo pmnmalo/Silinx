@@ -60,7 +60,7 @@ test('#6314 every example: its assemblies, each circuit node\'s boards as core/b
   // (the examples linked by protocol, on their bench, #6328: the microcontroller, then the FPGA)
   for (const [name, mcu] of [['uart-avr', 'uno'], ['spi-avr', 'uno'], ['i2c-avr', 'uno'], ['regs-avr', 'uno'], ['uart-fpga-esp32', 'esp'], ['uart-fpga-microbit', 'microbit'], ['uart-fpga-pic24', 'pic'], ['uart-fpga-pico', 'pico']]) expected[name] = [{ node: 'bench', circuit: 'bench/bench.circ.json', devices: [mcu, 'fpga'] }];
   // (the Zynq examples: the Zybo on its bench, #6477)
-  for (const name of ['regs-zynq', 'uart-zynq']) expected[name] = [{ node: 'bench', circuit: 'bench/bench.circ.json', devices: ['zybo'] }];
+  for (const name of ['regs-zynq', 'uart-zynq', 'crc-zynq']) expected[name] = [{ node: 'bench', circuit: 'bench/bench.circ.json', devices: ['zybo'] }];
   expected['uart-two-fpga'] = [{ node: 'bench', circuit: 'bench/bench.circ.json', devices: ['sender', 'receiver'] }];   // (#7431)
   // (the Explorer 16/32's examples: no shield, the board alone on its bench, #6477)
   for (const name of examples) if (/^(blinky|clock|lock|stopwatch|traffic)-pic24$/.test(name)) expected[name] = [{ node: 'bench', circuit: 'bench/bench.circ.json', devices: ['pic'] }];
