@@ -23,6 +23,9 @@ export const VERIFY_PT = {
 };
 
 export const VERIFY_PT_PATTERNS = [
+  // (the console's warning of a proof that read simulation-only lines, core/verify-sim-lines.js, #9837)
+  [/^Verify - the proof read simulation-only lines \(synthesis translate_off\) that change the design: (.+)\. Write the assertions outside them to prove the design that is built$/,
+    (m, where) => `Verify - a prova leu linhas só da simulação (synthesis translate_off) que alteram o circuito: ${where.replace(/ from line (\d+)/g, ' a partir da linha $1')}. Escreva as asserções fora delas para provar o circuito que é construído`],
   [/^The depth is a number of clock cycles from 1 to (\d+)$/, 'A profundidade é um número de ciclos de relógio de 1 a $1'],
   [/^The time limit is a number of seconds from 1 to (\d+)$/, 'O tempo limite é um número de segundos de 1 a $1'],
 ];

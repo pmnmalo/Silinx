@@ -36,6 +36,8 @@ endmodule
 
 // (#8774) a counter of 0 to 9 and its assertion; a top that relies on it
 const C10 = "module c10 (input clk, input en, output reg [3:0] c = 0);\n  always @(posedge clk) if (en) c <= (c == 4'd9) ? 4'd0 : c + 1'b1;\n  always @(posedge clk) assert (c <= 4'd9);\nendmodule\n";
+// (#9837) a counter shortened in simulation, its assertion there too
+const SLOW = "// synthesis translate_off\n`define FAST_SLOW\n// synthesis translate_on\nmodule slow (input clk, input en, output reg [3:0] c = 0);\n`ifdef FAST_SLOW\n  localparam LAST = 3;\n`else\n  localparam LAST = 9;\n`endif\n  always @(posedge clk) if (en) c <= (c == LAST) ? 4'd0 : c + 4'd1;\n  // synthesis translate_off\n  always @* assert (c <= 3);\n  // synthesis translate_on\nendmodule\n";
 const TWO = "module two (input clk, input a, output [3:0] x);\n  c10 u1 (.clk(clk), .en(a), .c(x));\n  always @(posedge clk) assert (x != 4'd15);\nendmodule\n";
 
 // the module's right-click Verify Equivalence…: its dialog
@@ -92,7 +94,7 @@ const ASSERT_CNT = CNT.replace('    if rising_edge(clk) then\n', '    if rising_
 const SAT9 = CNT.replace(/cnt/g, 'sat9').replace("elsif en = '1' then", "elsif en = '1' and c /= 9 then").replace('  q <= std_logic_vector(c);', '  assert c <= 9 report "c above 9" severity error;\n  q <= std_logic_vector(c);');
 
 uiTest('#3177 Verify Assertions: the depth asked, an assertion that fails replayed in SSim, assertions proved; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'AssertUi', top: 'cnt', files: { 'xc3s250e/src/cnt.vhd': ASSERT_CNT, 'xc3s250e/src/sat9.vhd': SAT9, 'xc3s250e/src/c10.v': C10, 'xc3s250e/src/two.v': TWO } });
+  await makeProject(env, { name: 'AssertUi', top: 'cnt', files: { 'xc3s250e/src/cnt.vhd': ASSERT_CNT, 'xc3s250e/src/sat9.vhd': SAT9, 'xc3s250e/src/c10.v': C10, 'xc3s250e/src/two.v': TWO, 'xc3s250e/src/slow.v': SLOW } });
   await page.openProject('AssertUi');
   const dlg = await openVerify(page, 'Verify Assertions…');
   assert.deepEqual(dlg, { title: 'Verify Assertions', labels: ['Proves that the module\'s assertions hold for every input sequence, or shows the first clock cycle where one fails.',
@@ -122,6 +124,10 @@ uiTest('#3177 Verify Assertions: the depth asked, an assertion that fails replay
     'Profundidade (ciclos de relógio):', 'Tempo limite (s):', 'Por partes (primeiro os módulos instanciados)'], ['Verificar', 'Cancelar']]);
   await page.click('.dlg-buttons .btn', { text: 'Cancelar' });
   await page.waitNoDialog();
+  // (#9837) an assertion among simulation-only lines that change the design: its warning, in Portuguese
+  await openVerify(page, 'Verificar Asserções…', 'slow');
+  await page.click('.dlg-buttons .btn.primary');
+  await page.waitConsole(/WARNING:Verify - a prova leu linhas só da simulação \(synthesis translate_off\) que alteram o circuito: xc3s250e\/src\/slow\.v a partir da linha 1\. Escreva as asserções fora delas para provar o circuito que é construído/, { timeout: 60000 });
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   noWarnings(page);
 }, { timeout: 180000 });
