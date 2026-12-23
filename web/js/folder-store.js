@@ -211,8 +211,8 @@ export function folderStore(root) {
     writeFile: (name, path, text, { over } = {}) => locked(name, async () => {
       const p = await get(name);
       await watcher.check(name, path, text, over);
-      // (a text in the encoding the file has, #9321, which only one with other characters than ASCII's may have)
-      const was = /[\x80-\uffff]/.test(p.files[path] ?? '') ? await store.readBinary(name, path) : null, { data, converted } = sameEncoding(text, was);
+      // (a text in the encoding the file has, #9321, with its byte order mark)
+      const was = await store.readBinary(name, path), { data, converted } = sameEncoding(text, was);
       await writeAt(await projectDir(name), path, data);
       p.files[path] = typeof text === 'string' ? text : textOf(text);   // (its bytes, #9291: read as any file's)
       return { converted };

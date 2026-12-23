@@ -4,6 +4,7 @@
 // gives today (`differs`, with its number in DIFFERENCES), so that a change of one place alone fails here.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { textTag } from '../core/text-tag.js';
 import fs from 'node:fs';
 import { scratchEnv } from './server-helpers.js';
 import { browserPlace, folderPlace, serverPlace, restore, FULL } from './stores-table-lib.mjs';
@@ -25,7 +26,6 @@ const DIFFERENCES = {
   12: 'a file that is not there deleted: a 404 of the server\'s, nothing said by the others',
   13: 'silinx.json as a file: read by the server alone; its refusals to rename and delete it in other words',
   14: 'a file of build/: in the project\'s files in the browser\'s storage; written but not read back in the folder once the project is opened again',
-  15: 'a byte order mark: left out of the text by the folder alone',
   16: 'a data that is no text nor bytes: each its own message',
   17: 'bytes, and the text of a file that is not UTF-8: the browser\'s storage keeps text only',
   18: 'a deleted project or file: no .trash in the browser\'s storage',
@@ -235,7 +235,15 @@ row('write: over a Latin-1 file, a character it has not', over('Ω\n'), differs(
 row('write: bytes', async ({ ops }) => { await ops.write('p', 'b.bin', latin(0, 255, 1)); return [...await ops.bytes('p', 'b.bin')]; }, differs(17, { server: [0, 255, 1], browser: refused('b.bin: the browser\'s storage keeps text files only'), folder: [0, 255, 1] }));
 row('read: a file\'s bytes', async ({ ops }) => [...await ops.bytes('p', 'notes.txt')], differs(17, { server: [104, 105, 10],
   browser: refused('notes.txt: the browser\'s storage keeps text files only: an .elf needs a workspace folder (File ▸ Open Workspace Folder…), or give the firmware\'s .hex'), folder: [104, 105, 10] }));
-row('read: a byte order mark', async ({ ops, put }) => { await put('p/b.txt', '\ufeffx'); return ops.read('p', 'b.txt'); }, differs(15, { server: '\ufeffx', browser: '\ufeffx', folder: 'x' }));
+row('read: a byte order mark, left out of the text', async ({ ops, put }) => { await put('p/b.txt', '\ufeffx'); return ops.read('p', 'b.txt'); }, 'x');
+row('write: over a file with a byte order mark, which stays, once', async ({ ops, put, disk }) => {
+  await put('p/b.txt', '\ufeffx'); await ops.open('p');
+  const out = [], now = async () => out.push(Buffer.from((await disk())['p/b.txt'], 'latin1').toString('hex'));
+  for (const text of ['y', 'não', '\ufeffz']) { await ops.write('p', 'b.txt', text, { ifMatch: textTag(await ops.read('p', 'b.txt')) }); await now(); }
+  return [...out, await ops.read('p', 'b.txt')];
+}, ['efbbbf79', 'efbbbf6ec3a36f', 'efbbbf7a', 'z']);
+row('write: over a file with none, none added', async ({ ops, disk }) => { await ops.write('p', 'notes.txt', 'y'); return (await disk())['p/notes.txt']; }, 'y');
+row('the sources: a byte order mark left out', async ({ ops, put }) => { await put('p/src/a.vhd', `\ufeff${VHDL}`); await ops.open('p'); return (await ops.sources('p')).find((f) => f.path === 'src/a.vhd').text; }, VHDL);
 
 // ---- rename
 row('rename: a file, its entry and its language with it', async (place) => { await place.ops.rename('p', 'src/a.vhd', 'src/z.v'); return state(place); }, with_([BENCH, 'notes.txt', 'src/sub/b.vhd', 'src/z.v'], ['src/z.v verilog design', B]));
