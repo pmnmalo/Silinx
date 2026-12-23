@@ -210,6 +210,23 @@ for (const [lib, K] of [['numeric_std', "to_integer(unsigned'('0' & a)) + 1"], [
   engineTests(`#9955 a vector made of a slice of a run-time length, ${lib}`, slvDesign(lib, movingCases(K)), movingCases(K));
 }
 
+// slices whose length is known at run time only (#9956), k = 0 to 3 of a and u's high bit: equal to a vector of their own
+// length alone (std_logic_1164), and without the bits past it in the synthesis; numeric_std's of two lengths by their values
+const KN = 'to_integer(unsigned\'(a & u(4)))', kn = (c, a) => a * 2 + (c >> 4), low = (c, a, n = kn(c, a) + 1) => U(c, n);
+const RUNTIME = [
+  [`c(${KN} downto 0) = "011"`, (c, a) => kn(c, a) === 2 && U(c, 3) === 3],
+  [`c(${KN} downto 0) /= "011"`, (c, a) => kn(c, a) !== 2 || U(c, 3) !== 3],
+  [`"00" = c(${KN} downto 0)`, (c, a) => kn(c, a) === 1 && U(c, 2) === 0],
+  [`c(${KN} downto 0) = c(2 downto 0)`, (c, a) => kn(c, a) === 2],
+  [`c(${KN} downto 0) = c(4 downto 4 - ${KN})`, (c, a) => low(c, a) === c >> (4 - kn(c, a))],
+  [`c(${KN} downto 1) = "0"`, (c, a) => kn(c, a) === 1 && !(c & 2)],
+  [`std_logic_vector(unsigned(c(${KN} downto 0))) = u(${KN} downto 0)`, () => true],
+  [`std_logic_vector(resize(unsigned(c(${KN} downto 0)), 5)) = u`, (c, a) => low(c, a) === c],
+  [`unsigned(c(${KN} downto 0)) = "011"`, (c, a) => low(c, a) === 3],
+  [`unsigned(c(${KN} downto 0)) > 4`, (c, a) => low(c, a) > 4],
+].map(([text, f]) => ({ text, w: 1, value: (c, a) => Number(f(c, a)) }));
+engineTests('#9956 slices of a run-time length', slvDesign('numeric_std', RUNTIME), RUNTIME);
+
 test('#9952 micro80-fpga\'s light8080: DAA, whose high nibble is a slice of a signed compared with "1001"', () => {
   const d = designOf(example('micro80-fpga').design.filter((f) => /light8080/.test(f.path)), 'light8080');
   const s = new Simulator(d, {}), port = new Map(d.top.ports.map((p) => [p.name, p.sig]));

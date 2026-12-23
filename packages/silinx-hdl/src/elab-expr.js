@@ -16,7 +16,7 @@ import {
 } from './elaborate.js';
 import { arrayConcat, bindBuiltin, bindCall, bindVlogCall, compareStrings, joins, ownVector, positional, stringOf, svMethod, turnTo } from './elab-call.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
-import { besideSigned, concatNode, lengthsDiffer, markOf, mixedSign } from './elab-sign.js';
+import { besideSigned, concatNode, equalLengths, lengthOf, lengthsDiffer, markOf, mixedSign, oneMoving } from './elab-sign.js';
 export { BUILTIN_SUBPROGRAMS, TEXTIO_PROCS, aggregateParamType, bindTextio, boundFunction, checkCallNesting, pickOverload, positional } from './elab-call.js';
 
 const ARITH = new Set(['+', '-', '*', '/', '%', 'mod', 'rem', '**']);
@@ -640,10 +640,13 @@ function bindBinary1(E, e, expect, loc, a) {
     // std_logic_1164 '=' on std_logic_vector (no std_logic_unsigned / _signed): arrays of
     // different lengths are never equal (IEEE 1076 §9.2.3)
     if (E.lang === 'vhdl' && !E.slvArith && (o === '==' || o === '!=') && a.t.kind === 'logic' && b.t.kind === 'logic' &&
-        lengthsDiffer(a.t, b.t)) return { k: 'c', val: V.fromBool(o === '!='), t: BOOL };
+        !oneMoving(a, b) && lengthsDiffer(a.t, b.t)) return { k: 'c', val: V.fromBool(o === '!='), t: BOOL };
     // VHDL '=' / '/=' compare the enumeration values exactly ('X' = 'X' is true, 'U' /= '1' too);
     // the matching ?= / ?/= treat the '-' bits as don't cares
-    if (E.lang === 'vhdl') return { k: 'bin', o, a, b, t: BOOL, vh: o === '==' || o === '!=', ...(e.match && a.t.kind === 'logic' ? { match: true } : {}) };
+    if (E.lang === 'vhdl') {
+      const n = { k: 'bin', o, a, b, t: BOOL, vh: o === '==' || o === '!=', ...(e.match && a.t.kind === 'logic' ? { match: true } : {}) };
+      return n.vh && !n.match && !E.slvArith && oneMoving(a, b) ? equalLengths(n) : n;
+    }
     return { k: 'bin', o, a, b, t: BIT };
   }
   if (o === '&&' || o === '||') return { k: 'bin', o, a, b, t: BIT };
@@ -756,10 +759,7 @@ function bindAttr(E, e, loc) {
     case 'length': {
       // a slice of run-time bounds (#4358): left - right + 1 (downto) or right - left + 1 (to), 0 if null
       if (node?.k === 'dslice' && node.dyn) {
-        const [hi, lo] = node.dir === 'downto' ? [node.left, node.right] : [node.right, node.left];
-        const int = x => ({ k: 'conv', a: x, ext: !!x.t.s, t: INT });
-        const n = { k: 'bin', o: '+', a: { k: 'bin', o: '-', a: int(hi), b: int(lo), t: INT }, b: cint(1), t: INT };
-        return { k: 'cond', c: { k: 'bin', o: '>', a: n, b: cint(0), t: BOOL }, a: n, b: cint(0), t: INT, vh: true };
+        return lengthOf(node);
       }
       return cint(t.kind === 'array' ? t.len : t.w);
     }
