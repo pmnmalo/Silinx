@@ -326,11 +326,10 @@ failing('a file written over', ({ ops }) => ops.write('p', 'notes.txt', 'new'), 
 failing('a project saved, its top on its bench', async ({ ops }) => ops.save('p', { ...await ops.project('p'), top: 'tt' }), {
   server: ['', '~p/bench.circ.json'], browser: ['', '~p/bench.circ.json'], folder: ['', '~p/bench.circ.json'] });
 failing('a file renamed', ({ ops }) => ops.rename('p', 'src/a.vhd', 'src/z.vhd'), {
-  server: ['', '-p/src/a.vhd +p/src/z.vhd'], browser: ['', '-p/src/a.vhd +p/src/z.vhd'], folder: ['', '+p/src/z.vhd (empty)', '-p/src/a.vhd +p/src/z.vhd'] });
+  server: ['', '-p/src/a.vhd +p/src/z.vhd'], browser: ['', '-p/src/a.vhd +p/src/z.vhd'], folder: ['', '-p/src/a.vhd +p/src/z.vhd'] });
+// (#9798: never left under the name it goes through)
 failing('a file renamed in its case alone', ({ ops }) => ops.rename('p', 'src/a.vhd', 'src/A.vhd'), {
-  server: ['', '+p/src/A.vhd -p/src/a.vhd'],
-  browser: ['', '+p/src/A.vhd.renaming-TIME -p/src/a.vhd', '+p/src/A.vhd -p/src/a.vhd'],
-  folder: ['', '+p/src/A.vhd.renaming-TIME (empty)', '+p/src/A.vhd.renaming-TIME -p/src/a.vhd', '+p/src/A.vhd (empty) +p/src/A.vhd.renaming-TIME -p/src/a.vhd', '+p/src/A.vhd -p/src/a.vhd'] });
+  server: ['', '+p/src/A.vhd -p/src/a.vhd'], browser: ['', '+p/src/A.vhd -p/src/a.vhd'], folder: ['', '+p/src/A.vhd -p/src/a.vhd'] });
 failing('a folder renamed', ({ ops }) => ops.rename('p', 'src', 'rtl'), {
   server: ['', '+p/rtl/a.vhd +p/rtl/sub/b.vhd -p/src/a.vhd -p/src/sub/b.vhd'],
   browser: ['', '+p/rtl/a.vhd +p/rtl/sub/b.vhd -p/src/a.vhd -p/src/sub/b.vhd'],
@@ -342,11 +341,11 @@ failing('a folder deleted to the trash', ({ ops }) => ops.remove('p', 'src', { t
   folder: ['', PART, '+.trash/p-TIME/src/a.vhd +.trash/p-TIME/src/sub/b.vhd -p/src/a.vhd -p/src/sub/b.vhd'] }, { loses: true });
 failing('a project renamed', ({ ops }) => ops.renameProject('p', 'q'), {
   server: [''],
-  browser: ['', 'NO ERROR +q/bench.circ.json +q/notes.txt +q/silinx.json +q/src/a.vhd +q/src/sub/b.vhd'],
+  browser: [''],   // (never there twice, #9799)
   folder: ['', '-p/silinx.json +q/bench.circ.json +q/notes.txt +q/silinx.json +q/src/a.vhd +q/src/sub/b.vhd'] });
 failing('a project renamed in its case alone', ({ ops }) => ops.renameProject('p', 'P'), {
   server: [''],
-  browser: ['', 'NO ERROR +P/bench.circ.json +P/notes.txt +P/silinx.json +P/src/a.vhd +P/src/sub/b.vhd'],
+  browser: [''],   // (never there twice, #9799)
   folder: ['', '~p/silinx.json', 'NO ERROR +.rename-P-TIME/bench.circ.json +.rename-P-TIME/notes.txt +.rename-P-TIME/silinx.json +.rename-P-TIME/src/a.vhd +.rename-P-TIME/src/sub/b.vhd +P/bench.circ.json +P/notes.txt +P/silinx.json +P/src/a.vhd +P/src/sub/b.vhd -p/bench.circ.json -p/notes.txt -p/silinx.json -p/src/a.vhd -p/src/sub/b.vhd'] });
 failing('a project deleted', ({ ops }) => ops.removeProject('p'), {
   server: [''], browser: [''], folder: ['', PART] }, { loses: true });

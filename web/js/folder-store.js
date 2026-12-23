@@ -196,7 +196,11 @@ export function folderStore(root) {
           await parent.removeEntry(last, { recursive: true }).catch(() => {});
           throw err;
         }
-      } else await writeAt(dir, to, new Uint8Array(await (await e.handle.getFile()).arrayBuffer()));
+      } else {
+        const bytes = new Uint8Array(await (await e.handle.getFile()).arrayBuffer());
+        // (a write that fails leaves the new file there, empty: removed, #9798)
+        try { await writeAt(dir, to, bytes); } catch (err) { const c = await entryAt(dir, to).catch(() => null); await c?.dir.removeEntry(c.name).catch(() => {}); throw err; }
+      }
       try { await e.dir.removeEntry(e.name, { recursive: true }); } catch (err) {
         if (!isDir) { const c = await entryAt(dir, to); await c?.dir.removeEntry(c.name).catch(() => {}); throw err; }
         cache.delete(name);

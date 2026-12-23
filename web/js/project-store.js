@@ -335,10 +335,14 @@ export function browserStore(storage = () => globalThis.localStorage) {
     },
     // Rename Project… (#4641): its entry under the new name, the old one removed only once that is stored
     renameProject: async (from, to) => {
-      const p = get(from);
+      const p = get(from), was = getItem(keyOf(from));
       const files = Object.fromEntries(Object.entries(p.files).map(([k, v]) => [renamedFile(k, from, to) && !(renamedFile(k, from, to) in p.files) ? renamedFile(k, from, to) : k, v]));
       setItem(keyOf(to), JSON.stringify({ ...p, json: { ...p.json, name: to }, files, modified: Date.now() }));
-      if (keyOf(from) !== keyOf(to)) await store.deleteProject(from).catch(() => {});
+      // (the old entry not removed: the new one taken back, the project as it was; only while the old one is there whole, #9799)
+      if (keyOf(from) !== keyOf(to)) await store.deleteProject(from).catch(e => {
+        try { if (getItem(keyOf(from)) !== was) throw e; ls().removeItem(keyOf(to)); } catch { fail(`'${from}' was renamed '${to}', but its old entry could not be removed (${e.message}): '${to}' is complete, delete '${from}'`); }
+        throw e;
+      });
     },
     // the build's outputs stay in memory in this storage (too large for localStorage)
     writeBuild: async () => {},
@@ -394,6 +398,19 @@ function withProjectLock(store, name, fn) {
   running.set(key, tail);
   tail.then(() => { if (running.get(key) === tail) running.delete(key); });
   return run;
+}
+// a file or a folder moved. A rename of its case through another name: a case-insensitive file system has the old name and
+// the new one as the same file, which a copy then a removal of the old would lose; its second move failed, the first one
+// taken back, else the name it was left with said (#9798)
+async function movePath(store, name, from, to) {
+  if (from === to) return;
+  if (foldName(from) !== foldName(to)) { await store.renamePath(name, from, to); return; }
+  const tmp = `${to}.renaming-${Date.now()}`;
+  await store.renamePath(name, from, tmp);
+  try { await store.renamePath(name, tmp, to); } catch (e) {
+    try { await store.renamePath(name, tmp, from); } catch { fail(`'${from}' was not renamed (${e.message}), and it could not be given its name back: it is now '${tmp}', complete: rename it`); }
+    throw e;
+  }
 }
 // the operations that read a project, change it and write it, each run whole, as under the local server's project lock: two
 // at once each wrote the description they had read, an entry lost (#9795), two saves over one revision both taken (#9796).
@@ -654,15 +671,6 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
       const gated = normalizePath(to);
       if (gated.reason) fail(`'${to}': not renamed: ${gated.reason}`);
       const json = clone(p.json);
-      // (a rename of its case through another name: a case-insensitive file system has the old name and the new one
-      // as the same file, which a copy then a removal of the old would lose)
-      const move = async () => {
-        if (from === to) return;
-        if (foldName(from) !== foldName(to)) return S().renamePath(name, from, to);
-        const tmp = `${to}.renaming-${Date.now()}`;
-        await S().renamePath(name, from, tmp);
-        await S().renamePath(name, tmp, to);
-      };
       const isDir = p.files[from] === undefined && Object.keys(p.files).some(k => k.startsWith(`${from}/`));
       if (p.files[from] === undefined && !isDir) fail(`file '${from}' not found`);
       if (isDir && to.startsWith(`${from}/`)) fail(`cannot move '${from}' into itself`);
@@ -672,7 +680,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
       if (taken && (folder ? `${folder}/${taken}` : taken) !== from) fail(`'${to}' already exists`);
       // a file, or a folder (every file under it): the registrations, the constraints path, the files removed from the
       // project (#1228) and the sources' languages follow (core/project-entries.js renameEntries, as the server's, #4766)
-      await move();
+      await movePath(S(), name, from, to);
       renameEntries(json, from, to);
       await saveJson(name, json);
       return clone(json);
