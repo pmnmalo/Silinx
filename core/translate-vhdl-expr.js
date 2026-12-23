@@ -528,8 +528,8 @@ function compareH(e, a, b, k) {
   if ((op === '=' || op === '/=') && a.t === 'slv' && (b.t === 'slv' || b.t === 'lit') && a.w != null && a.w === b.w) return rel(a, b.t === 'lit' ? toSlv(b, a.w) : b);
   if ((op === '=' || op === '/=') && b.t === 'slv' && a.t === 'lit' && b.w != null && a.w === b.w) return rel(toSlv(a, b.w), b);
   let [x, y] = bothAtWidth(toNum(a), toNum(b), k);
-  // an unsigned with a negative number: compared at the widest's bits, as Verilog does (x > -3 of 8 bits: at 32)
-  const widest = (v, n) => { const w = v.w == null ? null : Math.max(v.w, n.litW); return [w === v.w ? v : atom(`resize(${v.c}, ${w})`, v.t, { w }), negBits(n, w, v.t)]; };
+  // an unsigned with a negative number: compared at the comparison's width, as Verilog does (x > -3 of 8 bits: at 32; #10034)
+  const widest = (v, n) => { const w = v.w == null ? null : Math.max(v.w, n.litW ?? 0, k.w ?? 0); return [w === v.w ? v : atom(`resize(${v.c}, ${w})`, v.t, { w }), negBits(n, w, v.t)]; };
   const needs = (v, n) => n.neg && (v.t === 'uns' || (v.t === 'sgn' && n.v != null && !inRange(-n.v)));
   if (needs(x, y)) [x, y] = widest(x, y);
   else if (needs(y, x)) [y, x] = widest(y, x);
