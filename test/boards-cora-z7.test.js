@@ -12,6 +12,7 @@ import { BOARDS } from '../server/boards.js';
 import { loadBitDbXc7 } from '../packages/silinx-fpga/src/node.js';
 import { buildCommands } from '../server/programmer.js';
 import { psOfBoard, psStarter } from '../core/zynq-ps.js';
+import { psFnProblems } from '../core/zynq-ps-map.js';
 import { BOARD_IO } from '../core/board-io-table.js';
 import { EXAMPLES, exampleUcf } from './examples-lib.mjs';
 
@@ -58,6 +59,11 @@ test('#4692 every example on it: every port on a pin of its own, the first LEDs 
     for (const [port, pin] of Object.entries(at)) if (/^(sw|seg|an|dp)\b/.test(port)) assert.ok(headers.has(pin), `${name}: ${port} on ${pin}`);
     if (at['led[0]']) assert.ok(rgb.includes(at['led[0]']), `${name}: led[0] on ${at['led[0]']}`);
   }
+});
+
+test('#4692 its program\'s function in the PL (#9246): the board\'s processing system known by its description', () => {
+  const n = { id: 'cora', kind: 'fpga', module: 'm', board: 'cora-z7', lang: 'vhdl', ps: 'cora/ps/main.c', psFn: 'cora/gcd.c' };
+  assert.deepEqual(psFnProblems(n, ['cora/gcd.c']), []);
 });
 
 test('#4692 its Show inside: a point for each of its I/O', () => {
