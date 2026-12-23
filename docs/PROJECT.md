@@ -1037,6 +1037,7 @@ The open project's files changed on the disk by another program (an editor, a Gi
 sync client, the MCP server), in both editions: the local server (#2843) and the browser edition with its projects in a workspace folder (#9301; its own
 storage, which no other program writes, tells nothing). The folder is looked at twice a second, a big project's less often:
 
+- one made while Silinx answers a request that starts a run (Implement, Build, Program…) or keeps a version is told as any (#10113);
 - the change is said in the console ("Changed outside Silinx: …"), the Design pane read again, an open document with no
   changes of its own reloaded, one whose file was deleted closed;
 - a document with changes not saved yet asks *File Changed on Disk*: *Keep the Editor's* or *Load from Disk*; it is not

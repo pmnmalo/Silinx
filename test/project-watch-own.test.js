@@ -11,7 +11,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createProjectWatcher } from '../server/project-watch.js';
 import { noteWritten, noteRemoved, noteMoving, isOwnChange } from '../server/own-writes.js';
-import { scratchEnv, sleep } from './server-helpers.js';
+import { scratchEnv, sleep, startApp } from './server-helpers.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 let tmp, P;
@@ -132,4 +132,31 @@ test('#4726 another process (as `silinx mcp`) writing a source during a run: tol
   const got = await look();
   assert.deepEqual(got.A, ['changed silinx.json', 'created src/mcp.vhd']);
   w.close();
+});
+
+// #10113 regression: a change made while such a request was answered was taken for the server's own, never told
+test('#10113 the server: another process\'s source written while a version is kept, or a run asked for: told to the page that asked', async () => {
+  const app = await startApp();
+  const w = app.app.locals.watcher;
+  try {
+    await P.createProject({ name: 'Asked' });
+    const seen = [];
+    const off = w.subscribe('Asked', ev => seen.push(...ev.changes.map(c => c.path)), { client: 'A' });
+    await w.check('Asked');
+    const ask = (method, url, body) => fetch(`${app.base}${url}`, { method, headers: { 'Content-Type': 'application/json', 'X-Silinx-Client': 'A' }, body: JSON.stringify(body) });
+    // (written once the request holds the project: its hold taken, before it is answered)
+    const acquire = w.acquire;
+    let n = 0;
+    w.acquire = async (...a) => { const r = await acquire(...a); await fs.writeFile(path.join(P.projectDir('Asked'), `vscode${++n}.txt`), 'x'); await w.check('Asked'); return r; };
+    assert.equal((await ask('POST', '/projects/Asked/versions', { label: 'one' })).status, 200);
+    await w.check('Asked');
+    assert.deepEqual(seen, ['vscode1.txt']);
+    for (const run of ['implement', 'firmware', 'build', 'ps', 'ps-run', 'program', 'program-system', 'prom', 'identify', 'capture']) {
+      seen.length = 0;
+      await (await ask('POST', `/projects/Asked/${run}`, { board: 'none' })).text();   // (refused, or not: its hold is what counts)
+      await w.check('Asked');
+      assert.deepEqual(seen.filter(x => /^vscode/.test(x)), [`vscode${n}.txt`], run);
+    }
+    off();
+  } finally { await app.close(); }
 });
