@@ -421,31 +421,33 @@ function indexNode(E, base, idxExpr, loc) {
   return { k: 'bit', base, index, t: BIT, ...(E.lang === 'vhdl' ? { chk: true } : {}) };
 }
 
-// A bound that reads a variable other than a loop's (whose value at elaboration is its initial one, #4358)
+// A bound that reads a signal or a variable other than a loop's (whose value at elaboration is its initial one, #4358,
+// #9734)
 function varBound(n) {
   let found = false;
-  walk(n, x => { if (x.k === 'loc' && !x.loop) found = true; return !found; });
+  walk(n, x => { if ((x.k === 'loc' && !x.loop) || x.k === 'sig') found = true; return !found; });
   return found;
 }
 
-// The width of a slice whose bounds read variables (not a loop's) if it does not depend on them (`m(a * 8 + 7 downto
-// a * 8)`, #4487): probed with those variables (integers) at a few values, the same each time; null if it depends on
-// them, or one is not an integer
+// The width of a slice whose bounds read signals or variables (not a loop's) if it does not depend on them (`m(a * 8 + 7 downto
+// a * 8)`, #4487): probed with those (a variable: an integer) at a few values, the same each time; null if it depends on
+// them, or one has no such value
 function fixedWidth(E, left, right, dir) {
-  const locs = [];
-  for (const b of [left, right]) walk(b, x => { if (x.k === 'loc' && !x.loop) locs.push(x); return true; });
-  if (locs.some(x => x.t.kind !== 'int')) return null;
+  const locs = [], sigs = new Map();
+  for (const b of [left, right]) walk(b, x => { if (x.k === 'loc' && !x.loop) locs.push(x); else if (x.k === 'sig') sigs.set(x.sig, x.sig.val); return true; });
+  if (locs.some(x => x.t.kind !== 'int') || [...sigs.keys()].some(x => x.t.kind !== 'int' && x.t.kind !== 'logic')) return null;
   let w = null;
   try {
     for (const k of [0, 1, 5]) {
       const ctx = probeCtx(E);
       for (const x of locs) locFrame(x, ctx)[x.i] = V.fromInt(k);
+      for (const x of sigs.keys()) x.val = V.fromInt(k, x.t.w, x.t.s);   // (its value put back below, #9734)
       const l = V.toNum(evalE(left, ctx)), r = V.toNum(evalE(right, ctx));
       const wk = (dir === 'downto' ? l < r : l > r) ? 0 : Math.abs(l - r) + 1;
       if (wk === 0 || (w != null && wk !== w)) return null;
       w = wk;
     }
-  } catch { return null; }
+  } catch { return null; } finally { for (const [x, v] of sigs) x.val = v; }
   return w;
 }
 
@@ -471,7 +473,9 @@ export function sliceNode(E, base, leftE, rightE, loc, dir) {
     }
     if (lo < 0 || lo + w > base.t.w) diag(E, `slice out of range for '${base.name || 'expression'}'`, loc, 'warning');
     // (Verilog: a part-select is unsigned, even of a signed vector; VHDL: a slice keeps the type)
-    return { k: 'slice', base, lo, t: { ...vecT(w, base.t.kind === 'logic' && E.lang === 'vhdl' ? base.t.s : false), ...(base.t.mark ? { mark: base.t.mark } : {}) } };
+    // (VHDL: a slice's indices are its own range's, `a(11 downto 4)(7)` is a(7), #9735)
+    const own = E.lang === 'vhdl' && dir ? { left: V.toNum(left.val), right: V.toNum(right.val), desc: dir === 'downto' } : {};
+    return { k: 'slice', base, lo, t: { ...vecT(w, base.t.kind === 'logic' && E.lang === 'vhdl' ? base.t.s : false), ...own, ...(base.t.mark ? { mark: base.t.mark } : {}) } };
   }
   // dynamic slice: width from a probe evaluation (loop variables at their initial values)
   // A VHDL slice keeps its direction: against it, it is null (`v(i + N - 1 downto i)` with N = 0,
@@ -486,12 +490,11 @@ export function sliceNode(E, base, leftE, rightE, loc, dir) {
   } catch {
     throw new ElabError('slice bounds must be constant (or depend only on loop variables)', loc);
   }
-  // VHDL, a slice whose bounds come from a variable (not a loop's), probed outside its prefix (the variable at its
-  // initial value: `l(w - 1 downto 0)` with w's integer'low, #4358): its width is known at run time only; its type
+  // VHDL, a slice whose bounds come from a signal or a variable (not a loop's), probed at its initial value (an unknown
+  // one is 0: `u(k + 3 downto k)` was of 1 bit, #9734; `l(w - 1 downto 0)` with w's integer'low, #4358): its width is known at run time only; its type
   // has the prefix's, and its value keeps the run-time width (an assignment takes the target's)
-  const inBase = x => { const p = bitpos(base.t, x); return p >= 0 && p < base.t.w; };
   // (not in a function: its result's width is the slice's, and a constant argument binds it again with its value, #4476)
-  if (vdir && !(E.inFunction && !E.inTask) && (!inBase(l) || !inBase(r)) && [left, right].some(varBound)) {
+  if (vdir && !(E.inFunction && !E.inTask) && [left, right].some(varBound)) {
     // (unless its width does not depend on them: a 1-bit `par(a * 1 + 0 downto a * 1)` with a at integer'low, #4487)
     const fw = fixedWidth(E, left, right, vdir);
     if (fw == null) return { k: 'dslice', base, left, right, t: vecT(base.t.w), dir: vdir, dyn: true };
