@@ -448,6 +448,8 @@ export const CONSOLE_PT_PATTERNS = [
   [/^(\S+): the reference, the project's design: (.+)$/, '$1: a referência, o projeto atual: $2'],
   // a System's constraints (bench-constraints-ui.js)
   [/^(\S+): ([\s\S]+) \(a bench's pins are in its FPGAs' constraints files now\)\.$/, (m, f, l) => `${f}: ${t(l)} (os pinos de uma bancada estão agora nos ficheiros de restrições das suas FPGAs).`],
+  [/^(\S+\.json): (\S+): its pins are its constraints file (\S+)'s; the older ones left on its part taken off \((.+)\)\.$/,
+    (m, f, d, c, l) => `${f}: ${d}: os seus pinos são os do seu ficheiro de restrições ${c}; os antigos que ficaram no seu componente foram retirados (${l.replace(/, the file's /g, ', no ficheiro ').replace(/, none in the file/g, ', nenhum no ficheiro')}).`],
   // the System's runs (web/js/bench-emu-view.js, bench-sim-view.js, bench-serial-ui.js: their say(), the console's through
   // bench-open.js's and bench-emu-open.js's onMessage; the runs' names, paused and ready: i18n-bench.js's)
   // (in a Worker where JSPI is: its build not loaded, #7784)

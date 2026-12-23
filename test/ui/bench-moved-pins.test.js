@@ -25,7 +25,7 @@ async function opening(page, name, { at = BENCH, gone: del = null } = {}) {
   await makeProject(env, { name, template: 'regs-zynq' });
   if (del) await env.server.api('DELETE', `/api/projects/${name}/file?path=${encodeURIComponent(del)}`);
   const m = JSON.parse(await readWs(env, name, BENCH));
-  m.parts = m.parts.map((p) => (p.type === 'fpga-zybo-z7' ? { ...p, pins: PINS } : p));
+  m.parts = m.parts.map((p) => (p.type === 'fpga-zybo-z7' ? { ...p, constraints: undefined, pins: PINS } : p));   // (as a bench of before: no file named, #10178)
   await env.server.api('PUT', `/api/projects/${name}/file?path=${BENCH}`, JSON.stringify(m, null, 2));
   await page.setViewport(1440, 900);
   await page.eval(async (n, f) => {
@@ -49,7 +49,7 @@ const moved = async (page) => { await page.eval(async () => { window.__go(); awa
 uiTest('#10155 the bench changed while its project opens, its pins moved out of it meanwhile: saved, with its edit; Undo and Redo without the pins', E, async (page) => {
   await opening(page, 'MovedPins');
   await edit(page);
-  assert.deepEqual(await parts(page), [['F1', true, 'zybo/counter.xdc']], 'the edit made before the move');
+  assert.deepEqual(await parts(page), [['F1', true, null]], 'the edit made before the move');
   await moved(page);
   assert.equal(await saveAll(page), true, await page.consoleText());
   assert.deepEqual((await disk('MovedPins')).map((p) => [p.id, !!p.pins]), [['F1', false]]);

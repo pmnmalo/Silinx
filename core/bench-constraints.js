@@ -151,21 +151,30 @@ export function pinsText(n, text, pins, ports = []) {
 
 /**
  * A System's pins moved into its FPGA nodes' constraints files (a document of before, an edit's `pins`): { system (its
- * nodes with `constraints`, no `pins`), writes: [{ path, text }], lines (what moved, the console's) }. `texts` the
+ * nodes with `constraints`, no `pins`), writes: [{ path, text }], lines (what moved, the console's), left (what is said
+ * of pins taken off a node whose file, named and there, has others: the file's are its own, #10178), changed }. `texts` the
  * project's constraints files' texts, `portsOf(module)` a module's ports (core/board-constraints.js ucfPort's; null: not
  * known, no clock period).
  */
 export function pinsToConstraints(sys, { texts = {}, portsOf = () => null } = {}) {
-  const writes = [], lines = [];
+  const writes = [], lines = [], left = [];
   const nodes = sys.nodes.map(n => {
     if (!isFpga(n) || !n.pins || !Object.keys(n.pins).length) return n;
     const path = nodeConstraintsPath(n), { pins, ...rest } = n;
     if (!nodeBoard(n)) return n;   // (no board: its pins kept, its check says why)
+    // (its file named and there: its pins are the file's, as withNodePins reads them, #10178; one of before names none)
+    if (n.constraints && texts[path] != null) {
+      const own = nodePinsOf(n, texts[path]);
+      if (own.error) return n;   // (not read: its check says why)
+      const others = Object.entries(pins).filter(([p, loc]) => loc && own.pins[p] !== String(loc).toUpperCase());
+      if (others.length) left.push(`${n.id}: its pins are its constraints file ${path}'s; the older ones left on its part taken off (${others.map(([p, loc]) => `${p} ${loc}, ${own.pins[p] ? `the file's ${own.pins[p]}` : 'none in the file'}`).join('; ')})`);
+      return rest;
+    }
     writes.push({ path, text: pinsText(rest, texts[path] ?? null, pins, portsOf(n.module) || []) });
     lines.push(`${n.id}: its pins ${texts[path] == null ? 'written to' : 'set in'} its constraints file ${path}`);
     return { ...rest, constraints: path };
   });
-  return { system: { ...sys, nodes }, writes, lines };
+  return { system: { ...sys, nodes }, writes, lines, left, changed: nodes.some((n, i) => n !== sys.nodes[i]) };
 }
 
 /** The pins moved out of a bench (its text `was`, then `now`: pinsToConstraints' written) as a change of a model of it, an

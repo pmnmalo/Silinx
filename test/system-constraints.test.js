@@ -95,17 +95,40 @@ test('#5581 a constraints file made from pins as Implement wrote a node\'s; an o
   assert.throws(() => pinsText({ ...FPGA, board: 'nope' }, null, {}), { message: 'f: no FPGA board \'nope\'' });
 });
 
-test('#5581 a System\'s pins moved into its nodes\' constraints files: written or set, each said; a node with no pin, or no board, as it is', () => {
-  const sys = { ...SYS, nodes: [SYS.nodes[0], { ...FPGA, pins: { clk: 'B8', tx: 'A3' } }, { ...FPGA, id: 'g', constraints: 'g/own.ucf', pins: { tx: 'P4' } },
+test('#5581 a System\'s pins moved into its nodes\' constraints files: written, or set in a file there that it does not name, each said; a node with no pin, or no board, as it is', () => {
+  const sys = { ...SYS, nodes: [SYS.nodes[0], { ...FPGA, pins: { clk: 'B8', tx: 'A3' } }, { ...FPGA, id: 'g', pins: { tx: 'P4' } },
     { ...FPGA, id: 'h' }, { ...FPGA, id: 'k', board: 'nope', pins: { tx: 'A1' } }] };
-  const r = pinsToConstraints(sys, { texts: { 'g/own.ucf': 'NET "clk" LOC = "B8" ;\n' }, portsOf: m => (m === 'top' ? PORTS : null) });
-  assert.deepEqual(r.lines, ['f: its pins written to its constraints file f/top.ucf', 'g: its pins set in its constraints file g/own.ucf']);
-  assert.deepEqual(r.writes.map(w => w.path), ['f/top.ucf', 'g/own.ucf']);
+  const r = pinsToConstraints(sys, { texts: { 'g/top.ucf': 'NET "clk" LOC = "B8" ;\n' }, portsOf: m => (m === 'top' ? PORTS : null) });
+  assert.deepEqual(r.lines, ['f: its pins written to its constraints file f/top.ucf', 'g: its pins set in its constraints file g/top.ucf']);
+  assert.deepEqual(r.writes.map(w => w.path), ['f/top.ucf', 'g/top.ucf']);
   assert.deepEqual(nodePinsOf(FPGA, r.writes[1].text).pins, { clk: 'B8', tx: 'P4' });
   assert.deepEqual(r.system.nodes.map(n => [n.id, n.constraints ?? null, n.pins ?? null]),
-    [['uno', null, null], ['f', 'f/top.ucf', null], ['g', 'g/own.ucf', null], ['h', null, null], ['k', null, { tx: 'A1' }]]);
+    [['uno', null, null], ['f', 'f/top.ucf', null], ['g', 'g/top.ucf', null], ['h', null, null], ['k', null, { tx: 'A1' }]]);
   const same = pinsToConstraints(SYS);   // (the example's: no pin in its document)
-  assert.deepEqual([same.writes, same.lines, same.system.nodes], [[], [], SYS.nodes]);
+  assert.deepEqual([same.writes, same.lines, same.left, same.changed, same.system.nodes], [[], [], [], false, SYS.nodes]);
+  assert.deepEqual([r.left, r.changed], [[], true]);
+});
+
+test('#10178 pins left on a node that names its constraints file: the file\'s are its own, the node\'s taken off, the others said; no file there: written; one that cannot be read: kept', () => {
+  const N = { ...FPGA, constraints: 'f/own.ucf' }, text = 'NET "clk" LOC = "B8" ;\nNET "tx" LOC = "P4" ;\n';
+  const move = (pins, texts) => pinsToConstraints({ ...SYS, nodes: [{ ...N, pins }] }, { texts, portsOf: () => PORTS });
+  const same = move({ clk: 'b8', tx: 'P4' }, { 'f/own.ucf': text });
+  assert.deepEqual([same.writes, same.lines, same.left, same.changed, same.system.nodes], [[], [], [], true, [N]]);
+  // (tx changed in the file since; led<0> with no pin in it, led<1> with none on the part either)
+  const other = move({ clk: 'B8', tx: 'A3', 'led<0>': 'M5', 'led<1>': '' }, { 'f/own.ucf': text });
+  assert.deepEqual([other.writes, other.lines, other.left, other.system.nodes], [[], [],
+    ['f: its pins are its constraints file f/own.ucf\'s; the older ones left on its part taken off (tx A3, the file\'s P4; led<0> M5, none in the file)'], [N]]);
+  const none = move({ clk: 'B8' }, {});
+  assert.deepEqual([none.writes.map(w => w.path), none.lines, none.left, none.system.nodes], [['f/own.ucf'], ['f: its pins written to its constraints file f/own.ucf'], [], [N]]);
+  const bad = { ...N, board: 'basys3', variant: undefined, constraints: 'f/x.xdc', pins: { clk: 'W5' } };
+  const kept = pinsToConstraints({ ...SYS, nodes: [bad] }, { texts: { 'f/x.xdc': 'set_property PACKAGE_PIN W5 [get_ports\n' } });
+  assert.deepEqual([kept.writes, kept.left, kept.changed, kept.system.nodes], [[], [], false, [bad]]);
+});
+
+test('#10178 the examples\' benches hold no pins on their FPGAs\' parts: they are in their constraints files', () => {
+  const benches = fs.readdirSync(path.join(ROOT, 'examples')).map(e => path.join(ROOT, 'examples', e, 'bench/bench.circ.json')).filter(f => fs.existsSync(f));
+  assert.ok(benches.length > 5);
+  assert.deepEqual(benches.filter(f => JSON.parse(fs.readFileSync(f, 'utf8')).parts?.some(p => /^fpga-/.test(p.type) && p.pins)), []);
 });
 
 test('#10155 the pins moved out of a bench as a change of an editor\'s model: its edits kept; pins changed there meanwhile, a part taken off or placed as they are', () => {

@@ -125,14 +125,15 @@ for (const [what, c] of Object.entries(CASES)) uiTest(`#9394 ${what}: another pr
   assert.deepEqual(said, [], 'no errors, no warnings');
 }, { timeout: 90000 });
 
-// a project of before, its FPGA's pins on the bench: moved into its constraints file as the project is read
+// a project of before, its FPGA's pins on the bench: moved into its constraints file as the project is read (it names
+// none: one named and there keeps its own pins, #10178)
 uiTest('#9394 the bench\'s old pins moved into the constraints file: the bench changed meanwhile left as it is, moved at the next reading', E, async (page) => {
   const name = 'CmdPins';
   await makeProject(env, { name, template: 'uart-avr' });
   await page.openProject(name);
   await settled(page);
   await page.eval(async () => (await import('/js/project-watch.js')).stopWatching());
-  await edited('fpga', (p) => { p.pins = { btn: 'G12' }; })(page, name);
+  await edited('fpga', (p) => { p.pins = { btn: 'G12' }; delete p.constraints; })(page, name);
   const reload = () => page.eval(() => { window.__cmd = import('/js/project.js').then((m) => m.reloadProject()).then(() => null); });
   await during('.ucf', reload)(page, name);
   let now = await json(name, BENCH);
