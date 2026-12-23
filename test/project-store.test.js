@@ -622,8 +622,8 @@ test('#483 the project operations refuse a path that leaves the project, in both
       await assert.rejects(ops.deleteFile('Trav', bad), { message }, `deleteFile ${bad}`);
       await assert.rejects(ops.put('Put', emptyProjectJson('Put'), { [bad]: 'x' }), { message }, `put ${bad}`);
     }
-    for (const op of [() => ops.writeFile('Trav', 'silinx.json', '{}'), () => ops.renameFile('Trav', 'basys2/src/top.vhd', 'silinx.json'), () => ops.deleteFile('Trav', 'silinx.json')]) {
-      await assert.rejects(op, { message: "silinx.json is the project's description" });
+    for (const [op, why] of [[() => ops.writeFile('Trav', 'silinx.json', '{}'), 'is the project\'s description'], [() => ops.renameFile('Trav', 'basys2/src/top.vhd', 'silinx.json'), 'cannot be renamed'], [() => ops.deleteFile('Trav', 'silinx.json'), 'cannot be deleted']]) {
+      await assert.rejects(op, { status: 400, message: `silinx.json ${why}` });
     }
     // a backslash path is refused, as the server refuses it (#3598); './' and '//' are the same file
     await assert.rejects(ops.writeFile('Trav', 'src\\sub\\new.v', 'x'), { message: "'src\\sub\\new.v': invalid path: backslash in the name" });
@@ -648,8 +648,8 @@ test('#3034 the project operations refuse every spelling of silinx.json as a fil
     await ops.create({ name: 'Twin', template: 'blinky-fpga' });
     const before = await ops.project('Twin');
     for (const t of DESCRIPTOR_TWINS) {
-      for (const op of [() => ops.writeFile('Twin', t, '{"trusted":true}'), () => ops.renameFile('Twin', 'basys2/src/top.vhd', t), () => ops.deleteFile('Twin', t)]) {
-        await assert.rejects(op, { message: "silinx.json is the project's description" }, t);
+      for (const [op, why] of [[() => ops.writeFile('Twin', t, '{"trusted":true}'), 'is the project\'s description'], [() => ops.renameFile('Twin', 'basys2/src/top.vhd', t), 'cannot be renamed'], [() => ops.deleteFile('Twin', t), 'cannot be deleted']]) {
+        await assert.rejects(op, { status: 400, message: `silinx.json ${why}` }, t);
       }
     }
     assert.deepEqual(await ops.project('Twin'), before, 'nothing changed');

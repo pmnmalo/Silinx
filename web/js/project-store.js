@@ -671,7 +671,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
     renameFile: async (name, from, to) => {
       const asked = { from, to };
       const p = await loaded(name);
-      from = notDescriptor(await spelled(p, cleanPath(from))); to = notDescriptor(await spelled(p, cleanPath(to), { last: false }));
+      from = notDescriptor(await spelled(p, cleanPath(from)), 'cannot be renamed'); to = notDescriptor(await spelled(p, cleanPath(to), { last: false }), 'cannot be renamed');
       writable(name, p);
       const misnamed = newNameRefusal(to, asked.to);
       if (misnamed) fail(misnamed);
@@ -689,7 +689,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
     deleteFile: async (name, path, { trash = false } = {}) => {
       const asked = path;
       const p = await loaded(name);
-      path = notDescriptor(await spelled(p, cleanPath(path)));
+      path = notDescriptor(await spelled(p, cleanPath(path)), 'cannot be deleted');
       writable(name, p, path);
       // (core/project-move.js, as the local server's)
       let aside = null, bytes = null;

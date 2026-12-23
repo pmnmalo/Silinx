@@ -23,7 +23,7 @@ const DIFFERENCES = {
   7: 'a top that is no identifier: refused by the server alone',
   8: 'a project that is not there saved: the server\'s error is the file system\'s',
   12: 'a file that is not there deleted: a 404 of the server\'s, nothing said by the others',
-  13: 'silinx.json as a file: read by the server alone; its refusals to rename and delete it in other words',
+  13: 'silinx.json read as a file: by the server alone',
   14: 'a file of build/: in the project\'s files in the browser\'s storage; written but not read back in the folder once the project is opened again',
   16: 'a data that is no text nor bytes: each its own message',
   17: 'bytes, and the text of a file that is not UTF-8: the browser\'s storage keeps text only',
@@ -254,7 +254,7 @@ row('rename: a folder into itself', ({ ops }) => ops.rename('p', 'src', 'src/x')
 row('rename: a file that is not there', ({ ops }) => ops.rename('p', 'q', 'r'), refused('file \'q\' not found', 404));
 row('rename: to a hidden name', ({ ops }) => ops.rename('p', 'notes.txt', '.x'), refused('\'.x\': not renamed: hidden file or folder (\'.x\')', 400));
 for (const [what, a, b] of [['silinx.json', 'silinx.json', 'r'], ['to silinx.json', 'notes.txt', 'silinx.json']])
-  row(`rename: ${what}`, ({ ops }) => ops.rename('p', a, b), differs(13, web(refused('silinx.json cannot be renamed', 400), refused('silinx.json is the project\'s description', 400))));
+  row(`rename: ${what}`, ({ ops }) => ops.rename('p', a, b), refused('silinx.json cannot be renamed', 400));
 row('rename: a file into a file', then(({ ops }) => ops.rename('p', 'src/a.vhd', 'notes.txt/a.vhd'), state), ['\'notes.txt\' is a file, not a folder', START]);
 row('rename: a file into itself', then(({ ops }) => ops.rename('p', 'src/a.vhd', 'src/a.vhd/b.vhd'), state), ['\'src/a.vhd\' is a file, not a folder', START]);
 row('rename: a folder into a file', then(({ ops }) => ops.rename('p', 'src', 'notes.txt/src'), state), ['\'notes.txt\' is a file, not a folder', START]);
@@ -277,7 +277,7 @@ row('the last instrument taken off a bench: its FPGA\'s top, constraints and PS 
 row('delete: the bench that holds the device', ({ ops }) => ops.remove('p', BENCH), refused('bench.circ.json holds the project\'s device (its board, device and settings): not deleted; take the device off the bench first', 409));
 row('delete: the project\'s folder', ({ ops }) => ops.remove('p', '.'), refused('\'.\': invalid path: the project\'s folder, not a file\'s path', 400));
 row('delete: a file that is not there', async (place) => { await place.ops.remove('p', 'no'); return state(place); }, differs(12, web(refused('no file or folder \'no\' in the project \'p\'', 404), START)));
-row('delete: silinx.json', ({ ops }) => ops.remove('p', 'silinx.json'), differs(13, web(refused('silinx.json cannot be deleted', 400), refused('silinx.json is the project\'s description', 400))));
+row('delete: silinx.json', ({ ops }) => ops.remove('p', 'silinx.json'), refused('silinx.json cannot be deleted', 400));
 row('delete: a folder to the trash', then(({ ops }) => ops.remove('p', 'src', { trash: true }), (place) => kept(place, /\.vhd/)), differs(18, {
   server: ['done', ['.trash/p-TIME/src/a.vhd', '.trash/p-TIME/src/sub/b.vhd']], browser: ['done', []], folder: ['done', ['.trash/p-TIME/src/a.vhd', '.trash/p-TIME/src/sub/b.vhd']] }));
 for (const [what, path] of [['folder', '.git'], ['file', '.git/config']]) row(`delete: a hidden ${what}, but in the browser's storage, where nothing else can`, then(async ({ ops, put }) => { await put('p/.git/config', 'x'); return ops.remove('p', path); }, (place) => kept(place, /git/)),

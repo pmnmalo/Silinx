@@ -24,7 +24,7 @@ export const split = path => { const parts = cleanPath(path).split('/'); return 
 // (silinx.json is the project's description, not one of its files: never written, renamed or deleted as one; by its
 // folded name, as a case-insensitive file system reads it: SILINX.JSON, ſilinx.json are the same file, #3034)
 export const isDescriptor = foldsToProjectFile;
-export const notDescriptor = p => (isDescriptor(p) ? fail(`${PROJECT_FILE} is the project's description`) : p);
+export const notDescriptor = (p, what = 'is the project\'s description') => (isDescriptor(p) ? fail(`${PROJECT_FILE} ${what}`) : p);
 export const under = (k, dir) => k === dir || k.startsWith(`${dir}/`);
 // the names in a project's folder ('' its root), from its files' paths: the paths spelled as the project spells its
 // folders and files (core/fold-name.js spelledAs, as the local server does, #3536)
