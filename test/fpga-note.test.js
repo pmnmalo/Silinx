@@ -2,7 +2,7 @@
 // An FPGA board's note in a run (#8496, core/fpga-note.js; the Board Emulator's line under its board before): its clock
 // (wired, assumed, a manual one, none) and the parts its design uses that the run does not show; its LCD when its drawing
 // writes it, its VGA monitor when shown, its serial port's lines its terminal's; the boards whose bench drawing writes
-// their LCD (BOARD_ART's lcd). Compared against the Board Emulator's text (web/js/emulator-board.js before #8496).
+// their LCD (BOARD_ART's lcd); a connector a cable or the bench's circuit is wired to (#10218). Compared against the Board Emulator's text (web/js/emulator-board.js before #8496).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fpgaNote } from '../core/fpga-note.js';
@@ -42,6 +42,18 @@ test('#8496 fpgaNote: its LCD when its drawing writes it, its VGA monitor when s
   assert.equal(fpgaNote({ board, wiring: wiring([bit('vga_hsync')]), period: 20000 }), 'Clock clk: 50 MHz on the board · not emulated: vga_hsync');
 });
 
+test('#10218 fpgaNote: a connector on a wire of the run is emulated; one partly on wires said by its pins that are not', () => {
+  const nexys2 = BOARDS.find((b) => b.id === 'nexys2'), ja = nexys2.resources.find((r) => r.name === 'ja'), pins = ['cs', 'sck', 'dbg'];
+  const w = { bits: pins.map((port, idx) => ({ port, bit: port, res: ja, idx, dir: 'out', kind: null, loc: ja.pins[idx] })), clocks: [{ port: 'clk' }] };
+  const note = (...on) => fpgaNote({ board: nexys2, wiring: w, period: 20000, run: (b) => on.includes(b.port) });
+  assert.equal(note(), 'Clock clk: 50 MHz on the board · not emulated: ja');
+  assert.equal(note('cs', 'sck', 'dbg'), 'Clock clk: 50 MHz on the board');
+  assert.equal(note('cs'), 'Clock clk: 50 MHz on the board · not emulated: JA2, JA3');
+  assert.equal(note('cs', 'sck'), 'Clock clk: 50 MHz on the board · not emulated: JA3');
+  // (a part of the board with no name of its silkscreen's, by its resource's: an LCD's data)
+  assert.equal(fpgaNote({ board, wiring: wiring(lcd.filter((b) => b.res === res('lcd_d'))), period: 20000, run: (b) => b.idx < 2 }), 'Clock clk: 50 MHz on the board · not emulated: lcd_d<2>, lcd_d<3>');
+});
+
 test('#8496 the boards whose bench drawing writes their character LCD: those with an LCD', () => {
   assert.deepEqual(Object.keys(BOARD_ART).filter((id) => BOARD_ART[id].lcd).sort(), ['de2-115', 's3a-starter', 's3e-starter']);
   for (const id of ['de2-115', 's3a-starter', 's3e-starter']) assert.ok(BOARDS.find((b) => b.id === id).resources.some((r) => r.group === 'LCD'), id);
@@ -52,5 +64,6 @@ test('#8496 the bench\'s console line in Portuguese: its clock, a manual one, no
   assert.equal(I.t('Try it: bench: s3e: Clock clk: 50 MHz on the board · not emulated: ps2_clk, ps2_data'), 'Experimentar: bancada: s3e: Relógio clk: 50 MHz na placa · não emulado: ps2_clk, ps2_data');
   assert.equal(I.t('Try it: bench: d2: Clock clk: 50 MHz on the board (not in the UCF: assumed)'), 'Experimentar: bancada: d2: Relógio clk: 50 MHz na placa (não está no UCF: assumido)');
   assert.equal(I.t('Try it: bench: b: Manual clock clk (BTN0): one edge per press'), 'Experimentar: bancada: b: Relógio manual clk (BTN0): um flanco em cada pressão');
+  assert.equal(I.t('Try it: bench: fpga: Clock clk: 50 MHz on the board · not emulated: JA2, JA3'), 'Experimentar: bancada: fpga: Relógio clk: 50 MHz na placa · não emulado: JA2, JA3');
   assert.equal(I.t('Try it: bench: fpga: No clock input found · not emulated: tx'), 'Experimentar: bancada: fpga: Nenhuma entrada de relógio encontrada · não emulado: tx');
 });
