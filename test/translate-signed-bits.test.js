@@ -193,3 +193,9 @@ test('#10033 a reduction of a single bit is the bit, or its negation', () => {
   const r = translateSource('module t(input e, output y);\n assign y = ^e;\nendmodule', { path: 't.v', to: 'vhdl' });
   assert.match(r.text, /y <= e;/);
 });
+
+test('#10034 a negated literal is compared at the width of the comparison', () => all([
+  ['with a number in the other operand', "wire [3:0] h = c; assign y = (1 & h) < -(4'shf) ? 1 : 0;", () => 1],
+  ['the other way round', "wire [3:0] h = c; assign y = -(4'shf) > (3 & h) ? 1 : 0;", () => 1],
+  ['at the width of both', "wire [3:0] h = c; assign y = h < -(4'd3) ? 1 : 0;", (e, s, c) => +((c & 15) < 13)],
+]));
