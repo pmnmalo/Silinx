@@ -5,6 +5,7 @@ import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 import { halfAdder } from '../circuit-helpers.mjs';
+import { PARTS } from '../../core/circuit-parts.js';
 
 // (the boards' parts, core/circuit-boards.js: each new one a row of Boards, #5215; the Pico's two, #5898, broke the count
 // written here, #5675's run: read from the library)
@@ -39,7 +40,10 @@ uiTest('Circuit editor: the Parts panel on the left, its drawings, search, categ
   assert.deepEqual(sides, { parts: true, props: true, inProps: 0 });
   // (a circuit of a Circuit project, the bench's: its boards, chips, shields and instruments too, #7716; an FPGA takes no
   // circuit, #8042; the iCEstick and its + VGA boards, #8365)
-  assert.equal((await rows(page)).length, 295);
+  // (every IC of the library a row, their exact number test/kicad-export.test.js's; and the 117 other parts)
+  const shown = await rows(page), ics = Object.keys(PARTS).filter((t) => PARTS[t].kind === 'ic');
+  assert.deepEqual(ics.filter((t) => !shown.includes(t)), []);
+  assert.equal(shown.length, ics.length + 117);
   // the drawings: a gate IC's its gate's schematic symbol, an MSI's its block's, a breadboard's and an LED's their own
   assert.deepEqual(await page.eval((ed) => ['7400', '74138', 'breadboard-half', 'led'].map((t) => document.querySelector(`${ed} .circ-lib-part[data-part="${t}"] svg`).classList.contains('circ-pv-sym')), ED), [true, true, false, false]);
   assert.equal(await page.eval((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="7400"] svg .gate`) !== null, ED), true);
