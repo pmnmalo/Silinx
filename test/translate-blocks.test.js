@@ -1,5 +1,5 @@
 // Verilog's always blocks translated to VHDL, the values they compute: a combinational block that reads again what it
-// assigned with = (#9780), a bit given to a part-select that does
+// assigned with = (#9780), a case item of another width than its selector (#9781), a bit given to a part-select that does
 // not end at 0 (#9891). Each Verilog and its translation simulated with no message, against values worked out here.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -41,6 +41,24 @@ test('#9780 a combinational block that reads again what it assigned with =: the 
 test('#9780 a block that reads nothing again keeps its signals; = and <= to one reg read again refused with its line', () => {
   assert.doesNotMatch(vhdl(`${HEAD}always @* begin y = 0; if (a[0]) y = a; end\nendmodule\n`), /variable/);
   assert.deepEqual(refused(`${HEAD}always @* begin\n y = a;\n y <= y + 1;\n end\nendmodule\n`), [false, [{ line: 4, message: "'y' assigned with = and with <= in one always block cannot be translated to VHDL" }]]);
+});
+
+const CASES = [
+  ['-1 for 3 bits', 'case (a[2:0]) -1: y = 1; default: y = 0; endcase', () => 0],
+  ['wider, in range or not', "case (a[2:0]) 4'd9: y = 1; 5'd6: y = 2; 8: y = 3; default: y = 0; endcase", a => ((a & 7) === 6 ? 2 : 0)],
+  ['some of an item', "case (a[2:0]) 9, 1, 4'd12: y = 1; default: y = 0; endcase", a => +((a & 7) === 1)],
+  ['given twice, the first taken', "case (a[2:0]) 3'd1: y = 5; 1, 2: y = 6; default: y = 0; endcase", a => ({ 1: 5, 2: 6 }[a & 7] ?? 0)],
+  ['a bit', "case (a[0]) 2'd2: y = 1; 1'b1: y = 2; default: y = 3; endcase", a => (a & 1 ? 2 : 3)],
+  ['signed, all of them', "case ($signed(a[4:0])) 4'sb1000: y = 1; -1: y = 2; default: y = 0; endcase", a => ({ 24: 1, 31: 2 }[a & 31] ?? 0)],
+  ['signed with an unsigned one', "case ($signed(a[4:0])) 4'b1000: y = 1; -1: y = 2; default: y = 0; endcase", a => +((a & 31) === 8)],
+  ['localparams', "case (a[2:0]) A: y = 1; B: y = 2; C: y = 3; D: y = 4; default: y = 0; endcase", a => ({ 1: 1, 5: 3 }[a & 7] ?? 0)],
+  ['localparams of a range', "case (a[2:0]) C: y = 3; D: y = 4; E: y = 5; default: y = 0; endcase", a => ({ 5: 3, 2: 5 }[a & 7] ?? 0)],
+];
+test('#9781 a case item of another width than its selector: compared at Verilog\'s width, one that cannot match left out', () => {
+  for (const [name, c, f] of CASES) same(name, `localparam A = 1, B = 9; localparam [2:0] C = 5; localparam [3:0] D = 12, E = 2;\nalways @* ${c}`, f);
+});
+test('#9781 a case item that is not a constant is refused with its line: VHDL has none', () => {
+  assert.deepEqual(refused(`${HEAD}always @*\n case (a[2:0])\n a[5:3]: y = 1;\n default: y = 0;\n endcase\nendmodule\n`), [false, [{ line: 3, message: "a case item that is not a constant ('a') cannot be translated to VHDL" }]]);
 });
 
 test('#9891 a bit given to a part-select or a vector that does not end at 0: its last bit', () => {

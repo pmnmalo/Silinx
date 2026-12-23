@@ -52,6 +52,14 @@ function valueOf(o, x, y) {
   }
   return null;
 }
+/** The value of a constant of the context k as Verilog has it there, a BigInt (null: none known, or with x or z). */
+export function valueAt(r, k) {
+  if (r.t === 'int' && r.v != null) return k.s ? BigInt.asIntN(k.w, BigInt(r.v)) : BigInt.asUintN(k.w, BigInt(r.v));
+  if (r.t !== 'lit' || !/^[01]+$/.test(r.bits)) return null;
+  return k.s && r.s ? BigInt.asIntN(r.bits.length, BigInt(`0b${r.bits}`)) : BigInt(`0b${r.bits}`);
+}
+/** n bits of a value, as a literal of a std_logic_vector. */
+export const bitsOf = (v, n) => bitString(BigInt.asUintN(n, v).toString(2).padStart(n, '0'));
 const litVal = r => (r.t === 'lit' && /^[01]+$/.test(r.bits) && r.bits.length <= 31 ? parseInt(r.bits, 2) : null);
 
 // ------------------------------------------------------------------ conversions

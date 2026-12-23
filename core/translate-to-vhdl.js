@@ -6,7 +6,7 @@
 // signals they read), a test bench's (delays, events). What has no translation throws Untranslatable (tasks, casez,
 // fork, a blocking assignment read again in a clocked block, an expression in a port map…). Isomorphic ES module.
 import { at, atLine, cannot, intOf, reservedInVhdl, walk, targetName, indent, ifGenerateBranches } from './translate-util.js';
-import { bitLike, condH, contextOf, exprH, ownType, PREC, toInt, toSl, toType } from './translate-vhdl-expr.js';
+import { bitLike, bitsOf, condH, contextOf, exprH, ownType, PREC, toInt, toSl, toType, valueAt } from './translate-vhdl-expr.js';
 
 /** The generics' defaults: a parameter's default that uses an earlier parameter has that one's default in its place, as
  *  VHDL-93 does not allow a generic's default to use another generic of its entity (LRM 4.3.2.1, #3744). */
@@ -604,6 +604,34 @@ function caseSubtype(cx, w) {
   }
   return cx.names.get(key).vhdl;
 }
+// A choice's text, for a selector of type T: Verilog compares at the width of the widest of the selector and the choices,
+// signed if they all are (IEEE 1364-2005 9.5): one that is no value of the selector there, -1 for 3 bits, never matches and
+// is left out (null), as one given before it, the first of the two taken (#9781)
+function choiceAt(cx, types, T, int) {
+  const k = { w: Math.max(...types.map(t => t.w)), s: types.every(t => t.s), all: true }, seen = new Set(), w = T.w ?? types[0].w;
+  return c => {
+    const own = ownType(cx, c), r = exprH(cx, c), v = valueAt(constantOf(cx, c, k), k);
+    if (v == null) {
+      walk(c, n => { if (n.op === 'ref' && ['signal', 'port', 'var'].includes(cx.type(n.name)?.kind)) cannot(`a case item that is not a constant ('${n.name}')`, c); });
+      return toType(r, T).c;
+    }
+    if (!int && (k.s ? BigInt.asIntN(w, v) : BigInt.asUintN(w, v)) !== v || seen.has(v)) return null;
+    seen.add(v);
+    if (T.t === 'int') return r.name && r.t === 'int' ? r.c : String(v);
+    if (T.t === 'sl') return r.name && r.t === 'sl' ? r.c : `'${v & 1n}'`;
+    return r.name && r.t === 'slv' && own.w === w ? r.c : bitsOf(v, w);
+  };
+}
+// a choice's value: a literal's, or that of the localparam it names
+function constantOf(cx, c, k) {
+  if (c.op !== 'ref') return exprH(cx, c, k.w, k);
+  const d = [...(cx.mod.params || []).filter(p => p.local), ...(cx.mod.decls || []).filter(x => x.kind === 'const')].find(x => x.name === c.name), T = cx.type(c.name);
+  const e = d?.default ?? d?.value;
+  if (!e || (e.op !== 'int' && e.op !== 'lit')) return { t: 'name' };
+  const own = T.t === 'int' ? { w: 32, s: true } : { w: T.w, s: T.t === 'sgn' };
+  const v = own.w == null ? null : valueAt(exprH(cx, e, own.w, own), own);
+  return v == null ? { t: 'name' } : { t: 'int', v };
+}
 function caseH(cx, s, o) {
   if (s.variant && s.variant !== 'case') {
     let wild = false;
@@ -618,9 +646,13 @@ function caseH(cx, s, o) {
   const byInt = sel.t === 'int' || s.items.some(i => i.choices.some(c => exprH(cx, c).t === 'int' && c.op !== 'int'));
   const T = byInt ? { t: 'int' } : sel.t === 'sl' ? { t: 'sl', w: 1 } : { t: 'slv', w: sel.w };
   if (!byInt && T.t === 'slv' && T.w == null) cannot('a case on a vector of a width not known', s);
-  const selC = byInt ? toInt(sel).c : sel.t === 'uns' || sel.t === 'sgn' ? `${caseSubtype(cx, T.w)}'(std_logic_vector(${sel.c}))` : sel.concat || sel.raw ? `${caseSubtype(cx, T.w)}'(${sel.c})` : sel.c;
-  const out = [`case ${selC} is`];
-  for (const it of s.items) out.push(...indent([`when ${it.choices.map(c => toType(exprH(cx, c), T).c).join(' | ')} =>`, ...indent(stmtsH(cx, stmtsOf(it.body), o))]));
+  // (a signed selector with an unsigned choice: compared unsigned, #9781)
+  const selC = byInt ? toInt(sel.t === 'sgn' && known && !types.every(t => t.s) ? { ...sel, c: `unsigned(${sel.c})`, t: 'uns' } : sel).c : sel.t === 'uns' || sel.t === 'sgn' ? `${caseSubtype(cx, T.w)}'(std_logic_vector(${sel.c}))` : sel.concat || sel.raw ? `${caseSubtype(cx, T.w)}'(${sel.c})` : sel.c;
+  const out = [`case ${selC} is`], choice = known ? choiceAt(cx, types, T, sel.t === 'int') : c => toType(exprH(cx, c), T).c;
+  for (const it of s.items) {
+    const choices = it.choices.map(choice).filter(c => c != null);
+    if (choices.length) out.push(...indent([`when ${choices.join(' | ')} =>`, ...indent(stmtsH(cx, stmtsOf(it.body), o))]));
+  }
   out.push(...indent(['when others =>', ...indent(s.default ? stmtsH(cx, stmtsOf(s.default), o) : ['null;'])]));
   return [...out, 'end case;'];
 }
