@@ -66,7 +66,7 @@ async function labelOfPart(name, id) {
   return d ? d.label ?? d.id : null;
 }
 
-// a device of the project run on its board (`id`), on its model `model` (an FPGA's of a bench); or the whole bench
+// a device of the project run on its board (`id`), on its model `model` (an FPGA's); or the whole bench
 async function tryBoard(name, { device, bench, controls = [], type, time_ns: timeNs, pause = false, debug = [], model, vga_image: vgaImage, engines = {}, timing = {}, watch = {}, scopes = null }) {
   if (!Array.isArray(controls)) throw toolError('controls: a list of { node, control, on | value, at_ns }');
   const ms = timeNs != null ? timeNs / 1e6 : undefined;
@@ -85,7 +85,7 @@ async function tryBoard(name, { device, bench, controls = [], type, time_ns: tim
       const d = s.model.nodes[0];
       // (a device with no board whose bench holds not its chip, #8049: as its device's Try it says)
       if (!own) throw toolError(!d.board ? `bench: ${bareChipRefusal(d.id)}` : `bench: the project '${name}' is a single device's with no board on its bench: try_it device ${d.id}`);
-      return simulateSystem(name, BENCH_PATH, { check: true, ms, type, controls, pause, debug, vgaImage, engines, timing, watch, scopes, as: 'Try it: bench', system: { file: BENCH_PATH, system: own } });
+      return simulateSystem(name, BENCH_PATH, { check: true, ms, type, controls, pause, debug, vgaImage, engines, timing, watch, scopes, as: 'Try it: bench', system: { file: BENCH_PATH, system: own }, models: await ownModelsOf(name, own) });
     }
     return simulateSystem(name, s.file, { check: true, ms, type, controls, pause, debug, vgaImage, engines, timing, watch, scopes, as: 'Try it: bench' });
   }
@@ -95,22 +95,25 @@ async function tryBoard(name, { device, bench, controls = [], type, time_ns: tim
   if (!n) throw toolError(`device: no device '${device}' in the project '${name}' (${s.model.nodes.filter(x => DEVICE_KINDS.includes(x.kind)).map(x => x.id).join(', ') || 'none'})`);
   if (!DEVICE_KINDS.includes(n.kind)) throw toolError(`device: ${device} is a ${n.kind}, no device: its Try it is its file's (try_it file)`);
   if (model != null) {
-    const ok = ['rtl', ...nodeModels(n)];
+    // (a lone FPGA's: those its project's flow makes, #8118)
+    const ok = ['rtl', ...(s.own ? (await import('./own-model.js')).ownModelsMade(await P.readProject(name)) : nodeModels(n))];
     if (!ok.includes(model)) throw toolError(`model: ${device}'s models are ${ok.join(', ')}`);
-    if (s.own && model !== 'rtl') throw toolError(`model: a device alone on its bench is tried on its behavioral model (rtl); its ${MODEL_NAMES[model]} model by simulate's model`);
   }
   const as = `Try it: ${device}`;
   // (a device with no board, its own chip on the bench, #8049: its Try it the bench's, the chip with the circuit around it)
   if (!n.board) {   // (a microcontroller's chip keeps its board, #7662)
     const own = s.own ? await singleBench(name) : null;
     if (s.own && !own) throw toolError(bareChipRefusal(device));
-    return simulateSystem(name, s.own ? BENCH_PATH : s.file, { check: true, ms, type, controls, pause, debug, vgaImage, engines, timing, watch, scopes, as, ...(own ? { system: { file: BENCH_PATH, system: own } } : { models: model == null ? null : model === 'rtl' ? {} : { [device]: model } }) });
+    return simulateSystem(name, s.own ? BENCH_PATH : s.file, { check: true, ms, type, controls, pause, debug, vgaImage, engines, timing, watch, scopes, as, ...(own ? { system: { file: BENCH_PATH, system: own }, models: await ownModelsOf(name, own, model) } : { models: model == null ? null : model === 'rtl' ? {} : { [device]: model } }) });
   }
-  if (s.own) return simulateSystem(name, `${s.file}#${device}`, { check: true, ms, type, controls, pause, debug, vgaImage, engines, timing, watch, scopes, as, system: { file: s.file, system: s.model } });
+  if (s.own) return simulateSystem(name, `${s.file}#${device}`, { check: true, ms, type, controls, pause, debug, vgaImage, engines, timing, watch, scopes, as, system: { file: s.file, system: s.model }, models: await ownModelsOf(name, s.model, model) });
   // (a processor board's with its bench, as the interface's: core/processor-shield.js)
   const { withShield } = await import('../core/processor-shield.js');
   return simulateSystem(name, `${s.file}#${withShield(s.model, device).join(',')}`, { check: true, ms, type, controls, pause, debug, vgaImage, engines, timing, watch, scopes, as, models: model == null ? null : model === 'rtl' ? {} : { [device]: model } });
 }
+
+// a lone FPGA's models on its System `sys` (#8118): `model`, else its Try it Properties' (server/own-model.js)
+const ownModelsOf = async (name, sys, model = null) => (await import('./own-model.js')).ownModels(await P.readProject(name), sys, model);
 
 // a single FPGA project's bench as its System (core/project-bench-model.js singleBenchSystem), or null: none, or neither its
 // board nor its chip on it

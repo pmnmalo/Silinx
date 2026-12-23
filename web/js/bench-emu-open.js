@@ -31,20 +31,29 @@ export function circuitsOf(sys) {
   return out;
 }
 
+// the bench's FPGA node `id`'s build of its model `m`: its netlist's path (null: not made), its flow run
+const nodeBuild = (id, m) => ({
+  async file() { try { return nodeModelFile(JSON.parse(await api.readFile(S.project.name, nodeReportsPath(id))), id, m); } catch { return null; } },
+  stale: () => false,
+  make: async () => (await import('./bench-implement-ui.js')).runNodeImpl(id, modelSteps(m), `Generate ${MODEL_NAMES[m]} Simulation Model`),
+});
+
 // the FPGA nodes' models that run (`models`: { id: model }), each read from its node's build ({ id: { path, lang, text } });
-// one not made yet made first by its node's flow (#5612, as Generate and Emulate does), or null (one could not be)
-async function modelNetlists(sys, models, name) {
+// one not made yet made first by its node's flow (#5612, as Generate and Emulate does), or null (one could not be); `own`: a
+// lone FPGA's, its build the project's, made again when out of date (#8118: web/js/try-own-model.js)
+async function modelNetlists(sys, models, name, own = false) {
   const out = {};
   for (const [id, m] of Object.entries(models || {})) {
     const n = sys.nodes.find(x => x.id === id);
     if (!n || m === 'rtl') continue;
-    const reports = async () => { try { return JSON.parse(await api.readFile(S.project.name, nodeReportsPath(id))); } catch { return null; } };
-    let file = nodeModelFile(await reports(), id, m);
-    if (!file) {
-      uiLog(`${name}: ${id}'s ${MODEL_NAMES[m].toLowerCase()} model is not made yet: its flow makes it first.`);
-      const { runNodeImpl } = await import('./bench-implement-ui.js');
-      if (!await runNodeImpl(id, modelSteps(m), `Generate ${MODEL_NAMES[m]} Simulation Model`)) { logError(`${name}: ${id}'s ${MODEL_NAMES[m].toLowerCase()} model could not be made`); return null; }
-      file = nodeModelFile(await reports(), id, m);
+    const build = own ? (await import('./try-own-model.js')).ownBuild(m) : nodeBuild(id, m);
+    let file = await build.file();
+    const stale = !!file && build.stale();
+    if (!file || stale) {
+      if (stale) uiLog(`${name}: ${id}'s ${MODEL_NAMES[m].toLowerCase()} model is out of date: its flow makes it again.`);
+      else uiLog(`${name}: ${id}'s ${MODEL_NAMES[m].toLowerCase()} model is not made yet: its flow makes it first.`);
+      if (!await build.make()) { logError(`${name}: ${id}'s ${MODEL_NAMES[m].toLowerCase()} model could not be made`); return null; }
+      file = await build.file();
       if (!file) { logError(`${name}: ${id}'s flow made no ${MODEL_NAMES[m].toLowerCase()} model`); return null; }
     }
     const raw = await api.readFile(S.project.name, file), verilog = /\.v$/i.test(file);
@@ -64,10 +73,10 @@ async function modelNetlists(sys, models, name) {
 
 /** What a run of the System of `path` needs (`model()`: the System to run; else as saved; `nodes`: the ids of the nodes
  *  that run, null: every node; `models`: their FPGA nodes' models, else the Emulation Properties'; `as`: its process's
- *  name; `reopen` false: the document `path` not opened again after its firmware is built first), or null, said in the console: { sys, nodes, mods, nets, said, system() (the System as it is now, cut to the
+ *  name; `own`: a lone FPGA's bench, its models its project's build's, #8118; `reopen` false: the document `path` not opened again after its firmware is built first), or null, said in the console: { sys, nodes, mods, nets, said, system() (the System as it is now, cut to the
  *  nodes that run; `run()` what it reads), prepare(system), models() }: the bench's Try it's on its own drawing (#7785,
  *  web/js/circuit-try-bench.js). */
-export async function prepareBenchRun(path, model = null, { nodes = null, models = null, as = 'Try it', reopen = true } = {}) {
+export async function prepareBenchRun(path, model = null, { nodes = null, models = null, as = 'Try it', reopen = true, own = false } = {}) {
   // (its microcontrollers' firmware built first when not built or out of date, #7787: the examples ship none; the bench's
   // Try it's drawing not opened again, `reopen` false: its editor is the one trying it)
   if (!await (await import('./firmware-first.js')).buildFirmwareFirst(path, nodes, { reopen })) return null;
@@ -89,7 +98,7 @@ export async function prepareBenchRun(path, model = null, { nodes = null, models
   for (const w of cut.warnings) uiLog(`WARNING: ${said}: ${w}`, 'warn');
   // (its FPGA nodes' models: those asked for, else the Emulation Properties'; each read, made first if need be, #5612)
   const mods = Object.fromEntries(Object.entries(models ?? emulateModelsOf(S.project, sys)).filter(([id]) => cut.system.nodes.some(n => n.id === id)));
-  const nets = await modelNetlists(sys, mods, said);
+  const nets = await modelNetlists(sys, mods, said, own);
   if (!nets) return null;
   const { prepareHere } = await import('./bench-open.js');
   const run = { model, sys, nodes, mods, nets };

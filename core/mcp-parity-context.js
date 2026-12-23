@@ -78,6 +78,7 @@ export const CONTEXT_PARITY = {
     'Open': { view: VIEW, tools: ['read_file'] },   // (the bench opened in the Circuit editor, its part selected)
     'Add Source…': ['new_source', 'import_source'],
     'Properties…': ['edit_circuit'],
+    'Try it Properties…': ['set_process_properties'],   // (a lone FPGA's model: its try_nodes, #8118)
     'Change…': ['change_device'],
     'Delete': ['edit_circuit'],
     'Design Properties…': ['set_design_properties'],

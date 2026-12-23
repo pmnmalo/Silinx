@@ -41,7 +41,7 @@ const KIND_ALLOWED = new Map([
   ['core/bench-alone.js', 1], ['core/bench-build.js', 14], ['core/bench-check-circuit.js', 1],
   ['core/bench-check.js', 12], ['core/bench-circuit.js', 3], ['core/bench-constraints.js', 1],
   ['core/bench-controls.js', 2], ['core/bench-doc.js', 5], ['core/bench-edit.js', 29], ['core/bench-emu.js', 5],
-  ['core/bench-host.js', 2], ['core/bench-layout.js', 1], ['core/bench-models.js', 2], ['core/bench-fpga-project.js', 1],
+  ['core/bench-host.js', 2], ['core/bench-layout.js', 1], ['core/bench-models.js', 1], ['core/bench-fpga-project.js', 1],
   ['core/bench-plan.js', 2], ['core/bench-run.js', 3],
   ['core/bench-usb.js', 5], ['core/xcf.js', 1], ['core/zynq-ps.js', 1], ['core/zynq-ps-compile.js', 1], ['server/avr-compile.js', 1],
   ['server/mcp-link.js', 2],

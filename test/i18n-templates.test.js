@@ -107,6 +107,7 @@ const EXAMPLES = {
   "Logic analyzer: ${capture.depth} samples of ${capture.probes.map(p => p.path).join(', ')}, the trigger at sample ${capture.trigger} (${capture.takenAt}).":
     'Logic analyzer: 1024 samples of u_knight.count, the trigger at sample 512 (2026-11-29T10:00:00.000Z).',
   "${name}: ${id}'s ${MODEL_NAMES[m].toLowerCase()} model is not made yet: its flow makes it first.": "Try it: bench: fpga1's post-map model is not made yet: its flow makes it first.",
+  "${name}: ${id}'s ${MODEL_NAMES[m].toLowerCase()} model is out of date: its flow makes it again.": "Try it: bench: basys2's post-synthesis model is out of date: its flow makes it again.",
   "${name}: not run (${id}'s ${MODEL_NAMES[m].toLowerCase()} model has errors).": "Try it: fpga: not run (fpga's post-synthesis model has errors).",
   'WARNING: the ${name.toLowerCase()} model is older than the sources (run "${EXTRA_STEPS[step]}" again to update it).': 'WARNING: the post-map model is older than the sources (run "Generate Post-Map Simulation Model" again to update it).',
   'ERROR: ${kindName} schematic of ${inst.module}: ${e.message}': 'ERROR: RTL schematic of counter: no module',

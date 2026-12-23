@@ -40,8 +40,8 @@ uiTest('#5878 #5939 #7606 #8051 an FPGA project: the device\'s menu in Design, I
   // (the Design pane's: no I/O Pin Planning, #6808, the Processes' User Constraints and the tasks' trees have it; its Delete,
   // a single device's too, #7588, not the tasks' trees')
   // (its Check Design last, #7606)
-  const DEVICE = ['Try it', 'Add Source…', 'I/O Pin Planning', 'Properties…', 'Design Properties…', 'Check Design'];   // (its Properties…, #7522)
-  assert.deepEqual(await rowMenu(page, '#hier', dev, { seps: true }), ['Try it', '—', 'Add Source…', 'Properties…', 'Change…', 'Delete', '—', 'Design Properties…', '—', 'Check Design']);
+  const DEVICE = ['Try it', 'Try it Properties…', 'Add Source…', 'I/O Pin Planning', 'Properties…', 'Design Properties…', 'Check Design'];   // (its Properties…, #7522)
+  assert.deepEqual(await rowMenu(page, '#hier', dev, { seps: true }), ['Try it', 'Try it Properties…', '—', 'Add Source…', 'Properties…', 'Change…', 'Delete', '—', 'Design Properties…', '—', 'Check Design']);
   const pjMenu = await rowMenu(page, '#hier', 'DevMenu');
   assert.ok(pjMenu.includes('Check Design'), 'the project\'s Check Design');
   // (the project's row: Project Properties…, its name and mode, no Design Properties…, #6808)
@@ -49,7 +49,7 @@ uiTest('#5878 #5939 #7606 #8051 an FPGA project: the device\'s menu in Design, I
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
-    assert.deepEqual(await rowMenu(page, '#hier', dev), ['Experimentar', 'Adicionar Fonte…', 'Propriedades…', 'Alterar…', 'Apagar', 'Propriedades do Desenho…', 'Verificar Projeto']);
+    assert.deepEqual(await rowMenu(page, '#hier', dev), ['Experimentar', 'Propriedades do Experimentar…', 'Adicionar Fonte…', 'Propriedades…', 'Alterar…', 'Apagar', 'Propriedades do Desenho…', 'Verificar Projeto']);
     assert.ok((await rowMenu(page, '#hier', 'DevMenu')).includes('Propriedades do Projeto…'));
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
   // the tasks' trees: the same device's menu, each task's own items first (its bar's before #5939: the project's its I/O Pin

@@ -38,6 +38,7 @@ import { RP2040_FILES, RP2350_FILES, RP2040_FIRMWARE_RELEASE } from '../../core/
 import { UVM_RELEASE } from '../../core/uvm-lib.js';
 import os from 'node:os';
 import { BENCH_DOC } from './try-device.js';
+import { runRowItem } from './row-menu.js';
 
 // (a Pico's firmware the site publishes, #8581: downloaded once into the tests' shared folder, the build copies it)
 process.env.SILINX_RP2040_CACHE ??= path.join(os.tmpdir(), 'silinx-rp2040');
@@ -1558,6 +1559,34 @@ uiTest('browser edition: Simulate Post-Synthesis Model with no model: "Generate 
   assert.match(out, /Simulation finished OK/);
   assert.doesNotMatch(out, /ERROR/);
 }, { url: () => 'about:blank', timeout: 300000 });
+
+// #625, #8118: a simulation model stays generated after another run of the flow (its report has only its own), and a lone
+// FPGA's Try it runs on it, not made again
+uiTest('#625 #8118 browser edition: a Post-Synthesis model stays generated after another run of the flow; Try it runs on it, made once', E, async (page) => {
+  await newSiteProject(page, 'WebTryModel', 'blinky-fpga');
+  const dev = await page.waitFor(() => document.querySelector('#hier .row[data-key="device"] .lbl')?.textContent, [], { what: 'the device\'s row' });
+  await runRowItem(page, '#hier', dev, 'Try it Properties…');
+  await page.waitFor(() => document.querySelector('.dlg .sys-emu-model'), [], { what: 'its model\'s choice' });
+  await page.eval(() => { document.querySelector('.dlg .sys-emu-model').value = 'postsynth'; });
+  await page.dialogButton('OK');
+  await page.waitNoDialog();
+  const runs = async () => (await page.consoleText()).split('\n').filter((l) => l.trim() === 'Process "Generate Post-Synthesis Simulation Model" completed successfully').length;
+  // (its device row's Try it, as a person starts it)
+  const tryIt = async () => {
+    await page.leftTab('design');
+    await runRowItem(page, '#hier', dev, 'Try it');
+    await page.waitFor((d) => { const e = window.SilinxApp.findDoc(d)?.circuitEditor; return !!e?.simulating() && (e.sim()?.time ?? 0) > 0 && /Post-Synthesis/.test(document.querySelector('.doc:not([hidden]) .sysemu-model')?.textContent ?? ''); }, [BENCH_DOC], { what: 'Try it on its model', timeout: 240000 });
+  };
+  await tryIt();
+  assert.equal(await runs(), 1);
+  await page.eval((d) => window.SilinxApp.findDoc(d).circuitEditor.toggleSim(), BENCH_DOC);
+  // another run of the flow, no model of its own: the model still there
+  await page.setView('impl');
+  await page.treeRow('#procs', 'Implement Design', { dbl: true, exact: true });
+  await page.waitConsole(/Process "Implement Design" completed successfully$/m, { timeout: 240000 });
+  await tryIt();
+  assert.equal(await runs(), 1, 'its model made once');
+}, { url: () => 'about:blank', timeout: 480000 });
 
 // #483: the browser edition keeps every path inside the project by itself (project-store.js safePath),
 // not by the platform's refusal: a hostile zip (entries and a silinx.json with '..', absolute, Windows

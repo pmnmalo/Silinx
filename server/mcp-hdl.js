@@ -50,7 +50,7 @@ export const MODEL_PROCESS = { postsynth: 'post_synthesis_model', posttrans: 'po
 // the models each flow makes (#3707): the interface's tool's (core/tool-descriptors.js toolOf, simModelsOf, #4751): a
 // device's Silinx toolchain, but a 7-series one's AMD Vivado unless `silinx` (the Silinx toolchain asked for, on a device it
 // implements); none on the experimental families
-const simModelsOfDevice = (device, silinx) => simModelsOf(toolOf(device, vivadoDevice(device) ? silinx : true));
+export const simModelsOfDevice = (device, silinx) => simModelsOf(toolOf(device, vivadoDevice(device) ? silinx : true));
 /** True if the 7-series' flow is the Silinx toolchain's: the toolchain asked for (run_process), else the project's synthesis tool
  *  (as impl-routes.js startImplementation chooses it). */
 export const silinxFlowOf = (pj, toolchain) => ['silinx', 'open'].includes(toolchain || (pj?.synthTool === 'silinx' || psTopped(pj) ? 'silinx' : ''));   // (a lone Zynq's PL top: the Silinx toolchain's, #9683)
