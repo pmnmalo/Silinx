@@ -21,7 +21,7 @@ const PROGRAMMERS = { 'over JTAG': 'por JTAG', 'by avrdude (arduino-cli upload)'
   'by its .uf2, copied by hand to its RPI-RP2 drive': 'pelo seu .uf2, copiado à mão para a sua unidade RPI-RP2' };
 // (a field of the device's description, as `its board changed since its last build` names it)
 const FIELD = { kind: 'o seu tipo', board: 'a sua placa', variant: 'a sua variante', module: 'o seu módulo', constraints: 'o seu ficheiro de restrições',
-  firmware: 'o seu firmware', runtime: 'o seu Python', lang: 'a sua linguagem', 'PS–PL register map': 'o seu mapa de registos PS–PL', "PS's EMIO lines": 'as linhas EMIO do seu PS' };
+  firmware: 'o seu firmware', runtime: 'o seu Python', lang: 'a sua linguagem', 'PS–PL register map': 'o seu mapa de registos PS–PL', 'PL function': 'a sua função na PL', "PS's EMIO lines": 'as linhas EMIO do seu PS' };
 const MEMORY = { Flash: 'Flash', 'File system': 'Sistema de ficheiros' }, UNIT = { bytes: 'bytes', 'program words': 'palavras de programa' };
 const words = o => Object.keys(o).map(k => k.replace(/[()\\.]/g, '\\$&')).join('|');
 
@@ -188,8 +188,8 @@ export const BUILD_PT_PATTERNS = [
     (m, mod, p, l, rest) => `o porto ${p} de ${mod} tem o nome da linha EMIO ${l} do PS no topo da PL${more(rest)}`],
   [/^its PS's EMIO lines are \{ line: pin \}, as ([\s\S]+)$/, 'as linhas EMIO do seu PS são { linha: pino }, como $1'],
   // its lines
-  [/^([A-Za-z]\w*): its PL's top (\S+) \((\S+)\), written by Silinx: the PS7(?:, its M_AXI_GP0 on the registers of (\S+?))?(?:, its GPIO's EMIO (.+?))?, and (\S+)\.$/,
-    (m, id, top, f, map, emio, mod) => `${id}: o topo da sua PL ${top} (${f}), escrito pelo Silinx: o PS7${map ? `, o seu M_AXI_GP0 nos registos de ${map}` : ''}${emio ? `, o EMIO do seu GPIO ${emioOn(emio)}` : ''}, e ${mod}.`],
+  [/^([A-Za-z]\w*): its PL's top (\S+) \((\S+)\), written by Silinx: the PS7(?:, its M_AXI_GP0 on the registers of (\S+?))?(?:, its program's function (\w+ \(\S+?\)))?(?:, its GPIO's EMIO (.+?))?, and (\S+)\.$/,
+    (m, id, top, f, map, fn, emio, mod) => `${id}: o topo da sua PL ${top} (${f}), escrito pelo Silinx: o PS7${map ? `, o seu M_AXI_GP0 nos registos de ${map}` : ''}${fn ? `, a função do seu programa ${fn}` : ''}${emio ? `, o EMIO do seu GPIO ${emioOn(emio)}` : ''}, e ${mod}.`],
   [/^([A-Za-z]\w*): (\S+) \((\S+)\) made in (\S+), its language: (\S+?)(?: in place of (\S+))?$/,
     (m, id, mod, d, l, f, was) => `${id}: ${mod} (${d}) feito em ${l}, a sua linguagem: ${f}${was ? ` em vez de ${was}` : ''}`],
   [/^([A-Za-z]\w*): (\S+) not made in (\S+), (\S+) built as it is: ([\s\S]+)$/, (m, id, d, l, f, e) => `${id}: ${d} não foi feito em ${l}, ${f} construído tal como está: ${t(e)}`],

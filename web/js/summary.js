@@ -19,7 +19,7 @@ import { statusLine } from './status-line.js';
 // node's (core/bench-fpga-project.js nodeProject); null when the System shown has no such node
 function nodeView(id) {
   const s = shownSystem(), n = s?.system?.nodes.find(x => x.id === id && x.kind === 'fpga');
-  return n ? { ...nodeProject(S.project, n, nodeConstraintsPath(n)), system: s.file, psMap: n.psMap, psEmio: n.psEmio } : null;   // (the top it is built from, #9245)
+  return n ? { ...nodeProject(S.project, n, nodeConstraintsPath(n)), system: s.file, psMap: n.psMap, psFn: n.psFn, psEmio: n.psEmio } : null;   // (the top it is built from, #9245)
 }
 
 /** The Design Summary in `el`: the project's, or a System's FPGA node's (`node`, its id: its build folder's reports,

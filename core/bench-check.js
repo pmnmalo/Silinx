@@ -25,7 +25,7 @@ import { RUNTIME_NAMES } from './rp2040-firmware.js';
 import { withNodePins } from './bench-constraints.js';
 import { nodeStm32, nodeMsp430, mqttRefusal } from './bench-plan.js';
 import { psProblems, psOfBoard } from './zynq-ps.js';
-import { psMapProblems, psEmioProblems } from './zynq-ps-map.js';
+import { psMapProblems, psFnProblems, psEmioProblems } from './zynq-ps-map.js';
 import { chipNotRun } from './bench-fpga-project.js';
 import { relInNode } from './bench-layout.js';
 
@@ -185,6 +185,7 @@ function checkFpga(n, at, { modules, files, texts }, { err, warn }) {
   for (const p of psProblems(n, files ?? null)) err(p, ref);
   // (its PS–PL register map, #4688)
   for (const p of psMapProblems(n, files ?? null, texts ?? null)) err(p, ref);
+  for (const p of psFnProblems(n, files ?? null)) err(p, ref);   // (its program's function in the PL, #9246)
   for (const p of psEmioProblems(n)) err(p, ref);   // (its PS's GPIO over EMIO, #9245)
   const entry = n.module && modules ? Object.entries(modules).find(([k]) => lc(k) === lc(n.module)) : null;
   const ports = entry?.[1] ?? null;   // (null: a module whose ports are not known, not elaborated: not checked)

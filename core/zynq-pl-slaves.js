@@ -7,8 +7,14 @@
 // Isomorphic ES module, no DOM.
 //
 //   fn: { name: the module's, aw: its address's bits (gen.axi.lite[0].aw), base: its window's address }
+//
+// A read's address is offered to its slave once (gp0_rd_taken): the map's slave can lose a second one queued while its
+// first response waits. A write needs no such flag: each of the two takes a write's address only while it is idle, its last
+// response taken (core/c-axi-lite.js's wIdle, core/regmap-axi.js's axi_aw_en). A third kind of slave must be shown to.
 
-const PAGE = 0x1000;
+const PAGE = 0x1000, GP0_BASE = 0x40000000;
+/** The function's registers' window on M_AXI_GP0: beside the register map's default (core/regmap.js AXI_BASE). */
+export const PL_FUNCTION_BASE = 0x43C10000;
 /** The window's address as the program writes it. */
 export const windowHex = (fn) => `0x${fn.base.toString(16).toUpperCase().padStart(8, '0')}`;
 const page = (fn) => (fn.base / PAGE).toString(16).padStart(5, '0');
@@ -88,3 +94,14 @@ export const fnVerilog = (fn, net) => [`    // ${WHAT(fn)}`, `    ${fn.name} fun
 /** The same in VHDL. */
 export const fnVhdl = (fn, net) => [`    -- ${WHAT(fn)}`, `    func : entity work.${fn.name}`, '        port map (',
   [...ports(fn, net, (n, hi, lo) => `${n}(${hi}${lo === undefined ? '' : ` downto ${lo}`})`).map(([p, n]) => `            ${p} => ${n}`), '            interrupt => open'].join(',\n'), '        );'];
+
+/** What to say when a run ended while the program waited for `name`'s ap_done (accesses: those of M_AXI_GP0's window in
+ *  order, { op, off, value, t } in ps, core/zynq-ps-sim.js's pl): a function that never ends in the PL, or a run too
+ *  short; null when it was waiting for nothing. */
+export function unfinished(accesses, { name, base = PL_FUNCTION_BASE }) {
+  const ctrl = base - GP0_BASE, last = accesses.at(-1);
+  if (last?.op !== 'read' || last.off !== ctrl || Number(last.value) & 2) return null;
+  const start = accesses.findLast((a) => a.op === 'write' && a.off === ctrl);
+  const us = (ps) => `${Number((ps / 1e6).toFixed(3))} µs`;
+  return `${name}, in the PL, had not finished when the run ended: started at ${us(start?.t ?? 0)}, its ap_done still 0 at ${us(last.t)} (a function that never ends, or a run too short)`;
+}

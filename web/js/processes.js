@@ -536,8 +536,8 @@ export function synthFingerprint(sources) {
   return h.toString(16);
 }
 
-// (a lone Zynq's register map, its text, and its EMIO lines, its PL top's inputs, #9683; nothing for any other)
-const psInputs = () => (psTopped(S.project) ? [`ps\n${S.project.psMap ?? ''}\n${designState.viewTexts?.[S.project.psMap] ?? ''}\n${JSON.stringify(S.project.psEmio ?? {})}`] : []);
+// (a lone Zynq's register map and its PL function's source, their texts, and its EMIO lines, its PL top's inputs, #9683; nothing for any other)
+const psInputs = () => (psTopped(S.project) ? [`ps\n${S.project.psMap ?? ''}\n${designState.viewTexts?.[S.project.psMap] ?? ''}\n${S.project.psFn ?? ''}\n${designState.viewTexts?.[S.project.psFn] ?? ''}\n${JSON.stringify(S.project.psEmio ?? {})}`] : []);
 
 export async function loadUcfText() {
   let text = null;

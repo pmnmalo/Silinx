@@ -216,7 +216,9 @@ export const NODE_KIND_LIST = [
     id: 'zynq-ps', run: true, saves: PS_REFUSAL,
     create(q, ctx) {
       const n = ctx.sys.nodes.find(x => x.id === q.node);
-      return { node: new AdapterNode({ make: () => new ZynqPsNode({ id: q.id, ps: nodePs(n), program: ctx.firmware?.[q.id], pl: q.pl ?? null, emio: q.emio ?? [] }), refusal: PS_REFUSAL }), terminal: null };
+      // (its program's function in the PL, #9246: its hardware at FCLK0)
+      const pl = () => (q.pl?.fn ? { ...q.pl, fn: { ...q.pl.fn, node: new CompiledNode({ ...ctx.psFns[q.id], period: Math.round(1e12 / q.pl.fclkHz) }) } } : q.pl ?? null);
+      return { node: new AdapterNode({ make: () => new ZynqPsNode({ id: q.id, ps: nodePs(n), program: ctx.firmware?.[q.id], pl: pl(), emio: q.emio ?? [] }), refusal: PS_REFUSAL }), terminal: null };
     },
   },
   {

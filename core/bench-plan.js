@@ -25,8 +25,8 @@ import { builtTopName } from './zynq-ps-map.js';
 export const PLAN_KINDS = ['fpga', 'mcu'];
 
 // what of a node's description its build depends on (its place on the canvas, its interfaces' names do not)
-const DESCRIBED = ['kind', 'board', 'variant', 'module', 'constraints', 'firmware', 'runtime', 'lang', 'psMap', 'psEmio'];   // (its pins: its constraints file's, a source of its folder, #5581; a Zynq's PL top's, #9245)
-const DESCRIBED_NAMES = { psMap: 'PS–PL register map', psEmio: 'PS\'s EMIO lines' };
+const DESCRIBED = ['kind', 'board', 'variant', 'module', 'constraints', 'firmware', 'runtime', 'lang', 'psMap', 'psFn', 'psEmio'];   // (its pins: its constraints file's, a source of its folder, #5581; a Zynq's PL top's, #9245)
+const DESCRIBED_NAMES = { psMap: 'PS–PL register map', psFn: 'PL function', psEmio: 'PS\'s EMIO lines' };
 const sorted = v => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(k => [k, sorted(v[k])])) : v);
 
 /** The node's description as its build reads it: its kind, board, variant, module, constraints file, firmware and language. */

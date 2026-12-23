@@ -68,7 +68,7 @@ export async function prepareHere(sys, { emulate = false, stimulus = null, model
     // (an FPGA node's model, #5612: its netlist compiled with the device's primitives, in place of its module's RTL)
     netlist: (m, id, gen) => { if (models?.[id]) return netlistOf(modelDesign(models[id], m), { run }); if (!designs[m]) throw new Error(`no module '${m}' that elaborates (Check Syntax says why)`); return netlistOf(gen ? elaborate(libs[m], m, { generics: gen }) : designs[m], { run }); },
     // (an event-driven FPGA's sources, #8051: its model's netlist, else its top's hierarchy, with the primitives)
-    engines, generics, fallback: emulate,
+    engines, generics, fallback: emulate, yosys: run,
     rtl: (m, id) => ({ top: m, sources: models?.[id] ? [...primitiveSources([models[id]]), models[id]] : withPrimitives(hierarchySources(hdl, m).sources).map(x => ({ path: x.path, lang: x.lang, text: x.text })) }),
     firmware: async p => (/\.elf$/i.test(p) ? api.readFileBytes(S.project.name, p) : api.readFile(S.project.name, p)),   // (an .elf's bytes, #5198)
     circuit: p => designState.viewTexts?.[p] ?? api.readFile(S.project.name, p),   // (a circuit node's, #5215)

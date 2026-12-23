@@ -21,10 +21,9 @@
 //   unfinished(run.pl, { name: 'gcd', base: r.base }) -> the message of a call still waited for at the run's end, or null
 import { checkC } from './c-check.js';
 import { cToHdl } from './c-hdl.js';
-import { GP0_BASE } from './zynq-ps-sim.js';
+import { PL_FUNCTION_BASE } from './zynq-pl-slaves.js';
 
-/** The function's registers' window on M_AXI_GP0: beside the register map's default (core/regmap.js AXI_BASE). */
-const PL_FUNCTION_BASE = 0x43C10000;
+export { unfinished } from './zynq-pl-slaves.js';
 
 const beginMark = (name) => `/* silinx:pl ${name}: runs in the PL (Silinx HLS); this driver is generated, its C is the HLS source's */`;
 const endMark = (name) => `/* silinx:pl ${name} end */`;
@@ -226,15 +225,4 @@ export function moveToPs(program, hls, name, { file = 'main.c' } = {}) {
   const back = program.slice(0, a) + own + program.slice(z + endMark(name).length);
   const checked = checkC(back, file, { program: true });
   return checked.ok ? { errors: [], program: back } : { errors: problems(checked) };
-}
-
-/** What to say when a run ended while the program waited for `name`'s ap_done (accesses: those of M_AXI_GP0's window in
- *  order, { op, off, value, t } in ps, core/zynq-ps-sim.js's pl): a function that never ends in the PL, or a run too
- *  short; null when it was waiting for nothing. */
-export function unfinished(accesses, { name, base = PL_FUNCTION_BASE }) {
-  const ctrl = base - GP0_BASE, last = accesses.at(-1);
-  if (last?.op !== 'read' || last.off !== ctrl || Number(last.value) & 2) return null;
-  const start = accesses.findLast((a) => a.op === 'write' && a.off === ctrl);
-  const us = (ps) => `${Number((ps / 1e6).toFixed(3))} µs`;
-  return `${name}, in the PL, had not finished when the run ended: started at ${us(start?.t ?? 0)}, its ap_done still 0 at ${us(last.t)} (a function that never ends, or a run too short)`;
 }

@@ -10,7 +10,7 @@ import { usbError } from './usb-id.js';
 import { RUNTIME_NAMES } from './rp2040-firmware.js';
 import { psOfBoard, psProgramError, psSummary } from './zynq-ps.js';
 import { psClocksError } from './zynq-ps-clocks.js';
-import { psMapError, psMapSummary, editEmio, psEmioSummary } from './zynq-ps-map.js';
+import { psMapError, psMapSummary, psFnError, psFnSummary, editEmio, psEmioSummary } from './zynq-ps-map.js';
 
 const lc = s => String(s).toLowerCase();
 const copy = sys => normalizeSystem(JSON.parse(JSON.stringify(sys)));
@@ -97,7 +97,7 @@ function renameEnds(sys, { node, to, iface = null, toIface = null }) {
 export function changeNode(sys, id, fields = {}) {
   const out = copy(sys), n = nodeOf(out, id);
   if (!n) return { error: `no device '${id}' on the bench` };
-  const allowed = [...({ fpga: ['id', 'module', 'board', 'variant', 'pins', 'constraints', 'ps', 'psClocks', 'psMap', 'psEmio', 'vhdlStandard', 'verilogStandard', 'modules', 'usb', 'x', 'y'], mcu: ['id', 'board', 'firmware', 'runtime', 'modules', 'usb', 'x', 'y'], terminal: ['id', 'x', 'y'], circuit: ['id', 'circuit', 'spiHz', 'x', 'y'] }[n.kind] || ['id', 'x', 'y']),
+  const allowed = [...({ fpga: ['id', 'module', 'board', 'variant', 'pins', 'constraints', 'ps', 'psClocks', 'psMap', 'psFn', 'psEmio', 'vhdlStandard', 'verilogStandard', 'modules', 'usb', 'x', 'y'], mcu: ['id', 'board', 'firmware', 'runtime', 'modules', 'usb', 'x', 'y'], terminal: ['id', 'x', 'y'], circuit: ['id', 'circuit', 'spiHz', 'x', 'y'] }[n.kind] || ['id', 'x', 'y']),
     ...(nodeLangs(n.kind).length ? ['lang'] : [])];
   for (const k of Object.keys(fields)) if (!allowed.includes(k)) return { error: `${id}: a ${NODE_KIND_NAMES[n.kind] || n.kind} node has no field '${k}' (${allowed.join(', ')})` };
   if (fields.id != null && fields.id !== n.id) {
@@ -105,7 +105,7 @@ export function changeNode(sys, id, fields = {}) {
     if (bad) return { error: bad };
     renameEnds(out, { node: n.id, to: fields.id });
     // (its files with its folder, #5488)
-    for (const k of ['firmware', 'circuit', 'constraints', 'ps', 'psMap']) if (n[k]) n[k] = renamedPath(n[k], n.id, fields.id);
+    for (const k of ['firmware', 'circuit', 'constraints', 'ps', 'psMap', 'psFn']) if (n[k]) n[k] = renamedPath(n[k], n.id, fields.id);
     n.id = fields.id;
   }
   if (n.kind === 'mcu' && fields.board != null) {
@@ -189,6 +189,15 @@ export function changeNode(sys, id, fields = {}) {
       const why = !psOfBoard(n.board, n.variant) ? `the board ${n.board ?? '(none)'} has no processing system` : psMapError(fields.psMap, n.id);
       if (why) return { error: `${id}: ${why}` };
       n.psMap = String(fields.psMap);
+    }
+  }
+  // (a function of its program in the PL, #9246: its Silinx HLS source, a .c of its folder named as it; null or '' none)
+  if (fields.psFn !== undefined) {
+    if (!fields.psFn) delete n.psFn;
+    else {
+      const why = !psOfBoard(n.board, n.variant) ? `the board ${n.board ?? '(none)'} has no processing system` : psFnError(fields.psFn, n.id);
+      if (why) return { error: `${id}: ${why}` };
+      n.psFn = String(fields.psFn);
     }
   }
   // (its PS's GPIO lines over EMIO, #9245: { line: a pin of its board }, merged; null or '' removing one, or them all)
@@ -449,7 +458,7 @@ export function describeSystem(sys, { paths = null } = {}) {
     const what = n.kind === 'fpga' ? `FPGA, module ${n.module ?? '(none)'} on ${n.board ?? '(no board)'}${n.variant ? `-${n.variant}` : ''}`
       : n.kind === 'mcu' ? `${mcuBoard(n.board)?.name ?? n.board}, ${runsPython(nodeArch(n)) && n.lang !== 'c' ? `${n.runtime ? `${RUNTIME_NAMES[n.runtime] ?? n.runtime}, ` : ''}program` : 'firmware'} ${n.firmware ?? '(none)'}` : n.kind === 'circuit' ? `${n.bench ? 'the bench, ' : ''}circuit ${n.circuit ?? '(none)'}${n.spiHz ? `, its SPI clock ${n.spiHz} Hz` : ''}` : NODE_KIND_NAMES[n.kind] || n.kind;
     // (a CircuitPython node's language its firmware's, said, #5697; a Zynq board's PS, #4686)
-    const ps = n.kind === 'fpga' ? [psSummary(n), psMapSummary(n), psEmioSummary(n)].filter(Boolean).join('; ') || null : null;
+    const ps = n.kind === 'fpga' ? [psSummary(n), psMapSummary(n), psFnSummary(n), psEmioSummary(n)].filter(Boolean).join('; ') || null : null;
     const lang = programLang(n, paths);
     lines.push(`node ${n.id}: ${what}${lang ? `, in ${lang}` : ''}${ps ? `; ${ps}` : ''}`);
     for (const f of n.interfaces) lines.push(`  ${ifaceText(n, f)}`);

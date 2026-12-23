@@ -30,6 +30,8 @@ import { withCableLinks, withoutBareBenches } from './circuit-cables.js';
 import { partDef } from './circuit-parts.js';
 import { openReal } from './bench-real.js';
 import { readRegmap } from './regmap.js';
+import { nodePs } from './zynq-ps-clocks.js';
+import { psNodeId } from './zynq-ps-map.js';
 import { isNodePart } from './bench-doc.js';
 import { pyVariables } from './micropython-vars.js';
 import { stm32NodeDebug } from './stm32-debug.js';
@@ -70,9 +72,10 @@ export const runTimeText = ps => (ps >= 1e12 ? `${+(ps / 1e12).toFixed(3)} s` : 
  * files, read with `firmware` into its firmware's `files`, its drive's, #5697; projectFiles(): the project's paths, where the
  * drawings a MicroPython node lists are, #7388, nodeFiles' when none; an assembly program's source, its
  * firmware's `vars`, `debug` and `breaks`, #6558, #6565); breakpoints: the Simulation Properties' [{ file, line }]; debug:
- * a run that may be paused with no breakpoint (Emulate Bench's, the MCP's pause or steps: a Pico's MicroPython hooked, #6649).
+ * a run that may be paused with no breakpoint (Emulate Bench's, the MCP's pause or steps: a Pico's MicroPython hooked, #6649);
+ * yosys: Yosys's run (core/compiled-sim.js netlistOf's), for a Zynq's program's function in the PL (#9246).
  */
-export async function systemInputs(sys, { ports = {}, netlist, firmware, regmap = null, circuit = null, nodeFiles = null, projectFiles = null, breakpoints = [], debug: pausable = false, chips = null, engines = {}, generics = {}, rtl = null, fallback = false }) {
+export async function systemInputs(sys, { ports = {}, netlist, firmware, regmap = null, circuit = null, nodeFiles = null, projectFiles = null, breakpoints = [], debug: pausable = false, chips = null, engines = {}, generics = {}, rtl = null, fallback = false, yosys = null }) {
   let circuits = {};
   for (const n of sys.nodes.filter(x => x.kind === 'circuit' && x.circuit)) {
     try { circuits[n.id] = normalizeCircuit(JSON.parse(await circuit(n.circuit))); } catch (e) { return { error: `${n.id}: its circuit ${n.circuit} cannot be read: ${e.message}` }; }
@@ -85,11 +88,22 @@ export async function systemInputs(sys, { ports = {}, netlist, firmware, regmap 
     if (r.error) return { error: `${n.id}: its PS–PL register map ${n.psMap}: ${r.error}` };
     psMaps[n.id] = r.regmap;
   }
+  // (a function of its program in the PL, its psFn, #9246: made by Silinx HLS as its build makes it, its netlist its PS node's)
+  const psFns = {}, netlists = {};
+  for (const n of sys.nodes.filter(x => x.ps && x.psFn && nodePs(x) && !x.real)) {
+    let text;
+    try { text = await firmware(n.psFn); } catch (e) { return { error: `${n.id}: its PL function's source ${n.psFn} cannot be read: ${e.message}` }; }
+    const { plFunction, runNetlist } = await import('./zynq-pl-fn.js');
+    const f = plFunction(n, text);
+    if (f.error) return { error: f.error };
+    try { netlists[psNodeId(n.id)] = await runNetlist(f, yosys); } catch (e) { return { error: `${n.id}: its PL function ${f.name} does not compile: ${e.message}` }; }
+    psFns[n.id] = f;
+  }
   // (its benches' cables, the System's links, #6328: core/circuit-cables.js)
   sys = withCableLinks(sys, circuits, { isBoard: (t) => isNodePart(partDef(t)) });
   // (a bench of boards and cables alone: nothing of its own to run, #6328)
   ({ system: sys, circuits } = withoutBareBenches(sys, circuits, { isBoard: (t) => isNodePart(partDef(t)) }));
-  const plan = systemPlan(sys, { ports, circuits, psMaps });
+  const plan = systemPlan(sys, { ports, circuits, psMaps, psFns });
   if (plan.errors.length) return { error: plan.errors.join('; ') };
   // (a bench's chips of the project's modules, #7194: run in the run too, the project's HDL and drawings carried to where
   // it runs, core/circuit-live-model.js chipRunner; `chips()`: { hdl: [{ path, text }], drawings: { path: text } })
@@ -97,7 +111,7 @@ export async function systemInputs(sys, { ports = {}, netlist, firmware, regmap 
     const data = await chips();
     for (const c of plan.circuits) if (c.model.parts.some((p) => /^module:/.test(p.type))) c.chips = data;
   }
-  const netlists = {}, fw = {}, designs = {}, notes = [];
+  const fw = {}, designs = {}, notes = [];
   for (const f of plan.fpga) {
     // (its engine, #8051: the event-driven one chosen, or with `fallback` (Try it's) the compiled one's netlist not made; its timing
     // generics, `generics`, divided: core/bench-engines.js nodeTiming)
@@ -170,9 +184,13 @@ export function systemFromInputs(sys, { system = null, plan, netlists, firmware,
     const pins = record ? recordedPins(n.json, n.top, f.pins, f.clock.port) : f.pins;
     try { fpga[f.id] = compiledNodeModel(n.json, { top: n.top, clock: f.clock.port, pins, board: f.board ?? null }); } catch (e) { return { error: `${f.id}: ${e.message}` }; }
   }
+  const psFns = {};   // (a PS node's function in the PL, #9246)
+  for (const q of (plan.ps ?? []).filter(x => x.pl?.fn)) {
+    try { psFns[q.id] = compiledNodeModel(netlists[q.id].json, { top: netlists[q.id].top, clock: 'clk' }); } catch (e) { return { error: `${q.node}: its PL function ${q.pl.fn.name} does not compile: ${e.message}` }; }
+  }
   // (a Simulate run's MicroPython programs' variables watched, #7070: a Pico's hooked for it, core/bench-sim-rp2040.js)
   if (record && firmware) firmware = Object.fromEntries(Object.entries(firmware).map(([id, f]) => [id, f?.vars?.length && /\.py$/i.test(String(f.name ?? '')) ? { ...f, watch: true } : f]));
-  try { return { plan, regmaps, ...buildSystem(sys, plan, { fpga, firmware, real, clock }) }; } catch (e) { return { error: e.message }; }
+  try { return { plan, regmaps, ...buildSystem(sys, plan, { fpga, psFns, firmware, real, clock }) }; } catch (e) { return { error: e.message }; }
 }
 
 // an event-driven node's every output bit but its clock ('led[3]'), as recordedPins' (#6651)
@@ -289,14 +307,16 @@ export function systemReport({ sim, wires, terminals, regmaps = {} }, { since = 
   // (a node whose firmware was still starting, its program not run yet, #8606: said, with its boot time)
   const starting = engines.map(([id, a]) => [id, a?.starting?.()]).filter(([, s]) => s).map(([node, s]) => ({ node, firmware: s.firmware, boot_ms: s.ms, text: startingText(node, s, sim.now) }));
   for (const s of starting) lines.push(s.text);
-  for (const w of warnings) lines.push(`WARNING: ${w}`);
+  // (a Zynq's program still waiting for its function in the PL, #9246)
+  const waiting = engines.map(([id, a]) => [id, a?.waitedFor?.()]).filter(([, text]) => text).map(([id, text]) => `${id}: ${text}`);
+  for (const w of [...warnings, ...waiting]) lines.push(`WARNING: ${w}`);
   for (const e of errors) if (!asserts.some(a => a.text === e)) lines.push(`ERROR: ${e}`);
   for (const a of asserts) lines.push(`${a.ok ? '' : 'ERROR: '}${a.text}`);
   // (each processor's registers now, #6558: Simulate's when its run stops)
   const registers = Object.fromEntries([...sim.nodes].map(([id, a]) => [id, engineOf(a)?.registers?.()]).filter(([, r]) => r));
   // (the stopped processor's call stack and memory, #6609: the debugger's panels; none at a trigger's stop, #5497)
   const debug = sim.stopped?.node ? { node: sim.stopped.node, ...engineOf(sim.nodes.get(sim.stopped.node))?.debugState?.() } : null;
-  return { now: sim.now, traffic, spi, i2c, regs, terminals: term, circuits, ...(brokers.length ? { mqtt } : {}), registers, ...(debug ? { debug } : {}), starting, warnings, errors, asserts, lines };
+  return { now: sim.now, traffic, spi, i2c, regs, terminals: term, circuits, ...(brokers.length ? { mqtt } : {}), registers, ...(debug ? { debug } : {}), starting, waiting, warnings, errors, asserts, lines };
 }
 
 const hexByte = b => b.toString(16).toUpperCase().padStart(2, '0');

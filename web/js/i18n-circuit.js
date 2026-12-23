@@ -516,7 +516,7 @@ export const CIRCUIT_PT = {
   // (a board's node settings in its Properties, #6433)
   'counter, decoder': 'contador, descodificador',   // (an FPGA's Modules' example, #7197)
   'Top module': 'Módulo de topo', 'Variant': 'Variante', 'Constraints file': 'Ficheiro de restrições', 'PS program': 'Programa do PS',
-  'PS register map': 'Mapa de registos do PS', 'Firmware': 'Firmware', 'Python firmware': 'Firmware Python', '(default)': '(predefinido)', 'Base language': 'Linguagem de base', 'HDL language': 'Linguagem HDL', 'Its language: change it in its Properties, on the bench': 'A sua linguagem: mude-a nas suas Propriedades, na bancada',
+  'PS register map': 'Mapa de registos do PS', 'PL function': 'Função na PL', 'Firmware': 'Firmware', 'Python firmware': 'Firmware Python', '(default)': '(predefinido)', 'Base language': 'Linguagem de base', 'HDL language': 'Linguagem HDL', 'Its language: change it in its Properties, on the bench': 'A sua linguagem: mude-a nas suas Propriedades, na bancada',
   // an IC's second supply; why a KiCad logic IC is drawn only (#9236)
   'Two supplies: VDD (pin 16) for its inputs\' level, VCC (pin 1) for its outputs\'; it works while both are on the supply\'s +.': 'Duas alimentações: VDD (pino 16) para o nível das entradas, VCC (pino 1) para o das saídas; funciona com ambas no + da alimentação.',
   'Two supplies: VCC (pin 1) for its inputs\' level, VDD (pin 16) for its outputs\'; it works while both are on the supply\'s +. SELECT (pin 13) sets its inputs\' thresholds (1: TTL, 0: CMOS), not its logic.': 'Duas alimentações: VCC (pino 1) para o nível das entradas, VDD (pino 16) para o das saídas; funciona com ambas no + da alimentação. SELECT (pino 13) define os limiares das entradas (1: TTL, 0: CMOS), não a sua lógica.',
