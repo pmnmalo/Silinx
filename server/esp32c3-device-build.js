@@ -16,8 +16,8 @@ import { buildEsp32c3Node } from '../core/esp32c3-device-build.js';
 import { clangRiscv } from './clang-riscv.js';
 import { clangRunner } from './stm32-device-build.js';
 
-// clang-riscv's commands as core/stm32-clang.js's runner, the package had by the first step
-const riscvRunner = (log) => {
+/** clang-riscv's commands as core/stm32-clang.js's runner, the package had by the first step. */
+export const riscvRunner = (log) => {
   let run = null;
   return async (...step) => (await (run ??= clangRiscv({ log }).then((module) => clangRunner(log, { module }))))(...step);
 };

@@ -133,7 +133,8 @@ An exercise can grade a processor board's program in place of a module (#7894). 
 | MSP-EXP430G2ET, MSP-EXP430FR2433 | `msp-exp430g2et`, `msp-exp430fr2433` | `c` | UCA0, with a baud |
 | Raspberry Pi Pico, Pico W | `pico`, `pico-w` | `micropython`, `c` | MicroPython's or CircuitPython's console; none in C |
 | Raspberry Pi Pico 2, Pico 2 W | `pico2`, `pico2-w` | `micropython` | MicroPython's or CircuitPython's console |
-| ESP32 DevKitC, C3, S3 | `esp32-devkitc`, `esp32-c3-devkitm`, `esp32-s3-devkitc` | `micropython` | MicroPython's console |
+| ESP32 DevKitC, S3 | `esp32-devkitc`, `esp32-s3-devkitc` | `micropython` | MicroPython's console |
+| ESP32-C3 | `esp32-c3-devkitm` | `micropython`, `c` | MicroPython's console; UART0 in C, at 115200 baud |
 | BBC micro:bit v2 | `microbit-v2` | `micropython` | MicroPython's console |
 
 - `allow.drawings`: `asm`, `fsm`, `tt`, `pn`, the drawings whose code a processor takes. The grader makes a drawing's code

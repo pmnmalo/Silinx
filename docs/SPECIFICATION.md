@@ -109,7 +109,7 @@ it is what its bench holds, any device kind on any bench.
 |---|---|---|---|
 | FPGA | VHDL, Verilog or SystemVerilog (its drawings generate it) | the compiled engine, the event-driven simulator | a bitstream |
 | CPU board: Arduino / AVR | C / C++ (an Arduino sketch) | avr8js | a `.hex` |
-| CPU board: ESP32 | MicroPython | MicroPython in WebAssembly, Silinx's `machine` | `.py` files |
+| CPU board: ESP32 | MicroPython; or C on the ESP32-C3 (#9232) | MicroPython in WebAssembly, Silinx's `machine`; the C3's C on Silinx's RISC-V emulator, `packages/silinx-riscv` | `.py` files; its C's `.hex` |
 | CPU board: Pico (RP2040) | MicroPython or CircuitPython; or C (#9231) | rp2040js with MicroPython's or CircuitPython's firmware, or its C's own | a `.uf2`, `.py` files; its C's `.hex`, its `.uf2` |
 | Microcontroller: PIC24 (the Explorer 16/32, PIC24FJ1024GB610) | C with assembly (XC16) | Silinx's PIC24 emulator, `packages/silinx-pic24` (#5480) | a `.hex` |
 | Microcontroller: STM32 (the Nucleo-F401RE, the Blue Pill) | C with assembly (arm-none-eabi-gcc on the server, clang in the browser) | Silinx's Cortex-M emulator, `packages/silinx-cortexm` | a `.hex` (its `.elf` kept for the debugger) |
@@ -211,7 +211,7 @@ drawing's code made for its own pins; Move to Library and Make Local Copy move a
 (#7430, docs/PROJECT.md's two scopes), Move to ▸ between the devices, the bench and the Library, both ways (#7603).
 
 A processor board runs its own languages alone (`langs`, `core/bench-doc.js`): an Arduino C and C++ (#9619), a PIC24, an
-STM32 and an MSP430 C, an ESP32, a Pico 2 and a micro:bit MicroPython, a Pico MicroPython or C. Another is refused when
+STM32 and an MSP430 C, an ESP32, a Pico 2 and a micro:bit MicroPython, a Pico and an ESP32-C3 MicroPython or C. Another is refused when
 it is given, by its Properties and by `edit_circuit`. A bench that has one already opens as it is, nothing in it changed:
 Check Bench gives an error, and its Build and the build plan say which languages its board runs.
 
@@ -723,12 +723,26 @@ An ESP32 DevKitC (`board: 'esp32-devkitc'`, #5495, `core/bench-sim-esp32.js`) is
   S3's on the DevKitC's shield wired to 22 of its GPIOs (blinky-esp32s3 …), the C3's on a smaller shield (blinky-esp32c3
   …): its header has 11 GPIOs free of its UART0's REPL, so its LEDs and its LCD are on two 74HC595s in a chain (SER,
   SRCLK, RCLK), its buttons and switches on the other eight. Each board offers its own examples (`examplesFit`).
-- **The ESP32-C3's programs in C** (#9232) are not offered yet: its device runs MicroPython only. Their emulator is
-  `packages/silinx-riscv` (MIT), which no board uses yet. Its core: RV32IMC as Espressif's Technical Reference Manual gives the
-  ESP32-C3's core (its CSRs, its traps, its vectored interrupts), and the standard's RV32IMAC. The cycles of its jumps
-  and divisions are assumed (the manual gives none), a misaligned access is done, and the memory protection and the
-  triggers are registers with no effect, said in the run's messages. The ESP32 and the ESP32-S3
-  (Xtensa) stay in MicroPython.
+- **The ESP32-C3's programs in C** (#9232). An ESP32-C3-DevKitM-1's program may be C instead of MicroPython (`lang: 'c'`), chosen as a
+  Pico's is (C on the Pico, above); MicroPython stays the default, and the ESP32 and the ESP32-S3 (Xtensa) stay in
+  MicroPython. In the devices' registry the chip has a row of its own in its architecture's (`core/device-classes.js`).
+  - **Its program** is its folder's `.c`, `.h`, `.s` and `.S`, its firmware the Intel HEX its Build makes,
+    `<id>/build/<id>.hex` (`nodeEsp32c3`, `core/bench-plan.js`), or a `.hex` of its folder given. Check Bench refuses the
+    firmware of the other language. New Project's starter in C (`core/processor-board.js`) blinks an LED on GPIO2, the
+    board's own being an addressable RGB one, and prints a hello.
+  - **Its build** (`core/esp32c3-device-build.js`, the local server and the browser alike) is clang and lld for the RISC-V in
+    WebAssembly (`@silinx/clang-riscv`), downloaded by the first build that needs it.
+  - **Its run on the bench** (Try it, Simulate Bench, a bench of several devices, the MCP's `try_it` and `simulate`, an
+    exercise's grading) is `packages/silinx-riscv` (MIT), instruction by instruction. Its console is UART0's, its USB
+    serial port, the terminal `<id>.usb` (Emulation, below). UART1 is the interface a UART cable takes, on GPIO10 and
+    GPIO9: the program gives it those pins, `uart_set_pins(uart1, 10, 9)`. Its C has no Wi-Fi: its MQTT link is refused,
+    with the reason.
+  - **Its debugger** is an STM32's (Debugging, below), and its functions are tried one at a time from its `.c`'s editor (Try it).
+  - **Not yet:** its Program (nothing writes its C on a board), Try it of one routine of its assembly, a drawing's C.
+  - **The emulator's core:** RV32IMC as Espressif's Technical Reference Manual gives the
+    ESP32-C3's core (its CSRs, its traps, its vectored interrupts), and the standard's RV32IMAC. The cycles of its jumps
+    and divisions are assumed (the manual gives none), a misaligned access is done, and the memory protection and the
+    triggers are registers with no effect, said in the run's messages.
   - **The chip** (`Esp32c3`), from the same manual: its SRAM and RTC memory; the CPU's and the APB's clocks as the program
     sets them, 20 MHz after a reset; the interrupt matrix; the system timer; GPIO0 to GPIO21 with the GPIO matrix, the
     pulls and the interrupts; UART0 and UART1; the software resets and the watchdogs. A pin's name is the board's
@@ -741,8 +755,7 @@ An ESP32 DevKitC (`board: 'esp32-devkitc'`, #5495, `core/bench-sim-esp32.js`) is
   - **Not modelled:** the ROM and the flash (a program is in the SRAM), the timer groups' timers, the LED PWM, SPI, I²C, the
     ADC, RMT, the DMA, the USB serial port, Wi-Fi and Bluetooth: their registers read 0. Nothing was compared with a real
     board.
-  - **The program's files** (`core/esp32c3-compile.js`, `core/esp32c3-header.js`), written by Silinx for the build to come (no
-    compiler of Silinx makes RISC-V code yet, so nothing offers them): `esp32c3.h` (the registers, by the manual's names),
+  - **The program's files** (`core/esp32c3-compile.js`, `core/esp32c3-header.js`), written by Silinx: `esp32c3.h` (the registers, by the manual's names),
     `silinx.h` (or `pico.h`, the same) and `silinx.c` (the Pico's names where they fit, with its arguments and behaviour: the GPIOs, `sleep_ms`, `time_us_64`, the UARTs,
     `stdio_init_all`, `printf` on UART0, GPIO21 and GPIO20, at 115200 baud; `gpio_set_function` for a plain pin and for
     UART0's own two, an error at the build for another; `uart_set_pins` gives a UART any two pins, UART1 having none of its own), `system.c` (`SystemInit`: the CPU at 160 MHz), the startup and the
@@ -1920,6 +1933,11 @@ caller's in its place, nothing written in the project), its `SystemInit` run as 
 bench's RP2040 (rp2040js) to the function's entry, then to its return: the same results, its cycles `clk_sys`'s, those the
 core sleeps (`wfi`) and those `sleep_ms` waits counted, up to 5 000 000 (40 ms at 125 MHz), then said not to have
 returned. `try_it` with a Pico's `.c`, its `routine` and `arguments` does the same.
+
+**Try it a C function of an ESP32-C3** (#9232, `core/try-c-esp32c3.js`, `server/esp32c3-try.js`): the same from the editor of its
+`.c`, built by clang for the RISC-V and run on Silinx's emulator to the function's entry, then to its return (RA's address): its
+result by the RISC-V's calling convention, the globals and the pins it changed. Its cycles are the emulator's, approximate
+(Espressif gives none), 5 000 000 at most.
 
 **Try it an STM32's assembly routine** (#7288, `core/try-asm-stm32.js`): the editor of an STM32 device's `.s` or `.S` (clang's
 preprocessed assembly) offers its routines, its code's labels, and takes its input registers r0..r12 (`r0=5 r1=0x1F`).
@@ -4286,6 +4304,10 @@ The bench's Try it:
   before each of rp2040js's instructions; an exception is taken there, so its handler's first line can stop. The build
   makes each line a statement of the line table's (`-gno-key-instructions`) and gives `pico.h`'s inline functions no
   debug information (`nodebug`): their instructions are the calling line's. Neither changes the machine code.
+- **An ESP32-C3's C** (#9232, `core/bench-sim-esp32c3.js`): as a Pico's, by the same ELF reader (a RISC-V's ELF) and `ArmCalls`,
+  RA in LR's place: a call is an instruction that leaves in RA the address after it, 2 or 4 bytes on. A program that crashes
+  loops in `Default_Handler`: Pause shows it in the call stack, called from the line that crashed. A watchdog's reset empties the
+  call stack. Its registers are RA, SP … T6, by the calling convention's names.
 - **A PIC24's C** (#7069, `core/pic24-c-debug.js`): XC16 compiles with `-g` (its `.hex` the same), and its Build keeps
   `out/<id>.elf` as the sketch's is kept (`build/nodes/<id>/firmware.elf.b64`, when it is XC16's ELF, elf32-pic30, its
   machine EM_DSPIC30F). XC16's ELF keeps a program word in 4 bytes (its 24 bits and a phantom byte) at its PC, and its
@@ -4641,7 +4663,7 @@ its serial port its console; its uncaught exception is a Runtime Error. A Pico's
 Interface Error, its program `code.py` with its folder's files on its CIRCUITPY drive, checked by MicroPython's compiler as its
 Build does, what CircuitPython alone refuses its traceback, a Runtime Error; its console is read from `code.py output:` on. A bench's
 Pico takes the firmware the exercise's bench gives it. A Pico's program in C has no USB
-serial port, so its tests read its pins alone. The run is Simulate Bench's, at most 10 s of the bench's time. The grading process gets
+serial port, so its tests read its pins alone; an ESP32-C3's has its UART0 there, at 115200 baud. The run is Simulate Bench's, at most 10 s of the bench's time. The grading process gets
 its compiler and firmware from the process that starts it; it may start a Worker only for an ESP32's or a micro:bit's
 MicroPython, and that Worker reads no more than it does. Its compiler's warnings are in
 the report and cost no points, unless the test says `"warnings": false`. Expected from the Reference fills a run test from the

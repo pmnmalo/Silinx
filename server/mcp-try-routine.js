@@ -2,7 +2,7 @@
 // A processor's routine tried on the MCP server (try_it's, #7785; try_routine's before: #6577, #6592, #6603, #6652, #7081, #7082, #7288, #6541's phase 3): a processor's assembly routine,
 // a C function of an Arduino's sketch, of a PIC24's, an STM32's, a Raspberry Pi Pico's or an MSP430's program, or a MicroPython function, tried as
 // the code editor's Try it does (core/try-routine.js tryRoutine, core/try-c.js tryCFunction, core/try-c-pic24.js through
-// server/xc16-try.js, core/try-c-stm32.js through server/stm32-try.js (clang in WebAssembly), a Pico's through server/rp2040-try.js, an MSP430's through
+// server/xc16-try.js, core/try-c-stm32.js through server/stm32-try.js (clang in WebAssembly), a Pico's through server/rp2040-try.js, an ESP32-C3's through server/esp32c3-try.js, an MSP430's through
 // server/msp430-try.js (msp430-elf-gcc in WebAssembly),
 // core/try-python.js tryPythonFunction: the same functions; a sketch built by the local server's avr-gcc,
 // server/avr-gcc.js; a PIC24's C by XC16; a .py run on its node here, as the MCP's simulate runs it): its file's node's
@@ -11,7 +11,7 @@
 import { toolError, projectText } from './mcp-util.js';
 import { mcuBoard } from '../core/bench-doc.js';
 import { isPic24 } from '../core/xc16-compile.js';
-import { isStm32, isMsp430, isRp2040C } from '../core/bench-plan.js';
+import { isStm32, isMsp430, isRp2040C, isEsp32c3C } from '../core/bench-plan.js';
 import { relInNode } from '../core/bench-layout.js';
 import { tryRoutine, TRY_CYCLES } from '../core/try-routine.js';
 import { TRY_PY_MS } from '../core/try-python.js';
@@ -67,11 +67,11 @@ async function tryStm32(name, file, routine, args, regs, maxCycles) {
   return { text: [...lines, ...r.warnings].join('\n'), data: { project: name, file, ...data } };
 }
 
-// a C function of a Raspberry Pi Pico's program tried (#9231), as an STM32's; its assembly's routines not yet
-async function tryPicoC(name, file, fn, args, maxCycles) {
-  const { tryRp2040 } = await import('./rp2040-try.js');
+// a C function of a Raspberry Pi Pico's program (#9231) or an ESP32-C3's (#9232) tried, as an STM32's; its assembly's
+// routines not yet
+async function tryPicoC(name, n, file, fn, args, maxCycles) {
   let r;
-  try { r = await tryRp2040(name, { file, fn, args, maxCycles }); } catch (e) { throw toolError(e.message); }
+  try { r = await (isEsp32c3C(n) ? (await import('./esp32c3-try.js')).tryEsp32c3 : (await import('./rp2040-try.js')).tryRp2040)(name, { file, fn, args, maxCycles }); } catch (e) { throw toolError(e.message); }
   if (r.error) throw toolError(r.error);
   const { lines, ...data } = r;
   return { text: [...lines, ...r.warnings].join('\n'), data: { project: name, file, ...data } };
@@ -115,7 +115,7 @@ export async function tryProgram(name, { file, routine, registers = {}, argument
   if (!Array.isArray(args) || !args.every(a => Number.isFinite(a) || (py && typeof a === 'string'))) throw toolError(py ? 'arguments: a list of numbers or Python\'s texts' : 'arguments: a list of numbers');
   const n = await nodeOf(name, file);
   if (py) return tryPy(name, n, file, routine, args, maxMs);
-  if (isRp2040C(n)) return tryPicoC(name, file, routine, args, maxCycles);
+  if (isRp2040C(n) || isEsp32c3C(n)) return tryPicoC(name, n, file, routine, args, maxCycles);
   if (/\.c$/i.test(file) && isPic24(n)) return tryPic24C(name, file, routine, args, maxCycles);
   if (isStm32(n)) return tryStm32(name, file, routine, args, registers, maxCycles);
   if (isMsp430(n)) return tryMsp430(name, file, routine, args, registers, maxCycles);

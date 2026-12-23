@@ -16,7 +16,7 @@ New Project's **Single device** card asks the **Device Type**; each lists its bo
 | **Arduino** | Arduino Uno, Arduino Nano | an Arduino sketch (`.ino`, C or C++), or AVR assembly | Silinx's avr-gcc (Arduino's own, downloaded on first use, nothing to install), or arduino-cli when Toolchain Settings name it | avr8js: the ATmega328P at 16 MHz |
 | **PIC24** | Explorer 16/32 (PIC24FJ1024GB610) | C or assembly (`.c`, `.s`, `.asm`), or a `.hex` | Silinx's XC16 | Silinx's own PIC24 emulator (the `silinx-pic24` package), with the board's LCD, LEDs, buttons and potentiometer |
 | **Raspberry Pi Pico** | Pico, Pico W, Pico 2, Pico 2 W | MicroPython, or CircuitPython (the Pico and the Pico 2); or C (the Pico and the Pico W) | nothing to build; C: clang (in the browser too), its `.hex` | rp2040js on MicroPython's or CircuitPython's own firmware, or on your C's, its pins, UART, SPI and I²C (the Pico 2's RP2350 on its own emulator, silinx-cortexm) |
-| **ESP32** | ESP32 DevKitC, ESP32-C3-DevKitM-1, ESP32-S3-DevKitC-1 | MicroPython | nothing to build | MicroPython in WebAssembly, its `machine`'s pins, UART, SPI and I²C |
+| **ESP32** | ESP32 DevKitC, ESP32-C3-DevKitM-1, ESP32-S3-DevKitC-1 | MicroPython; or C (the ESP32-C3) | nothing to build; C: clang (in the browser too), its `.hex` | MicroPython in WebAssembly, its `machine`'s pins, UART, SPI and I²C; the ESP32-C3's C on Silinx's RISC-V emulator, its pins and UARTs |
 | **micro:bit** | BBC micro:bit v2 | MicroPython | nothing to build | MicroPython in WebAssembly, its display, its buttons A and B and its touch logo |
 | **STM32** | Nucleo-F401RE, Blue Pill | C | arm-none-eabi-gcc, or clang in the browser | Silinx's Cortex-M emulator |
 | **MSP430 LaunchPad** | MSP-EXP430G2ET, MSP-EXP430FR2433 | C or assembly | TI's msp430-elf-gcc (in the browser too) | Silinx's MSP430 emulator |
@@ -29,6 +29,18 @@ Simulate run it on the bench, its firmware built first. Its `printf` is on UART0
 cable the Pico's UART0 to a **Terminal** and set the baud rate of both to 115200. Breakpoints on its lines, the steps, its registers and its global variables in the
 waves work as an STM32's, and its editor's own **Try it** calls one of its functions ([Bench devices](bench-devices.md)). It has no Wi-Fi on the Pico W. A Pico W's, a Pico 2 W's and an ESP32's MicroPython program uses `network` and `umqtt.simple` as on
 the real board: on a bench of several devices its MQTT reaches the bench's MQTT broker.
+
+An **ESP32-C3**'s program may be C too (its Properties' Base language). It uses `silinx.h`, which has the Pico's names, and
+Implement's Build makes its firmware, a `.hex`. Its `printf` shows in the board's own terminal, on the bench's Try it and
+in Simulate Bench: it goes out by UART0, the board's USB serial port. Its other UART, UART1, has no pins until the program
+gives it some. A cable on the bench joins GPIO10 (TX) and GPIO9 (RX), so write:
+
+```c
+uart_init(uart1, 115200);
+uart_set_pins(uart1, 10, 9);
+```
+
+Its breakpoints and its editor's **Try it** work as a Pico's. It has no Wi-Fi in C, and Silinx does not write it on the board yet.
 
 ## A project
 

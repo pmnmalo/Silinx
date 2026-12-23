@@ -7,7 +7,8 @@
 // Arduino sketch's are its globals, from its Build's ELF (#6618: core/c-debug.js); a PIC24's C program's, from XC16's
 // (#7069: core/pic24-c-debug.js); an STM32's C program's, from its Build's ELF (#7068: core/stm32-debug.js); an MSP430's
 // C or assembly program's, from its Build's ELF (#7071: core/msp430-debug.js); a Raspberry Pi Pico's C program's, from
-// its Build's ELF (#9231: core/stm32-debug.js, an ARM's as an STM32's). Isomorphic module.
+// its Build's ELF (#9231: core/stm32-debug.js, an ARM's as an STM32's); an ESP32-C3's C program's, from its Build's ELF, a
+// RISC-V's (#9232: the same reader). Isomorphic module.
 import { nodeAssembly, nodeSketch } from './avr-compile.js';
 import { sketchDebug, debugElfPath, elfFromText } from './c-debug.js';
 import { relInNode } from './bench-layout.js';
@@ -16,9 +17,12 @@ import { nodePic24Assembly } from './pic24-asm-program.js';
 import { isPic24, nodeProgram } from './xc16-compile.js';
 import { pic24CDebug } from './pic24-c-debug.js';
 import { mcuBoard } from './bench-doc.js';
-import { isStm32, nodeStm32, isMsp430, nodeMsp430, isEsp32c3C, isRp2040C, nodeRp2040 } from './bench-plan.js';
+import { isStm32, nodeStm32, isMsp430, nodeMsp430, isEsp32c3C, nodeEsp32c3, isRp2040C, nodeRp2040 } from './bench-plan.js';
 import { stm32HexDebug } from './stm32-debug.js';
 import { msp430HexDebug } from './msp430-debug.js';
+
+// what an ESP32-C3's ELF is: its machine (EM_RISCV), its globals' addresses (its SRAM's, its data's)
+const ESP32C3_ELF = { machine: 243, ram: [0x3fc80000, 0x3fce0000] };
 
 /** The largest variable a wave shows (bytes). */
 export const VAR_MAX = 4;
@@ -39,14 +43,14 @@ export async function programVariables(node, files, read, hex) {
  *  file, an Arduino sketch's from its ELF, #6618) }, or null. */
 export async function programDebug(node, files, read, hex) {
   if (!mcuBoard(node?.board) || !/\.hex$/i.test(String(node.firmware ?? '')) || typeof hex !== 'string') return null;
-  if (isEsp32c3C(node)) return null;   // (its debugger is not made yet, #9232)
   let r, file;
   try {
-    // (an STM32's C, #7068, a Raspberry Pi Pico's, #9231: its Build's ELF, the .hex's)
-    if (isStm32(node) || isRp2040C(node)) {
-      const prog = (isStm32(node) ? nodeStm32 : nodeRp2040)(node, files);
+    // (an STM32's C, #7068, a Raspberry Pi Pico's, #9231, an ESP32-C3's, #9232: its Build's ELF, the .hex's)
+    const c3 = isEsp32c3C(node);
+    if (isStm32(node) || isRp2040C(node) || c3) {
+      const prog = (c3 ? nodeEsp32c3 : isStm32(node) ? nodeStm32 : nodeRp2040)(node, files);
       if (prog.error || prog.hex !== node.firmware) return null;
-      const d = await stm32HexDebug(node, files, read, hex);
+      const d = await stm32HexDebug(node, files, read, hex, c3 ? ESP32C3_ELF : undefined);
       return d && { ...d, vars: d.data.filter(v => v.size <= VAR_MAX) };
     }
     // (an MSP430's C and assembly, #7071: its Build's ELF, msp430-elf-gcc's, the .hex's)

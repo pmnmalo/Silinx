@@ -102,6 +102,7 @@ export const BUILD_PT_PATTERNS = [
     (m, id, n, dir, b, tool, out) => `${id}: o seu programa (${n} ficheiro(s) C e assembly de ${dir}/) para o ${b}, por ${by(tool)}${out ? `, em ${out}` : ''}.`],
   [/^([A-Za-z]\w*): its firmware (\S+), (\d+) bytes? of the (flash|FRAM)\.$/, '$1: o seu firmware $2, $3 bytes da $4.'],
   [/^([A-Za-z]\w*): its firmware (\S+), (\d+) byte\(s\) of flash\.$/, '$1: o seu firmware $2, $3 byte(s) da flash.'],
+  [/^([A-Za-z]\w*): its firmware (\S+), (\d+) byte\(s\) of flash, loaded into the SRAM\.$/, '$1: o seu firmware $2, $3 byte(s) da flash, carregado na SRAM.'],   // (an ESP32-C3's C, #9232)
   [/^([A-Za-z]\w*): its firmware (\S+), (\d+) program word\(s\)\.$/, '$1: o seu firmware $2, $3 palavra(s) de programa.'],
   [/^([A-Za-z]\w*): its firmware set to (\S+) in (\S+)\.$/, '$1: o seu firmware definido como $2 em $3.'],
   [/^([A-Za-z]\w*): its (sketch|program) did not (compile|build|assemble) \((\d+) error\(s\), (\d+) warning\(s\)\)$/,
