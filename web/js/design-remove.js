@@ -159,20 +159,21 @@ export async function removeSources(sources, how = null, inUse = null) {
       if (del) for (const p of paths) deleteEntries(pj, p);
       await saveProjectJson();
     }
-    const failed = new Set();
+    const failed = new Set(), missing = new Set();   // (missing: not there any more, #9761)
     if (del) {
       for (const p of paths) {
-        try { await api.deleteFile(pj.name, p, { trash }); } catch (e) { failed.add(p); uiLog(`ERROR: cannot delete ${p}: ${e.message}`, 'err'); }
+        try { await api.deleteFile(pj.name, p, { trash }); } catch (e) { failed.add(p); if (e.status === 404) missing.add(p); uiLog(`ERROR: cannot delete ${p}: ${e.message}`, 'err'); }
       }
       for (const p of pins) {
-        try { await api.deleteFile(pj.name, p, { trash }); } catch (e) { failed.add(p); uiLog(`ERROR: cannot delete ${p}: ${e.message}`, 'err'); }
+        try { await api.deleteFile(pj.name, p, { trash }); } catch (e) { failed.add(p); if (e.status === 404) missing.add(p); uiLog(`ERROR: cannot delete ${p}: ${e.message}`, 'err'); }
       }
     }
     await reloadProject();
     await fixMissingTops();   // (the top module removed, #253)
     markStale();   // (what was made with it: out of date, its netlist models too, #9827)
     for (const l of used) appLog(l, 'info');
-    for (const r of items) appLog(removedMessage({ file: r.file, hdl: r.hdl, deleted: del && !failed.has(r.file), trash }), 'info');
+    // (of a file that was not there, its error is said: it is not kept in the project folder)
+    for (const r of items.filter(x => !missing.has(x.file))) appLog(removedMessage({ file: r.file, hdl: r.hdl, deleted: del && !failed.has(r.file), trash }), 'info');
     const gone = pins.filter(p => !failed.has(p));
     if (gone.length) appLog((await import('/core/top-constraints.js')).constraintsDeletedMessage(gone, trash), 'info');
     const one = items.length === 1 && items[0];

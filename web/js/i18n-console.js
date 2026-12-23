@@ -252,6 +252,7 @@ export const CONSOLE_PT_PATTERNS = [
     (m, d, n, tr) => `Pasta ${d} apagada (${n} ficheiro(s)${tr ? `; movida para a pasta .trash da área de trabalho: ${tr}` : ''}).`],
   [/^cannot (rename folder|delete folder|delete) (\S+): ([\s\S]*)$/,
     (m, w, p, e) => `não foi possível ${{ 'rename folder': 'mudar o nome da pasta', 'delete folder': 'apagar a pasta', delete: 'apagar' }[w]} ${p}: ${t(e)}`],
+  [/^no file or folder '(.+)' in the project '(.+)'$/, "não há nenhum ficheiro nem pasta '$1' no projeto '$2'"],
   [/^(\S+) and its HDL file (\S+) added to the project\.$/, '$1 e o seu ficheiro HDL $2 acrescentados ao projeto.'],   // (a drawing's, #7530)
   [/^(\S+) added to the project\.$/, '$1 acrescentado ao projeto.'],
   [/^Set as Top Module: ([\s\S]+)\.$/, (m, e) => `Definir como Módulo de Topo: ${t(e)}.`],

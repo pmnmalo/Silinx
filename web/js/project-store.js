@@ -688,7 +688,8 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
       }, from, to, asked);
     },
     // (trash: into the folder's .trash, where the store keeps one, the folder's: keepsTrash, #3364)
-    deleteFile: async (name, path, { trash = false } = {}) => {
+    // mustExist: nothing at that path is a 404, else nothing to do, as the server's (#9761)
+    deleteFile: async (name, path, { trash = false, mustExist = false } = {}) => {
       const asked = path;
       const p = await loaded(name);
       path = notDescriptor(await spelled(p, cleanPath(path)), 'cannot be deleted');
@@ -699,7 +700,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
       const trashed = await deleteIn({
         fail: refusal,
         hiddenInside: hiddenIn(name, p), deletesHidden: S().kind === 'browser',
-        there: f => p.files[f] != null, text: f => p.files[f],
+        there: kindOf(name, p), text: f => p.files[f],
         remove: async f => { aside = await S().removePath(name, f, { trash: true, held: trash ? null : b => { bytes = b; } }) || null; return trash ? aside : null; },
         // (from the folder's .trash, or its bytes when it had no room there; the browser's storage has none: as they were read)
         putBack: async () => {
@@ -710,7 +711,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
         removed: () => (trash || !aside ? null : S().dropTrash(aside)),
         project: () => clone(p.json),
         save: json => saveJson(name, json),
-      }, name, path, { trash, asked });
+      }, name, path, { trash, mustExist, asked });
       return { ok: true, ...(trashed ? { trashed } : {}) };
     },
     deleteProject: async name => { await S().deleteProject(name); if (folder() !== null) trustRecords.forget(folder(), name); return { ok: true }; },

@@ -147,7 +147,7 @@ export async function writeBench(tb, bench, text) {
   }
   // (an earlier one in the other language, the MCP server's: replaced by this one)
   const twin = designState.sources.find(s => s.path !== bench && s.path.replace(/\.(vhd|v)$/, '') === bench.replace(/\.(vhd|v)$/, '') && isVerifyBench(s.text));
-  if (twin) await api.deleteFile(S.project.name, twin.path);
+  if (twin) await api.deleteFile(S.project.name, twin.path).catch(e => { if (e.status !== 404) throw e; });   // (Verify's own, replaced here: not there any more is nothing to do, #9761)
   await api.writeFile(S.project.name, bench, text());   // (registers it: a simulation source)
   await app.reloadProject();
   return bench;

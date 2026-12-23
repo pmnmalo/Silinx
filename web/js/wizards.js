@@ -445,7 +445,7 @@ export async function closeBeforeReplace(path) {
       if (d.path === p || String(d.id || '').endsWith(`:${p}`)) { d.dirty = false; clearTimeout(d._autosave); await app.closeDoc(d); }
     }
   }
-  if (owned && (filesState.diskTree || filesState.fileTree || []).includes(owned)) await api.deleteFile(S.project.name, owned);
+  if (owned && (filesState.diskTree || filesState.fileTree || []).includes(owned)) await api.deleteFile(S.project.name, owned).catch(e => { if (e.status !== 404) throw e; });   // (the replaced drawing's own file: not there any more is nothing to do, #9761)
 }
 // a module of that name defined in another file than `path` (the file being replaced may define it)
 export const moduleElsewhere = (name, path) => designState.modules.find(m => m.name.toLowerCase() === String(name).toLowerCase() && m.file !== path

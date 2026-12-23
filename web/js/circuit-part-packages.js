@@ -201,9 +201,14 @@ async function saveToLibrary(type) {
 async function removePart(type) {
   if (!S.project || !isPartPackageFile(type)) return null;
   if (!(await confirmDlg('Remove Part', `Remove ${type} from the project? A circuit that uses it will lack it.`, { yes: 'Remove', no: 'Cancel' }))) return null;
-  await api.deleteFile(S.project.name, type);
+  try {
+    await api.deleteFile(S.project.name, type);
+    say(`${type} removed.`);
+  } catch (e) {
+    say(`ERROR: cannot delete ${type}: ${e.message}`, 'err');
+    if (e.status !== 404) return null;   // (not there any more: off the panel all the same, #9761)
+  }
   if (filesState.fileTree) filesState.fileTree = filesState.fileTree.filter((f) => f !== type);
-  say(`${type} removed.`);
   await loadCircuitParts();
   return true;
 }

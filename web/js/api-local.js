@@ -474,7 +474,8 @@ export const api = {
   readFileBytes: (name, path) => ops.readFileBytes(name, path),   // (a firmware's .elf, #5198)
   writeFile: async (name, path, text, opts = {}) => (/^build\//.test(path) ? ops.writeFile(name, path, text, opts) : changedProject(name, own.note(name, path, await ops.writeFile(name, path, text, opts)))),
   ownTag: own.of,
-  deleteFile: async (name, path, opts) => changedProject(name, await ops.deleteFile(name, path, opts)),
+  // (not there: a 404, as the server's route; the user's deletion says it; a command's own of a file it replaces or made, nothing to do: web/js/page-store.js, #9761)
+  deleteFile: async (name, path, opts) => changedProject(name, await ops.deleteFile(name, path, { mustExist: true, ...opts })),
   sources: name => ops.sources(name),
   devices: async () => getDeviceDb(),
   toolchain: async () => ({
