@@ -33,11 +33,9 @@ const DIFFERENCES = {
   17: 'bytes, and the text of a file that is not UTF-8: the browser\'s storage keeps text only',
   18: 'a deleted project or file: no .trash in the browser\'s storage',
   20: 'a project\'s name that is none, opened: not found in the browser\'s storage',
-  21: 'what a list and the sources give: the server\'s has the constraints and the bench\'s devices, `missing` only when true',
+  21: 'what a list and the sources give: the server\'s has the constraints, `missing` only when true',
   22: 'a step that fails halfway: what is left (the rows of failures)',
   23: 'a project of before whose device\'s folder is there, empty: never moved in the folder, said again at each opening (the server\'s #7298)',
-  24: 'a project of before with its bench in bench/, listed or read before it is opened: its device read by the server alone',
-  25: 'a source its description spells in another case than its file: read by the server alone, missing in the browser edition',
 };
 
 const VHDL = 'entity a is end;\narchitecture r of a is begin end;\n';
@@ -130,7 +128,7 @@ row('open: a silinx.json that is a list', damaged('[1]'), isDamaged('not an obje
 row('list: a damaged project', async ({ ops, put }) => { await put('d/silinx.json', '{ <<<'); return (await ops.list()).map((p) => [p.name, !!p.damaged]); }, [['d', true], ['p', false]]);
 row('list: a project whose silinx.json is a list', async ({ ops, put }) => { await put('d/silinx.json', '[1]'); return (await ops.list()).map((p) => [p.name, !!p.damaged]); }, [['d', true], ['p', false]]);
 row('list: a project\'s fields', async ({ ops }) => { const [p] = await ops.list(); assert.ok(p.modified > 0); return [p.name, p.board, p.top, p.device.part, Object.keys(p).sort().join(' ')]; },
-  differs(21, web(['p', 'basys2', '', 'xc3s250e', 'board constraints device modified name onBench top'], ['p', 'basys2', '', 'xc3s250e', 'board device modified name top'])));
+  differs(21, web(['p', 'basys2', '', 'xc3s250e', 'board constraints device modified name onBench top'], ['p', 'basys2', '', 'xc3s250e', 'board device modified name onBench top'])));
 row('list: a folder that is no project', async ({ ops, put, disk, folders = true }) => { await put('other/x.txt', 'x'); assert.equal(!!(await disk())['other/x.txt'], folders); return (await ops.list()).map((p) => p.name); }, ['p']);
 row('list, read: a project of before, its bench in bench/, not opened yet', async ({ ops, put, disk }) => {
   const bench = (await disk())[`p/${BENCH}`];
@@ -138,18 +136,38 @@ row('list, read: a project of before, its bench in bench/, not opened yet', asyn
   await put(`old/bench/${BENCH}`, bench);
   const listed = (await ops.list()).find((p) => p.name === 'old');
   return [listed.onBench?.map((d) => d.board) ?? 'none', (await ops.project('old')).onBench?.map((d) => d.board) ?? 'none'];
-}, differs(24, web([['basys2'], ['basys2']], ['none', 'none'])));
+}, [['basys2'], ['basys2']]);
 row('sources: a listed file that is not there', async ({ ops }) => {
   const p = await ops.open('p');
   await ops.save('p', { ...p, files: [...p.files, { path: 'gone.vhd', lang: 'vhdl', role: 'design' }] });
   return (await ops.sources('p')).map((s) => [s.path, s.text, s.missing ?? 'no word']);
 }, differs(21, web([['src/a.vhd', VHDL, 'no word'], ['src/sub/b.vhd', VHDL, 'no word'], ['gone.vhd', '', true]], [['src/a.vhd', VHDL, false], ['src/sub/b.vhd', VHDL, false], ['gone.vhd', '', true]])));
+row('list: a circuit, its bench with no device', async ({ ops }) => { await ops.create({ name: 'c', start: 'circuit' }); return (await ops.list()).find((p) => p.name === 'c').onBench ?? 'none'; }, []);
 row('sources: a file its description spells in another case', async ({ ops, put, disk }) => {
   const p = JSON.parse((await disk())['p/silinx.json']);
   await put('p/silinx.json', JSON.stringify({ ...p, files: [{ path: 'SRC/A.vhd', lang: 'vhdl', role: 'design' }] }));
   await ops.open('p');
   return (await ops.sources('p')).map((s) => [s.path, s.text, !!s.missing]);
-}, differs(25, web([['SRC/A.vhd', VHDL, false]], [['SRC/A.vhd', '', true]])));
+}, [['SRC/A.vhd', VHDL, false]]);
+// (a place that tells the names' case apart: the browser's, a workspace folder's here, the server's disk on Linux)
+test('#9761 two files whose names differ only in case: each found by its exact name, none written over nor deleted through the other', async () => {
+  const other = VHDL.replaceAll('a', 'A');
+  for (const kind of Object.keys(PLACES)) {
+    const place = await started(kind), { ops, put, disk } = place;
+    await put('p/src/A.vhd', other);
+    if (Object.keys(await disk()).filter((f) => /^p\/src\/a\.vhd$/i.test(f)).length < 2) { assert.equal(kind, 'server'); continue; }   // (one file on macOS, Windows)
+    const p = JSON.parse((await disk())['p/silinx.json']);
+    await put('p/silinx.json', JSON.stringify({ ...p, files: ['src/A.vhd', 'src/a.vhd', 'SRC/A.vhd'].map((path) => ({ path, lang: 'vhdl', role: 'design' })) }));
+    await ops.open('p');
+    assert.deepEqual((await ops.sources('p')).map((s) => [s.path, s.text]), [['src/A.vhd', other], ['src/a.vhd', VHDL], ['SRC/A.vhd', other]], kind);
+    await ops.write('p', 'SRC/A.vhd', 'one');
+    let d = await disk();
+    assert.deepEqual([d['p/src/A.vhd'], d['p/src/a.vhd'], Object.keys(d).filter((f) => f.startsWith('p/SRC'))], ['one', VHDL, []], kind);
+    await ops.remove('p', 'src/A.vhd');
+    d = await disk();
+    assert.deepEqual([d['p/src/A.vhd'], d['p/src/a.vhd']], [undefined, VHDL], kind);
+  }
+});
 
 // ---- save
 row('save: a field Silinx does not know kept; its id and origin never the page\'s to change', async ({ ops }) => { const p = await ops.open('p'); await ops.save('p', { ...p, id: 'x', origin: { a: 1 }, junk: 7 }); const q = await ops.open('p'); return [q.id ?? null, q.origin ?? null, q.junk]; }, [null, null, 7]);

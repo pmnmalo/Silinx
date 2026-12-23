@@ -94,3 +94,29 @@ uiTest('#9800 a workspace folder: a project with a merge\'s marks in its silinx.
   assert.deepEqual(await page.eval(async () => { const out = []; for await (const [n] of (await window.__folder()).entries()) out.push(n); return out; }), ['.trash']);
   await noWarnings(page);
 }, { url: () => 'about:blank', skip: chromeOnly, timeout: 180000 });
+
+uiTest('#9761 Open Project in the browser edition: a project of before not opened yet has its board, a circuit no device, in Portuguese too', E, async (page) => {
+  await boot(page);
+  await page.eval(() => {
+    const put = (name, json, files) => localStorage.setItem(`silinx.standalone.project:${name}`, JSON.stringify({ json: { name, files: [], ...json }, files, modified: 1 }));
+    const bench = (parts) => JSON.stringify({ format: 'silinx-circuit', version: 1, parts, wires: [] });
+    put('Old', { version: 3 }, { 'bench/bench.circ.json': bench([{ id: 'F1', type: 'fpga-basys2', x: 0, y: 0 }]) });
+    put('Circ', {}, { 'bench.circ.json': bench([]) });
+  });
+  const cells = () => page.eval(() => Object.fromEntries([...document.querySelectorAll('.dlg-overlay .open-project-list tr[data-project]')].map((r) => [r.dataset.project, [r.children[1].textContent, r.children[2].textContent]])));
+  await list(page);
+  const seen = await cells();
+  assert.deepEqual([seen.Old[1], seen.Circ], ['basys2', ['', 'no device']]);
+  await page.dialogButton('Cancel');
+  await page.waitNoDialog();
+  await noWarnings(page);
+  // in Portuguese
+  await page.eval(() => localStorage.setItem('silinx.lang', 'pt'));
+  await page.goto(site.url);
+  await page.waitFor(() => window.SilinxApp && window.Silinx.devices && document.documentElement.lang === 'pt' && document.querySelector('#start-page .start-storage'), [], { what: 'Portuguese' });
+  await page.menu('Ficheiro', 'Open Project…');
+  await page.waitDialog('Abrir Projeto');
+  assert.deepEqual((await cells()).Circ, ['', 'nenhum dispositivo']);
+  await page.dialogButton('Cancelar');
+  await page.waitNoDialog();
+}, { url: () => 'about:blank', skip: chromeOnly, timeout: 180000 });

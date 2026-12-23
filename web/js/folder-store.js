@@ -2,7 +2,7 @@
 // folderStore: the browser edition's projects in a folder on the disk that the user picked (moved from
 // web/js/project-store.js, #405, which says what a store is and exports it still): its files read, written, renamed and
 // removed through the File System Access API. No browser global touched at import time.
-import { BENCH_PATH } from '../../core/bench-doc.js';
+import { BENCH_PATH, FOLDER_BENCH_PATH } from '../../core/bench-doc.js';
 import { changedInRead, readWhole, sameEncoding } from '../../core/file-bytes.js';
 import { PROJECT_FILE } from '../../core/fold-name.js';
 import { projectJsonText } from '../../core/project-defaults.js';
@@ -118,8 +118,11 @@ export function folderStore(root) {
     jsonStamps.set(name, unchanged(was, f) ? was : stampOf(f, text));
     try { return { json: readDescription(text, { migrate: false }), at: f.lastModified || 0, text }; } catch (e) { throw Object.assign(new Error(damagedMessage(name, e)), { damaged: damagedText(e), at: f.lastModified || 0 }); }
   };
-  // (its bench's text, for its devices in Open Project's list, #7925; null with none)
-  const benchAt = async (dir) => { try { return await (await (await dir.getFileHandle(BENCH_PATH)).getFile()).text(); } catch { return null; } };
+  // (its bench's text, a project of before's in bench/, for its devices in Open Project's list, #7925; null with none)
+  const benchAt = async (dir) => {
+    for (const p of [BENCH_PATH, FOLDER_BENCH_PATH]) { try { return await (await (await entryAt(dir, p)).handle.getFile()).text(); } catch { /* not there */ } }
+    return null;
+  };
   const readJson = async (dir, name) => (await readJsonAt(dir, name)).json;
   // (#4735: trusted only with this browser's record of it)
   const described = (name, json) => { json.name = name; trustRecords.marked(root.name, name, json); if (!Array.isArray(json.files)) json.files = []; return json; };

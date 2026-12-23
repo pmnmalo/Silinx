@@ -29,6 +29,8 @@ import { newSystemFiles, BENCH_PATH, FOLDER_BENCH_PATH, mcuBoard } from '../../c
 import { describedShape } from '../../core/project-migrations.js';
 // (a single device's settings on its bench's part, #7191: loaded on first use, not at start-up, #5093)
 const deviceSettings = () => import('../../core/device-settings.js');
+// (a project read with its bench, or a project of before's in bench/, as the local server's)
+const withBenchOf = ({ projectWithBench }, json, files) => projectWithBench(json, files?.[BENCH_PATH] ?? null, files?.[FOLDER_BENCH_PATH] ?? null, files ?? null);
 
 // an example's copy (`json`, `files`: its texts by path, its bench among them) moved into its device's folder (#7013, as the
 // server's: core/device-folder.js singleDeviceLayout), or as it is
@@ -308,7 +310,7 @@ export function browserStore(storage = () => globalThis.localStorage) {
   const store = {
     kind: 'browser', label: null,
     // (modified: when it last changed, ms, kept beside it; 0 for one saved before, #1156; a damaged one listed, with why, #9800)
-    list: async () => { const { withBenchDevices } = await import('../../core/bench-shape.js'); return names().flatMap(n => { try { const p = read(n); return p ? [{ ...withBenchDevices(p.json, p.files?.[BENCH_PATH] ?? null), name: n, modified: p.modified || 0 }] : []; } catch (e) { return e.damaged ? [{ name: n, damaged: e.damaged, modified: 0 }] : []; } })
+    list: async () => { const { withBenchDevices } = await import('../../core/bench-shape.js'); return names().flatMap(n => { try { const p = read(n); return p ? [{ ...withBenchDevices(p.json, p.files?.[BENCH_PATH] ?? p.files?.[FOLDER_BENCH_PATH] ?? null), name: n, modified: p.modified || 0 }] : []; } catch (e) { return e.damaged ? [{ name: n, damaged: e.damaged, modified: 0 }] : []; } })
       .sort((a, b) => a.name.localeCompare(b.name)); },
     // (a damaged entry is there: its name taken)
     exists: async name => getItem(keyOf(name)) != null || !!legacy()?.[name],
@@ -445,7 +447,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
   // silinx.json read through its migrations (#5907: in memory) and written in this Silinx's version, a version of the
   // project kept before its first save in it (beforeMigrate, as a document's, #5906)
   // (a single device's settings on its bench part, #7191: read into the project as the local server's)
-  const loaded = async (name, opts) => { const p = await S().load(name, opts); return p && plain(p.json) ? { ...p, json: (await deviceSettings()).projectFromBench(migrateProject(p.json), p.files?.[BENCH_PATH] ?? null, p.files ?? null) } : p; };
+  const loaded = async (name, opts) => { const p = await S().load(name, opts); return p && plain(p.json) ? { ...p, json: withBenchOf(await deviceSettings(), migrateProject(p.json), p.files) } : p; };
   // (a project of a newer Silinx version: read-only, nothing of it written, as the local server's, #7190; build/'s files, a
   // run's outputs, apart)
   const writable = (name, p, path = null) => {
@@ -505,7 +507,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
       if (j0.damaged) return listedDamaged(j0.name, j0.damaged, j0.modified || 0);   // (as the server's, #9800)
       // (a single device's top on its bench part, #7191)
       const files = 'top' in j0 ? null : (await S().load(j0.name).catch(() => null))?.files ?? null;
-      const j = 'top' in j0 ? j0 : (await deviceSettings()).projectFromBench(j0, files?.[BENCH_PATH] ?? null, files);
+      const j = 'top' in j0 ? j0 : withBenchOf(await deviceSettings(), j0, files);
       return listedProject(j.name, j, j0.modified || 0);
     })),
     load: name => loaded(name),
@@ -726,7 +728,9 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
     },
     sources: async name => {
       const p = await loaded(name);
-      return sourcesOf(p.json.files, f => p.files[f], { every: true });
+      // (each by the project's own spelling, as the local server's: SRC/a.vhd is src/a.vhd, an exact name first)
+      const at = { fail: (_status, message) => fail(message), names: onceListed(namesOf(p.files)), text: key => p.files[key] };
+      return sourcesOf(p.json.files, f => readText(at, f), { every: true });
     },
   };
   return oneAtATime(ops, S);
