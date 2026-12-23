@@ -242,6 +242,10 @@ export const subMethods = {
     walk(body, (n) => { if (n.kind === 'subcall') for (const a of n.args) if (a.kind === 'id') out.add(a.name); });
     return out;
   },
+  /** A value of type t as a sub-module's port of w bits takes it, and a port's as one of type t: a float's, a double's and an
+   *  ap_fixed's bits as they are, not converted (#10202). */
+  toBits(id, t, w) { return t.fl || t.fx ? this.g.add('ext', [id], U(w)) : this.conv(this.v(id, t), U(w)).id; },
+  fromBits(id, w, t) { return t.fl || t.fx ? this.g.add('ext', [id], t) : this.conv(this.v(id, U(w)), t).id; },
   /** A call in its state: ap_start and the arguments driven, the state again until ap_done. */
   subStmt(s, base) {
     const f = this.c.funcs.get(s.callee);
@@ -281,7 +285,7 @@ export const subMethods = {
         const ptr = pa.type.kind === 'ptr';
         const et = typeOf(ptr ? pa.type.to : pa.type);
         const target = ptr ? (a.kind === 'unary' && a.op === '&' ? a.e : { kind: 'unary', op: '*', e: a, loc: a.loc }) : a;
-        if (p.dir === 'in') { drive.set(p.name, this.conv(this.expr(target, g), et.fl ? et : { w: p.w, s: et.s }).id); continue; }   // (a float's: its bits, #2273)
+        if (p.dir === 'in') { drive.set(p.name, this.conv(this.expr(target, g), et.fl || et.fx ? et : { w: p.w, s: et.s }).id); continue; }   // (a float's, an ap_fixed's: its bits, #2273, #10202)
         // (written: taken each time it comes, its _ap_vld; without one, at the end of the call)
         const vld = byName.get(`${p.name}_ap_vld`);
         this.store(target, this.v(I(p.name, et), et), vld ? I(vld.name, BOOL) : done);
@@ -295,19 +299,19 @@ export const subMethods = {
         if (sfx === '_address0') acc.addr = this.conv(this.v(I(p.name, U(p.w)), U(p.w)), U(sl.aw)).id;
         else if (sfx === '_ce0') acc.ce = I(p.name, BOOL);
         else if (sfx === '_we0') { acc.we = I(p.name, BOOL); sl.written = true; if (sl.rom) this.error(a.loc, `'${sl.name}' is constant: '${f.name}' writes it`); }
-        else if (sfx === '_d0') acc.d = this.conv(this.v(I(p.name, U(p.w)), U(p.w)), sl.t).id;
-        else if (sfx === '_q0') { sl.read = true; drive.set(p.name, this.conv(this.v(this.memQ(sl), sl.t), U(p.w)).id); }
+        else if (sfx === '_d0') acc.d = this.fromBits(I(p.name, U(p.w)), p.w, sl.t);
+        else if (sfx === '_q0') { sl.read = true; drive.set(p.name, this.toBits(this.memQ(sl), sl.t, p.w)); }
         continue;
       }
       if (p.role === 'fifo') {
         if (sl?.kind !== 'fifo' || sl.group) this.error(a.loc, `the argument of '${pa.name}' in the call of '${f.name}', a sub-module: a stream argument of its caller`);
         if (!fifos.has(sl)) fifos.set(sl, { g: this.F, ok: this.T, free: true });
         const acc = fifos.get(sl);
-        if (sfx === '_dout') { sl.read = true; drive.set(p.name, this.conv(this.v(this.fifoIn(sl, 'dout'), sl.t), U(p.w)).id); }
+        if (sfx === '_dout') { sl.read = true; drive.set(p.name, this.toBits(this.fifoIn(sl, 'dout'), sl.t, p.w)); }
         else if (sfx === '_empty_n') drive.set(p.name, this.fifoIn(sl, 'empty_n'));
         else if (sfx === '_full_n') { sl.written = true; drive.set(p.name, this.fifoIn(sl, 'full_n')); }
         else if (sfx === '_read' || sfx === '_write') acc.g = I(p.name, BOOL);
-        else if (sfx === '_din') acc.d = this.conv(this.v(I(p.name, U(p.w)), U(p.w)), sl.t).id;
+        else if (sfx === '_din') acc.d = this.fromBits(I(p.name, U(p.w)), p.w, sl.t);
         continue;
       }
       this.error(a.loc, `the port '${p.name}' of '${f.name}', a sub-module, is not made yet`);
