@@ -8,7 +8,7 @@ import { PRODUCT, VERSION_LABEL } from '/core/version.js';
 import { loadBoardIo } from '/core/circuit-boards.js';
 import { OUTSIDE_SANDBOX, isTrusted, untrustedNotice } from '/core/trust.js';
 import { retiredToolchainNote } from '/core/family-profile.js';
-import { S, closeAllDocs, compileProject, renderFilesPage, showLeftPage, fixMissingTops,
+import { S, closeAllDocs, compileProject, renderFilesPage, showLeftPage, showOpenedPage, fixMissingTops,
   restoreViewState } from './app.js';
 import { appLog, commandError, log, logError, logWarning, renderDiagnostics, trustAction, uiLog } from './console.js';
 import { newerProject } from '/core/doc-format.js';
@@ -17,7 +17,7 @@ import { drawingsAsBase, adoptDrawnHdl, drawnHdlClashes } from './drawings.js';
 import { renderProcesses, restoreImplStatus, reservedNameDiags } from './processes.js';
 import { projectSaved, projectSavesCount, renderHierarchy } from './design.js';
 import { prefKey } from './prefs.js';
-import { dropLateDocs } from './view-state.js';
+import { dropLateDocs, viewOpening } from './view-state.js';
 import { watchProject, stopWatching } from './project-watch.js';
 import { gitAvailable } from './git.js';
 import { refreshSteps } from './menus.js';
@@ -74,7 +74,7 @@ export const projectSettled = () => inOrder(() => {});
 /** Opens a project (startup: the last one reopened at start-up, where the user was, #1191). */
 export function openProject(name, { startup = false } = {}) {
   if (!startup) requested = true;
-  return inOrder(() => openProjectNow(name, { startup }));
+  return inOrder(async () => { try { return await openProjectNow(name, { startup }); } finally { viewOpening(false); } });
 }
 // a project asked for (not the start-up's): the start-up does not reopen the last one over it (#2492)
 let requested = false;
@@ -93,7 +93,11 @@ async function openProjectNow(name, { startup = false } = {}) {
   try {
     // (the FPGA boards' own I/O pins, their table read before the project's bench is, #8992)
     await loadBoardIo();
-    S.project = await api.project(name);
+    const pj = await api.project(name);
+    // (from here on a tab of the side panel clicked is this project's: kept in front once it is open, showOpenedPage)
+    panes.leftChosen = undefined;
+    viewOpening(true);
+    S.project = pj;
     await dropLateDocs();   // (of the project left, #9391)
     // (its files moved into its device's folder as it opened, #7013: said once, never saved with it)
     moved = S.project.moved ?? null;
@@ -155,8 +159,9 @@ async function openProjectNow(name, { startup = false } = {}) {
   // night 2026-12-14: Design's document since Implement is its tab, it opens with the Implementation tab, web/js/tasks-impl.js)
   // (the page starts on the Start page, #5284: the project's Design page, once it opens at start-up or before any page
   // was chosen, unless its kept view shows another)
-  if (startup || panes.leftPage === undefined) showLeftPage('design', { save: false });
+  if (startup || panes.leftPage === undefined) showOpenedPage({ save: false });
   document.documentElement.dataset.restoring = '';
+  viewOpening(false);
   try { await restoreViewState(name); } finally { if (!startup) delete document.documentElement.dataset.restoring; }
   // (said once its documents are in place, the tasks they brought to the front followed (a tick later): the Tasks
   // layout opens it in Design, #1171; before the opening ends, not over what is opened right after it; not when it is
@@ -349,7 +354,7 @@ export async function renderStartPage() {
     api.standalone ? await storageBox() : await workspaceBox(),
     h('div', { class: 'start-box' }, h('h3', {}, 'Recent Projects'),
       // (its menu: Open Project, Rename Project…, #4641)
-      ...(recentHere.map(r => h('div', { class: 'entry', 'data-recent': r, oncontextmenu: e => recentMenu(e, r) }, icon('project'), h('a', { 'data-no-i18n': '', onclick: () => openProject(r).then(() => showLeftPage('design')) }, r)))),
+      ...(recentHere.map(r => h('div', { class: 'entry', 'data-recent': r, oncontextmenu: e => recentMenu(e, r) }, icon('project'), h('a', { 'data-no-i18n': '', onclick: () => openProject(r).then(() => showOpenedPage()) }, r)))),
       projects.length ? null : h('div', { class: 'entry', style: { color: 'var(--grey-6)' } }, 'No projects yet.'),
       recentHere.length ? h('div', { class: 'entry start-clear' }, icon('remove'), h('a', { onclick: () => clearRecent() }, 'Clear Recent Projects')) : null),
   );
@@ -366,7 +371,7 @@ export async function renderStartPage() {
 function recentMenu(e, name) {
   e.preventDefault();
   popupMenu([
-    { label: 'Open Project', action: () => openProject(name).then(() => showLeftPage('design')) },
+    { label: 'Open Project', action: () => openProject(name).then(() => showOpenedPage()) },
     { label: 'Rename Project…', action: () => import('./project-rename.js').then(m => m.renameProjectDialog(name)) },
   ], e.clientX, e.clientY);
 }

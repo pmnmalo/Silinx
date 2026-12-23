@@ -175,7 +175,7 @@ async function importIse(files, dirFiles, typed) {
       return api.importXise({ name: pname, xise: await xf.text(), files: others });
     });
     await app.openProject(pname);
-    app.showLeftPage('design');
+    app.showOpenedPage();
     const n = res?.project?.files?.length ?? 0;
     appLog(`Imported Xilinx ISE project '${pname}' (${n} source file(s)${res?.extra?.length ? `, ${res.extra.length} other file(s)` : ''}).`, 'ok');
     if (res?.missing?.length) appLog(`WARNING: files referenced by the .xise but not found: ${res.missing.join(', ')}`, 'warn');
@@ -197,7 +197,7 @@ async function importSilinx(zf, dirFiles, typed) {
       return api.importZip(pname, z.blob);
     });
     await app.openProject(pname);
-    app.showLeftPage('design');
+    app.showOpenedPage();
     appLog(`Imported Silinx project '${pname}' (${res?.project?.files?.length ?? 0} source file(s)${res?.extra?.length ? `, ${res.extra.length} other file(s)` : ''}).`, 'ok');
     if (res?.missing?.length) appLog(`WARNING: files listed in silinx.json but not in the ${dirFiles.length ? 'folder' : 'zip'}: ${res.missing.join(', ')}`, 'warn');
     // (what the import dropped: an entry that would leave the project, a broken silinx.json field, #483)

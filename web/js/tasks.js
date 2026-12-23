@@ -607,13 +607,13 @@ export function initTasks(a) {
     keep();
     setTask(taskOf(doc), { fromDoc: true });
   });
-  // a project opened: in Design, its Design page, whatever its documents brought to the front (#1171); every task's side
+  // a project opened: in Design, its Design page (or the tab the user clicked as it opened), whatever its documents brought to the front (#1171); every task's side
   // panel and messages shown, whatever was left folded or maximized (#1557)
   addEventListener('silinx:project-opened', () => {
     if (!on()) return;
     state = openedState(state); linkLayout = {};
     setTask('edit');
-    app.showLeftPage('design');
+    app.showOpenedPage();
   });
   // a project closed: in Design, its side panel shown with the Start page, whatever was left folded or maximized (#2169)
   addEventListener('silinx:project-closed', () => {
