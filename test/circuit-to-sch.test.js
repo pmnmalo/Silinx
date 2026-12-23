@@ -27,6 +27,10 @@ const DRAWN = {
   'a gate of a 7400': [[P, U('7400'), sw(1, 'a'), sw(2, 'b'), D], [VCC, GND, 'S1.1 U1.1', 'S2.1 U1.2', 'U1.3 D1.1'], { nand2: 1 }, []],
   'a floating input': [[P, U('7400'), sw(1, 'a'), D], [VCC, GND, 'S1.1 U1.1', 'U1.3 D1.1'], { nand2: 1, vcc: 1 }, ['the net of U1 pin 2 (1B) is floating: the schematic reads it high (VCC)']],
   'a floating CMOS input': [[P, U('4011'), sw(1, 'a'), D], [VCC, GND, 'S1.1 U1.1', 'U1.3 D1.1'], { nand2: 1, vcc: 1 }, ['the net of U1 pin 2 (1B) is floating: the schematic reads it high (VCC), where a CMOS input reads X']],
+  // (a throw left open joins nothing, #10126: at A, then at B, the common pulled up; then no pull)
+  'a slide switch, its B open': [[P, U('7404'), { id: 'X1', type: 'spdt', label: 'w' }, PU, D], [VCC, `${GND} X1.1`, 'X1.2 R1.1 U1.1', 'U1.2 D1.1'], { inv: 1 }, []],
+  'a slide switch, its A open': [[P, U('7404'), { id: 'X1', type: 'spdt', label: 'w' }, PU, D], [VCC, `${GND} X1.3`, 'X1.2 R1.1 U1.1', 'U1.2 D1.1'], { inv: 2 }, []],
+  'a slide switch, its B open and no pull': [[P, U('7404'), { id: 'X1', type: 'spdt', label: 'w' }, D], [VCC, `${GND} X1.1`, 'X1.2 U1.1', 'U1.2 D1.1'], { inv: 1 }, ['the net of U1 pin 1 (1A), X1 C floats while its contacts are open: the schematic reads it high (VCC)']],
   'a button and a pull-up': [[P, U('7404'), button(1, 'a'), PU, D], [VCC, `${GND} S1.1`, 'S1.2 R1.1 U1.1', 'U1.2 D1.1'], { inv: 2 }, []],
   'a button and a resistor from the supply': [[P, U('7404'), button(1, 'a'), { id: 'R1', type: 'resistor', value: 10000 }, D], [`${VCC} R1.1`, `${GND} S1.1`, 'S1.2 R1.2 U1.1', 'U1.2 D1.1'], { inv: 2 }, []],
   'a button with no pull-up': [[P, U('7404'), button(1, 'a'), D], [VCC, `${GND} S1.1`, 'S1.2 U1.1', 'U1.2 D1.1'], { inv: 2 }, ['the net of U1 pin 1 (1A), S1 pin 2 (2) floats while its contacts are open: the schematic reads it high (VCC)']],
@@ -59,6 +63,13 @@ for (const [name, [parts, nets, symbols, warnings]] of Object.entries(DRAWN)) {
     }
   });
 }
+
+test('#10126 a button to nothing: left out, its marker the schematic\'s own warning; its net at its pull\'s level', async () => {
+  for (const lang of ['vhdl', 'verilog']) {
+    const v = await proved(wiredCircuit([P, U('7404'), button(1, 'a'), PU, D], [VCC, GND, 'S1.2 R1.1 U1.1', 'U1.2 D1.1']), lang);
+    assert.deepEqual([v.r.errors, symbolsOf(v.r), v.r.warnings, v.diagnostics, v.compiled, v.status, v.warnings], [undefined, { inv: 1, vcc: 1 }, [], ["warning: I/O marker 'a' is not connected"], [], 'proved', []], lang);
+  }
+});
 
 // (a made-up chip of the shape of the analog switches', #9237: a contact its own pin 13 closes)
 const SWITCH = { type: 'switch-ic', title: 'Analog switch', kind: 'ic', family: 'cmos', dip: 14, pins: [...Array(14)].map((_, k) => ({ n: String(k + 1), name: { 0: 'X', 1: 'Y', 6: 'GND', 12: 'C', 13: 'VCC' }[k] ?? `NC${k + 1}`, dir: { 0: 'sw', 1: 'sw', 6: 'gnd', 12: 'in', 13: 'vcc' }[k] ?? 'nc' })), contacts: [{ a: '1', b: '2', on: [[13, '1']] }] };
@@ -107,6 +118,9 @@ const REFUSED = {
     ['U1 (7404) is not powered: its VCC (pin 14) is not on the supply\'s + and its GND (pin 7) is not on the supply\'s −']],
   'contacts in series': [[P, U('7404'), button(1, 'a'), button(2, 'b'), PU, D], [VCC, `${GND} S1.1`, 'S1.2 S2.1', 'S2.2 R1.1 U1.1', 'U1.2 D1.1'],
     ['S2 joins two nets that no output nor supply drives itself (S1 pin 2 (2), S2 pin 1 (1); U1 pin 1 (1A), S2 pin 2 (2), R1 out): contacts in series cannot be converted']],
+  // (a net with one pin on it that two contacts may join at once, #10126: a keypad's column, nothing on it)
+  'contacts in series through a keypad\'s open column': [[P, U('7404'), { id: 'K1', type: 'keypad-4x4' }, PU, D], [VCC, `${GND} K1.1`, 'K1.2 R1.1 U1.1', 'U1.2 D1.1'],
+    ['K1 joins two nets that no output nor supply drives itself (U1 pin 1 (1A), K1 R2, R1 out; K1 C1): contacts in series cannot be converted']],
   'a part the logic reads': [[P, U('7404'), { id: 'R1', type: 'potentiometer' }, D], [`${VCC} R1.1`, `${GND} R1.3`, 'R1.2 U1.1', 'U1.2 D1.1'],
     ['R1 (Potentiometer) cannot be converted, and the circuit\'s logic reads its pin W']],
   'a transceiver on a buffer\'s net, its enable switched': [[P, U('74245'), { id: 'U2', type: '74125' }, { id: 'U3', type: '7404' }, sw(1, 'a'), sw(2, 'b'), sw(3, 'en_n'), PU, D],

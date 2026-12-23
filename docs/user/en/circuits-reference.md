@@ -884,7 +884,8 @@ Nothing is dropped in silence. The console's **warnings** (`WARNING: Convert to 
 while its contacts are open, read high (VCC, as a 74LS input does; the warning says so when a CMOS input, which reads X, is on it); an IC no LED or display depends on; a part with no logic (a capacitor, a
 probe, an instrument), the schematic being the circuit's logic without it. The conversion is **refused**, nothing written, for a
 circuit with Check Circuit's errors, with no LED or display, or whose logic reads what a schematic cannot say: an analog or a
-sensor's output, a board's pin, contacts in series, a contact on an open collector's line, a transceiver whose direction or
+sensor's output, a board's pin, contacts in series (one to a net with nothing else on it, a slide switch's throw left open, joins
+nothing and is left out, #10126), a contact on an open collector's line, a transceiver whose direction or
 enable is not fixed, a chip whose contacts its own pins close (an analog switch), a monostable (its resistor and capacitor time its pulse), a chip whose module is not in the
 project. A circuit whose devices are only in its sub-circuits has no LED or display of its own: refused too.
 
