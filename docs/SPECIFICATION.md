@@ -4215,8 +4215,9 @@ toolchain makes a GateMate's, a CrossLink-NX's and a Certus-NX's (#9212) Post-Sy
   MachXO2's, a MachXO3's, a Cyclone V's) has no such item. Its Try it, the toolbar's and its bench's all run on that model.
 - A lone FPGA's model is read from the project's own build (`build/reports.json`), made first by the project's flow when it
   is not there, and made again when it is out of date: in the interface when its process, or its stage's, is marked Out of
-  date (the marks kept between sessions); in the MCP when a design source or the constraints file is newer than it, or the
-  device is another. The console and the tool's result say which.
+  date (the marks kept between sessions); in the MCP when a file its build reads is newer than it (its HDL, the Library's,
+  a drawing's HDL, made again first when the drawing changed, a drawing with no HDL file, a header, a memory image, the
+  constraints file), or the device is another. The console and the tool's result say which.
 - Its Processes list no models nor Try it (#8444: its Try it had them under it before, `Post-Synthesis Model`…); its model
   is the Try it Properties' (below), and the MCP's `try_it` takes one.
 - The Try it Properties choose each FPGA device's model for the bench's Try it (`silinx.json`'s `system.emulate.models`).
