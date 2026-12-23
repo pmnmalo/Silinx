@@ -73,10 +73,12 @@ uiTest('#9248 a device set to its real board in its Properties: Simulate Bench o
   assert.ok(said.some(l => /^Simulate Bench: the bench was at most \d+ ms behind real time(, \d+ ms of it not caught up)?\.$/.test(l)), said.join('\n'));
   assert.deepEqual(await problems(page), [REFUSED]);
   // run again: the same port, closed first; unplugged while it runs: said, the bench going on
+  // (the first run's time gone before its port is closed: a time shown from then on is the second run's, #10201)
+  await page.eval(d => { const p = window.__port, close = p.close; p.close = () => { p.shown = document.querySelector(d)?.closest('.doc')?.querySelector('.doc-status')?.textContent; p.close = close; return close(); }; }, DOC);
   await page.click('#task-switch .task-btn[data-task="sim"]');
   await run(page, 'Simulate Bench');
   await page.waitFor(d => window.__port.closed === 1 && document.querySelector(d)?.closest('.doc')?.querySelector('.doc-status')?.textContent === 't = 100 ms', [DOC], { what: 'its second run', timeout: 60000 });
-  assert.equal(await page.eval(() => window.__port.asked.length), 1);
+  assert.deepEqual(await page.eval(() => [window.__port.asked.length, window.__port.shown]), [1, '']);
   await page.eval(() => window.__port.lose());
   await page.eval(d => document.querySelector(`${d} .sys-run-for`).click(), DOC);
   await page.waitFor(d => document.querySelector(d)?.closest('.doc')?.querySelector('.doc-status')?.textContent === 't = 200 ms', [DOC], { what: 'on without it', timeout: 60000 });

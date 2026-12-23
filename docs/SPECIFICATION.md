@@ -1943,6 +1943,8 @@ place of the test benches:
 Simulate Bench and Simulate Node open
 the bench's simulation view in a document of its own, `syssim:<file>`, in the document area (`web/js/bench-sim-open.js`):
 its tab says which (`Simulate (uart_avr: fpga)`), its status line its time. The run goes on for the run's time.
+Simulated again, the time of the run before is gone at once; Run or `Run 100 ms` clicked before the bench is ready is the
+same run, the longer of the two; Restart clicked before it leaves the bench at its time 0, not run (#10201).
 
 - **The Simulation Properties** are the project's (`silinx.json`'s `system.simulate`, `core/bench-alone.js`):
   - the devices Simulate Bench runs, cut as Try it's are, each open end said (`WARNING: Simulate Node fpga: link serial:
