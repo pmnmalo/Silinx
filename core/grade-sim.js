@@ -123,8 +123,9 @@ export function referenceRows(refSources, top, ports, vec, opts) {
 // ---------------------------------------------------------------- the teacher's test bench
 /** A test bench test: the submission's sources and the test bench's compiled together, its top simulated. Accepted
  *  when the test bench reports no error or failure, its `done` message (if any) comes from its own files, and the
- *  submission does not stop the simulation; a submission's own error is a Runtime Error. */
-export function runTestbench(subSources, test, { files = new Map(), limits }) {
+ *  submission does not stop the simulation; a submission's own error is a Runtime Error. `first(re, texts)`: the message's
+ *  regular expression tried (core/labs-check.js `io`), in place without it. */
+export async function runTestbench(subSources, test, { files = new Map(), limits, first = null }) {
   const tb = test.files.map(f => ({ path: f.path, lang: /\.(vhd|vhdl)$/i.test(f.path) ? 'vhdl' : 'verilog', text: f.text, role: 'sim' }));
   const own = new Set(tb.map(f => f.path));
   const all = [...subSources, ...tb];
@@ -146,7 +147,8 @@ export function runTestbench(subSources, test, { files = new Map(), limits }) {
   if (fails.length) return { verdict: 'WA', messages: fails.slice(0, 3).map(e => `${e.text} ${at(e)}`) };
   if (test.done) {
     const p = pattern(test.done);
-    if (!sim.log.some(e => (e.kind === 'print' || e.kind === 'note') && e.file && own.has(e.file) && p.test(e.text))) return { verdict: 'WA', messages: [`the test bench did not reach its end ('${test.done}') in ${limits.simNs} ns`] };
+    const said = sim.log.filter(e => (e.kind === 'print' || e.kind === 'note') && e.file && own.has(e.file)).map(e => e.text);
+    if ((first && said.length && p instanceof RegExp ? await first(p, said) : said.findIndex(t => p.test(t))) < 0) return { verdict: 'WA', messages: [`the test bench did not reach its end ('${test.done}') in ${limits.simNs} ns`] };
   }
   return { verdict: 'AC', messages: [] };
 }

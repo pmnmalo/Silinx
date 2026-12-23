@@ -23,7 +23,7 @@ import { toolbarMenu } from './toolbar-menu.js';
 import { mountExerciseProps } from './exercise-props.js';
 import { exportStudentCopy, classroomTemplateDialog } from './exercise-package.js';
 import { browserSynthesize } from './grade-synth-browser.js';
-import { matchInWorker } from '/core/pattern-worker.js';
+import { matchInWorker, firstInWorker } from '/core/pattern-worker.js';
 import { isExerciseFile, exerciseProblems, localize, testsOf, pointsOf, limitsOf, withFileTexts, isProgram, newExercise, newProgramExercise, newRunTest, exerciseFileOf, VERDICTS } from '/core/grade-format.js';
 import { gradeTests, summarize, referenceVectors } from '/core/grade.js';
 import { exerciseUnitNames, submissionSources } from '/core/grade-design.js';
@@ -269,7 +269,7 @@ function mountExercise(el, doc, path, ex) {
         vectors[x.id] = v;
       }
       const sub = await projectSubmission(name);
-      const r = summarize(full, name, await gradeTests(full, sub, { visible, vectors, exerciseUnits: exerciseUnitNames(full), synthesize: browserSynthesize(full, { name, file: path }), yosys, matches: matchInWorker,
+      const r = summarize(full, name, await gradeTests(full, sub, { visible, vectors, exerciseUnits: exerciseUnitNames(full), synthesize: browserSynthesize(full, { name, file: path }), yosys, matches: matchInWorker, first: firstInWorker,
         tools: isProgram(full) ? await programCompilers(l => R.log(l)) : {} }), { visible });
       results = r;
       for (const l of textReport(r, { teacher: true }).trimEnd().split('\n')) R.log(l, /^\s*(-|WARNING|Compile|Interface)/.test(l) ? 'warn' : '', { diag: /WARNING/.test(l) });
