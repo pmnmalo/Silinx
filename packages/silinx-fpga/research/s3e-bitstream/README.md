@@ -45,7 +45,7 @@ reference design implemented by ISE (`top.xdl`, `top.bit`, from `top.v` / `top.u
 | `ana-residual.mjs`, `explain-diff.mjs` | What the database does not explain in designs implemented by ISE, per tile and feature |
 | `measure-db.sh`, `want-pips.mjs`, `diff-db.mjs` | #48: the XC3S250E's experiments made again with ISE (the PIPs to measure: those of the database; resumable, also from the remote work folders), and the rebuilt database compared with the committed one (`--resolved`: as bitgen reads it; `--missing`: what the experiments do not reach) |
 | `gen-layout.mjs`, `merge-db.mjs`, `build-db.sh`, `db.mjs` | Build the database (`packages/silinx-fpga/bitdb/*.json`) from the experiments' results; `db.mjs` gives the experiments the one loader, `packages/silinx-fpga/src/fpga/bitdb-node.js` (the open flow's and the interface's, #407: `loadDb(part)`); the pads of the package (pin -> I/O tile) are not in it: it takes them from the device description (`padsFromDevice`) |
-| `measure-die.mjs`, `clock-rows.mjs`, `gen-clockrows.mjs` | #10099: a further die's own files, stage by stage, into a database of one's own (`SILINX_BITDB`); its clock rows' bits, and the design that checks them against ISE ("A further die") |
+| `measure-die.mjs`, `clock-rows.mjs`, `gen-clockrows.mjs`, `predict-pads.mjs` | #10099: a further die's own files, stage by stage, into a database of one's own (`SILINX_BITDB`); its clock rows' bits, and the design that checks them against ISE ("A further die") |
 | `measured/` | Results of the analyses that `build-db.sh` merges (slice harnesses, learned and corrected features: our own observations, no Xilinx files) |
 | `learn-single.mjs`, `unify-io.mjs` | Features measured in the reference designs; shared switch boxes of the I/O tile types |
 | `check-writer.mjs` | Acceptance test of the writer (`packages/silinx-fpga/src/fpga/bitgen.js`): byte comparison with ISE's bitgen |
@@ -1434,7 +1434,8 @@ SILINX_FUZZ_HOST=user@host PART=<part> node research/s3e-bitstream/measure-die.m
 | `design` | nothing: a counter and flip-flops beside every clock row (`gen-clockrows.mjs`), implemented by ISE from HDL, its bitstream the same as Silinx's | 1 |
 | `clkh` | the splitters of the centre row, `CLKH_LL` | 9 |
 | `ll` | the other seven types of splitters, by rounds, until all 48 switches of each are measured | 113 |
-| `iostd` | the other standards, drives, slews and pulls of every pad | 430 |
+| `mix` | the pads' other standards, drives, slews and pulls, predicted from the other dies (`predict-pads.mjs`) and checked | 30 |
+| `iostd` | the same measured pad by pad, for the pads `mix` leaves; run only when named | 430 |
 | `absent` | the switches the die's tiles do not have (`pip-exceptions.mjs`) | 0 |
 
 It writes to `W/bitdb`, a copy of the package's database (`SILINX_BITDB`: `db.mjs` and every script here read and write
@@ -1447,6 +1448,13 @@ registers, input delays, DDR and bidirectional pads are measured by their own sc
 on three dies, 4 on the XC3S1200E), and a wrong one stops the clock of part of the die with no error from bitgen:
 `gen-layout.mjs` refuses a die whose rows are not measured. `gen-clock.mjs` found no global buffer on the XC3S1200E, whose
 buffers are in `CLKB_LL` / `CLKT_LL`; it now takes them and every column.
+
+**The pads' other settings are predicted, then checked.** The pads repeat a few shapes: one whose LVCMOS33 and LVCMOS25 bits lie
+in its tile as those of pads of other dies, at the same place in the same type of tile, has their other settings too. Each
+of the four dies predicted from the other three gives 16 030 settings, none wrong. `mix` still takes none on trust: 30
+designs give every pad every setting (`gen-iob.mjs --mix`), it checks first that each predicted bit would show if it were
+wrong (`hiddenBits`), and nothing goes into the database unless all 30 bitstreams are ISE's. The registers and the input
+delays are not so regular (pads of the same shape differ on some): they are measured.
 
 **Checked without ISE.** Silinx's bitgen, byte-identical to ISE's on the four dies, takes ISE's place: the designs written,
 turned into bitstreams from the shipped database and measured without it, give back the four dies' LUTs and block RAMs byte
