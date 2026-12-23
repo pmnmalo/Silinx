@@ -95,9 +95,13 @@ export function mountSummary(el, { node = null } = {}) {
       const timingCaption = !open ? 'Timing (post Place & Route)' : tm.model ? 'Timing (post Place & Route, nextpnr\'s estimate: conservative against Vivado)'
         : tm.engine === 'nextpnr' ? 'Timing (post Place & Route, nextpnr\'s analysis)' : 'Timing (post Place & Route, Silinx toolchain estimate)';
       page.append(h('table', { class: 'summary-table' }, h('caption', {}, timingCaption),
-        h('tr', {}, h('th', {}, 'Timing Constraints'), h('td', { class: tm.met === false ? 'status-bad' : tm.met == null || tm.untimed ? '' : 'status-good' }, tm.met == null ? 'No clock constraint' : tm.met === false ? (open ? `Not met (${tm.timingErrors} constraints)` : vivado ? `Not met (${tm.timingErrors} failing endpoints)` : `Not met (${tm.timingErrors} errors, score ${tm.score})`) : tm.untimed ? 'Met on the paths timed' : 'All constraints met')),
+        h('tr', {}, h('th', {}, 'Timing Constraints'), h('td', { class: tm.met === false ? 'status-bad' : tm.met == null || tm.untimed || tm.untimedBlocks ? '' : 'status-good' }, tm.met == null ? (tm.untimedBlocks && !tm.minPeriodNs ? 'No path timed' : 'No clock constraint') : tm.met === false ? (open ? `Not met (${tm.timingErrors} constraints)` : vivado ? `Not met (${tm.timingErrors} failing endpoints)` : `Not met (${tm.timingErrors} errors, score ${tm.score})`) : tm.untimed || tm.untimedBlocks ? 'Met on the paths timed' : 'All constraints met')),
         // (#9903: the pairs of clocks with paths between them no check timed)
         tm.untimed ? h('tr', {}, h('th', {}, 'Paths not timed'), h('td', {}, ...tm.untimed.flatMap(([a, b], i) => [...(i ? [', '] : []), `${a} ↔ ${b}`]))) : null,
+        // (#9916: the blocks nextpnr's 7-series timing does not time in full)
+        ...(tm.untimedBlocks ? [[tm.untimedBlocks.shiftRegisters, n => `some of ${n} shift register(s) made of LUTs`], [tm.untimedBlocks.lutRams, n => `some of ${n} LUT RAM(s)`],
+          [tm.untimedBlocks.blockRams, n => `some of ${n} RAMB36E1(s)`], [tm.untimedBlocks.dsps, n => `some of ${n} DSP48E1(s) with registers`], [tm.untimedBlocks.ioRegisters, n => `some of ${n} DDR register(s) or SERDES of the pins`]]
+          .filter(([n]) => n).map(([n, text]) => h('tr', {}, h('th', {}, 'Paths not timed'), h('td', {}, text(n)))) : []),
         tm.minPeriodNs ? h('tr', {}, h('th', {}, 'Minimum period'), h('td', {}, `${tm.minPeriodNs} ns (maximum frequency ${tm.maxFreqMHz} MHz)`)) : null,
         ...(tm.constraints || []).map(c => h('tr', {}, h('th', {}, c.name), h('td', {}, `${c.constraint} — ${c.timingErrors ? `${c.timingErrors} errors` : 'met'}, ${c.minPeriodNs == null ? 'no path between flip-flops to time' : `${c.minPeriodNs} ns`}`))),
         // (a clock no constraint asks for: nextpnr's, its frequency alone)

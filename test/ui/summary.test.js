@@ -242,17 +242,22 @@ uiTest('#9903 Design Summary: the constraints met on the paths timed, the clocks
   await makeProject(env, { name: 'UntimedSum', template: 'blinky-fpga', device: { family: 'ice40', part: 'ice40up5k', package: 'sg48', speed: '' }, synthTool: 'silinx' });
   const rep = JSON.parse(ICE40_REPORTS);
   rep.timing.untimed = [['clk', 'slow'], ['clk', 'rx']];
+  rep.timing.untimedBlocks = { shiftRegisters: 2, lutRams: 1, blockRams: 3, dsps: 4, ioRegisters: 5 };   // (#9916: the 7-series' alone)
   await writeWs(env, 'UntimedSum', 'build/reports.json', JSON.stringify(rep));
   await page.openProject('UntimedSum');
   await page.eval(() => window.SilinxApp.openSummary());
   const title = 'Timing (post Place & Route, nextpnr\'s analysis)';
   await page.waitFor((x) => window.SilinxApp.findDoc('summary') && (document.querySelector('.doc:not([hidden])')?.textContent || '').includes(x), [title], { what: 'the summary\'s timing' });
-  assert.deepEqual((await page.eval(TABLE, title)).slice(0, 2), [['Timing Constraints', 'Met on the paths timed'], ['Paths not timed', 'clk ↔ slow, clk ↔ rx']]);
+  assert.deepEqual((await page.eval(TABLE, title)).slice(0, 7), [['Timing Constraints', 'Met on the paths timed'], ['Paths not timed', 'clk ↔ slow, clk ↔ rx'],
+    ['Paths not timed', 'some of 2 shift register(s) made of LUTs'], ['Paths not timed', 'some of 1 LUT RAM(s)'], ['Paths not timed', 'some of 3 RAMB36E1(s)'],
+    ['Paths not timed', 'some of 4 DSP48E1(s) with registers'], ['Paths not timed', 'some of 5 DDR register(s) or SERDES of the pins']]);
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   try {
     const pt = 'Temporização (após Posicionar e Encaminhar, análise do nextpnr)';
     await page.waitFor((x) => (document.querySelector('.doc:not([hidden])')?.textContent || '').includes(x), [pt], { what: 'the summary in Portuguese' });
-    assert.deepEqual((await page.eval(TABLE, pt)).slice(0, 2), [['Restrições de Temporização', 'Cumpridas nos caminhos analisados'], ['Caminhos não analisados', 'clk ↔ slow, clk ↔ rx']]);
+    assert.deepEqual((await page.eval(TABLE, pt)).slice(0, 7), [['Restrições de Temporização', 'Cumpridas nos caminhos analisados'], ['Caminhos não analisados', 'clk ↔ slow, clk ↔ rx'],
+      ['Caminhos não analisados', 'alguns de 2 registo(s) de deslocamento feito(s) de LUTs'], ['Caminhos não analisados', 'alguns de 1 RAM(s) de LUTs'], ['Caminhos não analisados', 'alguns de 3 RAMB36E1'],
+      ['Caminhos não analisados', 'alguns de 4 DSP48E1 com registos'], ['Caminhos não analisados', 'alguns de 5 registo(s) DDR ou SERDES dos pinos']]);
   } finally {
     await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   }

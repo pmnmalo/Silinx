@@ -20,6 +20,7 @@ import { referenceFrames, roundTrip } from '../packages/silinx-fpga/src/fpga/xc7
 import { xdcPins, ioConfig, checkPins } from '../packages/silinx-fpga/src/fpga/xc7/pins.js';
 import { readXdc } from '../packages/silinx-fpga/src/xdc.js';
 import { XC7_DB_DIR } from '../packages/silinx-fpga/src/fpga/xc7/bitdb-node.js';
+import { untimedBlockLines } from '../packages/silinx-fpga/src/timing-untimed.js';
 import { EXAMPLES, exampleProject, targetName } from './examples-lib.mjs';
 
 /** A project's run of the Silinx toolchain on the local server: { lines, result } or { lines, error }. */
@@ -32,6 +33,10 @@ export async function run(dir, project, steps = ['synth', 'translate', 'par', 't
 }
 // each example's pins (its ports with a pin in the XDC, a bit each), the same on every board
 export const PINS = { 'gates-fpga': 6, 'traffic-fpga': 24, 'blinky-fpga': 27, 'pong-fpga': 27, 'stopwatch-fpga': 26, 'clock-fpga': 27, 'vga-fpga': 16, 'isqrt-fpga': 23, 'uart-fpga': 24, 'micro80-fpga': 29, 'lock-fpga': 28, 'selftest-fpga': 33 };
+// the blocks of each example nextpnr does not time in full (#9916, #9958), the same on every board: stopwatch's multipliers with
+// registers and its shift register, micro80's register file in LUT RAMs; the others have none, and every path of theirs is timed
+export const UNTIMED = { 'stopwatch-fpga': { shiftRegisters: 1, dsps: 3 }, 'micro80-fpga': { lutRams: 2 } };
+const timingLines = lines => lines.join('\n').split('\n').filter(l => /^(Timing \(|Not timed)/.test(l));
 export const warnings = lines => lines.join('\n').split('\n').filter(l => /WARNING|ERROR/.test(l));
 
 /** The tests of every example on each target: parts (each target's part, by its name: part, slices, regs, iobs, bitPart,
@@ -73,6 +78,11 @@ export function xc7ExampleTests(targets, { parts, quality, expected = {} }) {
             assert.equal(r.timing.met, met, name);
             assert.deepEqual(r.timing.constraints.map(c => c.name), ['clk']);
             assert.ok(met === (r.timing.maxFreqMHz >= P.mhz), `${name}: ${r.timing.maxFreqMHz} MHz`);
+            // (the blocks not timed in full: said, exactly those, and never all constraints met over them)
+            const [verdict, ...notTimed] = timingLines(lines);
+            assert.deepEqual(r.timing.untimedBlocks, UNTIMED[name], name);
+            assert.deepEqual(notTimed, untimedBlockLines(UNTIMED[name]), name);
+            if (met) assert.ok(verdict.includes(UNTIMED[name] ? ': the constraints met on the paths timed, ' : ': all constraints met, '), `${name}: ${verdict}`);
           }
           // the quality (#3147): the LUTs, the registers and the frequency reported, held to the table's (a regression of
           // the packer's, #3160's feed-throughs, or of the router's fails)

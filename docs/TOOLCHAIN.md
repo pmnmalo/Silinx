@@ -601,7 +601,13 @@ constrains (12 MHz, or its `--freq`) is never taken as asked: such a clock has "
 constrained clock the verdict is "no clock constraint", not "all constraints met". nextpnr checks each clock alone: the pairs of
 clocks with paths between them are named (`Not timed: …`, #9903), in the timing step and `open/timing.txt`, and the verdict is
 then that the constraints were met on the paths timed, in the Design Summary and the MCP server's report too, on the Spartans as
-on these families. On the 7-series a `create_clock` on a name that
+on these families. On the 7-series
+nextpnr's timing leaves out paths of some blocks (#9916, #9958; `UNTIMED_BLOCKS` in `src/timing-untimed.js`): from the clock to the
+output of a LUT used as a shift register or as a RAM, and to an `SRL16E`'s data or a `RAM32M`'s odd data bits; from a `RAMB36E1`'s
+outputs, and to its addresses and data (a `RAMB18E1` is timed, its output register with the delay of the output without it, the
+longer); to and from a `DSP48E1` with any register of its own; to and from the pins' DDR registers and SERDES. The timing step says
+how many of each the design has (information, no warning) and that the constraints were met on the paths timed, or that no clock was
+timed when the design has no other path; so do the Design Summary and the MCP server's report. On the 7-series a `create_clock` on a name that
 is no port of the design is a warning of Place & Route.
 
 **The clocks of the Spartans' timing** (#9892, `src/fpga/timing-clocks.js`): a clock that is another one through LUTs that only
