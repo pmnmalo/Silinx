@@ -2,12 +2,15 @@
 // clock stopped by its module stop bit (its registers then read 0 and ignore writes, said once).
 
 export class Block {
-  /** soc: the part (ra4m1.js); spec: { name, base, stop: { reg, bit } | none }; regs: { offset: its size in bytes }. */
-  constructor(soc, spec, regs, size) {
+  /** soc: the part (ra4m1.js); spec: { name, base, stop: { reg, bit } | none }; regs: { offset: its size in bytes };
+   *  mirrored: a narrow access to a register reads its other end (19.2: PODR, PCNTR1's upper half, at its offset 0, and
+   *  PmnPFS_HA and _BY, PmnPFS's low bits, at 2 and 3). */
+  constructor(soc, spec, regs, size, { mirrored = false } = {}) {
     this.soc = soc;
     this.name = spec.name;
     this.stop = spec.stop ?? null;
     this.regs = regs;
+    this.mirrored = mirrored;
     soc.bus.device(spec.name, spec.base, size, {
       read: (off, n) => (this.running(false) ? this.load(off, n, false) : 0),
       write: (off, n, v) => { if (this.running(true)) this.store(off, n, v); },
@@ -35,7 +38,7 @@ export class Block {
     for (let k = 0; k < n;) {
       const r = this.at(off + k);
       if (!r) { k++; continue; }
-      const from = off + k - r[0], m = Math.min(r[1] - from, n - k), x = this.read(r[0], peek) >>> (8 * from);
+      const at = off + k - r[0], m = Math.min(r[1] - at, n - k), from = this.mirrored ? r[1] - at - m : at, x = this.read(r[0], peek) >>> (8 * from);
       v |= (m === 4 ? x : x & ((1 << (8 * m)) - 1)) << (8 * k);
       k += m;
     }
@@ -46,7 +49,7 @@ export class Block {
     for (let k = 0; k < n;) {
       const r = this.at(off + k);
       if (!r) { k++; continue; }
-      const from = off + k - r[0], m = Math.min(r[1] - from, n - k), part = value >>> (8 * k);
+      const at = off + k - r[0], m = Math.min(r[1] - at, n - k), from = this.mirrored ? r[1] - at - m : at, part = value >>> (8 * k);
       if (m === r[1]) this.write(r[0], m === 4 ? part >>> 0 : part & ((1 << (8 * m)) - 1));
       else {
         const mask = ((1 << (8 * m)) - 1) << (8 * from);
