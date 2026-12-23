@@ -3,14 +3,14 @@
 // describe them: the RCC (stm32-rcc.js), the flash's wait states and programming (stm32-flash.js), the GPIO ports (stm32-gpio.js), EXTI with AFIO's or
 // SYSCFG's line selection (stm32-exti.js), the USARTs (stm32-usart.js), the timers (stm32-tim.js), the ADC
 // (stm32-adc.js), SPI1 (stm32-spi.js), I2C1 (stm32-i2c.js); the others the part has read 0 and ignore writes, said once (stm32-periph.js). Its time in ps, from
-// HCLK as the RCC sets it; its pins: what it drives (onChange), what drives them from outside (setInput), an analog
-// pin's voltage (setAnalog).
+// HCLK as the RCC sets it, and its pins are soc.js's.
 //
 //   const soc = createStm32('stm32f401re', { hse: { hz: 8e6, bypassOnly: true } });
 //   soc.load(readElf(bytes));
 //   soc.onChange((pin, value, t) => …);
 //   soc.runTo(1e9);   // 1 ms
 import { Mcu } from './mcu.js';
+import { Soc } from './soc.js';
 import { stm32Map } from './stm32-maps.js';
 import { Registers, Unmodelled } from './stm32-periph.js';
 import { Rcc } from './stm32-rcc.js';
@@ -25,24 +25,17 @@ import { I2c } from './stm32-i2c.js';
 const FAMILY = { stm32f103c8: 'f1', stm32f401re: 'f4' };
 const KINDS = { gpio: GpioPort, usart: Usart, tim: Timer, adc: Adc, spi: Spi, i2c: I2c };
 
-export class Stm32 {
+export class Stm32 extends Soc {
   /** part: 'stm32f103c8' or 'stm32f401re'; hse: the board's external clock { hz, bypassOnly }, or null. */
   constructor(part, { hse = null, log = null } = {}) {
-    this.mcu = new Mcu(part, { log });
+    const mcu = new Mcu(part, { log });
+    super(mcu);
+    this.mcu = mcu;
     this.family = FAMILY[part];
     this.partId = part;
     if (!this.family) throw new Error(`no peripherals for ${part}`);
     this.part = this.mcu.part;
-    this.bus = this.mcu.bus;
-    this.cpu = this.mcu.cpu;
     this.map = stm32Map(this.family);
-    this.told = 0;                 // the time (ps) the peripherals were told of (cpu.lag's cycles on: ps)
-    this.since = { ps: 0, cycles: 0 };   // told: since.ps and since.cycles at the clock's rate since it was set (#7099)
-    this.eventTime = null;
-    this.pins = new Map();         // pin -> { driven, input, pull, level, analog }
-    this.changeListeners = [];     // fn(pin, driven, t)
-    this.levelListeners = [];      // fn(pin, level, t)
-    this.peripherals = [];
     this.rcc = new Rcc(this, { hse });
     this.byName = new Map();
     for (const spec of this.map.peripherals) {
@@ -71,96 +64,10 @@ export class Stm32 {
     this.clocksChanged();
   }
 
-  /** A message of the run (the core's log), once per key when one is given. */
-  say(message, key = null) { this.cpu.say(message, key); }
-
-  // the time
-
-  /** The time (ps) now, or the event's being handled. */
-  get time() { return this.eventTime ?? this.ps; }
-
-  /** The time (ps) the core reached: its peripherals' and the cycles they were not told yet (#7099). */
-  get ps() { return this.since.ps + (this.since.cycles + this.cpu.lag) * this.psPerCycle; }
-  set ps(t) { this.cpu.catchUp(); this.told = t; this.since = { ps: t, cycles: 0 }; }
-
   clocksChanged() {
     this.since = { ps: this.told, cycles: 0 };
     this.psPerCycle = 1e12 / this.rcc.clocks.hclk;
     for (const p of this.peripherals) p.clocksChanged?.();
-  }
-
-  /** A ticker's: the peripherals advanced `cycles` of HCLK, then the time. */
-  tick(cycles) {
-    const t0 = this.told;
-    for (const p of this.peripherals) p.tick(cycles, t0);
-    this.eventTime = null;
-    this.since.cycles += cycles;
-    this.told = this.since.ps + this.since.cycles * this.psPerCycle;   // (the same however the cycles were told)
-  }
-
-  next() {
-    let n = Infinity;
-    for (const p of this.peripherals) n = Math.min(n, p.next());
-    return n;
-  }
-
-  /** The program run until the time `t` (ps); its last instruction may end past it. */
-  runTo(t) {
-    // (its next event not asked again at each slice, nor its peripherals told the cycles left at its end, #7183: a change
-    // from outside (setInput, setAnalog, a register's read or write, a reset) tells them first and asks it again; no event
-    // of theirs falls in the cycles left, each one told when it is due: done at each slice, the fine quantum's cost doubled)
-    const cpu = this.cpu;
-    while (this.ps < t && !cpu.lockup && !cpu.halted) cpu.step(Math.max(1, Math.ceil((t - this.ps) / this.psPerCycle)));
-  }
-
-  // the pins
-
-  pin(name) {
-    let p = this.pins.get(name);
-    if (!p) { p = { driven: null, input: null, pull: null, level: null, analog: null }; this.pins.set(name, p); }
-    return p;
-  }
-
-  /** A pin's level: what the part drives, else from outside, else its pull, else null (floating). */
-  pinLevel(name) { return this.pins.get(name)?.level ?? null; }
-
-  /** What drives a pin from outside from now on: 0, 1, or null (nothing). */
-  setInput(name, value, { echo = false } = {}) {
-    this.cpu.catchUp();   // (the peripherals that see it, at the time now)
-    const p = this.pin(name);
-    p.input = value == null ? null : Number(value) ? 1 : 0;
-    p.echo = echo && p.input != null;   // (the part's own drive sent back: no short with what it drives now, stm32-node.js)
-    this.settle(name, p);
-  }
-
-  /** An analog pin's voltage (the ADC's input), or null: its level's (#9268). */
-  setAnalog(name, volts) { this.cpu.catchUp(); this.pin(name).analog = volts == null ? null : Number(volts); }
-
-  onChange(fn) { this.changeListeners.push(fn); }
-  onLevel(fn) { this.levelListeners.push(fn); }
-
-  /** A port's pin recomputed: what the part drives on it, its pull, whether it is open drain (its 0 and another's 1 the
-   *  line's 0, no short: a wired AND, an I²C bus's). */
-  pinChanged(name, driven, pull, openDrain = false) {
-    const p = this.pin(name);
-    p.openDrain = openDrain;
-    const was = p.driven;
-    p.driven = driven;
-    p.pull = pull;
-    // (the outside's level what the part drove until now: its own drive heard back, no short with the new one)
-    if (was != null && driven !== was && p.input === was) p.echo = true;
-    if (was !== driven) for (const fn of this.changeListeners) fn(name, driven, this.time);
-    this.settle(name, p);
-  }
-
-  settle(name, p) {
-    const level = p.driven ?? p.input ?? p.pull ?? null;
-    if (p.driven != null && p.input != null && p.driven !== p.input && !p.echo && !p.openDrain) {
-      this.say(`${name} driven to ${p.driven} by the part and to ${p.input} from outside: a short circuit on the board`, `contention-${name}`);
-    }
-    if (level === p.level) return;
-    p.level = level;
-    for (const fn of this.levelListeners) fn(name, level, this.time);
   }
 
   /** The F1's debug pins (AFIO->MAPR's SWJ_CFG); none on the F4 (its MODER decides). */
