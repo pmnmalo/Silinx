@@ -9,7 +9,7 @@ import http from 'node:http';
 import { WebSocket } from 'ws';
 import { closable } from './server-close.js';
 import { followClass, NOT_REACHED, CLASS_LIMITS } from '../core/collab-class.js';
-import { parseClass } from '../core/collab-class-list.js';
+import { parseClass, classText } from '../core/collab-class-list.js';
 import { followLink, relayUrl } from '../core/collab-link.js';
 import { projectDoc, publishProject, putFile, putProject } from '../core/collab-doc.js';
 import { shareRoom } from '../core/collab-client.js';
@@ -17,7 +17,7 @@ import { hostedRooms } from '../core/collab-loop.js';
 import { newHostKey, meetAsHost, meetOwner, channelMeeting } from '../core/collab-meet.js';
 import { runsActivity } from '../core/collab-runs.js';
 import { NOT_SHARED } from '../core/collab-wire.js';
-import { attachRelay, RELAY_LIMITS } from '../server/collab-relay.js';
+import { attachRelay, RELAY_LIMITS, BUSY } from '../server/collab-relay.js';
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const until = async (fn, what, ms = 8000) => { const t0 = Date.now(); for (;;) { const v = fn(); if (v) return v; if (Date.now() - t0 > ms) throw new Error(`timed out: ${what}`); await sleep(10); } };
@@ -121,18 +121,68 @@ test('privacy: the student sees the teacher\'s name as a viewer, no view; anothe
   await Promise.all([a.s.close(), b.s.close()]);
 });
 
-test('a class of 30: every room joined, though a relay lets 16 connections of one address wait', async () => {
+test('a class of 30 on a relay that lets 16 connections of one address wait: paced, none refused; not paced, some are', async () => {
+  assert.equal(RELAY_LIMITS.perAddress, 16);
   assert.ok(CLASS_LIMITS.joins <= RELAY_LIMITS.perAddress / 2, 'the page followed in full, and a colleague\'s, join meanwhile');
   const all = [];
   for (let i = 0; i < 30; i++) all.push(await student(`S${i}`));
+  const students = list(all.map((s, i) => `G${i}, ${s.link}`));
+  // (each connection's first message a while after it opened, as on a slow network: those open meanwhile all wait)
   let most = 0;
-  const c = classOf({ WebSocket: class extends WebSocket { constructor(...a) { super(...a); most = Math.max(most, c.rows().filter(r => r.state === 'joining').length); } } });
-  c.add(list(all.map((s, i) => `G${i}, ${s.link}`)));
-  await until(() => c.rows().every(r => r.state === 'following'), 'all of them', 20_000);
+  class Slow extends WebSocket {
+    send(...a) {
+      most = Math.max(most, relay.waitingFrom('127.0.0.1'));
+      if (this.said) { super.send(...a); return; }
+      this.said = true;
+      setTimeout(() => { if (this.readyState === 1) super.send(...a); }, 100);
+    }
+  }
+  const c = classOf({ WebSocket: Slow });
+  c.add(students);
+  const reasons = new Set();
+  await until(() => { for (const r of c.rows()) if (r.reason) reasons.add(r.reason); return c.rows().every(r => r.state === 'following'); }, 'all of them', 20_000);
+  assert.deepEqual([...reasons], [], 'none refused on the way');
   assert.equal(most, CLASS_LIMITS.joins);
   assert.deepEqual(c.rows().map(r => r.label), all.map((_, i) => `G${i}`), 'in the list\'s order');
   await c.close();
+  await until(() => all.every(s => relay.rooms.get(s.s.room).followers.size === 0), 'the rooms left');
+  // (the same, all at once: the relay's limit is met, which the pace is for)
+  const d = classOf({ WebSocket: Slow, limits: { joins: 30 } });
+  d.add(students);
+  await until(() => d.rows().every(r => ['following', 'lost'].includes(r.state)), 'each joined or refused', 20_000);
+  const refused = d.rows().filter(r => r.state === 'lost');
+  assert.equal(refused.length, 30 - RELAY_LIMITS.perAddress);
+  assert.deepEqual([...new Set(refused.map(r => r.reason))], [BUSY]);
+  await d.close();
   await Promise.all(all.map(s => s.s.close()));
+});
+
+test('the links are secrets: no key nor room in a row, its reason, a list\'s problem or the console, whatever fails; only the list to save has them', async t => {
+  const said = [];
+  for (const m of ['log', 'info', 'warn', 'error', 'debug']) t.mock.method(console, m, (...a) => { said.push(a.map(String).join(' ')); });
+  const a = await student('Ana', { editors: true }), b = await student('Bo');
+  const edit = followLink(base, a.s.room, a.s.key, 'relay', a.s.editKey, null, null, a.s.ownerKey);
+  const far = followLink('http://127.0.0.1:9/', 'f'.repeat(22), 'k'.repeat(43));
+  const text = [edit, `Wrong, ${followLink(base, b.s.room, a.s.key)}`, `Old, ${followLink(base, 'r'.repeat(22), b.s.key)}`, `Far, ${far}`, `Twice, ${edit}`, `Broken, ${b.link.slice(0, -5)}!`].join('\n');
+  const { students, problems } = parseClass(text);
+  assert.equal(problems.length, 2);
+  const c = classOf();
+  c.add(students);
+  await inState(c, 'Ana', 'following');
+  await inState(c, 'Wrong', 'failed');
+  await inState(c, 'Old', 'ended');
+  await inState(c, 'Far', 'lost');
+  await a.s.close();
+  await inState(c, 'Ana', 'ended');
+  const shown = JSON.stringify([c.rows(), problems, said]);
+  for (const secret of [a.s.key, a.s.room, a.s.editKey, b.s.key, b.s.room, 'r'.repeat(22), 'f'.repeat(22), 'k'.repeat(43)]) assert.ok(!shown.includes(secret), shown);
+  assert.deepEqual(said, []);
+  assert.deepEqual(c.rooms(), students.map(s => s.id));
+  assert.deepEqual(parseClass(classText(c.students())).students.map(s => s.link), students.map(s => s.link), 'the list saved, read again');
+  assert.ok(!classText(c.students()).includes(a.s.editKey), 'never the editors\' key');
+  assert.deepEqual(parseClass(b.link, { have: c.rooms() }).problems, [{ line: 1, message: 'this project is followed already' }]);
+  await c.close();
+  await b.s.close();
 });
 
 test('a student stops sharing: their row ended, what it showed kept, not joined again by itself; the others go on; shared no more, a retry says so', async () => {
