@@ -35,7 +35,7 @@ uiTest('#9522 Process Properties: Optimization Maximum on an iCE40, saved, shown
   await page.openProject('MaxOpt');
   await implView(page);
   assert.equal((await props(page))[1], 'Fast|Area|Speed|Maximum = fast');
-  assert.equal(await hint(page), 'Maximum: Speed with up to 40 placements, for two minutes at most, the fastest kept; about 2 % faster than Speed.');
+  assert.equal(await hint(page), 'Maximum: Speed with up to 40 placements, for five minutes at most, the fastest kept; about 2 % faster than Speed.');
   await choose(page, 'maximum');
   await page.dialogButton('OK');
   await page.waitNoDialog();
@@ -44,7 +44,7 @@ uiTest('#9522 Process Properties: Optimization Maximum on an iCE40, saved, shown
   await setLang('pt');
   try {
     assert.equal((await props(page, 'Implementar Projeto', 'Propriedades do Processo…'))[1], 'Rápido|Área|Velocidade|Máximo = maximum');
-    assert.equal(await hint(page), 'Máximo: Velocidade com até 40 colocações, durante dois minutos no máximo, ficando a mais rápida; cerca de 2 % mais rápido do que Velocidade.');
+    assert.equal(await hint(page), 'Máximo: Velocidade com até 40 colocações, durante cinco minutos no máximo, ficando a mais rápida; cerca de 2 % mais rápido do que Velocidade.');
     await page.dialogButton('Cancelar');
     await page.waitNoDialog();
   } finally { await setLang('en'); }

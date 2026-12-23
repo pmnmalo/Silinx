@@ -22,10 +22,10 @@ test('speedSeeds: ten at Speed, fewer for a large design; one at Fast, Area and 
   assert.deepEqual(['fast', 'area', undefined].map(g => speedSeeds(g, 10)), [1, 1, 1]);
 });
 
-// Optimization Maximum (#9522): up to 40 seeds, two minutes at most, never fewer than Speed's
-test('seedPlan: Speed\'s seeds with no limit; Maximum\'s 40 within two minutes, at least Speed\'s; Maximum only at Speed', () => {
+// Optimization Maximum (#9522): up to 40 seeds, five minutes at most, never fewer than Speed's
+test('seedPlan: Speed\'s seeds with no limit; Maximum\'s 40 within five minutes, at least Speed\'s; Maximum only at Speed', () => {
   assert.deepEqual(seedPlan({ synthGoal: 'speed' }, 10), { tries: 10, least: 10, limit: null, goal: 'Speed' });
-  assert.deepEqual([10, 5000, 9000].map(n => seedPlan({ synthGoal: 'speed', maximum: true }, n)), [10, 4, 2].map(least => ({ tries: 40, limit: 120000, least, goal: 'Maximum' })));
+  assert.deepEqual([10, 5000, 9000].map(n => seedPlan({ synthGoal: 'speed', maximum: true }, n)), [10, 4, 2].map(least => ({ tries: 40, limit: 300000, least, goal: 'Maximum' })));
   for (const synthGoal of ['fast', 'area', undefined]) assert.equal(seedPlan({ synthGoal, maximum: true }, 10).tries, 1);
 });
 
@@ -117,17 +117,17 @@ for (const [id, { tool, file }] of Object.entries(FAMILIES)) {
     assert.equal(b.files['open/timing.txt'], before);
   });
 
-  test(`${id}: Maximum runs 40 seeds and keeps the fastest; two minutes stop it, but never before Speed's ten`, async () => {
+  test(`${id}: Maximum runs 40 seeds and keeps the fastest; five minutes stop it, but never before Speed's ten`, async () => {
     const all = backEnd(id, s => (s === 37 ? 150 : 100), 'speed', { maximum: true, secs: 3 });
     await all.steps.par();
     assert.deepEqual([all.calls.length, all.report.par.seed, all.report.par.seeds.length], [40, 37, 40]);
-    assert.ok(all.lines.includes(`${tool} places and routes <top> with seeds 1 to 40, for 2 minutes at most, the best kept (Optimization Maximum).`));
+    assert.ok(all.lines.includes(`${tool} places and routes <top> with seeds 1 to 40, for 5 minutes at most, the best kept (Optimization Maximum).`));
     assert.ok(!all.lines.some(l => /seeds tried/.test(l)));
     assert.deepEqual(warnings(all.lines), ["WARNING:Place - seed 37's own warning"]);
-    const cut = backEnd(id, s => 100 + s, 'speed', { maximum: true, secs: 7 });
+    const cut = backEnd(id, s => 100 + s, 'speed', { maximum: true, secs: 20 });
     await cut.steps.par();
-    assert.deepEqual([cut.calls.length, cut.report.par.seed], [17, 17]);
-    assert.ok(cut.lines.includes('Optimization Maximum: 17 of 40 seeds tried in its 2 minutes.'));
+    assert.deepEqual([cut.calls.length, cut.report.par.seed], [15, 15]);
+    assert.ok(cut.lines.includes('Optimization Maximum: 15 of 40 seeds tried in its 5 minutes.'));
     const slow = backEnd(id, s => 100 + s, 'speed', { maximum: true, secs: 50 });
     await slow.steps.par();
     assert.equal(slow.calls.length, 10);

@@ -3,7 +3,7 @@
 // made Speed the same as Fast.
 //
 //   speedSeeds(goal, cells)                    // how many seeds: 1 but at Speed
-//   seedPlan(spec, cells)                      // the same, or Optimization Maximum's: up to 40, two minutes at most (#9522)
+//   seedPlan(spec, cells)                      // the same, or Optimization Maximum's: up to 40, five minutes at most (#9522)
 //   bestOfSeeds({ first, tries, tool, top, log, attempt }) // each seed placed and routed, the best kept: { run, seeds }
 
 // The seeds at Speed, by the synthesized netlist's cells: ten take most of the gain of sixty (#9522: 5 to 8 % of
@@ -14,9 +14,9 @@ const SPEED_SEEDS = { small: 10, smallCells: 2000, medium: 4, mediumCells: 8000,
 export const speedSeeds = (goal, cells) => (goal !== 'speed' ? 1
   : cells <= SPEED_SEEDS.smallCells ? SPEED_SEEDS.small : cells <= SPEED_SEEDS.mediumCells ? SPEED_SEEDS.medium : SPEED_SEEDS.large);
 
-// Optimization Maximum (#9522): Speed with up to 40 seeds, about 2 % faster than Speed's ten on the examples, for two minutes
-// at most; never fewer than Speed's, which a large design's may take longer than that.
-const MAXIMUM = { tries: 40, limit: 120000 };
+// Optimization Maximum (#9522): Speed with up to 40 seeds, about 2 % faster than Speed's ten on the examples, for five minutes
+// at most (two gave designs of 2300 to 5600 cells 0.7 %, five 1.7 %); never fewer than Speed's, which a large design's may take longer than that.
+const MAXIMUM = { tries: 40, limit: 300000 };
 
 /** The seeds of a run (spec: { synthGoal, maximum }) for a netlist of `cells` cells: bestOfSeeds's { tries, least, limit (ms,
  *  null: none), goal }. */
