@@ -96,6 +96,9 @@ test('a capture\'s block RAMs against the device\'s: one kept for the design (XC
   assert.deepEqual(cost({ depth: 4096, probes: ['u.c', 'u.s', 'en'] }, 'spartan3e', 4), { blocks: 3, halves: 3, total: 4, errors: [] });
   assert.deepEqual(cost({ depth: 8192 }, 'spartan3e', 4).errors, ["The capture takes 4 block RAM(s) of the device's 4: at most 3, one block kept for the design (fewer samples or fewer probes)."]);
   assert.deepEqual(cost({ depth: 16384 }, 'spartan6', 64).errors, []);
+  // (#9994: a capture kept in distributed RAM takes none and is never refused for them)
+  assert.deepEqual(cost({ depth: 16 }, 'spartan3e', 4), { blocks: 0, halves: 0, total: 4, errors: [] });
+  assert.deepEqual(cost({ depth: 16 }, 'spartan3e', 1).errors, []);
   assert.deepEqual(cost({ depth: 1024 }, 'spartan3e', null), { blocks: 1, halves: 1, total: null, errors: [] });
 });
 

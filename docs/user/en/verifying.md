@@ -204,7 +204,8 @@ Device* (the Silinx toolchain):
 1. **Logic Analyzer Settings**: the signals of the design to watch (any signal below the top), the clock, the number
    of samples (16 to 16384), how many of them come before the trigger, and the trigger: conditions on the signals
    watched (equals, differs, rises, falls, changes), all of them or any. The dialog says how many block RAMs it takes,
-   of the device's, and each problem beside its field.
+   of the device's (none for a small capture, whose samples synthesis keeps in distributed RAM: 16 samples of up to 25
+   bits on the Spartan-3E, 64 samples of any width on the Spartan-6 and the 7-series), and each problem beside its field.
 2. *Implement Design* inserts the capture core into the design; then program the board.
 3. **Analyze Design Using the Logic Analyzer** arms the capture over the board's JTAG cable, waits for the trigger and
    reads the samples back. They open in the waveform viewer, a wave for each signal watched, the cursor on the

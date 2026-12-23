@@ -102,7 +102,8 @@ export async function captureSettings() {
     const c = ins.errors.length ? null : captureCost(ins.plan, total);
     const errs = [...ins.errors, ...(c?.errors || [])];
     problems.replaceChildren(...errs.map(e => h('div', {}, e)));
-    cost.textContent = errs.length ? '' : `${ins.plan.width} bits × ${s.depth} samples: ${c.blocks} block RAM(s)${total != null ? ` of the device's ${ram?.halves ? total / 2 : total}` : ''}`;
+    cost.textContent = errs.length ? '' : c.blocks ? `${ins.plan.width} bits × ${s.depth} samples: ${c.blocks} block RAM(s)${total != null ? ` of the device's ${ram?.halves ? total / 2 : total}` : ''}`
+      : `${ins.plan.width} bits × ${s.depth} samples: no block RAM (distributed RAM)`;
     ok = !errs.length;
     if (save.el) save.el.disabled = !ok;
   }

@@ -30,7 +30,7 @@ for (const [board, map] of [['nexys3', 'silinx'], ['atlys', 'silinx'], ['nexys3'
     await ok('new_project_from_example', { name, example: 'blinky-fpga', board });
     await ok('set_process_properties', { project: name, s6_map: map });
     const s = await ok('capture_settings', { project: name, ...SETTINGS });
-    assert.equal(s.text.split('\n')[1], `Block RAMs: 1 (RAMB8BWER) of the device's ${board === 'atlys' ? 116 : 32} RAMB16BWER.`);
+    assert.equal(s.text.split('\n')[1], `Block RAMs: 1 (RAMB16BWER) of the device's ${board === 'atlys' ? 116 : 32} RAMB16BWER.`);
     const run = await ok('run_process', { project: name, process: 'bitstream', toolchain: 'silinx', log_lines: 100 });
     assert.deepEqual(run.data.warnings, []);
     // (the core's two clocks, the design's and JTAG's, are unrelated: said not timed against each other, #9892)
@@ -44,5 +44,6 @@ for (const [board, map] of [['nexys3', 'silinx'], ['atlys', 'silinx'], ['nexys3'
     assert.equal((routed.match(/^inst "\S+" "BUFG",/gm) || []).length, 1);
     const summary = (await ok('get_report', { project: name })).data.summary;
     assert.deepEqual([summary.capture.link, summary.capture.blocks], ['JTAG USER1 (BSCAN_SPARTAN6)', 1]);
+    assert.deepEqual(summary.synthesis.utilization.filter(u => /^ramb/.test(u.id)).map(u => [u.id, u.used]), [['ramb16bwer', 1]]);   // (#9994)
   });
 }

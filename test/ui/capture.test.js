@@ -64,7 +64,7 @@ uiTest('#3176 the logic analyzer: its settings (a problem beside the fields, the
   await fill(page, { probes: ['u_knight.count', 'u_knight.dir'], depth: 16, pre: 20, conds: [['u_knight.dir', 'rise']] });
   assert.deepEqual(await state(page), ['', 'The samples before the trigger are a whole number from 0 to 15.', false]);
   await page.eval(d => { const p = document.querySelector(`${d} .capture-pre`); p.value = '2'; p.dispatchEvent(new Event('input')); }, D);
-  assert.deepEqual(await state(page), ['9 bits × 16 samples: 1 block RAM(s) of the device\'s 12', '', true]);
+  assert.deepEqual(await state(page), ['9 bits × 16 samples: no block RAM (distributed RAM)', '', true]);
   await page.eval(d => document.querySelector(`${d} .dlg-buttons .btn.primary`).click(), D);
   await page.waitFor(d => !document.querySelector(d), [D], { what: 'the dialog closed' });
   // (saved: the line Save logs once silinx.json is written)
@@ -99,7 +99,7 @@ uiTest('#3176 the logic analyzer: its settings (a problem beside the fields, the
     await page.treeRow('#procs', 'Definições do Analisador Lógico', { dbl: true });
     await page.waitFor(d => document.querySelector(d), [D], { what: 'the dialog in Portuguese' });
     const pt = await page.eval(d => [document.querySelector(`${d} .dlg-title span`).textContent, ...[...document.querySelectorAll(`${d} .form-grid > label`)].map(l => l.textContent), document.querySelector(`${d} .capture-cost`).textContent], D);
-    assert.deepEqual(pt, ['Definições do Analisador Lógico', 'Sinais a observar:', 'Relógio:', 'Amostras:', 'Antes do disparo:', 'Disparo:', '9 bits × 16 amostras: 1 block RAM(s) das 12 do dispositivo']);
+    assert.deepEqual(pt, ['Definições do Analisador Lógico', 'Sinais a observar:', 'Relógio:', 'Amostras:', 'Antes do disparo:', 'Disparo:', '9 bits × 16 amostras: nenhuma block RAM (RAM distribuída)']);
     await page.eval(d => [...document.querySelectorAll(`${d} .dlg-buttons .btn`)].pop().click(), D);
   } finally {
     await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
@@ -140,7 +140,7 @@ uiTest('#3481 the logic analyzer on a design with no clock: the board\'s clock i
   const list = await clockList();
   assert.deepEqual([list.options[0], list.value], ['the board\'s clock mclk (B8, 20 ns)', '@board']);
   await fill(page, { probes: ['sw', 'led'], depth: 16, pre: 0 });
-  assert.deepEqual(await state(page), ['6 bits × 16 samples: 1 block RAM(s) of the device\'s 12', '', true]);
+  assert.deepEqual(await state(page), ['6 bits × 16 samples: no block RAM (distributed RAM)', '', true]);
   await page.eval(d => document.querySelector(`${d} .dlg-buttons .btn.primary`).click(), D);
   await page.waitFor(d => !document.querySelector(d), [D], { what: 'the dialog closed' });
   await page.waitConsole(/Logic analyzer: sw, led; 16 samples on the board's clock mclk \(B8, 20 ns\)\. Implement the design and program the board to capture them\./);
@@ -173,7 +173,7 @@ uiTest('#3767 the logic analyzer\'s settings on the Basys 3: the block RAMs as s
   await fill(page, { probes: ['u_knight.count', 'u_knight.dir'], depth: 1024, pre: 64, conds: [['u_knight.dir', 'rise']] });
   assert.deepEqual(await state(page), ['9 bits × 1024 samples: 1 block RAM(s)', '', true]);
   await page.eval(d => { const p = document.querySelector(`${d} .capture-depth`); p.value = '256'; p.dispatchEvent(new Event('input')); }, D);
-  assert.deepEqual(await state(page), ['9 bits × 256 samples: 0 block RAM(s)', '', true]);
+  assert.deepEqual(await state(page), ['9 bits × 256 samples: no block RAM (distributed RAM)', '', true]);
   await page.eval(d => [...document.querySelectorAll(`${d} .dlg-buttons .btn`)].pop().click(), D);
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   try {

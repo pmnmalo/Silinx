@@ -16,7 +16,7 @@ const ALLOWED = new Map([]);
 // core/'s and server/'s family conditions (#6050): each to go to the family's descriptor (the audit's roadmap, wave 3)
 const CORE_ALLOWED = new Map([
   ['core/blockram.js', 7], ['core/flow-ide.js', 1], ['core/flow-models-nextpnr.js', 2], ['core/ila-insert.js', 1],
-  ['core/ila.js', 3], ['core/isesch-prims.js', 1],
+  ['core/ila.js', 2], ['core/isesch-prims.js', 1],
   ['server/ise.js', 2], ['server/mcp-capture.js', 2], ['server/open-flow-run.js', 1], ['server/open-flow.js', 3], ['server/programmer.js', 2],
 ]);
 // the regular expressions that name two families or more (an alternation of their ids), in web/js, core/ and server/

@@ -96,15 +96,19 @@ test('#3481 capture_settings clock board: gates (no clock) on the Basys2\'s MCLK
   assert.deepEqual(s.data.capture.boardClock, { name: 'mclk', label: 'MCLK oscillator (25/50/100 MHz via JP4, default 50 MHz)', pin: 'B8', period: 20, iostandard: 'LVCMOS33', dedicated: false });
   assert.equal(s.data.capture.clock, undefined);
   assert.match(s.text, /^Capture: sw \(4 bits\), led \(2 bits\); 6 bits x 16 samples on the board's clock mclk \(B8, 20 ns\), 0 before the trigger: sw changes\.$/m);
+  assert.equal(s.text.split('\n')[1], 'Block RAMs: 0 (distributed RAM).');   // (#9994)
   const run = await ok('run_process', { project: 'g', process: 'bitstream', toolchain: 'silinx' });
   assert.deepEqual(run.data.warnings, []);
-  assert.match(run.text, /^Logic analyzer: sw\[4\], led\[2\]; 6 bits x 16 samples on the board's clock mclk \(B8, 20 ns\), 0 before the trigger \(sw changes\); 1 block RAM\(s\), read over JTAG USER1 \(BSCAN_SPARTAN3\)\.$/m);
+  assert.match(run.text, /^Logic analyzer: sw\[4\], led\[2\]; 6 bits x 16 samples on the board's clock mclk \(B8, 20 ns\), 0 before the trigger \(sw changes\); no block RAM \(distributed RAM\), read over JTAG USER1 \(BSCAN_SPARTAN3\)\.$/m);
   const routed = fs.readFileSync(path.join(P.projectDir('g'), 'build', 'open', 'routed.xdl'), 'utf8');
   // (the clock port's input buffer on B8; the design's own pins at their places)
   assert.ok(/^inst "silinx_board_clk" "IBUF",placed \S+ B8 /m.test(routed), (/^inst "silinx_board_clk".*$/m.exec(routed) || ['no silinx_board_clk'])[0]);
   assert.ok(/^inst "sw<3>" "IBUF",placed \S+ B4 /m.test(routed));
   assert.ok(fs.existsSync(path.join(P.projectDir('g'), 'build', 'gates.bit')));
-  assert.equal((await ok('get_report', { project: 'g' })).data.summary.capture.clock, 'the board\'s clock mclk (B8, 20 ns)');
+  const { capture, synthesis } = (await ok('get_report', { project: 'g' })).data.summary;
+  assert.equal(capture.clock, 'the board\'s clock mclk (B8, 20 ns)');
+  // (#9994: the capture's figure is the utilization's: no block RAM)
+  assert.deepEqual([capture.blocks, synthesis.utilization.find(u => u.id === 'ramb16')], [0, undefined]);
   // a signal again: the board's clock replaced
   await ok('new_project_from_example', { name: 'bk', example: 'blinky-fpga' });
   await ok('capture_settings', { project: 'bk', probes: ['u_knight.dir'], clock: 'board', depth: 16 });

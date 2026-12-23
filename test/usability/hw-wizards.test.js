@@ -350,7 +350,7 @@ uiTest('usability: the logic analyzer\'s settings: blinky-fpga\'s direction and 
   }, {
     changes: false, lines: ['Logic analyzer: u_knight.dir, u_knight.count; 16 samples on clk. Implement the design and program the board to capture them.'],
     expect: async () => {
-      const [cost, wrong] = await s.trs(['9 bits × 16 samples: 1 block RAM(s) of the device\'s 12', 'The samples before the trigger are a whole number from 0 to 15.']);
+      const [cost, wrong] = await s.trs(['9 bits × 16 samples: no block RAM (distributed RAM)', 'The samples before the trigger are a whole number from 0 to 15.']);
       same(seen, [['', wrong, false], [cost, '', true]], 'the cost, the problem, Save');
       same(JSON.parse(await readWs(env, 'UsabIla', 'silinx.json')).capture, { probes: ['u_knight.dir', 'u_knight.count'], clock: 'clk', depth: 16, pre: 2, trigger: { combine: 'and', conditions: [{ probe: 'u_knight.dir', op: 'rise' }] } }, 'the settings saved');
     },

@@ -57,7 +57,7 @@ async function boardClock(name, pj) {
 
 const summary = (settings, r) => [
   `Capture: ${r.ins.probes.map(p => `${p.path} (${p.width} bit${p.width > 1 ? 's' : ''})`).join(', ')}; ${r.ins.plan.width} bits x ${settings.depth} samples on ${r.clockText}, ${settings.pre ?? 0} before the trigger: ${r.trigger}.`,
-  `Block RAMs: ${r.cost.blocks} (${r.ins.plan.memory?.primName || 'inferred'})${r.cost.total != null ? ` of the device's ${r.family === 'spartan6' ? `${r.cost.total / 2} RAMB16BWER` : `${r.cost.total} RAMB16`}` : ''}.`,
+  `Block RAMs: ${r.cost.blocks} (${r.ins.plan.memory?.primName || 'inferred'})${r.cost.blocks && r.cost.total != null ? ` of the device's ${r.family === 'spartan6' ? `${r.cost.total / 2} RAMB16BWER` : `${r.cost.total} RAMB16`}` : ''}.`,
 ];
 const dataOf = (name, settings, r) => ({ project: name, capture: settings, probes: r.ins.probes.map(({ path, width, kind }) => ({ path, width, kind })),
   width: r.ins.plan.width, blocks: r.cost.blocks, deviceBlocks: r.cost.total == null ? null : r.family === 'spartan6' ? r.cost.total / 2 : r.cost.total, trigger: r.trigger });
@@ -65,7 +65,7 @@ const dataOf = (name, settings, r) => ({ project: name, capture: settings, probe
 export const CAPTURE_TOOLS = [
   {
     name: 'capture_settings', title: 'Logic Analyzer Settings',
-    description: 'Show, change or clear a project\'s logic analyzer capture (as ChipScope / Vivado\'s ILA): probes (signals by path below the top: count, u_ctl.state), clock, depth, pre (samples before the trigger), trigger. Implement adds the capture core with a BSCAN (sources unchanged), read over the JTAG cable. Checked on the top: each probe\'s width, the block RAMs against the device\'s. No settings given: the current ones; clear: none.',
+    description: 'Show, change or clear a project\'s logic analyzer capture (as ChipScope / Vivado\'s ILA): probes (signals by path below the top: count, u_ctl.state), clock, depth, pre (samples before the trigger), trigger. Implement adds the capture core with a BSCAN (sources unchanged), read over the JTAG cable. Checked on the top: each probe\'s width, the block RAMs it takes (none for a small capture) against the device\'s. No settings given: the current ones; clear: none.',
     inputSchema: { type: 'object', properties: {
       project: PROJECT,
       probes: { type: 'array', items: { type: 'string' }, description: 'The signals to watch, by their path below the top (count, u_ctl.state).' },
