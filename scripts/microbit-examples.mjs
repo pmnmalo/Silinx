@@ -2,7 +2,8 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // The BBC micro:bit v2's six examples' benches (#6646's phase 5): each examples/<name>-microbit's silinx.json and
 // bench/bench.circ.json, the micro:bit plugged into its edge connector's breakout (its part, microbit-v2) with its shield:
-// LD0..LD7 on P0, P1, P2, P8, P9, P12, P13, P14 (lit by a 1) and SW0..SW3 on P15, P16, P19, P20 (1 when on), its display's
+// LD0..LD7 on P0, P1, P2, P8, P9, P12, P19, P20 (lit by a 1) and SW0..SW3 on P15, P16, P13, P14 (1 when on; none on P19 or
+// P20, which the board pulls up, 4.7 kΩ: a switch there reads on with no shield, #9845), its display's
 // pins (P3, P4, P6, P7, P10) and buttons A and B's (P5, P11) left to the board, each wire from a pin of its part down to
 // a lane of its own below the shield, along it, and up to the other pin (as the ESP32 boards' benches,
 // scripts/esp32-examples.mjs). The programs (examples/<name>-microbit/microbit/main.py) are written by hand: the micro:bit's
@@ -17,8 +18,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 /** The examples made, in the FPGA examples' order. */
 const NAMES = ['blinky', 'traffic', 'stopwatch', 'clock', 'lock', 'uart'];
 /** The shield's LEDs' and switches' pins. */
-export const LED_PINS = ['P0', 'P1', 'P2', 'P8', 'P9', 'P12', 'P13', 'P14'];
-export const SW_PINS = ['P15', 'P16', 'P19', 'P20'];
+export const LED_PINS = ['P0', 'P1', 'P2', 'P8', 'P9', 'P12', 'P19', 'P20'];
+export const SW_PINS = ['P15', 'P16', 'P13', 'P14'];
 
 // the parts: the micro:bit (its node), LD0..LD7 and SW0..SW3 below it
 const PARTS = [

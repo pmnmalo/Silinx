@@ -129,3 +129,16 @@ test('#6576 try_it a micro:bit\'s MicroPython function, as the code editor\'s Tr
   const no = await call('try_it', { project: 'mb6', file: 'microbit/main.py', routine: 'nope' });
   assert.deepEqual([no.isError, no.text], [true, 'try_it: no function \'nope\' in microbit/main.py (its functions: lit)']);
 });
+
+test('#9845 P19 and P20 with nothing wired read 1 in Try it, the board\'s and a function\'s: the board\'s pull-ups; a control that holds one at 0 decides', { timeout: 120000 }, async () => {
+  await ok('new_project', { name: 'mb9845', board: 'microbit-v2' });
+  await ok('tool_sets', { enable: ['verify'] });
+  await P.writeFile('mb9845', 'microbit/main.py', ['from microbit import *', 'def rd():', '    pin19.set_pull(pin19.PULL_DOWN)', '    return [pin13.read_digital(), pin14.read_digital(), pin19.read_digital(), pin20.read_digital()]',
+    'sleep(50)', 'print(rd())', 'while True:', '    sleep(100)', ''].join('\n'));
+  const r = await ok('try_it', { project: 'mb9845', file: 'microbit/main.py', routine: 'rd', arguments: [] });
+  assert.equal(r.data.result, '[0, 0, 1, 1]');
+  const said = async controls => { const s = await ok('try_it', { project: 'mb9845', bench: true, time_ns: 100e6, controls }); assert.deepEqual([s.data.warnings, s.data.errors], [[], []], s.text); return s.data.terminals['microbit.repl']; };
+  assert.equal(await said([]), '[0, 0, 1, 1]\n');
+  assert.equal(await said([{ node: 'microbit', control: 'P19', value: 0, at_ns: 1e6 }]), '[0, 0, 0, 1]\n');
+  assert.equal(await said([{ node: 'microbit', control: 'P19', value: 0, at_ns: 1e6 }, { node: 'microbit', control: 'P19', value: 'z', at_ns: 2e6 }]), '[0, 0, 1, 1]\n');
+});

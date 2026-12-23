@@ -11,7 +11,7 @@ import { prepareSystem, systemReport, disposeSystem } from '../core/bench-run.js
 import { esp32Prelude } from '../core/esp32-python.js';
 import { esp32EngineText } from '../core/bench-sim-esp32.js';
 import { MicrobitNode, MICROBIT_LEDS } from '../core/bench-sim-nrf52.js';
-import { glyph, IMAGES, displayPinText, MICROBIT_PINS } from '../core/microbit-python.js';
+import { glyph, IMAGES, displayPinText, MICROBIT_PINS, BOARD_PULL_UPS } from '../core/microbit-python.js';
 import { gestureOf, senseValue, MICROBIT_SENSES } from '../core/microbit-sense.js';
 import { mcuBoard, newSystem, normalizeSystem } from '../core/bench-doc.js';
 import { addNode } from '../core/bench-edit.js';
@@ -125,6 +125,24 @@ test('#6646 its pins: write_digital its output, read_digital its input (the pull
   t.r.sim.nodes.get('mb').setPin('P0', 0);
   t.r.sim.run(5e9);
   assert.equal(systemReport(t.r).terminals['mb.repl'], 'True False\n');
+});
+
+// (micro:bit's edge connector page, tech.microbit.org/hardware/edgeconnector, read 2026-12-23: "There are 4K7 pull-ups
+// fitted to both pins on the board", P19 and P20; 10 kΩ ones on buttons A's and B's; the chip's own pulls about 12 kΩ)
+test('#9845 P19 and P20 with nothing wired read 1, the board\'s 4.7 kΩ pull-ups stronger than the chip\'s pull-down; what drives them decides; P13 and P14 read 0', async () => {
+  assert.deepEqual(BOARD_PULL_UPS, [5, 11, 19, 20]);
+  const s = await start(['from microbit import *', 'def rd():', '    print(*[p.read_digital() for p in (pin13, pin14, pin19, pin20)])', 'rd()',
+    'for pull in (pin19.PULL_DOWN, pin19.NO_PULL, pin19.PULL_UP):', '    for p in (pin13, pin14, pin19, pin20):', '        p.set_pull(pull)', '    rd()',
+    'for p in (pin19, pin20):', '    p.set_pull(p.PULL_DOWN)', 'sleep(4)', 'rd()', 'sleep(4)', 'rd()', 'sleep(4)', 'rd()', 'pin19.write_digital(0)', 'print(pin19.read_digital())', ''].join('\n'));
+  const mb = s.mb(), at = (ms, p19, p20) => { s.r.sim.run(ms * 1e9); mb.setPin('P19', p19); mb.setPin('P20', p20); };
+  at(2, 0, 1);
+  at(6, 1, 0);
+  at(10, null, null);
+  s.r.sim.run(20e9);
+  const rep = systemReport(s.r);
+  assert.deepEqual([rep.warnings, rep.errors], [[], []]);
+  // (by default; pulled down, not pulled, pulled up; driven 0 and 1, 1 and 0; let go; an output then an input again)
+  assert.equal(rep.terminals['mb.repl'], ['0 0 1 1', '0 0 1 1', '0 0 1 1', '1 1 1 1', '1 1 0 1', '1 1 1 0', '1 1 1 1', '1', ''].join('\n'));
 });
 
 test('#6646 Image: its string, its size, set_pixel and its bounds, a built-in image read only, shift, invert, crop, +, *, repr and str', async () => {

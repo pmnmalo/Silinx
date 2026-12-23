@@ -60,7 +60,8 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
     **micro:bit** lacks `run_every`, a pin's `was_touched`, `get_touches` and `set_touch_mode`, `microphone.sound_level_db`
     and the modules `neopixel`, `log`, `power` and `speech`; it has no `asyncio`, nor has the board. A program that uses
     one stops with its name (`machine.RTC: not simulated in Silinx's behavioural ESP32`): the limit is Silinx's, not a
-    mistake of the program.
+    mistake of the program. The micro:bit's P19 and P20 read 1 with nothing wired, as on the board, which pulls them up
+    (4.7 kΩ), whatever pull the program asks for.
   - A **Pico** runs MicroPython's own firmware, which the local server downloads once; what it prints is shown in a
     terminal of its own, its REPL (`import machine; machine.soft_reset()` typed there runs the program again). A Pico in **CircuitPython** (its Properties' Firmware) runs the `code.py` of its
     CIRCUITPY drive, with its folder's other files, as on the board; Program Node copies them to a real Pico's CIRCUITPY

@@ -69,6 +69,9 @@ export const MICROBIT_PINS = [...Array(17).keys(), 19, 20];
 const ANALOG_PINS = [0, 1, 2, 3, 4, 10];
 const TOUCH_PINS = [0, 1, 2];
 const DISPLAY_PINS = [3, 4, 6, 7, 10];
+/** The pins the board itself pulls up, with nothing wired read 1 whatever the program's pull: buttons A's and B's (10 kΩ)
+ *  and the external I²C bus's, P19 and P20 (4.7 kΩ, #9845), each stronger than the chip's own pulls (about 12 kΩ). */
+export const BOARD_PULL_UPS = [5, 11, 19, 20];
 
 /** What a program that uses a display's pin while the display is on is told (a ValueError). */
 export const displayPinText = n => `pin${n} is the display's: display.off() frees it`;
@@ -78,6 +81,7 @@ const MODULES = `_WHO = "micro:bit"
 sys.path[:] = [p for p in sys.path if p != ".frozen"]
 _font = bytes.fromhex("${FONT_BYTES.map(b => b.toString(16).padStart(2, '0')).join('')}")
 _DISPLAY_PINS = ${JSON.stringify(DISPLAY_PINS)}
+_BOARD_PULL_UPS = ${JSON.stringify(BOARD_PULL_UPS)}
 class Image:
     def __init__(self, *a):
         self._ro = False
@@ -347,8 +351,8 @@ class _MicroBitPin:
         self._mode = mode
     def _input(self, mode):
         self._take(mode)
-        # (buttons A and B's pins: the board's pull-ups, whatever the program's)
-        _silinx.pin_mode(self._n, 1, 2 if self._n in (5, 11) or self._pull == 2 else 1 if self._pull == 1 else 0)
+        # (buttons A's and B's pins, P19 and P20: the board's pull-ups, whatever the program's)
+        _silinx.pin_mode(self._n, 1, 2 if self._n in _BOARD_PULL_UPS or self._pull == 2 else 1 if self._pull == 1 else 0)
     def write_digital(self, v):
         if v not in (0, 1, True, False):
             raise ValueError("value must be 0 or 1")

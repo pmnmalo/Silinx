@@ -14,6 +14,7 @@ import { PROCESSOR_EXAMPLES } from '../core/examples.js';
 import { oneDevice } from '../core/project-devices.js';
 import { readBenchModel } from '../core/bench-doc.js';
 import { normalizeCircuit } from '../core/circuit.js';
+import { partPins } from '../core/circuit-parts.js';
 import { microbitExamples, LED_PINS, SW_PINS } from '../scripts/microbit-examples.mjs';
 
 let tmp;
@@ -21,6 +22,7 @@ before(async () => { tmp = await scratchEnv('silinx-processor-examples-microbit-
 after(() => tmp && fs.rmSync(tmp, { recursive: true, force: true }));
 
 const { handle } = await import('../server/mcp.js');
+const P = await import('../server/projects.js');
 let id = 0;
 async function call(name, args = {}) {
   const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result;
@@ -67,7 +69,7 @@ test('#6646 the micro:bit\'s examples: Board projects of the micro:bit with its 
     const c = await ok('check_drawing', { project: name, file: SYS });
     assert.deepEqual([lines(c.text)[0], c.data.errors, c.data.warnings], [`Bench ${n.replace(/-/g, '_')}: 1 device, 0 cables`, [], []], n);
   }
-  assert.deepEqual([LED_PINS, SW_PINS], [['P0', 'P1', 'P2', 'P8', 'P9', 'P12', 'P13', 'P14'], ['P15', 'P16', 'P19', 'P20']]);
+  assert.deepEqual([LED_PINS, SW_PINS], [['P0', 'P1', 'P2', 'P8', 'P9', 'P12', 'P19', 'P20'], ['P15', 'P16', 'P13', 'P14']]);
 });
 
 test('#6646 blinky-microbit: the knight rider on LD0..LD7, a step every 400 ms; the speed on the display; SW1 the binary counter; B faster', async () => {
@@ -76,6 +78,32 @@ test('#6646 blinky-microbit: the knight rider on LD0..LD7, a step every 400 ms; 
   assert.equal((await emulate(name, 1000))[1], '99999:90000:99990:00009:99990');
   assert.deepEqual((await emulate(name, 1300, [['SW1', 700]]))[0], ['LD0', 'LD1']);
   assert.deepEqual((await emulate(name, 1300, [...press('B', 700), ['B', 900]]))[0], ['LD6']);
+});
+
+test('#9845 blinky-microbit: SW2 (P13) the pause, SW3 (P14) the inversion, LD6 and LD7 on P19 and P20', async () => {
+  const name = await made('blinky-microbit');
+  assert.deepEqual((await emulate(name, 1300, [['SW2', 700]]))[0], ['LD1']);
+  assert.deepEqual((await emulate(name, 1300, [['SW3', 700]]))[0], ['LD0', 'LD1', 'LD2', 'LD4', 'LD5', 'LD6', 'LD7']);
+});
+
+test('#9845 a project made before, its switches on P19 and P20 and its LD6 and LD7 on P13 and P14, runs as it did: its switches decide, off and on', async () => {
+  const name = await made('blinky-microbit');
+  // (its program and its wires as they were: P13 for P19, P14 for P20)
+  const was = { 13: 19, 14: 20, 19: 13, 20: 14 };
+  const py = await P.readFile(name, 'microbit/main.py');
+  await P.writeFile(name, 'microbit/main.py', py.replace(/\b(pin|P)(13|14|19|20)\b/g, (_, p, n) => p + was[n]));
+  assert.match(await P.readFile(name, 'microbit/main.py'), /^SWS = \[pin15, pin16, pin19, pin20\]$/m);
+  const m = JSON.parse(await P.readFile(name, SYS)), pins = partPins(m.parts[0]);
+  const at = Object.fromEntries([13, 14, 19, 20].map(n => [n, pins.find(q => q.name === `P${n}`)]));
+  let moved = 0;
+  for (const w of m.wires) {
+    const n = [13, 14, 19, 20].find(k => w.points[0][0] === at[k].x && w.points[0][1] === at[k].y);
+    if (n) { w.points[0][0] = w.points[1][0] = at[was[n]].x; moved++; }
+  }
+  assert.equal(moved, 4);
+  await P.writeFile(name, SYS, JSON.stringify(m, null, 2));
+  assert.deepEqual(await emulate(name, 1300), [['LD3'], '44444:40000:44440:00004:44440', '']);
+  assert.deepEqual((await emulate(name, 1300, [['SW2', 700]]))[0], ['LD1']);
 });
 
 test('#6646 traffic-microbit: the cars\' green (LD5) and the pedestrians\' red (LD1) until A; a pedestrian waiting on the display; then yellow (LD6)', async () => {
