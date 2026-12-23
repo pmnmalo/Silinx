@@ -359,11 +359,13 @@ function intermediate(cx, base, T, value, before, k = null) {
 function instanceH(cx, it) {
   return hoisting(cx, it.name, before => instanceConns(cx, it, before));
 }
-// Whether a name, r, has the VHDL type of the port it is connected to (a part-select of a signed vector: either's, #9886)
+// Whether a name, r, has the VHDL type of the port it is connected to (a part-select of a signed vector: either's, #9886), and
+// its width, where both are known (#10027)
 function goesWith(r, port) {
   const t = port.type;
   if (t && t.kind !== 'logic') return true;
-  const want = !t?.range ? 'sl' : t.signed ? 'sgn' : 'slv';
+  const want = !t?.range ? 'sl' : t.signed ? 'sgn' : 'slv', w = t?.range ? portWidth(port) : 1;
+  if (w != null && r.w != null && r.w !== w) return false;
   return (r.raw ? (port.dir === 'in' && want === 'slv') || want === 'sgn' : r.t === want);
 }
 // an output connected to a name of another type: a signal of the port's type, given to the name as an assignment
@@ -390,12 +392,12 @@ function instanceConns(cx, it, before) {
     const port = m?.ports.find(p => p.name === n);
     // (an expression given to an input: a signal of its own, of the port's width; VHDL-93 connects names only)
     let r = cx.measured(() => exprH(cx, c.expr));
-    // (and a name whose VHDL type is not the port's: a port map converts nothing, #10025)
+    // (and a name whose VHDL type or width is not the port's: a port map converts nothing, #10025)
     const other = r.t !== 'lit' && r.t !== 'int' && port && !goesWith(r, port);
     if ((!r.name || r.made || other) && r.t !== 'lit' && r.t !== 'int') {
       if (port && port.dir !== 'in') {
         if (!r.name || r.made) cannot(`an expression connected to the output '${n}' of '${it.name}'`, it);
-        if (port.dir !== 'out') cannot(`'${targetName(c.expr)}' connected to the inout port '${n}' of '${it.name}', of another type`, it);
+        if (port.dir !== 'out') cannot(`'${targetName(c.expr)}' connected to the inout port '${n}' of '${it.name}', of another type or width`, it);
         return `${formal} => ${outputSignal(cx, `${it.name}_${n}`, port, r, c.expr, before)}`;
       }
       const PT = !port ? null : other && port.type?.range && portWidth(port) == null ? { t: port.type.signed ? 'sgn' : 'slv', w: r.w } : typeOf(cx, port.type);
