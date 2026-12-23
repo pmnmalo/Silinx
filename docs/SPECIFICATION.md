@@ -1763,6 +1763,12 @@ is no pin of the board, a clock's pin, two lines on one pin and a board with no 
 one of the module's ports is on. Implement adds the lines' pins, each with its board's I/O standard, to the build
 folder's copy of the constraints file: the project's is not changed. The module may then have no pin of its own on the
 board. The build plan calls the device out of date once its register map's path or its EMIO lines change.
+A Zynq device beside others on the bench needs **no module of its own** (#9657, `core/project-devices.js` `psAlone`) when it has a
+PS program and EMIO lines: its PL is Silinx's top alone, `<device>_zynq`: the PS7, the lines and its PL function, if any. Check
+Bench calls it complete, Simulate, Try it and Implement run it, and the Implementation tab has its processes. Its build's
+constraints are its lines' alone: a constraints file left of a module it had is not read. With a register map it needs a module,
+whose ports are the map's registers; with neither a module nor EMIO lines it is an FPGA node with no module, as any other.
+
 A Zynq device **alone on its project's bench**, no terminal nor other device, is checked, built, simulated and tried the same
 (#9683, `core/zynq-pl-build.js` `loneBuild`, both editions'). Its register map, its PL function and its lines are its part's, read into the
 project as `psMap`, `psFn` and `psEmio` and never written from it. Its bench's Check Circuit says its PS's problems (its program, clocks,

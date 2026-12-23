@@ -15,6 +15,7 @@
 //   - a function of the PS's program in the PL (#9246; `fn`): the module Silinx HLS makes of it, its registers (s_axilite) a
 //     second AXI4-Lite slave in a window of its own (core/zynq-pl-slaves.js); alone on M_AXI_GP0 when there is no map.
 // The map, the function and the EMIO lines may each be missing, not all: with neither a map nor a function, M_AXI_GP0 is not used.
+// The module may be missing too (#9657; `module` { name: the device's, ports: [], none: true }): a program on its board's pins over EMIO.
 // The PS7's port names are UG585's and Vivado's unisim PS7's (MAXIGP0*, FCLKCLK, FCLKRESETN, MIO, DDR*, PSCLK, PSPORB,
 // PSSRSTB). The top is built by Vivado (the PS7 a hard block); the PS is set up by Silinx's ps7_init over JTAG
 // (core/zynq-ps7.js, its post-configuration once the PL is configured). Isomorphic ES module, no DOM.
@@ -92,14 +93,15 @@ export function plTopWiring(module, map, pins = {}) {
 // what the top holds, for its header; its M_AXI_GP0's bridge and slave only with a map
 const holds = (map, E, fn) => [map ? `its M_AXI_GP0 bridged to the register\n@ map ${map.name}'s AXI4-Lite slave` : null,
   fn ? `${map ? '' : 'its M_AXI_GP0 bridged to '}the registers of its program's\n@ function ${fn.name} (Silinx HLS), at ${windowHex(fn)}` : null, E.length ? `its GPIO's EMIO line${E.length > 1 ? 's' : ''} ${E.map((e) => e.line).join(', ')}` : null].filter(Boolean).join(', ');
-// what its header says to edit
-const edits = (map, fn) => `${map ? 'the map and ' : ''}${fn ? `${fn.name}'s C and ` : ''}the module`;
+// its header: whose top it is, what it holds, what to edit
+const edits = (module, map, fn) => (module.none ? `${fn ? `${fn.name}'s C and ` : ''}the device's EMIO lines` : `${map ? 'the map and ' : ''}${fn ? `${fn.name}'s C and ` : ''}the module`);
+const header = (top, module, map, E, fn, c) => `${c} ${top}: the Zynq PL's top of ${module.none ? `the device ${module.name}, with no module of its own` : module.name}, written by Silinx (#4688): the PS7${module.none ? ' and' : ','} ${holds(map, E, fn).replaceAll('@', c)}${module.none ? '' : ', and the module'}. Generated (edit ${edits(module, map, fn)}, not this file).`;
 const vRange = (w) => (w === 1 ? '' : `[${w - 1}:0]`);
 
 function verilog(top, module, map, w, E, fixedIo, fn) {
   const bus = map || fn, split = map && fn, net = split ? 'gp0_map' : 'gp0';   // (the map's slave's own handshakes beside the function's)
   const FX = fixedIo ? FIXED : [], own = ownPs7(bus, w, E), rest = unusedPs7(own, fixedIo), clocked = own.some(([n]) => n === 'FCLKCLK');
-  const L = [`// ${top}: the Zynq PL's top of ${module.name}, written by Silinx (#4688): the PS7, ${holds(map, E, fn).replaceAll('@', '//')}, and the module. Generated (edit ${edits(map, fn)}, not this file).`, `module ${top} (`];
+  const L = [header(top, module, map, E, fn, '//'), `module ${top} (`];
   const ports = [...FX.map(([n, , wd]) => `    inout  wire ${vRange(wd).padEnd(7)}${n}`), ...w.board.map((p) => `    ${p.dir === 'in' ? 'input ' : p.dir === 'out' ? 'output' : 'inout '} wire ${vRange(p.width ?? 1).padEnd(7)}${p.name}`),
     ...E.map((e) => `    ${e.dir === 'in' ? 'input ' : e.dir === 'out' ? 'output' : 'inout '} wire ${' '.repeat(7)}${emioPort(e.line)}`)];
   L.push(ports.join(',\n'), ');');
@@ -142,7 +144,8 @@ function verilog(top, module, map, w, E, fixedIo, fn) {
   // (the registers' nets between the slave and the module)
   const reg = (m) => module.ports.find((p) => p.name === m);
   if (map) L.splice(L.indexOf('    reg  [11:0] gp0_awid_q = 12\'d0, gp0_arid_q = 12\'d0;'), 0, ...w.slave.map(([, m]) => `    wire ${vRange(reg(m).width ?? 1).padEnd(7)}r_${m};`));
-  L.push(`    ${module.name} user (`, [...(w.fclk ? [`        .${w.fclk}(fclk)`] : []), ...w.slave.map(([, m]) => `        .${m}(r_${m})`), ...w.board.map((p) => `        .${p.name}(${p.name})`)].join(',\n'), '    );', 'endmodule', '');
+  if (!module.none) L.push(`    ${module.name} user (`, [...(w.fclk ? [`        .${w.fclk}(fclk)`] : []), ...w.slave.map(([, m]) => `        .${m}(r_${m})`), ...w.board.map((p) => `        .${p.name}(${p.name})`)].join(',\n'), '    );');
+  L.push('endmodule', '');
   return L.join('\n');
 }
 
@@ -156,7 +159,7 @@ function vhdl(top, module, map, w, E, fixedIo, fn) {
   const ports = [...FX.map(([n, , wd]) => [n, 'inout', vType(wd)]), ...w.board.map((p) => [p.name, vdir(p.dir).trim(), vType(p.width ?? 1)]),
     ...E.map((e) => [emioPort(e.line), e.dir, 'STD_LOGIC'])];
   const pw = Math.max(...ports.map((p) => p[0].length));
-  const L = [`-- ${top}: the Zynq PL's top of ${module.name}, written by Silinx (#4688): the PS7, ${holds(map, E, fn).replaceAll('@', '--')}, and the module. Generated (edit ${edits(map, fn)}, not this file).`,
+  const L = [header(top, module, map, E, fn, '--'),
     'library IEEE;', 'use IEEE.STD_LOGIC_1164.ALL;', 'library UNISIM;', 'use UNISIM.VCOMPONENTS.ALL;', '', `entity ${top} is`,
     ...ports.map((p, i) => `${i ? '           ' : '    Port ( '}${p[0].padEnd(pw)} : ${p[1].padEnd(5)} ${p[2]}${i === ports.length - 1 ? ');' : ';'}`), `end ${top};`, '',
     `architecture rtl of ${top} is`,
@@ -189,8 +192,8 @@ function vhdl(top, module, map, w, E, fixedIo, fn) {
   if (E.length) L.push('    -- the PS\'s GPIO over EMIO: an output its data, a pin both ways driven while its enable (DIRM and OEN) is high',
     ...E.filter((e) => e.dir !== 'in').map((e) => `    ${emioPort(e.line)} <= ps_emio_o(${e.line})${e.dir === 'inout' ? ` when ps_emio_tn(${e.line}) = '1' else 'Z'` : ''};`),
     ...(E.some((e) => e.dir !== 'out') ? [`    ps_emio_i <= (${E.filter((e) => e.dir !== 'out').map((e) => `${e.line} => ${emioPort(e.line)}`).join(', ')}, others => '0');`] : []));
-  L.push(`    user : entity work.${module.name}`, '        port map (', [...(w.fclk ? [`            ${w.fclk} => fclk`] : []), ...w.slave.map(([, m]) => `            ${m} => r_${m}`), ...w.board.map((p) => `            ${p.name} => ${p.name}`)].join(',\n'), '        );',
-    'end rtl;', '');
+  if (!module.none) L.push(`    user : entity work.${module.name}`, '        port map (', [...(w.fclk ? [`            ${w.fclk} => fclk`] : []), ...w.slave.map(([, m]) => `            ${m} => r_${m}`), ...w.board.map((p) => `            ${p.name} => ${p.name}`)].join(',\n'), '        );');
+  L.push('end rtl;', '');
   return L.join('\n');
 }
 

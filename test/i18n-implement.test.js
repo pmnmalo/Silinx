@@ -64,7 +64,7 @@ const REAL = {
   "the module '": ["the module 'counter' does not elaborate: it has errors", "fpga: the module 'counter' does not elaborate: it has errors"],
   'WARNING: ${node.id}: its module ': ['fpga: its module inv (its Modules) is no module of the Library (lib/)'],
   '${node.id}: its Library modules: ': ['fpga: its Library modules: lib/a.vhd, lib/b.vhd'],
-  '${node.id}: its module ': ['fpga: its module m on basys2 (100), its constraints fpga/m.ucf, built in build/nodes/fpga/.', 'fpga: its module m on basys2, its constraints fpga/fpga.ucf from its pins, built in build/nodes/fpga/.'],
+  '${node.id}: ${node.module ? ': ['zybo: no module of its own on zybo-z7 (20), its constraints zybo.xdc from its EMIO lines, built in build/nodes/zybo/.', 'fpga: its module m on basys2 (100), its constraints fpga/m.ucf, built in build/nodes/fpga/.', 'fpga: its module m on basys2, its constraints fpga/fpga.ucf from its pins, built in build/nodes/fpga/.'],
   '${n.id}: done.': ['fpga: done.'],
   'the device(s) ': ['the device(s) fpga, b failed'],
   'cancelled by user': ['cancelled by user'],
@@ -134,6 +134,10 @@ test('#9245 a Zynq\'s PL\'s top\'s line and its EMIO lines\' refusals', async ()
   assert.equal(inPortuguese((await top({ psEmio: emio })).said), 'zybo: o topo da sua PL m_zynq (zybo/m_zynq.v), escrito pelo Silinx: o PS7, o EMIO do seu GPIO 0 em led[0], 1 em sw[0], e m.');
   assert.equal(inPortuguese((await top({ psMap: 'zybo/r.regs.json', psEmio: emio })).said),
     'zybo: o topo da sua PL m_zynq (zybo/m_zynq.v), escrito pelo Silinx: o PS7, o seu M_AXI_GP0 nos registos de zybo/r.regs.json, o EMIO do seu GPIO 0 em led[0], 1 em sw[0], e m.');
+  // (no module of its own, #9657: its top's line, its constraints')
+  assert.equal(inPortuguese((await top({ module: null, ps: 'zybo/ps/main.c', psEmio: emio })).said), 'zybo: o topo da sua PL zybo_zynq (zybo/zybo_zynq.v), escrito pelo Silinx: o PS7, o EMIO do seu GPIO 0 em led[0], 1 em sw[0]; o dispositivo não tem módulo próprio.');
+  assert.equal(inPortuguese('zybo: no module of its own on zybo-z7 (20), its constraints zybo.xdc from its EMIO lines, built in build/nodes/zybo/.'),
+    'zybo: sem módulo próprio na zybo-z7 (20), as suas restrições zybo.xdc feitas das suas linhas EMIO, construído em build/nodes/zybo/.');
   const why = (x, ports) => top(x, ports).then(() => assert.fail('not refused'), (e) => `zybo: ${e.message}`);
   assert.equal(inPortuguese(await why({ psEmio: { 0: 'led[9]', 1: 'clk', 2: 'sw[0]', 3: 'sw[0]', 4: 'q r', 64: 'led[0]' } })), 'zybo: zybo: a linha EMIO 0 do PS está em led[9], que não é um pino da zybo-z7 (os seus led: led[0] a led[3]); '
     + 'a linha EMIO 1 do PS está em clk, um relógio da zybo-z7; as linhas EMIO 2 e 3 do PS estão ambas em sw[0]; a linha EMIO 4 do PS está em q r, que não é um pino da zybo-z7; a linha EMIO 64 do PS não é uma das do seu GPIO, 0 a 63');

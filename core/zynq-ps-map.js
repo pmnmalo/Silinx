@@ -14,11 +14,13 @@ import { isIdent } from './ident.js';
 import { isRegmapFile, readRegmap } from './regmap.js';
 import { psOfBoard, psNodeRoot, isPsPath } from './zynq-ps.js';
 import { resolveBoard } from './devices.js';
-import { psTopName, psTopped } from './project-devices.js';
+import { psAlone, psTopName, psTopped } from './project-devices.js';
 
 export { psTopName };
 /** The top the FPGA node `n` is built from, its bitstream's name: Silinx's with a map, a function or EMIO lines, else its module. */
-export const builtTopName = (n) => (psTopped(n) ? psTopName(n.module) : n.module);
+export const builtTopName = (n) => (psTopped(n) ? psTopName(psAlone(n) ? n.id : n.module) : n.module);
+// a node's PL built from that top, in a few words: of a node with no module (#9657), its device's name on it
+const builtAs = (n) => (psAlone(n) ? `its PL built as ${builtTopName(n)}: the PS7, no module of its own` : `its PL built as ${psTopName(n.module ?? 'top')}: the PS7 and ${n.module ?? 'its module'}`);
 
 /** Why `path` cannot be node `id`'s PS–PL map (a .regs.json of its folder; a single device project's, `id` null, the project's), or null. */
 export function psMapError(path, id) {
@@ -79,7 +81,7 @@ export function psFnProblems(n, files = null) {
 export function psFnSummary(n) {
   if (!n?.psFn) return null;
   const said = `its program's function ${psFnName(n.psFn)} in the PL (${n.psFn})`;
-  return n.psMap ? said : `its PL built as ${psTopName(n.module ?? 'top')}: the PS7 and ${n.module ?? 'its module'}; ${said}`;
+  return n.psMap ? said : `${builtAs(n)}; ${said}`;
 }
 
 // ---- the PS's GPIO over EMIO (#9245)
@@ -155,7 +157,7 @@ export function editEmio(was, edit, board, variant) {
 /** The EMIO problems of FPGA node `n` (its `psEmio`), each a sentence: emioLines', and a line on a pin one of its module's
  *  ports is on (its `pins`). */
 export function psEmioProblems(n) {
-  const r = emioLines(n?.psEmio, n?.board, n?.variant), ports = Object.entries(n?.pins ?? {});
+  const r = emioLines(n?.psEmio, n?.board, n?.variant), ports = psAlone(n) ? [] : Object.entries(n?.pins ?? {});   // (no module, #9657: a constraints file left has no port of its)
   const taken = r.lines.flatMap((x) => ports.filter(([, loc]) => String(loc).toUpperCase() === x.loc).map(([p]) => `the PS's EMIO line ${x.line} is on ${x.name} (pin ${x.loc}), where its module's port ${p} is`));
   return [...r.errors, ...taken].map((e) => `${n.id}: ${e}`);
 }
@@ -166,5 +168,5 @@ export function psEmioSummary(n) {
   const lines = nodeEmio(n);
   if (!lines.length) return null;
   const said = `its PS's GPIO over EMIO: ${lines.map((x) => `line ${x.line} on ${x.name} (${DIR_TEXT[x.dir]})`).join(', ')}`;
-  return n.psMap || n.psFn ? said : `its PL built as ${psTopName(n.module ?? 'top')}: the PS7 and ${n.module ?? 'its module'}; ${said}`;
+  return n.psMap || n.psFn ? said : `${builtAs(n)}; ${said}`;
 }

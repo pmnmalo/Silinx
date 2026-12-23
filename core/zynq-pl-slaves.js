@@ -19,14 +19,14 @@ export const PL_FUNCTION_BASE = 0x43C10000;
 export const windowHex = (fn) => `0x${fn.base.toString(16).toUpperCase().padStart(8, '0')}`;
 const page = (fn) => (fn.base / PAGE).toString(16).padStart(5, '0');
 
-/** Why the function `fn` cannot be in the top of `module` beside the register map `map` (or null), each a sentence. */
+/** Why the function `fn` cannot be in the top of `module` (its `none`: a device's name, with no module, #9657) beside the register map `map` (or null), each a sentence. */
 export function fnErrors(fn, module, map) {
   const errors = [], same = (a, b) => a.toLowerCase() === b.toLowerCase();
   if (!Number.isInteger(fn.aw) || fn.aw < 5 || fn.aw > 12) errors.push(`the function ${fn.name}'s registers have an address of ${fn.aw} bits: 5 to 12 fit its 4 KB window`);
   if (!Number.isInteger(fn.base) || fn.base % PAGE || fn.base < 0x40000000 || fn.base >= 0x80000000) errors.push(`the function ${fn.name}'s window is not a 4 KB page of M_AXI_GP0's 0x40000000 to 0x7FFFFFFF`);
   else if (map && fn.base === Math.floor(map.base / PAGE) * PAGE) errors.push(`the function ${fn.name}'s window, ${windowHex(fn)}, is the register map ${map.name}'s`);
   for (const n of [fn.name, `${fn.name}_core`]) {   // (the two modules Silinx HLS makes)
-    if (same(n, module.name) || same(n, `${module.name}_zynq`)) errors.push(`the function ${fn.name} in the PL makes a module ${n}, the name of the device's own: rename one of them`);
+    if ((!module.none && same(n, module.name)) || same(n, `${module.name}_zynq`)) errors.push(`the function ${fn.name} in the PL makes a module ${n}, the name of the device's own: rename one of them`);
     else if (map && same(n, map.name)) errors.push(`the function ${fn.name} in the PL makes a module ${n}, the register map's name: rename one of them`);
   }
   return errors;

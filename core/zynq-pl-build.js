@@ -8,7 +8,7 @@ import { readRegmap } from './regmap.js';
 import { zynqPlTop } from './zynq-pl-top.js';
 import { nodeEmio, psEmioProblems, psFnProblems, psMapProblems } from './zynq-ps-map.js';
 import { psProblems } from './zynq-ps.js';
-import { psTopped } from './project-devices.js';
+import { psAlone, psTopped } from './project-devices.js';
 import { singleBenchSystem } from './project-bench-model.js';
 import { withNodePins } from './bench-constraints.js';
 import { BENCH_PATH } from './bench-doc.js';
@@ -28,7 +28,8 @@ function emioConstraints(node, ports, lines) {
 /**
  * The PL's top the FPGA node `node` (its `pins` its constraints file's) is built from: { file (in its folder), top, lang,
  * text, extra (its function's HDL: [{ file, lang, text }]), constraints (the text added to its build's constraints file, '' with no EMIO line), said (the job's line) }; null
- * with no map, no function and no EMIO line, its module built alone. `ports()` its module's ports, `read(path)` a project's file's
+ * with no map, no function and no EMIO line, its module built alone. With no module (psAlone's, #9657) the top is the
+ * device's, <id>_zynq. `ports()` its module's ports, `read(path)` a project's file's
  * text ('' when it cannot be read). Throws the map's, the lines' or the wiring's error.
  */
 export async function nodePlTop(node, { ports, read }) {
@@ -40,12 +41,13 @@ export async function nodePlTop(node, { ports, read }) {
   const lang = baseLang(node) === 'verilog' ? 'verilog' : 'vhdl', lines = nodeEmio(node);
   const fn = node.psFn ? (await import('./zynq-pl-fn.js')).plFunction(node, await read(node.psFn)) : null;
   if (fn?.error) throw new Error(fn.error);
-  const t = zynqPlTop({ module: { name: node.module, ports: await ports() }, map: r.regmap, pins: node.pins || {}, emio: lines.map(({ line, dir }) => ({ line, dir })), fn, lang, fixedIo: false });
+  const module = psAlone(node) ? { name: node.id, ports: [], none: true } : { name: node.module, ports: await ports() };
+  const t = zynqPlTop({ module, map: r.regmap, pins: node.pins || {}, emio: lines.map(({ line, dir }) => ({ line, dir })), fn, lang, fixedIo: false });
   if (t.errors.length) throw new Error(`${node.id}: ${t.errors.join('; ')}`);
   const file = `${node.id}/${t.file}`;
   const holds = [node.psMap && `its M_AXI_GP0 on the registers of ${node.psMap}`, fn && `its program's function ${fn.name} (${node.psFn})`, lines.length && `its GPIO's EMIO ${lines.map((x) => `${x.line} on ${x.name}`).join(', ')}`].filter(Boolean);
   return { file, top: t.top, lang, text: t.code, extra: fn ? [{ file: `${node.id}/${fn.file}`, lang, text: fn.hdl }] : [], constraints: lines.length ? emioConstraints(node, t.emio, lines) : '',
-    said: `${node.id}: its PL's top ${t.top} (${file}), written by Silinx: the PS7, ${holds.join(', ')}, and ${node.module}.` };
+    said: `${node.id}: its PL's top ${t.top} (${file}), written by Silinx: the PS7${module.none ? ` and ${holds.join(', ')}; the device has no module of its own` : `, ${holds.join(', ')}, and ${node.module}`}.` };
 }
 
 // ---- a Zynq device alone on its project's bench (#9683)

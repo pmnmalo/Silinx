@@ -67,6 +67,9 @@ export const psTopName = (module) => `${module}_zynq`;
 /** Whether the device `d` (a bench's node, or a project read: its one device's `psMap`, `psFn` and `psEmio`, its part's) is built from
  *  the top Silinx writes. */
 export const psTopped = (d) => !!d && (!!d.psMap || !!d.psFn || Object.keys(d.psEmio ?? {}).length > 0);
+/** Whether the FPGA node `n` is complete with no module of its own (#9657): a Zynq's PS's program on its board's pins over EMIO
+ *  lines (its function in the PL too), its PL Silinx's top alone. Not with a register map: its registers are a module's ports. */
+export const psAlone = (n) => !!n && !n.module && !!n.ps && !n.psMap && Object.keys(n.psEmio ?? {}).length > 0;
 /** The top the project `pj` is built from, its build's files' name (build/<top>.bit): Silinx's, else its own. */
 export const builtTop = (pj) => (pj?.top && psTopped(pj) ? psTopName(pj.top) : pj?.top);
 

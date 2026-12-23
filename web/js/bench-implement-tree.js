@@ -16,6 +16,7 @@ import { mcuBoard, nodeArch } from '/core/bench-doc.js';
 import { runsPython } from '/core/device-classes.js';
 import { PLAN_KINDS, planLine } from '/core/bench-plan.js';
 import { programRefusal } from '/core/bench-program.js';
+import { psAlone } from '/core/project-devices.js';
 import { firmwareRefusal } from '/core/avr-compile.js';
 import { nodeStepReports, nodeSummaryRow } from './bench-device-reports.js';
 
@@ -93,7 +94,7 @@ function nodeProcesses(file, n, e) {
   const given = e ? (e.state === 'given' ? e.image : null) : by === 'pickit' ? n.firmware || null : null;
   const kids = [
     // (its Design Summary and its steps' reports under them, #5632: web/js/bench-device-reports.js)
-    ...(n.kind === 'fpga' ? [...(n.module ? [nodeSummaryRow(id)] : []), nodeConstraintsProcs(n), ...(n.module ? FLOW.map(([step, label, steps]) => ({ id: `impl-${step}-${id}`, label, ico: 'process', run: impl(id, steps, label), children: nodeStepReports(id, step) })) : [])] : []),
+    ...(n.kind === 'fpga' ? [...(n.module || psAlone(n) ? [nodeSummaryRow(id)] : []), nodeConstraintsProcs(n), ...(n.module || psAlone(n) ? FLOW.map(([step, label, steps]) => ({ id: `impl-${step}-${id}`, label, ico: 'process', run: impl(id, steps, label), children: nodeStepReports(id, step) })) : [])] : []),
     // (a firmware given, made outside Silinx: nothing to build, its file said; else an Arduino's sketch compiled, a PIC24's C, #5482)
     // (a processor's Build and Program, its View Memory Report under Build, #6542)
     ...(given ? [{ id: `impl-given-${id}`, label: `Firmware: ${given.split('/').pop()}`, ico: 'process', disabled: true, title: `${id}: its firmware ${given}, made outside Silinx: nothing to build` }]

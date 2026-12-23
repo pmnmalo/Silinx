@@ -92,6 +92,11 @@ export const BUILD_PT_PATTERNS = [
   [/^([A-Za-z]\w*): no program in its folder (\S+)\/$/, '$1: não tem nenhum programa na sua pasta $2/'],
   [/^a build of '(.+)' is already running \(job (\S+)\); wait for it or cancel it$/, "já está em curso uma construção de '$1' (tarefa $2); espere por ela ou cancele-a"],
   // a device's build: what it builds, by what, what it made
+  // (a Zynq with no module of its own, #9657)
+  [/^([A-Za-z]\w*): no module of its own on (\S+)(?: \((\S+)\))?, its constraints (\S+) from its EMIO lines, built in (\S+)\.$/,
+    (m, id, b, v, c, dir) => `${id}: sem módulo próprio na ${b}${list(v)}, as suas restrições ${c} feitas das suas linhas EMIO, construído em ${dir}.`],
+  [/^([A-Za-z]\w*): its PL's top (\S+) \((\S+)\), written by Silinx: the PS7(?:(?: and|,) its program's function (\w+ \(\S+?\)))?(?:(?: and|,) its GPIO's EMIO (.+?))?; the device has no module of its own\.$/,
+    (m, id, top, f, fn, emio) => `${id}: o topo da sua PL ${top} (${f}), escrito pelo Silinx: o PS7${fn ? `, a função do seu programa ${fn}` : ''}${emio ? `, o EMIO do seu GPIO ${emioOn(emio)}` : ''}; o dispositivo não tem módulo próprio.`],
   [/^([A-Za-z]\w*): its module (\S+) on (\S+)(?: \((\S+)\))?, its constraints (\S+)( from its pins)?, built in (\S+)\.$/,
     (m, id, mod, b, v, c, pins, dir) => `${id}: o seu módulo ${mod} na ${b}${list(v)}, as suas restrições ${c}${pins ? ' feitas dos seus pinos' : ''}, construído em ${dir}.`],
   [/^([A-Za-z]\w*): its program (\S+) for (?:the )?(.+), by (Silinx's AVR|silinx-pic24's) assembler\.$/,

@@ -175,3 +175,20 @@ test('#9245 a Zynq device with its PS\'s EMIO lines in the browser edition: buil
     ['set_property -dict { PACKAGE_PIN V16 IOSTANDARD LVCMOS33 } [get_ports {emio_0}]', 'set_property -dict { PACKAGE_PIN T16 IOSTANDARD LVCMOS33 } [get_ports {emio_1}]']);
   assert.ok('build/nodes/zybo/build/leds_zynq.bit' in s.builds.get('zy').files);
 });
+
+test('#9657 a Zynq device with no module of its own in the browser edition: Silinx\'s top alone, its constraints its lines\', the file left of its module not read', async () => {
+  await P.createProject({ name: 'zn', template: 'uart-zynq' });
+  const bench = JSON.parse(await P.readFile('zn', 'bench.circ.json')), p = bench.parts.find((x) => x.id === 'F1');
+  delete p.module;
+  p.psEmio = { 0: 'led[0]', 1: 'sw[0]' };
+  await P.writeFile('zn', 'bench.circ.json', JSON.stringify(bench, null, 1));
+  const s = setup(), j = await s.done((await s.implement('zn', { node: 'zybo' })).job);
+  assert.equal(j.status, 'ok', j.lines.join('\n'));
+  assert.deepEqual(j.lines.slice(0, 2), ['zybo: no module of its own on zybo-z7 (20), its constraints zybo.xdc from its EMIO lines, built in build/nodes/zybo/.',
+    "zybo: its PL's top zybo_zynq (zybo/zybo_zynq.vhd), written by Silinx: the PS7 and its GPIO's EMIO 0 on led[0], 1 on sw[0]; the device has no module of its own."]);
+  const { project, files } = s.runs[0];
+  assert.equal(project.top, 'zybo_zynq');
+  assert.deepEqual(files['zybo.xdc'].split('\n').filter((l) => /^set_property/.test(l)),
+    ['set_property -dict { PACKAGE_PIN M14 IOSTANDARD LVCMOS33 } [get_ports {emio_0}]', 'set_property -dict { PACKAGE_PIN G15 IOSTANDARD LVCMOS33 } [get_ports {emio_1}]']);
+  assert.ok('build/nodes/zybo/build/zybo_zynq.bit' in s.builds.get('zn').files);
+});

@@ -20,8 +20,9 @@ export const sigPins = (name, width) => (width === 1 ? [name] : Array.from({ len
 /** The wires of FPGA node `n`'s map `map` (null: none; its module's ports `ports`) between its PS node `psId` and its module;
  *  `fn` its program's function in the PL (core/zynq-pl-fn.js), checked beside them. */
 export function psPlPlan(n, map, ports, psId, fn = null) {
-  const w = plTopWiring({ name: n.module, ports }, map, n.pins ?? {});
-  const errors = [...w.errors, ...(fn ? fnErrors(fn, { name: n.module }, map) : [])].map((e) => `${n.id}: ${e}`);
+  const module = n.module ? { name: n.module, ports } : { name: n.id, ports: [], none: true };   // (no module: its function alone, #9657)
+  const w = plTopWiring(module, map, n.pins ?? {});
+  const errors = [...w.errors, ...(fn ? fnErrors(fn, module, map) : [])].map((e) => `${n.id}: ${e}`);
   const wires = [], reads = [];
   const widthOf = (sig) => (map.registers.find((r) => r.name === sig)?.width ?? 1);
   for (const [sig, port] of w.slave) {

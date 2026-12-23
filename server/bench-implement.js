@@ -83,8 +83,9 @@ export async function implementOne(job, name, pj, node, steps) {
   const why = nodeRefusal(node);
   if (why) throw new Error(why);
   // (its constraints file as it is, #5581; a document of before, its pins in it: a file made from them, as before)
-  const file = nodeConstraintsPath(node), has = await fs.stat(P.safeJoin(P.projectDir(name), file)).then(st => st.isFile(), () => false);
-  const c = has ? { path: file, own: true } : nodeConstraints(node, await portsOf(name, pj, node));
+  // (no module, a Zynq's EMIO lines alone, #9657: a file of its own, of theirs, one left of a module not read)
+  const file = nodeConstraintsPath(node), has = !!node.module && await fs.stat(P.safeJoin(P.projectDir(name), file)).then(st => st.isFile(), () => false);
+  const c = has ? { path: file, own: true } : nodeConstraints(node, node.module ? await portsOf(name, pj, node) : []);
   // (the Library's modules it lists, #7197: their files with it, at their paths)
   const modules = node.modules?.length ? await (await import('../core/rename-module.js')).projectModules(P, name) : [], listed = listedFiles(node, modules);
   // (what it is built from, for the System's build plan, #5489, and its netlist models, #9827: its sources as they are now,
@@ -115,7 +116,7 @@ export async function implementOne(job, name, pj, node, steps) {
   if (ps) for (const f of [ps, ...ps.extra]) await fs.writeFile(P.safeJoin(dir, f.file), f.text);
   if (ps?.constraints) await fs.appendFile(P.safeJoin(dir, c.path), ps.constraints);
   const project = ps ? { ...plain, top: ps.top, files: [...plain.files, ...[...ps.extra, ps].map(f => ({ path: f.file, lang: f.lang, role: 'design' }))] } : plain;
-  job.log(`${node.id}: its module ${node.module} on ${node.board}${node.variant ? ` (${node.variant})` : ''}, its constraints ${c.path}${c.own ? '' : ' from its pins'}, built in build/nodes/${node.id}/.`);
+  job.log(`${node.id}: ${node.module ? `its module ${node.module}` : 'no module of its own'} on ${node.board}${node.variant ? ` (${node.variant})` : ''}, its constraints ${c.path}${c.own ? '' : node.module ? ' from its pins' : ' from its EMIO lines'}, built in build/nodes/${node.id}/.`);
   if (ps) job.log(ps.said);
   const out = await runOpenImplementation(job, { project, projectDir: dir, steps: openSteps(steps, { family: openFamilyOf(deviceFamily(project.device)) }) });
   await writeBuildRecord(name, node, record);

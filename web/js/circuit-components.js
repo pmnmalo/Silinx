@@ -10,6 +10,7 @@
 import { sv } from './dom.js';
 import { partDef, partDefOf } from '/core/circuit-parts.js';
 import { benchModelOf, partNodeKind, linkEnd } from '/core/bench-doc.js';
+import { psAlone } from '/core/project-devices.js';
 
 const P = 20;   // (circuit-draw.js's grid step)
 const W = 9 * P, ROW = 18, HEAD = 3 * ROW;
@@ -27,6 +28,7 @@ const footprint = (p) => {
 // a node's key setting, its block's third line: [text, its own words (not translated)]
 const keyOf = (n) => {
   if (n.module || n.firmware) return [n.ps ? `${n.module || '?'} · PS ${n.ps.split('/').pop()}` : n.module || n.firmware.split('/').pop(), true];
+  if (psAlone(n)) return [`PS ${n.ps.split('/').pop()}`, true];   // (a Zynq's program with no module of its own, #9657)
   return [{ fpga: 'no top module yet', mcu: 'no firmware yet' }[n.kind] ?? '', false];
 };
 
