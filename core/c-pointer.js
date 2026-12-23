@@ -81,6 +81,8 @@ export function pointerArithmetic(funcs, globals, synth, report, structArgs = ne
   const isArg = (pa) => pa.name && pa.type.kind === 'ptr' && pa.type.to.kind !== 'ptr' && pa.type.to.kind !== 'stream' && pa.type.to.kind !== 'struct';
   // (a pointer to structs' member array, T d[k]: an array already, of one struct; the pointer indexed, the depth's, #10056)
   const member = (f, pa) => { const S = pa.type.kind === 'array' ? structArgs.get(f.name)?.find((a) => a.kind === 'ptr' && a.members.includes(pa.name)) : null; return S && { S, k: S.ks[S.members.indexOf(pa.name)] }; };
+  // (a called function's parameter written as an array, int a[]: the same as int *a, #10183)
+  const written = (f, pa) => f.name !== top && pa.name && pa.type.kind === 'array';
   const arrays = new Set();
   for (let more = true; more;) {
     more = false;
@@ -88,7 +90,7 @@ export function pointerArithmetic(funcs, globals, synth, report, structArgs = ne
       if (!f.body || !synth.has(f.name)) continue;
       for (const pa of f.params) {
         const m = member(f, pa);
-        if (!(isArg(pa) || m) || arrays.has(pa)) continue;
+        if (!(isArg(pa) || m || written(f, pa)) || arrays.has(pa)) continue;
         let indexed = !!m?.S.indexed;
         walk(f.body, (n) => {
           // (a master's pointer is always a memory, #1893)
@@ -106,7 +108,7 @@ export function pointerArithmetic(funcs, globals, synth, report, structArgs = ne
   for (const f of funcs.values()) {
     if (!f.body || !synth.has(f.name)) continue;
     for (const pa of f.params) {
-      if (!arrays.has(pa)) continue;
+      if (!arrays.has(pa) || (written(f, pa) && !member(f, pa))) continue;
       let depth = null;
       walk(f.body, (n) => { if (n.kind === 'pragma' && n.pragma.name === 'INTERFACE' && n.pragma.args.port === pa.name && n.pragma.args.depth !== undefined) depth = Number(n.pragma.args.depth); });
       // (a DATAFLOW process's: its caller's array's size, #1707)

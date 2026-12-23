@@ -140,3 +140,30 @@ test('#1895 what does not resolve at compile time, said with the rule', () => {
   assert.deepEqual(errs('int f(int a[4]) {\n  float *p = (float *)a;\n  return *p;\n}\n'), [
     "2 the pointer 'p': set to 'a', of another type (a cast of a pointer): not supported (Vitis HLS: a cast of a pointer between native integer types, to a narrower one)"]);
 });
+
+test('#10183 a pointer passed to a function whose parameter is written as an array, int a[] or int a[8]: the hardware of int *a, over ap_memory and m_axi; through two functions; an array of structs', () => {
+  const src = (sig, mode, head = '') => `${head}void g(${sig}) { for (int i = 0; i < 8; i++) b[i] = a[i] + 1; }
+void f(int *a, int *b) {
+#pragma HLS INTERFACE ${mode} port=a depth=8
+#pragma HLS INTERFACE ${mode} port=b depth=8
+  ${head ? 'h' : 'g'}(a, b);
+}
+int main() { int a[8], b[8]; for (int i = 0; i < 8; i++) a[i] = 3 * i; f(a, b); return b[7] != 22; }
+`;
+  const via = 'void g(int a[], int b[]);\nvoid h(int a[], int b[8]) { g(a, b); }\n';
+  for (const mode of ['ap_memory', 'm_axi']) for (const lang of ['vhdl', 'verilog']) for (const file of ['a.c', 'a.cpp']) {
+    const like = cToHdl(src('int *a, int *b', mode), { file, top: 'f', lang });
+    for (const [sig, head] of [['int a[], int b[]'], ['int a[8], int b[8]'], ['const int a[], int *b'], ['int a[], int b[]', via]]) {
+      const r = cosimulate(src(sig, mode, head), { file, top: 'f', lang });
+      assert.deepEqual([r.errors, r.mismatches, r.pass, r.gen.diagnostics], [[], [], true, []], `${sig} ${mode} ${lang} ${file}`);
+      assert.deepEqual(r.gen.ports, like.ports);
+    }
+  }
+  const S = (p) => `struct S { int x; short y; };\nvoid g(${p}) { for (int i = 0; i < 6; i++) { b[i].x = a[i].y; b[i].y = a[i].x; } }\nvoid f(S *a, S *b) {\n#pragma HLS INTERFACE ap_memory port=a depth=6\n#pragma HLS INTERFACE ap_memory port=b depth=6\n  g(a, b);\n}\nint main() { S a[6], b[6]; for (int i = 0; i < 6; i++) { a[i].x = i; a[i].y = 9 - i; } f(a, b); return 0; }\n`;
+  for (const p of ['S *a, S *b', 'S a[6], S b[6]']) { const r = cosimulate(S(p), { file: 'a.cpp', top: 'f' }); assert.deepEqual([r.errors, r.pass, r.gen.diagnostics], [[], true, []], p); }
+});
+
+test('#10183 an array parameter read at [0] only: its pointer stays one value, no memory', () => {
+  const g = cToHdl('void g(int a[], int b[]) { b[0] = a[0] + 1; }\nvoid f(int *a, int *b) { g(a, b); }\n', { file: 'a.c', top: 'f' });
+  assert.deepEqual([g.ok, g.diagnostics, g.ports.filter((p) => /address/.test(p.name))], [true, [], []]);
+});
