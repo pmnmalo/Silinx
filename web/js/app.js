@@ -895,7 +895,7 @@ async function boot() {
     const where = st.kind === 'folder' ? `in the folder '${st.folder}' on the disk (File > Use Browser Storage to keep them in this browser)`
       : `in this browser (File > Export Project (.zip)… to keep a copy${st.supported ? '; File > Open Workspace Folder… keeps them in a folder on the disk' : ''})`;
     uiLog(`Browser edition: projects are stored ${where}. Implement Design and Generate Programming File run the Silinx toolchain here (the Spartan-3E, the Spartan-6 of the Nexys3 and the Atlys, and the Artix-7 of the Basys 3 and the Nexys A7); Configure Target Device programs the FPGA of the board and its Platform Flash over USB (Chrome / Edge).`, 'info');
-    if (st.needsPermission) log(st.permissionPending ? `Waiting for the browser's permission to the workspace folder '${st.remembered}'…` : `The workspace folder '${st.remembered}' needs the browser's permission again: Start page > Reopen ${st.remembered}.`, st.permissionPending ? 'info' : 'warn');   // (late: web/js/storage-late.js, #4656)
+    if (st.needsPermission) appLog(st.permissionPending ? `Waiting for the browser's permission to the workspace folder '${st.remembered}'…` : `The workspace folder '${st.remembered}' needs the browser's permission again: Start page > Reopen ${st.remembered}.`, st.permissionPending ? 'info' : 'warn');   // (late: web/js/storage-late.js, #4656)
     if (api.devSite) uiLog(`Development edition (built from main, not a release): its projects are kept apart from the stable edition's, ${new URL('../', location).href} (a workspace folder on the disk can be opened by both).`, 'warn');
     persistBrowserStorage(st, appLog);   // (the browser's storage kept when the disk runs short, #4960: not waited for)
   }
@@ -922,7 +922,7 @@ async function boot() {
   let last = null;
   // this tab's project (sessionStorage: a reload reopens it, not another tab's), else the last one used (a new tab)
   try { last = sessionStorage.getItem(prefKey('silinx.lastProject')) ?? localStorage.getItem(prefKey('silinx.lastProject')); } catch { /* ignore */ }
-  const projects = await api.projects().catch(() => []);
+  const projects = await api.projects().catch(e => { uiLog(`ERROR: The projects cannot be listed: ${e.message}`, 'err'); return []; });   // (said, not an empty Start page alone, #9997)
   // (a project opened meanwhile, e.g. from the Start page: kept, not replaced by the last one, #2492)
   const asked = projectRequested();
   // a design's link: its project, not the last (#2826); a shared project's, given meanwhile, not one (#4234: at the end)

@@ -3936,7 +3936,8 @@ on its Design tab,
 each showing the side panel if it was folded; Collaborate is off with no Collaboration tab (no git and no live sharing),
 never hidden (`web/js/tasks.js` `press`, `barButton`: the button pressed by the task and the tab in front).
 With no project every button is off and the empty document area shows Start, the Start page's icon and "Open or create a
-project." (#8388; Design's button stayed on before, #1260). A view kept with the old Emulate task in front reopens on Design,
+project." (in the browser edition, after a refresh that needs the workspace folder's permission again: the project that waits
+for it, why, and *Reopen <project>*, #9997) (#8388; Design's button stayed on before, #1260). A view kept with the old Emulate task in front reopens on Design,
 with the old Implement task (or the Program task before it) on Design with its Implementation tab in front, and so does a design
 link's `ui=` (`core/design-link.js` decodeUi: its page `impl`). What the Emulate task held is
 elsewhere: Try

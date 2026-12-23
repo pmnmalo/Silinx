@@ -41,6 +41,9 @@ That's all. Things to know:
   folder](projects.md)), the same as Silinx running locally (Way 2): the
   folder opens there too, and a project's folder can be zipped and handed in. The browser remembers
   the folder; when it asks for permission again, click **Reopen Silinx-projects** (the File menu's, or the Start page's).
+  A refresh of the page may need it too: the project that was open is then not lost, and the middle of the window says
+  which one waits, with a **Reopen <project>** button that brings it back where it was. If the browser's question offers
+  to allow the folder on every visit, choose that and it does not ask again.
   **File ▸ Copy Browser Projects to the Folder** copies the projects you already had in the browser,
   and **File ▸ Use Browser Storage** goes back to the browser. The Start page's **Where Projects Are Kept** says
   where they are. The first time Silinx opens in Chrome or Edge, the console offers **Choose a Workspace

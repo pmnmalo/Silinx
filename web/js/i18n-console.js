@@ -351,6 +351,16 @@ export const CONSOLE_PT_PATTERNS = [
   [/^The workspace folder '(.+)' needs the browser's permission again: Start page > Reopen \1\.$/, "A pasta de trabalho '$1' precisa de novo da permissão do navegador: Página inicial > Reabrir $1."],
   [/^Waiting for the browser's permission to the workspace folder '(.+)'…$/, "À espera da permissão do navegador para a pasta de trabalho '$1'…"],
   [/^Projects are kept in the folder '(.+)' on the disk \(the browser's permission came late\)\.$/, "Os projetos são guardados na pasta '$1' no disco (a permissão do navegador chegou tarde)."],
+  // (this tab's project not reopened, #9997: web/js/app.js, storage-late.js, storage-waiting.js)
+  [/^The projects cannot be listed: ([\s\S]*)$/, (m, e) => `Os projetos não podem ser listados: ${t(e)}`],
+  [/^The project '(.+)' was not reopened: the folder '(.+)' cannot be read: ([\s\S]*)$/, (m, p, f, e) => `O projeto '${p}' não foi reaberto: a pasta '${f}' não pode ser lida: ${t(e)}`],
+  [/^The project '(.+)' was not reopened: the folder '(.+)' does not have it any more\.$/, "O projeto '$1' não foi reaberto: a pasta '$2' já não o tem."],
+  [/^The browser no longer remembers the workspace folder in use before: File > Open Workspace Folder… opens it again\.$/, 'O navegador já não se lembra da pasta de trabalho usada antes: Ficheiro > Abrir Pasta de Trabalho… volta a abri-la.'],
+  [/^The project '(.+)' was open, kept in the workspace folder '(.+)'\. It is not lost\.$/, "O projeto '$1' estava aberto, guardado na pasta de trabalho '$2'. Não se perdeu."],
+  [/^The browser asks for its permission to that folder again: Reopen asks for it, then opens the project where it was\.$/, 'O navegador pede de novo a permissão para essa pasta: Reabrir pede-a e depois abre o projeto onde estava.'],
+  [/^If the browser offers to allow the folder on every visit, choose that: a refresh does not ask again\.$/, 'Se o navegador oferecer permitir a pasta em todas as visitas, escolha essa opção: um recarregamento não volta a pedir.'],
+  [/^Waiting for the browser's answer about its permission to that folder: the project opens where it was once it is given\.$/, 'À espera da resposta do navegador sobre a permissão para essa pasta: o projeto abre onde estava assim que for dada.'],
+  [/^The browser has not answered about that folder for (\d+) s: quit it completely \(Cmd\+Q on a Mac, ⋮ ▸ Exit on Windows and Linux; closing its window is not enough\) and open it again\.$/, 'O navegador não respondeu sobre essa pasta durante $1 s: feche-o por completo (Cmd+Q no Mac, ⋮ ▸ Sair no Windows e no Linux; fechar a janela não chega) e volte a abri-lo.'],
   // the project's (web/js/design.js, project.js, project-watch.js, processes.js, wizards.js)
   // (Eject, #7193)
   [/^(.+) ejected as (.+): a source of its own, no longer made from (.+), its names (\w+)_… so that both build\.$/, '$1 ejetado como $2: uma fonte própria, já não feita a partir de $3, os seus nomes $4_… para que ambos se construam.'],   // (a CPU drawing's code, #7725)
