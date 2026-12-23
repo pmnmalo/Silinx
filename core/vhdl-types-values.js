@@ -172,6 +172,8 @@ export const valueMethods = {
     const arrays = set.map(t => (t.kind === 'access' ? t.to : t)).filter(t => t.kind === 'array' && t.index.length === e.args.length);
     const ranges = e.args.map(a => !!a.e && this.isRange(a.e, scope));
     if (!arrays.length) {
+      // (e(0) of a std_logic: nothing in e to index; what may be an array of a type not known is left)
+      if (set.length && !set.some(t => ['any', 'array'].includes((t.kind === 'access' ? t.to : t)?.kind ?? 'any'))) this.report('indexed', e, { of: e.p, set });
       for (const [k, a] of e.args.entries()) if (a.e) { if (ranges[k]) this.rangeTypes(a.e, scope); else this.value(a.e, scope); }
       return [ANY];
     }

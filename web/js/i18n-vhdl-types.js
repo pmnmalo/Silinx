@@ -14,6 +14,8 @@ const FIXES = [
   [/^write (.+)$/, 'escreva $1'],
   [/^convert it, as in (.+)$/, 'converta, como em $1'],
   [/^convert it to a type that has it$/, 'converta para um tipo que o tenha'],
+  [/^convert it to a vector first, as in (.+)$/, 'converta-o primeiro para um vetor, como em $1'],
+  [/^leave the index out$/, 'tire o índice'],
   [/^convert it$/, 'converta-o'],
   [/^convert one to the other's type, as in (.+)$/, 'converta um para o tipo do outro, como em $1'],
   [/^convert one of them to the type of the other$/, 'converta um deles para o tipo do outro'],
@@ -40,6 +42,7 @@ const A = String.raw`(an? [^:]+?)`;
 // what is wrong, up to its ': ' (the last group: how to correct it)
 const WRONG = [
   [new RegExp(`^A condition is a boolean, and (.+) is ${A}: (.+)$`), (e, k) => `Uma condição é um boolean, e ${subject(e)} é ${kind(k)}`],
+  [new RegExp(`^Only an array takes an index, and (.+) is ${A}: (.+)$`), (e, k) => `Só um array aceita um índice, e ${subject(e)} é ${kind(k)}`],
   [new RegExp(`^No '(\\S+)' takes ${A} and ${A}: (.+)$`), (o, l, r) => `Nenhum '${o}' aceita ${kind(l)} e ${kind(r)}`],
   [new RegExp(`^No '(\\S+)' takes ${A}: (.+)$`), (o, l) => `Nenhum '${o}' aceita ${kind(l)}`],
   [new RegExp(`^(\\S+)\\(…\\) does not convert ${A}: (.+)$`), (t, k) => `${t}(…) não converte ${kind(k)}`],

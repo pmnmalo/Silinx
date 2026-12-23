@@ -203,6 +203,13 @@ test('a case\'s choices, indexes, ranges, elements and the values assigned', () 
   wrong('with v select y <= a when 0, b when others;', 'choice');
   fine("y <= v(n) or v(to_integer(u)) or v(v'high);");
   for (const i of ['a', 'v', 'u', 'k']) wrong(`y <= v(${i});`, 'index');
+  // (an index of what is no array: read, written, a slice, a bit of a bit)
+  for (const e of ['a(0)', 'v(0)(0)', 'a(0 downto 0)(0)', 'n(0)', 'k(0)']) wrong(`y <= ${e};`, 'indexed');
+  wrong('y(0) <= a;', 'indexed');
+  wrong(proc('x(0) := 1;'), 'indexed');
+  fine('y <= to_unsigned(n, 4)(0);');
+  fine(proc('z.f(0) <= a; y <= m(1)(0);'), { decl: 'type rec is record f : std_logic_vector(3 downto 0); end record; signal z : rec; type mem is array (0 to 3) of std_logic_vector(3 downto 0); signal m : mem;' });
+  fine('y <= p.all(0);', { decl: 'signal p : nowhere;' });   // (a type not known: nothing said)
   fine(proc("for i in v'range loop y <= v(i); end loop; for i in 0 to n loop x := i; end loop; for i in boolean loop null; end loop;"));
   wrong(proc('for i in 0 to v loop null; end loop;'), 'range');
   fine("q <= (3 => a, 2 => '1', others => '0');");
