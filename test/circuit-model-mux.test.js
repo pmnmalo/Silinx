@@ -14,6 +14,9 @@ import { compile, elaborate } from '../core/compile.js';
 import { synthesisText } from '../core/translate-off.js';
 import { msiBench } from './circuit-helpers.mjs';
 import { pin, num, unknown, checkCores, checkEngine, checkHdl } from './circuit-model-sheet.mjs';
+import { loadTranslator } from '../core/translate-lazy.js';
+
+await loadTranslator();   // (the circuits' Verilog, #10009)
 
 const B = '̅';
 const bar = (s) => `${s}${B}`;

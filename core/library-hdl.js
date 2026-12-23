@@ -7,6 +7,7 @@
 // file. The project's lib/ is not touched. The server's Implement (server/bench-implement.js) and the browser edition's
 // (web/js/api-local-device.js) do it the same way.
 import { isView, drawingInLanguage } from './view-hdl.js';
+import { loadTranslator, needsTranslator } from './translate-lazy.js';   // (#10009)
 import { inLibrary } from './bench-layout.js';
 import { deviceLanguage, languageName } from './preferred-language.js';
 
@@ -31,6 +32,7 @@ export async function deviceLibraryFiles(pj, node, listed, { paths, read, module
   for (const f of listed) {
     const d = drawings.get(f.toLowerCase());
     let r = null;
+    if (d && needsTranslator(d.path)) await loadTranslator();
     try { r = d && drawingInLanguage(d.path, d.text, lang, { modules: /\.sch\.json$/i.test(d.path) ? await modules() : {} }); } catch { r = null; }
     if (!r) { files.push(f); continue; }
     if (r.errors.length || !r.hdl) { files.push(f); lines.push(`WARNING: ${node.id}: ${d.path} not made in ${languageName(lang)}, ${f} built as it is: ${r.errors.map(e => e.replace(`${d.path}: `, '')).join('; ')}`); continue; }

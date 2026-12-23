@@ -19,6 +19,7 @@ import { setModuleParts, partDefOf, setInstanceDefs } from '/core/circuit-parts.
 import { moduleParts } from '/core/circuit-modules.js';
 import { docsState } from './state-docs.js';
 import { loadPrimitives } from '/core/unisim-lazy.js';
+import { loadTranslator, needsTranslator } from '/core/translate-lazy.js';   // (#10009)
 import { circuitChipsOf } from '/core/circuit-check.js';
 import { S, activateDoc, closeDocByPath, compileProject, findDoc, flushDoc, hdlInProject, moduleInfo, openDoc,
   openFile, setDirty } from './app.js';
@@ -169,7 +170,7 @@ export function syncDrawingHdl(path) {
     const text = await api.readFile(S.project.name, target);
     const src = designState.sources.find(x => x.path === target); if (src) src.text = text;
     refreshOpenEditor(target, text);
-    compileProject(); renderHierarchy(); markStale();
+    if (needsTranslator(Object.keys(designState.viewTexts || {}))) await loadTranslator(); compileProject(); renderHierarchy(); markStale();
     return r;
   });
 }
@@ -819,7 +820,7 @@ export async function resolveHdlClash(path) {
   const name = path.split('/').pop();
   if (c.kind === 'same' && !await confirmDlg(title, `${c.file} defines the module ${c.module} already.\n\nReplace it with the HDL generated from ${name}? Its current contents will be lost.`)) return false;
   if (c.kind === 'removed' && !await confirmDlg(title, `${c.file}, the HDL file of ${name}, was removed from the project.\n\nMake it again from ${name} and put it back in the project? Its current contents will be lost.`)) return false;
-  const r = viewHdl(path, designState.viewTexts?.[path] ?? '', { modules: viewKind(path) === 'sch' ? await schModules() : {}, linked: hdlInProject });
+  if (needsTranslator(path)) await loadTranslator(); const r = viewHdl(path, designState.viewTexts?.[path] ?? '', { modules: viewKind(path) === 'sch' ? await schModules() : {}, linked: hdlInProject });
   if (!r?.text || r.errors.length) { commandError(title, `${name} has errors: correct them first.`); return false; }
   const target = c.kind === 'same' || c.kind === 'removed' ? c.file : c.free;
   closeDocByPath(target);
@@ -920,7 +921,7 @@ export async function drawingsAsBase() {
     if (old?.base !== 'hdl') continue;
     const kind = viewKind(f), noun = viewNoun(f);
     const hdl = designState.sources.find(s => s.path === hdlPath)?.text;
-    const lang = /\.v$/i.test(hdlPath) ? 'verilog' : 'vhdl';
+    const lang = /\.v$/i.test(hdlPath) ? 'verilog' : 'vhdl'; if (needsTranslator(f)) await loadTranslator();
     // the HDL a model of the drawing makes (a schematic in its own language, as its HDL is written)
     const makes = async m => viewHdl(f, JSON.stringify({ ...m, generatedFile: undefined, base: undefined, ...(kind === 'sch' ? {} : { lang }) }), { modules: kind === 'sch' ? await schModules() : {} })?.text;
     let next = null, warnings = [], why = `${hdlPath.split('/').pop()} is not what the ${noun} makes`;
@@ -978,7 +979,7 @@ export async function setViewAsTop(path) {
     return;
   }
   // it does not make a module (errors in it): say why
-  const r = viewHdl(path, designState.viewTexts?.[path] ?? await api.readFile(S.project.name, path), { linked: hdlInProject });
+  if (needsTranslator(path)) await loadTranslator(); const r = viewHdl(path, designState.viewTexts?.[path] ?? await api.readFile(S.project.name, path), { linked: hdlInProject });
   commandError('Set as Top Module', r?.errors?.length ? [`${path.split('/').pop()} cannot be the top yet:`, ...r.errors.slice(0, 8)] : `${path.split('/').pop()} defines no module that can be the top.`);
 }
 export const viewSel = () => (['sch', 'asm', 'tt', 'fsm', 'pn', 'circ', 'regs'].includes(panes.sel?.type) ? panes.sel.file : null);

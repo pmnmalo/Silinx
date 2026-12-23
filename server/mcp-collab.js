@@ -40,6 +40,7 @@ import { relayMeeting } from '../core/collab-meet-relay.js';
 import { meetOwner } from '../core/collab-meet.js';
 import { shareMode, withPaths, MODE_WORDS } from '../core/collab-paths.js';
 import { MODULE_RE, viewProblem } from '../core/design-link.js';
+import { loadTranslator, needsTranslator } from '../core/translate-lazy.js';   // (#10009)
 import { qrSvg } from '../core/qr.js';
 import { followedUi, followedDesign, activityLines } from '../core/collab-channels.js';
 import { selectionWords } from '../core/collab-select.js';
@@ -288,6 +289,7 @@ export const COLLAB_TOOLS = [
       await readProject(name);
       // (a module's links, Share Module…: one of the design's modules, #3631)
       const all = await readAll(name);
+      if (top !== undefined && needsTranslator(Object.keys(all.files))) await loadTranslator();
       const problem = top === undefined ? null : viewProblem(all.project, all.files, { top });
       if (problem) throw toolError(`top: ${problem}`);
       const on = l => (l && top !== undefined ? withTop(l, top) : l);

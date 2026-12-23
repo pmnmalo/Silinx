@@ -37,6 +37,7 @@ import { designState } from './state-design.js';
 import { procState } from './state-proc.js';
 import { CONSTRAINTS_FILE } from '/core/flow-files.js';
 import { loadInterfaces } from '/packages/silinx-hdl/src/verilog/sv-interfaces-lazy.js';
+import { loadTranslator, needsTranslator } from '/core/translate-lazy.js';   // (#10009)
 
 // (the background download of the last project opened, cancelled when another opens: #4628)
 let cancelPrefetch = () => {};
@@ -238,6 +239,7 @@ async function reloadProjectNow(render = true, depth = 0, asIs = false) {
   for (const f of filesState.fileTree.filter(f => /\.sym\.json$/i.test(f))) { try { symbolFiles[f] = await api.readFile(pj.name, f); } catch { /* unreadable */ } }
   // (the RTL blackboxes of its C functions, as it opens, #1903)
   const hls = await readBlackboxes(pj.name);
+  if (needsTranslator(Object.keys(viewTexts))) await loadTranslator();
   Object.assign(designState, { schOwners, hdlToSch, viewModule, viewTexts, symbolFiles });
   cState.hls = hls;
   compileProject();

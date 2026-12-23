@@ -823,10 +823,11 @@ test('#3544 related tests: a changed module no test imports, through its importe
   // and a change of one stays far from the whole suite
   for (const f of ['core/c-fsmd.js', 'core/cpp-tb-run.js']) assert.ok(of(f).length < 30, `${f}: ${of(f).length}`);
   // (the translator's own tests are many: 29 with those that start a program of scripts/ that reaches it, #9732, each of them
-  // a test of it; 40 leaves room for the next ones, and still catches the climb through the circuits' modules, 75 tests, when
+  // a test of it; 42 with the circuits' tests that load it to make the library chips' Verilog, #10009; 50 leaves room for the
+  // next ones, and still catches the climb through the circuits' modules, 75 tests, when
   // one that no test imports imports it, #9688)
   const translator = of('core/translate-to-verilog.js').length;
-  assert.ok(translator < 40, `core/translate-to-verilog.js: ${translator}`);
+  assert.ok(translator < 50, `core/translate-to-verilog.js: ${translator}`);
 });
 
 test('related tests: a module of a family\'s flow selects the examples\' tests of that family\'s boards, one they share one file of each (#9363)', () => {

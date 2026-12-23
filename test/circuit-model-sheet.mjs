@@ -20,6 +20,9 @@ import { simulate, compile, elaborate } from '../core/compile.js';
 import { designChecks } from '../core/lint.js';
 import { translateSource } from '../core/translate.js';
 import { msiBench, circuitBench } from './circuit-helpers.mjs';
+import { loadTranslator } from '../core/translate-lazy.js';
+
+await loadTranslator();   // (the circuits' Verilog, #10009)
 
 // three-valued logic (null: unknown)
 export const NOT = (a) => (a == null ? null : 1 - a);

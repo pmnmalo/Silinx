@@ -36,6 +36,8 @@ import { bootSize, eagerSize, pageScripts, why } from '../scripts/boot-size.mjs'
 // Lattice Nexus's family in (#9212: its parts and its board folded into core/devices-machxo2.js and core/boards-machxo.js, its
 // PDC reader and writer, its flow's descriptors, 12 KiB): 646 modules, 3,632 KiB, the budget raised to 3,636 KiB (the
 // maintainer's choice, 2026-12-21, rather than moving another module out)
+// on 2026-12-23 main at 642 modules, 3,591 KiB, the VHDL to Verilog translator loaded on first use (#10009,
+// core/translate-lazy.js): 641 modules, 3,555 KiB, the budget kept as it was, for the types of VHDL's expressions (#9759)
 const BUDGET = { modules: 646, eagerKiB: 3636 };
 
 const size = bootSize();

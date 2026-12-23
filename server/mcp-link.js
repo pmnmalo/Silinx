@@ -16,6 +16,7 @@ import { actionTool } from './mcp-actions.js';
 import { toolError, readProject, STR, PROJECT } from './mcp-util.js';
 import { projectNameError } from '../core/project-name.js';
 import { QR_MAX_BYTES, qrSvg } from '../core/qr.js';
+import { loadTranslator, needsTranslator } from '../core/translate-lazy.js';   // (#10009)
 import { BOARD_RE, MODULE_RE, LINK_LIMITS, LINK_VIEWS, SITE_URL, decodeDesign, encodeDesign, makeLink, parseLink, sameFiles, viewProblem } from '../core/design-link.js';
 
 const VIEW_NAMES = { try: 'Try it', simulate: 'the simulation' };
@@ -69,6 +70,7 @@ const LINK_ACTIONS = [
       if (url.protocol !== 'https:' && url.protocol !== 'http:') throw toolError(`base: '${base}' is not an http(s) address`);
       if (!baseAllowed(url)) throw toolError(`base: '${base}' is neither Silinx's site (${SITE_URL}) nor a Silinx server of this computer (http://localhost:<port>/): a link opens only there`);
       const files = await projectFiles(name);
+      if (needsTranslator(Object.keys(files))) await loadTranslator();
       const problem = viewProblem(pj, files, { view, top });
       if (problem) throw toolError(problem);
       if (lab !== undefined) { const ids = await labIds(name); if (!ids.includes(lab)) throw toolError(`lab: no lab '${lab}' in the project '${name}' (${ids.join(', ') || 'none'})`); }
@@ -167,6 +169,7 @@ const LINK_ACTIONS = [
         if (other) project = { ...project, board };
       }
       // (a single device's top on its bench's part, #7191: the link's project read as it is)
+      if (needsTranslator(Object.keys(files || {}))) await loadTranslator();
       const problem = viewProblem((await import('../core/device-settings.js')).projectFromBench(project, files?.[BENCH_PATH] ?? null), files, { view, top });
       if (problem) throw toolError(problem);
       let created = false;

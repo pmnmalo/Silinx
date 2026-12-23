@@ -6,6 +6,7 @@
 import { compile } from './compile.js';
 import { modulesFromLibrary } from './schdoc.js';
 import { VIEW_RE, viewHdl } from './view-hdl.js';
+import { loadTranslator, needsTranslator } from './translate-lazy.js';   // (#10009)
 import { inCpuNode } from './drawing-code.js';
 import { ownBench } from './project-devices.js';
 import { benchFileOf } from './bench-doc.js';
@@ -32,6 +33,7 @@ export async function drawnSources(P, name, hdl = null) {
   const out = pj.excluded || [];
   const views = files.filter((f) => VIEW_RE.test(f) && !out.includes(f) && !/^build\//.test(f) && !cpu(f) && !ownBench(pj, f));
   if (!views.length) return [];
+  if (needsTranslator(views)) await loadTranslator();
   const srcs = hdl ?? (await P.readSources(name)).filter(isHdl);
   const inProject = new Set((pj.files || []).map((f) => f.path).filter((f) => files.includes(f)));
   const texts = {};
