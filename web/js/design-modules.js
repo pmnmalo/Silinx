@@ -14,6 +14,7 @@ import { moduleUses, usedModules, ownModule, deviceTops, useText } from '/core/m
 import { projectBenchModel } from '/core/project-bench-model.js';
 import { filesState } from './state-files.js';
 import { appLog, commandError } from './console.js';
+import { throughGate } from './project-gate.js';
 
 // the project's circuits, their models (their chips' uses)
 function circuits() {
@@ -103,8 +104,8 @@ function hierarchySide(hier) {
     hier.querySelectorAll('.row.drop-target').forEach((r) => r.classList.remove('drop-target'));
     if (!t || !name) return;
     e.preventDefault();
-    if (copyKey(e) && t.dataset.key !== 'library') copied(name, t.dataset.key, e);
-    else dropped(name, t.dataset.key, e);
+    const key = t.dataset.key, copy = copyKey(e) && key !== 'library';
+    throughGate('Drop Module', () => (copy ? copied : dropped)(name, key, e));   // (while a project opens, #9934)
   });
 }
 

@@ -37,7 +37,7 @@ import { primitiveTemplates } from '/core/prim-templates.js';
 import { deviceFamily } from '/packages/silinx-fpga/src/parts.js';
 import { projectBoardOf } from '/core/devices.js';
 import { setActionRunner, longPressMenu } from './ui.js';
-import { appLog, clearConsole, log, logError, logInfo, logLine, logWarning, renderDiagnostics, setDiagnostics, showConsolePage, uiLog } from './console.js';
+import { appLog, clearConsole, commandError, log, logError, logInfo, logLine, logWarning, renderDiagnostics, setDiagnostics, showConsolePage, uiLog } from './console.js';
 import { watchStale } from './stale-page.js';
 import { isOwnFailure } from './own-error.js';
 import { renderTeachingPage, showTeachingTab } from './teaching-page.js';
@@ -67,6 +67,7 @@ import { runState } from './state-run.js';
 import { panes } from './state-panes.js';
 import { startState } from './state-start.js';
 import { filesState } from './state-files.js';
+import { gateHooks, throughGate } from './project-gate.js';
 import { docsState } from './state-docs.js';
 import { designState } from './state-design.js';
 import { procState } from './state-proc.js';
@@ -334,11 +335,13 @@ async function reopenFiles(paths, between = async () => {}, of = S.project?.name
 setMessageSink((text, level) => (level === 'error' ? logError : level === 'warning' ? logWarning : logInfo)(text));
 // (the toolbar's buttons refreshed when a command ends: Undo / Redo follow the project's history at once, #1199)
 // (the commands not finished yet counted, a dialog they open on its way: the UI tests wait for it, #5230)
+gateHooks({ project: () => S.project?.name ?? null, refused: name => commandError(String(name).replace(/…$/, ''), 'Not done: another project was opened meanwhile.') });
 setActionRunner((label, fn, opts) => {
   procState.actions++;
   let r;
   // (a command that replaces or removes files: a version of the project kept first, #5740: web/js/versions.js)
-  try { r = NOT_RECORDED.test(String(label || '')) ? fn() : history.run(label, riskyReason(label) ? async () => { await (await import('./versions.js')).versionBefore(label); return fn(); } : fn, opts); } catch (e) { procState.actions--; throw e; }
+  // (while a project opens: once it is open, web/js/project-gate.js, #9934)
+  try { r = throughGate(label, () => (NOT_RECORDED.test(String(label || '')) ? fn() : history.run(label, riskyReason(label) ? async () => { await (await import('./versions.js')).versionBefore(label); return fn(); } : fn, opts))); } catch (e) { procState.actions--; throw e; }
   Promise.resolve(r).finally(() => { procState.actions--; refreshSteps(); }).catch(() => {});
   return r;
 });
@@ -786,7 +789,8 @@ export function showLeftPage(page, { save = true } = {}) {
   if (page === 'collab') collabPage();
 }
 // a project just opened, its left page: the tab the user clicked meanwhile (#9915), else the Design page
-export const showOpenedPage = (opts) => showLeftPage(panes.leftChosen || 'design', opts);
+// (its opening failed and none is open: the Start page, #9934)
+export const showOpenedPage = (opts) => showLeftPage(!S.project ? 'start' : panes.leftChosen || 'design', opts);
 
 // the Collaboration tab's module (#7728: 18 modules, git's and live sharing's, not the first screen's): loaded as the
 // app starts, its tab shown or hidden and its page drawn once it is in, then as before (its own events)

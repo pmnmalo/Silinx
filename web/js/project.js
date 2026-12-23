@@ -2,7 +2,7 @@
 // where the browser edition keeps the projects (#405: out of app.js).
 import { api } from './api.js';
 import { icon } from './icons.js';
-import { h, confirmDlg, toast, popupMenu } from './ui.js';
+import { h, closeMenus, confirmDlg, toast, popupMenu } from './ui.js';
 import * as wiz from './wizards.js';
 import { PRODUCT, VERSION_LABEL } from '/core/version.js';
 import { loadBoardIo } from '/core/circuit-boards.js';
@@ -28,6 +28,7 @@ import { mcuBoard } from '/core/bench-doc.js';
 import { reopenWaiting, forgetWaiting } from './storage-late.js';
 import { afterOpening } from './prefetch-schedule.js';
 import { resetSync } from './state-sync.js';
+import { closeGate } from './project-gate.js';
 import { cState, resetC } from './state-c.js';
 import { runState } from './state-run.js';
 import { panes } from './state-panes.js';
@@ -59,6 +60,22 @@ function blockedByRun(what) {
   return true;
 }
 
+// Nothing left on the page of the project before (#9934): its files' list, its sources and modules, its Design and Files
+// panes' rows, a menu open on one of them; the one being opened fills them once it is read (reloadProjectNow)
+function emptyDesign() {
+  closeMenus();
+  Object.assign(filesState, { diskTree: [], fileTree: [] });
+  Object.assign(designState, { lib: null, sources: [], modules: [], schOwners: {}, hdlToSch: {}, viewModule: {}, viewTexts: {}, symbolFiles: {} });
+  for (const id of ['hier', 'files-page']) $(id)?.replaceChildren();
+}
+
+// An opening that failed: said; the project before stays when the new one could not be read at all; when it had taken its
+// place, its files not read (#9934: its design not compiled), none is open, the Start page rather than an empty Design pane
+function openingFailed(name, e) {
+  commandError('Open Project', e.message);
+  if (S.project?.name === name && !designState.lib) { setNewerProject(null); leaveProject(); }
+}
+
 // Opening and closing projects run one after the other, in call order (#375): a project closed while it was
 // still opening (its status and documents being restored) was closed, then the rest of the opening showed its
 // Design page over the Start page and reopened its documents with no project open.
@@ -74,14 +91,16 @@ export const projectSettled = () => inOrder(() => {});
 /** Opens a project (startup: the last one reopened at start-up, where the user was, #1191). */
 export function openProject(name, { startup = false } = {}) {
   if (!startup) requested = true;
-  return inOrder(async () => { try { return await openProjectNow(name, { startup }); } finally { viewOpening(false); } });
+  // (the page's commands wait until it is read, #9934: its opening opens the gate, or its end when it was not opened)
+  const read = closeGate();
+  return inOrder(async () => { try { return await openProjectNow(name, { startup, read }); } finally { viewOpening(false); read(); } });
 }
 // a project asked for (not the start-up's): the start-up does not reopen the last one over it (#2492)
 let requested = false;
 export const projectRequested = () => requested;
 export function closeProject() { return inOrder(closeProjectNow); }
 
-async function openProjectNow(name, { startup = false } = {}) {
+async function openProjectNow(name, { startup = false, read = () => {} } = {}) {
   if (blockedByRun('Open Project')) return;
   // (a project followed whose following ended, #4198: its changes kept or not, as the user says, before it closes)
   if (api.following && !await (await import('./collab-leave.js')).leaveFollowed()) return;
@@ -98,13 +117,14 @@ async function openProjectNow(name, { startup = false } = {}) {
     panes.leftChosen = undefined;
     viewOpening(true);
     S.project = pj;
+    emptyDesign();
     await dropLateDocs();   // (of the project left, #9391)
     // (its files moved into its device's folder as it opened, #7013: said once, never saved with it)
     moved = S.project.moved ?? null;
     delete S.project.moved;
     // (a project of a newer Silinx version: read-only, nothing of it written, #7190)
     setNewerProject(newerProject(S.project));
-  } catch (e) { commandError('Open Project', e.message); return; }
+  } catch (e) { return openingFailed(name, e); }
   // (a project followed, #3181: not one of this workspace's, neither the last nor a recent one)
   if (!api.following) {
     try { localStorage.setItem(prefKey('silinx.lastProject'), name); } catch { /* ignore */ }
@@ -113,9 +133,12 @@ async function openProjectNow(name, { startup = false } = {}) {
     forgetWaiting();   // (this one is this tab's now, #9997)
   }
   // (its drawings' HDL files checked first: a drawing replaced or an HDL file edited while it was closed, #5872)
-  if (!newerProjectOpen()) await (await import('./drawing-check.js')).checkProjectDrawings();
-  await reloadProject();
+  try {
+    if (!newerProjectOpen()) await (await import('./drawing-check.js')).checkProjectDrawings();
+    await reloadProject();
+  } catch (e) { return openingFailed(name, e); }
   if (!newerProjectOpen()) await fixMissingTops();   // (a project saved with a top it no longer has, #253; none written in a newer one's, #7190)
+  read();
   // (a design project's: no device, #3891)
   // (a processor board's single device project, #5756: its board, not the internal device)
   const proc = mcuBoard(processorBoardOf(S.project));
@@ -291,8 +314,13 @@ async function closeProjectNow() {
   // (a project followed whose following ended, #4198: its changes kept or not, as the user says, before it closes)
   if (api.following && !await (await import('./collab-leave.js')).leaveFollowed()) return;
   if (!await closeAllDocs()) return;
+  leaveProject();
+}
+
+// No project open: the page of none, its Start page (Close Project's end, and a failed opening's)
+function leaveProject() {
   stopWatching();
-  S.project = null; designState.lib = null; designState.sources = []; designState.modules = [];
+  S.project = null; emptyDesign();
   setDeviceFlag(null);
   resetProjectState();
   try { localStorage.removeItem(prefKey('silinx.lastProject')); } catch { /* ignore */ }

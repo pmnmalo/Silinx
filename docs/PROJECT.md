@@ -1050,6 +1050,13 @@ editor, and it can be deleted (#4755, #9800). In the browser's storage its entry
 a workspace folder. A folder of the workspace with no `silinx.json` is no project: not listed, and never deleted as one
 (#9801). A new project whose files cannot all be written in a workspace folder of the browser edition leaves no folder.
 
+While a project opens, the page's commands wait until its files are read (#9934, `web/js/project-gate.js`): the menus', the
+toolbar's, the palette's, the panes' menus, keys, tags and drops. One chosen in the project before is not done on the new
+one, and is said. From the moment the new project is the open one nothing of the one before is left in the Design and Files
+panes. The commands that choose, make or leave a project, and those of the view alone, do not wait. A project that cannot be
+read leaves the one before open; one that fails once it has taken its place is said, and no project is open then: the Start
+page is shown.
+
 ## A file an assistant writes whole
 
 A tool of the MCP that writes a whole file the assistant gives (`write_file`, `import_source`'s `replace`, a PNML net

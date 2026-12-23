@@ -1,0 +1,180 @@
+// UI (#9934): commands given while a second project opens, its files not read yet: nothing of the project before is left to
+// act on once the new one is the open one, a command chosen before on the old one's row is not done (said), and Add Source
+// waits for the new project's list, asking before it replaces a file. An opening that fails halfway: said, no project open,
+// the Start page. In the local server and in the browser edition, the opening held at its reads by the test (no delay).
+import { before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import { setupUi, uiTest, makeProject, readWs } from './harness.js';
+import { buildSite } from './site-lib.js';
+import { openImport, setFolder } from './zip-helpers.js';
+import { pickSourceType } from './new-source-helpers.js';
+import { memStorage } from '../fixtures/mem-storage.js';
+import { browserStore, projectOps } from '../../web/js/project-store.js';
+
+const src = (name, mark) => `-- ${mark}\nlibrary ieee; use ieee.std_logic_1164.all;\nentity ${name} is port (a : in std_logic; y : out std_logic); end ${name};\narchitecture r of ${name} is begin y <= a; end r;\n`;
+const SAME = 'xc3s250e/src/same.vhd', ONLY = 'xc3s250e/src/only.vhd';
+const A = { [SAME]: src('same', 'A same') }, B = { [SAME]: src('same', 'B same'), [ONLY]: src('only', 'B only') };
+
+let env, site;
+before(async () => {
+  env = await setupUi();
+  if (!env.skip) site = await buildSite(env.tmp);
+});
+after(async () => { site?.close?.(); await env?.teardown?.(); });
+
+// the two projects made in an edition, its page on them, and a project's files as it keeps them
+const SERVER = {
+  id: 'local server', env: () => env, url: undefined,
+  async make(page, a, b) {
+    await makeProject(env, { name: a, files: A, top: 'same' });
+    await makeProject(env, { name: b, files: B, top: 'only' });
+  },
+  text: (page, name, f) => readWs(env, name, f).catch(() => null),
+};
+const BROWSER = {
+  id: 'browser edition', env: () => (site?.skip ? { skip: site.skip } : env), url: () => 'about:blank',
+  async make(page, a, b) {
+    const ls = memStorage(), store = browserStore(ls), ops = projectOps(() => store);
+    for (const [name, files, top] of [[a, A, 'same'], [b, B, 'only']]) {
+      await ops.create({ name });
+      for (const [f, t] of Object.entries(files)) await ops.writeFile(name, f, t);
+      await ops.saveProject(name, { ...await ops.project(name), top });
+    }
+    await page.goto(site.url);
+    await page.booted({ devices: true, what: 'site boot' });
+    await page.eval((all) => { for (const [k, v] of all) localStorage.setItem(k, v); }, [...ls.m]);
+  },
+  text: (page, name, f) => page.eval((n, p) => JSON.parse(localStorage.getItem(`silinx.standalone.project:${n}`)).files[p] ?? null, name, f),
+};
+
+// Every read of a project held from now on (the server's requests, the browser edition's lock), or from the moment the
+// project `name` is the open one; let go by release()
+const hold = (page, name = null) => page.eval((n) => {
+  let let_go;
+  const w = window.__hold = { on: !n, waiting: 0, gone: new Promise((r) => { let_go = r; }), go: () => { w.on = false; let_go(); } };
+  const wait = async () => { if (w.on) { w.waiting++; await w.gone; } };
+  const f = window.fetch, L = window.LockManager?.prototype, r = L?.request;
+  window.fetch = async (u, o) => { if ((o?.method ?? 'GET') === 'GET' && /\/api\/projects\/[^/]+$/.test(new URL(String(u?.url ?? u), location.href).pathname)) await wait(); return f(u, o); };
+  if (r && !document.querySelector('script[type="module"][src$="/js/app.js"]')) L.request = async function (...a) { await wait(); return r.apply(this, a); };
+  if (n) { let p = window.Silinx.project; Object.defineProperty(window.Silinx, 'project', { configurable: true, enumerable: true, get: () => p, set: (v) => { p = v; if (v?.name === n) w.on = true; } }); }
+}, name);
+const open = (page, name) => page.eval((n) => { window.__open = window.SilinxApp.openProject(n); }, name);
+const held = (page) => page.waitFor(() => window.__hold.waiting > 0, [], { what: 'the opening held' });
+const release = (page) => page.eval(async () => { window.__hold.go(); await window.__open; });
+const rows = (page) => page.eval(() => [...document.querySelectorAll('#hier .row .lbl')].map((e) => e.textContent.trim()));
+const errors = async (page) => (await page.consoleText()).split('\n').filter((l) => /^\s*(ERROR|WARNING|ERRO|AVISO)/.test(l));
+const dialog = (page, title) => page.eval((t) => [...document.querySelectorAll('.dlg-overlay')].some((d) => d.textContent.includes(t)), title);
+
+for (const ed of [SERVER, BROWSER]) {
+  const ui = (name, fn) => uiTest(`#9934 ${ed.id}: ${name}`, ed.env, fn, { url: ed.url, timeout: 240000 });
+
+  ui('Remove chosen on the project before\'s row as another opens: not done, said; the new one\'s file of that name kept', async (page) => {
+    await ed.make(page, 'RemA', 'RemB');
+    await page.openProject('RemA');
+    await hold(page);
+    await open(page, 'RemB');
+    await held(page);
+    // (RemA still the open one, its rows shown)
+    await page.treeRow('#hier', 'same', { right: true });
+    await page.click('body > .menu-popup .mi', { text: 'Remove' });
+    await release(page);
+    // (the code before: its question, answered once the other project is open)
+    const asked = await page.waitFor(() => (document.querySelector('.dlg-overlay') ? 'asked' : /Remove: Not done/.test(window.__console()) && 'refused'), [], { what: 'asked, or refused' });
+    if (asked === 'asked') { await page.dialogButton('Remove and Delete File'); await page.waitNoDialog(); await page.waitConsole(/same\.vhd/); }
+    assert.equal(await ed.text(page, 'RemB', SAME), B[SAME]);
+    assert.equal(await ed.text(page, 'RemA', SAME), A[SAME]);
+    assert.equal(asked, 'refused');
+    assert.deepEqual(await errors(page), ['ERROR: Remove: Not done: another project was opened meanwhile.']);
+    assert.ok((await rows(page)).includes('only'));
+  });
+
+  ui('the new one the open one, its files not read yet: no row of the project before; Add Source waits, and asks before replacing its file', async (page) => {
+    await ed.make(page, 'AddA', 'AddB');
+    await page.openProject('AddA');
+    await hold(page, 'AddB');
+    await open(page, 'AddB');
+    await held(page);
+    const during = await page.eval(() => [window.Silinx.project.name, window.Silinx.diskTree.length]);
+    const shown = await rows(page);
+    // (the palette's: page.menu() runs a menu's action itself in the browser edition's one file, not through the page's runner)
+    await page.key('k', { modifiers: 2 });
+    await page.waitFor(() => document.querySelector('.pal-input'), [], { what: 'the palette' });
+    await page.eval(() => { const i = document.querySelector('.pal-input'); i.value = 'Add Source'; i.dispatchEvent(new Event('input')); });
+    await page.key('Enter');
+    await page.waitFor(() => !document.querySelector('.pal-overlay'), [], { what: 'the palette closed' });
+    const early = await page.eval(async () => { for (let i = 0; i < 20; i++) await new Promise((r) => requestAnimationFrame(r)); return !!document.querySelector('.dlg-overlay'); });
+    if (!early) await release(page);
+    await page.waitDialog('Add Source');
+    await pickSourceType(page, 'Module (HDL)');
+    await page.fill('.dlg-overlay .add-source-name input[type=text]', 'only');
+    await page.dialogButton('Next >');
+    // (asked as its page is left; the code before: not asked, written)
+    const two = () => document.querySelectorAll('.dlg-overlay').length > 1;
+    await page.waitFor(() => document.querySelectorAll('.dlg-overlay').length > 1 || document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Define Module', [], { what: 'its replacing asked, or the next page' });
+    if (!await page.eval(two)) { await page.dialogButton('Finish'); await page.waitNoDialog(); }
+    if (early) await release(page);
+    assert.equal(await ed.text(page, 'AddB', ONLY), B[ONLY], 'not replaced without asking');
+    assert.ok(await dialog(page, `${ONLY} already exists.`));
+    await page.dialogButton('Cancel');
+    await page.dialogButton('Cancel');
+    await page.waitNoDialog();
+    assert.deepEqual([during, shown, early], [['AddB', 0], [], false]);
+    assert.equal(await ed.text(page, 'AddB', ONLY), B[ONLY]);
+    assert.deepEqual(await errors(page), []);
+  });
+
+  ui('an opening that fails once the new one is the open one: said, no project open, the Start page; the next opens', async (page) => {
+    await ed.make(page, 'FailA', 'FailB');
+    await page.openProject('FailA');
+    await hold(page, 'FailB');
+    await open(page, 'FailB');
+    await held(page);
+    // (its folder, or its record, gone meanwhile)
+    if (ed === SERVER) await env.server.api('DELETE', '/api/projects/FailB'); else await page.eval(() => localStorage.removeItem('silinx.standalone.project:FailB'));
+    await release(page);
+    await page.waitConsole(/^ERROR: Open Project: .*FailB/m);
+    assert.deepEqual(await page.eval(() => [window.Silinx.project, document.getElementById('left').dataset.page, document.title.includes('Fail')]), [null, 'start', false]);
+    assert.deepEqual((await errors(page)).map((l) => l.replace(/no project 'FailB'.*|project 'FailB' not found.*/, 'gone')), ["WARNING: the drawings' HDL files not checked: gone", 'ERROR: Open Project: gone']);
+    await page.openProject('FailA');
+    assert.ok((await rows(page)).includes('same'));
+    assert.equal(await ed.text(page, 'FailA', SAME), A[SAME]);
+  });
+}
+
+const addSource = async (page) => { await page.menu('Project', 'Add Source…'); await page.waitDialog('Add Source'); await page.dialogButton('Cancel'); await page.waitNoDialog(); };
+uiTest('#9934 the commands run again however an opening ends: refused while a process runs, a project that is not there, two one after the other', () => env, async (page) => {
+  await SERVER.make(page, 'EndA', 'EndB');
+  await page.openProject('EndA');
+  await page.eval(async () => { window.Silinx.busy = true; try { await window.SilinxApp.openProject('EndB'); } finally { window.Silinx.busy = false; } });
+  await addSource(page);
+  await page.eval(() => window.SilinxApp.openProject('NotThere'));
+  await addSource(page);
+  assert.equal(await page.eval(() => window.Silinx.project.name), 'EndA');
+  assert.ok((await rows(page)).includes('same'), 'the project before kept');
+  await page.eval(() => Promise.all([window.SilinxApp.openProject('EndB'), window.SilinxApp.openProject('EndA')]));
+  await addSource(page);
+  const said = await errors(page);
+  assert.equal(said.length, 2);
+  assert.equal(said[0], 'ERROR: Open Project: A process is running: stop it (or wait for it to finish) first.');
+  assert.match(said[1], /^ERROR: Open Project: .*NotThere/);
+});
+
+uiTest('#9934 Import Project, which opens a project itself, does not wait on it; Rename Project ends too', () => env, async (page) => {
+  await SERVER.make(page, 'SelfA', 'SelfB');
+  await page.openProject('SelfA');
+  await page.menu('File', 'Rename Project…');
+  await page.waitDialog('Rename Project');
+  await page.fill('.dlg-overlay input[type=text]', 'SelfC');
+  await page.dialogButton('Rename');
+  await page.waitFor(() => window.Silinx.project?.name === 'SelfC' && !window.Silinx.actions, [], { what: 'renamed, the command ended' });
+  await addSource(page);
+  await openImport(page);
+  await setFolder(page, path.join(env.server.workspace, 'SelfB'));
+  await page.waitFor(() => /silinx\.json/.test(document.querySelector('.dlg-overlay').textContent), [], { what: 'the folder read' });
+  await page.fill('.dlg-overlay input[type=text]', 'SelfD');
+  await page.dialogButton('Import');
+  await page.waitFor(() => window.Silinx.project?.name === 'SelfD' && !window.Silinx.actions, [], { what: 'imported, the command ended' });
+  await addSource(page);
+  assert.deepEqual(await errors(page), []);
+});

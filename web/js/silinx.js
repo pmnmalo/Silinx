@@ -128,7 +128,7 @@ export function menuCommands(menus) {
       if (it.submenu) { walk(it.submenu, group, [...trail, label]); continue; }
       if (!it.action) continue;
       const parts = [group, ...trail, label];
-      out.push({ group: [group, ...trail], label, path: parts.join(' › '), shortcut: it.shortcut || '', checked: !!it.checked, action: it.action });
+      out.push({ group: [group, ...trail], label, path: parts.join(' › '), shortcut: it.shortcut || '', checked: !!it.checked, action: it.action, ...(it.command ? { command: it.command } : {}) });
     }
   };
   for (const m of menus || []) walk(m.items, m.label, []);
