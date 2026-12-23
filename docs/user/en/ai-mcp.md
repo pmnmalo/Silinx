@@ -101,7 +101,7 @@ told not to, #7480; a trusted project only), `jtag_scan` (the JTAG chain's devic
 `bitstream_info` (the programming file's header: its design, part and date, another device's warned), `toolchain_info`
 (*Toolchain Settings*' state, read only: ISE's mode, whether ISE and Vivado can run and why not; no host, user or path:
 the settings are changed in the interface only, #4751), `simulate` with a bench's device set to real (`set_process_properties` `simulation: { real: ["uno"] }`: its connected board on its serial
-port, by its one UART cable, the run in real time; `ports` gives its port, #9248), `serial_terminal` (a real board's USB serial port, as the bench's
+port, by its one UART cable, the run in real time; `ports` gives its port, #9248), or an ESP32 set to QEMU (`simulation: { qemu: { esp: "esp/flash.bin" } }`: its real firmware in the user's own Espressif QEMU on the local server, joined the same way, a trusted project only, #9773), `serial_terminal` (a real board's USB serial port, as the bench's
 Try it terminal's *Real Board…*: a device's board matched by its USB id, or a port given, at its cable's baud and frame;
 the text sent and what the board answers, through arduino-cli's monitor, #5449), `lab` (a project's guided labs: listed, a step shown,
 checked on the project and recorded, as *Guided Labs…* does; a lab restarted), `capture_settings` (the logic analyzer's

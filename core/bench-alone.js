@@ -8,7 +8,7 @@ import { triggersRefusal, triggerOf } from './bench-trigger-list.js';
 import { partDef, partDefOf } from './circuit-parts.js';
 import { boardNodeId } from './bench-circuit.js';
 import { withCableLinks, withoutBareBenches } from './circuit-cables.js';
-import { isNodePart, RUN_KINDS, runnableNodes } from './bench-doc.js';
+import { isNodePart, mcuBoard, RUN_KINDS, runnableNodes } from './bench-doc.js';
 import { DEVICE_CLASSES } from './device-classes.js';
 
 // (moved: core/bench-doc.js, read by the page's tree at start-up, this module when a run or its properties need it, #9988)
@@ -132,7 +132,8 @@ export const runTimeRefusal = ms => (Number(ms) > 0 && Number(ms) <= SIMULATE_MS
 /** The project `pj`'s Simulation Properties (silinx.json's `system.simulate`, #5581's part 3) for `sys`: { nodes (the ids
  *  Simulate Bench runs, null: every node), ms (its run's time), stimulus (its stimulus file, or null), breakpoints (its
  *  processors' programs', [{ file, line }], #6565), triggers (what stops it on a signal: core/bench-trigger-list.js, #5497), seed (a test bench's run's: $random's and $urandom's, or null, #8695),
- *  real (the ids of its devices that are real boards, #9248: core/bench-real.js),
+ *  real (the ids of its devices that are real boards, #9248: core/bench-real.js), qemu ({ id: flash image }: its ESP32s that
+ *  run their real firmware in a QEMU of the local server, #9773),
  *  plusargs (its plusargs, as a simulator's command line takes them: '+UVM_TESTNAME=t +V', or '', #9118) }. */
 export function simulateSettingsOf(pj, sys) {
   const s = pj?.system?.simulate || {};
@@ -141,13 +142,27 @@ export function simulateSettingsOf(pj, sys) {
   return { nodes: ids && ids.length !== can.length ? ids : null, ms: Number.isFinite(s.ms) && s.ms > 0 ? s.ms : SIMULATE_MS, stimulus: s.stimulus || null,
     breakpoints: Array.isArray(s.breakpoints) ? s.breakpoints.filter(okBreakpoint) : [],
     triggers: Array.isArray(s.triggers) ? s.triggers.filter(x => !triggersRefusal([x])).map(triggerOf) : [], seed: okSeed(s.seed) ? s.seed : null,
-    real: Array.isArray(s.real) ? realNodes(sys).filter(id => s.real.includes(id)) : [],
+    real: Array.isArray(s.real) ? realNodes(sys).filter(id => s.real.includes(id)) : [], qemu: Object.fromEntries(qemuNodes(sys).filter(id => okImage(s.qemu?.[id])).map(id => [id, s.qemu[id]])),
     plusargs: typeof s.plusargs === 'string' && !plusargsRefusal(s.plusargs) ? s.plusargs : '' };
 }
 
 // the devices that can be a real board: those of a device class (core/device-classes.js), on a board
 const DEVICE_NODES = Object.values(DEVICE_CLASSES).map(c => c.node);
 const realNodes = sys => (sys?.nodes || []).filter(n => DEVICE_NODES.includes(n.kind) && n.board).map(n => n.id);
+
+// the devices QEMU can run: those whose board says its machine (core/bench-doc.js MCU_BOARDS' `qemu`)
+const qemuNodes = sys => (sys?.nodes || []).filter(n => mcuBoard(n.board)?.qemu).map(n => n.id);
+const okImage = p => typeof p === 'string' && !!p.trim();
+
+/** Why the devices in a QEMU `qemu` ({ id: flash image }) cannot be, or null. */
+function qemuRefusal(sys, qemu) {
+  if (qemu == null) return null;
+  if (typeof qemu !== 'object' || Array.isArray(qemu)) return 'qemu: { device: its flash image }';
+  const odd = Object.keys(qemu).filter(id => !qemuNodes(sys).includes(id));
+  if (odd.length) return `qemu: the ESP32s that run in QEMU: ${odd.join(', ')} is not one of ${qemuNodes(sys).join(', ') || 'none'}`;
+  const none = Object.keys(qemu).find(id => !okImage(qemu[id]));
+  return none ? `qemu: ${none}: its flash image's path` : null;
+}
 
 /** A run's plusargs ('+UVM_TESTNAME=t +V', as a simulator's command line takes them) as the simulator's option takes
  *  them: ['UVM_TESTNAME=t', 'V'] (#9118). */
@@ -164,7 +179,8 @@ const okSeed = v => Number.isInteger(v) && v >= 1 && v <= SEED_MAX;
 const okBreakpoint = b => typeof b?.file === 'string' && !!b.file && Number.isInteger(b.line) && b.line >= 1;
 
 /** Why the Simulation Properties `{ nodes, ms, stimulus }` cannot be (`files` the project's paths), or null. */
-function simulateRefusal(sys, { nodes, ms, stimulus, breakpoints, triggers, real, seed, plusargs }, files) {
+function simulateRefusal(sys, { nodes, ms, stimulus, breakpoints, triggers, real, qemu, seed, plusargs }, files) {
+  if (qemuRefusal(sys, qemu)) return qemuRefusal(sys, qemu);
   const odd = real == null ? [] : Array.isArray(real) ? real.filter(id => !realNodes(sys).includes(id)) : ['real'];
   if (odd.length) return `real: the devices that are real boards: ${odd.join(', ')} is not one of ${realNodes(sys).join(', ') || 'none'}`;
   if (seed != null && !okSeed(seed)) return `seed: a whole number from 1 to ${SEED_MAX} (none: the simulator's own)`;
@@ -180,7 +196,7 @@ function simulateRefusal(sys, { nodes, ms, stimulus, breakpoints, triggers, real
   return null;
 }
 
-/** The project `pj` with the Simulation Properties `set` ({ nodes, ms, stimulus, breakpoints, triggers, real }: those given; nodes
+/** The project `pj` with the Simulation Properties `set` ({ nodes, ms, stimulus, breakpoints, triggers, real, qemu }: those given; nodes
  *  null or all, ms SIMULATE_MS, stimulus '' or null, breakpoints or triggers none: left out) for `sys` (`files` the project's paths), or
  *  { error }. */
 export function withSimulateSettings(pj, sys, set, files = null) {
@@ -196,6 +212,9 @@ export function withSimulateSettings(pj, sys, set, files = null) {
   if ('breakpoints' in set) { if (!set.breakpoints?.length) delete next.breakpoints; else next.breakpoints = set.breakpoints.map(b => ({ file: b.file, line: b.line })); }
   if ('triggers' in set) { if (!set.triggers?.length) delete next.triggers; else next.triggers = set.triggers.map(triggerOf); }
   if ('real' in set) { if (!set.real?.length) delete next.real; else next.real = realNodes(sys).filter(id => set.real.includes(id)); }
+  if ('qemu' in set) { if (!Object.keys(set.qemu ?? {}).length) delete next.qemu; else next.qemu = { ...set.qemu }; }
+  const both = Object.keys(next.qemu ?? {}).filter(id => next.real?.includes(id));
+  if (both.length) return { error: `${both.join(', ')}: a real board or in QEMU, not both` };
   const system = Object.keys(next).length ? { ...rest, simulate: next } : rest;
   const out = { ...pj, system };
   if (!Object.keys(system).length) delete out.system;

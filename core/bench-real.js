@@ -9,25 +9,32 @@
 // A channel: core/bench-realtime.js's ({ write(bytes), close() }), and join(engine), called with its device's engine once
 // the bench is built: engine.receive(bytes) what the board sends (what it sent before too), engine.end(why) when it is gone.
 //
+// An ESP32 may run its real firmware in a QEMU of the local server instead (#9773, the Simulation Properties' `qemu`): the
+// same way in, its channel the QEMU's (server/qemu-device.js); a device marked `qemu`, its flash image's path, too.
+//
 // Isomorphic ES module, no DOM.
 import { linkEnd } from './bench-doc.js';
 import { engineOf } from './bench-contract.js';
 import { serialOptions } from './serial-line.js';
 
-/** The System `sys` with its devices `ids` marked real (those it runs). */
-export const withRealDevices = (sys, ids = []) => (ids.length ? { ...sys, nodes: sys.nodes.map(n => (ids.includes(n.id) ? { ...n, real: true } : n)) } : sys);
+/** The System `sys` with its devices `ids` marked real (those it runs), and those of `qemu` ({ id: its flash image }) in a QEMU. */
+export const withRealDevices = (sys, ids = [], qemu = {}) => (ids.length || Object.keys(qemu).length
+  ? { ...sys, nodes: sys.nodes.map(n => (qemu[n.id] ? { ...n, real: true, qemu: qemu[n.id] } : ids.includes(n.id) ? { ...n, real: true } : n)) } : sys);
 
-/** The real device `n` of `sys` (its cables among its links) in the run's plan: { id, link, baud, frame }, or { error }: a
- *  real board is reached by one UART cable, at a serial port's baud and frame. */
+/** What stands for the real device `x` (its node's, its plan's), in a sentence. */
+export const realWord = x => (x.qemu ? 'a QEMU' : 'a real board');
+
+/** The real device `n` of `sys` (its cables among its links) in the run's plan: { id, link, baud, frame } (and qemu, its image),
+ *  or { error }: a real board, a QEMU too, is reached by one UART cable, at a serial port's baud and frame. */
 export function realPlan(sys, n) {
   const mine = sys.links.filter(l => [l.a, l.b].some(e => linkEnd(e)?.node === n.id));
   const other = mine.filter(l => l.kind !== 'uart');
-  if (other.length) return { error: `${n.id}: a real board is on the bench by a UART cable alone: its cable${other.length > 1 ? 's' : ''} ${other.map(l => l.id).join(', ')} cannot reach it` };
-  if (mine.length !== 1) return { error: `${n.id}: a real board needs one UART cable, its serial port's: it has ${mine.length || 'none'}` };
+  if (other.length) return { error: `${n.id}: ${realWord(n)} is on the bench by a UART cable alone: its cable${other.length > 1 ? 's' : ''} ${other.map(l => l.id).join(', ')} cannot reach it` };
+  if (mine.length !== 1) return { error: `${n.id}: ${realWord(n)} needs one UART cable, its serial port's: it has ${mine.length || 'none'}` };
   const [l] = mine, e = [l.a, l.b].map(linkEnd).find(x => x.node === n.id), f = n.interfaces.find(x => x.name === e.iface);
   const link = { baud: f?.baud ?? 9600, frame: f?.frame ?? '8N1' };
   try { serialOptions(link); } catch (x) { return { error: `${n.id}: ${x.message}` }; }
-  return { id: n.id, link: l.id, ...link };
+  return { id: n.id, link: l.id, ...link, ...(n.qemu ? { qemu: n.qemu } : {}) };
 }
 
 /** The real boards `list` (the plan's) opened by open(board), one after another: { id: channel }. One that does not open:
@@ -36,7 +43,7 @@ export async function openReal(list, open) {
   const out = {};
   for (const r of list) {
     try {
-      if (!open) throw new Error('its real board is not connected');
+      if (!open) throw new Error(r.qemu ? 'QEMU runs on the local server only' : 'its real board is not connected');
       out[r.id] = await open(r);
     } catch (e) {
       for (const c of Object.values(out)) await c.close();
@@ -46,11 +53,14 @@ export async function openReal(list, open) {
   return out;
 }
 
-/** The refusal of the stimulus file `path`, which sets a board's controls, in a run with the real boards `ids`. */
-export const controlsWithReal = (path, ids) => `${path}: it sets a board's controls, in a run with real boards (${ids.join(', ')}): not together yet`;
+/** The refusal of the stimulus file `path`, which sets a board's controls, in a run with the real boards `ids` (`qemu`: some in a QEMU). */
+export const controlsWithReal = (path, ids, qemu = false) => `${path}: it sets a board's controls, in a run with ${qemu ? 'devices outside it' : 'real boards'} (${ids.join(', ')}): not together yet`;
 
 /** A real device as the console says it, `at` its port's name: said once its port is open. */
 export const realText = (r, at) => `${r.id} is the real board on ${at} (${r.baud} baud, ${r.frame}): the bench runs in real time`;
+
+/** A device in a QEMU as the console says it, `version` its QEMU's: said once it runs. */
+export const qemuText = (r, version) => `${r.id} runs ${r.qemu} in QEMU ${version}, its UART0 on the cable ${r.link} (${r.baud} baud, ${r.frame}): the bench runs in real time`;
 
 /** How the bench of `nodes` (a run's, Map(id → node)) kept up with the wall clock, as the console says it; null: no real
  *  board in it. */
