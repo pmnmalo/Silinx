@@ -1588,6 +1588,14 @@ simulated against stand-ins of the PS7. Vivado's build with the real PS7 is #598
 - What was done, each refusal with its file and line, and Silinx HLS's warnings on the function are said in the console.
 - One function a device, for now. Refused too: a second one, an HLS source or a module of the function's names
   (`<function>`, `<function>_core`) the project already has, and what Silinx HLS cannot compile.
+- **Compare Function in the PS and the PL** (`core/zynq-pl-compare.js`), in the same menu, and the MCP's `compare_function`,
+  give both versions' figures side by side in the console, wherever the function is now. Nothing is written.
+  - The program runs alone on the simulated PS, for 20 ms or its first 1000 calls. Each call's arguments then go to the function's
+    hardware, and the results are compared: another result is a warning.
+  - In the PS, the steps a call takes: steps of Silinx's C interpreter, not Cortex-A9 cycles. In the PL, its cycles of FCLK0 from
+    `ap_start` to `ap_done`, counted as the co-simulation counts a latency, without the driver's register accesses.
+  - Of the hardware, Silinx HLS's report: its latency, states, register bits and multiplier blocks. Its LUTs are the build's.
+  - Each figure says what it is, and no speed-up ratio is given: the two are not of one unit.
 - The function's C is then only in its Silinx HLS source. The program keeps its signature, with a generated driver as its
   body: the arguments written, `ap_start` set, `ap_done` waited for, the result read. Moved back, the function is the HLS
   source's, its edits included.

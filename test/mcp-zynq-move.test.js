@@ -75,3 +75,19 @@ test('#9246 move_function: a function into the PL, the bench run with it, and ba
   const v = await ok('versions', { project, action: 'list' });
   assert.ok((v.text.match(/before a function moved to the PL or back/g) ?? []).length >= 2, v.text);
 });
+
+test('#9246 compare_function: both versions\' figures, the same from the PL, nothing written; its warnings; a refusal', async () => {
+  const was = await files(), r = await ok('compare_function', { project, function: 'gcd' });
+  const { untrusted, lines, ...data } = r.data;
+  assert.equal(r.text.split('\n')[0], `zybo: gcd in the PS and in the PL, the same 2 calls of ${MAIN}`);
+  assert.match(r.text, /steps of Silinx's C interpreter, not Cortex-A9 cycles[\s\S]+without the driver's register accesses[\s\S]+\n {2}the same results in both$/);
+  assert.doesNotMatch(r.text, /WARNING|faster|speed/i);
+  assert.deepEqual([data.device, data.function, data.source, data.calls, data.differences, data.warnings, data.pl.clockHz], ['zybo', 'gcd', GCD, 2, [], [], 50e6]);
+  assert.deepEqual(await files(), was);
+  await ok('move_function', { project, function: 'gcd', to: 'pl' });
+  assert.equal((await ok('compare_function', { project, function: 'gcd' })).text, r.text);
+  await ok('move_function', { project, function: 'gcd', to: 'ps' });
+  const put = await call('compare_function', { project, function: 'put' });
+  assert.equal(put.isError, true);
+  assert.match(put.text, /^compare_function: zybo\/ps\/main\.c:3: put /);
+});

@@ -223,6 +223,19 @@ it uses a pointer, a global or a `static` variable, a register, floating point o
 `long`, `size_t`, plain `char` and an `enum` type are refused too, as they are not the same on both sides: write
 `int32_t` or `uint8_t`. An `enum`'s constants may be used. One function a device can be in the PL, for now.
 
+**Comparing the two versions.** Right-click the function, its driver or its HLS source and choose **Compare Function in the
+PS and the PL**. The function stays where it is. The console shows, for the calls the program itself makes (in its first 20 ms,
+at most 1000 calls):
+
+- **in the PS**, the steps a call takes. They are steps of Silinx's C interpreter, not cycles of a Cortex-A9;
+- **in the PL**, the clock cycles a call takes, from start to done. The time the driver takes to write and read the registers is not in them;
+- **the hardware**, as Silinx HLS reports it: its latency, states, register bits and multiplier blocks. Implement the
+  device to see its LUTs, in the Device Utilization Summary;
+- whether each call gave the same result in both.
+
+The two counts are not of the same unit, so do not divide one by the other: only a real board says how much faster one is.
+Use them to see how each grows with its inputs, and what an edit or a `#pragma` in the HLS source changes. The MCP's `compare_function` does the same.
+
 **What to know:**
 
 - Where C does not define the result, the two sides may differ. A division by zero, or a shift by the type's width or

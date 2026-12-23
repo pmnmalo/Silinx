@@ -91,6 +91,7 @@ export const SURFACE_PARITY = {
     '⋮ > Indentation > Format Document': ['format_file'],
     // (its right-click menu on a function of a Zynq's PS program, on its driver and on its HLS source, #9246)
     'Menu > Move Function to the PL': ['move_function'], 'Menu > Move Function Back to the PS': ['move_function'],
+    'Menu > Compare Function in the PS and the PL': ['compare_function'],
   }),
   ...under('Circuit', {
     ...BAR, ...TRY,

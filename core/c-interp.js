@@ -15,7 +15,7 @@
 // integer cast to a pointer, *(volatile uint32_t *)0xE0001000, a memory-mapped register, each read and write of it
 // mmio.read(addr, bytes, steps) -> its value and mmio.write(addr, bytes, value, steps), value a BigInt, steps the run's so
 // far; clock: { every, fn(steps) } called every `every` steps. A hook that throws Stop ends the run (ok, stopped: its
-// message), a program that never returns. onCall: { name, began(args), done({ args, ret, steps }) }, each call of its
+// message), a program that never returns. onCall: { name, began(args), done({ args, ret, signed, steps }) }, each call of its
 // function `name` (#9246; integers by value), before and after its body, either of which may throw Stop.
 import { checkC } from './c-check.js';
 import { loadBlackboxes, withModels } from './c-blackbox.js';
@@ -338,7 +338,7 @@ class Machine {
     const watch = this.onCall?.name === name ? this.onCall : null, took = watch && fn.params.map((pa, k) => this.as(args[k], typeOf(pa.type), e));
     watch?.began?.(took);
     const r = this.invoke(fn, args, e);
-    watch?.done({ args: took, ret: r?.v ?? null, steps: this.steps - s0 });
+    watch?.done({ args: took, ret: r?.v ?? null, signed: !!r?.t?.s, steps: this.steps - s0 });
     // (the top's tasks run with it: what they read and write in its call, #1721)
     if (isTop) this.runTasks();
     if (rec) {

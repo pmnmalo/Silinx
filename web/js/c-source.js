@@ -36,7 +36,8 @@ export const cpuDiagnostics = (path, text, cpu) => checkCpuC(text, path, cpu, { 
 /** A processor's C's name (Check Syntax's "Analyzing XC16 C file"). */
 export const cpuName = (cpu) => cpuC(cpu).name;
 /** The editor's menu's moves of a function of a Zynq's PS program (#9246, web/js/zynq-move-ui.js) on line `line` of the text
- *  `text` of `path`: to the PL, or back where its driver is; back on its HLS source, a device's `psFn`; [] elsewhere. */
+ *  `text` of `path`: to the PL, or back where its driver is; back on its HLS source, a device's `psFn`; and its two
+ *  versions compared; [] elsewhere. */
 export function functionMoves(path, text, line) {
   const source = /\.c$/i.test(path) && (designState.viewTexts?.[BENCH_PATH] ?? '').includes(`"psFn": ${JSON.stringify(path)}`);
   if (!source && !(/\.c$/i.test(path) && cpuOf(path) === 'ps')) return [];
@@ -44,7 +45,8 @@ export function functionMoves(path, text, line) {
   const lines = text.split('\n'), marks = lines.slice(0, line - 1).join('\n').match(/\/\* silinx:pl \w+(?::| end)/g);
   const back = source || !!marks?.at(-1).endsWith(':') || /\/\* silinx:pl \w+:/.test(lines[line - 1] ?? '');
   return ['-', { label: back ? 'Move Function Back to the PS' : 'Move Function to the PL',
-    action: () => import('./zynq-move-ui.js').then((m) => m.moveFunctionUi(path, { text, line, to: back ? 'ps' : 'pl', source })) }];
+    action: () => import('./zynq-move-ui.js').then((m) => m.moveFunctionUi(path, { text, line, to: back ? 'ps' : 'pl', source })) },
+  { label: 'Compare Function in the PS and the PL', action: () => import('./zynq-move-ui.js').then((m) => m.compareFunctionUi(path, { text, line, source })) }];
 }
 // (its badge: C or C++, #1590)
 export const cBadge = (p) => (/\.c$/i.test(p || '') ? 'C' : 'C++');

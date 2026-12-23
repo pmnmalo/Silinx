@@ -77,7 +77,7 @@ export async function compareFunction(P, name, { fn, device = null, file = null,
     if (!r) throw new Error(`${said}: in the PL it had not finished after ${n(LIMITS.cycles)} cycles`);
     cycles.push(r.cycles);
     // (the PL's bits read as the program reads them, signed or not, as the PS's result is)
-    if (w && BigInt.asUintN(w, c.ret ?? 0n) !== r.ret) differences.push({ call: k + 1, args: c.args.map(String), ps: String(c.ret), pl: String(c.ret < 0n ? BigInt.asIntN(w, r.ret) : r.ret), said });
+    if (w && BigInt.asUintN(w, c.ret ?? 0n) !== r.ret) differences.push({ call: k + 1, args: c.args.map(String), ps: String(c.ret), pl: String(c.signed ? BigInt.asIntN(w, r.ret) : r.ret), said });
   }
   for (const d of differences.slice(0, DIFFERENCES)) warnings.push(`${d.said}: ${d.ps} in the PS, ${d.pl} in the PL`);
   if (differences.length > DIFFERENCES) warnings.push(`${fn}: ${differences.length - DIFFERENCES} more calls with another result in the PL`);
