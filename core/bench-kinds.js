@@ -52,7 +52,7 @@ import { psNodeId } from './zynq-ps-map.js';
 import { BrokerNode, BROKER_FIDELITY } from './bench-mqtt.js';
 import { TerminalNode, TERMINAL_FIDELITY } from './bench-sim-terminal.js';
 import { CircuitNode, CIRCUIT_FIDELITY } from './bench-sim-circuit.js';
-import { EXTERNAL_REFUSAL, RealTimeClock, externalContract } from './bench-realtime.js';
+import { EXTERNAL_REFUSAL, ESP32_QEMU_FIDELITY, RealTimeClock, externalContract } from './bench-realtime.js';
 
 // (why the Pico 2's firmware could not be read, its node behavioural then, #7038)
 let rp2350Unread = null;
@@ -185,7 +185,7 @@ export const NODE_KIND_LIST = [
   {
     // (MicroPython in a Worker of its own, #5495: its console a terminal too; its MQTT, the Pico W's, #9038)
     id: 'mcu:esp32', kind: 'mcu', arch: 'esp32', saves: ESP32_REFUSAL, repl: true,
-    fidelity: [{ name: 'MicroPython', on: b => b?.port !== 'esp8266', notes: ESP32_FIDELITY }, { name: 'MicroPython', on: b => b?.port === 'esp8266', notes: ESP8266_FIDELITY }, { name: 'C', when: n => n.lang === 'c', on: b => compiles(boardKind(b), 'c'), notes: ESP32C3_FIDELITY }],
+    fidelity: [{ name: 'MicroPython', on: b => b?.port !== 'esp8266', notes: ESP32_FIDELITY }, { name: 'MicroPython', on: b => b?.port === 'esp8266', notes: ESP8266_FIDELITY }, { name: 'C', when: n => n.lang === 'c', on: b => compiles(boardKind(b), 'c'), notes: ESP32C3_FIDELITY }],   // (an ESP32's real firmware in QEMU: the kind 'real', #9773)
     // (each made now, before the run, #5495: in a Worker, or on this thread with JSPI, #5658)
     // (an ESP32-C3's C, #9232: its chip emulated by silinx-riscv, on this thread, nothing to make before)
     load: async (nodes, { esp32 = null } = {}) => { const py = nodes.filter(n => n.lang !== 'c'); if (py.length) await prepareEsp32(py.map(n => n.id), { backend: esp32 }); },
@@ -313,11 +313,11 @@ export const NODE_KIND_LIST = [
   {
     // (a device set to real, #9248: its board on a serial port, or its firmware in a QEMU, #9773: core/bench-real.js; the run's one wall clock)
     id: 'real', run: true, saves: EXTERNAL_REFUSAL,
-    fidelity: [],   // (the board itself, no emulation of it: no note, #5499)
+    fidelity: [{ name: 'Its real firmware, in QEMU', when: n => !!n.qemu, on: b => !!b?.qemu, notes: ESP32_QEMU_FIDELITY }],   // (an ESP32 in QEMU's; the board itself, no emulation of it: no note, #5499)
     create(n, ctx) {
       const channel = ctx.real?.[n.id], p = ctx.plan.real.find(x => x.id === n.id);
       if (!channel) throw new Error(`${n.id}: its real board is not connected`);
-      const node = externalContract({ baud: p.baud, frame: p.frame, volts: vio(n), fidelity: channel.fidelity ?? [], channel, clock: ctx.clock ??= new RealTimeClock() });
+      const node = externalContract({ baud: p.baud, frame: p.frame, volts: vio(n), fidelity: engineNotes(nodeKind('real'), n), channel, clock: ctx.clock ??= new RealTimeClock() });
       channel.join?.(node.engine);
       return { node, terminal: null };
     },
@@ -415,7 +415,7 @@ export const MCU_BOARD_FIDELITY = {
 };
 
 /** The engines that simulate the part of definition `d` (a board, a device's own chip, an instrument): [{ name (null: its
- *  only one), notes }], a Zynq board's PS's too, then the board's own parts (PS_BOARD_FIDELITY, MCU_BOARD_FIDELITY); [] for a part that is no device, or of no kind simulated. */
+ *  only one), notes }], a Zynq board's PS's too, a QEMU's of a board that has one (#9773), then the board's own parts (PS_BOARD_FIDELITY, MCU_BOARD_FIDELITY); [] for a part that is no device, or of no kind simulated. */
 export function partFidelity(d) {
   const kind = partNodeKind({}, d);
   if (!kind) return [];
@@ -423,7 +423,7 @@ export function partFidelity(d) {
   let k;
   try { k = nodeKindOf(n); } catch { return []; }
   const own = PS_BOARD_FIDELITY[n.board] ?? MCU_BOARD_FIDELITY[n.board];
-  const engines = [...notesOf(k, n), ...(nodePs(n) ? ['zynq-ps', 'zynq-ps-arm'].flatMap(id => nodeKind(id).fidelity) : []), ...(own ? [{ name: 'The board', notes: own }] : [])];
+  const engines = [...notesOf(k, n), ...(nodePs(n) ? ['zynq-ps', 'zynq-ps-arm'].flatMap(id => nodeKind(id).fidelity) : []), ...notesOf(nodeKind('real'), n), ...(own ? [{ name: 'The board', notes: own }] : [])];
   return engines.map(f => ({ name: engines.length > 1 ? f.name ?? null : null, notes: f.notes }));
 }
 

@@ -127,6 +127,12 @@ test('#9773 the MCP: an ESP32 set to QEMU, simulated, each end of its run; exact
   assert.match(one.text, /^terminal serial: "boot\\nAB"$/m);
   assert.match(one.text, /^Simulate Node esp: the bench was at most \d+ ms behind real time/m);
   assert.deepEqual(problems(one), [LINK]);
+  // what of it is not simulated (#5499): said by its run and by its bench's check
+  const OMITS = 'esp: not simulated: its pins in the circuit (GPIO, PWM), its ADC, SPI and I²C, its UARTs but UART0, its Wi-Fi and Bluetooth.';
+  assert.deepEqual(one.text.split('\n').filter(l => /^esp: not simulated: /.test(l)), [OMITS]);
+  assert.equal(pt(OMITS), 'esp: não simulado: os seus pinos no circuito (GPIO, PWM), o seu ADC, SPI e I²C, as suas UARTs além da UART0, o seu Wi-Fi e Bluetooth.');
+  const checked = await ok('check_drawing', { project: 'q', file: 'bench.circ.json' });
+  assert.ok(checked.text.split('\n').includes(OMITS), checked.text);
   await gone();
   // its port is no serial port of the computer's
   await no('simulate', { project: 'q', ports: { esp: '/dev/x' } }, 'simulate: ports: \'esp\' is not a real device of the run (set_process_properties\' simulation: { real })');

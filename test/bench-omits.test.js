@@ -12,6 +12,7 @@ import { watchOmitted } from '../core/bench-sim-rp2040-omits.js';
 import { rp2040Contract, loadRp2040, RP2040_FIDELITY, CIRCUITPYTHON_FIDELITY } from '../core/bench-sim-rp2040.js';
 import { RP2040_C_FIDELITY } from '../core/bench-sim-rp2040-c.js';
 import { ESP32_FIDELITY } from '../core/bench-sim-esp32.js';
+import { ESP32_QEMU_FIDELITY } from '../core/bench-realtime.js';
 import { ESP32C3_FIDELITY } from '../core/bench-sim-esp32c3.js';
 import { COMPILED_FIDELITY } from '../core/bench-sim-compiled.js';
 import { PS_FIDELITY } from '../core/bench-sim-zynq.js';
@@ -172,7 +173,9 @@ test('#5499 the notes by kind: a node\'s by the engine it runs on, a part\'s eve
   const c3 = { id: 'c3', kind: 'mcu', board: 'esp32-c3-devkitm' };
   assert.deepEqual(systemFidelity({ nodes: [{ ...c3, lang: 'c' }, { ...c3, id: 'py' }] }), { c3: ESP32C3_FIDELITY, py: ESP32_FIDELITY });
   assert.deepEqual(partFidelity(partDef('esp32-c3-devkitm')), [{ name: 'MicroPython', notes: ESP32_FIDELITY }, { name: 'C', notes: ESP32C3_FIDELITY }]);
-  for (const id of ['esp32-devkitc', 'esp32-s3-devkitc']) assert.deepEqual(partFidelity(partDef(id)), [{ name: null, notes: ESP32_FIDELITY }], id);
+  assert.deepEqual(partFidelity(partDef('esp32-s3-devkitc')), [{ name: null, notes: ESP32_FIDELITY }]);
+  // (the DevKitC's real firmware in QEMU beside it, #9773)
+  assert.deepEqual(partFidelity(partDef('esp32-devkitc')), [{ name: 'MicroPython', notes: ESP32_FIDELITY }, { name: 'Its real firmware, in QEMU', notes: ESP32_QEMU_FIDELITY }]);
   assert.deepEqual(partFidelity(partDef('7400')), []);
   assert.ok(partFidelity(partDef('fpga-zybo')).some((f) => f.notes === PS_FIDELITY) || !partDef('fpga-zybo'));
 });

@@ -1760,9 +1760,9 @@ PIC32MX360F512L, on the Explorer 16/32 by its plug-in module; no board has it ye
     line for the devices that share an engine (`uno, nano: not simulated: …`), once a project while the page is open, not
     at every run (`core/bench-fidelity.js`); the MCP's `check_drawing` of a bench, `simulate` and `try_it` say the same
     lines, their texts in their data (`notSimulated`). A device whose engine leaves nothing out has no line, nor has a real
-    board on the bench (#9248), which nothing emulates;
+    board on the bench (#9248), which nothing emulates; an ESP32 in QEMU (#9773) has its own;
   - **whole, in the device's Part Info:** its section Simulation, every note of every engine it can run on, a Zynq board's
-    processing system too, and which of that board's own parts the bench has or not (its LEDs and buttons, its HDMI, its
+    processing system and an ESP32's real firmware in QEMU too, and which of a Zynq board's own parts the bench has or not (its LEDs and buttons, its HDMI, its
     audio: `PS_BOARD_FIDELITY`, an entry for each board with a processing system, asked of a new one by the notes'
     test), and a processor board's own notes, beside its engine's (`MCU_BOARD_FIDELITY`: the XIAOs', the ESP32-C3 SuperMini's, the Arduino Nano ESP32's, the ESP8266 boards' and the Nano 33 BLE Rev2's); the MCP's
     `part_info` the same;
@@ -2701,7 +2701,7 @@ The engines:
 | MSP430 | Silinx's emulator (`silinx-msp430`) | MIT | its program a `.hex` |
 | ESP32-C3, in C | Silinx's RISC-V emulator (`silinx-riscv`) | MIT | its program a `.hex` (#9232) |
 | ESP32 | MicroPython's [WebAssembly port](https://github.com/micropython/micropython/tree/master/ports/webassembly) with a `machine` module of Silinx's (Pin, UART, SPI, I2C, PWM, ADC, a simulated `network`) | MIT and Silinx's | behavioural, and it says so: it is not the chip (no real interrupts); its time is virtual, a time per line through `sys.settrace`. The same `.py` runs on the real board. It runs under JSPI where the browser has it, else in a Worker with Atomics (a cross-origin isolated page): see the ESP32 device above. The ESP8266 boards, the micro:bit and the Nano 33 BLE run on it too, each its own port's machine |
-| ESP32, real firmware (later, optional) | [Espressif's QEMU](https://github.com/espressif/qemu) on the local server, in real time, joined by its serial port only (#5501; not offered by a device yet) | GPL-2.0 | a separate program the user installs; GPL-2.0 is not combined with Silinx's AGPL-3.0 code. There is no Xtensa QEMU in WebAssembly |
+| ESP32, real firmware (later, optional) | [Espressif's QEMU](https://github.com/espressif/qemu) on the local server, in real time, joined by its serial port only (#5501; the ESP32 DevKitC's, #9773) | GPL-2.0 | a separate program the user installs; GPL-2.0 is not combined with Silinx's AGPL-3.0 code. There is no Xtensa QEMU in WebAssembly |
 | Circuit | the circuit's Try it (`core/circuit-sim.js`) | Silinx's | already event-driven in ns |
 | Peripherals | JS models, shared with #3902 | Silinx's | — |
 

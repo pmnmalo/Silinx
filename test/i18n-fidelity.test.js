@@ -53,7 +53,9 @@ test('#5499 every engine\'s notes: well made, in Portuguese, each the notes of a
     }
   }
   assert.equal(wrong.join('\n'), '');
-  for (const k of NODE_KIND_LIST) assert.equal(!!k.fidelity?.length, k.create !== null && k.id !== 'real', `${k.id}'s notes`);
+  for (const k of NODE_KIND_LIST) assert.equal(!!k.fidelity?.length, k.create !== null, `${k.id}'s notes`);
+  // (a real board has none, an ESP32 in QEMU its own, #9773)
+  assert.deepEqual(NODE_KIND_LIST.find((k) => k.id === 'real').fidelity.map((f) => [f.when({}), f.when({ qemu: 'esp/flash.bin' })]), [[false, true]]);
   for (const f of NODE_KIND_LIST.flatMap((k) => k.fidelity ?? [])) if (f.name && !/^(MicroPython|CircuitPython|C)$/.test(f.name)) portuguese(f.name);
   for (const h of [...Object.values(FIDELITY_HEADS), 'Simulation']) portuguese(h);
 });
