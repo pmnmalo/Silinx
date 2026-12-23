@@ -60,6 +60,7 @@ test('#9248 a real board\'s bytes both ways, what it sent before the run first; 
   const run = await prepareSystem(withRealDevices(bench(), ['uno']), { record: true, clock: wall(), real: async r => { assert.deepEqual([r.id, r.baud, r.frame], ['uno', 9600, '8N1']); return b.channel; } });
   assert.equal(run.error, undefined);
   assert.ok(run.sim.async);
+  assert.deepEqual(run.sim.nodes.get('uno').fidelity, [], 'no note of an emulation (#5499)');
   run.terminals.get('pc').send([...bytes('AB')]);
   await run.sim.runAsync(20 * MS);
   assert.equal(String.fromCharCode(...b.got), 'AB');
@@ -174,6 +175,9 @@ test('#9248 the MCP: a device set to real, simulated with the board on its port;
   await ok('set_process_properties', { project: 'real', simulation: { nodes: null, ms: 200 } });
   const all = await ok('simulate', { project: 'real' });
   assert.match(all.text, /^Simulate Bench: uno is the real board on /m);
+  // (what the devices' engines leave out, #5499: the FPGA's alone, the real board's none; before the run too)
+  assert.deepEqual(all.data.notSimulated.map(l => l.ids), [['fpga']]);
+  assert.deepEqual((await ok('check_drawing', { project: 'real', file: 'bench.circ.json' })).data.notSimulated.map(l => l.ids), [['fpga']]);
   assert.deepEqual(problems(all), []);
   // its port given; one of no real device refused
   const given = await ok('simulate', { project: 'real', ports: { uno: '/dev/simulated-uno-1' }, time_ns: 5e7 });
@@ -211,4 +215,5 @@ test('#9248 the MCP: a device set to real, simulated with the board on its port;
   // simulated again
   const off = await ok('set_process_properties', { project: 'real', simulation: { real: [] } });
   assert.equal(off.data.simulation.real, undefined);
+  assert.deepEqual((await ok('check_drawing', { project: 'real', file: 'bench.circ.json' })).data.notSimulated.map(l => l.ids).flat().sort(), ['fpga', 'uno']);
 });

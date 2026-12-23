@@ -1266,7 +1266,8 @@ a device of the bench yet.
   - **short, when the bench runs:** Simulate Bench, Simulate Node and Try it say in the console what is not simulated, one
     line for the devices that share an engine (`uno, nano: not simulated: …`), once a project while the page is open, not
     at every run (`core/bench-fidelity.js`); the MCP's `check_drawing` of a bench, `simulate` and `try_it` say the same
-    lines, their texts in their data (`notSimulated`). A device whose engine leaves nothing out has no line;
+    lines, their texts in their data (`notSimulated`). A device whose engine leaves nothing out has no line, nor has a real
+    board on the bench (#9248), which nothing emulates;
   - **whole, in the device's Part Info:** its section Simulation, every note of every engine it can run on, a Zynq board's
     processing system too; the MCP's `part_info` the same;
   - **when a program uses it:** a warning, once a run, that names what the program uses and what happens instead (an
