@@ -130,6 +130,11 @@ const BOARD_ROWS = [
   // `boot`: the pins the chip reads as it starts and the level each needs to run its program (core/circuit-check.js))
   { id: 'd1-mini', name: 'LOLIN D1 mini', arch: 'esp32', port: 'esp8266', chip: 'esp8266', mcu: 'ESP8266EX', led: 'GPIO2', ledOn: 0, starterLed: 'GPIO2', clockHz: 80e6, vio: 3.3, pins: d1MiniPins(), firmwares: ['py'], network: true, inputOnly: ['A0'],
     boot: { GPIO0: 1, GPIO2: 1, GPIO15: 0 }, uarts: { UART0: { tx: 'GPIO1', rx: 'GPIO3' } }, spis: { SPI1: { sck: 'GPIO14', mosi: 'GPIO13', miso: 'GPIO12', ss: 'GPIO15' } }, i2cs: { I2C0: { scl: 'GPIO5', sda: 'GPIO4' } } },
+  // (the ESP8266's second, #10123: the NodeMCU DevKit v1.0, github.com/nodemcu/nodemcu-devkit-v1.0's pin map, whose D0…D8 are
+  // GPIO16, 5, 4, 0, 2, 14, 12, 13 and 15; its A0 the D1 mini's divider, 220 kΩ and 100 kΩ (its schematic's R13, R14); its LED its
+  // module's, on GPIO2 (a second, its schematic's LED1, on GPIO16 and lit at 0 too, not live); its flash's pins, SD0…SD3, CMD and CLK, not simulated)
+  { id: 'nodemcu-v1', name: 'NodeMCU DevKit v1.0', arch: 'esp32', port: 'esp8266', chip: 'esp8266', mcu: 'ESP8266EX', led: 'GPIO2', ledOn: 0, starterLed: 'GPIO2', clockHz: 80e6, vio: 3.3, pins: d1MiniPins(), firmwares: ['py'], network: true, inputOnly: ['A0'],
+    boot: { GPIO0: 1, GPIO2: 1, GPIO15: 0 }, uarts: { UART0: { tx: 'GPIO1', rx: 'GPIO3' } }, spis: { SPI1: { sck: 'GPIO14', mosi: 'GPIO13', miso: 'GPIO12', ss: 'GPIO15' } }, i2cs: { I2C0: { scl: 'GPIO5', sda: 'GPIO4' } } },
   // (a BBC micro:bit v2, #6646: its nRF52833 in MicroPython, behavioural as the ESP32's, its program a .py; its edge
   // connector's pins P0…P20, button A on P5 and B on P11, its display's columns on P3, P4, P6, P7 and P10)
   // (its UART, SPI and I²C on the pins its program gives them, #6646's phase 3: these the System's interfaces' — its UART on

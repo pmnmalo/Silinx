@@ -50,6 +50,7 @@ export const MCU_USB = {
   'xiao-esp32c3': [{ vendor: '303a', product: '1001' }],
   'xiao-esp32s3': [{ vendor: '303a', product: '4001' }, { vendor: '303a', product: '1001' }],   // (MicroPython's own USB port, the S3's serial / JTAG)
   'd1-mini': [{ vendor: '1a86', product: '7523' }],   // (#10123: its CH340)
+  'nodemcu-v1': [{ vendor: '10c4', product: 'ea60' }],   // (#10123: its CP2102)
   // (#8486: its DAPLink, the id the Micro:bit Educational Foundation's own library asks WebUSB for)
   'microbit-v2': [{ vendor: '0d28', product: '0204' }],
 };

@@ -58,7 +58,7 @@ test('#5495 an ESP32 and a terminal by UART: the program\'s bytes, the terminal\
 test('#9643 sys.stdin on each ESP32 board with no MQTT interface: a line, a character, polled; no error', async () => {
   const PY = ['import sys, select', 'print("line", repr(sys.stdin.readline()))', 'print("char", sys.stdin.read(1))', 'p = select.poll()', 'p.register(sys.stdin, select.POLLIN)',
     'print("polled", len(p.poll(5)), sys.stdin.read(1))', 'sys.stdin.readline()', 'print("none", p.poll(5))', 'print("input", input())', ''].join('\n');
-  for (const board of ['esp32-devkitc', 'esp32-c3-devkitm', 'esp32-s3-devkitc', 'xiao-esp32c3', 'xiao-esp32s3', 'd1-mini']) {
+  for (const board of ['esp32-devkitc', 'esp32-c3-devkitm', 'esp32-s3-devkitc', 'xiao-esp32c3', 'xiao-esp32s3', 'd1-mini', 'nodemcu-v1']) {
     let s = addNode(newSystem('n'), { kind: 'mcu', board, id: 'esp' }).system;
     s = { ...s, nodes: s.nodes.map(n => ({ ...n, firmware: 'esp/main.py', interfaces: n.interfaces.filter(f => f.kind !== 'mqtt') })) };
     const r = await prepareSystem(s, { firmware: async () => PY });

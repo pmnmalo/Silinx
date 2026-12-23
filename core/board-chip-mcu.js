@@ -106,7 +106,10 @@ const s3Pin = (s) => ({ U0TXD: 'GPIO43', U0RXD: 'GPIO44' })[s] ?? (/^VDD(A|3P3)/
 const ESP8266_QFN32 = ['VDDA', 'LNA', 'VDD3P3', 'VDD3P3', 'VDD_RTC', 'TOUT', 'CHIP_EN', 'GPIO16', 'GPIO14', 'GPIO12', 'VDDPST', 'GPIO13', 'GPIO15', 'GPIO2', 'GPIO0', 'GPIO4',
   'VDDPST', 'GPIO9', 'GPIO10', 'GPIO11', 'GPIO6', 'GPIO7', 'GPIO8', 'GPIO5', 'GPIO3', 'GPIO1', 'XTAL_OUT', 'XTAL_IN', 'VDDD', 'VDDA', 'RES12K', 'EXT_RSTB'];
 const esp8266Pin = (s) => ({ TOUT: 'A0', EXT_RSTB: 'RST' })[s] ?? (/^VDD(A|D|3P3|PST)$/.test(s) ? '3V3' : s);
-/** The sources read (#5649): the datasheets RP2350A_QFN60, C3_QFN32, S3_QFN56 and ESP8266_QFN32 are read from, the schematics the XIAOs' and the D1 mini's wirings are. */
+// the ESP-12E module's 22 pins (a NodeMCU's, #10123), its board's schematic's (its sheet 2: down one side, along its end, up the
+// other), its flash's by the board's names for them (SD0…SD3, CMD, CLK)
+const ESP12E = ['RST', 'ADC', 'EN', 'GPIO16', 'GPIO14', 'GPIO12', 'GPIO13', 'VDD', 'CMD', 'SD0', 'SD2', 'SD3', 'SD1', 'CLK', 'GND', 'GPIO15', 'GPIO2', 'GPIO0', 'GPIO4', 'GPIO5', 'RXD0', 'TXD0'];
+/** The sources read (#5649): the datasheets RP2350A_QFN60, C3_QFN32, S3_QFN56 and ESP8266_QFN32 are read from, the schematics the XIAOs', the D1 mini's and the NodeMCU's wirings are. */
 export const PINNED = [{ kind: 'sha256', name: 'Raspberry Pi\'s RP2350 datasheet (the RP2350A\'s QFN-60 pins, core/board-chip-mcu.js)', url: 'https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf',
   sha256: 'b048edd5bed92643912697e04c70f3e482c9b7db88375863d21faf1cae09c537', update: 'a new revision: its figure 2 (the QFN-60\'s pins) read again into RP2350A_QFN60, then its SHA-256 here' },
 { kind: 'sha256', name: 'Espressif\'s ESP32-C3 data sheet (the ESP32-C3\'s QFN-32 pins, core/board-chip-mcu.js)', url: 'https://documentation.espressif.com/esp32-c3_datasheet_en.pdf',
@@ -120,7 +123,9 @@ export const PINNED = [{ kind: 'sha256', name: 'Raspberry Pi\'s RP2350 datasheet
 { kind: 'sha256', name: 'Espressif\'s ESP8266EX data sheet (the ESP8266EX\'s QFN-32 pins, core/board-chip-mcu.js)', url: 'https://documentation.espressif.com/0a-esp8266ex_datasheet_en.pdf',
   sha256: '3a038e2fd3040ad06d95d41b16afc8292090339e9f8e728ce46a83db439cecf1', update: 'a new version: its table 2-1 (the pins) read again into ESP8266_QFN32, then its SHA-256 here' },
 { kind: 'sha256', name: 'WEMOS\'s D1 mini V4.0.0 schematic (its chip\'s wiring, core/board-chip-mcu.js)', url: 'https://www.wemos.cc/en/latest/_static/files/sch_d1_mini_v4.0.0.pdf',
-  sha256: '831c53db151995272787cae8bd8e01532b626314627920df88541be44e2364b4', update: 'a new revision: U1\'s nets read again into MCU_CHIP, then its SHA-256 here' }];
+  sha256: '831c53db151995272787cae8bd8e01532b626314627920df88541be44e2364b4', update: 'a new revision: U1\'s nets read again into MCU_CHIP, then its SHA-256 here' },
+{ kind: 'sha256', name: 'The NodeMCU DevKit v1.0\'s schematic (its module\'s pins and wiring, core/board-chip-mcu.js)', url: 'https://raw.githubusercontent.com/nodemcu/nodemcu-devkit-v1.0/master/NODEMCU_DEVKIT_V1.0.PDF',
+  sha256: '235393563e2bcd8b75e30b36ed710f66882f240df6aac357afbf2de6e79b3d26', update: 'a new revision: its sheet 2 (the module\'s pins) read again into ESP12E, its other sheets into MCU_CHIP, then its SHA-256 here' }];
 
 // (an RP2040's or an RP2350's pin's Pico pin: GPIO0 GP0, GPIO26_ADC0 GP26; its RUN, its supplies' (an RP2350's regulator's
 // input, its OTP's and its flash's supplies the 3V3's, its regulator's ground the GND); its core's supply, DVDD, and its
@@ -417,6 +422,18 @@ export const MCU_CHIP = {
       'CH340C RXD': { x: 145, y: 180, dir: 'out' }, 'CH340C TXD': { x: 145, y: 192, dir: 'in' }, XTAL1: { x: 206, y: 183, dir: 'in' }, XTAL2: { x: 194, y: 183, dir: 'in' },
       'FLASH CS': { x: 175, y: 42, dir: 'out' }, 'FLASH DO': { x: 175, y: 54, dir: 'in' }, 'FLASH WP': { x: 175, y: 66, dir: 'io' },
       'FLASH DI': { x: 224, y: 78, dir: 'out' }, 'FLASH CLK': { x: 224, y: 66, dir: 'out' }, 'FLASH HOLD': { x: 224, y: 54, dir: 'io' },
+    },
+    route: {},
+  },
+  // (its schematic: U1, the ESP-12E, its pin 1 by its A0 (sheet 8); its LED1 on GPIO16, its CP2102 U2, its regulator U4; its
+  // module's own LED, GPIO2's, inside it)
+  'nodemcu-v1': {
+    device: 'ESP-12E', package: 'module', form: 'module', names: () => ESP12E, sides: [['top', 8], ['left', 6], ['bottom', 8]],
+    chip: { x: 229, y: 44, w: 152, h: 152 }, as: (s) => ({ ADC: 'A0', RXD0: 'GPIO3', TXD0: 'GPIO1', VDD: '3V3' })[s] ?? s,
+    to: { RST: ['RST button'], GPIO0: ['FLASH button'], GPIO16: ['LED1'], TXD0: ['CP2102 RXD'], RXD0: ['CP2102 TXD'], VDD: ['LDO'] },
+    points: {
+      'RST button': { x: 48, y: 61, dir: 'in' }, 'FLASH button': { x: 48, y: 178, dir: 'in' }, LED1: { x: 113, y: 72, dir: 'out' },
+      'CP2102 RXD': { x: 91, y: 156, dir: 'out' }, 'CP2102 TXD': { x: 95, y: 156, dir: 'in' }, LDO: { x: 188, y: 160, dir: 'pwr' },
     },
     route: {},
   },

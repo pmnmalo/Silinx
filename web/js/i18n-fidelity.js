@@ -106,6 +106,10 @@ const NOTES = {
     'os seus pinos pelo número do seu GPIO, o seu LED (GPIO2, aceso a 0) e a sua entrada analógica A0, 0 a 3,2 V',
   "its RST button and pin, its I²C connector and its antenna":
     'o seu botão e pino RST, o seu conector I²C e a sua antena',
+  "its pins by their GPIO's number (D1 is GPIO5), its module's LED (GPIO2, on at 0) and its analog input A0, 0 to 3.2 V":
+    'os seus pinos pelo número do seu GPIO (D1 é o GPIO5), o LED do seu módulo (GPIO2, aceso a 0) e a sua entrada analógica A0, 0 a 3,2 V',
+  "its second LED (GPIO16), its RST and FLASH buttons, its RST and EN pins, its flash's pins (SD0 to SD3, CMD, CLK) and its antenna":
+    'o seu segundo LED (GPIO16), os seus botões RST e FLASH, os seus pinos RST e EN, os pinos da sua memória flash (SD0 a SD3, CMD, CLK) e a sua antena',
   "its pads D0 to D10, by their GPIO's number or by their name on the board, its LED (GPIO21, on at 0), and MicroPython's default pins for this board":
     'os seus contactos D0 a D10, pelo número do seu GPIO ou pelo seu nome na placa, o seu LED (GPIO21, aceso a 0), e os pinos predefinidos do MicroPython para esta placa',
   "its BOOT and RESET buttons, its charge LED, its battery's charger and pads, the pads under it, its antenna, its PSRAM and its expansion connector (the Sense board's camera, microphone and microSD card)":

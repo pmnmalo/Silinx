@@ -92,7 +92,7 @@ test('#6644 the Pico\'s examples on the Pico 2 (new_project_from_example\'s boar
   assert.deepEqual(Object.entries(s.data.boards.bench.leds).filter(([, v]) => v === 'on').map(([k]) => k), ['LD0'], s.text);
   // (an example of another Board Type refused on it)
   const x = await call('new_project_from_example', { name: 'bad', example: 'blinky-esp32', board: 'pico2' });
-  assert.deepEqual([x.isError, lines(x.text)[0]], [true, 'new_project_from_example: board: \'pico2\' is not a board of its type, ESP32 (esp32-devkitc, esp32-c3-devkitm, esp32-s3-devkitc, xiao-esp32c3, xiao-esp32s3, d1-mini)']);
+  assert.deepEqual([x.isError, lines(x.text)[0]], [true, 'new_project_from_example: board: \'pico2\' is not a board of its type, ESP32 (esp32-devkitc, esp32-c3-devkitm, esp32-s3-devkitc, xiao-esp32c3, xiao-esp32s3, d1-mini, nodemcu-v1)']);
 });
 
 test('#9095 edit_circuit gives a Pico 2 its buses (I2C0, SPI0: the Pico\'s, MicroPython\'s default pins) and cables its I2C0 to the i2c-avr example\'s FPGA; check_drawing describes them; simulate on its emulated firmware: machine.I2C\'s write and read on the cable', { timeout: 300000 }, async () => {

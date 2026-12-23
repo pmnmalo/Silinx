@@ -30,7 +30,7 @@ the project holds. There is no menu to change it.
   its SystemVerilog test benches, one with a covergroup, one with UVM), opened on its test bench and simulated.
 - **Single device**: its card asks the **Device Type**, FPGA, Arduino, PIC24, Raspberry Pi Pico, ESP32, micro:bit, STM32 or MSP430
   LaunchPad, and the settings page
-  lists that type's boards (the ESP32's: the ESP32 DevKitC, the ESP32-C3-DevKitM-1, the ESP32-S3-DevKitC-1, the XIAO ESP32C3, the XIAO ESP32S3 and the LOLIN D1 mini). An FPGA board makes the FPGA project of every release before (start it empty or from any
+  lists that type's boards (the ESP32's: the ESP32 DevKitC, the ESP32-C3-DevKitM-1, the ESP32-S3-DevKitC-1, the XIAO ESP32C3, the XIAO ESP32S3, the LOLIN D1 mini and the NodeMCU). An FPGA board makes the FPGA project of every release before (start it empty or from any
   FPGA example, blinky, pong, uart…: the example is made for the board, the device and the preferred language you chose,
   its drawings in that language, its HDL written by hand as the example has it). A processor board needs no FPGA field, its language is your **Device Languages**
   default (an Arduino's C or C++, a Pico's MicroPython or CircuitPython), and the project starts with its board alone on
@@ -53,7 +53,7 @@ the project holds. There is no menu to change it.
   shield; its uart echoes a line at a time, as its MicroPython reads its console. The ESP32-S3-DevKitC-1 has them too
   (blinky-esp32s3 … uart-esp32s3) on the same shield wired to its pins, and the ESP32-C3-DevKitM-1 (blinky-esp32c3 …
   uart-esp32c3) on a smaller one: its header has fewer pins, so its LEDs and its LCD are on two 74HC595 shift registers
-  in a chain; the XIAO ESP32C3 and the XIAO ESP32S3 have them on that same smaller shield (blinky-xiaoc3 …, blinky-xiaos3 …), and the LOLIN D1 mini on one with a 74HC165 for its inputs (blinky-d1mini …). Each ESP32 board offers its own examples. The BBC micro:bit has the same six (blinky-microbit … uart-microbit) on a shield
+  in a chain; the XIAO ESP32C3 and the XIAO ESP32S3 have them on that same smaller shield (blinky-xiaoc3 …, blinky-xiaos3 …), and the LOLIN D1 mini and the NodeMCU on one with a 74HC165 for its inputs (blinky-d1mini …, blinky-nodemcu …). Each ESP32 board offers its own examples. The BBC micro:bit has the same six (blinky-microbit … uart-microbit) on a shield
   of LEDs and switches on its edge connector (LD0..LD7 on P0, P1, P2, P8, P9, P12, P19 and P20, SW0..SW3 on P15, P16, P13 and
   P14), its own buttons A and B and its touch logo for the buttons, its display and its console for the LCD. (A project
   made from them before, with SW2 and SW3 on P19 and P20, keeps its own wiring and runs as before with its shield.) The Nucleo-F401RE and the Blue Pill have the same six in C (blinky-nucleo … uart-nucleo,

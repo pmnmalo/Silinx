@@ -54,7 +54,7 @@ test('#9038 the prelude: a networked ESP32\'s network modules, none without a ne
 });
 
 test('#9038 the ESP32 boards have a network: placed, each its MQTT interface; cabled to the broker, checked clean', () => {
-  for (const board of ['esp32-devkitc', 'esp32-c3-devkitm', 'esp32-s3-devkitc', 'xiao-esp32c3', 'xiao-esp32s3', 'd1-mini']) {
+  for (const board of ['esp32-devkitc', 'esp32-c3-devkitm', 'esp32-s3-devkitc', 'xiao-esp32c3', 'xiao-esp32s3', 'd1-mini', 'nodemcu-v1']) {
     let s = newSystem('n');
     s = addNode(s, { kind: 'broker', id: 'broker' }).system;
     s = addNode(s, { kind: 'mcu', board, id: 'e' }).system;

@@ -172,6 +172,7 @@ SWS = [Pin(n, Pin.IN, Pin.PULL_DOWN) for n in (39, 21, 47, 48)]
   // (the D1 mini's, #10123: none of the pins the chip starts by, GPIO0, 2 and 15, nor its console's GPIO1 and 3, nor I²C's
   // GPIO4)
   d1mini: chainedIn({ board: 'd1-mini', name: 'LOLIN D1 mini', uart: 'UART0', ser: 13, srclk: 14, rclk: 12, load: 16, keys: 5 }),
+  nodemcu: chainedIn({ board: 'nodemcu-v1', name: 'NodeMCU DevKit v1.0', uart: 'UART0', ser: 13, srclk: 14, rclk: 12, load: 16, keys: 5 }),   // (the same GPIOs)
 };
 
 // ------------------------------------------------------------------ the bench
