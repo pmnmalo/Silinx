@@ -4,6 +4,7 @@
 // bench runs (core/bench-fidelity.js), and the warnings of a program that uses what its engine leaves out. Loaded after
 // start-up (web/js/i18n.js lateDictionaries). test/i18n-fidelity.test.js reads the English from the code: a new note or
 // warning with no Portuguese here fails.
+import { escRegExp } from '../../core/escape.js';
 import { t } from './i18n.js';   // (read only inside the patterns' functions: no cycle at load time)
 
 // the engines' notes
@@ -165,7 +166,6 @@ const USES = {
   "LPM3.5 and LPM4.5 (PMMCTL0's PMMREGOFF) are not emulated: the device goes into LPM3 or LPM4": 'LPM3.5 e LPM4.5 (PMMREGOFF de PMMCTL0) não são emulados: o dispositivo entra em LPM3 ou LPM4',
 };
 const ASKS = { authentication: 'autenticação', 'a session kept': 'uma sessão guardada', 'a last will': 'uma última vontade (last will)' };
-const escaped = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 export const FIDELITY_PT = {
   ...NOTES,
@@ -179,7 +179,7 @@ export const FIDELITY_PT_PATTERNS = [
   // (a run's line: core/bench-fidelity.js)
   [/^([^:]+): not simulated: ([\s\S]+)\.$/, (m, ids, texts) => `${ids}: não simulado: ${texts.split(' · ').map(t).join(' · ')}.`],
   // (a PIC's say where, its PC)
-  [new RegExp(`^([A-Za-z]\\w*): (${Object.keys(USES).map(escaped).join('|')})( \\(PC 0x[0-9a-f]+\\))?$`), (m, id, text, pc) => `${id}: ${USES[text]}${pc ?? ''}`],
+  [new RegExp(`^([A-Za-z]\\w*): (${Object.keys(USES).map(escRegExp).join('|')})( \\(PC 0x[0-9a-f]+\\))?$`), (m, id, text, pc) => `${id}: ${USES[text]}${pc ?? ''}`],
   [/^([A-Za-z]\w*): SPI(\d) as a peripheral \(SSPCR1's MS\) is not simulated: it answers no master$/, '$1: o SPI$2 como periférico (MS de SSPCR1) não é simulado: não responde a nenhum mestre'],
   [/^([A-Za-z]\w*): I2C(\d) as a peripheral \(IC_CON's MASTER_MODE and IC_SLAVE_DISABLE\) is not simulated: it answers no master$/, '$1: o I2C$2 como periférico (MASTER_MODE e IC_SLAVE_DISABLE de IC_CON) não é simulado: não responde a nenhum mestre'],
   // (packages/silinx-pic24's spi.js and i2c.js)
