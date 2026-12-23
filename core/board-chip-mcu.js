@@ -87,9 +87,20 @@ const RP2350A_QFN60 = ['IOVDD', 'GPIO0', 'GPIO1', 'GPIO2', 'GPIO3', 'DVDD', 'GPI
   'GPIO12', 'GPIO13', 'GPIO14', 'GPIO15', 'IOVDD', 'XIN', 'XOUT', 'DVDD', 'SWCLK', 'SWDIO', 'RUN', 'GPIO16', 'GPIO17', 'GPIO18', 'IOVDD',
   'GPIO19', 'GPIO20', 'GPIO21', 'GPIO22', 'GPIO23', 'GPIO24', 'GPIO25', 'IOVDD', 'DVDD', 'GPIO26_ADC0', 'GPIO27_ADC1', 'GPIO28_ADC2', 'GPIO29_ADC3', 'ADC_AVDD', 'IOVDD',
   'VREG_AVDD', 'VREG_PGND', 'VREG_LX', 'VREG_VIN', 'VREG_FB', 'USB_DM', 'USB_DP', 'USB_OTP_VDD', 'QSPI_IOVDD', 'QSPI_SD3', 'QSPI_SCLK', 'QSPI_SD0', 'QSPI_SD2', 'QSPI_SD1', 'QSPI_SS'];
-/** The sources read (#5649): the RP2350 datasheet RP2350A_QFN60 is read from. */
+// the ESP32-C3's QFN-32 pins (a XIAO's bare chip, #10123), Espressif's ESP32-C3 data sheet v2.5's (its table 2-1; its pin 33
+// the ground pad under it, not drawn), and each one's GPIO (its table 2-4: the JTAG's and the UART0's pins)
+const C3_QFN32 = ['LNA_IN', 'VDD3P3', 'VDD3P3', 'XTAL_32K_P', 'XTAL_32K_N', 'GPIO2', 'CHIP_EN', 'GPIO3', 'MTMS', 'MTDI', 'VDD3P3_RTC', 'MTCK', 'MTDO', 'GPIO8', 'GPIO9', 'GPIO10',
+  'VDD3P3_CPU', 'VDD_SPI', 'SPIHD', 'SPIWP', 'SPICS0', 'SPICLK', 'SPID', 'SPIQ', 'GPIO18', 'GPIO19', 'U0RXD', 'U0TXD', 'XTAL_N', 'XTAL_P', 'VDDA', 'VDDA'];
+const C3_GPIO = { MTMS: 'GPIO4', MTDI: 'GPIO5', MTCK: 'GPIO6', MTDO: 'GPIO7', U0RXD: 'GPIO20', U0TXD: 'GPIO21' };
+// (its VDD_SPI, the flash's supply inside it, on a net of its own)
+const c3Pin = (s) => C3_GPIO[s] ?? (/^VDD(A|3P3)/.test(s) ? '3V3' : s);
+/** The sources read (#5649): the datasheets RP2350A_QFN60 and C3_QFN32 are read from, the schematic the XIAO's wiring is. */
 export const PINNED = [{ kind: 'sha256', name: 'Raspberry Pi\'s RP2350 datasheet (the RP2350A\'s QFN-60 pins, core/board-chip-mcu.js)', url: 'https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf',
-  sha256: 'b048edd5bed92643912697e04c70f3e482c9b7db88375863d21faf1cae09c537', update: 'a new revision: its figure 2 (the QFN-60\'s pins) read again into RP2350A_QFN60, then its SHA-256 here' }];
+  sha256: 'b048edd5bed92643912697e04c70f3e482c9b7db88375863d21faf1cae09c537', update: 'a new revision: its figure 2 (the QFN-60\'s pins) read again into RP2350A_QFN60, then its SHA-256 here' },
+{ kind: 'sha256', name: 'Espressif\'s ESP32-C3 data sheet (the ESP32-C3\'s QFN-32 pins, core/board-chip-mcu.js)', url: 'https://documentation.espressif.com/esp32-c3_datasheet_en.pdf',
+  sha256: 'fede706c39ce663c861136724ffe32dff3f1407fa7f2dac18bbd0d21f0634205', update: 'a new version: its table 2-1 (the pins) read again into C3_QFN32, then its SHA-256 here' },
+{ kind: 'sha256', name: 'Seeed Studio\'s XIAO ESP32C3 schematic v1.3 (its chip\'s wiring, core/board-chip-mcu.js)', url: 'https://files.seeedstudio.com/wiki/XIAO_WiFi/Resources/XIAO_ESP32C3_v1.3_SCH_260116.pdf',
+  sha256: '60d7d447d0d37b0c3ff6c50d372a45d50f750070b8b9d68ca7b906df43365081', update: 'a new revision: its sheet 3 (U4\'s nets) read again into MCU_CHIP, then its SHA-256 here' }];
 
 // (an RP2040's or an RP2350's pin's Pico pin: GPIO0 GP0, GPIO26_ADC0 GP26; its RUN, its supplies' (an RP2350's regulator's
 // input, its OTP's and its flash's supplies the 3V3's, its regulator's ground the GND); its core's supply, DVDD, and its
@@ -343,6 +354,19 @@ export const MCU_CHIP = {
       'RST button': { x: 509, y: 77, dir: 'in' }, 'BOOT button': { x: 509, y: 167, dir: 'in' },
       'USB-UART RX': { x: 439, y: 107, dir: 'io' }, 'USB-UART TX': { x: 439, y: 119, dir: 'io' }, RGB: { x: 373, y: 170, dir: 'out' },
       'USB D-': { x: 596, y: 53, dir: 'io' }, 'USB D+': { x: 596, y: 65, dir: 'io' }, LDO: { x: 280, y: 124, dir: 'pwr' },
+    },
+    route: {},
+  },
+  // (Seeed's schematic v1.3, sheet 3: U4; its shield hides the chip, 5 mm square, and no document says how it is turned: here
+  // its USB pins towards the USB socket)
+  'xiao-esp32c3': {
+    device: 'ESP32-C3FH4', package: 'QFN32', form: 'module', names: () => C3_QFN32, sides: [['bottom', 8], ['right', 8], ['top', 8], ['left', 8]],
+    chip: { x: 106, y: 61, w: 47, h: 47 }, as: c3Pin,
+    to: { LNA_IN: ['antenna'], CHIP_EN: ['RESET button'], GPIO9: ['BOOT button'], GPIO18: ['USB D-'], GPIO19: ['USB D+'] },
+    points: {
+      // (its antenna's connector, its R and B buttons, its USB socket's end: the chip's own USB)
+      antenna: { x: 189, y: 85, dir: 'io' }, 'RESET button': { x: 188, y: 42, dir: 'in' }, 'BOOT button': { x: 188, y: 127, dir: 'in' },
+      'USB D-': { x: 69, y: 66, dir: 'io' }, 'USB D+': { x: 69, y: 72, dir: 'io' },
     },
     route: {},
   },

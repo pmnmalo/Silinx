@@ -124,7 +124,28 @@ test('#9232 its console: UART0 on GPIO21 and GPIO20, C\'s alone, with other devi
   assert.deepEqual([ids(pair(null)), ids(pair('gpio'))], [['c3.usb', 'd3.usb'], ['d3.usb']]);
   // (an exercise's text read in its C; a Pico's in C has none)
   const t = { name: 't', ms: 1, expect: [{ text: 'Hello', at_ms: 1 }] }, said = (board) => runProblems(t, { board }, { languages: ['c'] }).filter((x) => /"text" needs/.test(x)).length;
-  assert.deepEqual([said('esp32-c3-devkitm'), said('pico')], [0, 1]);
+  assert.deepEqual([said('esp32-c3-devkitm'), said('xiao-esp32c3'), said('pico')], [0, 1, 1]);
+});
+
+// (its USB socket is the chip's own USB, no bridge to UART0: Seeed's schematic v1.3)
+test('#10123 a XIAO ESP32C3\'s C: its starter\'s LED on D10, its hello on UART0, on its pads, to a terminal cabled there, none of its own; no warning', async () => {
+  const text = starterFiles('xiao-esp32c3', 'c3', null, 'c').files[0].text;
+  assert.deepEqual(text.match(/^#.*$/gm), ['#include <stdio.h>', '#include "silinx.h"', '#define LED 10']);
+  assert.match(text, /^\/\* main\.c: the starter program of a XIAO ESP32C3 project in C \(its ESP32-C3\)\.\n \* An LED on GPIO10 \(the board has none of its own\) .*\n \* \(GPIO21, 115200 baud: a pin, not the board's USB\)/);
+  const hex = await built({ 'c3/main.c': text }), serial = { kind: 'uart', baud: 115200, frame: '8N1' };
+  const xiao = (more) => C3({ board: 'xiao-esp32c3', ...more });
+  const run = async (sys, terminals) => {
+    assert.deepEqual(checkSystem(sys, { files: ['c3/main.c'] }), []);
+    const r = await prepareSystem(sys, { firmware: async () => hex });
+    assert.ok(!r.error, r.error);
+    r.sim.run(250 * MS);
+    const rep = systemReport(r);
+    assert.deepEqual([rep.warnings, rep.errors, rep.terminals], [[], [], terminals]);
+    assert.equal(r.sim.nodes.get('c3').node.value('GPIO10'), 1);
+  };
+  await run(SYS([xiao()]), {});
+  await run(SYS([xiao({ interfaces: [{ name: 'UART0', ...serial }] }), { id: 'term', kind: 'terminal', interfaces: [{ name: 'serial', ...serial }] }], [{ id: 'cable', kind: 'uart', a: 'c3.UART0', b: 'term.serial' }]),
+    { term: 'Hello from the XIAO ESP32C3\r\n' });
 });
 
 test('#9232 the starter\'s hello on its console, in Simulate Bench and in Try it (the MCP\'s simulate and try_it); no warning', async () => {

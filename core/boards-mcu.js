@@ -17,6 +17,8 @@ const esp32Pins = () => [0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19, 21, 2
 // (an ESP32-C3-DevKitM-1's header pins, #6645: GPIO0…GPIO10, GPIO20, GPIO21; its GPIO18 and GPIO19 its USB's, MicroPython's
 // USB Serial/JTAG, not its program's; an ESP32-S3-DevKitC-1's: GPIO0…GPIO21, GPIO35…GPIO48)
 const esp32c3Pins = () => [...Array(11).keys(), 20, 21].map(n => `GPIO${n}`);
+// (a XIAO ESP32C3's pads D0…D10, #10123, Seeed's wiki's pin map)
+const xiaoC3Pins = () => [2, 3, 4, 5, 6, 7, 21, 20, 8, 9, 10].map(n => `GPIO${n}`);
 const esp32s3Pins = () => [...Array(22).keys(), ...Array.from({ length: 14 }, (_, i) => 35 + i)].map(n => `GPIO${n}`);
 // (a Pico's LED on GP25; a W board's GPIO25 is its wireless chip's chip select, its LED that chip's: no pin of its, #9711)
 const picoPins = ({ w = false } = {}) => [...[...Array(23).keys()], ...(w ? [] : [25]), 26, 27, 28].map(n => `GP${n}`);
@@ -104,6 +106,15 @@ const BOARD_ROWS = [
     spis: { SPI1: { sck: 'GPIO6', mosi: 'GPIO7', miso: 'GPIO2', ss: 'GPIO10' } }, i2cs: { I2C0: { scl: 'GPIO9', sda: 'GPIO8' } } },
   { id: 'esp32-s3-devkitc', name: 'ESP32-S3-DevKitC-1', arch: 'esp32', chip: 'esp32s3', mcu: 'ESP32-S3-WROOM-1', clockHz: 160e6, vio: 3.3, pins: esp32s3Pins(), firmwares: ['py'], network: true, uarts: { UART2: { tx: 'GPIO17', rx: 'GPIO16' } },
     spis: { SPI1: { sck: 'GPIO12', mosi: 'GPIO11', miso: 'GPIO13', ss: 'GPIO10' }, SPI2: { sck: 'GPIO36', mosi: 'GPIO35', miso: 'GPIO37', ss: 'GPIO39' } }, i2cs: { I2C0: { scl: 'GPIO9', sda: 'GPIO8' } } },
+  // (Seeed Studio's XIAO ESP32C3, #10123: the C3 on a board of 14 pads, D0…D10 their silkscreen; its pins from Seeed's wiki
+  // (wiki.seeedstudio.com/XIAO_ESP32C3_Getting_Started, its pin map), its buses on MicroPython's own defaults for the board
+  // (v1.29.0's SEEED_XIAO_ESP32C3: core/esp32-chips.js ESP32_BOARDS); its SPI's SS, GPIO20, Arduino's (arduino-esp32's
+  // variants/XIAO_ESP32C3); its console its USB's, so its UART0, D6 and D7, the program's (in C too, #9232: no `cConsole`,
+  // its printf on those pads and not on its USB socket, which is the chip's own USB); no LED of the program's: its
+  // starter's on D10, as Seeed's own first program's, `starterLed`; its pads the chip's own pins (Seeed's schematic v1.3,
+  // sheet 3), none 5 V tolerant: an input's highest level VDD + 0.3 V (Espressif's ESP32-C3 data sheet v2.5, table 5-4))
+  { id: 'xiao-esp32c3', name: 'XIAO ESP32C3', arch: 'esp32', chip: 'esp32c3', mcu: 'ESP32-C3', starterLed: 'GPIO10', clockHz: 160e6, vio: 3.3, pins: xiaoC3Pins(), firmwares: ['py', 'hex'], build: 'esp32c3', network: true, uarts: { UART0: { tx: 'GPIO21', rx: 'GPIO20' }, UART1: { tx: 'GPIO10', rx: 'GPIO9' } },
+    spis: { SPI1: { sck: 'GPIO8', mosi: 'GPIO10', miso: 'GPIO9', ss: 'GPIO20' } }, i2cs: { I2C0: { scl: 'GPIO7', sda: 'GPIO6' } } },
   // (a BBC micro:bit v2, #6646: its nRF52833 in MicroPython, behavioural as the ESP32's, its program a .py; its edge
   // connector's pins P0…P20, button A on P5 and B on P11, its display's columns on P3, P4, P6, P7 and P10)
   // (its UART, SPI and I²C on the pins its program gives them, #6646's phase 3: these the System's interfaces' — its UART on

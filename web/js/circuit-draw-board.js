@@ -102,8 +102,11 @@ const LAZY = { 'zybo-z7': () => import('./emulator-zybo-z7.js').then((m) => [m.z
   // (#6883: RealDigital's Boolean Board and Urbana)
   boolean: () => import('./emulator-boolean.js').then((m) => [m.booleanArt, m.booleanPlaces]),
   urbana: () => import('./emulator-urbana.js').then((m) => [m.urbanaArt, m.urbanaPlaces]) };
-// (the processor boards' the same, #5506: their drawing and their parts' module)
-const MCU_LAZY = { picdem2plus: () => import('./circuit-draw-picdem.js') };
+// (the processor boards' the same, #5506, #10123: a board's art(id), or the PICDEM 2 Plus's module, its drawing and its parts')
+const MCU_LAZY = {
+  picdem2plus: () => import('./circuit-draw-picdem.js'),
+  'xiao-esp32c3': () => import('./emulator-xiao.js').then((m) => m.xiaoArt),
+};
 const MCU_ART = {};
 const lazy = (id) => LAZY[id] ?? MCU_LAZY[id], drawn = (id) => FPGA[id] ?? MCU_ART[id];
 const loading = new Set(), waiting = new Set();
@@ -193,7 +196,7 @@ export function drawBoard(g, p, d, live = null, sig = null, { inside = false, de
     art.append(svgEl(a.w, a.h, explorerArt()));
     drawExplorerParts(art, live);
     if (inside && hasMcuChip(d)) drawMcuChip(art, d);
-  } else if (MCU_ART[id]) {
+  } else if (MCU_ART[id]?.picdemArt) {
     // (the PICDEM 2 Plus's, its parts live on the bench's run, #5506)
     art.append(svgEl(a.w, a.h, MCU_ART[id].picdemArt()));
     MCU_ART[id].drawPicdemParts(art, live);
@@ -203,7 +206,7 @@ export function drawBoard(g, p, d, live = null, sig = null, { inside = false, de
     // micro:bit on its edge connector's breakout, #6646; an STM32 board's LED and power LED, #6647; an MSP430 LaunchPad's,
     // #6648; the micro:bit's display and buttons, the LaunchPads' LEDs and buttons, the Nucleo's B1, live on the bench's
     // run, #8366; their tips, the LED's name and pin, the power LED's, #8517)
-    const { art: body, l, on } = mcuBoard(d.board)?.arch === 'esp32' ? esp32BoardArt(d.board) : d.board === 'microbit-v2' ? microbitArt({ breakout: true }) : STM32_ARTS.includes(d.board) ? stm32Art(d.board) : MSP430_ARTS.includes(d.board) ? msp430Art(d.board) : mcuType(mcuBoard(d.board)) === 'rp2040' ? picoArt(d.board) : arduinoArt(mcuBoard(d.board));
+    const { art: body, l, on } = MCU_ART[d.board] ? MCU_ART[d.board](d.board) : mcuBoard(d.board)?.arch === 'esp32' ? esp32BoardArt(d.board) : d.board === 'microbit-v2' ? microbitArt({ breakout: true }) : STM32_ARTS.includes(d.board) ? stm32Art(d.board) : MSP430_ARTS.includes(d.board) ? msp430Art(d.board) : mcuType(mcuBoard(d.board)) === 'rp2040' ? picoArt(d.board) : arduinoArt(mcuBoard(d.board));
     art.append(svgEl(a.w, a.h, body), ...(l && !mcuBoard(d.board)?.network ? [tipped(sv('circle', { cx: l.x, cy: l.y, r: 6, class: `circ-bd-led${live?.led > 0.05 ? ' circ-bd-on' : ''}`, ...(live?.led > 0.05 ? { 'fill-opacity': 0.3 + 0.7 * live.led } : {}) }), ledTip(d.board))] : []), ...(on ? [tipped(sv('circle', { cx: on.x, cy: on.y, r: 6, class: 'circ-bd-led circ-bd-on' }), 'Power')] : []));
     drawMcuParts(art, d.board, live);
     // (Show inside, #8225: its microcontroller and the board's fixed wiring)

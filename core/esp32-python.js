@@ -55,6 +55,7 @@ class Pin:
     IRQ_RISING = 1
     IRQ_FALLING = 2
     def __init__(self, id, mode=-1, pull=-1, value=None):
+        id = _pid(id)
         if id not in _CHIP["gpio"]:
             raise ValueError("invalid pin")
         self.id = id
@@ -86,7 +87,7 @@ class UART:
         self.id = id
         self.init(baudrate, bits, parity, stop, tx=tx, rx=rx)
     def init(self, baudrate=115200, bits=8, parity=None, stop=1, tx=None, rx=None, **kw):
-        _silinx.uart_init(self.id, baudrate, bits, -1 if parity is None else parity, stop, -1 if tx is None else (tx.id if isinstance(tx, Pin) else tx), -1 if rx is None else (rx.id if isinstance(rx, Pin) else rx))
+        _silinx.uart_init(self.id, baudrate, bits, -1 if parity is None else parity, stop, -1 if tx is None else _pid(tx), -1 if rx is None else _pid(rx))
     def write(self, buf):
         b = buf.encode() if isinstance(buf, str) else bytes(buf)
         _silinx.uart_write(self.id, list(b))
@@ -111,7 +112,19 @@ class UART:
     txdone = _no("UART.txdone")
     sendbreak = _no("UART.sendbreak")
     irq = _no("UART.irq", "no interrupts")
-_pid = lambda p: p.id if isinstance(p, Pin) else p
+def _pid(p):
+    # (a pin's GPIO: a Pin's, or a name's of the board's, its MicroPython's own: 'D0', #10123)
+    if isinstance(p, Pin):
+        return p.id
+    if isinstance(p, str):
+        if p not in _CHIP.get("names", {}):
+            raise ValueError("invalid pin")
+        return _CHIP["names"][p]
+    return p
+if "names" in _CHIP:
+    Pin.board = _SilinxModule()
+    for _k in _CHIP["names"]:
+        setattr(Pin.board, _k, Pin(_CHIP["names"][_k]))
 _timers = []
 _busy = [False]
 def _next():

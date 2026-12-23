@@ -124,7 +124,7 @@ test('#5496 the connectors as the boards\' documents have them, and none named o
   assert.deepEqual([nucleo.CN10.pins[10], nucleo.CN7.pins[15]].map((p) => [p.no, p.name, p.pin, p.supply]), [[11, 'PA5', 'PA5', null], [16, '3V3', null, 3.3]]);
   assert.deepEqual(conns('explorer-1632').J46.pins.slice(0, 2).map((p) => [p.no, p.name]), [[1, 'P77'], [2, 'P76']]);
   assert.deepEqual(conns('msp-exp430g2et').J2.pins.map((p) => p.no), [20, 19, 18, 17, 16, 15, 14, 13, 12, 11]);
-  for (const id of ['arduino-uno', 'arduino-nano', 'arduino-mega', 'arduino-leonardo', 'pico', 'bluepill', 'microbit-v2', 'cmod-a7', 's3e-starter']) assert.deepEqual(names(id), [], id);
+  for (const id of ['arduino-uno', 'arduino-nano', 'arduino-mega', 'arduino-leonardo', 'xiao-esp32c3', 'pico', 'bluepill', 'microbit-v2', 'cmod-a7', 's3e-starter']) assert.deepEqual(names(id), [], id);
   assert.deepEqual([names('esp32-devkitc'), names('orangecrab'), names('papilio-one'), names('nexys2')], [['J2', 'J3'], ['J2', 'J1'], ['A', 'B', 'C'], ['JA', 'JB', 'JC']]);
   for (const [id, c] of [['esp32-devkitc', 'J2'], ['orangecrab', 'J1'], ['msp-exp430g2et', 'J3'], ['ulx3s', 'J1']]) assert.ok(conns(id)[c].pins.every((p) => p.no === null), `${id} ${c}`);
 });

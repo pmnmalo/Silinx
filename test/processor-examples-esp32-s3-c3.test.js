@@ -16,15 +16,15 @@ import { boardExamples, NAMES } from '../scripts/esp32-examples.mjs';
 import { BOARDS, call, ok, lines, made, esp32BoardTests } from './processor-examples-esp32-s3-c3-lib.mjs';
 
 test('#6645 the examples: the DevKitC\'s, the S3\'s, the C3\'s; their boards by their suffix; each board its own, another\'s not', () => {
-  assert.deepEqual(PROCESSOR_EXAMPLES.esp32, [...NAMES.map(n => `${n}-esp32`), ...NAMES.map(n => `${n}-esp32s3`), ...NAMES.map(n => `${n}-esp32c3`)]);
-  assert.deepEqual(['blinky-esp32', 'blinky-esp32s3', 'uart-esp32c3', 'blinky-pico', 'gates-fpga'].map(exampleBoardOf), ['esp32-devkitc', 'esp32-s3-devkitc', 'esp32-c3-devkitm', null, null]);
-  const b = ['esp32-devkitc', 'esp32-s3-devkitc', 'esp32-c3-devkitm'];
-  assert.deepEqual(b.map(f => b.map(t => examplesFit(f, t))), [[true, false, false], [false, true, false], [false, false, true]]);
+  assert.deepEqual(PROCESSOR_EXAMPLES.esp32, [...NAMES.map(n => `${n}-esp32`), ...NAMES.map(n => `${n}-esp32s3`), ...NAMES.map(n => `${n}-esp32c3`), ...NAMES.map(n => `${n}-xiaoc3`)]);
+  assert.deepEqual(['blinky-esp32', 'blinky-esp32s3', 'uart-esp32c3', 'uart-xiaoc3', 'blinky-pico', 'gates-fpga'].map(exampleBoardOf), ['esp32-devkitc', 'esp32-s3-devkitc', 'esp32-c3-devkitm', 'xiao-esp32c3', null, null]);
+  const b = ['esp32-devkitc', 'esp32-s3-devkitc', 'esp32-c3-devkitm', 'xiao-esp32c3'];
+  assert.deepEqual(b.map(f => b.map(t => examplesFit(f, t))), b.map((_, i) => b.map((__, j) => i === j)));
 });
 
 test('#6645 the examples\' files are scripts/esp32-examples.mjs\'s', () => {
   const files = boardExamples(ROOT);
-  assert.equal(Object.keys(files).length, 38);
+  assert.equal(Object.keys(files).length, 57);   // (19 a board, but the DevKitC's, written by hand: the S3's, the C3's, the XIAO's)
   for (const [f, text] of Object.entries(files)) assert.equal(fs.readFileSync(path.join(ROOT, f), 'utf8'), text, f);
 });
 
@@ -35,7 +35,7 @@ test('#6645 each a single device project of its board: its node, its bench\'s pa
       assert.deepEqual([pj.name, pj.board, pj.top], [n, board, ''], n);
       const m = normalizeCircuit(JSON.parse(fs.readFileSync(path.join(ROOT, 'examples', n, 'bench/bench.circ.json'), 'utf8')));
       assert.deepEqual([m.parts[0].type, m.parts[0].label, m.parts[0].firmware], [board, k, `${k}/main.py`], n);
-      assert.deepEqual(m.parts.filter(p => p.type === '74595').map(p => p.id), k === 'esp32c3' ? ['U1', 'U2'] : [], n);
+      assert.deepEqual(m.parts.filter(p => p.type === '74595').map(p => p.id), k !== 'esp32s3' ? ['U1', 'U2'] : [], n);
       const p = await made(n);
       const c = await ok('check_drawing', { project: p.name, file: p.sys });
       assert.deepEqual([lines(c.text)[0], c.data.errors, c.data.warnings], [`Bench ${n.replace(/-/g, '_')}: 1 device, 0 cables`, [], []], n);

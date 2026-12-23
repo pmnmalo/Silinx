@@ -16,10 +16,11 @@ const { esp32BoardArt } = await import('../web/js/emulator-esp32.js');
 const { msp430Art } = await import('../web/js/emulator-msp430.js');
 const { microbitArt } = await import('../web/js/emulator-microbit-art.js');
 const { explorerArt } = await import('../web/js/emulator-explorer.js');
-const { boardDrawing } = await import('../web/js/circuit-draw-board.js');
+const { boardArtLoaded, boardDrawing } = await import('../web/js/circuit-draw-board.js');
 // the processor boards' drawings loaded on first use (web/js/circuit-draw-board.js's MCU_LAZY, #10446): each its module and its art
 const ON_FIRST_USE = {
   picdem2plus: ['circuit-draw-picdem', 'picdemArt'],
+  'xiao-esp32c3': ['emulator-xiao', 'xiaoArt'],
 };
 
 // a part's place in the board's length and width, 0 to 1 (x from the left, y from the top)
@@ -134,4 +135,9 @@ test('#10296 no pin of a board is off its drawing\'s PCB, on every board drawn',
   }
   assert.deepEqual(off, []);
   assert.deepEqual(Object.keys(BOARD_ART).filter((id) => !seen.has(id)), [], 'every drawing seen');
+});
+
+test('#10123 the processor boards the bench draws on first use are those of the table above, each with its row in the bench\'s own', () => {
+  const own = BOARD_PARTS.filter((d) => !BOARDS.some((b) => b.id === d.board) && !boardArtLoaded(d)).map((d) => d.art ?? d.board);
+  assert.deepEqual([...new Set(own)].sort(), Object.keys(ON_FIRST_USE).sort());
 });

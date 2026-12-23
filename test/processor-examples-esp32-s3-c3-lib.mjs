@@ -1,6 +1,6 @@
 // The ESP32-S3-DevKitC-1's and the ESP32-C3-DevKitM-1's examples' tests (#6645), shared by
 // test/processor-examples-esp32-s3-c3.test.js (the generator's files, the projects and the S3's runs) and
-// test/processor-examples-esp32-c3.test.js (the C3's runs; #10022: each file within a test file's 15 minutes): the MCP
+// test/processor-examples-esp32-c3.test.js (the C3's runs) and test/processor-examples-xiaoc3.test.js (the XIAO's, #10123; #10022: each file within a test file's 15 minutes): the MCP
 // server in a scratch folder, the examples made and run as the Board Emulator runs them, their LEDs and LCD as the
 // DevKitC's (test/processor-examples-esp32.test.js's same controls and times).
 import { test, before, after } from 'node:test';
@@ -21,7 +21,7 @@ export async function call(name, args = {}) {
 }
 export const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
 export const lines = t => t.split('\n').filter(l => l && !/^\[End of untrusted/.test(l));
-export const BOARDS = { esp32s3: 'esp32-s3-devkitc', esp32c3: 'esp32-c3-devkitm' };
+export const BOARDS = { esp32s3: 'esp32-s3-devkitc', esp32c3: 'esp32-c3-devkitm', xiaoc3: 'xiao-esp32c3' };
 export async function made(example, create = a => ok('new_project_from_example', a)) {
   const name = `${example.replace(/-/g, '_')}_${++id}`;
   await create({ name, example });
@@ -37,7 +37,7 @@ async function emulated(tryIt, p, ms, controls = []) {
 }
 const press = (b, at) => [[b, at], [b, at + 100, false]];
 
-/** A board's examples run (k: esp32s3, esp32c3): their LEDs, LCD and console, no warning; by the MCP server's tools, their
+/** A board's examples run (k: esp32s3, esp32c3, xiaoc3): their LEDs, LCD and console, no warning; by the MCP server's tools, their
  *  calls the test file's (create, tryIt, simulate), so that a change to a tool chooses it (#8675, #10022). */
 export function esp32BoardTests(k, { create, tryIt, simulate }) {
   const make = example => made(example, create), emulate = (...a) => emulated(tryIt, ...a);
@@ -57,9 +57,9 @@ export function esp32BoardTests(k, { create, tryIt, simulate }) {
 
   test(`#6645 stopwatch-${k}: BTN0 start / stop, BTN1 laps, BTN3 recall`, async () => {
     const p = await make(`stopwatch-${k}`);
-    // (the C3's a hundredth later: its LCD written through the 74HC595s, a row taking longer, its loop's start later)
-    assert.deepEqual(await emulate(p, 1800, [...press('BTN0', 700), ...press('BTN1', 1200), ['BTN1', 1400]]), [['LD1'], [`Time    01.0${k === 'esp32c3' ? 8 : 7}   `, 'Laps 02  running']]);
-    assert.deepEqual(await emulate(p, 2000, [...press('BTN0', 700), ...press('BTN1', 1200), ...press('BTN0', 1400), ['BTN3', 1700]]), [['LD0'], [`Lap 01  00.${k === 'esp32c3' ? 50 : 49}   `, 'Laps 01  stopped']]);
+    // (the C3's and the XIAO's a hundredth later: its LCD written through the 74HC595s, a row taking longer, its loop's start later)
+    assert.deepEqual(await emulate(p, 1800, [...press('BTN0', 700), ...press('BTN1', 1200), ['BTN1', 1400]]), [['LD1'], [`Time    01.0${k === 'esp32s3' ? 7 : 8}   `, 'Laps 02  running']]);
+    assert.deepEqual(await emulate(p, 2000, [...press('BTN0', 700), ...press('BTN1', 1200), ...press('BTN0', 1400), ['BTN3', 1700]]), [['LD0'], [`Lap 01  00.${k === 'esp32s3' ? 49 : 50}   `, 'Laps 01  stopped']]);
   });
 
   test(`#6645 clock-${k}: HH:MM, the seconds; BTN3 / BTN2 hours / minutes + 1`, async () => {

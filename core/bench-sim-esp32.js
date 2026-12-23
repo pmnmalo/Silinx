@@ -24,7 +24,7 @@ import { esp32JspiEngine } from './esp32-engine.js';
 import { isolationProblem } from './cross-origin.js';
 import { Esp32Buses } from './esp32-buses.js';
 import { engineOf } from './bench-contract.js';
-import { esp32Chip } from './esp32-chips.js';
+import { boardChip } from './esp32-chips.js';
 import { pyVarValue } from './micropython-vars.js';
 import { micropythonJspiBase } from './micropython-jspi.js';
 import { assetBase, workerFrom } from './worker-assets.js';
@@ -153,7 +153,7 @@ export class Esp32Node {
     this.async = !!w.jspi;   // (its advanceTo a promise: the scheduler's runAsync)
     this.link = w.jspi ?? hostLink(w.sab);
     this.board = b;
-    this.chip = esp32Chip(b.chip);   // (its chip's MicroPython: its GPIOs, buses and their default pins, #6645)
+    this.chip = boardChip(b);   // (its chip's MicroPython: its GPIOs, buses and their default pins, #6645)
     this.fidelity = ESP32_FIDELITY;   // (the node contract's notes, #5499; a Pico 2's its own: core/bench-sim-rp2350.js)
     this.prefix = b.pinPrefix ?? 'GPIO';   // (its pins' names, the engine's too: GPIO<n>, a Pico 2's GP<n>, #6644)
     this.port = b.port ?? 'esp32';         // (its MicroPython port's machine: esp32, a Pico 2's rp2)

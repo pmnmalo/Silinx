@@ -357,15 +357,23 @@ export const PS_BOARD_FIDELITY = {
   ],
 };
 
+/** The same of a processor board, by its id (#10123): what the bench has of the board itself, its engine's notes apart. */
+export const MCU_BOARD_FIDELITY = {
+  'xiao-esp32c3': [
+    { kind: 'models', text: 'its pads D0 to D10, by their GPIO\'s number; in MicroPython by their name on the board too, with its default pins for this board' },
+    { kind: 'omits', text: 'its BOOT and RESET buttons, its charge LED, its battery\'s charger and pads, the JTAG pads under it and its antenna' },
+  ],
+};
+
 /** The engines that simulate the part of definition `d` (a board, a device's own chip, an instrument): [{ name (null: its
- *  only one), notes }], a Zynq board's PS's too, then the board's own parts; [] for a part that is no device, or of no kind simulated. */
+ *  only one), notes }], a Zynq board's PS's too, then the board's own parts (PS_BOARD_FIDELITY, MCU_BOARD_FIDELITY); [] for a part that is no device, or of no kind simulated. */
 export function partFidelity(d) {
   const kind = partNodeKind({}, d);
   if (!kind) return [];
   const n = { id: 'n', kind, board: d.board ?? null };
   let k;
   try { k = nodeKindOf(n); } catch { return []; }
-  const own = PS_BOARD_FIDELITY[n.board];
+  const own = PS_BOARD_FIDELITY[n.board] ?? MCU_BOARD_FIDELITY[n.board];
   const engines = [...notesOf(k, n), ...(nodePs(n) ? ['zynq-ps', 'zynq-ps-arm'].flatMap(id => nodeKind(id).fidelity) : []), ...(own ? [{ name: 'The board', notes: own }] : [])];
   return engines.map(f => ({ name: engines.length > 1 ? f.name ?? null : null, notes: f.notes }));
 }

@@ -50,7 +50,7 @@ export const processorBoardOf = pj => (systemOnBench(pj) && mcuBoard(pj?.board) 
 export const isMultiDevice = pj => systemOnBench(pj) && !processorBoardOf(pj);
 
 // its node's id: the board's short name
-const NODE_ID = { 'arduino-uno': 'uno', 'arduino-nano': 'nano', 'arduino-mega': 'mega', 'arduino-leonardo': 'leonardo', 'explorer-1632': 'pic', picdem2plus: 'pic16', pico: 'pico', 'pico-w': 'picow', pico2: 'pico2', 'pico2-w': 'pico2w', 'esp32-devkitc': 'esp32', 'esp32-c3-devkitm': 'esp32c3', 'esp32-s3-devkitc': 'esp32s3', 'microbit-v2': 'microbit', 'nucleo-f401re': 'nucleo', bluepill: 'bluepill', 'msp-exp430g2et': 'g2et', 'msp-exp430fr2433': 'fr2433' };
+const NODE_ID = { 'arduino-uno': 'uno', 'arduino-nano': 'nano', 'arduino-mega': 'mega', 'arduino-leonardo': 'leonardo', 'explorer-1632': 'pic', picdem2plus: 'pic16', pico: 'pico', 'pico-w': 'picow', pico2: 'pico2', 'pico2-w': 'pico2w', 'esp32-devkitc': 'esp32', 'esp32-c3-devkitm': 'esp32c3', 'esp32-s3-devkitc': 'esp32s3', 'xiao-esp32c3': 'xiaoc3', 'microbit-v2': 'microbit', 'nucleo-f401re': 'nucleo', bluepill: 'bluepill', 'msp-exp430g2et': 'g2et', 'msp-exp430fr2433': 'fr2433' };
 /** The node's id of the processor board `id`. */
 export const processorNodeId = id => NODE_ID[id] ?? 'mcu';
 
@@ -230,18 +230,20 @@ int main(void) {
 `;
 }
 
-/** An ESP32-C3's C starter (#9232): an LED on GPIO2 (its own is an addressable RGB one) blinked every half second by
- *  Silinx's library (silinx.h), "Hello" on UART0 (GPIO21, its USB serial port). */
+/** An ESP32-C3's C starter (#9232): an LED on GPIO2 (its own is an addressable RGB one), or on its board's `starterLed`,
+ *  blinked every half second by Silinx's library (silinx.h), "Hello" on UART0 (GPIO21: its USB serial port, or, on a
+ *  board with no `cConsole`, a pin alone, #10123). */
 function esp32c3CStarter(board) {
-  const b = mcuBoard(board);
-  return `/* main.c: the starter program of an ${b.name} project in C (its ${b.mcu}).
- * An LED on GPIO2 (the board's own is an addressable RGB LED) blinks every half second, and it says hello on UART0
- * (GPIO21, 115200 baud: the board's USB serial port). Silinx's library, silinx.h, has the Raspberry Pi Pico's names.
+  const b = mcuBoard(board), led = b.starterLed, port = b.cConsole ? 'the board\'s USB serial port' : 'a pin, not the board\'s USB';
+  const [a, own] = led ? ['a', 'the board has none of its own'] : ['an', 'the board\'s own is an addressable RGB LED'];
+  return `/* main.c: the starter program of ${a} ${b.name} project in C (its ${b.mcu}).
+ * An LED on ${led ?? 'GPIO2'} (${own}) blinks every half second, and it says hello on UART0
+ * (GPIO21, 115200 baud: ${port}). Silinx's library, silinx.h, has the Raspberry Pi Pico's names.
  * Build it (Implement's Build). */
 #include <stdio.h>
 #include "silinx.h"
 
-#define LED 2
+#define LED ${Number((led ?? 'GPIO2').slice(4))}
 
 int main(void) {
   stdio_init_all();
@@ -308,7 +310,9 @@ export function starterFiles(board, id, runtime = null, lang = null) {
   // (a Pico 2's, #6644: its MicroPython's port the RP2's, #7038 its own firmware's; its LED GP25, "LED" there)
   if (b.port === 'rp2') return { firmware: `${id}/main.py`, files: [{ path: `${id}/main.py`, text: MICROPYTHON(b.name, '"LED"') }] };
   // (an ESP32's Pin has no toggle(), MicroPython's RP2040's only: its level kept by the program, #5875)
-  if (b.arch === 'esp32') return { firmware: `${id}/main.py`, files: [{ path: `${id}/main.py`, text: MICROPYTHON(b.name, 2).replace('its LED on', 'an LED on GPIO2 on').replace('led = Pin(2, Pin.OUT)\n', 'led = Pin(2, Pin.OUT)\non = False\n').replace('    led.toggle()\n', '    on = not on\n    led.value(on)\n') }] };
+  // (on GPIO2, or where its maker's own first program has it: `starterLed`, #10123)
+  const gpio = Number((b.starterLed ?? 'GPIO2').slice(4));
+  if (b.arch === 'esp32') return { firmware: `${id}/main.py`, files: [{ path: `${id}/main.py`, text: MICROPYTHON(b.name, gpio).replace('its LED on', `an LED on GPIO${gpio} on`).replace(`led = Pin(${gpio}, Pin.OUT)\n`, `led = Pin(${gpio}, Pin.OUT)\non = False\n`).replace('    led.toggle()\n', '    on = not on\n    led.value(on)\n') }] };
   // (an STM32 board's C, #6647: its firmware the .hex its Build makes)
   if (b.build === 'stm32') return { firmware: builtFirmwarePath(id, id), files: [{ path: `${id}/main.c`, text: stm32Starter(board) }] };
   // (a PIC16 board's C, #5506: built outside Silinx, no firmware till its .hex is given)

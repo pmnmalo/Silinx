@@ -201,7 +201,7 @@ nor does a vendor's tool run from Silinx; a microcontroller's: its program runs 
 | Microcontroller | PIC16 | PICDEM 2 Plus | C | — | by hand, with MPLAB IPE and a PICkit |
 | Microcontroller | RP2040 (Pico) | Raspberry Pi Pico; Raspberry Pi Pico W | MicroPython; C | compiled by Silinx's clang | over its raw REPL; onto its CIRCUITPY drive; by its .uf2, copied by hand to its RPI-RP2 drive |
 | Microcontroller | ESP32 | ESP32 DevKitC; ESP32-S3-DevKitC-1 | MicroPython | — | over its raw REPL |
-| Microcontroller | ESP32-C3 | ESP32-C3-DevKitM-1 | MicroPython; C | compiled by Silinx's clang | over its raw REPL |
+| Microcontroller | ESP32-C3 | ESP32-C3-DevKitM-1; XIAO ESP32C3 | MicroPython; C | compiled by Silinx's clang | over its raw REPL |
 | Microcontroller | RP2350 (Pico 2) | Raspberry Pi Pico 2; Raspberry Pi Pico 2 W | MicroPython | — | over its raw REPL; onto its CIRCUITPY drive |
 | Microcontroller | nRF52 (micro:bit) | BBC micro:bit v2 | MicroPython | made of its program and MicroPython's firmware | onto its MICROBIT drive |
 | Microcontroller | STM32 | Nucleo-F401RE; Blue Pill | C | compiled by arm-none-eabi-gcc (in the browser, clang) | by an ST-Link (SWD) |
@@ -699,7 +699,7 @@ An ESP32 DevKitC (`board: 'esp32-devkitc'`, #5495, `core/bench-sim-esp32.js`) is
   with nothing typed: a fine SPI or I²C window costs no round trip.
 - **Its console read by its program:** `input()`, and `sys.stdin` a character or a line at a time (`read`, `readline`),
   with `select.poll`, as the RP2 port's, on every ESP32 board, its MQTT interface there or not (#9643).
-- **Its network** (#9038, Pedro's decision on #8961): the DevKitC, the ESP32-C3 and the ESP32-S3 each have a network, as
+- **Its network** (#9038, Pedro's decision on #8961): the DevKitC, the ESP32-C3, the ESP32-S3 and the XIAO ESP32C3 each have a network, as
   the Pico W has: placed on the bench, a board has its MQTT interface, which an MQTT cable joins to the bench's MQTT
   broker. Its MicroPython then gets Silinx's `network` and `umqtt.simple` (the Pico W's, `core/micropython-net.js`) in
   its `sys.modules` before its program; its messages are frames on its console, taken off it onto its cable, the broker's typed back to it.
@@ -739,7 +739,33 @@ An ESP32 DevKitC (`board: 'esp32-devkitc'`, #5495, `core/bench-sim-esp32.js`) is
   S3's on the DevKitC's shield wired to 22 of its GPIOs (blinky-esp32s3 …), the C3's on a smaller shield (blinky-esp32c3
   …): its header has 11 GPIOs free of its UART0's REPL, so its LEDs and its LCD are on two 74HC595s in a chain (SER,
   SRCLK, RCLK), its buttons and switches on the other eight. Each board offers its own examples (`examplesFit`).
-- **The ESP32-C3's programs in C** (#9232). An ESP32-C3-DevKitM-1's program may be C instead of MicroPython (`lang: 'c'`), chosen as a
+- **The XIAO ESP32C3** (#10123, `xiao-esp32c3`, its device `xiaoc3`): Seeed Studio's, an ESP32-C3 on a board of 21 by
+  17.8 mm, in MicroPython or C as the ESP32-C3-DevKitM-1.
+  - **Its pads**, from Seeed's wiki (its pin map and pinout picture): D0 GPIO2, D1 GPIO3, D2 GPIO4, D3 GPIO5, D4 GPIO6,
+    D5 GPIO7, D6 GPIO21, D7 GPIO20, D8 GPIO8, D9 GPIO9, D10 GPIO10, with 5V, GND and 3V3, in two rows 0.6 inch apart. The
+    device's pins are the GPIOs; the drawing and the part's details give the board's names too.
+  - **A pin by its name** (`ESP32_BOARDS`, `core/esp32-chips.js`): MicroPython v1.29.0 has a build of its own for the board,
+    so its program takes `Pin('D0')`, `Pin.board.D0`, A0 to A2 and BOOT, wherever a pin is given; a name the board has not
+    is `ValueError: invalid pin`. The boards with no such build take numbers only, as theirs do.
+  - **Its buses' default pins** are that build's, not its chip's: SPI(1) on GPIO8, GPIO10 and GPIO9, I2C(0) on GPIO7 and
+    GPIO6. Its console is its USB's, so UART(0), on D6 and D7, is the program's, as UART(1) is.
+  - **Its C** (#9232, below) is its chip's, but its console: its USB socket is the chip's own USB, with no bridge to UART0, and
+    the C library's `printf` is on UART0, so it goes out on D6 (GPIO21) at 115200 baud and D7 (GPIO20) is read. It has no terminal
+    `<id>.usb` (no `cConsole` in its row): its UART0 is an interface, cabled to a Terminal to show it. An exercise in C on it
+    is graded on its pins. A pin is its GPIO's number; the board's names are MicroPython's.
+  - **Its LED:** it has none of its own, so its starter program, in either language, blinks one wired to D10, as Seeed's
+    first example does.
+  - **Its drawing** (`web/js/emulator-xiao.js`, loaded when one is first drawn): the board from above, its pads' names,
+    printed under the real one, beside them.
+  - **Its examples** are the ESP32-C3's six on the same small shield, wired to its 11 pads (blinky-xiaoc3 …).
+  - **Its fidelity notes** (`MCU_BOARD_FIDELITY`, `core/bench-kinds.js`) are its chip's and its own: its buttons, its charge
+    LED and battery, its antenna and the pads under it are not simulated. Not tried on a real board.
+  - **Show inside** draws its bare ESP32-C3FH4 (QFN32), its pins the data sheet's (v2.5, table 2-1), each wired as Seeed's
+    schematic v1.3 has it: to its pad, the antenna, the RESET and BOOT buttons, the USB socket, the 3V3. The shield hides the
+    chip and no document says how it is turned: it is drawn with its USB pins towards the socket.
+  - **Its levels:** its pads are the chip's own pins, at 3.3 V, none 5 V tolerant (an input takes VDD + 0.3 V at most: the
+    data sheet's table 5-4), so Check Bench warns of a 5 V output on one.
+- **The ESP32-C3's programs in C** (#9232). An ESP32-C3-DevKitM-1's or a XIAO ESP32C3's program may be C instead of MicroPython (`lang: 'c'`), chosen as a
   Pico's is (C on the Pico, above); MicroPython stays the default, and the ESP32 and the ESP32-S3 (Xtensa) stay in
   MicroPython. In the devices' registry the chip has a row of its own in its architecture's (`core/device-classes.js`).
   - **Its program** is its folder's `.c`, `.h`, `.s` and `.S`, its firmware the Intel HEX its Build makes,
@@ -749,7 +775,7 @@ An ESP32 DevKitC (`board: 'esp32-devkitc'`, #5495, `core/bench-sim-esp32.js`) is
   - **Its build** (`core/esp32c3-device-build.js`, the local server and the browser alike) is clang and lld for the RISC-V in
     WebAssembly (`@silinx/clang-riscv`), downloaded by the first build that needs it.
   - **Its run on the bench** (Try it, Simulate Bench, a bench of several devices, the MCP's `try_it` and `simulate`, an
-    exercise's grading) is `packages/silinx-riscv` (MIT), instruction by instruction. Its console is UART0's, its USB
+    exercise's grading) is `packages/silinx-riscv` (MIT), instruction by instruction. Its console is UART0's, on the DevKitM-1 its USB
     serial port, the terminal `<id>.usb` (Emulation, below). UART1 is the interface a UART cable takes, on GPIO10 and
     GPIO9: the program gives it those pins, `uart_set_pins(uart1, 10, 9)`. Its C has no Wi-Fi: its MQTT link is refused,
     with the reason.
@@ -1181,7 +1207,7 @@ A bench's devices talk over a network (#5500, `core/bench-mqtt.js`, `core/microp
   RPI_PICO2 firmware (v1.24.1, emulated) with Silinx's `network` and `umqtt.simple`, its frames on its USB serial port;
   no CYW43439 is emulated. A real Pico 2 W runs MicroPython's RPI_PICO2_W firmware (v1.25.0 or later, its own
   `network`), its file system 2.5 MiB of its 4 MiB flash.
-- **An ESP32** (the DevKitC, the ESP32-C3, the ESP32-S3: #9038, its behavioural MicroPython) is a client the same way:
+- **An ESP32** (the DevKitC, the ESP32-C3, the ESP32-S3, the XIAO ESP32C3: #9038, its behavioural MicroPython) is a client the same way:
   the same `network` and `umqtt.simple`, its frames on its console (its ESP32 device above).
 - **The check:** an MQTT cable joins a client and a broker; an MQTT interface is a board with a network's (a Pico W's,
   a Pico 2 W's or an ESP32's).
@@ -1354,7 +1380,8 @@ PIC16F877A is a device of the bench, on the PICDEM 2 Plus (`picdem2plus`).
   - **whole, in the device's Part Info:** its section Simulation, every note of every engine it can run on, a Zynq board's
     processing system too, and which of that board's own parts the bench has or not (its LEDs and buttons, its HDMI, its
     audio: `PS_BOARD_FIDELITY`, an entry for each board with a processing system, asked of a new one by the notes'
-    test); the MCP's `part_info` the same;
+    test), and a processor board's own notes, beside its engine's (`MCU_BOARD_FIDELITY`: the XIAO ESP32C3's); the MCP's
+    `part_info` the same;
   - **when a program uses it:** a warning, once a run, that names what the program uses and what happens instead (an
     Arduino's SPI as a peripheral, a Pico's second core, an MQTT client's QoS 1, an FPGA's second clock), never a silent
     wrong result.
@@ -1378,7 +1405,7 @@ it begins with (#5041): Circuit, Single device (one board), or Multi-device, an 
 (`uart-avr`, #4702). There is no System document and no System editor any more (#6678). What the bench is made of:
 
 - **the devices are the bench's board and instrument parts** (#6433): an FPGA board, an Arduino Uno, Nano, Mega 2560 or Leonardo, the
-  Explorer 16/32, a Raspberry Pi Pico, Pico W, Pico 2 or Pico 2 W, an ESP32 DevKitC, ESP32-C3 or ESP32-S3, a BBC micro:bit v2,
+  Explorer 16/32, a Raspberry Pi Pico, Pico W, Pico 2 or Pico 2 W, an ESP32 DevKitC, ESP32-C3 or ESP32-S3, a XIAO ESP32C3, a BBC micro:bit v2,
   a Nucleo-F401RE or a Blue Pill (STM32), an MSP430 LaunchPad (G2ET, FR2433) (`core/boards-mcu.js` MCU_BOARDS), a Zynq
   board, the Terminal and the MQTT broker. A
   part's **label names its device** (`uno`, `fpga`, `term`), and is its folder's name; its device's settings (an FPGA's top
@@ -1464,7 +1491,7 @@ project's devices (#5414, #5416's phase 2).
 | Device | Holds | Board |
 |---|---|---|
 | FPGA | a module of the project (HDL or a drawing) as the device's top | a Silinx board and its pins |
-| Microcontroller | its program: C, C++, an Arduino sketch or assembly built by its toolchain (Build), MicroPython or CircuitPython (`.py`), or a given `.hex` / `.elf` / `.uf2` | Arduino Uno / Nano (ATmega328P) and Mega 2560 (ATmega2560, #10121), Leonardo (ATmega32U4, #10121), the Explorer 16/32 (PIC24FJ1024GB610, #5484), the PICDEM 2 Plus (PIC16F877A, #5506), Raspberry Pi Pico, Pico W, Pico 2 and Pico 2 W, ESP32 DevKitC, ESP32-C3 and ESP32-S3, BBC micro:bit v2, Nucleo-F401RE and Blue Pill (STM32), MSP-EXP430G2ET and MSP-EXP430FR2433 (`core/bench-doc.js` MCU_BOARDS) |
+| Microcontroller | its program: C, C++, an Arduino sketch or assembly built by its toolchain (Build), MicroPython or CircuitPython (`.py`), or a given `.hex` / `.elf` / `.uf2` | Arduino Uno / Nano (ATmega328P) and Mega 2560 (ATmega2560, #10121), Leonardo (ATmega32U4, #10121), the Explorer 16/32 (PIC24FJ1024GB610, #5484), the PICDEM 2 Plus (PIC16F877A, #5506), Raspberry Pi Pico, Pico W, Pico 2 and Pico 2 W, ESP32 DevKitC, ESP32-C3 and ESP32-S3, XIAO ESP32C3, BBC micro:bit v2, Nucleo-F401RE and Blue Pill (STM32), MSP-EXP430G2ET and MSP-EXP430FR2433 (`core/bench-doc.js` MCU_BOARDS) |
 | Circuit | a `.circ.json` (breadboards, 74xx, an Arduino on a breadboard) | — |
 | Peripheral | a model: a serial terminal, a potentiometer (ADC), an I²C sensor, an OLED, a servo, an MQTT broker, a VGA monitor | — |
 | Zynq (with its roadmap) | the PS's program and the PL's module | Zybo Z7, Arty Z7, PYNQ-Z1, PYNQ-Z2 |
@@ -4601,7 +4628,7 @@ GPIO cable's) uses its pins (`core/bench-usb-serial.js`: the plan's two wires an
 and frame are the device's UART interface's when it declares one on no cable, else 9600 8N1, and a wrong baud gives garbage as
 on a real terminal. Its Real Board… joins the board's own USB serial port. A Leonardo's `Serial` (#10121), its
 chip's own USB, is its `<id>.usb` too, always there and with no baud. A Pico's and an ESP32's USB console is their
-REPL's (`<id>.repl`). An ESP32-C3's program in C has its console on UART0, the board's USB serial port (GPIO21 and GPIO20,
+REPL's (`<id>.repl`). An ESP32-C3-DevKitM-1's program in C has its console on UART0, the board's USB serial port (GPIO21 and GPIO20,
 115200 8N1: its library's `printf`), shown as `<id>.usb` whatever else is on the bench, while no wire uses its two pins
 (#9232). On the bench's Try it these terminals are in Try it's panel, the drawing having no part for them
 (#8372). A header pin of an Arduino, a Pico or an ESP32 that no wire uses is an input (`core/bench-emu-pins.js`) with no
