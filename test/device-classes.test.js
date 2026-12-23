@@ -63,7 +63,7 @@ test('#9232 a microcontroller\'s kind: its architecture, whatever its chip, unle
   // (a chip under another architecture, an unknown one, a name of Object's own)
   for (const chip of ['nope', 'toString', '__proto__', null, undefined]) assert.equal(mcuKind('esp32', chip), 'esp32', String(chip));
   assert.deepEqual([mcuKind('esp32', 'esp32c3'), mcuKind('esp32', 'esp32s3'), mcuKind('avr', 'esp32c3')], ['esp32c3', 'esp32', 'avr']);
-  assert.deepEqual(MCU_BOARDS.filter((b) => boardKind(b) !== b.arch).map((b) => [b.arch, b.chip, boardKind(b)]), [['esp32', 'esp32c3', 'esp32c3']]);
+  assert.deepEqual(MCU_BOARDS.filter((b) => boardKind(b) !== b.arch).map((b) => [b.arch, b.chip, boardKind(b)]), [['esp32', 'esp32c3', 'esp32c3'], ['esp32', 'esp32c3', 'esp32c3']]);   // (the DevKitM-1, the XIAO ESP32C3, #10123)
   assert.deepEqual([mcuKind(undefined, 'esp32c3'), mcuKind('__proto__', 'x'), boardKind(null)], [undefined, '__proto__', null]);
 });
 

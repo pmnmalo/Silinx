@@ -91,6 +91,11 @@ const NOTES = {
     'a temporização do programa (o tempo de uma linha, não o do RP2350), os pinos de uma UART, de um PWM, do SPI e do I²C como as suas formas de onda aos ritmos do programa, a chamada de um Timer entre duas linhas (as suas próprias linhas sem tempo), a leitura de um ADC o nível lógico do seu pino (0 ou fundo de escala), o seu sensor de temperatura a 27 °C',
   'interrupts (Pin.irq), the PIO state machines, analog voltages, SPI and I²C peripheral modes, the second core, the real firmware (its Cortex-M33 and Hazard3 cores not run)':
     'as interrupções (Pin.irq), as máquinas de estados do PIO, as tensões analógicas, os modos periférico do SPI e do I²C, o segundo núcleo, o firmware real (os seus núcleos Cortex-M33 e Hazard3 não correm)',
+  // a XIAO ESP32C3's own parts (#10123)
+  "its pads D0 to D10, by their GPIO's number; in MicroPython by their name on the board too, with its default pins for this board":
+    'os seus contactos D0 a D10, pelo número do seu GPIO; em MicroPython também pelo seu nome na placa, com os pinos predefinidos do MicroPython para esta placa',
+  "its BOOT and RESET buttons, its charge LED, its battery's charger and pads, the JTAG pads under it and its antenna":
+    'os seus botões BOOT e RESET, o seu LED de carga, o carregador e os contactos da sua bateria, os contactos JTAG por baixo dela e a sua antena',
   // an ESP32's, an ESP32-C3's
   "an ESP32 DevKitC in MicroPython, behavioural: MicroPython's WebAssembly port runs the program with Silinx's machine (Pin, UART, Timer, PWM, ADC, SPI, I2C) and time; each line of Python 1 µs, a sleep its time":
     'um ESP32 DevKitC em MicroPython, comportamental: a versão WebAssembly do MicroPython corre o programa com o machine do Silinx (Pin, UART, Timer, PWM, ADC, SPI, I2C) e o time; cada linha de Python 1 µs, um sleep o seu tempo',

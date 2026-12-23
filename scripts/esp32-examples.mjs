@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// The ESP32 DevKitC's six examples on the ESP32-S3-DevKitC-1 and the ESP32-C3-DevKitM-1 (#6645): each
-// examples/<name>-esp32s3 and examples/<name>-esp32c3 made from examples/<name>-esp32, its program the same but its
+// The ESP32 DevKitC's six examples on the ESP32-S3-DevKitC-1 and the ESP32-C3-DevKitM-1 (#6645), and on the
+// XIAO ESP32C3 (#10123, the C3's shield on its pads): each
+// examples/<name>-esp32s3, examples/<name>-esp32c3 and examples/<name>-xiaoc3 made from examples/<name>-esp32, its program the same but its
 // shield's pins (the S3's: the DevKitC's shield, LD0..LD7, BTN0..BTN3, SW0..SW3 and the LCD 16x2, on 22 of its GPIOs; the
 // C3's, whose header has 11 GPIOs free of its UART0's REPL: the LEDs and the LCD on two 74HC595s in a chain, three of its
 // pins, the buttons and switches on eight), its bench drawn for its board (each wire from a pin of its part down to a
 // lane of its own below the shield, along it, and up to the other pin, as the DevKitC's), its node's folder its board's
-// (esp32s3, esp32c3), its stimulus's terminal its node's. node scripts/esp32-examples.mjs writes them;
+// (esp32s3, esp32c3, xiaoc3), its stimulus's terminal its node's. node scripts/esp32-examples.mjs writes them;
 // test/processor-examples-esp32-s3-c3.test.js checks the files are what it makes (boardExamples).
 import fs from 'node:fs';
 import path from 'node:path';
@@ -34,6 +35,69 @@ const inputs = (btn, sw) => [
 ];
 const LCD_PINS = ['RS', 'E', 'D4', 'D5', 'D6', 'D7'];
 
+// a board of 11 GPIOs (the C3's, the XIAOs'), the LEDs and the LCD on two 74HC595s in a chain: `ser`, `srclk`, `rclk`, `btn`
+// and `sw` its GPIOs
+const chained = ({ board, name, uart, ser, srclk, rclk, btn, sw }) => ({
+  board, name, uart,
+  parts: [...common(25), { id: 'U1', type: '74595', x: 0, y: 55 }, { id: 'U2', type: '74595', x: 10, y: 55 }],
+  // (two 74HC595s: U1's QA..QF the LCD's RS, E, D4..D7, its QH' into U2, whose QA..QH are LD0..LD7)
+  joins: [
+    [`B.GPIO${ser}`, 'U1.SER', 'blue'], ['U1.QH\'', 'U2.SER', 'blue'],
+    ...['U1', 'U2'].flatMap((u) => [[`B.GPIO${srclk}`, `${u}.SRCLK`, 'white'], [`B.GPIO${rclk}`, `${u}.RCLK`, 'white'], [`${u}.VCC`, 'B.3V3', 'red'],
+      [`${u}.SRCLR̅`, 'B.3V3', 'red'], [`${u}.OE̅`, 'B.GND', 'black'], [`${u}.GND`, 'B.GND', 'black']]),
+    ...['QA', 'QB', 'QC', 'QD', 'QE', 'QF', 'QG', 'QH'].map((q, i) => [`U2.${q}`, `LD${i}.A`, 'green']),
+    ...[...Array(8).keys()].map((i) => [`LD${i}.K`, 'B.GND', 'black']),
+    ...inputs(btn.map((n) => `GPIO${n}`), sw.map((n) => `GPIO${n}`)),
+    ...['QA', 'QB', 'QC', 'QD', 'QE', 'QF'].map((q, i) => [`U1.${q}`, `LCD1.${LCD_PINS[i]}`, 'orange']),
+  ],
+  shield: `# the shield (bench/bench.circ.json): two 74HC595s in a chain, SER on GPIO${ser}, SRCLK on GPIO${srclk}, RCLK on GPIO${rclk}: U2's
+# QA..QH LD0..LD7, U1's QA..QF the LCD 16x2's RS, E and D4..D7 (its RW on GND); BTN0..BTN3 on GPIO${btn.join(', ')} (1 while
+# pressed: pull-downs on the shield), SW0..SW3 on GPIO${sw.join(', ')} (1 when on)
+SER, SRCLK, RCLK = Pin(${ser}, Pin.OUT), Pin(${srclk}, Pin.OUT), Pin(${rclk}, Pin.OUT)
+# (inputs pulled down, off with no shield: its pull-downs and switches win)
+BTNS = [Pin(n, Pin.IN, Pin.PULL_DOWN) for n in (${btn.join(', ')})]
+SWS = [Pin(n, Pin.IN, Pin.PULL_DOWN) for n in (${sw.join(', ')})]
+# the two 74HC595s' bytes: U2's (the LEDs), U1's (the LCD's RS on QA, E on QB, D4..D7 on QC..QF)
+OUT = [0, 0]
+
+
+def shift():
+    # the bytes into the chain, U2's first, each its QH first, then latched
+    for v in OUT:
+        for i in range(7, -1, -1):
+            SER.value((v >> i) & 1)
+            SRCLK.value(1)
+            SRCLK.value(0)
+    RCLK.value(1)
+    RCLK.value(0)
+`,
+  leds: `def leds(v):
+    if v != OUT[0]:
+        OUT[0] = v
+        shift()
+`,
+  lcd: (py) => py.replace(/class LCD:\n[\s\S]*?\n {4}def nibble\(self, v, rs\):\n[\s\S]*?\n\n/, `class LCD:
+    # an HD44780 in 4-bit mode on U1, written only; row() rewrites a row when its text changes
+    def __init__(self):
+        shift()
+        for v in (3, 3, 3, 2):
+            self.nibble(v, 0)
+            time.sleep_ms(5)
+        for c in (0x28, 0x0C, 0x06, 0x01):
+            self.cmd(c)
+        time.sleep_ms(2)
+        self.shown = ['', '']
+
+    def nibble(self, v, rs):
+        # its RS and the nibble with E high, then E low: written on E's falling edge
+        OUT[1] = rs | 2 | (v << 2)
+        shift()
+        OUT[1] = rs | (v << 2)
+        shift()
+
+`),
+});
+
 /** The boards: their part, their node (its folder), their name, their shield (its parts but the board, its joins),
  *  the shield's text in the program, its pins in Python (the DevKitC's program's lines replaced). */
 const BOARDS = {
@@ -57,68 +121,11 @@ SWS = [Pin(n, Pin.IN, Pin.PULL_DOWN) for n in (39, 21, 47, 48)]
 `,
     lcd: (py) => py.replace('def __init__(self, rs=21, e=22, d=(23, 15, 2, 0)):', 'def __init__(self, rs=9, e=10, d=(11, 12, 13, 14)):'),
   },
-  esp32c3: {
-    board: 'esp32-c3-devkitm', name: 'ESP32-C3-DevKitM-1', uart: 'UART1',
-    parts: [...common(25), { id: 'U1', type: '74595', x: 0, y: 55 }, { id: 'U2', type: '74595', x: 10, y: 55 }],
-    // (two 74HC595s: U1's QA..QF the LCD's RS, E, D4..D7, its QH' into U2, whose QA..QH are LD0..LD7; SER on GPIO2,
-    // SRCLK on GPIO10, RCLK on GPIO9; the buttons on GPIO0, 1, 3, 4, the switches on GPIO5..8; its UART0's GPIO20 and 21
-    // left free, its RGB LED's GPIO8 an input)
-    joins: [
-      ['B.GPIO2', 'U1.SER', 'blue'], ['U1.QH\'', 'U2.SER', 'blue'],
-      ...['U1', 'U2'].flatMap((u) => [['B.GPIO10', `${u}.SRCLK`, 'white'], ['B.GPIO9', `${u}.RCLK`, 'white'], [`${u}.VCC`, 'B.3V3', 'red'],
-        [`${u}.SRCLR̅`, 'B.3V3', 'red'], [`${u}.OE̅`, 'B.GND', 'black'], [`${u}.GND`, 'B.GND', 'black']]),
-      ...['QA', 'QB', 'QC', 'QD', 'QE', 'QF', 'QG', 'QH'].map((q, i) => [`U2.${q}`, `LD${i}.A`, 'green']),
-      ...[...Array(8).keys()].map((i) => [`LD${i}.K`, 'B.GND', 'black']),
-      ...inputs(['GPIO0', 'GPIO1', 'GPIO3', 'GPIO4'], ['GPIO5', 'GPIO6', 'GPIO7', 'GPIO8']),
-      ...['QA', 'QB', 'QC', 'QD', 'QE', 'QF'].map((q, i) => [`U1.${q}`, `LCD1.${LCD_PINS[i]}`, 'orange']),
-    ],
-    shield: `# the shield (bench/bench.circ.json): two 74HC595s in a chain, SER on GPIO2, SRCLK on GPIO10, RCLK on GPIO9: U2's
-# QA..QH LD0..LD7, U1's QA..QF the LCD 16x2's RS, E and D4..D7 (its RW on GND); BTN0..BTN3 on GPIO0, 1, 3, 4 (1 while
-# pressed: pull-downs on the shield), SW0..SW3 on GPIO5, 6, 7, 8 (1 when on)
-SER, SRCLK, RCLK = Pin(2, Pin.OUT), Pin(10, Pin.OUT), Pin(9, Pin.OUT)
-# (inputs pulled down, off with no shield: its pull-downs and switches win)
-BTNS = [Pin(n, Pin.IN, Pin.PULL_DOWN) for n in (0, 1, 3, 4)]
-SWS = [Pin(n, Pin.IN, Pin.PULL_DOWN) for n in (5, 6, 7, 8)]
-# the two 74HC595s' bytes: U2's (the LEDs), U1's (the LCD's RS on QA, E on QB, D4..D7 on QC..QF)
-OUT = [0, 0]
-
-
-def shift():
-    # the bytes into the chain, U2's first, each its QH first, then latched
-    for v in OUT:
-        for i in range(7, -1, -1):
-            SER.value((v >> i) & 1)
-            SRCLK.value(1)
-            SRCLK.value(0)
-    RCLK.value(1)
-    RCLK.value(0)
-`,
-    leds: `def leds(v):
-    if v != OUT[0]:
-        OUT[0] = v
-        shift()
-`,
-    lcd: (py) => py.replace(/class LCD:\n[\s\S]*?\n {4}def nibble\(self, v, rs\):\n[\s\S]*?\n\n/, `class LCD:
-    # an HD44780 in 4-bit mode on U1, written only; row() rewrites a row when its text changes
-    def __init__(self):
-        shift()
-        for v in (3, 3, 3, 2):
-            self.nibble(v, 0)
-            time.sleep_ms(5)
-        for c in (0x28, 0x0C, 0x06, 0x01):
-            self.cmd(c)
-        time.sleep_ms(2)
-        self.shown = ['', '']
-
-    def nibble(self, v, rs):
-        # its RS and the nibble with E high, then E low: written on E's falling edge
-        OUT[1] = rs | 2 | (v << 2)
-        shift()
-        OUT[1] = rs | (v << 2)
-        shift()
-
-`),
-  },
+  // (SER on GPIO2, SRCLK on GPIO10, RCLK on GPIO9; its UART0's GPIO20 and 21 left free, its RGB LED's GPIO8 an input)
+  esp32c3: chained({ board: 'esp32-c3-devkitm', name: 'ESP32-C3-DevKitM-1', uart: 'UART1', ser: 2, srclk: 10, rclk: 9, btn: [0, 1, 3, 4], sw: [5, 6, 7, 8] }),
+  // (the XIAO ESP32C3's 11 pads, #10123: outputs on the two the chip reads as it starts, D0 (GPIO2) and D9 (GPIO9: at 0 it
+  // waits for a download), and on D6 (GPIO21), which its boot writes on and Seeed asks to be an output only)
+  xiaoc3: chained({ board: 'xiao-esp32c3', name: 'XIAO ESP32C3', uart: 'UART1', ser: 2, srclk: 21, rclk: 9, btn: [3, 4, 5, 10], sw: [6, 7, 8, 20] }),
 };
 
 // ------------------------------------------------------------------ the bench
@@ -148,7 +155,8 @@ function bench(n, k, devkitc) {
 /** The program of the DevKitC's `py` on the board `k`. */
 function program(py, k) {
   const b = BOARDS[k];
-  let out = py.replace(/(\bon an )ESP32 DevKitC( with its shield)/, `$1${b.name}$2`);
+  // (its sentence may be broken over two lines after `with`)
+  let out = py.replace(/\bon an ESP32 DevKitC( with\s+(?:# )?its shield)/, `on ${b.name.startsWith('XIAO') ? 'a' : 'an'} ${b.name}$1`);
   const shield = /# the shield \(bench\/bench\.circ\.json\)[\s\S]*?\nSWS = [^\n]*\n/;
   if (!shield.test(out)) throw new Error('no shield in its program');
   out = out.replace(shield, b.shield);

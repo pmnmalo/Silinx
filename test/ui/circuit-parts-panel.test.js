@@ -40,10 +40,10 @@ uiTest('Circuit editor: the Parts panel on the left, its drawings, search, categ
   assert.deepEqual(sides, { parts: true, props: true, inProps: 0 });
   // (a circuit of a Circuit project, the bench's: its boards, chips, shields and instruments too, #7716; an FPGA takes no
   // circuit, #8042; the iCEstick and its + VGA boards, #8365)
-  // (every IC of the library a row, their exact number test/kicad-export.test.js's; and the 122 other parts)
+  // (every IC of the library a row, their exact number test/kicad-export.test.js's; and the 123 other parts)
   const shown = await rows(page), ics = Object.keys(PARTS).filter((t) => PARTS[t].kind === 'ic');
   assert.deepEqual(ics.filter((t) => !shown.includes(t)), []);
-  assert.equal(shown.length, ics.length + 122);
+  assert.equal(shown.length, ics.length + 123);
   // the drawings: a gate IC's its gate's schematic symbol, an MSI's its block's, a breadboard's and an LED's their own
   assert.deepEqual(await page.eval((ed) => ['7400', '74138', 'breadboard-half', 'led'].map((t) => document.querySelector(`${ed} .circ-lib-part[data-part="${t}"] svg`).classList.contains('circ-pv-sym')), ED), [true, true, false, false]);
   assert.equal(await page.eval((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="7400"] svg .gate`) !== null, ED), true);

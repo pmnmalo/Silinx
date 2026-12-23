@@ -136,6 +136,7 @@ An exercise can grade a processor board's program in place of a module (#7894). 
 | Raspberry Pi Pico 2, Pico 2 W | `pico2`, `pico2-w` | `micropython` | MicroPython's or CircuitPython's console |
 | ESP32 DevKitC, S3 | `esp32-devkitc`, `esp32-s3-devkitc` | `micropython` | MicroPython's console |
 | ESP32-C3 | `esp32-c3-devkitm` | `micropython`, `c` | MicroPython's console; UART0 in C, at 115200 baud |
+| XIAO ESP32C3 | `xiao-esp32c3` | `micropython`, `c` | MicroPython's console; none in C (its UART0 is on its pads D6 and D7) |
 | BBC micro:bit v2 | `microbit-v2` | `micropython` | MicroPython's console |
 
 The PICDEM 2 Plus (PIC16) is not graded: Silinx has no compiler for its C.

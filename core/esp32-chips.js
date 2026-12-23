@@ -34,9 +34,22 @@ export const ESP32_CHIPS = {
 /** A chip by its id (an ESP32 board's `chip`; none: the ESP32's). */
 export const esp32Chip = (id) => ESP32_CHIPS[id ?? 'esp32'] ?? null;
 
+/** What MicroPython's own build for a board changes of its chip's (#10123, ports/esp32/boards/<board>, v1.29.0): its buses'
+ *  default pins (mpconfigboard.h) and its pins' names (`names`: { name: GPIO }, pins.csv: Pin('D0'), Pin.board.D0). */
+export const ESP32_BOARDS = {
+  // (SEEED_XIAO_ESP32C3)
+  'xiao-esp32c3': { spi: { 1: [8, 10, 9] }, i2c: { 0: [7, 6] },
+    names: { D0: 2, D1: 3, D2: 4, D3: 5, D4: 6, D5: 7, D6: 21, D7: 20, D8: 8, D9: 9, D10: 10, A0: 2, A1: 3, A2: 4, BOOT: 9 } },
+};
+/** The chip of the board `b` (a row of core/boards-mcu.js) as its MicroPython has it: its chip's, its board's own defaults over them. */
+export const boardChip = (b) => { const c = esp32Chip(b?.chip); return c && { ...c, ...ESP32_BOARDS[b?.id] }; };
+
 // a value as Python's literal: numbers, lists as tuples, objects as dicts of int keys
 const py = (v) => (Array.isArray(v) ? `(${v.map(py).join(', ')}${v.length === 1 ? ',' : ''})`
   : v && typeof v === 'object' ? `{${Object.entries(v).map(([k, x]) => `${Number(k)}: ${py(x)}`).join(', ')}}` : String(Number(v)));
 
+// a board's pins' names (ESP32_BOARDS), when it has any
+const pyNames = (names) => (names ? `, "names": {${Object.entries(names).map(([k, v]) => `${JSON.stringify(k)}: ${Number(v)}`).join(', ')}}` : '');
+
 /** The chip's description as the Python the node's machine module reads (`_CHIP`), its name a string. */
-export const chipPython = (chip) => `_CHIP = {"name": ${JSON.stringify(chip.name)}, "gpio": ${py(chip.gpio)}, "input": ${py(chip.input ?? [])}, "adc": ${py(chip.adc)}, "spi": ${py(chip.spi)}, "i2c": ${py(chip.i2c)}, "uart": ${py(chip.uart)}, "freq": ${py(chip.freq)}}\n`;
+export const chipPython = (chip) => `_CHIP = {"name": ${JSON.stringify(chip.name)}, "gpio": ${py(chip.gpio)}, "input": ${py(chip.input ?? [])}, "adc": ${py(chip.adc)}, "spi": ${py(chip.spi)}, "i2c": ${py(chip.i2c)}, "uart": ${py(chip.uart)}, "freq": ${py(chip.freq)}${pyNames(chip.names)}}\n`;

@@ -17,7 +17,7 @@ New Project's **Single device** card asks the **Device Type**; each lists its bo
 | **PIC24** | Explorer 16/32 (PIC24FJ1024GB610) | C or assembly (`.c`, `.s`, `.asm`), or a `.hex` | Silinx's XC16 | Silinx's own PIC24 emulator (the `silinx-pic24` package), with the board's LCD, LEDs, buttons and potentiometer |
 | **PIC16** | PICDEM 2 Plus (PIC16F877A), the red board of 2002 | a `.hex` made outside Silinx; its C can be written here | Microchip's XC8, in MPLAB X (Silinx has no PIC16 compiler) | Silinx's own PIC16 emulator (the `silinx-pic24` package), with the board's LCD, LEDs, buttons, potentiometer, buzzer, EEPROM and temperature sensor |
 | **Raspberry Pi Pico** | Pico, Pico W, Pico 2, Pico 2 W | MicroPython, or CircuitPython (the Pico and the Pico 2); or C (the Pico and the Pico W) | nothing to build; C: clang (in the browser too), its `.hex` | rp2040js on MicroPython's or CircuitPython's own firmware, or on your C's, its pins, UART, SPI and I²C (the Pico 2's RP2350 on its own emulator, silinx-cortexm) |
-| **ESP32** | ESP32 DevKitC, ESP32-C3-DevKitM-1, ESP32-S3-DevKitC-1 | MicroPython; or C (the ESP32-C3) | nothing to build; C: clang (in the browser too), its `.hex` | MicroPython in WebAssembly, its `machine`'s pins, UART, SPI and I²C; the ESP32-C3's C on Silinx's RISC-V emulator, its pins and UARTs |
+| **ESP32** | ESP32 DevKitC, ESP32-C3-DevKitM-1, ESP32-S3-DevKitC-1, XIAO ESP32C3 | MicroPython; or C (the ESP32-C3) | nothing to build; C: clang (in the browser too), its `.hex` | MicroPython in WebAssembly, its `machine`'s pins, UART, SPI and I²C; the ESP32-C3's C on Silinx's RISC-V emulator, its pins and UARTs |
 | **micro:bit** | BBC micro:bit v2 | MicroPython | nothing to build | MicroPython in WebAssembly, its display, its buttons A and B and its touch logo |
 | **STM32** | Nucleo-F401RE, Blue Pill | C | arm-none-eabi-gcc, or clang in the browser | Silinx's Cortex-M emulator |
 | **MSP430 LaunchPad** | MSP-EXP430G2ET, MSP-EXP430FR2433 | C or assembly | TI's msp430-elf-gcc (in the browser too) | Silinx's MSP430 emulator |
@@ -32,7 +32,7 @@ waves work as an STM32's, and its editor's own **Try it** calls one of its funct
 the real board: on a bench of several devices its MQTT reaches the bench's MQTT broker.
 
 An **ESP32-C3**'s program may be C too (its Properties' Base language). It uses `silinx.h`, which has the Pico's names, and
-Implement's Build makes its firmware, a `.hex`. Its `printf` shows in the board's own terminal, on the bench's Try it and
+Implement's Build makes its firmware, a `.hex`. On the ESP32-C3-DevKitM-1 its `printf` shows in the board's own terminal, on the bench's Try it and
 in Simulate Bench: it goes out by UART0, the board's USB serial port. Its other UART, UART1, has no pins until the program
 gives it some. A cable on the bench joins GPIO10 (TX) and GPIO9 (RX), so write:
 
@@ -43,6 +43,14 @@ uart_set_pins(uart1, 10, 9);
 
 Its breakpoints and its editor's **Try it** work as a Pico's. It has no Wi-Fi in C, and Silinx does not write it on the board yet.
 
+The **XIAO ESP32C3** (Seeed Studio) is an ESP32-C3 on a board the size of a stamp, its 14 pads in two rows that straddle a
+breadboard's channel. Its program names a pin by its GPIO or as the board does: `Pin(2)`, `Pin('D0')` and `Pin.board.D0` are the
+same pad. SPI(1), I2C(0) and UART(0) with no pins given are on the pads its pin map says (SCK D8, MISO D9, MOSI D10; SDA
+D4, SCL D5; TX D6, RX D7). In C a pin is its GPIO's number, and `printf` goes out by UART0, which is on D6 and D7 and not on
+the USB socket: to read it, cable the board's UART0 to a **Terminal** at 115200 baud. Its pins work at 3.3 V and do not take 5 V: put a level shifter or a divider before a 5 V
+signal. It has no LED of its own: its starter program blinks one you wire to D10. Its BOOT and RESET
+buttons, its battery and its antenna are not simulated, and its programs have not been tried on a real board yet.
+
 ## A project
 
 - **New Project ▸ Single device**, its Device Type, then the board. The project starts with the board alone on its
@@ -52,7 +60,7 @@ Its breakpoints and its editor's **Try it** work as a Pico's. It has no Wi-Fi in
 - **Or an example** of its Device Type, the FPGA examples' designs on the board, named with the board's suffix
   ([the examples](examples.md)): blinky, traffic, stopwatch, clock, lock and uart on every board (the Explorer 16/32 has
   no uart): blinky-arduino … uart-arduino, blinky-pic24 … lock-pic24, blinky-pico … uart-pico, blinky-esp32 …
-  uart-esp32 (and the ESP32-S3's and C3's, blinky-esp32s3 …, blinky-esp32c3 …), blinky-microbit … uart-microbit,
+  uart-esp32 (and the ESP32-S3's, the C3's and the XIAO ESP32C3's, blinky-esp32s3 …, blinky-esp32c3 …, blinky-xiaoc3 …), blinky-microbit … uart-microbit,
   blinky-nucleo … uart-nucleo, blinky-bluepill … uart-bluepill, blinky-g2et … uart-g2et, blinky-fr2433 … uart-fr2433.
   The Explorer 16/32's buttons S3..S6 stand for the FPGA boards' buttons and switches (each program's first lines say
   which), its LCD for their display, and lock-pic24's code is set with the potentiometer R6.

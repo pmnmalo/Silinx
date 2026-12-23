@@ -32,10 +32,10 @@ const graded = async (ex, sub, more) => { assert.deepEqual(exerciseProblems(ex, 
 const PYTHON = { allow: { languages: ['micropython'] } };
 
 // a C board's own starter blinks its LED every half second: when it is on and when off
-const BLINKS = { 'explorer-1632': ['RA0', 1, 0], 'nucleo-f401re': ['PA5', 1, 0], bluepill: ['PC13', 1, 0], 'msp-exp430g2et': ['P1_0', 0, 1], 'msp-exp430fr2433': ['P1_0', 0, 1], pico: ['GP25', 1, 0], 'esp32-c3-devkitm': ['GPIO2', 1, 0] };
+const BLINKS = { 'explorer-1632': ['RA0', 1, 0], 'nucleo-f401re': ['PA5', 1, 0], bluepill: ['PC13', 1, 0], 'msp-exp430g2et': ['P1_0', 0, 1], 'msp-exp430fr2433': ['P1_0', 0, 1], pico: ['GP25', 1, 0], 'esp32-c3-devkitm': ['GPIO2', 1, 0], 'xiao-esp32c3': ['GPIO10', 1, 0] };
 for (const [board, [pin, first, then]] of Object.entries(BLINKS)) {
   test(`#7894 ${board}: a program in C built and graded on its LED, right and wrong, no warning`, { timeout: 180000 }, async () => {
-    const id = processorNodeId(board), c = ['pico', 'esp32-c3-devkitm'].includes(board) ? { lang: 'c' } : {};
+    const id = processorNodeId(board), c = ['pico', 'esp32-c3-devkitm', 'xiao-esp32c3'].includes(board) ? { lang: 'c' } : {};
     const files = Object.fromEntries(starterFiles(board, id, null, c.lang ?? null).files.map(f => [f.path, f.text]));
     const at = (ms, value) => ({ pin, value, at_ms: ms });
     const ex = exercise(board, [run('right', { expect: [at(250, first), at(750, then)] }), run('wrong', { expect: [at(250, first), at(750, first)] })], { allow: { languages: ['c'] } });
@@ -55,7 +55,7 @@ led.on()
 print("ON")
 print("got", sys.stdin.readline().strip())
 `;
-for (const board of ['pico', 'pico-w', 'pico2', 'pico2-w', 'esp32-devkitc', 'esp32-c3-devkitm', 'esp32-s3-devkitc']) {
+for (const board of ['pico', 'pico-w', 'pico2', 'pico2-w', 'esp32-devkitc', 'esp32-c3-devkitm', 'esp32-s3-devkitc', 'xiao-esp32c3']) {
   test(`#7894 ${board}: a MicroPython program graded on its pins and its console, right and wrong, no warning`, { timeout: 180000 }, async () => {
     const g = /^pico/.test(board) ? 'GP' : 'GPIO', main = `${processorNodeId(board)}/main.py`;
     const controls = [{ control: `${g}4`, value: 0 }, { control: `${g}4`, value: 1, at_ms: 600 }], type = [{ text: 'hi\n', at_ms: 800 }];
