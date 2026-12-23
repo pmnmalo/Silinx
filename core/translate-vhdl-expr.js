@@ -262,6 +262,14 @@ export function exprH(cx, e, want = null, k = null) {
 }
 /** An expression Verilog reads on its own (a condition, a part of a concatenation, an argument of $signed), at its own width. */
 function selfH(cx, e) { const k = contextOf(ownType(cx, e), null); return exprH(cx, e, k.w, k); }
+// a part of a concatenation or a replicated value: resized where its VHDL has another width, a % 6'd9 the 4 bits of a (#9924)
+function partH(cx, e) {
+  const r = selfH(cx, e), w = ownType(cx, e).w;
+  // (a constant: its bits, 1'd1 % 3'd4 three of them)
+  if (r.t === 'int' && r.v != null && w != null) { const bits = BigInt.asUintN(w, BigInt(r.v)).toString(2).padStart(w, '0'); return atom(bitString(bits), 'lit', { bits, w }); }
+  if (w == null || r.t === 'int' || r.t === 'bool' || (r.t === 'sl' ? 1 : r.w) === w || (r.t !== 'sl' && r.w == null)) return r;
+  return toSlv(r.t === 'sl' ? toNum(r) : r, w);
+}
 /** A condition. */
 export const condH = (cx, e) => toBool(selfH(cx, e));
 function primaryH(cx, e, want, k) {
@@ -280,7 +288,7 @@ function primaryH(cx, e, want, k) {
     case 'index': return indexH(cx, e);
     case 'slice': case 'pslice': return sliceH(cx, e);
     case 'concat': {
-      const parts = e.parts.map(x => selfH(cx, x)).map(r => (r.t === 'sl' || r.t === 'lit' && r.bits.length === 1 ? toSl(r) : toSlv(r, r.w)));
+      const parts = e.parts.map(x => partH(cx, x)).map(r => (r.t === 'sl' || r.t === 'lit' && r.bits.length === 1 ? toSl(r) : toSlv(r, r.w)));
       const w = parts.reduce((a, r) => (a == null || (r.t !== 'sl' && r.w == null) ? null : a + (r.t === 'sl' ? 1 : r.w)), 0);
       return parts.length === 1 ? parts[0] : { c: parts.map(r => wrap(r, P.add + 1)).join(' & '), p: P.add, t: 'slv', w, concat: true, open: parts.every(r => r.t === 'sl' || r.open) };
     }
@@ -315,7 +323,7 @@ function sliceH(cx, e) {
 }
 function replH(cx, e) {
   const n = intOf(e.count);
-  const v = selfH(cx, e.value);
+  const v = partH(cx, e.value);
   if (n == null) return cannot('a replication of a count that is not constant', e);
   if (bitLike(v)) return atom(`std_logic_vector'(${n - 1} downto 0 => ${toSl(v).c})`, 'slv', { w: n });
   const s = toSlv(v, v.w);

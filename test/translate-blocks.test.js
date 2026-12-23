@@ -1,6 +1,7 @@
 // Verilog's always blocks translated to VHDL, the values they compute: a combinational block that reads again what it
 // assigned with = (#9780), a case item of another width than its selector (#9781), a bit given to a part-select that does
-// not end at 0 (#9891). Each Verilog and its translation simulated with no message, against values worked out here.
+// not end at 0 (#9891), a part of a concatenation (#9924), a shift of constants (#9923). Each Verilog and its translation
+// simulated with no message, against values worked out here.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { simulate } from '../core/compile.js';
@@ -71,4 +72,28 @@ test('#9891 a bit given to a part-select or a vector that does not end at 0: its
   // (either value of a ?:; a concatenation is refused)
   same('?:', 'always @* begin y = 0; y[7:4] = a[1] ? a[0] : 2; end', a => (a & 2 ? a & 1 : 2) << 4);
   assert.deepEqual(refused(`${HEAD}always @*\n {y[7:4], y[3:0]} = a[0];\nendmodule\n`), [false, [{ line: 3, message: 'an assignment to a concatenation cannot be translated to VHDL' }]]);
+});
+
+const OWN = [
+  ['a remainder by a wider constant', '{a[1:0], a[3:0] % 6\'d9}', a => (a & 3) << 6 | (a & 15) % 9],
+  ['in the middle', '{a[2:0], 2\'d0 % (a[5] | 1\'b1), a[2:0]}', a => (a & 7) << 5 | (a & 7)],
+  ['a signed one', "{a[1:0], $signed(a[2:0]) % 6'sd3}", a => (a & 3) << 6 | (((a & 7) - (a & 4 ? 8 : 0)) % 3) & 63],
+  ['a product', "{a[1:0], 6'd3 * a[2:0]}", a => (a & 3) << 6 | 3 * (a & 7)],
+  ['a bit', "{a[1:0], 3'd0 | a[5], a[2:0]}", a => (a & 3) << 6 | bit(a, 5) << 3 | (a & 7)],
+  ['a constant, repeated', "{a[1:0], {2{1'd1 % 3'd4}}}", a => (a & 3) << 6 | 9],
+  ['repeated', "{2{a[1:0] % 4'd3}}", a => 17 * ((a & 3) % 3)],
+];
+test('#9924 a part of a concatenation and a replicated value are as wide as Verilog makes them, the parts before them in their places', () => {
+  for (const [name, x, f] of OWN) same(name, `always @* y = ${x};`, f);
+});
+test('#9924 ~^ of a two-bit remainder and a condition is refused with its line, not made an equality', () => {
+  assert.deepEqual(refused("module t(input e, input [3:0] a, input [3:0] b, output y);\n  assign y = ((2'sh0 % (e | 1'b1)) ~^ (a >= b)) ? 1'b1 : 1'b0;\nendmodule\n"),
+    [false, [{ line: 2, message: '~^ of a condition in an expression of more than one bit cannot be translated to VHDL' }]]);
+});
+
+test('#9923 a shift of constants beside a bit: at its Verilog width, not cut to the bit', () => {
+  same("| 1'b1", "always @* y = a % ((1 << 5) | 1'b1);", a => a % 33);
+  same('| a one-bit wire', 'wire e = a[0]; always @* y = a % ((1 << 4) | e);', a => a % (16 | (a & 1)));
+  same('to the right', "always @* y = a % ((64 >> 2) | 1'b1);", a => a % 17);
+  same('a sum', "always @* y = a + ((1 << 5) | 1'b1);", a => a + 33);
 });
