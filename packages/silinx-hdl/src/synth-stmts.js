@@ -129,7 +129,7 @@ export function mountStatements(ctx) {
             return `${ind}if (${keep === 'b' ? c : `!(${c})`}) begin\n${then}${ind}end\n`;
           }
         }
-        const v = e(s.value, ctx);
+        const v = e(s.value.dyn ? { ...s.value, whole: true } : s.value, ctx);
         const val = s.target.k === 'cat' ? fit(v.x, v.w, v.s, L.w) : fitTarget(v, s.target, L.w);
         return `${ind}${L.x} ${s.nb && mode === 'proc' ? '<=' : '='} ${val};\n`;
       }

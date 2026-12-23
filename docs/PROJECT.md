@@ -429,6 +429,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   compares with -8, `c + "111"` takes 1 away), as is a concatenation of literals and bits alone; a slice of a `signed`,
   whatever its bounds, and a concatenation with a `signed` among its parts are `signed`.
   With `std_logic_signed`, the same holds of a `std_logic_vector`, whatever it is made of: `(a & b) < 0`, `(not a) < 0` (#9955).
+  Without it, `std_logic_vector`s of different lengths are never equal, a slice's whose length is known at run time only
+  (`c(k downto 0) = "111"`) too (#9956).
 * **An HDL source translated to the other language** (`core/translate.js`, #2693: the Design pane's read-only view of a
   source, a part's logic) computes what the source computes, by each language's own rules, or is refused with its reason
   and line. **VHDL to Verilog** (#9688, `core/translate-verilog-width.js`): each expression has the width and the sign

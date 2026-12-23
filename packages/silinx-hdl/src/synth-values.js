@@ -3,6 +3,7 @@
 // names of the variables of processes, procedures and functions, and e / e0, the translation of an expression node:
 // signals and constants, selects, conversions, calls, edges. Isomorphic (no DOM, no Node APIs).
 import * as V from './values.js';
+import { lengthOf } from './elab-sign.js';
 import { bitpos, psliceLo } from './interp.js';
 import { TAB_ROOT, balanced, esc, esign, lit, signedInt, synthWidth } from './synth-verilog.js';
 
@@ -54,6 +55,13 @@ export function mountValues(ctx) {
     if (t.fields) for (let k = t.fields.length - 1; k >= 0; k--) put(v[k], t.fields[k].t);
     else for (let k = 0; k < (t.len ?? v.length); k++) put(v[k], t.elem);
     return V.mk(w, bv, bx);
+  };
+  // a slice of run-time bounds (the value v of the node n) without the bits past its length, extended by its sign when
+  // signed (#9956); a slice assigned (whole) has its target's length: as it is
+  const cut = (v, n, ctx) => {
+    const len = e(lengthOf(n), ctx).x, w = v.w;
+    if (!v.s) return { ...v, x: `${w}'(${v.x} & ~({${w}{1'b1}} << (${len})))` };
+    return { ...v, x: `${w}'(${S(`${w}'(${v.x} << (${w} - (${len})))`, w)} >>> (${w} - (${len})))` };
   };
   // a vector of no bit (a VHDL null range): not declared, not assigned
   const nullVec = t => t?.kind === 'logic' && t.w === 0;
@@ -175,7 +183,8 @@ export function mountValues(ctx) {
           return { x: asSign(`${t.w}'(${b.x} >> ${Math.min(p1, p2)})`, b.s, !!t.s, t.w), w: t.w, s: !!t.s };
         }
         const lo = n.base.t.desc ? posExpr(n.base.t, n.right, ctx, true) : posExpr(n.base.t, n.left, ctx, true);
-        return { x: asSign(lowBits(b.x, lo, t.w), b.s, !!t.s, t.w), w: t.w, s: !!t.s };
+        const v = { x: asSign(lowBits(b.x, lo, t.w), b.s, !!t.s, t.w), w: t.w, s: !!t.s };
+        return n.dyn && !n.whole ? cut(v, n, ctx) : v;
       }
       case 'pslice': {
         const b = e(n.base, ctx);
