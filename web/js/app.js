@@ -785,6 +785,8 @@ export function showLeftPage(page, { save = true } = {}) {
   if (page === 'teaching') renderTeachingPage();
   if (page === 'collab') collabPage();
 }
+// a project just opened, its left page: the tab the user clicked meanwhile (#9915), else the Design page
+export const showOpenedPage = (opts) => showLeftPage(panes.leftChosen || 'design', opts);
 
 // the Collaboration tab's module (#7728: 18 modules, git's and live sharing's, not the first screen's): loaded as the
 // app starts, its tab shown or hidden and its page drawn once it is in, then as before (its own events)
@@ -952,7 +954,7 @@ async function boot() {
   if (!window.SILINX_NO_UPDATE_CHECK) wiz.checkUpdatesOnStart().catch(() => {});
 }
 
-export const app = { history, projectTool, showInSim, saveAll, openTt, openTtSchematic, openFsm, openPetri, openSch, stepTracker, projectBoard, regenerateUcf, boardUcf, openFile, openAsm, openProject, reloadProject, closeProject, renderStartPage, openDoc, activateDoc, log, setDiagnostics, compileProject, renderHierarchy, renderProcesses, saveProjectJson, setTop, openSummary, showLeftPage, setDirty, findDoc, closeDoc, reopenFiles, runSimulation, openPinPlanner, openImpact, followJob, logLine, openMode, setView, select, moduleInfo, instancesOf, following, S };
+export const app = { history, projectTool, showInSim, saveAll, openTt, openTtSchematic, openFsm, openPetri, openSch, stepTracker, projectBoard, regenerateUcf, boardUcf, openFile, openAsm, openProject, reloadProject, closeProject, renderStartPage, openDoc, activateDoc, log, setDiagnostics, compileProject, renderHierarchy, renderProcesses, saveProjectJson, setTop, openSummary, showLeftPage, showOpenedPage, setDirty, findDoc, closeDoc, reopenFiles, runSimulation, openPinPlanner, openImpact, followJob, logLine, openMode, setView, select, moduleInfo, instancesOf, following, S };
 window.SilinxApp = app;
 // a promise nobody waits for that fails (a menu's action, the start-up's project): said in the
 // Console and the Errors tab, not lost (#408); the browser's console keeps its stack. Only Silinx's own:

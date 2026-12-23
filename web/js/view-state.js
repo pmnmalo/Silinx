@@ -79,8 +79,11 @@ export function currentViewState(key = reopenKey) {
   const active = docsState.active && key(docsState.active);
   return { open, active: open.includes(active) ? active : null, page: panes.leftPage || null, view: designState.view, split: splitKeys(key, open) };
 }
+// a project opening, its kept view not read yet: a tab clicked meanwhile saves none over it (its documents would be lost)
+let viewHeld = false;
+export const viewOpening = (on) => { viewHeld = on; };
 export function saveViewState() {
-  if (keepView || !S.project) return;
+  if (keepView || viewHeld || !S.project) return;
   try { localStorage.setItem(VIEW_KEY(S.project.name), JSON.stringify(currentViewState())); } catch { /* storage unavailable */ }
 }
 function savedViewState(name) {
@@ -104,7 +107,7 @@ export async function applyViewState(v, { keepFront = false } = {}) {
   if (keepFront) addEventListener('silinx:doc-activated', other);
   try {
     if (v.view === 'sim' || v.view === 'impl') { if (v.view !== designState.view) setView(v.view); }
-    if (['design', 'sim', 'impl', 'files', 'teaching', 'collab'].includes(v.page)) showLeftPage(v.page);   // (impl, sim: the Implementation and Simulation tabs, #8388, #8545)
+    if (['design', 'sim', 'impl', 'files', 'teaching', 'collab'].includes(v.page)) showLeftPage(keepFront && panes.leftChosen || v.page);   // (keepFront: the tab the user chose as it opens, over the kept one; impl, sim: the Implementation and Simulation tabs, #8388, #8545)
     for (const id of v.open) {
       const [re, open] = REOPEN.find(([r]) => r.test(id)) || [];
       if (!re) continue;

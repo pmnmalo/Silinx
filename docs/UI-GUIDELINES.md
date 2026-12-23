@@ -290,7 +290,8 @@ whose question it answers, never under a name of its own.
   programming, the toolbar's, a constraints file opened as text. A document's page is its kind's
   (`web/js/tasks.js` `taskOfDoc`), never the page it was opened from.
 - **A project opens in Design** (#1171, #8359): its documents reopened as it opens (`data-restoring`) bring no tab
-  forward, and its last document is in front, with no extra document (no Design Summary, #8388). A reload is the
+  forward, and its last document is in front, with no extra document (no Design Summary, #8388). A tab of the side panel
+  clicked while it is still opening stays in front, its documents reopened all the same (#9915). A reload is the
   exception (#1337): the page comes back with the side panel's tab that was in front when it was left.
 
 ## The status line
