@@ -6,7 +6,7 @@
 // signals they read), a test bench's (delays, events). What has no translation throws Untranslatable (tasks, casez,
 // fork, a blocking assignment read again in a clocked block, an expression in a port map…). Isomorphic ES module.
 import { at, atLine, cannot, intOf, reservedInVhdl, walk, targetName, indent, ifGenerateBranches } from './translate-util.js';
-import { bitLike, bitsOf, condH, contextOf, exprH, ownType, PREC, toInt, toSl, toType, valueAt } from './translate-vhdl-expr.js';
+import { bitLike, bitsOf, condH, contextOf, exprH, ownType, PREC, signedType, toInt, toSl, toType, valueAt } from './translate-vhdl-expr.js';
 
 /** The generics' defaults: a parameter's default that uses an earlier parameter has that one's default in its place, as
  *  VHDL-93 does not allow a generic's default to use another generic of its entity (LRM 4.3.2.1, #3744). */
@@ -121,10 +121,11 @@ function uniqueName(cx, n) {
   for (let i = 2; [...cx.names.values()].some(e => e.vhdl.toLowerCase() === m.toLowerCase()); i++) m = `${n}${i}`;
   return m;
 }
-// a Verilog type: { t: sl | slv | sgn | int | real | array, w: its width when constant, range, asc, lsb, elem }
+// a Verilog type: { t: sl | slv | sgn | int | real | array, w: its width when constant, range, asc, lsb, elem }; s: a signed
+// one whose VHDL has no sign, a std_logic (#9951)
 function typeOf(cx, t) {
   if (!t || t.kind === 'logic') {
-    if (!t?.range) return { t: 'sl', w: 1 };
+    if (!t?.range) return { t: 'sl', w: 1, s: !!t?.signed };
     const l = intOf(t.range.left), r = intOf(t.range.right);
     return { t: t.signed ? 'sgn' : 'slv', w: l != null && r != null ? Math.abs(l - r) + 1 : null, wc: widthText(cx, t.range), range: t.range, asc: l != null && r != null && l < r, lsb: l != null && r != null && l >= r ? r : null };
   }
@@ -146,8 +147,8 @@ function paramType(cx, p) {
 // a localparam: of its range, else a vector of its sized literal's width, else an integer
 function constType(cx, d) {
   if (d.type?.range) return typeOf(cx, d.type);
-  if (d.value?.op === 'lit' && d.value.sized !== false && d.value.bits.length === 1) return { t: 'sl', w: 1 };
-  if (d.value?.op === 'lit' && d.value.sized !== false) return { t: 'slv', w: d.value.bits.length, range: { left: { op: 'int', value: String(d.value.bits.length - 1) }, right: { op: 'int', value: '0' } }, lsb: 0 };
+  if (d.value?.op === 'lit' && d.value.sized !== false && d.value.bits.length === 1) return { t: 'sl', w: 1, s: !!d.value.signed };
+  if (d.value?.op === 'lit' && d.value.sized !== false) return { t: 'slv', w: d.value.bits.length, s: !!d.value.signed, range: { left: { op: 'int', value: String(d.value.bits.length - 1) }, right: { op: 'int', value: '0' } }, lsb: 0 };
   return paramType(cx, { default: d.value });
 }
 const constH = (cx, e) => toInt(exprH(cx, e)).c;
@@ -317,16 +318,22 @@ function itemH(cx, it, vars) {
 function hoisting(cx, base, f) {
   const before = [], done = new Map();
   const saved = cx.hoist;
-  // (each ?: once: a port's expression is read twice, for its width and for its signal)
+  // (each ?: once)
+  // (measured first, writing no signal: the ones inside it are written with it, in the context it is in, #9951)
+  const measured = cx.measured = f => { const h = cx.hoist; cx.hoist = e => { const { w, bit } = sizeOf(e); return { c: '', p: PREC.atom, t: w === 1 && bit ? 'sl' : 'slv', w, name: true, end: 0, made: true }; }; try { return f(); } finally { cx.hoist = h; } };
+  const sizes = new Map(), sizeOf = e => sizes.get(e) ?? sizes.set(e, size(e)).get(e);
+  const size = e => {
+    const [a, b] = measured(() => [exprH(cx, e.then), exprH(cx, e.else)]);
+    return { bit: bitLike(a), w: bitLike(a) && bitLike(b) ? 1 : Math.max(a.t === 'int' ? 0 : a.w ?? 0, b.t === 'int' ? 0 : b.w ?? 0) };
+  };
   cx.hoist = (e, k) => {
     if (done.has(e)) return exprH(cx, { op: 'ref', name: done.get(e) });
-    const a = exprH(cx, e.then), b = exprH(cx, e.else);
+    const { bit, w: own } = sizeOf(e);
     // (a value that changes at the expression's width, a sum or a signed one: at that width)
     const plain = x => (x.op === 'cond' ? plain(x.then) && plain(x.else) : x.op !== 'binary' && x.op !== 'unary') && !ownType(cx, x).s;
-    const own = bitLike(a) && bitLike(b) ? 1 : Math.max(a.t === 'int' ? 0 : a.w ?? 0, b.t === 'int' ? 0 : b.w ?? 0);
     const w = k.w > own && !(plain(e.then) && plain(e.else)) ? k.w : own;
     if (!w) cannot('a ?: inside an expression, of a width not known', e);
-    done.set(e, intermediate(cx, `${base}_sel`, w === 1 && bitLike(a) ? { t: 'sl', w: 1 } : vecType(w), e, before, k));
+    done.set(e, intermediate(cx, `${base}_sel`, w === 1 && bit ? { t: 'sl', w: 1, s: k.s } : vecType(w), e, before, k));
     return exprH(cx, { op: 'ref', name: done.get(e) });
   };
   try { const l = f(before); return [...before, ...l]; } finally { cx.hoist = saved; }
@@ -335,8 +342,9 @@ const vecType = w => ({ t: 'slv', w, range: { left: { op: 'int', value: String(w
 function intermediate(cx, base, T, value, before, k = null) {
   const name = uniqueName(cx, base);
   declare(cx, name, 'signal', T, { vhdl: name });
+  const lines = assignH(cx, { op: 'ref', name }, value, { mode: 'concurrent', vars: new Set() }, k); // (the ones inside it first)
   cx.extra.push(`signal ${name} : ${typeText(cx, T)};`);
-  before.push(...assignH(cx, { op: 'ref', name }, value, { mode: 'concurrent', vars: new Set() }, k));
+  before.push(...lines);
   return name;
 }
 function instanceH(cx, it) {
@@ -353,9 +361,9 @@ function instanceConns(cx, it, before) {
     const formal = formalName(cx, n, it, 'port');
     if (!c.expr) return `${formal} => open`;
     const port = m?.ports.find(p => p.name === n);
-    let r = exprH(cx, c.expr);
-    // (an expression given to an input: a signal of its own; VHDL-93 connects names only)
-    if (!r.name && r.t !== 'lit' && r.t !== 'int') {
+    // (an expression given to an input: a signal of its own, of the port's width; VHDL-93 connects names only)
+    let r = cx.measured(() => exprH(cx, c.expr));
+    if ((!r.name || r.made) && r.t !== 'lit' && r.t !== 'int') {
       if (port && port.dir !== 'in') cannot(`an expression connected to the output '${n}' of '${it.name}'`, it);
       const PT = port ? typeOf(cx, port.type) : null;
       const T = PT && (PT.t === 'sl' || PT.w != null) ? PT : r.t === 'sl' ? { t: 'sl', w: 1 } : r.w != null ? vecType(r.w) : cannot(`the expression connected to the port '${n}' of '${it.name}' (its width is not known)`, it);
@@ -635,7 +643,7 @@ function constantOf(cx, c, k) {
   const d = [...(cx.mod.params || []).filter(p => p.local), ...(cx.mod.decls || []).filter(x => x.kind === 'const')].find(x => x.name === c.name), T = cx.type(c.name);
   const e = d?.default ?? d?.value;
   if (!e || (e.op !== 'int' && e.op !== 'lit')) return { t: 'name' };
-  const own = T.t === 'int' ? { w: 32, s: true } : { w: T.w, s: T.t === 'sgn' };
+  const own = T.t === 'int' ? { w: 32, s: true } : { w: T.w, s: signedType(T) };
   const v = own.w == null ? null : valueAt(exprH(cx, e, own.w, own), own);
   return v == null ? { t: 'name' } : { t: 'int', v };
 }
