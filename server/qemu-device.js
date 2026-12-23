@@ -16,13 +16,17 @@ const fidelity = name => [
 
 /**
  * A QEMU started (project, machine, files and the rest: startQemu's), its serial port a channel of the boundary:
- * { write, flow, hold, close, join(engine), version, fidelity }. What it sends, or its end, before join waits for it. It
- * stops with the bench at a breakpoint or a pause; what its serial port holds is bounded both ways.
+ * { write, flow, hold, close, join(engine), version, fidelity }. What it sends before join waits for it, and so does its
+ * end (what it sent just before that end is then lost). It stops with the bench at a breakpoint or a pause; what its
+ * serial port holds is bounded both ways.
  */
 export async function qemuChannel({ project, machine, files, ...o }) {
   let engine = null, over = null;
   const run = await startQemu({ ...o, project, machine, files, onBytes: b => engine.receive(b) });
-  run.flow(false);   // (what it sends left in it until the bench is built)
+  // (what it sends left in it until the bench is built. onBytes is never called before join, `engine` still null: startQemu
+  // reads no byte before the turn of the event loop after its handle is given (its setImmediate), and this line, run in the
+  // turn it is given in, holds it from then on)
+  run.flow(false);
   run.ended.then(({ why, asked }) => { if (asked) return; over = why; engine?.end(why); });
   return {
     version: run.version, fidelity: fidelity(QEMU_MACHINES[machine].name),
