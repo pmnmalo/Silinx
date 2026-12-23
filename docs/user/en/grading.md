@@ -219,8 +219,7 @@ A **run** test is a program's, and each entry also says where it is:
 
 A processor's program is built and an FPGA's design compiled as in the other exercises, each from the files of its device
 and of the Library. The first expectation that is not met is the Wrong Answer: `at 30 ms: fpga.LED1 is 0, expected 1`.
-The run's limits are a program's. A Zynq whose processors run, and a device on no board, are not graded yet, and a bench's
-exercise has no starter project nor Classroom template yet.
+The run's limits are a program's. A Zynq whose processors run, and a device on no board, are not graded yet.
 
 ## The verdicts
 
@@ -295,7 +294,8 @@ the interface's language, the ports, and the tests with their verdicts and point
   - **Classroom Template…** (in the ⋮ menu) saves the GitHub Classroom assignment's template repository as a zip
     ([classroom.md](classroom.md)). Its starter project is made from the statement, in VHDL or Verilog: the top module
     with the statement's ports and an empty body, on the project's board and device. A program's
-    exercise starts from its board's project with an empty sketch.
+    exercise starts from its board's project with an empty sketch, and a bench's from its devices: an empty program for each
+    processor, a top module without ports for each FPGA, and the exercise's wiring unless the wiring is graded.
 
   - **Class Results…** (in the ⋮ menu) opens the class's results of a teacher's run: the JSON that `silinx grade --json`
     or `silinx classroom grade --json` writes, picked from the computer. A `grades.json` or `<name>.grades.json` of the

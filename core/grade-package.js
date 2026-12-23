@@ -11,7 +11,10 @@ import { foldsToProjectFile } from './fold-name.js';
 import { AVR_FQBN } from './avr-compile.js';
 import { processorProject, starterFiles } from './processor-board.js';
 import { boardLanguages, withArticle } from './grade-program-format.js';
+import { benchDevices, deviceBoard, exerciseBench, visibleBench } from './grade-bench-format.js';
 import { BENCH_PATH, mcuBoard } from './bench-doc.js';
+import { isFpga } from './bench-constraints.js';
+import { withBenchDevices } from './bench-shape.js';
 import { builtFirmwarePath } from './bench-layout.js';
 import { vhdlEntity, vhdlType, vlogModule } from './hdl-emit.js';
 
@@ -44,34 +47,66 @@ const EMPTY = {
 // (an MSP430's watchdog runs from its reset, and an FR2433's pins are held until LOCKLPM5 is cleared)
 const SETUP = { msp430g2553: ['WDTCTL = WDTPW | WDTHOLD;   /* the watchdog off */'], msp430fr2433: ['WDTCTL = WDTPW | WDTHOLD;   /* the watchdog off */', 'PM5CTL0 &= ~LOCKLPM5;       /* the pins driven as set */'] };
 
-// a program's exercise's starter (#7894): the single device project New Project makes for its board, in the first language
-// allowed, its program an empty one in place of the board's blinking LED
-function programStarter(ex) {
-  const { board } = ex.program, b = mcuBoard(board), sketch = !!AVR_FQBN[board], lang = (ex.allow?.languages?.length ? ex.allow.languages : boardLanguages(board))[0];
+// a board's starter (#7894): the single device project New Project makes for it, in the first language allowed, its program
+// an empty one in place of the board's blinking LED: { r (processorProject's), path, text, firmware }, its folder `id`
+function emptyProgram(ex, board, id = null) {
+  const b = mcuBoard(board), sketch = !!AVR_FQBN[board], own = boardLanguages(board), lang = (ex.allow?.languages ?? own).find(l => own.includes(l)) ?? own[0];
   const r = processorProject({ name: ex.id, version: 2, profile: 'embedded', device: DEVICE, files: [] }, board, { languages: { python: lang === 'c' ? 'c' : 'micropython' } });
   if (r.error) throw new Error(r.error);
   // (the board's own ending of each: an Arduino's sketch, a PIC24's assembly; main.c and main.py of the others)
   const ext = lang === 'micropython' ? 'py' : lang === 'asm' ? (sketch ? 'asm' : 's') : sketch ? 'ino' : 'c';
-  const name = ext === 'c' || ext === 'py' ? 'main' : r.node, bench = r.writes.find(w => w.path === BENCH_PATH);
+  const node = id ?? r.node, name = ext === 'c' || ext === 'py' ? 'main' : node;
   const head = ext !== 'c' ? '' : starterFiles(board, r.node, null, 'c').files[0].text.split('\n').filter(l => /^#(include|pragma|define FCY)\b/.test(l)).join('\n');
   const text = EMPTY[ext]({ own: `the exercise's program, on ${withArticle(b.name)}. It is yours to write.`, file: `${name}.${ext}`, head, setup: SETUP[b.chip] ?? [] });
-  return new Map([['silinx.json', `${JSON.stringify(r.project, null, 2)}\n`], [bench.path, ext === 'py' ? bench.text : bench.text.replaceAll(r.firmware, builtFirmwarePath(r.node, r.node))],
-    [`${r.node}/${name}.${ext}`, text]]);
+  return { r, path: `${node}/${name}.${ext}`, text, firmware: ext === 'py' ? `${node}/main.py` : builtFirmwarePath(node, node) };
+}
+function programStarter(ex) {
+  const { r, path, text, firmware } = emptyProgram(ex, ex.program.board), bench = r.writes.find(w => w.path === BENCH_PATH);
+  return new Map([['silinx.json', `${JSON.stringify(r.project, null, 2)}\n`], [bench.path, bench.text.replaceAll(r.firmware, firmware)], [path, text]]);
 }
 
-/** What a starter project is in, said: its HDL, or its board's program. */
-export const starterText = (ex, lang) => (isProgram(ex) ? `for the ${mcuBoard(ex.program.board).name}` : `in ${lang === 'vhdl' ? 'VHDL' : 'Verilog'}`);
+// a bench's exercise's starter (#7894): its bench as the student's copy has it (its wiring the exercise's, or none when it is
+// graded), each processor's program an empty one, each FPGA's top module without ports: they are the student's, as the
+// constraints file that puts them on the board's pins
+function benchStarter(ex, lang, device) {
+  const { circuit } = visibleBench(ex.bench), nodes = benchDevices(exerciseBench(ex.bench).system), files = [], texts = new Map();
+  const hdl = STARTER_LANGUAGES.filter(l => ex.allow?.languages?.includes(l) ?? true), fpgaLang = hdl.includes(lang) ? lang : hdl[0] ?? lang;
+  const parts = circuit.parts.map((p) => {
+    const n = nodes.find(x => x.id === (p.label || p.id));
+    if (!n) return p;
+    if (!isFpga(n)) {
+      const { r, path, text, firmware } = emptyProgram(ex, n.board, n.id), made = JSON.parse(r.writes.find(w => w.path === BENCH_PATH).text).parts[0];
+      texts.set(path, text);
+      const { lang: _, runtime: __, ...rest } = p;   // eslint-disable-line no-unused-vars
+      return { ...rest, firmware, ...(made.lang && { lang: made.lang }), ...(made.runtime && { runtime: made.runtime }) };
+    }
+    const top = n.module || n.id, path = `${n.id}/${top}.${fpgaLang === 'vhdl' ? 'vhd' : 'v'}`, own = `the top module of ${n.id}, on the ${deviceBoard(n)}. Its ports and its design are yours to write.`;
+    texts.set(path, fpgaLang === 'vhdl' ? ['library ieee;', 'use ieee.std_logic_1164.all;', '', `-- ${top}: ${own}`, ...vhdlEntity(top, { end: 'bare' }), '', `architecture rtl of ${top} is`, 'begin', 'end architecture;', ''].join('\n')
+      : [`// ${top}: ${own}`, ...vlogModule(top, { inline: true }), 'endmodule', ''].join('\n'));
+    files.push({ path, lang: fpgaLang, role: 'design' });
+    if (n.constraints) texts.set(n.constraints, `${/\.cst$/i.test(n.constraints) ? '//' : '#'} The pins of ${top}'s ports: yours to write.\n`);
+    return { ...p, module: top, lang: fpgaLang };
+  });
+  const bench = `${JSON.stringify({ ...circuit, parts }, null, 2)}\n`;
+  const pj = withBenchDevices({ name: ex.id, version: 2, device, board: null, constraints: null, top: '', preferredLanguage: fpgaLang, files }, bench);
+  return new Map([['silinx.json', `${JSON.stringify(pj, null, 2)}\n`], [BENCH_PATH, bench], ...texts]);
+}
 
-/** What a bench's exercise is told (#7894). */
-export const NO_BENCH_TEMPLATE = 'the exercise grades a bench: it has no starter project nor Classroom template yet';
+/** What a starter project is in, said: its HDL, its board's program, or its bench. */
+export const starterText = (ex, lang) => (isBench(ex) ? `for the bench of ${benchDevices(exerciseBench(ex.bench).system).map(n => n.id).join(', ')}` : isProgram(ex) ? `for the ${mcuBoard(ex.program.board).name}` : `in ${lang === 'vhdl' ? 'VHDL' : 'Verilog'}`);
+
+/** Does the starter's HDL language matter: a module's, a bench's with an FPGA? */
+export const starterHasHdl = ex => (isBench(ex) ? benchDevices(exerciseBench(ex.bench).system).some(isFpga) : !isProgram(ex));
+
 /**
  * The starter project of an exercise: Map path -> text (its silinx.json and src/<top>.vhd or .v). `lang`: vhdl or
- * verilog; `board`, `device`: the teacher's project's (the Basys2's XC3S250E by default); a program's: its board's, its sketch empty.
+ * verilog; `board`, `device`: the teacher's project's (the Basys2's XC3S250E by default); a program's: its board's, its sketch empty; a bench's:
+ * its devices, each one's program or top module empty.
  */
 export function starterProject(ex, { lang = 'vhdl', board = 'basys2', device = DEVICE } = {}) {
-  if (isBench(ex)) throw new Error(NO_BENCH_TEMPLATE);
   if (isProgram(ex)) return programStarter(ex);
   if (!STARTER_LANGUAGES.includes(lang)) throw new Error(`the starter's language: ${STARTER_LANGUAGES.join(' or ')} (${lang})`);
+  if (isBench(ex)) return benchStarter(ex, lang, device ?? DEVICE);
   const file = `src/${ex.top}.${lang === 'vhdl' ? 'vhd' : 'v'}`;
   const pj = { name: ex.id, version: 1, device, ...(board && { board }), top: ex.top, preferredLanguage: lang, files: [{ path: file, lang, role: 'design' }] };
   return new Map([['silinx.json', `${JSON.stringify(pj, null, 2)}\n`], [file, lang === 'vhdl' ? vhdlTop(ex) : verilogTop(ex)]]);

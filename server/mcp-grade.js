@@ -17,7 +17,7 @@ import { isExerciseFile, exerciseProblems, visibleCopy, localize, isBench, isMod
 import { noModule, entryLines, programProblems, projectProgram } from '../core/grade-program-format.js';
 import { NO_BENCH, benchProblems, devicesText, projectBench } from '../core/grade-bench-format.js';
 import { projectReference } from '../core/grade-author.js';
-import { NO_BENCH_TEMPLATE, starterProject, starterText, templateFiles, STARTER_LANGUAGES } from '../core/grade-package.js';
+import { starterProject, starterText, templateFiles, STARTER_LANGUAGES } from '../core/grade-package.js';
 import { parseResults, classSummary, classCsv, classText } from '../core/grade-class.js';
 import { textReport, csvReport } from '../core/grade-report.js';
 import { wordsOf } from '../core/grade-text.js';
@@ -95,7 +95,6 @@ async function writeTemplate(name, rel, ex, folder, lang) {
   const at = dirOf(rel);
   const besides = new Map();
   for (const t of raw.tests || []) for (const f of [t?.file, ...(Array.isArray(t?.files) ? t.files.map(x => x?.file) : [])]) if (t?.visible && typeof f === 'string') besides.set(f, await projectText(name, at ? `${at}/${f}` : f, `no file ${f} beside ${rel}`));
-  if (isBench(ex)) throw toolError(NO_BENCH_TEMPLATE);
   // (its project made through the MCP server, from what an assistant wrote: untrusted, as new_project's, #2981)
   const starter = starterProject(ex, { lang: language, board: pj.board, device: pj.device });
   starter.set('silinx.json', `${JSON.stringify(markMadeByMcp(JSON.parse(starter.get('silinx.json'))), null, 2)}\n`);

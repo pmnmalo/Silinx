@@ -4419,7 +4419,8 @@ text stays as written, one not sent then being a warning; nothing is filled when
 tries an expected text's regular expression, a bench's terminal's too, in a Worker of its own, ended when the test's time is over (#9764): Time Limit Exceeded,
 as in the grader's process, and the page answers meanwhile; a `check` test's patterns and a test bench's end message (`done`) the
 same way (#9856). The
-Classroom template's workflow keeps the board's compiler and firmware in the repository's cache, by the release and the board.
+Classroom template's workflow keeps the board's compiler and firmware, those of all the boards of a bench, in the repository's
+cache, by the release and the boards.
 A submitted `.hex` is never run.
 `grade` runs a bench of several devices so too (#7894): an exercise with a `bench` (`{ circuit, wiring }`, `circuit` the bench
 as `bench.circ.json` holds it) in place of `program`, or of `top` and `ports`. The submission's bench must have the exercise's
@@ -4434,6 +4435,8 @@ the submission is why: its wiring is graded, or its design has no port on a pin 
 Grading Error. New Exercise makes such an exercise in a project whose bench has
 two devices or more, Ports from the Top takes the project's bench again, and Expected from the Reference takes the levels of
 the project's bench. A Zynq whose processors run and a device on no board are not graded.
+The starter project of such an exercise, in its Classroom template, has the bench with an empty program for each processor, a top
+module without ports and an empty constraints file for each FPGA, and the exercise's wiring, or none when the wiring is graded.
 With `language: pt` the MCP's `grade` answers its report, and the
 class's `results`, in Portuguese (#9726): the verdicts' names, the grader's messages, the tests' titles; a compiler's, a simulator's or a program's own
 line stays as printed, and the results, the CSV, the verdicts' codes, the page's console and the Classroom's issue stay in English. The format: [grading.md](user/en/grading.md).
