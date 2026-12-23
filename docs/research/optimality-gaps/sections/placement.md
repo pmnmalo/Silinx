@@ -147,6 +147,31 @@ Up to about 100 LCs no 3×3 window improves nextpnr's placement: it is locally o
 
 Of the 26 runs that finished, the windows' last placement is slower than nextpnr's in 8 (down to −10.5 %) and the mean change is −0.1 %: the model overestimates the routed delays of the larger designs (pong's critical path 17.6 ns against nextpnr's 10.8 ns), and a gain in the model is often a loss once routed. Verified by the router, 13 runs gain, none loses, and the mean gain is +2.0 % (up to +14.4 %), at most 6 minutes a run. Seed variance (up to 14 % between seeds for the clock) is larger than most gains. Four runs failed when OR-Tools 9.15 aborted inside CP-SAT (`absl::btree_map::at`, an uncaught C++ exception); the run then keeps nextpnr's placement.
 
+**Windows and swaps against more seeds in the same time (2026, this study, #9521).** The comparison above gives nextpnr one seed; the fair baseline is as many seeds as fit in the time the search takes. Each way got 60 s on one core for each of eleven of Silinx's examples: seeds alone; ten seeds and then swaps on the critical path of the best (`scripts/critical-swaps.mjs`, `critical-swaps-families.mjs`); ten seeds and then the exact windows, from the best (iCE40 only: the delay model is the HX1K's). A way that ends early spends what is left on more seeds. A swap exchanges the places of two LUT and flip-flop pairs near the critical path, nextpnr routes and times the result, and it is kept if it is not slower: no solver. On the HX1K a try costs 30–45 % of a seed; on the ECP5 (LFE5U-85F) about half; on the Gowin (GW1NR-9C), whose nextpnr takes no placement back and is given each cell's place as an attribute instead, about 80 %. Three starts (seeds from 1, 101 and 201) for the seeds and the swaps, one for the windows. The mean gain (%) over the best of ten seeds, what Silinx's Speed keeps on designs of up to 2000 cells:
+
+| Design | iCE40 seeds | iCE40 swaps | ECP5 seeds | ECP5 swaps | Gowin seeds | Gowin swaps |
+|---|---|---|---|---|---|---|
+| traffic-fpga | +1.5 | +1.5 | +2.9 | +0.9 | +3.6 | +3.3 |
+| blinky-fpga | +8.0 | +9.6 | +4.7 | +2.9 | +2.0 | +2.0 |
+| pong-fpga | +1.4 | +3.7 | +2.1 | +0.0 | +0.7 | +0.0 |
+| stopwatch-fpga | +1.4 | +3.7 | +0.6 | +0.0 | +1.1 | +0.0 |
+| clock-fpga | +4.9 | +1.7 | +3.1 | +0.0 | +6.3 | +4.9 |
+| vga-fpga | +4.9 | +4.2 | +2.6 | +1.8 | +2.3 | +1.2 |
+| isqrt-fpga | +2.1 | +2.1 | +7.2 | +8.7 | +2.8 | +2.8 |
+| uart-fpga | +0.0 | +0.0 | +5.2 | +10.1 | +4.0 | +4.0 |
+| micro80-fpga | +2.0 | +2.0 | +1.1 | +2.7 | +4.8 | +2.7 |
+| lock-fpga | +3.4 | +2.9 | +4.0 | +3.9 | +6.5 | +5.1 |
+| selftest-fpga | +0.0 | +0.0 | +7.4 | +5.6 | +0.0 | +0.0 |
+| **Mean** | **+2.7** | **+2.9** | **+3.7** | **+3.3** | **+3.1** | **+2.4** |
+
+Run by run against the seeds, the swaps are +0.2 % on the iCE40 (95 % interval ±0.8; faster in 9 runs, slower in 5, the same in 19), −0.4 % on the ECP5 (±1.1; 8, 14, 11) and −0.7 % on the Gowin (±0.5; 0, 11, 22). The exact windows are −0.5 % on the iCE40, faster in none of 11 runs and slower in 3. So neither beats the seeds within a minute, and the +2.0 % of #7481 is what a few more seeds give. The swaps do gain on the iCE40's pong and stopwatch (+3.7 % against the seeds' +1.4 %), two of its three largest designs, too few to choose a way by size.
+
+- **Cost.** No LUT: only places change. In all 209 results, the cells, their parameters and their connections are those of nextpnr's first placement, compared net by net from each net's driver, and nextpnr checks that the placement is legal.
+- **The solver.** With one thread, windows of 5×5 tiles and 10 s ended none that gained in a minute on the design tried; those measured are of 3×3 tiles and 2 s. OR-Tools 9.15 aborted in none of the 11 runs, so the abort of #7481 (eight threads, 5×5 tiles) was not reproduced, nor its cause found; the script now keeps the rounds solved before one. OR-Tools exists in WebAssembly under Apache-2.0 (npm's `cpsat-js`, 13 MB unpacked, and `or-tools-wasm`, 180 MB with all its variants; neither was tried), so the browser is not what rules the windows out.
+- **More seeds.** Over the best of ten, on the iCE40, the ECP5 and the Gowin: 20 seeds give +0.8, +1.5 and +0.9 %; 40 give +1.8, +2.2 and +2.0 %; the whole minute (a median of 243, 107 and 74 seeds) +2.7, +3.7 and +3.1 %. The counts are read from each run's course, taking its seeds as evenly spread in time.
+
+The product stays as it is; a slower effort level, if one is wanted (#9522), needs only more seeds.
+
 ## 6. Open problems justified by the table
 
 1. **An FPGA PEKO.** Every FPGA row reports a relative gap. A generator of heterogeneous, packed-architecture instances with a provable optimum (or a tight bound) for HPWL and for routed wirelength on a real architecture graph would allow an absolute gap to be measured.
@@ -154,5 +179,5 @@ Of the 26 runs that finished, the windows' last placement is slower than nextpnr
 3. **Convergence of timing-driven placement.** Conditions under which the criticality-update loop converges, and how far its fixed point is from timing-optimal, are not known.
 4. **Packing's share of the gap.** Few works isolate how much QoR is lost to packing before placement; elfPlace-style direct placement suggests it is non-trivial.
 5. **Statistical rigour.** Many reported 1–5% improvements are within seed variance; multi-seed reporting with confidence intervals is rare.
-6. **Small devices.** Contests target UltraScale-sized designs, and small, older devices (Spartan-3E, iCE40) were not studied. On the iCE40, exact placement of whole designs is feasible up to a few tens of LCs and exact windows beyond (§5): nextpnr is optimal or locally optimal up to about 100 LCs and leaves 1.7–6 % of frequency on the larger designs measured. An absolute timing gap for designs of hundreds of LCs, which needs a tighter global bound than the windows give, is still open. Windows on the critical path, verified by the router, gain 2 % on average on Silinx's examples (up to 14 %); a delay model as faithful on designs of hundreds of LCs as on small ones, which would let the windows gain without the router's check, is open too.
+6. **Small devices.** Contests target UltraScale-sized designs, and small, older devices (Spartan-3E, iCE40) were not studied. On the iCE40, exact placement of whole designs is feasible up to a few tens of LCs and exact windows beyond (§5): nextpnr is optimal or locally optimal up to about 100 LCs and leaves 1.7–6 % of frequency on the larger designs measured. An absolute timing gap for designs of hundreds of LCs, which needs a tighter global bound than the windows give, is still open. Windows on the critical path, verified by the router, gain 2 % on average on Silinx's examples (up to 14 %), no more than extra seeds do in the same time; a delay model as faithful on designs of hundreds of LCs as on small ones, which would let the windows gain without the router's check, is open too.
 7. **Learning-based placers** lack independent reproduction for FPGAs; the ASIC controversy [@cheng2023assessment] shows that evaluation against strong annealing baselines is essential.
