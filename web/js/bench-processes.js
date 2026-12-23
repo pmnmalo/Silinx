@@ -11,7 +11,7 @@
 import { S } from './app.js';
 import { systemTop, shownSystem } from './design-bench.js';
 import { openView } from './drawings.js';
-import { RUN_KINDS } from '/core/bench-alone.js';
+import { RUN_KINDS } from '/core/bench-doc.js';
 import { nodeConstraintsProcs } from './bench-constraints-ui.js';
 import { buildRow, canBuild, programRow, unprogrammed, planEntry } from './bench-implement-tree.js';
 import { psProcesses } from './zynq-ps-ui.js';

@@ -45,6 +45,10 @@ export const SYSTEM_VERSION = 2;
 export const OLD_SYSTEM = 'a System document of version 1, made before each node was a folder of its project (#5488): this Silinx does not read it; make the System again on a new project\'s bench (start multi), each device\'s files in its folder';
 // (a design node: a design and simulation project's drawings, no board: the Digital Logic profile's, #5440)
 export const NODE_KINDS = ['fpga', 'mcu', 'terminal', 'circuit', 'design', 'broker'];
+/** The kinds of node that are ticked to run; a terminal runs with the nodes it is linked to. */
+export const RUN_KINDS = ['fpga', 'mcu', 'circuit', 'design'];
+/** The nodes that can be ticked to run, in the document's order: their ids. */
+export const runnableNodes = sys => (sys?.nodes || []).filter(n => RUN_KINDS.includes(n.kind) && !n.bench).map(n => n.id);   // (a bench runs with its boards, #6328)
 export const LINK_KINDS = ['uart', 'gpio', 'spi', 'i2c', 'mqtt'];
 export const INTERFACE_KINDS = ['uart', 'gpio', 'spi', 'i2c', 'mqtt'];
 /** An SPI bus's default SCK rate (Hz): the Arduino's SPI_CLOCK_DIV128, 125 kHz. */
