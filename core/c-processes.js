@@ -18,6 +18,7 @@ import { hdlName } from './c-graph.js';
 import { portOf, ctrlNone, ctrlChain } from './c-names.js';
 import { firHdl } from './hls-fir-hdl.js';
 import { moduleRegistry } from './c-submodule.js';
+import { WIDE } from './c-mem.js';
 import { structPragmas, wordGroups } from './c-aggregate.js';
 import { wordAdapter, wordPorts } from './c-processes-word.js';
 import { blackboxProcess } from './c-blackbox-process.js';
@@ -98,7 +99,7 @@ function inside(gens) {
   return { logic, made: logic.blocks, banked: loopsOf(gens, 'banked'), nested: loopsOf(gens, 'nested') };
 }
 
-export function cProcesses(source, checked, { file, lang, headers, cToHdl, pipelineLoops, module = null, stall = false, flat = false, taken = null, blackboxes = null, banks = true, nests = true }) {
+export function cProcesses(source, checked, { file, lang, headers, cToHdl, pipelineLoops, module = null, stall = false, wide = null, flat = false, taken = null, blackboxes = null, banks = true, nests = true }) {
   const fn = checked.funcs.get(checked.top);
   const rg = region(fn, checked.consts);
   // (a top running an hls::FIR has none, #1942)
@@ -115,12 +116,12 @@ export function cProcesses(source, checked, { file, lang, headers, cToHdl, pipel
   // (the modules of the design: a process's and a sub-module's alike, core/c-submodule.js, #1960; an hls::FIR's run():
   // the filter's own hardware, core/hls-fir-hdl.js, #1942)
   const elem = (t) => typeOf(t.kind === 'ptr' ? t.to : t.kind === 'array' || t.kind === 'stream' ? t.of : t);
-  const reg = moduleRegistry({ make: (callee, depths, module) => {
+  const reg = moduleRegistry({ make: (callee, depths, module, _binds, wide) => {
     const fir = checked.ast.firs?.get(callee), f = checked.funcs.get(callee);
     // (an RTL blackbox: its module inside a process's, core/c-blackbox-process.js, #2340)
     if (f?.blackbox) return blackboxProcess(f, { lang, module: `${module}_bb`, file });
     return fir ? firHdl(fir, { lang, module, src: file.split('/').pop(), types: Object.fromEntries(f.params.map((pa) => [pa.name, elem(pa.type)])) })
-      : cToHdl(source, { file, lang, headers, top: callee, depths, module, flat: true, pipelineLoops, stall, modules: reg, blackboxes, banks, nests, ...(/^Loop_\d+_proc$/.test(callee) ? { host: checked.top } : {}) });
+      : cToHdl(source, { file, lang, headers, top: callee, depths, module, flat: true, pipelineLoops, stall, wide, modules: reg, blackboxes, banks, nests, ...(/^Loop_\d+_proc$/.test(callee) ? { host: checked.top } : {}) });
   } });
   const sizeOf = (a) => {
     if (a?.kind !== 'id') return null;
@@ -128,12 +129,13 @@ export function cProcesses(source, checked, { file, lang, headers, cToHdl, pipel
     return t?.kind === 'array' && t.length ? Number(t.length) : null;
   };
   const locals = (n) => rg.locals.get(n);
+  const awOf = (pa) => (wide?.includes(pa.name) ? WIDE : clog2(Number(pa.type.length)));   // (#10149)
   rg.calls.forEach((c, k) => {
     const f = checked.funcs.get(c.callee);
     if (!f?.body && !f?.blackbox) { fail(c.loc, `'${c.callee}' is not defined`); return; }
     const depths = {};
     f.params.forEach((pa, i) => { const n = sizeOf(c.args[i]); if (n && pa.name) depths[pa.name] = n; });
-    const m = reg.of(c.callee, depths);
+    const m = reg.of(c.callee, depths, null, f.params.filter((pa, i) => c.args[i]?.kind === 'id' && wide?.includes(c.args[i].name)).map((pa) => pa.name));
     procs.push({ k, call: c, f, mod: m, inst: `${m.module}_U${k}`, deps: new Set(), task: !!c.task });
   });
   const diagnostics = [];
@@ -228,18 +230,18 @@ export function cProcesses(source, checked, { file, lang, headers, cToHdl, pipel
       fifos.push({ name: g.name, dir: g.dir, w: g.w, s: false, fields: g.fields, port: R });
     }
     if (u) {
-      for (const { port } of u.ports) (g ? inner : ports).push({ name: rn(pa.name) + port.name.slice(rn(port.param).length), dir: port.dir, w: port.role === 'mem' && /_address0$/.test(port.name) ? clog2(Number(pa.type.length)) : port.w, role: port.role, param: pa.name });
+      for (const { port } of u.ports) (g ? inner : ports).push({ name: rn(pa.name) + port.name.slice(rn(port.param).length), dir: port.dir, w: port.role === 'mem' && /_address0$/.test(port.name) ? awOf(pa) : port.w, role: port.role, param: pa.name });
       if (g) continue;
       const pm = u.ports[0].p.mod.gen;
       const callee = u.ports[0].port.param;
       const m = pm.memories.find((x) => x.name === callee), f = pm.fifos.find((x) => x.name === callee);
       if (m) {
-        memories.push({ ...m, name: pa.name, n: Number(pa.type.length), aw: clog2(Number(pa.type.length)), port: rn(pa.name) });
+        memories.push({ ...m, name: pa.name, n: Number(pa.type.length), aw: awOf(pa), port: rn(pa.name) });
         // (a memory of the top: both ports, as Vitis HLS makes it; what no process uses driven 0, #1901; not one a pragma
         // makes another interface, nor one an AXI master takes, core/c-axi.js (taken: the top's module inside the AXI or
         // AXI4-Stream one, #1706), nor a sub-module's)
         const other = fn.body.items.some((st) => st.kind === 'pragma' && st.pragma.name === 'INTERFACE' && st.pragma.args.port === pa.name && !/^(ap_memory)?$/i.test(String(st.pragma.args.mode ?? Object.keys(st.pragma.args).find((k) => /^(ap_|m_axi|s_axi|axis|bram)/i.test(k)) ?? '')));
-        const aw = clog2(Number(pa.type.length)), R = rn(pa.name);
+        const aw = awOf(pa), R = rn(pa.name);
         if (!other && (taken ? !taken.has(pa.name) : !module)) for (const [sfx, dir, w] of [['_address0', 'out', aw], ['_ce0', 'out', 1], ['_d0', 'out', m.w], ['_q0', 'in', m.w], ['_we0', 'out', 1], ['_address1', 'out', aw], ['_ce1', 'out', 1], ['_d1', 'out', m.w], ['_q1', 'in', m.w], ['_we1', 'out', 1]]) {
           if (ports.some((x) => x.name === R + sfx)) continue;
           ports.push({ name: R + sfx, dir, w, role: 'mem', param: pa.name });

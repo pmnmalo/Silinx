@@ -173,13 +173,14 @@ export function moduleRegistry({ make }) {
   const mods = new Map(), made = [];
   return {
     // (binds: FUNCTION_INSTANTIATE's arguments a constant at the call, { name: BigInt }, a module of their own, #2244)
-    of(callee, depths = {}, binds = null) {
-      const key = `${callee} ${JSON.stringify(depths)}${binds ? ` ${JSON.stringify(Object.entries(binds).map(([k, v]) => [k, `${v}`]))}` : ''}`;
+    // (wide: its arrays that are an AXI master's, their address whole, #10149)
+    of(callee, depths = {}, binds = null, wide = []) {
+      const key = `${callee} ${JSON.stringify(depths)}${binds ? ` ${JSON.stringify(Object.entries(binds).map(([k, v]) => [k, `${v}`]))}` : ''}${wide.length ? ` ${wide}` : ''}`;
       if (!mods.has(key)) {
         const same = [...mods.values()].filter((m) => m.callee === callee).length;
         const m = { callee, depths, binds, module: `${portOf(hdlName(callee))}${same ? `_${same}` : ''}`, gen: null };
         mods.set(key, m);
-        m.gen = make(callee, depths, m.module, binds);
+        m.gen = make(callee, depths, m.module, binds, wide);
         if (m.gen?.module) m.module = m.gen.module;   // (a module of its own name: an RTL blackbox's process, #2340)
         made.push(m);
       }

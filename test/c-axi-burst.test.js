@@ -172,7 +172,7 @@ const bits = (src) => {
 test('#10129 the bursts\' buffers in distributed memory, those of a few beats in registers, no more beats than the array has', () => {
   // (were all registers: 1516, 1789, 936 and 967 bits)
   assert.deepEqual([bits('void f(int *d) {\n#pragma HLS INTERFACE m_axi port=d depth=1 bundle=gmem\n  *d = *d + 5;\n}\n'), bits(COPY(40)), bits(SUM(10)), bits(SUM(200))],
-    [[496, 0], [769, 1600], [424, 512], [455, 512]]);
+    [[496, 0], [821, 1600], [424, 512], [455, 512]]);
 });
 
 test('#10129 a buffer the bus fills and two arrays\' writes update in one cycle: the last value of each byte read', () => {
@@ -236,6 +236,24 @@ test('#10148 a depth= smaller than what the C accesses: the bursts no longer tha
     const r = simulate([{ path: `f.${lang === 'vhdl' ? 'vhd' : 'v'}`, text: g.hdl }, { path: 'tb.v', text: PAST([...new Set(bundles)], 32) }], 'tb', { until: 1e9 });
     assert.deepEqual(r.errors, [], lang);
     assert.deepEqual(r.sim.log.map((e) => String(e.text).trim()).filter((l) => l.startsWith('m ')), want.map((v) => `m ${v}`), `depth ${da} and ${db}, ${lang}`);
+  }
+});
+
+test('#10149 a negative index reaches the bytes before the pointer (the generated HDL driven directly: the C simulation refuses it)', () => {
+  const m = Array.from({ length: 1024 }, (_, i) => (i * 7 + (i >> 5)) & 255);
+  for (const [type, lang] of [['int', 'vhdl'], ['int', 'verilog'], ['short', 'verilog'], ['long long', 'verilog']]) {
+    const g = cToHdl(`void f(unsigned char *a, unsigned char *b) {
+#pragma HLS INTERFACE m_axi port=a depth=8 bundle=ga offset=direct
+#pragma HLS INTERFACE m_axi port=b depth=8 bundle=gb offset=direct
+  for (${type} i = 0; i < 20; i++) b[10 - i] = a[8 - i] + 1;
+}
+`, { file: 'a.cpp', top: 'f', lang });
+    assert.deepEqual(g.diagnostics, []);
+    const r = simulate([{ path: `f.${lang === 'vhdl' ? 'vhd' : 'v'}`, text: g.hdl }, { path: 'tb.v', text: PAST(['ga', 'gb'], 32).replace("64'h202 + i", "64'h1f0 + i") }], 'tb', { until: 1e9 });
+    assert.deepEqual(r.errors, [], lang);
+    // (b at 0x203, a at 0x103: b[10] to b[-9] written)
+    const want = Array.from({ length: 34 }, (_, k) => { const i = 0x203 + 10 - (0x1f0 + k); return i >= 0 && i < 20 ? (m[0x103 + 8 - i] + 1) & 255 : m[0x1f0 + k]; });
+    assert.deepEqual(r.sim.log.map((e) => String(e.text).trim()).filter((l) => l.startsWith('m ')), want.map((v) => `m ${v}`), `${type}, ${lang}`);
   }
 });
 
