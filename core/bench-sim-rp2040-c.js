@@ -173,7 +173,7 @@ class Rp2040CNode extends Rp2040Node {
 /** What rp2040js models of a C program and what it does not (the node contract's fidelity notes, #5499). */
 export const RP2040_C_FIDELITY = [
   { kind: 'models', text: 'the RP2040\'s core 0, instruction by instruction from boot2 at the clocks the program sets (125 MHz by Silinx\'s SystemInit), with its bootrom: GPIO, PWM, PIO, DMA, timers, UARTs with their TX FIFOs, SPI and I²C masters, ADC' },
-  { kind: 'approximates', text: 'a UART\'s pins as its frames\' bits at the program\'s baud; the flash with no wait states; SysTick on clk_sys whatever its CLKSOURCE (the board\'s reference is the watchdog\'s 1 µs tick); an ADC input at its circuit\'s voltage (#9268), else its pin\'s level, 0 V or 3.3 V' },
+  { kind: 'approximates', text: 'a UART\'s pins as its frames\' bits at the program\'s baud; the flash with no wait states; SysTick on clk_sys whatever its CLKSOURCE (the board\'s reference is the watchdog\'s 1 µs tick); an ADC input at its circuit\'s voltage, else its pin\'s level, 0 V or 3.3 V' },
   { kind: 'omits', text: 'the USB port, the Pico W\'s wireless chip (its Wi-Fi and its LED), the second core, SPI\'s and I²C\'s peripheral modes (rp2040js: masters only), I²C\'s clock stretching, a bus fault\'s HardFault, a clk_sys the program stops (its last frequency is kept; the board stops)' },
 ];
 

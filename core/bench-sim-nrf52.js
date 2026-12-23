@@ -22,10 +22,10 @@ import { RadioAir } from './microbit-radio.js';
 export const MICROBIT_LEDS = Array.from({ length: 25 }, (_, i) => `LED${i % 5}${Math.floor(i / 5)}`);
 
 /** What the behavioural micro:bit models and what it does not (the node contract's fidelity notes, #5499). */
-const MICROBIT_FIDELITY = [
-  { kind: 'models', text: 'a BBC micro:bit v2 in MicroPython, behavioural: MicroPython\'s WebAssembly port runs the program with Silinx\'s microbit (its pins, buttons A and B, the display and Image) and utime; each line of Python 1 µs, a sleep its time' },
-  { kind: 'approximates', text: 'the timing of the program (a line\'s time, not the Cortex-M4\'s), the display\'s LEDs as their brightness (not their rows\' and columns\' multiplexing), write_analog as its pin\'s PWM, a pin\'s analog level as 0 or 1023, a touch as its pin to GND, scrolled text\'s spacing; its sensors as the values set from outside: the accelerometer\'s x, y and z (its gestures the micro:bit DAL\'s), a shake, the touch logo, the light level, the temperature' },
-  { kind: 'omits', text: 'the compass, sound, the microphone, the radio, UART, I²C and SPI (#6646\'s later phases), interrupts, the real firmware' },
+export const MICROBIT_FIDELITY = [
+  { kind: 'models', text: 'a BBC micro:bit v2 in MicroPython, behavioural: MicroPython\'s WebAssembly port runs the program with Silinx\'s microbit (its pins, buttons A and B, the display and Image, UART, I²C and SPI, music and audio\'s sounds, the radio between the run\'s micro:bits) and utime; each line of Python 1 µs, a sleep its time' },
+  { kind: 'approximates', text: 'the timing of the program (a line\'s time, not the Cortex-M4\'s), the display\'s LEDs as their brightness (not their rows\' and columns\' multiplexing), write_analog as its pin\'s PWM, a pin\'s analog level as 0 or 1023, a touch as its pin to GND, scrolled text\'s spacing; its sensors as the values set from outside: the accelerometer\'s x, y and z (its gestures the micro:bit DAL\'s), a shake, the compass (calibrated at once), the touch logo, the light level, the microphone\'s level, the temperature' },
+  { kind: 'omits', text: 'audio frames (audio.play of an AudioFrame), speech, interrupts, the real firmware' },
 ];
 
 export class MicrobitNode extends Esp32Node {

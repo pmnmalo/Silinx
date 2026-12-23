@@ -8,6 +8,7 @@ import { Ports } from './ports.js';
 import { Timer0, Timer1, Timer2 } from './timers.js';
 import { Usart } from './usart.js';
 import { Watchdog } from './wdt.js';
+import { watchOmitted } from './omits.js';
 
 export class Pic16f877a {
   /** program, config: a .hex's (hex.js); fosc: the oscillator's frequency (Hz), the board's. */
@@ -24,6 +25,7 @@ export class Pic16f877a {
     this.usart = new Usart(this);
     this.watchdog = new Watchdog(this);
     this.peripherals = [this.ports, this.timer0, this.timer1, this.timer2, this.usart, this.watchdog];
+    watchOmitted(this);
     const all = (what) => (arg) => { for (const p of this.peripherals) p[what]?.(arg); };
     Object.assign(this.cpu, { onReset: all('reset'), onSleep: all('sleep'), onWake: all('wake'), onClrwdt: () => this.watchdog.clear() });
     this.cpu.reset('power-on');

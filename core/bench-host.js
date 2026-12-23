@@ -58,6 +58,7 @@ export function hostSystemRun(port) {
       // shows, #6609)
       else for (const a of r.sim.nodes.values()) { const d = engineOf(a)?.dbg; if (d) d.track = false; }
       post({ type: 'ready', nodes: [...r.sim.nodes.keys()], wires: r.wires, terminals: [...r.terminals.keys()], engines: esp32Engines(r.sim), signals: emulate ? null : triggerSignals(r),
+        fidelity: Object.fromEntries([...r.sim.nodes].map(([id, a]) => [id, a.fidelity ?? []])),   // (what each device's engine leaves out, #5499)
         boards: boards && boards.map(b => (b.kind === 'circuit' ? { id: b.id, kind: b.kind, inputs: b.inputs, outputs: [] }
           : { id: b.id, kind: b.kind, board: b.kind === 'fpga' ? b.board.board.id : b.board.id, variant: b.board.variant?.id ?? null, inputs: b.inputs ?? [], outputs: b.outputs })) });
     },

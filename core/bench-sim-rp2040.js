@@ -19,6 +19,7 @@
 //
 // rp2040js: node_modules in Node, the page's import map, a Web Worker's own (SILINX_RP2040JS). Isomorphic ES module.
 import { ContractNode } from './bench-contract.js';
+import { watchOmitted } from './bench-sim-rp2040-omits.js';
 import { mcuBoard } from './bench-doc.js';
 import { adcPins, analogPin, isAnalogPin, pinOfAnalog } from './bench-analog.js';
 import { UartLinkDecoder, parseFrame, uartFrameBits, lineLevelAt } from './bench-decode.js';
@@ -190,6 +191,7 @@ export class Rp2040Node {
     for (const p of this.pullUps) if (this.inVals.has(p)) mcu.gpio[gpOf(p)].setInputValue(true);
     for (const p of this.pins) if (this.inVals.get(p) != null) this.busInput(gpOf(p), 0, this.inVals.get(p));
     this.last.set('net_tx', null);
+    watchOmitted(this);   // (what rp2040js leaves out, said when used, #5499)
   }
 
   // the firmware in the flash, its program with it (a C program's its .hex: core/bench-sim-rp2040-c.js)
@@ -634,14 +636,14 @@ function uartIndex(gp) { return [0, 1, 1, 0, 0, 1, 1, 0][Math.floor(gp / 4)]; }
 /** What rp2040js and MicroPython model and what they do not (the node contract's fidelity notes, #5499). */
 export const RP2040_FIDELITY = [
   { kind: 'models', text: 'the RP2040\'s core 0 at 125 MHz, instruction by instruction, running MicroPython\'s own firmware (v1.24.1) and its bootrom: GPIO, PWM, PIO, timers, UARTs, SPI and I²C masters (machine.SPI, machine.I2C), the USB serial port of its REPL' },
-  { kind: 'approximates', text: 'a UART\'s pins as its frames\' bits at the program\'s baud; its TX FIFO as one that never fills; an ADC input at its circuit\'s voltage (#9268), else its pin\'s level, 0 V or 3.3 V; its file system, with its folder\'s other files (its modules, its data), as a LittleFS in its RAM; a debugged program (#6649) with a hook on each line, each some µs more' },
+  { kind: 'approximates', text: 'a UART\'s pins as its frames\' bits at the program\'s baud; its TX FIFO as one that never fills; an ADC input at its circuit\'s voltage, else its pin\'s level, 0 V or 3.3 V; its file system, with its folder\'s other files (its modules, its data), as a LittleFS in its RAM; a debugged program with a hook on each line, each some µs more' },
   { kind: 'omits', text: 'the second core (_thread), SPI\'s and I²C\'s peripheral modes (rp2040js: masters only), I²C\'s clock stretching, the flash\'s file system kept between runs' },
 ];
 
 /** The same on CircuitPython's firmware (#5697). */
 export const CIRCUITPYTHON_FIDELITY = [
   { kind: 'models', text: 'the RP2040\'s core 0 at 125 MHz, instruction by instruction, running CircuitPython\'s own firmware (10.3.2) and its bootrom: GPIO (digitalio), PWM (pwmio), timers (time), UARTs (busio.UART), SPI and I²C masters (busio.SPI, busio.I2C), the USB serial port of its console and REPL, its CIRCUITPY drive with code.py' },
-  { kind: 'approximates', text: 'a UART\'s pins as its frames\' bits at the program\'s baud; its TX FIFO as one that never fills; an ADC input (analogio.AnalogIn) at its circuit\'s voltage (#9268), else its pin\'s level, 0 V or 3.3 V; its start as a board\'s already connected (no wait for the reset button, the console from code.py\'s first line)' },
+  { kind: 'approximates', text: 'a UART\'s pins as its frames\' bits at the program\'s baud; its TX FIFO as one that never fills; an ADC input (analogio.AnalogIn) at its circuit\'s voltage, else its pin\'s level, 0 V or 3.3 V; its start as a board\'s already connected (no wait for the reset button, the console from code.py\'s first line)' },
   { kind: 'omits', text: 'SPI\'s and I²C\'s peripheral modes (rp2040js: masters only), I²C\'s clock stretching, the drive\'s writes (its flash is read only), USB\'s drive, keyboard and MIDI' },
 ];
 

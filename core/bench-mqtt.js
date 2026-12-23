@@ -46,7 +46,7 @@ export function messageText(e) {
 }
 
 /** What the broker models (the node contract's fidelity notes, #5499). */
-const BROKER_FIDELITY = [
+export const BROKER_FIDELITY = [
   { kind: 'models', text: 'an MQTT 3.1.1 broker: connect, subscribe and unsubscribe (+ and # filters), publish, retained messages' },
   { kind: 'omits', text: 'QoS 1 and 2, sessions kept between connections, last will, authentication, TLS' },
 ];
@@ -65,6 +65,7 @@ export class BrokerNode {
     this.vals = new Map();
     this.subs = new Map(this.clients.map(c => [c, new Set()]));
     this.connected = new Set();
+    this.asked = new Set();
     this.retained = new Map();
     this.traffic = [];
     this.published = new Set();   // (the topics published to: the run's end's warnings)
@@ -98,6 +99,12 @@ export class BrokerNode {
   // a client's message taken (the user's, typed to the broker's view: `you`)
   take(client, m) {
     this.traffic.push({ t: this.now, client, dir: 'in', message: m });
+    // (what the client asks for that the broker leaves out, #5499: said once a client)
+    for (const x of m.asks ?? []) {
+      if (this.asked.has(`${client} ${x}`)) continue;
+      this.asked.add(`${client} ${x}`);
+      this.log.push({ kind: 'warning', time: this.now, text: `MQTT: ${client} asks for ${x}, which the broker does not simulate: done without it` });
+    }
     if (m.type === 'connect') { this.connected.add(client); this.deliver(client, { type: 'connack' }); return; }
     if (!this.connected.has(client)) { this.log.push({ kind: 'warning', time: this.now, text: `MQTT: ${client} sent ${m.type} before connect: dropped` }); return; }
     if (m.type === 'disconnect') { this.connected.delete(client); this.subs.get(client).clear(); return; }

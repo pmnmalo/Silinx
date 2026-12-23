@@ -1,7 +1,8 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // The Circuit editor's Part Info dialog (#8289): a circuit part's datasheet, as Symbol Info is a symbol's (web/js/symbol-info.js),
 // from core/part-datasheet.js (the MCP's part_info's): what the part is, its package and pins, its function and a gate IC's
-// truth table, its supply and electrical notes, a board's chip with Show inside's wiring, its datasheets. Opened from a
+// truth table, its supply and electrical notes, a board's chip with Show inside's wiring, what a device's
+// simulation models and leaves out (#5499), its datasheets. Opened from a
 // part's menu on the canvas (web/js/circuit-part-menu.js) and a part's row of the Parts panel (web/js/circuit-parts-panel.js);
 // loaded only then (the start-up's bundle). Its labels translated by the interface's dictionary (i18n-circuit.js); its
 // data (pins' names, the table's values) marked data-no-i18n.
@@ -9,6 +10,9 @@
 //   import { openPartInfo } from './part-info.js';
 //   openPartInfo({ container, type, onClose }) -> { close(), el } (null: no such part)
 import { partDatasheet } from '/core/part-datasheet.js';
+import { partDef } from '/core/circuit-parts.js';
+import { isNodePart } from '/core/bench-doc.js';
+import { FIDELITY_HEADS } from '/core/bench-fidelity.js';
 import { h } from './dom.js';
 import { dialog } from './ui.js';
 
@@ -19,6 +23,10 @@ function table(cls, head, rows, say = []) {
     h('tbody', {}, ...rows.map((r) => h('tr', {}, ...r.map((c, i) => h('td', {}, say.includes(i) ? String(c ?? '') : raw(c)))))));
 }
 const section = (title, ...kids) => h('section', { class: 'pi-section' }, h('h3', {}, title), ...kids);
+
+// the engines that simulate a device ([{ name, notes }], core/bench-kinds.js partFidelity): each note under its kind
+const simulation = (engines) => section('Simulation', ...engines.flatMap((f) => [...(f.name ? [h('h4', {}, f.name)] : []),
+  h('ul', { class: 'pi-fidelity' }, ...f.notes.map((n) => h('li', { class: `pi-${n.kind}` }, h('b', {}, FIDELITY_HEADS[n.kind]), ': ', h('span', {}, n.text))))]));
 
 /** The part `type`'s datasheet, its body's element (the dialog's), or null. */
 function partInfoBody(type) {
@@ -54,6 +62,14 @@ function partInfoBody(type) {
     box.append(section('Its chip', h('div', { class: 'pi-chip' }, raw(`${b.device} ${b.package}${b.family ? ` (${b.family})` : ''}`)),
       h('div', { class: 'pi-note' }, 'Its pins wired to the board (Show inside)'),
       table('pi-wiring', ['Pin', 'Board I/O', 'Direction'], b.wiring.map((w) => [w.pin, w.to, w.dir]))));
+  }
+  // (what the simulation of a device models and leaves out, #5499: its engines' modules read only here, then its section in
+  // its place)
+  const d = partDef(type);
+  if (isNodePart(d)) {
+    const place = h('div', { class: 'pi-simulation-place' });
+    box.append(place);
+    import('/core/bench-kinds.js').then((k) => { const f = k.partFidelity(d); if (f.length) place.replaceWith(simulation(f)); else place.remove(); }, () => place.remove());
   }
   if (s.links.length) {
     box.append(section('Datasheets', h('ul', { class: 'pi-links' }, ...s.links.map((l) => h('li', {}, l.url

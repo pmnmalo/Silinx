@@ -266,7 +266,7 @@ Where it is in the code: the typed ports are `core/bench-ports.js` (`port`: a di
 in volts, a width, a bus's protocol and role), the cable kinds `core/bench-links.js` (`LINK_TYPES`: each kind's protocols
 and the port kinds it joins, `lookahead`, `endsProblem`), the contract `core/bench-contract.js` (`contractProblems`;
 `ContractNode`, an engine behind it, its state its inputs, restored by replaying them on a new engine; `StimulusNode`, a
-device's test bench; the fidelity notes, `[{ kind, text }]`, the hook of #5499). Each engine has a factory that puts it
+device's test bench; the fidelity notes, `[{ kind, text }]`, #5499: **Fidelity**, below). Each engine has a factory that puts it
 behind the contract, with its notes: `compiledContract`, `eventContract`, `avrContract`, `circuitContract`,
 `terminalContract`, the PIC24's `pic24Contract`, the PIC16F877A's `pic16Contract` (no board has it yet) and the RP2040's `rp2040Contract`. A bench's run builds every device
 through its kind (`core/bench-build.js`, #6189), each kind registered once (`core/bench-kinds.js`, #6183:
@@ -1260,8 +1260,20 @@ a device of the bench yet.
   (`p24FJ1024GB610.h`), the linker scripts, `libpic30` and the peripheral libraries may be redistributed (if not, the
   browser downloads Microchip's device pack, the DFP, itself on first use), and whether parts of the optimiser are
   missing from the GPL source.
-- **Fidelity** is said per device: what its engine models and what it does not (the ESP32's no real interrupts, a
-  peripheral left out).
+- **Fidelity** is said per device (#5499): what its engine models, approximates and leaves out. One source: the engine's
+  own notes, its `…_FIDELITY` list, by kind of device in `core/bench-kinds.js` (`fidelity`: one list an engine, a Pico's
+  MicroPython, CircuitPython and C apart). They reach the user in three places:
+  - **short, when the bench runs:** Simulate Bench, Simulate Node and Try it say in the console what is not simulated, one
+    line for the devices that share an engine (`uno, nano: not simulated: …`), once a project while the page is open, not
+    at every run (`core/bench-fidelity.js`); the MCP's `check_drawing` of a bench, `simulate` and `try_it` say the same
+    lines, their texts in their data (`notSimulated`). A device whose engine leaves nothing out has no line;
+  - **whole, in the device's Part Info:** its section Simulation, every note of every engine it can run on, a Zynq board's
+    processing system too; the MCP's `part_info` the same;
+  - **when a program uses it:** a warning, once a run, that names what the program uses and what happens instead (an
+    Arduino's SPI as a peripheral, a Pico's second core, an MQTT client's QoS 1, an FPGA's second clock), never a silent
+    wrong result.
+  Every note and warning has its Portuguese (`web/js/i18n-fidelity.js`; `test/i18n-fidelity.test.js` reads the notes from
+  the code).
 - **Electrical consistency:** 3.3 V against 5 V is checked on every port, whatever the device kinds.
 - **One board database:** each board's pins, peripherals, voltages, clocks and connectors, in one place for the
   editors, the check, the emulator and the circuit.

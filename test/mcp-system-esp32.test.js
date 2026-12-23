@@ -9,6 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
+import { benchLines } from './mcp-fidelity.js';
 
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-mcp-system-esp32-'); });
@@ -35,7 +36,7 @@ test('#5495 edit_circuit places an ESP32 cabled to a terminal; check_drawing des
   assert.deepEqual(e.text.split('\n'), ['E1 (esp32-devkitc) added', 'esp: on the bench, its ESP32 DevKitC (E1, labelled esp)', 'E1 (node esp): firmware "esp/main.py"', 'T1 (terminal) added',
     'pc: on the bench, its Terminal (T1, labelled pc)', 'usb: a cable from esp.UART2 to pc.serial', 'p: on its bench now: ESP32 DevKitC (esp), Terminal (pc).', 'Process "Check Circuit" of bench.circ.json completed successfully.']);
   const c = await ok('check_drawing', { project: 'p', file: SYS });
-  assert.deepEqual(c.text.split('\n'), ['Bench p: 2 devices, 1 cable', 'node esp: ESP32 DevKitC, program esp/main.py, in MicroPython', '  UART2: UART 9600 baud 8N1, TX GPIO17, RX GPIO16', '  mqtt: MQTT',
+  assert.deepEqual(benchLines(c.text), ['Bench p: 2 devices, 1 cable', 'node esp: ESP32 DevKitC, program esp/main.py, in MicroPython', '  UART2: UART 9600 baud 8N1, TX GPIO17, RX GPIO16', '  mqtt: MQTT',
     'node pc: Serial terminal', '  serial: UART 9600 baud 8N1', 'node bench: the bench, circuit bench.circ.json', 'link usb: UART esp.UART2 ↔ pc.serial',
     'usb TX: esp GPIO17 → pc serial.rx', 'usb TX: pc serial.tx → esp GPIO16', 'Process "Check Bench" of bench.circ.json completed successfully.']);
   assert.deepEqual([c.data.errors, c.data.warnings], [[], []]);

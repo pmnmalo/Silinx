@@ -18,6 +18,7 @@ import { readBenchModel } from '/core/bench-doc.js';
 import { relInNode } from '/core/bench-layout.js';
 import { checkSystem } from '/core/bench-check.js';
 import { systemInputs } from '/core/bench-run.js';
+import { fidelityLines } from '/core/bench-fidelity.js';
 import { simulateSettingsOf, withSimulateSettings, runningSystem, runName } from '/core/bench-alone.js';
 import { readStimulus, setsControls } from '/core/bench-stimulus.js';
 import { withRealDevices, controlsWithReal } from '/core/bench-real.js';
@@ -87,10 +88,22 @@ export async function prepareHere(sys, { emulate = false, stimulus = null, model
   // (the System Emulator's: its boards too, and the inputs it draws them from, #5212)
   const r = await (await import('./bench-remote.js')).startSystemRun(sys, inputs, { emulate, stimulus, triggers, signal,
     joinReal: inputs.plan.real?.length ? async on => (await import('./bench-real-ports.js')).joinPorts(inputs.plan.real, serial ?? new Map(), { sys, project: S.project, ...on }) : null });   // (its stimulus file's, #5581)
+  if (!r.error) sayFidelity(r.fidelity);
   // (each FPGA's design and its Watch and scope as the project keeps them, its side panel's, #8051 phase 3d)
   const looks = Object.fromEntries(sys.nodes.filter(n => n.module && designs[n.module]).map(n => [n.id, { design: designs[n.module],
     view: { module: String(n.module), project: () => S.project, setProject: pj => { S.project = pj; import('./design.js').then(m => m.saveProjectJson()); } } }]));
   return r.error ? r : Object.assign(r, { inputs, system: sys, timing, looks });   // (the System run: its nodes' pins read, #5581)
+}
+
+// what the run's devices do not simulate (#5499), in the console: each line once a project, not at every run
+const fidelitySaid = new Set();
+function sayFidelity(byNode) {
+  for (const l of fidelityLines(byNode)) {
+    const key = `${S.project.name} ${l.text}`;
+    if (fidelitySaid.has(key)) continue;
+    fidelitySaid.add(key);
+    uiLog(l.text);
+  }
 }
 
 /** A System's simulation view (Simulate Bench and Simulate Node's document, #5581:

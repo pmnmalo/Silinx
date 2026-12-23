@@ -6,6 +6,7 @@
 // the project by its label or id.
 import * as P from './projects.js';
 import { toolError, readProject, STR } from './mcp-util.js';
+import { isNodePart } from '../core/bench-doc.js';
 
 export const PART_INFO_TOOLS = [
   {
@@ -33,7 +34,9 @@ export const PART_INFO_TOOLS = [
         t = p.type;
       }
       const { partDatasheet, datasheetLines } = await import('../core/part-datasheet.js');
-      const s = partDatasheet(String(t));
+      // (a device's simulation's notes, #5499: core/bench-kinds.js, its engines' modules)
+      const d = C.partDef(String(t)), fidelity = isNodePart(d) ? (await import('../core/bench-kinds.js')).partFidelity(d) : null;
+      const s = partDatasheet(String(t), { fidelity });
       if (!s) throw toolError(`no part '${t}' (circuit_parts lists them)`);
       return { text: datasheetLines(s).join('\n'), data: s, untrusted: /^(parts\/|module:)/.test(s.type) ? 'the project\'s own part\'s names and texts' : undefined };
     },

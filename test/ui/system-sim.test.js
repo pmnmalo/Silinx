@@ -64,6 +64,11 @@ uiTest('#4701 Simulate Bench: an AVR and the FPGA by UART, their bytes in the li
   assert.ok(lines.indexOf('Simulate Bench: compiling…') >= 0 && lines.indexOf('Simulate Bench: compiling…') < lines.indexOf('Simulate Bench: uno, fpga ready, 2 wire(s).'), lines.join('\n'));
   assert.equal(await page.eval(() => window.__sawCompiling), false);
   assert.ok(lines.includes('Simulate Bench: paused at 100 ms.'), lines.join('\n'));
+  // (what its devices do not simulate, #5499: a line each, said once, not again when it is restarted)
+  const NOT = ["uno: not simulated: SPI and TWI as a peripheral (master only); the rest of the board's bootloader (its registers, its stack, its uploads); the analog comparator; timer 2's own crystal.",
+    "fpga: not simulated: the gates' and wires' delays; clocks other than the main one."];
+  const omits = (all, re) => all.filter((l) => re.test(l));
+  assert.deepEqual(omits(lines, /: not simulated: /), NOT);
   // the waves: a scope a node, and the links
   await page.click(`${ED} .sys-waves`);
   await page.waitFor(() => window.Silinx.active?.id === 'syswaves:CoSim' && document.querySelector('.doc:not([hidden]) .isim'), [], { what: 'the waves' });
@@ -78,11 +83,17 @@ uiTest('#4701 Simulate Bench: an AVR and the FPGA by UART, their bytes in the li
   // (the Uno's registers in its scope `regs`, not rows until added: one added by its path, as a saved view does, #6651)
   await page.eval(() => { const v = window.SilinxApp.findDoc('syswaves:CoSim').view, st = v.getState(); v.setState({ ...st, rows: [...st.rows, { kind: 'sig', path: 'uart_avr.uno.regs.r24' }] }); });
   assert.equal((await page.eval(() => window.SilinxApp.findDoc('syswaves:CoSim').view.getState().rows.map((r) => r.path))).at(-1), 'uart_avr.uno.regs.r24');
-  // in Portuguese
   await page.eval(() => window.SilinxApp.activateDoc(window.SilinxApp.findDoc('syssim:bench.circ.json')));
+  // (restarted: made ready again, its devices' notes not said again)
+  await page.click(`${ED} .sys-restart`);
+  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].filter((l) => l.textContent.trim() === 'Simulate Bench: uno, fpga ready, 2 wire(s).').length === 2, [], { what: 'ready again', timeout: 60000 });
+  assert.deepEqual(omits(await consoleLines(page), /: not simulated: /), NOT);
+  // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.waitFor((ed) => document.querySelector(`${ed} .sys-run-for`)?.textContent === 'Correr 100 ms' && document.querySelector(`${ed} .sys-waves`)?.textContent === 'Ondas', [ED], { what: 'Portuguese' });
   assert.equal(await page.eval((ed) => document.querySelector(`${ed} .sys-restart`)?.textContent ?? null, ED), 'Reiniciar');
+  assert.deepEqual(omits(await consoleLines(page), /: não simulado: /), ['uno: não simulado: o SPI e o TWI como periférico (só como mestre); o resto do bootloader da placa (os seus registos, a sua pilha, os seus carregamentos); o comparador analógico; o cristal próprio do temporizador 2.',
+    'fpga: não simulado: os atrasos das portas e das ligações; os relógios além do principal.']);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 });

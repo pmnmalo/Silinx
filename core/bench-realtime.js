@@ -194,7 +194,7 @@ export class ExternalNode extends TerminalNode {
 export const EXTERNAL_REFUSAL = 'an external device\'s state cannot be saved: it runs outside the simulation, in real time';
 
 /** What an external device is on the bench (the contract's fidelity notes, #5499). */
-const EXTERNAL_FIDELITY = [
+export const EXTERNAL_FIDELITY = [
   { kind: 'models', text: 'the device itself, outside the simulation: its UART\'s bytes, both ways, at its baud and frame' },
   { kind: 'approximates', text: 'the times of its bytes: when they reach the bench, some milliseconds after they were sent; the bench runs in real time, and a run is not repeated the same' },
   { kind: 'omits', text: 'its other pins' },

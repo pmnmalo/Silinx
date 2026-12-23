@@ -241,7 +241,9 @@ In the **Simulation** tab, the Bench's **Simulate Bench** opens the bench's simu
 
 **Run 100 ms** (or Run, then Pause) runs the whole bench together: the FPGA boards' modules compiled (Yosys) for the
 compiled engine at their board's clock, the Arduino's firmware run by avr8js at 16 MHz, everything in a Web Worker,
-deterministic. A device still starting when the run ends (a Pico's CircuitPython boots in about 270 ms) is said in the
+deterministic. The console says once what the simulation of its devices leaves out (*uno: not simulated: …*), the whole of
+it in each device's **Part Info**, its section Simulation; a program that uses something left out (an Arduino's SPI as a
+peripheral, a Pico's second core) is warned when it does. A device still starting when the run ends (a Pico's CircuitPython boots in about 270 ms) is said in the
 console, with how long to run to see it started. It shows:
 
 - **the link inspector**: each wire of each cable (a UART cable is two: one each way) with its decoded bytes, their text
@@ -359,7 +361,7 @@ bench checks a design.
 on the bench's own drawing: its boards, their devices and the chips on it together. The
 boards drawn on the bench light their LEDs and digits as the real ones would; click a board's switch or press its button
 there. The status line shows the run's time and its load (the devices and the rate it keeps up with), and the console
-its messages (Try it: bench). A lone FPGA's bench runs so too: its board on the bench runs the project's
+its messages (Try it: bench) and, once, what its devices' simulation leaves out, as Simulate Bench's. A lone FPGA's bench runs so too: its board on the bench runs the project's
 design, wired to the parts around it. A device with no board (None Specified) is its own chip on the bench: its Try it,
 from its row in the Design pane or on the bench, runs the chip with the switches, buttons and LEDs New Project wired to
 it, each of its pins the port its constraints place there.

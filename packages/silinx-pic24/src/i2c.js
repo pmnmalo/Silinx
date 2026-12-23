@@ -38,7 +38,7 @@ class I2c {
     mcu.register(base + CON1, { reset: 0x1000, mask: 0xbfff, write: (v, old) => this.control(v, old) });
     mcu.register(base + CON2, { reset: 0 });
     mcu.register(base + STAT, { reset: 0, mask: 0 });
-    mcu.register(base + ADD, { reset: 0 });
+    mcu.register(base + ADD, { reset: 0, write: (v) => { if (v) mcu.cpu.say('warning', `${this.name}: the slave mode (its address in I2CxADD) is not emulated: it answers no master`, `${this.name}-slave`); } });
     mcu.register(base + MSK, { reset: 0 });
     mcu.attach(this);
   }

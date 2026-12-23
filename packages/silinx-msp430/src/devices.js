@@ -78,6 +78,9 @@ export const MSP430FR2433 = {
   frctl0: 0x01a0,
   // SYSCFG0 (SLAU445 §1.16.2, reset 0x9603: FRWPPW 0xA5, reads 0x96; DFWP bit 1, PFWP bit 0)
   syscfg0: 0x0160,
+  // (not emulated, said: the CRC16 module's registers, 0x01C0 to 0x01C7, and PMMCTL0; SLASE59's peripheral file map)
+  crc: 0x01c0,
+  pmmctl0: 0x0120,
 };
 
 export const DEVICES = { MSP430G2553, MSP430FR2433 };

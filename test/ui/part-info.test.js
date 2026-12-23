@@ -53,7 +53,17 @@ uiTest('#8289 Part Info: a part\'s menu and the Parts panel\'s row; a gate IC, a
   const board = await page.eval(() => window.Silinx.active.circuitEditor.getModel().parts.find((p) => p.type === 'fpga-basys2').id);
   await fromCanvas(page, board);
   await page.waitFor((d) => document.querySelector(d)?.dataset.part === 'fpga-basys2', [DLG], { what: 'the Basys2\'s Part Info' });
-  assert.deepEqual(await heads(page), ['Pins', 'Its chip', 'Datasheets']);
+  // (its simulation's notes, #5499, once its engines' modules are read; each engine's, under its name)
+  await page.waitFor((d) => !!document.querySelector(`${d} .pi-fidelity`), [DLG], { what: 'its simulation' });
+  assert.deepEqual(await heads(page), ['Pins', 'Its chip', 'Simulation', 'Datasheets']);
+  const notes = () => page.eval((d) => ({ engines: [...document.querySelectorAll(`${d} h4`)].map((x) => x.textContent), omits: [...document.querySelectorAll(`${d} .pi-omits`)].map((x) => x.textContent) }), DLG);
+  assert.deepEqual(await notes(), { engines: ['Compiled engine', 'Event-driven engine'], omits: ["Not simulated: the gates' and wires' delays; clocks other than the main one",
+    "Not simulated: the board's clocks other than the main one; the speed of the board: it is for short windows"] });
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  await page.waitFor((d) => [...document.querySelectorAll(`${d} h3`)].some((x) => x.textContent === 'Simulação'), [DLG], { what: 'its simulation in Portuguese' });
+  assert.deepEqual(await notes(), { engines: ['Motor compilado', 'Motor por eventos'], omits: ['Não simulado: os atrasos das portas e das ligações; os relógios além do principal',
+    'Não simulado: os relógios da placa além do principal; a velocidade da placa: serve para janelas curtas'] });
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   assert.match(await page.eval((d) => document.querySelector(`${d} .pi-chip`).textContent, DLG), /^XC3S250E CP132/);
   assert.ok((await rows(page, `${DLG} .pi-wiring tbody tr`)).includes('B2 JA1 inout'));
   await closeIt(page);

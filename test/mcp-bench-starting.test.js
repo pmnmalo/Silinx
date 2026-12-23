@@ -9,6 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
+import { benchLines } from './mcp-fidelity.js';
 
 process.env.SILINX_RP2040_CACHE ??= path.join(os.tmpdir(), 'silinx-rp2040');
 let tmp;
@@ -28,7 +29,7 @@ const text = t => t.bytes.map(b => String.fromCharCode(b.byte)).join('');
 test('#8606 regression: simulate uart-fpga-pico for 100 ms by default: no byte, its Pico still starting, said; for 400 ms its bytes, nothing said', { timeout: 300000 }, async () => {
   await ok('new_project_from_example', { name: 'u', example: 'uart-fpga-pico' });
   const s = await ok('simulate', { project: 'u' });
-  assert.deepEqual(s.text.split('\n'), ['Simulate Bench: 100 ms simulated.', 'serial_pico (pico.GP0 → fpga.rx, 9600 8N1): 0 byte(s)', 'serial_fpga (fpga.tx → pico.GP1, 9600 8N1): 0 byte(s)',
+  assert.deepEqual(benchLines(s.text), ['Simulate Bench: 100 ms simulated.', 'serial_pico (pico.GP0 → fpga.rx, 9600 8N1): 0 byte(s)', 'serial_fpga (fpga.tx → pico.GP1, 9600 8N1): 0 byte(s)',
     'terminal pico.repl: ""', STARTING, 'The waves: build/uart_fpga_pico.vcd.']);
   assert.deepEqual([s.data.time, s.data.starting, s.data.warnings, s.data.errors], ['100 ms', [{ node: 'pico', firmware: 'CircuitPython', boot_ms: 266 }], [], []]);
   const l = await ok('simulate', { project: 'u', time_ns: 400e6 });
