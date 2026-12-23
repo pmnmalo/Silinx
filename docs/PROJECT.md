@@ -1046,6 +1046,7 @@ other. A project is read, and listed, with what its bench holds, so Open Project
 device; a project of format 3 not opened yet, whose bench is still in `bench/`, with that bench's. A hidden file or folder (`.git`, `.env`; a
 short Windows name that may be one's, `GIT~1`) is no part of the project: never read, written, renamed nor deleted as one.
 One that a project of before has in the browser's storage may be deleted there, where nothing else could remove it.
+A text is read without its byte order mark, which the file keeps when it is written again.
 Each place adds its own checks: the server refuses a link out of the project, or to a hidden file. What still differs between the three is listed in
 `test/stores-table.test.js`.
 

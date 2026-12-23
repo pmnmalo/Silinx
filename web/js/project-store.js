@@ -60,7 +60,7 @@ import { versionField } from '../../core/doc-envelope.js';
 import { noteRewrite, textTag } from '../../core/text-tag.js';
 import { listed, revisions, sameText, textOf } from './folder-watch.js';
 import { captureOf, migrateProject, olderProject, unknownFields } from '../../core/project-json.js';
-import { importedBytes } from '../../core/file-bytes.js';
+import { importedBytes, keepMark } from '../../core/file-bytes.js';
 import { listedDamaged, listedProject, onceListed, readBytes, readText, sourcesOf } from '../../core/project-read.js';
 import { newDeviceFolder } from '../../core/import-source.js';
 import { cleanPath, fail, isDescriptor, namesOf, notDescriptor, safePath, spelled, under } from './store-paths.js';
@@ -321,7 +321,7 @@ export function browserStore(storage = () => globalThis.localStorage) {
       setItem(keyOf(name), JSON.stringify(p));
     },
     saveJson: async (name, json) => change(name, p => { p.json = { ...clone(json), name }; delete p.json.fileTree; delete p.json[ON_BENCH]; }),   // (its bench's devices read from its bench, #7892)
-    writeFile: async (name, path, text) => (typeof text === 'string' ? change(name, p => { p.files[cleanPath(path)] = text; }) : fail(`${path}: the browser's storage keeps text files only`)),
+    writeFile: async (name, path, text) => (typeof text === 'string' ? change(name, p => { const f = cleanPath(path); p.files[f] = keepMark(text, p.files[f]); }) : fail(`${path}: the browser's storage keeps text files only`)),
     // a file, or a folder (everything under it)
     removePath: async (name, path) => change(name, p => {
       path = cleanPath(path);

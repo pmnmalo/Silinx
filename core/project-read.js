@@ -12,6 +12,7 @@
 //                           null or undefined: not there. What the place refuses, it throws
 import { filePath, hiddenRefusal } from './import-gate.js';
 import { spelledAs } from './fold-name.js';
+import { withoutMark } from './file-bytes.js';
 
 /** `list(folder)` asked once for each folder (#9842): the names one call keeps, never past it: the next one sees the place
  *  as it is then. */
@@ -40,8 +41,8 @@ async function readPath(at, rel) {
   return key;
 }
 const there = (at, rel, data) => data ?? at.fail(404, `file '${rel}' not found`);
-/** A file's text. */
-export const readText = async (at, rel) => there(at, rel, await at.text(await readPath(at, rel), rel));
+/** A file's text, without its byte order mark (its writes keep it: core/file-bytes.js, difference 15). */
+export const readText = async (at, rel) => withoutMark(there(at, rel, await at.text(await readPath(at, rel), rel)));
 /** A file's bytes, a Uint8Array (a firmware's .elf, #5198). */
 export const readBytes = async (at, rel) => there(at, rel, await at.bytes(await readPath(at, rel), rel));
 

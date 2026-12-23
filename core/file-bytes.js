@@ -6,6 +6,7 @@
 //   exactText(bytes) -> its text, or null when the text would not give the same bytes back (or it is a binary file)
 //   bytesBeside(text, bytes) -> the bytes to keep beside a file's text as it was read, null when the text is enough
 //   textOfBytes(bytes) -> its text as every store reads it: UTF-8, else one character a byte (Latin-1, as Windows writes it)
+//   withoutMark(text) -> it without its byte order mark; keepMark(text, was) -> `text` with the one `was` has (#9761)
 //   sameEncoding(text, was) -> { data, converted? }   what a store writes over a file: in the encoding it has (#9321, #9326)
 //   exactly(data) -> its bytes: a merge's, an undo's or a restore's write, never in the encoding of the file it replaces
 //   convertedLine(path, char)   what is said of a file that had to become UTF-8
@@ -30,13 +31,18 @@ export function textOfBytes(bytes) {
   return t;
 }
 
-/** What a store writes for `text` over a file whose bytes are `was` (null: a new file): { data }: the text itself (UTF-8),
- *  or, over a file that is not UTF-8, its bytes in the encoding the file has; the text, with `converted` its first
+/** A text as a store gives it when it is read: its byte order mark, which is no character of it, left out; and `text` as it
+ *  is written over the text `was`: the file's mark kept (#9761, difference 15). */
+export const withoutMark = text => (typeof text === 'string' && text.startsWith('\ufeff') ? text.slice(1) : text);
+export const keepMark = (text, was) => (typeof text === 'string' && was?.startsWith('\ufeff') && !text.startsWith('\ufeff') ? `\ufeff${text}` : text);
+
+/** What a store writes for `text` over a file whose bytes are `was` (null: a new file): { data }: the text itself (UTF-8,
+ *  with the byte order mark the file has), or, over a file that is not UTF-8, its bytes in the encoding the file has; the text, with `converted` its first
  *  character that encoding does not have, when it does not fit: the file becomes UTF-8. So it does when its bytes would be
  *  read back as UTF-8, as another text (the two characters \xc3 \xa3 alone, read as \xe3). */
 export function sameEncoding(text, was) {
   if (typeof text !== 'string' || !was) return { data: text };
-  try { strict.decode(was); return { data: text }; } catch { /* another encoding */ }
+  try { strict.decode(was); return { data: keepMark(text, was[0] === 0xef && was[1] === 0xbb && was[2] === 0xbf ? '\ufeff' : '') }; } catch { /* another encoding */ }
   const windows = was.some(b => b >= 0x80 && b < 0xa0), data = new Uint8Array(text.length);   // (Latin-1 alone: no Windows character added)
   for (let i = 0; i < text.length; i++) {
     const c = text.charCodeAt(i), b = c < 0x80 || (c >= 0xa0 && c < 0x100) ? c : windows ? HIGH_BYTE.get(c) : undefined;
