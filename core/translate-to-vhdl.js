@@ -79,12 +79,13 @@ export function moduleToVhdl(mod, { modules = [], unit = 'ns' } = {}) {
 // ------------------------------------------------------------------ names and types
 // VHDL tells no letter case apart: two names of a module that differ only in it have no translation
 // (an internal name, a reg's, a wire's or an instance's, is renamed; two of the interface have no translation)
+const VHDL_NAME = /^[A-Za-z](_?[A-Za-z0-9])*$/;
 function checkNames(cx, mod) {
   const seen = new Map();
   const iface = [mod.name, ...(mod.params || []).map(p => p.name), ...(mod.ports || []).map(p => p.name)];
   const inner = [...(mod.decls || []).map(d => d.name), ...(mod.items || []).filter(i => i.kind === 'instance').map(i => i.name)].filter(Boolean);
   for (const n of [...iface, ...inner]) {
-    if (!/^[A-Za-z](_?[A-Za-z0-9])*$/.test(n)) cannot(`the name '${n}' (not a VHDL name)`, mod);
+    if (!VHDL_NAME.test(n)) cannot(`the name '${n}' (not a VHDL name)`, mod);
     const l = n.toLowerCase();
     if (seen.has(l) && seen.get(l) !== n) {
       if (iface.includes(n)) cannot(`the names '${seen.get(l)}' and '${n}' (VHDL does not tell letter case apart)`, mod);
@@ -106,6 +107,11 @@ function interfaceName(cx, n) {
   if (!reservedInVhdl(n)) return n;
   if (!cx.renamed.some(([a]) => a === n)) cx.renamed.push([n, `${n}_v`]);
   return `${n}_v`;
+}
+// (in an instance: a name VHDL cannot write is refused, as its module's own, #9728)
+function formalName(cx, n, it, what) {
+  if (!VHDL_NAME.test(n)) cannot(`the ${what} '${n}' of '${it.name}' (not a VHDL name: rename ${what === 'module' ? 'the module' : `it in the module '${it.module}'`})`, it);
+  return interfaceName(cx, n);
 }
 function declare(cx, name, kind, T, more = {}) {
   cx.names.set(name, { ...T, kind, vhdl: vhdlName(cx, name), ...more });
@@ -340,11 +346,12 @@ function instanceConns(cx, it, before) {
   const m = cx.modules.find(x => x.name === it.module);
   const params = (it.params || []).map((p, i) => {
     const n = p.name ?? m?.params.filter(q => !q.local)[i]?.name ?? cannot(`the parameters of '${it.name}' given by position (the module '${it.module}' is not in the project)`, it);
-    return `${interfaceName(cx, n)} => ${exprH(cx, p.value).c}`;
+    return `${formalName(cx, n, it, 'parameter')} => ${exprH(cx, p.value).c}`;
   });
   const conns = (it.conns || []).map((c, i) => {
     const n = c.port ?? m?.ports[i]?.name ?? cannot(`the ports of '${it.name}' connected by position (the module '${it.module}' is not in the project)`, it);
-    if (!c.expr) return `${interfaceName(cx, n)} => open`;
+    const formal = formalName(cx, n, it, 'port');
+    if (!c.expr) return `${formal} => open`;
     const port = m?.ports.find(p => p.name === n);
     let r = exprH(cx, c.expr);
     // (an expression given to an input: a signal of its own; VHDL-93 connects names only)
@@ -354,9 +361,9 @@ function instanceConns(cx, it, before) {
       const T = PT && (PT.t === 'sl' || PT.w != null) ? PT : r.t === 'sl' ? { t: 'sl', w: 1 } : r.w != null ? vecType(r.w) : cannot(`the expression connected to the port '${n}' of '${it.name}' (its width is not known)`, it);
       r = exprH(cx, { op: 'ref', name: intermediate(cx, `${it.name}_${n}`, T.t === 'sl' ? T : vecType(T.w), c.expr, before) });
     }
-    return `${interfaceName(cx, n)} => ${r.t === 'lit' || r.t === 'int' ? toType(r, port ? typeOf(cx, port.type) : { t: r.w === 1 ? 'sl' : 'slv', w: r.w }).c : r.raw && (port?.dir !== 'in' || port.type?.signed) ? r.raw : r.c}`;
+    return `${formal} => ${r.t === 'lit' || r.t === 'int' ? toType(r, port ? typeOf(cx, port.type) : { t: r.w === 1 ? 'sl' : 'slv', w: r.w }).c : r.raw && (port?.dir !== 'in' || port.type?.signed) ? r.raw : r.c}`;
   });
-  return [`${cx.vname(it.name)}: entity work.${interfaceName(cx, it.module)}`, ...indent([
+  return [`${cx.vname(it.name)}: entity work.${formalName(cx, it.module, it, 'module')}`, ...indent([
     ...(params.length ? [`generic map (${params.join(', ')})`] : []),
     `port map (`, ...indent(conns.map((c, i) => c + (i < conns.length - 1 ? ',' : ''))), ');'])];
 }
