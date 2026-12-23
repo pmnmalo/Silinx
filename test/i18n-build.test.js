@@ -179,3 +179,8 @@ test('#9231 a Pico\'s .uf2: Program\'s lines and refusals in Portuguese, whole',
   for (const e of ['its boot2\'s CRC-32 is wrong (0x00000001): the bootrom would not run it', 'no boot2 at the flash\'s start 0x10000000 and vector table at 0x10000100 (its linker script)',
     'a segment at 0x00000000–0x00000003, outside the RP2040\'s flash 0x10000000–0x101FFFFF (its linker script)', 'nothing to load']) assert.match(t(`pico: its firmware p.hex: ${e}`), /^pico: o seu firmware p\.hex: (o CRC|não tem|um segmento|nada)/);
 });
+
+test('#9909 a board programmed by its own USB, its plan\'s line in Portuguese, exactly', () => {
+  for (const [way, pt] of [['into its SPI flash, over its USB', 'na sua flash SPI, por USB'], ['by its DFU bootloader, over its USB', 'pelo seu bootloader DFU, por USB']])
+    assert.equal(t(`  fpga: up to date; built by the Silinx toolchain to build/nodes/fpga/build/top.bin, programmed ${way}`), `  fpga: atualizado; construído pelo toolchain do Silinx para build/nodes/fpga/build/top.bin, programado ${pt}`);
+});

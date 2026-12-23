@@ -70,6 +70,15 @@ async function checkWorkspaceBit(full, shown = full) {
   }
 }
 
+/** Why Silinx does not program a board of the device `device` with `bitfile`, or null: a family of the Silinx toolchain
+ *  whose board it does not program (the GateMate's, #2431, openFPGALoader's); a bench's device's too (#9909). */
+export function notProgrammed(device, board, bitfile) {
+  const fam = deviceFamily(device), file = path.basename(bitfile);
+  if (!familyProfile(fam).openFlow?.package || familyProfile(fam).program) return null;
+  const tool = board && resolveBoard(board)?.board?.programmer?.tools?.openFPGALoader?.board;
+  return `a ${familyName(fam)}'s board is not programmed from Silinx: its ${file} is loaded by openFPGALoader${tool ? ` (openFPGALoader -b ${tool} ${file})` : ''}, outside Silinx`;
+}
+
 /**
  * Program the board: POST /program, and the MCP server's program_board (server/mcp-board.js). b: { project, bitfile (the
  * project's file, else its build/<top><ext>; an absolute .bit without a project), board, tool, cable, device, position,
@@ -112,12 +121,8 @@ export async function startProgramming(b = {}) {
   // mismatch refused unless the request says force
   // (the project's programmer, #6800: its tool and cable before the board's)
   const opts = { tool: b.tool, cable: b.cable, device: b.device, position: b.position, board, bitfile, expectDevice: expectedDevice(project, board), force: b.force === true, own: project?.programmer || null };
-  // (a family of the Silinx toolchain whose board Silinx does not program: the GateMate's, #2431, openFPGALoader's)
-  const fam = deviceFamily(opts.expectDevice);
-  if (familyProfile(fam).openFlow?.package && !familyProfile(fam).program) {
-    const tool = board && resolveBoard(board)?.board?.programmer?.tools?.openFPGALoader?.board;
-    throw bad(`a ${familyName(fam)}'s board is not programmed from Silinx: its ${path.basename(bitfile)} is loaded by openFPGALoader${tool ? ` (openFPGALoader -b ${tool} ${path.basename(bitfile)})` : ''}, outside Silinx`);
-  }
+  const why = notProgrammed(opts.expectDevice, board, bitfile);
+  if (why) throw bad(why);
   return createJob('program', j => programJob(j, opts), { meta: { project: b.project || null, bitfile, board } });
 }
 

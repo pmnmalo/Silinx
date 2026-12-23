@@ -11,12 +11,12 @@
 //
 // Isomorphic ES module, no DOM.
 import { boardKind, mcuBoard, nodeArch } from './bench-doc.js';
-import { BUILDS, PROGRAMMERS, archProgrammer, runsPython } from './device-classes.js';
+import { BUILDS, USB_WAYS, archProgrammer, programmedSaid, runsPython } from './device-classes.js';
 import { relInNode, builtFirmwarePath, listedDrawings } from './bench-layout.js';
 import { firmwareRefusal, firmwareSources, nodeAssembly, nodeSketch } from './avr-compile.js';
 import { nodeProgram, pic24Sources } from './xc16-compile.js';
 import { nodePic24Assembly } from './pic24-asm-program.js';
-import { listedFiles, nodeDevice, nodeRefusal } from './bench-fpga-project.js';
+import { listedFiles, nodeBoard, nodeDevice, nodeRefusal } from './bench-fpga-project.js';
 import { bitstreamExtOf } from '../packages/silinx-fpga/src/parts.js';
 import { REACTIVE_KINDS, drawingKind } from './reactive-from.js';
 import { builtTopName } from './zynq-ps-map.js';
@@ -93,7 +93,9 @@ function fpgaEntry(n, { files, hashes, records, exists, modules }) {
   // (its family's bitstream: a .bit, the iCE40's .bin, the Gowin's .fs, the Cyclone V's .rbf, #9571; named by the top it is
   // built from: a Zynq's PL top's, <module>_zynq)
   const image = n.module ? `build/nodes/${n.id}/build/${builtTopName(n)}${why ? '.bit' : bitstreamExtOf(nodeDevice(n))}` : null;
-  const e = { id: n.id, kind: 'fpga', board: n.board || null, build: 'silinx', image, programmer: 'jtag', sources: why ? [] : fpgaBuildSources(files, n, modules) };
+  // (a board programmed by its own USB, not over JTAG, #9909: an iCE40's, the OrangeCrab's)
+  const way = nodeBoard(n)?.programmer?.tools?.openFPGALoader?.webusb, usb = USB_WAYS[way] ? { usb: way } : {};
+  const e = { id: n.id, kind: 'fpga', board: n.board || null, build: 'silinx', image, programmer: 'jtag', ...usb, sources: why ? [] : fpgaBuildSources(files, n, modules) };
   if (why) return { ...e, build: null, image: null, state: 'not buildable', reason: why.replace(new RegExp(`^${n.id}: `), '') };
   const s = withState(e, n, { hashes, records, exists });
   // (no bitstream, but a build all the same, a netlist model's, #9827: why it is out of date)
@@ -288,7 +290,7 @@ export const firmwareFirstLine = e => `Building ${e.id}'s firmware first (${e.re
 /** The console's line of a plan's entry: `<id>: <state> (<reason>): <built…> to <image>, programmed <how>`. */
 export function planLine(e) {
   const how = [e.build && `${BUILDS[e.build].said}${e.image ? ` to ${e.image}` : ''}`, !e.build && e.image && `its image ${e.image}`,
-    e.programmer && `programmed ${PROGRAMMERS[e.programmer].said}`].filter(Boolean).join(', ');
+    e.programmer && `programmed ${programmedSaid(e)}`].filter(Boolean).join(', ');
   return `${e.id}: ${e.state}${e.reason ? ` (${e.reason})` : ''}${how ? `; ${how}` : ''}`;
 }
 

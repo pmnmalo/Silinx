@@ -8,7 +8,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BUILDS, DEVICE_CLASSES, PROGRAMMERS } from '../core/device-classes.js';
+import { BUILDS, DEVICE_CLASSES, PROGRAMMERS, USB_WAYS } from '../core/device-classes.js';
 import { BOARDS, FAMILIES, partsOfFamily, resolveBoard } from '../core/devices.js';
 import { deviceFamily } from '../packages/silinx-fpga/src/parts.js';
 import { MCU_BOARDS } from '../core/bench-doc.js';
@@ -31,11 +31,9 @@ function familyBuilds(family) {
 // (a board's variants with a VGA adapter are the same board)
 const familyBoards = (family) => BOARDS.filter((b) => !/ \+ /.test(b.name) && deviceFamily(resolveBoard(b.id).device) === family);
 
-// what programs an FPGA board when it is not its class's programmer, JTAG: by its own USB (core/usb-program.js usbOf)
-const NOT_JTAG = { spi: 'into its SPI flash, over its USB', dfu: 'by its DFU bootloader, over its USB' };
 // a family's: its boards' common way, then each board that has another; with no board, its class's
 function familyProgrammed(family, c) {
-  const usual = names(c.programmers.map((p) => PROGRAMMERS[p].said)), boards = familyBoards(family).map((b) => [b.name, NOT_JTAG[usbOf(b)] ?? usual]);
+  const usual = names(c.programmers.map((p) => PROGRAMMERS[p].said)), boards = familyBoards(family).map((b) => [b.name, USB_WAYS[usbOf(b)] ?? usual]);
   const ways = [...new Set(boards.map(([, how]) => how))], common = ways.length === 1 ? ways[0] : usual;
   return names([common, ...boards.filter(([, how]) => how !== common).map(([name, how]) => `${name}: ${how}`)]);
 }
