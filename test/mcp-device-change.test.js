@@ -34,7 +34,8 @@ test('#7604 change_device: a multi-device project\'s FPGA on another board, its 
   const r = await ok('change_device', { project: 'Md', device: 'fpga', board: 'basys3' });
   assert.equal(r.text, ['fpga: its Digilent Basys2 the Digilent Basys 3 now, where it was',
     'fpga: fpga/uart.xdc written for the Digilent Basys 3: 23 I/O(s) on the pins of the same names, 1 by Auto-assign from Board',
-    'fpga: fpga/uart.ucf kept, no longer its constraints file'].join('\n'));
+    'fpga: fpga/uart.ucf kept, no longer its constraints file',
+    "fpga/uart.vhd: CLK_HZ = 100_000_000, the Digilent Basys 3's clock and inputs (the defaults of its generics)."].join('\n'));   // (#9804)
   const { untrusted, ...data } = r.data;
   assert.ok(untrusted, 'the project\'s own text marked');
   assert.deepEqual(data, { project: 'Md', device: 'fpga', board: 'basys3', constraints: 'fpga/uart.xdc', warnings: [] });
@@ -208,4 +209,28 @@ test('#8078 change_device to a bare chip of another package: its pins chosen by 
   assert.match(m.text, /\nfpga: fpga\/uart\.ucf written for the XC6SLX9 TQG144: 24 I\/O\(s\) on pins chosen by Silinx among its free I\/O pins/);
   assert.deepEqual(m.data.warnings, []);
   assert.equal(locs({ family: 'spartan6', part: 'xc6slx9', package: 'tqg144' }, await P.readFile('Gm', 'fpga/uart.ucf')).clk, 'P84');
+});
+
+test('#9804 change_device in a multi-device project: the top\'s clock and levels the new board\'s, said, and back; gates\' inverter with its switches', async () => {
+  await ok('new_project_from_example', { example: 'uart-fpga-pico', name: 'Lv' });
+  const uart = await P.readFile('Lv', 'fpga/uart.vhd'), generics = async () => Object.fromEntries([...(await P.readFile('Lv', 'fpga/uart.vhd')).matchAll(/\b(CLK_HZ|BTN_LOW)\s*:\s*\w+\s*:=\s*(\w+)/g)].map((m) => [m[1], m[2]]));
+  assert.deepEqual(await generics(), { CLK_HZ: '50_000_000', BTN_LOW: 'false' });
+  const r = await ok('change_device', { project: 'Lv', device: 'fpga', board: 'mimas-v2' });
+  assert.equal(r.text.split('\n').at(-1), "fpga/uart.vhd: CLK_HZ = 100_000_000, BTN_LOW = true, the Numato Mimas V2's clock and inputs (the defaults of its generics).");
+  assert.deepEqual(await generics(), { CLK_HZ: '100_000_000', BTN_LOW: 'true' });
+  await ok('change_device', { project: 'Lv', device: 'fpga', board: 'basys2' });
+  assert.equal(await P.readFile('Lv', 'fpga/uart.vhd'), uart);
+  // (its language alone changed: its top as it is)
+  assert.doesNotMatch((await ok('change_device', { project: 'Lv', device: 'fpga', preferred_language: 'verilog' })).text, /generics/);
+  // (gates-fpga's drawing in the device's folder, its top)
+  const EX = new URL('../examples/gates-fpga/', import.meta.url);
+  await P.writeFile('Lv', 'fpga/gates.sch.json', fs.readFileSync(new URL('src/gates.sch.json', EX), 'utf8').replace('src/gates.vhd', 'fpga/gates.vhd'));
+  await P.writeFile('Lv', 'fpga/gates.vhd', fs.readFileSync(new URL('src/gates.vhd', EX), 'utf8'));
+  await P.writeFile('Lv', 'fpga/uart.ucf', '');
+  const m = await bench('Lv');
+  m.parts.find((p) => p.label === 'fpga').module = 'gates';
+  await P.writeFile('Lv', 'bench.circ.json', JSON.stringify(m, null, 2));
+  const g = await ok('change_device', { project: 'Lv', device: 'fpga', board: 'elbert-v2' });
+  assert.match(g.text, /^fpga\/gates\.sch\.json: an inverter, inv_sw, after the switches, /m);
+  assert.match(await P.readFile('Lv', 'fpga/gates.vhd'), /sw_on <= not sw;/);
 });

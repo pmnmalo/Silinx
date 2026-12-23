@@ -133,6 +133,9 @@ export const PROJECT_PT_PATTERNS = [
   [/^(\S+) generated from (\S+) \((\S+) holds something else\)$/, '$1 gerado a partir de $2 ($3 contém outra coisa)'],
   [/^(\S+) replaced by the HDL generated from (\S+), linked to it$/, '$1 substituído pelo HDL gerado a partir de $2, ligado a ele'],
   [/^(\S+) generated again from (\S+), back in the project$/, '$1 gerado de novo a partir de $2, de volta ao projeto'],
+  // (a top's generics for its board: core/board-generics.js topForBoardText)
+  [/^(\S+): ((?:\w+ = \w+(?:, )?)+), the (.+)'s (clock[\w, ]*) \(the defaults of its generics\)\.$/, (m, f, v, b, what) =>
+    `${f}: ${v}, ${what.replace('clock', 'o relógio').replace('inputs', 'as entradas').replace('LEDs', 'os LEDs').replace('display', 'o mostrador').replace(' and ', ' e ')} da ${b} (os valores por omissão dos seus genéricos).`],
   // (gates-fpga on a board whose switches read '0' when on, #9753: core/example-levels.js)
   [/^(\S+): an inverter, (\w+), after the switches, which read '0' when on on the (.+); its test bench and its stimuli inverted with it\.$/,
     "$1: um inversor, $2, a seguir aos interruptores, que na $3 dão '0' quando ligados; a sua bancada de teste e os seus estímulos invertidos com ele."],

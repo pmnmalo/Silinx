@@ -38,7 +38,8 @@ test('#7731 changeNode: a multi-device FPGA another board, its lines in order, t
   const calls = [], said = [];
   const out = await A.changeNode(P, 'Ap1', m, p, r, hooks(calls, said));
   assert.deepEqual(out, { device: 'fpga', constraints: 'fpga/uart.xdc' });
-  assert.deepEqual(said, [...r.lines, 'fpga: no ports here']);
+  assert.deepEqual(said, [...r.lines, 'fpga: no ports here',
+    "fpga/uart.vhd: CLK_HZ = 100_000_000, the Digilent Basys 3's clock and inputs (the defaults of its generics)."]);   // (#9804)
   assert.deepEqual(calls, [['ports', 'uart', 'fpga']]);
   assert.equal((await bench('Ap1')).parts.find((x) => x.label === 'fpga').type, 'fpga-basys3');
 });
