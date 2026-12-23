@@ -839,7 +839,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   `Speed` and 1 **Fast** (the default of a new project, `core/project-defaults.js` `NEW_IMPL`: one mapping, its critical LUTs made shallower, one placement; a project with none is Fast too), `Area` and 2 **Area** (the
   smaller of the usual mapping's netlist and Speed's, one placement), `Speed` and 2 **Speed** (every mapping for speed, the state machines of 8 states or more one-hot, the
   fastest kept; several placements, the fastest kept; on the iCE40, the ECP5 and the Gowin, whose synthesis is the same at
-  every Optimization, Place & Route with 10 seeds, 4 over 2000 cells, 2 over 8000, the fastest routed design kept, #9536). `Area` at 1, of a project made before, is Area.
+  every Optimization, Place & Route with 10 seeds, 4 over 2000 cells, 2 over 8000, the fastest routed design kept, #9536). `impl.maximum` `true` with `Speed` and 2 is **Maximum** (#9522), offered on the iCE40, the
+  ECP5 and the Gowin alone: Speed's synthesis, Place & Route with up to 40 seeds, another one started only while a run as long as
+  the longest so far ends within two minutes, never fewer seeds than Speed's; on another device, in ISE's and Vivado's it is Speed. `Area` at 1, of a project made before, is Area.
 * `emulator` (#6812, `core/emulator-view.js`): Try it's Watch and oscilloscope for each FPGA's top module, as a board's
   side panel in Try it leaves them, on any bench (#8051: the key keeps its name, no format change): `{ "<module>": { "watch": ["led", "u_u1.q"], "scope": { "ch1": "tick", "ch2": "led(0)",
   "tdiv": 1e-7, "vdiv": 1, "source": 1, "level": 1.6, "edge": "rise", "mode": "auto" } } }` (each signal by its name

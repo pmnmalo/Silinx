@@ -87,3 +87,7 @@ export const s6MapOf = impl => (impl?.s6Map === 'silinx' ? 'silinx' : 'nextpnr')
 /** A 7-series project's seeds of nextpnr (#3825): 3 (impl.xc7Seeds, Process Properties' best of 3 seeds: the best Fmax kept)
  *  or 1, the default. */
 export const xc7SeedsOf = impl => (impl?.xc7Seeds === 3 ? 3 : 1);
+
+/** A project's Optimization Maximum (#9522): Speed's ISE properties (Speed, High) and impl.maximum true. Its synthesis is
+ *  Speed's; Place & Route on the iCE40, the ECP5 and the Gowin tries up to 40 seeds (nextpnr-seeds.js); elsewhere it is Speed. */
+export const maximumOf = impl => impl?.maximum === true && !/^area$/i.test(impl.optMode || '') && String(impl.optLevel) === '2';

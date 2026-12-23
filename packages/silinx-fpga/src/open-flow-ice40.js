@@ -7,7 +7,7 @@ import { PCF } from './pcf.js';
 import { portBits, nextpnrNames } from './nextpnr-ports.js';
 import { mountNextpnrTiming, nextpnrClocks, clockLine, clocksMet } from './nextpnr-timing.js';
 import { otherNetlist } from './nextpnr-netlist.js';
-import { bestOfSeeds, netlistCells, speedSeeds } from './nextpnr-seeds.js';
+import { bestOfSeeds, netlistCells, seedPlan } from './nextpnr-seeds.js';
 import { ICE40_PARTS, ICE40_STEPS } from './open-flow-steps.js';
 export { ICE40_PARTS, ICE40_STEPS };
 
@@ -50,9 +50,9 @@ function mountIce40(ctx) {
     const args = seed => [`--${part}`, ...(spec.pkg ? ['--package', spec.pkg] : []), '--json', 'netlist.json', '--asc', 'routed.asc', '--write', 'routed.json', '--report', 'report.json',
       '--seed', String(seed), '--timing-allow-fail', ...(pcf ? ['--pcf', 'design.pcf'] : []), ...(free.length ? ['--pcf-allow-unconstrained'] : [])];
     const nextpnr = tool(), files = { 'netlist.json': netlistText(), ...(pcf && { 'design.pcf': PCF.write(pcf) }) };
-    // (Optimization Speed: several seeds, the fastest routed one kept, #9536; else one)
+    // (Optimization Speed: several seeds, the fastest routed one kept, #9536; Maximum: up to 40, #9522; else one)
     const { run: { out, lines, clocks: fmax }, seed, seeds } = await bestOfSeeds({
-      first: spec.seed || 1, tries: speedSeeds(spec.synthGoal, netlistCells(netlistText(), top)), tool: 'nextpnr-ice40', top, log,
+      first: spec.seed || 1, ...seedPlan(spec, netlistCells(netlistText(), top)), now, tool: 'nextpnr-ice40', top, log,
       async attempt(n) {
         const lines = [];
         let out;

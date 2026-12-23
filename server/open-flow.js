@@ -32,7 +32,7 @@ import { runCommand } from './jobs.js';
 import { safeJoin } from './projects.js';
 import { hiddenIn } from './paths.js';
 import { sourceSettingsSh } from './settings-guard.js';
-import { engineOf, s6MapOf, xc7SeedsOf } from '../packages/silinx-fpga/src/parts.js';
+import { engineOf, s6MapOf, xc7SeedsOf, maximumOf } from '../packages/silinx-fpga/src/parts.js';
 import { loadConfig, detectIse, iseStatus, iseModeOf, which } from './toolchain.js';
 import { generateBuild, partStrings, collectReports, runLocal, runDocker, runSsh, normalizeSteps, STEPS, SIM_MODELS } from './ise.js';
 
@@ -240,7 +240,7 @@ export async function runOpenImplementation(job, { project, projectDir, steps, s
     pkg: String(project.device.package).toLowerCase(), speed: String(project.device.speed || ''), graph: status.graph, bitDbDir: BIT_DB_DIR,
     sources: gen.sources.map(s => ({ path: s.path, lang: s.lang, file: path.join(gen.buildDir, s.buildPath) })),
     ucf: gen.hasUcf ? path.join(gen.buildDir, gen.constraintsFile || `${gen.top}.ucf`) : null,
-    buildDir: gen.buildDir, outDir, steps: st, seed, effort, startupClk: project.impl?.startupClk || 'JtagClk', synthEffort: synthEffort(project.impl), synthGoal: synthGoal(project.impl), engine: engineOf(project.impl), s6Map: s6MapOf(project.impl), xc7Seeds: xc7SeedsOf(project.impl),
+    buildDir: gen.buildDir, outDir, steps: st, seed, effort, startupClk: project.impl?.startupClk || 'JtagClk', synthEffort: synthEffort(project.impl), synthGoal: synthGoal(project.impl), engine: engineOf(project.impl), s6Map: s6MapOf(project.impl), xc7Seeds: xc7SeedsOf(project.impl), ...(maximumOf(project.impl) && { maximum: true }),
     ...(!st.includes('synth') && { synthUpToDate: { report: earlier } }),
     // the part's resources: the synthesis's used of available and its check (#795)
     ...(findPart(project.device.part) && { resources: resourcesOf(findPart(project.device.part), project.device.package) }),
