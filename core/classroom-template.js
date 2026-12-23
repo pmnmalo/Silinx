@@ -3,7 +3,7 @@
 // students' README. Isomorphic: server/classroom.js makeTemplate writes them.
 import { localize, isBench, isModule, isProgram } from './grade-format.js';
 import { benchDevices, deviceBoard, exerciseBench, gradesWiring } from './grade-bench-format.js';
-import { mcuBoard } from './bench-doc.js';
+import { boardKind, mcuBoard } from './bench-doc.js';
 import { programLanguages, withArticle } from './grade-program-format.js';
 import { VERSION } from './version.js';
 
@@ -19,9 +19,9 @@ export const PINNED = [CHECKOUT, SETUP_NODE, CACHE].map((uses) => {
 });
 export const WORKFLOW = '.github/workflows/silinx-grade.yml';
 
-// what a program's grading downloads once and keeps under ~/.silinx (server/grade-tools.js), by its board's processor: its
+// what a program's grading downloads once and keeps under ~/.silinx (server/grade-tools.js), by its board's kind: its
 // C compiler, a Pico's firmware (an ESP32's and a micro:bit's MicroPython come with Silinx)
-const COMPILER = { avr: 'avr-gcc', pic24: 'xc16', stm32: 'clang-arm', msp430: 'msp430-gcc', rp2040: 'clang-arm' };
+const COMPILER = { avr: 'avr-gcc', pic24: 'xc16', stm32: 'clang-arm', msp430: 'msp430-gcc', rp2040: 'clang-arm', esp32c3: 'clang-riscv' };
 const FIRMWARE = ['rp2040', 'rp2350'];
 /** The folders of ~/.silinx the grading of the exercise `ex` keeps ([]: none, nothing downloaded). */
 export function keptFolders(ex) {
@@ -31,8 +31,8 @@ export function keptFolders(ex) {
 const programsOf = ex => (!ex || isModule(ex) ? [] : isBench(ex) ? benchDevices(exerciseBench(ex.bench).system).filter(n => mcuBoard(n.board)) : [ex.program]);
 const boardsOf = ex => [...new Set(programsOf(ex).map(p => p.board))];
 function boardFolders(program, allowed) {
-  const { arch } = mcuBoard(program.board), langs = programLanguages(program).filter(l => !allowed || allowed.includes(l));
-  return [...(COMPILER[arch] && langs.some(l => l === 'c' || l === 'cpp') ? [COMPILER[arch]] : []), ...(FIRMWARE.includes(arch) ? ['rp2040'] : [])];
+  const board = mcuBoard(program.board), { arch } = board, compiler = COMPILER[boardKind(board)], langs = programLanguages(program).filter(l => !allowed || allowed.includes(l));
+  return [...(compiler && langs.some(l => l === 'c' || l === 'cpp') ? [compiler] : []), ...(FIRMWARE.includes(arch) ? ['rp2040'] : [])];
 }
 // (the cache is the repository's own, by the release and the boards: a new release gets its own compilers)
 function cacheStep(ex) {

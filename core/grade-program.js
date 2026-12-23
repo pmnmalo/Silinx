@@ -67,7 +67,7 @@ function redraw(node, drawings, files, lang) {
 const refusedLanguages = (sources, allowed) => [...new Set(sources.map(p => (/\.ino$/i.test(p) && allowed.includes('c') ? null : /\.S$/.test(p) ? 'asm' : /\.h$/i.test(p) ? null : sourceLang(p)))
   .filter(l => l && !allowed.includes(l)))];
 
-const givenTools = tools => Object.fromEntries(['avrGcc', 'msp430Gcc', 'xc16', 'clang'].map(k => [k, async (...a) => {
+const givenTools = tools => Object.fromEntries(['avrGcc', 'msp430Gcc', 'xc16', 'clang', 'clangRiscv'].map(k => [k, async (...a) => {
   if (!tools[k]) throw lacking('no compiler for it');
   try { return await tools[k](...a); } catch (e) { throw lacking(e.message); }
 }]));

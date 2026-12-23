@@ -10,7 +10,7 @@ import { mcuBoard } from '../core/bench-doc.js';
 import { isBench, isModule } from '../core/grade-format.js';
 import { benchDevices, exerciseBench } from '../core/grade-bench-format.js';
 import { programLanguages } from '../core/grade-program-format.js';
-import { isMsp430, isRp2040C, isStm32 } from '../core/bench-plan.js';
+import { isEsp32c3C, isMsp430, isRp2040C, isStm32 } from '../core/bench-plan.js';
 import { isPythonNode } from '../core/python-build.js';
 import { isPic24 } from '../core/xc16-compile.js';
 import { rp2350File, runtimeFiles } from '../core/rp2040-firmware.js';
@@ -18,6 +18,7 @@ import { rp2350File, runtimeFiles } from '../core/rp2040-firmware.js';
 // each compiler: the programs it builds, by their node; its folder, kept or got now
 const COMPILERS = {
   clang: { of: n => isRp2040C(n) || isStm32(n), folder: async () => (await import('./clang-arm.js')).clangArmPackage() },
+  clangRiscv: { of: isEsp32c3C, folder: async () => (await import('./clang-riscv.js')).clangRiscvPackage() },   // (#9232)
   msp430Gcc: { of: isMsp430, folder: async () => (await import('./msp430-gcc.js')).msp430GccFolder() },
   xc16: { of: isPic24, folder: async () => (await import('./xc16-open.js')).xc16OpenFolder() },
   avrGcc: { of: () => true, folder: async () => (await import('./avr-gcc.js')).avrGccFolder() },
@@ -77,6 +78,11 @@ export function compilersOf(tools) {
     if (!c?.dir) throw new Error(c?.reason || 'no compiler for it');
     return c.dir;
   };
+  // (clang for the ARM and for the RISC-V: the same steps, each its own package)
+  const clangOf = async name => {
+    const module = await import(pathToFileURL(path.join(dirOf(name), 'gen/bundle.js')).href);
+    return (await import('./stm32-device-build.js')).clangRunner(() => {}, { module });
+  };
   const reader = dir => p => fs.readFileSync(path.join(dir, p));
   return {
     async avrGcc() { const read = reader(dirOf('avrGcc')); return (await import('../packages/silinx-avr-gcc/src/index.js')).createAvrGcc({ read }); },
@@ -90,10 +96,8 @@ export function compilersOf(tools) {
         return { code, log: log.join('\n'), out };
       };
     },
-    async clang() {
-      const module = await import(pathToFileURL(path.join(dirOf('clang'), 'gen/bundle.js')).href);
-      return (await import('./stm32-device-build.js')).clangRunner(() => {}, { module });
-    },
+    clang: () => clangOf('clang'),
+    clangRiscv: () => clangOf('clangRiscv'),
   };
 }
 

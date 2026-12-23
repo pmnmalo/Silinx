@@ -9,7 +9,7 @@ import path from 'node:path';
 import { programExpected } from '../core/grade-program.js';
 import { gradeTests, summarize } from '../core/grade.js';
 import { GRADE_BOARDS } from '../core/grade-program-format.js';
-import { mcuBoard } from '../core/bench-doc.js';
+import { boardKind, mcuBoard } from '../core/bench-doc.js';
 import { keptFolders, workflowYaml } from '../core/classroom-template.js';
 import { CONSOLE_PT_PATTERNS } from '../web/js/i18n-console.js';
 import { expectedOf } from '../server/grade.js';
@@ -67,12 +67,13 @@ test('#7894 filled in a grading process of its own, as the MCP does: the same', 
 
 test('#7894 the Classroom\'s workflow keeps what a program\'s grading downloads, by its release and board; a module\'s keeps nothing', () => {
   // (each compiler's own folder, by the server's module that gets it)
-  const dirs = { avr: avrGccDir(), msp430: msp430GccDir(), pic24: xc16OpenDir(), stm32: clangArmDir(clangArmPin()), rp2040: clangArmDir(clangArmPin()) };
+  const dirs = { avr: avrGccDir(), msp430: msp430GccDir(), pic24: xc16OpenDir(), stm32: clangArmDir(clangArmPin()), rp2040: clangArmDir(clangArmPin()),
+    esp32c3: path.join('clang-riscv', 'its version') };   // (#9232)
   const folderOf = d => path.basename(path.dirname(d));
   for (const board of GRADE_BOARDS) {
-    const { arch, langs } = mcuBoard(board), kept = keptFolders({ program: { board } });
+    const { arch, langs } = mcuBoard(board), kind = boardKind(mcuBoard(board)), kept = keptFolders({ program: { board } });
     const c = !langs || langs.includes('c');
-    assert.deepEqual(kept, [...(c ? [folderOf(dirs[arch])] : []), ...(/^rp2/.test(arch) ? ['rp2040'] : [])], board);
+    assert.deepEqual(kept, [...(c ? [folderOf(dirs[kind])] : []), ...(/^rp2/.test(arch) ? ['rp2040'] : [])], board);
     const y = workflowYaml('a.exercise.json', { version: '1.2.3', ex: { program: { board } } });
     assert.equal(y.includes('actions/cache@'), kept.length > 0, board);
     if (kept.length) assert.ok(y.includes(`          path: |\n${kept.map(k => `            ~/.silinx/${k}\n`).join('')}          key: silinx-\${{ env.SILINX_VERSION }}-${board}\n      - name: Run the visible tests\n`), y);
@@ -80,6 +81,9 @@ test('#7894 the Classroom\'s workflow keeps what a program\'s grading downloads,
     assert.doesNotMatch(y, /secrets\.|GITHUB_TOKEN|write/);
   }
   assert.deepEqual(keptFolders({ program: { board: 'pico' }, allow: { languages: ['micropython'] } }), ['rp2040']);
+  // (an ESP32-C3's C by clang for the RISC-V; its MicroPython, and the other ESP32s', nothing)
+  assert.deepEqual(keptFolders({ program: { board: 'esp32-c3-devkitm' }, allow: { languages: ['c'] } }), ['clang-riscv']);
+  for (const board of ['esp32-c3-devkitm', 'esp32-devkitc', 'esp32-s3-devkitc']) assert.deepEqual(keptFolders({ program: { board }, allow: { languages: ['micropython'] } }), [], board);
   assert.deepEqual(keptFolders({ program: { board: 'arduino-uno' }, allow: { languages: ['asm'] } }), []);
   assert.equal(workflowYaml('a.exercise.json', { version: '1.2.3', ex: { top: 'a', ports: [] } }), workflowYaml('a.exercise.json', { version: '1.2.3' }));
   assert.ok(!workflowYaml('a.exercise.json').includes('actions/cache'));
