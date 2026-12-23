@@ -26,7 +26,7 @@ test('implement.js: the job\'s error said once, its failure one entry, the user\
 
 test('viewers.js: the elaboration errors listed by setDiagnostics only; "generated with errors" no entry', () => {
   const src = read('viewers.js');
-  assert.match(src, /\$\{d\.message\}`, 'err', \{ diag: false \}\);/);
+  assert.match(src, /log\(line\(d\.message\), 'err', \{ diag: false, draw: \(\) => line\(drawnMessage\(d\)\) \}\);/);
   assert.match(src, /more error\(s\) in the Errors tab\.`, 'err', \{ diag: false \}\);/);
   assert.match(src, /generated with errors \(see Errors tab\)\.`, 'err', \{ diag: false \}\)/);
 });

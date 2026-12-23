@@ -24,7 +24,7 @@ await hintsLoaded;
 
 // (an English word of a sentence; the names and the quoted keywords left out first)
 const ENGLISH = /\b(?:the|its|not|of|is|are|by|or|and|without|that|which|cannot|be|supported|used|only|outside|inside|before|after|here|write|assignment|statements?|expression|reads?|value|takes?|has|have|given|called|missing|unknown|unsupported|declared|assigned|driven|string's|argument|arguments|property|method|class|field|element|bits wide)\b/i;
-const NAMES = /'[^' ]*'|"[^"]*"|\([^()]*\)|typedef class/g;
+const NAMES = /'value\b|\$value\$plusargs|solve … before|\(subtype t is .* is\)|'[^' ]*'|"[^"]*"|\([^()]*\)|typedef class/g;
 const translated = (en) => {
   const pt = hdlText(en);
   assert.notEqual(pt, en, `no Portuguese: ${en}`);
@@ -41,12 +41,15 @@ const VALUES = {
   'sv-cover.js': { what: either('option.x1', 'type_option.x1') },
   'sv-dpi.js': { what: either('import "DPI-C" function x1', 'export "DPI-C" function x1'), 'n.what': '\'import "DPI-C" function x1\'',
     'typeText(args[k].t)': either('an array of strings', 'a 80-bit value'), 'typeText(t)': either('an open array', 'a queue'), 'typeText(bad.t)': "'an array of arrays'", 'typeText(fn.retT)': "'a dynamic array'" },
+  'sv-mailbox.js': { "(spec.args[0] === spec.args[1] ? 'one argument' : 'at most one argument')": either('one argument', 'at most one argument') },
   'sv-queue.js': { 'name(q.t)': either('a queue', 'a dynamic array'), 'what(t)': either('an associative array', 'an array') },
   'sv-rand.js': { what: either('random property', 'constraint') },
   'sv-stream.js': { 'typeText(n.t)': either('a real', 'a class handle'), 'typeText(src.t)': either('a string', 'an associative array') },
   'sv-vif.js': { 'vifName(vt)': "'virtual interface x1.x1'", 'vifName(t)': "'virtual interface x1'", kind: either('signal', 'clocking block'), what: "x ? 'read' : y ? 'written' : z ? 'waited on' : 'driven'" },
 };
 // the texts that carry only another's words: the design's own ($fatal, $error as it is elaborated), the C interpreter's
+// (a randomize()'s failure: its `what` is a class's name, not modeNode's; tested with real texts below)
+const FAILED = /(?:^(?:random property|constraint)|class '(?:random property|constraint)') failed at /;
 const AS_WRITTEN = new Set(['x1: x1', 'import "DPI-C" function x1: x1']);
 
 /** The messages of a source: [{ line, text }], a call's text its first argument (diag(…): its second). */
@@ -68,7 +71,7 @@ test('#9788 every error and warning of the elaboration and of the simulator has 
   for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.js'))) {
     const src = fs.readFileSync(path.join(dir, f), 'utf8');
     for (const fill of ['x1', '\\a+b\\']) for (const { line, text } of messages(f, src, fill)) {
-      if (AS_WRITTEN.has(text.replaceAll('\\a+b\\', 'x1'))) continue;
+      if (AS_WRITTEN.has(text.replaceAll('\\a+b\\', 'x1')) || FAILED.test(text)) continue;
       if (fill === 'x1') seen.add(text);
       try {
         const pt = translated(text);
