@@ -17,7 +17,7 @@ New Project's **Single device** card asks the **Device Type**; each lists its bo
 | **PIC24** | Explorer 16/32 (PIC24FJ1024GB610) | C or assembly (`.c`, `.s`, `.asm`), or a `.hex` | Silinx's XC16 | Silinx's own PIC24 emulator (the `silinx-pic24` package), with the board's LCD, LEDs, buttons and potentiometer |
 | **PIC16** | PICDEM 2 Plus (PIC16F877A), the red board of 2002 | a `.hex` made outside Silinx; its C can be written here | Microchip's XC8, in MPLAB X (Silinx has no PIC16 compiler) | Silinx's own PIC16 emulator (the `silinx-pic24` package), with the board's LCD, LEDs, buttons, potentiometer, buzzer, EEPROM and temperature sensor |
 | **Raspberry Pi Pico** | Pico, Pico W, Pico 2, Pico 2 W | MicroPython, or CircuitPython (the Pico and the Pico 2); or C (the Pico and the Pico W) | nothing to build; C: clang (in the browser too), its `.hex` | rp2040js on MicroPython's or CircuitPython's own firmware, or on your C's, its pins, UART, SPI and I²C (the Pico 2's RP2350 on its own emulator, silinx-cortexm) |
-| **ESP32** | ESP32 DevKitC, ESP32-C3-DevKitM-1, ESP32-S3-DevKitC-1, XIAO ESP32C3 | MicroPython; or C (the ESP32-C3) | nothing to build; C: clang (in the browser too), its `.hex` | MicroPython in WebAssembly, its `machine`'s pins, UART, SPI and I²C; the ESP32-C3's C on Silinx's RISC-V emulator, its pins and UARTs |
+| **ESP32** | ESP32 DevKitC, ESP32-C3-DevKitM-1, ESP32-S3-DevKitC-1, XIAO ESP32C3, XIAO ESP32S3 | MicroPython; or C (the ESP32-C3) | nothing to build; C: clang (in the browser too), its `.hex` | MicroPython in WebAssembly, its `machine`'s pins, UART, SPI and I²C; the ESP32-C3's C on Silinx's RISC-V emulator, its pins and UARTs |
 | **micro:bit** | BBC micro:bit v2 | MicroPython | nothing to build | MicroPython in WebAssembly, its display, its buttons A and B and its touch logo |
 | **STM32** | Nucleo-F401RE, Blue Pill | C | arm-none-eabi-gcc, or clang in the browser | Silinx's Cortex-M emulator |
 | **MSP430 LaunchPad** | MSP-EXP430G2ET, MSP-EXP430FR2433 | C or assembly | TI's msp430-elf-gcc (in the browser too) | Silinx's MSP430 emulator |
@@ -51,6 +51,11 @@ the USB socket: to read it, cable the board's UART0 to a **Terminal** at 115200 
 signal. It has no LED of its own: its starter program blinks one you wire to D10. Its BOOT and RESET
 buttons, its battery and its antenna are not simulated, and its programs have not been tried on a real board yet.
 
+The **XIAO ESP32S3** is the same board with an ESP32-S3, in MicroPython alone (C is the ESP32-C3's): `Pin(1)`, `Pin('D0')` and `Pin.board.D0` are its first pad. It has an LED of its
+own, `Pin('LED')` (GPIO21), which lights at 0: its starter program blinks it. Its memory chip (PSRAM) and its expansion
+connector, with the Sense board's camera, microphone and microSD card, are not simulated. It has not been tried on a real board
+either.
+
 ## A project
 
 - **New Project ▸ Single device**, its Device Type, then the board. The project starts with the board alone on its
@@ -60,7 +65,7 @@ buttons, its battery and its antenna are not simulated, and its programs have no
 - **Or an example** of its Device Type, the FPGA examples' designs on the board, named with the board's suffix
   ([the examples](examples.md)): blinky, traffic, stopwatch, clock, lock and uart on every board (the Explorer 16/32 has
   no uart): blinky-arduino … uart-arduino, blinky-pic24 … lock-pic24, blinky-pico … uart-pico, blinky-esp32 …
-  uart-esp32 (and the ESP32-S3's, the C3's and the XIAO ESP32C3's, blinky-esp32s3 …, blinky-esp32c3 …, blinky-xiaoc3 …), blinky-microbit … uart-microbit,
+  uart-esp32 (and the ESP32-S3's, the C3's and the XIAOs', blinky-esp32s3 …, blinky-esp32c3 …, blinky-xiaoc3 …, blinky-xiaos3 …), blinky-microbit … uart-microbit,
   blinky-nucleo … uart-nucleo, blinky-bluepill … uart-bluepill, blinky-g2et … uart-g2et, blinky-fr2433 … uart-fr2433.
   The Explorer 16/32's buttons S3..S6 stand for the FPGA boards' buttons and switches (each program's first lines say
   which), its LCD for their display, and lock-pic24's code is set with the potentiometer R6.

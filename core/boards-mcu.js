@@ -19,6 +19,7 @@ const esp32Pins = () => [0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19, 21, 2
 const esp32c3Pins = () => [...Array(11).keys(), 20, 21].map(n => `GPIO${n}`);
 // (a XIAO ESP32C3's pads D0…D10, #10123, Seeed's wiki's pin map)
 const xiaoC3Pins = () => [2, 3, 4, 5, 6, 7, 21, 20, 8, 9, 10].map(n => `GPIO${n}`);
+const xiaoS3Pins = () => [1, 2, 3, 4, 5, 6, 43, 44, 7, 8, 9, 21].map(n => `GPIO${n}`);   // (GPIO21 its LED's)
 const esp32s3Pins = () => [...Array(22).keys(), ...Array.from({ length: 14 }, (_, i) => 35 + i)].map(n => `GPIO${n}`);
 // (a Pico's LED on GP25; a W board's GPIO25 is its wireless chip's chip select, its LED that chip's: no pin of its, #9711)
 const picoPins = ({ w = false } = {}) => [...[...Array(23).keys()], ...(w ? [] : [25]), 26, 27, 28].map(n => `GP${n}`);
@@ -115,6 +116,12 @@ const BOARD_ROWS = [
   // sheet 3), none 5 V tolerant: an input's highest level VDD + 0.3 V (Espressif's ESP32-C3 data sheet v2.5, table 5-4))
   { id: 'xiao-esp32c3', name: 'XIAO ESP32C3', arch: 'esp32', chip: 'esp32c3', mcu: 'ESP32-C3', starterLed: 'GPIO10', clockHz: 160e6, vio: 3.3, pins: xiaoC3Pins(), firmwares: ['py', 'hex'], build: 'esp32c3', network: true, uarts: { UART0: { tx: 'GPIO21', rx: 'GPIO20' }, UART1: { tx: 'GPIO10', rx: 'GPIO9' } },
     spis: { SPI1: { sck: 'GPIO8', mosi: 'GPIO10', miso: 'GPIO9', ss: 'GPIO20' } }, i2cs: { I2C0: { scl: 'GPIO7', sda: 'GPIO6' } } },
+  // (its S3, #10123: the same pads; its pins from Seeed's wiki (wiki.seeedstudio.com/xiao_esp32s3_getting_started) and its
+  // schematic v1.4, sheet 4; its buses and its 240 MHz MicroPython's own for it (v1.29.0's SEEED_XIAO_ESP32S3); SPI's SS,
+  // GPIO44, Arduino's (arduino-esp32's variants/XIAO_ESP32S3); its console its USB's, so its UART0, D6 and D7, the program's;
+  // its LED on GPIO21, on no pad, lit at 0; none of its pads 5 V tolerant (Espressif's ESP32-S3 data sheet v2.2, table 5-4))
+  { id: 'xiao-esp32s3', name: 'XIAO ESP32S3', arch: 'esp32', chip: 'esp32s3', mcu: 'ESP32-S3', led: 'GPIO21', ledOn: 0, starterLed: 'GPIO21', clockHz: 240e6, vio: 3.3, pins: xiaoS3Pins(), firmwares: ['py'], network: true, uarts: { UART0: { tx: 'GPIO43', rx: 'GPIO44' } },
+    spis: { SPI1: { sck: 'GPIO7', mosi: 'GPIO9', miso: 'GPIO8', ss: 'GPIO44' } }, i2cs: { I2C0: { scl: 'GPIO6', sda: 'GPIO5' } } },
   // (a BBC micro:bit v2, #6646: its nRF52833 in MicroPython, behavioural as the ESP32's, its program a .py; its edge
   // connector's pins P0…P20, button A on P5 and B on P11, its display's columns on P3, P4, P6, P7 and P10)
   // (its UART, SPI and I²C on the pins its program gives them, #6646's phase 3: these the System's interfaces' — its UART on

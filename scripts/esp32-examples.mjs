@@ -126,6 +126,9 @@ SWS = [Pin(n, Pin.IN, Pin.PULL_DOWN) for n in (39, 21, 47, 48)]
   // (the XIAO ESP32C3's 11 pads, #10123: outputs on the two the chip reads as it starts, D0 (GPIO2) and D9 (GPIO9: at 0 it
   // waits for a download), and on D6 (GPIO21), which its boot writes on and Seeed asks to be an output only)
   xiaoc3: chained({ board: 'xiao-esp32c3', name: 'XIAO ESP32C3', uart: 'UART1', ser: 2, srclk: 21, rclk: 9, btn: [3, 4, 5, 10], sw: [6, 7, 8, 20] }),
+  // (the XIAO ESP32S3's, #10123: SRCLK on D6 (GPIO43), its UART0's TX, which its boot writes on; D2 (GPIO3), read as it
+  // starts, an output)
+  xiaos3: chained({ board: 'xiao-esp32s3', name: 'XIAO ESP32S3', uart: 'UART0', ser: 1, srclk: 43, rclk: 3, btn: [2, 4, 5, 6], sw: [7, 8, 9, 44] }),
 };
 
 // ------------------------------------------------------------------ the bench

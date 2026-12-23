@@ -49,7 +49,7 @@ uiTest('#7604 Change… a processor board: a Pico an ESP32 from its row, its nam
   assert.deepEqual(d.types, ['Raspberry Pi Pico', 'ESP32', 'micro:bit']);
   assert.deepEqual(d.boards, ['pico', 'pico-w', 'pico2', 'pico2-w', 'chip:rp2040-qfn56']);   // (its bare chip too, #7675)
   const e = await choose(page, { type: 'ESP32' });
-  assert.deepEqual([e.labels, e.boards], [['Device Type:', 'Evaluation Development Board:'], ['esp32-devkitc', 'esp32-c3-devkitm', 'esp32-s3-devkitc', 'xiao-esp32c3']]);
+  assert.deepEqual([e.labels, e.boards], [['Device Type:', 'Evaluation Development Board:'], ['esp32-devkitc', 'esp32-c3-devkitm', 'esp32-s3-devkitc', 'xiao-esp32c3', 'xiao-esp32s3']]);
   assert.deepEqual(e.said, ['pico: its Python firmware MicroPython now (the ESP32 DevKitC has no CircuitPython)', 'pico: its program\'s pins are the Raspberry Pi Pico\'s: check them on the ESP32 DevKitC (ESP32)',
     'pico: its UART0 the ESP32 DevKitC\'s UART2 now', 'pico: named esp32, its folder with it']);
   await page.click('.dlg-overlay button', { text: 'Change' });

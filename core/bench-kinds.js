@@ -363,6 +363,10 @@ export const MCU_BOARD_FIDELITY = {
     { kind: 'models', text: 'its pads D0 to D10, by their GPIO\'s number; in MicroPython by their name on the board too, with its default pins for this board' },
     { kind: 'omits', text: 'its BOOT and RESET buttons, its charge LED, its battery\'s charger and pads, the JTAG pads under it and its antenna' },
   ],
+  'xiao-esp32s3': [
+    { kind: 'models', text: 'its pads D0 to D10, by their GPIO\'s number or by their name on the board, its LED (GPIO21, on at 0), and MicroPython\'s default pins for this board' },
+    { kind: 'omits', text: 'its BOOT and RESET buttons, its charge LED, its battery\'s charger and pads, the pads under it, its antenna, its PSRAM and its expansion connector (the Sense board\'s camera, microphone and microSD card)' },
+  ],
 };
 
 /** The engines that simulate the part of definition `d` (a board, a device's own chip, an instrument): [{ name (null: its

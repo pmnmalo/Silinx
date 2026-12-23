@@ -50,7 +50,7 @@ export const processorBoardOf = pj => (systemOnBench(pj) && mcuBoard(pj?.board) 
 export const isMultiDevice = pj => systemOnBench(pj) && !processorBoardOf(pj);
 
 // its node's id: the board's short name
-const NODE_ID = { 'arduino-uno': 'uno', 'arduino-nano': 'nano', 'arduino-mega': 'mega', 'arduino-leonardo': 'leonardo', 'explorer-1632': 'pic', picdem2plus: 'pic16', pico: 'pico', 'pico-w': 'picow', pico2: 'pico2', 'pico2-w': 'pico2w', 'esp32-devkitc': 'esp32', 'esp32-c3-devkitm': 'esp32c3', 'esp32-s3-devkitc': 'esp32s3', 'xiao-esp32c3': 'xiaoc3', 'microbit-v2': 'microbit', 'nucleo-f401re': 'nucleo', bluepill: 'bluepill', 'msp-exp430g2et': 'g2et', 'msp-exp430fr2433': 'fr2433' };
+const NODE_ID = { 'arduino-uno': 'uno', 'arduino-nano': 'nano', 'arduino-mega': 'mega', 'arduino-leonardo': 'leonardo', 'explorer-1632': 'pic', picdem2plus: 'pic16', pico: 'pico', 'pico-w': 'picow', pico2: 'pico2', 'pico2-w': 'pico2w', 'esp32-devkitc': 'esp32', 'esp32-c3-devkitm': 'esp32c3', 'esp32-s3-devkitc': 'esp32s3', 'xiao-esp32c3': 'xiaoc3', 'xiao-esp32s3': 'xiaos3', 'microbit-v2': 'microbit', 'nucleo-f401re': 'nucleo', bluepill: 'bluepill', 'msp-exp430g2et': 'g2et', 'msp-exp430fr2433': 'fr2433' };
 /** The node's id of the processor board `id`. */
 export const processorNodeId = id => NODE_ID[id] ?? 'mcu';
 
@@ -312,7 +312,7 @@ export function starterFiles(board, id, runtime = null, lang = null) {
   // (an ESP32's Pin has no toggle(), MicroPython's RP2040's only: its level kept by the program, #5875)
   // (on GPIO2, or where its maker's own first program has it: `starterLed`, #10123)
   const gpio = Number((b.starterLed ?? 'GPIO2').slice(4));
-  if (b.arch === 'esp32') return { firmware: `${id}/main.py`, files: [{ path: `${id}/main.py`, text: MICROPYTHON(b.name, gpio).replace('its LED on', `an LED on GPIO${gpio} on`).replace(`led = Pin(${gpio}, Pin.OUT)\n`, `led = Pin(${gpio}, Pin.OUT)\non = False\n`).replace('    led.toggle()\n', '    on = not on\n    led.value(on)\n') }] };
+  if (b.arch === 'esp32') return { firmware: `${id}/main.py`, files: [{ path: `${id}/main.py`, text: MICROPYTHON(b.name, gpio).replace('its LED on', `${b.led ? 'its' : 'an'} LED on GPIO${gpio} on`).replace(`led = Pin(${gpio}, Pin.OUT)\n`, `led = Pin(${gpio}, Pin.OUT)\non = False\n`).replace('    led.toggle()\n', '    on = not on\n    led.value(on)\n') }] };
   // (an STM32 board's C, #6647: its firmware the .hex its Build makes)
   if (b.build === 'stm32') return { firmware: builtFirmwarePath(id, id), files: [{ path: `${id}/main.c`, text: stm32Starter(board) }] };
   // (a PIC16 board's C, #5506: built outside Silinx, no firmware till its .hex is given)

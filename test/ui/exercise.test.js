@@ -548,7 +548,7 @@ uiTest('#7894 a program\'s exercise: New Exercise on an Arduino\'s project, its 
   assert.equal(await page.eval((d) => document.querySelector(`${d} [data-prop="test-expect"]`).value, D), '10 D13 1\n1 D7 z\n- "ON"');
   // (each processor board; one whose serial port is MicroPython's console has no baud)
   const options = await page.eval((d) => [...document.querySelectorAll(`${d} [data-prop="board"] option`)].map((e) => e.value), D);
-  assert.deepEqual([options.length, options.includes('pico2'), options.includes('nucleo-f401re')], [18, true, true]);
+  assert.deepEqual([options.length, options.includes('pico2'), options.includes('nucleo-f401re')], [19, true, true]);
   await fill('board', 'pico2');
   let B = await look();
   assert.deepEqual([B.board, B.labels.includes('Serial port (baud)')], [['Raspberry Pi Pico 2'], false]);

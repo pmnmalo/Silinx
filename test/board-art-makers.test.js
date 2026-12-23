@@ -21,6 +21,7 @@ const { boardArtLoaded, boardDrawing } = await import('../web/js/circuit-draw-bo
 const ON_FIRST_USE = {
   picdem2plus: ['circuit-draw-picdem', 'picdemArt'],
   'xiao-esp32c3': ['emulator-xiao', 'xiaoArt'],
+  'xiao-esp32s3': ['emulator-xiao', 'xiaoArt'],
 };
 
 // a part's place in the board's length and width, 0 to 1 (x from the left, y from the top)

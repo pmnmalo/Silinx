@@ -43,6 +43,7 @@ export function ledTip(id) {
   if (OWN_LED[id]) return OWN_LED[id];
   const b = mcuBoard(id);
   if (id === 'bluepill') return `LED (${b.led})`;
+  if (id === 'xiao-esp32s3') return `LED (${b.led}, on at 0)`;
   if (id === 'nucleo-f401re') return `LD2 (${b.led})`;
   return null;
 }
