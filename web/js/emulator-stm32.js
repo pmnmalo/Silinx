@@ -42,20 +42,22 @@ function bluePillArt() {
     return `<circle cx="${x}" cy="${y}" r="9" fill="${GOLD}"/><circle cx="${x}" cy="${y}" r="4.5" fill="${C.hole}"/>`
       + svgText(x + 3, top ? y + 15 : y - 13, silkOf(q.name), { size: 7, fill: C.silk, anchor: top ? 'end' : 'start', rotate: true });
   }).join('');
-  const usb = `<rect x="0" y="84" width="42" height="48" rx="3" fill="${METAL}" stroke="${METAL_EDGE}" stroke-width="2"/><rect x="6" y="98" width="12" height="20" rx="2" fill="${METAL_EDGE}"/>`;
-  const l = { x: 96, y: 136 }, on = { x: 96, y: 80 };
-  const leds = smd(on.x, on.y, 'red') + svgText(on.x + 18, on.y + 3, 'PWR', { size: 6, fill: C.silk, anchor: 'start' })
-    + smd(l.x, l.y, 'green') + svgText(l.x + 18, l.y + 3, 'PC13', { size: 6, fill: C.silk, anchor: 'start' });
-  const reset = button(150, 108, 'black') + svgText(150, 84, 'RESET', { size: 6, fill: C.silk });
-  const crystal = `<rect x="182" y="96" width="34" height="22" rx="10" fill="${METAL}" stroke="${METAL_EDGE}"/>` + svgText(199, 111, '8.000', { size: 6, fill: '#333', weight: 'normal' });
-  const chip = ic(232, 74, 68, 68, ['STM32', 'F103C8T6'], 8);
+  // (its parts where two independent photos have them, #9775: stm32-base.org's and the Zephyr Project's pinout diagram's)
+  const usb = `<rect x="0" y="74" width="50" height="66" rx="3" fill="${METAL}" stroke="${METAL_EDGE}" stroke-width="2"/><rect x="8" y="94" width="14" height="26" rx="2" fill="${METAL_EDGE}"/>`;
+  const l = { x: 423, y: 145 }, on = { x: 423, y: 76 };
+  const leds = smd(on.x, on.y, 'red') + svgText(on.x, on.y + 14, 'PWR', { size: 6, fill: C.silk })
+    + smd(l.x, l.y, 'green') + svgText(l.x, l.y - 8, 'PC13', { size: 6, fill: C.silk });
   // (the BOOT0 and BOOT1 jumpers: two rows of three pins, a yellow jumper each on 0)
-  const jumpers = [0, 1].map(r => [0, 1, 2].map(c => malePin(330 + c * 20, 86 + r * 22)).join('')
-    + `<rect x="${330 - 9}" y="${86 + r * 22 - 9}" width="38" height="18" rx="2" fill="#e8c21c" opacity="0.92"/>`).join('')
-    + svgText(330, 136, '0', { size: 6, fill: C.silk }) + svgText(370, 136, '1', { size: 6, fill: C.silk })
-    + svgText(398, 89, 'BOOT0', { size: 6, fill: C.silk, anchor: 'start' }) + svgText(398, 111, 'BOOT1', { size: 6, fill: C.silk, anchor: 'start' });
-  // (the SWD header at the right end: 3.3, IO, CLK, GND)
-  const swd = ['3.3', 'IO', 'CLK', 'GND'].map((n, i) => malePin(476, 72 + i * 24) + svgText(458, 75 + i * 24, n, { size: 6, fill: C.silk, anchor: 'end' })).join('');
+  const jumpers = [0, 1].map(r => [0, 1, 2].map(c => malePin(108 + c * 20, 76 + r * 22)).join('')
+    + `<rect x="${108 - 9}" y="${76 + r * 22 - 9}" width="38" height="18" rx="2" fill="#e8c21c" opacity="0.92"/>`).join('')
+    + svgText(94, 79, '0', { size: 6, fill: C.silk, anchor: 'end' }) + svgText(94, 101, '0', { size: 6, fill: C.silk, anchor: 'end' })
+    + svgText(164, 79, 'BOOT0', { size: 6, fill: C.silk, anchor: 'start' }) + svgText(164, 101, 'BOOT1', { size: 6, fill: C.silk, anchor: 'start' });
+  const reset = button(142, 135, 'black') + svgText(164, 138, 'RESET', { size: 6, fill: C.silk, anchor: 'start' });
+  const chip = ic(220, 74, 68, 68, ['STM32', 'F103C8T6'], 8);
+  const crystal = `<rect x="316" y="67" width="40" height="82" rx="18" fill="${METAL}" stroke="${METAL_EDGE}"/>` + svgText(339, 108, '8.000', { size: 8, fill: '#333', weight: 'normal', rotate: true })
+    + ic(373, 74, 30, 68, ['32.768'], 6);
+  // (the SWD header at the right end: GND, CLK, IO, 3.3)
+  const swd = ['GND', 'CLK', 'IO', '3.3'].map((n, i) => malePin(476, 72 + i * 24) + svgText(458, 75 + i * 24, n, { size: 6, fill: C.silk, anchor: 'end' })).join('');
   const art = `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="4" fill="${C.pcb}" stroke="${C.edge}" stroke-width="2"/>`
     + pads + usb + leds + reset + crystal + chip + jumpers + swd;
   return { art, W, H, at, l, on };

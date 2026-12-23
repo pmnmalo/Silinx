@@ -245,15 +245,15 @@ export const MCU_CHIP = {
   },
   bluepill: {
     device: 'STM32F103C8', package: 'LQFP48', form: 'qfp', names: () => F103C8_LQFP48,
-    chip: { x: 232, y: 74, w: 68, h: 68 }, as: stm32Pin({ NRST: 'NRST', VDD: '3V3', VDDA: '3V3' }),
+    chip: { x: 220, y: 74, w: 68, h: 68 }, as: stm32Pin({ NRST: 'NRST', VDD: '3V3', VDDA: '3V3' }),
     to: { PC13: ['LED'], NRST: ['RESET button'], PD0: ['XTAL IN'], PD1: ['XTAL OUT'], BOOT0: ['BOOT0 jumper'], PB2: ['BOOT1 jumper'],
       PA13: ['SWD IO'], PA14: ['SWD CLK'], PA11: ['USB D-'], PA12: ['USB D+'] },
     points: {
-      // (its PC13 LED, its reset button's top, its 8 MHz crystal's right edge, its BOOT0 and BOOT1 jumpers, its SWD header, its
+      // (its PC13 LED, its reset button's right edge, its 8 MHz crystal's left edge, its BOOT0 and BOOT1 jumpers, its SWD header, its
       // USB socket)
-      LED: { x: 102, y: 136, dir: 'out' }, 'RESET button': { x: 150, y: 92, dir: 'in' }, 'XTAL IN': { x: 216, y: 102, dir: 'in' }, 'XTAL OUT': { x: 216, y: 112, dir: 'in' },
-      'BOOT0 jumper': { x: 330, y: 86, dir: 'in' }, 'BOOT1 jumper': { x: 330, y: 108, dir: 'in' }, 'SWD IO': { x: 467, y: 96, dir: 'io' }, 'SWD CLK': { x: 467, y: 120, dir: 'in' },
-      'USB D-': { x: 42, y: 102, dir: 'io' }, 'USB D+': { x: 42, y: 114, dir: 'io' },
+      LED: { x: 417, y: 145, dir: 'out' }, 'RESET button': { x: 158, y: 135, dir: 'in' }, 'XTAL IN': { x: 316, y: 100, dir: 'in' }, 'XTAL OUT': { x: 316, y: 114, dir: 'in' },
+      'BOOT0 jumper': { x: 137, y: 76, dir: 'in' }, 'BOOT1 jumper': { x: 137, y: 98, dir: 'in' }, 'SWD IO': { x: 467, y: 120, dir: 'io' }, 'SWD CLK': { x: 467, y: 96, dir: 'in' },
+      'USB D-': { x: 50, y: 102, dir: 'io' }, 'USB D+': { x: 50, y: 114, dir: 'io' },
     },
     route: {},
   },

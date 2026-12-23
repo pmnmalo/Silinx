@@ -1,4 +1,4 @@
-// The processor boards' own parts drawn where their makers' photos and drawings have them (#9766, #9767, #9768, #9769,
+// The processor boards' own parts drawn where their makers' photos and drawings have them (#9766, #9767, #9768, #9769, #9775,
 // #5636): their order along and across the board, written here from the makers' documents, against the points Show inside
 // wires (core/board-chip-mcu.js) and the drawings (web/js/emulator-*.js), which must agree with each other.
 import { test } from 'node:test';
@@ -69,5 +69,14 @@ test('#9769 the Nucleo-F401RE: ST\'s UM1724, figures 1 and 3', () => {
   near(mid(id), [0.47, 0.72], 'its microcontroller'); near(at(id, 'X2 IN'), [0.33, 0.89], 'X2');
   near([a.on.x / a.W, a.on.y / a.H], [0.33, 0.51], 'LD3');
   assert.ok(Math.abs(a.b1.x - MCU_CHIP[id].points.B1.x) < 1 && a.l.x === MCU_CHIP[id].points.LD2.x, 'the live B1 and LD2 where Show inside wires them');
+  for (const [n, p] of Object.entries(MCU_CHIP[id].points)) assert.ok(drawn(a.art, [p.x, p.y]), `${n}: on its part's drawing`);
+});
+
+test('#9775 the Blue Pill: two photos that agree (stm32-base.org\'s top view, the Zephyr Project\'s pinout diagram), the USB on the left', () => {
+  const id = 'bluepill', a = stm32Art(id);
+  near(at(id, 'BOOT0 jumper'), [0.26, 0.33], 'BOOT0'); near(at(id, 'RESET button'), [0.3, 0.62], 'reset'); near(mid(id), [0.51, 0.5], 'its microcontroller');
+  near(at(id, 'XTAL IN'), [0.64, 0.5], 'its crystal'); near([a.l.x / a.W, a.l.y / a.H], [0.85, 0.68], 'its PC13 LED'); near([a.on.x / a.W, a.on.y / a.H], [0.85, 0.35], 'its power LED');
+  // (the SWD header from the top: GND, CLK, IO, 3.3)
+  assert.ok(at(id, 'BOOT1 jumper')[1] > at(id, 'BOOT0 jumper')[1] && at(id, 'SWD IO')[1] > at(id, 'SWD CLK')[1]);
   for (const [n, p] of Object.entries(MCU_CHIP[id].points)) assert.ok(drawn(a.art, [p.x, p.y]), `${n}: on its part's drawing`);
 });
