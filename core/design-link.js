@@ -16,7 +16,7 @@
 // Isomorphic: the codec is the browser's CompressionStream (in Node too), or one given.
 import { browserCodec, createZip } from './zip.js';
 import { VIEW_RE, isCSource, viewHdl } from './view-hdl.js';
-import { loadTranslator, needsTranslator } from './translate-lazy.js';   // (#10009)
+import { loadTranslator, needsTranslator, translatorError } from './translate-lazy.js';   // (#10009)
 import { drawingHash, stampHdl } from './hdl-cache.js';
 import { gateEntries, gateMessages, normalizePath } from './import-gate.js';
 import { foldsToProjectFile, PROJECT_FILE } from './fold-name.js';
@@ -159,7 +159,7 @@ export async function decodeDesign(design, { codec = browserCodec() } = {}) {
     for (const target of made_) {
       const from = Object.keys(texts).find(p => VIEW_RE.test(p) && (() => { try { return JSON.parse(texts[p])?.generatedFile === target; } catch { return false; } })());
       const text = from ? await made(from, texts[from], mods, target) : null;
-      if (text === null) warnings.push(`${target}: not made again from ${from || 'its drawing'}`);
+      if (text === null) warnings.push(`${target}: not made again from ${from || 'its drawing'}${from && translatorError() && /\.circ\.json$/i.test(from) ? `: ${translatorError()}` : ''}`);
       else madeEntries.push({ path: target, data: text });
     }
   }

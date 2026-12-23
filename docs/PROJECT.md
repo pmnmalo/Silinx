@@ -379,6 +379,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     an FPGA's HDL (VHDL-93, VHDL-2008, Verilog or SystemVerilog; an empty state machine its entity or module of its ports,
     its outputs at their defaults), a microcontroller's C (an Arduino's, a PIC24's, an STM32's, an MSP430's, #7842) or
     MicroPython (an ESP32's, a Pico's); a C or C++ function of Silinx HLS its HDL.
+    A circuit whose Verilog cannot be made because the VHDL to Verilog translator could not be loaded (it loads on first
+    use, #10009, `core/translate-lazy.js`: no network, or a page left open while a new version was published) is not one
+    with errors: its project opens, a warning says the cause, and its HDL file stays as it is until the translator loads.
     **The bench has no target language** (#8219, the maintainer's decisions of 2026-12-12; `core/bench-hdl.js`): a drawing
     of the bench (a module of its `src/`: a Circuit project's every drawing, a circuit included) has no HDL file, none
     made nor kept, by New Source, the wizards, `write_file`, a drawing's save or a project's opening; its row shows its

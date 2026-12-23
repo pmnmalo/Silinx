@@ -131,9 +131,13 @@ function generatedHdl(path, m, modules) {
     if (errs.length) return { path, lang, text: '', module: t.name || null, errors: errs };
     return out(generateTableHdl({ ...t, lang }, lang, { source: path.split('/').pop() }).code);
   } catch (e) {
-    return { path, lang, text: '', module: m.name || null, errors: [`${path}: ${e.message}`] };
+    return { path, lang, text: '', module: m.name || null, errors: [`${path}: ${e.message}`], ...(e.notLoaded ? { notLoaded: true } : {}) };
   }
 }
+
+/** Why a drawing's HDL is not made, of viewHdl's or drawingInLanguage's result: its errors; or, `notLoaded`, what could not
+ *  be loaded, no fault of the drawing's (#10009). */
+export const whyNotMade = (r, path) => `${r.notLoaded ? 'its HDL cannot be made' : 'it has errors'}: ${r.errors.map(e => e.replace(`${path}: `, '')).join('; ')}`;
 
 /**
  * The module a drawn source is synchronized with, among the modules of its HDL file
@@ -225,5 +229,5 @@ export function drawingInLanguage(path, text, lang, { modules = {} } = {}) {
   const r = drawnHdl(path, { ...model, generatedFile: undefined }, modules);
   const target = from && from.replace(/\.[^./]+$/, ext);
   if (from && !r.errors.length) model.generatedFile = target;
-  return { model, text: JSON.stringify(model, null, /\.sch\.json$/i.test(path) ? 1 : 2), from, target, hdl: r.text, module: r.module, errors: r.errors };
+  return { model, text: JSON.stringify(model, null, /\.sch\.json$/i.test(path) ? 1 : 2), from, target, hdl: r.text, module: r.module, errors: r.errors, ...(r.notLoaded ? { notLoaded: true } : {}) };
 }

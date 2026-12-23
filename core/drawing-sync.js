@@ -11,7 +11,7 @@ import { compile } from './compile.js';
 import { circuitPartModules } from './circuit-modules.js';
 import { benchModule } from './bench-flatten.js';
 import { attachSymbols, isSymbolFile, modulesFromLibrary } from './schdoc.js';
-import { VIEW_RE, definesModule, drawingInLanguage, drawnHdlClash, drawnHdlPath, modelLanguage, viewHdl } from './view-hdl.js';
+import { VIEW_RE, definesModule, drawingInLanguage, drawnHdlClash, drawnHdlPath, modelLanguage, viewHdl, whyNotMade } from './view-hdl.js';
 import { systemOnBench, ownBench } from './project-devices.js';
 import { useProjectParts } from './circuit-kicad.js';
 import { modelRunners, withDrawingModels } from './circuit-live-model.js';
@@ -127,7 +127,7 @@ export async function syncDrawing(P, name, path, modules = null, { fast = false,
     if (needsTranslator(path)) await loadTranslator();
     const r = drawingInLanguage(path, JSON.stringify(m), modelLanguageId(m, m.lang), { modules: await modsOf() });
     const L = m.lang === 'verilog' ? (isSvModel(m) ? 'SystemVerilog' : 'Verilog') : 'VHDL';
-    if (!r.hdl || r.errors.length) return { target, written: null, removed: null, stale: r.errors.map(e => e.replace(`${path}: `, '')).join('; '), messages: [`WARNING: ${target} not made in ${L} yet: ${path} has errors: ${r.errors.map(e => e.replace(`${path}: `, '')).join('; ')}`] };
+    if (!r.hdl || r.errors.length) return { target, written: null, removed: null, stale: r.errors.map(e => e.replace(`${path}: `, '')).join('; '), ...(r.notLoaded ? { notLoaded: true } : {}), messages: [`WARNING: ${target} not made in ${L} yet: ${r.notLoaded ? '' : `${path} has errors: `}${r.errors.map(e => e.replace(`${path}: `, '')).join('; ')}`] };
     if (tree.includes(r.target)) return { target, written: null, removed: null, stale: null, messages: [`WARNING: the HDL of ${path} is not made in ${L}: ${r.target} exists already`] };
     await P.deleteFile(name, target);
     await P.writeFile(name, r.target, await stampHdl(r.hdl, await drawingHash(r.text), m.lang));
@@ -147,7 +147,7 @@ export async function syncDrawing(P, name, path, modules = null, { fast = false,
   const r = viewHdl(path, JSON.stringify(m), { modules: await modsOf(), linked: () => false });
   if (r.errors.length) {
     const why = r.errors.map(e => e.replace(`${path}: `, '')).join('; ');
-    return { target, written: null, removed: null, stale: why, messages: [`WARNING: ${target} not updated: ${path} has errors: ${why}`] };
+    return { target, written: null, removed: null, stale: why, ...(r.notLoaded ? { notLoaded: true } : {}), messages: [`WARNING: ${target} not updated: ${r.notLoaded ? '' : `${path} has errors: `}${why}`] };
   }
   const want = await stampHdl(r.text, dh, isVerilog(target) ? 'verilog' : 'vhdl');
   if (had === want) return unchanged;
@@ -395,7 +395,7 @@ export async function adoptDrawing(P, name, path, { deleted = false } = {}) {
   if (r?.errors.length) {
     // (with errors: a module by itself until it has none, said, #5799; Check Syntax says them too)
     const why = r.errors.map(e => e.replace(`${path}: `, '')).join('; ');
-    return { target: null, written: null, removed: null, stale: why, messages: [`WARNING: ${path} has no HDL file yet: it has errors: ${why}`] };
+    return { target: null, written: null, removed: null, stale: why, messages: [`WARNING: ${path} has no HDL file yet: ${whyNotMade(r, path)}`] };
   }
   if (!r || !r.module || !r.text) return null;
   const target = drawnHdlPath(path, r.module, r.language);
@@ -451,7 +451,7 @@ export async function staleDrawings(P, name, hdl = null) {
     const at = await nodeOfDrawing(P, name, f);
     if (needsTranslator(f)) await loadTranslator();
     try { r = isCpuLang(at?.lang) ? drawingC(f, JSON.stringify(link.m), { lang: at.lang, ...nodeCodeOpts(at.node) }) : viewHdl(f, JSON.stringify(link.m), { modules: kindOf(f) === 'sch' ? mods : {}, linked: () => false }); } catch { /* not a drawing */ }
-    if (r?.errors?.length) out.push({ target: link.target, from: f, why: `it has errors: ${r.errors.map(e => e.replace(`${f}: `, '')).join('; ')}` });
+    if (r?.errors?.length) out.push({ target: link.target, from: f, why: whyNotMade(r, f) });
   }
   return out;
 }

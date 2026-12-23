@@ -50,17 +50,19 @@ export function submissionSources({ project, files }) {
   let modules = {};
   try { modules = modulesFromLibrary(compile(base), { sources: Object.fromEntries(base.map(s => [s.path, s.text])) }); } catch { /* none */ }
   const drawn = [];
+  let notLoaded = false;   // (the translator could not be loaded: no fault of the submission's, #10009)
   for (const { p, m } of own) {
     const lang = m.lang || (m.generatedFile ? langOf(m.generatedFile) : null) || hdlLanguageOf(pj);
     let r;
     try { r = viewHdl(p, JSON.stringify(m), { modules, linked: () => false, lang }); } catch (e) { errors.push(`${p}: ${e.message}`); continue; }
     if (!r) continue;
+    if (r.notLoaded) notLoaded = true;
     if (r.errors.length) { errors.push(...r.errors.map(e => (e.startsWith(`${p}:`) ? e : `${p}: ${e}`))); continue; }
     used.drawings.add(drawingKind(p));
     drawn.push({ path: m.generatedFile || r.path, lang: r.lang, text: r.text, drawing: p });
   }
   for (const s of base) used.languages.add(s.lang);
-  return { sources: submissionStandards({ project, files }, [...base, ...drawn], Object.fromEntries(drawn.map(s => [s.path, s.drawing]))), errors, used };
+  return { sources: submissionStandards({ project, files }, [...base, ...drawn], Object.fromEntries(drawn.map(s => [s.path, s.drawing]))), errors, used, ...(notLoaded ? { notLoaded } : {}) };
 }
 
 // the design units a set of sources defines (lower case), for the clashes with the exercise's
@@ -90,9 +92,9 @@ export function portProblems(top, ports, name) {
 export function prepareDesign(ex, submission, { exerciseUnits = new Set() } = {}) {
   const res = { verdict: null, messages: [], warnings: [], sources: [], lib: null, design: null };
   const fail = (verdict, messages) => Object.assign(res, { verdict, messages: [...res.messages, ...messages] });
-  const { sources, errors, used } = submissionSources(submission);
+  const { sources, errors, used, notLoaded } = submissionSources(submission);
   res.sources = sources;
-  if (errors.length) return fail('CE', errors);
+  if (errors.length) return fail(notLoaded ? 'GE' : 'CE', errors);
   const allow = ex.allow || {};
   const langs = allow.languages || LANGUAGES, kinds = allow.drawings || DRAWINGS;
   const notAllowed = [...[...used.languages].filter(l => !langs.includes(l)).map(l => `${l === 'vhdl' ? 'VHDL' : 'Verilog'} is not allowed in this exercise`),

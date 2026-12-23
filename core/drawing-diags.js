@@ -8,10 +8,10 @@
 
 /** The drawings' failures (`failed`: [{ path, module, errors: ['path: message', …] }], viewHdl's) as diagnostics. */
 export function drawingDiags(failed = []) {
-  return failed.filter(f => f?.errors?.length).map(({ path, errors }) => {
+  return failed.filter(f => f?.errors?.length).map(({ path, errors, notLoaded }) => {
     const why = errors.map(e => String(e).replace(`${path}: `, '')).join('; ');
     return { severity: 'error', file: path, line: 0, col: 0, tool: 'Silinx', drawn: true,
-      message: `its HDL cannot be made: ${why}. Fix ${path} (its HDL is then made).` };
+      message: `its HDL cannot be made: ${why}.${notLoaded ? '' : ` Fix ${path} (its HDL is then made).`}` };
   });
 }
 
