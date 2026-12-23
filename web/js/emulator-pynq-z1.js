@@ -43,7 +43,7 @@ const LED_Y = 521, BTN_Y = 560;
 export function pynqZ1Art(board) {
   return `
     <defs><linearGradient id="pz1pcb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0637a"/><stop offset="1" stop-color="#d4516a"/></linearGradient></defs>
-    <rect x="4" y="4" width="${W - 8}" height="${H - 8}" rx="8" fill="url(#pz1pcb) #da5a72" stroke="#a33a50" stroke-width="3"/>
+    <rect x="4" y="4" width="${W - 8}" height="${H - 8}" rx="8" fill="url(#pz1pcb) #e0637a" stroke="#a33a50" stroke-width="3"/>
     ${holes4(W, H)}
     <rect x="63" y="62" width="20" height="78" rx="2" fill="#141414"/>${text(58, 108, 'QSPI', { size: 9, anchor: 'end', fill: '#2a1016', weight: 'normal' })}${text(58, 126, 'JTAG', { size: 9, anchor: 'end', fill: '#2a1016', weight: 'normal' })}
     ${metal(94, 4, 88, 104)}<rect x="110" y="14" width="22" height="34" fill="#55595f"/><rect x="144" y="14" width="22" height="34" fill="#55595f"/>${tag(145, 133, 'USB HOST', 11)}
