@@ -27,6 +27,18 @@ const modulesGroup = (page) => page.eval((ed) => {
   return [title?.textContent, [...document.querySelectorAll(`${ed} .circ-lib-part[data-group="Project modules"]`)].map((b) => [b.dataset.part, b.textContent.trim(), b.getAttribute('title')])];
 }, ED);
 
+// (the page's first circuit: the live models, not of its start-up, there before its Check, #9844; test/circuit-check-first.test.js's module)
+uiTest('#9844 the first circuit the page opens, its Check: a module\'s chip that cannot run in Try it, the exact warning', E, async (page) => {
+  await makeProject(env, { name: 'CheckFirst', files: { 'xc3s250e/src/stops.v': 'module stops (input a, output y);\n  assign y = ~a;\n  initial $finish;\nendmodule\n',
+    'src/fc.circ.json': JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'fc', lang: 'verilog', parts: [{ id: 'U1', type: 'module:stops', x: 20, y: 20 }], wires: [] }, null, 2) } });
+  await page.openProject('CheckFirst');
+  await page.eval(() => window.SilinxApp.openFile('src/fc.circ.json'));
+  await page.waitFor(() => window.Silinx.active?.circuitEditor && document.querySelector('.doc:not([hidden]) .circuit-editor .circ-lib-part[data-part="module:stops"]'), [], { what: 'the module\'s part in the panel' });
+  await page.click(`${ED} .circ-check`);
+  await page.waitConsole(/completed successfully with 1 warning/);
+  assert.deepEqual(await problems(page), ['WARNING: U1 (stops): its module stops cannot run in Try it: its simulation stopped (finish)']);
+});
+
 uiTest('#6839 a project\'s modules in the Parts panel, a circuit holding one: drawn, checked with no warning, Try it running it; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'ModParts', files: { 'xc3s250e/src/inc2.vhd': INC2, 'src/lab.circ.json': JSON.stringify(LAB, null, 2) } });
   await page.openProject('ModParts');

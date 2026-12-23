@@ -109,20 +109,6 @@ export function modelRunners(lib) {
   };
 }
 
-// (each composition level's HDL compiled once, #7052)
-const levelLibs = new Map();
-/** A level of a palette symbol's composition placed as a part (#7052, core/circuit-modules.js: its `hdls`), run live: its
- *  runner, { make() } or { reason }, as modelRunners' are. */
-export function levelRunner(d) {
-  const key = `${d.type}:${(d.hdls ?? []).map((h) => h.name).join(',')}`;
-  if (!levelLibs.has(key)) {
-    let r;
-    try { const lib = compile((d.hdls ?? []).map((h) => ({ path: `${h.name}.vhd`, text: h.vhdl }))); r = liveModel(lib, d.module).reason ? { reason: liveModel(lib, d.module).reason } : { make: () => liveModel(lib, d.module) }; } catch (e) { r = { reason: e.message }; }
-    levelLibs.set(key, r);
-  }
-  return levelLibs.get(key);
-}
-
 // (each IC's core compiled once, #4397: core/circuit-model-ics.js)
 const cores = new Map();
 /** An IC written once in VHDL (#4397), its core run live: a part's own copy, { run(inputs) → outputs } or { reason }. */

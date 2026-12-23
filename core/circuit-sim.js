@@ -15,7 +15,6 @@ import { setupDevice, evaluateDevice, deviceViews } from './circuit-sim-devices.
 import { createCircuitAnalog, isAnalogCircuit, analogViews } from './circuit-analog.js';
 import { OUTPUT_SPEC, supplySpec, boardSpec } from './circuit-analog-parts.js';
 import { pinKey } from './circuit-modules.js';
-import { levelRunner } from './circuit-live-model.js';
 // (a circuit's chip run by this simulation, #7195: its model set for the runners)
 import './circuit-chip.js';
 
@@ -49,9 +48,8 @@ export function createCircuitSim(m, { nets = circuitNets(m), onLevel = null, onU
     for (const u of d.pulls || []) addDriver(netOfPin(p.id, u.pin), u.value, 'w');
     // (a KiCad part modelled by a module of the project, #4284: its own copy of the module, run live; its outputs after
     // its delay; none to run: its pins drive nothing)
-    // (a composition's level, #7052: its own HDL's)
     // (an instance's parameters, #7194: its module elaborated with them)
-    const live = d.kind === 'model' && (d.hdls ? levelRunner(d) : runner?.(d.module))?.make?.(p.generics ?? null);
+    const live = d.kind === 'model' && runner?.(d.module)?.make?.(p.generics ?? null);
     if (live && !live.reason) {
       const ic = { part: p, def: d, live, ins: d.pins.filter((q) => q.dir === 'in').map((q) => ({ port: pinKey(q), net: netOfPin(p.id, q.n) })),   // (a module part's bit its port[bit], #6839)
         outs: d.pins.filter((q) => q.dir === 'out').map((q) => ({ port: pinKey(q), d: addDriver(netOfPin(p.id, q.n), 'X', 's', MODEL_TPD) })) };

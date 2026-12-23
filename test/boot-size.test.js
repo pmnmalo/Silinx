@@ -222,3 +222,10 @@ test('#8258 Set / Unset as Top Module, Share Project… the netlist models and t
     assert.equal(why(r.graph, late), null, `${late} loads at start-up: ${why(r.graph, late)?.join(' → ')}`);
   }
 });
+
+test('#9844 the circuits\' live models load as a circuit is opened, not at start-up', async () => {
+  const r = await size;
+  for (const late of ['core/circuit-live-model.js', 'core/sch-chip.js', 'core/schlive.js']) {
+    assert.equal(why(r.graph, late), null, `${late} loads at start-up: ${why(r.graph, late)?.join(' → ')}`);
+  }
+});

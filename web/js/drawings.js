@@ -18,7 +18,6 @@ import { modulesFromLibrary } from '/core/schdoc.js';
 import { setModuleParts, partDefOf, setInstanceDefs } from '/core/circuit-parts.js';
 import { moduleParts } from '/core/circuit-modules.js';
 import { docsState } from './state-docs.js';
-import { modelRunners, withDrawingModels, instanceDefs } from '/core/circuit-live-model.js';
 import { loadPrimitives } from '/core/unisim-lazy.js';
 import { circuitChipsOf } from '/core/circuit-check.js';
 import { S, activateDoc, closeDocByPath, compileProject, findDoc, flushDoc, hdlInProject, moduleInfo, openDoc,
@@ -424,8 +423,10 @@ export function petriContextMenu(e, file, moves = []) {
 // the project's modules, as the Check of a circuit reads them (#4283), and their live models, as Try it runs them (#4284):
 // made again when the project was compiled again
 let circuitHdl = {}, circuitHdlLib = null;
+let live = null;   // (core/circuit-live-model.js, not at start-up, #9844: openCircuit awaits it before its editor; read before, it throws, no check left out)
 function circuitModules() {
   if (!designState.lib) return {};
+  const { modelRunners, withDrawingModels, instanceDefs } = live;
   if (designState.lib !== circuitHdlLib) {
     circuitHdlLib = designState.lib;
     try { circuitHdl = { modules: modulesFromLibrary(designState.lib, { sources: Object.fromEntries(designState.sources.map((s) => [s.path, s.text])) }), runner: withDrawingModels(modelRunners(designState.lib), designState.viewTexts || {}, { sources: designState.sources }),
@@ -447,9 +448,11 @@ export function refreshModuleParts() {
 export async function openCircuit(path) {
   const id = `circ:${path}`;
   if (findDoc(id)) return activateDoc(findDoc(id));
+  const pj = S.project.name;
+  live ??= await import('/core/circuit-live-model.js');
+  if (S.project?.name !== pj) return;   // (another project opened meanwhile, #1231)
   circuitModules();   // (its Parts panel's project modules, #6839)
   let model, tag, had;
-  const pj = S.project.name;
   try { had = await api.readFile(pj, path); tag = textTag(had); model = JSON.parse(had); }
   catch (e) { logError(`cannot open ${path}: ${e.message}`); return; }
   const [{ mountCircuitEditor }] = await Promise.all([import('./circuit-editor.js'), import('/core/circuit-boards.js').then((m) => m.loadBoardIo())]);   // (the boards' I/O pins, #8992)
