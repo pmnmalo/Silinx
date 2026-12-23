@@ -72,7 +72,8 @@ test('external-reports: the least permissions, no action, no checkout, no text o
   assert.doesNotMatch(IF, /title|body|head|ref/);
 });
 
-/** The step's script run as GitHub does (bash -e), gh a stand-in: { status, calls, out }; assigned: whom GitHub answers. */
+/** The step's script run as GitHub does (bash -e), gh a stand-in: { status, calls, out }; assigned: whom GitHub answers.
+ *  Its HOME and PATH are the test's, not the machine's (#9911). */
 function script(env, assigned = OWNER) {
   const text = /- run: \|\n((?: {10}.*\n)+)/.exec(JOB)[1].replace(/^ {10}/gm, '');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'external-reports-'));
@@ -81,7 +82,7 @@ function script(env, assigned = OWNER) {
     fs.writeFileSync(log, '');
     fs.writeFileSync(path.join(dir, 'gh'), '#!/bin/bash\necho "$*" >> "$GH_LOG"\ncase "$*" in *--jq*) echo "$ASSIGNED";; esac\n', { mode: 0o755 });
     const r = spawnSync('bash', ['-e', '-c', text], { cwd: dir, encoding: 'utf8',
-      env: { PATH: `${dir}${path.delimiter}${process.env.PATH}`, GH_LOG: log, ASSIGNED: assigned, GITHUB_REPOSITORY: `${OWNER}/repo`, GITHUB_REPOSITORY_OWNER: OWNER, ...env } });
+      env: { HOME: dir, PATH: `${dir}:/usr/bin:/bin`, GH_LOG: log, ASSIGNED: assigned, GITHUB_REPOSITORY: `${OWNER}/repo`, GITHUB_REPOSITORY_OWNER: OWNER, ...env } });
     return { status: r.status, out: r.stdout + r.stderr, calls: fs.readFileSync(log, 'utf8').trim().split('\n').filter(Boolean) };
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
