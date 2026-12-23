@@ -41,7 +41,7 @@ const RGB = [['led1_rgb', 'LD1', COL_X[0]], ['led0_rgb', 'LD0', COL_X[1]]];
 export function coraZ7Art(board) {
   return `
     <defs><linearGradient id="cz7pcb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b3152a"/><stop offset="1" stop-color="#9c1023"/></linearGradient></defs>
-    <rect x="3" y="3" width="${W - 6}" height="${H - 6}" rx="5" fill="url(#cz7pcb) #a81327" stroke="#5e0a16" stroke-width="3"/>
+    <rect x="3" y="3" width="${W - 6}" height="${H - 6}" rx="5" fill="url(#cz7pcb) #b3152a" stroke="#5e0a16" stroke-width="3"/>
     ${holes4(W, H)}
     ${jumper(53, 20, 20, 38)}${text(64, 70, 'JP3', { size: 7 })}<rect x="81" y="0" width="74" height="102" rx="4" fill="#1a1a1a"/><rect x="97" y="6" width="42" height="62" rx="16" fill="#2b2b2b"/>${text(118, 114, '5V ONLY!', { size: 8 })}
     ${metal(199, 0, 55, 36)}<rect x="211" y="0" width="31" height="14" rx="2" fill="#55595f"/>${ic(193, 65, 68, 68)}
