@@ -2,7 +2,8 @@
 // cable of a bench (its stored link removed, a bench node with the ESP32 DevKitC and the Basys2 as parts): edit_circuit's
 // cable added (its line), refused (an interface on it already, a project with no System: nothing written); check_system
 // says its wires as the System's, TX crossed with RX on their pins, no error; edit_system gone (#6590); deleted, its wires
-// gone; its route moved by reshape's bend (#7818); a cable to a board with no interface, one of the kind add given it (#7790).
+// gone; its route moved by reshape's bend (#7818); a cable to a board with no interface, one of the kind add given it (#7790);
+// try_it's notes: a connector on a cable's or the circuit's wire is emulated (#10218).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -283,4 +284,19 @@ test('#7834 a Circuit-start project with two Unos on its bench: a System of them
   const w = await ok('check_drawing', { project: 'circ2', file: BENCH });
   assert.deepEqual(w.data.wires.filter((x) => x.link === 'c1').map((x) => `${x.from.node}.${x.from.pin} -> ${x.to.node}.${x.to.pin}`), ['uno.D1 -> uno2.D0', 'uno2.D1 -> uno.D0']);
   assert.deepEqual([w.data.errors, w.data.warnings], [[], []]);
+});
+
+test('#10218 try_it: a connector a cable of the bench runs through is emulated; its cable deleted, it is not', async () => {
+  await P.createProject({ name: 'ja', template: 'uart-two-fpga' });
+  const notes = async () => (await ok('try_it', { project: 'ja', bench: true, time_ns: 1000 })).data.notes;
+  const clock = (id) => `${id}: Clock clk: 50 MHz on the board`;
+  assert.deepEqual(await notes(), [clock('sender'), clock('receiver')]);
+  await ok('edit_circuit', { project: 'ja', path: BENCH, operations: [{ op: 'delete', id: 'serial' }] });
+  assert.deepEqual(await notes(), [clock('sender'), `${clock('receiver')} · not emulated: ja`]);
+});
+
+test('#10218 try_it: a connector wired to a part of the bench\'s circuit is emulated (adc-pmod\'s Pmod AD1 on JA)', async () => {
+  await P.createProject({ name: 'adc', template: 'adc-pmod' });
+  const r = await ok('try_it', { project: 'adc', bench: true, time_ns: 1000 });
+  assert.deepEqual(r.data.notes, ['fpga: Clock clk: 50 MHz on the board']);
 });

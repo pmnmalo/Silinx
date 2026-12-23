@@ -90,7 +90,7 @@ const CHECKED = (top, sigs, procs) => ['Started : "Check Syntax".', ...PARSED, `
 const ENGINE = (node) => `Try it: bench: ${node}: the design is compiled (its netlist, by Yosys) and runs at up to the board's clock rate; registers without an initial value start at 0, as on the FPGA; the event-driven engine shows X values and the design's messages. Each display digit keeps the last pattern it showed between its refreshes, as your eye does on the real board.`;
 const RAN = ['Try it: bench: sender, receiver ready, 2 board(s).', ENGINE('sender'), ENGINE('receiver'), 'Try it: bench: sender: the serial terminal: TX: tx (pin A3) · RX: rx (pin J3).'];
 const TRIED = [...CHECKED('uart', 38, 16), ...CHECKED('show', 20, 10), 'Try it: bench: compiling…', NOT_SIMULATED.compiled('sender', 'receiver'), 'Try it: bench: sender: Clock clk: 50 MHz on the board',
-  'Try it: bench: receiver: Clock clk: 50 MHz on the board · not emulated: ja', ...RAN];
+  'Try it: bench: receiver: Clock clk: 50 MHz on the board', ...RAN];
 
 uiTest('usability: bench: uart-two-fpga tried on its bench: the sender\'s BTN0, the receiver\'s display and LEDs; Pause, Power cycle, Max speed', E, async (page) => {
   await page.setViewport(1680, 1050);

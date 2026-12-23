@@ -3916,7 +3916,9 @@ Try it and a device's Try it are this section's runs (#8051's phase 5).
   FPGA, `Try it: bench: <node>: Clock clk: 50 MHz on the board` (assumed when its constraints have none, a manual clock's
   buttons, or no clock), and after it `· not emulated: …` the parts its design wires that the run does not show (not its
   LEDs, digits, switches, buttons, knob, its LCD when its drawing writes it, its VGA monitor, its serial port's lines);
-  an information, no warning (`core/fpga-note.js`; the MCP's `try_it` gives the same in its result's `notes`). The bench's
+  what a wire of the run joins, a cable's or the bench's circuit's, is emulated (#10218): a connector (`ja`) is listed when
+  the design's ports on it are all on no wire, by the pins that are on none (`JA3`) when only some are, and not at all when
+  every one is on a wire; an information, no warning (`core/fpga-note.js`; the MCP's `try_it` gives the same in its result's `notes`). The bench's
   Try it runs its boards headless, drawn on the bench (the old view's boards gone, #8372 phase 6).
 - **One list of rates** for every Try it: Real time, Max speed (the scheduler's windows run unpaced), ½, 1/10, 1/100 and
   1/1000 of real time; a bench holding one FPGA and no processor has its clock's rates too (100 kHz … 1 Hz: the FPGA's
