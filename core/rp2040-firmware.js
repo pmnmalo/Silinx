@@ -8,7 +8,8 @@
 // assets/vendor/rp2040/<RP2040_FIRMWARE_RELEASE>/, the build's copies of the server's). The bootrom comes as rp2040js's
 // copy (a TypeScript array of its 32-bit words).
 //
-// Isomorphic ES module, no DOM, no imports.
+// Isomorphic ES module, no DOM.
+import { RP2040_RUNTIMES, RUNTIME_NAMES } from './boards-mcu.js';
 
 // (the releases pinned: PINNED's tags, and the site's folder of the files, #8581)
 const MICROPYTHON_TAG = 'v1.24.1', CIRCUITPYTHON_TAG = '10.3.2';
@@ -19,9 +20,8 @@ export const RP2040_FIRMWARE_RELEASE = `micropython-${MICROPYTHON_TAG}-circuitpy
  *  NOTICE.txt beside them holds (#8581). */
 export const RP2040_NOTICE_SECTIONS = [`micropython ${MICROPYTHON_TAG}`, `circuitpython ${CIRCUITPYTHON_TAG}`, 'pico-bootrom-rp2040 b1'];
 
-/** The Pico's Python firmwares (#5697): a node's `runtime`, MicroPython when it has none. */
-export const RP2040_RUNTIMES = ['micropython', 'circuitpython'];
-export const RUNTIME_NAMES = { micropython: 'MicroPython', circuitpython: 'CircuitPython' };
+// (the Pico's Python firmwares and their names, with the boards' table, #5496)
+export { RP2040_RUNTIMES, RUNTIME_NAMES };
 
 /** The files: { file (as served), url, sha256 (of what is downloaded), what, licence, runtime (a firmware's: one of
  *  RP2040_RUNTIMES), words (a TypeScript Uint32Array to read into bytes), bootOut (CircuitPython's boot_out.txt's first

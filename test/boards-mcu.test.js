@@ -4,10 +4,16 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as boards from '../core/boards-mcu.js';
 import * as doc from '../core/bench-doc.js';
+import * as firmware from '../core/rp2040-firmware.js';
 
 test('#5496 the processor boards moved: core/bench-doc.js gives the same functions and the same table', () => {
-  assert.deepEqual(Object.keys(boards).sort(), ['MCU_BOARDS', 'boardKind', 'mcuBoard', 'mcuType']);
-  for (const [name, v] of Object.entries(boards)) assert.equal(doc[name], v, name);
+  const { RP2040_RUNTIMES, RUNTIME_NAMES, ...table } = boards;
+  assert.deepEqual(Object.keys(table).sort(), ['MCU_BOARDS', 'boardKind', 'mcuBoard', 'mcuType']);
+  for (const [name, v] of Object.entries(table)) assert.equal(doc[name], v, name);
+  // (the Pico's firmwares' names, beside the table: the firmware's module gives the same ones, and the table's Picos have them)
+  assert.deepEqual([firmware.RP2040_RUNTIMES, firmware.RUNTIME_NAMES], [RP2040_RUNTIMES, RUNTIME_NAMES]);
+  assert.deepEqual(Object.keys(RUNTIME_NAMES), RP2040_RUNTIMES);
+  for (const b of boards.MCU_BOARDS) assert.ok((b.runtimes ?? []).every((r) => RUNTIME_NAMES[r]), b.id);
   assert.equal(boards.mcuBoard('nope'), null);
   assert.deepEqual([boards.boardKind(null), boards.mcuType(null)], [null, null]);
   assert.deepEqual([boards.boardKind(boards.mcuBoard('pico2')), boards.mcuType(boards.mcuBoard('pico2'))], ['rp2350', 'rp2040']);

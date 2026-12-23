@@ -2,7 +2,11 @@
 // Arduinos, the Explorer 16/32, the Picos, the ESP32 DevKits, the micro:bit, the STM32's and the MSP430's boards: their pins,
 // their level, their clock, their buses. Isomorphic module.
 import { archLangs, mcuKind } from './device-classes.js';
-import { RP2040_RUNTIMES } from './rp2040-firmware.js';
+
+/** The Pico's Python firmwares (#5697): a node's `runtime`, MicroPython when it has none; and their names. Here, not beside
+ *  the firmware's files (core/rp2040-firmware.js), which the page then loads on first use. */
+export const RP2040_RUNTIMES = ['micropython', 'circuitpython'];
+export const RUNTIME_NAMES = { micropython: 'MicroPython', circuitpython: 'CircuitPython' };
 
 const digital = n => Array.from({ length: n }, (_, i) => `D${i}`);
 const analog = n => Array.from({ length: n }, (_, i) => `A${i}`);
