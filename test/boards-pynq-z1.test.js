@@ -91,6 +91,9 @@ const moved = async (project, example) => {
 };
 const NODE = (module) => `node zybo: FPGA, module ${module} on pynq-z1, in VHDL; its PS's program zybo/ps/main.c: the Cortex-A9 at 650 MHz, UART0 on MIO 15 (TX) and 14 (RX), FCLK0 100 MHz`;
 const LEDS = 'led<0> at LED0 (R14), led<1> at LED1 (P14), led<2> at LED2 (N16), led<3> at LED3 (M14)';
+// (what the run's engines leave out, #5499: its PL's, its PS's)
+const NOT_SIMULATED = ['zybo: not simulated: the gates\' and wires\' delays; clocks other than the main one.',
+  'zybo_ps: not simulated: the ARM instructions, the caches and the DDR, interrupts, the UART\'s receiver, the PS\'s other peripherals (an access to one stops the run, said).'];
 
 test('#4692 uart-zynq on the PYNQ-Z1: checked, simulated (its hello on the terminal), its PL built, no warning', { timeout: 600000 }, async () => {
   await moved('uz', 'uart-zynq');
@@ -99,7 +102,7 @@ test('#4692 uart-zynq on the PYNQ-Z1: checked, simulated (its hello on the termi
   assert.equal(c[1], NODE('leds'));
   assert.equal(c[2], "  PS_UART1: UART 115200 baud 8N1, its PS's UART0: TX MIO 15, RX MIO 14, the board's USB serial port");
   // (its third switch, which the board lacks, on its Pmod JA)
-  assert.deepEqual(c.slice(-2), [`Signals at zybo (Digilent PYNQ-Z1): clk at CLK (H16), ${LEDS}, sw<0> at SW0 (M20), sw<1> at SW1 (M19), sw<2> at JA1 (Y18)`, 'Process "Check Bench" of bench.circ.json completed successfully.']);
+  assert.deepEqual(c.slice(-4), [`Signals at zybo (Digilent PYNQ-Z1): clk at CLK (H16), ${LEDS}, sw<0> at SW0 (M20), sw<1> at SW1 (M19), sw<2> at JA1 (Y18)`, ...NOT_SIMULATED, 'Process "Check Bench" of bench.circ.json completed successfully.']);
   const s = await ok('simulate', { project: 'uz', time_ns: 5e6 });
   assert.deepEqual([s.data.warnings, s.data.errors, s.data.terminals], [[], [], { term: 'Hello from the Cortex-A9 of Digilent PYNQ-Z1\r\n' }]);
   const b = await ok('run_process', { project: 'uz', process: 'bitstream', node: 'zybo' });
@@ -115,7 +118,7 @@ test('#4692 regs-zynq on the PYNQ-Z1: checked, simulated (its program driving th
   await rewrite(ok, { project: 'rz', path: 'zybo/ps/main.c', text: c });
   const d = (await ok('check_drawing', { project: 'rz', file: 'bench.circ.json' })).text.split('\n');
   assert.equal(d[1], `${NODE('counter')}; its PL built as counter_zynq: the PS7, its M_AXI_GP0 on the registers of zybo/cnt_regs.regs.json, and counter`);
-  assert.deepEqual(d.slice(-2), [`Signals at zybo (Digilent PYNQ-Z1): ${LEDS}`, 'Process "Check Bench" of bench.circ.json completed successfully.']);
+  assert.deepEqual(d.slice(-4), [`Signals at zybo (Digilent PYNQ-Z1): ${LEDS}`, ...NOT_SIMULATED, 'Process "Check Bench" of bench.circ.json completed successfully.']);
   const s = await ok('simulate', { project: 'rz', time_ns: 12e6 });
   assert.deepEqual([s.data.warnings, s.data.errors], [[], []]);
   const lines = s.data.terminals.term.split('\r\n'), counts = lines.filter((l) => /^count: \d+$/.test(l)).map((l) => Number(l.slice(7)));
