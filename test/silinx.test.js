@@ -225,9 +225,26 @@ test('index.html: the page (header, activity bar icons, empty state, early theme
   assert.match(head, /prefers-color-scheme: dark/);
   // (the theme: #2676)
   assert.match(head, /d\.setAttribute\('data-theme', dark \? 'dark' : 'light'\);/);
-  for (const page of ['start', 'design', 'files', 'teaching', 'collab']) assert.match(html, new RegExp(`data-page="${page}" role="tab"`), page);   // (Teaching, #3533; Collaboration, #4215)
+  for (const page of ['start', 'design', 'files', 'teaching', 'collab']) assert.match(html, new RegExp(`data-page="${page}"${page === 'teaching' ? ' hidden' : ''} role="tab"`), page);   // (Teaching, #3533, hidden until the build says it is a development one, #10119; Collaboration, #4215)
   assert.doesNotMatch(html, /data-page="libraries"|id="libs-page"/);   // (the Libraries pane removed, #7387)
   assert.equal((html.match(/class="ico-inline tab-ico" data-icon="m\w+"/g) || []).length, 5);
+});
+
+// (the page is the same file in every build: the tab is in it hidden, and showTeachingTab() shows it in the development build)
+test('#10119 the page\'s Teaching tab: hidden in a release, shown in the development build', async () => {
+  const { setTeaching, teachingOn } = await import('../core/teaching-tab.js');
+  const html = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8'), src = fs.readFileSync(path.join(ROOT, 'web/js/teaching-page.js'), 'utf8');
+  const [, attrs] = /<div class="tab" data-page="teaching"([^>]*)>/.exec(html);
+  const [, body] = /^export function showTeachingTab\(\) \{\n([\s\S]*?)^\}/m.exec(src);
+  // the page as it starts in a build, `on` its teachingOn(): the tab hidden as index.html has it, then the page's own function
+  const hiddenIn = (on) => {
+    const tab = { hidden: /\bhidden\b/.test(attrs) };
+    assert.equal(tab.hidden, true, 'before the page\'s script: hidden');
+    setTeaching(on);
+    new Function('document', 'teachingOn', body)({ querySelector: (q) => (q === '#left-tabs .tab[data-page="teaching"]' ? tab : null) }, teachingOn);
+    return tab.hidden;
+  };
+  try { assert.deepEqual([hiddenIn(false), hiddenIn(true)], [true, false]); } finally { setTeaching(false); }
 });
 
 test('silinx.css: the Silinx look applies only under data-ui="silinx"; the ISE style look hides its parts', () => {
