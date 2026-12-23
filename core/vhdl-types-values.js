@@ -296,10 +296,13 @@ export const valueMethods = {
     if (!e) return;
     const set = this.value(e, scope);
     if (isAny(set) || goes(set, this.standard.bool)) return;
-    if (this.std === '2008' && bare(e).k !== 'char') {
+    // (if '1' then in VHDL-2008: no source says whether ?? takes a literal alone, so nothing is said of it, neither
+    // there nor, of a VHDL-93 file, that VHDL-2008 accepts it)
+    const unsure = this.std === '2008' && bare(e).k === 'char';
+    if (this.std === '2008' && !unsure) {
       if (set.some(t => this.predefined.unary('??', t).length) || this.operatorsOf('??', 1, scope).some(f => goes(set, f.params[0].t)) || scope.open) return;
     }
-    this.report('condition', e, { set });
+    this.report('condition', e, { set, unsure });
   },
 
   // ------------------------------------------------------------------ ranges

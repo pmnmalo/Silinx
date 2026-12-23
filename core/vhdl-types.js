@@ -3,7 +3,7 @@
 // indexes, the ranges, the values assigned; IEEE 1076-1993 or -2008.
 //
 //   checkVhdlTypes([{ path, text, standard?: '93' | '2008' }], { standard: '93' })
-//     -> { findings: [{ file, line, col, rule, message, in2008?: legal in VHDL-2008 }],
+//     -> { findings: [{ file, line, col, rule, severity, message, in2008?: legal in VHDL-2008 }],
 //          unread: [{ file, why }],                  the files this pass cannot read (nothing is said of them)
 //          count: { values, unknown } }              the expressions typed, and those whose type is not known
 //
@@ -17,8 +17,13 @@ import { Declarer, Scope } from './vhdl-types-scope.js';
 import { valueMethods } from './vhdl-types-values.js';
 import { typeMessage } from './vhdl-types-messages.js';
 
-export const TYPE_RULES = ['condition', 'operator', 'mixed-logic', 'argument', 'argument-count', 'conversion', 'conversion-literal',
-  'qualified', 'port', 'generic', 'choice', 'index', 'range', 'element', 'value'];
+/** Each rule's severity (#9697, the maintainer's decision): an error is what the language does not allow. Two are warnings
+ *  until an ISE run says whether XST refuses them: and / or mixed (nand chained), and the conversion of a literal. */
+export const TYPE_SEVERITY = {
+  condition: 'error', operator: 'error', 'mixed-logic': 'warning', argument: 'error', 'argument-count': 'error', conversion: 'error', 'conversion-literal': 'warning',
+  qualified: 'error', port: 'error', generic: 'error', choice: 'error', index: 'error', range: 'error', element: 'error', value: 'error',
+};
+export const TYPE_RULES = Object.keys(TYPE_SEVERITY);
 
 /** A design's units in one standard: its packages' scopes, made when they are first used, and the pass over each file. */
 class Pass {
@@ -86,7 +91,7 @@ class Pass {
 
   report(rule, e, data) {
     this.reported.add(e);
-    this.findings.push({ file: this.file, line: e.line, col: e.col, rule, message: typeMessage(rule, { ...data, at: data.e || e, std: this.std }) });
+    this.findings.push({ file: this.file, line: e.line, col: e.col, rule, severity: TYPE_SEVERITY[rule], message: typeMessage(rule, { ...data, at: data.e || e, std: this.std }), ...(data.unsure && { unsure: true }) });
   }
   once(rule, e, data) { if (!this.reported.has(e)) this.report(rule, e, data); }
 
@@ -290,6 +295,7 @@ export function checkVhdlTypes(sources, { standard = '93' } = {}) {
     const with93 = std === '93' ? list.filter(f => p.findings.some(x => x.file === f.path)) : [];
     const later = with93.length ? run('2008', with93).findings : [];
     for (const x of p.findings) {
+      if (x.unsure) continue;
       const in2008 = std === '93' && !later.some(y => y.file === x.file && y.line === x.line);
       findings.push(in2008 ? { ...x, in2008, message: `${x.message} (VHDL-2008 accepts it)` } : x);
     }
