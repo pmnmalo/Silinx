@@ -11,7 +11,7 @@
 // Isomorphic ES module: no DOM and no Node APIs.
 //
 //   cProcesses(source, checked, { file, lang, headers, cToHdl }) -> cToHdl's result, or { fallback: diagnostic }
-import { bankedOf, withInner } from './c-area.js';
+import { loopsOf, withInner } from './c-area.js';
 import { constValue, setConst, copyConsts } from './c-const-value.js';
 import { typeOf } from './c-types.js';
 import { hdlName } from './c-graph.js';
@@ -92,7 +92,13 @@ function streamWords(checked, fn, use, rn, flat) {
   });
 }
 
-export function cProcesses(source, checked, { file, lang, headers, cToHdl, pipelineLoops, module = null, stall = false, flat = false, taken = null, blackboxes = null, banks = true }) {
+// (what its processes take together, and their loops, #2249, #9882)
+function inside(gens) {
+  const logic = withInner({ luts: 0, blocks: 0 }, gens);
+  return { logic, made: logic.blocks, banked: loopsOf(gens, 'banked'), nested: loopsOf(gens, 'nested') };
+}
+
+export function cProcesses(source, checked, { file, lang, headers, cToHdl, pipelineLoops, module = null, stall = false, flat = false, taken = null, blackboxes = null, banks = true, nests = true }) {
   const fn = checked.funcs.get(checked.top);
   const rg = region(fn, checked.consts);
   // (a top running an hls::FIR has none, #1942)
@@ -114,7 +120,7 @@ export function cProcesses(source, checked, { file, lang, headers, cToHdl, pipel
     // (an RTL blackbox: its module inside a process's, core/c-blackbox-process.js, #2340)
     if (f?.blackbox) return blackboxProcess(f, { lang, module: `${module}_bb`, file });
     return fir ? firHdl(fir, { lang, module, src: file.split('/').pop(), types: Object.fromEntries(f.params.map((pa) => [pa.name, elem(pa.type)])) })
-      : cToHdl(source, { file, lang, headers, top: callee, depths, module, flat: true, pipelineLoops, stall, modules: reg, blackboxes, banks, ...(/^Loop_\d+_proc$/.test(callee) ? { host: checked.top } : {}) });
+      : cToHdl(source, { file, lang, headers, top: callee, depths, module, flat: true, pipelineLoops, stall, modules: reg, blackboxes, banks, nests, ...(/^Loop_\d+_proc$/.test(callee) ? { host: checked.top } : {}) });
   } });
   const sizeOf = (a) => {
     if (a?.kind !== 'id') return null;
@@ -261,7 +267,7 @@ export function cProcesses(source, checked, { file, lang, headers, cToHdl, pipel
   // (the RTL blackboxes, a process's or in one, #2340: their files the co-simulation's)
   const bbs = [...new Map(reg.modules().flatMap((m) => m.gen.blackboxes || []).map((d) => [d.file, d])).values()];
   return { ok: true, ...(bbs.length ? { blackboxes: bbs } : {}), hdl, top: name, ports, diagnostics: diagnostics.sort(byLine), sequential: true, states: 0, memories, fifos, report, dataflow: true,
-    logic: withInner({ luts: 0, blocks: 0 }, procs.map((p) => p.mod.gen)), banked: bankedOf(procs.map((p) => p.mod.gen)) };
+    ...inside(procs.map((p) => p.mod.gen)) };
 }
 
 /** The report's region (#1706): its latency, the longest chain of processes one waiting for another's buffers (streams

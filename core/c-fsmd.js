@@ -37,10 +37,12 @@ import { balances } from './c-balance.js';
 // (split: core/c-schedule.js's, the states split by the clock; spare: the states it adds, room for them in the state's
 // register, #2080; subs, sub: the design's modules, whether a call of a function is a sub-module's, core/c-submodule.js, #1960)
 // (deep: the keys of the pipelined loops of one state an iteration made a pipeline of stages instead, their iteration over
-// the clock, #2182; banks: false, no inner loop unrolled over a partitioned array's memories, core/c-bank-proof.js, #2249)
-export function fsmd(checked, { groups = [], pipelineLoops = PIPELINE_LOOPS, spare = 0, split = null, timing = null, subs = null, sub = () => false, wait = 0, deep = null, banks = true } = {}) {
+// the clock, #2182; banks: false, no inner loop unrolled over a partitioned array's memories, core/c-bank-proof.js, #2249; nests: false, no loop with loops in it pipelined
+// automatically, those inside it instead, #9882)
+export function fsmd(checked, { groups = [], pipelineLoops = PIPELINE_LOOPS, spare = 0, split = null, timing = null, subs = null, sub = () => false, wait = 0, deep = null, banks = true, nests = true } = {}) {
   const f = new SeqFlow(checked);
   f.banksApart = banks;
+  f.nestsWhole = nests;
   f.deep = deep;
   f.groups = groups;
   f.pipelineLoops = pipelineLoops;
@@ -217,6 +219,7 @@ class SeqFlow extends Flow {
           if (pp && !pp.off) {
             info.pipeline = Number(pp.ii ?? 1);
             if (pp.auto) info.auto = true;
+            if (pp.auto && innerLoops(s.body).length) (this.nested ||= new Map()).set(loopKey(s), { file: this.file(), line: s.loc.line, col: s.loc.col });
             const bad = this.pipeWhy(s);
             // (its memory accesses: a state each, the loop's head and step in them, #1919)
             // (as a true pipeline where it can be, #1962; a stream's accesses, as pipeMem makes them)
@@ -319,7 +322,7 @@ class SeqFlow extends Flow {
       this.memArgs = new Set([...this.subArrays(body), ...this.bbArrays(body)]);   // (a blackbox's memory port too, #2339)
       this.makeRegisters(inl, decls);
       this.fnDeps = this.markDependences(body);
-      markAutoPipeline(body.items, { threshold: this.pipelineLoops, trip: (l) => this.tripOf(l), why: (l) => this.pipeWhy(l), autoWhy: (l) => this.pipeWhy(l) || (innerLoops(l.body).some((x) => this.hasMem(x)) && !this.bankGain(l) ? 'a loop that accesses a memory is in it' : null), never: (l) => hasSub(l.body) });
+      markAutoPipeline(body.items, { threshold: this.pipelineLoops, trip: (l) => this.tripOf(l), why: (l) => this.pipeWhy(l), autoWhy: (l) => (this.nestsWhole ? null : 'more multipliers than the device has') || this.pipeWhy(l) || (innerLoops(l.body).some((x) => this.hasMem(x)) && !this.bankGain(l) ? 'a loop that accesses a memory is in it' : null), never: (l) => hasSub(l.body) });
       // (the function's own PIPELINE, #1962: its machine one pipeline, a new call every II cycles)
       const fp = body.items.find((x) => x.kind === 'pragma' && x.pragma.name === 'PIPELINE')?.pragma.args;
       if (fp && !fp.off) {
@@ -772,7 +775,7 @@ class SeqFlow extends Flow {
       instances: this.instances || [], stateT: this.stateT, ports, outputs, ctrl: this.ctrl ?? 'ap_ctrl_hs', diagnostics: this.diags, mems: (this.mems || []).filter((x) => !x.ext),
       ...(this.freeRun ? { freeRun: this.freeRun, fnPipe: { ii: this.fnPipe.pipeII, depth: this.fnPipe.depth, ...(this.fnPipe.memII ? { why: this.fnPipe.memII } : {}) } } : {}),
       ...(this.statesAdded ? { overflow: this.statesAdded } : {}), ...(this.subStates ? { subStates: this.subStates, units: this.units, unitsNs: this.unitsNs } : {}), slowLoops: this.slowLoops || [],
-      ...(this.deepen?.length ? { deepen: this.deepen } : {}), ...(this.banked ? { banked: [...this.banked.values()] } : {}),
+      ...(this.deepen?.length ? { deepen: this.deepen } : {}), ...(this.banked ? { banked: [...this.banked.values()] } : {}), ...(this.nested ? { nested: [...this.nested.values()] } : {}),
       loops: this.loops || [], blocks: this.reached || [], loopStates: (this.loopReport || []).map((l) => l.blocks.filter((b) => b.num).map((b) => b.num)), fifos: (this.fifos || []).filter((x) => x.used).map((x) => ({ name: x.port ?? x.name, dir: x.dir, w: x.t.w, s: x.t.s, ...(x.polled ? { polled: true } : {}), ...(x.ptr ? { ptr: x.ptr } : {}), ...(x.hs ? { hs: true } : {}), ...(x.fields ? { fields: x.fields } : {}) })),
       extMems: (this.mems || []).filter((x) => x.ext).map((x) => ({ name: x.port ?? x.name, n: x.n, w: x.t.w, s: x.t.s, aw: x.aw, read: x.read, written: x.written, ...(x.fields ? { fields: x.fields } : {}), ...(x.bram ? { bram: x.bram } : {}), ...(x.part ? { part: x.part } : {}), ...(x.storage ? { storage: x.storage } : {}) })),
     };
