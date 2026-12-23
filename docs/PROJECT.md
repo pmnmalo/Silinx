@@ -431,6 +431,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   With `std_logic_signed`, the same holds of a `std_logic_vector`, whatever it is made of: `(a & b) < 0`, `(not a) < 0` (#9955).
   Without it, `std_logic_vector`s of different lengths are never equal, a slice's whose length is known at run time only
   (`c(k downto 0) = "111"`) too (#9956).
+* **The sign of a Verilog operator's result** is IEEE 1364-2005's (5.5), at one bit too: `~`, `&`, `|` and `^` of `signed`
+  operands are signed, and a wider expression extends them with their sign (#9962).
 * **An HDL source translated to the other language** (`core/translate.js`, #2693: the Design pane's read-only view of a
   source, a part's logic) computes what the source computes, by each language's own rules, or is refused with its reason
   and line. **VHDL to Verilog** (#9688, `core/translate-verilog-width.js`): each expression has the width and the sign

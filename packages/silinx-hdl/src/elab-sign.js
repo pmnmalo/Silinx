@@ -2,7 +2,10 @@
 // string literal beside a signed is a signed (c = "1000", c + "111"), a concatenation with a signed among its parts is
 // one, and one of literals and bits alone (a & "000") is what its neighbour is. Out of elab-expr.js, which calls them.
 import * as V from './values.js';
-import { BOOL, INT, fold, vecT } from './elaborate.js';
+import { BIT, BOOL, INT, fold, vecT } from './elaborate.js';
+
+/** A bit; Verilog's `reg signed s` a signed one, which a wider expression extends with its sign (#9962). */
+export const bitOf = s => (s ? { ...BIT, s: true } : BIT);
 
 /** A vector whose text names no type: a string literal, or a concatenation of literals and bits. */
 const untyped = n => n.t.kind === 'logic' && !n.t.scalar && (n.strText !== undefined || !!n.bare);

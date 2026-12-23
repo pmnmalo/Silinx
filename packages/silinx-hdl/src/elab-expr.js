@@ -16,7 +16,7 @@ import {
 } from './elaborate.js';
 import { bindBuiltin, bindCall, bindVlogCall, compareStrings, ownVector, positional, stringOf, svMethod } from './elab-call.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
-import { besideSigned, concatNode, equalLengths, lengthOf, markOf, mixedSign } from './elab-sign.js';
+import { besideSigned, bitOf, concatNode, equalLengths, lengthOf, markOf, mixedSign } from './elab-sign.js';
 export { BUILTIN_SUBPROGRAMS, TEXTIO_PROCS, aggregateParamType, bindTextio, boundFunction, checkCallNesting, pickOverload, positional } from './elab-call.js';
 
 const ARITH = new Set(['+', '-', '*', '/', '%', 'mod', 'rem', '**']);
@@ -246,7 +246,7 @@ function bindExpr0(E, e, expect, loc) {
       if (a.t.kind === 'real' && (e.o === '-' || e.o === 'abs')) return fold({ k: 'un', o: e.o, a, t: REAL, fp: true });
       if (e.o === '~' || e.o === '-' || e.o === 'abs') t = a.t.kind === 'bool' ? BOOL : (a.t.kind === 'int' || a.t.kind === 'time' ? a.t : { ...vecT(a.t.w, a.t.s), ...markOf(a.t) });
       else t = E.lang === 'vhdl' && e.o === '!' ? BOOL : BIT;
-      if (e.o === '~' && a.t.kind === 'logic' && a.t.scalar) t = BIT;
+      if (e.o === '~' && a.t.kind === 'logic' && a.t.scalar) t = bitOf(a.t.s);
       return fold({ k: 'un', o: e.o, a, t });
     }
     case 'binary': return fold(bindBinary(E, e, expect, loc));
@@ -670,7 +670,7 @@ function bindBinary1(E, e, expect, loc, a) {
   if (o === '*' && E.lang === 'vhdl') w = a.t.w + b.t.w;
   // (VHDL boolean and / or / nand / nor are short-circuit operators: sc)
   if (BITWISE.has(o) && a.t.kind === 'bool' && b.t.kind === 'bool') return { k: 'bin', o, a, b, t: BOOL, ...(o !== '^' && o !== '~^' ? { sc: true } : {}) };
-  const t = BITWISE.has(o) && w === 1 && (a.t.scalar || b.t.scalar) ? BIT : { ...vecT(w, s), ...(BITWISE.has(o) && !s && markOf(a.t, b.t)) };
+  const t = BITWISE.has(o) && w === 1 && (a.t.scalar || b.t.scalar) ? bitOf(s) : { ...vecT(w, s), ...(BITWISE.has(o) && !s && markOf(a.t, b.t)) };
   // (numeric_std: a quotient has the dividend's length, rem and mod the divisor's, #9345)
   const own = E.lang !== 'vhdl' ? w : o === '/' ? a.t.w : o === 'rem' || o === 'mod' ? b.t.w : w;
   return own < w ? fold({ k: 'conv', a: { k: 'bin', o, a, b, t }, ext: s, t: vecT(own, s) }) : { k: 'bin', o, a, b, t };
