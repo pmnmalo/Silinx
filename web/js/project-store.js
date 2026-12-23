@@ -393,9 +393,16 @@ export async function readBuildResults(store, name, { modelVersion }) {
 // one operation at a time on a project of a store: this page's, one after the other, and the browser's other tabs' by its
 // Web Lock, where it has them (as the versions', web/js/versions-local.js)
 const running = new Map();
+/** `fn` run while the browser holds the Web Lock `key`: its answer or its error, the error thrown once the lock is let go,
+ *  never inside it: Firefox says a lock's callback that fails as an error nobody waits for, the caller's `catch` or not (#9897). */
+export const underWebLock = async (locks, key, fn) => {
+  const r = await locks.request(key, async () => { try { return { value: await fn() }; } catch (error) { return { error }; } });
+  if ('error' in r) throw r.error;
+  return r.value;
+};
 function withProjectLock(store, name, fn) {
   const key = `silinx-project\u0000${store.kind}:${store.label || ''}\u0000${String(name).toLowerCase()}`, web = globalThis.navigator?.locks;
-  const run = (running.get(key) || Promise.resolve()).then(() => (web ? web.request(key, fn) : fn()));
+  const run = (running.get(key) || Promise.resolve()).then(() => (web ? underWebLock(web, key, fn) : fn()));
   const tail = run.catch(() => {});
   running.set(key, tail);
   tail.then(() => { if (running.get(key) === tail) running.delete(key); });

@@ -1040,6 +1040,8 @@ renamed or deleted, its opening's migration) run one at a time, each whole: in t
 every process's; in the browser edition one after another in the page and, by the browser's Web Locks where it has them,
 in its other tabs (#9795). So two at once keep each its entry in `silinx.json`, and of two saves over one revision the
 second is refused (412, #9796). Two New Projects of one name at once: the second is refused, the name taken (#9797).
+An operation refused is refused to its caller alone: its error leaves the Web Lock's callback as an answer, and is thrown
+once the lock is let go (Firefox says a callback that fails as an uncaught error, #9897).
 
 A project whose `silinx.json` is no description (no JSON, a merge's marks in it, or JSON that is no object) is damaged, in
 both editions: listed as such, its name taken, never opened, written nor renamed; it opens again once corrected in a text

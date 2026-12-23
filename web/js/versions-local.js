@@ -8,6 +8,7 @@
 import { versionStore, restoreVersion, autoVersions, versionChanges, versionView } from '../../core/versions.js';
 import { localMergeStorage } from './merge-local.js';
 import { DEV_SITE } from './prefs.js';
+import { underWebLock } from './project-store.js';
 
 const DB = DEV_SITE ? 'silinx-dev-versions' : 'silinx-versions', STORE = 'kv';
 
@@ -72,7 +73,7 @@ function idbBackend(prefix) {
 export function localVersions({ store, ops, snapshots }) {
   const backend = idbBackend(() => `${store().kind}:${store().label || ''}`);
   // (one change of a project's versions at a time across the browser's tabs too: its Web Lock, where it has them, #5908)
-  const lock = globalThis.navigator?.locks ? (name, fn) => navigator.locks.request(`silinx-versions\u0000${store().kind}:${store().label || ''}\u0000${name}`, fn) : null;
+  const lock = globalThis.navigator?.locks ? (name, fn) => underWebLock(navigator.locks, `silinx-versions\u0000${store().kind}:${store().label || ''}\u0000${name}`, fn) : null;
   const versions = versionStore(backend, lock ? { lock } : {});
   const storage = localMergeStorage({ store, ops, snapshots });
   const changed = autoVersions(async name => versions.save(name, await storage.read(name), { reason: 'save' }));
