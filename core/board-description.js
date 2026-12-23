@@ -8,10 +8,14 @@ import { boardKind, mcuBoard } from './bench-doc.js';
 import { classOf } from './device-classes.js';
 import { deviceFamily } from '../packages/silinx-fpga/src/parts.js';
 
-// an I/O standard's voltage (LVCMOS33, LVTTL: 3.3 V; LVCMOS25: 2.5 V…; the iCE40's SB_LVCMOS: 3.3 V)
+// the standards whose names do not say their voltage as a number (#9910): the Spartan-3E's LVTTL, the iCE40's SB_LVCMOS (its
+// boards' banks at 3.3 V), the ECP5's SSTL135_I (the OrangeCrab's DDR3 bank)
+const VOLTS = { LVTTL: 3.3, SB_LVCMOS: 3.3, SSTL135_I: 1.35 };
+// an I/O standard's voltage: LVCMOS33 3.3, LVCMOS15H 1.5, Quartus's "2.5 V" and "3.3-V LVTTL"; null: none given, or not known
+// (#9910: never a guess)
 function ioVolts(std) {
-  const m = /LVCMOS(\d)(\d)/i.exec(std || '');
-  return m ? Number(`${m[1]}.${m[2]}`) : 3.3;
+  const m = /^LVCMOS(\d)(\d)/.exec(std ?? '') ?? /^(\d)\.(\d+)[ -]V\b/.exec(std ?? '');
+  return m ? Number(`${m[1]}.${m[2]}`) : VOLTS[std] ?? null;
 }
 
 // a clock's frequency by its period as a resource says it ('20 ns'), or null
@@ -22,8 +26,9 @@ function fpgaBoard({ board, device, resources }) {
   const pins = new Map();
   for (const r of resources) {
     for (const p of r.pins) {
-      const id = String(p).toUpperCase();
-      pins.set(id, { id, label: pins.get(id)?.label ?? (r.label || r.name), std: r.iostandard || null, volts: ioVolts(r.iostandard) });
+      // (a pin's own standard, else its resource's, #9910)
+      const id = String(p).toUpperCase(), std = r.pinIostandards?.[p] || r.iostandard || null;
+      pins.set(id, { id, label: pins.get(id)?.label ?? (r.label || r.name), std, volts: ioVolts(std) });
     }
   }
   const kind = deviceFamily(device);
@@ -39,7 +44,8 @@ const mcu = (b) => ({ id: b.id, name: b.name, class: 'mcu', kind: boardKind(b), 
  * The board `id`'s description (`variant`: an FPGA board's), or null for no such board: { id, name, class (core/
  * device-classes.js), kind (its FPGA's family, its microcontroller's kind), clocks: [{ name, pin (null: no pin of the board),
  * hz (null: not said) }], pins: a Map by the pin's name (an FPGA's package pin in capitals, a processor board's own), each
- * { id, label (what the board has there; null: not said), std (its I/O standard, or null), volts (its level) } }.
+ * { id, label (what the board has there; null: not said), std (its I/O standard, or null), volts (its level; null: not
+ * known) } }.
  */
 export function boardDescription(id, { variant } = {}) {
   const b = mcuBoard(id);

@@ -184,3 +184,12 @@ test('#9909 a board programmed by its own USB, its plan\'s line in Portuguese, e
   for (const [way, pt] of [['into its SPI flash, over its USB', 'na sua flash SPI, por USB'], ['by its DFU bootloader, over its USB', 'pelo seu bootloader DFU, por USB']])
     assert.equal(t(`  fpga: up to date; built by the Silinx toolchain to build/nodes/fpga/build/top.bin, programmed ${way}`), `  fpga: atualizado; construído pelo toolchain do Silinx para build/nodes/fpga/build/top.bin, programado ${pt}`);
 });
+
+test('#9910 the warning of a 5 V output on an input of less in Portuguese, on an FPGA\'s pin and on a microcontroller\'s, exactly', () => {
+  const end = ': a level shifter or a divider on the real boards', fim = ': um conversor de nível ou um divisor nas placas reais';
+  for (const [en, pt] of [
+    ["w: uno's D2, a 5 V output, drives fpga's x (pin T8), a 1.8 V input of the FPGA (LVCMOS18)", 'w: D2 de uno, uma saída de 5 V, conduz x de fpga (pino T8), uma entrada de 1.8 V da FPGA (LVCMOS18)'],
+    ["w: uno's D2, a 5 V output, drives fpga's sw<0> (pin PIN_AB20), a 3.3 V input of the FPGA (3.3-V LVTTL)", 'w: D2 de uno, uma saída de 5 V, conduz sw<0> de fpga (pino PIN_AB20), uma entrada de 3.3 V da FPGA (3.3-V LVTTL)'],
+    ["uart: uno's D1, a 5 V output, drives pico's GP1, a 3.3 V input of the Raspberry Pi Pico", 'uart: D1 de uno, uma saída de 5 V, conduz GP1 de pico, uma entrada de 3.3 V da Raspberry Pi Pico'],
+  ]) assert.equal(t(en + end), pt + fim);
+});
