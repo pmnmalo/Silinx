@@ -36,7 +36,7 @@ const build = async (project, node) => {
 test('#6648 list_devices\' MSP430 LaunchPads (Board Type msp430)', async () => {
   const d = await ok('list_devices', {});
   assert.deepEqual(d.data.processorBoards.filter(b => b.type === 'msp430'), [
-    { id: 'msp-exp430g2et', name: 'MSP-EXP430G2ET', mcu: 'MSP430G2553', type: 'msp430' }, { id: 'msp-exp430fr2433', name: 'MSP-EXP430FR2433', mcu: 'MSP430FR2433', type: 'msp430' }]);
+    { id: 'msp-exp430g2et', name: 'MSP-EXP430G2ET', class: 'mcu', mcu: 'MSP430G2553', type: 'msp430' }, { id: 'msp-exp430fr2433', name: 'MSP-EXP430FR2433', class: 'mcu', mcu: 'MSP430FR2433', type: 'msp430' }]);
   assert.ok(lines(d.text).includes('  msp-exp430g2et: MSP-EXP430G2ET (MSP430G2553)'));
   assert.ok(lines(d.text).includes('  msp-exp430fr2433: MSP-EXP430FR2433 (MSP430FR2433)'));
 });

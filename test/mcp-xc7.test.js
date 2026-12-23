@@ -28,7 +28,7 @@ test('list_devices: the Basys 3 and the Nexys A7, Artix-7 and its XC7A35T, marke
   assert.match(all.text, /\n {2}Artix-7 \(artix7\) \[experimental: AMD Vivado's flow\]:\n {4}xc7a15t: cpg236 -1 -2 -3, csg324 -1 -2 -3, ftg256 -1 -2 -3, fgg484 -1 -2 -3\n {4}xc7a35t: cpg236 -1 -2 -3, csg324 -1 -2 -3\n {4}xc7a100t: /);
   assert.match(all.text, /\n {2}Spartan-7 \(spartan7\) \[experimental: AMD Vivado's flow\]:\n {4}xc7s6: cpga196 -1 -2, csga225 -1 -2, ftgb196 -1 -2\n/);
   assert.match(all.text, /\n {2}Virtex-6 \(virtex6\):\n/);
-  assert.deepEqual(all.data.boards.find(b => b.id === 'basys3'), { id: 'basys3', name: 'Digilent Basys 3', device: 'xc7a35tcpg236-1', experimental: true, variants: [] });
+  assert.deepEqual(all.data.boards.find(b => b.id === 'basys3'), { id: 'basys3', name: 'Digilent Basys 3', class: 'fpga', device: 'xc7a35tcpg236-1', experimental: true, variants: [] });
   assert.deepEqual(all.data.boards.filter(b => b.experimental && !/^de/.test(b.id)).map(b => b.id), ['basys3', 'nexys-a7', 'arty-a7', 'cmod-a7', 'arty-s7', 'zybo-z7', 'arty-z7', 'boolean', 'urbana']);   // (#3895: Vivado's other 7-series)
   assert.deepEqual(all.data.families.filter(f => f.experimental && !['max10', 'cyclone4e', 'cyclone5'].includes(f.id)).map(f => f.id), ['artix7', 'spartan7', 'kintex7', 'zynq']);
   assert.ok(!/basys2.*experimental|Spartan-3E.*experimental/.test(all.text));
@@ -210,7 +210,7 @@ test('#3895 set_design_properties and run_process on the Spartan-7\'s, the Kinte
 // (#3895) the Arty S7 and the Zybo Z7 (core/boards-vivado.js): listed, an example's project on them with its XDC, a variant's device
 test('#3895 the Arty S7 and the Zybo Z7: list_devices, new_project_from_example, set_design_properties with a variant; Vivado alone', async () => {
   const all = await ok('list_devices');
-  assert.match(all.text, /\n {2}arty-s7: Digilent Arty S7 \(50 xc7s50csga324-1, the default; 25 xc7s25csga324-1\) \[experimental: AMD Vivado's flow\]\n {2}zybo-z7: Digilent Zybo Z7 \(20 xc7z020clg400-1, the default; 10 xc7z010clg400-1\) \[experimental: AMD Vivado's flow\]\n {2}arty-z7: Digilent Arty Z7 \(20 xc7z020clg400-1, the default; 10 xc7z010clg400-1\) \[experimental: AMD Vivado's flow\]\n/);
+  assert.match(all.text, /\n {2}arty-s7: Digilent Arty S7 \(50 xc7s50csga324-1, the default; 25 xc7s25csga324-1\) \[experimental: AMD Vivado's flow\]\n {2}zybo-z7: Digilent Zybo Z7 \(20 xc7z020clg400-1, the default; 10 xc7z010clg400-1\) \[Co-design device\] \[experimental: AMD Vivado's flow\]\n {2}arty-z7: Digilent Arty Z7 \(20 xc7z020clg400-1, the default; 10 xc7z010clg400-1\) \[Co-design device\] \[experimental: AMD Vivado's flow\]\n/);
   assert.deepEqual(all.data.boards.filter(b => b.experimental && !/^de/.test(b.id)).map(b => b.id), ['basys3', 'nexys-a7', 'arty-a7', 'cmod-a7', 'arty-s7', 'zybo-z7', 'arty-z7', 'boolean', 'urbana']);
   const e = await ok('new_project_from_example', { name: 'a7s', example: 'blinky-fpga', board: 'arty-s7' });
   const pj = await P.readProject('a7s');
@@ -254,7 +254,7 @@ test('#6883 set_design_properties onto the Boolean Board, then the Urbana: the b
 // Digilent's BITSTREAM.GENERAL.COMPRESS)
 test('#6635 the Arty A7: list_devices, new_project, new_project_from_example and set_design_properties with a variant; run_process with the Silinx toolchain to its .bit, no warning', async () => {
   const all = await ok('list_devices');
-  assert.deepEqual(all.data.boards.find(b => b.id === 'arty-a7'), { id: 'arty-a7', name: 'Digilent Arty A7', device: 'xc7a35tcsg324-1', experimental: true,
+  assert.deepEqual(all.data.boards.find(b => b.id === 'arty-a7'), { id: 'arty-a7', name: 'Digilent Arty A7', class: 'fpga', device: 'xc7a35tcsg324-1', experimental: true,
     variants: [{ id: '35', label: 'Arty A7-35 (XC7A35T)', device: 'xc7a35tcsg324-1', default: true }, { id: '100', label: 'Arty A7-100 (XC7A100T)', device: 'xc7a100tcsg324-1' }] });
   const e = await ok('new_project', { name: 'aa7', board: 'arty-a7' });
   assert.match(e.text, /^Empty project 'aa7' made: arty-a7 \(xc7a35tcsg324-1\)\. /);
@@ -336,8 +336,8 @@ test('#6636 the Cmod A7: list_devices, new_project on its -15T, new_project_from
 test('#6643 the Boolean and the Urbana: list_devices, new_project_from_example, set_design_properties; run_process with the Silinx toolchain to its .bit, no warning', async () => {
   const all = await ok('list_devices');
   assert.match(all.text, /\n {2}boolean: RealDigital Boolean Board \(xc7s50csga324-1\) \[experimental: AMD Vivado's flow\]\n {2}urbana: RealDigital Urbana \(xc7s50csga324-2\) \[experimental: AMD Vivado's flow\]\n/);
-  assert.deepEqual(all.data.boards.filter(b => ['boolean', 'urbana'].includes(b.id)), [{ id: 'boolean', name: 'RealDigital Boolean Board', device: 'xc7s50csga324-1', experimental: true, variants: [] },
-    { id: 'urbana', name: 'RealDigital Urbana', device: 'xc7s50csga324-2', experimental: true, variants: [] }]);
+  assert.deepEqual(all.data.boards.filter(b => ['boolean', 'urbana'].includes(b.id)), [{ id: 'boolean', name: 'RealDigital Boolean Board', class: 'fpga', device: 'xc7s50csga324-1', experimental: true, variants: [] },
+    { id: 'urbana', name: 'RealDigital Urbana', class: 'fpga', device: 'xc7s50csga324-2', experimental: true, variants: [] }]);
   const e = await ok('new_project_from_example', { name: 'urb', example: 'stopwatch-fpga', board: 'urbana' });
   assert.ok(!/WARNING/.test(e.text), e.text);
   const pj = await P.readProject('urb');

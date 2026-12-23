@@ -145,7 +145,8 @@ The registry also has what New Source makes and Import Source takes for each kin
 its drawings show their gate-level schematic and their HDL (`core/source-types.js` answers from it).
 
 What makes a device's image and what programs it are the registry's too, by name (a build plan's build and programmer,
-`core/bench-plan.js`): an FPGA's bitstream by the Silinx toolchain, over JTAG; each architecture's firmware by its own
+`core/bench-plan.js`): an FPGA's bitstream by the Silinx toolchain, over JTAG, or by its board's own USB (an iCE40
+board's into its SPI flash, the OrangeCrab's by its DFU bootloader); each architecture's firmware by its own
 compilers and assemblers, onto its board by its own programmer (an RP2040's by its program's kind: MicroPython's REPL,
 CircuitPython's drive, a C program's .uf2). An FPGA family's row names the Silinx toolchain's back end for it
 (`core/tool-descriptors.js`), or none.
@@ -153,6 +154,49 @@ CircuitPython's drive, a C program's .uf2). An FPGA family's row names the Silin
 An architecture's row has the rest that its boards share: the buses an interface can be added for, the UART behind their
 USB serial port, their Board Type in New Project, and what the bench says one with no firmware lacks. What differs from
 one board to another is the board's own (`core/bench-doc.js` MCU_BOARDS).
+
+Every family and architecture, with the boards Silinx has of it, the languages its folder takes (the first its default),
+what builds its image and what programs it. An FPGA's `—` in Built by: the Silinx toolchain implements none of its parts,
+nor does a vendor's tool run from Silinx; a microcontroller's: its program runs as it is, nothing built. The MCP's
+`list_devices` says each board's and each family's class.
+
+<!-- the device classes' table: made by `node scripts/device-classes-table.mjs --write`; do not edit by hand -->
+
+| Class | Family or architecture | Boards | Languages | Built by | Programmed |
+|---|---|---|---|---|---|
+| FPGA | Spartan-3 | Digilent / Xilinx Spartan-3 Starter Board | VHDL; Verilog | — | over JTAG |
+| FPGA | Spartan-3E | Xilinx Spartan-3E Starter Kit (Digilent, rev D); Digilent Basys2; Digilent Nexys2; Gadget Factory Papilio One | VHDL; Verilog | the Silinx toolchain | over JTAG |
+| FPGA | Spartan-3A / 3AN | Xilinx Spartan-3A Starter Kit; Numato Elbert V2 | VHDL; Verilog | — | over JTAG |
+| FPGA | Spartan-3A DSP | — | VHDL; Verilog | — | over JTAG |
+| FPGA | Spartan-6 | Digilent Nexys3; Digilent Atlys; Numato Mimas V2; EDGE Spartan 6 (allaboutfpga.com); Digilent Cmod S6 | VHDL; Verilog | the Silinx toolchain (6 of its 9 parts) | over JTAG |
+| FPGA | Virtex-4 | — | VHDL; Verilog | — | over JTAG |
+| FPGA | Virtex-5 | — | VHDL; Verilog | — | over JTAG |
+| FPGA | Virtex-6 | — | VHDL; Verilog | — | over JTAG |
+| FPGA | Artix-7 | Digilent Basys 3; Digilent Nexys A7; Digilent Arty A7; Digilent Cmod A7 | VHDL; Verilog | the Silinx toolchain (2 of its 4 parts); AMD Vivado | over JTAG |
+| FPGA | Spartan-7 | Digilent Arty S7; RealDigital Boolean Board; RealDigital Urbana | VHDL; Verilog | the Silinx toolchain (1 of its 6 parts); AMD Vivado | over JTAG |
+| FPGA | Kintex-7 | — | VHDL; Verilog | AMD Vivado | over JTAG |
+| FPGA | iCE40 | 1BitSquared iCEBreaker; Lattice iCEstick; tinyVision.ai UPduino v3 | VHDL; Verilog | the Silinx toolchain | into its SPI flash, over its USB |
+| FPGA | ECP5 | Radiona ULX3S; GsD OrangeCrab; Colorlight i5 | VHDL; Verilog | the Silinx toolchain | over JTAG; GsD OrangeCrab: by its DFU bootloader, over its USB |
+| FPGA | Gowin GW1N | Sipeed Tang Nano 9K; Sipeed Tang Nano 20K; Sipeed Tang Primer 20K; Sipeed Tang Primer 25K; Sipeed Tang Nano 4K; Sipeed Tang Nano 1K | VHDL; Verilog | the Silinx toolchain (3 of its 6 parts) | over JTAG |
+| FPGA | GateMate | Cologne Chip GateMate FPGA Evaluation Board | VHDL; Verilog | the Silinx toolchain | over JTAG |
+| FPGA | MachXO2 | STEP-MXO2 V1.1 | VHDL; Verilog | the Silinx toolchain | over JTAG |
+| FPGA | MachXO3 | Lattice MachXO3LF Starter Kit | VHDL; Verilog | the Silinx toolchain | over JTAG |
+| FPGA | CrossLink-NX | Lattice CrossLink-NX Evaluation Board | VHDL; Verilog | the Silinx toolchain | over JTAG |
+| FPGA | Certus-NX | Lattice Certus-NX Versa Evaluation Board | VHDL; Verilog | the Silinx toolchain | over JTAG |
+| FPGA | MAX 10 | Terasic DE10-Lite | VHDL; Verilog | Intel Quartus Prime | over JTAG |
+| FPGA | Cyclone IV E | Terasic DE0-Nano; Terasic DE2-115 | VHDL; Verilog | Intel Quartus Prime | over JTAG |
+| FPGA | Cyclone V | Terasic DE0-CV; Terasic DE1-SoC; Terasic DE10-Nano | VHDL; Verilog | the Silinx toolchain; Intel Quartus Prime | over JTAG |
+| Microcontroller | AVR (Arduino) | Arduino Uno; Arduino Nano | C; C++ | compiled by Silinx's avr-gcc; compiled by arduino-cli; assembled by Silinx's AVR assembler | by avrdude (arduino-cli upload) |
+| Microcontroller | PIC24 | Explorer 16/32 | C | assembled by silinx-pic24's assembler; compiled by XC16 | by a PICkit (MPLAB IPE) |
+| Microcontroller | RP2040 (Pico) | Raspberry Pi Pico; Raspberry Pi Pico W | MicroPython; C | compiled by Silinx's clang | over its raw REPL; onto its CIRCUITPY drive; by its .uf2, copied by hand to its RPI-RP2 drive |
+| Microcontroller | ESP32 | ESP32 DevKitC; ESP32-C3-DevKitM-1; ESP32-S3-DevKitC-1 | MicroPython | — | over its raw REPL |
+| Microcontroller | RP2350 (Pico 2) | Raspberry Pi Pico 2; Raspberry Pi Pico 2 W | MicroPython | — | over its raw REPL; onto its CIRCUITPY drive |
+| Microcontroller | nRF52 (micro:bit) | BBC micro:bit v2 | MicroPython | made of its program and MicroPython's firmware | onto its MICROBIT drive |
+| Microcontroller | STM32 | Nucleo-F401RE; Blue Pill | C | compiled by arm-none-eabi-gcc (in the browser, clang) | by an ST-Link (SWD) |
+| Microcontroller | MSP430 (LaunchPad) | MSP-EXP430G2ET; MSP-EXP430FR2433 | C | compiled by Silinx's msp430-elf-gcc | by its eZ-FET (Spy-Bi-Wire) |
+| Co-design device | Zynq-7000 | Digilent Zybo Z7; Digilent Arty Z7 | VHDL; Verilog | the Silinx toolchain (2 of its 7 parts); AMD Vivado | over JTAG |
+
+<!-- the end of the device classes' table -->
 
 Each device has its own base language. Languages mix only where the toolchain joins them naturally: C with assembly,
 C with C++. A device is a **folder** of the one project, its label the folder's name, never a sub-project, and the Design pane groups the

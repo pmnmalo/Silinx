@@ -28,7 +28,7 @@ const display = pins => Array.from({ length: 5 }, (_, y) => Array.from({ length:
 
 test('#6646 list_devices\' micro:bit; list_examples\' Board Type nrf52: the micro:bit\'s six (#6646\'s phase 5)', async () => {
   const d = await ok('list_devices', {});
-  assert.deepEqual(d.data.processorBoards.find(b => b.id === 'microbit-v2'), { id: 'microbit-v2', name: 'BBC micro:bit v2', mcu: 'nRF52833', type: 'nrf52' });
+  assert.deepEqual(d.data.processorBoards.find(b => b.id === 'microbit-v2'), { id: 'microbit-v2', name: 'BBC micro:bit v2', class: 'mcu', mcu: 'nRF52833', type: 'nrf52' });
   assert.ok(lines(d.text).includes('  microbit-v2: BBC micro:bit v2 (nRF52833)'));
   const e = await ok('list_examples', { board_type: 'nrf52' });
   assert.deepEqual(lines(e.text), ['blinky', 'traffic', 'stopwatch', 'clock', 'lock', 'uart'].map(n => `${n}-microbit: a micro:bit example (Board Type nrf52) for the BBC micro:bit v2, ${n === 'uart' ? 3 : 2} file(s)`));
