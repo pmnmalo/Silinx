@@ -161,7 +161,8 @@ pin whose standard the board's description does not give, or whose voltage is no
 the check compares nothing with it. The bench's check reads a board's pins there.
 
 Every family and architecture, with the boards Silinx has of it, the languages its folder takes (the first its default),
-what builds its image and what programs it. An FPGA's `—` in Built by: the Silinx toolchain implements none of its parts,
+what builds its image and what programs it. A chip with a row of its own in its architecture's (the ESP32-C3, #9232)
+follows it, its boards there alone; its programmer is its MicroPython's: nothing writes its C on a board yet. An FPGA's `—` in Built by: the Silinx toolchain implements none of its parts,
 nor does a vendor's tool run from Silinx; a microcontroller's: its program runs as it is, nothing built. The MCP's
 `list_devices` says each board's and each family's class.
 
@@ -194,7 +195,8 @@ nor does a vendor's tool run from Silinx; a microcontroller's: its program runs 
 | Microcontroller | AVR (Arduino) | Arduino Uno; Arduino Nano | C; C++ | compiled by Silinx's avr-gcc; compiled by arduino-cli; assembled by Silinx's AVR assembler | by avrdude (arduino-cli upload) |
 | Microcontroller | PIC24 | Explorer 16/32 | C | assembled by silinx-pic24's assembler; compiled by XC16 | by a PICkit (MPLAB IPE) |
 | Microcontroller | RP2040 (Pico) | Raspberry Pi Pico; Raspberry Pi Pico W | MicroPython; C | compiled by Silinx's clang | over its raw REPL; onto its CIRCUITPY drive; by its .uf2, copied by hand to its RPI-RP2 drive |
-| Microcontroller | ESP32 | ESP32 DevKitC; ESP32-C3-DevKitM-1; ESP32-S3-DevKitC-1 | MicroPython | — | over its raw REPL |
+| Microcontroller | ESP32 | ESP32 DevKitC; ESP32-S3-DevKitC-1 | MicroPython | — | over its raw REPL |
+| Microcontroller | ESP32-C3 | ESP32-C3-DevKitM-1 | MicroPython; C | compiled by Silinx's clang | over its raw REPL |
 | Microcontroller | RP2350 (Pico 2) | Raspberry Pi Pico 2; Raspberry Pi Pico 2 W | MicroPython | — | over its raw REPL; onto its CIRCUITPY drive |
 | Microcontroller | nRF52 (micro:bit) | BBC micro:bit v2 | MicroPython | made of its program and MicroPython's firmware | onto its MICROBIT drive |
 | Microcontroller | STM32 | Nucleo-F401RE; Blue Pill | C | compiled by arm-none-eabi-gcc (in the browser, clang) | by an ST-Link (SWD) |

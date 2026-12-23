@@ -8,10 +8,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BUILDS, DEVICE_CLASSES, PROGRAMMERS, USB_WAYS } from '../core/device-classes.js';
+import { BUILDS, DEVICE_CLASSES, MCU_KINDS, PROGRAMMERS, USB_WAYS } from '../core/device-classes.js';
 import { BOARDS, FAMILIES, partsOfFamily, resolveBoard } from '../core/devices.js';
 import { deviceFamily } from '../packages/silinx-fpga/src/parts.js';
-import { MCU_BOARDS } from '../core/bench-doc.js';
+import { MCU_BOARDS, boardKind } from '../core/bench-doc.js';
 import { LANG_NAMES } from '../core/bench-layout.js';
 import { silinxImplements, toolchainsFor } from '../core/family-profile.js';
 import { usbOf } from '../core/usb-program.js';
@@ -39,14 +39,15 @@ function familyProgrammed(family, c) {
 }
 
 /** The table, in Markdown: a row for each family of the FPGAs' and the co-design devices' classes and each architecture of
- *  the microcontrollers'. */
+ *  the microcontrollers', then each of its chips with a row of its own (an ESP32-C3), its boards there alone. */
 export function classesTable() {
   const rows = [['Class', 'Family or architecture', 'Boards', 'Languages', 'Built by', 'Programmed']];
   for (const [id, c] of Object.entries(DEVICE_CLASSES)) {
-    for (const [sub, r] of Object.entries(c.subs)) {
-      const mcu = id === 'mcu', f = FAMILIES.find((x) => x.id === sub);
+    const mcu = id === 'mcu';
+    for (const [sub, r] of Object.entries(mcu ? MCU_KINDS : c.subs)) {
+      const f = FAMILIES.find((x) => x.id === sub);
       rows.push([c.name, mcu ? r.text.replace(/^an? /, '') : f.displayName || f.name,
-        names(mcu ? MCU_BOARDS.filter((b) => b.arch === sub).map((b) => b.name) : familyBoards(sub).map((b) => b.name)),
+        names(mcu ? MCU_BOARDS.filter((b) => boardKind(b) === sub).map((b) => b.name) : familyBoards(sub).map((b) => b.name)),
         names((r.langs ?? c.langs).map((l) => LANG_NAMES[l])),
         mcu ? names(r.builds.map((b) => BUILDS[b].said)) : familyBuilds(sub),
         mcu ? names(r.programmers.map((p) => PROGRAMMERS[p].said)) : familyProgrammed(sub, c)]);
