@@ -11,7 +11,7 @@
 //   PART=xc3s1200efg320-4 node ll-splitters.mjs round-dir… > ll-splitters.json      (each dir: key.json, BASE.bit, V*.bit)
 import fs from 'node:fs';
 import { readBit, diffFrames } from '../../src/fpga/bitstream.js';
-import { loadDb } from './db.mjs';
+import { loadDb, PART, splitPart } from './db.mjs';
 import { tileOf, tileBase } from '../../src/fpga/bitgen.js';
 
 const TYPES = /^(CLKV_LL|CLKT_LL|CLKB_LL|CLKL_IOIS_LL|CLKR_IOIS_LL|CLKLH_DCM_LL|CLKRH_DCM_LL)$/;
@@ -54,4 +54,4 @@ for (const [k, list] of [...obs].sort()) {
 }
 for (const [t, v] of Object.entries(types)) console.error(`${t}: ${Object.keys(v.features).length} switches`);
 console.error(`${rounds} rounds; ${bad} switches without one common bit`);
-console.log(JSON.stringify({ source: `research/s3e-bitstream #709: gen-pipcover.mjs --types CLKV_LL,CLKT_LL,CLKB_LL,CLKL_IOIS_LL,CLKR_IOIS_LL,CLKLH_DCM_LL,CLKRH_DCM_LL --long 1 (--radius 9; --nosink 1) on the XC3S1200E, ${rounds} rounds, ll-splitters.mjs; ISE 14.7 xdl P.20131013 + bitgen`, types }));
+console.log(JSON.stringify({ source: `research/s3e-bitstream #709: gen-pipcover.mjs --types CLKV_LL,CLKT_LL,CLKB_LL,CLKL_IOIS_LL,CLKR_IOIS_LL,CLKLH_DCM_LL,CLKRH_DCM_LL --long 1 (--radius 9; --nosink 1) on the ${splitPart(PART).device.toUpperCase()}, ${rounds} rounds, ll-splitters.mjs; ISE 14.7 xdl P.20131013 + bitgen`, types }));

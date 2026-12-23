@@ -5,7 +5,7 @@
 // typeRows CLKH_LL: bit 0), for packages/silinx-fpga/bitdb/xc3s1200e-tiles.json (the bottom bits are the device's own).
 //   PART=xc3s1200efg320-4 node clkh-ll.mjs dir/pips.json > clkh-ll.json
 import fs from 'node:fs';
-import { loadDb } from './db.mjs';
+import { loadDb, PART, splitPart, measuredOn } from './db.mjs';
 
 const db = loadDb();
 const seen = new Map();
@@ -24,4 +24,6 @@ for (const [f, s] of [...seen].sort()) {
   feats[f] = [...s.keys()][0].split(' ');
 }
 console.error(`${Object.keys(feats).length} PIPs of CLKH_LL, ${bad} different in different tiles`);
-console.log(JSON.stringify({ source: 'research/s3e-bitstream stage F: gen-pipcover.mjs --types CLKH_LL --long 1 on the XC3S1200E (298 PIPs in 38 tiles), ana-pipdrop.mjs, clkh-ll.mjs; ISE 14.7 xdl P.20131013 + bitgen; 2026-10-11', types: { CLKH_LL: { features: feats } } }));
+const die = splitPart(PART).device.toUpperCase();
+const what = die === 'XC3S1200E' ? ' (298 PIPs in 38 tiles)' : '';
+console.log(JSON.stringify({ source: `research/s3e-bitstream stage F: gen-pipcover.mjs --types CLKH_LL --long 1 on the ${die}${what}, ana-pipdrop.mjs, clkh-ll.mjs; ISE 14.7 xdl P.20131013 + bitgen; ${measuredOn(PART, '2026-10-11')}`, types: { CLKH_LL: { features: feats } } }));

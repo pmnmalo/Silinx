@@ -6,16 +6,17 @@
 // --reset-tiles / --reset-pads: the tile types / the pads' features emptied first (a rebuild,
 // build-db.sh), the file's description (device, source, note) kept.
 import fs from 'node:fs';
-import { PART, splitPart } from './db.mjs';
+import path from 'node:path';
+import { PART, splitPart, DB_DIR, measuredOn } from './db.mjs';
 
 const args = process.argv.slice(2);
 const keep = args.includes('--keep');
 const { device, pkg } = splitPart(PART);
-const file = new URL(args.includes('--device') ? `../../bitdb/${device}-tiles.json` : '../../bitdb/s3e-tiles.json', import.meta.url);
-const padFile = new URL(`../../bitdb/${device}-${pkg}-pads.json`, import.meta.url);
+const file = path.join(DB_DIR, args.includes('--device') ? `${device}-tiles.json` : 's3e-tiles.json');
+const padFile = path.join(DB_DIR, `${device}-${pkg}-pads.json`);
 const pads = fs.existsSync(padFile) ? JSON.parse(fs.readFileSync(padFile, 'utf8')) : {
   device: PART.replace(/^(xc3s\d+e)([a-z]+\d+)-(\d+)$/, '$1-$3-$2'),
-  source: 'research/s3e-bitstream (see README.md): the pads of the package, absolute bits per pad (gen-iob.mjs; ana-pads.mjs, ana-perpad.mjs); ISE 14.7 xdl P.20131013 + bitgen; 2026-10-11',
+  source: `research/s3e-bitstream (see README.md): the pads of the package, absolute bits per pad (gen-iob.mjs; ana-pads.mjs, ana-perpad.mjs); ISE 14.7 xdl P.20131013 + bitgen; ${measuredOn(PART, '2026-10-11')}`,
   note: 'Pad (package pin) -> feature -> bits "frame,bit" of the frame data ("!frame,bit" = cleared). I/O direction and standard (I:LVCMOS33, O:LVCMOS33, IO:…), drive, slew and pull changes (O:DRIVE:8, O:LVTTL:DRIVE:8, O:SLEW:FAST, I:PULL:PULLUP…).',
   padFeatures: {},
 };

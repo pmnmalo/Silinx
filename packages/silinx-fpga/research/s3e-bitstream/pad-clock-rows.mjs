@@ -6,8 +6,10 @@
 // their measured frames (the layouts' typeCols, gen-layout.mjs) the routing sets those bits, and no pad feature does.
 //   node pad-clock-rows.mjs [--check]      (rewrites packages/silinx-fpga/bitdb/<device>-<package>-pads.json; --check: only counts them)
 import fs from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import { DB_DIR } from './db.mjs';
 
-const DB = new URL('../../bitdb/', import.meta.url);
+const DB = pathToFileURL(`${DB_DIR}/`);
 const check = process.argv.includes('--check');
 const ser = o => JSON.stringify(o, null, 0).replace(/("[^"]+":\[[^\]]*\]),/g, '$1,\n');
 let total = 0;

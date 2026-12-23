@@ -19,7 +19,7 @@
 // Only the features the router may use are considered (knownRouting before the exceptions); the
 // types whose PIPs set no bits (pipsWithoutBits: the terminal tiles) have no list of features.
 //
-//   node pip-exceptions.mjs [--check] [part …]      (default: the four devices of the database)
+//   node pip-exceptions.mjs [--check] [part …]      (default: every device of the database)
 //   node pip-exceptions.mjs --probe out [part …]   the arc probe's candidates (research/s3e-device/
 //        probe-run.mjs), out-<device>-no.json / -yes.json: what ISE must refuse / accept
 //   node pip-exceptions.mjs --graph dir [part …]    dir/devices/<part>.json.gz: the device description
@@ -27,7 +27,7 @@
 //        the database's features per type would have them (SILINX_CONFIG_DIR=dir: the open flow
 //        routes on it; the router must not take them)
 import fs from 'node:fs';
-import { loadDb, DB_DIR, splitPart } from './db.mjs';
+import { loadDb, DB_DIR, splitPart, dbParts } from './db.mjs';
 import { loadDeviceCache } from '../../src/fpga/device-node.js';
 import { tileOf, knownRouting } from '../../src/fpga/bitgen.js';
 import { PIP_ROUTETHRU, toBase64, fromBase64 } from '../../src/fpga/device.js';
@@ -35,7 +35,8 @@ import zlib from 'node:zlib';
 import path from 'node:path';
 import { findDeviceGraph } from '../../src/fpga/device-node.js';
 
-export const PARTS = ['xc3s100ecp132-4', 'xc3s250ecp132-4', 'xc3s500efg320-4', 'xc3s1200efg320-4'];
+// (all of them together: what every device's tiles miss is the shared list)
+export const PARTS = dbParts();
 
 const pipOf = f => /^(\S+)->(\S+)$/.exec(f);
 
