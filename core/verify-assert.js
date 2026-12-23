@@ -13,13 +13,12 @@
 //        counterexample: [{ in, uut }]), cycle, steps (Yosys's length of it), failure: { file, line, text } (the assertion that fails, as the
 //        simulator reports it), asserts, assumes (their numbers), ports, clocks, top, lang, log }; timeout (#3261):
 //        Yosys stopped after timeLimit seconds, checked (the clock cycles it had checked with no failure by then)
-import { compile, simulate } from './compile.js';
+import { simulate } from './compile.js';
 import { primitiveSources } from './unisim.js';
 import { toVerilog } from './synth-verilog.js';
 import { clocksOf } from './schematic.js';
-import { assertionSources, synthesisSources } from './translate-off.js';
-import { simulationLines } from './verify-sim-lines.js';
-import { VERIFY_DEPTH, MAX_DEPTH, assertScript, readVerifyLog, moduleOf, timeoutEnd } from './verify.js';
+import { assertionDesign } from './verify-sim-lines.js';
+import { VERIFY_DEPTH, MAX_DEPTH, assertScript, readVerifyLog, timeoutEnd } from './verify.js';
 import { VERIFY_TIME_LIMIT, timeLimitError, runLimited, runWithin, cyclesChecked } from './verify-limit.js';
 import { counterexampleBench, benchName, PERIOD } from './verify-bench.js';
 import { assertPdrScript, readAssertPdr, abcFiles, PDR_SECONDS } from './verify-abc.js';
@@ -52,21 +51,17 @@ export async function verifyAssertions(sources, { top, depth = VERIFY_DEPTH, tim
   if (!top) return error('no module to verify');
   if (!(Number.isInteger(depth) && depth >= 1 && depth <= MAX_DEPTH)) return error(`the depth must be a number of clock cycles from 1 to ${MAX_DEPTH}`);
   if (timeLimitError(timeLimit)) return error(timeLimitError(timeLimit));
-  const read = assertionSources(sources);
-  const lib = compile([...primitiveSources(read), ...read]);
+  // (without what is between translate_off and translate_on, but for the assertions there, #9837)
+  const { lib, uut, read, warnings: simLines } = assertionDesign(sources, top);
   const libErrs = lib.errors.filter(e => e.severity === 'error');
   if (libErrs.length) return error(...libErrs.slice(0, 5).map(e => `${e.file}:${e.line} ${e.message}`));
-  const uut = moduleOf(lib, top, 'the module');
   if (uut.error) return error(uut.error);
-  // (#9837: a file read whole for the assertions between translate_off and translate_on: what else is there)
-  const sim = simulationLines(uut.design, read, () => { const srcs = synthesisSources(read); return moduleOf(compile([...primitiveSources(srcs), ...srcs]), top, 'the module').design ?? null; });
-  uut.design = sim.design;
   // (#8774: the design abstracted, core/verify-compose.js's; free: what nothing drives left free in ABC's proofs too)
   if (transform) uut.design = transform(uut.design);
   const { asserts, assumes } = countAssertions(uut.design);
   const bad = uut.ports.filter(p => p.dir === 'inout' || p.kind === 'other');
   if (bad.length) return error(`port ${bad[0].name} of '${uut.unit.name}' is ${bad[0].dir === 'inout' ? 'bidirectional' : 'of a type Verify cannot drive (bits, vectors and integers only)'}`);
-  const warnings = [...sim.warnings];
+  const warnings = [...simLines];
   let text;
   try {
     const v = toVerilog(uut.design, { name: UUT, formal: true });

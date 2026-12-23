@@ -9,7 +9,7 @@ import { yosysNode } from '../packages/silinx-fpga/src/synth-open-node.js';
 import { verifyEquivalence } from '../core/verify.js';
 import { verifyAssertions, assertMessages } from '../core/verify-assert.js';
 import { verifyComposed } from '../core/verify-compose.js';
-import { assertionSources } from '../core/translate-off.js';
+import { assertionDesign } from '../core/verify-sim-lines.js';
 
 const OFF = '  // synthesis translate_off', ON = '  // synthesis translate_on';
 const v = (name, text) => ({ path: `src/${name}.v`, lang: 'verilog', text });
@@ -128,11 +128,32 @@ end rtl;
   assert.deepEqual([...verdict(bad), bad.failure?.text], ['failed', [], [], 'c above 5']);
 });
 
-test('#9837 assertionSources: a file as synthesis reads it, whole when an assertion is between the two comments', () => {
-  const held = cnt('cnt', { held: true, extra: NINE }), inside = cnt('cnt', { extra: `${OFF}\n${NINE}${ON}\n` }), plain = cnt('cnt', { extra: NINE });
-  const [a, b, c] = assertionSources([held, inside, plain]);
-  assert.doesNotMatch(a.text, /translate_off|always @\(rst\)/);
-  assert.equal(a.text.split('\n').length, held.text.split('\n').length);
-  assert.equal(b, inside);
-  assert.equal(c, plain);
+test('#9837 only a checker\'s instance between the two comments: its assertion proved, or failing with its message, whole and part by part', async () => {
+  const chk = max => v('chk', `module chk (input [3:0] x);\n  always @* assert (x <= ${max}) else $error("x above ${max}");\nendmodule\n`);
+  const c = cnt('cnt', { held: true, extra: `${OFF}\n  chk u1 (.x(c));\n${ON}\n` });
+  const ok = await proved([c, chk(9)], 'cnt');
+  assert.deepEqual([...verdict(ok), ok.asserts], ['proved', [], [], 1]);
+  const bad = await proved([c, chk(5)], 'cnt');
+  assert.deepEqual([...verdict(bad), bad.failure?.text], ['failed', [], [], 'x above 5']);
+  const two = v('two', 'module two (input clk, input rst, input en, output [3:0] q);\n  cnt u1 (.clk(clk), .rst(rst), .en(en), .q(q));\nendmodule\n');
+  const r = await verifyComposed([two, c, chk(9)], { top: 'two', run: yosysNode });
+  assert.deepEqual([...verdict(r), r.parts.map(p => [p.module, p.status])], ['proved', [], [], [['cnt', 'proved']]]);
+});
+
+test('#9837 a liveness property between the two comments: one to prove', async () => {
+  const r = await proved([v('tog', `module tog (input clk, output reg t = 0);\n  always @(posedge clk) t <= ~t;\n${OFF}\n  assert property (@(posedge clk) s_eventually t);\n${ON}\nendmodule\n`)], 'tog');
+  assert.deepEqual([r.lives, r.status === 'error', r.warnings], [1, false, []]);
+});
+
+test('#9837 assertionDesign: read as synthesis does unless there is more to prove whole; the word in a comment, or an error there, is no reason', async () => {
+  const texts = (srcs, top) => assertionDesign(srcs, top).read.map(s => /translate_off/.test(s.text));
+  const plain = cnt('cnt', { extra: NINE }), inside = cnt('cnt', { extra: `${OFF}\n${NINE}${ON}\n` });
+  assert.deepEqual(texts([plain], 'cnt'), [false]);
+  assert.deepEqual(texts([inside], 'cnt'), [true]);
+  assert.deepEqual(texts([cnt('cnt', { held: true, extra: NINE })], 'cnt'), [false]);
+  assert.deepEqual(texts([cnt('cnt', { extra: `${NINE}${OFF}\n  always @* assert (c <= nothing);\n${ON}\n` })], 'cnt'), [false]);
+  // (the word alone, beside a shortened constant: the design that is built, its assertion failing, no warning)
+  const word = wrap('slow', 9, { fast: true, extra: `${OFF}\n  // assert nothing here, assume nothing\n${ON}\n  always @* assert (c <= 3) else $error("c above 3");\n` });
+  assert.deepEqual(texts([word], 'slow'), [false]);
+  assert.deepEqual(verdict(await proved([word], 'slow')), ['failed', [], []]);
 });

@@ -39,7 +39,8 @@ showing where it fails. A time limit (60 seconds by default) stops a long check 
   away, and Verify shows the loop.
 
 The proofs are of the design that is built: the lines between `synthesis translate_off` and `synthesis translate_on`, which
-synthesis skips, are not part of it. Your assertions may be written there all the same: Verify Assertions proves them. When other
+synthesis skips, are not part of it. Your assertions may be there all the same, or the instance of a checker module that has them: Verify Assertions proves
+them. When other
 lines there change the design (a constant shortened for the simulation), a warning says from which line: move the
 assertions out of them to prove the design that is built.
 

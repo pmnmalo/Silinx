@@ -26,15 +26,3 @@ export function synthesisSkips(text) {
   const lines = String(text).split('\n'), kept = synthesisText(text).split('\n');
   return (line) => !!lines[line - 1]?.trim() && !kept[line - 1];
 }
-
-// (an assertion or an assumption, a `-- psl assert` too)
-const ASSERTS = /\b(?:assert|assume)\b/i;
-
-/**
- * The HDL sources as Verify Assertions reads them (#9837): as synthesis does, but a file with an assertion between
- * translate_off and translate_on, where a synthesis that refuses it does not see it, whole: that assertion is one to prove.
- */
-export const assertionSources = (srcs) => srcs.map((s) => {
-  const skips = synthesisSkips(s.text);
-  return String(s.text ?? '').split('\n').some((l, i) => ASSERTS.test(l) && skips(i + 1)) ? s : synthesisSources([s])[0];
-});
