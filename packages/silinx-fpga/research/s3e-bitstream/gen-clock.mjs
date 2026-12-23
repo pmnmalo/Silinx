@@ -2,6 +2,7 @@
 // global line, from a slice output; every line reaches the flip-flop clock of slices above and below
 // every horizontal clock row (GCLKH) of every column, so every switch of the clock tree is used.
 // Variants remove the switches by codewords as in gen-pipdrop.mjs (key.json: ana-pipdrop.mjs).
+// (the large dies' buffers are in CLKB_LL and CLKT_LL; clock-rows.mjs reads the clock rows' bits from the same designs)
 //   node gen-clock.mjs dev-full.xdlrc outdir [--L 8] [--w 2]
 import fs from 'node:fs';
 import { loadGraph } from './xdlrc-graph.mjs';
@@ -19,7 +20,7 @@ let seed = 7;
 const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x80000000; };
 // the buffers
 const bufs = [];
-for (const [t, tile] of g.tiles.entries()) for (const s of tile.sites) if (s.type === 'BUFGMUX' && /^CLK[BT]$/.test(tile.type)) bufs.push({ site: s.name, tile: tile.name, t, pins: s.pins });
+for (const [t, tile] of g.tiles.entries()) for (const s of tile.sites) if (s.type === 'BUFGMUX' && /^CLK[BT](_LL)?$/.test(tile.type)) bufs.push({ site: s.name, tile: tile.name, t, pins: s.pins });
 // clock pins of slices: node -> { site, tile, pin }
 const clkPin = new Map();
 for (const [t, tile] of g.tiles.entries()) for (const s of tile.sites) if (/^SLICE[LM]$/.test(s.type)) clkPin.set(g.node(t, s.pins.CLK.wire), { site: s.name, type: s.type, tile: tile.name, t });
@@ -27,6 +28,7 @@ const slices = new Map();   // site -> cfg
 const nets = [];
 // one buffer per line: drive it from a slice, then route its output to clock pins everywhere
 const rows = [...new Set(g.tiles.filter(t => t.type === 'GCLKH').map(t => t.r))];
+const cols = Math.max(40, ...g.tiles.filter(t => t.type.startsWith('CENTER_SMALL')).map(t => t.c + 1));
 const clbAt = new Map(g.tiles.map((t, i) => [`${t.r},${t.c}`, i]));
 for (const b of bufs) {
   const i0 = g.node(b.t, b.pins.I0.wire);
@@ -43,7 +45,7 @@ for (const b of bufs) {
   R.used.add(o);
   const targets = [];
   // above and below every clock row, in every column: the nearest CLB with a free clock pin
-  for (const r of rows) for (const side of [-1, 1]) for (let c = 0; c < 40; c++) {
+  for (const r of rows) for (const side of [-1, 1]) for (let c = 0; c < cols; c++) {
     const ts = [1, 2, 3].map(k => clbAt.get(`${r + side * k},${c}`)).filter(t => t !== undefined && g.tiles[t].type.startsWith('CENTER_SMALL'));
     if (ts.length) targets.push(ts);
   }

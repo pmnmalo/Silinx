@@ -7,18 +7,21 @@
 # to merge (merge-db.mjs). Two more variants of each design (seed 9) are held out, to check. ISE's outputs stay in W,
 # out of the repository. rdi2, rdi3 (one IDDR2 per I/O tile, #751) are implemented and varied but not solved: they
 # check what the others give, and show the bits ISE sets only when both pads of a tile have an input register.
-#   SILINX_FUZZ_HOST=user@host research/s3e-bitstream/measure-iobddr.sh [W] [N=8] [OLD]
+#   SILINX_FUZZ_HOST=user@host [RWBASE=/Users/Shared/silinx-ise/build] [PARTS="xc3s1200efg320-4 …"] research/s3e-bitstream/measure-iobddr.sh [W] [N=8] [OLD]
+# (RWBASE: the folder on the ISE machine for the runs' folders, one Docker Desktop shares, #482; default the home. PARTS:
+# the parts, default the four; another die's with SILINX_BITDB, its database being measured, #10099)
 set -e
 cd "$(dirname "$0")"
 export W=${1:-${TMPDIR:-/tmp}/silinx-iobddr}; W=${W%/}; N=${2:-8}; OLD=${3:-$W/old}
 DESIGNS="rdi0 rdi1 rdi2 rdi3"; SOLVE="rdi0 rdi1"
 export SILINX_FUZZ_HOST=${SILINX_FUZZ_HOST:-$SILINX_ISE_HOST}
 : "${SILINX_FUZZ_HOST:?set SILINX_FUZZ_HOST=user@host}"
+RB=${RWBASE:+${RWBASE%/}/}
 for part in ${PARTS:-xc3s100ecp132-4 xc3s250ecp132-4 xc3s500efg320-4 xc3s1200efg320-4}; do
   dash=$(echo "$part" | sed -E 's/^(xc3s[0-9]+e)([a-z]+[0-9]+)-/\1-\2-/')
   [ -d "$W/$part/rdi0" ] || PART=$part node gen-iobddr.mjs "$W/$part" >/dev/null
   todo=(); for d in $DESIGNS; do [ -s "$W/$part/$d/top.xdl" ] || todo+=("$part/$d"); done
-  [ ${#todo[@]} -eq 0 ] || W="$W" RW=silinx-iobddr-impl PART=$dash bash impl-remote.sh -P 2 "${todo[@]}"
+  [ ${#todo[@]} -eq 0 ] || W="$W" RW=${RB}silinx-iobddr-impl PART=$dash bash impl-remote.sh -P 2 "${todo[@]}"
   dirs=() held=()
   for d in $DESIGNS; do
     [ -s "$W/$part/$d/top.xdl" ] || { echo "$part/$d: not implemented (map.log, par.log)"; continue; }
@@ -26,7 +29,7 @@ for part in ${PARTS:-xc3s100ecp132-4 xc3s250ecp132-4 xc3s500efg320-4 xc3s1200efg
     [ -f "$W/$part/h-$d/V01.xdl" ] || { node gen-iobrand.mjs "$W/$part/$d/top.xdl" "$W/$part/h-$d" 2 9 >/dev/null && rm "$W/$part/h-$d/BASE.xdl"; }
     for v in v h; do
       n=$(ls "$W/$part/$v-$d"/*.xdl | wc -l)
-      [ "$(ls "$W/$part/$v-$d" | grep '\.bit$' | grep -vc '\.crc\.bit$')" -ge "$n" ] || W="$W" RW=silinx-iobddr bash fuzz-remote.sh -P 3 "$part/$v-$d"
+      [ "$(ls "$W/$part/$v-$d" | grep '\.bit$' | grep -vc '\.crc\.bit$')" -ge "$n" ] || W="$W" RW=${RB}silinx-iobddr bash fuzz-remote.sh -P 3 "$part/$v-$d"
     done
     case " $SOLVE " in *" $d "*) dirs+=("$W/$part/v-$d") ;; esac; held+=("$W/$part/h-$d")
   done

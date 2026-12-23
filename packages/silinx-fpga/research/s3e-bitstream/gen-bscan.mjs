@@ -7,14 +7,18 @@
 // flip-flops of each design are kept to a region of the chip (AREA_GROUP), a different one per design, so that ISE
 // routes the corner's pins different ways. The design `core`: the logic analyzer's capture core itself (core/ila.js, 16
 // probes of a counter, 1024 samples) on BSCAN_SPARTAN3's USER1, as Implement inserts it.
-//   node gen-bscan.mjs outdir [part]      (part: xc3s250e (default) or xc3s100e, xc3s500e, xc3s1200e)
+//   node gen-bscan.mjs outdir [part]      (part: xc3s250e (default) or another Spartan-3E with a device description)
 import fs from 'node:fs';
 import { captureModule } from '../../../../core/ila.js';
+import { loadGraph } from './xdlrc-graph.mjs';
 
 const [out, part = 'xc3s250e'] = process.argv.slice(2);
 // the slices of each part (SLICE_X0Y0 .. X(W-1)Y(H-1)); the clock pin B8 in both packages (the Basys2's, the Nexys2's)
-const GRID = { xc3s100e: [32, 44], xc3s250e: [52, 68], xc3s500e: [68, 92], xc3s1200e: [92, 120] };
-const [W, H] = GRID[part];
+// (the boards' package of each, as measure-3176.sh's)
+if (!/^xc3s\d+e$/.test(part)) throw new Error(`gen-bscan: ${part} is not a Spartan-3E`);
+const pkg = /^xc3s(100|250)e$/.test(part) ? 'cp132' : 'fg320';
+const slices = loadGraph(`${part}${pkg}-4`).tiles.flatMap(t => t.sites).map(s => /^SLICE_X(\d+)Y(\d+)$/.exec(s.name)).filter(Boolean);
+const [W, H] = [1, 2].map(k => slices.reduce((m, s) => Math.max(m, +s[k] + 1), 0));
 const clkPin = 'B8';
 // the regions: near the corner, the top left, the bottom right, the bottom left, the centre (slice ranges)
 const box = (x0, y0, x1, y1) => `SLICE_X${x0}Y${y0}:SLICE_X${x1}Y${y1}`;

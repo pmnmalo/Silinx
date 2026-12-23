@@ -5,7 +5,7 @@
 // same layout relative to its origin (reported otherwise).
 import fs from 'node:fs';
 import { readBit, diffFrames, getBit } from '../../src/fpga/bitstream.js';
-import { PART, splitPart, readDbFiles } from './db.mjs';
+import { PART, splitPart, readDbFiles, measuredOn } from './db.mjs';
 
 const dir = process.argv[2];
 const FW = readDbFiles(splitPart(PART).device).layout.frameWords;
@@ -44,7 +44,7 @@ const cols = [...new Set(origins.map(o => o[0]))].sort((a, b) => a - b);
 const rows = [...new Set(origins.map(o => o[1]))].sort((a, b) => b - a);
 console.log(JSON.stringify({
   device: PART.replace(/^(xc3s\d+e)([a-z]+\d+)-(\d+)$/, '$1-$3-$2'),
-  source: `research/s3e-bitstream gen-bram.mjs + ana-bram.mjs (every memory bit of all ${origins.length} block RAMs located by binary codes in its INIT_xx / INITP_xx); ISE 14.7 xdl P.20131013 + bitgen; 2026-10-11`,
+  source: `research/s3e-bitstream gen-bram.mjs + ana-bram.mjs (every memory bit of all ${origins.length} block RAMs located by binary codes in its INIT_xx / INITP_xx); ISE 14.7 xdl P.20131013 + bitgen; ${measuredOn(PART, '2026-10-11')}`,
   note: 'Memory bit i: bit i % 256 of INIT_<i / 256> (i < 16384) or of INITP_<(i - 16384) / 256>; it is at frame colFrame[X] + df[i], bit rowBit[Y] + db[i] of RAMB16_X<X>Y<Y>, stored as is',
   colFrame: Object.fromEntries(cols.map((f, x) => [x, f])),
   rowBit: Object.fromEntries(rows.map((b, y) => [y, b])),

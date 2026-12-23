@@ -45,6 +45,7 @@ reference design implemented by ISE (`top.xdl`, `top.bit`, from `top.v` / `top.u
 | `ana-residual.mjs`, `explain-diff.mjs` | What the database does not explain in designs implemented by ISE, per tile and feature |
 | `measure-db.sh`, `want-pips.mjs`, `diff-db.mjs` | #48: the XC3S250E's experiments made again with ISE (the PIPs to measure: those of the database; resumable, also from the remote work folders), and the rebuilt database compared with the committed one (`--resolved`: as bitgen reads it; `--missing`: what the experiments do not reach) |
 | `gen-layout.mjs`, `merge-db.mjs`, `build-db.sh`, `db.mjs` | Build the database (`packages/silinx-fpga/bitdb/*.json`) from the experiments' results; `db.mjs` gives the experiments the one loader, `packages/silinx-fpga/src/fpga/bitdb-node.js` (the open flow's and the interface's, #407: `loadDb(part)`); the pads of the package (pin -> I/O tile) are not in it: it takes them from the device description (`padsFromDevice`) |
+| `measure-die.mjs`, `clock-rows.mjs`, `gen-clockrows.mjs` | #10099: a further die's own files, stage by stage, into a database of one's own (`SILINX_BITDB`); its clock rows' bits, and the design that checks them against ISE ("A further die") |
 | `measured/` | Results of the analyses that `build-db.sh` merges (slice harnesses, learned and corrected features: our own observations, no Xilinx files) |
 | `learn-single.mjs`, `unify-io.mjs` | Features measured in the reference designs; shared switch boxes of the I/O tile types |
 | `check-writer.mjs` | Acceptance test of the writer (`packages/silinx-fpga/src/fpga/bitgen.js`): byte comparison with ISE's bitgen |
@@ -1411,3 +1412,44 @@ comparing bitstreams, and they combine independently into a valid bitstream. Sta
 database for what the Basys2 designs use and a writer whose output is byte-identical to ISE's
 bitgen for the switch -> LED design, blinky and lab11. Next: the open problems of stage C, then
 Silinx's own placer and router feeding the writer.
+
+## A further die (#10099)
+
+The tile types' features are the family's (stage F), so a Spartan-3E die needs only what is its own: the columns, rows
+and defaults (`-layout`), the LUTs (`-lut`), the block RAMs (`-bram`), the pads (`-<package>-pads`), the long-line
+splitters and the switches its tiles lack (`-tiles`). `measure-die.mjs` measures them, in stages:
+
+```
+PART=<part> node research/s3e-bitstream/measure-die.mjs W --list                            # the designs written and counted, nothing run
+SILINX_FUZZ_HOST=user@host PART=<part> node research/s3e-bitstream/measure-die.mjs W [stage…]   # a stage whose bitstreams are in W runs nothing again
+```
+
+| Stage | What it measures | ISE runs, XC3S1200E |
+|---|---|---|
+| `graph` | the device description (`build-device.mjs`), from ISE's report of the part, put in `W/device.xdlrc.gz` | 1 report |
+| `map` | the frames' columns and rows, the LUTs, the empty design | 4 |
+| `clock` | the horizontal clock rows' bits (`clock-rows.mjs`), then the layout | 9 |
+| `bram` | the block RAMs' contents | 17 |
+| `pads` | LVCMOS33 and LVCMOS25 on every pad | 36 |
+| `design` | nothing: a counter and flip-flops beside every clock row (`gen-clockrows.mjs`), implemented by ISE from HDL, its bitstream the same as Silinx's | 1 |
+| `clkh` | the splitters of the centre row, `CLKH_LL` | 9 |
+| `ll` | the other seven types of splitters, by rounds, until all 48 switches of each are measured | 113 |
+| `iostd` | the other standards, drives, slews and pulls of every pad | 430 |
+| `absent` | the switches the die's tiles do not have (`pip-exceptions.mjs`) | 0 |
+
+It writes to `W/bitdb`, a copy of the package's database (`SILINX_BITDB`: `db.mjs` and every script here read and write
+there), and the die's description to `W/config` (`SILINX_CONFIG_DIR`): nothing of the package changes. The pads'
+registers, input delays, DDR and bidirectional pads are measured by their own scripts (`measure-iobrot.sh`,
+`measure-iobddr.sh`, `measure-759.sh`, `measure-iobidir.sh`), as the cascades and the clock pads' switches, with
+`PARTS=<part>` and the same two folders.
+
+**The clock rows are measured, never assumed.** A row's bit follows from nothing else known (the outermost upper row's is 3
+on three dies, 4 on the XC3S1200E), and a wrong one stops the clock of part of the die with no error from bitgen:
+`gen-layout.mjs` refuses a die whose rows are not measured. `gen-clock.mjs` found no global buffer on the XC3S1200E, whose
+buffers are in `CLKB_LL` / `CLKT_LL`; it now takes them and every column.
+
+**Checked without ISE.** Silinx's bitgen, byte-identical to ISE's on the four dies, takes ISE's place: the designs written,
+turned into bitstreams from the shipped database and measured without it, give back the four dies' LUTs and block RAMs byte
+for byte, their layouts (but for the text of `source`), the XC3S100E's pads and the XC3S1200E's 384 splitter switches
+(`test/s3e-measure-die.test.js`; the seven types of the stage `ll`, 113 runs, and the 430 pad designs by hand). It proves the
+scripts, not a new die: that is what the runs are for.

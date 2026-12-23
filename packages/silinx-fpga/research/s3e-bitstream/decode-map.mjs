@@ -7,6 +7,7 @@
 import fs from 'node:fs';
 import { readBit } from './bits.mjs';
 import { readBit as readBitFile } from '../../src/fpga/bitstream.js';
+import { PART as part, measuredOn } from './db.mjs';
 
 const dir = process.argv[2];
 const slices = JSON.parse(fs.readFileSync(`${dir}/slices.json`, 'utf8'));
@@ -16,8 +17,7 @@ for (let k = 0; fs.existsSync(`${dir}/MAP${k}.bit`); k++) {
   const B = readBit(`${dir}/MAP${k}.bit`);
   FW = B.flr + 1;
   const FB = FW * 32;
-  const part = slices.slice(k * 4000, (k + 1) * 4000);
-  const want = new Map(part.map((s, i) => [(0b0101 << 12) | (i + 1), s]));
+  const want = new Map(slices.slice(k * 4000, (k + 1) * 4000).map((s, i) => [(0b0101 << 12) | (i + 1), s]));
   const bitAt = p => (B.fdri[p >> 5] >>> (31 - (p & 31))) & 1;
   frames = B.fdri.length / FW;
   for (let f = 0; f < frames; f++) {
@@ -53,10 +53,9 @@ if (fs.existsSync(`${dir}/EMPTY.bit`)) {
 }
 fs.writeFileSync(`${dir}/map.json`, JSON.stringify(out, null, 1));
 // the database file of the LUTs (packages/silinx-fpga/bitdb/<device>-lut.json)
-const part = process.env.PART || 'xc3s250ecp132-4';
 fs.writeFileSync(`${dir}/lut.json`, JSON.stringify({
   device: part.replace(/^(xc3s\d+e)([a-z]+\d+)-(\d+)$/, '$1-$3-$2'),
-  source: `research/s3e-bitstream: gen-map.mjs + decode-map.mjs (one design per 4000 slices, all ${slices.length} slices), ISE 14.7 xdl P.20131013 + bitgen, measured 2026-10-10 (XC3S250E), 2026-10-11 (XC3S100E, XC3S500E, XC3S1200E)`,
+  source: `research/s3e-bitstream: gen-map.mjs + decode-map.mjs (one design per 4000 slices, all ${slices.length} slices), ISE 14.7 xdl P.20131013 + bitgen, measured ${measuredOn(part, '2026-10-10 (XC3S250E), 2026-10-11 (XC3S100E, XC3S500E, XC3S1200E)')}`,
   frameWords: FW, frames,
   note: 'LUT F of slice X Y: 16 consecutive bits starting at bit rowBit[Y] of frame colFrame[X], address order (A4A3A2A1), stored inverted. LUT G: the 16 bits before. Bit = word*32 + (31 - bit in word), frame data as written to FDRI.',
   lutF: out.lutF,

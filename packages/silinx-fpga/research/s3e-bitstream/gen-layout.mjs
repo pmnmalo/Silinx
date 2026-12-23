@@ -10,13 +10,17 @@
 //   rows[y]: first bit of row y (CLB rows: 64 bits; the I/O rows at the top and bottom: 80 bits)
 //   defaults: the bits set in the frame data of an empty design
 // The tiles (their names, the CLB rows of type CENTER_SMALL_BRK) are the die's measured ones (#2502: research/s3e-device
-// grid.mjs, from the die's data folder), not the device report's.
-//   PART=xc3s250ecp132-4 node gen-layout.mjs map.json EMPTY.bit [extra.json] [--data dir] > packages/silinx-fpga/bitdb/xc3s250e-layout.json
+// grid.mjs, from the die's data folder), not the device report's; of a die not measured there yet, its device description's
+// (build-device.mjs), whose tiles give the four measured dies the same layouts (#10099).
+//   PART=xc3s250ecp132-4 node gen-layout.mjs map.json EMPTY.bit [extra.json] [--data dir | --graph part-or-file]
+//        [--clock-rows rows.json] > packages/silinx-fpga/bitdb/xc3s250e-layout.json
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readBit, diffFrames } from '../../src/fpga/bitstream.js';
+import { loadDeviceCache } from '../../src/fpga/device-node.js';
 import { brkRowsOf } from '../s3e-device/grid.mjs';
+import { PART, splitPart, measuredOn } from './db.mjs';
 
 /** The tiles of each type: TYPE -> [[x, y]], and the CLBs' largest X and Y. */
 export function tilesByType(names) {
@@ -48,11 +52,38 @@ export function frameGrid(lut, names) {
   return { cols, rows };
 }
 
+// The bit of the outermost upper clock row (GCLKH): the next ones follow it down to the centre. Measured per die, since it
+// follows from nothing else known; a die not here needs its rows measured (clock-rows.mjs): a wrong one stops the clock of
+// part of the die, with no error from bitgen.
+const TOP_CLOCK_BIT = { xc3s100e: 3, xc3s250e: 3, xc3s500e: 3, xc3s1200e: 4 };
+
+/** The bit of each horizontal clock row of a die (ys: the rows' Y; centre: the clock centre's Y; FB: a frame's bits):
+ *  { Y: bit }, from `measured` (clock-rows.mjs) when given, which must have every row. */
+export function clockRowBits(part, ys, { centre, FB, measured = null }) {
+  const upper = ys.filter(y => y > centre).sort((a, b) => b - a), lower = ys.filter(y => y < centre).sort((a, b) => a - b);
+  const top = TOP_CLOCK_BIT[splitPart(part).device];
+  if (!measured && top === undefined) throw new Error(`gen-layout: the clock rows of ${part} are not measured: --clock-rows (clock-rows.mjs)`);
+  const missing = measured ? ys.filter(y => !Number.isInteger(measured[y])) : [];
+  if (missing.length) throw new Error(`gen-layout: no measured bit of the clock rows at Y ${missing.join(', ')}`);
+  const out = {};
+  upper.forEach((y, i) => { out[y] = measured ? measured[y] : top - i; });
+  lower.forEach((y, i) => { out[y] = measured ? measured[y] : FB - 1 - i; });
+  return out;
+}
+
+/** The names of a die's tiles: the measured ones (dir: their folder), else those of its device description (graph: a part
+ *  or a file; by default the part's when the die is not measured). */
+export async function tileNamesOf(part, { data = null, graph = null } = {}) {
+  const { measuredGridOf, dieOf } = await import('../s3e-device/build-measured.mjs');
+  if (graph || (!data && !dieOf(part))) return [...loadDeviceCache(graph || part).tileNames];
+  return measuredGridOf(part, data || undefined).tiles.map(t => t.name);
+}
+
 /**
  * The special tile types' frames and bits, from the tile names, the columns' and rows' starts (frameGrid) and the frame
- * length in words: { brkRows, typeCols, typeRows, typeFrames, typeBits }.
+ * length in words (clockRows: the clock rows' measured bits, clockRowBits): { brkRows, typeCols, typeRows, typeFrames, typeBits }.
  */
-export function typeTables(names, { cols, rows, frameWords, part }) {
+export function typeTables(names, { cols, rows, frameWords, part, clockRows = null }) {
   const { tilesOf } = tilesByType(names);
   // tiles of the global clock network with one instance: their bits are in the frames before the left
   // I/O column (the buffers at the bottom and top in the I/O rows; the centre: GCLKVML frame 0, GCLKVMR
@@ -70,14 +101,11 @@ export function typeTables(names, { cols, rows, frameWords, part }) {
   // the horizontal clock rows (GCLKH): one bit in the I/O rows at the top and bottom of the frame, the
   // outermost row first (XC3S250E: Y29 bit 3, Y21 bit 2, Y13 bit FB - 2, Y5 bit FB - 1; XC3S100E: Y15
   // bit 3, Y7 bit FB - 1; XC3S500E the same as the XC3S250E). The XC3S1200E's upper rows start one bit
-  // further (Y54 bit 4, Y38 bit 3; its lower rows as the others'): measured in its reference designs.
-  const TOP = /^xc3s1200e/.test(part) ? 4 : 3;
+  // further (Y54 bit 4, Y38 bit 3; its lower rows as the others'): measured in its reference designs (TOP_CLOCK_BIT).
   const FB = frameWords * 32;
   const centre = one('CLKC')[1];
   const gy = [...new Set((tilesOf.GCLKH || []).map(([, y]) => y))];
-  typeRows.GCLKH = {};
-  gy.filter(y => y > centre).sort((a, b) => b - a).forEach((y, i) => { typeRows.GCLKH[y] = TOP - i; });
-  gy.filter(y => y < centre).sort((a, b) => a - b).forEach((y, i) => { typeRows.GCLKH[y] = FB - 1 - i; });
+  typeRows.GCLKH = clockRowBits(part, gy, { centre, FB, measured: clockRows });
   typeBits.GCLKH = 1;
   // the GCLKH tiles of the I/O and block-RAM columns (share-sb.mjs GCLKH_TYPES): the same bits by row
   for (const type of Object.keys(tilesOf)) if (/^(GCLKH_PCI_CE_[NS]|BRAM\w*_(UP|DN)_GCLKH\w*)$/.test(type)) {
@@ -96,21 +124,21 @@ export function typeTables(names, { cols, rows, frameWords, part }) {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
   const opt = k => { const i = args.indexOf(k); return i < 0 ? null : args.splice(i, 2)[1]; };
-  const data = opt('--data');
+  const data = opt('--data'), graph = opt('--graph'), rowsFile = opt('--clock-rows');
   const [mapFile, emptyBit, extra] = args;
-  const part = process.env.PART || 'xc3s250ecp132-4';
+  const part = PART;
   const map = JSON.parse(fs.readFileSync(mapFile, 'utf8'));
-  const { measuredGridOf } = await import('../s3e-device/build-measured.mjs');
-  const names = measuredGridOf(part, data || undefined).tiles.map(t => t.name);
+  const names = await tileNamesOf(part, { data, graph });
+  const clockRows = rowsFile ? JSON.parse(fs.readFileSync(rowsFile, 'utf8')).rows : null;
   const { cols, rows } = frameGrid(map.lutF, names);
-  const tables = typeTables(names, { cols, rows, frameWords: map.frameWords, part });
+  const tables = typeTables(names, { cols, rows, frameWords: map.frameWords, part, clockRows });
   const empty = readBit(fs.readFileSync(emptyBit));
   const defaults = diffFrames(new Uint32Array(empty.frames.length), empty.frames, map.frameWords).map(d => [d.frame, d.bit]);
   const idcode = empty.packets.find(p => p.reg === 'IDCODE').words[0];
   const more = extra ? JSON.parse(fs.readFileSync(extra, 'utf8')) : {};
   const out = {
     device: part.replace(/^(xc3s\d+e)([a-z]+\d+)-(\d+)$/, '$1-$3-$2'),
-    source: 'research/s3e-bitstream: gen-layout.mjs from the chip map (gen-map.mjs, decode-map.mjs), the empty design and the die\'s tiles (the device report\'s grid until #2502, its measured tiles since); ISE 14.7 xdl P.20131013 + bitgen; measured 2026-10-10 (XC3S250E), 2026-10-11 (XC3S100E, XC3S500E, XC3S1200E)',
+    source: `research/s3e-bitstream: gen-layout.mjs from the chip map (gen-map.mjs, decode-map.mjs), the empty design and the die's tiles (the device report's grid until #2502, its measured tiles since); ISE 14.7 xdl P.20131013 + bitgen; measured ${measuredOn(part, '2026-10-10 (XC3S250E), 2026-10-11 (XC3S100E, XC3S500E, XC3S1200E)')}`,
     note: 'Tile TYPE_X<x>Y<y> starts at frame cols[x] (typeCols[TYPE][x] for special types) and bit rows[y]. CLB tiles (CLB_X<x>Y<y>) are of type CENTER_SMALL, CENTER_SMALL_BRK in rows brkRows. defaults: [frame, bit] set in the frame data of an empty design. idcode, frameWords, frames: the bitstream format (an empty design written by bitgen).',
     idcode: `0x${(idcode >>> 0).toString(16).padStart(8, '0')}`,
     frameWords: map.frameWords, frames: empty.frames.length / map.frameWords,
