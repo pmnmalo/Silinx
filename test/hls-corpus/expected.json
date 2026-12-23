@@ -4,9 +4,9 @@
     "synth": "pass",
     "cosim": "pass",
     "latency": {
-      "min": 6894,
-      "max": 6894,
-      "avg": 6894
+      "min": 6513,
+      "max": 6513,
+      "avg": 6513
     },
     "reason": null
   },
@@ -15,9 +15,9 @@
     "synth": "pass",
     "cosim": "pass",
     "latency": {
-      "min": 6654,
-      "max": 6654,
-      "avg": 6654
+      "min": 6271,
+      "max": 6271,
+      "avg": 6271
     },
     "reason": null
   },
@@ -147,9 +147,9 @@
     "synth": "pass",
     "cosim": "pass",
     "latency": {
-      "min": 1837,
-      "max": 1837,
-      "avg": 1837
+      "min": 1048,
+      "max": 1048,
+      "avg": 1048
     },
     "reason": null
   },
@@ -158,9 +158,9 @@
     "synth": "pass",
     "cosim": "pass",
     "latency": {
-      "min": 10334,
-      "max": 10334,
-      "avg": 10334
+      "min": 8394,
+      "max": 8394,
+      "avg": 8394
     },
     "reason": null
   },
@@ -191,9 +191,9 @@
     "synth": "pass",
     "cosim": "pass",
     "latency": {
-      "min": 22836,
-      "max": 22836,
-      "avg": 22836
+      "min": 16483,
+      "max": 16483,
+      "avg": 16483
     },
     "reason": null
   },
@@ -202,9 +202,9 @@
     "synth": "pass",
     "cosim": "pass",
     "latency": {
-      "min": 11829,
-      "max": 11829,
-      "avg": 11829
+      "min": 5712,
+      "max": 5712,
+      "avg": 5712
     },
     "reason": null
   },
@@ -213,9 +213,9 @@
     "synth": "pass",
     "cosim": "pass",
     "latency": {
-      "min": 11829,
-      "max": 11829,
-      "avg": 11829
+      "min": 5712,
+      "max": 5712,
+      "avg": 5712
     },
     "reason": null
   },
@@ -224,9 +224,9 @@
     "synth": "pass",
     "cosim": "pass",
     "latency": {
-      "min": 7369,
-      "max": 7369,
-      "avg": 7369
+      "min": 6862,
+      "max": 6862,
+      "avg": 6862
     },
     "reason": null
   },
@@ -235,9 +235,9 @@
     "synth": "pass",
     "cosim": "pass",
     "latency": {
-      "min": 102,
-      "max": 102,
-      "avg": 102
+      "min": 97,
+      "max": 97,
+      "avg": 97
     },
     "reason": null
   },
@@ -247,8 +247,8 @@
     "cosim": "pass",
     "latency": {
       "min": 10,
-      "max": 28,
-      "avg": 17.9
+      "max": 19,
+      "avg": 14.5
     },
     "reason": null
   },
@@ -268,9 +268,9 @@
     "synth": "pass",
     "cosim": "pass",
     "latency": {
-      "min": 244,
-      "max": 244,
-      "avg": 244
+      "min": 184,
+      "max": 184,
+      "avg": 184
     },
     "reason": null
   },
@@ -279,9 +279,9 @@
     "synth": "pass",
     "cosim": "pass",
     "latency": {
-      "min": 24,
-      "max": 24,
-      "avg": 24
+      "min": 19,
+      "max": 19,
+      "avg": 19
     },
     "reason": null
   },
@@ -301,9 +301,9 @@
     "synth": "pass",
     "cosim": "pass",
     "latency": {
-      "min": 12672,
-      "max": 12672,
-      "avg": 12672
+      "min": 12544,
+      "max": 12544,
+      "avg": 12544
     },
     "reason": null
   },
@@ -411,9 +411,9 @@
     "synth": "pass",
     "cosim": "pass",
     "latency": {
-      "min": 31,
-      "max": 31,
-      "avg": 31
+      "min": 30,
+      "max": 30,
+      "avg": 30
     },
     "reason": null
   },
@@ -466,9 +466,9 @@
     "synth": "pass",
     "cosim": "pass",
     "latency": {
-      "min": 31,
-      "max": 31,
-      "avg": 31
+      "min": 30,
+      "max": 30,
+      "avg": 30
     },
     "reason": null
   },
@@ -554,9 +554,9 @@
     "synth": "pass",
     "cosim": "pass",
     "latency": {
-      "min": 32927,
-      "max": 32927,
-      "avg": 32927
+      "min": 10087,
+      "max": 10087,
+      "avg": 10087
     },
     "reason": null
   },
@@ -565,9 +565,9 @@
     "synth": "pass",
     "cosim": "pass",
     "latency": {
-      "min": 57388,
-      "max": 57388,
-      "avg": 57388
+      "min": 37436,
+      "max": 37436,
+      "avg": 37436
     },
     "reason": null
   },
@@ -609,9 +609,9 @@
     "synth": "pass",
     "cosim": "pass",
     "latency": {
-      "min": 5765,
-      "max": 5765,
-      "avg": 5765
+      "min": 4207,
+      "max": 4207,
+      "avg": 4207
     },
     "reason": null
   },
@@ -679,8 +679,8 @@
     "cosim": "pass",
     "latency": {
       "min": 322,
-      "max": 325,
-      "avg": 323.6666666666667
+      "max": 322,
+      "avg": 322
     },
     "reason": null
   },
@@ -744,9 +744,9 @@
     "synth": "pass",
     "cosim": "pass",
     "latency": {
-      "min": 1719,
-      "max": 1719,
-      "avg": 1719
+      "min": 568,
+      "max": 568,
+      "avg": 568
     },
     "reason": null
   },

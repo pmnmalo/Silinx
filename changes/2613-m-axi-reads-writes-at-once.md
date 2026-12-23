@@ -15,4 +15,5 @@ In detail:
   master of one burst at a time (`core/c-axi-master-one.js`), with not a register more.
 - **The corpus's 22 designs with `m_axi`, recorded again:** 16 take fewer cycles, 6 the same, none more: `interface-memory-lmem-2rw` 22836 to
   16483, `modeling-using-array-stencil-1d` 32927 to 10087, `modeling-using-array-stencil-2d` 57388 to 37436, `interface-memory-burst-rw`
-  10334 to 8394.
+  10334 to 8394. Four other
+  designs' figures, older than their hardware, are recorded again too: they are not gains of this change.
