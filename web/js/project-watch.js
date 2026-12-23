@@ -41,6 +41,7 @@ function letGo(d) {
   if (!d._diskHeld && d.dirty && !d.closed) setDirty(d, true, { user: false });   // (its autosave asked again)
 }
 function told(ev) {
+  remember(ev);
   const docs = heldBy(ev);
   for (const d of docs) d._diskHeld = (d._diskHeld || 0) + 1;
   for (const n of [...found]) if (n.project === ev.project && (ev.changes || []).some(c => c.path === n.path)) n.drop();
@@ -81,7 +82,7 @@ export async function watchProject(name, opened = null) {
   clearTimeout(timer);
 }
 const OPENING_WAIT = 100;   // (a big folder's first look, or a slow server's, holds no opening: looked back at instead)
-export function stopWatching() { watching?.ctl.abort(); watching = null; }
+export function stopWatching() { watching?.ctl.abort(); watching = null; recent.clear(); many = null; }
 
 // (the stream broken, the server restarted: listened to again, a little later each time; before the project is read:
 // nothing missed. Any other time, what changed before it listened is looked for, #10113)
@@ -125,15 +126,41 @@ async function catchUp(name) {
   if (changes.length) await applyChanges({ project: name, changes });
 }
 
+// a document whose file was told changed while it was being opened (its file read, its editor not made yet: no document to
+// reload then, #10113): read again once it is open
+// (RECENT files at most; past them, `many`: any document opened is looked at once)
+const recent = new Map(), RECENT = 500;   // path -> who told it: { project, by, tab, own, command }
+let many = null;
+function remember({ changes = [], ...who }) {
+  for (const c of changes) recent.set(c.path, who);
+  if (recent.size > RECENT) { recent.clear(); many = who; }
+}
+addEventListener('silinx:doc-opened', ({ detail: d }) => {
+  const path = [...recent.keys()].find(p => showsFile(d, p)) ?? (many ? docPath(d) : null), ev = recent.get(path) ?? many;
+  if (!path || !ev || S.project?.name !== ev.project) return;
+  recent.delete(path);
+  chain = chain.then(async () => {
+    if (d.closed || S.project?.name !== ev.project) return;
+    let there = true, text = null;
+    try { text = await api.readFile(ev.project, path); } catch (e) { there = !missing(e); }
+    const had = d.editor ? d.editor.cleanText() : d.had;
+    if (typeof had === 'string' && text !== null && !changedUnder(text, { had, text: had })) return;   // (opened with it)
+    await reloadDoc(d, { path, kind: there ? 'changed' : 'deleted' }, ev.by, whereOf(ev));
+  }).catch(e => log(`ERROR: cannot reload what changed on disk: ${e.message}`, 'err'));
+});
+const missing = e => e.status === 404 || /^file '.*' not found$/.test(e.message);
+
 // the page's own Git commands, as their changes are said (#9544)
 const COMMANDS = { pull: 'by Pull from GitHub', switch: 'by Switch Branch', merge: 'by Merge Branch' };
+
+const whereOf = ({ by = null, tab = false, own = false, command = null }) => (own ? 'by the restore' : COMMANDS[command] && !by ? COMMANDS[command] : tab && !by ? 'in another tab' : null);
 
 /** The changes another process made in the open project, shown: { project, changes: [{ path, kind }] } (by: the
  *  owner of a project followed, #3181, whose changes they are; tab: another page's of this server, #3972; command: this
  *  page's Git command that made them, 'pull', 'switch' or 'merge', #9544; own: the page's own restore's, #9255: the
  *  documents read again, nothing said, its line having said it). */
 export async function applyChanges({ project, changes = [], by = null, tab = false, own = false, command = null }) {
-  const where = own ? 'by the restore' : COMMANDS[command] && !by ? COMMANDS[command] : tab && !by ? 'in another tab' : null, left = () => S.project?.name !== project;   // (another project opened meanwhile: its documents not touched, #9391)
+  const where = whereOf({ by, tab, own, command }), left = () => S.project?.name !== project;   // (another project opened meanwhile: its documents not touched, #9391)
   if (!S.project || S.project.name !== project || !changes.length) return;
   if (!by) dispatchEvent(new CustomEvent('silinx:disk-changes', { detail: { project, changes } }));   // (a project shared: read again, #3181)
   let files = changes.filter(c => !c.path.startsWith('build/'));

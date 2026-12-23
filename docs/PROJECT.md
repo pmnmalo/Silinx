@@ -1041,6 +1041,7 @@ storage, which no other program writes, tells nothing). The folder is looked at 
 - the project is listened to before its files are read, and what changes while it opens is shown once it is open; listened to
   late, or again (the server restarted, the connection broken), the project is read again and what another program changed
   meanwhile is told as any change (#10113); an opening waits 100 ms at most to be listened to, a big folder's looked back at;
+- a document whose file changes while it is being opened shows the disk's version once it is open (#10113);
 - the change is said in the console ("Changed outside Silinx: …"), the Design pane read again, an open document with no
   changes of its own reloaded, one whose file was deleted closed;
 - a document with changes not saved yet asks *File Changed on Disk*: *Keep the Editor's* or *Load from Disk*; it is not
