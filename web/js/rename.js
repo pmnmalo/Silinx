@@ -17,6 +17,7 @@ import { pageStore, serialDrawings } from './page-store.js';
 import { filesState } from './state-files.js';
 import { docsState } from './state-docs.js';
 import { designState } from './state-design.js';
+import { loadTranslator, needsTranslator } from '/core/translate-lazy.js';   // (#10009)
 
 // ---- Rename Symbol (F2) in an HDL editor: the name under the cursor, everywhere it means the same
 // object in the file; a port / generic also in the instances of its module in the other files
@@ -37,6 +38,7 @@ export function renameSymbolIn(d, lang, path) {
       await api.writeFile(S.project.name, p, text);
       const src = designState.sources.find(x => x.path === p);
       if (src) src.text = text;
+      if (needsTranslator(Object.keys(designState.viewTexts || {}))) await loadTranslator();
       compileProject();
     },
   });

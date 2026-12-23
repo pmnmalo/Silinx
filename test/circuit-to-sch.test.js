@@ -14,6 +14,9 @@ import { generateHdl, modulesFromLibrary, normalizeDoc } from '../core/schdoc.js
 import { verifyEquivalence } from '../core/verify.js';
 import { yosysNode } from '../packages/silinx-fpga/src/synth-open-node.js';
 import { moduleIcHdl, moduleIcName } from '../core/circuit-to-sch-ics.js';
+import { loadTranslator } from '../core/translate-lazy.js';
+
+await loadTranslator();   // (the circuits' Verilog, #10009)
 
 const P = { id: 'P1', type: 'supply' }, D = { id: 'D1', type: 'led', label: 'y' }, PU = { id: 'R1', type: 'pull-up' };
 const sw = (n, label) => ({ id: `S${n}`, type: 'logic-switch', label }), button = (n, label) => ({ id: `S${n}`, type: 'button', label }), U = (type) => ({ id: 'U1', type });

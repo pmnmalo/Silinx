@@ -7,6 +7,9 @@ import { coreText } from '../core/circuit-hdl-core.js';
 import { PARTS } from '../core/circuit-parts.js';
 import { compile } from '../core/compile.js';
 import { translateSource } from '../core/translate.js';
+import { loadTranslator } from '../core/translate-lazy.js';
+
+await loadTranslator();   // (the circuits' Verilog, #10009)
 
 const CORES = Object.values(PARTS).filter((d) => d.core?.vhdl && !d.core.verilog);
 const textOf = (d, V) => { const L = []; coreText(L, `u1_${d.type}`, d, V); return L; };

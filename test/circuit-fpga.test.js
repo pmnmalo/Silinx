@@ -18,6 +18,9 @@ import * as E from '../core/circuit-edit.js';
 import { synthesisText, synthesisSources } from '../core/translate-off.js';
 import { flowFrontEnd } from '../core/synth-front.js';
 import { halfAdder, icBench, msiBench, circuitBench } from './circuit-helpers.mjs';
+import { loadTranslator } from '../core/translate-lazy.js';
+
+await loadTranslator();   // (the circuits' Verilog, #10009)
 
 const LANGS = ['vhdl', 'verilog'];
 const file = (lang) => (lang === 'vhdl' ? 'dut.vhd' : 'dut.v');

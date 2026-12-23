@@ -14,6 +14,9 @@ import { compile, elaborate, simulate } from '../core/compile.js';
 import { tbPorts } from '../core/testbench.js';
 import { verifyEquivalence } from '../core/verify.js';
 import { yosysNode } from '../packages/silinx-fpga/src/synth-open-node.js';
+import { loadTranslator } from '../core/translate-lazy.js';
+
+await loadTranslator();   // (the circuits' Verilog, #10009)
 
 const sv = verilogToSystemVerilog;
 

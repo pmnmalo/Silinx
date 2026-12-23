@@ -15,6 +15,9 @@ import { circuitPorts } from '../core/circuit.js';
 import { createCircuitSim } from '../core/circuit-sim.js';
 import { msiBench } from './circuit-helpers.mjs';
 import { NOT, AND, OR, pin, unknown, shiftIn, checkCores, checkEngine, checkHdl, checkLoadFollows } from './circuit-model-sheet.mjs';
+import { loadTranslator } from '../core/translate-lazy.js';
+
+await loadTranslator();   // (the circuits' Verilog, #10009)
 
 const B = '̅';
 // (a register's bits on pins, its first stage first; a load of pins, its first stage first)
