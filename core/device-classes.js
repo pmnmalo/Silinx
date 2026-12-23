@@ -89,7 +89,7 @@ export const DEVICE_CLASSES = {
       rp2350: { text: 'an RP2350 (Pico 2)', buses: BUSES, firmware: PY_PROGRAM,
         builds: [], programmers: ['repl', 'circuitpy'], langs: ['micropython'], sources: ['python', ...CPU_DRAWINGS], imports: [...PY, DRAWING] },
       // (its program alone, #6646: a drawing's generated MicroPython is the ESP32's or the Pico's machine, not microbit's)
-      nrf52: { text: 'an nRF52 (micro:bit)', type: 'micro:bit', buses: BUSES, firmware: ANY_FIRMWARE,
+      nrf52: { text: 'an nRF52 (micro:bit)', type: 'micro:bit', buses: BUSES, firmware: PY_PROGRAM,
         builds: ['microbit-hex'], programmers: ['microbit'], langs: ['micropython'], sources: ['python'], imports: ['.py', '.txt', '.csv'] },
       // (an STM32 board's C, its headers and its GNU assembly, #6647, an MSP430 LaunchPad's, #6648: their Build's; their drawings' C, #7842)
       stm32: { text: 'an STM32', type: 'STM32', buses: BUSES, firmware: BUILT_FIRMWARE,

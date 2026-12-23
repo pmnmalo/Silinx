@@ -77,7 +77,7 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
   [/^its stimulus file: ([\s\S]*)$/, (m, e) => `o seu ficheiro de estímulos: ${t(e)}`],
   // its run's warnings and refusals (core/bench-build.js, bench-alone.js, bench-check.js, bench-circuit.js: the tail of
   // "Emulate Bench: …", "Simulate Bench: …", Check Bench's lines, #6428)
-  [/^([A-Za-z]\w*): no (firmware|program): a \.(hex|py)(?: or an \.elf)? of the project(?: \((.+)\))?$/, (m, id, w, ext, x) => `${id}: sem ${w === 'firmware' ? 'firmware' : 'programa'}: um .${ext}${m.includes(' or an .elf') ? ' ou um .elf' : ''} do projeto${x ? ` (${x.replace("XC16's", 'do XC16').replace("its Build's", 'o do seu Construir').replace(' or ', ' ou ')})` : ''}`],
+  [/^([A-Za-z]\w*): no (firmware|program): a \.(hex|py)(?: or an \.elf)? of the project(?: \((.+)\))?( or an \.elf)?$/, (m, id, w, ext, x, own) => `${id}: sem ${w === 'firmware' ? 'firmware' : 'programa'}: um .${ext}${m.includes(' or an .elf of') ? ' ou um .elf' : ''} do projeto${x ? ` (${x.replace("XC16's", 'do XC16').replace("its Build's", 'o do seu Construir').replace(' or ', ' ou ')})` : ''}${own ? ' ou um .elf' : ''}`],
   // (an Arduino's watchdog's reset, #9393: core/bench-sim-avr.js)
   [/^([A-Za-z]\w*): the watchdog reset the program \(no wdr within (\d+) ms\): it starts again, the watchdog on at 16 ms until it clears WDRF and turns it off \(said once\)$/,
     '$1: o watchdog reiniciou o programa (nenhum wdr em $2 ms): começa de novo, com o watchdog ligado a 16 ms até limpar WDRF e o desligar (dito uma vez)'],

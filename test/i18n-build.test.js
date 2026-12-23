@@ -7,6 +7,8 @@ import assert from 'node:assert/strict';
 import './ui/core-hooks.js';
 import { chosenBuilds } from '../core/bench-build-all.js';
 import { ownBuildLines, planLine, planLines, systemBuildPlan, buildRecord } from '../core/bench-plan.js';
+import { MCU_BOARDS } from '../core/bench-doc.js';
+import { systemPlan } from '../core/bench-build.js';
 import { firmwareMemory, memoryLines } from '../core/mcu-memory.js';
 import { buildPythonNode } from '../core/python-build.js';
 import { pinClashes, uncalledLine } from '../core/device-units.js';
@@ -192,4 +194,22 @@ test('#9910 the warning of a 5 V output on an input of less in Portuguese, on an
     ["w: uno's D2, a 5 V output, drives fpga's sw<0> (pin PIN_AB20), a 3.3 V input of the FPGA (3.3-V LVTTL)", 'w: D2 de uno, uma saída de 5 V, conduz sw<0> de fpga (pino PIN_AB20), uma entrada de 3.3 V da FPGA (3.3-V LVTTL)'],
     ["uart: uno's D1, a 5 V output, drives pico's GP1, a 3.3 V input of the Raspberry Pi Pico", 'uart: D1 de uno, uma saída de 5 V, conduz GP1 de pico, uma entrada de 3.3 V da Raspberry Pi Pico'],
   ]) assert.equal(t(en + end), pt + fim);
+});
+
+test('#9907 a processor with nothing to run: told a file its board takes, every board, exactly, in English and in Portuguese', () => {
+  const PY = ['n: no program: a .py of the project (MicroPython)', 'n: sem programa: um .py do projeto (MicroPython)'];
+  const PICO = ['n: no program: a .py of the project (MicroPython or CircuitPython)', 'n: sem programa: um .py do projeto (MicroPython ou CircuitPython)'];
+  const ANY = ['n: no firmware: a .hex or an .elf of the project', 'n: sem firmware: um .hex ou um .elf do projeto'];
+  const BUILT = ['n: no firmware: a .hex of the project (its Build\'s) or an .elf', 'n: sem firmware: um .hex do projeto (o do seu Construir) ou um .elf'];
+  const SAID = { 'arduino-uno': ANY, 'arduino-nano': ANY, 'explorer-1632': ['n: no firmware: a .hex of the project (XC16\'s)', 'n: sem firmware: um .hex do projeto (do XC16)'],
+    pico: PICO, 'pico-w': PICO, pico2: PY, 'pico2-w': PY, 'esp32-devkitc': PY, 'esp32-c3-devkitm': PY, 'esp32-s3-devkitc': PY, 'microbit-v2': PY,
+    'nucleo-f401re': BUILT, bluepill: BUILT, 'msp-exp430g2et': BUILT, 'msp-exp430fr2433': BUILT };
+  for (const b of MCU_BOARDS) {
+    const { errors } = systemPlan({ nodes: [{ id: 'n', kind: 'mcu', board: b.id, interfaces: [] }], links: [] });
+    assert.deepEqual([errors, errors.map(t)], [[SAID[b.id]?.[0]], [SAID[b.id]?.[1]]], b.id);
+    for (const [, ext] of errors[0].matchAll(/\.(py|hex|elf)\b/g)) assert.ok(b.firmwares.includes(ext), `${b.id} takes no .${ext}`);
+  }
+  // (a Pico whose language is C: its Build's)
+  const { errors } = systemPlan({ nodes: [{ id: 'n', kind: 'mcu', board: 'pico', lang: 'c', interfaces: [] }], links: [] });
+  assert.deepEqual([errors, errors.map(t)], [['n: no firmware: a .hex of the project (its Build\'s)'], ['n: sem firmware: um .hex do projeto (o do seu Construir)']]);
 });
