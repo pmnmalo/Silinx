@@ -202,3 +202,44 @@ test('#8487 a serial number two connected boards share: not a key, said; each by
   const BP = { id: 'bp', kind: 'mcu', board: 'bluepill', interfaces: [], usb: { serial: 'STV2' } };
   assert.match(matchBoards(sys(BP), [ST_A, ST_B]).nodes[0].message, /^bp: 2 connected boards share the serial number STV2 \(/);
 });
+
+// #8486: the ids that were missing, each as its maker's or its tool's own documents give it: the Micro:bit Educational
+// Foundation's microbit-connection (0d28:0204), openFPGALoader's board.hpp and cable.hpp (the FPGA boards' cables)
+test('#8486 the micro:bit v2, the Colorlight i5, the Tang Nano 4K and 1K, the GateMate board: their ids; each matched', async () => {
+  const { fpgaUsbIds } = await import('../core/bench-usb.js');
+  const { BOARDS } = await import('../core/boards.js');
+  const want = { 'colorlight-i5': '0d28:0204', tangnano4k: '0403:6010', 'tangnano4k-vga': '0403:6010', tangnano1k: '0403:6010', 'tangnano1k-vga': '0403:6010', 'gatemate-evb': '0403:6010', 'gatemate-evb-vga': '0403:6010' };
+  for (const [board, text] of Object.entries(want)) {
+    assert.deepEqual(fpgaUsbIds(BOARDS.find((b) => b.id === board)).map(usbIdText), [text], board);
+    const [vendor, product] = text.split(':'), d = { vendor, product, serial: 'S1' };
+    const r = matchBoards(sys({ id: 'f', kind: 'fpga', board }), [d]).nodes[0];
+    assert.deepEqual([r.device, r.message], [d, null], board);
+  }
+  const MB = { id: 'mb', kind: 'mcu', board: 'microbit-v2', interfaces: [] }, dap = { vendor: '0d28', product: '0204', serial: '9904' };
+  assert.deepEqual(MCU_USB['microbit-v2'].map(usbIdText), ['0d28:0204']);
+  assert.deepEqual(boardLines(matchBoards(sys(MB), [dap]), [dap]), ['Connected USB devices (1):', '  USB 0d28:0204, serial 9904', 'The bench\'s devices:', '  mb: USB 0d28:0204, serial 9904']);
+  assert.equal(matchBoards(sys(MB), []).nodes[0].message, 'mb: no board connected for it (BBC micro:bit v2, USB 0d28:0204)');
+  // (a micro:bit and a Colorlight i5, one DAPLink: said, not guessed)
+  const both = matchBoards(sys({ id: 'f', kind: 'fpga', board: 'colorlight-i5' }, MB), [dap]).nodes;
+  assert.deepEqual(both.map((r) => r.device), [null, null]);
+  assert.equal(both[0].message, 'f, mb: one connected board could be any of them (USB 0d28:0204, serial 9904): give each its board\'s serial number');
+});
+
+test('#8486 a Raspberry Pi board waiting in BOOTSEL (Raspberry Pi\'s usb-pid list): no device\'s board, said in the message of a Pico with none', () => {
+  const pico = (board) => ({ id: 'p', kind: 'mcu', board, interfaces: [] });
+  const B1 = { vendor: '2e8a', product: '0003' }, B2 = { vendor: '2e8a', product: '000f', serial: 'AB' };
+  const say = (d) => `; in BOOTSEL mode: ${deviceText(d)}: copy a .uf2 to its drive, or plug it in again without BOOTSEL held to run what it has`;
+  for (const [board, mine, other] of [['pico', B1, B2], ['pico-w', B1, B2], ['pico2', B2, B1], ['pico2-w', B2, B1]]) {
+    const r = matchBoards(sys(pico(board)), [mine, other]).nodes[0];
+    assert.deepEqual([r.device, r.candidates], [null, []], board);
+    assert.match(r.message, /^p: no board connected for it \(Raspberry Pi Pico.*, USB 2e8a:0005\); in BOOTSEL/, board);
+    assert.ok(r.message.endsWith(say(mine)), r.message);
+    assert.doesNotMatch(matchBoards(sys(pico(board)), [other]).nodes[0].message, /BOOTSEL/, board);
+  }
+  // (its stored board not connected: said too; a Pico running MicroPython connected: it, and no word of the other)
+  assert.ok(matchBoards(sys({ ...pico('pico'), usb: { serial: 'E661' } }), [B1]).nodes[0].message.endsWith(`USB 2e8a:0005, serial E661)${say(B1)}`));
+  const RUN = { vendor: '2e8a', product: '0005', serial: 'E661' };
+  assert.deepEqual(matchBoards(sys(pico('pico')), [B1, RUN]).nodes[0], { id: 'p', device: RUN, message: null });
+  // (another board's message has none of it)
+  assert.doesNotMatch(matchBoards(sys(NANO), [B1]).nodes[0].message, /BOOTSEL/);
+});
