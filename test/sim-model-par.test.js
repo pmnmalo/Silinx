@@ -8,12 +8,15 @@
 // sim-model-par-vga.test.js and sim-model-par-vga-verilog.test.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import zlib from 'node:zlib';
 import { compile, elaborate } from '../core/compile.js';
 import { primitiveSources } from '../core/unisim.js';
 import { orderOpenSteps } from '../packages/silinx-fpga/src/open-steps.js';
 import { writeSdf, parseSdf, annotateSdf, CHECKS_FROM } from '../core/sdf.js';
 import { parseXdl } from '../packages/silinx-fpga/src/xdl.js';
-import { analyzeTiming } from '../packages/silinx-fpga/src/fpga/timing.js';
+import { analyzeTiming, instArcs, SPEED_4 } from '../packages/silinx-fpga/src/fpga/timing.js';
+import { postParModels } from '../core/sim-model.js';
 import { device, flow, simulate, sdfPeriod } from './timesim-lib.mjs';
 
 // ------------------------------------------------------------------ the SDF
@@ -290,4 +293,57 @@ endmodule`;
   for (const [n, c] of bufs) assert.ok(c.iopath.length === 1 && [356, 359].includes(c.iopath[0].ps), `${n}: ${JSON.stringify(c.iopath)}`);
   const P = Math.round(analyzeTiming(parseXdl(xdl), device()).period * 1000);
   assert.ok(Math.abs(sdfPeriod(vhd, sdf) - P) <= 10, `${sdfPeriod(vhd, sdf)} ps by the SDF, ${P} ps by the static timing`);
+});
+
+// A slice between two flip-flops: r's XQ on its pin `from`, its output `to` on s's BX; the longest path of the model's SDF is then
+// r's clock to out, the slice's delay from one to the other and s's setup, each the static timing's (ps). Its other pins are open.
+function sliceBySdf(col, cfg, from, to, conns = []) {
+  const ff = '_NAME:: CLKINV::CLK FFX:q:#FF FFX_INIT_ATTR::INIT0 FFX_SR_ATTR::SRLOW SYNC_ATTR::ASYNC DXMUX::0 BXINV::BX'.replace('_NAME:: ', '');
+  const text = ['design "t" xc3s250ecp132-4 v3.2 ,', '  cfg "";',
+    `inst "r" "SLICEL", placed R1C1 SLICE_X1Y10 , cfg "${ff.replace(':q:', ':rq:')}" ;`,
+    `inst "u" "SLICE${col ? 'M' : 'L'}", placed R2C1 SLICE_X${col ? 0 : 1}Y2 , cfg "${Object.entries(cfg).map(([a, v]) => `${a}::${v}`).join(' ')}" ;`,
+    `inst "s" "SLICEL", placed R3C1 SLICE_X1Y20 , cfg "${ff.replace(':q:', ':sq:')}" ;`,
+    `net "a" , outpin "r" XQ , inpin "u" ${from} , ;`, `net "y" , outpin "u" ${to} , inpin "s" BX , ;`, ''].join('\n');
+  const design = parseXdl(text);
+  const m = postParModels({ name: 't', ports: [] }, design, { top: 't', part: 'xc3s250ecp132-4', conns });
+  assert.deepEqual(m.unknown, []);
+  const u = design.insts.find(i => i.name === 'u');
+  const arcs = instArcs(u, SPEED_4).comb.filter(a => a[0] === from && a[1] === to).map(a => a[2]);
+  return { sdf: sdfPeriod(m.vhdl, parseSdf(m.sdf)), sta: Math.round((SPEED_4.slice.TckoX[0] + Math.max(...arcs) + SPEED_4.slice.Tdick[0]) * 1000), arcs: arcs.length };
+}
+
+test('#10200 a carry out on YB: the model\'s delay from every pin of the slice is the static timing\'s (#10132), COUT\'s as it was', () => {
+  const base = { F: '#LUT:D=A1', G: '#LUT:D=A1', CYSELF: 'F', CYSELG: 'G', YBUSED: '0' };
+  const cases = [
+    // the carry from CIN, or from BX (CYINIT), its data inputs constants
+    [{ CYINIT: 'CIN', CY0F: '0', CY0G: '0' }, ['CIN', 'F1', 'G1']],
+    [{ CYINIT: 'BX', BXINV: 'BX', CY0F: '0', CY0G: '0' }, ['BX', 'F1', 'G1']],
+    // the data inputs BX and BY, and the LUTs' pins
+    [{ CYINIT: 'CIN', BXINV: 'BX', BYINV: 'BY', CY0F: 'BX', CY0G: 'BY' }, ['CIN', 'BX', 'BY', 'F1', 'G1']],
+    [{ CYINIT: 'CIN', CY0F: 'F2', CY0G: 'G2' }, ['CIN', 'F1', 'F2', 'G1', 'G2']],
+  ];
+  for (const col of [0, 1]) {
+    for (const [cfg, pins] of cases) {
+      for (const from of pins) {
+        for (const to of ['YB', 'COUT']) {
+          const r = sliceBySdf(col, { ...base, ...cfg }, from, to), what = `SLICE${col ? 'M' : 'L'} CYINIT ${cfg.CYINIT} CY0F ${cfg.CY0F} CY0G ${cfg.CY0G}: ${from} -> ${to}`;
+          assert.ok(r.arcs >= 1, what);
+          assert.ok(Math.abs(r.sdf - r.sta) <= 2, `${what}: ${r.sdf} ps by the SDF, ${r.sta} by the static timing`);
+        }
+      }
+    }
+  }
+});
+
+test('#10200 a driver with many branches: the SDF\'s connections have the static timing\'s ceiling (#10074), the period of a routed micro80 the same by both, with the ceiling and without', () => {
+  const xdl = zlib.gunzipSync(fs.readFileSync(new URL('../packages/silinx-fpga/test/fixtures/fpga/trce/micro80-ram.xdl.gz', import.meta.url))).toString('utf8');
+  const design = parseXdl(xdl), periods = [];
+  for (const model of [SPEED_4, { ...SPEED_4, sourceMax: undefined }]) {
+    const sta = analyzeTiming(design, device(), { model });
+    const m = postParModels({ name: 'micro80', ports: [] }, design, { top: 'micro80', part: 'xc3s250ecp132-4', conns: sta.conns, model });
+    const ps = sdfPeriod(m.vhdl, parseSdf(m.sdf)), P = Math.round(sta.period * 1000);
+    assert.ok(Math.abs(ps - P) <= 10, `${ps} ps by the SDF, ${P} ps by the static timing`);
+    periods.push(ps);
+  }
+  assert.ok(periods[0] < periods[1] - 50, `the ceiling shortens the period: ${periods}`);
 });

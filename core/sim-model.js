@@ -756,10 +756,17 @@ function sliceModel(M, i, name, c, val, pin, inv, out, T = null, mem = null) {
   // from the carry's data input, Tcinxb from CIN; BX as CYINIT half of BX -> COUT short of it, as the timing's arcs)
   const XBpin = T ? once(() => M.mux(cy0(val('CY0F'), 'F'), cin, selF(), `${name}_CYMUXFXB`,
     { IA: val('CY0F') === 'BX' ? t('Tbxxb') : /^F[12]$/.test(val('CY0F')) ? t('TopxbDI') : 0, IB: cinBX ? pos(t('Tbxcy') - half) : t('Tcinxb'), SEL: pos(t('Topxb') - t('Tilo')) })) : CYF;
+  // YB, the carry out of the slice on the general routing: its own copy too, later than COUT (#10132, #10200: Tcyyb more from
+  // the LUTs and the carry's data inputs, Tcinyb from CIN; BX as CYINIT Tcyyb more, as the timing's arcs)
+  const yb = t('Tcyyb');
+  const CYFyb = once(() => M.mux(cy0(val('CY0F'), 'F'), cin, selF(), `${name}_CYMUXFYB`,
+    { IA: pos(di(val('CY0F'), 'F') + yb), IB: pos((cinBX ? t('Tbxcy') + yb : t('Tcinyb')) - half), SEL: pos(t('Topcyf') - t('Tilo') - half + yb) }));
+  const YBpin = T ? once(() => M.mux(cy0(val('CY0G'), 'G'), CYFyb(), val('CYSELG') === '1' ? { c: 1 } : G, `${name}_CYMUXGYB`,
+    { IA: pos(di(val('CY0G'), 'G') + yb), IB: half, SEL: pos(t('Topcyg') - t('Tilo') + yb) })) : CYG;
   const Xo = once(() => ({ F: () => F, F5: F5x, FXOR: () => M.xor(cin, F, c.get('XORF')?.name || `${name}_XORF`, { I0: cinBX ? t('Tbxxor') : t('Tcinx'), I1: pos(t('Topx') - t('Tilo')) }) }[val('FXMUX')]?.() ?? { c: 0 }));
   const Yo = once(() => ({ G: () => G, FX: FXy, GXOR: () => M.xor(CYF2(), G, c.get('XORG')?.name || `${name}_XORG`, { I0: 0, I1: pos(t('Togy') - t('Tilo')) }) }[val('GYMUX')]?.() ?? { c: 0 }));
   // (built when a net uses them)
-  for (const [p, f] of Object.entries({ X: Xo, Y: Yo, XB: XBpin, YB: CYG, COUT: CYG, F5: F5pin, FX: FXpin })) out(p, f);
+  for (const [p, f] of Object.entries({ X: Xo, Y: Yo, XB: XBpin, YB: YBpin, COUT: CYG, F5: F5pin, FX: FXpin })) out(p, f);
   // the flip-flops (or latches)
   const ce = c.has('CEINV') ? inv('CE') : { c: 1 };
   const sr = c.has('SRINV') && !c.has('WSGEN') ? inv('SR') : { c: 0 };
