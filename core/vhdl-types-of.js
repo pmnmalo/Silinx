@@ -8,6 +8,9 @@
 // expression: the front end's own (docs/IR.md). Its place: where the statement or the declaration that holds it starts,
 // as the front end's `loc` says. wanted: what its place takes, a type typeOf gave (an assignment's target's), for what has
 // no type of its own (a literal, an aggregate, an & of elements), and the length of (others => …); without it, null.
+// Without the lengths, for a tool that asks for every expression of a design:
+//   types.chosen(expression, place, base) -> { base, overload } or null   (base: the type wanted, a typeOf's base)
+//   types.functionAt(name, place) -> { params: [type], ret } of the function declared at a place, or null
 //   name      the base type's ('unsigned'; a subtype's is its type's: 'integer' of a natural)
 //   base      the type itself, one object each: two expressions of one type have the same
 //   signed    true: signed, integer and real; false: unsigned; null: the type says no sign
@@ -196,19 +199,28 @@ export function vhdlTypes(sources, { standard = '93' } = {}) {
     }
     return passes.get(std);
   };
+  const at = (place) => {
+    const std = of.get(place.file), pass = std && passOf(std), scope = pass && pass.scopeAt(place);
+    return scope ? { pass, scope } : null;
+  };
+  const chosen = (expression, place, wanted = null) => {
+    const p = expression && at(place);
+    if (!p) return null;
+    const e = passExpr(expression), base = p.pass.resolver.type(e, p.scope, wanted);
+    return base && { base, overload: p.pass.resolver.overload(e, p.scope, base) };
+  };
+  const functionAt = (name, place) => {
+    const f = at(place)?.scope.names.get(name)?.find(d => d.d === 'fn' && d.node?.line === place.line && d.node.col === place.col);
+    return f ? { params: f.params.map(p => p.t), ret: f.ret } : null;
+  };
   const typeOf = (expression, place, wanted = null) => {
-    const std = of.get(place.file);
-    if (!std || !expression) return null;
-    const pass = passOf(std), scope = pass.scopeAt(place);
-    if (!scope) return null;
-    const e = passExpr(expression);
-    const t = pass.resolver.type(e, scope, wanted?.base ?? null);
-    if (!t) return null;
+    const c = chosen(expression, place, wanted?.base ?? null);
+    if (!c) return null;
+    const { pass, scope } = at(place), e = passExpr(expression), { base: t, overload: o } = c;
     let { width, range } = widthOf(pass, e, scope, t);
     // ((others => '0'): as long as what its place wants)
     if (!width && wanted && e.k === 'agg') ({ width, range } = wanted);
-    const o = pass.resolver.overload(e, scope, t);
     return { name: t.name, base: t, signed: signOf(t), range, width, overload: o && { name: o.name, pkg: o.pkg, params: o.params, ...(o.predefined ? { predefined: true } : { ret: o.ret, node: o.node }) } };
   };
-  return { typeOf };
+  return { typeOf, chosen, functionAt };
 }
