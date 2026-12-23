@@ -54,6 +54,19 @@ export function circuitChipsOf(circuits = {}) {
   return out;
 }
 
+/**
+ * The Nucleo's PA2 and PA3 joined to something on its CN10, each said once: [{ part, message }]. As shipped they reach only
+ * its ST-LINK's serial port (UM1724, 7.10); wireable all the same (the maintainer's decision). Check Circuit's warning and
+ * Check Bench's (core/bench-check-circuit.js), in the same words.
+ */
+export function unbridgedPins(m, nets = circuitNets(m)) {
+  return m.parts.flatMap((p) => (partDefOf(p)?.pins ?? []).filter((q) => q.unbridged).flatMap((q) => {
+    const net = nets.nets[nets.pinNet.get(`${p.id}.${q.n}`)];
+    if (!net || (!net.wires.length && !net.pins.some((x) => x.part !== p.id))) return [];
+    return [{ part: p.id, message: `${p.label || p.id} (${partDefOf(p).title}): ${q.name} reaches only the ST-LINK's serial port on the board as shipped, not ${q.unbridged}: for it to reach the header, close the solder bridges SB62 and SB63 and open SB13 and SB14` }];
+  }));
+}
+
 export function checkCircuit(m, nets = circuitNets(m), { modules = null, runner = null, path = null, circuitChips = null, bench = null, signals = null, device = null } = {}) {
   const out = (device ?? []).map((message) => ({ severity: 'error', message }));   // (its lone Zynq's PS's problems, #9683)
   const say = { err: (message, ref) => out.push({ severity: 'error', message, ref }), warn: (message, ref) => out.push({ severity: 'warning', message, ref }) };
@@ -111,6 +124,7 @@ export function checkCircuit(m, nets = circuitNets(m), { modules = null, runner 
   // (its own module's chips said above: refused, their module none of the project's then, a drawing of the bench's, #8219)
   const own = (p) => partDefOf(p)?.module?.toLowerCase() === String(m.name ?? '').toLowerCase();
   checkModels(m.parts.filter((p) => !own(p)), partDef, modules, say, part, runner);
+  for (const x of unbridgedPins(m, nets)) say.warn(x.message, part(x.part));
   // a wire's end that joins nothing
   for (const w of m.wires) {
     for (const [i, q] of [w.points[0], w.points[w.points.length - 1]].entries()) {

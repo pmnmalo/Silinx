@@ -851,6 +851,8 @@ export const CIRCUIT_PT_PATTERNS = [
   [/^A wire and a part are both named (\S+)$/, 'Um fio e uma peça têm ambos o nome $1'],
   [/^(.+) are on the same hole \((\S+)\) \((\S+)\)$/, (m, q, h, k) => `${pins(q)} estão no mesmo furo (${h}) (${k})`],
   [/^(.+) are on the same point \((\S+)\)$/, (m, q, k) => `${pins(q)} estão no mesmo ponto (${k})`],
+  [/^(\S+) \((.+)\): (PA[23]) reaches only the ST-LINK's serial port on the board as shipped, not (\S+): for it to reach the header, close the solder bridges SB62 and SB63 and open SB13 and SB14$/,
+    '$1 ($2): $3 só chega à porta série do ST-LINK na placa tal como vem de fábrica, não ao $4: para chegar ao conector, feche as pontes de solda SB62 e SB63 e abra a SB13 e a SB14'],
   [/^(\S+) \((.+)\) is drawn only: it is not simulated and its pins drive nothing$/, '$1 ($2) só está desenhada: não é simulada e os seus pinos não comandam nada'],
   [/^The wire (\S+)'s (start|end) \((\S+)\) joins nothing$/, (m, w, e, k) => `${e === 'start' ? 'O início' : 'O fim'} do fio ${w} (${k}) não liga a nada`],
   [/^The circuit's name '(.*)' is not a valid HDL name$/, "O nome do circuito '$1' não é um nome válido do HDL"],

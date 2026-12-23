@@ -273,7 +273,9 @@ function bluepill() {
 }
 function nucleo() {
   const b = mcuBoard('nucleo-f401re');
-  const pins = [...CN7.map((s, i) => stm32Pin(b, i + 1, s, i % 2, i >> 1)), ...CN10.map((s, i) => stm32Pin(b, 39 + i, s, 24 + (i % 2), i >> 1))];
+  // (PA2 and PA3, its ST-LINK's serial port, reach CN10 only by solder bridges open as shipped: UM1724 7.10, `unbridged`)
+  const cn10 = (s) => (s === 'PA2' || s === 'PA3' ? { unbridged: 'CN10' } : {});
+  const pins = [...CN7.map((s, i) => stm32Pin(b, i + 1, s, i % 2, i >> 1)), ...CN10.map((s, i) => ({ ...stm32Pin(b, 39 + i, s, 24 + (i % 2), i >> 1), ...cn10(s) }))];
   return { type: 'nucleo-f401re', title: b.name, kind: 'board', board: b.id, vio: b.vio, prefix: 'NU', size: artSize('nucleo-f401re'), pins, bridges: power(pins) };
 }
 // the MSP430 LaunchPads (#6648), seen from above, their eZ-FET at the top: their BoosterPack headers J1 (by the left edge,

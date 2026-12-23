@@ -10,7 +10,10 @@ import { PARTS, partPins, withPinout, PINOUT } from '../core/circuit-parts.js';
 import { addPart, addWire } from '../core/circuit-edit.js';
 import { changedBenchPart } from '../core/device-change.js';
 import { boardIo } from '../core/board-chip-wiring.js';
-import { mcuBoard } from '../core/bench-doc.js';
+import { mcuBoard, normalizeSystem } from '../core/bench-doc.js';
+import { checkSystem } from '../core/bench-check.js';
+import { checkCircuit } from '../core/circuit-check.js';
+import { checkDrawing } from '../server/mcp-check.js';
 
 // a board of before with an LED on each point, its wire ending there: `rot` its turn; the names on each wire's net, by its id
 const saved = (type, points, rot = 0) => ({ format: 'silinx-circuit', version: 1, name: 'c', lang: 'vhdl',
@@ -73,4 +76,31 @@ test('#9712 a Cmod A7\'s Pmod JA: its pins named as its silkscreen, on the bench
 test('#9711 GP25 a pin of the Pico and the Pico 2, their LED\'s; not of a W\'s, its wireless chip\'s', () => {
   assert.deepEqual(['pico', 'pico2', 'pico-w', 'pico2-w'].map((id) => mcuBoard(id).pins.includes('GP25')), [true, true, false, false]);
   assert.deepEqual(['pico-w', 'pico2-w'].map((id) => mcuBoard(id).pins.length), [26, 26]);
+});
+
+test('#9711 a saved bench\'s link on a Pico W\'s GP25: refused, said', () => {
+  const sys = normalizeSystem({ format: 'silinx-system', version: 1, name: 's', nodes: [
+    { id: 'pw', kind: 'mcu', board: 'pico-w', interfaces: [{ name: 'g', kind: 'gpio', dir: 'out', pins: ['GP25'] }] }, { id: 'uno', kind: 'mcu', board: 'arduino-uno', interfaces: [{ name: 'g', kind: 'gpio', dir: 'in', pins: ['D2'] }] }],
+    links: [{ id: 'l1', a: 'pw.g', b: 'uno.g' }] });
+  assert.deepEqual(checkSystem(sys, {}).filter((d) => /GP25/.test(d.message)).map((d) => `${d.severity}: ${d.message}`), ['error: pw.g: GP25 is not a pin of the Raspberry Pi Pico W']);
+});
+
+// a Nucleo with an LED's wire on each of `names`
+const nucleo = (names) => {
+  const q = (n) => PARTS['nucleo-f401re'].pins.find((x) => x.name === n);
+  const at = names.map((n, i) => ({ id: `R${i + 1}`, type: 'resistor', x: 40, y: 4 * i }));
+  return normalizeCircuit({ format: 'silinx-circuit', version: 1, name: 'c', lang: 'vhdl', parts: [{ id: 'NU1', label: 'nucleo', type: 'nucleo-f401re', x: 0, y: 0 }, ...at],
+    wires: names.map((n, i) => ({ id: `w${i + 1}`, points: [[q(n).dx, q(n).dy], [40, 4 * i]], color: 'blue' })) });
+};
+const said = (n) => `nucleo (Nucleo-F401RE): ${n} reaches only the ST-LINK's serial port on the board as shipped, not CN10: for it to reach the header, close the solder bridges SB62 and SB63 and open SB13 and SB14`;
+
+test('#9774 the Nucleo\'s PA2 and PA3 wired on CN10: a warning a pin (UM1724, 7.10), Check Circuit\'s, Check Bench\'s and the MCP server\'s; none for another pin nor for none wired', async () => {
+  const of = (ds) => ds.filter((d) => /ST-LINK/.test(d.message)).map((d) => `${d.severity}: ${d.message}`);
+  const sys = normalizeSystem({ format: 'silinx-system', version: 1, name: 's', nodes: [{ id: 'nucleo', kind: 'mcu', board: 'nucleo-f401re' }, { id: 'b', kind: 'circuit', circuit: 'c.circ.json' }], links: [] });
+  for (const [names, want] of [[['PA2', 'PA2', 'PA3'], ['PA2', 'PA3']], [['PA3', 'PA10'], ['PA3']], [['PA5', 'PA10'], []], [[], []]]) {
+    const m = nucleo(names), all = want.map((n) => `warning: ${said(n)}`);
+    assert.deepEqual(of(checkCircuit(m)), all, `Check Circuit: ${names}`);
+    assert.deepEqual(of(checkSystem(sys, { circuits: { 'c.circ.json': m } })), all, `Check Bench: ${names}`);
+    assert.deepEqual((await checkDrawing('c.circ.json', m)).warnings.map((d) => d.message).filter((x) => /ST-LINK/.test(x)), want.map(said), `the MCP server: ${names}`);
+  }
 });

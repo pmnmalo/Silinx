@@ -1011,6 +1011,9 @@ is C (#6647). Its device kind is `mcu:stm32`.
 - **Its pins** are its headers' port pins, at 3.3 V:
   - the Nucleo's morpho connectors CN7 and CN10 hold every pin of its STM32F401RE (its LQFP64 has no PB11), except its
     SWD pins (PA13, PA14) and its clocks' (PC14, PC15, PH0, PH1);
+  - the Nucleo's PA2 and PA3 stay wireable on CN10 (the maintainer's decision, #9774), with a warning once a pin, in Check
+    Circuit, Check Bench and the MCP server: on the board as shipped they reach only its ST-LINK's serial port (UM1724, 7.10);
+    SB62 and SB63 are to be closed, SB13 and SB14 opened, for them to reach the header; none when only its serial port uses them;
   - the Blue Pill's two rows hold every pin of its STM32F103C8 except its SWD pins and PB2 (BOOT1).
 - **Its LED and its button**: the Nucleo's LD2 is PA5 and B1 is PC13 (pulled up by the board, 0 while pressed); the Blue
   Pill's LED is PC13, on at 0 (off while the program does not drive it, #9843), and it has no button.

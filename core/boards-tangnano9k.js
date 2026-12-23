@@ -27,7 +27,8 @@ const header = (what, where, pins, dir = 'out') => {
 };
 // the examples' inputs and LEDs on J6 (its pins 36..39 are the SD card's: left out)
 const BREADBOARD = [
-  // (not after its own LED1..LED6, #8481: active low, on the board, where these are active high on the header)
+  // (not after its own LED1..LED6, #8481: they share bank 3 with the display's pins on J7, which had 3.3 V until #9709; at
+  // 1.8 V both now, they could come first as the Tang Nano 20K's do: not decided)
   { ...header('LEDs LD0..LD7 (active high)', 'J6', ['25', '26', '27', '28', '29', '30', '33', '34']), name: 'led', place: 'J6', group: 'LEDs', extra: { activeHigh: true } },
   { ...header('Switches SW0..SW7', 'J6', ['40', '35', '41', '42', '51', '53', '54', '55'], 'in'), name: 'sw', group: 'Switches' },
   // (its own S1 and S2 BTN0 and BTN1, #8479: a top with BTN_LOW, btn the board's buttons first, in the header's first
