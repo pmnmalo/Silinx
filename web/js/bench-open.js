@@ -41,7 +41,7 @@ function projectModules(sys) {
 // the System made ready to run (core/bench-run.js systemInputs): its FPGA nodes' modules compiled by Yosys (the Board
 // Emulator's: the page's workers, the browser edition's own), its firmware read (a .hex's text, an .elf's bytes, #5198:
 // as the MCP's simulate of a System); then run in its Web Worker (bench-remote.js), where the compiled engine may make its code
-export async function prepareHere(sys, { emulate = false, stimulus = null, models = null, breakpoints = [], triggers = [], engines = {}, scales = {}, ports: serial = null } = {}) {
+export async function prepareHere(sys, { emulate = false, stimulus = null, models = null, breakpoints = [], triggers = [], engines = {}, scales = {}, ports: serial = null, signal = null } = {}) {
   sys = nodePinsHere(sys).system;   // (each FPGA node's pins its constraints file's, #5581)
   const lib = designState.lib;
   if (!lib) return { error: 'the project does not compile: Check Syntax says why' };
@@ -85,7 +85,7 @@ export async function prepareHere(sys, { emulate = false, stimulus = null, model
   for (const n of inputs.notes) uiLog(`WARNING: ${n}`, 'warn');
   sys = inputs.system;   // (its benches' cables among its links, #6328)
   // (the System Emulator's: its boards too, and the inputs it draws them from, #5212)
-  const r = await (await import('./bench-remote.js')).startSystemRun(sys, inputs, { emulate, stimulus, triggers,
+  const r = await (await import('./bench-remote.js')).startSystemRun(sys, inputs, { emulate, stimulus, triggers, signal,
     joinReal: inputs.plan.real?.length ? async on => (await import('./bench-real-ports.js')).joinPorts(inputs.plan.real, serial ?? new Map(), { sys, project: S.project, ...on }) : null });   // (its stimulus file's, #5581)
   // (each FPGA's design and its Watch and scope as the project keeps them, its side panel's, #8051 phase 3d)
   const looks = Object.fromEntries(sys.nodes.filter(n => n.module && designs[n.module]).map(n => [n.id, { design: designs[n.module],
@@ -112,14 +112,14 @@ export function mountSimulation(host, o) {
     if (marked) findDoc(`file:${marked}`)?.editor?.markStop?.(s.line);
   };
   return mountSystemSim(host, { ...o, system: () => cut(o.system()).system ?? o.system(), ms: () => settings().ms, name, cursor, onStop,
-    async prepare(s) {
+    async prepare(s, signal) {
       const c = cut(o.system());
       if (c.error) return c;
       for (const w of c.warnings) uiLog(`WARNING: ${name()}: ${w}`, 'warn');
       const st = await stimulusHere(settings().stimulus);
       if (st.error) return st;
       if (real.length && setsControls(st.stimulus)) return { error: controlsWithReal(settings().stimulus, real) };
-      return prepareHere(s, { stimulus: st.stimulus, breakpoints: settings().breakpoints, triggers: settings().triggers, ports: o.ports });
+      return prepareHere(s, { stimulus: st.stimulus, breakpoints: settings().breakpoints, triggers: settings().triggers, ports: o.ports, signal });
     },
     // (its triggers, #5497: kept in the Simulation Properties, the MCP's set_process_properties's)
     async setTriggers(signals, apply) {

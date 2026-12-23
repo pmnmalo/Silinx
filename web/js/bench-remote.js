@@ -5,11 +5,11 @@
 // pause() (#6609), send(node,
 // bytes), set(node, pin, value) (a board's switch or button, the System Emulator's, #5212), waves() -> { design, now },
 // close() }, or { error }.
-import { mergeReport } from '/core/bench-report-delta.js';
-import { micropythonJspiBase } from '/core/micropython-jspi.js';
-import { assetBase } from '/core/worker-assets.js';
-import { askBenchTest } from '/core/grade-bench-ask.js';
-import { scriptBlobUrl, trustedScriptUrl } from '/core/trusted-types.js';
+import { mergeReport } from '../../core/bench-report-delta.js';
+import { micropythonJspiBase } from '../../core/micropython-jspi.js';
+import { assetBase } from '../../core/worker-assets.js';
+import { askBenchTest } from '../../core/grade-bench-ask.js';
+import { scriptBlobUrl, trustedScriptUrl } from '../../core/trusted-types.js';
 
 let workerUrl = null;
 
@@ -28,15 +28,18 @@ const esp32Forced = () => { const b = new URLSearchParams(globalThis.location?.s
 const bases = () => ({ jspi: micropythonJspiBase(), wasm: assetBase('/vendor/micropython-wasm/', 'micropythonWasm'), rp2040: assetBase('/vendor/rp2040/', 'rp2040') });
 
 /** The run of `system` from its inputs (core/bench-run.js systemInputs'), started in its worker. */
-export function startSystemRun(system, inputs, { emulate = false, stimulus = null, triggers = [], joinReal = null } = {}) {
+export function startSystemRun(system, inputs, { emulate = false, stimulus = null, triggers = [], joinReal = null, signal = null } = {}) {
   let w;
   try { w = spawn(); } catch (e) { return Promise.resolve({ error: `no Web Worker to run it in: ${e.message}` }); }
   let n = 0, report = null, boards = null;   // (boards: its real ones, #9248)
+  // (the run over, its view closed (`signal`), its close() or its worker failed: its real boards' ports closed)
+  const over = new AbortController();
+  if (signal?.aborted) over.abort(); else signal?.addEventListener('abort', () => over.abort(), { once: true });
   const waiting = new Map();
   return new Promise((resolve) => {
     let ready = null;
     const ask = (m) => new Promise((ok, fail) => { const id = ++n; waiting.set(id, { ok, fail }); w.postMessage({ ...m, id }); });
-    w.onerror = (e) => { const message = e.message || 'the worker stopped'; for (const x of waiting.values()) x.fail(new Error(message)); waiting.clear(); if (!ready) resolve({ error: message }); };
+    w.onerror = (e) => { const message = e.message || 'the worker stopped'; for (const x of waiting.values()) x.fail(new Error(message)); waiting.clear(); over.abort(); resolve({ error: message }); };
     w.onmessage = (e) => {
       const m = e.data;
       if (m.type === 'real') { boards?.write(m.node, m.bytes); return; }
@@ -57,10 +60,10 @@ export function startSystemRun(system, inputs, { emulate = false, stimulus = nul
           resume: (o = {}) => ask({ type: 'resume', ...(typeof o === 'boolean' ? { step: o } : o) }), pause: () => ask({ type: 'pause' }),
           triggers: list => ask({ type: 'triggers', list }),   // (its triggers from now on, #5497)
           hold: () => w.postMessage({ type: 'hold' }),
-          close: () => { boards?.close(); w.terminate(); } };
+          close: () => { over.abort(); w.terminate(); } };
         // (its real boards' ports opened last, the bench ready for what they send, #9248: web/js/bench-real-ports.js joinPorts)
         if (joinReal) {
-          joinReal({ onBytes: (node, bytes) => w.postMessage({ type: 'heard', node, bytes }), onEnd: (node, why) => w.postMessage({ type: 'gone', node, why }) })
+          joinReal({ signal: over.signal, onBytes: (node, bytes) => w.postMessage({ type: 'heard', node, bytes }), onEnd: (node, why) => w.postMessage({ type: 'gone', node, why }) })
             .then(b => { boards = b; ready.said = b.said; resolve(ready); }, err => { w.terminate(); resolve({ error: err.message }); });
           return;
         }

@@ -11,6 +11,7 @@ import { mcuBoard } from '../../core/bench-doc.js';
 import { SerialLine, portFilters, serialPortText, webSerialMissing } from '../../core/serial-line.js';
 
 const BOOT_MS = 2000;       // (an Arduino restarts when its port opens: its bootloader's time, the local server's too)
+const OVER = 'the run is over';
 const kept = new Map();     // (each device's port, chosen in this page: `project device board`)
 const closing = new Map();  // (a port still closing, its promise: opened again only then)
 const keyOf = (project, n) => `${project.name} ${n.id} ${n.board}`;
@@ -42,28 +43,35 @@ export async function choosePorts(sys, ids, { project, nav = globalThis.navigato
 }
 
 /** The boards of a run's plan (`list`: core/bench-real.js realPlan's) opened on their `ports`: onBytes(id, bytes) what each
- *  sends, onEnd(id, why) when it is gone; `sys` the run's. Throws when one does not open, the others closed. */
-export async function joinPorts(list, ports, { sys, project, onBytes, onEnd, bootMs = BOOT_MS }) {
+ *  sends, onEnd(id, why) when it is gone; `sys` the run's. Throws when one does not open, the others closed. `signal`: the
+ *  run over (its view closed, its worker failed), its ports closed at once, one still opening or waited for too. */
+export async function joinPorts(list, ports, { sys, project, onBytes, onEnd, signal = null, bootMs = BOOT_MS }) {
   const said = [];
   const open = async r => {
     const port = ports.get(r.id), node = sys.nodes.find(n => n.id === r.id);
     if (!port) throw new Error('its real board is not connected');
     await closing.get(port);
+    if (signal?.aborted) throw new Error(OVER);
     let last = Promise.resolve(), over = false;
     const end = why => { if (!over) { over = true; forgetPort(project, r.id); onEnd(r.id, why); } };
     const line = new SerialLine(port, r, { onBytes: b => onBytes(r.id, b), onClose: e => { if (e) end(e.message); } });
-    try { await line.open(); } catch (e) { forgetPort(project, r.id); throw new Error(`${serialPortText(port.getInfo?.())} did not open: ${e.message}`); }
-    if (mcuBoard(node.board)?.portResets) await new Promise(ok => { setTimeout(ok, bootMs); });
+    const opening = line.open();
+    let shut = null;
+    const close = () => shut ??= (() => {
+      over = true;
+      const p = opening.then(() => line.close()).catch(() => {}).finally(() => { if (closing.get(port) === p) closing.delete(port); });
+      closing.set(port, p);
+      return p;
+    })();
+    signal?.addEventListener('abort', close, { once: true });
+    try { await opening; } catch (e) { forgetPort(project, r.id); throw new Error(`${serialPortText(port.getInfo?.())} did not open: ${e.message}`); }
+    if (mcuBoard(node.board)?.portResets && !shut) await new Promise(ok => { setTimeout(ok, bootMs); signal?.addEventListener('abort', ok, { once: true }); });
+    if (shut) throw new Error(OVER);
     said.push(realText(r, serialPortText(port.getInfo?.())));
     return {
       // (one write after another: a port has one writer at a time)
       write: bytes => { last = last.then(() => (over ? null : line.write(bytes))).catch(e => end(e.message)); },
-      close: () => {
-        over = true;
-        const p = line.close().catch(() => {}).finally(() => { if (closing.get(port) === p) closing.delete(port); });
-        closing.set(port, p);
-        return p;
-      },
+      close,
     };
   };
   const lines = await openReal(list, open);
