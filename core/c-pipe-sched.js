@@ -437,14 +437,20 @@ export const pipelineSchedMethods = {
       if (!g.get(v).args.length) return vals.has(v) || inOf.has(v) ? (plan.read.get(v) ?? 0) : -1;
       return plan.stage.get(v);
     };
+    // (an earlier stage's value: a register written at the end of its stage, that holds it for the ii cycles until the next
+    // iteration's, so one for each ii stages it crosses, not one a stage, #10107; at II=1 one a stage)
+    const held = new Map();   // name -> [the stage that writes it, the last one that reads it]
     const cut = (v, c) => {
-      const node = g.get(v), name = `${pre}_${v}_s${c}`, t = { w: node.w, s: node.s };
+      const node = g.get(v), s = stageOf(v), k = s + ii * Math.floor((c - 1 - s) / ii), name = `${pre}_${v}_s${k + 1}`, t = { w: node.w, s: node.s };
       const r = this.reg(name, t);
-      if (!upd.has(name)) { upd.set(name, null); upd.set(name, at(c - 1, v)); }
+      if (!upd.has(name)) { held.set(name, [k, c]); upd.set(name, null); upd.set(name, at(k, v)); }
+      held.get(name)[1] = Math.max(held.get(name)[1], c);
       return this.regNode(r);
     };
+    // (a value widened: the narrower one kept, widened where it is read, #10107)
+    const widened = (v) => { const n = g.get(v); return n.op === 'ext' && !qMem.has(v) && !qFifo.has(v) && !inOf.has(v) && g.get(n.args[0]).w < n.w; };
     // (whether at(c, v) is v's operands as stage c computes them: a chain of them followed by a stack of its own, #3595)
-    const deeper = (c, v) => !(stageOf(v) < c) && !qFifo.has(v) && !qMem.has(v) && !inOf.has(v) && g.get(v).args.length > 0;
+    const deeper = (c, v) => (!(stageOf(v) < c) || (stageOf(v) >= 0 && widened(v))) && !qFifo.has(v) && !qMem.has(v) && !inOf.has(v) && g.get(v).args.length > 0;
     /** The node v as stage c computes it: what an earlier stage gave from its registers. */
     const at = (c, v) => bottomUp([v], (x) => deeper(c, x) ? g.get(x).args : [], (x) => atOne(c, x), (x) => memo.has(`${c}:${x}`))[0];
     const atOne = (c, v) => {
@@ -453,7 +459,7 @@ export const pipelineSchedMethods = {
       const node = g.get(v), s = stageOf(v);
       let out = v;
       if (s < 0) out = v;
-      else if (s < c) out = cut(v, c);
+      else if (s < c && !widened(v)) out = cut(v, c);
       else if (qFifo.has(v)) out = v;
       else if (qMem.has(v)) out = this.memQ(this.slots.get(memOf(qMem.get(v))), qMem.get(v) === memOf(qMem.get(v)) ? 0 : 1);
       else if (inOf.has(v)) out = inOf.get(v);
@@ -526,7 +532,10 @@ export const pipelineSchedMethods = {
       const hold = this.and(ph0, this.not(start));
       updatesOut.set(`${pre}_ph`, this.mux(this.or(wrap, hold), g.const(0, phT), g.add('add', [ph, g.const(1, phT)], phT), phT));
     }
-    for (const [name, v] of upd) updatesOut.set(name, v);
+    for (const [name, v] of upd) {
+      const [k, end] = held.get(name), rg = this.regs.get(name);
+      updatesOut.set(name, end > k + 1 ? this.mux(valid[k], v, this.regNode(rg), rg.t) : v);
+    }
     // (a stream that waits: every register as it is, the state again)
     if (stall !== this.F) {
       for (const [name, v] of updatesOut) { const r = this.regs.get(name); updatesOut.set(name, r.t === BOOL && /_vld_reg$/.test(name) ? this.and(go, v) : this.mux(stall, this.regNode(r), v, r.t)); }

@@ -583,7 +583,8 @@ of a memory, one a write, keep the C's order whenever they may reach the same el
 every iteration (`b[i] += …`, `b[2 * i + n] += …`) they do not, nor before its cycle ends through a counter set back at a
 constant (`if (c == 639) c = 0; else c++;`) (#9794). The operations are then
 cut into stages by the clock, an iteration over several cycles at that II (#2182: the report's `depth`, and View C
-Synthesis Report's "an iteration N cycles"), a sum's variable that the next iteration reads added last (`s += a + b + c`:
+Synthesis Report's "an iteration N cycles"), a value that a later stage reads held in one register for each II stages it
+crosses, at its width before it is widened (#10107), a sum's variable that the next iteration reads added last (`s += a + b + c`:
 one addition in the recurrence). When the clock's stages need a larger II (a recurrence through a long operation, as a
 `float` sum), the II is raised until they fit, and a warning says so (`a dependence at this clock: …`), as Vitis HLS
 raises it. A local array of registers that the body reads and writes only at the loop's counter (`b[i] = b[i] + 100`,
