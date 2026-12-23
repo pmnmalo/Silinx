@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { sha256sums, SUMS_FILE } from './checksums.mjs';
 import { leaveOutDownloaded } from './downloaded-packages.mjs';
 import { leaveOutUnused } from './zip-trim.mjs';
+import { markTeachingBuild } from '../server/teaching-build.js';
 import { leaveOutChipdbs } from '../packages/silinx-fpga/src/node.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -79,6 +80,7 @@ function packageApp() {
   try {
     const app = path.join(work, 'silinx');
     copyTracked(app);
+    markTeachingBuild(app, version);   // (the development zip shows the Teaching tab, a release's does not, #10119)
     run('npm', ['ci', '--omit=dev', '--ignore-scripts', '--no-audit', '--no-fund'], app);
     unlinkWorkspaces(app);
     // the iCE40's, the ECP5's, the Gowin's, the GateMate's, the MachXO2's, the Cyclone V's, the Spartan-6's and the 7-series' nextpnr: downloaded on their first use (#2444, #2302, #2303, #2431, #6184, #5377, #6244), but installed by npm ci (#2570)

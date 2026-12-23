@@ -792,7 +792,7 @@ export { openFpgaView, openImpact, openPinPlanner, openSummary, refreshSummary, 
 
 // ------------------------------------------------------------------ left pages
 export function showLeftPage(page, { save = true } = {}) {
-  if (page === 'teaching' && !teachingOn()) page = S.project ? 'design' : 'start';   // (the Teaching tab hidden, #7391)
+  if (page === 'teaching' && !teachingOn()) page = S.project ? 'design' : 'start';   // (a release: no Teaching tab, #10119)
   if (page === 'start' && S.project) page = 'design';   // (no Start page with a project open, #8874, #8936)
   const was = panes.leftPage;
   panes.leftPage = page;
@@ -857,7 +857,7 @@ async function boot() {
   splitter($('v-split'), $('left'), { ...LEFT_SPLIT, onSize: leftW, step: 10, title: 'Drag to resize the panel (← → with the keyboard)' });
   leftW($('left').style.width);
   splitter($('h-split'), $('console-wrap'), { dir: 'v', min: 60, max: 700, invert: true, storageKey: 'xl.consoleH', step: 10, title: 'Drag to resize the panel (↑ ↓ with the keyboard)' });
-  showTeachingTab();   // (hidden until it is mature, #7391)
+  showTeachingTab();   // (the development build's alone, #10119)
   initLeftTabs();
   initPhone();   // (a phone: one pane at a time, #5121)
   document.querySelectorAll('#left-tabs .tab').forEach(t => t.addEventListener('click', () => { panes.leftChosen = t.dataset.page; showLeftPage(t.dataset.page); }));

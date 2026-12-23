@@ -13,6 +13,8 @@ import { setupUi, uiTest, ROOT } from './harness.js';
 import { repositoryOpen } from './git-open.js';
 import { buildSite } from './site-lib.js';
 import { fakeGitHub } from '../fake-github.mjs';
+import { buildInfo } from '../../server/build-commit.js';
+import { VERSION } from '../../core/version.js';
 
 const BLINKY = path.join(ROOT, 'examples', 'blinky-fpga');
 const filesOf = (dir, base = '') => Object.fromEntries(fs.readdirSync(path.join(dir, base), { withFileTypes: true }).flatMap((e) => {
@@ -109,7 +111,7 @@ uiTest('#4619 the Collaboration tab with no project open: the sign-in, Open from
   await page.dialogButton('Open');
   await page.waitNoDialog();
   await repositoryOpen(page, 'nopro-ana');
-  assert.deepEqual(await shownTabs(page), ['design', 'sim', 'impl', 'files', 'collab']);   // (no Teaching tab, #7391)
+  assert.deepEqual(await shownTabs(page), ['design', 'sim', 'impl', 'files', 'collab', ...(buildInfo(ROOT, VERSION) ? ['teaching'] : [])]);   // (a development build's site: the Teaching tab, #10119)
   await page.leftTab('collab');
   await waitPage(page, [['Sharing', 'Not shared live.', 'Share a Copy…', 'Share Live…', 'To follow a project shared live, open its link.'], RELAY,
     ['Git Repository', 'Sign out of GitHub', `GitHub: ${REPO}`, 'Branch: main', 'Commit and Push…', 'Pull from GitHub', 'New Branch…', 'Switch Branch…', 'Merge Branch…', 'Changes…', 'History…', 'GitHub Checks']], 'the repository\'s box');

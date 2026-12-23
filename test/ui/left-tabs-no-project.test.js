@@ -5,8 +5,10 @@
 // icon); the local server and the browser edition; no warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { setupUi, uiTest, makeProject } from './harness.js';
+import { setupUi, uiTest, makeProject, ROOT } from './harness.js';
 import { buildSite } from './site-lib.js';
+import { buildInfo } from '../../server/build-commit.js';
+import { VERSION } from '../../core/version.js';
 
 let env, site;
 before(async () => { env = await setupUi(); });
@@ -100,7 +102,9 @@ uiTest('#4257 #4322 #4619 the browser edition: the Start and Collaboration tabs 
     // (the wizard done: its toast, after the project opened and its Design page shown)
     await page.waitFor(() => window.Silinx.project?.name === 'WebTabs' && [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('WebTabs')), [], { what: 'WebTabs made' });
     // (the Implementation tab once the task bar's refresh has seen the project's tool, #8388)
-    const want = { row: true, tabs: ['design', 'sim', 'impl', 'files', 'collab'], active: 'design', pages: ['design'] };
+    // (the site built here: a development build's, with the Teaching tab, but at the release's tagged commit, #10119)
+    const teaching = buildInfo(ROOT, VERSION) ? ['teaching'] : [];
+    const want = { row: true, tabs: ['design', 'sim', 'impl', 'files', 'collab', ...teaching], active: 'design', pages: ['design'] };
     for (let i = 0; i < 40 && JSON.stringify(await side(page)) !== JSON.stringify(want); i++) await new Promise((r) => setTimeout(r, 100));
     assert.deepEqual(await side(page), want);
     await close(page);

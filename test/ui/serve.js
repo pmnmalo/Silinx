@@ -24,7 +24,8 @@ if (process.env.SILINX_UI_CHOSEN_WORKSPACE === '1') {
   fs.writeFileSync(file, JSON.stringify({ ...cfg, workspace: fs.realpathSync(process.env.SILINX_WORKSPACE) }));
   delete process.env.SILINX_WORKSPACE;
 }
-const app = await createApp({ host: '127.0.0.1' });
+// (the Teaching tab as a release has it, hidden, whatever commit the tests run at; shown when the test asks, #10119)
+const app = await createApp({ host: '127.0.0.1', teachingTab: process.env.SILINX_UI_TEACHING === '1' });
 // a stand-in for GitHub's API (#3223, test/fake-github.mjs), on the server's own origin (its page's CSP: 'self') at
 // /fake-github: the server's gists made there (GH_TOKEN, the stand-in's), the page's read there (SILINX_GITHUB.api)
 let handler = app;
