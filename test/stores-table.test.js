@@ -21,7 +21,6 @@ after(() => { restore(); fs.rmSync(tmp, { recursive: true, force: true }); });
 const DIFFERENCES = {
   5: 'a damaged project opened: the browser\'s storage says it in words of its own, no file to correct in a text editor',
   7: 'a top that is no identifier: refused by the server alone',
-  12: 'a file that is not there deleted: a 404 of the server\'s, nothing said by the others',
   13: 'silinx.json read as a file: by the server alone',
   14: 'a file of build/: in the project\'s files in the browser\'s storage; written but not read back in the folder once the project is opened again',
   17: 'bytes, and the text of a file that is not UTF-8: the browser\'s storage keeps text only',
@@ -285,7 +284,9 @@ row('the last instrument taken off a bench: its FPGA\'s top, constraints and PS 
 }, ['a', true, 'zybo/ps/main.c', 'a', true]);
 row('delete: the bench that holds the device', ({ ops }) => ops.remove('p', BENCH), refused('bench.circ.json holds the project\'s device (its board, device and settings): not deleted; take the device off the bench first', 409));
 row('delete: the project\'s folder', ({ ops }) => ops.remove('p', '.'), refused('\'.\': invalid path: the project\'s folder, not a file\'s path', 400));
-row('delete: a file that is not there', async (place) => { await place.ops.remove('p', 'no'); return state(place); }, differs(12, web(refused('no file or folder \'no\' in the project \'p\'', 404), START)));
+row('delete: a file that is not there', ({ ops }) => ops.remove('p', 'no', { mustExist: true }), refused('no file or folder \'no\' in the project \'p\'', 404));
+row('delete: a folder, which has to be there', then(({ ops }) => ops.remove('p', 'src', { mustExist: true }), (place) => kept(place, /\.vhd/)), ['done', []]);
+row('delete: a file that is not there, nothing to do for a command\'s step', async (place) => { await place.ops.remove('p', 'no', { mustExist: false }); return state(place); }, START);
 row('delete: silinx.json', ({ ops }) => ops.remove('p', 'silinx.json'), refused('silinx.json cannot be deleted', 400));
 row('delete: a folder to the trash', then(({ ops }) => ops.remove('p', 'src', { trash: true }), (place) => kept(place, /\.vhd/)), differs(18, {
   server: ['done', ['.trash/p-TIME/src/a.vhd', '.trash/p-TIME/src/sub/b.vhd']], browser: ['done', []], folder: ['done', ['.trash/p-TIME/src/a.vhd', '.trash/p-TIME/src/sub/b.vhd']] }));

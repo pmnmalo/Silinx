@@ -11,7 +11,10 @@ import { api } from './api.js';
 export const pageStore = () => ({
   // (as it is: a command half done is no project of before to migrate, #9369)
   readProject: n => api.project(n, { asIs: true }), fileTree: async n => (await api.project(n, { asIs: true })).fileTree, readSources: n => api.sources(n),
-  readFile: (n, p) => api.readFile(n, p), readFileBytes: (n, p) => api.readFileBytes(n, p), writeFile: (n, p, t) => api.writeFile(n, p, t), deleteFile: (n, p, o) => api.deleteFile(n, p, o),
+  readFile: (n, p) => api.readFile(n, p), readFileBytes: (n, p) => api.readFileBytes(n, p), writeFile: (n, p, t) => api.writeFile(n, p, t),
+  // (only a command's own deletions come here: a file it replaces, moves or made; one not there any more is nothing to do, as in the
+  // server's own store, but with mustExist. What the user asks to delete goes by api.deleteFile, whose 404 is said, #9761)
+  deleteFile: (n, p, o) => api.deleteFile(n, p, o).catch(e => { if (e.status !== 404 || o?.mustExist) throw e; return { ok: true }; }),
   renameFile: (n, a, b) => api.renameFile(n, a, b),
   saveVersion: (n, o) => api.saveVersion(n, o),   // (an HDL file changed outside Silinx kept before it is made again, #5872)
   updateProject: async (n, fn) => { const pj = await api.project(n, { asIs: true }); delete pj.fileTree; return api.saveProject(n, fn(pj) || pj); },

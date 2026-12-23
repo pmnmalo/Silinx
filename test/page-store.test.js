@@ -31,3 +31,19 @@ test('#4750 pageStore: the operations core/drawing-sync.js and core/rename-modul
   const P = pageStore();
   for (const k of ['readProject', 'fileTree', 'readSources', 'readFile', 'writeFile', 'deleteFile', 'renameFile', 'updateProject']) assert.equal(typeof P[k], 'function', k);
 });
+
+test('#9761 pageStore: a file deleted that is not there is nothing to do for a command, but when it asks; another error is thrown', async (t) => {
+  const { api } = await import('../web/js/api.js');
+  const was = api.deleteFile, said = (status, message) => Object.assign(new Error(message), { status });
+  t.after(() => { api.deleteFile = was; });
+  const asked = [];
+  let error = said(404, 'no file or folder \'x\' in the project \'p\'');
+  api.deleteFile = async (...a) => { asked.push(a); if (error) throw error; return { ok: true, trashed: '.trash/x' }; };
+  assert.deepEqual(await pageStore().deleteFile('p', 'x', { trash: true }), { ok: true });
+  await assert.rejects(pageStore().deleteFile('p', 'x', { mustExist: true }), { status: 404 });
+  error = said(409, 'busy');
+  await assert.rejects(pageStore().deleteFile('p', 'x'), { status: 409, message: 'busy' });
+  error = null;
+  assert.deepEqual(await pageStore().deleteFile('p', 'x', { trash: true }), { ok: true, trashed: '.trash/x' });
+  assert.deepEqual(asked[0], ['p', 'x', { trash: true }]);
+});

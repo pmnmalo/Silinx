@@ -896,3 +896,8 @@ test('#9934 a project still being saved as another is opened: said in Portuguese
   await lateDictionaries;
   assert.equal(t('Project "A" is still being saved: it stays open. Try again in a moment.'), 'O projeto "A" ainda está a ser gravado: fica aberto. Tente de novo daqui a pouco.');
 });
+
+test('#9761 a file deleted that is not there any more: said in Portuguese, its reason too', () => {
+  assert.equal(t("cannot delete src/a.vhd: no file or folder 'src/a.vhd' in the project 'p'"), "não foi possível apagar src/a.vhd: não há nenhum ficheiro nem pasta 'src/a.vhd' no projeto 'p'");
+  assert.equal(t("cannot delete folder src: no file or folder 'src' in the project 'p'"), "não foi possível apagar a pasta src: não há nenhum ficheiro nem pasta 'src' no projeto 'p'");
+});
