@@ -13,10 +13,30 @@ export function besideSigned(n, other) {
   return { ...n, ...(n.k === 'c' && { val: V.withSign(n.val, true) }), t: { ...n.t, s: true } };
 }
 
-/** A VHDL concatenation of the vectors and bits `parts`: signed with a signed part; bare when none names a type. */
+/** The type mark of a VHDL vector made of the vectors `ts` (types), std_logic_vector or bit_vector: theirs (#9955:
+ *  std_logic_signed's operators read a std_logic_vector as a signed by it), `made` of others'. One made of a slice of
+ *  run-time bounds has none and is `moving` as the slice is: its type's width is not its length. */
+export function markOf(...ts) {
+  if (ts.some(t => t.moving)) return { moving: true };
+  const m = ts.find(t => t.kind === 'logic' && !t.scalar && t.mark)?.mark;
+  return m && { mark: m, made: true };
+}
+
+/** The type of a function's result, bound as fn, for the arguments `args`: with no length of its own, a `moving` one's is moving. */
+export const resultType = (fn, args) => (fn.retT.made && args.some(a => a.t.moving) ? { ...vecT(fn.retT.w, fn.retT.s), moving: true } : fn.retT);
+
+/** std_logic_1164's = between vectors of the types a and b: whether their lengths are known to differ. A `moving` one is
+ *  compared by its value (#9956, #9963) but with a vector whose type is a declared one. */
+export function lengthsDiffer(a, b) {
+  const own = t => t.mark && !(t.made && (a.moving || b.moving));
+  return a.w !== b.w && !!(own(a) || own(b));
+}
+
+/** A VHDL concatenation of the vectors and bits `parts`: of its parts' type, signed with a signed one; bare when none names a type. */
 export function concatNode(parts) {
   const typed = parts.filter(p => !p.t.scalar && !untyped(p));
-  const n = fold({ k: 'cat', parts, t: vecT(parts.reduce((w, p) => w + p.t.w, 0), typed.some(p => p.t.kind === 'logic' && p.t.s)) });
+  const s = typed.some(p => p.t.kind === 'logic' && p.t.s);
+  const n = fold({ k: 'cat', parts, t: { ...vecT(parts.reduce((w, p) => w + p.t.w, 0), s), ...(!s && markOf(...typed.map(p => p.t))) } });
   return typed.length ? n : { ...n, bare: true };
 }
 
