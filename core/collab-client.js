@@ -31,7 +31,8 @@
 //                                    the last list's; a demotion is a list without the old key),
 //                                    KIND.activity (#4002: the owner's activity, { ch, v }: what it does by channel,
 //                                    core/collab-activity.js; each channel's latest value sent again, for it only, to
-//                                    a follower that joins; the room forwards none of a follower's, as any frame of
+//                                    a follower that joins; a run's console as what was added to it, #10139:
+//                                    core/collab-added.js; the room forwards none of a follower's, as any frame of
 //                                    theirs but their awareness and an editor's signed edit), KIND.sig (#8765: the
 //                                    signature with the owner's key of the owner's frame before it, sealed; a follower
 //                                    whose link has the owner's key takes that frame only with it,
@@ -46,7 +47,8 @@ import { newSigner, signerOf, verifierOf, signFrame, verifyFrame, SIGN_RE, PUB_R
 import { ownerSigned, ownerFrames } from './collab-owner-sign.js';
 import { keyId, signList, checkList, editorKeys, signEdit, verifyEdit, signEnrol, checkEnrol, MAX_EDITORS } from './collab-editors.js';
 import { docTooLarge, docMeter, editOutside, updateOutside, FOLLOW_LIMITS } from './collab-doc.js';
-import { activityBytes, activityOf, activityStore } from './collab-activity.js';
+import { activityBytes, activityStore } from './collab-activity.js';
+import { activityOut, activityIn, addedFollowers } from './collab-added.js';
 import { keepBoth } from './collab-both.js';
 import { selectionValue, selectionPacer } from './collab-select.js';
 import { PROTOCOL, SUBPROTOCOL, KIND, NOT_SHARED, fromFrame, toFrame, senderOf, roomUrl } from './collab-wire.js';
@@ -88,6 +90,8 @@ const OPEN_WAIT = 10_000;
 // (#4850: a participant's page loaded again, its awareness's clock taken past the one the others knew of it, which they
 // would otherwise keep, ignoring its state until its clock passed it)
 const pastClock = (awareness, clock) => { if (Number.isSafeInteger(clock) && clock > 0) awareness.meta.set(awareness.clientID, { clock, lastUpdated: Date.now() }); };
+// (participants gone until they say again who they are: their states and their clocks forgotten)
+const forget = (awareness, clients) => { removeAwarenessStates(awareness, clients, 'relay'); for (const k of clients) awareness.meta.delete(k); };
 const clockOf = awareness => awareness.meta.get(awareness.clientID)?.clock ?? 0;
 
 // (#4759: a message, a frame or a send that fails said once per kind and connection, through `onFailure`, the next ones
@@ -264,12 +268,14 @@ export async function shareRoom({ url, token = null, doc, user, editors = false,
   pastClock(awareness, resumed?.clock);
   awareness.setLocalState({ user, role: 'owner', view: null });
   const activity = activityStore();   // (#4002: the owner's activity, each channel's latest value)
+  const activityFrames = activityOut(activity), followers = addedFollowers();   // (#10139: as what was added, where every follower takes it)
   let p = null, room = null, resume = null, cur = null, resumes = resumed ? 1 : 0;   // (#4850: its room resumed, times)
   let ended = null, stopped = false, lostAt = null, timer = null;   // (why it ended; close() called; since when lost)
   // a frame for one follower, on the connection `c` (a join's answer: on the connection it came on)
   // (#8765: the owner's frames each followed by its signature with the owner's key, which its links carry)
   const signed = f => (ownerKey ? ownerSigned(ownerKey.key, key, room, f) : f);
-  const sendTo = (c, client, kind, bytes) => c.frame(async () => [await signed(await seal(key, room, kind, bytes))].flat().map(f => toFrame(client, f)));
+  // (`bytes`, or what gives them when the frame's turn comes)
+  const sendTo = (c, client, kind, bytes) => c.frame(async () => [await signed(await seal(key, room, kind, typeof bytes === 'function' ? bytes() : bytes))].flat().map(f => toFrame(client, f)));
   // (#3997: the owner's word to one participant of its role; #4745: a participant's own key, as its awareness gives it)
   const sendRole = (c, client, msg) => sendTo(c, client, KIND.role, new TextEncoder().encode(JSON.stringify(msg)));
   // (#6933: a join's answer, the whole document and who is in, for them only (#3529); paced, a burst of them coalesced)
@@ -277,7 +283,8 @@ export async function shareRoom({ url, token = null, doc, user, editors = false,
     const all = Y.encodeStateAsUpdate(doc);
     await sendTo(c, client, KIND.update, all);
     await sendTo(c, client, KIND.awareness, encodeAwarenessUpdate(awareness, [...awareness.getStates().keys()]));
-    for (const [ch, v] of activity.all()) await sendTo(c, client, KIND.activity, activityBytes(ch, v));
+    // (as it is when its frame goes: whatever is added after goes after it, #10139)
+    for (const [ch] of activity.all()) await sendTo(c, client, KIND.activity, () => activityFrames.whole(ch));
     return all.length;
   }, { limits: joins });
   // (a join answered once its follower shows the link's key, its challenge in its presence: core/collab-join-proof.js)
@@ -302,7 +309,7 @@ export async function shareRoom({ url, token = null, doc, user, editors = false,
       const client = Number(msg.client);
       if (!Number.isSafeInteger(client) || client < 0 || client > 0xFFFFFFFF) return;
       await proofs.join(client, c);
-    } else if (msg.type === 'leave') { proofs.leave(Number(msg.client)); answers.leave(Number(msg.client)); removeAwarenessStates(awareness, [Number(msg.client)], 'relay'); }
+    } else if (msg.type === 'leave') { proofs.leave(Number(msg.client)); answers.leave(Number(msg.client)); followers.leave(Number(msg.client)); removeAwarenessStates(awareness, [Number(msg.client)], 'relay'); }
     else if (msg.type === 'closed') c.closedReason = msg.reason;
     else if (msg.type === 'error') onEvent({ type: 'error', message: String(msg.message || '') });
   };
@@ -315,7 +322,9 @@ export async function shareRoom({ url, token = null, doc, user, editors = false,
     const { kind, bytes } = await unseal(key, room, from.frame);
     if (kind === KIND.awareness) {
       applyAwarenessFrom(awareness, bytes, from.client);
-      if (proofs.waiting(from.client)) proofs.seen(from.client, awareness.getStates().get(from.client)?.proof);
+      const state = awareness.getStates().get(from.client), behind = followers.seen(from.client, state);
+      if (proofs.waiting(from.client)) proofs.seen(from.client, state?.proof);
+      else if (behind) answers.join(from.client, cur);   // (#10139: a frame it missed: the whole values again)
     } else if (kind === KIND.enrol && ownerKey) await enrolIn(bytes, from.client);
   };
   // (#4745: a follower's request to be listed, signed with the editor link's key: listed at once, MAX_EDITORS at most)
@@ -361,6 +370,7 @@ export async function shareRoom({ url, token = null, doc, user, editors = false,
       const why = c.closedReason || 'the connection to the relay ended';
       if (stopped || c.closedReason || REFUSED.includes(e?.code) || !reconnect || !resume) { end(why); return; }
       lostAt = Date.now();
+      followers.reset();
       onEvent({ type: 'offline', reason: 'the connection to the relay was lost' });
       later(0);
     }, { once: true });
@@ -459,10 +469,10 @@ export async function shareRoom({ url, token = null, doc, user, editors = false,
     /** The owner's activity on a channel (#4002): sent to every follower when it changed, kept for those who join.
      *  Throws when the channel's name or the value's size is not one; false: unchanged (or past the channels' number). */
     publish: (ch, value) => {
-      const bytes = activityBytes(ch, value);
-      if (ended || !activity.set(ch, value)) return false;
-      p.send(KIND.activity, bytes);
-      return true;
+      if (ended) { activityBytes(ch, value); return false; }
+      const bytes = activityFrames.publish(ch, value, followers.older());
+      if (bytes) p.send(KIND.activity, bytes);
+      return !!bytes;
     },
     /** An editor link's key (with `editors`; renewed by a demotion, #3997). */
     get editKey() { return signer?.text || null; },
@@ -520,8 +530,8 @@ export async function followRoom({ url, room, key: keyText, sign = null, owner: 
   const doc = resumed?.doc || new Y.Doc();
   const awareness = new Awareness(doc);
   pastClock(awareness, resumed?.clock);
-  awareness.setLocalState({ user, role: signer ? 'editor' : 'follower', view: null, ...(own ? { key: own.pub } : {}) });
-  const activity = activityStore();   // (#4002: the owner's activity as it arrives)
+  awareness.setLocalState({ user, role: signer ? 'editor' : 'follower', view: null, adds: true, ...(own ? { key: own.pub } : {}) });
+  const activity = activityIn(activityStore(), { ask: () => awareness.setLocalStateField('behind', Date.now()) });   // (#4002: the owner's activity as it arrives; #10139: a whole console asked for when a frame is missing)
   // (the room's public key, from the owner's document: an editor's edit checked with it; #4745: the owner's list of the
   // editors' keys, from the document, taken when its signature is the key's the link gives)
   let verifier = null, verifierPub = null;
@@ -624,9 +634,9 @@ export async function followRoom({ url, room, key: keyText, sign = null, owner: 
     // (#4850: the owner's connection lost, its room kept for its resume (its page loaded again): its state forgotten,
     // its clock too (taken again as it comes back); back, the whole document comes again)
     else if (msg.type === 'away' && !away) {
-      away = true;
-      askAgain = true;
-      if (owner !== null) { removeAwarenessStates(awareness, [owner], 'relay'); awareness.meta.delete(owner); }
+      away = askAgain = true;
+      activity.reset();
+      if (owner !== null) forget(awareness, [owner]);
       onEvent({ type: 'away', grace: Number.isSafeInteger(msg.grace) && msg.grace > 0 ? msg.grace : null });
     } else if (msg.type === 'back' && away) { away = false; backs++; onEvent({ type: 'back' }); }
   };
@@ -662,7 +672,7 @@ export async function followRoom({ url, room, key: keyText, sign = null, owner: 
     }
     else if (m.kind === KIND.awareness) applyAwarenessFrom(awareness, m.bytes);   // (the owner's: who is in)
     else if (m.kind === KIND.role) await roleIn(m.bytes);
-    else if (m.kind === KIND.activity) { const a = activityOf(m.bytes); if (a && activity.set(a.ch, a.v)) onEvent({ type: 'activity', ch: a.ch }); }
+    else if (m.kind === KIND.activity) { const ch = activity.take(m.bytes); if (ch) onEvent({ type: 'activity', ch }); }
   };
   // (#3997: the owner's word of this participant's role: an editor, with the editors' key (a viewer promoted, or the key
   // renewed: what of its own changes the owner may lack sent again, signed with the new one), or a viewer again)
@@ -726,12 +736,11 @@ export async function followRoom({ url, room, key: keyText, sign = null, owner: 
       // (the room's own end of it, a refusal or a frame too large: never made again)
       if (stopped || left || c.closedReason || REFUSED.includes(e?.code) || !reconnect || !arrived) { end(why); return; }
       lostAt = Date.now();
+      activity.reset();
       away = false;   // (#4850: told again once joined)
       // (the others gone until the owner says again who is in: their clocks forgotten, so that their states, sent
       // again as they are, are taken)
-      const others = [...awareness.getStates().keys()].filter(k => k !== doc.clientID);
-      removeAwarenessStates(awareness, others, 'relay');
-      for (const k of others) awareness.meta.delete(k);
+      forget(awareness, [...awareness.getStates().keys()].filter(k => k !== doc.clientID));
       onEvent({ type: 'offline', reason: 'the connection to the relay was lost' });
       later(0);
     }, { once: true });

@@ -209,7 +209,8 @@ and the board's Platform Flash: in the browser over WebUSB, with Silinx's own JT
   columns, SSim's, I/O Pin Planning's pins, the bench's Cable) and the register map's, the Symbol Editor's, I/O Pin
   Planning's and the FPGA View's toolbars (#8949, `test/ui/mcp-parity-menus.test.js`), each with its tools, or why it has none, or the issue of its tool still missing;
   their UI tests walk the interface and fail on an item not there.
-- **A project shared live**: `core/collab-*.js`, the relay `server/collab-relay.js`, the page's `web/js/collab-*.js`;
+- **A project shared live**: `core/collab-*.js` (a run's console sent as the lines added: `core/collab-added.js`, #10139),
+  the relay `server/collab-relay.js`, the page's `web/js/collab-*.js`;
   several at once, a class's: `core/collab-class.js`, its page `web/js/collab-class-page.js` (`#class`, #9238), the MCP's `server/mcp-collab-class.js`.
 - **Git and GitHub**: `server/git.js` on the server, `core/git-rest.js` (GitHub's REST API) in the browser; short
   links as gists (`core/gist-link.js`).

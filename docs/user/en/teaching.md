@@ -81,9 +81,9 @@ programs: in the interface, on the command line for a whole class, or as a GitHu
 - **When a connection is lost** the row says so, and the page tries again by itself, once a minute after the first 5.
 - **On a Silinx server**, open the class on the server the students share on. It keeps 32 shared projects at a time, for
   everyone who uses it.
-- **The network:** 30 students typing take little, about 32 KB/s. The most measured is 30 students all running a process at
-  the same moment, each with a full console: about 27 Mbit/s to your computer, fine on a cable and noticeable on a shared
-  Wi-Fi.
+- **The network:** 30 students typing take little, about 32 KB/s. 30 students all running a process at the same moment take
+  less than 1 Mbit/s, after each one's console has come whole once. A student with an earlier Silinx takes more, up to about
+  1.5 Mbit/s while a process runs.
 
 - **With an assistant**, `follow_project` with `links` does the same ([the MCP server](ai-mcp.md)). Put the list
   (*Save List…*) in the exchange folder and name the file (`links_file`): the tool then never shows the assistant the links,

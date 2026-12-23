@@ -1210,6 +1210,22 @@ editor's goes unsaid: what cannot be merged is refused, or both are kept, and it
   encoding the file has, as every write of a file is; a character Latin-1 does not have makes it UTF-8, its accents kept,
   said in the console or `share_project`'s status.
 
+## A run followed
+
+While a process runs in a project shared live, its followers have its marks, its console and the Design Summary, once a second
+(#4002, `core/collab-runs.js`): the console's last 1000 lines, 256 KB at most.
+
+- **Only what is new is sent** (#10139, `core/collab-added.js`): the lines added since the last second, and the Design
+  Summary when it changed. Another run is sent whole.
+- **Who joins, or comes back** after a connection was lost, theirs or the owner's, gets the whole console.
+- **A line lost is never hidden:** a follower adds lines only where its own end. When some are missing it adds nothing, its
+  console staying as it was, and asks the owner for the whole one.
+- **Untrusted, as before:** a follower checks what is added as it checks a whole console, and to the same limits.
+- **With an earlier Silinx:** an owner sends whole consoles to everyone while a follower of an earlier version is in. A follower takes
+  whole ones from an owner of an earlier version. Nobody has to update.
+
+A class's page and `follow_project` read the same.
+
 ## A class followed
 
 A teacher follows several students' shared projects at once (#9238, `core/collab-class.js`), each a follower's session of

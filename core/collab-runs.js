@@ -74,6 +74,30 @@ export function followedRuns(v, limits = RUN_LIMITS) {
   return { id: v.id, status, from, lines, summary };
 }
 
+const sameLine = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+/** What a `runs` value `b` adds to the one before it, `a` (both runsActivity's), to send instead of it (#10139): { id,
+ *  status, from (where b's lines start), at (where the added ones do: where a's end), lines (those added), summary (only
+ *  when it changed) }; null: b is not a with more (another run, a line changed, none in common): sent whole. */
+export function runsAdded(a, b) {
+  const end = a.from + a.lines.length;
+  if (a.id !== b.id || b.from < a.from || b.from > end || b.from + b.lines.length < end) return null;
+  for (let i = b.from; i < end; i++) if (!sameLine(a.lines[i - a.from], b.lines[i - b.from])) return null;
+  const summary = JSON.stringify(a.summary) === JSON.stringify(b.summary) ? {} : { summary: b.summary };
+  return { id: b.id, status: b.status, from: b.from, at: end, lines: b.lines.slice(end - b.from), ...summary };
+}
+
+/** A `runs` value with what was added to it, as a follower takes it (both untrusted): null when `add` does not follow it
+ *  exactly (another run, a line missing or repeated, one that is not a line) or passes the limits. */
+export function runsWith(v, add, limits = RUN_LIMITS) {
+  const a = followedRuns(v, limits), d = followedRuns(add, limits);
+  if (!a || !d || !Array.isArray(add.lines) || d.lines.length !== add.lines.length || d.from !== add.from) return null;
+  const end = a.from + a.lines.length;
+  if (d.id !== a.id || add.at !== end || d.from < a.from || d.from > end) return null;
+  const lines = [...a.lines.slice(d.from - a.from), ...d.lines];
+  if (lines.length > limits.lines || lines.reduce((n, l) => n + bytes(l[0]) + 8, 0) > limits.linesBytes) return null;
+  return { id: a.id, status: d.status, from: d.from, lines, summary: 'summary' in add ? d.summary : a.summary };
+}
+
 /** The `reports` value: { files: { path: text | null (too large) } } of the reports of the build given ([path, text]). */
 export function reportsActivity(files, limits = RUN_LIMITS) {
   const out = {};
