@@ -5443,7 +5443,9 @@ Properties' **In Simulate Bench** on the bench (Simulated, Real board), kept in 
 **An ESP32 in QEMU** (#9773, `server/qemu-device.js`). In a Simulate run an ESP32 runs its behavioural MicroPython, or its
 real firmware (ESP-IDF's, Arduino's, MicroPython's own) in Espressif's QEMU on the local server. The Simulation Properties
 say which: `system.simulate.qemu`, `{ device: its flash image }`, set by the MCP's `set_process_properties`,
-`simulation: { qemu: { esp: "esp/flash.bin" } }`; the interface has no control for it yet.
+`simulation: { qemu: { esp: "esp/flash.bin" } }`. The interface cannot choose it yet: a device set so says **In QEMU** at
+its Properties' In Simulate Bench, until Simulated or Real board is chosen there; its Simulate Bench runs the device's
+MicroPython, with a warning.
 
 - **It joins the bench as a real board does**, and what is said above of one holds: one UART cable, its other pins left out
   with a warning, nothing of it built for the run, a trusted project only, the bench in real time, Try it without it. The

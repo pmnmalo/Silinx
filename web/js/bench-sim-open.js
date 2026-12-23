@@ -4,21 +4,25 @@
 // Simulation Properties', or the node's: bench-open.js mountSimulation); a second run of another choice restarts it.
 import { api } from './api.js';
 import { S, activateDoc, findDoc, openDoc } from './app.js';
-import { logError } from './console.js';
+import { logError, uiLog } from './console.js';
 import { h } from './ui.js';
 import { statusLine } from './status-line.js';
 import { readBenchModel } from '/core/bench-doc.js';
 import { runName, runnableNodes, simulateSettingsOf } from '/core/bench-alone.js';
+import { qemuNotHere } from '/core/bench-real.js';
 import { shownSystem } from './design-bench.js';
 
 const docTitle = (sys, nodes) => (nodes?.length === 1 ? `Simulate (${sys.name}: ${nodes[0]})` : `Simulate (${sys.name})`);
 
 // the serial ports of the real boards a run of `nodes` (undefined: the Simulation Properties') has: { ports, build (the
-// devices whose program is built: not theirs; null: every one) }; null: refused, said, or none chosen
+// devices whose program is built: not theirs; null: every one) }; null: refused, said, or none chosen. A device set to run
+// in QEMU is simulated here: said (#9773)
 async function realPorts(nodes) {
   const sys = shownSystem()?.system, set = sys && simulateSettingsOf(S.project, sys);
-  if (!set?.real.length) return { ports: new Map(), build: null };
-  const ran = nodes ?? set.nodes ?? runnableNodes(sys), ids = set.real.filter(id => ran.includes(id));
+  if (!set) return { ports: new Map(), build: null };
+  const ran = nodes ?? set.nodes ?? runnableNodes(sys);
+  for (const id of Object.keys(set.qemu).filter(x => ran.includes(x))) uiLog(`WARNING: ${runName('Simulate', nodes)}: ${qemuNotHere(id)}`, 'warn');
+  const ids = set.real.filter(id => ran.includes(id));
   if (!ids.length) return { ports: new Map(), build: null };
   const r = await (await import('./bench-real-ports.js')).choosePorts(sys, ids, { project: S.project });
   if (!r) return null;

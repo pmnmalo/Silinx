@@ -478,6 +478,7 @@ export const CONSOLE_PT_PATTERNS = [
   [/^the real board's serial port was lost \(([\s\S]*)\): the terminal shows the emulation again\.$/, (m, e) => `a porta série da placa real perdeu-se (${t(e)}): o terminal mostra de novo a emulação.`],
   // (a bench's real boards, #9248: core/bench-real.js, web/js/bench-real-ports.js, web/js/circuit-node-props.js)
   [/^(\S+) is the real board on (.+) \((\d+) baud, (\S+)\): the bench runs in real time\.$/, (m, id, at, b, f) => `${id} é a placa real em ${t(at)} (${b} baud, ${f}): a bancada corre em tempo real.`],
+  [/^(\S+): set to run its firmware in QEMU, which only the MCP server's simulate does: its MicroPython is simulated here$/, '$1: definido para correr o seu firmware no QEMU, o que só o simulate do servidor MCP faz: aqui é simulado o seu MicroPython'],
   [/^(.+): a real board or in QEMU, not both$/, '$1: uma placa real ou no QEMU, não os dois'],
   [/^(\S+) runs (.+) in QEMU (\S+), its UART0 on the cable (\S+) \((\d+) baud, (\S+)\): the bench runs in real time\.$/, (m, id, file, v, c, b, f) => `${id} corre ${file} no QEMU ${v}, a sua UART0 no cabo ${c} (${b} baud, ${f}): a bancada corre em tempo real.`],
   [/^the bench was at most (\d+) ms behind real time(?:, (\d+) ms of it not caught up)?\.$/, (m, n, l) => `a bancada esteve no máximo ${n} ms atrasada em relação ao tempo real${l ? `, ${l} ms deles não recuperados` : ''}.`],

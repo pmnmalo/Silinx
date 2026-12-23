@@ -220,3 +220,14 @@ export function withSimulateSettings(pj, sys, set, files = null) {
   if (!Object.keys(system).length) delete out.system;
   return out;
 }
+
+/** What the device `id` is in the project `pj`'s Simulate runs of `sys`: 'real' (its board), 'qemu', or '' (simulated). */
+export function deviceRun(pj, sys, id) {
+  const { real, qemu } = simulateSettingsOf(pj, sys);
+  return real.includes(id) ? 'real' : qemu[id] ? 'qemu' : '';
+}
+/** The project `pj` with its device `id` made real (`real`), or simulated: no longer in QEMU either way (#9773); or { error }. */
+export function withDeviceRun(pj, sys, id, real) {
+  const now = simulateSettingsOf(pj, sys), { [id]: _, ...qemu } = now.qemu, others = now.real.filter(x => x !== id);
+  return withSimulateSettings(pj, sys, { real: real ? [...others, id] : others, qemu });
+}
