@@ -40,6 +40,11 @@ answer here.
   is not in the toolbar, and the add tool of the view takes its place, so the toolbar does not move. The other view's
   connections are drawn and can be selected (their Properties, read-only), but not added, deleted or dragged; Del says in
   the console where they are edited.
+- **A schematic laid out automatically** (Convert to Schematic, View RTL Schematic, Rearrange Schematic) has a bus join turned
+  upside down when more of its inputs come from one symbol in the other order than in its own, so that their wires do not
+  cross (#9847). **A bus's name** is written over its wire, near the start of its longest run, or at the first place along
+  it that no other wire goes through; with no such place, not at all on the wire at the bus's own marker, which has the
+  name. Only the text is placed so: no symbol or wire of a drawing moves for it.
 - **Turned and mirrored the same way in every drawing editor** (#8554): Rotate (the schematic's Ctrl+R; the circuit's R and
   Ctrl+R, Shift+R the other way), Mirror Horizontal (Ctrl+M) and Mirror Vertical, with the same icons in the toolbar, in the
   item's menu on the canvas and its Properties (the circuit's Rotation and Mirrored). On the bench only what a real bench

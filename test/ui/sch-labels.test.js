@@ -247,3 +247,19 @@ uiTest('#2041 schematic: the symbol\'s type inside its shape (gates, INV, BUFE, 
   assert.deepEqual(where, ['u1:over AND2:in', 'n1:over INV:in', 'm1:over M2_1:in', 'ff1:over FDCE:in', 'g2:over OR2:in',
     'a_very_long_instance_name:over NAND3B3:in squeezed', 'b1:over BUFE:in', 'n2:over INV:beside']);
 });
+
+uiTest('schematic: a bus\'s name written clear of the wire that crosses its bus, the drawing\'s wires where they were (#9847)', E, async (page) => {
+  const doc = newDoc('clr', 'vhdl');
+  doc.ports.push({ id: 'P1', name: 'd', dir: 'in', width: 4, x: 100, y: 200 }, { id: 'P2', name: 'c', dir: 'in', width: 1, x: 130, y: 100, side: 'N' });
+  doc.wires.push({ id: 'W1', points: [{ x: 100, y: 200 }, { x: 400, y: 200 }] }, { id: 'W2', points: [{ x: 130, y: 100 }, { x: 130, y: 300 }] });
+  await makeProject(env, { name: 'Clr', files: { 'xc3s250e/src/clr.sch.json': JSON.stringify(doc) } });
+  await page.openProject('Clr');
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/clr.sch.json'));
+  await page.waitFor((ed) => document.querySelectorAll(`${ed} svg .busname`).length === 1, [ED], { what: 'the bus\'s name' });
+  const [text, name, wire] = await page.eval((ed) => {
+    const t = document.querySelector(`${ed} svg .busname`), box = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right }; };
+    return [t.textContent, box(t), box(document.querySelector(`${ed} svg [data-id="W2"] .wline`))];
+  }, ED);
+  assert.equal(text, 'd(3:0)');
+  assert.ok(name.l >= wire.r || name.r <= wire.l, `the name ${JSON.stringify(name)} clear of the wire ${JSON.stringify(wire)}`);
+});
