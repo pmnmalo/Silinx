@@ -19,7 +19,6 @@ after(() => { restore(); fs.rmSync(tmp, { recursive: true, force: true }); });
 
 /** The differences between the places, as they are today (#9761's step 3 decides each). */
 const DIFFERENCES = {
-  1: 'the browser edition\'s refusals have no status, but a 412 and a 409 of a newer format or of the bench',
   5: 'a damaged project opened: the browser\'s storage says it in words of its own, no file to correct in a text editor',
   7: 'a top that is no identifier: refused by the server alone',
   8: 'a project that is not there saved: the server\'s error is the file system\'s',
@@ -43,8 +42,8 @@ const stamp = (s) => s.replace(/\d{12,}/g, 'TIME');
 // (what a JSON parser says of a text changes with its version)
 const said = (e) => stamp(e.message).replace(/(cannot be read: )(?!not an object)[\s\S]*?( \(correct it|$)/, '$1…$2').replace(/open '.*\.tmp'/, 'open …');
 
-/** A refusal: its message, and its status, the server's; both: the browser edition's too. */
-const refused = (message, status, { both = false } = {}) => ({ refused: message, status, both });
+/** A refusal: its message, and its status. */
+const refused = (message, status) => ({ refused: message, status });
 const outcome = async (fn) => { try { return { value: await fn() }; } catch (e) { return { refused: said(e), status: e.status }; } };
 const differs = (n, each) => ({ difference: n, each });
 const plain = (v) => (v === undefined ? null : JSON.parse(JSON.stringify(v)));
@@ -55,7 +54,7 @@ function check(kind, got, want) {
     assert.deepEqual(plain(got.value), plain(want), kind);
   } else {
     assert.equal(got.refused, want.refused, `${kind}: ${JSON.stringify(got.value)}`);
-    assert.equal(got.status, kind === 'server' || want.both ? want.status : undefined, `${kind}: its status`);
+    assert.equal(got.status, want.status, `${kind}: its status`);
   }
 }
 
@@ -113,14 +112,14 @@ row('create: no project\'s name', ({ ops }) => ops.create({ name: '1 x' }), refu
 row('create: no such template', ({ ops }) => ops.create({ name: 'q', template: 'nope' }), refused('unknown template \'nope\'', 400));
 row('create: no such start', ({ ops }) => ops.create({ name: 'q', start: 'bad' }), refused('no start \'bad\' (the starts: circuit, single, multi)', 400));
 row('create: over a damaged project', async ({ ops, put }) => { await put('d/silinx.json', '{ <<<'); return ops.create({ name: 'd' }); }, refused('project \'d\' already exists', 409));
-row('a refusal\'s status', async ({ ops }) => { try { await ops.read('p', 'no'); } catch (e) { return e.status ?? 'none'; } }, differs(1, web(404, 'none')));
+row('a refusal\'s status', async ({ ops }) => { try { await ops.read('p', 'no'); } catch (e) { return e.status ?? 'none'; } }, 404);
 
 // ---- open, list
 row('open: no such project', ({ ops }) => ops.open('zz'), refused('project \'zz\' not found', 404));
 const badName = 'invalid project name \'../x\': a letter, then up to 63 letters, digits, - and _';
-row('open: no project\'s name', ({ ops }) => ops.open('../x'), differs(20, { server: refused(badName, 400), browser: refused('project \'../x\' not found'), folder: refused(badName) }));
+row('open: no project\'s name', ({ ops }) => ops.open('../x'), differs(20, { server: refused(badName, 400), browser: refused('project \'../x\' not found', 404), folder: refused(badName, 400) }));
 const damaged = (text) => async ({ ops, put }) => { await put('d/silinx.json', text); return Object.keys(await ops.open('d')); };
-const isDamaged = (why) => { const m = refused(`the project 'd' is damaged: its silinx.json cannot be read: ${why} (correct it in a text editor, or delete the project)`, 422); return differs(5, { server: m, browser: refused('project \'d\' is damaged in the browser storage: not read (nor written over)'), folder: m }); };
+const isDamaged = (why) => { const m = refused(`the project 'd' is damaged: its silinx.json cannot be read: ${why} (correct it in a text editor, or delete the project)`, 422); return differs(5, { server: m, browser: refused('project \'d\' is damaged in the browser storage: not read (nor written over)', 422), folder: m }); };
 row('open: a silinx.json with a merge\'s marks', damaged('<<<<<<< ours\n{}\n'), isDamaged('…'));
 row('open: a silinx.json that is a list', damaged('[1]'), isDamaged('not an object'));
 row('list: a damaged project', async ({ ops, put }) => { await put('d/silinx.json', '{ <<<'); return (await ops.list()).map((p) => [p.name, !!p.damaged]); }, [['d', true], ['p', false]]);
@@ -171,7 +170,7 @@ test('#9761 two files whose names differ only in case: each found by its exact n
 row('save: a field Silinx does not know kept; its id and origin never the page\'s to change', async ({ ops }) => { const p = await ops.open('p'); await ops.save('p', { ...p, id: 'x', origin: { a: 1 }, junk: 7 }); const q = await ops.open('p'); return [q.id ?? null, q.origin ?? null, q.junk]; }, [null, null, 7]);
 row('save: over another revision', then(async ({ ops }) => { const p = await ops.open('p'), ifMatch = ops.etag(p); assert.ok(ifMatch); await ops.write('p', 'src/c.vhd', VHDL); return ops.save('p', p, { ifMatch }); }, state),
   ['the project \'p\' was changed meanwhile (by another tab or process)', with_([...TREE, 'src/c.vhd'], [A, B, 'src/c.vhd vhdl design'])]);
-row('save: a project that is not there', ({ ops }) => ops.save('zz', { name: 'zz', files: [] }), differs(8, web(refused('ENOENT: no such file or directory, open …'), refused('project \'zz\' not found'))));
+row('save: a project that is not there', ({ ops }) => ops.save('zz', { name: 'zz', files: [] }), differs(8, web(refused('ENOENT: no such file or directory, open …'), refused('project \'zz\' not found', 404))));
 row('save: a top that is no identifier', async ({ ops }) => (await ops.save('p', { ...await ops.open('p'), top: 'a b' })).top, differs(7, web(refused('invalid top module name \'a b\' (a letter or _, then letters, digits and _)', 400), 'a b')));
 row('save: an untrusted project stays so until the user trusts it', async ({ ops, put, disk }) => {
   const p = await ops.open('p');
@@ -206,7 +205,7 @@ for (const [what, f] of [['read', ({ ops }) => ops.read('p', '../x')], ['write',
   row(`${what}: a path that leaves the project`, f, refused('\'../x\': invalid path: path leaves the project (\'..\')', 400));
 row('read: a name in another case', ({ ops }) => ops.read('p', 'SRC/A.VHD'), VHDL);
 row('write: a name in another case is the file there', then(({ ops }) => ops.write('p', 'SRC/A.vhd', 'x'), async (place) => [await state(place), await place.ops.read('p', 'src/a.vhd')]), ['done', [START, 'x']]);
-row('read: silinx.json', async ({ ops }) => JSON.parse(await ops.read('p', 'silinx.json')).name, differs(13, web('p', refused('file \'silinx.json\' not found'))));
+row('read: silinx.json', async ({ ops }) => JSON.parse(await ops.read('p', 'silinx.json')).name, differs(13, web('p', refused('file \'silinx.json\' not found', 404))));
 row('write: silinx.json, in any case', ({ ops }) => ops.write('p', 'SILINX.json', '{}'), refused('silinx.json is the project\'s description', 400));
 row('write: a name no system has', ({ ops }) => ops.write('p', 'src/a:b.vhd', 'x'), refused('\'src/a:b.vhd\': not written: character not allowed in a name (< > : " | ? *): \'a:b.vhd\'', 400));
 row('write: a hidden file', ({ ops }) => ops.write('p', '.git/hooks', 'x'), refused('\'.git/hooks\': not written: hidden file or folder (\'.git\')', 400));
@@ -219,7 +218,7 @@ row('write: at a folder\'s name', then(({ ops }) => ops.write('p', 'src', 'x'), 
 row('write: inside a file', then(({ ops }) => ops.write('p', 'notes.txt/x.vhd', 'x'), state), ['\'notes.txt\' is a file, not a folder', START]);
 row('write: inside a file, two folders down', then(({ ops }) => ops.write('p', 'src/a.vhd/in/x.vhd', 'x'), state), ['\'src/a.vhd\' is a file, not a folder', START]);
 row('write: a new file in new folders', async ({ ops }) => { await ops.write('p', 'n/e/w.txt', 'x'); return ops.read('p', 'n/e/w.txt'); }, 'x');
-row('write: neither text nor bytes', ({ ops }) => ops.write('p', 'a.txt', undefined), differs(16, { server: refused('text: the whole text of the file', 400), browser: refused('a.txt: the browser\'s storage keeps text files only'), folder: refused('unsupported data') }));
+row('write: neither text nor bytes', ({ ops }) => ops.write('p', 'a.txt', undefined), differs(16, { server: refused('text: the whole text of the file', 400), browser: refused('a.txt: the browser\'s storage keeps text files only', 400), folder: refused('unsupported data') }));
 row('rename: a file of build/, which no list has, is found', async (place) => { await place.put('p/build/x.v', 'm'); await place.ops.rename('p', 'build/x.v', 'src/x.v'); return [(await place.disk())['p/src/x.v'], await kept(place, /build/)]; }, ['m', []]);
 row('write: a file of build/', async (place) => { const { ops } = place; await ops.write('p', 'build/open/x.v', 'm'); await ops.open('p'); const r = await outcome(() => ops.read('p', 'build/open/x.v')); return [(await state(place)).tree, r.value ?? r.refused]; },
   differs(14, { server: [TREE, 'm'], browser: [[BENCH, 'build/open/x.v', ...TREE.slice(1)], 'm'], folder: [TREE, 'file \'build/open/x.v\' not found'] }));
@@ -232,9 +231,9 @@ row('read: a Latin-1 file, with its accents', async ({ ops, put }) => { await pu
 const over = (text) => async ({ ops, put, disk }) => { await put('p/l.txt', latin(0x63, 0xe3, 0x6f, 10)); await ops.open('p'); const { converted = null } = await ops.write('p', 'l.txt', text); return [Buffer.from((await disk())['p/l.txt'], 'latin1').toString('hex'), converted]; };
 row('write: over a Latin-1 file', over('não\n'), differs(17, { server: ['6ee36f0a', null], browser: ['6ec3a36f0a', null], folder: ['6ee36f0a', null] }));
 row('write: over a Latin-1 file, a character it has not', over('Ω\n'), differs(17, { server: ['cea90a', 'Ω'], browser: ['cea90a', null], folder: ['cea90a', 'Ω'] }));
-row('write: bytes', async ({ ops }) => { await ops.write('p', 'b.bin', latin(0, 255, 1)); return [...await ops.bytes('p', 'b.bin')]; }, differs(17, { server: [0, 255, 1], browser: refused('b.bin: the browser\'s storage keeps text files only'), folder: [0, 255, 1] }));
+row('write: bytes', async ({ ops }) => { await ops.write('p', 'b.bin', latin(0, 255, 1)); return [...await ops.bytes('p', 'b.bin')]; }, differs(17, { server: [0, 255, 1], browser: refused('b.bin: the browser\'s storage keeps text files only', 400), folder: [0, 255, 1] }));
 row('read: a file\'s bytes', async ({ ops }) => [...await ops.bytes('p', 'notes.txt')], differs(17, { server: [104, 105, 10],
-  browser: refused('notes.txt: the browser\'s storage keeps text files only: an .elf needs a workspace folder (File ▸ Open Workspace Folder…), or give the firmware\'s .hex'), folder: [104, 105, 10] }));
+  browser: refused('notes.txt: the browser\'s storage keeps text files only: an .elf needs a workspace folder (File ▸ Open Workspace Folder…), or give the firmware\'s .hex', 400), folder: [104, 105, 10] }));
 row('read: a byte order mark, left out of the text', async ({ ops, put }) => { await put('p/b.txt', '\ufeffx'); return ops.read('p', 'b.txt'); }, 'x');
 row('write: over a file with a byte order mark, which stays, once', async ({ ops, put, disk }) => {
   await put('p/b.txt', '\ufeffx'); await ops.open('p');
@@ -255,7 +254,7 @@ row('rename: a folder into itself', ({ ops }) => ops.rename('p', 'src', 'src/x')
 row('rename: a file that is not there', ({ ops }) => ops.rename('p', 'q', 'r'), refused('file \'q\' not found', 404));
 row('rename: to a hidden name', ({ ops }) => ops.rename('p', 'notes.txt', '.x'), refused('\'.x\': not renamed: hidden file or folder (\'.x\')', 400));
 for (const [what, a, b] of [['silinx.json', 'silinx.json', 'r'], ['to silinx.json', 'notes.txt', 'silinx.json']])
-  row(`rename: ${what}`, ({ ops }) => ops.rename('p', a, b), differs(13, web(refused('silinx.json cannot be renamed', 400), refused('silinx.json is the project\'s description'))));
+  row(`rename: ${what}`, ({ ops }) => ops.rename('p', a, b), differs(13, web(refused('silinx.json cannot be renamed', 400), refused('silinx.json is the project\'s description', 400))));
 row('rename: a file into a file', then(({ ops }) => ops.rename('p', 'src/a.vhd', 'notes.txt/a.vhd'), state), ['\'notes.txt\' is a file, not a folder', START]);
 row('rename: a file into itself', then(({ ops }) => ops.rename('p', 'src/a.vhd', 'src/a.vhd/b.vhd'), state), ['\'src/a.vhd\' is a file, not a folder', START]);
 row('rename: a folder into a file', then(({ ops }) => ops.rename('p', 'src', 'notes.txt/src'), state), ['\'notes.txt\' is a file, not a folder', START]);
@@ -275,10 +274,10 @@ row('the last instrument taken off a bench: its FPGA\'s top, constraints and PS 
   assert.ok(fpga.constraints, 'its constraints on its part');
   return [now.module, now.constraints === fpga.constraints, now.ps, p.top, p.constraints === fpga.constraints];
 }, ['a', true, 'zybo/ps/main.c', 'a', true]);
-row('delete: the bench that holds the device', ({ ops }) => ops.remove('p', BENCH), refused('bench.circ.json holds the project\'s device (its board, device and settings): not deleted; take the device off the bench first', 409, { both: true }));
+row('delete: the bench that holds the device', ({ ops }) => ops.remove('p', BENCH), refused('bench.circ.json holds the project\'s device (its board, device and settings): not deleted; take the device off the bench first', 409));
 row('delete: the project\'s folder', ({ ops }) => ops.remove('p', '.'), refused('\'.\': invalid path: the project\'s folder, not a file\'s path', 400));
 row('delete: a file that is not there', async (place) => { await place.ops.remove('p', 'no'); return state(place); }, differs(12, web(refused('no file or folder \'no\' in the project \'p\'', 404), START)));
-row('delete: silinx.json', ({ ops }) => ops.remove('p', 'silinx.json'), differs(13, web(refused('silinx.json cannot be deleted', 400), refused('silinx.json is the project\'s description'))));
+row('delete: silinx.json', ({ ops }) => ops.remove('p', 'silinx.json'), differs(13, web(refused('silinx.json cannot be deleted', 400), refused('silinx.json is the project\'s description', 400))));
 row('delete: a folder to the trash', then(({ ops }) => ops.remove('p', 'src', { trash: true }), (place) => kept(place, /\.vhd/)), differs(18, {
   server: ['done', ['.trash/p-TIME/src/a.vhd', '.trash/p-TIME/src/sub/b.vhd']], browser: ['done', []], folder: ['done', ['.trash/p-TIME/src/a.vhd', '.trash/p-TIME/src/sub/b.vhd']] }));
 for (const [what, path] of [['folder', '.git'], ['file', '.git/config']]) row(`delete: a hidden ${what}, but in the browser's storage, where nothing else can`, then(async ({ ops, put }) => { await put('p/.git/config', 'x'); return ops.remove('p', path); }, (place) => kept(place, /git/)),

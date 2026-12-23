@@ -4,7 +4,9 @@
 import { filePath, normalizePath } from '../../core/import-gate.js';
 import { foldsToProjectFile, PROJECT_FILE, spelledAs } from '../../core/fold-name.js';
 
-export const fail = msg => { throw new Error(msg); };
+/** A refusal, with the status the local server gives it (#9761): 400, what was asked for is wrong; 404, not there; 409, a
+ *  name taken; 500, the storage's or the disk's own failure. */
+export const fail = (msg, status = 400) => { throw Object.assign(new Error(msg), { status }); };
 /**
  * A project-relative path normalised: forward slashes, no empty or '.' segments. null when it would
  * leave the project (#483): not a string, empty, absolute ('/x', '\\\\host\\x', 'C:\\x'), a '..' segment,

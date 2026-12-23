@@ -129,7 +129,7 @@ export function folderStore(root) {
   };
   const projectDir = async (name, create = false) => {
     if (projectNameError(name)) fail(projectNameError(name));
-    try { return await root.getDirectoryHandle(name, { create }); } catch (e) { if (notFound(e)) fail(`project '${name}' not found`); throw e; }
+    try { return await root.getDirectoryHandle(name, { create }); } catch (e) { if (notFound(e)) fail(`project '${name}' not found`, 404); throw e; }
   };
   // (as stored, its byte order mark skipped as the local server's, #5914; its migration is projectOps', #5907)
   // (name: its stamp kept, the file read again only when its date or size changed, #7585; returns { json, at }; no description: an
@@ -138,7 +138,7 @@ export function folderStore(root) {
     const f = await (await dir.getFileHandle(PROJECT_FILE)).getFile(), was = jsonStamps.get(name);
     const text = unchanged(was, f) ? was.text : await f.text();
     jsonStamps.set(name, unchanged(was, f) ? was : stampOf(f, text));
-    try { return { json: readDescription(text, { migrate: false }), at: f.lastModified || 0, text }; } catch (e) { throw Object.assign(new Error(damagedMessage(name, e)), { damaged: damagedText(e), at: f.lastModified || 0 }); }
+    try { return { json: readDescription(text, { migrate: false }), at: f.lastModified || 0, text }; } catch (e) { throw Object.assign(new Error(damagedMessage(name, e)), { status: 422, damaged: damagedText(e), at: f.lastModified || 0 }); }
   };
   // (its bench's text, a project of before's in bench/, for its devices in Open Project's list, #7925; null with none)
   const benchAt = async (dir) => {
@@ -152,7 +152,7 @@ export function folderStore(root) {
   async function readOnce(name) {
     const dir = await projectDir(name);
     let d;
-    try { d = await readJsonAt(dir, name); } catch (e) { if (notFound(e)) fail(`project '${name}' not found`); throw e; }
+    try { d = await readJsonAt(dir, name); } catch (e) { if (notFound(e)) fail(`project '${name}' not found`, 404); throw e; }
     // (#4735: the folder's projects recorded once the first time)
     await trustRecords.migrateOnce(root.name, () => store.list());
     const stamps = new Map(), was = cache.get(name);
@@ -189,7 +189,7 @@ export function folderStore(root) {
     stamps: name => locked(name, async () => stampsIn(await projectDir(name))),
     // dirs: empty folders to make (a new empty project: src, sim, constraints, as the server does)
     create: (name, json, files = {}, { dirs = [], bytes = {} } = {}) => locked(name, async () => {
-      if (await store.exists(name)) fail(`project '${name}' already exists`);
+      if (await store.exists(name)) fail(`project '${name}' already exists`, 409);
       const dir = await projectDir(name, true);
       // (one that fails halfway removed, its folder new: no folder left that is no project, its name taken, #9801)
       try {
@@ -243,7 +243,7 @@ export function folderStore(root) {
           // (a folder half removed: whole again from its copy, or its copy said, #9761)
           if (trashed) {
             cache.delete(name);
-            try { await restore(name, trashed, path); } catch (x) { fail(`'${path}' could not be removed entirely (${err.message}), nor made whole again (${x.message}): its complete copy is in '${trashed}'`); }
+            try { await restore(name, trashed, path); } catch (x) { fail(`'${path}' could not be removed entirely (${err.message}), nor made whole again (${x.message}): its complete copy is in '${trashed}'`, 500); }
           }
           throw err;
         }
@@ -260,9 +260,9 @@ export function folderStore(root) {
     renamePath: (name, from, to) => locked(name, async () => {
       const p = await get(name);
       const dir = await projectDir(name);
-      const e = await entryAt(dir, from) || fail(`file '${from}' not found`);
+      const e = await entryAt(dir, from) || fail(`file '${from}' not found`, 404);
       const isDir = e.handle.kind === 'directory';
-      if (await entryAt(dir, to)) fail(`'${to}' already exists`);   // (made by another program since the project was read)
+      if (await entryAt(dir, to)) fail(`'${to}' already exists`, 409);   // (made by another program since the project was read)
       if (isDir) {
         const { parts, last } = split(to);
         const parent = await dirAt(dir, parts, true);
@@ -278,7 +278,7 @@ export function folderStore(root) {
         const c = await entryAt(dir, to);
         cache.delete(name);
         if (await copyEntry(c, dir, from, { missing: true }).then(() => true, () => false)) { await c.dir.removeEntry(c.name, { recursive: true }).catch(() => {}); throw err; }
-        fail(`'${from}' was copied to '${to}', but '${from}' could not be removed entirely (${err.message}): the copy is complete, remove what is left of '${from}'`);
+        fail(`'${from}' was copied to '${to}', but '${from}' could not be removed entirely (${err.message}): the copy is complete, remove what is left of '${from}'`, 500);
       }
       for (const k of Object.keys(p.files).filter(x => under(x, from))) { const v = p.files[k], n = to + k.slice(from.length); delete p.files[k]; p.files[n] = v; await watcher.current(name, n); }
     }),
@@ -287,7 +287,7 @@ export function folderStore(root) {
     // no project, never deleted as one (#9801)
     deleteProject: name => locked(name, async () => {
       const dir = await projectDir(name);
-      try { await dir.getFileHandle(PROJECT_FILE); } catch (e) { if (notFound(e)) fail(`project '${name}' not found`); throw e; }
+      try { await dir.getFileHandle(PROJECT_FILE); } catch (e) { if (notFound(e)) fail(`project '${name}' not found`, 404); throw e; }
       const trash = await root.getDirectoryHandle('.trash', { create: true });
       // (its build's outputs not kept, #4758: a run makes them again)
       const kept = `${name}-${Date.now()}`, copy = await trash.getDirectoryHandle(kept, { create: true });
@@ -295,7 +295,7 @@ export function folderStore(root) {
       try { await root.removeEntry(name, { recursive: true }); } catch (e) {
         // (half removed: whole again from its copy, or its copy said, #9761)
         forget(name);
-        try { await copyDir(copy, await projectDir(name, true), { missing: true }); } catch (x) { fail(`'${name}' could not be deleted entirely (${e.message}), nor made whole again (${x.message}): its complete copy is in '.trash/${kept}'`); }
+        try { await copyDir(copy, await projectDir(name, true), { missing: true }); } catch (x) { fail(`'${name}' could not be deleted entirely (${e.message}), nor made whole again (${x.message}): its complete copy is in '.trash/${kept}'`, 500); }
         await store.dropTrash(`.trash/${kept}`);
         throw e;
       }
@@ -340,11 +340,11 @@ export function folderStore(root) {
       const json = await readJson(src, from);
       forget(from, to);
       if (!caseOnly) {
-        if (await store.exists(to)) fail(`a project named '${to}' already exists: choose another name`);
+        if (await store.exists(to)) fail(`a project named '${to}' already exists: choose another name`, 409);
         await copy(src, to, json);
         const r = await removeOld();
         if (r.kept) { await root.removeEntry(to, { recursive: true }).catch(() => {}); throw r.kept; }
-        if (r.left) fail(`'${from}' was renamed '${to}', but its old folder could not be removed entirely (${r.left.message}): '${to}' is complete, remove what is left of the folder '${from}'`);
+        if (r.left) fail(`'${from}' was renamed '${to}', but its old folder could not be removed entirely (${r.left.message}): '${to}' is complete, remove what is left of the folder '${from}'`, 500);
         return;
       }
       const tmp = `.rename-${to}-${Date.now()}`, held = await copy(src, tmp, json);
@@ -355,14 +355,14 @@ export function folderStore(root) {
       for (const name of r.left ? [from, to] : [to, from]) {
         try { made = await copy(held, name, null, { fresh: false }); break; } catch (e) { cause ||= e; }
       }
-      if (!made) fail(`Rename Project: '${from}' could not be made again (${cause.message}): its complete copy is the folder '${tmp}'`);
+      if (!made) fail(`Rename Project: '${from}' could not be made again (${cause.message}): its complete copy is the folder '${tmp}'`, 500);
       // (a copy left under the other name, a folder of its own on a case-sensitive disk: removed)
       for (const name of [from, to]) {
         const h = await root.getDirectoryHandle(name).catch(() => null);
         if (h && !await h.isSameEntry(made)) await root.removeEntry(name, { recursive: true }).catch(() => {});
       }
       await root.removeEntry(tmp, { recursive: true }).catch(() => {});
-      if (cause) fail(`'${from}' was not renamed: ${cause.message}`);
+      if (cause) fail(`'${from}' was not renamed: ${cause.message}`, 500);
     }),
     // the build's outputs (build/…), as the full application writes them
     writeBuild: (name, path, data) => locked(name, async () => writeAt(await projectDir(name), path, data)),
