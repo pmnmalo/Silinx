@@ -68,7 +68,7 @@ import { runState } from './state-run.js';
 import { panes } from './state-panes.js';
 import { startState } from './state-start.js';
 import { filesState } from './state-files.js';
-import { gateHooks, throughGate } from './project-gate.js';
+import { gateHooks, projectsLeft, throughGate } from './project-gate.js';
 import { docsState } from './state-docs.js';
 import { designState } from './state-design.js';
 import { procState } from './state-proc.js';
@@ -322,6 +322,7 @@ export const history = createHistory(api, {
   files: () => filesState.diskTree || filesState.fileTree || [],
   settings: () => { if (!S.project) return null; const pj = { ...S.project }; delete pj.fileTree; return JSON.stringify(pj); },
   flush: () => saveAll({ quiet: true }),
+  place: projectsLeft, refused: name => notDone(name),   // (#9938)
   ...sharedUndo(() => S.project?.name),   // (a project shared live with editors: each one's own commands, #5739)
   before: (changed) => confirmDlg('Undo / Redo', `Changed since:\n${changed.slice(0, 12).join('\n')}${changed.length > 12 ? '\n…' : ''}\n\nUndo / Redo anyway (those changes are lost)?`),
   restored: (e, paths) => reopenFiles(paths, reloadProject, e.project),
@@ -349,7 +350,8 @@ async function reopenFiles(paths, between = async () => {}, of = S.project?.name
 setMessageSink((text, level) => (level === 'error' ? logError : level === 'warning' ? logWarning : logInfo)(text));
 // (the toolbar's buttons refreshed when a command ends: Undo / Redo follow the project's history at once, #1199)
 // (the commands not finished yet counted, a dialog they open on its way: the UI tests wait for it, #5230)
-gateHooks({ project: () => S.project?.name ?? null, refused: name => commandError(String(name).replace(/…$/, ''), 'Not done: another project was opened meanwhile.') });
+const notDone = name => commandError(String(name).replace(/…$/, ''), 'Not done: another project was opened meanwhile.');
+gateHooks({ project: () => S.project?.name ?? null, refused: notDone });
 setActionRunner((label, fn, opts) => {
   procState.actions++;
   let r;

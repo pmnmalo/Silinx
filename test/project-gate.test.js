@@ -3,7 +3,7 @@
 // choose or leave a project, or change the view, never held.
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { closeGate, gateHooks, throughGate } from '../web/js/project-gate.js';
+import { changing, closeGate, commandsEnded, gateHooks, projectLeft, projectsLeft, throughGate } from '../web/js/project-gate.js';
 
 let project, said, ran;
 const run = (name) => throughGate(name, () => { ran.push(`${name} in ${project}`); return name; });
@@ -111,4 +111,41 @@ test('a command that opens a project itself does not wait on its own gate, nor w
   const opens = (to) => async () => { const read = closeGate(); try { await tick(); project = to; } finally { read(); } ran.push(`in ${project}`); return throughGate('Set as Top Module', () => 'done'); };
   for (const [name, to] of [['Import Project…', 'B'], ['New Project…', 'C'], ['Rename Project…', 'D'], ['Undo Rename', 'E']]) assert.equal(await throughGate(name, opens(to)), 'done', name);
   assert.deepEqual([ran, said], [['in B', 'in C', 'in D', 'in E'], []]);
+});
+
+// (a history whose commands end one after the other, as web/js/history.js says them)
+const historyOf = (...labels) => {
+  const line = labels.map((label) => { let end; const over = new Promise((r) => { end = r; }); return { label, over, end: () => { line.shift(); end(); } }; });
+  return { changing: (passes) => (line.length && !passes(line[0].label) ? line[0].label : null), ended: () => line[0].over, end: () => line[0].end() };
+};
+
+test('#9938 leaving a project waits for the command that changes it and those behind it; one not ended in time is named', async () => {
+  const h = historyOf('Remove', 'Undo / Redo');
+  let over = false;
+  const r = commandsEnded(h).then((x) => { over = true; return x; });
+  h.end(); await tick();
+  assert.deepEqual([over, changing(h)], [false, 'Undo / Redo']);
+  h.end();
+  assert.equal(await r, null);
+  assert.equal(await commandsEnded(h), null);
+  assert.equal(await commandsEnded(historyOf('Add Source'), { limit: 5 }), 'Add Source');
+});
+
+test('#9938 a command that opens or leaves a project itself is not waited for: it would wait for its own end', async () => {
+  for (const n of ['Import Project', 'New Project', 'Keep a Copy', 'Use Browser Storage', 'Reopen Lab']) assert.equal(await commandsEnded(historyOf(n)), null, n);
+  const n = projectsLeft();
+  projectLeft();
+  assert.equal(projectsLeft(), n + 1);
+});
+
+test('#9938 what is waited for is told once when it is not over soon; nothing for a command that ends before', async () => {
+  const told = [], waits = (n) => told.push(n), h = historyOf('Remove');
+  const r = commandsEnded(h, { soon: 1, waits });
+  while (!told.length) await new Promise((ok) => setTimeout(ok, 1));
+  h.end();
+  assert.equal(await r, null);
+  const quick = historyOf('Add'), q = commandsEnded(quick, { soon: 5, waits });
+  quick.end(); await q;
+  await new Promise((ok) => setTimeout(ok, 15));
+  assert.deepEqual(told, ['Remove']);
 });

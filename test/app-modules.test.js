@@ -101,12 +101,16 @@ test('#405 project.js: open / close / reload keep their call order (the queues o
   const code = read('project.js');
   assert.match(code, /^let lifecycle = Promise\.resolve\(\);\nfunction inOrder\(fn\) \{\n  const run = lifecycle\.then\(fn, fn\);\n  lifecycle = run\.catch\(\(\) => \{\}\);\n  return run;\n\}/m);
   // (a project asked for noted, for the start-up not to reopen the last one over it: #2492; its view saved again however the
-  // opening ends, #9915; the commands' gate closed as it is asked for, opened however it ends, #9934)
-  assert.match(code, /^export function openProject\(name, \{ startup = false \} = \{\}\) \{\n  if \(!startup\) requested = true;\n(?:  \/\/[^\n]*\n)*  const read = closeGate\(\);\n  return inOrder\(async \(\) => \{ try \{ return await openProjectNow\(name, \{ startup, read \}\); \} finally \{ viewOpening\(false\); read\(\); \} \}\);\n\}/m);
+  // opening ends, #9915; the commands' gate closed as it is asked for, opened however it ends, #9934, or once
+  // the command that still changes the project left has ended, #9938)
+  assert.match(code, /^export function openProject\(name, \{ startup = false \} = \{\}\) \{\n  if \(!startup\) requested = true;\n(?:  \/\/[^\n]*\n)*  let read = changing\(history\) \? null : closeGate\(\);\n  return inOrder\(async \(\) => \{\n    try \{\n      if \(!read\) \{\n[^\n]*commandsDone\(\)\) return;\n        read = closeGate\(\);\n      \}\n      return await openProjectNow\(name, \{ startup, read \}\);\n    \} finally \{ viewOpening\(false\); read\?\.\(\); \}\n  \}\);\n\}/m);
   assert.match(code, /^export function closeProject\(\) \{ return inOrder\(closeProjectNow\); \}$/m);
   assert.match(code, /filesState\.reloadChain = \(filesState\.reloadChain \|\| Promise\.resolve\(\)\)\.then\(run, run\);/);
   // every document closed through app.js (its view state kept as it was), never by project.js itself
-  assert.equal((code.match(/if \(!await closeAllDocs\(\)\) return;/g) || []).length, 2);
+  // (in the one place both leave the project by, its commands ended first, #9938)
+  assert.equal((code.match(/closeAllDocs\(\)/g) || []).length, 1);
+  assert.match(code, /if \(!await commandsDone\(\)\) return false;\n    if \(!await closeAllDocs\(\)\) return false;/);
+  assert.equal((code.match(/if \(!await readyToLeave\(\)\) return;/g) || []).length, 2);
   assert.doesNotMatch(code, /keepView|closeDoc\(/);
 });
 

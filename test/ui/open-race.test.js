@@ -39,7 +39,7 @@ uiTest('a file read when another project was opened meanwhile is not opened ther
 
 // #9391: an Undo closes the documents of the files it writes and opens them again. The next project is opened meanwhile,
 // each held in turn: the old project's bench is neither left open in the new one, to be saved over its own, nor the new
-// one's bench closed for it.
+// one's bench closed for it. An Undo, a Redo or a command (#9938): the next project's opening waits for its end.
 const bench = (page) => page.eval(async () => ({ docs: window.Silinx.docs.map((d) => `${d.id} ${d.project}`), parts: window.Silinx.docs.find((d) => d.id === 'circ:bench.circ.json')?.circuitEditor?.getModel().parts.map((p) => p.type),
   disk: JSON.parse(await (await import('/js/api.js')).api.readFile('UndoB', 'bench.circ.json')).parts.map((p) => p.type) }));
 // window.__hold(is): the requests for a file of the project `name` that `is(url, options)`, held until window.__go();
@@ -49,6 +49,17 @@ const holding = (page, name) => page.eval((n) => {
     const real = window.fetch, gate = new Promise((r) => { window.__go = () => { window.fetch = real; r(); }; });
     window.__asked = new Promise((r) => { window.fetch = async (u, o) => { if (String(u).includes(`/${n}/file`) && is(String(u), o)) { r(); await gate; } return real(u, o); }; });
   };
+}, name);
+// the project `name` opened over a command held (window.__late): the open project five reads of it later (each a round trip
+// to the server: no delay), then the command let go, both ended
+const waited = (page, name) => page.eval(async (n) => {
+  const { api } = await import('/js/api.js'), opening = window.SilinxApp.openProject(n);
+  for (let i = 0; i < 5 && window.Silinx.project.name !== n; i++) await api.project(n);
+  const at = window.Silinx.project.name;
+  window.__go();
+  window.__done = await window.__late;
+  await opening;
+  return at;
 }, name);
 uiTest('#9391 the bench of the project left, reopened by an Undo while the next project is read, is not open there; the next one\'s bench is not closed by a late Undo', E, async (page) => {
   await makeProject(env, { name: 'UndoA', template: 'uart-fpga-pico' });
@@ -90,15 +101,24 @@ uiTest('#9391 the bench of the project left, reopened by an Undo while the next 
     assert.equal(await page.eval(() => window.__same), true, `${what}: the same document, its unsaved edits kept`);
     assert.deepEqual(await bench(page), B, what);
   };
+  // (#9938) an Undo or a Redo held as it writes: UndoB is not opened before it ends
+  const waits = async (what, begin) => {
+    await page.openProject('UndoA');
+    await page.eval(begin);
+    assert.equal(await waited(page, 'UndoB'), 'UndoA', `${what}: UndoB not open before it ends`);
+    assert.equal(await page.eval(() => window.Silinx.project.name), 'UndoB', what);
+    await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
+    assert.deepEqual(await bench(page), B, what);
+  };
   await holding(page, 'UndoA');
-  await late('Undo', async () => {
+  await waits('Undo', async () => {
     const { api } = await import('/js/api.js'), H = window.SilinxApp.history, text = await api.readFile('UndoA', 'bench.circ.json');
     await H.run('Test', () => api.writeFile('UndoA', 'bench.circ.json', `${text}\n`));
     window.__hold((u, o) => o?.method === 'PUT');
     window.__late = H.undo();
     await window.__asked;
   });
-  await late('Redo', async () => {
+  await waits('Redo', async () => {
     const { api } = await import('/js/api.js'), H = window.SilinxApp.history, text = await api.readFile('UndoA', 'bench.circ.json');
     await H.run('Test', () => api.writeFile('UndoA', 'bench.circ.json', `${text}\n`));
     await H.undo();
@@ -117,7 +137,7 @@ uiTest('#9391 the bench of the project left, reopened by an Undo while the next 
   assert.doesNotMatch(await page.consoleText(), /ERROR|WARNING/);
 }, { timeout: 120000 });
 
-uiTest('#9391 Rename Signal still writing when another project is opened: that one\'s drawing of the same path is not closed, nor renamed', E, async (page) => {
+uiTest('#9391, #9938 Rename Signal still writing when another project is opened: that one waits for it, its drawing of the same path neither closed nor renamed', E, async (page) => {
   const F = 'basys2/src/lock.fsm.json';
   await makeProject(env, { name: 'SigA', template: 'lock-fpga' });
   await makeProject(env, { name: 'SigB', template: 'lock-fpga' });
@@ -129,21 +149,11 @@ uiTest('#9391 Rename Signal still writing when another project is opened: that o
     window.__late = renameSignalCommand(f, 'enter', 'press');
     await window.__asked;
   }, F);
-  // (SigB opening waits for the drawings' queue, the rename's: let go once SigB is the open project, both then ending)
+  assert.equal(await waited(page, 'SigB'), 'SigA');
   const r = await page.eval(async (f) => {
-    const { api } = await import('/js/api.js'), real = api.project;
-    let there;
-    const read = new Promise((ok) => { there = ok; });
-    api.project = async (n) => { const pj = await real.call(api, n); if (n === 'SigB') { api.project = real; setTimeout(there); } return pj; };
-    const opening = window.SilinxApp.openProject('SigB');
-    await read;
-    const at = window.Silinx.project.name;
-    const edited = window.SilinxApp.openFile(f).then(() => window.Silinx.docs.find((x) => x.path === f));
-    window.__go();
-    const done = await window.__late;
-    await opening;
-    const d = await edited, input = async (n) => JSON.parse(await api.readFile(n, f)).inputs[0].name;
-    return { at, done, same: !!d && window.Silinx.docs.includes(d), a: await input('SigA'), b: await input('SigB'), docs: window.Silinx.docs.map((x) => x.project) };
+    const { api } = await import('/js/api.js'), input = async (n) => JSON.parse(await api.readFile(n, f)).inputs[0].name;
+    await window.SilinxApp.openFile(f);
+    return { at: window.Silinx.project.name, done: window.__done, a: await input('SigA'), b: await input('SigB'), docs: [...new Set(window.Silinx.docs.map((x) => x.project))] };
   }, F);
-  assert.deepEqual({ ...r, docs: [...new Set(r.docs)] }, { at: 'SigB', done: true, same: true, a: 'press', b: 'enter', docs: ['SigB'] });
+  assert.deepEqual(r, { at: 'SigB', done: true, a: 'press', b: 'enter', docs: ['SigB'] });
 }, { timeout: 60000 });

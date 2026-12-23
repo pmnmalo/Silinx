@@ -1109,6 +1109,15 @@ the bench (its bench written, what the placing does to the project, its sources 
 saved. None of these waits for the next project's opening. What follows a save and is not done in 30 seconds is said
 ("Project … is still being saved: it stays open. Try again in a moment."), and the project stays open.
 
+A command that still changes the project (its question not answered yet, its files being written), those chosen after it,
+and an Undo or a Redo end before the project is left, by opening another or by Close Project (#9938): what they write goes to
+the project they were given in. The console names the one waited for ("Project … is left once this has ended."). One not ended
+in 30 seconds is named again, and the project stays open ("Not finished: project … stays open. Finish it, or wait for it, then
+try again; if it never ends, reload the page: what is saved is kept."). Projects asked for during the wait open one after the
+other, the last one staying open. A process (Implement, a simulation) is no such command: while one runs the project is not
+left, and it is said. The commands that choose, make or leave a project themselves are not
+waited for; a command chosen while one of them runs is not done once another project is open, and is said.
+
 ## A file an assistant writes whole
 
 A tool of the MCP that writes a whole file the assistant gives (`write_file`, `import_source`'s `replace`, a PNML net
