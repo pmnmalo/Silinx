@@ -1,0 +1,4 @@
+In detail:
+
+- **What is refused is refused the same way wherever a project is kept (#9761, differences 1, 7, 8, 12, 13, 16 and 20):**
+  - the browser edition's refusals have the local server's status (404: not there, 409: a name taken…);

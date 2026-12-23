@@ -265,7 +265,7 @@ export function browserStore(storage = () => globalThis.localStorage) {
     let p;
     try { p = JSON.parse(text); } catch { p = null; }
     if (plain(p) && plain(p.json) && plain(p.files)) return p;
-    throw Object.assign(new Error(`project '${name}' is damaged in the browser storage: not read (nor written over)`), { damaged: 'its entry in the browser storage cannot be read' });
+    throw Object.assign(new Error(`project '${name}' is damaged in the browser storage: not read (nor written over)`), { status: 422, damaged: 'its entry in the browser storage cannot be read' });
   };
   // the old entry's projects ({} when none; null when it cannot be read: left as it is)
   const legacy = () => {
@@ -292,7 +292,7 @@ export function browserStore(storage = () => globalThis.localStorage) {
     const old = legacy()?.[name];
     return old && plain(old.json) && plain(old.files) ? old : null;
   };
-  const get = name => read(name) || fail(`project '${name}' not found`);
+  const get = name => read(name) || fail(`project '${name}' not found`, 404);
   // the project read again, changed, written whole (out of the old entry too when it was there)
   const change = (name, fn) => {
     const p = get(name);
@@ -316,7 +316,7 @@ export function browserStore(storage = () => globalThis.localStorage) {
     exists: async name => getItem(keyOf(name)) != null || !!legacy()?.[name],
     load: async name => get(name),
     create: async (name, json, files = {}) => {
-      if (getItem(keyOf(name)) != null || legacy()?.[name]) fail(`project '${name}' already exists`);
+      if (getItem(keyOf(name)) != null || legacy()?.[name]) fail(`project '${name}' already exists`, 409);
       const p = { json: { ...clone(json), name }, files: Object.fromEntries(Object.entries(files).map(([k, v]) => [cleanPath(k), v])), modified: Date.now() };
       setItem(keyOf(name), JSON.stringify(p));
     },
@@ -345,7 +345,7 @@ export function browserStore(storage = () => globalThis.localStorage) {
       setItem(keyOf(to), JSON.stringify({ ...p, json: { ...p.json, name: to }, files, modified: Date.now() }));
       // (the old entry not removed: the new one taken back, the project as it was; only while the old one is there whole, #9799)
       if (keyOf(from) !== keyOf(to)) await store.deleteProject(from).catch(e => {
-        try { if (getItem(keyOf(from)) !== was) throw e; ls().removeItem(keyOf(to)); } catch { fail(`'${from}' was renamed '${to}', but its old entry could not be removed (${e.message}): '${to}' is complete, delete '${from}'`); }
+        try { if (getItem(keyOf(from)) !== was) throw e; ls().removeItem(keyOf(to)); } catch { fail(`'${from}' was renamed '${to}', but its old entry could not be removed (${e.message}): '${to}' is complete, delete '${from}'`, 500); }
         throw e;
       });
     },
@@ -420,7 +420,7 @@ async function movePath(store, name, from, to) {
   const tmp = `${to}.renaming-${Date.now()}`;
   await store.renamePath(name, from, tmp);
   try { await store.renamePath(name, tmp, to); } catch (e) {
-    try { await store.renamePath(name, tmp, from); } catch { fail(`'${from}' was not renamed (${e.message}), and it could not be given its name back: it is now '${tmp}', complete: rename it`); }
+    try { await store.renamePath(name, tmp, from); } catch { fail(`'${from}' was not renamed (${e.message}), and it could not be given its name back: it is now '${tmp}', complete: rename it`, 500); }
     throw e;
   }
 }
@@ -491,7 +491,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
   const placeOf = async name => {
     const p = await loaded(name);
     return {
-      fail: (_status, message) => fail(message),
+      fail: refusal,
       names: onceListed(namesOf(p.files)),
       // (a workspace folder's as it is on the disk now, as the local server reads it; build/'s and a hidden one as before)
       text: async key => {
@@ -527,7 +527,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
       if (refused) fail(refused);
       // (one in another case too: the same folder on a case-insensitive file system, #3538)
       const other = sameProject(await S().list(), name)?.name;
-      if (other || await S().exists(name)) fail(`project '${other ?? name}' already exists`);
+      if (other || await S().exists(name)) fail(`project '${other ?? name}' already exists`, 409);
       if (template && template !== 'empty') {
         const ex = examples[template] || fail(`unknown template '${template}'`);
         const json = { ...clone(ex.json), name }, fromBoard = json.board;
@@ -677,7 +677,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
       if (misnamed) fail(misnamed);
       // (core/project-move.js, as the local server's)
       return renameIn({
-        fail: (_status, message) => fail(message),
+        fail: refusal,
         kind: kindOf(name, p), hiddenInside: hiddenIn(name, p),
         names: namesOf(p.files),
         move: (a, b) => movePath(S(), name, a, b),
@@ -714,9 +714,9 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
     deleteProject: async name => { await S().deleteProject(name); if (folder() !== null) trustRecords.forget(folder(), name); return { ok: true }; },
     // Rename Project… (#4641): the server's checks and messages (core/project-rename.js)
     renameProject: async (from, to) => {
-      if (!await S().exists(from)) fail(`project '${from}' not found`);
+      if (!await S().exists(from)) fail(`project '${from}' not found`, 404);
       const problem = renameProblem(from, to, (await S().list()).map(j => j.name));
-      if (problem) fail(problem.message);
+      if (problem) fail(problem.message, problem.status);
       if (folder() !== null) trustRecords.moveRecord(folder(), from, to);
       try { await S().renameProject(from, to); } catch (e) { if (folder() !== null) trustRecords.moveRecord(folder(), to, from); throw e; }
       return { name: to };
@@ -724,7 +724,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
     sources: async name => {
       const p = await loaded(name);
       // (each by the project's own spelling, as the local server's: SRC/a.vhd is src/a.vhd, an exact name first)
-      const at = { fail: (_status, message) => fail(message), names: onceListed(namesOf(p.files)), text: key => p.files[key] };
+      const at = { fail: refusal, names: onceListed(namesOf(p.files)), text: key => p.files[key] };
       return sourcesOf(p.json.files, f => readText(at, f), { every: true });
     },
   };
