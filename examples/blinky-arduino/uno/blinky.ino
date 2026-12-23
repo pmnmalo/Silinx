@@ -1,6 +1,7 @@
 // blinky.ino: the blinky example (the FPGA's: a knight rider and its steps counted in decimal) on an Arduino Uno with
 // its shield, an Arduino sketch.
 //   LD0..LD7  : a knight rider (one LED going to and fro), or (SW1) the steps in binary; SW3 inverts them
+//   own LED   : the Uno's L, on, off at each step
 //   LCD       : the mode on its first row; the steps counted in decimal, 0000 to 9999, and the speed on its second
 //   BTN1/BTN0 : faster / slower (8 speeds, 80 / 2^speed steps a second, from 80 to 0.6; 5, 2.5 a second, at the start)
 //   SW0       : reset (the steps 0000, the knight at LD0)
@@ -13,10 +14,15 @@ const int BTN[4] = {2, 3, 4, 5}, SW[4] = {A0, A1, A2, A3};
 const int LCD_RS = 6, LCD_E = 7, LCD_D[4] = {8, 9, 12, A4};
 
 void leds(byte v) {
+  digitalWrite(SRCLK, LOW);
   shiftOut(SER, SRCLK, MSBFIRST, v);   // (QH first: QA, LD0, the lowest bit)
   digitalWrite(RCLK, HIGH);
   digitalWrite(RCLK, LOW);
 }
+
+// the Uno's own LED, L, is on SRCLK's pin, D13: held at its level after leds() (the edge shifts the 74HC595, not its
+// outputs; the next leds() writes all 8)
+void ownLed(bool on) { digitalWrite(SRCLK, on); }
 
 bool sw(int i) { return digitalRead(SW[i]); }
 
@@ -87,6 +93,7 @@ void loop() {
   }
   byte v = sw(1) ? steps & 0xFF : 1 << pos;
   leds(sw(3) ? ~v : v);
+  ownLed(steps & 1);
   char row[17];
   lcdRow(0, sw(1) ? "Binary counter" : "Knight rider");
   snprintf(row, sizeof row, "Steps %04d  sp %d", steps, speed);

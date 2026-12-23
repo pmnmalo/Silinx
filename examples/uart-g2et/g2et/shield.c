@@ -34,8 +34,12 @@ void sleep_ms(uint32_t n) {
 /* the 74HC595s' 16 outputs: U2's QA..QH (LD0..LD7) the high byte, U1's QA..QH the low one (RS, E, D4..D7), shifted in
  * LD7 first, latched on RCLK's rising edge */
 static uint16_t outputs;
+/* SRCLK's level between two shifts: the G2ET's D3 red is on its pin (a rising edge after RCLK's shifts the registers, not
+ * their outputs; the next shift writes all 16) */
+static uint8_t idle;
 
 static void shift(void) {
+  P2OUT &= ~SRCLK;
   for (uint16_t bit = 0x8000; bit; bit >>= 1) {
     if (outputs & bit) P2OUT |= SER; else P2OUT &= ~SER;
     P2OUT |= SRCLK;
@@ -43,6 +47,12 @@ static void shift(void) {
   }
   P2OUT |= RCLK;
   P2OUT &= ~RCLK;
+  P2OUT |= idle;
+}
+
+void own_led(int on) {
+  idle = on ? SRCLK : 0;
+  if (on) P2OUT |= SRCLK; else P2OUT &= ~SRCLK;
 }
 
 void leds(uint32_t v) {

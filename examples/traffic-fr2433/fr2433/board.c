@@ -11,9 +11,13 @@ void board_init(void) {
   CSCTL3 = SELREF__REFOCLK;            /* the FLL's reference: REFO */
   CSCTL1 = DCORSEL_3;                  /* the DCO's 8 MHz range */
   CSCTL2 = FLLD_0 | 243;               /* DCOCLKDIV (MCLK, SMCLK) = 244 x 32768 Hz */
-  /* (the inputs with no pull: the shield's pull-downs and switches give their levels) */
+  /* the inputs pulled down: off with no shield (its pull-downs and switches win) */
   P1DIR &= ~(BIT0 | BIT1 | BIT2 | BIT3 | BIT6 | BIT7);
+  P1OUT &= ~(BIT0 | BIT1 | BIT2 | BIT3 | BIT6 | BIT7);
+  P1REN |= BIT0 | BIT1 | BIT2 | BIT3 | BIT6 | BIT7;
   P2DIR &= ~(BIT4 | BIT5);
+  P2OUT &= ~(BIT4 | BIT5);
+  P2REN |= BIT4 | BIT5;
   P1SEL0 |= BIT4 | BIT5;
   UCA0CTLW0 = UCSWRST | UCSSEL__SMCLK;
   UCA0BRW = 52;                        /* 7995392 / 9600 = 832.85: UCOS16, UCBR 52, UCBRF 0, UCBRS 0xEE */

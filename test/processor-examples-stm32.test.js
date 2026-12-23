@@ -18,20 +18,20 @@ import { readBenchModel } from '../core/bench-doc.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { stm32Examples, exampleHex, BOARDS, NAMES } from '../scripts/stm32-examples.mjs';
 
-// (the SHA-256 of each example's .hex as it shipped until #7787: clang's build of its C)
+// (the SHA-256 of each example's .hex, clang's build of its C: as it shipped until #7787, made again for #9790's own LED and pull-downs)
 const SHIPPED = {
-  'blinky-nucleo': 'b30efaa162c7c6d9b4cabd78e93b348f9697c3f42604f4af900820c7ff7dffe5',
-  'traffic-nucleo': 'ce77b405fbbafa4e2ba26ede09ea76b9c8a0469a6d5beca0eedaf440414e4f55',
-  'stopwatch-nucleo': '9281f23b770a35b039b49ac76ac68fa608a9afc19fe04f9272bf8d9e95c72e01',
-  'clock-nucleo': '018dcb2201f5269eff3d7e254f4377b73502f108d50a40c9cae1ec3f5be9e1a8',
-  'lock-nucleo': '1ca1fc560feadb005657629288f887b0bd1ee2528eb8ae464981add5ad1269fe',
-  'uart-nucleo': '4139fdf1217ccf2deb94418f0febcd4c5cf857c733a5b2cdb3c6aba5704dcf5d',
-  'blinky-bluepill': '429a6b55bafab676c8414504d1feab4cb916922da4b6edf14d2a03ac14055781',
-  'traffic-bluepill': '66858336117ed26401d5aac6cae4f2a709d73fa13c5761084ea0356427fe682e',
-  'stopwatch-bluepill': '67ef7736643eae58dc8877e3a86a58ed3d3892ddbc284405b18a8044c8387be0',
-  'clock-bluepill': 'a50fe5f7d16101dcb551630536f247bdfb0baaf1d3545610c74b1224f47b0ab1',
-  'lock-bluepill': '439e2fb18af16e87e3043c8eebd7acb81af343ddbf3fb83f42594c3b5d975e57',
-  'uart-bluepill': '3f6b90fe3de2b69161b5a719039ce134a4f9e55d288010eb259c132e64ab8cb6',
+  'blinky-nucleo': '6b15e718b61014e1e1f675f970d29acac3a24e29953414298deaaf150c5c7c0c',
+  'traffic-nucleo': '2c52ec8fa03d786af8912b7051b420664d26cd4de8279d72963010f412ff2121',
+  'stopwatch-nucleo': '27d1cac05b4dd13f4abe0447691eea140a6794217997c41776ebf28949d75f1a',
+  'clock-nucleo': 'e0ef34ba56642068bb0f010f647dfec0d05355150c7d4af68154ff1487346629',
+  'lock-nucleo': 'b8a47d1f8c05b94ba177f7a1e3170d0f00a0a45bea2456ddcfb8b6480cac4448',
+  'uart-nucleo': '78fabb0de1c7bb8f9c1412a1f12daa65688804c1b4132bd97adab06b35154dcc',
+  'blinky-bluepill': '9569c0ee3a4cb919b8817768c5db51e019f6929ecfcd7b07e963e797c261f60b',
+  'traffic-bluepill': '084415fe89bc7faf7f472014815e288e3815a9880c047a560005b9a570dd7c07',
+  'stopwatch-bluepill': 'f749a9287e8ec3b9748756d612cdcf8ce6bf6457b119d4f5120206e95aa4e0e1',
+  'clock-bluepill': 'fd9a2b9be10a0b64d75cf65c39d78ce2c4b37b1a915eeb5cb9ed4b7761b31163',
+  'lock-bluepill': 'a774539957716d57eb7beef875f8113805d781d6776a44c186f146d1c2cdc5e2',
+  'uart-bluepill': 'ddd312bed29ac1293139a18faa6ed1640d96e598f428c4bc6d55cbe170575b6d',
 };
 
 let tmp;
@@ -78,7 +78,7 @@ test('#6647 the STM32 examples: single device projects of the board with its shi
     // (its firmware: clang's build of its C, no warning)
     const n = ex.slice(0, ex.lastIndexOf('-'));
     assert.ok(!fs.existsSync(path.join(dir, k, `${k}.hex`)) && !fs.existsSync(path.join(dir, k, 'build')), `${ex}: no .hex shipped (#7787)`);
-    assert.equal(crypto.createHash('sha256').update((await exampleHex(n, k, clangRun)).hex).digest('hex'), SHIPPED[ex], `${ex}: clang's build, the .hex it shipped byte for byte`);
+    assert.equal(crypto.createHash('sha256').update((await exampleHex(n, k, clangRun)).hex).digest('hex'), SHIPPED[ex], `${ex}: clang's build, the recorded .hex byte for byte`);
     const name = await made(ex);
     const c = await ok('check_drawing', { project: name, file: SYS });
     assert.deepEqual([lines(c.text)[0], c.data.errors, c.data.warnings], [`Bench ${n}_${k}: 1 device, 0 cables`, [], []], ex);

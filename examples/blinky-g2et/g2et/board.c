@@ -10,9 +10,13 @@ void board_init(void) {
   WDTCTL = WDTPW | WDTHOLD;
   BCSCTL1 = CALBC1_8MHZ;
   DCOCTL = CALDCO_8MHZ;
-  /* (the inputs with no pull: the shield's pull-downs and switches give their levels) */
+  /* the inputs pulled down: off with no shield (its pull-downs and switches win) */
   P1DIR &= ~(BIT0 | BIT4 | BIT5 | BIT6 | BIT7);
+  P1OUT &= ~(BIT0 | BIT4 | BIT5 | BIT6 | BIT7);
+  P1REN |= BIT0 | BIT4 | BIT5 | BIT6 | BIT7;
   P2DIR &= ~(BIT3 | BIT4 | BIT5);
+  P2OUT &= ~(BIT3 | BIT4 | BIT5);
+  P2REN |= BIT3 | BIT4 | BIT5;
   P1SEL |= BIT1 | BIT2;
   P1SEL2 |= BIT1 | BIT2;
   UCA0CTL1 = UCSWRST | UCSSEL_2;

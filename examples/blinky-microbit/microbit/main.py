@@ -1,7 +1,8 @@
 # main.py: the blinky example (the FPGA's: a knight rider and its steps counted) on a BBC micro:bit v2 with its shield,
 # in MicroPython.
 #   LD0..LD7 : a knight rider (one LED going to and fro), or (SW1) the steps in binary; SW3 inverts them
-#   display  : the speed, 0 (the fastest) to 7: 80 / 2^speed steps a second, from 80 to 0.6 (5 at the start, 2.5 a second)
+#   display  : the speed, 0 (the fastest) to 7: 80 / 2^speed steps a second, from 80 to 0.6 (5 at the start, 2.5 a second);
+#              bright, dim at each step
 #   B / A    : faster / slower
 #   logo     : the steps counted, scrolled (0000 to 9999)
 #   SW0      : reset (the steps 0000, the knight at LD0)
@@ -28,7 +29,7 @@ def sw(i):
 
 
 pos, way, steps, speed = 0, 1, 0, 5
-touched, showing, until = False, None, 0   # (showing: the speed the display shows; until: a scroll's end)
+touched, showing, until = False, None, 0   # (showing: the speed the display shows, dim or not; until: a scroll's end)
 last = running_time()
 while True:
     if button_b.was_pressed() and speed > 0:
@@ -49,7 +50,11 @@ while True:
         pos += way
     v = steps & 0xFF if sw(1) else 1 << pos
     leds(v ^ 0xFF if sw(3) else v)
-    if showing != speed and running_time() >= until:
+    if showing != (speed, steps & 1) and running_time() >= until:
+        showing = speed, steps & 1
         display.show(speed)
-        showing = speed
+        if steps & 1:
+            for i in range(25):
+                if display.get_pixel(i % 5, i // 5):
+                    display.set_pixel(i % 5, i // 5, 4)
     sleep(10)
