@@ -11,6 +11,7 @@ export const foldsToProjectFile = s => foldName(s) === PROJECT_FILE;
 /** The name of `names` (a folder's) that a case-insensitive file system reads as `name`: `name` itself if there, else
  *  the first that folds to it (SRC for src), else null. */
 export function sameNameIn(name, names) {
+  if (names instanceof Set && names.has(name)) return name;   // (a folder of many names, asked for each: #9842)
   const all = [...names];
   if (all.includes(name)) return name;
   const f = foldName(name);

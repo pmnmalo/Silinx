@@ -242,11 +242,11 @@ async function standardsIn(name, project, sources) {
 // made, viewHdl's results, added to it, #2995); top: a run of that top's, UVM's library only when its hierarchy uses it (#9117);
 // bench: the bench that holds a circuit among them, a design module of the simulation, #9135: the simulation view's by
 // default, the Test Bench Wizard's design; list: for a list of their modules (core/uvm-outline.js compileForList), UVM's
-// library neither added nor downloaded, #9327
-export async function viewSourcesOf(name, project, sim, failed = null, { top = null, bench = sim, list = false } = {}) {
+// library neither added nor downloaded, #9327; sources: the project's, when the caller has read them (P.readSources, #9842)
+export async function viewSourcesOf(name, project, sim, failed = null, { top = null, bench = sim, list = false, sources = null } = {}) {
   const { viewSources } = await import('./ise.js');
   const inView = role => (role === 'sim' ? sim : role === 'impl' ? !sim : true);
-  const hdl = (await P.readSources(name)).filter(s => !s.missing && (s.lang === 'vhdl' || s.lang === 'verilog') && inView(s.role || 'design'));
+  const hdl = (sources ?? await P.readSources(name)).filter(s => !s.missing && (s.lang === 'vhdl' || s.lang === 'verilog') && inView(s.role || 'design'));
   let drawn = [];
   try { drawn = await viewSources(project, P.projectDir(name), hdl, { bench }); } catch { /* none */ }
   // (a C source whose HDL cannot be made, #2995, and a drawing whose module cannot be, #3934)
@@ -284,7 +284,8 @@ export async function elaborateView(name, { top, sim = false, lint = true, hiera
   const { primitiveSources } = await import('../core/unisim.js');
   const { designChecks } = await import('../core/lint.js');
   const failed = [];
-  const srcs = await viewSourcesOf(name, project, sim, failed, { top: hierarchy ? mod : null });
+  const sources = await P.readSources(name);   // (once for the view and its drawings, #9842)
+  const srcs = await viewSourcesOf(name, project, sim, failed, { top: hierarchy ? mod : null, sources });
   const lib = compile([...primitiveSources(srcs), ...srcs]);
   // (a C source whose HDL cannot be made, #2995: its errors, as the Design pane's; its module, the top, then not elaborated)
   const isC = v => /\.(c|cpp|cc|cxx)$/i.test(v.path);
@@ -307,7 +308,7 @@ export async function elaborateView(name, { top, sim = false, lint = true, hiera
   // (an HDL file its drawing cannot make again, #303: an error of the file, the drawing's errors in it, as Check Syntax's)
   const { staleDrawings } = await import('./drawing-sync.js');
   const inView = new Set(srcs.map(s => s.path));
-  const stale = (await staleDrawings(P, name)).filter(s => inView.has(s.target)).map(({ target, from, why }) => ({ severity: 'error', file: target, line: 1, col: 1, tool: 'Silinx',
+  const stale = (await staleDrawings(P, name, sources.filter(s => !s.missing && (s.lang === 'vhdl' || s.lang === 'verilog')))).filter(s => inView.has(s.target)).map(({ target, from, why }) => ({ severity: 'error', file: target, line: 1, col: 1, tool: 'Silinx',
     message: `${target} is not up to date: ${from} cannot generate it, ${why}. Fix ${from} (its HDL is then generated again).` }));
   const seen = new Set();
   const diags = withDrawingErrors([...lib.errors, ...(design?.diags || []), ...extra, ...stale, ...cErrs, ...bbWarn]

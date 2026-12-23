@@ -435,13 +435,13 @@ export function clashWarning(c) {
 
 /** The HDL files of the project their drawing cannot make again (errors): [{ target, from, why }] (app.js's
  *  staleHdl, read by Check Syntax). */
-export async function staleDrawings(P, name) {
+export async function staleDrawings(P, name, hdl = null) {
   const out = [];
   let mods = null;
   for (const f of (await P.fileTree(name)).filter(p => kindOf(p))) {
     const link = await linkOf(P, name, f);
     if (!link) continue;
-    if (kindOf(f) === 'sch') mods ||= await projectModules(P, name);
+    if (kindOf(f) === 'sch') mods ||= await projectModules(P, name, hdl);
     let r = null;
     const at = await nodeOfDrawing(P, name, f);
     try { r = isCpuLang(at?.lang) ? drawingC(f, JSON.stringify(link.m), { lang: at.lang, ...nodeCodeOpts(at.node) }) : viewHdl(f, JSON.stringify(link.m), { modules: kindOf(f) === 'sch' ? mods : {}, linked: () => false }); } catch { /* not a drawing */ }

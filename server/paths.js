@@ -35,29 +35,30 @@ export function hiddenIn(dir, full) {
 
 const isIn = (dir, full) => full === dir || full.startsWith(dir + path.sep);
 
-/** Is `full` (absolute) the folder `dir` or inside it, by name and once the links of both are followed? */
-export function within(dir, full) {
-  return isIn(dir, full) && isIn(realOf(dir), realOf(full));
+/** Is `full` (absolute) the folder `dir` or inside it, by name and once the links of both are followed? root: where `dir`
+ *  really is (realOf's), when a call that reads many files has resolved it (#9842). */
+export function within(dir, full, root) {
+  return isIn(dir, full) && isIn(root ?? realOf(dir), realOf(full));
 }
 
 const refused = () => Object.assign(new Error('path escapes project'), { status: 400 });
 
 /** Is the open file `fh` the file `full` names once its links are followed, inside the folder `dir`? A path checked
  *  then opened can be swapped in between (a link changed by another process, #4744): the file opened is checked too. */
-async function opened(dir, full, fh) {
+async function opened(dir, full, fh, root) {
   const real = realOf(full), [st, at] = [await fh.stat({ bigint: true }), await fsp.stat(real, { bigint: true }).catch(() => null)];
-  return !!at && at.dev === st.dev && at.ino === st.ino && isIn(realOf(dir), real);
+  return !!at && at.dev === st.dev && at.ino === st.ino && isIn(root ?? realOf(dir), real);
 }
 
 /** A file of the folder `dir` (`full`: its absolute path, already checked by name) opened with `flags` (fs.open's),
  *  then checked (#4744): refused (400, 'path escapes project') when the file opened is not the one inside `dir`.
  *  A file replaced whole between the open and the check (another writer's temporary file renamed over it) is opened
- *  again, a few times: each file kept has passed the check. */
-export async function openWithin(dir, full, flags = 'r', tries = 4) {
+ *  again, a few times: each file kept has passed the check. root: as within's. */
+export async function openWithin(dir, full, flags = 'r', tries = 4, root = undefined) {
   for (let i = 1; ; i++) {
     const fh = await fsp.open(full, flags);
     let ok = false;
-    try { ok = await opened(dir, full, fh); }
+    try { ok = await opened(dir, full, fh, root); }
     catch (e) { await fh.close().catch(() => {}); throw e; }
     if (ok) return fh;
     await fh.close().catch(() => {});
@@ -65,9 +66,9 @@ export async function openWithin(dir, full, flags = 'r', tries = 4) {
   }
 }
 
-/** The contents of a file of the folder `dir`, opened then checked (openWithin); encoding: readFile's. */
-export async function readWithin(dir, full, encoding) {
-  const fh = await openWithin(dir, full);
+/** The contents of a file of the folder `dir`, opened then checked (openWithin); encoding: readFile's; root: as within's. */
+export async function readWithin(dir, full, encoding, root) {
+  const fh = await openWithin(dir, full, 'r', 4, root);
   try { return await fh.readFile(encoding); } finally { await fh.close(); }
 }
 

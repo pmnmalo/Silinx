@@ -91,11 +91,12 @@ export function projectDir(name) {
 }
 
 // Resolve a project-relative path, refusing anything that escapes the project folder (by a symbolic link too, #1234).
-export function safeJoin(dir, rel) {
+// at: a call's reading (readingOf), its folder resolved once.
+export function safeJoin(dir, rel, at = null) {
   if (!rel || typeof rel !== 'string') throw new HttpError(400, 'missing path');
   const root = path.resolve(dir), full = path.resolve(root, rel);
   if (full === root) return root;
-  if (!full.startsWith(root + path.sep) || !within(dir, full)) throw new HttpError(400, 'path escapes project');
+  if (!full.startsWith(root + path.sep) || !within(dir, full, at?.root)) throw new HttpError(400, 'path escapes project');
   return full;
 }
 
@@ -559,8 +560,8 @@ export async function isProjectFileAt(dir, full) {
 // A hidden file or folder (.git/hooks, .vscode, .env) is no part of a project (#3036): no file route reads, writes, renames
 // or deletes one (#3354), by its name or once its symbolic links are followed; a short (8.3) name, or a path the system
 // names a hidden one, too (paths.js hiddenName, nativeRealOf). verb: what the route does ('read', 'written'…)
-export function refuseHidden(dir, rel0, full, verb) {
-  const hidden = [relKey(dir, full), relKey(realOf(dir), realOf(full)), relKey(nativeRealOf(dir), nativeRealOf(full))].flatMap(k => k.split('/')).find(hiddenName);
+export function refuseHidden(dir, rel0, full, verb, at = null) {
+  const hidden = [relKey(dir, full), relKey(at?.root ?? realOf(dir), realOf(full)), relKey(at?.native ?? nativeRealOf(dir), nativeRealOf(full))].flatMap(k => k.split('/')).find(hiddenName);
   if (hidden) throw new HttpError(400, `'${rel0}': not ${verb}: hidden file or folder ('${hidden}')`);
 }
 
@@ -587,24 +588,34 @@ async function refuseHiddenInside(dir, rel0, full, verb) {
 // project has src, on every system, as a case-insensitive file system reads it) -> its full path. last: false, the
 // last name kept as asked (a rename's new name).
 const namesIn = dir => async folder => { try { return await fs.readdir(path.join(dir, ...folder.split('/'))); } catch { return []; } };
-export async function spelledJoin(dir, rel, { last = true } = {}) {
+// What one call that reads many of a project's files keeps (#9842, readSources): where its folder really is, and the names
+// in each folder, listed once. Made for each call and dropped with it: the next one sees the disk as it is then. Every
+// file is still checked on its own, before and once opened.
+function readingOf(dir) {
+  const list = namesIn(dir), listed = new Map();
+  return { root: realOf(dir), native: nativeRealOf(dir), names(folder) {
+    if (!listed.has(folder)) listed.set(folder, list(folder).then(l => new Set(l)));
+    return listed.get(folder);
+  } };
+}
+export async function spelledJoin(dir, rel, { last = true, at = null } = {}) {
   // (the path by the browser store's rule: src/../x.v and src\y.v refused, not resolved by the system, #3598)
   const shape = filePath(rel);
   if (shape.reason) throw new HttpError(400, shape.message);
-  const key = relKey(dir, safeJoin(dir, rel));
-  return key ? safeJoin(dir, await spelledAs(key, namesIn(dir), { last })) : dir;
+  const key = relKey(dir, safeJoin(dir, rel, at));
+  return key ? safeJoin(dir, await spelledAs(key, at?.names ?? namesIn(dir), { last }), at) : dir;
 }
 
 /** A file's text: UTF-8's, or, in another encoding (Latin-1), with its accents (#9321, core/file-bytes.js). */
 export const readFile = async (name, rel) => textOfBytes(await readFileBytes(name, rel));
 
 /** A file's bytes (a firmware's .elf, #5198), a Uint8Array. */
-export async function readFileBytes(name, rel) {
-  const dir = projectDir(name);
-  const full = await spelledJoin(dir, rel);
-  refuseHidden(dir, rel, full, 'read');
+export const readFileBytes = (name, rel) => bytesIn(projectDir(name), rel);
+async function bytesIn(dir, rel, at = null) {
+  const full = await spelledJoin(dir, rel, { at });
+  refuseHidden(dir, rel, full, 'read', at);
   // (the file opened checked too: its path's links may change once checked, #4744)
-  try { return new Uint8Array(await readWithin(dir, full)); }
+  try { return new Uint8Array(await readWithin(dir, full, undefined, at?.root)); }
   catch (e) { throw e.status === 400 ? new HttpError(400, e.message) : new HttpError(404, `file '${rel}' not found`); }
 }
 
@@ -753,10 +764,10 @@ async function toTrash(dir, full, key) {
 }
 
 export async function readSources(name) {
-  const pj = await readProject(name);
+  const pj = await readProject(name), dir = projectDir(name), at = readingOf(dir);
   const out = [];
   for (const f of pj.files) {
-    try { out.push({ ...f, text: await readFile(name, f.path) }); }
+    try { out.push({ ...f, text: textOfBytes(await bytesIn(dir, f.path, at)) }); }
     catch { out.push({ ...f, text: '', missing: true }); }
   }
   return out;
