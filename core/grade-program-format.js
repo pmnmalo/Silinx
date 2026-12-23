@@ -74,11 +74,11 @@ export function programProblems(program) {
   return out;
 }
 
-/** A serial text's test: { test(received) }, or null for a "/regex/flags" that is none. */
+/** A serial text's test: { test(received), re (its regular expression, null for a plain text) }, or null for a "/regex/flags" that is none. */
 export function textPattern(text) {
   const m = /^\/(.+)\/([a-z]*)$/s.exec(text);
-  if (!m) return { test: s => s.includes(text) };
-  try { const re = new RegExp(m[1], m[2].replace(/[gy]/g, '')); return { test: s => re.test(s) }; } catch { return null; }
+  if (!m) return { test: s => s.includes(text), re: null };
+  try { const re = new RegExp(m[1], m[2].replace(/[gy]/g, '')); return { test: s => re.test(s), re }; } catch { return null; }
 }
 
 /** A board's pin named as the board names it ('d13': 'D13'), or null. */

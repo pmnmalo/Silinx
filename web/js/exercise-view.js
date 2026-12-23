@@ -23,6 +23,7 @@ import { toolbarMenu } from './toolbar-menu.js';
 import { mountExerciseProps } from './exercise-props.js';
 import { exportStudentCopy, classroomTemplateDialog } from './exercise-package.js';
 import { browserSynthesize } from './grade-synth-browser.js';
+import { matchInWorker } from '/core/pattern-worker.js';
 import { isExerciseFile, exerciseProblems, localize, testsOf, pointsOf, limitsOf, withFileTexts, isProgram, newExercise, newProgramExercise, newRunTest, exerciseFileOf, VERDICTS } from '/core/grade-format.js';
 import { gradeTests, summarize, referenceVectors } from '/core/grade.js';
 import { exerciseUnitNames, submissionSources } from '/core/grade-design.js';
@@ -239,7 +240,7 @@ function mountExercise(el, doc, path, ex) {
       if (bad.length) { for (const m of bad) uiLog(`ERROR: ${path}: ${m}`, 'err'); return; }
       if (!await saveAll()) return;
       const { programExpected } = await import('/core/grade-program.js');
-      const r = await programExpected(ex, x, await projectSubmission(name), { tools: await programCompilers(l => log(l)), seconds: limitsOf(ex, x).seconds });
+      const r = await programExpected(ex, x, await projectSubmission(name), { tools: await programCompilers(l => log(l)), seconds: limitsOf(ex, x).seconds, matches: matchInWorker });
       if (r.problems.length) { for (const m of r.problems) uiLog(`ERROR: test ${x.id}: ${m}`, 'err'); return; }
       x.expect = r.expect;
       uiLog(`${path}: test ${x.id}, the expected levels of its ${r.pins} pin check(s) from the project's program.`, 'ok', { diag: false });
@@ -268,7 +269,7 @@ function mountExercise(el, doc, path, ex) {
         vectors[x.id] = v;
       }
       const sub = await projectSubmission(name);
-      const r = summarize(full, name, await gradeTests(full, sub, { visible, vectors, exerciseUnits: exerciseUnitNames(full), synthesize: browserSynthesize(full, { name, file: path }), yosys,
+      const r = summarize(full, name, await gradeTests(full, sub, { visible, vectors, exerciseUnits: exerciseUnitNames(full), synthesize: browserSynthesize(full, { name, file: path }), yosys, matches: matchInWorker,
         tools: isProgram(full) ? await programCompilers(l => R.log(l)) : {} }), { visible });
       results = r;
       for (const l of textReport(r, { teacher: true }).trimEnd().split('\n')) R.log(l, /^\s*(-|WARNING|Compile|Interface)/.test(l) ? 'warn' : '', { diag: /WARNING/.test(l) });

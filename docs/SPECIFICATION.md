@@ -4365,7 +4365,9 @@ its compiler and firmware from the process that starts it; it may start a Worker
 MicroPython, and that Worker reads no more than it does. Its compiler's warnings are in
 the report and cost no points, unless the test says `"warnings": false`. Expected from the Reference fills a run test from the
 teacher's project's own program, which is not kept in the exercise: each pin check's value becomes the pin's level at its time, a
-text stays as written, one not sent then being a warning; nothing is filled when the program does not build or stops. The
+text stays as written, one not sent then being a warning; nothing is filled when the program does not build or stops. The page
+tries an expected text's regular expression in a Worker of its own, ended when the test's time is over (#9764): Time Limit Exceeded,
+as in the grader's process, and the page answers meanwhile. The
 Classroom template's workflow keeps the board's compiler and firmware in the repository's cache, by the release and the board.
 With `language: pt` the MCP's `grade` answers its report, and the
 class's `results`, in Portuguese (#9726): the verdicts' names, the grader's messages, the tests' titles; a compiler's, a simulator's or a program's own

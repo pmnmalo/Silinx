@@ -173,21 +173,30 @@ const textOf = term => new TextDecoder().decode(new Uint8Array(term.received.fil
 // the last of what the serial port sent, as a terminal shows it
 const sentText = term => (term.received.length ? `it has sent ${term.received.length > 60 ? '…' : ''}${JSON.stringify(bytesText(term.received.slice(-60)))}` : 'it has sent nothing');
 
-// an expectation `e` checked now, at `ns`: null as expected, else { message, detail }
-function difference({ run, terminal }, board, node, e, ns) {
+// a pattern tried in place (`matches`' default): where the run is in a process of its own, stopped when its time is over
+const inPlace = (re, text) => re.test(text);
+const MATCH_MS = 1000;   // (a pattern's least time: a Worker's start is in it)
+
+// an expectation `e` checked now, at `ns`: null as expected, else { message, detail }, or { late } when its pattern was
+// still being tried at the test's `deadline` (`matches`, #9764)
+async function difference({ run, terminal }, board, node, e, ns, { matches = inPlace, deadline }) {
   const at = nsText(ns), time = ns / 1e6;
   if (e.text !== undefined) {
     const term = run.terminals.get(terminal), got = textOf(term);
-    return textPattern(e.text).test(got) ? null : { message: `at ${at}: the serial port has not sent ${/^\/.+\/[a-z]*$/s.test(e.text) ? `anything like ${e.text}` : JSON.stringify(e.text)} (${sentText(term)})`, detail: { time, signal: 'serial', expected: e.text, obtained: got } };
+    const pattern = textPattern(e.text);
+    const met = pattern.re ? await matches(pattern.re, got, Math.max(MATCH_MS, deadline - performance.now())) : pattern.test(got);
+    if (met === null) return { late: true };
+    return met ? null : { message: `at ${at}: the serial port has not sent ${/^\/.+\/[a-z]*$/s.test(e.text) ? `anything like ${e.text}` : JSON.stringify(e.text)} (${sentText(term)})`, detail: { time, signal: 'serial', expected: e.text, obtained: got } };
   }
   const pin = boardPin(board, e.pin), want = levelText(e.value), got = levelText(pinLevelNow(run.sim, node, pin));
   return got === want ? null : { message: `at ${at}: ${pin} is ${got}, expected ${want}`, detail: { time, signal: pin, expected: want, obtained: got } };
 }
 
-// the run test's run on the grader's bench: its controls and texts at their times, `look(bench, e, ns)` at each
-// expectation's, in time's order, until it gives something: { refused: a result } (not run to its end), or { warnings }
+// the run test's run on the grader's bench: its controls and texts at their times, `look(bench, e, ns, deadline)` at each
+// expectation's, in time's order, until it gives something ({ late }: the test's time is over): { refused: a result } (not run to its end), or { warnings }
 async function runTest(ex, test, prep, { seconds }, look) {
   const deadline = performance.now() + seconds * 1000, end = test.ms * 1e6;
+  const late = { refused: { verdict: 'TLE', messages: [`the test took more than ${seconds} s`] } };
   let bench;
   try { bench = await graderBench(ex, prep.program); } catch (e) {
     if (!e.lacking) throw e;
@@ -202,8 +211,11 @@ async function runTest(ex, test, prep, { seconds }, look) {
     }, { boards, terminals: [...run.terminals.keys()], nodes: run.sim.nodes, end: end * 1e3 });
     const expects = test.expect.map(e => ({ e, ns: entryNs(e) ?? end })).sort((a, b) => a.ns - b.ns);
     for (const { e, ns } of expects) {
-      if (!await advance(run, steps, ns * 1e3, deadline)) return { refused: { verdict: 'TLE', messages: [`the test took more than ${seconds} s`] } };
-      if (run.sim.finished || look(bench, e, ns)) break;
+      if (!await advance(run, steps, ns * 1e3, deadline)) return late;
+      if (run.sim.finished) break;
+      const seen = await look(bench, e, ns, deadline);
+      if (seen?.late) return late;
+      if (seen) break;
     }
     const errors = run.sim.messages('error');
     if (errors.length) return { refused: { verdict: 'RE', messages: errors.slice(0, 3) } };
@@ -213,11 +225,12 @@ async function runTest(ex, test, prep, { seconds }, look) {
 }
 
 /** A run test on the submission's program (prepareProgram's): { verdict, messages, detail? }; the run's warnings said
- *  after its verdict's reason. `seconds`: the test's time limit. */
-export async function runProgram(ex, test, prep, { seconds }) {
+ *  after its verdict's reason. `seconds`: the test's time limit; `matches(re, text, ms)`: a text's pattern tried for at most
+ *  `ms` (true, false, null when its time was over), the page's in a Worker (#9764). */
+export async function runProgram(ex, test, prep, { seconds, matches }) {
   if (test.warnings === false && prep.warnings.length) return { verdict: 'CE', messages: ['this exercise allows no warning', ...prep.warnings].slice(0, 6) };
   let wrong = null;
-  const r = await runTest(ex, test, prep, { seconds }, (bench, e, ns) => { wrong = difference(bench, ex.program.board, prep.program.node, e, ns); return wrong; });
+  const r = await runTest(ex, test, prep, { seconds }, async (bench, e, ns, deadline) => { wrong = await difference(bench, ex.program.board, prep.program.node, e, ns, { matches, deadline }); return wrong; });
   if (r.refused) return r.refused;
   return wrong ? { verdict: 'WA', messages: [wrong.message, ...r.warnings], detail: wrong.detail } : { verdict: 'AC', messages: r.warnings };
 }
@@ -226,9 +239,9 @@ export async function runProgram(ex, test, prep, { seconds }) {
  * A run test's expectations filled from a reference program, the teacher's own (`submission`: their project), as Expected
  * from the Reference fills a vectors test: { expect, pins, unmet, problems }. Each pin's level, left out or written,
  * becomes what the program shows at its time; a text stays as written (a part of what is sent, or a pattern), the ones
- * the program does not send said in `unmet`. problems: nothing filled. `tools`, `seconds`: prepareProgram's, runProgram's.
+ * the program does not send said in `unmet`. problems: nothing filled. `tools`, `seconds`, `matches`: prepareProgram's, runProgram's.
  */
-export async function programExpected(ex, test, submission, { tools = {}, seconds }) {
+export async function programExpected(ex, test, submission, { tools = {}, seconds, matches }) {
   const fail = problems => ({ expect: null, pins: 0, unmet: [], problems });
   if (test?.kind !== 'run') return fail(['Expected from the Reference fills a run test of a program']);
   const blank = { ...test, expect: Array.isArray(test.expect) ? test.expect.map(e => (e?.pin !== undefined ? { ...e, value: 0 } : e)) : test.expect };
@@ -237,9 +250,9 @@ export async function programExpected(ex, test, submission, { tools = {}, second
   const prep = await prepareProgram(ex, submission, { tools });
   if (prep.verdict) return fail(prep.messages);
   const unmet = [], level = new Map();
-  const r = await runTest(ex, blank, prep, { seconds }, (bench, e, ns) => {
+  const r = await runTest(ex, blank, prep, { seconds }, async (bench, e, ns, deadline) => {
     if (e.text === undefined) level.set(e, pinLevelNow(bench.run.sim, prep.program.node, boardPin(ex.program.board, e.pin)) ?? 'z');
-    else { const d = difference(bench, ex.program.board, prep.program.node, e, ns); if (d) unmet.push(d.message); }
+    else { const d = await difference(bench, ex.program.board, prep.program.node, e, ns, { matches, deadline }); if (d?.late) return d; if (d) unmet.push(d.message); }
     return null;
   });
   if (r.refused) return fail(r.refused.messages);
