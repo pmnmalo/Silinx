@@ -209,18 +209,21 @@ test('menuCommands: enabled items with an action, submenus as paths, separators 
   assert.deepEqual(M.menuCommands(null), []);
 });
 
-test('index.html: one page for both interfaces (header, activity bar icons, empty state, early theme script)', () => {
+test('index.html: the page (header, activity bar icons, empty state, early theme script)', () => {
   const html = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
   for (const id of ['topbar', 'titlebar', 'toolbar', 'palette-btn', 'settings-btn', 'ws-empty', 'left-tabs', 'doc-tabs', 'console-wrap'])
     assert.match(html, new RegExp(`id="${id}"`), id);
   assert.match(html, /<link rel="stylesheet" href="\/css\/silinx.css">/);
+  // (#6593: the title bar the logo alone, the ISE style one's hidden "<project> - [<document>]" gone)
+  assert.match(html, /<div id="titlebar"><span class="app-logo" data-no-i18n>S<\/span><\/div>/);
+  for (const f of ['web/index.html', 'web/css/silinx.css', 'web/css/app.css', 'web/js/project.js']) assert.doesNotMatch(fs.readFileSync(path.join(ROOT, f), 'utf8'), /(?<!isim-)title-text/, f);
   // the interface and theme are set before the first paint (no flash of the other look)
   const head = html.slice(0, html.indexOf('</head>'));
   // (under the keys of this edition: the site's dev/ its own, web/js/prefs.js, #1243)
   assert.match(head, /var k = \/\\\/dev\\\/\/\.test\(location\.pathname\) \? 'silinx\.dev\.' : 'silinx\.';/);
   assert.match(head, /localStorage\.getItem\(k \+ 'ui'\)/);
   assert.match(head, /prefers-color-scheme: dark/);
-  // (the theme in both interfaces, the ISE style one dark too: #2676)
+  // (the theme: #2676)
   assert.match(head, /d\.setAttribute\('data-theme', dark \? 'dark' : 'light'\);/);
   for (const page of ['start', 'design', 'files', 'teaching', 'collab']) assert.match(html, new RegExp(`data-page="${page}" role="tab"`), page);   // (Teaching, #3533; Collaboration, #4215)
   assert.doesNotMatch(html, /data-page="libraries"|id="libs-page"/);   // (the Libraries pane removed, #7387)

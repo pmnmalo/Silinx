@@ -487,7 +487,6 @@ export function activateDoc(doc, { background = false } = {}) {
   // (its tab in sight in a full strip, once the Tasks layout and the split have placed it: web/js/tab-sight.js, #3304)
   tabInSight();
   doc.onActivate?.();
-  updateTitle();
   saveViewState();
   refreshSteps();   // (the toolbar's buttons follow the document in front, #2589)
   // (said, for the Tasks layout to bring its task forward, also when it was in front already behind another task: #1191)

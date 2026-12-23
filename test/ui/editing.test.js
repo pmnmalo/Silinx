@@ -129,7 +129,7 @@ uiTest('editor: open from the hierarchy, edit, autosave, Ctrl+S, undo and live e
   await page.treeRow('#hier', 'top', { dbl: true });
   await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/src/top.vhd' && window.Silinx.active.editor);
   assert.equal(await editorText(page, 'basys2/src/top.vhd'), TOP);
-  assert.match(await page.eval(() => document.getElementById('title-text').textContent), /EdPj - \[top\.vhd\]/);
+  assert.match(await page.eval(() => document.title), /^EdPj — Silinx /);
   // type at the end of line 1 (a comment): the tab is marked modified, then saved automatically
   await page.eval(() => { const ed = window.Silinx.active.editor; ed.focus(); ed.setCursor({ line: 0, ch: ed.getValue().split('\n')[0].length }); });
   await page.type(' -- autosaved');

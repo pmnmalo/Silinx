@@ -1,9 +1,9 @@
 // UI: Rename Project… (#4641). The local server: File ▸ Rename Project… on the open project, its dialog's checks (a
 // clash with another project in any case, an invalid name: said in the dialog, which stays open), then renamed: the
-// workspace's folder, the title, the browser tab's title, Recent Projects and the last project follow it, its source's
+// workspace's folder, the browser tab's title, Recent Projects and the last project follow it, its source's
 // tab stays open, the console says it (no warning), and Synthesize builds it under its new name; the Design pane's
 // project menu and the Start page's Recent Projects have it too; in Portuguese. The browser edition: a project of the
-// browser's storage renamed there. (The interface: SILINX_UI_INTERFACE.)
+// browser's storage renamed there. (Another interface: SILINX_UI_INTERFACE.)
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -33,7 +33,7 @@ const dialogError = (page) => page.eval(() => document.querySelector('.dlg-overl
 const fillName = (page, name) => page.fill('.dlg-overlay.rename-project input[type=text], .dlg-overlay .rename-project input[type=text]', name);
 // what the page shows and keeps of the open project's name
 const shown = (page) => page.eval(() => ({
-  name: window.Silinx.project?.name, title: document.getElementById('title-text').textContent, tab: document.title.split(' — ')[0],
+  name: window.Silinx.project?.name, tab: document.title.split(' — ')[0],
   recent: JSON.parse(localStorage.getItem('silinx.recent') || '[]'), last: localStorage.getItem('silinx.lastProject'),
   open: !!window.SilinxApp.findDoc('file:xc3s250e/src/top.vhd'),
 }));
@@ -69,7 +69,7 @@ uiTest('#4641 Rename Project…: the dialog\'s checks, the open project renamed 
   await page.dialogButton('Rename');
   await page.waitNoDialog();
   await page.waitConsole(/Project 'RenA' renamed to 'RenC'\./);
-  assert.deepEqual(await shown(page), { name: 'RenC', title: 'RenC - [top.vhd]', tab: 'RenC', recent: ['RenC'], last: 'RenC', open: true });
+  assert.deepEqual(await shown(page), { name: 'RenC', tab: 'RenC', recent: ['RenC'], last: 'RenC', open: true });
   assert.ok(await exists(path.join(env.server.workspace, 'RenC', SRC)));
   assert.ok(!await exists(path.join(env.server.workspace, 'RenA')));
   assert.equal(JSON.parse(await fs.readFile(path.join(env.server.workspace, 'RenC', 'silinx.json'), 'utf8')).name, 'RenC');
@@ -96,7 +96,7 @@ uiTest('#4641 Rename Project…: the dialog\'s checks, the open project renamed 
   await page.dialogButton('Rename');
   await page.waitNoDialog();
   await page.waitConsole(/Project 'RenC' renamed to 'renc'\./);
-  assert.deepEqual(await shown(page), { name: 'renc', title: 'renc - [top.vhd]', tab: 'renc', recent: ['renc'], last: 'renc', open: true });
+  assert.deepEqual(await shown(page), { name: 'renc', tab: 'renc', recent: ['renc'], last: 'renc', open: true });
   assert.ok((await fs.readdir(env.server.workspace)).includes('renc'));
 
   // the Start page's Recent Projects: a project not open renamed from its menu
@@ -166,7 +166,7 @@ uiTest('#4641 the browser edition: a project of the browser\'s storage renamed t
   await page.waitNoDialog();
   await page.waitConsole(/Project 'WebOne' renamed to 'WebTwo'\./);
   const s = await shown(page);
-  assert.deepEqual({ ...s, recent: s.recent.slice(0, 1) }, { name: 'WebTwo', title: 'WebTwo - [top.vhd]', tab: 'WebTwo', recent: ['WebTwo'], last: 'WebTwo', open: true });
+  assert.deepEqual({ ...s, recent: s.recent.slice(0, 1) }, { name: 'WebTwo', tab: 'WebTwo', recent: ['WebTwo'], last: 'WebTwo', open: true });
   assert.ok(!s.recent.includes('WebOne'));
   // kept in the browser's storage under its new name only
   const kept = await page.eval(() => Object.keys(localStorage).filter((k) => /^silinx\.(standalone\.project|snapshots:browser:):Web/.test(k)).sort());

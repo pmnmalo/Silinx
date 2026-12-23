@@ -26,7 +26,7 @@ const NOT_SHOWN = /^(i18n|schematic-demo-data|icons|editor-templates)/;
 const FILL = ['3', 'x1', 'top.vhd', 'x.y', 'a b', '1.5 ns'];
 // the same in both languages, by template (¤: a hole), each with its reason
 const SAME = new Set([
-  'Pedro Maló — ', 'Silinx', 'Project Navigator', 'Verilog', 'SSim>', 'SSim (¤)', 'SSim (¤, ¤)', 'Web Serial…', 'Quine-McCluskey', 'Ctrl K',   // names
+  'Pedro Maló — ', 'Silinx', 'Verilog', 'SSim>', 'SSim (¤)', 'SSim (¤, ¤)', 'Web Serial…', 'Quine-McCluskey', 'Ctrl K',   // names
   'Case', 'Virtual', 'Interface', 'Bitstream', 'Bin', 'Hex', 'Dec', 'Reset', 'labels', 'schematic', 'bypass', 'Reset: ¤', 'Cursor: ¤', 'Bit ¤', 'Firmware: ¤', '¤ baud', ' (¤ bits)', ' (latch)', '¤.png: ¤ × ¤ px', 'real (÷1)',   // the same word
   'else', 'integer', 'variable', 'std_logic', 'std_logic_vector(¤ downto 0)', 'kmap:¤',   // the languages' words, an id
   'silinx.json', 'silinx.json: ¤', '¤.silinx-part.json', 'build/¤¤ (¤ KB)', 'build/¤.bit (¤ KB)',   // files

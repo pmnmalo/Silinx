@@ -119,7 +119,6 @@ const PT_PATTERNS = [
   [/^1:(\d+) demultiplexer \((\d)-bit select S\): O<S> = D, the other outputs 0 \(bitwise when Width > 1\)$/,   // (select S0: i18n-schematic.js's, #6273)
     'Desmultiplexador 1:$1 (seleção S de $2 bits): O<S> = D, as outras saídas a 0 (bit a bit quando Largura > 1)'],
   [/^(Logic|Buffers|Arithmetic|Flip-Flops|Mux|Decoders\/Encoders|Bus|General|Device Primitives|Project modules) \((\d+)\)$/, (m, c, n) => `${t(c)} (${n})`],
-  [/^Silinx - (.*) - \[(.*)\]$/, (m, a, b) => `Silinx - ${a} - [${t(b)}]`],
   [/^(.*) \(RTL\)$/, '$1 (RTL)'],
   [/^(.*) \(Technology\)$/, '$1 (Tecnológico)'], [/^(.*) \(composition\)$/, '$1 (composição)'], [/^Read-only, how (.+) is built$/, 'Só de leitura, como $1 é construído'], [/^, its values (.+)'s in the Try it of (.+)$/, ', com os valores de $1 no Experimentar de $2'],   // (a palette symbol's composition, #4808)
   [/^Processes: (.*)$/, 'Processos: $1'],
@@ -330,8 +329,6 @@ Object.assign(PT, {
   'click for one clock cycle': 'clique para um ciclo de relógio', 'click to toggle': 'clique para comutar', 'click to change the value': 'clique para mudar o valor',
   'no value': 'sem valor', '(unconnected)': '(não ligado)',
 });
-// the ISE style title bar (web/js/project.js updateTitle, #987): "<project> - [Design Summary]", its name translated (#1007)
-PT_PATTERNS.push([/^(.+) - \[Design Summary\]$/, (m, pj) => `${pj} - [${PT['Design Summary']}]`]);
 // a task's button with its dot (web/js/tasks.js taskTitle, #991): "Implement — done with warnings"
 PT_PATTERNS.push([/^(Design|Simulate|Implement) — (done, no warnings|done with warnings|errors|out of date \(a source changed\)|running…)$/, (m, a, b) => `${a === 'Design' ? TASK_PT.Design : PT[a]} — ${PT[b]}`]);   // (the Design task: Projetar, #4953; Design's Implementation tab's too, #8388, until #8444)
 PT_PATTERNS.push(
