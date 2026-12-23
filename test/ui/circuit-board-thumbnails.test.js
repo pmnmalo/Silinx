@@ -30,9 +30,14 @@ uiTest('#6815 every board part\'s thumbnail its drawing, the FPGA boards\' once 
   const { PART_ORDER, PARTS } = await import('../../core/circuit-parts.js');
   const boards = PART_ORDER.filter((t) => PARTS[t].kind === 'board');
   await page.waitFor((q, n) => document.querySelectorAll(q).length === n, [ROWS, boards.length], { what: 'every board\'s row' });
-  // (each one's drawing there once its row comes near the list's view, #7616, as its own loads: no outline kept)
-  for (const b of boards) await page.eval((q, p) => document.querySelector(`${q}[data-part="${p}"]`).scrollIntoView({ block: 'center' }), ROWS, b);
-  await page.waitFor((q) => [...document.querySelectorAll(q)].every((r) => r.querySelector('svg g.circ-board-art')), [ROWS], { what: 'every board drawn', timeout: 60000 });
+  // (each one's drawing there once its row comes near the list's view, #7616, as its own loads: no outline kept; the first
+  // row not drawn yet kept in view until it is, as a user who stops there: rows scrolled past between two frames are never
+  // seen near the view, so not drawn, right for a user, waited for in vain on a slow machine)
+  await page.waitFor((q) => {
+    const r = [...document.querySelectorAll(q)].find((x) => !x.querySelector('svg g.circ-board-art'));
+    r?.scrollIntoView({ block: 'center' });
+    return !r;
+  }, [ROWS], { what: 'every board drawn, each row in view until it is', timeout: 60000 });
   const t = await thumbs(page);
   assert.deepEqual(Object.keys(t).sort(), [...boards].sort());
   for (const b of boards) {
