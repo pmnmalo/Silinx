@@ -231,8 +231,9 @@ export function masterBus(r, b, w, clients, ceNet, { done = null, rlen = BURST, 
   const goR = r.and(cv, rq.room, r.not(r.mux(cmiss, held, clash)));
   const drop = r.and(cv, r.not(cmiss), clash);
   const cend = first(R_, (x) => x.end ?? x.ba, (x) => r.is(cwho, x.k), caddr);
-  const most = r.mux(cmiss, r.const(RL, AB), r.const(AHEAD || 1, AB));
-  const room = r.slice(min(add(sub(cend, caddr), r.const(1, AB)), most), CW - 1, 0);
+  // (less one, as past the array's end the difference is a large number: the C may go past a depth= too small)
+  const most = r.mux(cmiss, r.const(RL - 1, AB), r.const((AHEAD || 1) - 1, AB));
+  const room = add(r.slice(min(sub(cend, caddr), most), CW - 1, 0), cn(1));
   const clen = r.slice(min(r.ext(room, 13), to4K(caddr)), CW - 1, 0);
   const choose = r.and(r.not(cv), r.not(arv), r.or(asks, ahead));
   next(cv, r.mux(r.or(goR, drop), r.const(0, 1), r.mux(choose, r.const(1, 1), cv)));
@@ -345,7 +346,8 @@ function oneAtATime(r, b, w, clients, ceNet, { done = null, rlen, wlen } = {}) {
   const RL = Math.max(1, Math.min(256, rlen)), WL = done ? Math.max(1, Math.min(256, wlen)) : 1;
   const CW = 9;   // (a count of beats, 0 to 256)
   const slotOf = (a, n) => (n > 1 ? r.slice(a, log2(n) - 1, 0) : null);
-  const slots = (c, most) => pow2(Math.min(most, beatsOf(c, w)));   // (no more beats than its array has)
+  // (a buffer no longer than its array, and a burst no longer than the buffer: the C may go past a depth= too small)
+  const slots = (c, most) => pow2(Math.min(most, beatsOf(c, w)));
   const st = reg('state', 3), cw = Math.max(1, clients.length.toString(2).length);
   const who = reg('who', cw), baddr = reg('addr', AB), blen = reg('len', 8), beat = reg('beat', 8);
   const RVALID = r.in(M('RVALID'), 1), RDATA = r.in(M('RDATA'), w), ARREADY = r.in(M('ARREADY'), 1), AWREADY = r.in(M('AWREADY'), 1), WREADY = r.in(M('WREADY'), 1), BVALID = r.in(M('BVALID'), 1);
@@ -378,9 +380,9 @@ function oneAtATime(r, b, w, clients, ceNet, { done = null, rlen, wlen } = {}) {
     x.miss = r.and(x.rd, r.not(x.hit), r.not(x.served));
     // (the burst's length: to the array's end, at most RL beats, not across a 4 KB page)
     const c = x.c;
-    const toEnd = c.n ? add(sub(r.slice(add(c.base, r.const((c.off ?? 0) + (c.n - 1) * (c.stride ?? c.bytes) + c.bytes - 1, 64)), 63, lg), x.ba), r.const(1, AB)) : r.const(1, AB);
+    const toEnd = c.n ? sub(r.slice(add(c.base, r.const((c.off ?? 0) + (c.n - 1) * (c.stride ?? c.bytes) + c.bytes - 1, 64)), 63, lg), x.ba) : r.const(0, AB);   // (less one, as masterBus's)
     const to4K = sub(r.const(4096 / BY, 13), r.ext(r.slice(x.ba, 11 - lg, 0), 13));
-    x.n = r.slice(min(r.ext(r.slice(min(toEnd, r.const(RL, AB)), CW - 1, 0), 13), to4K), CW - 1, 0);
+    x.n = r.slice(min(r.ext(add(r.slice(min(toEnd, r.const(Math.min(RL, x.rs) - 1, AB)), CW - 1, 0), r.const(1, CW)), 13), to4K), CW - 1, 0);
   }
   // the write buffers: consecutive beats from wb on, wn of them, each with its byte strobes
   for (const x of xs.filter((y) => y.c.written)) {
@@ -390,9 +392,9 @@ function oneAtATime(r, b, w, clients, ceNet, { done = null, rlen, wlen } = {}) {
     const empty = r.is(x.wn, 0), end = add(x.wb, r.ext(x.wn, AB));
     x.onLast = r.and(r.not(empty), eq(add(x.ba, r.const(1, AB)), end));
     const page = AB > 12 - lg ? r.is(r.slice(x.ba, 11 - lg, 0), 0) : r.const(0, 1);
-    x.fits = r.or(empty, x.onLast, r.and(eq(x.ba, end), lt(x.wn, r.const(WL, CW)), r.not(page)));
+    x.fits = r.or(empty, x.onLast, r.and(eq(x.ba, end), lt(x.wn, r.const(Math.min(WL, x.ws), CW)), r.not(page)));
     x.want = r.and(x.wr, r.not(x.served));
-    x.full = r.is(x.wn, WL);
+    x.full = r.is(x.wn, WL);   // (a shorter one goes out when the next write does not fit)
   }
   const W_ = xs.filter((y) => y.c.written), R_ = xs.filter((y) => y.c.read);
   const any = (a) => (a.length ? r.or(...a) : r.const(0, 1));
