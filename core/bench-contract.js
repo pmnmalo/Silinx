@@ -224,6 +224,9 @@ export class NodeEngine {
 
   get finished() { return this.node.finished ?? null; }
 
+  /** Its node's fidelity notes (what a run says its engine does not simulate, #5499, #10220). */
+  get fidelity() { return this.node.fidelity ?? []; }
+
   /** A pin's value now: an output's as the node drives it, an input's as set (null: not known). A pin that is both, set
    *  from outside (a UART's RX idle at 1): as the node says, what its program drives first (#9642); as set where the node
    *  only pulls it, or before the run that gives it the value. */

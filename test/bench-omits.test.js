@@ -15,7 +15,10 @@ import { COMPILED_FIDELITY } from '../core/bench-sim-compiled.js';
 import { PS_FIDELITY } from '../core/bench-sim-zynq.js';
 import { BrokerNode } from '../core/bench-mqtt.js';
 import { undrivenClocks } from '../core/bench-build.js';
-import { systemFidelity, partFidelity } from '../core/bench-kinds.js';
+import { systemFidelity, partFidelity, nodeKindOf } from '../core/bench-kinds.js';
+import { loadRp2350 } from '../core/bench-sim-rp2350-emu.js';
+import { MCU_BOARDS, mcuBoard } from '../core/bench-doc.js';
+import { SystemSim } from '../core/bench-sim.js';
 import { withRealDevices } from '../core/bench-real.js';
 import { fidelityLines } from '../core/bench-fidelity.js';
 import { partDef } from '../core/circuit-parts.js';
@@ -165,4 +168,27 @@ test('#5499 the notes by kind: a node\'s by the engine it runs on, a part\'s eve
   assert.deepEqual(partFidelity(partDef('arduino-uno')), [{ name: null, notes: AVR_FIDELITY }]);
   assert.deepEqual(partFidelity(partDef('7400')), []);
   assert.ok(partFidelity(partDef('fpga-zybo')).some((f) => f.notes === PS_FIDELITY) || !partDef('fpga-zybo'));
+});
+
+// (each processor board's engine as a run has it, no program built: its firmware none, or a Python program of nothing; an
+// ESP32's and a micro:bit's, made in a Worker, in test/mcp-system-esp32.test.js)
+test('#10220 a run says what every processor board\'s engine leaves out, as Check Bench does: none dropped by the scheduler', async () => {
+  await loadRp2040(['micropython', 'circuitpython']);
+  await loadRp2350(['micropython', 'circuitpython']);
+  const nodes = MCU_BOARDS.filter((b) => !['esp32', 'nrf52'].includes(b.arch)).flatMap((b) => {
+    const n = { id: b.id, kind: 'mcu', board: b.id, interfaces: [] };
+    return /^rp2/.test(b.arch) ? [n, { ...n, id: `${b.id}-cp`, runtime: 'circuitpython' }, ...(b.arch === 'rp2040' ? [{ ...n, id: `${b.id}-c`, lang: 'c' }] : [])] : [n];
+  });
+  assert.deepEqual([...new Set(nodes.map((n) => mcuBoard(n.board).arch))].sort(), ['avr', 'msp430', 'pic24', 'rp2040', 'rp2350', 'stm32']);
+  const sim = new SystemSim();
+  for (const n of nodes) {
+    const python = /^rp2/.test(mcuBoard(n.board).arch) && n.lang !== 'c';
+    sim.addNode(n.id, nodeKindOf(n).create(n, { firmware: python ? { [n.id]: { name: `${n.id}/main.py`, data: '' } } : {}, sys: { nodes, links: [] } }).node);
+  }
+  const run = Object.fromEntries([...sim.nodes].map(([id, a]) => [id, a.fidelity])), check = systemFidelity({ nodes });
+  for (const n of nodes) {
+    assert.deepEqual(run[n.id], check[n.id], n.id);
+    assert.ok(fidelityLines({ [n.id]: run[n.id] })[0]?.text.startsWith(`${n.id}: not simulated: `), `${n.id}'s line`);
+  }
+  assert.deepEqual(fidelityLines(run), fidelityLines(check));
 });
