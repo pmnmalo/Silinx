@@ -1275,8 +1275,9 @@ a device of the bench yet.
   - **when a program uses it:** a warning, once a run, that names what the program uses and what happens instead (an
     Arduino's SPI as a peripheral, a Pico's second core, an MQTT client's QoS 1, an FPGA's second clock), never a silent
     wrong result.
-  Every note and warning has its Portuguese (`web/js/i18n-fidelity.js`; `test/i18n-fidelity.test.js` reads the notes from
-  the code).
+  Every note and warning has its Portuguese, and so has all that the STM32's, the RP2350's, the PICs' and the MSP430's
+  engines say of a running program, its faults and resets too (#9830) (`web/js/i18n-fidelity.js`;
+  `test/i18n-fidelity.test.js` and `test/i18n-engine-warnings.test.js` read them from the code).
 - **Electrical consistency:** 3.3 V against 5 V is checked on every port, whatever the device kinds.
 - **One board database:** each board's pins, peripherals, voltages, clocks and connectors, in one place for the
   editors, the check, the emulator and the circuit.
