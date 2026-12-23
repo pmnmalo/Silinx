@@ -11,6 +11,7 @@ import { before, after } from 'node:test';
 import { setupUi, uiTest, makeProject } from '../ui/harness.js';
 import { BenchSession } from './lib/bench-project.js';
 import { benchRunActions } from './lib/bench-actions.js';
+import { NOT_SIMULATED } from './lib/not-simulated.js';
 import { emuActions, displayText } from './lib/emu-actions.js';
 import { boardArtOf } from '../ui/try-device.js';
 import { same } from './lib/project-session.js';
@@ -66,7 +67,7 @@ uiTest('usability: bench: uart-avr built (Build All) and simulated (Simulate Ben
   await s.act('Simulate Bench', {}, async () => { said = await b.simulateBench('UsabAvrRun'); }, {
     want: { active: 'syssim:bench.circ.json' }, lines: null,
     expect: async () => {
-      same(said, await s.trs(['Simulate Bench: compiling…', 'Simulate Bench: uno, fpga ready, 2 wire(s).', 'Simulate Bench: paused at 100 ms.']), 'Simulate Bench\'s lines');
+      same(said, await s.trs(['Simulate Bench: compiling…', NOT_SIMULATED.avr('uno'), NOT_SIMULATED.compiled('fpga'), 'Simulate Bench: uno, fpga ready, 2 wire(s).', 'Simulate Bench: paused at 100 ms.']), 'Simulate Bench\'s lines');
       same(await b.links(), LINKS(100), 'the link inspector');
     },
   });
@@ -87,7 +88,7 @@ const PARSED = ['lib/uart_rx.vhd', 'lib/sevenseg.vhd', 'sender/uart_tx.vhd', 'se
 const CHECKED = (top, sigs, procs) => ['Started : "Check Syntax".', ...PARSED, `Elaborating top module <${top}>: ${sigs} signals, ${procs} processes.`, 'Process "Check Syntax" completed successfully'];
 const ENGINE = (node) => `Try it: bench: ${node}: the design is compiled (its netlist, by Yosys) and runs at up to the board's clock rate; registers without an initial value start at 0, as on the FPGA; the event-driven engine shows X values and the design's messages. Each display digit keeps the last pattern it showed between its refreshes, as your eye does on the real board.`;
 const RAN = ['Try it: bench: sender, receiver ready, 2 board(s).', ENGINE('sender'), ENGINE('receiver'), 'Try it: bench: sender: the serial terminal: TX: tx (pin A3) · RX: rx (pin J3).'];
-const TRIED = [...CHECKED('uart', 38, 16), ...CHECKED('show', 20, 10), 'Try it: bench: compiling…', 'Try it: bench: sender: Clock clk: 50 MHz on the board',
+const TRIED = [...CHECKED('uart', 38, 16), ...CHECKED('show', 20, 10), 'Try it: bench: compiling…', NOT_SIMULATED.compiled('sender', 'receiver'), 'Try it: bench: sender: Clock clk: 50 MHz on the board',
   'Try it: bench: receiver: Clock clk: 50 MHz on the board · not emulated: ja', ...RAN];
 
 uiTest('usability: bench: uart-two-fpga tried on its bench: the sender\'s BTN0, the receiver\'s display and LEDs; Pause, Power cycle, Max speed', E, async (page) => {

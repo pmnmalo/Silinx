@@ -13,6 +13,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { setupUi, uiTest, makeProject } from '../ui/harness.js';
 import { BenchSession } from './lib/bench-project.js';
+import { NOT_SIMULATED } from './lib/not-simulated.js';
 import { mcuActions, SLOW, blinkyLeds, blinkyLcd } from './lib/mcu-actions.js';
 import { same } from './lib/project-session.js';
 import { prng, seeds, stepsOf } from './lib/random.js';
@@ -72,7 +73,7 @@ for (const seed of seeds([9253])) {
     });
     await s.act('Try it', {}, () => m.tryIt('uno'), {
       want: { active: 'circ:bench.circ.json' }, ignore: [SLOW],
-      lines: ['Try it: uno on its board', 'Try it: bench: compiling…', 'Try it: bench: uno, bench ready, 2 board(s).'],
+      lines: ['Try it: uno on its board', 'Try it: bench: compiling…', NOT_SIMULATED.avr('uno'), NOT_SIMULATED.circuit('bench'), 'Try it: bench: uno, bench ready, 2 board(s).'],
     });
     const st = model();
     let got;

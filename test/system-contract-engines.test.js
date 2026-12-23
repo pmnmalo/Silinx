@@ -222,3 +222,8 @@ test('the scheduler unchanged by the contract: the uart example\'s message on a 
   assert.deepEqual(y.sys.links.get('ab').trace, x.sys.links.get('ab').trace);
   assert.deepEqual([x.sys.log, y.sys.log], [[], []]);
 });
+
+test('#10220 NodeEngine: its node\'s fidelity notes, which a run says (what its engine does not simulate)', { todo: 'NodeEngine drops them: a Pico\'s, an STM32\'s, an MSP430\'s and a PIC24\'s are not said' }, () => {
+  const notes = [{ kind: 'omits', text: 'its other pins' }];
+  assert.deepEqual(new NodeEngine(new StimulusNode({ ports: [port({ name: 'a', dir: 'out' })], fidelity: notes })).fidelity, notes);
+});

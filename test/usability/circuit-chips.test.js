@@ -14,6 +14,7 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { setupUi, uiTest, makeProject } from '../ui/harness.js';
 import { BenchSession } from './lib/bench-project.js';
+import { NOT_SIMULATED } from './lib/not-simulated.js';
 import { projectActions } from './lib/project-actions.js';
 import { SLOW } from './lib/mcu-actions.js';
 import { same } from './lib/project-session.js';
@@ -163,7 +164,7 @@ const SCOPE = '.doc:not([hidden]) .try-panel .emu-scope';
 const TRIED = ['Started : "Check Syntax".', 'Analyzing Verilog file "basys2/src/counter.v" into library work', 'Parsing VHDL file "basys2/src/knight.vhd" into library work',
   'Parsing VHDL file "basys2/src/speed_ctrl.vhd" into library work', 'Parsing VHDL file "basys2/src/bcd_counter.vhd" into library work', 'Analyzing Verilog file "basys2/src/sevenseg.v" into library work',
   'Parsing VHDL file "basys2/src/top.vhd" into library work', 'Elaborating top module <top>: 53 signals, 26 processes.', 'Process "Check Syntax" completed successfully', 'Try it: top on its board',
-  'Try it: bench: compiling…', 'Try it: bench: basys2: Clock clk: 50 MHz on the board', 'Try it: bench: basys2 ready, 1 board(s).',
+  'Try it: bench: compiling…', NOT_SIMULATED.compiled('basys2'), 'Try it: bench: basys2: Clock clk: 50 MHz on the board', 'Try it: bench: basys2 ready, 1 board(s).',
   'Try it: bench: basys2: the design is compiled (its netlist, by Yosys) and runs at up to the board\'s clock rate; registers without an initial value start at 0, as on the FPGA; the event-driven engine shows X values and the design\'s messages. Each display digit keeps the last pattern it showed between its refreshes, as your eye does on the real board.'];
 uiTest('usability: an FPGA\'s box in Try it: its oscilloscope on blinky-fpga\'s display scan', E, async (page) => {
   await page.setViewport(1440, 900);
