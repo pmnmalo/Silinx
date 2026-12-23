@@ -607,7 +607,9 @@ output of a LUT used as a shift register or as a RAM, and to an `SRL16E`'s data 
 outputs, and to its addresses and data (a `RAMB18E1` is timed, its output register with the delay of the output without it, the
 longer); to and from a `DSP48E1` with any register of its own; to and from the pins' DDR registers and SERDES. The timing step says
 how many of each the design has (information, no warning) and that the constraints were met on the paths timed, or that no clock was
-timed when the design has no other path; so do the Design Summary and the MCP server's report. On the 7-series a `create_clock` on a name that
+timed when the design has no other path; so do the Design Summary and the MCP server's report. On the 7-series Place & Route
+refuses a design with a latch, before nextpnr, which has no place for one (#9964, `src/xc7-latches.js`): the error names each
+latch's signal and its place in the sources. On the 7-series a `create_clock` on a name that
 is no port of the design is a warning of Place & Route.
 
 **The clocks of the Spartans' timing** (#9892, `src/fpga/timing-clocks.js`): a clock that is another one through LUTs that only

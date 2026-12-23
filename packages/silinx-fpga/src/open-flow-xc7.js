@@ -22,6 +22,7 @@ import { constrainedNets, clockLine } from './nextpnr-timing.js';
 import { NEXTPNR_UNTIMED, besideCapture, metOnTimed, nextpnrUntimed, untimedLine, untimedBlockLines, untimedBlocks } from './timing-untimed.js';
 import { otherNetlist } from './nextpnr-netlist.js';
 import { XC7_STEPS } from './open-flow-steps.js';
+import { LATCH_HINT, latchError, xc7Latches } from './xc7-latches.js';
 import { bestRun, logSeeds, seedsLine, seedsOfRuns } from './nextpnr-seeds.js';
 export { XC7_STEPS };
 
@@ -297,6 +298,8 @@ function mountXc7(ctx) {
     if (xdc.shared.length) throw new StepError(xdc.shared.map(x => `the pin ${x.pin} is given to ${x.ports.length} ports: ${x.ports.join(', ')}`).join('; '), [], 'Give each port a pin of its own (PACKAGE_PIN in the XDC).');
     // (a primitive with no site: refused before nextpnr is looked for, #9252)
     try { xc7Unplaceable(netlistText()); } catch (e) { throw new StepError(e.message, [], ''); }
+    const latches = latchError(xc7Latches(netlistText(), t => io.read(`open/${t}_syn.v`), top));
+    if (latches) throw new StepError(latches, [], LATCH_HINT);
     const nextpnr = tool();
     const chipdb = await loadChipdb(nextpnr, part, log, StepError);
     const router = nextpnr.router || 'router1';
