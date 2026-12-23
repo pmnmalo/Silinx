@@ -94,3 +94,13 @@ test('#9966 a constant and an initial value are computed at the width they are d
   ['a sum', "localparam signed [5:0] P = 4'sd7 + 4'sd7; assign y = P;", () => 14],
   ['a reg', "reg [5:0] r = ~4'd1; assign y = r;", () => 0b111110],
 ]));
+
+test('#10026 a signal made for an expression in a for generate is its own, one for each time round', () => {
+  const each = (b, more = '') => `wire [3:0] h = c; wire [3:0] o; assign y = o; genvar i;\n${more}generate for (i = 0; i < 4; i = i + 1) begin : g\n${b}\nend endgenerate`;
+  const U = 'module u(input p, output q);\n assign q = p;\nendmodule\n', x = (e, s, c) => (c ^ (e ? 15 : 0)) & 15;
+  all([
+    ['a port', each('u x(.p(h[i] ^ e), .q(o[i]));'), x, U],
+    ['a ?:', each('assign o[i] = h[i] ^ (e ? d[i] : s);'), (e, s, c, d) => (c ^ (e ? d : s)) & 15],
+    ['one in another', each('for (j = 0; j < 1; j = j + 1) begin : k\n u x(.p(h[i] ^ e), .q(o[i]));\n end', 'genvar j;\n'), x, U],
+  ]);
+});

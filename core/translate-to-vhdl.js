@@ -399,7 +399,11 @@ function generateForH(cx, g, vars) {
   declare(cx, g.var, 'loop', { t: 'int' });
   const r = forRange(cx, { value: g.init }, g.cond, g.step, 'generate');
   const decls = (g.decls || []).map(d => { declare(cx, d.name, 'signal', typeOf(cx, d.type)); return signalDecl(cx, d.name, d.init); });
-  const items = (g.items || []).flatMap(i => itemH(cx, i, vars));
+  // (the signals made for its items' expressions: its own, one for each time round, #10026)
+  const outer = cx.extra, own = cx.extra = [];
+  let items;
+  try { items = (g.items || []).flatMap(i => itemH(cx, i, vars)); } finally { cx.extra = outer; }
+  decls.push(...own);
   return [`${cx.vname(g.label || `gen_${g.var}`)}: for ${cx.name(g.var)} in ${r} generate`, ...(decls.length ? [...indent(decls), 'begin'] : []), ...indent(items), 'end generate;'];
 }
 // an if generate, else if branches and else included (#3501): VHDL-93 has neither elsif nor else generates (XST
