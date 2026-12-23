@@ -145,7 +145,7 @@ test('#6625 small random graphs: the exact latency, bits and multiplications tho
 // (a pipeline's problem by hand: nodes with kinds, accesses, variables)
 const mop = (id, d, args, w = 32) => ({ id, d, args, w, kind: 'op' });
 const mleaf = (id, kind = 'reg') => ({ id, d: 0, args: [], w: 32, kind });
-const modulo = (o) => ({ budget: 7.3, accesses: [], flags: {}, same: [], exit: null, together: [], pinned: [], regs: [], minII: 1, ...o });
+const modulo = (o) => ({ budget: 7.3, accesses: [], flags: {}, meet: [], exit: null, together: [], pinned: [], regs: [], minII: 1, ...o });
 
 test('#6625 a pipeline\'s accumulation acc += x * y: II 1, the addition a stage after the multiplication, 2 stages', async () => {
   // (1 acc, 2 x, 3 y variables; 4 = x * y 6 ns, 5 = acc + 4 3 ns: over 7.3 ns together)
@@ -162,16 +162,16 @@ test('#6625 a pipeline\'s memory: two reads on one port take II 2; another itera
   // (a[i] + a[i + 1]: 1, 2 addresses (inputs), 10, 11 their values, 12 their sum)
   const reads = (o = {}) => modulo({ nodes: [mleaf(1), mleaf(2), mleaf(10, 'q'), mleaf(11, 'q'), mop(12, 2, [10, 11])],
     accesses: [{ port: 'a', mem: 'a', write: false, stream: false, roots: [1], q: [10] }, { port: 'a', mem: 'a', write: false, stream: false, roots: [2], q: [11] }],
-    flags: { a: { intraWar: false, intraRaw: false, interRaw: false } }, minII: 2, heuristic: { ii: 2, depth: 3, stage: new Map([[10, 1], [11, 2], [12, 2]]), opStage: [0, 1], written: new Map() }, ...o });
+    flags: { a: { intraWar: false, intraRaw: false } }, minII: 2, heuristic: { ii: 2, depth: 3, stage: new Map([[10, 1], [11, 2], [12, 2]]), opStage: [0, 1], written: new Map() }, ...o });
   assert.deepEqual(await exactModulo(reads(), solver), { ii: 2, depth: 3, status: 'optimal', fits: true });
   // (b[j] = b[k] + 1: the read at 0, its value at 1, the write at 1; another iteration's read before it: II 2, unless the same
   // index or a DEPENDENCE says it false)
   const rmw = (o = {}) => modulo({ nodes: [mleaf(1), mleaf(2), mleaf(10, 'q'), mop(12, 2, [10])],
     accesses: [{ port: 'b', mem: 'b', write: false, stream: false, roots: [1], q: [10] }, { port: 'b#1', mem: 'b', write: true, stream: false, roots: [2, 12], q: [] }],
-    flags: { b: { intraWar: false, intraRaw: false, interRaw: false } }, heuristic: { ii: 2, depth: 2, stage: new Map([[10, 1], [12, 1]]), opStage: [0, 1], written: new Map() }, ...o });
+    flags: { b: { intraWar: false, intraRaw: false } }, meet: [[0, 1, 0, 1], [1, 0, 1, 1]], heuristic: { ii: 2, depth: 2, stage: new Map([[10, 1], [12, 1]]), opStage: [0, 1], written: new Map() }, ...o });
   assert.deepEqual(await exactModulo(rmw(), solver), { ii: 2, depth: 2, status: 'optimal', fits: true });
-  assert.deepEqual(await exactModulo(rmw({ same: [[0, 1]] }), solver), { ii: 1, depth: 2, status: 'optimal', fits: true });
-  assert.deepEqual(await exactModulo(rmw({ flags: { b: { intraWar: false, intraRaw: false, interRaw: true } } }), solver), { ii: 1, depth: 2, status: 'optimal', fits: true });
+  assert.deepEqual(await exactModulo(rmw({ meet: [] }), solver), { ii: 1, depth: 2, status: 'optimal', fits: true });
+  assert.deepEqual(await exactModulo(rmw({ meet: [[0, 1, 0, 1], [1, 0, 1, 2]] }), solver), { ii: 1, depth: 2, status: 'optimal', fits: true });
 });
 
 test('#6625 a pipeline\'s exit known late: the next iteration waits for it, unless its writes come after it (squashed); a stricter model said (mismatch)', async () => {
