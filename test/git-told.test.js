@@ -121,3 +121,58 @@ test('#9544 a project in no repository: nothing to tell apart; one not watched: 
   end();
   p.w.close();
 });
+
+// the project's page listening only from `listen()` on, a tab of its own with it
+const late = async (name) => {
+  const p = await setup(name);
+  p.w.close();
+  const seen = { mine: [], other: [] }, w = createProjectWatcher({ dirOf: () => p.dir, interval: 60_000 });
+  const listen = async () => {
+    const off = [w.subscribe(name, ev => seen.mine.push(ev), { client: 'tab-a' }), w.subscribe(name, ev => seen.other.push(ev), { client: 'tab-b' })];
+    await w.check(name);
+    return () => off.forEach(f => f());
+  };
+  const told = who => seen[who].splice(0).map(e => [e.command || null, ...e.changes.map(c => `${c.kind} ${path.posix.basename(c.path)}`).sort()]);
+  return { ...p, w, listen, told };
+};
+const GITS = ['changed a.vhd', 'created c.vhd', 'deleted b.vhd'];
+
+test('#9901 a command started before the page listens (Open and Pull): its files told as the command\'s, another program\'s without', async () => {
+  const p = await late('Late');
+  const end = await start(p, 'pull');
+  await p.listen();
+  p.sh('switch', '--quiet', 'ana');
+  await fs.writeFile(p.src('keep.vhd'), '-- another program\'s text\n');
+  await p.w.check(p.name);
+  assert.deepEqual([p.told('mine'), p.told('other')], [[], []], 'nothing told while the command runs');
+  end(); end();
+  await p.w.check(p.name);
+  assert.deepEqual(p.told('mine'), [['pull', ...GITS], [null, 'changed keep.vhd']]);
+  assert.deepEqual(p.told('other'), [[null, ...GITS], [null, 'changed keep.vhd']]);
+  // (ended: what comes later is another program's)
+  await fs.writeFile(p.src('a.vhd'), '-- another program, later\n');
+  await p.w.check(p.name);
+  assert.deepEqual(p.told('mine'), [[null, 'changed a.vhd']]);
+  p.w.close();
+});
+
+test('#9901 the project left and opened again while its command runs: still the command\'s; left for good, or opened once it ended: nothing', async () => {
+  const p = await late('Again');
+  const off = await p.listen();
+  const end = await start(p, 'switch');
+  off();
+  await p.listen();
+  p.sh('switch', '--quiet', 'ana');
+  end();
+  await p.w.check(p.name);
+  assert.deepEqual(p.told('mine'), [['switch', ...GITS]]);
+  p.w.close();
+  const q = await late('Left');
+  const stop = await start(q, 'switch');
+  q.sh('switch', '--quiet', 'ana');
+  stop();
+  await q.listen();
+  await q.w.check(q.name);
+  assert.deepEqual([q.told('mine'), q.told('other')], [[], []]);
+  q.w.close();
+});

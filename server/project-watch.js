@@ -57,6 +57,9 @@ export { diffScans };   // (core/scan-diff.js: the browser edition's too, web/js
 const SLOW = 4;
 
 export function createProjectWatcher({ dirOf, busy = () => false, interval = 500, scanDir = scan, wait = 2000, ownChange = isOwnChange } = {}) {
+  // key -> how many Git commands run in it, watched yet or not: a page may listen only once its command runs (Open and
+  // Pull), or leave the project and open it again meanwhile (#9901)
+  const commands = new Map(), running = name => commands.get(keyOf(name)) || 0;
   const watched = new Map();   // key -> { name, dir, listeners, snap, holds, writers, timer, inflight, next, wasBusy, resync, releases, ready }
   const NOBODY = Symbol('a hold of no page');
   const keyOf = name => String(name).toLowerCase();   // (case-insensitive file systems: one folder)
@@ -69,12 +72,12 @@ export function createProjectWatcher({ dirOf, busy = () => false, interval = 500
   }
   async function look(w) {
     await w.ready;
-    if (w.commands) return;   // (a Git command running: looked at once it ended, #9544)
+    if (running(w.name)) return;   // (a Git command running: looked at once it ended, #9544)
     const ranBefore = busy(w.name), heldBefore = w.holds > 0 || ranBefore, releases = w.releases;
     const opaqueBefore = w.opaque > 0 || w.opaqueResync, opaqueReleases = w.opaqueReleases;
     const t0 = Date.now();
     const now = await scanDir(w.dir);
-    if (w.commands) return;
+    if (running(w.name)) return;
     w.lookedAt = Date.now(); w.took = w.lookedAt - t0;
     const ran = ranBefore || busy(w.name), held = heldBefore || w.holds > 0 || ran;   // (held during the scan: its files may be our own)
     const opaque = opaqueBefore || w.opaque > 0;
@@ -127,7 +130,7 @@ export function createProjectWatcher({ dirOf, busy = () => false, interval = 500
     const key = keyOf(name);
     let w = watched.get(key);
     if (!w) {
-      w = { name, dir: dirOf(name), listeners: new Map(), snap: new Map(), holds: 0, commands: 0, ended: [], writers: new Set(), waiters: [], inflight: null, next: null, wasBusy: false, resync: false, releases: 0, opaque: 0, opaqueResync: false, opaqueReleases: 0 };
+      w = { name, dir: dirOf(name), listeners: new Map(), snap: new Map(), holds: 0, ended: [], writers: new Set(), waiters: [], inflight: null, next: null, wasBusy: false, resync: false, releases: 0, opaque: 0, opaqueResync: false, opaqueReleases: 0 };
       w.ready = scanDir(w.dir).then(s => { w.snap = s; });
       // (a project whose look takes long, a big one: looked at less often, the server's time spent mostly elsewhere, #4775)
       w.timer = setInterval(() => { if (Date.now() - (w.lookedAt || 0) >= SLOW * (w.took || 0)) poll(w, { after: false }).catch(() => {}); }, interval);
@@ -149,7 +152,7 @@ export function createProjectWatcher({ dirOf, busy = () => false, interval = 500
     // (another page's request on the project: its end waited for, then its changes read and told, so each page's are
     // told apart; a request of no page waits for none, as before)
     while (w && client && others() && watched.get(key) === w && Date.now() < until) {
-      if (w.holds || w.commands) {
+      if (w.holds || running(w.name)) {
         let timer;
         await new Promise(r => { w.waiters.push(r); timer = setTimeout(r, until - Date.now()); });
         clearTimeout(timer);
@@ -159,16 +162,19 @@ export function createProjectWatcher({ dirOf, busy = () => false, interval = 500
   }
 
   async function command(name, client, { command: said, mine }) {
-    const w = watched.get(keyOf(name));
-    if (!w || !client) return () => {};
-    await poll(w).catch(() => {});   // (what changed before it: told as it is)
-    w.commands++;
+    if (!client) return () => {};
+    const key = keyOf(name), before = watched.get(key);
+    if (before) await poll(before).catch(() => {});   // (what changed before it: told as it is)
+    commands.set(key, running(name) + 1);
     let done = false;
     return () => {
       if (done) return;
-      done = true; w.commands--;
+      done = true;
+      if (running(name) > 1) commands.set(key, running(name) - 1); else commands.delete(key);
+      const w = watched.get(key);   // (who watches it now, #9901; none: nobody to tell)
+      if (!w) return;
       w.ended.push({ client, command: said, mine });
-      if (!w.commands) wake(w);
+      if (!running(name)) wake(w);
       poll(w).catch(() => {});
     };
   }
