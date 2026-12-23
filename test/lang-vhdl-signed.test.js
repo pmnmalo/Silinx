@@ -12,6 +12,7 @@ import { designOf, compiledOf } from './compiled-diff.js';
 import { CC, lf, noCC } from './c-helpers.js';
 import { example } from './examples-lib.mjs';
 import { Simulator } from '../core/simulator.js';
+import { compile, elaborate } from '../core/compile.js';
 import { hdlToC } from '../core/hdl-c.js';
 import * as V from '../core/values.js';
 
@@ -187,27 +188,29 @@ const UNSIGNED = [['(c & a) > 40', (c, a) => V6(c, a) > 40], ['(not c) > "00111"
   .map(([text, f]) => ({ text, w: 1, value: (c, a) => Number(f(c, a)) }));
 engineTests('#9955 std_logic_unsigned', slvDesign('std_logic_unsigned', UNSIGNED), UNSIGNED);
 
-// a vector made of a slice whose length is known at run time only (K = 1 or 2, the bits past the slice zeros: #9956) has no
-// length of its own (#9963): equal where the lengths and the bits are the same, not false for its type's width; different
+// a vector made of a slice whose length is known at run time only (K = 1 or 2, the bits past the slice zeros: #9956):
+// equal where the lengths and the bits are the same, not false for its type's width; different
 // where the lengths and the values are, on both sides of = and /=, however deep the slice is
-const movingCases = (K) => {
+const movingCases = (K, signed) => {
   const s = `c(${K} downto 0)`, zeros = '(c(4 downto 3) = "00" and (a = \'1\' or c(2) = \'0\'))', fits = (c, a) => c < (a ? 8 : 4);
   const three = [[`('0' & ${s})`, 2], [`('0' & (not (not ${s})))`, 2], [`same('0' & ${s})`, 2], [`('0' & same(not (not ${s})))`, 2],
     [s, 3], [`(${s} and ${s})`, 3], [`same(${s})`, 3], [`same(not (not same(${s})))`, 3]];
   return three.flatMap(([x, n]) => {
     const at = n === 2 ? 0 : 1;   // (a: the K that gives x three bits)
+    // (std_logic_signed: "111" = "11", both -1; a function's result has no length known, #10517)
+    const minus1 = (c, a) => signed && n === 3 && !x.startsWith('same') && fits(c, a) && a === 1 && c === 7;
     const same3 = (c) => U(c, n) === 3, other = (c) => c >= 4;   // (the other K: four bits with the first a 1, or two)
     return [
       [`${zeros} and a = '${at}' and ${x} = "011"`, (c, a) => fits(c, a) && a === at && same3(c)],
       [`${zeros} and a = '${at}' and ${x} /= "011"`, (c, a) => fits(c, a) && a === at && !same3(c)],
-      [`${zeros} and a = '1' and c(2) = '1' and ${x} = "11"`, () => false],
-      [`${zeros} and a = '1' and c(2) = '1' and ${x} /= "11"`, (c, a) => fits(c, a) && a === 1 && other(c)],
+      [`${zeros} and a = '1' and c(2) = '1' and ${x} = "11"`, minus1],
+      [`${zeros} and a = '1' and c(2) = '1' and ${x} /= "11"`, (c, a) => fits(c, a) && a === 1 && other(c) && !minus1(c, a)],
       [`${zeros} and ${x} = ${x.replaceAll(s, `u(${K} downto 0)`)}`, (c, a) => fits(c, a)],
     ];
   }).map(([text, f]) => ({ text, w: 1, value: (c, a) => Number(f(c, a)) }));
 };
 for (const [lib, K] of [['numeric_std', "to_integer(unsigned'('0' & a)) + 1"], ['std_logic_signed', "conv_integer('0' & a) + 1"], ['std_logic_unsigned', "conv_integer('0' & a) + 1"]]) {
-  engineTests(`#9955 a vector made of a slice of a run-time length, ${lib}`, slvDesign(lib, movingCases(K)), movingCases(K));
+  engineTests(`#9955 a vector made of a slice of a run-time length, ${lib}`, slvDesign(lib, movingCases(K, lib === 'std_logic_signed')), movingCases(K, lib === 'std_logic_signed'));
 }
 
 // slices whose length is known at run time only (#9956), k = 0 to 3 of a and u's high bit: equal to a vector of their own
@@ -226,6 +229,47 @@ const RUNTIME = [
   [`unsigned(c(${KN} downto 0)) > 4`, (c, a) => low(c, a) > 4],
 ].map(([text, f]) => ({ text, w: 1, value: (c, a) => Number(f(c, a)) }));
 engineTests('#9956 slices of a run-time length', slvDesign('numeric_std', RUNTIME), RUNTIME);
+
+// what is made of such a slice (#9963) has the length VHDL gives it: std_logic_1164's = tells it, and a value's extension
+const S9 = `c(${KN} downto 0)`, U9 = `unsigned(${S9})`, G9 = `signed(${S9})`, sg = (c, a) => S(c, kn(c, a) + 1), len = (c, a) => kn(c, a) + 1;
+const bitsOf = (v, n) => U(v, n).toString(2).padStart(n, '0').slice(-n);
+// an expression, and its value as a text of bits, its length its own
+const MADE = [
+  [`'0' & ${S9}`, (c, a) => `0${bitsOf(c, len(c, a))}`], [`a & ${S9}`, (c, a) => a + bitsOf(c, len(c, a))], [`${S9} & a`, (c, a) => bitsOf(c, len(c, a)) + a],
+  [`${S9} & ${S9}`, (c, a) => bitsOf(c, len(c, a)).repeat(2)], [`a & ${S9} & "01"`, (c, a) => `${a}${bitsOf(c, len(c, a))}01`],
+  [`not ${S9}`, (c, a) => bitsOf(~c, len(c, a))], [`'0' & (not ${S9})`, (c, a) => `0${bitsOf(~c, len(c, a))}`], [`${S9} xor (not u(${KN} downto 0))`, (c, a) => '1'.repeat(len(c, a))],
+  [`std_logic_vector(${U9} + 1)`, (c, a) => bitsOf(c + 1, len(c, a))], [`std_logic_vector(${U9} - 1)`, (c, a) => bitsOf(c - 1, len(c, a))],
+  [`std_logic_vector(${U9} + unsigned(u(1 downto 0)))`, (c, a) => bitsOf(low(c, a) + (c & 3), Math.max(2, len(c, a)))],
+  [`std_logic_vector(${U9} * 2)`, (c, a) => bitsOf(low(c, a) * 2, 2 * len(c, a))], [`std_logic_vector(${U9} / 3)`, (c, a) => bitsOf(Math.floor(low(c, a) / 3), len(c, a))],
+  [`std_logic_vector(-${G9})`, (c, a) => bitsOf(-c, len(c, a))], [`std_logic_vector(abs ${G9})`, (c, a) => bitsOf(Math.abs(sg(c, a)), len(c, a))],
+  [`std_logic_vector(shift_left(${U9}, 1))`, (c, a) => bitsOf(c << 1, len(c, a))], [`std_logic_vector(shift_right(${G9}, 1))`, (c, a) => bitsOf(sg(c, a) >> 1, len(c, a))],
+  [`std_logic_vector(${U9} srl 1)`, (c, a) => bitsOf(low(c, a) >> 1, len(c, a))],
+];
+const MADE_OUTS = [
+  ...MADE.flatMap(([x, f]) => ['011', '1', '0000'].flatMap((lit) => [[`(${x}) = "${lit}"`, (c, a) => f(c, a) === lit], [`(${x}) /= "${lit}"`, (c, a) => f(c, a) !== lit]])),
+  ...MADE.map(([x, f]) => [`(${x}) = u(3 downto 0)`, (c, a) => f(c, a) === bitsOf(c, 4)]),
+  [`(${S9} and "11") = "10"`, (c, a) => (low(c, a) & 3) === 2],
+  [`(unsigned(c) + ${U9}) = 6`, (c, a) => U(c + low(c, a), 5) === 6],
+  [`(${U9} rem 3) = 1`, (c, a) => low(c, a) % 3 === 1],
+  [`${G9} < 0`, (c, a) => sg(c, a) < 0], [`${G9} = "11"`, (c, a) => sg(c, a) === -1], [`to_integer(${G9}) = -2`, (c, a) => sg(c, a) === -2],
+  [`resize(${G9}, 8) = -2`, (c, a) => sg(c, a) === -2], [`resize(-${G9}, 8) = 1`, (c, a) => S(-sg(c, a), len(c, a)) === 1],
+].map(([text, f]) => ({ text, w: 1, value: (c, a) => Number(f(c, a)) }));
+engineTests('#9963 what is made of a slice of a run-time length', slvDesign('numeric_std', MADE_OUTS), MADE_OUTS);
+
+// std_logic_signed's: such a slice, and what is made of it, signed by its own first bit
+const KS = "conv_integer('0' & a) + 1", SS = `c(${KS} downto 0)`, ss = (c, a) => S(c, a + 2);
+const SIGNED_OUTS = [[`${SS} < 0`, (c, a) => ss(c, a) < 0], [`(not ${SS}) < 0`, (c, a) => ss(~c, a) < 0], [`(a & ${SS}) < 0`, (c, a) => a === 1], [`conv_integer(${SS}) = -2`, (c, a) => ss(c, a) === -2],
+  [`(${SS} + 1) = -1`, (c, a) => ss(c + 1, a) === -1]].map(([text, f]) => ({ text, w: 1, value: (c, a) => Number(f(c, a)) }));
+engineTests('#9963 std_logic_signed: a slice of a run-time length', slvDesign('std_logic_signed', SIGNED_OUTS), SIGNED_OUTS);
+
+test('#9963 refused, with its line: a rotation of a slice of a run-time length', () => {
+  for (const [text, o] of [[`rotate_left(${U9}, 1) = 4`, 'rotate_left'], [`rotate_right(${U9}, 1) = 4`, 'rotate_right'], [`(${U9} rol 1) = 4`, 'rol']]) {
+    const source = slvDesign('numeric_std', [{ text }]), line = source[0].text.split('\n').findIndex((l) => l.includes('y0 <=')) + 1;
+    const lib = compile(source), d = elaborate(lib, 't');
+    assert.deepEqual([...lib.errors, ...d.diags].map((x) => [x.severity, x.line, x.message]), [['error', line,
+      `'${o}' of a slice whose length is known at run time only is not supported (give the slice bounds a constant apart)`]], text);
+  }
+});
 
 test('#9952 micro80-fpga\'s light8080: DAA, whose high nibble is a slice of a signed compared with "1001"', () => {
   const d = designOf(example('micro80-fpga').design.filter((f) => /light8080/.test(f.path)), 'light8080');

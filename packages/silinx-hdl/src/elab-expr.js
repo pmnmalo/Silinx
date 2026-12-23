@@ -16,7 +16,7 @@ import {
 } from './elaborate.js';
 import { arrayConcat, bindBuiltin, bindCall, bindVlogCall, compareStrings, joins, ownVector, positional, stringOf, svMethod, turnTo } from './elab-call.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
-import { besideSigned, bitOf, concatNode, equalLengths, lengthOf, lengthsDiffer, markOf, mixedSign, oneMoving } from './elab-sign.js';
+import { besideSigned, bitOf, castSlice, concatNode, equalLengths, hasLength, lengthOf, lengthsDiffer, markOf, mixedSign, oneMoving, withLength } from './elab-sign.js';
 export { BUILTIN_SUBPROGRAMS, TEXTIO_PROCS, aggregateParamType, bindTextio, boundFunction, checkCallNesting, pickOverload, positional } from './elab-call.js';
 
 const ARITH = new Set(['+', '-', '*', '/', '%', 'mod', 'rem', '**']);
@@ -247,7 +247,7 @@ function bindExpr0(E, e, expect, loc) {
       if (e.o === '~' || e.o === '-' || e.o === 'abs') t = a.t.kind === 'bool' ? BOOL : (a.t.kind === 'int' || a.t.kind === 'time' ? a.t : { ...vecT(a.t.w, a.t.s), ...markOf(a.t) });
       else t = E.lang === 'vhdl' && e.o === '!' ? BOOL : BIT;
       if (e.o === '~' && a.t.kind === 'logic' && a.t.scalar) t = bitOf(a.t.s);
-      return fold({ k: 'un', o: e.o, a, t });
+      return withLength(e.o, fold({ k: 'un', o: e.o, a, t }), loc);
     }
     case 'binary': return fold(bindBinary(E, e, expect, loc));
     case 'incdec': return bindIncdec(E, e, loc);   // (n++, --n inside an expression, #8809)
@@ -264,7 +264,7 @@ function bindExpr0(E, e, expect, loc) {
       let inner = bindExpr(E, e.expr, t || expect, loc);
       if (sn && sn.kind === 'logic' && inner.t.kind === 'str') inner = strAsLogic(inner, { t: vecT(1) });
       // (std_logic_vector'(…) / bit_vector'(…) carry their type mark: overloads on the type, #72)
-      if (sn && inner.t.kind === 'logic') { const { mark: _m, ...it } = inner.t; return fold({ k: 'conv', a: inner, ext: inner.t.s, t: { ...it, s: !!sn.signed, ...(sn.mark ? { mark: sn.mark } : {}) } }); }
+      if (sn && inner.t.kind === 'logic') { const { mark: _m, ...it } = inner.t, to = { ...it, s: !!sn.signed, ...(sn.mark ? { mark: sn.mark } : {}) }; return hasLength(inner) ? castSlice(inner, to) : fold({ k: 'conv', a: inner, ext: inner.t.s, t: to }); }
       return inner;
     }
   }
@@ -500,7 +500,7 @@ export function sliceNode(E, base, leftE, rightE, loc, dir) {
     // (unless its width does not depend on them: a 1-bit `par(a * 1 + 0 downto a * 1)` with a at integer'low, #4487)
     const fw = fixedWidth(E, left, right, vdir);
     moving = fw == null;
-    if (moving && !(E.inFunction && !E.inTask)) return { k: 'dslice', base, left, right, t: { ...vecT(base.t.w, base.t.s), moving }, dir: vdir, dyn: true };
+    if (moving && !(E.inFunction && !E.inTask)) return { k: 'dslice', base, left, right, t: { ...vecT(base.t.w, base.t.s), ...markOf({ ...base.t, moving: false }), moving }, dir: vdir, dyn: true };
     if (!(E.inFunction && !E.inTask)) w = fw;
   }
   return { k: 'dslice', base, left, right, t: { ...vecT(w, E.lang === 'vhdl' && base.t.s), ...(moving ? { moving, probed: true } : markOf(base.t)) }, ...(vdir ? { dir: vdir } : {}) };   // (VHDL: its prefix's type, #9952)
@@ -548,14 +548,15 @@ export const asText = (E, n, e, loc) => (E.lang === 'vhdl' && n.k === 'c' && n.t
 
 // std_logic_signed: std_logic_vector operands of arithmetic and comparisons are signed
 export function slvNum(E, n, beside) {
-  if (E.slvArith !== 'signed' || (n.t.made && beside?.t.moving) || n.t.kind !== 'logic' || n.t.mark !== 'std_logic_vector' || n.t.s) return n;
+  if (E.slvArith !== 'signed' || n.t.kind !== 'logic' || n.t.mark !== 'std_logic_vector' || n.t.s || (n.t.moving && !hasLength(n)) || (n.t.made && beside?.t.moving && !hasLength(beside))) return n;
+  if (hasLength(n)) return castSlice(n, vecT(n.t.w, true));
   return fold({ k: 'conv', a: n, ext: true, t: { ...n.t, s: true } });
 }
 
 function harmonizeVhdl(a, b) {
   // numeric_std: vector op integer -> integer converted to the vector's width
-  if (a.t.kind === 'logic' && (b.t.kind === 'int')) b = fold({ k: 'conv', a: b, ext: true, t: vecT(a.t.w, a.t.s) });
-  else if (b.t.kind === 'logic' && (a.t.kind === 'int')) a = fold({ k: 'conv', a, ext: true, t: vecT(b.t.w, b.t.s) });
+  if (a.t.kind === 'logic' && (b.t.kind === 'int')) b = { ...fold({ k: 'conv', a: b, ext: true, t: vecT(a.t.w, a.t.s) }), ofInt: true };
+  else if (b.t.kind === 'logic' && (a.t.kind === 'int')) a = { ...fold({ k: 'conv', a, ext: true, t: vecT(b.t.w, b.t.s) }), ofInt: true };
   return [a, b];
 }
 
@@ -609,7 +610,7 @@ function bindBinary(E, e, expect, loc) {
   }
   let a = null;
   for (let i = chain.length - 1; i >= 0; i--) {
-    const n = bindBinary1(E, ...chain[i], a);
+    const [x, , l] = chain[i], n = withLength(x.o, bindBinary1(E, ...chain[i], a), l);
     a = i ? fold(n) : n;
   }
   return a;

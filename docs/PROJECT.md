@@ -473,7 +473,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   compares with -8, `c + "111"` takes 1 away), as is a concatenation of literals and bits alone; a slice of a `signed`,
   whatever its bounds, and a concatenation with a `signed` among its parts are `signed`.
   With `std_logic_signed`, the same holds of a `std_logic_vector`, whatever it is made of: `(a & b) < 0`, `(not a) < 0`, `g(a) < 0`
-  (#9955); not yet of one made of a slice whose length is known at run time only (`c(k downto 0)`, #9963).
+  (#9955), a slice whose length is known at run time only among them (`c(k downto 0)`, #9963).
   A function's result has the sign of the type it declares, whatever its arguments' (#10516).
   Without it, `std_logic_vector`s of different lengths are never equal, a slice's whose length is known at run time only
   (`c(k downto 0) = "111"`) too (#9956).
@@ -481,6 +481,11 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   others kept, and nothing when it is null; the synthesis refuses one among the targets of an aggregate (#10628). A slice of
   an ascending vector (`z(k to k + 3)`) is at its own bits whatever its bounds (#10632). An assignment with a slice of a
   run-time length does not warn of a width mismatch, but where a function takes the slice (#10547).
+  **What is made of a slice whose length is known at run time only** (#9963) has the length VHDL gives it: `not`, `-`, `abs`, a
+  shift, a cast and a bitwise operator the slice's, a concatenation its parts' together, a sum its longer operand's, a product
+  both operands', a quotient the dividend's, a remainder the divisor's; a comparison, `resize` and `to_integer` read it so. A
+  rotation of one is refused, with its line. What a function of the design returns for one has no known length: it is compared
+  by its value (#10517).
 * **The sign of a Verilog operator's result** is IEEE 1364-2005's (5.5), at one bit too: `~`, `&`, `|` and `^` of `signed`
   operands are signed, and a wider expression extends them with their sign (#9962).
 * **An HDL source translated to the other language** (`core/translate.js`, #2693: the Design pane's read-only view of a
