@@ -25,7 +25,7 @@ test('#7894 each processor board\'s starter program is found, by its kind; a fol
     const n = node(b.id), files = starterFiles(b.id, n.id).files.map((f) => f.path);
     return [b.id, nodeProgramOf(n, files)?.kind];
   }));
-  assert.deepEqual(kinds, { 'arduino-uno': 'avr-asm', 'arduino-nano': 'avr-asm', 'explorer-1632': 'pic24-c', pico: 'python', 'pico-w': 'python', pico2: 'python', 'pico2-w': 'python',
+  assert.deepEqual(kinds, { 'arduino-uno': 'avr-asm', 'arduino-nano': 'avr-asm', 'arduino-mega': 'avr-asm', 'explorer-1632': 'pic24-c', pico: 'python', 'pico-w': 'python', pico2: 'python', 'pico2-w': 'python',
     'esp32-devkitc': 'python', 'esp32-c3-devkitm': 'python', 'esp32-s3-devkitc': 'python', 'microbit-v2': 'python', 'nucleo-f401re': 'stm32', bluepill: 'stm32', 'msp-exp430g2et': 'msp430', 'msp-exp430fr2433': 'msp430' });
   assert.equal(nodeProgramOf(node('arduino-uno'), ['uno/a.ino', 'uno/b.cpp']).kind, 'sketch');
   assert.equal(nodeProgramOf(node('explorer-1632'), ['pic/a.s']).kind, 'pic24-asm');

@@ -8,6 +8,7 @@
 import { logicalLines, scan } from './c-lex.js';
 import { inCpuNode } from './drawing-code.js';
 import { projectBenchModel } from './project-bench-model.js';
+import { mcuBoard } from './bench-doc.js';
 import { deviceKind } from './source-types.js';
 import { nodeOfPath } from './bench-layout.js';
 
@@ -42,7 +43,18 @@ export const isCpuSource = (path) => /\.(c|cc|cpp|cxx|h|hh|hpp|ino)$/i.test(Stri
  * processor board's node), 'ps' (a Zynq board's PS program, its ps/ folder), or null (an FPGA's: Silinx HLS's).
  * `files` the project's paths, `texts` its System document's text.
  */
-export function cpuOfSources(pj, { files = [], texts = {} } = {}) {
+export function cpuOfSources(pj, o = {}) {
+  const of = nodeOfSources(pj, o);
+  return (path) => { const n = of(path); return n === 'ps' ? 'ps' : n ? deviceKind(n) ?? null : null; };
+}
+/** The device a project's sources are for (#10121: an AVR's registers are its chip's): a predicate, path -> its board's
+ *  `mcu` ('ATmega2560'), or null; its arguments cpuOfSources's. */
+export function mcuOfSources(pj, o = {}) {
+  const of = nodeOfSources(pj, o);
+  return (path) => { const n = of(path); return n && n !== 'ps' ? mcuBoard(n.board)?.mcu ?? null : null; };
+}
+// the node a source is for: a predicate, path -> the bench's node, 'ps' (a Zynq board's PS program), or null
+function nodeOfSources(pj, { files = [], texts = {} } = {}) {
   const inCpu = inCpuNode(pj, { files, texts });
   const { model, implicit } = projectBenchModel(pj, { files, texts });
   const nodes = implicit || !model ? [] : model.nodes;
@@ -51,7 +63,7 @@ export function cpuOfSources(pj, { files = [], texts = {} } = {}) {
     if (c === 'ps') return 'ps';
     if (!c) return null;
     const id = nodeOfPath(path, nodes.map((n) => n.id));
-    return deviceKind(nodes.find((n) => n.id === id)) ?? null;
+    return nodes.find((n) => n.id === id) ?? null;
   };
 }
 

@@ -16,7 +16,7 @@ export const theBoards = (s) => s.replace(/\bthe (?=\S)/g, 'a ');
 
 export const SYSTEM_PT = {
   // toolbar
-  'Arduino Uno': 'Arduino Uno', 'Arduino Nano': 'Arduino Nano', 'Terminal': 'Terminal', 'Link': 'Ligação',
+  'Arduino Uno': 'Arduino Uno', 'Arduino Nano': 'Arduino Nano', 'Arduino Mega 2560': 'Arduino Mega 2560', 'Terminal': 'Terminal', 'Link': 'Ligação',
   'ESP32': 'ESP32',   // (#5495)
   'Pico': 'Pico',   // (#5494)
   'MQTT broker': 'broker MQTT', "Click the canvas to add an MQTT broker: the Pico Ws' messages, published and subscribed": 'Clique na tela para acrescentar um broker MQTT: as mensagens dos Pico W, publicadas e subscritas',   // (#5500)

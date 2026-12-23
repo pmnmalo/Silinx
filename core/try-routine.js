@@ -57,8 +57,8 @@ export async function tryRoutine({ board, source, file = '', label, regs = {}, m
   }
   const missing = r => { const l = codeLabels(r); return l.includes(label) ? null : { error: `no routine '${label}' in ${file || 'the program'} (its labels: ${l.join(', ') || 'none'})` }; };
   // (an MSP430's or an STM32's labels first from its text: a routine not there needs no build)
-  if (build) { const t = missing(await cpu.program(source, file, { device: b.chip })); if (t) return t; }
-  const r = await cpu.program(source, file, { build, device: b.chip });
+  if (build) { const t = missing(await cpu.program(source, file, { device: b.chip, board: b })); if (t) return t; }
+  const r = await cpu.program(source, file, { build, device: b.chip, board: b });
   if (r.error) return r;
   const no = missing(r);
   if (no) return no;
@@ -74,7 +74,7 @@ const codeLabels = r => { const data = new Set((r.data ?? []).map(v => v.name));
 export async function routinesOf(board, source, file = '') {
   const cpu = CPUS[mcuBoard(board)?.arch];
   if (!cpu) return { error: `not an Arduino's, a PIC24's, an MSP430's or an STM32's (${board})` };
-  const r = await cpu.program(source, file, { device: mcuBoard(board).chip });
+  const r = await cpu.program(source, file, { device: mcuBoard(board).chip, board: mcuBoard(board) });
   return r.error ? r : { routines: codeLabels(r), registers: cpu.spec.regs, example: cpu.spec.example };
 }
 
@@ -90,9 +90,9 @@ export function parseRegisters(text) {
 }
 
 // an AVR's program assembled: its words, its labels, a code label's test
-async function avrProgram(source, file) {
-  const { avrAssemble } = await import('./avr-asm.js');
-  const r = avrAssemble(source, { file });
+async function avrProgram(source, file, { board } = {}) {
+  const { avrAssemble, avrNames } = await import('./avr-asm.js');
+  const r = avrAssemble(source, { file, names: await avrNames(board?.mcu) });
   if (r.errors.length) return { error: `${file || 'the program'} does not assemble: ${r.errors.length} error(s), the first: line ${r.errors[0].line}: ${r.errors[0].message}` };
   // (a code label: its word's address within the program)
   return { ...r, isCode: n => r.labels[n] < r.words.length };

@@ -108,7 +108,8 @@ async function uploadMcu(j, name, n, s) {
   if (!tool.available) throw new Error(`its upload needs arduino-cli on the local server: ${tool.reason}`);
   // (a damaged .hex never written: the simulation's and Web Serial's own check, #9288)
   const { readFirmware } = await import('../core/avr-firmware.js');
-  const fw = readFirmware(s.image, await P.readFileBytes(name, s.image));
+  const { avrFlash } = await import('../core/avr-chips.js');
+  const fw = readFirmware(s.image, await P.readFileBytes(name, s.image), avrFlash(n.board));
   if (fw.error) throw new Error(fw.error);
   const args = ['upload', '--fqbn', AVR_FQBN[n.board], '--port', s.device.port, '--input-file', P.safeJoin(P.projectDir(name), s.image), '--verify'];
   const text = [];

@@ -21,6 +21,7 @@ test('each processor board has its device\'s sizes', () => {
   }
   assert.equal(memorySizes(node('a', 'arduino-uno')).flash.size, 32256);
   assert.equal(memorySizes(node('a', 'arduino-nano')).flash.size, 30720);
+  assert.deepEqual([memorySizes(node('a', 'arduino-mega')).flash.size, memorySizes(node('a', 'arduino-mega')).ram.size], [253952, 8192]);
   // (the PIC24FJ1024GB610: its user flash's words, its RAM's bytes)
   assert.deepEqual(memorySizes(node('pic', 'explorer-1632')), { flash: { size: FLASH_WORDS, unit: 'program words' }, ram: { size: RAM_END - RAM_START + 1, unit: 'bytes' }, fs: null });
   assert.equal(FLASH_WORDS, 352256);
@@ -102,8 +103,8 @@ test('the sizes the builds\' outputs say', () => {
   assert.equal(xc16Ram(''), null);
 });
 
-test('the assemblers\' builds say their memory, as lines and as their report (withMemory: a warning counted)', () => {
-  const uno = node('uno', 'arduino-uno'), a = assembleNode(uno, { main: 'uno/blink.asm', hex: 'uno/blink.hex' }, 'ldi r16, 0x20\nout 0x04, r16\nloop: rjmp loop\n');
+test('the assemblers\' builds say their memory, as lines and as their report (withMemory: a warning counted)', async () => {
+  const uno = node('uno', 'arduino-uno'), a = await assembleNode(uno, { main: 'uno/blink.asm', hex: 'uno/blink.hex' }, 'ldi r16, 0x20\nout 0x04, r16\nloop: rjmp loop\n');
   // (an AVR's assembly's report its callers': assembleNode is the page's start's)
   const avr = withMemory(a, firmwareMemory(uno, { flash: a.size, assembly: true }));
   assert.equal(avr.ok, true);

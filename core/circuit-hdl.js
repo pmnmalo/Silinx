@@ -7,7 +7,7 @@
 // same entity). A closed contact copies its driven side's net to its other side (one between two driven nets is an
 // error of the check, core/circuit-check.js). Isomorphic module.
 import { switchNets, switchLines, wiredContacts } from './circuit-hdl-switches.js';
-import { partDef, supplyPins, partDefOf } from './circuit-parts.js';
+import { partDef, supplyPins, partDefOf, pullAt } from './circuit-parts.js';
 import { circuitNets, netSupply } from './circuit-net.js';
 import { resistiveLinks } from './circuit-analog-parts.js';
 import { normalizeCircuit, circuitPorts } from './circuit.js';
@@ -184,7 +184,7 @@ function netPlan(m, V, ports) {
   const fresh = (base) => { let s = base, k = 1; while (used.has(s.toLowerCase())) s = `${base}_${++k}`; used.add(s.toLowerCase()); return s; };
   const typeOf = new Map(m.parts.map((p) => [p.id, p.type]));
   const strong = nets.nets.map((net) => net.pins.some((q) => q.dir === 'out' || q.dir === 'oc' || isSupply(q)));
-  const pulls = nets.nets.map((net) => [...new Set(net.pins.filter((q) => q.dir === 'weak').map((q) => partDef(typeOf.get(q.part)).pulls[0].value))]);
+  const pulls = nets.nets.map((net) => [...new Set(net.pins.map((q) => pullAt(typeOf.get(q.part), q)).filter(Boolean))]);
   // (an analog circuit's resistors, #5382: one from a supply's rail a pull of its other net; one between two other nets a
   // link, its driven side copied to the other as a closed contact's)
   const links = [];

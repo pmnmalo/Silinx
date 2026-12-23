@@ -66,6 +66,7 @@ const ABOUT = {
   // (a shield, #6321)
   mfs: "A shield placed on an Arduino Uno, its pins the Uno's header's: LEDs D1–D4 on D13, D12, D11, D10 (lit at 0); buttons S1–S3 on A1, A2, A3 (pulled up, 0 while pressed); the buzzer on D3 (sounding at 0); a four-digit display on two 74HC595s (data D8, clock D7, latch D4: the segments' byte, active low, then the digits' select, bits 0–3); a potentiometer on A0 (not read yet). Not a port of the HDL.",
   'arduino-uno': "Its headers' pins, the board's (D0…D13, A0…A5; SDA and SCL are A4 and A5): its 5V, 3V3 and GND power the breadboard; its other pins are its program's when the bench is tried (Try it).",
+  'arduino-mega': "Its headers' pins, the board's (D0…D53, A0…A15; SDA and SCL are D20 and D21, which the board pulls up with 10 kΩ): its 5V, 3V3 and GND power the breadboard; its other pins are its program's when the bench is tried (Try it).",
   'arduino-nano': "A DIP-30 that straddles a breadboard's channel, its pins the board's (D0…D13, A0…A7; A6 and A7 inputs only): its 5V, 3V3 and GND power the breadboard; its other pins are its program's when the bench is tried (Try it).",
   'esp32-devkitc': "Its two headers' pins, 1 inch apart (one on each breadboard), the board's GPIOs (GPIO34…GPIO39 inputs only; the flash's SD0…SD3, CMD and CLK, and EN, not simulated): its 5V, 3V3 and GND power the breadboard, its I/O at 3.3 V; its other pins are its MicroPython program's when the bench is tried (Try it).",
   // (the ESP32-C3's and ESP32-S3's DevKits, #6645)

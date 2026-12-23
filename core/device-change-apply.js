@@ -12,7 +12,8 @@
 // (web/js/device-change-ui.js, web/js/device-change-mcu-ui.js, through the page's store) and the MCP's change_device
 // alike. Isomorphic module.
 import * as C from './device-change.js';
-import { BENCH_PATH } from './bench-doc.js';
+import { BENCH_PATH, mcuBoard } from './bench-doc.js';
+import { partDef } from './circuit-parts.js';
 import { nodeConstraintsPath } from './bench-constraints.js';
 import { renameNode } from './bench-node.js';
 import { renameSettingsIn } from './project-entries.js';
@@ -152,6 +153,12 @@ export async function changeProcessor(P, name, m, p, r, H) {
   const pj = await P.readProject(name);
   if (pj.board && pj.board === r.was.type) await P.updateProject(name, (x) => ({ ...x, board: r.board.id }));
   const fw = model.parts.find((x) => x.id === p.id)?.firmware;
-  if (fw) H.say(`${r.name}: its program ${fw} kept`);
+  // (a firmware built for another chip, #10121: an Uno's on a Mega would run another program; its next build makes its own)
+  const was = mcuBoard(partDef(r.was.type)?.board)?.mcu, other = /\.(hex|elf)$/i.test(fw ?? '') && was !== r.board.mcu;
+  if (other && /(^|\/)build\/[^/]+$/.test(fw)) {
+    if ((await P.fileTree(name)).includes(fw)) await P.deleteFile(name, fw, { trash: true });
+    H.say(`${r.name}: its firmware ${fw} was the ${was}'s: its next Build, or its next run, makes the ${r.board.mcu}'s`);
+  } else if (other) H.say(`WARNING: ${r.name}: its program ${fw} was built for the ${was}: build it again for the ${r.board.mcu}`);
+  else if (fw) H.say(`${r.name}: its program ${fw} kept`);
   return { device: r.name, board: r.board.id };
 }

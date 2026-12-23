@@ -11,7 +11,7 @@ import { addNode } from '../core/bench-edit.js';
 import { systemInputs, systemFromInputs, loadEngines, disposeSystem } from '../core/bench-run.js';
 import { runSteps } from '../core/bench-stimulus.js';
 import { pinLevelNow } from '../core/bench-expect.js';
-import { avrAssemble } from '../core/avr-asm.js';
+import { avrAssemble, avrNames } from '../core/avr-asm.js';
 import { hexOf } from './pic24-node-lib.mjs';
 import { buildClang } from './stm32-lib.mjs';
 
@@ -71,11 +71,16 @@ const stm = async (part, rcc, port_, bit, v) => {
   return r.elf;
 };
 const avr = (v) => avrAssemble(['ldi r16, 1', 'out 0x0A, r16', `ldi r17, ${v}`, 'out 0x0B, r17', 'end: rjmp end']).hex;
+const M2560 = await avrNames('ATmega2560');
+const mega = (port, bit, v) => avrAssemble(['.include "m2560def.inc"', `ldi r16, ${1 << bit}`, `ldi r17, ${v << bit}`, `sts ${M2560.REGISTERS[`DDR${port}`] + (M2560.REGISTERS[`DDR${port}`] < 0x40 ? 0x20 : 0)}, r16`,
+  `sts ${M2560.REGISTERS[`PORT${port}`] + (M2560.REGISTERS[`PORT${port}`] < 0x40 ? 0x20 : 0)}, r17`, 'end: rjmp end'], { names: M2560 }).hex;
 const FR = [0x4382, 0x0130];   // (clr.w &PM5CTL0)
 /** Each board's RX pins and a program driving one: [file, its data]. */
 const DRIVES = {
   'arduino-uno': { D0: v => ['p/p.hex', avr(v)] },
   'arduino-nano': { D0: v => ['p/p.hex', avr(v)] },
+  // (its D0 PE0, D19 PD2, D17 PH0, D15 PJ0, #10121)
+  'arduino-mega': Object.fromEntries([['D0', 'E', 0], ['D19', 'D', 2], ['D17', 'H', 0], ['D15', 'J', 0]].map(([p, k, b]) => [p, v => ['p/p.hex', mega(k, b, v)]])),
   // (ANSF, LATF and TRISF)
   'explorer-1632': { RF4: v => ['p/p.hex', hexOf(['clr 0x06ce', `mov #${v ? 0x10 : 0}, w0`, 'mov w0, 0x06ca', 'mov #0xffef, w0', 'mov w0, 0x06c6', 'end: bra end'])] },
   'nucleo-f401re': { PA3: async v => ['p/out/p.elf', await stm('stm32f401re', 'RCC->AHB1ENR |= RCC_AHB1ENR_GPIOAEN', 'GPIOA', 3, v)] },
@@ -114,8 +119,8 @@ test('#9642 the boards whose UART\'s RX the bench holds idle: each here, or its 
 for (const [board, pins] of Object.entries(DRIVES)) {
   test(`#9642 ${board}: ${Object.keys(pins).join(', ')}, held at 1 from outside, driven to 0 and to 1 by its program`, async () => {
     for (const [pin, program] of Object.entries(pins)) for (const v of [0, 1]) {
-      // (the Picos' UARTs and the FR2433's second one: no USB serial port's; an STM32 says the USB chip's 1 is shorted)
-      const idle = /^pico/.test(board) || pin === 'P2_5', short = v === 0 && /^PA/.test(pin);
+      // (the Picos' UARTs, the FR2433's second one, a Mega's Serial1 to Serial3: no USB serial port's; an STM32 says the USB chip's 1 is shorted)
+      const idle = /^pico/.test(board) || pin === 'P2_5' || /^D1[579]$/.test(pin), short = v === 0 && /^PA/.test(pin);
       assert.deepEqual(await shown(board, pin, await program(v)), { idle, start: idle ? 1 : null, level: v, drawn: v,
         warnings: short ? [`p: ${pin} driven to 0 by the part and to 1 from outside: a short circuit on the board`] : [] }, `${pin} driven to ${v}`);
     }

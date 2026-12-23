@@ -295,7 +295,7 @@ function cursorStatus(path, lang, cpu) {
   return { el: st.el, syntax, show: (p, n = 1, indent = 2) => st.set([{ text: `Ln ${p.line + 1}, Col ${p.ch + 1}`, cls: 'pos' }, n > 1 ? `${n} selections` : '', indentText(indent), name]) };
 }
 
-export function createEditor(container, { text = '', lang = 'verilog', path = '', cpu = null, readOnly = false, check = null, project = () => null, breakpoints = false, onChange, onSave, onGotoDefinition, onCursor, onRename, onFix } = {}) {
+export function createEditor(container, { text = '', lang = 'verilog', path = '', cpu = null, mcu = null, readOnly = false, check = null, project = () => null, breakpoints = false, onChange, onSave, onGotoDefinition, onCursor, onRename, onFix } = {}) {
   // (onChange({ user }): user says whether the change was the user's own in the editor, #534)
   let parsed = { units: [], errors: [] }, syms = new Map(), parsedDoc = null;   // (parsedDoc: the text parsed)
   let externalDiags = [], runDiags = [];   // (runDiags: the console's, its runs', #6465)
@@ -399,7 +399,7 @@ export function createEditor(container, { text = '', lang = 'verilog', path = ''
         highlightSelectionMatches({ wholeWords: true }), search({ top: true }), flashField, pathField, stopField, uncoveredField, peersField, peerSelField,
         highlightingOf(status.syntax, lang, text.length), typingOf(lang), syntaxHighlighting(highlighter), EditorView.editorAttributes.of({ class: 'xl-editor' }), EditorView.contentAttributes.of({ 'aria-label': `${path.split('/').pop() || t('Text')}, ${t(editorLangName(status.syntax))}` }),
         viewSettings.extensions, readOnliness.of(EditorState.readOnly.of(readOnly)), phrasing.of(EditorState.phrases.of(phrases())),
-        lang === 'vhdl' || lang === 'verilog' ? autocompletion({ override: [ctx => (ro() ? null : completions(ctx))], icons: false, maxRenderedOptions: 200, addToOptions: [{ render: renderKind, position: 20 }] }) : wordsCompletion(status.syntax, cpu, renderKind, project),   // (the others', #6488)
+        lang === 'vhdl' || lang === 'verilog' ? autocompletion({ override: [ctx => (ro() ? null : completions(ctx))], icons: false, maxRenderedOptions: 200, addToOptions: [{ render: renderKind, position: 20 }] }) : wordsCompletion(status.syntax, cpu, renderKind, project, mcu),   // (the others', #6488)
         keymap.of([...keys, ...closeBracketsKeymap, ...completionKeymap, ...searchKeymap, ...historyKeymap, ...defaultKeymap]),
         EditorView.updateListener.of(u => {
           if (u.docChanged) {

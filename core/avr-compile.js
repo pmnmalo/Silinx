@@ -5,10 +5,10 @@
 import { boardKind, boardLangError, mcuBoard } from './bench-doc.js';
 import { relInNode, builtFirmwarePath } from './bench-layout.js';
 import { compiles } from './device-classes.js';
-import { avrAssemble, avrMessage } from './avr-asm.js';
+import { avrAssemble, avrMessage, avrNames } from './avr-asm.js';
 
 /** The boards arduino-cli compiles for (a sketch), and Silinx's AVR assembler assembles for (an .asm, #5933): their Fully Qualified Board Name (the Arduino AVR core's, arduino:avr). */
-export const AVR_FQBN = { 'arduino-uno': 'arduino:avr:uno', 'arduino-nano': 'arduino:avr:nano:cpu=atmega328' };
+export const AVR_FQBN = { 'arduino-uno': 'arduino:avr:uno', 'arduino-nano': 'arduino:avr:nano:cpu=atmega328', 'arduino-mega': 'arduino:avr:mega:cpu=atmega2560' };
 /** The Arduino core arduino-cli needs (`arduino-cli core install arduino:avr`). */
 export const AVR_CORE = 'arduino:avr';
 // a sketch's files, as the Arduino IDE builds them (its .ino joined into one, the others compiled and linked with it)
@@ -108,8 +108,8 @@ export function nodeAssembly(node, files) {
  * ERROR and WARNING lines by file and line, the firmware made), errors, warnings (their counts) }; its memory report
  * its callers' (core/mcu-memory.js withMemory: this module is the page's start's, #6542).
  */
-export function assembleNode(node, asm, text) {
-  const r = avrAssemble(text, { file: asm.main });
+export async function assembleNode(node, asm, text) {
+  const r = avrAssemble(text, { file: asm.main, names: await avrNames(mcuBoard(node.board)?.mcu) });
   const lines = [`${node.id}: its program ${asm.main} for ${node.board}, by Silinx's AVR assembler.`,
     ...r.errors.map(e => `ERROR: ${avrMessage(e)}`), ...r.warnings.map(w => `WARNING: ${avrMessage(w)}`)];
   const counts = `${r.errors.length} error(s), ${r.warnings.length} warning(s)`;

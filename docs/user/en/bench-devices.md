@@ -3,7 +3,7 @@
 [User's guide](README.md)
 
 A project is what its bench holds, and its bench may hold several devices cabled together, designed, simulated and
-tried as one: an FPGA module of the project on its board, a microcontroller running its firmware (an Arduino Uno or Nano, an Explorer 16/32 with its PIC24,
+tried as one: an FPGA module of the project on its board, a microcontroller running its firmware (an Arduino Uno, Nano or Mega 2560, an Explorer 16/32 with its PIC24,
 a Raspberry Pi Pico or Pico W, an ESP32 DevKitC, ESP32-C3-DevKitM-1 or ESP32-S3-DevKitC-1, an MSP430 LaunchPad), a Zynq board's processor and programmable logic, the parts on the
 breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO, SPI, I²C and MQTT. Its specification is
 [SPECIFICATION.md](../../SPECIFICATION.md); its roadmap is #4695.
@@ -42,7 +42,7 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
   for its own processes (an FPGA's Check Syntax, RTL schematic, and Synthesize, Implement Design and Generate
   Programming File on its own board, built in `build/nodes/<id>/`, #5446). Each row's **[Add]** adds a source there: the
   bench's own modules, a device's, the Library's ([Add Source](designing.md)).
-- **Place the boards** from the Parts panel's **Boards**: an FPGA board, an Arduino Uno or Nano, an Explorer 16/32, a
+- **Place the boards** from the Parts panel's **Boards**: an FPGA board, an Arduino Uno, Nano or Mega 2560, an Explorer 16/32, a
   Raspberry Pi **Pico** or **Pico W**, an **ESP32** DevKitC, a Zynq board; and from its **Instruments**, a **Terminal**
   (a computer's serial terminal) or an **MQTT Broker**. Its **Chips** place a bare chip as a device of its own: an FPGA
   in one of its packages, or an ATmega328P, an RP2040 or an MSP430G2553, which runs as its board's microcontroller (an
@@ -139,7 +139,7 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
   done, a warning for what could not be kept. A version of the project is kept first, and one Undo brings it all back. A
   lone board changes the same way (its folder renamed with its board, as Design Properties does). A
   **processor board** changes the same way, its dialog New Project's fields for one (Device Type, Evaluation Development
-  Board, a Pico's Python Firmware): another board of its type (an Arduino Uno a Nano, a Pico a Pico W or a Pico 2), or,
+  Board, a Pico's Python Firmware): another board of its type (an Arduino Uno a Nano or a Mega 2560, whose chip needs its program built again, a Pico a Pico W or a Pico 2), or,
   its program in MicroPython, a board of another type that runs it (an ESP32, a micro:bit), the console saying its pins
   differ. Its program is kept; its UARTs, SPI and I²C buses become the new board's of their kind in order, their cables
   following (a Pico's UART0 an ESP32's UART2); its name, when it is its board's default (uno), follows the new board (nano),
@@ -467,7 +467,7 @@ An Arduino Uno's or Nano's firmware can also be loaded from the browser through 
 Safari, nor the iPad): its `.hex` (or `.elf`) goes through the board's bootloader (STK500, as the Arduino IDE does), then
 is read back and compared. The browser edition always does so (its FPGA devices are programmed over WebUSB, in Chrome and
 Edge); with the local server, **Program** of an Arduino whose board it does not see offers **Web Serial…** in its
-*Choose the Board* window.
+*Choose the Board* window. An Arduino Mega 2560 has another bootloader: it is programmed by the local server, through arduino-cli.
 
 A Raspberry Pi Pico's, a Pico 2's or an ESP32's MicroPython program is written on its board over MicroPython's raw REPL,
 as mpremote does it, with nothing to install: its program (its top) as `main.py`, its folder's other `.py` files at

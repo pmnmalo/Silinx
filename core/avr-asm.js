@@ -1,16 +1,20 @@
 // Silinx - an AVR assembler (#5933, part of #5892): an Arduino node's assembly program (its .asm) made the flash's words
 // and its .hex, in the browser and on the local server, with no avra, avrasm2 or avr-as. Its syntax is avrasm2's (avra's):
-// one statement a line, ';' comments, 'label:' labels, the ATmega328P's names built in (core/avr-m328p.js, as
-// `.include "m328Pdef.inc"` gives them: PORTB, UDRE0, INT0addr, RAMEND, XL..ZH), the AVRe+ instruction set of the
-// ATmega328P (every mnemonic of the AVR Instruction Set Manual it has, their aliases too: lsl, tst, clr, ser, sbr, cbr,
-// breq…), the directives .include .device .equ .set .def .undef .org .cseg .dseg .eseg .db .dw .byte .list .nolist
+// one statement a line, ';' comments, 'label:' labels, its chip's names built in (the ATmega328P's, core/avr-m328p.js, as
+// `.include "m328Pdef.inc"` gives them: PORTB, UDRE0, INT0addr, RAMEND, XL..ZH; an Arduino Mega 2560's ATmega2560's,
+// core/avr-m2560.js, given, #10121), the AVRe+ instruction set of the chip (every mnemonic of the AVR Instruction Set Manual
+// it has, their aliases too: lsl, tst, clr, ser, sbr, cbr, breq…; the ATmega2560's elpm, eijmp and eicall), the directives .include .device .equ .set .def .undef .org .cseg .dseg .eseg .db .dw .byte .list .nolist
 // .exit, and expressions as avrasm2's: decimal, $ff, 0xff, 0b101, 'c', a name, PC, ( ) and the C operators, low() high()
 // byte2() byte3() lwrd() hwrd(); avr-as's lo8() hi8() too. Its errors and warnings are by line, every line assembled though
 // an earlier one failed; a label defined twice is refused, naming both lines (#5893's lesson).
-import { REGISTERS, BITS, VECTORS, MEMORY } from './avr-m328p.js';
+import * as M328P from './avr-m328p.js';
 
-/** The flash's size in words (the ATmega328P's 32 KB). */
-const FLASH_WORDS = 0x4000;
+/** A chip's names for avrAssemble, by its name (a board's `mcu`): the ATmega328P's here, the ATmega2560's loaded on its
+ *  first use (#10121). */
+export const avrNames = async (mcu) => (mcu === 'ATmega2560' ? import('./avr-m2560.js') : M328P);
+
+/** The flash's size in words. */
+const flashWords = ({ MEMORY }) => (MEMORY.FLASHEND + 1) / 2;
 
 function fail(msg) { throw new Error(msg); }
 
@@ -120,7 +124,7 @@ const regBit = (op) => (c) => { if (c.ops.length !== 2) fail('2 operands: Rr, b'
 const ioBit = (op) => (c) => { if (c.ops.length !== 2) fail('2 operands: A, b'); return [op | (range(c.value(c.ops[0]), 0, 31, 'A') << 3) | range(c.value(c.ops[1]), 0, 7, 'b')]; };
 const far = (op) => (c) => {
   if (c.ops.length !== 1) fail('1 operand: k');
-  const k = c.env.pass === 2 ? range(c.value(c.ops[0]), 0, FLASH_WORDS - 1, 'k') : 0;
+  const k = c.env.pass === 2 ? range(c.value(c.ops[0]), 0, c.env.words - 1, 'k') : 0;
   return [op | (((k >> 17) & 0x1f) << 4) | ((k >> 16) & 1), k & 0xffff];
 };
 
@@ -197,8 +201,23 @@ const TABLE = {
     return [(p === 'z' ? 0x9004 : 0x9005) | (d << 4)];
   },
 };
-/** The instructions the assembler knows (the ATmega328P's, their aliases too). */
-export const MNEMONICS = Object.keys(TABLE).sort();
+// the ATmega2560's too, whose flash is past 64 K words (#10121): RAMPZ:Z read, EIND:Z jumped to and called
+const TABLE_22 = {
+  ...TABLE, eijmp: fixed(0x9419), eicall: fixed(0x9519),
+  elpm: (c) => {
+    if (!c.ops.length) return [0x95d8];
+    if (c.ops.length !== 2) fail('elpm, or elpm Rd, Z / Z+');
+    const d = register(c.ops[0], c.env), p = c.ops[1].replace(/\s+/g, '').toLowerCase();
+    if (p !== 'z' && p !== 'z+') fail(`elpm: Z or Z+, not ${c.ops[1].trim()}`);
+    if (p === 'z+' && (d === 30 || d === 31)) c.warn(`elpm with r${d}, a byte of the pointer Z+ it changes: the result is undefined`);
+    return [(p === 'z' ? 0x9006 : 0x9007) | (d << 4)];
+  },
+};
+const tableOf = (names) => (flashWords(names) > 0x10000 ? TABLE_22 : TABLE);
+/** The instructions the assembler knows for a chip (its names'), their aliases too. */
+export const mnemonicsOf = (names) => Object.keys(tableOf(names)).sort();
+/** The ATmega328P's. */
+export const MNEMONICS = mnemonicsOf(M328P);
 
 // a line's operands, split at the commas outside quotes and parentheses
 function split(text) {
@@ -239,16 +258,25 @@ function dbBytes(text, c) {
   return out;
 }
 
-const BUILTIN = Object.fromEntries(Object.entries({ ...REGISTERS, ...BITS, ...VECTORS, ...MEMORY }).map(([k, v]) => [k.toUpperCase(), v]));
+const builtins = new Map();
+function builtinOf(names) {
+  const { REGISTERS, BITS, VECTORS, MEMORY } = names;
+  if (!builtins.has(names)) builtins.set(names, Object.fromEntries(Object.entries({ ...REGISTERS, ...BITS, ...VECTORS, ...MEMORY }).map(([k, v]) => [k.toUpperCase(), v])));
+  return builtins.get(names);
+}
 const DEFS = { xl: 26, xh: 27, yl: 28, yh: 29, zl: 30, zh: 31 };
-const INCLUDES = /^"?(m328p?def\.inc|atmega328p?\.inc)"?$/i;
+// a chip's include file and its device's name (`.include "m328Pdef.inc"`, `.device ATmega328P`; the ATmega328's too)
+const includeOf = (names) => `m${names.CHIP.slice(6)}def.inc`;
+const isInclude = (names, s) => new RegExp(`^"?(m${names.CHIP.slice(6)}?def|${names.CHIP}?)\\.inc"?$`, 'i').test(s);
+const isDevice = (names, s) => new RegExp(`^${names.CHIP}?$`, 'i').test(s);
 
 /**
- * A source assembled (its lines, or its text): { words (a Uint16Array of the flash's words from 0, the erased 0xffff
+ * A source assembled (its lines, or its text) for a chip (`names`: avrNames's, the ATmega328P's when not given): { words (a Uint16Array of the flash's words from 0, the erased 0xffff
  * between), size (the words used, the highest address + 1), hex (its Intel HEX), eeprom (a Uint8Array, or null), labels
  * (their word addresses), errors, warnings } (each { file, line, message }, the line counted from 1).
  */
-export function avrAssemble(lines, { file = '' } = {}) {
+export function avrAssemble(lines, { file = '', names = M328P } = {}) {
+  const { MEMORY, CHIP } = names, BUILTIN = builtinOf(names), table = tableOf(names), FLASH_WORDS = flashWords(names);
   const src = Array.isArray(lines) ? lines : String(lines).split(/\r?\n/);
   const errors = [], warnings = [], where = {}, labels = {}, dataNames = new Set(), code = {};
   const at = (list, line, message) => list.push({ file, line, message });
@@ -259,7 +287,7 @@ export function avrAssemble(lines, { file = '' } = {}) {
     const seg = { cseg: 0, dseg: MEMORY.RAMSTART ?? 0x100, eseg: 0 };
     let cur = 'cseg', exited = false;
     const env = {
-      pass, defs, pc: 0,
+      pass, defs, pc: 0, words: FLASH_WORDS,
       lookup(name) {
         const low = name.toLowerCase();
         if (low in symbols) return symbols[low];
@@ -299,8 +327,8 @@ export function avrAssemble(lines, { file = '' } = {}) {
         };
         if (lowHead[0] === '.') {
           const d = lowHead.slice(1);
-          if (d === 'include') { if (!INCLUDES.test(rest.trim())) fail(`.include ${rest.trim()}: only the ATmega328P's names, "m328Pdef.inc", are built in`); return; }
-          if (d === 'device') { if (!/^atmega328p?$/i.test(rest.trim())) fail(`.device ${rest.trim()}: the assembler is the ATmega328P's`); return; }
+          if (d === 'include') { if (!isInclude(names, rest.trim())) fail(`.include ${rest.trim()}: only the ${CHIP}'s names, "${includeOf(names)}", are built in`); return; }
+          if (d === 'device') { if (!isDevice(names, rest.trim())) fail(`.device ${rest.trim()}: the assembler is the ${CHIP}'s`); return; }
           if (d === 'list' || d === 'nolist' || d === 'listmac') return;
           if (d === 'exit') { exited = true; return; }
           if (d === 'cseg' || d === 'dseg' || d === 'eseg') { cur = d; return; }
@@ -317,7 +345,7 @@ export function avrAssemble(lines, { file = '' } = {}) {
             return;
           }
           if (d === 'undef') { delete defs[rest.trim().toLowerCase()]; return; }
-          if (d === 'org') { seg[cur] = range(evaluate(rest, env), 0, 0xffff, '.org'); return; }
+          if (d === 'org') { seg[cur] = range(evaluate(rest, env), 0, Math.max(FLASH_WORDS - 1, 0xffff), '.org'); return; }
           if (d === 'byte') { if (cur === 'cseg') fail('.byte reserves data memory or EEPROM (.dseg, .eseg)'); seg[cur] += range(evaluate(rest, env), 1, 0xffff, '.byte'); return; }
           if (d === 'db' || d === 'dw') {
             if (cur === 'dseg') fail(`.${d} in the data segment: .byte reserves it (its values are the program's to write)`);
@@ -330,7 +358,7 @@ export function avrAssemble(lines, { file = '' } = {}) {
           if (d === 'macro' || d === 'endm' || d === 'endmacro' || d === 'if' || d === 'ifdef' || d === 'ifndef' || d === 'else' || d === 'elif' || d === 'endif') fail(`.${d}: macros and conditional assembly are not supported yet`);
           fail(`no directive .${d}`);
         }
-        const enc = TABLE[lowHead] ?? fail(`no instruction ${head}`);
+        const enc = table[lowHead] ?? fail(`no instruction ${head}`);
         if (pass === 2 && cur === 'cseg') code[line] = seg.cseg;   // (its instruction's address, a breakpoint's, #6565)
         for (const w of enc(c)) put(w);
       } catch (e) { if (pass === 2) at(errors, line, e.message); }

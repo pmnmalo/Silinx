@@ -1,10 +1,11 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // What an AVR node's program uses that its engine leaves out, said once a run (#5499; the node: core/bench-sim-avr.js, its
-// notes AVR_FIDELITY): the SPI and the TWI as a peripheral, the analog comparator, timer 2's own crystal. Its registers'
+// notes AVR_FIDELITY): the SPI and the TWI as a peripheral, the analog comparator, timer 2's own crystal, an ATmega2560's external memory. Its registers'
 // writes watched after avr8js's own hooks, set again by a watchdog's reset (the node's build()).
 //
 // Isomorphic ES module, no DOM.
 
+const XMCRA = 0x74, SRE = 0x80;   // (a chip with an external memory interface, #10121)
 const SPCR = 0x4c, ACSR = 0x50, ADCSRB = 0x7b, ASSR = 0xb6, TWAR = 0xba, TWCR = 0xbc;   // (their data addresses)
 const SPE = 0x40, MSTR = 0x10, TWEN = 0x04, TWEA = 0x40, ACBG = 0x40, ACIE = 0x08, ACIC = 0x04, ACME = 0x40, AS2 = 0x20;
 
@@ -29,5 +30,6 @@ export function watchOmitted(node) {
   onWrite(ACSR, v => { reads = 0; if (v & (ACBG | ACIE | ACIC)) comparator(); });
   cpu.readHooks[ACSR] = () => { if (++reads === 2) comparator(); return cpu.data[ACSR]; };
   onWrite(ADCSRB, v => { if (v & ACME) comparator(); });
+  if (node.chip.xmem) onWrite(XMCRA, v => { if (v & SRE) say('xmem', 'the external memory interface (XMCRA\'s SRE) is not simulated: its addresses past the RAM hold nothing'); });
   if (node.chip.asyncTimer !== null) onWrite(ASSR, v => { if (v & AS2) say('timer2', 'timer 2\'s own crystal (ASSR\'s AS2) is not simulated: the timer goes on with the CPU\'s clock'); });
 }

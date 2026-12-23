@@ -21,6 +21,7 @@ export const hasWebSerial = (nav = globalThis.navigator) => !webSerialMissing(na
 export async function programOverWebSerial({ project, node, image, log, nav = globalThis.navigator }) {
   const fail = why => { log(`ERROR: ${node.id}: ${why}`, 'err'); return false; };
   const boot = BOOTLOADERS[node.board];
+  if (node.board === 'arduino-mega') return fail('Silinx loads a firmware over Web Serial on an Arduino Uno or Nano: an Arduino Mega 2560 is programmed by the local server, with arduino-cli');
   if (!boot) return fail(`Silinx loads a firmware over Web Serial on an Arduino Uno or Nano, not on ${node.board}`);
   const missing = webSerialMissing(nav);
   if (missing) return fail(missing);

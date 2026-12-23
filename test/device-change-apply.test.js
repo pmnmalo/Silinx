@@ -56,6 +56,25 @@ test('#7731 changeProcessor: an Uno a Nano, its name and folder following, its p
   assert.deepEqual((await bench('Ap2')).cables, [{ id: 'serial', a: 'nano.Serial', b: 'fpga.uart' }]);
 });
 
+test('#10121 an Uno a Mega 2560: its firmware built for the ATmega328P taken off, the next build the ATmega2560\'s; one given elsewhere, a warning; back to an Uno the same', async () => {
+  await mcp('new_project', { name: 'Ap4', board: 'arduino-uno' });
+  await P.writeFile('Ap4', 'uno/build/blink.hex', ':00000001FF\n');
+  const change = async (to) => {
+    const m = await bench('Ap4'), p = m.parts[0], calls = [], said = [];
+    const r = M.changedProcessorPart(m, p.id, to, { taken: [] });
+    const moved = { ...hooks(calls, said), moveFolder: async (a, b) => { await P.renameFile('Ap4', a, b); return [`moved ${a} ${b}`]; } };
+    await A.changeProcessor(P, 'Ap4', m, p, r, moved);
+    return said;
+  };
+  assert.deepEqual(await change('arduino-mega'), ['uno: its Arduino Uno the Arduino Mega 2560 now, where it was', 'moved uno mega',
+    'mega: its firmware mega/build/blink.hex was the ATmega328P\'s: its next Build, or its next run, makes the ATmega2560\'s']);
+  assert.deepEqual([(await P.fileTree('Ap4')).filter((f) => f.startsWith('mega/')), (await P.readProject('Ap4')).board], [['mega/blink.asm'], 'arduino-mega']);
+  // (a .hex of the user's own, not in the build folder: kept, said)
+  const m = await bench('Ap4');
+  await P.writeFile('Ap4', 'bench.circ.json', JSON.stringify({ ...m, parts: m.parts.map((p) => ({ ...p, firmware: 'mega/given.hex' })) }));
+  assert.deepEqual((await change('arduino-uno')).at(-1), 'WARNING: uno: its program uno/given.hex was built for the ATmega2560: build it again for the ATmega328P');
+});
+
 test('#7731 changeSingle: its bench, setSingle, then its constraints; its language line left to setSingle', async () => {
   await mcp('new_project_from_example', { example: 'gates-fpga', name: 'Ap3' });
   const m = await bench('Ap3'), p = m.parts[0];

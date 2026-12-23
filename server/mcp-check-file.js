@@ -17,7 +17,7 @@ const FAILED = 'the checker\'s messages, which quote the source\'s names';
 /** check_syntax's result for the file `rel` of the project `name`. */
 export async function checkFile(name, rel) {
   const pj = await readProject(name);
-  const { cpuOfSources, cpuC, checkCpuC, isCpuSource } = await import('../core/cpu-c.js');
+  const { cpuOfSources, mcuOfSources, cpuC, checkCpuC, isCpuSource } = await import('../core/cpu-c.js');
   const tree = await P.fileTree(name);
   const texts = {};
   for (const f of [benchFileOf(tree)].filter(Boolean)) { try { texts[f] = await P.readFile(name, f); } catch { /* unreadable */ } }
@@ -38,7 +38,7 @@ export async function checkFile(name, rel) {
   } else if (asm || data) {
     checker = asm ? asmName(asm) : dataName(data);
     lines.push(`Analyzing ${checker} file "${rel}"`);
-    diags = asm ? checkAsm(text, rel, asm) : checkData(text, rel, data);
+    diags = asm ? checkAsm(text, rel, asm, mcuOfSources(pj, { files: tree, texts })(rel)) : checkData(text, rel, data);
   } else if (cpu) {
     lines.push(`Analyzing ${cpuC(cpu).name} file "${rel}"`);
     diags = checkCpuC(text, rel, cpu, { files: tree }).diagnostics;

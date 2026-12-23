@@ -33,6 +33,9 @@
 // ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 // POSSIBILITY OF SUCH DAMAGE.
 
+/** The chip's name. */
+export const CHIP = 'ATmega328P';
+
 /** The registers' addresses. */
 export const REGISTERS = {
   ACSR:0x30,ADC:0x78,ADCH:0x79,ADCL:0x78,ADCSRA:0x7a,ADCSRB:0x7b,ADCW:0x78,ADMUX:0x7c,ASSR:0xb6,CLKPR:0x61,DDRB:0x4,
@@ -112,4 +115,4 @@ export const VECTORS = {
   WDTaddr:0xc
 };
 /** The memory's ends and sizes. */
-export const MEMORY = { E2END: 0x3ff, E2PAGESIZE: 0x4, FLASHEND: 0x7fff, RAMEND: 0x8ff, SIGNATURE_0: 0x1e, SIGNATURE_1: 0x95, SPM_PAGESIZE: 0x80, XRAMEND: 0x8ff };
+export const MEMORY = { E2END: 0x3ff, E2PAGESIZE: 0x4, FLASHEND: 0x7fff, RAMEND: 0x8ff, SIGNATURE_0: 0x1e, SIGNATURE_1: 0x95, SIGNATURE_2: 0xf, SPM_PAGESIZE: 0x80, XRAMEND: 0x8ff };

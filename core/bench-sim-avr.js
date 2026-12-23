@@ -21,7 +21,7 @@ export async function loadAvr8js() {
   if (!lib) bind(globalThis.SILINX_AVR8JS ?? await import('avr8js'));
   return lib;
 }
-import { avrBoard, portPin } from './avr-chips.js';
+import { avrBoard, avrConfig, portPin } from './avr-chips.js';
 import { readFirmware } from './avr-firmware.js';
 import { AvrUsart } from './bench-sim-avr-usart.js';
 import { AvrSpi } from './bench-sim-avr-spi.js';
@@ -90,6 +90,7 @@ export class AvrNode {
     this.outputs = [...this.pins];
     this.inVals = new Map(this.pins.map((p) => [p, null]));
     this.build();
+    for (const p of avr.pullUps) this.floating(p);   // (read as 1 from the start)
     this.last = new Map(this.pins.map((p) => [p, this.driven(p)]));
     this.lastAt = new Map();   // (each pin's last change's time)
   }
@@ -97,20 +98,20 @@ export class AvrNode {
   // the chip's peripherals, as after a reset, on its CPU; `flags`: MCUSR's at a watchdog reset, none at power-on
   build(flags = null) {
     const { chip, avr } = this, { nameOf } = avr;
-    this.ports = Object.fromEntries(chip.ports.map((k) => [k, new AVRIOPort(this.cpu, lib[`port${k}Config`])]));
+    this.ports = Object.fromEntries(chip.ports.map((k) => [k, new AVRIOPort(this.cpu, avrConfig(lib, { config: `port${k}Config`, at: chip.portAt?.[k] }))]));
     // (its timers as the datasheet has them, #9299; `edge`: the cycle of the pin change a timer makes now)
     const Timer = avrTimer(AVRTimer);
-    this.timers = chip.timers.map((t) => new Timer(this.cpu, lib[t.config], this, portPin(t.icp)));
-    this.usarts = chip.usarts.map((u) => new AvrUsart(this, lib, lib[u.config], AVR_HZ, CYCLE_PS, { txd: nameOf(u.txd), rxd: nameOf(u.rxd) }));
+    this.timers = chip.timers.map((t) => new Timer(this.cpu, avrConfig(lib, t), this, portPin(t.icp)));
+    this.usarts = chip.usarts.map((u) => new AvrUsart(this, lib, avrConfig(lib, u), AVR_HZ, CYCLE_PS, { txd: nameOf(u.txd), rxd: nameOf(u.rxd) }));
     // (its SPI master: an Uno's SCK D13, MOSI D11, MISO D12, #5214)
     const { spi, twi, adc } = chip;
-    this.spi = new AvrSpi(this, lib, lib[spi.config], AVR_HZ, CYCLE_PS, { sck: nameOf(spi.sck), mosi: nameOf(spi.mosi), miso: nameOf(spi.miso) });
+    this.spi = new AvrSpi(this, lib, avrConfig(lib, spi), AVR_HZ, CYCLE_PS, { sck: nameOf(spi.sck), mosi: nameOf(spi.mosi), miso: nameOf(spi.miso) });
     // (its I²C master: an Uno's SCL A5, SDA A4, each pulled low or released)
-    this.twi = new AvrTwi(this, lib, lib[twi.config], AVR_HZ, CYCLE_PS, { scl: nameOf(twi.scl), sda: nameOf(twi.sda) });
+    this.twi = new AvrTwi(this, lib, avrConfig(lib, twi), AVR_HZ, CYCLE_PS, { scl: nameOf(twi.scl), sda: nameOf(twi.sda) });
     // (its ADC, #6258: an Uno's A0..A5 read at their pins' levels, 0 V or the board's VCC; a pin's voltage when a circuit's cable
     // carries it, its voltage pin's (~A0, #9268: core/bench-analog.js), a Nano's A6 and A7 its only; its EEPROM's 1 KB,
     // written in its 3.4 ms; both were missing, analogRead() and a second EEPROM write waited for ever)
-    this.adc = new AVRADC(this.cpu, lib[adc.config]);
+    this.adc = new AVRADC(this.cpu, avrConfig(lib, adc));
     this.adc.avcc = this.board.vio ?? 5;
     const read = this.adc.onADCRead;
     // (each channel's pin; no pin of the board: 0 V)
@@ -120,9 +121,9 @@ export class AvrNode {
         const v = this.volts.get(pin);
         this.adc.channelValues[i] = v != null ? Math.min(Math.max(v, 0), this.adc.avcc) : avr.at.has(pin) && this.value(pin) === 1 ? this.adc.avcc : 0;
       });
-      read(input);
+      if (input.type === lib.ADCMuxInputType.Differential) this.differential(input); else read(input);
     };
-    this.eeprom = new AVREEPROM(this.cpu, this.eepromMemory);
+    this.eeprom = new AVREEPROM(this.cpu, this.eepromMemory, avrConfig(lib, { config: 'eepromConfig', at: chip.eepromAt }));
     // (its sleep modes, #9299: each instruction through it)
     this.sleep = new AvrSleep(this, avrInstruction);
     // (its watchdog, #9393)
@@ -131,6 +132,13 @@ export class AvrNode {
     this.spi.gotMiso(this.now, this.inVals.get(this.spi.miso));
     this.twi.gotSda(this.now, this.inVals.get(this.twi.sda));
     for (const [k, port] of Object.entries(this.ports)) port.addListener(() => this.portChanged(k));
+  }
+
+  // a conversion of two channels' difference with its gain (a chip that has them, #10121): two's complement, -512 to 511
+  differential({ positiveChannel, negativeChannel, gain }) {
+    const { adc } = this, v = adc.channelValues[positiveChannel] - adc.channelValues[negativeChannel];
+    const code = Math.min(Math.max(Math.round((512 * gain * v) / adc.referenceVoltage), -512), 511) & 0x3ff;
+    this.cpu.addClockEvent(() => adc.completeADCRead(code), adc.sampleCycles);
   }
 
   /** The watchdog's reset (#9393), at its time-out's cycle: the I/O registers and the peripherals as at the start, so the
@@ -146,7 +154,7 @@ export class AvrNode {
     this.build(flags);
     for (const [p, v] of this.inVals) {
       const { port, bit } = avr.at.get(p);
-      this.ports[port].setPin(bit, !!v);
+      if (v == null) this.floating(p); else this.ports[port].setPin(bit, !!v);
     }
     this.sleep.reset(at + RESET_CYCLES + (this.bootloader ? avr.boot : 0));
     this.edge = at;
@@ -166,7 +174,7 @@ export class AvrNode {
     if (this.spi.drives(name)) return this.spi.level(name);
     if (this.twi.drives(name)) return this.twi.level(name);
     const { port, bit } = this.avr.at.get(name);
-    return level(this.ports[port].pinState(bit));
+    return level(this.ports[port].pinState(bit)) ?? (this.avr.pullUps.has(name) ? 1 : null);
   }
 
   /** A pin's value now: as the AVR drives it (or its pull-up), else as it was set (an input). */
@@ -176,10 +184,10 @@ export class AvrNode {
     return this.driven(P) ?? this.inVals?.get(P) ?? null;
   }
 
-  /** Whether a pin is an input with its pull-up now (a weak 1: a circuit's button to GND pulls it low, #5215). */
+  /** Whether a pin is an input with its pull-up, or its board's, now (a weak 1: a circuit's button to GND pulls it low, #5215). */
   pulled(name) {
     const P = String(name).toUpperCase(), p = this.avr.at.get(P);
-    return !!p && this.driven(P) === 1 && this.ports[p.port].pinState(p.bit) === PinState.InputPullUp;
+    return !!p && this.driven(P) === 1 && this.pullsUp(P, p);
   }
 
   /** What the AVR itself drives on a pin now (its USART's, its SPI's, an output's level): null for an input, its pull-up
@@ -203,10 +211,16 @@ export class AvrNode {
     }
   }
 
+  // whether an input pin has a pull-up: its own, or its board's (a Mega's SDA and SCL, #10121)
+  pullsUp(p, { port, bit }) {
+    const s = this.ports[port].pinState(bit);
+    return s === PinState.InputPullUp || (s === PinState.Input && this.avr.pullUps.has(p));
+  }
+
   // a floating input pin: the program reads its pull-up (1), else 0
   floating(p) {
-    const { port, bit } = this.avr.at.get(p);
-    this.ports[port].setPin(bit, this.ports[port].pinState(bit) === PinState.InputPullUp);
+    const at = this.avr.at.get(p);
+    this.ports[at.port].setPin(at.bit, this.pullsUp(p, at));
   }
 
   pinChanged(p) {
@@ -387,6 +401,15 @@ export const AVR_FIDELITY = [
   { kind: 'omits', text: 'SPI and TWI as a peripheral (master only); the rest of the board\'s bootloader (its registers, its stack, its uploads); the analog comparator; timer 2\'s own crystal' },
 ];
 
+/** The Mega 2560's (#10121): its ATmega2560's. */
+export const AVR2560_FIDELITY = [
+  { kind: 'models', text: 'the ATmega2560 at 16 MHz, instruction by instruction, its 256 KB of flash and its 22-bit program counter: its GPIO ports, timers 0 to 5 (the input capture of timer 4 on D49 and of timer 5 on D48), sleep modes, watchdog (its interrupt, its reset), its four USARTs, SPI, TWI, ADC (its 16 channels and their differences, with their gain) and EEPROM; MCUSR and the watchdog as its bootloader leaves them, both 0; the board\'s pull-ups on SDA and SCL' },
+  { kind: 'approximates', text: 'the USARTs\', SPI\'s and TWI\'s pins as their waveforms at the program\'s settings; the ADC\'s inputs at their circuit\'s voltages, else A0..A15 at 0 V or VCC, their pins\' levels; a USART, SPI or TWI byte begun before a deep sleep, whole on its pins' },
+  { kind: 'omits', text: 'SPI and TWI as a peripheral (master only); the rest of the board\'s bootloader (its registers, its stack, its uploads); the analog comparator; timer 2\'s own crystal; the external memory interface; JTAG' },
+];
+/** The fidelity notes of the AVR board `id`: its chip's. */
+export const avrFidelity = (id) => (id === 'arduino-mega' ? AVR2560_FIDELITY : AVR_FIDELITY);
+
 /** An AVR node behind the node contract (core/bench-contract.js): `opts` AvrNode's ({ board, firmware }), its pins at
  *  its board's I/O level (5 V). */
-export const avrContract = (opts) => new ContractNode({ make: () => new AvrNode(opts), volts: mcuBoard(opts.board ?? 'arduino-uno')?.vio ?? null, fidelity: AVR_FIDELITY });
+export const avrContract = (opts) => new ContractNode({ make: () => new AvrNode(opts), volts: mcuBoard(opts.board ?? 'arduino-uno')?.vio ?? null, fidelity: avrFidelity(opts.board) });

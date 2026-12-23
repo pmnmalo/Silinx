@@ -8,7 +8,7 @@
 // After an assembly's instruction that takes a register's address (out, sbi, a PIC24's bset…), the registers come before
 // the bits (#6572).
 //
-//   wordsCompletion(syntax, cpu, renderKind, project)   // the editor's extensions ([] for a language with none); project():
+//   wordsCompletion(syntax, cpu, renderKind, project, mcu)   // the editor's extensions ([] for a language with none); project():
 //                                                     // the editor's project (a constraints file's data, #6512)
 import { EditorState, StateField } from '@codemirror/state';
 import { hoverTooltip, showTooltip } from '@codemirror/view';
@@ -31,7 +31,7 @@ const inText = (state, pos) => /comment|string/i.test(syntaxTree(state).resolveI
 
 // the completion source of a language: its API's names (a module's or a class's members after a dot), its vocabulary,
 // the file's names
-function source(syntax, cpu, { words = true, project = null } = {}) {
+function source(syntax, cpu, { words = true, project = null, mcu = null } = {}) {
   return (ctx) => {
     if (inText(ctx.state, ctx.pos)) return null;
     const text = ctx.state.doc.toString(), api = apiOf(syntax, text, cpu);
@@ -45,24 +45,24 @@ function source(syntax, cpu, { words = true, project = null } = {}) {
     if (!ctx.explicit && (!word || word.to - word.from < 2)) return null;
     const typed = word ? ctx.state.sliceDoc(word.from, word.to) : '';
     const from = word ? word.from : ctx.pos, line = ctx.state.doc.lineAt(from);
-    const first = firstWords(syntax, ctx.state.sliceDoc(line.from, from));
-    return { from, options: optionsOf(text, syntax, cpu, typed, api, words, project, first), validFor: /^[-.]?[\w$]*$/ };
+    const first = firstWords(syntax, ctx.state.sliceDoc(line.from, from), mcu);
+    return { from, options: optionsOf(text, syntax, cpu, typed, api, words, project, first, mcu), validFor: /^[-.]?[\w$]*$/ };
   };
 }
-function optionsOf(text, syntax, cpu, typed, api, words, project, first) {
-  const apis = (api?.globals ?? []).map(apiOption), vocab = words ? [...constraintsOf(syntax, project), ...vocabularyOf(syntax, cpu)] : [];
+function optionsOf(text, syntax, cpu, typed, api, words, project, first, mcu) {
+  const apis = (api?.globals ?? []).map(apiOption), vocab = words ? [...constraintsOf(syntax, project), ...vocabularyOf(syntax, cpu, mcu)] : [];
   const have = new Set([...apis, ...vocab].map((w) => w.label));
   const own = words ? [...new Set(text.match(OWN) || [])].filter((w) => w !== typed && !have.has(w)).map((label) => ({ label, type: 'text' })) : [];
   return [...apis, ...own, ...vocab.map((w) => ({ label: w.label, type: w.type, detail: w.detail, ...(first?.(w) && { boost: 50 }) }))];
 }
 
 // a word's information on hover: an API's name's signature and help, a register's or a bit's address or number
-const hover = (syntax, cpu, project) => hoverTooltip((view, pos) => {
+const hover = (syntax, cpu, project, mcu) => hoverTooltip((view, pos) => {
   const line = view.state.doc.lineAt(pos), at = pos - line.from;
   const m = [...line.text.matchAll(new RegExp(`(?:([A-Za-z_]\\w*)\\.)?(${wordOf(syntax).source})`, 'g'))].find((x) => x.index + (x[1] ? x[1].length + 1 : 0) <= at && at <= x.index + x[0].length);
   if (!m) return null;
   const text = view.state.doc.toString(), api = apiOf(syntax, text, cpu), entry = apiEntry(api, m[2], m[1] ?? null, text);
-  const info = entry ? null : wordInfo(m[2], syntax, cpu) ?? constraintsOf(syntax, project).find((w) => w.label === m[2]) ?? null;
+  const info = entry ? null : wordInfo(m[2], syntax, cpu, mcu) ?? constraintsOf(syntax, project).find((w) => w.label === m[2]) ?? null;
   const said = entry ? `${entry.sig}\n${helpOf(entry)}` : info?.detail ? `${info.label}: ${info.detail}` : null;
   if (!said) return null;
   const from = line.from + m.index + (m[1] ? m[1].length + 1 : 0);
@@ -114,14 +114,15 @@ const signature = (syntax, cpu) => StateField.define({
   provide: (f) => showTooltip.from(f),
 });
 
-/** The completion, hover and signature help of the language `syntax` for the processor `cpu`: the editor's extensions;
+/** The completion, hover and signature help of the language `syntax` for the processor `cpu` (its device `mcu`: an AVR's
+ *  registers are its chip's, #10121): the editor's extensions;
  *  [] for a language with none here (VHDL's and Verilog's are editor-complete.js's). `renderKind` draws a word's kind
  *  letter. */
-export function wordsCompletion(syntax, cpu, renderKind, project = null) {
+export function wordsCompletion(syntax, cpu, renderKind, project = null, mcu = null) {
   if (NONE.has(syntax)) return [];
   const list = autocompletion({ icons: false, maxRenderedOptions: 200, addToOptions: [{ render: renderKind, position: 20 }] });
   // (one source for the editor: the completion knows a query's source by its identity; Python's: its API's only, its
   // grammar's completion giving its names and words)
-  const words = source(syntax, cpu, { words: syntax !== 'python', project });
-  return [list, EditorState.languageData.of(() => [{ autocomplete: words }]), hover(syntax, cpu, project), signature(syntax, cpu)];
+  const words = source(syntax, cpu, { words: syntax !== 'python', project, mcu });
+  return [list, EditorState.languageData.of(() => [{ autocomplete: words }]), hover(syntax, cpu, project, mcu), signature(syntax, cpu)];
 }
