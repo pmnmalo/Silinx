@@ -24,11 +24,10 @@ import { readStimulus, setsControls, stimulusSteps, runSteps } from '../core/ben
 import { debugRun, memoryText } from './mcp-bench-debug.js';
 import { setTriggers } from '../core/bench-trigger.js';
 import { nsText } from '../core/bench-expect.js';
-import { MODEL_NAMES, emulateModelsOf, nodeModelFile, nodeReportsPath } from '../core/bench-models.js';
+import { MODEL_NAMES, emulateModelsOf } from '../core/bench-models.js';
 import { compile, elaborate } from '../core/compile.js';
 import { primitiveSources } from '../core/unisim.js';
 import { scalarizeNetlist } from '../core/netlist-hier.js';
-import { MODEL_PROCESS } from './mcp-hdl.js';
 import { withNodePins } from '../core/bench-constraints.js';
 import { constraintsTexts } from './bench-constraints.js';
 import { isRegmapFile, regmapFor, hierModules } from '../core/regmap.js';
@@ -58,17 +57,15 @@ async function circuitsOf(name, sys, texts = null) {
   return out;
 }
 
-// the FPGA nodes' models (`models`: { id: model }) read from their builds ({ id: { path, lang, text } }), or the tool's
-// error: one not made yet (its run_process says how, #5612); `own`: a lone FPGA's, its project's build's, made when it is not
-// made yet or out of date (#8118: server/own-model.js), its line in `said`
+// the FPGA nodes' models (`models`: { id: model }) read from their builds ({ id: { path, lang, text } }), each made when it is
+// not made yet or out of date, as the interface's (#8118, #9827: server/own-model.js), its line in `said`; or the tool's error;
+// `own`: a lone FPGA's, its project's build's
 async function modelNetlists(name, sys, models, { own = false, said = [], run = '' } = {}) {
   const out = {};
   for (const [id, m] of Object.entries(models)) {
     if (!sys.nodes.some(n => n.id === id)) continue;
-    let reports = null;
-    if (!own) try { reports = JSON.parse(await P.readFile(name, nodeReportsPath(id))); } catch { /* not built */ }
-    const file = own ? await (await import('./own-model.js')).ownNetlist(name, id, m, { said, run }) : nodeModelFile(reports, id, m);
-    if (!file) throw toolError(`${id}'s ${MODEL_NAMES[m].toLowerCase()} model is not made yet: run_process ${MODEL_PROCESS[m]} with node ${id} first`);
+    const { nodeNetlist, ownNetlist } = await import('./own-model.js');
+    const file = await (own ? ownNetlist : nodeNetlist)(name, id, m, { said, run });
     const raw = await P.readFile(name, file), verilog = /\.v$/i.test(file);
     out[id] = { path: file, lang: verilog ? 'verilog' : 'vhdl', text: verilog ? raw : scalarizeNetlist(raw), role: 'design', netlist: m };
   }

@@ -9,7 +9,7 @@ import { commandInfo, log, uiLog } from './console.js';
 import { closeProject, reloadProject } from './project.js';
 import { checkUcfFile } from './implement.js';
 import { convertToAsm, convertToFsm, convertToSchematic, drawingCommands, viewContextMenu } from './drawings.js';
-import { checkFileSyntax, checkSyntax, saveAll } from './processes.js';
+import { checkFileSyntax, checkSyntax, markStale, saveAll } from './processes.js';
 import { openSchematic, runSimulation } from './viewers.js';
 import { renameDialog } from './rename.js';
 import { gitMenuItems, gitStartItems, hasGit } from './git.js';
@@ -179,6 +179,7 @@ async function deleteFile(file) {
     } catch (e) { uiLog(`ERROR: cannot delete ${file}: ${e.message}`, 'err'); }
     await reloadProject();
     await fixMissingTops();
+    markStale();   // (as Remove, #9827)
   });
 }
 /** Add to Project…: the files of the project folder that are not in the project, chosen and added (#1214). */

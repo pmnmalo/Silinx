@@ -95,8 +95,14 @@ function fpgaEntry(n, { files, hashes, records, exists, modules }) {
   const image = n.module ? `build/nodes/${n.id}/build/${builtTopName(n)}${why ? '.bit' : bitstreamExtOf(nodeDevice(n))}` : null;
   const e = { id: n.id, kind: 'fpga', board: n.board || null, build: 'silinx', image, programmer: 'jtag', sources: why ? [] : fpgaBuildSources(files, n, modules) };
   if (why) return { ...e, build: null, image: null, state: 'not buildable', reason: why.replace(new RegExp(`^${n.id}: `), '') };
-  return withState(e, n, { hashes, records, exists });
+  const s = withState(e, n, { hashes, records, exists });
+  // (no bitstream, but a build all the same, a netlist model's, #9827: why it is out of date)
+  return s.state === 'not built' && records[n.id] !== undefined ? { ...s, changed: staleness(n, records[n.id], e.sources, hashes) } : s;
 }
+
+/** Why what the last build of an FPGA node's entry `e` made is out of date, its netlist models with no bitstream too (#9827:
+ *  its folder is emptied at each run, so its record is that of all it holds), or null: up to date. */
+export const buildStale = e => (e.state === 'not built' ? e.changed ?? null : e.state === 'up to date' ? null : e.reason);
 
 // an STM32 node's program (#6647, phase 5: the Nucleo-F401RE, the Blue Pill; MCU_BOARDS' build 'stm32'): the C and
 // assembly of its folder (its build/ left out) built by arm-none-eabi-gcc (server/stm32-device-build.js) or the browser's

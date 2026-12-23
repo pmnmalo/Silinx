@@ -101,10 +101,8 @@ export async function implementOne({ name, p, paths, steps, push, signal, source
   const c = has ? { path: file, own: true } : nodeConstraints(node, await ports());
   // (the Library's modules it lists, #7197: their files with it, at their paths)
   const modules = node.modules?.length ? await (await import('../../core/rename-module.js')).projectModules({ readSources: async () => (srcs ||= await sources(name)) }, name) : [], listed = listedFiles(node, modules);
-  // (what its bitstream is built from, for the build plan: its sources as they are now, the Library's too, #9572)
-  const built = !steps?.length || steps.includes('bitgen');
-  const from = built ? fpgaBuildSources(paths, node, modules) : [];
-  const record = built ? buildRecord(node, from, await textHashes(from, (f) => p.files[f])) : null;
+  // (what it is built from, for the build plan and its netlist models, #9827: its sources as they are now, the Library's too, #9572)
+  const from = fpgaBuildSources(paths, node, modules), record = buildRecord(node, from, await textHashes(from, (f) => p.files[f])), recordAt = buildRecordPath(node);
   // (the node's folder alone, #5488: its files at their paths, another node's not built with it)
   const files = Object.fromEntries(Object.entries(p.files).filter(([f]) => relInNode(f, node.id) != null));
   if (!c.own) files[c.path] = c.text;
@@ -124,11 +122,12 @@ export async function implementOne({ name, p, paths, steps, push, signal, source
   const dir = nodeBuildDir(node.id);
   push(`${node.id}: its module ${node.module} on ${node.board}${node.variant ? ` (${node.variant})` : ''}, its constraints ${c.path}${c.own ? '' : ' from its pins'}, built in ${dir}/.`);
   if (ps) push(ps.said);
-  // (its build of before gone: a failure leaves no bitstream)
+  // (its build of before gone, its record with it: a failure leaves no bitstream, and no model said up to date)
   const b = buildOf(name), fold = folder();
   for (const k of Object.keys(b.files)) if (k.startsWith(`${dir}/`)) delete b.files[k];
   if (b.nodeReports) delete b.nodeReports[node.id];
   if (fold) await fold.removePath(name, dir).catch(() => {});
+  if (p.files[recordAt] !== undefined) await writeFile(name, recordAt, '{}\n');
   const writes = [];
   let report = null;
   const res = await run({
@@ -146,7 +145,7 @@ export async function implementOne({ name, p, paths, steps, push, signal, source
     if (fold) await fold.writeBuild(name, `${dir}/build/reports.json`, JSON.stringify(b.nodeReports[node.id], null, 2) + '\n').catch(() => {});
   }
   if (!res.ok) throw new Error(`Silinx toolchain failed${res.error ? `: ${res.error}` : ''}`);
-  if (record) await writeFile(name, buildRecordPath(node), JSON.stringify(record, null, 2) + '\n');
+  await writeFile(name, recordAt, JSON.stringify(record, null, 2) + '\n');
 }
 
 /** An FPGA device's reports (#5632) in the browser edition: this session's build's, else its workspace folder's

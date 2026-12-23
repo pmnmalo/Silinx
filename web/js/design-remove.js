@@ -14,7 +14,7 @@ import { h, dialog, toast } from './ui.js';
 import { S, closeDoc, fixMissingTops, projectUndo } from './app.js';
 import { appLog, commandError, uiLog } from './console.js';
 import { reloadProject } from './project.js';
-import { saveAll } from './processes.js';
+import { markStale, saveAll } from './processes.js';
 import { saveProjectJson, serialOp } from './design.js';
 import { deleteEntries, removeFromProject, removedMessage } from '/core/project-entries.js';
 import { inBench, inLibrary } from '/core/bench-layout.js';
@@ -170,6 +170,7 @@ export async function removeSources(sources, how = null, inUse = null) {
     }
     await reloadProject();
     await fixMissingTops();   // (the top module removed, #253)
+    markStale();   // (what was made with it: out of date, its netlist models too, #9827)
     for (const l of used) appLog(l, 'info');
     for (const r of items) appLog(removedMessage({ file: r.file, hdl: r.hdl, deleted: del && !failed.has(r.file), trash }), 'info');
     const gone = pins.filter(p => !failed.has(p));

@@ -3,13 +3,13 @@
 // it in its Processes before, the Emulate task's tree's before #8051); its Post-Synthesis Model makes the model first (its
 // node's flow, its run's lines) and runs the node alone on it, on the bench's drawing (#8372): its box in Try it's panel
 // names the model, a byte typed in its serial terminal comes back and its LEDs show it as the RTL's. Try it Properties… chooses each FPGA node's model (silinx.json), the bench's
-// Try it runs it. Portuguese.
+// Try it runs it. A model out of date (a source changed) made again, once (#9827). Portuguese.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { setupUi, uiTest, makeProject } from './harness.js';
-import { onBench, untilBenchLeds } from './try-device.js';
+import { onBench, stopBench, untilBenchLeds } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -57,6 +57,23 @@ uiTest('#5612 #8444 an FPGA node emulated on its models: no Try it nor model row
   await untilBenchLeds(page, 'fpga', (l) => l.join() === '0,1,0,1,0,0,0,0', { what: 'LF on its LEDs', timeout: 120000 });
   await page.waitFor((b) => document.querySelector(`${b} .sys-term-out`)?.textContent === 'A\n', [BAR], { what: 'the echo', timeout: 60000 });
   await page.click(`${BAR} .sysemu-run`);
+  // again: up to date, not made again; a source of its folder changed: out of date, made again, once (#9827)
+  const FIRST = 'Try it: fpga: fpga\'s post-synthesis model is not made yet: its flow makes it first.', AGAIN = 'Try it: fpga: fpga\'s post-synthesis model is out of date: its flow makes it again.';
+  const made = async () => { const l = await lines(page); return [FIRST, AGAIN].map((x) => l.filter((y) => y === x).length); };
+  const again = async (what) => {
+    await stopBench(page);
+    await page.eval(async () => (await import('/js/try-it.js')).tryIt({ node: { id: 'fpga' }, model: 'postsynth' }));
+    await onBench(page, { what, timeout: 240000 });
+  };
+  await again('its model as it is');
+  assert.deepEqual(await made(), [1, 0]);
+  await stopBench(page);
+  fs.appendFileSync(path.join(env.server.workspace, 'SysModels', 'fpga', 'uart.vhd'), '-- changed\n');
+  await again('its model made again');
+  assert.deepEqual(await made(), [1, 1]);
+  await again('its model made again once');
+  assert.deepEqual(await made(), [1, 1]);
+  await stopBench(page);
   // the Try it Properties: its Post-Map model
   await run(page, 'SysModels', 'Try it Properties…');   // (the bench's Processes')
   await page.waitFor(() => document.querySelector('.dlg .sys-emu-model'), [], { what: 'its model\'s choice' });

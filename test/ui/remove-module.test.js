@@ -157,7 +157,8 @@ uiTest('#234 Remove from Project from the drawing\'s badge and from the HDL\'s b
   assert.equal(await answer(page, 'Cancel'), QUESTION(k.file, hdl));
   assert.deepEqual(await rows(page), ROWS('R_badges', k));
   assert.deepEqual(await pjFiles('R_badges'), [hdl]);
-  // Remove from Project: both out (#7625: its question's); the toast's Undo
+  // Remove from Project: both out (#7625: its question's); the toast's Undo; what was made with them out of date (#9827)
+  await page.eval(async () => { (await import('/js/state-proc.js')).procState.status.postsynth = 'ok'; });
   await badgeRight(page, 'ctl', 'Petri');
   await page.click('body > .menu-popup .mi', { text: 'Remove' });
   await page.dialogButton('Remove from Project');   // (one Remove, its question, #7625)
@@ -165,6 +166,7 @@ uiTest('#234 Remove from Project from the drawing\'s badge and from the HDL\'s b
   assert.equal(await page.dialogCount(), 0, 'no question');
   assert.deepEqual(await pjFiles('R_badges'), []);
   assert.deepEqual(await excluded('R_badges'), [k.file]);
+  await page.waitFor(async () => (await import('/js/state-proc.js')).procState.status.postsynth === 'stale', [], { what: 'the model made with it out of date' });
   await page.waitFor(() => [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('Removed ctl.pn.json and ctl.vhd from the project')), [], { what: 'the toast' });
   await page.click('.toast .toast-action', { text: 'Undo' });
   await linkedTo(page, hdl, k.file);

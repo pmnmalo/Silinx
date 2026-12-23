@@ -16,7 +16,8 @@ import { partDef } from '/core/circuit-parts.js';
 import { normalizeCircuit } from '/core/circuit.js';
 import { flattenBench } from '/core/bench-flatten.js';
 import { runningSystem } from '/core/bench-alone.js';
-import { MODEL_NAMES, emulateModelsOf, modelSteps, nodeModelFile, nodeReportsPath } from '/core/bench-models.js';
+import { MODEL_NAMES, emulateModelsOf, modelSteps, nodeModelFile } from '/core/bench-models.js';
+import { buildStale } from '/core/bench-plan.js';
 
 // the project's circuits as last read, { path: text }: a bench's sub-circuits, their devices its own (#7716, #7852)
 const benchCircuits = () => Object.fromEntries(Object.entries(designState.viewTexts || {}).filter(([f]) => /\.circ\.json$/i.test(f) && !/^build\//.test(f)));
@@ -31,16 +32,18 @@ export function circuitsOf(sys) {
   return out;
 }
 
-// the bench's FPGA node `id`'s build of its model `m`: its netlist's path (null: not made), its flow run
+// the bench's FPGA node `id`'s build of its model `m`: its netlist's path (null: not made), whether it is out of date (its
+// build's record against its sources as they are saved, #9827: the build plan's), its flow run
 const nodeBuild = (id, m) => ({
-  async file() { try { return nodeModelFile(JSON.parse(await api.readFile(S.project.name, nodeReportsPath(id))), id, m); } catch { return null; } },
-  stale: () => false,
+  // (its reports asked as the Design Summary asks them: the browser edition's are this session's, no file)
+  async file() { try { return nodeModelFile(await api.reports(S.project.name, id), id, m); } catch { return null; } },
+  async stale() { const e = (await api.buildPlan(S.project.name)).nodes.find(x => x.id === id); return !e || buildStale(e) !== null; },
   make: async () => (await import('./bench-implement-ui.js')).runNodeImpl(id, modelSteps(m), `Generate ${MODEL_NAMES[m]} Simulation Model`),
 });
 
 // the FPGA nodes' models that run (`models`: { id: model }), each read from its node's build ({ id: { path, lang, text } });
-// one not made yet made first by its node's flow (#5612, as Generate and Emulate does), or null (one could not be); `own`: a
-// lone FPGA's, its build the project's, made again when out of date (#8118: web/js/try-own-model.js)
+// one not made yet made first by its node's flow (#5612, as Generate and Emulate does), one out of date made again (#9827), or
+// null (one could not be); `own`: a lone FPGA's, its build the project's (#8118: web/js/try-own-model.js)
 async function modelNetlists(sys, models, name, own = false) {
   const out = {};
   for (const [id, m] of Object.entries(models || {})) {
@@ -48,7 +51,7 @@ async function modelNetlists(sys, models, name, own = false) {
     if (!n || m === 'rtl') continue;
     const build = own ? (await import('./try-own-model.js')).ownBuild(m) : nodeBuild(id, m);
     let file = await build.file();
-    const stale = !!file && build.stale();
+    const stale = !!file && await build.stale();
     if (!file || stale) {
       if (stale) uiLog(`${name}: ${id}'s ${MODEL_NAMES[m].toLowerCase()} model is out of date: its flow makes it again.`);
       else uiLog(`${name}: ${id}'s ${MODEL_NAMES[m].toLowerCase()} model is not made yet: its flow makes it first.`);

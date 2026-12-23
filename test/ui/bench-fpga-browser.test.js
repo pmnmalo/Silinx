@@ -3,7 +3,7 @@
 // constraints and board none, its settings on its bench's part) and a simulated Basys2 behind a fake WebUSB
 // (test/fixtures/adept-sim.js). Program All: its bitstream built first in the page (build/nodes/basys2/), a dialog whose
 // Program programs it over the board's USB, the run's exact lines and its summary; again, up to date: no build; Skip:
-// not programmed; a browser with no WebUSB: refused at once, nothing built. Before, every FPGA device of the bench was
+// not programmed; its Try it on its Post-Synthesis model, made in the page, once (#9827); a browser with no WebUSB: refused at once, nothing built. Before, every FPGA device of the bench was
 // refused ("programmed by the local server for now"). Portuguese. No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,6 +11,8 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { setupUi, uiTest, ROOT } from './harness.js';
 import { buildSite } from './site-lib.js';
+import { onBench, stopBench } from './try-device.js';
+import { runRowItem } from './row-menu.js';
 import { NO_WEBUSB } from '../../core/webusb-support.js';
 
 let env, site;
@@ -115,6 +117,25 @@ uiTest('#7984 the browser edition: Program All of a Basys2 alone on the bench bu
   await ended(page, 3);
   assert.deepEqual(ownSince(await lines(page), from), ['ERROR: basys2: not programmed: skipped', 'Program summary (each board in turn):', '  basys2: not programmed: skipped',
     'Program: 0 node(s) programmed, 1 failed (basys2), 0 not programmed.', 'Process failed: the device(s) basys2 not programmed']);
+  // its Try it on its Post-Synthesis model (#9827): made in the page and found there (its reports this session's, no file), run;
+  // again: up to date, not made again
+  from = (await lines(page)).length;
+  await page.leftTab('design');
+  await page.treeRow('#hier', 'Lone', { exact: true });
+  await page.treeRow('#procs', 'Try it Properties…', { exact: true, dbl: true });
+  await page.waitFor(() => document.querySelector('.dlg .sys-emu-model'), [], { what: 'its model\'s choice' });
+  await page.eval(() => { document.querySelector('.dlg .sys-emu-model').value = 'postsynth'; });
+  await press(page, 'OK');
+  await page.waitNoDialog();
+  for (const what of ['its model made, then run', 'its model run again']) {
+    await stopBench(page);
+    await runRowItem(page, '#hier', 'basys2', 'Try it');
+    await onBench(page, { what, timeout: 300000 }).catch(async (e) => { throw new Error(`${e.message}:\n${(await lines(page)).slice(-15).join('\n')}`); });
+    all = (await lines(page)).slice(from);
+    assert.deepEqual(all.filter((l) => / model (is|could)|made no/.test(l)), ['Try it: basys2: basys2\'s post-synthesis model is not made yet: its flow makes it first.'], what);
+    assert.deepEqual(all.filter((l) => /^(WARNING|ERROR)/.test(l)), [], what);
+  }
+  await stopBench(page);
   // a browser with no WebUSB: refused at once, nothing built, no dialog
   await page.eval(() => Object.defineProperty(navigator, 'usb', { value: undefined, configurable: true }));
   from = (await lines(page)).length;
