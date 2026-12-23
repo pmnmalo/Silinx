@@ -4,9 +4,9 @@
     "synth": "pass",
     "cosim": "pass",
     "latency": {
-      "min": 155005,
-      "max": 155005,
-      "avg": 155005
+      "min": 8050,
+      "max": 8050,
+      "avg": 8050
     },
     "reason": null
   },
@@ -15,9 +15,9 @@
     "synth": "pass",
     "cosim": "pass",
     "latency": {
-      "min": 351661,
-      "max": 351661,
-      "avg": 351661
+      "min": 7838,
+      "max": 7838,
+      "avg": 7838
     },
     "reason": null
   },

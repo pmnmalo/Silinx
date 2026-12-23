@@ -356,7 +356,7 @@ export const pipelineSchedMethods = {
     // (a memory's port: an access a cycle, so at least its accesses an iteration)
     const perMem = new Map();
     for (const op of ops) perMem.set(op.mem, (perMem.get(op.mem) || 0) + 1);
-    const dep = (mem, way, dir) => (p.deps || []).some((d) => (d.variable == null || d.variable === mem) && d.inter === (way === 'inter') && d[dir]);
+    const dep = (mem, way, dir) => (p.deps || []).some((d) => (d.variable == null || d.variable === mem || d.variable === this.slots.get(mem)?.part?.of) && d.inter === (way === 'inter') && d[dir]);
     // (a sum of many terms a tree, as Vitis HLS's EXPRESSION_BALANCE, #2613)
     if (this.balance !== false) balanceSums(g, [...ops.flatMap((op) => op.roots), ...updates.map((u) => u[1]), ...(exitNode != null ? [exitNode] : [])], 4, new Map(updates.map(([r, v]) => [v, r])));
     // (an array of registers the body reads and writes only at the loop's counter, each element's next value a choice of

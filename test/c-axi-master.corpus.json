@@ -1,10 +1,7 @@
 {
-  "array-array-partition-block-cyclic": [
-    "79 warning: this loop is pipelined automatically, as Vitis HLS does (II=1): II=2 made (it accesses a memory, an access a state); #pragma HLS PIPELINE off in it turns that off"
-  ],
+  "array-array-partition-block-cyclic": [],
   "array-array-partition-complete": [
-    "65 warning: the number of iterations of this loop is not known: its latency is unknown (#pragma HLS LOOP_TRIPCOUNT max=N in it gives the report a bound)",
-    "73 warning: this loop is pipelined automatically, as Vitis HLS does (II=1): II=6 made (it accesses a memory in a branch, an access a state); #pragma HLS PIPELINE off in it turns that off"
+    "65 warning: the number of iterations of this loop is not known: its latency is unknown (#pragma HLS LOOP_TRIPCOUNT max=N in it gives the report a bound)"
   ],
   "interface-aggregation-disaggregation-aggregation-of-m-axi-ports": [],
   "interface-aggregation-disaggregation-struct-ii-issue": [],
