@@ -8,6 +8,8 @@ export const reasons = e => { const all = e.split('; '), pt = all.map(x => t(x))
 // (a run's name: Simulate Bench's, Simulate Node's, Try it's, the bench's or its devices', #8051: Emulate Bench's and Emulate
 // Node's gone)
 const runName = n => { const m = /^Simulate Node (\S+)$/.exec(n), y = /^Try it: (.+)$/.exec(n); return m ? `${t('Simulate Node')} ${m[1]}` : y ? `Experimentar: ${y[1] === 'bench' ? 'bancada' : y[1]}` : t(n); };
+// (a netlist model's name in a run's line, in small letters there, #8118: 'post-synthesis', Pós-Síntese)
+const modelPt = mo => t(mo.replace(/(^|[-\s])([a-z])/g, (m, a, c) => a + c.toUpperCase()));
 
 export const SYSTEM_PT = {
   // toolbar
@@ -255,12 +257,12 @@ export const SYSTEM_PT_PATTERNS = [
   [/^the browser edition reaches no PKOB4 \(its protocol is Microchip's own\): load its (\S+) with MPLAB IPE, or program it from the local server$/, 'a edição de navegador não chega a nenhum PKOB4 (o seu protocolo é próprio da Microchip): carregue o seu $1 com o MPLAB IPE, ou programe-o a partir do servidor local'],
   [/^(\S+): it has no program \(a \.py of its folder, its Program\)$/, '$1: não tem programa (um .py da sua pasta, o seu Programa)'],
   // (an FPGA node's model, #5612)
-  [/^(Simulate Bench|Simulate Node \S+|Try it: [\w$]+(?:, [\w$]+)*): (\S+)'s (.+) model is not made yet: its flow makes it first\.$/, (m, n, id, mo) => `${runName(n)}: o modelo ${mo} de ${id} ainda não está feito: o seu fluxo fá-lo primeiro.`],
-  [/^(Try it: [\w$]+(?:, [\w$]+)*): (\S+)'s (.+) model is out of date: its flow makes it again\.$/, (m, n, id, mo) => `${runName(n)}: o modelo ${mo} de ${id} está desatualizado: o seu fluxo volta a fazê-lo.`],   // (#8118)
+  [/^(Simulate Bench|Simulate Node \S+|Try it: [\w$]+(?:, [\w$]+)*): (\S+)'s (.+) model is not made yet: its flow makes it first\.$/, (m, n, id, mo) => `${runName(n)}: o modelo ${modelPt(mo)} de ${id} ainda não está feito: o seu fluxo fá-lo primeiro.`],
+  [/^(Try it: [\w$]+(?:, [\w$]+)*): (\S+)'s (.+) model is out of date: its flow makes it again\.$/, (m, n, id, mo) => `${runName(n)}: o modelo ${modelPt(mo)} de ${id} está desatualizado: o seu fluxo volta a fazê-lo.`],   // (#8118)
   // (a model with a cell that has no model, not run, #8135)
-  [/^(Try it: [\w$]+(?:, [\w$]+)*): not run \((\S+)'s (.+) model has errors\)\.$/, (m, n, id, mo) => `${runName(n)}: não executado (o modelo ${mo} de ${id} tem erros).`],
-  [/^(Simulate Bench|Simulate Node \S+|Try it: [\w$]+(?:, [\w$]+)*): (\S+)'s (.+) model could not be made$/, (m, n, id, mo) => `${runName(n)}: o modelo ${mo} de ${id} não pôde ser feito`],
-  [/^(Simulate Bench|Simulate Node \S+|Try it: [\w$]+(?:, [\w$]+)*): (\S+)'s flow made no (.+) model$/, (m, n, id, mo) => `${runName(n)}: o fluxo de ${id} não fez nenhum modelo ${mo}`],
+  [/^(Try it: [\w$]+(?:, [\w$]+)*): not run \((\S+)'s (.+) model has errors\)\.$/, (m, n, id, mo) => `${runName(n)}: não executado (o modelo ${modelPt(mo)} de ${id} tem erros).`],
+  [/^(Simulate Bench|Simulate Node \S+|Try it: [\w$]+(?:, [\w$]+)*): (\S+)'s (.+) model could not be made$/, (m, n, id, mo) => `${runName(n)}: o modelo ${modelPt(mo)} de ${id} não pôde ser feito`],
+  [/^(Simulate Bench|Simulate Node \S+|Try it: [\w$]+(?:, [\w$]+)*): (\S+)'s flow made no (.+) model$/, (m, n, id, mo) => `${runName(n)}: o fluxo de ${id} não fez nenhum modelo ${modelPt(mo)}`],
   // (the emulation's load, #7199: core/emulation-load.js)
   [/^(\d+) (devices?): emulation at ([\d.]+)× real time$/, (m, n, d, r) => `${n} ${d === 'device' ? 'dispositivo' : 'dispositivos'}: emulação a ${r}× o tempo real`],
   [/^(Simulate Bench|Simulate Node \S+|Try it: [\w$]+(?:, [\w$]+)*): the emulation runs at ([\d.]+)× real time \((\d+) (devices?)\), slowed down to keep up(: Silinx on your computer \(its release's zip, run with Node\.js\) runs it faster)?$/,

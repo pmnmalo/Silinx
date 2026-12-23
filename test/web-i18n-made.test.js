@@ -146,3 +146,13 @@ test('#9540 the Clocking Wizard\'s summary: its outputs and its plan\'s notes, a
   assert.equal(t('VCO: 50.000 MHz / 1 x 8.056000 = 402.800 MHz (its range 300 to 1600 MHz). Fractional-N: no whole multiplier makes these frequencies, a fractional one does.'),
     'VCO: 50.000 MHz / 1 x 8.056000 = 402.800 MHz (a sua gama é de 300 a 1600 MHz). N fracionário: nenhum multiplicador inteiro faz estas frequências, um fracionário faz.');
 });
+
+test('#8118 a run\'s lines on a netlist model name it in Portuguese as the choices do', () => {
+  const NAMES = { 'post-synthesis': 'Pós-Síntese', 'post-translate': 'Pós-Translate', 'post-map': 'Pós-Map', 'post-place & route': 'Pós-Place & Route' };
+  for (const [en, pt] of Object.entries(NAMES)) {
+    assert.deepEqual([`Try it: bench: basys2's ${en} model is not made yet: its flow makes it first.`, `Try it: bench: basys2's ${en} model is out of date: its flow makes it again.`,
+      `Try it: bench: not run (basys2's ${en} model has errors).`, `Try it: bench: basys2's ${en} model could not be made`, `Try it: bench: basys2's flow made no ${en} model`].map(x => t(x)),
+    [`Experimentar: bancada: o modelo ${pt} de basys2 ainda não está feito: o seu fluxo fá-lo primeiro.`, `Experimentar: bancada: o modelo ${pt} de basys2 está desatualizado: o seu fluxo volta a fazê-lo.`,
+      `Experimentar: bancada: não executado (o modelo ${pt} de basys2 tem erros).`, `Experimentar: bancada: o modelo ${pt} de basys2 não pôde ser feito`, `Experimentar: bancada: o fluxo de basys2 não fez nenhum modelo ${pt}`]);
+  }
+});

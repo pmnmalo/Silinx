@@ -11,3 +11,5 @@ In detail:
 - **The MCP's `try_it` and `set_process_properties` do the same (#8118):** `model` and `try_nodes` are taken for a single
   device's FPGA too.
 - **An out-of-date simulation model is known so after a reload (#8118):** its process's mark is kept with the others.
+- **A run's lines on a netlist model in Portuguese (#8118):** the model not made yet, out of date, with errors or not made
+  has its Portuguese name (Pós-Síntese), as in the choices.
