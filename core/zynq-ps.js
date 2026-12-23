@@ -1,5 +1,5 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// The processing system of a Zynq board (#4686, part 2; roadmaps #4679, #5412). A Zynq board (the Zybo Z7, the Arty Z7, the PYNQ-Z1)
+// The processing system of a Zynq board (#4686, part 2; roadmaps #4679, #5412). A Zynq board (the Zybo Z7, the Arty Z7, the PYNQs)
 // is an FPGA node, its programmable logic built as any FPGA board's (Pedro's model: no node kind of its own, as the Pico
 // is a board of the microcontrollers'), with a processing system beside it: its board's `ps` (core/boards-vivado.js),
 // set up by Silinx's own ps7_init (core/zynq-ps7.js), and its program, a C file of the node's folder's `ps/` (`ps`, the
@@ -12,7 +12,7 @@ import { ps7Init } from './zynq-ps7.js';
 import { nodePs, psClocksError } from './zynq-ps-clocks.js';
 
 const PS_DIR = 'ps';
-/** The boards with a processing system, as the messages name them: "the Zybo Z7, the Arty Z7, the PYNQ-Z1" (#4692). */
+/** The boards with a processing system, as the messages name them: "the Zybo Z7, the Arty Z7, the PYNQ-Z1, the PYNQ-Z2" (#4692). */
 export const zynqBoardsSaid = () => BOARDS.filter((b) => b.ps).map((b) => `the ${b.name.replace(`${b.vendor} `, '')}`).join(', ');
 /** The PS's program's path: the node's `<id>/ps/main.c` (a single device's node's, its device's folder's, #7200); a project of
  *  before's (no id) `ps/main.c`. */

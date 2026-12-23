@@ -13,6 +13,7 @@ import { BOARDS } from '../server/boards.js';
 import { loadBitDbXc7 } from '../packages/silinx-fpga/src/node.js';
 import { boardGenericValues } from '../core/board-generics.js';
 import { psOfBoard, psStarter } from '../core/zynq-ps.js';
+import { psFnProblems } from '../core/zynq-ps-map.js';
 import { BOARD_IO } from '../core/board-io-table.js';
 import { EXAMPLES, exampleUcf } from './examples-lib.mjs';
 
@@ -54,6 +55,11 @@ test('#4692 all that enters a build is the Arty Z7-20\'s: the part, every exampl
   assert.deepEqual(psOfBoard('pynq-z2'), psOfBoard('arty-z7'));
   const lines = (board, variant, name) => exampleUcf(name, { board, variant }).text.split('\n').filter((l) => l && !l.startsWith('#'));
   for (const name of EXAMPLES) assert.deepEqual(lines('pynq-z2', undefined, name), lines('arty-z7', '20', name), name);
+});
+
+test('#4692 its program\'s function in the PL (#9246): the board\'s processing system known by its description', () => {
+  const n = { id: 'pynq', kind: 'fpga', module: 'm', board: 'pynq-z2', lang: 'vhdl', ps: 'pynq/ps/main.c', psFn: 'pynq/gcd.c' };
+  assert.deepEqual(psFnProblems(n, ['pynq/gcd.c']), []);
 });
 
 test('#4692 its Show inside: a point for each of its I/O, the Raspberry Pi header\'s too', () => {
