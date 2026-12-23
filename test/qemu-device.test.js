@@ -15,6 +15,9 @@ import { RealTimeClock } from '../core/bench-realtime.js';
 
 const FAKE = fileURLToPath(new URL('./fake-qemu.mjs', import.meta.url));
 const MS = 1e9, BAUD = 1e6;
+// (a test that starts one: over in 30 s; every one started is ended after the tests, a failed one's too, whose process
+// would keep this file's alive for ever)
+const LIVE = { skip: POSIX_ONLY, timeout: 30000 }, nodes = [];
 let tmp, P, D, log;
 before(async () => {
   tmp = await scratchEnv('silinx-qemu-dev-');
@@ -26,7 +29,7 @@ before(async () => {
   await fs.writeFile(flash, '');
   await fs.truncate(flash, 4 << 20);
 });
-after(async () => { await fs.rm(tmp, { recursive: true, force: true }); });
+after(async () => { for (const n of nodes) n.dispose(); await fs.rm(tmp, { recursive: true, force: true }); });
 
 const alive = pid => { try { process.kill(pid, 0); return true; } catch { return false; } };
 async function until(fn, what) {
@@ -41,6 +44,7 @@ async function bench(mode) {
   let ms = 0;
   const clock = new RealTimeClock({ now: () => ms, wait: async d => { ms += d; await new Promise(r => setImmediate(r)); } });
   const node = await D.qemuDevice({ project: 'q', machine: 'esp32', files: { flash: 'flash.bin' }, clock, baud: BAUD });
+  nodes.push(node);
   const sim = new SystemSim(), pc = new TerminalNode({ baud: BAUD });
   sim.addNode('pc', pc);
   sim.addNode('esp', node);
@@ -51,7 +55,7 @@ async function bench(mode) {
     run: (fn, what) => until(async () => { await sim.runAsync(sim.now + MS); return fn(); }, what) };
 }
 
-test('its console on the terminal, both ways, no warning; stopped with the bench and on again; ended with it', { skip: POSIX_ONLY }, async () => {
+test('its console on the terminal, both ways, no warning; stopped with the bench and on again; ended with it', LIVE, async () => {
   const b = await bench('ok');
   assert.deepEqual(contractProblems(b.node), []);
   assert.deepEqual(b.node.ports.map(p => [p.name, p.dir, p.volts]), [['tx', 'out', 3.3], ['rx', 'in', 3.3]]);
@@ -67,8 +71,9 @@ test('its console on the terminal, both ways, no warning; stopped with the bench
   await until(() => !alive(b.pid), 'its QEMU ended with the bench');
 });
 
-test('a program that floods its serial port: held back, what is kept bounded, nothing lost', { skip: POSIX_ONLY }, async () => {
-  const b = await bench('flood'), sent = async () => Number(await fs.readFile(`${log}.sent`, 'utf8').catch(() => 0));
+// ('early': its flood read before its answer that it runs, as Linux's larger socket buffers let it be)
+for (const mode of ['flood', 'early']) test(`a program that floods its serial port: held back, what is kept bounded, nothing lost (${mode})`, LIVE, async () => {
+  const b = await bench(mode), sent = async () => Number(await fs.readFile(`${log}.sent`, 'utf8').catch(() => 0));
   // (the bench not run: its program stops once the buffers are full)
   let last = -1;
   await until(async () => { const n = await sent(); await new Promise(r => setTimeout(r, 50)); const same = n > 0 && n === last; last = n; return same; }, 'its program held back');
@@ -82,7 +87,7 @@ test('a program that floods its serial port: held back, what is kept bounded, no
   await until(() => !alive(b.pid), 'ended');
 });
 
-test('a machine that ends on its own: an error, the bench on; refused as startQemu refuses', { skip: POSIX_ONLY }, async () => {
+test('a machine that ends on its own: an error, the bench on; refused as startQemu refuses', LIVE, async () => {
   const b = await bench('off');
   await b.run(() => b.text() === 'boot\n', 'its first bytes');
   b.pc.send([1]);

@@ -15,6 +15,9 @@ import { Qmp } from '../server/qemu-qmp.js';
 
 const FAKE = fileURLToPath(new URL('./fake-qemu.mjs', import.meta.url));
 const ESP = '9.2.2 (esp_develop_9.2.2_20261109)';
+// (a test that starts one: over in 30 s; every one started is ended after the tests, a failed one's too, whose process
+// would keep this file's alive for ever)
+const LIVE = { skip: POSIX_ONLY, timeout: 30000 }, runs = [];
 let tmp, P, R, F, log, images;
 const flash = 'esp/flash.bin';
 
@@ -30,7 +33,7 @@ before(async () => {
   await fs.mkdir(path.join(P.projectDir('q'), 'esp'), { recursive: true });
   for (const f of [path.join(P.projectDir('q'), flash), path.join(images, 'big, one.bin')]) { await fs.writeFile(f, ''); await fs.truncate(f, 4 << 20); }
 });
-after(async () => { await fs.rm(tmp, { recursive: true, force: true }); });
+after(async () => { await Promise.all(runs.map(r => r.stop())); await fs.rm(tmp, { recursive: true, force: true }); });
 
 // a fake QEMU of a mode as the user's qemu-system-xtensa, config.json's
 const q = s => `'${s.replaceAll('\'', '\'\\\'\'')}'`;
@@ -47,7 +50,7 @@ async function until(fn, what) {
   for (let i = 0; i < 500; i++) { if (await fn()) return; await new Promise(r => setTimeout(r, 10)); }
   assert.fail(`never: ${what}`);
 }
-const start = (o = {}) => R.startQemu({ project: 'q', machine: 'esp32', files: { flash }, ...o });
+const start = async (o = {}) => { const r = await R.startQemu({ project: 'q', machine: 'esp32', files: { flash }, ...o }); runs.push(r); return r; };
 
 test('the arguments: Silinx\'s table\'s alone, stopped at the start, no network, the images not written, a path\'s commas doubled', () => {
   assert.equal(optionPath('/a,b/c'), '/a,,b/c');
@@ -63,7 +66,7 @@ test('the arguments: Silinx\'s table\'s alone, stopped at the start, no network,
   assert.equal(QEMU_MACHINES['zynq-7000'].files.sd.sizeProblem(100), 'an SD card image whose size is a power of two (qemu-img resize)');
 });
 
-test('QMP: a refusal\'s text, an answer that does not come, what is no message, a message without end', async () => {
+test('QMP: a refusal\'s text, an answer that does not come, what is no message, a message without end', { timeout: 30000 }, async () => {
   const open = (o = {}) => { const out = new PassThrough(), into = new PassThrough(), events = []; const m = new Qmp(out, into, { onEvent: e => events.push(e), timeoutMs: 40, ...o }); return { out, into, m, events }; };
   let a = open();
   a.into.on('data', d => { const c = JSON.parse(d); a.out.write(c.execute === 'qmp_capabilities' ? `{"return":{},"id":${c.id}}\r\n` : c.execute === 'cont' ? `{"error":{"class":"GenericError","desc":"no"},"id":${c.id}}\r\n` : ''); });
@@ -84,11 +87,11 @@ test('QMP: a refusal\'s text, an answer that does not come, what is no message, 
   await assert.rejects(open().m.start(), { message: 'QEMU\'s monitor said nothing in 0.04 s' });
 });
 
-test('on Windows: refused, said', async () => {
+test('on Windows: refused, said', { timeout: 30000 }, async () => {
   await assert.rejects(start({ platform: 'win32' }), { status: 400, message: 'a QEMU device runs on macOS and Linux only for now: its serial port is a Unix socket' });
 });
 
-test('found: config.json\'s, Espressif\'s in its tools\' folder (the newest), one that is not Espressif\'s, one missing', { skip: POSIX_ONLY }, async () => {
+test('found: config.json\'s, Espressif\'s in its tools\' folder (the newest), one that is not Espressif\'s, one missing', LIVE, async () => {
   const m = QEMU_MACHINES.esp32, install = 'Espressif\'s QEMU: idf_tools.py install qemu-xtensa';
   const bin = await fake('ok');
   assert.deepEqual(await F.findQemu(m), { available: true, path: bin, version: '9.2.2', reason: 'qemu-system-xtensa 9.2.2, Espressif\'s' });
@@ -106,7 +109,7 @@ test('found: config.json\'s, Espressif\'s in its tools\' folder (the newest), on
   assert.deepEqual(await F.findQemu({ program: 'qemu-system-none' }, { cfg: {} }), { available: false, path: null, version: null, reason: 'qemu-system-none not found (install QEMU from qemu.org/download)' });
 });
 
-test('one that answers: its first bytes not lost, bytes both ways, paused and resumed, stopped, nothing of it left', { skip: POSIX_ONLY }, async () => {
+test('one that answers: its first bytes not lost, bytes both ways, paused and resumed, stopped, nothing of it left', LIVE, async () => {
   await fake('ok');
   process.env.SILINX_SECRET_FOR_TEST = 'x';
   let text = '';
@@ -133,7 +136,7 @@ test('one that answers: its first bytes not lost, bytes both ways, paused and re
   run.write([1]);   // (after its end: nothing, no error)
 });
 
-test('one that exits at once, that hangs, that joins no serial port, that speaks another protocol: each said, its process gone', { skip: POSIX_ONLY }, async () => {
+test('one that exits at once, that hangs, that joins no serial port, that speaks another protocol: each said, its process gone', LIVE, async () => {
   for (const [mode, message] of [
     ['exit', 'ESP32 (Espressif\'s QEMU): QEMU ended (exit code 1): qemu: could not load the image'],
     ['hang', 'ESP32 (Espressif\'s QEMU): QEMU\'s monitor said nothing in 1.5 s'],
@@ -146,7 +149,7 @@ test('one that exits at once, that hangs, that joins no serial port, that speaks
   }
 });
 
-test('one that ends on its own: why, not asked; one that never answers quit: killed', { skip: POSIX_ONLY }, async () => {
+test('one that ends on its own: why, not asked; one that never answers quit: killed', LIVE, async () => {
   await fake('crash');
   let run = await start();
   run.write([1, 2]);
@@ -162,7 +165,7 @@ test('one that ends on its own: why, not asked; one that never answers quit: kil
   assert.equal(alive(pid), false);
 });
 
-test('the server killed (SIGKILL, no code of it run): its QEMU ends too', { skip: POSIX_ONLY }, async () => {
+test('the server killed (SIGKILL, no code of it run): its QEMU ends too', LIVE, async () => {
   await fake('ok');
   const code = `const { startQemu } = await import(${JSON.stringify(new URL('../server/qemu-run.js', import.meta.url).href)}); await startQemu({ project: 'q', machine: 'esp32', files: { flash: '${flash}' } }); console.log('started');`;
   const server = spawn(process.execPath, ['--input-type=module', '-e', code], { stdio: ['ignore', 'pipe', 'inherit'] });
@@ -173,7 +176,7 @@ test('the server killed (SIGKILL, no code of it run): its QEMU ends too', { skip
   await until(() => !alive(pid), 'QEMU ended with its server');
 });
 
-test('refused before anything starts: an untrusted project, a file out of its folders, hidden, missing, of a wrong size, a machine or a file not in the table', { skip: POSIX_ONLY }, async () => {
+test('refused before anything starts: an untrusted project, a file out of its folders, hidden, missing, of a wrong size, a machine or a file not in the table', LIVE, async () => {
   await fake('ok');
   const dir = P.projectDir('q'), size = n => async f => { await fs.writeFile(f, ''); await fs.truncate(f, n); };
   await size(4 << 20)(path.join(tmp, 'outside.bin'));
@@ -199,7 +202,7 @@ test('refused before anything starts: an untrusted project, a file out of its fo
   await assert.rejects(fs.stat(log), { code: 'ENOENT' });   // (never started)
 });
 
-test('an image of the folder the user chose (config.json\'s qemu.images, never the API\'s), and none beside it', { skip: POSIX_ONLY }, async () => {
+test('an image of the folder the user chose (config.json\'s qemu.images, never the API\'s), and none beside it', LIVE, async () => {
   await fake('ok', { qemu: { images } });
   const file = path.join(images, 'big, one.bin');
   const run = await start({ files: { flash: file } });
@@ -211,7 +214,7 @@ test('an image of the folder the user chose (config.json\'s qemu.images, never t
   await assert.rejects(saveConfig({ qemu: { images: '/' } }, { fromApi: true }), { status: 403 });
 });
 
-test('what takes its bytes throws: that QEMU ends, said, the server goes on', { skip: POSIX_ONLY }, async () => {
+test('what takes its bytes throws: that QEMU ends, said, the server goes on', LIVE, async () => {
   await fake('ok');
   let n = 0;
   const run = await start({ onBytes: () => { if (++n === 2) throw new Error('no room'); } });
@@ -223,7 +226,7 @@ test('what takes its bytes throws: that QEMU ends, said, the server goes on', { 
   assert.equal(n, 2);
 });
 
-test('one that reads nothing: what is kept for it bounded, what is over it refused', { skip: POSIX_ONLY }, async () => {
+test('one that reads nothing: what is kept for it bounded, what is over it refused', LIVE, async () => {
   await fake('unread');
   const run = await start(), chunk = new Uint8Array(4096);
   let kept = 0;
@@ -235,7 +238,7 @@ test('one that reads nothing: what is kept for it bounded, what is over it refus
   await run.stop();
 });
 
-test('at most four at once', { skip: POSIX_ONLY }, async () => {
+test('at most four at once', LIVE, async () => {
   await fake('ok');
   const runs = [];
   try {
