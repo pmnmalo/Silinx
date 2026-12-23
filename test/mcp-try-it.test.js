@@ -153,8 +153,13 @@ begin
 end Structure;
 `;
   await P.writeFile('tm', 'build/nodes/fpga/build/reports.json', JSON.stringify({ simModels: { postsynth: { path: 'build/netgen/synthesis/uart_synthesis.vhd' } } }));
+  // (the build's record of what it was made from, as its flow leaves it: the model up to date, not made again, #9827, #10064)
+  const { projectSystemOf, takeBuildRecord, writeBuildRecord } = await import('../server/bench-plan.js');
+  const { fpgaBuildSources } = await import('../core/bench-plan.js');
+  const { files, model } = await projectSystemOf('tm'), node = model.nodes.find((n) => n.id === 'fpga');
+  await writeBuildRecord('tm', node, await takeBuildRecord('tm', node, fpgaBuildSources(files, node, [])));
   const LINK = 'WARNING: Try it: fpga: link serial: uno is not run, its end fpga.uart is the terminal serial here (9600 baud, 8N1)';
-  const run = () => ok({ project: 'tm', device: 'fpga', model: 'postsynth', time_ns: 1000 });
+  const run = async () => { const r = await ok({ project: 'tm', device: 'fpga', model: 'postsynth', time_ns: 1000 }); assert.doesNotMatch(r.text, /model was/, 'the model written here run, not one made again'); return r; };
   await P.writeFile('tm', 'build/nodes/fpga/build/netgen/synthesis/uart_synthesis.vhd', netlist('SILINX_NO_SUCH_CELL'));
   const bad = await run();
   assert.deepEqual([bad.data.warnings, bad.data.errors], [[LINK, 'WARNING: Try it: fpga: fpga\'s post-synthesis model has 1 elaboration error(s), 1 of them instances of cells or entities that have no model (they would do nothing) (module/entity \'silinx_no_such_cell\' not found (instance \'led_0_obuf\')): the results will not match the hardware'], []]);
