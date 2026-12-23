@@ -7,7 +7,7 @@ import { LPF } from './lpf.js';
 import { portBits, bitConstraints } from './nextpnr-ports.js';
 import { mountNextpnrTiming, nextpnrClocks, clockLine, clocksMet } from './nextpnr-timing.js';
 import { otherNetlist } from './nextpnr-netlist.js';
-import { bestOfSeeds, netlistCells, speedSeeds } from './nextpnr-seeds.js';
+import { bestOfSeeds, netlistCells, seedPlan } from './nextpnr-seeds.js';
 import { ECP5_PARTS, ECP5_STEPS } from './open-flow-steps.js';
 export { ECP5_PARTS, ECP5_STEPS };
 
@@ -56,9 +56,9 @@ function mountEcp5(ctx) {
       '--json', 'netlist.json', '--textcfg', 'routed.config', '--write', 'routed.json', '--report', 'report.json', '--seed', String(seed), '--timing-allow-fail',
       ...(lpf ? ['--lpf', 'design.lpf'] : []), ...(free.length ? ['--lpf-allow-unconstrained'] : [])];
     const nextpnr = tool(), files = { 'netlist.json': netlistText(), ...(lpf && { 'design.lpf': LPF.write(lpf) }) };
-    // (Optimization Speed: several seeds, the fastest routed one kept, #9536; else one)
+    // (Optimization Speed: several seeds, the fastest routed one kept, #9536; Maximum: up to 40, #9522; else one)
     const { run: { out, lines, clocks: fmax }, seed, seeds } = await bestOfSeeds({
-      first: spec.seed || 1, tries: speedSeeds(spec.synthGoal, netlistCells(netlistText(), top)), tool: 'nextpnr-ecp5', top, log,
+      first: spec.seed || 1, ...seedPlan(spec, netlistCells(netlistText(), top)), now, tool: 'nextpnr-ecp5', top, log,
       async attempt(n) {
         const lines = [];
         let out;

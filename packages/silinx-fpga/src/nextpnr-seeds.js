@@ -3,6 +3,7 @@
 // made Speed the same as Fast.
 //
 //   speedSeeds(goal, cells)                    // how many seeds: 1 but at Speed
+//   seedPlan(spec, cells)                      // the same, or Optimization Maximum's: up to 40, two minutes at most (#9522)
 //   bestOfSeeds({ first, tries, tool, top, log, attempt }) // each seed placed and routed, the best kept: { run, seeds }
 
 // The seeds at Speed, by the synthesized netlist's cells: ten take most of the gain of sixty (#9522: 5 to 8 % of
@@ -12,6 +13,17 @@ const SPEED_SEEDS = { small: 10, smallCells: 2000, medium: 4, mediumCells: 8000,
 /** The seeds Place & Route tries at an Optimization ('speed', else one) for a netlist of `cells` cells. */
 export const speedSeeds = (goal, cells) => (goal !== 'speed' ? 1
   : cells <= SPEED_SEEDS.smallCells ? SPEED_SEEDS.small : cells <= SPEED_SEEDS.mediumCells ? SPEED_SEEDS.medium : SPEED_SEEDS.large);
+
+// Optimization Maximum (#9522): Speed with up to 40 seeds, about 2 % faster than Speed's ten on the examples, for two minutes
+// at most; never fewer than Speed's, which a large design's may take longer than that.
+const MAXIMUM = { tries: 40, limit: 120000 };
+
+/** The seeds of a run (spec: { synthGoal, maximum }) for a netlist of `cells` cells: bestOfSeeds's { tries, least, limit (ms,
+ *  null: none), goal }. */
+export function seedPlan(spec, cells) {
+  const n = speedSeeds(spec.synthGoal, cells);
+  return spec.maximum && spec.synthGoal === 'speed' ? { ...MAXIMUM, least: n, goal: 'Maximum' } : { tries: n, least: n, limit: null, goal: 'Speed' };
+}
 
 /** A Yosys netlist's cells (its JSON's text; its top module's, flat after synthesis). */
 export function netlistCells(json, top) {
@@ -54,18 +66,25 @@ export function logSeeds(runs, best, log) {
 /**
  * Place & Route with `tries` seeds from `first` on, one after another: attempt(seed) resolves { clocks: [{ achieved,
  * constraint }], … } or throws. A design with no clock is run once (nothing ranks its seeds). Resolves { run: the
- * attempt kept, seeds: the reports' (null with one seed) }; all failed: the first's error thrown.
+ * attempt kept, seeds: the reports' (null with one seed) }; all failed: the first's error thrown. With a limit (ms), a seed
+ * after the first `least` is tried only when a run as long as the longest so far ends within it. now(): the time in ms.
  */
-export async function bestOfSeeds({ first = 1, tries, tool, top, log, attempt }) {
-  if (tries > 1) log(`${tool} places and routes <${top}> with seeds ${first} to ${first + tries - 1}, the best kept (Optimization Speed).`);
-  const runs = [];
+export async function bestOfSeeds({ first = 1, tries, least = tries, limit = null, goal = 'Speed', tool, top, log, now = () => performance.now(), attempt }) {
+  if (tries > 1) log(`${tool} places and routes <${top}> with seeds ${first} to ${first + tries - 1}${limit ? `, for ${limit / 60000} minutes at most` : ''}, the best kept (Optimization ${goal}).`);
+  const runs = [], start = now();
+  let longest = 0;
   for (let k = 0; k < tries; k++) {
-    const seed = first + k;
+    const seed = first + k, t = now();
+    if (limit && k >= least && t - start + longest > limit) {
+      log(`Optimization ${goal}: ${k} of ${tries} seeds tried in its ${limit / 60000} minutes.`);
+      break;
+    }
     try {
       const run = await attempt(seed), clocks = run.clocks;
       runs.push({ seed, run, fmax: clocks.length ? Math.min(...clocks.map(c => c.achieved)) : null, score: clockScore(clocks) });
       if (!clocks.length) break;
     } catch (error) { runs.push({ seed, error }); }
+    longest = Math.max(longest, now() - t);
   }
   const best = bestRun(runs);
   if (!best) throw runs[0].error;

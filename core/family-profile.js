@@ -40,6 +40,8 @@ export const FAMILY_PROFILES = {
     seedsChoice: true,
   },
   ice40: {
+    // Optimization Maximum in Process Properties (#9522): Place & Route with up to 40 seeds (impl.maximum)
+    maximumChoice: true,
     // its own tools (#2295): nextpnr-ice40 and icepack, their steps, no device description of the Silinx toolchain;
     // YoWASP's package, downloaded on first use (#2444)
     // (its parts, nextpnr-ice40's; layout: the browser edition's key of its bundle, #2444)
@@ -48,6 +50,7 @@ export const FAMILY_PROFILES = {
     program: 'spi-flash',
   },
   ecp5: {
+    maximumChoice: true,
     // its own tools (#2302): nextpnr-ecp5 and ecppack (Project Trellis), as the iCE40's; no clock manager, block RAM or
     // multiplier wizard (their primitives the Xilinx families')
     openFlow: { tools: 'nextpnr-ecp5', packer: 'ecppack', package: '@yowasp/nextpnr-ecp5', mb: 30, layout: 'nextpnrEcp5', parts: new RegExp(`^(${Object.keys(ECP5_PARTS).join('|')})$`), partOf: 'an ECP5 part', steps: ECP5_STEPS },
@@ -83,6 +86,7 @@ export const FAMILY_PROFILES = {
     program: 'sram',
   },
   gowin: {
+    maximumChoice: true,
     // its own tools (#2303): nextpnr-himbaechel-gowin (Project Apicula) and gowin_pack, Silinx's port of Apicula's (the
     // package's is Python)
     openFlow: { tools: 'nextpnr-himbaechel-gowin', packer: 'gowin_pack', package: '@yowasp/nextpnr-himbaechel-gowin', mb: 32, layout: 'nextpnrGowin',

@@ -15,7 +15,7 @@ import { gowinChecks } from './gowin-checks.js';
 import { falseHolds, falseHoldsWarning } from './gowin-hold.js';
 import { otherNetlist } from './nextpnr-netlist.js';
 import { GOWIN_DEVICES, GOWIN_PARTS, GOWIN_STEPS } from './open-flow-steps.js';
-import { bestOfSeeds, netlistCells, speedSeeds } from './nextpnr-seeds.js';
+import { bestOfSeeds, netlistCells, seedPlan } from './nextpnr-seeds.js';
 export { GOWIN_DEVICES, GOWIN_PARTS, GOWIN_STEPS };
 
 // the synthesis's resources, from synth_gowin's cells
@@ -147,9 +147,9 @@ function mountGowin(ctx) {
       '--report', 'report.json', '--seed', String(seed), ...(mhz ? ['--freq', String(+mhz.toFixed(6))] : []),
       ...(sdc.sdc ? ['--sdc', 'design.sdc'] : [])];
     const nextpnr = tool(), files = { 'netlist.json': netlistText(), 'design.cst': CST.write(cst), ...(sdc.sdc && { 'design.sdc': sdc.sdc }) };
-    // (Optimization Speed: several seeds, the fastest routed one kept, #9536; else one)
+    // (Optimization Speed: several seeds, the fastest routed one kept, #9536; Maximum: up to 40, #9522; else one)
     const { run: { out, lines, clocks: fmax }, seed, seeds } = await bestOfSeeds({
-      first: spec.seed || 1, tries: speedSeeds(spec.synthGoal, netlistCells(netlistText(), top)), tool: 'nextpnr-himbaechel-gowin', top, log,
+      first: spec.seed || 1, ...seedPlan(spec, netlistCells(netlistText(), top)), now, tool: 'nextpnr-himbaechel-gowin', top, log,
       attempt: async n => placeRoute(nextpnr, args(n), files),
     });
     // (the false hold checks in one warning, gowin-hold.js; with any other hold violation, every one as nextpnr warns it)

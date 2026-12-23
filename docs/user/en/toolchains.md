@@ -18,7 +18,9 @@ synthesizes any design with Yosys compiled to WebAssembly, in parallel Web Worke
 fastest; Place & Route makes several placements and keeps the fastest (by nextpnr on the Spartan-3E 32 for a design of up to
 100 slices, eight up to 500, four up to 2000, two above). On the iCE40, the ECP5 and the Gowin, where the three Optimizations synthesize alike, Speed places and routes with ten of nextpnr's
 seeds and keeps the fastest (four for a design of over 2000 cells, two over 8000): 5 to 8 % faster on average on the examples than Fast, their
-whole implementation about 15 to 20 s instead of 4; the console and the timing report give each seed's frequency. On the Spartan-6, Place & Route makes three placements and keeps the fastest at every Optimization. A project made before these three is Fast (its Speed and Normal). Implement Design and Generate Programming File do not
+whole implementation about 15 to 20 s instead of 4; the console and the timing report give each seed's frequency. These three families have a fourth Optimization, **Maximum**: Speed with up to 40 seeds,
+for two minutes at most (a large design still gets the seeds Speed gives it), about 2 % faster than Speed on average on the examples and no smaller; where the two
+minutes end it, a slower computer tries fewer seeds and may keep another one, and the console says how many were tried. On the Spartan-6, Place & Route makes three placements and keeps the fastest at every Optimization. A project made before these three is Fast (its Speed and Normal). Implement Design and Generate Programming File do not
 synthesize again while the synthesis is up to date (the design's sources, top, device and Optimization
 unchanged). For the **Basys2-100 and Basys2-250
 (XC3S100E / XC3S250E-CP132) and the Nexys2-500 and Nexys2-1200 (XC3S500E / XC3S1200E-FG320)**

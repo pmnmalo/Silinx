@@ -108,7 +108,7 @@ const devices = () => import('./devices.js');
 const parts = () => import('../packages/silinx-fpga/src/parts.js');
 
 const SYNTH_TOOLS = ['silinx', 'vivado', 'quartus'];   // (vivado: the Artix-7's, #3146; quartus: the Intel families', #5378; XST no more, #6940)
-const OPTIMIZATIONS = ['fast', 'area', 'speed'];
+const OPTIMIZATIONS = ['fast', 'area', 'speed', 'maximum'];
 const STARTUP_CLOCKS = { jtag: 'JtagClk', cclk: 'CCLK', user: 'UserClk' };
 // the Spartan-6's Map (#3138): nextpnr's packer (the default since its parity, #3139, #3140), or Silinx's
 const S6_MAPS = ['nextpnr', 'silinx'];
@@ -358,7 +358,7 @@ export const SETTINGS_TOOLS = [
   },
   {
     name: 'set_process_properties', title: 'Process Properties',
-    description: 'Change a project\'s Process Properties: the Optimization (fast; area: smallest; speed: fastest, several placements tried), the FPGA start-up clock (jtag; cclk: from the PROM or flash; user); a Spartan-6\'s Map (s6_map); a 7-series\' Place & Route seeds (xc7_seeds: 1, or the best Fmax of seeds 1-3); its programmer (programmer_tool, cable: the board\'s when empty, #6800); the bench\'s (try_nodes: Try it Properties; simulation); Try it\'s Watch and oscilloscope (emulator).',
+    description: 'Change a project\'s Process Properties: the Optimization (fast; area: smallest; speed: fastest, several placements tried; maximum: up to 40 placements in two minutes, iCE40, ECP5 and Gowin only), the FPGA start-up clock (jtag; cclk: from the PROM or flash; user); a Spartan-6\'s Map (s6_map); a 7-series\' Place & Route seeds (xc7_seeds: 1, or the best Fmax of seeds 1-3); its programmer (programmer_tool, cable: the board\'s when empty, #6800); the bench\'s (try_nodes: Try it Properties; simulation); Try it\'s Watch and oscilloscope (emulator).',
     inputSchema: { type: 'object', properties: {
       project: PROJECT,
       optimization: { type: 'string', enum: OPTIMIZATIONS, description: 'The Optimization.' },
@@ -394,17 +394,19 @@ export const SETTINGS_TOOLS = [
       if (seeds !== undefined && !XC7_SEEDS.includes(seeds)) throw toolError(`xc7_seeds: one of ${XC7_SEEDS.join(', ')}`);
       if (seeds !== undefined && !xc7) throw toolError(`xc7_seeds: the project's device (${deviceName(pj.device)}) is not a 7-series`);
       if (optimization && !OPTIMIZATIONS.includes(optimization)) throw toolError(`optimization: one of ${OPTIMIZATIONS.join(', ')}`);
+      const most = !!familyProfile((await parts()).deviceFamily(pj.device)).maximumChoice;   // (Maximum, #9522, where Process Properties offers it)
+      if (optimization === 'maximum' && !most) throw toolError(`optimization maximum: the project's device (${deviceName(pj.device)}) is not an iCE40, an ECP5 or a Gowin`);
       if (clock && !STARTUP_CLOCKS[clock]) throw toolError(`startup_clock: one of ${Object.keys(STARTUP_CLOCKS).join(', ')}`);
       const { synthGoal, GOAL_IMPL } = await import('../packages/silinx-fpga/src/index.js');
-      const { s6MapOf, xc7SeedsOf } = await parts();
+      const { s6MapOf, xc7SeedsOf, maximumOf } = await parts();
       // (a place and route engine saved by an earlier version, #2136: dropped, nextpnr the one engine since #2137)
       await P.updateProject(name, p => {
-        const { engine, s6Map, xc7Seeds, ...impl } = p.impl || {};
-        return { ...p, impl: { ...impl, ...(optimization ? GOAL_IMPL[optimization] : {}), ...(clock ? { startupClk: STARTUP_CLOCKS[clock] } : {}), ...(s6MapOf({ s6Map: map ?? s6Map }) === 'silinx' ? { s6Map: 'silinx' } : {}),
+        const { engine, s6Map, xc7Seeds, maximum, ...impl } = p.impl || {}, max = optimization ? optimization === 'maximum' : maximum === true;
+        return { ...p, impl: { ...impl, ...(optimization ? GOAL_IMPL[max ? 'speed' : optimization] : {}), ...(max && { maximum: true }), ...(clock ? { startupClk: STARTUP_CLOCKS[clock] } : {}), ...(s6MapOf({ s6Map: map ?? s6Map }) === 'silinx' ? { s6Map: 'silinx' } : {}),
           ...(xc7SeedsOf({ xc7Seeds: seeds ?? xc7Seeds }) === 3 ? { xc7Seeds: 3 } : {}) } };
       });
       const impl = (await P.readProject(name)).impl || {};
-      const data = { project: name, optimization: synthGoal(impl), startupClock: Object.keys(STARTUP_CLOCKS).find(k => STARTUP_CLOCKS[k] === (impl.startupClk || 'JtagClk')), ...(s6 ? { s6Map: s6MapOf(impl) } : {}), ...(xc7 ? { xc7Seeds: xc7SeedsOf(impl) } : {}) };
+      const data = { project: name, optimization: most && maximumOf(impl) ? 'maximum' : synthGoal(impl), startupClock: Object.keys(STARTUP_CLOCKS).find(k => STARTUP_CLOCKS[k] === (impl.startupClk || 'JtagClk')), ...(s6 ? { s6Map: s6MapOf(impl) } : {}), ...(xc7 ? { xc7Seeds: xc7SeedsOf(impl) } : {}) };
       return { text: `${name}: Optimization ${data.optimization}, FPGA start-up clock ${data.startupClock}${s6 ? `, Map ${data.s6Map === 'nextpnr' ? 'nextpnr' : 'Silinx'}` : ''}${xc7 ? `, Place & Route ${data.xc7Seeds === 3 ? 'the best of 3 seeds' : 'one seed'}` : ''}.`, data };
     },
   },

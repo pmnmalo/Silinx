@@ -7,10 +7,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { bestOfSeeds, clockScore, netlistCells, speedSeeds } from '../packages/silinx-fpga/src/nextpnr-seeds.js';
+import { bestOfSeeds, clockScore, netlistCells, seedPlan, speedSeeds } from '../packages/silinx-fpga/src/nextpnr-seeds.js';
 import { ICE40 } from '../packages/silinx-fpga/src/open-flow-ice40.js';
 import { ECP5 } from '../packages/silinx-fpga/src/open-flow-ecp5.js';
 import { GOWIN } from '../packages/silinx-fpga/src/open-flow-gowin.js';
+import { maximumOf } from '../packages/silinx-fpga/src/parts.js';
+import { FAMILY_PROFILES, familyProfile } from '../core/family-profile.js';
 import { StepError } from '../packages/silinx-fpga/src/open-flow-core.js';
 import { runOpenImplementation } from '../server/open-flow.js';
 import { exampleProject } from './examples-lib.mjs';
@@ -18,6 +20,19 @@ import { exampleProject } from './examples-lib.mjs';
 test('speedSeeds: ten at Speed, fewer for a large design; one at Fast, Area and with no goal', () => {
   assert.deepEqual([1, 2000, 2001, 8000, 8001].map(n => speedSeeds('speed', n)), [10, 10, 4, 4, 2]);
   assert.deepEqual(['fast', 'area', undefined].map(g => speedSeeds(g, 10)), [1, 1, 1]);
+});
+
+// Optimization Maximum (#9522): up to 40 seeds, two minutes at most, never fewer than Speed's
+test('seedPlan: Speed\'s seeds with no limit; Maximum\'s 40 within two minutes, at least Speed\'s; Maximum only at Speed', () => {
+  assert.deepEqual(seedPlan({ synthGoal: 'speed' }, 10), { tries: 10, least: 10, limit: null, goal: 'Speed' });
+  assert.deepEqual([10, 5000, 9000].map(n => seedPlan({ synthGoal: 'speed', maximum: true }, n)), [10, 4, 2].map(least => ({ tries: 40, limit: 120000, least, goal: 'Maximum' })));
+  for (const synthGoal of ['fast', 'area', undefined]) assert.equal(seedPlan({ synthGoal, maximum: true }, 10).tries, 1);
+});
+
+test('maximumOf: impl.maximum with Speed\'s two properties alone', () => {
+  const of = o => maximumOf({ optMode: 'Speed', optLevel: 2, maximum: true, ...o });
+  assert.deepEqual([of({}), of({ optLevel: '2' }), of({ optLevel: 1 }), of({ optMode: 'Area' }), of({ maximum: 'yes' }), maximumOf(undefined)], [true, true, false, false, false, false]);
+  assert.deepEqual(Object.keys(FAMILY_PROFILES).filter(f => familyProfile(f).maximumChoice).sort(), ['ecp5', 'gowin', 'ice40']);
 });
 
 test('netlistCells: the top module\'s cells, found by its name or its attribute', () => {
@@ -47,12 +62,14 @@ const FAMILIES = {
   ecp5: { back: ECP5, spec: { device: 'lfe5u-85f', pkg: 'cabga381', speed: '-6' }, tool: 'nextpnr-ecp5', out: 'routed.config', file: 'open/routed.config', pins: ['G2', 'B2'] },
   gowin: { back: GOWIN, spec: { device: 'gw1nr-9c', pkg: 'qn88', speed: '-6' }, tool: 'nextpnr-himbaechel-gowin', out: null, file: 'open/routed.json', pins: ['52', '10'] },
 };
-function backEnd(id, fmax, synthGoal) {
+function backEnd(id, fmax, synthGoal, { maximum, secs = 0 } = {}) {
   const { back, spec, out, pins } = FAMILIES[id];
   const lines = [], files = {}, calls = [], report = { files: {} };
+  let clock = 0;
   const run = async (args, f, onLine) => {
     const seed = +args[args.indexOf('--seed') + 1], mhz = fmax(seed);
     calls.push(seed);
+    clock += 1000 * secs;
     onLine(`Warning: seed ${seed}'s own warning`);
     if (mhz === null) { onLine('ERROR: no route'); throw new Error(`exit ${seed}`); }
     return { 'report.json': JSON.stringify({ fmax: mhz === undefined ? {} : { clk: { achieved: mhz, constraint: 25 } }, utilization: {}, critical_paths: [] }),
@@ -60,7 +77,7 @@ function backEnd(id, fmax, synthGoal) {
   };
   const io = { nextpnr: { [id]: { run } }, write: (n, d) => { files[n] = d; return `build/${n}`; }, read: n => files[n] ?? null };
   const model = { assignments: { clk: { loc: pins[0] }, led: { loc: pins[1] } }, clocks: [{ net: 'clk', period: 40 }] };
-  const { steps } = back.mount({ io, spec: { ...spec, seed: 1, ...(synthGoal && { synthGoal }) }, log: l => lines.push(l), report, top: 'top', ms: () => '0.1 s', now: () => 0,
+  const { steps } = back.mount({ io, spec: { ...spec, seed: 1, ...(synthGoal && { synthGoal }), ...(maximum && { maximum }) }, log: l => lines.push(l), report, top: 'top', ms: () => '0.1 s', now: () => clock,
     constraints: () => model, netlistText: () => NETLIST, StepError, util: (name, used, total) => ({ name, used, total, percent: 0 }) });
   return { steps, lines, files, calls, report };
 }
@@ -98,6 +115,22 @@ for (const [id, { tool, file }] of Object.entries(FAMILIES)) {
     const before = b.files['open/timing.txt'];
     b.steps.trce();
     assert.equal(b.files['open/timing.txt'], before);
+  });
+
+  test(`${id}: Maximum runs 40 seeds and keeps the fastest; two minutes stop it, but never before Speed's ten`, async () => {
+    const all = backEnd(id, s => (s === 37 ? 150 : 100), 'speed', { maximum: true, secs: 3 });
+    await all.steps.par();
+    assert.deepEqual([all.calls.length, all.report.par.seed, all.report.par.seeds.length], [40, 37, 40]);
+    assert.ok(all.lines.includes(`${tool} places and routes <top> with seeds 1 to 40, for 2 minutes at most, the best kept (Optimization Maximum).`));
+    assert.ok(!all.lines.some(l => /seeds tried/.test(l)));
+    assert.deepEqual(warnings(all.lines), ["WARNING:Place - seed 37's own warning"]);
+    const cut = backEnd(id, s => 100 + s, 'speed', { maximum: true, secs: 7 });
+    await cut.steps.par();
+    assert.deepEqual([cut.calls.length, cut.report.par.seed], [17, 17]);
+    assert.ok(cut.lines.includes('Optimization Maximum: 17 of 40 seeds tried in its 2 minutes.'));
+    const slow = backEnd(id, s => 100 + s, 'speed', { maximum: true, secs: 50 });
+    await slow.steps.par();
+    assert.equal(slow.calls.length, 10);
   });
 
   test(`${id}: Speed with no clock runs once; every seed failed: the first's error`, async () => {
