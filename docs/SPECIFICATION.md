@@ -2646,8 +2646,9 @@ plan with problems refused.
 Verify proves what is built (#9837). The lines between `synthesis translate_off` and `synthesis translate_on` (also `pragma`
 and `synopsys`), which synthesis skips, are the simulation's:
 - **Verify Equivalence**, and the grading's proofs, read none of them, in the module's sources and in the reference's;
-- **Verify Assertions**, part by part too, reads none of them either, except in a file that has an assertion or an
-  assumption there: that file is read whole, its assertions there proved with the others. A process there that drives a
+- **Verify Assertions**, part by part too, reads none of them either, unless they give the module something to
+  prove: an assertion, an assumption or a liveness property, written there or in a checker's instance there. The sources
+  are then read whole, and what is there proved with the rest. A process there that drives a
   signal the design outside those lines drives or reads is the simulation's, left out unless it holds an assertion
   itself (`core/verify-sim-lines.js`). When those lines change the design outside them (a constant shortened, a macro
   defined), the proof is of the simulation's design, and a warning in the console says so, with the file and its first

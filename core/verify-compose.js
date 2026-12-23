@@ -10,10 +10,8 @@
 //   r: verifyAssertions' result for the module (abstracted, or whole: whole), and parts: [{ module, instances, status,
 //      method | induction }] (each module's own proof), whole (true: the module proved whole, its abstraction failed)
 import { verifyAssertions, assertMessages, countAssertions } from './verify-assert.js';
-import { compile } from './compile.js';
-import { moduleOf, VERIFY_DEPTH } from './verify.js';
-import { primitiveSources } from './unisim.js';
-import { assertionSources } from './translate-off.js';
+import { VERIFY_DEPTH } from './verify.js';
+import { assertionDesign } from './verify-sim-lines.js';
 
 // a process's assertions and assumptions; whether it drives anything
 const assertsOf = p => countAssertions({ procs: [p] });
@@ -82,9 +80,7 @@ function swapped(x, seen = new Map()) {
 
 /** Prove the module's assertions part by part (see the header). */
 export async function verifyComposed(sources, { top, depth = VERIFY_DEPTH, timeLimit, run, onLine = () => {} } = {}) {
-  const read = assertionSources(sources);   // (as verifyAssertions reads them, #9837)
-  const lib = compile([...primitiveSources(read), ...read]);
-  const uut = moduleOf(lib, top, 'the module');
+  const { uut } = assertionDesign(sources, top);   // (as verifyAssertions reads them, #9837)
   const parts = uut.error ? new Map() : partsOf(uut.design);
   const opts = { depth, timeLimit, run, onLine };
   if (!parts.size) return { ...(await verifyAssertions(sources, { top, ...opts })), parts: [] };
