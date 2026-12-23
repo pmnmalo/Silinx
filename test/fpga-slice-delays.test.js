@@ -52,6 +52,32 @@ test('#2286 a slice\'s ways through the carry\'s XORs, its carry out and XB: trc
   }
 });
 
+// trce's delays of the carry out on YB (#10132), read from its setup paths of vga-fpga and isqrt-fpga: CIN on the SLICEM, BX and BY
+// on the SLICEL, where BY -> COUT is 0.972
+test('#10132 a slice\'s carry out on YB: trce\'s delays, later than on COUT from every pin', () => {
+  const near = (a, b, what) => assert.ok(a.length === 1 && Math.abs(a[0] - b) < 1e-9, `${what}: ${a} against ${b}`);
+  const g = (k, cfg) => instArcs(slice(k, { G: '#LUT:D=A1', CYINIT: 'CIN', CY0F: '#OFF', ...cfg }));
+  near(arc(g(1, { CY0G: '#OFF' }), 'CIN', 'YB'), 0.465, 'CIN -> YB');
+  near(arc(g(1, { CY0G: '#OFF' }), 'CIN', 'COUT'), 0.130, 'CIN -> COUT, as before');
+  near(arc(g(0, { CY0G: 'BY' }), 'BY', 'YB'), 1.124, 'BY -> YB');
+  near(arc(g(0, { CY0G: 'BY' }), 'BY', 'COUT'), 0.972, 'BY -> COUT, SLICEL');
+  near(arc(g(1, { CY0G: 'BY' }), 'BY', 'COUT'), 0.945, 'BY -> COUT, SLICEM');
+  near(arc(g(0, { CY0G: '#OFF', CYINIT: 'BX' }), 'BX', 'YB'), 1.247, 'BX -> YB');
+  for (const k of [0, 1]) {
+    const a = g(k, { F: '#LUT:D=A1', CY0F: 'BX', CY0G: 'G2' });
+    for (const pin of ['F1', 'G1', 'G2', 'BX', 'CIN']) assert.ok(arc(a, pin, 'YB')[0] > arc(a, pin, 'COUT')[0], `${pin}, ${k ? 'SLICEM' : 'SLICEL'}`);
+  }
+});
+
+test('#10132 the period of isqrt-fpga, its critical path through CIN -> YB: no shorter than trce\'s, and within 2 %', () => {
+  const d = parseXdl(zlib.gunzipSync(fs.readFileSync(path.join(TRCE, 'isqrt-yb.xdl.gz'))).toString('utf8'));
+  const [c] = analyzeTiming(d, loadDeviceCache('xc3s250ecp132-4')).clocks;
+  // 6.884 ns before, 1.6 % under trce's 6.997
+  assert.equal(+c.period.toFixed(3), 7.082);
+  assert.ok(c.period >= 6.997 && c.period < 6.997 * 1.02, `${c.period} against trce's 6.997`);
+  assert.ok(c.path.some(x => x.pin === 'YB' && x.kind === 'logic'), c.path.map(x => x.pin).join(' '));
+});
+
 test('#2286 the period of blinky routed by Silinx, its critical path through CIN -> XB: trce\'s within 1 %', () => {
   const d = parseXdl(zlib.gunzipSync(fs.readFileSync(path.join(TRCE, 'blinky-carry.xdl.gz'))).toString('utf8'));
   const ref = JSON.parse(fs.readFileSync(path.join(TRCE, 'blinky-carry-trce.json'), 'utf8'));

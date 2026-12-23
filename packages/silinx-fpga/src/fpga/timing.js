@@ -43,7 +43,7 @@ const MULT_P = [3.657, 3.657, 3.657, 3.657, 3.657, 3.657, 4.086, 4.344, 4.447, 4
  * The fitted model (research/s3e-route/timing-fit.mjs on 10 486 connections of seven placements of
  * blinky and lab11 routed by Silinx, with and without timing, ISE 14.7 reportgen -delay as the
  * reference: rms error 0.099 ns per connection, 95% within 0.19 ns). wire[c]: delay of a node of
- * class c on the path (indexed by WIRE); branch[c]: added per extra branch the net takes off that node (its load); source: the same at the driver's pin; base:
+ * class c on the path (indexed by WIRE); branch[c]: added per extra branch the net takes off that node (its load); source: the same at the driver's pin, up to sourceMax; base:
  * the fixed part of every routed connection. dist: the estimate of an unrouted connection from the
  * Manhattan distance d in tiles: base + perTile x min(d, knee) + far x (d - knee) beyond the knee (long
  * lines). slice / pad: the logic, from trce's reports of the same designs (the delay of each kind of
@@ -52,7 +52,9 @@ const MULT_P = [3.657, 3.657, 3.657, 3.657, 3.657, 3.657, 4.086, 4.344, 4.447, 4
  */
 export const SPEED_4 = {
   base: -0.103,
-  source: 0.049,
+  // (sourceMax: the most the driver's branches add, but at a flip-flop's XQ / YQ, whose delay goes on growing: ISE's stops at a
+  // LUT's output, whose wires were up to 0.5 ns long on a net of 13 branches, #10074: fitted on 973 connections of eight designs)
+  source: 0.049, sourceMax: 0.108,
   // (hard_in / hard_out: the block-RAM interconnect wires into and out of a block RAM or multiplier, BRAM_DIA_B…,
   // BRAM_DOA…, BRAM_MOUT…: fitted on their own, #457: 1 108 and 853 connections of the designs of the bram /
   // mult arcs below, rms error 0.167 and 0.095 ns; out of a block, ISE's delay is that of the wires after it.
@@ -81,7 +83,7 @@ export const SPEED_4 = {
     Topcyg: [1.001, 1.131],    // G1-4 -> COUT (trce's, #2286)
     TopcyfDI: [1.162, 1.162],  // F1 / F2 -> COUT when it is also the carry's data input (CY0F) (trce: 1.162 the worst)
     TopcygDI: [1.131, 1.131],  // G1 / G2 -> COUT when it is also the carry's data input (CY0G)
-    Tbycy: [0.945, 0.945],     // BY (CY0G) -> COUT
+    Tbycy: [0.972, 0.945],     // BY (CY0G) -> COUT
     Tbxcy: [1.095, 1.106],     // BX (CYINIT) -> COUT
     Tbyp: [0.118, 0.130],      // CIN -> COUT
     Tcinx: [0.462, 0.497],     // CIN -> X (XOR)
@@ -93,6 +95,10 @@ export const SPEED_4 = {
     Tbxy: [1.574, 1.676],      // BX (CY0F, the F stage's carry data input) -> Y (the G XOR)
     TckoX: [0.591, 0.592],     // CLK -> XQ
     TckoY: [0.587, 0.652],     // CLK -> YQ
+    // the carry out on YB (#10132): trce's on the SLICEM from CIN (the SLICEL's taken the same, est.); from BX and BY, on the
+    // SLICEL, 0.152 later than on COUT (taken for the LUT pins and the SLICEM too, est.)
+    Tcinyb: [0.465, 0.465],    // CIN -> YB
+    Tcyyb: [0.152, 0.152],     // added to a way into the chain to COUT, for the same way to YB
     // the F stage's carry out on XB (#591, #2286: trce's on the SLICEM; the SLICEL's taken the same, est.)
     Tcinxb: [0.495, 0.495],    // CIN -> XB
     Topxb: [1.344, 1.344],     // F1-4 -> XB
@@ -175,7 +181,7 @@ export const SPEED_4 = {
 // ------------------------------------------------------------------ wire classes
 const RE_LONG = /(^|_)L[HV]\d+$/, RE_HEX = /(^|_)[NSEW]6(BEG|A|B|MID|C|D|END)(_[NSEW])?\d+$/, RE_DOUBLE = /(^|_)[NSEW]2(BEG|MID|END)(_[NSEW])?\d+$/;
 const RE_IMUX = /(^|_)([FG][1-4]_B|B[XY]|CE_B|SR|CLK)\d+$/;
-const RE_HARD_IN = /^BRAM_(DI[AB]_B|DIP[AB]_B|MULTIN[AB]_B)\d+$/, RE_HARD_ADDR = /^BRAM_ADDR[AB]_B\d+$/, RE_HARD_OUT = /^BRAM_(DO[AB]|DOP[AB]|MOUT)\d+$/;
+const RE_HARD_IN = /^BRAM_(DI[AB]_B\d+|DIP[AB]_B(\d+|_INT\d+)?|MULTIN[AB]_B\d+)$/, RE_HARD_ADDR = /^BRAM_ADDR[AB]_B\d+$/, RE_HARD_OUT = /^BRAM_(DO[AB]\d+|DOP[AB](\d+|_INT\d+)?|MOUT\d+)$/;
 
 /** The class of a node from the names of its wires and whether it is a site pin (WIRE.*). */
 export function classOfWires(names, isPin = false, isOutPin = false) {
@@ -237,6 +243,19 @@ export function lutPinIndex(device) {
   return (device._lutPin = idx);
 }
 
+/** Every node that is a slice's flip-flop output, XQ or YQ: 1, 0 for any other node (cached on the device): Uint8Array. */
+function regOutputs(device) {
+  if (device._regOut) return device._regOut;
+  const reg = new Uint8Array(device.nodeCount);
+  for (let k = 0; k < device.tileCount; k++) {
+    for (const s of device.templates[device.tileTemplate[k]].sites) {
+      if (!/^SLICE/.test(s.type)) continue;
+      for (const [name, p] of s.pins) if (name === 'XQ' || name === 'YQ') reg[device.nodeOf[device.tileWireBase[k] + p.wire]] = 1;
+    }
+  }
+  return (device._regOut = reg);
+}
+
 /** The delay of each node of the device for a model (ns): Float32Array (cached per model). */
 export function nodeDelays(device, model = SPEED_4) {
   device._nodeDelay ||= new Map();
@@ -288,7 +307,8 @@ export function treePath(tree, sink) {
  *  connection (no general routing wire on it: carry chain, F5 / FX -> FXIN) takes no time. */
 export function pathDelay(path, tree, device, model = SPEED_4) {
   const cls = nodeClasses(device);
-  let d = model.base + model.source * Math.max(0, (tree.children.get(path[0]) || 0) - 1), routed = false;
+  const branches = model.source * Math.max(0, (tree.children.get(path[0]) || 0) - 1);
+  let d = model.base + (regOutputs(device)[path[0]] ? branches : Math.min(branches, model.sourceMax ?? Infinity)), routed = false;
   for (let j = 1; j < path.length; j++) {
     const n = path[j], c = cls[n];
     if (c > WIRE.OUT) routed = true;

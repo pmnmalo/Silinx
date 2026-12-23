@@ -50,8 +50,8 @@ test('wire classes: from the names of a node\'s wires (long line, hex, double, O
   assert.equal(classOfWires(['SOMETHING']), WIRE.OTHER);
   // the block-RAM interconnect wires into and out of a block RAM or multiplier (#457)
   // (a block RAM's address has a class of its own, #10069)
-  for (const w of ['BRAM_DIA_B16', 'BRAM_DIPB_B1', 'BRAM_MULTINB_B7']) assert.equal(classOfWires([w]), WIRE.HARD_IN, w);
-  for (const w of ['BRAM_DOA0', 'BRAM_DOPB1', 'BRAM_MOUT32']) assert.equal(classOfWires([w]), WIRE.HARD_OUT, w);
+  for (const w of ['BRAM_DIA_B16', 'BRAM_DIPB_B1', 'BRAM_DIPA_B', 'BRAM_DIPB_B_INT3', 'BRAM_MULTINB_B7']) assert.equal(classOfWires([w]), WIRE.HARD_IN, w);
+  for (const w of ['BRAM_DOA0', 'BRAM_DOPB1', 'BRAM_DOPA', 'BRAM_DOPB_INT0', 'BRAM_MOUT32']) assert.equal(classOfWires([w]), WIRE.HARD_OUT, w);
   for (const w of ['BRAM_ADDRA_B3', 'BRAM_ADDRB_B1']) assert.equal(classOfWires([w]), WIRE.HARD_ADDR, w);
   assert.equal(classOfWires(['BRAM_CE_B0']), WIRE.IMUX, 'a control pin\'s wire is an input multiplexer, as a slice\'s');
   assert.deepEqual([SPEED_4.wire[WIRE.HARD_IN], SPEED_4.wire[WIRE.HARD_OUT], SPEED_4.wire[WIRE.HARD_ADDR]], [0.24, 0, 0.423]);
@@ -327,6 +327,40 @@ test('#10069 the wires into a block RAM\'s address: no bias against ISE\'s delay
   const { period } = analyzeTiming(routed('ram-two-ports'), g);
   assert.ok(Math.abs(period - 4.122) < 0.0005, `${period}`);
   assert.ok(Math.abs(period - 4.070) / 4.070 < 0.02, `${period} against trce's 4.070`);
+});
+
+// The wires of a net whose driver's pin has six extra branches or more against ISE's delay of each (reportgen -delay), on two
+// designs the model was not fitted on: 0.25 ns long in the mean on them without the ceiling.
+test('#10074 a driver\'s branches: a ceiling at a LUT\'s output, none at a flip-flop\'s; the wires of nets with many against ISE\'s delays', async () => {
+  const { loadDeviceCache } = await import('../packages/silinx-fpga/src/fpga/device-node.js');
+  const g = loadDeviceCache('xc3s250ecp132-4');
+  const noMax = { ...SPEED_4, sourceMax: undefined };
+  const mean = e => e.reduce((a, b) => a + b, 0) / e.length;
+  for (const [name, wires, fromReg] of [['stopwatch', 180, true], ['micro80', 50, false]]) {
+    const d = parseXdl(zlib.gunzipSync(fs.readFileSync(path.join(FIX, 'trce', `${name}-ram.xdl.gz`))).toString('utf8'));
+    const ise = new Map(JSON.parse(fs.readFileSync(path.join(FIX, 'trce', `${name}-branches-delay.json`), 'utf8')).map(([n, load, ns]) => [`${n}|${load}`, ns]));
+    const now = [], before = [], reg = [];
+    for (const n of netEndpoints(d, g).nets) {
+      const tree = n.clock || !n.sources.length ? null : netTree(n.net.pips, n.sources, g);
+      for (const s of tree ? n.sinks : []) {
+        const ns = ise.get(`${n.name}|${s.pin.inst}.${s.pin.pin}`);
+        if (ns === undefined) continue;
+        const p = treePath(tree, s.node), extra = tree.children.get(p[0]) - 1;
+        assert.ok(extra >= 6, `${n.name}: ${extra}`);
+        const a = pathDelay(p, tree, g), b = pathDelay(p, tree, g, noMax);
+        now.push(a - ns);
+        before.push(b - ns);
+        // (what the ceiling takes off: all above it at X, Y and the others, nothing at XQ and YQ)
+        const q = /^[XY]Q$/.test(n.net.outpins[0].pin);
+        if (q) reg.push(b - a);
+        assert.ok(Math.abs(b - a - (q ? 0 : SPEED_4.source * extra - SPEED_4.sourceMax)) < 1e-9, `${n.name}: ${b - a}`);
+      }
+    }
+    assert.equal(now.length, wires, `${name}: every wire of the reference is timed`);
+    assert.ok(Math.abs(mean(now)) < 0.05, `${name}: ${mean(now).toFixed(3)} ns in the mean`);
+    assert.ok(mean(before) > 0.1, `${name}: ${mean(before).toFixed(3)} ns without the ceiling`);
+    assert.ok(reg.length > 0 === fromReg && reg.length < wires, `${name}: ${reg.length} from a flip-flop`);
+  }
 });
 
 test('timing-fit: a block RAM\'s and a multiplier\'s arcs from trce\'s report, with the multiplier\'s registers (#457)', () => {
