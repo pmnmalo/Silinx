@@ -453,7 +453,10 @@ export function resynthCritical(json, top, ends, rule = RESYNTH_RULE) {
   let maxBit = 0;
   for (const w of Object.values(modOf(nl).netnames || {})) for (const b of w.bits) if (typeof b === 'number') maxBit = Math.max(maxBit, b);
   for (const c of Object.values(modOf(nl).cells)) for (const bits of Object.values(c.connections)) for (const b of bits) if (typeof b === 'number') maxBit = Math.max(maxBit, b);
-  const fresh = () => ++maxBit;
+  // (a netlist made shallower before, its signals numbered again by Yosys since: a number whose name is a cell's or a net's
+  // already is left out, else the new LUT would take the place of one still read: itc99-b12, #652)
+  const taken = new Set([...Object.keys(modOf(nl).cells), ...Object.keys(modOf(nl).netnames || {})].map(n => /^\$silinx\$resynth\$.*?(\d+)$/.exec(n)?.[1]).filter(Boolean));
+  const fresh = () => { do maxBit++; while (taken.has(String(maxBit))); return maxBit; };
   let rounds = 0, luts = 0;
   // the rounds as long as they make the ends shallower; then (when ends give their delays) the descent's rounds, the one of
   // the shortest critical path kept when it is rule.descendGain shorter than before them (a round below an end whose path
