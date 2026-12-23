@@ -128,13 +128,15 @@ test('#9882 the examples\' and the test designs\' C, for a Basys2-100: none over
 
 const OWN = ": a pipelined loop's multiplications each have their own (#pragma HLS PIPELINE off in it shares them)";
 const TAKES = (line, fn, n, most, why = OWN) => `${line} warning: '${fn}' takes about ${n} multiplier blocks in the Silinx toolchain, by an estimate; the device has ${most}${why}`;
-const PARTED = (line, fn) => [TAKES(24, fn, 7, 4), `${line} warning: this loop's inner loops are not unrolled over its arrays' memories: about 52 multiplier blocks, 4 at most`];
-const LARGE = (most) => ({ 'modeling-using-array-stencil-2d': [TAKES(22, 'Filter2DKernel', 239, most)], 'task-level-parallelism-control-driven-channels-using-fifos': [TAKES(22, 'diamond', 32, most, '')] });
+const PARTED = (line, most) => `${line} warning: this loop's inner loops are not unrolled over its arrays' memories: about 52 multiplier blocks, ${most} at most`;   // (#2249's)
+const STENCIL = 'modeling-using-array-stencil-2d', FIFOS = 'task-level-parallelism-control-driven-channels-using-fifos', CYCLIC = 'array-array-partition-block-cyclic', COMPLETE = 'array-array-partition-complete';
+const LARGE = (most) => ({ [STENCIL]: [TAKES(22, 'Filter2DKernel', 239, most)], [FIFOS]: [TAKES(22, 'diamond', 32, most, '')] });
+const NEXYS2 = (most) => ({ [CYCLIC]: [PARTED(75, most)], [COMPLETE]: [PARTED(70, most)], ...LARGE(most) });
 const OVER = [
-  ['Basys2-100', { mults: 4, luts: 1920 }, { 'array-array-partition-block-cyclic': PARTED(75, 'matmul_partition'), 'array-array-partition-complete': PARTED(70, 'matmul_partition'),
+  ['Basys2-100', { mults: 4, luts: 1920 }, { [CYCLIC]: [TAKES(24, 'matmul_partition', 7, 4), PARTED(75, 4)], [COMPLETE]: [TAKES(24, 'matmul_partition', 7, 4), PARTED(70, 4)],
     'pipelining-loops-imperfect-loop': [TAKES(20, 'loop_imperfect', 5, 4)], 'pipelining-loops-perfect-loop': [TAKES(20, 'loop_perfect', 5, 4)], ...LARGE(4) }],
-  ['Nexys2-500', { mults: 20, luts: 9312 }, LARGE(20)],
-  ['Nexys2-1200', { mults: 28, luts: 17344 }, LARGE(28)],
+  ['Nexys2-500', { mults: 20, luts: 9312 }, NEXYS2(20)],
+  ['Nexys2-1200', { mults: 28, luts: 17344 }, NEXYS2(28)],
 ];
 const manifest = JSON.parse(fs.readFileSync(new URL('./hls-corpus/manifest.json', import.meta.url), 'utf8'));
 const fetched = Object.values(manifest.sources).every((x) => fs.existsSync(sourceDir(x))) ? false : 'the HLS corpus is not fetched (npm run test:hls fetches it)';
