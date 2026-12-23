@@ -101,7 +101,7 @@ async function callIn(elf, b, entry, globals, maxCycles) {
   if (node.finished) return { error: node.log[0]?.text ?? 'its program cannot be run' };
   const cpu = node.cpu, d = cpu.data;
   for (const c0 = cpu.cycles; cpu.pc !== entry; node.step(c0 + maxCycles + 1)) if (cpu.cycles - c0 > maxCycles) return { error: `its program did not reach the function within ${maxCycles} cycles` };
-  const sp = cpu.dataView.getUint16(0x5d, true), ret = (d[sp + 1] << 8) | d[sp + 2];
+  const sp = cpu.dataView.getUint16(0x5d, true), ret = node.returnAt(sp);
   const level = p => { try { return node.value(p); } catch { return undefined; } };
   const pins0 = Object.fromEntries(b.pins.map(p => [p, level(p)]));
   const val = g => { let x = 0; for (let k = g.size - 1; k >= 0; k--) x = x * 256 + d[g.value - 0x800000 + k]; return x; };

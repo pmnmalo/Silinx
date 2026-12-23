@@ -29,5 +29,5 @@ export function watchOmitted(node) {
   onWrite(ACSR, v => { reads = 0; if (v & (ACBG | ACIE | ACIC)) comparator(); });
   cpu.readHooks[ACSR] = () => { if (++reads === 2) comparator(); return cpu.data[ACSR]; };
   onWrite(ADCSRB, v => { if (v & ACME) comparator(); });
-  onWrite(ASSR, v => { if (v & AS2) say('timer2', 'timer 2\'s own crystal (ASSR\'s AS2) is not simulated: the timer goes on with the CPU\'s clock'); });
+  if (node.chip.asyncTimer !== null) onWrite(ASSR, v => { if (v & AS2) say('timer2', 'timer 2\'s own crystal (ASSR\'s AS2) is not simulated: the timer goes on with the CPU\'s clock'); });
 }

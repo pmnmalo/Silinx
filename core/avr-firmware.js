@@ -2,7 +2,7 @@
 // an Intel HEX (`.hex`, the Arduino IDE's Export Compiled Binary) or an ELF (`.elf`, avr-gcc's), no compiler. Its errors
 // (not a program, a broken record, too big for the flash) as the console says them. Isomorphic ES module, no DOM.
 
-/** The ATmega328P's flash (bytes): 32 KB. */
+/** The ATmega328P's flash (bytes): 32 KB; another chip's given (core/avr-chips.js). */
 export const FLASH_BYTES = 32768;
 // avr-gcc's addresses of the data memory (an ELF's segment there is the RAM's, not the flash's)
 const DATA_ORIGIN = 0x800000;

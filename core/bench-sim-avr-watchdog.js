@@ -1,4 +1,4 @@
-// Silinx - the ATmega328P's watchdog (#9393), as its datasheet has it (Watchdog Timer; MCUSR, WDTCSR), for
+// Silinx - an AVR's watchdog (#9393), as its datasheet has it (Watchdog Timer; MCUSR, WDTCSR), for
 // core/bench-sim-avr.js's node: a counter of its own 128 kHz oscillator, running in every sleep mode, its time-out 2K
 // cycles (16 ms) doubled by each step of WDP3..0, to 1024K (8.192 s).
 //   - Its modes: WDIE an interrupt at each time-out; WDE a reset; both, the interrupt first, whose routine's call clears
@@ -17,15 +17,12 @@
 const MCUSR = 0x54, WDTCSR = 0x60;
 const PORF = 0x01, WDRF = 0x08;
 const WDIF = 0x80, WDIE = 0x40, WDCE = 0x10, WDE = 0x08, WDP = 0x27;
-const VECTOR = 0x0c;
 const WINDOW = 4;       // (the cycles WDCE stays set)
 const OSC = 125;        // (the CPU's cycles, at 16 MHz, in one of the watchdog oscillator's)
 /** A watchdog reset's length (cycles): its pulse, then the Uno's and the Nano's fuses' delay (SUT = 11, CKSEL0 = 1): 14
  *  cycles and 8K of the watchdog oscillator's, and the crystal's start-up, 16K. */
 export const RESET_CYCLES = 1 + 14 + 8192 * OSC + 16384;
-/** Optiboot's cycles from the reset to the program's start, the reset not the RESET pin's (which makes it wait for an
- *  upload): counted on Arduino's own optiboot_atmega328.hex. */
-export const BOOT_CYCLES = 26;
+export { BOOT_CYCLES } from './avr-chips.js';
 
 /** A time-out (the CPU's cycles) of WDTCSR's value; WDP3..0's reserved codes, 10 to 15, as the longest. */
 export const watchdogCycles = (wdtcsr) => (2048 << Math.min(((wdtcsr & 0x20) >> 2) | (wdtcsr & 7), 9)) * OSC;
@@ -41,7 +38,7 @@ export class AvrWatchdog {
       if (flags !== null) d[WDTCSR] = WDE;
     }
     this.interrupt = {
-      address: VECTOR, flagRegister: WDTCSR, enableRegister: WDTCSR, enableMask: WDIE,
+      address: node.chip.wdt, flagRegister: WDTCSR, enableRegister: WDTCSR, enableMask: WDIE,
       // (what its routine's call clears: WDIE too with WDE set)
       get flagMask() { return d[WDTCSR] & WDE ? WDIF | WDIE : WDIF; },
     };
