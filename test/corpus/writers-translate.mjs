@@ -8,10 +8,10 @@ import { vhdlDesign } from './writers-vhdl-gen.mjs';
 import { elaborated, simulated, stimulus, shown } from './writers-sim.mjs';
 import { KNOWN_TRANSLATE } from './writers-known.mjs';
 
-/** check(design, { alter }): alter(text) -> text changes the translation (the tests: a fault put in on purpose). */
+/** check(design, { alter }): design.reference: the text to simulate, when it is not the one translated; alter(text) -> text changes the translation (the tests: a fault put in on purpose). */
 export function checkTranslation(design, { alter = null } = {}) {
   let elab;
-  try { elab = elaborated(design.path, design.lang, design.text, design.top); } catch (e) { return { status: 'invalid', kind: 'design', reason: e.message }; }
+  try { elab = elaborated(design.path, design.lang, design.reference ?? design.text, design.top); } catch (e) { return { status: 'invalid', kind: 'design', reason: e.message }; }
   const to = design.lang === 'vhdl' ? 'verilog' : 'vhdl', path = to === 'vhdl' ? 't.vhd' : 't.v';
   let made;
   try { made = translateSource(design.text, { path: design.path, to }); } catch (e) { return { status: 'fault', kind: 'exception', reason: `the translator stopped: ${e.message}`, report: e.stack }; }

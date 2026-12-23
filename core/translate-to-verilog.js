@@ -7,7 +7,9 @@
 // packages' names, procedures, a wait in a process with a sensitivity list…). Isomorphic ES module.
 import { at, atLine, cannot, intOf, intRangeBits, reservedInVerilog, walk, targetName, indent, ifGenerateBranches } from './translate-util.js';
 import { walkItems } from './util.js';
-import { ATOM, PREC, UNARY, absOf, alone, binaryOf, bits, condOf, convertOf, givenTo, intLeaf, leaf, modOf, readAs, resizeOf, selfOf, signed, sizedOf, unaryOf, wrap } from './translate-verilog-width.js';
+import { ATOM, PREC, UNARY, absOf, alone, binaryOf, bits, condOf, convertOf, givenTo, intLeaf, leaf, modOf, readAs, resizeOf, selfOf, signed, signedMore, sizedOf, unaryOf, wrap } from './translate-verilog-width.js';
+import { chosenOf, functionsOf } from './translate-vhdl-types.js';
+import { vhdlTypes } from './vhdl-types-of.js';
 
 const BUILTIN_TYPES = { natural: { k: 'int', bits: null, nn: true }, positive: { k: 'int', bits: null, nn: true, min: 1 }, integer: { k: 'int', bits: null },
   std_logic: { k: 'bit' }, std_ulogic: { k: 'bit' }, bit: { k: 'bit' }, boolean: { k: 'bool' }, real: { k: 'real' }, time: { k: 'time' },
@@ -20,13 +22,26 @@ function pragmaOf(cx, node) {
 }
 const stmtsOf = x => (!x ? [] : x.kind === 'block' ? x.stmts : [x]);
 
+// the types of a design's expressions, worked out once for all its units (#9759)
+const typesOfDesign = new WeakMap();
+function typesOf(design) {
+  if (!typesOfDesign.has(design)) typesOfDesign.set(design, vhdlTypes(design.sources));
+  return typesOfDesign.get(design);
+}
+
 /** One VHDL module (a unit of kind 'module') in Verilog: { text, renamed: [[from, to]], timescale }. spell(name): the
- *  name as the source writes it (the IR has VHDL's names in lower case). */
-export function moduleToVerilog(mod, { spell = n => n, packages = [], pragmas = new Map() } = {}) {
+ *  name as the source writes it (the IR has VHDL's names in lower case). design: { sources: [{ path, text }], files:
+ *  Map(unit -> its path) }, what the types of its expressions are worked out from. */
+export function moduleToVerilog(mod, { spell = n => n, packages = [], pragmas = new Map(), design = { sources: [], files: new Map() } } = {}) {
   at.line = mod.loc?.line ?? null;
+  const types = typesOf(design), used = new Set((mod.uses || []).map(u => String(u).toLowerCase()));
+  const typed = [mod, ...packages.filter(p => used.has(p.name))].map(unit => ({ unit, file: design.files.get(unit) }));
+  const chosen = chosenOf(typed, types);
   const genvars = new Set();
   walk(mod.items, n => { if (n.kind === 'generate_for') genvars.add(n.var); });
-  const cx = { mod, genvars, declared: new Set(), names: new Map(), types: new Map(), funcs: new Map(), spell, renamed: [], timescale: false, extraDecls: [], inits: [], pragmas };
+  const cx = { mod, genvars, declared: new Set(), names: new Map(), types: new Map(), funcs: new Map(), spell, renamed: [], timescale: false, extraDecls: [], inits: [], pragmas, chosen, calls: functionsOf(typed, chosen, types), funcNames: new Map(),
+    // (a unit's operators signed or not by its package: Synopsys's)
+    byPackage: /\bstd_logic_(arith|signed)\b/i.test(design.sources.find(s => s.path === design.files.get(mod))?.text ?? '') };
   const pkg = packageDecls(cx, mod, packages);
   const sizes = new Set();
   walk([mod.ports, mod.decls], n => { if (n.dir && n.left && n.right) walk([n.left, n.right], x => { if (x.op === 'ref') sizes.add(x.name); }); });
@@ -38,7 +53,7 @@ export function moduleToVerilog(mod, { spell = n => n, packages = [], pragmas = 
   for (const p of mod.ports || []) { declare(cx, p.name, 'port', resolveType(cx, p.type), { dir: p.dir }); cx.declared.add(outName(cx, p.name)); }
   const regs = assignedInProcesses(mod);
   // (the functions after the other declarations: an unconstrained parameter's width is its arguments', any signal's)
-  const decls = (mod.decls || []).map(d => (d.kind === 'function' ? (cx.funcs.set(d.name, { k: 'vec' }), null) : declV(cx, d, regs)));
+  const decls = (mod.decls || []).map(d => (d.kind === 'function' ? (cx.funcs.set(d, { k: 'vec' }), cx.funcs.set(d.name, { k: 'vec' }), null) : declV(cx, d, regs)));
   const body = (mod.decls || []).flatMap((d, i) => decls[i] || functionV(cx, d));
   const items = [];
   for (const it of mod.items || []) items.push(...(items.length ? [''] : []), ...itemV(cx, it, regs));
@@ -223,14 +238,31 @@ function fillArray(cx, name, R, v, d) {
     for (const at of it.choices ? it.choices.map(intOf) : [lo + i * step]) cx.inits.push(`${name}[${at}] = ${givenV(cx, it.value, R.elem)};`);
   });
 }
+// a function's Verilog name: its own, or, of several of one name (VHDL's overloads, #9992), f_2, f_3… after the first
+function funcName(cx, f) {
+  if (!cx.funcNames.has(f)) {
+    const taken = new Set(cx.funcNames.values()), own = outName(cx, f.name);
+    let name = own;
+    for (let i = 2; taken.has(name) || name !== own && (cx.declared.has(name) || cx.names.has(name.toLowerCase())); i++) name = `${own}_${i}`;
+    cx.funcNames.set(f, name);
+  }
+  return cx.funcNames.get(f);
+}
+const setFunc = (cx, f, R) => { cx.funcs.set(f, R); cx.funcs.set(f.name, R); };
+// the function a call is of: its declaration; its name alone when it is the only one
+function funcOf(cx, e) {
+  const d = cx.calls.call(e);
+  if (!d && cx.calls.several(e.name)) cannot(`a call of '${cx.spell(e.name)}' (more than one function of that name, and which one this is of is not known)`, e);
+  return d ?? e.name;
+}
 function functionV(cx, f) {
   if (!f.returnType) cannot(`the procedure '${cx.spell(f.name)}'`, f);
   let R = resolveType(cx, f.returnType);
   // (a Verilog function neither takes nor gives an array: its elements would be lost in silence, #9993)
   if (R.k === 'array') cannot(`the function '${cx.spell(f.name)}' (its result is an array)`, f);
   if (!tailReturns(f.body)) cannot(`the function '${cx.spell(f.name)}' (a return before its end)`, f);
-  const name = outName(cx, f.name);
-  cx.funcs.set(f.name, R);
+  const name = funcName(cx, f);
+  setFunc(cx, f, R);
   const saved = new Map(cx.names);
   const types = [];
   const args = (f.params || []).map(p => {
@@ -254,10 +286,10 @@ function functionV(cx, f) {
     walk(f.body, n => { if (n.kind === 'return' && w == null) w = widthOfExpr(cx, n.value); });
     if (w == null) cannot(`the function '${cx.spell(f.name)}' (it returns an unconstrained vector of a width not known)`, f);
     R = { ...R, range: { left: { op: 'int', value: String(w - 1) }, right: { op: 'int', value: '0' }, dir: 'downto' } };
-    cx.funcs.set(f.name, R);
+    setFunc(cx, f, R);
   }
   R = { ...R, args: types };
-  cx.funcs.set(f.name, R);
+  setFunc(cx, f, R);
   const body = stmtsV(cx, f.body, { mode: 'func', func: name, ret: R });
   cx.names = saved;
   const rd = R.k === 'int' && !R.bits ? 'integer' : typeDecl(cx, R, false).pre;
@@ -268,7 +300,7 @@ function argRange(cx, f, p) {
   const at = f.params.indexOf(p);
   let w = null;
   walk(cx.mod.items, n => {
-    if (n.op !== 'apply' || n.name !== f.name || !n.args?.[at]) return;
+    if (n.op !== 'apply' || n.name !== f.name || !n.args?.[at] || funcOf(cx, n) !== f) return;
     const a = widthOfExpr(cx, n.args[at]);
     w = a == null || w === -1 ? -1 : Math.max(w ?? 0, a);
   });
@@ -551,7 +583,7 @@ function typeOfExpr(cx, e) {
   if (e.op === 'ref') return cx.names.get(e.name)?.type || null;
   if (e.op === 'apply' || e.op === 'index') {
     const R = cx.names.get(e.op === 'apply' ? e.name : targetName(e.base))?.type;
-    return R?.k === 'array' ? R.elem : R?.k === 'vec' ? { k: 'bit' } : cx.funcs.get(e.name) || null;
+    return R?.k === 'array' ? R.elem : R?.k === 'vec' ? { k: 'bit' } : (cx.funcs.has(e.name) && cx.funcs.get(funcOf(cx, e))) || null;
   }
   if (e.op === 'slice') { const R = typeOfExpr(cx, e.base); return { k: 'vec', range: { left: e.left, right: e.right, dir: e.dir }, signed: R?.signed, num: R?.num }; }
   return null;
@@ -690,8 +722,8 @@ function applyV(cx, e, want) {
     return typed(cx, { c: `${n.as || outName(cx, e.name)}[${selfV(cx, args[0].named !== undefined ? args[0].value : args[0])}]`, p: ATOM, t: R.k }, R);
   }
   if (cx.funcs.has(e.name)) {
-    const F = cx.funcs.get(e.name);
-    return typed(cx, { c: `${outName(cx, e.name)}(${args.map((a, i) => givenV(cx, a, F.args?.[i])).join(', ')})`, p: ATOM, t: F.k }, F);
+    const d = funcOf(cx, e), F = cx.funcs.get(d);
+    return typed(cx, { c: `${d === e.name ? outName(cx, e.name) : funcName(cx, d)}(${args.map((a, i) => givenV(cx, a, F.args?.[i])).join(', ')})`, p: ATOM, t: F.k }, F);
   }
   const a = args.map(x => (x.named !== undefined ? x.value : x));
   switch (e.name) {
@@ -712,6 +744,16 @@ function applyV(cx, e, want) {
       }
       return convertOf(x, bits(w), s);
     }
+    case 'conv_unsigned': case 'conv_signed': case 'ext': case 'sxt': {
+      // (std_logic_arith's: the value, by its own sign, at another length; a std_logic's 0 or 1)
+      if (a.length !== 2) return cannot(`${e.name}() with ${a.length} arguments`, e);
+      const v = exprV(cx, a[0]), s = e.name === 'conv_signed', w = intOf(a[1]);
+      if (!v.w) return cannot(`${e.name}() of a value of a width not known`, e);
+      if (w == null && v.int) return cannot(`${e.name}() of an integer, of a width that is a generic's,`, e);
+      const x = e.name === 'ext' || v.t === 'bit' ? readAs(v, false) : e.name === 'sxt' ? readAs(v, true) : v;
+      const r = w == null ? resizeOf(x, widthTextV(cx, a[1]), a[0].op === 'ref') : convertOf(x, bits(w), s);
+      return s ? r : readAs(r, false);
+    }
     case 'resize': {
       const x = exprV(cx, a[0]);
       return x.w ? resizeOf(x, widthTextV(cx, a[1]), a[0].op === 'ref') : cannot('a resize of a value of a width not known', e);
@@ -725,6 +767,7 @@ function applyV(cx, e, want) {
   if (CONV_SAME.has(e.name) && a.length === 1) {
     const r = exprV(cx, a[0], want);
     if (!r.w) return r;
+    if (e.name === 'conv_integer' && cx.chosen.get(e)?.overload?.pkg === 'ieee.std_logic_signed') return { ...signed(readAs(r, true)), int: true, nn: false };
     return /integer$/.test(e.name) ? { ...r, int: true, nn: r.s !== true, s: r.s === true } : readAs(r, false);
   }
   return cannot(`the function '${cx.spell(e.name)}' (not declared in this unit)`, e);
@@ -784,7 +827,9 @@ function aggregateV(cx, e, want) {
   return { c: code.length === 1 ? code[0] : `{${code.join(', ')}}`, p: ATOM, t: 'vec' };
 }
 function unaryV(cx, e) {
-  const a = exprV(cx, e.a);
+  return resultAs(cx, e, unary1V(cx, e, operandAs(cx, e, exprV(cx, e.a), 0)));
+}
+function unary1V(cx, e, a) {
   switch (e.o) {
     case '~': return a.t === 'bool' ? leaf({ c: `!${wrap(a, UNARY)}`, p: UNARY, t: 'bool' }, bits(1), false) : unaryOf('~', a);
     case '-': return unaryOf('-', a);
@@ -801,11 +846,33 @@ function binaryV(cx, e) {
   const chain = [e];
   while (chain[chain.length - 1].a?.op === 'binary') chain.push(chain[chain.length - 1].a);
   let a = exprV(cx, chain[chain.length - 1].a);
-  for (let i = chain.length - 1; i >= 0; i--) a = binary1V(cx, chain[i], a);
+  for (let i = chain.length - 1; i >= 0; i--) a = resultAs(cx, chain[i], binary1V(cx, chain[i], a));
   return a;
 }
+// An operand as the declaration its operator is reads it (#9992): a std_logic_vector signed in std_logic_signed; of
+// std_logic_arith's, a std_logic 0 or 1 whatever the other's sign, an unsigned beside a signed one bit longer.
+function operandAs(cx, e, r, k) {
+  const o = cx.chosen.get(e)?.overload;
+  if (!r.w) return r;
+  if (!o) return cx.byPackage && r.t === 'vec' && !/^(&|\||\^|~|~\^|nand|nor)$/.test(e.o) ? cannot(`an operation whose types are not known ('${VHDL_OP[e.o] || e.o}'), its sign its package's,`, e) : r;
+  if (o.predefined || !o.pkg?.startsWith('ieee.')) return o.predefined ? r : cannot(`the operator '${o.name}' (declared in the design)`, e);
+  const t = o.params[k], pkg = o.pkg.slice(5);
+  if (pkg === 'std_logic_signed' && t.name === 'std_logic_vector') return readAs(r, true);
+  // (numeric_std's integer beside an unsigned is a natural)
+  if (pkg === 'numeric_std' && r.int && o.params[1 - k]?.name === 'unsigned') return { ...r, nn: true };
+  if (!/^std_logic_(arith|signed|unsigned)$/.test(pkg)) return r;
+  if (t.kind === 'enum') return { ...r, int: true, nn: true, s: false };
+  return t.name === 'unsigned' && o.params.some(p => p.name === 'signed') ? signedMore(r) : r;
+}
+const VHDL_OP = { '==': '=', '!=': '/=' };
+// its result's sign, of the type the operator gives (a std_logic_vector has none)
+function resultAs(cx, e, r) {
+  const c = cx.chosen.get(e), pkg = c?.overload && !c.overload.predefined && c.overload.pkg;
+  return r.w && r.t !== 'bool' && /^ieee\.std_logic_(arith|signed)$/.test(pkg) ? { ...readAs(r, c.base.name === 'signed'), int: false, nn: false } : r;
+}
 function binary1V(cx, e, a) {
-  let b = exprV(cx, e.b);
+  a = operandAs(cx, e, a, 0);
+  let b = operandAs(cx, e, exprV(cx, e.b), 1);
   // x = '1' is x, x = '0' is !x (a std_logic in a condition)
   if ((e.o === '==' || e.o === '!=') && a.t === 'bit' && e.b.op === 'lit' && e.b.scalar && /^[01]$/.test(e.b.bits)) {
     return (e.b.bits === '1') === (e.o === '==') ? { ...a, t: 'bool' } : leaf({ c: `!${wrap(a, UNARY)}`, p: UNARY, t: 'bool' }, bits(1), false);

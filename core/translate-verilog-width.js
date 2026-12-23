@@ -79,6 +79,12 @@ export function signed(r) {
   const x = selfOf(r);
   return leaf({ c: `$signed(${x.c})`, p: ATOM, t: r.t }, r.w, true, { V: x.V, int: r.int, nn: r.nn });
 }
+/** An unsigned read as the signed number of its value: one bit more, a 0 on its left (std_logic_arith's, beside a signed). */
+export function signedMore(r) {
+  const x = sizedOf(readAs(r, false));
+  const w = r.w.n != null ? bits(r.w.n + 1) : { n: null, c: r.w.c && `${parens(r.w.c)}+1` };
+  return leaf({ c: `$signed({1'b0, ${x.c}})`, p: ATOM, t: 'vec' }, w, true);
+}
 function unsigned(r) {
   if (!r.S) return r;
   const x = selfOf(r);

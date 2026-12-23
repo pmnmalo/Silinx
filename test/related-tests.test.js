@@ -822,11 +822,20 @@ test('#3544 related tests: a changed module no test imports, through its importe
     assert.ok(of(f).includes(t), `${f}: ${t}`);
   // and a change of one stays far from the whole suite
   for (const f of ['core/c-fsmd.js', 'core/cpp-tb-run.js']) assert.ok(of(f).length < 30, `${f}: ${of(f).length}`);
-  // (the translator's own tests are many: 40 with those that start a program of scripts/ that reaches it, #9732, and the
-  // monostables', #9237, each of them a test of it; 50 leaves room for the next ones, and still catches the climb through the
-  // circuits' modules, 57 tests at least, when one that no test imports imports it, #9688)
-  const translator = of('core/translate-to-verilog.js').length;
-  assert.ok(translator < 50, `core/translate-to-verilog.js: ${translator}`);
+  // (the translator's own tests are many, those that load it to make the library chips' Verilog among them, #10009. They are not
+  // the climb through the circuits' modules, when one that no test imports imports it, #9688: that one is known by the circuits'
+  // tests it brings, whatever their number (one more through core/circuit-chip.js). 55, a second guard, leaves room for the
+  // next of its own, and is under the 57 the climb through core/circuit-live-model.js gave at least)
+  const T = 'core/translate-to-verilog.js', CLIMB = ['circuit-live-model', 'circuit-module-bench', 'circuit-nested', 'part-logic'].map((t) => `test/${t}.test.js`);
+  for (const t of CLIMB) assert.ok(repo[t], `${t}: no such test: name another the climb brings`);
+  const translator = of(T);
+  assert.deepEqual(translator.filter((t) => CLIMB.includes(t)), [], 'the climb through the circuits\' modules');
+  assert.ok(translator.length < 55, `${T}: ${translator.length}`);
+  // (such a module put in, under a circuits' module: seen)
+  for (const via of ['core/circuit-chip.js', 'core/circuit-live-model.js']) {
+    const climb = relatedTests({ ...repo, 'core/untested.js': `import './${T.slice(5)}';`, [via]: `import './untested.js';\n${repo[via]}` }, [T]).unit;
+    assert.ok(climb.some((t) => CLIMB.includes(t)), `${via}: ${climb.length}`);
+  }
 });
 
 test('related tests: a module of a family\'s flow selects the examples\' tests of that family\'s boards, one they share one file of each (#9363)', () => {

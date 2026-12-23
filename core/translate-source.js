@@ -41,14 +41,18 @@ export function translateWith(writers, text, { path = 'input', to, sources = [] 
   try { r = parseAs(from, text, path); } catch (e) { return fail([{ line: null, message: e.message }]); }
   const perr = (r.errors || []).filter(e => e.severity !== 'warning');
   if (perr.length) return fail(perr.map(e => ({ line: e.line, message: `${e.message} (the source has errors: check its syntax)` })));
+  const files = new Map();   // (a unit -> its file)
   const others = sources.filter(s => s.path !== path && langOfPath(s.path) === from).flatMap(s => {
-    try { return parseAs(from, s.text, s.path).units || []; } catch { return []; }
+    try { const list = parseAs(from, s.text, s.path).units || []; for (const u of list) files.set(u, s.path); return list; } catch { return []; }
   });
   const units = r.units || [];
+  for (const u of units) files.set(u, path);
   const errors = [], parts = [];
   let timescale = false;
   const renamed = [];
   if (!units.some(u => u.kind === 'module')) errors.push({ line: units[0]?.loc?.line ?? null, message: `a file with no ${from === 'vhdl' ? 'entity' : 'module'}` });
+  // (what the types of a VHDL file's expressions are worked out from, #9759: its design's VHDL sources)
+  const design = { files, sources: [{ path, text, standard: sources.find(s => s.path === path)?.standard }, ...sources.filter(s => s.path !== path && langOfPath(s.path) === from)] };
   for (const u of units) {
     if (u.kind !== 'module') {
       if (from === 'vhdl' && u.kind === 'package') continue;   // (its declarations copied into the units that use it)
@@ -57,7 +61,7 @@ export function translateWith(writers, text, { path = 'input', to, sources = [] 
     }
     try {
       const o = from === 'vhdl'
-        ? writers.verilog(u, { spell: spellings(text), packages: [...units, ...others].filter(x => x.kind === 'package'), pragmas: lintPragmas(text) })
+        ? writers.verilog(u, { spell: spellings(text), packages: [...units, ...others].filter(x => x.kind === 'package'), design, pragmas: lintPragmas(text) })
         : writers.vhdl(u, { modules: [...units, ...others].filter(x => x.kind === 'module') });
       parts.push(o.text);
       timescale ||= o.timescale;

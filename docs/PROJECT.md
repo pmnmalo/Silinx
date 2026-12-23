@@ -433,7 +433,13 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   VHDL gives it (numeric_std: a sum its longest operand's, an integer beside a vector the vector's, a product both
   operands'), where Verilog would take its context's; a cast (`8'(a + 1) == 0`, `$signed({1'b0, i})`; a generic's width, a
   concatenation or a mask) is written where the value would change, none elsewhere (`y = a + 1`); `mod` has the divisor's
-  sign. An `integer` generic that gives a vector its width is taken as a positive one.
+  sign. An `integer` generic that gives a vector its width is taken as a positive one. **The operator and the function are
+  the ones VHDL chooses** (#9992, #9759: the type pass's, `core/translate-vhdl-types.js`): with `std_logic_signed` a
+  `std_logic_vector` is a signed number in its operators and `conv_integer`; with `std_logic_arith` an `unsigned` beside a
+  `signed` is a signed one bit longer, a `std_logic` 0 or 1, and `conv_unsigned`, `conv_signed`, `conv_std_logic_vector`,
+  `ext` and `sxt` extend by their argument's sign (`ext` with zeros, `sxt` with the left bit); functions of one name are
+  written `f`, `f_2`…. Refused: a call that may be of two functions, an operator the design declares, and, in a source of
+  `std_logic_signed` or `std_logic_arith`, an arithmetic or a relational operation whose types are not known.
   A function with an array (a memory) as a parameter or as its result is refused: Verilog's functions have none (#9993).
 * **SystemVerilog** (#8034, the maintainer's decisions D1, D2, D5; phase 2): a fourth Preferred Language and a fifth
   choice of a source's (`core/preferred-language.js` `LANGUAGES`: `vhdl-93`, `vhdl-2008`, `verilog`, `systemverilog`),

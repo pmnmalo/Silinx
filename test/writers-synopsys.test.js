@@ -23,8 +23,7 @@ test('the designs: the same from a seed, each choice of packages, with and witho
 test('a fixed batch: each translation gives its original\'s values, but for the known faults', { timeout: 300000 }, async () => {
   const r = await runWriter(synopsys, { seed: 1000, count: 150 });
   assert.deepEqual(r.results.filter((x) => x.status === 'fault' || x.status === 'invalid').map((x) => `seed ${x.seed}: ${x.reason}\n${x.reduced || x.text}`), []);
-  assert.ok(r.tally.pass >= 40, JSON.stringify(r.tally));
-  assert.deepEqual(r.gone, []);
+  assert.equal(r.tally.pass, 150, JSON.stringify(r.tally));
 });
 
 test('a fault put in the translation on purpose is found and reduced', { timeout: 300000 }, async () => {
@@ -65,9 +64,6 @@ test('the packages\' comparisons, by hand: the simulator', () => {
 });
 
 test('the packages\' comparisons, by hand: the translation to Verilog', () => {
-  // wrong today, by #9992 (std_logic_signed's read as unsigned, an unsigned beside a signed as signed); its fix empties this list
-  const known = ['signed std_logic_vector 1000 0001', 'signed std_logic_vector 0111 1000', 'signed std_logic_vector 10 1110',
-    'arith unsigned signed 1000 1111', 'arith unsigned signed 1000 0001', 'arith signed unsigned 1000 1000'];
   const wrong = HAND.filter((h) => compared(h, 'verilog') !== h[4]).map((h) => h.slice(0, 4).join(' '));
-  assert.deepEqual(wrong, known);
+  assert.deepEqual(wrong, []);   // (#9992: std_logic_signed's were read as unsigned, an unsigned beside a signed as signed)
 });

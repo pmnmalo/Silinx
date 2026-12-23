@@ -267,15 +267,16 @@ test('each source in its own standard; the findings in the sources\' order', () 
   assert.deepEqual(r.findings.map(f => f.file), ['b.vhd', 'c.vhd']);
 });
 
-test('every rule is one of TYPE_RULES, and nothing of the product says it yet', () => {
+test('every rule is one of TYPE_RULES, and nothing of the product says it yet (the translator to Verilog reads the types only)', () => {
   const text = design(proc('if v then null; end if;'));
   for (const f of check(text)) assert.ok(TYPE_RULES.includes(f.rule) && ['error', 'warning'].includes(f.severity));
   // (step 1 of #9697: Check Syntax's design checks are as they were)
   const lib = compile([{ path: 't.vhd', text }]);
   assert.deepEqual(designChecks(lib, elaborate(lib, 't')).filter(d => d.severity === 'error'), []);
+  // (the VHDL to Verilog translator asks the pass which operator and function VHDL chooses, and says none of its findings, #9992)
   const callers = ['core', 'server', 'web/js'].flatMap(d => fs.readdirSync(path.join(ROOT, d)).filter(f => f.endsWith('.js') && !f.startsWith('vhdl-types')).map(f => path.join(ROOT, d, f)))
     .filter(f => fs.readFileSync(f, 'utf8').includes('vhdl-types'));
-  assert.deepEqual(callers, []);
+  assert.deepEqual(callers.map(f => path.relative(ROOT, f).split(path.sep).join('/')).sort(), ['core/translate-to-verilog.js', 'core/translate-vhdl-types.js']);
 });
 
 test('the reader keeps what is written: brackets, chains, the subtypes\' constraints', () => {

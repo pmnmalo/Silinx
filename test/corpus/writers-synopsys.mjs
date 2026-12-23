@@ -8,6 +8,12 @@
 // operators give an unsigned / signed or a std_logic_vector: where the place does not say which (a comparison, a type
 // conversion, conv_integer's argument), the expression is qualified (unsigned'(a + b)).
 //
+// The simulator does not know every std_logic_vector of std_logic_signed for a signed one (#9955: a logical operator's
+// result, a negation's), gives a longer unsigned the wrong bits (conv_unsigned, conv_signed) and sxt's result a sign
+// (#10049). So a design has a second text, its `reference`, that says the same without them: std_logic_arith's operators
+// on signed(x), and conv_std_logic_vector. That one is simulated, and the design itself is translated. The marks below, in
+// an expression's text, are where the two differ.
+//
 // The values expected are the simulator's: what it and the translator both get wrong gives no difference here. The
 // packages' comparisons have cases worked out by hand in test/writers-synopsys.test.js.
 import { designOfDraws } from './writers-lib.mjs';
@@ -17,6 +23,13 @@ const TYPE = { u: 'unsigned', s: 'signed', v: 'std_logic_vector' };
 const PACKAGES = [['arith'], ['unsigned'], ['signed'], ['arith', 'unsigned'], ['arith', 'signed']];
 const ARITH_INS = [['a', 8, 'u'], ['b', 6, 'u'], ['c', 5, 's'], ['d', 13, 's'], ['i', 3, 'u'], ['e', 8, 'v'], ['f', 11, 'v'], ['w', 24, 'v']];
 const MAX = 40;
+// a std_logic_vector read as a number; a number's operator's result; conv_unsigned / conv_signed of an unsigned; sxt
+const NUM = ['\u0001', '\u0002'], RES = ['\u0003', '\u0004'], CONV = ['\u0005', '\u0006', '\u0007'], SXT = ['\u000e', '\u000f', '\u0010'];
+const written = (t) => t.replace(/[\u0001-\u0004]/g, '').replace(/\u0005(\w+)\u0006/g, 'conv_$1(').replace(/\u0007/g, ')')
+  .replace(/\u000e/g, 'sxt(').replace(/\u000f/g, '').replace(/\u0010/g, ')');
+const spelledOut = (t) => t.replace(/\u0001/g, 'signed(').replace(/\u0002/g, ')').replace(/\u0003/g, "std_logic_vector(signed'(").replace(/\u0004/g, '))')
+  .replace(/\u0005(\w+)\u0006/g, '$1(conv_std_logic_vector(').replace(/\u0007/g, '))')
+  .replace(/\u000e/g, 'std_logic_vector(conv_signed(signed(').replace(/\u000f/g, ')').replace(/\u0010/g, '))').replace('use ieee.std_logic_signed.all;\n', (use) => (t.includes('std_logic_arith') ? '' : use.replace('signed', 'arith')));
 const int = (v) => (v < 0 ? `(${v})` : String(v));
 
 /** The expressions of a design that uses `pkgs`: { expr, cond, sized, kinds, ins, index }. */
@@ -24,7 +37,8 @@ function language(d, pkgs) {
   const arith = pkgs.includes('arith'), number = pkgs.find((p) => p !== 'arith');   // (number: a std_logic_vector is one)
   const kinds = arith ? ['u', 's', 'v'] : ['v'];
   const ins = ARITH_INS.map(([n, w, k]) => [n, w, arith ? k : 'v']);
-  const index = number === 'signed' && !arith ? 'conv_integer(i) + 4' : 'conv_integer(i)';   // (0 to 7)
+  const num = (t) => (number === 'signed' ? `${NUM[0]}${t}${NUM[1]}` : t), res = (t) => (number === 'signed' ? `${RES[0]}${t}${RES[1]}` : t);
+  const index = number === 'signed' && !arith ? `conv_integer(${num('i')}) + 4` : 'conv_integer(i)';   // (0 to 7)
   // an expression whose type its place does not give
   const alone = (x) => (x.op ? `${TYPE[x.k]}'(${x.t})` : x.t);
 
@@ -37,6 +51,7 @@ function language(d, pkgs) {
   // the operators' other operand: a number, a std_logic
   const small = (x, k) => (d(3) ? int(d(20) * (k === 's' && d(2) ? -1 : 1)) : d.pick(['z', 'e(0)']));
 
+  const conv = (x, k, w) => (x.k === 'u' ? `${CONV[0]}${TYPE[k]}${CONV[1]}${x.t}, ${w}${CONV[2]}` : `conv_${TYPE[k]}(${x.t}, ${w})`);
   const numeric = (k, depth) => {   // std_logic_arith's, k = 'u' or 's'
     const ex = (kind = k) => expr(kind, depth - 1), q = d(12);
     if (q < 5) {
@@ -48,7 +63,7 @@ function language(d, pkgs) {
       return { t: `(${x.t} ${o} ${y.t})`, w, k, op: true };
     }
     if (q < 7) { const x = ex(); return x.w < 6 ? x : { t: `(${x.t} ${d.pick(['+', '-'])} ${small(x, k)})`, w: x.w, k, op: true }; }
-    if (q < 9) { const x = ex(d.pick(['u', 's'])), w = Math.max(2, Math.min(MAX, x.w + d(12) - 3)); return { t: `conv_${TYPE[k]}(${x.t}, ${w})`, w, k }; }
+    if (q < 9) { const x = ex(d.pick(['u', 's'])), w = Math.max(2, Math.min(MAX, x.w + d(12) - 3)); return { t: conv(x, k, w), w, k }; }
     if (q < 10 && k === 's') { const x = ex(); return { t: `(${d.pick(['-', 'abs '])}${x.t})`, w: x.w, k, op: true }; }
     const x = ex(d.pick(k === 's' ? ['u', 'v'] : ['s', 'v']));
     return { t: `${TYPE[k]}(${alone(x)})`, w: x.w, k };
@@ -57,10 +72,10 @@ function language(d, pkgs) {
     const k = 'v', ex = () => expr(k, depth - 1), q = d(12);
     if (number && q < 5) {
       const x = ex(), y = ex(), o = q < 4 ? d.pick(['+', '-']) : '*', w = o === '*' ? x.w + y.w : Math.max(x.w, y.w);
-      return w > MAX ? x : { t: `(${x.t} ${o} ${y.t})`, w, k };
+      return w > MAX ? x : { t: res(`(${num(x.t)} ${o} ${num(y.t)})`), w, k };
     }
-    if (number && q < 7) { const x = ex(); return x.w < 6 ? x : { t: `(${x.t} ${d.pick(['+', '-'])} ${small(x, k)})`, w: x.w, k }; }
-    if (number === 'signed' && q < 8) { const x = ex(); return { t: `(${d.pick(['-', 'abs '])}${x.t})`, w: x.w, k }; }
+    if (number && q < 7) { const x = ex(); return x.w < 6 ? x : { t: res(`(${num(x.t)} ${d.pick(['+', '-'])} ${small(x, k)})`), w: x.w, k }; }
+    if (number === 'signed' && q < 8) { const x = ex(); return { t: res(`(${d.pick(['-', 'abs '])}${num(x.t)})`), w: x.w, k }; }
     if (q < 9) { const x = ex(); return { t: `(not ${x.t})`, w: x.w, k }; }
     if (arith && q < 10) { const x = expr(d.pick(['u', 's']), depth - 1), w = Math.max(2, Math.min(MAX, x.w + d(8) - 3)); return { t: `conv_std_logic_vector(${x.t}, ${w})`, w, k }; }
     if (arith && q < 11) { const x = expr(d.pick(['u', 's']), depth - 1); return { t: `std_logic_vector(${alone(x)})`, w: x.w, k }; }
@@ -72,8 +87,8 @@ function language(d, pkgs) {
   // brought to w bits: conv_ / ext / sxt of std_logic_arith; with no such function, 0s on the left or another atom
   function to(x, w) {
     if (x.w === w) return x.t;
-    if (x.k !== 'v') return `conv_${TYPE[x.k]}(${x.t}, ${w})`;
-    if (arith) return `${d.pick(['ext', 'sxt'])}(${x.t}, ${w})`;
+    if (x.k !== 'v') return conv(x, x.k, w);
+    if (arith) return d(2) ? `${SXT[0]}${x.t}${SXT[1]}, ${w}${SXT[2]}` : `ext(${x.t}, ${w})`;
     return x.w < w ? `("${'0'.repeat(w - x.w)}" & ${x.t})` : `w(${w - 1} downto 0)`;
   }
   const sized = (k, w, depth) => to(expr(k, depth), w);
@@ -84,8 +99,9 @@ function language(d, pkgs) {
     if (q === 5) return `not (${cond(depth - 1)})`;
     const x = expr(k, depth), o = d.pick(['=', '/=', '<', '<=', '>', '>=']);
     if (k === 'v' && !number) return `(${x.t} ${o} ${sized('v', x.w, depth)})`;   // (the predefined ones)
-    if (d(3) === 0) return `(${alone(x)} ${o} ${int(k === 'u' || number === 'unsigned' ? d(20) : d(20) - 10)})`;
-    return `(${alone(x)} ${o} ${alone(expr(k === 'v' ? 'v' : d.pick(['u', 's']), depth))})`;
+    const side = (z) => (z.k === 'v' ? num(z.t) : alone(z));
+    if (d(3) === 0) return `(${side(x)} ${o} ${int(k === 'u' || number === 'unsigned' ? d(20) : d(20) - 10)})`;
+    return `(${side(x)} ${o} ${side(expr(k === 'v' ? 'v' : d.pick(['u', 's']), depth))})`;
   });
   return { expr, cond, sized, kinds, ins, index };
 }
@@ -117,24 +133,11 @@ export function synopsysEntity(d) {
   const ports = [...(kind === 2 ? ['clk : in std_logic', 'rst : in std_logic'] : []), ...ins.map(([n, m, t]) => `${n} : in ${t ? `${TYPE[t]}(${m - 1} downto 0)` : 'std_logic'}`), `y : out ${TYPE[k]}(${w - 1} downto 0)`];
   const text = `library ieee;\nuse ieee.std_logic_1164.all;\n${pkgs.map((p) => `use ieee.std_logic_${p}.all;\n`).join('')}\nentity t is\n  port (\n    ${ports.join(';\n    ')}\n  );\nend t;\n
 architecture r of t is\n${kind === 2 ? `  signal q : ${TYPE[k]}(${w - 1} downto 0) := (others => '0');\n` : ''}begin\n${body}\nend r;\n`;
-  return { lang: 'vhdl', path: 't.vhd', top: 't', text, clock: kind === 2 ? 'clk' : null, reset: kind === 2 ? 'rst' : null };
+  return { lang: 'vhdl', path: 't.vhd', top: 't', text: written(text), reference: spelledOut(text), clock: kind === 2 ? 'clk' : null, reset: kind === 2 ? 'rst' : null };
 }
 
-// The faults with an open issue, as writers-known.mjs's (its header): #9992 is of three kinds here, a package's sign, an
-// unsigned beside a signed and a std_logic added to a signed product or sum.
-const probe = (pkg, ports, body) => ({ lang: 'vhdl', path: 't.vhd', top: 't', clock: null, reset: null,
-  text: `library ieee;\nuse ieee.std_logic_1164.all;\nuse ieee.std_logic_${pkg}.all;\nentity t is port (${ports}); end t;\narchitecture r of t is begin\n  ${body}\nend r;\n` });
-const KNOWN = [
-  { issue: 9992, probe: probe('signed', 'a : in std_logic_vector(7 downto 0); y : out std_logic_vector(15 downto 0)', 'y <= a * a;'),
-    is: (d, r) => r.kind === 'value' && /std_logic_signed/.test(d.text) },
-  { issue: 9992, probe: probe('arith', 'a : in unsigned(7 downto 0); c : in signed(4 downto 0); y : out signed(8 downto 0)', 'y <= a + c;'),
-    is: (d, r) => r.kind === 'value' && /std_logic_arith/.test(d.text) && /\bunsigned\b/.test(d.text) && /\bsigned\b/.test(d.text) },
-  { issue: 9992, probe: probe('arith', 'c : in signed(4 downto 0); z : in std_logic; y : out signed(9 downto 0)', 'y <= (c * c) + z;'),
-    is: (d, r) => r.kind === 'value' && /std_logic_arith/.test(d.text) && /\bsigned\b/.test(d.text) && /[+-] (?:z|e\(0\))\)/.test(d.text) },
-];
-
 export const synopsys = {
-  name: 'synopsys', title: 'VHDL of std_logic_arith, _signed, _unsigned to Verilog', known: KNOWN,
+  name: 'synopsys', title: 'VHDL of std_logic_arith, _signed, _unsigned to Verilog', known: [],
   design: (seed) => designOfDraws(synopsysEntity, { seed }),
   check: checkTranslation,
 };

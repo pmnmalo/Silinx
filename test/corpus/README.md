@@ -139,7 +139,7 @@ on random designs (#9760), as VlogHammer's modules are:
 | writer | what is compared |
 | --- | --- |
 | `translate` | VHDL to Verilog and Verilog to VHDL (`core/translate-*.js`): a module and its translation, both on the event-driven simulator, the same input vectors |
-| `synopsys` | VHDL to Verilog again, on designs of `std_logic_arith`, `std_logic_unsigned` and `std_logic_signed` (#9759), where `translate`'s are of `numeric_std` |
+| `synopsys` | VHDL to Verilog again, on designs of `std_logic_arith`, `std_logic_unsigned` and `std_logic_signed` (#9759), where `translate`'s are of `numeric_std`; the original is simulated in a second text of the same design, its signs written out, which the simulator reads right (#9955, #10049) |
 | `c-model` | View C Model (`core/hdl-c-*.js`): a module on the simulator, and its C compiled by the host's compiler with `-fsanitize=undefined` |
 | `hls` | Silinx HLS (`core/c-dataflow-*.js`): a C program compiled by the host's compiler, in the C simulation, and its function as hardware in VHDL and Verilog, co-simulated (a program of floats in one of the two: they are slow to simulate) |
 
@@ -156,7 +156,7 @@ Each design ends as one of:
 - **refused**: the writer says, with a message, that it does not write it. No fault; counted by reason, so that a rise shows;
 - **different**: other values, a text that does not compile, undefined behaviour, an exception. It is reduced and printed with
   the values expected and got, and the run fails;
-- **known**: different, by a fault with an open issue, in the list of `writers-known.mjs` (`synopsys`'s in its own file). It does not fail the run. Each entry has
+- **known**: different, by a fault with an open issue, in the list of `writers-known.mjs`. It does not fail the run. Each entry has
   a case of its own, tried at the start of a run: once it no longer fails, the entry hides nothing any more, and the run
   says to remove it. An entry that covers a family of faults (as those of #9688 and #9690 did) hides the others of its family until then;
 - **not legal**: the design itself is refused, by Silinx's front end or by the C compiler. The run fails: the generator, or the front
