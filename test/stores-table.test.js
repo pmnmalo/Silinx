@@ -20,7 +20,6 @@ after(() => { restore(); fs.rmSync(tmp, { recursive: true, force: true }); });
 /** The differences between the places, as they are today (#9761's step 3 decides each). */
 const DIFFERENCES = {
   5: 'a damaged project opened: the browser\'s storage says it in words of its own, no file to correct in a text editor',
-  7: 'a top that is no identifier: refused by the server alone',
   13: 'silinx.json read as a file: by the server alone',
   14: 'a file of build/: in the project\'s files in the browser\'s storage; written but not read back in the folder once the project is opened again',
   17: 'bytes, and the text of a file that is not UTF-8: the browser\'s storage keeps text only',
@@ -179,7 +178,18 @@ row('save: a field Silinx does not know kept; its id and origin never the page\'
 row('save: over another revision', then(async ({ ops }) => { const p = await ops.open('p'), ifMatch = ops.etag(p); assert.ok(ifMatch); await ops.write('p', 'src/c.vhd', VHDL); return ops.save('p', p, { ifMatch }); }, state),
   ['the project \'p\' was changed meanwhile (by another tab or process)', with_([...TREE, 'src/c.vhd'], [A, B, 'src/c.vhd vhdl design'])]);
 row('save: a project that is not there', async (place) => { const r = await outcome(() => place.ops.save('zz', { name: 'zz', files: [] })); return [r.refused, r.status, await kept(place, /zz/)]; }, ['project \'zz\' not found', 404, []]);
-row('save: a top that is no identifier', async ({ ops }) => (await ops.save('p', { ...await ops.open('p'), top: 'a b' })).top, differs(7, web(refused('invalid top module name \'a b\' (a letter or _, then letters, digits and _)', 400), 'a b')));
+for (const key of ['top', 'simTop']) row(`save: a ${key} that is no identifier`, async (place) => { const r = await outcome(async () => place.ops.save('p', { ...await place.ops.open('p'), [key]: 'a b' })); return [r.refused, r.status, (await place.ops.open('p'))[key]]; },
+  [`invalid ${key === 'top' ? 'top' : 'simulation top'} module name 'a b' (a letter or _, then letters, digits and _)`, 400, '']);
+test('#9761 a project of before whose top is no identifier: its other changes saved in the browser edition', async () => {
+  for (const kind of ['browser', 'folder']) {
+    const place = await started(kind), { ops } = place, pj = JSON.parse((await place.disk())['p/silinx.json']);
+    await place.put('p/silinx.json', JSON.stringify({ ...pj, top: 'a b' }));
+    await ops.rename('p', 'src/a.vhd', 'src/c.vhd');
+    assert.equal((await ops.save('p', { ...await ops.open('p'), excluded: ['notes.txt'] })).top, 'a b', kind);
+    await assert.rejects(ops.save('p', { ...await ops.open('p'), top: 'c d' }), { status: 400, message: /^invalid top module name 'c d'/ }, kind);
+    assert.equal((await ops.save('p', { ...await ops.open('p'), top: 'c' })).top, 'c', kind);
+  }
+});
 row('save: an untrusted project stays so until the user trusts it', async ({ ops, put, disk }) => {
   const p = await ops.open('p');
   await put('p/silinx.json', JSON.stringify({ ...JSON.parse((await disk())['p/silinx.json']), trusted: false }));

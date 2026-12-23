@@ -15,3 +15,5 @@ In detail:
   - a file deleted that is not there (another tab's or program's deletion): `no file or folder 'x' in the project 'p'` in the
     browser edition too, which said nothing; its row leaves the list, and Remove no longer says after it that the file is
     kept in the project folder. For a command's own steps such a file is nothing to do;
+  - a project saved with a top module, or a simulation top, that is no identifier: refused in the browser edition too; one
+    of before that has such a top opens and is changed as before.
