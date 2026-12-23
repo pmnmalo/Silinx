@@ -106,6 +106,7 @@ async function openProjectNow(name, { startup = false } = {}) {
     try { localStorage.setItem(prefKey('silinx.lastProject'), name); } catch { /* ignore */ }
     try { sessionStorage.setItem(prefKey('silinx.lastProject'), name); } catch { /* ignore */ }   // (this tab's, reopened by its reload)
     rememberRecent(name);
+    forgetWaiting();   // (this one is this tab's now, #9997)
   }
   // (its drawings' HDL files checked first: a drawing replaced or an HDL file edited while it was closed, #5872)
   if (!newerProjectOpen()) await (await import('./drawing-check.js')).checkProjectDrawings();
@@ -427,10 +428,14 @@ async function switchStorage(what, fn, line = storageLine) {
   return true;
 }
 // (true: the folder is the storage; false: the picker cancelled; undefined: refused, said; the first run's offer, #4962)
-export const openWorkspaceFolder = () => switchStorage('Open Workspace Folder', () => api.openWorkspaceFolder());
+export const openWorkspaceFolder = async () => {
+  const done = await switchStorage('Open Workspace Folder', () => api.openWorkspaceFolder());
+  if (done) forgetWaiting();
+  return done;
+};
 // (#4667: the project the start-up left closed for want of the folder's permission reopened where it was, unless the
 // user opened another one meanwhile; nothing awaited before the browser's request: the click's activation)
-async function reopenWorkspaceFolder() {
+export async function reopenWorkspaceFolder() {
   if (S.project) forgetWaiting();
   const done = await switchStorage('Open Workspace Folder', () => api.reopenWorkspaceFolder());
   if (done) await reopenWaiting();

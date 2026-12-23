@@ -125,8 +125,9 @@ export function folderStore(root) {
       const out = [], { withBenchDevices } = await import('../../core/bench-shape.js');
       for await (const [name, h] of root.entries()) {
         if (h.kind !== 'directory' || name.startsWith('.') || !NAME_RE.test(name)) continue;
-        // (modified: its project file's date, #1156; a damaged one listed, with why, as the server's, #9800)
-        try { const { json, at } = await readJsonAt(h, name); out.push({ ...withBenchDevices(json, await benchAt(h)), name, modified: at }); } catch (e) { if (e.damaged) out.push({ name, damaged: e.damaged, modified: e.at }); /* else not a project */ }
+        // (modified: its project file's date, #1156; a damaged one listed, with why, as the server's, #9800; one whose file the
+        // disk does not give now too, #9997)
+        try { const { json, at } = await readJsonAt(h, name); out.push({ ...withBenchDevices(json, await benchAt(h)), name, modified: at }); } catch (e) { if (e.damaged || !notFound(e)) out.push({ name, damaged: e.damaged || damagedText(e), modified: e.at || 0 }); /* else not a project */ }
       }
       return out.sort((a, b) => a.name.localeCompare(b.name));
     },

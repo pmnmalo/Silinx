@@ -121,6 +121,7 @@ function pref(v) {
 }
 const FOLDER_UNSUPPORTED = 'This browser cannot give a page a folder on the disk (File System Access API: Chrome or Edge); the projects are kept in the browser\'s storage';
 let remembered = null;   // the folder's handle remembered from a previous visit / the one in use
+let folderForgotten = false;   // the folder was the storage in use, its handle not remembered any more (#9997)
 let needsPermission = false;   // the browser asks for the permission again (a click: Reopen <folder>)
 // (#4656: Chrome may answer a remembered folder's queryPermission seconds late, or not at all: the start-up waits this long at
 // most, the folder needing the permission meanwhile; `late` resolves its answer when it comes: true, granted)
@@ -135,11 +136,11 @@ function use(next) {
 }
 const storageInfo = () => ({
   kind: store.kind, folder: store.kind === 'folder' ? store.label : null,
-  remembered: remembered?.name || null, needsPermission, permissionPending, supported: folderSupported(), unsupportedReason: FOLDER_UNSUPPORTED,
+  remembered: remembered?.name || null, needsPermission, permissionPending, ...(folderForgotten ? { folderForgotten } : {}), supported: folderSupported(), unsupportedReason: FOLDER_UNSUPPORTED,
 });
 async function useFolder(handle) {
   use(folderStore(handle));
-  remembered = handle; needsPermission = false;
+  remembered = handle; needsPermission = false; folderForgotten = false;
   pref('folder');
   try { await handles().save(handle); } catch { /* not remembered: picked again on the next visit */ }
   return storageInfo();
@@ -372,7 +373,10 @@ export const api = {
   // (the browser's answer waited for `wait` ms at most, #4656: a later one in lateFolderPermission)
   initStorage: async ({ wait = PERMISSION_WAIT } = {}) => {
     let h = null;
-    try { h = await handles().load(); } catch { /* none */ }
+    let failed = false;
+    try { h = await handles().load(); } catch { failed = true; }
+    // (the folder in use no longer remembered: said, #9997, web/js/storage-late.js; once, but when only the read of it failed)
+    if (!h && folderSupported() && pref() === 'folder') { folderForgotten = true; if (!failed) pref(null); }
     if (!h || !folderSupported()) return storageInfo();
     remembered = h;
     if (pref() !== 'folder') return storageInfo();
@@ -404,11 +408,8 @@ export const api = {
   // Reopen <folder> (the Start page): the browser asks for the permission again
   reopenWorkspaceFolder: async () => {
     if (!remembered) fail('no workspace folder to reopen: use File > Open Workspace Folder…');
-    let state = 'prompt';
-    // (a late answer not waited for: the request, while the click's activation lasts, #4656)
-    try { state = await answer(Promise.resolve().then(() => remembered.queryPermission(READWRITE)), PERMISSION_WAIT); } catch { /* ask */ }
-    if (state !== 'granted') state = await remembered.requestPermission(READWRITE);
-    if (state !== 'granted') fail(`no permission to write in the folder '${remembered.name}'`);
+    // (asked at once, nothing awaited before: the click's activation, #9997; one already granted answers so, with no question)
+    if (await remembered.requestPermission(READWRITE) !== 'granted') fail(`no permission to write in the folder '${remembered.name}'`);
     return useFolder(remembered);
   },
   useBrowserStorage: async () => { use(browser); needsPermission = false; pref(null); return storageInfo(); },

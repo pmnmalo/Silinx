@@ -33,6 +33,9 @@ browser, the browser's storage or the folder, with *Reopen <folder>*, *Open Work
 to the Folder* and *Use Browser Storage*; with Silinx running on your computer, the workspace folder, its path, and
 *Change Folder…*: a folder browser of your disk (*Up*, *Home*, a folder's name to go into it, or its path typed and
 Enter), *Choose This Folder* making it the workspace folder. *File ▸ Open Project…* lists the projects of that place.
+In the browser, a refresh for which the browser asks for its permission to the folder again leaves the project closed until
+you give it: the middle of the window says which project waits, and its *Reopen <project>* button asks for the permission
+and opens the project where it was.
 *File ▸ Rename Project…* renames a project and its folder (a git
 repository's too, its GitHub repository kept).
 

@@ -75,6 +75,10 @@ html[data-layout="tasks"] #task-empty:not([hidden]) { display: flex; position: a
 #task-empty .ico svg { width: 44px; height: 44px; }
 #task-empty h2 { margin: 0; font-size: 20px; font-weight: 650; color: var(--m-fg); }
 #task-empty p { margin: 0 0 8px; max-width: 420px; text-wrap: balance; }
+/* (this tab's project waiting for its folder's permission, in the place of "Open or create a project.", #9997) */
+#task-empty .folder-waiting { display: none; flex-direction: column; align-items: center; gap: 4px; }
+#task-empty[data-start="on"] .folder-waiting { display: flex; }
+#task-empty[data-start="on"]:has(> .folder-waiting) > p { display: none; }
 
 /* ------------------------------------------------------------------ folded panels, a maximized document */
 @media (min-width: 1024px) {

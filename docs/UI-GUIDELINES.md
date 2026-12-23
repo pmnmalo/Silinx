@@ -212,13 +212,19 @@ whose question it answers, never under a name of its own.
   Simulate's button carries the simulation's checks' state dot and Implement's the implementation's, their tips the dot's
   meaning. The bar always has its four buttons: Collaborate is off when there is no Collaboration tab (no git and no live
   sharing). **With no project open** every button of the task bar is off, and the document area shows **Start**, with
-  the Start page's icon (the side panel's home) and "Open or create a project.". **With a project and no document open**
+  the Start page's icon (the side panel's home) and "Open or create a project.". In the browser edition, **while this tab's
+  project waits for its workspace folder's permission** after a refresh (#9997, `web/js/storage-waiting.js`), that line gives
+  way to which project was open and in which folder, that it is not lost, and why it is not open: the browser asks for the
+  permission again (and may offer to allow the folder on every visit), its answer is awaited, or it has not answered, with the
+  remedy; under it one button, *Reopen <project>*, asks for the permission within the click and reopens the project where it
+  was (its documents, the one in front, its task). Refused, it stays; it goes once a project opens or the storage changes.
+  **With a project and no document open**
   the document area shows the landing page of the task bar's button pressed (#8872, the maintainer's request): its icon,
   its name and what to do there, in its side panel's tab. Design's (the pen): "Open a source from the Design panel.";
   Simulate's (the wave): its test benches' line (none yet: the wizard or SSim's stimuli; a bench of several devices: Simulate
   Bench and Simulate Node); Implement's (the lightning bolt): "Run the implementation's processes from the Implementation
   panel."; Collaborate's (the branch): "Share the project, live or as a copy, or keep it in a Git repository, from the
-  Collaboration panel.". A landing page has no button: the actions are its side panel's.
+  Collaboration panel.". A project's landing page has no button: the actions are its side panel's.
 - **Simulate is a tab of the side panel, not a task** (#8545, `web/js/tasks-sim-tab.js`): the **Simulation** tab, between
   Design and Implementation, holds what Simulate's own side panel held (#800, #1376): with no simulation open, the
   **project's row** (#9129, the maintainer's decision, 2026-12-19: its top row, as the Design pane's and the Implementation

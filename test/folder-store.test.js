@@ -30,6 +30,22 @@ test('the folder store alone: a project written, read again by another one, its 
   await assert.rejects(again.load('None'), /project 'None' not found/);
 });
 
+test('#9997 a project whose silinx.json the disk does not give now is listed, with why; a folder with none is not a project', async () => {
+  const root = fakeDirectory('w');
+  await folderStore(root).create('A', JSON_A, {});
+  await folderStore(root).create('B', { ...JSON_A, name: 'B' }, {});
+  await (await root.getDirectoryHandle('Notes', { create: true })).getFileHandle('a.txt', { create: true });
+  const entries = root.entries.bind(root);
+  root.entries = async function* () {
+    for await (const [name, h] of entries()) {
+      if (name === 'A') h.getFileHandle = async () => { throw new DOMException('The file could not be read.', 'NotReadableError'); };
+      yield [name, h];
+    }
+  };
+  const list = await folderStore(root).list();
+  assert.deepEqual(list.map(p => [p.name, p.damaged]), [['A', 'its silinx.json cannot be read: The file could not be read.'], ['B', undefined]]);
+});
+
 test('the folder store alone: an example\'s files read back as they were written', async () => {
   const ex = example('gates-fpga'), files = Object.fromEntries(ex.design.map(f => [f.path, f.text])), root = fakeDirectory('w');
   await folderStore(root).create('G', { ...ex.project, name: 'G' }, files);
