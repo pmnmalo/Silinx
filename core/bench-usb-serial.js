@@ -5,7 +5,9 @@
 // the board is alone in its System (a single device project's, #5756), or with its shield (#5898, #6172: the single device project's circuit
 // around it, its bench, #6477), no link takes the UART and no other wire uses its pins: what the program sends shows there, a line typed reaches the
 // program, at the node's UART's baud and frame when it declares one, else 9600 8N1 (a wrong baud gives garbage, as on a
-// real terminal). A Raspberry Pi Pico's and an ESP32's USB console is their REPL's (`<id>.repl`, core/bench-build.js).
+// real terminal). A Raspberry Pi Pico's and an ESP32's USB console is their REPL's (`<id>.repl`, core/bench-build.js); an
+// ESP32-C3's in C (#9232) is its UART0's, GPIO21 and GPIO20 (its board's `cConsole`: its library's printf, at 115200 8N1), no
+// interface of the board's: shown as its REPL is, whatever else is on the bench, while no wire uses its pins.
 // The terminal is a node of the scheduler, `<id>_usb`, its two wires the plan's (core/bench-build.js systemPlan).
 // Isomorphic module (browser + Node).
 import { boardKind, mcuBoard } from './bench-doc.js';
@@ -21,7 +23,9 @@ export const usbSimNode = id => `${id}_usb`;
 /** The USB serial port of the node `n` of `sys`: { id (its terminal's), node, uart (its UART's name), tx, rx (the board's
  *  pins), baud, frame }, or null (not a processor board with one, or its UART a link's). */
 export function usbSerialOf(sys, n) {
-  const b = n?.board && mcuBoard(n.board), name = b?.usbUart ?? MCU_KINDS[boardKind(b)]?.usbUart, u = name && b.uarts?.[name];
+  const b = n?.board && mcuBoard(n.board), c = b?.cConsole;
+  if (c) return n.lang === 'c' ? { id: usbTerminalId(n.id), node: n.id, uart: c.uart, tx: c.tx, rx: c.rx, baud: c.baud, frame: '8N1', console: true } : null;
+  const name = b?.usbUart ?? MCU_KINDS[boardKind(b)]?.usbUart, u = name && b.uarts?.[name];
   if (!u) return null;
   const f = (n.interfaces || []).find(x => x.kind === 'uart' && x.name === name);
   const end = f && `${n.id}.${f.name}`;
@@ -37,8 +41,8 @@ export function usbSerialPlan(sys, wires, held = []) {
   const used = new Set([...wires.flatMap(w => [w.from, w.to]), ...held]), out = [];
   for (const n of sys.nodes || []) {
     const u = usbSerialOf(sys, n);
-    // (a board alone, or with its shield or its bench, #6477: no other node but circuits)
-    if (!u || sys.nodes.some(x => x.id !== n.id && !x.circuit) || used.has(`${n.id}.${u.tx}`) || used.has(`${n.id}.${u.rx}`)) continue;
+    // (a board alone, or with its shield or its bench, #6477: no other node but circuits; a program's console always)
+    if (!u || (!u.console && sys.nodes.some(x => x.id !== n.id && !x.circuit)) || used.has(`${n.id}.${u.tx}`) || used.has(`${n.id}.${u.rx}`)) continue;
     const t = usbSimNode(n.id), uart = { kind: 'uart', link: u.id, baud: u.baud, frame: u.frame };
     wires.push({ name: `${t}_rx`, ...uart, from: `${n.id}.${u.tx}`, to: `${t}.rx` }, { name: `${t}_tx`, ...uart, from: `${t}.tx`, to: `${n.id}.${u.rx}` });
     out.push(u);

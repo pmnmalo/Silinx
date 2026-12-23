@@ -4356,7 +4356,9 @@ their own, `<id>.usb` ("uno · Serial (USB) · 9600 8N1"), when the board is alo
 GPIO cable's) uses its pins (`core/bench-usb-serial.js`: the plan's two wires and its terminal device `<id>_usb`); its baud
 and frame are the device's UART interface's when it declares one on no cable, else 9600 8N1, and a wrong baud gives garbage as
 on a real terminal. Its Real Board… joins the board's own USB serial port. A Pico's and an ESP32's USB console is their
-REPL's (`<id>.repl`). On the bench's Try it these terminals are in Try it's panel, the drawing having no part for them
+REPL's (`<id>.repl`). An ESP32-C3's program in C has its console on UART0, the board's USB serial port (GPIO21 and GPIO20,
+115200 8N1: its library's `printf`), shown as `<id>.usb` whatever else is on the bench, while no wire uses its two pins
+(#9232). On the bench's Try it these terminals are in Try it's panel, the drawing having no part for them
 (#8372). A header pin of an Arduino, a Pico or an ESP32 that no wire uses is an input (`core/bench-emu-pins.js`) with no
 menu on the bench: the user places a switch or a button and wires it to the pin, as for a board with no switches of its
 own (the maintainer's decision of 2026-12-14, in the place of the old Try it view's menu, Not driven, Held at 0, Held at 1,
