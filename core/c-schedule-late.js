@@ -10,9 +10,7 @@
 //
 //   placeLate(g, roots, plan, { budget, family, mults, held }) -> plan, its stage moved (a new Map), or plan as it was
 import { bindable } from './c-bind.js';
-import { nodeDelay } from './c-timing.js';
-
-const EPS = 1e-9;
+import { nodeDelay, over } from './c-timing.js';
 
 /** A state's plan ({ n, stage }) with its operations moved later where that holds fewer bits in registers. */
 export function placeLate(g, roots, plan, { budget, family, mults = null, held = false }) {
@@ -48,7 +46,7 @@ export function placeLate(g, roots, plan, { budget, family, mults = null, held =
       const n = ops[k];
       const t = Math.max(0, ...n.args.filter((a) => isOp.has(a) && stage.get(a) === c).map((a) => at.get(a)));
       const dn = d.get(n.id);
-      if (dn > 0 && t > 0 && t + dn > budget + EPS) return false;
+      if (dn > 0 && t > 0 && over(t + dn, budget)) return false;
       at.set(n.id, t + dn);
     }
     return true;

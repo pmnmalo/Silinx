@@ -10,6 +10,10 @@
 export const DEFAULT_CLOCK = 10;
 export const UNCERTAINTY = 0.27;
 
+/** Whether a path is over the time it has, both in ns: one exactly as long fits it, whatever its sum's rounding
+ *  (14.600000000000001 for 14.6, #10188). */
+export const over = (ns, budget) => ns > budget + 1e-9;
+
 // (an operation's delay by its kind and its result's width)
 const delays = ({ carry, eq, mul, lut, shift }) => ({
   add: carry, sub: carry, neg: carry, lt: carry, le: carry, gt: carry, ge: carry,
@@ -72,5 +76,5 @@ export function familyOf(deviceFamily) {
 }
 
 export function fitsClock(graph, clock = DEFAULT_CLOCK, family = 'artix7') {
-  return pathDelay(graph, family) <= clock * (1 - UNCERTAINTY);
+  return !over(pathDelay(graph, family), clock * (1 - UNCERTAINTY));
 }

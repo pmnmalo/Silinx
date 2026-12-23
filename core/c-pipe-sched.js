@@ -22,7 +22,7 @@
 import { balanceSums } from './c-balance.js';
 import { bottomUp } from './c-graph.js';
 import { BOOL } from './c-types.js';
-import { nodeDelay } from './c-timing.js';
+import { nodeDelay, over } from './c-timing.js';
 import { dependenceOf } from './c-pragma.js';
 import { iterationsApart } from './c-iter-apart.js';
 
@@ -63,7 +63,7 @@ export function moduloSchedule({ g, ops, updates, exit, pinned = [], own = new S
       }
       if (s < 0) { s = 0; t = 0; }
       const d = nodeDelay(g, n, family);
-      if (d > 0 && t > 0 && t + d > budget) { s++; t = 0; }
+      if (d > 0 && t > 0 && over(t + d, budget)) { s++; t = 0; }
       stage.set(n.id, s);
       at.set(n.id, t + d);
     }

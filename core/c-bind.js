@@ -14,7 +14,7 @@
 //     a, b, w: its operands' and product's widths; blocks: the multiplier blocks it takes; uses: the multiplications bound
 //     to it; inputs: the operand pairs its multiplexers choose between
 import { operandOf } from './c-mul-split.js';
-import { FAMILIES, nodeDelay } from './c-timing.js';
+import { FAMILIES, nodeDelay, over } from './c-timing.js';
 import { BOOL } from './c-types.js';
 
 const LIMB = 17, MIN_BITS = 6;
@@ -84,7 +84,7 @@ function roomy(g, states, stateW, { family, budget }) {
     const mux = Math.ceil(Math.log2(Math.max(2, c.length))) * lut;
     let best = [];
     for (const a0 of new Set(c.map((x) => x.a))) {
-      const fit = c.filter((x) => x.a <= a0 && a0 + mux + x.t <= budget);
+      const fit = c.filter((x) => x.a <= a0 && !over(a0 + mux + x.t, budget));
       if (fit.length > best.length) best = fit;
     }
     if (best.length > 1) for (const x of best) room.add(x.key);
