@@ -165,6 +165,15 @@ the check compares nothing with it. The bench's check reads a board's pins there
 (`core/circuit-boards.js`), named and numbered as its documents have them, each saying whether it is wired as a Pmod; one
 with no name (an Uno's headers) is not listed, one whose numbering no source gives has none.
 
+What each pin of a processor board can do is told once too (`core/board-functions.js`): GPIO, ADC, PWM, and the
+UARTs', SPIs' and I²Cs' signals, read from the tables the bench's engines run by, each chip's its own, from its
+documents, named there: a Mega 2560's PWM pins are the ATmega2560's and a Leonardo's the ATmega32U4's, not an Uno's; a
+chip with no table there has none said. A function the chip has and the bench's run does not do is there and says so
+(a Pico's CTS and RTS, a PIC24's AN16 to AN23, a PIC16F877A's SPI, an MSP430's STE), one it has not is not (a PICDEM
+4's PIC16F628A has no ADC, RA0 to RA3 its comparators', and its RA5 is an input only, so that Check Bench refuses it
+as a GPIO's output), and an STM32's modules that are not run are named (SPI2, I2C2…). An FPGA board's pins do what its
+design gives them.
+
 Every family and architecture, with the boards Silinx has of it, the languages its folder takes (the first its default),
 what builds its image and what programs it. A chip with a row of its own in its architecture's (the ESP32-C3, #9232)
 follows it, its boards there alone; its programmer is its MicroPython's: nothing writes its C on a board yet. An FPGA's `—` in Built by: the Silinx toolchain implements none of its parts,
