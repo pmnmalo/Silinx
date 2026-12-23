@@ -6,6 +6,7 @@
 // written in the same file and named after the circuit (<circuit>_sn74ls00: two circuits of a project never define the
 // same entity). A closed contact copies its driven side's net to its other side (one between two driven nets is an
 // error of the check, core/circuit-check.js). Isomorphic module.
+import { switchNets, switchLines } from './circuit-hdl-switches.js';
 import { partDef, supplyPins, partDefOf } from './circuit-parts.js';
 import { circuitNets, netSupply } from './circuit-net.js';
 import { resistiveLinks } from './circuit-analog-parts.js';
@@ -67,7 +68,7 @@ export function generateCircuit(model, lang, { source } = {}) {
   const ports = circuitPorts(m);
   const plan = netPlan(m, V, ports);
   // (each entity once: a project's KiCad part that behaves as a library IC is that IC's, #4280)
-  const types = [...new Map(m.parts.map((p) => partDefOf(p)).filter((d) => d?.kind === 'ic').map((d) => [entityOf(m, d).toLowerCase(), d])).values()];
+  const types = [...new Map(m.parts.map((p) => partDefOf(p)).filter((d) => d?.kind === 'ic' && !d.contacts).map((d) => [entityOf(m, d).toLowerCase(), d])).values()];
 
   const L = [];
   const rule = c + '='.repeat(78);
@@ -173,7 +174,7 @@ export function generateCircuit(model, lang, { source } = {}) {
  * strong drivers on n_d, and n is n_d, or the pull's level while n_d is 'Z'.
  */
 function netPlan(m, V, ports) {
-  const nets = circuitNets(m);
+  const nets = circuitNets(m), sw = switchNets(nets);   // (the nets a chip's switches join, #9237)
   const used = new Set([m.name, ...portDecls(ports).map((x) => x.name)].map((s) => s.toLowerCase()));
   for (const d of m.parts.map((p) => partDefOf(p)).filter((d) => d?.kind === 'ic' || d?.kind === 'model')) used.add(entityOf(m, d).toLowerCase());
   const fresh = (base) => { let s = base, k = 1; while (used.has(s.toLowerCase())) s = `${base}_${++k}`; used.add(s.toLowerCase()); return s; };
@@ -194,6 +195,7 @@ function netPlan(m, V, ports) {
   const linkFrom = new Map();
   for (let grew = true; grew;) {
     grew = false;
+    for (const [a, b] of sw?.pairs ?? []) if (driven[a] !== driven[b]) { driven[a] = driven[b] = true; grew = true; }
     for (const l of links) {
       const f = linkFrom.has(l) ? null : driven[l.a] && !driven[l.b] ? l.a : driven[l.b] && !driven[l.a] ? l.b : null;
       if (f != null) { linkFrom.set(l, f); driven[f === l.a ? l.b : l.a] = true; grew = true; }
@@ -207,12 +209,18 @@ function netPlan(m, V, ports) {
   // (a net driven both ways first: a contact from GND to an open-drain line with its pull-up, #5470)
   const hard = nets.nets.map((net) => net.pins.some((q) => q.dir === 'out' || isSupply(q)));
   const from = (k) => (hard[k.a] && !hard[k.b] ? k.a : hard[k.b] && !hard[k.a] ? k.b : strong[k.a] && !strong[k.b] ? k.a : strong[k.b] && !strong[k.a] ? k.b : !driven[k.a] && driven[k.b] ? k.b : driven[k.a] && !driven[k.b] ? k.a : null);
-  for (const k of nets.contacts) { const f = from(k); if (f != null && read[f === k.a ? k.b : k.a]) read[f] = true; }
+  for (const k of nets.contacts) { if (sw?.joins(k)) continue; const f = from(k); if (f != null && read[f === k.a ? k.b : k.a]) read[f] = true; }
   for (let grew = true; grew;) { grew = false; for (const [l, f] of linkFrom) if (read[f === l.a ? l.b : l.a] && !read[f]) { read[f] = true; grew = true; } }
   const watchedOnly = probed.map((p, i) => p && !read[i]);
   probed.forEach((p, i) => { if (p) read[i] = true; });
   const name = [], drv = [];
   nets.nets.forEach((net, i) => {
+    // (a switched net: what drives it itself a signal of its own, read by the nets its switches reach)
+    if (sw?.has(i)) {
+      if (read[i]) name[i] = fresh(`n${name.filter(Boolean).length + 1}`);
+      if (strong[i] || [...linkFrom].some(([l, f]) => (f === l.a ? l.b : l.a) === i)) drv[i] = fresh(`${name[i] ?? `n${i}`}_d`);
+      return;
+    }
     if (!read[i] || (net.pins.length === 1 && !net.wires.length)) return;
     name[i] = fresh(`n${name.filter(Boolean).length + 1}`);
     drv[i] = pulls[i].length ? fresh(`${name[i]}_d`) : name[i];
@@ -223,7 +231,7 @@ function netPlan(m, V, ports) {
   if (m.parts.some((p) => partDefOf(p)?.kind === 'sensor')) used.add(lm75Entity(m.name).toLowerCase());
   if (m.parts.some((p) => partDefOf(p)?.kind === 'servo')) used.add(servoEntity(m.name).toLowerCase());
   if (m.parts.some((p) => partDefOf(p)?.kind === 'buzzer')) used.add(buzzerEntity(m.name).toLowerCase());
-  const inst = new Map(m.parts.filter((p) => ['ic', 'model', 'lcd', 'oled', 'sensor', 'servo', 'buzzer', 'sonar', 'pir', 'dht', 'stepper', 'sd'].includes(partDefOf(p)?.kind)).map((p) => [p.id, fresh(`u_${p.id}`)]));
+  const inst = new Map(m.parts.filter((p) => ['ic', 'model', 'lcd', 'oled', 'sensor', 'servo', 'buzzer', 'sonar', 'pir', 'dht', 'stepper', 'sd'].includes(partDefOf(p)?.kind) && !(partDefOf(p).kind === 'ic' && partDefOf(p).contacts)).map((p) => [p.id, fresh(`u_${p.id}`)]));
   if (m.parts.some((p) => partDefOf(p)?.kind === 'sonar')) used.add(sonarEntity(m.name).toLowerCase());
   if (m.parts.some((p) => partDefOf(p)?.kind === 'pir')) used.add(pirEntity(m.name).toLowerCase());
   if (m.parts.some((p) => partDefOf(p)?.kind === 'dht')) used.add(dhtEntity(m.name).toLowerCase());
@@ -244,7 +252,7 @@ function netPlan(m, V, ports) {
     for (const x of supplyPins(d)) if (!targets.has(netOf(p.id, x.n))) add(netOf(p.id, x.n), lit(x.value), d.kind === 'supply' ? `${p.id} ${x.value === '1' ? '+' : '−'}` : `${p.id} ${d.pins.find((q) => q.n === x.n).name}`);
     const inputs = partInputs(p);
     for (const s of d.sources || []) add(netOf(p.id, s.pin), portRef(inputs[s.input].port, V), p.id);
-    for (const ct of nets.contacts.filter((x) => x.part === p.id)) {
+    for (const ct of nets.contacts.filter((x) => x.part === p.id && !x.on && !sw?.joins(x))) {
       const f = from(ct);   // (both strongly driven: an error of the check; neither driven: nothing to copy)
       if (f == null) continue;
       const to = f === ct.a ? ct.b : ct.a, port = portRef(inputs[ct.input].port, V);
@@ -253,7 +261,7 @@ function netPlan(m, V, ports) {
   }
   for (const [l, f] of linkFrom) if (name[f]) add(f === l.a ? l.b : l.a, name[f], `through ${l.part}`);
   nets.nets.forEach((net, i) => {
-    if (!name[i]) return;
+    if (!name[i] || sw?.has(i)) return;
     const icOut = net.pins.some((q) => isOut(q.dir) && ['ic', 'model', 'sonar', 'pir', 'sd'].includes(partDef(typeOf.get(q.part))?.kind));   // (an ultrasonic sensor's echo, #5456; a PIR's OUT, #5463; an SD card's MISO, #5477)
     // a pulled net: its strong side's level, or the pull's (two pulls of opposite levels: X)
     if (pulls[i].length) {
@@ -262,8 +270,10 @@ function netPlan(m, V, ports) {
       assigns.push([name[i], V ? `${lit(pv)} when ${drv[i]} = 'Z' else ${drv[i]}` : `(${drv[i]} === 1'bz) ? ${lit(pv)} : ${drv[i]}`, `pulled ${pv === '1' ? 'up' : pv === '0' ? 'down' : 'both ways'}`]);
     } else if (!driven[i] && !targets.has(i)) assigns.push([name[i], Z, 'floating: a 74LS input reads it high, a 4000 input X']);
   });
+  const through = sw ? switchLines(m, V, nets, sw, { name: (i) => name[i], own: (i) => drv[i], pulls: (i) => pulls[i], pinNet, fresh }) : { signals: [], assigns: [] };
+  assigns.push(...through.assigns);
   const watched = new Set(name.filter((n, i) => n && watchedOnly[i]));
-  const signals = [...new Set([...name, ...drv].filter((n) => n && !watched.has(n)))];
+  const signals = [...new Set([...name, ...drv, ...through.signals].filter((n) => n && !watched.has(n)))];
   const probes = m.parts.filter((p) => p.type === 'probe').map((p) => ({ part: p.id, label: p.label || p.id, signal: name[netOf(p.id, 1)] ?? null }));
   return { signals, watched: [...watched], assigns, inst, pinNet, probes };
 }

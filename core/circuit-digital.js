@@ -11,6 +11,7 @@ import { partDef, supplyPins, partDefOf } from './circuit-parts.js';
 import { circuitNets, netSupply } from './circuit-net.js';
 import { resistiveLinks } from './circuit-analog-parts.js';
 import { supplyPinsOf } from './circuit-supply.js';
+import { switchNets } from './circuit-hdl-switches.js';
 import { partInputs, partLamps, portRef, portDecls } from './circuit-io.js';
 import { circuitPorts } from './circuit.js';
 import { pinPort, icPorts } from './circuit-hdl-ics.js';
@@ -23,7 +24,7 @@ const OPS = { nand: ['and', true], and: ['and', false], or: ['or', false], nor: 
 
 /** The top's digital body: { decl: [signals], body: [statements] } in VHDL (V) or Verilog; entityOf(d) an IC's entity. */
 export function digitalTop(m, V, entityOf) {
-  const nets = circuitNets(m);
+  const nets = circuitNets(m), sw = switchNets(nets);   // (the nets a chip's switches join, #9237)
   const typeOf = new Map(m.parts.map((p) => [p.id, p.type]));
   const netOf = (id, n) => nets.pinNet.get(`${id}.${n}`);
   const lit = (v) => (V ? `'${v}'` : `1'b${v}`);
@@ -45,11 +46,13 @@ export function digitalTop(m, V, entityOf) {
     }
   }
   const strong = nets.nets.map((net) => net.pins.some((q) => q.dir === 'out' || q.dir === 'oc' || isSupply(q)));
+  const contactOn = (c) => { const port = portRef(partInputs(m.parts.find((p) => p.id === c.part))[c.input].port, V); return V ? `${port} = '${c.when ? 1 : 0}'` : c.when ? port : not(port); };
   for (const c of nets.contacts) {
+    if (c.on || sw?.joins(c)) continue;
     const from = strong[c.a] && !strong[c.b] ? c.a : strong[c.b] && !strong[c.a] ? c.b : null;
     if (from == null) continue;
-    const to = from === c.a ? c.b : c.a, port = portRef(partInputs(m.parts.find((p) => p.id === c.part))[c.input].port, V);
-    (contacts.get(to) ?? contacts.set(to, []).get(to)).push({ from, cond: V ? `${port} = '${c.when ? 1 : 0}'` : c.when ? port : not(port) });
+    const to = from === c.a ? c.b : c.a;
+    (contacts.get(to) ?? contacts.set(to, []).get(to)).push({ from, cond: contactOn(c) });
   }
   // (the resistors, as the simulation's model reads them, core/circuit-hdl.js: one from a supply's rail a pull of its other
   // net; one between two other nets a wire from the driven side to the other, a chain of them too, #9671)
@@ -64,6 +67,7 @@ export function digitalTop(m, V, entityOf) {
   const driven = strong.map((s, i) => s || railPull.has(i) || nets.nets[i].pins.some((q) => q.dir === 'weak'));
   for (let grew = true; grew;) {
     grew = false;
+    for (const [a, b] of sw?.pairs ?? []) if (driven[a] !== driven[b]) { driven[a] = driven[b] = grew = true; }
     for (const l of links) for (const [from, to] of [[l.a, l.b], [l.b, l.a]]) if (driven[from] && !driven[to]) { linked.set(to, from); driven[to] = grew = true; }
   }
   // a net no one drives: its pull's level; else high where an IC's input reads it (a 74LS input, open: 1), low where only an
@@ -99,30 +103,44 @@ export function digitalTop(m, V, entityOf) {
     const [o, inv] = OPS[g.fn];
     return inv ? not(op(o, ins)) : op(o, ins);
   };
-  const exprOf = (i) => {
-    if (sources.has(i)) return sources.get(i);
+  // what drives a net itself: `sure` (its plain outputs', open collectors on one net a wired AND), or null, and its
+  // three-state outputs' levels, each while enabled ({ on: [conditions], any, v }), a 74595's first, then the buffers' (#4397)
+  const driversOf = (i) => {
+    if (sources.has(i)) return { sure: sources.get(i), tris: [] };
     const gs = gatesOut.get(i) || [], os = icOut.get(i) || [];
     const out = ({ inst, q }) => { if (!inst.outs.has(q.n)) inst.outs.set(q.n, outName(inst, q)); return inst.outs.get(q.n); };
-    // (a three-state output, a 74595's: its level while enabled, else the net's other drivers', else its default)
+    const at = (id, n, a) => { const e = ref(netOf(id, n)); return V ? `${e} = '${a}'` : a === '1' ? e : not(e); };
     const tri = os.filter(({ inst, q }) => threeStateOf(inst.d)?.outs.includes(pinPort(q)));
-    // (a three-state buffer's, #4397: its level while all its enables are active, else the net's other drivers')
-    const triG = gs.filter((x) => x.g.en);
-    const drivers = [...gs.filter((x) => !x.g.en).map(gateExpr), ...os.filter((o) => !tri.includes(o)).map(out)];
-    let rest = drivers.length ? (drivers.length === 1 ? drivers[0] : op('and', drivers)) : null;   // (open collectors on one net: a wired AND)
-    if (triG.length) {
-      rest ??= lit(pullOf(i));
-      for (const x of triG.slice().reverse()) {
-        const on = x.g.en.map(([n, a]) => { const e = ref(netOf(x.p.id, n)); return V ? `${e} = '${a}'` : a === '1' ? e : not(e); });
-        rest = V ? `${gateExpr(x)} when ${on.join(' and ')} else ${rest}` : `(${on.join(' && ')} ? ${gateExpr(x)} : ${rest})`;
-      }
+    const plain = [...gs.filter((x) => !x.g.en).map(gateExpr), ...os.filter((o) => !tri.includes(o)).map(out)];
+    const sure = plain.length ? (plain.length === 1 ? plain[0] : op('and', plain)) : null;
+    const bufs = gs.filter((x) => x.g.en).slice().reverse().map((x) => ({ on: x.g.en.map(([n, a]) => at(x.p.id, n, a)), v: gateExpr(x) })).reverse();
+    const regs = tri.slice().reverse().map((o) => {
+      const ts = threeStateOf(o.inst.d), its = ts.sections?.find((s) => s.outs.includes(pinPort(o.q))) ?? ts;
+      return { on: its.enable.map(([enable, active]) => at(o.inst.p.id, o.inst.d.pins.find((x) => pinPort(x) === enable).n, active)), any: ts.any, v: out(o) };
+    }).reverse();
+    return { sure, tris: [...regs, ...bufs] };
+  };
+  const either = (on) => (V ? on.join(' or ') : `(${on.join(' || ')})`);
+  const choose = (list, rest) => list.reduceRight((e, x) => (V ? `${x.v} when ${x.any ? either(x.on) : x.on.join(' and ')} else ${e}` : `(${x.any ? either(x.on) : x.on.join(' && ')} ? ${x.v} : ${e})`), rest);
+  // a switched net's level (#9237): what drives it itself, else what drives each net its closed switches reach, else a pull
+  const pulled = (i) => railPull.has(i) || nets.nets[i].pins.some((q) => q.dir === 'weak');
+  const switched = (i) => {
+    const mine = driversOf(i);
+    if (mine.sure) return choose(mine.tris, mine.sure);
+    const paths = sw.paths(i), list = [...mine.tris], weak = [];
+    if (linked.has(i)) return choose(list, ref(linked.get(i)));
+    for (const p of paths) {
+      const d = driversOf(p.to), on = [...new Set(p.by.flatMap((c) => (c.on ? c.on.map(([n, v]) => (V ? `${ref(n)} = '${v}'` : v === '1' ? ref(n) : not(ref(n)))) : [contactOn(c)])))];
+      for (const t of d.tris) list.push({ on: [...on, ...(t.any && t.on.length > 1 ? [V ? `(${either(t.on)})` : either(t.on)] : t.on)], v: t.v });
+      if (d.sure || linked.has(p.to)) list.push({ on, v: d.sure ?? ref(linked.get(p.to)) });
+      else if (pulled(p.to)) weak.push({ on, v: lit(pullOf(p.to)) });
     }
-    if (tri.length) {
-      rest ??= lit(pullOf(i));
-      for (const o of tri.slice().reverse()) {
-        const ts = threeStateOf(o.inst.d), on = (ts.sections?.find((s) => s.outs.includes(pinPort(o.q))) ?? ts).enable.map(([enable, active]) => { const en = ref(netOf(o.inst.p.id, o.inst.d.pins.find((x) => pinPort(x) === enable).n)); return V ? `${en} = '${active}'` : active === '1' ? en : not(en); });
-        rest = V ? `${out(o)} when ${on.join(ts.any ? ' or ' : ' and ')} else ${rest}` : `(${ts.any ? `(${on.join(' || ')})` : on.join(' && ')} ? ${out(o)} : ${rest})`;
-      }
-    }
+    return choose(pulled(i) ? list : [...list, ...weak], lit(pullOf(i)));
+  };
+  const exprOf = (i) => {
+    if (sources.has(i)) return sources.get(i);
+    if (sw?.has(i)) return switched(i);
+    const { sure, tris } = driversOf(i), rest = tris.length ? choose(tris, sure ?? lit(pullOf(i))) : sure;
     if (rest) return rest;
     let e = linked.has(i) ? ref(linked.get(i)) : lit(pullOf(i));
     for (const c of (contacts.get(i) || []).slice().reverse()) e = V ? `${ref(c.from)} when ${c.cond} else ${e}` : `(${c.cond} ? ${ref(c.from)} : ${e})`;
@@ -135,7 +153,7 @@ export function digitalTop(m, V, entityOf) {
   }));
   // (a flip-flop's asynchronous control its circuit ties high, #3975: left out of its digital model, its generic false,
   // its port the constant; its supply's + or its net's default, nothing else driving it)
-  const high = (i) => (sources.has(i) ? sources.get(i) === lit('1') : i != null && !gatesOut.has(i) && !icOut.has(i) && !contacts.has(i) && !linked.has(i) && pullOf(i) === '1');
+  const high = (i) => (sources.has(i) ? sources.get(i) === lit('1') : i != null && !gatesOut.has(i) && !icOut.has(i) && !contacts.has(i) && !linked.has(i) && !sw?.has(i) && pullOf(i) === '1');
   for (const inst of insts) inst.unused = new Set((inst.d.controls || []).filter((c) => high(netOf(inst.p.id, inst.d.pins.find((q) => pinPort(q) === c.port).n))).map((c) => c.port));
   const instIns = insts.map((inst) => icPorts(inst.d).filter((q) => q.dir === 'in').map((q) => [q.bit == null ? pinPort(q) : pinKey(q), inst.unused.has(pinPort(q)) ? lit('1') : ref(netOf(inst.p.id, q.n))]));
   const supply = (inst) => (inst.d.kind === 'model' ? [] : [...supplyPinsOf(inst.d).vcc.map((q) => [pinPort(q), lit('1')]), ...supplyPinsOf(inst.d).gnd.map((q) => [pinPort(q), lit('0')])]);

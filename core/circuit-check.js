@@ -206,10 +206,26 @@ function checkNets(nets, m, { err, warn }) {
   });
 }
 
+// a chip's switches (#9237): what one reaches from a driven net is driven too, through others in series (its level while
+// they are on); one across the supply, or between two nets driven whatever the switch does, a short while it is on
+function chipSwitches(nets, { strong, driven }, { err, warn }) {
+  const on = nets.contacts.filter((c) => c.on && c.a !== c.b), firm = nets.nets.map((net) => net.pins.some((q) => (q.dir === 'out' && !q.tri) || isSupply(q)));
+  const said = new Set();
+  for (const c of on) {
+    const sa = netSupply(nets.nets[c.a]), sb = netSupply(nets.nets[c.b]);
+    if ((sa.vcc && sb.gnd) || (sa.gnd && sb.vcc)) err(`Short circuit while a switch of ${c.part} is on: it joins the supply's + and −`, part(c.part));
+    else if (firm[c.a] && firm[c.b] && !(sa.vcc && sb.vcc) && !(sa.gnd && sb.gnd)) {
+      const k = [c.a, c.b].sort((x, y) => x - y).join(); if (said.has(k)) continue; said.add(k);
+      warn(`A switch of ${c.part} joins two driven nets while it is on (${netText(nets.nets[c.a])}; ${netText(nets.nets[c.b])}): a short whenever they differ`, part(c.part));
+    }
+  }
+  for (let grew = on.length > 0; grew;) { grew = false; for (const c of on) if (driven[c.a] !== driven[c.b]) { driven[c.a] = driven[c.b] = true; grew = true; } }
+}
+
 // what drives each net (the supply, an output, a switch, a pull-up), and the nets a contact drives while closed (their
 // floating inputs warned so); a contact across the supply, or between two strongly driven nets, an error (a pulled net
 // is what a contact drives: a pull-down and a button to +)
-function drivenNets(nets, m, { err }) {
+function drivenNets(nets, m, { err, warn }) {
   const strong = nets.nets.map((net) => net.pins.some((q) => q.dir === 'out' || q.dir === 'oc' || isSupply(q)));
   const driven = nets.nets.map((net, i) => strong[i] || net.pins.some((q) => q.dir === 'weak'));
   // (driven both ways: an output, the supply; an open drain only pulls low, a contact may join it to GND, #5470)
@@ -223,7 +239,9 @@ function drivenNets(nets, m, { err }) {
   }
   const via = new Map();
   const typeOf = new Map(m.parts.map((p) => [p.id, p.type]));
+  chipSwitches(nets, { strong, driven }, { err, warn });
   for (const c of nets.contacts) {
+    if (c.on) continue;
     const how = typeOf.get(c.part) === 'button' ? 'pressed' : typeOf.get(c.part) === 'keypad-4x4' ? `pressed (its key ${keypadKey(c.input)})`
       : typeOf.get(c.part) === 'rotary-encoder' ? (c.input === 2 ? 'pressed (its switch)' : `turned (its ${'AB'[c.input]} contact closed)`) : c.when ? 'on' : 'off';   // (an encoder's, #5451)
     if (strong[c.a] && !driven[c.b]) via.set(c.b, c);
@@ -249,6 +267,9 @@ function checkIc(p, d, nets, { driven, via, typeOf }, { err, warn }) {
   // (an MSI IC's inputs all, once one of its outputs is used)
   const used = (n) => netOf(n).pins.length > 1 || netOf(n).wires.length > 0;
   const groups = d.gates ? [...d.gates] : (d.pins.some((q) => (q.dir === 'out' || q.dir === 'oc') && used(q.n)) ? [{ ins: d.pins.filter((q) => q.dir === 'in').map((q) => q.n), out: null }] : []);
+  // (a chip of switches, #9237: the controls of those whose two sides are joined to something)
+  const ctl = (d.contacts || []).filter((c) => c.on && used(c.a) && used(c.b)).flatMap((c) => c.on.map(([n]) => n));
+  if (ctl.length) groups.push({ ins: [...new Set(ctl)].sort((x, y) => x - y), out: null });
   // (a gate IC's input that is no gate's, #9236: the 4504's SELECT, read while a gate is used)
   const mode = d.pins.filter((q) => q.mode).map((q) => q.n);
   if (mode.length && groups.some((g) => used(g.out))) groups.push({ ins: mode, out: null });
