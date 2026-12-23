@@ -1,7 +1,8 @@
 // Beginner help of the diagnostics in the web UI: the design checks (core/lint.js) with their
 // on/off setting (Edit ▸ Design Checks), and the plain-language explanation + fix of a message
-// (core/hints.js) shown under it in the Errors / Warnings tabs (expandable) and in the editor tooltip. An elaboration's or a
-// simulation's error is drawn in Portuguese there (#9788, web/js/i18n-hdl.js), its English original in its help.
+// (core/hints.js) shown under it in the Errors / Warnings tabs (expandable) and in the editor tooltip. A parser's, an elaboration's
+// or a simulation's error and a design check are drawn in Portuguese there (#9788, #9995, web/js/i18n-hdl.js), the English
+// original in its help.
 import { designChecks } from '/core/lint.js';
 import { getLanguage, diagText, t } from './i18n.js';
 import { h } from './ui.js';
@@ -35,7 +36,9 @@ export const sevWord = d => SEV[d.severity] || 'WARNING';
 
 // (Silinx's own words: a check's, or the simulator's; not a tool's line of the console, nor the message of a design's own
 // assertion or $error, which carries its process)
-const isOwn = d => (d.source === 'sim' ? !d.proc : d.source !== 'console') && (!d.tool || d.tool === 'HDLCompiler' || d.tool === 'SSim');
+const OWN_TOOL = /^(?:HDLCompiler|SSim|Silinx)$/;
+const isOwn = d => (d.source === 'sim' ? !d.proc : d.source !== 'console')
+  && (!d.tool || d.source === 'lint' || OWN_TOOL.test(d.tool) || (!!d.check && /^HDLParsers:/.test(d.tool)));   // (a design check's, a parser's with XST's number: #9995)
 /** A diagnostic's message as it is drawn, in the interface's language; its `message` stays English (what finds its help and
  *  its quick fixes, and what the followers and the MCP get). */
 export const drawnMessage = d => d.draw?.() ?? (isOwn(d) ? diagText(d.message) : d.message);

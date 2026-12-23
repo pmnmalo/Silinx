@@ -82,12 +82,14 @@ uiTest('latch warning with its explanation in the Warnings tab and the editor to
   // (still expanded after the redraw)
   assert.equal(await page.eval(() => document.querySelector('#console-warnings .diag-hint').hidden), false);
   assert.match(await page.eval(() => document.querySelector('#console-warnings .diag .diag-more').textContent), /^▾ Explicação e correção$/);
-  // the ISE-style message itself is not translated
-  assert.match(await page.eval(() => document.querySelector('#console-warnings .diag').textContent), /Found 1-bit latch for signal <q>/);
+  // the message itself too (#9995), its English original in its help
+  assert.match(await page.eval(() => document.querySelector('#console-warnings .diag').textContent), /Line 10: Encontrado um latch de 1 bit para o sinal <q>\. As instruções case ou if incompletas podem gerar latches\./);
+  assert.equal(await page.eval(() => document.querySelector('#console-warnings .diag-original').textContent), 'Em inglês: Found 1-bit latch for signal <q>. Latches may be generated from incomplete case or if statements.');
   // the lint again: the tooltip of its marker
   await page.eval(() => window.Silinx.active.editor.lintNow());
   tip = await tooltip();
-  assert.match(tip, /Found 1-bit latch for signal <q>/);
+  assert.match(tip, /^Encontrado um latch de 1 bit para o sinal <q>\./);
+  assert.match(tip, /Em inglês: Found 1-bit latch for signal <q>/);
   assert.match(tip, /Explicação: É inferido um latch \(trinco\) para 'q'/);
   assert.match(tip, /Como corrigir: Dê um valor a 'q'/);
   await setLang('en');
@@ -224,8 +226,9 @@ uiTest('inout port neither read nor driven: Inout <io> is never assigned., with 
     await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
     await page.waitFor(() => /^Explicação: O porto bidirecional \(inout\) 'io' não é lido nem comandado/.test(document.querySelector('#console-warnings .diag-hint')?.textContent || ''), [], { what: 'Portuguese help' });
     assert.match(await page.eval(() => document.querySelector('#console-warnings .diag-hint').textContent), /Como corrigir: Ligue-o onde é preciso/);
-    // the XST-style message itself is not translated
-    assert.match(await page.eval(() => document.querySelector('#console-warnings .diag').textContent), /Inout <io> is never assigned\./);
+    // the message itself too (#9995), its English original in its help
+    assert.match(await page.eval(() => document.querySelector('#console-warnings .diag').textContent), new RegExp(`Line ${line}: Ao porto inout <io> nunca é atribuído um valor\\.`));
+    assert.equal(await page.eval(() => document.querySelector('#console-warnings .diag-original').textContent), 'Em inglês: Inout <io> is never assigned.');
     await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   }
 });

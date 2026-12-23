@@ -102,7 +102,7 @@ test('#9788 the texts made elsewhere: the limits, the faults of Silinx, why a ra
     ['index 9 out of range 0 to 3 (in tb/dut/p1)', /^índice 9 fora dos limites 0 to 3 \(em tb\/dut\/p1\)$/],
   ];
   for (const [en, pt] of said) assert.match(hdlText(en), pt);
-  // (the rest of the messages: a parser's, a design check's, a design's own: as they are)
+  // (the rest of the messages: a design's own, one no check of Silinx's gives: as they are)
   for (const en of ["';' expected before 'end'", 'the counter overflowed', 'signal x is never used']) assert.equal(hdlText(en), en);
 });
 
