@@ -7,6 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cToHdl } from '../core/c-hdl.js';
 import { cosimulate } from '../core/c-cosim.js';
+import { nothingAtOnce } from '../core/c-axi-master.js';
 
 const LANGS = ['vhdl', 'verilog'];
 const big = (k, v) => (typeof v === 'bigint' ? `${v}` : v);
@@ -45,7 +46,7 @@ int main() {
 test('#2276 a copy of 40 words: the reads in bursts of 16 (and the rest), the writes gathered into bursts of 16; fewer cycles than a beat at a time', () => {
   // (the bus model a beat a cycle, #2613)
   const r = cosim(COPY(40), [], 'f');
-  assert.equal(r.latency.max, 81);
+  assert.equal(r.latency.max, 73);
   // (ARLEN and AWLEN the bursts' lengths less 1, from the adapter's register)
   const g = cToHdl(COPY(40), { file: 'a.cpp', top: 'f', lang: 'verilog' });
   assert.match(g.hdl, /assign m_axi_gmem_ARLEN = ap_t\d+;/);
@@ -128,15 +129,53 @@ const ORDER = {
   'the element before': [ONE('int', 50, 'for (int i = 1; i < 50; i++) d[i] = d[i] + d[i - 1];'), 188, [AUTO(4, 3, 'd', 3)]],
   'written 20 ahead of the reads': [ONE('int', 90, 'for (int i = 0; i < 70; i++) d[i + 20] = d[i] + 1;'), 220, [AUTO(4, 2, 'd', 2)]],
   'backwards': [ONE('int', 50, 'for (int i = 48; i >= 0; i--) d[i] = d[i] + d[i + 1];'), 1031, [AUTO(4, 3, 'd', 3)]],
-  'any element': [ONE('int', 64, 'int k = 1; for (int i = 0; i < 80; i++) { k = (k * 13 + 7) & 63; int v = d[k]; d[(k * 5 + i) & 63] = v + i; }'), 1260, [AFTER]],
+  'any element': [ONE('int', 64, 'int k = 1; for (int i = 0; i < 80; i++) { k = (k * 13 + 7) & 63; int v = d[k]; d[(k * 5 + i) & 63] = v + i; }'), 1277, [AFTER]],
+  'a histogram': [ONE('int', 64, 'for (int i = 0; i < 200; i++) d[(i * i * 7 + i) & 63] += 1;'), 3016, [AUTO(4, 2, 'd', 2)]],
   'bytes, any element': [ONE('unsigned char', 64, 'for (int i = 0; i < 64; i++) d[(i * 11) & 63] = d[(i * 5) & 63] + i;'), 399, [AUTO(4, 2, 'd', 2)]],
-  'a 4 KB page crossed': [BOTH('int', 1060, 'for (int i = 1000; i < 1060; i++) b[i] = a[i] + i;'), 108, []],
+  'a 4 KB page crossed': [BOTH('int', 1060, 'for (int i = 1000; i < 1060; i++) b[i] = a[i] + i;'), 92, []],
   'two reads and a write an iteration': [BOTH('int', 60, 'for (int i = 0; i < 60; i++) b[i] = a[i] + b[i];'), 164, [AUTO(5, 2, 'b', 2)]],
   'written now and then': [BOTH('int', 60, 'for (int i = 0; i < 60; i++) if (a[i] & 4) b[i] = a[i];'), 158, []],
+  'only written': [ONE('int', 200, 'for (int i = 0; i < 200; i++) d[i] = i * 3;'), 221, []],
   'bursts of 3': [BOTH('int', 45, 'for (int i = 0; i < 45; i++) b[i] = a[44 - i] + 1;', 'max_read_burst_length=3 max_write_burst_length=3'), 289, []],
   'bursts of 10 shorts': [BOTH('short', 45, 'for (int i = 0; i < 45; i++) b[i] = a[i] + 1;', 'max_read_burst_length=10 max_write_burst_length=10'), 77, []],
   'a bus of 128 bits': [BOTH('int', 50, 'for (int i = 0; i < 50; i++) b[i] = a[i] ^ i;', 'max_widen_bitwidth=128'), 80, []],
 };
 for (const [name, [src, cycles, warnings]] of Object.entries(ORDER)) test(`#2613 the bus's reads and writes at once, in the C's order: ${name}`, () => {
   assert.equal(cosim(src, warnings, 'f').latency.max, cycles);
+});
+
+// (a bus only read: the next burst asked while the last one still comes)
+const SUM = (n) => `int f(int *d) {\n${IN('d', n, '')}  int s = 0;\n  for (int i = 0; i < ${n}; i++) s += d[i];\n  return s;\n}\nint main() { static int d[${n}]; for (int i = 0; i < ${n}; i++) d[i] = i * 5 + 2; return f(d) == f(d) ? 0 : 1; }\n`;
+test('#2613 a bus only read: 200 elements at one a cycle but for the first', () => {
+  assert.equal(cosim(SUM(200), [], 'f').latency.max, 216);
+});
+
+test('#2613 a bus with nothing to do at once keeps the master of one burst at a time, no register more: single elements, a few elements only read or only written', () => {
+  const c = (n, read, written) => ({ n, read, written, bytes: 4, stride: 4 });
+  for (const [clients, one] of [[[c(1, true, true)], true], [[c(1, true, false), c(1, false, true)], true], [[c(15, true, false)], true], [[c(16, true, false)], false], [[c(7, false, true)], true],
+    [[c(8, false, true)], false], [[c(4, true, true)], false], [[c(4, true, false), c(4, false, true)], false], [[c(null, true, false)], false]]) assert.equal(nothingAtOnce(clients, 32), one, JSON.stringify(clients));
+  assert.equal(nothingAtOnce([c(8, true, false)], 32, { rlen: 4 }), false);
+  // (the bits of the registers, the memories' apart: the first and the third as before #2613; the copy had 1631, the 200 elements 936)
+  const bits = (src) => [...cToHdl(src, { file: 'a.cpp', top: 'f', lang: 'verilog' }).hdl.matchAll(/^\s*(?:output )?reg\s*(?:signed\s*)?(?:\[(\d+):0\])?\s*([^;,)\n]+)/gm)]
+    .reduce((n, [, hi, names]) => (/\[\d+:\d+\]\s*$/.test(names.trim()) ? n : n + (hi ? Number(hi) + 1 : 1) * names.split(',').length), 0);
+  assert.deepEqual([bits('void f(int *d) {\n#pragma HLS INTERFACE m_axi port=d depth=1 bundle=gmem\n  *d = *d + 5;\n}\n'), bits(COPY(40)), bits(SUM(10)), bits(SUM(200))], [1516, 1789, 936, 967]);
+  assert.equal(cosim(SUM(10), [], 'f').latency.max, 25);
+});
+
+/** A loop over m_axi arrays drawn from a seed: reads and writes at any elements, of any widths, with any bursts. */
+function drawn(seed) {
+  let x = Math.imul(seed, 0x9e3779b1) >>> 0 || 1;
+  const R = (k) => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x % k; }, pick = (...a) => a[R(a.length)];
+  const n = pick(20, 64, 100), two = R(2), opts = `${pick('', 'max_read_burst_length=4', 'max_read_burst_length=32')} ${pick('', 'max_write_burst_length=4', 'max_write_burst_length=2')} ${pick('', 'max_widen_bitwidth=128')}`;
+  const at = () => `${two && R(2) ? 'b' : 'a'}[${pick(`(i+${R(9)})%${n}`, `(i*${1 + R(7)}+${R(9)})%${n}`, `${n - 1}-i%${n}`, `k%${n}`)}]`;
+  const line = () => pick(`${at()} = ${at()} + i;`, `${at()} += ${1 + R(9)};`, `if (v & ${1 + R(3)}) ${at()} = v;`, `v += ${at()};`, `${at()} = i * ${1 + R(9)};`);
+  const loop = () => `  for (int i = 0; i < ${pick(20, 40, 60)}; i++) { k = (k * 13 + 7) & 1023; ${Array.from({ length: 1 + R(3) }, line).join(' ')} }`;
+  return `typedef ${pick('int', 'short', 'unsigned char', 'long long')} T;\nint f(T *a${two ? ', T *b' : ''}) {\n${IN('a', n, opts)}${two ? IN('b', n, opts) : ''}  int v = 0, k = 1;\n${Array.from({ length: 1 + R(2) }, loop).join('\n')}\n  return v;\n}
+int main() { static T a[${n}], b[${n}]; for (int i = 0; i < ${n}; i++) { a[i] = i * 7 + 3; b[i] = i ^ 21; } f(a${two ? ', b' : ''}); f(a${two ? ', b' : ''}); return 0; }\n`;
+}
+test('#2613 the bus\'s reads and writes at once, in the C\'s order: 30 loops drawn from seeds', () => {
+  for (let seed = 1; seed <= 30; seed++) for (const [lang, busDelays] of [['vhdl', seed % 2 === 0], ['verilog', seed % 2 === 1]]) {
+    const r = cosimulate(drawn(seed), { file: 'a.cpp', lang, top: 'f', busDelays });
+    assert.deepEqual([r.errors, r.pass], [[], true], `seed ${seed}, ${lang}: ${JSON.stringify(r.mismatches, big)}\n${drawn(seed)}`);
+  }
 });
