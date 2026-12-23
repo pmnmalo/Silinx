@@ -32,8 +32,8 @@ export class CircuitNode {
     const nets = circuitNets(model);
     this.refs = new Map(pins.map((p) => [p.name, `${p.part}.${p.n}`]));
     this.inputs = [...this.refs.keys()];
-    // (its analog pins: each its voltage last sent, and when, #9268)
-    this.analog = new Map(pins.filter((p) => p.analog).map((p) => [`~${p.name}`, { ref: `${p.part}.${p.n}`, v: null, t: -Infinity, i: -1 }]));
+    // (its analog pins: each its voltage last sent, and when, #9268; its voltage now, and its net's stamp when read, #10021)
+    this.analog = new Map(pins.filter((p) => p.analog).map((p) => [`~${p.name}`, { ref: `${p.part}.${p.n}`, net: nets.pinNet.get(`${p.part}.${p.n}`), v: null, t: -Infinity, i: -1, now: null, stamp: NaN }]));
     this.outputs = [...this.refs.keys(), ...this.analog.keys()];
     const byNet = new Map();
     for (const [name, ref] of this.refs) { const k = nets.pinNet.get(ref); byNet.set(k, [...(byNet.get(k) || []), name]); }
@@ -49,7 +49,7 @@ export class CircuitNode {
         if (this.base != null) this.sampleVolts(Math.round((time - this.base) * 1000));
       } : null });
     this.sim.run();
-    for (const a of this.analog.values()) a.v = mv(this.sim.pinVolts(a.ref));
+    for (const a of this.analog.values()) a.v = this.voltsNow(a);
     this.out = [];   // (settled at 0: its levels at the start, value()'s)
     this.base = this.sim.time;
     this.now = 0;
@@ -108,12 +108,20 @@ export class CircuitNode {
     this.sim.drive(ref, lvl(value), this.weak.get(name)?.() ? 'w' : 's');
   }
 
+  // (an analog pin's voltage now, #10021: read again only when its net's drivers changed, or on an analog net, whose
+  // voltage moves in time)
+  voltsNow(a) {
+    const s = this.sim.voltsStamp(a.net);
+    if (s !== a.stamp) { a.stamp = s; a.now = mv(this.sim.pinVolts(a.ref)); }
+    return a.now;
+  }
+
   // (its analog pins' voltages at t (ps), #9268: one that moved by 1 mV or more from the last sent, sent; within a
   // microsecond of that one, that one's value changed instead while it is still unsent, else held to a later sample,
   // at the latest the window's end)
   sampleVolts(t) {
     for (const [pin, a] of this.analog) {
-      const v = mv(this.sim.pinVolts(a.ref));
+      const v = this.voltsNow(a);
       if (v === a.v || (v != null && a.v != null && Math.abs(v - a.v) < 0.001)) continue;
       if (t - a.t < SAMPLE) {
         if (this.out[a.i]?.pin === pin) { this.out[a.i].value = v; a.v = v; }
