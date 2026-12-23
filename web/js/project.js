@@ -81,6 +81,7 @@ function openingFailed(name, e) {
 // still opening (its status and documents being restored) was closed, then the rest of the opening showed its
 // Design page over the Start page and reopened its documents with no project open.
 let lifecycle = Promise.resolve();
+let watchedOpen = () => {};   // (the project being opened is open: what changed in it meanwhile shown, #10113)
 function inOrder(fn) {
   const run = lifecycle.then(fn, fn);
   lifecycle = run.catch(() => {});
@@ -103,7 +104,7 @@ export function openProject(name, { startup = false } = {}) {
         read = closeGate();
       }
       return await openProjectNow(name, { startup, read });
-    } finally { viewOpening(false); read?.(); }
+    } finally { viewOpening(false); read?.(); watchedOpen(); }
   });
 }
 // The commands that change the open project ended (#9938: web/js/project-gate.js), else said and false: it stays open.
@@ -166,6 +167,9 @@ async function openProjectNow(name, { startup = false, read = () => {} } = {}) {
     rememberRecent(name);
     forgetWaiting();   // (this one is this tab's now, #9997)
   }
+  // what another process (the MCP server) changes in it, shown as it changes (#2843): listened to before its files are
+  // read, so that no change falls between the two (#10113), and shown once it is open
+  await watchProject(name, new Promise(r => { watchedOpen = r; }));
   // (its drawings' HDL files checked first: a drawing replaced or an HDL file edited while it was closed, #5872)
   try {
     if (!newerProjectOpen()) await (await import('./drawing-check.js')).checkProjectDrawings();
@@ -205,8 +209,7 @@ async function openProjectNow(name, { startup = false, read = () => {} } = {}) {
   // used: not awaited, it drew the Processes panel again under a double-click on a process and Implement Design
   // then did not start, or synthesized again (#346)
   await restoreImplStatus();
-  // what another process (the MCP server) changes in it, shown as it changes (#2843)
-  if (S.project?.name === name) watchProject(name);
+  watchedOpen();   // (what another process changed in it meanwhile, shown now)
   // the browser edition: what Implement needs, downloaded in the background once the page is idle, kept by the browser
   // (#967; never while the page and the project load, nor on a metered connection: the first Implement's then, #4628)
   cancelPrefetch();

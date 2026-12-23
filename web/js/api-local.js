@@ -441,6 +441,7 @@ export const api = {
   // the browser's own storage: nothing to tell
   events: (name, onEvent, signal) => new Promise(done => {
     const stop = signal.aborted ? null : store.watch?.(name, changes => onEvent({ project: name, changes }));
+    if (!signal.aborted) onEvent({ project: name, watching: true });
     const end = () => { stop?.(); done(); };
     if (signal.aborted) end(); else signal.addEventListener('abort', end, { once: true });
   }),

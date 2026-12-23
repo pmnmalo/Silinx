@@ -321,8 +321,10 @@ export async function createApp({ host = '127.0.0.1', token = null, codes = crea
   api.get('/projects/:p/events', wrap(async (req, res) => {
     await P.readProject(req.params.p);   // (a project that does not exist: its error, as JSON)
     res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' });
-    res.write(': watching\n\n');
+    res.flushHeaders();
     const off = watcher.subscribe(req.params.p, ev => res.write(`data: ${JSON.stringify(ev)}\n\n`), { client: req.get('X-Silinx-Client') });
+    // (said once its first look is done: what the page reads from then on has no change it is not told of, #10113)
+    watcher.ready(req.params.p).then(() => res.write(': watching\n\n'));
     const beat = setInterval(() => res.write(': \n\n'), 25_000);
     beat.unref?.();
     res.on('close', () => { clearInterval(beat); off(); });

@@ -160,6 +160,7 @@ export function followApi(api, doc, { warn = () => {}, activity = () => null } =
         const list = project && !changes.some(c => c.path === 'silinx.json') ? [...changes, { path: 'silinx.json', kind: 'changed' }] : changes;
         if (list.length) onEvent({ project: name, changes: list, by: collab.owner });
       });
+      if (!signal?.aborted) onEvent({ project: name, watching: true });
       const stop = () => { off(); resolve(); };
       if (signal?.aborted) stop(); else signal?.addEventListener('abort', stop, { once: true });
     }),

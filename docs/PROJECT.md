@@ -1038,6 +1038,9 @@ sync client, the MCP server), in both editions: the local server (#2843) and the
 storage, which no other program writes, tells nothing). The folder is looked at twice a second, a big project's less often:
 
 - one made while Silinx answers a request that starts a run (Implement, Build, Program…) or keeps a version is told as any (#10113);
+- the project is listened to before its files are read, and what changes while it opens is shown once it is open; listened to
+  late, or again (the server restarted, the connection broken), the project is read again and what another program changed
+  meanwhile is told as any change (#10113); an opening waits 100 ms at most to be listened to, a big folder's looked back at;
 - the change is said in the console ("Changed outside Silinx: …"), the Design pane read again, an open document with no
   changes of its own reloaded, one whose file was deleted closed;
 - a document with changes not saved yet asks *File Changed on Disk*: *Keep the Editor's* or *Load from Disk*; it is not
@@ -1258,7 +1261,7 @@ reload (#4754). With a token (`serve` makes one at every start, #2564), every re
 | POST | /projects/:p/rename | `{ from, to }` a file or folder renamed, its entries in the project -> the project json |
 | DELETE | /projects/:p/file?path=... | delete file (and remove from files list) -> `{ ok, trashed? }` (`&trash=1`: Delete File / Delete Folder, into the workspace's `.trash`, #3364) |
 | GET | /projects/:p/sources | `[{ path, lang, role, text }]` all HDL sources (for the in-browser compiler) |
-| GET | /projects/:p/events | server-sent events: what another process changes in the project's folder, `{ project, changes: [{ path, kind }] }` each (#2843); the browser edition tells its page the same of a project in a workspace folder (Files changed outside Silinx, above) |
+| GET | /projects/:p/events | server-sent events: what another process changes in the project's folder, `{ project, changes: [{ path, kind }] }` each (#2843), a comment `: watching` first, once the project is listened to (#10113); the browser edition tells its page the same of a project in a workspace folder (Files changed outside Silinx, above) |
 | GET | /templates | the examples' names, in the interface's order (`core/examples.js`) |
 | GET | /templates/:name/files | `{ project, files }`: an example's silinx.json and its files' texts (#2826) |
 | GET | /workspace | `{ folder, source, changeable }`: where the projects are kept (#1297; the Start page's Where Projects Are Kept); `source` `environment` (`SILINX_WORKSPACE`: `changeable` false), `chosen` (config.json's) or `default` (#8876) |

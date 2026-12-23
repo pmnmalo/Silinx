@@ -160,3 +160,31 @@ test('#10113 the server: another process\'s source written while a version is ke
     off();
   } finally { await app.close(); }
 });
+
+// #10113: the stream says that it listens once its first look is done, never before (what the page reads from then on
+// has no change it is not told of)
+test('#10113 the server: the events say they are listened to once the first look is done; a change after it told', async () => {
+  let done;
+  const w = createProjectWatcher({ dirOf: () => tmp, interval: 60_000, scanDir: () => new Promise(r => { done = r; }) });
+  const seen = [];
+  w.subscribe('Slow', ev => seen.push(...ev.changes));
+  let ready = false;
+  const p = w.ready('Slow').then(() => { ready = true; });
+  await tick();
+  assert.equal(ready, false);
+  done(new Map([['a.vhd', '1:1']]));
+  await p;
+  const look = w.check('Slow');
+  await tick();
+  done(new Map([['a.vhd', '2:2']]));
+  await look;
+  assert.deepEqual(seen, [{ path: 'a.vhd', kind: 'changed' }]);
+  await w.ready('Nobody');   // (one not watched: nothing to wait for)
+  w.close();
+  const app = await startApp(), ctl = new AbortController();
+  try {
+    await P.createProject({ name: 'Says' });
+    const r = await fetch(`${app.base}/projects/Says/events`, { signal: ctl.signal });
+    assert.equal(new TextDecoder().decode((await r.body.getReader().read()).value), ': watching\n\n');
+  } finally { ctl.abort(); await app.close(); }
+});
