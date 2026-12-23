@@ -628,7 +628,11 @@ others wait for a later cycle (`pow` in double on a Basys2-100's 4). An inner lo
 array's memories keeps to the device too (#2249): it is not unrolled when the function, with its sub-modules or its region's
 processes, would take more multiplier blocks than the device has (or than `ALLOCATION` allows), more than twice the LUTs
 (floating-point operations, divisions), or, more than without it, over half the device's LUTs (`luts: N`), by an estimate. A warning at the loop then says so, with the
-count: *this loop's inner loops are not unrolled over its arrays' memories: about 16 multiplier blocks, 4 at most*. A loop pipelined automatically around others keeps to the device's blocks too (#9882): over
+count: *this loop's inner loops are not unrolled over its arrays' memories: about 16 multiplier blocks, 4 at most*. A loop with
+its own `PIPELINE` has more room on a known device (#2454): it is unrolled past twice the LUTs, as long as the whole module, with its
+sub-modules and its region's processes, stays within half the device's; when it does not, or takes more multiplier blocks than the
+device has, every loop goes back to the limit of twice the LUTs, and the warning gives the figures. With no device known, and for the
+loops pipelined automatically, the limit is twice the LUTs. A loop pipelined automatically around others keeps to the device's blocks too (#9882): over
 them, the loops in it are pipelined instead when that comes within the blocks and takes no more registers or LUTs, by the estimates,
 and the warning is *this loop is not pipelined automatically, the loops in it are: about 12 multiplier blocks, 4 at most*. Otherwise, or with
 the loop's own `PIPELINE`, the hardware stays, with a warning: *'top' takes about 12 multiplier blocks in the Silinx toolchain, by an

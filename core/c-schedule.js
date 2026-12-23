@@ -28,9 +28,12 @@ import { mulBlocks } from './c-mul-blocks.js';
 import { fewer, logicOf, notUnrolled, overLuts, regBits } from './c-area.js';
 import { DEFAULT_CLOCK, UNCERTAINTY, nodeDelay, over } from './c-timing.js';
 
+// (its loops unrolled past twice the LUTs, marked: core/c-hdl.js goes back to that limit when the whole module is too large)
+const roomyOf = (m) => ({ ...m, banked: m.banked?.map((at) => ({ ...at, roomy: true })) });
+
 /** A sequential function's machine (core/c-fsmd.js) with its states split by the clock (ns). */
 export function scheduled(checked, opts = {}, timing = {}) {
-  const m = machine(checked, opts, timing), { mults = null, luts = null } = timing;
+  const m = machine(checked, opts, timing), { mults = null, luts = null, roomy = false } = timing;
   // (more multiplier blocks than the device has, or than ALLOCATION lets it take: made without its inner loops unrolled
   // over a partitioned array's memories, #2249, then without a loop pipelined automatically around others, those inside
   // it instead, #9882; a loop pipelined by its pragma is kept, core/c-hdl.js says the blocks it takes)
@@ -42,13 +45,21 @@ export function scheduled(checked, opts = {}, timing = {}) {
   if (!m.banked) return m;
   // (or more than twice the LUTs, an operation of many copied (a floating-point one, a division); or over half the
   // device's LUTs, more than without them)
-  const instead = (why) => {
-    const p = machine(checked, { ...opts, banks: false }, timing);
-    return { ...p, diagnostics: [...p.diagnostics, ...m.banked.map((at) => ({ ...at, message: notUnrolled(why), severity: 'warning' }))] };
+  const instead = (why, banks = false, not = m.banked) => {
+    const p = machine(checked, { ...opts, banks }, timing);
+    return { ...p, diagnostics: [...p.diagnostics, ...not.map(({ file, line, col }) => ({ file, line, col, message: notUnrolled(why), severity: 'warning' }))] };
   };
   const inLuts = mults === null && luts !== null, now = logicOf(m, inLuts);
   const was = logicOf(machine(checked, { ...opts, banks: false }, { ...timing, observe: null }), inLuts);
-  if (now > 2 * was) return instead(`about ${now} LUTs, ${was} without`);
+  if (now > 2 * was) {
+    // (roomy: the loops pipelined by their pragma up to half the device's LUTs, the whole module's, core/c-hdl.js; those
+    // pipelined automatically up to twice the LUTs without any, by what they alone add, #2454)
+    const twice = `about ${now} LUTs, ${was} without`, auto = m.banked.filter((at) => at.auto), most = luts === null ? Infinity : luts / 2;
+    if (!roomy || auto.length === m.banked.length) return instead(twice);
+    const own = auto.length ? logicOf(machine(checked, { ...opts, banks: 'pragma' }, { ...timing, observe: null }), inLuts) : now, adds = now - own > was;
+    if (now <= most && !adds) return roomyOf(m);
+    return auto.length && own <= most ? roomyOf(instead(adds ? twice : overLuts(now, luts), 'pragma', auto)) : instead(overLuts(now, luts));
+  }
   return luts !== null && now > luts / 2 && now > was ? instead(overLuts(now, luts)) : m;
 }
 function machine(checked, opts, { clock = DEFAULT_CLOCK, family = 'artix7', mults = null, observe = null }) {

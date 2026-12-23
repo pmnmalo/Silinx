@@ -99,7 +99,7 @@ function inside(gens) {
   return { logic, made: logic.blocks, banked: loopsOf(gens, 'banked'), nested: loopsOf(gens, 'nested') };
 }
 
-export function cProcesses(source, checked, { file, lang, headers, cToHdl, pipelineLoops, clock, family, module = null, stall = false, wide = null, flat = false, taken = null, blackboxes = null, banks = true, nests = true }) {
+export function cProcesses(source, checked, { file, lang, headers, cToHdl, pipelineLoops, clock, family, module = null, stall = false, wide = null, flat = false, taken = null, blackboxes = null, banks = true, nests = true, roomy = false, luts = null }) {
   const fn = checked.funcs.get(checked.top);
   const rg = region(fn, checked.consts);
   // (a top running an hls::FIR has none, #1942)
@@ -121,7 +121,7 @@ export function cProcesses(source, checked, { file, lang, headers, cToHdl, pipel
     // (an RTL blackbox: its module inside a process's, core/c-blackbox-process.js, #2340)
     if (f?.blackbox) return blackboxProcess(f, { lang, module: `${module}_bb`, file });
     return fir ? firHdl(fir, { lang, module, src: file.split('/').pop(), types: Object.fromEntries(f.params.map((pa) => [pa.name, elem(pa.type)])) })
-      : cToHdl(source, { file, lang, headers, top: callee, depths, module, flat: true, pipelineLoops, clock, family, stall, wide, modules: reg, blackboxes, banks, nests, ...(/^Loop_\d+_proc$/.test(callee) ? { host: checked.top } : {}) });
+      : cToHdl(source, { file, lang, headers, top: callee, depths, module, flat: true, pipelineLoops, clock, family, stall, wide, modules: reg, blackboxes, banks, nests, roomy, luts, ...(/^Loop_\d+_proc$/.test(callee) ? { host: checked.top } : {}) });
   } });
   const sizeOf = (a) => {
     if (a?.kind !== 'id') return null;
