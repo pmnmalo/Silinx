@@ -37,11 +37,11 @@ export const forget = (folder, name) => change(folder, rs => { rs.splice(0, rs.l
 /** A project's record moved with it (renamed). */
 export const moveRecord = (folder, from, to) => change(folder, rs => { const r = rs.find(x => x.name === fold(from)); if (r) r.name = fold(to); });
 
-/** The migration, once (no records yet): the folder's projects trusted until now (their silinx.json, list()'s) recorded. */
+/** The migration, once (no records yet): the folder's projects trusted until now (their silinx.json, list()'s) recorded; not a damaged one, which says nothing. */
 export async function migrateOnce(folder, list) {
   if (load()) return;
   const j = { version: 1, folders: {} };
-  recordsOf(j, folder).push(...(await list()).filter(p => p.trusted !== false).map(p => ({ name: fold(p.name), id: typeof p.id === 'string' ? p.id : null })));
+  recordsOf(j, folder).push(...(await list()).filter(p => p.trusted !== false && !p.damaged).map(p => ({ name: fold(p.name), id: typeof p.id === 'string' ? p.id : null })));
   save(j);
 }
 

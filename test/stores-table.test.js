@@ -19,8 +19,7 @@ after(() => { restore(); fs.rmSync(tmp, { recursive: true, force: true }); });
 /** The differences between the places, as they are today (#9761's step 3 decides each). */
 const DIFFERENCES = {
   1: 'the browser edition\'s refusals have no status, but a 412 and a 409 of a newer format or of the bench',
-  5: 'a damaged silinx.json: the server says it and lists the project; the folder says there is no project',
-  6: 'a silinx.json that is a list, no description: the folder opens it',
+  5: 'a damaged project opened: the browser\'s storage says it in words of its own, no file to correct in a text editor',
   7: 'a top that is no identifier: refused by the server alone',
   8: 'a project that is not there saved: the server\'s error is the file system\'s',
   9: 'a file written, or moved, at a folder\'s name or inside a file: taken by the browser\'s storage; the folder\'s error is the browser\'s own',
@@ -33,7 +32,6 @@ const DIFFERENCES = {
   16: 'a data that is no text nor bytes: each its own message',
   17: 'bytes, and the text of a file that is not UTF-8: the browser\'s storage keeps text only',
   18: 'a deleted project or file: no .trash in the browser\'s storage',
-  19: 'a folder of the workspace that is no project deleted as one: refused by the server alone',
   20: 'a project\'s name that is none, opened: not found in the browser\'s storage',
   21: 'what a list and the sources give: the server\'s has the constraints and the bench\'s devices, `missing` only when true',
   22: 'a step that fails halfway: what is left (the rows of failures)',
@@ -124,16 +122,14 @@ row('open: no such project', ({ ops }) => ops.open('zz'), refused('project \'zz\
 const badName = 'invalid project name \'../x\': a letter, then up to 63 letters, digits, - and _';
 row('open: no project\'s name', ({ ops }) => ops.open('../x'), differs(20, { server: refused(badName, 400), browser: refused('project \'../x\' not found'), folder: refused(badName) }));
 const damaged = (text) => async ({ ops, put }) => { await put('d/silinx.json', text); return Object.keys(await ops.open('d')); };
-row('open: a silinx.json with a merge\'s marks', damaged('<<<<<<< ours\n{}\n'), differs(5, {
-  server: refused('the project \'d\' is damaged: its silinx.json cannot be read: … (correct it in a text editor, or delete the project)', 422),
-  browser: refused('project \'d\' is damaged in the browser storage: not read (nor written over)'), folder: refused('project \'d\' not found') }));
-row('open: a silinx.json that is a list', damaged('[1]'), differs(6, {
-  server: refused('the project \'d\' is damaged: its silinx.json cannot be read: not an object (correct it in a text editor, or delete the project)', 422),
-  browser: refused('project \'d\' is damaged in the browser storage: not read (nor written over)'), folder: ['0', 'fileTree'] }));
-row('list: a damaged project', async ({ ops, put }) => { await put('d/silinx.json', '{ <<<'); return (await ops.list()).map((p) => [p.name, !!p.damaged]); }, differs(5, web([['d', true], ['p', false]], [['p', false]])));
+const isDamaged = (why) => { const m = refused(`the project 'd' is damaged: its silinx.json cannot be read: ${why} (correct it in a text editor, or delete the project)`, 422); return differs(5, { server: m, browser: refused('project \'d\' is damaged in the browser storage: not read (nor written over)'), folder: m }); };
+row('open: a silinx.json with a merge\'s marks', damaged('<<<<<<< ours\n{}\n'), isDamaged('…'));
+row('open: a silinx.json that is a list', damaged('[1]'), isDamaged('not an object'));
+row('list: a damaged project', async ({ ops, put }) => { await put('d/silinx.json', '{ <<<'); return (await ops.list()).map((p) => [p.name, !!p.damaged]); }, [['d', true], ['p', false]]);
+row('list: a project whose silinx.json is a list', async ({ ops, put }) => { await put('d/silinx.json', '[1]'); return (await ops.list()).map((p) => [p.name, !!p.damaged]); }, [['d', true], ['p', false]]);
 row('list: a project\'s fields', async ({ ops }) => { const [p] = await ops.list(); assert.ok(p.modified > 0); return [p.name, p.board, p.top, p.device.part, Object.keys(p).sort().join(' ')]; },
   differs(21, web(['p', 'basys2', '', 'xc3s250e', 'board constraints device modified name onBench top'], ['p', 'basys2', '', 'xc3s250e', 'board device modified name top'])));
-row('list: a folder that is no project', async ({ ops, put, disk }) => { await put('other/x.txt', 'x'); assert.ok((await disk())['other/x.txt']); return (await ops.list()).map((p) => p.name).filter((n) => n !== 'other'); }, ['p']);
+row('list: a folder that is no project', async ({ ops, put, disk, folders = true }) => { await put('other/x.txt', 'x'); assert.equal(!!(await disk())['other/x.txt'], folders); return (await ops.list()).map((p) => p.name); }, ['p']);
 row('sources: a listed file that is not there', async ({ ops }) => {
   const p = await ops.open('p');
   await ops.save('p', { ...p, files: [...p.files, { path: 'gone.vhd', lang: 'vhdl', role: 'design' }] });
@@ -245,8 +241,9 @@ row('a project renamed to its name', ({ ops }) => ops.renameProject('p', 'p'), r
 row('a project renamed to no project\'s name', ({ ops }) => ops.renameProject('p', 'a b'), refused('invalid project name \'a b\': a letter, then up to 63 letters, digits, - and _', 400));
 row('a project that is not there renamed', ({ ops }) => ops.renameProject('zz', 'b'), refused('project \'zz\' not found', 404));
 row('a project deleted', async (place) => { await place.ops.removeProject('p'); return [await kept(place, /./), (await place.ops.list()).length]; }, differs(18, { server: [under('.trash/', 'p-TIME'), 0], browser: [[], 0], folder: [under('.trash/', 'p-TIME'), 0] }));
-row('a folder that is no project deleted as one', then(async ({ ops, put, disk }) => { await put('misc/x.txt', 'x'); assert.ok((await disk())['misc/x.txt']); return ops.removeProject('misc'); }, (place) => kept(place, /misc\/|misc-.*x\.txt/)), differs(19, {
-  server: ['not found', ['misc/x.txt']], browser: ['done', []], folder: ['done', ['.trash/misc-TIME/x.txt']] }));
+row('a folder that is no project deleted as one', then(async ({ ops, put }) => { await put('misc/x.txt', 'x'); return ops.removeProject('misc'); }, async (place) => (await kept(place, /misc/)).join() === (place.folders === false ? '' : 'misc/x.txt')), ['project \'misc\' not found', true]);
+row('a damaged project deleted', async (place) => { await place.put('d/silinx.json', '{ <<<'); await place.ops.removeProject('d'); return [await kept(place, /(^|\/)d[-/]/), (await place.ops.list()).map((p) => p.name)]; },
+  differs(18, { server: [['.trash/d-TIME/silinx.json'], ['p']], browser: [[], ['p']], folder: [['.trash/d-TIME/silinx.json'], ['p']] }));
 
 // ---- a project of before
 const OLD = { device: { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' }, board: 'basys2', top: 'a', simTop: '', files: [{ path: 'src/a.vhd', lang: 'vhdl', role: 'design' }], constraints: 'constraints/top.ucf', stimuli: {}, impl: {} };
@@ -318,7 +315,7 @@ function failing(what, run, each, opts) {
 }
 failing('a new project', ({ ops }) => ops.create({ name: 'n', board: 'basys2' }), {
   server: ['', '+n/bench.circ.json'], browser: [''],
-  folder: ['', '+n/bench.circ.json (empty)', '+n/bench.circ.json', '+n/bench.circ.json +n/silinx.json (empty)'] });
+  folder: [''] });   // (its new folder removed, #9801)
 failing('a new file written', ({ ops }) => ops.write('p', 'src/n.vhd', 'new'), {
   server: ['', '+p/src/n.vhd'], browser: ['', '+p/src/n.vhd'], folder: ['', '+p/src/n.vhd (empty)', '+p/src/n.vhd'] });
 failing('a file written over', ({ ops }) => ops.write('p', 'notes.txt', 'new'), {

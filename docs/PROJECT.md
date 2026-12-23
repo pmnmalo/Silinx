@@ -1037,6 +1037,12 @@ every process's; in the browser edition one after another in the page and, by th
 in its other tabs (#9795). So two at once keep each its entry in `silinx.json`, and of two saves over one revision the
 second is refused (412, #9796). Two New Projects of one name at once: the second is refused, the name taken (#9797).
 
+A project whose `silinx.json` is no description (no JSON, a merge's marks in it, or JSON that is no object) is damaged, in
+both editions: listed as such, its name taken, never opened, written nor renamed; it opens again once corrected in a text
+editor, and it can be deleted (#4755, #9800). In the browser's storage its entry is what is damaged; it is not copied into
+a workspace folder. A folder of the workspace with no `silinx.json` is no project: not listed, and never deleted as one
+(#9801). A new project whose files cannot all be written in a workspace folder of the browser edition leaves no folder.
+
 ## A file an assistant writes whole
 
 A tool of the MCP that writes a whole file the assistant gives (`write_file`, `import_source`'s `replace`, a PNML net

@@ -89,11 +89,11 @@ const pageOps = (store) => {
 };
 
 export function browserPlace() {
-  const st = memStorage(), c = counter(), { setItem, removeItem } = st;
+  const st = memStorage(), c = counter(), { setItem, removeItem } = st, loose = {};
   st.setItem = (k, v) => { c.step(); setItem(k, v); };
   st.removeItem = (k) => { c.step(); removeItem(k); };
   return {
-    failing: c.failing, ops: pageOps(browserStore(st)),
+    failing: c.failing, ops: pageOps(browserStore(st)), folders: false,
     disk: async () => {
       const out = {};
       for (const [k, t] of st.m) {
@@ -106,10 +106,12 @@ export function browserPlace() {
       }
       return out;
     },
-    // (what an earlier session kept there: its one entry; a description that is no JSON, a damaged entry)
+    // (what an earlier session kept there: its one entry; a description that is no JSON, a damaged entry. A file put before
+    // its project's silinx.json waits for it: this storage has no folder that is no project, folders: false)
     put: async (f, data) => {
       const [n, ...rest] = f.split('/'), rel = rest.join('/'), key = PREFIX + n, text = data === null ? null : textOfBytes(new Uint8Array(bytesOf(data)));
-      const p = JSON.parse(st.m.get(key) ?? '{"json":{},"files":{}}');
+      if (!st.m.has(key) && rel !== 'silinx.json') { (loose[n] ??= {})[rel] = text; return; }
+      const p = st.m.has(key) ? JSON.parse(st.m.get(key)) : { json: {}, files: loose[n] ?? {} };
       if (data === null) delete p.files[rel];
       else if (rel !== 'silinx.json') p.files[rel] = text;
       else { try { p.json = JSON.parse(text); } catch { st.m.set(key, text); return; } }

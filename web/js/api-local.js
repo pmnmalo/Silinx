@@ -416,7 +416,7 @@ export const api = {
     if (store.kind !== 'folder') fail('no workspace folder open');
     return copyProjects(browser, store);
   },
-  browserProjects: async () => (await browser.list()).map(j => j.name),
+  browserProjects: async () => (await browser.list()).filter(j => !j.damaged).map(j => j.name),
   // a project's back-ups (#4971): seen (opened: its first sight kept), its record ({ since, last?, how? }); a commit pushed
   // to GitHub (the browser edition's commit is pushed at once) recorded
   sawProject: name => sawProject(backupKey(store, name)),
