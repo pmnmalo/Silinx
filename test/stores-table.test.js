@@ -22,7 +22,6 @@ const DIFFERENCES = {
   5: 'a damaged project opened: the browser\'s storage says it in words of its own, no file to correct in a text editor',
   7: 'a top that is no identifier: refused by the server alone',
   8: 'a project that is not there saved: the server\'s error is the file system\'s',
-  9: 'a file written, or moved, at a folder\'s name or inside a file: taken by the browser\'s storage; the folder\'s error is the browser\'s own',
   10: 'a hidden file: refused by name by the server; read in the browser\'s storage, deleted in both of the browser edition\'s',
   11: 'a folder that holds a hidden file renamed or deleted: refused by the server alone',
   12: 'a file that is not there deleted: a 404 of the server\'s, nothing said by the others',
@@ -217,10 +216,12 @@ row('write: over a text the writer did not read', then(({ ops }) => ops.write('p
   ['\'notes.txt\' was changed meanwhile (by another window, tab or tool): not written over; reopen it to see that change, or save again to keep yours', 'hi\n']);
 row('write: an entry removed from the project is back in it', async (place) => { const { ops } = place; const p = await ops.open('p'); await ops.save('p', { ...p, files: p.files.slice(1), excluded: ['notes.txt'] }); await ops.write('p', 'notes.txt', '2'); await ops.write('p', 'src/a.vhd', VHDL); return state(place); }, START);
 row('write: line ends as they are', async ({ ops, disk }) => { await ops.write('p', 'c.txt', 'a\r\nb\r\n'); return [await ops.read('p', 'c.txt'), (await disk())['p/c.txt']]; }, ['a\r\nb\r\n', 'a\r\nb\r\n']);
-row('write: at a folder\'s name', then(({ ops }) => ops.write('p', 'src', 'x'), state), differs(9, { server: ['\'src\' is a folder, not a file', START], browser: ['done', with_([...TREE, 'src'], [A, B])], folder: ['\'src\' is a folder', START] }));
-row('write: inside a file', then(({ ops }) => ops.write('p', 'notes.txt/x.vhd', 'x'), state), differs(9, {
-  server: ['\'notes.txt\' is a file, not a folder', START], browser: ['done', with_([...TREE, 'notes.txt/x.vhd'], [A, B, 'notes.txt/x.vhd vhdl design'])], folder: ['\'notes.txt\' is a file', START] }));
+row('write: at a folder\'s name', then(({ ops }) => ops.write('p', 'src', 'x'), state), ['\'src\' is a folder, not a file', START]);
+row('write: inside a file', then(({ ops }) => ops.write('p', 'notes.txt/x.vhd', 'x'), state), ['\'notes.txt\' is a file, not a folder', START]);
+row('write: inside a file, two folders down', then(({ ops }) => ops.write('p', 'src/a.vhd/in/x.vhd', 'x'), state), ['\'src/a.vhd\' is a file, not a folder', START]);
+row('write: a new file in new folders', async ({ ops }) => { await ops.write('p', 'n/e/w.txt', 'x'); return ops.read('p', 'n/e/w.txt'); }, 'x');
 row('write: neither text nor bytes', ({ ops }) => ops.write('p', 'a.txt', undefined), differs(16, { server: refused('text: the whole text of the file', 400), browser: refused('a.txt: the browser\'s storage keeps text files only'), folder: refused('unsupported data') }));
+row('rename: a file of build/, which no list has, is found', async (place) => { await place.put('p/build/x.v', 'm'); await place.ops.rename('p', 'build/x.v', 'src/x.v'); return [(await place.disk())['p/src/x.v'], await kept(place, /build/)]; }, ['m', []]);
 row('write: a file of build/', async (place) => { const { ops } = place; await ops.write('p', 'build/open/x.v', 'm'); await ops.open('p'); const r = await outcome(() => ops.read('p', 'build/open/x.v')); return [(await state(place)).tree, r.value ?? r.refused]; },
   differs(14, { server: [TREE, 'm'], browser: [[BENCH, 'build/open/x.v', ...TREE.slice(1)], 'm'], folder: [TREE, 'file \'build/open/x.v\' not found'] }));
 row('read: a hidden file', async ({ ops, put }) => { await put('p/.git/config', 'x'); return ops.read('p', '.git/config'); }, differs(10, { server: refused('\'.git/config\': not read: hidden file or folder (\'.git\')', 400), browser: 'x', folder: refused('file \'.git/config\' not found') }));
@@ -246,8 +247,9 @@ row('rename: a file that is not there', ({ ops }) => ops.rename('p', 'q', 'r'), 
 row('rename: to a hidden name', ({ ops }) => ops.rename('p', 'notes.txt', '.x'), refused('\'.x\': not renamed: hidden file or folder (\'.x\')', 400));
 for (const [what, a, b] of [['silinx.json', 'silinx.json', 'r'], ['to silinx.json', 'notes.txt', 'silinx.json']])
   row(`rename: ${what}`, ({ ops }) => ops.rename('p', a, b), differs(13, web(refused('silinx.json cannot be renamed', 400), refused('silinx.json is the project\'s description'))));
-row('rename: a file into a file', then(({ ops }) => ops.rename('p', 'src/a.vhd', 'notes.txt/a.vhd'), state), differs(9, {
-  server: ['\'notes.txt\' is a file, not a folder', START], browser: ['done', with_([BENCH, 'notes.txt', 'notes.txt/a.vhd', 'src/sub/b.vhd'], ['notes.txt/a.vhd vhdl design', B])], folder: ['\'notes.txt\' is a file', START] }));
+row('rename: a file into a file', then(({ ops }) => ops.rename('p', 'src/a.vhd', 'notes.txt/a.vhd'), state), ['\'notes.txt\' is a file, not a folder', START]);
+row('rename: a file into itself', then(({ ops }) => ops.rename('p', 'src/a.vhd', 'src/a.vhd/b.vhd'), state), ['\'src/a.vhd\' is a file, not a folder', START]);
+row('rename: a folder into a file', then(({ ops }) => ops.rename('p', 'src', 'notes.txt/src'), state), ['\'notes.txt\' is a file, not a folder', START]);
 row('rename: a folder that holds a hidden file', then(async ({ ops, put }) => { await put('p/src/.keep', 'x'); return ops.rename('p', 'src', 'rtl'); }, (place) => kept(place, /keep/)),
   differs(11, web(['\'src\': not renamed: the folder holds a hidden file or folder (\'src/.keep\')', ['p/src/.keep']], ['done', ['p/rtl/.keep']])));
 

@@ -24,6 +24,7 @@ import { normalizePath } from './import-gate.js';
 import { sameNameIn } from './fold-name.js';
 import { BENCH_PATH } from './bench-doc.js';
 import { deleteEntries, renameEntries } from './project-entries.js';
+import { refuseInFile } from './project-write.js';
 import { takenBack } from './take-back.js';
 
 /** Why nothing is renamed to `to`, said as it was asked for (`asked`), or null: a name's rules, the import gate's (#2973). */
@@ -46,6 +47,7 @@ export async function renameIn(at, from, to, asked = { from, to }) {
   const cut = to.lastIndexOf('/'), folder = to.slice(0, Math.max(cut, 0));
   const taken = sameNameIn(to.slice(cut + 1), await at.names(folder));
   if (taken && (folder ? `${folder}/${taken}` : taken) !== from) at.fail(409, `'${asked.to}' already exists`);
+  await refuseInFile(at, to);
   // (its description not saved: moved back, #9761)
   return takenBack(async undo => {
     await at.move(from, to);

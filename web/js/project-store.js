@@ -455,6 +455,8 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
     if (refused) throw Object.assign(new Error(refused), { status: 409 });
   };
   const refusal = (status, message, more = {}) => { throw Object.assign(new Error(message), { status }, more); };
+  // what is at a path: as the project was read, or, in a folder on the disk, there (an empty folder, build/'s)
+  const kindOf = (name, p) => f => (p.files[f] !== undefined ? 'file' : Object.keys(p.files).some(k => k.startsWith(`${f}/`)) ? 'folder' : S().kindAt?.(name, f) ?? null);
   // (kept: its version kept already, core/project-open.js's format 6, #7925)
   const saveJson = async (name, json0, { kept = false, rewrote = null } = {}) => {
     const { [ON_BENCH]: _devs, ...json } = json0;   // eslint-disable-line no-unused-vars (its bench's devices: read, never written, #7892)
@@ -654,7 +656,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
       const known = p.files[path] ?? null;
       const { converted } = await writeOver({
         fail: refusal,
-        tagged: () => known, stored: () => known,
+        kind: kindOf(name, p), tagged: () => known, stored: () => known,
         named: rel => { const misnamed = nameRefusal(rel); if (misnamed) fail(misnamed); },
         keepVersion: () => beforeMigrate && Promise.resolve().then(() => beforeMigrate(name)).catch(() => {}),
         before: () => p.json, after: () => clone(p.json),
@@ -673,7 +675,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
       // (core/project-move.js, as the local server's)
       return renameIn({
         fail: (_status, message) => fail(message),
-        kind: f => (p.files[f] !== undefined ? 'file' : Object.keys(p.files).some(k => k.startsWith(`${f}/`)) ? 'folder' : null),
+        kind: kindOf(name, p),
         names: namesOf(p.files),
         move: (a, b) => movePath(S(), name, a, b),
         project: () => clone(p.json),

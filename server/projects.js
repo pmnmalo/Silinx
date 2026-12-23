@@ -578,6 +578,8 @@ async function refuseHiddenInside(dir, rel0, full, verb) {
 // A path of the project with its folders and its file spelled as on disk (#3536: SRC/a.vhd is src/a.vhd when the
 // project has src, on every system, as a case-insensitive file system reads it) -> its full path. last: false, the
 // last name kept as asked (a rename's new name).
+// what is at a path of the project (its links followed): 'file', 'folder', or null
+const kindIn = dir => rel => fs.stat(path.join(dir, ...rel.split('/'))).then(st => (st.isDirectory() ? 'folder' : 'file'), () => null);
 const namesIn = dir => async folder => { try { return await fs.readdir(path.join(dir, ...folder.split('/'))); } catch { return []; } };
 // What one call that reads many of a project's files keeps (#9842, readSources): where its folder really is, and the names
 // in each folder, listed once. Made for each call and dropped with it: the next one sees the disk as it is then. Every
@@ -633,10 +635,10 @@ export async function writeFile(name, rel0, data, { ifMatch = null } = {}) {
   const { converted } = await withProjectLock(name, async () => {
     await requireProject(name);
     await requireWritable(name, rel);
-    if ((await fs.stat(full).catch(() => null))?.isDirectory()) throw new HttpError(400, `'${rel}' is a folder, not a file`);
     // (core/project-write.js, as the browser edition's)
     return writeOver({
       fail,
+      kind: kindIn(dir),
       tagged: () => fs.readFile(full).then(textOfBytes, () => null),
       stored: () => (formatVersion(rel) !== null || rel === BENCH_PATH ? fs.readFile(full, 'utf8').catch(() => null) : null),
       keepVersion: async () => (await import('./versions.js')).versionBefore(await import('./projects.js'), name, 'before-migrate'),
@@ -681,7 +683,7 @@ export async function renameFile(name, from, to, { checkName = true } = {}) {
     // (core/project-move.js, as the browser edition's)
     return renameIn({
       fail,
-      kind: () => fs.stat(src).then(st => (st.isDirectory() ? 'folder' : 'file'), () => null),
+      kind: kindIn(dir),
       inside: () => refuseHiddenInside(dir, from, src, 'renamed'),
       names: namesIn(dir),
       move: async a => {

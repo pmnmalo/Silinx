@@ -365,6 +365,8 @@ export function folderStore(root) {
     }),
     // the build's outputs (build/…), as the full application writes them
     writeBuild: (name, path, data) => locked(name, async () => writeAt(await projectDir(name), path, data)),
+    // what is at a path: 'file', 'folder', or null
+    kindAt: async (name, path) => { const e = await entryAt(await projectDir(name), path); return e && (e.handle.kind === 'file' ? 'file' : 'folder'); },
     readBinary: async (name, path) => {
       const e = await entryAt(await projectDir(name), path);
       return e && e.handle.kind === 'file' ? new Uint8Array(await (await e.handle.getFile()).arrayBuffer()) : null;
