@@ -9,6 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import './ui/core-hooks.js';
 import { scratchEnv, writeConfig, POSIX_ONLY } from './server-helpers.js';
+import { mcpTools } from './mcp-tools.js';
 import { simulateSettingsOf, withSimulateSettings, deviceRun, withDeviceRun } from '../core/bench-alone.js';
 import { withRealDevices, realPlan, qemuText, qemuNotHere, controlsWithReal } from '../core/bench-real.js';
 import { prepareSystem } from '../core/bench-run.js';
@@ -97,16 +98,11 @@ async function gone() {
 test('#9773 the MCP: an ESP32 set to QEMU, simulated, each end of its run; exact lines', { skip: POSIX_ONLY, timeout: 120000 }, async () => {
   const { handle } = await import('../server/mcp.js');
   const P = await import('../server/projects.js');
-  let id = 0;
-  const call = async (name, args, opts) => {
-    const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } }, undefined, opts))?.result;
-    return r && { isError: r.isError, text: r.content[0].text, data: r.structuredContent };
-  };
-  const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
+  const { call, ok } = mcpTools(handle);
   const no = async (name, args, text) => { const r = await call(name, args); assert.deepEqual([r.isError, r.text], [true, text]); };
   // (but what a busy computer adds: the bench slower than real time)
   const problems = r => r.text.split('\n').filter(l => /^(WARNING|ERROR)/.test(l) && !/^WARNING: esp: the bench is slower than real time: [\d.]+ s behind/.test(l));
-  const LINK = 'WARNING: Simulate Node esp: link serial: fpga is not run, its end esp.UART2 is the terminal serial here (9600 baud, 8N1)';
+  const LINK = 'WARNING: Simulate Device esp: link serial: fpga is not run, its end esp.UART2 is the terminal serial here (9600 baud, 8N1)';
   await fake('ok');
   await ok('new_project_from_example', { name: 'q', example: 'uart-fpga-esp32' });
   const flash = path.join(P.projectDir('q'), IMAGE);
@@ -123,10 +119,16 @@ test('#9773 the MCP: an ESP32 set to QEMU, simulated, each end of its run; exact
   assert.equal(started(), null);
   await P.trustProject('q');
   const one = await ok('simulate', { project: 'q', type: { serial: 'ab' } });
-  assert.match(one.text, /^Simulate Node esp: esp runs esp\/flash\.bin in QEMU 9\.2\.2, its UART0 on the cable serial \(9600 baud, 8N1\): the bench runs in real time\.$/m);
+  assert.match(one.text, /^Simulate Device esp: esp runs esp\/flash\.bin in QEMU 9\.2\.2, its UART0 on the cable serial \(9600 baud, 8N1\): the bench runs in real time\.$/m);
   assert.match(one.text, /^terminal serial: "boot\\nAB"$/m);
-  assert.match(one.text, /^Simulate Node esp: the bench was at most \d+ ms behind real time/m);
+  assert.match(one.text, /^Simulate Device esp: the bench was at most \d+ ms behind real time/m);
   assert.deepEqual(problems(one), [LINK]);
+  // what of it is not simulated (#5499): said by its run and by its bench's check
+  const OMITS = 'esp: not simulated: its pins in the circuit (GPIO, PWM), its ADC, SPI and I²C, its UARTs but UART0, its Wi-Fi and Bluetooth.';
+  assert.deepEqual(one.text.split('\n').filter(l => /^esp: not simulated: /.test(l)), [OMITS]);
+  assert.equal(pt(OMITS), 'esp: não simulado: os seus pinos no circuito (GPIO, PWM), o seu ADC, SPI e I²C, as suas UARTs além da UART0, o seu Wi-Fi e Bluetooth.');
+  const checked = await ok('check_drawing', { project: 'q', file: 'bench.circ.json' });
+  assert.ok(checked.text.split('\n').includes(OMITS), checked.text);
   await gone();
   // its port is no serial port of the computer's
   await no('simulate', { project: 'q', ports: { esp: '/dev/x' } }, 'simulate: ports: \'esp\' is not a real device of the run (set_process_properties\' simulation: { real })');
@@ -140,7 +142,7 @@ test('#9773 the MCP: an ESP32 set to QEMU, simulated, each end of its run; exact
   await fake('ok');
   const stop = new AbortController(), t0 = Date.now();
   const poll = setInterval(() => { if (started()) { clearInterval(poll); setTimeout(() => stop.abort(), 300); } }, 25);
-  await call('simulate', { project: 'q', time_ns: 1e10 }, { signal: stop.signal });
+  await handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'simulate', arguments: { project: 'q', time_ns: 1e10 } } }, undefined, { signal: stop.signal });
   assert.ok(Date.now() - t0 < 8000, `${Date.now() - t0} ms`);
   await gone();
   // no image, no QEMU: why

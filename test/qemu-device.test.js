@@ -11,7 +11,7 @@ import { scratchEnv, writeConfig, POSIX_ONLY } from './server-helpers.js';
 import { SystemSim } from '../core/bench-sim.js';
 import { TerminalNode } from '../core/bench-sim-terminal.js';
 import { contractProblems } from '../core/bench-contract.js';
-import { RealTimeClock, externalContract } from '../core/bench-realtime.js';
+import { RealTimeClock, externalContract, ESP32_QEMU_FIDELITY } from '../core/bench-realtime.js';
 
 const FAKE = fileURLToPath(new URL('./fake-qemu.mjs', import.meta.url));
 const MS = 1e9, BAUD = 1e6;
@@ -45,7 +45,7 @@ async function bench(mode) {
   const clock = new RealTimeClock({ now: () => ms, wait: async d => { ms += d; await new Promise(r => setImmediate(r)); } });
   const channel = await D.qemuChannel({ project: 'q', machine: 'esp32', files: { flash: 'flash.bin' } });
   assert.equal(channel.version, '9.2.2');
-  const node = externalContract({ baud: BAUD, volts: 3.3, clock, channel, fidelity: channel.fidelity });
+  const node = externalContract({ baud: BAUD, volts: 3.3, clock, channel, fidelity: ESP32_QEMU_FIDELITY });
   if (mode === 'ok') await new Promise(r => setTimeout(r, 200));   // (its first bytes sent before the bench is built)
   channel.join(node.engine);
   nodes.push(node);
@@ -63,7 +63,7 @@ test('its console on the terminal, both ways, no warning; stopped with the bench
   const b = await bench('ok');
   assert.deepEqual(contractProblems(b.node), []);
   assert.deepEqual(b.node.ports.map(p => [p.name, p.dir, p.volts]), [['tx', 'out', 3.3], ['rx', 'in', 3.3]]);
-  assert.match(b.node.fidelity[0].text, /^ESP32 \(Espressif's QEMU\): /);
+  assert.equal(b.node.fidelity, ESP32_QEMU_FIDELITY);
   await b.run(() => b.text() === 'boot\n', 'its first bytes');
   b.pc.send([0x6f, 0x6b]);
   await b.run(() => b.text() === 'boot\nOK', 'its answer');
