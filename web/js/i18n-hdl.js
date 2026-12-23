@@ -68,6 +68,8 @@ const HDL_PT_PATTERNS = [
   [/^the (expression|type) is (\d+) bits wide, more than the limit of (\d+) bits$/, (m, w, n, k) => `${w === 'type' ? 'o tipo' : 'a expressão'} tem ${n} bits, mais do que o limite de ${k} bits`],
   [/^loop iteration limit exceeded: more than (\d+) iterations and calls in one evaluation \(a constant, or a process until it waits\)$/,
     'limite de iterações excedido: mais de $1 iterações e chamadas numa só avaliação (uma constante, ou um processo até esperar)'],
+  [/^'(.+)' of a slice whose length is known at run time only is not supported \(give the slice bounds a constant apart\)$/,
+    "'$1' de uma fatia cujo comprimento só se conhece durante a execução não é suportado (dar à fatia limites a uma distância constante)"],
   [/^array too large \((.*) elements\)$/, 'array demasiado grande ($1 elementos)'],
   // Silinx's own fault, its words as they are (compile.js, simulator.js)
   [/^internal error reading this file: ([\s\S]*)$/, 'erro interno ao ler este ficheiro: $1'],

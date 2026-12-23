@@ -44,7 +44,9 @@ const MADE = [
   [`std_logic_vector(-signed(${S}))`, (c, d) => -d], [`std_logic_vector(shift_left(unsigned(${S}), 1))`, (c, d) => d << 1], [`std_logic_vector(shift_right(unsigned(${S}), 1))`, (c, d, k) => num(d, k) >> 1],
 ].map(([x, f]) => [`x(k downto 0) := ${x};`, (c, d, k) => put(c, k + 1, 0, f(c, d, k))]);
 MADE.push([`x(k + 1 downto 0) := ${S} & c(7);`, (c, d, k) => put(c, k + 2, 0, (d << 1) | (c >> 7))], [`x(k + 1 downto 0) := '0' & ${S};`, (c, d, k) => put(c, k + 2, 0, num(d, k))],
-  [`x(k + 2 downto 0) := ${S} & "01";`, (c, d, k) => put(c, k + 3, 0, (d << 2) | 1)]);
+  [`x(k + 2 downto 0) := ${S} & "01";`, (c, d, k) => put(c, k + 3, 0, (d << 2) | 1)],
+  // (a slice after another part, #9963)
+  [`x(k + 1 downto 0) := c(7) & ${S};`, (c, d, k) => put(c, k + 2, 0, ((c >> 7) << (k + 1)) | num(d, k))], [`x(2 * k + 1 downto 0) := ${S} & ${T};`, (c, d, k) => put(c, 2 * k + 2, 0, (d << (k + 1)) | num(c, k))]);
 const Z = [
   ['z(0 to k) := d(k downto 0);', (c, d, k) => put(c, k + 1, 7 - k, d)],
   ["z(k to 7) := (others => '1');", (c, d, k) => put(c, 8 - k, 0, 255)],

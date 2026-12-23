@@ -11,7 +11,7 @@ import * as V from './values.js';
 import { asText, bindExpr, bindTo, edgeOperand, hierResolve, lookupScoped, slvNum, strAsLogic } from './elab-expr.js';
 import { aliasBounds } from './elab-instance.js';
 import { CALL_NESTING_MESSAGE, MAX_CALL_NESTING, MAX_VLOG_CALL_NESTING, callNestingMessage } from './util.js';
-import { besideSigned, markOf, resultType } from './elab-sign.js';
+import { besideSigned, castSlice, hasLength, lengthOf, markOf, noLength, ofLength, resultType, withLength } from './elab-sign.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 
 // Calls nested in calls (#3508): the subprograms being bound, one inside another's body. A call past MAX_CALL_NESTING is
@@ -104,7 +104,8 @@ export function bindBuiltin(E, name, rawArgs, expect, loc) {
       if (a.t.s && a.t.kind === 'logic' && w < a.t.w) return fold({ k: 'conv', a, ext: true, sres: true, t: vecT(w, true) });
       return conv(a, w, a.t.s);
     }
-    case 'ext': case 'sxt': return slv(conv(A(0), C(1), false, name === 'sxt'));
+    case 'ext': return slv(conv(A(0), C(1), false, false));
+    case 'sxt': { const a = A(0); return slv(conv(hasLength(a) ? castSlice(a, vecT(a.t.w, true)) : a, C(1), false, true)); }
     case 'unsigned': case 'std_logic_vector': case 'std_ulogic_vector': case 'to_stdlogicvector': case 'to_bitvector': case 'to_stdulogicvector': case 'bit_vector': {
       const a = A(0);
       if (a.t.kind === 'int') throw new ElabError(`cannot convert an integer with ${name}(); use to_unsigned(x, n)`, loc);
@@ -113,20 +114,25 @@ export function bindBuiltin(E, name, rawArgs, expect, loc) {
       const mark = name === 'unsigned' ? null : /bit/.test(name) ? 'bit_vector' : 'std_logic_vector';
       if (mark === 'bit_vector' && n.k === 'conv') n.strong = true;
       if (mark === 'bit_vector' && n.k === 'c' && n.val.h) return { ...n, val: V.weak(n.val, 0n), t: { ...n.t, mark } };
+      if (hasLength(a)) return ofLength(n, lengthOf(a), n.t, ...(mark ? [{ ...n.t, mark }] : []));
       return mark ? { ...n, t: { ...n.t, mark } } : n;
     }
-    case 'signed': { const a = A(0); return conv(a, a.t.w, true); }
+    case 'signed': { const a = A(0); return hasLength(a) ? castSlice(a, vecT(a.t.w, true)) : conv(a, a.t.w, true); }
     case 'std_logic': case 'to_stdulogic': return A(0);
     // (strong: an L / H / W made 0 / 1 / X, #3926)
-    case 'to_01': case 'to_x01': case 'to_bit': { const a = A(0); return fold({ k: 'conv', a, ext: a.t.s, strong: true, t: a.t }); }
+    case 'to_01': case 'to_x01': case 'to_bit': { const a = A(0), n = fold({ k: 'conv', a, ext: a.t.s, strong: true, t: a.t }); return hasLength(a) ? ofLength(n, lengthOf(a), a.t, a.t) : n; }
     case 'shift_left': case 'shift_right': case 'rotate_left': case 'rotate_right': {
       const a = A(0), b = A(1);
+      if (hasLength(a) && /^rot/.test(name)) noLength(name, loc);
       const o = name === 'shift_left' ? '<<' : name === 'shift_right' ? (a.t.s ? '>>>' : '>>') : name === 'rotate_left' ? 'rol' : 'ror';
-      return fold({ k: 'bin', o, a, b, t: a.t });
+      return withLength(o, fold({ k: 'bin', o, a, b, t: a.t }), loc);
     }
     case 'and_reduce': case 'or_reduce': case 'xor_reduce': case 'nand_reduce': case 'nor_reduce': case 'xnor_reduce': {
       const o = { and_reduce: '&', or_reduce: '|', xor_reduce: '^', nand_reduce: '~&', nor_reduce: '~|', xnor_reduce: '~^' }[name];
-      return fold({ k: 'un', o, a: A(0), t: BIT });
+      let a = A(0);
+      // (the bits past a slice of a run-time length are zeros: copies of its first bit, for and)
+      if (hasLength(a)) a = castSlice(a, vecT(a.t.w, /^n?and/.test(name)));
+      return fold({ k: 'un', o, a, t: BIT });
     }
     case 'to_string': case 'to_bstring': return { k: 'image', a: A(0), t: STR, ts: true };
     case 'endfile': return { k: 'textio_eof', file: textioFile(E, args[0], loc), t: BOOL };

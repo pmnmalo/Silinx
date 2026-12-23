@@ -2,7 +2,7 @@
 // string literal beside a signed is a signed (c = "1000", c + "111"), a concatenation with a signed among its parts is
 // one, and one of literals and bits alone (a & "000") is what its neighbour is. Out of elab-expr.js, which calls them.
 import * as V from './values.js';
-import { BIT, BOOL, INT, fold, vecT } from './elaborate.js';
+import { BIT, BOOL, ElabError, INT, fold, vecT } from './elaborate.js';
 
 /** A bit; Verilog's `reg signed s` a signed one, which a wider expression extends with its sign (#9962). */
 export const bitOf = s => (s ? { ...BIT, s: true } : BIT);
@@ -38,8 +38,9 @@ export function lengthsDiffer(a, b) {
 /** A VHDL concatenation of the vectors and bits `parts`: of its parts' type, signed with a signed one; bare when none names a type. */
 export function concatNode(parts) {
   const typed = parts.filter(p => !p.t.scalar && !untyped(p));
-  const s = typed.some(p => p.t.kind === 'logic' && p.t.s);
-  const n = fold({ k: 'cat', parts, t: { ...vecT(parts.reduce((w, p) => w + p.t.w, 0), s), ...(!s && markOf(...typed.map(p => p.t))) } });
+  const s = typed.some(p => p.t.kind === 'logic' && p.t.s), t = vecT(parts.reduce((w, p) => w + p.t.w, 0), s);
+  if (parts.some(hasLength)) return ofLength(movingConcat(parts, t.w), parts.map(lengthOf).reduce(plus), t, ...(s ? [] : typed.map(p => p.t)));
+  const n = fold({ k: 'cat', parts, t: { ...t, ...(!s && markOf(...typed.map(p => p.t))) } });
   return typed.length ? n : { ...n, bare: true };
 }
 
@@ -47,15 +48,16 @@ export function concatNode(parts) {
 // with a 0 sign bit (numeric_std does not allow the mix, so this never changes its results)
 export function mixedSign(a, b) {
   if (a.t.kind !== 'logic' || b.t.kind !== 'logic' || !!a.t.s === !!b.t.s) return [a, b];
-  const widen = n => fold({ k: 'conv', a: n, ext: false, t: vecT(n.t.w + 1, true) });
+  const widen = n => { const c = fold({ k: 'conv', a: n, ext: false, t: vecT(n.t.w + 1, true) }); return hasLength(n) ? { ...c, len: plus(lengthOf(n), cint(1)) } : c; };
   return a.t.s ? [a, widen(b)] : [widen(a), b];
 }
 
 const cint = v => ({ k: 'c', val: V.fromInt(v), t: INT });
 
-/** The length of a VHDL vector: of a slice of run-time bounds (#4358), left - right + 1 (downto) or right - left + 1
- *  (to), 0 if null. */
+/** The length of a VHDL vector, an integer node: of a slice of run-time bounds (#4358), left - right + 1 (downto) or
+ *  right - left + 1 (to), 0 if null; of what is made of one, its `len`. */
 export function lengthOf(n) {
+  if (n.len) return n.len;
   if (!n.dyn) return cint(n.t.w);
   const [hi, lo] = n.dir === 'downto' ? [n.left, n.right] : [n.right, n.left];
   const int = x => ({ k: 'conv', a: x, ext: !!x.t.s, t: INT });
@@ -63,11 +65,11 @@ export function lengthOf(n) {
   return { k: 'cond', c: { k: 'bin', o: '>', a: w, b: cint(0), t: BOOL }, a: w, b: cint(0), t: INT, vh: true };
 }
 
-/** Whether a or b is a slice of a std_logic_vector (or bit_vector) whose length is known at run time only, both of a length
- *  that lengthOf gives (a vector made of such a slice, and a conversion of one, have none, #9963). */
+/** Whether a or b is a std_logic_vector (or bit_vector) whose length is known at run time only, both of a length that
+ *  lengthOf gives (a function's result for a slice of run-time bounds, and a conversion of it, have none). */
 export function oneMoving(a, b) {
-  const unknown = n => !!n.t.moving || (n.k === 'conv' && unknown(n.a)), known = n => n.dyn || !unknown(n), mark = n => (n.dyn ? n.base.t : n.t).mark;
-  return !!(a.dyn || b.dyn) && known(a) && known(b) && !!(mark(a) || mark(b));
+  const unknown = n => !hasLength(n) && (!!n.t.moving || (n.k === 'conv' && unknown(n.a)));
+  return (hasLength(a) || hasLength(b)) && !unknown(a) && !unknown(b) && !!(a.t.mark || b.t.mark);
 }
 
 /** std_logic_1164's = or /= (the node n) of vectors of which one's length is known at run time only: equal when their
@@ -75,4 +77,69 @@ export function oneMoving(a, b) {
 export function equalLengths(n) {
   const len = { k: 'bin', o: n.o, a: lengthOf(n.a), b: lengthOf(n.b), t: BOOL, vh: true };
   return { k: 'bin', o: n.o === '==' ? '&' : '|', a: len, b: n, t: BOOL, sc: true };
+}
+
+// ---- what is made of a slice whose length is known at run time only (`c(k downto 0)`, #9963). A node has one width: the
+// greatest length its value can have; its own is `len`, and the bits past it are zeros, or copies of its sign when
+// signed: what reads the value (a comparison, resize, a quotient) reads it so whatever its length
+
+/** Whether n is such a slice (dyn), or a value made of one with its length (len). */
+export const hasLength = n => !!(n.dyn || n.len);
+
+const plus = (a, b) => fold({ k: 'bin', o: '+', a, b, t: INT });
+const longer = (a, b) => fold({ k: 'cond', c: { k: 'bin', o: '>', a, b, t: BOOL }, a, b, t: INT, vh: true });
+
+/** The value n, read as the type t, of the length `len`: cut to it; of the type mark of the types `marks`. */
+export function ofLength(n, len, t, ...marks) {
+  const u = vecT(t.w), w = t.w, bin = (o, a, b) => ({ k: 'bin', o, a, b, t: a.t });
+  const own = { ...vecT(w, t.s), ...markOf(...marks.map(m => ({ ...m, moving: false }))), made: true, moving: true };
+  const a = { k: 'conv', a: n, ext: !!n.t.s, t: vecT(w, t.s) };
+  if (t.s) { const by = { k: 'bin', o: '-', a: cint(w), b: len, t: INT }; return { ...bin('>>>', bin('<<', a, by), by), t: own, len }; }
+  const ones = { k: 'c', val: V.mk(w, V.mask(w), 0n), t: u };
+  return { k: 'bin', o: '&', a, b: { k: 'un', o: '~', a: bin('<<', ones, len), t: u }, t: own, len };
+}
+
+/** n, a vector with a run-time length, as the vector type t (signed, unsigned, std_logic_vector…). */
+export const castSlice = (n, t) => ofLength(n, lengthOf(n), t, t);
+
+// the parts, some of a run-time length, each as far left as the ones after it are long
+function movingConcat(parts, w) {
+  let at = cint(0), all = null;
+  for (const p of [...parts].reverse()) {
+    const v = p.t.s && hasLength(p) ? castSlice(p, vecT(p.t.w)) : p, x = fold({ k: 'conv', a: v, ext: false, t: vecT(w) });
+    const put = all ? { k: 'bin', o: '<<', a: x, b: at, t: x.t } : x;
+    all = all ? { k: 'bin', o: '|', a: put, b: all, t: x.t } : put;
+    at = plus(at, lengthOf(p));
+  }
+  return all;
+}
+
+/** The refusal of the operator or function `o` of such a value. */
+export function noLength(o, loc) {
+  throw new ElabError(`'${o}' of a slice whose length is known at run time only is not supported (give the slice bounds a constant apart)`, loc);
+}
+
+/** The node n of the operator o of one operand, or of two, one of them at least with a run-time length, with its own: the
+ *  longer's of a sum, both together of a product, the dividend's of a quotient, the divisor's of a remainder; a bitwise
+ *  operator's operands have the same, a known one's where one is. */
+export function withLength(o, n, loc) {
+  const x = n.k === 'conv' ? n.a : n, { a, b } = x;
+  if (n.t.kind !== 'logic' || !a || !(hasLength(a) || (b && hasLength(b)))) return n;
+  const made = (len, w = n.t.w) => ofLength(n, len, { ...n.t, w }, ...(n.t.s ? [] : [a.t, ...(b ? [b.t] : [])]));
+  if (!b) return made(lengthOf(a));
+  if (o === 'rol' || o === 'ror' || (o === '>>>' && x.fill)) return noLength(o === '>>>' ? 'sra' : o, loc);
+  if (['<<', '>>', '<<<', '>>>'].includes(o)) return hasLength(a) ? ofLength(n, lengthOf(a), n.t, ...(n.t.s ? [] : [a.t])) : n;
+  // (an integer beside a vector, ofInt, has the vector's length)
+  const [la, lb] = [a.ofInt ? b : a, b.ofInt ? a : b].map(lengthOf);
+  switch (o) {
+    case '+': case '-': return made(longer(la, lb));
+    case '*': return made(plus(la, lb));
+    case '/': return hasLength(a) || a.ofInt ? made(la) : n;
+    case 'mod': case 'rem': return hasLength(b) || b.ofInt ? made(lb) : n;
+    default: {
+      if ((hasLength(a) || a.t.scalar) && (hasLength(b) || b.t.scalar)) return made(a.t.scalar ? lb : la);
+      const t = vecT((hasLength(a) ? b : a).t.w, n.t.s);
+      return fold({ k: 'conv', a: n, ext: !!t.s, t: { ...t, ...(!t.s && markOf({ ...a.t, moving: false }, { ...b.t, moving: false })) } });
+    }
+  }
 }
