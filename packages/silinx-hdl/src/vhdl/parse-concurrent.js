@@ -488,7 +488,7 @@ export const concurrentMethods = {
       if (real.length) items.push({ choices: real, body });
     } while (this.acceptOp(','));
     this.expectOp(';');
-    return { kind: 'case', expr: sel, variant: matching ? 'casex' : 'case', items, default: def, loc };
+    return { kind: 'case', expr: sel, variant: matching ? 'casex' : 'case', ...(matching ? { matching } : {}), items, default: def, loc };
   },
 
   parseSelectedAssign(label, loc) {

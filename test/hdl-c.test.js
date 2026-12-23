@@ -157,6 +157,8 @@ test('#9694 SystemVerilog\'s case inside and VHDL\'s case?: their wildcards', { 
   onEvery({ ...vcase("case (h) inside 3'b1??: y = 1; [1:2]: y = 2; default: y = 3; endcase"), path: 'd.sv' }, 3, '32231111');
 
   onEvery(vhdl('case? h is when "1--" => y <= "0001"; when "01-" => y <= "0010"; when others => y <= "0011"; end case?;'), 3, '33221111');
+  // (an X is no wildcard of case?, #9785)
+  onEvery(vhdl('case? h is when "1X-" => y <= "0001"; when "01-" => y <= "0010"; when others => y <= "0011"; end case?;'), 3, '33223333');
   // (VHDL's plain case: '-' is a value of its own, which no input has)
   onEvery(vhdl('case h is when "1--" => y <= "0001"; when "010" => y <= "0010"; when others => y <= "0011"; end case;'), 3, '33233333');
 });
@@ -205,6 +207,7 @@ test('#9694 VHDL\'s ?=, ?/= and std_match with a constant\'s -, a wildcard; = an
   onEvery(cmp("(h ?= \"1X0\") = '1'"), 3, '22222222');
   onEvery(cmp("(h ?/= \"1Z-\") = '1'"), 3, '11112222');
   onEvery(cmp('std_match(h, "1X0")'), 3, '22222222');
+  onEvery(cmp('std_match(h, "0--0")'), 3, '22222222');
   assert.deepEqual(errorsOf(cmp('h = (h or "1-1")')), ['a comparison with an x or a z chosen at run time cannot be modelled (line 5)']);
 });
 

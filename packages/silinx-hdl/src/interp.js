@@ -392,6 +392,8 @@ function evalBin1(n, ctx, a) {
       const cw = Math.max(n.cw || 0, a.w, b.w);
       if (n.vh) { // VHDL '=': exact comparison of the values (?=, ?/=, std_match: a '-' of either a wildcard, #9708)
         const A = fitOp(a, cw, os), B = fitOp(b, cw, os);
+        // (numeric_std's std_match: false for operands of different lengths, or of none)
+        if (n.match === 'std' && (a.w !== b.w || !a.w)) return V.ZERO;
         if (n.match) {
           const m = V.matchEq(A, B);
           return m.x ? (n.match === 'std' ? V.ZERO : m) : o === '==' ? m : V.fromBool(!m.v);   // (std_match: a boolean)
@@ -763,6 +765,7 @@ function caseHit(s, sel, ch, ctx) {
   const cv = evalE(ch, ctx);
   if (isStr(sel) || isStr(cv)) return toStr(sel) === toStr(cv);   // (a string's: its text, as == compares it, #9155)
   const w = Math.max(sel.w, cv.w, s.cw || 0);
+  if (s.match) return V.isTrue(V.matchEq(V.resize(sel, w), V.resize(cv, w)));   // (VHDL's case?, #9785)
   // Verilog: extended as signed only when the case expression and all items are
   return s.ss === undefined ? V.caseMatch(V.resize(sel, w), V.resize(cv, w), s.variant) : V.caseMatch(fitOp(sel, w, s.ss), fitOp(cv, w, s.ss), s.variant);
 }

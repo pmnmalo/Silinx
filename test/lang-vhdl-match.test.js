@@ -1,8 +1,10 @@
-// VHDL-2008's matching operators ?= and ?/=, and numeric_std's std_match, on every pair of std_logic values (#9708): a
-// '-' matches anything wherever it comes from (a literal, a signal, a variable, a slice, a concatenation, a file's line),
-// and nothing else does. Compared with the standard's tables, written out here.
+// VHDL-2008's matching operators ?= and ?/=, its case? (#9785) and numeric_std's std_match, on every pair of std_logic
+// values (#9708): a '-' matches anything wherever it comes from (a literal, a signal, a variable, a slice, a concatenation,
+// a file's line), and nothing else does. Compared with the standard's tables, written out here.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { compile, elaborate } from '../core/compile.js';
+import { toVerilog } from '../core/synth-verilog.js';
 import { out, vhd, vproc } from './lang-util.js';
 
 const CH = 'UX01ZWLH-';
@@ -71,4 +73,44 @@ architecture sim of tb is begin
   end process;
 end;`);
   assert.deepEqual(r, ['1-0-truefalse']);
+});
+
+test('#9785 std_match of operands of different lengths, or of none: false, as numeric_std says', () => {
+  const r = out(vproc(`
+    report boolean'image(std_match(a, "10-")) & boolean'image(std_match("10-", a)) & boolean'image(std_match(a, "0-0--")) & boolean'image(std_match(a(0 downto 1), a(1 downto 2)));`,
+  'variable a : std_logic_vector(3 downto 0) := "0101";'));
+  assert.deepEqual(r, ['falsefalsefalsefalse']);
+});
+
+test('#9785 case? takes a choice when `expression ?= choice` is \'1\': a - is a wildcard, an X, a Z, a W and a U are none', () => {
+  // every value of a bit against every choice of one, the expression a variable; then a selected assignment's `with … select?`
+  const lines = [], want = [];
+  for (const [i, a] of [...CH].entries()) {
+    for (const [j, b] of [...CH].entries()) {
+      lines.push(`a := '${a}'; case? a is when '${b}' => report "y"; when others => report "n"; end case?;`);
+      want.push(EQ[i][j] === '1' ? 'y' : 'n');
+    }
+  }
+  assert.deepEqual(out(vproc(lines.join('\n'), 'variable a : std_logic;')), want);
+  const r = out(vhd(`
+  with s select? y <= "00" when "1-", "01" when "0X", "10" when "01", "11" when others;
+  process begin
+    for k in 0 to 3 loop s <= std_logic_vector(to_unsigned(k, 2)); wait for 1 ns; report to_string(s) & " " & to_string(y); end loop;
+    s <= "XX"; wait for 1 ns; report to_string(y); s <= "1X"; wait for 1 ns; report to_string(y);
+    case? s is when "0X" | "11" => report "a"; when "HX" => report "b"; when "1-" => report "c"; when others => report "d"; end case?;
+    wait;
+  end process;`, 'signal s, y : std_logic_vector(1 downto 0);'));
+  assert.deepEqual(r, ['00 11', '01 10', '10 00', '11 00', '11', '00', 'c']);
+});
+
+test('#9785 case? synthesized: a choice with an X, which never matches, is not a wildcard of the hardware', () => {
+  const src = `library ieee; use ieee.std_logic_1164.all;
+entity d is port (s: in std_logic_vector(1 downto 0); y: out std_logic_vector(1 downto 0)); end;
+architecture rtl of d is begin
+  process (s) begin case? s is when "0X" => y <= "01"; when "1-" => y <= "10"; when others => y <= "11"; end case?; end process;
+end;`;
+  const text = toVerilog(elaborate(compile([{ path: 'd.vhd', text: src }]), 'd')).text;
+  assert.match(text, /casex/);
+  assert.match(text, /2'b1[x?z]/i);
+  assert.doesNotMatch(text, /2'b0[x?z]/i);
 });
