@@ -3,6 +3,8 @@
 // place of a module. `program` stands for `top` and `ports`:
 //   program: { board: 'arduino-uno', baud: 9600 }    the board it runs on, any processor board; the baud of its serial
 //                                                    port (9600 by default), where it has one (not MicroPython's console)
+//   program: { board: 'pico', runtime: 'circuitpython' }   a Pico's Python firmware (#9996): MicroPython's when none is
+//                                                    given; with CircuitPython's its programs are in Python alone
 // and its tests are of two kinds: `check` (its files) and `run`, the program run on its board for `ms`, its pins and its
 // serial port driven and read by the grader, in the bench's stimulus file's words (core/bench-stimulus.js):
 //   controls: [{ control: 'D2', value: 0 | 1 | 'z' (or on: true), at_ms }]   a header pin held at a level, or floating
@@ -13,6 +15,7 @@
 // expectation has none. An expected text is found among what was received, its case kept, or a "/regex/flags" matches
 // it. The Exercise document writes a list's entries a line each (entryLines, readEntries). Isomorphic.
 import { MCU_BOARDS, mcuBoard, benchFileOf, readBenchModel } from './bench-doc.js';
+import { RUNTIME_NAMES } from './rp2040-firmware.js';
 import { usbSerialOf } from './bench-usb-serial.js';
 
 /** The boards whose programs are graded. */
@@ -23,6 +26,10 @@ export const PROGRAM_LANGUAGES = ['cpp', 'c', 'asm', 'micropython'];
 const ASSEMBLED = ['avr', 'pic24'];
 /** The languages of a board's programs: its own (MCU_BOARDS' langs), then its assembly. */
 export const boardLanguages = (board) => { const b = mcuBoard(board); return b ? [...b.langs, ...(ASSEMBLED.includes(b.arch) ? ['asm'] : [])] : []; };
+/** A program's Python firmware's name (`program`: an exercise's, or a bench's node): CircuitPython, else MicroPython (#9996). */
+export const runtimeName = program => RUNTIME_NAMES[program?.runtime] ?? RUNTIME_NAMES.micropython;
+/** The languages of an exercise's program (or a bench's node's): its board's, or Python alone on CircuitPython's firmware. */
+export const programLanguages = program => (program?.runtime === 'circuitpython' ? ['micropython'] : boardLanguages(program?.board));
 /** The drawings whose code a processor takes (allow.drawings; core/drawing-code.js cpuDrawingRefusal). */
 export const PROGRAM_DRAWINGS = ['asm', 'fsm', 'tt', 'pn'];
 /** A program's kinds of test, and the guided labs' checks its check tests may have (the others read HDL). */
@@ -53,14 +60,14 @@ export function benchMcus(files) {
   return r.error ? { error: `${bench}: ${r.error}` } : { mcus: r.system.nodes.filter(n => mcuBoard(n.board)), bench };
 }
 
-/** The program a new exercise of a project grades: { node, board }, { error } (its microcontrollers are not one on a board
+/** The program a new exercise of a project grades: { node, board, runtime (CircuitPython's alone) }, { error } (its microcontrollers are not one on a board
  *  graded), or null (it has none: its top module is graded). */
 export function projectProgram(files) {
   const r = benchMcus(files);
   if (r.error) return r;
   if (!r.mcus.length) return null;
   const [n] = r.mcus;
-  if (r.mcus.length === 1) return { node: n.id, board: n.board };
+  if (r.mcus.length === 1) return { node: n.id, board: n.board, ...(n.runtime === 'circuitpython' && n.lang !== 'c' && { runtime: n.runtime }) };
   return { error: `an exercise grades the program of one processor board, and the project's bench has ${r.mcus.map(m => `${m.id} (${mcuBoard(m.board).name})`).join(', ')}` };
 }
 
@@ -71,6 +78,11 @@ export function programProblems(program) {
   if (!GRADE_BOARDS.includes(program.board)) out.push(`"program.board": one of ${GRADE_BOARDS.join(', ')}`);
   if (program.baud !== undefined && !(Number.isInteger(program.baud) && program.baud >= 300 && program.baud <= 2000000)) out.push('"program.baud": a whole number from 300 to 2000000');
   if (program.baud !== undefined && GRADE_BOARDS.includes(program.board) && !usbUart(program.board)) out.push(`"program.baud": the ${mcuBoard(program.board).name}'s serial port has none (it is its USB's)`);
+  if (program.runtime !== undefined && GRADE_BOARDS.includes(program.board)) {
+    const b = mcuBoard(program.board);
+    if (!b.runtimes) out.push(`"program.runtime": the ${b.name} has no firmware to choose`);
+    else if (!b.runtimes.includes(program.runtime)) out.push(`"program.runtime": one of ${b.runtimes.join(', ')}`);
+  }
   return out;
 }
 
@@ -111,7 +123,7 @@ const LISTS = {
 };
 
 // (a Pico's program in C sends nothing by its USB: its console is MicroPython's)
-const noSerial = (program, allow) => !usbUart(program.board) && (allow?.languages ?? boardLanguages(program.board)).some(l => l !== 'micropython');
+const noSerial = (program, allow) => !usbUart(program.board) && (allow?.languages ?? programLanguages(program)).some(l => l !== 'micropython');
 
 /** The problems of a run test `t` of the exercise's `program` (its board one of GRADE_BOARDS), `allow` the exercise's. */
 export function runProblems(t, program, allow = null) {

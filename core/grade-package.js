@@ -10,7 +10,7 @@ import { VERSION } from './version.js';
 import { foldsToProjectFile } from './fold-name.js';
 import { AVR_FQBN } from './avr-compile.js';
 import { processorProject, starterFiles } from './processor-board.js';
-import { boardLanguages, withArticle } from './grade-program-format.js';
+import { programLanguages, withArticle } from './grade-program-format.js';
 import { benchDevices, deviceBoard, exerciseBench, visibleBench } from './grade-bench-format.js';
 import { BENCH_PATH, mcuBoard } from './bench-doc.js';
 import { isFpga } from './bench-constraints.js';
@@ -49,19 +49,19 @@ const SETUP = { msp430g2553: ['WDTCTL = WDTPW | WDTHOLD;   /* the watchdog off *
 
 // a board's starter (#7894): the single device project New Project makes for it, in the first language allowed, its program
 // an empty one in place of the board's blinking LED: { r (processorProject's), path, text, firmware }, its folder `id`
-function emptyProgram(ex, board, id = null) {
-  const b = mcuBoard(board), sketch = !!AVR_FQBN[board], own = boardLanguages(board), lang = (ex.allow?.languages ?? own).find(l => own.includes(l)) ?? own[0];
-  const r = processorProject({ name: ex.id, version: 2, profile: 'embedded', device: DEVICE, files: [] }, board, { languages: { python: lang === 'c' ? 'c' : 'micropython' } });
+function emptyProgram(ex, { board, runtime = null }, id = null) {
+  const b = mcuBoard(board), sketch = !!AVR_FQBN[board], own = programLanguages({ board, runtime }), lang = (ex.allow?.languages ?? own).find(l => own.includes(l)) ?? own[0];
+  const r = processorProject({ name: ex.id, version: 2, profile: 'embedded', device: DEVICE, files: [] }, board, { runtime: runtime === 'circuitpython' ? runtime : null, languages: { python: lang === 'c' ? 'c' : 'micropython' } });
   if (r.error) throw new Error(r.error);
-  // (the board's own ending of each: an Arduino's sketch, a PIC24's assembly; main.c and main.py of the others)
+  // (the board's own ending of each: an Arduino's sketch, a PIC24's assembly; main.c and main.py of the others, a CircuitPython's code.py)
   const ext = lang === 'micropython' ? 'py' : lang === 'asm' ? (sketch ? 'asm' : 's') : sketch ? 'ino' : 'c';
-  const node = id ?? r.node, name = ext === 'c' || ext === 'py' ? 'main' : node;
+  const node = id ?? r.node, name = ext === 'py' && runtime === 'circuitpython' ? 'code' : ext === 'c' || ext === 'py' ? 'main' : node;
   const head = ext !== 'c' ? '' : starterFiles(board, r.node, null, 'c').files[0].text.split('\n').filter(l => /^#(include|pragma|define FCY)\b/.test(l)).join('\n');
   const text = EMPTY[ext]({ own: `the exercise's program, on ${withArticle(b.name)}. It is yours to write.`, file: `${name}.${ext}`, head, setup: SETUP[b.chip] ?? [] });
-  return { r, path: `${node}/${name}.${ext}`, text, firmware: ext === 'py' ? `${node}/main.py` : builtFirmwarePath(node, node) };
+  return { r, path: `${node}/${name}.${ext}`, text, firmware: ext === 'py' ? `${node}/${name}.py` : builtFirmwarePath(node, node) };
 }
 function programStarter(ex) {
-  const { r, path, text, firmware } = emptyProgram(ex, ex.program.board), bench = r.writes.find(w => w.path === BENCH_PATH);
+  const { r, path, text, firmware } = emptyProgram(ex, ex.program), bench = r.writes.find(w => w.path === BENCH_PATH);
   return new Map([['silinx.json', `${JSON.stringify(r.project, null, 2)}\n`], [bench.path, bench.text.replaceAll(r.firmware, firmware)], [path, text]]);
 }
 
@@ -75,7 +75,7 @@ function benchStarter(ex, lang, device) {
     const n = nodes.find(x => x.id === (p.label || p.id));
     if (!n) return p;
     if (!isFpga(n)) {
-      const { r, path, text, firmware } = emptyProgram(ex, n.board, n.id), made = JSON.parse(r.writes.find(w => w.path === BENCH_PATH).text).parts[0];
+      const { r, path, text, firmware } = emptyProgram(ex, n, n.id), made = JSON.parse(r.writes.find(w => w.path === BENCH_PATH).text).parts[0];
       texts.set(path, text);
       const { lang: _, runtime: __, ...rest } = p;   // eslint-disable-line no-unused-vars
       return { ...rest, firmware, ...(made.lang && { lang: made.lang }), ...(made.runtime && { runtime: made.runtime }) };

@@ -19,7 +19,7 @@ import { boardPinLocs, isFpga } from './bench-constraints.js';
 import { flattenBench } from './bench-flatten.js';
 import { resolveBoard } from './devices.js';
 import { psOfBoard } from './zynq-ps.js';
-import { boardLanguages, boardPin, entriesProblems, isLevel, textPattern } from './grade-program-format.js';
+import { boardPin, programLanguages, entriesProblems, isLevel, textPattern } from './grade-program-format.js';
 
 const HDL = ['vhdl', 'verilog'];
 /** The devices of a bench (`system`: readBenchModel's): its boards' nodes, its processors' and its FPGAs'. */
@@ -42,7 +42,7 @@ export const exerciseBench = bench => readBench(JSON.stringify(bench.circuit));
 
 // why a device cannot be graded, or null
 const deviceRefusal = n => (isFpga(n) && psOfBoard(n.board, n.variant) ? `${n.id}: a Zynq's processors are not graded`
-  : isFpga(n) && !resolveBoard(n.board) ? `${n.id}: a device on no board is not graded` : null);
+  : isFpga(n) && !resolveBoard(n.board) ? `${n.id}: a device on no board is not graded (an exercise of its top module, with its "ports", needs no board)` : null);
 
 /** The bench a new exercise of a project grades (`files`: its texts by path): { circuit, devices }, { error }, or null (fewer
  *  than two devices on it: its program or its top module is graded). */
@@ -62,7 +62,7 @@ export const devicesText = devices => devices.map(n => `${n.id} (${n.board})`).j
 /** The languages a bench's devices take, and whether one is a processor, an FPGA. */
 export function benchLanguages(devices) {
   const cpus = devices.filter(n => !isFpga(n));
-  return { languages: [...new Set([...(cpus.length < devices.length ? HDL : []), ...cpus.flatMap(n => boardLanguages(n.board))])], cpu: cpus.length > 0, fpga: cpus.length < devices.length };
+  return { languages: [...new Set([...(cpus.length < devices.length ? HDL : []), ...cpus.flatMap(programLanguages)])], cpu: cpus.length > 0, fpga: cpus.length < devices.length };
 }
 
 /** Why `bench` is none ([] when it can be graded). */

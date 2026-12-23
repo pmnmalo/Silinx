@@ -188,7 +188,7 @@ export const GRADE_TOOLS = [
         if (pg) {
           const out = exerciseFileOf(pg.node, await P.fileTree(name));
           await P.writeFile(name, out, `${JSON.stringify(newProgramExercise(pg), null, 2)}\n`);
-          return { text: `${out}: a new exercise of ${pg.node}'s program (${pg.board}), a first visible test to fill in.`, data: { project: name, exercise: out, program: { board: pg.board } } };
+          return { text: `${out}: a new exercise of ${pg.node}'s program (${pg.board}), a first visible test to fill in.`, data: { project: name, exercise: out, program: { board: pg.board, ...(pg.runtime && { runtime: pg.runtime }) } } };
         }
         const tp = await topPorts(name);
         const out = exerciseFileOf(tp.top, await P.fileTree(name));

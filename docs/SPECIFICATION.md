@@ -4565,7 +4565,11 @@ in place of `top` and `ports`, whose `run` tests have the stimulus file's `contr
 or `at_ns`. The submission's one device on that board is built from its sources (never its `.hex`), in the board's languages that `allow.languages` takes, the code of its drawings made again from them, and run on a bench of the
 grader's own, the board alone: the grader drives and reads its header pins and its USB serial port, and what the student wired
 around it does not count. A MicroPython program is `main.py`, checked by MicroPython's compiler,
-its serial port its console; its uncaught exception is a Runtime Error; CircuitPython is not graded. A Pico's program in C has no USB
+its serial port its console; its uncaught exception is a Runtime Error. A Pico's or a Pico 2's exercise in CircuitPython (#9996) says so in its
+`program`'s `runtime` (`circuitpython`; none: MicroPython): its language is Python alone, a submission on the other firmware an
+Interface Error, its program `code.py` with its folder's files on its CIRCUITPY drive, checked by MicroPython's compiler as its
+Build does, what CircuitPython alone refuses its traceback, a Runtime Error; its console is read from `code.py output:` on. A bench's
+Pico takes the firmware the exercise's bench gives it. A Pico's program in C has no USB
 serial port, so its tests read its pins alone. The run is Simulate Bench's, at most 10 s of the bench's time. The grading process gets
 its compiler and firmware from the process that starts it; it may start a Worker only for an ESP32's or a micro:bit's
 MicroPython, and that Worker reads no more than it does. Its compiler's warnings are in
@@ -4593,7 +4597,9 @@ compiled engine. A bench or a test that cannot run is an Interface Error when
 the submission is why: its wiring is graded, or its design has no port on a pin that a cable or a control uses. Otherwise it is a
 Grading Error. New Exercise makes such an exercise in a project whose bench has
 two devices or more, Ports from the Top takes the project's bench again, and Expected from the Reference takes the levels of
-the project's bench. A Zynq whose processors run and a device on no board are not graded.
+the project's bench. A Zynq whose processors run is not graded. Nor is a device
+on no board, by decision (#9996): what a course would grade there is its module, and a module's exercise (`top`, `ports`) needs no
+board; the refusal says so.
 The starter project of such an exercise, in its Classroom template, has the bench with an empty program for each processor, a top
 module without ports and an empty constraints file for each FPGA, and the exercise's wiring, or none when the wiring is graded.
 With `language: pt` the MCP's `grade` answers its report, and the

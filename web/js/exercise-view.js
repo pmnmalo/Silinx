@@ -30,7 +30,7 @@ import { gradeTests, summarize, referenceVectors } from '/core/grade.js';
 import { exerciseUnitNames, submissionSources } from '/core/grade-design.js';
 import { loadTranslator, needsTranslator } from '/core/translate-lazy.js';   // (#10009)
 import { projectReference, expectedFromReference } from '/core/grade-author.js';
-import { noModule, baudOf, hasBaud, programProblems, projectProgram } from '/core/grade-program-format.js';
+import { noModule, baudOf, hasBaud, programProblems, projectProgram, runtimeName } from '/core/grade-program-format.js';
 import { NO_BENCH, benchDevices, benchProblems, deviceBoard, devicesText, exerciseBench, projectBench } from '/core/grade-bench-format.js';
 import { mcuBoard } from '/core/bench-doc.js';
 import { textReport } from '/core/grade-report.js';
@@ -165,8 +165,8 @@ function mountExercise(el, doc, path, ex) {
     page.replaceChildren(
       h('h2', { class: 'ex-title', 'data-no-i18n': '' }, localize(ex.title, L) || ex.id || ''),
       h('p', { class: 'ex-statement', 'data-no-i18n': '' }, localize(ex.statement, L)),
-      ...(isBench(ex) ? benchRows() : isProgram(ex) ? [h('h3', {}, 'Graded program'), h('table', { class: 'ex-table ex-program' }, h('tr', {}, h('th', {}, 'Board'), ...(hasBaud(ex.program?.board) ? [h('th', {}, 'Serial port (baud)')] : [])),
-        h('tr', {}, h('td', { 'data-no-i18n': '' }, mcuBoard(ex.program?.board)?.name ?? String(ex.program?.board ?? '')), ...(hasBaud(ex.program?.board) ? [h('td', { class: 'num' }, String(baudOf(ex.program)))] : [])))] : [
+      ...(isBench(ex) ? benchRows() : isProgram(ex) ? [h('h3', {}, 'Graded program'), h('table', { class: 'ex-table ex-program' }, h('tr', {}, h('th', {}, 'Board'), ...(ex.program?.runtime ? [h('th', {}, 'Python firmware')] : []), ...(hasBaud(ex.program?.board) ? [h('th', {}, 'Serial port (baud)')] : [])),
+        h('tr', {}, h('td', { 'data-no-i18n': '' }, mcuBoard(ex.program?.board)?.name ?? String(ex.program?.board ?? '')), ...(ex.program?.runtime ? [h('td', { 'data-no-i18n': '' }, runtimeName(ex.program))] : []), ...(hasBaud(ex.program?.board) ? [h('td', { class: 'num' }, String(baudOf(ex.program)))] : [])))] : [
       h('h3', {}, 'Ports'),
       h('table', { class: 'ex-table ex-ports' }, h('tr', {}, h('th', {}, 'Port'), h('th', {}, 'Direction'), h('th', {}, 'Width')),
         ...ports.map(p => h('tr', {}, h('td', { 'data-no-i18n': '' }, p.name), h('td', {}, p.dir), h('td', { class: 'num' }, String(p.width)))))]),

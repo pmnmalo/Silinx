@@ -9,9 +9,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { exerciseProblems } from '../core/grade-format.js';
-import { GRADE_BOARDS, boardLanguages, hasBaud, withArticle } from '../core/grade-program-format.js';
+import { exerciseProblems, newProgramExercise } from '../core/grade-format.js';
+import { GRADE_BOARDS, boardLanguages, hasBaud, projectProgram, withArticle } from '../core/grade-program-format.js';
 import { starterProject } from '../core/grade-package.js';
+import { keptFolders, readmeText } from '../core/classroom-template.js';
 import { drawingC } from '../core/drawing-code.js';
 import { BENCH_PATH, MCU_BOARDS, mcuBoard, newSystem, systemFileText } from '../core/bench-doc.js';
 import { addNode } from '../core/bench-edit.js';
@@ -97,6 +98,62 @@ test('#7894 what a board\'s exercise may ask: its languages; a baud and a text w
   assert.deepEqual(p(exercise('bluepill', [run('r', { expect: [{ pin: 'PC13', value: 1 }] })], { allow: { languages: ['cpp'] } })), ['x: "allow.languages": a list of c']);
   assert.deepEqual(p(exercise('nucleo-f401re', [run('r', { expect: text, controls: [{ control: 'PA2', value: 1 }] })])), ['x: test 1: controls 1: "control": PA2 is its serial port\'s (type a text)']);
   assert.deepEqual(['arduino-uno', 'esp32-devkitc', 'msp-exp430g2et', 'pico', 'microbit-v2'].map(b => withArticle(mcuBoard(b).name)), ['an Arduino Uno', 'an ESP32 DevKitC', 'an MSP-EXP430G2ET', 'a Raspberry Pi Pico', 'a BBC micro:bit v2']);
+});
+
+// the same in CircuitPython (#9996): its code.py starts about 280 ms into the run, on its CIRCUITPY drive with its folder's files
+const CP_ECHO = `import board, digitalio, time
+from words import READY
+led = digitalio.DigitalInOut(board.GP5)
+led.direction = digitalio.Direction.OUTPUT
+button = digitalio.DigitalInOut(board.GP4)
+button.direction = digitalio.Direction.INPUT
+print(READY)
+while not button.value:
+    time.sleep(0.005)
+led.value = True
+print("ON")
+print("got", input())
+`;
+const CP = { program: { board: 'pico', runtime: 'circuitpython' } };
+for (const board of ['pico', 'pico2']) {
+  test(`#9996 ${board}: a CircuitPython program graded on its pins and its console, right and wrong, no warning`, { timeout: 240000 }, async () => {
+    const id = processorNodeId(board), controls = [{ control: 'GP4', value: 0 }, { control: 'GP4', value: 1, at_ms: 600 }], type = [{ text: 'hi\r', at_ms: 800 }];
+    const ex = exercise(board, [run('right', { controls, type, expect: [{ pin: 'GP5', value: 0, at_ms: 500 }, { pin: 'GP5', value: 1, at_ms: 700 }, { text: '/^code\\.py output:\\r\\nready\\r\\nON\\r\\n$/', at_ms: 750 }, { text: 'got hi' }] }),
+      run('wrong', { controls, expect: [{ pin: 'GP5', value: 1, at_ms: 500 }] })], { program: { board, runtime: 'circuitpython' } });
+    const files = { [`${id}/code.py`]: CP_ECHO, [`${id}/lib/words.py`]: 'READY = "ready"\n' };
+    assert.deepEqual(await graded(ex, submission(board, files, { runtime: 'circuitpython' })), ['WA', [], [], [['AC'], ['WA', 'at 500 ms: GP5 is 0, expected 1']]]);
+  });
+}
+
+test('#9996 a CircuitPython program\'s errors: its syntax, an exception, no code.py; MicroPython and C refused', { timeout: 240000 }, async () => {
+  const ex = exercise('pico', [run('r', { expect: [{ text: 'b' }] })], CP), of = (files, more = { runtime: 'circuitpython' }) => graded(ex, submission('pico', files, more));
+  assert.deepEqual(await of({ 'pico/code.py': 'if True\n    print("b")\n' }), ['CE', ['pico/code.py:1:1: SyntaxError: invalid syntax (a \':\' missing at the end of the line?)'], [], [['CE']]]);
+  const raised = await of({ 'pico/code.py': 'print("a")\n1/0\n' });
+  assert.deepEqual([raised[0], raised[2], raised[3]], ['RE', [], [['RE', 'pico: its program: Traceback (most recent call last): | File "code.py", line 2, in <module> | ZeroDivisionError: division by zero']]]);
+  assert.deepEqual(await of({ 'pico/other.py': 'print("b")\n' }), ['CE', ['pico: no code.py in its folder pico/'], [], [['CE']]]);
+  assert.deepEqual(await of({ 'pico/main.py': 'print("b")\n' }, {}), ['IE', ['the submission\'s program is MicroPython\'s: this exercise grades CircuitPython'], [], [['IE']]]);
+  assert.deepEqual(await of({ 'pico/main.c': 'int main(void) { for (;;) { } }\n' }, { lang: 'c' }), ['IE', ['C is not allowed in this exercise'], [], [['IE']]]);
+});
+
+test('#9996 what an exercise in CircuitPython may ask; its new exercise, its starter, what its grading process and its template are given', async () => {
+  const p = ex => exerciseProblems(ex, 'x'), text = [run('r', { expect: [{ text: 'a' }] })];
+  assert.deepEqual(p(exercise('pico', text, CP)), []);
+  assert.deepEqual(p(exercise('pico', text, { ...CP, allow: { languages: ['c'] } })).filter(m => /languages": a list/.test(m)), ['x: "allow.languages": a list of micropython']);
+  assert.deepEqual(p(exercise('pico', text, { program: { board: 'pico2', runtime: 'python' } })), ['x: "program.runtime": one of micropython, circuitpython']);
+  assert.deepEqual(p(exercise('microbit-v2', [run('r', { expect: [{ text: 'a' }] })], { program: { board: 'microbit-v2', runtime: 'circuitpython' } })), ['x: "program.runtime": the BBC micro:bit v2 has no firmware to choose']);
+  const own = submission('pico', { 'pico/code.py': '' }, { runtime: 'circuitpython', firmware: 'pico/code.py' });
+  assert.deepEqual(projectProgram(own.files), { node: 'pico', board: 'pico', runtime: 'circuitpython' });
+  assert.deepEqual(newProgramExercise(projectProgram(own.files)).program, CP.program);
+  const files = starterProject(exercise('pico', text, CP));
+  assert.deepEqual([...files.keys()], ['silinx.json', BENCH_PATH, 'pico/code.py']);
+  assert.match(files.get('pico/code.py'), /^# code\.py: the exercise's program, on a Raspberry Pi Pico\. It is yours to write\.\n$/);
+  assert.deepEqual(projectProgram(files), { node: 'pico', board: 'pico', runtime: 'circuitpython' });
+  const r = await graded(exercise('pico', [run('r', { expect: [{ pin: 'GP5', value: 1 }] })], CP), { name: 's', project: JSON.parse(files.get('silinx.json')), files });
+  assert.deepEqual([r[0], r[1], r[2]], ['WA', [], []]);
+  const t = await programTools(exercise('pico', text, CP));
+  assert.deepEqual([t.compilers, Object.keys(t.firmware.files).sort(), t.worker], [{}, ['circuitpython-rpi-pico-v10.3.2.uf2', 'rp2040-bootrom-b1.bin'], false]);
+  assert.deepEqual(keptFolders(exercise('pico', text, CP)), ['rp2040']);
+  assert.match(readmeText(exercise('pico', text, CP), 'x.exercise.json'), /The program is a Raspberry Pi Pico's, in CircuitPython, in the project[^]*O programa é o de um Raspberry Pi Pico, em CircuitPython, no projeto/);
 });
 
 test('#7894 a MicroPython program\'s errors: its syntax, an exception, no main.py; CircuitPython and a language not allowed; no JavaScript reached', { timeout: 180000 }, async () => {

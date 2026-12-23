@@ -1,6 +1,6 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // What a grading process (server/grade-run.js) needs to build and run the programs of an exercise's board, or of its bench's (#7894): its
-// compiler (Arduino's avr-gcc, msp430-elf-gcc, Silinx's XC16, clang) and a Pico's MicroPython, kept on this machine or got
+// compiler (Arduino's avr-gcc, msp430-elf-gcc, Silinx's XC16, clang) and a Pico's MicroPython or CircuitPython, kept on this machine or got
 // by the process that starts it (programTools: the grading process itself downloads nothing and reads only the folders it
 // is given, toolFolders), then made from those folders in the grading process (compilersOf, giveFirmware).
 import fs from 'node:fs';
@@ -9,7 +9,7 @@ import { pathToFileURL } from 'node:url';
 import { mcuBoard } from '../core/bench-doc.js';
 import { isBench, isModule } from '../core/grade-format.js';
 import { benchDevices, exerciseBench } from '../core/grade-bench-format.js';
-import { boardLanguages } from '../core/grade-program-format.js';
+import { programLanguages } from '../core/grade-program-format.js';
 import { isMsp430, isRp2040C, isStm32 } from '../core/bench-plan.js';
 import { isPythonNode } from '../core/python-build.js';
 import { isPic24 } from '../core/xc16-compile.js';
@@ -23,10 +23,10 @@ const COMPILERS = {
   avrGcc: { of: () => true, folder: async () => (await import('./avr-gcc.js')).avrGccFolder() },
 };
 
-// the files a Pico's emulator reads: its bootrom, whatever its program, and its MicroPython for a Python one
+// the files a Pico's emulator reads: its bootrom, whatever its program, and its MicroPython or CircuitPython for a Python one
 const FIRMWARE = {
-  rp2040: python => { const { uf2, bootrom } = runtimeFiles(); return [bootrom.file, ...(python ? [uf2.file] : [])]; },
-  rp2350: () => [rp2350File().file],
+  rp2040: (python, runtime) => { const { uf2, bootrom } = runtimeFiles(runtime); return [bootrom.file, ...(python ? [uf2.file] : [])]; },
+  rp2350: (python, runtime) => [rp2350File(runtime).file],
 };
 // (the boards whose MicroPython runs in a Worker of its own, core/bench-sim-esp32.js)
 const IN_WORKER = ['esp32', 'nrf52'];
@@ -40,26 +40,26 @@ const got = async fn => { try { return await fn(); } catch (e) { return { reason
  */
 export async function programTools(ex) {
   if (isModule(ex)) return null;
-  const boards = isBench(ex) ? [...new Set(benchDevices(exerciseBench(ex.bench).system).map(n => n.board))].filter(mcuBoard) : [ex.program.board];
+  const programs = isBench(ex) ? benchDevices(exerciseBench(ex.bench).system).filter(n => mcuBoard(n.board)) : [ex.program];
   const out = { compilers: {}, firmware: null, worker: false };
-  for (const id of boards) {
-    const t = await boardTools(id, ex.allow?.languages, out.compilers);
-    // (two boards' firmware, a Pico's and a Pico 2's: both; one that cannot be had, the reason)
+  for (const p of programs) {
+    const t = await boardTools(p, ex.allow?.languages, out.compilers);
+    // (two programs' firmware, a Pico's and a Pico 2's, or MicroPython's and CircuitPython's: both; one that cannot be had, the reason)
     out.firmware = !t.firmware || !out.firmware ? t.firmware ?? out.firmware : t.firmware.reason || out.firmware.reason ? { reason: out.firmware.reason ?? t.firmware.reason } : { files: { ...out.firmware.files, ...t.firmware.files } };
     out.worker ||= t.worker;
   }
   return out;
 }
 
-// what the programs of the board `id` need, its compilers added to `compilers`: { firmware, worker }
-async function boardTools(id, allowed, compilers) {
-  const board = mcuBoard(id), own = boardLanguages(id), langs = (allowed ?? own).filter(l => own.includes(l));
+// what the programs of `program` (its board, its Python firmware) need, its compilers added to `compilers`: { firmware, worker }
+async function boardTools(program, allowed, compilers) {
+  const board = mcuBoard(program.board), own = programLanguages(program), langs = (allowed ?? own).filter(l => own.includes(l));
   for (const l of langs.filter(x => x === 'c' || x === 'cpp')) {
     const [name, c] = Object.entries(COMPILERS).find(([, k]) => k.of({ id: 'device', board: board.id, lang: l }));
     compilers[name] ??= await got(async () => ({ dir: await c.folder() }));
   }
   const python = langs.includes('micropython') && isPythonNode({ board: board.id });
-  const files = FIRMWARE[board.arch]?.(python);
+  const files = FIRMWARE[board.arch]?.(python, program.runtime);
   const firmware = files ? await got(async () => {
     const { rp2040Path } = await import('./rp2040-firmware.js');
     return { files: Object.fromEntries(await Promise.all(files.map(async f => [f, await rp2040Path(f)]))) };

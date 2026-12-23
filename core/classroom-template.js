@@ -4,7 +4,7 @@
 import { localize, isBench, isModule, isProgram } from './grade-format.js';
 import { benchDevices, deviceBoard, exerciseBench, gradesWiring } from './grade-bench-format.js';
 import { mcuBoard } from './bench-doc.js';
-import { boardLanguages, withArticle } from './grade-program-format.js';
+import { programLanguages, withArticle } from './grade-program-format.js';
 import { VERSION } from './version.js';
 
 const RELEASES = 'https://github.com/pmnmalo/Silinx/releases/download';
@@ -25,12 +25,13 @@ const COMPILER = { avr: 'avr-gcc', pic24: 'xc16', stm32: 'clang-arm', msp430: 'm
 const FIRMWARE = ['rp2040', 'rp2350'];
 /** The folders of ~/.silinx the grading of the exercise `ex` keeps ([]: none, nothing downloaded). */
 export function keptFolders(ex) {
-  return [...new Set(boardsOf(ex).flatMap(b => boardFolders(b, ex.allow?.languages)))];
+  return [...new Set(programsOf(ex).flatMap(p => boardFolders(p, ex.allow?.languages)))];
 }
 // the processor boards an exercise grades: its program's, its bench's
-const boardsOf = ex => (!ex || isModule(ex) ? [] : isBench(ex) ? [...new Set(benchDevices(exerciseBench(ex.bench).system).map(n => n.board).filter(mcuBoard))] : [ex.program.board]);
-function boardFolders(board, allowed) {
-  const { arch, id } = mcuBoard(board), langs = boardLanguages(id).filter(l => !allowed || allowed.includes(l));
+const programsOf = ex => (!ex || isModule(ex) ? [] : isBench(ex) ? benchDevices(exerciseBench(ex.bench).system).filter(n => mcuBoard(n.board)) : [ex.program]);
+const boardsOf = ex => [...new Set(programsOf(ex).map(p => p.board))];
+function boardFolders(program, allowed) {
+  const { arch } = mcuBoard(program.board), langs = programLanguages(program).filter(l => !allowed || allowed.includes(l));
   return [...(COMPILER[arch] && langs.some(l => l === 'c' || l === 'cpp') ? [COMPILER[arch]] : []), ...(FIRMWARE.includes(arch) ? ['rp2040'] : [])];
 }
 // (the cache is the repository's own, by the release and the boards: a new release gets its own compilers)
@@ -100,8 +101,9 @@ export function readmeText(ex, exerciseFile) {
   // (what is made: the top module and its ports, or a board's program, #7894)
   const ports = !isModule(ex) ? '' : ex.ports.map(p => `\`${p.name}\``).join(', ');
   const board = isProgram(ex) ? mcuBoard(ex.program.board).name : '';
-  const made = { pt: board ? `O programa é o de um ${board}, no projeto` : `O módulo de topo é \`${ex.top}\`, com os portos ${ports}`,
-    en: board ? `The program is ${withArticle(board)}'s, in the project` : `The top module is \`${ex.top}\`, with the ports ${ports}` };
+  const inCp = isProgram(ex) && ex.program.runtime === 'circuitpython' ? { pt: ', em CircuitPython', en: ', in CircuitPython' } : { pt: '', en: '' };
+  const made = { pt: board ? `O programa é o de um ${board}${inCp.pt}, no projeto` : `O módulo de topo é \`${ex.top}\`, com os portos ${ports}`,
+    en: board ? `The program is ${withArticle(board)}'s${inCp.en}, in the project` : `The top module is \`${ex.top}\`, with the ports ${ports}` };
   if (isBench(ex)) {
     const devices = benchDevices(exerciseBench(ex.bench).system).map(n => `\`${n.id}\` (${deviceBoard(n)})`).join(', '), wired = gradesWiring(ex);
     made.pt = `A bancada tem os dispositivos ${devices}, cada um com a sua pasta no projeto${wired ? '. As ligações entre eles são suas e são avaliadas' : ', já ligados'}`;

@@ -311,6 +311,14 @@ test('#7894 grade: a program\'s exercise made of the project, checked, run (righ
   // (another processor's: its board's)
   await ok('new_project', { name: 'pic', board: 'explorer-1632' });
   assert.deepEqual((await ok('grade', { project: 'pic', action: 'new' })).data.program, { board: 'explorer-1632' });
+  // (a Pico's on CircuitPython, #9996: its firmware the exercise's)
+  await ok('new_project', { name: 'cp', board: 'pico', runtime: 'circuitpython' });
+  assert.deepEqual((await ok('grade', { project: 'cp', action: 'new' })).data.program, { board: 'pico', runtime: 'circuitpython' });
+  const cp = JSON.parse((await ok('read_file', { project: 'cp', path: 'pico.exercise.json' })).text);
+  cp.tests[0] = { ...cp.tests[0], ms: 400, expect: [{ text: 'on' }] };
+  await ok('write_file', { project: 'cp', path: 'pico.exercise.json', text: JSON.stringify(cp) });
+  await ok('write_file', { project: 'cp', path: 'pico/code.py', text: 'print("on")\n' });
+  assert.equal((await ok('grade', { project: 'cp' })).text, 'pico\ncp: 10 / 10 points (Accepted)\n  + run (Run): AC Accepted, 10 / 10\n');
 });
 
 test('#7894 grade: a bench\'s exercise made of the project, checked, filled, run (right, then wrong), its bench taken again, its student\'s copy; what it has not refused', { timeout: 200000 }, async () => {
