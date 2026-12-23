@@ -12,7 +12,7 @@ import { partDef } from '../core/circuit-parts.js';
 import { systemPlan } from '../core/bench-build.js';
 import { checkSystem } from '../core/bench-check.js';
 import { contractProblems } from '../core/bench-contract.js';
-import { nodeKind } from '../core/bench-kinds.js';
+import { nodeKind, createNode, loadKinds, ESP32_REFUSAL } from '../core/bench-kinds.js';
 import { isCByChoice } from '../core/bench-plan.js';
 import { programFirmware } from '../core/bench-top.js';
 import { prepareSystem, systemReport, termCaption } from '../core/bench-run.js';
@@ -23,6 +23,7 @@ import { esp32c3Contract, ESP32C3_FIDELITY } from '../core/bench-sim-esp32c3.js'
 import { nodeProgramOf, compileProgram } from '../core/device-program-build.js';
 import { writeHex } from '../packages/silinx-cortexm/src/image.js';
 import { clangRunner } from '../server/stm32-device-build.js';
+import '../server/esp32-spawn.js';
 import { image, NO_WATCHDOGS, FAST, REGS, US, MS } from './esp32c3-lib.mjs';
 import { RISCV } from './esp32c3-riscv-lib.mjs';
 
@@ -63,6 +64,24 @@ test('#9232 run by the scheduler: its console empty, no warning; none of its Pyt
   const rep = systemReport(r);
   assert.deepEqual([rep.warnings, rep.errors, rep.terminals, read], [[], [], { 'c3.usb': '' }, [FILE]]);
   assert.equal(r.sim.nodes.get('c3').node.value('GPIO5'), 1);
+});
+
+test('#9232 saved on a running bench, as its kind makes it: its inputs replayed on a new one, the same run; in MicroPython refused', async () => {
+  const r = await prepareSystem(SYS([C3()]), { firmware: async () => hexOf(FOLLOW) });
+  assert.ok(!r.error, r.error);
+  r.sim.run(50 * US);
+  const { node } = r.sim.nodes.get('c3'), next = [{ pin: 'GPIO9', t: 60 * US, value: 0 }];
+  assert.equal(node.unsaved, null);
+  const state = JSON.parse(JSON.stringify(node.save())), ctx = { firmware: { c3: { name: FILE, data: hexOf(FOLLOW) } } };
+  const after = node.run(100 * US, next).outputs, fresh = createNode(C3(), ctx).node;
+  assert.deepEqual(after.map((o) => [o.pin, o.value]), [['GPIO5', 0]]);
+  fresh.restore(state);
+  assert.deepEqual([fresh.value('GPIO5'), fresh.run(100 * US, next).outputs, fresh.messages()], [1, after, []]);
+  assert.equal(nodeKind('mcu:esp32').saves, ESP32_REFUSAL, 'its usual engine\'s, MicroPython\'s');
+  const inPython = C3({ lang: 'micropython', firmware: 'c3/main.py' });
+  await loadKinds(SYS([inPython]));
+  const py = createNode(inPython, { firmware: { c3: { name: 'c3/main.py', data: 'pass\n' } } }).node;
+  try { assert.throws(() => py.save(), { message: ESP32_REFUSAL }); } finally { py.dispose(); }
 });
 
 test('#9232 what does not run, said: no firmware, one that is no .hex, is empty or is another chip\'s; an MQTT link in C', () => {
