@@ -625,7 +625,8 @@ With the device's multiplier blocks known (the IDE gives them: a Spartan-3E's MU
 others wait for a later cycle (`pow` in double on a Basys2-100's 4). An inner loop unrolled over a partitioned
 array's memories keeps to the device too (#2249): it is not unrolled when the function, with its sub-modules or its region's
 processes, would take more multiplier blocks than the device has (or than `ALLOCATION` allows), more than twice the LUTs
-(floating-point operations, divisions), or, more than without it, over half the device's LUTs (`luts: N`), by an estimate. The report's `units` give each unit's widths, its
+(floating-point operations, divisions), or, more than without it, over half the device's LUTs (`luts: N`), by an estimate. A warning at the loop then says so, with the
+count: *this loop's inner loops are not unrolled over its arrays' memories: 16 multiplier blocks, 4 at most*. The report's `units` give each unit's widths, its
 blocks, its uses and its inputs, `blocks` their sum and `unitsNs` the longest path with their multiplexers; the View
 C Synthesis Report lists them, and, when that path is over the clock, the machine is scheduled again with each multiplication's operands held in
 registers written the cycle before (core/c-schedule.js, #2273); the report warns if it is still over. A sub-module

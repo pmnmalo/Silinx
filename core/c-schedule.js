@@ -23,7 +23,7 @@ import { hdlName } from './c-graph.js';
 import { operandOf, splitMuls } from './c-mul-split.js';
 import { placeLate } from './c-schedule-late.js';
 import { BOOL } from './c-types.js';
-import { blocksIn, logicOf } from './c-area.js';
+import { blocksIn, logicOf, notUnrolled, overBlocks, overLuts } from './c-area.js';
 import { DEFAULT_CLOCK, UNCERTAINTY, nodeDelay } from './c-timing.js';
 
 /** A sequential function's machine (core/c-fsmd.js) with its states split by the clock (ns). */
@@ -33,10 +33,16 @@ export function scheduled(checked, opts = {}, timing = {}) {
   // (inner loops unrolled over a partitioned array's memories, #2249: made as without them when they take more multiplier
   // blocks than the device has, or than ALLOCATION lets them; or more than twice the LUTs, an operation of many copied (a
   // floating-point one, a division); or over half the device's LUTs, more than without them)
-  const plain = { ...opts, banks: false };
-  if (mults !== null && m.units && blocksIn(m.units) > mults) return machine(checked, plain, timing);
-  const inLuts = mults === null && luts !== null, was = logicOf(machine(checked, plain, { ...timing, observe: null }), inLuts), now = logicOf(m, inLuts);
-  return now > 2 * was || (luts !== null && now > luts / 2 && now > was) ? machine(checked, plain, timing) : m;
+  const instead = (why) => {
+    const p = machine(checked, { ...opts, banks: false }, timing);
+    return { ...p, diagnostics: [...p.diagnostics, ...m.banked.map((at) => ({ ...at, message: notUnrolled(why), severity: 'warning' }))] };
+  };
+  const blocks = blocksIn(m.units);
+  if (mults !== null && blocks > mults) return instead(overBlocks(blocks, mults));
+  const inLuts = mults === null && luts !== null, now = logicOf(m, inLuts);
+  const was = logicOf(machine(checked, { ...opts, banks: false }, { ...timing, observe: null }), inLuts);
+  if (now > 2 * was) return instead(`about ${now} LUTs, ${was} without`);
+  return luts !== null && now > luts / 2 && now > was ? instead(overLuts(now, luts)) : m;
 }
 function machine(checked, opts, { clock = DEFAULT_CLOCK, family = 'artix7', mults = null, observe = null }) {
   const budget = clock * (1 - UNCERTAINTY);

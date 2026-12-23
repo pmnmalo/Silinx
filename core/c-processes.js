@@ -11,7 +11,7 @@
 // Isomorphic ES module: no DOM and no Node APIs.
 //
 //   cProcesses(source, checked, { file, lang, headers, cToHdl }) -> cToHdl's result, or { fallback: diagnostic }
-import { withInner } from './c-area.js';
+import { bankedOf, withInner } from './c-area.js';
 import { constValue, setConst, copyConsts } from './c-const-value.js';
 import { typeOf } from './c-types.js';
 import { hdlName } from './c-graph.js';
@@ -261,7 +261,7 @@ export function cProcesses(source, checked, { file, lang, headers, cToHdl, pipel
   // (the RTL blackboxes, a process's or in one, #2340: their files the co-simulation's)
   const bbs = [...new Map(reg.modules().flatMap((m) => m.gen.blackboxes || []).map((d) => [d.file, d])).values()];
   return { ok: true, ...(bbs.length ? { blackboxes: bbs } : {}), hdl, top: name, ports, diagnostics: diagnostics.sort(byLine), sequential: true, states: 0, memories, fifos, report, dataflow: true,
-    logic: withInner({ luts: 0, blocks: 0 }, procs.map((p) => p.mod.gen)), banked: procs.some((p) => p.mod.gen.banked) };
+    logic: withInner({ luts: 0, blocks: 0 }, procs.map((p) => p.mod.gen)), banked: bankedOf(procs.map((p) => p.mod.gen)) };
 }
 
 /** The report's region (#1706): its latency, the longest chain of processes one waiting for another's buffers (streams

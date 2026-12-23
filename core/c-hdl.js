@@ -29,7 +29,7 @@ import { loadBlackboxes, applyBlackboxes, blackboxHdl, declaredBlackboxes } from
 import { latencyPragma, markFabric, mulLimit } from './c-op-pragmas.js';
 import { isUnit, shareUnits, unitSource } from './c-float-units.js';
 import { bindable } from './c-bind.js';
-import { blocksIn, graphBlocks, graphLuts, logicOf, withInner } from './c-area.js';
+import { bankedOf, blocksIn, graphBlocks, graphLuts, logicOf, notUnrolled, overBlocks, overLuts, withInner } from './c-area.js';
 import { hierarchy, inlineMode, latencyOf, moduleRegistry, sharedGlobals } from './c-submodule.js';
 import { fftTop } from './hls-fft-hdl.js';
 import { DEEP_MESSAGE, isStackOverflow } from './c-limits.js';
@@ -64,7 +64,10 @@ function toHdl(source, opts) {
     const { mults = null, luts = null } = opts, many = mults !== null && gen.logic.blocks > mults;
     if (!many && !(luts !== null && gen.logic.luts > luts / 2)) return gen;
     const plain = toHdl(given, { ...opts, banks: false });
-    return many || plain.logic?.luts < gen.logic.luts ? { plain } : gen;
+    if (!many && !(plain.logic?.luts < gen.logic.luts)) return gen;
+    const why = many ? overBlocks(gen.logic.blocks, mults) : overLuts(gen.logic.luts, luts);
+    const said = gen.banked.map((at) => ({ ...at, message: notUnrolled(why), severity: 'warning' }));
+    return { plain: { ...plain, diagnostics: [...plain.diagnostics, ...said].sort((a, b) => a.line - b.line || a.col - b.col) } };
   };
   // (host: a loop of that top's DATAFLOW region made a process, core/c-dataflow-loops.js, #1706)
   const check = (src, t = host ?? top) => checkC(src, file, { headers, top: t, depths: host ? null : depths, synthesis: true, directives });   // (__SYNTHESIS__ defined, as Vitis HLS's, #1897)
@@ -270,7 +273,7 @@ function fromChecked(source, checked, { file = 'input.c', lang = 'vhdl', headers
     : { sequential: false };
   return { ok: true, ...(df.blackboxes?.length ? { blackboxes: bbs.list } : {}), hdl, top: name, ports, diagnostics, sequential: !!df.seq, ...(df.freeRun ? { freeRun: true } : {}), states: df.seq ? df.states.length + 2 : 0, memories: df.seq ? df.extMems.map((x) => ({ ...x, port: rn(x.name) })) : [], fifos: df.seq ? df.fifos.map((x) => ({ ...x, port: rn(x.name) })) : [], report,
     logic: withInner(df.seq ? { luts: logicOf(df, mults === null && luts !== null), blocks: blocksOf(df) } : { luts: graphLuts(df.graph, df.graph.nodes, mults === null && luts !== null), blocks: graphBlocks(df.graph) }, (df.instances || []).map((i) => i.gen)),
-    banked: !!df.banked || (df.instances || []).some((i) => i.gen.banked) };
+    banked: bankedOf([df, ...(df.instances || []).map((i) => i.gen)]) };
 }
 
 /** A function's arguments made constants of its body ({ name: BigInt }): its ports no more (FUNCTION_INSTANTIATE, #2244). */

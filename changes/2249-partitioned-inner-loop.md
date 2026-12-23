@@ -13,5 +13,5 @@ In detail:
   access not proved, and the loop is made as before. `DEPENDENCE variable=` of the array frees its memories.
   The hardware grows with the inner loop's iterations, each its own multiplier: the two examples' functions have 25 and 28
   multipliers, from 13. It is made only where the device has room: with more multipliers than the device's, over twice the LUTs, or
-  over half the device's LUTs and more than before, by an estimate, the loop is made as before (on a Basys2-100, the 73 designs of
+  over half the device's LUTs and more than before, by an estimate, the loop is made as before, with a warning that says so (on a Basys2-100, the 73 designs of
   the HLS corpus all are). `#pragma HLS PIPELINE off` in the loop around the inner one keeps the smaller on any device.

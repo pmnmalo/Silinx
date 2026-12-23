@@ -5,6 +5,8 @@
 //   logicOf(m, inLuts) -> LUTs     inLuts: the device has no multiplier blocks, its multiplications of LUTs
 //   graphLuts(graph, nodes, inLuts) -> LUTs     graphBlocks(graph) -> the 18 x 18 blocks of a combinational module
 //   withInner(own, gens) -> { luts, blocks }: a module's with those of the modules in it, each instance's
+//   bankedOf(gens) -> the loops so unrolled of a module and those in it
+//   notUnrolled(why), overBlocks(n, most), overLuts(n, device) -> the text of the warning that says so
 //   blocksIn(units) -> the multiplier blocks of a machine's units (core/c-bind.js)
 import { bindable } from './c-bind.js';
 import { operandOf } from './c-mul-split.js';
@@ -42,3 +44,14 @@ export function logicOf(m, inLuts = false) {
 }
 
 export const withInner = (own, gens) => gens.reduce((a, x) => ({ luts: a.luts + (x.logic?.luts ?? 0), blocks: a.blocks + (x.logic?.blocks ?? 0) }), own);
+
+/** The warning of a loop made without its inner loops unrolled, and why. */
+export const notUnrolled = (why) => `this loop's inner loops are not unrolled over its arrays' memories: ${why}`;
+export const overBlocks = (n, most) => `${n} multiplier blocks, ${most} at most`;
+export const overLuts = (n, device) => `about ${n} LUTs, over half the device's ${device}`;
+
+/** The loops with their inner loops unrolled over memories, of a module and those in it, each once; or null. */
+export function bankedOf(gens) {
+  const at = new Map(gens.flatMap((x) => x.banked || []).map((loc) => [`${loc.line}:${loc.col}`, loc]));
+  return at.size ? [...at.values()] : null;
+}
