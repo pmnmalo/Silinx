@@ -14,8 +14,18 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 
 const L = {
-  en: { file: 'File', item: 'New Project…', next: 'Next >', finish: 'Finish', example: 'Example:', board: 'Evaluation Development Board:', language: 'Preferred Language:', sumBoard: 'Board:        ' },
-  pt: { file: 'Ficheiro', item: 'Novo Projeto…', next: 'Seguinte >', finish: 'Concluir', example: 'Exemplo:', board: 'Placa de Desenvolvimento:', language: 'Linguagem Preferida:', sumBoard: 'Placa:          ' },
+  en: { file: 'File', item: 'New Project…', next: 'Next >', finish: 'Finish', example: 'Example:', board: 'Evaluation Development Board:', language: 'Preferred Language:', sumBoard: 'Board:        ',
+    made: 'made from the example', gates: (n) => [
+      `${n}: made from the example gates-fpga in Verilog, the project's Preferred Language (the example's own: VHDL-2008); 1 drawing(s) made again in it.`,
+      `${n}: its HDL written by hand stays as the example has it: nexys2/sim/tb_gates.vhd in VHDL-2008; new sources are Verilog.`,
+      'nexys2/src/gates.sch.json: its HDL is now in Verilog, nexys2/src/gates.v (nexys2/src/gates.vhd removed)'],
+    traffic: (n) => `${n}: made from the example traffic-fpga in VHDL-93, the project's Preferred Language (the example's own: VHDL-2008); 2 drawing(s) made again in it.` },
+  pt: { file: 'Ficheiro', item: 'Novo Projeto…', next: 'Seguinte >', finish: 'Concluir', example: 'Exemplo:', board: 'Placa de Desenvolvimento:', language: 'Linguagem Preferida:', sumBoard: 'Placa:          ',
+    made: 'feito a partir do exemplo', gates: (n) => [   // (#9860)
+      `${n}: feito a partir do exemplo gates-fpga em Verilog, a Linguagem Preferida do projeto (a do exemplo: VHDL-2008); 1 desenho(s) gerado(s) de novo nela.`,
+      `${n}: o seu HDL escrito à mão fica como o exemplo o tem: nexys2/sim/tb_gates.vhd em VHDL-2008; as fontes novas são em Verilog.`,
+      'nexys2/src/gates.sch.json: o seu HDL é agora em Verilog, nexys2/src/gates.v (nexys2/src/gates.vhd removido)'],
+    traffic: (n) => `${n}: feito a partir do exemplo traffic-fpga em VHDL-93, a Linguagem Preferida do projeto (a do exemplo: VHDL-2008); 2 desenho(s) gerado(s) de novo nela.` },
 };
 const warnings = async page => (await page.consoleText()).split('\n').filter(l => /WARNING|ERROR/.test(l));
 const consoleLines = page => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map(l => l.textContent));
@@ -44,7 +54,7 @@ async function newProject(page, l, name, steps) {
     await page.dialogButton(l.finish);
     await page.waitNoDialog();
     await page.waitFor(n => window.Silinx.project?.name === n, [name], { what: 'the project' });
-    await page.waitFor(n => [...document.querySelectorAll('#console-log .ln')].some(x => x.textContent.startsWith(`${n}: made from the example`)), [name], { what: 'the console\'s line' });
+    await page.waitFor((n, made) => [...document.querySelectorAll('#console-log .ln')].some(x => x.textContent.startsWith(`${n}: ${made}`)), [name, l.made], { what: 'the console\'s line' });
     return { summary: s, pj: await page.eval(() => ({ board: window.Silinx.project.board ?? null, part: window.Silinx.project.device.part, preferredLanguage: window.Silinx.project.preferredLanguage ?? null, vhdlStandard: window.Silinx.project.vhdlStandard ?? null })) };
   } };
 }
@@ -59,17 +69,14 @@ async function keepsChoice(page, l, suffix) {
   assert.ok(g.summary.endsWith(`\n  ${l.language} Verilog`), g.summary);
   assert.deepEqual(g.pj, { board: 'nexys2', part: 'xc3s500e', preferredLanguage: 'verilog', vhdlStandard: '2008' });
   const lines = await consoleLines(page);
-  for (const line of [
-    `GatesV${suffix}: made from the example gates-fpga in Verilog, the project's Preferred Language (the example's own: VHDL-2008); 1 drawing(s) made again in it.`,
-    `GatesV${suffix}: its HDL written by hand stays as the example has it: nexys2/sim/tb_gates.vhd in VHDL-2008; new sources are Verilog.`,
-    'nexys2/src/gates.sch.json: its HDL is now in Verilog, nexys2/src/gates.v (nexys2/src/gates.vhd removed)']) assert.ok(lines.includes(line), `${line}\n${lines.join('\n')}`);
+  for (const line of l.gates(`GatesV${suffix}`)) assert.ok(lines.includes(line), `${line}\n${lines.join('\n')}`);
   // (the example first, then the board and the language)
   const traffic = await newProject(page, l, `TrafficN${suffix}`, [['example', 'traffic-fpga'], ['board', 'nexys2'], ['language', 'vhdl-93']]);
   assert.deepEqual(traffic.shown, { board: 'nexys2', language: 'vhdl-93' });
   const t = await traffic.finish();
   assert.ok(t.summary.endsWith(`\n  ${l.language} VHDL-93`), t.summary);
   assert.deepEqual(t.pj, { board: 'nexys2', part: 'xc3s500e', preferredLanguage: 'vhdl', vhdlStandard: null });
-  assert.ok((await consoleLines(page)).includes(`TrafficN${suffix}: made from the example traffic-fpga in VHDL-93, the project's Preferred Language (the example's own: VHDL-2008); 2 drawing(s) made again in it.`));
+  assert.ok((await consoleLines(page)).includes(l.traffic(`TrafficN${suffix}`)));
   assert.deepEqual(await warnings(page), []);
 }
 
@@ -77,7 +84,7 @@ uiTest('#7930 regression: Nexys2 and Verilog chosen, then the gates example (or 
   await keepsChoice(page, L.en, '');
 });
 
-uiTest('#7930 in Portuguese: the same, the fields\' labels and the summary translated, the console\'s lines as they are', E, async (page) => {
+uiTest('#7930 in Portuguese: the same, the fields\' labels, the summary and the console\'s lines translated', E, async (page) => {
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
     await keepsChoice(page, L.pt, 'Pt');

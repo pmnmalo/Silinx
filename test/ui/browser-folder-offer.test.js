@@ -126,13 +126,13 @@ uiTest('#4962 browser edition, first run: a folder chosen; the browser\'s projec
   assert.deepEqual(await problems(page), []);
 }, { url: () => 'about:blank', skip: chromeOnly, timeout: 240000 });
 
-uiTest('#4962 browser edition, first run in Portuguese: the offer\'s buttons and the dialog translated; Copy', E, async (page) => {
+uiTest('#4962 browser edition, first run in Portuguese: the offer, its buttons, the dialog and the console\'s lines translated; Copy', E, async (page) => {
   await page.send('Page.addScriptToEvaluateOnNewDocument', { source: FAKE(`${site.url}__test/fs-access-fake.js`) });
   await boot(page);
   await newProject(page, 'InBrowser');
   await page.eval(() => localStorage.setItem('silinx.lang', 'pt'));
   await boot(page);
-  await page.waitConsole(/This browser can keep the projects in a folder on the disk/);
+  await page.waitConsole(/^Este navegador pode guardar os projetos numa pasta no disco/m);   // (the line too, #9860)
   assert.deepEqual(await offerButtons(page), [[['Escolher uma Pasta de Trabalho…', true], ['Manter Neste Navegador', true]]]);
   await clickAction(page, 'Escolher uma Pasta de Trabalho…');
   await page.waitDialog('Projetos Neste Navegador');
@@ -140,7 +140,7 @@ uiTest('#4962 browser edition, first run in Portuguese: the offer\'s buttons and
   assert.deepEqual(await page.eval(() => [...[...document.querySelectorAll('.dlg-overlay')].pop().querySelectorAll('.dlg-buttons .btn')].map((b) => b.textContent)), ['Copiar', 'Mover…', 'Agora Não']);
   await page.dialogButton('Copiar');
   await page.waitNoDialog();
-  await page.waitConsole(/^Copied 1 project/m);
+  await page.waitConsole(/^Copiado\(s\) 1 projeto\(s\) do armazenamento do navegador para a pasta 'Silinx-projects': InBrowser\.$/m);
   assert.deepEqual(await browserProjects(page), ['InBrowser']);
   assert.deepEqual(await problems(page), []);
 }, { url: () => 'about:blank', skip: chromeOnly, timeout: 180000 });

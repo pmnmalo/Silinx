@@ -424,7 +424,7 @@ async function switchStorage(what, fn, line = storageLine) {
   let st;
   try { st = await fn(); } catch (e) { commandError(what, e.message); return; }
   if (!st) return false;   // the folder picker was cancelled
-  log(line(st), 'ok');
+  appLog(line(st), 'ok');
   showLeftPage('start');
   return true;
 }
@@ -457,7 +457,7 @@ export async function copyBrowserProjects() {
   let r;
   try { r = await api.copyBrowserProjectsToFolder(); } catch (e) { commandError(what, e.message); return null; }
   const folder = api.storage().folder;
-  log(r.copied.length ? `Copied ${r.copied.length} project(s) from the browser's storage into the folder '${folder}': ${r.copied.join(', ')}.`
+  appLog(r.copied.length ? `Copied ${r.copied.length} project(s) from the browser's storage into the folder '${folder}': ${r.copied.join(', ')}.`
     : `No project copied into the folder '${folder}'.`, r.copied.length ? 'ok' : 'info');
   for (const n of r.skipped) uiLog(`WARNING: project '${n}' was not copied: the folder '${folder}' already has a project of that name.`, 'warn');
   if (!document.querySelector('.left-page[data-page=start]').hidden) renderStartPage();

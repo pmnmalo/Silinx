@@ -898,7 +898,7 @@ async function boot() {
     uiLog(`Browser edition: projects are stored ${where}. Implement Design and Generate Programming File run the Silinx toolchain here (the Spartan-3E, the Spartan-6 of the Nexys3 and the Atlys, and the Artix-7 of the Basys 3 and the Nexys A7); Configure Target Device programs the FPGA of the board and its Platform Flash over USB (Chrome / Edge).`, 'info');
     if (st.needsPermission) log(st.permissionPending ? `Waiting for the browser's permission to the workspace folder '${st.remembered}'…` : `The workspace folder '${st.remembered}' needs the browser's permission again: Start page > Reopen ${st.remembered}.`, st.permissionPending ? 'info' : 'warn');   // (late: web/js/storage-late.js, #4656)
     if (api.devSite) uiLog(`Development edition (built from main, not a release): its projects are kept apart from the stable edition's, ${new URL('../', location).href} (a workspace folder on the disk can be opened by both).`, 'warn');
-    persistBrowserStorage(st, log);   // (the browser's storage kept when the disk runs short, #4960: not waited for)
+    persistBrowserStorage(st, appLog);   // (the browser's storage kept when the disk runs short, #4960: not waited for)
   }
   try { S.devices = await api.devices(); } catch (e) { uiLog(`ERROR: cannot reach the Silinx server: ${e.message}`, 'err'); }
   // the start-up checks' warnings are in the Warnings tab until a project opens, as the lines written before
