@@ -535,10 +535,10 @@ function arraySliceNode(E, base, left, right, loc, dir) {
 // messages) compared with a vector is a vector literal; a concatenation of them, with vectors too, a vector (#9640).
 export function strAsLogic(n, other) {
   const cat = n.k === 'strcat' && other.t.kind === 'logic' && n.parts.filter(p => p.k !== 'str' || p.value).map(p => strAsLogic(p, other));
-  if (cat && cat.length && cat.every(p => p.t.kind === 'logic')) return fold({ k: 'cat', parts: cat, t: vecT(cat.reduce((w, p) => w + p.t.w, 0), other.t.s) });
+  if (cat && cat.length && cat.every(p => p.t.kind === 'logic')) return { ...fold({ k: 'cat', parts: cat, t: vecT(cat.reduce((w, p) => w + p.t.w, 0), other.t.s) }), ...(cat.every(p => p.bare) && { bare: true }) };
   if (n.k !== 'str' || other.t.kind !== 'logic' || !/^[01uxzwlh-]+$/i.test(n.value)) return n;
   const val = V.weak(V.fromBits(mapBits(n.value), !!other.t.s), weakBits(n.value), dashBits(n.value));
-  return { k: 'c', val, t: vecT(val.w, other.t.s) };
+  return { k: 'c', val, t: vecT(val.w, other.t.s), bare: true };   // (bare: its text names no type, elab-sign.js; #10037)
 }
 
 // A literal of std_logic characters where VHDL has a string ("X1", "10" beside or for one): bound again, as its text (#9637)
