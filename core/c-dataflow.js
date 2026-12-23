@@ -18,16 +18,20 @@ import { MAX_MEMORY_BITS, memoryMessage } from './c-limits.js';
 import { sizeofBytes } from './c-sizeof.js';
 
 const MAX_UNROLL = 65536;   // iterations unrolled in all, at most
+const MAX_OPS = 100000;   // a combinational top's operations, at most: more, no clock fits them (about 1 KB each, #10100)
+const MAX_NODES = 1000000;   // and with the constants its loops go through
 const NOT_COMB = '(a sequential module: not supported yet, #1526)';
 
 export class Stop extends Error {}
 
 export function dataflow(checked) {
   const f = new Flow(checked);
+  f.whole = true;
   const r = f.run();
   if (!f.rerun?.size) return r;
   // (a pointer read after a write under a condition: an input from the start, #1604)
   const again = new Flow(checked);
+  again.whole = true;
   again.preRead = f.rerun;
   return again.run();
 }
@@ -38,6 +42,7 @@ export class Flow {
     this.g = new Graph();
     this.diags = [];
     this.unrolled = 0;
+    this.whole = false;   // (the whole function as one combinational module: too large, it is a sequential one, #10100)
     this.T = this.g.const(1, BOOL);
     this.F = this.g.const(0, BOOL);
     this.inputs = new Map();   // port key -> { name, t, id }
@@ -242,7 +247,8 @@ export class Flow {
           }
         }
         first = false;
-        if (++this.unrolled > MAX_UNROLL) this.error(s.loc, `more than ${MAX_UNROLL} loop iterations to unroll: too large for a combinational module`);
+        if (++this.unrolled > MAX_UNROLL) this.error(s.loc, `more than ${MAX_UNROLL} loop iterations to unroll: too large for a combinational module${this.whole ? ` ${NOT_COMB}` : ''}`);
+        if (this.whole && (this.g.ops > MAX_OPS || this.g.nodes.length > MAX_NODES)) this.error(s.loc, `more than ${this.g.ops > MAX_OPS ? `${MAX_OPS} operations` : `${MAX_NODES} operations and constants`}, its loops unrolled: too large for a combinational module ${NOT_COMB}`);
         this.frame.loops.push(l);
         l.cont = this.F;
         try { this.stmt(s.body, base); }
