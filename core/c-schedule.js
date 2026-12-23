@@ -23,22 +23,28 @@ import { hdlName } from './c-graph.js';
 import { operandOf, splitMuls } from './c-mul-split.js';
 import { placeLate } from './c-schedule-late.js';
 import { BOOL } from './c-types.js';
-import { blocksIn, logicOf, notUnrolled, overBlocks, overLuts } from './c-area.js';
+import { mulBlocks } from './c-mul-blocks.js';
+import { fewer, logicOf, notUnrolled, overLuts } from './c-area.js';
 import { DEFAULT_CLOCK, UNCERTAINTY, nodeDelay } from './c-timing.js';
 
 /** A sequential function's machine (core/c-fsmd.js) with its states split by the clock (ns). */
 export function scheduled(checked, opts = {}, timing = {}) {
   const m = machine(checked, opts, timing), { mults = null, luts = null } = timing;
+  // (more multiplier blocks than the device has, or than ALLOCATION lets it take: made without its inner loops unrolled
+  // over a partitioned array's memories, #2249, then without a loop pipelined automatically around others, those inside
+  // it instead, #9882; a loop pipelined by its pragma is kept, core/c-hdl.js says the blocks it takes)
+  if (mults !== null && m.made > mults) {
+    const less = fewer(m, mults, (o) => machine(checked, { ...opts, ...o }, { ...timing, observe: null }));
+    if (less.how) { const p = machine(checked, { ...opts, ...less.how }, timing); return { ...p, diagnostics: [...p.diagnostics, ...less.said] }; }
+    return m;
+  }
   if (!m.banked) return m;
-  // (inner loops unrolled over a partitioned array's memories, #2249: made as without them when they take more multiplier
-  // blocks than the device has, or than ALLOCATION lets them; or more than twice the LUTs, an operation of many copied (a
-  // floating-point one, a division); or over half the device's LUTs, more than without them)
+  // (or more than twice the LUTs, an operation of many copied (a floating-point one, a division); or over half the
+  // device's LUTs, more than without them)
   const instead = (why) => {
     const p = machine(checked, { ...opts, banks: false }, timing);
     return { ...p, diagnostics: [...p.diagnostics, ...m.banked.map((at) => ({ ...at, message: notUnrolled(why), severity: 'warning' }))] };
   };
-  const blocks = blocksIn(m.units);
-  if (mults !== null && blocks > mults) return instead(overBlocks(blocks, mults));
   const inLuts = mults === null && luts !== null, now = logicOf(m, inLuts);
   const was = logicOf(machine(checked, { ...opts, banks: false }, { ...timing, observe: null }), inLuts);
   if (now > 2 * was) return instead(`about ${now} LUTs, ${was} without`);
@@ -67,7 +73,7 @@ function machine(checked, opts, { clock = DEFAULT_CLOCK, family = 'artix7', mult
     const ii = l.ii + more, n = l.trip ?? l.max;
     return { ...l, ii, cycles: n === null ? null : Math.ceil(n / (typeof l.unroll === 'number' ? l.unroll : 1)) * ii + 1 };
   });
-  return { ...m, loops, subStates };
+  return { ...m, loops, subStates, ...(mults !== null ? { made: mulBlocks(m) } : {}) };
 }
 
 // (a state that accesses a stream: next is "this state again while it waits, else where it goes", core/c-fsmd.js; the value

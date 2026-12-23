@@ -3,15 +3,15 @@
 // LUTs), on the high side. Its registers are not in it: a delay line's are mostly made of RAM or shift registers.
 //
 //   logicOf(m, inLuts) -> LUTs     inLuts: the device has no multiplier blocks, its multiplications of LUTs
-//   graphLuts(graph, nodes, inLuts) -> LUTs     graphBlocks(graph) -> the 18 x 18 blocks of a combinational module
+//   graphLuts(graph, nodes, inLuts) -> LUTs
 //   withInner(own, gens) -> { luts, blocks }: a module's with those of the modules in it, each instance's
-//   bankedOf(gens) -> the loops so unrolled of a module and those in it
-//   notUnrolled(why), overBlocks(n, most), overLuts(n, device) -> the text of the warning that says so
-//   blocksIn(units) -> the multiplier blocks of a machine's units (core/c-bind.js)
+//   loopsOf(gens, key) -> the loops so made of a module and those in it
+//   notUnrolled(why), overLuts(n, device) -> the text of the warning that says so
+//   fewer(m, most, make) -> { how, said }: the options that make m's function within `most` multiplier blocks, or nearer; none
+//                        when no other way takes fewer
 import { bindable } from './c-bind.js';
 import { operandOf } from './c-mul-split.js';
 
-const LIMB = 17;
 const constant = (g, x) => g.nodes[x].op === 'const';
 
 function nodeLuts(g, n, inLuts) {
@@ -30,11 +30,6 @@ function nodeLuts(g, n, inLuts) {
 
 export const graphLuts = (g, nodes, inLuts = false) => nodes.reduce((a, n) => a + nodeLuts(g, n, inLuts), 0);
 
-export const graphBlocks = (g) => g.nodes.reduce((a, n) => a + (n.op === 'mul' && bindable(g, n)
-  ? n.args.reduce((k, x) => k * Math.max(1, Math.ceil((operandOf(g, x, n.s)[1] - 1) / LIMB)), 1) : 0), 0);
-
-export const blocksIn = (units) => (units || []).reduce((a, u) => a + u.blocks, 0);
-
 export function logicOf(m, inLuts = false) {
   const g = m.graph;
   const roots = m.states.flatMap((st) => [st.next, st.stall, ...st.updates.values(),
@@ -47,11 +42,27 @@ export const withInner = (own, gens) => gens.reduce((a, x) => ({ luts: a.luts + 
 
 /** The warning of a loop made without its inner loops unrolled, and why. */
 export const notUnrolled = (why) => `this loop's inner loops are not unrolled over its arrays' memories: ${why}`;
-export const overBlocks = (n, most) => `${n} multiplier blocks, ${most} at most`;
+const overBlocks = (n, most) => `${n} multiplier blocks, ${most} at most`;
 export const overLuts = (n, device) => `about ${n} LUTs, over half the device's ${device}`;
 
-/** The loops with their inner loops unrolled over memories, of a module and those in it, each once; or null. */
-export function bankedOf(gens) {
-  const at = new Map(gens.flatMap((x) => x.banked || []).map((loc) => [`${loc.line}:${loc.col}`, loc]));
+/** The loops so made of a module and those in it (key: banked, their inner loops over memories; nested, pipelined
+ *  automatically around others), each once; or null. */
+export function loopsOf(gens, key) {
+  const at = new Map(gens.flatMap((x) => x[key] || []).map((loc) => [`${loc.line}:${loc.col}`, loc]));
   return at.size ? [...at.values()] : null;
+}
+
+const notWhole = (why) => `this loop is not pipelined automatically, the loops in it are: ${why}`;
+export function fewer(m, most, make) {
+  const why = overBlocks(m.made, most), warn = (at, message) => ({ ...at, message, severity: 'warning' });
+  let best = { made: m.made, how: null, said: [] }, how = {}, said = [], now = m;
+  for (const [key, opt, text] of [['banked', 'banks', notUnrolled], ['nested', 'nests', notWhole]]) {
+    if (best.made <= most || !now[key]) continue;
+    // (a loop said once: what was made of it in the end)
+    said = [...said.filter((d) => !now[key].some((at) => at.line === d.line && at.col === d.col)), ...now[key].map((at) => warn(at, text(why)))];
+    how = { ...how, [opt]: false };
+    now = make(how);
+    if (now.made < best.made) best = { made: now.made, how, said };
+  }
+  return best;
 }
