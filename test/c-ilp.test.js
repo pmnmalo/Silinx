@@ -189,8 +189,8 @@ test('#6625 a pipeline\'s exit known late: the next iteration waits for it, unle
 // (the kernels' warnings: the biquad's II raised by its feedback, y1 read before written, not its shift register's x1, #6999)
 const WARNINGS = { 'biquad.c': ["warning: 5: #pragma HLS PIPELINE II=1: II=2 made (a dependence at this clock: the next iteration reads 'y1' before this one has written it)"] };
 // (with one block: the diffeq's by 3 and by the step, of few bits, a block each in Yosys, #9882)
-const OVER = { 'diffeq.c': ["warning: 4: 'diffeq' takes 5 multiplier blocks in the Silinx toolchain, the device has 1"],
-  'biquad.c': ["warning: 3: 'biquad' takes 15 multiplier blocks in the Silinx toolchain, the device has 1: a pipelined loop's multiplications each have their own (#pragma HLS PIPELINE off in it shares them)", ...WARNINGS['biquad.c']] };
+const OVER = { 'diffeq.c': ["warning: 4: 'diffeq' takes about 5 multiplier blocks in the Silinx toolchain, by an estimate; the device has 1"],
+  'biquad.c': ["warning: 3: 'biquad' takes about 15 multiplier blocks in the Silinx toolchain, by an estimate; the device has 1: a pipelined loop's multiplications each have their own (#pragma HLS PIPELINE off in it shares them)", ...WARNINGS['biquad.c']] };
 const KERNELS = new URL('./hls-ilp/', import.meta.url);
 const kernel = (f) => fs.readFileSync(new URL(f, KERNELS), 'utf8');
 

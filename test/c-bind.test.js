@@ -115,7 +115,7 @@ for (const [name, call, args, t, over] of [['sinf', 'sinf(a)', 'float a', 'float
     const src = `#include <math.h>\n${t} f(${args}) {\n  return ${call};\n}\n`;
     const vals = name === 'pow' ? '2.0, 10.0' : '0.5';
     const tb = `${src}int main() {\n  ${t} a = ${name === 'pow' ? '2.0' : '0.5'};${name === 'pow' ? '\n  double b = 10.0;' : ''}\n  return f(${vals}) == ${call} ? 0 : 1;\n}\n`;
-    const said = over ? [`warning: 2: 'f' takes ${over} multiplier blocks in the Silinx toolchain, the device has 4`] : [];
+    const said = over ? [`warning: 2: 'f' takes about ${over} multiplier blocks in the Silinx toolchain, by an estimate; the device has 4`] : [];
     const warnings = (x) => x.diagnostics.map((d) => `${d.severity}: ${d.line}: ${d.message}`);
     const g = cToHdl(src, { file: 't.c', top: 'f', family: 'spartan3e', mults: 4 });
     assert.deepEqual(warnings(g), said);

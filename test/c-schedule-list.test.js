@@ -83,7 +83,7 @@ test('#6998 the kernels co-simulated in VHDL and Verilog with one block at 10 an
     assert.deepEqual(r.errors, [], at);
     assert.equal(r.pass, true, at);
     // (the diffeq's multiplications by few bits: a block each in Yosys, #9882)
-    assert.deepEqual(r.gen.diagnostics.map((x) => `${x.severity}: ${x.message}`), f === 'diffeq.c' ? ["warning: 'diffeq' takes 5 multiplier blocks in the Silinx toolchain, the device has 1"] : [], at);
+    assert.deepEqual(r.gen.diagnostics.map((x) => `${x.severity}: ${x.message}`), f === 'diffeq.c' ? ["warning: 'diffeq' takes about 5 multiplier blocks in the Silinx toolchain, by an estimate; the device has 1"] : [], at);
     // (the report's too: the held operands' multiplexers within the clock)
     assert.deepEqual(cReportLines(r.gen, { path: f, lang, clock }).warnings, [], at);
   }
