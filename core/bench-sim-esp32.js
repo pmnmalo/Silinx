@@ -32,7 +32,7 @@ import { FRAME_END, FRAME_START, frameText } from './micropython-net.js';
 
 /** The boards whose MicroPython runs behaviourally on this node (core/bench-doc.js MCU_BOARDS' arch): an ESP32's, a
  *  Raspberry Pi Pico 2's RP2350 (#6644: no RP2350 emulator; its `machine` the RP2 port's, its pins GP<n>). */
-export const MICROPYTHON_ARCHS = ['esp32', 'rp2350', 'nrf52'];
+export const MICROPYTHON_ARCHS = ['esp32', 'rp2350', 'nrf52', 'nrf52840'];
 const workers = new Map();   // (a node's engine made before its run: { sab, terminate } or { jspi })
 const isNode = typeof process !== 'undefined' && !!process.versions?.node && typeof window === 'undefined' && !globalThis.WorkerGlobalScope;
 
@@ -138,6 +138,15 @@ export const ESP8266_FIDELITY = [
   { kind: 'omits', text: 'interrupts (Pin.irq), its watchdog\'s reset of a program that never waits, deep sleep, its memory\'s limit, how it starts by GPIO0, GPIO2 and GPIO15 (Check says of a circuit that holds one at the wrong level), Wi-Fi but through the bench\'s network cables, the real firmware' },
 ];
 
+/** What the behavioural Arduino Nano 33 BLE Rev2 (#10124) models and what it does not. */
+export const NRF52840_FIDELITY = [
+  { kind: 'models', text: 'an Arduino Nano 33 BLE Rev2 in MicroPython, behavioural: MicroPython\'s WebAssembly port runs the program with Silinx\'s machine, its nrf port\'s (Pin, UART(0), Timer(1) to Timer(4), four PWM devices, the 8-bit ADC, SPI, I2C), and time; each line of Python 1 µs, a sleep its time' },
+  { kind: 'approximates', text: 'the timing of the program (a line\'s time, not the nRF52840\'s), a UART\'s, a PWM\'s, SPI\'s and I²C\'s pins as their waveforms at the program\'s rates, a Timer\'s callback between two lines of the program, its console its USB\'s' },
+  { kind: 'omits', text: 'its radio (Bluetooth), interrupts (Pin.irq), its temperature and battery readings, RTCounter, sleep, the real firmware (its Cortex-M4 not run), Arduino sketches and C' },
+];
+// (the notes of a board's MicroPython port, the ESP32's when it has none of its own)
+const PORT_FIDELITY = { esp8266: ESP8266_FIDELITY, nrf: NRF52840_FIDELITY };
+
 export class Esp32Node {
   // (its board's engine, and its MicroPython's modules and pins' names: a micro:bit's its own, core/bench-sim-nrf52.js)
   static arch = 'esp32';
@@ -161,7 +170,7 @@ export class Esp32Node {
     this.link = w.jspi ?? hostLink(w.sab);
     this.board = b;
     this.chip = boardChip(b);   // (its chip's MicroPython: its GPIOs, buses and their default pins, #6645)
-    this.fidelity = b.port === 'esp8266' ? ESP8266_FIDELITY : ESP32_FIDELITY;   // (the node contract's notes, #5499; a Pico 2's its own: core/bench-sim-rp2350.js)
+    this.fidelity = PORT_FIDELITY[b.port] ?? ESP32_FIDELITY;   // (the node contract's notes, #5499; a Pico 2's its own: core/bench-sim-rp2350.js)
     this.prefix = b.pinPrefix ?? 'GPIO';   // (its pins' names, the engine's too: GPIO<n>, a Pico 2's GP<n>, #6644)
     this.port = b.port ?? 'esp32';         // (its MicroPython port's machine: esp32, a Pico 2's rp2)
     this.pins = b.pins;

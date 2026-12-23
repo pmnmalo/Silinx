@@ -83,6 +83,7 @@ test('#1830 a report: no serial number, port or folder of this computer, the rig
 
 test('#1830 the cases: a processor board\'s own examples, an FPGA board\'s every FPGA example; chosen by board and example', () => {
   assert.deepEqual(examplesOf('nucleo-f401re').slice(0, 2), ['blinky-nucleo', 'traffic-nucleo']);
+  assert.deepEqual([examplesOf('nano-33-ble')[0], examplesOf('nano-33-ble').length], ['blinky-nano33ble', 6]);
   assert.deepEqual([examplesOf('arduino-nano').length, examplesOf('pico2')[0], examplesOf('basys2')[0]], [6, 'blinky-pico', 'gates-fpga']);
   const rig = readRig(rigOf({ boards: [UNO, { id: 'e', board: 'esp32-devkitc', serial: 'E' }] }));
   assert.equal(rigCases(rig).length, 12);

@@ -95,12 +95,12 @@ test('#7899 the languages: a class\'s, an architecture\'s among them, its boards
     { fpga: ['vhdl', 'verilog'], mcu: ['c', 'cpp', 'micropython'], codesign: ['vhdl', 'verilog'] });
   for (const c of Object.values(DEVICE_CLASSES)) assert.deepEqual(NODE_LANGS[c.node], c.langs, 'a class\'s languages are its node kind\'s');
   assert.deepEqual(Object.fromEntries(Object.keys(MCU_KINDS).map((a) => [a, archLangs(a)])),
-    { avr: ['c', 'cpp'], pic24: ['c'], pic16: ['c'], rp2040: ['micropython', 'c'], rp2350: ['micropython'], esp32: ['micropython'], esp32c3: ['micropython', 'c'], nrf52: ['micropython'], stm32: ['c'], msp430: ['c'] });
+    { avr: ['c', 'cpp'], pic24: ['c'], pic16: ['c'], rp2040: ['micropython', 'c'], rp2350: ['micropython'], esp32: ['micropython'], esp32c3: ['micropython', 'c'], nrf52: ['micropython'], nrf52840: ['micropython'], stm32: ['c'], msp430: ['c'] });
   for (const b of MCU_BOARDS) {
     assert.deepEqual(b.langs, archLangs(boardKind(b)), b.id);
     for (const l of b.langs) assert.ok(DEVICE_CLASSES.mcu.langs.includes(l), `${b.id}: ${l}`);
   }
-  assert.deepEqual(Object.keys(MCU_KINDS).filter(runsPython), ['rp2040', 'esp32', 'esp32c3', 'rp2350', 'nrf52']);
+  assert.deepEqual(Object.keys(MCU_KINDS).filter(runsPython), ['rp2040', 'esp32', 'esp32c3', 'rp2350', 'nrf52', 'nrf52840']);
   for (const none of ['zynq', 'artix7', 'nope', '__proto__', null, undefined]) { assert.equal(archLangs(none), undefined); assert.equal(runsPython(none), false); }
 });
 
@@ -120,9 +120,9 @@ test('#7899 the builds and the programmers: every class\'s and architecture\'s i
   const rows = [['fpga', DEVICE_CLASSES.fpga], ['codesign', DEVICE_CLASSES.codesign], ...Object.entries(MCU_KINDS)];
   const of = (k) => Object.fromEntries(rows.map(([id, r]) => [id, r[k]]));
   assert.deepEqual(of('builds'), { fpga: ['silinx'], codesign: ['silinx'], avr: ['avr-gcc', 'arduino-cli', 'avr-asm'], rp2040: ['rp2040'], esp32: [], esp32c3: ['esp32c3'], rp2350: [],
-    nrf52: ['microbit-hex'], pic24: ['pic24-asm', 'xc16'], pic16: [], stm32: ['stm32'], msp430: ['msp430'] });
+    nrf52: ['microbit-hex'], nrf52840: [], pic24: ['pic24-asm', 'xc16'], pic16: [], stm32: ['stm32'], msp430: ['msp430'] });
   assert.deepEqual(of('programmers'), { fpga: ['jtag'], codesign: ['jtag'], avr: ['avrdude'], rp2040: ['repl', 'circuitpy', 'uf2'], esp32: ['repl'], esp32c3: ['repl'], rp2350: ['repl', 'circuitpy'],
-    nrf52: ['microbit'], pic24: ['pickit'], pic16: ['ipe'], stm32: ['stlink'], msp430: ['mspdebug'] });
+    nrf52: ['microbit'], nrf52840: ['repl'], pic24: ['pickit'], pic16: ['ipe'], stm32: ['stlink'], msp430: ['mspdebug'] });
   assert.deepEqual([...new Set(rows.flatMap(([, r]) => r.builds))].sort(), Object.keys(BUILDS).sort());
   assert.deepEqual([...new Set(rows.flatMap(([, r]) => r.programmers))].sort(), Object.keys(PROGRAMMERS).sort());
   for (const [id, b] of Object.entries(BUILDS)) assert.ok(b.said, id);

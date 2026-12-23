@@ -35,7 +35,7 @@ async function call(name, args = {}) {
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
 const lines = t => t.split('\n').filter(l => l && !/^\[End of untrusted/.test(l));
 const EX = name => path.join(ROOT, 'examples', name);
-const UNO = PROCESSOR_EXAMPLES.avr;
+const UNO = PROCESSOR_EXAMPLES.avr.filter(n => n.endsWith('-arduino'));   // (the Nano 33 BLE Rev2's its own test, #10124)
 // (its System file: its shield's or its bench's, #6477)
 const sysName = n => exampleSystem(n).file;
 async function made(example) {

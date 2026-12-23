@@ -37,26 +37,29 @@ const LCD_PINS = ['RS', 'E', 'D4', 'D5', 'D6', 'D7'];
 
 // a board of 11 GPIOs (the C3's, the XIAOs'), the LEDs and the LCD on two 74HC595s in a chain: `ser`, `srclk`, `rclk`, `btn`
 // and `sw` its GPIOs
-const chained = ({ board, name, uart, ser, srclk, rclk, btn, sw }) => ({
+// (`pins`: a board whose MicroPython names its pins by its silkscreen, #10124: { 'D2': its part's pin }; else GPIOs' numbers)
+const chained = ({ board, name, uart, ser, srclk, rclk, btn, sw, pins }) => {
+  const of = (g) => (pins ? pins[g] : `GPIO${g}`), said = (...g) => (pins ? g.join(', ') : `GPIO${g.join(', ')}`), py = (g) => (pins ? `'${g}'` : g);
+  return ({
   board, name, uart,
   parts: [...common(25), { id: 'U1', type: '74595', x: 0, y: 55 }, { id: 'U2', type: '74595', x: 10, y: 55 }],
   // (two 74HC595s: U1's QA..QF the LCD's RS, E, D4..D7, its QH' into U2, whose QA..QH are LD0..LD7)
   joins: [
-    [`B.GPIO${ser}`, 'U1.SER', 'blue'], ['U1.QH\'', 'U2.SER', 'blue'],
-    ...['U1', 'U2'].flatMap((u) => [[`B.GPIO${srclk}`, `${u}.SRCLK`, 'white'], [`B.GPIO${rclk}`, `${u}.RCLK`, 'white'], [`${u}.VCC`, 'B.3V3', 'red'],
+    [`B.${of(ser)}`, 'U1.SER', 'blue'], ['U1.QH\'', 'U2.SER', 'blue'],
+    ...['U1', 'U2'].flatMap((u) => [[`B.${of(srclk)}`, `${u}.SRCLK`, 'white'], [`B.${of(rclk)}`, `${u}.RCLK`, 'white'], [`${u}.VCC`, 'B.3V3', 'red'],
       [`${u}.SRCLR̅`, 'B.3V3', 'red'], [`${u}.OE̅`, 'B.GND', 'black'], [`${u}.GND`, 'B.GND', 'black']]),
     ...['QA', 'QB', 'QC', 'QD', 'QE', 'QF', 'QG', 'QH'].map((q, i) => [`U2.${q}`, `LD${i}.A`, 'green']),
     ...[...Array(8).keys()].map((i) => [`LD${i}.K`, 'B.GND', 'black']),
-    ...inputs(btn.map((n) => `GPIO${n}`), sw.map((n) => `GPIO${n}`)),
+    ...inputs(btn.map(of), sw.map(of)),
     ...['QA', 'QB', 'QC', 'QD', 'QE', 'QF'].map((q, i) => [`U1.${q}`, `LCD1.${LCD_PINS[i]}`, 'orange']),
   ],
-  shield: `# the shield (bench/bench.circ.json): two 74HC595s in a chain, SER on GPIO${ser}, SRCLK on GPIO${srclk}, RCLK on GPIO${rclk}: U2's
-# QA..QH LD0..LD7, U1's QA..QF the LCD 16x2's RS, E and D4..D7 (its RW on GND); BTN0..BTN3 on GPIO${btn.join(', ')} (1 while
-# pressed: pull-downs on the shield), SW0..SW3 on GPIO${sw.join(', ')} (1 when on)
-SER, SRCLK, RCLK = Pin(${ser}, Pin.OUT), Pin(${srclk}, Pin.OUT), Pin(${rclk}, Pin.OUT)
+  shield: `# the shield (bench/bench.circ.json): two 74HC595s in a chain, SER on ${said(ser)}, SRCLK on ${said(srclk)}, RCLK on ${said(rclk)}: U2's
+# QA..QH LD0..LD7, U1's QA..QF the LCD 16x2's RS, E and D4..D7 (its RW on GND); BTN0..BTN3 on ${said(...btn)} (1 while
+# pressed: pull-downs on the shield), SW0..SW3 on ${said(...sw)} (1 when on)
+SER, SRCLK, RCLK = Pin(${py(ser)}, Pin.OUT), Pin(${py(srclk)}, Pin.OUT), Pin(${py(rclk)}, Pin.OUT)
 # (inputs pulled down, off with no shield: its pull-downs and switches win)
-BTNS = [Pin(n, Pin.IN, Pin.PULL_DOWN) for n in (${btn.join(', ')})]
-SWS = [Pin(n, Pin.IN, Pin.PULL_DOWN) for n in (${sw.join(', ')})]
+BTNS = [Pin(n, Pin.IN, Pin.PULL_DOWN) for n in (${btn.map(py).join(', ')})]
+SWS = [Pin(n, Pin.IN, Pin.PULL_DOWN) for n in (${sw.map(py).join(', ')})]
 # the two 74HC595s' bytes: U2's (the LEDs), U1's (the LCD's RS on QA, E on QB, D4..D7 on QC..QF)
 OUT = [0, 0]
 
@@ -97,6 +100,7 @@ def shift():
 
 `),
 });
+};
 
 // a board of fewer GPIOs still (an ESP8266's, #10123): the buttons and switches on a 74HC165 too, its clock the 74HC595s'
 // (their outputs change at RCLK only): `load` its SH/LD, `keys` its QH
@@ -173,6 +177,10 @@ SWS = [Pin(n, Pin.IN, Pin.PULL_DOWN) for n in (39, 21, 47, 48)]
   // GPIO4)
   d1mini: chainedIn({ board: 'd1-mini', name: 'LOLIN D1 mini', uart: 'UART0', ser: 13, srclk: 14, rclk: 12, load: 16, keys: 5 }),
   nodemcu: chainedIn({ board: 'nodemcu-v1', name: 'NodeMCU DevKit v1.0', uart: 'UART0', ser: 13, srclk: 14, rclk: 12, load: 16, keys: 5 }),   // (the same GPIOs)
+  // (the Nano 33 BLE Rev2's, #10124: D2…D12; its nrf port's Timer has its period in µs and a start() of its own)
+  nano33ble: { ...chained({ board: 'nano-33-ble', name: 'Arduino Nano 33 BLE Rev2', uart: 'UART0', ser: 'D2', srclk: 'D3', rclk: 'D4', btn: ['D5', 'D6', 'D7', 'D8'], sw: ['D9', 'D10', 'D11', 'D12'],
+    pins: { D2: 'P43', D3: 'P44', D4: 'P47', D5: 'P45', D6: 'P46', D7: 'P23', D8: 'P21', D9: 'P27', D10: 'P34', D11: 'P33', D12: 'P40' } }),
+    port: (py) => py.replace('Timer(0).init(mode=Timer.PERIODIC, period=10, callback=watch)', 'Timer(1, period=10000, mode=Timer.PERIODIC, callback=watch).start()').replace(/The\n# ESP32's MicroPython reads/, 'Its\n# MicroPython reads') },
 };
 
 // ------------------------------------------------------------------ the bench
@@ -203,12 +211,12 @@ function bench(n, k, devkitc) {
 function program(py, k) {
   const b = BOARDS[k];
   // (its sentence may be broken over two lines after `with`)
-  let out = py.replace(/\bon an ESP32 DevKitC( with\s+(?:# )?its shield)/, `on ${/^(XIAO|LOLIN)/.test(b.name) ? 'a' : 'an'} ${b.name}$1`);
+  let out = py.replace(/\bon an ESP32 DevKitC( with\s+(?:# )?its shield)/, `on ${/^(XIAO|LOLIN|NodeMCU)/.test(b.name) ? 'a' : 'an'} ${b.name}$1`);
   const shield = /# the shield \(bench\/bench\.circ\.json\)[\s\S]*?\nSWS = [^\n]*\n/;
   if (!shield.test(out)) throw new Error('no shield in its program');
   out = out.replace(shield, b.shield);
   if (b.leds) out = out.replace(/def leds\(v\):\n(?: {4}[^\n]*\n)+/, b.leds);
-  return b.lcd(out);
+  return b.lcd(b.port ? b.port(out) : out);
 }
 
 /** Every file of the examples on the boards: { path (from the repository's root): text }. */

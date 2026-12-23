@@ -1,4 +1,4 @@
-# main.py: the clock example (the FPGA's: a digital clock set with the buttons) on an NodeMCU DevKit v1.0 with its shield,
+# main.py: the clock example (the FPGA's: a digital clock set with the buttons) on a NodeMCU DevKit v1.0 with its shield,
 # in MicroPython.
 #   LCD     : hours and minutes, HH:MM (the colon blinks every second), on its first row; what it shows on its second
 #   BTN3    : hours + 1

@@ -96,6 +96,17 @@ const NOTES = {
     'os seus contactos D0 a D10, pelo número do seu GPIO; em MicroPython também pelo seu nome na placa, com os pinos predefinidos do MicroPython para esta placa',
   "its BOOT and RESET buttons, its charge LED, its battery's charger and pads, the JTAG pads under it and its antenna":
     'os seus botões BOOT e RESET, o seu LED de carga, o carregador e os contactos da sua bateria, os contactos JTAG por baixo dela e a sua antena',
+  // (the Nano 33 BLE Rev2, #10124)
+  "an Arduino Nano 33 BLE Rev2 in MicroPython, behavioural: MicroPython's WebAssembly port runs the program with Silinx's machine, its nrf port's (Pin, UART(0), Timer(1) to Timer(4), four PWM devices, the 8-bit ADC, SPI, I2C), and time; each line of Python 1 µs, a sleep its time":
+    "um Arduino Nano 33 BLE Rev2 em MicroPython, comportamental: a versão WebAssembly do MicroPython corre o programa com o machine do Silinx, o da versão nrf (Pin, UART(0), Timer(1) a Timer(4), quatro dispositivos de PWM, o ADC de 8 bits, SPI, I2C), e time; cada linha de Python 1 µs, um sleep o seu tempo",
+  "the timing of the program (a line's time, not the nRF52840's), a UART's, a PWM's, SPI's and I²C's pins as their waveforms at the program's rates, a Timer's callback between two lines of the program, its console its USB's":
+    "a temporização do programa (o tempo de uma linha, não o do nRF52840), os pinos de uma UART, de um PWM, do SPI e do I²C como as suas formas de onda aos ritmos do programa, a chamada de um Timer entre duas linhas do programa, a sua consola a do seu USB",
+  "its radio (Bluetooth), interrupts (Pin.irq), its temperature and battery readings, RTCounter, sleep, the real firmware (its Cortex-M4 not run), Arduino sketches and C":
+    "o seu rádio (Bluetooth), interrupções (Pin.irq), as suas leituras de temperatura e de bateria, RTCounter, os modos de repouso, o firmware real (o seu Cortex-M4 não corre), sketches do Arduino e C",
+  "its pins by the names on the board (Pin('D2'), Pin('A0')) and its LED on D13 (on at 1), its 5V pin not connected, as it is made":
+    "os seus pinos pelos nomes na placa (Pin('D2'), Pin('A0')) e o seu LED no D13 (aceso a 1), o seu pino 5V não ligado, tal como é feita",
+  "its motion sensors (BMI270, BMM150), its RGB LED, its reset button and RST pins, AREF, VIN and its VUSB pads":
+    "os seus sensores de movimento (BMI270, BMM150), o seu LED RGB, o seu botão de reset e os pinos RST, AREF, VIN e os seus contactos VUSB",
   "an ESP8266 in MicroPython, behavioural: MicroPython's WebAssembly port runs the program with Silinx's machine, its esp8266 port's (Pin, UART, Timer, one PWM frequency for all pins, ADC(0), SPI(1), I2C in software), and time; each line of Python 1 µs, a sleep its time":
     'um ESP8266 em MicroPython, comportamental: a versão WebAssembly do MicroPython corre o programa com o machine do Silinx, o da versão esp8266 (Pin, UART, Timer, uma só frequência de PWM para todos os pinos, ADC(0), SPI(1), I2C por software), e time; cada linha de Python 1 µs, um sleep o seu tempo',
   "the timing of the program (a line's time, not the chip's, at 80 or 160 MHz alike), a UART's, a PWM's, SPI's and I²C's pins as their waveforms at the program's rates, its console on no pin (the board's is on TX and RX)":

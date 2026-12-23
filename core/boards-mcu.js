@@ -29,6 +29,7 @@ const picoPins = ({ w = false } = {}) => [...[...Array(23).keys()], ...(w ? [] :
 const picoBuses = () => ({ spis: { SPI0: { sck: 'GP18', mosi: 'GP19', miso: 'GP16', ss: 'GP17' }, SPI1: { sck: 'GP10', mosi: 'GP11', miso: 'GP8', ss: 'GP9' } },
   i2cs: { I2C0: { scl: 'GP5', sda: 'GP4' }, I2C1: { scl: 'GP7', sda: 'GP6' } } });
 // (a micro:bit's edge connector's GPIOs: 17 and 18 are its 3V, #6646)
+const nano33BlePins = () => [35, 42, 43, 44, 47, 45, 46, 23, 21, 27, 34, 33, 40, 13, 4, 5, 30, 29, 31, 2, 28, 3].map(n => `P${n}`);   // (D1, D0, D2…D13, A0…A7)
 const microbitPins = () => [...[...Array(17).keys()], 19, 20].map(n => `P${n}`);
 // (the STM32 boards', #6647: their headers' port pins. A Nucleo-64's morpho connectors hold every pin of its STM32F401RE
 // (its LQFP64 has no PB11) but its SWD's (PA13, PA14), its LSE crystal's (PC14, PC15) and its HSE's (PH0, PH1: the
@@ -51,7 +52,7 @@ const FR2433_J2 = ['P1_1', 'P2_2', 'P3_2', 'P2_6', 'P2_5', 'P3_1', 'P2_1', 'P2_0
 const pic24Pins = () => Object.entries(PIC24_PINS).flatMap(([p, bits]) => bits.map(b => `R${p}${b}`));
 // (a PIC16F877A's port pins: RA0..RA5, RB0..RB7, RC0..RC7, RD0..RD7, RE0..RE2)
 const pic16Pins = () => [['A', 6], ['B', 8], ['C', 8], ['D', 8], ['E', 3]].flatMap(([p, n]) => Array.from({ length: n }, (_, k) => `R${p}${k}`));
-/** The microcontrollers' boards: their engine (`arch`: avr, avr8js's; pic24, silinx-pic24's; rp2040, rp2040js's; esp32 and nrf52 (the micro:bit), MicroPython in WebAssembly; stm32, silinx-cortexm's; msp430, silinx-msp430's), their pins, their I/O
+/** The microcontrollers' boards: their engine (`arch`: avr, avr8js's; pic24, silinx-pic24's; rp2040, rp2040js's; esp32, nrf52 (the micro:bit) and nrf52840, MicroPython in WebAssembly; stm32, silinx-cortexm's; msp430, silinx-msp430's), their pins, their I/O
  *  voltage, their network (`network`: an MQTT interface it may have), their firmware's kinds (`firmwares`: its files' extensions; a MicroPython board's its program's), the languages it
  *  takes (`langs`, its kind's, the first its default), its Python firmwares (`runtimes`: a node's `runtime`, the first its default, #5697), their UARTs ({ name: { tx, rx } }), their SPI buses ({ name: { sck, mosi, miso, ss } }), their I²C buses
  *  ({ name: { scl, sda } }). The Explorer 16/32's UART is its USB-UART's pins (the MCP2221A's: the device's TX RF5, its
@@ -142,6 +143,13 @@ const BOARD_ROWS = [
   // program reads); SPI on its default P13, P15, P14, SS the program's pin, P16; I²C on its default P19, P20)
   { id: 'microbit-v2', name: 'BBC micro:bit v2', arch: 'nrf52', mcu: 'nRF52833', clockHz: 64e6, vio: 3.3, pins: microbitPins(), firmwares: ['py'], pinPrefix: 'P', port: 'microbit', uarts: { UART: { tx: 'P1', rx: 'P2' } }, rxFloats: true,
     spis: { SPI: { sck: 'P13', mosi: 'P15', miso: 'P14', ss: 'P16' } }, i2cs: { I2C: { scl: 'P19', sda: 'P20' } } },
+  // (an Arduino Nano 33 BLE Rev2, #10124: an Arduino by its Board Type, its nRF52840 in MicroPython alone, behavioural as the
+  // ESP32's, its machine MicroPython's nrf port's (core/esp32-python.js's nrf, v1.29.0's ARDUINO_NANO_33_BLE_SENSE); its pins
+  // P<n>, the chip's (P43 its P1.11, 32 + 11), by Arduino's full pinout and schematic (ABX00071, V6.3) and MicroPython's
+  // pins.csv, which agree; its console its USB's; its LED on D13, lit at 1; none of its pins 5 V tolerant (its data sheet,
+  // section 1))
+  { id: 'nano-33-ble', name: 'Arduino Nano 33 BLE Rev2', arch: 'nrf52840', type: 'avr', port: 'nrf', chip: 'nrf52840', mcu: 'nRF52840', led: 'P13', starterLed: 'LED_BUILTIN', clockHz: 64e6, vio: 3.3, pins: nano33BlePins(), firmwares: ['py'], pinPrefix: 'P', uarts: { UART0: { tx: 'P35', rx: 'P42' } },
+    spis: { SPI0: { sck: 'P13', mosi: 'P33', miso: 'P40', ss: 'P34' } }, i2cs: { I2C0: { scl: 'P2', sda: 'P31' } } },
   // (the STM32 boards, #6647: silinx-cortexm's parts, their programs in C (the project's main.c and Silinx's stm32.h),
   // built by arm-none-eabi-gcc or, in the browser, clang (`build`: core/bench-plan.js nodeStm32), programmed by an ST-Link
   // (`programmer`); `chip` the part, `hse` the board's external clock (the

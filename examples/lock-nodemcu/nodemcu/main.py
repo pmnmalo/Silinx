@@ -1,4 +1,4 @@
-# main.py: the lock example (the FPGA's: a combination lock) on an NodeMCU DevKit v1.0 with its shield, in MicroPython.
+# main.py: the lock example (the FPGA's: a combination lock) on a NodeMCU DevKit v1.0 with its shield, in MicroPython.
 # The code is 2 0 2 6: set a digit on the switches, press Enter, the next digit, Enter... The four digits right open the
 # lock; a wrong one locks it for a penalty (3 s, then 6 s: the seconds left on the LCD), and the third wrong one sounds
 # the alarm until reset.

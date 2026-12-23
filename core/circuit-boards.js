@@ -41,6 +41,7 @@ export const BOARD_ART = {
   'arduino-leonardo': { w: 486, h: 378, pitch: 18, pin1: [126, 18] },     // (2.7 x 2.1 inch, #10121)
   'arduino-mega': { w: 720, h: 378, pitch: 18, pin1: [126, 18] },     // (4 x 2.1 inch, #10121; its headers from D7 on where they are)
   'arduino-nano': { w: 415.2, h: 175.2, pitch: 24, pin1: [39.6, 159.6] },   // (1.73 x 0.73 inch)
+  'nano-33-ble': { w: 408, h: 168, pitch: 24, pin1: [36, 156] },   // (43.18 x 17.78 mm: its data sheet's section 5.1, #10124)
   // (its PCB 27.9 mm wide, its headers 1 inch apart, #5495; its module's antenna past the PCB's end on the left, its USB
   // socket's on the right, as Espressif's photo and pin layout of it)
   'esp32-devkitc': { w: 525, h: 264, pitch: 24, pin1: [67, 252] },
@@ -233,6 +234,18 @@ function nano() {
   const pins = names.map((s, i) => pin(i + 1, s, ...mcuPin(b, s), i < 15 ? i : 29 - i, i < 15 ? 0 : -6, mcuMore(b, s, V)));
   return { type: 'arduino-nano', title: 'Arduino Nano', kind: 'board', board: b.id, vio: b.vio, prefix: 'A', dip: 30, size: artSize('arduino-nano'),
     pins, bridges: power(pins) };
+}
+// an Arduino Nano 33 BLE Rev2 (#10124), the Nano's shape and places, its USB on the right: TX, RX, RST, GND, D2…D12 along its
+// bottom edge, VIN, GND, RST, 5V, A7…A0, AREF, 3V3, D13 along its top, 0.6 inch above; each pin the chip's; its 5V not connected as it is
+// made (VUSB, its solder pads' name), nor VIN, AREF and RST simulated
+export const NANO33_SILK = { P35: 'TX', P42: 'RX', P43: 'D2', P44: 'D3', P47: 'D4', P45: 'D5', P46: 'D6', P23: 'D7', P21: 'D8', P27: 'D9', P34: 'D10', P33: 'D11', P40: 'D12', P13: 'D13',
+  P4: 'A0', P5: 'A1', P30: 'A2', P29: 'A3', P31: 'A4', P2: 'A5', P28: 'A6', P3: 'A7', VUSB: '5V' };
+function nano33() {
+  const b = mcuBoard('nano-33-ble'), V = { volts: b.vio };
+  const names = ['P35', 'P42', 'RST', 'GND', 'P43', 'P44', 'P47', 'P45', 'P46', 'P23', 'P21', 'P27', 'P34', 'P33', 'P40',
+    'P13', '3V3', 'AREF', 'P4', 'P5', 'P30', 'P29', 'P31', 'P2', 'P28', 'P3', 'VUSB', 'RST', 'GND', 'VIN'];
+  const pins = names.map((s, i) => pin(i + 1, s, ...mcuPin(b, s), i < 15 ? i : 29 - i, i < 15 ? 0 : -6, mcuMore(b, s, V)));
+  return { type: b.id, title: b.name, kind: 'board', board: b.id, vio: b.vio, prefix: 'A', dip: 30, size: artSize(b.id), pins, bridges: power(pins) };
 }
 // an ESP32 DevKitC (V4, #5495), seen from above, its module's antenna on the left and its micro-USB socket on the right:
 // J2 (3V3, EN, GPIO36…, 5V) along its bottom edge, J3 (GND, GPIO23…, CLK) along its top edge, 1 inch above, each from its
@@ -868,7 +881,7 @@ function esp8266(id, pads) {
   const pins = pads.map((s, i) => pin(i + 1, s, ...mcuPin(b, s), i < n ? i : 2 * n - 1 - i, i < n ? 0 : -9, mcuMore(b, s, V)));
   return { type: id, title: b.name, kind: 'board', board: b.id, vio: b.vio, prefix: 'E', size: artSize(id), pins, bridges: power(pins) };
 }
-export const BOARD_PARTS = [uno(), nano(), mega(), leonardo(), esp32(), esp32Devkit('esp32-c3-devkitm'), esp32Devkit('esp32-s3-devkitc'), xiao('xiao-esp32c3'), xiao('xiao-esp32s3'), esp8266('d1-mini', D1_MINI_PADS), esp8266('nodemcu-v1', NODEMCU_PADS), pico('pico'), pico('pico-w'), pico('pico2'), pico('pico2-w'), microbit(), bluepill(), nucleo(), launchpad('msp-exp430g2et', G2ET_HEADERS), launchpad('msp-exp430fr2433', FR2433_HEADERS), explorer(), picdem(), ...FPGA_BOARDS.map(fpgaBoard), cmodA7(), papilio(), ...KIT_BOARDS, ...TERASIC_BOARDS, fpgaBoard(ARTY_S7), edge(), realDigital('boolean'), realDigital('urbana'), icestick(), ...VGA_BOARDS.map(vgaBoard), icestickVga()];
+export const BOARD_PARTS = [uno(), nano(), mega(), leonardo(), nano33(), esp32(), esp32Devkit('esp32-c3-devkitm'), esp32Devkit('esp32-s3-devkitc'), xiao('xiao-esp32c3'), xiao('xiao-esp32s3'), esp8266('d1-mini', D1_MINI_PADS), esp8266('nodemcu-v1', NODEMCU_PADS), pico('pico'), pico('pico-w'), pico('pico2'), pico('pico2-w'), microbit(), bluepill(), nucleo(), launchpad('msp-exp430g2et', G2ET_HEADERS), launchpad('msp-exp430fr2433', FR2433_HEADERS), explorer(), picdem(), ...FPGA_BOARDS.map(fpgaBoard), cmodA7(), papilio(), ...KIT_BOARDS, ...TERASIC_BOARDS, fpgaBoard(ARTY_S7), edge(), realDigital('boolean'), realDigital('urbana'), icestick(), ...VGA_BOARDS.map(vgaBoard), icestickVga()];
 
 /** The FPGA boards' own I/O pins added to BOARD_PARTS, from their points' table (core/board-io-table.js). */
 function addIoPins({ boardIoPoints }) {

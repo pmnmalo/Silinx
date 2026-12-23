@@ -178,11 +178,11 @@ test('#5499 the notes by kind: a node\'s by the engine it runs on, a part\'s eve
 });
 
 // (each processor board's engine as a run has it, no program built: its firmware none, or a Python program of nothing; an
-// ESP32's and a micro:bit's, made in a Worker, in test/mcp-system-esp32.test.js)
+// ESP32's and a micro:bit's, made in a Worker, in test/mcp-system-esp32.test.js, a Nano 33 BLE's in test/mcp-nano-33-ble.test.js)
 test('#10220 a run says what every processor board\'s engine leaves out, as Check Bench does: none dropped by the scheduler', async () => {
   await loadRp2040(['micropython', 'circuitpython']);
   await loadRp2350(['micropython', 'circuitpython']);
-  const nodes = MCU_BOARDS.filter((b) => !['esp32', 'nrf52'].includes(b.arch)).flatMap((b) => {
+  const nodes = MCU_BOARDS.filter((b) => !['esp32', 'nrf52', 'nrf52840'].includes(b.arch)).flatMap((b) => {
     const n = { id: b.id, kind: 'mcu', board: b.id, interfaces: [] };
     return /^rp2/.test(b.arch) ? [n, { ...n, id: `${b.id}-cp`, runtime: 'circuitpython' }, ...(b.arch === 'rp2040' ? [{ ...n, id: `${b.id}-c`, lang: 'c' }] : [])] : [n];
   });

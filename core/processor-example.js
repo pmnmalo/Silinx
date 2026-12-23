@@ -2,7 +2,7 @@
 // A processor board's example made on another board of its type (#5874), moved out of core/processor-board.js so that New
 // Project loads it on first use (#6477: the start-up's budget). Isomorphic module (browser + Node).
 import { BOARD_TYPES, boardsOfType, examplesFit } from './processor-board.js';
-import { BOARD_SUFFIX } from './examples.js';
+import { BOARD_SUFFIX, PROCESSOR_EXAMPLES, exampleBoardOf } from './examples.js';
 import { mcuBoard, mcuType, readBenchModel } from './bench-doc.js';
 
 /**
@@ -20,7 +20,9 @@ export function exampleOnBoard(pj, { path, text }, board) {
   if (board === pj.board) return { project: pj, writes: [] };
   // (its bench wired to its board's pins: not on a board of examples of its own, its own named, #6645)
   if (!examplesFit(pj.board, board)) {
-    const own = BOARD_SUFFIX[board] && BOARD_SUFFIX[pj.board] ? pj.name.replace(new RegExp(`-${BOARD_SUFFIX[pj.board]}$`), `-${BOARD_SUFFIX[board]}`) : null;
+    // (a board with no suffix of its own has its type's first board's, an Arduino Uno's `-arduino`, #10124)
+    const names = PROCESSOR_EXAMPLES[mcuType(to)], suffix = (b) => BOARD_SUFFIX[b] ?? names.find(n => !exampleBoardOf(n))?.split('-').at(-1);
+    const own = names.find(n => n === pj.name.replace(new RegExp(`-${suffix(pj.board)}$`), `-${suffix(board)}`));
     return { error: `${pj.name} is wired to the ${from.name}'s pins, not the ${to.name}'s: ${own ? `its own is ${own}` : `start the ${to.name}'s project empty`}` };
   }
   const r = readBenchModel(text, { path });

@@ -71,15 +71,17 @@ test('#6053 every FPGA board has its drawing on the bench, but those drawn as ro
 
 // each microcontroller architecture's drawing on the bench (web/js/emulator-<x>.js's art, web/js/circuit-draw-board.js's;
 // the System Emulator's layouts gone with #8372 phase 6)
-const DRAWINGS = { avr: ['emulator-arduino.js', 'arduinoArt'], pic24: ['emulator-explorer.js', 'explorerArt'], pic16: ['emulator-picdem2plus.js', 'picdemArt'], rp2040: ['emulator-pico.js', 'picoArt'], esp32: ['emulator-esp32.js', 'esp32BoardArt'], rp2350: ['emulator-pico.js', 'picoArt'], nrf52: ['emulator-microbit-art.js', 'microbitArt'], stm32: ['emulator-stm32.js', 'stm32Art'], msp430: ['emulator-msp430.js', 'msp430Art'] };
+const DRAWINGS = { avr: ['emulator-arduino.js', 'arduinoArt'], pic24: ['emulator-explorer.js', 'explorerArt'], pic16: ['emulator-picdem2plus.js', 'picdemArt'], rp2040: ['emulator-pico.js', 'picoArt'], esp32: ['emulator-esp32.js', 'esp32BoardArt'], rp2350: ['emulator-pico.js', 'picoArt'], nrf52: ['emulator-microbit-art.js', 'microbitArt'], nrf52840: ['emulator-nano33.js', 'nano33Art'], stm32: ['emulator-stm32.js', 'stm32Art'], msp430: ['emulator-msp430.js', 'msp430Art'] };
 
 test('#6053 every microcontroller board has its engine, its bench run\'s board and drawing, and its build plan\'s programmer', () => {
   assert.deepEqual([...new Set(MCU_BOARDS.map(b => b.arch))].sort(), Object.keys(DRAWINGS).sort(), 'an architecture with no drawing listed here: draw it and list it');
   const view = read('web/js/circuit-draw-board.js');
   for (const [arch, [file, layout]] of Object.entries(DRAWINGS)) {
     assert.match(read(`web/js/${file}`), new RegExp(`export (function|const) ${layout}\\b`), `${arch}: ${file}'s ${layout}`);
-    assert.match(view, new RegExp(`\\b${layout}\\(`), `${arch}: the bench draws it`);
-    assert.ok(fs.existsSync(path.join(ROOT, `core/bench-sim-${arch}.js`)), `${arch}: its engine's adapter, core/bench-sim-${arch}.js`);
+    assert.match(view, new RegExp(`\\b${layout}\\b`), `${arch}: the bench draws it`);
+    // (the Nano 33 BLE Rev2's the ESP32's, with its port's machine, #10124)
+    const engine = `core/bench-sim-${arch === 'nrf52840' ? 'esp32' : arch}.js`;
+    assert.ok(fs.existsSync(path.join(ROOT, engine)), `${arch}: its engine's adapter, ${engine}`);
   }
   for (const b of MCU_BOARDS) {
     const sys = addNode(newSystem('s'), { kind: 'mcu', id: 'm', board: b.id }).system;

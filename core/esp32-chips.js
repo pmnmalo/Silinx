@@ -29,6 +29,10 @@ export const ESP32_CHIPS = {
   // machine_i2c.h, machine_uart.c); 150 MHz)
   rp2350: { name: 'RP2350', core: 'Cortex-M33', gpio: range(0, 29), adc: range(26, 29),
     spi: { 0: [18, 19, 16], 1: [10, 11, 8] }, i2c: { 0: [5, 4], 1: [7, 6] }, uart: { 0: [0, 1], 1: [4, 5] }, freq: 150e6 },
+  // (nor an ESP32: an Arduino Nano 33 BLE's nRF52840, #10124, MicroPython v1.29.0's nrf port on this node: P0…P47; its ADC's
+  // channels 0…7 in their order (ports/nrf/modules/machine/adc.c); SPI(0…3) on the board's three pins; UART(0); 64 MHz)
+  nrf52840: { name: 'nRF52840', core: 'Cortex-M4F', gpio: range(0, 47), adc: [2, 3, 4, 5, 28, 29, 30, 31],
+    spi: Object.fromEntries(range(0, 3).map((n) => [n, [13, 33, 40]])), i2c: { 0: [2, 31], 1: [2, 31] }, uart: { 0: [35, 42] }, freq: 64e6 },
   // (nor an ESP32: the ESP8266, Xtensa L106, #10123, MicroPython v1.29.0's ESP8266_GENERIC on this node, its machine its own
   // port's (core/esp8266-python.js): GPIO0…GPIO5, GPIO9, GPIO10 and GPIO12…GPIO16; one analog input, on no GPIO, its board's
   // A0 (`adc` none); SPI(1) (HSPI); I²C in software, on GPIO5 and GPIO4 by custom; UART(0) and UART(1)'s TX; 80 MHz)
@@ -53,6 +57,9 @@ export const ESP32_BOARDS = {
   // (its A0's divider before the chip's 1.0 V: 3.2 V, by WEMOS)
   'd1-mini': { adcFull: 3.2 },
   'nodemcu-v1': { adcFull: 3.2 },
+  // (ports/nrf/boards/ARDUINO_NANO_33_BLE_SENSE/pins.csv)
+  'nano-33-ble': { names: { D2: 43, D3: 44, D4: 47, D5: 45, D6: 46, D7: 23, D8: 21, D9: 27, D10: 34, D11: 33, D12: 40, D13: 13, A0: 4, A1: 5, A2: 30, A3: 29, A4: 31, A5: 2, A6: 28, A7: 3,
+    TX: 35, RX: 42, I2C_SCL: 2, I2C_SDA: 31, LED_BUILTIN: 13, LEDR: 24, LEDG: 16, LEDB: 6, LED_RED: 24, LED_GREEN: 16, LED_BLUE: 6, LED_YELLOW: 13, LED_PWR: 41 } },
 };
 /** The chip of the board `b` (a row of core/boards-mcu.js) as its MicroPython has it: its chip's, its board's own defaults over them. */
 export const boardChip = (b) => { const c = esp32Chip(b?.chip); return c && { ...c, ...ESP32_BOARDS[b?.id] }; };

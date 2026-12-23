@@ -24,6 +24,7 @@ const ON_FIRST_USE = {
   'xiao-esp32s3': ['emulator-xiao', 'xiaoArt'],
   'd1-mini': ['emulator-d1mini', 'd1MiniArt'],
   'nodemcu-v1': ['emulator-nodemcu', 'nodeMcuArt'],
+  'nano-33-ble': ['emulator-nano33', 'nano33Art'],
 };
 
 // a part's place in the board's length and width, 0 to 1 (x from the left, y from the top)

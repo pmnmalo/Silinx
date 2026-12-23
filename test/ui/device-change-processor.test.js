@@ -46,7 +46,7 @@ uiTest('#7604 Change… a processor board: a Pico an ESP32 from its row, its nam
   await rowMenu(page, 'pico', 'Change…');
   const d = await choose(page, {});
   assert.deepEqual(d.labels, ['Device Type:', 'Evaluation Development Board:', 'Python Firmware:']);
-  assert.deepEqual(d.types, ['Raspberry Pi Pico', 'ESP32', 'micro:bit']);
+  assert.deepEqual(d.types, ['Raspberry Pi Pico', 'ESP32', 'micro:bit', 'Arduino']);
   assert.deepEqual(d.boards, ['pico', 'pico-w', 'pico2', 'pico2-w', 'chip:rp2040-qfn56']);   // (its bare chip too, #7675)
   const e = await choose(page, { type: 'ESP32' });
   assert.deepEqual([e.labels, e.boards], [['Device Type:', 'Evaluation Development Board:'], ['esp32-devkitc', 'esp32-c3-devkitm', 'esp32-s3-devkitc', 'xiao-esp32c3', 'xiao-esp32s3', 'd1-mini', 'nodemcu-v1']]);

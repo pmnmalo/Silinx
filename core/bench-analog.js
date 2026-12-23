@@ -31,6 +31,7 @@ const ADC = {
   msp430: () => RANGE('P1_', 0, 7),
   pic24: () => RANGE('RB', 0, 15),
   pic16: () => [...RANGE('RA', 0, 3), 'RA5', ...RANGE('RE', 0, 2)],
+  nrf52840: (b) => esp32Chip(b.chip).adc.map((g) => `P${g}`),
   nrf52: () => ['P0', 'P1', 'P2', 'P3', 'P4', 'P10'],
   esp32: (b) => (b.chip === 'esp8266' ? ['A0'] : (esp32Chip(b.chip)?.adc ?? []).map((g) => `GPIO${g}`)),   // (an ESP8266's one, on no GPIO, #10123)
 };

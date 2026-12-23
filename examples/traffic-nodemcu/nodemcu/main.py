@@ -1,4 +1,4 @@
-# main.py: the traffic example (the FPGA's: a pedestrian crossing) on an NodeMCU DevKit v1.0 with its shield, in
+# main.py: the traffic example (the FPGA's: a pedestrian crossing) on a NodeMCU DevKit v1.0 with its shield, in
 # MicroPython. The cars have green until a pedestrian presses BTN0; then (after at least 5 s of green) yellow 2 s, all
 # red 1 s, the pedestrians' green 5 s, their green blinking 3 s (the seconds left to cross on the LCD, 8 to 1), all red
 # 1 s, and the cars' green again.

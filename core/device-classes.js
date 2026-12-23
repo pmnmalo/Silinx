@@ -98,6 +98,9 @@ export const DEVICE_CLASSES = {
       // (its program alone, #6646: a drawing's generated MicroPython is the ESP32's or the Pico's machine, not microbit's)
       nrf52: { text: 'an nRF52 (micro:bit)', type: 'micro:bit', buses: BUSES, firmware: PY_PROGRAM,
         builds: ['microbit-hex'], programmers: ['microbit'], langs: ['micropython'], sources: ['python'], imports: ['.py', '.txt', '.csv'] },
+      // (a Nano 33 BLE's, #10124: an Arduino by its Board Type (its board's `type`), its program alone too, by its USB's REPL)
+      nrf52840: { text: 'an nRF52840 (Nano 33 BLE)', buses: BUSES, firmware: PY_PROGRAM,
+        builds: [], programmers: ['repl'], langs: ['micropython'], sources: ['python'], imports: ['.py', '.txt', '.csv'] },
       // (an STM32 board's C, its headers and its GNU assembly, #6647, an MSP430 LaunchPad's, #6648: their Build's; their drawings' C, #7842)
       stm32: { text: 'an STM32', type: 'STM32', buses: BUSES, firmware: BUILT_FIRMWARE,
         builds: ['stm32'], programmers: ['stlink'], langs: ['c'], sources: ['c_source', 'c_header', 'assembly', ...CPU_DRAWINGS], imports: [...GCC, DRAWING], exts: GNU_ASM },

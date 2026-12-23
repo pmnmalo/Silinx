@@ -1,4 +1,4 @@
-# main.py: the stopwatch example (the FPGA's: a stopwatch with lap memory) on an NodeMCU DevKit v1.0 with its shield, in
+# main.py: the stopwatch example (the FPGA's: a stopwatch with lap memory) on a NodeMCU DevKit v1.0 with its shield, in
 # MicroPython.
 #   LCD  : the time, seconds and hundredths, 00.00 to 99.99 (then 00.00 again), on its first row (a lap's while the laps
 #          are recalled); the laps stored, and running or stopped, on its second

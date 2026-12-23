@@ -14,6 +14,7 @@ New Project's **Single device** card asks the **Device Type**; each lists its bo
 | Device Type | Boards | Its program | Built by | Run in Silinx by |
 |---|---|---|---|---|
 | **Arduino** | Arduino Uno, Arduino Nano, Arduino Mega 2560, Arduino Leonardo | an Arduino sketch (`.ino`, C or C++), or AVR assembly | Silinx's avr-gcc (Arduino's own, downloaded on first use, nothing to install), or arduino-cli when Toolchain Settings name it | avr8js: the ATmega328P at 16 MHz, the Mega's ATmega2560, the Leonardo's ATmega32U4 |
+| **Arduino** | Arduino Nano 33 BLE Rev2 (nRF52840) | MicroPython (no sketches, no C) | nothing to build | MicroPython in WebAssembly, its `machine`'s pins, UART, SPI and I²C |
 | **PIC24** | Explorer 16/32 (PIC24FJ1024GB610) | C or assembly (`.c`, `.s`, `.asm`), or a `.hex` | Silinx's XC16 | Silinx's own PIC24 emulator (the `silinx-pic24` package), with the board's LCD, LEDs, buttons and potentiometer |
 | **PIC16** | PICDEM 2 Plus (PIC16F877A), the red board of 2002 | a `.hex` made outside Silinx; its C can be written here | Microchip's XC8, in MPLAB X (Silinx has no PIC16 compiler) | Silinx's own PIC16 emulator (the `silinx-pic24` package), with the board's LCD, LEDs, buttons, potentiometer, buzzer, EEPROM and temperature sensor |
 | **Raspberry Pi Pico** | Pico, Pico W, Pico 2, Pico 2 W | MicroPython, or CircuitPython (the Pico and the Pico 2); or C (the Pico and the Pico W) | nothing to build; C: clang (in the browser too), its `.hex` | rp2040js on MicroPython's or CircuitPython's own firmware, or on your C's, its pins, UART, SPI and I²C (the Pico 2's RP2350 on its own emulator, silinx-cortexm) |
@@ -76,6 +77,27 @@ needs the GPIO's number instead:
 
 Neither board has been tried for real.
 
+The **Arduino Nano 33 BLE Rev2** has the shape of a Nano and another chip, an nRF52840. In Silinx it runs MicroPython only:
+no Arduino sketches and no C. A program names its pins as the board does:
+
+```python
+from machine import Pin
+led = Pin('LED_BUILTIN', Pin.OUT)   # D13's LED, on at 1
+button = Pin('D2', Pin.IN, Pin.PULL_UP)
+```
+
+What differs from the other Arduinos:
+
+- **Its pins work at 3.3 V, and 5 V can damage them.** Power your circuit from 3V3. Its 5V pin gives nothing until the two VUSB
+  pads on the board are soldered, so Silinx leaves it unconnected.
+- **Its `machine` is not the ESP32's.** A `PWM`'s duty is a percentage, a `Timer`'s period is in microseconds and the timer runs
+  when you call `start()`, and a `Pin` has no `toggle()`.
+- **Not simulated:** Bluetooth, the motion sensors, the RGB LED, `Pin.irq`, and the chip's real speed.
+- **On a real board,** install MicroPython first. MicroPython has no build named for the Rev2: the closest is the Nano 33 BLE
+  Sense's, whose drivers are for that board's sensors. We have not tried it.
+
+The board itself has not been tried for real either.
+
 ## A project
 
 - **New Project ▸ Single device**, its Device Type, then the board. The project starts with the board alone on its
@@ -85,7 +107,7 @@ Neither board has been tried for real.
 - **Or an example** of its Device Type, the FPGA examples' designs on the board, named with the board's suffix
   ([the examples](examples.md)): blinky, traffic, stopwatch, clock, lock and uart on every board (the Explorer 16/32 has
   no uart): blinky-arduino … uart-arduino, blinky-pic24 … lock-pic24, blinky-pico … uart-pico, blinky-esp32 …
-  uart-esp32 (and the ESP32-S3's, the C3's and the XIAOs', blinky-esp32s3 …, blinky-esp32c3 …, blinky-xiaoc3 …, blinky-xiaos3 …; the D1 mini's and the NodeMCU's, blinky-d1mini …, blinky-nodemcu …, with one chip more for its buttons and switches), blinky-microbit … uart-microbit,
+  uart-esp32 (and the ESP32-S3's, the C3's and the XIAOs', blinky-esp32s3 …, blinky-esp32c3 …, blinky-xiaoc3 …, blinky-xiaos3 …; the D1 mini's and the NodeMCU's, blinky-d1mini …, blinky-nodemcu …, with one chip more for its buttons and switches), blinky-nano33ble … uart-nano33ble, blinky-microbit … uart-microbit,
   blinky-nucleo … uart-nucleo, blinky-bluepill … uart-bluepill, blinky-g2et … uart-g2et, blinky-fr2433 … uart-fr2433.
   The Explorer 16/32's buttons S3..S6 stand for the FPGA boards' buttons and switches (each program's first lines say
   which), its LCD for their display, and lock-pic24's code is set with the potentiometer R6.

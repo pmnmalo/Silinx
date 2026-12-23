@@ -31,7 +31,7 @@ const FIRMWARE = {
   rp2350: (python, runtime) => [rp2350File(runtime).file],
 };
 // (the boards whose MicroPython runs in a Worker of its own, core/bench-sim-esp32.js)
-const IN_WORKER = ['esp32', 'nrf52'];
+const IN_WORKER = ['esp32', 'nrf52', 'nrf52840'];
 
 const got = async fn => { try { return await fn(); } catch (e) { return { reason: e.message }; } };
 

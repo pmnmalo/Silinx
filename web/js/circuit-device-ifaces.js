@@ -19,6 +19,9 @@ const IFACE_KINDS = { fpga: 'module', mcu: 'board' };
 // the Picos' buses (the RP2040's since #9095, the RP2350's)
 const PICO_BUSES = [['spi', '+ SPI', 'Add one of the board\'s SPI buses, the master: SPI0 (SCK GP18, MOSI GP19, MISO GP16, SS GP17) or SPI1 (GP10, GP11, GP8, GP9)'],
   ['i2c', '+ I²C', 'Add one of the board\'s I²C buses, the master: I2C0 (SCL GP5, SDA GP4) or I2C1 (GP7, GP6)']];
+// (a board's buses by their names in its row, their pins)
+const NAMED_BUSES = (b) => [...Object.entries(b.spis).map(([name, s]) => ['spi', '+ SPI', `Add the board's SPI bus (${name}), the master: SCK ${s.sck}, MOSI ${s.mosi}, MISO ${s.miso}, SS ${s.ss}`]),
+    ...Object.entries(b.i2cs).map(([name, s]) => ['i2c', '+ I²C', `Add the board's I²C bus (${name}), the master: SCL ${s.scl}, SDA ${s.sda}`])];
 // a microcontroller board's buses, the master, by its architecture (core/bench-doc.js MCU_BOARDS' arch): [kind, label, title]
 // (or of its board `b`: an STM32's pins its board's)
 const BUSES = {
@@ -28,8 +31,8 @@ const BUSES = {
     ['i2c', '+ I²C', 'Add the board\'s I²C bus (I2C1), the master: SCL RA14, SDA RA15']],
   pic16: [['i2c', '+ I²C', 'Add the board\'s I²C bus (I2C), the master: SCL RC3, SDA RC4']],   // (#5506)
   // (an STM32's SPI1 and I2C1, #9039; an MSP430's, #7360)
-  stm32: (b) => [...Object.entries(b.spis).map(([name, s]) => ['spi', '+ SPI', `Add the board's SPI bus (${name}), the master: SCK ${s.sck}, MOSI ${s.mosi}, MISO ${s.miso}, SS ${s.ss}`]),
-    ...Object.entries(b.i2cs).map(([name, s]) => ['i2c', '+ I²C', `Add the board's I²C bus (${name}), the master: SCL ${s.scl}, SDA ${s.sda}`])],
+  stm32: NAMED_BUSES,
+  nrf52840: NAMED_BUSES,   // (a Nano 33 BLE's SPI0 and I2C0, #10124)
   msp430: [],
   rp2040: PICO_BUSES,
   rp2350: PICO_BUSES,

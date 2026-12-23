@@ -41,6 +41,9 @@ const MEMORIES = {
   // (a micro:bit v2's nRF52833: 128 KiB; its MicroPython's file system its firmware's, 20 KiB: core/microbit-firmware.js
   // MICROBIT_FS_BYTES, #6646's phase 4)
   'microbit-v2': { ram: { size: 128 * 1024, unit: 'bytes' }, fs: 20 * 1024 },
+  // (a Nano 33 BLE's nRF52840, #10124: 256 KiB; its MicroPython's file system 64 KiB, its linker script's, v1.29.0's
+  // ports/nrf/boards/memory.ld)
+  'nano-33-ble': { ram: { size: 256 * 1024, unit: 'bytes' }, fs: 64 * 1024 },
   // (the STM32 boards, #6647: their parts' flash and SRAM, the stack's 1 KB at the SRAM's top among its static data's)
   'nucleo-f401re': { flash: { size: 512 * 1024, unit: 'bytes' }, ram: { size: 96 * 1024, unit: 'bytes' } },
   bluepill: { flash: { size: 64 * 1024, unit: 'bytes' }, ram: { size: 20 * 1024, unit: 'bytes' } },
