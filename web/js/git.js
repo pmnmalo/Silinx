@@ -74,6 +74,12 @@ export function refreshGitStatus() {
 // said once (`statusRun`: its lines' run while it lasts, dropped once a read answers)
 const STATUS_AGAIN = [500, 1500], STATUS_LATER = 10000;
 let statusRun = null;
+// (the project closed, or another opened: no read of the one before still to come, its failure's entry dropped)
+function statusEnded() {
+  clearTimeout(timer);
+  seq++; newest = null;
+  if (statusRun) { gitRun('status'); statusRun = null; }
+}
 async function readStatus(n) {
   if (!await gitAvailable() || !S.project) { filesState.git = null; return null; }
   const name = S.project.name;
@@ -126,8 +132,8 @@ export function hookGitStatus() {
     const f = api[k];
     api[k] = async (...a) => { const r = await f(...a); scheduleGitStatus(); return r; };
   }
-  addEventListener('silinx:project-opened', () => refreshGitStatus());
-  addEventListener('silinx:project-closed', () => { filesState.git = null; statusRun = null; dispatchEvent(new CustomEvent('silinx:git-status')); });
+  addEventListener('silinx:project-opened', () => { statusEnded(); refreshGitStatus(); });
+  addEventListener('silinx:project-closed', () => { statusEnded(); filesState.git = null; dispatchEvent(new CustomEvent('silinx:git-status')); });
   // (git's presence asked once: the Start page and the Teaching page then have Open from GitHub Repository…; a project reopened at start-up, which
   // says no project-opened, gets its status; a request that failed, asked again a few times, #3968)
   const ask = wait => gitAvailable().then(on => {
