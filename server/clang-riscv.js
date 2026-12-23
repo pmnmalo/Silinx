@@ -14,7 +14,7 @@ const NAME = '@silinx/clang-riscv';
 const verified = new Set();   // (the folders checked by this process)
 
 /** The package pinned by package-lock.json: { package, version, url, integrity, mb (its download's size, MB) }. */
-export function clangRiscvPin(lock = path.join(ROOT, 'package-lock.json')) {
+function clangRiscvPin(lock = path.join(ROOT, 'package-lock.json')) {
   const p = JSON.parse(fs.readFileSync(lock, 'utf8')).packages?.[`node_modules/${NAME}`];
   if (!p?.resolved || !p.integrity) throw new Error(`${NAME} is not in package-lock.json`);
   return { package: NAME, version: p.version, url: p.resolved, integrity: p.integrity, mb: 24 };

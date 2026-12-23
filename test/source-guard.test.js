@@ -40,6 +40,7 @@ test('#7863 what each kind of device takes, said from the one table', () => {
     avr: 'it takes .ino, .c, .cc, .cpp, .cxx, .h, .hh, .hpp, .S, .asm, .hex, state diagrams, ASM charts, Petri nets and truth tables',
     rp2040: 'it takes .py, .toml, .txt, .csv, .c, .h, .s, .S, .hex, state diagrams, ASM charts, Petri nets and truth tables',
     esp32: 'it takes .py, .toml, .txt, .csv, state diagrams, ASM charts, Petri nets and truth tables',
+    esp32c3: 'it takes .py, .toml, .txt, .csv, .c, .h, .s, .S, .hex, state diagrams, ASM charts, Petri nets and truth tables',   // (#9232)
     rp2350: 'it takes .py, .toml, .txt, .csv, state diagrams, ASM charts, Petri nets and truth tables',
     nrf52: 'it takes .py, .txt and .csv',
     pic24: PIC24,
