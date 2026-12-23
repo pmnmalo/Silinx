@@ -44,7 +44,7 @@ const text = (v, max = 128) => (typeof v === 'string' && v ? v.slice(0, max) : n
  * Returns { add(students) (parseClass's), rows(), retry(id), remove(id), session(id) (null: not joined), rooms() (their ids:
  * parseClass's `have`), student(id), students() ({ label, link }: classText's), close() }.
  * A row: { id (this class's own), label (the list's, else the owner's name), state, reason (why it is lost, ended or failed), project,
- * top, file, line (the student's cursor's), at (the last activity's time, null: none seen), did ({ kind: 'edit', path } |
+ * top, file, line (the student's cursor's, from 0), at (the last activity's time, null: none seen), did ({ kind: 'edit', path } |
  * { kind: 'view' } | { kind: 'runs' }), runs (its processes' marks: { id: 'ok' | 'warn' | 'err' | … }), others (the other
  * participants' names, the student out) }.
  */

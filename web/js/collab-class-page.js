@@ -50,8 +50,10 @@ export function startClass() {
   split.before(page.el);
   // (another link given in this tab's address: opened as at start-up)
   addEventListener('hashchange', () => { if (location.hash !== CLASS_HASH) location.reload(); });
-  addEventListener('pagehide', keep);
-  addEventListener('pageshow', e => { if (e.persisted) taken(); });
+  // (the rooms left at once, not when their connections time out: the user is not in them twice after a reload; a page the
+  // browser kept, shown again: loaded again, as it was)
+  addEventListener('pagehide', () => { keep(); cls?.close(); });
+  addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
   const kept = taken();
   if (kept) {
     agreed.name = kept.name;
@@ -206,7 +208,8 @@ function mountClass() {
     if (x.tr.dataset.state !== r.state) x.tr.dataset.state = r.state;
     if (x.name.textContent !== (r.label || '…')) x.name.textContent = r.label || '…';
     put(project, r.project ?? '–', r.top ?? '');
-    put(file, r.file ? `${r.file}${r.line ? ` : ${r.line}` : ''}` : '–');
+    // (the editor's lines count from 0)
+    put(file, r.file ? `${r.file}${Number.isInteger(r.line) ? ` : ${r.line + 1}` : ''}` : '–');
     put(active, r.at === null ? '–' : t(ago(r.at, now)), t(didText(r.did)));
     put(run, last ? `${MARK[last.mark]} ${last.label ? t(last.label) : last.id}` : '–');
     run.dataset.mark = last?.mark ?? '';
