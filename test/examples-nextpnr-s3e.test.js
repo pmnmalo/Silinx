@@ -7,8 +7,8 @@
 //   nextpnr's router partitions but whose route leaves it. The single-threaded router (the WebAssembly build) retried it
 //   only inside the partition and gave it up as unroutable; it now hands it to the whole-device pass.
 //
-// The examples gates to stopwatch; clock to lock in test/examples-nextpnr-s3e-2.test.js (#7158: each file within a test
-// file's 15 minutes), the tests in test/examples-nextpnr-s3e-lib.mjs.
+// The examples gates to stopwatch; clock to selftest in test/examples-nextpnr-s3e-2.test.js and -3 (#7158, #10022: each file
+// within a test file's 15 minutes), the tests in test/examples-nextpnr-s3e-lib.mjs.
 import { EXAMPLES } from './examples-lib.mjs';
 import { nextpnrS3eTests } from './examples-nextpnr-s3e-lib.mjs';
 

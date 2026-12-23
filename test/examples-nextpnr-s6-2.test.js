@@ -1,0 +1,6 @@
+// stopwatch and micro80 on the Spartan-6's boards by the nextpnr engine, every seed routed (#3137):
+// test/examples-nextpnr-s6-lib.mjs (uart, blinky and clock: test/examples-nextpnr-s6.test.js, #10022: each file within a
+// test file's 15 minutes).
+import { nextpnrS6Tests } from './examples-nextpnr-s6-lib.mjs';
+
+nextpnrS6Tests(['stopwatch-fpga', 'micro80-fpga']);

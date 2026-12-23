@@ -1,6 +1,6 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // The examples on the Spartan-3E's devices by the nextpnr engine, every seed routed with no warning, as
-// test/examples-nextpnr-s3e.test.js says (#2811); its tests in two files (#7158).
+// test/examples-nextpnr-s3e.test.js says (#2811); its tests in three files (#7158, #10022).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -28,7 +28,7 @@ async function placeRoute(dir, project, seed) {
 }
 
 /** The examples from `from` to `to` (EXAMPLES' indices), each on its device in turn (test/examples-nextpnr-s3e.test.js's
- *  and its -2's, #7158: each file within a test file's 15 minutes). */
+ *  and its -2's and -3's, #7158, #10022: each file within a test file's 15 minutes). */
 export function nextpnrS3eTests(from, to) {
   for (const [i, example] of EXAMPLES.entries()) {
     if (i < from || i >= to) continue;
