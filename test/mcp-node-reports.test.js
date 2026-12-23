@@ -45,3 +45,15 @@ test('#5632 a node\'s reports: none before its build, said; after it its Design 
   const bogus = await call('get_report', { project: 'nr', node: 'zybo', report: 'bogus' });
   assert.deepEqual([bogus.isError, bogus.text], [true, 'get_report: report: one of summary, power, timing, synthesis, map, par, pins, drc, memory']);
 });
+
+test('#10043 a Zynq device built from Silinx\'s top, its EMIO line on it: its synthesis report found by that top\'s name', { timeout: 300000 }, async () => {
+  await ok('new_project_from_example', { name: 'nz', example: 'uart-zynq' });
+  await ok('edit_circuit', { project: 'nz', path: 'bench.circ.json', operations: [{ op: 'set', id: 'F1', psEmio: { 0: 'led6_rgb[0]' } }] });
+  assert.equal((await projectReports('nz', { node: 'zybo' })).module, 'leds');   // (before its build, its module)
+  const b = await ok('run_process', { project: 'nz', process: 'synthesize', node: 'zybo' });
+  assert.deepEqual([b.data.errors, b.data.warnings], [[], []]);
+  const r = await projectReports('nz', { node: 'zybo' });
+  assert.deepEqual([r.node, r.module, r.top], ['zybo', 'leds_zynq', 'leds_zynq']);
+  const syn = await ok('get_report', { project: 'nz', node: 'zybo', report: 'synthesis' });
+  assert.deepEqual([syn.data.available, syn.data.path, /=== leds_zynq ===/.test(syn.text)], [true, 'build/nodes/zybo/build/open/leds_zynq_stat.txt', true]);
+});

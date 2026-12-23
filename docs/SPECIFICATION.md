@@ -3446,7 +3446,8 @@ in its build's folder (its description and its sources' hashes, taken when it st
 
 An FPGA device's **reports** (#5632, `web/js/bench-device-reports.js`, `server/bench-implement.js` nodeReports) are its
 build folder's, `build/nodes/<id>/build/reports.json` and its files. In the Implementation tab's tree, the device has its **Design Summary/Reports**: its own document, with its
-module, device and board, its utilization and timing, and its reports' links in its build folder. Its steps' reports
+module, device and board, its utilization and timing, and its reports' links in its build folder. They are named by the top it
+was built from, a Zynq's `<module>_zynq` when Silinx writes it (#10043). Its steps' reports
 sit under them: **View Synthesis Report** under Synthesize, **View Static Timing Report** under Implement Design. A
 report not made yet is said in the console. An open device summary is read again after the device's run. The MCP's
 `get_report` takes `node`, reading the same summary and reports (`GET /projects/:p/reports?node=<id>`).
