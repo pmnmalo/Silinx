@@ -2648,7 +2648,10 @@ and `synopsys`), which synthesis skips, are the simulation's:
 - **Verify Equivalence**, and the grading's proofs, read none of them, in the module's sources and in the reference's;
 - **Verify Assertions**, part by part too, reads none of them either, except in a file that has an assertion or an
   assumption there: that file is read whole, its assertions there proved with the others. A process there that drives a
-  signal driven outside too is the simulation's second model of it, left out unless it holds an assertion itself;
+  signal the design outside those lines drives or reads is the simulation's, left out unless it holds an assertion
+  itself (`core/verify-sim-lines.js`). When those lines change the design outside them (a constant shortened, a macro
+  defined), the proof is of the simulation's design, and a warning in the console says so, with the file and its first
+  such line;
 - **the counterexample of an assertion** is replayed on the sources as they are. When that does not show the failure, it is
   replayed on them as Verify read them.
 

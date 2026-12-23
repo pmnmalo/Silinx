@@ -1,12 +1,13 @@
 // Verify and the lines a synthesis skips (#9837, core/translate-off.js): between translate_off and translate_on, the
 // simulation's alone. Verify Equivalence and Verify Assertions prove the design that is built: a register's second always
 // block there (as the generated Verilog has, #9692, #9741) gives no latch, a constant shortened there for the simulation
-// changes no verdict; the assertions written there are proved all the same. In Verilog and in VHDL, the warnings exact.
+// changes no verdict; the assertions written there are proved all the same, with a warning when other lines there change
+// the design. In Verilog and in VHDL, the warnings exact.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { yosysNode } from '../packages/silinx-fpga/src/synth-open-node.js';
 import { verifyEquivalence } from '../core/verify.js';
-import { verifyAssertions } from '../core/verify-assert.js';
+import { verifyAssertions, assertMessages } from '../core/verify-assert.js';
 import { verifyComposed } from '../core/verify-compose.js';
 import { assertionSources } from '../core/translate-off.js';
 
@@ -76,6 +77,32 @@ test('#9837 Verify Assertions: the assertions between translate_off and translat
   // with a register of its own there, which nothing else drives
   const last = await proved([cnt('cnt', { extra: at(`  reg [3:0] was = 0;\n  always @(posedge clk) was <= c;\n${'  always @* assert (was <= 9) else $error("was above 9");\n'}`) })], 'cnt');
   assert.deepEqual([...verdict(last), last.asserts], ['proved', [], [], 1]);
+});
+
+test('#9837 assertions there beside lines that change the design: a warning says from which line; an instance of theirs changes nothing', async () => {
+  const at = text => `${OFF}\n${text}${ON}\n`, THREE = '  always @* assert (c <= 3) else $error("c above 3");\n';
+  const W = (file, line) => `the proof read simulation-only lines (synthesis translate_off) that change the design: ${file} from line ${line}. Write the assertions outside them to prove the design that is built`;
+  // (the constant shortened there: proved, of the simulation's design)
+  const slow = wrap('slow', 9, { fast: true, extra: at(THREE) });
+  const r = await proved([slow], 'slow');
+  assert.deepEqual(verdict(r), ['proved', [W('src/slow.v', 1)], []]);
+  assert.deepEqual(assertMessages(r).filter(m => m.kind === 'warn').map(m => m.text), [`WARNING:Verify - ${W('src/slow.v', 1)}`]);
+  // (the same assertion outside them: the design that is built, no warning)
+  assert.deepEqual(verdict(await proved([wrap('slow', 9, { fast: true, extra: THREE })], 'slow')), ['failed', [], []]);
+  // an assertion's process that drives the design's own register
+  const drives = await proved([cnt('cnt', { extra: at('  always @(rst) begin if (rst) c <= 0; assert (c <= 15); end\n') })], 'cnt');
+  assert.ok(drives.warnings.includes(W('src/cnt.v', 5)), drives.warnings.join('\n'));
+  // a checker's instance there, read by the assertion alone
+  const chk = v('chk', 'module chk (input [3:0] x, output bad);\n  assign bad = x > 9;\nendmodule\n');
+  const c = await proved([cnt('cnt', { held: true, extra: at('  wire bad;\n  chk u1 (.x(c), .bad(bad));\n  always @* assert (!bad);\n') }), chk], 'cnt');
+  assert.deepEqual(verdict(c), ['proved', [], []]);
+  // a design that calls a function of its own: nothing changed by its assertion there
+  const f = await proved([v('fun', `module fun (input clk, input en, output reg [3:0] c = 0);
+  function [3:0] next(input [3:0] x); next = (x == 9) ? 4'd0 : x + 4'd1; endfunction
+  always @(posedge clk) if (en) c <= next(c);
+${at(NINE)}endmodule
+`)], 'fun');
+  assert.deepEqual(verdict(f), ['proved', [], []]);
 });
 
 test('#9837 Verify Assertions in VHDL: an assertion between translate_off and translate_on proved, or failing with its message', async () => {

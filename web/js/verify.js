@@ -11,7 +11,7 @@ import { counterexampleBench, benchName } from '/core/verify-bench.js';
 import { verifyAssertions, assertMessages, ASSERT_PROCESS } from '/core/verify-assert.js';
 import { naturalCompare } from '/core/hier-order.js';
 import { S, app } from './app.js';
-import { log, logInfo } from './console.js';
+import { appText, log, logInfo } from './console.js';
 import { inView } from './design.js';
 import { saveAll, setStatus } from './processes.js';
 import { runSimulation } from './viewers.js';
@@ -127,7 +127,7 @@ async function verifyInner(mod, { reference = null, depth, timeLimit, composed =
     : C ? await C.verifyComposed(srcs, { top: mod, depth, timeLimit, run }) : await verifyAssertions(srcs, { top: mod, depth, timeLimit, run });
   const tb = benchName(r.top);
   const bench = r.status === 'failed' ? await writeBench(tb, inDevice(S.project, `sim/${tb}.${r.lang === 'vhdl' ? 'vhd' : 'v'}`), () => counterexampleBench(r, { name: tb })) : null;
-  for (const m of (reference ? verifyMessages : C ? C.composedMessages : assertMessages)(r, { bench })) log(m.text, m.kind === 'info' ? undefined : m.kind);
+  for (const m of (reference ? verifyMessages : C ? C.composedMessages : assertMessages)(r, { bench })) log(m.text, m.kind === 'info' ? undefined : m.kind, m.kind === 'warn' ? { draw: appText } : {});
   setStatus(id, r.status === 'proved' && !r.warnings.length ? 'ok' : r.status === 'proved' || r.status === 'bounded' || (r.status === 'timeout' && r.checked) ? 'warn' : 'err');
   // the counterexample replayed: the waveform viewer shows it, the console the same difference
   if (bench) await runSimulation(tb);

@@ -17,7 +17,8 @@ import { compile, simulate } from './compile.js';
 import { primitiveSources } from './unisim.js';
 import { toVerilog } from './synth-verilog.js';
 import { clocksOf } from './schematic.js';
-import { assertionSources, synthesisSkips } from './translate-off.js';
+import { assertionSources, synthesisSources } from './translate-off.js';
+import { simulationLines } from './verify-sim-lines.js';
 import { VERIFY_DEPTH, MAX_DEPTH, assertScript, readVerifyLog, moduleOf, timeoutEnd } from './verify.js';
 import { VERIFY_TIME_LIMIT, timeLimitError, runLimited, runWithin, cyclesChecked } from './verify-limit.js';
 import { counterexampleBench, benchName, PERIOD } from './verify-bench.js';
@@ -42,18 +43,6 @@ export function countAssertions(design) {
   return n;
 }
 
-// (#9837) the design of the sources as read (assertionSources'), a file with assertions between translate_off and
-// translate_on being whole: its processes there that drive what a process outside also drives are the simulation's second
-// model of it (a flip-flop's held controls, #9692), left out; one with an assertion is kept
-function withoutSecondDrivers(design, read) {
-  const skips = new Map(read.map(s => [s.path, synthesisSkips(s.text)]));
-  const simOnly = p => !!skips.get(p.file || p.inst?.file)?.(p.loc?.line);
-  const driven = new Set();
-  for (const p of design.procs) if (p.mode !== 'initial' && !simOnly(p)) for (const s of p.writes || []) driven.add(s);
-  const second = p => { const n = countAssertions({ procs: [p] }); return !n.asserts && !n.assumes && [...(p.writes || [])].some(s => driven.has(s)); };
-  return { ...design, procs: design.procs.filter(p => !(simOnly(p) && second(p))) };
-}
-
 /**
  * Prove the assertions of module `top` of the sources ([{ path, text, lang }]): proved (by induction), bounded (none
  * fails in the first `depth` clock cycles) or failed (the counterexample, replayed). run(args, files, onLine): Yosys's.
@@ -69,13 +58,15 @@ export async function verifyAssertions(sources, { top, depth = VERIFY_DEPTH, tim
   if (libErrs.length) return error(...libErrs.slice(0, 5).map(e => `${e.file}:${e.line} ${e.message}`));
   const uut = moduleOf(lib, top, 'the module');
   if (uut.error) return error(uut.error);
-  uut.design = withoutSecondDrivers(uut.design, read);
+  // (#9837: a file read whole for the assertions between translate_off and translate_on: what else is there)
+  const sim = simulationLines(uut.design, read, () => { const srcs = synthesisSources(read); return moduleOf(compile([...primitiveSources(srcs), ...srcs]), top, 'the module').design ?? null; });
+  uut.design = sim.design;
   // (#8774: the design abstracted, core/verify-compose.js's; free: what nothing drives left free in ABC's proofs too)
   if (transform) uut.design = transform(uut.design);
   const { asserts, assumes } = countAssertions(uut.design);
   const bad = uut.ports.filter(p => p.dir === 'inout' || p.kind === 'other');
   if (bad.length) return error(`port ${bad[0].name} of '${uut.unit.name}' is ${bad[0].dir === 'inout' ? 'bidirectional' : 'of a type Verify cannot drive (bits, vectors and integers only)'}`);
-  const warnings = [];
+  const warnings = [...sim.warnings];
   let text;
   try {
     const v = toVerilog(uut.design, { name: UUT, formal: true });
