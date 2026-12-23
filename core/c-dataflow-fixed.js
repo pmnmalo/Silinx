@@ -13,9 +13,12 @@ import { f32Bits, f64Bits } from './c-dataflow-float.js';
 const OPS = { '+': 'add', '-': 'sub', '&': 'and', '|': 'or', '^': 'xor' };
 
 export const fixedMethods = {
-  /** A double constant (a literal, -literal): its number, to be an ap_fixed's value. */
-  // (single: written as a float, 0.5f, core/c-dataflow-float.js, #1768)
-  floatConst(e, neg = false) { const x = Number(e.text.replace(/[fFlL]$/, '')); return { fconst: neg ? -x : x, t: { w: 64, s: true, fl: 64 }, id: null, loc: e.loc, single: /[fF]$/.test(e.text), text: `${neg ? '-' : ''}${e.text.replace(/[fF]$/, '')}` }; },
+  /** A double constant (a literal): its number, to be an ap_fixed's value. */
+  // (single: written as a float, 0.5f, core/c-dataflow-float.js, #1768: its value rounded to float, #9784)
+  floatConst(e) {
+    const x = Number(e.text.replace(/[fFlL]$/, '')), single = /[fF]$/.test(e.text);
+    return { fconst: single ? Math.fround(x) : x, t: { w: 64, s: true, fl: 64 }, id: null, loc: e.loc, single };
+  },
   /** The bits of a constant initial value e of the type t, C's conversion (a float's its bits; an ap_fixed's quantized as
    *  the C simulation does), or null. */
   constOf(e, t) {
