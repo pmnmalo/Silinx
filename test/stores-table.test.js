@@ -37,6 +37,7 @@ const DIFFERENCES = {
   22: 'a step that fails halfway: what is left (the rows of failures)',
   23: 'a project of before whose device\'s folder is there, empty: never moved in the folder, said again at each opening (the server\'s #7298)',
   24: 'a project of before with its bench in bench/, listed or read before it is opened: its device read by the server alone',
+  25: 'a source its description spells in another case than its file: read by the server alone, missing in the browser edition',
 };
 
 const VHDL = 'entity a is end;\narchitecture r of a is begin end;\n';
@@ -143,6 +144,12 @@ row('sources: a listed file that is not there', async ({ ops }) => {
   await ops.save('p', { ...p, files: [...p.files, { path: 'gone.vhd', lang: 'vhdl', role: 'design' }] });
   return (await ops.sources('p')).map((s) => [s.path, s.text, s.missing ?? 'no word']);
 }, differs(21, web([['src/a.vhd', VHDL, 'no word'], ['src/sub/b.vhd', VHDL, 'no word'], ['gone.vhd', '', true]], [['src/a.vhd', VHDL, false], ['src/sub/b.vhd', VHDL, false], ['gone.vhd', '', true]])));
+row('sources: a file its description spells in another case', async ({ ops, put, disk }) => {
+  const p = JSON.parse((await disk())['p/silinx.json']);
+  await put('p/silinx.json', JSON.stringify({ ...p, files: [{ path: 'SRC/A.vhd', lang: 'vhdl', role: 'design' }] }));
+  await ops.open('p');
+  return (await ops.sources('p')).map((s) => [s.path, s.text, !!s.missing]);
+}, differs(25, web([['SRC/A.vhd', VHDL, false]], [['SRC/A.vhd', '', true]])));
 
 // ---- save
 row('save: a field Silinx does not know kept; its id and origin never the page\'s to change', async ({ ops }) => { const p = await ops.open('p'); await ops.save('p', { ...p, id: 'x', origin: { a: 1 }, junk: 7 }); const q = await ops.open('p'); return [q.id ?? null, q.origin ?? null, q.junk]; }, [null, null, 7]);
