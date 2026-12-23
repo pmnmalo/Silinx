@@ -258,6 +258,9 @@ function fromChecked(source, checked, { file = 'input.c', lang = 'vhdl', headers
   df.outputs = new Map([...df.outputs].filter(([k]) => !drop.has(k)).map(([k, v]) => [inner.get(k) ?? k, v]));
   const name = module || rn(checked.top);
   const src = file.split('/').pop();
+  // (estimated before its operations are narrowed, as core/c-schedule.js does: on the high side, #2249)
+  const inLuts = mults === null && luts !== null;
+  const logic = withInner(df.seq ? { luts: logicOf(df, inLuts), blocks: blocksOf(df) } : { luts: graphLuts(df.graph, df.graph.nodes, inLuts), blocks: graphBlocks(df.graph) }, (df.instances || []).map((i) => i.gen));
   if (df.seq) freeMachine(df);
   // (each operation only as wide as its users read it, #2290)
   df.graph.narrow(df.seq ? seqRoots(df) : [...df.outputs.values()]);
@@ -272,7 +275,7 @@ function fromChecked(source, checked, { file = 'input.c', lang = 'vhdl', headers
       loops: df.loops, ...(df.fnPipe ? { pipeline: df.fnPipe } : {}), slowLoops: df.slowLoops || [], units: df.units || [], blocks: blocksOf(df), unitsNs: df.unitsNs || 0, ...hierarchyReport(df) }
     : { sequential: false };
   return { ok: true, ...(df.blackboxes?.length ? { blackboxes: bbs.list } : {}), hdl, top: name, ports, diagnostics, sequential: !!df.seq, ...(df.freeRun ? { freeRun: true } : {}), states: df.seq ? df.states.length + 2 : 0, memories: df.seq ? df.extMems.map((x) => ({ ...x, port: rn(x.name) })) : [], fifos: df.seq ? df.fifos.map((x) => ({ ...x, port: rn(x.name) })) : [], report,
-    logic: withInner(df.seq ? { luts: logicOf(df, mults === null && luts !== null), blocks: blocksOf(df) } : { luts: graphLuts(df.graph, df.graph.nodes, mults === null && luts !== null), blocks: graphBlocks(df.graph) }, (df.instances || []).map((i) => i.gen)),
+    logic,
     banked: bankedOf([df, ...(df.instances || []).map((i) => i.gen)]) };
 }
 
