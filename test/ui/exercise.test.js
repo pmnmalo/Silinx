@@ -538,15 +538,6 @@ uiTest('#7894 a program\'s exercise: New Exercise on an Arduino\'s project, its 
   const right = await run();
   assert.match(right, /lampui: 10 \/ 10 points \(Accepted\), the visible tests\n {2}\+ run \(Run\): AC Accepted, 10 \/ 10\n/);
   assert.doesNotMatch(right, /WARNING|ERROR/);
-  // a Pico's Python firmware (#9996): MicroPython's, not written, or CircuitPython's, shown; another board has none
-  const program0 = () => page.eval(() => window.Silinx.active.exercise().program), firmware = () => page.eval((d) => document.querySelector(`${d} [data-prop="runtime"]`)?.value ?? null, D);
-  assert.equal(await firmware(), null);
-  await fill('board', 'pico');
-  assert.deepEqual([await firmware(), await program0()], ['micropython', { board: 'pico' }]);
-  await fill('runtime', 'circuitpython');
-  assert.deepEqual([await firmware(), await program0(), (await look()).board], ['circuitpython', { board: 'pico', runtime: 'circuitpython' }, ['Raspberry Pi Pico', 'CircuitPython']]);
-  await fill('board', 'arduino-uno');
-  assert.deepEqual([await firmware(), await program0()], [null, { board: 'arduino-uno' }]);
   assert.deepEqual((await look()).verdicts, ['AC']);
   // Expected from the Reference (the ⋮ menu): its levels, written wrong, those of the project's program
   await fill('test-expect', '10 D13 0\n1 D7 1\n- "ON"');
@@ -570,6 +561,15 @@ uiTest('#7894 a program\'s exercise: New Exercise on an Arduino\'s project, its 
     assert.equal(P.heads[0], 'Programa avaliado');
     assert.deepEqual(P.labels.slice(-5), ['Tempo de execução (ms)', 'Pinos atuados', 'Texto enviado pela porta série', 'Esperado', 'Sem avisos']);
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
+  // a Pico's Python firmware (#9996): MicroPython's, not written, or CircuitPython's, shown; another board has none
+  const program0 = () => page.eval(() => window.Silinx.active.exercise().program), firmware = () => page.eval((d) => document.querySelector(`${d} [data-prop="runtime"]`)?.value ?? null, D);
+  assert.equal(await firmware(), null);
+  await fill('board', 'pico');
+  assert.deepEqual([await firmware(), await program0()], ['micropython', { board: 'pico' }]);
+  await fill('runtime', 'circuitpython');
+  assert.deepEqual([await firmware(), await program0(), (await look()).board], ['circuitpython', { board: 'pico', runtime: 'circuitpython' }, ['Raspberry Pi Pico', 'CircuitPython']]);
+  await fill('board', 'arduino-uno');
+  assert.deepEqual([await firmware(), await program0()], [null, { board: 'arduino-uno' }]);
 });
 
 uiTest('#7894 a bench\'s exercise: New Exercise on a project of several devices, its devices shown, its run test filled from the bench and run in the page, right and then wrong; the wiring graded; Portuguese', E, async (page) => {
