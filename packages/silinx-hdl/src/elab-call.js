@@ -81,15 +81,18 @@ export function bindBuiltin(E, name, rawArgs, expect, loc) {
   const A = i => bindExpr(E, args[i], null, loc);
   const C = i => V.toNum(constOf(E, A(i), loc));
   const conv = (a, w, s, ext = a.t.s, kind) => fold({ k: 'conv', a, ext, t: kind === 'int' ? INT : vecT(w, s) });
+  const slv = n => ({ ...n, t: { ...n.t, mark: 'std_logic_vector' } });
   switch (name) {
     case 'rising_edge': case 'falling_edge': {
       const a = A(0);
       if (!edgeOperand(a)) throw new ElabError(`${name} requires a signal`, loc);
       return { k: 'edge', ...edgeOperand(a), pos: name === 'rising_edge', t: BOOL };
     }
-    case 'to_unsigned': case 'conv_unsigned': return conv(A(0), C(1), false, true);
-    case 'to_signed': case 'conv_signed': return conv(A(0), C(1), true, true);
-    case 'conv_std_logic_vector': return conv(A(0), C(1), false);
+    case 'to_unsigned': return conv(A(0), C(1), false, true);
+    case 'to_signed': return conv(A(0), C(1), true, true);
+    // std_logic_arith's: the argument's type says how it is extended, an unsigned's and a std_logic's with 0s (#10049)
+    case 'conv_unsigned': case 'conv_signed': return conv(A(0), C(1), name === 'conv_signed');
+    case 'conv_std_logic_vector': return slv(conv(A(0), C(1), false));
     case 'to_integer': case 'conv_integer': case 'integer': case 'natural': case 'positive': { const a = slvNum(E, A(0)); return conv(a, 32, true, a.t.s, 'int'); }
     case 'real': { const a = A(0); return fold({ k: 'conv', a, ext: a.t.s, t: REAL }); }
     // boolean(c): a conversion to the type it already has (NEORV32: boolean(BOOT_MODE_SELECT = 0))
@@ -99,8 +102,7 @@ export function bindBuiltin(E, name, rawArgs, expect, loc) {
       if (a.t.s && a.t.kind === 'logic' && w < a.t.w) return fold({ k: 'conv', a, ext: true, sres: true, t: vecT(w, true) });
       return conv(a, w, a.t.s);
     }
-    case 'ext': return conv(A(0), C(1), false, false);
-    case 'sxt': return conv(A(0), C(1), true, true);
+    case 'ext': case 'sxt': return slv(conv(A(0), C(1), false, name === 'sxt'));
     case 'unsigned': case 'std_logic_vector': case 'std_ulogic_vector': case 'to_stdlogicvector': case 'to_bitvector': case 'to_stdulogicvector': case 'bit_vector': {
       const a = A(0);
       if (a.t.kind === 'int') throw new ElabError(`cannot convert an integer with ${name}(); use to_unsigned(x, n)`, loc);
