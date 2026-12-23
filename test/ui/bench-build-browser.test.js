@@ -95,6 +95,8 @@ uiTest('#7988 the browser edition: a bench\'s Build Plan and Build All, a device
   });
   await page.goto(site.url);
   await page.waitFor(() => window.SilinxApp && window.Silinx.project?.name === 'All' && [...document.querySelectorAll('#hier .lbl')].some((l) => l.textContent === 'mb'), [], { what: 'the project again', timeout: 60000 });
+  // (the page hidden until the project reopened is back as it was, #1403: a click before goes nowhere)
+  await page.waitFor(() => !document.documentElement.hasAttribute('data-starting'), [], { what: 'the page shown' });
   await page.implementation();
   await marked(page, { fpga: ['', `fpga: not built (no ${BIT} yet); `], uno: ['', `uno: not built (no ${HEX} yet); `], mb: ['', 'mb: not built (no '] }, 'nothing built');
   // Build Plan, then Build All
