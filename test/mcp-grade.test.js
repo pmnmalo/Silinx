@@ -2,7 +2,8 @@
 // from the project's top, run on the project itself (a student's run, its visible tests) and on submissions of the
 // exchange folder (a teacher's: the CSV written there), the student's copy written; its wrong arguments; an exercise
 // authored from the project (#3831: its reference the project's design, a vectors test's outputs filled from it); its
-// Classroom template written to the exchange folder (#3841); the class's results read back (#3864).
+// Classroom template written to the exchange folder (#3841); the class's results read back (#3864);
+// a run's submissions compared, the similar ones a hint for the teacher (#9244).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -10,6 +11,8 @@ import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
 import { COUNTER_V, VECTORS, counterExercise } from './grade-fixtures.mjs';
 import { unlabelled } from './mcp-label.js';
+import { solutions, renamed } from './similarity-designs.mjs';
+import { resultsJson } from '../core/similarity.js';
 
 let tmp, xchg;
 before(async () => {
@@ -193,6 +196,42 @@ CSV: <exchange folder>/class.csv
   await err({ project: 'cls', action: 'results', file: 'none.json' }, 'grade: file: no file \'none.json\' in the exchange folder');
   fs.writeFileSync(path.join(xchg, 'bad.json'), '{"a": 1}');
   await err({ project: 'cls', action: 'results', file: 'bad.json' }, 'grade: bad.json: not a list of results (silinx grade --json writes one)');
+});
+
+test('#9244 grade run similarity: the similar submissions said in the text\'s language, with their CSV; results reads them back; not with visible, nor on the project alone', { timeout: 120000 }, async () => {
+  await counterProject('sim', COUNTER_V);
+  const ex = { silinxExercise: 1, id: 'watch', title: { en: 'A stopwatch', pt: 'Um cronómetro' }, top: 'watch', ports: [...['clk', 'rst', 'run', 'clear'].map(name => ({ name, dir: 'in', width: 1 })), { name: 'bcd', dir: 'out', width: 16 }],
+    tests: [{ id: 'syntax', points: 10, visible: true, kind: 'check', checks: [{ check: 'syntax' }] }] };
+  await ok('write_file', { project: 'sim', path: 'watch.exercise.json', text: JSON.stringify(ex) });
+  const w = solutions('watch', 'v');
+  const put = (n, text) => { fs.mkdirSync(path.join(xchg, n, 'src'), { recursive: true }); fs.writeFileSync(path.join(xchg, n, 'src/w.v'), text); fs.writeFileSync(path.join(xchg, n, 'silinx.json'), JSON.stringify({ name: 'w', top: 'watch', files: [{ path: 'src/w.v', lang: 'verilog' }] })); };
+  put('alike/ana', w['watch-4.v']); put('alike/eva', w['watch-2.v']); put('alike/rui', renamed(w['watch-4.v'], { now: 'time_q', next: 'time_d', ticks: 'n' })); put('given', w['watch-4.v']);
+  const said = `Submissões parecidas: uma pista para ver, não um veredicto (uma fonte comum, ou trabalho feito em conjunto, dá o mesmo)
+  ana e rui: 100% (Verilog)
+      src/w.v ~ src/w.v (100%)
+`;
+  const run = await ok('grade', { project: 'sim', submissions: ['alike'], similarity: true, csv: 'alike.csv', language: 'pt' });
+  assert.ok(run.text.endsWith(`${said}\nCSV: <exchange folder>/alike.csv\nCSV: <exchange folder>/alike.similarity.csv`), run.text);
+  const similarity = { threshold: 60, compared: 3, pairs: [{ a: 'ana', b: 'rui', kind: 'Verilog', score: 100, files: [{ a: 'src/w.v', b: 'src/w.v', score: 100 }] }], small: [], failed: [] };
+  assert.deepEqual(run.data.similarity, similarity);
+  assert.equal(fs.readFileSync(path.join(xchg, 'alike.similarity.csv'), 'utf8'), 'submission,similar to,similarity (%),compared,files\nana,rui,100,Verilog,src/w.v ~ src/w.v (100%)\n');
+  assert.doesNotMatch(fs.readFileSync(path.join(xchg, 'alike.csv'), 'utf8'), /similar/);
+  // the results' file read back: the same said
+  fs.writeFileSync(path.join(xchg, 'alike.grades.json'), resultsJson(run.data.results, run.data.similarity));
+  const r = await ok('grade', { project: 'sim', action: 'results', file: 'alike.grades.json', csv: 'again.csv', language: 'pt' });
+  assert.ok(r.text.endsWith(`${said}CSV: <exchange folder>/again.csv\nCSV: <exchange folder>/again.similarity.csv\n`), r.text);
+  assert.deepEqual(r.data.similarity, similarity);
+  // (the project they started from: what is its own is no one's)
+  const st = await ok('grade', { project: 'sim', submissions: ['alike'], similarity: true, starter: 'given' });
+  assert.deepEqual([st.data.similarity.pairs, st.data.similarity.small], [[], ['ana', 'rui']]);
+  // none unless asked for
+  const plain = await ok('grade', { project: 'sim', submissions: ['alike'] });
+  assert.equal('similarity' in plain.data, false);
+  assert.doesNotMatch(plain.text, /[Ss]imilar/);
+  const err = async (args, text) => { const x = await call('grade', { project: 'sim', ...args }); assert.deepEqual([x.isError, x.text], [true, text]); };
+  await err({ submissions: ['alike'], similarity: true, visible: true }, 'grade: the similarity is for the teacher\'s run of every test, not for one of the visible tests');
+  await err({ similarity: true }, 'grade: similarity: give the submissions to compare');
+  await err({ submissions: ['alike'], starter: 'given' }, 'grade: starter: goes with similarity');
 });
 
 test('grade template, student_copy and csv: the template\'s project untrusted, its visible tests\' files none of the starter\'s; a new file of its kind only, never a hidden one nor one of the workspace', { timeout: 120000 }, async () => {

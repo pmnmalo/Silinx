@@ -170,9 +170,9 @@ export async function synthesisStatus(ex, { nextpnr } = {}) {
   return out;
 }
 
-// one run of server/grade-run.js on a job: its messages one by one (onMessage, which returns the seconds the process
-// has from then on, null for no limit, undefined to keep the clock as it is), then { code, timedOut, outOfMemory }
-function runProcess(job, { memoryMb, seconds, onMessage }) {
+/** One run of server/grade-run.js on a job: its messages one by one to onMessage, which returns the seconds the process
+ *  has from then on (null: no limit; undefined: the clock as it is); then { code, timedOut, outOfMemory, stderr }. */
+export function runProcess(job, { memoryMb, seconds, onMessage }) {
   return new Promise(resolve => {
     const read = [job.synthesis?.graph && path.dirname(job.synthesis.graph), job.synthesis?.chipdbDir, ...toolFolders(job.tools)].filter(Boolean);
     const child = spawn(process.execPath, [...processFlags(memoryMb, { read, worker: !!job.tools?.worker }), path.join(HERE, 'grade-run.js')], { stdio: ['pipe', 'pipe', 'pipe'], cwd: ROOT, env: { PATH: process.env.PATH || '', ...(process.env.SILINX_CONFIG_DIR && { SILINX_CONFIG_DIR: process.env.SILINX_CONFIG_DIR }) } });
@@ -269,22 +269,28 @@ export async function gradeSubmission(ex, sub, { visible = false, vectors = {}, 
 
 /** An exercise's grading of many submissions (paths: expandSubmissions'): { results, problems } (problems: the
  *  exercise's, nothing graded). onResult(result) after each; expand false: each path a submission, none a folder of
- *  them (a folder with no project is one with no submission). */
-export async function gradeAll(exerciseFile, paths, { visible = false, expand = true, onResult = () => {} } = {}) {
+ *  them (a folder with no project is one with no submission). similar: the submissions compared too (#9244,
+ *  server/similarity.js: { similarity } beside the results, in none of them), { starter } the project they started from,
+ *  or null; never with `visible`, a student's run. */
+export async function gradeAll(exerciseFile, paths, { visible = false, expand = true, similar = null, onResult = () => {} } = {}) {
+  if (similar && visible) return { results: [], problems: ['the similarity is for the teacher\'s run of every test, not for one of the visible tests'], exercise: null };
   const { exercise: ex, problems } = loadExercise(exerciseFile);
   if (!ex) return { results: [], problems, exercise: null };
+  const alike = similar && await import('./similarity.js'), starters = alike && await alike.starterFragments(ex, similar.starter);
+  if (starters?.problems.length) return { results: [], problems: starters.problems, exercise: ex };
   const run = testsOf(ex, { visible });
   const vectors = run.some(t => t.kind === 'reference') ? await referenceVectorsOf({ ...ex, tests: run }) : {};
   const bad = Object.entries(vectors).filter(([, v]) => v.problems?.length).flatMap(([id, v]) => v.problems.map(m => `test ${id}: ${m}`));
   if (bad.length) return { results: [], problems: bad, exercise: ex };
   const { exerciseUnitNames } = await import('../core/grade-design.js');
   const exerciseUnits = [...exerciseUnitNames(ex)];
-  const results = [];
+  const results = [], designs = [];
   const synthesis = await synthesisStatus({ ...ex, tests: run }), tools = await programTools(ex);
   for (const p of expand ? expandSubmissions(paths) : paths) {
-    const r = await gradeSubmission(ex, await readSubmission(p), { visible, vectors, exerciseUnits, synthesis, tools });
+    const sub = await readSubmission(p), r = await gradeSubmission(ex, sub, { visible, vectors, exerciseUnits, synthesis, tools });
+    if (alike) designs.push(await alike.submissionFragments(sub));
     results.push(r);
     onResult(r);
   }
-  return { results, problems: [], exercise: ex };
+  return { results, problems: [], exercise: ex, ...(alike && { similarity: alike.similarityOf(designs, starters.files) }) };
 }

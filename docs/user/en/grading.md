@@ -253,6 +253,7 @@ silinx grade counter4.exercise.json --student-copy student/counter4.exercise.jso
   writes the full results.
 - The exit status is 0 when every submission is Accepted, 2 when one is not, and 1 when the exercise or the command is
   wrong.
+- `--similarity` compares the submissions with each other, for the teacher ([below](#similar-submissions)).
 - `--student-copy` writes the exercise without its hidden tests and its reference. This copy goes to the students.
 - Through MCP, the `grade` tool does the same (run, check, ports, student_copy).
 
@@ -305,9 +306,49 @@ the interface's language, the ports, and the tests with their verdicts and point
     - in the status line: the students, how many are Accepted, and the mean points;
     - **Export CSV** saves the CSV that `--csv` writes.
 
+    - the similar submissions, when the run compared them: the pairs with the files to look at side by side, and those too
+      small to tell. **Export Similarity CSV** saves them.
+
     The file is checked as results before it is shown, and its names and messages are shown as text.
 
 The MCP server's `grade` tool does each of these (run, ports, reference, expected, student_copy, template, results, new).
+
+## Similar submissions
+
+A teacher's run can compare the submissions with each other (#9244):
+
+```bash
+silinx grade counter4.exercise.json submissions/ --similarity --starter starter/ --json grades.json --csv grades.csv
+```
+
+It lists the pairs that are 60% similar or more, with the files to look at side by side. **It is a hint to look at, never a
+verdict**: a common source, or work done together, gives the same. Read the two designs before you conclude anything.
+
+- **What is compared**: the design without its names, comments, spacing, numbers and order, so a copy that was renamed or
+  reordered is still found.
+  - Code (VHDL, Verilog, C, C++, MicroPython, assembly) is compared by its runs of 12 tokens.
+  - A schematic, a circuit, a state diagram, an ASM chart or a Petri net is compared by its parts and how they are joined, so
+    one that was drawn again is still found.
+  - The percentage is what two designs share, of the smaller one.
+- **What does not count**:
+  - the starter project given with `--starter` (a folder or a zip), and the one Silinx makes from the statement;
+  - in a class of 10 submissions or more, what more than half of them have. If most of the class handed in the same design,
+    it is therefore not found;
+  - test benches, the project's bench, and the file made from a drawing (the drawing is compared).
+- **What cannot be told**:
+  - A design with too little of its own is listed as "too small to tell" and is in no pair: with few right answers, two
+    students often write the same one. The least is 100 runs of code, 20 paths of a diagram and 150 of a schematic or a
+    circuit. A 4-bit counter is too small.
+  - A truth table is not compared: its contents are the answer.
+  - Each language and kind of drawing is compared only with itself, so a design translated from VHDL to Verilog is not found.
+- **How sure it is**: on the designs written to test it, the independent solutions of an exercise share at most 27%, and the
+  disguised copies at least 80%. A real class, taught the same way of writing, can share more than those.
+- **Who sees it**: the teacher only. It is in the console, in `--json` beside the results, and in a CSV of its own
+  (`grades.similarity.csv` beside `grades.csv`). It is never in a student's report, copy, issue or GitHub check, and `--visible`,
+  a student's run, refuses it. Give the students neither the JSON nor that CSV. The comparison runs on your computer, and
+  nothing is sent.
+
+`silinx classroom grade` takes `--similarity` and `--starter` too, and so does the MCP's `grade` (`similarity`, `starter`).
 
 ## The examples
 

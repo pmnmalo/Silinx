@@ -5,7 +5,8 @@
 // from the Top"), its reference made of the project's design and a vectors test's outputs filled from it (Reference
 // from the Project, Expected from the Reference, #3831), the student's copy written (no hidden test, no reference),
 // and the GitHub Classroom template written to a new folder of the exchange folder (#3841, as Classroom Template…).
-// The class's results of a teacher's run read back (#3864, as the Results document: core/grade-class.js). The grading is
+// The class's results of a teacher's run read back (#3864, as the Results document: core/grade-class.js),
+// the submissions' similarity with them (#9244, core/similarity.js), as `silinx grade --similarity`: the teacher's only. The grading is
 // server/grade.js's: each submission in a process of its own, within the exercise's limits.
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
@@ -20,6 +21,7 @@ import { NO_BENCH, benchProblems, devicesText, projectBench } from '../core/grad
 import { projectReference } from '../core/grade-author.js';
 import { starterProject, starterText, templateFiles, STARTER_LANGUAGES } from '../core/grade-package.js';
 import { parseResults, classSummary, classCsv, classText } from '../core/grade-class.js';
+import { similarityCsv, similarityFile, similarityText } from '../core/similarity.js';
 import { textReport, csvReport } from '../core/grade-report.js';
 import { wordsOf } from '../core/grade-text.js';
 import { markMadeByMcp } from '../core/trust.js';
@@ -121,8 +123,9 @@ async function classResults(name, given, file, csv, lang) {
     try { const x = JSON.parse(await projectText(name, rel, rel)); if (x?.id === r.exercise && Array.isArray(x.tests)) { ex = x; break; } } catch { /* not that exercise */ }
   }
   const s = classSummary(r.results, ex);
-  const out = csv ? await writeNew(csv, classCsv(r.results, s), 'csv') : null;
-  return { text: `${classText(s, ex ? localize(ex.title, lang) : r.exercise || '', { lang, ex })}${out ? `CSV: ${out}\n` : ''}`, data: { project: name, exercise: r.exercise, summary: s, ...(out && { csv: out }) },
+  const out = csv ? await writeNew(csv, classCsv(r.results, s), 'csv') : null, sim = r.similarity;
+  const simOut = csv && sim ? await writeNew(similarityFile(csv), similarityCsv(sim), 'csv') : null;
+  return { text: `${classText(s, ex ? localize(ex.title, lang) : r.exercise || '', { lang, ex })}${sim ? similarityText(sim, lang) : ''}${out ? `CSV: ${out}\n` : ''}${simOut ? `CSV: ${simOut}\n` : ''}`, data: { project: name, exercise: r.exercise, summary: s, ...(sim && { similarity: sim }), ...(out && { csv: out }), ...(simOut && { similarity_csv: simOut }) },
     untrusted: 'the results file\'s students\' names and tests' };
 }
 
@@ -159,6 +162,8 @@ export const GRADE_TOOLS = [
       exercise: STR('The exercise: a .exercise.json of the project (default: its only one).'),
       submissions: { type: 'array', items: { type: 'string' }, description: 'run: submissions in the exchange folder (project folders, zips, or folders of them); none: the project itself.' },
       visible: { type: 'boolean', description: 'run: the visible tests only (a student\'s run).' },
+      similarity: { type: 'boolean', description: 'run: the submissions compared with each other too: the similar pairs, a hint for the teacher, never a verdict (not with visible).' },
+      starter: STR('run, similarity: the project the students started from, in the exchange folder (its lines do not count).'),
       csv: STR('run, results: a new file of the exchange folder for the results as a CSV.'),
       file: STR('student_copy: the new file of the exchange folder it is written to; results: the results file of the exchange folder.'),
       folder: STR('template: the new folder of the exchange folder it is written to.'),
@@ -167,7 +172,7 @@ export const GRADE_TOOLS = [
       language: { type: 'string', enum: ['en', 'pt'], description: 'The texts\' language (default en).' },
     }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },   // (ports: the exercise's top and ports replaced)
-    async run({ project: name, action = 'run', exercise, submissions, visible = false, csv, file, test, folder, starter_language: starterLanguage, language: lang = 'en' }) {
+    async run({ project: name, action = 'run', exercise, submissions, visible = false, similarity = false, starter, csv, file, test, folder, starter_language: starterLanguage, language: lang = 'en' }) {
       await readProject(name);
       if (!ACTIONS.includes(action)) throw toolError(`action: one of ${ACTIONS.join(', ')}`);
       if (action === 'new') {
@@ -235,12 +240,14 @@ export const GRADE_TOOLS = [
         return { text: `${out}: ${ex.id} with its ${copy.tests.length} visible test(s), no hidden test and no reference`, data: { project: name, file: out, tests: copy.tests.map(t => t.id) } };
       }
       if (action === 'template') return writeTemplate(name, rel, ex, folder, starterLanguage);
-      let results;
+      let results, sim = null;
+      if (starter && !similarity) throw toolError('starter: goes with similarity');
+      if (similarity && !submissions?.length) throw toolError('similarity: give the submissions to compare');
       if (submissions?.length) {
         const paths = await Promise.all(submissions.map(s => exchangePath(s, 'submissions')));
-        const r = await gradeAll(full, paths, { visible });
+        const r = await gradeAll(full, paths, { visible, similar: similarity ? { starter: starter ? await exchangePath(starter, 'starter') : null } : null });
         if (r.problems.length) throw toolError(r.problems.join('\n'));
-        results = r.results;
+        results = r.results; sim = r.similarity ?? null;
       } else {
         const sub = await readSubmission(P.projectDir(name));
         const run = { ...ex, tests: ex.tests.filter(t => !visible || t.visible) };
@@ -250,9 +257,9 @@ export const GRADE_TOOLS = [
         const { exerciseUnitNames } = await import('../core/grade-design.js');
         results = [await gradeSubmission(ex, { ...sub, name }, { visible, vectors, exerciseUnits: [...exerciseUnitNames(ex)] })];
       }
-      const out = csv ? await writeNew(csv, csvReport(results, ex), 'csv') : null;
-      const text = [`${localize(ex.title, lang)}${visible ? ` (${wordsOf(lang).visible})` : ''}`, ...results.map(r => textReport(r, { teacher: true, lang, ex })), ...(out ? [`CSV: ${out}`] : [])].join('\n');
-      return { text, data: { project: name, exercise: rel, visible, results, ...(out && { csv: out }) },
+      const out = csv ? await writeNew(csv, csvReport(results, ex), 'csv') : null, simOut = csv && sim ? await writeNew(similarityFile(csv), similarityCsv(sim), 'csv') : null;
+      const text = [`${localize(ex.title, lang)}${visible ? ` (${wordsOf(lang).visible})` : ''}`, ...results.map(r => textReport(r, { teacher: true, lang, ex })), ...(sim ? [similarityText(sim, lang)] : []), ...(out ? [`CSV: ${out}`] : []), ...(simOut ? [`CSV: ${simOut}`] : [])].join('\n');
+      return { text, data: { project: name, exercise: rel, visible, results, ...(sim && { similarity: sim }), ...(out && { csv: out }), ...(simOut && { similarity_csv: simOut }) },
         untrusted: 'the exercise\'s tests and the submissions\' names and results' };
     },
   },

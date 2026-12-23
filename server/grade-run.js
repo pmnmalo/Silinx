@@ -5,6 +5,7 @@
 //   { type: 'reference', exercise, test } -> { type: 'vectors', vectors } (a reference test's expected rows)
 //   { type: 'expected', exercise, test } -> { type: 'expected', expected } (a vectors test filled from the reference, #3831;
 //     a program's or a bench's run test, with `submission`, `seconds` and `tools`, from that program, #7894)
+//   { type: 'fragments', submission } -> { type: 'fragments', fragments } (what its similarity to the others' is read from, #9244)
 // Whatever a module prints goes to stderr: stdout is the protocol's.
 import { gradeTests, prepareSubmission, referenceVectors } from '../core/grade.js';
 import { isBench } from '../core/grade-format.js';
@@ -23,6 +24,9 @@ const ex = job.exercise;
 const yosys = async (...a) => (await import('../packages/silinx-fpga/src/node.js')).yosysNode(...a);
 if (job.type === 'reference') {
   send({ type: 'vectors', vectors: referenceVectors(ex, ex.tests.find(t => t.id === job.test)) });
+} else if (job.type === 'fragments') {
+  const { fragmentsOf } = await import('../core/similarity-fragments.js');
+  send({ type: 'fragments', fragments: fragmentsOf({ project: job.submission.project, files: new Map(job.submission.files) }) });
 } else if (job.type === 'expected') {
   if (job.submission) {
     await giveFirmware(job.tools);

@@ -58,6 +58,11 @@ test('#3864 a results file checked: not JSON, not results, two exercises, a wron
   bad('{', 'g.json: not JSON (Expected property name or \'}\' in JSON at position 1 (line 1 column 2))');
   bad('{"results": []}', 'g.json: not a list of results (silinx grade --json writes one)');
   bad('[]', 'g.json: no result');
+  bad(JSON.stringify({ results, similarity: { pairs: 1 } }), 'g.json: "similarity": not as silinx grade --similarity writes it');
+  // (#9244: the results with their similarity beside them; the results alone have none)
+  const similarity = { threshold: 60, compared: 5, pairs: [], small: [], failed: [] };
+  const read = parseResults(JSON.stringify({ results, similarity }));
+  assert.deepEqual([read.problems, read.results.length, read.similarity, parseResults(JSON.stringify(results)).similarity], [[], 5, similarity, null]);
   bad(JSON.stringify([{ ...results[0], submission: '' }]), 'g.json: result 1: "submission": a name');
   bad(JSON.stringify([{ ...results[0], points: -1 }]), 'g.json: result 1: "points" and "max": numbers from 0');
   bad(JSON.stringify([{ ...results[0], verdict: 'OK' }]), 'g.json: result 1: "verdict": one of AC, WA, CE, IE, NS, LI, TLE, MLE, RE, RL, GE');

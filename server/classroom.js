@@ -19,6 +19,7 @@ import { promisify } from 'node:util';
 import { loadExercise, gradeAll } from './grade.js';
 import { localize } from '../core/grade-format.js';
 import { textReport, csvReport } from '../core/grade-report.js';
+import { resultsJson, similarityCsv, similarityFile } from '../core/similarity.js';
 import { VERSION } from '../core/version.js';
 import { starterProject, templateFiles } from '../core/grade-package.js';
 import { untrustedGitConfig, untrustedGitEnv, SPARSE_NO_HIDDEN } from './git-untrusted.js';
@@ -105,9 +106,10 @@ async function cloneRepo(org, repo, dir, { before, runner, top }) {
  * The teacher's run: every repository of the assignment cloned into outDir/<student> and graded on the exercise (all its
  * tests): { results, csv, problems, repos } (a result per student, its submission the student's name). csv: the CSV's
  * file; json: the results'; issues: an issue in each repository with its student's report; before: the deadline (a date
- * git reads: the last commit before it). onResult(result) after each.
+ * git reads: the last commit before it). similar: the submissions compared too (server/grade.js gradeAll's: { similarity },
+ * in the results' JSON and in a CSV beside theirs, in no student's issue). onResult(result) after each.
  */
-export async function gradeClassroom(exerciseFile, { org, assignment, outDir, before = null, csv = null, json = null, issues = false, runner = RUNNER, onResult = () => {} }) {
+export async function gradeClassroom(exerciseFile, { org, assignment, outDir, before = null, csv = null, json = null, issues = false, similar = null, runner = RUNNER, onResult = () => {} }) {
   const { exercise: ex, problems } = loadExercise(exerciseFile);
   if (!ex) return { results: [], problems };
   if (before && !/^\d{4}-\d\d-\d\d([T ]\d\d:\d\d(:\d\d)?)?(Z|[+-]\d\d:?\d\d)?$/.test(before)) return { results: [], problems: [`--before: a date, or a date and time (2026-12-01T23:59), not '${before}'`] };
@@ -124,17 +126,18 @@ export async function gradeClassroom(exerciseFile, { org, assignment, outDir, be
       if (await cloneRepo(org, repo, dir, { before, runner, top: outDir }) === null) { note[student(repo)] = 'no commit before the deadline'; fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir); }
     } catch (e) { note[student(repo)] = `the repository could not be cloned: ${String(e.stderr || e.message).trim().split('\n')[0]}`; fs.mkdirSync(dir, { recursive: true }); }
   }
-  const { results, problems: bad } = await gradeAll(exerciseFile, repos.map(r => path.join(outDir, student(r))), { onResult, expand: false });
+  const { results, problems: bad, similarity } = await gradeAll(exerciseFile, repos.map(r => path.join(outDir, student(r))), { onResult, similar, expand: false });
   if (bad.length) return { results: [], problems: bad };
   for (const r of results) if (note[r.submission]) r.design.messages = [note[r.submission]];
   const text = csvReport(results, ex);
   if (csv) fs.writeFileSync(csv, text);
-  if (json) fs.writeFileSync(json, `${JSON.stringify(results, null, 2)}\n`);
+  if (csv && similarity) fs.writeFileSync(similarityFile(csv), similarityCsv(similarity));
+  if (json) fs.writeFileSync(json, resultsJson(results, similarity));
   if (issues) {
     for (const r of results) {
       const body = `Silinx's grading of ${localize(ex.title, 'en')}${before ? ` (the last commit before ${before})` : ''}:\n\n\`\`\`\n${textReport(r)}\`\`\`\n`;
       await runner('gh', ['issue', 'create', '--repo', `${org}/${assignment}-${r.submission}`, '--title', `${localize(ex.title, 'en')}: ${r.points} / ${r.max} points`, '--body', body]);
     }
   }
-  return { results, csv: text, problems: [], repos };
+  return { results, csv: text, problems: [], repos, ...(similarity && { similarity }) };
 }
