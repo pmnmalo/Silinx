@@ -6,7 +6,7 @@
 // ports themselves, its outputs while powered.
 // Isomorphic module.
 import { translateWith } from './translate-source.js';
-import { moduleToVerilog } from './translate-to-verilog.js';
+import { moduleToVerilog } from './translate-lazy.js';   // (loaded on first use, #10009: this HDL's callers await loadTranslator())
 import { vhdlEntity, vlogModule } from './hdl-emit.js';
 import { poweredHdl } from './circuit-supply.js';
 import { pulseGenerics, vhdlPulse, verilogPulse, pulseOf, pulseAtRest } from './circuit-pulse.js';

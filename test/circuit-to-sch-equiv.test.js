@@ -5,6 +5,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { proved, symbolsOf } from './circuit-to-sch-helpers.mjs';
+import { loadTranslator } from '../core/translate-lazy.js';
+
+await loadTranslator();   // (the circuits' Verilog, #10009)
 
 const ROOT = new URL('../examples/', import.meta.url);
 // { example: [its circuit, its schematic's symbols, the proof's warnings] }

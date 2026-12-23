@@ -15,6 +15,9 @@ import { generateCircuit } from '../core/circuit-hdl.js';
 import { simulate, compile, elaborate } from '../core/compile.js';
 import { designChecks } from '../core/lint.js';
 import { msiBench, circuitBench } from './circuit-helpers.mjs';
+import { loadTranslator } from '../core/translate-lazy.js';
+
+await loadTranslator();   // (the circuits' Verilog, #10009)
 
 const B = '̅';
 // a flip-flop: [clk, edge 'r' / 'f', { jk: [J, K] | jkn: [J, K̅] | d: D, pre: [pin, level], clr, ce }, Q, Q̅ | null]

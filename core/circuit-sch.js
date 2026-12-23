@@ -5,6 +5,7 @@
 // file of the project. Isomorphic module.
 import { normalizeCircuit } from './circuit.js';
 import { generateCircuit } from './circuit-hdl.js';
+import { loadTranslator } from './translate-lazy.js';   // (#10009)
 import { synthesisText } from './translate-off.js';
 import { compile, elaborate } from './compile.js';
 import { schematicFromHdl, modulesFromLibrary } from './schdoc.js';
@@ -13,6 +14,7 @@ import { schematicFromHdl, modulesFromLibrary } from './schdoc.js';
  *  { errors: [message] } when the circuit has errors. `layout`: an ELK-style layout function (optional). */
 export async function circuitSchematic(model, { layout } = {}) {
   const m = normalizeCircuit(model);
+  if (m.lang === 'verilog') await loadTranslator();
   let g;
   try { g = generateCircuit(m, m.lang, { source: `${m.name}.circ.json` }); } catch (e) { return { errors: (e.diagnostics || [e]).map((d) => d.message) }; }
   const path = `${m.name}.${m.lang === 'verilog' ? 'v' : 'vhd'}`, text = synthesisText(g.code), sources = { [path]: text };

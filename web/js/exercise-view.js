@@ -28,6 +28,7 @@ import { benchTestInWorker } from './bench-remote.js';
 import { isExerciseFile, exerciseProblems, localize, testsOf, pointsOf, limitsOf, withFileTexts, isProgram, newExercise, newProgramExercise, newRunTest, exerciseFileOf, VERDICTS, isBench, isModule, newBenchExercise } from '/core/grade-format.js';
 import { gradeTests, summarize, referenceVectors } from '/core/grade.js';
 import { exerciseUnitNames, submissionSources } from '/core/grade-design.js';
+import { loadTranslator, needsTranslator } from '/core/translate-lazy.js';   // (#10009)
 import { projectReference, expectedFromReference } from '/core/grade-author.js';
 import { noModule, baudOf, hasBaud, programProblems, projectProgram } from '/core/grade-program-format.js';
 import { NO_BENCH, benchDevices, benchProblems, deviceBoard, devicesText, exerciseBench, projectBench } from '/core/grade-bench-format.js';
@@ -51,6 +52,7 @@ async function projectSubmission(name) {
   const pj = await api.project(name);
   const files = new Map();
   for (const p of (pj.fileTree || []).filter(TEXT)) { try { files.set(p, await api.readFile(name, p)); } catch { /* not readable */ } }
+  if (needsTranslator([...files.keys()])) await loadTranslator();
   return { project: pj, files };
 }
 

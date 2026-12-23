@@ -25,6 +25,7 @@ import { projectDeviceInfo } from './project-device-info.js';
 import { circuitChipsOf } from './circuit-check.js';
 import { sourcesWithDrawn } from './drawn-sources.js';
 import { loadPrimitives } from './unisim-lazy.js';
+import { loadTranslator, needsTranslator } from './translate-lazy.js';   // (#10009)
 import { benchDrawingsOf, isBenchDrawing, placeTexts } from './bench-hdl.js';
 const kindOf = path => VIEW_RE.exec(path)?.[1].toLowerCase();
 const indent = path => (kindOf(path) === 'sch' ? 1 : 2);
@@ -123,6 +124,7 @@ export async function syncDrawing(P, name, path, modules = null, { fast = false,
   // in another language than its file's: its HDL file in that language, the other one removed
   // (SystemVerilog's .sv, Verilog's .v, #8034)
   if (m.lang && (isVerilog(target) !== (m.lang === 'verilog') || (m.lang === 'verilog' && /\.sv$/i.test(target) !== isSvModel(m)))) {
+    if (needsTranslator(path)) await loadTranslator();
     const r = drawingInLanguage(path, JSON.stringify(m), modelLanguageId(m, m.lang), { modules: await modsOf() });
     const L = m.lang === 'verilog' ? (isSvModel(m) ? 'SystemVerilog' : 'Verilog') : 'VHDL';
     if (!r.hdl || r.errors.length) return { target, written: null, removed: null, stale: r.errors.map(e => e.replace(`${path}: `, '')).join('; '), messages: [`WARNING: ${target} not made in ${L} yet: ${path} has errors: ${r.errors.map(e => e.replace(`${path}: `, '')).join('; ')}`] };
@@ -141,6 +143,7 @@ export async function syncDrawing(P, name, path, modules = null, { fast = false,
   const seen = `${name}\0${target}`, sig = `${dh}:${had}`;
   // (a check's, #5872: made from the drawing as it is and not changed since, or found the drawing's already, nothing)
   if (fast && (state === 'fresh' || (state === 'drawing' && verified.get(seen) === sig))) return unchanged;
+  if (needsTranslator(path)) await loadTranslator();
   const r = viewHdl(path, JSON.stringify(m), { modules: await modsOf(), linked: () => false });
   if (r.errors.length) {
     const why = r.errors.map(e => e.replace(`${path}: `, '')).join('; ');
@@ -258,6 +261,7 @@ async function toVhdl2008(P, name, drawings) {
     try { m = JSON.parse(await P.readFile(name, f)); } catch { continue; }
     if (m.base === 'hdl' || modelLanguage(m) !== 'vhdl' || m.vhdlStandard === '2008' || isCpuLang((await nodeOfDrawing(P, name, f))?.lang)) continue;
     let r;
+    if (needsTranslator(f)) await loadTranslator();
     try { r = drawingInLanguage(f, JSON.stringify(m), 'vhdl-2008'); } catch { continue; }
     if (!r) continue;
     await P.writeFile(name, f, JSON.stringify({ ...r.model, generatedFile: r.from || undefined }, null, indent(f)));
@@ -386,6 +390,7 @@ export async function adoptDrawing(P, name, path, { deleted = false } = {}) {
   }
   const lost = m.generatedFile || null;
   if (isCpuLang(at?.lang)) return withClashes(P, name, at, await adoptCode(P, name, path, m, at));   // (in a CPU node: its C, #5486)
+  if (needsTranslator(path)) await loadTranslator();
   const r = viewHdl(path, JSON.stringify(m), { modules: kindOf(path) === 'sch' ? await projectModules(P, name) : {}, linked: () => false });
   if (r?.errors.length) {
     // (with errors: a module by itself until it has none, said, #5799; Check Syntax says them too)
@@ -444,6 +449,7 @@ export async function staleDrawings(P, name, hdl = null) {
     if (kindOf(f) === 'sch') mods ||= await projectModules(P, name, hdl);
     let r = null;
     const at = await nodeOfDrawing(P, name, f);
+    if (needsTranslator(f)) await loadTranslator();
     try { r = isCpuLang(at?.lang) ? drawingC(f, JSON.stringify(link.m), { lang: at.lang, ...nodeCodeOpts(at.node) }) : viewHdl(f, JSON.stringify(link.m), { modules: kindOf(f) === 'sch' ? mods : {}, linked: () => false }); } catch { /* not a drawing */ }
     if (r?.errors?.length) out.push({ target: link.target, from: f, why: `it has errors: ${r.errors.map(e => e.replace(`${f}: `, '')).join('; ')}` });
   }
@@ -457,6 +463,7 @@ export async function staleDrawings(P, name, hdl = null) {
 async function drawingToLanguage(P, name, path, lang, { before = null, written = null, sync = null } = {}) {
   await before?.(path);
   let r;
+  if (needsTranslator(path)) await loadTranslator();
   try { r = drawingInLanguage(path, await P.readFile(name, path), lang); } catch { return null; }
   if (!r || r.model.base === 'hdl') return null;
   const m = { ...r.model, generatedFile: r.from || undefined }, text = JSON.stringify(m, null, indent(path));

@@ -24,6 +24,7 @@ import { createHistory } from './history.js';
 import { sharedUndo } from './history-shared.js';
 import { riskyReason } from './versions-risky.js';
 import { roleIn, viewHdl } from '/core/view-hdl.js';
+import { loadTranslator, needsTranslator } from '/core/translate-lazy.js';   // (#10009)
 import { simBench } from '/core/circuit.js';
 import { BENCH_PATH } from '/core/bench-doc.js';
 import { inCpuNode } from '/core/drawing-code.js';
@@ -164,6 +165,7 @@ async function recheckFile(path) {
 export const withPrimitives = srcs => [...primitiveSources(srcs), ...srcs];
 // whether a drawing's HDL file (generatedFile) is there, in the project (#231: else it has none)
 export const hdlInProject = f => (filesState.fileTree || []).includes(f);
+// (its callers await core/translate-lazy.js loadTranslator() too, for the circuits' HDL, #10009)
 export function compileProject() {
   if (!S.project) return;
   const srcs = designState.sources.filter(s => !s.view && (s.lang === 'vhdl' || s.lang === 'verilog'));
@@ -540,6 +542,7 @@ export async function flushDoc(doc, opts) {
     if (isLabFile(vp) && S.project) import('./lab-view.js').then(m => m.labFileSaved(vp)).catch(() => {});   // (a guided lab checked as it is edited, #3179)
     if (vp && /\.(sch|asm|tt|bool|fsm|pn|circ|regs)\.json$/.test(vp) && !designState.schOwners?.[vp] && S.project) {
       try {
+        if (needsTranslator([vp, ...Object.keys(designState.viewTexts || {})])) await loadTranslator();
         designState.viewTexts = { ...(designState.viewTexts || {}), [vp]: await api.readFile(S.project.name, vp) }; compileProject();
         if (await adoptDrawnHdl()) { await reloadProject(false); markStale(); } else { await drawnHdlClashes(); renderHierarchy(); }
       } catch { /* read later */ }
@@ -744,6 +747,7 @@ export async function openFile(path, line, col) {
             if (isC(path)) designState.viewTexts[path] = text; else if (src) src.text = text;   // (a C source: its HDL made again, #1531)
             else await reloadProject(false);
             await refreshBlackboxes(path);   // (an RTL blackbox's module or C model: the C sources' HDL made with it, #2342)
+            if (needsTranslator(Object.keys(designState.viewTexts || {}))) await loadTranslator();
             compileProject(); renderHierarchy(); markStale();
             // the other open editors depend on this file (ports, instances): check them again
             for (const od of docsState.docs) if (od !== d) od.liveCheck?.();
