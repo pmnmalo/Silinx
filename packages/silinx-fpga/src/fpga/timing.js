@@ -427,9 +427,18 @@ export const CLOCK_PIN = /^(CLK[AB]?|ICLK[12]|OTCLK[12])$/;
 // an IOB register's pin (IQk after its clock, Ok / Tk before it) -> its clock pin: an IOB's registers may have two
 // clocks, or both edges of one (the DDR registers, #96: ICLK2INV::ICLK2_B on C0's net)
 const ioClockPin = pin => { const m = /^(IQ|O|T)([12])$/.exec(pin); return m ? `${m[1] === 'IQ' ? 'ICLK' : 'OTCLK'}${m[2]}` : null; };
-// the edge of the clock at an instance's clock pin (an IOB's: its own inverter; the others: the instance's)
+// a block RAM port's pin -> its clock pin (the Spartan-3E's names, the Spartan-6's: DIA0, ADDRAWADDR3): each port may have a clock, or an edge, of its own (#9904)
+const RAM_PORT = /^(?:ADDR|DIP?|DOP?|EN|WE|SSR|RST|REGCE)([AB])/;
+// (a RAMB8BWER's simple dual port: every data input and write enable port A's, every data output, its reset and enable port B's)
+const ownClockPins = (inst, pin) => {
+  const io = ioClockPin(pin), m = RAM_PORT.exec(pin);
+  if (io || !m) return io ? [io] : [];
+  const sdp = /^(DI|WE|DO|RST|REGCE)/.test(pin) && inst?.cfg?.some(c => c.attr === 'RAM_MODE' && c.value === 'SDP');
+  return (sdp ? /^(DI|WE)/.test(pin) : m[1] === 'A') ? ['CLKA', 'CLKAWRCLK'] : ['CLKB', 'CLKBRDCLK'];
+};
+// the edge of the clock at an instance's clock pin (an IOB's or a block RAM port's: its own inverter; the others: the instance's)
 const edgeAt = (inst, clockPin) => {
-  if (!/^(ICLK|OTCLK)[12]$/.test(clockPin || '')) return fallingEdge(inst);
+  if (!/^((ICLK|OTCLK)[12]|CLK[AB](WRCLK|RDCLK)?)$/.test(clockPin || '')) return fallingEdge(inst);
   const c = inst.cfg.find(x => x.attr === `${clockPin}INV`);
   return c && /_B$/.test(c.value) ? 1 : 0;
 };
@@ -488,8 +497,8 @@ export function timingGraph(design, model = SPEED_4, { arcs = instArcs, clockPin
     for (const [o, d] of a.output) if (pinId.has(`${inst.name}\u0000${o}`)) padOuts.push([pid(inst.name, o), d]);
     if (!clk) continue;
     const edge = fallingEdge(inst);
-    // (an IOB's register pins: their own clock pin's net and edge)
-    const at = p => { const cp = ioClockPin(p); return cp ? own(clockAt.get(`${inst.name}\u0000${cp}`) || clk, edgeAt(inst, cp)) : own(clk, edge); };
+    // (an IOB's register pins, a block RAM's ports': their own clock pin's net and edge)
+    const at = p => { const cp = ownClockPins(inst, p).find(x => clockAt.has(`${inst.name}\u0000${x}`)) ?? ioClockPin(p); return cp ? own(clockAt.get(`${inst.name}\u0000${cp}`) || clk, edgeAt(inst, cp)) : own(clk, edge); };
     for (const [o, d] of a.clkToOut) starts.push([pid(inst.name, o), d, ...at(o)]);
     for (const [i, d, h] of a.setup) ends.push([pid(inst.name, i), d, ...at(i), h ?? 0]);
   }
@@ -504,10 +513,11 @@ export function timingGraph(design, model = SPEED_4, { arcs = instArcs, clockPin
   for (let p = 0; p < P; p++) if (!indeg[p]) order.push(p);
   for (let j = 0; j < order.length; j++) for (let x = outStart[order[j]]; x < outStart[order[j] + 1]; x++) { const q = eTo[outEdge[x]]; if (--indeg[q] === 0) order.push(q); }
   const clocks = [...new Set(starts.map(s => s[2]))].sort();
-  // a pin's instance's value in a map of clock arrivals (an IOB register's: its own clock pin's)
+  // a pin's instance's value in a map of clock arrivals (an IOB register's, a block RAM port's: its own clock pin's)
   const clockValue = (m, p) => {
-    const { inst, pin } = pinName[p], cp = m?.pin && ioClockPin(pin);
-    return (cp ? m.pin.get(`${inst}\u0000${cp}`) : undefined) ?? m?.get(inst) ?? 0;
+    const { inst, pin } = pinName[p], cp = m?.pin && ownClockPins(instByName.get(inst), pin).find(x => clockAt.has(`${inst}\u0000${x}`));
+    // (a pin with a clock pin of its own, on a clock not derived: no skew of the other's)
+    return cp && derived.size ? m.pin.get(`${inst}\u0000${cp}`) ?? (m.pin.has(`${inst}\u0000${cp === 'CLKA' ? 'CLKB' : 'CLKA'}`) ? 0 : m.get(inst) ?? 0) : m?.get(inst) ?? 0;
   };
 
   function analyze(connDelay, clockAt = null) {
