@@ -25,8 +25,9 @@
 // shallower instead, and so on down the path (through a carry chain too) up to RESYNTH_RULE.descend cells, the first that
 // has one: the end one level shallower with it (the EPFL router, femtorv32-quark, the clock and vga examples: the LUTs on
 // the way to a wide end are narrower);
-// a cone is read through a MUXF5 in it too (a function of its two LUTs' outputs and its select; the root itself always a
-// LUT): Speed's mapping makes spi-fpga-slave's ready signal so, on the way to the enable, which had no shallower form;
+// with `muxf5` in the rule, an end with no such form has its cone read through the MUXF5s in it too (a function of its two
+// LUTs' outputs and its select; the root itself always a LUT): Speed's mapping makes spi-fpga-slave's ready signal so, on
+// the way to the enable. Only on the netlist chosen of all (synth-open-resynth.js, muxf5Result);
 // all found by truth tables of up to 2^MAX_LEAVES rows, so the new netlist computes the same functions by
 // construction. A round makes the ends of the critical path that it can one level shallower (or more: the wide
 // multiplexers) and leaves the others (vtr-stereovision3: its I2C data line, a function of 20 flip-flops, kept the
@@ -76,13 +77,13 @@ export function netlistLevels(mod) {
 }
 
 // the leaves of the cone of `root`: a LUT's output expanded while late(bit), at most max leaves (else null)
-function cone(cells, driver, root, late, max) {
+function cone(cells, driver, root, late, max, reads = isLut) {
   const leaves = new Set(), inner = new Set(), seen = new Set();
   const walk = b => {
     if (seen.has(b)) return;
     seen.add(b);
     const c = typeof b === 'number' && cells[driver.get(b)];
-    if (c && isRead(c.type) && (b === root || late(b))) { inner.add(b); for (const x of lutInputs(c)) walk(x); }
+    if (c && reads(c.type) && (b === root || late(b))) { inner.add(b); for (const x of lutInputs(c)) walk(x); }
     else leaves.add(b);
   };
   walk(root);
@@ -153,15 +154,16 @@ export function decompose(F, N, A, S) {
  *  table }, g: { inputs, table } | null }, or { root, tree: [{ inputs, table }] } (the tree's LUTs, the last the root's;
  *  an input { lut: k } the tree's LUT k), or null. */
 export function shallower(mod, root, ctx, rule = RESYNTH_RULE) {
-  return shallowerLut(mod, root, ctx, rule) || (rule.treeLeaves ? shallowerTree(mod, root, ctx, rule) : null)
-    || (rule.wideLeaves ? shallowerWide(mod, root, ctx, rule) : null);
+  const by = reads => shallowerLut(mod, root, ctx, rule, reads) || (rule.treeLeaves ? shallowerTree(mod, root, ctx, rule, reads) : null)
+    || (rule.wideLeaves ? shallowerWide(mod, root, ctx, rule, reads) : null);
+  return by(isLut) || (rule.muxf5 ? by(isRead) : null);
 }
 
 // the LUT at level L made LUT4s into MUXF5 … MUXF7 of level L-1 at most (a LUT and a MUXF5 above its leaves of level
 // L-3 at most) over its cone cut at a level L-3 or lower, 5 to rule.wideLeaves leaves it depends on: { root, wide:
 // { selects (the leaves the multiplexers choose by, the latest; MUXF5's first), luts: [{ inputs, table }] (the cofactors,
 // select values 0 … 2^k-1 in order) } } or null
-function shallowerWide(mod, root, { driver, level }, rule) {
+function shallowerWide(mod, root, { driver, level }, rule, reads) {
   const cells = mod.cells;
   const L = level(root), c = cells[driver.get(root)];
   if (L < 3 || !c || !isLut(c.type)) return null;
@@ -170,7 +172,7 @@ function shallowerWide(mod, root, { driver, level }, rule) {
   let leaves = null;
   for (let t = L - 3; t >= 0 && !leaves; t--) {
     // (a cut of rule.treeLeaves leaves at most: its truth table 2^leaves rows, the leaves F does not depend on dropped after)
-    const z = cone(cells, driver, root, b => level(b) > t, rule.treeLeaves);
+    const z = cone(cells, driver, root, b => level(b) > t, rule.treeLeaves, reads);
     if (z && z.leaves.every(b => level(b) <= t)) {
       const [T] = tables(cells, driver, z.leaves, [root]);
       if (z.leaves.filter((_, i) => dependsOn(T, T.length, i)).length <= rule.wideLeaves) leaves = z.leaves;
@@ -270,7 +272,7 @@ function treeOf(F, vars, lv, maxLevel) {
 }
 // the LUT at level L made a tree of level L-1 at most over a cut of its cone (the latest signals expanded first, up to
 // rule.treeLeaves leaves), by treeOf: { root, tree: luts } or null
-function shallowerTree(mod, root, { driver, level }, rule) {
+function shallowerTree(mod, root, { driver, level }, rule, reads) {
   const cells = mod.cells;
   const L = level(root), c = cells[driver.get(root)];
   if (L < 2 || !c || !isLut(c.type)) return null;
@@ -282,7 +284,7 @@ function shallowerTree(mod, root, { driver, level }, rule) {
       if (t) return { root, tree: t.luts };
     }
     // expand the latest LUT leaf
-    const lut = leaves.filter(b => typeof b === 'number' && isRead(cells[driver.get(b)]?.type ?? '')).sort((a, b) => level(b) - level(a))[0];
+    const lut = leaves.filter(b => typeof b === 'number' && reads(cells[driver.get(b)]?.type ?? '')).sort((a, b) => level(b) - level(a))[0];
     if (lut === undefined) return null;
     const next = [...new Set([...leaves.filter(b => b !== lut), ...lutInputs(cells[driver.get(lut)])])];
     if (next.length > rule.treeLeaves) return null;
@@ -291,13 +293,13 @@ function shallowerTree(mod, root, { driver, level }, rule) {
   return null;
 }
 
-function shallowerLut(mod, root, { driver, level }, rule) {
+function shallowerLut(mod, root, { driver, level }, rule, reads) {
   const cells = mod.cells;
   const L = level(root);
   const c = cells[driver.get(root)];
   if (L < 2 || !c || !isLut(c.type)) return null;
   // X: what h may read (level L-2 at most), the root's cone cut there
-  const X = cone(cells, driver, root, b => level(b) >= L - 1, rule.leaves);
+  const X = cone(cells, driver, root, b => level(b) >= L - 1, rule.leaves, reads);
   if (!X || X.leaves.some(b => level(b) > L - 2)) return null;
   const tbl = xs => xs.map(x => x.t);
   // h alone: F a function of up to 4 of X
@@ -312,7 +314,7 @@ function shallowerLut(mod, root, { driver, level }, rule) {
   }
   // h(g(A), S): F over a cut Z of the cone, X with some of its signals of level L-2 made their LUTs' inputs (level
   // L-3 at most, what g may read), the smallest cuts first; S of X, A of Z's leaves of level L-3 at most
-  const mids = X.leaves.filter(b => level(b) === L - 2 && isRead(cells[driver.get(b)]?.type ?? ''));
+  const mids = X.leaves.filter(b => level(b) === L - 2 && reads(cells[driver.get(b)]?.type ?? ''));
   const cuts = [];
   for (let k = 0; k <= Math.min(mids.length, 4); k++) for (const e of combinations(mids, k)) {
     const z = [...new Set([...X.leaves.filter(b => !e.includes(b)), ...e.flatMap(b => lutInputs(cells[driver.get(b)]))])];

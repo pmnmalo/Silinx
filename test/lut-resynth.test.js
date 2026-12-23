@@ -131,11 +131,13 @@ function muxf5Netlist({ others = true } = {}) {
   return { bit, json };
 }
 
-test('#652 a cone with a MUXF5 in it is read through it: the enable 2 levels instead of 3; the MUXF5 and its LUTs kept while another LUT reads it, removed when none does; the same function on every input', () => {
+test('#652 a cone with a MUXF5 in it is read through it with the rule\'s muxf5 (without, nothing found): the enable 2 levels instead of 3; the MUXF5 and its LUTs kept while another LUT reads it, removed when none does; the same function on every input', () => {
   for (const others of [true, false]) {
     const { bit, json } = muxf5Netlist({ others }), mod = json.modules.spi, lv = netlistLevels(mod), what = others ? 'read by the load too' : 'read by the enable alone';
     assert.deepEqual([24, 25, 26, 27, 22].map(lv.level), [1, 1, 2, 1, 3], what);
-    const r = resynthCritical(json, 'spi', () => [{ cell: 'ff', port: 'CE' }]);
+    const ends = () => [{ cell: 'ff', port: 'CE' }];
+    assert.equal(resynthCritical(json, 'spi', ends), null, `${what}: none without the rule's muxf5`);
+    const r = resynthCritical(json, 'spi', ends, { ...RESYNTH_RULE, muxf5: true });
     assert.ok(r, `${what}: a shallower form found`);
     const m = r.json.modules.spi;
     assert.equal(netlistLevels(m).level(22), 2, what);
@@ -543,11 +545,14 @@ test('#652 the open synthesis at Speed: a MUXF5 on the way to the enable read th
   for (const [lang, text, slices] of [['verilog', SLAVE_VERILOG, 12], ['vhdl', SLAVE_VHDL, 14]]) {
     const des = elaborate(compile([{ path: lang === 'vhdl' ? 'd.vhd' : 'd.v', lang, text }]), 'slave');
     const r = await synthesizeOpen(des, { run: yosysNode, effort: 'high' });
-    const json = r.files['slave.json'], { depth: { resynth } } = r;
+    const json = r.files['slave.json'], { muxf5, resynth } = r.depth;
     // (5.18 ns with 21 LUTs before: no shallower form found)
-    assert.deepEqual({ ...resynth, ns: +resynth.ns.toFixed(2) }, { rounds: 2, changed: 2, ns: 4.7, luts: 22, slices, kept: true }, lang);
+    assert.equal(resynth, undefined, `${lang}: none through the LUTs alone`);
+    assert.deepEqual({ ...muxf5, ns: +muxf5.ns.toFixed(2) }, { rounds: 2, changed: 2, ns: 4.7, luts: 22, slices, kept: true }, lang);
     assert.equal(+criticalDelay(json, 'slave').toFixed(2), 4.7, lang);
     assert.equal(r.util.luts, 22, lang);
+    // the Verilog netlist and the statistics are the new netlist's
+    assert.equal(r.files['slave_yosys.v'].match(/^ {2}LUT[1-4] #/gm).length, 22, lang);
     const mod = JSON.parse(json).modules.slave, { level } = netlistLevels(mod);
     const enables = Object.values(mod.cells).filter(c => /^FD/.test(c.type) && typeof c.connections.CE?.[0] === 'number').map(c => level(c.connections.CE[0]));
     assert.ok(enables.length >= 8 && enables.every(l => l <= 2), `${lang}: the enables' levels ${enables}`);

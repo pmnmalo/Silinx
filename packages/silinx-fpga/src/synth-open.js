@@ -19,7 +19,7 @@ import {
 } from './synth-open-path.js';
 import { MUXCOVER, MUXF_MAP_FILE, MUXF_MAP, LUT6_MAP_FILE, LUT6_MAP, SRL_MAP_FILE, SRL_MAP, SRL_CELLS_FILE, SRL_CELLS } from './synth-open-maps.js';
 import { mountDepth } from './synth-open-depth.js';
-import { bddStage } from './synth-open-resynth.js';
+import { bddStage, muxf5Result } from './synth-open-resynth.js';
 import { s6SynthCommands, BRAMS_S6_FILE, BRAMS_S6 } from './synth-brams-s6.js';
 import { DSP_FILES } from './synth-dsp.js';
 import { cmpStep, cmpSet, probeComparisons, cmpChoice, CMP_FILE, CMP_MAP, CMP_SET_FILE } from './synth-cmp.js';
@@ -491,9 +491,18 @@ export const FAST_SYNTH = { effort: 'normal', depth: false, speed: false, abc9: 
  * luts, slices, kept } (lutram: false leaves it out). A design of DEPTH_RULE.maxLuts LUTs at most whose netlist has a carry chain of
  * CSEL_RULE.chain stages or more (longestCarryChain) is synthesized once more with its $alu cells that wide as carry-select
  * segments (#1361), kept when DEPTH_RULE.gain faster by the estimate with no more slices in proportion: r.depth.csel { chain, ns,
- * luts, slices, kept } (csel: false leaves it out).
+ * luts, slices, kept } (csel: false leaves it out). Last, the critical LUTs of the netlist chosen are made shallower once more,
+ * their cones read through the MUXF5s (#652, muxf5Result): r.depth.muxf5 { rounds, changed, ns, luts, slices, kept }.
  */
 export async function synthesizeVerilog(input, options = {}) {
+  const r = await chosenSynthesis(input, options);
+  // the netlist chosen of all, its critical LUTs made shallower through its MUXF5s (#652): last, so that it changes no choice
+  const { family = 'spartan3e', depth = true, speed = true, resynth = true } = options;
+  return depth && speed && resynth && LUT4_FAMILIES.has(YOSYS_FAMILY[family]) ? muxf5Result(r, options) : r;
+}
+
+// synthesizeVerilog's synthesis, the choices between its candidates made
+async function chosenSynthesis(input, options) {
   // (a top that Yosys's script cannot name: refused before any script, #3416)
   if (scriptTopError(input.top)) throw new Error(scriptTopError(input.top));
   // the comparisons with a constant to map as logic (#3097, synth-cmp.js): found once; the design synthesized with them so
