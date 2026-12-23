@@ -755,7 +755,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   (#7570), beside other devices too, its top its device's, in the interface as in the MCP (#8010). Its Undo is *Place
   Device* (*Place Devices*). A **processor board
   alone** (#5756, `core/processor-board.js`) is its one microcontroller device on the bench, its board its bench part's
-  (an Arduino, the Explorer 16/32, a Pico, an ESP32: `core/bench-doc.js` MCU_BOARDS), which no bench of several devices
+  (an Arduino, the Explorer 16/32, a Pico, an ESP32: `core/boards-mcu.js` MCU_BOARDS), which no bench of several devices
   has (theirs is `null`). A new one is bench
   only (#7735): its bench holds the board's part, its device, with its language the preferences' default (#7192), and no
   `<name>.sys.json` is written; it starts with a starter program (a blinking LED), a template that is the user's from

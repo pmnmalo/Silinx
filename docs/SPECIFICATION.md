@@ -153,7 +153,7 @@ CircuitPython's drive, a C program's .uf2). An FPGA family's row names the Silin
 
 An architecture's row has the rest that its boards share: the buses an interface can be added for, the UART behind their
 USB serial port, their Board Type in New Project, and what the bench says one with no firmware lacks. What differs from
-one board to another is the board's own (`core/bench-doc.js` MCU_BOARDS).
+one board to another is the board's own (`core/boards-mcu.js` MCU_BOARDS).
 
 A board is described once, whatever its class (#5496; `core/board-description.js`): its name, its class, its clocks and
 its pins, each with its I/O standard and its level: a pin's own standard, else that of what it is wired to on the board. A
@@ -212,7 +212,7 @@ lists it among its **Modules** (its bench part's `modules`), an FPGA building it
 drawing's code made for its own pins; Move to Library and Make Local Copy move a module between a device and the Library
 (#7430, docs/PROJECT.md's two scopes), Move to ▸ between the devices, the bench and the Library, both ways (#7603).
 
-A processor board runs its own languages alone (`langs`, `core/bench-doc.js`): an Arduino C and C++ (#9619), a PIC24, an
+A processor board runs its own languages alone (`langs`, `core/boards-mcu.js`): an Arduino C and C++ (#9619), a PIC24, an
 STM32 and an MSP430 C, an ESP32, a Pico 2 and a micro:bit MicroPython, a Pico and an ESP32-C3 MicroPython or C. Another is refused when
 it is given, by its Properties and by `edit_circuit`. A bench that has one already opens as it is, nothing in it changed:
 Check Bench gives an error, and its Build and the build plan say which languages its board runs.
@@ -578,7 +578,7 @@ written) or `circuitpython`: Adafruit's CircuitPython (10.3.2, MIT), pinned and 
 A Pico's or a Pico W's program may be C instead of MicroPython (`lang: 'c'`: its Properties' Base language, MCP `edit_circuit`'s
 `set` of its part; the language a new Pico takes, Settings ▸ Device Languages' MicroPython boards' one, MCP
 `set_device_languages`'s `python: 'c'`). MicroPython stays the default. Its board's `langs` are `micropython` and `c`,
-its `firmwares` `py` and `hex`, its `build` `rp2040` (`core/bench-doc.js`).
+its `firmwares` `py` and `hex`, its `build` `rp2040` (`core/boards-mcu.js`).
 
 - **Its program** is its folder's C (`.c`, `.h`, `.s`, `.S`: `core/source-types.js`), its firmware the Intel HEX its
   Build makes, `<id>/build/<id>.hex` (`nodeRp2040`, `core/bench-plan.js`), or a `.hex` of its folder given. Check Bench
@@ -1221,7 +1221,7 @@ it needs the emulation.
   parts, not a PIC24's ICSP), so the browser edition's Program refuses it (`the browser edition reaches no PKOB4 (its
   protocol is Microchip's own): load its … with MPLAB IPE, or program it from the local server`) and offers its `.hex`.
   MCP: `program_board` with `device`, its Identify (`identify`); `toolchain_info` says whether ipecmd is there.
-- **Its device** (#5484): the Explorer 16/32 is a microcontroller's board of the bench (`explorer-1632`, `core/bench-doc.js`
+- **Its device** (#5484): the Explorer 16/32 is a microcontroller's board of the bench (`explorer-1632`, `core/boards-mcu.js`
   MCU_BOARDS: the PIC24FJ1024GB610, its 84 port pins RA0–RG15 at 3.3 V, its UART the USB-UART's pins, TX RF5 and RX
   RF4, whichever UART module the program maps there through PPS). Its engine (`core/bench-sim-pic24.js`) is
   silinx-pic24's `Pic24Node` with the board around it (`Explorer1632`: the buttons' pull-ups, the potentiometer, the
@@ -1348,7 +1348,7 @@ it begins with (#5041): Circuit, Single device (one board), or Multi-device, an 
 
 - **the devices are the bench's board and instrument parts** (#6433): an FPGA board, an Arduino Uno, Nano, Mega 2560 or Leonardo, the
   Explorer 16/32, a Raspberry Pi Pico, Pico W, Pico 2 or Pico 2 W, an ESP32 DevKitC, ESP32-C3 or ESP32-S3, a BBC micro:bit v2,
-  a Nucleo-F401RE or a Blue Pill (STM32), an MSP430 LaunchPad (G2ET, FR2433) (`core/bench-doc.js` MCU_BOARDS), a Zynq
+  a Nucleo-F401RE or a Blue Pill (STM32), an MSP430 LaunchPad (G2ET, FR2433) (`core/boards-mcu.js` MCU_BOARDS), a Zynq
   board, the Terminal and the MQTT broker. A
   part's **label names its device** (`uno`, `fpga`, `term`), and is its folder's name; its device's settings (an FPGA's top
   module, variant, speed grade (`speed`, when not its device's first, #7892), constraints file (the first and the last not in its Properties since #7594), a Zynq's PS program, a microcontroller's firmware, language and runtime, a board's
@@ -2152,7 +2152,7 @@ back end, above).
   - The microcontrollers' GPIO pins are pins in both emulators (their ports' listeners).
   - A microcontroller is therefore the master of an SPI or I²C cable and the FPGA its peripheral (`core/bench-check.js`),
     on the buses its board lists: the AVR's, the PIC24's, the ESP32s', the micro:bit's, the STM32s', the MSP430s' and the
-    Picos' (`core/bench-doc.js` MCU_BOARDS `spis`, `i2cs`). The Pico's and the Pico W's are rp2040js's SPI and I²C
+    Picos' (`core/boards-mcu.js` MCU_BOARDS `spis`, `i2cs`). The Pico's and the Pico W's are rp2040js's SPI and I²C
     masters as their pins' waveforms (#9095, the RP2040 device above); the Pico 2's and the Pico 2 W's, on their
     emulated firmware, silinx-cortexm's RP2350 SPI and I²C masters and its DMA (#9095, its Pico 2 device above), and
     its behavioural engine's (Silinx's `machine`) where MicroPython's firmware cannot be read.
