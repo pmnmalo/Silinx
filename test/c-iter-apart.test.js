@@ -50,7 +50,9 @@ test('#9794 an element the next iteration may read again: its read after the wri
     ['an index read from a memory', `int k = a[i] & 3; b[k] = b[k] * ${CHAIN};`],
     ['an index that comes back', `int k = i & 3; b[k] = b[k] * ${CHAIN};`],
     ['a narrow variable that wraps to one element', `unsigned char k = i * 64; b[k & 63] = b[k & 63] * ${CHAIN};`],
-    ['a counter set back', `b[j] = b[j] * ${CHAIN}; if (j == 1) j = 0; else j++;`, { before: 'int j = 0;' }],
+    ['a counter set back after two', `b[j] = b[j] * ${CHAIN}; if (j == 1) j = 0; else j++;`, { before: 'int j = 0;' }],
+    ['a counter set back by another value', `b[j] = b[j] * ${CHAIN}; if (j == n) j = 0; else j++;`, { before: 'int j = 0;' }],
+    ['a counter set back and another', `b[j + i] = b[j + i] * ${CHAIN}; if (j == 4) j = 0; else j++;`, { before: 'int j = 0;' }],
   ]) {
     const r = both(design(body, opts), kind);
     assert.ok(r.ii > 2, `${kind}: II=${r.ii}`);
@@ -74,6 +76,8 @@ test('#9794 an index that moves at every iteration: the II of the port, as befor
     ['the counter and an offset', `b[i + n] = b[i + n] * ${CHAIN};`],
     ['two an iteration', `b[2 * i + 1] = b[2 * i + 1] * ${CHAIN};`],
     ['a variable of its own', `b[j] = b[j] * ${CHAIN}; j -= 3;`, { before: 'int j = 60;' }],
+    ['a counter set back after eight', `b[j] = b[j] * ${CHAIN}; if (j == 7) j = 0; else j++;`, { before: 'int j = 0;' }],
+    ['a counter set back after eight, times two and offset', `b[2 * j + n] = b[2 * j + n] * ${CHAIN}; if (++j >= 8) j = 0;`, { before: 'int j = 0;' }],
     ['a narrow counter that does not wrap in the loop', `b[j] = b[j] * ${CHAIN}; j++;`, { before: 'unsigned char j = 0;' }],
   ]) assert.deepEqual(both(design(body, opts), kind), { ii: 2, warnings: [PORT] }, kind);
 });
@@ -106,4 +110,12 @@ test('#9794 the iterations apart, of the graph alone', () => {
   assert.equal(of()(g.add('ext', [k], I)), 4, '4 bits, 4 an iteration: back after 4');
   assert.equal(of(4)(g.add('ext', [k], I)), Infinity, 'a loop of 4: not in it');
   assert.equal(of(5)(g.add('ext', [k], I)), 4);
+  // (t = t == 9 ? 0 : t + 1: ten; of its low 3 bits, eight values, not proved; with another that moves, neither)
+  const t = reg('t'), back = g.add('mux', [g.add('eq', [t, c(9)], { w: 1, s: false }), c(0), add(t, c(1))], I);
+  const cyc = iterationsApart({ g, updates: [one(i, 1), [t, back]] });
+  assert.equal(cyc(addr(t)), 10);
+  assert.equal(cyc(addr(add(mul(t, c(4)), n))), 10);
+  assert.equal(cyc(g.add('ext', [g.add('ext', [t], { w: 3, s: false })], I)), 1);
+  assert.equal(cyc(addr(add(t, i))), 1);
+  assert.equal(iterationsApart({ g, updates: [[t, back]], trip: 6 })(addr(t)), Infinity);
 });

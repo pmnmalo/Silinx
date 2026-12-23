@@ -163,9 +163,10 @@ test('#1529 the pragmas accepted and ignored, unknown, misplaced or wrong: their
 
 test('#1961 dependenceOf: what a DEPENDENCE says false', () => {
   const d = (t) => dependenceOf(readPragma(`HLS DEPENDENCE ${t}`));
-  assert.deepEqual(d('variable = buffer inter WAR false'), { variable: 'buffer', inter: true, raw: false, war: true });
-  assert.deepEqual(d('variable=a intra RAW dependent=false'), { variable: 'a', inter: false, raw: true, war: false });
-  assert.deepEqual(d('class=array false'), { variable: null, inter: true, raw: true, war: true });
+  assert.deepEqual(d('variable = buffer inter WAR false'), { variable: 'buffer', inter: true, raw: false, war: true, waw: false });
+  assert.deepEqual(d('variable=a intra RAW dependent=false'), { variable: 'a', inter: false, raw: true, war: false, waw: false });
+  assert.deepEqual(d('class=array false'), { variable: null, inter: true, raw: true, war: true, waw: true });
+  assert.deepEqual(d('variable=a inter WAW false'), { variable: 'a', inter: true, raw: false, war: false, waw: true });
   assert.equal(d('variable=a inter true'), null);
   assert.equal(d('variable=a inter'), null);
   assert.equal(dependenceOf(readPragma('HLS PIPELINE false')), null);
