@@ -478,3 +478,25 @@ uiTest('#10113 a file changed while its document is being opened: the document s
   }
   assert.deepEqual(warnings(page), []);
 });
+
+uiTest('#10113 a drawing half written by another program: its document kept, then shown whole; one left damaged, said, kept', E, async (page) => {
+  await makeProject(env, { name: 'Half', top: 'a', files: { 'xc3s250e/src/a.vhd': A(), 'src/leds.circ.json': BENCH(1) } });
+  await page.openProject('Half');
+  await page.eval(() => window.SilinxApp.openFile('src/leds.circ.json'));
+  await page.waitFor(...LEDS(1), { what: 'the circuit' });
+  // (read half written, whole a moment later: shown, no error said)
+  await hold(page, encodeURIComponent('src/leds.circ.json'), { answered: true });
+  await writeWs(env, 'Half', 'src/leds.circ.json', BENCH(3).slice(0, 60));
+  await asked(page);
+  await writeWs(env, 'Half', 'src/leds.circ.json', BENCH(3));
+  await release(page);
+  await page.waitFor(...LEDS(3), { what: 'the circuit once it is whole' });
+  assert.doesNotMatch(await page.eval(() => window.__console()), /^ERROR/m);
+  // (still half written after a second)
+  await writeWs(env, 'Half', 'src/leds.circ.json', BENCH(2).slice(0, 60));
+  await page.waitConsole(/^ERROR: cannot open src\/leds\.circ\.json: /m);
+  assert.equal(await page.eval(...LEDS(3).flat()), true, 'its document kept');
+  await writeWs(env, 'Half', 'src/leds.circ.json', BENCH(2));
+  await page.waitFor(...LEDS(2), { what: 'the circuit whole' });
+  assert.deepEqual(warnings(page), []);
+});

@@ -6,7 +6,7 @@
 // the same of a project in a folder on the disk, looked at by the page itself (#9301, web/js/folder-watch.js); its own storage has no events.
 import { api } from './api.js';
 import { h, dialog } from './ui.js';
-import { appLog as log } from './console.js';   // (the application's lines, under every filter, #4729)
+import { appLog as log, logError } from './console.js';   // (the application's lines, under every filter, #4729)
 import { S, activateDoc, closeDoc, openFile, refreshSummary, setDirty, flushDoc } from './app.js';
 import { currentProject, reloadProject } from './project.js';
 import { restoreImplStatus, saveImplStatus } from './processes.js';
@@ -213,6 +213,21 @@ async function keepEditors(d) {
   if (!d.dirty) delete d._keptOver;
 }
 
+// why `text` is no JSON, a drawing's file read while another program writes it (null: it is)
+function notJson(path, text) {
+  if (!/\.json$/i.test(path)) return null;
+  try { JSON.parse(text); return null; } catch (e) { return e.message; }
+}
+// the file `path` of the document `d`, read again for a second while a drawing's is half written (#10113)
+async function readWhole(d, path) {
+  const name = S.project.name;
+  for (let k = 0; ; k++) {
+    const text = await api.readFile(name, path);
+    if (d.editor || k >= 4 || !notJson(path, text)) return text;
+    await wait(250);
+  }
+}
+
 // an open document whose file changed on disk: reloaded, or the user asked when it has changes of its own
 async function reloadDoc(d, { path, kind }, by = null, where = null, own = false) {
   const gone = kind === 'deleted';
@@ -226,7 +241,7 @@ async function reloadDoc(d, { path, kind }, by = null, where = null, own = false
   if (!gone) {
     try {
       let seen;
-      do { seen = ed?.getValue(); text = await api.readFile(S.project.name, path); } while (ed && !d.dirty && collab.role === 'owner' && ed.getValue() !== seen && !left());
+      do { seen = ed?.getValue(); text = await readWhole(d, path); } while (ed && !d.dirty && collab.role === 'owner' && ed.getValue() !== seen && !left());
     } catch { return; }
   }
   // its own save on its way (two tabs saving at once, #4859: the server told this one the other's write first): waited
@@ -240,6 +255,7 @@ async function reloadDoc(d, { path, kind }, by = null, where = null, own = false
   // (a drawing whose file on disk is the text it last read or wrote: a change told late, its own or one it opened with;
   // not opened again from it, its edits since kept, #6707)
   if (!ed && !gone && (d.had === text || (d.diskTag && d.diskTag() === textTag(text)))) return;
+  const mine = d.dirty;
   if (d.dirty || d._saving) {
     // (the version on the disk the user kept the editor's over already, told again by the watch: not asked twice, #9328)
     if (d._keptOver === text) { letGo(d); await keepEditors(d); return; }
@@ -288,6 +304,9 @@ async function reloadDoc(d, { path, kind }, by = null, where = null, own = false
     setDirty(d, false);
     d.liveCheck?.();
   } else if (!(api.following && inPlace(d, text))) {
+    // (still not whole: its document kept, never closed on a file that cannot be opened, #10113)
+    const bad = notJson(path, text);
+    if (bad) { logError(`cannot open ${path}: ${bad}`); if (mine) setDirty(d, true, { user: false }); return; }
     // a drawing: opened again from its file, where it was among the documents (a followed one: in place, #4193)
     const front = docsState.active === d ? null : docsState.active;
     await closeDoc(d);
