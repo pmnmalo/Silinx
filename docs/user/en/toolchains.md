@@ -20,7 +20,7 @@ fastest; Place & Route makes several placements and keeps the fastest (by nextpn
 seeds and keeps the fastest (four for a design of over 2000 cells, two over 8000): 5 to 8 % faster on average on the examples than Fast, their
 whole implementation about 15 to 20 s instead of 4; the console and the timing report give each seed's frequency. These three families have a fourth Optimization, **Maximum**: Speed with up to 40 seeds,
 for two minutes at most (a large design still gets the seeds Speed gives it), about 2 % faster than Speed on average on the examples and no smaller; where the two
-minutes end it, a slower computer tries fewer seeds and may keep another one, and the console says how many were tried. On the Spartan-6, Place & Route makes three placements and keeps the fastest at every Optimization. A project made before these three is Fast (its Speed and Normal). Implement Design and Generate Programming File do not
+minutes end it, the number of seeds tried depends on the computer's speed and load, so the same design can come out different on another computer or from one run to the next; the console says how many were tried. On the Spartan-6, Place & Route makes three placements and keeps the fastest at every Optimization. A project made before these three is Fast (its Speed and Normal). Implement Design and Generate Programming File do not
 synthesize again while the synthesis is up to date (the design's sources, top, device and Optimization
 unchanged). For the **Basys2-100 and Basys2-250
 (XC3S100E / XC3S250E-CP132) and the Nexys2-500 and Nexys2-1200 (XC3S500E / XC3S1200E-FG320)**
