@@ -2,7 +2,7 @@
 // string literal beside a signed is a signed (c = "1000", c + "111"), a concatenation with a signed among its parts is
 // one, and one of literals and bits alone (a & "000") is what its neighbour is. Out of elab-expr.js, which calls them.
 import * as V from './values.js';
-import { fold, vecT } from './elaborate.js';
+import { BOOL, INT, fold, vecT } from './elaborate.js';
 
 /** A vector whose text names no type: a string literal, or a concatenation of literals and bits. */
 const untyped = n => n.t.kind === 'logic' && !n.t.scalar && (n.strText !== undefined || !!n.bare);
@@ -46,4 +46,30 @@ export function mixedSign(a, b) {
   if (a.t.kind !== 'logic' || b.t.kind !== 'logic' || !!a.t.s === !!b.t.s) return [a, b];
   const widen = n => fold({ k: 'conv', a: n, ext: false, t: vecT(n.t.w + 1, true) });
   return a.t.s ? [a, widen(b)] : [widen(a), b];
+}
+
+const cint = v => ({ k: 'c', val: V.fromInt(v), t: INT });
+
+/** The length of a VHDL vector: of a slice of run-time bounds (#4358), left - right + 1 (downto) or right - left + 1
+ *  (to), 0 if null. */
+export function lengthOf(n) {
+  if (!n.dyn) return cint(n.t.w);
+  const [hi, lo] = n.dir === 'downto' ? [n.left, n.right] : [n.right, n.left];
+  const int = x => ({ k: 'conv', a: x, ext: !!x.t.s, t: INT });
+  const w = { k: 'bin', o: '+', a: { k: 'bin', o: '-', a: int(hi), b: int(lo), t: INT }, b: cint(1), t: INT };
+  return { k: 'cond', c: { k: 'bin', o: '>', a: w, b: cint(0), t: BOOL }, a: w, b: cint(0), t: INT, vh: true };
+}
+
+/** Whether a or b is a slice of a std_logic_vector (or bit_vector) whose length is known at run time only, both of a length
+ *  that lengthOf gives (a vector made of such a slice, and a conversion of one, have none, #9963). */
+export function oneMoving(a, b) {
+  const unknown = n => !!n.t.moving || (n.k === 'conv' && unknown(n.a)), known = n => n.dyn || !unknown(n), mark = n => (n.dyn ? n.base.t : n.t).mark;
+  return !!(a.dyn || b.dyn) && known(a) && known(b) && !!(mark(a) || mark(b));
+}
+
+/** std_logic_1164's = or /= (the node n) of vectors of which one's length is known at run time only: equal when their
+ *  lengths are too (#9956). */
+export function equalLengths(n) {
+  const len = { k: 'bin', o: n.o, a: lengthOf(n.a), b: lengthOf(n.b), t: BOOL, vh: true };
+  return { k: 'bin', o: n.o === '==' ? '&' : '|', a: len, b: n, t: BOOL, sc: true };
 }

@@ -206,7 +206,7 @@ export function mountStatements(ctx) {
             return `${ind}if (${keep === 'b' ? c : `!(${c})`}) begin\n${then}${ind}end\n`;
           }
         }
-        const v = e(s.value, ctx);
+        const v = e(s.value.dyn ? { ...s.value, whole: true } : s.value, ctx);
         const val = fit(v.x, v.w, v.s, L.w);   // (at its target's width; integers: their range's)
         const to = s.nb && mode === 'proc' ? '<=' : '=';
         return L.apart ? writeApart(L, to, val, s, ctx, ind) : write(L, to, val, ind);
