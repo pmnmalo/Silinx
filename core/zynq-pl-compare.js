@@ -27,23 +27,24 @@ const range = (s) => (s.min === s.max ? n(s.min) : `${n(s.min)} to ${n(s.max)}`)
 const s = (k) => (k === 1 ? '' : 's');
 
 /** The function `fn` of the project's Zynq device `device` compared in the PS and in the PL (`file`: the program's C file it
- *  is in, else found; `ns`: the program's time run; `yosys`: Yosys's run;
+ *  is in, else found; `ns`: the program's time run; `ms`: its hardware's calls' simulation, at most; `yosys`: Yosys's run;
  *  `engine`: core/zynq-pl-calls.js's runCalls, a page's in the bench's worker). */
-export async function compareFunction(P, name, { fn, device = null, file = null, ns = LIMITS.ns, yosys, engine = runCalls }) {
+export async function compareFunction(P, name, { fn, device = null, file = null, ns = LIMITS.ns, ms: most = LIMITS.ms, yosys, engine = runCalls }) {
   const ctx = await zynqContext(P, name, { device, file, fn }), id = ctx.node.id;
   const both = await bothSides(ctx, fn, file), hw = plFunction(both.node, both.hls);
   if (hw.error) throw new Error(hw.error);
   const net = await runNetlist(hw, yosys);
-  const { calls, began, error, answers } = await engine({ source: both.program, file: both.path, ps: nodePs(both.node), ns, fn: { name: fn, regs: hw.regs, fclkHz: hw.fclkHz }, net });
-  const ms = `${n(ns / 1e6)} ms`, stopped = error;
+  const { calls, began, error, answers, cut } = await engine({ source: both.program, file: both.path, ps: nodePs(both.node), ns, ms: most, fn: { name: fn, regs: hw.regs, fclkHz: hw.fclkHz }, net });
+  const ms = `${n(ns / 1e6)} ms`, stopped = cut ? null : error;   // (cut: calls after these)
   if (!calls.length) {
     throw new Error(stopped ? `${both.path}: the program stopped before a call of ${fn} returned: ${stopped}`
       : began ? `${both.path}: ${fn}'s first call had not returned after ${ms} of the program` : `${both.path}: the program did not call ${fn} in its first ${ms}: nothing to compare`);
   }
+  const late = `, ${n(most / 1000)} s of simulation`;
   const cycles = [], differences = [], w = hw.regs.find((r) => r.ret)?.w, warnings = [];
   for (const [k, c] of calls.entries()) {
     const r = answers[k], said = `call ${k + 1}, ${fn}(${c.args.join(', ')})`;
-    if (!r) throw new Error(`${said}: in the PL it had not finished after ${n(LIMITS.cycles)} cycles`);
+    if ('unfinished' in r) throw new Error(`${said}: in the PL it had not finished after ${n(r.unfinished)} cycles${r.late ? late : ''}`);
     cycles.push(r.cycles);
     // (the PL's bits read as the program reads them, signed or not, as the PS's result is)
     if (w && BigInt.asUintN(w, c.ret ?? 0n) !== r.ret) differences.push({ call: k + 1, args: c.args.map(String), ps: String(c.ret), pl: String(c.signed ? BigInt.asIntN(w, r.ret) : r.ret), said });
@@ -54,8 +55,9 @@ export async function compareFunction(P, name, { fn, device = null, file = null,
   const rep = hw.report, ps = { steps: span(calls.map((c) => c.steps)) };
   const pl = { cycles: span(cycles), clockHz: hw.fclkHz, latency: rep.latency ?? { min: 0, max: 0 }, states: rep.states ?? 0, registerBits: rep.registerBits ?? 0, multipliers: rep.blocks ?? 0 };
   const lat = pl.latency, latency = lat.max == null ? `at least ${n(lat.min)}` : range(lat);
+  const first = cut || calls.length >= LIMITS.calls ? ` (its first ones${cut ? late : ''})` : '';
   const lines = [
-    `${id}: ${fn} in the PS and in the PL, the same ${n(calls.length)} call${s(calls.length)} of ${both.path}${calls.length >= LIMITS.calls ? ' (its first ones)' : ''}`,
+    `${id}: ${fn} in the PS and in the PL, the same ${n(calls.length)} call${s(calls.length)} of ${both.path}${first}`,
     `  in the PS: ${range(ps.steps)} step${s(ps.steps.max)} a call, ${n(ps.steps.total)} in all (steps of Silinx's C interpreter, not Cortex-A9 cycles)`,
     `  in the PL: ${range(pl.cycles)} cycle${s(pl.cycles.max)} a call, ${n(pl.cycles.total)} in all (of FCLK0, ${Number((hw.fclkHz / 1e6).toFixed(3))} MHz, from ap_start to ap_done, without the driver's register accesses)`,
     `  its hardware, as Silinx HLS reports it: latency ${latency} cycle${s(lat.max ?? 2)}, ${n(pl.states)} state${s(pl.states)}, ${n(pl.registerBits)} register bit${s(pl.registerBits)}, ${n(pl.multipliers)} multiplier block${s(pl.multipliers)} (its LUTs: once implemented, the Device Utilization Summary)`,

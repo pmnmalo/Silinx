@@ -1591,7 +1591,8 @@ simulated against stand-ins of the PS7. Vivado's build with the real PS7 is #598
 - **Compare Function in the PS and the PL** (`core/zynq-pl-compare.js`), in the same menu, and the MCP's `compare_function`,
   give both versions' figures side by side in the console, wherever the function is now. Nothing is written.
   - The program runs alone on the simulated PS, for 20 ms or its first 1000 calls. Each call's arguments then go to the function's
-    hardware, and the results are compared: another result is a warning.
+    hardware, and the results are compared: another result is a warning. The hardware's simulation takes at most 5 s: the calls
+    done by then are compared, and the first line says so; with none done, the comparison is refused with the cycles waited.
   - In the PS, the steps a call takes: steps of Silinx's C interpreter, not Cortex-A9 cycles. In the PL, its cycles of FCLK0 from
     `ap_start` to `ap_done`, counted as the co-simulation counts a latency, without the driver's register accesses.
   - Of the hardware, Silinx HLS's report: its latency, states, register bits and multiplier blocks. Its LUTs are the build's.

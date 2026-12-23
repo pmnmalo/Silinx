@@ -120,6 +120,21 @@ test('#9246 a program that never ends: its first calls taken', async () => {
   assert.deepEqual([r.calls, r.warnings, r.lines[0]], [LIMITS.calls, [], `zybo: f in the PS and in the PL, the same 1,000 calls of ${MAIN} (its first ones)`]);
 });
 
+test('#9246 the time of the hardware\'s simulation over: the calls it answered compared, so said; none answered, refused with its cycles', async () => {
+  // (no time at all: a call that ends in the first 16 cycles waited for is answered, and no other started)
+  const short = await project('int f(int a) { return a ^ 5; }\nint main(void) { int t = 0; for (int i = 0; i < 9; i++) t = f(t + 1); return t + f(1 / (t - t)); }\n'), all = await compare(short, 'f'), r = await compare(short, 'f', { ms: 0 });
+  assert.deepEqual([all.calls, all.warnings.length], [9, 1]);
+  assert.deepEqual([r.calls, r.ps.steps.total, r.pl.cycles, r.differences, r.warnings], [1, all.ps.steps.min, { min: 0, max: 0, total: 0 }, [], []]);
+  assert.equal(r.lines[0], `zybo: f in the PS and in the PL, the same 1 call of ${MAIN} (its first ones, 0 s of simulation)`);
+  const LOOP = 'uint32_t f(uint32_t n) { uint32_t s = 0; for (uint32_t i = 0; i < n; i++) s += i; return s; }\n';
+  const long = await project(`#include <stdint.h>\n${LOOP}int main(void) { return (int)f(1000); }\n`);
+  await assert.rejects(compare(long, 'f', { ms: 0 }), { message: 'call 1, f(1000): in the PL it had not finished after 16 cycles, 0 s of simulation' });
+  assert.deepEqual([(await compare(long, 'f')).calls, LIMITS.ms], [1, 5000]);
+  // (a short call answered, a long one after it cut: the short one's figures alone)
+  const both = await compare(await project(`#include <stdint.h>\n${LOOP}int main(void) { return (int)(f(1) + f(100000)); }\n`), 'f', { ms: 0 });
+  assert.deepEqual([both.calls, both.warnings], [1, []]);
+});
+
 test('#9246 its runs in the bench\'s worker, as the page\'s: the same; the worker ended with its answer, an error its own', async () => {
   const name = await project(PROGRAM);
   let ended = 0;

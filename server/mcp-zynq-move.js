@@ -29,7 +29,7 @@ export const ZYNQ_MOVE_TOOLS = [
     description: 'Compare a C function of a Zynq device\'s PS program run in the PS and in the PL, as the editor\'s Compare Function in the PS and the PL, wherever it is now (move_function); nothing is written. The program runs alone on the simulated PS; the calls it makes run again on the function\'s hardware. In the PS: steps of Silinx\'s C interpreter, not Cortex-A9 cycles. In the PL: FCLK0 cycles from ap_start to ap_done, without the driver\'s register accesses. They are not of one unit: give no speed-up from them. Also its hardware\'s latency, states, register bits and multiplier blocks as Silinx HLS reports them, and each call with another result, a warning.',
     inputSchema: { type: 'object', properties: { project: PROJECT, function: STR('The function\'s name.'),
       device: STR('The Zynq device\'s name on the bench (needed with several).'), file: STR('The program\'s C file it is in (default: found in the device\'s ps/).'),
-      time_ns: { type: 'number', minimum: 1000, maximum: 100e6, description: 'The program\'s time run, in ns (default 20000000, 20 ms); at most its first 1000 calls are compared.' } },
+      time_ns: { type: 'number', minimum: 1000, maximum: 100e6, description: 'The program\'s time run, in ns (default 20000000, 20 ms); at most its first 1000 calls are compared, or those the hardware\'s simulation does in 5 s.' } },
     required: ['project', 'function'], additionalProperties: false },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     async run({ project: name, function: fn, device = null, file = null, time_ns: ns }) {
