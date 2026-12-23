@@ -2779,6 +2779,7 @@
   "test/usability/mcu-bench.test.js": 33,
   "test/usability/mcu-boards.test.js": 145,
   "test/usability/mcu-random.test.js": 110,
+  "test/usability/outside-change.test.js": 25,
   "test/usability/petri-random.test.js": 40,
   "test/usability/petri.test.js": 24.6,
   "test/usability/phone.test.js": 36,
