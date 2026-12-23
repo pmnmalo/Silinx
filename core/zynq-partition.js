@@ -170,6 +170,21 @@ function driver(f, map, base) {
   return L.join('\n');
 }
 
+/** The function of the program `source` whose text holds line `line` (from 1): { name, pl (its driver: it is in the PL) }, its
+ *  driver's two comments its own lines too; null on a line of no function. */
+export function functionAt(source, line) {
+  const file = itemsOf(source), marked = (name) => source.indexOf(beginMark(name));
+  for (const it of file.items.filter((x) => x.kind === 'func')) {
+    const name = functionName(file.m, it), at = marked(name), pl = at >= 0 && at < it.start;
+    const end = pl ? source.indexOf(endMark(name), it.end) : -1;
+    if (line >= lineAt(source, pl ? at : it.start) && line <= lineAt(source, end < 0 ? it.end - 1 : end)) return { name, pl };
+  }
+  return null;
+}
+
+/** Where the function `name` is in the program `source`: 'ps' (defined there), 'pl' (its driver) or null. */
+export const functionPlace = (source, name) => (!functionsNamed(itemsOf(source), name).length ? null : source.includes(beginMark(name)) ? 'pl' : 'ps');
+
 const pragmasOf = (f) => `\n${[...f.params.map((p) => p.name), 'return'].map((p) => `#pragma HLS INTERFACE s_axilite port=${p}`).join('\n')}\n`;
 const problems = (c) => c.diagnostics.filter((d) => d.severity === 'error').map((d) => ({ line: d.line, message: d.message }));
 
