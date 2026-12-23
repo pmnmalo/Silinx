@@ -12,6 +12,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { setupUi, uiTest, readWs, ROOT } from './harness.js';
+import { repositoryOpen } from './git-open.js';
 
 let env, tmp, remotes;
 const sh = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
@@ -78,7 +79,7 @@ uiTest('#3195 Open from GitHub Repository…, the marks, Commit…, Push and Pul
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .git-name').value), 'lab1');
   await page.dialogButton('Open');
   await page.waitNoDialog();
-  await page.waitFor(() => window.Silinx.project?.name === 'lab1' && document.querySelector('#hier .row'), [], { what: 'lab1 open' });
+  await repositoryOpen(page, 'lab1');
   await page.waitConsole(/Project 'lab1' opened from the GitHub repository test\/lab1\./);
   await page.waitConsole(/Project "lab1" .*AMD Vivado, Intel Quartus Prime and programming a board or a PROM run only once you trust it/);
   assert.deepEqual(await marks(page), []);

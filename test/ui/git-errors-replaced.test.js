@@ -10,6 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { setupUi, uiTest, readWs, ROOT } from './harness.js';
+import { repositoryOpen } from './git-open.js';
 
 let env, tmp, remotes;
 const TIMER = 'src/timer.vhd';
@@ -58,7 +59,7 @@ const open = async (page, name) => {
   await page.fill('.dlg-overlay .git-url', `https://github.com/test/${name}`);
   await page.dialogButton('Open');
   await page.waitNoDialog();
-  await page.waitFor((n) => window.Silinx.project?.name === n && document.querySelector('#hier .row'), [name], { what: `${name} open` });
+  await repositoryOpen(page, name);
 };
 const commitMine = async (page, name, fn) => page.eval(async (p, t) => {
   const { api } = await import('/js/api.js');

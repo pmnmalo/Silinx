@@ -11,6 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { setupUi, uiTest, readWs, ROOT } from './harness.js';
+import { repositoryOpen } from './git-open.js';
 import { ruisFiles, command, FSM, TIMER } from './branch-docs.js';
 import { waitBound } from './collab-helpers.js';
 
@@ -70,7 +71,7 @@ uiTest('#9468 a project shared live: its owner\'s Switch Branch… and Merge Bra
   await page.fill('.dlg-overlay .git-url', `https://github.com/test/${NAME}`);
   await page.dialogButton('Open');
   await page.waitNoDialog();
-  await page.waitFor((n) => window.Silinx.project?.name === n && document.querySelector('#hier .row'), [NAME], { what: `${NAME} open` });
+  await repositoryOpen(page, NAME);
   await openBoth(page);
   const link = await page.eval(async () => { const m = await import('/js/collab-share.js'); await m.startSharing('Ana'); return m.editorsLink(); });
   const ep = await env.newPage(env.server.url);
