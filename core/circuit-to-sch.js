@@ -13,6 +13,7 @@ import { busOf, partInputs, partLamps, portDecls } from './circuit-io.js';
 import { resistiveLinks } from './circuit-analog-parts.js';
 import { checkCircuit } from './circuit-check.js';
 import { pinPort } from './circuit-hdl-ics.js';
+import { wiredContacts } from './circuit-hdl-switches.js';
 import { defaultParams, modulesFromLibrary, newDoc, normModules } from './schdoc.js';
 import { placeAndRoute } from './schdoc-place.js';
 import { compile } from './compile.js';
@@ -89,7 +90,7 @@ class Builder {
       if (c.a === c.b || switched(this.typeOf.get(c.part))) continue;
       const [from, to] = strong(c.a) && !strong(c.b) ? [c.a, c.b] : strong(c.b) && !strong(c.a) ? [c.b, c.a] : [null, null];
       if (from == null) { push(this.odd, c.a, c); push(this.odd, c.b, c); continue; }
-      push(this.contacts, to, { from, when: c.when, port: partInputs(this.m.parts.find((p) => p.id === c.part))[c.input].port });
+      push(this.contacts, to, { from, c, when: c.when, port: partInputs(this.m.parts.find((p) => p.id === c.part))[c.input].port });
     }
     // (a resistor: a pull from a rail, else its driven side's level on its other one, a chain of them too)
     const links = resistiveLinks(this.m, this.nets.pinNet).filter((l) => this.typeOf.get(l.part).type === 'resistor');
@@ -223,12 +224,23 @@ class Builder {
   contactsOf(i) {
     const cs = this.contacts.get(i), last = cs[cs.length - 1];
     const both = cs.length > 1 && cs[cs.length - 2].port === last.port && cs[cs.length - 2].when !== last.when;
+    const wired = wiredContacts(this.nets, cs);
+    if (wired.length) return this.wiredOf(i, cs, wired);
     if (!both) this.floating(i, this.idle(i));
     let v = both ? this.ref(last.from) : { c: this.idle(i) };
     for (const c of cs.slice(0, both ? -1 : undefined).reverse()) {
       const on = this.port(c.port), x = this.ref(c.from);
       v = c.when ? this.choose(on, x, v, `${c.port.replace(/\W+/g, '_')}_SEL`) : this.choose(on, v, x, `${c.port.replace(/\W+/g, '_')}_SEL`);
     }
+    return v;
+  }
+  // (open collector lines, each through a contact of its own: low while any closed one's is, #9945)
+  wiredOf(i, cs, wired) {
+    const idle = this.idle(i), on = (c) => [this.port(c.port), c.when ? '1' : '0'], sel = (c) => `${c.port.replace(/\W+/g, '_')}_SEL`;
+    this.floating(i, idle);
+    let v = this.gate('nor', wired.map((c) => this.all([on(c), [this.ref(c.from), '0']], sel(c))), `WIRED_${wired[0].c.part}`);
+    if (idle === '0') v = this.choose(this.any(wired.map(on), `${wired[0].c.part}_ON`), v, { c: '0' }, `${wired[0].c.part}_BUS`);
+    for (const c of cs.filter((x) => !wired.includes(x)).reverse()) v = this.choose(this.all([on(c)], sel(c)), this.ref(c.from), v, sel(c));
     return v;
   }
   enables({ d, q }) { return threeState(d)?.(pinPort(q)) ?? []; }

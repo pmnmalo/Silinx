@@ -46,6 +46,18 @@ export function switchNets(nets) {
 }
 
 /**
+ * Of the contacts that close onto a net, [{ from (the net each copies), c (the contact) }], those from open collector
+ * lines, when two of different lines may be closed at once (two keys of a keypad's row): the net is low while any of them
+ * is, a wired AND (#9945). None otherwise: one contact's level at a time, or outputs that would fight.
+ */
+export function wiredContacts(nets, list) {
+  const open = list.filter((x) => { const q = nets.nets[x.from].pins; return q.some((p) => p.dir === 'oc') && !q.some((p) => p.dir === 'out' || p.supply || p.name === '+' || p.name === '-'); });
+  // (a slide switch's two throws: never both closed)
+  const apart = (x, y) => x.c.part === y.c.part && x.c.input === y.c.input && !!x.c.when !== !!y.c.when;
+  return open.some((x) => open.some((y) => x.from !== y.from && !apart(x, y))) ? open : [];
+}
+
+/**
  * The simulation model's lines of the switched nets: { signals, assigns: [[target, expression, comment]] }. name(i) the
  * signal net i is read by (none: not read), own(i) the signal of what drives it itself (none: nothing), pulls(i) its
  * pulls' levels, pinNet(part, pin) the signal a pin reads, fresh(name) a name not used.

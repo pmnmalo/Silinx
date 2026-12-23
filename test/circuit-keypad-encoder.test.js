@@ -1,5 +1,5 @@
 // The MM74C923 (#9237, core/circuit-model-decoders.js) on a 4×4 keypad, the keypad's rows on Y1–Y4 and its columns on
-// X1–X4: each key's code and DA, its two-key roll-over, its outputs' last code kept, through the engine and through the
+// X1–X4: each key's code and DA, its two-key roll-over (two keys of one row too, #9945), its outputs' last code kept, through the engine and through the
 // circuit's HDL, in VHDL and in Verilog, its digital model's too, with no warnings; its rows pulled up inside the chip
 // (no key pressed, none floats: Check Circuit says nothing); its clock left open is said; KiCad's symbol of it; its Part info.
 import { test } from 'node:test';
@@ -38,7 +38,9 @@ const press = (...keys) => ({ keys, n: 9 }), code = (k) => `1${KEYPAD_KEYS.index
 const last = (k) => `0${code(k).slice(1)}`;
 const STEPS = [...KEYPAD_KEYS.flatMap((k) => [[press(k), code(k)], [press(), last(k)]]),
   // (two-key roll-over: 5 held, 9 pressed too: 5's code; 5 let go: DA low, then 9's; 9 let go: its code kept)
-  [press('5'), code('5')], [press('5', '9'), code('5')], [{ keys: ['9'], n: 4 }, last('5')], [press('9'), code('9')], [press(), last('9')]];
+  [press('5'), code('5')], [press('5', '9'), code('5')], [{ keys: ['9'], n: 4 }, last('5')], [press('9'), code('9')], [press(), last('9')],
+  // (two keys of one row, #9945: its line low with either's column: 4's code, then 6's; and the other way round)
+  ...[['4', '6'], ['6', '4']].flatMap(([a, b]) => [[press(a), code(a)], [press(a, b), code(a)], [{ keys: [b], n: 4 }, last(a)], [press(b), code(b)], [press(), last(b)]])];
 /** The vectors of the bench's inputs, two a period, and the places where STEPS' outputs are read. */
 function vectors() {
   const v = [], read = [];

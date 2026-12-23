@@ -2,7 +2,7 @@
 // tool builds when the circuit is an FPGA project's top (its simulation's model, core/circuit-hdl.js, behind
 // `synthesis translate_off`, core/translate-off.js). Each net one expression: the supply's '1' or '0', a switch's port,
 // a gate's output (the gates inlined, only those whose output is read), an MSI or sequential IC's output (an instance of
-// its entity's digital architecture), open collector outputs ANDed (released: 1), a contact's source while it is
+// its entity's digital architecture), open collector outputs ANDed (released: 1; their lines through contacts too, #9945), a contact's source while it is
 // closed, else the net's default (its pull's level; floating: 1 where a 74LS input reads it, 0 where only an LED does), a
 // three-state output's level while it is enabled. No 'Z', no 'X', no delays,
 // no power: a circuit with errors (a short, an unpowered IC) has no HDL. A lamp's port is its anode and not its cathode.
@@ -11,7 +11,7 @@ import { partDef, supplyPins, partDefOf } from './circuit-parts.js';
 import { circuitNets, netSupply } from './circuit-net.js';
 import { resistiveLinks } from './circuit-analog-parts.js';
 import { supplyPinsOf } from './circuit-supply.js';
-import { switchNets } from './circuit-hdl-switches.js';
+import { switchNets, wiredContacts } from './circuit-hdl-switches.js';
 import { partInputs, partLamps, portRef, portDecls } from './circuit-io.js';
 import { circuitPorts } from './circuit.js';
 import { pinPort, icPorts } from './circuit-hdl-ics.js';
@@ -46,13 +46,14 @@ export function digitalTop(m, V, entityOf) {
     }
   }
   const strong = nets.nets.map((net) => net.pins.some((q) => q.dir === 'out' || q.dir === 'oc' || isSupply(q)));
-  const contactOn = (c) => { const port = portRef(partInputs(m.parts.find((p) => p.id === c.part))[c.input].port, V); return V ? `${port} = '${c.when ? 1 : 0}'` : c.when ? port : not(port); };
+  const portOf = (c) => portRef(partInputs(m.parts.find((p) => p.id === c.part))[c.input].port, V);
+  const contactOn = (c) => { const port = portOf(c); return V ? `${port} = '${c.when ? 1 : 0}'` : c.when ? port : not(port); };
   for (const c of nets.contacts) {
     if (c.on || sw?.joins(c)) continue;
     const from = strong[c.a] && !strong[c.b] ? c.a : strong[c.b] && !strong[c.a] ? c.b : null;
     if (from == null) continue;
     const to = from === c.a ? c.b : c.a;
-    (contacts.get(to) ?? contacts.set(to, []).get(to)).push({ from, cond: contactOn(c) });
+    (contacts.get(to) ?? contacts.set(to, []).get(to)).push({ from, c, cond: contactOn(c) });
   }
   // (the resistors, as the simulation's model reads them, core/circuit-hdl.js: one from a supply's rail a pull of its other
   // net; one between two other nets a wire from the driven side to the other, a chain of them too, #9671)
@@ -143,7 +144,13 @@ export function digitalTop(m, V, entityOf) {
     const { sure, tris } = driversOf(i), rest = tris.length ? choose(tris, sure ?? lit(pullOf(i))) : sure;
     if (rest) return rest;
     let e = linked.has(i) ? ref(linked.get(i)) : lit(pullOf(i));
-    for (const c of (contacts.get(i) || []).slice().reverse()) e = V ? `${ref(c.from)} when ${c.cond} else ${e}` : `(${c.cond} ? ${ref(c.from)} : ${e})`;
+    // (open collector lines, each through a contact of its own: low while any closed one's is, #9945)
+    const all = contacts.get(i) || [], wired = wiredContacts(nets, all);
+    if (wired.length) {
+      const low = op('and', wired.map((x) => op('or', [ref(x.from), x.c.when ? not(portOf(x.c)) : portOf(x.c)])));
+      e = e === lit('1') ? low : V ? `${low} when ${wired.map((x) => x.cond).join(' or ')} else ${e}` : `((${wired.map((x) => x.cond).join(' || ')}) ? ${low} : ${e})`;
+    }
+    for (const c of all.filter((x) => !wired.includes(x)).reverse()) e = V ? `${ref(c.from)} when ${c.cond} else ${e}` : `(${c.cond} ? ${ref(c.from)} : ${e})`;
     return e;
   };
   // the lamps' ports and the MSI / sequential instances' inputs: what the circuit reads
