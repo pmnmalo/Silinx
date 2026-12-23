@@ -14,7 +14,8 @@ import { engines, boardOf } from './emulate-lib.js';
 import { BOARDS } from '../core/boards.js';
 import { resolveBoard } from '../core/devices.js';
 import { gatesBench, gatesDrawing, gatesForBoard } from '../core/example-levels.js';
-import { netlist, normalizeDoc, portBox, symbolBox } from '../core/schdoc.js';
+import { netlist, normalizeDoc, portBox, symbolBox, symbolDef } from '../core/schdoc.js';
+import { busNames } from '../core/schbusname.js';
 import { viewHdl } from '../core/view-hdl.js';
 
 let tmp;
@@ -57,7 +58,7 @@ test('#9753 the drawing: the inverter in the example\'s own layout, nothing over
   for (const [levels, k, name, width] of [[SWITCHES, 'sw', 'inv_sw', 4], [LEDS, 'led', 'inv_led', 2]]) {
     const { model: m, changed } = gatesDrawing(DRAWING, levels), inv = m.symbols.at(-1), box = symbolBox(inv, {}), port = m.ports.find((p) => p.name === k);
     assert.deepEqual(changed, { [k]: true });
-    assert.deepEqual([inv.name, inv.type, inv.params.width, k === 'sw' ? port.x < box.x : port.x > box.x + box.w], [name, 'inv', width, true]);
+    assert.deepEqual([inv.name, inv.type, inv.params.width, k === 'sw' ? port.y < box.y : port.x > box.x + box.w], [name, 'inv', width, true]);
     for (const [n, b] of [...m.symbols.slice(0, -1).map((s) => [s.name, symbolBox(s, {})]), ...m.ports.map((p) => [p.name, portBox(p)])]) assert.ok(!over(box, b), n);
     assert.ok(m.ports.every((p) => portBox(p).x >= 0));
     assert.deepEqual(netlist(normalizeDoc(m)).diagnostics ?? [], []);
@@ -74,6 +75,47 @@ test('#9753 the drawing: the inverter in the example\'s own layout, nothing over
   assert.deepEqual(netlist(normalizeDoc(both.model)).diagnostics ?? [], []);
   assert.deepEqual(gatesDrawing(both.model, LEDS).changed, { sw: false });
   assert.deepEqual(gatesDrawing(both.model, NONE).model, DRAWING);
+});
+
+// (what the Schematic editor draws of a drawing, each a box: its symbols, markers and wires, and its texts, their width the
+// widest their font gives, web/css/sch-editor.css; the sheet's frame is 10 inside it, web/js/sch-render.js)
+async function drawnBoxes(m) {
+  const { portSvg, symbolSvg } = await import('../web/js/sch-svg.js');
+  const doc = normalizeDoc(structuredClone(m)), out = [], text = (what, x, y, s, w, anchor = 'start') => {
+    const l = s.length * w;
+    out.push([what, { x: anchor === 'end' ? x - l : anchor === 'middle' ? x - l / 2 : x, y: y - 12, w: l, h: 14 }]);
+  };
+  const texts = (svg, cls, w) => { for (const [, x, y, a, s] of svg.matchAll(new RegExp(`<text class="${cls}" x="([-\\d.]+)" y="([-\\d.]+)" text-anchor="(\\w+)">([^<]*)<`, 'g'))) text(s, +x, +y, s, w, a); };
+  for (const s of doc.symbols) { out.push([s.name, symbolBox(s, {})]); texts(symbolSvg(s, symbolDef(s, {})), 'iname', 6.5); }
+  for (const p of doc.ports) { const n = out.length; texts(portSvg(p), 'ioname', 6.5); assert.equal(out.length, n + 1, `${p.name}'s name`); }
+  const at = busNames(doc.wires);
+  for (const w of doc.wires) {
+    const xs = w.points.map((p) => p.x), ys = w.points.map((p) => p.y);
+    out.push([w.id, { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) }]);
+    const p = w.bus && at(w, 'led(1:0)', { marked: true });
+    if (p) text(`${w.id}'s name`, p.x, p.y, 'led(1:0)', 6);
+  }
+  for (const l of doc.labels) text(l.net, l.x + 2, l.y - 4, `${l.net}(3:0)`, 6);
+  doc.description.split('\n').forEach((l, i) => text(`description ${i + 1}`, 30, 40 + 16 * i, l, 7));
+  return { out, sheet: doc.sheet };
+}
+
+test('#10112 nothing of the drawing over the sheet\'s frame, its texts too, on every board of the table and with both inverters', async () => {
+  const drawings = new Map([['both', gatesDrawing(DRAWING, { sw: true, led: true }).model]]);
+  for (const b of BOARDS) {
+    const r = await gatesForBoard(PROJECT, FILES, resolveBoard(b.id));
+    drawings.set(r ? JSON.stringify(r.changed) : 'plain', r ? JSON.parse(r.files[r.path]) : DRAWING);
+  }
+  assert.deepEqual([...drawings.keys()].sort(), ['both', 'plain', '{"led":true}', '{"sw":true}']);
+  for (const [name, m] of drawings) {
+    const { out, sheet } = await drawnBoxes(m);
+    const past = out.filter(([, b]) => b.x < 10 || b.y < 10 || b.x + b.w > sheet.w - 10 || b.y + b.h > sheet.h - 10).map(([what]) => what);
+    assert.deepEqual(past, [], name);
+  }
+  // (the layout of before: the port moved left, its name over the frame)
+  const was = gatesDrawing(DRAWING, SWITCHES).model;
+  Object.assign(was.ports.find((p) => p.name === 'sw'), { x: 70, y: 260 });
+  assert.deepEqual((await drawnBoxes(was)).out.filter(([, b]) => b.x < 10).map(([what]) => what), ['sw(3:0)']);
 });
 
 test('#9753 on the board, in VHDL and in Verilog: the LEDs lit for the primes with each number set on the switches; without the switches\' inverter, not', async () => {
