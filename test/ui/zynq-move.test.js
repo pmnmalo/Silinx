@@ -90,6 +90,10 @@ uiTest('#9246 Move Function to the PL and Back to the PS from the editor\'s menu
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
   assert.equal(await text(page), PROGRAM);
   assert.equal(await psFn(), null);
+  // (a version kept before each command that found something new: the refused one's; none for the move into the PL, nothing
+  // changed since; the first move back's; none for the second, the files the same)
+  const versions = await page.eval(async () => (await (await import('/js/api.js')).api.listVersions('ZMove')).versions.map((v) => v.reason).filter((r) => r === 'before-function'));
+  assert.equal(versions.length, 2, versions.join(', '));
   // (a VHDL file: no such item)
   await open(page, 'zybo/counter.vhd');
   assert.deepEqual(await menu(page, 'entity'), []);
