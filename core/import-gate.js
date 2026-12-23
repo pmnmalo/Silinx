@@ -75,6 +75,16 @@ export function kindOf(path) {
 // (COM¹ … LPT³ too: Windows reserves the superscript digits' names as well, #3414)
 const WINDOWS_DEVICE = /^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³]|conin\$|conout\$)(\..*)?$/i;
 
+/** A hidden file's or folder's name (.git, .env), or what may be another name of one: a short (8.3) name, GIT~1 for
+ *  .git on Windows, has a '~' and digits in its base name. */
+export const hiddenName = s => (s.startsWith('.') && s !== '.' && s !== '..') || /^[^.]*~\d/.test(s);
+/** Why the file or folder `path` of a project is not `verb` ('read', 'renamed'…), or null: a hidden one, or in a hidden
+ *  folder, is no part of the project (#3036, #3354, #9761), said as it was asked for (`asked`). */
+export function hiddenRefusal(path, verb, asked = path) {
+  const hidden = String(path).split('/').find(hiddenName);
+  return hidden === undefined ? null : `'${asked}': not ${verb}: hidden file or folder ('${hidden}')`;
+}
+
 /**
  * The path a file operation is given (read, write, rename, delete), by one rule in the browser's store and on the
  * server (#3598): relative, '/' between its folders, no '..' (src/../x.v is refused, not read as x.v) and no backslash

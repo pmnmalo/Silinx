@@ -1,5 +1,6 @@
 // A project's paths stay inside its folder, also once their symbolic links are followed (#1234): a folder put in
 // the workspace by hand (a clone, a copy) may hold a link to a file of the user's (src/top.vhd -> ~/.ssh/id_rsa).
+import { hiddenName } from '../core/import-gate.js';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
@@ -21,9 +22,7 @@ export function realOf(p, real = q => fs.realpathSync(q)) {
  *  expanded to the long one, .git). */
 export const nativeRealOf = p => realOf(p, q => fs.realpathSync.native(q));
 
-/** A hidden file's or folder's name (.git, .env), or what may be another name of one: a short (8.3) name, GIT~1 for
- *  .git on Windows, has a '~' and digits in its base name (core/import-gate.js refuses them too). */
-export const hiddenName = s => (s.startsWith('.') && s !== '.' && s !== '..') || /^[^.]*~\d/.test(s);
+export { hiddenName };   // (core/import-gate.js)
 
 /** The hidden file's or folder's name on the way from `dir` to `full` (absolute), by the names given and once the links
  *  of both are followed (the system's names too: GIT~1 is .git), or null: a path a project's silinx.json, an exercise or

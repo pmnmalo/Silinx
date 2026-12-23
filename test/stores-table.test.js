@@ -22,7 +22,6 @@ const DIFFERENCES = {
   5: 'a damaged project opened: the browser\'s storage says it in words of its own, no file to correct in a text editor',
   7: 'a top that is no identifier: refused by the server alone',
   8: 'a project that is not there saved: the server\'s error is the file system\'s',
-  10: 'a hidden file: refused by name by the server; read in the browser\'s storage, deleted in both of the browser edition\'s',
   11: 'a folder that holds a hidden file renamed or deleted: refused by the server alone',
   12: 'a file that is not there deleted: a 404 of the server\'s, nothing said by the others',
   13: 'silinx.json as a file: read by the server alone; its refusals to rename and delete it in other words',
@@ -35,6 +34,7 @@ const DIFFERENCES = {
   21: 'what a list and the sources give: the server\'s has the constraints, `missing` only when true',
   22: 'a step that fails halfway: what is left (the rows of failures)',
   23: 'a project of before whose device\'s folder is there, empty: never moved in the folder, said again at each opening (the server\'s #7298)',
+  26: 'a hidden file, or a folder that holds one, deleted: in the browser\'s storage alone, where one of before could not be removed otherwise',
 };
 
 const VHDL = 'entity a is end;\narchitecture r of a is begin end;\n';
@@ -224,7 +224,9 @@ row('write: neither text nor bytes', ({ ops }) => ops.write('p', 'a.txt', undefi
 row('rename: a file of build/, which no list has, is found', async (place) => { await place.put('p/build/x.v', 'm'); await place.ops.rename('p', 'build/x.v', 'src/x.v'); return [(await place.disk())['p/src/x.v'], await kept(place, /build/)]; }, ['m', []]);
 row('write: a file of build/', async (place) => { const { ops } = place; await ops.write('p', 'build/open/x.v', 'm'); await ops.open('p'); const r = await outcome(() => ops.read('p', 'build/open/x.v')); return [(await state(place)).tree, r.value ?? r.refused]; },
   differs(14, { server: [TREE, 'm'], browser: [[BENCH, 'build/open/x.v', ...TREE.slice(1)], 'm'], folder: [TREE, 'file \'build/open/x.v\' not found'] }));
-row('read: a hidden file', async ({ ops, put }) => { await put('p/.git/config', 'x'); return ops.read('p', '.git/config'); }, differs(10, { server: refused('\'.git/config\': not read: hidden file or folder (\'.git\')', 400), browser: 'x', folder: refused('file \'.git/config\' not found') }));
+row('read: a hidden file', async ({ ops, put }) => { await put('p/.git/config', 'x'); return ops.read('p', '.git/config'); }, refused('\'.git/config\': not read: hidden file or folder (\'.git\')', 400));
+row('read: a hidden file\'s bytes, one that is not there', ({ ops }) => ops.bytes('p', './src/.env'), refused('\'./src/.env\': not read: hidden file or folder (\'.env\')', 400));
+row('read: a short (8.3) name, which may be a hidden folder\'s', ({ ops }) => ops.read('p', 'GIT~1/config'), refused('\'GIT~1/config\': not read: hidden file or folder (\'GIT~1\')', 400));
 
 // ---- bytes that are not UTF-8
 row('read: a Latin-1 file, with its accents', async ({ ops, put }) => { await put('p/l.txt', latin(0x63, 0xe3, 0x6f, 10)); return ops.read('p', 'l.txt'); }, 'cão\n');
@@ -272,7 +274,9 @@ row('delete: a file that is not there', async (place) => { await place.ops.remov
 row('delete: silinx.json', ({ ops }) => ops.remove('p', 'silinx.json'), differs(13, web(refused('silinx.json cannot be deleted', 400), refused('silinx.json is the project\'s description'))));
 row('delete: a folder to the trash', then(({ ops }) => ops.remove('p', 'src', { trash: true }), (place) => kept(place, /\.vhd/)), differs(18, {
   server: ['done', ['.trash/p-TIME/src/a.vhd', '.trash/p-TIME/src/sub/b.vhd']], browser: ['done', []], folder: ['done', ['.trash/p-TIME/src/a.vhd', '.trash/p-TIME/src/sub/b.vhd']] }));
-row('delete: a hidden folder', then(async ({ ops, put }) => { await put('p/.git/config', 'x'); return ops.remove('p', '.git'); }, (place) => kept(place, /git/)), differs(10, web(['\'.git\': not deleted: hidden file or folder (\'.git\')', ['p/.git/config']], ['done', []])));
+for (const [what, path] of [['folder', '.git'], ['file', '.git/config']]) row(`delete: a hidden ${what}, but in the browser's storage, where nothing else can`, then(async ({ ops, put }) => { await put('p/.git/config', 'x'); return ops.remove('p', path); }, (place) => kept(place, /git/)),
+  differs(26, { server: [`'${path}': not deleted: hidden file or folder ('.git')`, ['p/.git/config']], browser: ['done', []], folder: [`'${path}': not deleted: hidden file or folder ('.git')`, ['p/.git/config']] }));
+row('rename: a hidden file', then(async ({ ops, put }) => { await put('p/.env', 'x'); return ops.rename('p', '.env', 'env.txt'); }, (place) => kept(place, /env/)), ['\'.env\': not renamed: hidden file or folder (\'.env\')', ['p/.env']]);
 row('delete: a folder that holds a hidden file', then(async ({ ops, put }) => { await put('p/src/.keep', 'x'); return ops.remove('p', 'src'); }, (place) => kept(place, /keep/)),
   differs(11, web(['\'src\': not deleted: the folder holds a hidden file or folder (\'src/.keep\')', ['p/src/.keep']], ['done', []])));
 
