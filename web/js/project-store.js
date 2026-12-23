@@ -292,7 +292,8 @@ export function browserStore(storage = () => globalThis.localStorage) {
     const old = legacy()?.[name];
     return old && plain(old.json) && plain(old.files) ? old : null;
   };
-  const get = name => read(name) || fail(`project '${name}' not found`, 404);
+  // (a name that is none is said so, as the server does, once nothing is there: one of before the rule still opens)
+  const get = name => read(name) || (projectNameError(name) ? fail(projectNameError(name)) : fail(`project '${name}' not found`, 404));
   // the project read again, changed, written whole (out of the old entry too when it was there)
   const change = (name, fn) => {
     const p = get(name);
