@@ -1170,6 +1170,25 @@ editor's goes unsaid: what cannot be merged is refused, or both are kept, and it
   encoding the file has, as every write of a file is; a character Latin-1 does not have makes it UTF-8, its accents kept,
   said in the console or `share_project`'s status.
 
+## A class followed
+
+A teacher follows several students' shared projects at once (#9238, `core/collab-class.js`), each a follower's session of
+its own. This is the core only: no page and no MCP tool uses it yet.
+
+- **The list** (`core/collab-class-list.js`): a line a student, their link to follow and, before or after it, their name
+  (none: the project's owner's). A line with no such link, a broken one, a project twice or past 32 students is said with
+  its number, the others taken. An editors' link is taken as the viewers' of the same room, its signing key dropped.
+- **Read only, and seen:** each student has the teacher among their followers, by name, as any viewer. A room is told that
+  name and nothing else: not what the teacher looks at, nor who else is followed.
+- **Joining:** 8 rooms at a time, since a relay lets 16 connections of one address wait for their first message.
+- **A row's state:** waiting, joining, following, reconnecting (the session's own reconnection, #3835), away (the
+  student's connection lost, their room kept), lost (joined again every minute), ended (not shared any more) or failed (a
+  wrong key, a project too large). An ended or a failed one is joined again only when asked. A row keeps what it showed
+  last, and one row's failure leaves the others as they are.
+- **A row's last activity:** a change of the project's files, drawings or settings, another document or line in front of
+  the student, their open documents, selection or runs. What a join brings is none, since when it changed is not known;
+  neither is a simulation or Try it, which run on with nobody there.
+
 ## HTTP API (server/)
 
 All under `/api`. JSON in/out. Errors: `{ error: "message" }` with 4xx/5xx.
