@@ -19,9 +19,6 @@ after(() => { restore(); fs.rmSync(tmp, { recursive: true, force: true }); });
 /** The differences between the places, as they are today (#9761's step 3 decides each). */
 const DIFFERENCES = {
   1: 'the browser edition\'s refusals have no status, but a 412 and a 409 of a newer format or of the bench',
-  2: 'two writes at once (files written, renamed, deleted): the browser edition\'s lose an entry of silinx.json',
-  3: 'two saves at once over one revision: the browser edition\'s takes both, or names the bench\'s file',
-  4: 'two New Projects of one name at once: the server makes both, one over the other',
   5: 'a damaged silinx.json: the server says it and lists the project; the folder says there is no project',
   6: 'a silinx.json that is a list, no description: the folder opens it',
   7: 'a top that is no identifier: refused by the server alone',
@@ -272,25 +269,26 @@ row('a project of before, its device\'s folder there with nothing in it, opened'
 
 // ---- two writers
 const C = (x) => `src/${x}.vhd vhdl design`;
-// (which entries are lost depends on the order the steps run in: that the files are there, and whether each has its entry)
-const entries = async (place) => { const s = await state(place), hdl = s.tree.filter((f) => /\.vhd$/.test(f)); return [hdl, hdl.map((f) => `${f} vhdl design`).sort().join() === s.files.join() ? 'an entry each' : 'an entry wrong']; };
-const HDL = (...f) => f.sort();
-row('two writers: four files at once', async (place) => { await Promise.all(['c', 'd', 'e', 'f'].map((x) => place.ops.write('p', `src/${x}.vhd`, VHDL))); return entries(place); },
-  differs(2, web([HDL('src/a.vhd', 'src/c.vhd', 'src/d.vhd', 'src/e.vhd', 'src/f.vhd', 'src/sub/b.vhd'), 'an entry each'], [HDL('src/a.vhd', 'src/c.vhd', 'src/d.vhd', 'src/e.vhd', 'src/f.vhd', 'src/sub/b.vhd'), 'an entry wrong'])));
-row('two writers: a file renamed, another written', async (place) => { await Promise.all([place.ops.rename('p', 'src/a.vhd', 'src/a2.vhd'), place.ops.write('p', 'src/c.vhd', VHDL)]); return entries(place); },
-  differs(2, web([HDL('src/a2.vhd', 'src/c.vhd', 'src/sub/b.vhd'), 'an entry each'], [HDL('src/a2.vhd', 'src/c.vhd', 'src/sub/b.vhd'), 'an entry wrong'])));
-row('two writers: a file deleted, another written', async (place) => { await Promise.all([place.ops.remove('p', 'src/a.vhd'), place.ops.write('p', 'src/c.vhd', VHDL)]); return entries(place); },
-  differs(2, web([HDL('src/c.vhd', 'src/sub/b.vhd'), 'an entry each'], [HDL('src/c.vhd', 'src/sub/b.vhd'), 'an entry wrong'])));
+row('two writers: four files at once', async (place) => { await Promise.all(['c', 'd', 'e', 'f'].map((x) => place.ops.write('p', `src/${x}.vhd`, VHDL))); return state(place); },
+  with_([...TREE, 'src/c.vhd', 'src/d.vhd', 'src/e.vhd', 'src/f.vhd'], [A, B, C('c'), C('d'), C('e'), C('f')]));
+row('two writers: a file renamed, another written', async (place) => { await Promise.all([place.ops.rename('p', 'src/a.vhd', 'src/a2.vhd'), place.ops.write('p', 'src/c.vhd', VHDL)]); return state(place); },
+  with_([BENCH, 'notes.txt', 'src/a2.vhd', 'src/c.vhd', 'src/sub/b.vhd'], [B, C('a2'), C('c')]));
+row('two writers: a file deleted, another written', async (place) => { await Promise.all([place.ops.remove('p', 'src/a.vhd'), place.ops.write('p', 'src/c.vhd', VHDL)]); return state(place); },
+  with_([BENCH, 'notes.txt', 'src/c.vhd', 'src/sub/b.vhd'], [B, C('c')]));
 row('two writers: one after the other', async (place) => { await place.ops.write('p', 'src/c.vhd', VHDL); await place.ops.write('p', 'src/d.vhd', VHDL); return state(place); }, with_([...TREE, 'src/c.vhd', 'src/d.vhd'], [A, B, C('c'), C('d')]));
-row('two writers: two saves over one revision', async ({ ops }) => { const p = await ops.open('p'), ifMatch = ops.etag(p); return (await Promise.all(['t1', 't2'].map((top) => outcome(() => ops.save('p', { ...p, top }, { ifMatch }))))).map((r) => r.refused ?? r.value.top); },
-  differs(3, { server: ['t1', 'the project \'p\' was changed meanwhile (by another tab or process)'], browser: ['t1', 't2'], folder: ['t1', '\'bench.circ.json\' was changed meanwhile (by another window, tab or tool): not written over; reopen it to see that change, or save again to keep yours'] }));
+row('two writers: a project renamed, a file written in it after', async (place) => {
+  const [r, w] = await Promise.all([outcome(() => place.ops.renameProject('p', 'q')), outcome(() => place.ops.write('p', 'src/c.vhd', VHDL))]);
+  return [r.value, w.refused, await state(place, 'q'), await kept(place, /^p\//)];
+}, [{ name: 'q' }, 'project \'p\' not found', START, []]);
+row('two writers: two saves over one revision', async ({ ops }) => { const p = await ops.open('p'), ifMatch = ops.etag(p); return [...(await Promise.all(['t1', 't2'].map((top) => outcome(() => ops.save('p', { ...p, top }, { ifMatch }))))).map((r) => r.refused ?? r.value.top), (await ops.open('p')).top]; },
+  ['t1', 'the project \'p\' was changed meanwhile (by another tab or process)', 't1']);
 row('two writers: two New Projects of one name', async ({ ops, meanwhile }) => {
   const make = () => outcome(() => ops.create({ name: 'n' }));
   let other;
-  // (the server's second one made whole between the first one's check of the name and its folder: on its own, by chance)
-  if (meanwhile) meanwhile(async () => { other = await make(); }); else other = make();
+  // (the server's second one asked between the first one's check of the name and its folder)
+  if (meanwhile) meanwhile(() => (other = make())); else other = make();
   return [await make(), await other].map((r) => r.refused ?? 'made').sort();
-}, differs(4, web(['made', 'made'], ['made', 'project \'n\' already exists'])));
+}, ['made', 'project \'n\' already exists']);
 
 // ---- a step that fails halfway: each change of the place failing in turn, once
 const PART = 'as it was, a copy or part of one in the .trash';

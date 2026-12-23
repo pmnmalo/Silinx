@@ -6,11 +6,13 @@
 //              renameProject, removeProject, list, trust: the server's as its routes call them
 //   disk()     everything kept, { path: bytes as latin1 } ('<project>/silinx.json', '.trash/…'); no empty folder
 //   put()      a file written by another program (null: removed)
-//   meanwhile() (the server's) fn() run whole just before the place's next folder is made: another writer in the middle
+//   meanwhile() (the server's) fn() run just before the place's next folder is made, whole unless it waits for its turn:
+//              another writer in the middle (called before the operation: outside its lock)
 //   failing()  fn() run with the k-th change of the place failing, once (k 0: none) -> { result, error, steps }
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
+import { AsyncResource } from 'node:async_hooks';
 import { fakeDirectory } from './fixtures/fs-access-fake.js';
 import { memStorage } from './fixtures/mem-storage.js';
 import { browserStore, folderStore, projectOps } from '../web/js/project-store.js';
@@ -62,7 +64,7 @@ export const serverPlace = (P, migrateOnOpen, tmp) => () => {
   disk = { root, step: c.step };
   const project = async (n) => Object.assign(await P.readProject(n), { fileTree: await P.fileTree(n) });   // (the object its revision is kept by)
   return {
-    failing: c.failing, meanwhile: (fn) => { disk.other = fn; },
+    failing: c.failing, meanwhile: (fn) => { const other = AsyncResource.bind(fn); disk.other = () => Promise.race([other(), new Promise((r) => { setTimeout(r, 1000); })]); },
     disk: async () => tree(root),
     put: async (f, data) => { if (data === null) return fs.rmSync(path.join(root, f)); fs.mkdirSync(path.dirname(path.join(root, f)), { recursive: true }); fs.writeFileSync(path.join(root, f), bytesOf(data)); },
     ops: {
