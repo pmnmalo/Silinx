@@ -4,7 +4,7 @@
 import { api } from './api.js';
 import { h, confirmDlg, popupMenu, removeItems } from './ui.js';   // (removeItems: its one Remove, #7625)
 import { elaborate } from '/core/compile.js';
-import { viewHdl, drawnHdlPath, drawnHdlClash, modelLanguage } from '/core/view-hdl.js';
+import { viewHdl, drawnHdlPath, drawnHdlClash, modelLanguage, whyNotMade } from '/core/view-hdl.js';
 import { drawingChoice, modelLanguageId, withProjectStandard } from '/core/preferred-language.js';
 import { inCpuNode } from '/core/drawing-code.js';
 import { deviceViews } from '/core/source-types.js';
@@ -115,7 +115,7 @@ export async function openAsm(path) {
 // The HDL files a drawing could not generate again (it has errors, #303): syncState.staleHdl[file] = { from, why }.
 // Check Syntax (and so the simulation and the implementation) stops on them: they no longer say what the
 // drawing does (a schematic net with two drivers, its HDL as it was before)
-export function staleHdl(target, from, why) { (syncState.staleHdl ||= {})[target] = { from, why }; }
+export function staleHdl(target, from, why, notLoaded = false) { (syncState.staleHdl ||= {})[target] = { from, why, ...(notLoaded ? { notLoaded } : {}) }; }
 export function freshHdl(target) { if (syncState.staleHdl) delete syncState.staleHdl[target]; }
 // (its warnings, a run of their own: in the Warnings tab until the HDL file is made again, then dropped, the Console's
 // lines kept, #5008; an editor's save of an unfinished drawing no longer leaves "not updated" listed once it is done)
@@ -144,10 +144,10 @@ export function syncDrawingHdl(path) {
       return r;
     }
     if (r.stale) {
-      const why = `the ${STALE_NOUN[viewKind(path)]} has errors: ${r.stale}`;
+      const why = r.notLoaded ? r.stale : `the ${STALE_NOUN[viewKind(path)]} has errors: ${r.stale}`;
       if (syncState.outOfSync[target] !== why) for (const m of r.messages) log(m, 'warn', { run: syncRun(target) });
       syncState.outOfSync[target] = why;
-      staleHdl(target, path, `it has errors: ${r.stale}`);
+      staleHdl(target, path, r.notLoaded ? r.stale : `it has errors: ${r.stale}`, r.notLoaded);
       findDoc(`sch:${path}`)?.schEditor?.check();
       refreshSyncBanner(target);
       relink();
@@ -640,7 +640,7 @@ export async function resolveHdlClash(path) {
   if (c.kind === 'removed' && !await confirmDlg(title, `${c.file}, the HDL file of ${name}, was removed from the project.\n\nMake it again from ${name} and put it back in the project? Its current contents will be lost.`)) return false;
   if (needsTranslator(path)) await loadTranslator();
   const r = viewHdl(path, designState.viewTexts?.[path] ?? '', { modules: viewKind(path) === 'sch' ? await schModules() : {}, linked: hdlInProject });
-  if (!r?.text || r.errors.length) { commandError(title, `${name} has errors: correct them first.`); return false; }
+  if (!r?.text || r.errors.length) { commandError(title, r?.notLoaded ? `${name}: ${whyNotMade(r, path)}` : `${name} has errors: correct them first.`); return false; }
   const target = c.kind === 'same' || c.kind === 'removed' ? c.file : c.free;
   closeDocByPath(target);
   if (!await writeDrawnHdl(path, target, r.text)) return false;

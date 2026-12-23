@@ -70,6 +70,42 @@ test('before the load: said; needsTranslator only for a circuit, until it is loa
   holds(r.text, type);
 });
 
+// the load failing, as with no network (a new process, whose import of the translator is refused): nothing rejects; the
+// circuit's Verilog says the cause and `notLoaded`, never "has errors"; its HDL file is left as it is; its VHDL is made
+test('a load that fails: its cause said, no error of the circuit\'s, its HDL file kept, a circuit in VHDL made', () => {
+  const type = CHIPS[next++], model = { ...msiBench(type), name: 'one_chip', lang: 'verilog' };
+  const hook = `export const resolve = (s, c, n) => { if (/translate-to-verilog\\.js$/.test(s)) throw new Error('no network'); return n(s, c); };`;
+  const at = (f) => JSON.stringify(new URL(`../${f}`, import.meta.url).href);
+  const code = `import { register } from 'node:module'; import fs from 'node:fs';
+    register('data:text/javascript,' + encodeURIComponent(${JSON.stringify(hook)}));
+    const L = await import(${at('core/translate-lazy.js')}), { viewHdl } = await import(${at('core/view-hdl.js')}), { syncDrawing, staleDrawings } = await import(${at('core/drawing-sync.js')});
+    const { prepareSubmission } = await import(${at('core/grade.js')}), { drawingDiags } = await import(${at('core/drawing-diags.js')});
+    const model = JSON.parse(fs.readFileSync(0, 'utf8')), c = 'src/c.circ.json', out = {};
+    out.load = await L.loadTranslator(); out.cause = L.translatorError(); out.needs = L.needsTranslator(c);
+    const r = viewHdl(c, JSON.stringify(model), { lang: 'verilog' });
+    out.view = [r.text, r.module, r.errors, r.notLoaded]; out.diag = drawingDiags([{ ...r, path: c }]).map((d) => d.message);
+    out.vhdl = viewHdl(c, JSON.stringify({ ...model, lang: 'vhdl' }), { lang: 'vhdl' }).errors;
+    const linked = { ...model, generatedFile: 'src/one_chip.v' }, all = new Map([[c, JSON.stringify(linked)], ['src/one_chip.v', 'module one_chip; endmodule\\n']]);
+    const P = { readProject: async () => ({ name: 'p', preferredLanguage: 'verilog', files: [{ path: 'src/one_chip.v', lang: 'verilog' }] }), fileTree: async () => [...all.keys()], readFile: async (_, f) => all.get(f),
+      writeFile: async (_, f, t) => { all.set(f, t); }, deleteFile: async (_, f) => { all.delete(f); }, readSources: async () => [{ path: 'src/one_chip.v', lang: 'verilog', text: all.get('src/one_chip.v') }] };
+    const s = await syncDrawing(P, 'p', c); out.sync = [s.written, s.notLoaded, s.messages]; out.kept = all.get('src/one_chip.v');
+    out.stale = (await staleDrawings(P, 'p')).map((x) => x.why);
+    const g = await prepareSubmission({ top: 'one_chip', ports: [], tests: [] }, { project: { preferredLanguage: 'verilog', files: [] }, files: new Map([[c, JSON.stringify(model)]]) }, {});
+    out.grade = [g.verdict, g.messages];
+    console.log(JSON.stringify(out));`;
+  const o = JSON.parse(execFileSync(process.execPath, ['--no-warnings', '--input-type=module', '-e', code], { input: JSON.stringify(model), encoding: 'utf8', maxBuffer: 1 << 24 }));
+  const cause = 'the VHDL to Verilog translator could not be loaded (no network): check the connection and reload the page';
+  assert.deepEqual([o.load, o.cause, o.needs], [null, cause, true]);
+  assert.deepEqual(o.view, ['', 'one_chip', [`src/c.circ.json: ${cause}`], true]);
+  assert.deepEqual(o.diag, [`its HDL cannot be made: ${cause}.`]);
+  assert.deepEqual(o.vhdl, []);
+  assert.deepEqual(o.sync, [null, true, [`WARNING: src/one_chip.v not updated: ${cause}`]]);
+  assert.equal(o.kept, 'module one_chip; endmodule\n');
+  assert.deepEqual(o.stale, [`its HDL cannot be made: ${cause}`]);
+  assert.equal(o.grade[0], 'GE');   // (the grader's, not a Compile Error of the submission's)
+  assert.match(o.grade[1].join('\n'), /translator could not be loaded \(no network\)/);
+});
+
 test('two copies of the module in one page: one load, both see it', async () => {
   cold();
   const other = await import(`../core/translate-lazy.js?copy=${Date.now()}`);
@@ -174,6 +210,7 @@ test('from a cold start, each path to a circuit\'s Verilog: the chip\'s module, 
 const CALLS = /\b(viewHdl|drawingInLanguage|generateCircuit|viewProblem|linkModules|tryDrawing|submissionSources|prepareDesign|projectReference|compileProject|nodeTry)\(/;
 const NO_NEED = {
   'core/c-syntax.js': 'C sources only', 'core/xise.js': 'C sources only', 'server/mcp-hls.js': 'C sources only', 'scripts/example-project.mjs': 'C sources only',
+  'scripts/vhdl-types-measure.mjs': 'VHDL only', 'core/example-levels.js': 'schematics only',
   'core/view-hdl.js': 'synchronous: its callers', 'core/circuit-hdl.js': 'synchronous: its callers', 'core/grade-design.js': 'synchronous: its callers',
   'core/grade-author.js': 'synchronous: its callers', 'core/drawing-code.js': 'synchronous: its callers', 'core/device-try.js': 'synchronous: its callers',
   'web/js/device-menu.js': 'a processor board\'s program, no drawing\'s text given',

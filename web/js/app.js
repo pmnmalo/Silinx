@@ -23,7 +23,7 @@ import { registerServiceWorker } from './pwa.js';
 import { createHistory } from './history.js';
 import { sharedUndo } from './history-shared.js';
 import { riskyReason } from './versions-risky.js';
-import { roleIn, viewHdl } from '/core/view-hdl.js';
+import { roleIn, viewHdl, whyNotMade } from '/core/view-hdl.js';
 import { loadTranslator, needsTranslator } from '/core/translate-lazy.js';   // (#10009)
 import { simBench } from '/core/circuit.js';
 import { BENCH_PATH } from '/core/bench-doc.js';
@@ -165,6 +165,13 @@ async function recheckFile(path) {
 export const withPrimitives = srcs => [...primitiveSources(srcs), ...srcs];
 // whether a drawing's HDL file (generatedFile) is there, in the project (#231: else it has none)
 export const hdlInProject = f => (filesState.fileTree || []).includes(f);
+// the circuits whose Verilog cannot be made, the translator not loaded: why, once until it changes
+let notLoadedSaid = '';
+function sayNotLoaded(circuits) {
+  const lines = [...circuits].map(([f, r]) => `WARNING: ${f}: ${whyNotMade(r, f)}`), text = lines.join('\n');
+  if (text !== notLoadedSaid) for (const l of lines) appLog(l, 'warn');
+  notLoadedSaid = text;
+}
 // (its callers await core/translate-lazy.js loadTranslator() too, for the circuits' HDL, #10009)
 export function compileProject() {
   if (!S.project) return;
@@ -176,6 +183,7 @@ export function compileProject() {
   const cpu = inCpuNode(S.project, { files: filesState.fileTree || [], texts: designState.viewTexts || {} }), views = Object.entries(designState.viewTexts || {}).filter(([f]) => !designState.schOwners?.[f] && !cpu(f) && !isOwnBench(S.project, f));   // (not a System's CPU node's C nor drawings: its board's, #5486; nor a project's bench, #6834)
   // the modules of the HDL files, compiled once for the drawings below (#402)
   let hdlModules = null;
+  const notLoaded = new Map();   // (the circuits whose Verilog waits for a translator that could not be loaded, #10009)
   const failedC = [];   // (a C source whose HDL cannot be made: its row and its errors, #2995)
   designState.failedDrawings = [];   // (a drawing whose module cannot be made: Check Syntax says its errors, #3934)
   if (views.length) {
@@ -196,7 +204,8 @@ export function compileProject() {
       designState.viewSources = []; designState.viewElsewhere = {}; designState.failedDrawings = []; failedC.length = 0;
       for (const [f, t] of views) {
         const r = viewHdl(f, t, { modules: mods0, linked: hdlInProject, lang: S.project.preferredLanguage, clock: hlsClock(), family: hlsFamily(), hls: cState.hls, mults: hlsMults(), luts: hlsLuts(), role: roleIn(S.project, f) });
-        if (!r?.text) { if (isC(f)) failedC.push([f, r]); else if (r?.errors?.length) designState.failedDrawings.push({ path: f, module: r.module, errors: r.errors }); continue; }
+        if (r?.notLoaded) notLoaded.set(f, r);
+        if (!r?.text) { if (isC(f)) failedC.push([f, r]); else if (r?.errors?.length) designState.failedDrawings.push({ path: f, module: r.module, errors: r.errors, ...(r.notLoaded ? { notLoaded: true } : {}) }); continue; }
         // (one with errors whose HDL is still made: Check Syntax says them, its HDL not compiled there, #5799)
         if (!hdlMods.has(String(r.module).toLowerCase()) && r.errors.length && !isC(f)) designState.failedDrawings.push({ path: f, module: r.module, errors: r.errors });
         if (!hdlMods.has(String(r.module).toLowerCase())) { designState.viewSources.push({ path: f, lang: r.lang, text: r.text, role: 'design', view: true, module: r.module, errors: r.errors.length, lost: r.lost || null, ...(r.sequential ? { sequential: true } : {}) }); continue; }
@@ -218,6 +227,7 @@ export function compileProject() {
   if (simBench(S.project, BENCH_PATH, benchText)) {
     let r = null;
     try { r = viewHdl(BENCH_PATH, benchText, { modules: hdlModules || {}, linked: hdlInProject, lang: S.project.preferredLanguage, role: 'design' }); } catch { /* none */ }
+    if (r?.notLoaded) notLoaded.set(BENCH_PATH, r);
     let hdlNames = Object.keys(hdlModules || {});
     if (!hdlModules) { try { hdlNames = [...compile(srcs).modules.keys()]; } catch { /* none */ } }
     const taken = new Set([...hdlNames, ...designState.viewSources.map(v => v.module)].map(n => String(n).toLowerCase()));
@@ -236,9 +246,11 @@ export function compileProject() {
     if (!lazyMods) { try { lazyMods = modulesFromLibrary(compile(srcs), { sources: Object.fromEntries(srcs.map(s => [s.path, s.text])) }); } catch { lazyMods = {}; } }
     let r = null;
     try { r = viewHdl(f, t, { modules: lazyMods, linked: () => false }); } catch { /* not a drawing */ }
+    if (r?.notLoaded) { syncState.staleSeen.delete(f); notLoaded.set(f, r); continue; }   // (its HDL file as it is: not known to be out of date)
     if (r?.errors?.length) staleHdl(m.generatedFile, f, `it has errors: ${r.errors.map(e => e.replace(`${f}: `, '')).join('; ')}`);
     else if (r) freshHdl(m.generatedFile);
   }
+  sayNotLoaded(notLoaded);
   // (in designState.sources too, so that every compile of the project (simulation, checks, RTL views) has them)
   designState.sources = [...designState.sources.filter(s => !s.view), ...designState.viewSources];
   // (a UVM test bench listed without Accellera's library, not read for it, #9327)
