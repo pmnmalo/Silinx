@@ -78,6 +78,15 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
   // its run's warnings and refusals (core/bench-build.js, bench-alone.js, bench-check.js, bench-circuit.js: the tail of
   // "Emulate Bench: …", "Simulate Bench: …", Check Bench's lines, #6428)
   [/^([A-Za-z]\w*): no (firmware|program): a \.(hex|py)(?: or an \.elf)? of the project(?: \((.+)\))?( or an \.elf)?$/, (m, id, w, ext, x, own) => `${id}: sem ${w === 'firmware' ? 'firmware' : 'programa'}: um .${ext}${m.includes(' or an .elf of') ? ' ou um .elf' : ''} do projeto${x ? ` (${x.replace("XC16's", 'do XC16').replace("its Build's", 'o do seu Construir').replace(' or ', ' ou ')})` : ''}${own ? ' ou um .elf' : ''}`],
+  // (an Arduino's USART's and its sleep's, #10192: core/bench-sim-avr*.js; a UART cable's: core/bench-decode.js)
+  [/^([A-Za-z]\w*): (\w+) \(RX\): a framing error \(no stop bit\) at (\d+) baud$/, '$1: $2 (RX): um erro de trama (sem bit de paragem) a $3 baud'],
+  [/^([A-Za-z]\w*): (\w+) \(RX\): a byte lost \(the one before it not read\)$/, '$1: $2 (RX): um byte perdido (o anterior não foi lido)'],
+  [/^([A-Za-z]\w*): (\w+) \(RX\): a parity error \((even|odd) parity\) at (\d+) baud: (0x[0-9A-F]+) received$/,
+    (m, id, pin, p, baud, x) => `${id}: ${pin} (RX): um erro de paridade (paridade ${p === 'even' ? 'par' : 'ímpar'}) a ${baud} baud: recebido ${x}`],
+  [/^([A-Za-z]\w*): (\w+) \((INT\d)\): an edge does not wake the (\w+) from (power-down|power-save|standby|extended standby|ADC noise reduction) \(its datasheet: only a low level, or a pin change interrupt\)$/,
+    (m, id, pin, int, chip, mode) => `${id}: ${pin} (${int}): um flanco não acorda o ${chip} do modo ${mode} (a sua folha de dados: só um nível baixo, ou uma interrupção de mudança de pino)`],
+  [/^(\S+): a framing error at (\S+ \S+) \(no stop bit at (\S+) baud, (\w+)\): (0x[0-9A-F]+) received$/, '$1: um erro de trama aos $2 (sem bit de paragem a $3 baud, $4): recebido $5'],
+  [/^(\S+): a parity error at (\S+ \S+) \((\w+)\): (0x[0-9A-F]+) received$/, '$1: um erro de paridade aos $2 ($3): recebido $4'],
   // (an Arduino's watchdog's reset, #9393: core/bench-sim-avr.js)
   [/^([A-Za-z]\w*): the watchdog reset the program \(no wdr within (\d+) ms\): it starts again, the watchdog on at 16 ms until it clears WDRF and turns it off \(said once\)$/,
     '$1: o watchdog reiniciou o programa (nenhum wdr em $2 ms): começa de novo, com o watchdog ligado a 16 ms até limpar WDRF e o desligar (dito uma vez)'],
