@@ -26,6 +26,7 @@ function same(name, body, f, more = '') {
   const want = Array.from({ length: 1024 }, (_, i) => (f(i >> 9, -(i >> 8 & 1), sg(i >> 4 & 15), sg(i & 15)) & 0xffff).toString(2).padStart(16, '0'));
   assert.deepEqual(values('t.v', v), want, `${name}: the Verilog`);
   assert.deepEqual(values('t.vhd', r.text), want, `${name}: ${r.text}`);
+  assert.deepEqual(typesOf(r.text), [], `${name}, its types: ${r.text}`);
 }
 const all = cases => { for (const [name, body, f, more] of cases) same(name, body, f, more); };
 
@@ -113,7 +114,7 @@ test('#10025 a port connected to something of another type: a signal of the port
   const O = 'module o(input signed [7:0] p, output signed [7:0] q);\n assign q = p;\nendmodule\n';
   const B = 'module b(input signed [0:0] p, output signed [0:0] q);\n assign q = p;\nendmodule\n';
   const cd = (e, s, c, d) => sg((c & 15) << 4 | d & 15, 8);
-  const cases = [
+  all([
     ['a ?:', 'u x(.p(e ? c : d), .z(y));', (e, s, c, d) => (e ? c : d), U],
     ['a sum', 'u x(.p(c + d), .z(y));', (e, s, c, d) => c + d, U],
     ['a concatenation', 'u x(.p({c, d}), .z(y));', cd, U],
@@ -125,13 +126,23 @@ test('#10025 a port connected to something of another type: a signal of the port
     ['an output', 'wire [7:0] h; o x(.p({c, d}), .q(h)); assign y = h;', (...v) => cd(...v) & 255, O],
     ['an output, a part-select', 'wire [15:0] h; o x(.p({c, d}), .q(h[7:0])); assign h[15:8] = 0; assign y = h;', (...v) => cd(...v) & 255, O],
     ['bits of one-bit vectors', 'wire [3:0] h = c, o; assign y = o; genvar i;\ngenerate for (i = 0; i < 4; i = i + 1) begin : g b x(.p(h[i]), .q(o[i])); end endgenerate', (e, s, c) => c & 15, B],
-  ];
-  all(cases);
-  for (const [name, body, , more] of cases) {
-    const r = translateSource(`module t(input e, input signed s, input signed [3:0] c, input signed [3:0] d, output [15:0] y);\n${body}\nendmodule\n${more}`, { path: 't.v', to: 'vhdl' });
-    assert.deepEqual(typesOf(r.text), [], `${name}: ${r.text}`);
-  }
+  ]);
   // (an inout cannot go through a signal)
   const r = translateSource('module t(inout [3:0] h);\n io x(.a(h));\nendmodule\nmodule io(inout signed [3:0] a);\nendmodule\n', { path: 't.v', to: 'vhdl' });
   assert.deepEqual([r.ok, r.errors.map(e => e.message)], [false, ["'h' connected to the inout port 'a' of 'x', of another type cannot be translated to VHDL"]]);
 });
+
+test('#10025 an operation of two numbers beside a signed value is a number, signed as they are', () => all([
+  ['a sum', 'assign y = c + (1 & 1);', (e, s, c) => c + 1],
+  ['a difference', 'assign y = c - (0 | 1);', (e, s, c) => c - 1],
+  ['a product', 'assign y = c * (1 ^ 0);', (e, s, c) => c],
+  ['a quotient', 'assign y = c / (1 | 1);', (e, s, c) => c],
+  ['compared', 'assign y = c > (1 & 1) ? 1 : 0;', (e, s, c) => +(c > 1)],
+  ['~', 'assign y = c + ~(1 & 1);', (e, s, c) => c - 2],
+  ['negated', 'assign y = c + -(1 & 1);', (e, s, c) => c - 1],
+  ['shifted', 'assign y = c + ((1 | 0) << d[1:0]);', (e, s, c, d) => c + (1 << (d & 3))],
+  ['with a signed literal', "assign y = c + (1'sb0 | 1);", (e, s, c) => c + 1],
+  ['with a localparam', 'localparam A = 1; assign y = c + (A & 1);', (e, s, c) => c + 1],
+  ['in another', 'assign y = c + ((1 & 1) ^ (1 | 0));', (e, s, c) => c],
+  ['two of them, given to a bit', 'wire q; assign q = (1 & 1) & (1 | 0); assign y = q;', () => 1],
+]));
