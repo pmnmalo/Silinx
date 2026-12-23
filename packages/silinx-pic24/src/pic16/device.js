@@ -1,15 +1,15 @@
-// silinx-pic24 - the PIC16F877A's memory map (#5506): its program memory, its register file's four banks with their
-// registers seen from more than one, each special function register's reset values and writable bits. From the
-// PIC16F87XA's data sheet (DS39582C): figures 2-1 and 2-3, table 2-1, table 14-6 and each register's own figure.
+// silinx-pic24 - the mid-range PICs' memory maps (#5506, #10068), a chip a row: its program memory, its register file's
+// four banks with their registers seen from more than one, each special function register's reset values and writable
+// bits. The PIC16F877A's from the PIC16F87XA's data sheet (DS39582C): figures 2-1 and 2-3, table 2-1, table 14-6 and each
+// register's own figure; the PIC16F627A's, PIC16F628A's and PIC16F648A's from theirs (DS40044, below).
 //
 // An unknown value ('x' in the data sheet: the RAM, TMR0, the ports' latches after a power-on) is 0 here.
 
-/** The program memory's words, 14 bits each (figure 2-1), and an erased one. */
-export const FLASH_WORDS = 0x2000;
+/** An erased word of the program memory, 14 bits. */
 export const ERASED = 0x3fff;
 /** The word addresses past it that a .hex holds: the ID locations (section 14.17), the configuration word (14.1), the
  *  data EEPROM's bytes, one a word (DS39589C sections 2.1 and 4.0). */
-export const ID_BASE = 0x2000, CONFIG_ADDR = 0x2007, EEPROM_BASE = 0x2100, EEPROM_BYTES = 256;
+export const ID_BASE = 0x2000, CONFIG_ADDR = 0x2007, EEPROM_BASE = 0x2100;
 /** The interrupts' vector (section 14.11). */
 export const VECTOR = 0x0004;
 
@@ -27,7 +27,7 @@ export const BOR = 0x01;
 // the special function registers: [address, name, its value after a power-on or a brown-out, its writable bits, the
 // bits another reset (MCLR, the watchdog) leaves unchanged: table 14-6's 'u']. STATUS's, PCON's and PCL's are the
 // core's (table 14-5).
-const SFRS = [
+const F877A_SFRS = [
   [0x01, 'TMR0', 0x00, 0xff, 0xff],
   [0x02, 'PCL', 0x00, 0xff, 0],
   [0x03, 'STATUS', 0x18, 0xe7, 0xff],
@@ -87,23 +87,70 @@ const SFRS = [
 ];
 
 // the general purpose registers, 368 bytes (figure 2-3); 0x70 to 0x7F are seen from every bank
-const GPR = [[0x20, 0x7f], [0xa0, 0xef], [0x110, 0x16f], [0x190, 0x1ef]];
+const F877A_GPR = [[0x20, 0x7f], [0xa0, 0xef], [0x110, 0x16f], [0x190, 0x1ef]];
 // the registers seen from every bank, and those of banks 0 and 1 seen from 2 and 3
 const EVERY_BANK = [0x02, 0x03, 0x04, 0x0a, 0x0b], TWO_BANKS = [0x01, 0x06, 0x81, 0x86];
 
 /** An address that holds nothing: it reads as 0, a write to it is lost. INDF's own address is one too (section 2.5). */
 export const NOWHERE = -1;
 
-/** The PIC16F877A: its register file (map: the 512 addresses, each the first address of what it holds, or NOWHERE;
- *  sfrs: the special function registers' addresses; por, writable, kept: SFRS' columns by address; names: a register's
- *  address by its name). */
-export const PIC16F877A = (() => {
+// The PIC16F627A, PIC16F628A and PIC16F648A (DS40044G tables 4-3 to 4-6; the bits another reset leaves: table
+// 14-7, but RA4's, which it has as unknown and table 5-2 as unchanged).
+const F62XA_SFRS = [
+  [0x01, 'TMR0', 0x00, 0xff, 0xff],
+  [0x02, 'PCL', 0x00, 0xff, 0],
+  [0x03, 'STATUS', 0x18, 0xe7, 0xff],
+  [0x04, 'FSR', 0x00, 0xff, 0xff],
+  [0x05, 'PORTA', 0x00, 0xff, 0x10],
+  [0x06, 'PORTB', 0x00, 0xff, 0xff],
+  [0x0a, 'PCLATH', 0x00, 0x1f, 0],
+  [0x0b, 'INTCON', 0x00, 0xff, 0x01],
+  [0x0c, 'PIR1', 0x00, 0xc7, 0],       // (RCIF and TXIF read-only)
+  [0x0e, 'TMR1L', 0x00, 0xff, 0xff],
+  [0x0f, 'TMR1H', 0x00, 0xff, 0xff],
+  [0x10, 'T1CON', 0x00, 0x3f, 0x3f],
+  [0x11, 'TMR2', 0x00, 0xff, 0],
+  [0x12, 'T2CON', 0x00, 0x7f, 0],
+  [0x15, 'CCPR1L', 0x00, 0xff, 0xff],
+  [0x16, 'CCPR1H', 0x00, 0xff, 0xff],
+  [0x17, 'CCP1CON', 0x00, 0x3f, 0],
+  [0x18, 'RCSTA', 0x00, 0xf8, 0],      // (FERR, OERR and RX9D read-only)
+  [0x19, 'TXREG', 0x00, 0xff, 0],
+  [0x1a, 'RCREG', 0x00, 0x00, 0],
+  [0x1f, 'CMCON', 0x00, 0x3f, 0],      // (C2OUT and C1OUT read-only)
+  [0x81, 'OPTION_REG', 0xff, 0xff, 0],
+  [0x85, 'TRISA', 0xff, 0xff, 0],
+  [0x86, 'TRISB', 0xff, 0xff, 0],
+  [0x8c, 'PIE1', 0x00, 0xf7, 0],
+  [0x8e, 'PCON', 0x09, 0x0b, 0x03],    // (OSCF 1 after any reset: the internal oscillator at 4 MHz)
+  [0x92, 'PR2', 0xff, 0xff, 0],
+  [0x98, 'TXSTA', 0x02, 0xf5, 0],      // (TRMT read-only)
+  [0x99, 'SPBRG', 0x00, 0xff, 0],
+  [0x9a, 'EEDATA', 0x00, 0xff, 0xff],
+  [0x9b, 'EEADR', 0x00, 0xff, 0xff],
+  [0x9c, 'EECON1', 0x00, 0x0f, 0x08],
+  [0x9d, 'EECON2', 0x00, 0x00, 0],     // (not a physical register: it reads as 0)
+  [0x9f, 'VRCON', 0x00, 0xef, 0],
+];
+
+/** A chip: its register file (map: the 512 addresses, each the first address of what it holds, or NOWHERE; sfrs: the
+ *  special function registers' addresses; por, writable, kept: its rows' columns by address; names: a register's address
+ *  by its name), flashWords (a power of two: the program counter wraps around them), eepromBytes, configuration (its
+ *  configuration word's kind, config.js), lvpPin (low-voltage programming's). */
+function chip(name, { sfrs, gpr, ...rest }) {
   const map = new Int16Array(0x200).fill(NOWHERE), writable = new Uint8Array(0x200), por = new Uint8Array(0x200);
   const kept = new Uint8Array(0x200), names = {};
-  for (const [lo, hi] of GPR) for (let a = lo; a <= hi; a++) { map[a] = a; writable[a] = 0xff; }
-  for (const [a, name, v, w, k] of SFRS) { map[a] = a; por[a] = v; writable[a] = w; kept[a] = k; names[name] = a; }
+  for (const [lo, hi] of gpr) for (let a = lo; a <= hi; a++) { map[a] = a; writable[a] = 0xff; }
+  for (const [a, reg, v, w, k] of sfrs) { map[a] = a; por[a] = v; writable[a] = w; kept[a] = k; names[reg] = a; }
   for (const a of EVERY_BANK) for (let b = 1; b < 4; b++) map[a + 0x80 * b] = a;
   for (const a of TWO_BANKS) map[a + 0x100] = a;
   for (let a = 0x70; a <= 0x7f; a++) for (let b = 1; b < 4; b++) map[a + 0x80 * b] = a;
-  return { name: 'PIC16F877A', map, sfrs: SFRS.map(([a]) => a), por, writable, kept, names };
-})();
+  return { name, ...rest, map, sfrs: sfrs.map(([a]) => a), por, writable, kept, names };
+}
+
+const F62XA = { sfrs: F62XA_SFRS, configuration: 'F62XA', lvpPin: 'RB4' };
+export const PIC16F877A = chip('PIC16F877A', { sfrs: F877A_SFRS, gpr: F877A_GPR, flashWords: 0x2000, eepromBytes: 256, configuration: 'F87XA', lvpPin: 'RB3' });
+// (tables 1-1 and 4-2: 224 bytes of RAM, the PIC16F648A's 256)
+export const PIC16F627A = chip('PIC16F627A', { ...F62XA, gpr: [[0x20, 0x7f], [0xa0, 0xef], [0x120, 0x14f]], flashWords: 0x400, eepromBytes: 128 });
+export const PIC16F628A = chip('PIC16F628A', { ...F62XA, gpr: [[0x20, 0x7f], [0xa0, 0xef], [0x120, 0x14f]], flashWords: 0x800, eepromBytes: 128 });
+export const PIC16F648A = chip('PIC16F648A', { ...F62XA, gpr: [[0x20, 0x7f], [0xa0, 0xef], [0x120, 0x16f]], flashWords: 0x1000, eepromBytes: 256 });

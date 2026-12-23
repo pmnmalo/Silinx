@@ -140,6 +140,8 @@ left analog): before that a `BSF` or `BCF` of PORTA clears the other two. The ne
 LCD on RD0 to RD7: `new Picdem2Plus(node.mcu, { lcd: PICDEM_2_PLUS.newerLcd })`.
 
 `Pic16Cpu` is the core alone: with it the peripherals' registers only keep what is written to them.
+It takes the PIC16F627A, PIC16F628A and PIC16F648A too (`new Pic16Cpu(program, { config, device: device.PIC16F628A })`,
+`parseHex(hex, device.PIC16F628A)`; their data sheet, DS40044): their peripherals are not emulated yet.
 
 Its reference is the PIC16F87XA's data sheet (DS39582C). It is checked against that only: not yet against MPLAB X's
 simulator (its comparison is ready, `test/fixtures/pic16-mplab/` in Silinx's repository) nor a device. Two things the
