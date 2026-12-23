@@ -130,6 +130,12 @@ export function toInt(r) {
 }
 /** A value assigned to (or compared with) something of type T ({ t, w }). */
 export function toType(r, T) {
+  // (a bit given to a vector whose last element is not 0, y[7:4]: no aggregate, whose 0 it does not have)
+  if (r.t === 'sl' && (T.t === 'slv' || T.t === 'sgn') && T.range && (T.asc || intOf(T.range.right) !== 0)) {
+    if (T.w == null) return cannot('a bit given to a vector whose width is not known');
+    if (T.w === 1) return atom(`${T.t === 'sgn' ? 'signed' : 'std_logic_vector'}'(0 => ${r.c})`, T.t, { w: 1 });
+    return { c: `"${'0'.repeat(T.w - 1)}" & ${wrap(r, P.add + 1)}`, p: P.add, t: T.t, w: T.w };
+  }
   switch (T.t) {
     case 'sl': return toSl(r);
     case 'int': return toInt(r);
