@@ -47,12 +47,17 @@ function toNum(r) {
   }
   return cannot('a condition used as a number');
 }
+// A name's bits by their weight (#9878): its range's right end the least (end), of the vector itself for a part-select, whose
+// elements keep the vector's own numbers: b[7:3]'s low four b(6 downto 3), a [0:7] vector's r(4 to 7)
+const endOf = T => ({ asc: !!T?.asc, end: T?.range ? intOf(T.range.right) : 0 });
+const bitOf = (r, i) => `${r.of ?? r.c}(${r.asc ? r.end - i : r.end + i})`;
+const lowBits = (r, n) => `${r.of ?? r.c}(${r.asc ? r.end - n + 1 : r.end + n - 1} ${r.asc ? 'to' : 'downto'} ${r.end})`;
 /** To a std_logic_vector of n bits (n: a number, or null when not known: the value's own width). */
 function toSlv(r, n, wc) {
   switch (r.t) {
     case 'slv':
       if (n == null || r.w == null || r.w === n) return r;
-      if (r.p === P.atom && r.name && r.w > n) return atom(`${r.c}(${n - 1} downto 0)`, 'slv', { w: n });
+      if (r.p === P.atom && r.name && r.end != null && r.w > n) return atom(lowBits(r, n), 'slv', { w: n });
       return atom(`std_logic_vector(resize(${wrap(toNum(r.w > n ? { ...r, s: false } : r), P.atom)}, ${n}))`, 'slv', { w: n });
     case 'uns': case 'sgn':
       if (n == null || r.w == null || r.w === n) return atom(`std_logic_vector(${r.c})`, 'slv', { w: r.w });
@@ -74,7 +79,7 @@ export function toSl(r) {
   if (r.t === 'sl') return r;
   if (r.t === 'lit') return atom(`'${r.bits[r.bits.length - 1].toUpperCase()}'`, 'sl');
   if (r.t === 'int' && (r.v === 0 || r.v === 1)) return atom(`'${r.v}'`, 'sl');
-  if ((r.t === 'slv' || r.t === 'uns') && r.name) return atom(`${r.of ?? r.c}(${r.lsb ?? 0})`, 'sl');
+  if ((r.t === 'slv' || r.t === 'uns') && r.name && r.end != null) return atom(bitOf(r, 0), 'sl');
   return cannot('a value of more than one bit given to a single bit');
 }
 /** To a condition. */
@@ -229,7 +234,7 @@ function primaryH(cx, e, want, k) {
     case 'ref': {
       const T = cx.type(e.name);
       if (!T) return cannot(`the name '${e.name}' (not declared in this module)`, e);
-      return atom(cx.name(e.name), T.t, { w: T.w, wc: T.wc, name: true, lsb: T.lsb, v: T.v });
+      return atom(cx.name(e.name), T.t, { w: T.w, wc: T.wc, name: true, ...endOf(T), v: T.v });
     }
     case 'index': return indexH(cx, e);
     case 'slice': case 'pslice': return sliceH(cx, e);
@@ -250,7 +255,7 @@ function indexH(cx, e) {
   const b = exprH(cx, e.base);
   const T = e.base.op === 'ref' ? cx.type(e.base.name) : null;
   const i = amountH(cx, e.index, T?.size ?? (T?.w != null ? T.w + (T.lsb ?? 0) : undefined));
-  if (T?.t === 'array') return atom(`${b.c}(${i.c})`, T.elem.t, { w: T.elem.w, name: true });
+  if (T?.t === 'array') return atom(`${b.c}(${i.c})`, T.elem.t, { w: T.elem.w, name: true, ...endOf(T.elem) });
   if (b.t !== 'slv' && b.t !== 'uns' && b.t !== 'sgn') cannot('an index of something other than a vector or a memory', e);
   return atom(`${wrap(b, P.atom)}(${i.c})`, 'sl', { name: b.name });
 }
@@ -265,7 +270,7 @@ function sliceH(cx, e) {
     [l, r] = e.dir === '+' ? (asc ? [lo, hi] : [hi, lo]) : (asc ? [{ c: `${s.c} - ${w.v != null ? w.v - 1 : `${w.c} + 1`}`, p: P.add }, s] : [s, { c: `${s.c} - ${w.v != null ? w.v - 1 : `${w.c} + 1`}`, p: P.add }]);
   }
   const n = intOf(e.left) != null && intOf(e.right) != null ? Math.abs(intOf(e.left) - intOf(e.right)) + 1 : e.op === 'pslice' ? intOf(e.width) : null;
-  return atom(`${b.c}(${toInt(l).c} ${asc ? 'to' : 'downto'} ${toInt(r).c})`, b.t === 'sgn' ? 'slv' : b.t, { w: n, name: true, lsb: asc ? null : intOf(e.right), of: b.c });
+  return atom(`${b.c}(${toInt(l).c} ${asc ? 'to' : 'downto'} ${toInt(r).c})`, b.t === 'sgn' ? 'slv' : b.t, { w: n, name: true, asc: !!asc, end: intOf(e.right), of: b.c });
 }
 function replH(cx, e) {
   const n = intOf(e.count);
@@ -298,9 +303,8 @@ function unaryH(cx, e, want, k) {
       return { c: `${a.c} ${e.o === '&' ? '=' : '/='} (${a.c}'range => '1')`, p: P.rel, t: 'bool' };
     }
     case '^': case '~^': case '^~': {
-      if (!a.name || a.w == null || a.w > 16) cannot(`the reduction ${e.o} of this vector`, e);
-      const lo = a.lsb ?? 0;
-      const x = { c: Array.from({ length: a.w }, (_, i) => `${a.of ?? a.c}(${lo + i})`).join(' xor '), p: P.logic, t: 'sl' };
+      if (!a.name || a.w == null || a.end == null || a.w > 16) cannot(`the reduction ${e.o} of this vector`, e);
+      const x = { c: Array.from({ length: a.w }, (_, i) => bitOf(a, i)).join(' xor '), p: P.logic, t: 'sl' };
       return e.o === '^' ? x : { c: `not (${x.c})`, p: P.misc, t: 'sl' };
     }
   }
