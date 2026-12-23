@@ -4418,7 +4418,10 @@ teacher's project's own program, which is not kept in the exercise: each pin che
 text stays as written, one not sent then being a warning; nothing is filled when the program does not build or stops. The page
 tries an expected text's regular expression, a bench's terminal's too, in a Worker of its own, ended when the test's time is over (#9764): Time Limit Exceeded,
 as in the grader's process, and the page answers meanwhile; a `check` test's patterns and a test bench's end message (`done`) the
-same way (#9856). The
+same way (#9856). A guided lab's step gives the regular expressions of each of its checks (a file's `contains`, the expected
+`warnings`, the simulation's `messages`) 5 seconds together, apart from its simulation's 60 (#9874): past them the step is not
+done, its reason that the pattern took more than 5 s and is the lab's to correct, not the project's. The page tries them in the
+same Worker, the MCP server's `lab` in a thread, and both answer meanwhile. The
 Classroom template's workflow keeps the board's compiler and firmware, those of all the boards of a bench, in the repository's
 cache, by the release and the boards.
 A submitted `.hex` is never run.

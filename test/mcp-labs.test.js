@@ -211,3 +211,21 @@ test('#3901 lab: a step that checks a circuit, its reasons Check Circuit\'s (che
   assert.deepEqual(await check('clean'), [`a warning of ${file}: ${WARN}`]);
   assert.equal(await check('open'), true);
 });
+
+test('#9874 lab: a check\'s regular expression that backtracks without end stopped after 5 s, its reason the lab\'s; the server answers another call meanwhile', { timeout: 60000 }, async () => {
+  const P = await import('../server/projects.js');
+  await ok('new_project_from_example', { name: 'slow', example: 'gates-fpga' });
+  await P.writeFile('slow', 'basys2/src/note.txt', `// ${'a'.repeat(40)}!\n`);
+  const step = (id, p) => ({ id, title: id, text: 'T', checks: [{ check: 'file', path: 'basys2/src/note.txt', contains: [p] }] });
+  await P.writeFile('slow', 'labs/slow.lab.json', JSON.stringify({ silinxLab: 1, id: 'slow', title: 'Slow', steps: [step('late', '/ (a+)+$/'), step('ends', '/ a+!/')] }));
+  let done = false;
+  const checked = ok('lab', { project: 'slow', action: 'check', lab: 'slow', step: 'late' }).then(r => { done = true; return r; });
+  await new Promise(r => setTimeout(r, 1000));
+  assert.ok((await ok('lab', { project: 'slow', action: 'list' })).data.labs.some(l => l.id === 'slow'));
+  assert.equal(done, false);
+  const r = await checked;
+  assert.equal(r.text, ['Lab "Slow", step 1 of 2: late', 'WARNING: the pattern \'/ (a+)+$/\' took more than 5 s: it is the lab\'s to correct, not the project\'s', 'Not done yet (1 problem(s)).'].join('\n'));
+  const pt = await ok('lab', { project: 'slow', action: 'check', lab: 'slow', step: 'late', language: 'pt' });
+  assert.equal(pt.text.split('\n')[1], 'WARNING: o padrão \'/ (a+)+$/\' demorou mais de 5 s: é o laboratório que tem de ser corrigido, não o projeto');
+  assert.equal((await ok('lab', { project: 'slow', action: 'check', lab: 'slow', step: 'ends' })).data.ok, true);
+});
