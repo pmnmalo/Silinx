@@ -89,6 +89,8 @@ export const SURFACE_PARITY = {
     '⋮ > Indentation > Spaces: 2': V, '⋮ > Indentation > Spaces: 4': V, '⋮ > Indentation > Tabs': V,
     '⋮ > Indentation > Show Whitespace': V, '⋮ > Indentation > Indent Guides': V, '⋮ > Indentation > Word Wrap': V,
     '⋮ > Indentation > Format Document': ['format_file'],
+    // (its right-click menu on a function of a Zynq's PS program, on its driver and on its HLS source, #9246)
+    'Menu > Move Function to the PL': ['move_function'], 'Menu > Move Function Back to the PS': ['move_function'],
   }),
   ...under('Circuit', {
     ...BAR, ...TRY,

@@ -72,12 +72,14 @@ const thrown = (errors, path) => new Error(errors.map((e) => `${path}:${e.line}:
 async function nameTaken(P, name, fn) {
   const lib = compile((await P.readSources(name)).filter((s) => !s.missing && (s.lang === 'vhdl' || s.lang === 'verilog')));
   const m = [...lib.modules.values()].find((x) => [fn, `${fn}_core`].some((n) => lc(n) === lc(x.name)));
-  return m ? `the function ${fn} in the PL makes a module ${m.name}, which the project has already${m.file ? ` (${m.file})` : ''}: rename one of them` : null;
+  const at = m?.file ? ` (${m.file})` : '';
+  return m ? `the function ${fn} in the PL makes a module ${m.name}, which the project has already${at}: rename one of them` : null;
 }
 
 async function toPl(P, name, ctx, fn, file) {
   const { m, part, node, files, read } = ctx, id = node.id, source = `${id}/${fn}.c`;
-  if (node.psFn) throw new Error(`${id}: its program's function ${psFnName(node.psFn)} is in the PL (${node.psFn}): one function a device, for now; move it back first`);
+  // (the same function again: programWith's word, in the PL already)
+  if (node.psFn && psFnName(node.psFn) !== fn) throw new Error(`${id}: its program's function ${psFnName(node.psFn)} is in the PL (${node.psFn}): one function a device, for now; move it back first`);
   const prog = await programWith(node, files, read, fn, 'ps', file);
   if (files.some((f) => lc(f) === lc(source))) throw new Error(`${source} is in the project already: the function's HLS source would be written there`);
   const r = moveToPl(prog.text, fn, { file: prog.path });

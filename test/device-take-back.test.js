@@ -97,6 +97,14 @@ Object.assign(MCP, {
   'a node removed, its folder to the trash': [from('uart-fpga-pico'), edit('fpga', { op: 'delete' }, { delete_folders: true }), 3, 3],   // (its silinx.json's, deleteFile's own: its folder back by itself)
   'a single device removed': [from('gates-fpga'), edit('basys2', { op: 'delete' }), 2],
 });
+// (#9246: a function of a Zynq's PS program moved into the PL, and back)
+const GCD = 'int gcd(int a, int b) { while (a != b) { if (a > b) a -= b; else b -= a; } return a; }\nint main(void) { return gcd(4, 6); }\n';
+const move = (to) => (project) => call('move_function', { project, function: 'gcd', to });
+const zynq = from('regs-zynq', (project) => SP.writeFile(project, 'zybo/ps/main.c', GCD));
+Object.assign(MCP, {
+  'a function of a Zynq\'s PS program into the PL': [zynq, move('pl'), 3],
+  'a function of a Zynq\'s PS program back from the PL': [async (name) => { await zynq(name); assert.equal((await move('pl')(name)).isError, false); }, move('ps'), 3],
+});
 for (const [what, [make, run, least, said]] of Object.entries(MCP)) {
   test(`#9369 the MCP's change_device and edit_circuit, ${what}: whichever step fails, the project as it was, said; tried again, done`, () => eachStep(make, run, least, said));
 }
