@@ -42,9 +42,6 @@ const random = (seed) => { let s = seed >>> 0 || 1; return (n) => { s ^= s << 13
 const CLOCK = /^(clk\d?|ck[ab]\d?|cck|rck|srclk|rclk|up|down|le|ld|gl_n|c12|c34|gw_n)$/;
 const insOf = (d) => d.pins.filter((q) => q.dir === 'in').map((q) => q.port);
 const withMemory = Object.values(PARTS).filter((d) => d.kind === 'ic' && !d.gates && !insOf(d).includes('c10') && (insOf(d).some((n) => CLOCK.test(n)) || ['74279', '74256', '74259'].includes(d.type)));
-// the chips whose Verilog, written by hand, follows an asynchronous load's data, or a set and a clear released one after the
-// other, wrongly (#9741), not the conversion's fault: their VHDL compares
-const BY_HAND = new Set(['7474', '7476', '7490', '74112', '74165', '74191', '74193']);
 // outputs that take more clocks than these steps give
 const SLOW = { 4020: /q_q(8|9|1\d)$/, 4040: /q_q(8|9|1\d)$/, 74590: /q_q[gh]$|rco_n$/ };
 // inputs at rest at a level of their own, for the outputs to move: an enable on, a bit in
@@ -71,15 +68,9 @@ async function every(types, langs) {
   return bad;
 }
 
-test('every IC with a memory: its schematic in VHDL does what its circuit does, step by step', async () => {
+for (const lang of ['vhdl', 'verilog']) test(`every IC with a memory: its schematic in ${lang} does what its circuit does in VHDL, step by step`, async () => {
   assert.ok(withMemory.length >= 70, String(withMemory.length));
-  assert.deepEqual(await every(withMemory, ['vhdl']), []);
-});
-test('every IC with a memory but those of #9741: its schematic in Verilog does what its circuit does in VHDL', async () => {
-  assert.deepEqual(await every(withMemory.filter((d) => !BY_HAND.has(d.type)), ['verilog']), []);
-});
-test('the ICs of #9741, with an asynchronous load or a set and a clear: their schematic in Verilog too', { todo: '#9741, their Verilog' }, async () => {
-  assert.deepEqual(await every(withMemory.filter((d) => BY_HAND.has(d.type)), ['verilog']), []);
+  assert.deepEqual(await every(withMemory, [lang]), []);
 });
 
 // the shift registers a proof only bounds: a serial pattern through their whole length, each bit out at the end LENGTH clocks

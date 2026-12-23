@@ -15,7 +15,7 @@ const E = () => env;
 const P = { id: 'P1', type: 'supply' }, U = { id: 'U1', type: '7400' }, S = { id: 'S1', type: 'logic-switch', label: 'a' };
 const files = (pj) => fs.readdir(path.join(env.server.workspace, pj, 'src')).then((x) => x.sort());
 const convert = async (page, row, text = 'Convert to Schematic') => { await page.treeRow('#hier', row, { right: true, exact: true }); await page.click('body > .menu-popup .mi', { text }); };
-const opened = (page, p) => page.waitFor((p) => window.Silinx.active?.id === `sch:${p}`, [p], { what: `${p} open`, timeout: 30000 });
+const opened = (page, p) => page.waitFor((p) => window.Silinx.active?.id === `sch:${p}` && !!window.Silinx.active.schEditor, [p], { what: `${p} open`, timeout: 30000 });
 const lines = async (page, re) => (await page.consoleText()).split('\n').filter((l) => re.test(l));
 
 uiTest('#3901 Convert to Schematic: a circuit\'s row and the project\'s, the schematic opened, a warning, a refusal, Portuguese', E, async (page) => {
@@ -27,7 +27,7 @@ uiTest('#3901 Convert to Schematic: a circuit\'s row and the project\'s, the sch
   await page.openProject('CircConv');
   await convert(page, 'half_adder');
   await opened(page, 'src/half_adder_sch.sch.json');
-  const doc = await page.eval(() => { const d = window.Silinx.active.editor.getDoc(); return { ports: d.ports.map((p) => `${p.dir} ${p.name}`).sort(), types: d.symbols.map((s) => s.type).sort() }; });
+  const doc = await page.eval(() => { const d = window.Silinx.active.schEditor.getDoc(); return { ports: d.ports.map((p) => `${p.dir} ${p.name}`).sort(), types: d.symbols.map((s) => s.type).sort() }; });
   assert.deepEqual(doc, { ports: ['in a', 'in b', 'out c', 'out s'], types: ['and2', 'xor2'] });
   assert.deepEqual(await lines(page, /half_adder_sch/), ['Circuit \'src/half_adder.circ.json\' -> schematic src/half_adder_sch.sch.json (module \'half_adder_sch\', 2 palette symbols and 0 module symbols; not linked to the circuit).']);
   assert.doesNotMatch(await page.consoleText(), /WARNING|ERROR/);
