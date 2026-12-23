@@ -48,7 +48,11 @@ const SLOW = { 4020: /q_q(8|9|1\d)$/, 4040: /q_q(8|9|1\d)$/, 74590: /q_q[gh]$|rc
 const REST = { 4518: { en1: 1, en2: 1 }, 4520: { en1: 1, en2: 1 }, 74173: { g1_n: 0, g2_n: 0, d4: 1 }, 74590: { ccken_n: 0, g_n: 0 }, 74595: { oe_n: 0, ser: 1 }, 748154: { gal_n: 0, clkben_n: 0 } };
 // inputs of which at most one is low at a time: two are not in the chip's table (its outputs unknown)
 const ONE_LOW = { 748154: ['gal_n', 'gau_n', 'gbl_n', 'gbu_n'] };
-/** An IC's steps: WARM random ones that give its memory a known state, 700 more, then 70 clocks with its other inputs at rest. */
+// steps of its own, for an output the others do not reach: the 74469 loaded with 255 and counting up through it (its CBO̅ low
+// at 255, high at 0), then down through 0
+const bits8 = (v) => Object.fromEntries(Array.from({ length: 8 }, (_, k) => [`d${k}`, v]));
+const OWN = { 74469: [{ oe_n: 0, ud_n: 0, ld_n: 0, ...bits8(1) }, { clk: 1 }, { clk: 0 }, { ld_n: 1 }, { cbi_n: 0 }, { clk: 1 }, { clk: 0 }, { ud_n: 1 }, { clk: 1 }, { clk: 0 }, { cbi_n: 1 }, { oe_n: 1 }] };
+/** An IC's steps: WARM random ones that give its memory a known state, 700 more, its own (OWN), then 70 clocks with its other inputs at rest. */
 const WARM = 300;
 function stepsOf(d) {
   const ins = insOf(d), clocks = ins.filter((n) => CLOCK.test(n)), others = ins.filter((n) => !CLOCK.test(n)), rnd = random([...d.type].reduce((a, c) => a * 31 + c.charCodeAt(0), 7));
@@ -56,6 +60,8 @@ function stepsOf(d) {
   const put = (n, v) => { if (level[n] !== v) { level[n] = v; steps.push({ [n]: v }); } }, one = ONE_LOW[d.type] ?? [];
   const set = (n, v) => { if (v === 0 && one.includes(n)) for (const x of one) if (x !== n) put(x, 1); put(n, v); };
   for (let k = 1; k < WARM + 700; k++) { const from = rnd(3) && clocks.length ? clocks : others.length ? others : clocks, n = from[rnd(from.length)]; set(n, 1 - level[n]); }
+  for (const n of ins) set(n, rest[n]);
+  for (const s of OWN[d.type] ?? []) { steps.push(s); Object.assign(level, s); }
   for (const n of ins) set(n, rest[n]);
   for (let k = 0; k < 70; k++) for (const n of clocks) { set(n, 1 - level[n]); set(n, 1 - level[n]); }
   return steps;
