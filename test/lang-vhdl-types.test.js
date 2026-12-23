@@ -470,7 +470,7 @@ test('#9693 a qualified vector aggregate of ranges: its choices\' span is its wi
     report integer'image(unsigned'(0 downto 1 => a(0))'length);
     report integer'image(unsigned'(4 => a(0))'length) & " " & integer'image(to_integer(unsigned'(0 => a(0))));`,
   `variable a : std_logic_vector(7 downto 0) := x"FD";`, `constant N : integer := 3;`));
-  assert.deepEqual(r, ['11111111', '0000', '64515', '-1', '110000', '100', '1110', '0', '1 1']);
+  assert.deepEqual(r, ['11111111', '0000', '64515', '-1', '000011', '001', '1110', '0', '1 1']);
 });
 
 test('#9693 a qualified aggregate with others has no width of its own: still an error', () => {

@@ -57,8 +57,17 @@ test('the rest of the ssh configuration, and the image on this machine', () => {
     { mode: 'docker', docker: { image: IMAGE, platform: 'linux/amd64', settings: ISE_SETTINGS } });
 });
 
-test('test/ise/examples.test.js takes its configuration from the helper, before it replaces the user\'s (regression #1916)', () => {
-  const src = fs.readFileSync(path.join(ROOT, 'test/ise/examples.test.js'), 'utf8');
+test('another test\'s folder, language.test.js\'s (#9727): in the environment\'s or the configured remoteDir, else in the home', () => {
+  const dir = env => iseExamplesConfig({ host: HOST, image: IMAGE, folder: 'silinx-language', env }).ssh.remoteDir;
+  userConfig({ host: 'x', remoteDir: '/srv/b' });
+  assert.equal(dir({ SILINX_ISE_REMOTE_DIR: '/srv/ise' }), '/srv/ise/silinx-language');
+  assert.equal(dir({}), '/srv/b/silinx-language');
+  userConfig(null);
+  assert.equal(dir({}), 'silinx-language');
+});
+
+for (const name of ['examples', 'language']) test(`test/ise/${name}.test.js takes its configuration from the helper, before it replaces the user's (regression #1916)`, () => {
+  const src = fs.readFileSync(path.join(ROOT, `test/ise/${name}.test.js`), 'utf8');
   assert.doesNotMatch(src, /remoteDir:\s*'/, 'no remoteDir written in the test');
   const helper = src.indexOf('iseExamplesConfig({'), redirect = src.indexOf('process.env.SILINX_CONFIG_DIR =');
   assert.ok(helper > 0 && redirect > 0, 'the helper is called and the configuration redirected');
