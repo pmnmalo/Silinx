@@ -5,11 +5,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { convert, proved, schematicHdl, symbolsOf } from './circuit-to-sch-helpers.mjs';
-import { circuitBench, icBench, msiBench, wiredCircuit } from './circuit-helpers.mjs';
-import { generateCircuit } from '../core/circuit-hdl.js';
-import { compile, elaborate, simulate } from '../core/compile.js';
+import { icBench, msiBench, wiredCircuit } from './circuit-helpers.mjs';
+import { compile, elaborate } from '../core/compile.js';
 import { designChecks } from '../core/lint.js';
-import { PARTS, partDef, setModuleParts } from '../core/circuit-parts.js';
+import { PARTS, partDef, setModuleParts, setProjectParts } from '../core/circuit-parts.js';
 import { moduleParts } from '../core/circuit-modules.js';
 import { generateHdl, modulesFromLibrary, normalizeDoc } from '../core/schdoc.js';
 import { verifyEquivalence } from '../core/verify.js';
@@ -43,6 +42,7 @@ const DRAWN = {
     ['P1.1 U1.20 U2.14', 'P1.2 U1.10 U2.7 D1.2', 'S1.1 U1.2', 'S2.1 U1.11', 'S3.1 U1.1 U2.1', 'U2.2 U1.19', 'U1.18 U1.9 R1.1 D1.1'], { inv: 3, mux2: 2, vcc: 1 }, []],
   'open collectors wired together': [[P, U('7403'), sw(1, 'a'), sw(2, 'b'), sw(3, 'c'), sw(4, 'd'), PU, D],
     [VCC, GND, 'S1.1 U1.1', 'S2.1 U1.2', 'S3.1 U1.4', 'S4.1 U1.5', 'U1.3 U1.6 R1.1 D1.1'], { and2: 1, nand2: 2 }, []],
+  'an LED behind a series resistor': [[P, U('7404'), sw(1, 'a'), { id: 'R1', type: 'resistor', value: 330 }, D], [VCC, GND, 'S1.1 U1.1', 'U1.2 R1.1', 'R1.2 D1.1'], { inv: 1 }, []],
   'a capacitor': [[P, U('7404'), button(1, 'a'), PU, { id: 'C1', type: 'capacitor' }, D], [VCC, `${GND} S1.1 C1.2`, 'S1.2 R1.1 U1.1 C1.1', 'U1.2 D1.1'], { inv: 2 },
     ['C1 (Capacitor) is not converted: the schematic is the circuit\'s logic without it']],
   'an IC no LED depends on': [[P, U('7404'), { id: 'U2', type: '7400' }, sw(1, 'a'), D], [`${VCC} U2.14`, `${GND} U2.7`, 'S1.1 U1.1 U2.1', 'U1.2 D1.1'], { inv: 1 },
@@ -57,13 +57,17 @@ for (const [name, [parts, nets, symbols, warnings]] of Object.entries(DRAWN)) {
   });
 }
 
-test('#3901 an LED behind a series resistor: a wire, as the circuit\'s simulation lights it', async () => {
-  const m = wiredCircuit([P, U('7404'), sw(1, 'a'), { id: 'R1', type: 'resistor', value: 330 }, D], [VCC, GND, 'S1.1 U1.1', 'U1.2 R1.1', 'R1.2 D1.1']);
-  const r = await convert(m);
-  assert.deepEqual([r.errors, symbolsOf(r), r.warnings], [undefined, { inv: 1 }, []]);
-  const run = (sources, name) => { const s = simulate([...sources, { path: 'tb.v', text: circuitBench({ name }, [{ a: 0 }, { a: 1 }], { ins: ['a'], outs: ['y'], ns: 1000 }) }], 'tb', { until: 1e10 }); assert.deepEqual(s.errors, []); return s.sim.log.map((l) => String(l.text).trim()).filter((x) => /^[01xz]+$/.test(x)); };
-  assert.deepEqual(run(schematicHdl(r, 'vhdl').sources, r.doc.name), ['1', '0']);
-  assert.deepEqual(run([{ path: 'bench.vhd', text: generateCircuit(m, 'vhdl').code }], 'bench'), ['1', '0']);
+// (a made-up chip of the shape of the analog switches', #9237: a contact its own pin 13 closes)
+const SWITCH = { type: 'switch-ic', title: 'Analog switch', kind: 'ic', family: 'cmos', dip: 14, pins: [...Array(14)].map((_, k) => ({ n: String(k + 1), name: { 0: 'X', 1: 'Y', 6: 'GND', 12: 'C', 13: 'VCC' }[k] ?? `NC${k + 1}`, dir: { 0: 'sw', 1: 'sw', 6: 'gnd', 12: 'in', 13: 'vcc' }[k] ?? 'nc' })), contacts: [{ a: '1', b: '2', on: [['13', '1']] }] };
+test('#3901 a chip whose contacts its own pins close: refused by its name when the logic reads it, a warning when nothing does', async () => {
+  const base = PARTS['4011'], pins = base.pins.map((q) => { const w = SWITCH.pins[Number(q.n) - 1]; return { ...q, name: w.name, port: w.name.toLowerCase(), dir: w.dir }; });
+  setProjectParts([{ ...base, ...SWITCH, gates: undefined, pins }]);
+  try {
+    const parts = [P, U('7404'), { id: 'U2', type: 'switch-ic' }, sw(1, 'a'), sw(2, 'c'), D], rails = [`${VCC} U2.14`, `${GND} U2.7`, 'S1.1 U1.1', 'S2.1 U2.13', 'U1.2 U2.1'];
+    assert.deepEqual(await convert(wiredCircuit(parts, [...rails, 'U2.2 D1.1'])), { errors: ['U2 (Analog switch) cannot be converted, and the circuit\'s logic reads its pin Y'] });
+    const r = await convert(wiredCircuit(parts, [...rails.slice(0, 4), 'U1.2 D1.1']));
+    assert.deepEqual([r.errors, symbolsOf(r), r.warnings], [undefined, { inv: 1 }, ['U2 (Analog switch) is not converted: the schematic is the circuit\'s logic without it']]);
+  } finally { setProjectParts([]); }
 });
 
 const REFUSED = {

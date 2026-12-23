@@ -24,8 +24,11 @@ const isSupply = (q) => !!q.supply || q.name === '+' || q.name === '-';
 const isOut = (q) => q.dir === 'out' || q.dir === 'oc';
 const named = (p, d) => `${p.id} (${d.kicad?.value ?? d.title})`;
 
+// a chip whose contacts its own pins close (an analog switch or multiplexer, `on` its levels, #9237): not converted yet
+const switched = (d) => !!d?.contacts?.some((c) => c.on);
 /** Whether the conversion draws the part of the description `d` (else it is left out, said). */
 function converts(d) {
+  if (switched(d)) return false;
   if (['ic', 'input', 'pull', 'output', 'supply', 'breadboard'].includes(d.kind) || d.type === 'resistor') return true;
   if (d.kind === 'model') return !d.hdls;   // (a level of a palette symbol's composition: Silinx's own HDL, no module of the project)
   return d.kind === 'drawn' && !!d.pkgBits?.length;   // (a part package's switches and LEDs, #6394)
@@ -83,7 +86,7 @@ class Builder {
     // contact, neither: contacts in series, refused if their level is read)
     this.odd = new Map();
     for (const c of this.nets.contacts) {
-      if (c.a === c.b) continue;
+      if (c.a === c.b || switched(this.typeOf.get(c.part))) continue;
       const [from, to] = strong(c.a) && !strong(c.b) ? [c.a, c.b] : strong(c.b) && !strong(c.a) ? [c.b, c.a] : [null, null];
       if (from == null) { push(this.odd, c.a, c); push(this.odd, c.b, c); continue; }
       push(this.contacts, to, { from, when: c.when, port: partInputs(this.m.parts.find((p) => p.id === c.part))[c.input].port });
@@ -383,6 +386,7 @@ class Builder {
         const i = this.netOf(p, q.n);
         if (i == null || !this.used.has(i) || isSupply(q) || ['in', 'vcc', 'gnd', 'nc', 'probe'].includes(q.dir)) return false;
         if (d.kind === 'meter') return false;
+        if (switched(d)) return !this.source.has(i);
         return isOut(q) || !(this.strong(i) || this.same.has(i) || (d.type === 'capacitor' && (this.contacts.has(i) || this.pulls.has(i))));
       });
       if (pin) this.fail(`${named(p, d)} cannot be converted, and the circuit's logic reads its pin ${pin.name}`);

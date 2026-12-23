@@ -852,7 +852,8 @@ while its contacts are open, read high (VCC, as a 74LS input does; the warning s
 probe, an instrument), the schematic being the circuit's logic without it. The conversion is **refused**, nothing written, for a
 circuit with Check Circuit's errors, with no LED or display, or whose logic reads what a schematic cannot say: an analog or a
 sensor's output, a board's pin, contacts in series, a contact on an open collector's line, a transceiver whose direction or
-enable is not fixed, a chip whose module is not in the project.
+enable is not fixed, a chip whose contacts its own pins close (an analog switch), a chip whose module is not in the
+project. A circuit whose devices are only in its sub-circuits has no LED or display of its own: refused too.
 
 ## The MCP server
 
