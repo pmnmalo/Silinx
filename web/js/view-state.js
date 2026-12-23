@@ -134,11 +134,12 @@ export function saveViewState() {
 function savedViewState(name) {
   try { const v = JSON.parse(localStorage.getItem(VIEW_KEY(name)) || 'null'); return v && Array.isArray(v.open) ? v : null; } catch { return null; }
 }
-/** Reopens the project's documents as they were; false when nothing was kept (a first opening). */
-export async function restoreViewState(name) {
+/** Reopens the project's documents as they were; false when nothing was kept (a first opening). `page`: its kept left page
+ *  too (at start-up; else the project opens in Design, #1171, the kept one not shown on the way, #10093). */
+export async function restoreViewState(name, { page = true } = {}) {
   const v = savedViewState(name);
   if (!v) return false;
-  await applyViewState(v, { keepFront: true });
+  await applyViewState(page ? v : { ...v, page: null }, { keepFront: true });
   return true;
 }
 /** A view state ({ open, active, page, view, split }: a kept one, or a design link's, #2886) put on the page: its

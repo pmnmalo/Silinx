@@ -1,6 +1,7 @@
 // UI (#9915): a tab of the side panel clicked while a project is still opening (its tabs already shown, its documents not
 // reopened yet) stays in front once it is open, and the project's documents are reopened as they were; with no click, the
-// project opens in Design (#1171). No warnings.
+// project opens in Design (#1171). Its tabs are in their places from the beginning of the opening, so that a click falls on
+// the tab aimed at (#10093). No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -51,5 +52,54 @@ uiTest('#9915 a tab clicked as a project opens: its documents reopened as they w
   await page.reload();
   await page.waitFor(() => window.Silinx.project?.name === 'DocsA' && !document.documentElement.hasAttribute('data-starting'), [], { what: 'the project reopened' });
   assert.deepEqual(await page.eval(() => window.Silinx.docs.map((d) => d.id)), DOCS);
+  assert.doesNotMatch(await page.consoleText(), /^\s*(ERROR|WARNING)/m);
+});
+
+// (#10093) the opening of `name` by `go`, held at its request for its sources: the tabs' places then, and once it is open;
+// between them, a click where the Collaboration tab was
+const PLACES = () => [...document.querySelectorAll('#left-tabs .tab')].filter((t) => t.getClientRects().length)
+  .map((t) => `${t.dataset.page}${t.classList.contains('active') ? '*' : ''} ${Math.round(t.getBoundingClientRect().left)}`);
+async function places(page, name, go) {
+  await page.eval(() => {
+    const orig = window.fetch;
+    window.__held = false;
+    const gate = new Promise((r) => { window.__letGo = () => { window.fetch = orig; r(); }; });
+    window.fetch = async (u, o) => { if (/\/api\/projects\/[^/]+\/sources$/.test(String(u))) { window.__held = true; await gate; } return orig(u, o); };
+  });
+  await go();
+  await page.waitFor((n) => window.__held && window.Silinx.project?.name === n, [name], { what: `${name}: its opening held` });
+  const held = await page.eval(PLACES), at = await page.eval(() => {
+    const b = document.querySelector('#left-tabs .tab[data-page="collab"]').getBoundingClientRect();
+    return { x: b.left + b.width / 2, y: b.top + b.height / 2 };
+  });
+  await page.eval(async () => {
+    window.__pages = [];
+    window.__seen = new MutationObserver(() => window.__pages.push(document.getElementById('left').dataset.page));
+    window.__seen.observe(document.getElementById('left'), { attributes: true, attributeFilter: ['data-page'] });
+    window.__letGo();
+    await (await import('/js/project.js')).projectSettled();
+    await new Promise((r) => setTimeout(r, 0));
+    window.__seen.disconnect();
+  });
+  const open = await page.eval(PLACES), pages = await page.eval(() => window.__pages.filter((p) => p !== 'design'));
+  await page.click(at);
+  return { held, open, pages, clicked: await page.eval(() => document.getElementById('left').dataset.page) };
+}
+
+uiTest('#10093 the side panel\'s tabs in their places from the beginning of a project\'s opening: from the Start page, and from another project', E, async (page) => {
+  await twoProjects(page, 'PlaceA', 'PlaceB');
+  const check = (r, what) => {
+    assert.deepEqual(r.held, r.open, `${what}: its tabs did not move`);
+    assert.deepEqual(r.open.map((t) => t.split(' ')[0]), ['design*', 'sim', 'impl', 'files', 'collab'], what);
+    assert.deepEqual([r.pages, r.clicked], [[], 'collab'], `${what}: no other page on the way; the click on the tab aimed at`);
+  };
+  // from another project, its Collaboration tab in front; the one opened left on Files
+  await page.leftTab('files');
+  check(await places(page, 'PlaceA', () => page.eval(() => { window.SilinxApp.openProject('PlaceA'); })), 'from another project');
+  check(await places(page, 'PlaceB', () => page.eval(() => { window.SilinxApp.openProject('PlaceB'); })), 'left on Files');
+  // from the Start page, by its recent projects
+  await page.eval(() => window.SilinxApp.closeProject());
+  await page.waitForSelector('#start-page [data-recent=PlaceA] a');
+  check(await places(page, 'PlaceA', () => page.click('#start-page [data-recent=PlaceA] a')), 'from the Start page');
   assert.doesNotMatch(await page.consoleText(), /^\s*(ERROR|WARNING)/m);
 });
