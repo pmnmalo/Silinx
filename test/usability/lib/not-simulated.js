@@ -10,4 +10,8 @@ export const NOT_SIMULATED = {
   avr: line('SPI and TWI as a peripheral (master only); the rest of the board\'s bootloader (its registers, its stack, its uploads); the analog comparator; timer 2\'s own crystal'),
   esp32: line('interrupts (Pin.irq), analog voltages, SPI and I²C peripheral modes, Wi-Fi but through the bench\'s network cables, the real firmware'),
   microbit: line('audio frames (audio.play of an AudioFrame), speech, interrupts, the real firmware'),
+  pico: line('the second core (_thread), SPI\'s and I²C\'s peripheral modes (rp2040js: masters only), I²C\'s clock stretching, the flash\'s file system kept between runs'),
+  stm32: line('SPI1\'s and I2C1\'s slave modes, their CRC and PEC, SMBus, the other SPIs and I²Cs, DMA, the RTC, the watchdogs, the low-power modes\' clocks: each said (the peripherals\' registers read 0)'),
+  msp430: line('SPI\'s and I²C\'s slave modes, the FR2433\'s CRC, the LPMx.5 modes'),
+  pic24: line('the PMP\'s pin waveforms; SPI\'s and I²C\'s slave modes'),
 };
