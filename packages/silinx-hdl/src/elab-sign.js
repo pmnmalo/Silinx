@@ -13,10 +13,18 @@ export function besideSigned(n, other) {
   return { ...n, ...(n.k === 'c' && { val: V.withSign(n.val, true) }), t: { ...n.t, s: true } };
 }
 
-/** A VHDL concatenation of the vectors and bits `parts`: signed with a signed part; bare when none names a type. */
+/** The type mark of a VHDL vector made of the vectors `ts` (types), std_logic_vector or bit_vector: theirs (#9955:
+ *  std_logic_signed's operators read a std_logic_vector as a signed by it). */
+export function markOf(...ts) {
+  const m = ts.find(t => t.kind === 'logic' && !t.scalar && t.mark)?.mark;
+  return m && { mark: m };
+}
+
+/** A VHDL concatenation of the vectors and bits `parts`: of its parts' type, signed with a signed one; bare when none names a type. */
 export function concatNode(parts) {
   const typed = parts.filter(p => !p.t.scalar && !untyped(p));
-  const n = fold({ k: 'cat', parts, t: vecT(parts.reduce((w, p) => w + p.t.w, 0), typed.some(p => p.t.kind === 'logic' && p.t.s)) });
+  const s = typed.some(p => p.t.kind === 'logic' && p.t.s);
+  const n = fold({ k: 'cat', parts, t: { ...vecT(parts.reduce((w, p) => w + p.t.w, 0), s), ...(!s && markOf(...typed.map(p => p.t))) } });
   return typed.length ? n : { ...n, bare: true };
 }
 
