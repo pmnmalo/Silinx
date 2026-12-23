@@ -321,6 +321,19 @@ test('#7894 grade: a program\'s exercise made of the project, checked, run (righ
   assert.equal((await ok('grade', { project: 'cp' })).text, 'pico\ncp: 10 / 10 points (Accepted)\n  + run (Run): AC Accepted, 10 / 10\n');
 });
 
+test('#9996 grade: a Zynq\'s exercise made of the project, its levels filled from it, run', { timeout: 200000 }, async () => {
+  await ok('new_project_from_example', { name: 'zy', example: 'uart-zynq' });
+  const made = await ok('grade', { project: 'zy', action: 'new' }), rel = 'bench.exercise.json';
+  assert.deepEqual([made.text, made.data.bench], [`${rel}: a new exercise of the project's bench (zybo (zybo-z7)), a first visible test to fill in.`, { devices: [{ id: 'zybo', board: 'zybo-z7' }] }]);
+  const ex = JSON.parse((await ok('read_file', { project: 'zy', path: rel })).text);
+  assert.equal(ex.tests[0].ms, 20);
+  ex.tests[0] = { ...ex.tests[0], ms: 2, expect: [{ terminal: 'term', text: 'Hello' }, { node: 'zybo', pin: 'LD4' }] };
+  await ok('write_file', { project: 'zy', path: rel, text: JSON.stringify(ex) });
+  const filled = await ok('grade', { project: 'zy', action: 'expected' });
+  assert.deepEqual([filled.data.pins, filled.data.expect.map(e => e.pin ?? e.text)], [1, ['Hello', 'LD4']]);
+  assert.equal((await ok('grade', { project: 'zy' })).text, 'zy\nzy: 10 / 10 points (Accepted)\n  + run (Run): AC Accepted, 10 / 10\n');
+});
+
 test('#7894 grade: a bench\'s exercise made of the project, checked, filled, run (right, then wrong), its bench taken again, its student\'s copy; what it has not refused', { timeout: 200000 }, async () => {
   await ok('new_project_from_example', { name: 'duo', example: 'uart-avr' });
   const made = await ok('grade', { project: 'duo', action: 'new' }), rel = 'bench.exercise.json';

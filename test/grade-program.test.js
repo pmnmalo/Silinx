@@ -178,5 +178,5 @@ test('#7894 a sketch that includes a file outside its folder, by an absolute pat
 test('#7894 a run past its test\'s time: Time Limit Exceeded', { timeout: 120000 }, async () => {
   const r = await gradeSubmission(exercise([run({ ms: 10000, limits: { seconds: 0.4 } })]), submission({ 'uno/lamp.asm': HIGH_ASM.replace('loop:', 'loop:\nsbi 0x03, 5') }));
   assert.equal(r.verdict, 'TLE', JSON.stringify(r));
-  assert.match([...r.design.messages, ...r.tests[0].messages][0], /took more than 0\.4 s$/);
+  assert.match([...r.design.messages, ...r.tests[0].messages][0], /took more than 0\.4 s(: by then [\d.]+ ms of its 10000 ms had been simulated .*)?$/);
 });

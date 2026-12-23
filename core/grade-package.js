@@ -10,6 +10,7 @@ import { VERSION } from './version.js';
 import { foldsToProjectFile } from './fold-name.js';
 import { AVR_FQBN } from './avr-compile.js';
 import { processorProject, starterFiles } from './processor-board.js';
+import { emptyPsProgram, runsPs, withoutPs } from './grade-zynq.js';
 import { programLanguages, withArticle } from './grade-program-format.js';
 import { benchDevices, deviceBoard, exerciseBench, visibleBench } from './grade-bench-format.js';
 import { BENCH_PATH, mcuBoard } from './bench-doc.js';
@@ -85,7 +86,10 @@ function benchStarter(ex, lang, device) {
       : [`// ${top}: ${own}`, ...vlogModule(top, { inline: true }), 'endmodule', ''].join('\n'));
     files.push({ path, lang: fpgaLang, role: 'design' });
     if (n.constraints) texts.set(n.constraints, `${/\.cst$/i.test(n.constraints) ? '//' : '#'} The pins of ${top}'s ports: yours to write.\n`);
-    return { ...p, module: top, lang: fpgaLang };
+    // (a Zynq's program an empty one; its register map and its EMIO lines the student's, as its ports are, #9996)
+    if (!runsPs(n)) return { ...p, module: top, lang: fpgaLang };
+    texts.set(n.ps, emptyPsProgram(n.ps, `the program of ${n.id}'s processors, on the ${deviceBoard(n)}. It is yours to write.`));
+    return { ...withoutPs(p), ps: n.ps, module: top, lang: fpgaLang };
   });
   const bench = `${JSON.stringify({ ...circuit, parts }, null, 2)}\n`;
   const pj = withBenchDevices({ name: ex.id, version: 2, device, board: null, constraints: null, top: '', preferredLanguage: fpgaLang, files }, bench);

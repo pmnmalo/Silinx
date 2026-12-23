@@ -13,6 +13,7 @@ import { ucfPort } from './board-constraints.js';
 import { netlistOf } from './compiled-sim.js';
 import { benchDevices, benchRunProblems, deviceBoard, exerciseBench, gradesWiring, readBench } from './grade-bench-format.js';
 import { runBenchTest } from './grade-bench-run.js';
+import { prepareZynq, withoutPs } from './grade-zynq.js';
 import { prepareProgram } from './grade-program.js';
 import { prepareDesign } from './grade-design.js';
 import { loadCircuitHdl, needsCircuitHdl } from './circuit-hdl-lazy.js';   // (#9987)
@@ -30,12 +31,13 @@ function deviceProblems(want, have) {
   return out;
 }
 
-// an FPGA device's design: the submission's files of its folder and of the Library compiled, its top its module
+// an FPGA device's design: the submission's files of its folder and of the Library compiled, its top its module (a Zynq's
+// register map is no drawing of it: the run has its registers between the program and the module, #9996)
 function deviceDesign(ex, submission, files, node) {
   if (!node.module) return { verdict: 'CE', messages: [`${node.id}: no top module`], warnings: [] };
   const mine = p => relInNode(p, node.id) != null || inLibrary(p), pj = submission.project || {};
   const project = nodeProject(pj, node, nodeConstraintsIn(node, [...files.keys()]), (pj.files || []).map(f => f.path).filter(inLibrary));
-  return prepareDesign({ top: node.module, allow: ex.allow }, { project, files: new Map([...files].filter(([p]) => mine(p))) });
+  return prepareDesign({ top: node.module, allow: ex.allow }, { project, files: new Map([...files].filter(([p]) => mine(p) && p !== node.psMap)) });
 }
 
 /**
@@ -56,6 +58,8 @@ export async function prepareBench(ex, submission, { tools = {}, yosys = null } 
   if (given.error) return fail('GE', [`the exercise: ${given.error}`]);
   const want = benchDevices(given.system), have = benchDevices(own.system), wrong = deviceProblems(want, have);
   if (wrong.length) return fail('IE', wrong);
+  // (its FPGAs' pins those of their constraints files)
+  const onPins = withNodePins(own.system, Object.fromEntries(files)).system.nodes;
   const ports = {}, netlists = {}, programs = new Map(), made = {};
   // (every device's errors said, the first verdict the submission's)
   for (const { id } of want) {
@@ -64,10 +68,14 @@ export async function prepareBench(ex, submission, { tools = {}, yosys = null } 
     res.warnings.push(...prep.warnings);
     if (prep.verdict) { fail(res.verdict ?? prep.verdict, [...res.messages, ...prep.messages]); continue; }
     if (isFpga(node)) {
+      const zynq = prepareZynq(onPins.find(n => n.id === id), want.find(n => n.id === id), files, ex.allow?.languages);
+      res.warnings.push(...zynq.warnings);
+      if (zynq.verdict) { fail(res.verdict ?? zynq.verdict, [...res.messages, ...zynq.messages]); continue; }
+      for (const [p, text] of zynq.files) programs.set(p, text);
       const list = prep.design.top.ports.map(ucfPort).map(p => ({ name: p.name, dir: p.dir, width: p.width }));
       if (ports[node.module] && JSON.stringify(ports[node.module]) !== JSON.stringify(list)) { fail(res.verdict ?? 'IE', [...res.messages, `two devices have a top named ${node.module} with other ports: name each its own`]); continue; }
       ports[node.module] = list;
-      made[id] = { design: prep.design };
+      made[id] = { design: prep.design, zynq: zynq.fields };
     } else {
       const { firmware, python, files: texts } = prep.program, name = python ? firmware : `${id}/build/${id}.hex`;
       for (const [p, text] of texts) programs.set(python ? p : name, text);
@@ -86,8 +94,8 @@ export async function prepareBench(ex, submission, { tools = {}, yosys = null } 
     if (!made[n.id]) return n;
     const { lang, runtime, module, modules, constraints, vhdlStandard, verilogStandard } = own.system.nodes.find(x => x.id === n.id);
     const mine = Object.fromEntries(Object.entries({ lang, runtime, module, modules, vhdlStandard, verilogStandard }).filter(([, v]) => v !== undefined));
-    const { pins, runtime: _, ...board } = n;   // eslint-disable-line no-unused-vars
-    return { ...board, ...mine, ...(isFpga(n) ? { constraints: nodeConstraintsIn({ ...n, module, constraints }, [...files.keys()]) } : { firmware: made[n.id].firmware }) };
+    const { pins, runtime: _, ...board } = withoutPs(n);   // eslint-disable-line no-unused-vars
+    return { ...board, ...mine, ...(isFpga(n) ? { ...made[n.id].zynq, constraints: nodeConstraintsIn({ ...n, module, constraints }, [...files.keys()]) } : { firmware: made[n.id].firmware }) };
   });
   const pinned = withNodePins({ ...base.system, nodes }, Object.fromEntries(files));
   const lacks = pinned.problems.map(p => p.message);

@@ -18,6 +18,7 @@ import { CHECKS, pattern } from './labs-check.js';
 import { MAX_DEPTH } from './verify.js';
 import { NAME_RE } from './ident.js';
 import { benchDevices, benchLanguages, benchProblems, benchRunProblems, exerciseBench, visibleBench } from './grade-bench-format.js';
+import { runsPs } from './grade-zynq.js';
 import { programLanguages, PROGRAM_KINDS, PROGRAM_CHECKS, PROGRAM_LANGUAGES, PROGRAM_DRAWINGS, PROGRAM_LIMITS, programProblems, runProblems } from './grade-program-format.js';
 
 const EXERCISE_VERSION = 1;
@@ -257,11 +258,12 @@ export function newProgramExercise({ node, board, runtime }) {
   };
 }
 
-/** A new exercise of a project's bench of several devices (projectBench's): one visible run test to fill in. */
-export function newBenchExercise(id, { circuit }) {
+/** A new exercise of a project's bench (projectBench's): one visible run test to fill in, short where a Zynq's processors run
+ *  (each millisecond of theirs is 666 000 steps of the C interpreter, #9996). */
+export function newBenchExercise(id, { circuit, devices = [] }) {
   return {
     silinxExercise: 1, id: id.toLowerCase().replace(/[^a-z0-9_-]/g, '_'), title: { en: id, pt: id }, statement: { en: '', pt: '' }, bench: { circuit },
-    tests: [newRunTest('run', { title: { en: 'Run', pt: 'Execução' } })],
+    tests: [{ ...newRunTest('run', { title: { en: 'Run', pt: 'Execução' } }), ...(devices.some(runsPs) && { ms: 20 }) }],
   };
 }
 
