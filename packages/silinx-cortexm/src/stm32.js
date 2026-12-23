@@ -13,7 +13,7 @@ import { Mcu } from './mcu.js';
 import { Soc } from './soc.js';
 import { stm32Map } from './stm32-maps.js';
 import { Registers, Unmodelled } from './stm32-periph.js';
-import { Rcc } from './stm32-rcc.js';
+import { PINRSTF, Rcc, SFTRSTF } from './stm32-rcc.js';
 import { GpioPort, f1DebugPins } from './stm32-gpio.js';
 import { Exti, LineSelect } from './stm32-exti.js';
 import { Usart } from './stm32-usart.js';
@@ -41,7 +41,7 @@ export class Stm32 extends Soc {
     for (const spec of this.map.peripherals) {
       const Kind = KINDS[spec.kind];
       const p = Kind ? new Kind(this, spec) : spec.kind === 'exti' ? new Exti(this, spec)
-        : spec.kind === 'pwr' ? new Registers(this, spec, this.family === 'f4' ? { 4: 1 << 14 } : {}) : new LineSelect(this, spec);
+        : spec.kind === 'pwr' ? new Registers(this, spec, this.family === 'f4' ? { ones: { 4: 1 << 14 }, resets: { 0: 0x8000 }, backup: { 4: 1 << 9 } } : {}) : new LineSelect(this, spec);
       this.peripherals.push(p);
       this.byName.set(spec.name, p);
     }
@@ -58,9 +58,18 @@ export class Stm32 extends Soc {
     this.resetPeripherals();
   }
 
+  /** The power-on's reset: every register. */
   resetPeripherals() {
     this.rcc.reset();
     for (const p of this.peripherals) p.reset();
+    this.clocksChanged();
+  }
+
+  /** A system reset (RM0008 7.1.1, RM0368 6.1.1): every register but RCC_CSR's reset flags and the Backup domain's; the
+   *  software's, or with `pin` NRST's alone. */
+  systemReset({ pin = false } = {}) {
+    this.rcc.systemReset(pin ? PINRSTF : PINRSTF | SFTRSTF);
+    for (const p of this.peripherals) p.systemReset();
     this.clocksChanged();
   }
 

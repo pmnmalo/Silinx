@@ -995,6 +995,12 @@ is C (#6647). Its device kind is `mcu:stm32`.
 - **Its LED and its button**: the Nucleo's LD2 is PA5 and B1 is PC13 (pulled up by the board, 0 while pressed); the Blue
   Pill's LED is PC13, on at 0 (off while the program does not drive it, #9843), and it has no button.
   The MCP's `try_it` presses B1 with its `controls` (`server/mcp-try-it.js`).
+- **Its resets** (#10223, `packages/silinx-cortexm/src/stm32.js`), as RM0008 and RM0368 give them: a program that resets
+  itself (`NVIC_SystemReset`, AIRCR's SYSRESETREQ) finds its peripherals, clocks and pins at their reset values. Kept:
+  RCC_CSR's reset flags, with the software reset's (SFTRSTF) and the pin's (PINRSTF: an internal reset is output on NRST)
+  set until RMVF; the Backup domain (RCC_BDCR, the F401's PWR_CSR BRE); DBGMCU_CR; and the SRAM. A probe's reset by AIRCR
+  is the same, one by NRST sets PINRSTF alone. AIRCR's VECTRESET resets the core alone. A program loaded starts from a
+  power-on. The watchdogs are not simulated, so none resets the part.
 - **Its build** (`core/bench-plan.js` nodeStm32): its folder's C, headers, assembly and linker script are compiled with Silinx's
   `stm32.h` into its ELF, written as `<id>/build/<id>.hex` (the device's firmware) and kept for its debugger. The local server
   uses this computer's arm-none-eabi-gcc (`server/stm32-device-build.js`), else (none, or the project not trusted) clang-arm

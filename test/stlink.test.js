@@ -107,6 +107,21 @@ test('a probe or a board that cannot be programmed: each said', async () => {
   assert.equal(low.log[1], 'warning: the target\'s voltage reads 0.40 V: is the board powered?');
 });
 
+test('#10223 the probe\'s resets: AIRCR\'s SYSRESETREQ the software\'s, NRST the pin\'s; the part\'s peripherals reset, RCC_CSR\'s flags and BDCR kept', async () => {
+  const CSR = 0x40023874, BDCR = 0x40023870, AHB1ENR = 0x40023830, FLAGS = { por: 0x0e000000, sft: 1 << 28 };
+  const soc = createStm32('stm32f401re'), link = await openStLink(new StLinkSim(soc));
+  const read = () => [CSR, BDCR, AHB1ENR].map((a) => soc.bus.read(a, 4));
+  const use = () => { soc.bus.write(AHB1ENR, 4, 1); soc.bus.write(BDCR, 4, 0x8101); };
+  use();
+  await link.writeReg(0xe000ed0c, 0x05fa0004);
+  assert.deepEqual(read(), [FLAGS.por | FLAGS.sft, 0x8101, 0]);
+  soc.bus.write(CSR, 4, 1 << 24);   // RMVF
+  use();
+  await link.xfer(Uint8Array.of(CMD.DEBUG, DBG.APIV2_DRIVE_NRST, 0), 2);
+  assert.deepEqual(read(), [1 << 26, 0x8101, 0], 'PINRSTF alone');
+  assert.deepEqual(soc.cpu.log, []);
+});
+
 test('the protocol\'s pieces: the version, the voltage, the USB filters, the erase units, the flash alias', () => {
   assert.deepEqual(parseVersion([0x26, 0x47, 0x83, 0x04, 0x48, 0x37]), { stlink: 2, jtag: 25, swim: 7, vendor: 0x0483, product: 0x3748 });
   assert.equal(targetVoltage([0x18, 0x06, 0, 0, 0x34, 0x08, 0, 0]).toFixed(2), '3.23');

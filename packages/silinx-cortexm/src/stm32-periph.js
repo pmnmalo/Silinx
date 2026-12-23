@@ -51,6 +51,8 @@ export class Peripheral {
 
   /** Its reset (RCC's reset register). */
   reset() {}
+  /** A system reset (stm32.js): what of it is the Backup domain's kept. */
+  systemReset() { this.reset(); }
 
   /** A ticker's: the core's cycles passed (t0: the time in ps at their start). */
   tick() {}
@@ -69,15 +71,22 @@ export class Unmodelled extends Peripheral {
 }
 
 /** A peripheral of plain registers (the PWR's): each reads what was written, with its fixed bits (`ones`: offset ->
- *  bits that read 1, the F4's VOSRDY). */
+ *  bits that read 1, the F4's VOSRDY), its reset values (`resets`) and the Backup domain's bits (`backup`: the F4's BRE). */
 export class Registers extends Peripheral {
-  constructor(soc, spec, ones = {}) {
+  constructor(soc, spec, { ones = {}, resets = {}, backup = {} } = {}) {
     super(soc, spec);
     this.ones = ones;
+    this.resets = resets;
+    this.backup = backup;
     this.reset();
   }
 
-  reset() { this.r = new Map(); }
+  reset() { this.r = new Map(Object.entries(this.resets).map(([off, v]) => [Number(off), v])); }
+  systemReset() {
+    const was = this.r;
+    this.reset();
+    for (const [off, bits] of Object.entries(this.backup)) this.r.set(Number(off), ((this.r.get(Number(off)) ?? 0) & ~bits) | ((was.get(Number(off)) ?? 0) & bits));
+  }
   read(off) { return ((this.r.get(off) ?? 0) | (this.ones[off] ?? 0)) >>> 0; }
   write(off, value) { this.r.set(off, value >>> 0); }
 }
