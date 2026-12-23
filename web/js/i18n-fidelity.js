@@ -220,6 +220,23 @@ const WARNINGS = {
   '{}: a character written with no baud rate (BRR is 0): it is not sent': '{1}: um carácter escrito sem baud (BRR a 0): não é enviado',
   "{}: DR written with the transmitter off (CR1's UE and TE): the character is lost": '{1}: DR escrito com o transmissor desligado (UE e TE de CR1): o carácter perde-se',
   "{} is an output, but the debug port keeps it (AFIO->MAPR's SWJ_CFG): it drives nothing": '{1} é uma saída, mas a porta de depuração fica com ele (SWJ_CFG de AFIO->MAPR): não põe nenhum nível no pino',
+  // the RA4M1
+  "{} {} while its module is stopped ({}'s bit {} is 1): {}": '{1} {2} com o seu módulo parado (o bit {4} de {3} está a 1): {5}',
+  "{}'s mode {} (AGTMR1's TMOD) is not modelled: it counts as a timer": 'o modo {2} do {1} (TMOD de AGTMR1) não é modelado: conta como temporizador',
+  "IELSR{}'s DTCE is set: the DTC is not modelled": 'DTCE de IELSR{1} está a 1: o DTC não é modelado',
+  "{}'s PFS written while PWPR protects it (PFSWE is 0): the write is lost": 'o PFS de {1} escrito com PWPR a protegê-lo (PFSWE a 0): a escrita perde-se',
+  "{}'s clock on its SCK pin (SCR's CKE) is not modelled": 'o relógio do {1} no seu pino SCK (CKE de SCR) não é modelado',
+  "{} at {}, past the {} of the {} mode (OPCM in OPCCR)": '{1} a {2}, acima dos {3} do modo {4} (OPCM em OPCCR)',
+  "MEMWAIT is 1 in the {} mode: only the High-speed mode allows it (OPCM in OPCCR)": 'MEMWAIT está a 1 no modo {1}: só o modo High-speed o permite (OPCM em OPCCR)',
+  "AGT0 counts its own underflows (AGTMR1's TCK is 5): only AGT1 can; it does not count": 'AGT0 conta os seus próprios underflows (TCK de AGTMR1 a 5): só o AGT1 o pode fazer; não conta',
+  "{}: {} written while it transmits or receives (SCR's TE or RE is 1): the write is lost": '{1}: {2} escrito enquanto transmite ou recebe (TE ou RE de SCR a 1): a escrita perde-se',
+  "{}: TDR written with the transmitter off (SCR's TE): the character is lost": '{1}: TDR escrito com o transmissor desligado (TE de SCR): o carácter perde-se',
+  "{}'s clock synchronous mode (SMR's CM) is not modelled": 'o modo síncrono do {1} (CM de SMR) não é modelado',
+  "{}'s FIFOs (FCR's FM) are not modelled": 'os FIFO do {1} (FM de FCR) não são modelados',
+  "ICLK at {} needs a flash wait (MEMWAIT = 1): the part would fetch wrong instructions": 'ICLK a {1} precisa de uma espera da flash (MEMWAIT = 1): o chip leria instruções erradas',
+  "SYSTEM's register at 0x{} written while PRCR protects it (PRC{} is 0): the write is lost": 'o registo de SYSTEM em 0x{1} escrito com PRCR a protegê-lo (PRC{2} a 0): a escrita perde-se',
+  "SCKSCR selects {}, which does not run: the clock is kept": 'SCKSCR escolhe {1}, que não está a funcionar: o relógio mantém-se',
+  "{} is the system clock: it is not stopped": '{1} é o relógio do sistema: não é parado',
   // the RP2350
   'a part of the image at {} ({} bytes) is not in the flash: it is left out': 'uma parte da imagem em {1} ({2} bytes) não está na flash: fica de fora',
   "{} {} while it is held in reset (RESETS->RESET's {}): {}": '{1} {2} enquanto está mantido em reset ({3} de RESETS->RESET): {4}',
@@ -339,7 +356,7 @@ const WARNINGS = {
 };
 const WARNING_PARTS = {
   // the words put in
-  read: 'lido', written: 'escrito', 'it reads 0': 'lê-se 0', 'the write is lost': 'a escrita perde-se', ', the write ignored': ', a escrita ignorada',
+  read: 'lido', written: 'escrito', 'no clock': 'um relógio que não existe', 'it reads 0': 'lê-se 0', 'the write is lost': 'a escrita perde-se', ', the write ignored': ', a escrita ignorada',
   "RCC->CFGR's ADCPRE": 'ADCPRE de RCC->CFGR', "ADC->CCR's ADCPRE": 'ADCPRE de ADC->CCR',
   'JTAG or HSTX': 'JTAG ou HSTX', 'a clock or trace': 'de relógio ou trace',
   interpolators: 'os interpoladores', 'TMDS encoder': 'o codificador TMDS', 'RISC-V platform timer (MTIME) and soft IRQs': 'o temporizador da plataforma RISC-V (MTIME) e as IRQs por software', 'register at 0x{}': 'o registo em 0x{1}',
