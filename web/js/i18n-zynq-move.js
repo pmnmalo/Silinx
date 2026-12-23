@@ -3,6 +3,7 @@
 // core/zynq-partition.js's, each with its file and line, and web/js/zynq-move-ui.js's. A C error's own text, the compiler's,
 // stays in English, as Check Syntax says it. Merged into web/js/i18n.js after start-up (its lateDictionaries).
 import { t } from './i18n.js';
+import { theBoards } from './i18n-bench.js';
 
 const KINDS = { 'a pointer': 'um ponteiro', 'an array': 'um array' };
 const kind = (k) => KINDS[k] ?? k.replace(/^a /, 'um ');
@@ -12,9 +13,9 @@ export const ZYNQ_MOVE_PT = {
   'Compare Function in the PS and the PL': 'Comparar Função no PS e na PL', 'Compare Function': 'Comparar Função',
   'the same results in both': 'os mesmos resultados em ambos',
   'the program run alone: what it reads of the PL\'s other registers and lines is not the bench\'s': 'o programa executado sozinho: o que lê dos outros registos e linhas da PL não é o da bancada',
-  "the project has no device with a processing system (a Zynq board's: the Zybo Z7, the Arty Z7)": 'o projeto não tem nenhum dispositivo com sistema de processamento (de uma placa Zynq: a Zybo Z7, a Arty Z7)',
 };
 export const ZYNQ_MOVE_PT_PATTERNS = [
+  [/^the project has no device with a processing system \(a Zynq board's: (.+)\)$/, (m, b) => `o projeto não tem nenhum dispositivo com sistema de processamento (de uma placa Zynq: ${theBoards(b)})`],
   [/^([A-Za-z]\w*): (\w+) moved into the PL: its C in (\S+), for Silinx HLS; in (\S+), a driver of its registers at (0x[\dA-F]+)$/,
     '$1: $2 movida para a PL: o seu C em $3, para o Silinx HLS; em $4, um driver dos seus registos em $5'],
   [/^([A-Za-z]\w*): (\w+) moved back into the PS: its C in (\S+), as (\S+) had it; (\S+) sent to the trash$/, '$1: $2 movida de volta para o PS: o seu C em $3, como estava em $4; $5 enviado para o lixo'],

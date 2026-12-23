@@ -204,7 +204,7 @@ value.
 
 ## A function of a Zynq's program in its programmable logic
 
-On a Zynq board (Zybo Z7, Arty Z7), a C function of the program its processors run (the PS) can be moved into the
+On a Zynq board (Zybo Z7, Arty Z7, PYNQ-Z1), a C function of the program its processors run (the PS) can be moved into the
 programmable logic (the PL). Silinx HLS makes its hardware, and the program goes on calling it as before.
 
 - **To the PL:** in the program (`zybo/ps/main.c`), right-click the function and choose **Move Function to the PL**. Its C
