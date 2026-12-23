@@ -5,7 +5,8 @@
 // the System editor's and edit_system's checks and words), on the System made from the bench (core/bench-doc.js
 // benchModelOf), then written back onto the part: the Circuit editor's Properties panel and edit_circuit's set. A node's
 // id is its part's label, its board its part's type, its place its part's: not set here. Isomorphic module.
-import { benchModelOf, partNodeKind, NODE_PROPS, BENCH_PATH, linkEnd, mcuBoard } from './bench-doc.js';
+import { benchModelOf, partNodeKind, NODE_PROPS, BENCH_PATH, linkEnd, boardKind, mcuBoard } from './bench-doc.js';
+import { MCU_KINDS } from './device-classes.js';
 import { renamedInBench } from './circuit-cables.js';
 import { changeNode, addInterface, changeInterface, removeInterface } from './bench-edit.js';
 import { partDef, partDefOf } from './circuit-parts.js';
@@ -110,9 +111,6 @@ export function editInterface(m, id, op = {}, { path = BENCH_PATH } = {}) {
   return { model: { ...m, parts, ...(m.cables ? { cables: ends(m.cables) } : {}) }, id: r.id, node: n };
 }
 
-// a microcontroller board's buses that can be added, the master, by its architecture (core/bench-doc.js MCU_BOARDS' arch;
-// an STM32's SPI1 and I2C1, #9039; an MSP430's, #7360; a Pico's since #9095)
-const MCU_BUSES = { esp32: ['spi', 'i2c'], pic24: ['spi', 'i2c'], rp2040: ['spi', 'i2c'], stm32: ['spi', 'i2c'], msp430: [], rp2350: ['spi', 'i2c'], avr: ['spi', 'i2c'] };
 /** An interface's kind as edit_circuit's cable names it to add (#7790): uart, gpio, spi, i2c, mqtt, ps_uart (a Zynq's). */
 export const addKey = (a) => (a.ps ? 'ps_uart' : a.kind);
 const KIND_NAME = { uart: 'UART', gpio: 'GPIO', spi: 'SPI', i2c: 'I²C', mqtt: 'MQTT', ps_uart: 'PS UART' };
@@ -130,7 +128,7 @@ export function interfaceAdds(p, d) {
 // (each board's node kind's, by its node `n`: an FPGA's, a microcontroller's; #7846: by kind, not tested by its name)
 const ADDS = {
   fpga: (n) => [{ kind: 'uart' }, { kind: 'gpio' }, { kind: 'spi' }, { kind: 'i2c' }, ...(psOfBoard(n.board, n.variant) && !n.interfaces.some((f) => f.ps) ? [{ kind: 'uart', ps: true }] : [])],
-  mcu: (n) => { const b = mcuBoard(n.board); return [{ kind: 'gpio' }, ...(b?.network && !n.interfaces.some((f) => f.kind === 'mqtt') ? [{ kind: 'mqtt', name: 'mqtt' }] : []), ...(MCU_BUSES[b?.arch] ?? MCU_BUSES.avr).map((k) => ({ kind: k }))]; },
+  mcu: (n) => { const b = mcuBoard(n.board); return [{ kind: 'gpio' }, ...(b?.network && !n.interfaces.some((f) => f.kind === 'mqtt') ? [{ kind: 'mqtt', name: 'mqtt' }] : []), ...(MCU_KINDS[boardKind(b)] ?? MCU_KINDS.avr).buses.map((k) => ({ kind: k }))]; },
 };
 
 /** The interfaces the bench `m`'s part `id` can be given for a cable (#7790: the Cable tool's menu on a board with none,

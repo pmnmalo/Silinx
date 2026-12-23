@@ -10,6 +10,7 @@
 // an STM32 board's a main.c, its .hex built by its Build, #6647; an MSP430 LaunchPad's too, #6648).
 // Isomorphic module (browser + Node).
 import { MCU_BOARDS, mcuBoard, mcuType, newSystem, writeSystem, BENCH_PATH } from './bench-doc.js';
+import { DEVICE_CLASSES } from './device-classes.js';
 import { addNode } from './bench-edit.js';
 import { withBenchDevices } from './bench-shape.js';
 import { systemOnBench } from './project-devices.js';
@@ -23,8 +24,8 @@ import { builtFirmwarePath } from './bench-layout.js';
 export const PROCESSOR_BOARDS = MCU_BOARDS;
 /** The types of board a single device project chooses first (New Project's Board Type): the FPGA boards, then each processor's
  *  (its `type`, else its `arch`, core/bench-doc.js MCU_BOARDS' mcuType: the Pico 2's the Pico's, #6644), its label the
- *  family a student knows it by. */
-export const BOARD_TYPES = [{ id: 'fpga', label: 'FPGA' }, { id: 'avr', label: 'Arduino' }, { id: 'pic24', label: 'PIC24' }, { id: 'rp2040', label: 'Raspberry Pi Pico' }, { id: 'esp32', label: 'ESP32' }, { id: 'nrf52', label: 'micro:bit' }, { id: 'stm32', label: 'STM32' }, { id: 'msp430', label: 'MSP430 LaunchPad' }];
+ *  family a student knows it by (core/device-classes.js `type`). */
+export const BOARD_TYPES = [{ id: 'fpga', label: DEVICE_CLASSES.fpga.name }, ...Object.entries(DEVICE_CLASSES.mcu.subs).filter(([, r]) => r.type).map(([id, r]) => ({ id, label: r.type }))];
 /** The type of the board `id` (BOARD_TYPES' id): a processor board's, else FPGA. */
 export const boardType = id => mcuType(mcuBoard(id)) ?? 'fpga';
 /** The processor boards of the type `type`. */

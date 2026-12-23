@@ -15,6 +15,8 @@ import { DEVICE_SOURCES, deviceKind } from '../core/source-types.js';
 import { isMsp430, isStm32, isRp2040C, planLine, systemBuildPlan } from '../core/bench-plan.js';
 import { isPic24 } from '../core/xc16-compile.js';
 import { interfaceAdds } from '../core/bench-node.js';
+import { systemPlan } from '../core/bench-build.js';
+import { BOARD_TYPES, boardType } from '../core/processor-board.js';
 import { partDef } from '../core/circuit-parts.js';
 import '../core/mcu-chips.js';
 
@@ -105,7 +107,7 @@ test('#7899 the sources: every architecture\'s row has its words, its sources an
   for (const [a, row] of Object.entries(DEVICE_CLASSES.mcu.subs)) {
     assert.ok(/^an? /.test(row.text) && row.sources.length && row.imports.length, a);
     assert.equal(row.views, undefined, `${a}: its drawings show its program, no hardware view`);
-    assert.deepEqual(Object.keys(row).filter((k) => !['text', 'builds', 'programmers', 'langs', 'sources', 'imports', 'exts'].includes(k)), [], a);
+    assert.deepEqual(Object.keys(row).filter((k) => !['text', 'builds', 'programmers', 'langs', 'sources', 'imports', 'exts', 'type', 'buses', 'usbUart', 'firmware'].includes(k)), [], a);
     // (its languages' sources among them: a C program's, a Python's)
     assert.equal(row.sources.includes('python'), runsPython(a), a);
     assert.equal(row.sources.includes('c_source'), row.langs?.includes('c') ?? true, a);
@@ -186,4 +188,23 @@ test('#7899 the server makes every firmware of the table, no other; a program is
     assert.equal(no, lang === 'micropython' ? `m: no compiler for its board ${b.id}` : null, `${b.id} ${lang}`);
   }
   assert.equal(firmwareRefusal({ id: 'm', kind: 'mcu', board: 'nope', lang: 'c' }), 'm: no compiler for its board nope');
+});
+
+test('#7899 the rest by architecture: each row\'s buses, its USB port\'s UART, its Board Type, and what a node with no firmware lacks', () => {
+  const rows = Object.entries(MCU_KINDS);
+  for (const [a, r] of rows) {
+    assert.ok(Array.isArray(r.buses) && r.buses.every((k) => ['spi', 'i2c'].includes(k)), `${a}: buses`);
+    assert.match(r.firmware, /^(firmware|program): a \.(hex|py) /, `${a}: firmware`);
+  }
+  assert.deepEqual(rows.filter(([, r]) => !r.buses.length).map(([a]) => a), ['msp430']);
+  assert.deepEqual(rows.filter(([, r]) => r.usbUart).map(([a, r]) => [a, r.usbUart]), [['avr', 'Serial'], ['pic24', 'UART']]);
+  assert.deepEqual(BOARD_TYPES, [{ id: 'fpga', label: 'FPGA' }, { id: 'avr', label: 'Arduino' }, { id: 'pic24', label: 'PIC24' }, { id: 'rp2040', label: 'Raspberry Pi Pico' },
+    { id: 'esp32', label: 'ESP32' }, { id: 'nrf52', label: 'micro:bit' }, { id: 'stm32', label: 'STM32' }, { id: 'msp430', label: 'MSP430 LaunchPad' }]);
+  for (const b of MCU_BOARDS) {
+    const r = MCU_KINDS[boardKind(b)];
+    assert.ok(MCU_KINDS[boardType(b.id)]?.type, `${b.id}: its Board Type has a label`);
+    if (r.usbUart) assert.ok(b.uarts[b.usbUart ?? r.usbUart], `${b.id}: its USB port's UART is one of its board's`);
+    // (what the bench says of the board with no firmware is its row's)
+    assert.deepEqual(systemPlan({ nodes: [{ id: 'n', kind: 'mcu', board: b.id, interfaces: [] }], links: [] }).errors, [`n: no ${r.firmware}`]);
+  }
 });

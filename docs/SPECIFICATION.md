@@ -150,6 +150,10 @@ compilers and assemblers, onto its board by its own programmer (an RP2040's by i
 CircuitPython's drive, a C program's .uf2). An FPGA family's row names the Silinx toolchain's back end for it
 (`core/tool-descriptors.js`), or none.
 
+An architecture's row has the rest that its boards share: the buses an interface can be added for, the UART behind their
+USB serial port, their Board Type in New Project, and what the bench says one with no firmware lacks. What differs from
+one board to another is the board's own (`core/bench-doc.js` MCU_BOARDS).
+
 Each device has its own base language. Languages mix only where the toolchain joins them naturally: C with assembly,
 C with C++. A device is a **folder** of the one project, its label the folder's name, never a sub-project, and the Design pane groups the
 project's files by device (#5488). A module two devices share lives in the project's **Library**, `lib/` (#7428): each device
