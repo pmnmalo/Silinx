@@ -239,10 +239,9 @@ test('#4690 what the engine does not have stops the run, named, with its address
   const CASES = [
     ['vadd.f32 s0, s1, s2', 'a floating-point (VFP) or Advanced SIMD (NEON) instruction'], ['vldr d0, [r0]', 'a floating-point (VFP) or Advanced SIMD (NEON) instruction'], ['vmrs r0, fpscr', 'a floating-point (VFP) or Advanced SIMD (NEON) instruction'],
     ['vadd.i32 q0, q1, q2', 'an Advanced SIMD (NEON) instruction'], ['vld1.8 {d0}, [r0]', 'an Advanced SIMD (NEON) instruction'],
-    ['ldr r0, =0x101\n x: bx r0', 'the branch to 0x00000101, in the Thumb state'], ['setend be', 'SETEND BE (big-endian data)'], ['smc #0', 'SMC (the Security Extensions\' Monitor mode)', '.arch_extension sec\n'],
+    ['setend be', 'SETEND BE (big-endian data)'], ['smc #0', 'SMC (the Security Extensions\' Monitor mode)', '.arch_extension sec\n'],
     ['cps #0x16', 'the Monitor mode (the Security Extensions)'], ['bxj r0', 'BXJ (the Jazelle state)'], ['mrc p14, 0, r0, c0, c0, 0', 'a CP14 instruction (the debug registers, ThumbEE, Jazelle)'],
     ['mrc p15, 0, r0, c9, c13, 0', 'MRC p15, 0, R0, c9, c13, 0, a CP15 register the engine does not have'], ['mov r0, #1\n x: mcr p15, 0, r0, c1, c0, 0', 'the MMU turned on (SCTLR.M)'],
-    ['.word 0xfa000000', 'BLX to the Thumb state'],
   ];
   for (const [asm, what, head = ''] of CASES) {
     const cpu = core(await build({ asm: `${head}.fpu neon\n.global _start\n_start: nop\n${asm.includes('x:') ? '' : ' x: '}${asm}\n .ltorg\n` }));

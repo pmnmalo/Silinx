@@ -1,7 +1,7 @@
 // silinx-cortexa - the system control coprocessor, CP15 (#4690; DDI 0406C B3.17, the Cortex-A9 Technical Reference
 // Manual, DDI 0388, chapter 4): the registers a bare-metal program's start needs. The caches, the branch predictor and
 // the TLBs are not modelled, so their maintenance and their enables do nothing; what would change what the program sees
-// (the MMU on, big-endian or Thumb exceptions) stops the run, as a register the engine does not have does.
+// (the MMU on, exceptions with big-endian data) stops the run, as a register the engine does not have does.
 import { hex, undefinedInstruction, unpredictable, unsupported } from './stops.js';
 
 const key = (opc1, crn, crm, opc2) => (opc1 << 12) | (crn << 8) | (crm << 4) | opc2;
@@ -46,6 +46,8 @@ export class Cp15 {
 
   /** The exceptions' vectors: the high ones (SCTLR.V), or VBAR's. */
   get vectors() { return this.sctlr & V ? 0xffff0000 : this.values.get(VBAR); }
+  /** Whether the exceptions are taken in the Thumb state. */
+  get thumbExceptions() { return (this.sctlr & TE) !== 0; }
   get swp() { return (this.sctlr & SW) !== 0; }
 
   /** A fault's status and address: the data's (DFSR, DFAR) or the instruction's (IFSR, IFAR). */
@@ -68,7 +70,7 @@ export class Cp15 {
     if (k === SCTLR) {
       const s = ((this.sctlr & ~SCTLR_WRITTEN) | (v & SCTLR_WRITTEN)) >>> 0;
       if (s & M) throw unsupported('the MMU turned on (SCTLR.M)');
-      if (s & EE || s & TE) throw unsupported(`exceptions taken ${s & EE ? 'with big-endian data (SCTLR.EE)' : 'in the Thumb state (SCTLR.TE)'}`);
+      if (s & EE) throw unsupported('exceptions taken with big-endian data (SCTLR.EE)');
       if (s & VE) throw unsupported('vectored interrupts (SCTLR.VE)');
       if (v & NMFI && !(this.sctlr & NMFI)) this.cpu.say('SCTLR.NMFI is read only: FIQs stay maskable', 'nmfi');
       this.sctlr = s;
