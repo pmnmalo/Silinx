@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { CONTEXT_PARITY, PROPERTY_PARITY } from '../core/mcp-parity-context.js';
 import { VIEW } from '../core/mcp-parity.js';
 import { NODE_FIELDS } from '../core/bench-node.js';
+import { simulateSettingsOf } from '../core/bench-alone.js';
 import { TOOLS } from '../server/mcp.js';
 
 // (a family's tool named with its action, 'git status', #5520: the action one of the tool's; as test/mcp-parity.test.js)
@@ -39,12 +40,13 @@ test('#7729 every tool the context menus\' table names is one of the server\'s; 
   assert.deepEqual(CONTEXT_PARITY['Row > Project > Close Project'], { view: VIEW });
 });
 
-test('#7729 every Properties field of a device is a node setting edit_circuit sets', () => {
+test('#7729 every Properties field of a device is a node setting edit_circuit sets, or one of the Simulation Properties', () => {
   const settings = new Set(Object.values(NODE_FIELDS).flat());
   const ops = TOOLS.find((t) => t.name === 'edit_circuit').inputSchema.properties.operations.items.properties.op.enum;
   for (const [label, e] of Object.entries(PROPERTY_PARITY)) {
-    assert.ok(e.tools.includes('edit_circuit'), label);
     for (const t of e.tools) assert.ok(known(t), `${label}: no tool ${t}`);
+    if (e.simulation) { assert.ok(e.simulation in simulateSettingsOf({}, { nodes: [] }) && e.tools.includes('set_process_properties'), label); continue; }   // (the Simulation Properties', #9248)
+    assert.ok(e.tools.includes('edit_circuit'), label);
     // (its name: set's label, renameNode; its interfaces: the interface operation; else one of NODE_FIELDS')
     if (e.setting === 'label') assert.ok(ops.includes('set'), label);
     else if (e.setting === 'interfaces') assert.ok(ops.includes('interface'), label);

@@ -15,7 +15,8 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const TREE = '.task-sim-system', DOC = '.doc:not([hidden]) .sys-sim-doc', REAL = '.doc:not([hidden]) .circ-node-real';
 const run = (page, label) => page.eval((b, l) => [...document.querySelectorAll(`${b} .row`)].find(x => x.querySelector('.lbl').textContent === l).dispatchEvent(new MouseEvent('dblclick', { bubbles: true })), TREE, label);
-const lines = page => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map(l => l.textContent.trim()));
+// (each line's text, without its buttons': a refusal's Trust Project)
+const lines = page => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map(l => { const c = l.cloneNode(true); for (const b of c.querySelectorAll('button')) b.remove(); return c.textContent.trim(); }));
 // (but what a busy computer adds: the bench slower than real time)
 const problems = async page => (await lines(page)).filter(l => /^(WARNING|ERROR)/.test(l) && !/^WARNING: Simulate Bench: uno: the bench is slower than real time/.test(l));
 const choose = (page, v) => page.eval((s, x) => { const e = document.querySelector(s); e.value = x; e.dispatchEvent(new Event('change', { bubbles: true })); }, REAL, v);
@@ -57,6 +58,7 @@ uiTest('#9248 a device set to its real board in its Properties: Simulate Bench o
   const REFUSED = 'ERROR: Simulate Bench: project \'RealUno\' came from outside (imported): a real board on the bench runs only once you trust it (Trust Project, in the console when the project opens)';
   await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some(l => /a real board on the bench runs only once/.test(l.textContent)), [], { what: 'the refusal' });
   assert.equal(await page.eval(() => window.__port.asked.length), 0);
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#console-log .ln-trust')].map(b => [b.textContent, b.dataset.trust])), [['Trust Project', 'RealUno']]);
   await page.eval(() => { window.SilinxApp.S.project = window.__pj; });
   // trusted: the port asked for, opened, the board said; its byte echoed by the FPGA
   await run(page, 'Simulate Bench');
