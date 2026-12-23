@@ -37,7 +37,7 @@ for (const [board, map] of [['nexys3', 'silinx'], ['atlys', 'silinx'], ['nexys3'
     // said in the timing report alone)
     assert.doesNotMatch(run.text, /not timed|on the paths timed/i);
     assert.match(run.text, /^All constraints were met\.$/m);
-    assert.match(fs.readFileSync(path.join(P.projectDir(name), 'build', 'open', 'timing.txt'), 'utf8'), /^paths from clock (clk \(rising\) to clock tck|tck \(rising\) to clock clk) \(rising\): not timed \(unrelated clocks: not from one port with a PERIOD constraint\)$/m);
+    assert.match(fs.readFileSync(path.join(P.projectDir(name), 'build', 'open', 'timing.txt'), 'utf8'), /^paths from clock (clk \(rising\) to clock silinx_tck|silinx_tck \(rising\) to clock clk) \(rising\): not timed \(unrelated clocks: not from one port with a PERIOD constraint\)$/m);
     assert.match(run.text, /^Logic analyzer: u_knight\.count\[8\], u_knight\.dir; 9 bits x 1024 samples on clk, 64 before the trigger \(u_knight\.dir rises and u_knight\.count = 20\); 1 block RAM\(s\), read over JTAG USER1 \(BSCAN_SPARTAN6\)\.$/m);
     assert.match(run.text, /^Bitstream: build\/top\.bit \(\d+ bytes, every feature in the bit database\)$/m);
     const routed = fs.readFileSync(path.join(P.projectDir(name), 'build', 'open', 'routed.xdl'), 'utf8');

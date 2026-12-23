@@ -182,6 +182,27 @@ test('the capture with its BSCAN checked (Check Syntax\'s design checks) and syn
   }
 });
 
+test('#10097 a design with ports named as the JTAG block\'s signals: the wrapper\'s nets are its own, no net with two drivers, no warning', async () => {
+  const design = [{ path: 'src/top.v', lang: 'verilog', text: `module top (input clk, input tck, input sel, input capture, input shift, input tdi, output reg tdo);
+  reg r = 0;
+  always @(posedge tck) r <= shift ? tdi : r ^ capture;
+  always @(posedge clk) tdo <= sel & r;
+endmodule` }];
+  for (const [family, bscan] of [['spartan3e', 'BSCAN_SPARTAN3'], ['spartan6', 'BSCAN_SPARTAN6'], ['artix7', 'BSCANE2']]) {
+    const c = captureSources(designOf(design), settings({ probes: ['tdo', 'sel'], trigger: { combine: 'and', conditions: [{ probe: 'sel', op: 'rise' }] } }), { family });
+    assert.deepEqual(c.errors, []);
+    const srcs = [...design, ...c.sources], lib = compile([...primitiveSources(srcs), ...srcs]), d = elaborate(lib, CAPTURE_TOP);
+    assert.deepEqual([...lib.errors, ...d.diags].map(e => e.message), [], family);
+    // (each name declared once in the wrapper: Verilog takes a port and a wire of one name for the same net)
+    const declared = [...c.sources[1].text.matchAll(/^ {2}(?:input |output |inout )?wire (?:\[[^\]]*\] )?([\w, ]+?)(?: =.*)?[;,]?$/gm)].flatMap(m => m[1].split(', '));
+    assert.ok(['tck', 'tdo', 'silinx_tck', 'silinx_tdo'].every(n => declared.includes(n)), declared.join(' '));
+    assert.equal(new Set(declared).size, declared.length, declared.join(' '));
+    const r = await synthesizeOpen(d, { family, run: yosysNode });
+    assert.equal(r.cells[bscan], 1, family);
+    assert.deepEqual(r.warnings, [], family);
+  }
+});
+
 test('the open flow\'s front end with the capture: the wrapper as the synthesis\'s top, the capture\'s errors as the front end\'s', () => {
   const fe = captureFrontEnd(flowFrontEnd, settings(), { family: 'spartan3e' })(VHDL, 'top');
   assert.deepEqual(fe.errors, []);
