@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { simulate } from '../core/compile.js';
 import { translateSource } from '../core/translate.js';
+import { checkVhdlTypes } from '../core/vhdl-types.js';
 
 /** y, of 16 bits, for every e, s, c and d in turn. */
 function values(path, text) {
@@ -15,6 +16,8 @@ function values(path, text) {
   return r.sim.log.map(l => String(l.text).trim()).filter(s => /^[01xz]{16}$/.test(s));
 }
 const sg = (v, w = 4) => (v >> (w - 1) & 1 ? v - 2 ** w : v);
+// what the check of the types of VHDL's expressions says of a text (#9697): the simulator takes more than the language does
+const typesOf = text => { const r = checkVhdlTypes([{ path: 't.vhd', text }]); return [...r.unread, ...r.findings.map(x => x.message)]; };
 /** f: (e, s, c, d) => y, c and d of four bits and s of one signed; the module's text after its ports, and other modules. */
 function same(name, body, f, more = '') {
   const v = `module t(input e, input signed s, input signed [3:0] c, input signed [3:0] d, output [15:0] y);\n${body}\nendmodule\n${more}`;
@@ -103,4 +106,32 @@ test('#10026 a signal made for an expression in a for generate is its own, one f
     ['a ?:', each('assign o[i] = h[i] ^ (e ? d[i] : s);'), (e, s, c, d) => (c ^ (e ? d : s)) & 15],
     ['one in another', each('for (j = 0; j < 1; j = j + 1) begin : k\n u x(.p(h[i] ^ e), .q(o[i]));\n end', 'genvar j;\n'), x, U],
   ]);
+});
+
+test('#10025 a port connected to something of another type: a signal of the port\'s type, in VHDL that is legal', () => {
+  const U = 'module u(input signed [7:0] p, output [15:0] z);\n assign z = p;\nendmodule\n', W = U.replace('signed ', '');
+  const O = 'module o(input signed [7:0] p, output signed [7:0] q);\n assign q = p;\nendmodule\n';
+  const B = 'module b(input signed [0:0] p, output signed [0:0] q);\n assign q = p;\nendmodule\n';
+  const cd = (e, s, c, d) => sg((c & 15) << 4 | d & 15, 8);
+  const cases = [
+    ['a ?:', 'u x(.p(e ? c : d), .z(y));', (e, s, c, d) => (e ? c : d), U],
+    ['a sum', 'u x(.p(c + d), .z(y));', (e, s, c, d) => c + d, U],
+    ['a concatenation', 'u x(.p({c, d}), .z(y));', cd, U],
+    ['a vector', 'wire [7:0] h = {c, d}; u x(.p(h), .z(y));', cd, U],
+    ['a part-select', 'wire [15:0] h = {c, d, c, d}; u x(.p(h[11:4]), .z(y));', (e, s, c, d) => cd(e, s, d, c), U],
+    ['a bit', 'u x(.p(e), .z(y));', e => e, U],
+    ['a signed vector to an unsigned port', 'wire signed [7:0] h = {c, d}; w x(.p(h), .z(y));', (...v) => cd(...v) & 255, W.replace('module u', 'module w')],
+    ['a port [0:7]', 'u x(.p(c + d), .z(y));', (e, s, c, d) => c + d, U.replace('7:0', '0:7')],
+    ['an output', 'wire [7:0] h; o x(.p({c, d}), .q(h)); assign y = h;', (...v) => cd(...v) & 255, O],
+    ['an output, a part-select', 'wire [15:0] h; o x(.p({c, d}), .q(h[7:0])); assign h[15:8] = 0; assign y = h;', (...v) => cd(...v) & 255, O],
+    ['bits of one-bit vectors', 'wire [3:0] h = c, o; assign y = o; genvar i;\ngenerate for (i = 0; i < 4; i = i + 1) begin : g b x(.p(h[i]), .q(o[i])); end endgenerate', (e, s, c) => c & 15, B],
+  ];
+  all(cases);
+  for (const [name, body, , more] of cases) {
+    const r = translateSource(`module t(input e, input signed s, input signed [3:0] c, input signed [3:0] d, output [15:0] y);\n${body}\nendmodule\n${more}`, { path: 't.v', to: 'vhdl' });
+    assert.deepEqual(typesOf(r.text), [], `${name}: ${r.text}`);
+  }
+  // (an inout cannot go through a signal)
+  const r = translateSource('module t(inout [3:0] h);\n io x(.a(h));\nendmodule\nmodule io(inout signed [3:0] a);\nendmodule\n', { path: 't.v', to: 'vhdl' });
+  assert.deepEqual([r.ok, r.errors.map(e => e.message)], [false, ["'h' connected to the inout port 'a' of 'x', of another type cannot be translated to VHDL"]]);
 });
