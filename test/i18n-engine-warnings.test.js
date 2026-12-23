@@ -148,6 +148,8 @@ test('#9830 the console\'s lines, exactly: a value, a word chosen, a fault\'s re
     'lockup: a fault where a HardFault cannot be taken (BKPT #0 with no debugger)': 'bloqueio (lockup): uma falha onde não se pode entrar num HardFault (BKPT #0 sem depurador)',
     'PC 0x000200: a divide by zero: math error trap (PC 0x200)': 'PC 0x000200: uma divisão por zero: trap de erro aritmético (PC 0x200)',
     "RB6 is the in-circuit debugger's in the configuration word: the program does not drive it": 'RB6 está reservado na palavra de configuração (o depurador no circuito (ICD)): o programa não o controla',
+    "the A/D converter's clock is too fast: TAD 0.4 us (Fosc / 2), 1.6 us at least": 'o relógio do conversor A/D é rápido demais: TAD de 0.4 us (Fosc / 2), no mínimo 1.6 us',
+    'an A/D conversion of RA0 4.5 us after its channel was selected: it needs 10 us at least to acquire it': 'uma conversão A/D de RA0 4.5 us depois de escolhido o seu canal: precisa de pelo menos 10 us para o adquirir',
     'reset: the PC out of range, 0x0000': 'reset: o PC fora da gama, 0x0000',
     "a write to the program FRAM at 0xc400 while SYSCFG0's PFWP protects it, lost": 'uma escrita na FRAM de programa em 0xc400 com PFWP de SYSCFG0 a protegê-la, perdida',
   };

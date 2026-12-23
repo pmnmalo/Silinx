@@ -109,13 +109,15 @@ const NOTES = {
     'a temporização do programa (o tempo de uma linha, não o do Cortex-M4), os LEDs do ecrã como o seu brilho (não a multiplexagem das suas linhas e colunas), write_analog como o PWM do seu pino, o nível analógico de um pino como 0 ou 1023, um toque como o seu pino a GND, o espaçamento do texto a deslizar; os seus sensores como os valores dados de fora: x, y e z do acelerómetro (os seus gestos os do DAL do micro:bit), um abanão, a bússola (calibrada de imediato), o logótipo tátil, o nível de luz, o nível do microfone, a temperatura',
   'audio frames (audio.play of an AudioFrame), speech, interrupts, the real firmware': 'as tramas de áudio (audio.play de um AudioFrame), speech, as interrupções, o firmware real',
   // a PIC16F877A's
-  "the PIC16F877A instruction by instruction at Fosc / 4: its ports, Timer0, Timer1 and Timer2, the USART's asynchronous mode, interrupts, Sleep, resets and configuration word, from its data sheet (DS39582C), not yet checked against MPLAB X's simulator":
-    'o PIC16F877A instrução a instrução a Fosc / 4: os seus portos, Timer0, Timer1 e Timer2, o modo assíncrono da USART, as interrupções, o Sleep, os resets e a palavra de configuração, pela sua folha de dados (DS39582C), ainda não comparados com o simulador do MPLAB X',
+  "the PIC16F877A instruction by instruction at Fosc / 4: its ports, Timer0, Timer1 and Timer2, the USART's asynchronous mode, the A/D converter, interrupts, Sleep, resets and configuration word, from its data sheet (DS39582C), not yet checked against MPLAB X's simulator":
+    'o PIC16F877A instrução a instrução a Fosc / 4: os seus portos, Timer0, Timer1 e Timer2, o modo assíncrono da USART, o conversor A/D, as interrupções, o Sleep, os resets e a palavra de configuração, pela sua folha de dados (DS39582C), ainda não comparados com o simulador do MPLAB X',
   "the watchdog's time-out, its typical 18 ms (7 to 33 ms on a real device)": 'o tempo do watchdog, os seus 18 ms típicos (7 a 33 ms num dispositivo real)',
   "a bit the USART receives, read once at its middle, not by three samples' majority": 'um bit que a USART recebe, lido uma vez a meio, não pela maioria de três amostras',
   "what is unknown after a power-on (the RAM, the ports' latches), 0": 'o que é desconhecido depois de ligar a alimentação (a RAM, os registos de saída dos portos), 0',
-  "the A/D converter, the CCP modules, the MSSP (SPI, I²C), the data EEPROM, the comparators and their reference, the Parallel Slave Port, the USART's synchronous modes":
-    'o conversor A/D, os módulos CCP, o MSSP (SPI, I²C), a EEPROM de dados, os comparadores e a sua referência, o Parallel Slave Port, os modos síncronos da USART',
+  "the A/D converter, ideal, its own clock at its typical 4 us; a conversion too soon after its channel was selected said, its result the pin's voltage":
+    'o conversor A/D, ideal, o seu relógio próprio nos seus 4 us típicos; uma conversão cedo demais depois de escolhido o seu canal é dita, o seu resultado a tensão do pino',
+  "the CCP modules, the MSSP (SPI, I²C), the data EEPROM, the comparators and their reference, the Parallel Slave Port, the USART's synchronous modes":
+    'os módulos CCP, o MSSP (SPI, I²C), a EEPROM de dados, os comparadores e a sua referência, o Parallel Slave Port, os modos síncronos da USART',
   "the MCLR pin, Timer1's own crystal, the pins' voltages and currents": 'o pino MCLR, o cristal próprio do Timer1, as tensões e as correntes dos pinos',
   // an Explorer 16/32's PIC24
   "the PIC24FJ1024GB610 instruction by instruction at Fcy (its configuration words' oscillator): its ports, PPS, timers, input capture and output compare, UARTs, A/D converter, PMP, interrupts and watchdog":
@@ -162,7 +164,6 @@ const USES = {
   'the second core is not simulated: a program that starts it (_thread, multicore_launch_core1) waits for it for ever': 'o segundo núcleo não é simulado: um programa que o arranca (_thread, multicore_launch_core1) espera por ele para sempre',
   'the USB port of a C program is not simulated: no computer is connected to it': 'a porta USB de um programa em C não é simulada: não há nenhum computador ligado a ela',
   // packages/silinx-pic24/src/pic16/omits.js, ports.js, usart.js
-  "the A/D converter (ADCON0's ADON) is not emulated: a conversion never ends": 'o conversor A/D (ADON de ADCON0) não é emulado: uma conversão nunca acaba',
   'the CCP1 module (CCP1CON) is not emulated: no capture, compare or PWM': 'o módulo CCP1 (CCP1CON) não é emulado: sem captura, comparação nem PWM',
   'the CCP2 module (CCP2CON) is not emulated: no capture, compare or PWM': 'o módulo CCP2 (CCP2CON) não é emulado: sem captura, comparação nem PWM',
   "the MSSP (SSPCON's SSPEN; SPI, I²C) is not emulated: it sends and receives nothing": 'o MSSP (SSPEN de SSPCON; SPI, I²C) não é emulado: não envia nem recebe nada',
@@ -295,6 +296,10 @@ const WARNINGS = {
   "the watchdog timed out: the device resets (CLRWDT in the program's loop, or WDTEN off in its configuration word)": 'o watchdog esgotou o seu tempo: o dispositivo faz reset (CLRWDT no ciclo do programa, ou WDTEN desligado na sua palavra de configuração)',
   'TXREG written before the USART took its last word (TXIF 0): that word is lost': 'TXREG escrito antes de a USART levar a sua última palavra (TXIF 0): essa palavra perde-se',
   'the USART received a third word with two unread in RCREG: it is lost, and nothing more is received until CREN is cleared (OERR)': 'a USART recebeu uma terceira palavra com duas por ler em RCREG: perde-se, e não recebe mais nada até CREN ser posto a 0 (OERR)',
+  "ADCON0's GO set with the A/D converter off (ADON 0): no conversion": 'GO de ADCON0 posto a 1 com o conversor A/D desligado (ADON a 0): nenhuma conversão',
+  "the A/D converter's clock is too fast: TAD {} us (Fosc / {}), 1.6 us at least": 'o relógio do conversor A/D é rápido demais: TAD de {1} us (Fosc / {2}), no mínimo 1.6 us',
+  'an A/D conversion of {} {} us after its channel was selected: it needs 10 us at least to acquire it': 'uma conversão A/D de {1} {2} us depois de escolhido o seu canal: precisa de pelo menos 10 us para o adquirir',
+  "the A/D converter's reference is {} V: 2 V at least": 'a referência do conversor A/D é de {1} V: no mínimo 2 V',
   "{} program word(s) wider than 14 bits: is the .hex another family's?": '{1} palavra(s) de programa com mais de 14 bits: o .hex é de outra família?',
   "{} word(s) outside the PIC16F877A's memories ignored": '{1} palavra(s) fora das memórias do PIC16F877A ignorada(s)',
   'no configuration word ({}) in the .hex: the erased one is used (the RC oscillator, the watchdog on, RB3 kept for low-voltage programming)': 'nenhuma palavra de configuração ({1}) no .hex: é usada a apagada (o oscilador RC, o watchdog ligado, RB3 reservado para a programação de baixa tensão)',

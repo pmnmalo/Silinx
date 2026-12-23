@@ -6,16 +6,20 @@
 
 import { parseHex } from './hex.js';
 import { Pic16f877a } from './mcu.js';
+import { ANALOG_PINS } from './ports.js';
 
 export class Pic16Node {
-  /** hex: an Intel HEX's text, or program and config (its words); fosc: the oscillator's frequency (Hz), the board's. */
-  constructor({ hex, program, config, fosc } = {}) {
+  /** hex: an Intel HEX's text, or program and config (its words); fosc: the oscillator's frequency (Hz), the board's;
+   *  vdd: its supply (V). */
+  constructor({ hex, program, config, fosc, vdd } = {}) {
     this.log = [];
     const h = hex == null ? { program, config, warnings: [] } : parseHex(hex);
     for (const text of h.warnings) this.log.push({ kind: 'warning', cycle: 0, text });
-    this.mcu = new Pic16f877a({ program: h.program, config: h.config, fosc, log: this.log });
+    this.mcu = new Pic16f877a({ program: h.program, config: h.config, fosc, vdd, log: this.log });
     /** Its pins' names, each an input and an output. */
     this.pins = this.mcu.ports.pins.map((p) => p.name);
+    /** Those of its A/D converter, AN0 to AN7. */
+    this.analogPins = ANALOG_PINS;
     this.out = [];
     this.mcu.ports.onChange((pin, value, t) => this.out.push({ pin, t, value }));
   }
@@ -24,6 +28,9 @@ export class Pic16Node {
 
   /** A pin's value now: 0, 1, or null floating. */
   value(pin) { return this.mcu.ports.value(pin); }
+
+  /** An analog pin's voltage from outside (V; null: none, its level's), from now on. */
+  setAnalog(pin, volts) { this.mcu.adc.setAnalog(pin, volts); }
 
   /** The program run to t1 (ps; its last instruction may end past it), each input event { pin, t, value } applied at its
    *  time, the cycle at it or after: { outputs: what the device drives, each change (null: nothing), in time order, t:

@@ -20,14 +20,16 @@ const ECHO = [BANK1, ['MOVLW', 25], ['MOVWF', 0x19], ['MOVLW', 0x24], ['MOVWF', 
   ['BTFSS', 0x0c, 5], ['GOTO', 8], ['MOVF', 0x1a, 0], ['MOVWF', 0x19], ['GOTO', 8]];
 const frame = (byte, t, bit, pin) => [0, ...Array.from({ length: 8 }, (_, i) => (byte >> i) & 1), 1].map((value, i) => ({ pin, t: t + i * bit, value }));
 
-test('#5506 the PIC16F877A meets the contract: 33 pins at 5 V, its fidelity notes; an LED follows a button', () => {
+test('#5506 the PIC16F877A meets the contract: 33 pins at 5 V, the voltages of its 8 analog ones, its fidelity notes; an LED follows a button', () => {
   const node = pic16Contract({ firmware: fw(FOLLOW) });
   assert.deepEqual(contractProblems(node), []);
-  assert.equal(node.ports.length, 33);
-  assert.ok(node.ports.every((p) => p.dir === 'inout' && p.kind === 'pin' && p.volts === 5));
+  const pins = node.ports.filter((p) => !p.name.startsWith('~'));
+  assert.equal(pins.length, 33);
+  assert.ok(pins.every((p) => p.dir === 'inout' && p.kind === 'pin' && p.volts === 5));
+  assert.deepEqual(node.ports.filter((p) => p.name.startsWith('~')).map((p) => [p.name, p.dir]), ['RA0', 'RA1', 'RA2', 'RA3', 'RA5', 'RE0', 'RE1', 'RE2'].map((p) => [`~${p}`, 'in']));
   assert.deepEqual([node.ports[0].name, node.ports[32].name], ['RA0', 'RE2']);
   assert.deepEqual(node.fidelity, PIC16_FIDELITY);
-  assert.deepEqual(PIC16_FIDELITY.map((f) => f.kind), ['models', 'approximates', 'approximates', 'approximates', 'omits', 'omits']);
+  assert.deepEqual(PIC16_FIDELITY.map((f) => f.kind), ['models', 'approximates', 'approximates', 'approximates', 'approximates', 'omits', 'omits']);
   assert.equal(node.value('RB1'), null);
   const { outputs, t } = node.run(MS, [{ pin: 'RB0', t: 200 * US, value: 1 }, { pin: 'RB0', t: 500 * US, value: 0 }]);
   assert.deepEqual(outputs.map((o) => [o.pin, o.value]), [['RB1', 0], ['RB1', 1], ['RB1', 0]]);
@@ -98,4 +100,21 @@ test('#5506 a firmware not read stops the node at once, why logged; one with no 
   assert.deepEqual(node.messages(), [{ kind: 'warning', time: 0, text: 'no configuration word (0x2007) in the .hex: the erased one is used (the RC oscillator, the watchdog on, RB3 kept for low-voltage programming)' }]);
   assert.deepEqual(node.messages(), []);
   assert.throws(() => node.run(MS, [{ pin: 'RA6', t: 0, value: 1 }]), /'RA6' is not an input of the node/);
+});
+
+test('#5506 a circuit\'s voltage on an analog pin, at its own time: converted with the supply its reference; saved and restored', () => {
+  // AN0 converted over and over (Fosc / 8), its two top bits on RB7 and RB6
+  const p = [BANK1, ['CLRF', 6], ['CLRF', 0x1f], BANK0, ['MOVLW', 0x41], ['MOVWF', 0x1f], ['MOVLW', 7], ['MOVWF', 0x20], ['DECFSZ', 0x20, 1], ['GOTO', 8],
+    ['BSF', 0x1f, 2], ['BTFSC', 0x1f, 2], ['GOTO', 11], ['MOVF', 0x1e, 0], ['MOVWF', 6], ['GOTO', 6]];
+  const top = (volts, v) => {
+    const node = pic16Contract({ firmware: fw(p), volts }), events = [{ pin: '~RA0', t: 0, value: v }, { pin: '~RA0', t: 500 * US, value: null }];
+    node.run(400 * US, events.slice(0, 1));
+    const seen = [node.value('RB7'), node.value('RB6')], state = node.save();
+    node.run(MS, events.slice(1));
+    assert.deepEqual([node.value('RB7'), node.value('RB6')], [0, 0], 'floating: 0 V');
+    node.restore(state);
+    assert.deepEqual([node.value('RB7'), node.value('RB6'), node.messages()], [...seen, []]);
+    return seen;
+  };
+  assert.deepEqual([top(5, 2.6), top(3, 2.6), top(5, 1.3)], [[1, 0], [1, 1], [0, 1]]);
 });

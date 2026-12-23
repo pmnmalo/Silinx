@@ -1239,14 +1239,18 @@ a device of the bench yet.
   drives reads as 0, or 1 with PORTB's pull-ups. Timer0, Timer1 and Timer2 count the instruction clock, Timer0 and Timer1
   a pin's edges too. The watchdog's time-out is the typical 18 ms. Warned of, each once: a pin the program drives that
   low-voltage programming (RB3) or the in-circuit debugger (RB6, RB7) takes, the Parallel Slave Port turned on (not
-  emulated), a reset by the watchdog. Not emulated yet: the CCP modules, the ADC, the USART's synchronous modes, the MSSP,
-  the data EEPROM's writes, the comparators.
+  emulated), a reset by the watchdog. Not emulated yet: the CCP modules, the USART's synchronous modes, the MSSP,
+  the data EEPROM, the comparators.
+- **Its A/D converter** gives a pin's voltage as 10 bits between its references, VDD and VSS or RA3 and RA2, after 12 TAD
+  of its clock, the RC one in Sleep too. A pin the device drives converts as the level driven; one with no voltage given, as
+  its level. Warned of, each once: a conversion started with the converter off, one less than 10 µs after its channel was
+  selected, a TAD under 1.6 µs, a reference under 2 V; the result is given all the same.
 - **Its USART**, asynchronous, is its pins: a frame sent is RC6's bits, one received RC7's, each read once at its middle.
   Warned of, each once: TXREG written before its last word was taken, a word lost to an overrun (nothing more is received
   until CREN is cleared), a synchronous mode turned on.
 - **Behind the device contract** (`core/bench-sim-pic16.js`, `pic16Contract`): its 33 port pins, each an input and an
-  output at its supply (5 V when not given), its firmware a `.hex`, its fidelity notes. A firmware that is not read stops
-  the device at once, said. It is no kind of the bench until a board has it.
+  output, and its 8 analog pins' voltages, at its supply (5 V when not given), its firmware a `.hex`, its fidelity
+  notes. A firmware that is not read stops the device at once, said. It is no kind of the bench until a board has it.
 - Its reference is the PIC16F87XA's data sheet (DS39582C); MPLAB X's simulator will be its oracle, as the PIC24's:
   the programs, the script that makes the traces and the comparison are ready (`test/fixtures/pic16-mplab/`), no trace
   has been made yet.
