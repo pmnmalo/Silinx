@@ -36,7 +36,7 @@ export function partTip(id, part) {
 
 // (the boards whose LED is on a pin of their own: an Arduino's L on D13, a Pico's on GP25; a W's is its wireless chip's,
 // not drawn live, #8515)
-const OWN_LED = { 'arduino-uno': 'LED L (D13)', 'arduino-nano': 'LED L (D13)', 'arduino-mega': 'LED L (D13)', 'arduino-leonardo': 'LED L (D13)', pico: 'LED (GP25)', pico2: 'LED (GP25)' };
+const OWN_LED = { 'arduino-uno': 'LED L (D13)', 'arduino-nano': 'LED L (D13)', 'arduino-mega': 'LED L (D13)', 'arduino-leonardo': 'LED L (D13)', 'nano-33-ble': 'LED L (D13)', pico: 'LED (GP25)', pico2: 'LED (GP25)' };
 
 /** The tip of the board `id`'s own LED (the one its program lights: an Arduino's L, a Pico's, the Nucleo's LD2), or null. */
 export function ledTip(id) {

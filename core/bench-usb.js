@@ -53,6 +53,7 @@ export const MCU_USB = {
   'nodemcu-v1': [{ vendor: '10c4', product: 'ea60' }],   // (#10123: its CP2102)
   // (#8486: its DAPLink, the id the Micro:bit Educational Foundation's own library asks WebUSB for)
   'microbit-v2': [{ vendor: '0d28', product: '0204' }],
+  'nano-33-ble': [{ vendor: '2341', product: '025a' }, { vendor: '2341', product: '805a' }],   // (#10124: MicroPython's, Arduino's own)
 };
 
 // (#8486: the Raspberry Pi boards' chips waiting in BOOTSEL, by Raspberry Pi's list of its USB product ids: no board of a

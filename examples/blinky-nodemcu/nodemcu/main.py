@@ -1,4 +1,4 @@
-# main.py: the blinky example (the FPGA's: a knight rider and its steps counted in decimal) on an NodeMCU DevKit v1.0 with
+# main.py: the blinky example (the FPGA's: a knight rider and its steps counted in decimal) on a NodeMCU DevKit v1.0 with
 # its shield, in MicroPython.
 #   LD0..LD7  : a knight rider (one LED going to and fro), or (SW1) the steps in binary; SW3 inverts them
 #   LCD       : the mode on its first row; the steps counted in decimal, 0000 to 9999, and the speed on its second

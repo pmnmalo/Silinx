@@ -32,7 +32,7 @@ test('#6645 the ESP32 boards: the DevKitC, the C3\'s and the S3\'s, their chips,
     ['xiao-esp32s3', 'XIAO ESP32S3', 'ESP32-S3', 'esp32s3', 240e6, 'xiaos3'],
     ['d1-mini', 'LOLIN D1 mini', 'ESP8266EX', 'esp8266', 80e6, 'd1mini'],
     ['nodemcu-v1', 'NodeMCU DevKit v1.0', 'ESP8266EX', 'esp8266', 80e6, 'nodemcu']]);   // (#10123: test/xiao-esp32c3.test.js, xiao-esp32s3.test.js)
-  assert.deepEqual(Object.keys(ESP32_CHIPS), ['esp32', 'esp32c3', 'esp32s3', 'rp2350', 'esp8266']);   // (and the Pico 2's RP2350, #6644: test/system-sim-rp2350.test.js)
+  assert.deepEqual(Object.keys(ESP32_CHIPS), ['esp32', 'esp32c3', 'esp32s3', 'rp2350', 'nrf52840', 'esp8266']);   // (and the Pico 2's RP2350, #6644: test/system-sim-rp2350.test.js)
   assert.equal(esp32Chip(), ESP32_CHIPS.esp32);
   assert.equal(esp32Chip('esp32c6'), null);
 });

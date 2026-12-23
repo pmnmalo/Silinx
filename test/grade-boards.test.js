@@ -72,7 +72,7 @@ test('#7894 microbit-v2: a MicroPython program graded on its pins and its consol
 });
 
 test('#7894 each board\'s starter project, in each of its languages: built with no warning, does nothing', { timeout: 300000 }, async () => {
-  const PIN = { avr: 'D13', pic24: 'RA0', stm32: 'PA5', msp430: 'P1_0', rp2040: 'GP5', rp2350: 'GP5', esp32: 'GPIO5', nrf52: 'P0' };
+  const PIN = { avr: 'D13', pic24: 'RA0', stm32: 'PA5', msp430: 'P1_0', rp2040: 'GP5', rp2350: 'GP5', esp32: 'GPIO5', nrf52: 'P0', nrf52840: 'P45' };
   for (const b of MCU_BOARDS.filter(m => GRADE_BOARDS.includes(m.id))) {
     for (const lang of boardLanguages(b.id)) {
       const pin = PIN[b.arch], ex = exercise(b.id, [run('run', { ms: 20, expect: [{ pin, value: 1 }] })], { allow: { languages: [lang] } });

@@ -45,7 +45,7 @@ test('#6644 the Pico 2: an RP2350 board of the Pico\'s Board Type, its pins the 
   assert.deepEqual([b.uarts, b.spis, b.i2cs], [{ UART0: { tx: 'GP0', rx: 'GP1' }, UART1: { tx: 'GP4', rx: 'GP5' } },
     { SPI0: { sck: 'GP18', mosi: 'GP19', miso: 'GP16', ss: 'GP17' }, SPI1: { sck: 'GP10', mosi: 'GP11', miso: 'GP8', ss: 'GP9' } },
     { I2C0: { scl: 'GP5', sda: 'GP4' }, I2C1: { scl: 'GP7', sda: 'GP6' } }]);
-  assert.deepEqual(MICROPYTHON_ARCHS, ['esp32', 'rp2350', 'nrf52']);
+  assert.deepEqual(MICROPYTHON_ARCHS, ['esp32', 'rp2350', 'nrf52', 'nrf52840']);
   const k = nodeKindOf({ kind: 'mcu', board: 'pico2' });
   // (its state saved by replay, the emulated node's; the behavioural one's refused, #7038)
   assert.deepEqual([k.id, k.repl, k.saves], ['mcu:rp2350', true, 'replay']);

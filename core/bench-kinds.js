@@ -39,7 +39,7 @@ import { msp430Contract, MSP430_FIDELITY } from './bench-sim-msp430.js';
 import { rp2040Contract, replOf, loadRp2040, RP2040_FIDELITY, CIRCUITPYTHON_FIDELITY } from './bench-sim-rp2040.js';
 import { rp2040CContract, RP2040_C_FIDELITY } from './bench-sim-rp2040-c.js';
 import { esp32c3Contract, ESP32C3_FIDELITY } from './bench-sim-esp32c3.js';
-import { Esp32Node, prepareEsp32, ESP32_FIDELITY, ESP8266_FIDELITY } from './bench-sim-esp32.js';
+import { Esp32Node, prepareEsp32, ESP32_FIDELITY, ESP8266_FIDELITY, NRF52840_FIDELITY } from './bench-sim-esp32.js';
 import { Rp2350Node, RP2350_FIDELITY } from './bench-sim-rp2350.js';
 import { loadRp2350, rp2350Loaded, rp2350Contract, RP2350_EMU_FIDELITY, RP2350_CP_FIDELITY } from './bench-sim-rp2350-emu.js';
 import { MicrobitNode, MICROBIT_FIDELITY } from './bench-sim-nrf52.js';
@@ -233,6 +233,16 @@ export const NODE_KIND_LIST = [
     },
   },
   {
+    // (an Arduino Nano 33 BLE Rev2, #10124: the ESP32's node with MicroPython's nrf port's machine)
+    id: 'mcu:nrf52840', kind: 'mcu', arch: 'nrf52840', saves: ESP32_REFUSAL, repl: true,
+    fidelity: [{ notes: NRF52840_FIDELITY }],
+    load: (nodes, { esp32 = null } = {}) => prepareEsp32(nodes.map(n => n.id), { backend: esp32 }),
+    create(n, ctx) {
+      const node = new AdapterNode({ make: () => new Esp32Node({ id: n.id, board: n.board, program: program(n, ctx), files: program(n, ctx)?.files }), refusal: ESP32_REFUSAL });
+      return { node, terminal: terminalView(node) };
+    },
+  },
+  {
     id: 'circuit', kind: 'circuit', saves: 'replay',
     fidelity: [{ notes: CIRCUIT_FIDELITY }],
     create(n, ctx) {
@@ -374,6 +384,10 @@ export const MCU_BOARD_FIDELITY = {
   'nodemcu-v1': [
     { kind: 'models', text: 'its pins by their GPIO\'s number (D1 is GPIO5), its module\'s LED (GPIO2, on at 0) and its analog input A0, 0 to 3.2 V' },
     { kind: 'omits', text: 'its second LED (GPIO16), its RST and FLASH buttons, its RST and EN pins, its flash\'s pins (SD0 to SD3, CMD, CLK) and its antenna' },
+  ],
+  'nano-33-ble': [
+    { kind: 'models', text: 'its pins by the names on the board (Pin(\'D2\'), Pin(\'A0\')) and its LED on D13 (on at 1), its 5V pin not connected, as it is made' },
+    { kind: 'omits', text: 'its motion sensors (BMI270, BMM150), its RGB LED, its reset button and RST pins, AREF, VIN and its VUSB pads' },
   ],
 };
 

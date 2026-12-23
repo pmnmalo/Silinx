@@ -109,7 +109,14 @@ const esp8266Pin = (s) => ({ TOUT: 'A0', EXT_RSTB: 'RST' })[s] ?? (/^VDD(A|D|3P3
 // the ESP-12E module's 22 pins (a NodeMCU's, #10123), its board's schematic's (its sheet 2: down one side, along its end, up the
 // other), its flash's by the board's names for them (SD0…SD3, CMD, CLK)
 const ESP12E = ['RST', 'ADC', 'EN', 'GPIO16', 'GPIO14', 'GPIO12', 'GPIO13', 'VDD', 'CMD', 'SD0', 'SD2', 'SD3', 'SD1', 'CLK', 'GND', 'GPIO15', 'GPIO2', 'GPIO0', 'GPIO4', 'GPIO5', 'RXD0', 'TXD0'];
-/** The sources read (#5649): the datasheets RP2350A_QFN60, C3_QFN32, S3_QFN56 and ESP8266_QFN32 are read from, the schematics the XIAOs', the D1 mini's and the NodeMCU's wirings are. */
+// the NINA-B306 module's 55 pins (a Nano 33 BLE Rev2's, #10124), u-blox's NINA-B3 data sheet's (R15: its table 8, its figure 4 where
+// each lies), [its number, its nRF52840's pin], side by side from pin 1 counter-clockwise; those of its inner rows (26 to 46)
+// among its nearest side's; its middle's and its antenna's ground pads not drawn
+const NINA_B306 = [[1, 'P0.13'], [2, 'P0.14'], [31, 'VBUS'], [3, 'P0.15'], [32, 'P0.11'], [4, 'P0.16'], [33, 'P1.09'], [5, 'P0.24'], [34, 'P1.08'], [6, 'GND'], [35, 'P1.01'], [7, 'P0.25'], [36, 'P1.02'], [8, 'P1.00'], [9, 'VCC_IO'], [10, 'VCC'],
+  [11, 'SWDCLK'], [12, 'GND'], [13, 'ANT'], [14, 'GND'], [15, 'SWDIO'],
+  [16, 'P0.03'], [17, 'P0.28'], [18, 'P0.02'], [37, 'P1.03'], [19, 'RESET_N'], [38, 'P1.10'], [20, 'P0.31'], [39, 'P1.11'], [21, 'P1.12'], [40, 'P1.15'], [22, 'P1.13'], [41, 'P1.14'], [23, 'P0.29'], [42, 'P0.26'], [24, 'P0.30'], [25, 'P0.04'],
+  [47, 'P0.23'], [48, 'P0.21'], [49, 'P0.22'], [26, 'GND'], [43, 'P0.06'], [50, 'P0.20'], [27, 'P0.05'], [44, 'P0.27'], [51, 'P0.17'], [28, 'P0.09'], [45, 'P0.07'], [52, 'P0.19'], [29, 'P0.10'], [46, 'P0.12'], [53, 'GND'], [30, 'GND'], [54, 'USB_DP'], [55, 'USB_DM']];
+/** The sources read (#5649): the datasheets RP2350A_QFN60, C3_QFN32, S3_QFN56, ESP8266_QFN32 and NINA_B306 are read from, the schematics the XIAOs', the D1 mini's, the NodeMCU's and the Nano 33 BLE's wirings are. */
 export const PINNED = [{ kind: 'sha256', name: 'Raspberry Pi\'s RP2350 datasheet (the RP2350A\'s QFN-60 pins, core/board-chip-mcu.js)', url: 'https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf',
   sha256: 'b048edd5bed92643912697e04c70f3e482c9b7db88375863d21faf1cae09c537', update: 'a new revision: its figure 2 (the QFN-60\'s pins) read again into RP2350A_QFN60, then its SHA-256 here' },
 { kind: 'sha256', name: 'Espressif\'s ESP32-C3 data sheet (the ESP32-C3\'s QFN-32 pins, core/board-chip-mcu.js)', url: 'https://documentation.espressif.com/esp32-c3_datasheet_en.pdf',
@@ -125,7 +132,11 @@ export const PINNED = [{ kind: 'sha256', name: 'Raspberry Pi\'s RP2350 datasheet
 { kind: 'sha256', name: 'WEMOS\'s D1 mini V4.0.0 schematic (its chip\'s wiring, core/board-chip-mcu.js)', url: 'https://www.wemos.cc/en/latest/_static/files/sch_d1_mini_v4.0.0.pdf',
   sha256: '831c53db151995272787cae8bd8e01532b626314627920df88541be44e2364b4', update: 'a new revision: U1\'s nets read again into MCU_CHIP, then its SHA-256 here' },
 { kind: 'sha256', name: 'The NodeMCU DevKit v1.0\'s schematic (its module\'s pins and wiring, core/board-chip-mcu.js)', url: 'https://raw.githubusercontent.com/nodemcu/nodemcu-devkit-v1.0/master/NODEMCU_DEVKIT_V1.0.PDF',
-  sha256: '235393563e2bcd8b75e30b36ed710f66882f240df6aac357afbf2de6e79b3d26', update: 'a new revision: its sheet 2 (the module\'s pins) read again into ESP12E, its other sheets into MCU_CHIP, then its SHA-256 here' }];
+  sha256: '235393563e2bcd8b75e30b36ed710f66882f240df6aac357afbf2de6e79b3d26', update: 'a new revision: its sheet 2 (the module\'s pins) read again into ESP12E, its other sheets into MCU_CHIP, then its SHA-256 here' },
+{ kind: 'sha256', name: 'u-blox\'s NINA-B3 data sheet (the NINA-B306\'s pins, core/board-chip-mcu.js)', url: 'https://content.u-blox.com/sites/default/files/NINA-B3_DataSheet_UBX-17052099.pdf',
+  sha256: 'e036969a27a1cedc5ec945a129fcbb271c256037e4b1e812ecc1127672d57c4c', update: 'a new revision: its table 8 and figure 4 (the pins) read again into NINA_B306, then its SHA-256 here' },
+{ kind: 'sha256', name: 'Arduino\'s Nano 33 BLE Rev2 schematic (its module\'s wiring, core/board-chip-mcu.js)', url: 'https://docs.arduino.cc/resources/schematics/ABX00071-schematics.pdf',
+  sha256: '8a7f05c68b111bf58366185d5ffd660e6717bcd67ad0eb4142ecd0b0418e66e7', update: 'a new revision: U1\'s nets read again into MCU_CHIP, then its SHA-256 here' }];
 
 // (an RP2040's or an RP2350's pin's Pico pin: GPIO0 GP0, GPIO26_ADC0 GP26; its RUN, its supplies' (an RP2350's regulator's
 // input, its OTP's and its flash's supplies the 3V3's, its regulator's ground the GND); its core's supply, DVDD, and its
@@ -434,6 +445,22 @@ export const MCU_CHIP = {
     points: {
       'RST button': { x: 48, y: 61, dir: 'in' }, 'FLASH button': { x: 48, y: 178, dir: 'in' }, LED1: { x: 113, y: 72, dir: 'out' },
       'CP2102 RXD': { x: 91, y: 156, dir: 'out' }, 'CP2102 TXD': { x: 95, y: 156, dir: 'in' }, LDO: { x: 188, y: 160, dir: 'pwr' },
+    },
+    route: {},
+  },
+  // (Arduino's schematic V6.3: U1, its antenna on the left; its sensors U2 and U7 on its second I²C, fed by P0.22; its LEDs L
+  // (through its transistor), ON (P1.09's) and RGB; its test pads, under the board, its I²C pull-ups (P1.00) and its open
+  // solder jumpers (P0.09, P0.10) not drawn)
+  'nano-33-ble': {
+    device: 'NINA-B306', package: 'module', form: 'module', names: () => NINA_B306.map(([, n]) => n), sides: [['top', 16], ['left', 5], ['bottom', 16], ['right', 18]],
+    chip: { x: 36, y: 38, w: 107, h: 93 }, as: (s) => { const m = /^P([01])\.(\d+)$/.exec(s); return m ? `P${32 * m[1] + +m[2]}` : { VCC: '3V3', VCC_IO: '3V3', RESET_N: 'RST' }[s] ?? s; },
+    to: { 'P0.13': ['L'], 'P1.09': ['ON'], 'P0.24': ['RGB red'], 'P0.16': ['RGB green'], 'P0.06': ['RGB blue'], RESET_N: ['RST button'], VBUS: ['USB VBUS'], USB_DM: ['USB D-'], USB_DP: ['USB D+'],
+      'P0.14': ['BMI270 SDA', 'BMM150 SDA'], 'P0.15': ['BMI270 SCL', 'BMM150 SCL'], 'P0.11': ['BMI270 INT1'], 'P0.20': ['BMI270 INT2'], 'P0.22': ['BMI270 VDD', 'BMM150 VDD'] },
+    points: {
+      L: { x: 380, y: 35.6, dir: 'out' }, ON: { x: 380, y: 132.4, dir: 'out' }, 'RGB red': { x: 151, y: 115, dir: 'out' }, 'RGB green': { x: 151, y: 119, dir: 'out' }, 'RGB blue': { x: 151, y: 123, dir: 'out' },
+      'RST button': { x: 294, y: 84, dir: 'in' }, 'USB VBUS': { x: 367, y: 64, dir: 'pwr' }, 'USB D-': { x: 367, y: 72, dir: 'io' }, 'USB D+': { x: 367, y: 80, dir: 'io' },
+      'BMI270 SDA': { x: 222, y: 75, dir: 'io' }, 'BMI270 SCL': { x: 222, y: 80, dir: 'out' }, 'BMI270 INT1': { x: 222, y: 84, dir: 'in' }, 'BMI270 INT2': { x: 222, y: 88, dir: 'in' }, 'BMI270 VDD': { x: 222, y: 93, dir: 'out' },
+      'BMM150 SDA': { x: 191, y: 104, dir: 'io' }, 'BMM150 SCL': { x: 191, y: 108.5, dir: 'out' }, 'BMM150 VDD': { x: 191, y: 113, dir: 'out' },
     },
     route: {},
   },

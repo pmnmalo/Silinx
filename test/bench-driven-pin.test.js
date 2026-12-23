@@ -117,8 +117,8 @@ async function shown(board, pin, [firmware, data]) {
 }
 
 test('#9642 the boards whose UART\'s RX the bench holds idle: each here, or its engine\'s own test', () => {
-  // (the ESP32s run in a Worker, their pins their own adapter's; the micro:bit's RX floats, nothing held)
-  const own = MCU_BOARDS.filter(b => b.arch !== 'esp32' && !b.rxFloats);
+  // (the ESP32s and the Nano 33 BLE Rev2 run in a Worker, their pins their own adapter's; the micro:bit's RX floats, nothing held)
+  const own = MCU_BOARDS.filter(b => !['esp32', 'nrf52840'].includes(b.arch) && !b.rxFloats);
   assert.deepEqual(own.map(b => b.id).sort(), Object.keys(DRIVES).sort());
   for (const b of own) assert.deepEqual(Object.keys(DRIVES[b.id]).sort(), Object.values(b.uarts).map(u => u.rx).sort(), b.id);
 });

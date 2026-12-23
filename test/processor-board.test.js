@@ -58,6 +58,7 @@ test('#5756 each processor board\'s project: a System of its one node (its bench
     ['d1-mini', true, 'd1-mini', 'd1mini', 'd1mini/main.py', ['bench.circ.json', 'd1mini/main.py'], [['d1mini', 'mcu', 'd1-mini', 'd1mini/main.py']], 0],
     ['nodemcu-v1', true, 'nodemcu-v1', 'nodemcu', 'nodemcu/main.py', ['bench.circ.json', 'nodemcu/main.py'], [['nodemcu', 'mcu', 'nodemcu-v1', 'nodemcu/main.py']], 0],
     ['microbit-v2', true, 'microbit-v2', 'microbit', 'microbit/main.py', ['bench.circ.json', 'microbit/main.py'], [['microbit', 'mcu', 'microbit-v2', 'microbit/main.py']], 0],
+    ['nano-33-ble', true, 'nano-33-ble', 'nano33ble', 'nano33ble/main.py', ['bench.circ.json', 'nano33ble/main.py'], [['nano33ble', 'mcu', 'nano-33-ble', 'nano33ble/main.py']], 0],
     ['nucleo-f401re', true, 'nucleo-f401re', 'nucleo', 'nucleo/build/nucleo.hex', ['bench.circ.json', 'nucleo/main.c'], [['nucleo', 'mcu', 'nucleo-f401re', 'nucleo/build/nucleo.hex']], 0],
     ['bluepill', true, 'bluepill', 'bluepill', 'bluepill/build/bluepill.hex', ['bench.circ.json', 'bluepill/main.c'], [['bluepill', 'mcu', 'bluepill', 'bluepill/build/bluepill.hex']], 0],
     ['msp-exp430g2et', true, 'msp-exp430g2et', 'g2et', 'g2et/build/g2et.hex', ['bench.circ.json', 'g2et/main.c'], [['g2et', 'mcu', 'msp-exp430g2et', 'g2et/build/g2et.hex']], 0],
@@ -85,7 +86,7 @@ test('#5756 each processor board\'s project: a System of its one node (its bench
   // (its nodes, as the Design pane and project_info read them)
   assert.deepEqual(projectDeviceInfo(r.project, { files: [BENCH_PATH, 'pico/main.py'], texts: { [BENCH_PATH]: r.writes[0].text } }).nodes.map(n => [n.id, n.kind, n.files]), [['pico', 'mcu', ['pico/main.py']], ['bench', 'circuit', [BENCH_PATH]]]);
   // (refused: no such board, an FPGA board, another board's runtime)
-  assert.deepEqual(processorProject(fresh('p'), 'basys2'), { error: 'no processor board \'basys2\' (the processor boards: arduino-uno, arduino-nano, arduino-mega, arduino-leonardo, explorer-1632, picdem2plus, pico, pico-w, pico2, pico2-w, esp32-devkitc, esp32-c3-devkitm, esp32-s3-devkitc, xiao-esp32c3, xiao-esp32s3, d1-mini, nodemcu-v1, microbit-v2, nucleo-f401re, bluepill, msp-exp430g2et, msp-exp430fr2433)' });
+  assert.deepEqual(processorProject(fresh('p'), 'basys2'), { error: 'no processor board \'basys2\' (the processor boards: arduino-uno, arduino-nano, arduino-mega, arduino-leonardo, explorer-1632, picdem2plus, pico, pico-w, pico2, pico2-w, esp32-devkitc, esp32-c3-devkitm, esp32-s3-devkitc, xiao-esp32c3, xiao-esp32s3, d1-mini, nodemcu-v1, microbit-v2, nano-33-ble, nucleo-f401re, bluepill, msp-exp430g2et, msp-exp430fr2433)' });
   assert.deepEqual(processorProject(fresh('p'), 'arduino-uno', { runtime: 'circuitpython' }), { error: 'the Arduino Uno has no Python firmware to choose' });
   assert.equal(processorProjectText('p', 'pico', 'pico/main.py'), 'Single device project \'p\' made for the Raspberry Pi Pico: its firmware pico/main.py, which blinks its LED.');
   // (the Explorer 16/32's starter, #7896: its main.c blinking its LED D3 by __delay_ms, built by Silinx's XC16)

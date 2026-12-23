@@ -566,6 +566,221 @@ _m.I2C = _Rp2I2C
 for _k in ("TouchPad", "DAC", "ADCBlock", "SDCard", "wake_reason", "sleep"):
     delattr(_m, _k)
 `;
+// an Arduino Nano 33 BLE Rev2's machine (#10124): MicroPython v1.29.0's nrf port's (ports/nrf, modules/machine) over the same
+// bridge, for ARDUINO_NANO_33_BLE_SENSE, its pins P0..P47 (P<32 + n> the chip's P1.n), by number or by name ('D2', 'A0',
+// 'LED_BUILTIN', core/esp32-chips.js ESP32_BOARDS), where it differs from the ESP32's:
+//   Pin      IN 0, OUT 1, PULL_DOWN 1, PULL_UP 3; no open drain; high(), low() (pin.c);
+//   PWM      four at once, each its own frequency, its duty a percentage, started once it has both (pwm.c);
+//   ADC      by pin or by channel, 8 bits, 0 to its 3.3 V (adc.c);
+//   UART     UART(0, baudrate) alone, on TX and RX (uart.c); SPI on D13, D11, D12, at the nearest of its rates (spi.c);
+//   I2C      I2C(0 or 1, scl, sda), at 100, 250 or 400 kHz (i2c.c);
+//   Timer    1 to 4, its period in µs, run by start() and stop() (timer.c; Timer(0) its Bluetooth's); freq() none (modmachine.c).
+const NRF = `_WHO = "Nano 33 BLE"
+def _nid(p):
+    if isinstance(p, Pin):
+        return p.id
+    if isinstance(p, str):
+        p = _CHIP["names"].get(p, int(p[1:]) if p[:1] == "P" and p[1:].isdigit() else -1)
+    if not isinstance(p, int) or p not in _CHIP["gpio"]:
+        raise ValueError("not a valid pin identifier")
+    return p
+class _NrfPin(Pin):
+    IN = 0
+    OUT = 1
+    PULL_DISABLED = 0
+    PULL_DOWN = 1
+    PULL_UP = 3
+    def __init__(self, id, mode=None, pull=None, *, value=None):
+        self.id = _nid(id)
+        if mode is not None:
+            self.init(mode, pull, value=value)
+    def init(self, mode, pull=None, *, value=None):
+        if value is not None:
+            self.value(value)
+        if mode not in (0, 1):
+            raise ValueError("invalid pin mode: %d" % mode)
+        # (the node's modes and pulls are the ESP32's: 1 an input, 3 an output; 1 a pull-down, 2 a pull-up)
+        _silinx.pin_mode(self.id, 3 if mode else 1, {1: 1, 3: 2}.get(pull, -1))
+        if value is not None:
+            self.value(value)
+    def high(self):
+        self.value(1)
+    def low(self):
+        self.value(0)
+    def name(self):
+        return "P%d" % self.id
+    def port(self):
+        return self.id // 32
+    def pin(self):
+        return self.id
+for _k in ("OPEN_DRAIN", "toggle"):
+    delattr(Pin, _k)
+_NrfPin.board = _SilinxModule()
+for _k in _CHIP["names"]:
+    setattr(_NrfPin.board, _k, _NrfPin(_CHIP["names"][_k]))
+class _NrfPWM:
+    # (the four devices: each its frequency and its four channels', [pin, duty of 65535 or None, its kind, its value])
+    _dev = [None] * 4
+    def __init__(self, pin=None, *, freq=-1, duty=-1, duty_u16=-1, duty_ns=-1, invert=-1, device=-1, channel=-1):
+        if pin is None:
+            raise ValueError("Pin missing")
+        n = _nid(pin)
+        if device == -1:
+            if None not in _NrfPWM._dev:
+                raise ValueError("all PWM devices in use")
+            device = _NrfPWM._dev.index(None)
+            channel = 0
+        elif not 0 <= device < 4:
+            raise ValueError("invalid PWM id")
+        if _NrfPWM._dev[device] is None:
+            _NrfPWM._dev[device] = [0, [None] * 4]
+        self._d = _NrfPWM._dev[device]
+        self._c = self._d[1][channel if 0 <= channel < 4 else 0] = [n, "", 0, 0]
+        self._set(freq, duty, duty_u16, duty_ns, invert)
+    def init(self, *, freq=-1, duty=-1, duty_u16=-1, duty_ns=-1, invert=-1):
+        self._set(freq, duty, duty_u16, duty_ns, invert)
+    def _set(self, freq=-1, duty=-1, duty_u16=-1, duty_ns=-1, invert=-1):
+        if freq != -1:
+            if freq > 16000000 // 3 or freq <= 125000 // 32768:
+                raise ValueError("frequency out of range")
+            self._d[0] = freq
+        for k, v in (("%", duty), ("u16", duty_u16), ("ns", duty_ns)):
+            if v != -1:
+                self._c[1] = k
+                self._c[2] = v
+        if invert != -1:
+            self._c[3] = 1 if invert else 0
+        f = self._d[0]
+        if not f or not self._c[1]:
+            return
+        for c in self._d[1]:
+            if c and c[1]:
+                u = c[2] * 65535 // 100 if c[1] == "%" else c[2] if c[1] == "u16" else c[2] * f * 65535 // 1000000000
+                u = max(0, min(65535, u))
+                _silinx.pwm(c[0], f, 65535 - u if c[3] else u)
+    def deinit(self):
+        # (stopped, its device not given back)
+        for c in self._d[1]:
+            if c and c[1]:
+                _silinx.pwm(c[0], 0, 0)
+    def freq(self, f=None):
+        if f is None:
+            return self._d[0]
+        self._set(freq=f)
+    def duty(self, d=None):
+        if d is None:
+            return {"%": self._c[2], "u16": self._c[2] * 100 // 65535}.get(self._c[1], -1)
+        self._set(duty=d)
+    def duty_u16(self, d=None):
+        if d is None:
+            return {"u16": self._c[2], "%": self._c[2] * 65535 // 100}.get(self._c[1], -1)
+        self._set(duty_u16=d)
+    def duty_ns(self, d=None):
+        if d is None:
+            return self._c[2] if self._c[1] == "ns" else -1
+        self._set(duty_ns=d)
+class _NrfADC:
+    def __init__(self, id=-1):
+        if isinstance(id, int):
+            if not 0 <= id < 8:
+                raise ValueError("ADC doesn't exist")
+            self._pin = _CHIP["adc"][id]
+        else:
+            self._pin = _nid(id)
+            if self._pin not in _CHIP["adc"]:
+                raise ValueError("invalid Pin for ADC")
+    def value(self):
+        return min(255, round(_adc_share(self._pin, 3.3) * 256))
+    def read_u16(self):
+        return self.value() * 257
+    battery_level = _no("ADC.battery_level")
+class _NrfUART(UART):
+    def __init__(self, id, baudrate, *, timeout=1, timeout_char=1):
+        if id != 0:
+            raise ValueError("UART doesn't exist")
+        if not 1200 <= baudrate <= 1000000:
+            raise ValueError("UART baudrate not supported")
+        self.id = 0
+        _silinx.uart_init(0, baudrate // 400 * 400, 8, -1, 1, 35, 42)
+    def init(self):
+        pass
+class _NrfSPI(SPI):
+    def __init__(self, id, baudrate=1000000, *, polarity=0, phase=0, bits=8, firstbit=0, sck=None, mosi=None, miso=None):
+        if id not in _CHIP["spi"]:
+            raise ValueError("SPI doesn't exist")
+        self.id = id
+        self._key = id
+        # (its pins only when the three are given)
+        self._pins = _CHIP["spi"][id] if None in (sck, mosi, miso) else (_nid(sck), _nid(mosi), _nid(miso))
+        self._was = [1000000, 0, 0, 0]
+        self.init(baudrate, polarity=polarity, phase=phase, firstbit=firstbit)
+    def init(self, baudrate=-1, *, polarity=-1, phase=-1, bits=-1, firstbit=-1):
+        w = self._was
+        for i, v in enumerate((baudrate, polarity, phase, firstbit)):
+            if v != -1:
+                w[i] = v
+        # (the first of its rates that is not below)
+        for r in (125000, 250000, 500000, 1000000, 2000000, 4000000, 8000000, 16000000, 32000000):
+            if w[0] <= r:
+                break
+        else:
+            r = 1000000
+        w[0] = r
+        SPI.init(self, r, w[1], w[2], 8, w[3], *self._pins)
+class _NrfI2C(I2C):
+    def __init__(self, id, scl, sda, *, freq=400000, timeout=50000):
+        if id not in _CHIP["i2c"]:
+            raise ValueError("I2C doesn't exist")
+        I2C.__init__(self, id, _nid(scl), _nid(sda), 100000 if freq <= 150000 else 250000 if freq < 320000 else 400000)
+class _NrfTimer:
+    ONESHOT = 0
+    PERIODIC = 1
+    # (each timer's: [its entry of _timers, its count while stopped])
+    _on = {}
+    def __init__(self, id=-1, *, period=1000000, mode=1, callback=None):
+        if id not in (0, 1, 2, 3, 4):
+            raise ValueError("Timer doesn't exist")
+        if id == 0:
+            raise ValueError("Timer reserved by Bluetooth LE stack")
+        if callback is not None and not callable(callback):
+            raise ValueError("callback must be a function")
+        self.id = id
+        self._p = period
+        self.stop()
+        self._e = [0, period if mode else 0, callback or (lambda t: None), self]
+        _NrfTimer._on[id] = [self._e, 0]
+    def start(self):
+        e, n = _NrfTimer._on[self.id]
+        if e not in _timers:
+            e[0] = _silinx.now_us() + self._p - n
+            _timers.append(e)
+    def stop(self):
+        s = _NrfTimer._on.get(self.id)
+        if s and s[0] in _timers:
+            s[1] = self.period()
+            _timers.remove(s[0])
+    def period(self):
+        e, n = _NrfTimer._on[self.id]
+        return int(self._p - (e[0] - _silinx.now_us())) if e in _timers else n
+    time = period
+    deinit = stop
+def _nrf_freq(*a):
+    # (as the board's: it has none)
+    raise NotImplementedError
+_pid = _nid
+_m.Pin = _NrfPin
+_m.PWM = _NrfPWM
+_m.ADC = _NrfADC
+_m.UART = _NrfUART
+_m.SPI = _NrfSPI
+_m.I2C = _NrfI2C
+_m.Timer = _NrfTimer
+_m.freq = _nrf_freq
+for _k in ("Temp", "RTCounter", "info"):
+    setattr(_m, _k, _no("machine." + _k))
+for _k in ("TouchPad", "DAC", "ADCBlock", "I2S", "I2CTarget", "SDCard", "SoftSPI", "bitstream", "dht_readinto", "wake_reason"):
+    delattr(_m, _k)
+`;
 // its console read a character at a time, sys.stdin and select.poll (a Pico 2's, #6644; every ESP32's, #9643, a networked
 // one's umqtt.simple's frames read from it, #9038)
 const STDIN = `class _SilinxStdin:
@@ -619,7 +834,7 @@ class _SilinxPoll:
 _module("select", poll=_SilinxPoll, POLLIN=1, POLLOUT=4, POLLERR=8, POLLHUP=16)
 `;
 // each MicroPython port's machine beyond the ESP32's (MODULES)
-const PORTS = { esp32: STDIN + ASYNCIO_SETUP, esp8266: ESP8266 + STDIN + ASYNCIO_SETUP, rp2: RP2 + STDIN + ASYNCIO_SETUP, microbit: microbitModules() };
+const PORTS = { esp32: STDIN + ASYNCIO_SETUP, esp8266: ESP8266 + STDIN + ASYNCIO_SETUP, rp2: RP2 + STDIN + ASYNCIO_SETUP, nrf: NRF + STDIN + ASYNCIO_SETUP, microbit: microbitModules() };
 
 /** The Python run before the program: its chip's description (`chip`, core/esp32-chips.js: an ESP32's when none, #6645),
  *  the modules (`port` their MicroPython port's: esp32, a Pico 2's rp2, #6644, a micro:bit's microbit, #6646:

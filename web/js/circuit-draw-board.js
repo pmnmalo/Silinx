@@ -109,6 +109,7 @@ const MCU_LAZY = {
   'xiao-esp32s3': () => import('./emulator-xiao.js').then((m) => m.xiaoArt),
   'd1-mini': () => import('./emulator-d1mini.js').then((m) => m.d1MiniArt),
   'nodemcu-v1': () => import('./emulator-nodemcu.js').then((m) => m.nodeMcuArt),
+  'nano-33-ble': () => import('./emulator-nano33.js').then((m) => m.nano33Art),
 };
 const MCU_ART = {};
 const lazy = (id) => LAZY[id] ?? MCU_LAZY[id], drawn = (id) => FPGA[id] ?? MCU_ART[id];

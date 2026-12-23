@@ -116,6 +116,7 @@ it is what its bench holds, any device kind on any bench.
 | Microcontroller: PIC16 (the PICDEM 2 Plus, PIC16F877A) | C, built outside Silinx (Microchip's XC8) | Silinx's mid-range core, `packages/silinx-pic24`'s `pic16` (#5506) | a given `.hex` |
 | Microcontroller: STM32 (the Nucleo-F401RE, the Blue Pill) | C with assembly (arm-none-eabi-gcc on the server, clang in the browser) | Silinx's Cortex-M emulator, `packages/silinx-cortexm` | a `.hex` (its `.elf` kept for the debugger) |
 | Microcontroller: MSP430 (the G2ET LaunchPad, the FR2433 LaunchPad) | C with assembly (Silinx's msp430-elf-gcc) | Silinx's MSP430 emulator, `packages/silinx-msp430` | a `.hex` (its `.elf` kept for the debugger) |
+| CPU board: Arduino Nano 33 BLE Rev2 (nRF52840) | MicroPython | MicroPython in WebAssembly, Silinx's `machine`, its nrf port's (no Cortex-M4 emulated) | `.py` files |
 | CPU board: BBC micro:bit v2 | MicroPython | the ESP32's MicroPython in WebAssembly with Silinx's `microbit` module (no Cortex-M4 emulated) | a `.hex`: MicroPython's firmware with its `.py` files |
 | SoC: Zynq (FPGA + ARM joined by AXI, #5412) | VHDL / Verilog / SystemVerilog for the PL, C for the PS | the FPGA's engines, the PS's processor engine | a bitstream and an `.elf` |
 | Digital circuit | the breadboard's drawing | the circuit's Try it | the parts, wired by hand |
@@ -127,7 +128,7 @@ it is what its bench holds, any device kind on any bench.
 | Class | Its sub-classes | Its devices |
 |---|---|---|
 | FPGA | its families: the Spartan-3E, the iCE40, the ECP5, the Artix-7… | the FPGA boards, an FPGA's own chip |
-| Microcontroller | its architectures: AVR, PIC24, PIC16, RP2040, RP2350, ESP32, nRF52, STM32, MSP430 | the processor boards, their chips |
+| Microcontroller | its architectures: AVR, PIC24, PIC16, RP2040, RP2350, ESP32, nRF52, nRF52840, STM32, MSP430 | the processor boards, their chips |
 | Co-design device | the Zynq-7000 | the Zybo Z7, the Arty Z7, the PYNQ-Z1, the PYNQ-Z2, a Zynq's own chip |
 
 A board or a chip names its sub-class, and so its class; a new family or architecture is a row of the registry. A
@@ -141,7 +142,7 @@ classes.
 
 A class has its base languages, the first its default: VHDL and Verilog for an FPGA and a co-design device's fabric; C,
 C++ and MicroPython for a microcontroller, of which each architecture takes some (an AVR C or C++; a PIC24, a PIC16, an STM32 and
-an MSP430 C; an ESP32, an RP2350 and an nRF52 MicroPython; an RP2040 MicroPython or C).
+an MSP430 C; an ESP32, an RP2350, an nRF52 and an nRF52840 MicroPython; an RP2040 MicroPython or C).
 
 The registry also has what New Source makes and Import Source takes for each kind of device and each place, and whether
 its drawings show their gate-level schematic and their HDL (`core/source-types.js` answers from it).
@@ -204,6 +205,7 @@ nor does a vendor's tool run from Silinx; a microcontroller's: its program runs 
 | Microcontroller | ESP32-C3 | ESP32-C3-DevKitM-1; XIAO ESP32C3 | MicroPython; C | compiled by Silinx's clang | over its raw REPL |
 | Microcontroller | RP2350 (Pico 2) | Raspberry Pi Pico 2; Raspberry Pi Pico 2 W | MicroPython | — | over its raw REPL; onto its CIRCUITPY drive |
 | Microcontroller | nRF52 (micro:bit) | BBC micro:bit v2 | MicroPython | made of its program and MicroPython's firmware | onto its MICROBIT drive |
+| Microcontroller | nRF52840 (Nano 33 BLE) | Arduino Nano 33 BLE Rev2 | MicroPython | — | over its raw REPL |
 | Microcontroller | STM32 | Nucleo-F401RE; Blue Pill | C | compiled by arm-none-eabi-gcc (in the browser, clang) | by an ST-Link (SWD) |
 | Microcontroller | MSP430 (LaunchPad) | MSP-EXP430G2ET; MSP-EXP430FR2433 | C | compiled by Silinx's msp430-elf-gcc | by its eZ-FET (Spy-Bi-Wire) |
 | Co-design device | Zynq-7000 | Digilent Zybo Z7; Digilent Arty Z7; Digilent PYNQ-Z1; TUL PYNQ-Z2 | VHDL; Verilog | the Silinx toolchain (2 of its 7 parts); AMD Vivado | over JTAG |
@@ -938,6 +940,36 @@ wireless chip's, none of its pins (the bench's Try it shows none: no live LED on
 W's with the Pico 2's RP2350 and 4 MiB flash, its silkscreen "Raspberry Pi Pico 2 W"; its bench's part `pico2-w`, the
 Pico's pinout.
 
+### The Arduino Nano 33 BLE Rev2
+
+An Arduino Nano 33 BLE Rev2 (#10124, `board: 'nano-33-ble'`, its device `nano33ble`) is a microcontroller device in
+MicroPython alone, **behavioural and said so**: its device kind is `mcu:nrf52840`, its Board Type Arduino's (`type: 'avr'`).
+It takes no Arduino sketch and no C: the Uno's and the Nano's programs and examples are not offered on it, nor its own on them.
+
+- **Its engine** is the ESP32's, with the `machine` of MicroPython's nrf port (v1.29.0, `core/esp32-python.js`'s `nrf`):
+  `Pin` (no open drain, no `toggle()`), `UART(0)`, `SPI(0)` to `SPI(3)`, `I2C(0)` and `I2C(1)`, `ADC` (8 bits), four `PWM`
+  devices (a duty in percent), `Timer(1)` to `Timer(4)` (a period in µs, run by `start()`; `Timer(0)` is Bluetooth's). Its
+  errors are the port's. `Pin.irq`, `Temp`, `RTCounter` and the sleep modes are refused, said by name.
+- **Its pins** are the chip's, `P0` to `P47` (P1.n is `P<32 + n>`); a program also names them as the board does:
+  `Pin('D2')`, `Pin('A0')`, `Pin('LED_BUILTIN')`. They are at 3.3 V and never take 5 V: the circuit's check says it.
+  Each pin, its LED's and its sensors' are as Arduino's schematic (ABX00071, V6.3) and full pinout have them; its data sheet
+  (section 1) says that it is not 5 V tolerant.
+- **Its size** is its data sheet's (section 5.1): 43.18 x 17.78 mm, its rows 15.24 mm (0.6 inch) apart.
+- **Its 5V pin** (`VUSB` in a circuit) is not connected, as the board is made: its VUSB pads have to be soldered first.
+  Its 3V3 and GND power the breadboard.
+- **Its LED** is D13's, lit at 1. Its power LED, its RGB LED, its motion sensors (BMI270, BMM150), its reset button and
+  its radio are not simulated.
+- **MicroPython's firmware**: the project names none for the Rev2; the closest is the Nano 33 BLE Sense's, whose drivers are for
+  that board's sensors.
+- **Its drawing** has its pins' names beside its pads; the real board has them printed underneath. It is loaded on first
+  use.
+- **Show inside** draws its NINA-B306 module's 55 pins (u-blox's NINA-B3 data sheet, R15, table 8 and figure 4), wired as Arduino's
+  schematic: its headers, its LEDs (the power LED is on P1.09), its sensors, its reset button and its USB. The pins of the
+  module's inner rows are drawn on its nearest side. Its test pads and its open solder jumpers are not drawn.
+- **Its examples** are the ESP32-C3's shield's, its inputs on pins of their own (`blinky-nano33ble` … `uart-nano33ble`).
+
+Not tried on a real board.
+
 ### The micro:bit
 
 A BBC micro:bit v2 (`board: 'microbit-v2'`, #6646, `core/bench-sim-nrf52.js`) is a microcontroller device in
@@ -1427,7 +1459,7 @@ PIC16F877A is a device of the bench, on the PICDEM 2 Plus (`picdem2plus`).
   - **whole, in the device's Part Info:** its section Simulation, every note of every engine it can run on, a Zynq board's
     processing system too, and which of that board's own parts the bench has or not (its LEDs and buttons, its HDMI, its
     audio: `PS_BOARD_FIDELITY`, an entry for each board with a processing system, asked of a new one by the notes'
-    test), and a processor board's own notes, beside its engine's (`MCU_BOARD_FIDELITY`: the XIAOs' and the ESP8266 boards'); the MCP's
+    test), and a processor board's own notes, beside its engine's (`MCU_BOARD_FIDELITY`: the XIAOs', the ESP8266 boards' and the Nano 33 BLE Rev2's); the MCP's
     `part_info` the same;
   - **when a program uses it:** a warning, once a run, that names what the program uses and what happens instead (an
     Arduino's SPI as a peripheral, a Pico's second core, an MQTT client's QoS 1, an FPGA's second clock), never a silent
@@ -1452,7 +1484,7 @@ it begins with (#5041): Circuit, Single device (one board), or Multi-device, an 
 (`uart-avr`, #4702). There is no System document and no System editor any more (#6678). What the bench is made of:
 
 - **the devices are the bench's board and instrument parts** (#6433): an FPGA board, an Arduino Uno, Nano, Mega 2560 or Leonardo, the
-  Explorer 16/32, a Raspberry Pi Pico, Pico W, Pico 2 or Pico 2 W, an ESP32 DevKitC, ESP32-C3 or ESP32-S3, a XIAO ESP32C3 or ESP32S3, a D1 mini, a NodeMCU, a BBC micro:bit v2,
+  Explorer 16/32, a Raspberry Pi Pico, Pico W, Pico 2 or Pico 2 W, an ESP32 DevKitC, ESP32-C3 or ESP32-S3, a XIAO ESP32C3 or ESP32S3, a D1 mini, a NodeMCU, an Arduino Nano 33 BLE Rev2, a BBC micro:bit v2,
   a Nucleo-F401RE or a Blue Pill (STM32), an MSP430 LaunchPad (G2ET, FR2433) (`core/boards-mcu.js` MCU_BOARDS), a Zynq
   board, the Terminal and the MQTT broker. A
   part's **label names its device** (`uno`, `fpga`, `term`), and is its folder's name; its device's settings (an FPGA's top
@@ -1536,7 +1568,7 @@ project's devices (#5414, #5416's phase 2).
 | Device | Holds | Board |
 |---|---|---|
 | FPGA | a module of the project (HDL or a drawing) as the device's top | a Silinx board and its pins |
-| Microcontroller | its program: C, C++, an Arduino sketch or assembly built by its toolchain (Build), MicroPython or CircuitPython (`.py`), or a given `.hex` / `.elf` / `.uf2` | Arduino Uno / Nano (ATmega328P) and Mega 2560 (ATmega2560, #10121), Leonardo (ATmega32U4, #10121), the Explorer 16/32 (PIC24FJ1024GB610, #5484), the PICDEM 2 Plus (PIC16F877A, #5506), Raspberry Pi Pico, Pico W, Pico 2 and Pico 2 W, ESP32 DevKitC, ESP32-C3 and ESP32-S3, XIAO ESP32C3 and ESP32S3, LOLIN D1 mini, NodeMCU DevKit v1.0, BBC micro:bit v2, Nucleo-F401RE and Blue Pill (STM32), MSP-EXP430G2ET and MSP-EXP430FR2433 (`core/bench-doc.js` MCU_BOARDS) |
+| Microcontroller | its program: C, C++, an Arduino sketch or assembly built by its toolchain (Build), MicroPython or CircuitPython (`.py`), or a given `.hex` / `.elf` / `.uf2` | Arduino Uno / Nano (ATmega328P) and Mega 2560 (ATmega2560, #10121), Leonardo (ATmega32U4, #10121), the Explorer 16/32 (PIC24FJ1024GB610, #5484), the PICDEM 2 Plus (PIC16F877A, #5506), Raspberry Pi Pico, Pico W, Pico 2 and Pico 2 W, ESP32 DevKitC, ESP32-C3 and ESP32-S3, XIAO ESP32C3 and ESP32S3, LOLIN D1 mini, NodeMCU DevKit v1.0, Arduino Nano 33 BLE Rev2, BBC micro:bit v2, Nucleo-F401RE and Blue Pill (STM32), MSP-EXP430G2ET and MSP-EXP430FR2433 (`core/bench-doc.js` MCU_BOARDS) |
 | Circuit | a `.circ.json` (breadboards, 74xx, an Arduino on a breadboard) | — |
 | Peripheral | a model: a serial terminal, a potentiometer (ADC), an I²C sensor, an OLED, a servo, an MQTT broker, a VGA monitor | — |
 | Zynq (with its roadmap) | the PS's program and the PL's module | Zybo Z7, Arty Z7, PYNQ-Z1, PYNQ-Z2 |

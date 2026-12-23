@@ -40,7 +40,7 @@ test('#6645 new_project on each: its node and starter, project_info, checked; si
     assert.deepEqual(lines(r.text), [`Single device project '${name}' made for the ${title}: its firmware ${node}/main.py, which blinks its LED.`]);
     assert.deepEqual(r.data, { project: name, board, node, firmware: `${node}/main.py`, system: 'bench.circ.json', trusted: false });
     const py = fs.readFileSync(path.join(P.projectDir(name), `${node}/main.py`), 'utf8');
-    assert.ok(py.startsWith(`# main.py: the starter program of a ${title}'s project (MicroPython): an LED on GPIO2 on and off every half second.\n`) && py.includes('led = Pin(2, Pin.OUT)\non = False\n'), py);
+    assert.ok(py.startsWith(`# main.py: the starter program of an ${title}'s project (MicroPython): an LED on GPIO2 on and off every half second.\n`) && py.includes('led = Pin(2, Pin.OUT)\non = False\n'), py);
     assert.equal(lines((await ok('project_info', { project: name })).text)[0], `${name}: one device on its bench, the ${title} (${mcu})`);
     const c = await ok('check_drawing', { project: name, file: 'bench.circ.json' });
     assert.deepEqual([lines(c.text)[0], c.data.errors, c.data.warnings], [`Bench ${name}: 1 device, 0 cables`, [], []]);   // (its bench's node not a device, #9169)

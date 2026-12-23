@@ -1,6 +1,6 @@
 // The test rig's cases (#1830): each board of the rig with the examples it runs: a processor board's own examples (its
 // board's, core/examples.js), an FPGA board's every FPGA example, made for that board. Pure functions.
-import { EXAMPLE_ORDER, PROCESSOR_EXAMPLES, exampleBoardOf } from '../../core/examples.js';
+import { EXAMPLE_ORDER, PROCESSOR_EXAMPLES, BOARD_SUFFIX, exampleBoardOf } from '../../core/examples.js';
 import { mcuBoard } from '../../core/bench-doc.js';
 
 /** The examples that run on the board `id`: [] for a processor board with none of its own. */
@@ -8,8 +8,8 @@ export function examplesOf(id) {
   const b = mcuBoard(id);
   if (!b) return EXAMPLE_ORDER;
   const all = PROCESSOR_EXAMPLES[b.type ?? b.arch] ?? [];   // (its Board Type's: a Pico 2's the Pico's)
-  // (a type whose boards have each its examples: this board's; else its type's)
-  return all.some(exampleBoardOf) ? all.filter((n) => exampleBoardOf(n) === id) : all;
+  // (a board with examples of its own: those; else its type's that are no other board's, an Arduino Nano's the Uno's, #10124)
+  return all.filter((n) => exampleBoardOf(n) === (BOARD_SUFFIX[id] ? id : null));
 }
 
 /** The cases [{ example, board }] of the rig, of `boards` (their names on it) and `examples` alone when given; throws on a

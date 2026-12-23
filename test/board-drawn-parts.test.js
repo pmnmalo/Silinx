@@ -28,6 +28,7 @@ const { stm32Art } = await import('../web/js/emulator-stm32.js');
 const { xiaoArt } = await import('../web/js/emulator-xiao.js');
 const { d1MiniArt } = await import('../web/js/emulator-d1mini.js');
 const { nodeMcuArt } = await import('../web/js/emulator-nodemcu.js');
+const { nano33Art } = await import('../web/js/emulator-nano33.js');
 const { mcuPlaces, drawMcuParts } = await import('../web/js/circuit-draw-mcu.js');
 
 // the gaps the audit found (#8362), by board: what is not drawn on the bench, each with its issue
@@ -84,11 +85,11 @@ function described(b) {
 // what the bench draws live of it: the Explorer's parts (web/js/circuit-draw-explorer.js), else its LED (its art's `l`) and
 // its own parts (web/js/circuit-draw-mcu.js, #8366: the micro:bit's display, buttons and touch logo, #8536, the LaunchPads', the
 // Nucleo's B1)
-const LOADED = { 'xiao-esp32s3': xiaoArt, 'd1-mini': d1MiniArt, 'nodemcu-v1': nodeMcuArt };   // (a drawing loaded on first use, #10123)
+const LOADED = { 'xiao-esp32s3': xiaoArt, 'd1-mini': d1MiniArt, 'nodemcu-v1': nodeMcuArt, 'nano-33-ble': nano33Art };   // (a drawing loaded on first use, #10123)
 function live(b) {
   if (b.id === 'explorer-1632') return EXPLORER_PLACES.map((q) => q.part);
   if (b.id === 'picdem2plus') return PICDEM_PLACES.map((q) => q.part);
-  const art = b.arch === 'avr' ? arduinoArt(b) : b.arch === 'stm32' ? stm32Art(b.id) : /^rp20|^rp23/.test(b.arch) ? picoArt(b.id) : LOADED[b.id]?.(b.id);
+  const art = LOADED[b.id] ? LOADED[b.id](b.id) : b.arch === 'avr' ? arduinoArt(b) : b.arch === 'stm32' ? stm32Art(b.id) : /^rp20|^rp23/.test(b.arch) ? picoArt(b.id) : null;
   return [...(art?.l ? ['LED'] : []), ...new Set(mcuPlaces(b.id).map((q) => q.part))];
 }
 

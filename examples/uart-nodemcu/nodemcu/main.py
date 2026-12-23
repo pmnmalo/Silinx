@@ -1,4 +1,4 @@
-# main.py: the uart example (the FPGA's: serial communication with a terminal) on an NodeMCU DevKit v1.0 with its shield,
+# main.py: the uart example (the FPGA's: serial communication with a terminal) on a NodeMCU DevKit v1.0 with its shield,
 # in MicroPython, on its USB serial port (its console): each line received is sent back (an echo), and shown. The
 # ESP32's MicroPython reads its console a line at a time, with input(); a Timer watches BTN0 meanwhile.
 #   console  : what you type comes back, once you press Enter

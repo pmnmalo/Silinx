@@ -24,7 +24,7 @@ test('#6645 the examples: the DevKitC\'s, the S3\'s, the C3\'s; their boards by 
 
 test('#6645 the examples\' files are scripts/esp32-examples.mjs\'s', () => {
   const files = boardExamples(ROOT);
-  assert.equal(Object.keys(files).length, 114);   // (19 a board, but the DevKitC's, written by hand: the S3's, the C3's, the XIAOs' and the D1 mini's and the NodeMCU's)
+  assert.equal(Object.keys(files).length, 133);   // (19 a board, but the DevKitC's, written by hand: the S3's, the C3's, the XIAOs' and the D1 mini's, the NodeMCU's and the Nano 33 BLE Rev2's)
   for (const [f, text] of Object.entries(files)) assert.equal(fs.readFileSync(path.join(ROOT, f), 'utf8'), text, f);
 });
 

@@ -50,7 +50,7 @@ export const processorBoardOf = pj => (systemOnBench(pj) && mcuBoard(pj?.board) 
 export const isMultiDevice = pj => systemOnBench(pj) && !processorBoardOf(pj);
 
 // its node's id: the board's short name
-const NODE_ID = { 'arduino-uno': 'uno', 'arduino-nano': 'nano', 'arduino-mega': 'mega', 'arduino-leonardo': 'leonardo', 'explorer-1632': 'pic', picdem2plus: 'pic16', pico: 'pico', 'pico-w': 'picow', pico2: 'pico2', 'pico2-w': 'pico2w', 'esp32-devkitc': 'esp32', 'esp32-c3-devkitm': 'esp32c3', 'esp32-s3-devkitc': 'esp32s3', 'xiao-esp32c3': 'xiaoc3', 'xiao-esp32s3': 'xiaos3', 'd1-mini': 'd1mini', 'nodemcu-v1': 'nodemcu', 'microbit-v2': 'microbit', 'nucleo-f401re': 'nucleo', bluepill: 'bluepill', 'msp-exp430g2et': 'g2et', 'msp-exp430fr2433': 'fr2433' };
+const NODE_ID = { 'arduino-uno': 'uno', 'arduino-nano': 'nano', 'arduino-mega': 'mega', 'arduino-leonardo': 'leonardo', 'explorer-1632': 'pic', picdem2plus: 'pic16', pico: 'pico', 'pico-w': 'picow', pico2: 'pico2', 'pico2-w': 'pico2w', 'esp32-devkitc': 'esp32', 'esp32-c3-devkitm': 'esp32c3', 'esp32-s3-devkitc': 'esp32s3', 'xiao-esp32c3': 'xiaoc3', 'xiao-esp32s3': 'xiaos3', 'd1-mini': 'd1mini', 'nodemcu-v1': 'nodemcu', 'nano-33-ble': 'nano33ble', 'microbit-v2': 'microbit', 'nucleo-f401re': 'nucleo', bluepill: 'bluepill', 'msp-exp430g2et': 'g2et', 'msp-exp430fr2433': 'fr2433' };
 /** The node's id of the processor board `id`. */
 export const processorNodeId = id => NODE_ID[id] ?? 'mcu';
 
@@ -85,7 +85,7 @@ const AVR_ASMS = { 'arduino-mega': AVR_MEGA_ASM, 'arduino-leonardo': AVR_LEONARD
 /** The AVR starter's program, as an Intel HEX: what its build makes of AVR_ASM (test/processor-board.test.js assembles it
  *  and runs it; none shipped, #7787). */
 export const AVR_BLINK_HEX = ':1000000000E204B920E0202725B945E150E060E096\n:0E0010006A95F1F75A95D9F74A95C1F7F4CFE2\n:00000001FF\n';
-const MICROPYTHON = (board, pin) => `# main.py: the starter program of a ${board}'s project (MicroPython): its LED on and off every half second.
+const MICROPYTHON = (board, pin) => `# main.py: the starter program of ${/^[AE]/.test(board) ? 'an' : 'a'} ${board}'s project (MicroPython): its LED on and off every half second.
 from machine import Pin
 import time
 
@@ -94,6 +94,8 @@ while True:
     led.toggle()
     time.sleep(0.5)
 `;
+// (for a Pin with no toggle(): its level kept by the program)
+const keptLevel = (py) => py.replace(/(led = Pin\(.*\)\n)/, '$1on = False\n').replace('    led.toggle()\n', '    on = not on\n    led.value(on)\n');
 // (a micro:bit's, #6646: its display's heart beating, as the micro:bit's own first program)
 const MICROBIT = `# main.py: the starter program of a BBC micro:bit v2's project (MicroPython): a heart that beats on its display.
 from microbit import *
@@ -312,7 +314,8 @@ export function starterFiles(board, id, runtime = null, lang = null) {
   // (an ESP32's Pin has no toggle(), MicroPython's RP2040's only: its level kept by the program, #5875)
   // (on GPIO2, or where its maker's own first program has it: `starterLed`, #10123)
   const gpio = Number((b.starterLed ?? 'GPIO2').slice(4));
-  if (b.arch === 'esp32') return { firmware: `${id}/main.py`, files: [{ path: `${id}/main.py`, text: MICROPYTHON(b.name, gpio).replace('its LED on', `${b.led ? 'its' : 'an'} LED on GPIO${gpio} on`).replace(`led = Pin(${gpio}, Pin.OUT)\n`, `led = Pin(${gpio}, Pin.OUT)\non = False\n`).replace('    led.toggle()\n', '    on = not on\n    led.value(on)\n') }] };
+  if (b.port === 'nrf') return { firmware: `${id}/main.py`, files: [{ path: `${id}/main.py`, text: keptLevel(MICROPYTHON(b.name, `'${b.starterLed}'`)) }] };
+  if (b.arch === 'esp32') return { firmware: `${id}/main.py`, files: [{ path: `${id}/main.py`, text: keptLevel(MICROPYTHON(b.name, gpio).replace('its LED on', `${b.led ? 'its' : 'an'} LED on GPIO${gpio} on`)) }] };
   // (an STM32 board's C, #6647: its firmware the .hex its Build makes)
   if (b.build === 'stm32') return { firmware: builtFirmwarePath(id, id), files: [{ path: `${id}/main.c`, text: stm32Starter(board) }] };
   // (a PIC16 board's C, #5506: built outside Silinx, no firmware till its .hex is given)
