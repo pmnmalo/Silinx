@@ -70,8 +70,15 @@ export const psTopped = (d) => !!d && (!!d.psMap || !!d.psFn || Object.keys(d.ps
 /** Whether the FPGA node `n` is complete with no module of its own (#9657): a Zynq's PS's program on its board's pins over EMIO
  *  lines (its function in the PL too), its PL Silinx's top alone. Not with a register map: its registers are a module's ports. */
 export const psAlone = (n) => !!n && !n.module && !!n.ps && !n.psMap && Object.keys(n.psEmio ?? {}).length > 0;
-/** The top the project `pj` is built from, its build's files' name (build/<top>.bit): Silinx's, else its own. */
-export const builtTop = (pj) => (pj?.top && psTopped(pj) ? psTopName(pj.top) : pj?.top);
+/** What such a device's top is named after: its program's folder, the device's (zybo of zybo/ps/main.c), with no __ and no
+ *  last _, which a device may have and VHDL refuses in `<name>_zynq` (cpu_: cpu_zynq). */
+export const psAloneName = (n) => (/^([A-Za-z]\w*)\/ps\//.exec(String(n?.ps ?? ''))?.[1] ?? 'fpga').replace(/_+/g, '_').replace(/_$/, '');
+/** The top the project `pj` is built from, its build's files' name (build/<top>.bit): Silinx's (its one device's with no
+ *  module of its own too, #9657), else its own; none, nothing to build. */
+export const builtTop = (pj) => (pj?.top ? (psTopped(pj) ? psTopName(pj.top) : pj.top)
+  : devicesOnBench(pj) && oneFpga(pj) && psAlone(pj) ? psTopName(psAloneName(pj)) : pj?.top);
+/** What the project `pj`'s flow implements, or none: its top module, else Silinx's top of its one device with no module (#9657). */
+export const flowTop = (pj) => pj?.top || builtTop(pj);
 
 /** What the project `pj`'s bench holds, as Open Project's list says it (#7925, the maintainer's decision: no type of
  *  project shown): 'no device', the board of its one device (its own board else), or 'N devices'; read without its

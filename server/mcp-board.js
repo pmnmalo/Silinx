@@ -9,7 +9,7 @@
 import { toolError, readProject, redactor, PROJECT, STR } from './mcp-util.js';
 import { TOOLS } from './programmer-values.js';
 import * as P from './projects.js';
-import { devicesApart, noDevice } from '../core/project-devices.js';
+import { builtTop, devicesApart, noDevice } from '../core/project-devices.js';
 
 // (the most a programming waits: openFPGALoader writing a flash of 16 MB, iMPACT's Identify)
 const TIMEOUT_MS = 600000;
@@ -161,12 +161,12 @@ export const BOARD_TOOLS = [
       const pj = await readProject(name);
       // (no device chosen, its devices each in its folder (#7925, the maintainer's decision): the one alone programmed, several
       // asked for (device), never one of them taken on its own; * every one, Program All, the explicit choice)
-      const ids = devicesApart(pj) ? await programmable(name, pj) : null;
+      const ids = (pj.top || !builtTop(pj)) && devicesApart(pj) ? await programmable(name, pj) : null;
       if (ids && ids.length === 1) return programNodes(name, { node: ids[0], connected, tool, position, force }, signal);
       if (ids) throw toolError(ids.length ? `device: which device to program: ${ids.join(', ')} (or * every one, Program All)` : `the project '${name}' has no device to program on its bench`);
       if (noDevice(pj)) throw toolError(`the project '${name}' has no device on its bench: place a board or a device on it, then program it`);
       if (connected !== undefined) throw toolError('connected: the board of a device of the bench (device)');
-      if (!pj.top) throw toolError(`'${name}' has no top module: set_top first`);
+      if (!builtTop(pj)) throw toolError(`'${name}' has no top module: set_top first`);
       const { startProgramming } = await import('./impl-routes.js');
       const job = await waited(() => startProgramming({ project: name, ...(tool && { tool }), ...(position != null && { position }), force }), signal, 'programming');
       const redact = await redactor(), lines = job.lines.map(redact), ok = job.status === 'ok', r = job.result || {};

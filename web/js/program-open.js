@@ -16,13 +16,13 @@ import { deviceFamily, familyName } from '/packages/silinx-fpga/src/parts.js';
 import { familyProfile } from '/core/family-profile.js';
 import { refusedProject, isTrusted } from '/core/trust.js';
 import { noWebUsb } from '/core/webusb-support.js';
-import { builtTop } from '/core/project-devices.js';
+import { builtTop, flowTop } from '/core/project-devices.js';
 
 export function mountOpenProgram(page, line = null) {
   const pj = S.project;
   const board = S.devices?.boards.find(b => b.id === pj?.board) || null;
   const prog = projectTool().program, flash = prog.target === 'spi-flash';
-  const ext = prog.file.replace('{top}', ''), file = pj?.top ? `build/${prog.file.replace('{top}', builtTop(pj))}` : '';
+  const ext = prog.file.replace('{top}', ''), file = flowTop(pj) ? `build/${prog.file.replace('{top}', builtTop(pj))}` : '';
   const info = h('div', { class: 'imp-file', style: { color: 'var(--grey-2)', margin: '6px 0' } });
   const tool = board?.programmer?.tools?.openFPGALoader, usb = tool?.usb || 'USB';
   // (the browser edition programs only the boards whose USB it drives)

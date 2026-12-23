@@ -8,7 +8,7 @@ import { readRegmap } from './regmap.js';
 import { zynqPlTop } from './zynq-pl-top.js';
 import { nodeEmio, psEmioProblems, psFnProblems, psMapProblems } from './zynq-ps-map.js';
 import { psProblems } from './zynq-ps.js';
-import { psAlone, psTopped } from './project-devices.js';
+import { psAlone, psAloneName, psTopped } from './project-devices.js';
 import { singleBenchSystem } from './project-bench-model.js';
 import { withNodePins } from './bench-constraints.js';
 import { BENCH_PATH } from './bench-doc.js';
@@ -41,7 +41,7 @@ export async function nodePlTop(node, { ports, read }) {
   const lang = baseLang(node) === 'verilog' ? 'verilog' : 'vhdl', lines = nodeEmio(node);
   const fn = node.psFn ? (await import('./zynq-pl-fn.js')).plFunction(node, await read(node.psFn)) : null;
   if (fn?.error) throw new Error(fn.error);
-  const module = psAlone(node) ? { name: node.id, ports: [], none: true } : { name: node.module, ports: await ports() };
+  const module = psAlone(node) ? { name: psAloneName(node), ports: [], none: true } : { name: node.module, ports: await ports() };
   const t = zynqPlTop({ module, map: r.regmap, pins: node.pins || {}, emio: lines.map(({ line, dir }) => ({ line, dir })), fn, lang, fixedIo: false });
   if (t.errors.length) throw new Error(`${node.id}: ${t.errors.join('; ')}`);
   const file = `${node.id}/${t.file}`;
@@ -56,7 +56,7 @@ export async function nodePlTop(node, { ports, read }) {
 export function loneNode(pj, benchText) {
   let m;
   try { m = JSON.parse(benchText); } catch { return null; }
-  return singleBenchSystem(pj, m, BENCH_PATH)?.nodes.find((n) => n.module === pj.top) ?? null;
+  return singleBenchSystem(pj, m, BENCH_PATH)?.nodes.find((n) => (n.module || null) === (pj.top || null)) ?? null;
 }
 
 /** The problems of a lone Zynq device's PS (`node`, loneNode's), as Check Bench says them of one of several: its program, its
@@ -81,11 +81,12 @@ export async function loneBuild(pj, { benchText, files, ports, read, steps = [] 
   if (!psTopped(pj) || steps?.some((s) => /^post(synth|trans|map|par)$/.test(s))) return null;
   const bare = loneNode(pj, benchText);
   if (!bare) throw new Error(`the bench of '${pj.name}' holds no device of its top ${pj.top}`);
+  const from = psAlone(bare) ? null : pj.constraints;   // (with no module of its own, #9657: its lines' alone, a file left of one it had not read)
   const wrong = [...psMapProblems(bare, files), ...psFnProblems(bare, files), ...psEmioProblems(bare)];
   if (wrong.length) throw new Error(wrong.join('; '));
-  const own = pj.constraints ? await read(pj.constraints) : '';
-  const node = withNodePins({ nodes: [bare] }, { [pj.constraints]: own }).system.nodes[0];
-  const t = await nodePlTop(node, { ports, read }), top = `${LONE_TOP_DIR}/${t.file}`, copy = `${LONE_TOP_DIR}/${pj.constraints || `${node.id}/${t.top}.xdc`}`;
+  const own = from ? await read(from) : '';
+  const node = from ? withNodePins({ nodes: [bare] }, { [from]: own }).system.nodes[0] : { ...bare, pins: {} };
+  const t = await nodePlTop(node, { ports, read }), top = `${LONE_TOP_DIR}/${t.file}`, copy = `${LONE_TOP_DIR}/${from || `${node.id}/${t.top}.xdc`}`;
   const extra = t.extra.map((x) => ({ path: `${LONE_TOP_DIR}/${x.file}`, lang: x.lang, text: x.text }));
   return {
     project: { ...pj, top: t.top, files: [...(pj.files || []), ...extra.map(({ path, lang }) => ({ path, lang, role: 'design' })), { path: top, lang: t.lang, role: 'design' }], ...(t.constraints ? { constraints: copy } : {}) },

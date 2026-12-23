@@ -13,6 +13,7 @@ import { plTopWiring } from './zynq-pl-top.js';
 import { fnErrors, unfinished } from './zynq-pl-slaves.js';
 import { ps7Init } from './zynq-ps7.js';
 import { nodePs } from './zynq-ps-clocks.js';
+import { psAloneName } from './project-devices.js';
 
 /** A register's signal's pins (the slave's port, or a module's): its name alone at 1 bit, name[i] each bit else. */
 export const sigPins = (name, width) => (width === 1 ? [name] : Array.from({ length: width }, (_, i) => `${name}[${i}]`));
@@ -20,7 +21,7 @@ export const sigPins = (name, width) => (width === 1 ? [name] : Array.from({ len
 /** The wires of FPGA node `n`'s map `map` (null: none; its module's ports `ports`) between its PS node `psId` and its module;
  *  `fn` its program's function in the PL (core/zynq-pl-fn.js), checked beside them. */
 export function psPlPlan(n, map, ports, psId, fn = null) {
-  const module = n.module ? { name: n.module, ports } : { name: n.id, ports: [], none: true };   // (no module: its function alone, #9657)
+  const module = n.module ? { name: n.module, ports } : { name: psAloneName(n), ports: [], none: true };   // (no module: its function alone, #9657)
   const w = plTopWiring(module, map, n.pins ?? {});
   const errors = [...w.errors, ...(fn ? fnErrors(fn, module, map) : [])].map((e) => `${n.id}: ${e}`);
   const wires = [], reads = [];

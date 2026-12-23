@@ -1763,11 +1763,12 @@ is no pin of the board, a clock's pin, two lines on one pin and a board with no 
 one of the module's ports is on. Implement adds the lines' pins, each with its board's I/O standard, to the build
 folder's copy of the constraints file: the project's is not changed. The module may then have no pin of its own on the
 board. The build plan calls the device out of date once its register map's path or its EMIO lines change.
-A Zynq device beside others on the bench needs **no module of its own** (#9657, `core/project-devices.js` `psAlone`) when it has a
-PS program and EMIO lines: its PL is Silinx's top alone, `<device>_zynq`: the PS7, the lines and its PL function, if any. Check
-Bench calls it complete, Simulate, Try it and Implement run it, and the Implementation tab has its processes. Its build's
-constraints are its lines' alone: a constraints file left of a module it had is not read. With a register map it needs a module,
-whose ports are the map's registers; with neither a module nor EMIO lines it is an FPGA node with no module, as any other.
+A Zynq device needs **no module of its own** (#9657, `core/project-devices.js` `psAlone`) when it has a
+PS program and EMIO lines: its PL is Silinx's top alone, `<device>_zynq` (`__` made `_` and a last `_` dropped, which VHDL
+refuses: `cpu_` gives `cpu_zynq`): the PS7, the lines and its PL function, if any. Check Bench calls it complete, Simulate,
+Try it and Implement run it, and the Implementation tab has its processes. Its build's constraints are its lines' alone: a
+constraints file left of a module it had is not read. With a register map it needs a module, whose ports are the map's
+registers; with neither a module nor EMIO lines it is an FPGA node with no module, as any other.
 
 A Zynq device **alone on its project's bench**, no terminal nor other device, is checked, built, simulated and tried the same
 (#9683, `core/zynq-pl-build.js` `loneBuild`, both editions'). Its register map, its PL function and its lines are its part's, read into the
@@ -1777,7 +1778,9 @@ file, are written in `build/zynq/`, the bitstream and the reports are `build/<mo
 pages and the MCP's tools read them by that name. The Silinx toolchain alone builds it: a project that chose AMD Vivado is
 built by the Silinx toolchain, its Toolchain list locked, and Vivado asked for by name is refused. A simulation model
 (Post-Synthesis…) stays the module's own, which its test bench tests. With no map, function nor line, its module is its top, built as
-any other device alone.
+any other device alone. With no module of its own (above) its build is `build/<device>_zynq…`; the Implementation tab has its
+processes but those of a module's source, ports and models (Check Syntax, RTL Schematic, I/O Pin Planning, the simulation models,
+the logic analyzer), and its project has no top module.
 
 Silinx has no **AXI GPIO** (#9245, the maintainer's decision). Xilinx's AXI GPIO is a peripheral of the PL that gives a program
 registers whose bits are pins; the PS–PL register map already gives it registers of its own on the same bus, with the
