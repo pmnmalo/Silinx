@@ -400,8 +400,8 @@ async function checkSyntaxInner(mod, sim, id, hierarchy) {
   const design = cTop ? null : elaborate(lib, mod);
   // (an HDL file its drawing could not generate again, #303: an error of the file, the drawing's errors in it)
   const stale = srcs.filter(s => syncState.staleHdl?.[s.path]).map(s => {
-    const { from, why } = syncState.staleHdl[s.path];
-    return { severity: 'error', file: s.path, line: 1, col: 1, tool: 'Silinx', message: `${s.path} is not up to date: ${from} cannot generate it, ${why}. Fix ${from} (its HDL is then generated again).` };
+    const { from, why, notLoaded } = syncState.staleHdl[s.path];
+    return { severity: 'error', file: s.path, line: 1, col: 1, tool: 'Silinx', message: `${s.path} is not up to date: ${from} cannot generate it, ${why}.${notLoaded ? '' : ` Fix ${from} (its HDL is then generated again).`}` };
   });
   // (+ the modules named with a reserved word, #679)
   // (a design project's: its drawings named, #3891)
