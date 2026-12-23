@@ -162,7 +162,7 @@ export function evalE(n, ctx) {
         return V.withSign(V.concat([V.getBits(a, a.w - 1, 1), low]), true);
       }
       const r = V.withSign(V.resize(V.withSign(a, n.ext), n.t.w), n.t.s);
-      return n.strong && r.h ? V.weak(r, 0n) : r;
+      return n.strong && (r.h || r.d) ? V.weak(r, 0n) : r;
     }
     case 'textio_eof': {   // endfile(f): no line left to read
       const f = evalE(n.file, ctx);
@@ -390,11 +390,13 @@ function evalBin1(n, ctx, a) {
     case '==': case '!=': case '===': case '!==': case '<': case '<=': case '>': case '>=': {
       const os = n.a.t.s && n.b.t.s;
       const cw = Math.max(n.cw || 0, a.w, b.w);
-      if (n.vh) { // VHDL '=': exact comparison of the values (std_match: constant 'X'/'-' bits are don't cares)
+      if (n.vh) { // VHDL '=': exact comparison of the values (?=, ?/=, std_match: a '-' of either a wildcard, #9708)
         const A = fitOp(a, cw, os), B = fitOp(b, cw, os);
-        let care = V.mask(cw);
-        if (n.match) care &= ~((n.a.k === 'c' ? A.x : 0n) | (n.b.k === 'c' ? B.x : 0n));
-        const eq = ((A.v ^ B.v) & care) === 0n && ((A.x ^ B.x) & care) === 0n && (!n.match || ((A.x | B.x) & care) === 0n);
+        if (n.match) {
+          const m = V.matchEq(A, B);
+          return m.x ? (n.match === 'std' ? V.ZERO : m) : o === '==' ? m : V.fromBool(!m.v);   // (std_match: a boolean)
+        }
+        const eq = A.v === B.v && A.x === B.x && (A.d || 0n) === (B.d || 0n);
         return V.fromBool(o === '==' ? eq : !eq);
       }
       return V.cmp(o, fitOp(a, cw, os), fitOp(b, cw, os));

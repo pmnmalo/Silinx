@@ -38,14 +38,14 @@ function textioImage(v, t, op, extra) {
   if (isStr(v)) return v.str;
   if (op !== 'write' && t && t.kind === 'logic') {   // hwrite / owrite / bwrite of a vector
     const bits = V.toBin(v).toUpperCase(), g = op === 'hwrite' ? 4 : op === 'owrite' ? 3 : 1;
-    if (g === 1) return bits;
+    if (g === 1) return V.toLogic(v);
     const padded = bits.padStart(Math.ceil(bits.length / g) * g, '0');
     let out = '';
     for (let i = 0; i < padded.length; i += g) { const c = padded.slice(i, i + g); out += /[^01]/.test(c) ? (/^Z+$/.test(c) ? 'Z' : 'X') : parseInt(c, 2).toString(16).toUpperCase(); }
     return out;
   }
   switch (t?.kind) {
-    case 'logic': return V.toBin(v).toUpperCase();
+    case 'logic': return V.toLogic(v);
     case 'bool': return v.x ? 'X' : v.v ? 'TRUE' : 'FALSE';
     case 'enum': return t.char ? String.fromCharCode(Number(v.v)) : (t.names[Number(v.v)] ?? V.toDec(v));
     case 'time': {   // in the unit given (ns by default): 15 ns, 2.5 us
@@ -87,12 +87,12 @@ function textioParse(text, t, op) {
     let digits = '', j = i;
     while (digits.length < nch && j < text.length) { if (text[j] !== '_') digits += text[j]; j++; }
     if (digits.length < nch) return null;
-    let bits = '';
+    let bits = '', dash = 0n;   // (dash: the '-' read, #9708)
     for (const c of digits) {
-      if (g === 1) { const b = { '0': '0', '1': '1', x: 'x', z: 'z', u: 'x', w: 'x', l: '0', h: '1', '-': 'x' }[c.toLowerCase()]; if (b === undefined) return null; bits += b; }
+      if (g === 1) { const b = { '0': '0', '1': '1', x: 'x', z: 'z', u: 'x', w: 'x', l: '0', h: '1', '-': 'x' }[c.toLowerCase()]; if (b === undefined) return null; bits += b; dash = (dash << 1n) | (c === '-' ? 1n : 0n); }
       else { const k = parseInt(c, 16); if (Number.isNaN(k) || k >= 1 << g) return null; bits += k.toString(2).padStart(g, '0'); }
     }
-    return { val: V.withSign(V.fromBits(bits.slice(bits.length - w)), !!t.s), rest: rest(j) };
+    return { val: V.withSign(V.weak(V.fromBits(bits.slice(bits.length - w)), 0n, dash), !!t.s), rest: rest(j) };
   }
   return null;
 }

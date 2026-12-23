@@ -43,26 +43,26 @@ export function mountExprs(G) {
   // (the values are kept at their width: to the same width, as they are)
   const ext = (n, ctx, to, s) => { const w = W(n); const x = E(n, ctx); return w === to ? x : `ap_x(${x}, ${w}, ${to}, ${s ? 1 : 0})`; };
   // ---------------- the x and the z of the constants (#9694): the model's own values have none
-  const KNOWN = { x: 0n, z: 0n };
+  const KNOWN = { x: 0n, z: 0n, d: 0n };
   /** The bits of the value `n` that are x or z (VHDL's '-', 'X', 'Z'…) whatever the inputs, extended to `to` bits (with
-   *  its sign bit when `sign`): { x: the x and the z, z: the z }. run(a, b): told of those known at run time only, a
+   *  its sign bit when `sign`): { x: the x and the z, z: the z, d: VHDL's '-' }. run(a, b): told of those known at run time only, a
    *  ?: whose branches' differ (a and b), an operator on an x or a z. */
   function unknown(n, to, sign, run) {
     const u = constUnknown(n, run);
     if (!u.x) return u;
     const { v, x } = V.resize({ w: W(n), v: u.z, x: u.x, s: sign }, to);
-    return { x, z: x & v };
+    return { x, z: x & v, d: u.d && V.resize({ w: W(n), v: u.d, x: 0n, s: false }, to).v };
   }
   function constUnknown(n, run) {
-    const join = (parts) => parts.reduce((a, { u, w }) => ({ x: (a.x << BigInt(w)) | u.x, z: (a.z << BigInt(w)) | u.z }), KNOWN);
+    const join = (parts) => parts.reduce((a, { u, w }) => ({ x: (a.x << BigInt(w)) | u.x, z: (a.z << BigInt(w)) | u.z, d: (a.d << BigInt(w)) | u.d }), KNOWN);
     switch (n.k) {
-      case 'c': { const x = BigInt(n.val.x || 0n); return { x, z: x && x & BigInt(n.val.v) }; }
+      case 'c': { const x = BigInt(n.val.x || 0n); return { x, z: x && x & BigInt(n.val.v), d: BigInt(n.val.d || 0n) }; }
       case 'cat': return join(n.parts.map((p) => ({ u: unknown(p, p.t.w, SG(p), run), w: p.t.w })));
       case 'repl': return n.count.k === 'c' ? join(Array(Number(n.count.val.v)).fill({ u: unknown(n.a, n.a.t.w, SG(n.a), run), w: n.a.t.w })) : KNOWN;
       case 'cond': {
         const w = W(n), sg = (b) => (n.vh ? SG(b) : SG(n));
         const a = unknown(n.a, w, sg(n.a), run), b = unknown(n.b, w, sg(n.b), run);
-        if (a.x === b.x && a.z === b.z) return a;
+        if (a.x === b.x && a.z === b.z && a.d === b.d) return a;
         run(a, b);
         return KNOWN;
       }
@@ -220,14 +220,16 @@ export function mountExprs(G) {
     if (CMP.has(o)) {
       const os = !!(n.a.t.s && n.b.t.s), cw = Math.max(n.cw || 0, W(n.a), W(n.b));
       // (the comparisons that tell an x or a z from a 0 and a 1, as the simulator's evalBin1 makes them: ===, !==, VHDL's
-      // = and /=, and ?= and ?/=, whose constant's '-' is a wildcard, #9694)
+      // = and /=, and ?= and ?/=, whose '-' is a wildcard, #9694, #9708)
       if (exact(n)) {
         const run = () => fail(`a comparison with an x or a z chosen at run time cannot be modelled`, n);
         const a = unknown(n.a, cw, os, run), b = unknown(n.b, cw, os, run);
         if (a.x || b.x) {
-          const care = ((1n << BigInt(cw)) - 1n) & ~(n.match ? (n.a.k === 'c' ? a.x : 0n) | (n.b.k === 'c' ? b.x : 0n) : 0n);
-          const ne = o === '!=' || o === '!==';
-          if ((n.match ? a.x | b.x : (a.x ^ b.x) | (a.z ^ b.z)) & care) return ne ? '1' : '0';
+          const all = (1n << BigInt(cw)) - 1n, dash = n.match ? a.d | b.d : 0n, bad = n.match ? (a.x | b.x) & ~dash : 0n;
+          const care = all & ~(dash | bad), ne = o === '!=' || o === '!==';
+          // (?= with an x or a z that is no '-': 0 or unknown, given as 0; ?/=: 1 where a known bit differs, else unknown)
+          if (bad && !ne) return '0';
+          if (!n.match && ((a.x ^ b.x) | (a.z ^ b.z) | (a.d ^ b.d)) & care) return ne ? '1' : '0';
           if (!care) return ne ? '0' : '1';
           return `(uint64_t)((${ext(n.a, ctx, cw, os)} & ${hex(care, cw)}) ${ne ? '!=' : '=='} (${ext(n.b, ctx, cw, os)} & ${hex(care, cw)}))`;
         }

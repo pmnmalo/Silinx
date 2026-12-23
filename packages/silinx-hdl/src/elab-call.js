@@ -140,8 +140,8 @@ export function bindBuiltin(E, name, rawArgs, expect, loc) {
       return fold({ k: 'cond', c, a, b, t: a.t });
     }
     case 'now': return { k: 'now', t: TIME, unit: 1 };
-    // '-' in a constant operand is a don't care ('-' and 'X' share one encoding)
-    case 'std_match': { const a = A(0), b = A(1); return fold({ k: 'bin', o: '==', a: strAsLogic(a, b), b: strAsLogic(b, a), t: BOOL, vh: true, match: true }); }
+    // a '-' of either operand is a don't care (#9708)
+    case 'std_match': { const a = A(0), b = A(1); return fold({ k: 'bin', o: '==', a: strAsLogic(a, b), b: strAsLogic(b, a), t: BOOL, vh: true, match: 'std' }); }
   }
   throw new ElabError(`'${name}' is not declared`, loc);
 }
