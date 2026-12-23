@@ -56,10 +56,12 @@ test('#3767 the board\'s clock on the Basys 3: gates (no clock) captured on its 
   assert.match(run.text, /^Logic analyzer: sw\[4\], led\[2\]; 6 bits x 16 samples on the board's clock clk \(W5, 10 ns\), 0 before the trigger \(sw changes\); 0 block RAM\(s\), read over JTAG USER1 \(BSCANE2\)\.$/m);
   // (the clock port's constraint: its period asked of nextpnr)
   assert.match(run.text, /^Clock silinx_board_clk: [\d.]+ MHz \(met, 100 MHz asked; nextpnr's estimate\)$/m);
-  // (the core's two clocks are not timed against each other: said, by their names, #9903)
+  // (the core's two clocks are not timed against each other: their crossing is safe, #9936, so it is said in the report alone)
   const timing = await ok('run_process', { project: 'g', process: 'timing', toolchain: 'silinx' });
   assert.deepEqual(timing.data.warnings, []);
-  assert.match(timing.text, /^Not timed: the paths between clock silinx_board_clk and clock tck \(no constraint between two clocks: nextpnr checks each clock alone\)\.$/m);
+  assert.doesNotMatch(timing.text, /not timed|on the paths timed/i);
+  assert.match(timing.text, /^Timing \(.*\): all constraints met, minimum /m);
+  assert.match(fs.readFileSync(path.join(P.projectDir('g'), 'build', 'open', 'timing.txt'), 'utf8'), /^Not timed: the paths between clock silinx_board_clk and clock tck \(no constraint between two clocks: nextpnr checks each clock alone\)\.$/m);
   assert.match(fs.readFileSync(path.join(P.projectDir('g'), 'build', 'open', 'routed.fasm'), 'utf8'), /^CFG_CENTER_MID_X46Y32\.BSCAN\.JTAG_CHAIN_1$/m);
   await ok('new_project_from_example', { name: 'k', example: 'blinky-fpga', board: 'basys3' });
   await ok('capture_settings', { project: 'k', probes: ['u_knight.count'], clock: 'board', depth: 16, trigger: {} });

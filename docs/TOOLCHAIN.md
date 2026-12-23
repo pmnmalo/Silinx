@@ -610,8 +610,9 @@ are timed, half a period when their edges differ, the delay of its way there as 
 it has and the largest skew. Clocks not from one port with a PERIOD constraint, and a gated clock, are not timed against each
 other: the timing step names each such pair (`Not timed: …`, information, no warning), and then says that the constraints were met
 on the paths timed, never "All constraints were met.". A constant is no clock (the clock of a block RAM's unused port, tied to
-0), and a clock only Yosys names (`$abc$…`) is said by its port (`clockNamer`). A design with the logic analyzer has one such pair
-of its own, its clock and JTAG's `tck`. On the Spartan-3E a flip-flop's, a LUT RAM's and a shift register's
+0), and a clock only Yosys names (`$abc$…`) is said by its port (`clockNamer`). The logic analyzer's own pair, its clock and JTAG's
+`tck`, is in `timing.txt` alone (`besideCapture`): its core's crossing is safe (#9936), its flags read in order while their routes
+differ by less than two JTAG clocks. On the Spartan-3E a flip-flop's, a LUT RAM's and a shift register's
 clock on the falling edge is the slice's own inversion (`lowerControlInverters`), a block RAM's the block's (`CLKAINV`,
 `CLKBINV`, #9904), no LUT; each port of a block RAM is timed by its own clock and its own edge.
 

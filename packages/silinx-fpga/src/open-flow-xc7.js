@@ -19,7 +19,7 @@ import { portBits, bitConstraints, lostClock } from './nextpnr-ports.js';
 import { fasmToFrames } from './fpga/xc7/frames.js';
 import { bitstreamXc7 } from './fpga/xc7/bitstream.js';
 import { constrainedNets, clockLine } from './nextpnr-timing.js';
-import { NEXTPNR_UNTIMED, metOnTimed, nextpnrUntimed, untimedLine } from './timing-untimed.js';
+import { NEXTPNR_UNTIMED, besideCapture, metOnTimed, nextpnrUntimed, untimedLine } from './timing-untimed.js';
 import { otherNetlist } from './nextpnr-netlist.js';
 import { XC7_STEPS } from './open-flow-steps.js';
 import { bestRun, logSeeds, seedsLine, seedsOfRuns } from './nextpnr-seeds.js';
@@ -267,8 +267,10 @@ function mountXc7(ctx) {
   };
   const timingOf = r => {
     const timing = xc7Timing(r, r.clockPorts);
-    report.timing = timing ? { ...timing, clocks: undefined } : { met: null, timingErrors: 0, constraints: [], model: XC7_TIMING_MODEL };
     report.files.timing = io.write('open/timing.txt', xc7TimingText(timing, part, r.seeds || null));
+    // (the report and the console: not the logic analyzer's own pair, #9936)
+    if (timing?.untimed) { const said = besideCapture(timing.untimed, spec.capture); if (said.length) timing.untimed = said; else delete timing.untimed; }
+    report.timing = timing ? { ...timing, clocks: undefined } : { met: null, timingErrors: 0, constraints: [], model: XC7_TIMING_MODEL };
     return timing;
   };
 

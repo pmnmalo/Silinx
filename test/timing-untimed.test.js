@@ -4,7 +4,7 @@
 // Copyright 2026 Pedro Maló
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { NEXTPNR_UNTIMED, metOnTimed, nextpnrUntimed, uniquePairs, untimedLine } from '../packages/silinx-fpga/src/timing-untimed.js';
+import { NEXTPNR_UNTIMED, besideCapture, metOnTimed, nextpnrUntimed, uniquePairs, untimedLine } from '../packages/silinx-fpga/src/timing-untimed.js';
 import { xc7Timing, xc7TimingText } from '../packages/silinx-fpga/src/open-flow-xc7.js';
 import { runFlow, yosysNode, loadBitDbXc7, nextpnrIce40Node, nextpnrEcp5Node, nextpnrGatemateNode, nextpnrGowinNode, nextpnrMistralNode, nextpnrNexusNode, nextpnrXc7Node } from '../packages/silinx-fpga/src/node.js';
 import { OPEN_REPORTS } from '../server/mcp-processes.js';
@@ -21,6 +21,13 @@ test('nextpnrUntimed: the pairs of two clocks, each once by its clocks\' names; 
   assert.deepEqual([nextpnrUntimed({}), nextpnrUntimed(null), uniquePairs([])], [[], [], []]);
   assert.equal(untimedLine(['clk', 'clk2'], NEXTPNR_UNTIMED), LINE);
   assert.equal(metOnTimed([['clk', 'clk2']]), MET);
+});
+
+test('besideCapture: the logic analyzer\'s own pair (its clock, JTAG\'s tck) left out with a capture alone; every other pair kept', () => {
+  const pairs = [['clk', 'clk2'], ['clk', 'tck'], ['silinx_board_clk', 'tck'], ['clk', 'tck_2']];
+  assert.deepEqual(besideCapture(pairs, { probes: ['q'] }), [['clk', 'clk2'], ['clk', 'tck_2']]);
+  assert.deepEqual(besideCapture(pairs, undefined), pairs);   // (a design's own tck)
+  assert.deepEqual([besideCapture(undefined, {}), besideCapture(undefined, null)], [[], []]);
 });
 
 test('xc7Timing: the pairs by the names of the create_clocks; none said when no constraint asks for a clock', () => {
