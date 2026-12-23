@@ -15,6 +15,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { setupUi, uiTest, makeProject, ROOT } from './harness.js';
+import { repositoryOpen } from './git-open.js';
 
 let env, tmp, remotes;
 const sh = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
@@ -135,7 +136,7 @@ uiTest('#4215 #4257 #4322 #4581 #4619 the Collaboration tab: shown with no proje
   // (every tab in the row, none cut: the Silinx interface's icons)
   assert.deepEqual(await page.eval(() => { const row = document.getElementById('left-tabs').getBoundingClientRect();
     return [...document.querySelectorAll('#left-tabs .tab')].filter((t) => t.getClientRects().length).filter((t) => { const r = t.getBoundingClientRect(); return r.left < row.left - 1 || r.right > row.right + 1; }).map((t) => t.dataset.page); }), []);
-  await page.waitFor(() => window.Silinx.project?.name === 'collab1' && !!window.SilinxApp.S.git, [], { what: 'collab1 open, its status' });
+  await repositoryOpen(page, 'collab1');
   await page.leftTab('collab');
   await waitBox(page, 'Git Repository', [SERVER_GITHUB, 'GitHub: local/collab1', 'Branch: main', ...REPO_COMMANDS], 'no change');
   // (#4581: no Changes box; Changes… just before History…)

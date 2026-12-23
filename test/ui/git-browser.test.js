@@ -14,6 +14,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { setupUi, uiTest, ROOT } from './harness.js';
+import { repositoryOpen } from './git-open.js';
 import { buildSite } from './site-lib.js';
 import { fakeGitHub } from '../fake-github.mjs';
 import { ruisFiles, documentsFollowBranch } from './branch-docs.js';
@@ -81,7 +82,7 @@ uiTest('#3196 the browser edition: Open from GitHub Repository…, Sign in with 
   await page.waitNoDialog();
   // a public repository: no sign-in needed
   await openRepo(page, 'https://github.com/pmalo/lab1');
-  await page.waitFor(() => window.Silinx.project?.name === 'lab1' && document.querySelector('#hier .row'), [], { what: 'lab1 open' });
+  await repositoryOpen(page, 'lab1');
   await page.waitConsole(/Project 'lab1' opened from the GitHub repository pmalo\/lab1\./);
   await page.waitConsole(/Project "lab1" .*AMD Vivado, Intel Quartus Prime and programming a board or a PROM run only once you trust it/);
   assert.deepEqual(await marks(page), []);
@@ -120,7 +121,7 @@ uiTest('#3196 the browser edition: Open from GitHub Repository…, Sign in with 
   await openRepo(page, 'https://github.com/pmalo/secret');
   await page.waitConsole(/Project 'secret' opened from the GitHub repository pmalo\/secret\./);
   await page.eval(() => window.SilinxApp.openProject('lab1'));
-  await page.waitFor(() => window.Silinx.project?.name === 'lab1' && document.querySelector('#hier .row'), [], { what: 'lab1 again' });
+  await repositoryOpen(page, 'lab1');
   // a change: its row marked; Commit and Push…: one commit on GitHub, the marks gone
   const counter = gh.filesAt('pmalo/lab1', 'main')['src/counter.v'];
   await edit(page, 'src/counter.v', `${counter}// changed\n`);
@@ -357,7 +358,7 @@ uiTest('#3194 GitHub Checks: no check yet, the hint after a push, a check queued
   await boot(page);
   await page.eval((t) => localStorage.setItem('silinx.github-token', t), gh.token);
   await openRepo(page, `https://github.com/${REPO}`);
-  await page.waitFor(() => window.Silinx.project?.name === 'counter4-ana' && document.querySelector('#hier .row'), [], { what: 'counter4-ana open' });
+  await repositoryOpen(page, 'counter4-ana');
   const short = (s) => s.slice(0, 7);
   await page.menu('File', 'GitHub Checks');
   await page.waitConsole(new RegExp(`GitHub's checks of 'counter4-ana'…\\nNo check on GitHub for commit ${short(gh.head(REPO))}: the repository has no workflow, or it has not started yet\\.`));
@@ -429,7 +430,7 @@ uiTest('#9468 the browser edition: Switch Branch… and Merge Branch…: an open
   await boot(page);
   await page.eval((t) => localStorage.setItem('silinx.github-token', t), gh.token);
   await openRepo(page, `https://github.com/${REPO}`);
-  await page.waitFor(() => window.Silinx.project?.name === 'abertos' && document.querySelector('#hier .row'), [], { what: 'abertos open' });
+  await repositoryOpen(page, 'abertos');
   await documentsFollowBranch(page);
   assert.deepEqual(warnings(page), []);
   await page.eval(() => localStorage.removeItem('silinx.github-token'));
@@ -442,7 +443,7 @@ uiTest('#9524 the browser edition: Pull from GitHub: the open documents of the f
   await boot(page);
   await page.eval((t) => localStorage.setItem('silinx.github-token', t), gh.token);
   await openRepo(page, `https://github.com/${REPO}`);
-  await page.waitFor(() => window.Silinx.project?.name === 'apagados' && document.querySelector('#hier .row'), [], { what: 'apagados open' });
+  await repositoryOpen(page, 'apagados');
   const open = () => page.eval((fs) => fs.filter((f) => window.SilinxApp.S.docs.some((d) => (d.path === f && d.editor) || (d.id === `fsm:${f}` && d.fsmEditor))), [TIMER, FSM, TOP]);
   for (const f of [TIMER, FSM, TOP]) {
     await page.eval((p) => window.SilinxApp.openFile(p), f);

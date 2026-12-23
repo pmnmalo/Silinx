@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { setupUi, uiTest, ROOT } from './harness.js';
+import { repositoryOpen } from './git-open.js';
 import { buildSite } from './site-lib.js';
 import { fakeGitHub } from '../fake-github.mjs';
 
@@ -107,7 +108,7 @@ uiTest('#4619 the Collaboration tab with no project open: the sign-in, Open from
   await page.fill('.dlg-overlay .git-url', `https://github.com/${REPO}`);
   await page.dialogButton('Open');
   await page.waitNoDialog();
-  await page.waitFor(() => window.Silinx.project?.name === 'nopro-ana' && !!window.SilinxApp.S.git, [], { what: 'nopro-ana open' });
+  await repositoryOpen(page, 'nopro-ana');
   assert.deepEqual(await shownTabs(page), ['design', 'sim', 'impl', 'files', 'collab']);   // (no Teaching tab, #7391)
   await page.leftTab('collab');
   await waitPage(page, [['Sharing', 'Not shared live.', 'Share a Copy…', 'Share Live…', 'To follow a project shared live, open its link.'], RELAY,

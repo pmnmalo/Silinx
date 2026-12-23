@@ -11,6 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { setupUi, uiTest, readWs, ROOT } from './harness.js';
+import { repositoryOpen } from './git-open.js';
 
 let env, tmp, remotes;
 const TIMER = 'src/timer.vhd';
@@ -61,7 +62,7 @@ const open = async (page, name) => {
   await page.fill('.dlg-overlay .git-url', `https://github.com/test/${name}`);
   await page.dialogButton('Open');
   await page.waitNoDialog();
-  await page.waitFor((n) => window.Silinx.project?.name === n && document.querySelector('#hier .row'), [name], { what: `${name} open` });
+  await repositoryOpen(page, name);
 };
 // the project's file changed and committed (as an edit and File ▸ Git ▸ Commit… would)
 const commitMine = async (page, file, fn, message) => {

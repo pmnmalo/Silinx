@@ -12,6 +12,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { setupUi, uiTest, readWs, ROOT } from './harness.js';
+import { repositoryOpen } from './git-open.js';
 import { ruisFiles, documentsFollowBranch } from './branch-docs.js';
 
 let env, tmp, remotes;
@@ -62,7 +63,7 @@ const openRepo = async (page, name) => {
   await page.fill('.dlg-overlay .git-url', `https://github.com/test/${name}`);
   await page.dialogButton('Open');
   await page.waitNoDialog();
-  await page.waitFor(n => window.Silinx.project?.name === n && document.querySelector('#hier .row'), [name], { what: `${name} open` });
+  await repositoryOpen(page, name);
 };
 const open = (page, name) => { bare(name); return openRepo(page, name); };
 const CARS = n => t => t.replace('CARS_S   : integer := 5;', `CARS_S   : integer := ${n};`);

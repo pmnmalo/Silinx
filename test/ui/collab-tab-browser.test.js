@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { setupUi, uiTest, ROOT } from './harness.js';
+import { repositoryOpen } from './git-open.js';
 import { buildSite } from './site-lib.js';
 import { fakeGitHub } from '../fake-github.mjs';
 
@@ -72,7 +73,7 @@ uiTest('#4215 the browser edition\'s Collaboration tab: Open from GitHub Reposit
   await page.fill('.dlg-overlay .git-url', `https://github.com/${REPO}`);
   await page.dialogButton('Open');
   await page.waitNoDialog();
-  await page.waitFor(() => window.Silinx.project?.name === 'collab-ana' && !!window.SilinxApp.S.git, [], { what: 'collab-ana open' });
+  await repositoryOpen(page, 'collab-ana');
   // Open Project's Stored In (#4314): this browser's storage, the GitHub repository it came from
   await page.menu('File', 'Open Project…');
   await page.waitDialog('Open Project');

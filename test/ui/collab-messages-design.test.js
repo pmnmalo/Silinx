@@ -11,6 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { setupUi, uiTest, readWs, ROOT } from './harness.js';
+import { repositoryOpen } from './git-open.js';
 import { buildSite } from './site-lib.js';
 import { serveWorker } from '../workers-shim.js';
 import worker, { RelayRoom } from '../../packages/silinx-relay-cloudflare/src/worker.js';
@@ -88,7 +89,7 @@ uiTest('#4632 the Collaboration tab\'s messages under Design: Commit…, Push to
   await page.fill('.dlg-overlay .git-url', 'https://github.com/test/designlab');
   await page.dialogButton('Open');
   await page.waitNoDialog();
-  await page.waitFor(() => window.Silinx.project?.name === 'designlab' && document.querySelector('#hier .row'), [], { what: 'designlab open' });
+  await repositoryOpen(page, 'designlab');
   await underDesign(page, "Project 'designlab' opened from the GitHub repository test/designlab.");
   await afterAProcess(page);
   // Commit… and Push to GitHub, from the Collaboration tab
