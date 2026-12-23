@@ -85,7 +85,11 @@ export const DEVICE_CLASSES = {
         builds: ['rp2040'], programmers: ['repl', 'circuitpy', 'uf2'], langs: ['micropython', 'c'], sources: ['python', 'c_source', 'c_header', 'assembly', ...CPU_DRAWINGS],
         imports: [...PY, ...GCC, DRAWING], exts: GNU_ASM },
       esp32: { text: 'an ESP32', type: 'ESP32', buses: BUSES, firmware: PY_PROGRAM,
-        builds: [], programmers: ['repl'], langs: ['micropython'], sources: ['python', ...CPU_DRAWINGS], imports: [...PY, DRAWING] },
+        builds: [], programmers: ['repl'], langs: ['micropython'], sources: ['python', ...CPU_DRAWINGS], imports: [...PY, DRAWING],
+        // (the ESP32-C3's C, #9232: a RISC-V, by clang; the ESP32 and the ESP32-S3, Xtensa, have no compiler here. Its C's
+        // programming is not made yet)
+        chips: { esp32c3: { text: 'an ESP32-C3', builds: ['esp32c3'], langs: ['micropython', 'c'], sources: ['python', 'c_source', 'c_header', 'assembly', ...CPU_DRAWINGS],
+          imports: [...PY, ...GCC, DRAWING], exts: GNU_ASM } } },
       rp2350: { text: 'an RP2350 (Pico 2)', buses: BUSES, firmware: PY_PROGRAM,
         builds: [], programmers: ['repl', 'circuitpy'], langs: ['micropython'], sources: ['python', ...CPU_DRAWINGS], imports: [...PY, DRAWING] },
       // (its program alone, #6646: a drawing's generated MicroPython is the ESP32's or the Pico's machine, not microbit's)

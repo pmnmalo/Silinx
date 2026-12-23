@@ -29,6 +29,8 @@ const CPU_C = {
   msp430: { name: 'MSP430 C', compiler: 'msp430-elf-gcc', build: 'Build', headers: ['msp430.h', 'in430.h', 'iomacros.h', 'intrinsics.h', /^msp430\w+\.h$/i] },
   // (a Raspberry Pi Pico's, #9231: Silinx's headers of its build, core/rp2040-compile.js rp2040SilinxFiles)
   rp2040: { name: 'Raspberry Pi Pico C', compiler: 'clang', build: 'Build', headers: ['pico.h', 'rp2040.h'] },
+  // (an ESP32-C3's, #9232: Silinx's headers of its build, core/esp32c3-compile.js's)
+  esp32c3: { name: 'ESP32-C3 C', compiler: 'clang', build: 'Build', headers: ['silinx.h', 'pico.h', 'esp32c3.h'] },
 };
 /** A processor's C (CPU_C's; one with none of its own, an Arduino's). */
 export const cpuC = (cpu) => CPU_C[cpu] ?? CPU_C.avr;
@@ -36,7 +38,7 @@ export const cpuC = (cpu) => CPU_C[cpu] ?? CPU_C.avr;
 export const isCpuSource = (path) => /\.(c|cc|cpp|cxx|h|hh|hpp|ino)$/i.test(String(path ?? ''));
 
 /**
- * Which processor a project's sources are for: a predicate, path -> 'pic24', 'avr', 'rp2040', 'esp32', 'stm32', 'msp430' (a System's or a
+ * Which processor a project's sources are for: a predicate, path -> 'pic24', 'avr', 'rp2040', 'esp32', 'esp32c3', 'stm32', 'msp430' (a System's or a
  * processor board's node), 'ps' (a Zynq board's PS program, its ps/ folder), or null (an FPGA's: Silinx HLS's).
  * `files` the project's paths, `texts` its System document's text.
  */
