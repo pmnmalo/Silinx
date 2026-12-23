@@ -6,7 +6,7 @@ which npm installs with it, and includes the ported ones (their code or data in 
 
 | Component | Version | Licence | Project |
 |---|---|---|---|
-| @silinx/nextpnr-himbaechel-spartan3e | 1.5.2 | ISC | https://github.com/pmnmalo/nextpnr-spartan |
+| @silinx/nextpnr-himbaechel-spartan3e | 1.6.0 | ISC | https://github.com/pmnmalo/nextpnr-spartan |
 | @silinx/nextpnr-himbaechel-spartan6 | 0.7.2 | ISC | https://github.com/pmnmalo/nextpnr-spartan |
 | @silinx/nextpnr-himbaechel-xc7 | 0.8.0 | ISC | https://github.com/pmnmalo/nextpnr-spartan |
 | @silinx/nextpnr-mistral | 0.4.0 | ISC AND BSD-3-Clause | https://github.com/pmnmalo/nextpnr-spartan |
@@ -21,7 +21,7 @@ which npm installs with it, and includes the ported ones (their code or data in 
 | prjxray | c9f02d8 | ISC | https://github.com/f4pga/prjxray |
 | prjxray-db | 0a0adde | CC0-1.0 | https://github.com/f4pga/prjxray-db |
 
-## @silinx/nextpnr-himbaechel-spartan3e 1.5.2 — ISC
+## @silinx/nextpnr-himbaechel-spartan3e 1.6.0 — ISC
 
 https://github.com/pmnmalo/nextpnr-spartan
 
