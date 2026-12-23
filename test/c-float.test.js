@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { simulateC } from '../core/c-interp.js';
 import { cToHdl } from '../core/c-hdl.js';
 import { fmtFloat } from '../core/c-float.js';
-import { noCC, compiledRun } from './c-helpers.js';
+import { noCC, compiledRun, rng } from './c-helpers.js';
 import { apIntHeaders, runWithApInt } from './ap-int-ref.js';
 
 const AP = await apIntHeaders();
@@ -75,6 +75,50 @@ test('printf\'s %f %e %g of a double: as cc\'s library prints them (the exact va
   });
   // (and through the C simulation)
   assert.equal(simulateC(src, { file: 'f.c' }).output, ref.join('\n'));
+});
+
+// (#9948: the exponent was log10's, rounded: 35 for the double just below 1e35)
+test('printf\'s digits of a double just below a power of ten: 9.99…, its own exponent, not the power of ten', () => {
+  const SRC = '#include <stdio.h>\nint twice(int x) { return 2 * x; }\nint main(void) {\n  float f = 1e10f;\n  printf("%.17g %.16g %.17g\\n", 1e35, 1e23, 1e-7);\n  printf("%.16e %.3g %.17g %.9g\\n", 1e35, 1e35, 0.1, f);\n  return 0;\n}\n';
+  const sim = simulateC(SRC, { file: 'p.c' });
+  assert.deepEqual([sim.error, sim.diagnostics, sim.exitCode], [null, [], 0]);
+  assert.equal(sim.output, '9.9999999999999997e+34 9.999999999999999e+22 9.9999999999999995e-08\n9.9999999999999997e+34 1e+35 0.10000000000000001 1e+10\n');
+  // (rounded up to the next power of ten where the precision does not show the difference; a tie to the even digit)
+  assert.deepEqual([['g', 1e35, 16], ['g', 99999.95, 6], ['g', 999999.5, 6], ['e', 9.5, 0], ['g', 34050, 3], ['g', 100, 3], ['g', 1e5, 5], ['g', 9.9999e-5, 3]].map(([c, x, p]) => fmtFloat(c, x, p)),
+    ['1e+35', '99999.9', '1e+06', '1e+01', '3.4e+04', '100', '1e+05', '0.0001']);
+  // (# keeps the point and the zeros, %g's too when no digit follows)
+  assert.deepEqual([[123456, 6], [0, 0], [0, 3], [1e6, 1]].map(([x, p]) => fmtFloat('g', x, p, '#')), ['123456.', '0.', '0.00', '1.e+06']);
+  assert.deepEqual([Infinity, -Infinity, NaN].map((x) => [fmtFloat('g', x, 17), fmtFloat('E', x, 3)]), [['inf', 'INF'], ['-inf', '-INF'], ['nan', 'NAN']]);
+});
+
+/** Doubles of every exponent, the denormals' too, floats of every exponent, the powers of ten with both neighbours. */
+function everyExponent() {
+  const r = rng(9948), dv = new DataView(new ArrayBuffer(8)), out = [0, -0, 5e-324, Number.MAX_VALUE, Infinity, -Infinity, NaN];
+  const of = (b) => { dv.setBigUint64(0, b); return dv.getFloat64(0); };
+  for (let e = 0; e < 2047; e++) { dv.setUint32(0, (((r() & 1) << 31) | (e << 20) | (r() & 0xfffff)) >>> 0); dv.setUint32(4, r()); out.push(dv.getFloat64(0)); }
+  for (let e = 0; e < 255; e++) { dv.setUint32(0, (((r() & 1) << 31) | (e << 23) | (r() & 0x7fffff)) >>> 0); out.push(dv.getFloat32(0)); }
+  for (let k = -323; k <= 308; k++) { const x = Number(`1e${k}`); dv.setFloat64(0, x); const b = dv.getBigUint64(0); out.push(of(b - 1n), x, of(b + 1n)); }
+  return out;
+}
+
+test('printf\'s %e and %g of doubles and floats of every exponent, 0 to 20 decimals: the digits of JavaScript\'s own toExponential', () => {
+  everyExponent().filter((x) => x && Number.isFinite(x)).forEach((x, i) => {
+    for (const p of [i % 21, 15, 16]) {
+      if (/^50*$/.test(x.toExponential(100).split('e')[0].replace(/\D/g, '').slice(p + 1))) continue;   // (a tie: JavaScript's rounded up, C's to even)
+      const js = x.toExponential(p).replace(/e([+-])(\d)$/, 'e$10$2');
+      assert.equal(fmtFloat('e', x, p), js);
+      const X = Number(js.split('e')[1]);
+      if (X < -4 || X > p) assert.equal(fmtFloat('g', x, p + 1, '#'), p ? js : js.replace('e', '.e'));
+    }
+  });
+});
+
+test('printf\'s %f %e %g of doubles and floats of every exponent, denormals, infinities, -0, precisions 0 to 20: as cc\'s library prints them', { skip: noCC }, () => {
+  const dv = new DataView(new ArrayBuffer(8)), xs = everyExponent();
+  const hex = xs.map((x) => { dv.setFloat64(0, x); return `0x${dv.getBigUint64(0).toString(16)}ULL`; });
+  const ref = compiledRun(`#include <stdio.h>\nunion u { unsigned long long b; double d; } v[] = {${hex.map((h) => `{${h}}`).join(',')}};\nint main(void) {\n  for (int i = 0; i < ${xs.length}; i++) printf("%.*f %.*e %.*g %.17g\\n", i % 21, v[i].d, i % 21, v[i].d, i % 21, v[i].d, v[i].d);\n  return 0;\n}\n`).output.split('\n');
+  assert.equal(ref.length, xs.length + 1);
+  xs.forEach((x, i) => assert.equal([['f', i % 21], ['e', i % 21], ['g', i % 21], ['g', 17]].map(([c, p]) => fmtFloat(c, x, p)).join(' '), ref[i], `${x}, ${i % 21}`));
 });
 
 test('a test bench with doubles and floats: arithmetic, conversions (to int toward zero, to unsigned char, float rounding), math.h, printf\'s widths: the C simulation as cc\'s', { skip: noCC }, () => {
