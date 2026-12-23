@@ -54,7 +54,7 @@ test('set_design_properties: the evaluation board, its pins written as a CCF; ne
   // (I/O Pin Planning, #5877: the project's CCF edited, its pins auto-assigned again)
   assert.match((await ok('pin_planning', { project: 'b1', auto: true })).text, /^I\/O Pin Planning: saved gatemate_evb\/constraints\/top\.ccf for top: /);
   assert.equal((await ok('check_constraints', { project: 'b1' })).text, 'Started : "Check Constraints" of gatemate_evb/constraints/top.ccf.\nProcess "Check Constraints" completed successfully');
-  await fails('clock_manager', { project: 'b1' }, 'The Clocking Wizard makes a DCM for the Spartan-3E, a PLL for the Spartan-6, for the Gowin GW5A-25A and for the Cyclone V 5CSEBA6 (the DE10-Nano\'s): choose one of them as the target device (set_design_properties).');
+  await fails('clock_manager', { project: 'b1' }, 'The Clocking Wizard makes a DCM for the Spartan-3E, a PLL for the Spartan-6, for the Gowin GW5A-25A and for the Cyclone V: choose one of them as the target device (set_design_properties).');
 });
 
 test('check_constraints: a CCF\'s errors, its pins and its DRIVE', async () => {

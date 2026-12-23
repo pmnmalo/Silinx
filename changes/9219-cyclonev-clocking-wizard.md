@@ -5,8 +5,7 @@ In short:
 
 In detail:
 
-- **The Clocking Wizard's Cyclone V PLL (#9219):** on the 5CSEBA6 (the DE10-Nano's part; the DE0-CV's and the DE1-SoC's
-  not yet) the wizard writes an `altera_pll` with the parameters Quartus Prime's IP generator writes for a "General" PLL
+- **The Clocking Wizard's Cyclone V PLL (#9219):** on the 5CSEBA6 (the DE10-Nano's part) the wizard writes an `altera_pll` with the parameters Quartus Prime's IP generator writes for a "General" PLL
   (VHDL `library altera_lnsim`, or Verilog), up to nine outputs from one VCO of 300 to 1600 MHz, each 0.586 to 550 MHz, no
   phase, no IBUFG. `core/pll-solver-intel.js` ports DeanoC's solver of Quartus Prime 17.0.2's settings (ISC; NOTICE,
   THIRD-PARTY-NOTICES), the one @silinx/nextpnr-mistral 0.2.0 programs: the frequencies each output gets are the ones the

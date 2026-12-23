@@ -28,8 +28,8 @@ test('every profile is of a known family; a family with none gets an empty, froz
   for (const f of ['ecp5', 'machxo2', 'machxo3', 'crosslinknx', 'certusnx', 'gowin', 'gatemate', 'cyclone5']) for (const k of ['blockRam', 'multiplier', 'mapChoice']) assert.equal(familyProfile(f)[k], undefined, `${f} ${k}`);
   // (#7041: the Gowin's clock manager, the GW5A-25A's PLLA alone, clockManagerOf)
   for (const f of ['ecp5', 'machxo2', 'machxo3', 'crosslinknx', 'certusnx', 'gatemate']) assert.equal(familyProfile(f).clock, undefined, f);
-  // (#9219: the Cyclone V's altera_pll, the 5CSEBA6's alone)
-  assert.equal(familyProfile('cyclone5').clock.parts.source, '^5cseba6$');
+  // (#9219: the Cyclone V's altera_pll, the three boards' parts)
+  assert.equal(familyProfile('cyclone5').clock.parts.source, '^(5ceba4|5csema5|5cseba6)$');
   // (#2431: the GateMate's board not programmed from Silinx, openFPGALoader's)
   // (#5377: the Cyclone V's .rbf loaded into its SRAM, openFPGALoader over the board's USB-Blaster, #5379)
   assert.deepEqual(['ice40', 'ecp5', 'gowin', 'gatemate', 'cyclone5', 'machxo2', 'machxo3', 'crosslinknx', 'certusnx'].map(f => familyProfile(f).program), ['spi-flash', 'sram', 'sram', undefined, 'sram', 'sram', 'sram', 'sram', 'sram']);   // (#9212: the Nexus's too)

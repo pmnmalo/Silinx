@@ -1,10 +1,10 @@
 // The Clocking Wizard's Cyclone V PLL through the Silinx toolchain (#9219's phase b): a design with the wizard's altera_pll
-// (100 MHz and 25 MHz from the DE10-Nano's 50 MHz, each output's counter on a LED) synthesized by synth_intel_alm, which
-// keeps it (the PLL counted of the part's six), placed and routed by nextpnr-mistral (0.2.0: the FPLL its reference pin
-// reaches, its counters on global clock lanes), its .rbf written; every line of utilization and no warning. On the DE0-CV
-// (the 5CEBA4: its PLL settings not checked against Quartus's) nextpnr-mistral refuses it, the step's error with its hint.
+// (100 MHz and 25 MHz from the board's 50 MHz, each output's counter on a LED) synthesized by synth_intel_alm, which
+// keeps it (the PLL counted of the part's six), placed and routed by nextpnr-mistral (0.2.0 on the
+// DE10-Nano, 0.4.0 on the DE0-CV and the DE1-SoC: the FPLL its reference pin reaches, its counters on global clock lanes), its .rbf written; every line of utilization and no warning. On another
+// part (a 5CEBA2: its PLL settings not checked against Quartus's) nextpnr-mistral refuses it, the step's error with its hint.
 // The PLL's outputs' timing (phase d): each reported against the frequency the PLL makes, a path between the two among them.
-// The examples have no PLL: one must build on every board of MISTRAL_TARGETS, and only the DE10-Nano's part takes one.
+// The examples have no PLL: one must build on every board of MISTRAL_TARGETS.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -38,15 +38,17 @@ function pllProject(board) {
 // the indented lines under a heading of the log
 const section = (lines, head) => { const out = []; for (const l of lines.slice(lines.indexOf(head) + 1)) { if (!/^  /.test(l)) break; out.push(l); } return out; };
 
-test('the DE10-Nano: the PLL kept by the synthesis, placed on an FPLL by nextpnr-mistral, its .rbf written; no warnings', { timeout: 300000 }, async () => {
-  const { dir, project } = pllProject('de10-nano');
+// (each board's part: its ALUTs, flip-flops, PLLs and pins, and its .rbf's size)
+for (const [name, board, aluts, ffs, plls, ios, rbf] of [['DE10-Nano', 'de10-nano', '83820 0%', '167640 0%', '6 17%', '145 6%', 7007204],
+  ['DE1-SoC', 'de1-soc', '64140 0%', '128280 0%', '6 17%', '288 3%', 7007204], ['DE0-CV', 'de0-cv', '36960 0%', '73920 0%', '4 25%', '224 4%', 2632660]]) test(`the ${name}: the PLL kept by the synthesis, placed on an FPLL by nextpnr-mistral, its .rbf written; no warnings`, { timeout: 300000 }, async () => {
+  const { dir, project } = pllProject(board);
   const job = await silinxFlow(dir, project, ['synth', 'translate', 'par', 'trce', 'bitgen']);
   assert.equal(job.status, 'ok', job.lines.slice(-20).join('\n'));
   assert.deepEqual(job.lines.filter(l => /warning/i.test(l)), []);
-  assert.deepEqual(section(job.lines, 'Device utilization (open synthesis):'), ['  Number of ALUTs: 56 out of 83820 0%', '  Number of flip-flops: 57 out of 167640 0%',
-    '  Number of carry cells: 54', '  Number of global clock buffers: 2', '  Number of PLLs: 1 out of 6 17%', '  Number of IOs: 9 out of 145 6%']);
-  assert.deepEqual(section(job.lines, 'Device utilization (nextpnr-mistral):').filter(l => /altera_pll|CLKENA/.test(l)), ['  MISTRAL_CLKENA: 2 out of 2 100%', '  altera_pll: 1 out of 6 17%']);
-  assert.ok(job.lines.includes('Bitstream: build/top.rbf (7007204 bytes, nextpnr-mistral\'s)'));
+  assert.deepEqual(section(job.lines, 'Device utilization (open synthesis):'), [`  Number of ALUTs: 56 out of ${aluts}`, `  Number of flip-flops: 57 out of ${ffs}`,
+    '  Number of carry cells: 54', '  Number of global clock buffers: 2', `  Number of PLLs: 1 out of ${plls}`, `  Number of IOs: 9 out of ${ios}`]);
+  assert.deepEqual(section(job.lines, 'Device utilization (nextpnr-mistral):').filter(l => /altera_pll|CLKENA/.test(l)), ['  MISTRAL_CLKENA: 2 out of 2 100%', `  altera_pll: 1 out of ${plls}`]);
+  assert.ok(job.lines.includes(`Bitstream: build/top.rbf (${rbf} bytes, nextpnr-mistral's)`));
   // each output's clock against its own frequency, in the log, in the Design Summary's timing and in the report
   const clocks = job.lines.filter(l => /^Clock /.test(l)).map(l => l.replace(/: [\d.]+ MHz/, ': N MHz')).sort();
   assert.deepEqual(clocks, ['Clock u_clk.outclk[0]: N MHz (met, 100 MHz asked)', 'Clock u_clk.outclk[1]: N MHz (met, 25 MHz asked)']);
@@ -64,11 +66,12 @@ test('pllClocks: the nets of the PLLs\' outputs by every name they have, past th
   assert.deepEqual([...pllClocks(netlist({}), 'other')], []);
 });
 
-test('the DE0-CV: nextpnr-mistral refuses the PLL (its part not measured against Quartus), the step\'s error with its hint', { timeout: 300000 }, async () => {
+test('a 5CEBA2, the DE0-CV\'s smaller sister: nextpnr-mistral refuses the PLL (its part not measured against Quartus), the step\'s error with its hint', { timeout: 300000 }, async () => {
   const { dir, project } = pllProject('de0-cv');
+  project.device = { ...project.device, part: '5ceba2' };
   const job = await silinxFlow(dir, project, ['synth', 'translate', 'par']);
   assert.equal(job.status, 'error');
-  const refusal = 'PLL \'u_clk_u_pll\': PLLs are supported on the 5CSEBA6U23I7 only (the device whose PLL settings were measured against Quartus), not on 5CEBA4F23C7.';
+  const refusal = 'PLL \'u_clk_u_pll\': PLLs are supported on the 5CSEBA6U23I7, the 5CSEMA5F31C6 and the 5CEBA4F23C7 only (the devices whose PLL settings were compared with Quartus\'s), not on 5CEBA2F23C7.';
   assert.deepEqual(job.lines.slice(job.lines.findIndex(l => /^ERROR:Silinx - nextpnr-mistral failed/.test(l))).slice(0, 4), [
     `ERROR:Silinx - nextpnr-mistral failed: nextpnr stopped on an error: ${refusal}`, `  ERROR: ${refusal}`, PLL_HINT, '=== SILINX FAILED par (exit 1) ===']);
   assert.deepEqual(job.lines.filter(l => /warning/i.test(l)), []);

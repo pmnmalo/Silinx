@@ -66,7 +66,7 @@ async function write(name, path, code, created, choice = '') {
 export const WIZARD_TOOLS = [
   {
     name: 'clock_manager', title: 'Clocking Wizard (DCM / PLL)',
-    description: 'Make a clock module as the Clocking Wizard does: a DCM_SP on a Spartan-3E (CLKDV and CLKFX at the nearest frequency it can), a PLL_BASE on a Spartan-6 (up to six outputs from one VCO frequency, with their phase), each output on a global buffer; a PLLA on the Gowin GW5A-25A (up to seven outputs, no phase); an altera_pll on the Cyclone V 5CSEBA6, the DE10-Nano\'s (up to nine, with the Silinx toolchain eight, four from the board\'s main clock; integer or fractional-N, no phase); the input from a pin (IBUFG, the Xilinx devices\' only) or not, its reset and LOCKED ports. Or edit: one it made, made again with the settings given changed. Returns each output\'s frequency.',
+    description: 'Make a clock module as the Clocking Wizard does: a DCM_SP on a Spartan-3E (CLKDV and CLKFX at the nearest frequency it can), a PLL_BASE on a Spartan-6 (up to six outputs from one VCO frequency, with their phase), each output on a global buffer; a PLLA on the Gowin GW5A-25A (up to seven outputs, no phase); an altera_pll on the Cyclone V (up to nine, with the Silinx toolchain eight at most, by the input\'s pin; integer or fractional-N, no phase); the input from a pin (IBUFG, the Xilinx devices\' only) or not, its reset and LOCKED ports. Or edit: one it made, made again with the settings given changed. Returns each output\'s frequency.',
     inputSchema: { type: 'object', properties: {
       project: PROJECT, name: STR('The module\'s name (default clkgen; its file is named after it).'), location: STR('Its folder (default src).'), language: { type: 'string', enum: SOURCE_LANGUAGE_VALUES, description: 'Its language, one of New Source\'s five (#6801, #8034): project (the Preferred Language, the default), vhdl-93, vhdl-2008, verilog or systemverilog; vhdl and verilog as before.' },
       edit: STR('A module the wizard made (its file).'),
@@ -83,7 +83,7 @@ export const WIZARD_TOOLS = [
       const { clockModule, clockPlanner, planClock, projectPllClocks } = await import('../core/clocking.js');
       const family = pj.device?.family;
       const clock = clockManagerOf(pj.device);   // (a part's, #7041: the GW5A-25A's PLLA)
-      if (!clock) throw toolError('The Clocking Wizard makes a DCM for the Spartan-3E, a PLL for the Spartan-6, for the Gowin GW5A-25A and for the Cyclone V 5CSEBA6 (the DE10-Nano\'s): choose one of them as the target device (set_design_properties).');
+      if (!clock) throw toolError('The Clocking Wizard makes a DCM for the Spartan-3E, a PLL for the Spartan-6, for the Gowin GW5A-25A and for the Cyclone V: choose one of them as the target device (set_design_properties).');
       // (the GW5A's PLLA and the Cyclone V's altera_pll: no IBUFG, no phase)
       const gw = clock.manager === 'plla' || clock.manager === 'altera_pll', pll = clock.manager === 'pll' || gw;
       const what = clock.manager === 'plla' ? 'the GW5A-25A\'s PLL' : 'the Cyclone V\'s altera_pll';

@@ -110,9 +110,9 @@ export const FAMILY_PROFILES = {
       parts: MISTRAL_PARTS, partOf: 'a Cyclone V part of Mistral\'s e50f or sx120f', steps: MISTRAL_STEPS },
     // its board programmed: the .rbf loaded into the FPGA's SRAM (#5379)
     program: 'sram',
-    // the Clocking Wizard's altera_pll (#9219, core/clocking-intel.js): on the 5CSEBA6 (the DE10-Nano's) alone, the part whose
-    // PLL settings the place and route's solver has from Quartus Prime's; the DE0-CV's and the DE1-SoC's after theirs are checked
-    clock: { manager: 'altera_pll', primitive: 'altera_pll', resource: 'pll', parts: /^5cseba6$/ },
+    // the Clocking Wizard's altera_pll (#9219, core/clocking-intel.js): on the DE0-CV's, the DE1-SoC's and the DE10-Nano's parts, those
+    // whose PLL settings were compared with Quartus Prime's (nextpnr-mistral 0.4.0 refuses another)
+    clock: { manager: 'altera_pll', primitive: 'altera_pll', resource: 'pll', parts: /^(5ceba4|5csema5|5cseba6)$/ },
   },
 };
 

@@ -180,7 +180,7 @@ export const THIRD_PARTY = [
   },
   {
     "name": "@silinx/nextpnr-mistral",
-    "version": "0.3.0",
+    "version": "0.4.0",
     "license": "ISC AND BSD-3-Clause",
     "url": "https://github.com/pmnmalo/nextpnr-spartan",
     "standalone": false,

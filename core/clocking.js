@@ -14,7 +14,7 @@
 // (CLKFBOUT to CLKFBIN, COMPENSATION "INTERNAL"), each output on a BUFG, a phase in steps of 45 / divide
 // degrees (an eighth of the VCO period).
 // The Gowin GW5A-25A (#7041): a PLLA, up to seven outputs from one VCO frequency, no global buffer (core/clocking-gowin.js,
-// loaded on first use: clockPlanner). The Cyclone V 5CSEBA6U23I7 (#9219): an altera_pll, Quartus Prime's generic PLL, up to
+// loaded on first use: clockPlanner). The Cyclone V (#9219): an altera_pll, Quartus Prime's generic PLL, up to
 // nine outputs from one VCO, as the place and route's solver makes them (core/clocking-intel.js, loaded on first use).
 //
 // Isomorphic ES module (browser + Node), no DOM.

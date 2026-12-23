@@ -143,7 +143,7 @@ The plan is in #1953 and #2315. For the open toolchains:
 | MachXO2, MachXO3 | `synth_lattice -family xo2` (`xo3` for the MachXO3; `synth_machxo2` is gone from Yosys) | nextpnr-machxo2 | `ecppack`, Project Trellis | LPF | Works: local server and browser, nextpnr-machxo2 downloaded on first use (38 MB); the parts of its two chip databases (the LCMXO2-640UHC and -1200HC/ZE, the LCMXO3L/LF-4300C and -6900C/E), the STEP-MXO2 V1.1 and Lattice's MachXO3LF Starter Kit and the examples on them (#6184); no simulation models yet; its boards programmed by the local server's openFPGALoader or the browser over WebUSB (SRAM, #6200) |
 | GateMate | `synth_gatemate -luttree -nomx8` | nextpnr-himbaechel-gatemate | `gmpack`, Project Peppercorn | CCF | Works: local server and browser, downloaded on first use (4 MB); the CCGM1A1 and CCGM1A2, Cologne Chip's evaluation board and the examples on it (#2431); its board not programmed from Silinx (openFPGALoader's); its Post-Synthesis model (Silinx's models of the CC_ cells), no Post-Place & Route one; the CCGM1A2 by router1, slowly, below |
 | Gowin | `synth_gowin -nowidelut` | nextpnr-himbaechel-gowin | `gowin_pack`, Silinx's JavaScript port of Apicula's (`src/fpga/gowin/`) | CST | Works: local server and browser, downloaded on first use (32 MB); the GW1NR-9C, the Tang Nano 9K and the examples on it, their `.fs` Apicula's byte for byte (the GW2AR-18C's on the Tang Nano 20K too, #6641, the GW2A-18C's on the Tang Primer 20K and the GW5A-25A's on the Tang Primer 25K, #6642, the GW1NSR-4C's on the Tang Nano 4K, #6961, and the GW1NZ-1's on the Tang Nano 1K, #6984, its BANDGAP), the rPLL and the oscillator too (#2303); their boards programmed by the local server's openFPGALoader or the browser over WebUSB (SRAM, #2298; the Tang Primer 25K's GW5A as openFPGALoader loads it, #7043; the Tang Nano 20K's through its BL616, #7134; the Tang Nano 4K and the Tang Nano 1K by openFPGALoader only) |
-| Cyclone V | `synth_intel_alm -nodsp` | nextpnr-mistral, `@silinx/nextpnr-mistral` | Mistral's, written by nextpnr-mistral (`.rbf`) | QSF | An experimental family (#5377): local server (beside Intel Quartus Prime), downloaded on first use (66 MB), the browser edition wired but not yet measured (about 2.9 GB of memory); the 5CEBA2 / A4 and the 5CSxA5 / A6, the DE0-CV, the DE1-SoC and the DE10-Nano and the examples on them; no DSP blocks nor PLLs; the `.rbf` not yet checked on a board |
+| Cyclone V | `synth_intel_alm -nodsp` | nextpnr-mistral, `@silinx/nextpnr-mistral` | Mistral's, written by nextpnr-mistral (`.rbf`) | QSF | An experimental family (#5377): local server (beside Intel Quartus Prime), downloaded on first use (66 MB), the browser edition wired but not yet measured (about 2.9 GB of memory); the 5CEBA2 / A4 and the 5CSxA5 / A6, the DE0-CV, the DE1-SoC and the DE10-Nano and the examples on them; no DSP blocks; the `.rbf` not yet checked on a board |
 | Xilinx 7-series (Artix-7, Zynq-7000's PL, Spartan-7's XC7S50) | `synth_xilinx` | nextpnr-himbaechel's xilinx, `@silinx/nextpnr-himbaechel-xc7` (#3143) | Silinx, from nextpnr's FASM on Project X-Ray's database (#3144) | XDC | An experimental family (#3146): the Basys 3's XC7A35T and the Nexys A7's XC7A100T (#3145), the Zybo Z7's and the Arty Z7's XC7Z020 / XC7Z010, the PYNQ-Z1's XC7Z020 (their programmable logic, the family `zynq`'s back end the 7-series', #4680, #4681, #4682) in the local server (AMD Vivado the default there) and in the browser (#3143: the Basys 3's `.bit` the local server's byte for byte); its timing nextpnr's estimate; every example on these boards, its size and speed below (#3147) |
 
 Done: the routed design is opaque to the orchestrator (#2384); XDL and `open/routed.xdl` are the Xilinx back ends'. The
@@ -476,19 +476,23 @@ no port of the design is a warning and constrains nothing (#9314). A port with n
 runs, all such ports named, the ones the design does not use too: it places none itself and stops on the first (#9652). So uart-fpga's
 `rx`, on a header pin, has the weak pull-up it asks for, and the examples build on the three boards with no warning. Two
 limits of nextpnr-mistral's: no DSP blocks (`MISTRAL_MUL18X18` has no place: `-nodsp` puts the multipliers in the logic, the
-stopwatch's three among them), and a PLL, Quartus's `altera_pll`, on the 5CSEBA6U23I7 alone (the DE10-Nano's, since its 0.2.0,
-#9219): the synthesis keeps the cell (Yosys has it as a black box), nextpnr-mistral puts it on an FPLL its reference pin reaches
-and its outputs on global clock buffers, each reported against the frequency the PLL makes (`Clock u_clk.outclk[0]: … MHz (met, 100
-MHz asked)`; the SDC keeps only the input's clock); on another part, or at frequencies whose settings were not measured against Quartus,
-Place & Route stops with nextpnr-mistral's message and what to do. The outputs of a PLL it routes depend on its reference's pin
-(#9614, `cyclone5-pll-pins.js`, measured by building from each): 4 from V11, V12, E11 and D12, 8 from Y13, Y15, W21 and Y24, of the 9
-Quartus Prime takes (each output needs a counter that reaches a free global clock multiplexer); more used is an error before the
-place and route, and the Clocking Wizard and `clock_manager` say it when the project's toolchain is Silinx's. Mistral is DeanoC/mistral's since 0.2.0: upstream's, with a LAB's clock select and clock inversion fields put where
-they are (Ravenslofty/mistral#24, #9218). The `.rbf` is not yet checked on a board nor against Quartus's (a different
+stopwatch's three among them), and a PLL, Quartus's `altera_pll`, on the three boards' parts alone (the DE10-Nano's since its
+0.2.0, the DE0-CV's and the DE1-SoC's since 0.4.0, their settings compared with those of bitstreams Quartus made, #9219): the
+synthesis keeps the cell (Yosys has it as a black box), nextpnr-mistral puts it on an FPLL its reference pin reaches and its
+outputs on global clock buffers, each reported against the frequency the PLL makes (`Clock u_clk.outclk[0]: … MHz (met, 100 MHz
+asked)`; the SDC keeps only the input's clock); on another part, or at frequencies whose settings were not measured against
+Quartus, Place & Route stops with nextpnr-mistral's message and what to do. The outputs of a PLL it routes depend on its
+reference's pin (#9614, `cyclone5-pll-pins.js`, measured by building from each): on the DE10-Nano's part 4 from V11, V12, E11
+and D12, 8 from Y13, Y15, W21 and Y24; on the DE1-SoC's 4 from AF14 and K14, 8 from AA16 and Y26; on the DE0-CV's 8 from its
+four clocks (M9, H13, E10, V15); of the 9 Quartus Prime takes (each output needs a counter that reaches a free global clock
+multiplexer); more used is an error before the place and route, and the Clocking Wizard and `clock_manager` say it when the
+project's toolchain is Silinx's. Mistral is DeanoC/mistral's since 0.2.0: upstream's, with a LAB's clock select and clock
+inversion fields put where they are (Ravenslofty/mistral#24, #9218). The `.rbf` is not yet checked on a board nor against
+Quartus's (a different
 bitstream of the same design): the examples' check is that each builds, at the board's pins, its clock met.
 
 Every example builds on the three boards with no warning, its clock at the boards' 50 MHz met by nextpnr's estimate
-(`test/examples-cyclone5.test.js`; nextpnr-mistral 0.3.0, seed 1; each build 4–16 s on an Apple
+(`test/examples-cyclone5.test.js`; nextpnr-mistral 0.4.0, seed 1; each build 4–16 s on an Apple
 M-series laptop, about 2.9 GB of memory at most, the sx120f's). The ALUTs and flip-flops are Yosys's count; the `.rbf` is
 2,632,660 bytes on the e50f and 7,007,204 on the sx120f.
 
