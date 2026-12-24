@@ -4877,10 +4877,12 @@ compiling is a Compile Error, a name its module or its register map has an Inter
 submission's has one is not compared: the tests see what the program does. An expectation not met while the program waits for
 the function has Simulate Bench's line of it after its message. Its new exercise's run is of 20 ms, the C interpreter doing 666 000
 steps in each millisecond; its starter has an empty program, and no map, EMIO lines nor function in the PL.
-A Zynq complete with no module of its own (`psAlone`, #9657) is graded by its program, its lines and its function in the PL, with
-no design compiled (#10358), when the exercise's device has no module either: with one, a submission's without is refused, "no top
-module", as any device that needs one. A submission's own module, where the exercise's device has none, is compiled and run. Such a
-device's starter keeps the exercise's EMIO lines, which it needs to be complete, and has no HDL nor constraints file. A `run` test past its time limit, of a
+A submission's Zynq complete with no module of its own (`psAlone`, #9657) is graded by its program, its lines and its function in the
+PL, with no design compiled (#10358), whether or not the exercise's device has a module, by decision (#10419): it is graded by what
+its pins do. One not complete without a module is a Compile Error that says what it lacks: its PS program, its EMIO lines, or the
+module its register map needs; an FPGA that is no Zynq needs its module, "no top module". A submission's own module, where the
+exercise's device has none, is compiled and run. The starter of an exercise's device with no module keeps its EMIO lines, which it
+needs to be complete, and has no HDL nor constraints file. A `run` test past its time limit, of a
 program or of a bench, says how many milliseconds of its run had been simulated. Not graded is a device
 on no board, by decision (#9996): what a course would grade there is its module, and a module's exercise (`top`, `ports`) needs no
 board; the refusal says so.

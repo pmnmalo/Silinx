@@ -334,6 +334,22 @@ test('#9996 grade: a Zynq\'s exercise made of the project, its levels filled fro
   assert.equal((await ok('grade', { project: 'zy' })).text, 'zy\nzy: 10 / 10 points (Accepted)\n  + run (Run): AC Accepted, 10 / 10\n');
 });
 
+test('#10419 grade: a Zynq\'s exercise whose device has a module, graded with the module left out: Accepted; without its EMIO lines refused, what it lacks said, in Portuguese too', { timeout: 200000 }, async () => {
+  await ok('new_project_from_example', { name: 'zc', example: 'gpio-zynq' });
+  await ok('grade', { project: 'zc', action: 'new' });
+  const rel = 'bench.exercise.json', ex = JSON.parse((await ok('read_file', { project: 'zc', path: rel })).text), zybo = ex.bench.circuit.parts.find(p => p.label === 'zybo');
+  assert.equal(zybo.module, 'blink');
+  ex.tests[0] = { ...ex.tests[0], ms: 1, controls: [{ node: 'zybo', control: 'sw0', value: 1, at_ms: 0.5 }], expect: [{ node: 'zybo', pin: 'LED0', value: 0, at_ms: 0.4 }, { node: 'zybo', pin: 'LED0', value: 1 }] };
+  await ok('write_file', { project: 'zc', path: rel, text: JSON.stringify(ex) });
+  await ok('delete_file', { project: 'zc', path: 'zybo/blink.vhd' });
+  const set = op => ok('edit_circuit', { project: 'zc', path: 'bench.circ.json', operations: [{ op: 'set', id: zybo.id, ...op }] });
+  await set({ module: '' });
+  assert.equal((await ok('grade', { project: 'zc' })).text, 'zc\nzc: 10 / 10 points (Accepted)\n  + run (Run): AC Accepted, 10 / 10\n');
+  await set({ psEmio: null });
+  assert.match((await ok('grade', { project: 'zc' })).text, /zybo: no top module, and a Zynq without one needs a PS program and EMIO lines: it has no EMIO lines/);
+  assert.match((await ok('grade', { project: 'zc', language: 'pt' })).text, /zybo: sem módulo de topo, e um Zynq sem ele precisa de um programa do PS e de linhas EMIO: não tem linhas EMIO/);
+});
+
 test('#7894 grade: a bench\'s exercise made of the project, checked, filled, run (right, then wrong), its bench taken again, its student\'s copy; what it has not refused', { timeout: 200000 }, async () => {
   await ok('new_project_from_example', { name: 'duo', example: 'uart-avr' });
   const made = await ok('grade', { project: 'duo', action: 'new' }), rel = 'bench.exercise.json';
