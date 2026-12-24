@@ -11,6 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { EXAMPLES, GOWIN_TARGETS, targetsFor, exampleUcf, exampleProject, silinxFlow } from './examples-lib.mjs';
+import { routedSha } from './gowin-routed-sha.mjs';
 
 const REF = JSON.parse(fs.readFileSync(new URL('./fixtures/gowin-pack/apicula-0.32-gw2ar-18c.json', import.meta.url), 'utf8')).examples;
 const sha = b => crypto.createHash('sha256').update(b).digest('hex');
@@ -37,7 +38,7 @@ describe('the examples on the Tang Nano 20K', { concurrency: 2 }, () => {
       assert.equal(job.status, 'ok', log.slice(-3000));
       assert.ok(job.lines.includes('Device: gw2ar-18c-8qn88: nextpnr-himbaechel-gowin and gowin_pack.'), log.slice(0, 2000));
       // (the routed design Apicula's .fs was made from: when nextpnr or Yosys changes it, the reference is to be made again)
-      assert.equal(sha(fs.readFileSync(path.join(dir, 'build', 'open', 'routed.json'))), REF[name].routed, `${name}: the routed design is not the reference's`);
+      assert.equal(routedSha(fs.readFileSync(path.join(dir, 'build', 'open', 'routed.json'))), REF[name].routed, `${name}: the routed design is not the reference's`);
       assert.equal(sha(fs.readFileSync(path.join(dir, 'build', `${project.top}.fs`))), REF[name].fs, `${name}: the .fs is not Apicula's`);
       assert.match(log, new RegExp(`Bitstream: build/${project.top}\\.fs \\(${REF[name].fsBytes} bytes, gowin_pack in `));
       if (name !== 'gates-fpga') assert.match(log, /Clock clk: [\d.]+ MHz \(met, 27 MHz asked\)/);

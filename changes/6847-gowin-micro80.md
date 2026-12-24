@@ -9,4 +9,6 @@ In detail:
 
 - **micro80 back on the Tang Nano 20K and the Tang Primer 25K (Fixes #6847):** nextpnr's chip databases for the Gowin are corrected
   in memory as Silinx runs it (silinx-fpga's `chipdb-timing.js`), without waiting for a YoWASP package with nextpnr's 538fd34; the
-  warning of false hold checks on the Tang Primer 20K's micro80 is gone with them.
+  warning of false hold checks, which a wide single-port block RAM could give, is gone with them.
+- **The Gowin examples' references without line numbers (#9898, part of #6847):** the routed design's SHA-256 leaves out the lines
+  of the Verilog its cells come from, so that a change that only moves them asks for no new reference.
