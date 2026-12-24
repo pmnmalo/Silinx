@@ -113,6 +113,8 @@ const HDL_PT_PATTERNS = [
   [/^'value of '(.*)' is not supported$/, "'value de '$1' não é suportado"],
   [/^'(\S+) requires a whole signal$/, "'$1 precisa de um sinal inteiro, não de uma parte"],
   [/^attribute '(\S+) is not supported$/, "o atributo '$1 não é suportado"],
+  [/^alias '(.*)' has (\S+) elements, and the object it names has (\S+)$/, "o alias '$1' tem $2 elementos, e o objeto a que dá nome tem $3"],
+  [/^alias '(.*)': an array of vectors under other bounds \((.*), its object's (.*)\) is not supported$/, "alias '$1': um array de vetores com outros limites ($2, os do objeto $3) não é suportado"],
   [/^'(.*)' indexed with (.*) indices$/, "'$1' indexado com $2 índices"],
   // instances (elab-instance.js)
   [/^instance hierarchy too deep at (.*) \(recursive instantiation\?\)$/, 'hierarquia de instâncias demasiado profunda em $1 (instanciação recursiva?)'],
