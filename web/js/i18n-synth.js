@@ -34,6 +34,7 @@ export const SYNTH_PT = {
   'a replication count that is not constant': 'um número de repetições que não é constante',
   'indexing an array expression': 'um índice aplicado a uma expressão que é um array',
   'array slices (a part of an array of vectors) are not supported by the open synthesis': 'as fatias de um array (uma parte de um array de vetores) não são suportadas pela síntese aberta',
+  'an array of the opposite direction used as a whole value': 'um array da direção oposta usado como um todo, não elemento a elemento',
   'a constant array used as a whole value': 'um array constante usado como um todo, não elemento a elemento',
   'a constant array of strings or reals': 'um array constante de strings ou de números reais',
   'a record field selected by a non-constant index': 'um campo de um record escolhido por um índice que não é constante',

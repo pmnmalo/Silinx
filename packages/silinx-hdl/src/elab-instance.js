@@ -1,9 +1,10 @@
 // Silinx elaboration - instances (#405: out of core/elaborate.js): a module's instance elaborated (its parameters,
 // ports and their connections, items, processes, tasks, children, generate loops and conditions).
-import { SimError, isStr, strToVal } from './interp.js';
+import { SimError, isStr, strToVal, turnVal } from './interp.js';
 import * as V from './values.js';
 import { bindBlock, bindTrigger, vhdlMech } from './elab-stmt.js';
 import { bindExpr } from './elab-expr.js';
+import { turnTo } from './elab-call.js';
 import { nativePrimitive } from './native.js';
 import { isUnisimPrimitive } from './unisim-names.js';
 import { architecturesText, instanceModule } from './architectures.js';
@@ -55,7 +56,7 @@ export function elabInstance(ctx, mod, name, path, paramOverrides, portConns, pa
         // an unconstrained generic (INIT : std_logic_vector) takes the actual's width
         else if (ptype && ptype.unconstrained && ov.t && ov.t.kind === ptype.kind) entry = { kind: 'const', val: ov.val, t: { ...ov.t, s: ptype.s } };
         else if (ptype?.signedOnly) { const n = signedOnly({ k: 'c', val: ov.val, t: ov.t }); entry = { kind: 'const', val: constOf(E, n, mod.loc), t: n.t }; }
-        else if (ptype && ptype.kind !== 'str') entry = { kind: 'const', val: fitVal(ov.val?.str !== undefined && E.lang === 'verilog' ? strToVal(ov.val.str) : ov.val, ptype), t: ptype };
+        else if (ptype && ptype.kind !== 'str') entry = { kind: 'const', val: fitVal(ov.val?.str !== undefined && E.lang === 'verilog' ? strToVal(ov.val.str) : turnVal(ov.val, ov.t, ptype), ptype), t: ptype };
         else if (ptype && ov.text !== undefined) entry = { kind: 'const', val: { str: ov.text }, t: STR };   // NAME => "u1"
       } else if (p.default) {
         let n = strVec(E, bindExpr(E, p.default, ptype));
@@ -201,12 +202,12 @@ const isLiteral = e => (e.op === 'lit' && !e.scalar) || e.op === 'aggregate';
 const against = (t, n) => t.kind === 'array' && n?.t.kind === 'array' && t.len > 1 && t.desc !== undefined && n.t.desc !== undefined && !!t.desc !== !!n.t.desc;
 function portGlue(target, value, loc) {
   const asg = (a, b) => ({ k: 'asg', target: a, value: b, nb: false, delay: null, loc });
-  if (!against(target.t, value)) return asg(target, value);
+  if (!against(target.t, value)) return asg(target, turnTo(value, target.t));
   // (a slice's elements are its object's, of the same indices)
   const whole = n => (n.k === 'aslice' ? whole(n.base) : n);
   if (whole(target).k === 'sig') whole(target).sig.turned = true;   // (Yosys's warning on it says nothing: synth-module.js)
   const at = (base, k) => ({ k: 'elem', base: whole(base), index: { k: 'c', val: V.fromInt(base.t.left + (base.t.desc ? -k : k)), t: INT }, t: base.t.elem });
-  return { k: 'blk', stmts: Array.from({ length: target.t.len }, (_, k) => asg(at(target, k), at(value, k))), loc };
+  return { k: 'blk', stmts: Array.from({ length: target.t.len }, (_, k) => asg(at(target, k), turnTo(at(value, k), target.t.elem))), loc };
 }
 
 function elabPort(E, p, conn) {

@@ -3,7 +3,7 @@
 // guarding the rest of a block (synthesis needs structured code), procedure calls inlined with their own variables,
 // whole-array copies. The values come from toVerilog's translator. Isomorphic (no DOM, no Node APIs).
 import * as V from './values.js';
-import { bitpos, psliceLo } from './interp.js';
+import { bitpos, opposed, psliceLo } from './interp.js';
 import { lit, sameExpr, sized, sumWidth, within } from './synth-verilog.js';
 
 // A chain of more than CHAIN_SPLIT branches (#3374: an if … else if, an elsif chain, a case of ranges): Yosys's front
@@ -79,6 +79,7 @@ function mayLeave(s) {
     default: return false;
   }
 }
+const leaveFlags = (ctx, loop) => [ctx.fn ? '__ret' : null, loop?.brk, loop?.cont].filter(Boolean).join(' || ');
 
 /** { stmt } of toVerilog. */
 // a unique, unique0 or priority case's attributes for Yosys (IEEE 1800-2017 12.5.3, #8034): unique full and parallel,
@@ -325,7 +326,7 @@ export function mountStatements(ctx) {
     if (!f?.body) fail(`procedure ${s.name || ''} cannot be synthesized (no body)`, s);
     if (mayLeave(f.body)) fail(`procedure ${f.name}: return inside a procedure is not supported by synthesis`, s);
     const sub = { proc: ctx.proc, fn: ctx.fn, locals: new Map(), base: `${ctx.base}_${(f.name || 'proc').replace(/[^\w]/g, '_')}${taskN++}`, flags: ctx.flags, subst: new Map(), parent: ctx, level: f.level };
-    let pre = '';
+    let pre = '', post = '';
     f.params.forEach((p, k) => {
       const a = s.args[k], out = s.outTargets?.[k];
       if (p.dir === 'in' || (!out && a)) {
@@ -333,6 +334,12 @@ export function mountStatements(ctx) {
         const v = e(a, ctx);
         const name = localName(sub, p.i, p.t);
         pre += `${ind}${name} = ${fit(v.x, v.w, v.s, wOf(p.t))};\n`;
+      } else if (out && isMem(p.t) && opposed(p.t, out.t)) {
+        // an array whose actual has the opposite direction (#10271): an array of its own, copied back turned (and in, an inout's)
+        const own = { k: 'loc', i: p.i, t: p.t, lvl: f.level, name: p.name }, T = memWords(out, ctx, true), O = memWords(own, sub, true);
+        if (!T) fail('assignment of an array to a part of an array', s);
+        if (p.dir === 'inout') pre += copyWords(O, { ...memWords(out, ctx, false), from: out.t, to: p.t }, p.t.len, '=', ind, wOf);
+        post += copyWords(T, { ...O, from: p.t, to: out.t }, p.t.len, '=', ind, wOf);
       } else if (out) sub.subst.set(p.i, { lv: out, rv: p.dir === 'inout' ? out : null, ctx });
     });
     const body = stmt(f.body, sub, ind, mode, loop);
@@ -344,14 +351,13 @@ export function mountStatements(ctx) {
       pre += `${ind}${l.name} = ${lit(V.resize(v, wOf(l.t)), wOf(l.t))};\n`;
     }
     (ctx.extraLocals ||= []).push(...sub.locals.values(), ...(sub.extraLocals || []));
-    return pre + body;
+    return pre + body + post;
   }
 
   // the value of an assignment at the width of its target (integers: their range width)
   function fitTarget(v, target, w) {
     return fit(v.x, v.w, v.s, w);
   }
-  const leaveFlags = (ctx, loop) => [ctx.fn ? '__ret' : null, loop?.brk, loop?.cont].filter(Boolean).join(' || ');
 
   // whole-array assignment (array signal <= constant or another array)
   // a memory (or a slice of one, #11) and its words: { name, off, len } for name[off + k]
@@ -362,6 +368,7 @@ export function mountStatements(ctx) {
       if (fc.subst?.has(n.i)) { const sb = fc.subst.get(n.i); const sub = lv ? sb.lv : sb.rv; return sub ? memWords(sub, sb.ctx, lv) : null; }
       return { name: localName(fc, n.i, n.t), off: 0, len: n.t.len ?? 0 };
     }
+    if (n.k === 'turn') { const b = memWords(n.a, ctx, lv); return b && { ...b, from: n.a.t, to: n.t }; }
     if (n.k === 'aslice') { const b = memWords(n.base, ctx, lv); return b && { name: b.name, off: b.off + n.off, len: n.t.len }; }
     return null;
   }
@@ -375,8 +382,21 @@ export function mountStatements(ctx) {
     }
     const S0 = memWords(s.value, ctx, false);
     if (!S0) fail('an array expression assigned to an array (only a constant, another array or a slice of one)', s);
-    return Array.from({ length: T.len }, (_, k) => `${ind}${T.name}[${T.off + k}] ${op} ${S0.name}[${S0.off + k}];\n`).join('');
+    return copyWords(T, S0, T.len, op, ind, wOf);
   }
 
   return { stmt };
 }
+
+// Word k of the memory M (memWords), as the array it is copied to keeps it: name[off + k], or, of an array of the opposite
+// direction (from, to: the two types, #10271), the word at the other end; an array in the word, its elements turned too
+function wordOf(M, k, wOf) {
+  const at = (a, b, j) => (a && !!a.desc !== !!b.desc ? a.len - 1 - j : j);
+  const word = `${M.name}[${M.off + at(M.from, M.to, k)}]`;
+  const part = (a, b, off) => (opposed(a, b)
+    ? `{${Array.from({ length: a.len }, (_, j) => part(a.elem, b.elem, off + at(a, b, a.len - 1 - j) * wOf(a.elem))).join(', ')}}`
+    : `${word}[${off + wOf(a) - 1}:${off}]`);
+  return opposed(M.from?.elem, M.to?.elem) ? part(M.from.elem, M.to.elem, 0) : word;
+}
+// the n words of the memory T (memWords) assigned M's
+const copyWords = (T, M, n, op, ind, wOf) => Array.from({ length: n }, (_, k) => `${ind}${T.name}[${T.off + k}] ${op} ${wordOf(M, k, wOf)};\n`).join('');

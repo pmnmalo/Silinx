@@ -6,7 +6,7 @@ import {
   containsKind, ctxSize, defaultValue, diag, dimsOf, elabType, evalRange, fitVal, fold, isConstNode, isLvalueExpr, stdTypeName, strVec,
   vecT, walk,
 } from './elaborate.js';
-import { SimError } from './interp.js';
+import { SimError, opposed } from './interp.js';
 import * as V from './values.js';
 import { asText, bindExpr, bindTo, edgeOperand, hierResolve, lookupScoped, slvNum, strAsLogic } from './elab-expr.js';
 import { CALL_NESTING_MESSAGE, MAX_CALL_NESTING, MAX_VLOG_CALL_NESTING, callNestingMessage } from './util.js';
@@ -351,6 +351,14 @@ export function paramDefault(E, entry, k, self, loc) {
 export const textActual = (E, n, a, pt, loc) => (pt?.kind === 'string' || (pt?.kind === 'named' && stdTypeName(pt.name)?.kind === 'string')
   ? asText(E, n, a, loc) : n);
 
+/** n, an array's value (bound), where one of type t takes it: its elements turned when their directions are opposite, as
+ *  they correspond left to right (#10271); its own bounds otherwise, and so of an unconstrained t's. */
+export function turnTo(n, t) {
+  if (!t || t.unconstrained || !opposed(n.t, t)) return n;
+  const as = (a, b) => (!opposed(a, b) ? a : a.kind === 'queue' ? b : { ...a, ...(!!a.desc !== !!b.desc && { left: a.right, right: a.left, desc: !!b.desc }), elem: as(a.elem, b.elem) });
+  return fold({ k: 'turn', a: n, t: as(n.t, t) });
+}
+
 export function bindCall(E, entry, rawArgs, name, loc) {
   if (entry.method) return svClasses(ElabError, loc).callNode(E, bindExpr(E, { op: 'ref', name: 'this' }, null, loc), entry.mname, rawArgs, loc, false);   // (a class's method in another: this's, #8804)
   entry = pickOverload(E, entry, rawArgs, loc);
@@ -378,6 +386,7 @@ export function bindCall(E, entry, rawArgs, name, loc) {
   });
   checkCallNesting(E, loc);
   const fn = boundFunction(entry, args, loc);
+  args.forEach((a, k) => { args[k] = turnTo(a, fn.params[k]?.t); });
   if (decl.kind === 'task' || !fn.retT) throw new ElabError(`'${name}' is a procedure/task, not a function`, loc);
   // (a value for a string parameter: its text, as an assignment's, #8812)
   args.forEach((a, k) => { if (E.lang === 'verilog' && fn.params[k].t.kind === 'str') args[k] = stringOf(a); else if (E.lang === 'verilog') ctxSize(a, fn.params[k].t.w); });
@@ -464,12 +473,13 @@ function bindSubprogram(entry, args, key, sigActuals, consts) {
       else sc.def(p.name, { kind: 'loc', i, t, lvl: fb.level });
       fn.params.push({ i, t, dir: p.dir, name: p.name });
     });
-    let retOpen = false;
+    let retOpen = false, retArray = false;
     if (decl.returnType) {
       let rt = elabType(FE, decl.returnType, true);
       if (rt.unconstrained) {
         // provisional (recursive calls): refined from the return statements below
         retOpen = rt.kind === 'logic';
+        retArray = rt.kind === 'array' && args[0]?.t.kind !== 'array';
         rt = args[0] ? { ...args[0].t } : vecT(1);
         delete rt.unconstrained;
         if (decl.returnType.signed !== undefined && rt.kind === 'logic') rt.s = !!decl.returnType.signed;
@@ -489,6 +499,13 @@ function bindSubprogram(entry, args, key, sigActuals, consts) {
         const ws = new Set();
         walk(fn.body, x => { if (x.k === 'ret' && x.value && x.value.t) ws.add(x.value.t.kind === 'logic' ? x.value.t.w : -1); });
         if (ws.size === 1 && !ws.has(-1)) fn.retT = vecT([...ws][0], !!fn.retT.s);
+      }
+      if (retArray) {
+        // (an unconstrained array's: the first returned one's bounds, the others' elements left to right with its, #10271)
+        const rets = [];
+        walk(fn.body, x => { if (x.k === 'ret' && x.value?.t.kind === 'array') rets.push(x); });
+        if (rets.length) fn.retT = rets[0].value.t;
+        for (const x of rets) x.value = turnTo(x.value, fn.retT);
       }
       finishFn(fn, fb, fail);
     };
