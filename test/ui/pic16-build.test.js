@@ -65,7 +65,7 @@ uiTest('#10325 the browser edition: blinky-picdem2plus made, its C built in the 
   const at = await page.eval(() => window.Silinx.active.editor.view.state.doc.toString().split('\n').findIndex((l) => l.includes('float x;')) + 1);
   const bad = await built(page, 'Build', 'completed successfully|Process failed');
   assert.ok(bad.some((l) => l.startsWith(`ERROR: pic16/blinky.c:${at}: `)), bad.join('\n'));
-  assert.ok(!bad.some((l) => /completed successfully/.test(l)), bad.join('\n'));
+  assert.ok(!bad.some((l) => l.includes('completed successfully')), bad.join('\n'));
   await edit(page, 'pic16/blinky.c', '    float x;', '    if (++steps == 10000) steps = 0;');
   await page.eval(() => localStorage.setItem('silinx.lang', 'pt'));
   await page.goto(site.url);
