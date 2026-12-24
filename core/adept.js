@@ -203,7 +203,7 @@ const JTAG_DEVICES = [
   [0x03632093, 'xc7a75t', 6, 'fpga'], [0x03631093, 'xc7a100t', 6, 'fpga'], [0x03636093, 'xc7a200t', 6, 'fpga'],
   // (#4683) a Zynq-7000's chain in cascade (its boards' mode): TDI, the ARM DAP (the processing system's debug port, IR of 4
   // bits, ARM's IDCODE), the PL's TAP (configured as an Artix-7 is, UG470; the chain UG585's), TDO; the DAP left in BYPASS when the PL is configured
-  [0x03722093, 'xc7z010', 6, 'fpga'], [0x03727093, 'xc7z020', 6, 'fpga'], [0x0ba00477, 'arm_dap', 4, 'dap'],
+  [0x03723093, 'xc7z007s', 6, 'fpga'], [0x03722093, 'xc7z010', 6, 'fpga'], [0x03727093, 'xc7z020', 6, 'fpga'], [0x0ba00477, 'arm_dap', 4, 'dap'],
   [0x1100481b, 'gw1nr-9c', 8, 'fpga', 0xffffffff], [0x0000081b, 'gw2a-18c', 8, 'fpga', 0xffffffff], [0x0001281b, 'gw5a-25a', 8, 'fpga', 0xffffffff],
   // (the ULX3S's ECP5, core/ft231x-jtag.js: Lattice's top bits tell the parts apart, kept; core/open-bitstream.js ECP5_IDCODES)
   ...Object.entries(ECP5_IDCODES).map(([name, id]) => [id, name, 8, 'fpga', 0xffffffff]),

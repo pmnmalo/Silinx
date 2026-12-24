@@ -194,7 +194,7 @@ test('#3895 set_design_properties and run_process on the Spartan-7\'s, the Kinte
   // the Kintex-7 and the Zynq-7000's parts with no bit database (ISE 14.7's flow before): Vivado's too
   // (each one's chip on the bench in the one before's place, #6901)
   let was = 'XC7S25 CSGA324', dir = 'xc7s25';
-  for (const [part, pkg, fam] of [['xc7k160t', 'fbg484', 'Kintex-7'], ['xc7z030', 'sbg485', 'Zynq-7000'], ['xc7z007s', 'clg225', 'Zynq-7000']]) {
+  for (const [part, pkg, fam] of [['xc7k160t', 'fbg484', 'Kintex-7'], ['xc7z030', 'sbg485', 'Zynq-7000'], ['xc7z015', 'clg485', 'Zynq-7000']]) {
     const d = await ok('set_design_properties', { project: 's7', part, package: pkg, speed: '-1' });
     const now = `${part.toUpperCase()} ${pkg.toUpperCase()}`;
     assert.equal(d.text, `Its device's folder ${dir}/ renamed ${part}/ with its device.\nits bench bench.circ.json: its ${was} the ${now} now, where it was\nDevice set to ${part}-1-${pkg}; synthesis tool vivado.\nWARNING: check the pin locations in ${part}/constraints/top.xdc — they must exist on the ${pkg.toUpperCase()} package.`);
@@ -210,7 +210,7 @@ test('#3895 set_design_properties and run_process on the Spartan-7\'s, the Kinte
 // (#3895) the Arty S7 and the Zybo Z7 (core/boards-vivado.js): listed, an example's project on them with its XDC, a variant's device
 test('#3895 the Arty S7 and the Zybo Z7: list_devices, new_project_from_example, set_design_properties with a variant; Vivado alone', async () => {
   const all = await ok('list_devices');
-  assert.match(all.text, /\n {2}arty-s7: Digilent Arty S7 \(50 xc7s50csga324-1, the default; 25 xc7s25csga324-1\) \[experimental: AMD Vivado's flow\]\n {2}zybo-z7: Digilent Zybo Z7 \(20 xc7z020clg400-1, the default; 10 xc7z010clg400-1\) \[Co-design device\] \[experimental: AMD Vivado's flow\]\n {2}arty-z7: Digilent Arty Z7 \(20 xc7z020clg400-1, the default; 10 xc7z010clg400-1\) \[Co-design device\] \[experimental: AMD Vivado's flow\]\n {2}pynq-z1: Digilent PYNQ-Z1 \(xc7z020clg400-1\) \[Co-design device\] \[experimental: AMD Vivado's flow\]\n {2}pynq-z2: TUL PYNQ-Z2 \(xc7z020clg400-1\) \[Co-design device\] \[experimental: AMD Vivado's flow\]\n {2}cora-z7: Digilent Cora Z7 \(10 xc7z010clg400-1, the default\) \[Co-design device\] \[experimental: AMD Vivado's flow\]\n/);
+  assert.match(all.text, /\n {2}arty-s7: Digilent Arty S7 \(50 xc7s50csga324-1, the default; 25 xc7s25csga324-1\) \[experimental: AMD Vivado's flow\]\n {2}zybo-z7: Digilent Zybo Z7 \(20 xc7z020clg400-1, the default; 10 xc7z010clg400-1\) \[Co-design device\] \[experimental: AMD Vivado's flow\]\n {2}arty-z7: Digilent Arty Z7 \(20 xc7z020clg400-1, the default; 10 xc7z010clg400-1\) \[Co-design device\] \[experimental: AMD Vivado's flow\]\n {2}pynq-z1: Digilent PYNQ-Z1 \(xc7z020clg400-1\) \[Co-design device\] \[experimental: AMD Vivado's flow\]\n {2}pynq-z2: TUL PYNQ-Z2 \(xc7z020clg400-1\) \[Co-design device\] \[experimental: AMD Vivado's flow\]\n {2}cora-z7: Digilent Cora Z7 \(10 xc7z010clg400-1, the default; 07s xc7z007sclg400-1\) \[Co-design device\] \[experimental: AMD Vivado's flow\]\n/);
   assert.deepEqual(all.data.boards.filter(b => b.experimental && !/^de/.test(b.id)).map(b => b.id), ['basys3', 'nexys-a7', 'arty-a7', 'cmod-a7', 'arty-s7', 'zybo-z7', 'arty-z7', 'pynq-z1', 'pynq-z2', 'cora-z7', 'boolean', 'urbana']);
   const e = await ok('new_project_from_example', { name: 'a7s', example: 'blinky-fpga', board: 'arty-s7' });
   const pj = await P.readProject('a7s');

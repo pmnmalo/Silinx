@@ -13,7 +13,7 @@
 //   out: { line } (what it downloads, its size, its progress: #4628) … { done: { fetched, bytes, pruned } }
 import { runOpenFlow } from '/core/flow-ide.js';
 import { familyProfile } from '/core/family-profile.js';
-import { loadDevice, dbFileNames, dbFilesFrom, makeBitDb, fetchBitDbS6, s6DbNames, bitDbXc7, nextpnrIo, ice40Io, ecp5Io, gowinIo, gatemateIo, mistralIo, machxo2Io, nexusIo, runYosysOnce, yosysWorkerSource, readableBlobs } from '/packages/silinx-fpga/src/index.js';
+import { loadDevice, dbFileNames, dbFilesFrom, makeBitDb, fetchBitDbS6, s6DbNames, bitDbXc7, xc7DbAs, xc7DbPart, nextpnrIo, ice40Io, ecp5Io, gowinIo, gatemateIo, mistralIo, machxo2Io, nexusIo, runYosysOnce, yosysWorkerSource, readableBlobs } from '/packages/silinx-fpga/src/index.js';
 import { yosysPool } from './yosys-client.js';
 import { workerIo } from './open-flow-worker-io.js';
 import { parseXdl, fpgaModel, deviceGrid, MODEL_VERSION } from '/packages/silinx-fpga/src/parts.js';
@@ -78,13 +78,13 @@ function progress(part, urls, sizes, post) {
 const uarchOf = family => { const f = familyProfile(family).openFlow; return f?.uarch || (f?.bitDb === 's6' ? 'spartan6' : 'spartan3e'); };
 // the URL of a device's chip database: beside the bundle, by the device's name; the package's own (its chipdbUrl) where a
 // part takes another device's (the 7-series': the xc7a35t the xc7a50t's, #3143)
-const chipdbUrl = async (d, nextpnr) => (familyProfile(d.family).openFlow?.uarch ? (await import(nextpnr)).chipdbUrl(d.part) : new URL(nextpnrChipdb(d.device), nextpnr));
+const chipdbUrl = async (d, nextpnr) => (familyProfile(d.family).openFlow?.uarch ? (await import(nextpnr)).chipdbUrl(xc7DbPart(d.part)) : new URL(nextpnrChipdb(d.device), nextpnr));
 // a device's bit database files: the Spartan-3E's in bitdb/, the Spartan-6's in bitdb/s6 (#2103)
 // (the 7-series': one gzipped file per part in bitdb/xc7, #3143)
 const dbUrls = (d, base) => (familyProfile(d.family).openFlow?.bitDb === 's6' ? s6DbNames(d.part).map(n => new URL(`bitdb/s6/${n}.json`, base))
   : familyProfile(d.family).openFlow?.bitDb === 'xc7' ? [xc7DbUrl(d.part, base)]
   : Object.values(dbFileNames(d.device, d.pkg)).map(f => new URL(`bitdb/${f}`, base)));
-const xc7DbUrl = (part, base) => new URL(`bitdb/xc7/${part}.json.gz`, base);
+const xc7DbUrl = (part, base) => new URL(`bitdb/xc7/${xc7DbPart(part)}.json.gz`, base);
 // the Spartan-6's bit databases (fpga/s6/bitdb.js fetchBitDbS6: the same object as the server's loadBitDbS6)
 const fetchS6Db = (part, base) => fetchBitDbS6(part, async f => {
   const r = await fetch(new URL(`bitdb/s6/${f}`, base));
@@ -189,7 +189,7 @@ self.onmessage = async ({ data }) => {
       const r = await fetch(xc7DbUrl(spec.part, base));
       if (r.status === 404) throw new Error(`no 7-series bit database for the ${spec.part} on the site`);
       if (!r.ok) throw new Error(`the bit database could not be loaded (${xc7DbUrl(spec.part, base)}: HTTP ${r.status})`);
-      lastDevice = { key, device: null, db: bitDbXc7(await gunzipJson(r)) };
+      lastDevice = { key, device: null, db: bitDbXc7(xc7DbAs(await gunzipJson(r), spec.part)) };
     }
     const { device, db } = lastDevice || {};
     // Yosys, compiled to WebAssembly (YoWASP): fetched once, then kept in Cache Storage (#967); in workers of

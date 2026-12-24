@@ -230,7 +230,7 @@ nor does a vendor's tool run from Silinx; a microcontroller's: its program runs 
 | Microcontroller | nRF52840 (Nano 33 BLE) | Arduino Nano 33 BLE Rev2 | MicroPython | — | over its raw REPL |
 | Microcontroller | STM32 | Nucleo-F401RE; Nucleo-F446RE; Blue Pill; Black Pill | C | compiled by arm-none-eabi-gcc (in the browser, clang) | by an ST-Link (SWD) |
 | Microcontroller | MSP430 (LaunchPad) | MSP-EXP430G2ET; MSP-EXP430FR2433 | C | compiled by Silinx's msp430-elf-gcc | by its eZ-FET (Spy-Bi-Wire) |
-| Co-design device | Zynq-7000 | Digilent Zybo Z7; Digilent Arty Z7; Digilent PYNQ-Z1; TUL PYNQ-Z2; Digilent Cora Z7 | VHDL; Verilog | the Silinx toolchain (2 of its 7 parts); AMD Vivado | over JTAG |
+| Co-design device | Zynq-7000 | Digilent Zybo Z7; Digilent Arty Z7; Digilent PYNQ-Z1; TUL PYNQ-Z2; Digilent Cora Z7 | VHDL; Verilog | the Silinx toolchain (3 of its 7 parts); AMD Vivado | over JTAG |
 
 <!-- the end of the device classes' table -->
 
@@ -5419,7 +5419,9 @@ What is done is marked so; the rest is still to do.
      configured the level shifters and the PL's resets; data the JTAG loader runs through the ARM DAP (#4687); the DDR's own
      writes worked out for the Arty Z7 and the Cora Z7 (#4692, `core/zynq-ps-ddr.js`), not run yet;
    - a Zynq board as a co-design device (roadmap #5412; #4686, part 2): no device kind of its own (Pedro's model) but an
-     FPGA device on a board with a `ps` (the Zybo Z7, the Arty Z7, the PYNQ-Z1, the PYNQ-Z2, the Cora Z7), its PL built as any FPGA board's, its processing
+     FPGA device on a board with a `ps` (the Zybo Z7, the Arty Z7, the PYNQ-Z1, the PYNQ-Z2, the Cora Z7), its PL built as any FPGA board's (the Cora Z7-07S's
+     XC7Z007S, #4692, with the XC7Z010's databases, its die's, under its own ID code, a design past its own LUTs, registers, block RAMs
+     or DSPs refused with an error that says so; marked not confirmed by a bitstream of Vivado's nor a board until one is), its processing
      system's program its `ps`, a C file of its folder's `ps/` (`core/zynq-ps.js`: its place, its checks, its starter
      program, its description; the PL's build leaves `ps/` out), set by edit_circuit's `set` of its part's `ps` (its starter written when the
      project has none); a lone Zynq the same, its `ps` (its bench part's) in its device's folder

@@ -61,7 +61,7 @@ uiTest('#3895 New Project: the Spartan-7, the Kintex-7 and the Zynq-7000, experi
   assert.deepEqual(await warnings(page), []);
 });
 
-uiTest('#3895 Design Properties: the XC7S25, the Kintex-7 and the XC7Z030 Vivado alone, locked; the XC7Z010 / XC7Z020\'s and the XC7S50\'s two tools (#4680, #6842); a Basys 3 project to the Zynq-7000\'s XC7Z007S: Vivado alone, locked; its processes Vivado\'s, no warning', E, async (page) => {
+uiTest('#3895 Design Properties: the XC7S25, the Kintex-7 and the XC7Z030 Vivado alone, locked; the XC7Z010 / XC7Z020\'s and the XC7S50\'s two tools (#4680, #6842); a Basys 3 project to the Zynq-7000\'s XC7Z007S: Vivado or the Silinx toolchain (#4692); its processes Vivado\'s, no warning', E, async (page) => {
   await makeProject(env, { name: 'Z7Props', board: 'basys3', files: { 'basys3/src/top.v': TOP }, top: 'top' });
   await page.openProject('Z7Props');
   await page.menu('Project', 'Design Properties…');
@@ -84,8 +84,9 @@ uiTest('#3895 Design Properties: the XC7S25, the Kintex-7 and the XC7Z030 Vivado
   // (#4680: the XC7Z020, its programmable logic, Vivado or the Silinx toolchain)
   const z20 = await pick(page, { fam: 'zynq', part: 'xc7z020', labels: EN });
   assert.deepEqual([z20.packages, z20.synth.length, z20.synthValue, z20.synthOff], [['clg400', 'clg484'], 2, 'vivado', false]);
+  // (#4692: the XC7Z007S by the XC7Z010's databases, its die's: the two tools too)
   const z = await pick(page, { fam: 'zynq', part: 'xc7z007s', labels: EN });
-  assert.deepEqual([z.family, z.part, z.packages, z.synth, z.synthValue, z.synthOff], ['Zynq-7000 (experimental)', 'xc7z007s', ['clg225', 'clg400'], [VIVADO], 'vivado', true]);
+  assert.deepEqual([z.family, z.part, z.packages, z.synth, z.synthValue, z.synthOff], ['Zynq-7000 (experimental)', 'xc7z007s', ['clg225', 'clg400'], TWO, 'vivado', false]);
   await page.dialogButton('OK');
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.project.device?.part === 'xc7z007s', [], { what: 'the device set' });

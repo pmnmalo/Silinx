@@ -73,7 +73,7 @@ test('#4683 a Zynq-7000 (the Zybo Z7\'s, the Arty Z7\'s): its chain scanned, the
   assert.deepEqual(await scanFtdi(ftdiJtagBoard({ device: 'xc7z020', dap: true }).usb, { cable: 'digilent', log: s.log }),
     { devices: [{ name: 'arm_dap', idcode: 0x4ba00477, kind: 'dap' }, { name: 'xc7z020', idcode: 0x23727093, kind: 'fpga' }] });
   assert.deepEqual(s.lines.slice(1), ['Position 1: ARM_DAP (IDCODE 0x4ba00477)', 'Position 2: XC7Z020 (IDCODE 0x23727093)']);
-  for (const [part, idcode] of [['xc7z020', 0x03727093], ['xc7z010', 0x03722093]]) {
+  for (const [part, idcode] of [['xc7z020', 0x03727093], ['xc7z010', 0x03722093], ['xc7z007s', 0x03723093]]) {
     const { usb, st } = ftdiJtagBoard({ device: part, dap: true });
     const bit = xc7Bitstream(idcode), l = logOf();
     assert.deepEqual(await programFtdiXilinx(usb, bit, opts({ log: l.log, part })), { fpga: part });

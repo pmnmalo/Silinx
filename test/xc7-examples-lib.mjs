@@ -19,6 +19,7 @@ import { bitIndexXc7, readBitFramesXc7 } from '../packages/silinx-fpga/src/fpga/
 import { referenceFrames, roundTrip } from '../packages/silinx-fpga/src/fpga/xc7/roundtrip.js';
 import { xdcPins, ioConfig, checkPins } from '../packages/silinx-fpga/src/fpga/xc7/pins.js';
 import { readXdc } from '../packages/silinx-fpga/src/xdc.js';
+import { xc7DbAs, xc7DbPart } from '../packages/silinx-fpga/src/fpga/xc7/die.js';
 import { XC7_DB_DIR } from '../packages/silinx-fpga/src/fpga/xc7/bitdb-node.js';
 import { untimedBlockLines } from '../packages/silinx-fpga/src/timing-untimed.js';
 import { EXAMPLES, exampleProject, targetName } from './examples-lib.mjs';
@@ -46,7 +47,7 @@ export function xc7ExampleTests(targets, { parts, quality, expected = {} }) {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-xc7-'));
     const board = targetName(target), P = parts[board];
     const db = loadBitDbXc7(P.part);
-    const index = bitIndexXc7(JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(XC7_DB_DIR, `${P.part}.json.gz`))).toString('utf8')));
+    const index = bitIndexXc7(xc7DbAs(JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(XC7_DB_DIR, `${xc7DbPart(P.part)}.json.gz`))).toString('utf8')), P.part));
     try {
       for (const name of EXAMPLES) {
         await t.test(name, async t => {

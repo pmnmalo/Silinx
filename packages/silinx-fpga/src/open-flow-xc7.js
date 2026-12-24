@@ -19,6 +19,7 @@ import { loadChipdb } from './nextpnr-io.js';
 import { portBits, bitConstraints, lostClock } from './nextpnr-ports.js';
 import { fasmToFrames } from './fpga/xc7/frames.js';
 import { bitstreamXc7 } from './fpga/xc7/bitstream.js';
+import { xc7DbPart, xc7DieOf } from './fpga/xc7/die.js';
 import { constrainedNets, clockLine } from './nextpnr-timing.js';
 import { NEXTPNR_UNTIMED, besideCapture, metOnTimed, nextpnrUntimed, untimedLine, untimedBlockLines, untimedBlocks } from './timing-untimed.js';
 import { otherNetlist } from './nextpnr-netlist.js';
@@ -45,7 +46,7 @@ const NAMES = { luts: 'Slice LUTs', ffs: 'Slice Registers', ramb16: 'Block RAM T
 // xc7a35t takes, and the xc7a100t's: the same; the Spartan-7's XC7S50's too, #6842; the Zynq-7000's XC7Z010 and XC7Z020,
 // #4680); the JTAG chain n's site BSCAN_X0Y<n - 1>, as Vivado's DRC asks (PDRC-2, #3767)
 const XC7_BSCAN_TILES = { xc7z010: 'X67Y72', xc7z020: 'X123Y72' };
-export const xc7BscanTile = part => XC7_BSCAN_TILES[/^xc7z0[12]0/i.exec(String(part))?.[0].toLowerCase()] || 'X46Y124';
+export const xc7BscanTile = part => XC7_BSCAN_TILES[/^xc7z0[12]0/i.exec(xc7DbPart(String(part)))?.[0].toLowerCase()] || 'X46Y124';
 
 // the primitives of the 7-series the open toolchain has no site of (#9252): the XADC, which neither Project X-Ray's bit
 // database nor nextpnr's chip databases describe; a design with one is Vivado's
@@ -56,6 +57,18 @@ export function xc7Unplaceable(text) {
   if (!Object.keys(XC7_NO_SITE).some((t) => text.includes(`"${t}"`))) return;
   for (const m of Object.values(JSON.parse(text).modules))
     for (const [n, c] of Object.entries(m.cells || {})) if (XC7_NO_SITE[c.type]) throw new Error(`${n} (${c.type}): ${XC7_NO_SITE[c.type]}`);
+}
+
+/** What a netlist (its text) takes more of than a part on another's die has (die.js: nextpnr's chip database is the
+ *  larger part's): its block RAMs (36 Kb; two RAMB18E1 one) and its DSPs, ['55 block RAMs of 50']; [] for a part with
+ *  a die of its own. */
+export function xc7OverDie(text, top, part) {
+  const own = xc7DieOf(part);
+  if (!own) return [];
+  const n = {};
+  for (const c of Object.values(JSON.parse(text).modules[top]?.cells || {})) n[c.type] = (n[c.type] || 0) + 1;
+  const blockRams = (n.RAMB36E1 || 0) + Math.ceil((n.RAMB18E1 || 0) / 2), dsps = n.DSP48E1 || 0;
+  return [...(blockRams > own.blockRams ? [`${blockRams} block RAMs of ${own.blockRams}`] : []), ...(dsps > own.dsps ? [`${dsps} DSPs of ${own.dsps}`] : [])];
 }
 
 /** Yosys's netlist (its text) with each BSCANE2 as nextpnr's xilinx takes it: a BSCAN (its BELs' type) on the BEL of its
@@ -91,12 +104,12 @@ export function xc7BscanFeatures(db, chains) {
 // nextpnr's bels (its --report's utilization), named as the part's resources name them (resources.js: their `report`, the
 // Design Summary's rows) or as Vivado's utilization report does, and how many the part has of each (counts: its resources'
 // slices, luts, ffs, iob): the chip database of the xc7a35t is the xc7a50t's (#3143), whose counts nextpnr gives; a resource
-// the part's do not count (block RAM, DSP), nextpnr's. Its others (PSEUDO_GND, the pads' buffers…) left out; the LUTs and
+// the part's do not count (block RAM, DSP), nextpnr's, or the part's own on another's die (own.blockRams, own.dsps: die.js). Its others (PSEUDO_GND, the pads' buffers…) left out; the LUTs and
 // the slices are the FASM's (xc7FasmUtilization), not its LUT bels (a LUT6 and a LUT5 of a site are two).
 const BELS = [
   [/^SLICE_FFX$/, { id: 'ffs', name: 'Slice Registers' }, r => r.ffs], [/^CARRY4$/, { name: 'CARRY4' }, r => r.slices],
-  [/^F7MUX$/, { name: 'F7 Muxes' }, r => 2 * r.slices], [/^F8MUX$/, { name: 'F8 Muxes' }, r => r.slices], [/^RAMB18E1(_RAMB18E1)?$/, { name: 'RAMB18' }],
-  [/^RAMB36E1(_RAMB36E1)?$/, { name: 'RAMB36' }], [/^DSP48E1(_DSP48E1)?$/, { name: 'DSPs' }], [/^BUFGCTRL$/, { name: 'BUFGCTRL' }],
+  [/^F7MUX$/, { name: 'F7 Muxes' }, r => 2 * r.slices], [/^F8MUX$/, { name: 'F8 Muxes' }, r => r.slices], [/^RAMB18E1(_RAMB18E1)?$/, { name: 'RAMB18' }, r => 2 * r.blockRams],
+  [/^RAMB36E1(_RAMB36E1)?$/, { name: 'RAMB36' }, r => r.blockRams], [/^DSP48E1(_DSP48E1)?$/, { name: 'DSPs' }, r => r.dsps], [/^BUFGCTRL$/, { name: 'BUFGCTRL' }],
   [/^(MMCME2_ADV|PLLE2_ADV)$/, { name: 'MMCME2_ADV / PLLE2_ADV' }], [/^PAD$/, { id: 'iob', name: 'Bonded IOB' }, r => r.iob], [/^BSCAN$/, { name: 'BSCANE2' }],
 ];
 
@@ -171,9 +184,9 @@ export function nextpnrXdc(model, bits, file = 'the XDC') {
 /** The resources nextpnr used (its --report's utilization; fasm: its FASM, for the LUTs and the slices) as rows { name, used,
  *  total, percent } (util: runFlow's), each total the part's own (resources: resources.js resourcesOf's) where the chip
  *  database is a larger part's; null, with no percentage, where neither says it (the LUTs and the slices of a flow run
- *  with no resources). */
-export function xc7PlacedUtilization(report, resources = [], util, fasm = null) {
-  const counts = Object.fromEntries(resources.filter(x => x.count).map(x => [x.id, x.count]));
+ *  with no resources). own: the part's block RAMs and DSPs on another's die (die.js xc7DieOf). */
+export function xc7PlacedUtilization(report, resources = [], util, fasm = null, own = null) {
+  const counts = { ...own, ...Object.fromEntries(resources.filter(x => x.count).map(x => [x.id, x.count])) };
   const nameOf = (id, name) => resources.find(x => x.id === id)?.report || name;
   const rows = new Map();
   if (fasm != null) {
@@ -296,15 +309,18 @@ function mountXc7(ctx) {
     if (xdc.shared.length) throw new StepError(xdc.shared.map(x => `the pin ${x.pin} is given to ${x.ports.length} ports: ${x.ports.join(', ')}`).join('; '), [], 'Give each port a pin of its own (PACKAGE_PIN in the XDC).');
     // (a primitive with no site: refused before nextpnr is looked for, #9252)
     try { xc7Unplaceable(netlistText()); } catch (e) { throw new StepError(e.message, [], ''); }
+    const more = xc7OverDie(netlistText(), top, part);
+    if (more.length) throw new StepError(`the design takes more than the ${spec.device} has: ${more.join(', ')}`, [], 'Choose a larger device (Design Properties).');
     const latches = latchError(xc7Latches(netlistText(), t => io.read(`open/${t}_syn.v`), top));
     if (latches) throw new StepError(latches, [], LATCH_HINT);
     const nextpnr = tool();
-    const chipdb = await loadChipdb(nextpnr, part, log, StepError);
+    const dbPart = xc7DbPart(part);   // (the databases' part: the XC7Z010's for the XC7Z007S, #4692)
+    const chipdb = await loadChipdb(nextpnr, dbPart, log, StepError);
     const router = nextpnr.router || 'router1';
     let netlist;
     const srl = xc7Srl31(netlistText());
     try { netlist = xc7BscanCells(srl.text, part); } catch (e) { throw new StepError(e.message, [], ''); }
-    const args = seed => xc7ParArgs({ part, router, seed, xdc: !!xdc.text });
+    const args = seed => xc7ParArgs({ part: dbPart, router, seed, xdc: !!xdc.text });
     const files = { 'chipdb.bin': chipdb, 'netlist.json': netlist.text, ...(xdc.text && { 'design.xdc': xdc.text }) };
     // the best of 3 seeds (#3825, Process Properties): each placed and routed, apart and at once where nextpnr's io can
     // (the local server's), else one after another; the best Fmax kept, and only its warnings said
@@ -333,7 +349,7 @@ function mountXc7(ctx) {
       io.write('open/routed.json', text(best.out['routed.json']));
     }
     io.write('open/nextpnr-report.json', JSON.stringify(nreport, null, 2) + '\n');
-    const items = xc7PlacedUtilization(nreport, spec.resources, ctx.util, fasm);
+    const items = xc7PlacedUtilization(nreport, spec.resources, ctx.util, fasm, xc7DieOf(part));
     // (the xc7a35t's chip database is the xc7a50t's, #3143: nextpnr does not hold it to the part's own resources)
     const over = items.filter(i => i.total && i.used > i.total);
     report.map = { utilization: items, warnings: warnings.length, errors: over.length };

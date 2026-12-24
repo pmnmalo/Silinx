@@ -1,4 +1,4 @@
-// The Cora Z7-10 (#4692, core/boards-vivado.js): its pins against Digilent's Cora-Z7-10-Master.xdc and Project X-Ray's
+// The Cora Z7-10 (the Z7-07S: test/boards-cora-z7-07s.test.js; #4692, core/boards-vivado.js): its pins against Digilent's Cora-Z7-10-Master.xdc and Project X-Ray's
 // database, its processing system the Arty Z7's; every example on it, its LEDs, switches and display on the Pmods and the
 // shield header; uart-zynq moved to it with the MCP server: checked, simulated, its PL built, no warning.
 import { test, before, after } from 'node:test';
@@ -32,7 +32,7 @@ const pinsOf = (name) => B.resources.find((r) => r.name === name).pins;
 
 test('#4692 the Cora Z7-10: the XDC\'s pins, each once, an IOB of a 3.3 V bank of the XC7Z010; no plain LEDs, no switches', () => {
   assert.deepEqual([B.name, B.vendor, B.device], ['Digilent Cora Z7', 'Digilent', { family: 'zynq', part: 'xc7z010', package: 'clg400', speed: '-1' }]);
-  assert.deepEqual(B.variants.map((v) => [v.id, v.label, v.device.part]), [['10', 'Cora Z7-10 (XC7Z010)', 'xc7z010']]);
+  assert.deepEqual(B.variants.map((v) => [v.id, v.label, v.device.part]), [['10', 'Cora Z7-10 (XC7Z010)', 'xc7z010'], ['07s', 'Cora Z7-07S (XC7Z007S)', 'xc7z007s']]);
   assert.deepEqual(dev.validateDevice(B.device), []);
   assert.deepEqual(Object.fromEntries(B.resources.map((r) => [r.name, r.pins.join(' ')])), {
     clk: 'H16', led0_rgb: 'N15 G17 L15', led1_rgb: 'M15 L14 G14', btn: 'D20 D19',
@@ -80,7 +80,7 @@ test('#4692 uart-zynq on the Cora Z7: checked, simulated (its hello on the termi
   await ok('change_device', { project: 'uz', device: 'zybo', board: 'cora-z7' });
   await rewrite(ok, { project: 'uz', path: 'zybo/ps/main.c', text: psStarter(psOfBoard('cora-z7'), 'Digilent Cora Z7') });
   const c = (await ok('check_drawing', { project: 'uz', file: 'bench.circ.json' })).text.split('\n');
-  assert.equal(c[1], 'node zybo: FPGA, module leds on cora-z7, in VHDL; its PS\'s program zybo/ps/main.c: the Cortex-A9 at 650 MHz, UART0 on MIO 15 (TX) and 14 (RX), FCLK0 100 MHz');
+  assert.equal(c[1], 'node zybo: FPGA, module leds on cora-z7-10, in VHDL; its PS\'s program zybo/ps/main.c: the Cortex-A9 at 650 MHz, UART0 on MIO 15 (TX) and 14 (RX), FCLK0 100 MHz');
   assert.equal(c.at(-1), 'Process "Check Bench" of bench.circ.json completed successfully.');
   const s = await ok('simulate', { project: 'uz', time_ns: 5e6 });
   assert.deepEqual([s.data.warnings, s.data.errors, s.data.terminals], [[], [], { term: 'Hello from the Cortex-A9 of Digilent Cora Z7\r\n' }]);

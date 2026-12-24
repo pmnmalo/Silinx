@@ -283,7 +283,7 @@ const PYNQ_Z2 = {
   ],
 };
 
-// - the Digilent Cora Z7-10 (Rev. B; XC7Z010-1, CLG400; #4692): its pins by its master XDC, its parts by its reference
+// - the Digilent Cora Z7 (Rev. B; -10: XC7Z010-1, -07S: XC7Z007S-1, one ARM core; CLG400; #4692): its pins by its master XDCs, the same of both, its parts by its reference
 //   manual (July 2019). It has no LEDs but its two RGB ones, no switches and no flash: a design's others go on its Pmods and
 //   its shield header. Its unloaded header J1 is not a resource here: the XDC names its pins user_dio 1..12 and the
 //   manual IO2..IO13, neither saying which is which.
@@ -292,10 +292,11 @@ const CORA_Z7 = {
   name: 'Digilent Cora Z7',
   vendor: 'Digilent',
   device: { family: 'zynq', part: 'xc7z010', package: 'clg400', speed: '-1' },
-  variants: [{ id: '10', label: 'Cora Z7-10 (XC7Z010)', device: { family: 'zynq', part: 'xc7z010', package: 'clg400', speed: '-1' }, default: true }],
-  deviceNotes: 'The Cora Z7-10 (Rev. B; not the Z7-07S): its programmable logic, and its processing system set up by Silinx (its PS program, bare-metal C in the on-chip memory, over JTAG; no DDR, no boot image). Its USB-UART is the PS\'s.',
-  jtagChain: [{ name: 'arm_dap', role: 'dap' }, { name: 'xc7z010', role: 'fpga' }],
-  // its processing system, by Digilent's board files (cora-z7-10, B.0) and its manual: the Arty Z7's clocks, the USB-UART on
+  variants: [{ id: '10', label: 'Cora Z7-10 (XC7Z010)', device: { family: 'zynq', part: 'xc7z010', package: 'clg400', speed: '-1' }, default: true },
+    { id: '07s', label: 'Cora Z7-07S (XC7Z007S)', device: { family: 'zynq', part: 'xc7z007s', package: 'clg400', speed: '-1' } }],
+  deviceNotes: 'The Cora Z7 (Rev. B): its programmable logic, and its processing system set up by Silinx (its PS program, bare-metal C in the on-chip memory, over JTAG; no DDR, no boot image). Its USB-UART is the PS\'s.',
+  jtagChain: [{ name: 'arm_dap', role: 'dap' }, { name: 'xc7z010/xc7z007s', role: 'fpga' }],
+  // its processing system, by Digilent's board files (cora-z7-10 and cora-z7-07s, B.0: the same) and its manual: the Arty Z7's clocks, the USB-UART on
   // UART0 (MIO 14 RX, 15 TX, bank 500 at 3.3 V); no PS LEDs or buttons
   // its DDR3 by the same files: an MT41K256M16 RE-125, its delays there the Arty Z7's
   ps: { ...ARTY_Z7.ps, ddr: { ...ARTY_Z7.ps.ddr, memory: 'MT41K256M16' } },
@@ -306,7 +307,7 @@ const CORA_Z7 = {
       openFPGALoader: { cable: 'digilent', usb: 'FT2232H', webusb: 'digilent', onboard: true, verified: false, note: 'The on-board USB-JTAG (FTDI FT2232HQ): the .bit into the PL.' },
     },
   },
-  source: 'Digilent Cora-Z7-10-Master.xdc (Rev. B); its reference manual',
+  source: 'Digilent Cora-Z7-10-Master.xdc and Cora-Z7-07S-Master.xdc (Rev. B); its reference manual',
   sourceUrl: `${DIGILENT_XDC}Cora-Z7-10-Master.xdc`,
   // (a Zynq's PL: none of an FPGA's configuration properties, server/vivado.js)
   xdc: { config: {} },

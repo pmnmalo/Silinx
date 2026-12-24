@@ -101,11 +101,11 @@ test('the open flow: the parts each family\'s Silinx toolchain takes, its bit da
   // (the Artix-7's parts with a bit database alone, #8943)
   for (const p of ['xc7a35t', 'xc7a100t']) assert.ok(xc7.parts.test(p), p);
   for (const p of ['xc7a15t', 'xc7a50t', 'xc7a75t', 'xc7a200t']) assert.ok(!xc7.parts.test(p), p);
-  // (the Zynq-7000's XC7Z010 and XC7Z020 too, their programmable logic, #4680; not its parts with no bit database)
-  for (const p of ['xc7z010', 'xc7z020']) assert.ok(xc7.parts.test(p), p);
+  // (the Zynq-7000's XC7Z010 and XC7Z020 too, their programmable logic, #4680, and the XC7Z007S by the XC7Z010's, #4692; not its parts with no bit database)
+  for (const p of ['xc7z010', 'xc7z020', 'xc7z007s']) assert.ok(xc7.parts.test(p), p);
   // (the Spartan-7's XC7S50, #6842; not its other parts)
   assert.ok(xc7.parts.test('xc7s50'));
-  for (const p of ['xc7k70t', 'xc7z007s', 'xc7z030', 'xc7s25', 'xc7s100', 'xc7a35', 'xc6slx16']) assert.ok(!xc7.parts.test(p), p);
+  for (const p of ['xc7k70t', 'xc7z015', 'xc7z030', 'xc7s25', 'xc7s100', 'xc7a35', 'xc6slx16']) assert.ok(!xc7.parts.test(p), p);
   // (its runner is the package's, its WebAssembly files the micro-architecture's)
   const xc7Package = await import('@silinx/nextpnr-himbaechel-xc7');
   assert.equal(typeof xc7Package[xc7.runner], 'function');

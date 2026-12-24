@@ -118,9 +118,10 @@ export const SPARTAN7_BOARDS = ['arty-s7', 'boolean', 'urbana'];
 // the Zynq-7000's boards (#4681, #4682): the Zybo Z7-20's and Z7-10's, the Arty Z7-20's and Z7-10's programmable logic (no processing system set up) through the
 // Silinx toolchain's 7-series back end (#4680); the examples' display, LEDs and switches the board lacks on its Pmods
 // (#3709); Vivado's builds too (VIVADO_TARGETS). The PYNQ-Z1's (#4692) are the Arty Z7-20's: the same part, the same
-// constraints for every example (test/boards-pynq-z1.test.js), as the PYNQ-Z2's; the Cora Z7-10's its own, its pins others
+// constraints for every example (test/boards-pynq-z1.test.js), as the PYNQ-Z2's; the Cora Z7-10's its own, its pins others, and the Z7-07S's
+// the Z7-10's on a part with fewer resources
 export const ZYNQ_TARGETS = [{ board: 'zybo-z7', variant: '20' }, { board: 'zybo-z7', variant: '10' }, { board: 'arty-z7', variant: '20' },
-  { board: 'arty-z7', variant: '10' }, { board: 'cora-z7', variant: '10' }];
+  { board: 'arty-z7', variant: '10' }, { board: 'cora-z7', variant: '10' }, { board: 'cora-z7', variant: '07s' }];
 // the boards of Vivado ML Standard's other 7-series (#3895): the Arty S7 (a Spartan-7), the Zybo Z7, the Arty Z7 and the PYNQ-Z1 (#4682, #4692, a
 // Zynq-7000's PL); Vivado's
 // (the Arty S7's -50 the Silinx toolchain's too, XC7_TARGETS, #6842; the Zybo Z7's: ZYNQ_TARGETS); the examples' display, LEDs and switches the boards lack on their Pmods (#3709);

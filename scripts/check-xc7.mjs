@@ -49,9 +49,9 @@ export function reportLine(name, r, warnings = []) {
 const indexes = new Map();
 async function indexOf(part) {
   if (!indexes.has(part)) {
-    const { bitIndexXc7 } = await import('../packages/silinx-fpga/src/index.js');
+    const { bitIndexXc7, xc7DbAs, xc7DbPart } = await import('../packages/silinx-fpga/src/index.js');
     const { XC7_DB_DIR } = await import('../packages/silinx-fpga/src/node.js');
-    indexes.set(part, bitIndexXc7(JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(XC7_DB_DIR, `${part}.json.gz`))).toString('utf8'))));
+    indexes.set(part, bitIndexXc7(xc7DbAs(JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(XC7_DB_DIR, `${xc7DbPart(part)}.json.gz`))).toString('utf8')), part)));
   }
   return indexes.get(part);
 }

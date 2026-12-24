@@ -8,13 +8,16 @@ import { ZYNQ_TARGETS, exampleBoard, exampleUcf, targetName } from './examples-l
 import { routedTests } from './lattice-routed-lib.mjs';
 
 // a board's targets (ZYNQ_TARGETS: its variants)
-export const zynqTargets = board => ZYNQ_TARGETS.filter(t => t.board === board);
+export const zynqTargets = (board, variant) => ZYNQ_TARGETS.filter(t => t.board === board && (variant === undefined || t.variant === variant));
 // each part: its slices and their registers, its pins, its .bit's name and ID code, its frames (the part's, the tiles'
 // fasm2frames writes), its clock (MHz, the boards' 125 MHz from their Ethernet PHY), its required features (Project
-// X-Ray's required_features.fasm: three), by the variant (20, 10)
+// X-Ray's required_features.fasm: three), by the variant (20, 10, 07s)
 const XC7Z020 = { part: 'xc7z020clg400-1', device: 'xc7z020', pkg: 'clg400', slices: 13300, regs: 106400, iobs: 125, bitPart: '7z020clg400', idcode: 0x3727093, frames: [9996, 7802], mhz: 125, required: 3 };
 const XC7Z010 = { part: 'xc7z010clg400-1', device: 'xc7z010', pkg: 'clg400', slices: 4400, regs: 35200, iobs: 100, bitPart: '7z010clg400', idcode: 0x3722093, frames: [5144, 2952], mhz: 125, required: 3 };
-export const zynqParts = board => Object.fromEntries(zynqTargets(board).map(t => [targetName(t), t.variant === '10' ? XC7Z010 : XC7Z020]));
+// (#4692: the XC7Z010's die, with an ID code of its own and fewer resources: packages/silinx-fpga/src/fpga/xc7/die.js)
+const XC7Z007S = { ...XC7Z010, part: 'xc7z007sclg400-1', device: 'xc7z007s', slices: 3600, regs: 28800, bitPart: '7z007sclg400', idcode: 0x3723093 };
+const BY_VARIANT = { 10: XC7Z010, '07s': XC7Z007S };
+export const zynqParts = board => Object.fromEntries(zynqTargets(board).map(t => [targetName(t), BY_VARIANT[t.variant] || XC7Z020]));
 // the warnings of the examples below the 125 MHz clock (#4877): nextpnr's own, then the timing's. The clocks' net names
 // are Yosys's: any. Since #4877 stopwatch and pong meet it with registers of their own (stopwatch's block RAM and its
 // multipliers in two cycles, pong's next period and the ball's ends kept in registers), but pong on the Arty Z7 (its
