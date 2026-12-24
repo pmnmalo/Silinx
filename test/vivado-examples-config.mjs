@@ -4,7 +4,7 @@
 // user's ssh identity, sshArgs and port kept (userSshKeys, #6849).
 // Called before the test points SILINX_CONFIG_DIR at its own configuration.
 import { iseWorkBase } from '../server/toolchain.js';
-import { EXAMPLES, XC7_TARGETS, VIVADO_TARGETS } from './examples-lib.mjs';
+import { EXAMPLES, SPARTAN7_BOARDS, XC7_TARGETS, VIVADO_TARGETS } from './examples-lib.mjs';
 import { userSshKeys } from './ise-examples-config.mjs';
 
 /** The boards test/vivado/examples.test.js builds the examples on: the 7-series' (but the Arty A7's, #6635: Vivado's builds
@@ -25,12 +25,16 @@ export const vivadoWarnings = lines => [...new Set(lines.filter(l => /^(CRITICAL
 
 // the warnings Vivado gives on each example (test/vivado/examples.test.js, the comparison's results #3760), by board: none,
 // but synthesis's on an output the design drives with a constant (traffic's unused LEDs, pong's decimal point: as the
-// designs mean them; ISE's XST says nothing of them)
+// designs mean them; ISE's XST says nothing of them), and on two of stopwatch's registers
 const constant = (top, port, v) => `WARNING: [Synth 8-3917] design ${top} has port ${port} driven by constant ${v}`;
+const removed = (reg, file, line) => `WARNING: [Synth 8-6014] Unused sequential element ${reg}_reg was removed. [/work/src/src/${file}:${line}]`;
 const warnings = {
   ...Object.fromEntries(EXAMPLES.map(n => [n, []])),
   'traffic-fpga': [constant('top', 'led[2]', 0), constant('top', 'led[3]', 0), constant('top', 'led[4]', 0)],
   'pong-fpga': [constant('pong', 'dp', 1)],
+  // (#10373) stopwatch's to_decimal registers its value once per multiplier, x1, x2 and x3, as XST needs (one register shared
+  // leaves bits unconnected, Xst:2677, #5654): equal, so Vivado keeps x1 and says it removed the other two, on every board
+  'stopwatch-fpga': [removed('x2', 'to_decimal.vhd', 48), removed('x3', 'to_decimal.vhd', 49)],
   // (#6872) lock's led(3), '0' on every board (run on the Basys 3; the Boolean and the Urbana, #6643)
   'lock-fpga': [constant('top', 'led[3]', 0)],
   // the light8080 processor, as it is (#2544): its registers' bits it never reads
@@ -39,36 +43,30 @@ const warnings = {
 };
 // (#3895) the Arty S7's 12 MHz clock: vga's pixel every clock (DIV 1), its pace counter unused; the Zybo Z7's 125 MHz: none
 // (blinky's debounce counters of 22 bits since #3922, of 2 counting ticks since #4377)
-const removed = (reg, file, line) => `WARNING: [Synth 8-6014] Unused sequential element ${reg}_reg was removed. [/work/src/src/${file}:${line}]`;
-const realdigital = { ...warnings, 'stopwatch-fpga': [removed('x2', 'to_decimal.vhd', 48), removed('x3', 'to_decimal.vhd', 49)] };
+// (#6985: the Cmod A7's 12 MHz clock the same)
 const twelveMhz = { ...warnings, 'vga-fpga': [removed('pace', 'vga_sync.vhd', 50)] };
-// (#6985) the Cmod A7's 12 MHz clock as the Arty S7's: its vga's pace counter unused too; run on Vivado, its XC7A35T
-// merges stopwatch's x2 and x3 into x1 as RealDigital's boards do
-const cmodA7 = { ...twelveMhz, 'stopwatch-fpga': realdigital['stopwatch-fpga'] };
 export const VIVADO_WARNINGS = {
   basys3: warnings, 'nexys-a7': warnings,
-  'arty-s7': twelveMhz, 'cmod-a7': cmodA7,
+  'arty-s7': twelveMhz, 'cmod-a7': twelveMhz,
   'zybo-z7': warnings,
-  // (#4682: the Arty Z7's 125 MHz and XC7Z020 as the Zybo Z7's: the same; not yet run on a Vivado)
+  // (#4682: the Arty Z7's 125 MHz and XC7Z020 as the Zybo Z7's: the same)
   'arty-z7': warnings,
-  // (#4692: the PYNQ boards' too, the same clock and part; not yet run on a Vivado)
+  // (#4692: the PYNQ boards' too, the same clock and part; the PYNQ-Z2's not yet run on a Vivado)
   'pynq-z1': warnings, 'pynq-z2': warnings,
-  // (#6643: the Boolean's and the Urbana's, run on Vivado: stopwatch's equal value registers x2 and x3 merged into x1)
-  boolean: realdigital, urbana: realdigital,
+  boolean: warnings, urbana: warnings,
 };
-// the design rule check's findings on each example: none, but stopwatch's DSP48 multipliers (its division by constants)
-// not pipelined, Vivado's performance advice: [rule, severity, description, checks]
-export const VIVADO_DRC = { 'stopwatch-fpga': [['DPIP-1', 'Warning', 'Input pipelining', 3], ['DPOP-2', 'Warning', 'MREG Output pipelining', 3]] };
-// (#3895) on the Arty S7's 12 MHz clock stopwatch's multipliers' output registers are fine (no DPOP-2); a Zynq-7000's PL alone
-// (the Zybo Z7's, the Arty Z7's, the PYNQ-Z1's: no processing system set up) has Vivado's advice ZPS7-1 on every design
+// the design rule check's findings on each example: none, but Vivado's performance advice on stopwatch's DSP48 multipliers (its
+// division by constants): their product not registered in them, DPOP-2 (#10374: measured on the Cmod A7; their value is, in
+// their input registers, since #5654: no DPIP-1): [rule, severity, description, checks]
+export const VIVADO_DRC = { 'stopwatch-fpga': [['DPOP-2', 'Warning', 'MREG Output pipelining', 3]] };
+// a Zynq-7000's PL alone (the Zybo Z7's, the Arty Z7's, the PYNQ boards': no processing system set up) has Vivado's advice
+// ZPS7-1 on every design
 const ZPS7 = ['ZPS7-1', 'Warning', 'PS7 block required', 1];
 /** A board's example's DRC findings: VIVADO_DRC's, the board's. */
 export const vivadoDrc = (board, name) => {
   const own = VIVADO_DRC[name] || [];
-  // (#6985: the Cmod A7's 12 MHz as the Arty S7's)
-  if (board === 'arty-s7' || board === 'cmod-a7') return own.filter(r => r[0] !== 'DPOP-2');
-  // (#6643) on RealDigital's boards Vivado merges stopwatch's x2 and x3 into x1: its multipliers draw no advice
-  if (board === 'boolean' || board === 'urbana') return own.filter(r => !/^DP/.test(r[0]));
+  // (#6643, #6842: on the Spartan-7 Vivado gives none of this advice on a DSP48E1)
+  if (SPARTAN7_BOARDS.includes(board)) return own.filter(r => !/^DP/.test(r[0]));
   if (board === 'zybo-z7' || board === 'arty-z7' || board === 'pynq-z1' || board === 'pynq-z2') return [...own, ZPS7];
   return own;
 };

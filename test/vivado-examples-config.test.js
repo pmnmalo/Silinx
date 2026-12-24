@@ -32,14 +32,22 @@ test('every board the Vivado test builds on has its expected warnings, and the t
   for (const b of VIVADO_TEST_BOARDS) assert.ok(VIVADO_WARNINGS[b], `${b}'s warnings`);
   const src = fs.readFileSync(path.join(ROOT, 'test/vivado/examples.test.js'), 'utf8');
   assert.match(src, /for \(const b of VIVADO_TEST_BOARDS\./);
-  // (the Cmod A7's 12 MHz as the Arty S7's: vga's pace counter, stopwatch's multipliers with no DPOP-2; its stopwatch's
-  // x2 and x3 merged into x1, as on the Boolean, run on Vivado)
-  assert.deepEqual({ ...VIVADO_WARNINGS['cmod-a7'], 'stopwatch-fpga': [] }, { ...VIVADO_WARNINGS['arty-s7'], 'stopwatch-fpga': [] });
-  assert.deepEqual(VIVADO_WARNINGS['cmod-a7']['stopwatch-fpga'], [
-    'WARNING: [Synth 8-6014] Unused sequential element x2_reg was removed. [/work/src/src/to_decimal.vhd:48]',
-    'WARNING: [Synth 8-6014] Unused sequential element x3_reg was removed. [/work/src/src/to_decimal.vhd:49]']);
-  assert.deepEqual(VIVADO_WARNINGS['arty-s7']['stopwatch-fpga'], []);
+  // (the Cmod A7's 12 MHz as the Arty S7's: vga's pace counter)
+  assert.deepEqual(VIVADO_WARNINGS['cmod-a7'], VIVADO_WARNINGS['arty-s7']);
   assert.deepEqual(VIVADO_WARNINGS['cmod-a7']['vga-fpga'], ['WARNING: [Synth 8-6014] Unused sequential element pace_reg was removed. [/work/src/src/vga_sync.vhd:50]']);
-  assert.deepEqual(vivadoDrc('cmod-a7', 'stopwatch-fpga'), [['DPIP-1', 'Warning', 'Input pipelining', 3]]);
-  assert.deepEqual(vivadoDrc('basys3', 'stopwatch-fpga').map((r) => r[0]), ['DPIP-1', 'DPOP-2']);
+});
+
+test('stopwatch-fpga\'s x2 and x3, equal to x1, are removed on every board, their lines the source\'s (regression #10373)', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'examples/stopwatch-fpga/src/to_decimal.vhd'), 'utf8').split('\n');
+  const line = (x) => src.findIndex((l) => new RegExp(`^\\s*${x} <= value;`).test(l)) + 1;
+  const want = ['x2', 'x3'].map((x) => `WARNING: [Synth 8-6014] Unused sequential element ${x}_reg was removed. [/work/src/src/to_decimal.vhd:${line(x)}]`);
+  assert.deepEqual([line('x2'), line('x3')], [48, 49]);
+  for (const [board, warnings] of Object.entries(VIVADO_WARNINGS)) assert.deepEqual(warnings['stopwatch-fpga'], want, board);
+});
+
+test('stopwatch-fpga\'s DRC: DPOP-2 alone, as measured on the Cmod A7; none on a Spartan-7; a Zynq-7000\'s ZPS7-1 besides (regression #10374)', () => {
+  const DPOP2 = ['DPOP-2', 'Warning', 'MREG Output pipelining', 3], ZPS7 = ['ZPS7-1', 'Warning', 'PS7 block required', 1];
+  for (const b of ['basys3', 'nexys-a7', 'cmod-a7']) assert.deepEqual(vivadoDrc(b, 'stopwatch-fpga'), [DPOP2], b);
+  for (const b of ['arty-s7', 'boolean', 'urbana']) assert.deepEqual(vivadoDrc(b, 'stopwatch-fpga'), [], b);
+  for (const b of ['zybo-z7', 'arty-z7', 'pynq-z1', 'pynq-z2']) assert.deepEqual([vivadoDrc(b, 'stopwatch-fpga'), vivadoDrc(b, 'lock-fpga')], [[DPOP2, ZPS7], [ZPS7]], b);
 });

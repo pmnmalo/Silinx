@@ -136,6 +136,27 @@ test('#5113 the HDL has no design check\'s warning: VHDL and Verilog (the Verilo
   }
 });
 
+// #10375: Vivado said it trimmed v_one, v_two and v_alarmed of lock's alarm from 9 bits to 1 (Synth 8-3936)
+test('#10375 the Verilog: a place\'s v_ and add_ as wide as its register, no wider; full places simulate like the net', () => {
+  const m = normalizePetri({
+    name: 'widths', inputs: [{ name: 'a', width: 1 }, { name: 'b', width: 1 }], outputs: [{ name: 'y', width: 3 }],
+    places: [{ id: 'one', capacity: 1, tokens: 1, outputs: { y: '1' } }, { id: 'three', capacity: 3, outputs: { y: '2' } }, { id: 'full', capacity: 255, tokens: 255, outputs: { y: '4' } }],
+    transitions: [{ id: 'fill', guard: 'a' }, { id: 'back', guard: 'b' }, { id: 'loop', guard: 'a && b' }],
+    arcs: [{ id: '1', from: 'full', to: 'fill', weight: 85 }, { id: '2', from: 'fill', to: 'three' }, { id: '3', from: 'three', to: 'back', weight: 3 },
+      { id: '4', from: 'back', to: 'full', weight: 255 }, { id: '5', from: 'one', to: 'loop' }, { id: '6', from: 'loop', to: 'one' }],
+  });
+  const v = generatePetri(m, 'verilog').code;
+  assert.deepEqual(v.split('\n').filter(l => /^ {2}reg /.test(l)).map(l => l.trim()), ["reg pl_one = 1'd1;", "reg [1:0] pl_three = 2'd0;", "reg [7:0] pl_full = 8'd255;",
+    'reg v_one, add_one;', 'reg [1:0] v_three, add_three;', 'reg [7:0] v_full, add_full;']);
+  const vectors = Array.from({ length: 80 }, () => ({ a: rnd() % 2, b: rnd() % 2 }));
+  const want = model(m, vectors);
+  assert.ok(new Set(want).size > 2, 'the places fill and empty');
+  for (const lang of ['vhdl', 'verilog']) {
+    const r = simulate([{ path: lang === 'vhdl' ? 'dut.vhd' : 'dut.v', text: generatePetri(m, lang).code }, { path: 'tb.v', text: testbench(m, vectors, lang === 'vhdl') }], 'tb', { until: 1e8 });
+    assert.deepEqual([r.errors, r.sim.log.map(e => String(e.text).trim()).filter(s => /^[01xz_]+$/.test(s))], [[], want], lang);
+  }
+});
+
 test('PNML: exported and read back the same; a net from another tool (no Silinx parts) read as a P/T net', () => {
   for (const m of [prodCons(), conflict()]) assert.deepEqual(fromPnml(toPnml(m)), m);
   const pipe = `<?xml version="1.0"?><pnml><net id="Net-One" type="P/T net">
