@@ -109,7 +109,8 @@ The place and route is the one of the app's flow and of `packages/silinx-fpga/re
 ### Expectations and warnings
 
 `expected.json` holds, per design, the status of every stage and **every warning of every
-stage** (normalized: no absolute paths, no Yosys-generated numbers, repeats counted as `(xN)`):
+stage** (normalized: no absolute paths, no Yosys-generated numbers, no line numbers of the Verilog written for
+the synthesis, `<top>_syn.v`, which move with any change of the front end; repeats counted as `(xN)`):
 Silinx's own (`WARNING:Silinx - …`, the design checks `WARNING:Silinx:646 (unused-signal) - …`,
 the simulator's, the flow's `WARNING:Silinx (pack|place|timing) - …`) and Yosys's (`Warning: …`). A run
 **fails** on a regression (a stage expected `pass` / `complete` that is not), on a **new warning**
@@ -229,7 +230,7 @@ stage, repeats counted. The I/O wrapper, the times and the cell counts of Yosys 
 | verilog-axis-fifo | Verilog | MIT | pass | - | pass | pass | complete | XC3S250E | 19 | 33 | 32 | 5.678 | 11 (frontend 10, synth 1) |
 | uart-for-fpga | VHDL | MIT | pass | pass | pass | pass | complete | XC3S250E | 43 | 80 | 53 | 5.146 | 1 (frontend 1) |
 | spi-fpga-master | VHDL | MIT | pass | pass | pass | pass | complete | XC3S250E | 19 | 34 | 21 | 4.663 | 1 (frontend 1) |
-| spi-fpga-slave | VHDL | MIT | pass | pass | pass | pass | complete | XC3S250E | 15 | 24 | 21 | 4.915 | 0 |
+| spi-fpga-slave | VHDL | MIT | pass | pass | pass | pass | complete | XC3S250E | 14 | 27 | 21 | 4.351 | 0 |
 | nandland-spi-verilog | Verilog | MIT | pass | - | pass | pass | complete | XC3S250E | 30 | 57 | 37 | 5.600 | 1 (frontend 1) |
 | nandland-spi-vhdl | VHDL | MIT | pass | - | pass | pass | complete | XC3S250E | 30 | 57 | 37 | 5.565 | 2 (frontend 2) |
 | secworks-sha1 | Verilog | BSD-2-Clause | pass | pass | pass | pass | complete | XC3S250E | 1016 | 1982 | 1527 | 16.130 | 2 (frontend 1, synth 1) |
@@ -262,7 +263,7 @@ stage, repeats counted. The I/O wrapper, the times and the cell counts of Yosys 
 | itc99-b02 | VHDL | ITC'99 notice | pass | - | pass | pass | complete | XC3S250E | 2 | 4 | 4 | 2.075 | 0 |
 | itc99-b03 | VHDL | ITC'99 notice | pass | - | pass | pass | complete | XC3S250E | 16 | 28 | 30 | 5.395 | 0 |
 | itc99-b04 | VHDL | ITC'99 notice | pass | - | pass | pass | complete | XC3S250E | 97 | 183 | 66 | 11.187 | 0 |
-| itc99-b05 | VHDL | ITC'99 notice | pass | - | pass | pass | complete | XC3S250E | 212 | 411 | 34 | 11.614 | 0 |
+| itc99-b05 | VHDL | ITC'99 notice | pass | - | pass | pass | complete | XC3S250E | 223 | 435 | 34 | 10.837 | 0 |
 | itc99-b06 | VHDL | ITC'99 notice | pass | - | pass | pass | complete | XC3S250E | 5 | 10 | 8 | 3.241 | 0 |
 | itc99-b07 | VHDL | ITC'99 notice | pass | - | pass | pass | complete | XC3S250E | 53 | 103 | 43 | 5.996 | 0 |
 | itc99-b08 | VHDL | ITC'99 notice | pass | - | pass | pass | complete | XC3S250E | 18 | 34 | 21 | 6.088 | 0 |
