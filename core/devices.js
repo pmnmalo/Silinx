@@ -433,7 +433,7 @@ const NEW_PARTS = [
     packages: { fgga484: pk(338), fgga676: pk(400) }, speeds: ['-1', '-2'], webpack: false }),
 
   // ---- Zynq-7000 (DS190 Tables 1-3, 5, 7). userIo = programmable-logic SelectIO (PS MIO pins listed as psIo). ----
-  // (#3895) the single-core 7000S parts and the XC7Z015: Vivado's only (no ISE 14.7), Vivado ML Standard's
+  // (#3895) the single-core 7000S parts and the XC7Z015: Vivado's (no ISE 14.7), Vivado ML Standard's; the XC7Z007S the Silinx toolchain's too (#4692)
   modern('zynq', 'xc7z007s', { cells: 23_000, slices: 3600, luts: 14400, ffs: 28800, bramSize: 36, brams: 50, dsp: 66, dspType: 'DSP48E1', clock: { cmt: 2, mmcm: 2, pll: 2 }, maxIo: 100, xadc: 1, processor: 'single Cortex-A9',
     packages: { clg225: pk(54, { psIo: 84 }), clg400: pk(100, { psIo: 128 }) }, speeds: ['-1', '-2'], webpack: false }),
   modern('zynq', 'xc7z012s', { cells: 55_000, slices: 8600, luts: 34400, ffs: 68800, bramSize: 36, brams: 72, dsp: 120, dspType: 'DSP48E1', clock: { cmt: 3, mmcm: 3, pll: 3 }, maxIo: 150, pcie: 1, gtp: 4, xadc: 1, processor: 'single Cortex-A9',
