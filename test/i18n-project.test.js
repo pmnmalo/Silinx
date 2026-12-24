@@ -1,11 +1,12 @@
-// The project's messages in Portuguese (web/js/i18n-project.js): Move to Library's, translated, and in linear time on any
-// line (CodeQL js/redos, #8338, #8339, #9482).
+// The project's messages in Portuguese (web/js/i18n-project.js): Move to Library's, translated; and every pattern of t()'s,
+// the dictionaries loaded after start-up too, in linear time on such a line (CodeQL js/redos, #8338, #8339, #9482, #10312).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 
 Object.defineProperty(globalThis, 'localStorage', { value: { getItem: (k) => (k === 'silinx.lang' ? 'pt' : null), setItem() {}, removeItem() {} }, configurable: true });
-const { t } = await import('../web/js/i18n.js');
+const { t, lateDictionaries } = await import('../web/js/i18n.js');
+await lateDictionaries;
 
 test('Move to Library: a module, several, a device listing them, what was made, translated (core/library-moves.js)', () => {
   const cases = [
@@ -31,23 +32,33 @@ function timeOf(f) {
 
 // #8338, #8339: '(.+?)' in each module's brackets and '(?:; .+)+' in the tail matched '); 0 (' or '; ' two ways, and a line of
 // many of them backtracked exponentially (CodeQL alerts #269, #270). #9482: one '; .+' tail tried at each '); ' was still
-// quadratic. Such a line, which no pattern takes, four times as long: about four times the time, 16 when quadratic (the
-// least of five runs of each, in turn), so a slow machine changes nothing
-test('#8338 #8339 #9482 the Move messages\' patterns in linear time on a line of many "); 0 (", "; " or "); b lists it in its Modules; 0 (" (CodeQL js/redos)', () => {
+// quadratic. Such a line, which no pattern takes, 16 times as long: 16 times the time when linear, 256 when quadratic; the
+// limit between them, 64, is 4 times from both (4 times as long, with 8 the limit, failed on a slow machine, #10312). The
+// least of up to five runs of each, in turn, until they are within it
+test('#8338 #8339 #9482 #10312 the patterns in linear time on a line of many "); 0 (", "; " or "); b lists it in its Modules; 0 (" (CodeQL js/redos)', () => {
   const lines = {
     '); 0 (': (n) => `Move to Library: 0 (a); 0 (${'a); 0 ('.repeat(n)}`,
     '; ': (n) => `Move to Library: 0 ('); ${'a; '.repeat(n)}`,
     'lists it': (n) => `Move to Library: 0 (a${'); b lists it in its Modules; 0 (a'.repeat(n)}`,
   };
   for (const [name, line] of Object.entries(lines)) {
-    const short = line(5000), long = line(20000);
+    const short = line(2500), long = line(40000);
     const ms = { short: Infinity, long: Infinity };
-    for (let i = 0; i < 5; i++) {
+    t(short);   // (the patterns compiled first: a first run's time is mostly that)
+    for (let i = 0; i < 5 && !(ms.long < 64 * ms.short); i++) {
       ms.short = Math.min(ms.short, timeOf(() => assert.equal(t(short), short, 'no translation')));
       ms.long = Math.min(ms.long, timeOf(() => assert.equal(t(long), long, 'no translation')));
     }
-    assert.ok(ms.long < 8 * ms.short, `${name}: ${ms.short.toFixed(1)} ms, four times as long ${ms.long.toFixed(1)} ms`);
+    assert.ok(ms.long < 64 * ms.short, `${name}: ${ms.short.toFixed(1)} ms, 16 times as long ${ms.long.toFixed(1)} ms`);
   }
+});
+
+test('#10312 KiCad\'s libraries fetched, or kept from before (web/js/circuit-kicad-browse.js): translated; another end, not', () => {
+  assert.equal(t('Example logic parts 1.2.0 (CC-BY-4.0): kept from before, 1 symbol library, 1 footprint(s)'),
+    'Example logic parts 1.2.0 (CC-BY-4.0): guardada de antes, 1 biblioteca(s) de símbolos, 1 footprint(s)');
+  assert.equal(t('Parts (old) 2.0 (no licence): fetched, 3 symbol libraries, 0 footprint(s)'), 'Parts (old) 2.0 (sem licença): obtida, 3 biblioteca(s) de símbolos, 0 footprint(s)');
+  const other = 'Parts 2.0 (MIT): fetched, 3 symbol libraries';
+  assert.equal(t(other), other);
 });
 
 test('Move to ▸: a file\'s name with brackets, a tail, no full stop (#9482)', () => {

@@ -430,7 +430,8 @@ export const CONSOLE_PT_PATTERNS = [
   [/^Schematic of '(.+)' generated with errors \(see Errors tab\)\.$/, "Esquemático de '$1' gerado com erros (veja o separador Erros)."],
   // the KiCad parts' (web/js/circuit-kicad-browse.js, circuit-kicad-export.js)
   [/^KiCad's libraries: ([\s\S]*)$/, (m, e) => `Bibliotecas do KiCad: ${t(e)}`],
-  [/^(.+) (\S+) \((.+)\): (kept from before|fetched), (\d+) symbol librar(?:y|ies), (\d+) footprint\(s\)$/,
+  // (its end looked for first: with none it fails at once, not after each ' … (' read to the line's end, quadratic)
+  [/^(?=.*\): (?:kept from before|fetched), \d+ symbol librar(?:y|ies), \d+ footprint\(s\)$)(.+) (\S+) \((.+)\): (kept from before|fetched), (\d+) symbol librar(?:y|ies), (\d+) footprint\(s\)$/,
     (m, n, v, l, w, k, f) => `${n} ${v} (${l === 'no licence' ? 'sem licença' : l}): ${w === 'fetched' ? 'obtida' : 'guardada de antes'}, ${k} biblioteca(s) de símbolos, ${f} footprint(s)`],
   [/^silinx-ics\.kicad_sym written: (\d+) IC\(s\) of the library as KiCad symbols \((.*)\)$/, 'silinx-ics.kicad_sym escrito: $1 CI(s) da biblioteca como símbolos KiCad ($2)'],
   // the exercises' (web/js/exercise-package.js, exercise-view.js)
