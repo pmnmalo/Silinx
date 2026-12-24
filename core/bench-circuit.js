@@ -104,7 +104,7 @@ export function circuitNodePins(sys, n, m, { ports = null, nodePorts = {}, level
       const at = String(q.loc).toUpperCase(), key = Object.keys(T.pins || {}).find((k) => String(T.pins[k]).toUpperCase() === at);
       const line = key == null ? emio.find((x) => x.loc === at) : null;
       if (mcu) {
-        // (a board's chip on some of its lines alone, #10068: a PIC12's pins on the PICDEM 4)
+        // (a board's chip on some of its lines alone, #10068: those of its socket U5 on the PICDEM 4)
         const { lines, mcu: name } = nodeMcuBoard(T), l = String(q.as ?? q.name).toUpperCase(), own = lines ? lines[l] : l;
         if (!own) { warn(`${n.id}: ${p.id} ${q.name} is wired in the circuit, but no pin of ${T.id}'s ${name} is on it`); continue; }
         Object.assign(pin, { nodePin: own, to: 'both' });

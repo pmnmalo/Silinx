@@ -205,7 +205,7 @@ channels, RA0 to RA2, RA4 and RC0 to RC3. The same is not modelled, and the last
 
 `Picdem4` puts an 18-pin chip on Microchip's PICDEM 4 (its guide, DS51337B): `new Picdem4(node.mcu, { jumpers })`, with its
 LEDs (`leds()`), buttons (`press('S1')`), potentiometers (`setPotentiometer('R33', 0.5)`), clocks and jumpers; not its LCD
-nor its RS-232 port. The chips it takes: `PICDEM_4.chips`; an 8-pin PIC12 sits in its other socket and reaches some of its parts
+nor its RS-232 port. The chips it takes: `PICDEM_4.chips`; an 8-pin PIC12 or a 14-pin PIC16 sits in its other socket and reaches some of its parts
 (`picdem4Of('PIC12F675')`, from the board's schematic, which a table of the guide does not agree with).
 
 Its reference is the PIC16F87XA's data sheet (DS39582C). It is checked against that only: not yet against MPLAB X's

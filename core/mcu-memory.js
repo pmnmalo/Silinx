@@ -62,9 +62,9 @@ const MEMORIES = {
 };
 // (CircuitPython's CIRCUITPY drive on a Pico, 1 MiB; on a Pico 2 the same, at the same place, #7038: as its firmware formats it)
 const CIRCUITPY = 1024 * 1024;
-// (another chip in a board's socket, #10068: DS40044G's first page, DS30487D's, DS41190G's)
+// (another chip in a board's socket, #10068: DS40044G's first page, DS30487D's, DS41190G's, DS40039F's)
 const PIC = (words, ram) => ({ flash: { size: words, unit: 'program words' }, ram: { size: ram, unit: 'bytes' } });
-const CHIP_MEMORIES = { PIC16F627A: PIC(1024, 224), PIC16F648A: PIC(4096, 256), PIC16F88: PIC(4096, 368), PIC12F675: PIC(1024, 64), PIC12F629: PIC(1024, 64) };
+const CHIP_MEMORIES = { PIC16F627A: PIC(1024, 224), PIC16F648A: PIC(4096, 256), PIC16F88: PIC(4096, 368), PIC12F675: PIC(1024, 64), PIC12F629: PIC(1024, 64), PIC16F676: PIC(1024, 64), PIC16F630: PIC(1024, 64) };
 
 /** The memories of the node `node`'s device: { flash: { size, unit } | null, ram: { size, unit }, fs: { size, unit,
  *  firmware } | null }, or null (no processor board). */

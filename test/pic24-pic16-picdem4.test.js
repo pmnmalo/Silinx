@@ -14,9 +14,9 @@ const lit = (board) => Object.entries(board.leds()).filter(([, on]) => on).map((
 
 test('#10068 table A-1: each part\'s pin; the PIC16F628A first of its chips; another chip refused', () => {
   assert.deepEqual([PICDEM_4.buttons, PICDEM_4.analog, PICDEM_4.lcd, PICDEM_4.rs232], [{ S1: 'RA4', S2: 'RA5', S3: 'RB0' }, { R33: 'RA0', R34: 'RA1', R15: 'RA2', R12: 'RA3' }, { clock: 'RB4', data: 'RB1' }, { tx: 'RB5', rx: 'RB2', on: 'RB3' }]);
-  assert.deepEqual(PICDEM_4.chips, ['PIC16F628A', 'PIC16F627A', 'PIC16F648A', 'PIC16F88', 'PIC12F675', 'PIC12F629']);
+  assert.deepEqual(PICDEM_4.chips, ['PIC16F628A', 'PIC16F627A', 'PIC16F648A', 'PIC16F88', 'PIC12F675', 'PIC12F629', 'PIC16F676', 'PIC16F630']);
   for (const chip of PICDEM_4.chips) assert.equal(lit(boardOf([], { chip }).board), '');
-  assert.throws(() => new Picdem4(new Pic16Node({}).mcu), /^Error: the PICDEM 4 takes no PIC16F877A \(PIC16F628A, PIC16F627A, PIC16F648A, PIC16F88, PIC12F675, PIC12F629\)$/);
+  assert.throws(() => new Picdem4(new Pic16Node({}).mcu), /^Error: the PICDEM 4 takes no PIC16F877A \(PIC16F628A, PIC16F627A, PIC16F648A, PIC16F88, PIC12F675, PIC12F629, PIC16F676, PIC16F630\)$/);
 });
 
 test('#10068 the eight LEDs, each by its pin\'s 1; none by a jumper off, a potentiometer or an input', () => {
