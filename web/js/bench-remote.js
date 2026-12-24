@@ -58,6 +58,7 @@ export function startSystemRun(system, inputs, { emulate = false, stimulus = nul
           // (a processor stopped at a breakpoint on again, or one instruction of it, #6565)
           // (a step, Run to Cursor, #6609: { mode, line } -> { error }; Pause: a processor stopped -> { node })
           resume: (o = {}) => ask({ type: 'resume', ...(typeof o === 'boolean' ? { step: o } : o) }), pause: () => ask({ type: 'pause' }),
+          breakAt: (node, addr, on) => ask({ type: 'breakAt', node, addr, on }),   // (by address, this run's, #4690: { error })
           triggers: list => ask({ type: 'triggers', list }),   // (its triggers from now on, #5497)
           hold: () => w.postMessage({ type: 'hold' }),
           close: () => { over.abort(); w.terminate(); } };

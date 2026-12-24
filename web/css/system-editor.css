@@ -79,4 +79,15 @@
 /* the stopped processor's call stack and memory (#6609) */
 .sys-frame, .sys-mem-row, .sys-var { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre; }
 .sys-mem, .sys-vars { max-height: 220px; overflow: auto; }
-.sys-mem-labels { opacity: 0.7; }
+/* the stopped processor's instructions (#4690) */
+.sys-code { flex-basis: 420px; }
+.sys-ins-list { max-height: 260px; overflow: auto; font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre; }
+.sys-ins { display: flex; align-items: center; gap: 6px; }
+.sys-ins.at { background: color-mix(in srgb, var(--asm-accent) 22%, transparent); }
+.sys-ins-label { font-weight: 600; }
+.sys-ins-bp { flex: none; width: 14px; height: 14px; padding: 0; border: 0; background: none; display: grid; place-items: center; }
+button.sys-ins-bp { cursor: pointer; }
+.sys-ins-bp::before { content: ""; width: 9px; height: 9px; border-radius: 50%; }
+.sys-ins-bp.on::before { background: #d33; }
+button.sys-ins-bp:not(.on):hover::before, button.sys-ins-bp:not(.on):focus-visible::before { background: color-mix(in srgb, #d33 40%, transparent); }
+.sys-mem-labels, .sys-ins-line { opacity: 0.7; }

@@ -159,7 +159,7 @@ export const TRY_IT_TOOLS = [
       type: { type: 'object', description: 'Terminals\' text typed at the start: { terminal: text }.' },
       time_ns: { type: 'number', description: 'The run, in ns (default 100 ms).' },
       pause: { type: 'boolean', description: 'Paused at the end: a processor\'s call stack, memory.' },
-      debug: { type: 'array', items: { type: 'string' }, description: 'Steps after the pause: into, over, out, continue, cursor:N.' },
+      debug: { type: 'array', items: { type: 'string' }, description: 'Steps after the pause: into, over, out, continue, cursor:N; a Zynq\'s compiled PS program\'s: instruction.' },
       model: { type: 'string', enum: Object.keys(MODEL_NAMES), description: 'An FPGA device\'s model (default: Try it Properties\').' },
       vga_image: STR('An FPGA board\'s last VGA frame as a new PNG at this path of the exchange folder.'),
       engines: { type: 'object', additionalProperties: { type: 'string', enum: ['compiled', 'event'] }, description: 'Each FPGA\'s engine: { id: engine }.' },

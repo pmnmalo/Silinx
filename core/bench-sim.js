@@ -42,6 +42,8 @@ export const WIDE = 100e6;
 export const FINE = 1e6;
 // the longest window while a processor has breakpoints (ps: 1 µs, #6565): how far past a stop the system's time goes
 const BREAK_WINDOW = 1e6;
+// a step or a breakpoint by instruction (#4690) of a processor that has none
+const BY_INSTRUCTION = (id) => `${id}: only a Zynq's compiled PS program is stepped by instruction`;
 /** A UART link's fine quantum: a sixteenth of its bit. */
 export const UART_DIV = 16;
 
@@ -429,9 +431,18 @@ export class SystemSim {
       this.stopped = null;
       return null;
     }
-    const r = engineOf(this.nodes.get(s.node))?.resume?.(o) ?? null;
+    const e = engineOf(this.nodes.get(s.node));
+    if (o.mode === 'instruction' && !e?.breakAt) return { error: BY_INSTRUCTION(s.node) };
+    const r = e?.resume?.(o) ?? null;
     if (!r?.error) this.stopped = null;
     return r;
+  }
+
+  /** A breakpoint at an instruction's address of the processor `node` set (`on`) or cleared, for this run alone (#4690: a
+   *  Zynq's compiled PS program's): null, or { error }. */
+  breakAt(node, addr, on = true) {
+    const e = engineOf(this.nodes.get(node));
+    return e?.breakAt ? e.breakAt(addr, on) : { error: BY_INSTRUCTION(node) };
   }
 
   /** Pause (#6609): the processor `node` (else the first one with a source to debug) stopped before its next instruction,

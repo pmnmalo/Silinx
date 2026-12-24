@@ -46,4 +46,5 @@ export const EXAMPLES = [
   'Silinx 16.0.0 is the version this site serves.', 'Silinx 16.0.0 is up to date (latest release on GitHub: 16.0.0).',
   'Running Silinx 16.0.0. Checking for a newer version…', 'Silinx 16.0.0 is up to date.', 'This site now serves Silinx 16.0.0.', 'Running Silinx 16.0.0.', 'A new version is available: Silinx 16.0.0',
   'Add a slide switch: click its place on the part', 'RTL schematic of adder: X1',
+  "Simulate Bench: its breakpoints by address (0x5c, 0x60) were the last run's alone: none in this one.",
 ];

@@ -13,6 +13,7 @@
 import { PsNode } from './bench-sim-zynq.js';
 import { PsArm } from './zynq-ps-arm.js';
 import { PsCalls } from './zynq-ps-debug.js';
+import { PsCode } from './zynq-ps-code.js';
 import { memoryRows } from './bench-debug.js';
 import { OCM } from './zynq-ps-compile.js';
 
@@ -41,6 +42,8 @@ export class ZynqPsArmNode extends PsNode {
     this.onVar = null;
     this.onReg = null;
     this.dbg = new PsCalls(program);
+    this.elf = program?.data ?? null;
+    this.code = null;   // (its instructions, read when it first stops: psCode())
     this.hit = null;
     try { this.run = new PsArm({ ps: this.ps, elf: program?.data, pl, emio }); } catch (e) {
       this.finished = 'error';
@@ -130,12 +133,23 @@ export class ZynqPsArmNode extends PsNode {
 
   /** Whether its program can be debugged (its ELF's lines), and whether it is now (the scheduler's windows narrowed). */
   debuggable() { return !!this.run && !this.ended && this.dbg.lineOf.size > 0; }
-  debugging() { return this.dbg.breaks.size > 0 || !!this.dbg.mode; }
+  debugging() { return this.dbg.breaks.size > 0 || this.dbg.addresses.size > 0 || !!this.dbg.mode; }
 
-  /** Where it stopped, for the debugger's panels: its call stack, and the on-chip memory's rows of its globals and its
-   *  stack's top (its SP the last word pushed). */
+  // its program's instructions (core/zynq-ps-code.js), as the memory has them
+  psCode() { return this.code ??= new PsCode(this.elf, { byte: (a) => this.byte(a), start: OCM.start, end: OCM.end }); }
+
+  /** A breakpoint at the instruction of an address, set (`on`) or cleared, for this run: null, or { error }. */
+  breakAt(addr, on = true) {
+    if (on && !(this.run && this.psCode().starts(addr))) return { error: `no instruction of its program starts at 0x${Number(addr).toString(16)}` };
+    if (on) this.dbg.addresses.add(addr); else this.dbg.addresses.delete(addr);
+    return null;
+  }
+
+  /** Where it stopped, for the debugger's panels: its call stack, the instructions around its PC, and the on-chip memory's
+   *  rows of its globals and its stack's top (its SP the last word pushed). */
   debugState() {
-    const c = this.run.cpu;
-    return { stack: this.dbg.stack(c.pc), memory: memoryRows((a) => this.byte(a), { labels: this.data, sp: c.r[13] - 1, down: true, start: OCM.start, end: OCM.end - 1 }) };
+    const c = this.run.cpu, d = this.dbg;
+    const code = this.psCode().rows(c.pc, { thumb: !!c.psr.t, it: c.psr.it, lines: d.lineOf, breaks: d.breaks, addresses: d.addresses });
+    return { stack: d.stack(c.pc), code, memory: memoryRows((a) => this.byte(a), { labels: this.data, sp: c.r[13] - 1, down: true, start: OCM.start, end: OCM.end - 1 }) };
   }
 }
