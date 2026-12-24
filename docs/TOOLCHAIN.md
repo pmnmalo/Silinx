@@ -650,6 +650,12 @@ of the clock network, which nextpnr's chip database then leaves out: a line may 
 a clock input without a LOC takes a clock pin whose line reaches most of it; and neither the logic nor a pad that is no clock pin
 has a way to a global buffer, so a clock made by the logic (gated, divided) is refused, with the reason and what to write instead.
 
+**The Spartan-6's DSP48A1s** (#10414, `src/fpga/s6/dsp-netlist.js`): an instantiated one's registers left out by the source take
+Xilinx's defaults (`A0REG` and `B0REG` 0, the others 1), and `PCIN` and `CARRYIN` left open or at 0 get no net, as only the
+DSP48A1 below has a wire to them. Map refuses, saying what to use instead: a cascade from one DSP48A1 to another (`PCOUT` to `PCIN`,
+`CARRYOUT` to `CARRYIN`: not implemented, #10487), a `PCIN` or a `CARRYIN` driven by the logic or read with nothing on it, and
+`PCOUT`, `CARRYOUT` or `BCOUT` taken to the logic.
+
 **A Spartan-6 block RAM's settings** (#10413, `src/fpga/s6/xdl.js`): every one is written in the XDL; a parameter the source leaves
 out is Xilinx's default (a port's width 0, the port unused; `EN_RSTRAM` TRUE, `RST_PRIORITY` CE, `RSTTYPE` SYNC, `WRITE_MODE`
 WRITE_FIRST, `RAM_MODE` TDP), as in the simulator.

@@ -5,6 +5,7 @@
 import { packS6 } from './fpga/s6/pack.js';
 import { physS6 } from './fpga/s6/phys.js';
 import { s6Sites } from './fpga/s6/sites.js';
+import { dspProblemsS6 } from './fpga/s6/dsp-netlist.js';
 
 /**
  * { runMap, state } of runOpenFlow for the Spartan-6 (state: { packed, phys, sites } after Map, for nextpnr's Place &
@@ -42,7 +43,8 @@ export function mountS6Steps(ctx) {
   }
 
   function runMap() {
-    const t = now();
+    const t = now(), dsps = dspProblemsS6(netlist());
+    if (dsps.length) throw new StepError(dsps[0].text, dsps.slice(1).map(x => x.text), dsps[0].cascade ? undefined : '');
     try {
       packed = packS6(netlist());
       phys = physS6(netlist(), packed, { ucf: constraints() });
