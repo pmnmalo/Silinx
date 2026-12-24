@@ -151,7 +151,7 @@ async function openProjectNow(name, { startup = false, read = () => {} } = {}) {
     emptyDesign();
     // (its tabs in the side panel from here on, all in one step, Design's in front: shown one after another, and Design's
     // name with the opening's end, they moved under the pointer and a click fell on the next one, #10093; the Processes
-    // drawn, the Simulation and Implementation tabs follow, web/js/tasks.js; at start-up the page is not seen yet)
+    // drawn, none of the project before's, the Simulation and Implementation tabs follow, web/js/tasks.js; at start-up the page is not seen yet)
     if (!startup) { setDeviceFlag(pj); showOpenedPage({ save: false }); renderProcesses(); }
     await dropLateDocs();   // (of the project left, #9391)
     // (its files moved into its device's folder as it opened, #7013: said once, never saved with it)
@@ -176,6 +176,9 @@ async function openProjectNow(name, { startup = false, read = () => {} } = {}) {
     await reloadProject();
   } catch (e) { return openingFailed(name, e); }
   if (!newerProjectOpen()) await fixMissingTops();   // (a project saved with a top it no longer has, #253; none written in a newer one's, #7190)
+  // (its processes, drawn empty as its opening began, #10093, now that it is read: with no module to select and no top, as
+  // an Arduino's, nothing else drew them again, its Simulation tab empty, #10174)
+  renderProcesses();
   read();
   // (a design project's: no device, #3891)
   // (a processor board's single device project, #5756: its board, not the internal device)
