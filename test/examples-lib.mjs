@@ -28,7 +28,7 @@ export const BOARD_WARNINGS = {
 };
 /** An example that does not meet its board's clock, with its issue: exactly this constraint, needing about this period (ns). */
 // (10.716: its longest path is from a LUT RAM to its block RAM's write enable, not timed before #9905, 10.128 without it)
-const NOT_MET = { 'mimas-v2': { 'micro80-fpga': { issue: '#9940', required: 10, port: 'clk', period: 10.716, within: 0.15 } } };
+export const NOT_MET = { 'mimas-v2': { 'micro80-fpga': { issue: '#9940', required: 10, port: 'clk', period: 10.716, within: 0.15 } } };
 /**
  * The timing step's outcome of an example on a board, checked in its log's lines, and every warning it has, in order (the
  * board's, then the timing's): all constraints met, but for a NOT_MET one, whose warning must be there, alone and as
