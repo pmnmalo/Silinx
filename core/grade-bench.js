@@ -8,6 +8,7 @@
 import { benchFileOf } from './bench-doc.js';
 import { relInNode, inLibrary } from './bench-layout.js';
 import { nodeProject } from './bench-fpga-project.js';
+import { psAlone } from './project-devices.js';
 import { isFpga, nodeConstraintsIn, withNodePins } from './bench-constraints.js';
 import { ucfPort } from './board-constraints.js';
 import { netlistOf } from './compiled-sim.js';
@@ -32,8 +33,10 @@ function deviceProblems(want, have) {
 }
 
 // an FPGA device's design: the submission's files of its folder and of the Library compiled, its top its module (a Zynq's
-// register map is no drawing of it: the run has its registers between the program and the module, #9996)
-function deviceDesign(ex, submission, files, node) {
+// register map is no drawing of it: the run has its registers between the program and the module, #9996). None of a Zynq's
+// complete with no module (psAlone, #10358: its program and its EMIO lines), when the exercise's device `want` has none either
+function deviceDesign(ex, submission, files, node, want) {
+  if (psAlone(node) && !want.module) return { verdict: null, messages: [], warnings: [], design: null };
   if (!node.module) return { verdict: 'CE', messages: [`${node.id}: no top module`], warnings: [] };
   const mine = p => relInNode(p, node.id) != null || inLibrary(p), pj = submission.project || {};
   const project = nodeProject(pj, node, nodeConstraintsIn(node, [...files.keys()]), (pj.files || []).map(f => f.path).filter(inLibrary));
@@ -63,16 +66,16 @@ export async function prepareBench(ex, submission, { tools = {}, yosys = null } 
   const ports = {}, netlists = {}, plFns = {}, programs = new Map(), made = {};
   // (every device's errors said, the first verdict the submission's)
   for (const { id } of want) {
-    const node = own.system.nodes.find(n => n.id === id);
-    const prep = isFpga(node) ? deviceDesign(ex, submission, files, node) : await prepareProgram(ex, submission, { tools, device: node, want: want.find(n => n.id === id) });
+    const node = own.system.nodes.find(n => n.id === id), asked = want.find(n => n.id === id);
+    const prep = isFpga(node) ? deviceDesign(ex, submission, files, node, asked) : await prepareProgram(ex, submission, { tools, device: node, want: asked });
     res.warnings.push(...prep.warnings);
     if (prep.verdict) { fail(res.verdict ?? prep.verdict, [...res.messages, ...prep.messages]); continue; }
     if (isFpga(node)) {
-      const zynq = prepareZynq(onPins.find(n => n.id === id), want.find(n => n.id === id), files, ex.allow?.languages);
+      const zynq = prepareZynq(onPins.find(n => n.id === id), asked, files, ex.allow?.languages);
       res.warnings.push(...zynq.warnings);
       if (zynq.verdict) { fail(res.verdict ?? zynq.verdict, [...res.messages, ...zynq.messages]); continue; }
       for (const [p, text] of zynq.files) programs.set(p, text);
-      ports[id] = prep.design.top.ports.map(ucfPort).map(p => ({ name: p.name, dir: p.dir, width: p.width }));   // (by its device: two devices' tops may have one name, #10308)
+      if (prep.design) ports[id] = prep.design.top.ports.map(ucfPort).map(p => ({ name: p.name, dir: p.dir, width: p.width }));   // (by its device: two devices' tops may have one name, #10308)
       made[id] = { design: prep.design, zynq: zynq.fields, node: onPins.find(n => n.id === id) };
     } else {
       const { firmware, python, files: texts } = prep.program, name = python ? firmware : `${id}/build/${id}.hex`;
@@ -100,7 +103,9 @@ export async function prepareBench(ex, submission, { tools = {}, yosys = null } 
     const { pins, runtime: _, ...board } = withoutPs(n);   // eslint-disable-line no-unused-vars
     return { ...board, ...mine, ...(isFpga(n) ? { ...made[n.id].zynq, constraints: nodeConstraintsIn({ ...n, module, constraints }, [...files.keys()]) } : { firmware: made[n.id].firmware }) };
   });
-  const pinned = withNodePins({ ...base.system, nodes }, Object.fromEntries(files));
+  // (a device with no module has no port on a pin: a constraints file left of one it had not read, as its build does, #10358)
+  const unread = nodes.filter(psAlone).map(n => [n.constraints, '']);
+  const pinned = withNodePins({ ...base.system, nodes }, Object.fromEntries([...files, ...unread]));
   const lacks = pinned.problems.map(p => p.message);
   res.warnings.push(...lacks);
   res.bench = { system: pinned.system, text: JSON.stringify(base.circuit), files: programs, ports, netlists, plFns, lacks };
