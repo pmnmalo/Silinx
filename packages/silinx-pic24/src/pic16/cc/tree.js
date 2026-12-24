@@ -40,7 +40,7 @@ export function cast(e, type, at = e.at, said = false) {
   if (x.type.struct || type.struct) throw new CompileError(at, `${x.type.name} is not ${type.name}`);
   if (type.array) throw new CompileError(at, 'an array is not given a value whole: element by element');
   if (type.pointer) return toPointer(x, type, at, said);
-  if (x.type.pointer && !type.bool && !said) throw new CompileError(at, 'a pointer is not a number: what it points to is written with a *');
+  if (x.type.pointer && !type.bool && !said) throw new CompileError(at, stringOf(x) ? 'a string is not a character: one is written in single quotes, \'A\'' : 'a pointer is not a number: what it points to is written with a *');
   if (isConst(x)) return constant(fit(BigInt(x.v), type), type, at);
   return { op: 'cast', type, e: x, at };
 }

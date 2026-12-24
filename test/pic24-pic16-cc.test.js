@@ -165,6 +165,7 @@ test('#10325 what is not C is refused: its exact text and its line', () => {
   }
   assert.deepEqual(errorsOf('int f(void) { return; }\nint f(void) { return 1; }\nint a = f();\nstatic int a;\nvoid main(int x) {}'), ['1: f returns int: a value is missing', '2: f is defined twice, in main.c too', '3: a\'s first value is not a constant', '4: a is declared static after it was not', '5: main takes no parameters: void main(void)']);
   assert.deepEqual(errorsOf('void main(void) {\n  if (1) {\n'), ['2: a } is missing']);
+  assert.deepEqual(errorsOf('bit f;\nvoid main(void) {}'), ['1: a bit is written __bit']);
   assert.deepEqual(errorsOf('/* no end\nvoid main(void) {}'), ['1: this comment has no end: */ is missing']);
   assert.throws(() => compile({ files: {}, chip: 'PIC18F452' }), /pic16-cc: no chip 'PIC18F452' \(PIC16F877A, PIC16F627A, PIC16F628A, PIC16F648A\)/);
 });

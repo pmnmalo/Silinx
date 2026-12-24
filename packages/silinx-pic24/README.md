@@ -192,7 +192,8 @@ else for (const e of r.errors) console.log(`${e.file}:${e.line}: ${e.text}`);
 - **What it has not is an error on its line**, never other code: bit-fields and values given by an index or a name (`[2] = 5`),
   not yet; `float`, recursion, pointers to functions, `printf` and assembly.
 - **The interrupt:** `void __interrupt() isr(void)`, one, with `ei()` and `di()`. It keeps W, STATUS, PCLATH, and FSR and the compiler's
-  own bytes where it changes them. A function that it and the program both call is there twice, each with its own memory.
+  own bytes where it changes them. A function that it and the program both call is there twice, each with its own memory. One that
+  takes longer than the time between two interrupts leaves the program almost none, as on the chip.
 - **Its memory:** a function has one frame, shared with those never active at the same time; the calls one inside
   another, and the interrupt's on top of them, are counted against the chip's stack of 8.
 - **What it leaves out of the code:** a copy to a temporary where the variable itself can be read or written, a second test of what an

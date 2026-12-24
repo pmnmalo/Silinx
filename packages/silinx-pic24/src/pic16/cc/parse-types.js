@@ -34,7 +34,7 @@ export class Declarations extends Expressions {
       if (t.k !== 'id') break;
       if (t.t === '__interrupt') {
         this.i++;
-        this.need('(');
+        if (!this.take('(')) this.fail('the interrupt\'s function is written void __interrupt() name(void)', t);
         if (!this.take(')')) this.fail('this chip\'s interrupts have no priority: __interrupt()');
         q.interrupt = t;
         continue;
@@ -57,6 +57,7 @@ export class Declarations extends Expressions {
       if (words.length) this.fail(`'${words.join(' ')}' is no type`, at);
       if (this.t.k === 'id' && Object.hasOwn(STDINT, this.t.t)) this.fail(`${this.t.t} needs #include <stdint.h>`);
       if (this.t.k === 'id' && this.t.t === 'bool') this.fail('bool needs #include <stdbool.h>');
+      if (this.t.k === 'id' && this.t.t === 'bit') this.fail('a bit is written __bit');
       this.fail(this.t.k === 'id' ? `'${this.t.t}' is no type here` : `a declaration is expected here, not ${this.said()}`);
     }
     if (['static', 'extern', 'typedef'].filter((s) => q[s]).length > 1) this.fail('static, extern and typedef do not go together', at);
