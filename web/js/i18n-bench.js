@@ -55,7 +55,7 @@ export const SYSTEM_PT = {
   'Compile PS Program': 'Compilar o Programa do PS', 'Run PS Program': 'Correr o Programa do PS',   // (a Zynq's, #4687)
   'Build': 'Construir', 'View Memory Report': 'Ver Relatório de Memória', 'A process is already running (use Stop to cancel it)': 'Já está um processo em curso (use Parar para o cancelar)',   // (a processor node's Implement: its program to its .hex, #5503, #6542)
   'Id': 'Identificador', 'Module': 'Módulo', 'Board': 'Placa', 'Variant': 'Variante', "(the board's)": '(a da placa)',
-  'a .hex or an .elf of the project': 'um .hex ou um .elf do projeto', "a .hex of the project (XC16's)": 'um .hex do projeto (do XC16)', '(none)': '(nenhum)',
+  'a .hex or an .elf of the project': 'um .hex ou um .elf do projeto', "a .hex of the project (XC16's)": 'um .hex do projeto (do XC16)', "a .hex of the project (made outside Silinx: XC8's)": 'um .hex do projeto (feito fora do Silinx: do XC8)', '(none)': '(nenhum)',
   '+ UART': '+ UART', '+ GPIO': '+ GPIO',
   'Add a UART interface: its TX and RX ports': 'Acrescentar uma interface UART: os portos TX e RX',
   'Add GPIO wires: their ports and direction': 'Acrescentar fios GPIO: os portos e a direção',
@@ -72,6 +72,7 @@ export const SYSTEM_PT = {
   "Add one of the board's SPI buses, the master: SPI1 (SCK GPIO14, MOSI GPIO13, MISO GPIO12, SS GPIO15) or SPI2 (GPIO18, GPIO23, GPIO19, GPIO5)": 'Acrescentar um dos barramentos SPI da placa, o mestre: SPI1 (SCK GPIO14, MOSI GPIO13, MISO GPIO12, SS GPIO15) ou SPI2 (GPIO18, GPIO23, GPIO19, GPIO5)',
   "Add one of the board's I²C buses, the master: I2C0 (SCL GPIO18, SDA GPIO19) or I2C1 (GPIO25, GPIO26)": 'Acrescentar um dos barramentos I²C da placa, o mestre: I2C0 (SCL GPIO18, SDA GPIO19) ou I2C1 (GPIO25, GPIO26)',
   "Add one of the board's SPI buses, the master: mikroBUS_A (SCK RG6, MOSI RG8, MISO RG7, SS RG9) or mikroBUS_B (RB0, RF8, RD2, RB2), where the program maps an SPI module": 'Acrescentar um dos barramentos SPI da placa, o mestre: mikroBUS_A (SCK RG6, MOSI RG8, MISO RG7, SS RG9) ou mikroBUS_B (RB0, RF8, RD2, RB2), onde o programa liga um módulo SPI',
+  "Add the board's I²C bus (I2C), the master: SCL RC3, SDA RC4": 'Acrescentar o barramento I²C da placa (I2C), o mestre: SCL RC3, SDA RC4',
   "Add the board's I²C bus (I2C1), the master: SCL RA14, SDA RA15": 'Acrescentar o barramento I²C da placa (I2C1), o mestre: SCL RA14, SDA RA15',
   // a Raspberry Pi Pico 2's buses (#6644)
   "Add one of the board's SPI buses, the master: SPI0 (SCK GP18, MOSI GP19, MISO GP16, SS GP17) or SPI1 (GP10, GP11, GP8, GP9)": 'Acrescentar um dos barramentos SPI da placa, o mestre: SPI0 (SCK GP18, MOSI GP19, MISO GP16, SS GP17) ou SPI1 (GP10, GP11, GP8, GP9)',
@@ -129,6 +130,10 @@ export const SYSTEM_PT = {
   'Shake': 'Abanar', 'Shake (held while pressed)': 'Abanar (enquanto premido)', 'Light level': 'Nível de luz', 'Temperature, °C': 'Temperatura, °C',
   'Touch logo (held while pressed)': 'Logótipo tátil (tocado enquanto premido)',
   'Sound level': 'Nível de som', 'Speaker:': 'Altifalante:', 'Radio:': 'Rádio:', 'no tone': 'sem som',
+  // a PICDEM 2 Plus (#5506)
+  'LCD 16x2 (D4-D7 RD0-RD3, RS RA3, R/W RA2, E RA1)': 'LCD 16x2 (D4-D7 RD0-RD3, RS RA3, R/W RA2, E RA1)',
+  'Potentiometer R16 (RA0): 0 to 5 V': 'Potenciómetro R16 (RA0): 0 a 5 V', 'Buzzer P1 (RC2)': 'Buzzer P1 (RC2)',
+  'Button S1 (MCLR, the reset)': 'Botão S1 (MCLR, o reset)', 'Temperature sensor TC74 (I²C address 0x4D), °C': 'Sensor de temperatura TC74 (endereço I²C 0x4D), °C',
   // an Explorer 16/32 (#5484)
   'Potentiometer R6 (AN5): 0 to 3.3 V': 'Potenciómetro R6 (AN5): 0 a 3,3 V', 'Temperature sensor TC1047A (AN4), °C': 'Sensor de temperatura TC1047A (AN4), °C',
   'LCD 16x2 (the PMP: PMD0-7 RE0-RE7, RS RB15, E RD4)': 'LCD 16x2 (o PMP: PMD0-7 RE0-RE7, RS RB15, E RD4)',

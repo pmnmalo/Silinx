@@ -79,6 +79,9 @@ export const DEVICE_CLASSES = {
       pic24: { text: 'a PIC24', type: 'PIC24', buses: BUSES, usbUart: 'UART', firmware: 'firmware: a .hex of the project (XC16\'s)',
         builds: ['pic24-asm', 'xc16'], programmers: ['pickit'], langs: ['c'], sources: ['c_source', 'assembly', 'c_header', ...CPU_DRAWINGS],
         imports: ['.c', '.h', '.s', '.asm', '.hex', DRAWING], exts: GNU_ASM },
+      // (its C written here, built outside Silinx: no PIC16 C compiler of Silinx's yet, #5506; no SPI in its engine yet)
+      pic16: { text: 'a PIC16', type: 'PIC16', buses: ['i2c'], firmware: 'firmware: a .hex of the project (made outside Silinx: XC8\'s)',
+        builds: [], programmers: ['ipe'], langs: ['c'], sources: ['c_source', 'c_header'], imports: ['.c', '.h', '.hex'] },
       // (its C too, #9231: a node whose language is C, its Build's; CircuitPython's drive's files too, core/bench-run.js: its
       // settings.toml, #6095)
       rp2040: { text: 'an RP2040 (Pico)', type: 'Raspberry Pi Pico', buses: BUSES, firmware: 'program: a .py of the project (MicroPython or CircuitPython)',
@@ -178,6 +181,7 @@ export const PROGRAMMERS = {
   microbit: { said: 'onto its MICROBIT drive', tool: 'a copy to MICROBIT' },
   stlink: { said: 'by an ST-Link (SWD)', tool: 'OpenOCD (ST-Link)' },
   mspdebug: { said: 'by its eZ-FET (Spy-Bi-Wire)', tool: 'mspdebug or MSP430Flasher (eZ-FET)' },
+  ipe: { said: 'by hand, with MPLAB IPE and a PICkit', tool: 'MPLAB IPE' },
   uf2: { said: 'by its .uf2, copied by hand to its RPI-RP2 drive', tool: 'its .uf2' },
 };
 

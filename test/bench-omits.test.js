@@ -186,7 +186,7 @@ test('#10220 a run says what every processor board\'s engine leaves out, as Chec
     const n = { id: b.id, kind: 'mcu', board: b.id, interfaces: [] };
     return /^rp2/.test(b.arch) ? [n, { ...n, id: `${b.id}-cp`, runtime: 'circuitpython' }, ...(b.arch === 'rp2040' ? [{ ...n, id: `${b.id}-c`, lang: 'c' }] : [])] : [n];
   });
-  assert.deepEqual([...new Set(nodes.map((n) => mcuBoard(n.board).arch))].sort(), ['avr', 'msp430', 'pic24', 'rp2040', 'rp2350', 'stm32']);
+  assert.deepEqual([...new Set(nodes.map((n) => mcuBoard(n.board).arch))].sort(), ['avr', 'msp430', 'pic16', 'pic24', 'rp2040', 'rp2350', 'stm32']);
   const sim = new SystemSim();
   for (const n of nodes) {
     const python = /^rp2/.test(mcuBoard(n.board).arch) && n.lang !== 'c';

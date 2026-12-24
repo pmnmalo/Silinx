@@ -73,7 +73,7 @@ test('#7894 microbit-v2: a MicroPython program graded on its pins and its consol
 
 test('#7894 each board\'s starter project, in each of its languages: built with no warning, does nothing', { timeout: 300000 }, async () => {
   const PIN = { avr: 'D13', pic24: 'RA0', stm32: 'PA5', msp430: 'P1_0', rp2040: 'GP5', rp2350: 'GP5', esp32: 'GPIO5', nrf52: 'P0' };
-  for (const b of MCU_BOARDS) {
+  for (const b of MCU_BOARDS.filter(m => GRADE_BOARDS.includes(m.id))) {
     for (const lang of boardLanguages(b.id)) {
       const pin = PIN[b.arch], ex = exercise(b.id, [run('run', { ms: 20, expect: [{ pin, value: 1 }] })], { allow: { languages: [lang] } });
       const files = starterProject(ex), r = await graded(ex, { name: 's', project: JSON.parse(files.get('silinx.json')), files });
@@ -84,7 +84,8 @@ test('#7894 each board\'s starter project, in each of its languages: built with 
 });
 
 test('#7894 what a board\'s exercise may ask: its languages; a baud and a text where its serial port has them', () => {
-  assert.deepEqual(GRADE_BOARDS, MCU_BOARDS.map(b => b.id));
+  // (not the PICDEM 2 Plus: its C is built outside Silinx, #5506)
+  assert.deepEqual(GRADE_BOARDS, MCU_BOARDS.map(b => b.id).filter(b => b !== 'picdem2plus'));
   assert.deepEqual(GRADE_BOARDS.filter(b => !hasBaud(b)), MCU_BOARDS.filter(b => b.langs?.includes('micropython') || b.usbCdc).map(b => b.id));
   assert.deepEqual(['arduino-uno', 'explorer-1632', 'pico', 'pico2', 'bluepill', 'none'].map(boardLanguages), [['c', 'cpp', 'asm'], ['c', 'asm'], ['micropython', 'c'], ['micropython'], ['c'], []]);
   const p = ex => exerciseProblems(ex, 'x'), pin = [{ pin: 'GP5', value: 1 }], text = [{ text: 'a' }];

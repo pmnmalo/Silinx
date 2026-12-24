@@ -3,7 +3,7 @@
 // restored, the same run however it is cut; a firmware not read; its warnings.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pic16Contract, PIC16_FIDELITY } from '../core/bench-sim-pic16.js';
+import { pic16Contract, picdemOf, PIC16_FIDELITY, PICDEM_FIDELITY } from '../core/bench-sim-pic16.js';
 import { contractProblems, NodeEngine } from '../core/bench-contract.js';
 import { writeHex } from '../packages/silinx-pic24/src/pic16/index.js';
 import { words } from './pic24-pic16-lib.mjs';
@@ -133,4 +133,29 @@ test('#5506 the MSSP\'s I²C on the contract\'s pins, pulled up from outside: an
   cut.restore(state);
   assert.ok(first.length > 4 && first.length < all.length);
   assert.deepEqual([...first, ...bus(cut.run(MS, []).outputs)], all);
+});
+
+test('#5506 on the PICDEM 2 Plus: its buttons\' pull-ups weak 1s of its pins, S2 pressed from outside, its LEDs; saved and restored', () => {
+  const node = pic16Contract({ firmware: fw(FOLLOW), board: 'picdem2plus', fosc: 20e6, volts: 3 });
+  assert.deepEqual(contractProblems(node), []);
+  assert.ok(node.ports.every((p) => p.volts === 5));
+  assert.deepEqual(node.fidelity, PICDEM_FIDELITY);
+  assert.deepEqual(PICDEM_FIDELITY.map((f) => f.kind), ['models', 'approximates', 'approximates', 'approximates', 'approximates', 'omits', 'models', 'approximates', 'omits']);
+  // (4 MHz: RB1 an output at 2 us, whatever fosc is asked)
+  const { outputs } = node.run(100 * US);
+  assert.deepEqual(outputs.slice(0, 5).map((o) => [o.pin, o.value, o.t]), [['RA4', 1, 0], ['RB0', 1, 0], ['RC3', 1, 0], ['RC4', 1, 0], ['RB1', 0, 2 * US]]);
+  const e = new NodeEngine(pic16Contract({ firmware: fw(FOLLOW), board: 'picdem2plus' }));
+  e.advanceTo(100 * US);
+  assert.deepEqual([e.value('RB0'), e.value('RB1'), picdemOf(e).leds().D3], [1, 1, true]);
+  e.setPin('RB0', 0);
+  e.advanceTo(200 * US);
+  assert.deepEqual([e.value('RB0'), e.value('RB1'), picdemOf(e).leds().D3], [0, 0, false]);
+  const state = e.node.save();
+  e.setPin('RB0', 1);
+  e.advanceTo(300 * US);
+  assert.equal(picdemOf(e).leds().D3, true);
+  e.node.restore(state);
+  assert.deepEqual([picdemOf(e).leds().D3, e.messages()], [false, []]);
+  assert.equal(picdemOf(new NodeEngine(pic16Contract({ firmware: fw(FOLLOW) }))), null);
+  assert.throws(() => pic16Contract({ firmware: fw(FOLLOW), board: 'explorer-1632' }), /^Error: no PIC16 board 'explorer-1632'$/);
 });

@@ -85,9 +85,11 @@ test('#5496 every board\'s connectors: each drawn pin of one once, its number on
     const d = boardDescription(b.id), drawn = (BOARD_PARTS.find((p) => p.board === b.id)?.pins ?? []).filter((p) => !p.onboard);
     const all = d.connectors.flatMap((c) => c.pins);
     assert.equal(new Set(d.connectors.map((c) => c.name)).size, d.connectors.length, b.id);
-    // (a board's connectors all named, or none is; but the DE10-Lite's Arduino header, beside its JP1)
-    const unnamed = b.id === 'de10-lite' ? drawn.filter((p) => /^(D\d+|SCL|SDA|RESET)$/.test(p.name) || (p.supply && !p.conn)).length : 0;
+    // (a board's connectors all named, or none is; but the DE10-Lite's Arduino header, beside its JP1, and
+    // the PICDEM 2 Plus's +5V and GND, holes of its prototype area)
+    const unnamed = b.id === 'de10-lite' ? drawn.filter((p) => /^(D\d+|SCL|SDA|RESET)$/.test(p.name) || (p.supply && !p.conn)).length : b.id === 'picdem2plus' ? drawn.filter((p) => p.supply && !p.conn).length : 0;
     if (b.id === 'de10-lite') assert.equal(unnamed, 24);
+    if (b.id === 'picdem2plus') assert.equal(unnamed, 2);
     assert.equal(all.length, d.connectors.length ? drawn.length - unnamed : 0, `${b.id}: a header's pin in no connector`);
     for (const c of d.connectors) {
       const nos = c.pins.map((p) => p.no).filter((n) => n !== null);
@@ -125,4 +127,12 @@ test('#5496 the connectors as the boards\' documents have them, and none named o
   for (const id of ['arduino-uno', 'arduino-nano', 'arduino-mega', 'arduino-leonardo', 'pico', 'bluepill', 'microbit-v2', 'cmod-a7', 's3e-starter']) assert.deepEqual(names(id), [], id);
   assert.deepEqual([names('esp32-devkitc'), names('orangecrab'), names('papilio-one'), names('nexys2')], [['J2', 'J3'], ['J2', 'J1'], ['A', 'B', 'C'], ['JA', 'JB', 'JC']]);
   for (const [id, c] of [['esp32-devkitc', 'J2'], ['orangecrab', 'J1'], ['msp-exp430g2et', 'J3'], ['ulx3s', 'J1']]) assert.ok(conns(id)[c].pins.every((p) => p.no === null), `${id} ${c}`);
+});
+
+test('#5506 the PICDEM 2 Plus\'s connectors: its five ports\' headers, numbered from 0 as its silkscreen (DS51275D, figure A-1), none a Pmod', () => {
+  const d = boardDescription('picdem2plus');
+  assert.deepEqual(d.connectors.map((c) => [c.name, c.pmod, c.pins.map((p) => p.no)]), [['RA', 6], ['RB', 8], ['RC', 8], ['RD', 8], ['RE', 3]]
+    .map(([port, n]) => [`${port} PORT`, false, Array.from({ length: n }, (_, k) => k)]));
+  for (const c of d.connectors) for (const p of c.pins) assert.deepEqual([p.name, p.pin, p.supply], [`${c.name.slice(0, 2)}${p.no}`, `${c.name.slice(0, 2)}${p.no}`, null]);
+  assert.equal(d.connectors.reduce((n, c) => n + c.pins.length, 0), d.pins.size, 'every pin of its PIC16F877A on a header, once');
 });

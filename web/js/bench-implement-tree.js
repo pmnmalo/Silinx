@@ -80,8 +80,10 @@ export const programRow = (node, id, refused = null) => ({ id, label: 'Program',
  *  its plan's entry `e` if known, or null: its Program Node disabled, its tip this. A PIC24's is programmed since #8492. */
 export function unprogrammed(n, e) {
   const by = n.kind === 'mcu' ? programmerOf(n, e) : 'jtag';
-  // (a micro:bit's, #6646, and a MicroPython node's, #8945: its plan's refusal, its .hex not built yet, no program)
-  if (['microbit', 'repl'].includes(by)) return e && programRefusal(e) ? `${n.id}: ${programRefusal(e)}` : null;
+  // (a micro:bit's, #6646, and a MicroPython node's, #8945: its plan's refusal, its .hex not built yet, no program; a PIC16's,
+  // programmed outside Silinx, #5506)
+  if (by === 'ipe' && !e) return `${n.id}: Silinx does not program its board: use MPLAB IPE, a PICkit on the board's ICD connector`;   // (its plan not read yet)
+  if (['microbit', 'repl', 'ipe'].includes(by)) return e && programRefusal(e) ? `${n.id}: ${programRefusal(e)}` : null;
   return null;
 }
 

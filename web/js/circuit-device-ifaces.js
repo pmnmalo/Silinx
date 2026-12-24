@@ -26,6 +26,7 @@ const BUSES = {
     ['i2c', '+ I²C', 'Add one of the board\'s I²C buses, the master: I2C0 (SCL GPIO18, SDA GPIO19) or I2C1 (GPIO25, GPIO26)']],
   pic24: [['spi', '+ SPI', 'Add one of the board\'s SPI buses, the master: mikroBUS_A (SCK RG6, MOSI RG8, MISO RG7, SS RG9) or mikroBUS_B (RB0, RF8, RD2, RB2), where the program maps an SPI module'],
     ['i2c', '+ I²C', 'Add the board\'s I²C bus (I2C1), the master: SCL RA14, SDA RA15']],
+  pic16: [['i2c', '+ I²C', 'Add the board\'s I²C bus (I2C), the master: SCL RC3, SDA RC4']],   // (#5506)
   // (an STM32's SPI1 and I2C1, #9039; an MSP430's, #7360)
   stm32: (b) => [...Object.entries(b.spis).map(([name, s]) => ['spi', '+ SPI', `Add the board's SPI bus (${name}), the master: SCK ${s.sck}, MOSI ${s.mosi}, MISO ${s.miso}, SS ${s.ss}`]),
     ...Object.entries(b.i2cs).map(([name, s]) => ['i2c', '+ I²C', `Add the board's I²C bus (${name}), the master: SCL ${s.scl}, SDA ${s.sda}`])],

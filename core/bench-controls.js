@@ -2,7 +2,7 @@
 // `controls` ([{ node, control, on | value, at_ns }]) resolved against the System's emulated boards (core/bench-emu.js
 // emulationBoards): an FPGA board's switch or button (its rotary encoder's detents, `rot`, the line sent to its serial
 // port's RX, `rx`, its power switch, `power`, #8051 phase 3c: core/bench-emu-fpga-io.js; its XADC's inputs, `xadc`, phase 3d), a circuit's switch, button or sensor (#5322, #5342, #5456), an
-// Explorer 16/32's button, R6 or TC1047A (#5484), a processor board's header pin (#5885), a micro:bit's sensor (#6646). Isomorphic module (browser + Node).
+// Explorer 16/32's button, R6 or TC1047A (#5484), a PICDEM 2 Plus's (#5506), a processor board's header pin (#5885), a micro:bit's sensor (#6646). Isomorphic module (browser + Node).
 import { knobSteps, rxSteps } from './bench-emu-fpga-io.js';
 import { BAUDS } from './uart.js';
 import { setXadcInput } from './emulate-xadc.js';
@@ -84,11 +84,12 @@ export function controlSteps(boards, controls, end) {
     }
     const mb = boards.find(x => x.id === c?.node && x.header);
     if (mb) throw new Error(`controls[${i}]: no header pin '${c.control}' of ${mb.id}'s ${mb.board.name} free to drive (${mb.inputs.filter(x => x.kind === 'pin').map(x => x.pin).join(', ') || 'none'}${mb.inputs.some(x => x.kind === 'btn') ? `; its button ${mb.inputs.filter(x => x.kind === 'btn').map(x => x.name).join(', ')}` : ''}: a link's, a shield's or its USB serial port's are not)`);
-    // (an Explorer 16/32's button, on; R6, a share of its travel, or the TC1047A, °C: a value, #5484)
-    const eb = boards.find(x => x.id === c?.node && x.arch === 'pic24');
+    // (an Explorer 16/32's button, on; R6, a share of its travel, or the TC1047A, °C: a value, #5484; a PICDEM 2 Plus's S1
+    // to S3, R16, TC74, #5506)
+    const eb = boards.find(x => x.id === c?.node && x.arch);
     if (eb) {
       const ei = eb.inputs.find(x => x.pin === String(c.control ?? ''));
-      if (!ei) throw new Error(`controls[${i}]: no button, potentiometer nor temperature sensor '${c.control}' nor a free port pin on ${eb.id}'s Explorer 16/32 (${eb.inputs.filter(x => x.kind !== 'pin').map(x => x.pin).join(', ')}, RA0…)`);
+      if (!ei) throw new Error(`controls[${i}]: no button, potentiometer nor temperature sensor '${c.control}' nor a free port pin on ${eb.id}'s ${eb.board?.name ?? 'Explorer 16/32'} (${eb.inputs.filter(x => x.kind !== 'pin').map(x => x.pin).join(', ')}, ${eb.inputs.find(x => x.kind === 'pin')?.pin ?? 'RA0'}…)`);
       if (!(t >= 0) || t > end) throw new Error(`controls[${i}]: at_ns from 0 to the run's time`);
       if (ei.kind === 'button') return { t, b: eb, pin: ei.pin, on: c.on ? 1 : 0 };
       const v = Number(c.value);
@@ -96,7 +97,7 @@ export function controlSteps(boards, controls, end) {
       return { t, b: eb, pin: ei.pin, on: v };
     }
     const b = boards.find(x => x.id === c?.node && x.kind === 'fpga');
-    if (!b) throw new Error(`controls[${i}]: no FPGA node '${c?.node}' with a board, a circuit nor an Explorer 16/32, on the bench`);
+    if (!b) throw new Error(`controls[${i}]: no FPGA node '${c?.node}' with a board, a circuit, an Explorer 16/32 nor a PICDEM 2 Plus, on the bench`);
     // (its rotary encoder's detents, the line sent to its serial port's RX, its power switch, #8051 phase 3c)
     const io = fpgaControl(b, c, i);
     if (io) { if (!(t >= 0) || t > end) throw new Error(`controls[${i}]: at_ns from 0 to the run's time`); return { t, b, ...io }; }

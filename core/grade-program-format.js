@@ -17,9 +17,12 @@
 import { MCU_BOARDS, mcuBoard, benchFileOf, readBenchModel } from './bench-doc.js';
 import { RUNTIME_NAMES } from './rp2040-firmware.js';
 import { usbSerialOf } from './bench-usb-serial.js';
+import { mcuKind, compiles, runsPython } from './device-classes.js';
 
+// (a kind whose program Silinx makes, by a compiler or as MicroPython: not a PIC16's, its C built outside, #5506)
+const made = (kind) => runsPython(kind) || compiles(kind, 'c');
 /** The boards whose programs are graded. */
-export const GRADE_BOARDS = MCU_BOARDS.map(b => b.id);
+export const GRADE_BOARDS = MCU_BOARDS.filter(b => made(mcuKind(b.arch, b.chip))).map(b => b.id);
 /** The languages of a program (allow.languages): a sketch's .ino is C or C++, whichever is allowed. */
 export const PROGRAM_LANGUAGES = ['cpp', 'c', 'asm', 'micropython'];
 // (the processors whose assembly Silinx assembles: an Arduino's and a PIC24's)
@@ -67,6 +70,7 @@ export function projectProgram(files) {
   if (r.error) return r;
   if (!r.mcus.length) return null;
   const [n] = r.mcus;
+  if (r.mcus.length === 1 && !GRADE_BOARDS.includes(n.board)) return { error: `an exercise builds the program it grades, and Silinx has no compiler for the ${mcuBoard(n.board).name}` };
   if (r.mcus.length === 1) return { node: n.id, board: n.board, ...(n.runtime === 'circuitpython' && n.lang !== 'c' && { runtime: n.runtime }) };
   return { error: `an exercise grades the program of one processor board, and the project's bench has ${r.mcus.map(m => `${m.id} (${mcuBoard(m.board).name})`).join(', ')}` };
 }

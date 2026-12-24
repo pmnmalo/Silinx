@@ -1,8 +1,8 @@
 // silinx-pic24 - the PIC16F877A's I/O ports (#5506, DS39582C section 4): PORTA to PORTE and their TRIS, the analog pins
 // (ADCON1's PCFG), PORTB's pull-ups, RB0/INT's edge (section 14.11.1) and the PORTB change interrupt. A port read is its
 // pins' levels, a write its latch (so a read-modify-write puts the pins' levels in it, section 15.1). A pin's level: a
-// peripheral's output, else its latch (or the one a CCP module puts in its place) when TRIS makes it an output (RA4's 1 released: an open drain), else what
-// drives it from outside, else PORTB's pull-up, else floating (it reads as 0).
+// peripheral's output, else its latch (or the one a CCP module puts in its place) when TRIS makes it an output (RA4's 1
+// released: an open drain), else what drives it from outside, else PORTB's pull-up or the board's, else floating (0).
 //
 // Not modelled: the pins' voltages and currents, the Schmitt triggers, the Parallel Slave Port (said when it is
 // turned on), the comparators' analog modes (CMCON).
@@ -24,7 +24,11 @@ export class Ports {
     this.latches = new Map();     // pin -> a peripheral's latch in the place of the port's (0, 1), TRIS's still
     this.levels = new Map(this.pins.map((p) => [p.name, 0]));
     this.driven = new Map(this.pins.map((p) => [p.name, null]));
+    this.offered = new Map(this.driven);   // (the same with a pull-up's 1 where nothing drives)
+    this.boardPulls = new Set();  // the pins the board pulls up
+    this.boardLows = new Set();   // the pins a part of the board holds low (an open drain's)
     this.listeners = [];          // fn(pin, value, t): what the device drives (null: nothing)
+    this.offers = [];             // the same of `offered`
     this.watchers = new Map();    // pin -> [fn(level)]
     this.lastB = 0;               // PORTB as last read (the change interrupt's comparison)
     // the pins the configuration word takes from the port (register 14-1)
@@ -44,6 +48,8 @@ export class Ports {
 
   /** What the device drives, each change: fn(pin, value, t), t in ps. */
   onChange(fn) { this.listeners.push(fn); }
+  /** As onChange, a pin nothing drives but a pull-up (PORTB's, the board's) at 1: pulled(pin) says so. */
+  onOffer(fn) { this.offers.push(fn); }
   /** A pin's level, each change: fn(level). */
   onLevel(pin, fn) { if (!this.watchers.has(pin)) this.watchers.set(pin, []); this.watchers.get(pin).push(fn); }
 
@@ -61,8 +67,15 @@ export class Ports {
   level(pin) { return this.levels.get(pin); }
   /** Whether PORTB's weak pull-up is on a pin: an input with RBPU 0. */
   pullsUp({ port, bit }) { return port === 'B' && ((this.mcu.get('TRISB') >> bit) & 1) === 1 && !(this.mcu.get('OPTION_REG') & RBPU); }
-  /** What is on a pin: what the device drives, else what does outside, else the pull-up's 1; null: floating. */
-  value(pin) { return this.driven.get(pin) ?? this.inputs.get(pin) ?? (this.pullsUp(this.byName.get(pin)) ? 1 : null); }
+  /** The board's own pull-ups on these pins. */
+  pullUp(pins) { for (const pin of pins) this.boardPulls.add(pin); this.update(); }
+  /** A pin held low by a part of the board, an open drain (on: false, released). */
+  holdLow(pin, on) { if (on === this.boardLows.has(pin)) return; if (on) this.boardLows.add(pin); else this.boardLows.delete(pin); this.update(); }
+  /** Whether a pin that the device does not drive is pulled up, by PORTB's pull-up or the board's. */
+  pulled(pin) { return this.driven.get(pin) == null && !this.boardLows.has(pin) && (this.boardPulls.has(pin) || this.pullsUp(this.byName.get(pin))); }
+  /** What is on a pin: what the device drives, else a part of the board's 0, else what does outside, else a pull-up's 1;
+   *  null: floating. */
+  value(pin) { return this.driven.get(pin) ?? (this.boardLows.has(pin) ? 0 : null) ?? this.inputs.get(pin) ?? (this.pulled(pin) ? 1 : null); }
 
   isAnalog(pin) { const i = ANALOG_PINS.indexOf(pin); return i >= 0 && ((ANALOG[this.mcu.get('ADCON1') & 15] >> i) & 1) === 1; }
   // (Timer1's oscillator makes RC0 and RC1 inputs that read as 0, section 6.0)
@@ -92,6 +105,8 @@ export class Ports {
     for (const p of this.pins) {
       const out = this.output(p), was = this.driven.get(p.name);
       if (out !== was) { this.driven.set(p.name, out); for (const fn of this.listeners) fn(p.name, out, t); }
+      const offer = out ?? (this.boardLows.has(p.name) ? 0 : this.pulled(p.name) ? 1 : null);
+      if (offer !== this.offered.get(p.name)) { this.offered.set(p.name, offer); for (const fn of this.offers) fn(p.name, offer, t); }
       const level = this.value(p.name) ?? 0;
       if (level !== this.levels.get(p.name)) { this.levels.set(p.name, level); changed.push([p.name, level]); }
     }

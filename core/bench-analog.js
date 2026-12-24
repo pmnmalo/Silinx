@@ -20,7 +20,8 @@ export const pinOfAnalog = (name) => name.slice(1);
 // (each architecture's ADC pins, those of its board's pins: an Uno's A0..A5, a Nano's A0..A7, a Mega 2560's A0..A15, a Leonardo's A0..A5 and its
 // A6..A11, D4, D6, D8, D9, D10 and D12; a Pico's GP26..GP28 (a
 // Pico 2's GP29 too, none on its board); an STM32's PA0..PA7, PB0, PB1, PC0..PC5; an MSP430's P1.0..P1.7 (its bench pins
-// P1_0…); a PIC24's AN0..AN15 on RB0..RB15; an ESP32's by its chip, core/esp32-chips.js; a micro:bit's P0..P4, P10)
+// P1_0…); a PIC24's AN0..AN15 on RB0..RB15; a PIC16F877A's
+// AN0..AN7 on RA0..RA3, RA5, RE0..RE2; an ESP32's by its chip, core/esp32-chips.js; a micro:bit's P0..P4, P10)
 const RANGE = (pre, a, b) => Array.from({ length: b - a + 1 }, (_, k) => `${pre}${a + k}`);
 const ADC = {
   avr: (b) => [...RANGE('A', 0, 15), ...(b.mcu === 'ATmega32U4' ? ['D4', 'D6', 'D8', 'D9', 'D10', 'D12'] : [])],
@@ -29,6 +30,7 @@ const ADC = {
   stm32: () => [...RANGE('PA', 0, 7), 'PB0', 'PB1', ...RANGE('PC', 0, 5)],
   msp430: () => RANGE('P1_', 0, 7),
   pic24: () => RANGE('RB', 0, 15),
+  pic16: () => [...RANGE('RA', 0, 3), 'RA5', ...RANGE('RE', 0, 2)],
   nrf52: () => ['P0', 'P1', 'P2', 'P3', 'P4', 'P10'],
   esp32: (b) => (esp32Chip(b.chip)?.adc ?? []).map((g) => `GPIO${g}`),
 };

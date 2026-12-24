@@ -107,6 +107,11 @@ test('#9399 a processor board\'s New Project page, in columns', () => {
     'Projeto:\n  Nome do Projeto: lab1\n  Começar com:     Dispositivo único\n\nPlaca:\n  Placa:          Arduino Uno\n  Processador:    ATmega328P\n\nFirmware:\n  Inicial:        u1/main.c (o seu Construir faz u1/build/main.hex)');
 });
 
+test('#5506 a PICDEM 2 Plus\'s New Project page: its C not built by Silinx, said', () => {
+  assert.equal(tLines('Firmware:\n  Starter:      pic16/main.c (Silinx does not build it: XC8 does, in MPLAB X, and its .hex is given as the Firmware)'),
+    'Firmware:\n  Inicial:        pic16/main.c (o Silinx não o constrói: constrói-o o XC8, no MPLAB X, e o seu .hex é dado como o Firmware)');
+});
+
 test('#9399 a bench change\'s refusal: a chip whose package has no device', () => {
   assert.equal(t('bench.circ.json: chip:XC3S9-CP1: no device of the database in that package'), 'bench.circ.json: chip:XC3S9-CP1: nenhum dispositivo da base de dados nesse encapsulamento');
 });

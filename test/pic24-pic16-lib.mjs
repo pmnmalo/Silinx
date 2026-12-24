@@ -2,7 +2,7 @@
 // instructions encoded from the data sheet's table 15-2 (DS39582C), apart from the core's own decoder, and a CPU with
 // a program at an address, its registers set and read by name.
 
-import { Pic16Cpu, device } from '../packages/silinx-pic24/src/pic16/index.js';
+import { Pic16Cpu, device, writeHex } from '../packages/silinx-pic24/src/pic16/index.js';
 
 // table 15-2's opcodes as it writes them: d the destination, b the bit, f the register, k the literal, x a don't care (0)
 export const TABLE = {
@@ -47,3 +47,11 @@ export const R = { ...device.PIC16F877A.names, INDF: 0 };
 /** n instructions run: their cycles. */
 export const steps = (cpu, n = 1) => { let c = 0; for (let i = 0; i < n; i++) c += cpu.step(); return c; };
 export const texts = (cpu) => cpu.log.map((e) => `${e.kind}: ${e.text}`);
+
+/** A program's .hex for the PICDEM 2 Plus: RB1 to RB3 outputs, D3 (RB1) lit, D4 (RB2) while S2 (RA4) is not pressed, D5
+ *  (RB3) the top bit of the potentiometer's conversion (AN0); its buzzer (CCP1) at 1 kHz, half on (PR2 249, 1:4). */
+export const picdemHex = () => writeHex({ 0: words([['BSF', 3, 5], ['MOVLW', 0xf1], ['MOVWF', 6], ['BCF', 7, 2], ['MOVLW', 249], ['MOVWF', 0x12], ['MOVLW', 0x0e], ['MOVWF', 0x1f], ['BCF', 3, 5],
+  ['MOVLW', 125], ['MOVWF', 0x15], ['MOVLW', 0x0c], ['MOVWF', 0x17], ['MOVLW', 0x05], ['MOVWF', 0x12], ['MOVLW', 0x41], ['MOVWF', 0x1f], ['BSF', 6, 1],
+  ['BTFSC', 5, 4], ['BSF', 6, 2], ['BTFSS', 5, 4], ['BCF', 6, 2],
+  ['MOVLW', 7], ['MOVWF', 0x21], ['DECFSZ', 0x21, 1], ['GOTO', 24], ['BSF', 0x1f, 2], ['BTFSC', 0x1f, 2], ['GOTO', 27],
+  ['BTFSC', 0x1e, 7], ['BSF', 6, 3], ['BTFSS', 0x1e, 7], ['BCF', 6, 3], ['GOTO', 18]]), 0x2007: [0x3f3a] });

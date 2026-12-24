@@ -133,6 +133,7 @@
 .circuit-editor .circ-sh-screw { fill: #d8b35a; stroke: #7a5b17; }
 .circuit-editor .circ-sh-btn { cursor: pointer; }
 .circuit-editor .circ-bd-led { fill: #1b3a23; stroke: #0a0a0a; }
+.circuit-editor .circ-bd-led.circ-p2p-led { fill: #7a1f1a; }
 .circuit-editor .circ-bd-led.circ-bd-on { fill: #ff3b30; stroke: #200; }
 /* (a processor board part with nothing drawn over it: the Explorer's LCD, R6's slot, the TC1047A, its tip's place, #8517) */
 .circuit-editor .circ-tip-area { fill: transparent; stroke: none; }
@@ -166,6 +167,8 @@
 .circuit-editor .circ-exp-lcd { font: bold 22px var(--asm-mono, monospace); fill: #1c2a08; white-space: pre; letter-spacing: 2px; }
 .circuit-editor .circ-bd-lcd text { font-family: var(--asm-mono, monospace); font-weight: bold; fill: #1c2a08; }   /* (an FPGA board's character LCD, #8372) */
 .circuit-editor .circ-bd-lcd rect { fill: #1c2a08; }
+.circuit-editor .circ-p2p-arrow { fill: none; stroke: #e8e6e1; stroke-width: 3; }
+.circuit-editor .circ-p2p-sound { fill: none; stroke: #ffcf66; stroke-width: 3; }
 .circuit-editor .circ-exp-knob { fill: #d8dadb; stroke: #4a4d50; }
 .circuit-editor .circ-exp-val { font: bold 9px var(--asm-mono, monospace); fill: #ffcf66; pointer-events: none; }
 .circuit-editor .circ-label, .circuit-editor .circ-supply-text { font: 10px var(--asm-mono, monospace); fill: var(--asm-fg); }

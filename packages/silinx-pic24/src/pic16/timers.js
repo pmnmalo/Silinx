@@ -2,8 +2,11 @@
 // section 5), Timer1 (section 6), Timer2 with its period and postscaler (section 7). Each counts lazily: its value
 // is computed from the time, its overflow (or its match) a clock event.
 //
-// Not modelled: Timer1's own oscillator (a crystal on RC0 and RC1): with T1OSCEN its clock is RC1's level, given from
-// outside; the CCP modules' special event trigger; an external clock's synchronisation delay.
+// Timer1's own oscillator (T1OSCEN) runs at its crystal's frequency when the board has one (crystal()), at once; with
+// none its clock is RC1's level, given from outside.
+//
+// Not modelled: the CCP modules' special event trigger; an external clock's synchronisation delay; a crystal's start-up
+// time.
 
 /** A counter behind a prescaler: `raw` is its value times the prescaler's rate plus the prescaler's own count. */
 class Counter {
@@ -101,6 +104,8 @@ const TMR1ON = 0x01, TMR1CS = 0x02, T1SYNC = 0x04, T1OSCEN = 0x08, TMR1IF = 0x01
 export class Timer1 {
   constructor(mcu) {
     this.mcu = mcu;
+    this.hz = null;       // its crystal's frequency
+    this.beat = null;     // (its next edge)
     this.armed = false;   // (the external clock's first falling edge seen, section 6.2)
     this.counter = new Counter(mcu, { top: () => 0x10000, wrapped: () => mcu.cpu.setFlag(mcu.regs.PIR1, TMR1IF) });
     mcu.register('TMR1L', { read: () => this.counter.value & 0xff, written: (v) => this.write((this.counter.value & 0xff00) | v) });
@@ -115,6 +120,19 @@ export class Timer1 {
   }
   get control() { return this.mcu.get('T1CON'); }
 
+  /** A crystal of `hz` on RC0 and RC1 (null: none). */
+  crystal(hz) { this.hz = hz; this.setUp(); }
+  // its oscillator started or stopped as T1OSCEN is: an edge each half period, counted from its start
+  oscillate() {
+    const on = !!this.hz && (this.control & T1OSCEN) !== 0;
+    if (on === !!this.beat) return;
+    if (!on) { this.mcu.cancel(this.beat); this.beat = null; return; }
+    const from = this.mcu.cpu.now, half = 1e12 / (2 * this.hz * this.mcu.cyclePs);
+    let n = 0;
+    const next = () => { n++; this.beat = this.mcu.schedule(from + Math.ceil(n * half), () => { const level = n & 1; next(); this.edge(level); }); };
+    next();
+  }
+
   // (the prescaler cleared by a write to either half, section 6.8)
   write(value) { this.counter.set({ value, clear: true }); }
 
@@ -128,6 +146,7 @@ export class Timer1 {
   setUp() {
     const c = this.control;
     this.counter.set({ rate: 1 << ((c >> 4) & 3), internal: (c & (TMR1ON | TMR1CS)) === TMR1ON && !this.mcu.cpu.sleeping });
+    this.oscillate();
   }
   sleep() { this.counter.set({ internal: false }); }
   wake() { this.setUp(); }

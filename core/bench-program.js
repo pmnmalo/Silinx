@@ -27,6 +27,7 @@ export function programRefusal(e) {
   if (!e.programmer) return `it has nothing to program (${e.reason || e.state})`;
   if (e.state === 'not built') return `not built yet (${e.reason}): Build All first`;
   if (e.state === 'not buildable') return `it cannot be programmed: ${e.reason}`;
+  if (e.programmer === 'ipe') return `Silinx does not program its board: load ${e.image} with MPLAB IPE, a PICkit on the board's ICD connector`;   // (#5506)
   return null;
 }
 
