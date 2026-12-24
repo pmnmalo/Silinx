@@ -42,11 +42,11 @@ export function basys2Art(board) {
     ${ic(150, 150, 46, 46, ['USB'], 8)}${ic(316, 160, 40, 30, ['XCF02S'], 6)}${ic(623, 149, 53, 45, ['IC4'], 7)}
     <rect x="398" y="220" width="58" height="58" rx="2" fill="#121212" stroke="#333"/>${text(427, 246, 'SPARTAN-3E', { size: 7, fill: '#ddd' })}${text(427, 258, (board.device?.part || 'XC3S100E').toUpperCase(), { size: 6, weight: 'normal', fill: '#bbb' })}
     ${text(464, 262, 'IC3', { size: 8, anchor: 'start', weight: 'normal' })}
-    <rect x="408" y="116" width="40" height="13" fill="#141414"/>${[0, 1, 2].map((i) => `<circle cx="${415 + i * 13}" cy="122" r="3" fill="#c9a94a"/>`).join('')}
-    ${text(428, 108, '50MHz', { size: 7, weight: 'normal' })}${text(404, 126, '100MHz', { size: 7, anchor: 'end', weight: 'normal' })}${text(452, 126, '25MHz', { size: 7, anchor: 'start', weight: 'normal' })}
+    <rect x="399" y="115" width="58" height="15" fill="#141414"/>${[0, 1, 2].map((i) => `<circle cx="${428 + (i - 1) * PITCH}" cy="122" r="3" fill="#c9a94a"/>`).join('')}
+    ${text(428, 108, '50MHz', { size: 7, weight: 'normal' })}${text(395, 126, '100MHz', { size: 7, anchor: 'end', weight: 'normal' })}${text(461, 126, '25MHz', { size: 7, anchor: 'start', weight: 'normal' })}
     ${text(428, 142, `MCLK (${pinsOf(board, 'mclk')[0] ?? 'B8'})`, { size: 7, weight: 'normal' })}${text(428, 152, 'JP4', { size: 7, weight: 'normal' })}
-    <rect x="620" y="273" width="64" height="58" rx="2" fill="#1a1a1a"/>${Array.from({ length: 8 }, (_, i) => `<circle cx="${630 + (i % 4) * 14.5}" cy="${i < 4 ? 284 : 320}" r="3" fill="#c9a94a"/>`).join('')}
-    ${text(612, 340, 'IC6', { size: 8, anchor: 'end' })}${text(652, 268, `UCLK (${pinsOf(board, 'uclk')[0] ?? 'M6'})`, { size: 7, weight: 'normal' })}
+    <rect x="611.5" y="260" width="81" height="84" rx="2" fill="#1a1a1a"/>${Array.from({ length: 8 }, (_, i) => `<circle cx="${652 + (i % 4 - 1.5) * PITCH}" cy="${302 + (i < 4 ? -1.5 : 1.5) * PITCH}" r="3" fill="#c9a94a"/>`).join('')}
+    ${text(604, 340, 'IC6', { size: 8, anchor: 'end' })}${text(652, 255, `UCLK (${pinsOf(board, 'uclk')[0] ?? 'M6'})`, { size: 7, weight: 'normal' })}
     <rect x="776" y="58" width="36" height="14" fill="#141414"/><rect x="776" y="56" width="24" height="18" rx="2" fill="#2a7de1"/>${text(794, 50, 'MODE', { size: 7, weight: 'normal' })}${text(780, 86, 'PC', { size: 7, weight: 'normal' })}${text(806, 86, 'ROM', { size: 7, weight: 'normal' })}${text(770, 70, 'JP3', { size: 7, anchor: 'end', weight: 'normal' })}
     <rect x="726" y="106" width="114" height="228" rx="4" fill="#1a1a1a" stroke="#000"/><rect x="808" y="118" width="32" height="204" fill="#c3c7cd" stroke="#6b7079"/>
     ${[124, 300].map((y) => `<rect x="742" y="${y}" width="66" height="24" rx="3" fill="#c3c7cd" stroke="#6b7079"/><circle cx="760" cy="${y + 12}" r="6" fill="#8d939b"/>`).join('')}

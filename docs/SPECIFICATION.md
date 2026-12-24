@@ -3544,7 +3544,8 @@ group, the Arduino Uno, Nano, Leonardo (#10121: `web/js/emulator-arduino-leonard
 Multi-function Shield fits it), the ESP32 DevKitC (#5495), the Raspberry Pi Pico, Pico W and Pico 2 (#5898, #6644: a DIP-40 across a
 breadboard's channel, its pins 1–20 and 40–21 0.7 inch apart; `web/js/emulator-pico.js` draws it; the
 LEDs, buttons, chips and sockets of the Picos, the ESP32 DevKits, the Uno, the Nano and the Nucleo drawn where their makers'
-photos and drawings have them, #9766, #9767, #9768, #9769, `test/board-art-makers.test.js`), the Basys2, the Nexys2, the
+photos and drawings have them, #9766, #9767, #9768, #9769, `test/board-art-makers.test.js`), the Basys2, the Nexys2 (their
+parts where Digilent's layout and photos have them, #10498, #10499; the Nexys2's D-subs and FX2 connector stand out of its PCB), the
 Zybo Z7 (#6433: its Pmods JE, JD and JC along its
 bottom edge, the XADC's JA on its right edge, `ZYBO_PMODS`; a Digilent board's Pmods' pins, the Nexys2's too, #10497, as its manual's figure and
 the Pmod Interface Specification have them, #10440: pins 1–6 the row away from the edge, pin 1 at the right seen from outside), the Basys 3 and the Nexys A7 (#6602: their Pmods on their left

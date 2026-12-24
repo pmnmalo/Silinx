@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { BOARD_PARTS, BOARD_ART, ioPins, nearestFree } from '../core/circuit-boards.js';
 import { boardDescription } from '../core/board-description.js';
-import { BOARD_IO, boardIoPoints, ioCode } from '../core/board-io-table.js';
+import { BOARD_IO, BOARD_IO_WAS, boardIoPoints, boardIoWas, ioCode } from '../core/board-io-table.js';
 import { BOARDS } from '../core/boards.js';
 import { BOARD_CHIP, boardIo } from '../core/board-chip-wiring.js';
 import { circuitNets } from '../core/circuit-net.js';
@@ -83,7 +83,7 @@ test('#8931 each FPGA board drawn with its chip: a pin for each of its I/O, each
     }
     // (Show inside's I/O as it was: its connectors' pins, then its resources')
     assert.deepEqual(boardIo(d), boardIo({ ...d, pins: own }), d.type);
-    assert.deepEqual(ioPins({ ...d, pins: own }, BOARD_ART[id], boardIoPoints), io, d.type);
+    assert.deepEqual(ioPins({ ...d, pins: own }, BOARD_ART[id], boardIoPoints, boardIoWas), io, d.type);
   }
   assert.ok(boards >= 42, `${boards} boards`);
   // (the Basys2's: its LEDs, switches, buttons, display, clocks, VGA and PS/2; an Arduino none)
@@ -226,4 +226,22 @@ test('#8971 the board\'s clock on its MCLK: the scope sees it tick at its 50 MHz
   assert.deepEqual([rep.warnings, rep.errors], [[], []]);
   const ch1 = node.scopeScreens({ OSC2: { tdiv: 2e-8 } }).OSC2.m[0];
   assert.deepEqual([ch1.min, ch1.max, Math.round(ch1.frequency), Math.round(ch1.duty)], [0, 3.3, 50e6, 50]);
+});
+
+test('#10498 a board whose I/O points moved, its drawing corrected: a saved circuit\'s wires on them still on the same pins, the part turned or not; none on another\'s', () => {
+  assert.equal(boardIoWas('atlys'), null);
+  // (the points of a Nexys2 as v16.0.3 wrote them, by hand: CLK's and LD0's, in grid steps from JA1, to a hundredth)
+  const w = { parts: [{ id: 'F1', type: 'fpga-nexys2', x: 10, y: 20 }], wires: [{ id: 'w1', points: [[31.97, 33.71], [90, 90]] }, { id: 'w2', points: [[80, 80], [15, 54.29]] }] };
+  assert.deepEqual(circuitNets(normalizeCircuit(w)).nets.filter((n) => n.wires.length).map((n) => [n.wires[0], n.pins.map((p) => p.name).join()]).sort(), [['w1', 'CLK'], ['w2', 'LED0']]);
+  for (const id of Object.keys(BOARD_IO_WAS)) {
+    const type = `fpga-${id}`, moved = BOARD_PARTS.find((d) => d.type === type).pins.filter((p) => p.moved);
+    assert.equal(moved.length, id === 'nexys2' ? 48 : id === 'basys2' ? 1 : moved.length, id);
+    for (const rot of [0, 1, 2, 3]) for (const p of moved) {
+      let [x, y] = p.moved;
+      for (let k = 0; k < rot; k++) [x, y] = [-y, x];
+      const m = normalizeCircuit({ parts: [{ id: 'F1', type, x: 3, y: 4, rot }], wires: [{ id: 'w1', points: [[3 + x, 4 + y], [500, 500]] }] });
+      assert.deepEqual(circuitNets(m).nets.find((n) => n.wires.includes('w1')).pins.map((q) => q.name), [p.name], `${id} ${p.name} rot ${rot}`);
+      assert.deepEqual(normalizeCircuit(m), m, `${id} ${p.name}: read again, the same`);
+    }
+  }
 });

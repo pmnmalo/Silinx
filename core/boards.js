@@ -169,7 +169,7 @@ export const BOARDS = [
     source: NEXYS2_UCF,
     resources: [
       { name: 'clk', label: '50 MHz oscillator', pins: ['B8'], dir: 'in', iostandard: 'LVCMOS33', group: 'Clock', extra: { period: '20 ns' } },
-      { name: 'clk1', label: 'Clock socket IC7 (GCLK1)', pins: ['U9'], dir: 'in', iostandard: 'LVCMOS33', group: 'Clock' },
+      { name: 'clk1', label: 'Clock socket IC12 (GCLK1)', pins: ['U9'], dir: 'in', iostandard: 'LVCMOS33', group: 'Clock' },
       { name: 'led', label: 'LEDs LD0..LD7 (pins for XC3S500E; 1200E variant overrides LD4..LD7)', pins: ['J14', 'J15', 'K15', 'K14', 'E17', 'P15', 'F4', 'R4'], dir: 'out', iostandard: 'LVCMOS33', group: 'LEDs', extra: { activeHigh: true } },
       { name: 'sw', label: 'Slide switches SW0..SW7', pins: ['G18', 'H18', 'K18', 'K17', 'L14', 'L13', 'N17', 'R17'], dir: 'in', iostandard: 'LVCMOS33', group: 'Switches' },
       { name: 'btn', label: 'Push buttons BTN0..BTN3', pins: ['B18', 'D18', 'E18', 'H13'], dir: 'in', iostandard: 'LVCMOS33', group: 'Buttons', extra: { activeHigh: true } },

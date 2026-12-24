@@ -12,7 +12,7 @@ export const BOARD_IO = {
   'arty-s7': 'clk:D8AK led:76J65MJ63cJ61sJ6 led0_rgb:7AJ-7QJ-7gJ- led1_rgb:5QJ-5gJ-5wJ- sw:GeImEOImC7Im btn:OvJWMgJWKRJWICJW uart_rx:4Y5O uart_tx:4Y5q',
   'arty-z7': 'clk:Ba8m led:OOI8M3I8JjI8HOI8 led4_rgb:EQFIEgFIEwFI led5_rgb:CsFID6FIDMFI sw:FQHwDiHw btn:PIJSMzJSKdJSIIJS ck_io:EA5QEk5QFI5QFs5QGQ5QG-5QHY5QI65QIg5QJE5QJo5QKM5QKw5QLU5Q',
   atlys: 'clk:986U led:N6K2LsK2KcK2JMK2I6K2GsK2FcK2EMK2 sw:NELuL-LuKkLuJULuIELuG-LuFkLuEULu btn:NUEiLgGaNUISPIGaNUGa btn_reset:PoEq uart_rx:14F0 uart_tx:14FK ac97_bitclk:AW5e ac97_sdi:As5e ac97_sdo:BC5e ac97_sync:BY5e ac97_reset:Bu5e seg:Rq8ORq8eRq8uRq98Rq9ORq9eRq9u dp:RqA8 an:X4AWVeAWUCAWSmAW vga_red:Rq6aSQ6aT06a vga_green:Tc6aUC6aUo6a vga_blue:VO6aV-6a vga_hsync:Wa6a vga_vsync:XA6a vhdci_io1:P45yP46MP46mP47AP47aP47-P48OP48o vhdci_io2:P49CP49cP4A0P4AQP4AqP4BEP4BeP4C2P4CSP4Cs',
-  basys2: 'mclk:E042 uclk:JO9S led:EwCqDDCqBWCq9pCq86Cq6QCq4jCq30Cq sw:FqDoE7DoCQDoAjDo90Do7KDo5dDo3wDo btn:NUEuLUEuJTEuHSEu seg:IQBwIQCAIQCQIQCgIQCwIQDAIQDQ dp:IQDg an:PSBuNaBuLGBuJOBu vga_red:Mi50Mi5QMi5q vga_green:Mi6EMi6eMi72 vga_blue:Mi7SMi7s vga_hsync:Mi8G vga_vsync:Mi8g ps2_clk:1i4E ps2_data:1i4c',
+  basys2: 'mclk:E042 uclk:J79S led:EwCqDDCqBWCq9pCq86Cq6QCq4jCq30Cq sw:FqDoE7DoCQDoAjDo90Do7KDo5dDo3wDo btn:NUEuLUEuJTEuHSEu seg:IQBwIQCAIQCQIQCgIQCwIQDAIQDQ dp:IQDg an:PSBuNaBuLGBuJOBu vga_red:Mi50Mi5QMi5q vga_green:Mi6EMi6eMi72 vga_blue:Mi7SMi7s vga_hsync:Mi8G vga_vsync:Mi8g ps2_clk:1i4E ps2_data:1i4c',
   basys3: 'clk:Ge3O led:PzDgOKDgMiDgL3DgJRDgHoDgG9DgEXDgCuDgBGDg9dDg7-Dg6MDg4jDg35Dg1SDg sw:R1FCPOFCNmFCM7FCKVFCIsFCHDFCFbFCDyFCCKFCAhFC92FC7QFC5nFC49FC2WFC btn:Ks9OKK6sHo9OKsBOMK8s seg:Ba9SBa9kBaA0BaAIBaAaBaAsBaB8 dp:BaBQ an:AW9Q8m9Q709Q5G9Q vga_red:BK24C424Cq24 vga_green:Da24EK24F424 vga_blue:Fq24Ga24 vga_hsync:HK24 vga_vsync:I424 uart_rx:760q uart_tx:7U0q ps2_clk:Ko1u ps2_data:LQ1u',
   boolean: 'clk:DS9O led:QEHcOpHcNOHcLyHcKXHcJ6HcHhHcGGHcEqHcDPHcB-HcAZHc98Hc7iHc6HHc4sHc sw:Q-IyPZIyO8IyMiIyLHIyJsIyIRIyH0IyFaIyE9IyCkIyBJIy9uIy8SIy71Iy5cIy btn:MYDWP8D2MYFSPgFS rgb0:QqCyR4CyRKCy rgb1:QqF0R4F0RKF0 seg:B8E0B8EGB8EWB8EmB8F0B8FGB8FW dp:B8Fm an:AIE28gE270E25OE2 seg_d1:IeE0IeEGIeEWIeEmIeF0IeFGIeFW dp_d1:IeFm an_d1:HoE2GAE2EYE2CuE2 uart_rx:HI0q uart_tx:Hk0q',
   'certus-nx-versa': 'clk:9AFW led_n:L-3kMN3kMn3kNA3kNZ3kNz3kOM3kOl3k hex0:483K4J3K4U3K4f3K4q3K4_3K5A3K5L3K btn:U42MW42MS62MQ82M rx:6AI4 tx:6AIq sw:OA0mOA1KOA1uOA2S',
@@ -35,7 +35,7 @@ export const BOARD_IO = {
   'machxo3-sk': 'clk:ASE6 led_n:M25OM26EM274M27wM28mM29cM2ASM2BI sw_n:LcH8LcHmLcIOLcJ0 btn_n:LwJm',
   'mimas-v2': 'clk:Iq9g led:E4DGF0DGFyDGGuDGHqDGImDGJiDGKeDG sw:R4F6QOF6PiF6P0F6OKF6NeF6MyF6MGF6 btn:KwB0QABON4D4N48yKw7QQA72 seg:30Ag3wAg4qAg5kAg6eAg7YAg8SAg dp:9MAg an:8sDm6SDm42Dm audio:J63GJs3G vga_red:Ae2KB42KBW2K vga_green:By2KCO2KCq2K vga_blue:DG2KDi2K vga_hsync:E82K vga_vsync:Ea2K uart_tx:1a90 io_p6:3YG33YGX49G349GX4mG34mGX5NG35NGX io_p7:8QG38QGX91G391GX9eG39eGXAFG3AFGX io_p8:DIG3DIGXDvG3DvGXEWG3EWGXF7G3F7GX io_p9:IAG3IAGXInG3InGXJOG3JOGXJ_G3J_GX',
   'nexys-a7': 'clk:AK6W led:PSK-NwK-MNK-KrK-JIK-HmK-GEK-EhK-D9K-BcK-A4K-8YK-6_K-5TK-3wK-2OK- sw:QMM4OqM4NHM4LlM4KCM4IgM4H8M4FbM4E3M4CWM4A-M49SM47vM46NM44qM43IM4 btn:MAFeLeD6J6FeMAHeNeF6 cpu_resetn:JA9u seg:4oHi4oHy4oIC4oIS4oIi4oIy4oJC dp:4oJS an:IyHkHAHkFOHkDcHkBGHk9UHk7iHk5wHk vga_red:H82OHm2OIO2O vga_green:J02OJe2OKG2O vga_blue:Ku2OLW2O vga_hsync:M82O vga_vsync:Mm2O uart_rx:145q uart_tx:1468 ps2_clk:8S20 ps2_data:9420',
-  nexys2: 'clk:K08C clk1:9m90 led:BoIAAOIA8-IA7aIA6AIA4mIA3MIA1yIA sw:CiJaBIJa9uJa8UJa74Ja5gJa4GJa2sJa btn:LcK4JcK4HcK4FcK4 seg:E8H8E8HOE8HeE8HuE8I8E8IOE8Ie dp:E8Iu an:LCHEJCHEHCHEFCHE vga_red:2K482K4S2K4m vga_green:2K542K5O2K5i vga_blue:2K602K6K vga_hsync:2K6e vga_vsync:2K6y ps2_clk:1yDK ps2_data:1yDY rs232_rx:2K8u rs232_tx:2K9C',
+  nexys2: 'clk:HwBe clk1:7zBe led:DtJSCXJSBAJS9pJS8TJS76JS5mJS4PJS sw:EnK-DRK-C4K-AjK-9NK-80K-6gK-5JK- btn:LXLSJtLSIELSGbLS seg:FZIcFZIsFZJ6FZJMFZJcFZJsFZK6 dp:FZKM an:LBIaJXIaHuIaGFIa vga_red:434Y434s435A vga_green:435U435o4366 vga_blue:436Q436k vga_hsync:4372 vga_vsync:437M ps2_clk:3fK0 ps2_data:3fKE rs232_rx:43Cq rs232_tx:43D8',
   nexys3: 'clk:BGBu led:HkO2FuO2E2O2CCO2AMO28WO26gO24qO2 sw:IePiGoPiEyPiD6PiBGPi9QPi7aPi5kPi btn:MEPOMsMeKWOmMERWPCOm seg:HyJGHyJWHyJmHyK0HyKGHyKWHyKm dp:HyL0 an:OiJIMqJIKyJIJ4JI vga_red:3KFm3KGE3KGi vga_green:3KHA3KHe3KI6 vga_blue:3KIa3KJ2 vga_hsync:3KJW vga_vsync:3KJ- uart_rx:R4Ow uart_tx:R4PI ps2_kbd_clk:3GNm ps2_kbd_data:3GO8 ps2_mouse_clk:3GOW ps2_mouse_data:3GOu exp_io_p:QK9WQK9yQKAOQKAqQKBGQKBiQKC8QKCaQKD0QKDSQKDuQKEKQKEmQKFCQKFeQKG4QKGWQKGyQKHOQKHq exp_io_n:QK9kQKAAQKAcQKB2QKBUQKBwQKCMQKCoQKDEQKDgQKE6QKEYQKE-QKFQQKFsQKGIQKGkQKHAQKHcQKI2',
   orangecrab: 'clk:Jx6N rgb_n:2l3f2_3f3F3f btn_n:Sg9b rst_n:5bCB',
   'papilio-one': 'clk:8UA8 uart_rx:GA3m uart_tx:GA4C',
@@ -60,12 +60,30 @@ export const BOARD_IO = {
 // (a place's code: x and y in half pixels of the board's drawing, each two characters of this alphabet, 64 values each)
 const IO_CODE = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_';
 
+// the I/O points a board had before its drawing was corrected (#10498), where a circuit saved then has its wires' ends:
+// { board: [its drawing's pin 1 then, [x, y], its pitch then, its points' code] }. Never dropped: a saved circuit may be old
+export const BOARD_IO_WAS = {
+  basys2: [[113, 48], 19.4, 'uclk:JO9S'],
+  nexys2: [[299.5, 49.5], 15.5, 'clk:K08C clk1:9m90 led:BoIAAOIA8-IA7aIA6AIA4mIA3MIA1yIA sw:CiJaBIJa9uJa8UJa74Ja5gJa4GJa2sJa btn:LcK4JcK4HcK4FcK4 seg:E8H8E8HOE8HeE8HuE8I8E8IOE8Ie dp:E8Iu an:LCHEJCHEHCHEFCHE vga_red:2K482K4S2K4m vga_green:2K542K5O2K5i vga_blue:2K602K6K vga_hsync:2K6e vga_vsync:2K6y ps2_clk:1yDK ps2_data:1yDY rs232_rx:2K8u rs232_tx:2K9C'],
+};
+
 /** The I/O points of the board drawing `id` (BOARD_IO's, read): { 'res k': [x, y] } in its drawing's coordinates; null for
  *  a board whose drawing places none. */
 export function boardIoPoints(id) {
-  if (!Object.hasOwn(BOARD_IO, String(id))) return null;
+  return Object.hasOwn(BOARD_IO, String(id)) ? readIo(BOARD_IO[id]) : null;
+}
+
+/** The I/O points the board drawing `id` had before (BOARD_IO_WAS): { 'res k': [dx, dy] } in grid steps from its pin 1;
+ *  null for a board whose points never moved. */
+export function boardIoWas(id) {
+  if (!Object.hasOwn(BOARD_IO_WAS, String(id))) return null;
+  const [[x0, y0], pitch, code] = BOARD_IO_WAS[id];
+  return Object.fromEntries(Object.entries(readIo(code)).map(([k, [x, y]]) => [k, [(x - x0) / pitch, (y - y0) / pitch]]));
+}
+
+function readIo(code) {
   const out = {}, num = (s, i) => (IO_CODE.indexOf(s[i]) * 64 + IO_CODE.indexOf(s[i + 1])) / 2;
-  for (const e of BOARD_IO[id].split(' ').filter(Boolean)) {
+  for (const e of code.split(' ').filter(Boolean)) {
     const [res, codes] = e.split(':');
     for (let k = 0; k * 4 < codes.length; k++) out[`${res} ${k}`] = [num(codes, k * 4), num(codes, k * 4 + 2)];
   }

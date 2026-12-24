@@ -1,5 +1,5 @@
 // The processor boards' own parts drawn where their makers' photos and drawings have them (#9766, #9767, #9768, #9769, #9775,
-// #5636): their order along and across the board, written here from the makers' documents, against the points Show inside
+// #5636), and the Nexys2's and the Basys2's (#10498, #10499): their order along and across the board, written here from the makers' documents, against the points Show inside
 // wires (core/board-chip-mcu.js) and the drawings (web/js/emulator-*.js), which must agree with each other.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -8,6 +8,8 @@ import { MCU_CHIP } from '../core/board-chip-mcu.js';
 import { BOARD_ART, BOARD_PARTS } from '../core/circuit-boards.js';
 import { mcuBoard, mcuType } from '../core/bench-doc.js';
 import { BOARDS } from '../core/boards.js';
+import { S3_CHIPS } from '../core/board-chip-s3.js';
+import { resolveBoard } from '../core/devices.js';
 
 const { arduinoArt } = await import('../web/js/emulator-arduino.js');
 const { picoArt } = await import('../web/js/emulator-pico.js');
@@ -157,4 +159,40 @@ test('#10440 the Arty A7: GND and VCC written under its Pmods\' pins 5 and 6, as
   const pin = (n) => BOARD_PARTS.find((d) => d.board === 'arty-a7').pins.filter((p) => p.no === n).map((p) => p.dx);
   assert.deepEqual([xs('GND'), xs('VCC')], [pin(5), pin(6)]);
   assert.equal(xs('GND').length, 4);
+});
+
+// a drawing's rectangle by its size, its middle; a text's place
+const part = (art, w, h) => { const m = new RegExp(`<rect x="([\\d.]+)" y="([\\d.]+)" width="${w}" height="${h}"`).exec(art); return m && [Number(m[1]) + w / 2, Number(m[2]) + h / 2]; };
+const said = (art, t) => { const m = new RegExp(`<text x="([\\d.]+)" y="([\\d.]+)"[^>]*>${t.replace(/[()]/g, '\\$&')}<`).exec(art); return m && [Number(m[1]), Number(m[2])]; };
+
+test('#10498 the Nexys2: its parts where its layout has them (Digilent\'s schematic, rev. C.0, the last page), in inches from JA\'s pin 7', async () => {
+  const { nexys2Art, nexys2Places } = await import('../web/js/emulator-nexys2.js');
+  const b = resolveBoard('nexys2'), art = nexys2Art(b), a = BOARD_ART.nexys2, places = nexys2Places(b);
+  const inch = ([x, y]) => [(x - a.pin1[0]) / a.pitch / 10, (y - a.pin1[1]) / a.pitch / 10];
+  const c = S3_CHIPS.nexys2.chip, placed = (kind, i, h) => { const p = places.filter((q) => q.kind === kind)[i]; return [p.x, p.y + (p.h ?? h) / 2]; };
+  for (const [what, got, want] of [
+    ['the FPGA', [c.x + c.w / 2, c.y + c.h / 2], [1.35, 2.08]], ['the flash, IC14', part(art, 104.5, 87), [1.35, 0.79]],
+    ['the Platform Flash', part(art, 27.5, 41), [2.81, 0.95]], ['the 50 MHz oscillator', part(art, 44, 45), [2.53, 2.08]],
+    ['the socket IC12', part(art, 61.5, 61.5), [0.13, 2.08]], ['RESET', part(art, 36, 36), [3.54, 0.27]],
+    ['the USB controller', part(art, 53, 53), [-0.04, 3.17]], ['the PS/2 connector', part(art, 75, 77), [-0.8, 3.81]], ['the USB connector', part(art, 60, 65), [-0.85, 3.2]],
+    ['BTN3', placed('btn', 0), [2.02, 4.21]], ['BTN0', placed('btn', 3), [3.04, 4.21]], ['SW7', placed('sw', 0), [-0.33, 4.15]], ['SW0', placed('sw', 7), [1.63, 4.15]],
+    ['LD0', placed('led', 7), [1.63, 3.69]], ['the display', part(art, 202, 66), [2.55, 3.7]],
+  ]) near(inch(got), want, what, 0.05);
+  assert.deepEqual([c.w, c.h].map((n) => Math.round(n / a.pitch / 10 * 25.4)), [19, 19], 'the FPGA, a 19 mm FG320');
+  // (its RAM, IC13, is on the back: not drawn)
+  assert.deepEqual([!!said(art, 'FLASH'), !!said(art, 'RAM')], [true, false]);
+  // the socket's name, the board's (IC7 is a regulator's in the manual's table 1), in the drawing and in the description
+  assert.deepEqual([/IC7/.test(art), !!said(art, '(U9) IC12'), b.resources.find((r) => r.name === 'clk1').label], [false, true, 'Clock socket IC12 (GCLK1)']);
+  // Show inside's points on their parts
+  for (const n of ['clk 0', 'clk1 0', 'vga_red 0', 'vga_vsync 0', 'rs232_rx 0', 'rs232_tx 0', 'ps2_clk 0', 'ps2_data 0']) { const p = S3_CHIPS.nexys2.points[n]; assert.ok(drawn(art, [p.x, p.y]), `${n}: on its part's drawing`); }
+});
+
+test('#10499 the Basys2: JP4\'s and the IC6 socket\'s holes 0.1 inch apart, the socket\'s rows 0.3 inch (its reference manual, figure 5)', async () => {
+  const { basys2Art } = await import('../web/js/emulator-basys2.js');
+  const art = basys2Art(resolveBoard('basys2')), { pitch } = BOARD_ART.basys2;
+  const holes = [...art.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)" r="3" fill="#c9a94a"/g)].map((m) => [Number(m[1]), Number(m[2])]);
+  const jp4 = holes.filter(([x, y]) => y === 122 && x > 390), ic6 = holes.filter(([x]) => x > 600);
+  const steps = (l) => l.slice(1).map(([x], i) => Math.round((x - l[i][0]) / pitch * 10) / 10);
+  assert.deepEqual([steps(jp4), steps(ic6.slice(0, 4)), steps(ic6.slice(4)), Math.round((ic6[4][1] - ic6[0][1]) / pitch * 10) / 10], [[1, 1], [1, 1, 1], [1, 1, 1], 3]);
+  for (const n of ['mclk 0', 'uclk 0']) { const p = S3_CHIPS.basys2.points[n]; assert.ok(drawn(art, [p.x, p.y]), `${n}: on its part's drawing`); }
 });

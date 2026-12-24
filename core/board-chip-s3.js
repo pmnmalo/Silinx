@@ -19,27 +19,27 @@ export const S3_CHIPS = {
       an: { y: -2, exit: 'right', via: [{ v: 350, d: 4 }] },
       btn: { y: 2, exit: 'bottom', via: [{ v: 560, d: -3.5 }, { v: 458, d: 3 }] },
       led: { dx: -12, y: 5 }, sw: { dx: 17, y: 4 },
-      'mclk 0': { x: 448, y: 129, exit: 'top' }, 'uclk 0': { x: 620, y: 302 },
+      'mclk 0': { x: 448, y: 129, exit: 'top' }, 'uclk 0': { x: 611.5, y: 302 },
       // (the VGA connector J2's pins on its left edge, the PS/2 connector J1's on its right one)
       ...row([...pinsOf('vga_red', 3), ...pinsOf('vga_green', 3), ...pinsOf('vga_blue', 2), 'vga_hsync 0', 'vga_vsync 0'], 726, 160, 0, 13),
       'ps2_clk 0': { x: 54, y: 135 }, 'ps2_data 0': { x: 54, y: 147 },
     },
   },
   nexys2: {
-    chip: { x: 384, y: 268, w: 104, h: 104 },
+    chip: { x: 354.5, y: 315, w: 116, h: 115 },
     points: {
       // (the display's segment lines down its left edge, each from its lane left of it; its anodes on its digits' tops, out
       // of the chip's right side; the buttons by a lane right of the display, then under it, to each one's top right)
-      ...segments(452, 548, 8, { exit: 'bottom', via: (i) => [{ v: 430 - 3 * i }] }),
-      an: { y: -2, exit: 'right', via: [{ v: 528, d: 3 }] },
-      btn: { dx: 13, y: 0, exit: 'right', via: [{ v: 512, d: 2 }, { v: 739, d: -3 }, { v: 640, d: -1.5 }] },
+      ...segments(497.5, 595, 8, { exit: 'bottom', via: (i) => [{ v: 494 - 3 * i }] }),
+      an: { y: -2, exit: 'right', via: [{ v: 560, d: 3 }] },
+      btn: { dx: 13, y: 0, exit: 'right', via: [{ v: 550, d: 2 }, { v: 718, d: -3 }, { v: 668, d: -1.5 }] },
       led: { dx: -12, y: 5 }, sw: { dx: 17, y: 4 },
-      // (its 50 MHz oscillator's left edge, the socket IC7's right one)
-      'clk 0': { x: 640, y: 262 }, 'clk1 0': { x: 312, y: 288 },
+      // (its 50 MHz oscillator's left edge, the socket IC12's right one)
+      'clk 0': { x: 573, y: 372 }, 'clk1 0': { x: 254.5, y: 372 },
       // (the VGA and RS-232 connectors' pins on their right edges, the PS/2 connector's on its right one, over its names)
-      ...row([...pinsOf('vga_red', 3), ...pinsOf('vga_green', 3), ...pinsOf('vga_blue', 2), 'vga_hsync 0', 'vga_vsync 0'], 74, 132, 0, 10),
-      'rs232_rx 0': { x: 74, y: 284 }, 'rs232_tx 0': { x: 74, y: 294 },
-      'ps2_clk 0': { x: 62, y: 426 }, 'ps2_data 0': { x: 62, y: 433 },
+      ...row([...pinsOf('vga_red', 3), ...pinsOf('vga_green', 3), ...pinsOf('vga_blue', 2), 'vga_hsync 0', 'vga_vsync 0'], 129.5, 145, 0, 10),
+      'rs232_rx 0': { x: 129.5, y: 410 }, 'rs232_tx 0': { x: 129.5, y: 420 },
+      'ps2_clk 0': { x: 116.5, y: 640 }, 'ps2_data 0': { x: 116.5, y: 647 },
     },
   },
   's3e-starter': {
