@@ -125,6 +125,18 @@ test('#1862 a source over the limit, or whose process ends, is not compared, nev
   }
 });
 
+test('#1862 a checkout\'s commit: its path written another way too; none for a folder of it, or with something uncommitted', (t) => {
+  const dir = commit(checkout(t)), head = commitOf(dir);
+  assert.match(head, /^[0-9a-f]{40}$/);
+  // (where the file system takes a name in any case, as Windows takes its short names: the path git gives is not this one)
+  const other = path.join(path.dirname(dir), path.basename(dir).toUpperCase());
+  if (fs.existsSync(other)) assert.equal(commitOf(other), head);
+  assert.equal(commitOf(path.join(dir, 'core')), null);
+  assert.equal(commitOf(path.join(dir, '.git')), null);
+  fs.writeFileSync(path.join(dir, 'new.txt'), 'x');
+  assert.equal(commitOf(dir), null);
+});
+
 test('#1862 a stopped run goes on from its kept results: of the same commits, sources and options only', async (t) => {
   const [a, b] = [commit(checkout(t)), commit(checkout(t))], dir = keep(t), stop = new AbortController();
   assert.match(commitOf(a), /^[0-9a-f]{40}$/);
