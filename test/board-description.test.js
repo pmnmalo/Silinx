@@ -83,10 +83,12 @@ const TAKES_5V = {
   'explorer-1632': ['as a digital input', 'RA0 RA1 RA2 RA3 RA4 RA5 RA14 RA15 RC1 RC2 RC3 RD0 RD1 RD2 RD3 RD4 RD5 RD8 RD9 RD10 RD11 RD12 RD13 RD14 RD15 RE0 RE1 RE2 RE3 RE5 RE6 RE7 RE8 RF0 RF1 RF2 RF3 RF4 RF5 RF7 RF8 RF12 RF13 RG0 RG1 RG12 RG13 RG14 RG15', 'RC12'],
   bluepill: [`while its board is powered, ${PULLS}`, 'PA8 PA9 PA10 PA11 PA12 PA15 PB3 PB4 PB6 PB7 PB8 PB9 PB10 PB11 PB12 PB13 PB14 PB15', ''],
   'nucleo-f401re': [`not in analog mode, ${PULLS}`, '*', ''],
+  blackpill: [`not in analog mode, ${PULLS}`, 'PA1 PA2 PA3 PA4 PA5 PA6 PA7 PA8 PA9 PA10 PA11 PA12 PA15 PB0 PB1 PB2 PB3 PB4 PB6 PB7 PB8 PB9 PB10 PB12 PB13 PB14 PB15 PC13 PC14 PC15', ''],
+  'nucleo-f446re': [`not in analog mode, ${PULLS}`, 'PA0 PA1 PA2 PA3 PA6 PA7 PA8 PA9 PA10 PA11 PA12 PA15 PB0 PB1 PB2 PB3 PB4 PB5 PB6 PB7 PB8 PB9 PB10 PB12 PB13 PB14 PB15 PC0 PC1 PC2 PC3 PC4 PC5 PC6 PC7 PC8 PC9 PC10 PC11 PC12 PC13 PD2', ''],
   pico2: ['while its board is powered', 'GP0 GP1 GP2 GP3 GP4 GP5 GP6 GP7 GP8 GP9 GP10 GP11 GP12 GP13 GP14 GP15 GP16 GP17 GP18 GP19 GP20 GP21 GP22 GP25', ''],
 };
 TAKES_5V['pico2-w'] = [TAKES_5V.pico2[0], TAKES_5V.pico2[1].replace(' GP25', ''), ''];   // (its LED its wireless chip's, #9711)
-const NONE_5V = ['esp32-devkitc', 'esp32-c3-devkitm', 'esp32-s3-devkitc', 'msp-exp430g2et', 'msp-exp430fr2433', 'xiao-esp32c3', 'xiao-esp32s3', 'd1-mini', 'nodemcu-v1', 'nano-33-ble'];
+const NONE_5V = ['esp32-devkitc', 'esp32-c3-devkitm', 'esp32-s3-devkitc', 'msp-exp430g2et', 'msp-exp430fr2433', 'xiao-esp32c3', 'xiao-esp32s3', 'd1-mini', 'nodemcu-v1', 'nano-33-ble', 'esp32c3-supermini', 'nano-esp32'];
 
 test('#5496 the pins that take 5 V, pin by pin, their condition and their source; not known: said by no source, an FPGA\'s among them', () => {
   for (const b of MCU_BOARDS) {
