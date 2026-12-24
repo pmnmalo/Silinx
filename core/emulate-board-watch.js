@@ -44,6 +44,9 @@ export function boardWatch(json, top, wiring, board = null) {
 export class BoardReader {
   constructor(cs, w, period, wiring) {
     Object.assign(this, { cs, w, period, wiring });
+    // (the netlist's bit of each LED, digit and segment watched: its level now, for a window with no cycle, #10301)
+    this.bitOf = w.spec && new Map([...w.watch.levels.map((l, i) => [l.b, w.spec.levels[i].bit]),
+      ...w.watch.pairs.flatMap((p, i) => p.map((x, j) => [x.b, w.spec.pairs[i][j].bit]))]);
     this.reset();
   }
   /** Back to the start (its serial decoder at its baud rate, its WS2812 dark, no edge kept). */
@@ -55,14 +58,16 @@ export class BoardReader {
   }
   /** Whether the constraints wire its LCD (its E watched). */
   get hasLcd() { return this.w.watch.edges.length > 0; }
-  /** What the board shows after the window [t0, t1] (boardOutputs), from what the cycles in it counted. */
+  /** What the board shows after the window [t0, t1] (boardOutputs), from what the cycles in it counted; with no cycle in
+   *  it (an empty one, a clock slowed to 1 Hz), from its bits' levels now (#10301: its LEDs were all dark). */
   outputs(t0, t1, prev = null) {
     const { counts, edges } = this.cs.take();
     for (let i = 1; i < edges.length; i += 2) this.edges.push(edges[i]);
     // (the cycles run in the window, its counts' whole, #8202; the simulator started again: all it ran)
     const now = this.cs.cycles ?? 0, n = now >= this.at ? now - this.at : now;
     this.at = now;
-    return boardOutputsFromCounts(this.wiring, this.w.watch, counts, this.period, t0, t1, prev, n);
+    return boardOutputsFromCounts(this.wiring, this.w.watch, counts, this.period, t0, t1, prev, n,
+      n || !this.bitOf ? null : (b) => Number(this.cs.bits([this.bitOf.get(b)])));
   }
   /** The LCD's transfers since the last call (lcdFeed): true when there were some. */
   lcd(st) {

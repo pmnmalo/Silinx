@@ -197,16 +197,30 @@ function timeWhere(tracks, t0, t1, pred) {
  * since it was last lit (the scan went past it: it is blanked, e.g. leading-zero suppression).
  * When no digit is lit at all (display turned off) a digit goes dark after 4x the longest dark
  * gap seen between its refreshes (at least two windows).
+ * An empty window (t1 = t0): each bit at its level now (presentLevels, #10301).
  * Active levels come from the board resources (extra.activeLow).
  */
 export function boardOutputs(wiring, t0, t1, prev = null) {
   // the times measured on the waveforms the simulator recorded
+  if (t1 <= t0) return outputsOf(wiring, t0, t1, prev, presentLevels(t0, t1, (b) => bitTrack(b.sig, b.pos, t0, t1)[0][1]));
   const tracks = new Map();
   const track = (b) => { if (!tracks.has(b)) tracks.set(b, bitTrack(b.sig, b.pos, t0, t1)); return tracks.get(b); };
   return outputsOf(wiring, t0, t1, prev, {
     level: (b, v) => timeWhere([track(b)], t0, t1, ([x]) => x === v),
     both: (a, va, b, vb) => timeWhere([track(a), track(b)], t0, t1, ([x, y]) => x === va && y === vb),
   });
+}
+
+// A window in which nothing is counted (empty, or, at a slowed clock's rate, with no clock edge in it, #10301): each bit
+// held all through it at its level now (`now(b)`: 0, 1, null unknown). A lit LED stays lit; a multiplexed display's digit
+// whose anode is on shows its segments, the others keep what they showed (outputsOf's persistence).
+function presentLevels(t0, t1, now) {
+  const span = Math.max(1, t1 - t0);
+  return {
+    level: (b, v) => (now(b) === v ? span : 0),
+    both: (a, va, b, vb) => (now(a) === va && now(b) === vb ? span : 0),
+    share: (b, v) => (now(b) === v ? 1 : 0),
+  };
 }
 
 const onLevel = (b) => (b.res.extra?.activeLow ? 0 : 1);
@@ -310,9 +324,11 @@ export function outputWatch(wiring) {
 
 /**
  * boardOutputs for the window [t0, t1] from the cycles counted in it (outputWatch's levels then pairs, as
- * core/compiled-sim.js take() gives them), each cycle `period` long.
+ * core/compiled-sim.js take() gives them), each cycle `period` long. `now(b)`: a bit's level now, given for a window
+ * with no cycle in it (presentLevels, #10301).
  */
-export function boardOutputsFromCounts(wiring, watch, counts, period, t0, t1, prev = null, cycles = 0) {
+export function boardOutputsFromCounts(wiring, watch, counts, period, t0, t1, prev = null, cycles = 0, now = null) {
+  if (now) return outputsOf(wiring, t0, t1, prev, presentLevels(t0, t1, now));
   // (`cycles`, the cycles run in the window, when known: a bit's share of it, the cycles it counted of them; the counts
   // times the period over a window not a whole number of cycles made an LED lit all through it 0.9999998 or 1.0000001, #8202)
   return outputsOf(wiring, t0, t1, prev, {
