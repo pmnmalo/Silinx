@@ -76,6 +76,15 @@ the sites are the same, then routes with nextpnr. Process Properties' Map (Spart
 global buffers and the JTAG's BSCANs fixed by Silinx's rules first (the ports without a LOC on bonded pads of their bank's
 VCCO, #4950), the rest, the block RAMs and DSPs too, by nextpnr (Silinx's own Spartan-6 placer removed, #4776).
 
+After nextpnr's routing of each of the Spartan-6's three seeds, Silinx routes its critical connections again (#10332,
+`fpga/s6/faster-pins.js`), every site where it is: nextpnr routes to the LUT pins it is given (the packer's, A1, A2 … in
+order), and a LUT's inputs are interchangeable, some reached sooner than others. Each connection of each clock's slowest path
+takes the pin of its LUT, and the route on switches no other net has and the bit database knows, that make the period the
+shortest by Silinx's timing; the net that was on the pin takes the one left; the LUT's O6 and O5 equations are rewritten by the
+same permutation. A RAM's, a shift register's and a route-through's pins stay, and A6 under an O5. A change is kept only when no clock's
+period, path between clocks, path at a pad or hold time is worse than nextpnr's routing left it. The seed kept is the
+fastest after this step; the routing check, the timing, the bitstream and the models read its routed design.
+
 There is no fallback: where nextpnr cannot start (its chip database not downloaded yet, offline) Place & Route fails,
 saying so. **nextpnr replaced Silinx's placer and router** (decided in #2131; parity in #2135, #2797; removed in #2137, the
 Spartan-3E's placer and router, and #2824, the Spartan-6's router, its placer kept for the sites nextpnr is given fixed:

@@ -11,6 +11,8 @@ import { fixedSitesS6 } from './fpga/s6/fixed-sites.js';
 import { placedXdlS6 } from './fpga/s6/xdl.js';
 import { checkRoutingS6 } from './fpga/s6/route-check.js';
 import { analyzeTimingS6 } from './fpga/s6/timing.js';
+import { fasterPinsS6 } from './fpga/s6/faster-pins.js';
+import { knownPipS6 } from './fpga/s6/bitgen.js';
 import { placementOf, routedDesignS6, siteNetlist } from './fpga/s6/nextpnr.js';
 import { packInput, samePacking } from './fpga/s6/nextpnr-pack.js';
 import { memEdgesMixed } from './fpga/s6/pack.js';
@@ -57,6 +59,12 @@ export function mountNextpnrS6(ctx) {
     const out = files?.['out.json'];
     if (!out) throw Object.assign(new StepError(`nextpnr's ${what} wrote no design`, errors()), { nextpnr: true });
     return { json: JSON.parse(typeof out === 'string' ? out : new TextDecoder().decode(out)), lines };
+  }
+
+  // a routing with its critical connections on their LUTs' faster pins (#10332), by the switches whose bits are known
+  function onFasterPins(routed, device) {
+    const t = now(), db = io.bitDb?.(), none = { design: routed, moved: 0 };
+    return { ...(db ? fasterPinsS6(routed, device, { allow: knownPipS6(device, db) }) : none), took: ms(t) };
   }
 
   async function runPar() {
@@ -107,7 +115,8 @@ export function mountNextpnrS6(ctx) {
         .catch(e => { throw Object.assign(e, { clock: clockRouteReason(placed, sites, e.list?.[0] ?? e.message) }); });
       let routed;
       try { routed = routedDesignS6(routedRun.json, placed, device); } catch (e) { throw new StepError(`nextpnr's routed design cannot be read: ${e.message}`); }
-      return { period: periodOf(routed, device), placed, placement, routed, lines: [...placedRun.lines, ...routedRun.lines] };
+      const faster = onFasterPins(routed, device);
+      return { period: periodOf(routed, device), kept: periodOf(faster.design, device), faster, placed, placement, routed: faster.design, lines: [...placedRun.lines, ...routedRun.lines] };
     };
     for (let k = 0; k < PLACE_SEEDS; k++) {
       const seed = String((spec.seed || 1) + k);
@@ -122,12 +131,13 @@ export function mountNextpnrS6(ctx) {
         continue;
       }
       log(`nextpnr, seed ${seed}: ${r.period ? `minimum period ${r.period.toFixed(3)} ns` : 'no clocked paths'}.`);
-      if (!best || r.period < best.period) best = r;
+      if (!best || r.kept < best.kept) best = r;   // (the fastest after its critical connections were routed again)
     }
     if (!best) throw failed.clock ? new StepError(`${failed.message.replace(/\.$/, '')}: ${failed.clock.reason}`, failed.list, failed.clock.hint) : failed;
     // (the kept seed's warnings; a clock's frequency: the timing step's)
     for (const l of best.lines) if (/^Warning:/.test(l) && !/Max frequency/.test(l)) log(`WARNING:nextpnr - ${l.replace(/^Warning:\s*/, '')}`);
-    const { placed, placement, routed } = best;
+    const { placed, placement, routed, faster } = best, worst = periods => Math.max(...periods.values()).toFixed(3);
+    if (faster.moved) log(`Critical connections routed again on faster LUT pins: ${faster.moved}, ${faster.pins} of them on another pin; minimum period ${worst(faster.before)} -> ${worst(faster.after)} ns, in ${faster.took}.`);
     report.files.placed = io.write('open/placed.xdl', writeXdl(placed));
     log(`${byPacker ? 'Packed and placed' : 'Placed'} ${placement.site.length} sites by nextpnr in ${ms(t)}: ${report.files.placed}`);
     const text = writeXdl(routed);

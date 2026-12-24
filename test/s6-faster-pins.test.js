@@ -1,0 +1,130 @@
+// The Spartan-6's critical connections on their LUTs' faster pins after nextpnr's routing (#10332: fpga/s6/faster-pins.js), on
+// designs nextpnr placed and routed on the Nexys3's XC6SLX16 (test/s6-lib.mjs): the period by the whole analysis of the
+// design written and read back; the routing's rules; every LUT the same function of the same nets.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { fasterPinsS6 } from '../packages/silinx-fpga/src/fpga/s6/faster-pins.js';
+import { bitstreamS6, knownPipS6 } from '../packages/silinx-fpga/src/fpga/s6/bitgen.js';
+import { loadBitDbS6 } from '../packages/silinx-fpga/src/fpga/s6/bitdb-node.js';
+import { placedXdlS6 } from '../packages/silinx-fpga/src/fpga/s6/xdl.js';
+import { checkRoutingS6 } from '../packages/silinx-fpga/src/fpga/s6/route-check.js';
+import { analyzeTimingS6 } from '../packages/silinx-fpga/src/fpga/s6/timing.js';
+import { periodBoundsS6 } from '../packages/silinx-fpga/src/fpga/s6/timing-bounds.js';
+import { parseXdl, writeXdl, evalLut } from '../packages/silinx-fpga/src/xdl.js';
+import { s6Device, s6Example, s6Phys, s6Verilog, s6PlaceNextpnr, s6RouteNextpnr, NEXYS3_SW, NEXYS3_LD } from './s6-lib.mjs';
+
+const LX16 = 'xc6slx16csg324-3';
+const { device } = s6Device(LX16), db = loadBitDbS6(LX16), known = knownPipS6(device, db);
+const again = x => parseXdl(writeXdl(x));
+
+async function routed(d) {
+  const x = placedXdlS6(d.nl, d.packed, d.phys, await s6PlaceNextpnr(d, LX16), { part: LX16, device });
+  return again(await s6RouteNextpnr(x, LX16));
+}
+
+/** A design's LUTs as functions of their nets: Map 'instance LUT' -> (net -> 0 / 1) => 0 / 1 (a power net's constant; a pin with no net high). */
+function lutFunctions(x) {
+  const netAt = new Map(), power = new Map(x.nets.filter(n => /^(vcc|power|gnd|ground)$/i.test(n.type || '')).map(n => [n.name, /^(vcc|power)$/i.test(n.type) ? 1 : 0]));
+  for (const n of x.nets) for (const p of n.inpins) netAt.set(`${p.inst} ${p.pin}`, n.name);
+  const out = new Map();
+  for (const i of x.insts) for (const c of i.cfg || []) {
+    if (!/^[A-D][56]LUT$/.test(c.attr) || !/^#LUT:/.test(c.value)) continue;
+    const nets = [1, 2, 3, 4, 5, 6].map(k => netAt.get(`${i.name} ${c.attr[0]}${k}`));
+    out.set(`${i.name} ${c.attr}`, val => (evalLut(c.value.slice(5), Object.fromEntries(nets.map((n, k) => [`A${k + 1}`, n === undefined ? 1 : power.get(n) ?? val(n)]))) ? 1 : 0));
+  }
+  return out;
+}
+
+/** What must hold of a design with its connections moved, against the one given. */
+function same(x, out) {
+  assert.deepEqual(checkRoutingS6(out, device).problems, []);
+  // the same nets, from the same pins to the same LUTs and pins
+  const ends = d => d.nets.map(n => [n.name, n.outpins.map(p => `${p.inst} ${p.pin}`), n.inpins.map(p => `${p.inst} ${p.pin.replace(/^([A-D])[1-6]$/, '$1')}`).sort()]);
+  assert.deepEqual(ends(out), ends(x));
+  assert.deepEqual(out.insts.map(i => [i.name, i.site, i.type]), x.insts.map(i => [i.name, i.site, i.type]));
+  // every LUT the same function of its nets (values by a fixed sequence, the same for both)
+  const a = lutFunctions(x), b = lutFunctions(out);
+  assert.deepEqual([...b.keys()], [...a.keys()]);
+  let seed = 1;
+  for (let t = 0; t < 64; t++) {
+    const v = new Map(), val = n => v.get(n) ?? v.set(n, (seed = (seed * 1103515245 + 12345) % 2147483648) >> 16 & 1).get(n);
+    for (const [k, f] of a) assert.equal(b.get(k)(val), f(val), k);
+  }
+}
+
+test('an example\'s critical connections on faster pins: a shorter period, by the analysis of the design written and read back, not under its bound; legal, every LUT the same function of its nets, every feature in the bit database', { timeout: 300000 }, async () => {
+  const x = await routed(await s6Example('blinky-fpga', 'nexys3')), text = writeXdl(x);
+  const r = fasterPinsS6(x, device, { allow: known }), out = again(r.design);
+  assert.equal(writeXdl(x), text, 'the design given is not changed');
+  same(x, out);
+  const was = analyzeTimingS6(x, device), now = analyzeTimingS6(out, device);
+  assert.deepEqual([...r.before], was.clocks.map(c => [c.clock, c.period]));
+  assert.deepEqual([...r.after].map(([c, p]) => [c, p.toFixed(6)]), now.clocks.map(c => [c.clock, c.period.toFixed(6)]));
+  assert.ok(now.period < 0.95 * was.period, `${was.period.toFixed(3)} -> ${now.period.toFixed(3)} ns`);
+  for (const b of periodBoundsS6(out, device, now)) assert.ok(now.clocks.find(c => c.clock === b.clock).period >= b.placement - 1e-6);
+  assert.ok(r.moved > 0 && r.pins > 0 && r.pins <= r.moved);
+  // (the pins that changed: a LUT's alone, and its equations with them)
+  const cfg = d => new Map(d.insts.map(i => [i.name, JSON.stringify(i.cfg)]));
+  const a = cfg(x), changed = [...cfg(out)].filter(([n, c]) => a.get(n) !== c);
+  assert.ok(changed.length > 0);
+  assert.equal(bitstreamS6(out, device, db, { name: 'top.ncd', crc: true, startupClk: 'Cclk' }).unknown.size, 0);
+  // the same design, the same result
+  assert.equal(writeXdl(fasterPinsS6(x, device, { allow: known }).design), writeXdl(r.design));
+});
+
+test('no path at a pad is made longer, no hold time shorter; the switches not allowed are not used: with none, the design as it is', { timeout: 300000 }, async () => {
+  // (two clocks, the second on a switch's edge: a path between them; inputs and outputs through LUTs; O5 pairs of the adder)
+  const nl = await s6Verilog(`module m(input clk, input clk2, input [5:0] d, output reg [3:0] y, output [3:0] z);
+  reg [11:0] c = 0; reg [5:0] q = 0, e = 0;
+  always @(posedge clk) begin c <= c + {6'b0, q ^ d}; q <= {q[4:0], ^c[11:3] ^ d[2]}; y <= {^c[5:0], &c[7:2], |(q & c[5:0]), c[11] ^ q[3]}; end
+  always @(posedge clk2) e <= e + (q[5:0] ^ {e[0], e[5:1]});
+  assign z = e[3:0] ^ {e[4], e[5], d[1:0]};
+endmodule`);
+  const ucf = [['clk', 'V10'], ['clk2', 'T8'], ...NEXYS3_SW.slice(0, 6).map((l, i) => [`d<${i}>`, l]), ...NEXYS3_LD.slice(0, 4).map((l, i) => [`y<${i}>`, l]), ...NEXYS3_LD.slice(4).map((l, i) => [`z<${i}>`, l])]
+    .map(([n, l]) => `NET "${n}" LOC = "${l}" ;`).join('\n');
+  const x = await routed(s6Phys(nl, ucf));
+  const r = fasterPinsS6(x, device, { allow: known }), out = again(r.design);
+  same(x, out);
+  assert.ok(r.moved > 0);
+  const was = analyzeTimingS6(x, device), now = analyzeTimingS6(out, device), eps = 1e-6;
+  assert.equal(was.clocks.length, 2);
+  for (const c of was.clocks) assert.ok(now.clocks.find(n => n.clock === c.clock).period <= c.period + eps, c.clock);
+  assert.ok(was.cross.length > 0);
+  was.cross.forEach((c, i) => assert.ok(now.cross[i].delay <= c.delay + eps, `${c.from} -> ${c.to}`));
+  const longest = (list, key, ns) => { const m = new Map(); for (const p of list) m.set(key(p), Math.max(m.get(key(p)) ?? -Infinity, ns(p))); return m; };
+  for (const [kind, key, ns] of [['inputs', p => `${p.pad} ${p.clock}`, p => p.setup], ['inputs', p => `${p.pad} ${p.clock}`, p => p.hold], ['outputs', p => `${p.pad} ${p.clock}`, p => p.delay], ['padToPad', p => `${p.from} ${p.to}`, p => p.delay], ['hold', p => p.clock, p => Math.max(0, -p.slack)]]) {
+    const a = longest(was.pads[kind], key, ns), b = longest(now.pads[kind], key, ns);
+    assert.ok(a.size > 0, kind);
+    for (const [k, v] of b) assert.ok(v <= a.get(k) + eps, `${kind} ${k}: ${a.get(k)} -> ${v}`);
+  }
+  // no switch may be used
+  const none = fasterPinsS6(x, device, { allow: () => false });
+  assert.deepEqual([none.moved, none.pins, none.design === x], [0, 0, true]);
+  assert.deepEqual([...none.after], [...none.before]);
+});
+
+test('LUTs whose pins have a meaning keep them: a RAM\'s, a shift register\'s; A6 under an O5', { timeout: 300000 }, async () => {
+  const nl = await s6Verilog(`module m(input clk, input [7:0] d, output reg [7:0] y);
+  reg [7:0] mem [0:31]; reg [4:0] a = 0; reg [15:0] s = 0; reg [7:0] t = 0;
+  always @(posedge clk) begin a <= a + 5'd3; mem[a] <= d ^ t; s <= {s[14:0], t[0] ^ d[1]}; t <= mem[a ^ {t[1:0], 3'b0}] + {7'b0, s[15]}; y <= t ^ {8{s[15]}}; end
+endmodule`);
+  const x = await routed(s6Phys(nl, [['clk', 'V10'], ...NEXYS3_SW.map((l, i) => [`d<${i}>`, l]), ...NEXYS3_LD.map((l, i) => [`y<${i}>`, l])].map(([n, l]) => `NET "${n}" LOC = "${l}" ;`).join('\n')));
+  const out = again(fasterPinsS6(x, device, { allow: known }).design);
+  same(x, out);
+  const value = (i, a) => { const v = i.cfg.find(c => c.attr === a)?.value; return v && v !== '#OFF' ? v : null; };
+  const pinsOf = d => { const m = new Map(); for (const n of d.nets) for (const p of n.inpins) m.set(`${p.inst} ${p.pin}`, n.name); return m; };
+  const a = pinsOf(x), b = pinsOf(out);
+  let rams = 0, pairs = 0;
+  for (const i of x.insts) for (const l of 'ABCD') {
+    if (!/^SLICE/.test(i.type)) continue;
+    if (value(i, `${l}6RAMMODE`) || value(i, `${l}5RAMMODE`)) { rams++; for (const k of '123456') assert.equal(b.get(`${i.name} ${l}${k}`), a.get(`${i.name} ${l}${k}`), `${i.name} ${l}${k}`); }
+    else if (value(i, `${l}5LUT`)) { pairs++; assert.equal(b.get(`${i.name} ${l}6`), a.get(`${i.name} ${l}6`), `${i.name} ${l}6`); }
+  }
+  assert.ok(rams > 0 && pairs > 0, `${rams} RAMs, ${pairs} pairs`);
+});
+
+test('a design with no clock: nothing to make faster', { timeout: 300000 }, async () => {
+  const x = await routed(await s6Example('gates-fpga', 'nexys3'));
+  const r = fasterPinsS6(x, device, { allow: known });
+  assert.deepEqual([r.moved, r.design === x, r.before.size], [0, true, 0]);
+});
