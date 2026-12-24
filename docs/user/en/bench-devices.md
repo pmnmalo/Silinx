@@ -483,7 +483,7 @@ downloads its `.uf2` (`pico.uf2`), and you copy it, with no tool to install and 
 2. Copy the `.uf2` to it. The drive goes away and the board starts the program.
 
 The program takes the place of the board's MicroPython or CircuitPython, if it has one: to have it back, copy its own `.uf2`
-the same way. With the local server the `.uf2` is also in the project, beside its `.hex` (`pico/build/pico.uf2`).
+the same way. With the local server the `.uf2` is also in the project, in the folder's `build/` (`pico/build/pico.uf2`).
 
 An Explorer 16/32's PIC24 is programmed through the board's on-board debugger, its PKOB4, by Microchip's MPLAB IPE: the
 local server runs its command line, `ipecmd`, which comes with MPLAB X IDE (Silinx does not install it; it finds it on the

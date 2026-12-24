@@ -52,7 +52,7 @@ export function programSteps(plan, match, devices = [], { node = '*', chosen = {
     // (a micro:bit's: its .hex onto its MICROBIT drive, found when it is copied, #6646)
     if (e.programmer === 'microbit') continue;
     // (a Pico's C program, #9231: its .uf2 made, no board needed)
-    if (e.programmer === 'uf2') { s.uf2 = uf2Path(e.image); if (e.state === 'out of date') s.warning = `out of date (${e.reason}): its .uf2 is its last build's`; continue; }
+    if (e.programmer === 'uf2') { s.uf2 = uf2Path(e.id, e.image); if (e.state === 'out of date') s.warning = `out of date (${e.reason}): its .uf2 is its last build's`; continue; }
     const m = match.nodes.find(x => x.id === e.id);
     const pick = Object.hasOwn(chosen, e.id) ? chosen[e.id] : null;
     if (pick != null) {
@@ -73,8 +73,9 @@ export function programSteps(plan, match, devices = [], { node = '*', chosen = {
   return out;
 }
 
-/** The .uf2 made of a Raspberry Pi Pico's firmware `hex` (#9231), beside it: p/build/p.hex's p/build/p.uf2. */
-export const uf2Path = hex => hex.replace(/\.hex$/i, '') + '.uf2';
+/** The .uf2 made of the firmware `hex` of the Raspberry Pi Pico `id` (#9231), in its folder's build/ wherever its .hex is: one beside
+ *  a .hex outside it is the user's, never written over nor taken away (#10453). */
+export const uf2Path = (id, hex) => `${id}/build/${hex.split('/').pop().replace(/\.hex$/i, '')}.uf2`;
 
 /** The console's lines of the node `id`'s .uf2 (`file`; `blocks`: its 256-byte pages), #9231: made, not written on the board, and
  *  how the user puts it there. */
