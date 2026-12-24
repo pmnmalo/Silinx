@@ -15,7 +15,7 @@ process.env.SILINX_RP2040_CACHE ??= path.join(os.tmpdir(), 'silinx-rp2040');
 before(async () => { await import('../server/rp2040-firmware.js'); await loadRp2040(); });
 
 const A = ['import network', 'from machine import Pin', 'from umqtt.simple import MQTTClient', 'w = network.WLAN(network.STA_IF)', 'w.active(True)', 'w.connect("lab", "secret")',
-  'print("wifi", w.isconnected())', 'def cb(topic, msg):', '    print("got", topic, msg)', '    Pin(25, Pin.OUT).value(1)', 'c = MQTTClient("a", "broker")', 'c.set_callback(cb)', 'c.connect()',
+  'print("wifi", w.isconnected())', 'def cb(topic, msg):', '    print("got", topic, msg)', '    Pin(15, Pin.OUT).value(1)', 'c = MQTTClient("a", "broker")', 'c.set_callback(cb)', 'c.connect()',
   'c.subscribe(b"room/+")', 'while True:', '    c.wait_msg()', ''].join('\n');
 const B = ['import time', 'from umqtt.simple import MQTTClient', 'c = MQTTClient("b", "broker")', 'c.connect()', 'time.sleep_ms(300)', 'c.publish(b"room/t", b"21")', 'print("sent")', ''].join('\n');
 const SYS = (links = true) => ({ format: 'silinx-system', version: 2, name: 'net', nodes: [
@@ -39,7 +39,7 @@ test('#5500 two Pico Ws through the broker: b publishes, a\'s callback gets it; 
   assert.deepEqual([rep.warnings, rep.errors], [[], []]);
   assert.deepEqual(rep.terminals['a.repl'], 'wifi True\r\ngot b\'room/t\' b\'21\'\r\n');
   assert.deepEqual(rep.terminals['b.repl'], 'sent\r\n>>> ');
-  assert.equal(r.sim.nodes.get('a').value('GP25'), 1);
+  assert.equal(r.sim.nodes.get('a').value('GP15'), 1);
   const said = rep.mqtt.broker.map(e => `${e.client} ${e.dir} ${e.type}${e.topic ? ` ${e.topic}` : ''}${e.payload != null ? ` ${e.payload}` : ''}`);
   // (the clients' connects in the order their programs reach them: b first, its program shorter)
   assert.deepEqual(said.filter(x => / (publish|message|subscribe|suback)/.test(x)), ['a in subscribe room/+', 'a out suback room/+', 'b in publish room/t 21', 'a out message room/t 21']);
