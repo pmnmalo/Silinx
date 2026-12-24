@@ -427,12 +427,13 @@ function picdem() {
   return { type: 'picdem2plus', title: b.name, kind: 'board', board: b.id, vio: b.vio, prefix: 'PD', size: artSize('picdem2plus'), shield: false, pins, bridges: power(pins) };
 }
 // the PICDEM 4 of 2003 (#10068), seen from above: its prototype area's column J15, a hole for each of the device's pins (RB0
-// to RB7, RA0 to RA7, its OSC2 RA6 and its OSC1 RA7) and the +5V and GND, which power the breadboard; their places the
-// drawing's (web/js/emulator-picdem4.js PICDEM4_HOLES)
+// to RB7, RA0 to RA7, its OSC2 RA6 and its OSC1 RA7) and the +5V and GND, which power the breadboard, numbered 1 to 18 from
+// RB0 as its schematic has it (DS51337B, figure A-7); their places the drawing's (web/js/emulator-picdem4.js PICDEM4_HOLES)
 function picdem4() {
   const b = mcuBoard('picdem4');
-  const pins = b.pins.map((s, i) => pin(i + 1, s, 'board', 0, Number(s[2]) + (s[1] === 'A' ? 8 : 0), { volts: b.vio }));
-  pins.push(pin(17, '5V', 'vcc', 0, 16, { supply: true, volts: 5 }), pin(18, 'GND', 'gnd', 0, 17, { supply: true }));
+  const j15 = (row) => ({ conn: 'J15', no: row + 1 });
+  const pins = b.pins.map((s, i) => { const row = Number(s[2]) + (s[1] === 'A' ? 8 : 0); return pin(i + 1, s, 'board', 0, row, { volts: b.vio, ...j15(row) }); });
+  pins.push(pin(17, '5V', 'vcc', 0, 16, { supply: true, volts: 5, ...j15(16) }), pin(18, 'GND', 'gnd', 0, 17, { supply: true, ...j15(17) }));
   return { type: 'picdem4', title: b.name, kind: 'board', board: b.id, vio: b.vio, prefix: 'PD', size: artSize('picdem4'), shield: false, pins, bridges: power(pins) };
 }
 // a microcontroller's pin: its direction (a board's pin; a supply's terminal; one not simulated) and what it is

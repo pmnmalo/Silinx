@@ -138,3 +138,11 @@ test('#5506 the PICDEM 2 Plus\'s connectors: its five ports\' headers, numbered 
   for (const c of d.connectors) for (const p of c.pins) assert.deepEqual([p.name, p.pin, p.supply], [`${c.name.slice(0, 2)}${p.no}`, `${c.name.slice(0, 2)}${p.no}`, null]);
   assert.equal(d.connectors.reduce((n, c) => n + c.pins.length, 0), d.pins.size, 'every pin of its PIC16F877A on a header, once');
 });
+
+test('#10068 the PICDEM 4\'s connector: its prototype area\'s J15, numbered 1 to 18 as its schematic (DS51337B, figure A-7), its OSC2 RA6 and its OSC1 RA7', () => {
+  const d = boardDescription('picdem4'), [j15, ...more] = d.connectors, by = [...j15.pins].sort((a, b) => a.no - b.no);
+  assert.deepEqual([j15.name, j15.pmod, more], ['J15', false, []]);
+  const pins = ['RB0', 'RB1', 'RB2', 'RB3', 'RB4', 'RB5', 'RB6', 'RB7', 'RA0', 'RA1', 'RA2', 'RA3', 'RA4', 'RA5', 'RA6', 'RA7'];
+  assert.deepEqual(by.map((p) => [p.no, p.pin, p.supply]), [...pins.map((p, i) => [i + 1, p, null]), [17, null, 5], [18, null, 0]]);
+  assert.equal(d.pins.size, 16, 'every pin of its PIC16F628A on it, once');
+});
