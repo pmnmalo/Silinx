@@ -1,6 +1,6 @@
 {
- "device": "xc3s1600e-5-fg320",
- "source": "research/s3e-bitstream: gen-map.mjs + decode-map.mjs (one design per 4000 slices, all 14752 slices), ISE 14.7 xdl P.20131013 + bitgen, measured 2026-10-10 (XC3S250E), 2026-10-11 (XC3S100E, XC3S500E, XC3S1200E)",
+ "device": "xc3s1600e-4-fg320",
+ "source": "research/s3e-bitstream: gen-map.mjs + decode-map.mjs (one design per 4000 slices, all 14752 slices), ISE 14.7 xdl P.20131013 + bitgen, measured 2026-12-23 (XC3S1600E)",
  "frameWords": 157,
  "frames": 1187,
  "note": "LUT F of slice X Y: 16 consecutive bits starting at bit rowBit[Y] of frame colFrame[X], address order (A4A3A2A1), stored inverted. LUT G: the 16 bits before. Bit = word*32 + (31 - bit in word), frame data as written to FDRI.",

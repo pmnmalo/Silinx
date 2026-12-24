@@ -6,6 +6,7 @@ import path from 'node:path';
 import { splitPart, mergeTiles, withDcmClkinGclk, DCM_ROUTED } from '../../src/fpga/bitdb.js';
 import * as node from '../../src/fpga/bitdb-node.js';
 import { tileOf, tileBase } from '../../src/fpga/bitgen.js';
+import { findDeviceGraph } from '../../src/fpga/device-node.js';
 
 // (the database's logic is packages/silinx-fpga/src/fpga/bitdb.js, shared with the browser; its loader packages/silinx-fpga/src/fpga/bitdb-node.js,
 // the open flow's, #407: this module gives the experiments both, with their default part)
@@ -19,9 +20,9 @@ export const dbPackages = OWN ? (device, dir = OWN) => node.dbPackages(device, d
 export const hasBitDb = OWN ? (device, opts = {}) => node.hasBitDb(device, { dir: OWN, ...opts }) : node.hasBitDb;
 export const readDbFiles = OWN ? (device, opts = {}) => node.readDbFiles(device, { dir: OWN, ...opts }) : node.readDbFiles;
 
-/** The parts whose database is complete to their package's pads, the smallest device first ('xc3s250ecp132-4'…). */
+/** The parts whose database is complete to their package's pads and whose device description is there, the smallest device first ('xc3s250ecp132-4'…). */
 export function dbParts(dir = DB_DIR) {
-  return fs.readdirSync(dir).map(f => /^xc3s(\d+)e-([a-z]+\d+)-pads\.json$/.exec(f)).filter(m => m && hasBitDb(`xc3s${m[1]}e`, { dir }))
+  return fs.readdirSync(dir).map(f => /^xc3s(\d+)e-([a-z]+\d+)-pads\.json$/.exec(f)).filter(m => m && hasBitDb(`xc3s${m[1]}e`, { dir }) && findDeviceGraph(`xc3s${m[1]}e${m[2]}-4`))
     .sort((a, b) => a[1] - b[1] || a[2].localeCompare(b[2])).map(m => `xc3s${m[1]}e${m[2]}-4`);
 }
 

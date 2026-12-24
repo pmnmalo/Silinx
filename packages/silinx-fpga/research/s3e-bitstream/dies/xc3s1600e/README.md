@@ -1,13 +1,16 @@
-# The XC3S1600E's own bit database (#10099)
+# How the XC3S1600E's data was made (#10099)
 
 **[Martijn Vervoort (Quiddle11)](https://github.com/Quiddle11) proposed the XC3S1600E and the Pano Logic G1 board (#10099) and wrote the first version
 of both**, on 22 December 2026, before the files here were measured. Their data for the chip was right: every value they give equals
 ours. That is the whole device description, the layout with its upper clock rows, the LUTs, the block RAMs and
 the 888 pad values (LVCMOS33 and LVCMOS25 on the 250 pads).
 
-The files a Spartan-3E die needs besides the family's `bitdb/s3e-tiles.json`, measured with Silinx's own scripts
-(`../../measure-die.mjs`, FG320 package) and ISE 14.7 on 2026-12-23 and 24. **The part is not offered**: no flow, page or
-command reads this folder, and it is not in the npm package. The files move to `bitdb/` when what is left below is done.
+Its files in `bitdb/` (`xc3s1600e-*.json`), what a Spartan-3E die needs besides the family's `s3e-tiles.json`, measured with Silinx's own scripts
+(`../../measure-die.mjs`, FG320 package) and ISE 14.7 on 2026-12-23 and 24. The layout, LUT
+and block RAM files are the ones Quiddle11 wrote, their values the same as ours; the pads' add ours to theirs. **The part is
+not offered**: it is in `S3E_NOT_OFFERED` (`src/fpga/bitstream.js`), so no flow, page or command takes it, and its files are in no
+package, release zip or page (`scripts/not-offered.mjs`), until a release of nextpnr has its chip database, which is built from
+`bitdb/` and the device description.
 
 | File | What it holds | Measured by | Agreement with ISE |
 |---|---|---|---|
@@ -24,20 +27,18 @@ Of the pads' 27,446 register, delay, DDR and bidirectional settings, 25,244 were
 1,828, on which the other dies disagree, were chosen among theirs by ISE's bitstreams; 374 are one bit of 192 pads, the reverse set
 / reset's and not the input register's second flip-flop's.
 
-Ten feature designs implemented by ISE from HDL (block RAMs, multipliers, DCMs, shift registers), from which no value was taken, are
-byte-identical, with and without CRC, with the two DCM switches of #10249. Of 42 more (the clocks of block RAMs and multipliers,
-clock pads, side clock buffers, DCM settings) 27 are, and the other 15 differ only in DCM tiles with a switch the family's data
-lacks (32 switches; 134 bits). The five of the ten
-with block RAMs, 28 blocks in all, have no block RAM bit different. The 17 designs that measured the memories do: their blocks are
-connected to nothing, and there ISE leaves clear 144 bits a block of `RAMB16:USED`, which it sets in connected ones.
+58 feature designs implemented by ISE from HDL (block RAMs, multipliers, DCMs, shift registers, clock pads, side clock buffers, pad
+registers), from which no value was taken, are byte-identical, the header apart, with the DCM tiles' switches measured for the
+whole family (#10380). The 17 designs that measured the memories differ in one thing: their blocks are connected to nothing, and there
+ISE leaves clear 144 bits a block of `RAMB16:USED`, which it sets in connected ones.
+
+The power model's figures (`src/power.js`) are fitted to ISE's XPower on the course examples implemented for this die, as the other dies'.
 
 ## Not shown yet
 
-- **The DCM tiles' switches** the family's data lacks (#10249: some clock, reset, phase shift and status routes): being measured,
-  for every die. A design routed by ISE through one is not written whole; bitgen says which switch it does not know.
-- **Every DCM, multiplier and clock pad**: the family's data, checked on this die only where the 52 designs use it.
-- **The examples** against ISE, on this die.
-- The device description (`devices/`), its timing and nextpnr's chip database for the die.
+- **Every DCM, multiplier and clock pad**: the family's data, checked on this die only where the 58 designs use it.
+- **The pad registers' delays**: on eight of the designs Silinx's slowest clock is more than 4 % shorter than ISE's, up to 11.3 %.
+- **nextpnr's chip database** of the die, in a release.
 
 `test/s3e-xc3s1600e.test.js` checks the files, and writes five of the designs (Silinx's own, `test/fixtures/fpga/`) to the
 frames of ISE's bitstreams.

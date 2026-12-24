@@ -22,6 +22,9 @@ export const S3E_DEVICES = {
   xc3s1200e: { device: 'xc3s1200e', part: '3s1200efg320', idcode: 0x01c2e093, frameWords: 125, frames: 959 },
   xc3s1600e: { device: 'xc3s1600e', part: '3s1600efg320', idcode: 0x01c3a093, frameWords: 157, frames: 1187 },
 };
+/** The dies whose data is in the repository and which no edition, command or package offers yet: nextpnr has no chip database
+ *  of theirs in a release (#10099). Offering one is taking its name out of here. */
+export const S3E_NOT_OFFERED = ['xc3s1600e'];
 /** The XC3S250E: frames of 73 words (FLR = 72), 578 frames written to FDRI. */
 export const XC3S250E = S3E_DEVICES.xc3s250e;
 

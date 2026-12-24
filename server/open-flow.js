@@ -24,7 +24,7 @@ import fss from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { deviceFamily, isIseFamily, vivadoDevice, openFlowDevice, openFamilyOf, noOpenFlowMessage, backendOf, orderSteps, ICE40_PARTS, ECP5_PARTS, GOWIN_DEVICES, GATEMATE_PARTS, MISTRAL_PARTS, MACHXO2_PARTS, MACHXO3_PARTS, machxo2Device, CROSSLINKNX_PARTS, CERTUSNX_PARTS, NEXUS_SPEEDS, nexusDevice, resourcesOf, OPEN_STEPS, orderOpenSteps, synthEffort, synthGoal, findDeviceGraph, shippedDevicePath, buildDeviceCache, devicesDir, SHIPPED_DEVICES_DIR, S3E_DEVICES, s6OpenStatus, DB_DIR, hasBitDb, dbPackages, xc7Parts, XILINX_STEPS } from '../packages/silinx-fpga/src/node.js';
+import { deviceFamily, isIseFamily, vivadoDevice, openFlowDevice, openFamilyOf, noOpenFlowMessage, backendOf, orderSteps, ICE40_PARTS, ECP5_PARTS, GOWIN_DEVICES, GATEMATE_PARTS, MISTRAL_PARTS, MACHXO2_PARTS, MACHXO3_PARTS, machxo2Device, CROSSLINKNX_PARTS, CERTUSNX_PARTS, NEXUS_SPEEDS, nexusDevice, resourcesOf, OPEN_STEPS, orderOpenSteps, synthEffort, synthGoal, findDeviceGraph, shippedDevicePath, buildDeviceCache, devicesDir, SHIPPED_DEVICES_DIR, S3E_DEVICES, S3E_NOT_OFFERED, s6OpenStatus, DB_DIR, hasBitDb, dbPackages, xc7Parts, XILINX_STEPS } from '../packages/silinx-fpga/src/node.js';
 import { findPart, findBoard } from './devices.js';
 import { vendorFlash, vendorFlashText } from '../core/vendor-flash.js';
 import { ownPackage, ownPresent } from './nextpnr-ice40-fetch.js';
@@ -41,7 +41,8 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
  *  another folder, for tests). */
 export const BIT_DB_DIR = process.env.SILINX_BIT_DB_DIR || DB_DIR;
 // the devices whose bitstream format Silinx writes (packages/silinx-fpga/src/fpga/bitstream.js)
-const BITSTREAM_DEVICES = Object.keys(S3E_DEVICES);
+// (not those of S3E_NOT_OFFERED, #10099)
+const BITSTREAM_DEVICES = Object.keys(S3E_DEVICES).filter(d => !S3E_NOT_OFFERED.includes(d));
 /** The devices with a bit database, for the messages: 'XC3S100E (CP132), XC3S250E (CP132)…'. */
 const supported = (dir = BIT_DB_DIR) => BITSTREAM_DEVICES.map(d => [d, hasBitDatabase(d, null, dir) ? dbPackages(d, dir) : []]).filter(([, p]) => p.length)
   .map(([d, p]) => `${d.toUpperCase()} (${p.join(', ').toUpperCase()})`).join(', ');

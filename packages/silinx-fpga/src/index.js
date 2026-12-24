@@ -69,7 +69,7 @@ export { checkRouting } from './fpga/route-check.js';
 export { bitgen, knownRouting } from './fpga/bitgen.js';
 
 // the bitstream out (the placed and routed design, XDL: ./parts.js)
-export { readBit, writeBit, S3E_DEVICES } from './fpga/bitstream.js';
+export { readBit, writeBit, S3E_DEVICES, S3E_NOT_OFFERED } from './fpga/bitstream.js';
 
 // the reports: timing and power
 export { analyzeTiming, SPEED_4 } from './fpga/timing.js';

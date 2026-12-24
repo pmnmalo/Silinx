@@ -16,6 +16,8 @@
     "bin",
     "bitdb",
     "devices",
+    "!bitdb/xc3s1600e-*",
+    "!devices/xc3s1600e*",
     "NOTICE",
     "THIRD-PARTY-NOTICES.md"
   ],
