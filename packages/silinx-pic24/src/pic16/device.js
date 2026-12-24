@@ -138,8 +138,8 @@ const F62XA_SFRS = [
  *  by its name), flashWords (a power of two: the program counter wraps around them), eepromBytes, older (it has the older family's OPTION and TRIS), configuration (its
  *  configuration word's kind, config.js), lvpPin (low-voltage programming's), and where its peripherals are: ports (how
  *  many pins each has), openDrain (its pin whose 1 is released), inputOnly, analogPins, analogBy (the register that makes them
- *  analog), timer1 (its clock's pin, its crystal's other one), ccps, usart (its pins), adc, mssp, comparators, eeprom
- *  (whether it is emulated), internalOscillator. */
+ *  analog), timer1 (its clock's pin, its crystal's other one), ccps, usart (its pins), adc, mssp, comparators
+ *  (whether they are emulated), eeprom (its EEIF's register and bit, and EECON1's EEPGD, 0 where there is none), internalOscillator. */
 function chip(name, { sfrs, gpr, ...rest }) {
   const map = new Int16Array(0x200).fill(NOWHERE), writable = new Uint8Array(0x200), por = new Uint8Array(0x200);
   const kept = new Uint8Array(0x200), names = {};
@@ -155,13 +155,13 @@ const F877A_IO = {
   ports: { A: 6, B: 8, C: 8, D: 8, E: 3 }, openDrain: 'RA4', inputOnly: null, analogBy: 'ADCON1',
   analogPins: ['RA0', 'RA1', 'RA2', 'RA3', 'RA5', 'RE0', 'RE1', 'RE2'],
   timer1: { clock: 'RC0', crystal: 'RC1' }, ccps: [{ n: 1, pin: 'RC2' }, { n: 2, pin: 'RC1' }], usart: { tx: 'RC6', rx: 'RC7' },
-  adc: true, mssp: true, comparators: false, eeprom: false, internalOscillator: false,
+  adc: true, mssp: true, comparators: false, eeprom: { flag: ['PIR2', 0x10], selects: 0x80 }, internalOscillator: false,
 };
 // (DS40044G tables 5-1 and 5-3, register 10-1, section 7.2)
 const F62XA_IO = {
   ports: { A: 8, B: 8 }, openDrain: 'RA4', inputOnly: 'RA5', analogBy: 'CMCON', analogPins: ['RA0', 'RA1', 'RA2', 'RA3'],
   timer1: { clock: 'RB6', crystal: 'RB7' }, ccps: [{ n: 1, pin: 'RB3' }], usart: { tx: 'RB2', rx: 'RB1' },
-  adc: false, mssp: false, comparators: true, eeprom: true, internalOscillator: true,
+  adc: false, mssp: false, comparators: true, eeprom: { flag: ['PIR1', 0x80], selects: 0 }, internalOscillator: true,
 };
 const F62XA = { sfrs: F62XA_SFRS, configuration: 'F62XA', older: true, lvpPin: 'RB4', ...F62XA_IO };
 export const PIC16F877A = chip('PIC16F877A', { sfrs: F877A_SFRS, gpr: F877A_GPR, flashWords: 0x2000, eepromBytes: 256, configuration: 'F87XA', lvpPin: 'RB3', ...F877A_IO });

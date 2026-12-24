@@ -101,12 +101,12 @@ test('#5499 a PIC16F877A: each peripheral not emulated said once when it is turn
   // (a usual start: the comparators off, PORTD a port; the A/D converter, the I²C master and a PWM, emulated, turned on)
   w('CMCON', 0x07); w('TRISE', 0x07); w('ADCON0', 0x81); w('CCP1CON', 0x0c); w('SSPCON', 0x28); w('T1CON', 0x01); w('T1CON', 0xfe); w('CVRCON', 0);
   assert.deepEqual(texts(mcu.cpu), []);
-  for (let i = 0; i < 2; i++) for (const [r, v] of [['CCP1CON', 0x05], ['CCP2CON', 0x08], ['SSPCON', 0x20], ['EECON1', 0x01], ['CMCON', 0x02], ['CVRCON', 0x80], ['TRISE', 0x17], ['T1CON', 0x0b]]) w(r, v);
+  for (let i = 0; i < 2; i++) for (const [r, v] of [['CCP1CON', 0x05], ['CCP2CON', 0x08], ['SSPCON', 0x20], ['EECON1', 0x81], ['CMCON', 0x02], ['CVRCON', 0x80], ['TRISE', 0x17], ['T1CON', 0x0b]]) w(r, v);
   assert.deepEqual(texts(mcu.cpu), [
     'warning: CCP1 in the capture mode (CCP1M 0101) is not emulated: RC2 stays a port',
     'warning: CCP2 in the compare mode (CCP2M 1000) is not emulated: RC1 stays a port',
     'warning: the MSSP as SPI (SSPM 0000) is not emulated: RC3, RC4 and RC5 stay ports',
-    'warning: the data EEPROM and the program memory\'s access (EECON1\'s RD and WR) are not emulated: nothing is read or written',
+    'warning: the program memory\'s access (EECON1\'s RD and WR with EEPGD 1) is not emulated: nothing is read or written',
     'warning: the comparators (CMCON\'s CM) are not emulated: their outputs stay 0',
     'warning: the comparators\' voltage reference (CVRCON\'s CVREN) is not emulated',
     'warning: the Parallel Slave Port (TRISE\'s PSPMODE) is not emulated: PORTD and PORTE stay ports',

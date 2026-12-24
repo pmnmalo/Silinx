@@ -1455,7 +1455,7 @@ PIC16F877A is a device of the bench, on the PICDEM 2 Plus (`picdem2plus`), and t
   a pin's edges too. The watchdog's time-out is the typical 18 ms. Warned of, each once: a pin the program drives that
   low-voltage programming (RB3) or the in-circuit debugger (RB6, RB7) takes, the Parallel Slave Port turned on (not
   emulated), a reset by the watchdog. Not emulated yet: the CCP modules' capture and
-  compare modes, the USART's synchronous modes, the MSSP's SPI and I²C slave modes, the data EEPROM, the comparators.
+  compare modes, the USART's synchronous modes, the MSSP's SPI and I²C slave modes, the program memory's access by EECON1, the comparators.
 - **Its A/D converter** gives a pin's voltage as 10 bits between its references, VDD and VSS or RA3 and RA2, after 12 TAD
   of its clock, the RC one in Sleep too. A pin the device drives converts as the level driven; one with no voltage given, as
   its level. Warned of, each once: a conversion started with the converter off, one less than 10 µs after its channel was
@@ -1468,6 +1468,9 @@ PIC16F877A is a device of the bench, on the PICDEM 2 Plus (`picdem2plus`), and t
   pull-ups from outside: without them a start is a bus collision (BCLIF), said. Warned of too, each once: SSPBUF or SSPCON2's
   events written before the last event ended (not taken, as on the device), a byte lost with the last one unread, RC3 or RC4
   an output in TRISC, a mode not emulated turned on.
+- **Its data EEPROM**, 256 bytes, starts with the `.hex`'s; a write takes the typical 4 ms, a reset in it leaves WRERR and the byte
+  as it was. Warned of, each once: a write without WREN or without the sequence of 55h and AAh right before it, the program
+  memory's access by EECON1 (not emulated).
 - **Its USART**, asynchronous, is its pins: a frame sent is RC6's bits, one received RC7's, each read once at its middle.
   Warned of, each once: TXREG written before its last word was taken, a word lost to an overrun (nothing more is received
   until CREN is cleared), a synchronous mode turned on.

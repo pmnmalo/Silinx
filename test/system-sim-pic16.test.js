@@ -29,7 +29,7 @@ test('#5506 the PIC16F877A meets the contract: 33 pins at 5 V, the voltages of i
   assert.deepEqual(node.ports.filter((p) => p.name.startsWith('~')).map((p) => [p.name, p.dir]), ['RA0', 'RA1', 'RA2', 'RA3', 'RA5', 'RE0', 'RE1', 'RE2'].map((p) => [`~${p}`, 'in']));
   assert.deepEqual([node.ports[0].name, node.ports[32].name], ['RA0', 'RE2']);
   assert.deepEqual(node.fidelity, PIC16_FIDELITY);
-  assert.deepEqual(PIC16_FIDELITY.map((f) => f.kind), ['models', 'approximates', 'approximates', 'approximates', 'approximates', 'omits', 'omits']);
+  assert.deepEqual(PIC16_FIDELITY.map((f) => f.kind), ['models', 'approximates', 'approximates', 'approximates', 'approximates', 'approximates', 'omits', 'omits']);
   assert.equal(node.value('RB1'), null);
   const { outputs, t } = node.run(MS, [{ pin: 'RB0', t: 200 * US, value: 1 }, { pin: 'RB0', t: 500 * US, value: 0 }]);
   assert.deepEqual(outputs.map((o) => [o.pin, o.value]), [['RB1', 0], ['RB1', 1], ['RB1', 0]]);
@@ -140,7 +140,7 @@ test('#5506 on the PICDEM 2 Plus: its buttons\' pull-ups weak 1s of its pins, S2
   assert.deepEqual(contractProblems(node), []);
   assert.ok(node.ports.every((p) => p.volts === 5));
   assert.deepEqual(node.fidelity, PICDEM_FIDELITY);
-  assert.deepEqual(PICDEM_FIDELITY.map((f) => f.kind), ['models', 'approximates', 'approximates', 'approximates', 'approximates', 'omits', 'models', 'approximates', 'omits']);
+  assert.deepEqual(PICDEM_FIDELITY.map((f) => f.kind), ['models', 'approximates', 'approximates', 'approximates', 'approximates', 'approximates', 'omits', 'models', 'approximates', 'omits']);
   // (4 MHz: RB1 an output at 2 us, whatever fosc is asked)
   const { outputs } = node.run(100 * US);
   assert.deepEqual(outputs.slice(0, 5).map((o) => [o.pin, o.value, o.t]), [['RA4', 1, 0], ['RB0', 1, 0], ['RC3', 1, 0], ['RC4', 1, 0], ['RB1', 0, 2 * US]]);

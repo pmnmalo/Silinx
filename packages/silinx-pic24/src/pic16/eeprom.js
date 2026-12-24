@@ -1,13 +1,15 @@
-// silinx-pic24 - the PIC16F62XA's data EEPROM (#10068, DS40044G section 13): EEADR and EEDATA, a read at once (RD), a write
+// silinx-pic24 - a mid-range PIC's data EEPROM (#10068, #5506; DS40044G section 13, DS39582C section 3): EEADR and EEDATA, a read at once (RD), a write
 // (WR) only right after 55h and AAh written to EECON2 in the data sheet's own sequence, with WREN, done 4 ms later (parameter
 // D122's typical value, 8 at most) with EEIF; it goes on in Sleep. A reset in it: WRERR, and the byte as it was.
 //
 // Where the data sheet is silent: an address past the memory (the 628A's EEADR bit 7) reads as 0 and is not written; the
 // address and the data are taken when the write starts.
 //
+// The PIC16F877A's EECON1 has EEPGD too: 1, RD and WR go to the program memory, which is not emulated (omits.js).
+//
 // Not modelled: the write protection by the configuration word's CPD (a programmer's only), the memory's wear.
 
-const RD = 0x01, WR = 0x02, WREN = 0x04, WRERR = 0x08, EEIF = 0x80;
+const RD = 0x01, WR = 0x02, WREN = 0x04, WRERR = 0x08;
 const WRITE_TIME = 4e9;   // (ps)
 
 export class DataEeprom {
@@ -18,6 +20,7 @@ export class DataEeprom {
     this.bytes.set(Array.from(bytes).slice(0, this.bytes.length));
     this.writing = null;   // the write under way: { address, value, event }
     this.key = null;       // the sequence so far: { value (55h or AAh), at (its cycle) }
+    Object.assign(this, mcu.device.eeprom);   // (flag: EEIF's register and bit; selects: EEPGD, where it has one)
     mcu.register('EECON1', { written: (v, old) => this.control(v, old) });
     mcu.register('EECON2', { written: () => {} });
     const a = mcu.regs.EECON2, own = mcu.cpu.writeHooks[a];
@@ -35,8 +38,10 @@ export class DataEeprom {
   control(v, old) {
     const { cpu, regs } = this.mcu, key = this.key;
     this.key = null;
-    // RD and WR are set by the program, cleared by the device alone
-    cpu.mem[regs.EECON1] = (v & (WRERR | WREN)) | (this.writing ? WR : 0);
+    // RD and WR are set by the program, cleared by the device alone; EEPGD does not change in a write
+    const program = (this.writing ? old : v) & this.selects;
+    cpu.mem[regs.EECON1] = (v & (WRERR | WREN)) | program | (this.writing ? WR : 0);
+    if (program) return;
     if (v & RD) this.read();
     if (!(v & WR) || this.writing) return;
     if (!(old & WREN)) this.say('EECON1\'s WR set with WREN 0: the EEPROM is not written', 'eeprom-wren');
@@ -64,7 +69,7 @@ export class DataEeprom {
     this.bytes[this.writing.address] = this.writing.value;
     this.writing = null;
     cpu.mem[regs.EECON1] &= ~WR;
-    cpu.setFlag(regs.PIR1, EEIF);
+    cpu.setFlag(regs[this.flag[0]], this.flag[1]);
   }
 
   reset() {
