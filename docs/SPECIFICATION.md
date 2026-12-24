@@ -2055,8 +2055,7 @@ count its cycles; its watchdog (128 kHz) and its EEPROM (3.6 ms to erase and wri
 own times whatever the clock, as the chip times them by oscillators of their own.
 
 **The Arduino Pro Mini** (#10121, `arduino-pro-mini`) is the one at 5 V and 16 MHz, from SparkFun's schematic (v14) and pin data
-sheet (DEV-11113) of it. It runs the ATmega328P's program as the Nano; the board at 3.3 V and 8 MHz is not one of Silinx's. What is
-its own:
+sheet (DEV-11113) of it. It runs the ATmega328P's program as the Nano. What is its own:
 
 - its pins: two rows of twelve, 0.6 inch apart, across a breadboard's channel, by its silkscreen's names (TXO is D1, RXI D0); A4, A5, A6 and
   A7 are holes inside the board, off a breadboard's: a wire goes to each, no hole does. Its VCC, 5 V, and GND power the breadboard; RAW
@@ -2065,12 +2064,18 @@ its own:
 - **its bootloader leaves MCUSR and the watchdog as the reset made them** (Arduino's `ATmegaBOOT_168_atmega328.hex`, which never
   touches either): a program reads why it started (PORF at power-on), and a watchdog reset leaves the watchdog on at 16 ms, less than
   the 1.39 s (22,209,788 cycles, counted on Arduino's file) the bootloader takes, so it resets again and again and the program does
-  not start until the power is cut. The bench does the same, and says it once: `the watchdog reset the program (no wdr within N ms):
-  the board's bootloader leaves the watchdog on at 16 ms, which resets it again before the program starts, until its power is cut`;
+  not start until the power is cut. The bench does the same, and says it once, with what to do: `the watchdog reset the program (no wdr
+  within N ms): the board's bootloader leaves the watchdog on at 16 ms, which resets it again before the program starts, until its power is
+  cut; wdt_disable() does not help, the program never reaches it: on the real board, cut its power, then load a program that keeps to its
+  watchdog`. The test has a program of ours as long as that count in the bootloader's place, not Arduino's file;
 - **it has no USB**: its serial port's terminal is the adapter's on its serial header. Where its programming is offered, a `NOTE` says
   it: `the Arduino Pro Mini has no USB: its programs go in through a USB-serial adapter on its serial header, the adapter's DTR joined to its
-  DTR`; so does the message of a Pro Mini with no board connected. The adapters known are an FT232R (0403:6001) and a CH340 (1a86:7523).
-  A real one is programmed by arduino-cli on the local server (`arduino:avr:pro:cpu=16MHzatmega328`) or over Web Serial (STK500 at 57600 baud,
+  DTR; an adapter does not say which board is on it: it is taken for the project's`. The adapters known are an FT232R (0403:6001) and a
+  CH340 (1a86:7523). No message says that a Pro Mini was found, or is missing: what is found is `a USB-serial adapter`, what is missing `no
+  USB-serial adapter connected for it`;
+- **the board at 3.3 V and 8 MHz is another board**, not this one with a choice: the guide and the fidelity notes say so, for nobody to
+  wire one as the other;
+- a real one is programmed by arduino-cli on the local server (`arduino:avr:pro:cpu=16MHzatmega328`) or over Web Serial (STK500 at 57600 baud,
   as the Nano's old bootloader). Neither was tried on a real board;
 - the Uno's six examples are made on it (New Project's board, the MCP's `new_project_from_example` `board`), as on the Nano, their
   wires on its pins of the same names, the Uno's 5V on its VCC.

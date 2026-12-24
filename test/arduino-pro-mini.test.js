@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import './ui/core-hooks.js';
 import { AVR_BOARDS } from '../core/avr-chips.js';
 import { avrAssemble, avrMessage } from '../core/avr-asm.js';
+import { watchdogCycles } from '../core/bench-sim-avr-watchdog.js';
 import { AvrNode, CYCLE_PS, loadAvr8js, AVR_PRO_MINI_FIDELITY } from '../core/bench-sim-avr.js';
 import { partFidelity } from '../core/bench-kinds.js';
 import { partDef, partPins, onboardPoints } from '../core/circuit-parts.js';
@@ -21,7 +22,7 @@ import { routeWires, turnedBox } from '../core/board-chip-route.js';
 import { mcuBoard, normalizeSystem } from '../core/bench-doc.js';
 import { systemInputs, systemFromInputs, loadEngines, disposeSystem, systemReport, termCaption } from '../core/bench-run.js';
 import { runSteps } from '../core/bench-stimulus.js';
-import { MCU_USB, adapterNote, matchBoards } from '../core/bench-usb.js';
+import { MCU_USB, adapterNote, boardLines, matchBoards } from '../core/bench-usb.js';
 import { mcuIdentifyHow } from '../core/identify-mcu.js';
 import { BOOTLOADERS } from '../core/stk500.js';
 import { Optiboot, simulatedPort } from '../core/stk500-sim.js';
@@ -139,10 +140,24 @@ test('#10121 a watchdog reset: its bootloader leaves the watchdog on, so its pro
   const { n, w, said } = run({});
   assert.deepEqual([w.map((x) => x.value), n.cpu.data[20], n.value('D2')], [[0, 1, null], 1, null], 'an output, on, then an input for ever; PORF at the power-on');
   assert.equal(Math.round(w[2].t / MS), 16);
-  const TEXT = 'the watchdog reset the program (no wdr within 16 ms): the board\'s bootloader leaves the watchdog on at 16 ms, which resets it again before the program starts, until its power is cut';
+  const TEXT = 'the watchdog reset the program (no wdr within 16 ms): the board\'s bootloader leaves the watchdog on at 16 ms, which resets it again before the program starts, until its power is cut; wdt_disable() does not help, the program never reaches it: on the real board, cut its power, then load a program that keeps to its watchdog';
   assert.deepEqual(said.map((m) => [m.kind, m.text]), [['warning', TEXT]]);
-  assert.equal(t(`WARNING: Simulate Bench: mini: ${TEXT}`), 'WARNING: Simular a Bancada: mini: o watchdog reiniciou o programa (nenhum wdr em 16 ms): o bootloader da placa deixa o watchdog ligado a 16 ms, que a reinicia outra vez antes de o programa começar, até se lhe cortar a alimentação');
+  assert.equal(t(`WARNING: Simulate Bench: mini: ${TEXT}`), 'WARNING: Simular a Bancada: mini: o watchdog reiniciou o programa (nenhum wdr em 16 ms): o bootloader da placa deixa o watchdog ligado a 16 ms, que a reinicia outra vez antes de o programa começar, até se lhe cortar a alimentação; wdt_disable() não ajuda, o programa nunca lá chega: na placa real, corte-lhe a alimentação e depois carregue um programa que cumpra o seu watchdog');
   assert.ok(run({ bootloader: false }).w.length > 4, 'no bootloader: its program again and again');
+});
+
+// Arduino's ATmegaBOOT_168_atmega328.hex, run on this engine as a chip's own program (2026-12-24): its cycles from a reset to its jump
+// to the program with nothing on its serial port; it has no `wdr` and writes neither MCUSR nor WDTCSR
+const BOOT = 22209788;
+test('#10121 why: a program of ours as long as its bootloader in its place, run whole: after a watchdog reset it never ends, with wdt_disable() after it too', () => {
+  // (113 x 256 x 256 x 3 cycles or so, no wdr; then the program: the watchdog off, r21 MCUSR's, D2 high, the watchdog on at 16 ms)
+  const src = 'ldi r18, 113\na: ldi r19, 0\nb: ldi r20, 0\nc: dec r20\n brne c\n dec r19\n brne b\n dec r18\n brne a\n in r21, 0x34\n ldi r17, 0\n out 0x34, r17\n'
+    + ' ldi r16, 0x18\n sts 0x60, r16\n sts 0x60, r17\n ldi r16, 4\n out 0x0A, r16\n out 0x0B, r16\n ldi r16, 0x08\n sts 0x60, r16\nh: rjmp h';
+  const n = node(src, { bootloader: false }), w = n.advanceTo(6000 * MS).filter((x) => x.pin === 'D2' && x.value === 1);
+  const cycles = w[0].t / 62500;
+  assert.ok(cycles >= BOOT && cycles < BOOT * 1.01, `${cycles} cycles, as the bootloader's`);
+  assert.ok(BOOT > watchdogCycles(0) * 86, 'more than 86 of its 16 ms');
+  assert.deepEqual([w.length, n.value('D2')], [1, null], 'its program once in 6 s, at the power-on');
 });
 
 test('#10121 its notes, its tip, its starter: exact, each in Portuguese', () => {
@@ -157,15 +172,26 @@ test('#10121 its notes, its tip, its starter: exact, each in Portuguese', () => 
 });
 
 test('#10121 the real Pro Mini: no USB, its adapter said where it is programmed, in Portuguese too; loaded over Web Serial at its bootloader\'s 57600 baud', async () => {
-  const NOTE = 'the Arduino Pro Mini has no USB: its programs go in through a USB-serial adapter on its serial header, the adapter\'s DTR joined to its DTR';
+  const NOTE = 'the Arduino Pro Mini has no USB: its programs go in through a USB-serial adapter on its serial header, the adapter\'s DTR joined to its DTR; an adapter does not say which board is on it: it is taken for the project\'s';
   const mini = { id: 'mini', kind: 'mcu', board: ID };
   assert.deepEqual([adapterNote(mini), adapterNote({ board: 'arduino-nano' }), adapterNote({ board: 'bluepill' }), mcuIdentifyHow(ID)], [NOTE, null, null, 'reset']);
   assert.deepEqual(MCU_USB[ID].map((u) => `${u.vendor}:${u.product}`), ['0403:6001', '1a86:7523']);
   const none = matchBoards({ nodes: [mini] }, []).nodes[0].message;
-  assert.equal(none, `mini: no board connected for it (Arduino Pro Mini, USB 0403:6001 or 1a86:7523); ${NOTE}`);
-  const PT = 'o Arduino Pro Mini não tem USB: os seus programas entram por um adaptador USB-série no seu conector série, com o DTR do adaptador ligado ao seu DTR';
-  assert.equal(t(none), `mini: nenhuma placa ligada para ele (Arduino Pro Mini, USB 0403:6001 ou 1a86:7523); ${PT}`);
+  assert.equal(none, `mini: no USB-serial adapter connected for it (USB 0403:6001 or 1a86:7523); ${NOTE}`);
+  const PT = 'o Arduino Pro Mini não tem USB: os seus programas entram por um adaptador USB-série no seu conector série, com o DTR do adaptador ligado ao seu DTR; um adaptador não diz que placa está nele: toma-se pela do projeto';
+  assert.equal(t(none), `mini: nenhum adaptador USB-série ligado para ele (USB 0403:6001 ou 1a86:7523); ${PT}`);
   assert.equal(t(`NOTE: mini: ${NOTE}.`), `NOTE: mini: ${PT}.`);
+  // (what is found is an adapter, one, several, or another than its own: never a Pro Mini)
+  const ft = (serial) => ({ vendor: '0403', product: '6001', serial, name: null, port: null }), of = (devices, usb) => matchBoards({ nodes: [{ ...mini, usb }] }, devices);
+  const said1 = [boardLines(of([ft('A1')]), [ft('A1')]).at(-1).trim(), ...[of([ft('A1'), ft('A2')]), of([ft('A1')], { serial: 'B7' }), of([ft('A1'), ft('A2')], { serial: 'B7' })].map((m) => m.nodes[0].message)];
+  assert.deepEqual(said1, ['mini: a USB-serial adapter, USB 0403:6001, serial A1',
+    'mini: 2 connected USB-serial adapters could be its (USB 0403:6001, serial A1; USB 0403:6001, serial A2): give it its adapter\'s serial number',
+    'mini: its adapter (serial B7) is not connected; another USB-serial adapter is (USB 0403:6001, serial A1): use it if its board is on it',
+    'mini: its adapter (serial B7) is not connected; 2 other USB-serial adapters are (USB 0403:6001, serial A1; USB 0403:6001, serial A2): use the one its board is on']);
+  assert.deepEqual(said1.map((x) => t(x)), ['mini: um adaptador USB-série, USB 0403:6001, número de série A1',
+    'mini: 2 adaptadores USB-série ligados podem ser o seu (USB 0403:6001, número de série A1; USB 0403:6001, número de série A2): dê-lhe o número de série do seu adaptador',
+    'mini: o seu adaptador (número de série B7) não está ligado; está outro adaptador USB-série (USB 0403:6001, número de série A1): use-o se a sua placa estiver nele',
+    'mini: o seu adaptador (número de série B7) não está ligado; estão 2 outros adaptadores USB-série (USB 0403:6001, número de série A1; USB 0403:6001, número de série A2): use aquele em que está a sua placa']);
   assert.deepEqual(BOOTLOADERS[ID], { baud: 57600, chip: 'ATmega328P', signature: [0x1e, 0x95, 0x0f], page: 128, flash: 30720 });
   const boot = new Optiboot({ baud: 57600 }), port = simulatedPort(boot, { usbVendorId: 0x0403, usbProductId: 0x6001 }), said = [], read = api.readFile;
   api.readFile = async () => SKETCH;

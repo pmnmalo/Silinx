@@ -283,11 +283,17 @@ simulated: nothing reads what they send.
 analog inputs, A6 and A7. Its A4 to A7 are holes inside the board: on a breadboard a wire goes to each. Three things are its own:
 
 - **It has no USB**: a USB-serial adapter on its serial header programs it and carries its `Serial` (the bench's *Serial (USB)* terminal).
+  Silinx sees the adapter, not what is on it: it takes the board for the project's, so look that it is this one.
 - **After a watchdog reset it does not start again.** Its bootloader leaves the watchdog on at 16 ms and takes longer than that, so the
-  board is reset again and again until its power is cut. The bench does so too, and the console says it.
+  board is reset again and again until its power is cut. The bench does so too, and the console says it. `wdt_disable()` at the start of
+  the sketch does not help: the sketch never gets there. On the real board, cut its power, then load a sketch that calls `wdt_reset()`
+  in time.
 - **A sketch can read why it started**: `MCUSR` keeps its bits.
 
-Not simulated: the Pro Mini at 3.3 V and 8 MHz, RAW (its regulator) and RST. Programming it was not tried on a real board.
+**The Pro Mini at 3.3 V and 8 MHz is another board**, not simulated, though it looks the same: its pins are at 3.3 V, so do not wire it as
+this one (5 V on a pin may damage it), and a program built for 16 MHz runs at half the speed on it. Read what is written on yours, or
+measure its VCC. Not simulated either: RAW (its regulator) and RST. Programming it was not tried on a real board, neither from the
+browser nor with arduino-cli.
 
 The watchdog also wakes a sleeping program by its interrupt (`WDIE`, `ISR(WDT_vect)`), from power-down too.
 

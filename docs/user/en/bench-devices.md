@@ -524,7 +524,7 @@ Edge); with the local server, **Program** of an Arduino whose board it does not 
 *Choose the Board* window. An Arduino Mega 2560 and a Leonardo have other bootloaders: they are programmed by the local server, through arduino-cli.
 
 An Arduino Pro Mini has no USB: join a USB-serial adapter (5 V) to its serial header, the adapter's DTR to the board's, and choose
-the adapter's port. The console reminds you of it before programming.
+the adapter's port. The console reminds you of it before programming. Silinx finds the adapter, never the board on it.
 
 A Raspberry Pi Pico's, a Pico 2's or an ESP32's MicroPython program is written on its board over MicroPython's raw REPL,
 as mpremote does it, with nothing to install: its program (its top) as `main.py`, its folder's other `.py` files at
