@@ -458,7 +458,10 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   VHDL gives it (numeric_std: a sum its longest operand's, an integer beside a vector the vector's, a product both
   operands'), where Verilog would take its context's; a cast (`8'(a + 1) == 0`, `$signed({1'b0, i})`; a generic's width, a
   concatenation or a mask) is written where the value would change, none elsewhere (`y = a + 1`); `mod` has the divisor's
-  sign. An `integer` generic that gives a vector its width is taken as a positive one. **The operator and the function are
+  sign. An `integer` generic that gives a vector its width is taken as a positive one. **An array of vectors assigned or
+  compared whole** (#10476, `core/translate-ver-arrays.js`), a slice of it, an `&` of arrays or an aggregate, is written one element
+  at a time, as Verilog has it (a variable's copy over itself in the order that keeps its values); refused where a slice's bounds are
+  not constant, or where the elements of a variable change places. A process's constants and its arrays keep their values (#10480). **The operator and the function are
   the ones VHDL chooses** (#9992, #9759: the type pass's, `core/translate-vhdl-types.js`): with `std_logic_signed` a
   `std_logic_vector` is a signed number in its operators and `conv_integer`; with `std_logic_arith` an `unsigned` beside a
   `signed` is a signed one bit longer, a `std_logic` 0 or 1, and `conv_unsigned`, `conv_signed`, `conv_std_logic_vector`,
