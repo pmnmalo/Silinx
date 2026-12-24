@@ -420,7 +420,9 @@ function processV(cx, p) {
     cx.declared.add(as);
     const R = resolveType(cx, d.type);
     declare(cx, d.name, 'var', R, { as });
-    cx.extraDecls.push(`${declText(typeDecl(cx, R, true), as)}${d.init && R.k !== 'array' ? ` = ${givenV(cx, d.init, R)}` : ''};`);
+    const init = d.init ?? d.value;
+    if (R.k === 'array' && init) fillArray(cx, as, R, init, d);
+    cx.extraDecls.push(`${declText(typeDecl(cx, R, true), as)}${init && R.k !== 'array' ? ` = ${givenV(cx, init, R)}` : ''};`);
   }
   const out = processBody(cx, p);
   for (const [n, e] of hidden) cx.names.set(n, e);
