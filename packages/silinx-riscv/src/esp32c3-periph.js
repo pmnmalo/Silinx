@@ -10,7 +10,7 @@ export class Peripheral {
     this.chip = chip;
     this.name = name;
     this.r = new Map();   // the registers that keep what is written: offset -> value
-    chip.bus.device(name, base, size, {
+    const region = chip.bus.device(name, base, size, {
       // (a byte or a halfword is a part of its 32-bit register)
       read: (off, n) => this.read(off & ~3) >>> (8 * (off & 3)) & (n === 4 ? -1 : (1 << (8 * n)) - 1),
       write: (off, n, v) => {
@@ -19,6 +19,7 @@ export class Peripheral {
         this.write(off & ~3, ((this.kept(off & ~3) & ~mask) | ((v << shift) & mask)) >>> 0);
       },
     });
+    region.peripheral = this;
   }
 
   /** The value register `off` keeps (0: never written). */
@@ -29,6 +30,13 @@ export class Peripheral {
   write(off, value) { this.r.set(off, value >>> 0); }
 
   reset() { this.r.clear(); }
+
+  // (a busy wait's, esp32c3-wait.js)
+  /** Whether a read of register `off` changes nothing and gives the same until the next event or a write. */
+  steady() { return false; }
+
+  /** Whether a write of `value` to register `off` now changes nothing. */
+  noEffect() { return false; }
 
   next() { return Infinity; }
 

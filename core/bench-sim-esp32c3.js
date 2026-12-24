@@ -51,7 +51,7 @@ class Esp32c3Board {
     this.dbg = new ArmCalls(program);
     this.onVar = this.onReg = this.hit = null;
     const { chip } = this.node, plain = chip.runTo.bind(chip), reset = chip.resetChip.bind(chip);
-    chip.runTo = t => (this.onVar || this.onReg || this.dbg.active || this.dbg.halted ? this.runProgram(t) : plain(t));
+    chip.runTo = (t, park) => (this.onVar || this.onReg || this.dbg.active || this.dbg.halted ? this.runProgram(t) : plain(t, park));
     // (a reset, a watchdog's: its calls over)
     chip.resetChip = () => { reset(); this.dbg.frames.length = 0; this.wasReset = true; };
   }
@@ -61,6 +61,7 @@ class Esp32c3Board {
   runProgram(t) {
     const { chip } = this.node, { cpu } = chip, { dbg } = this;
     if (dbg.halted) return;
+    chip.settle();
     while (chip.ps < t && !cpu.halted) {
       const left = Math.max(1, Math.ceil((t - chip.ps) / chip.psPerCycle));
       this.wasReset = false;

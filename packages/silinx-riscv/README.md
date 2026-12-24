@@ -63,6 +63,9 @@ cpu.halted;    // { reason: 'breakpoint', pc: 0x80000004 }
 - **Watchdogs:** the timer groups', the RTC's and the super watchdog, on after a reset as the ROM leaves them: a program
   that does not turn them off is reset, and told so.
 
+- **Busy waits:** a loop that only looks at the system timer, at a pin or at a UART's flag is not run turn by turn: it is
+  passed to its end, or to the next event, the state after it the one its turns would leave (`src/esp32c3-wait.js`).
+
 What it does not do, or assumes:
 
 - the ROM (its boot and its functions) and the flash are not there: `load` puts an image's segments in the memories and

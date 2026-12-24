@@ -752,6 +752,10 @@ An ESP32 DevKitC (`board: 'esp32-devkitc'`, #5495, `core/bench-sim-esp32.js`) is
     (`GPIO0`…), its level 0, 1 or floating.
   - **Its watchdogs are on after a reset**, as the chip's ROM leaves them: a program that does not turn them off is reset
     (after about a second, by the super watchdog first), said in the run's messages as an error with the watchdog's name.
+  - **Its busy waits** (#10385, `packages/silinx-riscv/src/esp32c3-wait.js`): a loop that only looks at the system timer
+    (`sleep_ms`), at a pin or at a UART's flag is not run turn by turn, but passed to its end or to the next event (an
+    interrupt, an input, a watchdog), with the state, the times and the messages its turns would give. With a breakpoint,
+    a step, or its variables or registers in the waves, every instruction is run.
   - **Behind the node contract** (`core/bench-sim-esp32c3.js`, `esp32c3Contract`): its pins inputs and outputs at 3.3 V, its
     state its inputs replayed, its fidelity notes `ESP32C3_FIDELITY`. A crash (an illegal instruction, an access fault)
     is an error in the run's messages; what is not modelled, a warning, said once.
