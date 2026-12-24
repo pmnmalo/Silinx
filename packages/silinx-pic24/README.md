@@ -170,7 +170,7 @@ counted at once; with none its clock is RC1's level, given from outside), an ext
 ## C for the mid-range PIC
 
 `silinx-pic24/pic16-cc` ([#10325](https://github.com/pmnmalo/Silinx/issues/10325)) compiles C for the PIC16F877A, PIC16F627A,
-PIC16F628A and PIC16F648A, to their `.hex`, with no assembler or linker apart. It is being written: a first part of C, below.
+PIC16F628A and PIC16F648A, to their `.hex`, with no assembler or linker apart: the part of C below.
 
 ```js
 import { compile } from 'silinx-pic24/pic16-cc';

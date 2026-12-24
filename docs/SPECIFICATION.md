@@ -1512,7 +1512,14 @@ PIC16F877A is a device of the bench, on the PICDEM 2 Plus (`picdem2plus`), and t
   glass stays blank and its RS-232 port is not joined: neither is simulated, and the LCD's tip and the guide say so. Its
   cable is the USART's UART, on RB2 and RB1, which are not its RS-232 connector's pins; the device has no I²C. The bench
   has the PIC16F628A alone: the other two chips are the package's.
-- **Their program** is a given `.hex`, or C that Silinx does not build: it has no PIC16 C compiler, so its Build is not offered
+- **A C compiler of Silinx's own** (`silinx-pic24/pic16-cc`, #10325; decided, Pedro, 2026-12-24: MIT, as the package): C to a
+  `.hex` in JavaScript, for the PIC16F877A, PIC16F627A, PIC16F628A and PIC16F648A, with no assembler or linker apart. It is
+  the package's alone so far: the IDE, the MCP server and the grading do not build with it. What it does not take is an
+  error on its line, never other code: `float`, `printf`, recursion, pointers to functions, assembly. It is made from
+  the data sheets, Microchip's public guide and the C standard, with nothing of XC8 or SDCC in it, and is not a copy of XC8. Its
+  results are compared with avr-gcc's by random programs run on both chips' emulators; the package's README says what
+  it takes and what it warns of.
+- **Their program** is a given `.hex`, or C that Silinx does not build yet: its Build is not offered
   and the build plan says to build the C with Microchip's XC8 and give the `.hex` as the device's Firmware. A new
   project has a starter `main.c` for XC8 and no firmware. Its drawings make no code yet. Silinx does not program the real
   board: Program says to load the `.hex` with MPLAB IPE and a PICkit on its ICD connector.
