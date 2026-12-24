@@ -38,8 +38,9 @@ export const PICDEM4_PLACES = [
   place('lcd', 'LCD1', 1241.5, 102, 513, 184),
 ];
 
-/** The board's drawing: its SVG's body, PICDEM4_ART's size; `chip` the device in U7. */
+/** The board's drawing: its SVG's body, PICDEM4_ART's size; `chip` the device in its socket: U7, or an 8-pin one's U5, in its upper pins. */
 export function picdem4Art(chip = 'PIC16F628A') {
+  const small = /^PIC12/.test(chip);
   const rect = (x, y, w, h, fill, rx = 0, edge = null) => `<rect x="${+x}" y="${+y}" width="${+w}" height="${+h}" rx="${+rx}" fill="${fill ? C[fill] : 'none'}"${edge ? ` stroke="${C[edge]}" stroke-width="3"` : ''}/>`;
   const disc = (x, y, r, fill, edge = null) => `<circle cx="${+x}" cy="${+y}" r="${+r}" fill="${fill ? C[fill] : 'none'}"${edge ? ` stroke="${C[edge]}" stroke-width="3"` : ''}/>`;
   const line = (d, colour, width) => `<path d="${esc(d)}" fill="none" stroke="${C[colour]}" stroke-width="${+width}"/>`;
@@ -72,9 +73,9 @@ export function picdem4Art(chip = 'PIC16F628A') {
   const SIDE = 36.5;
   const socket = (name, x, y, n) => part(name, rect(x - SIDE - 11, y - 14, 2 * SIDE + 22, (n - 1) * PITCH + 28, 'black', 2) + rect(x - 18, y + 10, 36, (n - 1) * PITCH - 20, 'pcb')
     + [-SIDE, SIDE].map((dx) => each(n, (k) => disc(x + dx, y + k * PITCH, 9, 'gold') + disc(x + dx, y + k * PITCH, 4, 'black'))).join(''));
-  const dip = (name, x, y, n, lines) => part(name, [-SIDE, SIDE].map((dx) => each(n, (k) => rect(x + dx - 9, y + k * PITCH - 6, 18, 12, 'metal', 2))).join('')
+  const dip = (name, x, y, n, lines, size = 18) => part(name, [-SIDE, SIDE].map((dx) => each(n, (k) => rect(x + dx - 9, y + k * PITCH - 6, 18, 12, 'metal', 2))).join('')
     + rect(x - SIDE + 8, y - 13, 2 * SIDE - 16, (n - 1) * PITCH + 26, 'chip', 3) + disc(x, y - 13, 6, 'black')
-    + lines.map((t, i) => svgText(x + (i - (lines.length - 1) / 2) * 19 + 5, y + ((n - 1) * PITCH) / 2, t, { size: 18, fill: C.metal, rotate: true })).join(''));
+    + lines.map((t, i) => svgText(x + (i - (lines.length - 1) / 2) * 19 + 5, y + ((n - 1) * PITCH) / 2, t, { size, fill: C.metal, rotate: true })).join(''));
   const pads = (x, y, w, n, step) => each(n, (k) => rect(x, y + k * step, w, step / 2, 'gold'));
   const [jx, jy] = RB0, row = (k) => jy + k * PITCH, col = (k) => jx + k * PITCH;
 
@@ -125,7 +126,7 @@ export function picdem4Art(chip = 'PIC16F628A') {
     + frame(610, 803, 803, 919) + header('J7', 2, 641, 859, false, 0) + header('J9', 2, 641, 888, false, 0) + part('Y2', line('M694,863h26M694,875h26', 'metal', 4) + rect(718, 856, 72, 26, 'metal', 5, 'metalEdge')) + cap('C13', 726, 836, false) + cap('C12', 726, 902, false)
     + names([[706, 820, 'REAL TIME CLOCK', 15], [622, 847, 'J7', 11], [623, 908, 'J9', 11], [657, 915, 'ON/OFF', 13], [779, 841, 'C13', 12], [779, 912, 'C12', 12]])
     // the sockets: the device in the PIC16's of 18 pins, the others empty
-    + socket('U5', 413, 703, 7) + dip('U7', 522, 680, 9, [chip]) + rect(478, 671, 88, 212, null, 2, 'silk') + socket('U8', 854, 682, 9)
+    + socket('U5', 413, 703, 7) + (small ? socket('U7', 522, 680, 9) + dip('U5-8', 413, 703, 4, [chip], 15) : dip('U7', 522, 680, 9, [chip])) + rect(478, 671, 88, 212, null, 2, 'silk') + socket('U8', 854, 682, 9)
     + names([[412, 684, 'U5'], [524, 661, 'U7'], [854, 663, 'U8'], [413, 885, 'PIC 16', 16], [413, 904, '8/14 PIN', 16], [521, 904, 'PIC 16', 16], [521, 923, '18 PIN', 16], [854, 913, 'PIC 18', 16], [854, 932, '18 PIN', 16]])
     + cap('C17', 352, 732) + cap('C22', 588, 813) + cap('C23', 915, 815) + names([[351, 787, 'C17'], [588, 773, 'C22'], [916, 775, 'C23']])
     // the RS-232: its connector J6, its level shifter U2; the debugger's jack J5

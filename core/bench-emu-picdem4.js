@@ -1,5 +1,5 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// The PICDEM 4 of a bench's run (#10068, core/bench-emu.js): an 18-pin PIC16 node's board, its parts as on the bench
+// The PICDEM 4 of a bench's run (#10068, core/bench-emu.js): a PIC16 node's board, its parts that reach its chip as on the bench
 // (silinx-pic24/pic16's PICDEM_4): its LEDs (RA0 to RA3, RB4 to RB7, lit by a 1), its buttons S1 and S3 (a press grounds RA4,
 // RB0) and S2 (RA5: the reset, when the configuration word makes it MCLR), its potentiometers R33, R34, R15 and R12 (RA0 to
 // RA3), all through the node's inputs (core/bench-sim-pic16.js). Its LCD and its RS-232 port do nothing yet.
@@ -8,7 +8,7 @@
 //   picdem4State(sim, b, lit)  setPicdem4Input(sim, b, 'S1', 1)
 //
 // Isomorphic ES module, no DOM.
-import { PICDEM_4 } from '../packages/silinx-pic24/src/pic16/index.js';
+import { picdem4Of } from '../packages/silinx-pic24/src/pic16/index.js';
 import { picdemOf } from './bench-sim-pic16.js';
 import { headerInputs } from './bench-emu-pins.js';
 
@@ -17,7 +17,7 @@ const POT = { kind: 'pot', min: 0, max: 1 }, REST = 0.5;
 /** The PICDEM 4 of a PIC16 node: its buttons and its potentiometers where no link reaches their pins; its outputs its
  *  LEDs' pins (watched). */
 export function picdem4Board(n, b, driven, used = driven) {
-  const { leds, buttons, analog } = PICDEM_4;
+  const { leds, buttons, analog } = picdem4Of(b.mcu);
   const inputs = Object.entries(buttons).filter(([, pin]) => !driven.has(`${n.id}.${pin}`)).map(([name, pin]) => ({ pin: name, kind: 'button', nodePin: pin }))
     .concat(Object.entries(analog).filter(([, pin]) => !used.has(`${n.id}.${pin}`)).map(([name]) => ({ pin: name, ...POT, nodePin: `~${name}` })))
     .concat(headerInputs(n, b, used, [...Object.values(buttons), ...Object.values(analog)]));

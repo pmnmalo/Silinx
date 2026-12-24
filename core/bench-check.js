@@ -270,6 +270,7 @@ function checkMcu(n, at, { files }, { err, warn }) {
     else if (files && !files.includes(n.firmware) && b?.build === 'stm32' && nodeStm32(n, files).hex === n.firmware) warn(`${n.id}: its firmware ${n.firmware} is not built yet (Implement's Build makes it from its C)`, ref);
     else if (files && !files.includes(n.firmware)) err(`${n.id}: no firmware ${n.firmware} in the project`, ref);
   }
+  // (another chip of its board's socket, #10068: its own pins, with its own levels)
   const pins = b && boardDescription(b.id, { mcu: n.mcu }).pins, has = p => !b || pins.has(String(p).toUpperCase());
   const pin = (p, dir) => ({ pin: String(p).toUpperCase(), dir, ...levelsOf(pins?.get(String(p).toUpperCase())), takes5V: b ? takes5V(b.id, p) : null });
   for (const f of n.interfaces) {
@@ -277,7 +278,7 @@ function checkMcu(n, at, { files }, { err, warn }) {
     if (f.kind === 'uart') {
       if (!b) continue;   // (no board: said)
       const u = Object.entries(b.uarts).find(([k]) => lc(k) === lc(f.name))?.[1];
-      if (!u) { err(`${n.id}: the ${b.name} has no UART ${f.name} (its UART: ${Object.keys(b.uarts).join(', ')})`, ref); continue; }
+      if (!u) { err(`${n.id}: the ${b.name} has no UART ${f.name} (its UART: ${Object.keys(b.uarts).join(', ') || 'none'})`, ref); continue; }
       const tx = String(f.tx ?? u.tx).toUpperCase(), rx = String(f.rx ?? u.rx).toUpperCase();
       if (tx === u.rx && rx === u.tx) { err(`${n.id}.${f.name}: TX and RX crossed: the ${b.name}'s TX is ${u.tx}, its RX ${u.rx}`, ref); continue; }
       if ((tx !== u.tx || rx !== u.rx)) { err(`${n.id}.${f.name}: the ${b.name}'s ${f.name} is TX ${u.tx}, RX ${u.rx}`, ref); continue; }

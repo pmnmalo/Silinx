@@ -207,8 +207,9 @@ export function drawBoard(g, p, d, live = null, sig = null, { inside = false, de
     if (inside && hasMcuChip(d)) drawMcuChip(art, d);
   } else if (MCU_ART[id]?.picdemArt) {
     // (the PICDEM 2 Plus's and the PICDEM 4's, their parts live on the bench's run, #5506, #10068)
-    art.append(svgEl(a.w, a.h, MCU_ART[id].picdemArt(nodeMcuBoard({ board: d.board, mcu: p.mcu }).mcu)));
-    MCU_ART[id].drawPicdemParts(art, live);
+    const { mcu: chip } = nodeMcuBoard({ board: d.board, mcu: p.mcu });
+    art.append(svgEl(a.w, a.h, MCU_ART[id].picdemArt(chip)));
+    MCU_ART[id].drawPicdemParts(art, live, chip);
   } else {
     // (an Arduino's LED L and power LED; an ESP32's power LED, #5495, #6645; a Pico's LED, no power LED, #5898, #6644, a Pico
     // W's none live, its wireless chip's, #8515; a XIAO ESP32S3's on GPIO21, a D1 mini's or a NodeMCU's on GPIO2, #10123; a

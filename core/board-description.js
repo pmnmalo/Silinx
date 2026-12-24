@@ -54,6 +54,7 @@ const tolerant = (b, pin) => { const t = toleranceOf(b); return listed(t?.yes, p
 const ESP32_C3_S3 = { at: 3.3, '': { vih: 2.475, voh: 2.64 } };   // (0.75 VDD, 0.8 VDD)
 const volts = (v) => Math.round(v * 1000) / 1000;
 const F62XA = { at: 5, pins: [['RA4-5', { vih: 4 }], ['RA0-3 RA6-7', { vih: 4, voh: 4.3 }], ['RB0-7', { vih: 2, voh: 4.3 }]] };   // (DS40044G, below)
+const F675 = { at: 5, pins: [['GP3', { vih: 2 }], ['GP2', { vih: 4, voh: 4.3 }], ['GP0-1 GP4-5', { vih: 2, voh: 4.3 }]] };
 const HIGHS = {
   // DS312 v4.2, tables 80 (VIH) and 81 (VOH: VCCO - 0.4 V, VCCO at its nominal)
   spartan3e: { LVTTL: { vih: 2, voh: 2.4 }, LVCMOS33: { vih: 2, voh: 2.9 }, LVCMOS25: { vih: 1.7, voh: 2.1 }, LVCMOS18: { vih: 0.8, voh: 1.4 },
@@ -76,6 +77,8 @@ const HIGHS = {
   // DS30487D, section 18.4, at 5 V (the same parameters) and tables 1-2, 5-1 and 5-3 (RB0 to RB5 a Schmitt trigger as a peripheral's
   // alone); RA4 a full output, RA5 an input only
   PIC16F88: { at: 5, pins: [['RA5', { vih: 4 }], ['RA4 RA6-7', { vih: 4, voh: 4.3 }], ['RA0-3 RB0-7', { vih: 2, voh: 4.3 }]] },
+  // DS41190G, section 12.6, at 5 V (the same parameters) and table 1-1 (GP2 a Schmitt trigger, the others TTL); GP3 an input only
+  PIC12F675: F675, PIC12F629: F675,
   // the ESP32-C3's datasheet 2.5 and the ESP32-S3's 2.2, tables 5-4, the modules' of the DevKits too
   'ESP32-C3': ESP32_C3_S3, 'ESP32-C3-MINI-1': ESP32_C3_S3, 'ESP32-S3': ESP32_C3_S3, 'ESP32-S3-WROOM-1': ESP32_C3_S3,
   // ESP8266EX datasheet 7.1, table 5-1 (VIH: 0.75 VIO; VOH: 0.8 VIO; at 3.3 V), its GPIOs' (its board's A0 an analog input alone)
@@ -98,13 +101,14 @@ function mcuHighs({ mcu: chip, vio }, pin) {
 // a clock's frequency by its period as a resource says it ('20 ns'), or null
 const hzOf = (period) => { const m = /^([\d.]+)\s*ns$/.exec(period ?? ''); return m ? Math.round(1e9 / Number(m[1])) : null; };
 
-// the connectors of the board `id`, from its drawing (core/circuit-boards.js: each pin's `conn` and `no`)
-function connectorsOf(id) {
-  const by = new Map();
+// the connectors of the board `id`, from its drawing (core/circuit-boards.js: each pin's `conn` and `no`); `lines`: the pins the
+// chip in its socket has on them (core/boards-mcu.js), a line with none of its pins not connected
+function connectorsOf(id, lines) {
+  const by = new Map(), onLine = (l) => (lines ? lines[l] ?? null : l);
   for (const p of BOARD_PARTS.find((d) => d.board === id)?.pins ?? []) {
     if (!p.conn) continue;
     if (!by.has(p.conn)) by.set(p.conn, []);
-    by.get(p.conn).push({ no: p.no ?? null, name: p.name, pin: p.dir === 'board' ? String(p.loc ?? p.as ?? p.name).toUpperCase() : null, supply: p.supply ? p.volts ?? 0 : null });
+    by.get(p.conn).push({ no: p.no ?? null, name: p.name, pin: p.dir === 'board' ? onLine(String(p.loc ?? p.as ?? p.name).toUpperCase()) : null, supply: p.supply ? p.volts ?? 0 : null });
   }
   return [...by].map(([name, pins]) => ({ name, pmod: isPmod(pins), pins }));
 }
@@ -129,7 +133,7 @@ function fpgaBoard({ board, device, resources }) {
 // a processor board's (its clock its chip's own: no pin of the board)
 const mcu = (b) => ({ id: b.id, name: b.name, class: 'mcu', kind: boardKind(b), pins: new Map(b.pins.map((id) => [id, { id, label: null, std: null, volts: b.vio ?? null, tolerant: tolerant(b, id), ...mcuHighs(b, id) }])),
   tolerance: toleranceOf(b) && { source: toleranceOf(b).source, when: toleranceOf(b).when ?? null },
-  connectors: connectorsOf(b.id), clocks: [{ name: b.mcu, pin: null, hz: b.clockHz }] });
+  connectors: connectorsOf(b.id, b.lines), clocks: [{ name: b.mcu, pin: null, hz: b.clockHz }] });
 
 /**
  * The board `id`'s description (`variant`: an FPGA board's; `mcu`: the chip in a processor board's socket, its node's, #10068), or null for no such board: { id, name, class (core/
