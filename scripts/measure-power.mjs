@@ -7,10 +7,15 @@
 //
 //   SILINX_ISE_HOST=user@host node scripts/measure-power.mjs        ISE over ssh (the host only from the
 //                                                                    environment, never written in a file)
+//   SILINX_ISE_REMOTE_DIR=dir …                                      its folder there, one Docker shares (silinx-measure-power
+//                                                                    in its home without it)
 //   SILINX_ISE_HOST=local node scripts/measure-power.mjs            the ISE Docker image on this machine
 //   ... node scripts/measure-power.mjs --only vga                    these examples only (comma-separated),
 //                                                                    their runs merged into the JSON's
-//   node scripts/measure-power.mjs --fit                             the coefficients from the JSON (no ISE)
+//   ... node scripts/measure-power.mjs --part xc3s1600e --out f.json a die no board here has (#10099): the examples on
+//                                                                    the Nexys2-1200's pins (its package), the runs in
+//                                                                    f.json alone, never in the JSON
+//   node scripts/measure-power.mjs --fit [--from f.json]             the coefficients from the JSON (no ISE), or from f.json
 //   node scripts/measure-power.mjs --compare                         the estimate of each example (the
 //                                                                    Silinx toolchain) against the JSON's XPower
 //
@@ -22,6 +27,9 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const FIXTURE = path.join(ROOT, 'scripts/data/xpower-examples.json');
+
+// (the dies measured on another's pins: the Nexys2-1200's package)
+const OTHER_PARTS = ['xc3s1600e'];
 
 /** The numbers of XPower 14.7's verbose text report (xpwr -v): its summary, supplies and per-element tables. */
 function parseXpower(text) {
@@ -168,6 +176,23 @@ export async function silinxEstimate(example, target, { placements } = {}) {
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 }
 
+/** The value after an option of the command line (null without it). */
+const opt = (argv, name) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] ?? '' : null);
+
+/** The command line's part, file, examples and fit's file, checked: { part, out, only, from } or { error }. */
+export function options(argv, examples, parts) {
+  const part = opt(argv, '--part'), out = opt(argv, '--out'), from = opt(argv, '--from'), list = opt(argv, '--only');
+  const only = list === null ? null : list.split(','), unknown = (only || []).filter(e => !examples.includes(e));
+  if (unknown.length) return { error: `not an example: ${unknown.join(', ')}` };
+  if (part !== null && !parts.includes(part)) return { error: `--part: ${part || 'nothing'} is not one of ${parts.join(', ')}` };
+  if ((part === null) !== (out === null) || out === '' || out?.startsWith('--')) return { error: '--part and --out file go together: a part of no board is never written in the JSON' };
+  if (out !== null && path.resolve(out) === FIXTURE) return { error: `--out: not ${path.relative(ROOT, FIXTURE)}, the boards' own` };
+  return { part, out, only, from };
+}
+
+/** An example's project on the board's pins with another part of the board's package in its place. */
+export const onPart = (project, part) => ({ ...project, device: { ...project.device, part } });
+
 async function measure() {
   const HOST = process.env.SILINX_ISE_HOST;
   if (!HOST) { console.error('set SILINX_ISE_HOST=user@host (the machine with the ISE Docker image), or local; or --fit'); process.exit(2); }
@@ -177,32 +202,33 @@ async function measure() {
   fs.mkdirSync(process.env.SILINX_CONFIG_DIR, { recursive: true });
   const image = process.env.SILINX_ISE_IMAGE || 'xilinx/ise:14.7', settings = '/opt/Xilinx/14.7/ISE_DS/settings64.sh';
   fs.writeFileSync(path.join(process.env.SILINX_CONFIG_DIR, 'config.json'), JSON.stringify(host
-    ? { mode: 'ssh', ssh: { host: host[2], user: host[1] || '', remoteDir: 'silinx-measure-power', image, settings } }
+    ? { mode: 'ssh', ssh: { host: host[2], user: host[1] || '', remoteDir: process.env.SILINX_ISE_REMOTE_DIR || 'silinx-measure-power', image, settings } }
     : { mode: 'docker', docker: { image, platform: 'linux/amd64', settings } }));
   const { S3E_TARGETS: TARGETS, exampleProject } = await import('./example-project.mjs');
   const { EXAMPLE_ORDER: EXAMPLES } = await import('../core/examples.js');
-  const only = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1].split(',') : null;
-  const unknown = (only || []).filter(e => !EXAMPLES.includes(e));
-  if (unknown.length) { console.error(`not an example: ${unknown.join(', ')}`); process.exit(2); }
+  const { part, out, only, error } = options(process.argv, EXAMPLES, OTHER_PARTS);
+  if (error) { console.error(error); process.exit(2); }
   const { createJob } = await import('../server/jobs.js');
   const { runImplementation } = await import('../server/ise.js');
   const runs = [];
   let release = null;
   try {
     for (const example of only || EXAMPLES) {
-      for (const t of TARGETS) {
-        const { dir, project } = exampleProject(example, t, path.join(tmp, 'p'));
+      for (const t of part ? TARGETS.filter(x => x.variant === '1200') : TARGETS) {
+        const { dir, project: own } = exampleProject(example, t, path.join(tmp, 'p')), project = part ? onPart(own, part) : own;
         const job = createJob('power', j => runImplementation(j, { project, projectDir: dir, steps: ['synth', 'translate', 'map', 'par', 'trce', 'xpwr'] }));
         while (job.status === 'running') await new Promise(r => setTimeout(r, 1000));
         if (job.status !== 'ok') throw new Error(`${example} on the ${t.board}-${t.variant}: ${job.lines.filter(l => /ERROR/.test(l)).join('\n')}`);
         const x = parseXpower(fs.readFileSync(path.join(dir, 'build', `${project.top}.pwr`), 'latin1'));
         release ||= x.release;
+        if (part && x.part !== part) throw new Error(`${example}: XPower's report is of the ${x.part}, not the ${part}`);
         runs.push({ example, board: t.board, variant: t.variant, ...summarize(x) });
-        console.log(`${example} ${t.board}-${t.variant}: ${x.summary.Total} mW`);
+        console.log(`${example} ${part || `${t.board}-${t.variant}`}: ${x.summary.Total} mW`);
         fs.rmSync(dir, { recursive: true, force: true });
       }
     }
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+  if (out) { fs.writeFileSync(out, `${JSON.stringify({ tool: `XPower ${release}`, part, runs }, null, 1)}\n`); console.log(`wrote ${out} (${runs.length} runs)`); return; }
   fs.mkdirSync(path.dirname(FIXTURE), { recursive: true });
   const all = only ? mergeRuns(JSON.parse(fs.readFileSync(FIXTURE, 'utf8')).runs, runs, EXAMPLES, TARGETS) : runs;
   fs.writeFileSync(FIXTURE, `${JSON.stringify({ tool: `XPower ${release}`, command: 'xpwr -v (default activity rates, no simulation), ISE 14.7 implementation of each example', runs: all }, null, 1)}\n`);
@@ -221,7 +247,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
     }
   } else {
     if (!process.argv.includes('--fit')) await measure();
-    const { runs } = JSON.parse(fs.readFileSync(FIXTURE, 'utf8'));
+    const { runs } = JSON.parse(fs.readFileSync(opt(process.argv, '--fit') !== null ? opt(process.argv, '--from') || FIXTURE : opt(process.argv, '--out') || FIXTURE, 'utf8'));
     console.log(JSON.stringify(fit(runs), null, 1));
   }
 }
