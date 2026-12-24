@@ -46,6 +46,29 @@ test('ngspice: the 74LS14\'s RC oscillator recorded, one way: its capacitor in n
   near(Math.max(...late), 1.6, 0.02, 'its high');
 });
 
+test('#10266 a diode into an RC on a square wave: the circuit\'s own solver against ngspice, within 2 mV', async () => {
+  // FG1 200 Hz (0 to 5 V) through D1 into C1 1 µF, R1 2 kΩ across it: charged through the diode, discharged through R1
+  const parts = [{ id: 'P1', type: 'supply', x: -20, y: -20 }, { id: 'FG1', type: 'function-generator', x: 0, y: 0, hz: 200 }, { id: 'D1', type: 'diode', x: 6, y: 0 },
+    { id: 'C1', type: 'capacitor', x: 14, y: 0, farads: 1e-6 }, { id: 'R1', type: 'resistor', x: 14, y: 6, ohms: 2000 }];
+  const at = (ref) => { const [id, n] = ref.split('.'); const q = partPins(parts.find((p) => p.id === id)).find((x) => String(x.n) === n); return [q.x, q.y]; };
+  const wires = [];
+  for (const l of [['FG1.1', 'D1.1'], ['D1.2', 'C1.1', 'R1.1'], ['P1.2', 'FG1.2', 'C1.2', 'R1.2']]) for (const r of l.slice(1)) wires.push({ id: `w${wires.length + 1}`, points: [at(l[0]), at(r)] });
+  const s = createCircuitSim(normalizeCircuit({ name: 'rect', parts, wires }));
+  s.run();
+  s.recordSpice();
+  const t0 = s.time * 1e-9, own = [];
+  for (let k = 0; k < 500; k++) { s.advance(100e3); own.push([s.time * 1e-9 - t0, s.pinVolts('C1', 1)]); }
+  const n = spiceNetlist(s.spiceRecord());
+  // (ngspice in steps of a microsecond at most, finer than the netlist's thousandth of the run: the reference)
+  const { result, errors } = await ng.run(n.text.replace(/^\.tran \S+ (\S+) UIC$/m, '.tran 1u $1 0 1u UIC'));
+  assert.deepEqual(errors, []);
+  const w = readSpiceResult(result, n.nodes), v = w.byNet.get(s.nets.pinNet.get('C1.1'));
+  assert.ok(Math.max(...own.map((x) => x[1])) > 3.5, 'the capacitor charged through the diode');
+  let worst = 0;
+  for (const [t, x] of own.slice(2)) worst = Math.max(worst, Math.abs(waveAt(w, v, t) - x));
+  assert.ok(worst < 2e-3, `ngspice against the circuit's solver: ${worst} V at worst`);
+});
+
 test('ngspice: a netlist it refuses, said', async () => {
   const r = await ng.run('bad\nR1 a\n.tran 1u 10u\n.end\n').catch((e) => e);
   assert.ok(r instanceof Error ? /ngspice/.test(r.message) : r.errors.length > 0, JSON.stringify(r?.errors ?? r?.message));

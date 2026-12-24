@@ -654,7 +654,8 @@ A resistor's resistance and a capacitor's capacitance are set in their Propertie
   current, as bright as it (its current in its tip). More than 30 mA is said once in the console: a current-limiting
   resistor is missing, with its value from 5 V.
 - **In time:** the capacitors charge between the logic's events, the solver stepping them while they move (a step aims
-  at 50 mV, smaller near an input's threshold: a crossing is found within a millivolt). A 7414 with a resistor from its
+  at 50 mV, smaller near an input's threshold: a crossing is found within a millivolt; a function generator's period
+  takes 200 steps at least, a sine's or a triangle's 50, so that a scope measures a small ripple too). A 7414 with a resistor from its
   output to its input and a capacitor to GND oscillates at the period its exponentials give; a button with an RC and a
   Schmitt trigger is debounced. Try it runs an analog circuit in real time.
 - **On a device's analog input** (#9268): a board's ADC pin wired to the circuit reads the net's voltage. This covers an
