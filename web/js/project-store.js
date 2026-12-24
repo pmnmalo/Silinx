@@ -54,6 +54,56 @@ const withBench = async (json, files) => {
   const b = (await import('../../core/project-bench.js')).missingBench(json, Object.keys(files));
   return b ? { ...files, [b.path]: b.text } : files;
 };
+// an example's copy (New Project's; `ex`: its description and its files' texts): { json, files }, not written yet
+async function exampleCopy(ex, { name, device, board, start }) {
+  const json = { ...clone(ex.json), name }, fromBoard = json.board;
+  // (what it is its bench's, #7925: the example read with its bench's devices)
+  const noBoard = boardRefusal((await import('../../core/bench-shape.js')).withBenchDevices(json, ex.files?.[FOLDER_BENCH_PATH] ?? ex.files?.[BENCH_PATH] ?? null), { board, device });   // (a System example, #4702)
+  if (noBoard) fail(noBoard);
+  // (a Circuit example, #5757: a design project, no board, its constraints file left out, as the server's)
+  if (noDeviceStart(start)) {
+    const c = circuitExample(json), files = rootedBench(clone(ex.files));
+    for (const f of c.drop) delete files[f];
+    // (its bench its top module as a chip on a breadboard, its ports on switches, buttons, LEDs, as the server's, #7044)
+    const mb = await (await import('../../core/circuit-module-bench.js')).exampleModuleBench(c.project, files);
+    if (mb) files['bench.circ.json'] = mb.text;
+    return { json: c.project, files: await withBench(c.project, files) };
+  }
+  if (device) json.device = device;
+  // (a board given alone, another than the example's: its own device, as the server's, #10276)
+  else if (board && board !== fromBoard) json.device = boardsDevice(board) ?? json.device;
+  if (board !== undefined) json.board = board;
+  json.files ||= [];
+  // a device whose constraints are of another format (the 7-series' XDC, #3142): the example's file left out, the
+  // board's written when the project opens (implement.js boardUcf), as the server does
+  const files = rootedBench(clone(ex.files)), ext = constraintsExtOf(json.device);
+  if (json.constraints && !json.constraints.toLowerCase().endsWith(ext)) {
+    delete files[json.constraints];
+    json.constraints = json.constraints.replace(/\.[^./]*$/, '') + ext;
+  }
+  // another board than the example's: its clock and its buttons' and switches' levels as the top's generics,
+  // as the server does (core/board-generics.js, #3710)
+  if (json.board && json.board !== fromBoard) {
+    const design = json.files.filter(f => f.role !== 'sim' && /^(vhdl|verilog)$/.test(f.lang) && typeof files[f.path] === 'string');
+    const top = topForBoard(design.map(f => ({ path: f.path, lang: f.lang, text: files[f.path] })), json.top, resolveBoard(json.board, { part: json.device?.part }));
+    if (top) files[top.path] = top.text;
+    // (gates, a schematic with no generic: an inverter after switches that read '0' when on, as the server's, #9753)
+    const g = await (await import('../../core/example-levels.js')).gatesForBoard(json, files, resolveBoard(json.board, { part: json.device?.part }));
+    if (g) { Object.assign(files, g.files); if (g.stimuli) json.stimuli = g.stimuli; }
+  }
+  // (no board: its bench the chip and the circuit the example needs around it, the top's levels its parts', as the
+  // server's, #6898: core/chip-bench.js)
+  if (!json.board) {
+    const c = await (await import('../../core/chip-bench.js')).exampleChipBench(json, files, { from: ex.json.device });
+    if (c) { files['bench.circ.json'] = c.text; if (c.top) files[c.top.path] = c.top.text; if (c.constraints) files[c.constraints.path] = c.constraints.text; }   // (its pins chosen by Silinx, #8049)
+  }
+  // (in its device's folder, #7063, as the server's: its files moved, its bench's part named by the folder)
+  let made = { json, files: await withBench(json, files) };
+  made = await intoDeviceFolder(made.json, made.files);
+  made = await topNamed(made);   // (its constraints file named after its top, as the server's, #8302)
+  return made;
+}
+
 import { foldName, PROJECT_FILE } from '../../core/fold-name.js';
 import { langOfPath } from '../../core/file-kinds.js';
 import { versionField } from '../../core/doc-envelope.js';
@@ -539,53 +589,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
       if (other || await S().exists(name)) fail(`project '${other ?? name}' already exists`, 409);
       if (template && template !== 'empty') {
         const ex = examples[template] || fail(`unknown template '${template}'`);
-        const json = { ...clone(ex.json), name }, fromBoard = json.board;
-        // (what it is its bench's, #7925: the example read with its bench's devices)
-        const noBoard = boardRefusal((await import('../../core/bench-shape.js')).withBenchDevices(json, ex.files?.[FOLDER_BENCH_PATH] ?? ex.files?.[BENCH_PATH] ?? null), { board, device });   // (a System example, #4702)
-        if (noBoard) fail(noBoard);
-        // (a Circuit example, #5757: a design project, no board, its constraints file left out, as the server's)
-        if (noDeviceStart(start)) {
-          const c = circuitExample(json), files = rootedBench(clone(ex.files));
-          for (const f of c.drop) delete files[f];
-          // (its bench its top module as a chip on a breadboard, its ports on switches, buttons, LEDs, as the server's, #7044)
-          const mb = await (await import('../../core/circuit-module-bench.js')).exampleModuleBench(c.project, files);
-          if (mb) files['bench.circ.json'] = mb.text;
-          await recordOwn(name);
-          await create(name, migrateProject(c.project), await withBench(c.project, files));
-          return clone(c.project);
-        }
-        if (device) json.device = device;
-        // (a board given alone, another than the example's: its own device, as the server's, #10276)
-        else if (board && board !== fromBoard) json.device = boardsDevice(board) ?? json.device;
-        if (board !== undefined) json.board = board;
-        json.files ||= [];
-        // a device whose constraints are of another format (the 7-series' XDC, #3142): the example's file left out, the
-        // board's written when the project opens (implement.js boardUcf), as the server does
-        const files = rootedBench(clone(ex.files)), ext = constraintsExtOf(json.device);
-        if (json.constraints && !json.constraints.toLowerCase().endsWith(ext)) {
-          delete files[json.constraints];
-          json.constraints = json.constraints.replace(/\.[^./]*$/, '') + ext;
-        }
-        // another board than the example's: its clock and its buttons' and switches' levels as the top's generics,
-        // as the server does (core/board-generics.js, #3710)
-        if (json.board && json.board !== fromBoard) {
-          const design = json.files.filter(f => f.role !== 'sim' && /^(vhdl|verilog)$/.test(f.lang) && typeof files[f.path] === 'string');
-          const top = topForBoard(design.map(f => ({ path: f.path, lang: f.lang, text: files[f.path] })), json.top, resolveBoard(json.board, { part: json.device?.part }));
-          if (top) files[top.path] = top.text;
-          // (gates, a schematic with no generic: an inverter after switches that read '0' when on, as the server's, #9753)
-          const g = await (await import('../../core/example-levels.js')).gatesForBoard(json, files, resolveBoard(json.board, { part: json.device?.part }));
-          if (g) { Object.assign(files, g.files); if (g.stimuli) json.stimuli = g.stimuli; }
-        }
-        // (no board: its bench the chip and the circuit the example needs around it, the top's levels its parts', as the
-        // server's, #6898: core/chip-bench.js)
-        if (!json.board) {
-          const c = await (await import('../../core/chip-bench.js')).exampleChipBench(json, files, { from: ex.json.device });
-          if (c) { files['bench.circ.json'] = c.text; if (c.top) files[c.top.path] = c.top.text; if (c.constraints) files[c.constraints.path] = c.constraints.text; }   // (its pins chosen by Silinx, #8049)
-        }
-        // (in its device's folder, #7063, as the server's: its files moved, its bench's part named by the folder)
-        let made = { json, files: await withBench(json, files) };
-        made = await intoDeviceFolder(made.json, made.files);
-        made = await topNamed(made);   // (its constraints file named after its top, as the server's, #8302)
+        const made = await exampleCopy(ex, { name, device, board, start });
         await recordOwn(name);
         await create(name, migrateProject(made.json), made.files);
         return clone(made.json);
