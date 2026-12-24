@@ -13,6 +13,8 @@ import { checkRoutingS6 } from './fpga/s6/route-check.js';
 import { analyzeTimingS6 } from './fpga/s6/timing.js';
 import { placementOf, routedDesignS6, siteNetlist } from './fpga/s6/nextpnr.js';
 import { packInput, samePacking } from './fpga/s6/nextpnr-pack.js';
+import { memEdgesMixed } from './fpga/s6/pack.js';
+import { clockPadsS6, clockRouteReason } from './fpga/s6/clock-lines.js';
 
 const PLACE_SEEDS = 3;
 // a routed design's minimum period by Silinx's timing model (ns; 0: no clocked paths)
@@ -49,7 +51,8 @@ export function mountNextpnrS6(ctx) {
     // them, its pads and clocks by its own rules (#3135, #3136); with spec.s6Map 'silinx' it places the sites of Silinx's
     // Map, the pads, the global buffers and the BSCANs fixed by Silinx's rules (#4776, fixedSitesS6: the ports without a
     // LOC too, on bonded pads, #4950), the rest (the block RAMs and DSP48A1s, #3137) as with its own Map
-    const byPacker = spec.s6Map !== 'silinx';
+    // (nextpnr's packer puts in one slice two RAMs that only their clock's edge tells apart: Silinx's Map then, #9905)
+    const byPacker = spec.s6Map !== 'silinx' && !memEdgesMixed(packed);
     let fixed = new Map();
     if (!byPacker) {
       let r;
@@ -65,9 +68,12 @@ export function mountNextpnrS6(ctx) {
     try { const c = constraints()?.clocks || []; if (c.length) mhz = 1000 / Math.min(...c.map(x => x.period)); } catch { /* translate's */ }
     const freq = [...(mhz ? ['--freq', mhz.toFixed(3)] : []), '--timing-allow-fail'];
     const unplaced = placedXdlS6(nl, packed, phys, { site: [], tile: [], pos: [] }, { part: spec.part, name: spec.top });
+    // (a clock input without a LOC: on a clock pad whose line reaches the device, not nextpnr's first, #9905; where
+    // Silinx's rules find no pads, nextpnr says so itself)
+    const clockPads = () => { try { return clockPadsS6(phys, fixedSitesS6(phys, sites).fixed); } catch { return new Map(); } };
     // 1. the placements and their routings, of the placed design with its constants' sources. The seeds differ by up
     // to 20 %, and nextpnr's estimates do not rank them: PLACE_SEEDS of them, the one Silinx's timing model finds fastest.
-    const netlistIn = byPacker ? packInput(netlistText(), phys, device) : siteNetlist(unplaced, { top: spec.top, fixed, chains, generalOk, device });
+    const netlistIn = byPacker ? packInput(netlistText(), phys, device, clockPads()) : siteNetlist(unplaced, { top: spec.top, fixed, chains, generalOk, device });
     // (a seed nextpnr cannot route, #2131: the next one; the step fails only when none routes)
     let best = null, failed = null;
     const seedOf = async seed => {
@@ -80,7 +86,8 @@ export function mountNextpnrS6(ctx) {
         placement = placementOf(placedRun.json, phys, device);
         placed = placedXdlS6(nl, packed, phys, placement, { part: spec.part, name: spec.top, device });
       } catch (e) { throw new StepError(`nextpnr's placement cannot be read: ${e.message}`); }
-      const routedRun = await run('routing', ['--no-place', '--seed', seed, ...freq], siteNetlist(placed, { top: spec.top, generalOk: generalOkOf(placement.site), chains: [], device }), db);
+      const routedRun = await run('routing', ['--no-place', '--seed', seed, ...freq], siteNetlist(placed, { top: spec.top, generalOk: generalOkOf(placement.site), chains: [], device }), db)
+        .catch(e => { throw Object.assign(e, { clock: clockRouteReason(placed, sites, e.list?.[0] ?? e.message) }); });
       let routed;
       try { routed = routedDesignS6(routedRun.json, placed, device); } catch (e) { throw new StepError(`nextpnr's routed design cannot be read: ${e.message}`); }
       return { period: periodOf(routed, device), placed, placement, routed, lines: [...placedRun.lines, ...routedRun.lines] };
@@ -90,6 +97,8 @@ export function mountNextpnrS6(ctx) {
       let r;
       try { r = await seedOf(seed); } catch (e) {
         if (!e.nextpnr) throw e;
+        // (a clock no placement routes: the reason at once, #9905)
+        if (e.clock?.final) throw new StepError(e.clock.reason, e.list, e.clock.hint);
         failed ||= e;
         const why = e.list[0]?.replace(/^ERROR:\s*/, '').replace(/\.$/, '');   // (unless the message says it, #4260)
         log(`nextpnr, seed ${seed}: ${e.message}${why && !e.message.includes(why) ? ` (${why})` : ''}.`);
@@ -98,7 +107,7 @@ export function mountNextpnrS6(ctx) {
       log(`nextpnr, seed ${seed}: ${r.period ? `minimum period ${r.period.toFixed(3)} ns` : 'no clocked paths'}.`);
       if (!best || r.period < best.period) best = r;
     }
-    if (!best) throw failed;
+    if (!best) throw failed.clock ? new StepError(`${failed.message.replace(/\.$/, '')}: ${failed.clock.reason}`, failed.list, failed.clock.hint) : failed;
     // (the kept seed's warnings; a clock's frequency: the timing step's)
     for (const l of best.lines) if (/^Warning:/.test(l) && !/Max frequency/.test(l)) log(`WARNING:nextpnr - ${l.replace(/^Warning:\s*/, '')}`);
     const { placed, placement, routed } = best;

@@ -30,6 +30,7 @@ import { mountS6Steps } from './open-flow-s6.js';
 import { mountNextpnrSteps } from './open-flow-nextpnr.js';
 import { mountNextpnrS6 } from './open-flow-nextpnr-s6.js';
 import { sortedNetlistText } from './fpga/s6/nextpnr-pack.js';
+import { lowerClocksS6 } from './fpga/s6/clock-netlist.js';
 import { synthesizeVerilog } from './synth-open.js';
 import { synthesizeArea } from './synth-area.js';
 import { synthesizeFast } from './synth-fast.js';
@@ -133,11 +134,11 @@ function mountS3e(base) {
 
 // the netlist's cells by name when nextpnr packs it (#3138: fpga/s6/nextpnr-pack.js; the default since #3140, unless
 // spec.s6Map is 'silinx'), so that Silinx's Map, whose sites nextpnr's placement is read back by, names them as nextpnr's
-// packer does
+// packer does; its clocks as the sites take them, whoever packs it (#9905: fpga/s6/clock-netlist.js)
 function sortedForNextpnr(base) {
-  if (base.spec.s6Map === 'silinx') return base;
+  const lower = base.spec.s6Map === 'silinx' ? lowerClocksS6 : t => sortedNetlistText(lowerClocksS6(t));
   let of = null, text = null, nl = null;
-  const sorted = () => { const t = base.netlistText(); if (t !== of) { of = t; text = t == null ? t : sortedNetlistText(t); nl = t == null ? base.netlist() : readYosysJson(text); } };
+  const sorted = () => { const t = base.netlistText(); if (t !== of) { of = t; text = t == null ? t : lower(t); nl = t == null ? base.netlist() : readYosysJson(text); } };
   return { ...base, netlist: () => { sorted(); return nl; }, netlistText: () => { sorted(); return text; } };
 }
 

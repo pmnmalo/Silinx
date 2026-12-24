@@ -640,6 +640,15 @@ while their routes differ by less than two JTAG clocks. On the Spartan-3E a flip
 clock on the falling edge is the slice's own inversion (`lowerControlInverters`), a block RAM's the block's (`CLKAINV`,
 `CLKBINV`, #9904), no LUT; each port of a block RAM is timed by its own clock and its own edge.
 
+**The Spartan-6's clocks** (#9905, `src/fpga/s6/clock-netlist.js`, `clock-lines.js`): before Map an inverter on the clock of a
+LUT RAM, a shift register, a block RAM's port, a flip-flop or a latch becomes its site's own inversion, no LUT; and what reads a
+clock as data (a LUT, a pin) reads it from the pad's input buffer, before the global one, since of the 16 global clock lines only
+0 to 7 have a switch to a LUT's inputs. A LUT RAM's read and write are timed (`ramArcs`): its setups, not measured, are a LUT's into
+its flip-flop and a clock enable's, and only judge the routings, nextpnr is not given them. The bit database lacks the bits of some switches
+of the clock network, which nextpnr's chip database then leaves out: a line may reach a part of the device only (`lineMisses`), so
+a clock input without a LOC takes a clock pin whose line reaches most of it; and neither the logic nor a pad that is no clock pin
+has a way to a global buffer, so a clock made by the logic (gated, divided) is refused, with the reason and what to write instead.
+
 And around the flow, one issue each: the boards and examples (#2297), the primitives' simulation models
 (#2299), the reports (#2300). In the interface: the device profile (#2310), the tool descriptor (#2311), personalities (#2312).
 

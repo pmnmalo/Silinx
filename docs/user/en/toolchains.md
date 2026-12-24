@@ -89,6 +89,11 @@ its OSC jumper is shorted) and its FT232H's UART; the examples' LEDs, switches a
 no room for the four-digit display beside them: gates-fpga runs on it, the examples with a display (or
 vga) do not. Its SPI flash is programmed over its FT232H, as the iCEBreaker's.
 
+On the Spartan-6 the Silinx toolchain needs every clock to come in by a clock pin (GCLK): a clock made by the design's own logic, gated
+(`clk and enable`) or divided (a counter's bit), stops Place & Route with a message that names it. Clock everything with the board's
+clock and use an enable instead: `if rising_edge(clk) then if enable = '1' then …`, `always @(posedge clk) if (enable) …`. Both edges
+of a clock can be used, by flip-flops, LUT RAMs and block RAMs alike.
+
 With nextpnr (every family here but the Spartans), the timing report judges each clock against its own constraint: the one of
 your constraints file, or, for a PLL's or an oscillator's output, its own frequency; two clocks of different periods, each at its
 own. A clock you give no constraint shows its
