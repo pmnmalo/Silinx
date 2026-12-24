@@ -144,6 +144,13 @@ installed by you. Silinx was first made for a digital systems course after AMD/X
 *linx* stands for the programmable links of an FPGA, the interconnect that wires its logic blocks together, and the
 cables that join a bench's devices.
 
+## Contributors
+
+- [Quiddle11](https://github.com/Quiddle11) proposed the Spartan-3E XC3S1600E and the Pano Logic G1 board, and wrote the first
+  version of both ([#10099](https://github.com/pmnmalo/Silinx/issues/10099)). Neither is offered yet.
+
+How to contribute: [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Licence
 
 Silinx is Copyright 2026 Pedro Maló and is free software, licensed under the
