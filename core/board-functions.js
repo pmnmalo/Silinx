@@ -88,6 +88,17 @@ const rp2350 = (b, pin) => rp2(pin, (n) => { const s = spiSignal(n); return fn('
 // an ESP32's and a micro:bit's: any pin, by its program; an input only pin the inputs' alone
 const matrix = (b, pin) => (b.inputOnly?.includes(pin) ? chosen('in').filter((f) => f.kind !== 'i2c') : [fn('pwm', null, 'out'), ...chosen('io')]);
 
+// an ESP8266's (#10123): its one hardware SPI and its two UARTs on pins of their own (its data sheet's tables 4-3 and 4-6;
+// UART0 swapped onto GPIO15 and GPIO13 too, section 4.6), its I²C and its PWM in software: I²C on any GPIO, PWM on any but
+// GPIO1, GPIO3 and GPIO16 (MicroPython's port); its CS the program's pin, its flow control not run; its A0 its ADC's alone
+const ESP8266_OWN = { GPIO1: [fn('uart', 'UART0', 'tx')], GPIO3: [fn('uart', 'UART0', 'rx')], GPIO2: [fn('uart', 'UART1', 'tx')],
+  GPIO12: [fn('spi', 'SPI1', 'miso')], GPIO13: [fn('uart', 'UART0', 'rx'), fn('uart', 'UART0', 'cts', false), fn('spi', 'SPI1', 'mosi')],
+  GPIO14: [fn('spi', 'SPI1', 'sck')], GPIO15: [fn('uart', 'UART0', 'tx'), fn('uart', 'UART0', 'rts', false), fn('spi', 'SPI1', 'ss', false)] };
+const esp8266 = (b, pin) => (pin === 'A0' ? [] : [...(['GPIO1', 'GPIO3', 'GPIO16'].includes(pin) ? [] : [fn('pwm', null, 'out')]), ...(ESP8266_OWN[pin] ?? []), fn('i2c', null, 'io')]);
+
+// an nRF52840's (#10124): any pin, by its program, but its UART's: MicroPython's board has it on two pins (its row's)
+const nrf52840 = (b, pin) => [fn('pwm', null, 'out'), ...rowBuses(b, pin).filter((f) => f.kind === 'uart'), fn('uart', null, 'io', false), fn('spi', null, 'io'), fn('i2c', null, 'io')];
+
 // an STM32's: its peripherals' signals on the pin, the F1's by the remaps its engine has too (I2C1's, SPI1's, USART1's)
 const STM32_ROLE = { NSS: 'ss' };
 const stm32 = (map) => (b, pin) => {
@@ -128,6 +139,9 @@ const CHIPS = {
   RP2040: { source: 'RP2040 datasheet, GPIO functions: core/bench-sim-rp2040-buses.js', of: rp2040 },
   RP2350: { source: 'RP2350 datasheet, GPIO functions: silinx-cortexm\'s rp2350-io.js, rp2350-pwm.js', of: rp2350 },
   'ESP32-WROOM-32': ESP32('ESP32'), 'ESP32-C3-MINI-1': ESP32('ESP32-C3'), 'ESP32-S3-WROOM-1': ESP32('ESP32-S3'),
+  'ESP32-C3': ESP32('ESP32-C3'), 'ESP32-S3': ESP32('ESP32-S3'),   // (the chips alone, a XIAO's)
+  ESP8266EX: { source: 'ESP8266EX data sheet 7.1, tables 4-3, 4-4 and 4-6, and MicroPython\'s esp8266 port: core/esp8266-python.js', of: esp8266, adcOnly: true },
+  nRF52840: { source: 'MicroPython\'s nrf port, its machine module\'s, for the nRF52840: core/esp32-python.js', of: nrf52840 },
   nRF52833: { source: 'MicroPython\'s micro:bit port, for the nRF52833: core/microbit-python.js, core/microbit-python-io.js', of: matrix },
   STM32F103C8: { source: 'STM32F103C8 data sheet, alternate functions, and RM0008: silinx-cortexm\'s stm32-maps.js', of: stm32(F1), notRun: stm32Left(F1) },
   STM32F401RE: { source: 'STM32F401RE data sheet, alternate functions, and RM0368: silinx-cortexm\'s stm32-maps.js', of: stm32(F4), notRun: stm32Left(F4) },
