@@ -135,7 +135,7 @@ The umbrella issue is #3897; each phase has an issue of its own (#3898 to #3902)
   I/O: B8 → MCLK (clk), …; 35 of the board's I/O with no port`), and gives each board's chip, I/O and wires in its data
   (`inside`).
   A microcontroller board on the bench (#8225, `core/board-chip-mcu.js`, `web/js/circuit-draw-mcu-chip.js`; the Arduino Uno,
-  Nano, Mega 2560 and Leonardo, the ESP32 DevKitC, C3-DevKitM-1 and S3-DevKitC-1, the Pico, the Pico W, the Pico 2 and the Pico 2 W, the Nucleo-F401RE and the Blue Pill, the MSP-EXP430G2ET and MSP-EXP430FR2433, the Explorer 16/32, `MCU_CHIP`'s, the other boards
+  Nano, Mega 2560 and Leonardo, the ESP32 DevKitC, C3-DevKitM-1 and S3-DevKitC-1, the Pico, the Pico W, the Pico 2 and the Pico 2 W, the Nucleo-F401RE, the Blue Pill and the Black Pill, the MSP-EXP430G2ET and MSP-EXP430FR2433, the Explorer 16/32, `MCU_CHIP`'s, the other boards
   next) shows its microcontroller in its real package over the drawing's chip (the
   Uno's ATmega328P PDIP-28, its pin 1 at its bottom row's left; the Nano's TQFP-32, its four sides from pin 1 counter-
   clockwise; the Mega's ATmega2560 TQFP-100, its wires to D22…D53 between the double header's pads; the Leonardo's ATmega32U4 a TQFP-44), and the board's fixed wiring: a wire from each pin to each header pin and part the board ties it to (PD0 to
@@ -157,14 +157,16 @@ The umbrella issue is #3897; each phase has an issue of its own (#3898 to #3902)
   2's (and a Pico 2 W's) RP2350A is its QFN-60, its pins as Raspberry Pi's RP2350 datasheet numbers them, wired as the
   Pico's (the Pico W's): its SWD pin SWDIO, its regulator's input, its OTP's and its flash's supplies the 3V3's, GP23 to its
   RT6154; its core's supply (DVDD) and its regulator's inductor and feedback the chip's own, not drawn. An
-  STM32 board's STM32 is its LQFP (the Nucleo's STM32F401RE's 64 pins, the Blue Pill's STM32F103C8's 48), its pins as ST's
+  STM32 board's STM32 is its LQFP (the Nucleo's STM32F401RE's 64 pins, the Blue Pill's STM32F103C8's 48; the Black Pill's STM32F411CE its
+  UFQFPN, 48), its pins as ST's
   datasheets number them: each port pin to its header pin (the Nucleo's morpho connectors, which carry every one; its
   Arduino headers not wired again), its supply and reset to theirs; the Nucleo's LD2 (PA5), B1 (PC13), B2 (its reset), its
   crystal X2 (PC14, PC15), its ST-LINK's virtual COM port (PA2, PA3) and SWD (PA13, PA14) (PA2 or PA3 wired on CN10: a
   warning, once a pin, as on the board as shipped they reach only the ST-LINK: SB62 and SB63 are to be closed, SB13 and SB14
   opened, #9774); the Blue Pill's PC13 LED, its
   reset button, its 8 MHz crystal (PD0, PD1), its BOOT0 and BOOT1 (PB2) jumpers, its SWD header, its USB socket (PA11,
-  PA12). A LaunchPad's MSP430 (the G2ET's MSP430G2553 in its DIP-20 socket, the FR2433's MSP430FR2433 in its VQFN-24),
+  PA12); the Black Pill's C13 LED, its NRST, BOOT0 and KEY (PA0) buttons, its 25 MHz crystal (PH0, PH1), its SWD header, its
+  USB-C socket (PA11, PA12). A LaunchPad's MSP430 (the G2ET's MSP430G2553 in its DIP-20 socket, the FR2433's MSP430FR2433 in its VQFN-24),
   its pins as TI's datasheets number them: each port pin to its header pin, its supply to 3V3 and GND; its LEDs' jumpers
   (the G2ET's D1, D2 and RGB D3, the FR2433's LED1 and LED2), its buttons (S1; the FR2433's S2), its 32 kHz crystal, the
   reset button and the eZ-FET's J101 (the back-channel UART, Spy-Bi-Wire on RST and TEST). The Explorer 16/32's PIM's

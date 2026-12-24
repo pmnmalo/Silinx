@@ -112,7 +112,7 @@ export function mainC(n) {
   swap('#include "stm32.h"', '#include <msp430.h>');
   swap('on an STM32 board with its', 'on an MSP430 LaunchPad with its');
   if (n === 'blinky') swap('(Silinx\'s stm32.h;', '(TI\'s msp430.h;');
-  if (n === 'uart') swap('(the Nucleo\'s ST-Link\'s virtual COM port, USART2; the Blue Pill\'s USB-serial\n * adapter on USART1)', '(the eZ-FET\'s backchannel UART, the\n * LaunchPad\'s UCA0)');
+  if (n === 'uart') swap('(the Nucleo\'s ST-Link\'s virtual COM port, USART2; the Pills\' USB-serial\n * adapter on USART1)', '(the eZ-FET\'s backchannel UART, the\n * LaunchPad\'s UCA0)');
   if (n === 'stopwatch') swap('static uint32_t laps[99];', 'static uint16_t laps[99];   /* (16 bits: the G2553\'s 512 bytes of RAM) */');
   return c;
 }

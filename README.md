@@ -71,7 +71,7 @@ Cyclone V's by the Silinx toolchain too, through nextpnr-mistral). Silinx no lon
 (XST). [Boards and toolchains](docs/user/en/boards.md)
 
 **Processor boards.** The Arduino Uno, Nano, Mega 2560, Leonardo and Nano 33 BLE Rev2, the ESP32 DevKitC, ESP32-C3 and ESP32-S3, the XIAO ESP32C3 and ESP32S3, the LOLIN D1 mini and the NodeMCU (ESP8266), the Raspberry Pi Pico, Pico W,
-Pico 2 and Pico 2 W, the STM32 Nucleo-F401RE and Blue Pill, the PIC24's Explorer 16/32, the PIC16's PICDEM 2 Plus, the MSP430 LaunchPads and the
+Pico 2 and Pico 2 W, the STM32 Nucleo-F401RE, Blue Pill and Black Pill, the PIC24's Explorer 16/32, the PIC16's PICDEM 2 Plus, the MSP430 LaunchPads and the
 BBC micro:bit, and the Zynq boards' processor: each with its examples, its program emulated on the drawn board, and
 programmed from the browser or the local server. [Processor boards](docs/user/en/processor-boards.md)
 

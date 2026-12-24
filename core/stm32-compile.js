@@ -13,7 +13,7 @@
 // .ld its linker script. Isomorphic ES module, no DOM.
 import { CORTEX_M_H } from './stm32-header-core.js';
 import { STM32F1_H } from './stm32-header-f1.js';
-import { STM32F4_H } from './stm32-header-f4.js';
+import { stm32F4Header } from './stm32-header-f4.js';
 import { stm32Part } from './stm32-parts.js';
 import { readElf } from '../packages/silinx-cortexm/src/image.js';
 import { FLASH_BASE, SRAM_BASE } from '../packages/silinx-cortexm/src/mcu.js';
@@ -127,7 +127,7 @@ export function stm32LinkerScript(part) {
  *  program has its own, system.c, the linker script unless the program has its own). */
 export function stm32SilinxFiles(part, { startup = false, script = false } = {}) {
   const p = partOf(part);
-  const family = p.family === 'f1' ? ['stm32f1.h', STM32F1_H] : ['stm32f4.h', STM32F4_H];
+  const family = p.family === 'f1' ? ['stm32f1.h', STM32F1_H] : ['stm32f4.h', stm32F4Header(String(part).toLowerCase())];
   return {
     'cortex_m.h': CORTEX_M_H,
     [family[0]]: family[1],
@@ -145,7 +145,7 @@ export function stm32SilinxFiles(part, { startup = false, script = false } = {})
  */
 export function stm32Program(part, files, { dir = '', name = 'program' } = {}) {
   const p = partOf(part);
-  if (!p) return { error: `${part || '(no part)'}: not an STM32 part of Silinx's (the STM32F103C8, the STM32F401RE)` };
+  if (!p) return { error: `${part || '(no part)'}: not an STM32 part of Silinx's (the STM32F103C8, the STM32F401RE, the STM32F411CE)` };
   const under = dir ? `${dir.replace(/\/$/, '')}/` : '';
   const sources = files.filter((f) => f.startsWith(under) && SOURCE.test(f)).sort();
   const units = sources.filter((f) => UNIT.test(f));

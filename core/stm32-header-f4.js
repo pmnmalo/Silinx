@@ -1,9 +1,10 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// The STM32F4 programs' header (#6647, phase 2): the Nucleo-F401RE's STM32F401RE, Silinx's own, written from ST's
-// reference manual RM0368 (its memory map, 2.3; each peripheral's register map) and its interrupt vectors (table 38),
+// The STM32F4 programs' header (#6647, phase 2): the Nucleo-F401RE's STM32F401RE, the Black Pill's STM32F411CE (#10122),
+// Silinx's own, written from ST's reference manuals RM0368 and RM0383 (their memory maps, 2.3; each peripheral's register
+// map) and their interrupt vectors (RM0368's table 38, RM0383's table 37: the F401's with SPI5's),
 // with the names CMSIS uses (GPIOA->MODER, RCC->AHB1ENR, RCC_AHB1ENR_GPIOAEN, USART2_IRQn…) so that a course's
 // register-level code reads the same. A C text, the build's silinx/stm32f4.h (and silinx/stm32.h of an F4 part).
-import { IRQ_F4 } from './stm32-parts.js';
+import { STM32_PARTS } from './stm32-parts.js';
 import { bits, enumIrqs, SPI_BITS, I2C_BITS } from './stm32-header-lib.js';
 
 const GPIO_BITS = Array.from({ length: 16 }, (_, n) => [
@@ -16,16 +17,25 @@ const GPIO_BITS = Array.from({ length: 16 }, (_, n) => [
   `EXTI_IMR_MR${n}`, `(1UL << ${n})`, `EXTI_RTSR_TR${n}`, `(1UL << ${n})`, `EXTI_FTSR_TR${n}`, `(1UL << ${n})`, `EXTI_PR_PR${n}`, `(1UL << ${n})`,
 ]).flat();
 
-export const STM32F4_H = String.raw`/* Silinx's header of the STM32F4 (#6647): the STM32F401's peripherals as RM0368 maps them, with CMSIS's names.
+// what the parts' headers differ in: their reference manual, their CMSIS macro, the STM32F411's SPI5
+const F4_PARTS = {
+  stm32f401re: { name: 'STM32F401', manual: 'RM0368', macro: 'STM32F401xE', spi5: false },
+  stm32f411ce: { name: 'STM32F411', manual: 'RM0383', macro: 'STM32F411xE', spi5: true },
+};
+
+/** The header of the STM32F4 part `id` (core/stm32-parts.js): a C text. */
+export function stm32F4Header(id) {
+  const p = F4_PARTS[id];
+  return String.raw`/* Silinx's header of the STM32F4 (#6647): the ${p.name}'s peripherals as ${p.manual} maps them, with CMSIS's names.
  * Copyright 2026 Pedro Maló, AGPL-3.0-only (Silinx's own). */
 #ifndef SILINX_STM32F4_H
 #define SILINX_STM32F4_H
 #define STM32F4
-#define STM32F401xE
+#define ${p.macro}
 #define __NVIC_PRIO_BITS 4U
 
 typedef enum {
-${enumIrqs(IRQ_F4)}
+${enumIrqs(STM32_PARTS[id].irqs)}
 } IRQn_Type;
 
 #include "cortex_m.h"
@@ -89,7 +99,7 @@ typedef struct { __IO uint32_t KR, PR, RLR, SR; } IWDG_TypeDef;
 #define TIM9_BASE    (APB2PERIPH_BASE + 0x4000UL)
 #define TIM10_BASE   (APB2PERIPH_BASE + 0x4400UL)
 #define TIM11_BASE   (APB2PERIPH_BASE + 0x4800UL)
-#define GPIOA_BASE   (AHB1PERIPH_BASE + 0x0000UL)
+${p.spi5 ? '#define SPI5_BASE    (APB2PERIPH_BASE + 0x5000UL)\n' : ''}#define GPIOA_BASE   (AHB1PERIPH_BASE + 0x0000UL)
 #define GPIOB_BASE   (AHB1PERIPH_BASE + 0x0400UL)
 #define GPIOC_BASE   (AHB1PERIPH_BASE + 0x0800UL)
 #define GPIOD_BASE   (AHB1PERIPH_BASE + 0x0C00UL)
@@ -122,7 +132,7 @@ typedef struct { __IO uint32_t KR, PR, RLR, SR; } IWDG_TypeDef;
 #define TIM9   ((TIM_TypeDef *) TIM9_BASE)
 #define TIM10  ((TIM_TypeDef *) TIM10_BASE)
 #define TIM11  ((TIM_TypeDef *) TIM11_BASE)
-#define GPIOA  ((GPIO_TypeDef *) GPIOA_BASE)
+${p.spi5 ? '#define SPI5   ((SPI_TypeDef *) SPI5_BASE)\n' : ''}#define GPIOA  ((GPIO_TypeDef *) GPIOA_BASE)
 #define GPIOB  ((GPIO_TypeDef *) GPIOB_BASE)
 #define GPIOC  ((GPIO_TypeDef *) GPIOC_BASE)
 #define GPIOD  ((GPIO_TypeDef *) GPIOD_BASE)
@@ -141,7 +151,7 @@ ${bits([
   'RCC_APB1ENR_I2C3EN', 23, 'RCC_APB1ENR_PWREN', 28,
   'RCC_APB2ENR_TIM1EN', 0, 'RCC_APB2ENR_USART1EN', 4, 'RCC_APB2ENR_USART6EN', 5, 'RCC_APB2ENR_ADC1EN', 8, 'RCC_APB2ENR_SDIOEN', 11,
   'RCC_APB2ENR_SPI1EN', 12, 'RCC_APB2ENR_SPI4EN', 13, 'RCC_APB2ENR_SYSCFGEN', 14, 'RCC_APB2ENR_TIM9EN', 16, 'RCC_APB2ENR_TIM10EN', 17,
-  'RCC_APB2ENR_TIM11EN', 18,
+  'RCC_APB2ENR_TIM11EN', 18, ...(p.spi5 ? ['RCC_APB2ENR_SPI5EN', 20] : []),
   'FLASH_ACR_PRFTEN', 8, 'FLASH_ACR_ICEN', 9, 'FLASH_ACR_DCEN', 10,
   'USART_SR_PE', 0, 'USART_SR_FE', 1, 'USART_SR_NE', 2, 'USART_SR_ORE', 3, 'USART_SR_IDLE', 4, 'USART_SR_RXNE', 5, 'USART_SR_TC', 6,
   'USART_SR_TXE', 7, 'USART_CR1_SBK', 0, 'USART_CR1_RWU', 1, 'USART_CR1_RE', 2, 'USART_CR1_TE', 3, 'USART_CR1_IDLEIE', 4,
@@ -190,3 +200,7 @@ ${bits(GPIO_BITS, { raw: true })}
 
 #endif
 `;
+}
+
+/** The STM32F401RE's. */
+export const STM32F4_H = stm32F4Header('stm32f401re');

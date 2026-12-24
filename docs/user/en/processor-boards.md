@@ -20,7 +20,7 @@ New Project's **Single device** card asks the **Device Type**; each lists its bo
 | **Raspberry Pi Pico** | Pico, Pico W, Pico 2, Pico 2 W | MicroPython, or CircuitPython (the Pico and the Pico 2); or C (the Pico and the Pico W) | nothing to build; C: clang (in the browser too), its `.hex` | rp2040js on MicroPython's or CircuitPython's own firmware, or on your C's, its pins, UART, SPI and I²C (the Pico 2's RP2350 on its own emulator, silinx-cortexm) |
 | **ESP32** | ESP32 DevKitC, ESP32-C3-DevKitM-1, ESP32-S3-DevKitC-1, XIAO ESP32C3, XIAO ESP32S3, LOLIN D1 mini and NodeMCU DevKit v1.0 (ESP8266) | MicroPython; or C (the ESP32-C3) | nothing to build; C: clang (in the browser too), its `.hex` | MicroPython in WebAssembly, its `machine`'s pins, UART, SPI and I²C; the ESP32-C3's C on Silinx's RISC-V emulator, its pins and UARTs |
 | **micro:bit** | BBC micro:bit v2 | MicroPython | nothing to build | MicroPython in WebAssembly, its display, its buttons A and B and its touch logo |
-| **STM32** | Nucleo-F401RE, Blue Pill | C | arm-none-eabi-gcc, or clang in the browser | Silinx's Cortex-M emulator |
+| **STM32** | Nucleo-F401RE, Blue Pill, Black Pill | C | arm-none-eabi-gcc, or clang in the browser | Silinx's Cortex-M emulator |
 | **MSP430 LaunchPad** | MSP-EXP430G2ET, MSP-EXP430FR2433 | C or assembly | TI's msp430-elf-gcc (in the browser too) | Silinx's MSP430 emulator |
 
 The language a new board takes is yours, set once in **Device Languages…** (in the Settings menu): an Arduino's C or
@@ -98,6 +98,26 @@ What differs from the other Arduinos:
 
 The board itself has not been tried for real either.
 
+The **Black Pill** is WeAct Studio's MiniSTM32F4x1 V3.1, with an STM32F411CE. Boards sold under the same name by others may
+have their pins or parts elsewhere. It is programmed in C, as the Blue Pill:
+
+- **Its LED** is on PC13 and lights when the pin is at 0.
+- **Its KEY button** is on PA0, and the board has no pull-up for it. Turn the pin's own on, then read 0 while it is pressed:
+
+  ```c
+  RCC->AHB1ENR |= RCC_AHB1ENR_GPIOAEN;
+  GPIOA->PUPDR |= 1UL << 0;                 /* PA0's pull-up */
+  int pressed = !(GPIOA->IDR & 1UL);
+  ```
+
+- **It starts at 16 MHz.** A program can take it to 100 MHz from its 25 MHz crystal, with 3 flash wait states.
+- **5 V:** PA0 and PB5 do not take it. The other pins do, but not in analog mode nor with their pull-up or pull-down on.
+- **Not simulated:** its USB, SPI2 to SPI5, I2C2 and I2C3, DMA, and a flash memory soldered under the board.
+- **To program a real one,** use an ST-Link on its four-pin header, or a USB-serial adapter on PA9 and PA10: hold BOOT0, press
+  NRST, then let BOOT0 go.
+
+We have not tried it on a real board.
+
 ## A project
 
 - **New Project ▸ Single device**, its Device Type, then the board. The project starts with the board alone on its
@@ -108,7 +128,7 @@ The board itself has not been tried for real either.
   ([the examples](examples.md)): blinky, traffic, stopwatch, clock, lock and uart on every board (the Explorer 16/32 has
   no uart): blinky-arduino … uart-arduino, blinky-pic24 … lock-pic24, blinky-pico … uart-pico, blinky-esp32 …
   uart-esp32 (and the ESP32-S3's, the C3's and the XIAOs', blinky-esp32s3 …, blinky-esp32c3 …, blinky-xiaoc3 …, blinky-xiaos3 …; the D1 mini's and the NodeMCU's, blinky-d1mini …, blinky-nodemcu …, with one chip more for its buttons and switches), blinky-nano33ble … uart-nano33ble, blinky-microbit … uart-microbit,
-  blinky-nucleo … uart-nucleo, blinky-bluepill … uart-bluepill, blinky-g2et … uart-g2et, blinky-fr2433 … uart-fr2433.
+  blinky-nucleo … uart-nucleo, blinky-bluepill … uart-bluepill, blinky-blackpill … uart-blackpill, blinky-g2et … uart-g2et, blinky-fr2433 … uart-fr2433.
   The Explorer 16/32's buttons S3..S6 stand for the FPGA boards' buttons and switches (each program's first lines say
   which), its LCD for their display, and lock-pic24's code is set with the potentiometer R6.
 - **Every device has one top**: a processor board's is its program, a file you write (`main.py`, a sketch's `.ino`, the

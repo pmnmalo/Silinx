@@ -32,7 +32,7 @@ const KEYR = 0x04, SR = 0x0c, CR = 0x10, AR = 0x14;
 const KEY1 = 0x45670123, KEY2 = 0xcdef89ab;
 
 /** The parts' DBGMCU_IDCODE DEV_ID, and the other parts a board may have (named when found instead). */
-const DEV_IDS = { stm32f103c8: 0x410, stm32f401re: 0x433 };
+const DEV_IDS = { stm32f103c8: 0x410, stm32f401re: 0x433, stm32f411ce: 0x431 };
 const OTHER_DEV = {
   0x410: 'an STM32F10x medium-density', 0x412: 'an STM32F10x low-density', 0x414: 'an STM32F10x high-density', 0x418: 'an STM32F105/107',
   0x430: 'an STM32F10x XL-density', 0x413: 'an STM32F405/407', 0x419: 'an STM32F42x/43x', 0x423: 'an STM32F401xB/C', 0x431: 'an STM32F411', 0x433: 'an STM32F401xD/E',
@@ -158,7 +158,7 @@ async function verify(link, segments, onProgress) {
 
 /**
  * `image` ({ segments: [{ address, bytes }] }: image.js's) written into the flash of the board's part (`part`:
- * 'stm32f103c8', 'stm32f401re') through an open probe (core/stlink.js openStLink): { bytes, units, part, devId, rev,
+ * 'stm32f103c8', 'stm32f401re', 'stm32f411ce') through an open probe (core/stlink.js openStLink): { bytes, units, part, devId, rev,
  * flash }. log(line): what it found and did; onProgress({ phase, done, total }).
  */
 export async function programStm32(link, image, { part, log = () => {}, onProgress = () => {} } = {}) {

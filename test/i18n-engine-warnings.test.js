@@ -162,6 +162,10 @@ test('#9830 the console\'s lines, exactly: a value, a word chosen, a fault\'s re
     'CAN1 is not modelled yet: its registers read 0 and ignore writes (at 0x40006400)': 'CAN1 ainda não é modelado: os seus registos leem-se a 0 e ignoram as escritas (em 0x40006400)',
     "GPIOC read while its clock is off (RCC->APB2ENR's IOPCEN): it reads 0": 'GPIOC lido com o seu relógio desligado (IOPCEN de RCC->APB2ENR): lê-se 0',
     "HCLK at 72 MHz needs 2 flash wait states (FLASH->ACR's LATENCY), it has 0: the part would fetch wrong instructions": 'HCLK a 72 MHz precisa de 2 ciclo(s) de espera da flash (LATENCY de FLASH->ACR), tem 0: o chip leria instruções erradas',
+    // (a clock's own limits and manual, its chip's: the F401's, the F411's, #10122)
+    "the PLL's VCO at 96 MHz (× PLLN) is out of its range, 100 to 432 MHz": 'o VCO da PLL a 96 MHz (× PLLN) está fora da sua gama, 100 a 432 MHz',
+    "the PLL's VCO at 180 MHz (× PLLN) is out of its range, 192 to 432 MHz": 'o VCO da PLL a 180 MHz (× PLLN) está fora da sua gama, 192 a 432 MHz',
+    'PLLCFGR written while the PLL is on: kept as it was (RM0383: written only with the PLL off)': 'PLLCFGR escrito com a PLL ligada: fica como estava (RM0383: só se escreve com a PLL desligada)',
     "AGT0 written while its module is stopped (MSTPCRD's bit 3 is 1): the write is lost": 'AGT0 escrito com o seu módulo parado (o bit 3 de MSTPCRD está a 1): a escrita perde-se',
     'ICLK at 48 MHz, past the 4 MHz of the Low-voltage mode (OPCM in OPCCR)': 'ICLK a 48 MHz, acima dos 4 MHz do modo Low-voltage (OPCM em OPCCR)',
     'SCKSCR selects no clock, which does not run: the clock is kept': 'SCKSCR escolhe um relógio que não existe, que não está a funcionar: o relógio mantém-se',

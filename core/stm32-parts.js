@@ -26,6 +26,9 @@ export const IRQ_F4 = [
   null, null, 'SPI4',
 ];
 
+/** The STM32F411's (RM0383's table 37): the STM32F401's and SPI5's, 86 positions. */
+const IRQ_F411 = [...IRQ_F4, 'SPI5'];
+
 /** The parts: { name, family ('f1' | 'f4'), core, target (clang's), cflags (the core's for gcc and clang), hz (the
  *  core's clock at reset: the internal oscillator's), flash, sram, irqs }. */
 export const STM32_PARTS = {
@@ -36,6 +39,10 @@ export const STM32_PARTS = {
   stm32f401re: {
     name: 'STM32F401RE', family: 'f4', core: 'cortex-m4', target: 'thumbv7em-none-eabi',
     cflags: ['-mcpu=cortex-m4', '-mthumb', '-mfloat-abi=soft'], hz: 16000000, irqs: IRQ_F4,
+  },
+  stm32f411ce: {
+    name: 'STM32F411CE', family: 'f4', core: 'cortex-m4', target: 'thumbv7em-none-eabi',
+    cflags: ['-mcpu=cortex-m4', '-mthumb', '-mfloat-abi=soft'], hz: 16000000, irqs: IRQ_F411, issue: 10122,
   },
 };
 for (const [id, p] of Object.entries(STM32_PARTS)) Object.assign(p, { flash: MEMORIES[id].flash, sram: MEMORIES[id].sram });

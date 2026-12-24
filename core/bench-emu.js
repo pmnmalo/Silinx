@@ -87,10 +87,10 @@ const EMU_BOARDS = {
   // core/bench-emu-microbit.js)
   'mcu:nrf52': (n, { used }) => microbitBoard(n, mcuBoard(n.board), used),
   // (an STM32 board's pins, its LED (the Blue Pill's on at 0) and its button (the Nucleo's B1 on PC13, pulled up by the
-  // board: at 1 until pressed), #6647)
+  // board: at 1 until pressed, #6647; the Black Pill's KEY on PA0 by the program's own pull-up: released, floating, #10122))
   'mcu:stm32': (n, { used }) => {
-    const b = mcuBoard(n.board), btn = Object.entries(b.buttons ?? {}).map(([name, pin]) => ({ pin, kind: 'btn', activeLow: true, name }));
-    return { id: n.id, kind: 'mcu', board: b, header: true, inputs: [...headerInputs(n, b, used, btn.map(x => x.pin)), ...btn], outputs: [...b.pins], led: b.led, ledOn: b.ledOn ?? 1, rest: btn.map(x => x.pin) };
+    const b = mcuBoard(n.board), btn = Object.entries(b.buttons ?? {}).map(([name, pin]) => ({ pin, kind: 'btn', activeLow: true, name, ...(b.pullups?.includes(name) === false ? { float: true } : {}) }));
+    return { id: n.id, kind: 'mcu', board: b, header: true, inputs: [...headerInputs(n, b, used, btn.map(x => x.pin)), ...btn], outputs: [...b.pins], led: b.led, ledOn: b.ledOn ?? 1, rest: btn.filter(x => !x.float).map(x => x.pin) };
   },
   // (an MSP430 LaunchPad's header pins, its LEDs (the G2ET's D1, D2 and RGB D3; the FR2433's LED1 and LED2) and its buttons:
   // the G2ET's S1 pulled up by the board (R6: at 1 until pressed), the FR2433's S1 and S2 by the program's own pull-ups

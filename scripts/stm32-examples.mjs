@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// The STM32 boards' six examples (#6647's phase 6): each examples/<name>-nucleo and examples/<name>-bluepill, the
+// The STM32 boards' six examples (#6647's phase 6): each examples/<name>-nucleo, -bluepill and -blackpill (#10122), the
 // Pico's examples' designs in C on the Pico's shield (LD0..LD7, BTN0..BTN3 with their pull-downs, SW0..SW3, the LCD
-// 16x2) wired to the board's pins. Their programs (scripts/stm32-examples/<name>.c, the same main.c on both boards) call
+// 16x2) wired to the board's pins. Their programs (scripts/stm32-examples/<name>.c, the same main.c on every board) call
 // the shield's functions (shield.h, shield.c: SysTick's milliseconds with the core asleep between them, the LCD's
 // HD44780 in 4-bit mode, the buttons' presses, the serial port by its interrupt); board.c holds each board's pins,
-// USART and clock (its internal oscillator: 16 MHz, 8 MHz). Each example: its silinx.json, its bench (the board's part
+// USART and clock (its internal oscillator: 16 MHz, the Blue Pill's 8 MHz). Each example: its silinx.json, its bench (the board's part
 // and the shield, each wire from a pin of its part down to a lane of its own below the shield, along it, and up to the
-// other pin, as the ESP32 boards' benches, scripts/esp32-examples.mjs), its node's folder (nucleo/, bluepill/) with its
+// other pin, as the ESP32 boards' benches, scripts/esp32-examples.mjs), its node's folder (nucleo/, bluepill/, blackpill/) with its
 // C and its firmware, the .hex @silinx/clang-arm builds (core/stm32-device-build.js, as the browser edition builds it),
 // none shipped: built into <id>/build/ when it first runs or by its Build (#7787).
 // node scripts/stm32-examples.mjs writes them; test/processor-examples-stm32.test.js checks the files are what it makes.
@@ -33,6 +33,11 @@ export const BOARDS = {
     board: 'bluepill', id: 'BP1', uart: 'USART1', hz: 8000000,
     leds: ['PB8', 'PB9', 'PB10', 'PB11', 'PB12', 'PB13', 'PB14', 'PB15'], btns: ['PA4', 'PA5', 'PA6', 'PA7'],
     sws: ['PA0', 'PA1', 'PA2', 'PA3'], lcd: ['PB0', 'PB1', 'PB5', 'PB6', 'PB7', 'PA8'],
+  },
+  blackpill: {
+    board: 'blackpill', id: 'BK1', uart: 'USART1', hz: 16000000,
+    leds: ['PB3', 'PB4', 'PB5', 'PB6', 'PB7', 'PB8', 'PB9', 'PB10'], btns: ['PA4', 'PA5', 'PA6', 'PA7'],
+    sws: ['PB12', 'PB13', 'PB14', 'PB15'], lcd: ['PB0', 'PB1', 'PA1', 'PA2', 'PA3', 'PA8'],
   },
 };
 

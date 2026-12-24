@@ -1,5 +1,5 @@
 // Silinx - a System's STM32 node (#6647, phase 3; the scheduler: core/bench-sim.js, the contract:
-// core/bench-contract.js): the Blue Pill's STM32F103C8 or the Nucleo-F401RE's STM32F401RE run by silinx-cortexm
+// core/bench-contract.js): the Blue Pill's STM32F103C8, the Nucleo-F401RE's STM32F401RE or the Black Pill's STM32F411CE run by silinx-cortexm
 // (packages/silinx-cortexm, MIT: the Cortex-M core, its FPU, the parts' peripherals), its firmware the program's ELF
 // (core/stm32-compile.js builds it), an Intel HEX or a raw binary at the flash's start. Its pins are the part's port
 // pins (PA0..PH1), each an input and an output of the node at 3.3 V: a pin's value 0 or 1 when the part drives it (its

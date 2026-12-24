@@ -1,6 +1,6 @@
 // The STM32 boards' examples (#6647's phase 6, core/examples.js PROCESSOR_EXAMPLES.stm32): the FPGA examples' designs in
-// C on the Pico's shield (LD0..LD7, BTN0..BTN3, SW0..SW3, the LCD 16x2, scripts/stm32-examples.mjs), on the Nucleo-F401RE
-// and the Blue Pill, the same main.c on both, each board's pins in its board.c. Their files are what the generator makes,
+// C on the Pico's shield (LD0..LD7, BTN0..BTN3, SW0..SW3, the LCD 16x2, scripts/stm32-examples.mjs), on the Nucleo-F401RE,
+// the Blue Pill and the Black Pill (#10122), the same main.c on each, each board's pins in its board.c. Their files are what the generator makes,
 // their firmware the .hex clang builds (no warning); each made with the MCP server, checked (no warning) and run as the
 // Board Emulator runs it (simulate with the shield's controls): its LEDs, its LCD, its USB serial terminal and its
 // warnings asserted; uart's echo by its stimulus file.
@@ -32,6 +32,12 @@ const SHIPPED = {
   'clock-bluepill': 'fd9a2b9be10a0b64d75cf65c39d78ce2c4b37b1a915eeb5cb9ed4b7761b31163',
   'lock-bluepill': 'a774539957716d57eb7beef875f8113805d781d6776a44c186f146d1c2cdc5e2',
   'uart-bluepill': 'ddd312bed29ac1293139a18faa6ed1640d96e598f428c4bc6d55cbe170575b6d',
+  'blinky-blackpill': '75b3ac39fb23ce2e3e292ce0633e3f13f454d159d8ea1ee61a0c67813a533e45',
+  'traffic-blackpill': '48325ea79fcb4a3049d63e9e847db3b2e96c98347b739a3fd72905ccc8601de2',
+  'stopwatch-blackpill': 'c4f33205798ae2811d22011319c164e9e61ef9d8dec187a6da4d9fbeb9cf1ec6',
+  'clock-blackpill': '55931a3633bc22c4cf39f102c8bdcd0cb67c1626ae53af6ef768102eb375ca20',
+  'lock-blackpill': '0c3ef06e3e6a4f507f7ae388959f040785c9cb51f814ec5db83757947da93382',
+  'uart-blackpill': '4f9cc3542f5ea232c1b3d30aefb3c5786e9dd4a28ab452ab80cc6913e693ebe6',
 };
 
 let tmp;
@@ -64,7 +70,7 @@ async function emulate(name, k, ms, controls = []) {
 const press = (b, at) => [[b, at], [b, at + 100, false]];
 
 test('#6647 the STM32 examples: single device projects of the board with its shield (the System\'s two nodes), its C; as scripts/stm32-examples.mjs makes them; checked, no warning', async () => {
-  assert.deepEqual(PROCESSOR_EXAMPLES.stm32, ['nucleo', 'bluepill'].flatMap(b => NAMES.map(n => `${n}-${b}`)));
+  assert.deepEqual(PROCESSOR_EXAMPLES.stm32, ['nucleo', 'bluepill', 'blackpill'].flatMap(b => NAMES.map(n => `${n}-${b}`)));
   for (const [file, text] of Object.entries(stm32Examples())) assert.equal(fs.readFileSync(path.join(ROOT, file), 'utf8'), text, file);
   for (const ex of PROCESSOR_EXAMPLES.stm32) {
     const k = ex.slice(ex.lastIndexOf('-') + 1), dir = path.join(ROOT, 'examples', ex);
@@ -87,7 +93,7 @@ test('#6647 the STM32 examples: single device projects of the board with its shi
   assert.deepEqual([BOARDS.nucleo.leds[0], BOARDS.nucleo.btns, BOARDS.bluepill.lcd], ['PC0', ['PB4', 'PB5', 'PB6', 'PB7'], ['PB0', 'PB1', 'PB5', 'PB6', 'PB7', 'PA8']]);
 });
 
-for (const k of ['nucleo', 'bluepill']) {
+for (const k of ['nucleo', 'bluepill', 'blackpill']) {
   test(`#6647 blinky-${k}: the knight rider on LD0..LD7, a step every 400 ms, its steps and speed on the LCD; SW1 the binary counter; BTN1 faster`, async () => {
     const name = await made(`blinky-${k}`);
     assert.deepEqual(await emulate(name, k, 1300), [['LD3'], ['Knight rider', 'Steps 0003  sp 5'], '']);

@@ -25,7 +25,7 @@ const LIMITS = {
   'emulator-orangecrab.js': 31, 'emulator-ulx3s.js': 36, 'emulator-zybo-z7.js': 53, 'emulator-style.js': 2, 'fpgaview.js': 22, 'fsm-look.js': 1, 'icons.js': 180,
   'isim-colors.js': 25, 'isim-draw-wave.js': 1, 'isim-draw.js': 16, 'isim-print.js': 21, 'isim-stimuli.js': 2,
   'isim.js': 73, 'print.js': 1, 'schematic-export.js': 1, 'schematic-view.js': 13, 'truthtable.js': 10,
-  'emulator-d1mini.js': 10, 'emulator-nodemcu.js': 7, 'emulator-nano33.js': 8,   // (the ESP8266 boards', #10123; the Nano 33 BLE Rev2's, #10124)
+  'emulator-d1mini.js': 10, 'emulator-nodemcu.js': 7, 'emulator-nano33.js': 8, 'emulator-blackpill.js': 7,   // (the ESP8266 boards', #10123; the Nano 33 BLE Rev2's, #10124; the Black Pill's, #10122)
   'about-dialog.js': 2,   // (the About dialog's logo, out of wizards.js, #8890)
 };
 

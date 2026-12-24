@@ -6,7 +6,7 @@
 // server/bench-program.js), its lines in the console as a run of their own. An Arduino node is loaded over Web Serial
 // in the browser (#5448, web/js/bench-serial-program.js): in the browser edition, and in the local server's Program
 // Node when the user chooses Web Serial for its board, a MicroPython node's program over its raw REPL the same way (#8945,
-// web/js/bench-repl-program.js); an STM32 board's through its ST-Link over WebUSB, or the Blue Pill's
+// web/js/bench-repl-program.js); an STM32 board's through its ST-Link over WebUSB, or the Blue Pill's and the Black Pill's
 // serial bootloader over Web Serial (#6647, web/js/bench-stm32-program.js), the way chosen in a dialog before its node
 // (its click the browser's chooser's); an FPGA device over the board's USB (WebUSB), built first when it is not (#7984, web/js/bench-fpga-program.js). An
 // MSP430 LaunchPad's eZ-FET is not reached from a browser (#6648): its .hex offered for UniFlash, in the browser edition
@@ -39,7 +39,8 @@ async function chooseWay(s) {
   return dialog({
     title: 'Program the STM32 Board',
     body: h('div', {}, h('p', {}, `How to program the node ${s.id} from this browser:`),
-      ...(ways.includes('bootloader') ? [h('p', {}, 'Its serial bootloader: a USB-serial adapter on PA9 and PA10, its BOOT0 jumper at 1 and its reset pressed.')] : [])),
+      ...(ways.includes('bootloader') ? [h('p', {}, s.board === 'blackpill' ? 'Its serial bootloader: a USB-serial adapter on PA9 and PA10, its NRST button pressed while its BOOT0 button is held.'
+        : 'Its serial bootloader: a USB-serial adapter on PA9 and PA10, its BOOT0 jumper at 1 and its reset pressed.')] : [])),
     buttons: [...ways.map((w, i) => ({ label: WAY_BUTTONS[w], value: w, primary: !i })), { label: 'Skip', value: null }],
   });
 }

@@ -67,7 +67,7 @@ const msp = (at, wdt, dir, out, bit, v, unlock = []) => {
   return `${out16.join('')}${line(0xfffe, le(at))}:00000001FF\n`;
 };
 const stm = async (part, rcc, port_, bit, v) => {
-  const mode = part === 'stm32f401re' ? `${port_}->MODER = (${port_}->MODER & ~(3UL << ${2 * bit})) | (1UL << ${2 * bit});` : `${port_}->CRH = (${port_}->CRH & ~(15UL << ${4 * (bit - 8)})) | (2UL << ${4 * (bit - 8)});`;
+  const mode = part !== 'stm32f103c8' ? `${port_}->MODER = (${port_}->MODER & ~(3UL << ${2 * bit})) | (1UL << ${2 * bit});` : `${port_}->CRH = (${port_}->CRH & ~(15UL << ${4 * (bit - 8)})) | (2UL << ${4 * (bit - 8)});`;
   const r = await buildClang(part, { 'p/main.c': `#include "stm32.h"\nint main(void) { ${rcc}; ${port_}->BSRR = 1UL << ${v ? bit : bit + 16}; ${mode} for (;;); }\n` }, { dir: 'p', name: 'p' });
   assert.deepEqual([r.errors, r.warnings], [[], []]);
   return r.elf;
@@ -91,6 +91,7 @@ const DRIVES = {
   picdem2plus: { RC7: v => ['p/p.hex', writeHex({ 0: words([['BSF', 3, 5], ['BCF', 7, 7], ['BCF', 3, 5], [v ? 'BSF' : 'BCF', 7, 7], ['GOTO', 4]]), 0x2007: [0x3f3a] })] },
   'nucleo-f401re': { PA3: async v => ['p/out/p.elf', await stm('stm32f401re', 'RCC->AHB1ENR |= RCC_AHB1ENR_GPIOAEN', 'GPIOA', 3, v)] },
   bluepill: { PA10: async v => ['p/out/p.elf', await stm('stm32f103c8', 'RCC->APB2ENR |= RCC_APB2ENR_IOPAEN', 'GPIOA', 10, v)] },
+  blackpill: { PA10: async v => ['p/out/p.elf', await stm('stm32f411ce', 'RCC->AHB1ENR |= RCC_AHB1ENR_GPIOAEN', 'GPIOA', 10, v)] },
   'msp-exp430g2et': { P1_1: v => ['p/p.hex', msp(0xc000, 0x0120, 0x0022, 0x0021, 2, v)] },
   'msp-exp430fr2433': { P1_5: v => ['p/p.hex', msp(0xc400, 0x01cc, 0x0204, 0x0202, 0x20, v, FR)], P2_5: v => ['p/p.hex', msp(0xc400, 0x01cc, 0x0205, 0x0203, 0x20, v, FR)] },
 };

@@ -34,6 +34,7 @@ export const SYSTEM_PT = {
   // (an STM32 board programmed from the browser, #6647: web/js/bench-program-ui.js, web/js/bench-stm32-program.js)
   'Program the FPGA': 'Programar a FPGA', 'Program the STM32 Board': 'Programar a Placa STM32', 'Program the MSP430 LaunchPad': 'Programar a LaunchPad MSP430', 'Program the PIC24 Board': 'Programar a Placa PIC24', 'Download .hex': 'Descarregar .hex', 'From This Browser…': 'A Partir Deste Navegador…', 'ST-Link (WebUSB)…': 'ST-Link (WebUSB)…',
   'its serial bootloader (Web Serial)…': 'o seu bootloader série (Web Serial)…',
+  'Its serial bootloader: a USB-serial adapter on PA9 and PA10, its NRST button pressed while its BOOT0 button is held.': 'O seu bootloader série: um adaptador USB-série em PA9 e PA10, o seu botão NRST premido com o seu botão BOOT0 mantido premido.',
   'Its serial bootloader: a USB-serial adapter on PA9 and PA10, its BOOT0 jumper at 1 and its reset pressed.': 'O seu bootloader série: um adaptador USB-série em PA9 e PA10, o seu jumper BOOT0 a 1 e o seu reset premido.',
   'No connected board was found by the local server.': 'O servidor local não encontrou nenhuma placa ligada.',   // (an Arduino over Web Serial, #5448)
   'Connected Boards': 'Placas Ligadas', 'USB id': 'Identificador USB', 'USB serial': 'Número de série USB',   // (its nodes' boards by their USB id, #5489)
@@ -260,6 +261,7 @@ export const SYSTEM_PT_PATTERNS = [
   [/^(\S+) has nothing to (simulate|run|implement)$/, (m, id, t) => `${id} não tem nada a ${{ simulate: 'simular', run: 'correr', implement: 'implementar' }[t]}`],
   // (the Implement task's tree, #5581's part 4: a firmware given, a node Silinx does not program yet)
   // (an STM32 board's, #6647: web/js/emulator-stm32.js)
+  [/^(KEY) \((PA0), 0 while pressed\)$/, '$1 ($2, 0 enquanto premido)'], [/^LED \((PC13), on at 0\)$/, 'LED ($1, aceso a 0)'],   // (the Black Pill's, #10122)
   [/^B1 USER \((P[A-H]\d+), 0 while pressed\)$/, 'B1 USER ($1, 0 enquanto premido)'], [/^(LED|LD2) \((P[A-H]\d+)\)$/, '$1 (pino $2)'],
   // (an MSP430 LaunchPad's, #6648: web/js/emulator-msp430.js)
   [/^(S[12]) \((P\d\.\d), 0 while pressed\)$/, '$1 ($2, 0 enquanto premido)'],
