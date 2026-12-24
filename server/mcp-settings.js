@@ -167,8 +167,8 @@ export const SETTINGS_TOOLS = [
         'Devices:', ...families.flatMap(f => [`  ${f.name} (${f.id})${other(f)}${mark(f, { family: f.id })}:`, ...f.parts.map(p => `    ${p.part}: ${Object.entries(p.packages).map(([k, s]) => `${k}${s.length ? ` ${s.join(' ')}` : ''}`).join(', ')}`)])];
       // (the processor boards, #5756: a single device project's alone, new_project's board; listed last, no family)
       const { PROCESSOR_BOARDS } = await import('../core/processor-board.js');
-      const processorBoards = family ? [] : PROCESSOR_BOARDS.map(b => ({ id: b.id, name: b.name, class: classOf(b.arch), mcu: b.mcu, type: mcuType(b) }));   // (its Board Type, New Project's)
-      if (processorBoards.length) text.push('Processor boards (each alone on a bench: new_project board):', ...processorBoards.map(b => `  ${b.id}: ${b.name} (${b.mcu})`));
+      const processorBoards = family ? [] : PROCESSOR_BOARDS.map(b => ({ id: b.id, name: b.name, class: classOf(b.arch), mcu: b.mcu, ...(b.mcus ? { mcus: Object.keys(b.mcus) } : {}), type: mcuType(b) }));   // (its Board Type, New Project's)
+      if (processorBoards.length) text.push('Processor boards (each alone on a bench: new_project board):', ...processorBoards.map(b => `  ${b.id}: ${b.name} (${b.mcus ? b.mcus.join(', ') : b.mcu})`));
       return { text: text.join('\n'), data: { ...(family ? {} : { boards, processorBoards }), families } };
     },
   },

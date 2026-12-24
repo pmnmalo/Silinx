@@ -6,7 +6,7 @@
 //     nodes: [ { id, kind: 'fpga', module, board, variant?, constraints?: <its constraints file, in its folder>, ps?: <a Zynq
 //                board's PS's program, a .c of its folder's ps/, #4686>, psClocks?: { cpu, fclk0 } <its PS's clocks, Hz, #5896>, psMem?: 'ddr' <its PS's program in its board's DDR, #4692>, psFn?: <its program's function in the PL, its HLS source, #9246>, psMap?: <its PS–PL register map,
 //                an AXI4-Lite .regs.json of its folder, #4688>, psEmio?: { <line>: <a board's pin, 'led[0]'> } <its PS's GPIO over EMIO, #9245>, lang, interfaces, x, y }
-//              { id, kind: 'mcu', board: 'arduino-uno' | 'arduino-nano' | 'arduino-mega' | 'arduino-leonardo' | 'explorer-1632' | 'picdem2plus' | 'picdem4' | 'pico' | 'pico-w' | 'pico2' | 'pico2-w' | 'esp32-devkitc' | 'esp32-c3-devkitm' | 'esp32-s3-devkitc' | 'microbit-v2' | 'nucleo-f401re' | 'nucleo-f446re' | 'bluepill' | 'blackpill' | 'msp-exp430g2et' | 'msp-exp430fr2433', firmware: <a .hex / .elf of the project; a Pico's .py>, runtime?: 'circuitpython', lang, usb, interfaces, x, y }
+//              { id, kind: 'mcu', board: 'arduino-uno' | 'arduino-nano' | 'arduino-mega' | 'arduino-leonardo' | 'explorer-1632' | 'picdem2plus' | 'picdem4' | 'pico' | 'pico-w' | 'pico2' | 'pico2-w' | 'esp32-devkitc' | 'esp32-c3-devkitm' | 'esp32-s3-devkitc' | 'microbit-v2' | 'nucleo-f401re' | 'nucleo-f446re' | 'bluepill' | 'blackpill' | 'msp-exp430g2et' | 'msp-exp430fr2433', firmware: <a .hex / .elf of the project; a Pico's .py>, runtime?: 'circuitpython', mcu?: <the chip in its board's socket when it is not the board's own, a PICDEM 4's, #10068>, lang, usb, interfaces, x, y }
 //              { id, kind: 'terminal', interfaces, x, y }
 //              { id, kind: 'circuit', circuit: <a .circ.json of the project>, spiHz?: <its SPI parts' SCK (Hz), #5384>, interfaces: [], x, y } ],
 //     links: [ { id, kind: 'uart' | 'gpio' | 'spi' | 'i2c', a: '<node>.<interface>', b: '<node>.<interface>' } ] }
@@ -66,6 +66,18 @@ export const FRAME_RE = /^[5-8][NEO][12]$/;
 /** Why the microcontroller's board `b` (mcuBoard's) runs no program in `lang`, or null: `the Arduino Uno runs C or C++, not MicroPython`. */
 export const boardLangError = (b, lang) => (b?.langs && lang && !b.langs.includes(lang)
   ? `the ${b.name} runs ${b.langs.map(l => LANG_NAMES[l] ?? l).join(' or ')}, not ${LANG_NAMES[lang] ?? lang}` : null);
+/** The microcontroller's board of a node, with the chip its socket has (#10068: its node's `mcu`, one of its board's `mcus`): its
+ *  `mcu` and what of the board is that chip's, its UART's pins; the board as it is for any other; null: no microcontroller's. */
+export function nodeMcuBoard(node) {
+  const b = mcuBoard(node?.board), own = b?.mcus && Object.hasOwn(b.mcus, node.mcu ?? '') ? b.mcus[node.mcu] : null;
+  return own ? { ...b, ...own, mcu: node.mcu } : b;
+}
+/** Why a node's board does not take the chip `mcu`, or null: `the PICDEM 4's chip is PIC16F628A, …, not PIC16F84A`. */
+export function mcuError(node, mcu = node?.mcu) {
+  const b = mcuBoard(node?.board);
+  if (!mcu || !b || Object.hasOwn(b.mcus ?? {}, mcu)) return null;
+  return b.mcus ? `the ${b.name}'s chip is ${Object.keys(b.mcus).join(', ')}, not ${mcu}` : `the ${b.name} has no chip to choose (mcu ${mcu})`;
+}
 /** The architecture of a node's board (its sub-class, core/device-classes.js: 'avr', 'stm32'…), or null: no microcontroller's. */
 export const nodeArch = node => mcuBoard(node?.board)?.arch ?? null;
 
@@ -142,6 +154,7 @@ function normalNode(n) {
     out.board = n.board ?? null; out.firmware = n.firmware ?? null;
     if (n.chip) out.chip = String(n.chip);   // (its bare chip on the bench, its board's, #7662: core/mcu-chips.js)
     if (n.runtime) out.runtime = String(n.runtime);
+    if (n.mcu && n.mcu !== mcuBoard(out.board)?.mcu) out.mcu = String(n.mcu);   // (its board's own: not written)
     // (the modules placed in it from outside its folder, #7193: their drawings' code in its language, with its own)
     const mods = nodeModules(n.modules);
     if (mods.length) out.modules = mods;
@@ -206,6 +219,8 @@ export function readBenchModel(text, { path = BENCH_PATH, project = null, circui
   // (a node's base language one of its kind's, #5488: never replaced by the default unsaid)
   const wrong = (Array.isArray(m.nodes) ? m.nodes : []).find(n => n?.lang != null && nodeLangs(n.kind).length && langError(n.kind, n.lang));
   if (wrong) return { error: `node ${wrong.id}: ${langError(wrong.kind, wrong.lang)}` };
+  const chip = chipRefusal(system);
+  if (chip) return { error: chip };
   return { system };
 }
 
@@ -246,7 +261,7 @@ const UART_DEFAULTS = { baud: 9600, frame: '8N1' };
  *  start-up (#6440). */
 const PART_KINDS = {
   fpga: { props: ['module', 'variant', 'speed', 'constraints', 'pins', 'ps', 'psEngine', 'psClocks', 'psMem', 'psMap', 'psFn', 'psEmio', 'lang', 'vhdlStandard', 'verilogStandard', 'modules', 'usb', 'interfaces'], board: true, interfaces: () => [] },
-  mcu: { props: ['firmware', 'runtime', 'lang', 'modules', 'usb', 'interfaces'], board: true, mcu: true,
+  mcu: { props: ['firmware', 'runtime', 'mcu', 'lang', 'modules', 'usb', 'interfaces'], board: true, mcu: true,
     interfaces: (board) => { const b = mcuBoard(board); return [...Object.keys(b?.uarts ?? {}).map((name) => ({ name, kind: 'uart', ...UART_DEFAULTS })), ...(b?.network ? [{ name: 'mqtt', kind: 'mqtt' }] : [])]; },
     lang: (board) => mcuBoard(board)?.langs?.[0] ?? null },
   terminal: { props: ['interfaces'], part: 'terminal', prefix: 'T', interfaces: () => [{ name: 'serial', kind: 'uart', ...UART_DEFAULTS }] },
@@ -389,13 +404,20 @@ export function benchPartDef(type) {
   return node ? { kind: 'node', node, prefix: PART_KINDS[node].prefix } : null;
 }
 
+// (a node's chip one its board takes, #10068: never replaced by the board's unsaid)
+function chipRefusal(system) {
+  const n = system.nodes.find((x) => mcuError(x));
+  return n ? `node ${n.id}: ${mcuError(n)}` : null;
+}
+
 // a bench's System, read as a System document's (its node ids identifiers)
 function readBench(m, path, project) {
   // (its System's name its own, `system`, a migrated document's; else after its project when it is known, as a new System
   // project's document was)
   const system = benchModelOf(m, { path, name: m.system ? String(m.system) : project ? String(project).replace(/\W/g, '_') : String(m.name ?? benchNodeId(path)), defOf: benchPartDef });
   const bad = system.nodes.find((n) => !isName(n.id));
-  return bad ? { error: nodeIdError(bad.id) } : { system };
+  const why = bad ? nodeIdError(bad.id) : chipRefusal(system);
+  return why ? { error: why } : { system };
 }
 
 /** Whether `path` is a project's bench (#6433; a System document of before is read only by its migration, #7925). */

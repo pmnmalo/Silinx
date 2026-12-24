@@ -155,6 +155,7 @@ export const PROPERTY_PARITY = {
   'HDL language': { setting: 'lang', tools: ['edit_circuit', 'set_device_languages'] },
   'Firmware': { setting: 'firmware', tools: ['edit_circuit'] },
   'Base language': { setting: 'lang', tools: ['edit_circuit', 'set_device_languages'] },
+  'Chip': { setting: 'mcu', tools: ['edit_circuit'] },
   'Python firmware': { setting: 'runtime', tools: ['edit_circuit'] },
   'CPU clock (MHz)': { setting: 'psClocks', tools: ['edit_circuit'] },
   'FCLK0, the PL\'s clock (MHz)': { setting: 'psClocks', tools: ['edit_circuit'] },

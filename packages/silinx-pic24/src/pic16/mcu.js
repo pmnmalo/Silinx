@@ -1,13 +1,14 @@
 // silinx-pic24 - a mid-range PIC as a device (#5506, #10068): the core (cpu.js) with the peripherals its chip has (device.js):
 // its ports, its timers, its USART, its CCP modules (PWM), its watchdog; the PIC16F877A's A/D converter and MSSP (I2C); the
-// data EEPROM, the PIC16F62XA's comparators and internal oscillator. Its clock (the crystal's or the oscillator's frequency, the
-// board's: Fosc / 4 an instruction cycle) and so its time in ps. While it sleeps its cycles go on as the time's measure, with
+// data EEPROM, the PIC16F62XA's and the PIC16F88's comparators, the PIC16F88's A/D converter. Its clock (the crystal's or the
+// oscillator's frequency, the board's, or its internal oscillator's, clock.js: Fosc / 4 an instruction cycle) and so its time in ps. While it sleeps its cycles go on as the time's measure, with
 // no instruction run and no internal clock counted.
 //
-// The PIC16F62XA's internal oscillator (DS40044G sections 14.2.4, 14.2.8): 4 MHz, or 48 kHz by PCON's OSCF; a change takes two
-// clocks of the old one and eight of the new, in which nothing runs nor counts but what has a clock of its own.
+// A change of its clock takes two clocks of the old one and eight of the new (DS40044G section 14.2.8), in which nothing runs nor
+// counts but what has a clock of its own.
 
 import { Pic16Cpu } from './cpu.js';
+import { createClock } from './clock.js';
 import { PIC16F877A } from './device.js';
 import { Ports } from './ports.js';
 import { Timer0, Timer1, Timer2 } from './timers.js';
@@ -20,22 +21,20 @@ import { Comparators } from './comparators.js';
 import { DataEeprom } from './eeprom.js';
 import { watchOmitted } from './omits.js';
 
-const OSCF = 0x08, FAST = 4e6, SLOW = 48e3;   // (typical, table 17-5)
-const INTERNAL_START = 6e6;                   // (ps: after Sleep, table 14-3)
-
 export class Pic16Mcu {
-  /** device: its chip (device.js); program, config, eeprom: a .hex's (hex.js); fosc: the oscillator's frequency (Hz), the
+  /** device: its chip (device.js); program, config, config2, eeprom: a .hex's (hex.js); fosc: the oscillator's frequency (Hz), the
    *  board's, but the internal one's; vdd: its supply (V), its analog peripherals' reference. */
-  constructor({ device = PIC16F877A, program = [], config, eeprom = [], fosc = 4e6, vdd = 5, log } = {}) {
+  constructor({ device = PIC16F877A, program = [], config, config2, eeprom = [], fosc = 4e6, vdd = 5, log } = {}) {
     if (!(fosc > 0 && fosc <= 20e6)) throw new Error(`the ${device.name}'s oscillator is up to 20 MHz, not ${fosc} Hz`);
     this.device = device;
     this.vdd = vdd;
-    this.cpu = new Pic16Cpu(program, { device, config, log });
-    this.internal = device.internalOscillator && this.cpu.config.oscillator === 'INTOSC';
+    this.cpu = new Pic16Cpu(program, { device, config, config2, log });
+    this.board = fosc;
+    this.oscillator = createClock(this);
     this.base = { cycle: 0, time: 0 };   // (its clock's last change)
     this.timed = new Set();              // what is due at a time of its own: { t, fn, event }
     this.end = 0;
-    this.clock(this.internal ? FAST : fosc);
+    this.clock(this.oscillator?.frequency ?? fosc);
     this.regs = device.names;
     this.ports = new Ports(this);
     this.timer0 = new Timer0(this);
@@ -50,13 +49,12 @@ export class Pic16Mcu {
     this.eeprom = new DataEeprom(this, eeprom);
     // (the comparators before the ports: a reset's pins compared with their mode off)
     this.peripherals = [this.comparators, this.ports, this.timer0, this.timer1, this.timer2, ...this.ccps, this.usart, this.adc, this.mssp, this.eeprom, this.watchdog].filter(Boolean);
-    if (this.internal) this.register('PCON', { written: () => this.oscillator() });
-    if (this.comparators) this.register('PIR1', { written: () => { this.cpu.irqDirty = true; this.comparators.changed(); } });
+    this.oscillator?.watch();
+    if (this.comparators) this.register(this.comparators.flag[0], { written: () => { this.cpu.irqDirty = true; this.comparators.changed(); } });
     watchOmitted(this);
     const all = (what) => (arg) => { for (const p of this.peripherals) p[what]?.(arg); };
     const reset = all('reset');
-    Object.assign(this.cpu, { onReset: (cause) => { if (this.internal) this.oscillator(); reset(cause); }, onSleep: all('sleep'), onWake: all('wake'), onClrwdt: () => this.watchdog.clear() });
-    if (this.internal) this.cpu.startUp = () => Math.ceil(INTERNAL_START / this.cyclePs - 1e-6);
+    Object.assign(this.cpu, { onReset: (cause) => { this.oscillator?.reset(); reset(cause); }, onSleep: all('sleep'), onWake: all('wake'), onClrwdt: () => this.watchdog.clear() });
     this.cpu.reset('power-on');
   }
 
@@ -78,9 +76,9 @@ export class Pic16Mcu {
   // ---- its clock and its time
   clock(fosc) { this.fosc = fosc; this.cyclePs = 4e12 / fosc; }
 
-  // the internal oscillator as OSCF is: at a change the time goes on with no cycle, and what is due at a time is again
-  oscillator() {
-    const fosc = this.get('PCON') & OSCF ? FAST : SLOW, { cpu } = this;
+  /** Its clock `fosc` from now on: the time goes on with no cycle, and what is due at a time is again. */
+  changeClock(fosc) {
+    const { cpu } = this;
     if (fosc === this.fosc) return;
     for (const e of cpu.log) e.time ??= this.timeAt(e.cycle);
     const time = this.eventTime + 2e12 / this.fosc + 8e12 / fosc;

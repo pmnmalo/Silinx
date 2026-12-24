@@ -12,7 +12,7 @@
 // the bench, no UART's pins nor baud (core/bench-build.js, core/bench-sim-avr-usb.js).
 // The terminal is a node of the scheduler, `<id>_usb`, its two wires the plan's (core/bench-build.js systemPlan).
 // Isomorphic module (browser + Node).
-import { boardKind, mcuBoard } from './bench-doc.js';
+import { boardKind, nodeMcuBoard } from './bench-doc.js';
 import { MCU_KINDS } from './device-classes.js';
 
 /** The terminal of node `id`'s USB serial port, as the terminals are named. */
@@ -25,7 +25,7 @@ export const usbSimNode = id => `${id}_usb`;
 /** The USB serial port of the node `n` of `sys`: { id (its terminal's), node, uart (its UART's name), tx, rx (the board's
  *  pins), baud, frame }, or null (not a processor board with one, or its UART a link's). */
 export function usbSerialOf(sys, n) {
-  const b = n?.board && mcuBoard(n.board), c = b?.cConsole;
+  const b = n?.board && nodeMcuBoard(n), c = b?.cConsole;
   if (c) return n.lang === 'c' ? { id: usbTerminalId(n.id), node: n.id, uart: c.uart, tx: c.tx, rx: c.rx, baud: c.baud, frame: '8N1', console: true } : null;
   const name = b?.usbUart ?? MCU_KINDS[boardKind(b)]?.usbUart, u = name && b.uarts?.[name];
   if (!u) return null;

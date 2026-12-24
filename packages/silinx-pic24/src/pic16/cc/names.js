@@ -1,6 +1,6 @@
 // silinx-pic24/pic16-cc - a chip's names in C (#10325), <xc.h>'s: its registers' bits and fields, and its configuration's
 // settings. The registers and their addresses are the emulator's (../device.js); the bits' names are the data sheets'
-// (DS39582B table 2-1; DS40044G tables 4-3 to 4-6), each register's from bit 7 to bit 0. A name the data sheet writes with a
+// (DS39582B table 2-1; DS40044G tables 4-3 to 4-6; DS30487D table 2-1), each register's from bit 7 to bit 0. A name the data sheet writes with a
 // bar over it has an n before it in C (nRBPU), and GO/DONE is GO_nDONE or GO; those whose C name is not known (D/A, R/W:
 // '?') are left out, so an error says the register's others.
 //
@@ -12,6 +12,9 @@
 //   FOSC = HS; WDTE, PWRTE, BOREN = ON, OFF;
 //   LVP, CPD, CP = OFF; WRT = OFF             the two pages of GO_nDONE; circuitdigest.com, "PIC microcontroller timer tutorial"
 //   FOSC = INTOSCIO, MCLRE = OFF              Microchip's forum, topic t339828 (a user's program for a PIC16F628A)
+//   the PIC16F88's FOSC = INTOSCIO, WDTE, PWRTE, BOREN, LVP, CPD, CP, WRT, OSCCONbits.IRCF
+//                                             facultyweb.cortland.edu, D. Armstead's "Laboratory 12" (a PIC16F88 in XC8)
+//   CCPMX = RB0, RB3; IESO, FCMEN = ON, OFF   no page of a program found: the data sheet's names and pins
 //   FOSC = XT, LP; LVP, CPD, CP, MCLRE = ON   no page found: the data sheet's modes, and the others' ON
 
 const COMMON = {
@@ -50,12 +53,29 @@ const F62XA_BITS = {
   EECON1: '- - - - WRERR WREN WR RD',
   VRCON: 'VREN VROE VRR - VR3 VR2 VR1 VR0',
 };
+const F88_BITS = {
+  ...COMMON, ...port('A', 8), ...port('B', 8),
+  INTCON: 'GIE PEIE TMR0IE INT0IE RBIE TMR0IF INT0IF RBIF',
+  PIR1: '- ADIF RCIF TXIF SSPIF CCP1IF TMR2IF TMR1IF', PIE1: '- ADIE RCIE TXIE SSPIE CCP1IE TMR2IE TMR1IE',
+  PIR2: 'OSFIF CMIF - EEIF - - - -', PIE2: 'OSFIE CMIE - EEIE - - - -',
+  T1CON: '- T1RUN T1CKPS1 T1CKPS0 T1OSCEN nT1SYNC TMR1CS TMR1ON',
+  PCON: '- - - - - - nPOR nBOR',
+  OSCCON: '- IRCF2 IRCF1 IRCF0 OSTS IOFS SCS1 SCS0', OSCTUNE: '- - TUN5 TUN4 TUN3 TUN2 TUN1 TUN0',
+  SSPCON: 'WCOL SSPOV SSPEN CKP SSPM3 SSPM2 SSPM1 SSPM0', SSPSTAT: 'SMP CKE ? P S ? UA BF',
+  RCSTA: 'SPEN RX9 SREN CREN ADDEN FERR OERR RX9D',
+  ANSEL: '- ANS6 ANS5 ANS4 ANS3 ANS2 ANS1 ANS0',
+  ADCON0: 'ADCS1 ADCS0 CHS2 CHS1 CHS0 GO_nDONE - ADON', ADCON1: 'ADFM ADCS2 VCFG1 VCFG0 - - - -',
+  CVRCON: 'CVREN CVROE CVRR - CVR3 CVR2 CVR1 CVR0',
+  WDTCON: '- - - WDTPS3 WDTPS2 WDTPS1 WDTPS0 SWDTEN',
+  EECON1: 'EEPGD - - FREE WRERR WREN WR RD',
+};
+const BITS = { F87XA: F87XA_BITS, F62XA: F62XA_BITS, F88: F88_BITS };
 
 // (the fields of several bits, as the data sheets write them, CHS2:CHS0)
-const FIELDS = ['T1CKPS', 'TOUTPS', 'T2CKPS', 'CCP1M', 'CCP2M', 'PS', 'CM', 'SSPM', 'ADCS', 'CHS', 'PCFG', 'CVR', 'VR'];
+const FIELDS = ['T1CKPS', 'TOUTPS', 'T2CKPS', 'CCP1M', 'CCP2M', 'PS', 'CM', 'SSPM', 'ADCS', 'CHS', 'PCFG', 'CVR', 'VR', 'IRCF', 'SCS', 'TUN', 'ANS', 'VCFG', 'WDTPS'];
 const ALSO = { GO_nDONE: ['GO'] };
 
-// the configuration word (DS39582B and DS40044G registers 14-1): a setting's bits, the low one first, and the values it takes by
+// the configuration word (DS39582B and DS40044G registers 14-1, DS30487D registers 15-1 and 15-2, the second one's `second`): a setting's bits, the low one first, and the values it takes by
 // name; by number it takes any. The names' sources are above: one that is not here is refused with these.
 const SWITCH = { ON: 1, OFF: 0 }, INVERTED = { ON: 0, OFF: 1 };
 const SETTINGS = { WDTE: { bits: [2], values: SWITCH }, PWRTE: { bits: [3], values: INVERTED }, BOREN: { bits: [6], values: SWITCH },
@@ -63,6 +83,8 @@ const SETTINGS = { WDTE: { bits: [2], values: SWITCH }, PWRTE: { bits: [3], valu
 const CONFIGURATIONS = {
   F87XA: { FOSC: { bits: [0, 1], values: { LP: 0, XT: 1, HS: 2 } }, ...SETTINGS, WRT: { bits: [9, 10], values: { OFF: 3 } } },
   F62XA: { FOSC: { bits: [0, 1, 4], values: { LP: 0, XT: 1, HS: 2, INTOSCIO: 4 } }, ...SETTINGS, MCLRE: { bits: [5], values: SWITCH } },
+  F88: { FOSC: { bits: [0, 1, 4], values: { LP: 0, XT: 1, HS: 2, INTOSCIO: 4 } }, ...SETTINGS, MCLRE: { bits: [5], values: SWITCH }, WRT: { bits: [9, 10], values: { OFF: 3 } },
+    CCPMX: { bits: [12], values: { RB0: 1, RB3: 0 } }, IESO: { second: true, bits: [1], values: SWITCH }, FCMEN: { second: true, bits: [0], values: SWITCH } },
 };
 
 // what a program in C may read and not write: the compiler's own, the banks', the pages' and the pointer's
@@ -71,7 +93,7 @@ const OWN = ['STATUS', 'PCL', 'PCLATH', 'FSR'];
 /** A chip's names in C: registers (name → { addr, own }), bits (register → bit or field → { pos, width }), loose (a bit's
  *  name alone → { reg, pos, width }: those of one register only, but STATUS's), settings (its configuration's). */
 export function chipNames(device) {
-  const table = device.configuration === 'F62XA' ? F62XA_BITS : F87XA_BITS, registers = {}, bits = {}, loose = {}, twice = new Set();
+  const table = BITS[device.configuration], registers = {}, bits = {}, loose = {}, twice = new Set();
   for (const [name, addr] of Object.entries(device.names)) registers[name] = { addr, own: OWN.includes(name) };
   for (const [reg, row] of Object.entries(table)) {
     const of = (bits[reg] = {}), names = row.split(' ');

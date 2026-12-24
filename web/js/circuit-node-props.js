@@ -9,7 +9,7 @@
 // and serial number (#6675, as the System editor's side panel had them); a Zynq's EMIO lines (#9245); on a bench-only project's bench, its node's id
 // (#6683: core/bench-node.js renameNode, its folder moved when saved), its Name (#7594). Its pins: edit_circuit's set.
 import { h } from './ui.js';
-import { partNodeKind, mcuBoard } from '/core/bench-doc.js';
+import { partNodeKind, mcuBoard, nodeMcuBoard } from '/core/bench-doc.js';
 import { nodeLangs, LANG_NAMES } from '/core/bench-layout.js';
 import { RUNTIME_NAMES } from '/core/rp2040-firmware.js';
 import { LANGUAGES, fieldsLanguage, languageFields } from '/core/preferred-language.js';
@@ -37,11 +37,21 @@ function fpgaLanguage(p, set, inherits = false) {
   return sel;
 }
 
-// each field: its setting, its label, its choices (none: a text), its own field (its input, `own(p, set)`) if any
+// the chip in a board's socket (#10068, a PICDEM 4's): those it takes, its own first; none for a board of one chip
+function chipChoice(p, set, d) {
+  const b = nodeMcuBoard({ board: d.board, mcu: p.mcu });
+  if (!b?.mcus) return null;
+  const sel = h('select', { class: 'circ-node-in', 'data-prop': 'mcu', title: 'The chip in the board\'s socket: its program is built for it' },
+    ...Object.keys(b.mcus).map((m) => h('option', { value: m, selected: m === b.mcu, 'data-no-i18n': 'true' }, m)));
+  sel.addEventListener('change', () => { if (sel.value !== b.mcu) set({ mcu: sel.value }); });
+  return sel;
+}
+
+// each field: its setting, its label, its choices (none: a text), its own field (its input, `own(p, set)`; null: not its board's) if any
 const FIELDS = {
   fpga: [['variant', 'Variant', (b) => (BOARDS.find((x) => x.id === b)?.variants ?? []).map((v) => [v.id, v.id])],
     ['ps', 'PS program'], ['psMap', 'PS register map'], ['psFn', 'PL function'], ['lang', 'HDL language', null, (p, set, inherits) => fpgaLanguage(p, set, inherits)]],
-  mcu: [['firmware', 'Firmware'], ['lang', 'Base language', (b) => (mcuBoard(b)?.langs ?? nodeLangs('mcu')).map((l) => [l, LANG_NAMES[l]])],
+  mcu: [['mcu', 'Chip', null, (p, set, inherits, d) => chipChoice(p, set, d)], ['firmware', 'Firmware'], ['lang', 'Base language', (b) => (mcuBoard(b)?.langs ?? nodeLangs('mcu')).map((l) => [l, LANG_NAMES[l]])],
     ['runtime', 'Python firmware', (b) => (mcuBoard(b)?.runtimes ?? []).map((r) => [r, RUNTIME_NAMES[r] ?? r])]],
 };
 
@@ -60,7 +70,7 @@ export function nodeFields(p, d, set, field, editIface = null, rename = null, in
   }
   for (const [k, label, choices, own] of FIELDS[kind] ?? []) {
     // (a field of its own: an FPGA's language, #7192, its lang and its VHDL standard set together)
-    if (own) { out.push(field(label, own(p, set, inherits))); continue; }
+    if (own) { const input = own(p, set, inherits, d); if (input) out.push(field(label, input)); continue; }
     const opts = choices?.(d.board) ?? null;
     if (opts && !opts.length) continue;   // (a board with no variants, no Python firmware to choose)
     if (k === 'runtime' && p.lang === 'c') continue;   // (a Pico's program in C, #9231)

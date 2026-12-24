@@ -9,13 +9,13 @@ import { PIC16F877A } from './device.js';
 import { Pic16Mcu } from './mcu.js';
 
 export class Pic16Node {
-  /** device: its chip (device.js); hex: an Intel HEX's text, or program, config (its words) and eeprom (bytes); fosc: the oscillator's frequency (Hz), the board's;
+  /** device: its chip (device.js); hex: an Intel HEX's text, or program, config, config2 (its words) and eeprom (bytes); fosc: the oscillator's frequency (Hz), the board's;
    *  vdd: its supply (V); pulls: its outputs have a pull-up's 1 too, where nothing drives (ports.pulled says which are). */
-  constructor({ device = PIC16F877A, hex, program, config, eeprom, fosc, vdd, pulls = false } = {}) {
+  constructor({ device = PIC16F877A, hex, program, config, config2, eeprom, fosc, vdd, pulls = false } = {}) {
     this.log = [];
-    const h = hex == null ? { program, config, eeprom, warnings: [] } : parseHex(hex, device);
+    const h = hex == null ? { program, config, config2, eeprom, warnings: [] } : parseHex(hex, device);
     for (const text of h.warnings) this.log.push({ kind: 'warning', cycle: 0, text });
-    this.mcu = new Pic16Mcu({ device, program: h.program, config: h.config, eeprom: h.eeprom, fosc, vdd, log: this.log });
+    this.mcu = new Pic16Mcu({ device, program: h.program, config: h.config, config2: h.config2, eeprom: h.eeprom, fosc, vdd, log: this.log });
     /** Its pins' names, each an input and an output. */
     this.pins = this.mcu.ports.pins.map((p) => p.name);
     /** Its analog ones: its A/D converter's, or its comparators'. */

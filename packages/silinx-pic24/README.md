@@ -181,6 +181,15 @@ const node = new Pic16Node({ device: device.PIC16F628A, hex });   // (or Pic16Mc
 - not modelled: capture and compare, the USART's synchronous modes, the reference's voltage on RA2 for who is outside, the
   comparators' response time, MCLR held (its fall is one reset), the clock out on RA6.
 
+And the PIC16F88 (`device.PIC16F88`), from its data sheet (DS30487D), checked against that only:
+
+- modelled: its ports (seven analog pins by ANSEL, RA5 to RA7 by the configuration word), the timers, CCP1's PWM on RB0 or, by CCPMX,
+  RB3, the USART's asynchronous mode (RB5, RB2), the A/D converter and its references, the two comparators and their
+  reference, the data EEPROM, the internal oscillator at OSCCON's eight frequencies (31.25 kHz after a reset) with IOFS and OSTS,
+  the clock changed by SCS, the watchdog's periods and SWDTEN, Sleep;
+- not modelled: the SSP, OSCTUNE, Timer1's oscillator as the device's clock, the program memory's access by EECON1 (each said),
+  capture and compare, the two-speed start-up, the fail-safe clock monitor. Its data sheet leaves IOFS at 31.25 kHz open: 0 here.
+
 `Picdem4` puts an 18-pin chip on Microchip's PICDEM 4 (its guide, DS51337B): `new Picdem4(node.mcu, { jumpers })`, with its
 LEDs (`leds()`), buttons (`press('S1')`), potentiometers (`setPotentiometer('R33', 0.5)`), clocks and jumpers; not its LCD
 nor its RS-232 port. The chips it takes: `PICDEM_4.chips`.
@@ -197,7 +206,7 @@ counted at once; with none its clock is RC1's level, given from outside), an ext
 ## C for the mid-range PIC
 
 `silinx-pic24/pic16-cc` ([#10325](https://github.com/pmnmalo/Silinx/issues/10325)) compiles C for the PIC16F877A, PIC16F627A,
-PIC16F628A and PIC16F648A, to their `.hex`, with no assembler or linker apart: the part of C below.
+PIC16F628A, PIC16F648A and PIC16F88, to their `.hex`, with no assembler or linker apart: the part of C below.
 
 ```js
 import { compile } from 'silinx-pic24/pic16-cc';

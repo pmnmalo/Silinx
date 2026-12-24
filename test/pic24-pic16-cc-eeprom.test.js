@@ -7,7 +7,7 @@ import { compile } from '../packages/silinx-pic24/src/pic16/cc/index.js';
 import { Pic16Node, device } from '../packages/silinx-pic24/src/pic16/index.js';
 import { built, errorsOf, said } from './pic24-pic16-cc-lib.mjs';
 
-const CHIPS = ['PIC16F877A', 'PIC16F628A', 'PIC16F627A', 'PIC16F648A'], MS = 1e9;
+const CHIPS = ['PIC16F877A', 'PIC16F628A', 'PIC16F627A', 'PIC16F648A', 'PIC16F88'], MS = 1e9;
 const CONFIG = '#include <xc.h>\n#pragma config WDTE = OFF, LVP = OFF\n';
 const started = (source, chip = 'PIC16F877A') => {
   const r = built(CONFIG + source, { chip }), node = new Pic16Node({ hex: r.hex, device: device[chip], fosc: 4e6 }), { cpu } = node.mcu;

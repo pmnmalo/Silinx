@@ -13,7 +13,7 @@
 // Each node's resolved pins are its typed ports (#5485, core/bench-ports.js: a direction, a kind, a level), each wire's
 // ends checked against its link's kind (core/bench-links.js endsProblem: the port kinds it joins, a driver and a driven
 // end); the levels are there for the 3.3 V / 5 V check (#5498).
-import { NODE_KINDS, LINK_KINDS, INTERFACE_KINDS, FRAME_RE, MCU_BOARDS, boardKind, boardLangError, mcuBoard, linkEnd, nodeIdError } from './bench-doc.js';
+import { NODE_KINDS, LINK_KINDS, INTERFACE_KINDS, FRAME_RE, MCU_BOARDS, boardKind, boardLangError, mcuBoard, nodeMcuBoard, linkEnd, nodeIdError } from './bench-doc.js';
 import { compiles, runsPython } from './device-classes.js';
 import { isName } from './ident.js';
 import { boardDescription, takes5V } from './board-description.js';
@@ -247,7 +247,7 @@ function checkFpga(n, at, { modules, ownPorts, files, texts }, { err, warn }) {
 // a microcontroller: its board, its firmware, its pins and UARTs the board's
 function checkMcu(n, at, { files }, { err, warn }) {
   const ref = node(n.id);
-  const b = mcuBoard(n.board);
+  const b = nodeMcuBoard(n);
   if (!n.board) err(`${n.id}: a microcontroller with no board`, ref);
   else if (!b) err(`${n.id}: no microcontroller board '${n.board}' (the boards: ${MCU_BOARDS.map(m => m.id).join(', ')})`, ref);
   // (a board of one language, the Pico's MicroPython, #5494)
@@ -270,7 +270,7 @@ function checkMcu(n, at, { files }, { err, warn }) {
     else if (files && !files.includes(n.firmware) && b?.build === 'stm32' && nodeStm32(n, files).hex === n.firmware) warn(`${n.id}: its firmware ${n.firmware} is not built yet (Implement's Build makes it from its C)`, ref);
     else if (files && !files.includes(n.firmware)) err(`${n.id}: no firmware ${n.firmware} in the project`, ref);
   }
-  const pins = b && boardDescription(b.id).pins, has = p => !b || pins.has(String(p).toUpperCase());
+  const pins = b && boardDescription(b.id, { mcu: n.mcu }).pins, has = p => !b || pins.has(String(p).toUpperCase());
   const pin = (p, dir) => ({ pin: String(p).toUpperCase(), dir, ...levelsOf(pins?.get(String(p).toUpperCase())), takes5V: b ? takes5V(b.id, p) : null });
   for (const f of n.interfaces) {
     if (!checkInterface(n, f, at, { err, warn })) continue;

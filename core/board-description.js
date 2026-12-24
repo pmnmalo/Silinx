@@ -5,6 +5,7 @@
 // asks here (the bench's check, core/bench-check.js), not the tables. Isomorphic module.
 import { resolveBoard } from './devices.js';
 import { boardKind, mcuBoard } from './boards-mcu.js';
+import { nodeMcuBoard } from './bench-doc.js';
 import { classOf } from './device-classes.js';
 import { BOARD_PARTS } from './circuit-boards.js';
 import { ioVolts } from './boards.js';
@@ -52,6 +53,7 @@ const tolerant = (b, pin) => { const t = toleranceOf(b); return listed(t?.yes, p
 // formula from `from` to `to`; at another, not known. Not here: not known, never guessed.
 const ESP32_C3_S3 = { at: 3.3, '': { vih: 2.475, voh: 2.64 } };   // (0.75 VDD, 0.8 VDD)
 const volts = (v) => Math.round(v * 1000) / 1000;
+const F62XA = { at: 5, pins: [['RA4-5', { vih: 4 }], ['RA0-3 RA6-7', { vih: 4, voh: 4.3 }], ['RB0-7', { vih: 2, voh: 4.3 }]] };   // (DS40044G, below)
 const HIGHS = {
   // DS312 v4.2, tables 80 (VIH) and 81 (VOH: VCCO - 0.4 V, VCCO at its nominal)
   spartan3e: { LVTTL: { vih: 2, voh: 2.4 }, LVCMOS33: { vih: 2, voh: 2.9 }, LVCMOS25: { vih: 1.7, voh: 2.1 }, LVCMOS18: { vih: 0.8, voh: 1.4 },
@@ -70,7 +72,10 @@ const HIGHS = {
   // DS40044G, section 17.4, at 5 V (VIH: a TTL input's D040, a Schmitt trigger's D041, 0.8 VDD; VOH: D090, VDD - 0.7 V) and table
   // 3-2 (which is which; RB0, RB1 and RB3 a Schmitt trigger as the interrupt's, the USART's and CCP1's alone); RA4's output an open
   // drain, RA5 an input only: no high of their own
-  PIC16F628A: { at: 5, pins: [['RA4-5', { vih: 4 }], ['RA0-3 RA6-7', { vih: 4, voh: 4.3 }], ['RB0-7', { vih: 2, voh: 4.3 }]] },
+  PIC16F627A: F62XA, PIC16F628A: F62XA, PIC16F648A: F62XA,
+  // DS30487D, section 18.4, at 5 V (the same parameters) and tables 1-2, 5-1 and 5-3 (RB0 to RB5 a Schmitt trigger as a peripheral's
+  // alone); RA4 a full output, RA5 an input only
+  PIC16F88: { at: 5, pins: [['RA5', { vih: 4 }], ['RA4 RA6-7', { vih: 4, voh: 4.3 }], ['RA0-3 RB0-7', { vih: 2, voh: 4.3 }]] },
   // the ESP32-C3's datasheet 2.5 and the ESP32-S3's 2.2, tables 5-4, the modules' of the DevKits too
   'ESP32-C3': ESP32_C3_S3, 'ESP32-C3-MINI-1': ESP32_C3_S3, 'ESP32-S3': ESP32_C3_S3, 'ESP32-S3-WROOM-1': ESP32_C3_S3,
   // ESP8266EX datasheet 7.1, table 5-1 (VIH: 0.75 VIO; VOH: 0.8 VIO; at 3.3 V), its GPIOs' (its board's A0 an analog input alone)
@@ -127,7 +132,7 @@ const mcu = (b) => ({ id: b.id, name: b.name, class: 'mcu', kind: boardKind(b), 
   connectors: connectorsOf(b.id), clocks: [{ name: b.mcu, pin: null, hz: b.clockHz }] });
 
 /**
- * The board `id`'s description (`variant`: an FPGA board's), or null for no such board: { id, name, class (core/
+ * The board `id`'s description (`variant`: an FPGA board's; `mcu`: the chip in a processor board's socket, its node's, #10068), or null for no such board: { id, name, class (core/
  * device-classes.js), kind (its FPGA's family, its microcontroller's kind), clocks: [{ name, pin (null: no pin of the board),
  * hz (null: not said) }], connectors: the named ones of its drawing [{ name, pmod (wired as a Pmod), pins: [{ no (its number
  * there; null: not said), name, pin (the board's pin; null: a supply, or not connected), supply (its volts, 0 GND; null: no
@@ -137,8 +142,8 @@ const mcu = (b) => ({ id: b.id, name: b.name, class: 'mcu', kind: boardKind(b), 
  * and voh (the least voltage it reads high, the least its own high is, V; null: not known) },
  * tolerance: { source (the data sheet that says it), when (its condition; null: none of its pins takes 5 V) }, or null }.
  */
-export function boardDescription(id, { variant } = {}) {
-  const b = mcuBoard(id);
+export function boardDescription(id, { variant, mcu: chip } = {}) {
+  const b = nodeMcuBoard({ board: id, mcu: chip });
   if (b) return mcu(b);
   const r = id ? resolveBoard(id, { variant }) : null;
   return r && fpgaBoard(r);

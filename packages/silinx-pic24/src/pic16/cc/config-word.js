@@ -1,12 +1,13 @@
-// silinx-pic24/pic16-cc - the configuration word of a program's #pragma config (#10325): the settings it gives, the others as an
-// erased chip has them. A setting takes a value's name, or a number, the bits' own; CONFIG the whole word.
+// silinx-pic24/pic16-cc - the configuration word of a program's #pragma config (#10325), and the PIC16F88's second one (#10068): the
+// settings it gives, the others as an erased chip has them. A setting takes a value's name, or a number, the bits' own; CONFIG the whole word (the first).
 
 import { ERASED } from '../device.js';
 import { intValue } from './lex.js';
 
-export function configurationWord(device, settings, given, report) {
+/** [the word], or the chip's two. */
+export function configurationWords(device, settings, given, report) {
   const seen = new Map();
-  let word = ERASED;
+  const words = [ERASED, ...(Object.values(settings).some((s) => s.second) ? [ERASED] : [])];
   for (const { name, value, at } of given) {
     const s = Object.hasOwn(settings, name) ? settings[name] : name === 'CONFIG' ? { bits: Array.from({ length: 14 }, (_, i) => i), values: {} } : null;
     if (!s) { report.error(at, `#pragma config: the ${device.name} has no setting ${name}: it has ${Object.keys(settings).join(', ')}`); continue; }
@@ -18,7 +19,8 @@ export function configurationWord(device, settings, given, report) {
     }
     if (seen.has(name) && seen.get(name) !== v) { report.error(at, `#pragma config: ${name} is set twice, to two values`); continue; }
     seen.set(name, v);
-    s.bits.forEach((b, i) => { word = (v >> i) & 1 ? word | (1 << b) : word & ~(1 << b); });
+    const w = s.second ? 1 : 0;
+    s.bits.forEach((b, i) => { words[w] = (v >> i) & 1 ? words[w] | (1 << b) : words[w] & ~(1 << b); });
   }
-  return word;
+  return words;
 }

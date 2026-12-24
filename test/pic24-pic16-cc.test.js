@@ -167,5 +167,5 @@ test('#10325 what is not C is refused: its exact text and its line', () => {
   assert.deepEqual(errorsOf('void main(void) {\n  if (1) {\n'), ['2: a } is missing']);
   assert.deepEqual(errorsOf('bit f;\nvoid main(void) {}'), ['1: a bit is written __bit']);
   assert.deepEqual(errorsOf('/* no end\nvoid main(void) {}'), ['1: this comment has no end: */ is missing']);
-  assert.throws(() => compile({ files: {}, chip: 'PIC18F452' }), /pic16-cc: no chip 'PIC18F452' \(PIC16F877A, PIC16F627A, PIC16F628A, PIC16F648A\)/);
+  assert.throws(() => compile({ files: {}, chip: 'PIC18F452' }), /pic16-cc: no chip 'PIC18F452' \(PIC16F877A, PIC16F627A, PIC16F628A, PIC16F648A, PIC16F88\)/);
 });

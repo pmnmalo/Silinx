@@ -9,13 +9,13 @@ import { circuitNets } from './circuit-net.js';
 import { partDef } from './circuit-parts.js';
 import { unbridgedPins } from './circuit-check.js';
 import { benchLinks, cableRefusal } from './circuit-cables.js';
-import { isNodePart, mcuBoard } from './bench-doc.js';
+import { isNodePart, nodeMcuBoard } from './bench-doc.js';
 
 const node = (id) => ({ kind: 'node', id });
 const up = (s) => String(s).toUpperCase();
 // a board's pin's levels, by its data sheet (#5498): { vih, voh (V; null: not known), takes5V }
 function levelsOf(sys, x) {
-  const n = sys.nodes.find((k) => k.id === x.node), b = n?.board ? boardDescription(n.board, { variant: n.variant }) : null;
+  const n = sys.nodes.find((k) => k.id === x.node), b = n?.board ? boardDescription(n.board, { variant: n.variant, mcu: n.mcu }) : null;
   const p = b?.pins.get(up(x.loc ?? x.nodePin));
   return { vih: p?.vih ?? null, voh: p?.voh ?? null, takes5V: !!b && !x.loc && !!takes5V(b.id, x.nodePin) };
 }
@@ -28,7 +28,7 @@ const isNode = (type) => isNodePart(partDef(type));
 // lines, a GPIO's direction: its program's ports among them), or its board, an input only; null: nothing says it, or two do not agree
 function wayOf(sys, nodes, x) {
   const n = sys.nodes.find((k) => k.id === x.node), pin = up(x.nodePin);
-  if (mcuBoard(n?.board)?.inputOnly?.includes(pin)) return 'in';
+  if (nodeMcuBoard(n)?.inputOnly?.includes(pin)) return 'in';
   const of = [...nodes?.get(String(x.node).toLowerCase())?.ifaces.values() ?? []].flatMap((f) => [f.tx, f.rx, ...Object.values(f.spi ?? {}), ...Object.values(f.i2c ?? {}), ...f.pins ?? []]);
   const ways = new Set(of.filter((p) => p && up(p.pin) === pin).map((p) => p.dir));
   return ways.size === 1 ? [...ways][0] : null;

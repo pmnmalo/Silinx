@@ -22,7 +22,7 @@ import { generateStm32Unit } from './reactive-c-stm32.js';
 import { generateMsp430Unit } from './reactive-c-msp430.js';
 import { generateMicroPython } from './reactive-py.js';
 import { PY_BOARDS, pyBoardOf } from './reactive-py-pins.js';
-import { PLAN_KINDS, mcuBoard } from './bench-doc.js';
+import { PLAN_KINDS, mcuBoard, nodeMcuBoard } from './bench-doc.js';
 import { baseLang, inLibrary, nodeOfPath, relInNode } from './bench-layout.js';
 import { DEVICE_CLASSES } from './device-classes.js';
 import { psOfBoard, isPsPath, psNodeRoot } from './zynq-ps.js';
@@ -143,7 +143,7 @@ export function nodePins(node) {
   return out;
 }
 /** drawingC's options of a node: its pins (nodePins') and its board. */
-export const nodeCodeOpts = (node) => ({ pins: nodePins(node), board: node?.board ?? null });
+export const nodeCodeOpts = (node) => ({ pins: nodePins(node), board: node?.board ?? null, ...(node?.mcu ? { mcu: node.mcu } : {}) });
 
 const UNO_VOLTS = 5;   // the Arduino Uno's and Nano's I/O level
 
@@ -165,14 +165,14 @@ export const pyNotMade = (board) => { const b = pyBoardOf(board) ? null : mcuBoa
 /**
  * A drawing's code on a CPU node, its C or its MicroPython: { path, lang, text, module, target (its .c, .cpp or .py), errors,
  * warnings, pins, ports (typed, reactivePorts') } (errors and warnings each `<path>: <message>`). lang: the node's base
- * language; pins: { port: [pins] }; board: the node's (core/bench-doc.js MCU_BOARDS', or an ESP32's or a Pico's).
+ * language; pins: { port: [pins] }; board: the node's (core/bench-doc.js MCU_BOARDS', or an ESP32's or a Pico's); mcu: its chip, when not its board's.
  */
-export function drawingC(path, text, { lang = 'c', pins = {}, board = null, tickMs } = {}) {
+export function drawingC(path, text, { lang = 'c', pins = {}, board = null, mcu, tickMs } = {}) {
   // (notMade: no generator yet for the node's board, said when the drawing is adopted, not an error of the drawing)
   const fail = (module, messages, notMade = false) => ({ path, lang, text: '', module, target: null, errors: messages.map((m) => `${path}: ${m}`), warnings: [], pins: {}, ports: [], ...(notMade ? { notMade } : {}) });
   // (the generated C is the Arduino's, or on its registers a PIC24's, #5552, an STM32's or an MSP430's, #7842: their
   // compilers' C, not C++)
-  const b = board && lang !== 'micropython' ? mcuBoard(board) : null;
+  const b = board && lang !== 'micropython' ? nodeMcuBoard({ board, mcu }) : null;
   const reg = b ? REGISTER_C[b.arch] : null;
   if (b && b.arch !== 'avr' && !reg) return fail(null, [`a drawing's C for the ${b.name}'s ${b.mcu} is not made yet: only an Arduino's, a PIC24's, an STM32's and an MSP430's are`], true);
   if (reg && lang === 'cpp') return fail(null, [`the ${b.name}'s ${b.mcu} runs C (${reg.compiler}): its node's language is C, not C++`], true);

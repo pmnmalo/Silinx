@@ -1,0 +1,79 @@
+// silinx-pic24 - which clock a mid-range PIC runs on (#10068): the board's, or its own internal oscillator's.
+//
+// The PIC16F62XA's (DS40044G sections 14.2.4 and 14.2.8), when its configuration word chooses it: 4 MHz, or 48 kHz by PCON's
+// OSCF. The PIC16F88's (DS30487D section 4), when its configuration word or OSCCON's SCS (10) chooses it: OSCCON's IRCF,
+// 31.25 kHz after a reset, or 125 kHz to 8 MHz, IOFS set 4 ms after those start (sections 4.6.4 and 4.7.1); OSTS 1 on the
+// clock of the configuration word. Back to a crystal's, after 1024 of its periods, on the internal one meanwhile (table 4-4).
+//
+// Where the data sheet is silent: IOFS is 0 at 31.25 kHz and on the board's clock; OSTS is 1 after a reset (table 2-1 has 0,
+// register 4-2 only for the two-speed start-up); the start-up after Sleep is 10 us (section 15.2 has 5 to 10).
+//
+// Not modelled: Timer1's oscillator as the device's clock (SCS 01, said), the two-speed start-up and the fail-safe clock
+// monitor (the second configuration word's IESO and FCMEN: the device starts on its own clock, which never fails).
+
+const OSCF = 0x08, FAST = 4e6, SLOW = 48e3;                                   // (typical, table 17-5)
+const FREQUENCIES = [31250, 125e3, 250e3, 500e3, 1e6, 2e6, 4e6, 8e6];         // (by IRCF, register 4-2)
+const IOFS = 0x04, OSTS = 0x08, STABLE = 4e9, CRYSTAL = new Set(['LP', 'XT', 'HS']);
+const F62XA_START = 6e6, F88_START = 10e6;                                    // (ps, after Sleep: DS40044G table 14-3)
+
+class Oscf {
+  constructor(mcu) {
+    this.mcu = mcu;
+    this.on = mcu.cpu.config.oscillator === 'INTOSC';
+    if (this.on) mcu.cpu.startUp = () => Math.ceil(F62XA_START / mcu.cyclePs - 1e-6);
+  }
+  get frequency() { return this.on ? FAST : this.mcu.board; }
+  watch() { if (this.on) this.mcu.register('PCON', { written: () => this.follow() }); }
+  follow() { if (this.on) this.mcu.changeClock(this.mcu.get('PCON') & OSCF ? FAST : SLOW); }
+  reset() { this.follow(); }
+}
+
+class Osccon {
+  constructor(mcu) {
+    this.mcu = mcu;
+    this.own = mcu.cpu.config.oscillator === 'INTOSC';   // (the configuration word's)
+    this.crystal = CRYSTAL.has(mcu.cpu.config.oscillator);
+    this.stable = null;     // (IOFS's event)
+    this.back = null;       // (the crystal's start)
+    this.running = this.own ? 0 : null;   // (IRCF's, on the internal oscillator; null: on the board's clock)
+    const crystalStart = mcu.cpu.startUp;
+    mcu.cpu.startUp = () => (this.running === null && this.crystal ? crystalStart() : Math.ceil(F88_START / mcu.cyclePs - 1e-6));
+  }
+  get frequency() { return this.own ? FREQUENCIES[0] : this.mcu.board; }
+  watch() { this.mcu.register('OSCCON', { written: () => this.follow() }); }
+
+  status(bits, on) { const { cpu, regs } = this.mcu, a = regs.OSCCON; cpu.mem[a] = on ? cpu.mem[a] | bits : cpu.mem[a] & ~bits; }
+
+  follow() {
+    const { mcu } = this, c = mcu.get('OSCCON'), scs = c & 3;
+    if (scs & 1) mcu.cpu.say('warning', `OSCCON's SCS ${scs === 1 ? '01 (Timer1\'s oscillator as the device\'s clock) is not emulated' : '11 is reserved'}: the clock stays the configuration word's`, `osccon-scs${scs}`);
+    const next = this.own || scs === 2 ? (c >> 4) & 7 : null;
+    if (next !== null) { mcu.cancel(this.back); this.back = null; }
+    if (next === null && this.running !== null && this.crystal) {
+      this.back ??= mcu.scheduleTime(mcu.eventTime + 1024e12 / mcu.board, () => { this.back = null; this.run(null); });
+      return;
+    }
+    this.run(next);
+  }
+
+  // on the internal oscillator at IRCF's frequency, or (null) on the board's clock
+  run(next) {
+    const { mcu } = this, was = this.running;
+    this.running = next;
+    this.status(OSTS, this.own || next === null);
+    if (!next) { mcu.cancel(this.stable); this.stable = null; this.status(IOFS, false); }
+    mcu.changeClock(next === null ? mcu.board : FREQUENCIES[next]);
+    if (next && !was) this.stable = mcu.scheduleTime(mcu.eventTime + STABLE, () => { this.stable = null; this.status(IOFS, true); });
+  }
+
+  // (OSCCON 0: the configuration word's clock, at once)
+  reset() { this.mcu.cancel(this.back); this.back = null; this.run(this.own ? 0 : null); }
+}
+
+const KINDS = { PCON: Oscf, OSCCON: Osccon };
+/** What chooses the clock of `mcu` (a Pic16Mcu, its core made): { frequency (its first), watch() its register, reset() };
+ *  null, the board's always. */
+export function createClock(mcu) {
+  const Kind = KINDS[mcu.device.internalOscillator];
+  return Kind ? new Kind(mcu) : null;
+}

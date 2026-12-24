@@ -1,7 +1,7 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A bench's PIC16 node built by Silinx's own C compiler for the mid-range PICs (#10325; silinx-pic24/pic16-cc, MIT, JavaScript:
 // nothing downloaded, nothing native run), in the browser and on the local server alike: its folder's C and headers
-// (core/bench-plan.js nodePic16) compiled for its board's device; the compiler's messages the console's lines by the
+// (core/bench-plan.js nodePic16) compiled for its device (its board's, or its node's `mcu`, #10068); the compiler's messages the console's lines by the
 // project's file and line; its Intel HEX (the node's firmware); its memory report.
 //
 //   const r = await buildPic16Node(node, prog, read);   // { ok, hex, lines, errors, warnings, memory } or { ok: false, …, error }
@@ -9,7 +9,7 @@
 // Isomorphic ES module, no DOM.
 import { compile } from '../packages/silinx-pic24/src/pic16/cc/index.js';
 import { relInNode } from './bench-layout.js';
-import { mcuBoard } from './bench-doc.js';
+import { nodeMcuBoard } from './bench-doc.js';
 import { firmwareMemory, memoryLines } from './mcu-memory.js';
 
 /** What the console calls the compiler. */
@@ -21,7 +21,7 @@ const PIC16_CC_NAME = 'Silinx\'s PIC16 C compiler';
  * the firmware made, its memory), errors, warnings (their counts), error (why it failed), memory (its memory report) }.
  */
 export async function buildPic16Node(node, prog, read) {
-  const files = {}, b = mcuBoard(node.board);
+  const files = {}, b = nodeMcuBoard(node);
   for (const f of prog.sources) files[relInNode(f, node.id)] = await read(f);
   const r = compile({ files, chip: prog.chip });
   // (a message with no line is the whole program's: no main, a memory full)

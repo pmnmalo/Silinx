@@ -1,4 +1,5 @@
-// silinx-pic24 - the PIC16F877A's 10-bit A/D converter (#5506, DS39582C section 11): its eight channels, its references
+// silinx-pic24 - the PIC16F877A's 10-bit A/D converter (#5506, DS39582C section 11), and the PIC16F88's (#10068, DS30487D section
+// 12: seven channels, its references by ADCON1's VCFG, its analog pins by ANSEL): its channels, its references
 // (VDD and VSS, or RA3 and RA2: ADCON1's PCFG), its clock (Fosc / 2 to / 64, or its own RC, 4 us typical), GO/DONE, ADIF, the
 // result's two justifications, Sleep. A conversion is 12 TAD (section 11.2; one cycle more on the RC clock, section 11.5).
 //
@@ -18,6 +19,8 @@ const RC_TAD = 4e6, MIN_TAD = 1.6e6, MIN_ACQUISITION = 10e6;   // (ps; tables 17
 // PCFG3:PCFG0 with RA3 as VREF+ and RA2 as VREF- (register 11-2)
 const VREF_PLUS = new Set([1, 3, 5, 8, 10, 11, 12, 13, 15]), VREF_MINUS = new Set([8, 11, 12, 13, 15]);
 
+const VCFG_PLUS = 0x20, VCFG_MINUS = 0x10;   // (DS30487D register 12-3)
+
 export class Adc {
   constructor(mcu) {
     this.mcu = mcu;
@@ -31,8 +34,9 @@ export class Adc {
   voltage(pin) { return this.mcu.ports.voltage(pin); }
 
   get references() {
-    const pcfg = this.mcu.get('ADCON1') & 15;
-    return { low: VREF_MINUS.has(pcfg) ? this.voltage('RA2') : 0, high: VREF_PLUS.has(pcfg) ? this.voltage('RA3') : this.mcu.vdd };
+    const c = this.mcu.get('ADCON1'), own = this.mcu.device.adc === 'VCFG';
+    const minus = own ? c & VCFG_MINUS : VREF_MINUS.has(c & 15), plus = own ? c & VCFG_PLUS : VREF_PLUS.has(c & 15);
+    return { low: minus ? this.voltage('RA2') : 0, high: plus ? this.voltage('RA3') : this.mcu.vdd };
   }
 
   // ADCON0 written
@@ -47,13 +51,14 @@ export class Adc {
   }
 
   start() {
-    const { mcu } = this, c = mcu.get('ADCON0'), pin = mcu.ports.analogPins[(c & CHS) >> 3];
+    const { mcu } = this, c = mcu.get('ADCON0'), channel = (c & CHS) >> 3, pin = mcu.ports.analogPins[channel];
     const divisor = DIVISORS[mcu.get('ADCON1') & ADCS2 ? 1 : 0][c >> 6], tad = divisor ? divisor * mcu.cyclePs / 4 : RC_TAD;
     const us = (ps) => +(ps / 1e6).toFixed(2), waited = (mcu.cpu.now - this.since) * mcu.cyclePs, { low, high } = this.references;
     if (tad < MIN_TAD) mcu.cpu.say('warning', `the A/D converter's clock is too fast: TAD ${us(tad)} us (Fosc / ${divisor}), 1.6 us at least`, 'adc-tad');
-    if (waited < MIN_ACQUISITION) mcu.cpu.say('warning', `an A/D conversion of ${pin} ${us(waited)} us after its channel was selected: it needs 10 us at least to acquire it`, 'adc-acquisition');
+    if (!pin) mcu.cpu.say('warning', `the ${mcu.device.name}'s A/D converter has no channel ${channel}: it converts 0 V here`, 'adc-channel');
+    else if (waited < MIN_ACQUISITION) mcu.cpu.say('warning', `an A/D conversion of ${pin} ${us(waited)} us after its channel was selected: it needs 10 us at least to acquire it`, 'adc-acquisition');
     if (high - low < 2) mcu.cpu.say('warning', `the A/D converter's reference is ${+(high - low).toFixed(2)} V: 2 V at least`, 'adc-reference');
-    const code = high > low ? Math.max(0, Math.min(1023, Math.floor((this.voltage(pin) - low) / (high - low) * 1024 + 1e-9))) : 0;
+    const code = high > low ? Math.max(0, Math.min(1023, Math.floor(((pin ? this.voltage(pin) : 0) - low) / (high - low) * 1024 + 1e-9))) : 0;
     const cycles = Math.ceil(12 * tad / mcu.cyclePs - 1e-6) + (divisor ? 0 : 1);
     this.running = { code, rc: !divisor, event: mcu.schedule(mcu.cpu.now + cycles, () => this.done()) };
   }

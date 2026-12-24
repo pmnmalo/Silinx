@@ -82,7 +82,7 @@ export class Timer0 {
       written: (v) => this.counter.set({ value: v, clear: true, at: mcu.cpu.now + 2 }),
     });
     mcu.register('OPTION_REG', { written: () => { this.setUp(); mcu.watchdog.setUp(); mcu.ports.update(); } });
-    mcu.ports.onLevel('RA4', (level) => {
+    mcu.ports.onInput('RA4', (level) => {
       if (this.option & T0CS && !mcu.cpu.sleeping && level === (this.option & T0SE ? 0 : 1)) this.counter.count();
     });
   }
@@ -116,8 +116,8 @@ export class Timer1 {
       if ((v ^ old) & T1OSCEN) mcu.ports.update();
     } });
     const { clock, crystal } = mcu.device.timer1;
-    mcu.ports.onLevel(clock, (level) => { if (!(this.control & T1OSCEN)) this.edge(level); });
-    mcu.ports.onLevel(crystal, (level) => { if (this.control & T1OSCEN) this.edge(level); });
+    mcu.ports.onInput(clock, (level) => { if (!(this.control & T1OSCEN)) this.edge(level); });
+    mcu.ports.onInput(crystal, (level) => { if (this.control & T1OSCEN) this.edge(level); });
   }
   get control() { return this.mcu.get('T1CON'); }
 

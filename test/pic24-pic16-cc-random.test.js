@@ -50,7 +50,8 @@ test('#10325 ... with 32 bits, * / %, switch, arrays in both memories, strings, 
   const r = await compare(seeds(100, 40), { make: rich, size: 5 });
   assert.ok(r.compared >= 38 && r.pages >= 20 && r.banks.size === 4, JSON.stringify({ ...r, banks: [...r.banks] }));
 });
-test('#10325 ... the same on the PIC16F648A, and with no memory shared between functions', async () => {
+test('#10325 ... the same on the PIC16F648A and the PIC16F88, and with no memory shared between functions', async () => {
+  assert.ok((await compare(seeds(400, 12), { make: rich, size: 2, chip: 'PIC16F88' })).compared >= 6);
   assert.ok((await compare(seeds(200, 12), { make: rich, size: 2, chip: 'PIC16F648A' })).compared >= 6);
   assert.ok((await compare(seeds(300, 12), { make: rich, size: 5, apart: true })).compared >= 8);
 });

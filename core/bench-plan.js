@@ -10,7 +10,7 @@
 //   plan.nodes.map(planLine);   // the console's lines, one a node
 //
 // Isomorphic ES module, no DOM.
-import { boardKind, mcuBoard, nodeArch } from './bench-doc.js';
+import { boardKind, mcuBoard, nodeMcuBoard, nodeArch } from './bench-doc.js';
 import { BUILDS, USB_WAYS, archProgrammer, compiles, programmedSaid, runsPython } from './device-classes.js';
 import { relInNode, builtFirmwarePath, listedDrawings } from './bench-layout.js';
 import { firmwareRefusal, firmwareSources, nodeAssembly, nodeSketch } from './avr-compile.js';
@@ -25,11 +25,11 @@ import { psAlone } from './project-devices.js';
 export { PLAN_KINDS } from './bench-doc.js';   // (the kinds of node the plan builds or programs)
 
 // what of a node's description its build depends on (its place on the canvas, its interfaces' names do not)
-const DESCRIBED = ['kind', 'board', 'variant', 'module', 'constraints', 'firmware', 'runtime', 'lang', 'psMap', 'psFn', 'psEmio'];   // (its pins: its constraints file's, a source of its folder, #5581; a Zynq's PL top's, #9245)
-const DESCRIBED_NAMES = { psMap: 'PS–PL register map', psFn: 'PL function', psEmio: 'PS\'s EMIO lines' };
+const DESCRIBED = ['kind', 'board', 'variant', 'module', 'constraints', 'firmware', 'runtime', 'mcu', 'lang', 'psMap', 'psFn', 'psEmio'];   // (its pins: its constraints file's, a source of its folder, #5581; a Zynq's PL top's, #9245)
+const DESCRIBED_NAMES = { mcu: 'chip', psMap: 'PS–PL register map', psFn: 'PL function', psEmio: 'PS\'s EMIO lines' };
 const sorted = v => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(k => [k, sorted(v[k])])) : v);
 
-/** The node's description as its build reads it: its kind, board, variant, module, constraints file, firmware and language. */
+/** The node's description as its build reads it: its kind, board, variant, module, constraints file, firmware, chip and language. */
 export function describedNode(node) {
   const out = {};
   for (const k of DESCRIBED) if (node?.[k] !== undefined && node[k] !== null && node[k] !== '') out[k] = sorted(node[k]);
@@ -140,10 +140,10 @@ const PIC16_SOURCE = /\.(c|h)$/i;
 /** Whether the node (a System's) is on a PIC16 board. */
 export const isPic16 = node => mcuBoard(node?.board)?.build === 'pic16';
 
-/** The node's program: { chip (the compiler's: its board's device), sources, hex (its firmware: <id>/build/<id>.hex, or the
+/** The node's program: { chip (the compiler's: its board's device, or its node's, #10068), sources, hex (its firmware: <id>/build/<id>.hex, or the
  *  node's own .hex) } or { error }. */
 export function nodePic16(node, files) {
-  const b = mcuBoard(node?.board);
+  const b = nodeMcuBoard(node);
   if (b?.build !== 'pic16') return { error: `${node?.id}: its board ${node?.board} is not a PIC16 board` };
   const sources = files.filter(f => f.startsWith(`${node.id}/`) && PIC16_SOURCE.test(f) && !f.startsWith(`${node.id}/build/`)).sort();
   if (!sources.some(f => /\.c$/i.test(f))) return { error: `${node.id}: no C in its folder ${node.id}/ (its main.c: write one)` };

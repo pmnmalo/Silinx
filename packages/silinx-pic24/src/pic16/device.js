@@ -1,15 +1,16 @@
 // silinx-pic24 - the mid-range PICs' memory maps (#5506, #10068), a chip a row: its program memory, its register file's
 // four banks with their registers seen from more than one, each special function register's reset values and writable
 // bits. The PIC16F877A's from the PIC16F87XA's data sheet (DS39582C): figures 2-1 and 2-3, table 2-1, table 14-6 and each
-// register's own figure; the PIC16F627A's, PIC16F628A's and PIC16F648A's from theirs (DS40044, below).
+// register's own figure; the PIC16F627A's, PIC16F628A's and PIC16F648A's from theirs (DS40044, below), and the PIC16F88's
+// (DS30487D, below).
 //
 // An unknown value ('x' in the data sheet: the RAM, TMR0, the ports' latches after a power-on) is 0 here.
 
 /** An erased word of the program memory, 14 bits. */
 export const ERASED = 0x3fff;
 /** The word addresses past it that a .hex holds: the ID locations (section 14.17), the configuration word (14.1), the
- *  data EEPROM's bytes, one a word (DS39589C sections 2.1 and 4.0). */
-export const ID_BASE = 0x2000, CONFIG_ADDR = 0x2007, EEPROM_BASE = 0x2100;
+ *  PIC16F88's second one (DS30487D register 15-2), the data EEPROM's bytes, one a word (DS39589C sections 2.1 and 4.0). */
+export const ID_BASE = 0x2000, CONFIG_ADDR = 0x2007, CONFIG2_ADDR = 0x2008, EEPROM_BASE = 0x2100;
 /** The interrupts' vector (section 14.11). */
 export const VECTOR = 0x0004;
 
@@ -133,13 +134,71 @@ const F62XA_SFRS = [
   [0x9f, 'VRCON', 0x00, 0xef, 0],
 ];
 
+// The PIC16F88 (DS30487D figure 2-3, table 2-1; the bits another reset leaves: table 15-4, where RA4 is 0). 0x18E and
+// 0x18F, reserved ("maintain clear"), hold nothing here.
+const F88_SFRS = [
+  [0x01, 'TMR0', 0x00, 0xff, 0xff],
+  [0x02, 'PCL', 0x00, 0xff, 0],
+  [0x03, 'STATUS', 0x18, 0xe7, 0xff],
+  [0x04, 'FSR', 0x00, 0xff, 0xff],
+  [0x05, 'PORTA', 0x00, 0xff, 0xe0],
+  [0x06, 'PORTB', 0x00, 0xff, 0x3f],
+  [0x0a, 'PCLATH', 0x00, 0x1f, 0],
+  [0x0b, 'INTCON', 0x00, 0xff, 0x01],
+  [0x0c, 'PIR1', 0x00, 0x4f, 0],       // (RCIF and TXIF read-only)
+  [0x0d, 'PIR2', 0x00, 0xd0, 0],
+  [0x0e, 'TMR1L', 0x00, 0xff, 0xff],
+  [0x0f, 'TMR1H', 0x00, 0xff, 0xff],
+  [0x10, 'T1CON', 0x00, 0x3f, 0x7f],   // (T1RUN read-only)
+  [0x11, 'TMR2', 0x00, 0xff, 0],
+  [0x12, 'T2CON', 0x00, 0x7f, 0],
+  [0x13, 'SSPBUF', 0x00, 0xff, 0xff],
+  [0x14, 'SSPCON', 0x00, 0xff, 0],
+  [0x15, 'CCPR1L', 0x00, 0xff, 0xff],
+  [0x16, 'CCPR1H', 0x00, 0xff, 0xff],
+  [0x17, 'CCP1CON', 0x00, 0x3f, 0],
+  [0x18, 'RCSTA', 0x00, 0xf8, 0],      // (FERR, OERR and RX9D read-only)
+  [0x19, 'TXREG', 0x00, 0xff, 0],
+  [0x1a, 'RCREG', 0x00, 0x00, 0],
+  [0x1e, 'ADRESH', 0x00, 0xff, 0xff],
+  [0x1f, 'ADCON0', 0x00, 0xfd, 0],
+  [0x81, 'OPTION_REG', 0xff, 0xff, 0],
+  [0x85, 'TRISA', 0xff, 0xdf, 0],      // (RA5 an input only)
+  [0x86, 'TRISB', 0xff, 0xff, 0],
+  [0x8c, 'PIE1', 0x00, 0x7f, 0],
+  [0x8d, 'PIE2', 0x00, 0xd0, 0],
+  [0x8e, 'PCON', 0x01, 0x03, 0xff],
+  [0x8f, 'OSCCON', 0x00, 0x73, 0],     // (OSTS and IOFS the device's: clock.js)
+  [0x90, 'OSCTUNE', 0x00, 0x3f, 0],
+  [0x92, 'PR2', 0xff, 0xff, 0],
+  [0x93, 'SSPADD', 0x00, 0xff, 0],
+  [0x94, 'SSPSTAT', 0x00, 0xc0, 0],    // (SMP and CKE alone writable)
+  [0x98, 'TXSTA', 0x02, 0xf5, 0],      // (TRMT read-only)
+  [0x99, 'SPBRG', 0x00, 0xff, 0],
+  [0x9b, 'ANSEL', 0x7f, 0x7f, 0],
+  [0x9c, 'CMCON', 0x07, 0x3f, 0],      // (C2OUT and C1OUT read-only)
+  [0x9d, 'CVRCON', 0x00, 0xef, 0],
+  [0x9e, 'ADRESL', 0x00, 0xff, 0xff],
+  [0x9f, 'ADCON1', 0x00, 0xf0, 0],
+  [0x105, 'WDTCON', 0x08, 0x1f, 0],
+  [0x10c, 'EEDATA', 0x00, 0xff, 0xff],
+  [0x10d, 'EEADR', 0x00, 0xff, 0xff],
+  [0x10e, 'EEDATH', 0x00, 0x3f, 0x3f],
+  [0x10f, 'EEADRH', 0x00, 0x0f, 0x0f],
+  [0x18c, 'EECON1', 0x00, 0x9f, 0x88],
+  [0x18d, 'EECON2', 0x00, 0x00, 0],    // (not a physical register: it reads as 0)
+];
+
 /** A chip: its register file (map: the 512 addresses, each the first address of what it holds, or NOWHERE; sfrs: the
  *  special function registers' addresses; por, writable, kept: its rows' columns by address; names: a register's address
  *  by its name), flashWords (a power of two: the program counter wraps around them), eepromBytes, older (it has the older family's OPTION and TRIS), configuration (its
  *  configuration word's kind, config.js), lvpPin (low-voltage programming's), and where its peripherals are: ports (how
  *  many pins each has), openDrain (its pin whose 1 is released), inputOnly, analogPins, analogBy (the register that makes them
- *  analog), timer1 (its clock's pin, its crystal's other one), ccps, usart (its pins), adc, mssp, comparators
- *  (whether they are emulated), eeprom (its EEIF's register and bit, and EECON1's EEPGD, 0 where there is none), internalOscillator. */
+ *  analog), timer1 (its clock's pin, its crystal's other one), ccps (other: the pin its configuration word may give it), usart
+ *  (its pins), adc (its references' field, null without one), mssp (whether it is emulated), comparators (their CMIF's
+ *  register and bit, their reference's register and the bit that puts it on RA2; null: not emulated), eeprom (its EEIF's
+ *  register and bit, and EECON1's EEPGD, 0 where there is none), internalOscillator (what chooses its frequency, clock.js;
+ *  null without one), wdt (its period's register, null: fixed). */
 function chip(name, { sfrs, gpr, ...rest }) {
   const map = new Int16Array(0x200).fill(NOWHERE), writable = new Uint8Array(0x200), por = new Uint8Array(0x200);
   const kept = new Uint8Array(0x200), names = {};
@@ -155,13 +214,21 @@ const F877A_IO = {
   ports: { A: 6, B: 8, C: 8, D: 8, E: 3 }, openDrain: 'RA4', inputOnly: null, analogBy: 'ADCON1',
   analogPins: ['RA0', 'RA1', 'RA2', 'RA3', 'RA5', 'RE0', 'RE1', 'RE2'],
   timer1: { clock: 'RC0', crystal: 'RC1' }, ccps: [{ n: 1, pin: 'RC2' }, { n: 2, pin: 'RC1' }], usart: { tx: 'RC6', rx: 'RC7' },
-  adc: true, mssp: true, comparators: false, eeprom: { flag: ['PIR2', 0x10], selects: 0x80 }, internalOscillator: false,
+  adc: 'PCFG', mssp: true, comparators: null, eeprom: { flag: ['PIR2', 0x10], selects: 0x80 }, internalOscillator: null, wdt: null,
 };
 // (DS40044G tables 5-1 and 5-3, register 10-1, section 7.2)
 const F62XA_IO = {
   ports: { A: 8, B: 8 }, openDrain: 'RA4', inputOnly: 'RA5', analogBy: 'CMCON', analogPins: ['RA0', 'RA1', 'RA2', 'RA3'],
   timer1: { clock: 'RB6', crystal: 'RB7' }, ccps: [{ n: 1, pin: 'RB3' }], usart: { tx: 'RB2', rx: 'RB1' },
-  adc: false, mssp: false, comparators: true, eeprom: { flag: ['PIR1', 0x80], selects: 0 }, internalOscillator: true,
+  adc: null, mssp: false, comparators: { flag: ['PIR1', 0x40], reference: 'VRCON', output: 'VROE' }, eeprom: { flag: ['PIR1', 0x80], selects: 0 },
+  internalOscillator: 'PCON', wdt: null,
+};
+// (DS30487D tables 5-1 and 5-3, registers 12-1, 12-3 and 15-1, section 7.6: RA4 a full CMOS output, CCP1 on RB0 or RB3)
+const F88_IO = {
+  ports: { A: 8, B: 8 }, openDrain: null, inputOnly: 'RA5', analogBy: 'ANSEL', analogPins: ['RA0', 'RA1', 'RA2', 'RA3', 'RA4', 'RB6', 'RB7'],
+  timer1: { clock: 'RB6', crystal: 'RB7' }, ccps: [{ n: 1, pin: 'RB0', other: 'RB3' }], usart: { tx: 'RB5', rx: 'RB2' },
+  adc: 'VCFG', mssp: false, comparators: { flag: ['PIR2', 0x40], reference: 'CVRCON', output: 'CVROE' }, eeprom: { flag: ['PIR2', 0x10], selects: 0x80 },
+  internalOscillator: 'OSCCON', wdt: 'WDTCON',
 };
 const F62XA = { sfrs: F62XA_SFRS, configuration: 'F62XA', older: true, lvpPin: 'RB4', ...F62XA_IO };
 export const PIC16F877A = chip('PIC16F877A', { sfrs: F877A_SFRS, gpr: F877A_GPR, flashWords: 0x2000, eepromBytes: 256, configuration: 'F87XA', lvpPin: 'RB3', ...F877A_IO });
@@ -169,3 +236,5 @@ export const PIC16F877A = chip('PIC16F877A', { sfrs: F877A_SFRS, gpr: F877A_GPR,
 export const PIC16F627A = chip('PIC16F627A', { ...F62XA, gpr: [[0x20, 0x7f], [0xa0, 0xef], [0x120, 0x14f]], flashWords: 0x400, eepromBytes: 128 });
 export const PIC16F628A = chip('PIC16F628A', { ...F62XA, gpr: [[0x20, 0x7f], [0xa0, 0xef], [0x120, 0x14f]], flashWords: 0x800, eepromBytes: 128 });
 export const PIC16F648A = chip('PIC16F648A', { ...F62XA, gpr: [[0x20, 0x7f], [0xa0, 0xef], [0x120, 0x16f]], flashWords: 0x1000, eepromBytes: 256 });
+// (table 1-1: 368 bytes of RAM, where the PIC16F877A has its own)
+export const PIC16F88 = chip('PIC16F88', { sfrs: F88_SFRS, gpr: F877A_GPR, flashWords: 0x1000, eepromBytes: 256, configuration: 'F88', lvpPin: 'RB3', ...F88_IO });

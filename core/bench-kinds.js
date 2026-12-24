@@ -24,7 +24,7 @@
 //
 // nodeKindOf(n) finds a document node's kind: an unknown kind or architecture is an error, never an idle terminal.
 // Isomorphic ES module, no DOM.
-import { boardKind, mcuBoard, nodeArch, linkEnd, partNodeKind } from './bench-doc.js';
+import { boardKind, mcuBoard, nodeMcuBoard, nodeArch, linkEnd, partNodeKind } from './bench-doc.js';
 import { compiles } from './device-classes.js';
 import { AdapterNode } from './bench-contract.js';
 import { fpgaAdc } from './bench-analog.js';
@@ -129,11 +129,11 @@ export const NODE_KIND_LIST = [
     pull: (node, pin) => !!node.engine?.pulled?.(pin),
   },
   {
-    // (silinx-pic24/pic16's PIC16F877A and PIC16F628A on their boards behind the contract, #5506, #10068: their inputs
+    // (silinx-pic24/pic16's PIC16F877A and the PICDEM 4's chips on their boards behind the contract, #5506, #10068: their inputs
     // replayed on a new engine)
     id: 'mcu:pic16', kind: 'mcu', arch: 'pic16', saves: 'replay',
     fidelity: PIC16_BOARD_FIDELITY,
-    create: (n, ctx) => ({ node: pic16Contract({ board: n.board, firmware: program(n, ctx) }), terminal: null }),
+    create: (n, ctx) => ({ node: pic16Contract({ board: n.board, chip: n.mcu, firmware: program(n, ctx) }), terminal: null }),
     pull: (node, pin) => !!node.engine?.pulled?.(pin),
   },
   {
@@ -333,7 +333,7 @@ export function nodeKindOf(n) {
 }
 
 // (a kind's notes that are of the node `n`'s board)
-const notesOf = (k, n) => (k.fidelity ?? []).filter(f => f.on?.(mcuBoard(n.board)) ?? true);
+const notesOf = (k, n) => (k.fidelity ?? []).filter(f => f.on?.(nodeMcuBoard(n)) ?? true);
 const engineNotes = (k, n) => { const l = notesOf(k, n); return (l.find(f => f.when?.(n)) ?? l.find(f => !f.when))?.notes ?? []; };
 
 /** The notes of the engine each device of the System `sys` runs on, before a run (check_drawing's on the bench): { id:

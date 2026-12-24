@@ -23,7 +23,7 @@ import { stimulusSteps } from './bench-stimulus.js';
 import { pinLevelNow, nsText } from './bench-expect.js';
 import { drawingKind } from './grade-design.js';
 import { runTest, lacking, levelText, sentText, textMet, textOf } from './grade-run.js';
-import { benchMcus, boardLanguages, programLanguages, runtimeName, PROGRAM_DRAWINGS, baudOf, boardPin, entryNs, runProblems, textPattern, usbUart } from './grade-program-format.js';
+import { benchMcus, gradedChipError, boardLanguages, programLanguages, runtimeName, PROGRAM_DRAWINGS, baudOf, boardPin, entryNs, runProblems, textPattern, usbUart } from './grade-program-format.js';
 
 const FIRMWARE = 'program.hex';
 const said = (lines, kind) => lines.filter(l => l.startsWith(`${kind}: `)).map(l => l.slice(kind.length + 2));
@@ -33,6 +33,7 @@ function submissionDevice(ex, files) {
   const b = mcuBoard(ex.program.board), { mcus, error } = benchMcus(files);
   if (error) return { verdict: 'CE', messages: [error] };
   const mine = mcus.filter(n => n.board === b.id);
+  if (mine.length === 1 && gradedChipError(mine[0])) return { verdict: 'IE', messages: [gradedChipError(mine[0])] };
   if (mine.length === 1) return { node: mine[0] };
   if (mine.length) return { verdict: 'IE', messages: [`the submission has ${mine.length} devices on the ${b.name} (${mine.map(n => n.id).join(', ')}): this exercise grades one`] };
   return { verdict: 'IE', messages: [mcus.length ? `the submission's device is ${mcus.map(n => `${n.id}, on the ${mcuBoard(n.board).name}`).join('; ')}: this exercise is for the ${b.name}` : `the submission has no ${b.name} on its bench`] };

@@ -355,6 +355,7 @@ export const CONSOLE_PT_PATTERNS = [
   [/^the project has no bench of several devices$/, 'o projeto não tem uma bancada de vários dispositivos'],
   [/^(\w+): a device on no board is not graded \(an exercise of its top module, with its "ports", needs no board\)$/, '$1: um dispositivo sem placa não é avaliado (um exercício do seu módulo de topo, com os seus "ports", não precisa de placa)'],
   [/^an exercise builds the program it grades, and Silinx has no compiler for the (.+)$/, 'um exercício compila o programa que avalia, e o Silinx não tem compilador para a $1'],
+  [/^(\S+) has a (\S+) in the (.+)'s socket: an exercise grades the board's (\S+) alone$/, '$1 tem um $2 no socket da $3: um exercício avalia só o $4 da placa'],
   [/^an exercise grades the program of one processor board, and the project's bench has (.+)$/, 'um exercício avalia o programa de uma só placa com processador, e a bancada do projeto tem $1'],
   [/^(controls|type|expect) line (\d+): '([\s\S]*)' is not (.+?)(?:, nor (.+))?$/, (m, l, n, x, a, b) => `${l}, linha ${n}: '${x}' não é ${a}${b ? `, nem ${b}` : ''}`],
   [/^(\S+) cannot be read: ([\s\S]*)$/, (m, p, e) => `${p} não pode ser lido: ${t(e)}`],

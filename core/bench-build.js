@@ -13,7 +13,7 @@
 //   sim.run(10e9); linkTraffic(sim, { frames: wireFrames(wires) });
 //
 // Isomorphic ES module, no DOM.
-import { boardKind, mcuBoard, linkEnd } from './bench-doc.js';
+import { boardKind, mcuBoard, nodeMcuBoard, linkEnd } from './bench-doc.js';
 import { MCU_KINDS } from './device-classes.js';
 import { resolveBoard } from './devices.js';
 import { SystemSim } from './bench-sim.js';
@@ -82,7 +82,7 @@ function endOf(sys, end) {
   if (f.kind === 'i2c') { const s = n.kind === 'mcu' ? mcuBoard(n.board)?.i2cs?.[f.name] : f; return s ? { n, f, i2c: { scl: s.scl, sda: s.sda } } : null; }
   if (f.kind === 'mqtt') return { n, f, mqtt: true };
   if (n.kind === 'fpga') return { n, f, tx: f.tx, rx: f.rx };
-  if (n.kind === 'mcu') { const u = mcuBoard(n.board)?.uarts[f.name]; return u ? { n, f, tx: u.tx, rx: u.rx } : null; }
+  if (n.kind === 'mcu') { const u = nodeMcuBoard(n)?.uarts[f.name]; return u ? { n, f, tx: u.tx, rx: u.rx } : null; }
   return { n, f, tx: 'tx', rx: 'rx' };
 }
 
