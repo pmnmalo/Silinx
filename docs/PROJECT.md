@@ -1108,7 +1108,14 @@ moved), over a text its writer had not read, or over a drawing saved by a newer 
 is kept before a document's, or the project's own, first save in a newer format. A source written gets its entry in
 `silinx.json`. What a page saves never changes the project's trust, who made it, its id nor its origin.
 
-They are renamed, moved and deleted by the same rules too (`core/project-move.js`). A rename is refused before anything is moved:
+What a new project is made of is written once too (`core/project-create.js`): its description, its files, its bench and its
+folders, for an empty project, an example's copy on any board and a circuit's, whichever place it is made in. Each place reads
+the example, records the project's trust and writes it, its `silinx.json` last: until then its folder is no project and no list
+has it. The local server makes the project's folder itself: one of its name that another program made meanwhile is refused as a
+name taken, and left as it is. The board's pins are written as the project is made by the local server, and when it opens by the
+browser edition.
+
+Its files are renamed, moved and deleted by the same rules too (`core/project-move.js`). A rename is refused before anything is moved:
 to a name another file or folder has, in another case too, to a folder inside itself, or to a name a file may not have. The
 file is moved first, then `silinx.json` is written: its entries, the constraints file, the files taken out of the project and
 the sources' languages follow. A folder that holds a hidden file or folder (a clone's `.git`; a Mac's `.DS_Store` apart) is neither
