@@ -57,8 +57,8 @@ uiTest('#6328 a bench\'s cable: drawn, its Properties, deleted, made again with 
   // (selected: its Properties)
   await page.eval(() => window.Silinx.active.circuitEditor.select({ kind: 'cable', id: 'c1' }));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-selection h3`)?.textContent === 'Cable c1', [ED], { what: 'its Properties' });
-  assert.deepEqual(await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-selection .asm-field`)].map((f) => [f.querySelector('span').textContent, f.querySelector('input').value]), ED),
-    [['Carries', 'UART · 9600 8N1'], ['From', 'esp.UART2'], ['To', 'fpga.uart']]);
+  assert.deepEqual(await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-selection .asm-field`)].map((f) => { const i = f.querySelector('input'); return [f.querySelector('span').textContent, i.type === 'checkbox' ? i.checked : i.value]; }), ED),
+    [['Carries', 'UART · 9600 8N1'], ['From', 'esp.UART2'], ['To', 'fpga.uart'], ['Level shifter', false]]);
   // (Check: nothing of the two boards, a cable joining them)
   await page.click(`${ED} .circ-check`);
   await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /^Process "Check Circuit" completed successfully$/.test(l.textContent)), [], { what: 'Check' });
@@ -101,7 +101,7 @@ uiTest('#6328 a bench\'s cable: drawn, its Properties, deleted, made again with 
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
     await page.waitFor((ed) => document.querySelector(`${ed} .circ-cable-tool`)?.textContent.trim() === 'Cabo', [ED], { what: 'Portuguese' });
     await page.eval(() => window.Silinx.active.circuitEditor.select({ kind: 'cable', id: 'c1' }));
-    await page.waitFor((ed) => [...document.querySelectorAll(`${ed} .circ-selection .asm-field span`)].map((s) => s.textContent).join() === 'Leva,De,Para', [ED], { what: 'its Properties in Portuguese' });
+    await page.waitFor((ed) => [...document.querySelectorAll(`${ed} .circ-selection .asm-field span`)].map((s) => s.textContent).join() === 'Leva,De,Para,Conversor de nível', [ED], { what: 'its Properties in Portuguese' });
     // (the parts view: Fio, its cable's Del refused in Portuguese, #8552)
     await page.click(`${ED} .circ-comp-btn`);
     await page.waitFor((ed) => document.querySelector(`${ed} .circ-canvas .circ-cable[data-id=c1]`), [ED], { what: 'its parts view' });

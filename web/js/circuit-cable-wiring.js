@@ -5,12 +5,13 @@
 // the input; a wire whose levels the check warned of (a 5 V output on a 3.3 V input) marked hot, its warning its tip (the
 // warning itself the console's, the System's check). The cable's first end (`a`) on the left, as in the Wiring view.
 import { h } from './ui.js';
+import { t } from './i18n.js';
 
 const volts = (e) => (e.volts != null ? `${e.volts} V` : '');
 const lc = (s) => String(s ?? '').toLowerCase();
-// an end's pin, an FPGA's package pin after it; its tip what the pin is on its board, its I/O standard
+// an end's pin, an FPGA's package pin after it; its tip what the pin is on its board, its I/O standard, on what condition it takes 5 V (#5498)
 function pinCell(e) {
-  const tip = [e.place, e.std].filter(Boolean).join(' · ');
+  const tip = [e.place, e.std, e.takes5V && t(`takes 5 V only ${e.takes5V}`)].filter(Boolean).join(' · ');
   return h('td', { class: 'pin', ...(tip ? { title: tip } : {}) }, e.loc ? `${e.pin} · ${e.loc}` : e.pin);
 }
 

@@ -301,8 +301,6 @@ const ERROR_EXAMPLES = {
   "${head} is held at 0: its input${f.pins.length > 1 ? 's' : ''} ${f.pins.join(', ')}": 'link serial: uno is not run, its end fpga.uart is held at 0: its inputs rx, cts',
   '${head} is left open': 'link serial: uno is not run, its end fpga.uart is left open',
   "${n.id}.${f.name}: ${f.baud} baud is no standard rate (${BAUDS.join(', ')})": 'uno.Serial: 9601 baud is no standard rate (300, 1200, 9600)',
-  "${n.id}: ${hot.part} ${hot.pin} (${hot.node}'s, 5 V) and ${f.part} ${f.pin} (${f.node}'s ${f.port}, pin ${f.loc}, a ${f.volts} V input) are on one net: a level shifter or a divider on the real boards":
-    "bench: J1 D13 (uno's, 5 V) and U1 A (fpga's led, pin M5, a 3.3 V input) are on one net: a level shifter or a divider on the real boards",
   // (a Zynq's PS's EMIO line, #9245)
   "${n.id}: ${p.id} ${q.name} (pin ${q.loc}) is ${T.id}'s PS's EMIO line ${line.line}, but it has no PS program: not simulated": "bench: F1 JE1 (pin V12) is zybo's PS's EMIO line 33, but it has no PS program: not simulated",
   "${id}: a PS UART is a Zynq board's FPGA node's (${zynqBoardsSaid()})": "term: a PS UART is a Zynq board's FPGA node's (the Zybo Z7, the Arty Z7, the PYNQ-Z1)",
@@ -323,8 +321,9 @@ test('#6274 the bench\'s own error texts (core/bench-*.js) in Portuguese, its ru
   const missing = [], seen = new Set();
   for (const f of fs.readdirSync(CORE).filter((x) => /^bench-.*\.js$/.test(x))) {
     const src = fs.readFileSync(path.join(CORE, f), 'utf8');
-    // (its refusals, `error: …`; its run's and its check's warnings, `warn(…)`, `warnings.push(…)`, `errors.push(…)`, #6428)
-    for (const m of src.matchAll(new RegExp(`\\b(?:error: |warn\\(|(?:warnings|errors)\\.push\\()(?:${TPL}|'((?:[^'\\\\]|\\\\.)+)')`, 'g'))) {
+    // (its refusals, `error: …`; its run's and its check's warnings, `warn(…)`, `warnings.push(…)`, `errors.push(…)`, #6428; its check's
+    // `say(…)`, #5498: an engine's own `say`, core/bench-sim-*.js, is its notes')
+    for (const m of src.matchAll(new RegExp(`\\b(?:error: |warn\\(|${/^bench-(check|circuit)/.test(f) ? 'say\\(|' : ''}(?:warnings|errors)\\.push\\()(?:${TPL}|'((?:[^'\\\\]|\\\\.)+)')`, 'g'))) {
       const tpl = m[1] ?? m[2];
       seen.add(tpl);
       if (PASSED_ON(tpl) || NOT_SHOWN[tpl]) continue;

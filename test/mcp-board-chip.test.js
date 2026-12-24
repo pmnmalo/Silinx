@@ -55,14 +55,14 @@ test('#8225 check_drawing inside of a multi-device bench (uart-avr): its Basys2\
   await ok('new_project_from_example', { example: 'uart-avr', name: 'Im' });
   const r = await ok('check_drawing', { project: 'Im', file: 'bench.circ.json', inside: true });
   const L = r.text.split('\n');
-  assert.equal(L.at(-1), 'Process "Check Bench" of bench.circ.json completed successfully with 1 warning(s).');
-  assert.match(L.at(-2), /^WARNING: serial: uno's D1, a 5 V output/);
+  assert.equal(L.at(-1), 'Process "Check Bench" of bench.circ.json completed successfully.');
+  assert.doesNotMatch(r.text, /^(WARNING|ERROR)/m);   // (its cable marked as through a level shifter, #5498)
   // (what its devices' engines leave out just before them, #5499)
-  assert.deepEqual(L.slice(-4, -2), NOT_SIMULATED);
+  assert.deepEqual(L.slice(-3, -1), NOT_SIMULATED);
   // (the Uno's ATmega328P and its board's fixed wiring, #8260; then the Basys2's chip wired by its constraints)
-  assert.match(L.at(-5), /^Inside uno \(Arduino Uno\): ATMEGA328P PDIP28, its pins wired by the board: PC6 → RESET, RESET button; PD0 → D0, 16U2 TX; .*PC5 → A5, SCL$/);
-  assert.match(L.at(-6), /^Inside fpga \(Digilent Basys2\): XC3S250E CP132, its pins wired to the board's I\/O: F12 → AN0 \(an<0>\), .*J3 → JA3 \(rx\), .*A3 → JA2 \(tx\); 38 of the board's I\/O with no port$/);
-  assert.match(L.at(-7), /^Signals at fpga /);
+  assert.match(L.at(-4), /^Inside uno \(Arduino Uno\): ATMEGA328P PDIP28, its pins wired by the board: PC6 → RESET, RESET button; PD0 → D0, 16U2 TX; .*PC5 → A5, SCL$/);
+  assert.match(L.at(-5), /^Inside fpga \(Digilent Basys2\): XC3S250E CP132, its pins wired to the board's I\/O: F12 → AN0 \(an<0>\), .*J3 → JA3 \(rx\), .*A3 → JA2 \(tx\); 38 of the board's I\/O with no port$/);
+  assert.match(L.at(-6), /^Signals at fpga /);
   assert.deepEqual(Object.keys(r.data.inside).sort(), ['F1', 'M1']);   // (by the bench's parts: the Basys2 F1, the Uno M1)
 });
 

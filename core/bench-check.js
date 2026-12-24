@@ -16,10 +16,10 @@
 import { NODE_KINDS, LINK_KINDS, INTERFACE_KINDS, FRAME_RE, MCU_BOARDS, boardKind, boardLangError, mcuBoard, linkEnd, nodeIdError } from './bench-doc.js';
 import { compiles, runsPython } from './device-classes.js';
 import { isName } from './ident.js';
-import { boardDescription } from './board-description.js';
+import { boardDescription, takes5V } from './board-description.js';
 import { BAUDS } from './uart.js';
 import { checkCircuitFields, checkCircuitNodes, withBenchCables, emptyBenches } from './bench-check-circuit.js';
-import { port } from './bench-ports.js';
+import { port, overvoltage, OVERVOLTAGE, notHigh } from './bench-ports.js';
 import { endsProblem } from './bench-links.js';
 import { usbError } from './usb-id.js';
 import { RUNTIME_NAMES } from './rp2040-firmware.js';
@@ -37,6 +37,9 @@ const lc = s => String(s).toLowerCase();
 
 // an FPGA node's board, described (core/board-description.js), or null: none, or a processor's
 const fpgaBoardOf = (n) => { const d = boardDescription(n.board, { variant: n.variant }); return d && d.class !== 'mcu' ? d : null; };
+
+// a board's pin's levels (null: not known): its supply's, the least it reads high, the least its high is (#5498)
+const levelsOf = (p) => ({ volts: p?.volts ?? null, vih: p?.vih ?? null, voh: p?.voh ?? null });
 
 // a module's port of a name (`led<0>`: a bus's bit), or undefined
 function portOf(ports, name) {
@@ -76,7 +79,7 @@ export function analyzeSystem(sys, { modules = null, nodePorts: ownPorts = {}, f
   if (circuits) sys = withBenchCables(sys, circuits, say);
   const nodes = checkNodes(sys, { modules, ownPorts, files, texts }, say);
   const used = checkLinks(sys, nodes, say, wires);
-  for (const id of checkCircuitNodes(sys, { circuits, modules, nodePorts: ownPorts }, wires, say)) used.add(id);
+  for (const id of checkCircuitNodes(sys, { circuits, modules, nodePorts: ownPorts, nodes }, wires, say)) used.add(id);
   // (a System of one node, a processor board's single device project's, #5756: nothing to join it to, no warning; a bench with no
   // board on it yet not counted, #6328)
   const empty = emptyBenches(sys, circuits);
@@ -210,7 +213,7 @@ function checkFpga(n, at, { modules, ownPorts, files, texts }, { err, warn }) {
     const key = Object.keys(n.pins || {}).find(k => lc(k) === lc(name)) ?? (one ? Object.keys(n.pins || {}).find(k => lc(k) === lc(alt)) : undefined);
     if (key == null) { err(`${n.id}.${f.name}: ${name} has no pin of the board`, ref); return null; }
     const P = String(n.pins[key]).toUpperCase();
-    return { pin: name, dir, loc: n.pins[key], volts: board?.pins.get(P)?.volts ?? null, std: board?.pins.get(P)?.std ?? null, place: board?.pins.get(P)?.label ?? null };
+    return { pin: name, dir, loc: n.pins[key], ...levelsOf(board?.pins.get(P)), std: board?.pins.get(P)?.std ?? null, place: board?.pins.get(P)?.label ?? null };
   };
   for (const f of n.interfaces) {
     if (!checkInterface(n, f, at, { err, warn })) continue;
@@ -267,7 +270,7 @@ function checkMcu(n, at, { files }, { err, warn }) {
     else if (files && !files.includes(n.firmware)) err(`${n.id}: no firmware ${n.firmware} in the project`, ref);
   }
   const pins = b && boardDescription(b.id).pins, has = p => !b || pins.has(String(p).toUpperCase());
-  const pin = (p, dir) => ({ pin: String(p).toUpperCase(), dir, volts: pins?.get(String(p).toUpperCase())?.volts ?? null });
+  const pin = (p, dir) => ({ pin: String(p).toUpperCase(), dir, ...levelsOf(pins?.get(String(p).toUpperCase())), takes5V: b ? takes5V(b.id, p) : null });
   for (const f of n.interfaces) {
     if (!checkInterface(n, f, at, { err, warn })) continue;
     if (f.kind === 'uart') {
@@ -411,7 +414,7 @@ function gpioWires(l, a, b, { err }) {
 }
 
 // a wire's end as the Wiring view shows it
-const wireEnd = p => ({ node: p.end.at.n.id, pin: p.pin, loc: p.loc ?? null, dir: p.dir, kind: p.kind ?? 'pin', volts: p.volts ?? null, std: p.std ?? null, place: p.place ?? null });
+const wireEnd = p => ({ node: p.end.at.n.id, pin: p.pin, loc: p.loc ?? null, dir: p.dir, kind: p.kind ?? 'pin', volts: p.volts ?? null, std: p.std ?? null, place: p.place ?? null, ...(p.takes5V ? { takes5V: p.takes5V } : {}) });
 
 const pinName = p => `${p.end.at.n.id}'s ${p.pin}${p.loc ? ` (pin ${p.loc})` : ''}`;
 
@@ -429,11 +432,15 @@ function checkWire(l, x, y, byPin, { err, warn }) {
   // (its ends as typed ports against its link's kind, #5485: the port kinds it joins)
   const why = drv.dir === 'out' && rcv.dir === 'in' ? endsProblem(l.kind, typed(drv), typed(rcv)) : null;
   if (why) err(`${l.id}: ${why}`, ref);
-  // (a 5 V output on an FPGA's input, or on a 3.3 V microcontroller's: the PIC24's, #5484)
+  // (an output on an FPGA's or a microcontroller's input of a lower level, #5484, #5498: 5 V on 3.3 V, 3.3 V on 1.8 V, but one its
+  // chip's data sheet says takes 5 V; one of a higher level that may not read its high; a cable through a level shifter: neither)
   const rk = rcv.end.at.n.kind;
-  if (drv.dir === 'out' && rcv.dir === 'in' && drv.volts === 5 && (rk === 'fpga' || rk === 'mcu') && rcv.volts != null && rcv.volts < 5) {
+  if (drv.dir !== 'out' || rcv.dir !== 'in' || (rk !== 'fpga' && rk !== 'mcu') || l.shifter) return;
+  const over = overvoltage(drv.volts, rcv.volts) && !(rcv.takes5V && drv.volts <= 5), low = notHigh(drv, rcv);
+  if (over || low) {
     const of = rk === 'fpga' ? 'the FPGA' : `the ${mcuBoard(rcv.end.at.n.board)?.name ?? rcv.end.at.n.board}`;
-    warn(`${l.id}: ${pinName(drv)}, a 5 V output, drives ${pinName(rcv)}, a ${rcv.volts} V input of ${of}${rcv.std ? ` (${rcv.std})` : ''}: a level shifter or a divider on the real boards`, ref);
+    const say = over && OVERVOLTAGE === 'error' ? err : warn;
+    say(`${l.id}: ${pinName(drv)}, a ${drv.volts} V output, drives ${pinName(rcv)}, a ${rcv.volts} V input of ${of}${rcv.std ? ` (${rcv.std})` : ''}: ${low ?? 'the real board may be damaged; use a level shifter or a divider'}`, ref);
   }
 }
 

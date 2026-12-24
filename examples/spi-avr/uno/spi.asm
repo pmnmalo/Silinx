@@ -1,6 +1,8 @@
 ; spi.asm: the Arduino Uno's firmware of the spi-avr example (an ATmega328P at 16 MHz), its .hex made from it.
 ; The SPI a master at fosc/128 (125 kHz), mode 0: every 47 ms or so it sends a count (0, 1, 2…) to the FPGA, SS
 ; (D10) low during the transfer, and shows the FPGA's answer (the count before plus one) on D2..D7.
+; Its bench's cable goes through a level shifter (its Properties): the Uno's pins are at 5 V, the FPGA's at 3.3 V. With
+; none, SCK, MOSI and SS may damage the FPGA's inputs, and its miso, 2.9 V at least, is under the 3 V the Uno needs.
     ldi r16, 0x2c          ; DDRB: SCK (D13), MOSI (D11) and SS (D10) outputs
     out 0x04, r16
     ldi r16, 0x04          ; PORTB: SS high

@@ -53,7 +53,7 @@ test('#7731 changeProcessor: an Uno a Nano, its name and folder following, its p
   assert.deepEqual(out, { device: 'nano', board: 'arduino-nano' });
   assert.deepEqual(said, ['uno: its Arduino Uno the Arduino Nano now, where it was', 'moved uno nano', 'nano: its program nano/build/hello.hex kept']);
   assert.deepEqual(calls, [['moveFolder', 'uno', 'nano']]);
-  assert.deepEqual((await bench('Ap2')).cables, [{ id: 'serial', a: 'nano.Serial', b: 'fpga.uart' }]);
+  assert.deepEqual((await bench('Ap2')).cables, [{ id: 'serial', a: 'nano.Serial', b: 'fpga.uart', shifter: true }]);
 });
 
 test('#10121 an Uno a Mega 2560: its firmware built for the ATmega328P taken off, the next build the ATmega2560\'s; one given elsewhere, a warning; back to an Uno the same', async () => {

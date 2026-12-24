@@ -78,14 +78,15 @@ test('check_drawing on a System: a valid System, no warnings; an Arduino at 5 V,
   const { untrusted, system: _s, wires, ports, plan: _p, signals, ...data } = r.data;
   assert.deepEqual(signals, { F1: { J3: 'rx', A3: 'tx' } });
   assert.deepEqual(ports.uno.map(p => [p.name, p.dir, p.volts]), [['D1', 'out', 5], ['D0', 'in', 5]], 'the Arduino\'s pins at 5 V');
-  assert.deepEqual(wires.map(w => [w.from.node, w.to.node, w.warnings.length]), [['uno', 'fpga', 1], ['fpga', 'uno', 0]]);
+  assert.deepEqual(wires.map(w => [w.from.node, w.to.node, w.warnings.length]), [['uno', 'fpga', 1], ['fpga', 'uno', 1]]);
   assert.match(untrusted.content, /the bench's names/, 'the names quoted: untrusted');
   assert.deepEqual(data, { project: 'u', file: BENCH_PATH, ok: true, errors: [], warnings: [
-    { message: 'console: uno\'s D1, a 5 V output, drives fpga\'s rx (pin J3), a 3.3 V input of the FPGA (LVCMOS33): a level shifter or a divider on the real boards', item: 'console' },
+    { message: 'console: uno\'s D1, a 5 V output, drives fpga\'s rx (pin J3), a 3.3 V input of the FPGA (LVCMOS33): the real board may be damaged; use a level shifter or a divider', item: 'console' },
+    { message: "console: fpga's tx (pin A3), a 3.3 V output, drives uno's D0, a 5 V input of the Arduino Uno: the input may not read it high (at least 2.9 V, it needs 3 V); use a level shifter", item: 'console' },
     { message: 'term joins nothing: no link reaches it', item: 'term' }], notSimulated: [FPGA_OMITS, UNO_OMITS] });
   const desc = t => t.split('\n').filter(l => !/^(WARNING|ERROR|Process)/.test(l));
   assert.ok(r.text.includes('console TX: uno D1 → fpga rx (pin J3), 5 V → 3.3 V\n'), r.text);
-  assert.equal(r.text, [...desc(r.text), ...data.warnings.map(w => `WARNING: ${w.message}`), 'Process "Check Bench" of bench.circ.json completed successfully with 2 warning(s).'].join('\n'));
+  assert.equal(r.text, [...desc(r.text), ...data.warnings.map(w => `WARNING: ${w.message}`), 'Process "Check Bench" of bench.circ.json completed successfully with 3 warning(s).'].join('\n'));
   // the module's ports, elaborated: TX and RX crossed; a module not in the project; a firmware not in it
   const bad = system({ nodes: [{ ...uno, firmware: 'fw/none.hex' }, { id: 'f2', kind: 'fpga', module: 'nothing', board: 'nexys2', pins: {}, interfaces: [] }] });
   Object.assign(bad.nodes[0].interfaces[0], { tx: 'rx', rx: 'tx' });
@@ -127,9 +128,8 @@ test('#7925 check_system and edit_system removed, no alias: unknown tools, liste
   const listed = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/list', params: {} })).result.tools.map(t => t.name);
   assert.deepEqual(['check_system', 'edit_system', 'check_drawing'].map(n => listed.includes(n)), [false, false, true]);
   const d = await ok('check_drawing', { project: 'cs', file: 'bench.circ.json' });
-  // (its one warning, the example's: the Uno's 5 V into the FPGA)
-  assert.deepEqual(d.text.split('\n').slice(-2), ['WARNING: serial: uno\'s D1, a 5 V output, drives fpga\'s rx (pin J3), a 3.3 V input of the FPGA (LVCMOS33): a level shifter or a divider on the real boards',
-    'Process "Check Bench" of bench.circ.json completed successfully with 1 warning(s).']);
+  // (no warning: the example's cable through a level shifter, #5498)
+  assert.deepEqual(d.text.split('\n').filter((l) => /^(WARNING|Process)/.test(l)), ['Process "Check Bench" of bench.circ.json completed successfully.']);
 });
 
 test('#4700 #6590 a System edited on its bench by edit_circuit: operations in order, written, checked by check_drawing (its warning); one refused writes nothing', async () => {
@@ -141,11 +141,12 @@ test('#4700 #6590 a System edited on its bench by edit_circuit: operations in or
   ] });
   assert.deepEqual(r.text.split('\n'), ['serial deleted', 'F1 (node fpga): fpga.uart removed', 'F1 (node fpga): fpga.uart added', 'A1 (arduino-uno) added', 'mcu: on the bench, its Arduino Uno (A1, labelled mcu)',
     'c1: a cable from mcu.Serial to fpga.uart', 'WARNING: M1 (Arduino Uno) joins nothing', 'Process "Check Circuit" of bench.circ.json completed successfully with 1 warning(s).']);
-  const warn = "c1: mcu's D1, a 5 V output, drives fpga's rx (pin J3), a 3.3 V input of the FPGA (LVCMOS33): a level shifter or a divider on the real boards";
+  const warn = "c1: mcu's D1, a 5 V output, drives fpga's rx (pin J3), a 3.3 V input of the FPGA (LVCMOS33): the real board may be damaged; use a level shifter or a divider";
+  const low = "c1: fpga's tx (pin A3), a 3.3 V output, drives mcu's D0, a 5 V input of the Arduino Uno: the input may not read it high (at least 2.9 V, it needs 3 V); use a level shifter";
   const c = await ok('check_drawing', { project: 'eb', file: B });
   assert.deepEqual(c.text.split('\n').filter(l => /^(node|link|WARNING|Process)/.test(l)), ['node uno: Arduino Uno, firmware uno/build/hello.hex, in assembly', 'node fpga: FPGA, module uart on basys2-250, in VHDL',
-    'node mcu: Arduino Uno, firmware (none), in C', 'node bench: the bench, circuit bench.circ.json', 'link c1: UART mcu.Serial ↔ fpga.uart', `WARNING: ${warn}`, 'WARNING: uno joins nothing: no link reaches it', 'Process "Check Bench" of bench.circ.json completed successfully with 2 warning(s).']);
-  assert.deepEqual(c.data.warnings, [{ message: warn, item: 'c1' }, { message: 'uno joins nothing: no link reaches it', item: 'uno' }]);
+    'node mcu: Arduino Uno, firmware (none), in C', 'node bench: the bench, circuit bench.circ.json', 'link c1: UART mcu.Serial ↔ fpga.uart', `WARNING: ${warn}`, `WARNING: ${low}`, 'WARNING: uno joins nothing: no link reaches it', 'Process "Check Bench" of bench.circ.json completed successfully with 3 warning(s).']);
+  assert.deepEqual(c.data.warnings, [{ message: warn, item: 'c1' }, { message: low, item: 'c1' }, { message: 'uno joins nothing: no link reaches it', item: 'uno' }]);
   // one refused: nothing written, and why
   const before = fs.readFileSync(at, 'utf8');
   const bad = await call('edit_circuit', { project: 'eb', path: B, operations: [{ op: 'delete', id: 'c1' }, { op: 'cable', a: 'mcu.Serial', b: 'nope.x' }] });
@@ -278,7 +279,7 @@ test('#5215 a circuit node of a System, the bench, checked and simulated: the Un
   const bench = { id: 'bench', kind: 'circuit', circuit: 'bench.circ.json', x: 300, y: 0 };
   m.nodes.push(bench);
   writeBench(m, circ);
-  const HOT = 'bench: A1 D2 (uno\'s, 5 V) and F1 JB1 (fpga\'s btn<0>, pin C6, a 3.3 V input) are on one net: a level shifter or a divider on the real boards';
+  const HOT = 'bench: A1 D2 (uno\'s, 5 V) and F1 JB1 (fpga\'s btn<0>, pin C6, a 3.3 V input) are on one net: if A1 D2 drives it, the real board may be damaged; use a level shifter or a divider';
   // checked: described (the circuit node), its 5 V pin on the FPGA's 3.3 V input; the Uno, reached by the circuit, joins something
   const c = await ok('check_drawing', { project: 'u', file: BENCH_PATH });
   assert.ok(c.text.split('\n').includes('node bench: the bench, circuit bench.circ.json'), c.text);

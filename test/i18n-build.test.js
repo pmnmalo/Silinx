@@ -204,7 +204,7 @@ test('#5506 a PICDEM 2 Plus, not programmed by Silinx: said in Portuguese, exact
 });
 
 test('#9910 the warning of a 5 V output on an input of less in Portuguese, on an FPGA\'s pin and on a microcontroller\'s, exactly', () => {
-  const end = ': a level shifter or a divider on the real boards', fim = ': um conversor de nível ou um divisor nas placas reais';
+  const end = ': the real board may be damaged; use a level shifter or a divider', fim = ': a placa real pode ficar danificada; use um conversor de nível ou um divisor';
   for (const [en, pt] of [
     ["w: uno's D2, a 5 V output, drives fpga's x (pin T8), a 1.8 V input of the FPGA (LVCMOS18)", 'w: D2 de uno, uma saída de 5 V, conduz x de fpga (pino T8), uma entrada de 1.8 V da FPGA (LVCMOS18)'],
     ["w: uno's D2, a 5 V output, drives fpga's sw<0> (pin PIN_AB20), a 3.3 V input of the FPGA (3.3-V LVTTL)", 'w: D2 de uno, uma saída de 5 V, conduz sw<0> de fpga (pino PIN_AB20), uma entrada de 3.3 V da FPGA (3.3-V LVTTL)'],

@@ -2,7 +2,7 @@
 // against the tables it is a view of; its class and kind; its pins, each once, with a level; its clocks.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { boardDescription } from '../core/board-description.js';
+import { boardDescription, takes5V } from '../core/board-description.js';
 import { BOARDS, resolveBoard } from '../core/devices.js';
 import { checkSystem } from '../core/bench-check.js';
 import { MCU_BOARDS, boardKind } from '../core/bench-doc.js';
@@ -35,9 +35,9 @@ test('#5496 every processor board: its kind, each pin of its row once, at its bo
 
 test('#5496 a board as it is: the Basys2\'s clock, LED and socket; the Uno\'s 5 V; the Zybo Z7 a co-design device', () => {
   const basys2 = boardDescription('basys2');
-  assert.deepEqual(basys2.pins.get('M5'), { id: 'M5', label: 'LEDs LD0..LD7', std: 'LVCMOS33', volts: 3.3, tolerant: null });
+  assert.deepEqual(basys2.pins.get('M5'), { id: 'M5', label: 'LEDs LD0..LD7', std: 'LVCMOS33', volts: 3.3, tolerant: null, vih: 2, voh: 2.9 });
   assert.deepEqual(basys2.clocks, [{ name: 'mclk', pin: 'B8', hz: 50e6 }, { name: 'uclk', pin: 'M6', hz: null }]);
-  assert.deepEqual(boardDescription('arduino-uno').pins.get('D13'), { id: 'D13', label: null, std: null, volts: 5, tolerant: null });
+  assert.deepEqual(boardDescription('arduino-uno').pins.get('D13'), { id: 'D13', label: null, std: null, volts: 5, tolerant: null, vih: 3, voh: null });
   assert.equal(boardDescription('zybo-z7').class, 'codesign');
   assert.equal(boardDescription('certus-nx-versa').pins.size > 0, true);
 });
@@ -68,7 +68,7 @@ test('#9910 Check Bench: an Uno\'s 5 V output on each of them, its level and its
       { id: 'fpga', kind: 'fpga', board, module: 'top', pins: { x: pin }, interfaces: [{ kind: 'gpio', name: 'i', dir: 'in', pins: ['x'] }] }],
     links: [{ id: 'w', kind: 'gpio', a: 'uno.g', b: 'fpga.i' }],
   }, { modules: { top: [{ name: 'x', dir: 'in', width: 1 }] } }).map((d) => [d.severity, d.message]);
-  const warned = (pin, volts, std) => [['warning', `w: uno's D2, a 5 V output, drives fpga's x (pin ${pin}), a ${volts} V input of the FPGA (${std}): a level shifter or a divider on the real boards`]];
+  const warned = (pin, volts, std) => [['warning', `w: uno's D2, a 5 V output, drives fpga's x (pin ${pin}), a ${volts} V input of the FPGA (${std}): the real board may be damaged; use a level shifter or a divider`]];
   for (const [board, pin, volts, std] of [['nexys-a7', 'T8', 1.8, 'LVCMOS18'], ['nexys-a7', 'J15', 3.3, 'LVCMOS33'], ['certus-nx-versa', 'L10', 1.5, 'LVCMOS15H'], ['certus-nx-versa', 'E16', 1.8, 'LVCMOS18'],
     ['certus-nx-versa', 'J16', 3.3, 'LVCMOS33'], ['tangnano4k', '20', 1.8, 'LVCMOS18'], ['tangnano4k', '33', 2.5, 'LVCMOS25'], ['de2-115', 'PIN_AB28', 2.5, '2.5 V'], ['de2-115', 'PIN_AB20', 3.3, '3.3-V LVTTL'],
     ['orangecrab', 'J17', 1.35, 'SSTL135_I'], ['icebreaker', '10', 3.3, 'SB_LVCMOS'], ['s3e-starter', 'L13', 3.3, 'LVTTL']]) {
@@ -110,7 +110,20 @@ test('#5496 the Arduinos, 5 V boards all: every pin at 5 V, no 3.3 V chip\'s tol
     assert.ok([...d.pins.values()].every((p) => p.volts === 5 && p.tolerant === null), id);
     if (!id.startsWith('arduino-')) continue;
     for (const to of ['arduino-uno', 'arduino-mega', 'arduino-leonardo']) assert.deepEqual(wire(id, to, 'D3'), [], `${id} to ${to}`);
-    assert.deepEqual(wire(id, 'pico', 'GP3'), ['w: a\'s D2, a 5 V output, drives b\'s GP3, a 3.3 V input of the Raspberry Pi Pico: a level shifter or a divider on the real boards'], id);
+    assert.deepEqual(wire(id, 'pico', 'GP3'), ['w: a\'s D2, a 5 V output, drives b\'s GP3, a 3.3 V input of the Raspberry Pi Pico: the real board may be damaged; use a level shifter or a divider'], id);
+  }
+});
+
+test('#5496 Check Bench: an Uno\'s 5 V output on every pin of every 3.3 V processor board: a warning, but on a pin that takes 5 V, silent, its condition for its tip', () => {
+  for (const b of MCU_BOARDS.filter((x) => x.vio < 5)) {
+    for (const p of b.pins) {
+      const d = checkSystem({ nodes: [{ id: 'uno', kind: 'mcu', board: 'arduino-uno', firmware: 'uno/a.hex', interfaces: [{ kind: 'gpio', name: 'g', dir: 'out', pins: ['D2'] }] },
+        { id: 'n', kind: 'mcu', board: b.id, firmware: 'n/a.hex', interfaces: [{ kind: 'gpio', name: 'i', dir: 'in', pins: [p] }] }], links: [{ id: 'w', kind: 'gpio', a: 'uno.g', b: 'n.i' }] });
+      const [when, yes] = TAKES_5V[b.id] ?? [null, ''], takes = yes === '*' || yes.split(' ').includes(p);
+      assert.deepEqual(d.filter((x) => /5 V/.test(x.message)).map((x) => [x.severity, x.message]),
+        takes ? [] : [['warning', `w: uno's D2, a 5 V output, drives n's ${p}, a 3.3 V input of the ${b.name}: the real board may be damaged; use a level shifter or a divider`]], `${b.id} ${p}`);
+      assert.equal(takes5V(b.id, p), takes ? when : null, `${b.id} ${p}`);
+    }
   }
 });
 

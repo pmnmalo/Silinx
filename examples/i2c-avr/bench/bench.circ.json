@@ -48,7 +48,8 @@
     {
       "id": "i2c",
       "a": "uno.Wire",
-      "b": "fpga.bus"
+      "b": "fpga.bus",
+      "shifter": true
     }
   ],
   "vhdlStandard": "2008"

@@ -1,20 +1,38 @@
 // Silinx - a System's circuit nodes checked (#5215, core/bench-check.js's, docs/SPECIFICATION.md): a circuit node's own fields
 // (its circuit, a .circ.json of the project; no interfaces), and, its circuit read, its boards (each a node of the
-// System of that board, by its label) and their pins (an FPGA's on a port of its module, not an inout one; a 5 V
-// Arduino's pin and a 3.3 V FPGA's input on one net; a node's pin both a link's and the circuit's). Isomorphic module.
+// System of that board, by its label) and their pins (an FPGA's on a port of its module, not an inout one; an
+// output and an input of a lower level on one net, #5498; a node's pin both a link's and the circuit's). Isomorphic module.
 import { circuitNodePins } from './bench-circuit.js';
+import { boardDescription, takes5V } from './board-description.js';
+import { icVih } from './part-datasheet.js';
 import { circuitNets } from './circuit-net.js';
 import { partDef } from './circuit-parts.js';
 import { unbridgedPins } from './circuit-check.js';
 import { benchLinks, cableRefusal } from './circuit-cables.js';
-import { isNodePart } from './bench-doc.js';
+import { isNodePart, mcuBoard } from './bench-doc.js';
 
 const node = (id) => ({ kind: 'node', id });
 const up = (s) => String(s).toUpperCase();
+// a board's pin's levels, by its data sheet (#5498): { vih, voh (V; null: not known), takes5V }
+function levelsOf(sys, x) {
+  const n = sys.nodes.find((k) => k.id === x.node), b = n?.board ? boardDescription(n.board, { variant: n.variant }) : null;
+  const p = b?.pins.get(up(x.loc ?? x.nodePin));
+  return { vih: p?.vih ?? null, voh: p?.voh ?? null, takes5V: !!b && !x.loc && !!takes5V(b.id, x.nodePin) };
+}
 const lc = (s) => String(s ?? '').toLowerCase();
 const isBoard = (type) => partDef(type)?.kind === 'board';
 // (a cable's end: a board or an instrument, a Terminal, #6433)
 const isNode = (type) => isNodePart(partDef(type));
+
+// a microcontroller's pin's way, as on the cables (#5498): what its device's interfaces say (a UART's TX and RX, an SPI bus's
+// lines, a GPIO's direction: its program's ports among them), or its board, an input only; null: nothing says it, or two do not agree
+function wayOf(sys, nodes, x) {
+  const n = sys.nodes.find((k) => k.id === x.node), pin = up(x.nodePin);
+  if (mcuBoard(n?.board)?.inputOnly?.includes(pin)) return 'in';
+  const of = [...nodes?.get(String(x.node).toLowerCase())?.ifaces.values() ?? []].flatMap((f) => [f.tx, f.rx, ...Object.values(f.spi ?? {}), ...Object.values(f.i2c ?? {}), ...f.pins ?? []]);
+  const ways = new Set(of.filter((p) => p && up(p.pin) === pin).map((p) => p.dir));
+  return ways.size === 1 ? [...ways][0] : null;
+}
 
 /** A circuit node's fields: its circuit given, a .circ.json, in the project (`files`; null: not checked); no interfaces. */
 export function checkCircuitFields(n, { files }, { err }) {
@@ -38,15 +56,15 @@ function joinedParts(m) {
 
 /**
  * The circuit nodes whose circuits are read (`circuits`: { path: its circuit, normalized }; null: not checked): their
- * boards and pins, said; a node's pin a link drives (`wires`, analyzeSystem's) an error, #8806: one it reads from its board
+ * boards and pins, said (`nodes`: the nodes checked, their interfaces' pins, which way they go); a node's pin a link drives (`wires`, analyzeSystem's) an error, #8806: one it reads from its board
  * the circuit may read too, and a net of meters and probes alone may read either, #8844. Returns the nodes they reach
  * (their ids, lower case, the circuit nodes' too): a board the circuit's wires or parts reach, #9258, or the System's one
  * device, with nothing to join.
  */
-export function checkCircuitNodes(sys, { circuits, modules, nodePorts }, wires, { err, warn }) {
+export function checkCircuitNodes(sys, { circuits, modules, nodePorts, nodes }, wires, { err, warn }) {
   const used = new Set(), one = sys.nodes.filter((x) => !x.circuit).length < 2;
   for (const n of sys.nodes.filter((x) => x.kind === 'circuit' && x.circuit && circuits?.[x.circuit])) {
-    const r = circuitNodePins(sys, n, circuits[n.circuit], { ports: modules, nodePorts });
+    const r = circuitNodePins(sys, n, circuits[n.circuit], { ports: modules, nodePorts, levelsOf: (x) => levelsOf(sys, x), icVih, wayOf: (x) => wayOf(sys, nodes, x) });
     for (const p of r.problems) (p.severity === 'error' ? err : warn)(p.message, node(n.id));
     for (const x of unbridgedPins(circuits[n.circuit])) warn(x.message, node(n.id));   // (a Nucleo's PA2 and PA3)
     if (r.boards.length) used.add(n.id.toLowerCase());

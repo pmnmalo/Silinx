@@ -1,6 +1,8 @@
 ; i2c.asm: the Arduino Uno's firmware of the i2c-avr example (an ATmega328P at 16 MHz), its .hex made from it.
 ; Its TWI an I2C master at 100 kHz (TWBR 72): every 47 ms or so it writes a count (0, 1, 2...) to the FPGA at the
 ; address 0x42 (its LEDs show it), then reads a byte back (the FPGA's switches) and shows it on D2..D7.
+; Its bench's cable goes through a level shifter (its Properties): the Uno's pins are at 5 V, the FPGA's at 3.3 V. With
+; none, SCL and SDA, at the Uno's 5 V, may damage the FPGA's inputs.
     ldi r16, 0xfc          ; DDRD: D2..D7 outputs (the byte read's bits 2..7)
     out 0x0a, r16
     ldi r16, 72            ; TWBR: SCL at 16 MHz / (16 + 2 x 72), 100 kHz

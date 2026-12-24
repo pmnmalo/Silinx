@@ -96,7 +96,10 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
 - **A cable's wiring**: select a cable and its Properties show what it carries, its two ends and its **Wiring**, pin by
   pin: a row for each wire with its signal (TX, SCK, SDA…), the pin at each end (an FPGA's port and its package pin,
   `rx · J3`, what the board says that pin is in its tip; an Arduino's `D1`), the levels and an arrow towards the input. A
-  wire with a 5 V output on a 3.3 V input is marked `⚠`, its warning in its tip.
+  wire with a 5 V output on a 3.3 V input, or a 3.3 V output a 5 V input may not read, is marked `⚠`, its warning in its tip.
+- **A level shifter on a cable**: tick **Level shifter** in the cable's Properties when it goes through one on the real
+  bench; Check Bench then compares no levels on it. The Arduino examples have it ticked: untick it to see what the
+  check says of an Uno joined straight to an FPGA board.
 
   ![The uart-avr example's bench in parts and wires, its UART cable selected, its wiring pin by pin](../../images/bench-cable.webp)
 - **A Zynq board** (the Zybo Z7, the Arty Z7, the PYNQ-Z1, the PYNQ-Z2) is one FPGA device with its two sides: its programmable logic, the device's
@@ -150,8 +153,12 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
   the same (a chip: board none, its part and package).
 - **Check Bench** says its errors and warnings in the console (as it is edited too): a module's port that is no port of
   it, TX and RX crossed, different bauds at the two ends of a cable, a board that joins nothing (no cable
-  nor wire reaches it), and a 5 V output on a
-  3.3 V FPGA input (an Arduino's TX on an FPGA's RX: on the real boards, a level shifter or a divider).
+  nor wire reaches it), and an output on an
+  input of a lower level, 5 V on 3.3 V or 3.3 V on 1.8 V (an Arduino's TX on an FPGA's RX): a warning that the real board may
+  be damaged, and to use a level shifter or a divider; the simulation runs. A processor's pin that takes 5 V
+  by its data sheet (a Blue Pill's PB6, a Pico 2's GP1) has no warning: its tip says on what condition it does. The other
+  way, a 3.3 V output on a 5 V input, it warns when the data sheets say the input may not read it high (a Basys2's 2.9 V
+  on an Uno or a Mega 2560, which need 3 V; a Leonardo needs 1.9 V, and has no warning).
 - **GPIO** joins pins one to one: **+ GPIO** on a board adds its interface, its pins (an FPGA's module ports, a bus's
   bit as `led<0>`; an Arduino's D2, A0…) and its direction, then a cable joins it to another board's GPIO with as many
   pins. Its check: two outputs on one wire, two inputs (nothing drives the wire), a pin cabled twice, and the 5 V output
@@ -180,8 +187,8 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
   pin access headers J46 and J48, each hole a PIC24 pin: P17 is RA0). A Nano sits across a breadboard's channel, an ESP32
   DevKitC's two headers 1 inch apart, one on each breadboard. A board's 5V, 3V3 and GND power the breadboard; wire its
   other pins to the bench's LEDs, buttons, switches or sensors, and they are the bench's: an Arduino's both ways, an
-  FPGA's the way the port on that pin goes. Check Bench says a pin that is both a cable's and a wire's, and a 5 V Arduino
-  pin on a 3.3 V FPGA input; Simulate runs the bench's parts with the boards, and says each LED (lit at the end, the
+  FPGA's the way the port on that pin goes. Check Bench says a pin that is both a cable's and a wire's, and an Arduino's 5 V
+  pin on a net with a 3.3 V board's; Simulate runs the bench's parts with the boards, and says each LED (lit at the end, the
   times it lit). **Try it** draws the bench beside the boards: its LEDs light as the run goes, and a click turns a
   switch or presses a button (held while the mouse is down), as on the real bench.
 

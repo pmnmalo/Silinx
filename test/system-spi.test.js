@@ -33,11 +33,12 @@ const system = (over = {}) => normalizeSystem({ format: 'silinx-system', version
 const send = (b) => [`ldi r16, ${b}`, 'out 0x2e, r16', `w${b}:`, 'in r18, 0x2d', 'sbrs r18, 7', `rjmp w${b}`, 'in r19, 0x2e'];
 const PROG = ['ldi r16, 0x2c', 'out 0x04, r16', 'ldi r16, 0x04', 'out 0x05, r16', 'ldi r16, 0x53', 'out 0x2c, r16', 'ldi r16, 0', 'out 0x05, r16',
   ...send(0x41), ...send(0x42), ...send(0x43), 'ldi r16, 0x04', 'out 0x05, r16', 'end:', 'rjmp end'];
-const W5 = (pin, port, loc) => `warning: spi: uno's ${pin}, a 5 V output, drives fpga's ${port} (pin ${loc}), a 3.3 V input of the FPGA (LVCMOS33): a level shifter or a divider on the real boards`;
+const W5 = (pin, port, loc) => `warning: spi: uno's ${pin}, a 5 V output, drives fpga's ${port} (pin ${loc}), a 3.3 V input of the FPGA (LVCMOS33): the real board may be damaged; use a level shifter or a divider`;
 
-test('#5214 an SPI link checked: the master a microcontroller, the peripheral an FPGA; one rate and one mode; its 5 V warnings', () => {
+test('#5214 an SPI link checked: the master a microcontroller, the peripheral an FPGA; one rate and one mode; its levels\' warnings', () => {
   const run = (s) => checkSystem(s, { modules: PORTS, files: ['fw/spi.hex'] }).map((d) => `${d.severity}: ${d.message}`);
-  assert.deepEqual(run(system()), [W5('D13', 'sck', 'B2'), W5('D11', 'mosi', 'A3'), W5('D10', 'ss', 'B5')]);
+  assert.deepEqual(run(system()), [W5('D13', 'sck', 'B2'), W5('D11', 'mosi', 'A3'),
+    "warning: spi: fpga's miso (pin J3), a 3.3 V output, drives uno's D12, a 5 V input of the Arduino Uno: the input may not read it high (at least 2.9 V, it needs 3 V); use a level shifter", W5('D10', 'ss', 'B5')]);
   assert.deepEqual(run(system({ uno: { hz: 1e6 } })).filter((d) => d.startsWith('error')), ['error: spi: uno.SPI\'s SCK at 1000000 Hz, fpga.bus\'s at 125000: an SPI bus\'s ends at one rate']);
   assert.deepEqual(run(system({ fpga: { mode: 3 } })).filter((d) => d.startsWith('error')), ['error: spi: uno.SPI in mode 0, fpga.bus in mode 3: an SPI bus\'s ends in one mode']);
   assert.deepEqual(run(system({ fpga: { mode: 4 } })).filter((d) => d.startsWith('error')), ['error: fpga.bus: its mode \'4\' is not an SPI mode (0 to 3)']);

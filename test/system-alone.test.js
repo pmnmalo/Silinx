@@ -65,7 +65,7 @@ test('#5581 uart-avr\'s FPGA alone: its UART\'s far end the terminal serial, at 
   assert.deepEqual(r.warnings, ['link serial: uno is not run, its end fpga.uart is the terminal serial here (9600 baud, 8N1)']);
   assert.deepEqual(r.system.nodes.map(n => [n.id, n.kind]), [['fpga', 'fpga'], ['serial', 'terminal']]);
   assert.deepEqual(r.system.nodes[1].interfaces, [{ name: 'uart', kind: 'uart', baud: 9600, frame: '8N1' }]);
-  assert.deepEqual(r.system.links, [{ id: 'serial', kind: 'uart', a: 'fpga.uart', b: 'serial.uart' }]);
+  assert.deepEqual(r.system.links, [{ id: 'serial', kind: 'uart', a: 'fpga.uart', b: 'serial.uart', shifter: true }]);
   // (the cut System is a System its check takes: no error, no warning (the 5 V one was the Uno's))
   const modules = { uart: ['clk', 'rx', 'btn', 'tx', 'led', 'seg', 'dp', 'an'].map(name => ({ name, dir: ['clk', 'rx', 'btn'].includes(name) ? 'in' : 'out', width: { btn: 1, led: 8, seg: 7, an: 4 }[name] ?? 1 })) };
   const constraints = { 'fpga/uart.ucf': fs.readFileSync(path.join(ROOT, 'examples/uart-avr/fpga/uart.ucf'), 'utf8') };   // (its pins, #5581)
@@ -77,7 +77,7 @@ test('#5581 uart-avr\'s FPGA alone: its UART\'s far end the terminal serial, at 
 test('#5581 uart-avr\'s Uno alone: the terminal on its Serial', () => {
   const r = runningSystem(uartAvr(), ['uno'], BENCH);
   assert.deepEqual(r.warnings, ['link serial: fpga is not run, its end uno.Serial is the terminal serial here (9600 baud, 8N1)']);
-  assert.deepEqual(r.system.links, [{ id: 'serial', kind: 'uart', a: 'uno.Serial', b: 'serial.uart' }]);
+  assert.deepEqual(r.system.links, [{ id: 'serial', kind: 'uart', a: 'uno.Serial', b: 'serial.uart', shifter: true }]);
 });
 
 test('#5581 each kind of link\'s open end: a UART\'s a terminal (its id free), a GPIO input\'s said undriven, an output\'s, an SPI\'s and an I²C\'s left open; a terminal linked to a node that runs runs; a circuit whose board does not run is not run', () => {

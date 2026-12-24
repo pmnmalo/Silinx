@@ -23,7 +23,7 @@ function built() {
   return s;
 }
 
-test('#4700 a system built by edits: its nodes, interfaces and link as the format has them; checked with its two warnings (the 5 V output, the terminal)', () => {
+test('#4700 a system built by edits: its nodes, interfaces and link as the format has them; checked with its three warnings (the 5 V output, the 3.3 V one, the terminal)', () => {
   const s = built();
   assert.deepEqual(s.nodes.map(n => n.id), ['fpga', 'mcu', 'term']);
   assert.deepEqual(s.nodes[0], { id: 'fpga', kind: 'fpga', module: 'uart', board: 'basys2', variant: '250', pins: { rx: 'J3', tx: 'A3' }, lang: 'vhdl',
@@ -35,7 +35,8 @@ test('#4700 a system built by edits: its nodes, interfaces and link as the forma
   assert.deepEqual(readBenchModel(writeSystem(s)).system, s);
   const diags = checkSystem(s, { modules: MODULES, files: null }).map(d => `${d.severity}: ${d.message}`);
   assert.deepEqual(diags, [
-    "warning: serial: mcu's D1, a 5 V output, drives fpga's rx (pin J3), a 3.3 V input of the FPGA (LVCMOS33): a level shifter or a divider on the real boards",
+    "warning: serial: mcu's D1, a 5 V output, drives fpga's rx (pin J3), a 3.3 V input of the FPGA (LVCMOS33): the real board may be damaged; use a level shifter or a divider",
+    "warning: serial: fpga's tx (pin A3), a 3.3 V output, drives mcu's D0, a 5 V input of the Arduino Uno: the input may not read it high (at least 2.9 V, it needs 3 V); use a level shifter",
     'warning: term joins nothing: no link reaches it']);
 });
 

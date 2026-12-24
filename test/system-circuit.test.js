@@ -42,7 +42,8 @@ function bench({ more = [], wires = [], noSwitch = false } = {}) {
     { id: 'w4', points: [[11, 30], [9, 0]] }, { id: 'w5', points: [[11, 30], [12, 26]] }, { id: 'w6', points: [[13, 26], [4, 30]] },
     ...(noSwitch ? [] : [{ id: 'w7', points: [[15, -8], [15, 0]] }]), ...wires] });
 }
-const HOT = 'bench: A1 D2 (uno\'s, 5 V) and F1 JB1 (fpga\'s btn, pin C6, a 3.3 V input) are on one net: a level shifter or a divider on the real boards';
+const LOW = "warning: bench: F1 JB3 (fpga's, 3.3 V) and A1 D8 (uno's, a 5 V input) are on one net: the input may not read it high (at least 2.9 V, it needs 3 V); use a level shifter";
+const HOT = 'bench: A1 D2 (uno\'s, 5 V) and F1 JB1 (fpga\'s btn, pin C6, a 3.3 V input) are on one net: if A1 D2 drives it, the real board may be damaged; use a level shifter or a divider';
 
 test('#5215 a circuit node\'s boards and pins: an Arduino\'s both ways, an FPGA\'s the way its port goes; the 5 V warning', () => {
   const r = circuitNodePins(system(), BENCH, bench(), { ports: PORTS });
@@ -80,7 +81,7 @@ test('#5215 the check of a circuit node: its fields; its boards and pins with it
   const lines = (sys, ctx) => analyzeSystem(sys, { modules: PORTS, files: ['src/bench.circ.json', 'fw/p.hex'], ...ctx }).diags.map((d) => `${d.severity}: ${d.message}`);
   // (its circuit not read: its fields only; the Uno joins nothing)
   assert.deepEqual(lines(system()), ['warning: uno joins nothing: no link reaches it', 'warning: bench joins nothing: no link reaches it']);
-  assert.deepEqual(lines(system(), { circuits: { 'src/bench.circ.json': bench() } }), [`warning: ${HOT}`]);
+  assert.deepEqual(lines(system(), { circuits: { 'src/bench.circ.json': bench() } }), [LOW, `warning: ${HOT}`]);
   assert.deepEqual(lines(system([FPGA, TERM, UNO, { ...BENCH, circuit: null }])), ['error: bench: a circuit node with no circuit (a .circ.json of the project)', 'warning: uno joins nothing: no link reaches it', 'warning: bench joins nothing: no link reaches it']);
   assert.deepEqual(lines(system([FPGA, TERM, UNO, { ...BENCH, circuit: 'src/b.sch.json' }])).slice(0, 1), ['error: bench: its circuit src/b.sch.json is not a .circ.json']);
   assert.deepEqual(lines(system([FPGA, TERM, UNO, { ...BENCH, circuit: 'src/none.circ.json' }])).slice(0, 1), ['error: bench: no circuit src/none.circ.json in the project']);
@@ -88,12 +89,12 @@ test('#5215 the check of a circuit node: its fields; its boards and pins with it
   // the FPGA's btn also a GPIO link's, from the Uno's D5
   const linked = system([{ ...FPGA, interfaces: [...FPGA.interfaces, { name: 'press', kind: 'gpio', pins: ['btn'], dir: 'in' }] }, TERM, { ...UNO, interfaces: [{ name: 'out', kind: 'gpio', pins: ['D5'], dir: 'out' }] }, BENCH],
     [{ id: 'console', kind: 'uart', a: 'term.serial', b: 'fpga.uart' }, { id: 'p', kind: 'gpio', a: 'uno.out', b: 'fpga.press' }]);
-  assert.deepEqual(lines(linked, { circuits: { 'src/bench.circ.json': bench() } }), ['warning: p: uno\'s D5, a 5 V output, drives fpga\'s btn (pin C6), a 3.3 V input of the FPGA (LVCMOS33): a level shifter or a divider on the real boards',
-    `warning: ${HOT}`, 'error: bench: fpga\'s btn is both the link p\'s and the circuit\'s (F1 JB1)']);
+  assert.deepEqual(lines(linked, { circuits: { 'src/bench.circ.json': bench() } }), ['warning: p: uno\'s D5, a 5 V output, drives fpga\'s btn (pin C6), a 3.3 V input of the FPGA (LVCMOS33): the real board may be damaged; use a level shifter or a divider',
+    LOW, `warning: ${HOT}`, 'error: bench: fpga\'s btn is both the link p\'s and the circuit\'s (F1 JB1)']);
   // (#8806: the FPGA's tx, the link console's from the board, read by an oscilloscope's probe too: one driver, no error)
   const probe = bench({ more: [{ id: 'OSC1', type: 'oscilloscope', x: 40, y: 60 }], wires: [{ id: 'p', points: [[1, 30], [40, 60]] }] });
   assert.deepEqual(circuitNodePins(system(), BENCH, probe, { ports: PORTS }).pins.filter((q) => q.nodePin === 'tx').map((q) => [q.name, q.to]), [['F1:JA2', 'circuit']]);
-  assert.deepEqual(lines(system(), { circuits: { 'src/bench.circ.json': probe } }), [`warning: ${HOT}`]);
+  assert.deepEqual(lines(system(), { circuits: { 'src/bench.circ.json': probe } }), [LOW, `warning: ${HOT}`]);
 });
 
 test('#9258 the boards of a bench: one no cable, wire nor part reaches joins nothing, said; one wired, or the bench\'s only device, not', () => {
@@ -135,7 +136,7 @@ test('#8844 a net of meters and probes alone reads its board\'s pin: an oscillos
   assert.deepEqual(circuitNodePins(sys, BENCH, probes, { ports: PORTS }).pins.filter((q) => ['tx', 'rx', 'D4'].includes(q.nodePin)).map((q) => [q.name, q.to]),
     [['A1:D4', 'read'], ['F1:JA2', 'circuit'], ['F1:JA3', 'read']]);
   const lines = analyzeSystem(sys, { modules: PORTS, files: ['src/bench.circ.json', 'fw/p.hex'], circuits: { 'src/bench.circ.json': probes } }).diags.map((d) => `${d.severity}: ${d.message}`);
-  assert.deepEqual(lines, [`warning: ${HOT}`]);
+  assert.deepEqual(lines, [LOW, `warning: ${HOT}`]);
   // (the RX's probe fed by the terminal's TX, the link's other end; the D4's by the Uno's pin, which nothing else drives; no wire back)
   const plan = systemPlan(sys, { ports: PORTS, circuits: { bench: probes } });
   assert.deepEqual(plan.errors, []);

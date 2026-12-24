@@ -12,6 +12,7 @@ import { setupUi, uiTest, makeProject } from '../ui/harness.js';
 import { BenchSession } from './lib/bench-project.js';
 import { benchRunActions } from './lib/bench-actions.js';
 import { same } from './lib/project-session.js';
+import { bareBench } from '../examples-lib.mjs';
 
 const FILE = 'test/usability/bench-build.test.js';
 let env;
@@ -21,9 +22,10 @@ const E = () => env;
 const had = BenchSession.had;
 const ALONE = (id, board) => `WARNING:Circuit - "bench.circ.json": ${id} (${board}) joins nothing`;
 const UART = ['uno:arduino-uno', 'fpga:fpga-basys2'];
-// (Check Bench's warning on uart-avr's cable: the Uno's 5 V TX on the FPGA's 3.3 V RX; as the Warnings tab lists it)
-const LEVEL_SAID = 'serial: uno\'s D1, a 5 V output, drives fpga\'s rx (pin J3), a 3.3 V input of the FPGA (LVCMOS33): a level shifter or a divider on the real boards';
-const LEVEL = `WARNING:Bench - "bench.circ.json": ${LEVEL_SAID}`;
+// (Check Bench's warnings on uart-avr's cable through no level shifter, #5498: the Uno's 5 V TX on the FPGA's 3.3 V RX; as the Warnings tab lists it)
+const LEVEL_SAID = 'serial: uno\'s D1, a 5 V output, drives fpga\'s rx (pin J3), a 3.3 V input of the FPGA (LVCMOS33): the real board may be damaged; use a level shifter or a divider';
+const LOW_SAID = 'serial: fpga\'s tx (pin A3), a 3.3 V output, drives uno\'s D0, a 5 V input of the Arduino Uno: the input may not read it high (at least 2.9 V, it needs 3 V); use a level shifter';
+const LEVEL = [LEVEL_SAID, LOW_SAID].map((x) => `WARNING:Bench - "bench.circ.json": ${x}`);
 
 uiTest('usability: bench: uart-avr\'s cable deleted and drawn again with the Cable tool (Undo, Redo), a Terminal placed and deleted (Undo, Redo)', E, async (page) => {
   await page.setViewport(1680, 1050);
@@ -59,15 +61,15 @@ uiTest('usability: bench: uart-avr\'s cable deleted and drawn again with the Cab
 // (#9260: Check Bench's problems in the Warnings tab, as in the console)
 uiTest('usability: bench: Check Bench of uart-avr: the Uno\'s 5 V TX on the FPGA\'s 3.3 V RX, in the console and the Warnings tab', E, async (page) => {
   await page.setViewport(1680, 1050);
-  await makeProject(env, { name: 'UsabAvrChk', template: 'uart-avr' });
+  await makeProject(env, { name: 'UsabAvrChk', template: 'uart-avr', files: { 'bench.circ.json': bareBench('uart-avr') } });
   const s = new BenchSession(page, env, { file: FILE, title: 'bench: uart-avr\'s Check Bench' });
   const b = benchRunActions(page, s.a);
   await s.start();
   const opened = await s.act('Open Project…', { name: 'UsabAvrChk' }, () => s.a.open('UsabAvrChk'), { lines: ['Project "UsabAvrChk" opened (on its bench: uno, fpga).'] });
   let said;
   await s.act('Check Bench', {}, async () => { said = await b.checkBench('UsabAvrChk'); }, {
-    want: { ...had(opened), active: opened.active }, lines: null, warnings: [LEVEL],   // (the project as it was: the Warnings tab alone changed)
-    expect: async () => same(said, await s.trs(['Started : "Check Bench" of bench.circ.json.', `WARNING: ${LEVEL_SAID}`, 'Process "Check Bench" completed successfully with 1 warning(s)']), 'Check Bench\'s lines'),
+    want: { ...had(opened), active: opened.active }, lines: null, warnings: LEVEL,   // (the project as it was: the Warnings tab alone changed)
+    expect: async () => same(said, await s.trs(['Started : "Check Bench" of bench.circ.json.', `WARNING: ${LEVEL_SAID}`, `WARNING: ${LOW_SAID}`, 'Process "Check Bench" completed successfully with 2 warning(s)']), 'Check Bench\'s lines'),
   });
 }, { timeout: 200000 });
 

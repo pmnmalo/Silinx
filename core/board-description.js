@@ -34,6 +34,21 @@ const listed = (list, pin) => list === '*' || (list ?? '').split(' ').some((x) =
 });
 const tolerant = (chip, pin) => { const t = TOLERANCE[chip]; return listed(t?.yes, pin) ? true : listed(t?.no, pin) ? false : null; };
 
+// The highs a pin gives and needs (#5498), from its chip's data sheet, by its I/O standard ('': a chip of one): `vih` the least
+// voltage an input reads high, `voh` the least an output's high is (V). Not here: not known, never guessed.
+const HIGHS = {
+  // DS312 v4.2, tables 80 (VIH) and 81 (VOH: VCCO - 0.4 V, VCCO at its nominal)
+  spartan3e: { LVTTL: { vih: 2, voh: 2.4 }, LVCMOS33: { vih: 2, voh: 2.9 }, LVCMOS25: { vih: 1.7, voh: 2.1 }, LVCMOS18: { vih: 0.8, voh: 1.4 },
+    LVCMOS15: { vih: 0.8, voh: 1.1 }, LVCMOS12: { vih: 0.7, voh: 0.8 } },
+  // DS40002061B, table 30-1 (VIH: 0.6 VCC from 2.4 V to 5.5 V, VCC the board's 5 V; its VOH is given at 20 mA alone: left out)
+  ATmega328P: { '': { vih: 3 } },
+  // DS40002211A, section 31.1 (VIH: 0.6 VCC from 2.4 V to 5.5 V; its VOH at 20 mA alone)
+  ATmega2560: { '': { vih: 3 } },
+  // Atmel-7766J, table 29-1 (VIH: 0.2 VCC + 0.9 V, an LVTTL level, unlike the other two's; its VOH at 10 mA alone)
+  ATmega32U4: { '': { vih: 1.9 } },
+};
+const highs = (chip, std = '') => ({ vih: null, voh: null, ...HIGHS[chip]?.[std ?? ''] });
+
 // a clock's frequency by its period as a resource says it ('20 ns'), or null
 const hzOf = (period) => { const m = /^([\d.]+)\s*ns$/.exec(period ?? ''); return m ? Math.round(1e9 / Number(m[1])) : null; };
 
@@ -53,21 +68,20 @@ const isPmod = (pins) => [6, 12].includes(pins.length) && pins.every((p) => (p.n
 
 // an FPGA board's (a pin of two resources: named by the first, its standard the last's)
 function fpgaBoard({ board, device, resources }) {
-  const pins = new Map();
+  const pins = new Map(), kind = deviceFamily(device);
   for (const r of resources) {
     for (const p of r.pins) {
       // (a pin's own standard, else its resource's, #9910)
       const id = String(p).toUpperCase(), std = r.pinIostandards?.[p] || r.iostandard || null;
-      pins.set(id, { id, label: pins.get(id)?.label ?? (r.label || r.name), std, volts: ioVolts(std), tolerant: null });
+      pins.set(id, { id, label: pins.get(id)?.label ?? (r.label || r.name), std, volts: ioVolts(std), tolerant: null, ...highs(kind, std) });
     }
   }
-  const kind = deviceFamily(device);
   return { id: board.id, name: board.name, class: classOf(kind), kind, pins, tolerance: null, connectors: connectorsOf(board.id),
     clocks: resources.filter((r) => r.group === 'Clock').map((r) => ({ name: r.name, pin: String(r.pins[0]).toUpperCase(), hz: hzOf(r.extra?.period) })) };
 }
 
 // a processor board's (its clock its chip's own: no pin of the board)
-const mcu = (b) => ({ id: b.id, name: b.name, class: 'mcu', kind: boardKind(b), pins: new Map(b.pins.map((id) => [id, { id, label: null, std: null, volts: b.vio ?? null, tolerant: tolerant(b.mcu, id) }])),
+const mcu = (b) => ({ id: b.id, name: b.name, class: 'mcu', kind: boardKind(b), pins: new Map(b.pins.map((id) => [id, { id, label: null, std: null, volts: b.vio ?? null, tolerant: tolerant(b.mcu, id), ...highs(b.mcu) }])),
   tolerance: TOLERANCE[b.mcu] ? { source: TOLERANCE[b.mcu].source, when: TOLERANCE[b.mcu].when ?? null } : null,
   connectors: connectorsOf(b.id), clocks: [{ name: b.mcu, pin: null, hz: b.clockHz }] });
 
@@ -78,7 +92,8 @@ const mcu = (b) => ({ id: b.id, name: b.name, class: 'mcu', kind: boardKind(b), 
  * there; null: not said), name, pin (the board's pin; null: a supply, or not connected), supply (its volts, 0 GND; null: no
  * supply) }] }], pins: a Map by the pin's name (an FPGA's package pin in capitals, a processor board's own), each
  * { id, label (what the board has there; null: not said), std (its I/O standard, or null), volts (its level; null: not
- * known), tolerant (an input that takes 5 V: true, on the condition of `tolerance`; false; null: not known, as an FPGA's) },
+ * known), tolerant (an input that takes 5 V: true, on the condition of `tolerance`; false; null: not known, as an FPGA's), vih
+ * and voh (the least voltage it reads high, the least its own high is, V; null: not known) },
  * tolerance: { source (the data sheet that says it), when (its condition; null: none of its pins takes 5 V) }, or null }.
  */
 export function boardDescription(id, { variant } = {}) {
@@ -86,4 +101,14 @@ export function boardDescription(id, { variant } = {}) {
   if (b) return mcu(b);
   const r = id ? resolveBoard(id, { variant }) : null;
   return r && fpgaBoard(r);
+}
+
+const said = new Map();
+/** On what condition the pin `pin` of the processor board `id` takes 5 V, by its data sheet (its tip's, #5498: the check says nothing
+ *  of it), or null: it does not, or it is not known. */
+export function takes5V(id, pin) {
+  if (!mcuBoard(id)) return null;
+  if (!said.has(id)) said.set(id, boardDescription(id));
+  const b = said.get(id);
+  return b.pins.get(String(pin).toUpperCase())?.tolerant ? b.tolerance.when : null;
 }

@@ -2,6 +2,8 @@
 ; Its SPI a master at fosc/128 (125 kHz), mode 0, SS on D10, as pwm_regs.h's functions do: it writes clear (0x03)
 ; once, then every 47 ms or so writes duty (0x00) with a count (0, 1, 2...) and reads count (0x01, two bytes), its
 ; low byte shown on D2..D7. Each transaction: SS low, the command byte (R << 7 | address), the data bytes, SS high.
+; Its bench's cable goes through a level shifter (its Properties): the Uno's pins are at 5 V, the FPGA's at 3.3 V. With
+; none, SCK, MOSI and SS may damage the FPGA's inputs, and its miso, 2.9 V at least, is under the 3 V the Uno needs.
     ldi r16, 0x2c          ; DDRB: SCK (D13), MOSI (D11) and SS (D10) outputs
     out 0x04, r16
     ldi r16, 0x04          ; PORTB: SS high

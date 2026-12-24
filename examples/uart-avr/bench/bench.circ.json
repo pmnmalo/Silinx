@@ -50,7 +50,8 @@
     {
       "id": "serial",
       "a": "uno.Serial",
-      "b": "fpga.uart"
+      "b": "fpga.uart",
+      "shifter": true
     }
   ],
   "vhdlStandard": "2008"

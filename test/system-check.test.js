@@ -9,13 +9,13 @@ import { linkTypeOf } from '../core/bench-links.js';
 // the uart example's top (its ports), and a module of the project whose ports are not known (it does not elaborate)
 const MODULES = { uart: [{ name: 'clk', dir: 'in', width: 1 }, { name: 'rx', dir: 'in', width: 1 }, { name: 'tx', dir: 'out', width: 1 },
   { name: 'led', dir: 'out', width: 8 }, { name: 'sw', dir: 'in', width: 8 }], sevenseg: null };
-// a valid system: the FPGA's UART to a serial terminal, its LED to the Arduino's input (3.3 V into 5 V: no warning)
+// a valid system: the FPGA's UART to a serial terminal, its LED to the Arduino's input (3.3 V into 5 V: through a level shifter, #5498)
 const base = () => ({ name: 'demo', nodes: [
   { id: 'fpga', kind: 'fpga', module: 'uart', board: 'basys2', variant: '250', pins: { rx: 'J3', tx: 'A3', 'led<0>': 'M5', 'sw<0>': 'P11' },
     interfaces: [{ name: 'uart', kind: 'uart', tx: 'tx', rx: 'rx', baud: 9600, frame: '8N1' }, { name: 'led0', kind: 'gpio', pins: ['led<0>'], dir: 'out' }, { name: 'sw0', kind: 'gpio', pins: ['sw<0>'], dir: 'in' }] },
   { id: 'uno', kind: 'mcu', board: 'arduino-uno', firmware: 'fw/echo.hex', interfaces: [{ name: 'Serial', kind: 'uart', baud: 9600, frame: '8N1' }, { name: 'btn', kind: 'gpio', pins: ['D2'], dir: 'in' }, { name: 'out', kind: 'gpio', pins: ['D3'], dir: 'out' }] },
   { id: 'term', kind: 'terminal', interfaces: [{ name: 'serial', kind: 'uart', baud: 9600, frame: '8N1' }] },
-], links: [{ id: 'console', kind: 'uart', a: 'term.serial', b: 'fpga.uart' }, { id: 'w1', kind: 'gpio', a: 'fpga.led0', b: 'uno.btn' }] });
+], links: [{ id: 'console', kind: 'uart', a: 'term.serial', b: 'fpga.uart' }, { id: 'w1', kind: 'gpio', a: 'fpga.led0', b: 'uno.btn', shifter: true }] });
 const CTX = { modules: MODULES, files: ['fw/echo.hex'] };
 const run = (mut, ctx = CTX) => { const s = base(); mut?.(s); return checkSystem(normalizeSystem(s), ctx).map(d => `${d.severity}: ${d.message} [${d.ref.kind}:${d.ref.id}]`); };
 const N = (s, id) => s.nodes.find(n => n.id === id), F = (s, id, f) => N(s, id).interfaces.find(i => i.name === f);
@@ -33,12 +33,15 @@ test('#5756 a System of one node (a processor board\'s single device project): n
   assert.deepEqual(run(s => { s.nodes = [N(s, 'uno'), N(s, 'term')]; s.links = []; }), ['warning: uno joins nothing: no link reaches it [node:uno]', 'warning: term joins nothing: no link reaches it [node:term]']);
 });
 
-test('an Arduino and the FPGA by UART: a 5 V output on the FPGA\'s 3.3 V input, a warning', () => {
+// (the FPGA's TX, 2.9 V at least, on the Uno's RX, #5498)
+const LOW = "warning: console: fpga's tx (pin A3), a 3.3 V output, drives uno's D0, a 5 V input of the Arduino Uno: the input may not read it high (at least 2.9 V, it needs 3 V); use a level shifter [link:console]";
+test('an Arduino and the FPGA by UART: a 5 V output on the FPGA\'s 3.3 V input, and its 3.3 V one on the Arduino\'s, each a warning', () => {
   assert.deepEqual(run(s => { s.links[0].a = 'uno.Serial'; }), [
-    'warning: console: uno\'s D1, a 5 V output, drives fpga\'s rx (pin J3), a 3.3 V input of the FPGA (LVCMOS33): a level shifter or a divider on the real boards [link:console]',
+    'warning: console: uno\'s D1, a 5 V output, drives fpga\'s rx (pin J3), a 3.3 V input of the FPGA (LVCMOS33): the real board may be damaged; use a level shifter or a divider [link:console]',
+    LOW,
     'warning: term joins nothing: no link reaches it [node:term]']);
   assert.deepEqual(run(s => s.links.push({ id: 'w2', kind: 'gpio', a: 'uno.out', b: 'fpga.sw0' })), [
-    'warning: w2: uno\'s D3, a 5 V output, drives fpga\'s sw<0> (pin P11), a 3.3 V input of the FPGA (LVCMOS33): a level shifter or a divider on the real boards [link:w2]']);
+    'warning: w2: uno\'s D3, a 5 V output, drives fpga\'s sw<0> (pin P11), a 3.3 V input of the FPGA (LVCMOS33): the real board may be damaged; use a level shifter or a divider [link:w2]']);
 });
 
 test('a UART: the same baud and frame at both ends; its baud, its frame', () => {
@@ -79,7 +82,7 @@ test('the wires: driven twice, driven by nothing, a pin or an interface in two l
   assert.deepEqual(run(s => {
     N(s, 'uno').interfaces.push({ name: 'btn2', kind: 'gpio', pins: ['D2'], dir: 'in' });
     N(s, 'fpga').interfaces.push({ name: 'led0b', kind: 'gpio', pins: ['led<0>'], dir: 'out' });
-    s.links.push({ id: 'w2', kind: 'gpio', a: 'fpga.led0b', b: 'uno.btn2' });
+    s.links.push({ id: 'w2', kind: 'gpio', a: 'fpga.led0b', b: 'uno.btn2', shifter: true });
   }), ['error: fpga\'s led<0> (pin M5) is used by two links, w1 and w2 [link:w2]', 'error: uno\'s D2 is used by two links, w1 and w2 [link:w2]']);
   assert.deepEqual(run(s => s.links.push({ id: 'w2', kind: 'gpio', a: 'fpga.led0', b: 'uno.btn' })), ['error: w2: fpga.led0 is already w1\'s [link:w2]', 'error: w2: uno.btn is already w1\'s [link:w2]']);
   assert.deepEqual(run(s => s.links.push({ id: 'ser', kind: 'uart', a: 'uno.Serial', b: 'fpga.uart' })), ['error: ser: fpga.uart is already console\'s [link:ser]']);
@@ -136,7 +139,7 @@ test('#5213 a 1-bit port\'s pin by either spelling (btn, btn<0>: a UCF\'s): foun
     N(s, 'fpga').interfaces.push({ name: 'press', kind: 'gpio', pins, dir: 'in' });
     s.links.push({ id: 'p', kind: 'gpio', a: 'uno.out', b: 'fpga.press' });
   };
-  const W = 'warning: p: uno\'s D3, a 5 V output, drives fpga\'s btn (pin G12), a 3.3 V input of the FPGA (LVCMOS33): a level shifter or a divider on the real boards [link:p]';
+  const W = 'warning: p: uno\'s D3, a 5 V output, drives fpga\'s btn (pin G12), a 3.3 V input of the FPGA (LVCMOS33): the real board may be damaged; use a level shifter or a divider [link:p]';
   assert.deepEqual(run(s => press(s, ['btn']), { ...CTX, modules: MODS }), [W]);
   // (an 8-bit port's: its bit's pin, led<0>, is not the whole port's, led)
   assert.deepEqual(run(s => { F(s, 'fpga', 'led0').pins = ['led']; }), ['error: fpga.led0: led has no pin of the board [node:fpga]']);
@@ -150,12 +153,12 @@ test('#5216 the wires, pin by pin (the Wiring view\'s): each link\'s, its signal
   assert.deepEqual(diags.map(d => d.message), checkSystem(normalizeSystem(s), CTX).map(d => d.message), 'its check: checkSystem\'s');
   const W = '5 V output, drives', pin = w => [w.link, w.signal, `${w.from.node}.${w.from.pin}@${w.from.loc}:${w.from.volts}`, `${w.to.node}.${w.to.pin}@${w.to.loc}:${w.to.volts}`, w.warnings.length];
   assert.deepEqual(wires.map(pin), [
-    ['console', 'TX', 'uno.D1@null:5', 'fpga.rx@J3:3.3', 1], ['console', 'TX', 'fpga.tx@A3:3.3', 'uno.D0@null:5', 0],
+    ['console', 'TX', 'uno.D1@null:5', 'fpga.rx@J3:3.3', 1], ['console', 'TX', 'fpga.tx@A3:3.3', 'uno.D0@null:5', 1],
     ['w1', '0', 'fpga.led<0>@M5:3.3', 'uno.D2@null:5', 0], ['w2', '0', 'uno.D3@null:5', 'fpga.sw<0>@P11:3.3', 1]]);
   assert.ok(wires[0].warnings[0].includes(W) && wires[3].warnings[0].includes(W), wires.map(w => w.warnings).join());
   // (what the board says the pin is, its I/O standard)
   assert.deepEqual([wires[0].to.place, wires[0].to.std, wires[2].from.place], ['UART RX on a PmodUSBUART in JA (its TXD, JA3)', 'LVCMOS33', 'LEDs LD0..LD7']);
-  assert.deepEqual(wiringLines(wires), ['console TX: uno D1 → fpga rx (pin J3), 5 V → 3.3 V', 'console TX: fpga tx (pin A3) → uno D0',
+  assert.deepEqual(wiringLines(wires), ['console TX: uno D1 → fpga rx (pin J3), 5 V → 3.3 V', 'console TX: fpga tx (pin A3) → uno D0, 3.3 V → 5 V',
     'w1 0: fpga led<0> (pin M5) → uno D2', 'w2 0: uno D3 → fpga sw<0> (pin P11), 5 V → 3.3 V']);
   // a link in error (its widths): no wires of it; none at all: said
   s.links.splice(0, 3, { id: 'w3', kind: 'gpio', a: 'fpga.led0', b: 'uno.btn' });
@@ -175,7 +178,8 @@ test('#5485 each node\'s typed ports: a direction, a kind, a level; each wire\'s
   assert.ok(Object.values(ports).flat().every(p => Object.isFrozen(p)));
   assert.deepEqual(wires.map(w => [w.link, w.from.kind, w.to.kind]), [['console', 'pin', 'pin'], ['console', 'pin', 'pin'], ['w1', 'pin', 'pin']]);
   assert.deepEqual(diags.map(d => d.message), [
-    'console: uno\'s D1, a 5 V output, drives fpga\'s rx (pin J3), a 3.3 V input of the FPGA (LVCMOS33): a level shifter or a divider on the real boards',
+    'console: uno\'s D1, a 5 V output, drives fpga\'s rx (pin J3), a 3.3 V input of the FPGA (LVCMOS33): the real board may be damaged; use a level shifter or a divider',
+    LOW.replace(/^warning: | \[.*\]$/g, ''),
     'term joins nothing: no link reaches it'], 'no other problem: the ports\' kinds those of their links');
   // (the terminal's UART, a transaction bus's ports, on its UART link: no problem)
   assert.deepEqual(run(), []);

@@ -26,9 +26,8 @@ const ok = async (name, args) => { const r = await call(name, args); assert.equa
 // a drawing of the examples', named `name`, no file of its own yet
 const drawing = (src, name) => { const d = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples', src), 'utf8')); delete d.generatedFile; return JSON.stringify({ ...d, name }, null, 2); };
 
-// (each board's bench's own warnings: the Uno's 5 V into the FPGA, the example's)
-const UNO_5V = "WARNING: serial: uno's D1, a 5 V output, drives fpga's rx (pin J3), a 3.3 V input of the FPGA (LVCMOS33): a level shifter or a divider on the real boards";
-const BOARDS = [['uart-fpga-pic24', 'pic', 'c', 'C', []], ['uart-avr', 'uno', 'c', 'C', [UNO_5V]], ['uart-fpga-pico', 'pico', 'py', 'MicroPython', []]];
+// (each board's bench's own warnings: none)
+const BOARDS = [['uart-fpga-pic24', 'pic', 'c', 'C', []], ['uart-avr', 'uno', 'c', 'C', []], ['uart-fpga-pico', 'pico', 'py', 'MicroPython', []]];
 const DRAWINGS = [['fsm', 'traffic-fpga/src/traffic.fsm.json'], ['asm', 'blinky-fpga/src/speed_ctrl.asm.json'], ['pn', 'lock-fpga/src/alarm.pn.json'], ['bool', 'lock-fpga/src/digit_ok.bool.json']];
 
 for (const [example, mcu, ext, language, warnings] of BOARDS) {
