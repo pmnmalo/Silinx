@@ -31,7 +31,9 @@
 // the examples' test files of that family's boards, and the MCP tests that run its flow on one of them (mcpFlowTests, #9628),
 // one shared by several one file of the examples of each (familyExamples, #9363), and, when the browser's flow worker loads
 // it, the UI test that runs the family's flow there (flowWorkerTests, #9808). The Spartan-3E's static timing and the
-// post-place & route model (TIMED_MODEL) select the short timed simulation and vga-fpga's (TIMED_MODEL_TESTS, #10211). And always the
+// post-place & route model (TIMED_MODEL) select the short timed simulation and vga-fpga's (TIMED_MODEL_TESTS, #10211). A list
+// that core/circuit-parts.js spreads into PARTS (core/circuit-msi.js) selects the tests that read the whole library and the
+// UI tests of the lists' names (libraryLists, #10010), and a changed core/<name>.js test/ui/<name>.test.js. And always the
 // repository's checks (REPO_WIDE, #3461): the
 // tests that scan the whole repository, which a pull request can break with a file none of them imports.
 // The hubs (HUBS, #4166: the page scripts most of the others import, web/js/i18n.js, app.js, ui.js, drawings.js…)
@@ -263,6 +265,24 @@ export const TIMED_MODEL = /^(?:core\/(?:sim-model|sdf)|packages\/silinx-fpga\/s
  *  (35 s, 344 s and 386 s: PR 10137's timing broke vga's); the other examples' (sim-model-par-examples*, -micro80: 41
  *  minutes) are the nightly's. */
 export const TIMED_MODEL_TESTS = ['test/sim-model-par.test.js', 'test/sim-model-par-vga.test.js', 'test/sim-model-par-vga-verilog.test.js'];
+
+const LIBRARY = 'core/circuit-parts.js';
+
+/** The modules whose lists the circuit parts' library spreads into PARTS (#10010), read from PARTS' own line:
+ *  export const PARTS = Object.fromEntries([...OTHERS, ...ICS, ...MSI].map(…)), each name's import. */
+export function libraryLists(text) {
+  const line = /^export const PARTS = (.*)$/m.exec(String(text))?.[1] ?? '';
+  const spread = new Set([...line.matchAll(/\.\.\.(\w+)/g)].map(m => m[1]));
+  return [...String(text).matchAll(/^import\s*\{([^}]*)\}\s*from\s*['"]([^'"]+)['"]/gm)]
+    .filter(m => m[1].split(',').some(n => spread.has(n.trim().split(/\s+as\s+/).pop())))
+    .map(m => path.posix.join(path.posix.dirname(LIBRARY), m[2]));
+}
+
+/** Does a test read the whole library of circuit parts (#10010): its order, its list, or every value of PARTS? (one that
+ *  looks a part up, PARTS['7447'], does not) */
+function readsLibrary(text) {
+  return /\/circuit-parts\.js['"]/.test(text) && /\bPART_ORDER\b|\bpartsList\b|\bObject\.(?:keys|values|entries)\(PARTS\)/.test(codeOf(text));
+}
 
 const FLOW = 'packages/silinx-fpga/src';
 /** The toolchain's families (#9363): own, the modules that are a family's (its flow, its nextpnr's); targets, the lists of
@@ -585,6 +605,16 @@ export function relatedTests(files, changed, { hubs = HUBS } = {}) {
   }
   // the examples' timed simulations, of the static timing's or the post-place & route model's (#10211)
   if (changed.some(f => TIMED_MODEL.test(f))) for (const t of TIMED_MODEL_TESTS) if (files[t] != null) unit.add(t);
+  // the tests that read the whole library of circuit parts, of a changed module whose list it spreads into PARTS
+  // (#10010: an IC added to core/circuit-msi.js broke test/ui/circuit-parts.test.js's counts), and the UI tests of the lists
+  // (test/ui/circuit-model-mux.test.js, …-memory: an IC's group in the Parts panel holds those of several)
+  const lists = libraryLists(files[LIBRARY]);
+  if (changed.some(f => lists.includes(f))) {
+    for (const t of Object.keys(files)) if ((isUnit(t) || isUi(t)) && readsLibrary(files[t])) (isUnit(t) ? unit : ui).add(t);
+    for (const l of lists) { const t = `test/ui/${path.posix.basename(l, '.js')}.test.js`; if (files[t] != null) ui.add(t); }
+  }
+  // the UI test of a changed core/ module's name (#10010), as a page script's below
+  for (const f of changed) { const t = `test/ui/${/^core\/([^/]+)\.js$/.exec(f)?.[1]}.test.js`; if (files[t] != null) ui.add(t); }
   // the examples built on a family's boards (#9363) and the MCP tests that run its flow (#9628), of a changed module of it
   const flowTests = () => {
     const built = exampleFamilies(files), mcp = mcpFlowTests(files);
