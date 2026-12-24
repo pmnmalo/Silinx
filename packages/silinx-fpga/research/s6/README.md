@@ -712,7 +712,7 @@ Designs ISE implements (`ise-s6.sh impl`), as the routing of a global clock need
   less the clock's earliest arrival there; OUT, the clock's latest arrival at a flip-flop, its clock-to-out, the path
   to an output pad's O and its Tioop. The clock from its pad through its BUFG is a + b × the clock net's arrival at
   the flip-flop, fitted on trce's OFFSET paths (earliest 1.88 + 0.68 ×, latest 2.14 + 0.65 ×); Tiopi 0.79 ns, Tioop
-  2.0 ns; a shift register's data in (Tds) and output (Tshcko) among the slice's arcs. On night 1's 24 designs both
+  2.0 ns; a shift register's data in (Tds) and output (Treg since #10392, `mem-arcs6.mjs`) among the slice's arcs. On night 1's 24 designs both
   are within 5% or 0.1 ns of trce's allowable offset in 24 of 24 (the error at most 0.35 ns on offsets of 2 to
   12 ns). With that criterion (5% of the slack or 0.1 ns, the larger), PERIOD stays at 20 of 24: the four left
   are 0.11 to 0.25 ns off on slacks of 0.68 to 4.5 ns (every PERIOD error under 2.5% of the period).
@@ -1220,6 +1220,7 @@ Silinx toolchain's Spartan-6 bitstream writer reads them there.
 | `gen-flowdrop6.mjs` | The PIPs of the open flow's designs not in the databases, each dropped alone in context for ISE (#732) |
 | `check-bitgen6.mjs` | The Silinx toolchain's .bit of each routed XDL against ISE's bitgen's, byte for byte (#732); `--record`, ISE's .bit as its header and SHA-256 (#6198) |
 | `fit-model6.mjs` | The timing model of the Silinx toolchain fitted on routed designs: `packages/silinx-fpga/src/fpga/s6/timing-model.js` (#732); `--grade=2`, the -2 grade's from -3's, `timing-model-2.js` (#7328) |
+| `mem-arcs6.mjs` | The shift registers' and LUT RAMs' delays read from trce's reports by output, pin and memory, and the table of them that `fit-model6.mjs` puts in the models (#10392) |
 | `gen-hard6.mjs` | The block RAM's and DSP48A1's designs: base, ids, variants, contents by code, width pairs (#728) |
 | `gen-brams6.mjs` | Two and three block RAMs, each type and mixed, in one column and row or two: the frames bitgen writes again (#2679) |
 | `ana-hard6.mjs` | Their bits: `db/<device>-hard.json`; `--pins`: the clock pins' from designs ISE implemented (#728) |
