@@ -21,6 +21,11 @@ const TOLERANCE = {
   STM32F103C8: { source: 'DS5319 Rev 20, tables 5 (FT), 6 and 36', when: 'while its board is powered, with its internal pull-up and pull-down off',
     yes: 'PA8-15 PB2-4 PB6-15', no: 'PA0-7 PB0-1 PB5 PC13-15' },
   STM32F401RE: { source: 'DS10086 Rev 5, tables 8 (FT) and 54', when: 'not in analog mode, with its internal pull-up and pull-down off', yes: 'PA0-15 PB0-10 PB12-15 PC0-15 PD2', no: '' },
+  // (its PA0 and PB5 by its table 7's legend, TC a 3.3 V I/O, though its tables 11 and 14 give them an FT pin's limits: the safe side)
+  STM32F411CE: { source: 'DS10314 Rev 8, tables 7, 8 (FT) and 53', when: 'not in analog mode, with its internal pull-up and pull-down off', yes: 'PA1-15 PB0-4 PB6-10 PB12-15 PC13-15', no: 'PA0 PB5' },
+  // (its analog mode as the other two F4s' data sheets say it: not found in its own)
+  STM32F446RE: { source: 'DS10693 Rev 11, tables 10 (FT) and 56 (the pulls); not in analog mode: as DS10086 and DS10314', when: 'not in analog mode, with its internal pull-up and pull-down off',
+    yes: 'PA0-3 PA6-15 PB0-10 PB12-15 PC0-15 PD2', no: 'PA4-5' },
   'ESP32-WROOM-32': { source: 'ESP32 datasheet 5.3, table 5-3 (VIH up to VDD + 0.3 V)', no: '*' },
   'ESP32-C3-MINI-1': { source: 'ESP32-C3 datasheet 2.5, table 5-4 (VIH up to VDD + 0.3 V)', no: '*' },
   'ESP32-S3-WROOM-1': { source: 'ESP32-S3 datasheet 2.2, table 5-4 (VIH up to VDD + 0.3 V)', no: '*' },
@@ -66,6 +71,10 @@ const HIGHS = {
   'ESP32-C3': ESP32_C3_S3, 'ESP32-C3-MINI-1': ESP32_C3_S3, 'ESP32-S3': ESP32_C3_S3, 'ESP32-S3-WROOM-1': ESP32_C3_S3,
   // ESP8266EX datasheet 7.1, table 5-1 (VIH: 0.75 VIO; VOH: 0.8 VIO; at 3.3 V), its GPIOs' (its board's A0 an analog input alone)
   ESP8266EX: { at: 3.3, pins: [['GPIO0-16', { vih: 2.475, voh: 2.64 }]] },
+  // DS10314 Rev 8, tables 53 (VIH: 0.7 VDD) and 54 (VOH: VDD - 0.4 V at 8 mA), and DS10693 Rev 11, tables 56 and 57, the same, at
+  // 3.3 V; PC13 to PC15 give 3 mA at most, under the tables' loads: no voh
+  STM32F411CE: { at: 3.3, pins: [['PC13-15', { vih: 2.31 }], ['PA0-15 PB0-10 PB12-15', { vih: 2.31, voh: 2.9 }]] },
+  STM32F446RE: { at: 3.3, pins: [['PC13-15', { vih: 2.31 }], ['PA0-15 PB0-10 PB12-15 PC0-12 PD2', { vih: 2.31, voh: 2.9 }]] },
   // NINA-B3 data sheet R15 (UBX-17052099), table 23 (VIH: 0.7 VCC; VOH: VCC - 0.4 V; at 3.3 V)
   nRF52840: { at: 3.3, '': { vih: 2.31, voh: 2.9 } },
 };
