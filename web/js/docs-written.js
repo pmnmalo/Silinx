@@ -5,10 +5,11 @@
 // own save is no change (the text it last read or wrote, its diskTag); a document with changes of its own is left as it
 // is. The changes made outside the page: web/js/project-watch.js.
 import { api } from './api.js';
-import { S, activateDoc, closeDoc, openFile, setDirty } from './app.js';
+import { S, activateDoc, closeDoc, flushDoc, openFile, setDirty } from './app.js';
 import { projectSaved } from './design.js';
 import { docsState } from './state-docs.js';
 import { saveOver, textTag } from '/core/text-tag.js';
+import { isStimulusFile } from '/core/bench-stimulus-file.js';
 import { noticed } from './project-watch.js';
 
 // (a document's file: its path, or a drawing's in its id, as app.js's docPath)
@@ -30,6 +31,12 @@ export async function saveText(d, path, text, { keep = null } = {}) {
   });
   if (found) noticed(name, path, found); else if (!d.editor) d.had = text;
   return !found;
+}
+
+/** The open stimulus files saved, before a device or a terminal they name is renamed in them (#10016): an Error when one
+ *  cannot be. */
+export async function saveStimuli() {
+  for (const d of docsState.docs.filter(x => isStimulusFile(docPath(x)))) if (!await flushDoc(d)) throw new Error(`${docPath(d)} is not saved`);
 }
 
 /** The open documents of `paths` (a command's files) shown what is on disk now, those with no changes of their own. */

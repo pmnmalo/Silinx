@@ -123,12 +123,19 @@ export function renameDeviceSettings(pj, renames, cables = []) {
   return JSON.stringify(system) === JSON.stringify(pj?.system ?? {}) ? pj : { ...pj, system };
 }
 
-/** renameDeviceSettings on the project `name` of the store `P` (the server's or the page's), written when it changes
- *  something; `bench`: its bench (its cables). */
+/** renameDeviceSettings on the project `name` of the store `P` (the server's or the page's), and its stimulus files, which
+ *  name them too (#10016: core/bench-stimulus-rename.js), written when they change, all or none; `bench`: its bench (its
+ *  cables). The stimulus files written: [paths]. */
 export async function renameSettingsIn(P, name, renames, bench) {
   const cables = (bench?.cables ?? []).map(c => c.id), change = pj => renameDeviceSettings(pj, renames, cables);
-  const pj = await P.readProject(name);
-  if (change(pj) !== pj) await P.updateProject(name, change);
+  const { stimuliRenamed } = await import('./bench-stimulus-rename.js');
+  const { allOrNothing } = await import('./take-back.js');
+  const pj = await P.readProject(name), stimuli = await stimuliRenamed(await P.fileTree(name), f => P.readFile(name, f), renames);
+  await allOrNothing(P, name, async W => {
+    if (change(pj) !== pj) await W.updateProject(name, change);
+    for (const s of stimuli) await W.writeFile(name, s.path, s.text);
+  });
+  return stimuli.map(s => s.path);
 }
 
 /** A file or a folder of the project deleted (`path`), on `pj` (changed): what was in it leaves the list, the excluded

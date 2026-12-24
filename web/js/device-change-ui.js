@@ -121,7 +121,10 @@ async function choose(m, p, example) {
 /** The change of the device `label` run by `fn` as one command, its Undo the project's; one that fails is taken back at once,
  *  said (#9369, web/js/history.js `whole`). */
 export async function changeWhole(label, fn) {
-  try { await runAction(`Change Device ${label}`, fn, { whole: true }); } catch (e) { commandError('Change Device', e.message); }
+  try {
+    await (await import('./docs-written.js')).saveStimuli();   // (it may rename the device in them, #10016)
+    await runAction(`Change Device ${label}`, fn, { whole: true });
+  } catch (e) { commandError('Change Device', e.message); }
 }
 
 /** The bench's part `id` (the Circuit editor `ed` of bench.circ.json) changed for another device (#7604): an FPGA's here, a

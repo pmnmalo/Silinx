@@ -7,6 +7,7 @@ import { filesState } from './state-files.js';
 import { pageStore } from './page-store.js';
 import { sayTakenBack } from '/core/take-back.js';
 import { renameSettingsIn } from '/core/project-entries.js';
+import { followWritten, saveStimuli } from './docs-written.js';
 
 // a node's folder as the project spells it (its id in any case), and its files
 const folderOf = id => {
@@ -26,11 +27,13 @@ export async function takenBack(back, e) {
 export async function moveNodeFolders(renames, bench) {
   const moved = [], name = S.project.name;
   let kept = false;
-  const settings = (list) => renameSettingsIn(pageStore(), name, list, bench);
+  // (its stimulus files too, #10016: an open one shown as written, a bench's save no command, which would)
+  const settings = async (list) => followWritten(await renameSettingsIn(pageStore(), name, list, bench));
   const back = async () => {
     if (kept) { kept = false; await settings(renames.map(({ from, to }) => ({ from: to, to: from }))); }
     for (const m of moved.splice(0).reverse()) await moveFolder(m.to, m.dir, { whole: true });
   };
+  if (renames.length) await saveStimuli();
   for (const { from, to } of renames) {
     const { dir } = folderOf(from);
     if (!dir) continue;   // (no file yet: no folder)

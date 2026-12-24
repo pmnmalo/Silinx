@@ -391,7 +391,7 @@ its `expect` list:
 ```
 
 Each assertion is checked when the run reaches its time: a pin's level on the board (0, 1 or `"z"`, floating), or the
-text a terminal has received by then. One that holds is a line in the console (`stimulus: expect[0]: uno.D13 is 1 at
+text a terminal has received by then. A device or a terminal you rename is renamed in the project's stimulus files too. One that holds is a line in the console (`stimulus: expect[0]: uno.D13 is 1 at
 500 µs, as expected`); one that does not is an error that says what it was (`… is 0 at 500 µs, not 1`). Simulate Node
 and Simulate Bench run them, and so does the AI assistant's `simulate`, the same way: a program is checked as a test
 bench checks a design.

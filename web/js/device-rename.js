@@ -30,13 +30,18 @@ export async function renameSingleDevice(part, to) {
   // (a processor board's with no file yet: it may have no folder to move; an FPGA's, empty too, has one)
   const folder = !systemOnBench(S.project) || (filesState.fileTree || []).some((f) => f.startsWith(`${r.from}/`));
   // (whole or not at all, #9369: the folder taken back by moveFolder, the bench here)
+  // (its stimulus files saved first, #10016, and an open one shown as written: this rename is not always a command, which would)
+  const { followWritten, saveStimuli } = await import('./docs-written.js');
   try {
+    await saveStimuli();
+    let stimuli = [];
     await allOrNothing(pageStore(), name, async (P) => {
       await P.writeFile(name, BENCH_PATH, JSON.stringify(m, null, 2));
-      await renameSettingsIn(P, name, [r], m);   // (what the project keeps by its name, #9826; before the folder's move, which reads the project again)
+      stimuli = await renameSettingsIn(P, name, [r], m);   // (what the project keeps by its name, #9826; before the folder's move, which reads the project again)
       if (folder) await moveFolder(r.from, r.to, { whole: true });
     });
     if (!folder) await (await import('./project.js')).reloadProject();
+    await followWritten(stimuli.map((f) => (f.startsWith(`${r.from}/`) ? r.to + f.slice(r.from.length) : f)));
     appLog(`The device ${r.from} renamed ${r.to}, its folder with it.`, 'ok');
   } catch (e) {
     commandError('Rename', e.message);
