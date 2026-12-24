@@ -173,7 +173,7 @@ const pico = (w, two = false) => {
 
 // the STM32s' pins, their datasheets' (the STM32F401RE's LQFP-64, the STM32F103C8's LQFP-48, the STM32F411CE's
 // UFQFPN-48, DS10314's figure 10, its pad under it not drawn), their port pins by their names
-const F401RE_LQFP64 = ['VBAT', 'PC13', 'PC14', 'PC15', 'PH0', 'PH1', 'NRST', 'PC0', 'PC1', 'PC2', 'PC3', 'VSSA', 'VDDA', 'PA0', 'PA1', 'PA2',
+const F4RE_LQFP64 = ['VBAT', 'PC13', 'PC14', 'PC15', 'PH0', 'PH1', 'NRST', 'PC0', 'PC1', 'PC2', 'PC3', 'VSSA', 'VDDA', 'PA0', 'PA1', 'PA2',
   'PA3', 'VSS', 'VDD', 'PA4', 'PA5', 'PA6', 'PA7', 'PC4', 'PC5', 'PB0', 'PB1', 'PB2', 'PB10', 'VCAP1', 'VSS', 'VDD',
   'PB12', 'PB13', 'PB14', 'PB15', 'PC6', 'PC7', 'PC8', 'PC9', 'PA8', 'PA9', 'PA10', 'PA11', 'PA12', 'PA13', 'VSS', 'VDD',
   'PA14', 'PA15', 'PC10', 'PC11', 'PC12', 'PD2', 'PB3', 'PB4', 'PB5', 'PB6', 'PB7', 'BOOT0', 'PB8', 'PB9', 'VSS', 'VDD'];
@@ -217,6 +217,21 @@ const explorerTo = () => {
   return to;
 };
 const ledX = (k) => 241 + (7 - k) * 18;
+
+/** A Nucleo-64's wiring (MB1136, UM1724), its chip an STM32F4 in an LQFP64: the F401RE, the F446RE. */
+const nucleo = (device) => ({
+  device, package: 'LQFP64', form: 'qfp', names: () => F4RE_LQFP64,
+  chip: { x: 196, y: 381, w: 76, h: 76 }, as: stm32Pin({ NRST: 'RESET', VDD: 'VDD', VDDA: 'AVDD' }),
+  to: { PA5: ['LD2'], PC13: ['B1'], NRST: ['B2'], PC14: ['X2 IN'], PC15: ['X2 OUT'], PA2: ['ST-LINK RX'], PA3: ['ST-LINK TX'], PA13: ['ST-LINK SWDIO'], PA14: ['ST-LINK SWCLK'] },
+  points: {
+    // (its LD2 on PA5, its buttons' lower edges (B1 on PC13, B2 its reset), its 32.768 kHz crystal X2, its ST-LINK's virtual COM
+    // port (USART2) and SWD on its chip's bottom edge)
+    LD2: { x: 318, y: 308, dir: 'out' }, B1: { x: 191, y: 230, dir: 'in' }, B2: { x: 312, y: 230, dir: 'in' },
+    'X2 IN': { x: 171, y: 519, dir: 'in' }, 'X2 OUT': { x: 171, y: 531, dir: 'in' },
+    'ST-LINK RX': { x: 228, y: 146, dir: 'io' }, 'ST-LINK TX': { x: 240, y: 146, dir: 'io' }, 'ST-LINK SWDIO': { x: 256, y: 146, dir: 'io' }, 'ST-LINK SWCLK': { x: 268, y: 146, dir: 'in' },
+  },
+  route: {},
+});
 
 export const MCU_CHIP = {
   'arduino-uno': {
@@ -284,19 +299,9 @@ export const MCU_CHIP = {
   'pico-w': pico(true),
   pico2: pico(false, true),
   'pico2-w': pico(true, true),
-  'nucleo-f401re': {
-    device: 'STM32F401RE', package: 'LQFP64', form: 'qfp', names: () => F401RE_LQFP64,
-    chip: { x: 196, y: 381, w: 76, h: 76 }, as: stm32Pin({ NRST: 'RESET', VDD: 'VDD', VDDA: 'AVDD' }),
-    to: { PA5: ['LD2'], PC13: ['B1'], NRST: ['B2'], PC14: ['X2 IN'], PC15: ['X2 OUT'], PA2: ['ST-LINK RX'], PA3: ['ST-LINK TX'], PA13: ['ST-LINK SWDIO'], PA14: ['ST-LINK SWCLK'] },
-    points: {
-      // (its LD2 on PA5, its buttons' lower edges (B1 on PC13, B2 its reset), its 32.768 kHz crystal X2, its ST-LINK's virtual COM
-      // port (USART2) and SWD on its chip's bottom edge)
-      LD2: { x: 318, y: 308, dir: 'out' }, B1: { x: 191, y: 230, dir: 'in' }, B2: { x: 312, y: 230, dir: 'in' },
-      'X2 IN': { x: 171, y: 519, dir: 'in' }, 'X2 OUT': { x: 171, y: 531, dir: 'in' },
-      'ST-LINK RX': { x: 228, y: 146, dir: 'io' }, 'ST-LINK TX': { x: 240, y: 146, dir: 'io' }, 'ST-LINK SWDIO': { x: 256, y: 146, dir: 'io' }, 'ST-LINK SWCLK': { x: 268, y: 146, dir: 'in' },
-    },
-    route: {},
-  },
+  'nucleo-f401re': nucleo('STM32F401RE'),
+  // (#10122: the same board and the same package, its pins the same: DS10693's table 10)
+  'nucleo-f446re': nucleo('STM32F446RE'),
   bluepill: {
     device: 'STM32F103C8', package: 'LQFP48', form: 'qfp', names: () => F103C8_LQFP48,
     chip: { x: 220, y: 74, w: 68, h: 68 }, as: stm32Pin({ NRST: 'NRST', VDD: '3V3', VDDA: '3V3' }),

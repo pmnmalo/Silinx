@@ -164,6 +164,10 @@ const BOARD_ROWS = [
   { id: 'nucleo-f401re', name: 'Nucleo-F401RE', arch: 'stm32', chip: 'stm32f401re', mcu: 'STM32F401RE', clockHz: 84e6, vio: 3.3, pins: nucleoPins(), firmwares: ['elf', 'hex'], build: 'stm32', programmer: 'stlink',
     hse: { hz: 8e6, bypassOnly: true }, led: 'PA5', buttons: { B1: 'PC13' }, usbUart: 'USART2', uarts: { USART2: { tx: 'PA2', rx: 'PA3' } },
     spis: { SPI1: { sck: 'PA5', mosi: 'PA7', miso: 'PA6', ss: 'PB6' } }, i2cs: { I2C1: { scl: 'PB8', sda: 'PB9' } } },
+  // (#10122: the Nucleo-F446RE, the same Nucleo-64 board, MB1136, with another chip: UM1724's tables 19 and 29)
+  { id: 'nucleo-f446re', name: 'Nucleo-F446RE', arch: 'stm32', chip: 'stm32f446re', mcu: 'STM32F446RE', clockHz: 180e6, vio: 3.3, pins: nucleoPins(), firmwares: ['elf', 'hex'], build: 'stm32', programmer: 'stlink',
+    hse: { hz: 8e6, bypassOnly: true }, led: 'PA5', buttons: { B1: 'PC13' }, usbUart: 'USART2', uarts: { USART2: { tx: 'PA2', rx: 'PA3' } },
+    spis: { SPI1: { sck: 'PA5', mosi: 'PA7', miso: 'PA6', ss: 'PB6' } }, i2cs: { I2C1: { scl: 'PB8', sda: 'PB9' } } },
   { id: 'bluepill', name: 'Blue Pill', arch: 'stm32', chip: 'stm32f103c8', mcu: 'STM32F103C8', clockHz: 72e6, vio: 3.3, pins: bluePillPins(), firmwares: ['elf', 'hex'], build: 'stm32', programmer: 'stlink',
     hse: { hz: 8e6 }, led: 'PC13', ledOn: 0, bootloader: 'USART1', usbUart: 'USART1', uarts: { USART1: { tx: 'PA9', rx: 'PA10' } },
     spis: { SPI1: { sck: 'PA5', mosi: 'PA7', miso: 'PA6', ss: 'PA4' } }, i2cs: { I2C1: { scl: 'PB6', sda: 'PB7' } } },

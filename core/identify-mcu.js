@@ -17,6 +17,7 @@ import { PIC24_TOOLS } from './pic24-program.js';
 const STM32_LEDS = {
   // (LD2 on PA5: RCC_AHB1ENR's GPIOAEN, GPIOA_MODER's MODER5 = 01 output, GPIOA_BSRR's BS5 on, BR5 off)
   'nucleo-f401re': { led: 'LD2', target: 'target/stm32f4x.cfg', clock: [0x40023830, 0x1], mode: [0x40020000, 0x400, 0xc00], on: [0x40020018, 0x20], off: [0x40020018, 0x200000] },
+  'nucleo-f446re': { led: 'LD2', target: 'target/stm32f4x.cfg', clock: [0x40023830, 0x1], mode: [0x40020000, 0x400, 0xc00], on: [0x40020018, 0x20], off: [0x40020018, 0x200000] },
   // (PC13, active low: RCC_APB2ENR's IOPCEN, GPIOC_CRH's CNF13 MODE13 = 0010 push-pull output, GPIOC_BSRR's BR13 on, BS13 off)
   bluepill: { led: 'PC13', target: 'target/stm32f1x.cfg', clock: [0x40021018, 0x10], mode: [0x40011004, 0x200000, 0xf00000], on: [0x40011010, 0x20000000], off: [0x40011010, 0x2000] },
   // (PC13, active low, #10122: RCC_AHB1ENR's GPIOCEN, GPIOC_MODER's MODER13 = 01 output, GPIOC_BSRR's BR13 on, BS13 off)

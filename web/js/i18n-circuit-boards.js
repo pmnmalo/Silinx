@@ -164,4 +164,9 @@ export const CIRCUIT_BOARDS_PT = {
   // (the Zybo Z7's, #6433)
   "Its Pmod connectors' pins (JE1…, JD1…, JC1…, the XADC's JA1…, each its FPGA's package pin): its 3V3 and GND power the breadboard; its other pins are its design's when the bench is tried (Try it).":
     'Os pinos dos seus conectores Pmod (JE1…, JD1…, JC1…, o JA1… do XADC, cada um com o pino do encapsulamento da FPGA): os seus 3V3 e GND alimentam a placa de ensaio; os outros pinos são do seu projeto quando a bancada é experimentada (Experimentar).',
+  // (the Nucleos', #10122)
+  "Its morpho connectors CN7 and CN10 (2 x 19 each, by its edges): the STM32F401RE's port pins at 3.3 V (PA2 and PA3 its ST-Link's virtual COM port, PA13 and PA14 its SWD, PC14, PC15, PH0 and PH1 its clocks', not simulated); its +3V3, +5V and GND power the breadboard; LD2 is PA5's, B1 is PC13's (0 while pressed).":
+    'Os seus conectores morpho CN7 e CN10 (2 x 19 cada um, junto às suas margens): os pinos dos portos do STM32F401RE a 3,3 V (PA2 e PA3 a porta COM virtual do seu ST-Link, PA13 e PA14 o seu SWD, PC14, PC15, PH0 e PH1 os dos seus relógios, não simulados); os seus +3V3, +5V e GND alimentam a placa de ensaio; LD2 é o de PA5, B1 o de PC13 (0 enquanto premido).',
+  "Its morpho connectors CN7 and CN10 (2 x 19 each, by its edges): the STM32F446RE's port pins at 3.3 V (PA2 and PA3 its ST-Link's virtual COM port, PA13 and PA14 its SWD, PC14, PC15, PH0 and PH1 its clocks', not simulated); its +3V3, +5V and GND power the breadboard; LD2 is PA5's, B1 is PC13's (0 while pressed).":
+    'Os seus conectores morpho CN7 e CN10 (2 x 19 cada um, junto às suas margens): os pinos dos portos do STM32F446RE a 3,3 V (PA2 e PA3 a porta COM virtual do seu ST-Link, PA13 e PA14 o seu SWD, PC14, PC15, PH0 e PH1 os dos seus relógios, não simulados); os seus +3V3, +5V e GND alimentam a placa de ensaio; LD2 é o de PA5, B1 o de PC13 (0 enquanto premido).',
 };

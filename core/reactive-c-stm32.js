@@ -1,6 +1,6 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // The synchronous reactive model's C on the STM32 boards (#7842, core/reactive-c.js; the PIC24's, core/reactive-c-pic24.js):
-// a drawing in an STM32 node (the Nucleo-F401RE's STM32F401RE, the Blue Pill's STM32F103C8, the Black Pill's STM32F411CE) is a unit of its node's
+// a drawing in an STM32 node (the Nucleo-F401RE's STM32F401RE, the Nucleo-F446RE's STM32F446RE, the Blue Pill's STM32F103C8, the Black Pill's STM32F411CE) is a unit of its node's
 // program as an Arduino's is, its HAL the part's GPIO registers by Silinx's stm32.h (CMSIS's names, as the examples' C):
 // its ports' clocks on (the F4's RCC->AHB1ENR, the F1's RCC->APB2ENR), a pin an input or an output by its port's MODER
 // (the F4's: 00 an input, 01 an output) or CRL / CRH (the F1's: 0x4 a floating input, 0x2 a push-pull output), read from
@@ -23,6 +23,7 @@ const F1_JTAG = ['PA15', 'PB3', 'PB4'];
 // the boards: their buttons, their LEDs, the pins they leave free in their order, what they put on their other pins
 const BOARDS = {
   'nucleo-f401re': { buttons: ['PC13'], leds: ['PA5'], first: NUCLEO_ARDUINO, used: { PA2: 'the ST-Link\'s virtual COM port\'s TX (USART2)', PA3: 'the ST-Link\'s virtual COM port\'s RX (USART2)' } },
+  'nucleo-f446re': { buttons: ['PC13'], leds: ['PA5'], first: NUCLEO_ARDUINO, used: { PA2: 'the ST-Link\'s virtual COM port\'s TX (USART2)', PA3: 'the ST-Link\'s virtual COM port\'s RX (USART2)' } },
   bluepill: { buttons: [], leds: ['PC13'], first: [], last: F1_JTAG,
     used: { PA9: 'USART1\'s TX (its bootloader\'s)', PA10: 'USART1\'s RX (its bootloader\'s)', PA11: 'the USB connector\'s D-', PA12: 'the USB connector\'s D+ (pulled up)',
       PC14: 'the 32 kHz crystal\'s', PC15: 'the 32 kHz crystal\'s' } },
@@ -95,6 +96,6 @@ function stm32Hal(board) {
   };
 }
 
-/** The model as a unit of an STM32 node's program on the board `board` (nucleo-f401re, bluepill, blackpill): generateUnit's, on its
+/** The model as a unit of an STM32 node's program on the board `board` (nucleo-f401re, nucleo-f446re, bluepill, blackpill): generateUnit's, on its
  *  registers (C only). */
 export function generateStm32Unit(model, { pins: given = {}, board = 'nucleo-f401re' } = {}) { return generateUnit(model, { pins: given, lang: 'c', hal: stm32Hal(board) }); }

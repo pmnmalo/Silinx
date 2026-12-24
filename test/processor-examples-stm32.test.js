@@ -26,6 +26,12 @@ const SHIPPED = {
   'clock-nucleo': 'e0ef34ba56642068bb0f010f647dfec0d05355150c7d4af68154ff1487346629',
   'lock-nucleo': 'b8a47d1f8c05b94ba177f7a1e3170d0f00a0a45bea2456ddcfb8b6480cac4448',
   'uart-nucleo': '78fabb0de1c7bb8f9c1412a1f12daa65688804c1b4132bd97adab06b35154dcc',
+  'blinky-nucleof446': '7d706906110b15da70883b42972985a56a5bce7ba46626d8a75c03eecda06899',
+  'traffic-nucleof446': 'fd5e7cc9314b935250e43b492e512bb6176f6cc9bcadd93145ba264314323d00',
+  'stopwatch-nucleof446': '64193d2b59a766b02b70a3f2f6f7f12d6350b0d02702fab1b141f8a55bad0ae2',
+  'clock-nucleof446': '12a1f0dd0a6d8e4b6df45af84fe4d71dee40675914e1c46b679c08b3b839693c',
+  'lock-nucleof446': '87ca2bb2aceb1d7b1988dda7c0ead7637cf0c6e53b6d456b1c9a93f3e92a1e21',
+  'uart-nucleof446': 'a8686f36de628954cfdcb864fb4499a1aba455c214e3ba5d7c32df982d47d091',
   'blinky-bluepill': '9569c0ee3a4cb919b8817768c5db51e019f6929ecfcd7b07e963e797c261f60b',
   'traffic-bluepill': '084415fe89bc7faf7f472014815e288e3815a9880c047a560005b9a570dd7c07',
   'stopwatch-bluepill': 'f749a9287e8ec3b9748756d612cdcf8ce6bf6457b119d4f5120206e95aa4e0e1',
@@ -70,7 +76,7 @@ async function emulate(name, k, ms, controls = []) {
 const press = (b, at) => [[b, at], [b, at + 100, false]];
 
 test('#6647 the STM32 examples: single device projects of the board with its shield (the System\'s two nodes), its C; as scripts/stm32-examples.mjs makes them; checked, no warning', async () => {
-  assert.deepEqual(PROCESSOR_EXAMPLES.stm32, ['nucleo', 'bluepill', 'blackpill'].flatMap(b => NAMES.map(n => `${n}-${b}`)));
+  assert.deepEqual(PROCESSOR_EXAMPLES.stm32, ['nucleo', 'nucleof446', 'bluepill', 'blackpill'].flatMap(b => NAMES.map(n => `${n}-${b}`)));
   for (const [file, text] of Object.entries(stm32Examples())) assert.equal(fs.readFileSync(path.join(ROOT, file), 'utf8'), text, file);
   for (const ex of PROCESSOR_EXAMPLES.stm32) {
     const k = ex.slice(ex.lastIndexOf('-') + 1), dir = path.join(ROOT, 'examples', ex);
@@ -93,7 +99,7 @@ test('#6647 the STM32 examples: single device projects of the board with its shi
   assert.deepEqual([BOARDS.nucleo.leds[0], BOARDS.nucleo.btns, BOARDS.bluepill.lcd], ['PC0', ['PB4', 'PB5', 'PB6', 'PB7'], ['PB0', 'PB1', 'PB5', 'PB6', 'PB7', 'PA8']]);
 });
 
-for (const k of ['nucleo', 'bluepill', 'blackpill']) {
+for (const k of ['nucleo', 'nucleof446', 'bluepill', 'blackpill']) {
   test(`#6647 blinky-${k}: the knight rider on LD0..LD7, a step every 400 ms, its steps and speed on the LCD; SW1 the binary counter; BTN1 faster`, async () => {
     const name = await made(`blinky-${k}`);
     assert.deepEqual(await emulate(name, k, 1300), [['LD3'], ['Knight rider', 'Steps 0003  sp 5'], '']);

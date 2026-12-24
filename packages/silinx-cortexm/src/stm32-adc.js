@@ -100,6 +100,14 @@ export class Adc extends Peripheral {
 
   update() { this.interrupt((this.sr & EOC) && (this.cr1 & 0x20)); }
 
+  /** The STM32F446's ADC2 and ADC3, in the same block: not modelled, said once. */
+  access(off, n, value) {
+    const other = off >= 0x100 && off < 0x300 ? this.soc.map.adcsLeft[(off >>> 8) - 1] : null;
+    if (!other) return super.access(off, n, value);
+    this.soc.say(`${other} is not modelled yet: its registers read 0 and ignore writes (at 0x${(this.base + off).toString(16).toUpperCase()})`, `unmodelled-${other}`);
+    return 0;
+  }
+
   read(off, peek) {
     if (off >= 0x300) return off === 0x304 ? this.ccr : 0;
     switch (off) {

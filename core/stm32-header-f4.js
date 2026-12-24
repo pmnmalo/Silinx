@@ -1,7 +1,8 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// The STM32F4 programs' header (#6647, phase 2): the Nucleo-F401RE's STM32F401RE, the Black Pill's STM32F411CE (#10122),
-// Silinx's own, written from ST's reference manuals RM0368 and RM0383 (their memory maps, 2.3; each peripheral's register
-// map) and their interrupt vectors (RM0368's table 38, RM0383's table 37: the F401's with SPI5's),
+// The STM32F4 programs' header (#6647, phase 2): the Nucleo-F401RE's STM32F401RE, the Black Pill's STM32F411CE
+// and the Nucleo-F446RE's STM32F446RE (#10122),
+// Silinx's own, written from ST's reference manuals RM0368, RM0383 and RM0390 (their memory maps, 2.3; each peripheral's register
+// map) and their interrupt vectors (RM0368's table 38, RM0383's table 37: the F401's with SPI5's; RM0390's table 38),
 // with the names CMSIS uses (GPIOA->MODER, RCC->AHB1ENR, RCC_AHB1ENR_GPIOAEN, USART2_IRQn…) so that a course's
 // register-level code reads the same. A C text, the build's silinx/stm32f4.h (and silinx/stm32.h of an F4 part).
 import { STM32_PARTS } from './stm32-parts.js';
@@ -17,15 +18,30 @@ const GPIO_BITS = Array.from({ length: 16 }, (_, n) => [
   `EXTI_IMR_MR${n}`, `(1UL << ${n})`, `EXTI_RTSR_TR${n}`, `(1UL << ${n})`, `EXTI_FTSR_TR${n}`, `(1UL << ${n})`, `EXTI_PR_PR${n}`, `(1UL << ${n})`,
 ]).flat();
 
-// what the parts' headers differ in: their reference manual, their CMSIS macro, the STM32F411's SPI5
+// what the parts' headers differ in: their reference manual, their CMSIS macro, and what a part has besides the STM32F401's:
+// its peripherals ([name, type, bus, offset], in the bus's order after the F401's), its RCC's registers (`rcc`), its enable bits and its text
 const F4_PARTS = {
-  stm32f401re: { name: 'STM32F401', manual: 'RM0368', macro: 'STM32F401xE', spi5: false },
-  stm32f411ce: { name: 'STM32F411', manual: 'RM0383', macro: 'STM32F411xE', spi5: true },
+  stm32f401re: { name: 'STM32F401', manual: 'RM0368', macro: 'STM32F401xE' },
+  stm32f411ce: { name: 'STM32F411', manual: 'RM0383', macro: 'STM32F411xE', more: [['SPI5', 'SPI', 'APB2', '0x5000']], bits: ['RCC_APB2ENR_SPI5EN', 20] },
+  // (RM0390's 2.2, 6.3 and 5.4; the peripherals Silinx's emulator runs and the simplest others)
+  stm32f446re: {
+    name: 'STM32F446', manual: 'RM0390', macro: 'STM32F446xx', f446: true,
+    more: [['TIM6', 'TIM', 'APB1', '0x1000'], ['TIM7', 'TIM', 'APB1', '0x1400'], ['TIM12', 'TIM', 'APB1', '0x1800'], ['TIM13', 'TIM', 'APB1', '0x1C00'], ['TIM14', 'TIM', 'APB1', '0x2000'],
+      ['USART3', 'USART', 'APB1', '0x4800'], ['UART4', 'USART', 'APB1', '0x4C00'], ['UART5', 'USART', 'APB1', '0x5000'],
+      ['TIM8', 'TIM', 'APB2', '0x0400'], ['ADC2', 'ADC', 'APB2', '0x2100'], ['ADC3', 'ADC', 'APB2', '0x2200']],
+    bits: ['RCC_APB1ENR_TIM6EN', 4, 'RCC_APB1ENR_TIM7EN', 5, 'RCC_APB1ENR_TIM12EN', 6, 'RCC_APB1ENR_TIM13EN', 7, 'RCC_APB1ENR_TIM14EN', 8,
+      'RCC_APB1ENR_USART3EN', 18, 'RCC_APB1ENR_UART4EN', 19, 'RCC_APB1ENR_UART5EN', 20, 'RCC_APB2ENR_TIM8EN', 1, 'RCC_APB2ENR_ADC2EN', 9, 'RCC_APB2ENR_ADC3EN', 10,
+      'PWR_CR_ODEN', 16, 'PWR_CR_ODSWEN', 17, 'PWR_CSR_VOSRDY', 14, 'PWR_CSR_ODRDY', 16, 'PWR_CSR_ODSWRDY', 17],
+    text: ['#define PWR_CR_VOS           (3UL << 14)', '#define RCC_PLLCFGR_PLLR     (7UL << 28)', '#define RCC_CFGR_SW_PLLR     (3UL << 0)', '#define RCC_CFGR_SWS_PLLR    (3UL << 2)',
+      '#define RCC_CFGR_PPRE1_DIV4  (5UL << 10)', '#define RCC_CFGR_PPRE2_DIV2  (4UL << 13)', '#define FLASH_ACR_LATENCY_5WS (5UL << 0)'],
+  },
 };
+const baseLine = ([name, , bus, off]) => `#define ${`${name}_BASE`.padEnd(12)} (${bus}PERIPH_BASE + ${off}UL)\n`;
+const defLine = ([name, type]) => `#define ${name.padEnd(6)} ((${type}_TypeDef *) ${name}_BASE)\n`;
 
 /** The header of the STM32F4 part `id` (core/stm32-parts.js): a C text. */
 export function stm32F4Header(id) {
-  const p = F4_PARTS[id];
+  const p = F4_PARTS[id], more = p.more ?? [];
   return String.raw`/* Silinx's header of the STM32F4 (#6647): the ${p.name}'s peripherals as ${p.manual} maps them, with CMSIS's names.
  * Copyright 2026 Pedro Maló, AGPL-3.0-only (Silinx's own). */
 #ifndef SILINX_STM32F4_H
@@ -44,15 +60,14 @@ typedef struct { __IO uint32_t MODER, OTYPER, OSPEEDR, PUPDR, IDR, ODR, BSRR, LC
 typedef struct { __IO uint32_t MEMRMP, PMC, EXTICR[4]; uint32_t RESERVED[2]; __IO uint32_t CMPCR; } SYSCFG_TypeDef;
 typedef struct { __IO uint32_t IMR, EMR, RTSR, FTSR, SWIER, PR; } EXTI_TypeDef;
 typedef struct {
-  __IO uint32_t CR, PLLCFGR, CFGR, CIR, AHB1RSTR, AHB2RSTR; uint32_t RESERVED0[2];
+  __IO uint32_t CR, PLLCFGR, CFGR, CIR, AHB1RSTR, AHB2RSTR${p.f446 ? ', AHB3RSTR; uint32_t RESERVED0' : '; uint32_t RESERVED0[2]'};
   __IO uint32_t APB1RSTR, APB2RSTR; uint32_t RESERVED1[2];
-  __IO uint32_t AHB1ENR, AHB2ENR; uint32_t RESERVED2[2];
+  __IO uint32_t AHB1ENR, AHB2ENR${p.f446 ? ', AHB3ENR; uint32_t RESERVED2' : '; uint32_t RESERVED2[2]'};
   __IO uint32_t APB1ENR, APB2ENR; uint32_t RESERVED3[2];
-  __IO uint32_t AHB1LPENR, AHB2LPENR; uint32_t RESERVED4[2];
+  __IO uint32_t AHB1LPENR, AHB2LPENR${p.f446 ? ', AHB3LPENR; uint32_t RESERVED4' : '; uint32_t RESERVED4[2]'};
   __IO uint32_t APB1LPENR, APB2LPENR; uint32_t RESERVED5[2];
   __IO uint32_t BDCR, CSR; uint32_t RESERVED6[2];
-  __IO uint32_t SSCGR, PLLI2SCFGR; uint32_t RESERVED7;
-  __IO uint32_t DCKCFGR;
+  __IO uint32_t SSCGR, PLLI2SCFGR${p.f446 ? ', PLLSAICFGR, DCKCFGR, CKGATENR, DCKCFGR2;' : '; uint32_t RESERVED7;\n  __IO uint32_t DCKCFGR;'}
 } RCC_TypeDef;
 typedef struct { __IO uint32_t ACR, KEYR, OPTKEYR, SR, CR, OPTCR; } FLASH_TypeDef;
 typedef struct { __IO uint32_t CR, CSR; } PWR_TypeDef;
@@ -99,7 +114,7 @@ typedef struct { __IO uint32_t KR, PR, RLR, SR; } IWDG_TypeDef;
 #define TIM9_BASE    (APB2PERIPH_BASE + 0x4000UL)
 #define TIM10_BASE   (APB2PERIPH_BASE + 0x4400UL)
 #define TIM11_BASE   (APB2PERIPH_BASE + 0x4800UL)
-${p.spi5 ? '#define SPI5_BASE    (APB2PERIPH_BASE + 0x5000UL)\n' : ''}#define GPIOA_BASE   (AHB1PERIPH_BASE + 0x0000UL)
+${more.map(baseLine).join('')}#define GPIOA_BASE   (AHB1PERIPH_BASE + 0x0000UL)
 #define GPIOB_BASE   (AHB1PERIPH_BASE + 0x0400UL)
 #define GPIOC_BASE   (AHB1PERIPH_BASE + 0x0800UL)
 #define GPIOD_BASE   (AHB1PERIPH_BASE + 0x0C00UL)
@@ -132,7 +147,7 @@ ${p.spi5 ? '#define SPI5_BASE    (APB2PERIPH_BASE + 0x5000UL)\n' : ''}#define GP
 #define TIM9   ((TIM_TypeDef *) TIM9_BASE)
 #define TIM10  ((TIM_TypeDef *) TIM10_BASE)
 #define TIM11  ((TIM_TypeDef *) TIM11_BASE)
-${p.spi5 ? '#define SPI5   ((SPI_TypeDef *) SPI5_BASE)\n' : ''}#define GPIOA  ((GPIO_TypeDef *) GPIOA_BASE)
+${more.map(defLine).join('')}#define GPIOA  ((GPIO_TypeDef *) GPIOA_BASE)
 #define GPIOB  ((GPIO_TypeDef *) GPIOB_BASE)
 #define GPIOC  ((GPIO_TypeDef *) GPIOC_BASE)
 #define GPIOD  ((GPIO_TypeDef *) GPIOD_BASE)
@@ -151,7 +166,7 @@ ${bits([
   'RCC_APB1ENR_I2C3EN', 23, 'RCC_APB1ENR_PWREN', 28,
   'RCC_APB2ENR_TIM1EN', 0, 'RCC_APB2ENR_USART1EN', 4, 'RCC_APB2ENR_USART6EN', 5, 'RCC_APB2ENR_ADC1EN', 8, 'RCC_APB2ENR_SDIOEN', 11,
   'RCC_APB2ENR_SPI1EN', 12, 'RCC_APB2ENR_SPI4EN', 13, 'RCC_APB2ENR_SYSCFGEN', 14, 'RCC_APB2ENR_TIM9EN', 16, 'RCC_APB2ENR_TIM10EN', 17,
-  'RCC_APB2ENR_TIM11EN', 18, ...(p.spi5 ? ['RCC_APB2ENR_SPI5EN', 20] : []),
+  'RCC_APB2ENR_TIM11EN', 18, ...(p.bits ?? []),
   'FLASH_ACR_PRFTEN', 8, 'FLASH_ACR_ICEN', 9, 'FLASH_ACR_DCEN', 10,
   'USART_SR_PE', 0, 'USART_SR_FE', 1, 'USART_SR_NE', 2, 'USART_SR_ORE', 3, 'USART_SR_IDLE', 4, 'USART_SR_RXNE', 5, 'USART_SR_TC', 6,
   'USART_SR_TXE', 7, 'USART_CR1_SBK', 0, 'USART_CR1_RWU', 1, 'USART_CR1_RE', 2, 'USART_CR1_TE', 3, 'USART_CR1_IDLEIE', 4,
@@ -182,7 +197,7 @@ ${bits([
 #define RCC_CFGR_PPRE2       (7UL << 13)
 #define FLASH_ACR_LATENCY    (15UL << 0)
 #define FLASH_ACR_LATENCY_2WS (2UL << 0)
-#define USART_CR2_STOP       (3UL << 12)
+${(p.text ?? []).map((l) => `${l}\n`).join('')}#define USART_CR2_STOP       (3UL << 12)
 #define TIM_CCMR1_OC1M       (7UL << 4)
 #define TIM_CCMR1_OC2M       (7UL << 12)
 #define TIM_CCMR2_OC3M       (7UL << 4)

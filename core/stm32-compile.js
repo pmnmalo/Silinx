@@ -145,7 +145,7 @@ export function stm32SilinxFiles(part, { startup = false, script = false } = {})
  */
 export function stm32Program(part, files, { dir = '', name = 'program' } = {}) {
   const p = partOf(part);
-  if (!p) return { error: `${part || '(no part)'}: not an STM32 part of Silinx's (the STM32F103C8, the STM32F401RE, the STM32F411CE)` };
+  if (!p) return { error: `${part || '(no part)'}: not an STM32 part of Silinx's (the STM32F103C8, the STM32F401RE, the STM32F411CE, the STM32F446RE)` };
   const under = dir ? `${dir.replace(/\/$/, '')}/` : '';
   const sources = files.filter((f) => f.startsWith(under) && SOURCE.test(f)).sort();
   const units = sources.filter((f) => UNIT.test(f));

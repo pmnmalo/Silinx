@@ -1,6 +1,6 @@
 // silinx-cortexm - an STM32 part (#6647, phase 3): the Cortex-M core and its memories (mcu.js) with the peripherals
 // the boards use, as RM0008 (the F1: the Blue Pill's STM32F103C8) and RM0368 (the F4: the Nucleo-F401RE's STM32F401RE;
-// RM0383, the Black Pill's STM32F411CE) describe them: the RCC (stm32-rcc.js), the flash's wait states and programming (stm32-flash.js), the GPIO ports (stm32-gpio.js), EXTI with AFIO's or
+// RM0383, the Black Pill's STM32F411CE; RM0390, the Nucleo-F446RE's STM32F446RE) describe them: the RCC (stm32-rcc.js), the flash's wait states and programming (stm32-flash.js), the GPIO ports (stm32-gpio.js), EXTI with AFIO's or
 // SYSCFG's line selection (stm32-exti.js), the USARTs (stm32-usart.js), the timers (stm32-tim.js), the ADC
 // (stm32-adc.js), SPI1 (stm32-spi.js), I2C1 (stm32-i2c.js); the others the part has read 0 and ignore writes, said once (stm32-periph.js). Its time in ps, from
 // HCLK as the RCC sets it, and its pins are soc.js's.
@@ -22,11 +22,11 @@ import { Adc } from './stm32-adc.js';
 import { Spi } from './stm32-spi.js';
 import { I2c } from './stm32-i2c.js';
 
-const FAMILY = { stm32f103c8: 'f1', stm32f401re: 'f4', stm32f411ce: 'f4' };
+const FAMILY = { stm32f103c8: 'f1', stm32f401re: 'f4', stm32f411ce: 'f4', stm32f446re: 'f4' };
 const KINDS = { gpio: GpioPort, usart: Usart, tim: Timer, adc: Adc, spi: Spi, i2c: I2c };
 
 export class Stm32 extends Soc {
-  /** part: 'stm32f103c8', 'stm32f401re' or 'stm32f411ce'; hse: the board's external clock { hz, bypassOnly }, or null. */
+  /** part: 'stm32f103c8', 'stm32f401re', 'stm32f411ce' or 'stm32f446re'; hse: the board's external clock { hz, bypassOnly }, or null. */
   constructor(part, { hse = null, log = null } = {}) {
     const mcu = new Mcu(part, { log });
     super(mcu);
@@ -41,7 +41,7 @@ export class Stm32 extends Soc {
     for (const spec of this.map.peripherals) {
       const Kind = KINDS[spec.kind];
       const p = Kind ? new Kind(this, spec) : spec.kind === 'exti' ? new Exti(this, spec)
-        : spec.kind === 'pwr' ? new Registers(this, spec, this.family === 'f4' ? { ones: { 4: 1 << 14 }, resets: { 0: 0x8000 }, backup: { 4: 1 << 9 } } : {}) : new LineSelect(this, spec);
+        : spec.kind === 'pwr' ? this.pwr(spec) : new LineSelect(this, spec);
       this.peripherals.push(p);
       this.byName.set(spec.name, p);
     }
@@ -50,6 +50,15 @@ export class Stm32 extends Soc {
     this.cpu.tickers.push(this);
     this.cpu.clock = () => this.time;
     this.psPerCycle = 1e12 / this.rcc.clocks.hclk;
+  }
+
+  /** The PWR: plain registers; the F4's VOSRDY always 1, its BRE the Backup domain's. The STM32F446's over-drive (RM0390
+   *  5.4): CSR's ODRDY and ODSWRDY follow CR's ODEN and ODSWEN (its start-up time not modelled). */
+  pwr(spec) {
+    if (this.family !== 'f4') return new Registers(this, spec);
+    const { overDrive, vosReset } = this.rcc.f;
+    return new Registers(this, spec, { ones: { 4: 1 << 14 }, resets: { 0: vosReset }, backup: { 4: 1 << 9 },
+      follows: overDrive ? { 4: (r) => { const cr = r.get(0) ?? 0; return (cr & (1 << 16)) | (cr & (1 << 16) ? cr & (1 << 17) : 0); } } : {} });
   }
 
   /** A program's image (image.js) loaded into the flash, the part reset. */

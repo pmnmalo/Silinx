@@ -73,6 +73,7 @@ export const BOARD_ART = {
   bluepill: { w: 500, h: 215, pitch: 24, pin1: [22, 179.5] },
   blackpill: { w: 499, h: 197, pitch: 24, pin1: [13, 170] },
   'nucleo-f401re': { w: 496, h: 585, pitch: 18, pin1: [18, 234] },
+  'nucleo-f446re': { w: 496, h: 585, pitch: 18, pin1: [18, 234] },
   // (the MSP430 LaunchPads, #6648, by TI's photographs (SLAU772, SLAU739) at the BoosterPack's 1.8 inch between J1 and J2:
   // the MSP-EXP430G2ET 2.29 x 2.98 inch, the MSP-EXP430FR2433 2.39 x 3.17 inch, J1's pin 1 (3V3) about 1.57 inch from the
   // top edge)
@@ -330,12 +331,12 @@ function blackpill() {
   const pins = [...BLACKPILL_P2.map((s, i) => stm32Pin(b, i + 1, s, i, 0)), ...BLACKPILL_P1.map((s, i) => stm32Pin(b, 21 + i, s, i, -6))];
   return { type: 'blackpill', title: b.name, kind: 'board', board: b.id, vio: b.vio, prefix: 'BK', size: artSize('blackpill'), pins: onHeaders(pins, [['P2', 20], ['P1', 20]]), bridges: power(pins) };
 }
-function nucleo() {
-  const b = mcuBoard('nucleo-f401re');
+function nucleo(id, prefix) {
+  const b = mcuBoard(id);
   // (PA2 and PA3, its ST-LINK's serial port, reach CN10 only by solder bridges open as shipped: UM1724 7.10, `unbridged`)
   const cn10 = (s) => (s === 'PA2' || s === 'PA3' ? { unbridged: 'CN10' } : {});
   const pins = [...CN7.map((s, i) => stm32Pin(b, i + 1, s, i % 2, i >> 1)), ...CN10.map((s, i) => ({ ...stm32Pin(b, 39 + i, s, 24 + (i % 2), i >> 1), ...cn10(s) }))];
-  return { type: 'nucleo-f401re', title: b.name, kind: 'board', board: b.id, vio: b.vio, prefix: 'NU', size: artSize('nucleo-f401re'), pins: onHeaders(pins, [['CN7', CN7.length], ['CN10', CN10.length]]), bridges: power(pins) };
+  return { type: id, title: b.name, kind: 'board', board: b.id, vio: b.vio, prefix, size: artSize(id), pins: onHeaders(pins, [['CN7', CN7.length], ['CN10', CN10.length]]), bridges: power(pins) };
 }
 // the MSP430 LaunchPads (#6648), seen from above, their eZ-FET at the top: their BoosterPack headers J1 (by the left edge,
 // pins 1-10 top to bottom) and J2 (1.8 inch to its right, pin 20 at the top down to 11), and J3 beside J1's top (5V,
@@ -891,7 +892,7 @@ function esp8266(id, pads) {
   const pins = pads.map((s, i) => pin(i + 1, s, ...mcuPin(b, s), i < n ? i : 2 * n - 1 - i, i < n ? 0 : -9, mcuMore(b, s, V)));
   return { type: id, title: b.name, kind: 'board', board: b.id, vio: b.vio, prefix: 'E', size: artSize(id), pins, bridges: power(pins) };
 }
-export const BOARD_PARTS = [uno(), nano(), mega(), leonardo(), nano33(), esp32(), esp32Devkit('esp32-c3-devkitm'), esp32Devkit('esp32-s3-devkitc'), xiao('xiao-esp32c3'), xiao('xiao-esp32s3'), esp8266('d1-mini', D1_MINI_PADS), esp8266('nodemcu-v1', NODEMCU_PADS), pico('pico'), pico('pico-w'), pico('pico2'), pico('pico2-w'), microbit(), bluepill(), blackpill(), nucleo(), launchpad('msp-exp430g2et', G2ET_HEADERS), launchpad('msp-exp430fr2433', FR2433_HEADERS), explorer(), picdem(), ...FPGA_BOARDS.map(fpgaBoard), cmodA7(), papilio(), ...KIT_BOARDS, ...TERASIC_BOARDS, fpgaBoard(ARTY_S7), edge(), realDigital('boolean'), realDigital('urbana'), icestick(), ...VGA_BOARDS.map(vgaBoard), icestickVga()];
+export const BOARD_PARTS = [uno(), nano(), mega(), leonardo(), nano33(), esp32(), esp32Devkit('esp32-c3-devkitm'), esp32Devkit('esp32-s3-devkitc'), xiao('xiao-esp32c3'), xiao('xiao-esp32s3'), esp8266('d1-mini', D1_MINI_PADS), esp8266('nodemcu-v1', NODEMCU_PADS), pico('pico'), pico('pico-w'), pico('pico2'), pico('pico2-w'), microbit(), bluepill(), blackpill(), nucleo('nucleo-f401re', 'NU'), nucleo('nucleo-f446re', 'NF'), launchpad('msp-exp430g2et', G2ET_HEADERS), launchpad('msp-exp430fr2433', FR2433_HEADERS), explorer(), picdem(), ...FPGA_BOARDS.map(fpgaBoard), cmodA7(), papilio(), ...KIT_BOARDS, ...TERASIC_BOARDS, fpgaBoard(ARTY_S7), edge(), realDigital('boolean'), realDigital('urbana'), icestick(), ...VGA_BOARDS.map(vgaBoard), icestickVga()];
 
 /** The FPGA boards' own I/O pins added to BOARD_PARTS, from their points' table (core/board-io-table.js). */
 function addIoPins({ boardIoPoints }) {

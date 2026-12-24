@@ -1,7 +1,7 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // The processor boards' own LEDs and buttons on the bench (#8366, web/js/circuit-draw-board.js), where their drawings
 // have them: the micro:bit's display (its 25 LEDs), its buttons A and B and its touch logo (#8536: held while pressed), the MSP430 LaunchPads' LEDs (the G2ET's D1,
-// D2 and RGB D3; the FR2433's LED1 and LED2) and buttons (S1; S1 and S2), the Nucleo-F401RE's B1, the Black Pill's KEY. Drawn at rest, and on
+// D2 and RGB D3; the FR2433's LED1 and LED2) and buttons (S1; S1 and S2), the Nucleos' B1, the Black Pill's KEY. Drawn at rest, and on
 // the bench's run (Try it) as the board shows them: `live` its state (core/bench-emu.js boardStates': a micro:bit's
 // display `brightness`, 0 to 9; a LaunchPad's `lights`, by name), with its buttons as set (`ins`). A button is pressed
 // while held (data-input bd-btn, its name its resource), as the Explorer 16/32's (web/js/circuit-draw-explorer.js). In the
@@ -30,7 +30,7 @@ export function mcuPlaces(id) {
       return { kind: 'led', part, x: x + (colour ? RGB_DX[colour] : 0), y, w: colour ? 5 : 12, h: colour ? 12 : 8, ...(colour ? { colour } : {}) };
     }), ...Object.entries(buttons).map(([part, { x, y }]) => ({ kind: 'btn', part, x: x < W / 2 ? 11 : W - 11, y, w: 22, h: 24, cap: 'dark' }))];
   }
-  if (id === 'nucleo-f401re') { const { b1 } = stm32Art(id); return [{ kind: 'btn', part: 'B1', x: b1.x, y: b1.y, w: 32, h: 32, cap: 'blue' }]; }
+  if (id.startsWith('nucleo-')) { const { b1 } = stm32Art(id); return [{ kind: 'btn', part: 'B1', x: b1.x, y: b1.y, w: 32, h: 32, cap: 'blue' }]; }
   // (the Black Pill's KEY, #10122: where web/js/emulator-blackpill.js draws it)
   if (id === 'blackpill') return [{ kind: 'btn', part: 'KEY', x: 387, y: 117, w: 40, h: 30, cap: 'dark' }];
   return [];

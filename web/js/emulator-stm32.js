@@ -63,9 +63,9 @@ function bluePillArt() {
   return { art, W, H, at, l, on };
 }
 
-/** The Nucleo-F401RE's drawing: { art, W, H, at(pin), l its LD2's place, on its LD3's, b1 its B1's }. */
-function nucleoArt() {
-  const { a, part, xy, at } = placer('nucleo-f401re'), W = a.w, H = a.h;
+/** A Nucleo-64's drawing (the F401RE's; the F446RE's, #10122, the same board with its chip's name): { art, W, H, at(pin), l its LD2's place, on its LD3's, b1 its B1's }. */
+function nucleoArt(id) {
+  const { a, part, xy, at } = placer(id), chip = id.slice('nucleo-'.length).toUpperCase(), W = a.w, H = a.h;
   const C = { pcb: '#f5f5f1', edge: '#c8c8c2', silk: '#1e1e1e', mask: '#e9e9e4' };
   const morpho = part.pins.map(q => { const { x, y } = xy(q); return malePin(x, y); }).join('')
     + svgText(27, 222, 'CN7', { size: 8, fill: C.silk }) + svgText(459, 222, 'CN10', { size: 8, fill: C.silk });
@@ -86,7 +86,7 @@ function nucleoArt() {
     + svgText(248, 166, 'ST-LINK/V2-1', { size: 9, fill: C.silk });
   const brk = `<path d="M6 178H${W - 6}" stroke="#9a9a94" stroke-width="2" stroke-dasharray="10 6"/>`;
   const l = { x: 318, y: 304 }, on = { x: 162, y: 300 }, b1 = { x: 191, y: 214 };
-  const parts = ic(196, 381, 76, 76, ['STM32', 'F401RET6'], 9)
+  const parts = ic(196, 381, 76, 76, ['STM32', `${chip}T6`], 9)
     + smd(l.x, l.y, 'green') + svgText(l.x, l.y - 9, 'LD2', { size: 6, fill: C.silk })
     + smd(on.x, on.y, 'red') + svgText(on.x + 10, on.y + 3, 'LD3 PWR', { size: 6, fill: C.silk, anchor: 'start', weight: 'normal' })
     + button(b1.x, b1.y, 'blue') + svgText(b1.x, b1.y + 28, 'B1 USER', { size: 6, fill: C.silk })
@@ -94,12 +94,12 @@ function nucleoArt() {
     + `<rect x="123" y="512" width="48" height="26" rx="3" fill="${CAP.dark}" stroke="${METAL_EDGE}"/>` + svgText(147, 508, 'X2', { size: 6, fill: C.silk, weight: 'normal' });
   const art = `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="6" fill="${C.pcb}" stroke="${C.edge}" stroke-width="2"/>`
     + `<rect x="54" y="190" width="388" height="384" fill="${C.mask}"/>`
-    + stlink + brk + morpho + arduino + parts + svgText(W / 2, 572, 'NUCLEO-F401RE', { size: 11, fill: C.silk });
+    + stlink + brk + morpho + arduino + parts + svgText(W / 2, 572, `NUCLEO-${chip}`, { size: 11, fill: C.silk });
   return { art, W, H, at, l, on, b1 };
 }
 
 /** The boards drawn here. */
-export const STM32_ARTS = ['bluepill', 'nucleo-f401re'];
-/** A board's drawing by its id (bluepill, nucleo-f401re): the circuit editor's and the emulator's. */
-export const stm32Art = (id) => (id === 'bluepill' ? bluePillArt() : nucleoArt());
+export const STM32_ARTS = ['bluepill', 'nucleo-f401re', 'nucleo-f446re'];
+/** A board's drawing by its id (bluepill, nucleo-f401re, nucleo-f446re): the circuit editor's and the emulator's. */
+export const stm32Art = (id) => (id === 'bluepill' ? bluePillArt() : nucleoArt(id));
 
