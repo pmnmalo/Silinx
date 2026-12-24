@@ -138,7 +138,7 @@ export function nodeMsp430(node, files) {
 // given (XC8's)
 const PIC16_SOURCE = /\.(c|h)$/i;
 /** Whether the node (a System's) is on a PIC16 board. */
-export const isPic16 = node => nodeArch(node) === 'pic16';
+export const isPic16 = node => mcuBoard(node?.board)?.build === 'pic16';
 
 /** The node's program: { chip (the compiler's: its board's device), sources, hex (its firmware: <id>/build/<id>.hex, or the
  *  node's own .hex) } or { error }. */
@@ -271,11 +271,6 @@ function mcuEntry(n, { files, hashes, records, exists, sketch: compiler }) {
     // #6648: by TI's msp430-elf-gcc in WebAssembly, on the local server and in the browser alike; into <id>/build/<id>.hex
     // (#7787); a PIC16's C, #10325, by Silinx's own compiler; else an .elf or a .hex made elsewhere)
     const prog = C_PROGRAMS[b.build](n, files), programmer = archProgrammer(boardKind(b));
-    // (a PIC16's .hex given with its C, XC8's, #10325: Build All and a run leave it as it is, its own Build alone makes it again; its last build's
-    // record, another .hex's, says nothing of this one)
-    if (b.build === 'pic16' && !prog.error && !prog.hex.startsWith(`${n.id}/build/`) && exists.has(prog.hex) && records[n.id]?.node?.firmware !== prog.hex) {
-      return { ...e, build: b.build, image: prog.hex, programmer, sources: prog.sources, state: 'given', reason: `its .hex ${prog.hex}, made outside Silinx` };
-    }
     if (!prog.error) return withState({ ...e, build: b.build, image: prog.hex, programmer, sources: withDrawings(prog.sources, n, files) }, n, { hashes, records, exists });
     const fw = n.firmware;
     if (fw && exists.has(fw)) return { ...e, image: fw, programmer, state: 'given', reason: `its firmware ${fw}, no C to build` };
