@@ -124,7 +124,7 @@ test('#10325 the stack: the program\'s deepest calls, one for the interrupt, the
 test('#10325 what an interrupt function cannot be: its exact text and its line', () => {
   for (const [line, ...text] of [
     ['int __interrupt() f(void) { return 1; }', '2: f: the interrupt\'s function takes nothing and returns nothing: void __interrupt() f(void)'], ['void __interrupt() f(int a) { }', '2: f: the interrupt\'s function takes nothing and returns nothing: void __interrupt() f(void)'],
-    ['void __interrupt(high_priority) f(void) { }', '2: this chip\'s interrupts have no priority: __interrupt()'], ['void interrupt f(void) { }', '2: the interrupt\'s function is written void __interrupt() name(void)'],
+    ['void __interrupt(high_priority) f(void) { }', '2: this chip\'s interrupts have no priority: __interrupt()'], ['void interrupt f(void) { }', '2: the interrupt\'s function is written void __interrupt() name(void)'], ['void __interrupt f(void) { }', '2: the interrupt\'s function is written void __interrupt() name(void)'],
     ['void __interrupt() f(void) { }\nvoid __interrupt() g(void) { }', '3: g: the chip has one interrupt, and f is its function (main.c, line 2)'], ['void __interrupt() x;', '2: __interrupt() is for a function'], ['int __interrupt() x;', '2: __interrupt() is for a function'],
     ['void __interrupt() f(void);', '2: f is declared and not defined: is its .c in the project?'], ['void __interrupt() f(void) { f(); }', '2: f is the interrupt\'s function: the program does not call it'],
     ['void __interrupt() f(void) { }\nvoid h(void) { f(); }', '3: f is the interrupt\'s function: the program does not call it'],
