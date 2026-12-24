@@ -180,6 +180,13 @@ export function clockArrivalsS6(design, device, model = S6_SPEED_3) {
   return { net, late };
 }
 
+/** What the timing of a design is worked out from: its graph, its connections' delays and its clocks' arrivals (the derived ones' in them). */
+export function timedS6(design, device, model) {
+  const tg = timingGraph(design, model, { arcs: arcsS6(design, model, { limits: true }), clockPin: S6_CLOCK_PIN });
+  const delay = connDelaysS6(design, device, tg, model), clk = clockArrivalsS6(design, device, model);
+  return { tg, delay, clk, derived: addDerivedClocksS6(clk, design, device, tg, model) };
+}
+
 /**
  * The static timing of a placed and routed Spartan-6 design (parseXdl's): fpga/timing.js's analysis on the
  * Spartan-6's arcs and delays, with the clocks' skew in the periods and their arrivals from the pads in the pads'
@@ -187,10 +194,7 @@ export function clockArrivalsS6(design, device, model = S6_SPEED_3) {
  * open flow's reports read it as they read the Spartan-3E's).
  */
 export function analyzeTimingS6(design, device, opts = {}) {
-  const model = opts.model || speedModelS6(design.part);
-  const tg = timingGraph(design, model, { arcs: arcsS6(design, model, { limits: true }), clockPin: S6_CLOCK_PIN });
-  const connDelay = connDelaysS6(design, device, tg, model), clk = clockArrivalsS6(design, device, model);
-  const derived = addDerivedClocksS6(clk, design, device, tg, model);
+  const { tg, delay: connDelay, clk, derived } = timedS6(design, device, opts.model || speedModelS6(design.part));
   const r = tg.analyze(connDelay, clk.net);
   r.conns = tg.conns.map((c, i) => ({ net: c.net, from: `${c.fromPin.inst}.${c.fromPin.pin}`, to: `${c.toPin.inst}.${c.toPin.pin}`, delay: connDelay[i], slack: r.slack[i], crit: r.crit[i] }));
   r.derived = derived;

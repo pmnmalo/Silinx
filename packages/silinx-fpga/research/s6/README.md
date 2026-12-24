@@ -1169,6 +1169,36 @@ node --test --test-name-pattern="for the (nexys3|atlys) with nextpnr's Map" test
 Since #3140 nextpnr's Map is the default: the ISE tests check it with no variable, and `SILINX_S6_MAP=silinx` gives
 Silinx's Map instead (its checks alone: `--test-name-pattern="for the (nexys3|atlys) with Silinx's Map"`).
 
+### The critical connections on faster LUT pins (#10332, 2026-12-24)
+
+The packer gives a LUT's nets to its pins in order (A1, A2 …) and nextpnr routes to the pins it is given, though a LUT's inputs are
+interchangeable and some are reached sooner. `fpga/s6/faster-pins.js`, after nextpnr's routing of each seed, moves the
+connections of the slowest paths to the pins and the routes that make the period the shortest. The period (ns, Silinx's timing model's,
+Optimization Fast) of the best of nextpnr's three seeds → of the seed kept after the step:
+
+| Example | Nexys3 | Atlys | Mimas V2 | EDGE Spartan 6 |
+|---|---|---|---|---|
+| blinky | 4.774 → 3.988 | 4.419 → 3.884 | 5.445 → 4.458 | 4.824 → 3.866 |
+| traffic | 6.167 → 5.114 | 5.983 → 5.126 | 8.710 → 7.230 | 5.704 → 4.899 |
+| pong | 8.039 → 6.155 | 7.462 → 5.769 | 9.608 → 6.810 | 8.479 → 7.037 |
+| stopwatch | 5.813 → 4.991 | 6.386 → 5.416 | 7.587 → 5.687 | 7.341 → 5.961 |
+| clock | 7.039 → 6.067 | 6.628 → 5.381 | 7.340 → 5.990 | 6.766 → 5.686 |
+| vga | 7.022 → 6.027 | 6.554 → 5.553 | 7.456 → 6.281 | 6.974 → 5.366 |
+| isqrt | 4.869 → 3.627 | 5.165 → 3.637 | 5.588 → 4.133 | 5.576 → 4.083 |
+| uart | 6.220 → 4.628 | 5.993 → 4.898 | 6.847 → 5.544 | 5.928 → 4.937 |
+| lock | 6.217 → 4.863 | 6.341 → 4.929 | 7.139 → 5.745 | 6.688 → 5.493 |
+| selftest | 5.031 → 3.930 | 4.907 → 4.157 | 5.270 → 4.517 | 5.619 → 4.559 |
+| micro80 | 8.221 → 7.440 | 8.383 → 7.117 | 10.128 → 8.640 | 10.078 → 8.428 |
+
+On average (the geometric mean) 18.9 % shorter: 9.5 to 29.6 %, in 0.4 to 8 s a seed. These periods are by Silinx's delays, fitted on
+ISE's own routings: a step that picks the routes this model likes best may gain from its errors, so ISE's trce decides. What
+is asked of it, written before its figures came: seven designs (clock and micro80 on the Nexys3 and the Atlys, one with LUT RAMs,
+one with SRLs, one of LUTs with both outputs), each with the step and without it from the same placement and nextpnr routing.
+- Any DRC error or warning the routing without it does not have, or a bitstream not byte for byte ISE's: the step does not go in.
+- A design slower by trce by more than 1 %, or less than 3 % gained on average: it does not go in as it is; the model of the LUT
+  pins is fitted again first, on these routings too.
+- A gain on average, but one design with none (within 1 %): the step is limited to where trce confirms it, or that design explained.
+
 ## Trying the parts that exist
 
 The Spartan-6 parts of the flow are behind a developer flag (#722): with `SILINX_SPARTAN6_OPEN=1` in the server's

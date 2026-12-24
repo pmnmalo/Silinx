@@ -34,6 +34,10 @@ export function nextpnrS6Tests(examples) {
             ['nextpnr, seed 1: minimum period … ns.', 'nextpnr, seed 2: minimum period … ns.', 'nextpnr, seed 3: minimum period … ns.']);
           assert.deepEqual(lines.filter(l => /WARNING/.test(l)), expectedWarnings(example, t.board, lines));   // (the Mimas V2's pins, #7337; a clock not met, #9940)
           assert.ok(lines.includes('All signals are completely routed.'));
+          // (its critical connections routed again on faster LUT pins, #10332: a shorter period, the one the timing report gives)
+          const [, was, now] = /^Critical connections routed again on faster LUT pins: .*; minimum period ([\d.]+) -> ([\d.]+) ns/.exec(lines.find(l => /^Critical connections/.test(l)) ?? '') ?? [];
+          assert.ok(+now < +was, `${was} -> ${now} ns`);
+          assert.match(fs.readFileSync(path.join(dir, 'build/open/timing.txt'), 'utf8'), new RegExp(`\\b${now.replace('.', '\\.')} ns`));
         } finally {
           fs.rmSync(tmp, { recursive: true, force: true });
         }
