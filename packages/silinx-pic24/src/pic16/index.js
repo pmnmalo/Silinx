@@ -1,8 +1,9 @@
-// silinx-pic24/pic16's public API (#5506): the mid-range PIC's core and the PIC16F877A. A name not exported here is the
+// silinx-pic24/pic16's public API (#5506): the mid-range PICs' core, and the PIC16F877A and the
+// PIC16F62XA (device.js) as devices. A name not exported here is the
 // package's own and may change in any version.
 
 export { Pic16Cpu } from './cpu.js';
-export { Pic16f877a } from './mcu.js';
+export { Pic16Mcu, Pic16f877a } from './mcu.js';
 export { Pic16Node } from './node.js';
 export { Picdem2Plus, PICDEM_2_PLUS } from './picdem2plus.js';
 export { parseHex, writeHex } from './hex.js';

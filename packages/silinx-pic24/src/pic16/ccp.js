@@ -1,18 +1,17 @@
-// silinx-pic24 - the PIC16F877A's two CCP modules as PWMs (#5506, DS39582C section 8.3): CCP1 on RC2, CCP2 on RC1, both on
+// silinx-pic24 - a mid-range PIC's CCP modules as PWMs (#5506, DS39582C section 8.3; #10068, DS40044G section 9.3): the
+// PIC16F877A's CCP1 on RC2 and CCP2 on RC1, the PIC16F62XA's CCP1 on RB3 (device.js), on
 // Timer2's period. At each of its matches with PR2 the duty cycle is latched (CCPRxL and CCPxX:CCPxY, 10 bits: CCPRxH and a
 // 2-bit latch) and the output set; it is cleared when Timer2, with its two bits more (the Q clock, or the prescaler's), gets to
 // the duty: in quarters of an instruction cycle, each edge told at its own time. A duty of 0 never sets it, one longer than
-// the period never clears it. The output takes the place of PORTC's latch: the pin shows it when TRISC makes it an output.
+// the period never clears it. The output takes the place of the port's latch: the pin shows it when TRIS makes it an output.
 //
 // The edges are at whole cycles for the program (what it reads on the pin), to the quarter for who listens to the pin.
 //
 // Not modelled: the capture and the compare modes (each said when a program turns it on).
 
-const MODULES = [{ n: 1, pin: 'RC2', tris: 0x04 }, { n: 2, pin: 'RC1', tris: 0x02 }];
-
 class Ccp {
-  constructor(mcu, { n, pin, tris }) {
-    Object.assign(this, { mcu, n, pin, tris });
+  constructor(mcu, { n, pin }) {
+    Object.assign(this, { mcu, n, pin, port: `TRIS${pin[1]}`, tris: 1 << pin[2] });
     this.clear();
     mcu.register(`CCP${n}CON`, { written: () => this.control() });
     // (read-only in PWM mode, section 8.3.2)
@@ -50,7 +49,7 @@ class Ccp {
     if (this.fall) this.end();   // (due within the cycle before)
     this.duty = high << 2 | (mcu.get(`CCP${n}CON`) >> 4 & 3);
     mcu.cpu.mem[mcu.regs[`CCPR${n}H`]] = high;
-    if (!this.checked && mcu.get('TRISC') & this.tris) mcu.cpu.say('warning', `CCP${n}'s PWM runs with ${this.pin} an input in TRISC: the pin does not show it`, `ccp${n}-tris`);
+    if (!this.checked && mcu.get(this.port) & this.tris) mcu.cpu.say('warning', `CCP${n}'s PWM runs with ${this.pin} an input in ${this.port}: the pin does not show it`, `ccp${n}-tris`);
     this.checked = true;
     this.set(this.duty ? 1 : 0);
     this.follow();
@@ -69,10 +68,10 @@ class Ccp {
   }
 
   end() { const { at } = this.fall; this.cancel(); this.set(0, at); }
-  set(value, at = this.mcu.cpu.now) { this.output = value; this.mcu.ports.latch(this.pin, value, at * this.mcu.cyclePs); }
+  set(value, at = this.mcu.cpu.now) { this.output = value; this.mcu.ports.latch(this.pin, value, this.mcu.timeAt(at)); }
   cancel() { if (this.fall) this.mcu.cancel(this.fall.event); this.fall = null; }
   reset() { this.cancel(); this.clear(); this.mcu.ports.latch(this.pin, undefined); }
 }
 
-/** CCP1 and CCP2. */
-export const createCcps = (mcu) => MODULES.map((m) => new Ccp(mcu, m));
+/** The device's, by their number. */
+export const createCcps = (mcu) => mcu.device.ccps.map((m) => new Ccp(mcu, m));

@@ -1,7 +1,7 @@
 // The PIC16F627A, PIC16F628A and PIC16F648A as chips of the mid-range core (#10068, packages/silinx-pic24/src/pic16's
 // device.js, config.js, hex.js, cpu.js): their memories, their registers' places, reset values and read-only bits, their
-// configuration word, their .hex, from their data sheet (DS40044G). No
-// peripheral of theirs yet. The exact warnings.
+// configuration word, their .hex, from their data sheet (DS40044G). Their
+// peripherals: test/pic24-pic16-f628a-*.test.js. The exact warnings.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { op, steps, texts, R } from './pic24-pic16-lib.mjs';

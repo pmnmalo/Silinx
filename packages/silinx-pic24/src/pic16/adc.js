@@ -11,8 +11,6 @@
 // Not modelled: the holding capacitor's charge (a conversion too soon after its channel was selected is said, its result
 // the pin's voltage), the converter's errors, the reference's range (under 2 V said).
 
-import { ANALOG_PINS } from './ports.js';
-
 const ADON = 0x01, GO = 0x04, CHS = 0x38, ADFM = 0x80, ADCS2 = 0x40, ADIF = 0x40;
 // ADCS1:ADCS0's divisors of Fosc, without and with ADCS2 (register 11-1; 11: the RC clock)
 const DIVISORS = [[2, 8, 32, null], [4, 16, 64, null]];
@@ -23,24 +21,14 @@ const VREF_PLUS = new Set([1, 3, 5, 8, 10, 11, 12, 13, 15]), VREF_MINUS = new Se
 export class Adc {
   constructor(mcu) {
     this.mcu = mcu;
-    this.volts = new Map();   // pin -> its voltage from outside
     this.running = null;      // the conversion: { event, code, rc }
     this.since = 0;           // (the cycle its channel was selected at, or it was turned on)
     mcu.register('ADCON0', { written: (v, old) => this.control(v, old) });
   }
 
-  /** A pin's voltage from outside (V; null: none, its level's). */
-  setAnalog(pin, volts) {
-    if (!ANALOG_PINS.includes(pin)) throw new Error(`${pin} is not an analog pin of the PIC16F877A (${ANALOG_PINS.join(', ')})`);
-    if (volts == null) this.volts.delete(pin); else this.volts.set(pin, Number(volts));
-  }
-
+  setAnalog(pin, volts) { this.mcu.ports.setAnalog(pin, volts); }
   /** A pin's voltage as the converter sees it. */
-  voltage(pin) {
-    const { ports, vdd } = this.mcu, driven = ports.driven.get(pin);
-    if (driven != null) return driven ? vdd : 0;
-    return Math.max(0, Math.min(vdd, this.volts.get(pin) ?? (ports.value(pin) ? vdd : 0)));
-  }
+  voltage(pin) { return this.mcu.ports.voltage(pin); }
 
   get references() {
     const pcfg = this.mcu.get('ADCON1') & 15;
@@ -59,7 +47,7 @@ export class Adc {
   }
 
   start() {
-    const { mcu } = this, c = mcu.get('ADCON0'), pin = ANALOG_PINS[(c & CHS) >> 3];
+    const { mcu } = this, c = mcu.get('ADCON0'), pin = mcu.ports.analogPins[(c & CHS) >> 3];
     const divisor = DIVISORS[mcu.get('ADCON1') & ADCS2 ? 1 : 0][c >> 6], tad = divisor ? divisor * mcu.cyclePs / 4 : RC_TAD;
     const us = (ps) => +(ps / 1e6).toFixed(2), waited = (mcu.cpu.now - this.since) * mcu.cyclePs, { low, high } = this.references;
     if (tad < MIN_TAD) mcu.cpu.say('warning', `the A/D converter's clock is too fast: TAD ${us(tad)} us (Fosc / ${divisor}), 1.6 us at least`, 'adc-tad');
