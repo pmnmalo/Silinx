@@ -391,7 +391,8 @@ test('clockReach: a side global buffer reaches only the slices of its half of th
   }
   // a top / bottom buffer: the whole chip
   assert.deepEqual(halves('BUFGMUX_X2Y11'), [1224, 1224]);
-  assert.deepEqual([...clockReach(g, 'BUFGMUX_X0Y4', known.allowPip)].filter(s => s.startsWith('DCM')), ['DCM_X0Y0.CLKFB']);
+  // (the left DCMs' clock inputs, a switch from its line into each; before #10380 the bits of one of the four were known)
+  assert.deepEqual([...clockReach(g, 'BUFGMUX_X0Y4', known.allowPip)].filter(s => s.startsWith('DCM')).sort(), ['DCM_X0Y0.CLKFB', 'DCM_X0Y0.CLKIN', 'DCM_X0Y1.CLKFB', 'DCM_X0Y1.CLKIN']);
 });
 
 // A 14-bit memory on 1024 x 18 ports, as Yosys maps it: its 18-bit word is DI0-7, DIP0, DI8-15,
