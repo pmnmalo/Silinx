@@ -467,6 +467,9 @@ function mcuMore(b, name, V) {
 export const ZYBO_PMODS = { je: { dx: 0, dy: 0, dir: 'h', inner: true, up: true }, jd: { dx: 9, dy: 0, dir: 'h', inner: true, up: true },
   jc: { dx: 18, dy: 0, dir: 'h', inner: true, up: true }, jb: { dx: 27, dy: 0, dir: 'h', inner: true, up: true },
   ja: { dx: 38, dy: -7, dir: 'v', inner: true }, jf: { dx: -4, dy: -13, dir: 'v', left: true, inner: true, up: true } };
+/** The Nexys2's Pmods (#5366): JA..JC along its top edge, 0.9 inch apart; pins 1–6 the row away from the edge, pin 1 at the
+ *  left, where its board prints a 1 (Nexys2 Reference Manual, figure 5's photo, #10497). */
+const NEXYS2_PMODS = Object.fromEntries(['ja', 'jb', 'jc'].map((id, k) => [id, { dx: k * 9, dy: 0, dir: 'h', top: true, inner: true }]));
 /** The Digilent 7-series boards' Pmods (#6602), as ZYBO_PMODS: a 'v' one on the left edge (`left`) has its second
  *  column right of the first, an 'h' one on the top edge (`top`) its second row under the first. */
 // (the Basys 3's and the Nexys A7's as Digilent's photos of them show, #9710: pins 1–6 the column away from the edge
@@ -509,13 +512,13 @@ export function pmodPlace(at, row, i) {
   const s = (at.left || at.top ? 1 : -1) * (at.inner ? 1 - row : row), k = at.up ? 5 - i : i;
   return at.dir === 'h' ? [at.dx + k, at.dy + s] : [at.dx + s, at.dy + k];
 }
-// (where it was before #9710 and #10440: its pins 1–6 the outer row, pin 1 at the top; a pin that moved has it as its `was`, where a
+// (where it was before #9710, #10440 and #10497: its pins 1–6 the outer row, pin 1 at the top; a pin that moved has it as its `was`, where a
 // wire of a circuit saved before ends: core/circuit-parts.js movedPins)
 const wasPlace = (at, row, i) => pmodPlace({ ...at, inner: false, up: false }, row, i);
 const FPGA_BOARDS = [
   // (the Basys2's JA2 and JA3 are its UART's pins in its description: a PmodUSBUART's, #2537)
   { id: 'basys2', title: 'Digilent Basys2', pmods: ['ja', 'jb', 'jc', 'jd'], rows: 1, own: { ja: ['B2', 'A3', 'J3', 'B5'] } },
-  { id: 'nexys2', title: 'Digilent Nexys2', pmods: ['ja', 'jb', 'jc'], rows: 2 },   // (its JD's pins are its LEDs' and others': not in its description)
+  { id: 'nexys2', title: 'Digilent Nexys2', pmods: ['ja', 'jb', 'jc'], rows: 2, at: NEXYS2_PMODS },   // (its JD's pins are its LEDs' and others': not in its description)
   // (its Pmods along its bottom edge and the XADC's JA on its right edge, #6433: the Zynq examples' board)
   { id: 'zybo-z7', title: 'Digilent Zybo Z7', pmods: ['je', 'jd', 'jc', 'jb', 'ja'], rows: 2, at: ZYBO_PMODS },
   // (#6602: the Basys3's Pmods on its left and right edges, the Nexys A7's too, the Arty Z7's along its top edge)

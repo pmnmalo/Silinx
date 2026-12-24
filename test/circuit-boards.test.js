@@ -315,7 +315,7 @@ test('#5366 the boards\' bodies are their drawings\' (the emulators\'): their si
   assert.equal(PMOD_W, 9);
   const first = (t) => PARTS[t].pins.filter((p) => /^J[A-D](1|7)$/.test(p.name)).map((p) => [p.name, p.dx, p.dy]);
   assert.deepEqual(first('fpga-basys2'), [['JA1', 0, 0], ['JB1', 9, 0], ['JC1', 18, 0], ['JD1', 27, 0]]);
-  assert.deepEqual(first('fpga-nexys2'), [['JA1', 0, 0], ['JA7', 0, 1], ['JB1', 9, 0], ['JB7', 9, 1], ['JC1', 18, 0], ['JC7', 18, 1]]);
+  assert.deepEqual(first('fpga-nexys2'), [['JA1', 0, 1], ['JA7', 0, 0], ['JB1', 9, 1], ['JB7', 9, 0], ['JC1', 18, 1], ['JC7', 18, 0]]);   // (pins 1–6 the row away from the edge, #10497)
   // (#6602: the Basys 3's Pmods on its left edge (JA, JXADC 1.1 inch under it: their second column right of the first)
   // and its right edge (JB, JC: left of it), the Nexys A7's JA on its right edge, JB 1 inch under it, JC and JD on its
   // left edge; as Digilent's photos show, #9710: the pins 1–6 the column away from the edge, the left edge's pin 1 at the
