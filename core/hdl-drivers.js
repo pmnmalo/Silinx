@@ -7,6 +7,8 @@
 //   where('u_pre.cnt')                      // [{ file, line, block }], [] when the name is no signal of the design
 //   upward(where)('timing.sx')              // the same, else the name in the modules above (timing's parent's sx)
 
+import { instanceModule } from './elaborate.js';
+
 // the names an item assigns: every target of its statements (an index, a slice, a record field: their signal)
 function targets(node, out = new Set()) {
   if (Array.isArray(node)) { for (const x of node) targets(x, out); return out; }
@@ -42,7 +44,7 @@ export function signalDrivers(lib, top) {
       const funcs = new Set((m.decls || []).filter(d => d.kind === 'function').map(d => d.name.toLowerCase()));
       for (const it of m.items || []) {
         if (it.kind === 'instance' || !it.loc) continue;
-        const where = { file: m.file, line: it.loc.line, block: it.label || `${it.kind === 'assign' ? 'assign' : 'process'}_${it.loc.line}` };
+        const where = { file: m.archFile || m.file, line: it.loc.line, block: it.label || `${it.kind === 'assign' ? 'assign' : 'process'}_${it.loc.line}` };
         for (const n of [...targets(it.kind === 'assign' ? { target: it.target } : it), ...(funcs.size ? calls(it, funcs) : [])]) {
           const k = n.toLowerCase();
           if (!map.has(k)) map.set(k, []);
@@ -58,7 +60,7 @@ export function signalDrivers(lib, top) {
     let m = mods.get(String(top || '').toLowerCase());
     for (const inst of parts.slice(0, -1)) {
       const it = (m?.items || []).find(x => x.kind === 'instance' && x.name?.toLowerCase() === inst.toLowerCase());
-      m = it && mods.get(String(it.module).toLowerCase());
+      m = it && instanceModule((n) => mods.get(String(n).toLowerCase()), it).mod;
       if (!m) return [];
     }
     return m ? of(m).get(parts.at(-1).toLowerCase()) || [] : [];

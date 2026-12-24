@@ -11,6 +11,7 @@ import * as V from './values.js';
 import { walk } from './bound-walk.js';
 import { MAX_BITS, MAX_ELEMENTS, walkItems, widthMessage } from './util.js';
 import { evalE, newBudget, runSync, exec, strToVal } from './interp.js';
+import { addArchitecture, configurationErrors, usedArchitectures } from './architectures.js';
 import { purityErrors } from './vhdl/purity.js';
 import { declaredNames, interfaceNames, labelErrors, declarationErrors } from './vhdl/labels.js';
 import {
@@ -21,6 +22,7 @@ import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { aliasBounds, MEM_STYLES, addProc, attrText, elabInstance, newSignal, setSigAttr } from './elab-instance.js';
 export { bindBlock, cI } from './elab-stmt.js';
 export { newSignal } from './elab-instance.js';
+export { architectureOf, instanceModule, usedArchitectures } from './architectures.js';
 // (bindExpr, exported by elaborate.js before #405, still exported from here)
 export { bindExpr };
 
@@ -151,18 +153,13 @@ export function buildLibrary(parsedFiles) {
     if (!ent) { lib.errors.push({ file: a.file, line: a.loc?.line || 1, col: 1, severity: 'error', message: `architecture '${a.name}' of unknown entity '${a.entity}'` }); continue; }
     // the labels of an architecture of an entity of another file: not the names of its ports,
     // generics, declarations (#192; those of the architecture itself were checked by the parser)
-    const names = [...interfaceNames(ent), ...(ent.entityOnly ? declaredNames(ent.decls) : [])].map(n => ({ ...n, file: ent.file }));
+    const names = [...interfaceNames(ent), ...declaredNames((ent.entityPart || ent).decls)].map(n => ({ ...n, file: ent.file }));
     if (a.labels) lib.errors.push(...labelErrors(a.labels, names, a.file, { labels: false }));
     // (and its declarations: an entity and its architecture are one region, #5360)
     lib.errors.push(...declarationErrors(a.decls.slice(0, a.ownDecls ?? a.decls.length), names, a.file));
-    ent.decls = [...(ent.decls || []), ...a.decls];
-    if (a.components) ent.components = a.components;
-    ent.items = a.items;
-    ent.uses = [...new Set([...(ent.uses || []), ...(a.uses || [])])];
-    ent.archFile = a.file;
-    if (a.slvArith) ent.slvArith = a.slvArith;
-    delete ent.entityOnly;
+    addArchitecture(ent, a);
   }
+  for (const pf of parsedFiles) if (pf.configurations) lib.errors.push(...configurationErrors(pf.configurations, pf.file, n => findModule(lib, n)));
   return lib;
 }
 
@@ -173,11 +170,19 @@ export function findModule(lib, name) {
   return null;
 }
 
+// The names (lower case) of the modules that `modules` instantiate, in the architectures the design takes (#10264); an
+// entity's architecture that instantiates another of its own does not make it one of them.
+function instantiated(lib, modules) {
+  const used = new Set();
+  for (const m of usedArchitectures(modules, n => findModule(lib, n))) {
+    walkItems(m.items, it => { if (it.kind === 'instance' && !(it.arch && it.arch !== m.arch && it.module.toLowerCase() === m.name.toLowerCase())) used.add(it.module.toLowerCase()); });
+  }
+  return used;
+}
+
 // Modules that are never instantiated by another module (top-level candidates).
 export function topCandidates(lib) {
-  const used = new Set();
-  const visit = items => walkItems(items, it => { if (it.kind === 'instance') used.add(it.module.toLowerCase()); });
-  for (const m of lib.modules.values()) visit(m.items);
+  const used = instantiated(lib, [...lib.modules.values()]);
   return [...lib.modules.values()].filter(m => !used.has(m.name.toLowerCase())).map(m => m.name);
 }
 
@@ -185,9 +190,7 @@ export function topCandidates(lib) {
 // sub-tree under it) even when another module instantiates it, then the `visible` modules no visible module
 // instantiates (a module instantiated only from a test bench is a root too; the top's former parent one of them).
 export function implRoots(lib, { top = '', visible = () => true } = {}) {
-  const used = new Set();
-  const visit = items => walkItems(items, it => { if (it.kind === 'instance') used.add(it.module.toLowerCase()); });
-  for (const m of lib.modules.values()) if (visible(m.name)) visit(m.items);
+  const used = instantiated(lib, [...lib.modules.values()].filter(m => visible(m.name)));
   const topMod = top ? findModule(lib, top) : null;
   const first = topMod && visible(topMod.name) ? [topMod.name] : [];
   return first.concat([...lib.modules.values()].filter(m => m !== topMod && visible(m.name) && !used.has(m.name.toLowerCase())).map(m => m.name));

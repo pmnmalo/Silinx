@@ -13,7 +13,7 @@
 //   leftOutDiag(path, top), leftOutWarning(l, top)   the warning of a file left out (a diagnostic, a log line)
 //   hierarchyDiags(diags, lib, top, owners)  a check's diagnostics with those of the files left out replaced by it
 import { compile } from './compile.js';
-import { findModule } from './elaborate.js';
+import { findModule, instanceModule } from './elaborate.js';
 import { primitiveSources } from './unisim-lazy.js';   // (loaded on first use, #7107: hierarchySources's callers await loadPrimitives())
 import { walkItems } from './util.js';
 
@@ -36,19 +36,20 @@ export function topFiles(lib, top) {
     files.add(p.file);
     for (const u of p.uses || []) pkg(u);
   };
-  const queue = [top];
+  // (each module in the architecture its instance names, #10264)
+  const queue = [{ module: top }], seen = new Set();
   while (queue.length) {
-    const name = queue.pop();
-    if (modules.has(lc(name))) continue;
+    const it = queue.pop(), name = it.module, { mod: m } = instanceModule(n => findModule(lib, n), it);
+    if (seen.has(m || lc(name))) continue;
+    seen.add(m || lc(name));
     modules.add(lc(name));
-    const m = findModule(lib, name);
     if (!m) { unresolved.add(lc(name)); continue; }
     files.add(m.file);
     if (m.archFile) files.add(m.archFile);
     for (const u of m.uses || []) pkg(u);
     // (a SystemVerilog module reads any package by its scoped names, p::W: every one)
     if (m.lang === 'verilog' || /\.(v|sv)$/i.test(m.file || '')) for (const p of svPackages) pkg(p.name);
-    walkItems(m.items, it => { if (it.kind === 'instance' && it.module) queue.push(it.module); });
+    walkItems(m.items, it => { if (it.kind === 'instance' && it.module) queue.push(it); });
   }
   return { files, modules, packages, unresolved };
 }

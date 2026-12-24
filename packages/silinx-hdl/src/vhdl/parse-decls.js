@@ -171,9 +171,7 @@ export const declarationMethods = {
         return [];
       }
       case 'for': {
-        // configuration specification - ignored
-        this.skipDecl();
-        if (this.isKw('end') && this.isKw('for', 1)) { this.next(); this.next(); this.expectOp(';'); }
+        this.parseConfigurationSpecification();
         return [];
       }
       default:

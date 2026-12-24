@@ -31,15 +31,16 @@ function typesOf(design) {
 
 /** One VHDL module (a unit of kind 'module') in Verilog: { text, renamed: [[from, to]], timescale }. spell(name): the
  *  name as the source writes it (the IR has VHDL's names in lower case). design: { sources: [{ path, text }], files:
- *  Map(unit -> its path) }, what the types of its expressions are worked out from. */
-export function moduleToVerilog(mod, { spell = n => n, packages = [], pragmas = new Map(), design = { sources: [], files: new Map() } } = {}) {
+ *  Map(unit -> its path) }, what the types of its expressions are worked out from; lastArch(entity): the last of its
+ *  architectures, its module's in Verilog (#10264; null: not known). */
+export function moduleToVerilog(mod, { spell = n => n, packages = [], pragmas = new Map(), design = { sources: [], files: new Map() }, lastArch = () => null } = {}) {
   at.line = mod.loc?.line ?? null;
   const types = typesOf(design), used = new Set((mod.uses || []).map(u => String(u).toLowerCase()));
   const typed = [mod, ...packages.filter(p => used.has(p.name))].map(unit => ({ unit, file: design.files.get(unit) }));
   const chosen = chosenOf(typed, types);
   const genvars = new Set();
   walk(mod.items, n => { if (n.kind === 'generate_for') genvars.add(n.var); });
-  const cx = { mod, genvars, declared: new Set(), names: new Map(), types: new Map(), funcs: new Map(), spell, renamed: [], timescale: false, extraDecls: [], inits: [], pragmas, chosen, calls: functionsOf(typed, chosen, types), funcNames: new Map(),
+  const cx = { mod, lastArch, genvars, declared: new Set(), names: new Map(), types: new Map(), funcs: new Map(), spell, renamed: [], timescale: false, extraDecls: [], inits: [], pragmas, chosen, calls: functionsOf(typed, chosen, types), funcNames: new Map(),
     // (a unit's operators signed or not by its package: Synopsys's)
     byPackage: /\bstd_logic_(arith|signed)\b/i.test(design.sources.find(s => s.path === design.files.get(mod))?.text ?? '') };
   const pkg = packageDecls(cx, mod, packages);
@@ -366,6 +367,8 @@ function delayedV(cx, it) {
   return [`always @(${[...reads].join(' or ')})`, `    ${exprV(cx, it.target).c} <= #${timeV(cx, it.delay)} ${givenV(cx, it.value, typeOfTarget(cx, it.target))};`];
 }
 function instanceV(cx, it) {
+  const last = it.arch && cx.lastArch(it.module);
+  if (last && last !== it.arch) cannot(`the architecture '${cx.spell(it.arch)}' of '${cx.spell(it.module)}' (a module has one in Verilog: the last, '${cx.spell(last)}')`, it);
   const params = (it.params || []).map(p => `.${p.name ? cx.spell(p.name) : cannot('a positional generic map', it)}(${selfV(cx, p.value)})`);
   const conns = (it.conns || []).map(c => `.${c.port ? cx.spell(c.port) : cannot('a positional port map', it)}(${c.expr ? selfV(cx, c.expr) : ''})`);
   return [`${cx.spell(it.module)} ${params.length ? `#(${params.join(', ')}) ` : ''}${outName(cx, it.name)} (`, ...indent(conns.map((c, i) => c + (i < conns.length - 1 ? ',' : ''))), ');'];

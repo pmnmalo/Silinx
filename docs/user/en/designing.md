@@ -28,6 +28,8 @@ on the Design page, also from the Implementation tab's processes and when Try it
 ![The HDL editor: the stopwatch-fpga example](../../images/hdl.webp)
 
 - Both languages, mixed in one project; and [SystemVerilog](systemverilog.md), a project's or a source's language too.
+- A VHDL entity may have several architectures (behavioural and structural): an instance takes the one it names,
+  `entity work.adder(structural)`, or the last one when it names none.
 - Live errors and warnings, with an **explanation and how to fix it** for the common ones, and quick fixes.
 - Auto-complete, language templates, go to definition, rename a signal everywhere it is used.
 - Design checks as you type: a latch inferred, an incomplete sensitivity list, a signal never used…

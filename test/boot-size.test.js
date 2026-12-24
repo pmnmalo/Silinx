@@ -42,6 +42,8 @@ import { bootSize, eagerSize, pageScripts, why } from '../scripts/boot-size.mjs'
 // 632 modules, 3,532 KiB, the modules' budget lowered from 646 to 636, four above what loads, not at it (a limit with no
 // room fails any change that adds one start-up module, and two that pass alone go over it together on main); the KiB's kept
 // at 3,636 for now, for the boards and the HLS estimate already on their way, whose table rows add KiB and no module
+// then View C Model (web/js/c-model.js, core/c-model.js) loaded on first use (#10264, for an entity's architectures and
+// VHDL's configurations, the parser's): 632 modules, 3,536 KiB, the budget kept as it was
 const BUDGET = { modules: 636, eagerKiB: 3636 };
 
 const size = bootSize();

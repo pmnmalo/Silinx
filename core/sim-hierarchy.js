@@ -16,7 +16,7 @@
 //                                               project_info's): the test benches, then the design's, the bench among them
 //   simChoiceLabel(project, modules, name)      a module's name in that list (the bench's the project's, #9135)
 
-import { instanceOrder, instancesOf as instancesOfMod, naturalCompare } from './hier-order.js';
+import { instanceOrder, instancesOf as instancesOfMod, naturalCompare, placeOf } from './hier-order.js';
 import { BENCH_PATH } from './bench-doc.js';
 
 const lc = s => String(s ?? '').toLowerCase();
@@ -25,8 +25,8 @@ const UUT_NAME = /^(uut|dut)(_|$)/i;
 
 /** The unit under test of the test bench `bench`: the instance it names uut or dut (uut_x…) of a design module, else the
  *  design module it instantiates that none of its others holds (the highest), the first of them in its instances' order;
- *  null: it instantiates none. `instancesOf(name)`: a module's instances [{ name, module }] (null: no module of that
- *  name); `isDesign(name)`: a module of the design (not a test bench, not a part). */
+ *  null: it instantiates none. `instancesOf(name, arch)`: a module's instances [{ name, module, arch }], in its
+ *  architecture `arch` when one is given (null: no module of that name); `isDesign(name)`: a module of the design (not a test bench, not a part). */
 export function uutOf(bench, { instancesOf, isDesign }) {
   const cands = (instancesOf(bench) || []).filter(k => isDesign(k.module));
   if (!cands.length) return null;
@@ -34,14 +34,15 @@ export function uutOf(bench, { instancesOf, isDesign }) {
   if (named) return { module: named.module, inst: named.name };
   // (the modules each candidate holds, down its hierarchy: a candidate another holds is not the highest)
   const below = new Set();
-  const walk = (name, seen) => {
-    for (const k of instancesOf(name) || []) {
-      if (seen.has(lc(k.module))) continue;
-      below.add(lc(k.module));
-      walk(k.module, new Set([...seen, lc(k.module)]));
+  const walk = (of, seen) => {
+    for (const k of instancesOf(of.module, of.arch) || []) {
+      const at = placeOf(k.module, k.arch);
+      if (seen.has(at)) continue;
+      if (lc(k.module) !== lc(of.module)) below.add(lc(k.module));   // (another architecture of its own: not another module)
+      walk(k, new Set([...seen, at]));
     }
   };
-  for (const k of cands) walk(k.module, new Set([lc(k.module)]));
+  for (const k of cands) walk(k, new Set([placeOf(k.module, k.arch)]));
   const top = cands.find(k => !below.has(lc(k.module))) || cands[0];
   return { module: top.module, inst: top.name };
 }
@@ -54,9 +55,9 @@ export function simBenches({ benches = [], instancesOf, skip = () => false }) {
   const benchSet = new Set(benches.map(lc));
   const isDesign = n => !benchSet.has(lc(n)) && !skip(n) && instancesOf(n) != null;
   const node = (k, above, uut = null) => {
-    const up = [...above, lc(k.module)];
+    const at = placeOf(k.module, k.arch), up = [...above, at];
     // (a module that holds itself: a leaf where it comes back, as the Design pane's)
-    const kids = above.includes(lc(k.module)) ? [] : (instancesOf(k.module) || []).filter(c => !skip(c.module));
+    const kids = above.includes(at) ? [] : (instancesOf(k.module, k.arch) || []).filter(c => !skip(c.module));
     return { module: k.module, inst: k.name, uut: !!uut && uut.inst === k.name, children: kids.map(c => node(c, up)) };
   };
   return benches.map(name => {
@@ -71,7 +72,7 @@ export function simBenches({ benches = [], instancesOf, skip = () => false }) {
 export function libSimBenches(lib, { isBench, deviceOf = null, devices = [] }) {
   const mods = [...lib.modules.values()].filter(m => m.kind !== 'package');
   const benches = mods.filter(m => isBench(m.file)).map(m => m.name).sort(naturalCompare);
-  const instancesOf = n => { const m = lib.modules.get(lc(n)); return m ? instanceOrder(instancesOfMod(m)) : null; };
+  const instancesOf = (n, arch) => { const m = lib.modules.get(lc(n)); return m ? instanceOrder(instancesOfMod(m, arch)) : null; };
   const list = simBenches({ benches, instancesOf });
   if (!deviceOf) return list;
   const at = d => { const i = devices.indexOf(d); return i < 0 ? devices.length : i; };

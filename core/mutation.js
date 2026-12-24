@@ -165,7 +165,7 @@ export function benchUut(srcs, bench, lib = compile(srcs)) {
   const sims = new Set(srcs.filter(s => s.role === 'sim').map(s => s.path));
   const byName = new Map([...lib.modules.values()].map(m => [lc(m.name), m]));
   const u = uutOf(byName.get(lc(bench))?.name ?? bench, {
-    instancesOf: n => (byName.has(lc(n)) ? instancesOf(byName.get(lc(n))) : null),
+    instancesOf: (n, arch) => (byName.has(lc(n)) ? instancesOf(byName.get(lc(n)), arch) : null),
     isDesign: n => { const m = byName.get(lc(n)); return !!m && m.kind !== 'package' && !sims.has(m.file); },
   });
   return u ? byName.get(lc(u.module)).name : null;

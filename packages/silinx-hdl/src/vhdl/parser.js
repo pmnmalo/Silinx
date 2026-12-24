@@ -23,7 +23,9 @@
 //   * `rol`/`ror` are emitted as binary ops 'rol'/'ror' (no Verilog equivalent).
 //   * non-std_logic character literals ('a') -> `{ op:'str', value:'a', char:true }`.
 //   * generate_for whose range is `x'range` carries `range` and uses x'low/x'high.
-//   * Module units carry `arch` (name of the merged architecture); labelled concurrent
+//   * Module units carry `arch` (name of the merged architecture, the last) and `archs` (every one, #10264,
+//     ../architectures.js); an instance bound by a configuration specification has its entity as
+//     `module`, its component's name, when another, as `component` (parse-config.js); labelled concurrent
 //     assigns carry `label`; subprogram declarations without a body (package header
 //     whose body is elsewhere) carry `declOnly: true`.
 //   * std_logic characters in literals are accepted case-insensitively ('x' == 'X').
@@ -48,6 +50,8 @@ import { sequentialMethods } from './parse-seq.js';
 import { expressionMethods } from './parse-expr.js';
 import { nestingMethods } from './parse-nesting.js';
 import { interfaceRefMethods } from './interface-refs.js';
+import { configurationMethods } from './parse-config.js';
+import { addArchitecture } from '../architectures.js';
 import { dashBits, mapBits, weakBits } from './nodes.js';
 import { ParseError, STD_LIBS, block } from './parse-defs.js';
 import { dedupe, mergePackageDecls } from './parse-helpers.js';
@@ -58,16 +62,17 @@ export { dashBits, mapBits, weakBits };
  * Parse VHDL source text.
  * @param {string} source
  * @param {string} [file]
- * @returns {{ file: string, lang: 'vhdl', units: object[], errors: object[] }}
+ * @returns {{ file: string, lang: 'vhdl', units: object[], errors: object[], configurations?: object[] }}
  */
 export function parse(source, file = 'input') {
   const errors = [];
-  let units = [];
+  let units = [], configurations = [];
   try {
     const { tokens, errors: lexErrors } = lex(String(source ?? ''));
     for (const e of lexErrors) errors.push({ file, ...e });
     const p = new Parser(tokens, file, errors);
     units = p.parseDesignFile();
+    configurations = p.configurations;
     // a pure function that uses what is declared outside it (#185): once the file reads without errors
     if (!errors.some(e => e.severity === 'error')) {
       const pkgs = new Map(units.filter(u => u.kind === 'package').map(u => [u.name, u]));
@@ -76,7 +81,7 @@ export function parse(source, file = 'input') {
   } catch (e) {
     errors.push({ file, line: 1, col: 1, message: `internal parser error: ${e && e.message}`, severity: 'error' });
   }
-  return { file, lang: 'vhdl', units, errors };
+  return { file, lang: 'vhdl', units, errors, ...(configurations.length ? { configurations } : {}) };
 }
 
 class Parser {
@@ -91,6 +96,7 @@ class Parser {
     this.strMode = 0;                // >0 while parsing report/assert messages
     this.region = null;              // the declarative region being read: { names, labels } (#192)
     this.entities = new Map();       // the entities of this file
+    this.configurations = [];        // its configuration declarations (#10264)
     this.nesting = 0;                // how deep the expression being read nests (#3395)
     this.stmtNesting = 0;            // how deep the statement being read nests, and its error reported (#3490)
     this.stmtTooDeep = false;
@@ -233,7 +239,7 @@ class Parser {
           const u = this.stdFlags(this.parsePackage(uses)); uses = [];
           if (u) raw.push(u);
         } else if (this.isKw('configuration')) {
-          this.skipConfiguration(); uses = [];
+          this.configurations.push(this.parseConfiguration()); uses = [];
         } else {
           this.fail(`unexpected ${this.describe(tok)} at design-unit level`);
         }
@@ -299,20 +305,6 @@ class Parser {
     }
     while (!this.atEof() && !this.isOp(';')) this.next();
     this.expectOp(';');
-  }
-
-  skipConfiguration() {
-    const tok = this.expectKw('configuration');
-    let depth = 0;
-    while (!this.atEof()) {
-      if (this.isKw('for')) { depth++; this.next(); continue; }
-      if (this.isKw('end')) {
-        if (this.isKw('for', 1)) { depth--; this.next(); this.next(); continue; }
-        if (depth <= 0) { this.next(); this.endOf('configuration'); return; }
-      }
-      this.next();
-    }
-    this.fail('unterminated configuration declaration', tok);
   }
 
   // --- entity / architecture / package --------------------------------------
@@ -495,7 +487,7 @@ class Parser {
           entityOnly: true,
         };
         if (u.slvArith) m.slvArith = u.slvArith;
-        modules.set(u.name, { m, entityDecls: u.decls });
+        modules.set(u.name, m);
         out.push(m);
       } else if (u.kind === 'package' || u.kind === 'package_body') {
         let pk = packages.get(u.name);
@@ -514,17 +506,11 @@ class Parser {
           ...(u.labels?.length ? { labels: u.labels } : {}), ...(u.components ? { components: u.components } : {}), ownDecls: u.ownDecls });
       }
     }
-    // merge architectures into their entity (last one wins)
+    // merge architectures into their entity (its own the last one, the others kept for the instances that name them)
     for (const u of raw) {
       if (u.kind !== 'architecture' || !modules.has(u.entity)) continue;
-      const { m, entityDecls } = modules.get(u.entity);
-      m.decls = [...entityDecls, ...u.decls];
-      if (u.components) m.components = u.components; else delete m.components;
-      m.items = u.items;
-      m.uses = dedupe([...m.uses, ...u.uses]);
-      m.arch = u.name;
-      if (u.slvArith) m.slvArith = u.slvArith;
-      delete m.entityOnly;
+      addArchitecture(modules.get(u.entity), { name: u.name, file: this.file, loc: u.loc, decls: u.decls, items: u.items, uses: u.uses,
+        ...(u.slvArith ? { slvArith: u.slvArith } : {}), ...(u.components ? { components: u.components } : {}) });
     }
     return out;
   }
@@ -532,4 +518,4 @@ class Parser {
 // the declarations, the concurrent and sequential statements, the expressions (parse-decls.js, parse-concurrent.js,
 // parse-seq.js, parse-expr.js, #405)
 Object.assign(Parser.prototype, declarationMethods, concurrentMethods, sequentialMethods, expressionMethods, nestingMethods, interfaceRefMethods,
-  pslMethods, { parseMonitor: pslReader(Parser, lex) });
+  configurationMethods, pslMethods, { parseMonitor: pslReader(Parser, lex) });

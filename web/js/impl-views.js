@@ -16,13 +16,13 @@ import { procState } from './state-proc.js';
 // labels) -> entity / module name, for the legend of the view.
 function hierarchyEntities(top) {
   const out = new Map();
-  const walk = (modName, prefix, depth) => {
+  const walk = (modName, prefix, depth, arch) => {
     const info = moduleInfo(modName);
     if (!info || depth > 30) return;
-    for (const k of instancesOf(info.mod)) {
+    for (const k of instancesOf(info.mod, arch)) {
       const p = prefix ? `${prefix}/${k.name}` : k.name;
       out.set(p.toLowerCase(), k.module);
-      walk(k.module, p, depth + 1);
+      walk(k.module, p, depth + 1, k.arch);
     }
   };
   if (top) walk(top, '', 0);

@@ -493,6 +493,19 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   a test bench's stimuli) is a process; a signal that both it and another block give a value is refused, with its line: VHDL
   would resolve the two. VHDL to Verilog: an out port's default is its `reg`'s value, and a signal or an out port with a value
   that nothing drives is a `reg`, a wire having none.
+* **A VHDL entity with several architectures** (#10264; `packages/silinx-hdl/src/architectures.js`): an instance takes the
+  architecture it names, `entity work.t(rtl)`, or the last one analysed (its file's, then another file's, in the project's
+  order) when it names none; so do the simulation, Check Syntax, what the synthesis reads, the files a top needs and the
+  Design pane, which shows under an instance the instances of its architecture. One that the entity has not is an error at
+  the instance. An architecture may instantiate another of its own entity. A top is taken with its last architecture. The
+  names are not checked for a Verilog module, a vendor's primitive or a simulation model in the design's place.
+  - A configuration specification (`for u1 : t use entity work.t(rtl);`, `all`, `others`) gives the component's instances of
+    its region their entity and architecture; a label with no such instance there is an error.
+  - A configuration declaration is not applied: one that chooses what is taken without it says nothing, one that chooses
+    another architecture or entity is an error with its line. `use open`, `use configuration`, a binding's generic map or port
+    map that renames, and `u1 : configuration work.c` are errors.
+  - Verilog and a schematic have one module of each name: the translation to Verilog and *Convert to Schematic* refuse an
+    instance that names another architecture than the last.
 * **SystemVerilog's interfaces and modports** (#8034, the maintainer's D6; phase 6) are parsed, elaborated, simulated and
   synthesized: as the sources are compiled, each interface is flattened into its signals
   (`packages/silinx-hdl/src/verilog/sv-interfaces.js`), so the simulation, the Silinx toolchain's synthesis and the

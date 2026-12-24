@@ -73,6 +73,7 @@ export function compile(sources, { keep = false } = {}) {
     if ((lang !== 'vhdl' && lang !== 'verilog') || s.header) continue;   // (a header: included, not compiled alone)
     const r = keep ? parseKept(lang, s, include) : parseOne(lang, s, () => (lang === 'vhdl' ? parseVhdl(s.text, s.path) : parseVerilog(s.text, s.path, { include })));
     r.role = s.role || 'design';
+    if (s.netlist) r.netlist = true;
     r.text = original.get(s)?.text ?? s.text;   // (design checks: suppression comments, use clauses; a file as written)
     const used = flat.uses.get(s.path);
     if (used) r.sv = [...(r.sv || []), ...used].sort((a, b) => a.line - b.line);
@@ -94,11 +95,12 @@ export function compile(sources, { keep = false } = {}) {
       const typedPort = r.units.some(u => (u.ports || []).some(p => p.iface && typeNames.has(p.iface)));
       if (r.lang !== 'verilog' || (!typedPort && !r.errors.some(e => e.severity === 'error'))) continue;
       const again = keep ? parseKept('verilog', r.src, include, typeNames) : parseOne('verilog', r.src, () => parseVerilog(r.src.text, r.src.path, { include, typeNames }));
-      Object.assign(again, { role: r.role, text: r.text, src: r.src });
+      Object.assign(again, { role: r.role, text: r.text, src: r.src, ...(r.netlist ? { netlist: true } : {}) });
       parsed[k] = again;
     }
   }
   for (const r of parsed) delete r.src;
+  for (const r of parsed) if (r.netlist) for (const u of r.units) u.netlist = true;   // (a simulation model's: architectures.js, #10264)
   for (const r of parsed) if (r.role === 'library') for (const u of r.units) u.library = true;   // (a library's, UVM's: sv-class.js's checkClasses, #8665)
   for (const e of flat.errors) parsed.find(r => r.file === e.file)?.errors.push(e);
   // (a port of an interface no source defines: the parser's interface port, left as it is; one of an interface defined,

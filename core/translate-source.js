@@ -53,6 +53,10 @@ export function translateWith(writers, text, { path = 'input', to, sources = [] 
   if (!units.some(u => u.kind === 'module')) errors.push({ line: units[0]?.loc?.line ?? null, message: `a file with no ${from === 'vhdl' ? 'entity' : 'module'}` });
   // (what the types of a VHDL file's expressions are worked out from, #9759: its design's VHDL sources)
   const design = { files, sources: [{ path, text, standard: sources.find(s => s.path === path)?.standard }, ...sources.filter(s => s.path !== path && langOfPath(s.path) === from)] };
+  // (an entity's last architecture, the one its module has, #10264: its own file's, then another's, in the sources' order)
+  const order = u => { const k = sources.findIndex(s => s.path === files.get(u)); return k < 0 ? sources.length : k; };
+  const all = [...units, ...others].sort((a, b) => order(a) - order(b));
+  const lastArch = n => all.findLast(u => u.kind === 'architecture' && u.entity === n)?.name ?? all.find(u => u.kind === 'module' && u.name === n)?.arch ?? null;
   for (const u of units) {
     if (u.kind !== 'module') {
       if (from === 'vhdl' && u.kind === 'package') continue;   // (its declarations copied into the units that use it)
@@ -61,7 +65,7 @@ export function translateWith(writers, text, { path = 'input', to, sources = [] 
     }
     try {
       const o = from === 'vhdl'
-        ? writers.verilog(u, { spell: spellings(text), packages: [...units, ...others].filter(x => x.kind === 'package'), design, pragmas: lintPragmas(text) })
+        ? writers.verilog(u, { spell: spellings(text), packages: [...units, ...others].filter(x => x.kind === 'package'), design, lastArch, pragmas: lintPragmas(text) })
         : writers.vhdl(u, { modules: [...units, ...others].filter(x => x.kind === 'module') });
       parts.push(o.text);
       timescale ||= o.timescale;

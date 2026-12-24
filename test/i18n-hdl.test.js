@@ -36,7 +36,7 @@ const translated = (en) => {
 // what a name of a file's messages stands for, when it is a text of its own (an expression, as the code writes it)
 const either = (a, b) => `x ? ${JSON.stringify(a)} : ${JSON.stringify(b)}`;
 const VALUES = {
-  'elab-instance.js': { what: either('the result of an operator on a signal', 'indexed by a signal') },
+  'elab-instance.js': { 'architecturesText(mod)': either('', ' (it has inv, buf)'), what: either('the result of an operator on a signal', 'indexed by a signal') },
   'sv-class.js': { what: either("property 'x1'", "method 'x1'") },
   'sv-cover.js': { what: either('option.x1', 'type_option.x1') },
   'sv-dpi.js': { what: either('import "DPI-C" function x1', 'export "DPI-C" function x1'), 'n.what': '\'import "DPI-C" function x1\'',

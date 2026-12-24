@@ -45,8 +45,8 @@ export const concurrentMethods = {
   /** fn(region) in a declarative region of its own (its components, which are not in the IR, and the labels of its statements). */
   inRegion(fn) {
     const outer = this.region;
-    const region = this.region = { names: [], labels: [] };
-    try { return fn(region); } finally { this.region = outer; }
+    const region = this.region = { names: [], labels: [], instances: [], bindings: [] };
+    try { const r = fn(region); if (region.bindings.length) this.bindInstances(region); return r; } finally { this.region = outer; }
   },
 
   /** The labels of a region with the name of one of its declarations (names, and its components): errors, also returned. */
@@ -303,16 +303,15 @@ export const concurrentMethods = {
 
   parseInstance(label, loc) {
     let module;
-    let arch;
+    let arch, component = false;
     if (this.acceptKw('entity')) {
       module = this.expectId('entity name');
       while (this.acceptOp('.')) module = this.expectId('entity name');
       if (this.acceptOp('(')) { arch = this.expectId('architecture name'); this.expectOp(')'); }
-    } else if (this.acceptKw('configuration')) {
-      module = this.expectId('configuration name');
-      while (this.acceptOp('.')) module = this.expectId();
-      this.warn('configuration instantiation: configuration name used as module name');
+    } else if (this.isKw('configuration')) {
+      this.fail('configuration instantiation is not supported: name the entity and its architecture');
     } else {
+      component = true;
       this.acceptKw('component');
       module = this.expectId('component name');
       while (this.acceptOp('.')) module = this.expectId('component name');
@@ -329,6 +328,7 @@ export const concurrentMethods = {
     this.expectOp(';');
     const inst = { kind: 'instance', name: label, module, params, conns, loc };
     if (arch) inst.arch = arch;
+    if (component) this.region?.instances.push(inst);   // (what a configuration specification of its region may bind)
     return [inst];
   },
 
