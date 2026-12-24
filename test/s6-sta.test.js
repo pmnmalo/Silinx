@@ -6,12 +6,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { sliceArcs6, hardArcs6, lutInputs, periodSlack, offsetIn, offsetOut, siteClass, classArcs, ARC_DEFAULTS } from '../packages/silinx-fpga/research/s6/sta6.mjs';
+import { CARRY_ARCS } from '../packages/silinx-fpga/research/s6/carry-arcs6.mjs';
 import { parseOffsets } from '../packages/silinx-fpga/research/s6/twr6.mjs';
 import { loadDelay, fitWires, wireType } from '../packages/silinx-fpga/research/s6/timing-fit6.mjs';
 
 const slice = (cfg, site = 'SLICE_X2Y2', type = 'SLICEL') => ({ name: 's', type, site, tile: 'CLEXL_X1Y2', cfg: Object.entries(cfg).map(([attr, value]) => ({ attr, name: '', value })) });
 const pins = arcs => arcs.map(a => a.slice(0, -1).join('>')).sort();
-const T = { ...ARC_DEFAULTS, types: { Topab: 0.45, Topad: 0.55, Topcya: 0.38, Tbxd: 0.34, Tcind: 0.27 } };
+const T = { ...ARC_DEFAULTS, carry: CARRY_ARCS[3].CLEXL };
 
 test('sta6: a LUT\'s arcs from the inputs its equation reads, to its output and its output multiplexer', () => {
   assert.deepEqual(lutInputs('#LUT:O6=(A6+~A6)*((A4@~A2))', 'B'), ['B2', 'B4', 'B6']);
@@ -26,12 +27,14 @@ test('sta6: the carry chain stage by stage (an XOR reads the selects at and belo
   const d = a.comb.filter(x => x[1] === 'DMUX');
   // stage A's select and data, B's bypass (its data), D's select; not D's own data; CIN
   assert.deepEqual(pins(d), ['A1>DMUX', 'A2>DMUX', 'BX>DMUX', 'CIN>DMUX', 'D3>DMUX']);
-  assert.equal(d.find(x => x[0] === 'A1')[2], 0.55);      // Topad, by its name
-  assert.equal(d.find(x => x[0] === 'BX')[2], 0.34);      // Tbxd
-  assert.equal(d.find(x => x[0] === 'CIN')[2], 0.27);     // Tcind
+  const ns = (list, pin) => +list.find(x => x[0] === pin).at(-1).toFixed(3);
+  assert.equal(ns(d, 'A1'), 0.55);      // Topad
+  assert.equal(ns(d, 'BX'), 0.31);      // Tbxd
+  assert.equal(ns(d, 'CIN'), 0.272);    // Tcind
   const c = a.comb.filter(x => x[1] === 'COUT');
   assert.deepEqual(pins(c), ['A1>COUT', 'A2>COUT', 'BX>COUT', 'CIN>COUT', 'D3>COUT']);
-  assert.equal(c.find(x => x[0] === 'A1')[2], 0.38);      // Topcya
+  assert.equal(ns(c, 'A1'), 0.395);     // Topcya
+  assert.equal(ns(c, 'BX'), 0.157);     // Tbxcy
 });
 
 test('sta6: the flip-flops: data by the input mux, the second flip-flop, CE and SR, one set as a gate passing through', () => {
