@@ -17,7 +17,7 @@ async function compare(seeds, { chip, apart, make = program, ...size } = {}) {
     const sums = Array.from({ length: every }, (_, j) => `static void sum${j}(void) {\n${p.names.map(line).slice(j * out, (j + 1) * out).join('')}}\n`).join('');
     const src = `${p.source}${Array.from({ length: out }, (_, i) => `unsigned int o${i};\n`).join('')}unsigned char done;\n${sums}void main(void) {\n  main1();\n${Array.from({ length: every }, (_, j) => `  sum${j}();\n`).join('')}  done = 1;\n  for (;;);\n}\n`;
     let mine;
-    try { mine = ran(src, { cycles: 4e7, chip, apart }); } catch (e) { if (TOO_BIG.test(e.message)) continue; throw new Error(`seed ${seed}: ${e.message}`); }
+    try { mine = ran(src, { cycles: 4e7, chip, apart, quiet: true }); } catch (e) { if (TOO_BIG.test(e.message)) continue; throw new Error(`seed ${seed}: ${e.message}`); }
     const want = new Array(out).fill(0);
     (await avrValues(p.source, p.names)).forEach((v, i) => { want[i % out] = (want[i % out] + v) & 0xffff; });
     assert.deepEqual(want.map((_, i) => mine.get(`o${i}`)), want, `seed ${seed}, ${JSON.stringify(size)}`);

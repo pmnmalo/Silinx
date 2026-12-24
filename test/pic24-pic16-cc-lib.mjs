@@ -11,10 +11,11 @@ export const CYCLE = 1e6;   // (ps, at 4 MHz)
 export const said = (list) => list.map((e) => `${e.file && e.file !== 'main.c' ? `${e.file}:` : ''}${e.line ?? '-'}: ${e.text}`);
 export const errorsOf = (source, o = {}) => said(compile({ files: typeof source === 'string' ? { 'main.c': source } : source, ...o }).errors);
 
-/** Compiled with no error and no warning, or a throw that says them. */
-export function built(source, o = {}) {
+/** Compiled with no error and no warning, or a throw that says them; quiet: its warnings are not looked at (a random program, one
+ *  that is odd on purpose). */
+export function built(source, { quiet = false, ...o } = {}) {
   const r = compile({ files: typeof source === 'string' ? { 'main.c': source } : source, ...o });
-  if (!r.ok || r.warnings.length) throw new Error(`not compiled clean:\n${said([...r.errors, ...r.warnings]).join('\n')}`);
+  if (!r.ok || (r.warnings.length && !quiet)) throw new Error(`not compiled clean:\n${said([...r.errors, ...r.warnings]).join('\n')}`);
   return r;
 }
 const word = (r) => (r.config === 0x3fff ? 0x3f71 : r.config);   // (its watchdog off, where the program sets nothing)

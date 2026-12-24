@@ -4,12 +4,14 @@
 import { charValue, intValue } from './lex.js';
 import { CompileError } from './report.js';
 import { Declarations } from './parse-types.js';
+import { ofCondition, ofStatement } from './warnings.js';
 import { I16, VOID, fit, pointerTo, promoted } from './types.js';
 import { cast, constant, known, truth, value } from './tree.js';
 
 // (what C has and this compiler has not, or not yet: said by its name)
-const NOT_YET = { __interrupt: 'an interrupt function', interrupt: 'an interrupt function', __int24: '__int24', __uint24: '__uint24' };
+const NOT_YET = { __int24: '__int24', __uint24: '__uint24' };
 const NEVER = {
+  interrupt: 'the interrupt\'s function is written void __interrupt() name(void)',
   float: 'float is not supported: work in integers of a smaller unit, millivolts for volts', double: 'double is not supported: work in integers of a smaller unit, millivolts for volts',
   asm: 'assembly in C is not supported, but NOP(), CLRWDT() and SLEEP()', __asm: 'assembly in C is not supported, but NOP(), CLRWDT() and SLEEP()',
   __at: '__at is not supported: the compiler places the variables', __eeprom: '__eeprom is not supported', __persistent: '__persistent is not supported',
@@ -163,7 +165,16 @@ export class Parser extends Declarations {
     if (d.type.struct && !d.type.size) this.fail(`${d.name}: ${d.type.name} is not defined`, d.at);
     if (d.name === 'main' && params.length) this.fail('main takes no parameters: void main(void)', d.at);
     const f = this.program(d, { kind: 'function', type: d.type, params: params.map((p) => ({ type: p.type })) });
-    return Object.assign(f, { here: params });
+    Object.assign(f, { here: params, named: d.at });
+    if (d.interrupt) this.interrupt(d, f, params);
+    return f;
+  }
+
+  interrupt(d, f, params) {
+    if (d.type !== VOID || params.length) this.fail(`${d.name}: the interrupt's function takes nothing and returns nothing: void __interrupt() ${d.name}(void)`, d.at);
+    if (d.name === 'main') this.fail('main is not the interrupt\'s function', d.at);
+    const other = this.shared.interrupt ??= f;
+    if (other !== f) this.fail(`${d.name}: the chip has one interrupt, and ${other.name} is its function (${other.named.file}, line ${other.named.line})`, d.at);
   }
 
   body(f) {
@@ -233,7 +244,7 @@ export class Parser extends Declarations {
       const made = this.variable(d);
       if (q.extern) { scope.set(d.name, this.program(d, made)); continue; }
       if (d.type.bit && !q.static) this.fail(`${d.name}: a __bit in a function is static`, d.at);
-      const s = { ...made, name: d.name, at: d.at, global: Boolean(q.static), rom: made.rom && Boolean(q.static) };
+      const s = { ...made, name: d.name, at: d.at, global: Boolean(q.static), rom: made.rom && Boolean(q.static), within: this.fn };
       scope.set(d.name, s);
       if (q.static) s.defined = this.file;
       if (this.take('=')) this.first(d, s, list);
@@ -320,7 +331,7 @@ export class Parser extends Declarations {
       const e = this.expression();
       if (this.fn.type === VOID) this.fail(`${this.fn.name} is void: it returns no value`, at);
       this.need(';');
-      return { s: 'return', e: cast(e, this.fn.type), at };
+      return { s: 'return', e: this.given(e, this.fn.type), at };
     }
     for (const word of ['break', 'continue']) {
       if (!this.take(word)) continue;
@@ -339,13 +350,15 @@ export class Parser extends Declarations {
     if (this.is('else')) this.fail('else without an if');
     const e = this.expression();
     this.need(';');
+    this.warn(at, ofStatement(e));
     return { s: 'expr', e, at };
   }
 
   condition() {
     this.need('(');
-    const e = this.expression();
+    const bare = !this.is('('), e = this.expression();
     this.need(')');
+    this.warn(e.at, ofCondition(e, bare));
     return truth(e);
   }
   loop() { this.loops++; this.breaks++; try { return this.statement(); } finally { this.loops--; this.breaks--; } }

@@ -3,15 +3,21 @@
 
 import { CompileError } from './report.js';
 import { I16, U8, VOID, constantType } from './types.js';
+import { ofCut, ofOperation } from './warnings.js';
 import { address, assign, binary, bitType, cast, choice, constant, deref, isConst, member, sizeOf, unary, value } from './tree.js';
 
 const LEVELS = [['||'], ['&&'], ['|'], ['^'], ['&'], ['==', '!='], ['<', '>', '<=', '>='], ['<<', '>>'], ['+', '-'], ['*', '/', '%']];
 const ASSIGNS = ['=', '+=', '-=', '*=', '/=', '%=', '&=', '|=', '^=', '<<=', '>>='];
-const CORE = ['NOP', 'CLRWDT', 'SLEEP'];   // (<xc.h>'s, an instruction each)
+const CORE = ['NOP', 'CLRWDT', 'SLEEP', 'ei', 'di'];   // (<xc.h>'s, an instruction each; the interrupts on, and off)
 /** The longest delay a call makes, in cycles: three counters of a byte (delay.js). */
 const MAX_DELAY = 50463237;
 
 export class Expressions {
+  warn(at, text) { if (text) this.report.warning(at, text); }
+  /** e given to a type: as an assignment, an argument or a result is. */
+  given(e, type, at) { this.warn(e.at, ofCut(e, type)); return cast(e, type, at); }
+  operation(t, l, r) { const e = binary(t.t, l, r, t); this.warn(t, ofOperation(t.t, l, r, e)); return e; }
+
   expression() {
     let e = this.assignment();
     while (this.is(',')) { const at = this.list[this.i++], r = this.assignment(), v = r.type === VOID ? r : value(r); e = { op: 'comma', type: v.type, l: e, r: v, at }; }
@@ -22,7 +28,9 @@ export class Expressions {
     const l = this.conditional(), t = this.t;
     if (t.k !== 'p' || !ASSIGNS.includes(t.t)) return l;
     this.i++;
-    return assign(l, t.t === '=' ? null : t.t.slice(0, -1), this.assignment(), t);
+    const r = this.assignment();
+    if (t.t === '=') this.warn(r.at, ofCut(r, l.type));
+    return assign(l, t.t === '=' ? null : t.t.slice(0, -1), r, t);
   }
 
   conditional() {
@@ -36,7 +44,7 @@ export class Expressions {
   level(n) {
     if (n === LEVELS.length) return this.prefix();
     let e = this.level(n + 1);
-    while (this.t.k === 'p' && LEVELS[n].includes(this.t.t)) { const t = this.list[this.i++]; e = binary(t.t, e, this.level(n + 1), t); }
+    while (this.t.k === 'p' && LEVELS[n].includes(this.t.t)) { const t = this.list[this.i++]; e = this.operation(t, e, this.level(n + 1)); }
     return e;
   }
 
@@ -128,7 +136,7 @@ export class Expressions {
     const args = this.args();
     if (f.name === 'main') this.fail('main cannot be called: recursion is not supported', at);
     if (args.length !== f.params.length) this.fail(`${f.name} takes ${f.params.length} argument(s), not ${args.length}`, at);
-    return { op: 'call', type: f.type, fn: f, args: args.map((a, i) => cast(a, f.params[i].type)), at };
+    return { op: 'call', type: f.type, fn: f, args: args.map((a, i) => this.given(a, f.params[i].type)), at };
   }
 
   builtin(t) {

@@ -9,9 +9,10 @@ import { inProgram, reached } from './objects.js';
 /** The hardware stack's levels: the calls that may be one inside another. */
 const LEVELS = 8;
 
-/** The functions that main reaches, callers first; an error for a recursion and for calls deeper than the stack.
- *  lowered: function → its code (lower.js). */
-export function callOrder(main, lowered) {
+/** The functions that main reaches, callers first, then the interrupt's (isr, or none: its own, and what it calls); an error for a
+ *  recursion and for calls deeper than the stack. lowered: function → its code (lower.js). { order, its (those of the
+ *  interrupt) }. */
+export function callOrder(main, isr, lowered) {
   const state = new Map(), order = [], deepest = new Map();
   const visit = (f, path) => {
     if (state.get(f) === 'open') throw new CompileError(lowered.get(path.at(-1)).calls.get(f), `${[...path.slice(path.indexOf(f)), f].map((x) => x.name).join(' calls ')}: recursion is not supported`);
@@ -26,20 +27,26 @@ export function callOrder(main, lowered) {
     state.set(f, 'done');
     order.unshift(f);
   };
+  if (isr) visit(isr, []);
+  const its = new Set(order);
   visit(main, []);
   const chain = deepest.get(main);
   if (chain.length > LEVELS) throw new CompileError(lowered.get(main).calls.get(chain[0]), `${[main, ...chain].map((f) => f.name).join(' calls ')}: ${chain.length} calls one inside another, and the chip's stack holds ${LEVELS}`);
-  return order;
+  if (isr) {
+    const more = deepest.get(isr), all = chain.length + 1 + more.length, said = (list) => list.map((f) => f.name).join(' calls ');
+    if (all > LEVELS) throw new CompileError(isr.named, `${said([main, ...chain])}, and the interrupt may come there: ${said([isr, ...more])}: ${all} levels of the chip's stack, which holds ${LEVELS}`);
+  }
+  return { order, its };
 }
 
 /** An object with more bytes than this is placed before the others. */
 const BIG = 8;
 
-/** The address of each object of the data memory, in its `addr`; apart: no function shares its memory with another. { ram (the bytes used),
+/** The address of each object of the data memory, in its `addr`; its: the interrupt's functions; kept: the bytes it takes (interrupt.js); apart: no function shares its memory with another. { ram (the bytes used),
  *  globals (the program's), tables (those of the program memory, placed by asm.js) }. */
-export function place(device, order, lowered, { apart = false } = {}) {
+export function place(device, order, lowered, { its, kept, apart = false }) {
   const every = reached(order.map((f) => lowered.get(f).code)).map((x) => x.obj), objects = every.filter((o) => !inProgram(o));
-  const runs = freeRuns(device), most = Math.max(...runs.map(([lo, hi]) => hi - lo + 1)), shared = new Set(), taken = new Map(order.map((f) => [f, new Set()])), all = new Set(), together = reach(order, lowered);
+  const runs = freeRuns(device, kept), most = Math.max(...runs.map(([lo, hi]) => hi - lo + 1)), shared = new Set(), taken = new Map(order.map((f) => [f, new Set()])), all = new Set(), together = reach(order, lowered, its);
   // (the big ones first, from the last banks, where they find their bytes together; then the functions', the callers' before
   // what they call: the shared bytes are theirs; then the program's)
   const big = objects.filter((o) => o.size > BIG).sort((x, y) => y.size - x.size), small = objects.filter((o) => o.size <= BIG);
@@ -53,7 +60,7 @@ export function place(device, order, lowered, { apart = false } = {}) {
     o.addr = addr;
     for (let i = 0; i < o.size; i++) { all.add(addr + i); if (o.fn) taken.get(o.fn).add(addr + i); else shared.add(addr + i); }
   }
-  return { ram: all.size, globals: objects.filter((o) => !o.fn), tables: every.filter(inProgram) };
+  return { ram: all.size + kept.length, globals: objects.filter((o) => !o.fn), tables: every.filter(inProgram) };
 }
 function fits(runs, size, busy) {
   for (const [lo, hi] of runs) for (let a = lo, n = 0; a <= hi; a++) { n = busy(a) ? 0 : n + 1; if (n === size) return a - size + 1; }
@@ -61,8 +68,8 @@ function fits(runs, size, busy) {
 }
 
 // the general purpose registers in runs, each in a bank; first what every bank sees, but the compiler's own
-function freeRuns({ map, sfrs }) {
-  const own = new Set(sfrs), runs = [];
+function freeRuns({ map, sfrs }, kept) {
+  const own = new Set([...sfrs, ...kept]), runs = [];
   for (let a = 0; a < 0x200; a++) {
     if (map[a] !== a || own.has(a) || SCRATCH.includes(a)) continue;
     const last = runs.at(-1);
@@ -71,9 +78,9 @@ function freeRuns({ map, sfrs }) {
   return runs.sort((x, y) => (y[0] >> 4 === 7) - (x[0] >> 4 === 7) || x[0] - y[0]);
 }
 
-// a function's callers and callees at any depth, itself too
-function reach(order, lowered) {
+// a function's callers and callees at any depth, itself too; the interrupt's with all the program's
+function reach(order, lowered, its) {
   const below = new Map();
   for (const f of [...order].reverse()) below.set(f, new Set([f, ...[...lowered.get(f).calls.keys()].flatMap((g) => [...below.get(g)])]));
-  return new Map(order.map((f) => [f, order.filter((g) => below.get(f).has(g) || below.get(g).has(f))]));
+  return new Map(order.map((f) => [f, order.filter((g) => its.has(f) !== its.has(g) || below.get(f).has(g) || below.get(g).has(f))]));
 }

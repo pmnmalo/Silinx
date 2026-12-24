@@ -21,7 +21,7 @@ test('#10325 each instruction\'s word is the data sheet\'s: every one of many pr
   const seen = new Set(), regs = device.PIC16F877A.names;
   for (let seed = 1; seed <= 25; seed++) {
     const p = program(seed, { wide: seed % 2 === 0, long: seed % 3 === 0 });
-    const r = built(`${XC}${p.source}void main(void) { main1(); CLRWDT(); NOP(); SLEEP(); _delay(7); PORTBbits.RB1 = 1; ADCON0bits.CHS = 5; PORTC -= 1; }`);
+    const r = built(`${XC}${p.source}void main(void) { main1(); CLRWDT(); NOP(); SLEEP(); _delay(7); PORTBbits.RB1 = 1; ADCON0bits.CHS = 5; PORTC -= 1; }`, { quiet: true });
     for (const i of r.code) {
       const [name, rest = ''] = i.text.split(/ (.*)/), args = rest ? rest.split(', ') : [];
       seen.add(name);
@@ -90,7 +90,7 @@ test('#10325 bits and fields: their values, a field\'s neighbours unchanged, a b
     T1CONbits.T1CKPS = 2; e = T1CON; T1CKPS1 = 0; f = T1CON; ADCON0bits.CHS++; g = ADCON0; ADCON0bits.CHS += 6; k = ADCON0bits.CHS;
     CCP2CON = 0; CCP2CONbits.CCP2X = n; h = CCP2CON; CCP2X = (n > 2); i = CCP2CON; CCP2Y = !CCP2X; CCP2X = ~CCP2X; j = CCP2CON;
     l = (CCP2CONbits.CCP2M = 0x1f); m = CCP2CONbits.CCP2M--; o = CCP2CON; CCP2X ^= 1; CCP2X |= 1; p = CCP2CONbits.CCP2X++; q = CCP2CONbits.CCP2X;
-    done = 1;`, 'unsigned char a, b, c, d, e, f, g, h, i, j, k, l, m, n = 6, o, p, q, done;\n'));
+    done = 1;`, 'unsigned char a, b, c, d, e, f, g, h, i, j, k, l, m, n = 6, o, p, q, done;\n'), { quiet: true });   // (a field given 1Fh)
   const v = Object.fromEntries([...'abcdefghijklmopq'].map((x) => [x, get(x)]));
   assert.deepEqual(v, { a: 0x69, b: 5, c: 0x71, d: 0x79, e: 0x20, f: 0, g: 0x41, h: 0, i: 0x20, j: 0x00, k: 6, l: 15, m: 15, o: 0x0e, p: 1, q: 0 });
   assert.deepEqual(log, []);
