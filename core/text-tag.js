@@ -46,11 +46,14 @@ export async function saveOver({ read, write, own = () => null, had, text, keep 
 /** What a page wrote last in each file: its tag (api.js, api-local.js), for changedUnder. rewrote (#9474): a file a store
  *  wrote again by itself for this page's save of the project ({ was, now }: rewriteOf's), the bench; `of` with the text an
  *  editor `had`: that rewrite's when it was made over that text, or over this page's own write, alone, so that another
- *  program's change under it is still found. */
+ *  program's change under it is still found. send: a write on its way, its note made once it is answered; sent(): those
+ *  asked so far answered (#10226). */
 export function ownTexts() {
-  const tags = new Map(), over = new Map(), key = (name, path) => `${String(name).toLowerCase()}\u0000${path}`;
+  const tags = new Map(), over = new Map(), sending = new Set(), key = (name, path) => `${String(name).toLowerCase()}\u0000${path}`;
   return {
     note: (name, path, r) => { if (r?.tag) { tags.set(key(name, path), r.tag); over.delete(key(name, path)); } return r; },
+    send: write => { const end = () => sending.delete(write); sending.add(write); write.then(end, end); return write; },
+    sent: async () => { await Promise.allSettled([...sending]); },
     rewrote: (name, path, w) => {
       if (!w) return;
       const k = key(name, path), o = over.get(k);

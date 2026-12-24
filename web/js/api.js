@@ -140,8 +140,9 @@ export const api = {
   readFileBytes: (name, path) => req('GET', `/api/projects/${enc(name)}/file?path=${enc(path)}&bytes=1`, undefined, { bytes: true }),
   // (ifMatch: the tag of the text read, core/text-tag.js, #5915: written over it only, else a 412 whose `tag` is the text now's)
   // (`text`: or its bytes, a Uint8Array, written as they are, #9291; own.note: what this page wrote last, #9328)
-  writeFile: async (name, path, text, { ifMatch = null } = {}) => own.note(name, path, await req('PUT', `/api/projects/${enc(name)}/file?path=${enc(path)}${text instanceof Uint8Array ? '&bytes=1' : ''}`, text, ifMatch ? { headers: { 'If-Match': ifMatch } } : {})),
+  writeFile: (name, path, text, { ifMatch = null } = {}) => own.send(req('PUT', `/api/projects/${enc(name)}/file?path=${enc(path)}${text instanceof Uint8Array ? '&bytes=1' : ''}`, text, ifMatch ? { headers: { 'If-Match': ifMatch } } : {}).then(r => own.note(name, path, r))),
   ownTag: own.of,
+  ownSent: own.sent,   // (its writes on their way answered, #10226)
   renameFile: (name, from, to) => req('POST', `/api/projects/${enc(name)}/rename`, { from, to }),
   // (trash: the user's Delete File / Delete Folder, into the workspace's .trash -> { trashed }, #3364)
   deleteFile: (name, path, { trash = false } = {}) => req('DELETE', `/api/projects/${enc(name)}/file?path=${enc(path)}${trash ? '&trash=1' : ''}`),
