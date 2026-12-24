@@ -49,7 +49,7 @@ test('#5496 every processor board of the table has its own chip\'s functions, th
   // two boards have the same functions on a pin of the same name only by the same chip, where the chips' documents differ
   const pwm = (id) => JSON.stringify([...boardFunctions(id).pins].map(([p, fs]) => [p, fs.filter((f) => f.kind === 'pwm').map((f) => f.name)]).filter(([, l]) => l.length));
   assert.equal(pwm('arduino-uno'), pwm('arduino-nano'));
-  for (const family of [['arduino-uno', 'arduino-mega', 'arduino-leonardo'], ['nucleo-f401re', 'bluepill'], ['msp-exp430g2et', 'msp-exp430fr2433']]) {
+  for (const family of [['arduino-uno', 'arduino-mega', 'arduino-leonardo'], ['nucleo-f401re', 'nucleo-f446re', 'blackpill', 'bluepill'], ['msp-exp430g2et', 'msp-exp430fr2433']]) {
     assert.equal(new Set(family.map(pwm)).size, family.length, `${family}`);
   }
 });
@@ -159,6 +159,13 @@ test('#5496 pins as their chips\' documents have them, and what a run does not d
   assert.deepEqual([of('pico', 'GP17')[3], of('pico2', 'GP17')[3]], ['spi SPI0 ss (not run)', 'spi SPI0 ss']);
   assert.deepEqual(of('esp32-devkitc', 'GPIO34'), ['gpio in', 'adc in', 'uart in', 'spi in']);
   assert.deepEqual(of('nucleo-f401re', 'PA2'), ['gpio io', 'adc in', 'pwm TIM2_CH3 out', 'pwm TIM5_CH3 out', 'pwm TIM9_CH1 out', 'uart USART2 tx']);
+  // (the F411's USART1 on PA15 and PB3, not the F401's; the F446's UART4, TIM8 and TIM12, its USART6 not on PA11)
+  assert.deepEqual([of('blackpill', 'PA15').slice(-1), of('blackpill', 'PB3').slice(-1), of('nucleo-f401re', 'PA15').slice(-1)], [['uart USART1 tx'], ['uart USART1 rx'], ['spi SPI1 ss']]);
+  assert.deepEqual(of('nucleo-f446re', 'PA0'), ['gpio io', 'adc in', 'pwm TIM2_CH1 out', 'pwm TIM5_CH1 out', 'uart UART4 tx']);
+  assert.deepEqual(of('nucleo-f446re', 'PC6'), ['gpio io', 'pwm TIM3_CH1 out', 'pwm TIM8_CH1 out', 'uart USART6 tx']);
+  assert.deepEqual([of('nucleo-f446re', 'PB14'), of('nucleo-f401re', 'PB14')], [['gpio io', 'pwm TIM12_CH1 out'], ['gpio io']]);
+  assert.deepEqual(['nucleo-f446re', 'nucleo-f401re', 'blackpill'].map((b) => of(b, 'PA11').filter((x) => /^uart/.test(x))), [[], ['uart USART6 tx'], ['uart USART6 tx']]);
+  assert.deepEqual([boardFunctions('blackpill').notRun, boardFunctions('nucleo-f446re').notRun], [['SPI2', 'SPI3', 'I2C2', 'I2C3', 'SPI4', 'SPI5'], ['SPI2', 'SPI3', 'I2C2', 'I2C3', 'SPI4', 'FMPI2C1', 'ADC2', 'ADC3']]);
   assert.deepEqual(of('bluepill', 'PB6').sort(), ['gpio io', 'i2c I2C1 scl', 'pwm TIM4_CH1 out', 'uart USART1 tx']);
   assert.deepEqual(of('msp-exp430g2et', 'P1_4'), ['gpio io', 'adc in', 'spi UCA0 sck', 'spi UCB0 ss (not run)']);
   assert.deepEqual(of('msp-exp430g2et', 'P2_6'), ['gpio io', 'pwm TA0.1 out']);
