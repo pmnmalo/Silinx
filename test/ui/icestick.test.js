@@ -85,12 +85,13 @@ uiTest('#6637 the iCEstick tried on the bench: its PCF\'s pins, the buttons on L
   const node = await tryOn(page, 'icestick', 'Emu-stick-run');
   // (its switches and buttons on its headers: the bench's logic switches wired to their pins, J1's and J3's)
   const sw = await wireHeaderSwitches(env, page, node, ['sw<0>', 'btn<2>']);
-  await settled(page, node, [0, 0, 0, 0, 0]);
+  // (BTN0, BTN1 and BTN3 with nothing wired: 1, their pull-ups, active low on the header, #9752; the two wired read their switch, off 0)
+  await settled(page, node, [1, 1, 0, 1, 0]);
   await clickBenchPart(page, sw['btn<2>']);
-  await settled(page, node, [0, 0, 1, 0, 0]);
+  await settled(page, node, [1, 1, 1, 1, 0]);
   await clickBenchPart(page, sw['sw<0>']);
-  await settled(page, node, [0, 0, 1, 0, 1]);
-  assert.deepEqual((await benchLeds(page, node)).slice(0, 5), [0, 0, 1, 0, 1]);
+  await settled(page, node, [1, 1, 1, 1, 1]);
+  assert.deepEqual((await benchLeds(page, node)).slice(0, 5), [1, 1, 1, 1, 1]);
   noWarnings(page);
 });
 

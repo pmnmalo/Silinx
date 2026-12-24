@@ -79,13 +79,14 @@ uiTest('#6638 the bench\'s Try it: the UPduino v3 drawn as the real board; a des
   }, [node, JSON.stringify(want)], { what: `LEDs ${want}` });
   // (SW0 and BTN0..BTN2 on J2 and J3: the bench's logic switches wired to their pins)
   const sw = await wireHeaderSwitches(env, page, node, ['sw<0>', 'btn<0>', 'btn<1>', 'btn<2>']);
-  await settled([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+  // (SW1..SW7 with nothing wired: 1, their pull-ups, active low on the header, #9752; the four wired read their switch, off 0)
+  await settled([0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0]);
   await clickBenchPart(page, sw['sw<0>']);
   await clickBenchPart(page, sw['btn<0>']);
-  await settled([1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0]);
+  await settled([1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0]);
   await clickBenchPart(page, sw['btn<1>']);
   await clickBenchPart(page, sw['btn<2>']);
-  await settled([1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1]);
+  await settled([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]);
   await page.waitFor((s) => document.querySelectorAll(`${s} rect.circ-bd-led.circ-bd-on`).length === 3, [sel], { what: 'the RGB LED drawn lit' });
   const colours = await page.eval((s) => ['rgb_n0', 'rgb_n1', 'rgb_n2'].map((n) => document.querySelector(`${s} [data-part="${n}"]`).getAttribute('class').match(/circ-bd-(red|green|blue)\b/)?.[1]), sel);
   assert.deepEqual(colours, ['red', 'green', 'blue']);
