@@ -72,7 +72,7 @@ test('#7894 the Classroom\'s workflow keeps what a program\'s grading downloads,
   const folderOf = d => path.basename(path.dirname(d));
   for (const board of GRADE_BOARDS) {
     const { arch, langs } = mcuBoard(board), kind = boardKind(mcuBoard(board)), kept = keptFolders({ program: { board } });
-    const c = !langs || langs.includes('c');
+    const c = kind !== 'pic16' && (!langs || langs.includes('c'));   // (a PIC16's compiler is Silinx's own, nothing downloaded, #10325)
     assert.deepEqual(kept, [...(c ? [folderOf(dirs[kind])] : []), ...(/^rp2/.test(arch) ? ['rp2040'] : [])], board);
     const y = workflowYaml('a.exercise.json', { version: '1.2.3', ex: { program: { board } } });
     assert.equal(y.includes('actions/cache@'), kept.length > 0, board);
