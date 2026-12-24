@@ -2,20 +2,22 @@
 // Constants are folded here, in as many bits as their types have; what is not C, or not supported, is an error on its line.
 //   const v; var sym; sfr addr; bit addr pos width; cast e; un o e; not e; bin o l r; rel o l r; and / or l r; cond c l r;
 //   comma l r; assign target e (post: its value is the old one; o: a compound one's); call fn args; delay cycles; core name;
-//   deref e (what a pointer points to); addr e (an object's address); ptradd l r (r elements further); member e off
+//   deref e (what a pointer points to); addr e (an object's address); ptradd l r (r elements further); member e off;
+//   field e pos width (a bit-field: e its byte)
 
 import { CompileError } from './report.js';
 import { BIT, I16, U16, U8, VOID, common, fit, isNumber, pointerTo, promoted } from './types.js';
 
 export const isConst = (e) => e.op === 'const';
 export const constant = (v, type, at) => ({ op: 'const', v, type, at });
-const isObject = (e) => (e.op === 'member' ? isObject(e.e) : ['var', 'sfr', 'bit', 'deref'].includes(e.op));
+const isObject = (e) => (e.op === 'member' || e.op === 'field' ? isObject(e.e) : ['var', 'sfr', 'bit', 'deref'].includes(e.op));
 
 /** Whether what a node names is const, volatile. */
 export function qualsOf(e) {
   if (e.op === 'var') return { const: Boolean(e.sym.const), volatile: Boolean(e.sym.volatile) };
   if (e.op === 'sfr' || e.op === 'bit') return { const: false, volatile: true };
   if (e.op === 'deref') return { const: e.quals.const, volatile: e.quals.volatile };
+  if (e.op === 'field') return qualsOf(e.e);
   if (e.op === 'member') { const q = qualsOf(e.e); return { const: q.const || e.const, volatile: q.volatile || e.volatile }; }
   return { const: false, volatile: false };
 }
@@ -171,6 +173,7 @@ export function deref(e, at) {
 /** &e */
 export function address(e, at) {
   if (!isObject(e)) throw new CompileError(at, 'only what is in the memory has an address');
+  if (e.op === 'field') throw new CompileError(at, 'a bit-field has no address');
   if (e.op === 'bit' || e.type.bit) throw new CompileError(at, 'a bit has no address');
   if (e.own) throw new CompileError(at, `${e.name} is the compiler's: a program in C reads it and does not write it`);
   if (e.op === 'sfr') return constant(e.addr, pointerTo(U8, { volatile: true }), at);
@@ -182,7 +185,8 @@ export function member(e, name, at) {
   if (!e.type.struct) throw new CompileError(at, `.${name}: what is before it is no struct`);
   const m = e.type.members?.get(name);
   if (!m) throw new CompileError(at, e.type.members ? `${e.type.name} has no member ${name}: it has ${[...e.type.members.keys()].join(', ')}` : `${e.type.name} has no members yet: it is not defined`);
-  return { op: 'member', type: m.type, e, off: m.off, const: m.const, volatile: m.volatile, at };
+  const it = { op: 'member', type: m.type, e, off: m.off, const: m.const, volatile: m.volatile, at };
+  return m.width ? { op: 'field', type: m.type, e: { ...it, type: U8 }, pos: m.pos, width: m.width, at } : it;
 }
 
 /** A pointer's expression taken apart: { base (the variable it starts from) or root (the pointer), off (the bytes further, a
@@ -212,9 +216,6 @@ export function known(e) {
   const c = chain(e);
   return c.base?.op === 'var' && c.base.sym.global && !c.indexes.length ? { sym: c.base.sym, off: c.off } : null;
 }
-
-/** A register's bit or field's own type: it holds as many bits as it has. */
-export const bitType = (width) => (width === 1 ? BIT : { name: `a field of ${width} bits`, size: 1, signed: false, field: width });
 
 /** sizeof's value. */
 export function sizeOf(type, at) {

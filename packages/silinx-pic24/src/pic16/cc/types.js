@@ -3,7 +3,7 @@
 
 const type = (name, size, signed, more = {}) => ({ name, size, signed, ...more });
 export const VOID = type('void', 0, false);
-const BOOL = type('_Bool', 1, false, { bool: true });
+const BOOL = type('_Bool', 1, false, { bool: true }), BOOL_FIELD = type('_Bool', 1, false, { bool: true, field: 1 });
 export const BIT = type('__bit', 1, false, { bit: true });
 const I8 = type('signed char', 1, true);
 export const U8 = type('unsigned char', 1, false);
@@ -40,13 +40,15 @@ export function pointerTo(to, quals = {}) {
 }
 /** `count` of `of`; count null: said later, by its values or by another declaration. */
 export const arrayOf = (of, count) => once(arrays, of, count, () => type(`an array of ${of.name}`, count === null ? 0 : of.size * count, false, { array: true, of, count }));
-/** A struct or a union, its members given later (members: a Map of name → { type, off, const, volatile }). */
+/** A struct or a union, its members given later (members: a Map of name → { type, off, const, volatile, and a bit-field's pos and width in its byte }). */
 export const structType = (word, tag) => type(`${word} ${tag}`, 0, false, { struct: true, union: word === 'union', members: null });
 export const isNumber = (t) => t !== VOID && !t.pointer && !t.array && !t.struct;
 /** An enum's type: a byte when its values fit in one, signed when one of them is negative (the C guide's 11.10). */
 export const enumType = (values) => (values.some((v) => v < 0) ? (values.every((v) => v >= -128 && v <= 127) ? I8 : I16) : values.every((v) => v <= 255) ? U8 : I16);
 
 export const promoted = (t) => (t.size < 2 ? I16 : t);
+/** A register's bit or field's own type, and a bit-field's (of: what it is declared as): it holds as many bits as it has. */
+export const bitType = (width, of = null) => (of?.bool ? BOOL_FIELD : width === 1 ? BIT : type(`a field of ${width} bits`, 1, false, { field: width }));
 /** The type two operands are brought to. */
 export function common(a, b) {
   const x = promoted(a), y = promoted(b);

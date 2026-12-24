@@ -7,7 +7,7 @@
 // right) is asked whole. A volatile object is read into a temporary, once, where the program reads it.
 
 import { CompileError } from './report.js';
-import { I16, U16, VOID } from './types.js';
+import { I16, U16, U8, VOID } from './types.js';
 import { binary, cast, chain, constant, isConst, qualsOf } from './tree.js';
 import { inProgram, objectOf, resultOf } from './objects.js';
 import { READ } from './runtime.js';
@@ -62,6 +62,7 @@ function named(e, obj) {
   return !['rel', 'not', 'and', 'or', 'bin', 'un', 'cast', 'sfr', 'bit'].includes(e.op) || [e.e, e.l, e.r].some((x) => named(x, obj));
 }
 
+const bitsOf = ({ pos, width }) => (2 ** width - 1) << pos;   // (a bit-field's, in its byte)
 const countsOf = (t) => (t.of.array ? `${t.count} x ${countsOf(t.of)}` : t.count);
 // a variable, or a part of one that is known: its bytes named in the instructions themselves
 function isDirect(e) {
@@ -174,9 +175,17 @@ class Lowering {
 
   // (a function's array or struct: its values one by one, 0 where none is given)
   initial({ sym, items }) {
-    const obj = objectOf(sym, this.f), given = new Set(items.flatMap(({ off, type }) => Array.from({ length: type.size }, (_, i) => off + i)));
-    for (let off = 0; off < obj.size; off++) if (!given.has(off)) this.emit({ o: 'mov', d: { obj, off, size: 1 }, a: lit(0), n: 1 });
-    for (const { off, type, e } of items) {
+    const obj = objectOf(sym, this.f), given = new Set(items.flatMap(({ off, type, width }) => (width ? [] : Array.from({ length: type.size }, (_, i) => off + i))));
+    // (the bit-fields that are constants, with their byte)
+    const first = ({ off, width, e }) => width && !given.has(off) && isConst(e);
+    for (let off = 0; off < obj.size; off++) if (!given.has(off)) this.emit({ o: 'mov', d: { obj, off, size: 1 }, a: lit(items.reduce((v, x) => (x.off === off && first(x) ? v | (x.e.v << x.pos) : v), 0)), n: 1 });
+    for (const { off, type, e, pos, width } of items) {
+      if (width) {
+        const byte = { op: 'member', type: U8, off, e: { op: 'var', type: sym.type, sym, at: e.at }, at: e.at };
+        if (!first({ off, width, e })) this.assignField({ target: { op: 'field', type, e: byte, pos, width }, e, o: null, post: false, at: e.at }, false);
+        this.release();
+        continue;
+      }
       this.emit({ o: 'mov', d: { obj, off, size: type.size }, a: this.value(e, type.size), n: type.size });
       this.release();
     }
@@ -223,6 +232,7 @@ class Lowering {
       case 'addr': case 'ptradd': return this.pointer(e, want, d);
       case 'sfr': return this.move(d ?? this.temp(1), { sfr: e.addr, size: 1 }, 1);
       case 'bit': { const t = d ?? this.temp(1); this.emit({ o: 'getbit', d: t, sfr: e.addr, pos: e.pos, width: e.width }); return t; }
+      case 'field': return this.field(e, d);
       case 'cast': return this.convert(e, want, d);
       case 'un': return e.o === '-' ? this.operate('sub', lit(0), this.value(e.e, want), want, d) : this.operate('xor', this.value(e.e, want), lit(mask(want)), want, d);
       case 'bin':
@@ -354,6 +364,11 @@ class Lowering {
       case 'bit':
         if (e.width === 1) { to('ne', { a: { sfr: e.addr, size: 1 }, bit: e.pos }); return; }
         break;
+      case 'field': {
+        const a = this.byteOf(e.e);
+        if (e.width === 1) to('ne', { a, bit: e.pos }); else to('ne', { a: this.operate('and', a, lit(bitsOf(e)), 1, null), b: lit(0), n: 1, signed: false });
+        return;
+      }
       case 'bin': if (this.bitTest(e, to)) return; break;
       case 'rel': {
         // (compared in the bytes that hold both)
@@ -386,6 +401,7 @@ class Lowering {
   assign(e, needed) {
     const { target } = e;
     if (target.op === 'bit') return this.assignBit(e, needed);
+    if (target.op === 'field') return this.assignField(e, needed);
     const n = target.type.size, sfr = target.op === 'sfr';
     if (!sfr && !isDirect(target)) return this.through(e, needed);
     const place = sfr ? { sfr: target.addr, size: 1 } : this.location(target).direct, plain = !sfr && !qualsOf(target).volatile && !place.obj.sym?.volatile, x = plain || sfr ? place : { ...place, volatile: true };
@@ -439,6 +455,58 @@ class Lowering {
     const v = needed ? this.value(src, 1) : this.value(inner, 1);
     this.emit({ o: 'setbit', ...at, a: sized(v, 1) });
     return old ?? v;
+  }
+
+  // ---- bit-fields: the byte they are in, read where it is (volatile: once)
+  byteOf(byte) {
+    const c = isDirect(byte) && this.location(byte).direct;
+    return c ? this.marked(c, byte) : this.value(byte, 1);
+  }
+  marked(place, byte) { return qualsOf(byte).volatile ? { ...place, volatile: true } : place; }
+  field(e, d) {
+    const { pos, width } = e;
+    if (width === 1 && pos > 1) return this.truth(e, 1, d);
+    const v = pos ? this.shift({ op: 'bin', o: '>>', type: U8, l: e.e, r: constant(pos, I16, e.at), at: e.at }, 1, null) : this.value(e.e, 1);
+    return pos + width === 8 ? v : this.operate('and', v, lit(2 ** width - 1), 1, d);
+  }
+  // (its byte read, changed and written. What is constant, and a field of one bit, by one instruction that changes no other bit: the
+  // interrupt may change the others)
+  assignField(e, needed) {
+    const { target } = e, { pos, e: byte } = target, all = bitsOf(target), one = target.width === 1 && !needed;
+    const direct = isDirect(byte) ? this.marked(this.location(byte).direct, byte) : null;
+    let place = null, old = null, src = e.e;
+    const at = () => { if (direct) return direct; this.point(place ?? this.location(byte)); return { sfr: 0, size: 1 }; };
+    const change = (o, k) => { const x = at(); this.emit({ o, d: x, a: x, b: lit(k), n: 1 }); };
+    if (e.o) {
+      if (!direct) place = this.location(byte, still(e.by));
+      if (!needed && isConst(e.by) && ['|', '^', '&'].includes(e.o) && !target.type.bool) {
+        const k = (e.by.v << pos) & all;
+        change(OPS[e.o], e.o === '&' ? k | (~all & 0xff) : k);
+        return null;
+      }
+      const x = this.move(this.temp(1), at(), 1);
+      old = this.move(this.temp(1), this.field({ ...target, e: { op: 'var', type: U8, sym: { obj: x.obj, type: U8 }, at: e.at } }, null), 1);
+      src = this.once(src, target, old);
+    }
+    if (one && !isConst(src)) {
+      const inner = src.op === 'cast' ? src.e : src, is = target.type.bool || src.op !== 'cast' || isBool(inner) ? src.op === 'cast' && !target.type.bool ? inner : src : binary('&', inner, constant(1, I16, e.at), e.at);
+      if (!direct) place ??= this.location(byte, still(src));
+      const yes = this.label(), no = this.label(), end = this.label();
+      this.branch(is, yes, no, yes);
+      this.put(yes); change('or', all); this.jump(end);
+      this.put(no); change('and', ~all & 0xff);
+      this.put(end);
+      return null;
+    }
+    const v = this.solid(this.value(src, 1));
+    if ('lit' in v && (v.lit === 0 || (v.lit << pos) === all)) { if (v.lit) change('or', all); else change('and', ~all & 0xff); return v; }
+    let bits = 'lit' in v ? lit(v.lit << pos) : v;
+    if (pos && !('lit' in v)) { bits = this.temp(1); this.emit({ o: 'shl', d: bits, a: v, k: pos, n: 1 }); }
+    const x = at(), now = this.move(this.temp(1), x, 1);
+    this.emit({ o: 'and', d: now, a: now, b: lit(~all & 0xff), n: 1 });
+    this.emit({ o: 'or', d: now, a: now, b: bits, n: 1 });
+    this.emit({ o: 'mov', d: x, a: now, n: 1 });
+    return e.post ? old : v;
   }
 
   // ---- a call: its arguments first, all of them, then its parameters (an argument may call the same function)

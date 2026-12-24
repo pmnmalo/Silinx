@@ -18,6 +18,9 @@ const NEVER = {
   __at: '__at is not supported: the compiler places the variables', __eeprom: '__eeprom is not supported', __persistent: '__persistent is not supported',
 };
 
+// (a first value that is known, as objects.js's firstBytes takes it)
+const constantItem = ({ off, type: { size }, e, pos, width }) => { const k = known(e); return k.sym ? { off, size, sym: k.sym, delta: k.off } : { off, size, v: k.v, pos, width }; };
+
 export class Parser extends Declarations {
   /** pre: a source's (pre.js); names: its chip's (names.js); shared: the program's names, structs and strings, of every source; own: the source is the compiler's. */
   constructor(pre, { names, shared, report, file, own = false }) {
@@ -58,7 +61,7 @@ export class Parser extends Declarations {
     }
     return this.functions;
   }
-  // (after an error: past the function's body or the declaration's ;)
+  // (after an error: past the function's body or the declaration's ;, a struct's names after its } too)
   skipExternal(from) {
     if (this.i === from) this.i++;
     let depth = 0;
@@ -66,7 +69,7 @@ export class Parser extends Declarations {
     while (this.t.k !== 'end') {
       const t = this.list[this.i++];
       if (t.t === '{') depth++;
-      if (t.t === '}' && --depth <= 0) return;
+      if (t.t === '}' && --depth <= 0 && !(this.t.k === 'id' && [';', ',', '=', '['].includes(this.list[this.i + 1]?.t))) return;
       if (t.t === ';' && depth <= 0) return;
     }
   }
@@ -152,12 +155,8 @@ export class Parser extends Declarations {
   initial(d) {
     if (d.type.bit) this.fail(`${d.name}: a __bit has no first value: give it one in the program`, d.at);
     const { type, items } = this.values(d);
-    const init = items.map(({ off, type: t, e }) => {
-      const k = known(e);
-      if (!k) this.fail(type.array || type.struct ? `${d.name}: one of its values is not a constant` : `${d.name}'s first value is not a constant`, d.at);
-      return k.sym ? { off, size: t.size, sym: k.sym, delta: k.off } : { off, size: t.size, v: k.v };
-    });
-    return { type, init };
+    if (!items.every((x) => known(x.e))) this.fail(type.array || type.struct ? `${d.name}: one of its values is not a constant` : `${d.name}'s first value is not a constant`, d.at);
+    return { type, init: items.map(constantItem) };
   }
 
   // ---- a function
@@ -276,7 +275,7 @@ export class Parser extends Declarations {
     s.type = type;
     // (a const array whose values are all known is a static one, in the program memory)
     if (s.const && !s.volatile && (type.array || type.struct) && items.every((x) => known(x.e))) {
-      Object.assign(s, { global: true, rom: true, defined: this.file, init: items.map(({ off, type: t, e }) => { const k = known(e); return k.sym ? { off, size: t.size, sym: k.sym, delta: k.off } : { off, size: t.size, v: k.v }; }) });
+      Object.assign(s, { global: true, rom: true, defined: this.file, init: items.map(constantItem) });
       return;
     }
     if (type.array || type.struct) { list.push({ s: 'init', sym: s, items, at: d.at }); return; }
