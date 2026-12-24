@@ -46,10 +46,14 @@ export function synBlocks(synText) {
 // a cell's Yosys name as the XDL writes it (':' -> '_')
 const xdlName = n => n.replace(/:/g, '_');
 
+// how far a cell with no source of its own looks for one in the cells it feeds: every LUT of the examples finds its own on the
+// Spartan-3E (clock-fpga's farthest is more than 8 levels off); the types of the families' registers and memories
+const LEVELS = 12, STATE_CELL = /^FD|^LD|DFF|_FF$|RAM|DP16KD/i;
+
 /** The source of each cell of the design: (cell name as in the XDL) -> [{ file, line, block }] (empty when unknown):
  *  its own src in the synthesis Verilog (in a function: the blocks that call it); else the blocks that assign the named
  *  signals on its outputs; else the sources of the cells its outputs feed (abc's LUTs: the logic of the block they
- *  compute for), a few levels on. */
+ *  compute for), up to LEVELS on. */
 export function cellSources(netlist, synText, top) {
   const mod = netlist?.modules?.[top] || Object.values(netlist?.modules || {}).find(m => m.attributes?.top) || null;
   if (!mod) return Object.assign(() => [], { signals: () => [] });
@@ -93,17 +97,25 @@ export function cellSources(netlist, synText, top) {
   const cache = new Map();
   // (the XDL's names of a cell's parts: a block RAM's `laps_ram.0.0.RAMB16`, a carry's `….muxcy$s`)
   const cellOf = n => cells.get(n) ?? cells.get(n.replace(/\$[a-z]+$/, '')) ?? cells.get(n.replace(/\.[^.]*$/, ''));
+  // the sources of the cells one feeds: forward, breadth first, up to some levels, the first level that finds any; stop(cell):
+  // not on from it
+  const ahead = (c, levels, stop = () => false) => {
+    const found = new Set(), seen = new Set([c]);
+    for (let level = 0, front = [c]; level < levels && front.length && !found.size; level++) {
+      const next = [];
+      for (const x of front) if (!stop(x)) for (const b of outBits(x)) for (const r of readers.get(b) || []) { const y = cells.get(r); if (!seen.has(y)) { seen.add(y); next.push(y); } }
+      for (const y of next) for (const b of own(y)) found.add(b);
+      front = next;
+    }
+    return found;
+  };
   const sourcesOf = (cellName) => {
     if (cache.has(cellName)) return cache.get(cellName);
     const c = cellOf(cellName);
     let found = c ? own(c) : new Set();
-    // (forward, breadth first, up to 4 levels: the first level that finds any)
-    for (let level = 0, front = c && !found.size ? [c] : [], seen = new Set([c]); level < 4 && front.length && !found.size; level++) {
-      const next = [];
-      for (const x of front) for (const b of outBits(x)) for (const r of readers.get(b) || []) { const y = cells.get(r); if (!seen.has(y)) { seen.add(y); next.push(y); } }
-      for (const y of next) for (const b of own(y)) found.add(b);
-      front = next;
-    }
+    // (no register or memory crossed on the farther way: its readers are another path's logic, #10364)
+    if (c && !found.size) found = ahead(c, 4);
+    if (c && !found.size) found = ahead(c, LEVELS, x => STATE_CELL.test(x.type));
     const out = [...found].map(b => ({ file: b.file, line: b.line, block: b.name }));
     cache.set(cellName, out);
     return out;
@@ -129,9 +141,26 @@ function belLane(bel) {
 }
 const isCell = c => c.name && /^#(LUT|FF|LATCH|RAM|ROM)/.test(c.value || '') || (c.name && /^(RAMB|MULT|DSP|CARRY4|XOR[FG]|CYMUX[FG])/.test(c.attr));
 
+// The cells of a stage through a Spartan-3E slice's wide multiplexers (#10364), null of any other. The F5MUX takes both LUTs and
+// leaves by X, or by F5 to the next one: its LUT is the one the path enters by (from: F1-F4, G1-G4; BX, the select: none), not the F of
+// X's lane; a setup's (pin = from) register is FFX, and FFY when the G LUT feeds it too. The F6MUX (FXINA, FXINB, BY) leaves by Y or
+// FX, no LUT of the slice before it, its register FFY
+function muxCells(inst, pin, from) {
+  const cfg = a => inst?.cfg?.find(c => c.attr === a), is = (a, v) => cfg(a)?.value === v;
+  const side = /^([FG])[1-4]$/.exec(from || '')?.[1], wide = /^(FXIN[AB]|BY)$/.test(from || '');
+  const [mux, out, own, to, ff, d] = wide ? [cfg('F6MUX'), 'Y', 'FX', is('GYMUX', 'FX'), cfg('FFY'), 'DYMUX'] : [cfg('F5MUX'), 'X', 'F5', is('FXMUX', 'F5'), cfg('FFX'), 'DXMUX'];
+  if (!mux?.name || !(side || wide || from === 'BX')) return null;
+  const into = pin === from && to && ff?.name && !is(d, '0');
+  if (!into && !(pin === own || (pin === out && to))) return null;
+  const ffy = into && side === 'G' && !is('DYMUX', '0') && /^(G|undefined)$/.test(cfg('GYMUX')?.value) ? cfg('FFY') : null;
+  return [side && cfg(side), mux, into && ff, ffy].filter(c => c?.name).map(c => c.name);
+}
+
 /** The cells of an instance a stage goes through (the ones of its pin's lane; all of them when the pin has no lane or
- *  none of its lane is used). */
-export function stageCells(inst, pin) {
+ *  none of its lane is used); from: the pin its path enters the instance by (a setup's: pin itself). */
+export function stageCells(inst, pin, from = pin) {
+  const wide = muxCells(inst, pin, from);
+  if (wide) return wide;
   const cells = (inst?.cfg || []).filter(isCell);
   const lane = pinLane(pin);
   const own = lane ? cells.filter(c => belLane(c.attr) === lane) : [];
@@ -162,12 +191,12 @@ export function timingPaths(sta, design, { n = 10, periods = [], netlist = null,
   const asPath = p => {
     const c = req.get(p.clock);
     const required = c ? (p.half ? c.required / 2 : c.required) : null;
-    const stages = p.path.map(s => {
+    const stages = p.path.map((s, i) => {
       const inst = insts.get(s.inst);
       const stage = { kind: s.kind, inst: s.inst, pin: s.pin, site: inst?.site || null, delay: r3(s.delay), arrival: r3(s.arrival) };
       if (s.kind === 'net') stage.net = netInto.get(`${s.inst}\u0000${s.pin}`) || null;
       const seen = new Set();
-      const cellsOf = s.kind === 'net' ? [] : stageCells(inst, s.pin);
+      const cellsOf = s.kind === 'net' ? [] : stageCells(inst, s.pin, p.path[i - 1]?.inst === s.inst ? p.path[i - 1].pin : s.pin);
       stage.sources = cellsOf.flatMap(sourcesOf).filter(x => { const k = `${x.file}:${x.line}`; return !seen.has(k) && seen.add(k); });
       stage.signals = [...new Set(signalCells(inst, s, cellsOf).flatMap(sourcesOf.signals))];
       return stage;
@@ -185,8 +214,8 @@ export function timingPaths(sta, design, { n = 10, periods = [], netlist = null,
   const pointsOf = ({ inst, pin }) => {
     const k = `${inst}\u0000${pin}`;
     if (!memo.has(k)) {
-      const i = insts.get(inst), lane = pinLane(pin);
-      const flops = (i?.cfg || []).filter(c => c.name && isFlop(c) && (!lane || belLane(c.attr) === lane)).map(c => c.name);
+      const i = insts.get(inst), lane = pinLane(pin), wide = muxCells(i, pin, pin);
+      const flops = (i?.cfg || []).filter(c => c.name && isFlop(c) && (wide ? wide.includes(c.name) : !lane || belLane(c.attr) === lane)).map(c => c.name);
       const sigs = [...new Set(flops.flatMap(sourcesOf.signals))];
       memo.set(k, sigs.length ? sigs : [inst]);
     }
