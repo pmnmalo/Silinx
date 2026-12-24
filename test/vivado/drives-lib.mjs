@@ -27,6 +27,9 @@ const DRIVES = [
 export const DRIVE_OUTPUTS = DRIVES.flatMap(([standard, drive, feature, ...pins]) => pins.map(pin => ({ standard, drive, feature, pin })))
   .map((o, i) => ({ port: `q[${i}]`, ...o }));
 
+/** Vivado's warnings on the design: its synthesis's, of a top with no logic (its buffers alone: each output is the switch). */
+export const DRIVES_WARNINGS = ['WARNING: [Synth 8-3330] design drives has an empty top module'];
+
 /** The design's project in a new folder of into: every output the switch's level. { dir, project } */
 export function drivesProject(into, device) {
   const dir = path.join(into, 'drives');

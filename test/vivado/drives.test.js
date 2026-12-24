@@ -13,7 +13,7 @@ import zlib from 'node:zlib';
 import { bitIndexXc7 } from '../../packages/silinx-fpga/src/fpga/xc7/readback.js';
 import { XC7_DB_DIR } from '../../packages/silinx-fpga/src/fpga/xc7/bitdb-node.js';
 import { vivadoExamplesConfig, vivadoWarnings } from '../vivado-examples-config.mjs';
-import { drivesProject, readDrives } from './drives-lib.mjs';
+import { DRIVES_WARNINGS, drivesProject, readDrives } from './drives-lib.mjs';
 
 const LOCAL = process.env.SILINX_ISE_HOST === 'local';
 const HOST = LOCAL ? null : /^(?:([\w.-]+)@)?([\w.:-]+)$/.exec(process.env.SILINX_ISE_HOST || '');
@@ -40,9 +40,8 @@ test('Vivado\'s bitstream drives LVCMOS33 and LVTTL at each strength with the fe
     const { lines, different } = readDrives(new Uint8Array(fs.readFileSync(path.join(dir, 'build', 'drives.bit'))), index);
     for (const l of lines) t.diagnostic(l);
     assert.equal(different.length, 0, `Vivado's drive is another than nextpnr's fork's on ${different.length} of ${lines.length} outputs:\n${different.join('\n')}`);
-    // no warnings, DRC clean (after the drives, so that a warning does not hide them)
-    assert.deepEqual(vivadoWarnings(job.lines), []);
+    // the expected warnings, DRC clean (after the drives, so that neither hides them, and together, so that neither hides the other)
     const { drc } = JSON.parse(fs.readFileSync(path.join(dir, 'build', 'reports.json'), 'utf8'));
-    assert.deepEqual(drc.rules, []);
+    assert.deepEqual({ warnings: vivadoWarnings(job.lines), drc: drc.rules }, { warnings: DRIVES_WARNINGS, drc: [] });
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });

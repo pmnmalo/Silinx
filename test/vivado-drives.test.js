@@ -15,7 +15,8 @@ import { loadBitDbXc7, XC7_DB_DIR } from '../packages/silinx-fpga/src/fpga/xc7/b
 import { fasmToFrames } from '../packages/silinx-fpga/src/fpga/xc7/frames.js';
 import { bitstreamXc7 } from '../packages/silinx-fpga/src/fpga/xc7/bitstream.js';
 import { readXdc } from '../packages/silinx-fpga/src/xdc.js';
-import { DRIVE_OUTPUTS, drivesProject, driveReader, readDrives } from './vivado/drives-lib.mjs';
+import { vivadoWarnings } from './vivado-examples-config.mjs';
+import { DRIVE_OUTPUTS, DRIVES_WARNINGS, drivesProject, driveReader, readDrives } from './vivado/drives-lib.mjs';
 
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-vivado-drives-'); });
@@ -59,6 +60,8 @@ test('the drives\' project: its HDL compiles with no warnings, its XDC gives eac
   const tcl = fs.readFileSync(path.join(gen.buildDir, 'run.tcl'), 'utf8');
   assert.match(tcl, /read_xdc \{drives\.xdc\}/);
   assert.match(tcl, /write_bitstream -force \{drives\.bit\}/);
+  // the warning of Vivado 2025.2's log on it (the scheduled run of 2026-12-24), as drives.test.js compares it
+  assert.deepEqual(vivadoWarnings(['INFO: [Synth 8-7075] Helper process launched', 'WARNING: [Synth 8-3330] design drives has an empty top module']), DRIVES_WARNINGS);
 });
 
 test('readDrives: each output\'s feature found; another one, or none, named with its pin and the drive asked', () => {
