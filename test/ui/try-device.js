@@ -161,18 +161,19 @@ export const clickBenchPart = (page, id) => page.eval((x) => {
 }, id);
 
 /** The bench's own Try it (its toolbar's, every device its Try it Properties tick, #8372): the bench's drawing opened, as its
- *  parts (a multi-device bench drawn as its components at first, #6590), its Try it clicked; once it runs. */
+ *  parts (a multi-device bench drawn as its components at first, #6590), its Try it clicked; once it runs. Clicked once,
+ *  the project and the drawing's first view loaded (#10369: clicked again until it ran, a click that landed as the run
+ *  appeared, still compiling, stopped it, and the next one compiled it again). */
 export async function tryBenchItself(page, { timeout = 120000 } = {}) {
   const ed = '.doc:not([hidden]) .circuit-editor';
-  await page.eval(async (p) => { await (await import('/js/drawings.js')).openCircuit(p); }, BENCH_DOC.slice('circ:'.length));
+  await page.eval(async (p) => {
+    await (await import('/js/project.js')).currentProject();
+    await (await import('/js/drawings.js')).openCircuit(p);
+  }, BENCH_DOC.slice('circ:'.length));
   await page.waitFor((d, e) => window.Silinx.active?.id === d && !!document.querySelector(`${e} .circ-sim-btn`), [BENCH_DOC, ed], { what: 'the bench open', timeout: 60000 });
-  // (its parts view, then its Try it: again while the drawing's load puts its components view back)
-  for (const t0 = Date.now(); !(await page.eval((e) => window.Silinx.active.circuitEditor.simulating(), ed));) {
-    const st = await page.eval((e) => ({ comp: !!document.querySelector(`${e} .circ-comp-btn.active`), off: document.querySelector(`${e} .circ-sim-btn`).disabled }), ed);
-    if (st.comp) await page.click(`${ed} .circ-comp-btn`);
-    else if (!st.off) await page.click(`${ed} .circ-sim-btn`);
-    if (Date.now() - t0 > 60000) throw new Error('the bench\'s Try it not started');
-    await new Promise((r) => setTimeout(r, 500));
-  }
+  await page.eval(() => window.Silinx.active.circuitEditor.ready);
+  if (await page.eval((e) => !!document.querySelector(`${e} .circ-comp-btn.active`), ed)) await page.click(`${ed} .circ-comp-btn`);
+  await page.waitFor((e) => !document.querySelector(`${e} .circ-comp-btn.active`) && !document.querySelector(`${e} .circ-sim-btn`).disabled, [ed], { what: 'the bench\'s Try it', timeout: 60000 });
+  await page.click(`${ed} .circ-sim-btn`);
   await onBench(page, { timeout });
 }
