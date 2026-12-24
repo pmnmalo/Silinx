@@ -63,12 +63,11 @@ test('#9996 a board\'s pins on the PS\'s EMIO lines (gpio-zynq, no terminal): a 
   assert.deepEqual([clash[0], clash[1]], ['CE', ['zybo: the PS\'s EMIO line 0 is on led[3] (pin D18), where its module\'s port led is']]);
 });
 
-test('#9996 what a Zynq\'s submission must be: its program there, right C, C allowed, no function in the PL; an address the model has not a Runtime Error', { timeout: 300000 }, async () => {
+test('#9996 what a Zynq\'s submission must be: its program there, right C, C allowed; an address the model has not a Runtime Error', { timeout: 300000 }, async () => {
   const ex = exercise(UART, [run('hello', { expect: [HELLO] })]), one = async (s, e = ex) => (await graded(e, s)).slice(0, 3);
   assert.deepEqual(await one(withDevice(UART, { ps: undefined })), ['IE', ['zybo: no program of its processing system, which this exercise\'s device runs'], []]);
   assert.deepEqual(await one(but(UART, { [MAIN]: null })), ['CE', ['zybo: no PS\'s program zybo/ps/main.c in the project'], []]);
   assert.deepEqual(await one(but(UART, { [MAIN]: 'int main(void) {\n  int a = 1\n  return a;\n}\n' })), ['CE', ['zybo/ps/main.c:3:3: \';\' expected after a declaration, not \'return\''], []]);
-  assert.deepEqual(await one(withDevice(UART, { psFn: 'zybo/gcd.c' })), ['IE', ['zybo: a function of its program in the PL is not graded'], []]);
   assert.deepEqual(await one(UART, { ...ex, allow: { languages: ['vhdl'] } }), ['IE', ['C is not allowed in this exercise'], []]);
   const [verdict, , , [[first, why]]] = await graded(ex, but(UART, { [MAIN]: '#include <stdint.h>\nint main(void) {\n  *(volatile uint32_t *)0xF8000000u = 1;\n  return 0;\n}\n' }));
   assert.deepEqual([verdict, first], ['RE', 'RE']);
@@ -78,7 +77,6 @@ test('#9996 what a Zynq\'s submission must be: its program there, right C, C all
 test('#9996 a Zynq\'s exercise: made of a bench of one device, its languages, its starter project, its expected levels filled, what its grading process is given', { timeout: 300000 }, async () => {
   const bench = projectBench(REGS.files), made = newBenchExercise('zynq', bench);
   assert.deepEqual([bench.devices.map(n => n.id), benchLanguages(bench.devices).languages, made.tests[0].ms], [['zybo'], ['vhdl', 'verilog', 'c'], 20]);
-  assert.deepEqual(projectBench(withDevice(REGS, { psFn: 'zybo/gcd.c' }).files), { error: 'zybo: a function of its program in the PL is not graded' });
   assert.equal(projectBench(withDevice(UART, { ps: undefined }).files), null, 'its processors not run: its top module is graded');
   const ex = exercise(REGS, [run('r', { expect: [{ node: 'zybo', pin: 'LED0', value: 1 }] })]);
   const files = starterProject(ex), node = JSON.parse(files.get('bench.circ.json')).parts.find(p => p.label === 'zybo');

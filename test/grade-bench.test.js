@@ -217,7 +217,7 @@ test('#7894 the console\'s lines of a bench\'s exercise in Portuguese', () => {
   assert.equal(pt('bench.exercise.json: the bench of the project, uno (arduino-uno), fpga (basys2).'), 'bench.exercise.json: a bancada do projeto, uno (arduino-uno), fpga (basys2).');
   assert.equal(pt('bench.exercise.json: test run, the expected levels of its 2 pin check(s) from the project\'s bench.'), 'bench.exercise.json: teste run, os níveis esperados das suas 2 verificação(ões) de pinos tirados da bancada do projeto.');
   assert.equal(pt('test run: the project\'s bench: at 20 ms: the terminal pc has not received "ON" (it has received nothing)'), 'teste run: a bancada do projeto: aos 20 ms: o terminal pc não recebeu "ON" (não recebeu nada)');
-  for (const line of ['no bench taken: the project has no bench of several devices.', 'the project has no bench of several devices', 'zybo: a function of its program in the PL is not graded', 'dev: a device on no board is not graded (an exercise of its top module, with its "ports", needs no board)']) assert.ok(pt(line), line);
+  for (const line of ['no bench taken: the project has no bench of several devices.', 'the project has no bench of several devices', 'dev: a device on no board is not graded (an exercise of its top module, with its "ports", needs no board)']) assert.ok(pt(line), line);
 });
 
 test('#7894 a bench\'s starter project: its devices\' empty programs and tops, in VHDL and in Verilog, its wiring the exercise\'s or none; graded with no error, never Accepted', { timeout: 180000 }, async () => {

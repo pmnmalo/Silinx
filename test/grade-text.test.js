@@ -78,7 +78,6 @@ const SAID = [
   ['the submission\'s program is MicroPython\'s: this exercise grades CircuitPython', 'o programa da submissão é de MicroPython: este exercício avalia CircuitPython'],
   ['zybo: no program of its processing system, which this exercise\'s device runs', 'zybo: sem programa do seu sistema de processamento, que o dispositivo deste exercício executa'],
   ['zybo: a program of its processing system, which this exercise\'s device does not run', 'zybo: um programa do seu sistema de processamento, que o dispositivo deste exercício não executa'],
-  ['zybo: a function of its program in the PL is not graded', 'zybo: uma função do seu programa na PL não é avaliada'],
   ['uno: no program in its folder uno/', 'uno: sem programa na sua pasta uno/'],
   ['the program could not be built here: no compiler for it', 'o programa não pôde ser compilado aqui: no compiler for it'],
   ['the program could not be run: boom', 'o programa não pôde ser executado: boom'],

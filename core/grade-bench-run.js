@@ -15,12 +15,12 @@ import { runTest, lacking, levelText, sentText, textMet, textOf } from './grade-
 const refusal = (verdict, messages) => Object.assign(new Error(messages[0]), { refused: { verdict, messages } });
 
 // the bench built to run, its boards emulated: { run, boards }. What keeps it from running is the submission's (an Interface
-// Error) when its wiring is graded, when a cable's pin has no port of its design (`lacks`), or when a Zynq's register map does
-// not fit its module (#9996), else the exercise's
-async function benchRun({ system, text, files, ports, netlists, lacks }, graded) {
-  const cannot = why => refusal(graded || lacks.length || system.nodes.some(n => n.psMap) ? 'IE' : 'GE', [`the bench cannot run: ${why}`, ...lacks]);
+// Error) when its wiring is graded, when a cable's pin has no port of its design (`lacks`), or when a Zynq's register map or its
+// function in the PL does not fit its module (#9996), else the exercise's
+async function benchRun({ system, text, files, ports, netlists, plFns, lacks }, graded) {
+  const cannot = why => refusal(graded || lacks.length || system.nodes.some(n => n.psMap || n.psFn) ? 'IE' : 'GE', [`the bench cannot run: ${why}`, ...lacks]);
   const inputs = await systemInputs(system, { nodePorts: ports, netlist: async (_, id) => netlists[id], firmware: async f => files.get(f), circuit: async () => text,
-    nodeFiles: async () => [...files.keys()] });
+    nodeFiles: async () => [...files.keys()], plFns });
   if (inputs.error) throw cannot(inputs.error);
   try { await loadEngines(inputs.system); } catch (e) { throw lacking(e.message); }
   const boards = emulationBoards(inputs.system, inputs), run = systemFromInputs(inputs.system, withBoards(inputs, boards), { record: true });   // (its FPGAs' every output, not their links' alone)
