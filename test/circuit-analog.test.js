@@ -214,3 +214,50 @@ test('edit_circuit\'s set: an analog part\'s values as written, in their ranges;
   assert.deepEqual(setPartProps(m, 'R1', { farads: 1 }), { error: 'R1 (resistor) has no property \'farads\' (ohms)' });
   assert.deepEqual(setPartProps(m, 'RV1', { pos: 120 }), { error: 'pos: position from 0 to 100 %' });
 });
+
+// an RC on a function generator's square wave (0 to 5 V, half its period each), R with the generator's 50 Ω
+const rcOnSquare = ({ hz = 100, ohms = 1000, farads = 1e-6 } = {}) => {
+  const s = createCircuitSim(circuit('rc', [{ id: 'P1', type: 'supply', x: -20, y: -20 }, { id: 'FG1', type: 'function-generator', x: 0, y: 0, hz }, { id: 'R1', type: 'resistor', x: 6, y: 0, ohms },
+    { id: 'C1', type: 'capacitor', x: 14, y: 0, farads }], [['FG1.1', 'R1.1'], ['R1.2', 'C1.1'], ['P1.2', 'FG1.2', 'C1.2']]));
+  s.run();
+  // (its steady state at `t` s: towards 5 V from its low for half a period, towards 0 V from its high for the other)
+  const tau = (ohms + 50) * farads, H = 1 / hz / 2, q = Math.exp(-H / tau);
+  const exact = (t) => { const x = t % (2 * H); return x < H ? 5 - (5 - 5 * q / (1 + q)) * Math.exp(-x / tau) : 5 / (1 + q) * Math.exp(-(x - H) / tau); };
+  return { s, exact };
+};
+
+test('#10266 the steps of an RC on a square wave: as many past 8 s as before, a few hundred a period', () => {
+  // (counted, not timed: before #10266, some 9,000 steps in these 10 ms at 2 s, and 130,000 at 8 s, where the doubles' spacing
+  // passes the loop's own rounding)
+  const { s } = rcOnSquare();
+  const steps = () => { const from = s.analogSteps(); s.advance(10e6); return s.analogSteps() - from; };
+  const goTo = (sec) => { while (s.time < sec * 1e9 - 1) s.advance(Math.min(100e6, sec * 1e9 - s.time)); };
+  goTo(2);
+  const early = steps();
+  goTo(8.02);
+  const late = steps();
+  assert.ok(early >= 200 && early < 1000, `${early} steps in a period at 2 s`);
+  assert.ok(late >= 200 && late < 1000, `${late} steps in a period at 8 s`);
+});
+
+test('#10266 its voltage against the exact one: within a millivolt; two time constants a thousand apart too', () => {
+  for (const [what, o, bound] of [['τ 1 ms on 100 Hz', {}, 1e-3], ['a slow RC, 1 kHz into τ 10 ms', { hz: 1000, ohms: 10e3 }, 2e-3]]) {
+    const { s, exact } = rcOnSquare(o);
+    s.advance(200e6);
+    let worst = 0;
+    for (let k = 0; k < 400; k++) { s.advance(25e3); worst = Math.max(worst, Math.abs(s.pinVolts('C1', 1) - exact(s.time * 1e-9))); }
+    assert.ok(worst < bound, `${what}: ${worst} V at worst`);
+  }
+});
+
+test('#10266 two time constants: 10 µs then 100 ms on one generator, in few steps', () => {
+  const s = createCircuitSim(circuit('two', [{ id: 'P1', type: 'supply', x: -20, y: -20 }, { id: 'FG1', type: 'function-generator', x: 0, y: 0, hz: 50 }, { id: 'R1', type: 'resistor', x: 6, y: 0, ohms: 1000 },
+    { id: 'C1', type: 'capacitor', x: 14, y: 0, farads: 1e-8 }, { id: 'R2', type: 'resistor', x: 6, y: 6, ohms: 100e3 }, { id: 'C2', type: 'capacitor', x: 14, y: 6, farads: 1e-6 }],
+  [['FG1.1', 'R1.1'], ['R1.2', 'C1.1', 'R2.1'], ['R2.2', 'C2.1'], ['P1.2', 'FG1.2', 'C1.2', 'C2.2']]));
+  s.run();
+  s.advance(20e6);
+  // (the fast one a square: 5 V through R1 and R2 into C2, C2 charged for 10 ms and discharged for 10 ms)
+  const tau = 101050 * 1e-6, top = 5 * (1 - Math.exp(-0.01 / tau));
+  near(s.pinVolts('C2', 1), top * Math.exp(-0.01 / tau), 1e-3, 'the slow capacitor');
+  assert.ok(s.analogSteps() < 2000, `${s.analogSteps()} steps in a period`);
+});

@@ -269,6 +269,8 @@ export function createCircuitSim(m, { nets = circuitNets(m), onLevel = null, onU
     probes: () => Object.fromEntries(m.parts.filter((p) => p.type === 'probe').map((p) => [p.id, levels[netOfPin(p.id, 1)]])),
     get time() { return time; },
     level: (net) => levels[net],
+    /** the analog side's time steps so far (0 with none, #10266) */
+    analogSteps: () => an?.steps ?? 0,
     /** a net's stamp: the same, its voltage has not changed (#10021); NaN, never the same, on an analog net, whose
      *  voltage moves in time too */
     voltsStamp: (net) => (an?.has(nodeOf[net]) ? NaN : stamps[net]),

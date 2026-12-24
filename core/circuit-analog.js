@@ -16,6 +16,11 @@ import { OUTPUT_SPEC, INPUT_SPEC, ledModel, LED_LIT, LED_MAX, LED_RATED, DIODE_M
 
 const DT_MIN = 1e-9, DT_MAX = 1e-2, DT_FIRST = 1e-8;   // (s) the time steps while the capacitors move
 const DV_STEP = 0.05;                                   // (V) the change a step aims at
+const T_ROUND = 1e-12;                                  // (s) less time than this left is a rounding, not a step (#10266)
+const DT_ROUND = 0.6e-9;                                // (s) a step this much short is a whole one: its wake-up is in whole ns (#10266)
+// (the least steps a generator's period: a scope times a crossing at a step, so a small ripple, under DV_STEP a step, is
+// still measured, #10266)
+const GEN_STEPS = { square: 200, other: 50 };
 const SETTLED = 1e-3;                                   // (V/s) slower than this, the circuit is still
 
 /** Whether a circuit is solved as a circuit too: it has an analog part. */
@@ -95,6 +100,7 @@ export function createCircuitAnalog(m, nets, { byNet }) {
 
   // ---- the nodes: the analog nets' digital nodes (regroup), then the inner ones
   let mna = null, nodeIndex = new Map(), els = [], drv = [], readSpec = new Map(), nodeNetsOf = new Map(), floating = new Set(), unknown = new Set();
+  let steps = 0;   // (its time steps so far)
   let tNow = 0, dynamic = false, dtNext = DT_FIRST, lastV = null, watchNodes = [];
   const warned = new Set(), said = [];
   let rec = null;   // (#5386: a run recorded for ngspice: each element's values as they changed, the generators' settings)
@@ -167,13 +173,13 @@ export function createCircuitAnalog(m, nets, { byNet }) {
   // the circuit `seconds` on (the drivers as they were), in steps: each aiming at DV_STEP, still once slower than SETTLED
   function integrate(seconds) {
     let left = seconds, n = 0, t = tNow;
-    while (left > 1e-15 && dynamic && n++ < 20000) {
+    while (left > T_ROUND && dynamic && n++ < 20000) {
       let dt = Math.min(left, dtNext);
       // (a generator's: a square wave's edge ends a step, its level the step's before it; a sine's at the step's end)
       const edge = Math.min(Infinity, ...gens.map((g) => generatorEdge(g.set, t)));
       if (edge - t < dt) dt = Math.max(edge - t, 1e-12);
       for (const g of gens) g.e.volts = generatorVolts(g.set, g.set.wave === 'square' ? t + dt / 2 : t + dt);
-      mna.step(dt);
+      mna.step(dt); steps++;
       left -= dt; t += dt;
       const jumped = Math.abs(t - edge) < 1e-12;
       if (jumped) { for (const g of gens) g.e.volts = generatorVolts(g.set, t + 1e-12); mna.changed(); }
@@ -186,10 +192,10 @@ export function createCircuitAnalog(m, nets, { byNet }) {
       // (the next step: twice as long at most, half at least; a step cut short by the time asked for keeps the size)
       const f = Math.min(2, Math.max(0.5, dv ? DV_STEP / dv : 2));
       // (after a square wave's edge, small steps again)
-      dtNext = jumped ? DT_FIRST : Math.min(DT_MAX, Math.max(DT_MIN, dt < dtNext ? Math.min(dtNext, dtNext * f) : dt * f, 0), toThreshold(v, prev, dt), ...gens.map((g) => (g.set.wave === 'square' ? Infinity : 1 / g.set.hz / 50)));
+      dtNext = jumped ? DT_FIRST : Math.min(DT_MAX, Math.max(DT_MIN, dt < dtNext - DT_ROUND ? Math.min(dtNext, dtNext * f) : dt * f, 0), toThreshold(v, prev, dt), ...gens.map((g) => 1 / g.set.hz / (g.set.wave === 'square' ? GEN_STEPS.square : GEN_STEPS.other)));
     }
     // (a long wait: the circuit settled; with a generator, the time it could not follow skipped)
-    if (left > 1e-15 && dynamic && !gens.length) { mna.dc(); dynamic = false; }
+    if (left > T_ROUND && dynamic && !gens.length) { mna.dc(); dynamic = false; }
     // (the next wake-up on a square wave's next edge)
     if (gens.length) dtNext = Math.max(DT_MIN, Math.min(dtNext, Math.min(...gens.map((g) => generatorEdge(g.set, t))) - t));
     checkLamps();
@@ -272,6 +278,8 @@ export function createCircuitAnalog(m, nets, { byNet }) {
       return i;
     },
     get dynamic() { return dynamic; },
+    /** the time steps taken so far: what a run costs (#10266) */
+    get steps() { return steps; },
     /** the next step (ns) while the capacitors move */
     get dtNs() { return Math.max(1, Math.round(dtNext * 1e9)); },
     warnings: () => said,
