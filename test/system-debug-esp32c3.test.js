@@ -243,3 +243,23 @@ test('#9232 the MCP: simulate stops at a line of its C, Step Out, Continue, its 
   assert.match(p.content[0].text, /^Simulate Bench: Call stack: .*main \(\w+\/main\.c:\d+\) ← _start\.$/m);
   assert.deepEqual([p.structuredContent.warnings, p.structuredContent.errors], [[], []]);
 });
+
+test('#10474 a loop of one instruction, for (;;) { }: Step Into and Step Over stop at its next turn, Step Out does not; a sleep is no step', () => {
+  for (const j of ['j L11', 'c.j L11']) {
+    const e = engine(asm(`f_main:\nL10: li a0, 3\nL11: ${j}\n${HANDLER}`), { lines: [10] }), HERE = [11, `main (${FILE}:11)`];
+    run(e, 20 * MS);
+    assert.equal(at(e)[0], 10);
+    assert.deepEqual(step(e, { mode: 'into' }), HERE);
+    for (const mode of ['into', 'over', 'into']) {
+      const n = e.node.cpu.instructions;
+      assert.deepEqual(step(e, { mode }), HERE, `${j}: ${mode}`);
+      assert.equal(e.node.cpu.instructions, n + 1, `${j}: ${mode}: one turn`);
+    }
+    assert.equal(step(e, { mode: 'out' }), null);
+  }
+  const w = engine(asm(`f_main:\nL10: li a0, 3\nL11: wfi\nL12: j L11\n${HANDLER}`), { lines: [10] });
+  run(w, 20 * MS);
+  assert.equal(at(w)[0], 10);
+  assert.equal(step(w, { mode: 'into' })[0], 11);
+  assert.equal(step(w, { mode: 'into' }), null);
+});

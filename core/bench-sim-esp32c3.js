@@ -74,7 +74,8 @@ class Esp32c3Board {
         cpu.step(left);
         // (a call left in RA the address after it: its own length, 2 or 4 bytes, so that a branch just before a call is none)
         const taken = cpu.instructions === n, after = pc + ((cpu.fetched & 3) === 3 ? 4 : 2);
-        if (cpu.pc !== pc && !this.wasReset) dbg.after(pc, sp, cpu.pc, (cpu.x[RA] >>> 0) === after ? after : 0, taken);
+        // (a loop of one instruction ran it and is back at it, #10474)
+        if ((cpu.pc !== pc || !taken) && !this.wasReset) dbg.after(pc, sp, cpu.pc, (cpu.x[RA] >>> 0) === after ? after : 0, taken);
       }
       if (this.onVar) this.vars.forEach((v, i) => { const x = this.varValue(v); if (x !== this.varLast[i]) { this.varLast[i] = x; this.onVar(v.name, chip.ps, x); } });
       if (this.onReg) for (let i = 0; i < 31; i++) if (cpu.x[i + 1] !== this.regLast[i]) { this.regLast[i] = cpu.x[i + 1]; this.onReg?.(REG_NAMES[i], chip.ps, cpu.x[i + 1] >>> 0); }

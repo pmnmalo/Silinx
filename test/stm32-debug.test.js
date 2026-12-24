@@ -181,3 +181,25 @@ test('#7068 the ELF reader shared (an MSP430\'s next, #7071): its globals those 
   assert.deepEqual(elfDebug(r.elf, names, { ram: [0x20000000, 0x20000004] }).data.map(v => v.name), ['count']);
   assert.deepEqual(elfDebug(r.elf, names, { ram: [0x20000000, 0x30000000] }), stm32Debug(r.elf, names));
 });
+
+test('#10474 a loop of one instruction, for (;;) { }: Step Into and Step Over stop at its next turn, Step Out does not; a sleep is no step', { timeout: 120000 }, async () => {
+  const stoppedIn = async (loop) => {
+    const r = await buildClang('stm32f401re', { 'n/main.c': `#include "stm32.h"\nvolatile int x;\nint main(void) {\n  x = 1;\n${loop}\n}\n` }, { dir: 'n', name: 'n' });
+    const d = stm32NodeDebug({ id: 'n' }, ['n/main.c'], r.elf);
+    const b = new Stm32Board({ ...NUCLEO, firmware: { name: 'n/out/n.elf', data: r.elf, vars: d.vars, debug: d, breaks: nodeBreaks(d, [{ file: 'n/main.c', line: 4 }]) } });
+    b.run(1e8);
+    assert.equal(at(b)[0], 4);
+    return b;
+  };
+  const b = await stoppedIn('  for (;;) { }'), HERE = [5, 'main (n/main.c:5) ← Reset_Handler'];
+  assert.deepEqual(step(b, { mode: 'into' }), HERE);
+  for (const mode of ['into', 'over', 'into']) {
+    const n = b.node.cpu.instructions;
+    assert.deepEqual(step(b, { mode }), HERE, mode);
+    assert.equal(b.node.cpu.instructions, n + 1, `${mode}: one turn`);
+  }
+  assert.equal(step(b, { mode: 'out' }), null);
+  const w = await stoppedIn('  for (;;) {\n    __asm volatile ("wfi");\n  }');
+  assert.equal(step(w, { mode: 'into' })[0], 6);
+  assert.equal(step(w, { mode: 'into' }), null);
+});

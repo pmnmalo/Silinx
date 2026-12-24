@@ -59,6 +59,8 @@ export class ArmCalls extends ProgramDebug {
   /** After a step from `pc0` (its stack pointer `sp0`), now at `pc` with `lr`: `taken`, an exception entered there. */
   after(pc0, sp0, pc, lr, taken = false) {
     if (this.mode) this.mode.ran = true;
+    // (a loop of one instruction, `for (;;) { }`, back at it, #10474: a step, no call)
+    if (!taken && pc === pc0) return;
     const f = this.frames;
     // (an exception: its handler a call from where it was taken, its return there)
     if (taken) { f.push({ from: pc0, to: pc, ret: pc0, sp: sp0 }); return; }
