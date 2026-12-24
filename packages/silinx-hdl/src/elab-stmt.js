@@ -171,7 +171,7 @@ function bindStmt0(E, s, loc) {
         // the case expression and the items are sized with each other, signed only when all are
         // (IEEE 1364-2005 9.5)
         const choices = items.flatMap(it => it.choices.filter(c => !c.range));
-        const m = Math.max(sel.t.w, ...choices.map(c => c.t.w));
+        const m = choices.reduce((w, c) => Math.max(w, c.t.w), sel.t.w);
         const ss = !!sel.t.s && choices.every(c => c.t.s);
         ctxSize(sel, m, ss);
         for (const c of choices) ctxSize(c, m, ss);

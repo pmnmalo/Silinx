@@ -704,7 +704,7 @@ function unconstrainedAggregate(E, e, expect, loc) {
     }
   }
   if (!at.size) return mk(expect.ileft ?? 0, 0, []);
-  const lo = Math.min(...at.keys()), len = Math.max(...at.keys()) - lo + 1;
+  const [lo, hi] = [...at.keys()].reduce(([a, b], i) => [Math.min(a, i), Math.max(b, i)], [Infinity, -Infinity]), len = hi - lo + 1;
   // (its elements within MAX_ELEMENTS, #3555)
   if (len > MAX_ELEMENTS) throw new ElabError(`array too large (${len} elements)`, loc);
   const elems = Array.from({ length: len }, (_, k) => at.get(lo + k));
