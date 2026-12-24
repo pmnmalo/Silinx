@@ -74,15 +74,17 @@ export class Msp430Board {
   hook() {
     const on = this.onVar || this.onReg || this.dbg.active || this.dbg.halted;
     const cpu = this.node.cpu, dbg = this.dbg;
+    let n0 = 0;   // (the instructions run before this step: a loop of one instruction ran it and is back at it, #10474)
     this.node.before = on ? () => {
       if (dbg.halted) return false;
       // (before an instruction, not in a sleep: its PC the next one's then)
       const where = dbg.active && !cpu.sleeping ? dbg.check(cpu.pc) : null;
       if (where) { this.halt(where); return false; }
+      n0 = cpu.instructions;
       return true;
     } : null;
     this.node.after = on ? (pc0, sp0) => {
-      if (dbg.active && (cpu.pc !== pc0 || cpu.tookInterrupt)) dbg.after(pc0, sp0, cpu.pc, cpu.sp, a => cpu.bus.read16(a), cpu.tookInterrupt);
+      if (dbg.active && (cpu.pc !== pc0 || cpu.instructions !== n0 || cpu.tookInterrupt)) dbg.after(pc0, sp0, cpu.pc, cpu.sp, a => cpu.bus.read16(a), cpu.tookInterrupt);
       const t = this.now;
       if (this.onVar) for (let i = 0; i < this.vars.length; i++) { const x = this.varValue(this.vars[i]); if (x !== this.varLast[i]) { this.varLast[i] = x; this.onVar(this.vars[i].name, t, x); } }
       if (this.onReg) for (const [n] of this.regNames()) { const x = this.reg(n); if (x !== this.regLast[n]) { this.regLast[n] = x; this.onReg?.(n, t, x); } }

@@ -136,7 +136,7 @@ class Rp2040CNode extends Rp2040Node {
         const pc = this.pc, where = dbg.active ? dbg.check(pc) : null;
         if (where) { dbg.halted = true; this.hit = { pc, t: this.time, ...where }; return; }
         const sp = r[13], cycles = this.execute();
-        if (this.pc !== pc) after(pc, sp, false);
+        after(pc, sp, false);
         clock.tick(cycles * this.cycleNs);
       }
       if (this.onVar) this.vars.forEach((v, i) => { const x = this.varValue(v); if (x !== this.varLast[i]) { this.varLast[i] = x; this.onVar(v.name, this.time, x); } });

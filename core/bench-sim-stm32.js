@@ -89,7 +89,8 @@ export class Stm32Board {
       if (where) { this.halt(where); return; }
       const pc0 = cpu.pc, sp0 = cpu.r[13], n0 = cpu.instructions;
       cpu.step(Math.max(1, Math.ceil((t - soc.ps) / soc.psPerCycle)));
-      if (dbg.active && cpu.pc !== pc0) dbg.after(pc0, sp0, cpu.pc, cpu.r[14], cpu.instructions === n0);
+      // (asleep, nothing ran; a loop of one instruction ran it and is back at it, #10474)
+      if (dbg.active && (cpu.pc !== pc0 || cpu.instructions !== n0)) dbg.after(pc0, sp0, cpu.pc, cpu.r[14], cpu.instructions === n0);
       if (this.onVar) for (let i = 0; i < this.vars.length; i++) { const x = this.varValue(this.vars[i]); if (x !== this.varLast[i]) { this.varLast[i] = x; this.onVar(this.vars[i].name, soc.ps, x); } }
       if (this.onReg) {
         const last = this.regLast, r = cpu.r;

@@ -193,3 +193,18 @@ test('#9231 the MCP: simulate stops at a line of a Pico\'s C built by its own Bu
   assert.match(p.content[0].text, /^Simulate Bench: Call stack: (bump \(pico\/main\.c:\d+\) ← )?main \(pico\/main\.c:\d+\) ← Reset_Handler\.$/m);
   assert.deepEqual([p.structuredContent.warnings, p.structuredContent.errors], [[], []]);
 });
+
+test('#10474 a loop of one instruction, for (;;) { }: Step Into and Step Over stop at its next turn, Step Out does not; a sleep is no step', async () => {
+  const text = (loop) => `#include "pico.h"\nvolatile int x;\nint main(void) {\n  x = 1;\n${loop}\n}\n`;
+  const { e } = await engine(text('  for (;;) { }'), { lines: [4] }), HERE = [5, 'main (pico/main.c:5) ← Reset_Handler'];
+  e.advanceTo(20 * MS);
+  assert.equal(at(e)[0], 4);
+  assert.deepEqual(step(e, { mode: 'into' }), HERE);
+  for (const mode of ['into', 'over', 'into']) assert.deepEqual(step(e, { mode }), HERE, mode);
+  assert.equal(step(e, { mode: 'out' }), null);
+  const { e: w } = await engine(text('  for (;;) {\n    __asm volatile ("wfi");\n  }'), { lines: [4] });
+  w.advanceTo(20 * MS);
+  assert.equal(at(w)[0], 4);
+  assert.equal(step(w, { mode: 'into' })[0], 6);
+  assert.equal(step(w, { mode: 'into' }), null);
+});

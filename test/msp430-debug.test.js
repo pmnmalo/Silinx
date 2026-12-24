@@ -12,10 +12,15 @@ import { msp430Debug, Msp430Calls, isMsp430Elf, msp430Ram, msp430Memory } from '
 import { nodeBreaks } from '../core/bench-breaks.js';
 import { stackText } from '../core/bench-debug.js';
 import { MSP430_GCC } from '../core/msp430-gcc-pin.js';
+import { Msp430Board } from '../core/bench-sim-msp430.js';
 import { Msp430, assemble, parseHex } from '../packages/silinx-msp430/src/index.js';
 
 process.env.SILINX_MSP430_GCC_DIR ??= path.join(os.tmpdir(), 'silinx-msp430-gcc-tests', MSP430_GCC.version);
 const { serverMsp430Gcc } = await import('../server/msp430-gcc.js');
+
+// an assembled program's bytes (a Map by address) as an Intel HEX's text, a record each
+const hexOf = (bytes) => [...[...bytes].map(([a, x]) => [1, a >> 8, a & 255, 0, x]), [0, 0, 0, 1]]
+  .map((r) => `:${[...r, -r.reduce((x, y) => x + y, 0) & 255].map((x) => x.toString(16).toUpperCase().padStart(2, '0')).join('')}`).join('\n');
 
 const C = `#include <msp430.h>
 volatile unsigned count;
@@ -155,4 +160,30 @@ test('#7071 a CALL of the next instruction a call (the start-up code\'s CALL #ma
   // (PUSH #after: the next instruction's address on the stack, no call)
   step();
   assert.deepEqual([cpu.pc, cpu.sp, dbg.frames.length], [symbols.get('after'), 0x03fc, 1]);
+});
+
+test('#10474 a loop of one instruction, for (;;) { }: Step Into and Step Over stop at its next turn, Step Out does not; a sleep is no step', () => {
+  const stoppedIn = (loop) => {
+    const { bytes, symbols } = assemble(['.org 0xC000', 'start: mov #0x0400, SP', 'main: mov #0x5A80, &0x0120', ...loop, '.org 0xFFFE', '.word start'].join('\n'));
+    const lines = ['main', 'l3', 'l4'].filter((n) => symbols.has(n)).map((n, k) => ({ file: 'msp/main.s', line: k + 2, addr: symbols.get(n) }));
+    const debug = { file: 'msp/main.s', code: {}, lines, routines: [{ name: 'main', addr: symbols.get('main') }], data: [] };
+    const b = new Msp430Board({ firmware: { name: 'p.hex', data: hexOf(bytes), debug, breaks: nodeBreaks(debug, [{ file: 'msp/main.s', line: 2 }]) } });
+    assert.equal(b.finished, null);
+    b.run(1e9);
+    assert.equal(at(b)[0], 2);
+    return b;
+  };
+  const at = (b) => { const h = b.takeBreak(); return h && [h.line, stackText(b.debugState().stack)]; };
+  const step = (b, mode) => { assert.equal(b.resume({ mode }), null); b.run(b.now + 1e9); return at(b); };
+  const b = stoppedIn(['l3: jmp l3']), HERE = [3, 'main (msp/main.s:3)'];
+  assert.deepEqual(step(b, 'into'), HERE);
+  for (const mode of ['into', 'over', 'into']) {
+    const n = b.node.cpu.instructions;
+    assert.deepEqual(step(b, mode), HERE, mode);
+    assert.equal(b.node.cpu.instructions, n + 1, `${mode}: one turn`);
+  }
+  assert.equal(step(b, 'out'), null);
+  const w = stoppedIn(['l3: bis #0x10, SR', 'l4: jmp l3']);   // (CPUOFF)
+  assert.equal(step(w, 'into')[0], 3);
+  assert.equal(step(w, 'into'), null);
 });

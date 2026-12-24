@@ -202,3 +202,22 @@ test('#6609 the MCP\'s simulate: its steps after a breakpoint, each stop and its
   const none = await call('simulate', { project: 'dbg', time_ns: 1e5, debug: ['into'] });
   assert.deepEqual(none.structuredContent.warnings, ['WARNING: Simulate Bench: debug: no processor stopped, the steps from \'into\' on not taken']);
 });
+
+test('#10474 a loop of one instruction on an AVR and a PIC24: Step Into and Step Over stop at its next turn, Step Out does not', () => {
+  const avr = avrAssemble(['ldi r16, 1', 'main: rjmp main']), pic = assembleProgram(['.global __reset', '__reset: nop', 'main: bra main', 'config __FWDT, FWDTEN_OFF']);
+  assert.deepEqual([avr.errors, pic.errors], [[], []]);
+  for (const [id, p, make, line] of [['uno', avr, (firmware) => new AvrNode({ firmware }), 1], ['pic', pic, (firmware) => pic24Contract({ firmware }), 2]]) {
+    const debug = { file: 'main.asm', code: p.code, routines: Object.entries(p.labels).map(([name, addr]) => ({ name, addr })) }, sim = new SystemSim();
+    sim.addNode(id, make({ name: 'p.hex', data: p.hex, debug, breaks: nodeBreaks(debug, [{ file: 'main.asm', line }]) }));
+    assert.equal(sim.run(1e9).stopped?.line, line, id);
+    let last = sim.stopped.t;
+    for (const mode of ['into', 'into', 'over']) {
+      assert.equal(sim.resume({ mode }), null);
+      const { stopped } = sim.run(sim.now + 1e9);
+      assert.deepEqual([stopped?.line, stopped?.t > last], [line + 1, true], `${id}: ${mode}`);
+      last = stopped.t;
+    }
+    sim.resume({ mode: 'out' });
+    assert.equal(sim.run(sim.now + 1e9).stopped, undefined, id);
+  }
+});

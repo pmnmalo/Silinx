@@ -4452,7 +4452,8 @@ The bench's Try it:
   lists them, a row each, on the signals the run has; on OK they are kept and watched from the run's time on. The MCP: `set_process_properties`' `simulation: { triggers }`; `simulate` stops at the
   first (`stopped: { trigger, saw, time }`), its `debug: ['continue']` goes on to the next (`stops`). A Try it run has none.
 - **The debugger** (#6609, #6541's phase 4a, `core/bench-debug.js`, after #6565's breakpoints): a stopped processor's
-  steps in the view's bar, **Step Into** (to the next line's instruction, into a call), **Step Over** (to the next line
+  steps in the view's bar, **Step Into** (to the next line's instruction, into a call; at a loop of one
+  instruction, `for (;;) { }`, its next turn, #10474), **Step Over** (to the next line
   in its routine or a caller: a call run through), **Step Out** (until its routine returns: the next line in a caller),
   **Run to Cursor** (the line of its source's editor's cursor, a breakpoint used once; a line with no instruction its
   next one's), **Run** on; a breakpoint on the way stops any of them. **Pause** while it runs stops the first processor
