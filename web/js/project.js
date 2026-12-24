@@ -89,8 +89,9 @@ function inOrder(fn) {
 /** Once the openings and closings asked for so far are done (#7074: a project opened by the wizard is S.project as its
  *  opening starts; its drawings' check, its documents and its status come after). */
 export const projectSettled = () => inOrder(() => {});
-/** Opens a project (startup: the last one reopened at start-up, where the user was, #1191). */
-export function openProject(name, { startup = false } = {}) {
+/** Opens a project (startup: the last one reopened at start-up, where the user was, #1191; finish: what is left to write in
+ *  a project just made, the page's commands waiting for it too, #10309). */
+export function openProject(name, { startup = false, finish = null } = {}) {
   if (!startup) requested = true;
   // (the page's commands wait until it is read, #9934: its opening opens the gate, or its end when it was not opened; not
   // from now while a command still changes the project left, #9938: what it runs itself would wait for this opening, and
@@ -102,7 +103,7 @@ export function openProject(name, { startup = false } = {}) {
         if (blockedByRun('Open Project') || !await commandsDone()) return;
         read = closeGate();
       }
-      return await openProjectNow(name, { startup, read });
+      return await openProjectNow(name, { startup, read, finish });
     } finally { viewOpening(false); read?.(); watchedOpen(); }
   });
 }
@@ -130,7 +131,7 @@ let requested = false;
 export const projectRequested = () => requested;
 export function closeProject() { return inOrder(closeProjectNow); }
 
-async function openProjectNow(name, { startup = false, read = () => {} } = {}) {
+async function openProjectNow(name, { startup = false, read = () => {}, finish = null } = {}) {
   if (blockedByRun('Open Project')) return;
   // (a project followed whose following ended, #4198: its changes kept or not, as the user says, before it closes)
   if (api.following && !await (await import('./collab-leave.js')).leaveFollowed()) return;
@@ -178,7 +179,7 @@ async function openProjectNow(name, { startup = false, read = () => {} } = {}) {
   // (its processes, drawn empty as its opening began, #10093, now that it is read: with no module to select and no top, as
   // an Arduino's, nothing else drew them again, its Simulation tab empty, #10174)
   renderProcesses();
-  read();
+  if (!finish) read();
   // (a design project's: no device, #3891)
   // (a processor board's single device project, #5756: its board, not the internal device)
   const proc = mcuBoard(processorBoardOf(S.project));
@@ -207,6 +208,8 @@ async function openProjectNow(name, { startup = false, read = () => {} } = {}) {
   // (saved by a newer Silinx: said, #4756, core/doc-format.js; read-only, #7190)
   const newer = newerProject(S.project);
   if (newer) logWarning(newer);
+  // (its board's pins written, #10309, before any command that waits: a process built it with none)
+  if (finish) { await finish(); read(); }
   // the processes' status of the last run, its synthesis up to date or not (#280), restored before the project is
   // used: not awaited, it drew the Processes panel again under a double-click on a process and Implement Design
   // then did not start, or synthesized again (#346)

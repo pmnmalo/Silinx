@@ -323,7 +323,9 @@ function renderProcessTree(host, defs) {
 // Only the ISE implementation runs are exclusive (one build directory); simulation, check syntax,
 // schematics, editors and programming run in the browser or independently and stay available.
 const ISE_PROCS = FLOW_PROCS;
-export async function runProcess(p) {
+// (while a project opens: once it is read, its board's pins written, #10309; the gate as the page's commands, #9934)
+export const runProcess = p => throughGate(p.label, () => runProcessNow(p));
+async function runProcessNow(p) {
   if (procState.busy && ISE_PROCS.includes(p.id)) { logError('An implementation is already running (use Stop to cancel it)'); return; }
   try { await p.run(); }
   catch (e) { uiLog(`ERROR: ${e.message}`, 'err'); console.error(e); }
