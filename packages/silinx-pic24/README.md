@@ -154,6 +154,10 @@ const node = new Pic16Node({ device: device.PIC16F628A, hex });   // (or Pic16Mc
 - not modelled: capture and compare, the USART's synchronous modes, the reference's voltage on RA2 for who is outside, the
   comparators' response time, MCLR held (its fall is one reset), the clock out on RA6.
 
+`Picdem4` puts an 18-pin chip on Microchip's PICDEM 4 (its guide, DS51337B): `new Picdem4(node.mcu, { jumpers })`, with its
+LEDs (`leds()`), buttons (`press('S1')`), potentiometers (`setPotentiometer('R33', 0.5)`), clocks and jumpers; not its LCD
+nor its RS-232 port. The chips it takes: `PICDEM_4.chips`.
+
 Its reference is the PIC16F87XA's data sheet (DS39582C). It is checked against that only: not yet against MPLAB X's
 simulator (its comparison is ready, `test/fixtures/pic16-mplab/` in Silinx's repository) nor a device. Two things the
 data sheet does not settle, as they are here: after an instruction (RETFIE too) that lets a waiting interrupt in, one

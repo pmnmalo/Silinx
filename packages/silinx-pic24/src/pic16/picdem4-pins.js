@@ -1,0 +1,28 @@
+// silinx-pic24 - the PICDEM 4's pins, data alone (#10068): what Microchip's demonstration board connects to an 18-pin
+// PIC16 in its socket U7, from its user's guide of 2007 (DS51337B: "A.n" its hardware detail's sections, table A-1, its
+// schematic figure A-7).
+//
+//   LEDs               D9, D11, D13, D15 on RA0 to RA3 by the jumper J22, D8, D10, D12, D14 on RB4 to RB7 by J21: lit by a 1
+//                      (A.2, figure A-7)
+//   buttons            S1 on RA4, S2 on RA5 (MCLR), S3 on RB0: a press grounds the pin, pulled to 1 (A.5, table A-1)
+//   potentiometers     R33, R34, R15, R12 on RA0 to RA3 by J24 to J27: 0 to 5 V (A.7, figure A-7)
+//   oscillators        an RC of about 2 MHz on OSC1 by J14; 32.768 kHz on RB6 and RB7, Timer1's, by J7 and J9; no
+//                      crystal and no canned oscillator fitted (A.6, table 2-1)
+//   RS-232             TX RB5, RX RB2 (J18, J19), turned on by RB3 (A.4, table A-1): not the PIC16F62XA's USART's pins
+//   LCD                through a second PIC (U3), its clock on RB4 and its data on RB1 (A.14, table A-1)
+
+export const PICDEM_4 = {
+  /** The chips of its socket U7 that are emulated, its first the one it has unless another is chosen. */
+  chips: ['PIC16F628A', 'PIC16F627A', 'PIC16F648A'],
+  leds: { D9: 'RA0', D11: 'RA1', D13: 'RA2', D15: 'RA3', D8: 'RB4', D10: 'RB5', D12: 'RB6', D14: 'RB7' },
+  buttons: { S1: 'RA4', S2: 'RA5', S3: 'RB0' },
+  analog: { R33: 'RA0', R34: 'RA1', R15: 'RA2', R12: 'RA3' },
+  rs232: { tx: 'RB5', rx: 'RB2', on: 'RB3' },
+  lcd: { clock: 'RB4', data: 'RB1' },
+  /** The jumper of each part, and those on unless others are given: all of these, the guide's for its demonstration
+   *  (section 2.1: J7, J9 and J24 to J27 on, the others as one likes). */
+  jumpers: { ledsA: 'J22', ledsB: 'J21', R33: 'J24', R34: 'J25', R15: 'J26', R12: 'J27', timer1: ['J7', 'J9'], rc: 'J14' },
+  on: ['J7', 'J9', 'J14', 'J21', 'J22', 'J24', 'J25', 'J26', 'J27'],
+  fosc: 2e6,
+  timer1Hz: 32768,
+};
