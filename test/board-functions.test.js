@@ -135,6 +135,23 @@ test('#5496 a PICDEM 4\'s pins as its PIC16F628A\'s data sheet has them (DS40044
   }
 });
 
+test('#5496 the five small boards\' pins: an ESP8266\'s own SPI and UARTs, its A0; an nRF52840\'s UART on two pins; a XIAO\'s as its chip\'s DevKit', () => {
+  // (ESP8266EX data sheet 7.1, tables 4-3 and 4-6)
+  assert.deepEqual([of('d1-mini', 'GPIO13'), of('d1-mini', 'GPIO15'), of('d1-mini', 'GPIO2'), of('d1-mini', 'GPIO1'), of('d1-mini', 'GPIO16'), of('d1-mini', 'A0')], [
+    ['gpio io', 'pwm out', 'uart UART0 rx', 'uart UART0 cts (not run)', 'spi SPI1 mosi', 'i2c io'], ['gpio io', 'pwm out', 'uart UART0 tx', 'uart UART0 rts (not run)', 'spi SPI1 ss (not run)', 'i2c io'],
+    ['gpio io', 'pwm out', 'uart UART1 tx', 'i2c io'], ['gpio io', 'uart UART0 tx', 'i2c io'], ['gpio io', 'i2c io'], ['adc in']]);
+  assert.deepEqual([...boardFunctions('nodemcu-v1').pins], [...boardFunctions('d1-mini').pins]);
+  // (its PWM's pins and its UARTs' its engine's)
+  const text = fs.readFileSync(new URL('../core/esp8266-python.js', import.meta.url), 'utf8');
+  assert.ok(text.includes('if self._pin in (1, 3, 16) or self._pin in (9, 10):') && text.includes('if (t, r) not in ((1, 3), (15, 13)):') && text.includes('t, r = 2, -1'));
+  assert.deepEqual([of('nano-33-ble', 'P35'), of('nano-33-ble', 'P4')], [['gpio io', 'pwm out', 'uart UART0 tx', 'uart io (not run)', 'spi io', 'i2c io'], ['gpio io', 'adc in', 'pwm out', 'uart io (not run)', 'spi io', 'i2c io']]);
+  assert.deepEqual(pinsOf('nano-33-ble', (f) => f.kind === 'uart' && f.run), ['P35', 'P42']);
+  for (const [xiao, kit] of [['xiao-esp32c3', 'esp32-c3-devkitm'], ['xiao-esp32s3', 'esp32-s3-devkitc']]) {
+    const same = boardFunctions(kit).pins;
+    for (const [pin, fs] of boardFunctions(xiao).pins) if (same.has(pin)) assert.deepEqual(fs, same.get(pin), `${xiao} ${pin}`);
+  }
+});
+
 test('#5496 pins as their chips\' documents have them, and what a run does not do said', () => {
   assert.deepEqual(of('arduino-uno', 'D11'), ['gpio io', 'pwm OC2A out', 'spi SPI mosi']);
   assert.deepEqual(of('arduino-nano', 'A6'), ['adc in']);
