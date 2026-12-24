@@ -9,6 +9,7 @@ import {
 import { SimError, opposed } from './interp.js';
 import * as V from './values.js';
 import { asText, bindExpr, bindTo, edgeOperand, hierResolve, lookupScoped, slvNum, strAsLogic } from './elab-expr.js';
+import { aliasBounds } from './elab-instance.js';
 import { CALL_NESTING_MESSAGE, MAX_CALL_NESTING, MAX_VLOG_CALL_NESTING, callNestingMessage } from './util.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 
@@ -459,7 +460,9 @@ function bindSubprogram(entry, args, key, sigActuals, consts) {
     decl.params.forEach((p, k) => {
       if (sigActuals?.[k]) {
         const a = sigActuals[k];
-        sc.def(p.name, { kind: 'alias', rv: a.rv, lv: a.lv, t: a.rv.t });
+        // (with the bounds and the direction its own subtype gives, its elements the actual's left to right, #10272)
+        const own = n => n && aliasBounds(FE, p, n, decl.name), rv = own(a.rv);
+        sc.def(p.name, { kind: 'alias', rv, lv: own(a.lv), t: rv.t });
         fn.params.push({ alias: true, dir: p.dir, name: p.name });
         return;
       }

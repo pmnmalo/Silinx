@@ -113,6 +113,8 @@ const HDL_PT_PATTERNS = [
   [/^'value of '(.*)' is not supported$/, "'value de '$1' não é suportado"],
   [/^'(\S+) requires a whole signal$/, "'$1 precisa de um sinal inteiro, não de uma parte"],
   [/^attribute '(\S+) is not supported$/, "o atributo '$1 não é suportado"],
+  [/^parameter '(.*)' of '(.*)' has (\S+) elements, and its actual has (\S+)$/, "o parâmetro '$1' de '$2' tem $3 elementos, e o objeto que lhe é dado tem $4"],
+  [/^parameter '(.*)' of '(.*)': an array of vectors against its actual's direction \((.*), its actual's (.*)\) is not supported$/, "parâmetro '$1' de '$2': um array de vetores no sentido contrário ao do objeto que lhe é dado ($3, o dele $4) não é suportado"],
   [/^alias '(.*)' has (\S+) elements, and the object it names has (\S+)$/, "o alias '$1' tem $2 elementos, e o objeto a que dá nome tem $3"],
   [/^alias '(.*)': an array of vectors against its object's direction \((.*), its object's (.*)\) is not supported$/, "alias '$1': um array de vetores no sentido contrário ao do seu objeto ($2, o do objeto $3) não é suportado"],
   [/^inout port '(.*)' of '(.*)' goes against the direction of its actual: not supported for an array of vectors$/, "o porto inout '$1' de '$2' tem o sentido contrário ao do que lhe está ligado: não suportado num array de vetores"],

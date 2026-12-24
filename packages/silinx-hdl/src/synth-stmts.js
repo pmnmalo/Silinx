@@ -204,7 +204,7 @@ export function mountStatements(ctx) {
           }
         }
         const v = e(s.value, ctx);
-        const val = s.target.k === 'cat' ? fit(v.x, v.w, v.s, L.w) : fitTarget(v, s.target, L.w);
+        const val = fit(v.x, v.w, v.s, L.w);   // (at its target's width; integers: their range's)
         const to = s.nb && mode === 'proc' ? '<=' : '=';
         return L.apart ? writeApart(L, to, val, s, ctx, ind) : write(L, to, val, ind);
       }
@@ -298,7 +298,7 @@ export function mountStatements(ctx) {
         if (mode !== 'fn') fail('return outside a function', s);
         if (!s.value) return `${ind}__ret = 1;\n`;
         const v = e(s.value, ctx), rw = wOf(ctx.fn.retT);
-        return `${ind}${ctx.base} = ${fitTarget(v, { t: ctx.fn.retT }, rw)};\n${ind}__ret = 1;\n`;
+        return `${ind}${ctx.base} = ${fit(v.x, v.w, v.s, rw)};\n${ind}__ret = 1;\n`;
       }
       case 'null': case 'report': case 'textio': return '';   // (messages: not synthesized)
       // (an assertion: for the formal verification only, a VHDL note's a message; in a function, not checked)
@@ -328,6 +328,7 @@ export function mountStatements(ctx) {
     const sub = { proc: ctx.proc, fn: ctx.fn, locals: new Map(), base: `${ctx.base}_${(f.name || 'proc').replace(/[^\w]/g, '_')}${taskN++}`, flags: ctx.flags, subst: new Map(), parent: ctx, level: f.level };
     let pre = '', post = '';
     f.params.forEach((p, k) => {
+      if (p.alias) return;   // (a signal parameter: its actual itself, in the body, #10272)
       const a = s.args[k], out = s.outTargets?.[k];
       if (p.dir === 'in' || (!out && a)) {
         // in parameter: a copy (the procedure may assign its own copy)
@@ -352,11 +353,6 @@ export function mountStatements(ctx) {
     }
     (ctx.extraLocals ||= []).push(...sub.locals.values(), ...(sub.extraLocals || []));
     return pre + body + post;
-  }
-
-  // the value of an assignment at the width of its target (integers: their range width)
-  function fitTarget(v, target, w) {
-    return fit(v.x, v.w, v.s, w);
   }
 
   // whole-array assignment (array signal <= constant or another array)

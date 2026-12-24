@@ -705,12 +705,18 @@ function elabGenIf(E, it) {
 // An alias's object `n` with the bounds and the direction of the alias's own subtype, when it gives some (alias z :
 // std_logic_vector(3 downto 0) is x;, #10265): its leftmost element is the object's. (An array of vectors: in
 // its object's direction only, a value being kept from its lowest index, #10271.)
-export function aliasBounds(E, d, n) {
+export function aliasBounds(E, d, n, proc = null) {
   const t = d.type ? elabType(E, d.type, true) : null, o = n.t;
   if (!t || t.unconstrained || t.kind !== o.kind || (t.kind !== 'logic' && t.kind !== 'array') || t.scalar || o.scalar) return n;
   const len = x => (x.kind === 'array' ? x.len : x.w), range = x => `${x.left} ${x.desc ? 'downto' : 'to'} ${x.right}`;
-  if (len(t) !== len(o)) throw new ElabError(`alias '${d.name}' has ${len(t)} elements, and the object it names has ${len(o)}`, d.loc);
+  if (len(t) !== len(o)) {
+    throw new ElabError(proc ? `parameter '${d.name}' of '${proc}' has ${len(t)} elements, and its actual has ${len(o)}`
+      : `alias '${d.name}' has ${len(t)} elements, and the object it names has ${len(o)}`, d.loc);
+  }
   if (t.left === o.left && t.right === o.right) return n;
-  if (against(t, n)) throw new ElabError(`alias '${d.name}': an array of vectors against its object's direction (${range(t)}, its object's ${range(o)}) is not supported`, d.loc);
+  if (against(t, n)) {
+    throw new ElabError(proc ? `parameter '${d.name}' of '${proc}': an array of vectors against its actual's direction (${range(t)}, its actual's ${range(o)}) is not supported`
+      : `alias '${d.name}': an array of vectors against its object's direction (${range(t)}, its object's ${range(o)}) is not supported`, d.loc);
+  }
   return { ...n, t: { ...o, left: t.left, right: t.right, desc: t.desc, ...(t.kind === 'array' ? { lo: t.lo } : {}) } };
 }
