@@ -187,8 +187,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   alike; a top without it (a schematic's, gates-fpga's) keeps the header's pins, active high as the header is, so that
   what it reads and lights is what it means; not a board's own part on a global clock's pin, where nextpnr routes a button
   through the clock network and warns (the Tang Primer 25K Dock's S1: its buttons the Pmod's), nor the Tang Nano 9K's
-  LEDs, in bank 3 at 1.8 V where the display's J7 pins drive at 3.3 V (gowin_pack takes one output standard per bank: its
-  LEDs the header's); a design with a port named after the board's own part too, `dip_n` beside `sw`: that port on the
+  LEDs, in bank 3 at 1.8 V as J7's pins 79 to 86, the display's among them (#9709: an example's `led` is the header's
+  LEDs); a design with a port named after the board's own part too, `dip_n` beside `sw`: that port on the
   board's part and the other on the whole header, never a pin twice), the ports left by direction on the free switches, buttons and LEDs only when they
   are of no kind or a switch's or a button's; **a port the board has no part for is left unconnected**, its bits commented out in
   the file as before, and the console says it (`WARNING: s3e_starter/constraints/digital_clock.ucf: the Xilinx Spartan-3E
