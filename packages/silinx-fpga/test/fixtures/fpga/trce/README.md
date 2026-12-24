@@ -59,7 +59,8 @@ trce's data sheet of each, as `pads-trce.json`. pads_33 and pads_25: outputs of 
 LVCMOS25) and inputs of those standards; inputs_low: inputs of 1.8, 1.5 and 1.2 V; bram_33 and bram_25: a block RAM fed from the
 pads; lock33: examples/lock-fpga on LVCMOS33, in no fit. test/s3e-pads-trce.test.js checks the pads' figures against them.
 
-`ioregs-10164-*.xdl.gz` (#10164): Silinx's routings, with nextpnr (XC3S250E-CP132), of five small designs with registers in the IOBs, and
+`ioregs-10164-*.xdl.gz` (#10164): Silinx's routings, with nextpnr (XC3S250E-CP132), of eight small designs with registers in the IOBs, and
 `ioregs-10164-trce.json`: of each, trce's minimum periods and ISE 14.7's delay of each connection, in the order of timingGraph's
 ([load pin, ns]). ioreg_in, ioreg_out: input, output and output-enable registers with their enables and set / resets; ioreg_ddr: both
-edges; ioreg_second: the second flip-flops, IFF2 and OFF2; held_bus: a bidirectional bus, in no fit. test/s3e-ioregs-trce.test.js reads them.
+edges; ioreg_second: the second flip-flops, IFF2 and OFF2; held_bus: a bidirectional bus, in no fit; next_ddr, next_second and
+next_ctl: more of O2, SR, REV and the enables, in no fit. test/s3e-ioregs-trce.test.js reads them.

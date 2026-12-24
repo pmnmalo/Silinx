@@ -120,9 +120,11 @@ export const SPEED_4 = {
   // of five others). The IOB's registers' (#96, #10164): trce's, one value each on ten routings: Tiockiq clock -> IQ1 / IQ2, Tioock the
   // setup at O1, Tioock2 at O2, Tiotck at T1 (T2, which the flow never uses, taken the same), Tioceck at ICE, OCE and TCE, Tiosrck at SR of the
   // input registers and of the output and output-enable ones (synchronous); wireIQ, wireT: added to a wire out of IQ1 / IQ2 and into T1
-  // (the medians of 64 and 5 connections; on 35 and 8 of two designs held out, the rms error from 0.35 to 0.14 and 0.26 to 0.06 ns)
+  // (the medians of 64 and 5 connections; on 35 and 8 of two designs held out, the rms error from 0.35 to 0.14 and 0.26 to 0.06 ns); wireO2, wireCtl: into O2,
+  // and into SR, REV and the enables (the medians of 12 and 96 connections; on 14 and 64 of three designs held out, from 0.41 to 0.32 and
+  // 0.32 to 0.22 ns)
   pad: {
-    Tiopi: 1.300, Tioop: 3.248, early: 0.260, wire: 0.170, wireIQ: 0.271, wireT: 0.243,
+    Tiopi: 1.300, Tioop: 3.248, early: 0.260, wire: 0.170, wireIQ: 0.271, wireT: 0.243, wireO2: 0.137, wireCtl: 0.173,
     Tiockiq: 0.508, Tioock: 0.684, Tioock2: 0.650, Tiotck: 0.483, Tioceck: 0.737, Tiosrck: { I: 1.259, O: 0.952, T: 0.952 },
     std: {
       LVCMOS33: { Tiopi: 1.726, Tioop: 2.983, drives: { 2: [7.853, 7.438], 4: [4.460, 4.083], 6: [3.603, 2.959], 8: [3.260, 2.912], 12: [2.983, 2.864], 16: [2.996, 2.864] } },
@@ -277,7 +279,14 @@ const regOutputs = device => pinNodes(device, '_regOut', /^SLICE/, /^[XY]Q$/);
 /** Every node that is an output pad's data pin, its output enable, an IOB's input register's output. */
 const IOB_SITE = /^(IOB|IBUF|DIFF[MS]I?)$/;
 const padOutputs = device => pinNodes(device, '_padOut', IOB_SITE, /^O1$/), padEnables = device => pinNodes(device, '_padT', IOB_SITE, /^T1$/);
+const padSeconds = device => pinNodes(device, '_padO2', IOB_SITE, /^O2$/), padControls = device => pinNodes(device, '_padCtl', IOB_SITE, /^(SR|REV|[IOT]CE)$/);
 const padRegOutputs = device => pinNodes(device, '_padIQ', IOB_SITE, /^IQ[12]$/);
+
+/** What a model adds to a wire into each node that is an IOB's pin (0 of any other): node -> ns. */
+function padWires(device, P) {
+  const into = [[P?.wire, padOutputs], [P?.wireT, padEnables], [P?.wireO2, padSeconds], [P?.wireCtl, padControls]].filter(([ns]) => ns).map(([ns, nodes]) => [ns, nodes(device)]);
+  return n => into.reduce((sum, [ns, nodes]) => sum + (nodes[n] ? ns : 0), 0);
+}
 
 /** The delay of each node of the device for a model (ns): Float32Array (cached per model). */
 export function nodeDelays(device, model = SPEED_4) {
@@ -286,8 +295,8 @@ export function nodeDelays(device, model = SPEED_4) {
   const cls = nodeClasses(device);
   const lut = lutPinIndex(device), lp = model.lutPin || [0, 0, 0, 0];
   const d = new Float32Array(cls.length);
-  const pads = model.pad?.wire ? padOutputs(device) : null, ens = model.pad?.wireT ? padEnables(device) : null;
-  for (let n = 0; n < cls.length; n++) d[n] = model.wire[cls[n]] + (lut[n] ? lp[lut[n] - 1] : 0) + (pads?.[n] ? model.pad.wire : 0) + (ens?.[n] ? model.pad.wireT : 0);
+  const pad = padWires(device, model.pad);
+  for (let n = 0; n < cls.length; n++) d[n] = model.wire[cls[n]] + (lut[n] ? lp[lut[n] - 1] : 0) + pad(n);
   device._nodeDelay.set(model, d);
   return d;
 }
@@ -340,7 +349,7 @@ export function pathDelay(path, tree, device, model = SPEED_4) {
   }
   const lut = model.lutPin && lutPinIndex(device)[path[path.length - 1]];
   const P = model.pad, end = path[path.length - 1];
-  const pad = (P?.wire && padOutputs(device)[end] ? P.wire : 0) + (P?.wireT && padEnables(device)[end] ? P.wireT : 0) + (P?.wireIQ && padRegOutputs(device)[path[0]] ? P.wireIQ : 0);
+  const pad = padWires(device, P)(end) + (P?.wireIQ && padRegOutputs(device)[path[0]] ? P.wireIQ : 0);
   return routed ? d + (lut ? model.lutPin[lut - 1] : 0) + pad : 0;
 }
 
