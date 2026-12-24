@@ -47,9 +47,9 @@ export class Ra4m1 extends Soc {
     for (const o of OTHER) new NotModelled(this, o);
     this.cpu.tickers.push(this);
     this.cpu.clock = () => this.time;
-    // (any reset, the program's own by AIRCR's SYSRESETREQ too: the core's, then the whole part's)
+    // (at any reset of the core, the bootloader's part)
     const core = this.cpu.reset.bind(this.cpu);
-    this.cpu.reset = () => { core(); this.resetPeripherals(); if (this.start) this.enter(this.start); };
+    this.cpu.reset = () => { core(); if (this.start) this.enter(this.start); };
   }
 
   /** A word of the option-setting memory, in the flash. */
@@ -61,10 +61,18 @@ export class Ra4m1 extends Soc {
     this.flash.bytes.fill(0xff);
     for (const s of image.segments) this.bus.load(s.address, s.bytes);
     this.cpu.reset();
+    this.resetPeripherals();
   }
 
+  /** The power-on's reset: every register. */
   resetPeripherals() {
     for (const p of [this.icu, this.system, this.fcache, ...this.agts, ...this.scis.values(), this.io]) p.reset();
+  }
+
+  /** A software reset (table 5.3): every register but the reset flags, the sub-clock's and LOCO's, and the AGTs'. */
+  systemReset() {
+    this.system.softwareReset();
+    for (const p of [this.icu, this.fcache, ...this.scis.values(), this.io]) p.reset();
   }
 
   /** The program at `at` entered as a bootloader does: VTOR its table, its stack, its reset handler. */

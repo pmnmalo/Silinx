@@ -43,7 +43,7 @@ ${enumIrqs(IRQ_RA4M1)}
 ${block('R_SYSTEM', [[0x00, 1, 'HOCOCR2'], [0x0c, 2, 'SBYCR'], [0x1c, 4, 'MSTPCRA'], [0x20, 4, 'SCKDIVCR'], [0x26, 1, 'SCKSCR'],
     [0x2a, 1, 'PLLCR'], [0x2b, 1, 'PLLCCR2'], [0x31, 1, 'MEMWAIT'], [0x32, 1, 'MOSCCR'], [0x36, 1, 'HOCOCR'], [0x38, 1, 'MOCOCR'],
     [0x3c, 1, 'OSCSF'], [0x3e, 1, 'CKOCR'], [0xa0, 1, 'OPCCR'], [0xa2, 1, 'MOSCWTCR'], [0xa5, 1, 'HOCOWTCR'], [0xaa, 1, 'SOPCCR'],
-    [0x3fe, 2, 'PRCR'], [0x410, 1, 'RSTSR0'], [0x411, 1, 'RSTSR2'], [0x413, 1, 'MOMCR'], [0x480, 1, 'SOSCCR'], [0x481, 1, 'SOMCR'],
+    [0xc0, 2, 'RSTSR1'], [0x3fe, 2, 'PRCR'], [0x410, 1, 'RSTSR0'], [0x411, 1, 'RSTSR2'], [0x413, 1, 'MOMCR'], [0x480, 1, 'SOSCCR'], [0x481, 1, 'SOMCR'],
     [0x490, 1, 'LOCOCR']])}
 /* the module stops (MSTPCRA is R_SYSTEM's): a bit at 0 starts its module */
 ${block('R_MSTP', [[0, 4, 'MSTPCRB'], [4, 4, 'MSTPCRC'], [8, 4, 'MSTPCRD']])}
@@ -95,7 +95,7 @@ ${Object.entries(EVENTS).sort((a, b) => a[1] - b[1]).map(([n, v]) => `#define EL
 /* the bits: a block's every instance has its first's names (R_SCI0_SCR_TE_Msk is R_SCI2's too) */
 ${bits([
     ...of('R_SYSTEM_HOCOCR', { HCSTP: 0 }), ...of('R_SYSTEM_MOCOCR', { MCSTP: 0 }), ...of('R_SYSTEM_MEMWAIT', { MEMWAIT: 0 }),
-    ...of('R_SYSTEM_OSCSF', { HOCOSF: 0, MOSCSF: 3, PLLSF: 5 }), ...of('R_SYSTEM_OPCCR', { OPCMTSF: 4 }), ...of('R_SYSTEM_PRCR', { PRC0: 0, PRC1: 1, PRC3: 3 }),
+    ...of('R_SYSTEM_OSCSF', { HOCOSF: 0, MOSCSF: 3, PLLSF: 5 }), ...of('R_SYSTEM_OPCCR', { OPCMTSF: 4 }), ...of('R_SYSTEM_RSTSR0', { PORF: 0 }), ...of('R_SYSTEM_RSTSR1', { SWRF: 2 }), ...of('R_SYSTEM_RSTSR2', { CWSF: 0 }), ...of('R_SYSTEM_PRCR', { PRC0: 0, PRC1: 1, PRC3: 3 }),
     ...of('R_FCACHE_FCACHEE', { FCACHEEN: 0 }), ...of('R_FCACHE_FCACHEIV', { FCACHEIV: 0 }),
     ...of('R_MSTP_MSTPCRB', { MSTPB22: 22, MSTPB29: 29, MSTPB30: 30, MSTPB31: 31 }), ...of('R_MSTP_MSTPCRD', { MSTPD2: 2, MSTPD3: 3 }),
     ...of('R_PMISC_PWPR', { PFSWE: 6, B0WI: 7 }),
