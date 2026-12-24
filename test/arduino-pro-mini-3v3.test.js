@@ -49,6 +49,25 @@ test('#10430 the Pro Mini at 3.3 V: the other\'s pins, places, chip and drawing;
   assert.match(x, />8 MHz</);
 });
 
+test('#10121 #10430 both Pro Minis\' names drawn clear of the parts and of the pins\' names around them', () => {
+  // (a letter of Arial bold: at most half its size wide on average here, measured in Chrome; 1.2 px under its line, 0.92 of its size over it)
+  const box = (x, y, t, size, anchor, turned) => {
+    const w = t.length * size / 2, a = anchor === 'start' ? 0 : w / 2;
+    return turned ? [x - 0.92 * size, y - w / 2, x + 1.3, y + w / 2] : [x - a, y - 0.92 * size, x - a + w, y + 1.3];
+  };
+  for (const id of [ID, FIVE]) {
+    const art = arduinoArt(mcuBoard(id)).art.replace(/<g .*?<\/g>/g, '');
+    const texts = [...art.matchAll(/<text x="([\d.]+)" y="([\d.]+)" [^>]*font-size="([\d.]+)" text-anchor="(\w+)"([^>]*)>([^<]*)</g)].map((m) => ({ t: m[6], b: box(+m[1], +m[2], m[6], +m[3], m[4], m[5].includes('rotate(')) }));
+    const rects = [...art.matchAll(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/g)].slice(1).map((m) => ({ t: `the part at ${m[1]}, ${m[2]}`, b: [+m[1], +m[2], +m[1] + +m[3], +m[2] + +m[4]] }));
+    const name = texts.find((q) => q.t === mcuBoard(id).name);
+    assert.ok(name && rects.length > 10 && texts.length > 28, id);
+    for (const q of [...rects, ...texts.filter((x) => x !== name)]) {
+      const gap = Math.max(q.b[0] - name.b[2], name.b[0] - q.b[2], q.b[1] - name.b[3], name.b[1] - q.b[3]);
+      assert.ok(gap >= 2, `${id}: its name ${gap.toFixed(1)} px from ${q.t}`);
+    }
+  }
+});
+
 test('#10430 its adapter, its bootloader, its builds: 57600 baud as the other\'s, arduino-cli\'s 8 MHz board, F_CPU 8000000', () => {
   assert.deepEqual([MCU_USB[ID], BOOTLOADERS[ID]], [MCU_USB[FIVE], BOOTLOADERS[FIVE]]);
   assert.equal(BOOTLOADERS[ID].baud, 57600);
@@ -64,7 +83,7 @@ test('#10430 its adapter, its bootloader, its builds: 57600 baud as the other\'s
 test('#10430 a 5 V board\'s pin on one of its pins: warned; its own on a 5 V board\'s: no warning of a voltage too high', () => {
   const end = (id, board, dir) => ({ id, kind: 'mcu', board, firmware: `${id}/a.hex`, interfaces: [{ kind: 'gpio', name: 'g', dir, pins: ['D2'] }] });
   const said = (from, to) => checkSystem({ nodes: [end('a', from, 'out'), end('b', to, 'in')], links: [{ id: 'w', kind: 'gpio', a: 'a.g', b: 'b.g' }] }, { modules: {} }).map((d) => [d.severity, d.message]);
-  assert.deepEqual(said(FIVE, ID), [['warning', 'w: a\'s D2, a 5 V output, drives b\'s D2, a 3.3 V input of the Arduino Pro Mini 3.3 V: a level shifter or a divider on the real boards']]);
+  assert.deepEqual(said(FIVE, ID), [['warning', 'w: a\'s D2, a 5 V output, drives b\'s D2, a 3.3 V input of the Arduino Pro Mini 3.3 V: the real board may be damaged; use a level shifter or a divider']]);
   assert.deepEqual([said(ID, FIVE), said(ID, ID)], [[], []]);
 });
 

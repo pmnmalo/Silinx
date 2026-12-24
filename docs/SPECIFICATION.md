@@ -5001,7 +5001,7 @@ chosen as the device's board on this computer, so Program takes it without askin
   design), one with neither LEDs nor a display, and a programmer that cannot pick a board by its serial number (iMPACT,
   xc3sprog: `Identify needs djtgcfg (Digilent Adept), adepttool or openFPGALoader`).
 - A microcontroller board's sign (`core/identify-mcu.js`, `server/board-identify-mcu.js`), its flash never written: an
-  Arduino Uno's, Nano's, Pro Mini's or Mega 2560's, a reset through its serial port's DTR (a Leonardo's, its chip's own USB, restarts nothing:
+  Arduino Uno's, Nano's, Pro Mini's or Mega 2560's, a reset through its serial port's DTR (a Leonardo's and a Pro Micro's, their chip's own USB, restart nothing:
   no sign, refused, said, #10566) (its port, arduino-cli's board list's, opened and closed;
   on Windows by PowerShell's `SerialPort`): its bootloader flashes its L LED, then its sketch runs again, untouched; a port
   open in another program (a Serial Monitor) or none found, said. An STM32 board's (the Nucleos: LD2 on PA5; Blue Pill and Black

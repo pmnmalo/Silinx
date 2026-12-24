@@ -65,7 +65,7 @@ test('#10430 its USB\'s ids, its builds: a Leonardo\'s at 8 MHz; not Web Serial\
 test('#10430 a 5 V board\'s pin on one of its pins: warned; its own on a 5 V board\'s: no warning of a voltage too high', () => {
   const end = (id, board, dir) => ({ id, kind: 'mcu', board, firmware: `${id}/a.hex`, interfaces: [{ kind: 'gpio', name: 'g', dir, pins: ['D2'] }] });
   const said = (from, to) => checkSystem({ nodes: [end('a', from, 'out'), end('b', to, 'in')], links: [{ id: 'w', kind: 'gpio', a: 'a.g', b: 'b.g' }] }, { modules: {} }).map((d) => [d.severity, d.message]);
-  assert.deepEqual(said(FIVE, ID), [['warning', 'w: a\'s D2, a 5 V output, drives b\'s D2, a 3.3 V input of the SparkFun Pro Micro 3.3 V: a level shifter or a divider on the real boards']]);
+  assert.deepEqual(said(FIVE, ID), [['warning', 'w: a\'s D2, a 5 V output, drives b\'s D2, a 3.3 V input of the SparkFun Pro Micro 3.3 V: the real board may be damaged; use a level shifter or a divider']]);
   assert.deepEqual([said(ID, FIVE), said(ID, ID)], [[], []]);
 });
 

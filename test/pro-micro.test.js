@@ -124,6 +124,9 @@ test('#10121 the Uno\'s examples, wired to D11, D12, D13 and A4: not made on it,
   const text = fs.readFileSync(new URL('../examples/blinky-arduino/bench/bench.circ.json', import.meta.url), 'utf8');
   assert.deepEqual(exampleOnBoard({ name: 'blinky-arduino', board: 'arduino-uno' }, { path: 'bench.circ.json', text }, ID),
     { error: 'blinky-arduino is wired to the Arduino Uno\'s pins, not the SparkFun Pro Micro\'s: start the SparkFun Pro Micro\'s project empty' });
+  const nano = fs.readFileSync(new URL('../examples/blinky-nano33ble/bench/bench.circ.json', import.meta.url), 'utf8');
+  assert.deepEqual(exampleOnBoard({ name: 'blinky-nano33ble', board: 'nano-33-ble' }, { path: 'bench.circ.json', text: nano }, ID),
+    { error: 'blinky-nano33ble is wired to the Arduino Nano 33 BLE Rev2\'s pins, not the SparkFun Pro Micro\'s: start the SparkFun Pro Micro\'s project empty' });
   assert.deepEqual(MCU_USB[ID].map((u) => `${u.vendor}:${u.product}`), ['1b4f:9205', '1b4f:9206', '2341:8036']);
   const none = matchBoards({ nodes: [{ id: 'micro', kind: 'mcu', board: ID }] }, []).nodes[0].message;
   assert.deepEqual([adapterNote({ board: ID }), none], [null, 'micro: no board connected for it (SparkFun Pro Micro, USB 1b4f:9205 or 1b4f:9206 or 2341:8036)']);

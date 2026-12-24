@@ -60,6 +60,7 @@ test('#7604 the bench\'s processor board changed: in place, its program kept, it
 
 test('#10121 a supply called VCC, a Pro Mini\'s: the wires of its pins\' own supply on the other board\'s, else on one of its voltage, else removed; no VCC, by its name alone', () => {
   for (const [from, to, want] of [['arduino-uno', 'arduino-pro-mini', { '5V': 'VCC', '3V3': null }], ['arduino-pro-mini', 'arduino-uno', { VCC: '5V' }],
+    ['arduino-uno', 'arduino-pro-mini-3v3', { '5V': 'VCC', '3V3': 'VCC' }], ['arduino-pro-mini-3v3', 'arduino-uno', { VCC: '5V' }], ['arduino-pro-mini', 'pro-micro-3v3', { VCC: 'VCC' }],
     ['arduino-pro-mini', 'nano-33-ble', { VCC: '3V3' }], ['arduino-uno', 'nano-33-ble', { '5V': null, '3V3': '3V3' }]]) {
     const old = { id: 'A1', type: from, x: 0, y: 0 }, now = { ...old, type: to }, pins = partPins(now), at = (n) => partPins(old).find((q) => q.name === n);
     for (const [name, on] of Object.entries(want)) {
@@ -119,6 +120,6 @@ test('#10124 an Uno R4 and an Uno: neither changed for the other, their C writte
   const m = bench('uart-avr'), r4 = normalizeCircuit({ name: 'bench', parts: [{ id: 'A1', type: 'uno-r4-minima', label: 'unor4', firmware: 'unor4/build/unor4.hex' }], wires: [] });
   for (const lang of ['c', 'cpp']) assert.ok(!M.processorTargets(part(m, 'uno'), lang).some((t) => t.id === 'uno-r4-minima'), lang);
   assert.deepEqual(M.processorTargets(r4.parts[0], 'c').map((t) => t.id), ['uno-r4-wifi'], 'the same RA4M1');
-  assert.deepEqual(M.changedProcessorPart(m, 'M1', 'uno-r4-minima'), { error: 'uno: its program in C does not run on the Arduino Uno R4 Minima (Arduino): a board of its type, Arduino (arduino-nano, arduino-mega, arduino-leonardo, chip:atmega328p-pdip28), or a MicroPython program on another type' });
+  assert.deepEqual(M.changedProcessorPart(m, 'M1', 'uno-r4-minima'), { error: 'uno: its program in C does not run on the Arduino Uno R4 Minima (Arduino): a board of its type, Arduino (arduino-nano, arduino-pro-mini, arduino-pro-mini-3v3, arduino-mega, arduino-leonardo, pro-micro, pro-micro-3v3, chip:atmega328p-pdip28), or a MicroPython program on another type' });
   assert.deepEqual(M.changedProcessorPart(r4, 'A1', 'arduino-uno'), { error: 'unor4: its program in C does not run on the Arduino Uno (Arduino): a board of its type, Arduino (uno-r4-wifi), or a MicroPython program on another type' });
 });

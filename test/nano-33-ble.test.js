@@ -37,7 +37,7 @@ test('#10124 the board: an Arduino in MicroPython alone, its pins, buses and LED
   const b = mcuBoard(ID);
   assert.deepEqual([b.name, b.arch, mcuType(b), b.port, b.mcu, b.clockHz, b.vio, b.led, b.ledOn, b.firmwares, b.network, processorNodeId(ID)],
     ['Arduino Nano 33 BLE Rev2', 'nrf52840', 'avr', 'nrf', 'nRF52840', 64e6, 3.3, 'P13', undefined, ['py'], undefined, 'nano33ble']);
-  assert.deepEqual(boardsOfType('avr').map((x) => x.id), ['arduino-uno', 'arduino-nano', 'arduino-mega', 'arduino-leonardo', ID, 'uno-r4-minima', 'uno-r4-wifi']);
+  assert.deepEqual(boardsOfType('avr').map((x) => x.id), ['arduino-uno', 'arduino-nano', 'arduino-pro-mini', 'arduino-pro-mini-3v3', 'arduino-mega', 'arduino-leonardo', 'pro-micro', 'pro-micro-3v3', ID, 'uno-r4-minima', 'uno-r4-wifi']);
   assert.deepEqual([...b.pins].sort(), Object.keys(PINOUT).map((n) => `P${num(n)}`).sort());
   const P = (n) => `P${num(n)}`;
   assert.deepEqual([b.uarts, b.spis, b.i2cs], [{ UART0: { tx: P('TX'), rx: P('RX') } }, { SPI0: { sck: P('D13'), mosi: P('D11'), miso: P('D12'), ss: P('D10') } }, { I2C0: { scl: P('A5'), sda: P('A4') } }]);

@@ -30,7 +30,8 @@ export function proMiniArt(board, C) {
     + box(C.metal)([288, 82, 46, 46]) + `<circle cx="288" cy="82" r="10" fill="#c9a850"/>` + svgText(256, 84, 'Reset', { size: 7, fill: C.silk, rotate: true })
     // (its ATmega328P turned 45 degrees, its pin 1 toward the serial header)
     + `<g transform="rotate(-45 180 84)">${ic(149, 53, 62, 62, [board.mcu, `${board.clockHz / 1e6} MHz`], 8)}<circle cx="156" cy="60" r="3" fill="#2c2c2c"/></g>`
-    + svgText(46, 88, board.name, { size: 7, fill: C.silk, rotate: true })
+    // (its name, between the names by its upper pins and the lower capacitor, clear of both: the 3.3 V one's too, the longer)
+    + svgText(46, 74, board.name, { size: 7, fill: C.silk, rotate: true })
     + names;
   return { art, W: a.w, H: a.h, at, l, on };
 }
