@@ -52,8 +52,8 @@ export function place(device, order, lowered, { its, kept, apart = false, codes 
   const big = objects.filter((o) => o.size > BIG).sort((x, y) => y.size - x.size), small = objects.filter((o) => o.size <= BIG);
   const beside = besideOthers(device, codes), first = small.filter((o) => beside.has(o)).sort((x, y) => beside.get(y) / y.size - beside.get(x) / x.size), then = small.filter((o) => !beside.has(o));
   for (const o of [...big, ...first, ...order.flatMap((f) => then.filter((x) => x.fn === f)), ...then.filter((x) => !x.fn)]) {
-    // (the runtime's functions have no line of the program's)
-    const { at, name } = o.fn?.runtime ? o.fn : { at: o.sym?.at ?? o.fn?.at, name: o.name };
+    // (the compiler's own functions have no line of the program's, but a call's)
+    const own = o.fn && (o.fn.runtime || o.fn.header || o.sym?.at?.file.startsWith('<')), at = own ? o.fn.called ?? null : o.sym?.at ?? o.fn?.at, { name } = own ? o.fn : o;
     if (o.size > most) throw new CompileError(at, `${name} has ${o.size} bytes, and the ${device.name} has ${most} together at most`);
     const busy = (a) => (!o.fn || apart ? all.has(a) : shared.has(a) || together.get(o.fn).some((f) => taken.get(f).has(a)));
     const addr = fits(o.size > BIG ? [...runs].reverse() : runs, o.size, busy);

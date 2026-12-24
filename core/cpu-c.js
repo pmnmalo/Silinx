@@ -21,7 +21,7 @@ const C_LIB = ['assert.h', 'ctype.h', 'errno.h', 'float.h', 'inttypes.h', 'iso64
 const CPU_C = {
   pic24: { name: 'XC16 C', compiler: 'XC16', build: 'Build', headers: ['xc.h', 'libpic30.h', /^p24\w+\.h$/i] },
   // (a PIC16's, #10325: Silinx's own compiler, the C library's headers it has)
-  pic16: { name: 'PIC16 C', compiler: 'Silinx\'s PIC16 C compiler', build: 'Build', lib: ['stdbool.h', 'stddef.h', 'stdint.h', 'string.h'], headers: ['xc.h'] },
+  pic16: { name: 'PIC16 C', compiler: 'Silinx\'s PIC16 C compiler', build: 'Build', lib: ['stdbool.h', 'stddef.h', 'stdint.h', 'stdio.h', 'string.h'], headers: ['xc.h'] },
   avr: { name: 'Arduino C/C++', compiler: 'avr-gcc', build: 'Build',
     headers: ['Arduino.h', 'HardwareSerial.h', 'Print.h', 'Stream.h', 'WString.h', 'pins_arduino.h', 'Wire.h', 'SPI.h', 'EEPROM.h', 'SoftwareSerial.h',
       /^avr\/\w+\.h$/, /^util\/\w+\.h$/] },

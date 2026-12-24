@@ -366,6 +366,7 @@ export class Parser extends Declarations {
     const e = this.expression();
     this.need(';');
     this.warn(at, ofStatement(e));
+    if (e.op === 'call' && e.fn.print) e.fn.print.alone++;   // (its count is not used)
     return { s: 'expr', e, at };
   }
 

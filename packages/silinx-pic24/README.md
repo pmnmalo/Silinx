@@ -239,6 +239,11 @@ else for (const e of r.errors) console.log(`${e.file}:${e.line}: ${e.text}`);
   `<stdint.h>`, `<stddef.h>` and `<stdbool.h>` too.
 - **`<string.h>`:** `strlen`, `strcpy`, `strncpy`, `strcat`, `strcmp`, `strncmp`, `strchr`, `memcpy`, `memset` and `memcmp`, each in the
   program only when it is called; a source is in either memory. `strchr` in a `const` gives a pointer to a `const`.
+- **`<stdio.h>`:** `printf` and `sprintf`, of whole numbers and text: `%d %i %u %x %X %o` (`h`, `hh` and `l` before them), `%c`, `%s`, `%%`, with C's flags,
+  a width and a precision up to 200. The format is a string written in the call, read by the compiler: the program has what
+  its formats ask for and no more. A value that is not what its conversion takes is an error (`%d` of a `long`). `printf` sends each
+  character by the program's own `void putch(char c)`; without one it is an error. As the C standard says, and avr-libc does
+  not, `%hhd` cuts its value to a `char` and `%.0d` of a 0 writes nothing. `%f`, `%p`, `%*d` and `snprintf` are errors too.
 - **The data EEPROM**, by `<xc.h>` too: `eeprom_read(address)`, `eeprom_write(address, value)`, and `__EEPROM_DATA`, 8 bytes each time, in
   the `.hex` from address 0. Both functions wait for a write in progress; `eeprom_write` returns with its own going on, and turns the
   interrupts off in its sequence alone. The program and the interrupt share one address register: a program that the interrupt may come
@@ -246,7 +251,7 @@ else for (const e of r.errors) console.log(`${e.file}:${e.line}: ${e.text}`);
 - **Bit-fields**, unsigned or `_Bool`, in bytes: from bit 0, in the byte of the one before where it fits, never over two (at most 8 bits).
   One of a single bit is set and cleared by one instruction. One of several is its byte read and written back: what the interrupt
   writes in that byte in between is lost, and it is warned of (but by a pointer): `di()` and `ei()` around it, or two bytes.
-- **What it has not is an error on its line**, never other code: `float`, recursion, pointers to functions, `printf` and assembly.
+- **What it has not is an error on its line**, never other code: `float`, recursion, pointers to functions and assembly.
 - **The interrupt:** `void __interrupt() isr(void)`, one, with `ei()` and `di()`. It keeps W, STATUS, PCLATH, and FSR and the compiler's
   own bytes where it changes them. A function that it and the program both call is there twice, each with its own memory. One that
   takes longer than the time between two interrupts leaves the program almost none, as on the chip.

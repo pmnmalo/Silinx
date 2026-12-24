@@ -60,12 +60,13 @@ function build(files, device, report, apart) {
   }
   const configuration = configurationWords(device, names.settings, configs, report);
   if (report.errors.length) return null;
+  const library = shared.library.all(shared.names.get('putch'));
   const lowered = new Map([[READ, { name: READ.name, code: [], calls: new Map() }]]), runtime = new Runtime(names);
   for (const f of functions) {
     report.where = () => f.at;
     try { lowered.set(f, lowerFunction(f, runtime)); } catch (e) { if (!(e instanceof CompileError)) throw e; report.error(e.at, e.message); }
   }
-  for (const f of shared.library.made.values()) lowered.set(f, lowerFunction(f, runtime));
+  for (const f of library) lowered.set(f, lowerFunction(f, runtime));
   for (const f of runtime.made.values()) lowered.set(f, lowerFunction(f, runtime));
   linked(functions, shared, lowered, report);
   if (report.errors.length) return null;

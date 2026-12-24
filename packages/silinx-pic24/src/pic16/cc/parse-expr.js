@@ -4,6 +4,7 @@
 import { CompileError } from './report.js';
 import { I16, U8, VOID, bitType, constantType } from './types.js';
 import { STRING_FUNCTIONS, headerOf } from './library.js';
+import { PRINT_FUNCTIONS } from './print.js';
 import { ofCut, ofOperation } from './warnings.js';
 import { address, assign, binary, cast, choice, constant, deref, isConst, member, sizeOf, unary, value } from './tree.js';
 
@@ -149,7 +150,7 @@ export class Expressions {
     if (headerOf(t.t)) return this.libraryCall(t);
     if (this.headers.has('string.h') && /^(str|mem)[a-z]+$/.test(t.t)) this.fail(`${t.t} is not supported: <string.h> has ${STRING_FUNCTIONS.join(', ')}`, t);
     if (CORE.includes(t.t) || /^(__delay_[mu]s|_delay)$/.test(t.t)) this.fail(`${t.t} needs #include <xc.h>`, t);
-    if (/^s?n?printf$|^putch$/.test(t.t)) this.fail(`${t.t} is not supported`, t);
+    if (/^(v?f?s?n?printf|f?puts|f?putc|putchar)$/.test(t.t)) this.fail(`${t.t} is not supported: <stdio.h> has ${PRINT_FUNCTIONS.join(', ')}`, t);
     throw new CompileError(t, `there is no function ${t.t}: declare it before it is called`);
   }
 
@@ -157,7 +158,14 @@ export class Expressions {
   libraryCall(t) {
     const header = headerOf(t.t);
     if (!this.headers.has(header)) this.fail(`${t.t} needs #include <${header}>`, t);
-    const list = this.args(), to = list[0] && value(list[0]).type, data = Boolean(to?.pointer && !to.const);
+    const list = this.args();
+    if (header === 'stdio.h') {
+      const { fn, args, warning } = this.shared.library.prints.call(t.t, list, t);
+      this.warn(t, warning);
+      this.shared.called.set(fn, t);
+      return this.call(fn, t, args);
+    }
+    const to = list[0] && value(list[0]).type, data = Boolean(to?.pointer && !to.const);
     const e = this.call(this.shared.library.get(t.t, data), t, list), { eepromBytes, name } = this.chip.device;
     this.shared.called.set(e.fn, t);
     if (header === 'xc.h' && isConst(e.args[0]) && e.args[0].v >= eepromBytes) this.warn(t, `${e.args[0].v} is outside the ${name}'s EEPROM: it has ${eepromBytes} bytes, 0 to ${eepromBytes - 1}`);

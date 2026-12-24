@@ -1,5 +1,5 @@
 // silinx-pic24/pic16-cc - C's preprocessor (#10325): a source's tokens with its #includes, its macros and its #ifs done, and the
-// #pragma config settings apart. The headers <xc.h>, <stdint.h>, <stddef.h>, <stdbool.h> and <string.h> have no text: their names are the compiler's (names.js, library.js).
+// #pragma config settings apart. The headers <xc.h>, <stdint.h>, <stddef.h>, <stdbool.h>, <string.h> and <stdio.h> have no text: their names are the compiler's (names.js, library.js).
 
 import { tokens, charValue, intValue } from './lex.js';
 import { CompileError, EndError } from './report.js';
@@ -12,6 +12,7 @@ const HEADERS = {
   'stdint.h': '',
   'stddef.h': '#define NULL ((void *)0)',
   'string.h': '#define NULL ((void *)0)',
+  'stdio.h': '#define NULL ((void *)0)',
   'stdbool.h': '#define bool _Bool\n#define true 1\n#define false 0',
 };
 // (a source's files one inside another, and its tokens with its #includes and its macros done: far more than any chip's program takes)
