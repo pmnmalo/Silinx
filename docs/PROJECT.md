@@ -1055,6 +1055,8 @@ storage, which no other program writes, tells nothing). The folder is looked at 
 - the project is listened to before its files are read, and what changes while it opens is shown once it is open; listened to
   late, or again (the server restarted, the connection broken), the project is read again and what another program changed
   meanwhile is told as any change (#10113); an opening waits 100 ms at most to be listened to, a big folder's looked back at;
+- what the page itself saves while it starts to listen, or while it looks back, is its own, never told to it (#10226); the
+  project's other tabs are told it as another tab's;
 - a document whose file changes while it is being opened shows the disk's version once it is open (#10113);
 - a drawing another program is still writing keeps its document as it was: its file is read again until it is whole, for one
   second, then each time it changes; one still not whole after that second is said, `ERROR: cannot open <file>: …` (#10113);

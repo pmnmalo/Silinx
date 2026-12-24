@@ -121,7 +121,10 @@ async function catchUp(name) {
   for (const [path, text] of had) {
     if (!now.has(path) || !tree.has(path)) continue;
     const disk = read.get(path) ?? await api.readFile(name, path).catch(() => text);
-    if (changedUnder(disk, { had: text, text, own: api.ownTag?.(name, path, text) ?? null })) changes.push({ path, kind: 'changed' });
+    const other = () => changedUnder(disk, { had: text, text, own: api.ownTag?.(name, path, text) ?? null });
+    if (!other()) continue;
+    await api.ownSent?.();   // (this page's own write, its answer not come yet: known by it, #10226)
+    if (other()) changes.push({ path, kind: 'changed' });
   }
   if (changes.length) await applyChanges({ project: name, changes });
 }

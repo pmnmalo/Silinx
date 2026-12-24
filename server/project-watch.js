@@ -60,6 +60,9 @@ export function createProjectWatcher({ dirOf, busy = () => false, interval = 500
   // key -> how many Git commands run in it, watched yet or not: a page may listen only once its command runs (Open and
   // Pull), or leave the project and open it again meanwhile (#9901)
   const commands = new Map(), running = name => commands.get(keyOf(name)) || 0;
+  // key -> the holds of it not released yet, watched yet or not (#10226): a page that listens once its request runs is not
+  // told of what that request writes
+  const holding = new Map();
   const watched = new Map();   // key -> { name, dir, listeners, snap, holds, writers, timer, inflight, next, wasBusy, resync, releases, ready }
   const NOBODY = Symbol('a hold of no page');
   const keyOf = name => String(name).toLowerCase();   // (case-insensitive file systems: one folder)
@@ -136,6 +139,7 @@ export function createProjectWatcher({ dirOf, busy = () => false, interval = 500
       w.timer = setInterval(() => { if (Date.now() - (w.lookedAt || 0) >= SLOW * (w.took || 0)) poll(w, { after: false }).catch(() => {}); }, interval);
       w.timer.unref?.();
       watched.set(key, w);
+      for (const h of holding.get(key) || []) enter(w, h);
     }
     w.listeners.set(onChange, client || null);
     return () => {
@@ -179,18 +183,30 @@ export function createProjectWatcher({ dirOf, busy = () => false, interval = 500
     };
   }
 
+  // a hold counted by who watches the project (the last of them: a page may leave it and open it again meanwhile)
+  function enter(w, h) {
+    h.w = w;
+    w.holds++;
+    if (!h.known) w.opaque++;
+    w.writers.add(h.client || NOBODY);
+  }
+
   // known: every write of the request recorded (server/own-writes.js), so that another process's changes meanwhile are
   // told; else (a request of git's, a merge's) every change made while it holds the project is taken for its own
   function hold(name, client = null, { known = false } = {}) {
-    const w = watched.get(keyOf(name));
-    if (!w) return () => {};
-    w.holds++;
-    if (!known) w.opaque++;
-    w.writers.add(client || NOBODY);
+    const key = keyOf(name), h = { client, known, w: null };
+    if (!holding.has(key)) holding.set(key, new Set());
+    holding.get(key).add(h);
+    if (watched.has(key)) enter(watched.get(key), h);
     let done = false;
     return () => {
       if (done) return;
-      done = true; w.holds--; w.resync = true; w.releases++;
+      done = true;
+      const all = holding.get(key), w = h.w;
+      all.delete(h);
+      if (!all.size) holding.delete(key);
+      if (!w) return;   // (no page listened)
+      w.holds--; w.resync = true; w.releases++;
       if (!known) { w.opaque--; w.opaqueResync = true; w.opaqueReleases++; }
       if (!w.holds) wake(w);
       poll(w).catch(() => {});
