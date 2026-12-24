@@ -95,7 +95,7 @@ const caseAttrs = s => CASE_ATTRS[s.q] ?? '';
 
 export function mountStatements(ctx) {
   const {
-    name, S, e, fail, firstWrites, fit, formal, frameCtx, isMem, localName, nullVec, packVal, place, placeText, posExpr,
+    name, S, e, fail, firstWrites, fit, formal, frameCtx, isMem, localName, nullVec, packVal, place, startWords, placeText, posExpr,
     sigName, truth, wOf, wiredDrv
   } = ctx;
 
@@ -350,9 +350,7 @@ export function mountStatements(ctx) {
     // the procedure's own variables start at their declared values on every call
     const init0 = f.frameInit ? f.frameInit() : [], params = new Set(f.params.map(p => p.i));
     for (const [i, l] of sub.locals) {
-      const v = typeof i === 'number' && !params.has(i) ? init0[i] : undefined;
-      if (!v || Array.isArray(v) || v.str !== undefined || l.t.kind === 'array' || !(v.w > 0) || v.x === (1n << BigInt(v.w)) - 1n) continue;
-      pre += `${ind}${l.name} = ${lit(V.resize(v, wOf(l.t)), wOf(l.t))};\n`;
+      if (typeof i === 'number' && !params.has(i)) for (const x of startWords(l.name, init0[i], l.t)) pre += `${ind}${x}\n`;
     }
     (ctx.extraLocals ||= []).push(...sub.locals.values(), ...(sub.extraLocals || []));
     return pre + body + post;

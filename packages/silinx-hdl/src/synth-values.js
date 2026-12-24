@@ -6,7 +6,7 @@ import * as V from './values.js';
 import { bitpos, psliceLo } from './interp.js';
 import { TAB_ROOT, balanced, esc, esign, lit, signedInt, synthWidth } from './synth-verilog.js';
 
-/** { S, U, e, e0, fieldOff, fit, frameCtx, isMem, isRec, localName, nullVec, packVal, sized, wOf } of toVerilog (shiftMems(): its current values). */
+/** { S, U, e, e0, fieldOff, fit, frameCtx, isMem, isRec, localName, nullVec, packVal, sized, startWords, wOf } of toVerilog (shiftMems(): its current values). */
 export function mountValues(ctx) {
   const {
     name, asSign, bin, call, constSig, decls, fail, lowBits, narrowIndex, place, placeText, posExpr, romRef, shiftMems,
@@ -58,6 +58,13 @@ export function mountValues(ctx) {
     if (t.fields) for (let k = t.fields.length - 1; k >= 0; k--) put(v[k], t.fields[k].t);
     else for (let k = 0; k < (t.len ?? v.length); k++) put(v[k], t.elem);
     return V.mk(w, bv, bx);
+  };
+  // the assignments of the value v that a variable or a signal of type t starts with: an array's word by word, a record's
+  // its fields packed (#10465); none of a value wholly unknown
+  const startWords = (name, v, t) => {
+    if (isMem(t)) return Array.isArray(v) ? v.flatMap((x, k) => startWords(`${name}[${k}]`, isMem(t.elem) ? packVal(x, t.elem) : x, isMem(t.elem) ? { w: wOf(t.elem) } : t.elem)) : [];
+    const w = wOf(t), pv = Array.isArray(v) ? packVal(v, t) : v;
+    return !pv || pv.v === undefined || !(pv.w > 0) || pv.x === (1n << BigInt(pv.w)) - 1n ? [] : [`${name} = ${lit(V.resize(pv, w), w)};`];
   };
   // a vector of no bit (a VHDL null range): not declared, not assigned
   const nullVec = t => t?.kind === 'logic' && t.w === 0;
@@ -260,5 +267,5 @@ export function mountValues(ctx) {
     return null;
   }
 
-  return { S, U, e, e0, fieldOff, fit, frameCtx, isMem, isRec, localName, nullVec, packVal, sized, wOf };
+  return { S, U, e, e0, fieldOff, fit, frameCtx, isMem, isRec, localName, nullVec, packVal, sized, startWords, wOf };
 }
