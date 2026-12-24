@@ -908,7 +908,7 @@ XDL designs with no nets, every RAMB16BWER, RAMB8BWER or DSP48A1 site of the par
   at the parity's (`fieldIndices`, checked on every pair).
 - **With nets** (`ise-s6.sh impl`: block RAMs in both slots, at 36 and 18 / 9 bits, on one clock or two, a DSP48A1
   with every register): a block RAM's clock pin with a net sets one bit per half (`--pins`: measured on the designs
-  with one clock, checked on the others). With them the stopwatch (its RAMB8BWER and three DSP48A1s) and the nine
+  with one clock, checked on the others), on the rising edge only: inverted (`CLKAINV::CLKA_B`), none (#9905). With them the stopwatch (its RAMB8BWER and three DSP48A1s) and the nine
   designs on the XC6SLX16 have every bit explained, the BRAM frames included, but one PIP of routing (a
   BRAM_HCLK_FEEDTHRU's clock to the lower half of the clock row, `HCLK_GCLK12_INT -> HCLK_GCLK12`): #1957.
 - **The XC6SLX45** (the same designs, 109 XDL and 6 HDL; `db/xc6slx45-hard.json`): the same offsets, options, fields,

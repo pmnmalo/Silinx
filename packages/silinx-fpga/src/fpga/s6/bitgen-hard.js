@@ -27,7 +27,7 @@ export function fieldIndices(type, width) {
 }
 
 /** An instance's bits: { bits: ['frame,bit'], unknown: [what the database has not] }; pins: its pins with a net (a block
- * RAM's clock pin sets its bits only then); bases: each type's base settings ([[element, value]], bitdb/s6/s6-hard-base.json). */
+ * RAM's clock pin sets its bits only then, on the rising edge); bases: each type's base settings ([[element, value]], bitdb/s6/s6-hard-base.json). */
 export function predictHard(inst, device, dev, hard, pins = new Set(), bases = {}) {
   const t = hard[inst.type], bits = new Set(), unknown = [];
   if (!t) return { bits: [], unknown: [`${inst.type} not measured`] };
@@ -52,7 +52,9 @@ export function predictHard(inst, device, dev, hard, pins = new Set(), bases = {
     for (const x of o.clear) on.delete(x);
     for (const x of o.set) on.add(x);
   }
-  for (const p of pins) if (slot.pins?.[p]) for (const x of slot.pins[p]) on.add(x);
+  // (a clock on the falling edge, CLKAINV::CLKA_B, sets none of its pin's bits: they are the rising edge's, measured on
+  // it alone; ISE's bitgen on a RAMB16BWER's port A, #9905)
+  for (const p of pins) if (slot.pins?.[p] && value.get(`${p}INV`) !== `${p}_B`) for (const x of slot.pins[p]) on.add(x);
   for (const x of on) { const [f, b] = x.split(',').map(Number); bits.add(`${f0 + f},${b0 + b}`); }
   if (!t.bram) return { bits: [...bits], unknown };
   const first = t.bram.sites[inst.site], put = o => { const q = first + o; bits.add(`${main + Math.floor(q / 1040)},${q % 1040}`); };

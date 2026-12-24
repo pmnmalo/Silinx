@@ -641,7 +641,8 @@ clock on the falling edge is the slice's own inversion (`lowerControlInverters`)
 `CLKBINV`, #9904), no LUT; each port of a block RAM is timed by its own clock and its own edge.
 
 **The Spartan-6's clocks** (#9905, `src/fpga/s6/clock-netlist.js`, `clock-lines.js`): before Map an inverter on the clock of a
-LUT RAM, a shift register, a block RAM's port, a flip-flop or a latch becomes its site's own inversion, no LUT; and what reads a
+LUT RAM, a shift register, a block RAM's port (whose clock pin then sets none of its bits: they are the rising edge's), a
+flip-flop or a latch becomes its site's own inversion, no LUT; and what reads a
 clock as data (a LUT, a pin) reads it from the pad's input buffer, before the global one, since of the 16 global clock lines only
 0 to 7 have a switch to a LUT's inputs. A LUT RAM's read and write are timed (`ramArcs`): its setups, not measured, are a LUT's into
 its flip-flop and a clock enable's, and only judge the routings, nextpnr is not given them. The bit database lacks the bits of some switches
