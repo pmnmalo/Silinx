@@ -2,8 +2,8 @@
 // the FPGA nodes first, then the microcontrollers (which leave reset once the FPGAs are configured): its build (the
 // Silinx toolchain to its bitstream, Silinx's avr-gcc or arduino-cli to its sketch's .hex (the one that builds it here,
 // #6123), XC16 to a PIC24's C's, #5482), its image, its programmer, and its state: up to
-// date, out of date (a source changed, added or removed, or its description), not built, given (a .hex with no sketch:
-// nothing to build), or not buildable, said why. A node's build records what it was built from (`buildRecord`: its
+// date, out of date (a source changed, added or removed, or its description), not built, given (a .hex with no sketch, or made
+// outside Silinx beside its source, #10453: nothing to build), or not buildable, said why. A node's build records what it was built from (`buildRecord`: its
 // description and its sources' hashes), written next to its output (server/bench-plan.js) whichever process built it.
 //
 //   const plan = systemBuildPlan(sys, { files, hashes, records, exists, sketch });
@@ -180,8 +180,21 @@ export function nodeEsp32c3(node, files) {
   return { sources, hex: fw || builtFirmwarePath(node.id, node.id) };
 }
 
+/** Whether the microcontroller node's firmware, a file there in the project, was made outside Silinx (#10453), which no build
+ *  writes over: an .elf (a Build makes a .hex), or a .hex outside its folder's build/ that its last build's `record` does not say it made. */
+export function isGivenFirmware(node, record) {
+  const fw = String(node?.firmware ?? '');
+  if (/\.elf$/i.test(fw)) return true;
+  return /\.hex$/i.test(fw) && !fw.startsWith(`${node.id}/build/`) && record?.node?.firmware !== fw;
+}
+
 // a built entry's state from its image and its record
 function withState(e, n, { hashes, records, exists }) {
+  // (its firmware made outside Silinx, with source beside it, #10453: Build All and a run leave it as it is; its own Build makes
+  // another, core/device-program-build.js buildTarget)
+  if (BUILDS[e.build]?.firmware && exists.has(n.firmware) && isGivenFirmware(n, records[n.id])) {
+    return { ...e, image: n.firmware, state: 'given', reason: `its .${n.firmware.split('.').pop().toLowerCase()} ${n.firmware}, made outside Silinx` };
+  }
   if (!exists.has(e.image)) return { ...e, state: 'not built', reason: `no ${e.image} yet` };
   // (its firmware the image its build makes when it names none, as its record says it, #7787)
   const stale = staleness(!n.firmware && BUILDS[e.build]?.firmware ? { ...n, firmware: e.image } : n, records[n.id], e.sources, hashes);
@@ -303,12 +316,13 @@ export function systemBuildPlan(sys, { files = [], hashes = {}, records = {}, ex
   ] };
 }
 
-/** Whether Build builds the entry: it has a build and is not up to date (`force`: up to date too, a node's own Build). */
-export const needsBuild = (e, force = false) => !!e.build && (force || e.state !== 'up to date');
+/** Whether Build builds the entry: it has a build and is not up to date, nor its firmware given (`force`: those too, a node's
+ *  own Build). */
+export const needsBuild = (e, force = false) => !!e.build && (force || !['up to date', 'given'].includes(e.state));
 
 /** The plan's microcontroller entries whose firmware is built before they run (#7787): Silinx builds it, and it is not
- *  built, or out of date by the record of its last build (an image with no record, a .hex written by hand or made before
- *  the records, runs as it is: never overwritten unasked); `ids`: the nodes that run, or null: every one. */
+ *  built, or out of date by the record of its last build (one made outside Silinx, or an image with no record, runs as it is:
+ *  never overwritten unasked); `ids`: the nodes that run, or null: every one. */
 export const firmwareFirst = (plan, ids = null) => plan.nodes.filter(e => BUILDS[e.build]?.firmware
   && (!ids || ids.includes(e.id)) && needsBuild(e) && e.reason !== NO_RECORD);
 
@@ -317,7 +331,8 @@ export const firmwareFirstLine = e => `Building ${e.id}'s firmware first (${e.re
 
 /** The console's line of a plan's entry: `<id>: <state> (<reason>): <built…> to <image>, programmed <how>`. */
 export function planLine(e) {
-  const how = [e.build && `${BUILDS[e.build].said}${e.image ? ` to ${e.image}` : ''}`, !e.build && e.image && `its image ${e.image}`,
+  const builds = e.build && e.state !== 'given';
+  const how = [builds && `${BUILDS[e.build].said}${e.image ? ` to ${e.image}` : ''}`, !builds && e.image && `its image ${e.image}`,
     e.programmer && `programmed ${programmedSaid(e)}`].filter(Boolean).join(', ');
   return `${e.id}: ${e.state}${e.reason ? ` (${e.reason})` : ''}${how ? `; ${how}` : ''}`;
 }

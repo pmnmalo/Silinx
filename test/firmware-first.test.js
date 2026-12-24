@@ -49,12 +49,14 @@ test('#7787 firmwareFirst: not built and out of date by its record built first; 
   assert.deepEqual(firmwareFirst(none).map(firmwareFirstLine), ['Building uno\'s firmware first (no uno/a.hex yet)', 'Building b\'s firmware first (no b/a.hex yet)']);
   assert.deepEqual(firmwareFirst(none, ['b', 'fpga']).map(e => e.id), ['b']);
   assert.deepEqual(firmwareFirst(none, ['fpga']), []);
-  // (a .hex with no record: run as it is; one recorded and its source changed since: built first; one up to date: left)
+  // (a .hex with no record outside build/, made outside Silinx, #10453: run as it is; in build/ too; one recorded and its source changed since: built first; one up to date: left)
   const hashes = { 'uno/a.asm': 'new', 'b/a.asm': 'same' };
   const records = { b: buildRecord({ ...UNO, id: 'b', firmware: 'b/a.hex' }, ['b/a.asm'], { 'b/a.asm': 'same' }) };
   const there = systemBuildPlan(sys, { files: [...files, 'uno/a.hex', 'b/a.hex'], hashes, records });
-  assert.deepEqual(there.nodes.filter(e => e.kind === 'mcu').map(e => [e.id, e.state, e.reason]), [['uno', 'out of date', NO_RECORD], ['b', 'up to date', null]]);
+  assert.deepEqual(there.nodes.filter(e => e.kind === 'mcu').map(e => [e.id, e.state, e.reason]), [['uno', 'given', 'its .hex uno/a.hex, made outside Silinx'], ['b', 'up to date', null]]);
   assert.deepEqual(firmwareFirst(there), []);
+  const built = systemBuildPlan({ nodes: [{ ...UNO, firmware: 'uno/build/a.hex' }] }, { files: ['uno/a.asm', 'uno/build/a.hex'], hashes });
+  assert.deepEqual([built.nodes.map(e => [e.state, e.reason]), firmwareFirst(built)], [[['out of date', NO_RECORD]], []]);
   const edited = systemBuildPlan(sys, { files: [...files, 'uno/a.hex', 'b/a.hex'], hashes: { ...hashes, 'b/a.asm': 'edited' }, records });
   assert.deepEqual(firmwareFirst(edited).map(firmwareFirstLine), ['Building b\'s firmware first (b/a.asm changed since its last build)']);
 });

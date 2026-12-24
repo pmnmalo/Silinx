@@ -28,6 +28,7 @@ import { buildPythonNode, isPythonNode } from '../core/python-build.js';
 import { buildMicrobitHex, isMicrobitNode } from '../core/microbit-build.js';
 import { isTrusted, untrustedMessage } from '../core/trust.js';
 import { takeBuildRecord, writeBuildRecord, emptyBuildFolder } from './bench-plan.js';
+import { buildTarget, leftLine } from '../core/device-program-build.js';
 import { asmSources, sketchSources, microbitSources } from '../core/bench-plan.js';
 import { benchTexts } from './bench-texts.js';
 
@@ -216,7 +217,16 @@ async function assembleOne(job, name, node, asm, files) {
   return { node: node.id, hex: asm.hex, size: r.size, warnings: r.warnings, set: !node.firmware };
 }
 
-/** The nodes of `made` (compileOne's results) that had no firmware get the one made: their System document written once. */
+/** The node `n`'s own Build by `compile(node)` (its result compileOne's): a firmware made outside Silinx is left as it is (`left`), another made
+ *  and set as its own (core/device-program-build.js buildTarget, #10453). */
+export async function ownBuild(name, sys, n, compile) {
+  const { node, left } = await buildTarget(n, sys.files, f => P.readFile(name, f));
+  const made = await compile(node);
+  return left ? { ...made, set: true, left } : made;
+}
+
+/** The nodes of `made` (compileOne's results) that had no firmware, or one made outside Silinx (`left`), get the one made: their System
+ *  document written once. */
 export async function setMadeFirmwares(j, name, sys, made) {
   const unset = made.filter(m => m.set);
   if (!unset.length || !sys.file || j.cancelled) return;
@@ -225,7 +235,7 @@ export async function setMadeFirmwares(j, name, sys, made) {
   for (const u of m ? unset : []) { const r = changeNode(m, u.node, { firmware: u.hex }); if (!r.error) m = r.system; }
   if (m) {
     await P.writeFile(name, sys.file, systemFileText(sys.file, m, await P.readFile(name, sys.file).catch(() => '')));   // (a bench-only project's: its bench, #6477)
-    for (const u of unset) j.log(`${u.node}: its firmware set to ${u.hex} in ${sys.file}.`);
+    for (const u of unset) j.log(u.left ? leftLine(u.node, u) : `${u.node}: its firmware set to ${u.hex} in ${sys.file}.`);
   }
 }
 
@@ -240,9 +250,12 @@ export async function startFirmwareCompile(name, { node } = {}) {
   const sys = await systemOf(name);
   const mcus = sys.nodes.filter(n => n.kind === 'mcu');
   // (Build All: a micro:bit's .hex made too, #6646)
-  const chosen = node === '*' ? mcus.filter(n => !firmwareRefusal(n) || isMicrobitNode(n)) : sys.nodes.filter(n => n.id === node);
-  if (node !== '*' && !chosen.length) throw new P.HttpError(400, `no device '${node}' on the bench of '${name}' (its microcontrollers: ${mcus.map(n => n.id).join(', ') || 'none'})`);
-  if (!chosen.length) throw new P.HttpError(400, `the bench of '${name}' has no Arduino, PIC24, STM32 or MSP430 board`);
+  const every = node === '*' ? mcus.filter(n => !firmwareRefusal(n) || isMicrobitNode(n)) : sys.nodes.filter(n => n.id === node);
+  if (node !== '*' && !every.length) throw new P.HttpError(400, `no device '${node}' on the bench of '${name}' (its microcontrollers: ${mcus.map(n => n.id).join(', ') || 'none'})`);
+  if (!every.length) throw new P.HttpError(400, `the bench of '${name}' has no Arduino, PIC24, STM32 or MSP430 board`);
+  // (every one: a firmware made outside Silinx left as it is, as Build All leaves it, #10453)
+  const given = node === '*' ? (await Promise.all(every.map(n => buildTarget(n, sys.files, f => P.readFile(name, f))))).map(r => r.left) : [];
+  const chosen = every.filter((n, i) => !given[i]);
   // (a Python node's Build: its program checked and measured, nothing compiled, #6542)
   if (node !== '*' && isPythonNode(chosen[0])) return startPythonBuild(name, sys, chosen[0]);
   const why = node !== '*' && firmwareRefusal(chosen[0]);
@@ -276,8 +289,9 @@ export async function startFirmwareCompile(name, { node } = {}) {
   if (was && getJob(was)?.status === 'running') throw new P.HttpError(409, `a firmware of '${name}' is already being compiled (job ${was}); wait for it or cancel it`);
   const job = createJob('firmware', async j => {
     const failed = [], made = [];
+    every.forEach((n, i) => { if (given[i]) j.log(`${n.id}: ${given[i]}, made outside Silinx, is left as it is`); });
     for (const n of chosen) {
-      try { made.push(isMicrobitNode(n) ? await pythonOne(j, name, sys, n) : isMsp430(n) ? await M.compileMsp430Node(j, name, sys, n) : isRp2040C(n) ? await R.compileRp2040Node(j, name, sys, n) : isEsp32c3C(n) ? await E.compileEsp32c3Node(j, name, sys, n) : isStm32(n) ? await (gcc ? S.compileStm32Node(j, name, sys, n, gcc) : S.compileStm32NodeClang(j, name, sys, n)) : isPic24(n) ? await X.compilePic24(j, name, sys, n, xc16) : await compileOne(j, name, sys, n, tool?.kind === 'arduino-cli' ? tool.path : null)); }
+      try { made.push(isMicrobitNode(n) ? await pythonOne(j, name, sys, n) : await ownBuild(name, sys, n, x => isMsp430(x) ? M.compileMsp430Node(j, name, sys, x) : isRp2040C(x) ? R.compileRp2040Node(j, name, sys, x) : isEsp32c3C(x) ? E.compileEsp32c3Node(j, name, sys, x) : isStm32(x) ? (gcc ? S.compileStm32Node(j, name, sys, x, gcc) : S.compileStm32NodeClang(j, name, sys, x)) : isPic24(x) ? X.compilePic24(j, name, sys, x, xc16) : compileOne(j, name, sys, x, tool?.kind === 'arduino-cli' ? tool.path : null))); }
       catch (e) { if (e?.name === 'JobCancelled') throw e; failed.push(n.id); j.log(`ERROR: ${n.id}: ${e.message}`); }
     }
     await setMadeFirmwares(j, name, sys, made);

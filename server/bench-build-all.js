@@ -40,7 +40,8 @@ export async function startSystemBuild(name, { node } = {}) {
     const build = async e => {
       const n = sys.model.nodes.find(x => x.id === e.id);
       if (e.build === 'silinx') await (await import('./bench-implement.js')).implementOne(j, name, sys.pj, n, BITGEN);
-      else await compileFirmware(j, name, sys, n, e.build);
+      else return compileFirmware(j, name, sys, n, e.build);
+      return null;
     };
     return buildByPlan(plan, chosen, { log: l => j.log(l), build, isStop: e => e?.name === 'JobCancelled' });
   }, { meta: { project: name, node } });
@@ -93,10 +94,12 @@ export const FIRMWARE_BUILDS = {
   esp32c3: async (...a) => (await import('./esp32c3-device-build.js')).compileEsp32c3Node(...a),
 };
 
-// a node's firmware made, as its Compile Firmware; set in the System document when it had none
+// a node's firmware made, as its Compile Firmware; set in the System document when it had none: its path (a micro:bit's: null, its entry's)
 async function compileFirmware(j, name, sys, n, build) {
-  const { pythonOne, setMadeFirmwares } = await import('./avr-compile.js');
+  const { ownBuild, pythonOne, setMadeFirmwares } = await import('./avr-compile.js');
   // (a micro:bit's .hex, #9397: its program checked and put in MicroPython's file system; nothing native runs)
-  if (build === 'microbit-hex') await pythonOne(j, name, sys, n);
-  else await setMadeFirmwares(j, name, sys, [await FIRMWARE_BUILDS[build](j, name, sys, n)]);
+  if (build === 'microbit-hex') { await pythonOne(j, name, sys, n); return null; }
+  const made = await ownBuild(name, sys, n, x => FIRMWARE_BUILDS[build](j, name, sys, x));
+  await setMadeFirmwares(j, name, sys, [made]);
+  return made.hex;
 }

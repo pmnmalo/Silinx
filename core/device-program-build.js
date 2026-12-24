@@ -7,7 +7,8 @@
 import { assembleNode, nodeAssembly, nodeSketch } from './avr-compile.js';
 import { nodePic24Assembly } from './pic24-asm-program.js';   // (its assembler loaded on first use, #6302)
 import { isPic24, nodeProgram } from './xc16-compile.js';
-import { isEsp32c3C, isMsp430, isRp2040C, isStm32, nodeEsp32c3, nodeMsp430, nodeRp2040, nodeStm32 } from './bench-plan.js';
+import { buildRecordPath, isEsp32c3C, isGivenFirmware, isMsp430, isRp2040C, isStm32, nodeEsp32c3, nodeMsp430, nodeRp2040, nodeStm32 } from './bench-plan.js';
+import { builtFirmwarePath } from './bench-layout.js';
 import { isPythonNode } from './python-build.js';
 import { firmwareMemory, withMemory } from './mcu-memory.js';
 
@@ -29,6 +30,26 @@ export function nodeProgramOf(node, files) {
   const sketch = nodeSketch(node, files);
   return sketch.error ? null : { kind: 'sketch', prog: sketch };
 }
+
+/**
+ * The device `node` as its own Build builds it (#10453): { node, left }. Its firmware made outside Silinx (core/bench-plan.js
+ * isGivenFirmware) is never written over: the node is then given the .hex of its folder's build/ as its firmware, named as its program,
+ * and `left` is the other's path (else null). `files`: the project's paths; `read(path)`: a file's text (a throw: none).
+ */
+export async function buildTarget(node, files, read) {
+  const text = async (f) => { try { return await read(f); } catch { return null; } };
+  const p = isGivenFirmware(node, null) ? nodeProgramOf(node, files) : null;
+  if (!p?.prog || p.kind === 'python' || !(files.includes(node.firmware) || await text(node.firmware) != null)) return { node, left: null };
+  let record = null;
+  try { record = JSON.parse(await text(buildRecordPath(node))); } catch { /* (no record read: not known as Silinx's) */ }
+  if (!isGivenFirmware(node, record)) return { node, left: null };
+  // (the same program: a sketch or an assembly program is chosen by its firmware's name)
+  const name = p.prog.main ? p.prog.main.split('/').pop().replace(/\.\w+$/, '') : node.id;
+  return { node: { ...node, firmware: builtFirmwarePath(node.id, name) }, left: node.firmware };
+}
+
+/** The console's line of a Build that left the device's own firmware as it is, `hex` its firmware from then on. */
+export const leftLine = (id, { hex, left }) => `${id}: its firmware is now ${hex}; ${left}, made outside Silinx, is left as it is`;
 
 // a drawing's unit its program does not call (#7197), a pin two of them take (#7239): said by its build
 async function sayUncalled({ node, files, read, log }) {

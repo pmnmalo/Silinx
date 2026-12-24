@@ -55,17 +55,19 @@ export function localBuildAll({ device, readFile, writeFile, buildFile, running 
         // (the project as it is now: a device built before may have set its firmware on the bench)
         const now = await device.load(name), sys = systemOf(name, now);
         await implementOne({ ...device, name, p: now, paths: sys.paths, steps: BITGEN, push: log, signal }, sys.nodes.find((n) => n.id === e.id));
-        return;
+        return null;
       }
       const r = await buildDeviceProgram({ project: name, file, node: model.nodes.find((n) => n.id === e.id), files: Object.keys(p.files), read: (f) => readFile(name, f),
         write: (...a) => writeFile(name, ...a), log, preferred: p.json.preferredLanguage ?? null, signal, tools });
       if (!r.ok) throw new Error(r.error);
+      return r.hex;
     };
     // (Stop: whatever the device's build said as it ended, the run's end)
     const step = async (e) => {
       if (signal.aborted) throw new Error('cancelled by user');
-      await build(e);
+      const image = await build(e);
       if (signal.aborted) throw new Error('cancelled by user');
+      return image;
     };
     buildByPlan(plan, chosen, { log, build: step, isStop: () => signal.aborted })
       .then((result) => { job.result = result; job.status = 'ok'; }, (e) => {

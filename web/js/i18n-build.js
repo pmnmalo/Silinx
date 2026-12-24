@@ -66,7 +66,7 @@ export const BUILD_PT_PATTERNS = [
   [/^no \.py in its folder (\S+)\/ yet$/, 'ainda não há nenhum .py na sua pasta $1/'],
   [/^its firmware (\S+), no (C to build|sketch to compile)$/, (m, f, w) => `o seu firmware ${f}, sem ${w[0] === 'C' ? 'C para construir' : 'sketch para compilar'}`],
   [/^its firmware (\S+) is missing and there is no (C to build|sketch to compile)$/, (m, f, w) => `falta o seu firmware ${f} e não há ${w[0] === 'C' ? 'C para construir' : 'sketch para compilar'}`],
-  [/^its \.hex (\S+), made outside Silinx$/, 'o seu .hex $1, feito fora do Silinx'],
+  [/^its \.(hex|elf) (\S+), made outside Silinx$/, 'o seu .$1 $2, feito fora do Silinx'],
   // (a PIC16's, #5506: core/bench-plan.js, core/bench-program.js)
   [/^Silinx has no C compiler for its (\S+?)(?: and its \.hex (\S+) is missing)?: build its C with XC8 \(in MPLAB X\) and give the \.hex as its Firmware$/,
     (m, chip, f) => `o Silinx não tem compilador de C para o seu ${chip}${f ? ` e falta o seu .hex ${f}` : ''}: construa o seu C com o XC8 (no MPLAB X) e dê o .hex como o seu Firmware`],
@@ -114,6 +114,8 @@ export const BUILD_PT_PATTERNS = [
   [/^([A-Za-z]\w*): its firmware (\S+), (\d+) byte\(s\) of flash\.$/, '$1: o seu firmware $2, $3 byte(s) da flash.'],
   [/^([A-Za-z]\w*): its firmware (\S+), (\d+) byte\(s\) of flash, loaded into the SRAM\.$/, '$1: o seu firmware $2, $3 byte(s) da flash, carregado na SRAM.'],   // (an ESP32-C3's C, #9232)
   [/^([A-Za-z]\w*): its firmware (\S+), (\d+) program word\(s\)\.$/, '$1: o seu firmware $2, $3 palavra(s) de programa.'],
+  [/^([A-Za-z]\w*): its firmware is now (\S+); (.+), made outside Silinx, is left as it is$/, '$1: o seu firmware é agora $2; $3, feito fora do Silinx, fica como está'],   // (#10453)
+  [/^([A-Za-z]\w*): (\S+), made outside Silinx, is left as it is$/, '$1: $2, feito fora do Silinx, fica como está'],
   [/^([A-Za-z]\w*): its firmware set to (\S+) in (\S+)\.$/, '$1: o seu firmware definido como $2 em $3.'],
   [/^([A-Za-z]\w*): its (sketch|program) did not (compile|build|assemble) \((\d+) error\(s\), (\d+) warning\(s\)\)$/,
     (m, id, w, v, e, a) => `${id}: o seu ${w === 'sketch' ? 'sketch' : 'programa'} não ${{ compile: 'compilou', build: 'foi construído', assemble: 'foi assemblado' }[v]} (${e} erro(s), ${a} aviso(s))`],
