@@ -340,7 +340,7 @@ async function emulated(sys, how) {
 
 // the controls set at their times (as the System Emulator's clicks), the run to `end` (ps); what each board shows over
 // its last 10 ms: { node: { leds, digits, lcd, serial, vga } (an FPGA's, every peripheral its board has, #8051) | { pins,
-// led } | { leds, inputs, lit } (a circuit's, #5322) }, an FPGA's serial bytes those of the whole run; the run awaited (an
+// led } | { leds, inputs, lit } (a circuit's, #5322; `glow` too, lampsDim) }, an FPGA's serial bytes those of the whole run; the run awaited (an
 // ESP32's JSPI back end, #5658)
 async function runControls(sim, boards, controls, end, views = {}) {
   let list;
@@ -354,6 +354,7 @@ async function runControls(sim, boards, controls, end, views = {}) {
   await go(end);
   const shown = boardStates(sim, boards, from, end, {}, { more: true, vga: true });
   for (const [id, s] of Object.entries(shown)) if (s.serial) s.serial = [...(before[id]?.serial ?? []), ...s.serial];
+  for (const s of Object.values(shown)) lampsDim(s);
   // (a circuit's oscilloscopes, #8799: their screens' measurements at the end, on their settings and try_it's `scopes`
   // over them, as the bench's Try it draws them; not their samples)
   // (the boards whose engine records oscilloscopes: a circuit's)
@@ -365,6 +366,15 @@ async function runControls(sim, boards, controls, end, views = {}) {
     if (sc && Object.keys(sc).length) s.scopes = sc;
   }
   return shown;
+}
+
+// a circuit's `glow` in the report (#10511): how bright its lamps are (0..1, two decimals), of the parts with one lit part of
+// the time alone, which `leds` says on or off; none, no `glow` (the drawing's own, core/bench-emu.js boardStates, has them all)
+function lampsDim(s) {
+  if (!s.glow) return;
+  const two = (v) => (Array.isArray(v) ? v.map(two) : Math.round(v * 100) / 100);
+  const dim = Object.entries(s.glow).map(([id, v]) => [id, two(v)]).filter(([, v]) => [v].flat().some((x) => x > 0 && x < 1));
+  if (dim.length) s.glow = Object.fromEntries(dim); else delete s.glow;
 }
 
 // try_it's `scopes` (#8799: { id: { setting: value } }, the bench's oscilloscopes' views for the run, as their keys while
