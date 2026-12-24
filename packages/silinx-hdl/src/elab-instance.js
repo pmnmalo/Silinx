@@ -5,6 +5,7 @@ import * as V from './values.js';
 import { bindBlock, bindTrigger, vhdlMech } from './elab-stmt.js';
 import { bindExpr } from './elab-expr.js';
 import { nativePrimitive } from './native.js';
+import { isUnisimPrimitive } from './unisim-names.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { actualProblem } from './vhdl/actual.js';
 import {
@@ -14,11 +15,13 @@ import {
 } from './elaborate.js';
 
 // ---------------------------------------------------------------- instances
-export function elabInstance(ctx, mod, name, path, paramOverrides, portConns, parentInst, depth) {
-  if (depth > ctx.design.maxDepth) throw new ElabError(`instance hierarchy too deep at ${path} (recursive instantiation?)`);
+export function elabInstance(ctx, mod, name, path, paramOverrides, portConns, parentInst, depth, site = null) {
+  // (said once: the instances left are not elaborated, two at each level would double the work 64 times, #10244)
+  if (depth > ctx.design.maxDepth) { ctx.tooDeep = true; throw new ElabError(tooDeepError(mod, path, parentInst, ctx.design.maxDepth)); }
   const inst = {
     name, path, module: mod.name, lang: mod.lang, file: mod.archFile || mod.file, loc: mod.loc,
     params: [], ports: [], signals: [], children: [], procs: [], parent: parentInst, mod,
+    site,   // (where it is instantiated: { it, file, generated }, recursionError)
   };
   const E = {
     ctx, lang: mod.lang, sc: new Scope(usesScope(ctx, mod, mod.lang)), inst,
@@ -402,8 +405,52 @@ function elabProcess(E, it) {
   Object.defineProperty(PE.procRef, 'proc', { value: proc, enumerable: false });
 }
 
+// ---------------------------------------------------------------- a module that contains itself (#10244)
+// One inside a generate may end (a tree of adders, its width halved at each level): it is elaborated, up to the depth's
+// limit. One with no generate on its way never ends, whatever its parameters: refused at its first instance.
+
+/** The error of an instance of `mod` at `site` ({ it, file, generated }) in the instance `inst`, when `mod` contains itself
+ *  there with no generate on the way: { message, loc, cycle: its modules, to say it once }; null when it does not. The same
+ *  one wherever its cycle is entered. */
+function recursionError(inst, mod, site) {
+  // the cycle's instances, outermost first: [{ mod: the module it is in, site }]
+  const cycle = [];
+  for (let i = inst, s = site; ; s = i.site, i = i.parent) {
+    if (!i || s.generated) return null;
+    cycle.unshift({ mod: i.mod, site: s });
+    if (i.mod === mod) break;
+  }
+  // the module it is said of: one named as a primitive, else the first by name
+  const rank = m => (isUnisimPrimitive(m.name) ? '0' : '1') + m.name.toLowerCase();
+  const n = cycle.reduce((best, c, k) => (rank(c.mod) < rank(cycle[best].mod) ? k : best), 0);
+  const [first, ...rest] = [...cycle.slice(n), ...cycle.slice(0, n)];
+  const name = first.mod.name, through = rest.map(c => `'${c.mod.name}'`).join(', ');
+  const last = rest.at(-1) || first;   // (its instance is the module itself)
+  const primitive = isUnisimPrimitive(name) ? `: instance '${last.site.it.name}' is this module, not the primitive ${name.toUpperCase()} (rename the module)` : '';
+  const at = primitive ? last : first;
+  return {
+    cycle: `${name},${through}`,
+    message: `module '${name}' contains itself${through ? `, through ${through}` : ''}${primitive || ` (instance '${at.site.it.name}')`}`,
+    loc: { ...at.site.it.loc, file: at.site.file },
+  };
+}
+
+/** The error of an instance of `mod` past the depth's limit, `max`: the module named when it contains itself. */
+function tooDeepError(mod, path, parent, max) {
+  for (let i = parent; i; i = i.parent) if (i.mod === mod) return `module '${mod.name}' contains itself more than ${max} levels deep: no generate ends it`;
+  return `instance hierarchy too deep at ${path}`;
+}
+
 function elabChild(E, it) {
+  if (E.ctx.tooDeep) return;
   const mod = findModule(E.ctx.lib, it.module);
+  // a module that contains itself whatever its parameters are: refused here, before its ports are looked at (#10244)
+  const site = { it, file: E.file, generated: !!E.generated }, rec = mod && recursionError(E.inst, mod, site);
+  if (rec) {
+    const said = (E.ctx.recursions ||= new Set());
+    if (!said.has(rec.cycle)) { said.add(rec.cycle); diag(E, rec.message, rec.loc); }
+    return;
+  }
   const name = E.prefix + it.name;
   // bind connection expressions in the parent scope
   const conns = [];
@@ -521,7 +568,7 @@ function elabChild(E, it) {
     const iname = idx === null ? name : `${name}[${idx}]`;
     let pc = portConns;
     if (idx !== null) pc = new Map([...portConns].map(([k, c]) => [k, c.parts ? c : { ...c, arr: { n: idxs.length, j } }]));
-    const child = elabInstance(E.ctx, mod, iname, `${E.inst.path}.${iname}`, ov, pc, E.inst, (E.depth || 0) + 1);
+    const child = elabInstance(E.ctx, mod, iname, `${E.inst.path}.${iname}`, ov, pc, E.inst, (E.depth || 0) + 1, site);
     child.loc = it.loc; child.instFile = E.file;
     child.connInfo = mod.ports.map(p => {
       const c = pc.get(p.name);
@@ -599,7 +646,7 @@ function arrayConn(E, conn, w, pname) {
 // { kind: 'gen', sc } }, so that hierarchical names reach into them (hierResolve).
 function elabGenFor(E, it) {
   const genScope = new Scope(E.sc);
-  const GE0 = { ...E, sc: genScope };
+  const GE0 = { ...E, sc: genScope, generated: true };
   let i = constOf(GE0, bindExpr(GE0, it.init), it.loc);
   let guard = 0;
   const arr = { kind: 'genarr', elems: new Map() };
@@ -607,7 +654,7 @@ function elabGenFor(E, it) {
   for (;;) {
     const sc = new Scope(E.sc);
     sc.def(it.var, { kind: 'const', val: V.resize(V.withSign(i, true), 32), t: INT });
-    const GE = { ...E, sc };
+    const GE = { ...E, sc, generated: true };
     if (!V.isTrue(constOf(GE, bindExpr(GE, it.cond), it.loc))) break;
     if (++guard > 4096) throw new ElabError('generate loop does not terminate', it.loc);
     const idx = V.toDec(i, true);
@@ -630,7 +677,7 @@ function elabGenIf(E, it) {
   if (!c && !it.else?.length && !it.elseDecls?.length) return;
   const label = c ? it.label : it.elseLabel ?? it.label;
   const sc = new Scope(E.sc);
-  const GE = { ...E, sc, prefix: label ? `${E.prefix}${label}.` : E.prefix };
+  const GE = { ...E, sc, generated: true, prefix: label ? `${E.prefix}${label}.` : E.prefix };
   if (label) E.sc.def(label, { kind: 'gen', sc });
   for (const d of (c ? it.decls : it.elseDecls) || []) safe(GE, d.loc, () => bindDecl(GE, d));
   elabItems(GE, (c ? it.then : it.else) || []);

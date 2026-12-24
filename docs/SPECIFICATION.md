@@ -2430,6 +2430,13 @@ including file's messages name the including file.
   `$bits(logic [5:0])` (6); `$typename(x)` is the type's name: a class's (its specialization's, `c#(int)`), an integral
   keyword's (`int`, `integer`, `byte`, `shortint`, `longint`), else its packed form, `bit [3:0]`, `logic signed [7:0]`,
   `logic`, and `string`, `real`.
+- **A module that contains itself** (#10244), in VHDL and in Verilog: a recursion that a generate ends (a tree, its width
+  halved at each level) elaborates, up to 64 levels. A module that contains itself, directly or through others, with no
+  generate on the way, never ends: it is refused with one error, at its first instance ("module 't' contains itself
+  (instance 'u')", "module 'a' contains itself, through 'b' (instance 'k')"). Names being compared without case, a module
+  named as the Xilinx primitive it instantiates is one of these, and is told so ("module 'bufg' contains itself: instance 'g' is
+  this module, not the primitive BUFG (rename the module)"). One in a generate that does not end it is refused once, at
+  the limit ("module 'g' contains itself more than 64 levels deep: no generate ends it").
 - **Calls and constants** (#9055, #8665): a call whose function is pure (it reads and writes no signal, delays and
   waits for nothing, and calls no system task, no class's operation and no impure function) and whose arguments are
   constants is worked out once, at elaboration; any other runs each time it is called. A Verilog subprogram's body is
