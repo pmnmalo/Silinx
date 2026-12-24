@@ -455,6 +455,7 @@ export const CONSOLE_PT_PATTERNS = [
   [/^(\S+) is the real board on (.+) \((\d+) baud, (\S+)\): the bench runs in real time\.$/, (m, id, at, b, f) => `${id} é a placa real em ${t(at)} (${b} baud, ${f}): a bancada corre em tempo real.`],
   [/^the bench was at most (\d+) ms behind real time(?:, (\d+) ms of it not caught up)?\.$/, (m, n, l) => `a bancada esteve no máximo ${n} ms atrasada em relação ao tempo real${l ? `, ${l} ms deles não recuperados` : ''}.`],
   [/^(?:(\S+): )?the bench is slower than real time: ([\d.]+) s behind the device outside it so far$/, (m, id, s) => `${id ? `${id}: ` : ''}a bancada é mais lenta do que o tempo real: ${s.replace('.', ',')} s atrasada em relação ao dispositivo fora dela até agora`],
+  [/^(\S+): (\S+) driven to ([01]) while (\S+)'s (\S+) drives it to ([01]) over the cable (\S+): a short circuit$/, '$1: $2 posto a $3 enquanto $5 de $4 o põe a $6 pelo cabo $7: um curto-circuito'],
   [/^(\S+): a real board, only its serial port is on the bench: its (.+) in the circuit (?:is|are) left out$/, '$1: uma placa real, só a sua porta série está na bancada: $2 no circuito fica de fora'],
   [/^(\S+): a real board is on the bench by a UART cable alone: its cables? (.+) cannot reach it$/, '$1: uma placa real está na bancada só por um cabo UART: $2 não chega a ela'],
   [/^(\S+): a real board needs one UART cable, its serial port's: it has (\S+)$/, (m, id, n) => `${id}: uma placa real precisa de um cabo UART, o da sua porta série: tem ${n === 'none' ? 'nenhum' : n}`],

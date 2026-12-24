@@ -22,6 +22,7 @@ import { adcPins, analogPin, isAnalogPin, pinOfAnalog } from './bench-analog.js'
 import { rp2350File } from './rp2040-firmware.js';
 import { driveImage, DRIVE_OFFSET, ConsoleFilter } from './circuitpython-drive.js';
 import { Rp2040Node, rp2040Source } from './bench-sim-rp2040.js';
+import { I2C_FUNC } from './bench-sim-rp2040-buses.js';
 import { nodeFilesSetup } from './micropython-files.js';
 import { NETWORK_SETUP, frameText } from './micropython-net.js';
 import { PyLineDebug, AT, FLAG, CP_MODULE } from './micropython-debug.js';
@@ -125,6 +126,14 @@ class Rp2350EmuNode {
   pulled(name) {
     const p = this.soc.pins.get(String(name).toUpperCase());
     return !!p && p.driven == null && p.pull != null;
+  }
+
+  /** What the part itself drives on a pin now: 0 or 1; null for an input, a pull or an open drain, which short nothing
+   *  (a short over a cable, #10305: core/bench-sim.js). */
+  strong(name) {
+    const P = String(name).toUpperCase(), gp = gpOf(P);
+    if (gp == null || (this.soc.io.ctrl[gp] & 0x1f) === I2C_FUNC) return null;
+    return this.soc.pins.get(P)?.driven ?? null;
   }
 
   /** A pin's value now: as the RP2350 drives it, else as it was set, else its pull. */

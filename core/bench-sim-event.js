@@ -8,7 +8,7 @@
 //   const node = new EventNode({ design, clocks: [{ port: 'clk', period: 20000 }], pins: ['tx'] });
 //
 // Isomorphic ES module (browser + Node), no DOM.
-import { Simulator } from './simulator.js';
+import { Simulator, resolveExcept } from './simulator.js';
 import * as V from './values.js';
 import { parsePin } from './bench-sim.js';
 import { ContractNode } from './bench-contract.js';
@@ -84,6 +84,15 @@ export class EventNode {
     const p = this.ports.get(port);
     if (!p) throw new Error(`no pin '${name}'`);
     return pinValue(p.sig.val, bit);
+  }
+
+  /** What the design itself drives on a pin now: an output's level; an inout's, its own drivers' with what the outside
+   *  sets left out; null for an input, a 'Z', a weak level or an X (a short over a cable, #10305: core/bench-sim.js). */
+  strong(name) {
+    const { port, bit } = parsePin(name), p = this.ports.get(port);
+    if (!p || p.dir === 'in' || (p.dir !== 'out' && !p.sig.res)) return null;
+    const v = p.dir === 'out' ? p.sig.val : resolveExcept({ ...p.sig, forced: null }, 'outside');
+    return (v?.h ?? 0n) >> BigInt(bit ?? 0) & 1n ? null : pinValue(v, bit);
   }
 
   /** An input pin from now on (null: unknown, X). */

@@ -37,6 +37,9 @@ export class TerminalNode {
     throw new Error(`no pin '${name}'`);
   }
 
+  /** What it drives on a pin now: its TX, always (a short over a cable, #10305: core/bench-sim.js). */
+  strong(name) { return name === 'tx' ? this.tx.level : null; }
+
   setPin(name, value) {
     if (name !== 'rx') throw new Error(`'${name}' is not an input of the terminal`);
     this.rx = value == null ? null : Number(value) ? 1 : 0;

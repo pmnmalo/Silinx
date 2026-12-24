@@ -144,6 +144,13 @@ export class Stm32Board {
   /** Whether a pin is pulled now, not driven (a weak level: a circuit's switch on it wins). */
   pulled(pin) { return this.node.pulled(pin); }
 
+  /** What the part itself drives on a pin now: 0 or 1; null for an input, a pull or an open drain, which short nothing
+   *  (a short over a cable, #10305: core/bench-sim.js). */
+  strong(pin) {
+    const p = this.node.soc.pins.get(pin);
+    return p && !p.openDrain ? p.driven ?? null : null;
+  }
+
   /** Its registers now: R0..R12, SP, LR, PC, xPSR. */
   registers() {
     const c = this.node.cpu, out = {};

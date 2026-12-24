@@ -25,7 +25,7 @@ import { psPlPlan } from './bench-ps-pl.js';
 import { nodeEmio } from './zynq-ps-map.js';
 import { usbSerialPlan, usbSimNode } from './bench-usb-serial.js';
 import { realPlan } from './bench-real.js';
-import { nodeKind, nodeKindOf, createNode, psNodeId } from './bench-kinds.js';
+import { nodeKind, nodeKindOf, createNode, psNodeId, cableOf } from './bench-kinds.js';
 import { circuitNodePins, circuitLatency } from './bench-circuit.js';
 
 const CLOCK_NAME = /^(clk|clock|mclk|sys_?clk|clk_?in)$/i;
@@ -263,7 +263,7 @@ export function buildSystem(sys, plan, { fpga = {}, psFns = {}, firmware = {}, r
     // SS and I²C's lines pulled up, #5214; a UART's line too, at rest while its transmitter is not enabled yet: an AVR's D1
     // an input before Serial.begin, #5561)
     const latency = lookahead({ protocol: w.kind, baud: w.baud, hz: w.hz, latency: w.latency });   // (an MQTT wire's: the network's, 1 ms; a circuit's with an SPI part, #5384)
-    sim.link({ name: w.name, from: w.from, to: w.to, kind: w.kind === 'uart' ? 'uart' : 'wire', baud: w.baud, latency, pull: w.line === 'ss' || w.kind === 'i2c' || w.kind === 'uart' ? 1 : null });
+    sim.link({ name: w.name, from: w.from, to: w.to, kind: w.kind === 'uart' ? 'uart' : 'wire', baud: w.baud, latency, pull: w.line === 'ss' || w.kind === 'i2c' || w.kind === 'uart' ? 1 : null, cable: cableOf(sys, plan, w) });
   }
   // (an FPGA's input its board's control sets, its circuit's pin set to it too, #8971)
   for (const m of plan.mirrors ?? []) {

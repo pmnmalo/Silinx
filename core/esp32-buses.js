@@ -75,6 +75,9 @@ export class Esp32Buses {
     return v;
   }
 
+  /** Whether the pin is an I²C's line now (pulled low or released, never driven to 1). */
+  openDrain(P) { return this.levels.has(P) && [...this.i2cs.values()].some(c => c.scl === P || c.sda === P); }
+
   /** A pin the program drives as a GPIO again (Pin): no bus's. */
   release(P) { this.levels.delete(P); this.edges.delete(P); this.pwms.delete(P); }
 

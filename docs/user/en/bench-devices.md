@@ -154,7 +154,9 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
 - **GPIO** joins pins one to one: **+ GPIO** on a board adds its interface, its pins (an FPGA's module ports, a bus's
   bit as `led<0>`; an Arduino's D2, A0…) and its direction, then a cable joins it to another board's GPIO with as many
   pins. Its check: two outputs on one wire, two inputs (nothing drives the wire), a pin cabled twice, and the 5 V output
-  on a 3.3 V FPGA input. Simulate runs it as a wire, its changes in the link inspector and the waves.
+  on a 3.3 V FPGA input. Simulate runs it as a wire, its changes in the link inspector and the waves. When the programs of both
+  ends drive one wire, to 0 and to 1, for a millisecond, the run says it, a short circuit over the cable, with both pins: on the
+  real boards it could damage them. (On every cable, a UART's and an SPI's too.)
 - **SPI** joins an Arduino, the master, to an FPGA, the peripheral: **+ SPI** on the Arduino adds its board's SPI (SCK
   D13, MOSI D11, MISO D12; SS is D10, the program's own pin), **+ SPI** on an FPGA board its module's four ports (found
   by their names: sck, mosi, miso, ss), then a cable joins them. Each end says its SCK rate (at least the program's:

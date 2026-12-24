@@ -149,6 +149,14 @@ export class Msp430Board {
   /** Whether a pin is pulled now, not driven (a weak level: a circuit's switch on it wins). */
   pulled(pin) { return this.node.pulled(pin); }
 
+  /** What the part itself drives on a pin now: 0 or 1; null for an input, a pull or an I²C line (UCB0's in I²C mode,
+   *  UCMODEx 11), which short nothing (a short over a cable, #10305: core/bench-sim.js). */
+  strong(pin) {
+    const { cpu } = this.node, p = String(pin).replace('_', '.');
+    if (/SDA|SCL/.test(cpu.ports.selected(p) ?? '') && (cpu.device.x ? cpu.bus.read16(0x0540) >> 9 : cpu.bus.read8(0x68) >> 1) % 4 === 3) return null;
+    return cpu.ports.driven(p);
+  }
+
   /** Its registers now: R4..R15, PC, SP, SR. */
   registers() {
     const c = this.node.cpu, out = {};

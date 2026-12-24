@@ -167,5 +167,5 @@ test('#10295 the Nucleo\'s PB4 held at 1 by another\'s output over a GPIO cable,
   for (const p of bench.parts) p.firmware = `${p.label}/build/${p.label}.hex`;
   await P.writeFile(project, 'bench.circ.json', JSON.stringify(bench));
   const s = await ok('try_it', { project, bench: 'bench.circ.json', time_ns: 5e6 });
-  assert.deepEqual([s.data.warnings, s.data.errors], [['nb: PB4 driven to 0 by the part and to 1 from outside: a short circuit on the board'], []], s.text);
+  assert.deepEqual([s.data.warnings, s.data.errors], [['nb: PB4 driven to 0 while na\'s PA0 drives it to 1 over the cable c1: a short circuit'], []], s.text);
 });

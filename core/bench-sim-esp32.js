@@ -204,6 +204,13 @@ export class Esp32Node {
     return this.levelOf(P, this.now) ?? this.inVals.get(P);
   }
 
+  /** What the program itself drives on a pin now: null for an input, a pull or an I²C line (a short over a cable, #10305:
+   *  core/bench-sim.js). */
+  strong(name) {
+    const P = String(name).toUpperCase();
+    return !this.inVals.has(P) || this.buses.openDrain(P) ? null : this.levelOf(P, this.now);
+  }
+
   // what the program drives on a pin at t (a UART's TX: its frames), or null
   levelOf(P, t) {
     if (this.buses.drives(P)) return this.buses.levelOf(P, t);

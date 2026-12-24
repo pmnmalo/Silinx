@@ -22,6 +22,8 @@ import { memoryRows } from './bench-debug.js';
 // its registers in the waves, x1 to x31 by the calling convention's names (x0 is always 0)
 const REG_NAMES = ['RA', 'SP', 'GP', 'TP', 'T0', 'T1', 'T2', 'S0', 'S1', ...Array.from({ length: 8 }, (_, i) => `A${i}`), ...Array.from({ length: 10 }, (_, i) => `S${i + 2}`), 'T3', 'T4', 'T5', 'T6'];
 const RA = 1, SP = 2;
+// its GPIO_PINn registers, their pad driver's bit: an open drain
+const PIN0 = 0x74, OPEN_DRAIN = 4;
 
 /** What silinx-riscv models of the ESP32-C3 and what it does not (the node contract's fidelity notes, #5499). */
 export const ESP32C3_FIDELITY = [
@@ -122,6 +124,13 @@ class Esp32c3Board {
 
   /** Whether a pin is pulled now, not driven (a weak level: a circuit's switch on it wins). */
   pulled(pin) { return this.node.pulled(pin); }
+
+  /** What the part itself drives on a pin now: 0 or 1; null for an input, a pull or an open drain, which short nothing
+   *  (a short over a cable, #10305: core/bench-sim.js). */
+  strong(pin) {
+    const { gpio } = this.node.chip, n = this.node.number(pin);
+    return gpio.kept(PIN0 + 4 * n) & OPEN_DRAIN ? null : gpio.drive[n] ?? null;
+  }
 
   run(t1, inputEvents = []) { return this.finished ? { outputs: [], t: t1 } : this.node.run(t1, inputEvents); }
 

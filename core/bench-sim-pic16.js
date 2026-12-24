@@ -39,6 +39,9 @@ class Pic16Engine {
   }
 
   value(pin) { return this.pic.value(pin); }
+  /** What the part itself drives on a pin now: 0 or 1; null for an input, a pull or an open drain, which short nothing
+   *  (a short over a cable, #10305: core/bench-sim.js). */
+  strong(pin) { return this.pic.mcu.ports.driven.get(pin) ?? null; }
   run(t1, inputEvents = []) {
     if (this.finished) return { outputs: [], t: t1 };
     return runWithVolts((t, e) => this.pic.run(t, e), t1, inputEvents, (pin, v) => this.pic.setAnalog(pin, v));
