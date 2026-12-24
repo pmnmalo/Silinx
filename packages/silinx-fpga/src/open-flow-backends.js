@@ -24,6 +24,7 @@ import { bitstreamS6 } from './fpga/s6/bitgen.js';
 import { parseXdl } from './xdl.js';
 import { readYosysJson } from './fpga/netlist.js';
 import { periodBounds } from './fpga/timing-bounds.js';
+import { periodBoundsS6 } from './fpga/s6/timing-bounds.js';
 import { mountFlowReports } from './open-flow-reports.js';
 import { mountS6Steps } from './open-flow-s6.js';
 import { mountNextpnrSteps } from './open-flow-nextpnr.js';
@@ -62,6 +63,7 @@ const S3E_REPORTS = {
 const S6_REPORTS = {
   // (its arcs and delays fitted to ISE's trce, fpga/s6/timing.js, #732)
   analyze: analyzeTimingS6,
+  bounds: periodBoundsS6,   // (#10258)
   switching: () => [],
   model: 'fpga/s6/timing.js, fitted to ISE\'s trce',
   // (fpga/s6/bitgen.js, byte for byte as ISE's bitgen writes the routed design, #732)
