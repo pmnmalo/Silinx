@@ -79,7 +79,7 @@ Not part of `npm test` (it needs the network once).
 | modeling-using-arbitrary-precision-arith | C++ | pass | pass | pass | 64 |  |
 | modeling-using-arbitrary-precision-casting | C++ | pass | pass | pass | 4 |  |
 | modeling-using-array-stencil-1d | C++ | pass | pass | pass | 10087 |  |
-| modeling-using-array-stencil-2d | C++ | pass | pass | pass | 37436 |  |
+| modeling-using-array-stencil-2d | C++ | pass | pass | pass | 37434 |  |
 | modeling-using-cpp-templates | C++ | pass | pass | pass | 2 |  |
 | modeling-using-fixed-point | C++ | pass | pass | pass | 1 |  |
 | modeling-using-float-and-double | C | pass | pass | pass | 2 |  |
@@ -173,7 +173,7 @@ Vitis HLS (xilinx/vitis-hls:2025.2, xc7a35tcpg236-1) against Silinx HLS: the C s
 | modeling-using-arbitrary-precision-arith | pass / pass | pass / pass | same | 43 / 64 | - |
 | modeling-using-arbitrary-precision-casting | pass / pass | pass / pass | same | 3 / 4 | - |
 | modeling-using-array-stencil-1d | pass / pass | pass / pass | same | 10054 / 10087 | VITIS_LOOP_32_1_VITIS_LOOP_33_2 1 / - |
-| modeling-using-array-stencil-2d | pass / pass | pass / pass | same | 45016 / 37436 | load_coefs_VITIS_LOOP_40_1 1 / - |
+| modeling-using-array-stencil-2d | pass / pass | pass / pass | same | 45016 / 37434 | load_coefs_VITIS_LOOP_40_1 1 / - |
 | modeling-using-cpp-templates | pass / pass | pass / pass | same | 1 / 2 | - |
 | modeling-using-fixed-point | pass / pass | pass / pass | same | 3 / 1 | - |
 | modeling-using-float-and-double | pass / pass | pass / pass | same | 2 / 2 | - |

@@ -27212,8 +27212,8 @@
         "synth": "pass",
         "cosim": "pass",
         "latency": {
-          "min": 37436,
-          "max": 37436
+          "min": 37434,
+          "max": 37434
         },
         "loops": [
           {
@@ -27232,7 +27232,7 @@
             "name": null,
             "line": 49,
             "ii": 1,
-            "cycles": 37074
+            "cycles": 37073
           },
           {
             "name": null,
