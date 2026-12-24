@@ -113,7 +113,7 @@ it is what its bench holds, any device kind on any bench.
 | CPU board: ESP32 | MicroPython; or C on the ESP32-C3 (#9232) | MicroPython in WebAssembly, Silinx's `machine`; the C3's C on Silinx's RISC-V emulator, `packages/silinx-riscv` | `.py` files; its C's `.hex` |
 | CPU board: Pico (RP2040) | MicroPython or CircuitPython; or C (#9231) | rp2040js with MicroPython's or CircuitPython's firmware, or its C's own | a `.uf2`, `.py` files; its C's `.hex`, its `.uf2` |
 | Microcontroller: PIC24 (the Explorer 16/32, PIC24FJ1024GB610) | C with assembly (XC16) | Silinx's PIC24 emulator, `packages/silinx-pic24` (#5480) | a `.hex` |
-| Microcontroller: PIC16 (the PICDEM 2 Plus, PIC16F877A; the PICDEM 4, PIC16F628A) | C, built outside Silinx (Microchip's XC8) | Silinx's mid-range core, `packages/silinx-pic24`'s `pic16` (#5506) | a given `.hex` |
+| Microcontroller: PIC16 (the PICDEM 2 Plus, PIC16F877A; the PICDEM 4, PIC16F628A) | C (Silinx's own compiler, #10325) | Silinx's mid-range core, `packages/silinx-pic24`'s `pic16` (#5506) | a `.hex`, its Build's or one made elsewhere (Microchip's XC8's) |
 | Microcontroller: STM32 (the Nucleo-F401RE, the Nucleo-F446RE, the Blue Pill, the Black Pill) | C with assembly (arm-none-eabi-gcc on the server, clang in the browser) | Silinx's Cortex-M emulator, `packages/silinx-cortexm` | a `.hex` (its `.elf` kept for the debugger) |
 | Microcontroller: MSP430 (the G2ET LaunchPad, the FR2433 LaunchPad) | C with assembly (Silinx's msp430-elf-gcc) | Silinx's MSP430 emulator, `packages/silinx-msp430` | a `.hex` (its `.elf` kept for the debugger) |
 | CPU board: Arduino Nano 33 BLE Rev2 (nRF52840) | MicroPython | MicroPython in WebAssembly, Silinx's `machine`, its nrf port's (no Cortex-M4 emulated) | `.py` files |
@@ -221,7 +221,7 @@ nor does a vendor's tool run from Silinx; a microcontroller's: its program runs 
 | FPGA | Cyclone V | Terasic DE0-CV; Terasic DE1-SoC; Terasic DE10-Nano | VHDL; Verilog | the Silinx toolchain; Intel Quartus Prime | over JTAG |
 | Microcontroller | AVR (Arduino) | Arduino Uno; Arduino Nano; Arduino Mega 2560; Arduino Leonardo | C; C++ | compiled by Silinx's avr-gcc; compiled by arduino-cli; assembled by Silinx's AVR assembler | by avrdude (arduino-cli upload) |
 | Microcontroller | PIC24 | Explorer 16/32 | C | assembled by silinx-pic24's assembler; compiled by XC16 | by a PICkit (MPLAB IPE) |
-| Microcontroller | PIC16 | PICDEM 2 Plus; PICDEM 4 | C | — | by hand, with MPLAB IPE and a PICkit |
+| Microcontroller | PIC16 | PICDEM 2 Plus; PICDEM 4 | C | compiled by Silinx's PIC16 C compiler | by hand, with MPLAB IPE and a PICkit |
 | Microcontroller | RP2040 (Pico) | Raspberry Pi Pico; Raspberry Pi Pico W | MicroPython; C | compiled by Silinx's clang | over its raw REPL; onto its CIRCUITPY drive; by its .uf2, copied by hand to its RPI-RP2 drive |
 | Microcontroller | ESP32 | ESP32 DevKitC; ESP32-S3-DevKitC-1; XIAO ESP32S3; Arduino Nano ESP32; LOLIN D1 mini; NodeMCU DevKit v1.0 | MicroPython | — | over its raw REPL |
 | Microcontroller | ESP32-C3 | ESP32-C3-DevKitM-1; XIAO ESP32C3; ESP32-C3 SuperMini | MicroPython; C | compiled by Silinx's clang | over its raw REPL |
@@ -1539,15 +1539,20 @@ PIC16F877A is a device of the bench, on the PICDEM 2 Plus (`picdem2plus`), and t
   cable is the USART's UART, on RB2 and RB1, which are not its RS-232 connector's pins; the device has no I²C. The bench
   has the PIC16F628A alone: the other two chips are the package's.
 - **A C compiler of Silinx's own** (`silinx-pic24/pic16-cc`, #10325; decided, Pedro, 2026-12-24: MIT, as the package): C to a
-  `.hex` in JavaScript, for the PIC16F877A, PIC16F627A, PIC16F628A and PIC16F648A, with no assembler or linker apart. It is
-  the package's alone so far: the IDE, the MCP server and the grading do not build with it. What it does not take is an
+  `.hex` in JavaScript, for the PIC16F877A, PIC16F627A, PIC16F628A and PIC16F648A, with no assembler or linker apart. The IDE,
+  the MCP server and the grading build with it, in the browser and on the local server alike: nothing to install, download or
+  trust. What it does not take is an
   error on its line, never other code: `float`, `printf`, recursion, pointers to functions, assembly. It is made from
   the data sheets, Microchip's public guide and the C standard, with nothing of XC8 or SDCC in it, and is not a copy of XC8. Its
   results are compared with avr-gcc's by random programs run on both chips' emulators; the package's README says what
   it takes and what it warns of.
-- **Their program** is a given `.hex`, or C that Silinx does not build yet: its Build is not offered
-  and the build plan says to build the C with Microchip's XC8 and give the `.hex` as the device's Firmware. A new
-  project has a starter `main.c` for XC8 and no firmware. Its drawings make no code yet. Silinx does not program the real
+- **Their program** is C, every `.c` file of the device's folder (`core/pic16-device-build.js`), or a given `.hex`. Its Build
+  makes `<id>/build/<id>.hex`, or the `.hex` the device's Firmware names; the console has each error and warning on its file and
+  line, and the memory used: the program words, and the RAM with the functions' own variables in it. Try it, Simulate and the
+  MCP's build it first when it has changed. **A `.hex` made elsewhere** (XC8's), outside the folder's `build/`, stays as it is
+  for them and for Build All, even beside the C: only the device's own Build writes it. A new project has a starter `main.c`
+  that XC8 reads too. Check Syntax warns of a header the compiler does not have. Its drawings make no code yet, and the
+  debugger does not show its C's lines nor its variables yet. Silinx does not program the real
   board: Program says to load the `.hex` with MPLAB IPE and a PICkit on its ICD connector.
 - Its reference is the PIC16F87XA's data sheet (DS39582C); MPLAB X's simulator will be its oracle, as the PIC24's:
   the programs, the script that makes the traces and the comparison are ready (`test/fixtures/pic16-mplab/`), no trace
@@ -5235,7 +5240,13 @@ echo, not a short circuit (the LCD's E pulsed in microseconds). A short on a pin
 or a cable is on is said by the circuit, which knows each driver's strength (the Nucleo's PB4, pulled up at reset, then driven
 to 0 on a gate's input: none, #10295), or by the scheduler (*A short over a cable*, above), and not by the part too; the
 part says one on a pin its USB chip, a line held idle or a hand sets.
-The MSP430 LaunchPads' (`blinky-g2et` … `uart-g2et`, `blinky-fr2433` … `uart-fr2433`, #6648) are the STM32 boards'
+The PICDEMs' (#10325) are C on the boards' own parts, each its program and the board's helpers (`picdem.c`, `picdem.h`), built
+by Silinx's PIC16 C compiler when they first run (no `.hex` ships). The PICDEM 2 Plus's (`blinky-picdem2plus` …
+`lock-picdem2plus`): the LCD, the LEDs D3 to D5, S2 and S3 (whose pin is D2's: D2 is `traffic`'s alone, which has R16 for the
+day's light in place of S3), the digit of the lock by R16 and its alarm on the buzzer; the clock's seconds are Timer1's, from
+the board's watch crystal. The PICDEM 4's (`blinky-picdem4`, `traffic-picdem4`, `lock-picdem4`): the LEDs D8, D10, D12 and D14, S1
+and S3, the lock's code in the data EEPROM; no stopwatch and no clock, since its LCD is not simulated.
+`test/processor-examples-picdem.test.js` runs them. The MSP430 LaunchPads' (`blinky-g2et` … `uart-g2et`, `blinky-fr2433` … `uart-fr2433`, #6648) are the STM32 boards'
 programs (their `main.c`, TI's `msp430.h` for `stm32.h`; stopwatch's laps in 16 bits, the G2553's 512 bytes of RAM) on the
 ESP32-C3's shield (`scripts/msp430-examples.mjs`: the G2553 has 16 port pins, the FR2433 19): LD0..LD7 and the LCD on two
 74HC595s in a chain, SER on P2.0, SRCLK on P2.1, RCLK on P2.2 (U2's QA..QH the LEDs, U1's QA..QF the LCD's RS, E and

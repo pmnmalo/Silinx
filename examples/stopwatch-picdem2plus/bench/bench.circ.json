@@ -1,0 +1,28 @@
+{
+  "format": "silinx-circuit",
+  "version": 1,
+  "name": "bench",
+  "lang": "vhdl",
+  "system": "stopwatch_picdem2plus",
+  "parts": [
+    {
+      "id": "PD1",
+      "type": "picdem2plus",
+      "x": 44,
+      "y": 25,
+      "label": "pic16",
+      "firmware": "pic16/build/stopwatch.hex",
+      "lang": "c",
+      "interfaces": [
+        {
+          "name": "UART",
+          "kind": "uart",
+          "baud": 9600,
+          "frame": "8N1"
+        }
+      ]
+    }
+  ],
+  "wires": [],
+  "vhdlStandard": "2008"
+}

@@ -92,6 +92,8 @@ export const FIRMWARE_BUILDS = {
   rp2040: async (...a) => (await import('./rp2040-device-build.js')).compileRp2040Node(...a),
   // (an ESP32-C3's C by clang-riscv, #9232, the same way)
   esp32c3: async (...a) => (await import('./esp32c3-device-build.js')).compileEsp32c3Node(...a),
+  // (a PIC16's C by Silinx's own compiler, #10325)
+  pic16: async (...a) => (await import('./pic16-device-build.js')).compilePic16Node(...a),
 };
 
 // a node's firmware made, as its Compile Firmware; set in the System document when it had none: its path (a micro:bit's: null, its entry's)

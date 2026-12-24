@@ -21,6 +21,8 @@ export const PROCESSOR_EXAMPLES = {
     // (the Nano 33 BLE Rev2's, #10124, in MicroPython on the ESP32-C3's shield)
     ...['blinky', 'traffic', 'stopwatch', 'clock', 'lock', 'uart'].map(n => `${n}-nano33ble`)],
   pic24: ['blinky-pic24', 'traffic-pic24', 'stopwatch-pic24', 'clock-pic24', 'lock-pic24'],
+  // (the PICDEMs', #10325: in C, built by Silinx's own compiler; the PICDEM 4 has no display here, so no stopwatch nor clock)
+  pic16: [...['blinky', 'traffic', 'stopwatch', 'clock', 'lock'].map(n => `${n}-picdem2plus`), ...['blinky', 'traffic', 'lock'].map(n => `${n}-picdem4`)],
   rp2040: ['blinky-pico', 'traffic-pico', 'stopwatch-pico', 'clock-pico', 'lock-pico', 'uart-pico'],
   esp32: ['blinky-esp32', 'traffic-esp32', 'stopwatch-esp32', 'clock-esp32', 'lock-esp32', 'uart-esp32',
     // (the ESP32-S3-DevKitC-1's and the ESP32-C3-DevKitM-1's, #6645: the DevKitC's on their shields,
@@ -48,13 +50,13 @@ export const PROCESSOR_EXAMPLES = {
 /** The boards whose examples are their own (#6645), each its examples' suffix: an example of another board of their type
  *  is not theirs (its bench wired to its board's headers). */
 export const BOARD_SUFFIX = { 'esp32-devkitc': 'esp32', 'esp32-s3-devkitc': 'esp32s3', 'esp32-c3-devkitm': 'esp32c3', 'xiao-esp32c3': 'xiaoc3', 'xiao-esp32s3': 'xiaos3', 'esp32c3-supermini': 'supermini', 'nano-esp32': 'nanoesp32', 'd1-mini': 'd1mini', 'nodemcu-v1': 'nodemcu', 'nano-33-ble': 'nano33ble', 'nucleo-f401re': 'nucleo', 'nucleo-f446re': 'nucleof446', bluepill: 'bluepill', blackpill: 'blackpill',
-  'msp-exp430g2et': 'g2et', 'msp-exp430fr2433': 'fr2433' };
+  'msp-exp430g2et': 'g2et', 'msp-exp430fr2433': 'fr2433', picdem2plus: 'picdem2plus', picdem4: 'picdem4' };
 /** The board a processor board's example is of, by its suffix (BOARD_SUFFIX), or null (its type's first board's). */
 export const exampleBoardOf = name => Object.keys(BOARD_SUFFIX).find(b => String(name).endsWith(`-${BOARD_SUFFIX[b]}`)) ?? null;
 /** The processor boards' examples in their order: after the Circuit versions, before the System examples. */
 export const PROCESSOR_ORDER = Object.values(PROCESSOR_EXAMPLES).flat();
 /** The Board Type of a Board example (#5874: New Project's Board Type, the MCP's list_examples): a processor's (its
- *  arch: avr, pic24, rp2040, esp32), else 'fpga'; null for an example that makes no single device project (a System example, a
+ *  arch: avr, pic24, pic16, rp2040, esp32), else 'fpga'; null for an example that makes no single device project (a System example, a
  *  Circuit version). */
 export function exampleBoardType(name) {
   const t = Object.keys(PROCESSOR_EXAMPLES).find(k => PROCESSOR_EXAMPLES[k].includes(name));

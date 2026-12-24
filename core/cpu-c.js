@@ -17,11 +17,11 @@ const C_LIB = ['assert.h', 'ctype.h', 'errno.h', 'float.h', 'inttypes.h', 'iso64
   'signal.h', 'stdarg.h', 'stdbool.h', 'stddef.h', 'stdint.h', 'stdio.h', 'stdlib.h', 'string.h', 'time.h'];
 
 /** Each processor's C: its name (Check Syntax's "Analyzing XC16 C file"), its compiler, the process that builds it, its own headers (names, or
- *  patterns: a PIC24's device header, avr-libc's avr/ and util/). */
+ *  patterns: a PIC24's device header, avr-libc's avr/ and util/), the C library's it has (`lib`; none: C_LIB). */
 const CPU_C = {
   pic24: { name: 'XC16 C', compiler: 'XC16', build: 'Build', headers: ['xc.h', 'libpic30.h', /^p24\w+\.h$/i] },
-  // (a PIC16's, #5506: built outside Silinx)
-  pic16: { name: 'XC8 C', compiler: 'XC8', build: 'MPLAB X', headers: ['xc.h', 'pic.h', /^pic16\w+\.h$/i] },
+  // (a PIC16's, #10325: Silinx's own compiler, the C library's headers it has)
+  pic16: { name: 'PIC16 C', compiler: 'Silinx\'s PIC16 C compiler', build: 'Build', lib: ['stdbool.h', 'stddef.h', 'stdint.h', 'string.h'], headers: ['xc.h'] },
   avr: { name: 'Arduino C/C++', compiler: 'avr-gcc', build: 'Build',
     headers: ['Arduino.h', 'HardwareSerial.h', 'Print.h', 'Stream.h', 'WString.h', 'pins_arduino.h', 'Wire.h', 'SPI.h', 'EEPROM.h', 'SoftwareSerial.h',
       /^avr\/\w+\.h$/, /^util\/\w+\.h$/] },
@@ -69,7 +69,7 @@ function nodeOfSources(pj, { files = [], texts = {} } = {}) {
   };
 }
 
-const known = (cpu, name) => [...C_LIB, ...CPU_C[cpu].headers].some((h) => (typeof h === 'string' ? h === name : h.test(name)));
+const known = (cpu, name) => [...(CPU_C[cpu].lib ?? C_LIB), ...CPU_C[cpu].headers].some((h) => (typeof h === 'string' ? h === name : h.test(name)));
 const dirOf = (p) => (String(p).includes('/') ? String(p).replace(/\/[^/]*$/, '/') : '');
 // a project's path from a quoted header's name, its source's folder's (a/../b: b)
 function resolved(from, name) {

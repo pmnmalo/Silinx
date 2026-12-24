@@ -19,7 +19,7 @@ import { RUNTIME_NAMES } from './rp2040-firmware.js';
 import { usbSerialOf } from './bench-usb-serial.js';
 import { mcuKind, compiles, runsPython } from './device-classes.js';
 
-// (a kind whose program Silinx makes, by a compiler or as MicroPython: not a PIC16's, its C built outside, #5506)
+// (a kind whose program Silinx makes, by a compiler or as MicroPython)
 const made = (kind) => runsPython(kind) || compiles(kind, 'c');
 /** The boards whose programs are graded. */
 export const GRADE_BOARDS = MCU_BOARDS.filter(b => made(mcuKind(b.arch, b.chip))).map(b => b.id);

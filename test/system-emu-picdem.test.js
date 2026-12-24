@@ -159,18 +159,17 @@ test('#5506 its LCD\'s rows: a program\'s text, four bits at a time', () => {
   assert.deepEqual([to(100 * MS).lcd, sim.log], [['PIC16           ', '                '], []]);
 });
 
-test('#5506 its build and its programming: its .hex given, its C not built by Silinx, said; a new project\'s C and its line', () => {
+test('#5506 its build and its programming: its .hex given, left as it is; its C\'s Build, #10325; a new project\'s C and its line', () => {
   const plan = (firmware, exists = []) => systemBuildPlan({ nodes: [{ id: 'pic16', kind: 'mcu', board: 'picdem2plus', lang: 'c', firmware }] }, { files: ['pic16/main.c', ...exists], exists: new Set(exists) }).nodes[0];
   const e = plan('pic16/a.hex', ['pic16/a.hex']);
-  assert.deepEqual([e.state, e.image, e.programmer, e.build, e.reason], ['given', 'pic16/a.hex', 'ipe', null, 'its .hex pic16/a.hex, made outside Silinx']);
+  assert.deepEqual([e.state, e.image, e.programmer, e.build, e.reason], ['given', 'pic16/a.hex', 'ipe', 'pic16', 'its .hex pic16/a.hex, made outside Silinx']);
   assert.equal(programRefusal(e), 'Silinx does not program its board: load pic16/a.hex with MPLAB IPE, a PICkit on the board\'s ICD connector');
-  const how = 'build its C with XC8 (in MPLAB X) and give the .hex as its Firmware';
-  assert.deepEqual([plan(null).state, plan(null).reason], ['not buildable', `Silinx has no C compiler for its PIC16F877A: ${how}`]);
-  assert.equal(programRefusal(plan('pic16/a.hex')), `it cannot be programmed: Silinx has no C compiler for its PIC16F877A and its .hex pic16/a.hex is missing: ${how}`);
+  assert.deepEqual([plan(null).state, plan(null).image, plan(null).reason], ['not built', 'pic16/build/pic16.hex', 'no pic16/build/pic16.hex yet']);
+  assert.deepEqual([plan('pic16/a.hex').state, plan('pic16/a.hex').image], ['not built', 'pic16/a.hex']);
   const r = processorProject({ name: 'p' }, 'picdem2plus');
-  assert.deepEqual([r.node, r.firmware, r.writes.map((w) => w.path)], ['pic16', null, ['bench.circ.json', 'pic16/main.c']]);
+  assert.deepEqual([r.node, r.firmware, r.writes.map((w) => w.path)], ['pic16', 'pic16/build/pic16.hex', ['bench.circ.json', 'pic16/main.c']]);
   assert.match(r.writes[1].text, /#include <xc\.h>[\s\S]*#pragma config LVP = OFF[\s\S]*PORTBbits\.RB1 \^= 1;/);
-  assert.equal(processorProjectText('p', 'picdem2plus', null), 'Single device project \'p\' made for the PICDEM 2 Plus: its program pic16/main.c, which blinks its LED: build it with XC8 (in MPLAB X) and give the .hex as its Firmware.');
+  assert.equal(processorProjectText('p', 'picdem2plus', r.firmware), 'Single device project \'p\' made for the PICDEM 2 Plus: its program pic16/main.c, which blinks its LED: Implement\'s Build makes its firmware pic16/build/pic16.hex.');
 });
 
 test('#5506 its part: the headers\' 33 pins at 5 V, +5V and GND its supply, each where its drawing has its hole', async () => {

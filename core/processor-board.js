@@ -183,15 +183,15 @@ int main(void) {
 `;
 }
 
-// the PICDEMs' starter (#5506, #10068), for XC8: a LED blinked every half second, the PICDEM 2 Plus's D3 (RB1; RB0, D2's, is
+// the PICDEMs' starter (#5506, #10068), for Silinx's PIC16 C compiler (#10325) and XC8 alike: a LED blinked every half second, the PICDEM 2 Plus's D3 (RB1; RB0, D2's, is
 // its button S3's too), the PICDEM 4's D10 (RB5; RA0 to RA3's LEDs share their pins with its potentiometers)
 const PIC16_STARTS = {
   picdem2plus: { led: 'D3', bit: 1, clock: "the board's oscillator", fosc: 'XT', lvp: 'RB3 free for the LED D5' },
   picdem4: { led: 'D10', bit: 5, clock: "the device's own oscillator", fosc: 'INTOSCIO', named: "its own oscillator's name in XC8's programs", lvp: 'RB4 free for the LED D8' },
 };
-const pic16Starter = (b, s = PIC16_STARTS[b.id]) => `/* main.c: the starter program of a ${b.name} project (its ${b.mcu}), for Microchip's XC8. Its LED ${s.led} (RB${s.bit}) blinks
- * every half second. Silinx has no compiler for it: build it in MPLAB X with XC8, import the .hex into this folder and
- * make it the device's Firmware (its Properties), then try it on its board (Try it). */
+const pic16Starter = (b, s = PIC16_STARTS[b.id]) => `/* main.c: the starter program of a ${b.name} project (its ${b.mcu}). Its LED ${s.led} (RB${s.bit}) blinks
+ * every half second. It is written as Microchip's XC8 reads it too. Build it (Implement ▸ Build), then try it on its board
+ * (Try it). */
 #define _XTAL_FREQ 4000000UL   /* ${s.clock}, for __delay_ms */
 #include <xc.h>
 
@@ -324,8 +324,8 @@ export function starterFiles(board, id, runtime = null, lang = null) {
   if (b.arch === 'esp32') return { firmware: `${id}/main.py`, files: [{ path: `${id}/main.py`, text: keptLevel(MICROPYTHON(b.name, gpio).replace('its LED on', `${b.led ? 'its' : 'an'} LED on GPIO${gpio} on`)) }] };
   // (an STM32 board's C, #6647: its firmware the .hex its Build makes)
   if (b.build === 'stm32') return { firmware: builtFirmwarePath(id, id), files: [{ path: `${id}/main.c`, text: stm32Starter(board) }] };
-  // (a PIC16 board's C, #5506: built outside Silinx, no firmware till its .hex is given)
-  if (b.programmer === 'ipe') return { firmware: null, files: [{ path: `${id}/main.c`, text: pic16Starter(b) }] };
+  // (a PIC16 board's C, #5506: its firmware the .hex its Build makes, by Silinx's own compiler, #10325)
+  if (b.build === 'pic16') return { firmware: builtFirmwarePath(id, id), files: [{ path: `${id}/main.c`, text: pic16Starter(b) }] };
   // (a PIC24 board's C, #7896: its firmware the .hex its Build makes, by Silinx's XC16)
   if (C_STARTERS[b.arch]) return { firmware: builtFirmwarePath(id, id), files: [{ path: `${id}/main.c`, text: C_STARTERS[b.arch](board) }] };
   // (an MSP430 LaunchPad's C, #6648: its firmware the .hex its Build makes)
@@ -372,10 +372,7 @@ const programOf = (board, firmware) => {
 };
 
 /** What a new processor board's project is, said (New Project's console line, the MCP's new_project's text). */
-export const processorProjectText = (name, board, firmware) => (mcuBoard(board).programmer === 'ipe' ? pic16ProjectText(name, board) : `Single device project '${name}' made for the ${mcuBoard(board).name}: ${programOf(board, firmware) ? `its program ${programOf(board, firmware)}, which blinks its LED: Implement's Build makes its firmware ${firmware}` : `its firmware ${firmware}, which ${OWN_STARTERS[mcuBoard(board).arch]?.does ?? 'blinks its LED'}`}.`);
-// (its C not built by Silinx, #5506)
-const pic16ProjectText = (name, board) => `Single device project '${name}' made for the ${mcuBoard(board).name}: its program ${processorNodeId(board)}/main.c, which blinks its LED: build it with XC8 (in MPLAB X) and give the .hex as its Firmware.`;
-
+export const processorProjectText = (name, board, firmware) => `Single device project '${name}' made for the ${mcuBoard(board).name}: ${programOf(board, firmware) ? `its program ${programOf(board, firmware)}, which blinks its LED: Implement's Build makes its firmware ${firmware}` : `its firmware ${firmware}, which ${OWN_STARTERS[mcuBoard(board).arch]?.does ?? 'blinks its LED'}`}.`;
 
 /** What a new project from a processor board's example is, said (New Project's console line, the MCP's
  *  new_project_from_example's text, #5874). */

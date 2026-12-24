@@ -48,6 +48,11 @@ async function buildOne(job, name, sys, n, e, { clang, gcc }) {
     const { compileMsp430Node } = await import('./msp430-device-build.js');
     return compileMsp430Node(job, name, sys, n);
   }
+  if (e.build === 'pic16') {
+    // (a PIC16's C by Silinx's own compiler, #10325: nothing native runs)
+    const { compilePic16Node } = await import('./pic16-device-build.js');
+    return compilePic16Node(job, name, sys, n);
+  }
   if (e.build === 'rp2040') {
     // (a Raspberry Pi Pico's C by clang-arm in WebAssembly, #9231: nothing native runs)
     const { compileRp2040Node } = await import('./rp2040-device-build.js');

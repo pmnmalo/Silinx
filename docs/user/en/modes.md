@@ -28,7 +28,7 @@ the project holds. There is no menu to change it.
   **lock-circuit** (the combination lock: a state diagram, a truth table, an ASM chart, a Petri net and a 74LS175 on a
   breadboard), each tried on its bench with Try it; or the simulation-only example **isqrt-sim** (a C function's hardware and
   its SystemVerilog test benches, one with a covergroup, one with UVM), opened on its test bench and simulated.
-- **Single device**: its card asks the **Device Type**, FPGA, Arduino, PIC24, Raspberry Pi Pico, ESP32, micro:bit, STM32 or MSP430
+- **Single device**: its card asks the **Device Type**, FPGA, Arduino, PIC24, PIC16, Raspberry Pi Pico, ESP32, micro:bit, STM32 or MSP430
   LaunchPad, and the settings page
   lists that type's boards (the ESP32's: the ESP32 DevKitC, the ESP32-C3-DevKitM-1, the ESP32-S3-DevKitC-1, the XIAO ESP32C3, the XIAO ESP32S3, the ESP32-C3 SuperMini, the Arduino Nano ESP32, the LOLIN D1 mini and the NodeMCU). An FPGA board makes the FPGA project of every release before (start it empty or from any
   FPGA example, blinky, pong, uart…: the example is made for the board, the device and the preferred language you chose,
@@ -65,7 +65,9 @@ the project holds. There is no menu to change it.
   breakpoints, their registers and their globals in the waves, and **Try it** calls one C function or assembly routine;
   Program writes the board by mspdebug or MSP430Flasher with the local server, else offers the `.hex` for UniFlash. In a
   bench of several devices their SPI and I²C (the BoosterPack's buses) are a master's, and the G2553's comparator and flash
-  run as on the chip. The Arduino Uno has the same six (blinky-arduino …
+  run as on the chip. The PIC16's boards have theirs in C on their own parts, built by Silinx's own compiler (in the browser
+  too, nothing to download): the PICDEM 2 Plus five (blinky-picdem2plus … lock-picdem2plus, on its LCD), the PICDEM 4 three
+  (blinky-picdem4, traffic-picdem4, lock-picdem4, on its LEDs). The Arduino Uno has the same six (blinky-arduino …
   uart-arduino) as Arduino sketches on its shield, its LEDs on a 74HC595 shift register; each sketch's `.hex` comes with
   it, and Implement's **Build** makes it again with Silinx's avr-gcc (downloaded on first use; arduino-cli when Toolchain
   Settings name it). Its uart runs on its USB serial port's terminal.

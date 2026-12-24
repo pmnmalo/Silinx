@@ -16,7 +16,7 @@ New Project's **Single device** card asks the **Device Type**; each lists its bo
 | **Arduino** | Arduino Uno, Arduino Nano, Arduino Mega 2560, Arduino Leonardo | an Arduino sketch (`.ino`, C or C++), or AVR assembly | Silinx's avr-gcc (Arduino's own, downloaded on first use, nothing to install), or arduino-cli when Toolchain Settings name it | avr8js: the ATmega328P at 16 MHz, the Mega's ATmega2560, the Leonardo's ATmega32U4 |
 | **Arduino** | Arduino Nano 33 BLE Rev2 (nRF52840) | MicroPython (no sketches, no C) | nothing to build | MicroPython in WebAssembly, its `machine`'s pins, UART, SPI and I²C |
 | **PIC24** | Explorer 16/32 (PIC24FJ1024GB610) | C or assembly (`.c`, `.s`, `.asm`), or a `.hex` | Silinx's XC16 | Silinx's own PIC24 emulator (the `silinx-pic24` package), with the board's LCD, LEDs, buttons and potentiometer |
-| **PIC16** | PICDEM 2 Plus (PIC16F877A), the red board of 2002; PICDEM 4 (PIC16F628A) | a `.hex` made outside Silinx; its C can be written here | Microchip's XC8, in MPLAB X (Silinx does not build it yet) | Silinx's own PIC16 emulator (the `silinx-pic24` package), with the PICDEM 2 Plus's LCD, LEDs, buttons, potentiometer, buzzer, EEPROM and temperature sensor; the PICDEM 4's LEDs, buttons and potentiometers |
+| **PIC16** | PICDEM 2 Plus (PIC16F877A), the red board of 2002; PICDEM 4 (PIC16F628A) | C (`.c`), or a `.hex` | Silinx's own PIC16 C compiler (in the browser too, nothing to download); or Microchip's XC8, outside Silinx | Silinx's own PIC16 emulator (the `silinx-pic24` package), with the PICDEM 2 Plus's LCD, LEDs, buttons, potentiometer, buzzer, EEPROM and temperature sensor; the PICDEM 4's LEDs, buttons and potentiometers |
 | **Raspberry Pi Pico** | Pico, Pico W, Pico 2, Pico 2 W | MicroPython, or CircuitPython (the Pico and the Pico 2); or C (the Pico and the Pico W) | nothing to build; C: clang (in the browser too), its `.hex` | rp2040js on MicroPython's or CircuitPython's own firmware, or on your C's, its pins, UART, SPI and I²C (the Pico 2's RP2350 on its own emulator, silinx-cortexm) |
 | **ESP32** | ESP32 DevKitC, ESP32-C3-DevKitM-1, ESP32-S3-DevKitC-1, XIAO ESP32C3, XIAO ESP32S3, ESP32-C3 SuperMini, Arduino Nano ESP32, LOLIN D1 mini and NodeMCU DevKit v1.0 (ESP8266) | MicroPython; or C (the ESP32-C3) | nothing to build; C: clang (in the browser too), its `.hex` | MicroPython in WebAssembly, its `machine`'s pins, UART, SPI and I²C; the ESP32-C3's C on Silinx's RISC-V emulator, its pins and UARTs |
 | **micro:bit** | BBC micro:bit v2 | MicroPython | nothing to build | MicroPython in WebAssembly, its display, its buttons A and B and its touch logo |
@@ -177,10 +177,11 @@ We have not tried it on a real board.
   **Add Source** makes its `main.c` (XC16's starter), an assembly `.s` or a header, or imports a `.c`, `.h`, `.s`,
   `.asm` or `.hex`.
 - **Or an example** of its Device Type, the FPGA examples' designs on the board, named with the board's suffix
-  ([the examples](examples.md)): blinky, traffic, stopwatch, clock, lock and uart on every board (the Explorer 16/32 has
+  ([the examples](examples.md)): blinky, traffic, stopwatch, clock, lock and uart on every board but a few (the Explorer 16/32 has
   no uart): blinky-arduino … uart-arduino, blinky-pic24 … lock-pic24, blinky-pico … uart-pico, blinky-esp32 …
   uart-esp32 (and the ESP32-S3's, the C3's and the XIAOs', blinky-esp32s3 …, blinky-esp32c3 …, blinky-xiaoc3 …, blinky-xiaos3 …, the ESP32-C3 SuperMini's, blinky-supermini …; the Arduino Nano ESP32's, blinky-nanoesp32 …; the D1 mini's and the NodeMCU's, blinky-d1mini …, blinky-nodemcu …, with one chip more for its buttons and switches), blinky-nano33ble … uart-nano33ble, blinky-microbit … uart-microbit,
-  blinky-nucleo … uart-nucleo, blinky-nucleof446 … uart-nucleof446, blinky-bluepill … uart-bluepill, blinky-blackpill … uart-blackpill, blinky-g2et … uart-g2et, blinky-fr2433 … uart-fr2433.
+  blinky-nucleo … uart-nucleo, blinky-nucleof446 … uart-nucleof446, blinky-bluepill … uart-bluepill, blinky-blackpill … uart-blackpill, blinky-g2et … uart-g2et, blinky-fr2433 … uart-fr2433;
+  the PICDEM 2 Plus blinky-picdem2plus … lock-picdem2plus (no uart), the PICDEM 4 blinky-picdem4, traffic-picdem4 and lock-picdem4.
   The Explorer 16/32's buttons S3..S6 stand for the FPGA boards' buttons and switches (each program's first lines say
   which), its LCD for their display, and lock-pic24's code is set with the potentiometer R6.
 - **Every device has one top**: a processor board's is its program, a file you write (`main.py`, a sketch's `.ino`, the
@@ -258,9 +259,19 @@ The watchdog also wakes a sleeping program by its interrupt (`WDIE`, `ISR(WDT_ve
 
 ### The PICDEMs' program
 
-Silinx cannot build a PIC16's C yet. Write it in the project if you like, build it in MPLAB X with XC8, import the `.hex` into
-the board's folder (**Import Source…**) and choose it as its **Firmware**, in its Properties: **Try it** and **Simulate** then
-run it. To load it into the real board, use MPLAB IPE with a PICkit on the board's ICD connector: Silinx does not program it.
+Write it in C, in the board's folder: **Build** (in Implement) compiles every `.c` file there with Silinx's own compiler, its errors
+in the console by file and line, and **Try it** and **Simulate** build it first when it has changed. Start with `#include <xc.h>`: it
+has the registers and their bits by the data sheet's names, `#pragma config`, `__delay_ms` and `__delay_us` (with
+`#define _XTAL_FREQ` before them), one interrupt function (`void __interrupt() name(void)`) and the data EEPROM's functions.
+
+It is not XC8: it has no `float`, no `printf`, no recursion, no pointers to functions and no assembly, and says so on the line that
+uses one. The debugger does not show the C's lines yet.
+
+**If you have XC8,** build in MPLAB X, import the `.hex` into the board's folder (**Import Source…**) and choose it as its
+**Firmware**, in its Properties. Try it, Simulate and Build All run it as it is, even with C beside it; only the board's own
+**Build** writes over it.
+
+To load it into the real board, use MPLAB IPE with a PICkit on the board's ICD connector: Silinx does not program it.
 
 In **Try it** on the PICDEM 2 Plus, hold S1 (the reset), S2 (RA4) and S3 (RB0), turn the potentiometer (RA0) and set the
 temperature by their − and +; the buzzer shows the frequency on RC2.
