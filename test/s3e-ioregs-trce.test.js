@@ -1,5 +1,5 @@
 // packages/silinx-fpga/src/fpga/timing.js, timing-arcs.js, core/sim-model.js: the Spartan-3E's registers in the IOBs (#10164), against
-// trce's element delays, periods and ISE's own connection delays of five of Silinx's routings.
+// trce's element delays, periods and ISE's own connection delays of eight of Silinx's routings.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -13,7 +13,7 @@ import { sdfPeriod } from './timesim-lib.mjs';
 
 const TRCE = new URL('../packages/silinx-fpga/test/fixtures/fpga/trce/', import.meta.url);
 const ref = JSON.parse(fs.readFileSync(new URL('ioregs-10164-trce.json', TRCE), 'utf8')), dev = loadDeviceCache('xc3s250ecp132-4');
-const NAMES = ['ioreg_in', 'ioreg_out', 'ioreg_ddr', 'ioreg_second', 'held_bus'];
+const NAMES = ['ioreg_in', 'ioreg_out', 'ioreg_ddr', 'ioreg_second', 'held_bus'], NEXT = ['next_ddr', 'next_second', 'next_ctl'];
 const design = n => parseXdl(zlib.gunzipSync(fs.readFileSync(new URL(`ioregs-10164-${n}.xdl.gz`, TRCE))).toString('utf8'));
 const iob = o => ({ type: 'IOB', site: 'P1', cfg: Object.entries(o).map(([attr, value]) => ({ attr, name: '', value })) });
 // (a design's pads as its top's ports, one bit each)
@@ -38,12 +38,12 @@ test('#10164 no path to an asynchronous set / reset, to one not used, to an enab
 });
 
 test('#10164 with ISE\'s own connection delays each minimum period is trce\'s, but for the clock\'s skew: no path missing, none too many', () => {
-  for (const n of NAMES) {
+  for (const n of [...NAMES, ...NEXT]) {
     const d = design(n), t = ref[`ioregs-10164-${n}`], g = timingGraph(d);
     assert.deepEqual(g.conns.map(c => `${c.toPin.inst}.${c.toPin.pin}`), t.delays.map(x => x[0]), n);
     const mine = periods(g.analyze(Float64Array.from(t.delays.map(x => x[1]))).clocks);
     assert.equal(mine.length, t.periods.length, n);
-    mine.forEach((p, i) => assert.ok(Math.abs(p - t.periods[i]) < 0.03, `${n}: ${p.toFixed(3)}, trce ${t.periods[i]}`));
+    mine.forEach((p, i) => assert.ok(Math.abs(p - t.periods[i]) < 0.04, `${n}: ${p.toFixed(3)}, trce ${t.periods[i]}`));
   }
 });
 
@@ -65,6 +65,29 @@ test('#10164 the model\'s wires out of an input register and into an output enab
   }
   const p = analyzeTiming(design('held_bus'), dev).period;
   assert.ok(Math.abs(p - 6.052) < 0.1, `held_bus ${p}`);
+});
+
+test('#10164 the model\'s wires into O2, and into SR, REV and the enables: nearer ISE\'s with their figures, on three designs in no fit', () => {
+  const none = { ...SPEED_4, pad: { ...SPEED_4.pad, wireO2: 0, wireCtl: 0 } }, errors = { O2: [], control: [] };
+  for (const n of NEXT) {
+    const d = design(n), g = timingGraph(d), w = routedDelays(d, dev, g), w0 = routedDelays(d, dev, timingGraph(d, none), none);
+    g.conns.forEach((c, i) => {
+      const k = c.toPin.pin === 'O2' ? 'O2' : /^(SR|REV|[IOT]CE)$/.test(c.toPin.pin) ? 'control' : null, ise = ref[`ioregs-10164-${n}`].delays[i][1];
+      if (k) errors[k].push([w[i] - ise, w0[i] - ise]);
+      else assert.equal(w[i], w0[i], `${n}: ${c.toPin.inst}.${c.toPin.pin}`);
+    });
+  }
+  const rms = (e, k) => Math.sqrt(e.reduce((a, x) => a + x[k] ** 2, 0) / e.length);
+  assert.deepEqual([errors.O2.length, errors.control.length], [14, 64]);
+  for (const [k, now, before] of [['O2', 0.319, 0.414], ['control', 0.222, 0.317]]) {
+    for (const [i, want] of [now, before].entries()) assert.ok(Math.abs(rms(errors[k], i) - want) < 0.002, `${k}: rms ${rms(errors[k], i).toFixed(3)}`);
+  }
+  // the periods: nearer trce's 9.290, 5.059 and 5.133, still short by wires one figure a pin cannot give (#10069)
+  for (const [n, want] of [['next_ddr', [8.974]], ['next_second', [4.914, 4.284]], ['next_ctl', [4.851]]]) {
+    const mine = periods(analyzeTiming(design(n), dev).clocks);
+    assert.equal(mine.length, want.length, n);
+    mine.forEach((p, i) => assert.ok(Math.abs(p - want[i]) < 0.002, `${n}: ${p}`));
+  }
 });
 
 test('#10164 the post-place & route model\'s SDF has the same delays: its longest path is the static timing\'s', () => {

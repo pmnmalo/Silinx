@@ -730,18 +730,29 @@ pad-to-pad figures.
   | feat_iob_ddr_v | 6.710 | 6.022 | 6.748 | 6.710 |
   | feat_iob_lone | 4.187 | 3.830 | 4.009 | 4.138 |
   | feat_iobreg | 3.819 | 3.329 | 3.692 | 3.819 |
-  | ioreg_in | 3.374 | 2.864 | 3.107 | 3.349 |
+  | ioreg_in | 3.374 | 2.864 | 3.280 | 3.349 |
   | ioreg_out | 4.817 | 4.620 | 4.804 | 4.817 |
-  | ioreg_ddr | 8.846 | 7.220 | 8.194 | 8.836 |
-  | ioreg_second, its two clocks | 4.381, 3.629 | 3.672, 3.459 | 3.822, 3.643 | 4.381, 3.629 |
+  | ioreg_ddr | 8.846 | 7.220 | 8.540 | 8.836 |
+  | ioreg_second, its two clocks | 4.381, 3.629 | 3.672, 3.459 | 3.959, 3.643 | 4.381, 3.629 |
   | held_bus, in no fit | 6.052 | 5.843 | 6.022 | 6.049 |
   | held_lock, in no fit | 9.988 | 10.161 | 10.161 | 9.988 |
 
-  What is left with ISE's wires, 0.049 at most, is the skew of the global clock, which the model has none of. With the model's, four
-  periods are still more than 0.15 ns short, by one wire each (#10069): into SR 2.246 for 2.567 (ioreg_ddr, a half period, so twice),
-  into O2 1.323 for 1.849 (ioreg_second), out of IQ1 1.947 for 2.459 and 2.609 for 2.738 (ioreg_in; feat_iob_lone, where the skew is the
-  rest). The wires into O2 are 0.265 short (median of 12) and have no figure yet: neither design in no fit has one. Those into SR and
-  the enables are 0.11 to 0.22 short. Not in the model: the clock to a pad through an output register, a pad's setup into an input one.
+  What is left with ISE's wires, 0.049 at most, is the skew of the global clock, which the model has none of. With the model's, three
+  periods are still more than 0.15 ns short, by one wire each (#10069): into SR 2.419 for 2.567 (ioreg_ddr, a half period, so twice),
+  into O2 1.460 for 1.849 (ioreg_second), out of IQ1 2.609 for 2.738 (feat_iob_lone, where the skew is the rest).
+- **The wires into O2, and into SR, REV, ICE, OCE and TCE (#10164, 2026-12-24)**: 0.137 ns longer (`pad.wireO2`, the median of 12
+  connections of the run above) and 0.173, one for all five (`pad.wireCtl`, of 96; each pin's own median within 0.04 of it), both
+  fixed, with the criteria, before the reports of three more routings (`ioregs-10164-next_*`), all in no fit. There the rms error goes
+  from 0.414 to 0.319 (14 into O2) and from 0.317 to 0.222 (64 into the others, less for each pin too). Minimum period, ns:
+
+  | | trce | before | now | now, with ISE's own wires |
+  |---|---|---|---|---|
+  | next_ddr | 9.290 | 8.628 | 8.974 | 9.254 |
+  | next_second, its two clocks | 5.059, 4.601 | 4.777, 4.284 | 4.914, 4.284 | 5.059, 4.601 |
+  | next_ctl | 5.133 | 4.678 | 4.851 | 5.133 |
+
+  Three are still about 0.3 short: a few wires are 0.4 to 0.8 ns longer in ISE than the model, which one figure for each pin cannot give
+  (#10069). The wires out of IQ1 / IQ2 and into T1 hold there, on 14 and 8 not seen before: -0.015 and -0.012 on average. Not in the model: the clock to a pad through an output register, a pad's setup into an input one.
 - **Setup uses the clock's earliest arrival, clock-to-pad its latest.** With one arrival for both, pad to pad did not
   close: it predicted 5.27 ns over the model's paths, and trce measures 4.51.
 - (Until #10075.) `Tiopi` = 1.253 ns and `Tioop` = 3.257 ns solve the three together: setup (Tiopi - minScale x Tgclk = -1.034),
