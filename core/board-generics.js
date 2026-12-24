@@ -3,7 +3,8 @@
 // switches as BTN_LOW and SW_LOW (true: they read '0' when pressed or on, as the Numato boards' do), the level of its
 // LEDs as LED_LOW (true: an LED lights at '0', as the Tang Nano 20K's own do, #8481), and the level of its
 // 7-segment display's digit enables as AN_LOW (true: a digit is on at '0', as the Basys2's is; false on the EDGE
-// Spartan 6, #3884). A project made from an example for another board than the example's gets them written as the
+// Spartan 6, #3884), and how many of the board's own LEDs an example's `led` is on, LED_COUNT (blinky's moving light turns
+// back at the last one, #10321). A project made from an example for another board than the example's gets them written as the
 // defaults of its top's generics, from the board's pin table: its clock's period, the activeLow of its buttons,
 // switches and LEDs, the activeHigh of its digit enables. Shared by the server's New
 // Project (server/projects.js), the browser edition's (web/js/project-store.js) and the tests' example projects.
@@ -46,6 +47,19 @@ const valueOf = (text) => {
   if (t === 'true' || t === 'false') return t === 'true';
   return /^\d[\d_]*$/.test(t) ? Number(t.replace(/_/g, '')) : null;
 };
+
+/** How many of an example's eight LEDs, `led<0>` up, its moving light has on the board (#10321), as boardAutoAssign places
+ *  them: the board's own when they are four or more; with fewer, all eight where its headers take the others (a
+ *  breadboard's), else those it has; undefined with no LEDs. */
+export function boardLedCount(resolved) {
+  const res = resolved?.resources || [], led = resourceOf(res, 'led', 'LEDs');
+  const own = (led?.first && res.find(r => r.name === led.first)) || led;
+  if (!own) return undefined;
+  const n = Math.min(own.pins.length, 8);
+  return n < 4 && (own !== led || res.some(r => r.group === 'Headers')) ? 8 : n;
+}
+// what a top takes of a board: its clock and levels, its LEDs
+const topValues = (resolved) => { const n = boardLedCount(resolved); return { ...boardGenericValues(resolved), ...(n ? { LED_COUNT: n } : {}) }; };
 
 /** The text of a top with these generics' defaults (values: { NAME: number | boolean }), for the generics it declares
  *  with a literal default (VHDL `NAME : integer := 50_000_000`, Verilog `parameter NAME = 50000000`); a default already
@@ -90,7 +104,7 @@ export function topFileOf(sources, top) {
 export function topForBoard(sources, top, resolved) {
   const f = topFileOf(sources, top);
   if (!f || !resolved) return null;
-  const all = boardGenericValues(resolved);
+  const all = topValues(resolved);
   const { text, changed } = setGenericDefaults(f.text, f.lang, all);
   return changed.length ? { path: f.path, lang: f.lang, text, changed, values: Object.fromEntries(changed.map(n => [n, all[n]])) } : null;
 }
@@ -101,7 +115,7 @@ export function topForBoard(sources, top, resolved) {
 export function handWrittenLines(sources, top, was, now) {
   const f = topFileOf(sources, top);
   if (!f || !now) return [];
-  const old = boardGenericValues(was), next = boardGenericValues(now), r = setGenericDefaults(f.text, f.lang, next), say = (v) => literal(v, f.lang);
+  const old = topValues(was), next = topValues(now), r = setGenericDefaults(f.text, f.lang, next), say = (v) => literal(v, f.lang);
   const same = (n) => (typeof old[n] === 'boolean' ? r.before[n] === old[n] || r.before[n] === (old[n] ? 1 : 0) : r.before[n] === old[n]);
   return [...r.changed.filter((n) => !same(n)).map((n) => `WARNING: ${f.path}: ${n} was ${say(r.before[n])}${n in old ? `, not the ${was.board?.name ?? was.name}'s ${say(old[n])}` : ''}: it is now the ${now.board?.name ?? now.name}'s, ${say(next[n])}.`),
     ...Object.entries(r.kept).map(([n, text]) => `WARNING: ${f.path}: ${n} is ${text}, kept as written: the ${now.board?.name ?? now.name}'s is ${say(next[n])}.`)];
@@ -109,7 +123,7 @@ export function handWrittenLines(sources, top, was, now) {
 
 /** The console's line of a top made for a board (topForBoard's result): its generics' new defaults. */
 export function topForBoardText(r, boardName) {
-  const parts = ['clock', 'inputs', ...(r.changed.includes('LED_LOW') ? ['LEDs'] : []), ...(r.changed.includes('AN_LOW') ? ['display'] : [])];
+  const parts = ['clock', 'inputs', ...(r.changed.some(n => /^LED_/.test(n)) ? ['LEDs'] : []), ...(r.changed.includes('AN_LOW') ? ['display'] : [])];
   const what = `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`;
   return `${r.path}: ${r.changed.map(n => `${n} = ${literal(r.values[n], r.lang)}`).join(', ')}, the ${boardName}'s ${what} (the defaults of its generics).`;
 }

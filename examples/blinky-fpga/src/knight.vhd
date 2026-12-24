@@ -1,12 +1,14 @@
 ----------------------------------------------------------------------------------
 -- Knight-rider LED pattern, advancing one step on each `step` pulse.
 -- `dir_sw` = '1' freezes the direction, `mode` selects bounce or binary counter.
+-- The light moves on the first LED_COUNT LEDs (2 to 8) and comes back.
 ----------------------------------------------------------------------------------
 library IEEE;
 use IEEE.STD_LOGIC_1164.ALL;
 use IEEE.NUMERIC_STD.ALL;
 
 entity knight is
+    Generic ( LED_COUNT : integer := 8 );
     Port ( clk  : in  STD_LOGIC;
            rst  : in  STD_LOGIC;
            step : in  STD_LOGIC;
@@ -32,7 +34,7 @@ begin
                 case dir is
                     when LEFT =>
                         pattern <= pattern(6 downto 0) & '0';
-                        if pattern(6) = '1' then dir <= RIGHT; end if;
+                        if pattern(LED_COUNT - 2) = '1' then dir <= RIGHT; end if;
                     when RIGHT =>
                         pattern <= '0' & pattern(7 downto 1);
                         if pattern(1) = '1' then dir <= LEFT; end if;

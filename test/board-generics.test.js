@@ -328,7 +328,7 @@ test('#8481 every example with LEDs made for the Tang Nano 20K: LED_LOW true, in
     assert.equal(top.changed.includes('LED_LOW'), WITH_LEDS.includes(name), name);
     if (!WITH_LEDS.includes(name)) continue;
     assert.match(top.text, top.lang === 'verilog' ? /parameter LED_LOW\s+= 1,/ : /LED_LOW : boolean := true;/, name);
-    assert.match(topForBoardText(top, 'Sipeed Tang Nano 20K'), /, LED_LOW = (true|1), the Sipeed Tang Nano 20K's clock, inputs and LEDs \(the defaults of its generics\)\.$/, name);
+    assert.match(topForBoardText(top, 'Sipeed Tang Nano 20K'), /, LED_LOW = (true|1)(?:, LED_COUNT = 6)?, the Sipeed Tang Nano 20K's clock, inputs and LEDs \(the defaults of its generics\)\.$/, name);
     const sources = ex.design.map(s => (s.path === top.path ? { ...s, text: top.text } : s));
     const lib = compile(sources);
     const des = elaborate(lib, ex.project.top);

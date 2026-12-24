@@ -12,7 +12,9 @@ import { TARGETS, targetName, example, exampleUcf, runTestbench } from './exampl
 import { generate } from '../core/asm.js';
 import { compile, elaborate } from '../core/compile.js';
 import { Simulator } from '../core/simulator.js';
-import { boardGenericValues } from '../core/board-generics.js';
+import { boardGenericValues, boardLedCount, topForBoard } from '../core/board-generics.js';
+import { ucfPort } from '../core/board-constraints.js';
+import { boardAutoAssign } from '../packages/silinx-fpga/src/parts.js';
 import { resolveBoard } from '../server/devices.js';
 import { BOARDS } from '../server/boards.js';
 
@@ -79,6 +81,52 @@ for (const [what, file, from, to, message] of MUTANTS) {
     assert.match(r.log.join('\n'), message);
   });
 }
+
+// The moving light on the LEDs the board has (#10321): LED_COUNT, written for the board as its clock is. The eight positions of
+// before left the Tang Nano 20K's six LEDs dark for three steps of each fourteen.
+const OWN = { 'cmod-s6': 4, 'arty-a7': 4, 'arty-s7': 4, 'zybo-z7': 4, 'arty-z7': 4, 'pynq-z1': 4, 'pynq-z2': 4, icebreaker: 5, 'icebreaker-vga': 5, icestick: 5, 'icestick-vga': 5,
+  'orangecrab-vga': 3, tangnano20k: 6, tangprimer20k: 6, 'tangprimer20k-vga': 6 };
+test('#10321 blinky: the LEDs of its light on every board, those of its own its led is on; eight on a header\'s, or with fewer than four', () => {
+  const count = Object.fromEntries(BOARDS.map((b) => [b.id, boardLedCount(resolveBoard(b.id))]));
+  for (const b of BOARDS) {
+    if (count[b.id] !== undefined) assert.equal(count[b.id], OWN[b.id] ?? (b.id === 'orangecrab' ? 2 : 8), b.id);   // (the OrangeCrab's two free pins, a breadboard's)
+    else assert.ok(!resolveBoard(b.id).resources.some((r) => r.group === 'LEDs' && r.pins.length > 1 && r.name === 'led'), b.id);
+  }
+  // (the pins: led<0> up to the count on LEDs of the board's own, where there are fewer than eight)
+  for (const [id, n] of Object.entries(OWN)) {
+    const r = resolveBoard(id), top = topForBoard(ex.design, 'top', r), d = elaborate(compile(ex.design), 'top').top;
+    assert.match(top.text, new RegExp(`LED_COUNT : integer := ${n};`), id);
+    const a = boardAutoAssign(d.ports.map(ucfPort), { ...r.board, device: r.device, resources: r.resources }, { byDirection: true, generics: ['LED_LOW', 'LED_COUNT'] }).assignments;
+    const own = r.resources.filter((x) => x.group === 'LEDs' && !x.place).flatMap((x) => x.pins);
+    for (let i = 0; i < n; i++) assert.ok(own.includes(a[`led<${i}>`]?.loc), `${id} led<${i}>: ${a[`led<${i}>`]?.loc}`);
+  }
+  assert.equal(topForBoard(ex.design, 'top', resolveBoard('nexys2'))?.changed.includes('LED_COUNT') ?? false, false);
+  // (a change of board: back to eight)
+  const nano = topForBoard(ex.design, 'top', resolveBoard('tangnano20k'));
+  assert.deepEqual(topForBoard(ex.design.map((s) => (s.path === nano.path ? { ...s, text: nano.text } : s)), 'top', resolveBoard('basys2')).values, { CLK_HZ: 50_000_000, LED_LOW: false, LED_COUNT: 8 });
+});
+
+const tbLight = (n) => `module tb;
+  reg clk = 0, rst = 1, step = 0; wire [7:0] leds; integer i;
+  knight #(.LED_COUNT(${n})) dut(.clk(clk), .rst(rst), .step(step), .mode(1'b0), .leds(leds));
+  always #5 clk = ~clk;
+  initial begin
+    repeat (2) @(posedge clk); #1 rst = 0; step = 1;
+    for (i = 0; i < 30; i = i + 1) begin $display("%b", leds); @(posedge clk); #1; end
+    $finish;
+  end
+endmodule`;
+test('#10321 blinky: the light goes to the last of 2 to 8 LEDs and back, one lit at every step, no warning', () => {
+  for (let n = 2; n <= 8; n++) {
+    const lib = compile([...ex.design, { path: 'tb.v', lang: 'verilog', text: tbLight(n) }]), d = elaborate(lib, 'tb');
+    assert.deepEqual([...lib.errors, ...d.diags].map((x) => x.message), [], `${n} LEDs`);
+    const sim = new Simulator(d, { waveTail: () => 1 });
+    sim.run(1e6);
+    const lit = sim.log.filter((e) => e.kind === 'print').map((e) => e.text).map((s) => { assert.equal(s.replace(/0/g, ''), '1', `${n} LEDs: ${s}`); return 7 - s.indexOf('1'); });
+    const round = [...Array(n).keys(), ...Array.from({ length: n - 2 }, (_, i) => n - 2 - i)];
+    assert.deepEqual(lit, Array.from({ length: 30 }, (_, i) => round[i % round.length]), `${n} LEDs`);
+  }
+});
 
 // The buttons' debouncers on every board's clock (#3922, #4377): speed_ctrl's counters (cnt_f, cnt_s) count to
 // DEBOUNCE - 1, the top's DEBOUNCE_N. Counted in clock cycles (CLK_HZ / 50, 20 ms) no width fitted every board: 21 bits
