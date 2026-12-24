@@ -141,7 +141,7 @@ uiTest('#3895 Design Properties: the Arty S7 and the Zybo Z7, experimental; the 
     b.value = 'arty-s7'; b.dispatchEvent(new Event('change'));
     return { boards, part: sel('Device:').value, pkg: sel('Package:').value, speed: sel('Speed:').value, synth: [...sel('Toolchain:').options].map(o => o.value), synthOff: sel('Toolchain:').disabled };
   });
-  assert.deepEqual(r.boards.filter(b => /^Digilent.*experimental/.test(b)), ['Digilent Basys 3 (experimental)', 'Digilent Nexys A7 (experimental)', 'Digilent Arty A7 (experimental)', 'Digilent Cmod A7 (experimental)', 'Digilent Arty S7 (experimental)', 'Digilent Zybo Z7 (experimental)', 'Digilent Arty Z7 (experimental)']);
+  assert.deepEqual(r.boards.filter(b => /^(Digilent|TUL) .*experimental/.test(b)), ['Digilent Basys 3 (experimental)', 'Digilent Nexys A7 (experimental)', 'Digilent Arty A7 (experimental)', 'Digilent Cmod A7 (experimental)', 'Digilent Arty S7 (experimental)', 'Digilent Zybo Z7 (experimental)', 'Digilent Arty Z7 (experimental)', 'Digilent PYNQ-Z1 (experimental)', 'TUL PYNQ-Z2 (experimental)']);
   assert.deepEqual([r.part, r.pkg, r.speed, r.synth, r.synthOff], ['xc7s50', 'csga324', '-1', ['vivado', 'silinx'], false]);   // (#6842)
   await page.dialogButton('OK');
   await page.waitDialog('Update Constraints');

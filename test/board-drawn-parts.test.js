@@ -160,7 +160,7 @@ test('#8362 the Explorer 16/32 drawn on the bench: at rest, and as it shows on t
 test('#8363 the boards\' RGB LEDs drawn from their places: red, green and blue, numbered as the board\'s LEDs, on the board', async () => {
   const { ledNumbers } = await import('../core/emulate.js');
   const RGB = { 'arty-a7': ['led0_rgb', 'led1_rgb', 'led2_rgb', 'led3_rgb'], 'cmod-a7': ['led0_rgb'], 'arty-s7': ['led0_rgb', 'led1_rgb'], 'zybo-z7': ['led6_rgb'],
-    'arty-z7': ['led4_rgb', 'led5_rgb'], boolean: ['rgb0', 'rgb1'], urbana: ['rgb0', 'rgb1'], 'step-mxo2': ['rgb1_n', 'rgb2_n'] };
+    'arty-z7': ['led4_rgb', 'led5_rgb'], 'pynq-z1': ['led4_rgb', 'led5_rgb'], 'pynq-z2': ['led4_rgb', 'led5_rgb'], boolean: ['rgb0', 'rgb1'], urbana: ['rgb0', 'rgb1'], 'step-mxo2': ['rgb1_n', 'rgb2_n'] };
   for (const [id, list] of Object.entries(RGB)) {
     const b = BOARDS.find((x) => x.id === id), a = BOARD_ART[id], n = ledNumbers(b), places = (await boardDrawing(id))[1](b);
     for (const res of list) {
