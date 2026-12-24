@@ -131,8 +131,7 @@ export async function listProjects() {
     try { pj = readDescription(text); }
     catch (e) { return listedDamaged(ent.name, damagedText(e), await lastChange(dir)); }
     pj = await readWithBench(dir, pj, await benchText(dir));   // (a single device's top on its bench part, #7191)
-    // (its constraints file too: whether its lone FPGA's sources sit apart from the devices' folders, #7925, core/project-devices.js devicesApart)
-    return listedProject(ent.name, pj, await lastChange(dir), pj.constraints ? { constraints: pj.constraints } : {});
+    return listedProject(ent.name, pj, await lastChange(dir));
   });
   return out.filter(Boolean).sort((a, b) => a.name.localeCompare(b.name));
 }
