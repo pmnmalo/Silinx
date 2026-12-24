@@ -29,6 +29,7 @@ export class Parser extends Declarations {
     this.scopes = [new Map()];
     this.functions = [];
     this.tags = new Map();
+    if (!own) report.where = () => this.t;
     this.last = pre.out.at(-1) ?? { file, line: 1, t: '' };
   }
 

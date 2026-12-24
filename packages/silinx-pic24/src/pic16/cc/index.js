@@ -17,7 +17,7 @@ import { chipNames } from './names.js';
 import { Parser } from './parse.js';
 import { preprocess } from './pre.js';
 import { READ, Runtime } from './runtime.js';
-import { CompileError, Report } from './report.js';
+import { CompileError, Report, isTooDeep } from './report.js';
 import { ofEeprom, ofFields, ofFunction, ofInterrupt } from './warnings.js';
 import { debugOf } from './debug.js';
 import { configurationWord } from './config-word.js';
@@ -38,8 +38,9 @@ export function compile({ files, chip = 'PIC16F877A', apart = false }) {
   const report = new Report(), device = chips[chip];
   let made = null;
   try { made = build(files, device, report, apart); } catch (e) {
-    if (!(e instanceof CompileError)) throw e;
-    report.error(e.at, e.message);
+    if (isTooDeep(e)) report.error(report.where(), 'this is nested too deep');
+    else if (e instanceof CompileError) report.error(e.at, e.message);
+    else throw e;
   }
   const { errors, warnings } = report, ok = errors.length === 0;
   return { ok, errors, warnings, hex: null, config: null, eeprom: [], words: 0, ram: 0, listing: '', code: [], variables: {}, debug: { lines: [], routines: [], data: [], locals: [] }, ...(ok ? made : {}) };
@@ -60,6 +61,7 @@ function build(files, device, report, apart) {
   if (report.errors.length) return null;
   const lowered = new Map([[READ, { name: READ.name, code: [], calls: new Map() }]]), runtime = new Runtime(names);
   for (const f of functions) {
+    report.where = () => f.at;
     try { lowered.set(f, lowerFunction(f, runtime)); } catch (e) { if (!(e instanceof CompileError)) throw e; report.error(e.at, e.message); }
   }
   for (const f of shared.library.made.values()) lowered.set(f, lowerFunction(f, runtime));
