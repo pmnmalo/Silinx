@@ -174,6 +174,10 @@ A program's test has 60 s and 1024 MB when the exercise gives no limits. A progr
 compiler, and a Pico its firmware, which Silinx downloads once, checks and keeps; the grader gets them before a submission
 runs, and gives a Grading Error when it cannot. A Pico's program in C runs slower than the others here, about 5 s for a second of it.
 
+Those 60 s are the clock's, not the program's: a program that computes without a rest, or a slow or busy computer, uses up
+more of them for the same run. The build is not in them. Keep the run (`ms`) no longer than the test needs, or raise the
+limit (`limits`, `seconds`).
+
 In MicroPython the program is `main.py` in the device's folder. A syntax error is a Compile Error at its line, and an
 exception that stops the program is a Runtime Error with its traceback.
 

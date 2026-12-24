@@ -20,6 +20,7 @@ import { Gpio } from './esp32c3-gpio.js';
 import { Uart } from './esp32c3-uart.js';
 import { SystemRegisters } from './esp32c3-system.js';
 import { TimerGroup, RtcControl } from './esp32c3-watchdogs.js';
+import { BusyWait } from './esp32c3-wait.js';
 
 /** The memories a program is loaded in (table 3.3-1): the SRAM's data and instruction addresses, 0x700000 apart. */
 export const DRAM = 0x3fc80000, IRAM = 0x40380000, SRAM_SIZE = 0x60000;
@@ -60,12 +61,14 @@ export class Esp32c3 {
     this.timed = [this.systimer, ...this.uarts, ...this.groups, this.rtc];
     this.cpu.tickers.push(this);
     this.cpu.clock = () => this.now;
+    this.wait = new BusyWait(this);
     this.settled = true;   // (the peripherals are all there: outputsChanged reaches the pins)
     this.resetChip();
   }
 
   /** A program: { entry, segments: [{ address, data }] }, loaded as the ROM's boot does, and the chip reset. */
   load(image) {
+    this.settle();
     this.image = image;
     this.rtc.cause = 1;
     this.resetChip();
@@ -79,6 +82,7 @@ export class Esp32c3 {
     this.cpu.reset();
     this.clocksChanged();
     this.gpio.refresh();
+    this.wait.reset();
   }
 
   /** A reset from inside, `cause` its code (table 6.1-1), said with `why` when the program did not ask for it. */
@@ -124,15 +128,26 @@ export class Esp32c3 {
     return at === Infinity ? Infinity : Math.max(1, Math.ceil((at - this.since.ps) / this.psPerCycle));
   }
 
-  /** The program run until the time `t` (ps); its last instruction may end past it. */
-  runTo(t) {
-    const cpu = this.cpu;
+  /** The program run until the time `t` (ps); its last instruction may end past it. `park`: in a busy wait then
+   *  (esp32c3-wait.js), its registers and its PC are left behind until settle(), its time and its pins are not. */
+  runTo(t, park = false) {
+    const { cpu, wait } = this;
+    if (wait.parked && wait.to(t)) { if (!park) wait.settle(); return; }
+    wait.settle();
     while (this.ps < t && !cpu.halted) {
+      if (cpu.instructions >= wait.next && !cpu.stuck && wait.enter()) {
+        const waits = wait.to(t);
+        if (!waits || !park) wait.settle();
+        continue;
+      }
       const left = Math.max(1, Math.ceil((t - this.ps) / this.psPerCycle));
       // (a core that stopped: its peripherals' time goes on, to a watchdog's reset)
       if (cpu.stuck) cpu.advance(Math.min(left, cpu.sync())); else cpu.step(left);
     }
   }
+
+  /** The core's state its own, when it was left behind in a busy wait. */
+  settle() { this.wait.settle(); }
 
   // the pins
 
@@ -147,8 +162,8 @@ export class Esp32c3 {
   inputsChanged() { for (const u of this.uarts) u.inputChanged(); }
 
   /** What drives a pin from outside from now on: 0, 1 or null. */
-  setInput(n, value) { this.cpu.catchUp(); this.gpio.setInput(n, value); }
+  setInput(n, value) { this.settle(); this.cpu.catchUp(); this.gpio.setInput(n, value); }
 
   /** A byte typed at a terminal on UART `u`. */
-  type(u, byte) { this.cpu.catchUp(); this.uarts[u].receive(byte); }
+  type(u, byte) { this.settle(); this.cpu.catchUp(); this.uarts[u].receive(byte); }
 }

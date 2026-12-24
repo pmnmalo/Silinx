@@ -174,6 +174,8 @@ export class Uart extends Peripheral {
     }
   }
 
+  steady(off) { return off === INT_RAW || off === INT_ST || off === STATUS || off === FSM_STATUS || off === ID; }
+
   write(off, value) {
     switch (off) {
       case FIFO:

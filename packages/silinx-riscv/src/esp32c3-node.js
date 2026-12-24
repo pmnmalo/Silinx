@@ -24,7 +24,7 @@ export class Esp32c3Node {
   }
 
   get time() { return this.chip.ps; }
-  get cpu() { return this.chip.cpu; }
+  get cpu() { this.chip.settle(); return this.chip.cpu; }
 
   number(pin) {
     const n = NUMBER.get(pin);
@@ -47,11 +47,10 @@ export class Esp32c3Node {
   run(t1, inputEvents = []) {
     const events = inputEvents.length > 1 ? [...inputEvents].sort((a, b) => a.t - b.t) : inputEvents;
     for (const e of events) {
-      this.chip.runTo(e.t);
+      this.chip.runTo(e.t, true);
       this.setInput(e.pin, e.value);
     }
-    this.chip.runTo(t1);
-    this.chip.cpu.catchUp();
+    this.chip.runTo(t1, true);
     return { outputs: this.out.length ? this.out.splice(0) : [], t: this.time };
   }
 

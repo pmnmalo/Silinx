@@ -133,6 +133,17 @@ export class Gpio extends Peripheral {
     }
   }
 
+  steady(off) { return off === IN || off === OUT || off === ENABLE; }
+
+  /** A pin set or cleared again; not with a pin's interrupt by its level, which every write raises again. */
+  noEffect(off, value) {
+    const reg = off < ENABLE ? OUT : ENABLE, was = this.kept(reg);
+    const same = off === reg ? (value & ALL) >>> 0 === was : off === reg + SET ? !(value & ALL & ~was) : off === reg + CLEAR ? !(value & was) : false;
+    if (!same) return false;
+    for (let n = 0; n < PIN_COUNT; n++) if (((this.kept(PIN0 + 4 * n) >>> 7) & 7) > 3) return false;
+    return true;
+  }
+
   write(off, value) {
     switch (off) {
       case IN: case PCPU_INT: case STATUS_NEXT: return;

@@ -83,6 +83,18 @@ export class SysTimer extends Peripheral {
     this.sources.forEach((s, c) => this.chip.intmtx.set(s, on & (1 << c)));
   }
 
+  // (a busy wait's, esp32c3-wait.js: the registers of a counter's reading, what the latch says and takes)
+  counter(off) {
+    for (const [part, at] of [['op', UNIT_OP], ['low', UNIT_VALUE_LO], ['high', UNIT_VALUE_HI]]) if (at.includes(off)) return { unit: at.indexOf(off), part };
+    return null;
+  }
+
+  get latched() { return VALID; }
+
+  latches(value) { return (value & UPDATE) !== 0; }
+
+  steady(off) { return off === INT_RAW || off === INT_ST || off === CONF; }
+
   read(off) {
     const op = UNIT_OP.indexOf(off), hi = UNIT_VALUE_HI.indexOf(off), lo = UNIT_VALUE_LO.indexOf(off);
     if (op >= 0) return this.units[op].valid ? VALID : 0;
@@ -104,6 +116,7 @@ export class SysTimer extends Peripheral {
       this.units.forEach((u, n) => { if (unitOn(was ^ value, n)) { u.base = counts[n]; u.since = now; } });
       for (let c = 0; c < 3; c++) if (compOn(was ^ value, c)) this.arm(c);
     } else if ((i = UNIT_OP.indexOf(off)) >= 0) {
+      this.chip.wait?.timerRead();
       if (value & UPDATE) { this.units[i].latch = this.count(i); this.units[i].valid = true; }
     } else if ((i = UNIT_LOAD.indexOf(off)) >= 0) {
       if (value & 1) {
