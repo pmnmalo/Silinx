@@ -258,8 +258,19 @@ test('#10149 a negative index reaches the bytes before the pointer (the generate
   }
 });
 
-test('#10129 the buffer of the beats read alone, 2 beats in registers and 16 in memory: random fills and two writers, the same bytes of one beat too (one array passed twice), against a model', () => {
-  for (const n of [2, 16]) for (const lang of ['vhdl', 'verilog']) {
+test('#10350 a beat of a read buffer chosen by a tree of multiplexers, a level a bit of its place, not a chain of one a beat', () => {
+  // (a window of 256 beats, max_read_burst_length=256, was a path of 89 ns on the Artix-7)
+  for (const [n, levels] of [[2, 1], [16, 4], [256, 8]]) {
+    const r = new Rtl(), lg = Math.log2(n), at = r.in('at', lg), b = readBuffer(r, 'b', 32, n, 1), q = b.at(at);
+    const depth = new Map();
+    for (const x of r.g.needed([q])) depth.set(x.id, Math.max(0, ...(x.args || []).map((a) => depth.get(a) ?? 0)) + (x.op === 'mux' ? 1 : 0));
+    // (in memory, a level more: the byte's mark made a mask)
+    assert.equal(depth.get(q), n < 4 ? levels : levels + 1, `${n} beats`);
+  }
+});
+
+test('#10129 the buffer of the beats read alone, 2 beats in registers, 16 and 64 in memory: random fills and two writers, the same bytes of one beat too (one array passed twice), against a model', () => {
+  for (const n of [2, 16, 64]) for (const lang of ['vhdl', 'verilog']) {
     const r = new Rtl(), lg = Math.log2(n), names = [['fill', 1], ['into', lg], ['data', 32], ['at', lg], ...[0, 1].flatMap((k) => [[`on${k}`, 1], [`sl${k}`, lg], [`d${k}`, 32], [`m${k}`, 4]])];
     const p = Object.fromEntries(names.map(([x, w]) => [x, r.in(x, w)]));
     const mask = (m) => [0, 1, 2, 3].map((k) => r.mux(r.slice(m, k, k), r.const(255, 8), r.const(0, 8))).reduce((lo, hi) => r.cat(hi, lo));
