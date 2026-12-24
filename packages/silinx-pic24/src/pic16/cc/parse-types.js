@@ -205,50 +205,88 @@ export class Declarations extends Expressions {
     if (d.type.struct && !d.type.size) this.fail(`${d.name}: ${d.type.name} is not defined`, d.at);
   }
 
-  // ---- the first values of d, after its =: { type (an array's size counted), items: [{ off, type, e }] }
+  // ---- the first values of d, after its =: { type (an array's size counted), items: [{ off, type, e }] }, a later one in place
+  // of an earlier one of the same bytes
   values(d) {
-    const items = [], { type } = d;
+    const to = { d, items: [], members: new Map(), named: false }, { type } = d;
     if (type.array && !this.is('{') && !(this.t.k === 'str' && type.of.size === 1)) this.fail(`${d.name}: an array's values are in { }`);
-    const count = this.fill(type, 0, items, d, true);
-    return { type: type.array && type.count === null ? arrayOf(type.of, count) : type, items };
+    const count = this.fill(type, 0, to, { top: true });
+    return { type: type.array && type.count === null ? arrayOf(type.of, count) : type, items: to.items };
   }
-  // (what an array takes without its own { }: as many values as it has; the count of its elements)
-  fill(type, off, items, d, top = false) {
-    if (type.array && type.of.size === 1 && type.of !== VOID && this.stringAhead()) {
+  // (what an array takes without its own { }: as many values as it has; the count of its elements. inside: a [2] or a .x is
+  // next, a part of this one: what follows its value goes on from there)
+  fill(type, off, to, { top = false, inside = false } = {}) {
+    const { d } = to;
+    if (type.array && type.of.size === 1 && this.stringAhead()) {
       const braced = this.take('{'), codes = [...this.string(), 0];
       if (braced) { this.take(','); this.need('}'); }
       if (type.count !== null && codes.length - 1 > type.count) this.fail(`${d.name}: a string of ${codes.length - 1} characters in an array of ${type.count}`, d.at);
-      codes.slice(0, type.count ?? codes.length).forEach((v, i) => items.push({ off: off + i, type: type.of, e: cast({ op: 'const', v, type: U8, at: d.at }, type.of) }));
+      this.again(to, off, type);
+      codes.slice(0, type.count ?? codes.length).forEach((v, i) => to.items.push({ off: off + i, type: type.of, e: cast({ op: 'const', v, type: U8, at: d.at }, type.of) }));
       return codes.length;
     }
     if (!type.array && !type.struct) {
+      if (inside) this.fail(`${d.name}: ${this.said()} is of a value that is no array and no struct`);
       const braced = this.take('{');
-      items.push({ off, type, e: this.given(this.assignment(), type) });
+      this.again(to, off, type);
+      to.items.push({ off, type, e: this.given(this.assignment(), type) });
       if (braced) { this.take(','); this.need('}'); }
       return 1;
     }
-    const braced = this.take('{');
-    if (type.struct && !braced) {
+    const braced = !inside && this.take('{');
+    if (type.struct && !braced && !inside) {
       // (another struct whole, where one goes)
       const from = this.i, e = this.assignment();
-      if (e.type === type) { items.push({ off, type, e }); return 1; }
+      if (e.type === type) { this.again(to, off, type); to.items.push({ off, type, e }); return 1; }
       if (top) this.fail(`${d.name}: a struct's values are in { }`, d.at);
       this.i = from;
     }
-    const members = type.struct && [...type.members.values()].slice(0, type.union ? 1 : undefined), all = type.array ? type.count ?? Infinity : members.length;
+    if (braced) this.again(to, off, type);
+    const members = type.struct && [...type.members.values()], all = type.array ? type.count ?? Infinity : type.union ? 1 : members.length;
     let n = 0, most = 0;
     while (!this.is('}') && this.t.k !== 'end') {
-      if (this.is('[') || this.is('.')) this.fail(`${d.name}: values given by an index or a name ([2] = 5, .x = 5) are not supported yet`);
+      const named = this.is('[') || this.is('.');
+      let k = n;
+      if (named) { to.named = true; k = this.designated(type, members, all, d); n = type.union ? 0 : k; }
       if (n >= all) { if (!braced) break; this.fail(`${d.name} has ${all} and more values than that are given`); }
-      if (type.array) this.fill(type.of, off + n * type.of.size, items, d); else this.fill(members[n].type, off + members[n].off, items, d);
+      const part = type.array ? { type: type.of, off: n * type.of.size } : members[k], further = named && (this.is('[') || this.is('.'));
+      if (named && !further) this.need('=');
+      if (type.union) this.chosen(to, type, off, part);
+      this.fill(part.type, off + part.off, to, { inside: further });
       most = Math.max(most, ++n);
       if (!braced && n >= all) return n;
-      if (!this.is(',') || (!braced && this.list[this.i + 1]?.t === '}')) break;
+      if (!this.is(',') || (!braced && ['}', '[', '.'].includes(this.list[this.i + 1]?.t))) break;
       this.i++;
     }
     if (braced) this.need('}');
     if (!most) this.fail(`${d.name}: { } has a value at least`, d.at);
     return most;
+  }
+  // ([2] or .x: the element's or the member's number)
+  designated(type, members, all, d) {
+    const at = this.t;
+    if (this.take('[')) {
+      if (!type.array) this.fail(`${d.name}: a [ ] is for an array, and this is ${type.name}`, at);
+      const n = this.fixed(`${d.name}: what is in [ ]`, at);
+      this.need(']');
+      if (n < 0 || n >= all) this.fail(`${d.name}: there is no [${n}]${all === Infinity ? '' : `: it has ${all} elements`}`, at);
+      return n;
+    }
+    this.i++;
+    const name = this.t, list = type.struct ? [...type.members.keys()] : [];
+    if (!type.struct) this.fail(`${d.name}: a .${name.t} is for a struct, and this is ${type.name}`, at);
+    if (!list.includes(name.t)) this.fail(`${type.name} has no member ${name.t}: it has ${list.join(', ')}`, name);
+    this.i++;
+    return list.indexOf(name.t);
+  }
+  // (what is given whole once more: its earlier values are none)
+  again(to, off, { size }) { if (to.named) to.items = to.items.filter((x) => x.off < off || x.off + x.type.size > off + size); }
+  // (a union has one member's values at a time)
+  chosen(to, type, off, member) {
+    if (!to.members.has(type)) to.members.set(type, new Map());
+    const now = to.members.get(type);
+    if (now.has(off) && now.get(off) !== member) this.again(to, off, type);
+    now.set(off, member);
   }
   stringAhead() { return this.t.k === 'str' || (this.is('{') && this.list[this.i + 1]?.k === 'str'); }
 
