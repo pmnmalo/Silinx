@@ -8,7 +8,7 @@ import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { readTimings } from '../scripts/test-shard.mjs';
-import { imports, dataPaths, entryFiles, relatedTests, reexportsOnly, reexported, pageImports, shardOf, planShards, PART_MINUTES, MAX_PARTS, sources, REPO_WIDE, withRepoWide, mcpTools, mcpToolModules, MCP_TOOL_TESTS, UNTESTED_DEPTH, HUBS, HUB_IMPORTERS, BOARD_LOOKS, BOARD_LOOK_TESTS, FAMILY_FLOWS, familyExamples, exampleFamilies, mcpFlowTests, flowWorkerTests, changedFiles, nearestUiTests, NEAR_UI_TESTS, wrapped, TIMED_MODEL, TIMED_MODEL_TESTS, namedToolTests, NAMED_TOOL_TESTS } from '../scripts/related-tests.mjs';
+import { imports, dataPaths, entryFiles, relatedTests, reexportsOnly, reexported, pageImports, shardOf, planShards, PART_MINUTES, MAX_PARTS, sources, REPO_WIDE, withRepoWide, mcpTools, mcpToolModules, MCP_TOOL_TESTS, UNTESTED_DEPTH, HUBS, HUB_IMPORTERS, BOARD_LOOKS, BOARD_LOOK_TESTS, FAMILY_FLOWS, familyExamples, exampleFamilies, mcpFlowTests, flowWorkerTests, changedFiles, nearestUiTests, NEAR_UI_TESTS, wrapped, TIMED_MODEL, TIMED_MODEL_TESTS, namedToolTests, NAMED_TOOL_TESTS, libraryLists } from '../scripts/related-tests.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -1095,5 +1095,33 @@ test('#10065 related tests: over MCP_TOOL_TESTS, the MCP tests named after a too
   const { unit } = relatedTests(sources(), ['server/own-model', 'server/mcp-bench-sim'].map(js));
   assert.ok(unit.includes('test/mcp-try-it.test.js'));
   assert.ok(unit.filter((t) => t.startsWith('test/mcp-')).length <= MCP_TOOL_TESTS, 'not all of them');
+  assert.ok(!unit.includes('test/related-tests.test.js'), 'nor this file, by a name in it');
+});
+
+// #10010: an IC added to a list that core/circuit-parts.js spreads into PARTS broke the UI tests that count or check the whole
+// library, three times (PRs 9669, 9877, 9933): none imports the list
+test('#10010 related tests: a list of the circuit parts\' library selects the tests that read it whole and the lists\' UI tests', () => {
+  const LIB = js('core/circuit-parts'), [ICS, MUX, LCD] = ['ics', 'mux', 'lcd'].map((n) => js(`core/circuit-${n}`));
+  const files = {
+    [LIB]: `import { ICS, dip } from '../${ICS}';\nimport { A as MUX } from '../${MUX}';\nimport { LCD } from '../${LCD}';\nconst OTHERS = [LCD];\nexport const PARTS = Object.fromEntries([...OTHERS, ...ICS, ...MUX].map((d) => [d.type, d]));\n`,
+    [ICS]: '', [MUX]: '', [LCD]: '',
+    // (each list and the LCD's module imported by a test of its own: else #3544's rule selects the library's importers)
+    'test/lists.test.js': `import '../${ICS}';\nimport '../${LCD}';\n`,
+    'test/whole.test.js': `import { PARTS } from '../${LIB}';\nfor (const d of Object.values(PARTS)) ok(d);\n`,
+    'test/one.test.js': `import { PARTS } from '../${LIB}';\n// Object.values(PARTS)\nok(PARTS['7447']);\n`,
+    'test/ui/order.test.js': `const { PART_ORDER } = await import('/${LIB}');\n`,
+    'test/ui/circuit-mux.test.js': '', 'test/ui/circuit-lcd.test.js': '', 'test/ui/other.test.js': '',
+  };
+  assert.deepEqual(libraryLists(files[LIB]), [ICS, MUX]);
+  assert.deepEqual(libraryLists(undefined), []);
+  assert.deepEqual(relatedTests(files, [ICS]), { unit: ['test/lists.test.js', 'test/whole.test.js'], ui: ['test/ui/circuit-mux.test.js', 'test/ui/order.test.js'] });
+  // a core module that is no list: the UI test of its name alone
+  assert.deepEqual(relatedTests(files, [LCD]), { unit: ['test/lists.test.js'], ui: ['test/ui/circuit-lcd.test.js'] });
+  // the repository: the lists read from the code, the three pull requests' among them; PR 9933's, the tests they broke
+  const repo = sources(), lists = libraryLists(repo[LIB]);
+  for (const n of ['ics', 'msi', 'seq', 'model-ics', 'model-counters', 'model-shift', 'model-decoders', 'model-mux', 'model-memory']) assert.ok(lists.includes(js(`core/circuit-${n}`)), n);
+  const { unit, ui } = relatedTests(repo, ['model-counters', 'model-decoders', 'model-mux'].map((n) => js(`core/circuit-${n}`)));
+  for (const t of ['circuit-parts', 'circuit-model-memory', 'circuit-model-mux', 'circuit-aoi']) assert.ok(ui.includes(`test/ui/${t}.test.js`), t);
+  for (const t of ['circuit-to-sch', 'circuit-to-sch-sim']) assert.ok(unit.includes(`test/${t}.test.js`), t);
   assert.ok(!unit.includes('test/related-tests.test.js'), 'nor this file, by a name in it');
 });
