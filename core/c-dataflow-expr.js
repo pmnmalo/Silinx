@@ -155,11 +155,21 @@ export const exprMethods = {
     if (op === '/' || op === '%') return this.divide(op, a, b, res, e);
     if (op === '*' && e.fabric) return this.conv(this.fabricMul(a, b, res, opnd), res);   // (BIND_OP impl=fabric, #1961)
     if (op === '*') {
-      const full = this.g.add('mul', [a.id, b.id], { w: opnd.w * 2, s: opnd.s });
+      const full = this.g.add('mul', [a, b].map((x) => this.ownBits(x.id)), { w: opnd.w * 2, s: opnd.s });
       return this.conv(this.v(full, { w: opnd.w * 2, s: opnd.s }), res);
     }
     if (!OPS[op]) this.error(e.loc, `the operator '${op}' is not supported`);
     return this.conv(this.v(this.g.add(OPS[op], [a.id, b.id], opnd), opnd), res);
+  },
+  /** A multiplication's operand masked to its low bits (x & 0xffffff), or an unsigned value's high ones (x >> 32): those bits,
+   *  extended, so that its width is seen by what reads it, a register between them too (#10197); any other as it is. */
+  ownBits(id) {
+    const g = this.g, n = g.get(id), m = n.op === 'ext' ? g.get(n.args[0]) : n;
+    const k = m.args.findIndex((x) => g.isConst(x)), c = k < 0 ? 0n : g.k(m.args[k]), top = BigInt(m.w - 1);
+    const bits = (x, hi, lo) => g.add('ext', [g.add('slice', [x], { w: hi - lo + 1, s: false }, { hi, lo })], { w: n.w, s: n.s });
+    if (m.op === 'and' && c > 0n && (c & (c + 1n)) === 0n && c >> top === 0n) return bits(m.args[1 - k], c.toString(2).length - 1, 0);
+    if (m.op === 'shr' && !m.s && k === 1 && c > 0n && c <= top) return bits(m.args[0], m.w - 1, Number(c));
+    return id;
   },
   /** a / b and a % b (C: truncated toward zero): by constants folded; by a constant power of 2 with shifts; by
    *  another constant or a variable, core/c-dataflow-div.js. */

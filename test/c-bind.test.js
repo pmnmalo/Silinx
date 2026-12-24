@@ -110,7 +110,7 @@ test('#2125 a limit of blocks per cycle: the others wait, the C\'s results', () 
 
 // The issue's test: the XC3S100E of the Basys2-100 has 4 MULT18X18
 // (their units; sin's and pow's multiplications by few bits, a block each in Yosys, are over them: said, #9882)
-for (const [name, call, args, t, over] of [['sinf', 'sinf(a)', 'float a', 'float'], ['sin', 'sin(a)', 'double a', 'double', 44], ['pow', 'pow(a, b)', 'double a, double b', 'double', 60]]) {
+for (const [name, call, args, t, over] of [['sinf', 'sinf(a)', 'float a', 'float'], ['sin', 'sin(a)', 'double a', 'double', 24], ['pow', 'pow(a, b)', 'double a, double b', 'double', 32]]) {
   test(`#2125 ${name} its units within the 4 multipliers of the Basys2-100, co-simulated, the exact warnings`, () => {
     const src = `#include <math.h>\n${t} f(${args}) {\n  return ${call};\n}\n`;
     const vals = name === 'pow' ? '2.0, 10.0' : '0.5';
@@ -159,15 +159,15 @@ test('#2273 the units\' multiplexers over the period: each multiplication\'s ope
   for (const lang of LANGS) {
     const g = cToHdl(src, { ...opts, lang });
     // (were 88 states and a path of 15.7 ns through the multiplexers before the 4 multipliers, over the 10 ns clock; 89
-    // with the blocks in the graph's order, 88 since #6998)
-    assert.deepEqual([g.diagnostics, g.states, Math.round(g.report.unitsNs * 10) / 10, g.report.units.map((u) => u.inputs)], [[], 88, 8.9, [16, 16, 16, 16]], lang);
+    // with the blocks in the graph's order, 88 since #6998; 74 with the significands' halves at their own 32 bits, #10197)
+    assert.deepEqual([g.diagnostics, g.states, Math.round(g.report.unitsNs * 10) / 10, g.report.units.map((u) => u.inputs)], [[], 74, 7.1, [4, 4, 4, 4]], lang);
     // (each unit two registers of its own, the operands' registers of each use gone)
     const regs = [...g.hdl.matchAll(/ap_r_(u\d+_[ab])\b/g)].map((m) => m[1]);
     assert.deepEqual([...new Set(regs)].sort(), ['u0_a', 'u0_b', 'u1_a', 'u1_b', 'u2_a', 'u2_b', 'u3_a', 'u3_b'], lang);
     assert.doesNotMatch(g.hdl, /ap_r_s\d+_u\d+_\d/, lang);
     assert.deepEqual(cReportLines(g, { path: 't.c', lang, clock: 10 }).warnings, [], lang);
     const c = cosimulate(tb, { ...opts, lang });
-    assert.deepEqual([c.errors, c.pass, c.gen.diagnostics, c.latency.max], [[], true, [], 86], lang);
+    assert.deepEqual([c.errors, c.pass, c.gen.diagnostics, c.latency.max], [[], true, [], 72], lang);
   }
   // (sinf: shorter, 15.7 ns -> 10.4, its registers' multiplexers 17 writers deep: still over, said)
   const s = cToHdl('#include <math.h>\nfloat f(float a) {\n  return sinf(a);\n}\n', opts);
