@@ -61,6 +61,10 @@ const WHOLE = [
   [/^No (\S+) takes one argument: see their number and their names in its declaration$/, 'Nenhum $1 aceita um só argumento: veja o seu número e os seus nomes na declaração'],
   [/^No (\S+) takes these (\d+) arguments: see their number and their names in its declaration$/, 'Nenhum $1 aceita estes $2 argumentos: veja o seu número e os seus nomes na declaração'],
   [/^(\S+)\(…\) does not convert (a string literal|an aggregate): write (.+), with an apostrophe$/, (m, t, k, x) => `${t}(…) não converte ${kind(k)}: escreva ${x}, com um apóstrofo`],
+  [/^A choice is a constant value, and (.+) is a (signal|variable|loop's parameter): compare it with an if, as in (.+)$/,
+    (m, w, k, x) => `Uma escolha é um valor constante, e ${w} é ${{ signal: 'um sinal', variable: 'uma variável' }[k] || 'o parâmetro de um ciclo'}: compare com um if, como em ${x}`],
+  [/^Choice (.+) is not in the range (\S+ \w+ \S+) of (.+): an aggregate with others takes the indexes of its target$/,
+    (m, c, r, w) => `A escolha ${c} não está na gama ${r} ${w === 'its target' ? 'do seu destino' : `de ${w}`}: um agregado com others usa os índices do seu destino`],
   [/^A range goes over whole numbers or the values of an enumeration, not (an? .+)$/, (m, k) => `Um intervalo percorre números inteiros ou os valores de uma enumeração, não ${kind(k)}`],
   [/^A range's two bounds are of one type, and these are (an? .+) and (an? .+)$/, (m, l, r) => `Os dois limites de um intervalo são do mesmo tipo, e estes são ${kind(l)} e ${kind(r)}`],
 ];

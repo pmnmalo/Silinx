@@ -63,6 +63,10 @@ const CASES = [
   ['y <= "1";', 'value', "y is a std_logic, and \"1\" is a string literal: write '0' or '1', with single quotes.", "y é um std_logic, e \"1\" é um literal de texto: escreva '0' ou '1', com plicas."],
   ["q <= '0';", 'value', 'q is a std_logic_vector, and \'0\' is a character literal: a vector is written with double quotes, "0".', 'q é um std_logic_vector, e \'0\' é um literal de carácter: um vetor escreve-se com aspas, "0".'],
   ["y <= 'q';", 'value', "y is a std_logic, and 'q' is a character literal: its characters are '0', '1', 'Z', 'X', 'U', 'W', 'L', 'H' and '-'.", "y é um std_logic, e 'q' é um literal de carácter: os seus caracteres são '0', '1', 'Z', 'X', 'U', 'W', 'L', 'H' e '-'."],
+  [inProc('case v is when std_logic_vector(u) => null; when others => null; end case;'), 'choice-static', 'A choice is a constant value, and u is a signal: compare it with an if, as in if v = std_logic_vector(u) then.', 'Uma escolha é um valor constante, e u é um sinal: compare com um if, como em if v = std_logic_vector(u) then.'],
+  ['process (a) variable x : integer; begin case n is when x => null; when others => null; end case; end process;', 'choice-static', 'A choice is a constant value, and x is a variable: compare it with an if, as in if n = x then.', 'Uma escolha é um valor constante, e x é uma variável: compare com um if, como em if n = x then.'],
+  [inProc('for i in 0 to 1 loop case n is when i => null; when others => null; end case; end loop;'), 'choice-static', "A choice is a constant value, and i is a loop's parameter: compare it with an if, as in if n = i then.", 'Uma escolha é um valor constante, e i é o parâmetro de um ciclo: compare com um if, como em if n = i then.'],
+  ["q <= (4 => a, others => '0');", 'choice-range', 'Choice 4 is not in the range 3 downto 0 of q: an aggregate with others takes the indexes of its target.', 'A escolha 4 não está na gama 3 downto 0 de q: um agregado com others usa os índices do seu destino.'],
 ];
 
 test('each message, exactly, and its Portuguese, exactly', () => {
@@ -95,8 +99,8 @@ test('every way to correct written in the code has its Portuguese; what is not a
 
 test('each message has its help, found by its text too', () => {
   for (const [, rule, en] of CASES) {
-    const id = rule === 'mixed-logic' ? 'operator-brackets' : 'expression-type', h = hintFor({ check: id, message: en });
+    const id = { 'mixed-logic': 'operator-brackets', 'choice-static': 'static-choice', 'choice-range': 'aggregate-range' }[rule] || 'expression-type', h = hintFor({ check: id, message: en });
     assert.equal(h.id, id);
-    if (['mixed-logic', 'condition', 'operator'].includes(rule)) assert.equal(hintFor({ message: en })?.id, id);
+    if (['mixed-logic', 'condition', 'operator', 'choice-static', 'choice-range'].includes(rule)) assert.equal(hintFor({ message: en })?.id, id);
   }
 });

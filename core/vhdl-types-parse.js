@@ -456,7 +456,7 @@ class VhdlFile extends Reader {
       this.expect('in');
       const r = this.choice();
       this.expect('generate');
-      const s = this.node('for', t, { v, r, ...this.generated() });
+      const s = this.node('for', t, { v, r, ...this.generated(), generate: true });
       this.endGenerate();
       return s;
     }
@@ -477,7 +477,7 @@ class VhdlFile extends Reader {
       this.expect('generate');
       const alts = this.alternatives(() => this.generated());
       this.endGenerate();
-      return this.node('case', t, { e, matching: false, alts });
+      return this.node('case', t, { e, matching: false, alts, generate: true });
     }
     if (this.at('assert')) return this.assertion(t);
     if (this.atAny('entity', 'component', 'configuration')) return this.instance(t, this.next().value);

@@ -15,6 +15,9 @@ import { ANY, UINT, isAny, predefined, unify } from './vhdl-types-ops.js';
 import { COMPONENTS_ONLY, standardPackage } from './vhdl-types-std.js';
 import { Declarer, Scope } from './vhdl-types-scope.js';
 import { valueMethods } from './vhdl-types-values.js';
+import { Resolver } from './vhdl-types-resolve.js';
+import { varying } from './vhdl-types-static.js';
+import { boundsOfName, subtypeBounds } from './vhdl-types-width.js';
 import { typeMessage } from './vhdl-types-messages.js';
 
 /** Each rule's severity (#9697, the maintainer's decision): an error is what the language does not allow, the
@@ -22,6 +25,7 @@ import { typeMessage } from './vhdl-types-messages.js';
 export const TYPE_SEVERITY = {
   condition: 'error', operator: 'error', 'mixed-logic': 'error', argument: 'error', 'argument-count': 'error', conversion: 'error', 'conversion-literal': 'error',
   'conversion-aggregate': 'error', qualified: 'error', port: 'error', generic: 'error', choice: 'error', index: 'error', indexed: 'error', range: 'error', element: 'error', value: 'error',
+  'choice-static': 'error', 'choice-range': 'error',
 };
 export const TYPE_RULES = Object.keys(TYPE_SEVERITY);
 
@@ -39,6 +43,8 @@ export class Pass {
     this.count = { values: 0, unknown: 0 };
     this.file = null;
     this.declarer = new Declarer(this);
+    this.resolver = new Resolver(this);
+    this.maybe = 0;   // (in how many conditional generates: what they hold may not be in the design)
     this.units = new Map();
     for (const f of files) for (const u of f.units) if (u.k === 'package' || u.k === 'entity') { const key = `${u.k} ${u.name}`; if (!this.units.has(key)) this.units.set(key, { u, file: f.path }); }
     // (STANDARD's own types, which its own declarations need: made as it is read)
@@ -85,6 +91,7 @@ export class Pass {
     this.entities.set(name, s);
     this.uses(known.u, s);
     for (const d of [...known.u.generics, ...known.u.ports, ...known.u.decls]) this.declarer.declare(d, s);
+    for (const p of known.u.ports) for (const d of s.names.get(p.name) || []) d.port = true;
     this.file = file;
     return s;
   }
@@ -121,7 +128,7 @@ export class Pass {
       }
     }
   }
-  initial(d, scope) { if (d.init) this.expect(d.init, this.declarer.sub(d.sub, scope), scope, 'value', { to: d.name }); }
+  initial(d, scope) { if (d.init) this.expect(d.init, this.declarer.sub(d.sub, scope), scope, 'value', { to: d.name, bounds: () => subtypeBounds(this, d.sub, scope), into: d.name }); }
   declarations(decls, scope, declare = true) {
     for (const d of decls || []) {
       if (declare) this.declarer.declare(d, scope);
@@ -147,18 +154,20 @@ export class Pass {
     const inner = (x) => {
       const n = new Scope(scope, this);
       this.declarations(x.decls, n);
+      if (s.generate) this.maybe++;
       this.statements(x.body || x.items, n, ret);
+      if (s.generate) this.maybe--;
     };
     switch (s.k) {
       case 'if': for (const b of s.branches) { this.condition(b.c, scope); inner(b); } break;
       case 'case': {
         const set = this.value(s.e, scope);
-        for (const a of s.alts) { this.choices(a.ch, set, scope); inner(a); }
+        for (const a of s.alts) { this.choices(a.ch, set, scope, s.e); inner(a); }
         break;
       }
       case 'for': {
         const n = new Scope(scope, this);
-        n.add(s.v, { d: 'obj', t: this.loopType(s.r, scope) });
+        n.add(s.v, { d: 'obj', t: this.loopType(s.r, scope), loop: !s.generate });
         this.declarations(s.decls, n);
         this.statements(s.body, n, ret);
         break;
@@ -172,7 +181,7 @@ export class Pass {
       }
       case 'selasg': {
         const set = this.value(s.e, scope), t = this.target(s.t, scope);
-        for (const a of s.alts) { this.waves(a.e, t, s, scope); this.choices(a.ch, set, scope); }
+        for (const a of s.alts) { this.waves(a.e, t, s, scope); this.choices(a.ch, set, scope, s.e); }
         break;
       }
       case 'call': this.procedure(s.p, scope); break;
@@ -195,15 +204,17 @@ export class Pass {
   }
   waves(waves, t, s, scope) {
     for (const w of waves) {
-      this.expect(w.e, t, scope, 'value', { to: s.t });
+      this.expect(w.e, t, scope, 'value', { to: s.t, bounds: () => boundsOfName(this, s.t, scope), into: s.t });
       if (w.after) this.expect(w.after, this.standard.time, scope, 'value');
     }
   }
-  choices(ch, set, scope) {
+  choices(ch, set, scope, on) {
     for (const c of ch) {
       if (c.k === 'others') continue;
       const got = this.rangeTypes(c, scope);
-      if (!isAny(set) && !isAny(got) && !set.some(t => got.some(x => unify(x, t)))) this.report('choice', c, { set: got, wanted: set });
+      if (!isAny(set) && !isAny(got) && !set.some(t => got.some(x => unify(x, t)))) { this.report('choice', c, { set: got, wanted: set }); continue; }
+      const v = varying(this, c, scope);
+      if (v) this.report('choice-static', c, { of: v.e, what: v.what, on });
     }
   }
   procedure(p, scope) {
