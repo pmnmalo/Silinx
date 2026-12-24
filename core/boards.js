@@ -206,11 +206,9 @@ export const BOARDS = [
     },
     source: 'https://github.com/tomverbeure/panologic',
     resources: [
-      // Verify the ICS307 clock pin against your $WORK/pano_blinky.v / UCF (commonly U10 or B8 on G1)
+      // (the ICS307's frequency is set by its serial input: 10 ns is the entry's first author's, not measured)
       { name: 'clk', label: 'ICS307 programmable clock', pins: ['U10'], dir: 'in', iostandard: 'LVCMOS33', group: 'Clock', extra: { period: '10 ns' } },
-      { name: 'led_g', label: 'Green LED', pins: ['H1'], dir: 'out', iostandard: 'LVCMOS33', group: 'LEDs', extra: { activeHigh: true } },
-      { name: 'led_b', label: 'Blue LED', pins: ['L1'], dir: 'out', iostandard: 'LVCMOS33', group: 'LEDs', extra: { activeHigh: true } },
-      { name: 'led_r', label: 'Red LED', pins: ['L3'], dir: 'out', iostandard: 'LVCMOS33', group: 'LEDs', extra: { activeHigh: true } },
+      { name: 'led', label: 'LEDs: green, blue, red', pins: ['H1', 'L1', 'L3'], dir: 'out', iostandard: 'LVCMOS33', group: 'LEDs', extra: { activeHigh: true } },
       { name: 'btn', label: 'Pano button (active high)', pins: ['R7'], dir: 'in', iostandard: 'LVCMOS33', group: 'Buttons', extra: { activeHigh: true } },
       { name: 'vga_hsync', label: 'VGA HSYNC', pins: ['C2'], dir: 'out', iostandard: 'LVCMOS33', group: 'VGA' },
       { name: 'vga_vsync', label: 'VGA VSYNC', pins: ['D1'], dir: 'out', iostandard: 'LVCMOS33', group: 'VGA' },
