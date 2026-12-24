@@ -28,7 +28,8 @@
 // (web/js/emulator-<id>.js) its board's UI test (#8382); a changed module of a family's flow (packages/silinx-fpga/src)
 // the examples' test files of that family's boards, and the MCP tests that run its flow on one of them (mcpFlowTests, #9628),
 // one shared by several one file of the examples of each (familyExamples, #9363), and, when the browser's flow worker loads
-// it, the UI test that runs the family's flow there (flowWorkerTests, #9808). And always the
+// it, the UI test that runs the family's flow there (flowWorkerTests, #9808). The Spartan-3E's static timing and the
+// post-place & route model (TIMED_MODEL) select the short timed simulation and vga-fpga's (TIMED_MODEL_TESTS, #10211). And always the
 // repository's checks (REPO_WIDE, #3461): the
 // tests that scan the whole repository, which a pull request can break with a file none of them imports.
 // The hubs (HUBS, #4166: the page scripts most of the others import, web/js/i18n.js, app.js, ui.js, drawings.js…)
@@ -234,6 +235,15 @@ export function mcpToolModules(f, above, toolModule) {
   }
   return [...found].sort();
 }
+
+/** The Spartan-3E's static timing and the post-place & route model with its SDF (#10211), which the examples' timed
+ *  simulations reach through the flow only (core/flow-ide.js), no import of theirs. */
+export const TIMED_MODEL = /^(?:core\/(?:sim-model|sdf)|packages\/silinx-fpga\/src\/fpga\/timing(?:-arcs|-checks|-clocks)?)\.js$/;
+
+/** The timed simulations a change of TIMED_MODEL selects (#10211): the short one and vga-fpga's, in VHDL and in Verilog
+ *  (35 s, 344 s and 386 s: PR 10137's timing broke vga's); the other examples' (sim-model-par-examples*, -micro80: 41
+ *  minutes) are the nightly's. */
+export const TIMED_MODEL_TESTS = ['test/sim-model-par.test.js', 'test/sim-model-par-vga.test.js', 'test/sim-model-par-vga-verilog.test.js'];
 
 const FLOW = 'packages/silinx-fpga/src';
 /** The toolchain's families (#9363): own, the modules that are a family's (its flow, its nextpnr's); targets, the lists of
@@ -542,6 +552,8 @@ export function relatedTests(files, changed, { hubs = HUBS } = {}) {
     const own = [...files[f].matchAll(/\b(?:id|part): '([a-z0-9][a-z0-9-]*)'/g)].map(m => `test/mcp-${m[1]}.test.js`);
     for (const [t, text] of Object.entries(files)) if (/^test\/mcp[^/]*\.test\.js$/.test(t) && (quoted('list_devices').test(text) || own.includes(t))) unit.add(t);
   }
+  // the examples' timed simulations, of the static timing's or the post-place & route model's (#10211)
+  if (changed.some(f => TIMED_MODEL.test(f))) for (const t of TIMED_MODEL_TESTS) if (files[t] != null) unit.add(t);
   // the examples built on a family's boards (#9363) and the MCP tests that run its flow (#9628), of a changed module of it
   const flowTests = () => {
     const built = exampleFamilies(files), mcp = mcpFlowTests(files);

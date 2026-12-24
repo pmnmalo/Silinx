@@ -8,7 +8,7 @@ import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { readTimings } from '../scripts/test-shard.mjs';
-import { imports, dataPaths, entryFiles, relatedTests, reexportsOnly, reexported, pageImports, shardOf, planShards, PART_MINUTES, MAX_PARTS, sources, REPO_WIDE, withRepoWide, mcpTools, mcpToolModules, MCP_TOOL_TESTS, UNTESTED_DEPTH, HUBS, HUB_IMPORTERS, BOARD_LOOKS, BOARD_LOOK_TESTS, FAMILY_FLOWS, familyExamples, exampleFamilies, mcpFlowTests, flowWorkerTests, changedFiles, nearestUiTests, NEAR_UI_TESTS, wrapped } from '../scripts/related-tests.mjs';
+import { imports, dataPaths, entryFiles, relatedTests, reexportsOnly, reexported, pageImports, shardOf, planShards, PART_MINUTES, MAX_PARTS, sources, REPO_WIDE, withRepoWide, mcpTools, mcpToolModules, MCP_TOOL_TESTS, UNTESTED_DEPTH, HUBS, HUB_IMPORTERS, BOARD_LOOKS, BOARD_LOOK_TESTS, FAMILY_FLOWS, familyExamples, exampleFamilies, mcpFlowTests, flowWorkerTests, changedFiles, nearestUiTests, NEAR_UI_TESTS, wrapped, TIMED_MODEL, TIMED_MODEL_TESTS } from '../scripts/related-tests.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -1046,4 +1046,26 @@ test('#9808 related tests: a module of a family\'s flow that the browser\'s work
   // each family's file is there, and each file is a family's or the shared one
   const files = Object.keys(repo).filter(f => /^test\/ui\/flow-worker-/.test(f)).sort();
   assert.deepEqual([...ui('backend'), ...Object.values(FAMILY_FLOWS).flatMap(f => f.worker ?? [])].sort(), files);
+});
+
+// (the modules' names below made by js(): one quoted whole would select this file, 14 minutes, for each change of the module)
+const js = (name) => `${name}.js`;
+
+// #10211: PR 10137 (1a9ef504b) changed the Spartan-3E's static timing and broke test/sim-model-par-vga.test.js, which reaches
+// it through core/flow-ide.js only; so did #10200's own correction, of core/sim-model.js
+test('#10211 related tests: the static timing or the post-place & route model selects the short timed simulation and vga-fpga\'s', () => {
+  const files = { [js('core/sdf')]: '', [js('core/sdf-other')]: '', [js('packages/silinx-fpga/src/fpga/timing')]: '', [js('packages/silinx-fpga/src/fpga/s6/timing')]: '',
+    ...Object.fromEntries(TIMED_MODEL_TESTS.map((t) => [t, ''])), 'test/sim-model-par-micro80.test.js': '' };
+  for (const f of ['core/sdf', 'packages/silinx-fpga/src/fpga/timing'].map(js)) assert.deepEqual(relatedTests(files, [f]).unit, [...TIMED_MODEL_TESTS].sort(), f);
+  // not another module of such a name, nor the Spartan-6's timing (those examples are the Spartan-3E's)
+  for (const f of ['core/sdf-other', 'packages/silinx-fpga/src/fpga/s6/timing'].map(js)) assert.deepEqual(relatedTests(files, [f]).unit, [], f);
+  // the repository: each named module and test there; PR 10137's files
+  const repo = sources(), fpga = 'packages/silinx-fpga/src/fpga/';
+  for (const t of TIMED_MODEL_TESTS) assert.ok(repo[t] != null, t);
+  assert.deepEqual(Object.keys(repo).filter((f) => TIMED_MODEL.test(f)).sort(),
+    [...['core/sdf', 'core/sim-model'].map(js), ...['timing-arcs', 'timing-checks', 'timing-clocks', 'timing'].map((n) => js(fpga + n))]);
+  const { unit } = relatedTests(repo, ['timing-arcs', 'timing'].map((n) => js(fpga + n)));
+  for (const t of TIMED_MODEL_TESTS) assert.ok(unit.includes(t), t);
+  assert.ok(!unit.includes('test/sim-model-par-micro80.test.js'), 'the longer ones are the nightly\'s');
+  assert.ok(!unit.includes('test/related-tests.test.js'), 'nor this file, by a name in it');
 });
