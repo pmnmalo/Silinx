@@ -40,7 +40,8 @@ test('#10197 a pipelined loop of many stages fits the clock: no path of its stag
   for (const o of [{ clock: 10 }, { clock: 20, family: 'spartan3e' }]) {
     const g = make(LOOP, o), stages = (g.hdl.match(/^ *reg .*_v\d+;/gm) || []).length;
     assert.ok(stages > 8, `${stages} stages`);
-    assert.deepEqual(g.report.slowLoops, [], JSON.stringify(o));
+    // (by the schedule's delays; the float additions' own path once routed is said, #10292)
+    assert.deepEqual(g.report.slowLoops.filter((l) => l.unstaged), [], JSON.stringify(o));
   }
 });
 

@@ -55,8 +55,12 @@ export function cReportLines(r, { path, lang, clock, clockFrom }) {
   }
   const warnings = [];
   if (rep.unitsNs > clock + 1e-9) warnings.push(`WARNING:SilinxC - "${path}": the multipliers' multiplexers make a path of about ${rep.unitsNs.toFixed(1)} ns, over the ${clock} ns clock (their operands held in registers where that makes it shorter, #2273): a slower clock makes it fit`);
-  // (a pipelined loop too slow for the clock that Silinx cannot make in stages, its accesses a state each: its II kept,
-  // #2080; the others' iteration over several cycles, #2182)
-  for (const l of rep.slowLoops || []) warnings.push(`WARNING:SilinxC - "${path}" line ${l.line}: this pipelined loop's iteration does not fit the ${clock} ns clock: a path of about ${l.ns.toFixed(1)} ns in one cycle (its accesses a state each: Silinx adds no pipeline stages to it); a slower clock, or #pragma HLS PIPELINE off, makes it fit`);
+  // (a pipelined loop too slow for the clock: by its path once routed, where the family's is measured, #10292; else one that
+  // Silinx cannot make in stages, its accesses a state each: its II kept, #2080; the others' iteration over several cycles, #2182)
+  for (const l of rep.slowLoops || []) {
+    const stages = '(its accesses a state each: Silinx adds no pipeline stages to it)', at = `WARNING:SilinxC - "${path}" line ${l.line}: this pipelined loop`;
+    warnings.push(l.routed ? `${at} may not reach the ${clock} ns clock: a path of about ${(Math.ceil(l.ns * 10 - 1e-6) / 10).toFixed(1)} ns in one cycle once placed and routed${l.unstaged ? ` ${stages}` : ''}; an ap_clk of that period, or longer, makes it fit`
+      : `${at}'s iteration does not fit the ${clock} ns clock: a path of about ${l.ns.toFixed(1)} ns in one cycle ${stages}; a slower clock, or #pragma HLS PIPELINE off, makes it fit`);
+  }
   return { lines: L, warnings };
 }

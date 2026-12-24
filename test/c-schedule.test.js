@@ -248,7 +248,7 @@ test('#2080 #2182 a pipelined loop that does not fit the clock: its iteration in
   // (a stream polled in its condition: its accesses a state each, no stages; its path said)
   const polled = `#include "hls_stream.h"\nvoid f(hls::stream<int> &xs, hls::stream<int> &ys, int x) {\n#pragma HLS EXPRESSION_BALANCE off\n  int i = 0;\n  while (!xs.empty()) {\n#pragma HLS PIPELINE II=1\n    int v = xs.read();\n    ys.write(v * x * i + x + i + 1);\n    i++;\n  }\n}\n`;
   const p = cToHdl(polled, { file: 't.cpp', clock: 10, top: 'f' });
-  assert.deepEqual(p.report.slowLoops.map((l) => [l.line, Math.round(l.ns * 10) / 10]), [[5, 19.8]]);
+  assert.deepEqual(p.report.slowLoops.map((l) => [l.line, Math.round(l.ns * 10) / 10]), [[5, 24.6]]);   // (once routed, #10292)
 });
 
 test('#2183 the state register as wide as the states need: the machine\'s overflow only the states the clock\'s split adds (not the method of that name)', () => {

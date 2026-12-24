@@ -598,7 +598,12 @@ stage, the value read there and carried on, every stage held while one waits (it
 that iteration, if none has written anything by then but the loop's own variables. A warning says the II made only
 when the II asked cannot be met, and why: a memory's one port, or a dependence (a variable or a memory another iteration
 reads, the exit). A loop with a stream, a memory of structs, a `return` or a `goto` is made as below, its accesses a state each (a path
-longer than the clock said in View C Synthesis Report, #2080, when it cannot be made in stages). The top function's `PIPELINE` makes the whole function so, its machine one pipeline: a new call
+longer than the clock said in View C Synthesis Report, #2080, when it cannot be made in stages). On the Spartan-3E, and on
+the devices scheduled by the Artix-7's delays, the report counts each pipelined loop's longest path again as it will be
+once placed and routed, its wires included, and warns of one longer than the clock (#10292): *this pipelined loop may not
+reach the 10 ns clock: a path of about 11.9 ns in one cycle once placed and routed*. It is an estimate: the schedule stays
+the same, a loop just over the clock may go unsaid, and the paths outside the loop (an AXI master's adapter) are not
+counted. The implementation's timing report has the last word. The top function's `PIPELINE` makes the whole function so, its machine one pipeline: a new call
 whenever `ap_start` finds the first stage free (`ap_ready`, ahead of `ap_done`), its loops unrolled, the report's
 `pipeline` its II and depth; one with a stream, or that cannot be made so, runs its calls one after the other, with a
 warning saying why. A function the top calls is inlined: its pragma has no effect (a warning). A top that fits the clock
