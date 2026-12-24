@@ -69,6 +69,14 @@ const vio = n => mcuBoard(n.board)?.vio ?? null;
 // a microcontroller node's program or firmware
 const program = (n, ctx) => ctx.firmware?.[n.id];
 
+/** The pins of the node `id` whose level from outside is a circuit's alone (#10295): the circuit says their shorts; one a
+ *  cable, or a line held idle, sets too is the node's to say. */
+function circuitPins(id, plan) {
+  const circuits = new Set((plan?.circuits ?? []).map(c => c.id));
+  const others = new Set([...(plan?.wires ?? []).filter(w => !circuits.has(w.from.split('.')[0])).map(w => w.to), ...(plan?.idle ?? []).map(i => `${i.node}.${i.pin}`)]);
+  return [...new Set((plan?.circuits ?? []).flatMap(c => c.pins.filter(q => q.node === id).map(q => q.nodePin)))].filter(p => !others.has(`${id}.${p}`));
+}
+
 export const NODE_KIND_LIST = [
   {
     id: 'fpga', kind: 'fpga', saves: 'replay',
@@ -106,7 +114,7 @@ export const NODE_KIND_LIST = [
     fidelity: [{ notes: STM32_FIDELITY }],
     create(n, ctx) {
       const b = mcuBoard(n.board);
-      return { node: stm32Contract({ part: b.chip, hse: b.hse, firmware: program(n, ctx) }), terminal: null };
+      return { node: stm32Contract({ part: b.chip, hse: b.hse, firmware: program(n, ctx), circuit: circuitPins(n.id, ctx.plan) }), terminal: null };
     },
     pull: (node, pin) => !!node.engine?.pulled?.(pin),
   },

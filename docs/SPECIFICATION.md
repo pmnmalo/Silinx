@@ -4619,7 +4619,9 @@ On the Blue Pill: LD0..LD7 on PB8..PB15, BTN0..BTN3 on PA4..PA7, SW0..SW3 on PA0
 PA8. They ship no `.hex` (#7787): each is built into `<id>/build/<id>.hex` when it first runs; `uart-nucleo` runs on the ST-Link's virtual COM port (USART2,
 `nucleo.usb`), `uart-bluepill` on a USB-serial adapter on USART1 (`bluepill.usb`). A circuit sends a pin's level back
 to the part that drives it a few microseconds later: the STM32 device takes a level it drove in the last 50 µs as its own
-echo, not a short circuit (the LCD's E pulsed in microseconds).
+echo, not a short circuit (the LCD's E pulsed in microseconds). A short on a pin whose level
+from outside is a circuit's alone is said by the circuit, which knows each driver's strength, and not by the part too (the Nucleo's PB4, pulled
+up at reset, then driven to 0 on a gate's input: none, #10295); a pin a cable or an idle line sets, by the part.
 The MSP430 LaunchPads' (`blinky-g2et` … `uart-g2et`, `blinky-fr2433` … `uart-fr2433`, #6648) are the STM32 boards'
 programs (their `main.c`, TI's `msp430.h` for `stm32.h`; stopwatch's laps in 16 bits, the G2553's 512 bytes of RAM) on the
 ESP32-C3's shield (`scripts/msp430-examples.mjs`: the G2553 has 16 port pins, the FR2433 19): LD0..LD7 and the LCD on two
