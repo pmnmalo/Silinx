@@ -30,7 +30,7 @@ const msgs = (src) => cToHdl(src, { file: 't.c', top: 'f' }).diagnostics.map((d)
 
 test('#1961 BIND_OP op=mul impl=fabric: no multiplier, the C\'s results', () => {
   // (the regression: a multiplier with no pragma, and with impl=dsp)
-  assert.deepEqual(run('  int x = a * b;\n  return x + 1;'), { cycles: 2, stars: 1, units: 1, messages: [] });
+  assert.deepEqual(run('  int x = a * b;\n  return x + 1;'), { cycles: 1, stars: 1, units: 1, messages: [] });
   assert.equal(run('#pragma HLS BIND_OP variable=x op=mul impl=dsp\n  int x = a * b;\n  return x + 1;').stars, 1);
   assert.deepEqual(run('#pragma HLS BIND_OP variable=x op=mul impl=fabric\n  int x = a * b;\n  return x + 1;'), { cycles: 7, stars: 0, units: 0, messages: [] });
   assert.equal(run('#pragma HLS BIND_OP variable=x op=mul impl=fabric\n  int x = c;\n  x *= b;\n  return x + 1;').stars, 0);
@@ -55,9 +55,9 @@ test('#1961 BIND_OP: what is not made, its warning', () => {
 test('#1961 ALLOCATION of mul limit=1: one multiplier, in more cycles, the C\'s results', () => {
   const two = '  int x = a * b;\n  int y = c * b;\n  return x + y;';
   // (the regression: two multipliers)
-  assert.deepEqual(run(two), { cycles: 2, stars: 2, units: 2, messages: [] });
-  assert.deepEqual(run(`#pragma HLS ALLOCATION instances=mul limit=1 operation\n${two}`), { cycles: 3, stars: 1, units: 1, messages: [] });
-  assert.deepEqual(run(`#pragma HLS ALLOCATION instances=mul limit=2 operation\n${two}`), { cycles: 2, stars: 2, units: 2, messages: [] });
+  assert.deepEqual(run(two), { cycles: 1, stars: 2, units: 2, messages: [] });
+  assert.deepEqual(run(`#pragma HLS ALLOCATION instances=mul limit=1 operation\n${two}`), { cycles: 2, stars: 1, units: 1, messages: [] });
+  assert.deepEqual(run(`#pragma HLS ALLOCATION instances=mul limit=2 operation\n${two}`), { cycles: 1, stars: 2, units: 2, messages: [] });
 });
 
 test('#1961 ALLOCATION: what is not made, its warning', () => {

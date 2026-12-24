@@ -131,7 +131,8 @@ const ORDER = {
   'the element before': [ONE('int', 50, 'for (int i = 1; i < 50; i++) d[i] = d[i] + d[i - 1];'), 188, [AUTO(4, 3, 'd', 3)]],
   'written 20 ahead of the reads': [ONE('int', 90, 'for (int i = 0; i < 70; i++) d[i + 20] = d[i] + 1;'), 220, [AUTO(4, 2, 'd', 2)]],
   'backwards': [ONE('int', 50, 'for (int i = 48; i >= 0; i--) d[i] = d[i] + d[i + 1];'), 1031, [AUTO(4, 3, 'd', 3)]],
-  'any element': [ONE('int', 64, 'int k = 1; for (int i = 0; i < 80; i++) { k = (k * 13 + 7) & 63; int v = d[k]; d[(k * 5 + i) & 63] = v + i; }'), 1277, [AFTER]],
+  'any element': [ONE('int', 64, 'int k = 1; for (int i = 0; i < 80; i++) { k = (k * 13 + 7) & 63; int v = d[k]; d[(k * 5 + i) & 63] = v + i; }'), 1266, [AUTO(4, 2, 'd', 2)]],
+  'any element, a clock too short to read after the write in two cycles': [ONE('int', 64, 'int k = 1; for (int i = 0; i < 80; i++) { k = (k * 13 + 7) & 63; int v = d[k]; d[(k * 5 + i) & 63] = v + i; }'), 1277, [AFTER], { clock: 6 }],
   'a histogram': [ONE('int', 64, 'for (int i = 0; i < 200; i++) d[(i * i * 7 + i) & 63] += 1;'), 3016, [AUTO(4, 2, 'd', 2)]],
   'bytes, any element': [ONE('unsigned char', 64, 'for (int i = 0; i < 64; i++) d[(i * 11) & 63] = d[(i * 5) & 63] + i;'), 399, [AUTO(4, 2, 'd', 2)]],
   'a 4 KB page crossed': [BOTH('int', 1060, 'for (int i = 1000; i < 1060; i++) b[i] = a[i] + i;'), 92, []],
@@ -142,8 +143,8 @@ const ORDER = {
   'bursts of 10 shorts': [BOTH('short', 45, 'for (int i = 0; i < 45; i++) b[i] = a[i] + 1;', 'max_read_burst_length=10 max_write_burst_length=10'), 77, []],
   'a bus of 128 bits': [BOTH('int', 50, 'for (int i = 0; i < 50; i++) b[i] = a[i] ^ i;', 'max_widen_bitwidth=128'), 80, []],
 };
-for (const [name, [src, cycles, warnings]] of Object.entries(ORDER)) test(`#2613 the bus's reads and writes at once, in the C's order: ${name}`, () => {
-  assert.equal(cosim(src, warnings, 'f').latency.max, cycles);
+for (const [name, [src, cycles, warnings, opts]] of Object.entries(ORDER)) test(`#2613 the bus's reads and writes at once, in the C's order: ${name}`, () => {
+  assert.equal(cosim(src, warnings, 'f', opts).latency.max, cycles);
 });
 
 // (a bus only read: the next burst asked while the last one still comes)
