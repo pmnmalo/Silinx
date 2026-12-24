@@ -3,7 +3,7 @@
 // Basys2 (web/js/circuit-draw-board.js): by its pins, none over its silkscreen nor over one another (#5636), the port in
 // the pin's tip; its bench's Try it, still there. A device's Try it (on the bench's drawing, #8372) and I/O Pin
 // Planning's Board view (an SVG over the drawing), a bench device's Try it (uart-avr's FPGA). A board whose Pmods have two rows (the Arty A7:
-// its outer row toward its edge, its inner row toward the board; a pin with no room, its port in its tip). No warnings.
+// its outer row toward its edge, its inner row toward the board; every pin's port written). No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -80,14 +80,14 @@ uiTest('#8074 the Arty A7\'s two-row Pmods: every pin a port is on written, none
   await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
   await waitPins(page, `${ED} .circ-board`, 'the bench\'s board');
   const sig = await pinSignals(page, `${ED} .circ-board`);
-  // (JA10 and JB10, between their silkscreen's GND VCC and the next pin, no room: their ports in their tips alone)
+  // (JA4 and JB4 too, beside their silkscreen's GND, under pin 5 as on the board, #10440)
   const x = (i) => `x<${i}>`, y = (i) => `y<${i}>`;
-  assert.deepEqual(sig, { JA1: x(0), JA2: x(1), JA3: x(2), JA4: x(3), JA7: x(4), JA8: x(5), JA9: x(6), JB1: y(0), JB2: y(1), JB3: y(2), JB4: y(3), JB7: y(4), JB8: y(5), JB9: y(6) });
+  assert.deepEqual(sig, { JA1: x(0), JA2: x(1), JA3: x(2), JA4: x(3), JA7: x(4), JA8: x(5), JA9: x(6), JA10: x(7), JB1: y(0), JB2: y(1), JB3: y(2), JB4: y(3), JB7: y(4), JB8: y(5), JB9: y(6), JB10: y(7) });
   const tips = await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-pin title`)].map((t) => t.textContent).filter((t) => /J[AB]10\)/.test(t)), ED);
   assert.deepEqual(tips.map((t) => t.replace(/^\S+ pin \d+ /, '')), ['(JA10) = x<7>', '(JB10) = y<7>']);
-  // (the outer row's toward the board's top edge, the inner row's toward the board: rotated, anchored at either end)
+  // (the outer row's, JA7–JA10, toward the board's top edge, the inner row's toward the board: rotated, anchored at either end)
   const anchors = await page.eval((ed) => Object.fromEntries([...document.querySelectorAll(`${ed} .circ-board .bd-pin-port`)].map((t) => [t.dataset.pin, t.getAttribute('text-anchor')])), ED);
-  assert.deepEqual([anchors.JA1, anchors.JA7], ['start', 'end']);
+  assert.deepEqual([anchors.JA7, anchors.JA1], ['start', 'end']);
   assert.deepEqual(await overlaps(page, `${ED} .circ-board`), []);
   assert.deepEqual(await bad(page), []);
 }, { timeout: 240000 });

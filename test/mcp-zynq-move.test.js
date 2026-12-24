@@ -91,3 +91,15 @@ test('#9246 compare_function: both versions\' figures, the same from the PL, not
   assert.equal(put.isError, true);
   assert.match(put.text, /^compare_function: zybo\/ps\/main\.c:3: put /);
 });
+
+test('#10440 move_function there and back on a bench saved before its Zybo Z7\'s Pmods\' pins moved: its mark added and its wire\'s end on the same pin, JE1, nothing else', async () => {
+  const at = async () => JSON.parse(await P.readFile(project, 'bench.circ.json')), old = await at(), f = old.parts.find((p) => p.label === 'zybo');
+  delete f.pinout;
+  // (JE1 was at the part's own point; it is 5 to the right and 1 up: core/circuit-boards.js ZYBO_PMODS)
+  old.wires = [{ id: 'w1', points: [[f.x, f.y], [f.x, f.y + 9]], color: 'blue' }];
+  await P.writeFile(project, 'bench.circ.json', JSON.stringify(old, null, 2));
+  await ok('move_function', { project, function: 'gcd', to: 'pl' });
+  await ok('move_function', { project, function: 'gcd', to: 'ps' });
+  const now = await at();
+  assert.deepEqual(now, { ...old, parts: old.parts.map((p) => (p === f ? { ...p, pinout: 2 } : p)), wires: [{ ...old.wires[0], points: [[f.x + 5, f.y - 1], [f.x, f.y + 9]] }] });
+});

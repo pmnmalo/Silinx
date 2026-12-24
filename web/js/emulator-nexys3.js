@@ -8,7 +8,7 @@ import { BOARD_ART, NEXYS3_PMODS } from '/core/circuit-boards.js';
 const A = BOARD_ART.nexys3, { w: W, h: H } = A;
 const pinsOf = (board, res) => board.resources.find((r) => r.name === res)?.pins ?? [];
 // a Pmod (2 x 6 right-angle header) on the top edge, its pins on the board under it, on the circuit's grid (pmodPads:
-// pins 1–6 left to right in the outer row), its name under them
+// pins 1–6 left to right in the row away from the edge, #10440), its name under them
 const pmod12Top = (id, name) => {
   const at = NEXYS3_PMODS[id], x = gridXY(A, at.dx, at.dy)[0] - 18;
   return `<rect x="${x}" y="0" width="122" height="62" rx="2" fill="#141414"/>` + pmodPads(A, at) + text(x + 61, 110, name, { size: 11 });

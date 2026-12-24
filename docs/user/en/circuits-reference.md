@@ -960,7 +960,8 @@ Coordinates are grid steps (0.1 inch). A part's `x`, `y` is its pin 1's point (a
 quarter turns clockwise, `mirror: true` a mirrored part's (#8554: flipped along its own x axis about pin 1, then turned, as
 a schematic symbol's `mirror`; absent when not, a file without it as before; never a board's, a shield's nor a
 breadboard's); the part's other pins follow from its description. `on` is a switch's position as saved (the simulation
-starts there). `pinout: 2` is a Basys 3's or a Nexys A7's whose Pmods' pins are where the board has them (#9710): Silinx
+starts there). `pinout: 2` is a Basys 3's, a Nexys A7's (#9710), a Zybo Z7's, an Arty Z7's, A7's or S7's,
+a Nexys 3's or an Atlys's (#10440) whose Pmods' pins are where the board has them: Silinx
 writes it, and moves the wires' ends of a circuit without it, saved before, onto their pins as it reads it; a circuit written
 by hand with the pins' places of now has it. `generatedFile` is a Library circuit's HDL file only (a circuit of the bench has none, #8219). The reader
 (`core/circuit.js`) keeps the fields it knows and drops the others; besides those above, the circuit's `standard` (its VHDL

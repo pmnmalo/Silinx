@@ -18,7 +18,7 @@ const tag = (x, y, t, size = 8) => `<rect x="${x - t.length * size * 0.36 - 4}" 
   + text(x, y + 1, t, { size, fill: '#fff' });
 const dark = (x, y, t, more = {}) => text(x, y, t, { size: 9, fill: INK, ...more });
 // a Pmod (2 x 6 right-angle socket) on the top edge, its pins on the board under it on the circuit's grid (pmodPads:
-// pins 1–6 left to right in the outer row), its name right of it, GND and VCC under its pins 5 and 6
+// pins 1–6 left to right in the row away from the edge, #10440), its name right of it, GND and VCC under its pins 5 and 6
 const pmodTop = (id, name) => {
   const at = ARTY_S7_PMODS[id], [x1, y1] = gridXY(A, at.dx, at.dy);
   return `<rect x="${x1 - 15}" y="0" width="130" height="64" rx="2" fill="${INK}"/>` + pmodPads(A, at)

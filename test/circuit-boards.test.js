@@ -319,7 +319,7 @@ test('#5366 the boards\' bodies are their drawings\' (the emulators\'): their si
   // (#6602: the Basys 3's Pmods on its left edge (JA, JXADC 1.1 inch under it: their second column right of the first)
   // and its right edge (JB, JC: left of it), the Nexys A7's JA on its right edge, JB 1 inch under it, JC and JD on its
   // left edge; as Digilent's photos show, #9710: the pins 1–6 the column away from the edge, the left edge's pin 1 at the
-  // bottom, its 3V3 at the top; the Arty Z7's along its top edge, 1 inch apart, their second row under the first)
+  // bottom, its 3V3 at the top; the Arty Z7's along its top edge, 1 inch apart, pins 1–6 the row away from the edge, #10440)
   const pins = (t, ...names) => names.map((n) => { const p = PARTS[t].pins.find((q) => q.name === n); return [p.dx, p.dy]; });
   assert.deepEqual(pins('fpga-basys3', 'JA1', 'JA4', 'JA7', 'JXADC1', 'JXADC7', 'JB1', 'JB7', 'JC1', 'JC4'), [[1, 5], [1, 2], [0, 5], [1, 16], [0, 16], [42, 0], [43, 0], [42, 11], [42, 14]]);
   assert.deepEqual(pins('fpga-nexys-a7', 'JA1', 'JA7', 'JB1', 'JC1', 'JC7', 'JD1', 'JD10'), [[-1, 0], [0, 0], [-1, 10], [-42, 15], [-43, 15], [-42, 5], [-43, 2]]);
@@ -327,20 +327,22 @@ test('#5366 the boards\' bodies are their drawings\' (the emulators\'): their si
   const rows = (t, name, dx) => PARTS[t].pins.filter((p) => p.name === name && p.dx === dx).map((p) => p.dy).sort((x, y) => x - y);
   assert.deepEqual([rows('fpga-basys3', '3V3', 1), rows('fpga-basys3', 'GND', 0), rows('fpga-basys3', '3V3', 42)], [[0, 11], [1, 12], [5, 16]]);
   assert.deepEqual([rows('fpga-nexys-a7', '3V3', -42), rows('fpga-nexys-a7', '3V3', 0)], [[0, 10], [5, 15]]);
-  assert.deepEqual(pins('fpga-arty-z7', 'JA1', 'JA4', 'JA7', 'JB1', 'JB10'), [[0, 0], [3, 0], [0, 1], [10, 0], [13, 1]]);
+  assert.deepEqual(pins('fpga-arty-z7', 'JA1', 'JA4', 'JA7', 'JB1', 'JB10'), [[0, 1], [3, 1], [0, 0], [10, 1], [13, 0]]);
   // (#4692: the PYNQ-Z1's along its top edge, 0.9 inch apart)
   assert.deepEqual(pins('fpga-pynq-z1', 'JA1', 'JA4', 'JA7', 'JB1', 'JB10'), [[0, 1], [3, 1], [0, 0], [9, 1], [12, 0]]);
   // (and the PYNQ-Z2's down its right edge, pins 7–12 right of pins 1–6)
   assert.deepEqual(pins('fpga-pynq-z2', 'JA1', 'JA4', 'JA7', 'JB1', 'JB10'), [[-1, 0], [-1, 3], [0, 0], [-1, 9], [0, 12]]);
-  // (#6635: the Arty A7's JA..JD along its top edge, 0.9 inch apart, their second row under the first; each pin its Pmod's
+  // (#6635: the Arty A7's JA..JD along its top edge, 0.9 inch apart, pins 1–6 the lower row, #10440; each pin its Pmod's
   // package pin, Digilent's XDC's)
-  assert.deepEqual(pins('fpga-arty-a7', 'JA1', 'JA4', 'JA7', 'JB1', 'JC1', 'JD10'), [[0, 0], [3, 0], [0, 1], [9, 0], [18, 0], [30, 1]]);
+  assert.deepEqual(pins('fpga-arty-a7', 'JA1', 'JA4', 'JA7', 'JB1', 'JC1', 'JD10'), [[0, 1], [3, 1], [0, 0], [9, 1], [18, 1], [30, 0]]);
   assert.deepEqual(['JA1', 'JA10', 'JB1', 'JC1', 'JD1', 'JD10'].map((n) => PARTS['fpga-arty-a7'].pins.find((p) => p.name === n).loc), ['G13', 'K16', 'E15', 'U12', 'D4', 'G2']);
   assert.deepEqual(['basys3', 'nexys-a7', 'arty-z7'].map((id) => PARTS[`fpga-${id}`].size), [{ x0: -3.56, y0: -5.22, x1: 46.44, y1: 28.11 }, { x0: -46.56, y0: -20.61, x1: 3.44, y1: 24.94 }, { x0: -29, y0: -5.11, x1: 21, y1: 32.39 }]);
-  // (#6607: the Nexys3's Pmods along its top edge, 1 inch apart, their second row under the first; the Atlys's one along
-  // its bottom edge, its second row over the first)
-  assert.deepEqual(pins('fpga-nexys3', 'JA1', 'JA7', 'JB1', 'JC4', 'JD10'), [[0, 0], [0, 1], [10, 0], [23, 0], [33, 1]]);
-  assert.deepEqual(pins('fpga-atlys', 'JA1', 'JA4', 'JA7', 'JA10'), [[0, 0], [3, 0], [0, -1], [3, -1]]);
+  // (#6607: the Nexys3's Pmods along its top edge, 1 inch apart, pins 1–6 the lower row; the Atlys's one along
+  // its bottom edge, pins 1–6 the upper row, pin 1 at its right end, #10440)
+  assert.deepEqual(pins('fpga-nexys3', 'JA1', 'JA7', 'JB1', 'JC4', 'JD10'), [[0, 1], [0, 0], [10, 1], [23, 1], [33, 0]]);
+  assert.deepEqual(pins('fpga-atlys', 'JA1', 'JA4', 'JA7', 'JA10'), [[5, -1], [2, -1], [5, 0], [2, 0]]);
+  // (the Zybo Z7's JE..JC along its bottom edge as the Atlys's, its JA upright on its right one, pin 1 at the top, #10440)
+  assert.deepEqual(pins('fpga-zybo-z7', 'JE1', 'JE4', 'JE7', 'JD1', 'JC10', 'JA1', 'JA4', 'JA7'), [[5, -1], [2, -1], [5, 0], [14, -1], [20, 0], [37, -7], [37, -4], [38, -7]]);
   assert.deepEqual(['nexys3', 'atlys'].map((id) => PARTS[`fpga-${id}`].size), [{ x0: -12.24, y0: -4.24, x1: 40.71, y1: 50.47 }, { x0: -17.89, y0: -38.67, x1: 43.22, y1: 4.67 }]);
   // (an Uno's real headers: D0 over A5, VIN 0.2 inch left of A0, IOREF 0.5 inch right of SCL; a Nano's D1 its pin 1)
   const at = (t, n) => { const p = PARTS[t].pins.find((q) => q.name === n); return [p.dx, p.dy]; };
@@ -369,8 +371,8 @@ test('#5495 the ESP32 DevKitC\'s pins: its board\'s GPIOs (the System\'s), each 
 
 test('#6750 the Arty S7\'s Pmods along its top edge, the EDGE Spartan 6\'s J5 upright on its right edge: each pin its FPGA pin, their bodies their drawings\'', () => {
   const at = (t, ...names) => names.map((n) => { const p = PARTS[t].pins.find((q) => q.name === n); return [p.dx, p.dy, p.loc ?? p.dir]; });
-  // (the Arty S7's JA..JD 0.9 inch apart, their second row under the first, as the Arty Z7's; its Pmod table's pins)
-  assert.deepEqual(at('fpga-arty-s7', 'JA1', 'JA4', 'JA7', 'JB1', 'JC10', 'JD1', 'JD10'), [[0, 0, 'L17'], [3, 0, 'N14'], [0, 1, 'M16'], [9, 0, 'P17'], [21, 1, 'V14'], [27, 0, 'V15'], [30, 1, 'U11']]);
+  // (the Arty S7's JA..JD 0.9 inch apart, pins 1–6 the lower row, as the Arty Z7's; its Pmod table's pins)
+  assert.deepEqual(at('fpga-arty-s7', 'JA1', 'JA4', 'JA7', 'JB1', 'JC10', 'JD1', 'JD10'), [[0, 1, 'L17'], [3, 1, 'N14'], [0, 0, 'M16'], [9, 1, 'P17'], [21, 0, 'V14'], [27, 1, 'V15'], [30, 0, 'U11']]);
   assert.deepEqual([PARTS['fpga-arty-s7'].pins.length, PARTS['fpga-arty-s7'].bridges.length], [48, 14]);
   // (the EDGE's J5: its odd pins in its left column, its even ones in its right, top to bottom; 5V, GND, 3V3, GND, then
   // its GPIO0..15 as its description's gpio, J5 pin 5 + n)

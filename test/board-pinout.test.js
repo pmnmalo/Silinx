@@ -1,4 +1,5 @@
-// The Basys 3's and the Nexys A7's Pmods' pins moved to where the boards have them (#9710, core/circuit-boards.js pmodPlace):
+// The Digilent boards' Pmods' pins moved to where the boards have them (the Basys 3's and the Nexys A7's, #9710; the Zybo Z7's,
+// the Arty Z7's, A7's and S7's, the Nexys3's and the Atlys's, #10440; core/circuit-boards.js pmodPlace):
 // a circuit saved before keeps its connections, its wires' ends following their pins as it is read, once; a circuit written
 // since, or a board placed now on wires already there, is left as it is. A Pmod's own I/O pins named as its silkscreen (#9712),
 // a W Pico's pins without its wireless chip's (#9711).
@@ -34,10 +35,10 @@ test('#9710 a circuit saved before: each wire on its pin still, where the pin is
   assert.deepEqual(onWires(n), { w1: ['JD1'], w2: ['JC1'], w3: ['JA1'] });
 });
 
-test('#9710 every pin of the two boards, at each turn: a saved wire on it stays on it', () => {
-  for (const type of ['fpga-basys3', 'fpga-nexys-a7']) {
+test('#9710 #10440 every pin of the boards\' Pmods, at each turn: a saved wire on it stays on it', () => {
+  for (const [type, count] of [['fpga-basys3', 48], ['fpga-nexys-a7', 48], ['fpga-zybo-z7', 48], ['fpga-arty-z7', 24], ['fpga-arty-a7', 48], ['fpga-arty-s7', 48], ['fpga-nexys3', 48], ['fpga-atlys', 12]]) {
     const moved = PARTS[type].pins.filter((p) => p.was);
-    assert.equal(moved.length, 48, type);
+    assert.equal(moved.length, count, type);
     for (const rot of [0, 1, 2, 3]) {
       const turn = ([x, y]) => { for (let k = 0; k < rot; k++) [x, y] = [-y, x]; return [100 + x, 50 + y]; };
       const m = normalizeCircuit(saved(type, moved.map((p) => turn(p.was)), rot));
@@ -53,7 +54,7 @@ test('#9710 not moved: a circuit written since, a wire\'s middle point, another 
   const mid = saved('fpga-basys3', [[90, 50]]);
   mid.wires[0].points.splice(1, 0, [100, 50]);
   assert.deepEqual(normalizeCircuit(mid).wires[0].points, [[90, 50], [100, 50], [200, 200]]);
-  const other = normalizeCircuit(saved('fpga-arty-a7', [[100, 50]]));
+  const other = normalizeCircuit(saved('fpga-nexys2', [[100, 50]]));
   assert.deepEqual([onWires(other), other.parts[0].pinout], [{ w1: ['JA1'] }, undefined]);
 });
 
@@ -65,6 +66,37 @@ test('#9710 a board placed now, on wires already there or in another\'s place: i
   // (an Arty A7 changed for a Basys 3: its wire on JA1 on the new board's JA1)
   const c = changedBenchPart(normalizeCircuit(saved('fpga-arty-a7', [[100, 50]])), 'F1', { board: 'basys3' });
   assert.deepEqual(onWires(normalizeCircuit(c.model)), { w1: ['JA1'] });
+  // (one whose pins moved changed for one whose did not: no mark left on it, the bench the same when it is read again, #10440)
+  for (const [from, to] of [['basys3', 'nexys2'], ['zybo-z7', 'pynq-z1']]) {
+    const m = changedBenchPart(normalizeCircuit({ name: 'c', parts: [{ id: 'F1', type: `fpga-${from}` }], wires: [] }), 'F1', { board: to }).model;
+    assert.equal(m.parts[0].type, `fpga-${to}`);
+    assert.equal('pinout' in m.parts[0], false, `${from} changed for ${to}`);
+    assert.deepEqual(normalizeCircuit(m).parts, m.parts);
+  }
+});
+
+// the places by the manuals' figure alone (#10440: each board's Digilent reference manual): a Pmod seen from outside, its board
+// under it, has pins 1–6 in its upper row, 7–12 under them, pin 1 at the right; the upper row's leads are the ones away from the
+// edge (Pmod Interface Specification 1.2.0, figure 5). Each connector's edge: the one of the board's outline nearest to it
+test('#9710 #10440 a Digilent board\'s Pmods, each on its edge: pins 1–6 the row away from it, pin 1 at the right seen from outside', () => {
+  const edges = {};
+  for (const id of ['basys3', 'nexys-a7', 'zybo-z7', 'arty-z7', 'pynq-z1', 'arty-a7', 'arty-s7', 'nexys3', 'atlys']) {
+    const d = PARTS[`fpga-${id}`], s = d.size;
+    for (const conn of new Set(d.pins.filter((p) => p.conn).map((p) => p.conn))) {
+      const at = (no) => { const p = d.pins.find((q) => q.conn === conn && q.no === no); return [p.dx, p.dy]; };
+      const all = Array.from({ length: 12 }, (_, i) => at(i + 1)), mid = [0, 1].map((k) => all.reduce((a, p) => a + p[k], 0) / 12);
+      // (each edge: how far a point is from it, inwards; which way its right is, for who looks at it from outside)
+      const sides = { top: [(p) => p[1] - s.y0, [-1, 0]], bottom: [(p) => s.y1 - p[1], [1, 0]], left: [(p) => p[0] - s.x0, [0, 1]], right: [(p) => s.x1 - p[0], [0, -1]] };
+      const [edge, [far, right]] = Object.entries(sides).sort((a, b) => a[1][0](mid) - b[1][0](mid))[0];
+      edges[`${id} ${conn}`] = edge;
+      for (let n = 1; n <= 6; n++) {
+        assert.equal(Math.round(1000 * (far(at(n)) - far(at(n + 6)))) / 1000, 1, `${id} ${conn}${n}: the row away from the ${edge} edge`);
+        assert.deepEqual([at(1)[0] - at(n)[0], at(1)[1] - at(n)[1]].map((v) => v + 0), right.map((v) => v * (n - 1) + 0), `${id} ${conn}${n}: pin 1 at the right`);
+      }
+    }
+  }
+  assert.deepEqual(Object.entries(edges).filter(([k]) => /zybo|atlys|nexys3 JA|arty-.7 JA/.test(k)).map((e) => e.join(' ')),
+    ['zybo-z7 JE bottom', 'zybo-z7 JD bottom', 'zybo-z7 JC bottom', 'zybo-z7 JA right', 'arty-z7 JA top', 'arty-a7 JA top', 'arty-s7 JA top', 'nexys3 JA top', 'atlys JA bottom']);
 });
 
 test('#9712 a Cmod A7\'s Pmod JA: its pins named as its silkscreen, on the bench and inside', () => {

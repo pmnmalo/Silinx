@@ -442,12 +442,17 @@ function mcuMore(b, name, V) {
 // 7–10, GND, VCC, below the first), one connector after another, 0.9 inch apart; each signal pin with its package pin (loc), from the
 // board's description (core/boards.js), its I/O at 3.3 V
 /** Where a board's Pmods are when they are not in a row along its top edge (the Zybo Z7's, #6433), on the grid from its
- *  pin 1: { connector: { dx, dy, dir } }, dir 'h' a header along the bottom edge (pins 1–6 left to right in its outer row,
- *  at dy, 7–12 in the row over it), 'v' one upright on the right edge (pins 1–6 top to bottom in its outer column, at dx,
- *  7–12 in the column left of it). Its JB (the Z7-20's alone, not in its description) and its JF (the processing
- *  system's MIO) are drawn, not pins of the part. */
-export const ZYBO_PMODS = { je: { dx: 0, dy: 0, dir: 'h' }, jd: { dx: 9, dy: 0, dir: 'h' }, jc: { dx: 18, dy: 0, dir: 'h' }, jb: { dx: 27, dy: 0, dir: 'h' },
-  ja: { dx: 38, dy: -7, dir: 'v' }, jf: { dx: -4, dy: -13, dir: 'v', left: true } };
+ *  pin 1: { connector: { dx, dy, dir } }, dir 'h' a header along the bottom edge (its outer row at dy, the other over it),
+ *  'v' one upright on the right edge (its outer column at dx, the other left of it); pins 1–6 the outer one, pin 1 at the
+ *  left or the top, but for `inner` and `up` (pmodPlace). Its JB (the Z7-20's alone, not in its description) and its JF
+ *  (the processing system's MIO) are drawn, not pins of the part. */
+// (#10440: a Digilent board's Pmod seen from outside, its board under it, has pins 1–6 in its upper row, pin 1 at the
+// right: the Zybo Z7's, Arty Z7's, Arty A7's, Arty S7's, Nexys 3's and Atlys's reference manuals, each its Pmod figure. The
+// upper row's leads are the ones away from the edge (Pmod Interface Specification 1.2.0, figure 5): pins 1–6 the inner row,
+// pin 1 at the left on a top edge, at the right on a bottom one)
+export const ZYBO_PMODS = { je: { dx: 0, dy: 0, dir: 'h', inner: true, up: true }, jd: { dx: 9, dy: 0, dir: 'h', inner: true, up: true },
+  jc: { dx: 18, dy: 0, dir: 'h', inner: true, up: true }, jb: { dx: 27, dy: 0, dir: 'h', inner: true, up: true },
+  ja: { dx: 38, dy: -7, dir: 'v', inner: true }, jf: { dx: -4, dy: -13, dir: 'v', left: true, inner: true, up: true } };
 /** The Digilent 7-series boards' Pmods (#6602), as ZYBO_PMODS: a 'v' one on the left edge (`left`) has its second
  *  column right of the first, an 'h' one on the top edge (`top`) its second row under the first. */
 // (the Basys 3's and the Nexys A7's as Digilent's photos of them show, #9710: pins 1–6 the column away from the edge
@@ -456,7 +461,7 @@ export const BASYS3_PMODS = { ja: { dx: 0, dy: 0, dir: 'v', left: true, inner: t
   jb: { dx: 43, dy: 0, dir: 'v', inner: true }, jc: { dx: 43, dy: 11, dir: 'v', inner: true } };
 export const NEXYS_A7_PMODS = { jxadc: { dx: 0, dy: -10, dir: 'v', inner: true }, ja: { dx: 0, dy: 0, dir: 'v', inner: true }, jb: { dx: 0, dy: 10, dir: 'v', inner: true },
   jd: { dx: -43, dy: 0, dir: 'v', left: true, inner: true, up: true }, jc: { dx: -43, dy: 10, dir: 'v', left: true, inner: true, up: true } };
-export const ARTY_Z7_PMODS = { ja: { dx: 0, dy: 0, dir: 'h', top: true }, jb: { dx: 10, dy: 0, dir: 'h', top: true } };
+export const ARTY_Z7_PMODS = { ja: { dx: 0, dy: 0, dir: 'h', top: true, inner: true }, jb: { dx: 10, dy: 0, dir: 'h', top: true, inner: true } };
 // (#4692: the PYNQ-Z1's PMODA and PMODB along its top edge, 0.9 inch apart: seen from outside, pin 1 is at the right of the
 // upper row (Digilent's Pmod port diagram, Cora Z7 Reference Manual, figure 12.1), whose leads are the inner ones: pins 1–6
 // the row away from the edge, pin 1 at the left, pins 7–12 the row by the edge)
@@ -465,14 +470,14 @@ export const PYNQ_Z1_PMODS = { ja: { dx: 0, dy: 1, dir: 'h' }, jb: { dx: 9, dy: 
 // edge, pin 1 at the top, pins 7–12 right of it (`left`: the side their second column is on), by TUL's Pmod diagram (PYNQ-Z2 Reference Manual v1.1, section 16))
 export const PYNQ_Z2_PMODS = { ja: { dx: -1, dy: 0, dir: 'v', left: true }, jb: { dx: -1, dy: 9, dir: 'v', left: true } };
 // (#6635: the Arty A7's JA..JD along its top edge, 0.9 inch apart)
-export const ARTY_A7_PMODS = { ja: { dx: 0, dy: 0, dir: 'h', top: true }, jb: { dx: 9, dy: 0, dir: 'h', top: true }, jc: { dx: 18, dy: 0, dir: 'h', top: true },
-  jd: { dx: 27, dy: 0, dir: 'h', top: true } };
-export const NEXYS3_PMODS = { ja: { dx: 0, dy: 0, dir: 'h', top: true }, jb: { dx: 10, dy: 0, dir: 'h', top: true }, jc: { dx: 20, dy: 0, dir: 'h', top: true },
-  jd: { dx: 30, dy: 0, dir: 'h', top: true } };
-export const ATLYS_PMODS = { ja: { dx: 0, dy: 0, dir: 'h' } };
-/** The Arty S7's Pmods (#6750): JA..JD along its top edge, 0.9 inch apart, their second row under the first. */
-export const ARTY_S7_PMODS = { ja: { dx: 0, dy: 0, dir: 'h', top: true }, jb: { dx: 9, dy: 0, dir: 'h', top: true }, jc: { dx: 18, dy: 0, dir: 'h', top: true },
-  jd: { dx: 27, dy: 0, dir: 'h', top: true } };
+export const ARTY_A7_PMODS = { ja: { dx: 0, dy: 0, dir: 'h', top: true, inner: true }, jb: { dx: 9, dy: 0, dir: 'h', top: true, inner: true }, jc: { dx: 18, dy: 0, dir: 'h', top: true, inner: true },
+  jd: { dx: 27, dy: 0, dir: 'h', top: true, inner: true } };
+export const NEXYS3_PMODS = { ja: { dx: 0, dy: 0, dir: 'h', top: true, inner: true }, jb: { dx: 10, dy: 0, dir: 'h', top: true, inner: true }, jc: { dx: 20, dy: 0, dir: 'h', top: true, inner: true },
+  jd: { dx: 30, dy: 0, dir: 'h', top: true, inner: true } };
+export const ATLYS_PMODS = { ja: { dx: 0, dy: 0, dir: 'h', inner: true, up: true } };
+/** The Arty S7's Pmods (#6750): JA..JD along its top edge, 0.9 inch apart. */
+export const ARTY_S7_PMODS = { ja: { dx: 0, dy: 0, dir: 'h', top: true, inner: true }, jb: { dx: 9, dy: 0, dir: 'h', top: true, inner: true }, jc: { dx: 18, dy: 0, dir: 'h', top: true, inner: true },
+  jd: { dx: 27, dy: 0, dir: 'h', top: true, inner: true } };
 /** The S3A Starter's accessory headers (#6610): J18 and J20 upright on its right edge, the unfitted J19's pads left of
  *  J20; each one row, its pins 1–4 its J18_IO<1..4>…, 5 GND, 6 VCCO (3.3 V), top to bottom. */
 export const S3A_HEADERS = { j18_io: { dx: 0, dy: 0, dir: 'v' }, j20_io: { dx: 0, dy: -8, dir: 'v' }, j19_io: { dx: -1, dy: -8, dir: 'v' } };
@@ -485,7 +490,7 @@ export function pmodPlace(at, row, i) {
   const s = (at.left || at.top ? 1 : -1) * (at.inner ? 1 - row : row), k = at.up ? 5 - i : i;
   return at.dir === 'h' ? [at.dx + k, at.dy + s] : [at.dx + s, at.dy + k];
 }
-// (where it was before #9710: its pins 1–6 the outer row, pin 1 at the top; a pin that moved has it as its `was`, where a
+// (where it was before #9710 and #10440: its pins 1–6 the outer row, pin 1 at the top; a pin that moved has it as its `was`, where a
 // wire of a circuit saved before ends: core/circuit-parts.js movedPins)
 const wasPlace = (at, row, i) => pmodPlace({ ...at, inner: false, up: false }, row, i);
 const FPGA_BOARDS = [
