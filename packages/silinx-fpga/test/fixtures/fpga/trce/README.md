@@ -53,3 +53,8 @@ leaves a carry chain by YB (trce's minimum period 6.997 ns).
 `pads-trce.json` (#10075): trce's data sheet (each input's setup and hold, each output's clock to pad, ns) of six of these routings:
 hard_prim and mult_reg on LVCMOS33, stopwatch, stopwatch-ram, micro80-ram and isqrt-yb on LVCMOS25. What a wire into an
 output pad adds, the one figure fitted, was not fitted on the last four; trce's own delays are the same in every report.
+
+`pads-10164-*.xdl.gz` (#10164): Silinx's routings, with nextpnr (XC3S250E-CP132), of six small designs, and `pads-10164-trce.json`:
+trce's data sheet of each, as `pads-trce.json`. pads_33 and pads_25: outputs of every drive and slew (LVCMOS33 and LVTTL,
+LVCMOS25) and inputs of those standards; inputs_low: inputs of 1.8, 1.5 and 1.2 V; bram_33 and bram_25: a block RAM fed from the
+pads; lock33: examples/lock-fpga on LVCMOS33, in no fit. test/s3e-pads-trce.test.js checks the pads' figures against them.

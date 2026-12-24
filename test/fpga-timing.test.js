@@ -154,9 +154,9 @@ test('slice arcs: LUT, F5 / FX multiplexers, carry chain (its data input), flip-
   const p = instArcs({ type: 'IOB', site: 'P1', cfg: [] });
   const { Tiopi, Tioop, early, std } = SPEED_4.pad;
   assert.deepEqual([p.input, p.output], [[['I', Tiopi, Tiopi - early]], [['O1', Tioop]]]);
-  // (#10075: by the pad's I/O standard; one not measured has the default's, LVCMOS25's)
+  // (#10075: by the pad's I/O standard; #10164: an input's of 1.8 V too)
   const io = v => { const a = instArcs({ type: 'IOB', site: 'P1', cfg: [{ attr: 'IOATTRBOX', name: '', value: v }] }); return [a.input[0][1], a.output[0][1]]; };
-  assert.deepEqual([io('LVCMOS25'), io('LVCMOS33'), io('LVCMOS18')], [[1.3, 3.248], [1.726, 2.983], [1.3, 3.248]]);
+  assert.deepEqual([io('LVCMOS25'), io('LVCMOS33'), io('LVCMOS18')], [[1.3, 3.248], [1.726, 2.983], [2.28, 3.248]]);
   assert.deepEqual(io('LVCMOS33'), [std.LVCMOS33.Tiopi, std.LVCMOS33.Tioop]);
   assert.deepEqual(instArcs({ type: 'BUFGMUX', site: 'B', cfg: [] }).comb, []);
 });

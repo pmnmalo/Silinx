@@ -113,11 +113,20 @@ export const SPEED_4 = {
     // path (after the way through the slice at its earliest), BX, BY, CE, SR
     Tckdx: [0.047, 0.047], Tckdi: [0.093, 0.134], Tckdy: [0.135, 0.152], Tckce: [0.069, 0.069], Tcksr: [0.491, 0.491],
   },
-  // Tiopi pad -> I (early: less by this at its earliest), Tioop O1 -> pad: trce's (#10075), those of LVCMOS25 for every
-  // I/O standard but the ones of std (12 mA, SLOW: the one drive and slew measured); wire: added to a wire into an output
+  // Tiopi pad -> I (early: less by this at its earliest), Tioop O1 -> pad: trce's (#10075), those of LVCMOS25 at
+  // 12 mA, SLOW for an I/O standard not in std and a drive not in drives (mA: [SLOW, FAST], #10164: each as trce gives it; no
+  // output on 1.8, 1.5 or 1.2 V was measured: the bit database has none); wire: added to a wire into an output
   // pad's O1, which the wires' classes have short (the median of 111 connections of eight designs; 0.008 ns off on the 83
   // of five others); the IOB registers' (#96): estimates until trce's reports of designs with them are measured
-  pad: { Tiopi: 1.300, Tioop: 3.248, early: 0.260, wire: 0.170, std: { LVCMOS33: { Tiopi: 1.726, Tioop: 2.983 } }, Tiockiq: 0.6, Tioock: 0.5, Tiotck: 0.5 },
+  pad: {
+    Tiopi: 1.300, Tioop: 3.248, early: 0.260, wire: 0.170, Tiockiq: 0.6, Tioock: 0.5, Tiotck: 0.5,
+    std: {
+      LVCMOS33: { Tiopi: 1.726, Tioop: 2.983, drives: { 2: [7.853, 7.438], 4: [4.460, 4.083], 6: [3.603, 2.959], 8: [3.260, 2.912], 12: [2.983, 2.864], 16: [2.996, 2.864] } },
+      LVTTL: { Tiopi: 1.726, Tioop: 3.272, drives: { 2: [7.982, 7.570], 4: [4.980, 4.527], 6: [4.472, 4.015], 8: [3.236, 2.904], 12: [3.272, 2.864], 16: [2.996, 2.864] } },
+      LVCMOS25: { Tiopi: 1.300, Tioop: 3.248, drives: { 2: [6.774, 6.242], 4: [4.828, 4.284], 6: [4.083, 3.024], 8: [3.652, 2.780], 12: [3.248, 2.572] } },
+      LVCMOS18: { Tiopi: 2.280, Tioop: 3.248 }, LVCMOS15: { Tiopi: 1.928, Tioop: 3.248 }, LVCMOS12: { Tiopi: 1.564, Tioop: 3.248 },
+    },
+  },
   // the global clocks (#26, #10075; research/s3e-route/README.md, "Pad paths"): a global clock reaches every flip-flop at once
   // (trce's clock skew 0.000 ns); buffer: from the pad's I to the flip-flops, the global buffer and its line, [latest, earliest],
   // trce's
@@ -165,6 +174,10 @@ export const SPEED_4 = {
     Tbeck: 0.770,     // EN setup
     Tbwck: 1.253,     // WE setup
     Tbrck: 0.705,     // SSR setup
+    // the hold (#10164): what each pin's data may leave before (less than 0: must stay after) the clock edge, from trce's data
+    // sheet of two block RAMs fed from the pads, with ISE's own wires (62 pins, within 0.04 ns; WE's two through a LUT). EN's, about 0.3, is
+    // left out: with the model's wires a hold came out 0.19 ns short
+    hold: { ADDR: -0.09, DI: -0.08, WE: 0.71, SSR: 0.47 },
   },
   mult: {
     Tmult: MULT_P,                                                     // A / B -> P[j] (no register on the way)
