@@ -22,7 +22,9 @@
 // reach. A changed module of the MCP server's tools (server/mcp-new-source.js) selects the MCP tests that call
 // one of its tools by name (call('new_source', …): through server/mcp.js, no import of theirs, #5951), and the other unit
 // tests that call one through a helper (ok('set_process_properties', …), #8675); a module those tool modules import, at any
-// depth (core/device-change-apply.js), the same tests of their tools, at most MCP_TOOL_TESTS (#7918); a changed board or
+// depth (core/device-change-apply.js), the same tests of their tools, at most MCP_TOOL_TESTS (#7918), over it
+// only those named after a tool of the nearest tool modules or after the module (try_it: test/mcp-try-it.test.js), at most
+// NAMED_TOOL_TESTS (#10065); a changed board or
 // device description (core/boards*.js, core/devices*.js) the MCP tests that list them all (list_devices) and its boards'
 // and parts' own (test/mcp-<id>.test.js, #6905); a changed board drawing the UI tests that draw every board, and an emulator's
 // (web/js/emulator-<id>.js) its board's UI test (#8382); a changed module of a family's flow (packages/silinx-fpga/src)
@@ -221,8 +223,8 @@ export function mcpTools(text) {
 export const MCP_TOOL_TESTS = 50;
 
 /** The MCP tool modules (toolModule(f)) above a module f in the importers' graph (above: each file's importers), the walk
- *  stopping at each one it finds; sorted. */
-export function mcpToolModules(f, above, toolModule) {
+ *  stopping at each one it finds; sorted. nearest: only those the fewest imports away (#10065). */
+export function mcpToolModules(f, above, toolModule, { nearest = false } = {}) {
   const found = new Set(), seen = new Set([f]);
   for (let level = [f]; level.length;) {
     const next = [];
@@ -231,9 +233,26 @@ export function mcpToolModules(f, above, toolModule) {
       seen.add(i);
       if (toolModule(i)) found.add(i); else next.push(i);
     }
+    if (nearest && found.size) break;
     level = next;
   }
   return [...found].sort();
+}
+
+/** The tests named after a tool, or after the changed module, that a module over MCP_TOOL_TESTS selects at most (#10065):
+ *  more, and none: a module that most tools import (core/project-open.js) has no closest ones. */
+export const NAMED_TOOL_TESTS = 12;
+
+/** Of the MCP tests of a changed module's tools (tests), those named after one of the tools (try_it: test/mcp-try-it.test.js,
+ *  test/mcp-try-it-board.test.js), those of the tool modules nearest to it, or after the module itself (server/own-model.js: test/mcp-try-own-model.test.js), at most
+ *  NAMED_TOOL_TESTS (#10065). */
+export function namedToolTests(f, tools, tests) {
+  const module = path.posix.basename(f).replace(/\.m?js$/, '').replace(/^mcp-/, '');
+  const named = tests.filter(t => {
+    const name = /^test\/mcp-(.+)\.test\.js$/.exec(t)?.[1];
+    return name != null && (`-${name}-`.includes(`-${module}-`) || tools.some(n => `${name}-`.startsWith(`${n.replaceAll('_', '-')}-`)));
+  });
+  return named.length <= NAMED_TOOL_TESTS ? named : [];
 }
 
 /** The Spartan-3E's static timing and the post-place & route model with its SDF (#10211), which the examples' timed
@@ -535,13 +554,25 @@ export function relatedTests(files, changed, { hubs = HUBS } = {}) {
   const toolModule = f => /^server\/mcp[^/]*\.js$/.test(f) && files[f] != null && mcpTools(files[f]).length > 0;
   const above = {};
   for (const f of Object.keys(files)) if (/\.m?js$/.test(f) && !inTests(f) && !f.startsWith('web/')) for (const d of deps[f]) (above[d] ||= []).push(f);
+  // (the tests of the tools of some modules, read once: many changed modules have the same ones above them)
+  const read = new Map();
+  const toolTests = mods => {
+    const key = mods.join();
+    if (!read.has(key)) {
+      const tools = mods.flatMap(m => mcpTools(files[m])), names = tools.map(quoted), calls = tools.map(called);
+      read.set(key, Object.keys(files).filter(t => (/^test\/mcp[^/]*\.test\.js$/.test(t) ? names.some(r => r.test(files[t])) : isUnit(t) && calls.some(r => r.test(files[t])))));
+    }
+    return read.get(key);
+  };
   for (const f of ch) {
     if (!/\.m?js$/.test(f) || inTests(f) || f.startsWith('web/') || toolModule(f)) continue;
     const mods = mcpToolModules(f, above, toolModule);
     if (!mods.length) continue;
-    const tools = mods.flatMap(m => mcpTools(files[m])), names = tools.map(quoted), calls = tools.map(called);
-    const its = Object.keys(files).filter(t => (/^test\/mcp[^/]*\.test\.js$/.test(t) ? names.some(r => r.test(files[t])) : isUnit(t) && calls.some(r => r.test(files[t]))));
-    if (its.length <= MCP_TOOL_TESTS) for (const t of its) unit.add(t);
+    const its = toolTests(mods);
+    // (more: only those named after a tool of the nearest modules or after f, #10065: PR 10017's server/own-model.js broke
+    // test/mcp-try-it.test.js)
+    const near = () => mcpToolModules(f, above, toolModule, { nearest: true }).flatMap(m => mcpTools(files[m]));
+    for (const t of its.length <= MCP_TOOL_TESTS ? its : namedToolTests(f, near(), its)) unit.add(t);
   }
   // the MCP tests that read the boards or the devices (#6905: a board added to core/boards-tangnano9k.js broke
   // test/mcp-tangprimer20k.test.js's list, which imports none of it): a changed board or device description (core/boards*.js,

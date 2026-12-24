@@ -8,7 +8,7 @@ import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { readTimings } from '../scripts/test-shard.mjs';
-import { imports, dataPaths, entryFiles, relatedTests, reexportsOnly, reexported, pageImports, shardOf, planShards, PART_MINUTES, MAX_PARTS, sources, REPO_WIDE, withRepoWide, mcpTools, mcpToolModules, MCP_TOOL_TESTS, UNTESTED_DEPTH, HUBS, HUB_IMPORTERS, BOARD_LOOKS, BOARD_LOOK_TESTS, FAMILY_FLOWS, familyExamples, exampleFamilies, mcpFlowTests, flowWorkerTests, changedFiles, nearestUiTests, NEAR_UI_TESTS, wrapped, TIMED_MODEL, TIMED_MODEL_TESTS } from '../scripts/related-tests.mjs';
+import { imports, dataPaths, entryFiles, relatedTests, reexportsOnly, reexported, pageImports, shardOf, planShards, PART_MINUTES, MAX_PARTS, sources, REPO_WIDE, withRepoWide, mcpTools, mcpToolModules, MCP_TOOL_TESTS, UNTESTED_DEPTH, HUBS, HUB_IMPORTERS, BOARD_LOOKS, BOARD_LOOK_TESTS, FAMILY_FLOWS, familyExamples, exampleFamilies, mcpFlowTests, flowWorkerTests, changedFiles, nearestUiTests, NEAR_UI_TESTS, wrapped, TIMED_MODEL, TIMED_MODEL_TESTS, namedToolTests, NAMED_TOOL_TESTS } from '../scripts/related-tests.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -1067,5 +1067,33 @@ test('#10211 related tests: the static timing or the post-place & route model se
   const { unit } = relatedTests(repo, ['timing-arcs', 'timing'].map((n) => js(fpga + n)));
   for (const t of TIMED_MODEL_TESTS) assert.ok(unit.includes(t), t);
   assert.ok(!unit.includes('test/sim-model-par-micro80.test.js'), 'the longer ones are the nightly\'s');
+  assert.ok(!unit.includes('test/related-tests.test.js'), 'nor this file, by a name in it');
+});
+
+// #10065: PR 10017 changed server/own-model.js and server/mcp-bench-sim.js, which try_it runs; their tools' MCP tests are over
+// MCP_TOOL_TESTS, so none was selected, and test/mcp-try-it.test.js failed on main
+test('#10065 related tests: over MCP_TOOL_TESTS, the MCP tests named after a tool or the changed module are still selected', () => {
+  const tests = ['test/mcp-try-it.test.js', 'test/mcp-try-it-board.test.js', 'test/mcp-try-items.test.js', 'test/mcp-try-own-model.test.js', 'test/mcp-a.test.js', 'test/own-model.test.js'];
+  assert.deepEqual(namedToolTests(js('server/own-model'), ['try_it'], tests), ['test/mcp-try-it.test.js', 'test/mcp-try-it-board.test.js', 'test/mcp-try-own-model.test.js']);
+  assert.deepEqual(namedToolTests('server/mcp-a.js', ['other'], tests), ['test/mcp-a.test.js']);
+  assert.deepEqual(namedToolTests('core/x.js', ['other'], tests), []);
+  // more than NAMED_TOOL_TESTS: none
+  const many = Array.from({ length: NAMED_TOOL_TESTS + 1 }, (_, i) => `test/mcp-try-it-${i}.test.js`);
+  assert.equal(namedToolTests('core/x.js', ['try_it'], many.slice(1)).length, NAMED_TOOL_TESTS);
+  assert.deepEqual(namedToolTests('core/x.js', ['try_it'], many), []);
+  // the tools of the nearest modules: one import away, not two
+  const above = { 'core/x.js': ['server/mcp-near.js', 'core/y.js'], 'core/y.js': ['server/mcp-far.js'] }, tool = (f) => f.startsWith('server/mcp-');
+  assert.deepEqual(mcpToolModules('core/x.js', above, tool), ['server/mcp-far.js', 'server/mcp-near.js']);
+  assert.deepEqual(mcpToolModules('core/x.js', above, tool, { nearest: true }), ['server/mcp-near.js']);
+  assert.deepEqual(mcpToolModules('core/y.js', above, tool, { nearest: true }), ['server/mcp-far.js']);
+  // the selection: a tool with more tests than MCP_TOOL_TESTS
+  const files = { 'server/mcp-dev.js': "import { a } from '../core/apply.js';\nexport const T = [{ name: 'change_device', title: 'C' }];\n", 'core/apply.js': 'export const a = 1;\n',
+    'test/mcp-change-device.test.js': "await call('change_device', {});\n", 'test/mcp-change-device-old.test.js': 'nothing of it;\n' };
+  for (let i = 0; i < MCP_TOOL_TESTS; i++) files[`test/mcp-w${i}.test.js`] = "await call('change_device', {});\n";
+  assert.deepEqual(relatedTests(files, ['core/apply.js']).unit, ['test/mcp-change-device.test.js'], 'one that calls no tool of it is not');
+  // the repository: PR 10017's two modules
+  const { unit } = relatedTests(sources(), ['server/own-model', 'server/mcp-bench-sim'].map(js));
+  assert.ok(unit.includes('test/mcp-try-it.test.js'));
+  assert.ok(unit.filter((t) => t.startsWith('test/mcp-')).length <= MCP_TOOL_TESTS, 'not all of them');
   assert.ok(!unit.includes('test/related-tests.test.js'), 'nor this file, by a name in it');
 });
