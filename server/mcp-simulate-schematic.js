@@ -2,14 +2,18 @@
 // editor's Try it does (core/schlive.js buildLiveSim, with the project's modules and the HDL of its view): per cycle its
 // inputs set, then one cycle of its clock inputs; the outputs and every module instance's pins read (an arrayed
 // instance's, reg(3:0), its copies' values side by side). A schematic that cannot be simulated says why, as Try it does.
-import { toolError, readProject, viewSourcesOf } from './mcp-util.js';
+import { benchIds, toolError, readProject, viewSourcesOf } from './mcp-util.js';
 
 /** { lines, rows } of a schematic `rel` of the project `name` stepped through `vectors` (inputsOf's, by marker name). */
 export async function simulateSchematicFile(name, rel, cycles, base, inputsOf) {
   const { openSchematic } = await import('./mcp-schematic.js');
   const { doc, modules } = await openSchematic(name, rel);
   const project = await readProject(name);
-  return stepSchematic(doc, { modules, sources: await viewSourcesOf(name, project, false) }, cycles, base, inputsOf);
+  // (its own device's modules before others of their names, #10308)
+  const { deviceSources } = await import('../core/device-sources.js');
+  const { nodeOfPath } = await import('../core/bench-layout.js');
+  const sources = deviceSources(await viewSourcesOf(name, project, false), nodeOfPath(rel, await benchIds(name, project)));
+  return stepSchematic(doc, { modules, sources }, cycles, base, inputsOf);
 }
 
 /** { lines, rows, warnings } of the schematic `doc` (a file's, or an HDL module's RTL schematic, #9243) simulated with

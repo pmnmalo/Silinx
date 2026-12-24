@@ -87,7 +87,9 @@ async function runIt(project, only, job) {
   if (only) benches = benches.filter(b => runPlan.items.some(i => String(i.check?.bench).toLowerCase() === b.module.toLowerCase()));
   const files = await dataFiles(srcs, project);
   let run = null;
-  const prove = async c => proveCheck(c, { srcs, run: run ??= await (await import('./emulator-yosys.js')).emulatorYosys(api.standalone), drawingOf: mod => drawingOf(mod, project) });
+  // (each test bench and each proof on its own device's modules, #10308)
+  const { topSources } = await import('./top-sources.js'), srcsOf = m => topSources(srcs, m);
+  const prove = async c => proveCheck(c, { srcs: srcsOf(c.module), run: run ??= await (await import('./emulator-yosys.js')).emulatorYosys(api.standalone), drawingOf: mod => drawingOf(mod, project) });
   // (the page breathes: a Stop pressed meanwhile ends the run)
   const breathe = async () => {
     await new Promise(res => setTimeout(res, 0));
@@ -99,7 +101,7 @@ async function runIt(project, only, job) {
     await breathe();
   };
   await breathe();
-  const result = await runRegression(runPlan, { benches, srcs, files, prove, onCheck, onMutant: breathe });
+  const result = await runRegression(runPlan, { benches, srcs, srcsOf, files, prove, onCheck, onMutant: breathe });
   await breathe();   // (stopped after the last check: nothing kept either)
   runState.currentJob = null;   // (its result being kept: nothing left to stop)
   const lines = regressionLines(result);

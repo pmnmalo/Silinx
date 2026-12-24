@@ -85,7 +85,7 @@ export async function planOf(name, model, files) {
   // (an Arduino's sketch: the compiler that builds it here, Silinx's avr-gcc or arduino-cli, #6123)
   const sketch = (await (await import('./avr-compile.js')).sketchCompiler()).kind;
   // (the Library's modules an FPGA device lists: their files among its sources, #9572)
-  const modules = listsLibrary(model) ? await (await import('../core/rename-module.js')).projectModules(P, name) : [];
+  const modules = listsLibrary(model) ? await (await import('../core/rename-module.js')).projectModules(P, name, { all: true }) : [];
   const first = systemBuildPlan(model, { files, exists: new Set(files), sketch, modules });
   const sources = [...new Set(first.nodes.flatMap(e => e.sources))];
   const hashes = await fileHashes(name, sources);

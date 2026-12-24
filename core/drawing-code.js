@@ -12,7 +12,9 @@
 // it (an Arduino: the ESP32's and the Pico's nodes are #5495 and #5494) gets the ESP32 DevKit's program, said.
 // One module for the server's drawings kept in sync (core/drawing-sync.js), the MCP server and the interface.
 // Isomorphic ES module: no DOM and no Node APIs.
-import { viewHdl } from './view-hdl.js';
+import { compile } from './compile.js';
+import { modulesFromLibrary } from './schdoc.js';
+import { definesModule, viewHdl } from './view-hdl.js';
 import { SCHEMATIC_ON_CPU, drawingKind, reactiveFromFile } from './reactive-from.js';
 import { generateUnit } from './reactive-c.js';
 import { generatePic24Unit } from './reactive-c-pic24.js';
@@ -20,8 +22,8 @@ import { generateStm32Unit } from './reactive-c-stm32.js';
 import { generateMsp430Unit } from './reactive-c-msp430.js';
 import { generateMicroPython } from './reactive-py.js';
 import { PY_BOARDS } from './reactive-py-pins.js';
-import { mcuBoard } from './bench-doc.js';
-import { baseLang, nodeOfPath, relInNode } from './bench-layout.js';
+import { PLAN_KINDS, mcuBoard } from './bench-doc.js';
+import { baseLang, inLibrary, nodeOfPath, relInNode } from './bench-layout.js';
 import { DEVICE_CLASSES } from './device-classes.js';
 import { psOfBoard, isPsPath, psNodeRoot } from './zynq-ps.js';
 import { projectBenchModel } from './project-bench-model.js';
@@ -78,6 +80,52 @@ export function inCpuNode(pj, { files = [], texts = {} } = {}) {
   const ids = implicit ? [] : model.nodes.filter((n) => isCpuLang(baseLang(n, pj?.preferredLanguage))).map((n) => n.id);
   if (!ids.length && !zynq.length) return () => false;
   return (path) => (inPs(path) || lonePs(path) ? 'ps' : ids.length > 0 && nodeOfPath(path, ids) != null);
+}
+/** Whether two of the HDL `sources` declare a module of one name (two devices' own, #10308). */
+export function declaredTwice(sources) {
+  const names = sources.flatMap((s) => [...new Set([...String(s.text ?? '').matchAll(/^\s*(?:entity|module)\s+(\w+)/gim)].map((m) => m[1].toLowerCase()))]);
+  return new Set(names).size < names.length;
+}
+/** The modules of HDL sources ([{ path, text }]), none when they cannot be compiled. */
+export const modulesOfSources = (sources) => { try { return modulesFromLibrary(compile(sources), { sources: Object.fromEntries(sources.map((s) => [s.path, s.text])) }); } catch { return {}; } };
+/**
+ * Whose a file is on a bench of several devices (#10308): two devices may each have a module of one name, a drawing's or an
+ * HDL file's. `files`, `texts` as drawingNode's. { foreign(path): whether a device's own project (core/bench-fpga-project.js
+ * nodeProject) leaves the file to another device; ids: the devices' (none: one alone); near(sources, path): the sources but those of another device's folder, or
+ * of the Library's to a device's (and back): where a module of the drawing's name is its HDL file, or a clash;
+ * modulesAt(sources, shared, make): path => the modules the drawing at `path` sees, its folder's before the Library's before
+ * the others' (make's of the sources in that order, once a folder; `shared` when no name is declared twice);
+ * hdlFile(sources, modules): (module, path) => the HDL file of `sources` that defines the module of the drawing at `path`,
+ * '' one of them (a device alone, a file of no device), null none }. */
+export function deviceScopes(pj, { files = [], texts = {} } = {}) {
+  const { model, implicit } = projectBenchModel(pj, { files, texts });
+  const ids = implicit || !model ? [] : model.nodes.filter((n) => PLAN_KINDS.includes(n.kind)).map((n) => n.id), others = pj?.otherDevices ?? [];
+  const of = (path) => (ids.length < 2 ? null : nodeOfPath(path, ids) ?? (inLibrary(path) ? 'lib/' : null));
+  const near = (sources, path) => {
+    const at = of(path);
+    return at == null ? sources : sources.filter((s) => { const o = of(s.path); return o == null || o === at; });
+  };
+  const hdlFile = (sources, modules) => {
+    const known = new Set(Object.keys(modules).map((n) => n.toLowerCase()));
+    return (mod, path) => {
+      if (!known.has(String(mod).toLowerCase())) return null;
+      const seen = near(sources, path);
+      return seen.length === sources.length ? '' : seen.find((s) => definesModule(s.text, mod, s.path))?.path ?? null;
+    };
+  };
+  const modulesAt = (sources, shared, make = modulesOfSources) => {
+    if (ids.length < 2 || !declaredTwice(sources)) return () => shared;
+    const made = new Map();
+    return (path) => {
+      const at = of(path);
+      if (at == null) return shared;
+      // (a library keeps the module read last)
+      const rank = (s) => { const o = of(s.path); return o === at ? 3 : o === 'lib/' ? 2 : o == null ? 1 : 0; };
+      if (!made.has(at)) made.set(at, make([0, 1, 2, 3].flatMap((r) => sources.filter((s) => rank(s) === r))));
+      return made.get(at);
+    };
+  };
+  return { ids: ids.length < 2 ? [] : ids, foreign: (path) => others.length > 0 && nodeOfPath(path, others) != null, near, modulesAt, hdlFile };
 }
 /** Why a C source cannot be compiled by Silinx HLS (it is a CPU node's, a Zynq's PS's), or null. */
 export const hlsRefusal = (path, inCpu) => {

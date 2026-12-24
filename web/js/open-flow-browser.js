@@ -5,7 +5,8 @@
 // with the page: .github/workflows/pages.yml).
 import { unconstrainedPorts } from '/core/auto-pins.js';
 import { isGeneratedSource, roleIn, viewHdl } from '/core/view-hdl.js';
-import { inCpuNode } from '/core/drawing-code.js';
+import { deviceScopes, inCpuNode } from '/core/drawing-code.js';
+import { nodeSources } from '/core/device-sources.js';
 import { blackboxesIn, blackboxModels } from '/core/c-blackbox.js';
 import { compile } from '/core/compile.js';
 import { synthEffort, synthGoal, s6OpenStatus } from '/packages/silinx-fpga/src/index.js';
@@ -176,8 +177,8 @@ export async function runBrowserFlow({ project, files, steps, resources = null, 
   // the drawn sources without an HDL file (schematics, ASM charts, state diagrams, truth tables): their HDL made here (#177)
   const excluded = new Set(project.excluded || []);
   // (not a System's CPU node's C sources and drawings: its board's program, #5486)
-  const cpu = inCpuNode(project, { files: Object.keys(files), texts: files });
-  const viewPaths = Object.keys(files).filter(p => isGeneratedSource(p) && !excluded.has(p) && !p.startsWith('build/') && typeof files[p] === 'string' && !cpu(p));
+  const cpu = inCpuNode(project, { files: Object.keys(files), texts: files }), scopes = deviceScopes(project, { files: Object.keys(files), texts: files });   // (another device's drawings its own, #10308)
+  const viewPaths = Object.keys(files).filter(p => isGeneratedSource(p) && !excluded.has(p) && !p.startsWith('build/') && typeof files[p] === 'string' && !cpu(p) && !scopes.foreign(p));
   if (viewPaths.length) {
     if (needsCircuitHdl(viewPaths)) await loadCircuitHdl();
     let modules = {};
@@ -197,7 +198,7 @@ export async function runBrowserFlow({ project, files, steps, resources = null, 
   // (only the top's hierarchy, as ISE: a file with errors outside it left out, a warning saying so, #4421)
   const headers = Object.keys(files).filter(p => /\.(vh|svh|h|inc|vinc)$/i.test(p) && typeof files[p] === 'string').map(p => ({ path: p, text: files[p] }));   // (the sources' `include)
   primitivesLoaded() || await loadPrimitives();   // (hierarchySources's primitives' libraries, loaded on first use, #7107: no tick once loaded)
-  const { sources: used, left, notBuilt } = hierarchySources(sources, top, { headers });
+  const { sources: used, left, notBuilt } = hierarchySources(nodeSources(project, sources), top, { headers });   // (a device's: no module twice, #10308)
   for (const l of left) onLine(`WARNING:Silinx - ${leftOutWarning(l, top)}`);
   if (notBuiltLine(notBuilt, top)) onLine(notBuiltLine(notBuilt, top));   // (its top's modules not built, #7197)
   sources.splice(0, sources.length, ...used);

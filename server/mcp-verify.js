@@ -42,7 +42,7 @@ export const VERIFY_TOOLS = [
       const timeLimit = a.time_limit ?? V.VERIFY_TIME_LIMIT;
       // the simulation view's sources: the design's, the drawings' HDL and the simulation-only files (a reference), but
       // an earlier counterexample's test bench (of ports that may have changed since)
-      const srcs = (await viewSourcesOf(name, pj, true)).filter(s => !V.isVerifyBench(s.text));
+      const srcs = (await viewSourcesOf(name, pj, true, null, { of: top })).filter(s => !V.isVerifyBench(s.text));
       if (a.property && a.reference) throw toolError('give a reference or a property, not both');
       if (a.compositional && (a.property || a.reference)) throw toolError('compositional is for the module\'s own assertions: no reference nor property');
       const C = a.compositional ? await import('../core/verify-compose.js') : null;

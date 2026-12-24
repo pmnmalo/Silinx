@@ -20,7 +20,7 @@ export async function openSchematic(name, rel) {
   if (!/\.sch\.json$/i.test(rel)) throw toolError(`${rel}: not a schematic (.sch.json)`);
   const text = await projectText(name, rel, `no file '${rel}' in the project '${name}'`);
   const { paletteModules } = await import('./drawing-sync.js');
-  const modules = await paletteModules(P, name);
+  const modules = await paletteModules(P, name, rel);
   const sd = await import('../core/schdoc.js');
   let doc;
   try { doc = sd.normalizeDoc(JSON.parse(text), { modules }); } catch (e) { throw toolError(`${rel}: ${e.message}`); }

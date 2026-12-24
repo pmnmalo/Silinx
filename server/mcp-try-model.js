@@ -3,7 +3,7 @@
 // through the same functions: a truth table or a Boolean algebra (core/table-try.js, as web/js/tt-try.js), a Petri net's
 // clock steps from its initial marking (core/petri.js clockStep, as web/js/petri-sim.js), an HDL source's module as its
 // RTL schematic simulated live (core/hdl-try.js chooses it, as web/js/try-hdl.js). One that cannot be tried says why.
-import { clip, diagLine, projectText, readProject, toolError, viewSourcesOf } from './mcp-util.js';
+import { benchIds, clip, diagLine, projectText, readProject, toolError, viewSourcesOf } from './mcp-util.js';
 import { inputsOf, pairs } from './mcp-simulate-drawing.js';
 
 const drawingOf = async (name, file) => {
@@ -56,14 +56,18 @@ export async function tryHdlModule(name, file, cycles, module = null) {
   const project = await readProject(name);
   const [{ compile, elaborate }, { primitiveSources }, { moduleToTry }, { schematicFromHdl, modulesFromLibrary }, { instanceGenerics }, { stepSchematic }] = await Promise.all([
     import('../core/compile.js'), import('../core/unisim.js'), import('../core/hdl-try.js'), import('../core/schdoc.js'), import('../core/schlive.js'), import('./mcp-simulate-schematic.js')]);
-  const every = await viewSourcesOf(name, project, true);
+  // (its own device's modules before others of their names, #10308)
+  const { deviceSources } = await import('../core/device-sources.js');
+  const { nodeOfPath } = await import('../core/bench-layout.js');
+  const device = nodeOfPath(file, await benchIds(name, project));
+  const every = deviceSources(await viewSourcesOf(name, project, true), device);
   const own = [...compile(every).modules.values()].filter((m) => (m.archFile || m.file) === file)
     .map((m) => ({ name: m.name, file, line: m.loc?.line || 1, role: (project.files || []).find((f) => f.path === m.file)?.role || 'design' }));
   const asked = module == null ? own : own.filter((m) => m.name.toLowerCase() === String(module).toLowerCase());
   if (own.length && !asked.length) throw toolError(`module: no module '${module}' in ${file} (${own.map((m) => m.name).join(', ')})`);
   const t = moduleToTry(asked, file);
   if (t.reason) throw toolError(t.reason);
-  const srcs = await viewSourcesOf(name, project, false), all = [...primitiveSources(srcs), ...srcs];
+  const srcs = deviceSources(await viewSourcesOf(name, project, false), device), all = [...primitiveSources(srcs), ...srcs];
   const lib = compile(all), design = elaborate(lib, t.module);
   const errors = [...new Set([...lib.errors, ...design.diags].filter((d) => d.severity === 'error').map(diagLine))];
   if (!design.top || errors.length) throw toolError([`The RTL schematic of ${t.module} cannot be tried: correct its errors first`, ...errors].join('\n'));

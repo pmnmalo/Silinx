@@ -34,7 +34,7 @@ import { mcuBoard } from '../core/bench-doc.js';
 import { loadConfig } from './toolchain.js';
 import { flowFiles } from '../core/flow-files.js';
 import { topRefusal } from '../core/project-entries.js';
-import { makeSystemTop, makeNodeTop } from './mcp-bench-top.js';
+import { makeSystemTop, makeNodeTop, nodeTopFile } from './mcp-bench-top.js';
 import { firstDocument, opensText } from '../core/first-document.js';
 import { isSystemFile, isSystemSource, benchFileOf, BENCH_PATH, FOLDER_BENCH_PATH } from '../core/bench-doc.js';
 import { findBoard } from '../core/devices.js';
@@ -462,7 +462,7 @@ export const PROJECT_TOOLS = [
         const same = a => String(a || '').toLowerCase() === String(mod).toLowerCase();
         const refusal = topRefusal(mod, sim, () => mods.some(m => same(m.name)) || failed.some(v => same(v.module)));
         if (refusal) throw toolError(refusal);
-        if (!sim) { topFile = mods.find(m => same(m.name))?.file ?? failed.find(v => same(v.module))?.path ?? null; topMods = mods.map(m => m.name); }
+        if (!sim) { topFile = await nodeTopFile(name, before, srcs, mod, node) ?? mods.find(m => same(m.name))?.file ?? failed.find(v => same(v.module))?.path ?? null; topMods = mods.map(m => m.name); }
       }
       // (a module of a multi-device project: its FPGA node's top module, the System still the project's top, #5583)
       if (top && systemOnBench(before)) { const r = await makeNodeTop(name, top, topFile, node ?? null); if (simTop) await P.updateProject(name, pj => ({ ...pj, simTop })); return r; }

@@ -53,7 +53,7 @@ const benchesOf = id => (designState.modules || []).filter(m => m.role === 'sim'
 function nodeRows(n) {
   const ids = (rows, at) => rows.map(r => ({ ...r, id: `${at}/${r.label}`, children: ids(r.children, `${at}/${r.label}`) }));
   return benchRows(app, benchesOf(n.id), ({ name, label, children }) => ({ id: `sim-tb-${n.id}-${name}`, label, ico: 'sim',
-    children: ids(children, `sim-tb-${n.id}-${name}`), run: async () => { await app.setTop(name, true); return app.runSimulation(name); } }));
+    children: ids(children, `sim-tb-${n.id}-${name}`), run: async () => { await app.setTop(name, true); return app.runSimulation(name, undefined, { device: n.id }); } }));
 }
 
 // a node's processes in Simulate: its simulation's runs

@@ -21,8 +21,7 @@ import { bitstreamExtOf } from '../packages/silinx-fpga/src/parts.js';
 import { REACTIVE_KINDS, drawingKind } from './reactive-from.js';
 import { builtTopName } from './zynq-ps-map.js';
 
-/** The kinds of node the plan builds or programs; the others (a terminal, a circuit, a peripheral) are the simulation's. */
-export const PLAN_KINDS = ['fpga', 'mcu'];
+export { PLAN_KINDS } from './bench-doc.js';   // (the kinds of node the plan builds or programs)
 
 // what of a node's description its build depends on (its place on the canvas, its interfaces' names do not)
 const DESCRIBED = ['kind', 'board', 'variant', 'module', 'constraints', 'firmware', 'runtime', 'lang', 'psMap', 'psFn', 'psEmio'];   // (its pins: its constraints file's, a source of its folder, #5581; a Zynq's PL top's, #9245)

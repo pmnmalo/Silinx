@@ -16,7 +16,7 @@ import fs from 'node:fs/promises';
 import fss from 'node:fs';
 import path from 'node:path';
 import { FAMILY_INFO, deviceFamily, isIseFamily, constraintsFormatOf, openOnlyDevice, parseUcf, bitName, resourceCount } from '../packages/silinx-fpga/src/parts.js';
-import { compile, elaborate } from '../core/compile.js';
+import { elaborate } from '../core/compile.js';
 import { clocksOf, latchGates } from '../core/schematic.js';
 import { primitiveSources } from '../core/unisim.js';
 import { hierarchySources, leftOutWarning, notBuiltLine } from '../core/top-hierarchy.js';
@@ -362,9 +362,9 @@ const DEFAULT_SETTINGS_SH = '/opt/Xilinx/14.7/ISE_DS/settings64.sh';
 export { unconstrainedPorts } from '../core/auto-pins.js';
 import { unconstrainedPorts, pinsTaken } from '../core/auto-pins.js';
 import { isGeneratedSource, roleIn, viewHdl } from '../core/view-hdl.js';
-import { inCpuNode } from '../core/drawing-code.js';
+import { deviceScopes, inCpuNode, modulesOfSources } from '../core/drawing-code.js';
+import { nodeSources } from '../core/device-sources.js';
 import { blackboxesIn, blackboxModels } from '../core/c-blackbox.js';
-import { modulesFromLibrary } from '../core/schdoc.js';
 import { ownBench } from '../core/project-devices.js';
 import { simBench } from '../core/circuit.js';
 
@@ -385,7 +385,7 @@ async function circuitParts(project, projectDir, disk, views, hdl) {
 async function cpuNodeOf(project, projectDir, disk) {
   const texts = {};
   for (const f of [benchFileOf(disk)].filter(Boolean)) { try { texts[f] = await fs.readFile(path.join(projectDir, f), 'utf8'); } catch { /* unreadable */ } }
-  return inCpuNode(project, { files: disk, texts });
+  return { cpu: inCpuNode(project, { files: disk, texts }), scopes: deviceScopes(project, { files: disk, texts }) };   // (each device its own, #10308)
 }
 
 /**
@@ -398,25 +398,24 @@ export async function viewSources(project, projectDir, hdl = [], { bench = false
   const out = (project.excluded || []);
   const disk = await walkFiles(projectDir);
   // (.c too: #1531; not a System's CPU node's C sources and drawings: its board's program, #5486)
-  const cpu = await cpuNodeOf(project, projectDir, disk);
+  const { cpu, scopes } = await cpuNodeOf(project, projectDir, disk);
   // (nor a Circuit or an FPGA project's bench: a drawing alone, #6834; but in the simulation's when it holds a circuit, #9135)
   const simBenchOf = async f => { try { return simBench(project, f, await fs.readFile(path.join(projectDir, f), 'utf8')); } catch { return false; } };
   const ownOut = bench && disk.includes(BENCH_PATH) && await simBenchOf(BENCH_PATH) ? () => false : f => ownBench(project, f);
-  const views = disk.filter(f => isGeneratedSource(f) && !out.includes(f) && !/^build\//.test(f) && !cpu(f) && !ownOut(f));
+  const views = disk.filter(f => isGeneratedSource(f) && !out.includes(f) && !/^build\//.test(f) && !cpu(f) && !scopes.foreign(f) && !ownOut(f));
   if (!views.length) return [];
   if (needsCircuitHdl(views)) await loadCircuitHdl();
   // (a drawing whose HDL file is gone, deleted or removed from the project, is one without it: #231)
   const inProject = new Set((project.files || []).map(f => f.path).filter(f => disk.includes(f)));
-  let modules = {};
-  try { modules = modulesFromLibrary(compile(hdl), { sources: Object.fromEntries(hdl.map(s => [s.path, s.text])) }); } catch { /* none */ }
+  const modules = modulesOfSources(hdl), modulesAt = scopes.modulesAt(hdl, modules);
   await circuitParts(project, projectDir, disk, views, hdl);
   const res = [];
-  const hdlMods = new Set(Object.keys(modules).map(n => n.toLowerCase()));   // (a module an HDL file defines: that file)
+  const hdlFile = scopes.hdlFile(hdl, modules);   // (a module an HDL file defines: that file)
   const hls = await blackboxesIn(disk, f => fs.readFile(path.join(projectDir, f), 'utf8'));   // (#1903)
   const models = blackboxModels(hls);   // (a blackbox's C model: the C simulation's, not a module, #2854)
   for (const f of views.filter(v => !models.has(v))) {
-    const r = viewHdl(f, await fs.readFile(path.join(projectDir, f), 'utf8'), { modules, linked: p => inProject.has(p), lang: project.preferredLanguage, hls, role: roleIn(project, f) });
-    if (r && r.text && !hdlMods.has(String(r.module).toLowerCase())) res.push(r);
+    const r = viewHdl(f, await fs.readFile(path.join(projectDir, f), 'utf8'), { modules: modulesAt(f), linked: p => inProject.has(p), lang: project.preferredLanguage, hls, role: roleIn(project, f) });
+    if (r && r.text && hdlFile(r.module, f) == null) res.push(r);
     else if (r && !r.text && r.errors.length) res.push(r);
   }
   return res;
@@ -459,12 +458,14 @@ export async function generateBuild(project, projectDir, { steps, sourcesOnly = 
   const headers = [];
   for (const rel of (await walkFiles(projectDir)).filter(r => HEADER.test(r) && !/^build\//.test(r))) { try { headers.push({ path: rel, text: await fs.readFile(path.join(projectDir, rel), 'utf8') }); } catch { /* unreadable */ } }
   await loadPrimitives();   // (#7107)
-  const { left, notBuilt } = hierarchySources([...hdlTexts, ...drawn.filter(v => v.text).map(v => ({ path: v.path, lang: v.lang, text: v.text }))], top, { headers });
+  const read = [...hdlTexts, ...drawn.filter(v => v.text).map(v => ({ path: v.path, lang: v.lang, text: v.text }))], own = nodeSources(project, read);   // (a device's: no module twice, #10308)
+  const cut = new Map(read.filter(s => !own.includes(s)).map(s => [s.path, own.find(o => o.path === s.path)?.text ?? null]));
+  const { left, notBuilt } = hierarchySources(own, top, { headers });
   const leftPaths = new Set(left.map(l => l.path));
   for (const l of left) warnings.push(leftOutWarning(l, top));
   // (a module of the device's its top does not instantiate: not built, said, #7197)
   const notes = notBuiltLine(notBuilt, top) ? [notBuiltLine(notBuilt, top)] : [];
-  const kept = f => !leftPaths.has(f.path);
+  const kept = f => !leftPaths.has(f.path) && cut.get(f.path) !== null;
 
   const buildDir = path.join(projectDir, 'build');
   const srcDir = path.join(buildDir, 'src');
@@ -485,7 +486,7 @@ export async function generateBuild(project, projectDir, { steps, sourcesOnly = 
     const rel = path.relative(projectDir, from).split(path.sep).join('/');
     const to = path.join(srcDir, rel);
     await fs.mkdir(path.dirname(to), { recursive: true });
-    await fs.copyFile(from, to);
+    await (cut.has(f.path) ? fs.writeFile(to, cut.get(f.path)) : fs.copyFile(from, to));
     sources.push({ ...f, buildPath: `src/${rel}` });
   }
   for (const v of drawn) {
@@ -493,7 +494,7 @@ export async function generateBuild(project, projectDir, { steps, sourcesOnly = 
     const rel = `${scriptSafe(v.path).split(/[\\/]/).join('/')}.${v.lang === 'vhdl' ? 'vhd' : 'v'}`;   // e.g. src/top.sch.json.vhd (#2956)
     const to = path.join(srcDir, rel);
     await fs.mkdir(path.dirname(to), { recursive: true });
-    await fs.writeFile(to, v.text);
+    await fs.writeFile(to, cut.get(v.path) ?? v.text);
     sources.push({ path: v.path, lang: v.lang, role: 'design', buildPath: `src/${rel}`, generated: true });
   }
   if (!sources.length) throw Object.assign(new Error('none of the design source files exist'), { status: 400 });

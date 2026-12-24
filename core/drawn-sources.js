@@ -7,7 +7,7 @@ import { compile } from './compile.js';
 import { modulesFromLibrary } from './schdoc.js';
 import { VIEW_RE, viewHdl } from './view-hdl.js';
 import { loadCircuitHdl, needsCircuitHdl } from './circuit-hdl-lazy.js';   // (#9987)
-import { inCpuNode } from './drawing-code.js';
+import { deviceScopes, inCpuNode, modulesOfSources } from './drawing-code.js';
 import { ownBench } from './project-devices.js';
 import { benchFileOf } from './bench-doc.js';
 import { circuitPartModules, moduleParts } from './circuit-modules.js';
@@ -29,16 +29,16 @@ export async function drawnSources(P, name, hdl = null) {
   const files = await P.fileTree(name);
   const sys = {};
   for (const f of [benchFileOf(files)].filter(Boolean)) { try { sys[f] = await P.readFile(name, f); } catch { /* unreadable: no System */ } }
-  const cpu = inCpuNode(pj, { files, texts: sys });
+  const cpu = inCpuNode(pj, { files, texts: sys }), scopes = deviceScopes(pj, { files, texts: sys });   // (each device its own, #10308)
   const out = pj.excluded || [];
-  const views = files.filter((f) => VIEW_RE.test(f) && !out.includes(f) && !/^build\//.test(f) && !cpu(f) && !ownBench(pj, f));
+  const views = files.filter((f) => VIEW_RE.test(f) && !out.includes(f) && !/^build\//.test(f) && !cpu(f) && !scopes.foreign(f) && !ownBench(pj, f));
   if (!views.length) return [];
   if (needsCircuitHdl(views)) await loadCircuitHdl();
   const srcs = hdl ?? (await P.readSources(name)).filter(isHdl);
   const inProject = new Set((pj.files || []).map((f) => f.path).filter((f) => files.includes(f)));
   const texts = {};
   for (const f of views) { try { texts[f] = await P.readFile(name, f); } catch { /* unreadable: none */ } }
-  const modulesOf = (more) => { try { return modulesFromLibrary(compile([...srcs, ...more]), { sources: Object.fromEntries([...srcs, ...more].map((s) => [s.path, s.text])) }); } catch { return {}; } };
+  const modulesOf = (more) => modulesOfSources([...srcs, ...more]);
   // (a circuit's chips of the project's modules, #6839, the drawings' too, which have no HDL file on the bench, #8219: the
   // modules' parts set, as core/circuit-kicad.js useProjectParts and web/js/app.js compileProject set them)
   const circ = views.some((v) => /\.circ\.json$/i.test(v));
@@ -52,20 +52,20 @@ export async function drawnSources(P, name, hdl = null) {
   // (its KiCad parts and part packages too, #4283, #6394)
   if (circ) { await (await import('./circuit-kicad.js')).useKicadParts(P, name).catch(() => null); parts([]); }
   const files0 = modulesOf([]);
-  const hdlMods = new Set(Object.keys(files0).map((n) => n.toLowerCase()));
+  const hdlFile = scopes.hdlFile(srcs, files0);
   // (a schematic's module symbols and a circuit's chips the drawings' modules too: made again with them, a schematic of
   // schematics (a circuit of circuits) a round each, till nothing new appears: core/drawing-rounds.js, #9695)
   // (a drawing's part kept once made, its last good HDL's: a circuit holding its own module fails the next round, and its
   // Check says so of the part, as of the HDL file it had before)
-  let res = [], modules = files0;
+  let res = [], at = scopes.modulesAt(srcs, files0);
   const made = new Map();
   const more = drawingRounds(views.length);
   for (;;) {
     const next = [];
     let grew = false;
     for (const f of views.filter((v) => v in texts)) {
-      const r = viewHdl(f, texts[f], { modules, linked: (p) => inProject.has(p), lang: pj.preferredLanguage });
-      if (r?.text && !r.errors.length && !hdlMods.has(String(r.module).toLowerCase())) next.push({ path: f, lang: r.lang, text: r.text, module: r.module, role: 'design', drawn: true });
+      const modules = at(f), r = viewHdl(f, texts[f], { modules, linked: (p) => inProject.has(p), lang: pj.preferredLanguage });
+      if (r?.text && !r.errors.length && hdlFile(r.module, f) == null) next.push({ path: f, lang: r.lang, text: r.text, module: r.module, role: 'design', drawn: true });
       else if (circ && !made.has(f)) {
         // (a circuit holding its own module: its part made without it, for its Check to say so of the part)
         const own = selfless(f, texts[f]), o = own && viewHdl(f, own, { modules, linked: (p) => inProject.has(p), lang: pj.preferredLanguage });
@@ -76,7 +76,7 @@ export async function drawnSources(P, name, hdl = null) {
     for (const x of next) { grew ||= made.get(x.path)?.text !== x.text; made.set(x.path, x); }
     if (circ && grew) parts([...made.values()]);
     if (!more(res.map((x) => x.text)) || !views.some((v) => /\.(sch|circ)\.json$/i.test(v))) break;
-    modules = modulesOf(res);
+    at = scopes.modulesAt([...srcs, ...res], modulesOf(res));
   }
   return res;
 }

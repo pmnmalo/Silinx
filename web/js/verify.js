@@ -119,7 +119,7 @@ async function verifyInner(mod, { reference = null, depth, timeLimit, composed =
   const id = reference ? 'verify' : 'verify-assert';
   if (!await saveAll()) { setStatus(id, 'err'); return null; }
   setStatus(id, 'running');
-  const srcs = verifySources();
+  const srcs = (await import('./top-sources.js')).topSources(verifySources(), mod);
   // (Yosys: the page's workers, or the browser edition's own, as the emulator's compiled engine runs it)
   const run = await (await import('./emulator-yosys.js')).emulatorYosys(api.standalone);
   const C = composed ? await import('/core/verify-compose.js') : null;

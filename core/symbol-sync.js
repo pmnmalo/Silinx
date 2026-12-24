@@ -16,19 +16,19 @@ export const interfaceHash = ports => hashText(JSON.stringify((ports || []).map(
 
 /**
  * The project's symbols put in step with their modules' interfaces, and the schematics' instances of the modules
- * `changed` (their names: those whose HDL was made again) flagged when out of date. modules: the project's modules
- * (core/drawing-sync.js projectModules). { written: [symbol files], messages, stale: [{ path (a schematic), module,
+ * `changed` (their names: those whose HDL was made again) flagged when out of date. modulesAt: a file's path => the modules
+ * it sees, its device's own first (core/drawing-sync.js projectModules, #10308). { written: [symbol files], messages, stale: [{ path (a schematic), module,
  * instances: [ids] }] }.
  */
-export async function checkSymbols(P, name, modules, { changed = [] } = {}) {
+export async function checkSymbols(P, name, modulesAt, { changed = [] } = {}) {
   const out = { written: [], messages: [], stale: [] };
-  const byName = new Map(Object.values(modules || {}).map(m => [lc(m.name), m]));
+  const seen = async f => { const modules = await modulesAt(f); return { modules, byName: new Map(Object.values(modules || {}).map(m => [lc(m.name), m])) }; };
   const tree = await P.fileTree(name);
   for (const f of tree.filter(isSymbolFile)) {
     let text;
     try { text = await P.readFile(name, f); } catch { continue; }
     const { symbol } = readSymbol(text);
-    const m = symbol && byName.get(lc(symbol.module || f.replace(/^.*\//, '').replace(/\.sym\.json$/i, '')));
+    const m = symbol && (await seen(f)).byName.get(lc(symbol.module || f.replace(/^.*\//, '').replace(/\.sym\.json$/i, '')));
     if (!m) continue;
     const h = await interfaceHash(m.ports);
     if (symbol.interface === h) continue;
@@ -46,7 +46,8 @@ export async function checkSymbols(P, name, modules, { changed = [] } = {}) {
   for (const f of tree.filter(p => /\.sch\.json$/i.test(p))) {
     let doc;
     try { doc = JSON.parse(await P.readFile(name, f)); } catch { continue; }
-    const per = new Map();
+    if (!(Array.isArray(doc?.symbols) ? doc.symbols : []).some(s => s?.type === 'module' && want.has(lc(s.params?.module)))) continue;
+    const per = new Map(), { modules, byName } = await seen(f);
     for (const s of Array.isArray(doc?.symbols) ? doc.symbols : []) {
       if (s?.type !== 'module' || !want.has(lc(s.params?.module)) || !symbolDiff(s, modules)) continue;
       const k = byName.get(lc(s.params.module))?.name || s.params.module;

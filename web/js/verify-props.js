@@ -68,7 +68,8 @@ export async function propertyProcess(m, { property, depth, timeLimit } = {}) {
   try {
     if (!await saveAll()) return null;
     const run = await (await import('./emulator-yosys.js')).emulatorYosys(api.standalone);
-    const r = await verifyProperty(verifySources(), { drawing: m, property, depth: depth ?? VERIFY_DEPTH, timeLimit, run });
+    const { topSources } = await import('./top-sources.js');
+    const r = await verifyProperty(topSources(verifySources(), m.name), { drawing: m, property, depth: depth ?? VERIFY_DEPTH, timeLimit, run });
     const b = r.status === 'failed' ? propertyBench(r) : null;
     const bench = b ? await writeBench(b.name, inDevice(S.project, b.path), () => b.text) : null;
     for (const x of propertyMessages(r, { bench })) log(x.text, x.kind === 'info' ? undefined : x.kind);

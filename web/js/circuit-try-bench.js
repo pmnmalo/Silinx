@@ -52,7 +52,7 @@ export async function startBenchTry({ path, root, render, model, single = null, 
   if (!s?.system) { logError(`${BENCH_RUN}: ${s ? `${s.file} is not read` : 'the project has no bench of devices'}`); return null; }
   const nodes = choice?.nodes ?? (single ? null : emulateNodesOf(S.project, s.system));
   // (then each FPGA that runs checked)
-  if (!choice?.checked && !await checkedModules(s.system.nodes.filter((n) => !nodes || nodes.includes(n.id)).map((n) => n.module))) return null;
+  if (!choice?.checked && !await checkedModules(s.system.nodes.filter((n) => !nodes || nodes.includes(n.id)))) return null;
   const pj = S.project?.name;
   // (a lone FPGA's model, #8118: the one asked for, else its Try it Properties'; its change of the design said, as a device's)
   const models = single ? (await import('./try-own-model.js')).ownModelsOn(s.system, choice?.model ?? null) : choice?.models ?? null;

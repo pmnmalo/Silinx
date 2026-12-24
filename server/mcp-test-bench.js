@@ -44,7 +44,7 @@ export const TEST_BENCH_TOOLS = [
       const { typeText } = await import('../core/type-text.js');
       // the design sources (the drawings' HDL among them), as the wizard's
       // (the bench that holds a circuit among them, #9135)
-      const design = (await viewSourcesOf(name, pj, false, null, { bench: true })).filter(s => (s.role || 'design') === 'design');
+      const design = (await viewSourcesOf(name, pj, false, null, { bench: true, of: a.module ?? null })).filter(s => (s.role || 'design') === 'design');
       const lib = compile(design);
       // (a circuit's ICs' modules are the circuit's, not modules to test, #4216)
       const mods = (await import('../core/circuit-modules.js')).projectModulesOf(lib, design).filter(m => m.kind !== 'package');

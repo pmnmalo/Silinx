@@ -37,17 +37,17 @@ async function psMapTexts(name, sys, files) {
 }
 
 // the project's modules ({ name: ports, null when it does not elaborate }): every module of its sources, the FPGA nodes'
-// elaborated
+// elaborated; and their own ports ({ id: ports }), each from its device's sources (#10308): { modules, nodePorts }
 async function projectModules(name, sys) {
-  const out = {};
-  const tops = [...new Set(sys.nodes.filter(n => n.kind === 'fpga' && n.module).map(n => String(n.module)))];
-  for (const top of tops) {
+  const out = {}, nodePorts = {};
+  for (const n of sys.nodes.filter(x => x.kind === 'fpga' && x.module)) {
+    const top = String(n.module);
     let v;
-    try { v = await elaborateView(name, { top }); } catch { continue; }
+    try { v = await elaborateView(name, { top, device: n.id }); } catch { continue; }
     for (const m of v.lib?.modules?.values() || []) if (!(m.name in out)) out[m.name] = null;
-    if (v.design?.top) out[top] = v.design.top.ports.map(ucfPort).map(p => ({ name: p.name, dir: p.dir, width: p.width }));
+    if (v.design?.top) out[top] = nodePorts[n.id] = v.design.top.ports.map(ucfPort).map(p => ({ name: p.name, dir: p.dir, width: p.width }));
   }
-  return out;
+  return { modules: out, nodePorts };
 }
 
 // a System's Check (its text, `file` its path in the project `name`): { lines, errors, warnings: { message, item }, wires,
@@ -59,7 +59,7 @@ async function checkSystemFile(name, file, text) {
   const files = await P.fileTree(name);
   // (each FPGA node's pins its constraints file's, #5581)
   const constraints = await constraintsTexts(name, r.system, files);
-  const { diags, wires, ports } = analyzeSystem(r.system, { modules: await projectModules(name, r.system), files, circuits: await projectCircuits(name, r.system, files), constraints, texts: await psMapTexts(name, r.system, files) });
+  const { diags, wires, ports } = analyzeSystem(r.system, { ...await projectModules(name, r.system), files, circuits: await projectCircuits(name, r.system, files), constraints, texts: await psMapTexts(name, r.system, files) });
   const json = d => ({ message: d.message, item: d.ref?.id ?? null });
   return { lines: systemCheckLines(file, diags), errors: diags.filter(d => d.severity === 'error').map(json), warnings: diags.filter(d => d.severity === 'warning').map(json), wires, ports };
 }

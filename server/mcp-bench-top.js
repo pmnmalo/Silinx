@@ -9,6 +9,8 @@ import { toolError, projectPath, readProject, deviceName, systemFileArg } from '
 import { isSystemSource, readBenchModel, systemFileText, BENCH_PATH } from '../core/bench-doc.js';
 import { systemTopRefusal, toSystemTop, nodeTop, nodeUntop } from '../core/bench-top.js';
 import { renamedLine } from '../core/top-constraints.js';
+import { nodeOfPath } from '../core/bench-layout.js';
+import { systemOnBench } from '../core/project-devices.js';
 
 const SERVER = P;
 
@@ -36,6 +38,19 @@ export async function makeSystemTop(name, file = null) {
   await P.updateProject(name, () => r.pj);
   return { text: `${name}: its bench ${r.file} its top.`,
     data: { project: name, top: r.file, system: r.file } };
+}
+
+/** The file of the module `mod` for set_top in a multi-device project `name` (`pj`; `srcs` its sources, #10308): the device `node`'s own,
+ *  else the Library's; with no `node`, one of several devices' folders refused; null: found by its name alone. */
+export async function nodeTopFile(name, pj, srcs, mod, node) {
+  if (!systemOnBench(pj)) return null;
+  const { deviceModuleFile, filesDeclaring } = await import('../core/device-sources.js');
+  if (node != null) return deviceModuleFile(srcs, mod, node);
+  const r = readBenchModel(await P.readFile(name, BENCH_PATH).catch(() => ''), { path: BENCH_PATH, project: name });
+  const ids = r.error ? [] : r.system.nodes.map(n => n.id);
+  const at = [...new Set(filesDeclaring(srcs, mod).map(f => nodeOfPath(f, ids)).filter(Boolean))];
+  if (at.length > 1) throw toolError(`'${mod}' is a module of ${at.join(' and of ')}: say which board's top it is (node)`);
+  return null;
 }
 
 /** A multi-device project's set_top of the module `mod` (its file `file`, #5583): the top module of the FPGA node whose folder

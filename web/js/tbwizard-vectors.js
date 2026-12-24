@@ -87,7 +87,8 @@ export function mountVectorsPage(ctx) {
       const name = `${tbName.value.trim()}_trace`;
       const text = generateTestbench(tbOpts(vectors, { name, trace: true }));
       const tb = { path: `${name}.${lang.value === 'vhdl' ? 'vhd' : 'v'}`, lang: lang.value, text };
-      const r = simulate([...primitiveSources([...designSources(), tb]), ...designSources(), tb], name, { until: 1e15 });
+      const own = (await import('./top-sources.js')).topSources(designSources(), uut().name);   // (its device's modules, #10308)
+      const r = simulate([...primitiveSources([...own, tb]), ...own, tb], name, { until: 1e15 });
       if (r.errors.length) throw new Error(r.errors.slice(0, 3).map(e => `${e.file}:${e.line} ${e.message}`).join('\n'));
       const exp = expectedFromTrace(r.sim.log.map(l => l.text), chk(), rows().length);
       if (exp.some(e => !e)) throw new Error('the simulation did not reach every vector');

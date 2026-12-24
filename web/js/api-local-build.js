@@ -33,7 +33,7 @@ function benchOf(name, p) {
  */
 export function localBuildAll({ device, readFile, writeFile, buildFile, running = () => null, tools = {} }) {
   const planOf = (name, p, model) => readPlan(model, { files: Object.keys(p.files), read: (f) => p.files[f],
-    modules: async () => (await import('../../core/rename-module.js')).projectModules({ readSources: () => device.sources(name) }, name),
+    modules: async () => (await import('../../core/rename-module.js')).projectModules({ readSources: () => device.sources(name) }, name, { all: true }),
     built: (f) => Promise.resolve(buildFile(name, f)).then((b) => b !== undefined, () => false) });
 
   async function buildPlan(name) {

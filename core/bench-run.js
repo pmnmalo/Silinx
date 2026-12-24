@@ -75,7 +75,7 @@ export const runTimeText = ps => (ps >= 1e12 ? `${+(ps / 1e12).toFixed(3)} s` : 
  * a run that may be paused with no breakpoint (Emulate Bench's, the MCP's pause or steps: a Pico's MicroPython hooked, #6649);
  * yosys: Yosys's run (core/compiled-sim.js netlistOf's), for a Zynq's program's function in the PL (#9246).
  */
-export async function systemInputs(sys, { ports = {}, netlist, firmware, regmap = null, circuit = null, nodeFiles = null, projectFiles = null, breakpoints = [], debug: pausable = false, chips = null, engines = {}, generics = {}, rtl = null, fallback = false, yosys = null }) {
+export async function systemInputs(sys, { ports = {}, nodePorts = {}, netlist, firmware, regmap = null, circuit = null, nodeFiles = null, projectFiles = null, breakpoints = [], debug: pausable = false, chips = null, engines = {}, generics = {}, rtl = null, fallback = false, yosys = null }) {
   let circuits = {};
   for (const n of sys.nodes.filter(x => x.kind === 'circuit' && x.circuit)) {
     try { circuits[n.id] = normalizeCircuit(JSON.parse(await circuit(n.circuit))); } catch (e) { return { error: `${n.id}: its circuit ${n.circuit} cannot be read: ${e.message}` }; }
@@ -103,7 +103,7 @@ export async function systemInputs(sys, { ports = {}, netlist, firmware, regmap 
   sys = withCableLinks(sys, circuits, { isBoard: (t) => isNodePart(partDef(t)) });
   // (a bench of boards and cables alone: nothing of its own to run, #6328)
   ({ system: sys, circuits } = withoutBareBenches(sys, circuits, { isBoard: (t) => isNodePart(partDef(t)) }));
-  const plan = systemPlan(sys, { ports, circuits, psMaps, psFns });
+  const plan = systemPlan(sys, { ports, nodePorts, circuits, psMaps, psFns });
   if (plan.errors.length) return { error: plan.errors.join('; ') };
   // (a bench's chips of the project's modules, #7194: run in the run too, the project's HDL and drawings carried to where
   // it runs, core/circuit-live-model.js chipRunner; `chips()`: { hdl: [{ path, text }], drawings: { path: text } })
@@ -114,7 +114,7 @@ export async function systemInputs(sys, { ports = {}, netlist, firmware, regmap 
   const fw = {}, designs = {}, notes = [];
   for (const f of plan.fpga) {
     // (its board's other clocks its module has inputs on: not driven, said, #5499)
-    for (const p of undrivenClocks(sys.nodes.find(n => n.id === f.id), ports[f.module], f.clock?.port)) {
+    for (const p of undrivenClocks(sys.nodes.find(n => n.id === f.id), nodePorts[f.id] ?? ports[f.module], f.clock?.port)) {
       if (!plan.wires.some(w => w.to === `${f.id}.${p}`)) notes.push(`${f.id}: its clock ${p} is not simulated, it stays 0: a run drives one clock of the board${f.clock?.port ? `, ${f.clock.port}` : ''}`);
     }
     // (its engine, #8051: the event-driven one chosen, or with `fallback` (Try it's) the compiled one's netlist not made; its timing
@@ -166,7 +166,7 @@ export async function systemInputs(sys, { ports = {}, netlist, firmware, regmap 
     try { fw[q.id] = { name: q.program, data: await firmware(q.program) }; } catch (e) { return { error: `${q.node}: its PS's program ${q.program} cannot be read: ${e.message}` }; }
   }
   const regmaps = {};
-  for (const f of plan.fpga) { const m = regmap ? await regmap(f.module) : null; if (m) regmaps[f.id] = m; }
+  for (const f of plan.fpga) { const m = regmap ? await regmap(f.module, f.id) : null; if (m) regmaps[f.id] = m; }
   return { system: sys, plan, netlists, firmware: fw, regmaps, designs, notes };
 }
 

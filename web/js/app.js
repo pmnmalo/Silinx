@@ -27,7 +27,7 @@ import { roleIn, viewHdl, whyNotMade } from '/core/view-hdl.js';
 import { circuitHdlLoaded, loadCircuitHdl } from '/core/circuit-hdl-lazy.js';   // (#9987)
 import { circuitsMade, simBench } from '/core/circuit.js';
 import { BENCH_PATH } from '/core/bench-doc.js';
-import { inCpuNode } from '/core/drawing-code.js';
+import { deviceScopes, inCpuNode, modulesOfSources } from '/core/drawing-code.js';
 import { isConstraintsFile } from '/core/file-kinds.js';
 import { modulesFromLibrary } from '/core/schdoc.js';
 import { circuitPartModules, moduleParts } from '/core/circuit-modules.js';
@@ -184,7 +184,7 @@ export function compileProject() {
   // of the project, which can be the top, be simulated and implemented, with no file)
   designState.viewSources = [];
   designState.viewElsewhere = {};
-  const cpu = inCpuNode(S.project, { files: filesState.fileTree || [], texts: designState.viewTexts || {} }), views = Object.entries(designState.viewTexts || {}).filter(([f]) => !designState.schOwners?.[f] && !cpu(f) && !isOwnBench(S.project, f));   // (not a System's CPU node's C nor drawings: its board's, #5486; nor a project's bench, #6834)
+  const at = { files: filesState.fileTree || [], texts: designState.viewTexts || {} }, cpu = inCpuNode(S.project, at), scopes = deviceScopes(S.project, at), views = Object.entries(designState.viewTexts || {}).filter(([f]) => !designState.schOwners?.[f] && !cpu(f) && !isOwnBench(S.project, f));   // (not a System's CPU node's C nor drawings: its board's, #5486; nor a project's bench, #6834; scopes: each device its own, #10308)
   // the modules of the HDL files, compiled once for the drawings below (#402)
   let hdlModules = null;
   const notLoaded = new Map();   // (the circuits whose HDL waits for what could not be loaded, #10009, #9987)
@@ -198,30 +198,31 @@ export function compileProject() {
     if (lib0) { const ics = circuitPartModules(lib0, srcs); setModuleParts(moduleParts(Object.fromEntries(Object.entries(mods).filter(([n]) => !ics.has(n.toLowerCase()))), { sources: Object.fromEntries(srcs.map(s => [s.path, s.text])), circuits: designState.viewTexts }).defs); }   // (a schematic's palette blocks by their symbols, #7052)
     // (a drawn source whose module an HDL file of the project already defines: that file, not a second
     // one; the drawing then has no HDL file, said, #230)
-    const hdlMods = new Set(Object.keys(mods).map(n => n.toLowerCase()));
+    const hdlFile = scopes.hdlFile(srcs, mods);
     // (a drawing whose HDL file is gone, deleted or removed from the project, is one without it: #231)
     // (a circuit or a schematic holding a drawing of the bench, which has no HDL file, #8219: made again with the drawings'
     // modules as parts, a round each, till nothing new appears, as core/drawn-sources.js does: core/drawing-rounds.js, #9695)
-    let mods0 = mods;
+    let mods0 = scopes.modulesAt(srcs, mods);
     const more = drawingRounds(views.length);
     for (;;) {
       designState.viewSources = []; designState.viewElsewhere = {}; designState.failedDrawings = []; failedC.length = 0;
       for (const [f, t] of views) {
-        const r = viewHdl(f, t, { modules: mods0, linked: hdlInProject, lang: S.project.preferredLanguage, clock: hlsClock(), family: hlsFamily(), hls: cState.hls, mults: hlsMults(), luts: hlsLuts(), role: roleIn(S.project, f) });
+        const r = viewHdl(f, t, { modules: mods0(f), linked: hdlInProject, lang: S.project.preferredLanguage, clock: hlsClock(), family: hlsFamily(), hls: cState.hls, mults: hlsMults(), luts: hlsLuts(), role: roleIn(S.project, f) });
         if (r?.notLoaded) notLoaded.set(f, r);
         if (!r?.text) { if (isC(f)) failedC.push([f, r]); else if (r?.errors?.length) designState.failedDrawings.push({ path: f, module: r.module, errors: r.errors, ...(r.notLoaded ? { notLoaded: true } : {}) }); continue; }
         // (one with errors whose HDL is still made: Check Syntax says them, its HDL not compiled there, #5799)
-        if (!hdlMods.has(String(r.module).toLowerCase()) && r.errors.length && !isC(f)) designState.failedDrawings.push({ path: f, module: r.module, errors: r.errors });
-        if (!hdlMods.has(String(r.module).toLowerCase())) { designState.viewSources.push({ path: f, lang: r.lang, text: r.text, role: 'design', view: true, module: r.module, errors: r.errors.length, lost: r.lost || null, ...(r.sequential ? { sequential: true } : {}) }); continue; }
+        if (hdlFile(r.module, f) == null && r.errors.length && !isC(f)) designState.failedDrawings.push({ path: f, module: r.module, errors: r.errors });
+        if (hdlFile(r.module, f) == null) { designState.viewSources.push({ path: f, lang: r.lang, text: r.text, role: 'design', view: true, module: r.module, errors: r.errors.length, lost: r.lost || null, ...(r.sequential ? { sequential: true } : {}) }); continue; }
         const m = !r.errors.length && [...(lib0?.modules.values() || [])].find(x => x.name.toLowerCase() === String(r.module).toLowerCase());
-        if (m) designState.viewElsewhere[f] = { module: r.module, lang: r.language || r.lang, file: m.archFile || m.file, lost: r.lost || null };
+        if (m) designState.viewElsewhere[f] = { module: r.module, lang: r.language || r.lang, file: hdlFile(r.module, f) || m.archFile || m.file, lost: r.lost || null };
       }
       if (!lib0 || !more(designState.viewSources.map(v => v.text)) || !views.some(([f]) => /\.(circ|sch)\.json$/i.test(f))) break;
       try {
         const all = [...srcs, ...designState.viewSources], lib1 = compile(all), texts = Object.fromEntries(all.map(s => [s.path, s.text]));
-        mods0 = { ...modulesFromLibrary(lib1, { sources: texts }), ...mods };
+        const mods1 = { ...modulesFromLibrary(lib1, { sources: texts }), ...mods };
+        mods0 = scopes.modulesAt(all, mods1);
         const ics = circuitPartModules(lib1, all);
-        setModuleParts(moduleParts(Object.fromEntries(Object.entries(mods0).filter(([n]) => !ics.has(n.toLowerCase()))), { sources: texts, circuits: designState.viewTexts }).defs);
+        setModuleParts(moduleParts(Object.fromEntries(Object.entries(mods1).filter(([n]) => !ics.has(n.toLowerCase()))), { sources: texts, circuits: designState.viewTexts }).defs);
       } catch { break; }
     }
   }
@@ -240,16 +241,16 @@ export function compileProject() {
   noteFailedC(failedC, Object.fromEntries(views.filter(([f]) => isC(f))));
   // the linked drawings that cannot generate their HDL file (errors: a project opened with one, #303), each
   // text once (an edit in its editor says it as it syncs)
-  let lazyMods = hdlModules;
+  let lazyMods = null;
   for (const [f, t] of Object.entries(designState.viewTexts || {})) {
     if (syncState.staleSeen?.get(f) === t) continue;
     let m;
     try { m = JSON.parse(t); } catch { continue; }
     if (!m.generatedFile || !hdlInProject(m.generatedFile)) continue;
     (syncState.staleSeen ||= new Map()).set(f, t);
-    if (!lazyMods) { try { lazyMods = modulesFromLibrary(compile(srcs), { sources: Object.fromEntries(srcs.map(s => [s.path, s.text])) }); } catch { lazyMods = {}; } }
+    lazyMods ||= scopes.modulesAt(srcs, hdlModules ?? modulesOfSources(srcs));
     let r = null;
-    try { r = viewHdl(f, t, { modules: lazyMods, linked: () => false }); } catch { /* not a drawing */ }
+    try { r = viewHdl(f, t, { modules: lazyMods(f), linked: () => false }); } catch { /* not a drawing */ }
     if (r?.notLoaded) { syncState.staleSeen.delete(f); notLoaded.set(f, r); continue; }   // (its HDL file as it is: not known to be out of date)
     if (r?.errors?.length) staleHdl(m.generatedFile, f, `it has errors: ${r.errors.map(e => e.replace(`${f}: `, '')).join('; ')}`);
     else if (r) freshHdl(m.generatedFile);
@@ -263,7 +264,7 @@ export function compileProject() {
   if (!views.length) { try { const ics = circuitPartModules(designState.lib, srcs); setModuleParts(moduleParts(Object.fromEntries(Object.entries(modulesFromLibrary(designState.lib, { sources: Object.fromEntries(srcs.map(s => [s.path, s.text])) })).filter(([n]) => !ics.has(n.toLowerCase()))), { sources: Object.fromEntries(srcs.map(s => [s.path, s.text])), circuits: designState.viewTexts }).defs); } catch { setModuleParts([]); } }
   // open schematics: their palette (Project modules) and module symbols follow the sources
   // (and their Device Primitives the project's part's, #791)
-  if (docsState.docs.some(d => d.schEditor)) schModules().then(mods => { for (const d of docsState.docs) { d.schEditor?.setModules(mods); d.schEditor?.setDevice?.(projectPart()); } }).catch(() => {});
+  if (docsState.docs.some(d => d.schEditor)) for (const d of docsState.docs.filter(x => x.schEditor)) schModules(d.path).then(mods => { d.schEditor?.setModules(mods); d.schEditor?.setDevice?.(projectPart()); }).catch(() => {});
   // (open circuits: their Parts panel's modules follow the sources, #6839)
   if (docsState.docs.some(d => d.circuitEditor)) import('./drawings.js').then(m => m.refreshModuleParts()).catch(() => {});
   // module info for editor completion / templates

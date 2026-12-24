@@ -80,14 +80,15 @@ async function stimulusOf(name, path) {
   return r.stimulus;
 }
 
-// the System's FPGA nodes' modules elaborated: their ports ({ module: [{ name, dir, width }] }) and designs
+// the System's FPGA nodes' modules elaborated, each from its device's own sources (#10308): their ports ({ id: [{ name,
+// dir, width }] }) and designs ({ id: design })
 async function modulesOf(name, sys) {
   const ports = {}, designs = {};
-  for (const m of new Set(sys.nodes.filter(n => n.kind === 'fpga' && n.module).map(n => String(n.module)))) {
-    const v = await elaborateView(name, { top: m }).catch(e => ({ error: e.message }));
+  for (const n of sys.nodes.filter(x => x.kind === 'fpga' && x.module)) {
+    const v = await elaborateView(name, { top: String(n.module), device: n.id }).catch(e => ({ error: e.message }));
     if (!v.design) continue;
-    designs[m] = v.design;
-    ports[m] = v.design.top.ports.map(ucfPort).map(p => ({ name: p.name, dir: p.dir, width: p.width }));
+    designs[n.id] = v.design;
+    ports[n.id] = v.design.top.ports.map(ucfPort).map(p => ({ name: p.name, dir: p.dir, width: p.width }));
   }
   return { ports, designs };
 }
@@ -121,8 +122,8 @@ export async function simulateSystem(name, top, { ms, type = {}, ports = null, s
 // #8051 phase 4: web/js/try-it.js tryChecks): its errors refused, `run` the run's name
 async function checkFpgas(name, sys, run) {
   const { elaborateView } = await import('./mcp-util.js');
-  for (const mod of new Set(sys.nodes.filter(n => n.module).map(n => n.module))) {
-    const v = await elaborateView(name, { top: mod, hierarchy: true, lint: false });
+  for (const { id, module: mod } of sys.nodes.filter(n => n.module)) {
+    const v = await elaborateView(name, { top: mod, hierarchy: true, lint: false, device: id });
     const errs = v.diags.filter(d => d.severity === 'error');
     if (errs.length || !v.design?.top) throw toolError(`${run}: ${mod} has ${errs.length || 1} error(s) (check_syntax): ${errs.slice(0, 3).map(e => `${e.file}:${e.line} ${e.message}`).join('; ') || `'${mod}' does not elaborate`}`);
   }
@@ -185,16 +186,17 @@ export async function systemRun(name, top, { ms, ports: serial = null, signal = 
   }
   const { netlistOf } = await import('../core/compiled-sim.js');
   const { yosysNode } = await import('../packages/silinx-fpga/src/node.js');
+  const { deviceSources } = await import('../core/device-sources.js');
   const how = {
-    ports,
+    nodePorts: ports,
     netlist: (m, id) => {
       if (models[id]) { const d = elaborate(compile([...primitiveSources([models[id]]), models[id]]), m); if (!d.top) throw new Error(`its model ${models[id].path} does not elaborate`); return netlistOf(d, { run: yosysNode }); }
-      if (!designs[m]) throw new Error(`no module '${m}' that elaborates in the project`); return netlistOf(designs[m], { run: yosysNode });
+      if (!designs[id]) throw new Error(`no module '${m}' that elaborates in the project`); return netlistOf(designs[id], { run: yosysNode });
     },
     firmware: async p => (/\.elf$/i.test(p) ? P.readFileBytes(name, p) : P.readFile(name, p)),   // (the page's reads, #5198)
     circuit: p => P.readFile(name, p),   // (a circuit node's, #5215)
     nodeFiles: async () => P.fileTree(name),   // (a CircuitPython node's drive's: its folder's, #5697)
-    regmap: async m => regmapFor(await mapTexts(name), designs[m] ? hierModules(designs[m].top) : [m]),   // (a module made from a register map, or one instancing it: its accesses, #5288)
+    regmap: async (m, id) => regmapFor(await mapTexts(name), designs[id] ? hierModules(designs[id].top) : [m]),   // (a module made from a register map, or one instancing it: its accesses, #5288)
     breakpoints: set?.breakpoints ?? [],   // (its processors' programs', #6565: the run stops at the first reached)
     debug,   // (a run paused with no breakpoint: a Pico's MicroPython hooked, #6649)
     // (Try it's, #8051: an FPGA whose module the compiled engine cannot compile run on the event-driven one, from its
@@ -202,7 +204,7 @@ export async function systemRun(name, top, { ms, ports: serial = null, signal = 
     fallback: !!controls, engines, generics, yosys: yosysNode,
     rtl: async (m, id) => {
       if (models[id]) return { top: m, sources: [...primitiveSources([models[id]]), models[id]] };
-      const srcs = await viewSourcesOf(name, pj, false);
+      const srcs = deviceSources(await viewSourcesOf(name, pj, false), id);
       return { top: m, sources: [...primitiveSources(srcs), ...srcs] };
     },
     // (its bench's chips of the project's modules, #7194: the project's HDL and drawings)
@@ -244,12 +246,12 @@ async function realBoard(name, sys, b, { port, said, run, clock, signal }) {
 // as the worker names it, core/bench-emu-watch.js), each signal by its name from the top (core/emulator-view.js)
 function watchedSignals(sys, designs, watch) {
   if (watch == null || typeof watch !== 'object' || Array.isArray(watch)) throw toolError('watch: { id: [signal by its name from the top] }');
-  const fpgas = sys.nodes.filter(n => n.module && designs[n.module]);   // (its FPGAs: a node with a module)
+  const fpgas = sys.nodes.filter(n => n.module && designs[n.id]);   // (its FPGAs: a node with a module)
   return Object.fromEntries(Object.entries(watch).map(([id, names]) => {
     const n = fpgas.find(x => x.id === id);
     if (!n) throw toolError(`watch: '${id}' is not an FPGA of the run (${fpgas.map(x => x.id).join(', ') || 'none'})`);
     if (!Array.isArray(names)) throw toolError(`watch: ${id}: a list of its signals' names`);
-    const d = designs[n.module], all = watchChoices(d), pre = `${d.top.path || d.top.name}.`;
+    const d = designs[n.id], all = watchChoices(d), pre = `${d.top.path || d.top.name}.`;
     return [id, names.map((name) => {
       const c = all.find(x => x.name === String(name));
       if (!c) throw toolError(`watch: ${id}'s design has no signal '${name}' (by its name from the top: ${all.slice(0, 8).map(x => x.name).join(', ')}${all.length > 8 ? '…' : ''})`);
@@ -266,8 +268,8 @@ async function engineGenerics(sys, designs, engines, run, said, timing = {}) {
   const fpgas = sys.nodes.filter(n => n.module);   // (its FPGAs: a node with a module)
   for (const [arg, o] of [['engines', engines], ['timing', timing]]) for (const id of Object.keys(o)) if (!fpgas.some(n => n.id === id)) throw toolError(`${arg}: '${id}' is not an FPGA of the run (${fpgas.map(n => n.id).join(', ') || 'none'})`);
   const generics = {};
-  for (const n of fpgas.filter(x => designs[x.module])) {
-    const t = nodeTiming(designs[n.module].top.params, { engine: engines[n.id] ?? 'compiled', scale: timing[n.id] ?? null });   // (its divider chosen, #8135)
+  for (const n of fpgas.filter(x => designs[x.id])) {
+    const t = nodeTiming(designs[n.id].top.params, { engine: engines[n.id] ?? 'compiled', scale: timing[n.id] ?? null });   // (its divider chosen, #8135)
     if (t.scale > 1) { generics[n.id] = t.generics; said.push(`${run}: ${n.id}: its timing generics divided by ${t.scale.toLocaleString()} (${t.gens.map(g => g.name).join(', ')}), so that its counters advance at Try it's speed; the design is not changed.`); }
   }
   return generics;

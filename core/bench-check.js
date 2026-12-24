@@ -61,9 +61,10 @@ export const checkSystem = (sys, ctx = {}) => analyzeSystem(sys, ctx).diags;
  * link whose ends resolve, in the links' order. `circuits`: the circuit nodes' circuits read ({ path: circuit }; null: their
  * boards and pins not checked, #5215). `constraints`: the project's FPGA nodes' constraints files ({ path: text }, #5581:
  * their pins read from them, core/bench-constraints.js; null: the nodes' pins as the model has them). `texts`: the FPGA
- * nodes' PS–PL register maps read ({ path: text }, #4688: their bus checked; null: their places only).
+ * nodes' PS–PL register maps read ({ path: text }, #4688: their bus checked; null: their places only). `nodePorts`: the
+ * FPGA nodes' own modules' ports ({ id: ports }, #10308: two devices' modules of one name), before `modules`'.
  */
-export function analyzeSystem(sys, { modules = null, files = null, circuits = null, constraints = null, texts = null } = {}) {
+export function analyzeSystem(sys, { modules = null, nodePorts: ownPorts = {}, files = null, circuits = null, constraints = null, texts = null } = {}) {
   const out = [], wires = [];
   // (the nodes' typed ports: { node: [port] }, each resolved pin of their interfaces once)
   const say = { err: (message, ref) => out.push({ severity: 'error', message, ref }), warn: (message, ref) => out.push({ severity: 'warning', message, ref }) };
@@ -72,9 +73,9 @@ export function analyzeSystem(sys, { modules = null, files = null, circuits = nu
   if (pinned) sys = pinned.system;
   // (a bench's cables, #6328: its circuit's links; a cable refused said, left out)
   if (circuits) sys = withBenchCables(sys, circuits, say);
-  const nodes = checkNodes(sys, { modules, files, texts }, say);
+  const nodes = checkNodes(sys, { modules, ownPorts, files, texts }, say);
   const used = checkLinks(sys, nodes, say, wires);
-  for (const id of checkCircuitNodes(sys, { circuits, modules }, wires, say)) used.add(id);
+  for (const id of checkCircuitNodes(sys, { circuits, modules, nodePorts: ownPorts }, wires, say)) used.add(id);
   // (a System of one node, a processor board's single device project's, #5756: nothing to join it to, no warning; a bench with no
   // board on it yet not counted, #6328)
   const empty = emptyBenches(sys, circuits);
@@ -167,7 +168,7 @@ function checkInterface(n, f, at, { err, warn }) {
 }
 
 // an FPGA node: its module, its board, its ports' pins
-function checkFpga(n, at, { modules, files, texts }, { err, warn }) {
+function checkFpga(n, at, { modules, ownPorts, files, texts }, { err, warn }) {
   const ref = node(n.id);
   if (!n.module) err(`${n.id}: an FPGA node with no module`, ref);
   // (a Zynq board's processing system: its program, its board's PS, #4686)
@@ -177,7 +178,7 @@ function checkFpga(n, at, { modules, files, texts }, { err, warn }) {
   for (const p of psFnProblems(n, files ?? null)) err(p, ref);   // (its program's function in the PL, #9246)
   for (const p of psEmioProblems(n)) err(p, ref);   // (its PS's GPIO over EMIO, #9245)
   const entry = n.module && modules ? Object.entries(modules).find(([k]) => lc(k) === lc(n.module)) : null;
-  const ports = entry?.[1] ?? null;   // (null: a module whose ports are not known, not elaborated: not checked)
+  const ports = ownPorts[n.id] ?? entry?.[1] ?? null;   // (null: a module whose ports are not known, not elaborated: not checked)
   if (n.module && modules && !entry) err(`${n.id}: no module '${n.module}' in the project`, ref);
   const board = fpgaBoardOf(n);
   // (a device's own chip, #7189: a node, run with the circuit its pins are wired to, #8049, not implemented here: said)

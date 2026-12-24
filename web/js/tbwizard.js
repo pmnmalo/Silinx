@@ -45,8 +45,9 @@ export async function testBenchWizard({ module, name = null, location = null, la
   const { mountHandshake, HS_NOTE } = await import('./tbwizard-handshake.js');
   const hsf = mountHandshake({ ports: () => ports });
 
+  const { topSources } = await import('./top-sources.js');   // (its own device's modules, #10308)
   const analyse = () => {
-    const lib = compile(designSources());
+    const lib = compile(topSources(designSources(), uut.name));
     const design = elaborate(lib, uut.name);
     if (!design.top) throw new Error(`'${uut.name}' cannot be elaborated: ${[...lib.errors, ...design.diags].filter(d => d.severity === 'error').slice(0, 3).map(d => d.message).join('; ')}`);
     const types = Object.fromEntries((uut.portList || []).map(p => [p.name, p.type]));

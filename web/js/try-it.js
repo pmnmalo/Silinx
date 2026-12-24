@@ -16,7 +16,7 @@ import { BENCH_PATH } from '/core/bench-doc.js';
 const AS = 'Try it';
 
 /** The checks before a run (the Board Emulator's, #8051 phase 4): savedFirst, then checkedModules. Whether it runs. */
-const tryChecks = async (modules) => await savedFirst() && checkedModules(modules);
+const tryChecks = async (nodes) => await savedFirst() && checkedModules(nodes);
 
 /** The open documents saved, the drawings' missing code made: what a run changes of the design itself, before it takes the
  *  design as run (#10135). Whether they were saved. */
@@ -27,10 +27,11 @@ export async function savedFirst() {
   return true;
 }
 
-/** Each module of `modules` (the FPGAs that run) through its Check Syntax (its errors said there). Whether they pass. */
-export async function checkedModules(modules) {
+/** Each FPGA that runs (`nodes`: { id, module }) through its module's Check Syntax (its errors said there), its device's own
+ *  sources (#10308; no id: the project's own device). Whether they pass. */
+export async function checkedModules(nodes) {
   const { checkSyntax } = await import('./processes.js');
-  for (const m of new Set(modules.filter(Boolean))) if (!await checkSyntax(m, false, { hierarchy: true })) return false;
+  for (const { id = null, module } of nodes) if (module && !await checkSyntax(module, false, { hierarchy: true, device: id })) return false;
   return true;
 }
 
@@ -86,7 +87,7 @@ async function tryNode(n, model, quiet) {
   // (a device's own chip, no board, #8049: its Try it the bench's, its pins wired there)
   if (!node.board && node.chip) return tryIt({ bench: true });
   const nodes = withShield(s.system, node.id);
-  if (!await tryChecks(s.system.nodes.filter((x) => nodes.includes(x.id)).map((x) => x.module))) return false;
+  if (!await tryChecks(s.system.nodes.filter((x) => nodes.includes(x.id)))) return false;
   // (no model asked (its row's menu's Try it, #8444: a model row of its Processes before): the Try it Properties' one, named)
   model = model ?? emulateModelsOf(S.project, s.system)[node.id] ?? null;
   if (!quiet) uiLog(`Try it: ${node.id} on its board${model && model !== 'rtl' ? `, its ${MODEL_NAMES[model]} model` : ''}`);
@@ -105,7 +106,7 @@ async function tryOwn(asked, quiet) {
   if (why) { logError(`Try it: ${why}`); return false; }
   // (a device with no board, #8049: its own chip on the bench, tried there with the circuit around it, as the bench's Try it)
   if (!S.project.board) return (await import('./circuit-try-bench.js')).tryChipBench(deviceDir(S.project) ?? 'fpga', asked);
-  if (!await tryChecks([top])) return false;
+  if (!await tryChecks([{ module: top }])) return false;
   const { loadUcfText } = await import('./processes.js');
   const ucf = await loadUcfText();
   // (no pins set: said first, I/O Pin Planning one click away; a run again on a change says nothing, as the Board

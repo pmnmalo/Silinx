@@ -41,7 +41,7 @@ export async function setTop(mod, sim, node = null) {
   if (refusal) { uiLog(`ERROR: Set as Top Module: ${refusal}.`, 'err'); return; }
   // (a module of a multi-device project: the top module of the FPGA node whose folder holds it, the System still the project's
   // top, #5583)
-  if (!sim && devicesInFolders()) return (await import('./bench-top-ui.js')).makeNodeTop(mod, moduleInfo(mod)?.file ?? Object.entries(cState.cFailed || {}).find(([, c]) => same(c.module))?.[0] ?? null, node);
+  if (!sim && devicesInFolders()) return (await import('./bench-top-ui.js')).makeNodeTop(mod, (node == null ? null : (await import('/core/device-sources.js')).deviceModuleFile(designState.sources || [], mod, node)) ?? moduleInfo(mod)?.file ?? Object.entries(cState.cFailed || {}).find(([, c]) => same(c.module))?.[0] ?? null, node);
   // (a lone FPGA's constraints file its top's, #8302: core/top-constraints.js, the MCP's set_top's; its current one renamed
   // when it is named after no module)
   // (loaded when needed: the start-up's budget, #5093)

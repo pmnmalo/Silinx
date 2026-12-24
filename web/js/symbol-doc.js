@@ -33,8 +33,7 @@ export async function editSymbol(name) {
 
 /** The schematics' module symbols drawn again from the project's symbols. */
 async function refreshSchematics() {
-  const mods = await schModules();
-  for (const d of docsState.docs) d.schEditor?.setModules(mods);
+  for (const d of docsState.docs.filter(x => x.schEditor)) d.schEditor.setModules(await schModules(d.path));
 }
 
 export async function openSymbol(path) {

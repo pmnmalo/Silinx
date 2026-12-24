@@ -86,7 +86,7 @@ export async function implementOne(job, name, pj, node, steps) {
   const file = nodeConstraintsPath(node), has = await fs.stat(P.safeJoin(P.projectDir(name), file)).then(st => st.isFile(), () => false);
   const c = has ? { path: file, own: true } : nodeConstraints(node, await portsOf(name, pj, node));
   // (the Library's modules it lists, #7197: their files with it, at their paths)
-  const modules = node.modules?.length ? await (await import('../core/rename-module.js')).projectModules(P, name) : [], listed = listedFiles(node, modules);
+  const modules = node.modules?.length ? await (await import('../core/rename-module.js')).projectModules(P, name, { all: true }) : [], listed = listedFiles(node, modules);
   // (what it is built from, for the System's build plan, #5489, and its netlist models, #9827: its sources as they are now,
   // the Library's too, #9572)
   const record = await takeBuildRecord(name, node, fpgaBuildSources(await P.fileTree(name), node, modules));

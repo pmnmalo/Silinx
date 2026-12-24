@@ -47,6 +47,9 @@ export const OLD_SYSTEM = 'a System document of version 1, made before each node
 export const NODE_KINDS = ['fpga', 'mcu', 'terminal', 'circuit', 'design', 'broker'];
 /** The kinds of node that are ticked to run; a terminal runs with the nodes it is linked to. */
 export const RUN_KINDS = ['fpga', 'mcu', 'circuit', 'design'];
+/** The kinds of node the plan builds or programs, the devices, each its folder; the others (a terminal, a circuit, a
+ *  peripheral) are the simulation's. */
+export const PLAN_KINDS = ['fpga', 'mcu'];
 /** The nodes that can be ticked to run, in the document's order: their ids. */
 export const runnableNodes = sys => (sys?.nodes || []).filter(n => RUN_KINDS.includes(n.kind) && !n.bench).map(n => n.id);   // (a bench runs with its boards, #6328)
 export const LINK_KINDS = ['uart', 'gpio', 'spi', 'i2c', 'mqtt'];
