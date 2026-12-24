@@ -223,8 +223,8 @@ test('#3895 the Arty S7 and the Zybo Z7: list_devices, new_project_from_example,
   // the Zybo Z7-10: the variant's device, the pins written again for the top's ports, Vivado's still
   const z = await ok('set_design_properties', { project: 'a7s', board: 'zybo-z7', variant: '10', update_constraints: true });
   // (the top's clock generic the board's: 125 MHz; no warning)
-  // (its device's folder renamed with its board, #7410)
-  assert.equal(z.text, 'Its device\'s folder arty_s7/ renamed zybo_z7/ with its board.\nits bench bench.circ.json: its Digilent Arty S7 the Digilent Zybo Z7 now, where it was\nzybo_z7/src/top.vhd: CLK_HZ = 125_000_000, the Digilent Zybo Z7\'s clock and inputs (the defaults of its generics).\nDevice set to xc7z010-1-clg400 (board zybo-z7); synthesis tool vivado; zybo_z7/constraints/top.xdc written from the zybo-z7\'s pins.');
+  // (its device's folder renamed with its board, #7410; its bench, the example's, made again for it, #10324)
+  assert.equal(z.text, 'Its device\'s folder arty_s7/ renamed zybo_z7/ with its board.\nits bench bench.circ.json: its Digilent Arty S7 the Digilent Zybo Z7 now, where it was\nzybo_z7/src/top.vhd: CLK_HZ = 125_000_000, the Digilent Zybo Z7\'s clock and inputs (the defaults of its generics).\nits bench bench.circ.json: the Digilent Zybo Z7 and, wired to its header pins, what the example uses and the board lacks: a 7-segment display.\nDevice set to xc7z010-1-clg400 (board zybo-z7); synthesis tool vivado; zybo_z7/constraints/top.xdc written from the zybo-z7\'s pins.');
   assert.deepEqual([(await P.readProject('a7s')).device, (await P.readProject('a7s')).board], [{ family: 'zynq', part: 'xc7z010', package: 'clg400', speed: '-1' }, 'zybo-z7']);
   const zx = fs.readFileSync(path.join(P.projectDir('a7s'), 'zybo_z7/constraints/top.xdc'), 'utf8');
   assert.match(zx, /set_property -dict \{ PACKAGE_PIN K17 IOSTANDARD LVCMOS33 \} \[get_ports \{clk\}\]\n/);

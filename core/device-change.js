@@ -195,9 +195,11 @@ export function changedBenchPart(m, id, target, { lang = null, wasLang = null } 
   if (to !== was) lines.push(`${name}: its language ${languageName(to)} now`);
   for (const x of f.moved) lines.push(`${name}: its ${x.name} on the ${t.part.title}'s ${x.to} (its ${x.from} has not its pins)`);
   for (const x of f.removed) lines.push(`WARNING: ${name}: its ${x} removed, no connector of the ${t.part.title} has its pins${cables.some((c) => [c.a, c.b].some((e) => lc(e) === lc(`${name}.${x}`))) ? `, and its cable ${cables.filter((c) => [c.a, c.b].some((e) => lc(e) === lc(`${name}.${x}`))).map((c) => c.id).join(', ')}` : ''}`);
-  if (w.moved) lines.push(`${name}: ${w.moved} wire(s) moved to the ${t.part.title}'s pins of the same names`);
-  if (w.removed) lines.push(`WARNING: ${name}: ${w.removed} wire(s) removed, the ${t.part.title} has no pin of their names`);
-  return { model, part, was: old, target: t, same, lang: to !== was ? to : null, interfaces: f, wires: w, cables: cables.map((c) => c.id), lines };
+  const wireLines = [];
+  if (w.moved) wireLines.push(`${name}: ${w.moved} wire(s) moved to the ${t.part.title}'s pins of the same names`);
+  if (w.removed) wireLines.push(`WARNING: ${name}: ${w.removed} wire(s) removed, the ${t.part.title} has no pin of their names`);
+  lines.push(...wireLines);
+  return { model, part, was: old, target: t, same, lang: to !== was ? to : null, interfaces: f, wires: w, cables: cables.map((c) => c.id), lines, wireLines };
 }
 
 /** The bench of `r` (changedBenchPart's) with its part's language as it was (a single device's: its project's, #7191, which

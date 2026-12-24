@@ -285,6 +285,8 @@ export const SETTINGS_TOOLS = [
         if (fs.existsSync(path.join(P.projectDir(name), old))) warnings.push(`WARNING: this device's constraints are ${ext.slice(1).toUpperCase()}: ${constraintsFile} is the project's now, ${old} was not converted.`);
       }
       const oldChoice = languageOf(pj);
+      // (an example's bench as New Project made it, #10324: made again once the constraints are the new board's)
+      const E = changed && constraints ? await import('../core/board-example-bench.js') : null, example = await E?.exampleBenchOf(P, name);
       await P.updateProject(name, p => withLanguageIf({ ...p, board: nextBoard, device: next, constraints: constraintsFile, ...synthOf() }, language));
       // every drawing in the new language, its HDL file made again in it (#1477)
       const languageLines = [];
@@ -312,7 +314,8 @@ export const SETTINGS_TOOLS = [
       // (its bench's board the new one's, #6838: core/project-bench.js benchForTarget, as the dialog does)
       if (changed && (await P.fileTree(name)).includes('bench.circ.json')) {
         const b = (await import('../core/project-bench.js')).benchForTarget(await P.readFile(name, 'bench.circ.json'), after);
-        if (b) { if (b.text !== undefined) await P.writeFile(name, 'bench.circ.json', b.text); (/^WARNING: /.test(b.line) ? warnings : languageLines).push(b.line); }
+        const line = example ? b?.plain ?? b?.line : b?.line;
+        if (b) { if (b.text !== undefined) await P.writeFile(name, 'bench.circ.json', b.text); (/^WARNING: /.test(line) ? warnings : languageLines).push(line); }
       }
       // another board: its clock and its inputs' levels as the defaults of the top's generics (#3710), as the dialog does
       // (written in the project's folder, not through the store: kept first)
@@ -326,7 +329,12 @@ export const SETTINGS_TOOLS = [
         if (g) languageLines.push(...(await import('../core/example-levels.js')).gatesForBoardLines(g, g.board));
       }
       const pins = [];
-      if (constraints) { await P.keep(after.constraints || `constraints/top${ext}`); await P.boardConstraints(P.projectDir(name), after); }
+      if (constraints) {
+        await P.keep(after.constraints || `constraints/top${ext}`);
+        await P.boardConstraints(P.projectDir(name), after);
+        const again = example && await E.remakeExampleBench(P, name, example);
+        if (again) languageLines.push(again);
+      }
       else if (changed && !nextBoard && after.constraints && fs.existsSync(path.join(P.projectDir(name), after.constraints))) pins.push(`WARNING: check the pin locations in ${after.constraints} — they must exist on the ${next.package.toUpperCase()} package.`);
       // (another board, its constraints kept: their ports on another kind's part of it said, #8356, as the dialog's No)
       else if (changed && nextBoard && after.constraints && fs.existsSync(path.join(P.projectDir(name), after.constraints))) {

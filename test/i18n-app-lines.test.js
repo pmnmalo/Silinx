@@ -9,6 +9,7 @@ import path from 'node:path';
 import { OFFER, KEPT, copyQuestion, deleteQuestion, keptLine, deletedLine } from '../web/js/storage-choice.js';
 import { REFUSED } from '../web/js/storage-persist.js';
 import { chipBench, chipBenchLine } from '../core/chip-bench.js';
+import { boardBenchLine } from '../core/board-example-bench.js';
 import { exampleInLanguage } from '../core/example-language.js';
 import { fpgaBenchPart } from '../core/project-bench.js';
 import { scratchEnv } from './server-helpers.js';
@@ -79,4 +80,13 @@ test('#9860 an example\'s bench on a chip with no board: all wired, its pins cho
     assert.match(out, new RegExp(`; não ligadas, os \\d+ pino\\(s\\) que o Silinx conhece do XC3S250E PQ208 \\(${pt}\\) todos ocupados: led; coloque-as `));
     assert.ok(out.endsWith(chosen('XC3S250E PQ208')), out);
   }
+});
+
+test('#10324 an example\'s bench on a board that lacks some of what it uses: each kind of part, one alone, all', () => {
+  const said = (...labels) => t(`LAB1: ${boardBenchLine({ parts: [{ id: 'F1', type: 'fpga-tangnano9k' }, ...labels.map((label, i) => ({ id: `X${i}`, type: 'led', label }))] })}.`);
+  const head = 'LAB1: a sua bancada bench.circ.json: a Sipeed Tang Nano 9K e, ligado aos pinos dos seus conectores, o que o exemplo usa e a placa não tem: ';
+  assert.equal(said('sw[0]', 'btn1', 'led[0]', 'digit0'), `${head}interruptores, botões, LEDs, um mostrador de 7 segmentos.`);
+  assert.equal(said('led4'), `${head}LEDs.`);
+  // (made again on a board that has them all)
+  assert.equal(t('its bench bench.circ.json: the Digilent Basys 3 alone, which has all the example uses.'), 'a sua bancada bench.circ.json: só a Digilent Basys 3, que tem tudo o que o exemplo usa.');
 });

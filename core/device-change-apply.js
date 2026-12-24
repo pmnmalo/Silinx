@@ -26,15 +26,15 @@ const named = (p) => String(p.label || p.id);
 const boardOf = (p) => (C.partBoard(p) ? C.resolveTarget({ board: C.partBoard(p), variant: p.variant ?? null }).board : null);
 
 // its constraints after the change (`r` changedBenchPart's), at `path`, said: remapped onto its new board; its language
-// alone changed, none; a device on its own chip of another package whose pins Silinx knows, its pins chosen by Silinx as
+// alone changed, none; `ownPins`: an example's, on the pins New Project gave it, given the new board's the same way (#10324); a device on its own chip of another package whose pins Silinx knows, its pins chosen by Silinx as
 // New Project chooses them (#8078, core/chip-bench.js chosenPins); else kept, its pins to check (a board's names mean
 // nothing there)
-async function constraints(P, name, r, { text, fromDevice, wasDevice = fromDevice, from, top, path, oldPath, label }, H) {
+async function constraints(P, name, r, { text, fromDevice, wasDevice = fromDevice, from, top, path, oldPath, label, ownPins = false }, H) {
   if (r.same) return;
   if (!r.target.board) { if (text != null) H.say(...await chipConstraints(P, name, r.target.device, { text, fromDevice: wasDevice, top, path, oldPath, label }, H)); return; }
   const q = await H.ports(top, label);
   if (!q.ports) { H.say(q.line); return; }
-  const c = C.remapConstraints({ text, fromDevice, from, to: r.target.board, connectors: r.interfaces.connectors, top, ports: q.ports, generics: q.generics });
+  const c = C.remapConstraints({ text: ownPins ? null : text, fromDevice, from, to: r.target.board, connectors: r.interfaces.connectors, top, ports: q.ports, generics: q.generics });
   await P.writeFile(name, path, c.text);
   H.say(...C.constraintsLines(label, path, c, r.target.board.name), ...(text != null && oldPath !== path ? [`${label}: ${oldPath} kept, no longer its constraints file`] : []));
 }
@@ -112,7 +112,9 @@ export async function changeNode(P, name, m, p, r, H) {
  *  { device (its folder's name), constraints (the project's file now, or null) }. */
 export async function changeSingle(P, name, m, p, r, H) {
   const pj = await P.readProject(name), t = r.target;
-  H.say(...r.lines.filter((l) => !/: its language .+ now$/.test(l)));
+  // (an example's bench as New Project made it, #10324: made again for the new board, below, its wires not said)
+  const E = t.board && !r.same ? await import('./board-example-bench.js') : null, example = await E?.exampleBenchOf(P, name);
+  H.say(...r.lines.filter((l) => !/: its language .+ now$/.test(l) && !(example && r.wireLines.includes(l))));
   const text = pj.constraints && (await P.fileTree(name)).includes(pj.constraints) ? await P.readFile(name, pj.constraints) : null;
   const from = boardOf(p);
   // (its part's language the project's, #7191: set by setSingle, with its drawings' HDL)
@@ -130,8 +132,10 @@ export async function changeSingle(P, name, m, p, r, H) {
   if (!t.board && !H.chipLine) return { device: label, constraints: after.constraints || null };
   const path = after.constraints || `${deviceSub(after, 'constraints')}/top${constraintsExtOf(after.device)}`;
   const was = pj.constraints ? C.movedPath(pj.constraints, deviceDir(pj), label) : path;
-  await constraints(P, name, r, { text, fromDevice: pj.device, from, top: after.top, path, oldPath: was, label }, H);
+  await constraints(P, name, r, { text, fromDevice: pj.device, from, top: after.top, path, oldPath: was, label, ownPins: !!example?.ownPins }, H);
   if (t.board && !r.same && !after.constraints && after.top) await P.updateProject(name, (x) => ({ ...x, constraints: path }));
+  const again = example && await E.remakeExampleBench(P, name, example);
+  if (again) H.say(again);
   return { device: label, constraints: (await P.readProject(name)).constraints || null };
 }
 

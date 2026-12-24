@@ -37,7 +37,8 @@ processor is stopped. The first time the panel opens, the bench's drawing is fit
 board in view, unless it was panned or zoomed by hand (#8459, UI-GUIDELINES' Try it). Try it places nothing on the bench by
 itself (the maintainer's decision, #8372): no breadboard kits on a board's headers, as the old view drew them; the user
 places the bench's own parts (a logic switch, a button, an LED…) and wires them to the header pins the constraints give,
-and Try it runs them with the board. **Print while Try it runs prints the bench as it runs** (the maintainer's decision
+and Try it runs them with the board. A project made from an FPGA example has there from the start the parts the
+example uses and its board lacks, placed by New Project, not by Try it (#10324, [PROJECT.md](PROJECT.md)). **Print while Try it runs prints the bench as it runs** (the maintainer's decision
 of 2026-12-14, "Imprime o bench", #8372; `web/js/circuit-print-run.js`, a circuit's run alike): the main toolbar's Print
 (File ▸ Print…, Ctrl+P) gives one page, fitted to the paper and orientation chosen, with its time (the status line's), the
 drawing as it runs (its boards' LEDs, displays and switches as shown) and what Try it's panel shows (its inputs' and

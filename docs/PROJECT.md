@@ -770,6 +770,20 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   `edit_circuit` does (`server/mcp-board-bench.js`: the same plan and lines, #7925 A3). **Project Properties** (#6808, `web/js/project-properties.js`) holds
   the project's own Name (renamed as Rename Project… does), Design Properties the device's fields alone, shown on an
   FPGA's device row; the MCP's `set_project_properties` (`name`).
+* **An FPGA example on a board that lacks some of what it uses** (the maintainer's decision, #10324): its bench holds, beside the
+  board, what is missing, each part wired to the header pin the board's constraints give its port and labelled with it
+  (`led[6]`, `sw4`, `digit0`): an LED on each bit of `led`, a logic switch on each of `sw` (where the top reads '0' as on, SW_LOW, a
+  slide switch to GND with a pull-up), a push button on each of `btn` (to 3V3 with a pull-down; to GND with a pull-up where
+  BTN_LOW), common anode 7-segment displays on `seg`, `dp` and `an`, digit 0 the rightmost, their enables through a 7404.
+  They are powered from the board's own 3V3 and GND pins, from a power supply where its headers have no 3V3. None is placed for a
+  port on a part of the board's own, for one on no pin, for the LEDs beyond LED_COUNT, nor for other ports (VGA, serial).
+  Made with the project only, by New Project (the local server's, the browser edition's) and the MCP's
+  `new_project_from_example` alike (`core/board-example-bench.js`), and said in the console; the user changes it as any
+  bench. A board that has all of it has its bench as before, the board alone.
+  When the project's board is changed (Design Properties, Change…, the MCP's `set_design_properties` and `change_device`) and its
+  constraints are written for the new board, a bench that is still the one made for the old board, its device's name and settings
+  aside, is made again for the new one, those kept, with no warning. A bench the user has changed, or one whose constraints are
+  kept, stays as it is, its wires left without a pin said; so does a board alone.
 * **An FPGA example's project follows the device and the design flow chosen** (#7930, replacing #6270's and #6898's
   example's own): in New Project, choosing an example (before or after the board, the device or the Preferred Language)
   changes none of them; the project is made for the board and device the user set (None Specified: no board, its chip
