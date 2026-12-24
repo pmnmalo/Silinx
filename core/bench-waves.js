@@ -52,10 +52,12 @@ const scope = (name, signals, parent = null) => {
 const RECORDED_KINDS = new Set(['fpga']);
 
 /** The nodes whose every pin a Simulate run records (#6550: the processors', core/bench-doc.js mcuBoard; #6651: the FPGA
- *  nodes', their every output watched by systemFromInputs's `record`; their pins in the waves each once, linked or not):
+ *  nodes', their every output watched by systemFromInputs's `record`; their pins in the waves each once, linked or not;
+ *  and a Zynq's compiled PS program's, its node `<id>_ps`, its variables and registers with them, #4690);
  *  `sim` the run's scheduler, `system` its System. Before the run starts. */
 export function recordNodes(sim, system) {
   for (const n of system.nodes) if ((mcuBoard(n.board) || RECORDED_KINDS.has(n.kind)) && sim.nodes.has(n.id)) sim.record(n.id);
+  for (const n of system.nodes) if (n.psEngine === 'arm' && sim.nodes.has(`${n.id}_ps`)) sim.record(`${n.id}_ps`);
 }
 
 // a recorded pin's level on the board (#6550): what the node drives (`own`: [t, value, weak, …]), else what reaches it

@@ -37,11 +37,12 @@ const objOf = (unit) => `out/obj/${unit.replace(/\//g, '_')}.o`;
  * (Two tools, not clang's driver linking: under WASI the driver finds no ld.lld program to run, @silinx/clang-arm's
  * runClang runs its subcommands, and they write their objects in /tmp.)
  */
+// (-gno-key-instructions: each line a statement of the line table's, its breakpoints', as a Pico's; the code the same)
 export function psClangSteps({ prog, units }) {
   const script = prog.script ? `src/${prog.script.slice(prog.dir.length + 1)}` : 'silinx/ps.ld';
   const all = [...(prog.startup ? [] : ['silinx/startup.S']), ...units];
   return [
-    ...all.map((u) => ({ tool: 'clang', args: [`--target=${CLANG_TARGET}`, ...PS_CFLAGS, '-c', u, '-o', objOf(u)] })),
+    ...all.map((u) => ({ tool: 'clang', args: [`--target=${CLANG_TARGET}`, ...PS_CFLAGS, '-gno-key-instructions', '-c', u, '-o', objOf(u)] })),
     { tool: 'ld.lld', args: ['-T', script, ...all.map(objOf), `-L${CLANG_LIBDIR}`, '--start-group', '-lc', '-lclang_rt.builtins', '--end-group',
       '-o', prog.elf, `-Map=${prog.elf.replace(/\.elf$/, '.map')}`] },
   ];
