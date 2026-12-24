@@ -96,6 +96,11 @@ const NOTES = {
     'os seus contactos D0 a D10, pelo número do seu GPIO; em MicroPython também pelo seu nome na placa, com os pinos predefinidos do MicroPython para esta placa',
   "its BOOT and RESET buttons, its charge LED, its battery's charger and pads, the JTAG pads under it and its antenna":
     'os seus botões BOOT e RESET, o seu LED de carga, o carregador e os contactos da sua bateria, os contactos JTAG por baixo dela e a sua antena',
+  // the ESP32-C3 SuperMini's (#10123)
+  "its pads by their GPIO's number, its LED (GPIO8, on at 0), and MicroPython's generic build for its chip, its console on GPIO21 and GPIO20 too":
+    'os seus contactos pelo número do seu GPIO, o seu LED (GPIO8, aceso a 0), e a versão genérica do MicroPython para o seu chip, a sua consola também em GPIO21 e GPIO20',
+  "its BOOT and RST buttons, its pull-ups on GPIO2, GPIO8 and GPIO9, its power LED and its antenna":
+    'os seus botões BOOT e RST, as suas resistências de pull-up em GPIO2, GPIO8 e GPIO9, o seu LED de alimentação e a sua antena',
   // (the Nano 33 BLE Rev2, #10124)
   "an Arduino Nano 33 BLE Rev2 in MicroPython, behavioural: MicroPython's WebAssembly port runs the program with Silinx's machine, its nrf port's (Pin, UART(0), Timer(1) to Timer(4), four PWM devices, the 8-bit ADC, SPI, I2C), and time; each line of Python 1 µs, a sleep its time":
     "um Arduino Nano 33 BLE Rev2 em MicroPython, comportamental: a versão WebAssembly do MicroPython corre o programa com o machine do Silinx, o da versão nrf (Pin, UART(0), Timer(1) a Timer(4), quatro dispositivos de PWM, o ADC de 8 bits, SPI, I2C), e time; cada linha de Python 1 µs, um sleep o seu tempo",

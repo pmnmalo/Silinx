@@ -16,15 +16,15 @@ import { boardExamples, NAMES } from '../scripts/esp32-examples.mjs';
 import { BOARDS, call, ok, lines, made, esp32BoardTests } from './processor-examples-esp32-s3-c3-lib.mjs';
 
 test('#6645 the examples: the DevKitC\'s, the S3\'s, the C3\'s; their boards by their suffix; each board its own, another\'s not', () => {
-  assert.deepEqual(PROCESSOR_EXAMPLES.esp32, [...NAMES.map(n => `${n}-esp32`), ...NAMES.map(n => `${n}-esp32s3`), ...NAMES.map(n => `${n}-esp32c3`), ...NAMES.map(n => `${n}-xiaoc3`), ...NAMES.map(n => `${n}-xiaos3`), ...NAMES.map(n => `${n}-d1mini`), ...NAMES.map(n => `${n}-nodemcu`)]);
-  assert.deepEqual(['blinky-esp32', 'blinky-esp32s3', 'uart-esp32c3', 'uart-xiaoc3', 'uart-xiaos3', 'uart-d1mini', 'uart-nodemcu', 'blinky-pico', 'gates-fpga'].map(exampleBoardOf), ['esp32-devkitc', 'esp32-s3-devkitc', 'esp32-c3-devkitm', 'xiao-esp32c3', 'xiao-esp32s3', 'd1-mini', 'nodemcu-v1', null, null]);
-  const b = ['esp32-devkitc', 'esp32-s3-devkitc', 'esp32-c3-devkitm', 'xiao-esp32c3', 'xiao-esp32s3', 'd1-mini', 'nodemcu-v1'];
+  assert.deepEqual(PROCESSOR_EXAMPLES.esp32, [...NAMES.map(n => `${n}-esp32`), ...NAMES.map(n => `${n}-esp32s3`), ...NAMES.map(n => `${n}-esp32c3`), ...NAMES.map(n => `${n}-xiaoc3`), ...NAMES.map(n => `${n}-xiaos3`), ...NAMES.map(n => `${n}-supermini`), ...NAMES.map(n => `${n}-d1mini`), ...NAMES.map(n => `${n}-nodemcu`)]);
+  assert.deepEqual(['blinky-esp32', 'blinky-esp32s3', 'uart-esp32c3', 'uart-xiaoc3', 'uart-xiaos3', 'uart-supermini', 'uart-d1mini', 'uart-nodemcu', 'blinky-pico', 'gates-fpga'].map(exampleBoardOf), ['esp32-devkitc', 'esp32-s3-devkitc', 'esp32-c3-devkitm', 'xiao-esp32c3', 'xiao-esp32s3', 'esp32c3-supermini', 'd1-mini', 'nodemcu-v1', null, null]);
+  const b = ['esp32-devkitc', 'esp32-s3-devkitc', 'esp32-c3-devkitm', 'xiao-esp32c3', 'xiao-esp32s3', 'esp32c3-supermini', 'd1-mini', 'nodemcu-v1'];
   assert.deepEqual(b.map(f => b.map(t => examplesFit(f, t))), b.map((_, i) => b.map((__, j) => i === j)));
 });
 
 test('#6645 the examples\' files are scripts/esp32-examples.mjs\'s', () => {
   const files = boardExamples(ROOT);
-  assert.equal(Object.keys(files).length, 133);   // (19 a board, but the DevKitC's, written by hand: the S3's, the C3's, the XIAOs' and the D1 mini's, the NodeMCU's and the Nano 33 BLE Rev2's)
+  assert.equal(Object.keys(files).length, 152);   // (19 a board, but the DevKitC's, written by hand: the S3's, the C3's, the XIAOs', the SuperMini's, the D1 mini's, the NodeMCU's and the Nano 33 BLE Rev2's)
   for (const [f, text] of Object.entries(files)) assert.equal(fs.readFileSync(path.join(ROOT, f), 'utf8'), text, f);
 });
 

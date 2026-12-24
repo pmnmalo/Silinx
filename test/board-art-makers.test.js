@@ -26,6 +26,7 @@ const ON_FIRST_USE = {
   'nodemcu-v1': ['emulator-nodemcu', 'nodeMcuArt'],
   'nano-33-ble': ['emulator-nano33', 'nano33Art'],
   blackpill: ['emulator-blackpill', 'blackPillArt'],
+  'esp32c3-supermini': ['emulator-supermini', 'superMiniArt'],
 };
 
 // a part's place in the board's length and width, 0 to 1 (x from the left, y from the top)

@@ -19,6 +19,8 @@ const esp32Pins = () => [0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19, 21, 2
 const esp32c3Pins = () => [...Array(11).keys(), 20, 21].map(n => `GPIO${n}`);
 // (a XIAO ESP32C3's pads D0…D10, #10123, Seeed's wiki's pin map)
 const xiaoC3Pins = () => [2, 3, 4, 5, 6, 7, 21, 20, 8, 9, 10].map(n => `GPIO${n}`);
+// (an ESP32-C3 SuperMini's, #10123, Nologo Tech's pin map)
+const superMiniPins = () => [5, 6, 7, 8, 9, 10, 20, 21, 0, 1, 2, 3, 4].map(n => `GPIO${n}`);
 const xiaoS3Pins = () => [1, 2, 3, 4, 5, 6, 43, 44, 7, 8, 9, 21].map(n => `GPIO${n}`);   // (GPIO21 its LED's)
 const d1MiniPins = () => [...[0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16].map(n => `GPIO${n}`), 'A0'];
 const esp32s3Pins = () => [...Array(22).keys(), ...Array.from({ length: 14 }, (_, i) => 35 + i)].map(n => `GPIO${n}`);
@@ -125,6 +127,13 @@ const BOARD_ROWS = [
   // its LED on GPIO21, on no pad, lit at 0; none of its pads 5 V tolerant (Espressif's ESP32-S3 data sheet v2.2, table 5-4))
   { id: 'xiao-esp32s3', name: 'XIAO ESP32S3', arch: 'esp32', chip: 'esp32s3', mcu: 'ESP32-S3', led: 'GPIO21', ledOn: 0, starterLed: 'GPIO21', clockHz: 240e6, vio: 3.3, pins: xiaoS3Pins(), firmwares: ['py'], network: true, uarts: { UART0: { tx: 'GPIO43', rx: 'GPIO44' } },
     spis: { SPI1: { sck: 'GPIO7', mosi: 'GPIO9', miso: 'GPIO8', ss: 'GPIO44' } }, i2cs: { I2C0: { scl: 'GPIO6', sda: 'GPIO5' } } },
+  // (the ESP32-C3 SuperMini, #10123: Nologo Tech's (www.nologo.tech's page of it, its schematic, pin map and dimensions; others
+  // sell boards by the name), the C3 on 16 pads named by their GPIO; MicroPython's generic build for the chip, so its buses are
+  // the DevKitM-1's; its USB socket the chip's own USB, so no `cConsole`, its printf on GPIO21 and GPIO20, where the generic
+  // build's console is too (its mpconfigboard.h); its LED from 3.3 V to GPIO8 (CD2), lit at 0; its 10 kΩ pull-ups on GPIO2,
+  // GPIO8 and GPIO9 (UR15, UR10, UR6) not in the circuit; none of its pads 5 V tolerant, as the XIAO's)
+  { id: 'esp32c3-supermini', name: 'ESP32-C3 SuperMini', arch: 'esp32', chip: 'esp32c3', mcu: 'ESP32-C3', led: 'GPIO8', ledOn: 0, starterLed: 'GPIO8', clockHz: 160e6, vio: 3.3, pins: superMiniPins(), firmwares: ['py', 'hex'], build: 'esp32c3', network: true, uarts: { UART1: { tx: 'GPIO10', rx: 'GPIO9' }, UART0: { tx: 'GPIO21', rx: 'GPIO20' } },
+    spis: { SPI1: { sck: 'GPIO6', mosi: 'GPIO7', miso: 'GPIO2', ss: 'GPIO10' } }, i2cs: { I2C0: { scl: 'GPIO9', sda: 'GPIO8' } } },
   // (the ESP8266's first board, #10123: WEMOS's D1 mini V4.0.0 (www.wemos.cc/en/latest/d1/d1_mini.html), its pins the numbers
   // on its silkscreen; behavioural as the ESP32's, its machine MicroPython's esp8266 port's (core/esp8266-python.js); its
   // console UART0's, on TX and RX; its LED on GPIO2, lit at 0, its A0 up to 3.2 V, on no GPIO, an input only (WEMOS's schematic

@@ -75,7 +75,7 @@ uiTest('#6645 New Project in Portuguese: the ESP32 type\'s three boards, the Dev
     await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Criar Novo Projeto', [], { what: 'Criar Novo Projeto' });
     await page.fill('.dlg-overlay .wiz-main input[type=text]', 'EspC3Pt');
     const offered = await page.eval(() => [...[...document.querySelectorAll('.dlg-overlay .form-grid > label')].find((l) => l.textContent === 'Placa de Desenvolvimento:').nextElementSibling.options].filter((o) => !o.hidden).map((o) => [o.value, o.textContent]));
-    assert.deepEqual(offered.map(([v]) => v), ['esp32-devkitc', 'esp32-c3-devkitm', 'esp32-s3-devkitc', 'xiao-esp32c3', 'xiao-esp32s3', 'd1-mini', 'nodemcu-v1']);
+    assert.deepEqual(offered.map(([v]) => v), ['esp32-devkitc', 'esp32-c3-devkitm', 'esp32-s3-devkitc', 'xiao-esp32c3', 'xiao-esp32s3', 'esp32c3-supermini', 'd1-mini', 'nodemcu-v1']);
     const index = await page.eval(() => [...document.querySelectorAll('.dlg-overlay .wiz-main select')].indexOf([...document.querySelectorAll('.dlg-overlay .form-grid > label')].find((l) => l.textContent === 'Placa de Desenvolvimento:').nextElementSibling));
     // (the ESP32 DevKitC's examples offered on it, the C3's own on the C3's: each bench wired to its board's pins)
     const examples = () => page.eval(() => [...document.querySelectorAll('.dlg-overlay option')].filter((o) => /-esp32$/.test(o.value) && !o.hidden).map((o) => o.value));
