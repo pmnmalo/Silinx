@@ -10,6 +10,7 @@ import { VERSION } from './version.js';
 import { foldsToProjectFile } from './fold-name.js';
 import { AVR_FQBN } from './avr-compile.js';
 import { processorProject, starterFiles } from './processor-board.js';
+import { psAlone } from './project-devices.js';
 import { emptyPsProgram, runsPs, withoutPs } from './grade-zynq.js';
 import { programLanguages, withArticle } from './grade-program-format.js';
 import { benchDevices, deviceBoard, exerciseBench, visibleBench } from './grade-bench-format.js';
@@ -66,6 +67,7 @@ function programStarter(ex) {
   return new Map([['silinx.json', `${JSON.stringify(r.project, null, 2)}\n`], [bench.path, bench.text.replaceAll(r.firmware, firmware)], [path, text]]);
 }
 
+const psOwn = n => `the program of ${n.id}'s processors, on the ${deviceBoard(n)}. It is yours to write.`;
 // a bench's exercise's starter (#7894): its bench as the student's copy has it (its wiring the exercise's, or none when it is
 // graded), each processor's program an empty one, each FPGA's top module without ports: they are the student's, as the
 // constraints file that puts them on the board's pins
@@ -81,6 +83,12 @@ function benchStarter(ex, lang, device) {
       const { lang: _, runtime: __, ...rest } = p;   // eslint-disable-line no-unused-vars
       return { ...rest, firmware, ...(made.lang && { lang: made.lang }), ...(made.runtime && { runtime: made.runtime }) };
     }
+    // (a Zynq with no module of its own, #10358: its program an empty one, its EMIO lines the exercise's, with which it needs none)
+    if (psAlone(n)) {
+      texts.set(n.ps, emptyPsProgram(n.ps, psOwn(n)));
+      const { constraints: _, pins: __, ...rest } = withoutPs(p);   // eslint-disable-line no-unused-vars
+      return { ...rest, ps: n.ps, psEmio: n.psEmio, lang: fpgaLang };
+    }
     const top = n.module || n.id, path = `${n.id}/${top}.${fpgaLang === 'vhdl' ? 'vhd' : 'v'}`, own = `the top module of ${n.id}, on the ${deviceBoard(n)}. Its ports and its design are yours to write.`;
     texts.set(path, fpgaLang === 'vhdl' ? ['library ieee;', 'use ieee.std_logic_1164.all;', '', `-- ${top}: ${own}`, ...vhdlEntity(top, { end: 'bare' }), '', `architecture rtl of ${top} is`, 'begin', 'end architecture;', ''].join('\n')
       : [`// ${top}: ${own}`, ...vlogModule(top, { inline: true }), 'endmodule', ''].join('\n'));
@@ -88,7 +96,7 @@ function benchStarter(ex, lang, device) {
     if (n.constraints) texts.set(n.constraints, `${/\.cst$/i.test(n.constraints) ? '//' : '#'} The pins of ${top}'s ports: yours to write.\n`);
     // (a Zynq's program an empty one; its register map and its EMIO lines the student's, as its ports are, #9996)
     if (!runsPs(n)) return { ...p, module: top, lang: fpgaLang };
-    texts.set(n.ps, emptyPsProgram(n.ps, `the program of ${n.id}'s processors, on the ${deviceBoard(n)}. It is yours to write.`));
+    texts.set(n.ps, emptyPsProgram(n.ps, psOwn(n)));
     return { ...withoutPs(p), ps: n.ps, module: top, lang: fpgaLang };
   });
   const bench = `${JSON.stringify({ ...circuit, parts }, null, 2)}\n`;
@@ -99,8 +107,8 @@ function benchStarter(ex, lang, device) {
 /** What a starter project is in, said: its HDL, its board's program, or its bench. */
 export const starterText = (ex, lang) => (isBench(ex) ? `for the bench of ${benchDevices(exerciseBench(ex.bench).system).map(n => n.id).join(', ')}` : isProgram(ex) ? `for the ${mcuBoard(ex.program.board).name}` : `in ${lang === 'vhdl' ? 'VHDL' : 'Verilog'}`);
 
-/** Does the starter's HDL language matter: a module's, a bench's with an FPGA? */
-export const starterHasHdl = ex => (isBench(ex) ? benchDevices(exerciseBench(ex.bench).system).some(isFpga) : !isProgram(ex));
+/** Does the starter's HDL language matter: a module's, a bench's with an FPGA that has one? */
+export const starterHasHdl = ex => (isBench(ex) ? benchDevices(exerciseBench(ex.bench).system).some(n => isFpga(n) && !psAlone(n)) : !isProgram(ex));
 
 /**
  * The starter project of an exercise: Map path -> text (its silinx.json and src/<top>.vhd or .v). `lang`: vhdl or
