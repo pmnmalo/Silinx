@@ -57,12 +57,22 @@ export class PsArm {
   /** Its time, in ps. */
   get time() { return Math.round(this.cpu.cycles * this.model.cyclePs); }
 
-  /** Runs to `t` (ps) or until its error; the program's end is a wait for ever, as on the chip. */
-  runTo(t) {
+  /** Runs to `t` (ps) or until its error; the program's end is a wait for ever, as on the chip. `each` (a debugger's): called
+   *  before each instruction, or each stretch of sleep, true to stop there; `then`: after it. */
+  runTo(t, each = null, then = null) {
     const cpu = this.cpu, n = Math.ceil(t / this.model.cyclePs) - cpu.cycles;
     if (this.error || n <= 0) return;
     try {
-      cpu.run(n);
+      if (!each) cpu.run(n);
+      else {
+        const end = cpu.cycles + n;
+        while (cpu.cycles < end && !cpu.stopped && !cpu.halted) {
+          if (each(cpu)) break;
+          cpu.step(end - cpu.cycles);
+          then(cpu);
+        }
+        cpu.catchUp();
+      }
       if (cpu.stopped) this.error = cpu.stopped.reason;
     } catch (e) {
       if (!(e instanceof Stop)) throw e;

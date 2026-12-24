@@ -21,7 +21,7 @@ const B = new Uint8Array([0xfe, 0xff, 0xff, 0xea]);
 test('#5904 clang\'s and ld.lld\'s steps: each file compiled with gcc\'s options for the Cortex-A9 to its object, then linked by ld.lld with picolibc and compiler-rt\'s builtins; Silinx\'s startup and linker script or the user\'s', () => {
   assert.deepEqual([CLANG_TARGET, CLANG_LIBDIR], ['armv7a-none-eabi', '/usr/arm-none-eabi/lib']);
   assert.deepEqual(PS_CFLAGS, ['-mcpu=cortex-a9', '-marm', '-mfloat-abi=soft', '-mno-unaligned-access', '-O2', '-g', '-Wall', '-ffreestanding']);
-  const cc = (u, o) => ({ tool: 'clang', args: ['--target=armv7a-none-eabi', ...PS_CFLAGS, '-c', u, '-o', o] });
+  const cc = (u, o) => ({ tool: 'clang', args: ['--target=armv7a-none-eabi', ...PS_CFLAGS, '-gno-key-instructions', '-c', u, '-o', o] });   // (clang's own: each line a breakpoint's, #4690)
   const link = ['-L/usr/arm-none-eabi/lib', '--start-group', '-lc', '-lclang_rt.builtins', '--end-group', '-o', 'out/zybo.elf', '-Map=out/zybo.map'];
   const prog = psProgram(zybo, ['zybo/ps/main.c', 'zybo/ps/lib/util.c']);
   assert.deepEqual(psClangSteps({ prog, units: ['src/lib/util.c', 'src/main.c'] }), [

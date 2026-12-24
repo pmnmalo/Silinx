@@ -30,9 +30,9 @@ export const mcuOfFile = (p) => (S.project ? mcuOfSources(S.project, { files: fi
 // (every architecture's that takes C, that takes MicroPython: its languages, core/device-classes.js)
 const cLines = (c) => !!archLangs(c)?.includes('c');
 /** Whether the editor of `p` has a breakpoint gutter (#6565, #6618, #6619, #6649): a processor's assembly program, an
- *  Arduino's sketch, a PIC24's, an STM32's or a Pico's C (#7069, #7068, #9231), an ESP32's or a Pico's MicroPython; a VHDL or a Verilog file, its test bench's
+ *  Arduino's sketch, a PIC24's, an STM32's or a Pico's C (#7069, #7068, #9231), a Zynq's PS's (#4690), an ESP32's or a Pico's MicroPython; a VHDL or a Verilog file, its test bench's
  *  Simulate's (#6650). */
-export const debuggable = (p) => { const c = cpuOfFile(p); return /\.(vhdl?|v|sv)$/i.test(p) || !!c && (/\.(asm|s)$/i.test(p) || (cLines(c) && /\.(ino|c|cpp)$/i.test(p)) || (runsPython(c) && /\.py$/i.test(p))); };
+export const debuggable = (p) => { const c = cpuOfFile(p); return /\.(vhdl?|v|sv)$/i.test(p) || !!c && (/\.(asm|s)$/i.test(p) || ((cLines(c) || c === 'ps') && /\.(ino|c|cpp)$/i.test(p)) || (runsPython(c) && /\.py$/i.test(p))); };
 /** A processor's source's checks, the editor's (its text) and Check Syntax's: its diagnostics. */
 export const cpuDiagnostics = (path, text, cpu) => checkCpuC(text, path, cpu, { files: filesState.fileTree || [] }).diagnostics;
 /** A processor's C's name (Check Syntax's "Analyzing XC16 C file"). */

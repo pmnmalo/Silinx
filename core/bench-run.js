@@ -40,6 +40,7 @@ import { isCByChoice, isMsp430 } from './bench-plan.js';
 
 import { sdText } from './circuit-sd.js';
 import { psBuilt } from './zynq-ps-compile.js';
+import { psNodeDebug } from './zynq-ps-debug.js';
 import { displayText } from './circuit-shields.js';
 
 export { esp32EngineText };   // (the views' console lines, #5658)
@@ -168,11 +169,15 @@ export async function systemInputs(sys, { ports = {}, nodePorts = {}, netlist, f
   for (const q of plan.ps ?? []) {
     // (its compiled program, #4690: the ELF Compile PS Program made of the sources as they are now)
     if (q.engine === 'arm') {
-      const r = await psBuilt(sys.nodes.find(x => x.id === q.node), await (projectFiles ?? nodeFiles)?.(q.node) ?? [], firmware);
+      const n = sys.nodes.find(x => x.id === q.node), files = await (projectFiles ?? nodeFiles)?.(q.node) ?? [], r = await psBuilt(n, files, firmware);
       if (r.error) return { error: r.error };
-      fw[q.id] = r;
+      const debug = psNodeDebug(n, files, r.data);   // (its lines, its globals, its breakpoints: an STM32's)
+      fw[q.id] = debug ? { ...r, vars: debug.vars, debug, breaks: nodeBreaks(debug, breakpoints) } : r;
       continue;
     }
+    // (its breakpoints: the compiled program's alone)
+    const own = q.program.slice(0, q.program.lastIndexOf('/') + 1), lost = breakpoints.find(b => String(b?.file ?? '').startsWith(own));
+    if (own && lost) notes.push(`${q.node}: the breakpoints of its PS's program (${lost.file}:${lost.line}) are not used: its C is interpreted. Set PS program simulated as to Compiled ARM code in its Properties`);
     try { fw[q.id] = { name: q.program, data: await firmware(q.program) }; } catch (e) { return { error: `${q.node}: its PS's program ${q.program} cannot be read: ${e.message}` }; }
   }
   const regmaps = {};

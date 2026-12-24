@@ -323,6 +323,8 @@ console, with how long to run to see it started. It shows:
   **Build** has run.
   In an ESP32's MicroPython program (its .py) the same by its Python lines, with no Build: the call stack by its
   functions, its top level named as its file; its **Variables** panel shows its global variables as Python prints them.
+  A Zynq's PS program the same, in Simulate Bench, once its Properties' **PS program simulated as** is Compiled ARM code and
+  Compile PS Program has built it; interpreted, its C does not stop at breakpoints, and the console says so.
   A Pico's MicroPython the same; a run with a breakpoint in its program (or Try it's, which Pause may stop) starts its
   program a little later and each of its lines takes some microseconds more of the Pico's time (a stop none). A
   CircuitPython program (its code.py) the same.

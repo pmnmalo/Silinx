@@ -29,13 +29,14 @@ export const isArmElf = (b) => isElf32(b, ARM.machine);
 export const stm32Debug = (elf, names) => (isArmElf(elf) ? elfDebug(elf, names, ARM) : null);
 
 /** A 32-bit ELF's debug information, any processor's whose code addresses are its PC's (an STM32's; an MSP430's, #7071):
- *  stm32Debug's, its globals those in `ram` ([first, past the last]); a function's address its Thumb bit clear. */
-export function elfDebug(elf, names, { ram }) {
+ *  stm32Debug's, its globals those in `ram` ([first, past the last]); a function's address its Thumb bit clear; `zero`: a
+ *  program of its own may start at 0 (a Zynq's, #4690). */
+export function elfDebug(elf, names, { ram, zero = false }) {
   const lines = [], seen = new Set();
   // (a sequence the linker left out, its function never called: its addresses from 0, skipped)
   let skip = false, first = true;
   for (const r of dwarfLines(elf)) {
-    if (first) { skip = r.addr === 0; first = false; }
+    if (first) { skip = r.addr === 0 && !zero; first = false; }
     if (r.end) { first = true; continue; }
     const file = names[r.file];
     if (skip || !r.stmt || !file || !r.line) continue;

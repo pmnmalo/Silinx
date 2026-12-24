@@ -13,7 +13,7 @@ export function elfSections(elf) {
   const b = bytesOf(elf);
   if (b.length < 52 || b[0] !== 0x7f || b[1] !== 0x45 || b[2] !== 0x4c || b[3] !== 0x46 || b[4] !== 1) return [];
   const v = view(b), shoff = v.getUint32(32, true), shsize = v.getUint16(46, true), shnum = v.getUint16(48, true), shstr = v.getUint16(50, true);
-  const raw = Array.from({ length: shnum }, (_, i) => { const o = shoff + i * shsize; return { nameAt: v.getUint32(o, true), type: v.getUint32(o + 4, true), addr: v.getUint32(o + 12, true), offset: v.getUint32(o + 16, true), size: v.getUint32(o + 20, true), link: v.getUint32(o + 24, true) }; });
+  const raw = Array.from({ length: shnum }, (_, i) => { const o = shoff + i * shsize; return { nameAt: v.getUint32(o, true), type: v.getUint32(o + 4, true), flags: v.getUint32(o + 8, true), addr: v.getUint32(o + 12, true), offset: v.getUint32(o + 16, true), size: v.getUint32(o + 20, true), link: v.getUint32(o + 24, true) }; });
   const names = raw[shstr]?.offset ?? 0;
   return raw.map(({ nameAt, ...s }) => ({ name: cstr(b, names + nameAt), ...s }));
 }

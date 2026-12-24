@@ -4507,6 +4507,17 @@ The bench's Try it:
   RA in LR's place: a call is an instruction that leaves in RA the address after it, 2 or 4 bytes on. A program that crashes
   loops in `Default_Handler`: Pause shows it in the call stack, called from the line that crashed. A watchdog's reset empties the
   call stack. Its registers are RA, SP … T6, by the calling convention's names.
+- **A Zynq's PS program** (#4690, `core/zynq-ps-debug.js`, `core/bench-sim-zynq-arm.js`), of a device whose `psEngine` is
+  `arm`: as an STM32's C, by the same ELF reader and `ArmCalls`, before each of the Cortex-A9 emulator's instructions, its node
+  `<id>_ps`. Its lines are those of the `ps/` folder's C and assembly in the ELF Compile PS Program made; Silinx's own
+  startup code has none. Its globals are the ELF's writable data in the on-chip memory (a constant is none), its registers R0
+  to R12, SP, LR (its mode's), PC and CPSR. An exception's handler is called from the instruction that raised it, and
+  out of it is that instruction or the next one, as its handler returns. Its variables, its registers and its pins (its
+  PS LEDs, its registers in the PL) are in the waves, as the other processors'. The editor of a `ps/` file has the
+  breakpoint gutter whatever the engine; a run by the C interpreter does not stop, and says so in a warning with the first one:
+  `zybo: the breakpoints of its PS's program (zybo/ps/main.c:6) are not used: its C is interpreted. Set PS program simulated
+  as to Compiled ARM code in its Properties`. The browser edition's clang makes each line a statement of the line
+  table's, as a Pico's.
 - **A PIC24's C** (#7069, `core/pic24-c-debug.js`): XC16 compiles with `-g` (its `.hex` the same), and its Build keeps
   `out/<id>.elf` as the sketch's is kept (`build/nodes/<id>/firmware.elf.b64`, when it is XC16's ELF, elf32-pic30, its
   machine EM_DSPIC30F). XC16's ELF keeps a program word in 4 bytes (its 24 bits and a phantom byte) at its PC, and its
