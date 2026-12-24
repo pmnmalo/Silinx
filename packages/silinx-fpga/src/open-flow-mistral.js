@@ -6,6 +6,7 @@
 // Silinx's package, @silinx/nextpnr-mistral, built in nextpnr-spartan's CI with Mistral's routing data of the e50f and the
 // sx120f: the DE0-CV's, the DE1-SoC's and the DE10-Nano's devices). Experimental, as nextpnr-mistral is upstream.
 import { scriptSynthesis } from './synth-script.js';
+import { mlabSynthesis } from './cyclone5-mlab.js';
 import { QSF } from './qsf.js';
 import { portBits, nextpnrNames } from './nextpnr-ports.js';
 import { mountNextpnrTiming } from './nextpnr-timing.js';
@@ -144,6 +145,6 @@ function mountMistral(ctx) {
 export const MISTRAL = {
   id: 'cyclone5', mount: mountMistral, steps: MISTRAL_STEPS, constraints: QSF,
   // (-nodsp: nextpnr-mistral has no place for the DSP blocks' MISTRAL_MUL18X18 yet: the multipliers in the logic)
-  synth: scriptSynthesis({ script: top => `synth_intel_alm -family cyclonev -nodsp -top ${top}`, utilization: mistralUtilization }),
+  synth: mlabSynthesis(o => scriptSynthesis({ ...o, utilization: mistralUtilization }), top => `synth_intel_alm -family cyclonev -nodsp -top ${top}`),
   synthName: (id, resource) => NAMES[id] || resource?.report || id,
 };
