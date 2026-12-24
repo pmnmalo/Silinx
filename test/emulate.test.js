@@ -366,10 +366,10 @@ architecture rtl of top is begin led_n <= rst_n & dip_n; end rtl;`;
     ['led_n', 'led', 'led_n'], ['led_n', 'led', 'led_n'], ['led_n', 'led', 'led_n']]);
   assert.deepEqual(w.unmapped, []);
   assert.deepEqual([res('dip_n').extra.activeLow, res('dip_n').pull, res('rst_n').extra.activeLow], [true, 'up', true]);
-  // (another board's switches of another name stay what they were: the MachXO3 Starter Kit's sw_n)
+  // (another board's of another name too, #10328: the MachXO3 Starter Kit's sw_n)
   const mx3 = BOARDS.find((b) => b.id === 'machxo3-sk'), sw = mx3.resources.find((x) => x.name === 'sw_n');
   const e = elaborate(compile([{ path: 'top.vhd', lang: 'vhdl', text: src.replace(/dip_n/g, 'sw_n') }]), 'top');
-  assert.equal(boardWiring({ ports: e.top.ports, assignments: { 'sw_n<0>': { loc: sw.pins[0] } }, board: mx3 }).bits[0].kind, 'other');
+  assert.equal(boardWiring({ ports: e.top.ports, assignments: { 'sw_n<0>': { loc: sw.pins[0] } }, board: mx3 }).bits[0].kind, 'sw');
 });
 // #6762: the Terasic boards' HEXn displays, a port each (no multiplexing), active low, their decimal point on the
 // DE10-Lite's 8th pin; the DE2-115's LCD on its 8-bit lcd_d

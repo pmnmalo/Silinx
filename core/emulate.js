@@ -32,13 +32,10 @@ function kindOf(res) {
   if (res.group === 'Clock') return 'clk';
   if (/^btn_/.test(res.name)) return 'btn';       // e.g. btn_north on the Spartan-3E Starter Kit
   if (res.group === 'LEDs' && res.dir === 'out') return 'led';   // e.g. the iCEBreaker's red and green LEDs (#2511)
-  // a module on a board's headers (core/emulate-headers.js, #5641): its switches and buttons
-  if (res.extra?.module && res.group === 'Switches' && res.dir === 'in') return 'sw';
-  if (res.extra?.module && res.group === 'Buttons' && res.dir === 'in') return 'btn';
-  // a board's own button of another name, its reset (the Arty A7's RESET ck_rst, the Nexys A7's CPU RESET cpu_resetn, #6635)
-  if (res.group === 'Buttons' && res.dir === 'in' && /reset|rst/i.test(res.name)) return 'btn';
-  // a board's own DIP switch (the Tang Primer 20K's dip_n, #6642): its switches
-  if (res.group === 'Switches' && res.dir === 'in' && res.name === 'dip_n') return 'sw';
+  // its switches and buttons by their group, whatever their names (#10328): a DIP switch (the Tang Primer 20K's dip_n, the
+  // MachXO3 Starter Kit's sw_n, the Elbert V2's dip), a reset (the Arty A7's ck_rst, #6635), a header's module's (#5641)
+  if (res.group === 'Switches' && res.dir === 'in') return 'sw';
+  if (res.group === 'Buttons' && res.dir === 'in') return 'btn';
   if (/^hex\d+$/.test(res.name)) return 'hex';   // (a 7-segment digit of its own, one port each: Terasic's HEXn, #6762)
   return KIND[res.name] || 'other';
 }

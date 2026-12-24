@@ -6,7 +6,7 @@ import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 import { resolveBoard } from '../../server/devices.js';
-import { tryOwnOnBench, stopBench, boardArtOf, boardGeometry, boardArtTexts } from './try-device.js';
+import { tryOwnOnBench, stopBench, boardArtOf, boardGeometry, boardArtTexts, clickOnBoard } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -93,6 +93,30 @@ uiTest('#6184 the MachXO3L kit\'s variant on the bench: its FPGA and its name th
   const xs = await boardArtTexts(page, node);
   assert.ok('MachXO3L Starter Kit' in xs && 'LCMXO3L-6900C' in xs, Object.keys(xs).join(' | '));
 });
+
+// (#10328: they read as on and a click did nothing; closed reads 0, an LED lit at 0: each switch on lights its LED)
+uiTest('#10328 the DIP switches of the MachXO3LF Starter Kit, the CrossLink-NX Evaluation Board and the Elbert V2: off in Try it, turned by a click', E, async (page) => {
+  for (const [board, sw, led, n, low] of [['machxo3-sk', 'sw_n', 'led_n', 4, true], ['crosslink-nx-evn', 'sw_n', 'led_n', 8, true], ['elbert-v2', 'dip', 'led', 8, false]]) {
+    const vec = `std_logic_vector(${n - 1} downto 0)`;
+    const text = `library ieee; use ieee.std_logic_1164.all;\nentity dips is port (${sw} : in ${vec}; ${led} : out ${vec}); end dips;\narchitecture rtl of dips is begin ${led} <= ${low ? '' : 'not '}${sw}; end rtl;\n`;
+    const name = `Dips-${board}`;
+    await makeProject(env, { name, board, device: resolveBoard(board).device, files: { 'src/dips.vhd': text }, top: 'dips' });
+    await page.openProject(name);
+    assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true);
+    const art = await boardArtOf(page, await tryOwnOnBench(page));
+    const until = (leds) => page.waitFor((s, l) => [...document.querySelectorAll(`${s} rect.circ-bd-on`)].map((e) => e.dataset.part).sort().join() === l, [art, [...leds].sort().join()], { what: `${board}: ${leds.join() || 'no LED'} lit`, timeout: 30000 });
+    // (one turned: its LED alone, so the others read as off)
+    await clickOnBoard(page, art, `${sw}0`);
+    await until([`${led}0`]);
+    await clickOnBoard(page, art, `${sw}${n - 1}`);
+    await until([`${led}0`, `${led}${n - 1}`]);
+    await clickOnBoard(page, art, `${sw}0`);
+    await clickOnBoard(page, art, `${sw}${n - 1}`);
+    await until([]);
+    await stopBench(page);
+  }
+  noWarnings(page);
+}, { timeout: 240000 });
 
 uiTest('#6184 the STEP-MXO2 and the MachXO3LF Starter Kit in Portuguese: the drawings\' silkscreen as on the board', E, async (page) => {
   const setLang = (l) => page.eval(async (x) => { (await import('/js/i18n.js')).setLanguage(x); }, l);
