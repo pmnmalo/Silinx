@@ -25,7 +25,7 @@ const SYS = JSON.stringify({ format: 'silinx-system', version: 2, name: 'g', nod
   { id: 'term', kind: 'terminal', interfaces: [{ name: 'serial', kind: 'uart', baud: 9600, frame: '8N1' }], x: 300, y: 260 },
 ], links: [{ id: 'console', kind: 'uart', a: 'term.serial', b: 'fpga.uart' }] }, null, 2);
 const PROG = ['ldi r16, 0x04', 'out 0x0a, r16', 'out 0x0b, r16', 'loop:', 'rjmp loop'];   // D2 an output, high
-const W5 = "c1: uno's D2, a 5 V output, drives fpga's btn (pin G12), a 3.3 V input of the FPGA (LVCMOS33): a level shifter or a divider on the real boards";
+const W5 = "c1: uno's D2, a 5 V output, drives fpga's btn (pin G12), a 3.3 V input of the FPGA (LVCMOS33): the real board may be damaged; use a level shifter or a divider";
 // the console's lines of the last Check Bench
 const checkRun = (page) => page.eval(() => { const ls = [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent.trim()).filter(Boolean); return ls.slice(ls.lastIndexOf('Started : "Check Bench" of bench.circ.json.')); });
 const model = (page) => page.eval(() => window.Silinx.active.circuitEditor.getModel());
@@ -79,11 +79,11 @@ uiTest('#5213 a GPIO link: the Uno\'s D2 and the FPGA\'s BTN0 joined by the Cabl
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-canvas`), [CED], { what: 'the bench again' });
   await page.eval(() => window.Silinx.active.circuitEditor.select({ kind: 'cable', id: 'c1' }));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-selection h3`)?.textContent === 'Cable c1', [CED], { what: 'its Properties' });
-  assert.deepEqual(await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-selection .asm-field`)].map((f) => [f.querySelector('span').textContent, f.querySelector('input').value]), CED),
-    [['Carries', 'GPIO · 1 wire'], ['From', 'uno.gpio1'], ['To', 'fpga.gpio1']]);
+  assert.deepEqual(await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-selection .asm-field`)].map((f) => { const i = f.querySelector('input'); return [f.querySelector('span').textContent, i.type === 'checkbox' ? i.checked : i.value]; }), CED),
+    [['Carries', 'GPIO · 1 wire'], ['From', 'uno.gpio1'], ['To', 'fpga.gpio1'], ['Level shifter', false]]);
   try {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
-    await page.waitFor((ed) => [...document.querySelectorAll(`${ed} .circ-selection .asm-field span`)].map((x) => x.textContent).join() === 'Leva,De,Para', [CED], { what: 'Portuguese' });
+    await page.waitFor((ed) => [...document.querySelectorAll(`${ed} .circ-selection .asm-field span`)].map((x) => x.textContent).join() === 'Leva,De,Para,Conversor de nível', [CED], { what: 'Portuguese' });
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }

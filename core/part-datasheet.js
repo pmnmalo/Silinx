@@ -25,6 +25,8 @@ const LEVELS = {
   ttl: ['Supply VCC 5 V ± 5 %', 'Input levels: VIH ≥ 2.0 V (a 1), VIL ≤ 0.8 V (a 0)', 'Output levels: VOH ≥ 2.7 V, VOL ≤ 0.5 V'],
   cmos: ['Supply VDD 3 V to 15 V (5 V on this bench)', 'Input levels: VIH ≥ 70 % of VDD (a 1), VIL ≤ 30 % of VDD (a 0)', 'Outputs swing from rail to rail'],
 };
+/** The least voltage an input of an IC of the family `family` reads high at the supply `volts` (V), as LEVELS says it; null: not known. */
+export const icVih = (family, volts) => (family === 'ttl' && volts === 5 ? 2 : family === 'cmos' && volts >= 3 && volts <= 15 ? +(0.7 * volts).toFixed(2) : null);
 const FN = {
   and: (v) => v.every(Boolean), or: (v) => v.some(Boolean), nand: (v) => !v.every(Boolean), nor: (v) => !v.some(Boolean),
   xor: (v) => v.filter(Boolean).length % 2 === 1, xnor: (v) => v.filter(Boolean).length % 2 === 0, not: (v) => !v[0], buf: (v) => !!v[0],

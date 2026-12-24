@@ -32,7 +32,7 @@ const system = (over = {}) => normalizeSystem({ format: 'silinx-system', version
   { id: 'fpga', kind: 'fpga', module: 'i2c_leds', board: 'basys2', variant: '250', pins: { clk: 'B8', scl: 'B2', sda: 'A3' }, interfaces: [{ name: 'bus', kind: 'i2c', scl: 'scl', sda: 'sda', ...over.fpga }] },
   { id: 'uno', kind: 'mcu', board: 'arduino-uno', firmware: 'fw/i2c.hex', interfaces: [{ name: 'Wire', kind: 'i2c', ...over.uno }] },
 ], links: [{ id: 'i2c', kind: 'i2c', a: 'uno.Wire', b: 'fpga.bus' }] });
-const W5 = (pin, port, loc) => `warning: i2c: uno's ${pin}, a 5 V output, drives fpga's ${port} (pin ${loc}), a 3.3 V input of the FPGA (LVCMOS33): a level shifter or a divider on the real boards`;
+const W5 = (pin, port, loc) => `warning: i2c: uno's ${pin}, a 5 V output, drives fpga's ${port} (pin ${loc}), a 3.3 V input of the FPGA (LVCMOS33): the real board may be damaged; use a level shifter or a divider`;
 let netlist;
 const fpgaNetlist = async () => (netlist ??= await netlistOf(designOf([{ path: 'src/i2c_leds.vhd', lang: 'vhdl', role: 'design', text: SRC }], 'i2c_leds'), { run: yosysNode }));
 

@@ -2,6 +2,7 @@
 // for them on a board (what the New Project wizard and Update Constraints do), for every device the
 // examples run on.
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compile, elaborate } from '../core/compile.js';
@@ -171,4 +172,10 @@ export async function silinxFlow(dir, project, steps = ['synth', 'translate', 'm
   const job = createJob('example', j => runOpenImplementation(j, { project, projectDir: dir, steps }));
   while (job.status === 'running') await new Promise(r => setTimeout(r, 200));
   return job;
+}
+
+/** The bench of the example `name` with its cables through no level shifter (#5498): their levels compared, its text. */
+export function bareBench(name) {
+  const m = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples', name, 'bench/bench.circ.json'), 'utf8'));
+  return `${JSON.stringify({ ...m, cables: m.cables.map(({ shifter, ...c }) => c) }, null, 2)}\n`;
 }

@@ -47,6 +47,14 @@ test('#6328 edit_circuit\'s cable on a System\'s bench; check_system says its wi
   assert.deepEqual([bad.error, bad.text], [true, 'edit_circuit: operation 0 (reshape): bend: [dx, dy], two whole numbers of grid steps (at most 400 each way), the cable\'s middle moved by (nothing written)']);
   assert.equal((await ok('edit_circuit', { project: 'cb', path: BENCH, operations: [{ op: 'reshape', id: 'c1', bend: [0, 0] }] })).text.split('\n')[0], 'c1: its own route');
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(P.projectDir('cb'), BENCH), 'utf8')).cables, [{ id: 'c1', a: 'esp.UART2', b: 'fpga.uart' }]);
+  // (through a level shifter, #5498: set's shifter, as its Properties'; refused, nothing written)
+  const on = await ok('edit_circuit', { project: 'cb', path: BENCH, operations: [{ op: 'set', id: 'c1', shifter: true }] });
+  assert.equal(on.text.split('\n')[0], 'c1: through a level shifter, its levels not compared');
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(P.projectDir('cb'), BENCH), 'utf8')).cables, [{ id: 'c1', a: 'esp.UART2', b: 'fpga.uart', shifter: true }]);
+  assert.ok((await ok('check_drawing', { project: 'cb', file: BENCH })).text.includes('link c1: UART esp.UART2 ↔ fpga.uart, through a level shifter'));
+  const none = await call('edit_circuit', { project: 'cb', path: BENCH, operations: [{ op: 'set', id: 'c9', shifter: true }] });
+  assert.deepEqual([none.error, none.text], [true, 'edit_circuit: operation 0 (set): no cable c9 in the circuit (nothing written)']);
+  assert.equal((await ok('edit_circuit', { project: 'cb', path: BENCH, operations: [{ op: 'set', id: 'c1', shifter: false }] })).text.split('\n')[0], 'c1: through no level shifter');
   // (the example bench-only, #6477: its System its bench's)
   const c = await ok('check_drawing', { project: 'cb', file: BENCH });
   assert.deepEqual(c.data.errors, []);

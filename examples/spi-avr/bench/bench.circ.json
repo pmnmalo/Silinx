@@ -58,7 +58,8 @@
     {
       "id": "spi",
       "a": "uno.SPI",
-      "b": "fpga.bus"
+      "b": "fpga.bus",
+      "shifter": true
     }
   ],
   "vhdlStandard": "2008"

@@ -9,6 +9,8 @@ import { partDef, partPins, partHoles, partCorners, BB_COLS, BB_ROWS, BB_RAILS, 
 import { portName } from '/core/circuit.js';
 import { drawPart2, lampLook } from './circuit-draw-parts.js';
 import { drawPkgBits } from './circuit-draw-bits.js';
+import { takes5V } from '/core/board-description.js';
+import { t } from './i18n.js';
 import { drawBoard, drawNodePart } from './circuit-draw-board.js';
 import { drawShield } from './circuit-draw-shield.js';
 import { drawCables } from './circuit-draw-cables.js';
@@ -318,8 +320,10 @@ function partSvg(turned, selected, { levels, leds, glow = null, lcds = null, ole
   const ioR = (q) => Math.min(3, ...pins.filter((o) => o !== q).map((o) => Math.hypot(o.x - q.x, o.y - q.y) * P * 0.45));
   for (const q of pins) {
     const lv = levels?.(p.id, q.n), port = portOf(q);
+    // (a processor's pin that takes 5 V: on what condition, its data sheet's, #5498)
+    const when = d.board && !q.onboard ? takes5V(d.board, d.pins.find((x) => x.n === q.n)?.as ?? q.name) : null;
     g.append(sv('circle', { cx: px(q.x), cy: px(q.y), r: ['ic', 'drawn', 'model'].includes(d.kind) ? 3.4 : q.onboard ? ioR(q) : 3, class: `circ-pin${q.onboard ? ' circ-io-pin' : ''}${lv ? ` ${LEVEL_CLS[lv]}` : ''}` },
-      sv('title', {}, `${p.id} pin ${q.n}${String(q.n) === q.name ? '' : ` (${q.name})`}${port ? ` = ${port}` : ''}${lv ? `: ${lv}` : ''}`)));
+      sv('title', when ? { 'data-no-i18n': 'true' } : {}, `${p.id} pin ${q.n}${String(q.n) === q.name ? '' : ` (${q.name})`}${port ? ` = ${port}` : ''}${lv ? `: ${lv}` : ''}${when ? ` · ${t(`takes 5 V only ${when}`)}` : ''}`)));
   }
   return turnWhole(g, turned, true);
 }

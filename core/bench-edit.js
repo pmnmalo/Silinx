@@ -473,6 +473,6 @@ export function describeSystem(sys, { paths = null } = {}) {
     lines.push(`node ${n.id}: ${what}${lang ? `, in ${lang}` : ''}${ps ? `; ${ps}` : ''}`);
     for (const f of n.interfaces) lines.push(`  ${ifaceText(n, f)}`);
   }
-  for (const l of sys.links) lines.push(`link ${l.id}: ${l.kind === 'i2c' ? 'I²C' : String(l.kind).toUpperCase()} ${l.a} ↔ ${l.b}`);
+  for (const l of sys.links) lines.push(`link ${l.id}: ${l.kind === 'i2c' ? 'I²C' : String(l.kind).toUpperCase()} ${l.a} ↔ ${l.b}${l.shifter ? ', through a level shifter' : ''}`);
   return lines;
 }

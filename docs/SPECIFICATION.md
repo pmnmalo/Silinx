@@ -169,9 +169,10 @@ Which pins of a 3.3 V processor board take 5 V is there too, pin by pin and not 
 named with the condition it gives (`tolerance`): the PIC24's by its table of input levels, as digital inputs; the Pico
 2's GP0 to GP25, while the board is powered; the Blue Pill's and the Nucleo's marked FT, their internal pull-ups and
 pull-downs off. The ESP32s' and the MSP430s' take none. Where no source has been read (the RP2040, the nRF52833, the
-FPGAs) it is not known. A 5 V board's pins (an Uno's, a Nano's, a Mega
-2560's, a Leonardo's) are at 5 V themselves: nothing to say of them there. What a board has on it (a button, an LED) is
-drawn at its own pin's level.
+FPGAs) it is not known, and the check takes the pin as one that does not. A 5 V board's pins (an Uno's, a Nano's, a Mega
+2560's, a Leonardo's) are at 5 V themselves: nothing to say of them there. The least voltage a pin reads high and the
+least its own high is (`vih`, `voh`) are there as well, by its chip and its I/O standard, where a data sheet was read.
+What a board has on it (a button, an LED) is drawn at its own pin's level.
 
 What each pin of a processor board can do is told once too (`core/board-functions.js`): GPIO, ADC, PWM, and the
 UARTs', SPIs' and I²Cs' signals, read from the tables the bench's engines run by, each chip's its own, from its
@@ -283,7 +284,7 @@ its analog header's pins, the XADC's VAUXP and VAUXN: the Basys 3's JXADC (XA1 V
 spirit of SystemC/TLM's loosely-timed models and FMI's co-simulation:
 
 - **typed ports**, each with its direction, its cable kind and its electrical level (3.3 V or 5 V), so that the check
-  sees a 5 V output on a 3.3 V input whatever the devices are;
+  sees an output on an input of a lower level (5 V on 3.3 V, 3.3 V on 1.8 V) whatever the devices are;
 - **an advance to `t1`**, the inputs' events applied at their times, the outputs' events returned with theirs;
 - **the cable's lookahead**, its latency, which bounds the window (as today);
 - **the state saved and restored**, so that a run is deterministic and can be repeated from any point: grading needs
@@ -1421,7 +1422,8 @@ it needs the emulation.
   temperature sensor, the LCD, the EEPROM), behind the device contract (`pic24Contract`, its fidelity notes); its firmware
   is a `.hex` (no `.elf`). Its board is matched by its PKOB4's USB id (Microchip's vendor 04d8, any product but the
   MCP2221A's 00dd, its USB-UART, #8492). The Parts panel's **Explorer 16/32** places one on the bench; the check warns of a 5 V output on its 3.3 V
-  inputs as on an FPGA's; a bench's UART cable takes the USB-UART's place (a terminal device is the computer on its USB).
+  inputs as on an FPGA's, but on those that take 5 V as digital inputs (#5496); a bench's UART cable takes the USB-UART's
+  place (a terminal device is the computer on its USB).
   Its SPI and I²C cables (#6074) are the PIC24 the master, as the Arduino's: an SPI interface is one of its mikroBUS
   sockets' (`mikroBUS_A`: SCK RG6, MOSI RG8, MISO RG7, SS RG9; `mikroBUS_B`: SCK RB0, MOSI RF8, MISO RD2, SS RB2),
   where the program maps an SPI module through PPS (SS its own pin); its I²C interface `I2C1` is I2C1's pins (SCL
@@ -1691,7 +1693,7 @@ be in any order, and a file may hold several programs, each numbered on its own.
 
 | Cable | Signals | Its parameters | Checked |
 |---|---|---|---|
-| GPIO | 1..n wires | direction | one driver per wire, directions, **5 V outputs on a 3.3 V input** (a warning: a real lesson) |
+| GPIO | 1..n wires | direction | one driver per wire, directions, **an output on an input of a lower level**, 5 V on 3.3 V, and one of a higher level that may not read its high (warnings) |
 | UART | TX → RX, RX ← TX | baud, frame (8N1…) | the same baud and frame at both ends, TX crossed with RX |
 | SPI | SCLK, MOSI, MISO, CS | mode, frequency | one master, the same mode |
 | I²C | SDA, SCL (open-drain) | addresses | pull-ups, no two devices at one address |
@@ -1838,14 +1840,45 @@ wires too (two drivers), while one the cable takes from the board, an output, th
 oscilloscope's probe on a UART's TX, #8806: the run's scheduler gives that output a link to each), and a net of the
 circuit whose other parts are all meters and probes (an oscilloscope, a voltmeter, a logic probe) only reads its board's
 pin, whichever way it goes (a probe on a UART's RX, #8844: it is fed what drives the pin, the cable's other end, or the
-processor's pin itself, and drives nothing); a 5 V output on a
-3.3 V FPGA input (a warning); a device that joins nothing (a warning): a board of the bench no cable, wire nor part reaches
+processor's pin itself, and drives nothing); an overvoltage, an output on an input of a lower level, and a high its input may
+not read (below, warnings);
+a device that joins nothing (a warning): a board of the bench no cable, wire nor part reaches
 (#9258), but the bench's only device. In the interface it saves the open documents first (#9259: what the editors show is
 checked; one that cannot be saved stops it), and its errors and warnings stay in the Errors and Warnings tabs until it runs
 again (#9260), beside the bench editor's own live ones: a device both say joins nothing is listed once, the editor's. The MCP's description before its messages (#9169)
 counts the bench's devices and cables, the bench's own circuit not one of its devices, and says each device's language its
 program's: a microcontroller's firmware built from an assembly program (`uno/i2c.asm`, `.S`) in assembly, whatever its base
 language (C, which joins assembly).
+
+**An overvoltage is a warning** (the maintainer's decision, #5498): an output whose level is above that of the input it
+drives, 5 V on 3.3 V, 3.3 V on 1.8 V and every other pair, does not stop the simulation; the check says that the real board
+may be damaged, and to use a level shifter or a divider. It is checked on a cable's wires and on the nets of the bench's
+circuit with a board's input on them, once a net. There a processor's pin goes the way its device's interfaces say, as on
+the cables (a UART's TX and RX, an SPI bus's lines, a GPIO's direction), or its board (an ESP32's GPIO34, an input only);
+where nothing says it, the warning has the condition (`if A1 D2 drives it, the real board may be damaged`), and a pin known
+to drive the net is said before one that may. An IC's output is at the level of the supply its VCC is on, and a supply's
+rail at its own; an open-collector output, an IC of two supplies (a level shifter), a switch and a module have no level
+known. On a processor's pin whose data sheet says it takes 5 V (#5496) the check says nothing (the maintainer's decision):
+the condition it gives is in the pin's tip, on the bench's drawing and in a cable's Wiring (`takes 5 V only while its board
+is powered`). A level not known is not compared; a 5 V tolerance not known is taken as none.
+
+**A high that may not be read is a warning too** (#5498): an output of a lower supply than the input it drives, 3.3 V on
+5 V, whose high is under what the input needs to read a 1: `the input may not read it high (at least 2.9 V, it needs 3
+V); use a level shifter`. The two levels are the data sheets' (`core/board-description.js` HIGHS, each with its document
+and table): the least high the output gives (VOH) and the least the input reads high (VIH), known for the Spartan-3E's
+I/O standards and the Arduinos' chips, each its own: at 5 V the ATmega328P (an Uno, a Nano) and the ATmega2560 need 3 V,
+the ATmega32U4 (a Leonardo) 1.9 V, so it reads a Basys2's high; an IC's inputs need what its family does at its
+supply (74LS 2 V, 4000 70 % of it). An output whose VOH is not known gives its own supply at most, so it is said only
+when even that is too low (`at most 3.3 V`: a Pico on a 4000 at 5 V, not on an Uno). An input whose VIH is not known
+says nothing. It is checked where an overvoltage is, once a net on the circuit, but on a net a resistor pulls up to a
+supply; an Arduino's analog pin (A0) no interface makes digital is not taken to read a 1. The low is not compared (the
+ATmega328P's VOL is given at 20 mA alone).
+
+**A cable may go through a level shifter** (the maintainer's decision, #5498): its Properties' **Level shifter**, kept in the
+bench's circuit as the cable's `shifter: true` (`core/circuit-cables.js` setCableShifter; the MCP's `edit_circuit` `set`).
+The check then compares no levels on its wires, and says of the cable `through a level shifter`; the simulation is the
+same. The Arduino examples (`uart-avr`, `spi-avr`, `i2c-avr`, `regs-avr`) have theirs marked, so they check clean; their
+firmware's first lines say why.
 
 The bench, as `uart-avr`'s holds it (a circuit's format, `silinx-circuit`; its other parts and wires as any circuit's):
 
@@ -3565,7 +3598,8 @@ refused is left out of the run (the check says why).
 selected cable's Properties show what it carries (`UART · 9600 8N1`), its two ends and its **Wiring**, a table with a
 row for each wire, its first end on the left. A row shows the signal (TX, SCK, MOSI, SDA, a GPIO wire's index), the pin
 at each end (an FPGA's port and its package pin, `rx · J3`, the board's label of that pin as its tip; an Arduino's
-`D1`), the levels, and an arrow towards the input. A wire the check warns of (a 5 V output on a 3.3 V input) is marked
+`D1`; on a pin that takes 5 V, on what condition as its tip), the levels, and an arrow towards the input. A wire the check
+warns of (an output on an input of a lower level, or one it may not read high) is marked
 hot (`⚠`), its warning its tip. Its wires are the check's (`analyzeSystem` of `core/bench-check.js`), so the table and
 the warnings cannot disagree. The MCP server's `check_drawing` says them too, a line each after the bench described
 (`wiringLines`), and gives them in its data (`wires`).

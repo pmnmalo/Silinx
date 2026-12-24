@@ -182,7 +182,7 @@ export function normalCables(list) {
     if (!c || typeof c !== 'object' || !isName(String(c.id ?? '')) || !linkEnd(c.a) || !linkEnd(c.b) || seen.has(String(c.id).toLowerCase())) continue;
     seen.add(String(c.id).toLowerCase());
     const bend = cableBend(c.bend);
-    out.push({ id: String(c.id), a: String(c.a), b: String(c.b), ...(bend && (bend[0] || bend[1]) ? { bend } : {}) });
+    out.push({ id: String(c.id), a: String(c.a), b: String(c.b), ...(bend && (bend[0] || bend[1]) ? { bend } : {}), ...(c.shifter === true ? { shifter: true } : {}) });
   }
   return out;
 }

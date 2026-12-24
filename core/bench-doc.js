@@ -168,7 +168,7 @@ function endAsNamed(nodes, end) {
   const n = e && nodes.find(x => lc(x.id) === lc(e.node)), f = n?.interfaces.find(x => lc(x.name) === lc(e.iface));
   return f ? `${n.id}.${f.name}` : end;
 }
-const normalLink = (l, nodes) => ({ id: String(l?.id ?? ''), kind: String(l?.kind ?? ''), a: endAsNamed(nodes, String(l?.a ?? '')), b: endAsNamed(nodes, String(l?.b ?? '')) });
+const normalLink = (l, nodes) => ({ id: String(l?.id ?? ''), kind: String(l?.kind ?? ''), a: endAsNamed(nodes, String(l?.a ?? '')), b: endAsNamed(nodes, String(l?.b ?? '')), ...(l?.shifter === true ? { shifter: true } : {}) });
 
 /** A System's model with every field in its place and order (the fields a kind has not dropped), its links' ends as their
  *  nodes and interfaces are named. */
@@ -367,7 +367,7 @@ export function benchFromSystem(sys, circuits = {}, { defOf, boardType, lang = '
     if (i >= 0) m.parts[i] = { ...m.parts[i], ...props };
     else m.parts.push({ id: freeId(k.prefix), type, x: right(), y: 0, ...props });
   }
-  for (const l of sys.links.filter((x) => x.kind !== 'mqtt')) if (!m.cables.some((c) => lc(c.id) === lc(l.id))) m.cables.push({ id: l.id, a: l.a, b: l.b });
+  for (const l of sys.links.filter((x) => x.kind !== 'mqtt')) if (!m.cables.some((c) => lc(c.id) === lc(l.id))) m.cables.push({ id: l.id, a: l.a, b: l.b, ...(l.shifter ? { shifter: true } : {}) });
   if (!m.cables.length) delete m.cables;
   return { path, model: m, warnings };
 }

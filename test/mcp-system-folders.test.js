@@ -28,7 +28,6 @@ const BENCH = 'bench.circ.json';
 const doc = async p => readBenchModel(await P.readFile(p, BENCH), { path: BENCH }).system;   // (its System its bench's, #6477)
 const bench = async p => JSON.parse(await P.readFile(p, BENCH));
 const circ = (project, operations, more = {}) => call('edit_circuit', { project, path: BENCH, operations, ...more });
-const WARN = "serial: uno's D1, a 5 V output, drives fpga's rx (pin J3), a 3.3 V input of the FPGA (LVCMOS33): a level shifter or a divider on the real boards";
 
 test('#5488 the uart-avr example: its System at the root, each node\'s files in its folder', async () => {
   await P.createProject({ name: 'ua', template: 'uart-avr' });
@@ -48,10 +47,9 @@ test('#5488 #6477 a board\'s label its node\'s id: renamed, its folder renamed, 
   // (its constraints file's path too, #5581; its cable's ends)
   const b = await bench('ua');
   assert.deepEqual(b.parts.filter(p => p.label).map(p => [p.label, p.firmware ?? p.module, p.constraints ?? null]), [['avr', 'avr/build/hello.hex', null], ['board', 'uart', 'board/uart.ucf']]);
-  assert.deepEqual(b.cables, [{ id: 'serial', a: 'avr.Serial', b: 'board.uart' }]);
+  assert.deepEqual(b.cables, [{ id: 'serial', a: 'avr.Serial', b: 'board.uart', shifter: true }]);
   assert.deepEqual((await P.readProject('ua')).files.map(f => f.path).sort(), ['board/debounce.vhd', 'board/sevenseg.vhd', 'board/uart.vhd', 'board/uart_rx.vhd', 'board/uart_tx.vhd']);
-  const warn = WARN.replace("uno's", "avr's").replace("fpga's", "board's");
-  assert.deepEqual((await ok('check_drawing', { project: 'ua', file: BENCH })).data.warnings.map(w => w.message), [warn]);
+  assert.deepEqual((await ok('check_drawing', { project: 'ua', file: BENCH })).data.warnings.map(w => w.message), []);
   // (renamed back and forth in one call: nothing moved)
   const same = await circ('ua', [{ op: 'set', id: 'M1', label: 'x' }, { op: 'set', id: 'M1', label: 'avr' }]);
   assert.deepEqual(same.text.split('\n').slice(0, 3), ['M1: its node avr renamed x', 'M1: its node x renamed avr', 'Process "Check Circuit" of bench.circ.json completed successfully.']);

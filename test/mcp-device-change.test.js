@@ -132,7 +132,7 @@ test('#7604 change_device: a processor board, another of its type; its name, fol
   assert.deepEqual([r.data.device, r.data.board, r.data.warnings], ['nano', 'arduino-nano', []]);
   const m = await bench('Pa');
   assert.deepEqual(m.parts.find((p) => p.label === 'nano').type, 'arduino-nano');
-  assert.deepEqual(m.cables, [{ id: 'serial', a: 'nano.Serial', b: 'fpga.uart' }]);
+  assert.deepEqual(m.cables, [{ id: 'serial', a: 'nano.Serial', b: 'fpga.uart', shifter: true }]);
   assert.ok((await P.fileTree('Pa')).includes('nano/hello.asm'));
   // (its bench checked: no new warning)
   assert.doesNotMatch((await ok('check_drawing', { project: 'Pa', file: 'bench.circ.json' })).text, /ERROR/);

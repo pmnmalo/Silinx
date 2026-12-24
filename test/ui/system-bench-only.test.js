@@ -1,6 +1,6 @@
 // UI (#6433, the bench-only design #6431's phase 1): a bench-only multi-device project, uart-avr (its System on its bench since
 // #6477). The Design pane shows its System from its bench (its rows as from its document, its System's name kept), Check Bench says what it says from its document,
-// its Try it runs its boards on its drawing (Emulate Bench's before #8051 phase 5). Portuguese: Check Bench's line. Its warning the document's (the Uno's 5 V into the FPGA).
+// its Try it runs its boards on its drawing (Emulate Bench's before #8051 phase 5). Portuguese: Check Bench's line. No warning: its cable goes through a level shifter (#5498).
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -10,7 +10,6 @@ let env;
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
-const WARN = "WARNING: serial: uno's D1, a 5 V output, drives fpga's rx (pin J3), a 3.3 V input of the FPGA (LVCMOS33): a level shifter or a divider on the real boards";
 const problems = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(WARNING|ERROR|AVISO|ERRO)/.test(l)));
 // the item `item` of the row `label`'s menu run (test/ui/device-menu.test.js's)
 // (the bench's row, the project's: its Check Bench and Try it, #7567)
@@ -58,13 +57,13 @@ uiTest('#6433 a bench-only multi-device project: its nodes from its bench, Check
     return ls.slice(from, ls.findIndex((l, k) => k > from && l.startsWith('Process "Check Bench"')) + 1);
   };
   const mine = await checked();
-  // (its one warning, the document's too: the Uno's 5 V into the FPGA's 3.3 V input)
-  assert.deepEqual(await problems(page), [WARN]);
+  // (none: its cable through a level shifter, #5498)
+  assert.deepEqual(await problems(page), []);
   assert.deepEqual(mine[0], 'Started : "Check Bench" of bench.circ.json.');
   // its Try it from its bench's row: the boards running on its drawing
   await runItem(page, await benchRow(page), 'Try it');
   await page.waitFor(() => window.SilinxApp.findDoc('circ:bench.circ.json')?.circuitEditor?.simulating(), [], { what: 'its Try it', timeout: 90000 });
-  assert.deepEqual([...new Set(await problems(page))], [WARN]);
+  assert.deepEqual([...new Set(await problems(page))], []);
   // (the reference's Check Bench: the same lines but its file)
   await page.openProject('FromDoc');
   await page.leftTab('design');
@@ -84,7 +83,7 @@ uiTest('#6433 a bench-only multi-device project: its nodes from its bench, Check
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }
-  assert.deepEqual((await problems(page)).filter((l) => !/^(WARNING|AVISO): serial: /.test(l)), []);
+  assert.deepEqual(await problems(page), []);
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 300000 });
 

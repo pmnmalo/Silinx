@@ -10,6 +10,7 @@ import { formatSi } from '/core/circuit-analog-parts.js';
 import { TIMEBASES, VSCALES, POSITION, LEVELS } from '/core/scope.js';
 import { scopeSettings, scopeValue } from '/core/circuit-scope.js';
 import { setPartProps, setWireProps, setCircuitSpiHz, rotatePart, mirrorPart } from '/core/circuit-edit.js';
+import { setCableShifter } from '/core/circuit-cables.js';
 import { portName } from '/core/circuit.js';
 import { partInfo } from '/core/circuit-part-info.js';
 import { lockFields } from './lock-fields.js';
@@ -188,9 +189,16 @@ export function mountCircuitSide(ctx) {
       // (a bench's communication cable, #6328: what it carries, its interfaces' settings; its two ends; its wires pin by
       // pin, #6657)
       const ro = (v) => h('input', { type: 'text', value: v, readOnly: true, 'data-no-i18n': 'true' }), wires = cableWiring(cable.id);
-      selSection.replaceChildren(h('h3', {}, `Cable ${cable.id}`), field('Carries', ro(cableLabel(cable.id) ?? '')), field('From', ro(cable.a)), field('To', ro(cable.b)),
+      selSection.replaceChildren(h('h3', {}, `Cable ${cable.id}`), field('Carries', ro(cableLabel(cable.id) ?? '')), field('From', ro(cable.a)), field('To', ro(cable.b)), field('Level shifter', shifterBox(cable)),
         ...(wires ? [cableWiringBlock(cable, wires)] : []));
     } else selSection.replaceChildren();
+  }
+
+  // (a cable through a level shifter on the real bench, #5498: the check compares no levels on it)
+  function shifterBox(cable) {
+    const box = h('input', { type: 'checkbox', class: 'circ-shifter-in', checked: !!cable.shifter, title: 'On the real bench the cable goes through a level shifter: Check Bench compares no levels on it' });
+    box.addEventListener('change', () => apply(setCableShifter(M(), cable.id, box.checked)));
+    return box;
   }
 
   function renderCircuit() {

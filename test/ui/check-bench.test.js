@@ -5,13 +5,16 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { bareBench } from '../examples-lib.mjs';
 
 let env;
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const BENCH = 'bench.circ.json';
-const HOT = 'serial: uno\'s D1, a 5 V output, drives fpga\'s rx (pin J3), a 3.3 V input of the FPGA (LVCMOS33): a level shifter or a divider on the real boards';
-const LEVEL = `WARNING:Bench - "${BENCH}": ${HOT}`;
+const HOT = 'serial: uno\'s D1, a 5 V output, drives fpga\'s rx (pin J3), a 3.3 V input of the FPGA (LVCMOS33): the real board may be damaged; use a level shifter or a divider';
+// (the other way, #5498: the example's cable here through no level shifter)
+const LOW = 'serial: fpga\'s tx (pin A3), a 3.3 V output, drives uno\'s D0, a 5 V input of the Arduino Uno: the input may not read it high (at least 2.9 V, it needs 3 V); use a level shifter';
+const LEVEL = [HOT, LOW].map((x) => `WARNING:Bench - "${BENCH}": ${x}`);
 const ALONE = [`WARNING:Circuit - "${BENCH}": M1 (Arduino Uno) joins nothing`, `WARNING:Circuit - "${BENCH}": F1 (Digilent Basys2) joins nothing`];
 // the Errors and the Warnings tabs' entries
 const listed = (page) => page.eval(() => ['errors', 'warnings'].map((k) => [...document.querySelectorAll(`#console-${k} .diag`)].map((r) => [...r.querySelectorAll(':scope > span:not(.hint-toggle)')].map((x) => x.textContent).join('').trim())));
@@ -30,17 +33,17 @@ const check = (page, { cut = false } = {}) => page.eval(async (f, del) => {
 const run = (...said) => [`Started : "Check Bench" of ${BENCH}.`, ...said.map((s) => `WARNING: ${s}`), `Process "Check Bench" completed successfully with ${said.length} warning(s)`];
 
 uiTest('#9258 #9259 #9260 Check Bench: its warnings in the Warnings tab; an edit not saved yet checked; the bench editor\'s own kept, listed once', () => env, async (page) => {
-  await makeProject(env, { name: 'ChkBench', template: 'uart-avr' });
+  await makeProject(env, { name: 'ChkBench', template: 'uart-avr', files: { [BENCH]: bareBench('uart-avr') } });
   await page.setViewport(1440, 900);
   await page.openProject('ChkBench');
   await page.eval((f) => window.SilinxApp.openFile(f), BENCH);
   await page.waitFor(() => document.querySelector('.doc:not([hidden]) .circuit-editor .circ-comp-link[data-id=serial]'), [], { what: 'the bench' });
   assert.deepEqual(await listed(page), [[], []]);
-  assert.deepEqual(await check(page), run(HOT));
-  assert.deepEqual(await listed(page), [[], [LEVEL]]);
+  assert.deepEqual(await check(page), run(HOT, LOW));
+  assert.deepEqual(await listed(page), [[], LEVEL]);
   // (run again: listed once)
-  assert.deepEqual(await check(page), run(HOT));
-  assert.deepEqual(await listed(page), [[], [LEVEL]]);
+  assert.deepEqual(await check(page), run(HOT, LOW));
+  assert.deepEqual(await listed(page), [[], LEVEL]);
   // the cable deleted, Check Bench at once
   const alone = ['uno', 'fpga'].map((id) => `${id} joins nothing: no link reaches it`);
   assert.deepEqual(await check(page, { cut: true }), run(...alone));
@@ -56,7 +59,7 @@ uiTest('#9258 #9259 #9260 Check Bench: its warnings in the Warnings tab; an edit
   // the cable back: the editor's gone, Check Bench's its warning again
   await page.eval(() => window.Silinx.active.circuitEditor.undo());
   assert.deepEqual(await listed(page), [[], []]);
-  assert.deepEqual(await check(page), run(HOT));
-  assert.deepEqual(await listed(page), [[], [LEVEL]]);
+  assert.deepEqual(await check(page), run(HOT, LOW));
+  assert.deepEqual(await listed(page), [[], LEVEL]);
   assert.deepEqual(page.console.filter((c) => ['warning', 'warn', 'error'].includes(c.type)).map((c) => c.text), []);
 }, { timeout: 180000 });

@@ -6,6 +6,15 @@
 import { t, diagText } from './i18n.js';   // (read only inside the patterns' functions: no cycle at load time)
 import { reasons, theBoards } from './i18n-bench.js';
 
+// a data sheet's condition on a pin that takes 5 V (core/board-description.js TOLERANCE)
+const when5V = (when) => when.replace('as a digital input', 'como entrada digital').replace('while its board is powered', 'com a sua placa alimentada').replace('not in analog mode', 'fora do modo analógico').replace('with its internal pull-up and pull-down off', 'com o pull-up e o pull-down internos desligados');
+
+// what a mismatch of levels does (core/bench-ports.js notHigh; an overvoltage)
+const levelPT = (why) => { const m = /\((at least|at most) ([\d.]+) V, it needs ([\d.]+) V\)/.exec(why); return m ? `a entrada pode não o ler como 1 (no ${m[1] === 'at least' ? 'mínimo' : 'máximo'} ${m[2]} V, precisa de ${m[3]} V); use um conversor de nível` : 'a placa real pode ficar danificada; use um conversor de nível ou um divisor'; };
+
+// what holds a net at its level: a node's pin, a supply's rail, an IC (core/bench-circuit.js highPins)
+const hotPT = (node, rail) => (node ? `de ${node}, ` : rail ? 'uma alimentação, ' : 'alimentado a ');
+
 // a node's kind, an interface's kind (core/bench-layout.js KIND_TEXT, core/bench-edit.js kindText)
 const KIND = { 'an FPGA node': 'um nó FPGA', 'a design node': 'um nó de projeto', 'a microcontroller node': 'um nó microcontrolador', 'a terminal node': 'um nó terminal',
   'a circuit node': 'um nó circuito' };
@@ -15,6 +24,9 @@ const iface = k => IFACE[k] ?? k;
 const NODE_KIND = { FPGA: 'FPGA', microcontroller: 'microcontrolador', 'serial terminal': 'terminal série', circuit: 'circuito', 'MQTT broker': 'broker MQTT', design: 'projeto' };
 
 export const SYSTEM_ERRORS_PT = {
+  // (a cable's Properties, #5498)
+  'Level shifter': 'Conversor de nível',
+  'On the real bench the cable goes through a level shifter: Check Bench compares no levels on it': 'Na bancada real o cabo passa por um conversor de nível: Verificar a Bancada não compara níveis nele',
   'not a System document (no version)': 'não é um documento System (sem versão)',
   'the project does not compile: Check Syntax says why': 'o projeto não compila: Verificar Sintaxe diz porquê',
 };
@@ -118,11 +130,13 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
   [/^([A-Za-z]\w*): (\S+) (\S+) is ([A-Za-z]\w*)'s (\S+) \(pin (\S+)\), no port of (\S+)$/, '$1: $2 $3 é o $5 de $4 (pino $6), nenhum porto de $7'],
   [/^([A-Za-z]\w*): (\S+) (\S+) is ([A-Za-z]\w*)'s (\S+), an inout port: not joined to the circuit yet \(an input or an output\)$/,
     '$1: $2 $3 é o $5 de $4, um porto inout: ainda não junta ao circuito (uma entrada ou uma saída)'],
-  [/^([A-Za-z]\w*): (\S+) (\S+) \(([A-Za-z]\w*)'s, 5 V\) and (\S+) (\S+) \(([A-Za-z]\w*)'s (\S+), pin (\S+), a ([\d.]+) V input\) are on one net: a level shifter or a divider on the real boards$/,
-    "$1: $2 $3 (de $4, 5 V) e $5 $6 (porto $8 de $7, pino $9, uma entrada de $10 V) estão numa só rede: um conversor de nível ou um divisor nas placas reais"],
+  [/^([A-Za-z]\w*): (\S+) (\S+) \((?:([A-Za-z]\w*)'s, |(a supply, )|(powered at ))([\d.]+) V\) and (\S+) (\S+) \((?:([A-Za-z]\w*)'s(?: (\S+), pin (\S+))?, )?a ([\d.]+) V input\) are on one net: (?:if (\S+ \S+) drives it, )?(the real board may be damaged; use a level shifter or a divider|the input may not read it high .+)$/,
+    (m, c, p, n, d, rail, ic, v, p2, n2, d2, port, loc, v2, by, why) => `${c}: ${p} ${n} (${hotPT(d, rail)}${v} V) e ${p2} ${n2} (${port ? `porto ${port} de ${d2}, pino ${loc}, ` : d2 ? `de ${d2}, ` : ''}uma entrada de ${v2} V) estão numa só rede: ${by ? `se ${by} a conduzir, ` : ''}${levelPT(why)}`],
   // (a 5 V output on an input of less, #9910: its level, its board or the FPGA, an FPGA's pin and its I/O standard)
-  [/^(\S+): ([A-Za-z]\w*)'s (\S+)(?: \(pin (\S+)\))?, a 5 V output, drives ([A-Za-z]\w*)'s (\S+)(?: \(pin (\S+)\))?, a ([\d.]+) V input of the (.+?)(?: \((.+)\))?: a level shifter or a divider on the real boards$/,
-    (m, l, n, p, loc, n2, p2, loc2, v, b, std) => `${l}: ${p} de ${n}${loc ? ` (pino ${loc})` : ''}, uma saída de 5 V, conduz ${p2} de ${n2}${loc2 ? ` (pino ${loc2})` : ''}, uma entrada de ${v} V da ${b}${std ? ` (${std})` : ''}: um conversor de nível ou um divisor nas placas reais`],
+  [/^(\S+): ([A-Za-z]\w*)'s (\S+)(?: \(pin (\S+)\))?, a ([\d.]+) V output, drives ([A-Za-z]\w*)'s (\S+)(?: \(pin (\S+)\))?, a ([\d.]+) V input of the (.+?)(?: \((.+)\))?: (the real board may be damaged; use a level shifter or a divider|the input may not read it high .+)$/,
+    (m, l, n, p, loc, out, n2, p2, loc2, v, b, std, why) => `${l}: ${p} de ${n}${loc ? ` (pino ${loc})` : ''}, uma saída de ${out} V, conduz ${p2} de ${n2}${loc2 ? ` (pino ${loc2})` : ''}, uma entrada de ${v} V da ${b}${std ? ` (${std})` : ''}: ${levelPT(why)}`],
+  // (a pin's tip: on its data sheet's condition, #5498: core/board-description.js takes5V)
+  [/^takes 5 V only (.+)$/, (m, when) => `só aceita 5 V ${when5V(when)}`],
   // its edits (core/bench-edit.js: the System editor's, edit_system's)
   [/^no node kind '(.+)': (.+)$/, "nenhum tipo de nó '$1': $2"],
   [/^no microcontroller board '(.+)': (.+)$/, "nenhuma placa de microcontrolador '$1': $2"],

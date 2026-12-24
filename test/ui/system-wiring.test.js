@@ -1,7 +1,7 @@
 // UI (#5216): the serial link's wiring, in the uart-avr example's project, on its bench (its cable, #6328; the System
 // editor's Wiring view gone with it, #6590). The Circuit editor: the cable a link of the component view, selected, its
 // Properties (what it carries, its ends); in the parts view its two wires pin by pin, the Uno's D1 to the FPGA's JA3 (its
-// rx), the FPGA's JA2 (its tx) to the Uno's D0; Check Bench: the hot wire's warning (a 5 V output on a 3.3 V input), alone.
+// rx), the FPGA's JA2 (its tx) to the Uno's D0; Check Bench: clean, its cable through a level shifter (#5498).
 // (The Wiring view's levels at each end, arrows, pin tips and status line were the System editor's, gone.) The cable's
 // Properties in Portuguese; no other warnings.
 import { before, after } from 'node:test';
@@ -14,7 +14,6 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const ED = '.doc:not([hidden]) .circuit-editor';
 const BENCH = 'bench.circ.json';
-const HOT = 'serial: uno\'s D1, a 5 V output, drives fpga\'s rx (pin J3), a 3.3 V input of the FPGA (LVCMOS33): a level shifter or a divider on the real boards';
 const press = (page, sel) => page.eval((ed, s) => { const g = document.querySelector(`${ed} .circ-canvas ${s}`), r = g.getBoundingClientRect(); g.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 })); }, ED, sel);
 // the cable's wires in the parts view, each [its start's part and pin name, its end's], by their paths' ends on the parts' pins
 const wiresPinByPin = (page, id) => page.eval(async (ed, cid) => {
@@ -27,7 +26,7 @@ const wiresPinByPin = (page, id) => page.eval(async (ed, cid) => {
   });
 }, ED, id);
 
-uiTest('#5216 the uart-avr\'s serial cable: a link of the components, its Properties, its wires pin by pin, its hot wire\'s warning; Portuguese', E, async (page) => {
+uiTest('#5216 the uart-avr\'s serial cable: a link of the components, its Properties, its wires pin by pin, checked clean; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'CoWire', template: 'uart-avr' });
   await page.setViewport(1440, 900);
   await page.openProject('CoWire');
@@ -37,23 +36,23 @@ uiTest('#5216 the uart-avr\'s serial cable: a link of the components, its Proper
   assert.equal(await page.eval((ed) => document.querySelector(`${ed} .circ-comp-link[data-id=serial] .circ-cable-label`).textContent, ED), 'serial · UART · 9600 8N1');
   await press(page, '.circ-comp-link[data-id=serial] .circ-cable-label');
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-selection h3`)?.textContent === 'Cable serial', [ED], { what: 'its Properties' });
-  const fields = () => page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-selection .asm-field`)].map((f) => [f.querySelector('span').textContent, f.querySelector('input').value]), ED);
-  assert.deepEqual(await fields(), [['Carries', 'UART · 9600 8N1'], ['From', 'uno.Serial'], ['To', 'fpga.uart']]);
+  const fields = () => page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-selection .asm-field`)].map((f) => { const i = f.querySelector('input'); return [f.querySelector('span').textContent, i.type === 'checkbox' ? i.checked : i.value]; }), ED);
+  assert.deepEqual(await fields(), [['Carries', 'UART · 9600 8N1'], ['From', 'uno.Serial'], ['To', 'fpga.uart'], ['Level shifter', true]]);
   // the parts view: its two wires, pin by pin (each from the output to the input)
   await page.click(`${ED} .circ-comp-btn`);
   await page.waitFor((ed) => !document.querySelector(`${ed} .circ-components`) && document.querySelectorAll(`${ed} .circ-canvas [data-kind=cable][data-id=serial] .circ-cable-wire`).length === 2, [ED], { what: 'its wires' });
   assert.deepEqual(await wiresPinByPin(page, 'serial'), [['uno.D1', 'fpga.JA3'], ['fpga.JA2', 'uno.D0']]);
-  // Check Bench: the hot wire's warning, alone
+  // Check Bench: no warnings
   await page.eval((f) => import('/js/bench-open.js').then((m) => m.checkBench(f)), BENCH);
   await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent.trim().startsWith('Process "Check Bench" completed')), [], { what: 'Check Bench' });
   const lines = await page.eval(() => { const ls = [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent.trim()).filter(Boolean); return ls.slice(ls.lastIndexOf('Started : "Check Bench" of bench.circ.json.')); });
-  assert.deepEqual(lines, ['Started : "Check Bench" of bench.circ.json.', `WARNING: ${HOT}`, 'Process "Check Bench" completed successfully with 1 warning(s)']);
+  assert.deepEqual(lines, ['Started : "Check Bench" of bench.circ.json.', 'Process "Check Bench" completed successfully']);
   // in Portuguese: the cable's Properties
   await page.eval(() => window.Silinx.active.circuitEditor.select({ kind: 'cable', id: 'serial' }));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-selection h3`)?.textContent === 'Cable serial', [ED], { what: 'its Properties again' });
   try {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
-    await page.waitFor((ed) => [...document.querySelectorAll(`${ed} .circ-selection .asm-field span`)].map((x) => x.textContent).join() === 'Leva,De,Para', [ED], { what: 'Portuguese' });
+    await page.waitFor((ed) => [...document.querySelectorAll(`${ed} .circ-selection .asm-field span`)].map((x) => x.textContent).join() === 'Leva,De,Para,Conversor de nível', [ED], { what: 'Portuguese' });
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }

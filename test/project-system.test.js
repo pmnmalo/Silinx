@@ -112,7 +112,7 @@ test('#5416 phase 3: every project of the corpus its System; one node as silinx.
         assert.match(r.system, /^(bench\/bench|shield\/shield)\.circ\.json$/, rel);
         assert.deepEqual(r.model.nodes.map(n => [n.kind, n.board ?? n.circuit]), [['mcu', pj.board], ['circuit', r.system]], rel);
       }
-      // (a multi-device project: its System document as it reads; its check's warnings the 5 V outputs on 3.3 V inputs, no error)
+      // (a multi-device project: its System document as it reads; its check clean)
       assert.deepEqual(r.model, readBenchModel(texts[r.system], { path: r.system, project: pj }).system, rel);
       // (its FPGA nodes' pins their constraints files', #5581)
       const constraints = Object.fromEntries(constraintsPaths(r.model).filter(f => files.includes(f)).map(f => [f, fs.readFileSync(path.join(ROOT, path.dirname(rel), f), 'utf8')]));
@@ -121,7 +121,7 @@ test('#5416 phase 3: every project of the corpus its System; one node as silinx.
       const circuits = Object.fromEntries(r.model.nodes.filter(n => n.kind === 'circuit' && n.circuit).map(n => [n.circuit, normalizeCircuit(JSON.parse(fs.readFileSync(path.join(ROOT, path.dirname(rel), n.circuit), 'utf8')))]));
       const d = checkSystem(r.model, { constraints, circuits });
       assert.deepEqual(d.filter(x => x.severity === 'error'), [], rel);
-      assert.ok(d.every(x => /a 5 V output, drives .* a 3\.3 V input of the FPGA \(LVCMOS33\): a level shifter or a divider on the real boards$/.test(x.message)), rel);
+      assert.deepEqual(d.map(x => x.message), [], rel);   // (an example checks clean, #5498)
     }
   }
   assert.equal(systems, 131);   // (the System examples: uart-avr, spi-avr, i2c-avr, regs-avr, uart-fpga-pic24, uart-fpga-pico, uart-fpga-esp32, uart-fpga-microbit, uart-zynq, regs-zynq, crc-zynq, uart-two-fpga; the processor boards' hundred and nineteen, #5874, #6645, #10123, #6646, #6647, #6648; gpio-zynq's bench one FPGA's, #9683; adc-pmod's too, its Pmod and its potentiometer parts of its circuit, #7925)

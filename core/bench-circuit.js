@@ -6,9 +6,10 @@
 // that package pin (its UCF's), the way the port goes (an output drives the circuit, an input reads it), else its Zynq's PS's
 // EMIO line there (#9245: the PS's node's pin, `<id>_ps`'s emio_<line>, both ways on a header). One resolution
 // for the System's check (core/bench-check-circuit.js) and its plan (core/bench-build.js). Isomorphic module.
-import { partDefOf } from './circuit-parts.js';
+import { partDefOf, supplyPins } from './circuit-parts.js';
 import { circuitNets, netSupply } from './circuit-net.js';
 import { mcuBoard } from './bench-doc.js';
+import { overvoltage, OVERVOLTAGE, notHigh } from './bench-ports.js';
 import { emioPin, nodeEmio, psNodeId } from './zynq-ps-map.js';
 
 const lc = (s) => String(s).toLowerCase();
@@ -19,6 +20,48 @@ const portBase = (name) => { const m = /^(.+?)<(\d+)>$/.exec(name); return m ? {
 /** The node a board part of a circuit names: its label, else its id. */
 export const boardNodeId = (p) => p.label || p.id;
 
+// what a net has that is no board's I/O (#5498), (net) => { high, needs, pulled }: `high` the pins that hold it at a supply's level
+// [{ part, pin, volts, from }], a supply's rail, or an output of an IC of one supply, at the level of the rail its VCC is on;
+// `needs` the inputs of such an IC [{ part, pin, volts, vih }]; `pulled`: a pull resistor on it, or a resistor to a rail, so that an
+// output off leaves it high. An open-collector output, an IC of two supplies (a level shifter), one whose VCC is on no rail and
+// a module's pins have no level known: not among them.
+function netHolds(m, nets, icVih) {
+  const defs = new Map(m.parts.map((p) => [p.id, partDefOf(p)]));
+  const rails = (net) => (nets.nets[net]?.pins ?? []).flatMap((q) => supplyPins(defs.get(q.part)).filter((x) => x.n === q.n && x.value === '1').map((x) => ({ part: q.part, pin: q.name, volts: x.volts, from: `a supply, ${x.volts} V` })));
+  const vccOf = (part) => { const v = defs.get(part).pins.filter((x) => x.dir === 'vcc'); return v.length === 1 ? rails(nets.pinNet.get(`${part}.${v[0].n}`))[0]?.volts ?? null : null; };
+  const far = (q) => (defs.get(q.part)?.pins ?? []).filter((x) => x.n !== q.n).map((x) => nets.pinNet.get(`${q.part}.${x.n}`));
+  return (net) => {
+    const on = nets.nets[net]?.pins ?? [], ics = (dir) => on.filter((q) => q.dir === dir && defs.get(q.part)?.kind === 'ic').map((q) => ({ part: q.part, pin: q.name, volts: vccOf(q.part) })).filter((q) => q.volts);
+    return { high: [...rails(net), ...ics('out').map((q) => ({ ...q, from: `powered at ${q.volts} V` }))],
+      needs: ics('in').map((q) => ({ ...q, vih: icVih(defs.get(q.part).family, q.volts) })),
+      pulled: on.some((q) => q.dir === 'weak' || (defs.get(q.part)?.type === 'resistor' && far(q).some((x) => rails(x).length))) };
+  };
+}
+
+// the levels on the nets of a board's pins (`pins`, circuitNodePins's), #5498, each mismatch once a net: an output, an IC's and a
+// supply's rail among them, on an input of a lower level (its lowest, one that takes 5 V aside; what drives it, its highest),
+// and one of a higher level that may not read its high (core/bench-ports.js notHigh: the input that needs the most; not where a
+// resistor pulls the net up). A microcontroller's pin whose way is not known may be either: after the ones known to drive,
+// and said with the condition; an analog one (A0) may read a voltage, no 1: not said to need one.
+function levelProblems(n, pins, { of, wayOf, holds }, { err, warn }) {
+  for (const net of new Set(pins.map((x) => x.net))) {
+    const { high, needs, pulled } = holds(net);
+    const on = pins.filter((x) => x.net === net && x.volts != null).map((x) => ({ ...x, ...of(x), way: { circuit: 'out', node: 'in', both: wayOf(x) }[x.to] ?? (x.to === 'both' ? null : 'read') }));
+    const drivers = [...high, ...on.filter((x) => x.way === 'out' || x.way === null).map((x) => ({ ...x, from: `${x.node}'s, ${x.volts} V`, maybe: !x.way }))];
+    const reads = on.filter((x) => x.way === 'in' || x.way === null);
+    const text = (h, f, why) => `${n.id}: ${h.part} ${h.pin} (${h.from}) and ${f.part} ${f.pin} (${f.node ? `${f.node}'s${f.loc ? ` ${f.port}, pin ${f.loc}` : ''}, ` : ''}a ${f.volts} V input) are on one net: ${h.maybe ? `if ${h.part} ${h.pin} drives it, ` : ''}${why}`;
+    const tops = [...drivers].sort((a, b) => !!a.maybe - !!b.maybe || b.volts - a.volts);
+    const over = (h, x) => overvoltage(h.volts, x.volts) && !(x.takes5V && h.volts <= 5);
+    const f = reads.filter((x) => drivers.some((h) => over(h, x))).sort((a, b) => a.volts - b.volts)[0];
+    if (f) (OVERVOLTAGE === 'error' ? err : warn)(text(tops.find((h) => over(h, f)), f, 'the real board may be damaged; use a level shifter or a divider'));
+    // (what drives it: the ones known to, else those that may; its high their highest's)
+    const known = drivers.filter((x) => !x.maybe), by = (known.length ? known : drivers).sort((a, b) => (b.voh ?? b.volts) - (a.voh ?? a.volts))[0];
+    if (!by || pulled) continue;
+    const low = [...reads.filter((x) => x.way === 'in' || (known.length && !/^A\d/.test(x.nodePin))), ...needs].filter((x) => notHigh(by, x)).sort((a, b) => b.vih - a.vih)[0];
+    if (low) warn(text(by, low, notHigh(by, low)));
+  }
+}
+
 /**
  * A circuit node's boards and pins: { boards: [{ part, title, node }] (the nodes it reaches), pins: [{ name (its pin of
  * the node: 'A1:D2'), part, n, pin ('D2', 'JB1'), node, nodePin (the node's pin: 'D2', 'led[0]'), to ('both': an
@@ -26,9 +69,10 @@ export const boardNodeId = (p) => p.label || p.id;
  * alone, which reads the node's pin and drives nothing, #8844; own: a microcontroller's, which may drive it; board: a board's own
  * I/O on its design's input, its control's, #8971), volts, loc, port }], problems:
  * [{ severity, message }] }. `n` the circuit node, `m` its circuit (normalized), `ports`: { module: [{ name, dir, width }]
- * or null } (null: the modules' ports not known, an FPGA's pins not resolved), `nodePorts`: { id: them } first (#10308).
+ * or null } (null: the modules' ports not known, an FPGA's pins not resolved), `nodePorts`: { id: them } first (#10308); the check's (core/bench-check-circuit.js): `levelsOf`(a pin
+ * of them): { vih, voh, takes5V }, `icVih` an IC's inputs' (core/part-datasheet.js); `wayOf`(a microcontroller's pin): 'in' or 'out', or null, not known.
  */
-export function circuitNodePins(sys, n, m, { ports = null, nodePorts = {} } = {}) {
+export function circuitNodePins(sys, n, m, { ports = null, nodePorts = {}, levelsOf = () => ({}), icVih = () => null, wayOf = () => null } = {}) {
   const problems = [], boards = [], pins = [];
   const err = (message) => problems.push({ severity: 'error', message }), warn = (message) => problems.push({ severity: 'warning', message });
   const nets = circuitNets(m), seen = new Set();
@@ -93,11 +137,7 @@ export function circuitNodePins(sys, n, m, { ports = null, nodePorts = {} } = {}
     if (sup.vcc || sup.gnd) err(`${n.id}: Short circuit: ${text.join(', ')} drive${text.length > 1 ? '' : 's'} the supply's ${sup.vcc ? '+' : '−'} rail`);
     else if (text.length > 1) err(`${n.id}: Short circuit: ${text.join(' and ')} drive one net (a short whenever they differ)`);
   }
-  // (a 5 V Arduino's pin and a 3.3 V FPGA's input on one net)
-  for (const f of pins.filter((x) => x.to === 'node' && x.volts != null && x.volts < 5)) {
-    const hot = pins.find((x) => x.net === f.net && x.to === 'both' && x.volts === 5);
-    if (hot) warn(`${n.id}: ${hot.part} ${hot.pin} (${hot.node}'s, 5 V) and ${f.part} ${f.pin} (${f.node}'s ${f.port}, pin ${f.loc}, a ${f.volts} V input) are on one net: a level shifter or a divider on the real boards`);
-  }
+  levelProblems(n, pins, { of: levelsOf, wayOf, holds: netHolds(m, nets, icVih) }, { err, warn });
   return { boards, pins: pins.map(({ net, ...x }) => x), problems };
 }
 

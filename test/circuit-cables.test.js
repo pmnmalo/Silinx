@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { normalCables, cableRefusal, addCable, deleteCable, benchLinks, cableWires, setCableBend } from '../core/circuit-cables.js';
+import { normalCables, cableRefusal, addCable, deleteCable, benchLinks, cableWires, setCableBend, setCableShifter } from '../core/circuit-cables.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { deleteItem } from '../core/circuit-edit.js';
 import { partDef, partPins } from '../core/circuit-parts.js';
@@ -91,6 +91,19 @@ test('#6328 its wires: the UART\'s TX crossed with RX, on the ESP32\'s and the B
   assert.deepEqual(c, { cable: 'c1', kind: 'uart', missing: [], warnings: [], bend: null, wires: [
     { signal: 'TX', from: pin('E1', (q) => q.name === 'GPIO17'), to: pin('B1', (q) => q.loc === 'J3') },
     { signal: 'TX', from: pin('B1', (q) => q.loc === 'A3'), to: pin('E1', (q) => q.name === 'GPIO16') }] });
+});
+
+test('#5498 a cable marked as through a level shifter: kept as written, on its link too; not marked, nothing written; refused', () => {
+  const m = normalizeCircuit({ parts: [], wires: [], cables: [{ id: 'c1', a: 'esp.UART2', b: 'fpga.uart', bend: [3, -2] }] });
+  const r = setCableShifter(m, 'C1', true);
+  assert.deepEqual(r.model.cables, [{ id: 'c1', a: 'esp.UART2', b: 'fpga.uart', bend: [3, -2], shifter: true }]);
+  assert.deepEqual(normalizeCircuit(JSON.parse(JSON.stringify(r.model))).cables, r.model.cables, 'written and read back');
+  assert.deepEqual(setCableBend(r.model, 'c1', [0, 0]).model.cables, [{ id: 'c1', a: 'esp.UART2', b: 'fpga.uart', shifter: true }], 'its route moved: the mark kept');
+  assert.deepEqual(setCableShifter(r.model, 'c1', false).model.cables, m.cables);
+  assert.deepEqual(normalCables([{ id: 'c1', a: 'a.b', b: 'c.d', shifter: 'yes' }]), [{ id: 'c1', a: 'a.b', b: 'c.d' }]);
+  assert.deepEqual(benchLinks({ nodes: [{ id: 'esp', interfaces: [{ name: 'UART2', kind: 'uart' }] }, { id: 'fpga', interfaces: [{ name: 'uart', kind: 'uart' }] }] }, r.model), [{ id: 'c1', kind: 'uart', a: 'esp.UART2', b: 'fpga.uart', shifter: true }]);
+  assert.equal(setCableShifter(m, 'c2', true).error, 'no cable c2 in the circuit');
+  assert.equal(setCableShifter(m, 'c1', 'yes').error, 'shifter: true (the cable goes through a level shifter) or false');
 });
 
 test('#7818 a cable\'s route moved: its bend kept as written, [0, 0] its own; refused; it follows its boards (its wires the same, its bend too)', () => {

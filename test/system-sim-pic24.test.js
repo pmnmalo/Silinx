@@ -123,11 +123,11 @@ test('#5484 the check: a PIC24\'s firmware a .hex, its UART the board\'s, a 5 V 
     [['error', 'pic: the Explorer 16/32 has no UART Serial (its UART: UART)']]);
   assert.deepEqual(msgs(pic({ interfaces: [...sys.nodes[0].interfaces, { name: 'SPI', kind: 'spi' }] })), [['error', 'pic: the Explorer 16/32 has no SPI bus SPI (its SPI: mikroBUS_A, mikroBUS_B)']]);
   assert.deepEqual(msgs(pic({ interfaces: [...sys.nodes[0].interfaces, { name: 'x', kind: 'gpio', pins: ['D2'], dir: 'in' }] })), [['error', 'pic.x: D2 is not a pin of the Explorer 16/32']]);
-  // an Arduino's 5 V D2 on the PIC24's RD13: warned, as on an FPGA's input; the other way, 3.3 V on the Arduino's, not
+  // an Arduino's 5 V D2 on the PIC24's RD13: nothing said (#5496, #5498: RD13 takes 5 V); nor the other way, 3.3 V on the Arduino's
   const uno = { id: 'uno', kind: 'mcu', board: 'arduino-uno', firmware: 'pic/echo.hex', interfaces: [{ name: 'Serial', kind: 'uart', baud: 9600, frame: '8N1' }, { name: 'o', kind: 'gpio', pins: ['D2'], dir: 'out' }, { name: 'i', kind: 'gpio', pins: ['D3'], dir: 'in' }] };
   const gp = { ...sys, nodes: [{ ...sys.nodes[0], interfaces: [...sys.nodes[0].interfaces, { name: 'i', kind: 'gpio', pins: ['RD13'], dir: 'in' }, { name: 'o', kind: 'gpio', pins: ['RA0'], dir: 'out' }] }, sys.nodes[1], uno],
     links: [...sys.links, { id: 'up', kind: 'gpio', a: 'uno.o', b: 'pic.i' }, { id: 'down', kind: 'gpio', a: 'pic.o', b: 'uno.i' }] };
-  assert.deepEqual(msgs(gp), [['warning', 'up: uno\'s D2, a 5 V output, drives pic\'s RD13, a 3.3 V input of the Explorer 16/32: a level shifter or a divider on the real boards']]);
+  assert.deepEqual(msgs(gp), []);
 });
 
 test('#5484 the edits: an Explorer 16/32 added with its UART; an Uno changed into one, its Serial its UART, its link following', () => {

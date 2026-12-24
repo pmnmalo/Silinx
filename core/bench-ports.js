@@ -59,3 +59,17 @@ export function portsProblems(ports) {
   }
   return out;
 }
+
+/** An overvoltage, an output's level above the level of the input it drives (5 V on 3.3 V, 3.3 V on 1.8 V), is a warning: the
+ *  simulation runs, and the check says that the real board may be damaged (the maintainer's decision, #5498). */
+export const OVERVOLTAGE = 'warning';
+/** Is an output at `out` V an overvoltage on an input at `input` V? One not known (null) says nothing. */
+export const overvoltage = (out, input) => out != null && input != null && out > input;
+/** Why an output of a lower supply may not be read high by the input it drives (3.3 V on 5 V, #5498), what to do said, or null: it
+ *  is, or it is not known. The input's `vih`, the least it reads high; the output's `voh`, the least its high is, by their data
+ *  sheets (V); an output whose data sheet was not read gives its supply, `volts`, at most: enough only when even that is too low. */
+export function notHigh(out, input) {
+  if (out?.volts == null || input?.volts == null || input.vih == null || out.volts >= input.volts) return null;
+  const high = out.voh ?? out.volts;
+  return high < input.vih ? `the input may not read it high (${out.voh != null ? 'at least' : 'at most'} ${high} V, it needs ${input.vih} V); use a level shifter` : null;
+}
