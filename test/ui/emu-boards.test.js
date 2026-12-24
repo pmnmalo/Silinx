@@ -107,7 +107,7 @@ uiTest('#2478 #8540 every board drawn on the bench by its drawing\'s module (the
 // (the boards alone: the old view's breadboard kits, the ULX3S's, the iCEBreaker's, the Tang Nanos' and the GateMate's
 // extra LEDs, switches, buttons and digits, are not on the bench, the maintainer's decision of 2026-12-14; nor the old
 // frame's strip of the design's ports under the Terasic boards, their drawings' own height)
-for (const [board, size, parts] of [['basys2', [840, 556], [8, 8, 4, 4]], ['nexys2', [860, 720], [8, 8, 4, 4]], ['s3e-starter', [860, 736], [8, 4, 5, 0]],
+for (const [board, size, parts] of [['basys2', [840, 556], [8, 8, 4, 4]], ['nexys2', [826, 744], [8, 8, 4, 4]], ['s3e-starter', [860, 736], [8, 4, 5, 0]],
   ['nexys3', [900, 930], [8, 8, 5, 4]], ['atlys', [1100, 780], [8, 8, 6, 4]], ['basys3', [900, 600], [16, 16, 5, 4]], ['nexys-a7', [900, 820], [16, 16, 6, 8]],
   ['s3a-starter', [820, 890], [8, 4, 5, 0]], ['mimas-v2', [900, 600], [8, 8, 6, 3]], ['s3-starter', [900, 565], [8, 8, 4, 4]],
   ['cmod-s6', [936, 252], [4, 0, 2, 0]], ['icebreaker-vga', [1010, 493], [7, 0, 4, 0]],
@@ -216,22 +216,22 @@ uiTest('#2479 the Basys2 drawn as the real board: its parts where they are, as t
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 });
 
-uiTest('#2480 the Nexys2 drawn as the real board: its parts where they are, as they are turned', E, async (page) => {
+uiTest('#2480 #10498 the Nexys2 drawn as the real board: its parts where they are, as they are turned', E, async (page) => {
   await emulatorOn(page, 'nexys2', 'Emu-nexys2-real');
   const g = await geometry(page);
-  assert.deepEqual([g.W, g.H], [860, 720]);   // (the board's proportions)
+  assert.deepEqual([g.W, g.H], [826, 744]);   // (the board's proportions, its D-subs and FX2 connector standing out: Digilent's layout)
   // the power switch: upright, on the top edge beside the 5 V jack (top left), its LED beside it
   // the power switch upright (the old view's power LED beside it: its widget's, the drawing has none)
   assert.ok(g.power.h > 2 * g.power.w, JSON.stringify(g.power));
   assert.ok(g.power.x < g.W * 0.3 && g.power.y < g.H * 0.1, JSON.stringify(g.power));
   // SW7..SW0 left to right along the bottom edge (left part), upright, each under its LED
   const sws = [7, 6, 5, 4, 3, 2, 1, 0].map((k) => `sw${k}`);
-  assert.ok(leftToRight(g, sws) && sws.every((n) => g[n].h > 1.5 * g[n].w && g[n].y > g.H * 0.8 && g[n].x < g.W * 0.5));
+  assert.ok(leftToRight(g, sws) && sws.every((n) => g[n].h > 1.5 * g[n].w && g[n].y > g.H * 0.8 && g[n].x < g.W * 0.56));
   for (let k = 0; k < 8; k++) assert.ok(Math.abs(g[`led${k}`].x - g[`sw${k}`].x) < 1 && g[`led${k}`].y < g[`sw${k}`].y, `LD${k} over SW${k}`);
   // the display over BTN3..BTN0, right of the switches, left of the FX2 connector
   const btns = [3, 2, 1, 0].map((k) => `btn${k}`), digits = [3, 2, 1, 0].map((k) => `an${k}`);
   assert.ok(leftToRight(g, btns) && leftToRight(g, digits) && g.btn3.x > g.sw0.x && g.btn0.x < g.W * 0.85 && btns.every((n) => g[n].y > g.H * 0.85));
-  for (let k = 0; k < 4; k++) assert.ok(g[`an${k}`].y < g[`btn${k}`].y && Math.abs(g[`an${k}`].x - g[`btn${k}`].x) < 1, `AN${k} over BTN${k}`);
+  for (let k = 0; k < 4; k++) assert.ok(g[`an${k}`].y < g[`btn${k}`].y && Math.abs(g[`an${k}`].x - g[`btn${k}`].x) < 3, `AN${k} over BTN${k}`);
   // the silkscreen: the parts' names, their FPGA pins in brackets
   const silk = await page.eval(() => [...document.querySelectorAll(window.__art + ' .circ-bd-silk')].map((e) => e.textContent));
   for (const t of ['LD7', '(R4)', 'SW7 (R17)', 'SW0 (G18)', 'BTN3', '(H13)', 'BTN0', '(B18)']) assert.ok(silk.includes(t), t);
@@ -242,7 +242,7 @@ uiTest('#2480 the Nexys2 drawn as the real board: its parts where they are, as t
   const xs = await page.eval(() => Object.fromEntries([...document.querySelectorAll(window.__art + ' .emu-pcb-art text')].map((t) => [t.textContent, [+t.getAttribute('x'), +t.getAttribute('y')]])));
   assert.ok(xs.JA[0] < xs.JB[0] && xs.JB[0] < xs.JC[0] && xs.JC[0] < xs.JD[0] && xs.JD[1] < g.H * 0.15 && xs.JA[0] > g.power.x);
   assert.ok(xs.RESET[0] > g.W * 0.9 && xs.RESET[1] < g.H * 0.2);
-  assert.ok(['VGA', 'RS-232', 'USB', 'PS2'].every((t, i, a) => xs[t][0] < g.W * 0.12 && (!i || xs[a[i - 1]][1] < xs[t][1])), JSON.stringify(xs));
+  assert.ok(['VGA', 'RS-232', 'USB', 'PS2'].every((t, i, a) => xs[t][0] < g.W * 0.17 && (!i || xs[a[i - 1]][1] < xs[t][1])), JSON.stringify(xs));
   assert.ok(xs.FX2[0] > g.W * 0.85 && xs.J1[0] > g.W * 0.85);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 });

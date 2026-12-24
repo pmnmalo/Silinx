@@ -107,7 +107,7 @@ The umbrella issue is #3897; each phase has an issue of its own (#3898 to #3902)
   point on each of the board's I/O, filled where a port of the design is, hollow where none is: each LED's and switch's
   beside it, each button's on its top, the display's segment lines CA–DP on its left edge and each digit's anode on its
   top, MCLK at its clock jumper, UCLK at its socket, the VGA connector's and the PS/2 connector's pins on their edges, a
-  connector's pin (a Pmod's) on its pad (the Nexys2's alike, its clocks at its oscillator and its socket IC7; the
+  connector's pin (a Pmod's) on its pad (the Nexys2's alike, its clocks at its oscillator and its socket IC12; the
   Starter Kit's VGA, PS/2 and RS-232 connectors' pins on their bodies, its LCD's RS, R/W, E and DB4–DB7 on its top edge,
   its knob's A, B and push, its StrataFlash's chip enable, its three clocks; the Papilio One's clock at its oscillator,
   its USB serial chip's RX and TX, its wings' pins on their pads; the Nexys3's VHDC and the Atlys's VHDCI connectors' pins
@@ -963,7 +963,9 @@ breadboard's); the part's other pins follow from its description. `on` is a swit
 starts there). `pinout: 2` is a Basys 3's, a Nexys A7's (#9710), a Zybo Z7's, an Arty Z7's, A7's or S7's,
 a Nexys 3's, an Atlys's (#10440) or a Nexys2's (#10497) whose Pmods' pins are where the board has them: Silinx
 writes it, and moves the wires' ends of a circuit without it, saved before, onto their pins as it reads it; a circuit written
-by hand with the pins' places of now has it. `generatedFile` is a Library circuit's HDL file only (a circuit of the bench has none, #8219). The reader
+by hand with the pins' places of now has it. A board's own I/O whose place moved when its drawing was corrected (the
+Nexys2's, the Basys2's UCLK, #10498) needs no mark: a saved wire that ends where the I/O was moves onto it as the circuit
+is read. `generatedFile` is a Library circuit's HDL file only (a circuit of the bench has none, #8219). The reader
 (`core/circuit.js`) keeps the fields it knows and drops the others; besides those above, the circuit's `standard` (its VHDL
 standard), `wireStyle` (when not Direct), `description`, `spiHz`, `system`, `module` (a bench with no device: its top
 module, #7925) and `cables` (a bench's communication cables, #6328), and a part's own settings: a module's chip's

@@ -55,6 +55,10 @@ uiTest('#5366 Circuit editor: the boards drawn as the emulators draw them, their
   // every pin of each where the drawing has it (the Explorer's: J46's and J48's 100 holes; the Zybo Z7's Pmods along its
   // bottom edge and its right edge's JA, #6433)
   for (const id of ['A1', 'A2', 'E1', 'F1', 'F2', 'X1', 'F3']) assert.deepEqual(await unmatched(page, id), [], `${id}: its pins on its drawing's`);
+  // the Nexys2's clock socket named as on the board, its FPGA right of it and under JB, its display over its buttons (#10498)
+  const mid = await page.eval((ed) => Object.fromEntries([...document.querySelectorAll(`${ed} [data-id=F2] .circ-board-art text`)].map((t) => { const r = t.getBoundingClientRect(); return [t.textContent, [r.left + r.width / 2, r.top + r.height / 2]]; })), ED);
+  assert.ok('(U9) IC12' in mid && mid['(U9) IC12'][0] < mid['SPARTAN-3E'][0] && mid.JB[0] > mid['SPARTAN-3E'][0] && mid.JA[0] < mid['SPARTAN-3E'][0], JSON.stringify(mid));
+  assert.ok(mid.BTN3[0] > mid.LD0[0] && mid.BTN0[0] > mid['50MHz'][0], JSON.stringify(mid));
   // a click on its drawing selects it, its outline lit
   const on = await page.eval((ed) => { const r = document.querySelector(`${ed} [data-id=F1] .circ-board-art`).getBoundingClientRect(); return { x: r.left + r.width * 0.5, y: r.top + r.height * 0.45 }; }, ED);
   await page.click(on);

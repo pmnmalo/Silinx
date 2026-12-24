@@ -85,7 +85,7 @@ export const BOARD_ART = {
   'msp-exp430g2et': { w: 412, h: 536, pitch: 18, pin1: [43, 283] },
   'msp-exp430fr2433': { w: 430, h: 571, pitch: 18, pin1: [47.5, 284] },
   basys2: { w: 840, h: 556, pitch: 19.4, pin1: [113, 48] },
-  nexys2: { w: 860, h: 720, pitch: 15.5, pin1: [299.5, 49.5] },
+  nexys2: { w: 826, h: 744, pitch: 15.5, pin1: [203.5, 49.5] },
   // (122 x 83 mm, #6433: 48 pitches across; its pin 1 JE's 1, the outer row of the bottom edge's first Pmod)
   'zybo-z7': { w: 900, h: 614, pitch: 18.75, pin1: [132, 542] },
   // (#6602: their Pmods' pins 0.1 inch apart; `pin1` the Basys3's JA's 12, the top of its left edge's outer column; the
@@ -907,10 +907,10 @@ export function nearestFree(x, y, taken) {
 
 /** The I/O pins of the board part `d`, each at its own standard's level (#5496; none given: the board's) (its definition, its connectors' pins in `d.pins`; `art` its drawing's BOARD_ART
  *  entry; `points` core/board-io-table.js boardIoPoints): [{ n, name (LED0, SW3, MCLK: its resource's, as Show inside names it), dir: 'board', dx, dy, loc, volts,
- *  onboard: true, grid: [x, y] (its grid point before #9079) }], dx, dy its place on the board (in grid steps from pin 1,
+ *  onboard: true, grid: [x, y] (its grid point before #9079), moved: [x, y] (its place before its drawing was corrected, #10498) }], dx, dy its place on the board (in grid steps from pin 1,
  *  to a hundredth), numbered after its other pins; none for a board whose drawing places no I/O. */
-export function ioPins(d, art, boardIoPoints) {
-  const points = boardIoPoints(d?.art ?? d?.board), board = BOARDS.find((b) => b.id === d?.board);
+export function ioPins(d, art, boardIoPoints, boardIoWas) {
+  const points = boardIoPoints(d?.art ?? d?.board), before = boardIoWas?.(d?.art ?? d?.board), board = BOARDS.find((b) => b.id === d?.board);
   if (!points || !board || !art) return [];
   const taken = new Set((d.pins ?? []).map((q) => `${q.dx},${q.dy}`)), seen = new Set((d.pins ?? []).filter((q) => q.loc).map((q) => upper(q.loc)));
   const names = new Set((d.pins ?? []).map((q) => upper(q.name)));
@@ -918,13 +918,13 @@ export function ioPins(d, art, boardIoPoints) {
   const out = [];
   for (const r of board.resources ?? []) {
     (r.pins ?? []).forEach((loc, k) => {
-      const p = points[`${r.name} ${k}`], name = ioName(r, k);
+      const p = points[`${r.name} ${k}`], w = before?.[`${r.name} ${k}`], name = ioName(r, k);
       if (!loc || !p || seen.has(upper(loc)) || names.has(name)) return;
       seen.add(upper(loc));
       names.add(name);
       const x = (p[0] - art.pin1[0]) / art.pitch, y = (p[1] - art.pin1[1]) / art.pitch, grid = nearestFree(x, y, taken);
       taken.add(`${grid[0]},${grid[1]}`);
-      out.push({ n: ++n, name, dir: 'board', dx: r2(x), dy: r2(y), loc, volts: ioVolts(r.pinIostandards?.[loc] || r.iostandard) ?? d.vio ?? 3.3, onboard: true, grid });
+      out.push({ n: ++n, name, dir: 'board', dx: r2(x), dy: r2(y), loc, volts: ioVolts(r.pinIostandards?.[loc] || r.iostandard) ?? d.vio ?? 3.3, onboard: true, grid, ...(w ? { moved: w.map(r2) } : {}) });
     });
   }
   return out;
@@ -947,9 +947,9 @@ function esp8266(id, pads) {
 export const BOARD_PARTS = [uno(), nano(), mega(), leonardo(), nano33(), esp32(), esp32Devkit('esp32-c3-devkitm'), esp32Devkit('esp32-s3-devkitc'), xiao('xiao-esp32c3'), xiao('xiao-esp32s3'), supermini(), nanoEsp32(), esp8266('d1-mini', D1_MINI_PADS), esp8266('nodemcu-v1', NODEMCU_PADS), pico('pico'), pico('pico-w'), pico('pico2'), pico('pico2-w'), microbit(), bluepill(), blackpill(), nucleo('nucleo-f401re', 'NU'), nucleo('nucleo-f446re', 'NF'), launchpad('msp-exp430g2et', G2ET_HEADERS), launchpad('msp-exp430fr2433', FR2433_HEADERS), explorer(), picdem(), picdem4(), ...FPGA_BOARDS.map(fpgaBoard), cmodA7(), papilio(), ...KIT_BOARDS, ...TERASIC_BOARDS, fpgaBoard(ARTY_S7), edge(), realDigital('boolean'), realDigital('urbana'), icestick(), ...VGA_BOARDS.map(vgaBoard), icestickVga()];
 
 /** The FPGA boards' own I/O pins added to BOARD_PARTS, from their points' table (core/board-io-table.js). */
-function addIoPins({ boardIoPoints }) {
+function addIoPins({ boardIoPoints, boardIoWas }) {
   for (const d of BOARD_PARTS) {
-    const io = ioPins(d, BOARD_ART[d.art ?? d.board], boardIoPoints);
+    const io = ioPins(d, BOARD_ART[d.art ?? d.board], boardIoPoints, boardIoWas);
     if (io.length) d.pins = [...d.pins, ...io];
   }
 }
