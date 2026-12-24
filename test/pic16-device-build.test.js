@@ -164,8 +164,8 @@ test('#10325 no variable nor line of a PIC16\'s program is said to a debugger ye
 
 test('#10325 Check Syntax of a PIC16\'s C: the headers its compiler has, no warning; another, said', () => {
   const said = (h) => checkCpuC(`#include <${h}>\nvoid main(void) { }\n`, 'pic/main.c', 'pic16', { files: ['pic/main.c'] }).diagnostics.map((d) => [d.line, d.severity, d.message]);
-  for (const h of ['xc.h', 'stdint.h', 'stdbool.h', 'stddef.h', 'string.h']) assert.deepEqual(said(h), [], h);
-  for (const h of ['stdio.h', 'math.h']) assert.deepEqual(said(h), [[1, 'warning', `the header '${h}' is not one of Silinx's PIC16 C compiler's that Silinx knows: Build says whether Silinx's PIC16 C compiler has it`]]);
+  for (const h of ['xc.h', 'stdint.h', 'stdbool.h', 'stddef.h', 'stdio.h', 'string.h']) assert.deepEqual(said(h), [], h);
+  for (const h of ['stdlib.h', 'math.h']) assert.deepEqual(said(h), [[1, 'warning', `the header '${h}' is not one of Silinx's PIC16 C compiler's that Silinx knows: Build says whether Silinx's PIC16 C compiler has it`]]);
 });
 
 test('#10325 an exercise of a PIC16\'s program: Accepted, a Wrong Answer, a Compile Error on its line; its serial port not graded, said', async () => {

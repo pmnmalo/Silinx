@@ -118,7 +118,7 @@ function pages(device, all, isr) {
   const far = count > 1 ? (from) => 3 - from : () => 0;   // (the most words a call may take)
   for (const f of all) {
     const p = room.findIndex((free, page) => !(page && isr && f.fn === isr) && length(f, page, () => far(page), pageBits) <= free);
-    if (p < 0) throw new CompileError(f.fn?.at ?? null, `the program memory is full: ${f.name} has no room in the ${device.name}'s ${roomOf(device)} words${isr && f.fn === isr ? ': the interrupt\'s function is whole in the first 2048' : count > 1 ? ', a function whole in a page of 2048' : ''}`);
+    if (p < 0) throw new CompileError(f.fn?.at ?? f.fn?.called ?? null, `the program memory is full: ${f.name} has no room in the ${device.name}'s ${roomOf(device)} words${isr && f.fn === isr ? ': the interrupt\'s function is whole in the first 2048' : count > 1 ? ', a function whole in a page of 2048' : ''}`);
     f.page = p;
     room[p] -= length(f, p, () => far(p), pageBits);
     lists[p].push(f);
@@ -144,7 +144,7 @@ function placeTables(device, all, tables) {
   }
   for (const t of [...tables].sort((x, y) => y.size - x.size)) {
     const at = free.find((r) => r.hi - r.lo >= t.size);
-    if (!at) throw new CompileError(t.sym.at, `the program memory is full: ${t.name} has no room in the ${device.name}'s ${roomOf(device)} words`);
+    if (!at) throw new CompileError(t.sym.at.file.startsWith('<') ? null : t.sym.at, `the program memory is full: ${t.name} has no room in the ${device.name}'s ${roomOf(device)} words`);
     t.addr = at.lo;
     at.lo += t.size;
   }

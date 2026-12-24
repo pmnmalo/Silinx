@@ -126,7 +126,7 @@ int bad bad;
 #pragma once
 #endif`.replace('#pragma once\n', '')), [10, 9, 2, 7, 5, 7]);
   assert.deepEqual(errorsOf('#define A(x) x\n#if A(1\n#endif\nvoid main(void) {}'), ['2: A: its ) is missing']);
-  assert.deepEqual(errorsOf('#include "no.h"\n#include <stdio.h>\n#if 1\n#foo\n#error stop here\nvoid main(void) {}'), ['1: there is no file "no.h"', '2: <stdio.h> is not a header this compiler has: it has <xc.h>, <stdint.h>, <stddef.h>, <string.h>, <stdbool.h>', '4: #foo is no directive of C', '5: #error stop here', '3: this #if has no #endif']);
+  assert.deepEqual(errorsOf('#include "no.h"\n#include <math.h>\n#if 1\n#foo\n#error stop here\nvoid main(void) {}'), ['1: there is no file "no.h"', '2: <math.h> is not a header this compiler has: it has <xc.h>, <stdint.h>, <stddef.h>, <string.h>, <stdio.h>, <stdbool.h>', '4: #foo is no directive of C', '5: #error stop here', '3: this #if has no #endif']);
   assert.deepEqual(errorsOf({ 'main.c': '#include "a.h"\nvoid main(void) {}', 'a.h': '#include "a.h"' }), ['a.h:1: #include "a.h": over 32 files deep, does it include itself?']);
   const w = compile({ files: { 'main.c': '#define A 1\n#define A 2\n#define B 1\n#define B 1\n#pragma once\n#warning look\nvoid main(void) {}' } });
   assert.deepEqual([said(w.warnings), w.ok], [['2: A is defined again, otherwise', '5: #pragma once is ignored', '6: #warning look'], true]);
@@ -137,7 +137,7 @@ test('#10325 what is not supported is refused by its name, on its line, and what
   const milli = 'work in integers of a smaller unit, millivolts for volts';
   const cases = [
     ['float v;', `3: float is not supported: ${milli}`], ['double v;', `3: double is not supported: ${milli}`], ['x = 2.5;', '3: floating point is not supported: work in a smaller unit, millivolts for volts'], ['long long n;', '3: long long is not supported'],
-    ['printf("a");', '3: printf is not supported'], ['asm("nop");', '3: assembly in C is not supported, but NOP(), CLRWDT() and SLEEP()'], ['f(&x);', '3: there is no function f: declare it before it is called'],
+    ['printf("a");', '3: printf needs #include <stdio.h>'], ['asm("nop");', '3: assembly in C is not supported, but NOP(), CLRWDT() and SLEEP()'], ['f(&x);', '3: there is no function f: declare it before it is called'],
     ['int (*p)(void);', '3: pointers to functions are not supported'], ['int (*p)[3];', '3: a name in ( ), as a pointer to an array\'s, is not supported'],
     ['int *p = (int *)x;', '3: a pointer made from a number that is not constant is not supported'],
   ];

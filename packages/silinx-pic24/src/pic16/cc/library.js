@@ -8,6 +8,7 @@
 
 import { preprocess } from './pre.js';
 import { Parser } from './parse.js';
+import { PRINT_FUNCTIONS, Prints } from './print.js';
 
 const STRING = {
   strlen: 'size_t strlen(const char *s) { size_t n = 0; while (*s) { s++; n++; } return n; }',
@@ -35,15 +36,17 @@ const EEPROM = {
   if (on) ei();
   WREN = 0; }`,
 };
-const HEADER = { ...Object.fromEntries(Object.keys(STRING).map((n) => [n, 'string.h'])), ...Object.fromEntries(Object.keys(EEPROM).map((n) => [n, 'xc.h'])) };
+const HEADER = { ...Object.fromEntries(Object.keys(STRING).map((n) => [n, 'string.h'])), ...Object.fromEntries(Object.keys(EEPROM).map((n) => [n, 'xc.h'])), ...Object.fromEntries(PRINT_FUNCTIONS.map((n) => [n, 'stdio.h'])) };
 
 /** The header that has the function `name`, or null. */
 export const headerOf = (name) => (Object.hasOwn(HEADER, name) ? HEADER[name] : null);
 export const STRING_FUNCTIONS = Object.keys(STRING);
 
-/** The functions of the headers that a program calls, each made at its first call: get(name) → a function, as parse.js's; data: strchr's in the data memory. */
+/** The functions of the headers that a program calls, each made at its first call: get(name) → a function, as parse.js's; data: strchr's in the data memory; prints: <stdio.h>'s (print.js). */
 export class Library {
-  constructor(names) { this.names = names; this.made = new Map(); }
+  constructor(names) { this.names = names; this.made = new Map(); this.prints = new Prints(names); }
+  /** Every one the program calls; putch: the program's, for printf. */
+  all(putch) { return [...this.made.values(), ...this.prints.finish(putch)]; }
   get(name, data = false) {
     const key = data && OF_DATA[name] ? `${name}, of the data memory` : name;
     if (!this.made.has(key)) {

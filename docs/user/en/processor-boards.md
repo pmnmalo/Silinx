@@ -264,7 +264,14 @@ in the console by file and line, and **Try it** and **Simulate** build it first 
 has the registers and their bits by the data sheet's names, `#pragma config`, `__delay_ms` and `__delay_us` (with
 `#define _XTAL_FREQ` before them), one interrupt function (`void __interrupt() name(void)`) and the data EEPROM's functions.
 
-It is not XC8: it has no `float`, no `printf`, no recursion, no pointers to functions and no assembly, and says so on the line that
+`printf` and `sprintf` (`#include <stdio.h>`) write whole numbers and text. `printf` sends each character by a function of yours, `putch`:
+for the serial port, once it is set up, `void putch(char c) { while (!TRMT) ; TXREG = c; }`. The format is written in the call,
+and each value is what it says: `%d` for an `int`, `%ld` for a `long`. Two things follow the C standard and not the Arduino's
+library: `%hhd` cuts its value to a `char`, and `%.0d` of a 0 writes nothing. The first `printf("%d", n)` takes about 80 words of the
+program memory and 16 bytes of the data; a width or a `long` takes more. When the program does not fit, Build says which memory is
+full and what has no room in it, with its line when it is the program's own.
+
+It is not XC8: it has no `float`, no recursion, no pointers to functions and no assembly, and says so on the line that
 uses one. The debugger does not show the C's lines yet.
 
 **If you have XC8,** build in MPLAB X, import the `.hex` into the board's folder (**Import Source…**) and choose it as its

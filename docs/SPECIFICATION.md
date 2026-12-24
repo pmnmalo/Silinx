@@ -1574,7 +1574,9 @@ whose sockets take a PIC16F627A, a PIC16F648A, a PIC16F88, a PIC12F675 or a PIC1
   `.hex` in JavaScript, for the PIC16F877A, PIC16F627A, PIC16F628A, PIC16F648A, PIC16F88, PIC12F629 and PIC12F675, with no assembler or linker apart. The IDE,
   the MCP server and the grading build with it, in the browser and on the local server alike: nothing to install, download or
   trust. What it does not take is an
-  error on its line, never other code: `float`, `printf`, recursion, pointers to functions, assembly. It is made from
+  error on its line, never other code: `float`, recursion, pointers to functions, assembly. Its `printf` and `sprintf` take whole numbers
+  and text, their format read as it compiles; `printf` sends its characters by the program's `putch`, and a program without one is an
+  error. It is made from
   the data sheets, Microchip's public guide and the C standard, with nothing of XC8 or SDCC in it, and is not a copy of XC8. Its
   results are compared with avr-gcc's by random programs run on both chips' emulators; the package's README says what
   it takes and what it warns of.
