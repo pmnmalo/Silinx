@@ -26,17 +26,16 @@ const MANY = 4000;
 /** The engine on the shared buffer `sab`; `ready()` once it waits for its first command. */
 export function runZynqPsEngine({ sab, ready = () => {} }) {
   const box = mailbox(sab);
-  let m = null, vt = 0, target = 0, need = 0, sent = { bytes: 0, gpio: 0, emio: 0 }, end = null, writes = [], baud = null;
+  let m = null, vt = 0, target = 0, need = 0, sent = { bytes: 0, gpio: 0, emio: 0 }, end = null, writes = [];
   let segs = [], many = 0, since = -1;   // (since: the time last checked; -1: none yet; need: the scheduler's time, which each answer reaches)
   // what the program did since the last piece, a piece of its own (none when it did nothing)
   const cut = () => {
-    const now = m ? m.baud() : null, done = m ? { bytes: m.uart.bytes, gpio: m.gpio, emio: m.emio } : { bytes: [], gpio: [], emio: [] };
-    if (done.bytes.length > sent.bytes || done.gpio.length > sent.gpio || done.emio.length > sent.emio || writes.length || end || now !== baud) {
-      const seg = { since, vt, bytes: done.bytes.slice(sent.bytes), gpio: done.gpio.slice(sent.gpio), emio: done.emio.slice(sent.emio), writes, baud: now, end };
+    const done = m ? { bytes: m.uart.bytes, gpio: m.gpio, emio: m.emio } : { bytes: [], gpio: [], emio: [] };
+    if (done.bytes.length > sent.bytes || done.gpio.length > sent.gpio || done.emio.length > sent.emio || writes.length || end) {
+      const seg = { since, vt, bytes: done.bytes.slice(sent.bytes), gpio: done.gpio.slice(sent.gpio), emio: done.emio.slice(sent.emio), writes, end };
       many += seg.bytes.length + seg.gpio.length + seg.emio.length + writes.length + 1;
       segs.push(seg);
       sent = { bytes: done.bytes.length, gpio: done.gpio.length, emio: done.emio.length };
-      baud = now;
       end = null;
       writes = [];
     }

@@ -195,13 +195,11 @@ class PsNode {
   nextEventTime() { return this.queue.length ? this.queue[0].t : Infinity; }
 
   // the pieces of what the program did, in the window to t: its bytes' frames (start bit, 8 data bits LSB first, stop
-  // bit), at the baud of the last one, its LEDs' changes, its end
+  // bit), each at the baud it was sent at (its ten bits from its start to its end, #10347), its LEDs' changes, its end
   took(got, t) {
     if (!got.length) return;
-    const all = (k) => got.flatMap((g) => g[k]), { baud, end, vt } = got.at(-1);
-    if (baud) this.baud = baud;
-    const bit = 1e12 / this.baud;
-    for (const b of all('bytes')) for (const [i, v] of [0, ...Array.from({ length: 8 }, (_, k) => (b.byte >> k) & 1), 1].entries()) this.bits.push({ t: Math.round(b.t + i * bit), value: v });
+    const all = (k) => got.flatMap((g) => g[k]), { end, vt } = got.at(-1);
+    for (const b of all('bytes')) for (const [i, v] of [0, ...Array.from({ length: 8 }, (_, k) => (b.byte >> k) & 1), 1].entries()) this.bits.push({ t: Math.round(b.t + i * (b.end - b.t) / 10), value: v });
     for (const w of all('writes')) this.plWrite(w.off, w.value, w.t);
     const mio = new Map(this.leds.map((g) => [g.mio, g.name]));
     for (const g of all('gpio')) if (mio.has(g.mio)) this.changes.push({ pin: mio.get(g.mio), t: g.t, value: g.value });

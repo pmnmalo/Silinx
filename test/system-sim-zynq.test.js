@@ -70,6 +70,24 @@ test('#4689 the PS in the scheduler: uart-zynq\'s hello on a terminal, the bytes
   assert.deepEqual(again.term.received, a.term.received);
 });
 
+test('#10347 a byte\'s frame at the baud it was sent at, another set right after it: each bit\'s time, the terminal reads it', async () => {
+  const src = `#include <stdint.h>
+#define U(o) (*(volatile uint32_t *)(0xE0001000u + (o)))
+int main(void) { U(0) = 0x28; U(4) = 0x20; U(0x18) = 124; U(0x34) = 6; U(0) = 0x14; U(0x30) = 0x55; U(0x18) = 62; U(0x30) = 0x55; for (;;) { } }
+`;
+  await prepareZynqPs(['zybo_ps']);
+  const node = new ZynqPsNode({ id: 'zybo_ps', ps: PS, program: { name: 'zybo/ps/main.c', data: src } }), tx = [];
+  made.push(node);
+  for (let t = 1e6; t <= 2e8; t += 1e6) tx.push(...node.advanceTo(t));
+  // (0x55: a change at every bit; the UART's clock 100 MHz, over 124 x 7 and then 62 x 7)
+  const at = tx.filter((c) => c.pin === 'tx').map((c) => c.t - tx[0].t);
+  const expected = [...Array.from({ length: 10 }, (_, i) => i * 8680000), ...Array.from({ length: 10 }, (_, i) => 86800000 + i * 4340000)];
+  assert.equal(at.length, 20);
+  assert.ok(at.every((t, i) => Math.abs(t - expected[i]) <= 1), at.join(' '));
+  assert.deepEqual((await run(src, 80e6)).term.received.map((b) => [b.byte, !b.error]), []);
+  assert.deepEqual((await run(src, 86e6)).term.received.map((b) => [b.byte, !b.error]), [[0x55, true]]);
+});
+
 test('#9245 a program on GPIO banks 2 and 3 with no EMIO line set, in the scheduler: it runs on; its registers keep what it writes, its inputs read 0', async () => {
   // (both banks driven, every register read back: 0 returned when each is as UG585 says, else the number of the one that is not)
   const src = `#include <stdint.h>
