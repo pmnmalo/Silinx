@@ -4,17 +4,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { avrValues, ran } from './pic24-pic16-cc-lib.mjs';
-import { program } from './pic24-pic16-cc-gen.mjs';
+import { program, rich } from './pic24-pic16-cc-gen.mjs';
 
 const TOO_BIG = /memory is full|the chip's stack holds/;
 /** The seeds' programs compared: how many, and what they took: { compared, words, pages (those past the first), banks }. */
-async function compare(seeds, { chip, apart, ...size } = {}) {
+async function compare(seeds, { chip, apart, make = program, ...size } = {}) {
   const all = { compared: 0, words: 0, pages: 0, banks: new Set() };
   for (const seed of seeds) {
-    const p = program(seed, size), out = Math.min(p.names.length, 30);
+    const p = make(seed, size), out = Math.min(p.names.length, make === rich ? 12 : 30);
     // (more than 30 variables: added up in 30, so that they leave room)
-    const sums = p.names.map((n, i) => `  o${i % out} ${i < out ? '=' : '+='} (unsigned int)${n};\n`).join('');
-    const src = `${p.source}${Array.from({ length: out }, (_, i) => `unsigned int o${i};\n`).join('')}unsigned char done;\nvoid main(void) {\n  main1();\n${sums}  done = 1;\n  for (;;);\n}\n`;
+    const every = Math.ceil(p.names.length / out), line = (n, i) => `  o${i % out} ${i < out ? '=' : '+='} (unsigned int)${n};\n`;
+    const sums = Array.from({ length: every }, (_, j) => `static void sum${j}(void) {\n${p.names.map(line).slice(j * out, (j + 1) * out).join('')}}\n`).join('');
+    const src = `${p.source}${Array.from({ length: out }, (_, i) => `unsigned int o${i};\n`).join('')}unsigned char done;\n${sums}void main(void) {\n  main1();\n${Array.from({ length: every }, (_, j) => `  sum${j}();\n`).join('')}  done = 1;\n  for (;;);\n}\n`;
     let mine;
     try { mine = ran(src, { cycles: 4e7, chip, apart }); } catch (e) { if (TOO_BIG.test(e.message)) continue; throw new Error(`seed ${seed}: ${e.message}`); }
     const want = new Array(out).fill(0);
@@ -44,4 +45,12 @@ test('#10325 ... with functions in more than one page', async () => {
 test('#10325 ... on the PIC16F628A, and with no memory shared between functions', async () => {
   assert.ok((await compare(seeds(3000, 12), { chip: 'PIC16F628A' })).compared >= 11);
   assert.equal((await compare(seeds(4000, 12), { apart: true })).compared, 12);
+});
+test('#10325 ... with 32 bits, * / %, switch, arrays in both memories, strings, pointers and structs', async () => {
+  const r = await compare(seeds(100, 40), { make: rich, size: 5 });
+  assert.ok(r.compared >= 38 && r.pages >= 20 && r.banks.size === 4, JSON.stringify({ ...r, banks: [...r.banks] }));
+});
+test('#10325 ... the same on the PIC16F648A, and with no memory shared between functions', async () => {
+  assert.ok((await compare(seeds(200, 12), { make: rich, size: 2, chip: 'PIC16F648A' })).compared >= 6);
+  assert.ok((await compare(seeds(300, 12), { make: rich, size: 5, apart: true })).compared >= 8);
 });

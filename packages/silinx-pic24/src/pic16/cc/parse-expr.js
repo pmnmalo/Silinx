@@ -3,7 +3,7 @@
 
 import { CompileError } from './report.js';
 import { I16, U8, VOID, constantType } from './types.js';
-import { assign, binary, bitType, cast, choice, constant, isConst, sizeOf, unary } from './tree.js';
+import { address, assign, binary, bitType, cast, choice, constant, deref, isConst, member, sizeOf, unary, value } from './tree.js';
 
 const LEVELS = [['||'], ['&&'], ['|'], ['^'], ['&'], ['==', '!='], ['<', '>', '<=', '>='], ['<<', '>>'], ['+', '-'], ['*', '/', '%']];
 const ASSIGNS = ['=', '+=', '-=', '*=', '/=', '%=', '&=', '|=', '^=', '<<=', '>>='];
@@ -14,7 +14,7 @@ const MAX_DELAY = 50463237;
 export class Expressions {
   expression() {
     let e = this.assignment();
-    while (this.is(',')) { const at = this.list[this.i++], r = this.assignment(); e = { op: 'comma', type: r.type, l: e, r, at }; }
+    while (this.is(',')) { const at = this.list[this.i++], r = this.assignment(), v = r.type === VOID ? r : value(r); e = { op: 'comma', type: v.type, l: e, r: v, at }; }
     return e;
   }
 
@@ -46,12 +46,13 @@ export class Expressions {
     if (t.k === 'p') {
       if (['-', '+', '~', '!'].includes(t.t)) { this.i++; return unary(t.t, this.prefix(), t); }
       if (t.t === '++' || t.t === '--') { this.i++; return assign(this.prefix(), t.t[0], constant(1, I16, t), t); }
-      if (t.t === '&' || t.t === '*') this.fail('pointers are not supported yet');
+      if (t.t === '&') { this.i++; return address(this.prefix(), t); }
+      if (t.t === '*') { this.i++; return deref(this.prefix(), t); }
       if (t.t === '(' && this.startsType(this.list[this.i + 1] ?? {})) {
         this.i++;
         const type = this.typeName();
         this.need(')');
-        return cast(this.prefix(), type, t);
+        return cast(this.prefix(), type, t, true);
       }
     }
     if (this.take('sizeof')) {
@@ -63,19 +64,26 @@ export class Expressions {
     }
     return this.postfix();
   }
-  typeName() {
-    const q = this.specifiers();
-    if (this.is('*')) this.fail('pointers are not supported yet');
-    return q.type;
-  }
 
   postfix() {
     let e = this.primary();
     for (;;) {
       const t = this.t;
       if (this.take('++') || this.take('--')) { e = assign(e, t.t[0], constant(1, I16, t), t, true); continue; }
-      if (this.is('[')) this.fail('arrays are not supported yet');
-      if (this.is('.') || this.is('->')) this.fail('struct is not supported yet');
+      if (this.take('[')) {
+        const i = this.expression();
+        this.need(']');
+        if (!value(e).type.pointer && !value(i).type.pointer) this.fail('what is before the [ is no array and no pointer', t);
+        e = deref(binary('+', e, i, t), t);
+        continue;
+      }
+      if (this.take('.') || this.take('->')) {
+        const name = this.t;
+        if (name.k !== 'id') this.fail(`a member's name is expected here, not ${this.said()}`);
+        this.i++;
+        e = member(t.t === '->' ? deref(e, t) : e, name.t, name);
+        continue;
+      }
       if (this.is('(')) this.fail('only a function is called by its name');
       return e;
     }
@@ -90,7 +98,7 @@ export class Expressions {
       if (!type) this.fail(`${t.t} is over a signed long: write it ${t.t}U`, t);
       return constant(n.v, type, t);
     }
-    if (t.k === 'str') this.fail('strings are not supported yet');
+    if (t.k === 'str') return this.literal();
     if (this.take('(')) { const e = this.expression(); this.need(')'); return e; }
     if (t.k !== 'id' || this.startsWord(t)) this.fail(`an expression is expected here, not ${this.said()}`);
     this.i++;
@@ -103,6 +111,7 @@ export class Expressions {
       if (!call) this.fail(`${t.t} is a function: pointers to functions are not supported`, t);
       return this.call(s, t);
     }
+    if (s?.kind === 'const') return constant(s.v, I16, t);
     if (call) return this.builtin(t);
     return this.register(t);
   }
@@ -153,7 +162,7 @@ export class Expressions {
   // PORTB, PORTBbits.RB1, RB1
   register(t) {
     const { registers, bits, loose } = this.chip, has = (o, k) => Object.hasOwn(o, k);
-    if (t.t === 'INDF') this.fail('INDF is the compiler\'s: pointers are not supported yet', t);
+    if (t.t === 'INDF') this.fail('INDF is the compiler\'s: a pointer does what it does', t);
     const known = has(registers, t.t) || has(loose, t.t) || (t.t.endsWith('bits') && has(registers, t.t.slice(0, -4)));
     if (known && !this.xc) this.fail(`${t.t} needs #include <xc.h>`, t);
     if (has(registers, t.t)) return { op: 'sfr', type: U8, name: t.t, ...registers[t.t], at: t };

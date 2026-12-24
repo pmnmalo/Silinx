@@ -37,6 +37,15 @@ export function nodeOf(r, chip = 'PIC16F877A') {
   return node;
 }
 
+/** The values of its variables r1, r2…, in their order, after main's body. */
+export function values(body, before = '', o = {}) {
+  const names = [...new Set([...body.matchAll(/\br\d+\b/g)].map((m) => m[0]))];
+  const src = `${before}\n${names.map((n) => `unsigned int ${n};`).join(' ')} unsigned char done;\nvoid main(void) {\n${body}\ndone = 1;\nfor (;;);\n}\n`;
+  const { get, log } = ran(src, o);
+  if (log.length) throw new Error(`the emulator says: ${log.join('; ')}`);
+  return names.sort((a, b) => a.slice(1) - b.slice(1)).map((n) => get(n));
+}
+
 // ---- avr-gcc: the values of a program's `out` variables
 const RESULTS = 0x600;
 let gcc = null;

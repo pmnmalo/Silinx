@@ -4,6 +4,7 @@
 
 import { CompileError } from './report.js';
 import { SCRATCH } from './gen.js';
+import { inProgram, reached } from './objects.js';
 
 /** The hardware stack's levels: the calls that may be one inside another. */
 const LEVELS = 8;
@@ -31,21 +32,28 @@ export function callOrder(main, lowered) {
   return order;
 }
 
-/** The address of each object, in its `addr`; apart: no function shares its memory with another. The bytes used. */
+/** An object with more bytes than this is placed before the others. */
+const BIG = 8;
+
+/** The address of each object of the data memory, in its `addr`; apart: no function shares its memory with another. { ram (the bytes used),
+ *  globals (the program's), tables (those of the program memory, placed by asm.js) }. */
 export function place(device, order, lowered, { apart = false } = {}) {
-  const objects = [], seen = new Set();
-  const see = (x) => { if (x?.obj && !seen.has(x.obj)) { seen.add(x.obj); objects.push(x.obj); } };
-  for (const f of order) for (const op of lowered.get(f).code) { see(op.d); see(op.a); see(op.b); }
-  const runs = freeRuns(device), taken = new Map(order.map((f) => [f, new Set()])), all = new Set(), together = reach(order, lowered);
-  // (the functions' first, the callers' before what they call: the shared bytes are theirs)
-  for (const o of [...order.flatMap((f) => objects.filter((x) => x.fn === f)), ...objects.filter((x) => !x.fn)]) {
-    const busy = (a) => (!o.fn || apart ? all.has(a) : together.get(o.fn).some((f) => taken.get(f).has(a)));
-    const addr = fits(runs, o.size, busy);
-    if (addr === null) throw new CompileError(o.sym?.at ?? o.fn?.at, `the data memory is full: ${o.name} has no room in the ${device.name}'s ${runs.reduce((n, r) => n + r[1] - r[0] + 1, 0)} bytes`);
+  const every = reached(order.map((f) => lowered.get(f).code)).map((x) => x.obj), objects = every.filter((o) => !inProgram(o));
+  const runs = freeRuns(device), most = Math.max(...runs.map(([lo, hi]) => hi - lo + 1)), shared = new Set(), taken = new Map(order.map((f) => [f, new Set()])), all = new Set(), together = reach(order, lowered);
+  // (the big ones first, from the last banks, where they find their bytes together; then the functions', the callers' before
+  // what they call: the shared bytes are theirs; then the program's)
+  const big = objects.filter((o) => o.size > BIG).sort((x, y) => y.size - x.size), small = objects.filter((o) => o.size <= BIG);
+  for (const o of [...big, ...order.flatMap((f) => small.filter((x) => x.fn === f)), ...small.filter((x) => !x.fn)]) {
+    // (the runtime's functions have no line of the program's)
+    const { at, name } = o.fn?.runtime ? o.fn : { at: o.sym?.at ?? o.fn?.at, name: o.name };
+    if (o.size > most) throw new CompileError(at, `${name} has ${o.size} bytes, and the ${device.name} has ${most} together at most`);
+    const busy = (a) => (!o.fn || apart ? all.has(a) : shared.has(a) || together.get(o.fn).some((f) => taken.get(f).has(a)));
+    const addr = fits(o.size > BIG ? [...runs].reverse() : runs, o.size, busy);
+    if (addr === null) throw new CompileError(at, `the data memory is full: ${name} has no room in the ${device.name}'s ${runs.reduce((n, r) => n + r[1] - r[0] + 1, 0)} bytes`);
     o.addr = addr;
-    for (let i = 0; i < o.size; i++) { all.add(addr + i); if (o.fn) taken.get(o.fn).add(addr + i); }
+    for (let i = 0; i < o.size; i++) { all.add(addr + i); if (o.fn) taken.get(o.fn).add(addr + i); else shared.add(addr + i); }
   }
-  return { ram: all.size, globals: objects.filter((o) => !o.fn) };
+  return { ram: all.size, globals: objects.filter((o) => !o.fn), tables: every.filter(inProgram) };
 }
 function fits(runs, size, busy) {
   for (const [lo, hi] of runs) for (let a = lo, n = 0; a <= hi; a++) { n = busy(a) ? 0 : n + 1; if (n === size) return a - size + 1; }

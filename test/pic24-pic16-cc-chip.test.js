@@ -4,6 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { compile, CHIPS } from '../packages/silinx-pic24/src/pic16/cc/index.js';
+import { assemble } from '../packages/silinx-pic24/src/pic16/cc/asm.js';
 import { counters } from '../packages/silinx-pic24/src/pic16/cc/delay.js';
 import { chipNames } from '../packages/silinx-pic24/src/pic16/cc/names.js';
 import { device } from '../packages/silinx-pic24/src/pic16/index.js';
@@ -35,6 +36,27 @@ test('#10325 each instruction\'s word is the data sheet\'s: every one of many pr
   }
   assert.deepEqual([...seen].sort(), ['ADDLW', 'ADDWF', 'ANDLW', 'ANDWF', 'BCF', 'BSF', 'BTFSC', 'BTFSS', 'CALL', 'CLRF', 'CLRWDT', 'COMF', 'DECF', 'DECFSZ', 'GOTO', 'INCF', 'IORLW', 'IORWF',
     'MOVF', 'MOVLW', 'MOVWF', 'NOP', 'RETFIE', 'RETURN', 'RLF', 'RRF', 'SLEEP', 'SUBLW', 'SUBWF', 'SWAPF', 'XORLW', 'XORWF']);
+});
+
+test('#10325 the 35 instructions, each with a word written by hand from the data sheet\'s table 15-2 (DS39582B), not by this repository\'s emulator', () => {
+  // (the byte 25h or, with a bank to choose, the register A5h: 7 bits, 010 0101; a bit 5: 101; a literal C3h: 1100 0011)
+  const f = { sfr: 0x25 }, k = 0xc3, WRITTEN = [
+    [{ op: 'ADDWF', f, d: 'F' }, '00 0111 1010 0101'], [{ op: 'ADDWF', f, d: 'W' }, '00 0111 0010 0101'], [{ op: 'ANDWF', f, d: 'F' }, '00 0101 1010 0101'], [{ op: 'CLRF', f }, '00 0001 1010 0101'],
+    [{ op: 'CLRW' }, '00 0001 0000 0000'], [{ op: 'COMF', f, d: 'F' }, '00 1001 1010 0101'], [{ op: 'DECF', f, d: 'W' }, '00 0011 0010 0101'], [{ op: 'DECFSZ', f, d: 'F' }, '00 1011 1010 0101'], [{ op: 'NOP' }, '00 0000 0000 0000'],
+    [{ op: 'INCF', f, d: 'F' }, '00 1010 1010 0101'], [{ op: 'INCFSZ', f, d: 'W' }, '00 1111 0010 0101'], [{ op: 'IORWF', f, d: 'W' }, '00 0100 0010 0101'], [{ op: 'MOVF', f, d: 'W' }, '00 1000 0010 0101'],
+    [{ op: 'MOVWF', f }, '00 0000 1010 0101'], [{ op: 'RLF', f, d: 'F' }, '00 1101 1010 0101'], [{ op: 'RRF', f, d: 'F' }, '00 1100 1010 0101'], [{ op: 'SUBWF', f, d: 'W' }, '00 0010 0010 0101'],
+    [{ op: 'SWAPF', f, d: 'F' }, '00 1110 1010 0101'], [{ op: 'XORWF', f, d: 'F' }, '00 0110 1010 0101'],
+    [{ op: 'BCF', f, b: 5 }, '01 0010 1010 0101'], [{ op: 'BSF', f, b: 5 }, '01 0110 1010 0101'], [{ op: 'BTFSC', f, b: 5 }, '01 1010 1010 0101'], [{ op: 'NOP' }, '00 0000 0000 0000'], [{ op: 'BTFSS', f, b: 5 }, '01 1110 1010 0101'], [{ op: 'NOP' }, '00 0000 0000 0000'],
+    [{ op: 'ADDLW', k }, '11 1110 1100 0011'], [{ op: 'ANDLW', k }, '11 1001 1100 0011'], [{ op: 'CLRWDT' }, '00 0000 0110 0100'], [{ op: 'IORLW', k }, '11 1000 1100 0011'], [{ op: 'MOVLW', k }, '11 0000 1100 0011'],
+    [{ op: 'SLEEP' }, '00 0000 0110 0011'], [{ op: 'SUBLW', k }, '11 1100 1100 0011'], [{ op: 'XORLW', k }, '11 1010 1100 0011'],
+    [{ op: 'RETFIE' }, '00 0000 0000 1001'], [{ op: 'RETLW', k }, '11 0100 1100 0011'], [{ op: 'RETURN' }, '00 0000 0000 1000'],
+  ];
+  const main = { name: 'main' }, { code } = assemble(device.PIC16F877A, [{ name: 'main', fn: main, code: [...WRITTEN.map(([i]) => i), { call: main, op: 'CALL' }, { label: 'x' }, { op: 'GOTO', l: 'x' }] }], []);
+  const mine = code.filter((i) => i.fn === 'main'), word = (bits) => parseInt(bits.replace(/ /g, ''), 2);
+  WRITTEN.forEach(([i, bits], n) => assert.equal(mine[n].word.toString(2), word(bits).toString(2), `${mine[n].text} (${i.op})`));
+  // (CALL 10 0kkk kkkk kkkk and GOTO 10 1kkk kkkk kkkk: main is at 6, its last instruction at 6 + 36 + 1)
+  assert.deepEqual([mine[0].addr, ...mine.slice(-2).map((i) => i.word)], [6, word('10 0000 0000 0110'), word('10 1000 0010 1011')]);
+  assert.equal(new Set([...WRITTEN.map(([i]) => i.op), 'CALL', 'GOTO']).size, 35);
 });
 
 test('#10325 a bit is one BSF or BCF, a port changed in place one instruction, a bit tested one BTFSS or BTFSC', () => {
@@ -137,6 +159,6 @@ test('#10325 what is the compiler\'s own is read and not written: STATUS, PCLATH
   for (const [text, name] of [['STATUS = 0;', 'STATUS'], ['STATUSbits.RP0 = 1;', 'STATUS'], ['PCLATH |= 8;', 'PCLATH'], ['PCL = 0;', 'PCL'], ['FSR++;', 'FSR']]) {
     assert.deepEqual(errorsOf(body(text)), [`3: ${name} is the compiler's: a program in C reads it and does not write it`]);
   }
-  assert.deepEqual(errorsOf(body('INDF = 1;')), ['3: INDF is the compiler\'s: pointers are not supported yet']);
+  assert.deepEqual(errorsOf(body('INDF = 1;')), ['3: INDF is the compiler\'s: a pointer does what it does']);
   built(body('if (STATUSbits.nTO) CLRWDT();'));
 });

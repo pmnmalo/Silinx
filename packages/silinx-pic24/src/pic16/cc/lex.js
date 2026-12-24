@@ -49,6 +49,16 @@ export function charValue(t) {
   return s.length === 1 && s !== '\\' && s.charCodeAt(0) < 256 ? s.charCodeAt(0) : null;
 }
 
+/** A string's characters' codes (UTF-8 past ASCII, as in the source's file), or null when it is none. */
+export function stringValue(t) {
+  const out = [];
+  for (const m of t.slice(1, -1).matchAll(/\\(?:x([0-9a-fA-F]{1,2})|([0-7]{1,3})|([^]))|[^\\]+/g)) {
+    if (m[1] || m[2]) out.push(parseInt(m[1] ?? m[2], m[1] ? 16 : 8) & 0xff);
+    else if (m[3]) { if (!Object.hasOwn(ESCAPES, m[3])) return null; out.push(ESCAPES[m[3]]); } else out.push(...new TextEncoder().encode(m[0]));
+  }
+  return out;
+}
+
 /** An integer constant: { v, base10, unsigned, long }, { wrong } (why it is none). */
 export function intValue(t) {
   if (/^0[xX]/.test(t) ? false : /[.eEpP]/.test(t) && !/^0[bB]/.test(t)) return { wrong: 'floating point is not supported: work in a smaller unit, millivolts for volts' };

@@ -3,6 +3,16 @@
 // (DS39582B table 2-1; DS40044G tables 4-3 to 4-6), each register's from bit 7 to bit 0. A name the data sheet writes with a
 // bar over it has an n before it in C (nRBPU), and GO/DONE is GO_nDONE or GO; those whose C name is not known (D/A, R/W:
 // '?') are left out, so an error says the register's others.
+//
+// The names that are not the data sheet's own, each with the public page that shows it in a C program (read in 2026; none
+// is from a compiler's file). A wrong one is corrected here alone.
+//   GO_nDONE                                  electrosome.com/?p=11418; ee-diary.net, "ADC example code for PIC16F877A"
+//   nRBPU                                     medium.com/jungletronics, "PIC 16 - 7 awesome MPLAB X projects" (a search's extract)
+//   GO, nT1SYNC, nTO, nPD, nPOR, nBOR         no page found: the n of the two above
+//   FOSC = HS; WDTE, PWRTE, BOREN = ON, OFF;
+//   LVP, CPD, CP = OFF; WRT = OFF             the two pages of GO_nDONE; circuitdigest.com, "PIC microcontroller timer tutorial"
+//   FOSC = INTOSCIO, MCLRE = OFF              Microchip's forum, topic t339828 (a user's program for a PIC16F628A)
+//   FOSC = XT, LP; LVP, CPD, CP, MCLRE = ON   no page found: the data sheet's modes, and the others' ON
 
 const COMMON = {
   STATUS: 'IRP RP1 RP0 nTO nPD Z DC C',
@@ -46,7 +56,7 @@ const FIELDS = ['T1CKPS', 'TOUTPS', 'T2CKPS', 'CCP1M', 'CCP2M', 'PS', 'CM', 'SSP
 const ALSO = { GO_nDONE: ['GO'] };
 
 // the configuration word (DS39582B and DS40044G registers 14-1): a setting's bits, the low one first, and the values it takes by
-// name; by number it takes any. The names are those of published programs: one that is not here is refused with these.
+// name; by number it takes any. The names' sources are above: one that is not here is refused with these.
 const SWITCH = { ON: 1, OFF: 0 }, INVERTED = { ON: 0, OFF: 1 };
 const SETTINGS = { WDTE: { bits: [2], values: SWITCH }, PWRTE: { bits: [3], values: INVERTED }, BOREN: { bits: [6], values: SWITCH },
   LVP: { bits: [7], values: SWITCH }, CPD: { bits: [8], values: INVERTED }, CP: { bits: [13], values: INVERTED } };

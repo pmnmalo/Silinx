@@ -1,20 +1,13 @@
-// The PIC16 C compiler's language (#10325, packages/silinx-pic24/src/pic16/cc): integers of 8 and 16 bits, C's promotions and
+// The PIC16 C compiler's language (#10325, packages/silinx-pic24/src/pic16/cc): integers, C's promotions and
 // conversions, _Bool and __bit, the statements, functions and their memory, several files, the preprocessor; each program
 // run on the emulator (its values written by hand), and what is not C or not supported refused, the exact text on its line.
-// The random programs against avr-gcc are pic24-pic16-cc-random.test.js's, the chip's names pic24-pic16-cc-chip.test.js's.
+// The random programs against avr-gcc are pic24-pic16-cc-random.test.js's, the chip's names pic24-pic16-cc-chip.test.js's, arrays, pointers, structs and switch
+// pic24-pic16-cc-objects.test.js's.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { compile } from '../packages/silinx-pic24/src/pic16/cc/index.js';
-import { built, errorsOf, ran, said } from './pic24-pic16-cc-lib.mjs';
+import { built, errorsOf, ran, said, values } from './pic24-pic16-cc-lib.mjs';
 
-/** The values of `out`'s variables after main's body. */
-function values(body, before = '', o = {}) {
-  const names = [...new Set([...body.matchAll(/\br\d+\b/g)].map((m) => m[0]))];
-  const src = `${before}\n${names.map((n) => `unsigned int ${n};`).join(' ')} unsigned char done;\nvoid main(void) {\n${body}\ndone = 1;\nfor (;;);\n}\n`;
-  const { get, log } = ran(src, o);
-  assert.deepEqual(log, []);
-  return names.sort((a, b) => a.slice(1) - b.slice(1)).map((n) => get(n));
-}
 const u = (v) => v & 0xffff;
 
 test('#10325 integers: plain char unsigned, int 16 bits, the promotions, a sum\'s wrap, signs kept by a shift and by a cast', () => {
@@ -133,7 +126,7 @@ int bad bad;
 #pragma once
 #endif`.replace('#pragma once\n', '')), [10, 9, 2, 7, 5, 7]);
   assert.deepEqual(errorsOf('#define A(x) x\n#if A(1\n#endif\nvoid main(void) {}'), ['2: A: its ) is missing']);
-  assert.deepEqual(errorsOf('#include "no.h"\n#include <stdio.h>\n#if 1\n#foo\n#error stop here\nvoid main(void) {}'), ['1: there is no file "no.h"', '2: <stdio.h> is not a header this compiler has: it has <xc.h>, <stdint.h>, <stdbool.h>', '4: #foo is no directive of C', '5: #error stop here', '3: this #if has no #endif']);
+  assert.deepEqual(errorsOf('#include "no.h"\n#include <stdio.h>\n#if 1\n#foo\n#error stop here\nvoid main(void) {}'), ['1: there is no file "no.h"', '2: <stdio.h> is not a header this compiler has: it has <xc.h>, <stdint.h>, <stddef.h>, <stdbool.h>', '4: #foo is no directive of C', '5: #error stop here', '3: this #if has no #endif']);
   assert.deepEqual(errorsOf({ 'main.c': '#include "a.h"\nvoid main(void) {}', 'a.h': '#include "a.h"' }), ['a.h:1: #include "a.h": over 32 files deep, does it include itself?']);
   const w = compile({ files: { 'main.c': '#define A 1\n#define A 2\n#define B 1\n#define B 1\n#pragma once\n#warning look\nvoid main(void) {}' } });
   assert.deepEqual([said(w.warnings), w.ok], [['2: A is defined again, otherwise', '5: #pragma once is ignored', '6: #warning look'], true]);
@@ -143,18 +136,16 @@ test('#10325 what is not supported is refused by its name, on its line, and what
   const inMain = (line) => errorsOf(`int x, y;\nvoid main(void) {\n${line}\n}`), top = (line) => errorsOf(`${line}\nvoid main(void) {}`);
   const milli = 'work in integers of a smaller unit, millivolts for volts';
   const cases = [
-    ['x = y * 3;', '3: * of values that are not constant is not supported yet'], ['x /= 2;', '3: / of values that are not constant is not supported yet'], ['x = y % 10;', '3: % of values that are not constant is not supported yet'],
-    ['switch (x) { case 1: break; }', '3: switch is not supported yet'], ['char a[4];', '3: arrays are not supported yet'], ['char *p;', '3: pointers are not supported yet'], ['x = *y;', '3: pointers are not supported yet'],
-    ['f(&x);', '3: there is no function f: declare it before it is called'], ['x = &y;', '3: pointers are not supported yet'], ['x[0] = 1;', '3: arrays are not supported yet'], ['x.a = 1;', '3: struct is not supported yet'],
-    ['float v;', `3: float is not supported: ${milli}`], ['double v;', `3: double is not supported: ${milli}`], ['x = 2.5;', '3: floating point is not supported: work in a smaller unit, millivolts for volts'], ['long n;', '3: n: a variable of 32 bits is not supported yet'], ['long long n;', '3: long long is not supported'],
-    ['x = (long)y + 1;', '3: a value of 32 bits that is not constant is not supported yet'], ['if (y < 100000) x = 1;', '3: a comparison of 32 bits is not supported yet'], ['x = "a";', '3: strings are not supported yet'],
-    ['printf("a");', '3: printf is not supported'], ['asm("nop");', '3: assembly in C is not supported, but NOP(), CLRWDT() and SLEEP()'], ['struct s v;', '3: struct is not supported yet'], ['enum { A };', '3: enum is not supported yet'],
+    ['float v;', `3: float is not supported: ${milli}`], ['double v;', `3: double is not supported: ${milli}`], ['x = 2.5;', '3: floating point is not supported: work in a smaller unit, millivolts for volts'], ['long long n;', '3: long long is not supported'],
+    ['printf("a");', '3: printf is not supported'], ['asm("nop");', '3: assembly in C is not supported, but NOP(), CLRWDT() and SLEEP()'], ['f(&x);', '3: there is no function f: declare it before it is called'],
+    ['int (*p)(void);', '3: pointers to functions are not supported'], ['int (*p)[3];', '3: a name in ( ), as a pointer to an array\'s, is not supported'], ['struct { int a; } v = { .a = 1 };', '3: v: values given by an index or a name ([2] = 5, .x = 5) are not supported yet'],
+    ['int v[3] = { [1] = 2 };', '3: v: values given by an index or a name ([2] = 5, .x = 5) are not supported yet'], ['int *p = (int *)x;', '3: a pointer made from a number that is not constant is not supported'],
   ];
   for (const [line, text] of cases) assert.deepEqual(inMain(line), [text], line);
   assert.deepEqual(top('void __interrupt() isr(void) { }'), ['1: an interrupt function is not supported yet']);
   assert.deepEqual(top('int f(int a, ...);'), ['1: functions with a variable number of arguments are not supported']);
   assert.deepEqual(top('int (*f)(void);'), ['1: pointers to functions are not supported']);
-  assert.deepEqual(top('int a[3] = { 1, 2, 3 };\n__eeprom char e;\nfloat f(void) { return 1; }\nlong g(void);'), ['1: arrays are not supported yet', '2: __eeprom is not supported', `3: float is not supported: ${milli}`, '4: g: a value of 32 bits is not supported yet']);
+  assert.deepEqual(top('struct s { int a : 3; };\n__eeprom char e;\nfloat f(void) { return 1; }'), ['1: bit-fields are not supported yet', '2: __eeprom is not supported', `3: float is not supported: ${milli}`]);
   assert.deepEqual(errorsOf('void main(void) {\n  int a = b;\n  if (a) { c = 1; }\n  float z;\n  a = 1\n  a = 2;\n}'), ['2: there is no b here: it is not declared, and the chip\'s names need #include <xc.h>', '3: there is no c here: it is not declared, and the chip\'s names need #include <xc.h>', `4: float is not supported: ${milli}`, '6: ; is missing before \'a\'']);
 });
 
@@ -162,7 +153,7 @@ test('#10325 what is not C is refused: its exact text and its line', () => {
   const cases = [
     ['5 = x;', 'only a variable, a register or a register\'s bit can be given a value'], ['k = 2;', 'k is const: it cannot be given a value'], ['x = v();', 'a void function gives no value'], ['if (v()) x = 1;', 'a void function gives no value'],
     ['x = one();', 'one takes 1 argument(s), not 0'], ['x = one(1, 2);', 'one takes 1 argument(s), not 2'], ['x = one;', 'one is a function: pointers to functions are not supported'], ['x(1);', 'x is no function'],
-    ['break;', 'break is out of a loop'], ['continue;', 'continue is out of a loop'], ['return 1;', 'main is void: it returns no value'], ['goto there;', 'there is no label there in main'], ['l: x = 1; l: x = 2;', 'the label l is there twice'],
+    ['break;', 'break is out of a loop or a switch'], ['continue;', 'continue is out of a loop'], ['return 1;', 'main is void: it returns no value'], ['goto there;', 'there is no label there in main'], ['l: x = 1; l: x = 2;', 'the label l is there twice'],
     ['else x = 1;', 'else without an if'], ['int a; int a;', 'a is declared twice'], ['x = 1 / 0;', 'division by zero'], ['x = x << 16;', 'a shift by 16 of a value of 16 bits: C does not say its result (1UL is a value of 32 bits)'], ['x = x >> 20;', 'a shift by 20 of a value of 16 bits: C does not say its result'],
     ['x = 09;', '\'09\' is no number of C'], ['x = 12ab;', '\'12ab\' is no number of C'], ['x = 0x1FFFFFFFF;', '0x1FFFFFFFF is over 32 bits'], ['x = 3000000000;', '3000000000 is over a signed long: write it 3000000000U'], ['x = \'ab\';', '\'ab\' is no character'],
     ['x = (1 + 2;', ') is missing before \';\''], ['x = ;', 'an expression is expected here, not \';\''], ['if (x) int z;', 'a declaration goes in a block, not alone here'], ['unsigned signed q;', '\'unsigned signed\' is no type'], ['void q;', 'q cannot be void'],
