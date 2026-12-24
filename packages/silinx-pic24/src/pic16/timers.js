@@ -99,7 +99,7 @@ export class Timer0 {
   reset(cause) { this.counter.set({ value: cause === 'power-on' || cause === 'brown-out' ? 0 : undefined }); this.setUp(); }
 }
 
-const TMR1GE = 0x40, TMR1ON = 0x01, TMR1CS = 0x02, T1SYNC = 0x04, T1OSCEN = 0x08, TMR1IF = 0x01;
+const T1GSS = 0x02, T1GINV = 0x80, TMR1GE = 0x40, TMR1ON = 0x01, TMR1CS = 0x02, T1SYNC = 0x04, T1OSCEN = 0x08, TMR1IF = 0x01;
 
 export class Timer1 {
   constructor(mcu) {
@@ -117,14 +117,24 @@ export class Timer1 {
     } });
     const { clock, crystal, gate } = mcu.device.timer1;
     if (gate) mcu.ports.onInput(gate, () => this.setUp());
+    if ('CMCON1' in mcu.regs) mcu.register('CMCON1', { written: () => this.setUp() });
     mcu.ports.onInput(clock, (level) => { if (!(this.control & T1OSCEN)) this.edge(level); });
     mcu.ports.onInput(crystal, (level) => { if (this.control & T1OSCEN) this.edge(level); });
   }
-  /** T1CON, T1OSCEN 0 where it is ignored, and TMR1ON 0 while the gate stops it: T1G at 1 with TMR1GE (DS41190G register 5-1). */
+  /** T1CON, T1OSCEN 0 where it is ignored, and TMR1ON 0 while the gate stops it: T1G at 1 with TMR1GE (DS41190G register 5-1); on the
+   *  PIC16F684, at 0 with T1GINV, and C2's output with T1GSS 0 (DS41202F registers 6-1 and 8-2). */
   get control() {
     const { mcu } = this, c = mcu.get('T1CON'), { gate } = mcu.device.timer1;
-    return c & ~(mcu.ports.timer1Crystal ? 0 : T1OSCEN) & ~(gate && c & TMR1GE && mcu.ports.seen.get(gate) ? TMR1ON : 0);
+    return c & ~(mcu.ports.timer1Crystal ? 0 : T1OSCEN) & ~(gate && c & TMR1GE && this.gate !== (c & T1GINV ? 1 : 0) ? TMR1ON : 0);
   }
+  // the gate's level: T1G's, or the comparator C2's
+  get gate() {
+    const { mcu } = this;
+    if ('CMCON1' in mcu.regs && !(mcu.get('CMCON1') & T1GSS)) return mcu.get('CMCON0') >> 7;
+    return mcu.ports.seen.get(mcu.device.timer1.gate);
+  }
+  /** C2's output changed. */
+  gated() { if ('CMCON1' in this.mcu.regs) this.setUp(); }
 
   /** A crystal of `hz` on its two pins (null: none). */
   crystal(hz) { this.hz = hz; this.setUp(); }

@@ -3,7 +3,7 @@
 // bits. The PIC16F877A's from the PIC16F87XA's data sheet (DS39582C): figures 2-1 and 2-3, table 2-1, table 14-6 and each
 // register's own figure; the PIC16F627A's, PIC16F628A's and PIC16F648A's from theirs (DS40044, below), and the PIC16F88's
 // (DS30487D, below); the PIC12F629's and PIC12F675's (DS41190G, below); the PIC16F630's and
-// PIC16F676's (DS40039F, below); the PIC16F818's and PIC16F819's (DS39598F, below).
+// PIC16F676's (DS40039F, below); the PIC16F818's and PIC16F819's (DS39598F, below); the PIC16F684's (DS41202F, below).
 //
 // An unknown value ('x' in the data sheet: the RAM, TMR0, the ports' latches after a power-on) is 0 here.
 
@@ -247,6 +247,52 @@ const F819_OWN = {
 };
 const F819_SFRS = F88_SFRS.filter(([, name]) => !NOT_F819.includes(name)).map(([a, name, ...rest]) => [a, name, ...(F819_OWN[name] ?? rest)]);
 
+// The PIC16F684 (DS41202F tables 2-1, 2-2 and 12-4), two banks as the PIC16F676. What it calls EEDAT is EEDATA too here, as in the others.
+const F684_SFRS = [
+  [0x01, 'TMR0', 0x00, 0xff, 0xff],
+  [0x02, 'PCL', 0x00, 0xff, 0],
+  [0x03, 'STATUS', 0x18, 0xe7, 0xff],
+  [0x04, 'FSR', 0x00, 0xff, 0xff],
+  [0x05, 'PORTA', 0x00, 0x37, 0x28],   // (RA3 an input only)
+  [0x07, 'PORTC', 0x00, 0x3f, 0x30],
+  [0x0a, 'PCLATH', 0x00, 0x1f, 0],
+  [0x0b, 'INTCON', 0x00, 0xff, 0],
+  [0x0c, 'PIR1', 0x00, 0xff, 0],
+  [0x0e, 'TMR1L', 0x00, 0xff, 0xff],
+  [0x0f, 'TMR1H', 0x00, 0xff, 0xff],
+  [0x10, 'T1CON', 0x00, 0xff, 0xff],
+  [0x11, 'TMR2', 0x00, 0xff, 0],
+  [0x12, 'T2CON', 0x00, 0x7f, 0],
+  [0x13, 'CCPR1L', 0x00, 0xff, 0xff],
+  [0x14, 'CCPR1H', 0x00, 0xff, 0xff],
+  [0x15, 'CCP1CON', 0x00, 0xff, 0],
+  [0x16, 'PWM1CON', 0x00, 0xff, 0],
+  [0x17, 'ECCPAS', 0x00, 0xff, 0],
+  [0x18, 'WDTCON', 0x08, 0x1f, 0],
+  [0x19, 'CMCON0', 0x00, 0x3f, 0],     // (C2OUT and C1OUT read-only)
+  [0x1a, 'CMCON1', 0x02, 0x03, 0],
+  [0x1e, 'ADRESH', 0x00, 0xff, 0xff],
+  [0x1f, 'ADCON0', 0x00, 0xdf, 0],
+  [0x81, 'OPTION_REG', 0xff, 0xff, 0],
+  [0x85, 'TRISA', 0x3f, 0x37, 0],
+  [0x87, 'TRISC', 0x3f, 0x3f, 0],
+  [0x8c, 'PIE1', 0x00, 0xff, 0],
+  [0x8e, 'PCON', 0x11, 0x33, 0x13],    // (SBOREN 1 after a power-on)
+  [0x8f, 'OSCCON', 0x60, 0x71, 0],     // (OSTS, HTS and LTS the device's: clock.js)
+  [0x90, 'OSCTUNE', 0x00, 0x1f, 0x1f],
+  [0x91, 'ANSEL', 0xff, 0xff, 0],
+  [0x92, 'PR2', 0xff, 0xff, 0],
+  [0x95, 'WPUA', 0x37, 0x37, 0],
+  [0x96, 'IOCA', 0x00, 0x3f, 0],
+  [0x99, 'VRCON', 0x00, 0xaf, 0],
+  [0x9a, 'EEDATA', 0x00, 0xff, 0],
+  [0x9b, 'EEADR', 0x00, 0xff, 0],
+  [0x9c, 'EECON1', 0x00, 0x0f, 0x08],
+  [0x9d, 'EECON2', 0x00, 0x00, 0],     // (not a physical register: it reads as 0)
+  [0x9e, 'ADRESL', 0x00, 0xff, 0xff],
+  [0x9f, 'ADCON1', 0x00, 0x70, 0],
+];
+
 /** What a port is called: its register, its TRIS, its pins' first letters. */
 export const portNames = (p) => (p === 'GPIO' ? { port: 'GPIO', tris: 'TRISIO', pin: 'GP' } : { port: `PORT${p}`, tris: `TRIS${p}`, pin: `R${p}` });
 
@@ -257,17 +303,18 @@ export const portNames = (p) => (p === 'GPIO' ? { port: 'GPIO', tris: 'TRISIO', 
  *  many pins each has: portNames), openDrain (its pin whose 1 is released), inputOnly, analogPins, analogBy (the register that makes them
  *  analog), timer1 (its clock's pin, its crystal's other one), ccps (other: the pin its configuration word may give it), usart
  *  (its pins), adc (its references' field, null without one), mssp (whether it is emulated), comparators (their CMIF's
- *  register and bit, their reference's register and the bit that puts it on RA2; null: not emulated), eeprom (its EEIF's
+ *  register and bit, or one for each, their reference's register and the bit that puts it on RA2; null: not emulated), eeprom (its EEIF's
  *  register and bit, and EECON1's EEPGD, 0 where there is none), internalOscillator (what chooses its frequency, clock.js;
  *  null without one), wdt (its period's register, null: fixed; timeOut: then its typical value in ps, 18 ms without one), oscillatorPins (the clock's in and out), interruptPin (INT's),
  *  timer0 (its clock's pin), pulls (the port with the weak pull-ups and the change interrupt; by, change: the registers that
  *  choose their pins, null: all, and the port's 7 to 4), shared (the general purpose registers seen from every bank it has,
- *  `banks`), repeated (more of them seen from another bank: [the first, the last, the bank]), calibrated (its program memory's last word is the factory's: a RETLW with OSCCAL's value). */
-function chip(name, { sfrs, gpr, banks = 4, shared = [0x70, 0x7f], repeated = [], calibrated = false, ...rest }) {
+ *  `banks`), also (a register's second name), repeated (more of them seen from another bank: [the first, the last, the bank]), calibrated (its program memory's last word is the factory's: a RETLW with OSCCAL's value). */
+function chip(name, { sfrs, gpr, banks = 4, shared = [0x70, 0x7f], repeated = [], also = {}, calibrated = false, ...rest }) {
   const map = new Int16Array(0x200).fill(NOWHERE), writable = new Uint8Array(0x200), por = new Uint8Array(0x200);
   const kept = new Uint8Array(0x200), names = {};
   for (const [lo, hi] of gpr) for (let a = lo; a <= hi; a++) { map[a] = a; writable[a] = 0xff; }
   for (const [a, reg, v, w, k] of sfrs) { map[a] = a; por[a] = v; writable[a] = w; kept[a] = k; names[reg] = a; }
+  for (const [second, reg] of Object.entries(also)) names[second] = names[reg];
   for (const a of EVERY_BANK) for (let b = 1; b < 4; b++) map[a + 0x80 * b] = a;
   if (banks === 4) for (const a of TWO_BANKS) map[a + 0x100] = a;
   for (let a = shared[0]; a <= shared[1]; a++) for (let b = 1; b < banks; b++) map[a + 0x80 * b] = a;
@@ -320,6 +367,12 @@ const F676_IO = {
   ...F675_IO, ports: { A: 6, C: 6 }, inputOnly: 'RA3', interruptPin: 'RA2', timer0: 'RA2', pulls: { port: 'A', by: 'WPUA', change: 'IOCA' },
   oscillatorPins: { in: 'RA5', out: 'RA4' }, timer1: { clock: 'RA5', crystal: 'RA4', gate: 'RA4', internalOnly: true },
 };
+// (DS41202F tables 1-1 and 15-4, registers 4-4, 4-5 and 6-1, section 12.6: the PIC16F676's ports, its watchdog on the 31 kHz clock)
+const F684_IO = {
+  ...F676_IO, ccps: [{ n: 1, pin: 'RC5', enhanced: true }], eeprom: { flag: ['PIR1', 0x80], selects: 0 },
+  comparators: { flag: ['PIR1', 0x08, 0x10], reference: 'VRCON', output: null, control: 'CMCON0' },
+  internalOscillator: 'HFINTOSC', wdt: 'WDTCON', wdtClock: 31e3,
+};
 const F62XA = { sfrs: F62XA_SFRS, configuration: 'F62XA', older: true, lvpPin: 'RB4', ...F62XA_IO };
 export const PIC16F877A = chip('PIC16F877A', { sfrs: F877A_SFRS, gpr: F877A_GPR, flashWords: 0x2000, eepromBytes: 256, configuration: 'F87XA', lvpPin: 'RB3', ...F877A_IO });
 // (tables 1-1 and 4-2: 224 bytes of RAM, the PIC16F648A's 256)
@@ -330,12 +383,17 @@ export const PIC16F648A = chip('PIC16F648A', { ...F62XA, gpr: [[0x20, 0x7f], [0x
 export const PIC16F88 = chip('PIC16F88', { sfrs: F88_SFRS, gpr: F877A_GPR, flashWords: 0x1000, eepromBytes: 256, configuration: 'F88', lvpPin: 'RB3', ...F88_IO });
 // (table 1-1: 64 bytes of RAM, the same in both banks)
 const SMALL = { gpr: [[0x20, 0x5f]], banks: 2, shared: [0x20, 0x5f], calibrated: true, flashWords: 0x400, eepromBytes: 128, lvpPin: null };
+// (both names are in the PIC16F630's and PIC16F676's data sheet)
+const EEDAT = { EEDAT: 'EEDATA' };
 const F675 = { ...F675_IO, ...SMALL }, F676 = { ...F676_IO, ...SMALL };
 export const PIC12F629 = chip('PIC12F629', { ...F675, sfrs: F629_SFRS, configuration: 'F629', analogBy: 'CMCON', analogPins: ['GP0', 'GP1'], adc: null });
 export const PIC12F675 = chip('PIC12F675', { ...F675, sfrs: F675_SFRS, configuration: 'F675', analogBy: 'ANSEL', analogPins: ['GP0', 'GP1', 'GP2', 'GP4'], adc: 'ANSEL' });
-export const PIC16F630 = chip('PIC16F630', { ...F676, sfrs: withoutAdc(F676_SFRS), configuration: 'F630', analogBy: 'CMCON', analogPins: ['RA0', 'RA1'], adc: null });
-export const PIC16F676 = chip('PIC16F676', { ...F676, sfrs: F676_SFRS, configuration: 'F676', analogBy: 'ANSEL', analogPins: ['RA0', 'RA1', 'RA2', 'RA4', 'RC0', 'RC1', 'RC2', 'RC3'], adc: 'ANSEL' });
+export const PIC16F630 = chip('PIC16F630', { ...F676, sfrs: withoutAdc(F676_SFRS), also: EEDAT, configuration: 'F630', analogBy: 'CMCON', analogPins: ['RA0', 'RA1'], adc: null });
+export const PIC16F676 = chip('PIC16F676', { ...F676, sfrs: F676_SFRS, also: EEDAT, configuration: 'F676', analogBy: 'ANSEL', analogPins: ['RA0', 'RA1', 'RA2', 'RA4', 'RC0', 'RC1', 'RC2', 'RC3'], adc: 'ANSEL' });
 // (figure 2-3: 128 bytes, banks 2 and 3 bank 0's again; figure 2-4: 256, bank 3 bank 0's again)
 const F819 = { sfrs: F819_SFRS, lvpPin: 'RB3', ...F819_IO };
 export const PIC16F818 = chip('PIC16F818', { ...F819, configuration: 'F818', gpr: [[0x20, 0x7f], [0xa0, 0xbf]], shared: [0x40, 0x7f], repeated: [[0x20, 0x3f, 2], [0x20, 0x3f, 3]], flashWords: 0x400, eepromBytes: 128 });
 export const PIC16F819 = chip('PIC16F819', { ...F819, configuration: 'F819', gpr: [[0x20, 0x7f], [0xa0, 0xef], [0x120, 0x16f]], repeated: [[0x20, 0x6f, 3]], flashWords: 0x800, eepromBytes: 256 });
+// (figure 2-2: 128 bytes)
+export const PIC16F684 = chip('PIC16F684', { ...F684_IO, sfrs: F684_SFRS, also: EEDAT, configuration: 'F684', gpr: [[0x20, 0x7f], [0xa0, 0xbf]], banks: 2, flashWords: 0x800, eepromBytes: 256, lvpPin: null,
+  analogBy: 'ANSEL', analogPins: PIC16F676.analogPins, adc: 'ANSEL' });

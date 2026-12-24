@@ -1540,6 +1540,9 @@ whose sockets take a PIC16F627A, a PIC16F648A, a PIC16F88, a PIC16F819, a PIC16F
 - **The PIC16F818 and PIC16F819** (#10068): two more rows, from their data sheet (DS39598F): the A/D
   converter's five channels on RA0 to RA4, CCP1 on RB2 or RB3 (CCPMX), the data EEPROM, the internal oscillator from 31.25 kHz to 8 MHz
   (OSCCON), no USART nor comparators. Said and not emulated: the SSP, OSCTUNE, the program memory's access.
+- **The PIC16F684** (#10068): the PIC16F676's pins, from its data sheet (DS41202F), in the package alone for now: two comparators, Timer1's
+  gate by T1G or comparator C2, Timer2, the enhanced CCP's PWM on RC5 alone, OSCCON (4 MHz after a reset), WDTCON. Said and not emulated:
+  the PWM's other outputs and its shutdown, OSCTUNE, the ultra low-power wake-up, C2SYNC.
 - **The PICDEM 2 Plus on the bench** (`core/bench-emu-picdem.js`): its part has the ports' headers (`RA PORT` to
   `RE PORT`, numbered from 0 as its silkscreen), a hole for each of the 33 port pins at 5 V, and the prototype area's
   nearest +5V and GND, in no connector, which power the breadboard. Drawn as the red board of
@@ -1578,7 +1581,7 @@ whose sockets take a PIC16F627A, a PIC16F648A, a PIC16F88, a PIC16F819, a PIC16F
 - **A 14-pin chip there** (the PIC16F676 and the PIC16F630, #10068), in the whole of U5, the same way: RA0 to RA5 on the lines of
   GP0 to GP5 above, RC0 to RC5 on RB0's to RB5's. So the LEDs D9, D11, D13, D8 and D10, S2 and S3, and the same three potentiometers.
 - **A C compiler of Silinx's own** (`silinx-pic24/pic16-cc`, #10325; decided, Pedro, 2026-12-24: MIT, as the package): C to a
-  `.hex` in JavaScript, for the PIC16F877A, PIC16F627A, PIC16F628A, PIC16F648A, PIC16F88, PIC12F629, PIC12F675, PIC16F630, PIC16F676, PIC16F818 and PIC16F819, with no assembler or linker apart. The IDE,
+  `.hex` in JavaScript, for the PIC16F877A, PIC16F627A, PIC16F628A, PIC16F648A, PIC16F88, PIC12F629, PIC12F675, PIC16F630, PIC16F676, PIC16F818, PIC16F819 and PIC16F684, with no assembler or linker apart. The IDE,
   the MCP server and the grading build with it, in the browser and on the local server alike: nothing to install, download or
   trust. What it does not take is an
   error on its line, never other code: `float`, recursion, pointers to functions, assembly. Its `printf` and `sprintf` take whole numbers

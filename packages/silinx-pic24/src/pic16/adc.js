@@ -3,7 +3,7 @@
 // (VDD and VSS, or RA3 and RA2: ADCON1's PCFG), its clock (Fosc / 2 to / 64, or its own RC, 4 us typical), GO/DONE, ADIF, the
 // result's two justifications, Sleep. The PIC12F675's (DS41190G section 7): four channels, ANSEL's analog pins and clock, ADCON0
 // with the justification and the reference (VDD or GP1), 11 TAD; the PIC16F676's (DS40039F section 7), eight channels, its clock in ADCON1.
-// The PIC16F818's and PIC16F819's (DS39598F section 11) is the PIC16F877A's with its first five channels.
+// The PIC16F818's and PIC16F819's (DS39598F section 11) is the PIC16F877A's with its first five channels. The PIC16F684's (DS41202F section 9) is the PIC16F676's.
 // A conversion is 12 TAD (section 11.2; one cycle more on the RC clock, section 11.5).
 //
 // A pin converts the level the device drives on it, else the voltage given to it (setAnalog), else its level's from
