@@ -167,6 +167,37 @@ Not emulated yet: the CCP modules' capture and compare modes, the USART's synchr
 and their reference. Left out: the Parallel Slave Port (said when a program turns it on), a crystal's start-up time (Timer1's, `timer1.crystal(hz)`, is
 counted at once; with none its clock is RC1's level, given from outside), an external clock's synchronisation delay, the pins' voltages and currents.
 
+## C for the mid-range PIC
+
+`silinx-pic24/pic16-cc` ([#10325](https://github.com/pmnmalo/Silinx/issues/10325)) compiles C for the PIC16F877A, PIC16F627A,
+PIC16F628A and PIC16F648A, to their `.hex`, with no assembler or linker apart. It is being written: a first part of C, below.
+
+```js
+import { compile } from 'silinx-pic24/pic16-cc';
+
+const r = compile({ files: { 'main.c': source, 'led.h': header }, chip: 'PIC16F877A' });
+if (r.ok) new Pic16Node({ hex: r.hex });
+else for (const e of r.errors) console.log(`${e.file}:${e.line}: ${e.text}`);
+```
+
+- **C's integers of 8 and 16 bits**, `_Bool` and `__bit`: plain `char` is unsigned, `int` has 16 bits, a shift to the right keeps
+  its sign, a sum that is too big wraps. Constants have up to 32 bits. Every operator but `*`, `/` and `%`, which are for
+  constants alone yet.
+- **`if`, `while`, `do`, `for`, `break`, `continue`, `goto`, functions**, several files, the preprocessor (but `#` and `##`).
+- **`<xc.h>`:** the registers, their bits and fields by the data sheets' names (`PORTB`, `PORTBbits.RB1`, `RB1`,
+  `ADCON0bits.CHS`), `#pragma config`, `NOP()`, `CLRWDT()`, `SLEEP()`; `__delay_ms`, `__delay_us` and `_delay`, exact to the cycle.
+  `<stdint.h>` and `<stdbool.h>` too.
+- **What it has not is an error on its line**, never other code: arrays, pointers, strings, `struct`, `enum`, `switch`, 32-bit variables
+  and interrupt functions, not yet; `float`, recursion, pointers to functions, `printf` and assembly.
+- **Its memory:** a function has one frame, shared with those never active at the same time; the calls one inside
+  another are counted against the chip's stack of 8.
+
+Its C is compared with avr-gcc's, by random programs run on both chips' emulators (`test/pic24-pic16-cc-random.test.js`). It is
+not a copy of Microchip's XC8 and does not take all that XC8 takes. The names of the configuration's values are known for the
+common ones alone; the others are given by number (`WRT = 3`).
+
+## The package
+
 It imports nothing of Silinx and no npm package (`test/silinx-pic24-package.test.js`). Its tests are Silinx's,
 `test/pic24-*.test.js` (the mid-range's `test/pic24-pic16-*.test.js`).
 
