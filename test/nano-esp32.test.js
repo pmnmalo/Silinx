@@ -97,7 +97,7 @@ test('#10123 its two numberings: Pin(5) and Pin(\'D2\') one pin, Pin(2) A1; its 
 import machine
 print(machine.freq())
 for a, b in ((5, 'D2'), (2, 'A1'), (48, 'LED_BUILTIN'), (48, 'D13'), (46, 'LED_RED'), (0, 'LED_GREEN'), (45, 'LED_BLUE'), (11, 'SDA'), (12, 'SCL'), (43, 'TX'), (44, 'RX'), (21, 'SS')):
-    print(Pin(a).id == Pin(b).id, end=' ')
+    print(Pin(a) is Pin(b), end=' ')
 print()
 for p in ('D14', 'B0', 35):
     try:
