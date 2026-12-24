@@ -86,7 +86,7 @@ uiTest('#6642 the Tang Primer 20K tried on the bench: its Pmods\' buttons and SW
   // (LD0..LD7 first, then LED0..LED5: lit when low; the keys released and the DIP switch off (its pull-up) high, the LEDs dark)
   // (BTN2 and SW0 on its Pmods: the bench's logic switches wired to their pins; its keys held, its DIP switch clicked, on
   // its drawing)
-  // (its top with no BTN_LOW nor SW_LOW: the Pmods' buttons and switches as they are, active high, no pull, #8542)
+  // (its top with no BTN_LOW nor SW_LOW: the Pmods' buttons and switches as they are, active high, #8542, pulled down, #9752)
   const sw = await wireHeaderSwitches(env, page, node, ['sw<0>', 'btn<2>']), sel = await boardArtOf(page, node);
   await settled([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
   await clickBenchPart(page, sw['btn<2>']);
