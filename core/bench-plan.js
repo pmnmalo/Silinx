@@ -106,7 +106,7 @@ function fpgaEntry(n, { files, hashes, records, exists, modules }) {
  *  its folder is emptied at each run, so its record is that of all it holds), or null: up to date. */
 export const buildStale = e => (e.state === 'not built' ? e.changed ?? null : e.state === 'up to date' ? null : e.reason);
 
-// an STM32 node's program (#6647, phase 5: the Nucleo-F401RE, the Blue Pill, the Black Pill; MCU_BOARDS' build 'stm32'): the C and
+// an STM32 node's program (#6647, phase 5: the Nucleo-F401RE and -F446RE, the Blue Pill, the Black Pill; MCU_BOARDS' build 'stm32'): the C and
 // assembly of its folder (its build/ left out) built by arm-none-eabi-gcc (server/stm32-device-build.js) or the browser's
 // clang (core/stm32-device-build.js) into its ELF, written as <id>/build/<id>.hex (#7787), the node's firmware (a project's files are
 // text; the ELF kept for its debugger in build/nodes/<id>/firmware.elf.b64, as an Arduino's), or a firmware given

@@ -124,9 +124,9 @@ test('#5416 phase 3: every project of the corpus its System; one node as silinx.
       assert.ok(d.every(x => /a 5 V output, drives .* a 3\.3 V input of the FPGA \(LVCMOS33\): a level shifter or a divider on the real boards$/.test(x.message)), rel);
     }
   }
-  assert.equal(systems, 113);   // (the System examples: uart-avr, spi-avr, i2c-avr, regs-avr, uart-fpga-pic24, uart-fpga-pico, uart-fpga-esp32, uart-fpga-microbit, uart-zynq, regs-zynq, crc-zynq, uart-two-fpga; the processor boards' hundred and one, #5874, #6645, #10123, #6646, #6647, #6648; gpio-zynq's bench one FPGA's, #9683; adc-pmod's too, its Pmod and its potentiometer parts of its circuit, #7925)
-  assert.equal(processors, 101);   // (blinky-, traffic-, stopwatch-, clock-, lock-, uart-arduino; the same but uart -pic24; the same -pico, -esp32, -esp32s3, -esp32c3, -xiaoc3, -xiaos3, -d1mini, -nodemcu, -nano33ble, -microbit, -nucleo, -bluepill, -blackpill, -g2et, -fr2433)
-  assert.equal(implicit, DESCRIPTIONS.length - 113);
+  assert.equal(systems, 119);   // (the System examples: uart-avr, spi-avr, i2c-avr, regs-avr, uart-fpga-pic24, uart-fpga-pico, uart-fpga-esp32, uart-fpga-microbit, uart-zynq, regs-zynq, crc-zynq, uart-two-fpga; the processor boards' hundred and seven, #5874, #6645, #10123, #6646, #6647, #6648; gpio-zynq's bench one FPGA's, #9683; adc-pmod's too, its Pmod and its potentiometer parts of its circuit, #7925)
+  assert.equal(processors, 107);   // (blinky-, traffic-, stopwatch-, clock-, lock-, uart-arduino; the same but uart -pic24; the same -pico, -esp32, -esp32s3, -esp32c3, -xiaoc3, -xiaos3, -d1mini, -nodemcu, -nano33ble, -microbit, -nucleo, -nucleof446, -bluepill, -blackpill, -g2et, -fr2433)
+  assert.equal(implicit, DESCRIPTIONS.length - 119);
   assert.equal(designs, 7);   // (the Circuit examples: gates-, breadboard-, traffic-, blinky-, stopwatch-, lock-circuit, #5779, #7044; isqrt-sim, #9116)
   assert.deepEqual(snapshot(dirs), before);
 });

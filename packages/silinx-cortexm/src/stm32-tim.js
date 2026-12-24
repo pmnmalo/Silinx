@@ -1,5 +1,5 @@
-// silinx-cortexm - the STM32's timers (#6647, phase 3): the general-purpose ones (TIM2-TIM5, TIM9-TIM11) and TIM1, the
-// advanced one, as RM0008 (14, 15) and RM0368 (12-14) give them:
+// silinx-cortexm - the STM32's timers (#6647, phase 3): the general-purpose ones (TIM2-TIM5, TIM9-TIM14) and TIM1 and
+// TIM8, the advanced ones, as RM0008 (14, 15), RM0368 (12-14) and RM0390 (16-18) give them:
 //   - the counter: CR1's CEN, DIR, CMS (centre-aligned), OPM, ARPE, URS; PSC and ARR (both preloaded, ARR only with
 //     ARPE), CNT (16 bits, the F4's TIM2 and TIM5 32), counting the timer's clock (its APB's PCLK, × 2 when the APB's
 //     prescaler divides); the update event (an overflow, an underflow, EGR's UG; TIM1's after RCR + 1 of them): UIF, the
@@ -25,8 +25,8 @@ export class Timer extends Peripheral {
     this.channels = t.channels;
     this.mask = t.bits === 32 ? 0xffffffff : 0xffff;
     this.advanced = !!t.advanced;
-    this.ccIrq = spec.name === 'TIM1' ? 27 : spec.irq;
-    this.clock = ['TIM1', 'TIM9', 'TIM10', 'TIM11'].includes(spec.name) ? 'tim2' : 'tim1';
+    this.ccIrq = t.ccIrq ?? spec.irq;
+    this.clock = ['TIM1', 'TIM8', 'TIM9', 'TIM10', 'TIM11'].includes(spec.name) ? 'tim2' : 'tim1';
     soc.onLevel((pin, level) => this.captureEdge(pin, level));
     this.reset();
   }

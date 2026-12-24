@@ -73,7 +73,7 @@ uiTest('#10122 New Project in Portuguese: a Black Pill\'s, its own examples alon
     await page.fill('.dlg-overlay .wiz-main input[type=text]', 'BlackPt');
     const index = await page.eval(() => [...document.querySelectorAll('.dlg-overlay .wiz-main select')].indexOf([...document.querySelectorAll('.dlg-overlay .form-grid > label')].find((l) => l.textContent === 'Placa de Desenvolvimento:').nextElementSibling));
     await page.fill('.dlg-overlay .wiz-main select', 'blackpill', { index });
-    const examples = await page.eval(() => [...document.querySelectorAll('.dlg-overlay option')].filter((o) => /-(nucleo|bluepill|blackpill)$/.test(o.value) && !o.hidden).map((o) => o.value));
+    const examples = await page.eval(() => [...document.querySelectorAll('.dlg-overlay option')].filter((o) => /-(nucleo|nucleof446|bluepill|blackpill)$/.test(o.value) && !o.hidden).map((o) => o.value));
     assert.deepEqual(examples, ['blinky', 'traffic', 'stopwatch', 'clock', 'lock', 'uart'].map((n) => `${n}-blackpill`));
     await page.dialogButton('Seguinte >');
     await page.dialogButton('Concluir');

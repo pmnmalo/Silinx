@@ -46,6 +46,7 @@ const MEMORIES = {
   'nano-33-ble': { ram: { size: 256 * 1024, unit: 'bytes' }, fs: 64 * 1024 },
   // (the STM32 boards, #6647: their parts' flash and SRAM, the stack's 1 KB at the SRAM's top among its static data's)
   'nucleo-f401re': { flash: { size: 512 * 1024, unit: 'bytes' }, ram: { size: 96 * 1024, unit: 'bytes' } },
+  'nucleo-f446re': { flash: { size: 512 * 1024, unit: 'bytes' }, ram: { size: 128 * 1024, unit: 'bytes' } },
   blackpill: { flash: { size: 512 * 1024, unit: 'bytes' }, ram: { size: 128 * 1024, unit: 'bytes' } },
   bluepill: { flash: { size: 64 * 1024, unit: 'bytes' }, ram: { size: 20 * 1024, unit: 'bytes' } },
   // (the MSP430 LaunchPads, #6648: the G2553's 16 KB of flash and 512 B of RAM; the FR2433's 15.5 KB of FRAM (its

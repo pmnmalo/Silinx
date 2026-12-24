@@ -24,7 +24,7 @@ const BOARDS = [['arduino-uno', 'blinky-arduino', 'ATMEGA328P PDIP28', 33, 32, [
   ['esp32-devkitc', 'blinky-esp32', 'ESP32-WROOM-32 module', 40, 40, ['SENSOR_VP → GPIO36', 'IO0 → BOOT button']], ['esp32-c3-devkitm', 'blinky-esp32c3', 'ESP32-C3-MINI-1 module', 24, 24, ['IO8 → RGB', 'RXD0 → GPIO20']],
   ['pico', 'blinky-pico', 'RP2040 QFN56', 47, 46, ['GPIO25 → LED', 'QSPI_SS → BOOTSEL']],
   ['pico2', 'blinky-pico', 'RP2350A QFN60', 51, 47, ['GPIO25 → LED', 'VREG_VIN → 3V3']], ['pico2-w', 'blinky-pico', 'RP2350A QFN60', 51, 47, ['GPIO23 → WL_ON', 'SWDIO → SWDIO']],
-  ['nucleo-f401re', 'blinky-nucleo', 'STM32F401RE LQFP64', 66, 65, ['PA5 → LD2', 'PC13 → B1']], ['bluepill', 'blinky-bluepill', 'STM32F103C8 LQFP48', 48, 46, ['PC13 → LED', 'PD0 → XTAL IN']], ['blackpill', 'blinky-blackpill', 'STM32F411CE UFQFPN48', 48, 46, ['PC13 → C13', 'PA0 → KEY']],
+  ['nucleo-f401re', 'blinky-nucleo', 'STM32F401RE LQFP64', 66, 65, ['PA5 → LD2', 'PC13 → B1']], ['nucleo-f446re', 'blinky-nucleof446', 'STM32F446RE LQFP64', 66, 65, ['PA5 → LD2', 'PC13 → B1']], ['bluepill', 'blinky-bluepill', 'STM32F103C8 LQFP48', 48, 46, ['PC13 → LED', 'PD0 → XTAL IN']], ['blackpill', 'blinky-blackpill', 'STM32F411CE UFQFPN48', 48, 46, ['PC13 → C13', 'PA0 → KEY']],
   ['msp-exp430g2et', 'blinky-g2et', 'MSP430G2553 PDIP20', 33, 33, ['P1.0 → D1', 'P1.3 → S1']], ['msp-exp430fr2433', 'blinky-fr2433', 'MSP430FR2433 VQFN24', 31, 31, ['P2.7 → S2', 'P2.1 → Q1 XIN']],
   ['explorer-1632', 'blinky-pic24', 'PIC24FJ1024GB610 TQFP100', 119, 116, ['RA0 → D3', 'RG15 → P8']],
   ['esp32-s3-devkitc', 'blinky-esp32s3', 'ESP32-S3-WROOM-1 module', 47, 47, ['IO38 → RGB', 'IO19 → USB D-']],

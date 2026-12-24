@@ -48,7 +48,7 @@ test('#7388 a MicroPython board\'s listed drawing made in MicroPython, its node\
 });
 
 test('#7842 an STM32\'s and an MSP430\'s listed drawing made in C on their registers; withListed puts it beside the node\'s sources', async () => {
-  for (const [board, inc] of [['nucleo-f401re', '#include "stm32.h"'], ['bluepill', '#include "stm32.h"'], ['blackpill', '#include "stm32.h"'], ['msp-exp430g2et', '#include <msp430.h>'], ['msp-exp430fr2433', '#include <msp430.h>']]) {
+  for (const [board, inc] of [['nucleo-f401re', '#include "stm32.h"'], ['nucleo-f446re', '#include "stm32.h"'], ['bluepill', '#include "stm32.h"'], ['blackpill', '#include "stm32.h"'], ['msp-exp430g2et', '#include <msp430.h>'], ['msp-exp430fr2433', '#include <msp430.h>']]) {
     const r = await listedCode({ id: 'n', kind: 'mcu', board, modules: ['traffic'], interfaces: [] }, files, read, 'vhdl');
     assert.deepEqual([r.units.map((u) => u.file), r.errors, r.lines], [['traffic.c'], [], ['n: its Library modules, made for its pins: traffic.c (lib/traffic.fsm.json)']], board);
     assert.ok(r.units[0].text.split('\n').includes(inc), board);

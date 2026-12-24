@@ -84,7 +84,8 @@ test('#6647 the parts: their vector names (43 and 85 positions, the F401\'s rese
   assert.deepEqual(Object.entries(STM32_PARTS).map(([id, p]) => [id, p.core, p.target, p.flash, p.sram, p.hz]), [
     ['stm32f103c8', 'cortex-m3', 'thumbv7m-none-eabi', 65536, 20480, 8000000],
     ['stm32f401re', 'cortex-m4', 'thumbv7em-none-eabi', 524288, 98304, 16000000],
-    ['stm32f411ce', 'cortex-m4', 'thumbv7em-none-eabi', 524288, 131072, 16000000]]);
+    ['stm32f411ce', 'cortex-m4', 'thumbv7em-none-eabi', 524288, 131072, 16000000],
+    ['stm32f446re', 'cortex-m4', 'thumbv7em-none-eabi', 524288, 131072, 16000000]]);
   assert.equal(stm32Part('STM32F401RE'), STM32_PARTS.stm32f401re);
   assert.equal(stm32Part('stm32f407vg'), null);
 });
@@ -240,7 +241,7 @@ test('#6647 the program\'s files: its C, headers, assembly and linker script und
   assert.deepEqual(Object.keys(stm32SilinxFiles('stm32f103c8', { startup: true, script: true })), ['cortex_m.h', 'stm32f1.h', 'stm32.h', 'system.c']);
   assert.deepEqual(stm32Program('stm32f103c8', ['n/a.h'], { dir: 'n', name: 'blue' }), { error: 'blue: no C in n (its main.c)' });
   assert.deepEqual(stm32Program('stm32f103c8', ['n/a.c', 'n/a.ld', 'n/b.ld'], { dir: 'n', name: 'blue' }), { error: 'blue: two linker scripts (n/a.ld, n/b.ld): one, or none for Silinx\'s' });
-  assert.deepEqual(stm32Program('stm32f407vg', ['a.c']), { error: 'stm32f407vg: not an STM32 part of Silinx\'s (the STM32F103C8, the STM32F401RE, the STM32F411CE)' });
+  assert.deepEqual(stm32Program('stm32f407vg', ['a.c']), { error: 'stm32f407vg: not an STM32 part of Silinx\'s (the STM32F103C8, the STM32F401RE, the STM32F411CE, the STM32F446RE)' });
   // gcc's command: the core's options, newlib-nano with no system calls, Silinx's startup and system.c first
   assert.deepEqual(stm32GccCommand({ gcc: '/opt/arm/bin/arm-none-eabi-gcc', prog: p }), ['/opt/arm/bin/arm-none-eabi-gcc', [
     '-mcpu=cortex-m4', '-mthumb', '-mfloat-abi=soft', '-O2', '-g', '-Wall', '-ffreestanding', '-ffunction-sections', '-fdata-sections',

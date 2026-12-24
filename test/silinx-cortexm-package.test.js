@@ -54,7 +54,7 @@ test('#6647 silinx-cortexm\'s modules import one another only: nothing of core/,
 
 test('#6647 silinx-cortexm\'s entry: a part made, a program run from its bytes', async () => {
   const api = await import('../packages/silinx-cortexm/src/index.js');
-  assert.deepEqual(Object.keys(api.PARTS), ['stm32f103c8', 'stm32f401re', 'stm32f411ce']);
+  assert.deepEqual(Object.keys(api.PARTS), ['stm32f103c8', 'stm32f401re', 'stm32f411ce', 'stm32f446re']);
   const mcu = api.createMcu('stm32f103c8');
   // the vector table (SP, reset at 0x08000009), then MOVS r0, #42; ADDS r0, #1; BKPT #0
   mcu.load(api.readBinary(new Uint8Array([0x00, 0x50, 0x00, 0x20, 0x09, 0x00, 0x00, 0x08, 0x2a, 0x20, 0x01, 0x30, 0x00, 0xbe]), api.FLASH_BASE));

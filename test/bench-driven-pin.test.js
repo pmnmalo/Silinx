@@ -90,6 +90,7 @@ const DRIVES = {
   // (TRISC in bank 1, then PORTC)
   picdem2plus: { RC7: v => ['p/p.hex', writeHex({ 0: words([['BSF', 3, 5], ['BCF', 7, 7], ['BCF', 3, 5], [v ? 'BSF' : 'BCF', 7, 7], ['GOTO', 4]]), 0x2007: [0x3f3a] })] },
   'nucleo-f401re': { PA3: async v => ['p/out/p.elf', await stm('stm32f401re', 'RCC->AHB1ENR |= RCC_AHB1ENR_GPIOAEN', 'GPIOA', 3, v)] },
+  'nucleo-f446re': { PA3: async v => ['p/out/p.elf', await stm('stm32f446re', 'RCC->AHB1ENR |= RCC_AHB1ENR_GPIOAEN', 'GPIOA', 3, v)] },
   bluepill: { PA10: async v => ['p/out/p.elf', await stm('stm32f103c8', 'RCC->APB2ENR |= RCC_APB2ENR_IOPAEN', 'GPIOA', 10, v)] },
   blackpill: { PA10: async v => ['p/out/p.elf', await stm('stm32f411ce', 'RCC->AHB1ENR |= RCC_AHB1ENR_GPIOAEN', 'GPIOA', 10, v)] },
   'msp-exp430g2et': { P1_1: v => ['p/p.hex', msp(0xc000, 0x0120, 0x0022, 0x0021, 2, v)] },

@@ -55,7 +55,7 @@ async function newStm32(page, name, board, { next = 'Next >', label = 'Evaluatio
 uiTest('#6647 New Project: the STM32 Board Type, its two boards, its summary; the Nucleo\'s Board project opened, its main.c, its line', E, async (page) => {
   await page.menu('File', 'New Project…');
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .kind-cards'), [], { what: 'New Project' });
-  assert.deepEqual(await newStm32(page, 'NuB', 'nucleo-f401re'), ['nucleo-f401re', 'bluepill', 'blackpill']);
+  assert.deepEqual(await newStm32(page, 'NuB', 'nucleo-f401re'), ['nucleo-f401re', 'nucleo-f446re', 'bluepill', 'blackpill']);
   await page.dialogButton('Next >');
   await page.waitFor(() => !!document.querySelector('.dlg-overlay pre'), [], { what: 'the summary' });
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay pre').textContent), 'Project Navigator will create a new project with the following specifications.\n\n'

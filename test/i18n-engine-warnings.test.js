@@ -97,6 +97,8 @@ const SAMPLES = {
     'f.message': 'division by zero at 0x8000100', 'e.message': 'read of 0x30000000: no memory or device there',
     why: ["stacking for SysTick at 0x20000000, under the stack's limit 0x20000100 (a stack overflow)", 'BKPT #1 with no debugger'] },
   'silinx-cortexm/src/cpu.js': { reason: 'unstacking failed: read of 0x30000000: no memory or device there', 'e.message': 'write to 0x08000000: flash is read-only' },
+  // (checkRegulator's: each of its three ways, whole)
+  'silinx-cortexm/src/stm32-rcc.js': { what: ["without the over-drive (PWR->CR's ODEN, then ODSWEN)", "with the regulator's scale 2 (PWR->CR's VOS)", "with the regulator's scale 1 (PWR->CR's VOS) and the over-drive"] },
   'silinx-cortexm/src/rp2350-bootrom.js': { why: ['not an executable', 'a Non-secure executable', 'not for the Arm cores'], "['normal', '', 'BOOTSEL', 'a RAM image', 'a flash update'][type] || 'other'": ['normal', 'BOOTSEL', 'a RAM image', 'a flash update', 'other'] },
   'silinx-cortexm/src/rp2350-dma.js': { what: ['read', 'written'] },
   'silinx-cortexm/src/rp2350-io.js': { 'FUNCTION_NAMES[f] ?? f': ['JTAG or HSTX', 'SPI', 'a clock or trace', 'USB'] },
@@ -166,6 +168,10 @@ test('#9830 the console\'s lines, exactly: a value, a word chosen, a fault\'s re
     "the PLL's VCO at 96 MHz (× PLLN) is out of its range, 100 to 432 MHz": 'o VCO da PLL a 96 MHz (× PLLN) está fora da sua gama, 100 a 432 MHz',
     "the PLL's VCO at 180 MHz (× PLLN) is out of its range, 192 to 432 MHz": 'o VCO da PLL a 180 MHz (× PLLN) está fora da sua gama, 192 a 432 MHz',
     'PLLCFGR written while the PLL is on: kept as it was (RM0383: written only with the PLL off)': 'PLLCFGR escrito com a PLL ligada: fica como estava (RM0383: só se escreve com a PLL desligada)',
+    // (the regulator's, the F446's with its over-drive, #10122)
+    "HCLK at 180 MHz without the over-drive (PWR->CR's ODEN, then ODSWEN): past the 168 MHz it gives (RM0390)": 'HCLK a 180 MHz sem o over-drive (ODEN de PWR->CR, depois ODSWEN): acima dos 168 MHz que permite (RM0390)',
+    "HCLK at 100 MHz with the regulator's scale 2 (PWR->CR's VOS): past the 84 MHz it gives (RM0383)": 'HCLK a 100 MHz com o regulador na escala 2 (VOS de PWR->CR): acima dos 84 MHz que permite (RM0383)',
+    "HCLK at 180 MHz with the regulator's scale 2 (PWR->CR's VOS) and the over-drive: past the 168 MHz it gives (RM0390)": 'HCLK a 180 MHz com o regulador na escala 2 (VOS de PWR->CR) e o over-drive: acima dos 168 MHz que permite (RM0390)',
     "AGT0 written while its module is stopped (MSTPCRD's bit 3 is 1): the write is lost": 'AGT0 escrito com o seu módulo parado (o bit 3 de MSTPCRD está a 1): a escrita perde-se',
     'ICLK at 48 MHz, past the 4 MHz of the Low-voltage mode (OPCM in OPCCR)': 'ICLK a 48 MHz, acima dos 4 MHz do modo Low-voltage (OPCM em OPCCR)',
     'SCKSCR selects no clock, which does not run: the clock is kept': 'SCKSCR escolhe um relógio que não existe, que não está a funcionar: o relógio mantém-se',

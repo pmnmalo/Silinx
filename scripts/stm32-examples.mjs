@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// The STM32 boards' six examples (#6647's phase 6): each examples/<name>-nucleo, -bluepill and -blackpill (#10122), the
+// The STM32 boards' six examples (#6647's phase 6): each examples/<name>-nucleo, -nucleof446 (#10122), -bluepill and -blackpill (#10122), the
 // Pico's examples' designs in C on the Pico's shield (LD0..LD7, BTN0..BTN3 with their pull-downs, SW0..SW3, the LCD
 // 16x2) wired to the board's pins. Their programs (scripts/stm32-examples/<name>.c, the same main.c on every board) call
 // the shield's functions (shield.h, shield.c: SysTick's milliseconds with the core asleep between them, the LCD's
@@ -26,6 +26,12 @@ const LCD_PINS = ['RS', 'E', 'D4', 'D5', 'D6', 'D7'];
 export const BOARDS = {
   nucleo: {
     board: 'nucleo-f401re', id: 'NU1', uart: 'USART2', hz: 16000000,
+    leds: ['PC0', 'PC1', 'PC2', 'PC3', 'PC4', 'PC5', 'PC6', 'PC7'], btns: ['PB4', 'PB5', 'PB6', 'PB7'],
+    sws: ['PB12', 'PB13', 'PB14', 'PB15'], lcd: ['PB0', 'PB1', 'PC8', 'PC9', 'PC10', 'PC11'],
+  },
+  // (#10122: the Nucleo-F446RE, its pins the F401RE's: its board.c the F401RE's, its chip's name changed)
+  nucleof446: {
+    board: 'nucleo-f446re', like: 'nucleo-f401re', id: 'NF1', uart: 'USART2', hz: 16000000,
     leds: ['PC0', 'PC1', 'PC2', 'PC3', 'PC4', 'PC5', 'PC6', 'PC7'], btns: ['PB4', 'PB5', 'PB6', 'PB7'],
     sws: ['PB12', 'PB13', 'PB14', 'PB15'], lcd: ['PB0', 'PB1', 'PC8', 'PC9', 'PC10', 'PC11'],
   },
@@ -91,6 +97,8 @@ const stimulus = (k) => ({ format: 'silinx-stimulus', version: 1,
   controls: [{ node: 'bench', control: 'BTN0', on: true, at_ns: 800000000 }, { node: 'bench', control: 'BTN0', on: false, at_ns: 900000000 }],
   type: [{ terminal: `${k}.usb`, text: 'Hi', at_ns: 100000000 }] });
 
+/** The board's board.c: its own, or that of the board it is `like`, its chip's name changed. */
+const boardC = (b) => (b.like ? read(`board-${b.like}.c`).replaceAll(b.like.slice(-6).toUpperCase(), b.board.slice(-6).toUpperCase()) : read(`board-${b.board}.c`));
 /** The board's board.h: its core's clock and board.c's functions. */
 const boardH = (b) => `/* board.h: the board's side of the shield (board.c): its core's clock, its pins and its serial port */
 #ifndef BOARD_H
@@ -112,7 +120,7 @@ const read = (f) => fs.readFileSync(path.join(SRC, f), 'utf8');
 
 /** The C sources of the example `n` on the board `k`: { node-folder path: text }. */
 function exampleSources(n, k) {
-  return { 'main.c': read(`${n}.c`), 'shield.h': read('shield.h'), 'shield.c': read('shield.c'), 'board.h': boardH(BOARDS[k]), 'board.c': read(`board-${BOARDS[k].board}.c`) };
+  return { 'main.c': read(`${n}.c`), 'shield.h': read('shield.h'), 'shield.c': read('shield.c'), 'board.h': boardH(BOARDS[k]), 'board.c': boardC(BOARDS[k]) };
 }
 
 /** Every file it makes but the firmware: { path (from the repository's root): text }. */

@@ -71,11 +71,12 @@ export class Unmodelled extends Peripheral {
 }
 
 /** A peripheral of plain registers (the PWR's): each reads what was written, with its fixed bits (`ones`: offset ->
- *  bits that read 1, the F4's VOSRDY), its reset values (`resets`) and the Backup domain's bits (`backup`: the F4's BRE). */
+ *  bits that read 1, the F4's VOSRDY; `follows`: offset -> the bits that read as the others say, the F446's ODRDY), its reset values (`resets`) and the Backup domain's bits (`backup`: the F4's BRE). */
 export class Registers extends Peripheral {
-  constructor(soc, spec, { ones = {}, resets = {}, backup = {} } = {}) {
+  constructor(soc, spec, { ones = {}, follows = {}, resets = {}, backup = {} } = {}) {
     super(soc, spec);
     this.ones = ones;
+    this.follows = follows;
     this.resets = resets;
     this.backup = backup;
     this.reset();
@@ -87,6 +88,6 @@ export class Registers extends Peripheral {
     this.reset();
     for (const [off, bits] of Object.entries(this.backup)) this.r.set(Number(off), ((this.r.get(Number(off)) ?? 0) & ~bits) | ((was.get(Number(off)) ?? 0) & bits));
   }
-  read(off) { return ((this.r.get(off) ?? 0) | (this.ones[off] ?? 0)) >>> 0; }
+  read(off) { return ((this.r.get(off) ?? 0) | (this.ones[off] ?? 0) | (this.follows[off]?.(this.r) ?? 0)) >>> 0; }
   write(off, value) { this.r.set(off, value >>> 0); }
 }

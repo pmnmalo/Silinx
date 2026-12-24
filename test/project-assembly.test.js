@@ -55,7 +55,7 @@ test('#6314 every example: its assemblies, each circuit node\'s boards as core/b
   }
   // (every processor board's shield; the Explorer 16/32's its bench; adc-pmod's FPGA alone on its bench a single device's, #7925: none)
   const shield = id => [{ node: 'bench', circuit: 'bench/bench.circ.json', devices: [id] }];
-  const boards = { arduino: 'uno', esp32: 'esp32', esp32s3: 'esp32s3', esp32c3: 'esp32c3', xiaoc3: 'xiaoc3', xiaos3: 'xiaos3', d1mini: 'd1mini', nodemcu: 'nodemcu', nano33ble: 'nano33ble', pico: 'pico', microbit: 'microbit', nucleo: 'nucleo', bluepill: 'bluepill', blackpill: 'blackpill', g2et: 'g2et', fr2433: 'fr2433' };   // (the S3's and the C3's, #6645; the XIAOs' and the ESP8266 boards', #10123; the micro:bit's, #6646; the STM32 boards', #6647; the MSP430 LaunchPads', #6648)
+  const boards = { arduino: 'uno', esp32: 'esp32', esp32s3: 'esp32s3', esp32c3: 'esp32c3', xiaoc3: 'xiaoc3', xiaos3: 'xiaos3', d1mini: 'd1mini', nodemcu: 'nodemcu', nano33ble: 'nano33ble', pico: 'pico', microbit: 'microbit', nucleo: 'nucleo', nucleof446: 'nucleof446', bluepill: 'bluepill', blackpill: 'blackpill', g2et: 'g2et', fr2433: 'fr2433' };   // (the S3's and the C3's, #6645; the XIAOs' and the ESP8266 boards', #10123; the micro:bit's, #6646; the STM32 boards', #6647; the MSP430 LaunchPads', #6648)
   const expected = {};
   // (the examples linked by protocol, on their bench, #6328: the microcontroller, then the FPGA)
   for (const [name, mcu] of [['uart-avr', 'uno'], ['spi-avr', 'uno'], ['i2c-avr', 'uno'], ['regs-avr', 'uno'], ['uart-fpga-esp32', 'esp'], ['uart-fpga-microbit', 'microbit'], ['uart-fpga-pic24', 'pic'], ['uart-fpga-pico', 'pico']]) expected[name] = [{ node: 'bench', circuit: 'bench/bench.circ.json', devices: [mcu, 'fpga'] }];
@@ -64,7 +64,7 @@ test('#6314 every example: its assemblies, each circuit node\'s boards as core/b
   expected['uart-two-fpga'] = [{ node: 'bench', circuit: 'bench/bench.circ.json', devices: ['sender', 'receiver'] }];   // (#7431)
   // (the Explorer 16/32's examples: no shield, the board alone on its bench, #6477)
   for (const name of examples) if (/^(blinky|clock|lock|stopwatch|traffic)-pic24$/.test(name)) expected[name] = [{ node: 'bench', circuit: 'bench/bench.circ.json', devices: ['pic'] }];
-  for (const name of examples) { const m = /^(blinky|clock|lock|stopwatch|traffic|uart)-(arduino|esp32|esp32s3|esp32c3|xiaoc3|xiaos3|d1mini|nodemcu|nano33ble|pico|microbit|nucleo|bluepill|blackpill|g2et|fr2433)$/.exec(name); if (m && fs.existsSync(new URL(`../examples/${name}/bench`, import.meta.url))) expected[name] = shield(boards[m[2]]); }
+  for (const name of examples) { const m = /^(blinky|clock|lock|stopwatch|traffic|uart)-(arduino|esp32|esp32s3|esp32c3|xiaoc3|xiaos3|d1mini|nodemcu|nano33ble|pico|microbit|nucleo|nucleof446|bluepill|blackpill|g2et|fr2433)$/.exec(name); if (m && fs.existsSync(new URL(`../examples/${name}/bench`, import.meta.url))) expected[name] = shield(boards[m[2]]); }
   assert.deepEqual(seen, expected);
   assert.ok(Object.keys(expected).length >= 15, 'the shields\' examples found');
 });

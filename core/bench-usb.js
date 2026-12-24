@@ -33,6 +33,7 @@ export const MCU_USB = {
   'explorer-1632': [{ vendor: '04d8', product: null, not: ['00dd'] }],
   // (#6647: the Nucleo's ST-Link/V2-1, with or without its mass storage; the Blue Pill's ST-Link V2 dongle, its programmer)
   'nucleo-f401re': [{ vendor: '0483', product: '374b' }, { vendor: '0483', product: '3752' }],
+  'nucleo-f446re': [{ vendor: '0483', product: '374b' }, { vendor: '0483', product: '3752' }],   // (#10122: its ST-Link the F401RE's)
   bluepill: [{ vendor: '0483', product: '3748' }],
   blackpill: [{ vendor: '0483', product: '3748' }],   // (#10122: its ST-Link V2 dongle too)
   // (#6648: the eZ-FET's MSP Debug Interface, both LaunchPads')

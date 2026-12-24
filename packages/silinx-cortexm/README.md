@@ -2,7 +2,7 @@
 
 A Cortex-M emulator in JavaScript: the ARMv7-M core of the Cortex-M3 and Cortex-M4 and the ARMv8-M Mainline one of the
 Cortex-M33, with no dependency, the same in Node and in the browser. It is written for Silinx, the IDE that runs it, and
-its STM32 boards (the Blue Pill's STM32F103C8, the Nucleo-F401RE and the Black Pill's STM32F411CE): [#6647](https://github.com/pmnmalo/Silinx/issues/6647);
+its STM32 boards (the Blue Pill's STM32F103C8, the Nucleo-F401RE, the Nucleo-F446RE's STM32F446RE and the Black Pill's STM32F411CE): [#6647](https://github.com/pmnmalo/Silinx/issues/6647);
 the Raspberry Pi Pico 2's RP2350 next ([#7038](https://github.com/pmnmalo/Silinx/issues/7038)). The permissive emulators
 did not fit: rp2040js is ARMv6-M (the Cortex-M0+) only, and Unicorn and QEMU are GPL. So this one is written from ARM's
 ARMv7-M Architecture Reference Manual (DDI 0403E) and the Cortex-M3 and Cortex-M4 Technical Reference Manuals, as
@@ -53,7 +53,7 @@ The core:
 - WFI and WFE: the core sleeps in stretches up to its timers' next event;
 - programs from an ELF file (its load addresses and symbols), an Intel HEX file or a binary.
 
-The parts (`PARTS`) are the STM32F103C8, the STM32F401RE and the STM32F411CE, with their flash (read-only to the program, aliased at 0)
+The parts (`PARTS`) are the STM32F103C8, the STM32F401RE, the STM32F411CE and the STM32F446RE, with their flash (read-only to the program, aliased at 0)
 and SRAM (`createMcu`: the core and its memories alone). `createStm32` adds the peripherals the boards use, as ST's
 reference manuals give them (RM0008 for the F1, RM0368 for the F4; since 0.2.0,
 [#6647](https://github.com/pmnmalo/Silinx/issues/6647)'s phase 3):

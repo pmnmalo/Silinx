@@ -69,7 +69,7 @@ test('#9232 a microcontroller\'s kind: its architecture, whatever its chip, unle
 
 test('#7899 a node\'s architecture and the tests that ask it; a node of no microcontroller\'s board has none', () => {
   const n = (board, more = {}) => ({ id: 'n', kind: 'mcu', board, ...more });
-  assert.deepEqual(MCU_BOARDS.filter((b) => isStm32(n(b.id))).map((b) => b.id), ['nucleo-f401re', 'bluepill', 'blackpill']);
+  assert.deepEqual(MCU_BOARDS.filter((b) => isStm32(n(b.id))).map((b) => b.id), ['nucleo-f401re', 'nucleo-f446re', 'bluepill', 'blackpill']);
   assert.deepEqual(MCU_BOARDS.filter((b) => isMsp430(n(b.id))).map((b) => b.id), ['msp-exp430g2et', 'msp-exp430fr2433']);
   assert.deepEqual(MCU_BOARDS.filter((b) => isPic24(n(b.id))).map((b) => b.id), ['explorer-1632']);
   assert.deepEqual(MCU_BOARDS.filter((b) => isRp2040C(n(b.id, { lang: 'c' }))).map((b) => b.id), ['pico', 'pico-w']);
