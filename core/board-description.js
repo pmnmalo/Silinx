@@ -67,6 +67,10 @@ const HIGHS = {
   // VOH: D090, VDD - 0.7 V) and table 1-3 (which is which; RB0 a Schmitt trigger as its interrupt's alone); RA4's output an
   // open drain: no high of its own
   PIC16F877A: { at: 5, pins: [['RA0-3 RA5 RB0-7', { vih: 2, voh: 4.3 }], ['RA4', { vih: 4 }], ['RC3-4', { vih: 3.5, voh: 4.3 }], ['RC0-2 RC5-7 RD0-7 RE0-2', { vih: 4, voh: 4.3 }]] },
+  // DS40044G, section 17.4, at 5 V (VIH: a TTL input's D040, a Schmitt trigger's D041, 0.8 VDD; VOH: D090, VDD - 0.7 V) and table
+  // 3-2 (which is which; RB0, RB1 and RB3 a Schmitt trigger as the interrupt's, the USART's and CCP1's alone); RA4's output an open
+  // drain, RA5 an input only: no high of their own
+  PIC16F628A: { at: 5, pins: [['RA4-5', { vih: 4 }], ['RA0-3 RA6-7', { vih: 4, voh: 4.3 }], ['RB0-7', { vih: 2, voh: 4.3 }]] },
   // the ESP32-C3's datasheet 2.5 and the ESP32-S3's 2.2, tables 5-4, the modules' of the DevKits too
   'ESP32-C3': ESP32_C3_S3, 'ESP32-C3-MINI-1': ESP32_C3_S3, 'ESP32-S3': ESP32_C3_S3, 'ESP32-S3-WROOM-1': ESP32_C3_S3,
   // ESP8266EX datasheet 7.1, table 5-1 (VIH: 0.75 VIO; VOH: 0.8 VIO; at 3.3 V), its GPIOs' (its board's A0 an analog input alone)
