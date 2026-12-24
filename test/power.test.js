@@ -5,11 +5,13 @@
 // ESTIMATE_ERROR_PERCENT; the model's coefficients are the fit of those reports.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import os from 'node:os';
+import path from 'node:path';
 import fs from 'node:fs';
 import { lutActivity, designClocks, designActivity, estimatePower, powerReport, COEFFICIENTS, DEVICES, DEFAULT_CLOCK_MHZ, ESTIMATE_ERROR_PERCENT, DYNAMIC_RANGE } from '../packages/silinx-fpga/src/power.js';
 import { parseXdl } from '../packages/silinx-fpga/src/xdl.js';
 import { parsePwr } from '../server/ise.js';
-import { FIXTURE, fit, mergeRuns, silinxEstimate } from '../scripts/measure-power.mjs';
+import { FIXTURE, fit, mergeRuns, onPart, options, silinxEstimate } from '../scripts/measure-power.mjs';
 import { EXAMPLE_ORDER } from '../core/examples.js';
 import { ISE_RECORDED } from './examples-lib.mjs';
 
@@ -183,4 +185,32 @@ test('the estimate on the examples: the total within ESTIMATE_ERROR_PERCENT of X
     assert.deepEqual(log.filter(l => /^WARNING:Power/.test(l)), []);
     assert.equal(log.at(-1), '=== SILINX DONE ===');
   }
+});
+
+test('measure-power --part: a die no board has, on the Nexys2-1200\'s pins, its runs in a file of their own (#10099)', async () => {
+  const E = ['gates-fpga', 'vga-fpga'], P = ['xc3s1600e'], o = (...a) => options(['node', 'measure-power.mjs', ...a], E, P);
+  assert.deepEqual(o(), { part: null, out: null, only: null, from: null });
+  assert.deepEqual(o('--part', 'xc3s1600e', '--out', 'f.json', '--only', 'vga-fpga'), { part: 'xc3s1600e', out: 'f.json', only: ['vga-fpga'], from: null });
+  assert.equal(o('--only', 'vga-fpga,none').error, 'not an example: none');
+  assert.equal(o('--part', 'xc3s1200e', '--out', 'f.json').error, '--part: xc3s1200e is not one of xc3s1600e');
+  assert.equal(o('--part').error, '--part: nothing is not one of xc3s1600e');
+  // never in the boards' JSON
+  for (const a of [['--part', 'xc3s1600e'], ['--out', 'f.json'], ['--part', 'xc3s1600e', '--out'], ['--part', 'xc3s1600e', '--out', '--only', 'vga-fpga']]) assert.match(o(...a).error, /^--part and --out file go together/, a.join(' '));
+  assert.equal(o('--part', 'xc3s1600e', '--out', FIXTURE).error, "--out: not scripts/data/xpower-examples.json, the boards' own".replaceAll('/', path.sep));
+  // what ISE is given: the part, on the board's constraints, for each example measured
+  const { exampleProject } = await import('../scripts/example-project.mjs');
+  const { runImplementation } = await import('../server/ise.js');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-power-part-'));
+  try {
+    for (const name of new Set(JSON.parse(fs.readFileSync(FIXTURE, 'utf8')).runs.map(r => r.example))) {
+      const { dir, project } = exampleProject(name, { board: 'nexys2', variant: '1200' }, tmp), log = [];
+      const r = await runImplementation({ log: l => log.push(l) }, { project: onPart(project, 'xc3s1600e'), projectDir: dir, steps: ['synth', 'translate', 'map', 'par', 'trce', 'xpwr'], generateOnly: true });
+      assert.deepEqual(r.warnings, [], name);
+      assert.match(log[0], /device=xc3s1600e-4-fg320$/, name);
+      const sh = fs.readFileSync(path.join(r.buildDir, 'run.sh'), 'utf8');
+      assert.match(sh, /xc3s1600e-fg320-4|xc3s1600e-4-fg320/, name);
+      assert.doesNotMatch(sh, /xc3s1200e/, name);
+      assert.equal(project.device.part, 'xc3s1200e');
+    }
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });
