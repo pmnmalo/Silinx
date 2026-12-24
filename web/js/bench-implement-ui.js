@@ -4,9 +4,11 @@
 // its lines in the console as a run of its own; the browser edition's in the page, the same call (web/js/api-local-device.js, #7984).
 import { S } from './app.js';
 import { api, followJob } from './api.js';
-import { logError, startRun } from './console.js';
+import { appText, logError, startRun } from './console.js';
 import { runState } from './state-run.js';
 import { procState } from './state-proc.js';
+import { ownBuildLines } from '/core/bench-plan.js';
+import { shownSystem } from './design-bench.js';
 
 const cls = line => (/^ERROR/.test(line) ? 'err' : /^WARNING/.test(line) ? 'warn' : '');
 
@@ -21,7 +23,9 @@ export async function runNodeImpl(node, steps, name) {
     const { job } = await api.implement(S.project.name, { steps, node });
     runState.currentJob = job;
     runState.stopRequested = false;
-    const res = await followJob(job, line => R.log(line, cls(line)));
+    // (Silinx's own lines in the interface's language, the toolchain's as it wrote them, #10298)
+    const own = ownBuildLines(node === '*' ? (shownSystem()?.system?.nodes ?? []).map(n => n.id) : [node]);
+    const res = await followJob(job, line => R.log(line, cls(line), own(line) ? { draw: appText } : {}));
     if (runState.stopRequested) { R.stopped(); return false; }
     if (res.status === 'ok') { R.log(`\nProcess "${what}" completed successfully`, 'ok'); return true; }
     R.failed(res.error);

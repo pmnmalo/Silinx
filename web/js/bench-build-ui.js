@@ -42,7 +42,7 @@ export async function runConnectedBoards() {
   const R = startRun({ process: name, source: 'impl' });
   try {
     const r = await api.connectedBoards(S.project.name);
-    for (const l of r.lines) R.log(l, cls(l));
+    for (const l of r.lines) R.log(l, cls(l), { draw: appText });   // (Silinx's own, every one, #10298)
     const missing = r.nodes.filter(n => !n.device).length;
     R.log(`\nProcess "${name}" completed successfully${missing ? ` with ${missing} warning(s)` : ''}`, 'ok');
     return true;

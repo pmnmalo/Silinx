@@ -16,6 +16,7 @@
 // Isomorphic ES module, no DOM.
 import { deviceText, boardKey, fitsUsbId } from './bench-usb.js';
 import { PROGRAMMERS, programmedSaid } from './device-classes.js';
+import { ownBuildLines } from './bench-plan.js';
 
 /** The connected board `key` names (a serial number, or a serial port's address) among `devices`, or null. */
 export const deviceByKey = (devices, key) => devices.find(d => boardKey(d, devices) === key) || devices.find(d => d.port === key) || null;
@@ -136,4 +137,21 @@ export function summaryLines(nodes) {
     return r.status === 'programmed' ? `  ${r.id}: programmed, ${how}` : `  ${r.id}: failed, ${how}: ${r.error}`;
   };
   return nodes.length ? ['Program summary (each board in turn):', ...nodes.map(line)] : [];
+}
+
+/** Which lines of a Program's run are Silinx's own, said in the interface's language (#10298), the others a programmer's
+ *  output, as it wrote them: a function of each line in turn (as core/bench-plan.js ownBuildLines, whose lines these are too: the
+ *  firmware built first). `devices`: the ids of the devices programmed; the plan and the summary name theirs. */
+export function ownProgramLines(devices = []) {
+  const ids = new Set(devices), build = ownBuildLines(devices);
+  let rows = false;
+  return line => {
+    const built = build(line);
+    if (/^Program (?:plan|summary) \(/.test(line)) { rows = true; return true; }
+    const row = rows && /^ {2}([A-Za-z]\w*): /.exec(line);
+    if (row) { ids.add(row[1]); return true; }
+    rows = false;
+    return built || /^Program: \d/.test(line) || /^ERROR: the device\(s\) .+ not programmed$/.test(line)
+      || ids.has(/^(?:(?:ERROR|WARNING|NOTE): )?([A-Za-z]\w*): /.exec(line)?.[1]) || ids.has(/^Building (\w+)'s bitstream first \(/.exec(line)?.[1]);
+  };
 }

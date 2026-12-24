@@ -21,7 +21,7 @@ import { procState } from './state-proc.js';
 import { dialog, h, downloadText } from './ui.js';
 import { deviceText, boardKey } from '/core/bench-usb.js';
 import { mcuBoard } from '/core/bench-doc.js';
-import { programRefusal, summaryLines, uf2Path, uf2Lines, givenCount } from '/core/bench-program.js';
+import { programRefusal, summaryLines, uf2Path, uf2Lines, givenCount, ownProgramLines } from '/core/bench-program.js';
 import { shownSystem } from './design-bench.js';
 import { hasWebSerial, programOverWebSerial } from './bench-serial-program.js';
 import { isTrusted, untrustedMessage } from '/core/trust.js';
@@ -112,7 +112,8 @@ async function overWebSerial(name, ids, images, refused = {}, entries = {}) {
   procState.busy = true;
   const R = startRun({ process: name, source: 'impl' });
   try {
-    const done = [], failed = [], given = [], log = (l, c) => R.log(l, c ?? cls(l));
+    const done = [], failed = [], given = [], own = ownProgramLines([...ids, ...Object.keys(refused)]);
+    const log = (l, c) => R.log(l, c ?? cls(l), own(l) ? { draw: appText } : {});   // (Silinx's own lines in the interface's language, #10298)
     // (each node's outcome, the summary's, #6651: core/bench-program.js summaryLines)
     const nodes = Object.entries(refused).map(([id, error]) => ({ id, status: 'refused', error }));
     // (each device's board stored by Identify, #8232: this browser's, else the project's own)
@@ -239,9 +240,9 @@ export async function runProgramNodes(node = '*', label = 'Program Node') {
     const { job } = await api.programSystem(S.project.name, node, chosen);
     runState.currentJob = job;
     runState.stopRequested = false;
-    // (a Pico's .uf2: Silinx's own words, in the interface's language, #9231)
-    const uf2Of = new Set(plan.steps.filter(s => s.programmer === 'uf2').map(s => s.id));
-    const res = await followJob(job, line => R.log(line, cls(line), uf2Of.has(/^(?:(?:ERROR|WARNING): )?([A-Za-z]\w*): /.exec(line)?.[1]) ? { draw: appText } : {}));
+    // (Silinx's own lines in the interface's language, a programmer's as it wrote them, #9231, #10298)
+    const own = ownProgramLines(plan.steps.map(s => s.id));
+    const res = await followJob(job, line => R.log(line, cls(line), own(line) ? { draw: appText } : {}));
     if (runState.stopRequested) { R.stopped(); return false; }
     for (const n of (res.result?.nodes ?? []).filter(x => x.status === 'given')) giveUf2(n.id, n.image.split('/').pop(), await api.readFileBytes(S.project.name, n.image), l => R.log(l, '', { draw: appText }));
     if (res.status === 'ok') { R.log(`\nProcess "${name}" completed successfully`, 'ok'); return true; }
