@@ -79,7 +79,7 @@ test('#9231 the build plan: built by clang-arm to its .hex (not built, up to dat
   assert.equal(stepLine(ok), 'p: p/build/p.uf2 made from p/build/p.hex, for you to copy to its RPI-RP2 drive');
   assert.equal(step('out of date').warning, 'out of date (why): its .uf2 is its last build\'s');
   assert.equal(programRefusal({ ...e, state: 'not built', reason: 'no p/build/p.hex yet' }), 'not built yet (no p/build/p.hex yet): Build All first');
-  assert.deepEqual([uf2Path('w/mine.HEX'), givenCount([]), givenCount(['p', 'q'])], ['w/mine.uf2', '', ', 2 given as a .uf2 (p, q)']);
+  assert.deepEqual([uf2Path('w', 'w/mine.HEX'), givenCount([]), givenCount(['p', 'q'])], ['w/build/mine.uf2', '', ', 2 given as a .uf2 (p, q)']);
   assert.deepEqual(summaryLines([{ id: 'p', status: 'given', image: 'p/build/p.uf2' }]).slice(1), ['  p: p/build/p.uf2 made, not written on its board: copy it to its RPI-RP2 drive']);
 });
 

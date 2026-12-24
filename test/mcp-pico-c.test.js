@@ -76,7 +76,7 @@ test('#9231 try_it and simulate run its C on the bench: its firmware built first
   assert.deepEqual([s.data.warnings, s.data.errors, s.data.terminals.pc], [[], [], 'hi 42\r\n']);
 });
 
-test('#9231 program_board: its firmware built first, its .uf2 made beside its .hex, not said programmed; a build takes the old one away; a damaged .hex refused', async () => {
+test('#9231 program_board: its firmware built first, its .uf2 made in build/, not said programmed; a build takes the old one away; a damaged .hex refused', async () => {
   await ok('new_project', { name: 'drop', board: 'pico-w' });
   const uf2 = P.safeJoin(P.projectDir('drop'), 'picow/build/picow.uf2');
   await P.trustProject('drop');

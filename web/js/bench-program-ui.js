@@ -62,7 +62,7 @@ function giveUf2(id, name, bytes, log) {
 // the .uf2 of the node `id` made in the page from its .hex `image` (the browser edition's, #9231) and downloaded; throws why not
 async function makeUf2Here(id, image, log) {
   const { rp2040HexUf2 } = await import('/core/rp2040-compile.js');
-  const r = rp2040HexUf2(image, await api.readFile(S.project.name, image)), name = uf2Path(image).split('/').pop();
+  const r = rp2040HexUf2(image, await api.readFile(S.project.name, image)), name = uf2Path(id, image).split('/').pop();
   if (r.error) throw new Error(r.error);
   for (const l of uf2Lines(id, name, r.blocks)) log(l);
   giveUf2(id, name, r.uf2, log);

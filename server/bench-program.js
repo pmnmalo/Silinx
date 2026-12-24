@@ -10,7 +10,7 @@
 // copied to the Pico's CIRCUITPY drive (server/circuitpy-copy.js, #5697); a
 // micro:bit's .hex to its MICROBIT drive (server/microbit-drive.js, #6646); a MicroPython node's program as main.py over
 // its board's raw REPL, through arduino-cli's monitor (server/repl-program.js, #8945); a Raspberry Pi Pico's C program made
-// a .uf2 beside its .hex, which the user copies to its RPI-RP2 drive (#9231): `given`, no failure.
+// a .uf2 in its folder's build/, which the user copies to its RPI-RP2 drive (#9231): `given`, no failure.
 // Only on the user's action, a trusted project's; a node refused or failed is said, the next goes on; each programmer's
 // own lines in the log (arduino-cli's too, #6651), then a summary a node (its board, its programmer, its outcome).
 import fs from 'node:fs/promises';
@@ -168,7 +168,7 @@ async function copyMicrobit(j, name, n, s) {
   return 'a copy to MICROBIT';
 }
 
-// a Raspberry Pi Pico's C program as its .uf2, written beside its .hex (#9231): the user copies it to the board's drive
+// a Raspberry Pi Pico's C program as its .uf2, written in its folder's build/ (#9231): the user copies it to the board's drive
 async function makeUf2(j, name, s) {
   const { rp2040HexUf2 } = await import('../core/rp2040-compile.js');
   const r = rp2040HexUf2(s.image, await P.readFile(name, s.image));

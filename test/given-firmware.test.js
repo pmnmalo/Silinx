@@ -16,6 +16,7 @@ import { XC16_OPEN } from '../core/xc16-pin.js';
 import { readBenchModel, systemFileText } from '../core/bench-doc.js';
 import { changeNode } from '../core/bench-edit.js';
 import { buildRecordPath, firmwareFirst, isGivenFirmware, needsBuild, planLine, systemBuildPlan } from '../core/bench-plan.js';
+import { readUf2 } from '../packages/silinx-cortexm/src/uf2.js';
 import { buildTarget } from '../core/device-program-build.js';
 
 process.env.SILINX_AVR_GCC_DIR ??= path.join(os.tmpdir(), 'silinx-avr-gcc-tests', AVR_GCC.version);
@@ -162,6 +163,31 @@ test('#10453 the MCP\'s run_process: firmware and build say it, the .hex left; t
     assert.match((await ok('run_process', { project: 'm', process, node: 'uno' })).content[0].text, NOW);
     assert.equal(await P.readFile('m', 'uno/mine.hex'), MINE);
   }
+});
+
+test('#10453 Program of a Pico in C: the .uf2 it makes in the folder\'s build/, never over one beside its .hex; a Build takes none of the user\'s away', { timeout: 240000 }, async () => {
+  const uf2 = 'pico/mine.uf2', THEIRS = 'a .uf2 of the user\'s', at = (f) => path.join(P.projectDir('u'), f), theirs = () => (fs.existsSync(at(uf2)) ? fs.readFileSync(at(uf2), 'utf8') : null);
+  await ok('set_device_languages', { languages: { python: 'c' } });
+  await ok('new_project', { name: 'u', board: 'pico' });
+  await all('u');
+  const hex = await P.readFile('u', 'pico/build/pico.hex');
+  // (a good .hex and its .uf2, made elsewhere)
+  await P.writeFile('u', 'pico/mine.hex', hex);
+  fs.writeFileSync(at(uf2), THEIRS);
+  await setFirmware('u', 'pico', 'pico/mine.hex');
+  await P.trustProject('u');
+  const r = await ok('program_board', { project: 'u' }), data = r.structuredContent;
+  assert.equal(theirs(), THEIRS);
+  assert.deepEqual([data.given, data.warnings, data.errors], [[{ device: 'pico', file: 'pico/build/mine.uf2' }], [], []]);
+  assert.ok(r.content[0].text.includes('pico: pico/build/mine.uf2 made from pico/mine.hex, for you to copy to its RPI-RP2 drive'), r.content[0].text);
+  assert.ok(r.content[0].text.includes('then copy mine.uf2 to the RPI-RP2 drive'));
+  assert.deepEqual([...readUf2(fs.readFileSync(at('pico/build/mine.uf2'))).families], [0xe48bff56]);
+  assert.equal(await P.readFile('u', 'pico/mine.hex'), hex);
+  // (its .hex Silinx's last build made there: built again, the .uf2 beside it still the user's, Program's of before gone)
+  const record = at(buildRecordPath({ id: 'pico', board: 'pico' })), was = JSON.parse(fs.readFileSync(record, 'utf8'));
+  fs.writeFileSync(record, JSON.stringify({ ...was, node: { ...was.node, firmware: 'pico/mine.hex' }, sources: {} }));
+  assert.deepEqual((await all('u')).result.built, ['pico']);
+  assert.deepEqual([theirs(), exists('u', 'pico/build/mine.uf2')], [THEIRS, false]);
 });
 
 const uno = (firmware) => ({ id: 'uno', kind: 'mcu', board: 'arduino-uno', firmware, interfaces: [] });

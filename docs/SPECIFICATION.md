@@ -612,7 +612,8 @@ its `firmwares` `py` and `hex`, its `build` `rp2040` (`core/boards-mcu.js`).
 - **Its Program** (Program Node, Program All, the MCP's `program_board`) gives its `.uf2`; Silinx does not write it on the board.
   The firmware is built first when it is not, or out of date, then its `.hex` is checked as its ELF is (the flash, boot2 and
   its CRC: `rp2040HexUf2`, `core/rp2040-compile.js`) and made a `.uf2`. No board needs to be connected. The local server writes
-  it beside the `.hex` (`<id>/build/<id>.uf2`) and the page downloads it; the browser edition makes it in the page and
+  it in the folder's `build/`, named as the `.hex` (`<id>/build/<id>.uf2`; of a `pico/mine.hex`, `pico/build/mine.uf2`), never
+  beside a `.hex` outside it, whose `.uf2` is the user's (#10453), and the page downloads it; the browser edition makes it in the page and
   downloads it, the project getting no file. The console says how to put it on the board (`uf2Lines`,
   `core/bench-program.js`: BOOTSEL held while the USB cable is plugged in, the file copied to the RPI-RP2 drive) and that it
   takes the place of the board's MicroPython or CircuitPython. Its outcome is `given`, neither programmed nor failed: the
