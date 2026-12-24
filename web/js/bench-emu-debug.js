@@ -22,7 +22,7 @@ export function mountEmuDebugger(ctx) {
     ctx.pause();
     if (ctx.get().busy) await ctx.get().flight;
     const { ready, busy, report } = ctx.get();
-    if (busy || !ready || stopped) return;
+    if (busy || !ready || !report || stopped) return;
     const r = await ready.pause?.().catch(() => null);
     if (!r?.node) return;
     ctx.set({ busy: true });

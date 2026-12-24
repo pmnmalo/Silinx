@@ -4498,7 +4498,7 @@ Simulate and Implement have the same kind of tree (#5581's parts 3 and 4, #7660)
 **Its controls** (#5613), a board's that a bench has, are on the bench's Try it bar (#8372 phase 2, the circuit editor's,
 `web/js/circuit-toolbar.js` `circuitSimBar`; the System Emulator's view's toolbar's before #8372 phase 6), after "Try it":
 
-- Run / Pause (running once ready);
+- Run / Pause (running once ready; Step pressed meanwhile: once ready, its step, then paused, #10403);
 - Step: one clock cycle of its one FPGA device; with several, or none, one step of its scheduler, 100 µs (Pedro's);
 - Power cycle, in the place of a circuit's Reset (a circuit's own Try it keeps its Reset and has none of these): from time 0,
   its devices compiled again, running again if it ran; its boards' switches, buttons and knobs drawn as the new run has
