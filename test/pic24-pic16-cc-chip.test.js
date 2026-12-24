@@ -140,7 +140,7 @@ test('#10325 the start gives each variable its first value whatever the memory h
 });
 
 test('#10325 the chips\' names: the PIC16F628A\'s registers are its own, a program too big for a chip is refused', () => {
-  assert.deepEqual(CHIPS.map((c) => chipNames(device[c]).registers.CMCON.addr), [0x9c, 0x1f, 0x1f, 0x1f, 0x9c, 0x19, 0x19, 0x19, 0x19]);
+  assert.deepEqual(CHIPS.map((c) => chipNames(device[c]).registers.CMCON?.addr), [0x9c, 0x1f, 0x1f, 0x1f, 0x9c, 0x19, 0x19, 0x19, 0x19, undefined, undefined]);
   assert.deepEqual(errorsOf(body('PORTC = 1;'), { chip: 'PIC16F628A' }), ['3: there is no PORTC here: it is not declared']);
   assert.deepEqual(errorsOf(body('PORTBbits.RB9 = 1;')), ['3: PORTB has no bit RB9: it has RB7, RB6, RB5, RB4, RB3, RB2, RB1, RB0']);
   assert.deepEqual(errorsOf(body('SSPSTATbits.D_A = 1;')), ['3: SSPSTAT has no bit D_A: it has SMP, CKE, P, S, UA, BF']);

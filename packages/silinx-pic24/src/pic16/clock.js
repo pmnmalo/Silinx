@@ -4,6 +4,7 @@
 // OSCF. The PIC16F88's (DS30487D section 4), when its configuration word or OSCCON's SCS (10) chooses it: OSCCON's IRCF,
 // 31.25 kHz after a reset, or 125 kHz to 8 MHz, IOFS set 4 ms after those start (sections 4.6.4 and 4.7.1); OSTS 1 on the
 // clock of the configuration word. Back to a crystal's, after 1024 of its periods, on the internal one meanwhile (table 4-4).
+// The PIC16F818's and PIC16F819's (DS39598F section 4.5): the same frequencies and IOFS, no SCS nor OSTS: the configuration word alone chooses.
 //
 // The PIC12F629's and PIC12F675's (DS41190G section 9.2.5), when their configuration word chooses it: 4 MHz, whatever OSCCAL is (omits.js).
 //
@@ -34,6 +35,7 @@ class Osccon {
   constructor(mcu) {
     this.mcu = mcu;
     this.own = mcu.cpu.config.oscillator === 'INTOSC';   // (the configuration word's)
+    this.selects = (mcu.device.writable[mcu.device.names.OSCCON] & 3) !== 0;   // (it has SCS, and OSTS)
     this.crystal = CRYSTAL.has(mcu.cpu.config.oscillator);
     this.stable = null;     // (IOFS's event)
     this.back = null;       // (the crystal's start)
@@ -62,7 +64,7 @@ class Osccon {
   run(next) {
     const { mcu } = this, was = this.running;
     this.running = next;
-    this.status(OSTS, this.own || next === null);
+    if (this.selects) this.status(OSTS, this.own || next === null);
     if (!next) { mcu.cancel(this.stable); this.stable = null; this.status(IOFS, false); }
     mcu.changeClock(next === null ? mcu.board : FREQUENCIES[next]);
     if (next && !was) this.stable = mcu.scheduleTime(mcu.eventTime + STABLE, () => { this.stable = null; this.status(IOFS, true); });

@@ -1,6 +1,6 @@
 // silinx-pic24 - the mid-range PICs' configuration words read: the PIC16F87XA's (#5506, DS39582C register 14-1) and the
 // PIC16F627A/628A/648A's (#10068, DS40044G register 14-1), the PIC16F88's two (DS30487D registers 15-1 and 15-2), the PIC12F629's
-// and PIC12F675's (DS41190G register 9-1), the PIC16F630's and PIC16F676's (DS40039F register 9-1: the same). An erased one is 0x3FFF: the RC oscillator, the watchdog, the
+// and PIC12F675's (DS41190G register 9-1), the PIC16F630's and PIC16F676's (DS40039F register 9-1: the same), the PIC16F818's and PIC16F819's (DS39598F register 12-1). An erased one is 0x3FFF: the RC oscillator, the watchdog, the
 // brown-out reset and low-voltage programming on, no protection.
 
 import { ERASED, PIC16F877A } from './device.js';
@@ -11,6 +11,8 @@ const F62XA_OSCILLATORS = ['LP', 'XT', 'HS', 'EC', 'INTOSC', 'INTOSC', 'RC', 'RC
 // WRT1:WRT0 (the 8K devices): the first words that the program may not write
 const WRITE_PROTECTED = [0x1000, 0x0800, 0x0100, 0];
 
+// (by WRT1:WRT0, DS39598F register 12-1; the PIC16F818's 00 is not in it: all its words here)
+const F819_PROTECTED = { F818: [0x400, 0x400, 0x200, 0], F819: [0x600, 0x400, 0x200, 0] };
 const SMALL = new Set(['F629', 'F675', 'F630', 'F676']);
 
 /** The configuration: the oscillator's mode ('LP', 'XT', 'HS', 'RC'; its frequency is the board's), the watchdog, the
@@ -18,10 +20,11 @@ const SMALL = new Set(['F629', 'F675', 'F630', 'F676']);
  *  debugger (RB6 and RB7 are then its own), the code and data EEPROM protections, writeProtected (how many words from
  *  0 the program may not write). The PIC16F62XA's oscillator is one of 'EC' and 'INTOSC' too, and it has clockOut (the
  *  clock out on RA6) and masterClear (RA5 is MCLR, else an input). The PIC16F88 has
- *  these, ccpOther (CCP1 on RB3) and, in its second word (`second`), twoSpeed and failSafe. */
+ *  these, ccpOther (CCP1 on RB3; the PIC16F818's and PIC16F819's too) and, in its second word (`second`), twoSpeed and failSafe. */
 export function readConfig(word, device = PIC16F877A, second = ERASED) {
   if (device.configuration === 'F62XA') return readF62xa(word);
   if (device.configuration === 'F88') return readF88(word, second);
+  if (device.configuration in F819_PROTECTED) return readF819(word, F819_PROTECTED[device.configuration]);
   if (SMALL.has(device.configuration)) return readF675(word);
   const on = (bit) => ((word >> bit) & 1) === 1;
   return {
@@ -70,6 +73,12 @@ function readF88(word, second) {
     twoSpeed: (second & 2) !== 0,
     failSafe: (second & 1) !== 0,
   };
+}
+
+// (the PIC16F88's first word, but for what WRT protects)
+function readF819(word, wrt) {
+  const { second, twoSpeed, failSafe, ...first } = readF88(word, ERASED);
+  return { ...first, writeProtected: wrt[(word >> 9) & 3] };
 }
 
 // (the PIC16F62XA's oscillators, by FOSC2:FOSC0 together, the clock out on GP4; bits 13 and 12 the factory's bandgap calibration; no
