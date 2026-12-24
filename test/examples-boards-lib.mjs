@@ -1,5 +1,5 @@
 // The examples built on the boards (#6991: test/examples.test.js's, a test file within 15 minutes): the Spartan-3E's and the
-// Spartan-6's (boardTests: examples.test.js the Basys2's, examples-nexys2, examples-nexys3, examples-atlys and
+// Spartan-6's (boardTests: examples.test.js the Basys2's, examples-nexys2, examples-nexys2-1200, examples-nexys3, examples-atlys and
 // examples-mimas-v2 the others'), the iCE40's (ice40BoardTests: examples-nexys3.test.js).
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -14,13 +14,14 @@ const KNOWN = {};
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-examples-'));
 // the shipped device descriptions, never ones built in the user's ~/.silinx/devices
 process.env.SILINX_CONFIG_DIR = path.join(tmp, 'config');
-/** The examples on the boards of the Spartan-3E and the Spartan-6 named (TARGETS' board: basys2, nexys2, nexys3, atlys, mimas-v2; S3E_KIT_TARGETS', s3e-starter). */
-export function boardTests(boards) {
+/** The examples on the boards of the Spartan-3E and the Spartan-6 named (TARGETS' board: basys2, nexys2, nexys3, atlys, mimas-v2; S3E_KIT_TARGETS', s3e-starter);
+ *  `variant`: a board's targets of this variant alone (the Nexys2's two, a file each, #10331). */
+export function boardTests(boards, { variant = null } = {}) {
   // two builds at a time: each runs in its own process (server/open-flow-run.js), and one after another
   // they took most of the unit tests' time
   describe('the examples on every board', { concurrency: 2 }, () => {
     for (const name of EXAMPLES) {
-      for (const t of [...targetsOf(name), ...targetsFor(name, S3E_KIT_TARGETS)].filter(x => boards.includes(x.board))) {
+      for (const t of [...targetsOf(name), ...targetsFor(name, S3E_KIT_TARGETS)].filter(x => boards.includes(x.board) && (!variant || !x.variant || x.variant === variant))) {
         test(`example ${name} on the ${targetName(t)}: the Silinx toolchain builds the bitstream, its board's warnings alone`, { timeout: 600000, todo: KNOWN[`${name}-${targetName(t)}`] || KNOWN[name] }, async () => {
           const { dir, project } = exampleProject(name, t, tmp);
           const job = await silinxFlow(dir, project);

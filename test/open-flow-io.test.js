@@ -1,5 +1,5 @@
-// The Spartan-3E's DCMs, global buffers and IOBs through the whole open flow (test/fixtures/open-flow), each to a complete
-// bitstream with no warning, and the IOB registers on every pad and device; split from test/open-flow.test.js, run beside
+// The Spartan-3E's IOBs through the whole open flow (test/fixtures/open-flow), each to a complete bitstream with no warning (its
+// DCMs and global buffers: test/open-flow-io-clocks.test.js, #10331), and the IOB registers on every pad and device; split from test/open-flow.test.js, run beside
 // it (#3124). The fixtures and their settings: FEATURES in test/open-flow-lib.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -8,7 +8,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { ROOT, tmp, openFlow, testFeatures } from './open-flow-lib.mjs';
 
-testFeatures(['DCM', 'BUFGMUX', 'IOB']);
+testFeatures(['IOB']);
 
 // #709: paths across the XC3S1200E between IOB registers (feat_ll_splitters), at seed 2: a complete bitstream, no warning
 // (ISE: byte-identical, DRC clean, scripts/check-open-flow.mjs). Silinx's router joined a vertical long line of the left
