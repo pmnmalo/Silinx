@@ -244,8 +244,10 @@ export function evalE(n, ctx) {
     case 'incdec': return evalIncdec(n, ctx);   // (n++, --n inside an expression, #8809)
     case 'svc': return svClasses(SimError).evalSvc(n, ctx);   // (its classes, #8804)
     case 'arr': {
-      const F = n.t.fields;   // record: one type per element; arrays of arrays: no resize
-      return n.elems.map((e, k) => { const v = evalE(e, ctx), et = F ? F[k].t : n.t.elem; return Array.isArray(v) || isStr(v) || V.isObj(v) || et.kind === 'array' || et.kind === 'str' ? v : V.resize(v, et.w); });
+      // record: one type per element; arrays of arrays: no resize. A record or an array among them is copied: a signal's or
+      // a variable's own is written in place later (#10458)
+      const F = n.t.fields;
+      return n.elems.map((e, k) => { const v = evalE(e, ctx), et = F ? F[k].t : n.t.elem; return Array.isArray(v) ? v.slice() : isStr(v) || V.isObj(v) || et.kind === 'array' || et.kind === 'str' ? v : V.resize(v, et.w); });
     }
     case 'now': {
       const ps = ctx.sim ? ctx.sim.now : 0;
