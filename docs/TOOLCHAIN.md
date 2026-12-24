@@ -167,7 +167,9 @@ resources: Silinx ships none of Apicula's data; the rPLL and the oscillator port
 `iologic.js`, the HCLK's dividers, DHCEN, DCS and DQCE, `hclk.js`, the DSPs, `dsp.js`, the differential, MIPI and I3C I/O, `place.js`
 (#4333); what the GW1N-9C has not, the other PLLs, DLLDLY, the ADC…, refused by name); a port with no pin is an error (nextpnr-himbaechel-gowin places none), so is what it does not place (`src/gowin-checks.js`, #4352: a
 CLKDIV2 not a CLKDIV's only driver, TLVDS_IOBUF; a differential tristate's enable, which it drops, a warning), a
-clock's period a comment of the CST given to nextpnr as `--freq`.
+clock's period a comment of the CST given to nextpnr in an SDC (`src/gowin-clocks.js`) and, the fastest one's, as `--freq`: nextpnr
+keeps a port's clock on its pad's net, so the SDC names each buffer's output it passes through too (`IBUF`, `BUFG`, `DHCEN`, `DQCE`,
+#9929), and each clock is judged at its own period.
 The GateMate is the fourth (#2431, `src/open-flow-gatemate.js`, `src/ccf.js`): `@yowasp/nextpnr-himbaechel-gatemate` the same way
 (4 MB packed), `io.nextpnr.gatemate` with gmpack (`pack(config)`), the routed design Project Peppercorn's text configuration
 (`open/routed.cfg`), the bitstream `<top>.bit`; its constraints Cologne Chip's CCF (`NET` / `Pin_in` / `Pin_out` / `Pin_inout`,

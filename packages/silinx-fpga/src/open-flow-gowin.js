@@ -8,7 +8,7 @@
 // Gowin's convention, #4351).
 import { scriptSynthesis } from './synth-script.js';
 import { CST } from './cst.js';
-import { portBits, bitConstraints, portClocks } from './nextpnr-ports.js';
+import { portBits, bitConstraints, portClocks, clockPortsOf } from './nextpnr-ports.js';
 import { mountNextpnrTiming, constrainedNets } from './nextpnr-timing.js';
 import { gowinClocks } from './gowin-clocks.js';
 import { gowinChecks } from './gowin-checks.js';
@@ -30,12 +30,12 @@ const NAMES = { luts: 'Number of LUT4s', ffs: 'Number of flip-flops', iob: 'Numb
 
 const text = v => (typeof v === 'string' ? v : new TextDecoder().decode(v));
 // a clock as the report names its net: clk_IBUF_I_O (the input buffer's output) -> clk
-const clockName = n => n.replace(/_IBUF_I_O$/, '');
+const bufferedName = n => n.replace(/_IBUF_I_O$/, '');
 
 /** nextpnr's clocks (its report's fmax; lines: its log) with their constraints: a clock's own when nextpnr says it constrains its
  *  net ("constraining clock net 'fast' to 54.00 MHz", "Derived frequency constraint of 27.0 MHz for net x"), else null (no
- *  constraint of its own: not nextpnr's --freq or 12 MHz, #3488). */
-export function gowinFmax(r, lines) {
+ *  constraint of its own: not nextpnr's --freq or 12 MHz, #3488). clockName: a net as the reports name its clock. */
+export function gowinFmax(r, lines, clockName = bufferedName) {
   const named = constrainedNets(lines);
   return Object.entries(r.fmax || {}).map(([net, f]) => {
     const constrained = named.has(net) || named.has(clockName(net));
@@ -91,6 +91,12 @@ function gowinPairs(netlistText, top, assignments) {
 
 function mountGowin(ctx) {
   const { io, spec, log, report, top, ms, now, constraints, netlistText, StepError } = ctx;
+  // (a clock by its port, whatever the net past its input buffer is called: a bus's bit's ck_IBUF_I_1_O, an alias's, #9929)
+  let ports = null;
+  const clockName = n => {
+    ports ||= clockPortsOf(netlistText() ?? io.read(`open/${top}.json`) ?? '{}', top, { type: 'IBUF', i: 'I', o: 'O' });   // (the timing step alone: the earlier run's)
+    return ports.get(n) ?? bufferedName(n);
+  };
   const timing = mountNextpnrTiming(ctx, { tool: 'nextpnr-himbaechel-gowin', clockName });
   const tool = () => {
     if (!io.nextpnr?.gowin) throw new StepError('nextpnr-himbaechel-gowin is not in this installation (io.nextpnr.gowin)', [], 'Install it: npm install @yowasp/nextpnr-himbaechel-gowin');
@@ -115,7 +121,7 @@ function mountGowin(ctx) {
         throw new StepError(`nextpnr-himbaechel-gowin failed: ${e2.message}`, lines.filter(l => /^ERROR:/.test(l)), '');
       }
     }
-    return { out, lines, clocks: gowinFmax(JSON.parse(text(out['report.json'])), lines) };
+    return { out, lines, clocks: gowinFmax(JSON.parse(text(out['report.json'])), lines, clockName) };
   }
 
   async function runPar() {
@@ -137,7 +143,7 @@ function mountGowin(ctx) {
       throw new StepError(`${free.length} port(s) with no pin (IO_LOC in the CST): ${free.slice(0, 12).join(', ')}${free.length > 12 ? ', …' : ''}: nextpnr-himbaechel-gowin places no port without one`, [],
         'Assign them in I/O Pin Planning.');
     }
-    // the clocks at their own frequencies (#3488): the CST's, the rPLLs' and the oscillators' (an SDC); a clock the SDC does not name,
+    // the clocks at their own frequencies (#3488): the CST's, past their buffers (#9929), the rPLLs' and the oscillators' (an SDC); a clock the SDC does not name,
     // nextpnr's --freq (the fastest of the CST's clocks, as before: the routed designs unchanged) or its 12 MHz, reported with no constraint
     const asked = portClocks(cst?.clocks || [], bits, io.ucfName || 'the CST');
     for (const w of asked.warnings) log(`WARNING:Place - ${w}`);

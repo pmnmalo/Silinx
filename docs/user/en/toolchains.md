@@ -90,7 +90,8 @@ no room for the four-digit display beside them: gates-fpga runs on it, the examp
 vga) do not. Its SPI flash is programmed over its FT232H, as the iCEBreaker's.
 
 With nextpnr (every family here but the Spartans), the timing report judges each clock against its own constraint: the one of
-your constraints file, or, for a PLL's or an oscillator's output, its own frequency. A clock you give no constraint shows its
+your constraints file, or, for a PLL's or an oscillator's output, its own frequency; two clocks of different periods, each at its
+own. A clock you give no constraint shows its
 frequency and "no constraint"; when no clock has one, the Design Summary says "No clock constraint".
 
 On the 7-series, an experimental family (#3146), it takes **the Digilent Basys 3** (XC7A35T-CPG236), **the Digilent

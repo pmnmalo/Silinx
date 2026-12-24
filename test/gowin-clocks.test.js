@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { pllFrequencies, oscFrequency, gowinClocks } from '../packages/silinx-fpga/src/gowin-clocks.js';
 import { gowinFmax } from '../packages/silinx-fpga/src/open-flow-gowin.js';
 import { runFlow, nextpnrGowinNode, yosysNode } from '../packages/silinx-fpga/src/node.js';
+import { runOpenFlow } from '../core/flow-ide.js';
 import { IOLOGIC } from './fixtures/gowin-pack/designs.mjs';
 
 const b32 = n => n.toString(2).padStart(32, '0');   // (Yosys's integer parameters)
@@ -68,10 +69,22 @@ test('#7133 a CLKDIV\'s output: its HCLKIN\'s clock (a PLL\'s, the CST\'s throug
     free: { type: 'CLKDIV', parameters: { DIV_MODE: '2' }, connections: { HCLKIN: [30], CLKOUT: [12] } },
   } } } };
   const r = gowinClocks(netlist, 'top', 'GW1N-9C', [{ net: 'clk', period: 37.037 }]);
-  assert.deepEqual(r.clocks.map(c => [c.name, +c.mhz.toFixed(3)]), [['clk', 27], ['pll/CLKOUT', 108], ['d4/CLKOUT', 27], ['dflt/CLKOUT', 13.5], ['h2/CLKOUT', 54], ['d8/CLKOUT', 6.75], ['d35/CLKOUT', 30.857]]);
-  assert.match(r.sdc, /^create_clock -period 37\.037000 \[get_ports \{clk\}\]\ncreate_clock -period 9\.259259 \[get_pins \{pll\/CLKOUT\}\]\ncreate_clock -period 37\.037037 \[get_pins \{d4\/CLKOUT\}\]\n/);
+  assert.deepEqual(r.clocks.map(c => [c.name, +c.mhz.toFixed(3)]), [['clk', 27], ['pll/CLKOUT', 108], ['ib/O', 27], ['en/CLKOUT', 108], ['d4/CLKOUT', 27], ['dflt/CLKOUT', 13.5], ['h2/CLKOUT', 54], ['d8/CLKOUT', 6.75], ['d35/CLKOUT', 30.857]]);
+  assert.match(r.sdc, /^create_clock -period 37\.037000 \[get_ports \{clk\}\]\ncreate_clock -period 9\.259259 \[get_pins \{pll\/CLKOUT\}\]\ncreate_clock -period 37\.037000 \[get_pins \{ib\/O\}\]\ncreate_clock -period 9\.259259 \[get_pins \{en\/CLKOUT\}\]\ncreate_clock -period 37\.037037 \[get_pins \{d4\/CLKOUT\}\]\n/);
   // (no CST clock: the PLL's still known, the divider of the port's input not)
-  assert.deepEqual(gowinClocks(netlist, 'top', 'GW1N-9C').clocks.map(c => c.name), ['pll/CLKOUT', 'd4/CLKOUT', 'h2/CLKOUT', 'd8/CLKOUT', 'd35/CLKOUT']);
+  assert.deepEqual(gowinClocks(netlist, 'top', 'GW1N-9C').clocks.map(c => c.name), ['pll/CLKOUT', 'en/CLKOUT', 'd4/CLKOUT', 'h2/CLKOUT', 'd8/CLKOUT', 'd35/CLKOUT']);
+});
+
+test('#9929 a CST clock past its buffers: its IBUF\'s and its BUFG\'s outputs constrained too, each port\'s and each bus bit\'s at its own period', () => {
+  const buf = (type, i, o) => ({ type, parameters: {}, connections: { I: [i], O: [o] } });
+  const netlist = { modules: { top: { ports: { clk: { direction: 'input', bits: [2] }, ck: { direction: 'input', bits: [3, 4] } }, cells: {
+    g: buf('BUFG', 5, 6), clk_IBUF_I: buf('IBUF', 2, 5), ck_IBUF_I: buf('IBUF', 4, 7), ck_IBUF_I_1: buf('IBUF', 3, 8),
+  } } } };
+  const r = gowinClocks(netlist, 'top', 'GW1N-9C', [{ net: 'clk', period: 40 }, { net: 'ck[1]', period: 2.5 }]);
+  assert.equal(r.sdc, 'create_clock -period 40.000000 [get_ports {clk}]\ncreate_clock -period 2.500000 [get_ports {ck[1]}]\ncreate_clock -period 40.000000 [get_pins {clk_IBUF_I/O}]\n'
+    + 'create_clock -period 2.500000 [get_pins {ck_IBUF_I/O}]\ncreate_clock -period 40.000000 [get_pins {g/O}]\n');
+  // (ck[0], with no clock of its own: none)
+  assert.ok(!r.clocks.some(c => /ck_IBUF_I_1/.test(c.name)));
 });
 
 test('nextpnr\'s report read back: a clock it constrained, by its net (or its input buffer\'s), at its constraint; another with none', () => {
@@ -83,12 +96,13 @@ test('nextpnr\'s report read back: a clock it constrained, by its net (or its in
 });
 
 const gowin = nextpnrGowinNode();
-async function build(top, text, cst) {
+// (the VHDL through Silinx's HDL front end)
+async function build(top, text, cst, lang = 'verilog', steps = ['synth', 'translate', 'par']) {
   const log = [], files = {};
-  const io = { log: l => log.push(l), sources: () => [{ path: `${top}.v`, lang: 'verilog', text }], ucf: cst, ucfName: `${top}.cst`,
+  const io = { log: l => log.push(l), sources: () => [{ path: `${top}.${lang === 'vhdl' ? 'vhd' : 'v'}`, lang, text }], ucf: cst, ucfName: `${top}.cst`,
     yosys: yosysNode, nextpnr: { gowin }, write: (n, x) => { files[n] = x; return `build/${n}`; }, read: n => files[n] ?? null, save: () => {} };
-  const r = await runFlow({ top, family: 'gowin', device: 'gw1nr-9c', pkg: 'qn88', speed: '-6', steps: ['synth', 'translate', 'par'] }, io);
-  return { r, log };
+  const r = await (lang === 'vhdl' ? runOpenFlow : runFlow)({ top, family: 'gowin', device: 'gw1nr-9c', pkg: 'qn88', speed: '-6', steps }, io);
+  return { r, log, files, io };
 }
 const PORTS = '.RESET(1\'b0), .RESET_P(1\'b0), .CLKFB(1\'b0), .FBDSEL(6\'b0), .IDSEL(6\'b0), .ODSEL(6\'b0), .PSDA(4\'b0), .DUTYDA(4\'b0), .FDLY(4\'b0)';
 const PINS = 'IO_LOC "clk" 52;\nIO_LOC "led[0]" 10;\nIO_LOC "led[1]" 11;\n';
@@ -125,4 +139,71 @@ test('#7133 a serialiser\'s parallel clock, its CLKDIV\'s output, checked at its
     assert.doesNotMatch(log.join('\n'), /no constraint/);
     assert.deepEqual(warnings(log), d.warnings || []);
   }
+});
+
+// two counters of eight bits, each on its own port's clock
+const TWO = {
+  verilog: 'module two(input clk, input clk2, output reg a, output reg b);\n  reg [7:0] x = 0, y = 0;\n  always @(posedge clk) begin x <= x + 1; a <= x[7]; end\n  always @(posedge clk2) begin y <= y + 1; b <= y[7]; end\nendmodule\n',
+  vhdl: `library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+entity two is port (clk, clk2 : in std_logic; a, b : out std_logic); end two;
+architecture rtl of two is
+  signal x, y : unsigned(7 downto 0) := (others => '0');
+begin
+  process (clk) begin if rising_edge(clk) then x <= x + 1; a <= x(7); end if; end process;
+  process (clk2) begin if rising_edge(clk2) then y <= y + 1; b <= y(7); end if; end process;
+end rtl;
+`,
+};
+const twoCst = (p, q, c = 'clk', d = 'clk2') => `IO_LOC "${c}" 52;\nIO_LOC "${d}" 51;\nIO_LOC "a" 10;\nIO_LOC "b" 11;\n// create_clock -name c -period ${p} [get_ports {${c}}]\n// create_clock -name d -period ${q} [get_ports {${d}}]\n`;
+const ALL = ['synth', 'translate', 'par', 'trce'];
+const asked = r => Object.fromEntries(r.report.par.fmax.map(f => [f.clock, f.constraint]));
+const summary = r => Object.fromEntries(r.report.timing.constraints.map(c => [c.name, [c.constraintMHz, c.timingErrors]]));
+const clockLines = log => log.filter(l => /^Clock /.test(l)).map(l => l.replace(/: [\d.]+ MHz/, ': N MHz')).sort();
+
+for (const lang of ['verilog', 'vhdl']) {
+  test(`#9929 two clocks of different periods (${lang}), both orders: each judged at its own in the log, timing.txt and the Design Summary; no warnings`, { timeout: 300000 }, async () => {
+    for (const [p, q] of [[40, 8], [8, 40]]) {
+      const { r, log, files } = await build('two', TWO[lang], twoCst(p, q), lang, ALL);
+      assert.ok(r.ok, r.error);
+      const f = 1000 / p, g = 1000 / q;
+      assert.deepEqual(asked(r), { clk: f, clk2: g });
+      assert.deepEqual(clockLines(log), [`Clock clk2: N MHz (met, ${g} MHz asked)`, `Clock clk: N MHz (met, ${f} MHz asked)`]);
+      assert.deepEqual([r.report.timing.met, summary(r)], [true, { 'clock clk': [f, 0], 'clock clk2': [g, 0] }]);
+      for (const [c, mhz, ns] of [['clk', f, p], ['clk2', g, q]]) assert.match(files['open/timing.txt'], new RegExp(`^Clock ${c}: [\\d.]+ MHz \\([\\d.]+ ns\\), constraint ${mhz} MHz \\(${ns}\\.000 ns\\): met, slack `, 'm'));
+      assert.deepEqual(warnings(log), []);
+    }
+  });
+}
+
+test('#9929 a slow clock beside one faster than the design runs: the slow one met, the fast one alone warned of, in both orders', { timeout: 300000 }, async () => {
+  for (const [p, q, slow, fast] of [[40, 2, 'clk', 'clk2'], [2, 40, 'clk2', 'clk']]) {
+    const { r, log } = await build('two', TWO.verilog, twoCst(p, q), 'verilog', ALL);
+    assert.ok(r.ok, r.error);
+    assert.deepEqual([r.report.timing.met, summary(r)], [false, { [`clock ${slow}`]: [25, 0], [`clock ${fast}`]: [500, 1] }]);
+    assert.deepEqual(warnings(log).map(l => l.replace(/clock {2}/, 'clock ').replace(/[\d.]+ MHz( \(|,)/, 'N MHz$1')), [`WARNING:Place - Max frequency for clock '${fast}_IBUF_I_O': N MHz (FAIL at 500.00 MHz)`,
+      `WARNING:Timing - the clock ${fast} reaches N MHz, not the 500 MHz of its constraint.`]);
+  }
+});
+
+test('#9929 the clocks two bits of a bus, through a BUFG and by an alias: each at its own period, named by its port; the timing step alone names them the same; no warnings', { timeout: 300000 }, async () => {
+  const body = (c, d) => `  reg [7:0] x = 0, y = 0;\n  always @(posedge ${c}) begin x <= x + 1; a <= x[7]; end\n  always @(posedge ${d}) begin y <= y + 1; b <= y[7]; end\nendmodule\n`;
+  const DESIGNS = {
+    bus: [`module bus(input [1:0] ck, output reg a, output reg b);\n${body('ck[0]', 'ck[1]')}`, ['ck[0]', 'ck[1]'], ['ck[0]', 'ck[1]']],
+    alias: [`module alias(input clk, input clk2, output reg a, output reg b);\n  wire c = clk, d = clk2;\n${body('c', 'd')}`, ['clk', 'clk2'], ['clk', 'clk2']],
+    // (a BUFG's output: a net of the design's, by its own name)
+    bufs: [`module bufs(input clk, input clk2, output reg a, output reg b);\n  wire c, d;\n  BUFG g(.I(clk), .O(c));\n  BUFG h(.I(clk2), .O(d));\n${body('c', 'd')}`, ['clk', 'clk2'], ['c', 'd']],
+  };
+  await Promise.all(Object.entries(DESIGNS).map(async ([top, [text, [c, d], [n, m]]]) => {
+    const { r, log, files, io } = await build(top, text, twoCst(40, 8, c, d), 'verilog', ALL);
+    assert.ok(r.ok, r.error);
+    assert.deepEqual(asked(r), { [n]: 25, [m]: 125 }, top);
+    assert.deepEqual(warnings(log), []);
+    const report = files['open/timing.txt'];
+    delete files['open/timing.txt'];
+    const again = await runFlow({ top, family: 'gowin', device: 'gw1nr-9c', pkg: 'qn88', speed: '-6', steps: ['trce'] }, io);
+    assert.ok(again.ok, again.error);
+    assert.equal(files['open/timing.txt'], report, top);
+  }));
 });
