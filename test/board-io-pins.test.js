@@ -55,7 +55,7 @@ test('#8931 each FPGA board drawn with its chip: a pin for each of its I/O, each
   let boards = 0;
   for (const d of BOARD_PARTS) {
     const id = d.art ?? d.board, io = d.pins.filter((q) => q.onboard), own = d.pins.filter((q) => !q.onboard);
-    if (!boardIoPoints(id)) { assert.equal(io.length, 0, d.type); continue; }
+    if (!boardIoPoints(id)) { assert.deepEqual(io.map((q) => q.name), d.type === 'arduino-pro-mini' ? ['A4', 'A5', 'A6', 'A7'] : [], d.type); continue; }   // (a Pro Mini's holes inside it, #10121)
     boards++;
     const board = BOARDS.find((b) => b.id === d.board), headerLocs = new Set(own.filter((q) => q.loc).map((q) => up(q.loc)));
     // (the resources' pins the drawing places that no connector's pin is: each once)

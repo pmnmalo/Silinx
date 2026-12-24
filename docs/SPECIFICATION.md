@@ -1932,7 +1932,9 @@ project's devices (#5414, #5416's phase 2).
   the same, its top and test bench unset with them, #7588); the MCP's
   `delete_folders` moves the folder to the workspace's `.trash` instead. A device changed for another board (#7604, its
   Change…, the MCP's `change_device`, `core/device-change.js`): its part replaced in place, its interfaces on the same
-  connectors (else the first free Pmod, else removed with their cables), its wires on the pins of the same names, its
+  connectors (else the first free Pmod, else removed with their cables), its wires on the pins of the same names (to or from
+  a board whose supply is called VCC, a Pro Mini's: its pins' own supply on the other's, an Uno's 5V on its VCC, else one of the same voltage, else
+  removed, an Uno's 3V3 on a Pro Mini at 5 V, #10121), its
   constraints remapped by its pins' names and Auto-assign, in the new format, its `led` on the new board's own LEDs first where a new project's is (#10451); its top's clock and levels, the defaults of its
   generics, the new board's, in a project of one device or of several (#3710, #9804), a warning
   for a value the user wrote that it overwrites (not the old board's) and for one it keeps (no literal); a name that is the old board's default
@@ -2069,7 +2071,9 @@ its own:
   it: `the Arduino Pro Mini has no USB: its programs go in through a USB-serial adapter on its serial header, the adapter's DTR joined to its
   DTR`; so does the message of a Pro Mini with no board connected. The adapters known are an FT232R (0403:6001) and a CH340 (1a86:7523).
   A real one is programmed by arduino-cli on the local server (`arduino:avr:pro:cpu=16MHzatmega328`) or over Web Serial (STK500 at 57600 baud,
-  as the Nano's old bootloader). Neither was tried on a real board.
+  as the Nano's old bootloader). Neither was tried on a real board;
+- the Uno's six examples are made on it (New Project's board, the MCP's `new_project_from_example` `board`), as on the Nano, their
+  wires on its pins of the same names, the Uno's 5V on its VCC.
 
 **The ATmega328P's timers, sleep, watchdog and register names** (#9299, #9393) are its datasheet's, over avr8js, whose own differ
 (`core/bench-sim-avr-timer.js`, `core/bench-sim-avr-sleep.js`, `core/bench-sim-avr-watchdog.js`):
@@ -5767,10 +5771,10 @@ What it is for, and what is planned:
 The processor boards alone have examples of their own (#5874, `core/examples.js` `PROCESSOR_EXAMPLES`): the FPGA
 examples' designs (blinky, traffic, stopwatch, clock, lock) with the same behaviour on the board's own parts, projects
 of one board (its one microcontroller device on its bench, `core/processor-board.js`), listed by New Project's Board
-Type and the MCP's `list_examples` `board_type`, and made on any board of their type that has their pins (`exampleOnBoard`): the Uno's six on the Nano, the Mega 2560 and the
+Type and the MCP's `list_examples` `board_type`, and made on any board of their type that has their pins (`exampleOnBoard`): the Uno's six on the Nano, the Pro Mini, the Mega 2560 and the
 Leonardo, the Pico's six on the Pico W, the Pico 2 and the Pico 2 W, each wire on that board's pin of the same name:
 as it is where the pin is in the same place (the Mega 2560, the Leonardo, the Picos), moved as Change… moves it where it is not (the
-Nano, #10449). The Explorer
+Nano, #10449; the Pro Mini, #10121). The Explorer
 16/32's (`blinky-pic24` … `lock-pic24`) are C (`pic/<name>.c` and `pic/explorer.c`), built by XC16 when they first
 run (#7787: no `.hex` ships); each runs on a 10 ms tick of Timer1, its buttons S3..S6 standing for the FPGA boards' buttons and switches, R6 for
 the lock's switches. **On a board with no shield** (#9790) the others' switches and buttons read off: each program pulls

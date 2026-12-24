@@ -58,6 +58,17 @@ test('#7604 the bench\'s processor board changed: in place, its program kept, it
   assert.deepEqual(M.changedProcessorPart(q, pico.id, 'pico', { runtime: 'micropython' }).lines, ['pico: its Python firmware MicroPython now']);
 });
 
+test('#10121 a supply called VCC, a Pro Mini\'s: the wires of its pins\' own supply on the other board\'s, else on one of its voltage, else removed; no VCC, by its name alone', () => {
+  for (const [from, to, want] of [['arduino-uno', 'arduino-pro-mini', { '5V': 'VCC', '3V3': null }], ['arduino-pro-mini', 'arduino-uno', { VCC: '5V' }],
+    ['arduino-pro-mini', 'nano-33-ble', { VCC: '3V3' }], ['arduino-uno', 'nano-33-ble', { '5V': null, '3V3': '3V3' }]]) {
+    const old = { id: 'A1', type: from, x: 0, y: 0 }, now = { ...old, type: to }, pins = partPins(now), at = (n) => partPins(old).find((q) => q.name === n);
+    for (const [name, on] of Object.entries(want)) {
+      const q = at(name), r = C.movedWires({ wires: [{ id: 'w', points: [[q.x, q.y], [q.x, q.y + 40]] }] }, old, now), end = r.wires[0]?.points[0];
+      assert.deepEqual([r.removed, end ? pins.find((x) => x.x === end[0] && x.y === end[1])?.name : null], [on ? 0 : 1, on], `${from}'s ${name} on ${to}`);
+    }
+  }
+});
+
 test('#7604 a processor board\'s refusals', () => {
   const m = bench('uart-avr'), q = bench('uart-fpga-pico');
   assert.deepEqual(M.changedProcessorPart(m, 'F1', 'arduino-nano'), { error: 'fpga (Digilent Basys2) is no processor board' });

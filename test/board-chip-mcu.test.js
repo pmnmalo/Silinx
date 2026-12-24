@@ -9,7 +9,7 @@ import { MCU_CHIP, MCU_LANES, hasMcuChip, mcuWiring, mcuPoints, mcuInsideData, m
 import { partDef } from '../core/circuit-parts.js';
 import { BOARD_ART, EXPLORER_NC } from '../core/circuit-boards.js';
 import { PIM_PINS } from '../packages/silinx-pic24/src/explorer1632-pins.js';
-import { routeWires } from '../core/board-chip-route.js';
+import { routeWires, turnPoint, turnedBox } from '../core/board-chip-route.js';
 import { mcuBoard } from '../core/bench-doc.js';
 
 // the Arduino Uno R3's and Nano's schematics: each ATmega328P port pin's Arduino pin
@@ -174,14 +174,16 @@ test('#8225 the Explorer 16/32: the PIC24\'s pins its datasheet\'s, each pin of 
 
 test('#8225 each microcontroller board drawn with its chip: its chip and its points on its drawing, no wire across the chip', () => {
   for (const [id, c] of Object.entries(MCU_CHIP)) {
-    const d = partDef(id), w = mcuWiring(d), a = BOARD_ART[id], r = c.chip, at = mcuPoints(d, w);
+    const d = partDef(id), w = mcuWiring(d), a = BOARD_ART[id], b = c.chip, r = turnedBox(b), at = mcuPoints(d, w);
+    // (a point as its chip not turned has it: a Pro Mini's is turned, #10121)
+    const back = (q) => (b.rot ? turnPoint({ ...b, rot: -b.rot }, q) : q), near = (x, y) => Math.abs(x - y) < 1e-9;
     const inArt = (x, y) => x >= 0 && y >= 0 && x <= a.w && y <= a.h;
     assert.ok(inArt(r.x, r.y) && inArt(r.x + r.w, r.y + r.h), `${id}: its chip on its drawing`);
     at.forEach((p, n) => assert.ok(Number.isFinite(p.x) && inArt(p.x, p.y), `${id}: ${w.wires[n].name}'s point on its drawing`));
     // (its pins on its body's edges)
-    for (const [name, [x, y]] of w.pins) assert.ok(x === r.x || x === r.x + r.w || y === r.y || y === r.y + r.h || Math.abs(x - r.x) < 1e-9 || Math.abs(y - r.y - r.h) < 1e-9, `${id}: ${name} on an edge`);
+    for (const [name, q] of w.pins) { const [x, y] = back(q); assert.ok(near(x, b.x) || near(x, b.x + b.w) || near(y, b.y) || near(y, b.y + b.h), `${id}: ${name} on an edge`); }
     const paths = routeWires(r, w.wires.map((x, n) => ({ from: x.from, to: at[n] })), MCU_LANES);
-    const inside = (x, y) => x > r.x + 0.5 && x < r.x + r.w - 0.5 && y > r.y + 0.5 && y < r.y + r.h - 0.5;
+    const inside = (px, py) => { const [x, y] = back([px, py]); return x > b.x + 0.5 && x < b.x + b.w - 0.5 && y > b.y + 0.5 && y < b.y + b.h - 0.5; };
     paths.forEach((p, n) => {
       assert.ok(p.every((q, i) => !i || q[0] === p[i - 1][0] || q[1] === p[i - 1][1]), `${id}: ${w.wires[n].pin}'s wire horizontal and vertical`);
       assert.ok(p.every(([x, y]) => inArt(x, y)), `${id}: ${w.wires[n].pin} → ${w.wires[n].name} on the board`);

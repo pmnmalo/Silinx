@@ -112,14 +112,15 @@ test('#5874 #7898 each example: a single device project of its board alone (its 
 });
 
 test('#10449 an example on each other board that takes it: its wires on that board\'s pins of the same names, the same nets as on its own; where they are already, its bench as it is', () => {
-  // (each net's pins by name; but the names one board has and another has not, no example's: a Uno's SCL is its A5's too)
+  // (each net's pins by name; but the names one board has and another has not, no example's: a Uno's SCL is its A5's too; a
+  // Pro Mini's supply, VCC, its 5 V, #10121)
   const netsOf = (m) => {
     const c = normalizeCircuit(m), board = c.parts.find((p) => partDef(p.type)?.kind === 'board').id;
-    const name = (p, id = p.part?.id ?? p.part) => (id !== board ? `${id}.${p.n}` : /^(SCL|SDA|AREF|IOREF|RESET|RST|RUN)$/.test(p.name) ? null : `${id}.${p.name}`);
+    const name = (p, id = p.part?.id ?? p.part) => (id !== board ? `${id}.${p.n}` : /^(SCL|SDA|AREF|IOREF|RESET|RST|RUN)$/.test(p.name) ? null : `${id}.${p.name === 'VCC' ? '5V' : p.name}`);
     return [c.wires.length, circuitNets(c).nets.map((x) => [...new Set(x.pins.map((p) => name(p)).filter(Boolean))].sort().join(' ')).filter((x) => x.includes(' ')).sort()];
   };
-  // (the boards whose header has the example's pins where its own board has them: no wire of theirs moved; a Nano's elsewhere)
-  const seen = {}, moved = { 'arduino-nano': 28 };
+  // (the boards whose header has the example's pins where its own board has them: no wire of theirs moved; a Nano's and a Pro Mini's elsewhere)
+  const seen = {}, moved = { 'arduino-nano': 28, 'arduino-pro-mini': 28 };
   for (const n of Object.values(PROCESSOR_EXAMPLES).flat()) {
     const pj = JSON.parse(fs.readFileSync(path.join(EX(n), 'silinx.json'), 'utf8')), text = fs.readFileSync(path.join(EX(n), EX_BENCH), 'utf8'), m = JSON.parse(text);
     const boards = boardsOfType(boardType(pj.board)).map((b) => b.id).filter((b) => b !== pj.board && examplesFit(pj.board, b));
@@ -136,7 +137,7 @@ test('#10449 an example on each other board that takes it: its wires on that boa
     }
   }
   const { avr, rp2040 } = PROCESSOR_EXAMPLES, uno = avr.filter((n) => n.endsWith('-arduino'));
-  assert.deepEqual(seen, { 'arduino-nano': uno, 'arduino-mega': uno, 'arduino-leonardo': uno, 'pico-w': rp2040, pico2: rp2040, 'pico2-w': rp2040 });
+  assert.deepEqual(seen, { 'arduino-nano': uno, 'arduino-pro-mini': uno, 'arduino-mega': uno, 'arduino-leonardo': uno, 'pico-w': rp2040, pico2: rp2040, 'pico2-w': rp2040 });
 });
 
 test('#5874 exampleOnBoard: an example on another board of its type (its node\'s board, its silinx.json\'s); its own board as it is; another type\'s refused', () => {

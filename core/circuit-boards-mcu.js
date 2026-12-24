@@ -81,6 +81,7 @@ function nano33() {
 // D1, its RXI D0, RST, GND, D2…D9) along its bottom row, 13–24 (D10…D13, A0…A3, VCC, RST, GND, RAW) back along its top row; A4
 // to A7 inside, off the grid as on the board (SparkFun's drawing of it): not in a breadboard's holes, a wire's end on each. Its serial
 // header (GND, GND, VCC, RXI, TXO, DTR, half a pitch off the rows) drawn, not pins: an adapter's place
+// (which inner hole is which: inferred from SparkFun's pin data sheet's order and the chip's pins, no document names each)
 const PRO_MINI_INNER = [['A4', 4.42], ['A5', 3.42], ['A6', 8.5], ['A7', 7.51]];
 function proMini() {
   const b = mcuBoard('arduino-pro-mini'), V = { volts: b.vio };

@@ -49,15 +49,15 @@ test('#10917 a header\'s SCL and SDA are the board\'s own I²C\'s pins, joined t
 
 test('#5215 the Arduinos\' pins are their boards\' (the System\'s): every digital and analog pin, its level, SDA and SCL', () => {
   for (const b of MCU_BOARDS.filter((x) => x.arch === 'avr')) {
-    const d = PARTS[b.id];
+    const d = ALL_PARTS[b.id];   // (a Pro Mini's A4 to A7 too, inside it, #10121)
     assert.equal(d.kind, 'board');
     assert.equal(d.board, b.id);
     const io = d.pins.filter((p) => p.dir === 'board' && !['SCL', 'SDA'].includes(p.name));
     assert.deepEqual(io.map((p) => p.name).sort(), [...b.pins].sort(), `${b.id}: its board's pins, each once`);
     for (const p of io) assert.equal(p.volts, b.vio, `${b.id} ${p.name}: at the board's ${b.vio} V`);
     assert.deepEqual(io.filter((p) => p.inputOnly).map((p) => p.name), b.inputOnly ?? [], `${b.id}: its inputs only`);
-    // its supply's terminals: 5V, 3V3, GND
-    assert.deepEqual([...new Set(d.pins.filter((p) => p.supply).map((p) => `${p.name} ${p.dir}`))].sort(), ['3V3 vcc', '5V vcc', 'GND gnd']);
+    // its supply's terminals: 5V, 3V3, GND (a Pro Mini's VCC alone, its own 5 V)
+    assert.deepEqual([...new Set(d.pins.filter((p) => p.supply).map((p) => `${p.name} ${p.dir}`))].sort(), b.id === 'arduino-pro-mini' ? ['GND gnd', 'VCC vcc'] : ['3V3 vcc', '5V vcc', 'GND gnd']);
     // its numbers 1…n, no two pins on one point
     assert.deepEqual(d.pins.map((p) => p.n), d.pins.map((_, i) => i + 1));
     assert.equal(new Set(d.pins.map((p) => `${p.dx},${p.dy}`)).size, d.pins.length);

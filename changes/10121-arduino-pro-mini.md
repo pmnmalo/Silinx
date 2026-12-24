@@ -10,3 +10,5 @@ In detail:
   has no USB: where it is programmed the console says that an adapter goes on its serial header. Its bootloader leaves the watchdog on
   after a watchdog reset, so its program does not start again until its power is cut: the bench does the same, with a warning.
 - **Messages on an Arduino's circuit:** "an Arduino Mega 2560" and "an Arduino Leonardo", which said "a Arduino…".
+- **Change… to a board whose supply is called VCC (#10121):** the wires of an Uno's 5V go to a Pro Mini's VCC, and back; so do those of
+  an example made on it.
