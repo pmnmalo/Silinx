@@ -138,6 +138,28 @@ test('#4690 an exception in the call stack: the SVC\'s handler called from its i
   assert.deepEqual(e.messages(), []);
 });
 
+test('#4690 a loop of one instruction, for (;;) { }: Into and Over stop at its next turn; a step to a WFI stops there, one from it does not (asleep, nothing wakes it)', async () => {
+  const run = async (loop) => {
+    const data = await elfOf(`volatile int x;\nint main(void) {\n  x = 1;\n${loop}\n}\n`), d = psNodeDebug(NODE, [FILE], data);
+    const e = new ZynqPsArmNode({ id: 'zybo_ps', ps: PS, program: { name: 'zybo.elf', data, vars: d.vars, debug: d, breaks: nodeBreaks(d, [{ file: FILE, line: 3 }]) } });
+    e.advanceTo(1e6);
+    assert.equal(at(e)[0], 3);
+    return e;
+  };
+  const e = await run('  for (;;) { }');
+  assert.equal(step(e, { mode: 'into' })[0], 4);
+  for (const mode of ['into', 'over', 'into']) {
+    const n = e.run.cpu.instructions;
+    assert.deepEqual(step(e, { mode }), [4, 'main (zybo/ps/main.c:4)'], mode);
+    assert.equal(e.run.cpu.instructions, n + 1, `${mode}: one turn`);
+  }
+  assert.equal(step(e, { mode: 'out' }), null);   // (main never returns)
+  const w = await run('  for (;;) {\n    __asm volatile ("wfi");\n  }');
+  assert.equal(step(w, { mode: 'into' })[0], 5);
+  assert.equal(step(w, { mode: 'into' }), null);
+  assert.equal(w.run.cpu.sleeping, 'wfi');
+});
+
 test('#4690 its variables and registers at each change; its pins the same watched, stopped or not', async () => {
   const { e } = await engine(MAIN), vars = [], regs = new Map();
   e.watchVars((n, t, x) => vars.push([n, t, x]));

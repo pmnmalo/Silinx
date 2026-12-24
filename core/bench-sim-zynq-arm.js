@@ -78,7 +78,8 @@ export class ZynqPsArmNode extends PsNode {
       pc0 = cpu.pc; sp0 = cpu.r[13]; n0 = cpu.instructions;
       return false;
     }, (cpu) => {
-      if (dbg.active && cpu.pc !== pc0) dbg.after(pc0, sp0, cpu.pc, cpu.r[14], cpu.instructions === n0);
+      // (asleep, nothing ran; a loop of one instruction, `for (;;);`, ran it and is back at it)
+      if (dbg.active && (cpu.pc !== pc0 || cpu.instructions !== n0)) dbg.after(pc0, sp0, cpu.pc, cpu.r[14], cpu.instructions === n0);
       if (this.onVar) for (let i = 0; i < this.vars.length; i++) { const x = this.varValue(this.vars[i]); if (x !== this.varLast[i]) { this.varLast[i] = x; this.onVar(this.vars[i].name, this.run.time, x); } }
       if (!this.onReg) return;
       const last = this.regLast, r = cpu.r, flags = cpu.cpsr >>> 0;
