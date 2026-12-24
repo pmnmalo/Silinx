@@ -360,6 +360,35 @@ const WARNINGS = {
   'a block write goes past its 64-byte block ({}): each block is written by a block write of its own': 'uma escrita em bloco passa do seu bloco de 64 bytes ({1}): cada bloco é escrito por uma escrita em bloco própria',
   "a write to the information memory's segment A ({}) while LOCKA protects it: lost": 'uma escrita no segmento A da memória de informação ({1}) com LOCKA a protegê-lo: perdida',
   'a flash operation stopped by EMEX: its result is unpredictable on a device (the flash left as it was)': 'uma operação da flash parada por EMEX: o seu resultado é imprevisível num dispositivo (a flash fica como estava)',
+  // silinx-riscv: an ESP32-C3 (#9232)
+  'the chip was reset: {}': 'o chip foi reiniciado: {1}',
+  'stopped: the exception handler at {} raises an exception at its first instruction ({})': 'parado: a rotina de exceção em {1} levanta uma exceção na sua primeira instrução ({2})',
+  "instruction access fault: the instruction's second half, at {}, is in no memory, at {}": 'falha de acesso a uma instrução: a segunda metade da instrução, em {1}, não está em nenhuma memória, em {2}',
+  'instruction access fault: {}, at {}': 'falha de acesso a uma instrução: {1}, em {2}',
+  'load access fault: {}, at {}': 'falha de acesso numa leitura: {1}, em {2}',
+  'store access fault: {}, at {}': 'falha de acesso numa escrita: {1}, em {2}',
+  'illegal instruction {} ({}), at {}': 'instrução ilegal {1} ({2}), em {3}',
+  'illegal instruction {}, at {}': 'instrução ilegal {1}, em {2}',
+  'misaligned load of {} bytes at {}, at {}': 'leitura desalinhada de {1} bytes em {2}, em {3}',
+  'misaligned store of {} bytes at {}, at {}': 'escrita desalinhada de {1} bytes em {2}, em {3}',
+  'misaligned {} at {}, at {}': '{1} desalinhado em {2}, em {3}',
+  "the chip's ROM is not in the emulator: it reads 0": 'a ROM do chip não está no emulador: lê-se 0',
+  'mpcer: the load hazards, the jump hazards and the idle cycles are not modelled: not counted': 'mpcer: os conflitos (hazards) das leituras e dos saltos e os ciclos parados não são modelados: não se contam',
+  '{}: the physical memory protection is not modelled: it has no effect': '{1}: a proteção da memória física não é modelada: não tem efeito',
+  '{}: the triggers are not modelled: it has no effect': '{1}: os triggers não são modelados: não tem efeito',
+  '{}: the output signal {} is of a peripheral that is not modelled: it drives nothing': '{1}: o sinal de saída {2} é de um periférico que não é modelado: não põe nada no pino',
+  "{}: the IO MUX's function {} is not modelled: it drives nothing": '{1}: a função {2} do IO MUX não é modelada: não põe nada no pino',
+  'the clock of {} stopped (SYSTEM_PERIP_CLK_EN0): it is modelled as running': 'relógio parado (SYSTEM_PERIP_CLK_EN0): {1}; no modelo continua a andar',
+  "{}'s general-purpose timer is not modelled: it does not count": 'o temporizador de uso geral de {1} não é modelado: não conta',
+  '{}: a byte to send with no clock (UART_CLK_CONF, UART_CLKDIV): it waits': '{1}: um byte para enviar sem relógio (UART_CLK_CONF, UART_CLKDIV): fica à espera',
+  '{}: a byte written with its TX FIFO full: it is lost': '{1}: um byte escrito com o seu FIFO TX cheio: perde-se',
+  '{}: UART_REG_UPDATE set with UART_UPDATE_CTRL not cleared before: the chip may not take the new settings': '{1}: UART_REG_UPDATE posto a 1 sem UART_UPDATE_CTRL a 0 antes: o chip pode não aceitar a nova configuração',
+  '{}: the break sent is not modelled': '{1}: o break enviado não é modelado',
+  '{}: the hardware flow control is not modelled': '{1}: o controlo de fluxo por hardware não é modelado',
+  '{}: the software flow control is not modelled': '{1}: o controlo de fluxo por software não é modelado',
+  "{}: the baud rate's detection is not modelled": '{1}: a deteção do baud rate não é modelada',
+  '{}: IrDA is not modelled': '{1}: o IrDA não é modelado',
+  '{}: RS485 is not modelled': '{1}: o RS485 não é modelado',
 };
 const WARNING_PARTS = {
   // the words put in
@@ -405,6 +434,20 @@ const WARNING_PARTS = {
   'no memory or device there': 'não há aí memória nem dispositivo', 'past the end of {}': 'para lá do fim de {1}', '{} is read-only': '{1} é só de leitura', 'no memory there to load': 'não há aí memória para carregar',
   'the System Control Space is privileged': 'o System Control Space é privilegiado',
   "the flash is written only with FLASH->CR's PG set (the FPEC unlocked)": 'a flash só se escreve com o PG de FLASH->CR a 1 (o FPEC desbloqueado)',
+  // an ESP32-C3's resets, exceptions and memories (its illegal instruction before a PIC24's, a pattern that takes it too)
+  "the RTC's watchdog was not fed": 'o watchdog do RTC não foi alimentado', 'the super watchdog was not fed': 'o super watchdog não foi alimentado',
+  "{}'s watchdog was not fed": 'o watchdog de {1} não foi alimentado',
+  "instruction access fault: the instruction's second half, at {}, is in no memory": 'falha de acesso a uma instrução: a segunda metade da instrução, em {1}, não está em nenhuma memória',
+  'instruction access fault: {}': 'falha de acesso a uma instrução: {1}', 'load access fault: {}': 'falha de acesso numa leitura: {1}', 'store access fault: {}': 'falha de acesso numa escrita: {1}',
+  'illegal instruction {} ({})': 'instrução ilegal {1} ({2})', 'no CSR {}': 'não há o CSR {1}', '{} in user mode': '{1} no modo de utilizador',
+  'no memory there': 'não há memória aí', '{} holds no program': 'sem programa: {1}', '{} gives aligned words only': '{1} só dá palavras alinhadas',
+  'the SRAM': 'a SRAM', 'the SRAM 0': 'a SRAM 0', 'the RTC memory': 'a memória do RTC', "the chip's ROM": 'a ROM do chip',
+  'past the end of the SRAM': 'para lá do fim da SRAM', 'past the end of the SRAM 0': 'para lá do fim da SRAM 0', 'past the end of the RTC memory': 'para lá do fim da memória do RTC',
+  // its peripherals that are not modelled, and others by their names
+  'the radio': 'o rádio', 'the eFuse controller': 'o controlador das eFuses', "the RTC's I2C": 'o I2C do RTC', 'the LED PWM': 'o PWM dos LEDs', 'the digital signature': 'a assinatura digital',
+  'the DMA': 'o DMA', 'the ADC': 'o ADC', 'the USB serial port': 'a porta série USB', 'the permission control': 'o controlo de permissões', 'the cache': 'a cache',
+  'the flash encryption': 'a cifra da flash', 'the debug assistant': 'o assistente de depuração', 'the dedicated GPIO': 'o GPIO dedicado', 'the world controller': 'o controlador dos mundos (World Controller)',
+  'the system timer': 'o temporizador do sistema', 'the IO MUX': 'o IO MUX', 'the interrupt matrix': 'a matriz de interrupções',
   // a PIC24's resets and traps; a PIC16's opcodes
   'illegal instruction 0x{}': 'instrução ilegal 0x{1}',
   'W{} used as an address pointer before it was written': 'W{1} usado como ponteiro de endereço antes de ser escrito',
@@ -483,6 +526,8 @@ export const FIDELITY_PT_PATTERNS = [
   [/^([A-Za-z]\w*): its clock (\S+) is not simulated, it stays 0: a run drives one clock of the board(?:, (\S+))?$/, (m, id, p, main) => `${id}: o seu relógio ${p} não é simulado, fica a 0: uma execução gera um só relógio da placa${main ? `, ${main}` : ''}`],
   // (the engines' own warnings, #9830)
   ...Object.entries(WARNINGS).map(([en, pt]) => warningPattern(en, pt)),
+  // (an ESP32-C3's: a peripheral's name may have spaces)
+  warningPattern('{} is not modelled: its registers read 0 and ignore writes', 'não modelado: {1}; os seus registos leem 0 e ignoram as escritas', '(.+?)'),
   warningPattern('{} at {}: {}', '{1} em {2}: {3}', EXCEPTION),
   warningPattern('{}: {}', '{1}: {2}', EXCEPTION),
 ];
