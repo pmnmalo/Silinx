@@ -23,6 +23,7 @@ import { analyzeTimingS6 } from './fpga/s6/timing.js';
 import { bitstreamS6 } from './fpga/s6/bitgen.js';
 import { parseXdl } from './xdl.js';
 import { readYosysJson } from './fpga/netlist.js';
+import { periodBounds } from './fpga/timing-bounds.js';
 import { mountFlowReports } from './open-flow-reports.js';
 import { mountS6Steps } from './open-flow-s6.js';
 import { mountNextpnrSteps } from './open-flow-nextpnr.js';
@@ -44,6 +45,8 @@ import { CROSSLINKNX, CERTUSNX } from './open-flow-nexus.js';
 
 const S3E_REPORTS = {
   analyze: analyzeTiming,
+  // (the least period its placement and its logic allow, #10235)
+  bounds: periodBounds,
   switching: checkSwitching,
   model: 'core/fpga/timing.js',
   // { bytes } of the routed design, or throws naming what the bit database does not have

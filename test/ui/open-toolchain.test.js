@@ -123,6 +123,11 @@ uiTest('open mode: Generate Programming File of blinky without ISE; the Design S
   assert.match(sum, /PERIOD 20 ns on clk/);
   assert.match(sum, /Bitstream\s+build\/top\.bit/);
   assert.match(sum, /Routed Design \(XDL\)\s+Current/);
+  // the timing report as opened: the least period with this placement and with this logic at its end (#10235)
+  await page.eval(() => window.SilinxApp.openFile('build/open/timing.txt'));
+  await page.waitFor(() => window.SilinxApp.findDoc('file:build/open/timing.txt')?.editor, [], { what: 'the timing report' });
+  assert.match(await page.eval(() => window.SilinxApp.findDoc('file:build/open/timing.txt').editor.getValue()),
+    /\nclock clk: \d+\.\d{3} ns\n {2}with this placement, [^\n]*: never under \d+\.\d{3} ns\n {2}with this logic as packed, [^\n]*: never under \d+\.\d{3} ns\n$/);
   // what Program (iMPACT) uses
   const bi = await env.server.api('GET', '/api/projects/OpenImpl/bitinfo');
   assert.equal(bi.available, true);
