@@ -75,18 +75,26 @@ async function benchModel() {
 async function usesWarnings(libs) {
   if (!libs.length) return [];
   const [M, D] = await Promise.all([import('/core/module-remove.js'), import('./design-modules.js')]);
-  const m = await benchModel(), single = singleDevice();
-  return libs.map(r => { const mod = M.libraryModuleOf(r.file); return M.usesWarning(mod, M.leavingUses(r.file, D.usesOfModule(mod), m, { single })); }).filter(Boolean);
+  const m = await benchModel(), single = singleDevice(), mineOf = await usesOfFile();
+  return libs.map(r => { const mod = M.libraryModuleOf(r.file); return M.usesWarning(mod, M.leavingUses(r.file, D.usesOfModule(mod), m, { single, mine: mineOf(mod, r.file) })); }).filter(Boolean);
+}
+
+// which uses are of the module of a file, other places having one of its name (#9242): (module, file) => core/module-names.js usesOf's
+async function usesOfFile() {
+  const [{ usesOf }, { declaredModules }] = await Promise.all([import('/core/module-names.js'), import('./wizards.js')]);
+  const mods = declaredModules();
+  return (mod, file) => usesOf(mods, mod, file);
 }
 
 // the bench's uses removed (#7625): `jobs` [module, place (null: everywhere), missing: a missing module's references,
-// #7940]; written once, the single device's top unset with it: the console's lines, or null (refused: said)
+// #7940, file: the module's, when it leaves everywhere]; written once, the single device's top unset with it: the console's lines, or null (refused: said)
 async function benchUsesRemoved(jobs) {
   const [M, { BENCH_PATH }] = await Promise.all([import('/core/module-remove.js'), import('/core/bench-doc.js')]);
   let m = await benchModel(), changed = false, top = false;
   const lines = [], single = singleDevice();
-  for (const [mod, place, missing] of jobs) {
-    const r = (missing ? M.removeMissing : M.removeUses)(m, mod, place, { single });
+  const mineOf = await usesOfFile();
+  for (const [mod, place, missing, file] of jobs) {
+    const r = (missing ? M.removeMissing : M.removeUses)(m, mod, place, { single, mine: file ? mineOf(mod, file) : null });
     if (r.error) { commandError('Remove', r.error); return null; }
     if (r.model) { m = r.model; changed = true; }
     top ||= r.projectTop;
@@ -130,11 +138,13 @@ export async function removeSources(sources, how = null, inUse = null) {
   if (!await saveAll()) return;
   const { libraryModuleOf } = await import('/core/module-remove.js');
   const place = use => use?.replace(/^\w+:/, '') || null;
-  const jobs = [...at.map(r => [libraryModuleOf(r.file), place(r.use)]), ...libs.map(r => [libraryModuleOf(r.file), null]), ...lost.map(r => [r.missing, place(r.use), true])];
+  const jobs = [...at.map(r => [libraryModuleOf(r.file), place(r.use)]), ...libs.map(r => [libraryModuleOf(r.file), null, false, r.file]), ...lost.map(r => [r.missing, place(r.use), true])];
   const del = how === 'delete', trash = !api.standalone || api.keepsTrash;
   const paths = items.flatMap(r => [r.file, r.hdl]).filter(Boolean);
   // (its modules' constraints files deleted with them, #8302: each device's <module>.ucf, core/top-constraints.js)
-  const pins = del ? (await import('/core/top-constraints.js')).moduleConstraintsFiles([...(designState.modules || []).filter(m => paths.includes(m.file)).map(m => m.name), ...paths.map(p => designState.viewModule?.[p])], filesState.fileTree || []) : [];
+  // (not those of another place's module of the name, #9242)
+  const named = del ? (await import('./wizards.js')).declaredModules() : [];
+  const pins = del ? (await import('/core/module-names.js')).ownConstraints(named, paths, (await import('/core/top-constraints.js')).moduleConstraintsFiles([...named.filter(m => paths.includes(m.file)).map(m => m.name), ...paths.map(p => designState.viewModule?.[p])], filesState.fileTree || [])) : [];
   for (const d of [...docsState.docs]) {
     if (!paths.some(f => d.path === f || String(d.id || '').endsWith(`:${f}`))) continue;
     if (del) { d.dirty = false; clearTimeout(d._autosave); }

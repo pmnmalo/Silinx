@@ -61,3 +61,33 @@ for (const [node, file, to] of [['fa', 'fa/sub.v', 'fa/own.v'], ['lib', 'lib/sub
     assert.deepEqual([r.data.boards.fa.leds[0], r.data.boards.fb.leds[0], r.data.warnings], [1, 0, []]);
   });
 }
+
+for (const [gone, kept] of [['fa', 'fb'], ['fb', 'fa']]) {
+  test(`#9242 ${gone}'s of two devices' modules of a name deleted: its constraints file with it; ${kept}'s module, constraints and top as they were`, async () => {
+    const name = `del_${gone}`;
+    await ok('new_project', { name, start: 'multi' });
+    await ok('edit_circuit', { project: name, path: BENCH, operations: ['fa', 'fb'].map((label, i) => ({ op: 'add', type: 'fpga-basys2', at: [i * 400, 0], label })) });
+    for (const d of ['fa', 'fb']) {
+      await ok('write_file', { project: name, path: `${d}/sub.v`, text: sub(1) });
+      await ok('write_file', { project: name, path: `${d}/constraints/sub.ucf`, text: 'NET "clk" LOC = "B8";\nNET "q" LOC = "M5";\n' });
+      await ok('set_top', { project: name, node: d, top: 'sub' });
+    }
+    const had = await all(name);
+    await ok('remove_from_project', { project: name, path: `${gone}/sub.v`, delete: true });
+    const now = await all(name), of = (x) => Object.fromEntries(Object.entries(x).filter(([p]) => p.startsWith(`${kept}/`)));
+    assert.deepEqual(of(now), of(had));
+    assert.deepEqual(parts(now)[kept], parts(had)[kept]);
+    assert.deepEqual([now[`${gone}/sub.v`], now[`${gone}/constraints/sub.ucf`]], [undefined, undefined]);
+  });
+}
+
+test('#9242 the bench\'s module deleted, a device\'s of its name: the bench\'s chip goes, the device\'s top stays', async () => {
+  await ok('new_project', { name: 'del_bench', start: 'multi' });
+  await ok('write_file', { project: 'del_bench', path: 'src/sub.v', text: sub(0) });
+  await ok('edit_circuit', { project: 'del_bench', path: BENCH, operations: [{ op: 'add', type: 'fpga-basys2', at: [0, 0], label: 'fa' }, { op: 'add', type: 'fpga-basys2', at: [0, 400], label: 'fb' }, { op: 'add', type: 'module:sub', at: [500, 0], label: 'U9' }] });
+  await ok('write_file', { project: 'del_bench', path: 'fa/sub.v', text: sub(1) });
+  await ok('set_top', { project: 'del_bench', node: 'fa', top: 'sub' });
+  await ok('remove_from_project', { project: 'del_bench', path: 'src/sub.v', delete: true });
+  const now = parts(await all('del_bench'));
+  assert.deepEqual([Object.keys(now), now.fa.module], [['fa', 'fb'], 'sub']);
+});

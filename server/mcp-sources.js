@@ -138,7 +138,8 @@ export const SOURCE_TOOLS = [
       for (const e of list.filter(x => inLibrary(x.file) || inBench(x.file))) uses.push(await LR.removeLibraryUses(name, e.file));   // (a bench module's chips too, #7942)
       // (their modules' constraints files deleted with them, #8302: each device's <module>.ucf, as the interface's)
       const TC = await import('../core/top-constraints.js');
-      const pins = del ? TC.moduleConstraintsFiles([...(await (await import('../core/rename-module.js')).projectModules(P, name)).filter(m => all.includes(m.file)).map(m => m.name), ...all.filter(f => VIEW_RE.test(f)).map(f => f.split('/').pop().replace(VIEW_RE, ''))], tree) : [];
+      const named = del ? await (await import('../core/rename-module.js')).projectModules(P, name, { all: true }) : [];
+      const pins = del ? (await import('../core/module-names.js')).ownConstraints(named, all, TC.moduleConstraintsFiles([...named.filter(m => all.includes(m.file)).map(m => m.name), ...all.filter(f => VIEW_RE.test(f)).map(f => f.split('/').pop().replace(VIEW_RE, ''))], tree)) : [];
       await P.updateProject(name, pj => removeFromProject(pj, all));
       const trashed = [];
       if (del) {

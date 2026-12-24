@@ -21,9 +21,10 @@ export const libraryModuleOf = (file) => String(file).split('/').pop().replace(V
  * The uses of the module `module` on the bench `m` (a circuit's model): [{ kind: 'top' | 'listed' | 'chip', place: its
  * part's label (else its id), part: its id }]: a device's top (its part's module), a device's listing of it (its part's
  * Modules), a virtual chip of it. `single` ({ id, top }): a single device project's device, its top the project's (a top use
- * with no part: the caller's to unset).
+ * with no part: the caller's to unset). `mine`: which uses are of the module meant, others having its name
+ * (core/module-names.js usesOf's, #9242; null: all).
  */
-export function benchUses(m, module, { single = null } = {}) {
+export function benchUses(m, module, { single = null, mine = null } = {}) {
   const out = [];
   for (const p of m?.parts ?? []) {
     const place = String(p.label || p.id);
@@ -33,7 +34,7 @@ export function benchUses(m, module, { single = null } = {}) {
   }
   // (a single device with no folder of its own, a bench holding no device's: none, #7958)
   if (single?.id && single.top && eq(single.top, module) && !out.some((u) => u.kind === 'top' && eq(u.place, single.id))) out.unshift({ kind: 'top', place: single.id, part: null });
-  return out;
+  return mine ? out.filter(mine) : out;
 }
 
 /**
@@ -42,7 +43,7 @@ export function benchUses(m, module, { single = null } = {}) {
  * `opts` its): [{ kind: 'top' | 'listed' | 'chip' | 'instance', place, in }], each once.
  */
 export function moduleRemovalUses(module, uses = [], m = null, opts = {}) {
-  const out = uses.map((u) => (u.top ? { kind: 'top', place: u.in } : /\.circ\.json$/i.test(u.in) ? { kind: 'chip', place: u.instance, in: u.in } : { kind: 'instance', place: u.instance, in: u.in }));
+  const out = uses.map((u) => (u.top ? { kind: 'top', place: u.in } : /\.circ\.json$/i.test(u.in) ? { kind: 'chip', place: u.instance, in: u.in } : { kind: 'instance', place: u.instance, in: u.in })).filter((u) => !opts.mine || opts.mine(u));
   const has = (k, place) => out.some((u) => u.kind === k && eq(u.place, place));
   for (const u of benchUses(m, module, opts)) if (!has(u.kind, u.place)) out.push({ kind: u.kind, place: u.place, ...(u.kind === 'chip' ? { in: BENCH_PATH } : {}) });
   return out;
@@ -68,8 +69,8 @@ export function usesWarning(module, uses = []) {
  * bench unchanged), removed: [the uses removed], projectTop: the single device's top unset (the project's: the caller's) }
  * or { error }: no use of it there.
  */
-export function removeUses(m, module, place = null, { single = null } = {}) {
-  const removed = benchUses(m, module, { single }).filter((u) => place == null || eq(u.place, place));
+export function removeUses(m, module, place = null, { single = null, mine = null } = {}) {
+  const removed = benchUses(m, module, { single, mine }).filter((u) => place == null || eq(u.place, place));
   if (place != null && !removed.length) return { error: `${module} is not used at ${place}: neither its top, nor listed there, nor a chip of it` };
   let model = m;
   const chips = removed.filter((u) => u.kind === 'chip').map((u) => u.part);

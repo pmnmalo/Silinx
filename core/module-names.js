@@ -5,7 +5,7 @@
 // Source, the moves and copies, and their MCP tools; a project that has such a clash already opens and builds as before.
 // Isomorphic module.
 import { inLibrary } from './bench-layout.js';
-import { BENCH, LIBRARY, devicesOf, placeOfFile, placeText } from './module-places.js';
+import { BENCH, LIBRARY, devicesOf, moduleOwner, placeOfFile, placeText } from './module-places.js';
 import { BENCH_PATH } from './bench-doc.js';
 import { normalizeCircuit } from './circuit.js';
 
@@ -44,4 +44,26 @@ export function moduleOf(mods, module, at = null, ask = 'node') {
   const m = at == null ? named[0] : named.find((x) => lc(placeOfFile(x.file)) === lc(at));
   if (named.length && !m) throw Object.assign(new Error(`no module '${named[0].name}' in ${placeText(at)}: it is in ${places.map(placeText).join(' and in ')}`), { rename: true });
   return m ?? null;
+}
+
+/** Whether a use is of the module in `file` (or its drawing's) named `module`, several places having one of that name (#9242): a
+ *  function of a use ({ kind: 'top' | 'listed' | 'chip' | 'instance', place, in }: core/module-remove.js's), its device's
+ *  own first, else the Library's; null when it is the only one of its name (every use is its). */
+export function usesOf(mods, module, file) {
+  const files = mods.filter((m) => lc(m.name) === lc(module) && m.kind !== 'package').map((m) => m.file), home = lc(placeOfFile(file));
+  if (new Set([home, ...files.map((f) => lc(placeOfFile(f)))]).size < 2) return null;
+  const owner = moduleOwner([file, ...files], files[0] ?? file);
+  return (u) => (u.kind === 'listed' ? home === LIBRARY : owner(u.kind === 'top' ? u.place : u.kind === 'chip' ? BENCH : placeOfFile(u.in)) === home);
+}
+
+/** The constraints files of the modules the files `removed` declare, among `pins` (core/top-constraints.js
+ *  moduleConstraintsFiles's, by their names): not another place's module of one of those names (#9242). */
+export function ownConstraints(mods, removed, pins) {
+  const gone = new Set(removed), base = (f) => lc(f.split('/').pop().replace(/\.[^.]*$/, ''));
+  return pins.filter((f) => {
+    const files = mods.filter((m) => lc(m.name) === base(f) && m.kind !== 'package').map((m) => m.file);
+    if (!files.length) return true;
+    const at = moduleOwner(files, files[0])(placeOfFile(f));
+    return files.some((x) => lc(placeOfFile(x)) === at && gone.has(x));
+  });
 }

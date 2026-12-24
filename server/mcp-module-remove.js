@@ -8,6 +8,8 @@ import { systemOnBench } from '../core/project-devices.js';
 import { deviceDir } from '../core/import-source.js';
 import { BENCH_PATH } from '../core/bench-doc.js';
 import { normalizeCircuit } from '../core/circuit.js';
+import { usesOf } from '../core/module-names.js';
+import { projectModules } from '../core/rename-module.js';
 import { leavingUses, libraryModuleOf, missingRemovedLine, removeMissing, removeUses, usesWarning, useRemovedLine } from '../core/module-remove.js';
 
 // the project's bench (null: none) and its single device ({ id, top }, null: a multi-device project's)
@@ -18,10 +20,13 @@ async function benchOf(name) {
   try { return { m: normalizeCircuit(JSON.parse(await P.readFile(name, BENCH_PATH))), single }; } catch { return { m: null, single }; }
 }
 
+// which uses are of the module of `file`, other places having one of its name (#9242)
+const mineOf = async (name, module, file) => usesOf(await projectModules(P, name, { all: true }), module, file);
+
 // the uses of `module` at `place` (null: everywhere) removed: the bench written, a single device's top unset; its lines
-async function removeAt(name, module, place) {
+async function removeAt(name, module, place, mine = null) {
   const { m, single } = await benchOf(name);
-  const r = removeUses(m, module, place, { single });
+  const r = removeUses(m, module, place, { single, mine });
   if (r.error) throw toolError(r.error);
   if (r.model) await P.writeFile(name, BENCH_PATH, JSON.stringify(r.model, null, 2));
   if (r.projectTop) await P.updateProject(name, (pj) => ({ ...pj, top: '' }));
@@ -40,8 +45,8 @@ export async function removeLibraryUse(name, file, place) {
 export async function removeLibraryUses(name, file) {
   const module = libraryModuleOf(file);
   const { m, single } = await benchOf(name);
-  const uses = leavingUses(file, await (await import('./mcp-projects.js')).moduleUsesOf(name, module), m, { single });   // (a bench module's: its chips', #7942)
-  return { warning: usesWarning(module, uses), lines: await removeAt(name, module, null) };
+  const mine = await mineOf(name, module, file), uses = leavingUses(file, await (await import('./mcp-projects.js')).moduleUsesOf(name, module), m, { single, mine });   // (a bench module's: its chips', #7942)
+  return { warning: usesWarning(module, uses), lines: await removeAt(name, module, null, mine) };
 }
 
 /** A Library module of `file` about to leave the project (#8231): its uses' warning ('' when it has none, or when it is no
@@ -50,7 +55,7 @@ async function libraryWarning(name, file) {
   if (!/^lib\//i.test(String(file))) return '';
   const module = libraryModuleOf(file);
   const { m, single } = await benchOf(name);
-  return usesWarning(module, leavingUses(file, await (await import('./mcp-projects.js')).moduleUsesOf(name, module), m, { single }));
+  return usesWarning(module, leavingUses(file, await (await import('./mcp-projects.js')).moduleUsesOf(name, module), m, { single, mine: await mineOf(name, module, file) }));
 }
 
 /** The used Library modules of `files` asked about (#8231): `inUse` 'remove' (as before: its uses removed, its instances
