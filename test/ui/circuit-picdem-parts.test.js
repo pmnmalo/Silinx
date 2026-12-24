@@ -57,15 +57,15 @@ uiTest('#5506 the PICDEM 2 Plus on the bench: its parts drawn; Try it shows its 
   assert.deepEqual(warnings(page), []);
 }, { timeout: 300000 });
 
-uiTest('#5506 nothing suggests that Silinx builds or programs it: no Build, Program disabled with its reason, New Project\'s summary', E, async (page) => {
+uiTest('#5506 its C built, a .hex given or not (#10325); nothing suggests that Silinx programs it: Program disabled with its reason; New Project\'s summary', E, async (page) => {
   const got = await page.eval(async () => {
     const { canBuild, unprogrammed, programRow } = await import('/js/bench-implement-tree.js'), { processorSummary } = await import('/js/processor-new.js');
     const n = { id: 'pic16', kind: 'mcu', board: 'picdem2plus', lang: 'c' }, given = { state: 'given', programmer: 'ipe', image: 'pic16/a.hex' }, row = programRow('pic16', 'x', unprogrammed(n, given));
     return { build: [n, { ...n, firmware: 'pic16/a.hex' }, { ...n, board: 'explorer-1632' }].map(canBuild), tips: [unprogrammed(n, undefined), row.title], row: [row.disabled, 'run' in row], summary: processorSummary('p', 'picdem2plus', null).split('\n').at(-1) };
   });
   const by = 'MPLAB IPE, a PICkit on the board\'s ICD connector';
-  assert.deepEqual(got, { build: [false, false, true], tips: [`pic16: Silinx does not program its board: use ${by}`, `pic16: Silinx does not program its board: load pic16/a.hex with ${by}`],
-    row: [true, false], summary: '  Starter:      pic16/main.c (Silinx does not build it: XC8 does, in MPLAB X, and its .hex is given as the Firmware)' });
+  assert.deepEqual(got, { build: [true, true, true], tips: [`pic16: Silinx does not program its board: use ${by}`, `pic16: Silinx does not program its board: load pic16/a.hex with ${by}`],
+    row: [true, false], summary: '  Starter:      pic16/main.c (its Build makes pic16/build/pic16.hex)' });
   assert.deepEqual(warnings(page), []);
 }, { timeout: 120000 });
 
