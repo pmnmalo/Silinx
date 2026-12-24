@@ -262,7 +262,7 @@ const UART_DEFAULTS = { baud: 9600, frame: '8N1' };
 const PART_KINDS = {
   fpga: { props: ['module', 'variant', 'speed', 'constraints', 'pins', 'ps', 'psEngine', 'psClocks', 'psMem', 'psMap', 'psFn', 'psEmio', 'lang', 'vhdlStandard', 'verilogStandard', 'modules', 'usb', 'interfaces'], board: true, interfaces: () => [] },
   mcu: { props: ['firmware', 'runtime', 'mcu', 'lang', 'modules', 'usb', 'interfaces'], board: true, mcu: true,
-    interfaces: (board) => { const b = mcuBoard(board); return [...Object.keys(b?.uarts ?? {}).map((name) => ({ name, kind: 'uart', ...UART_DEFAULTS })), ...(b?.network ? [{ name: 'mqtt', kind: 'mqtt' }] : [])]; },
+    interfaces: (board, mcu) => { const b = nodeMcuBoard({ board, mcu }); return [...Object.keys(b?.uarts ?? {}).map((name) => ({ name, kind: 'uart', ...UART_DEFAULTS })), ...(b?.network ? [{ name: 'mqtt', kind: 'mqtt' }] : [])]; },
     lang: (board) => mcuBoard(board)?.langs?.[0] ?? null },
   terminal: { props: ['interfaces'], part: 'terminal', prefix: 'T', interfaces: () => [{ name: 'serial', kind: 'uart', ...UART_DEFAULTS }] },
   broker: { props: ['interfaces', 'links'], part: 'mqtt-broker', prefix: 'MB', network: true, interfaces: () => [{ name: 'mqtt', kind: 'mqtt' }] },
@@ -328,7 +328,7 @@ export function benchModelOf(m, { path = BENCH_PATH, name = 'system', defOf }) {
     const { links, ...settings } = props;
     const k = PART_KINDS[kind], lang = !settings.lang ? k.lang?.(d.board) : null;
     nodes.push({ id, kind, ...(k.board ? { board: d.board ?? null } : {}), ...(d.kind === 'chip' ? { chip: String(p.type).replace(/^chip:/, '') } : {}), ...(lang ? { lang } : {}), ...settings,
-      interfaces: settings.interfaces ?? k.interfaces(d?.board), x: (p.x ?? 0) * SCALE, y: (p.y ?? 0) * SCALE });
+      interfaces: settings.interfaces ?? k.interfaces(d?.board, settings.mcu), x: (p.x ?? 0) * SCALE, y: (p.y ?? 0) * SCALE });
     if (links) mqtt.push(...links.map((l) => ({ id: l.id, kind: 'mqtt', a: l.a, b: l.b })));
   }
   // (a System's bench, `bench.circ.json`, marked so, #6328: run with its boards; a single device project's assembly not)

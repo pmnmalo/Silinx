@@ -207,9 +207,10 @@ export const SYSTEM_PT_PATTERNS = [
   [/^Push button to 1 \(([\d.]+) V\)$/, 'Botão de pressão para 1 ($1 V)'],
   [/^(\w+): click to drive it \(Held at 0 or 1, a push button\); right-click for its menu$/, '$1: clique para o ligar (fixo a 0 ou a 1, um botão de pressão); clique direito para o seu menu'],
   [/^(\w+): a link's, a shield's or the USB serial port's$/, '$1: de uma ligação, de um shield ou da porta série USB'],
+  [/^(Button|Potentiometer|LED) (\w+): on no pin of the (\S+)$/, (m, k, p, c) => `${{ Button: 'Botão', Potentiometer: 'Potenciómetro', LED: 'LED' }[k]} ${p}: em nenhum pino do ${c}`],
   [/^Button (S\d) \((R[A-G]\d+)\)$/, 'Botão $1 ($2)'], [/^Button (S\d): its pin is a link's$/, 'Botão $1: o seu pino é de uma ligação'],
-  [/^Potentiometer (R\d+) \((R[A-G]\d+)\): 0 to 5 V$/, 'Potenciómetro $1 ($2): 0 a 5 V'],
-  [/^LED (D\d+) \((R[A-G]\d+)\)$/, 'LED $1 ($2)'], [/^(PIC24\w+), its 8 MHz crystal$/, '$1, o seu cristal de 8 MHz'],
+  [/^Potentiometer (R\d+) \(((?:R[A-G]|GP)\d+)\): 0 to 5 V$/, 'Potenciómetro $1 ($2): 0 a 5 V'],
+  [/^LED (D\d+) \(((?:R[A-G]|GP)\d+)\)$/, 'LED $1 ($2)'], [/^(PIC24\w+), its 8 MHz crystal$/, '$1, o seu cristal de 8 MHz'],
   // (Find Boards in the browser edition, #5586: web/js/bench-build-ui.js)
   [/^(.+): the local server lists the boards connected to its computer \(the browser edition sees only a board it was given, when it programs it\)$/,
     '$1: o servidor local lista as placas ligadas ao seu computador (a edição para navegador só vê uma placa que lhe foi dada, quando a programa)'],

@@ -8,7 +8,7 @@
 // for the System's check (core/bench-check-circuit.js) and its plan (core/bench-build.js). Isomorphic module.
 import { partDefOf, supplyPins } from './circuit-parts.js';
 import { circuitNets, netSupply } from './circuit-net.js';
-import { mcuBoard } from './bench-doc.js';
+import { mcuBoard, nodeMcuBoard } from './bench-doc.js';
 import { overvoltage, OVERVOLTAGE, notHigh } from './bench-ports.js';
 import { emioPin, nodeEmio, psNodeId } from './zynq-ps-map.js';
 
@@ -103,7 +103,12 @@ export function circuitNodePins(sys, n, m, { ports = null, nodePorts = {}, level
       // (the port of the node's module on that package pin, as its UCF says: led<0>, the scheduler's led[0]; else its PS's EMIO line)
       const at = String(q.loc).toUpperCase(), key = Object.keys(T.pins || {}).find((k) => String(T.pins[k]).toUpperCase() === at);
       const line = key == null ? emio.find((x) => x.loc === at) : null;
-      if (mcu) Object.assign(pin, { nodePin: String(q.as ?? q.name).toUpperCase(), to: 'both' });
+      if (mcu) {
+        // (a board's chip on some of its lines alone, #10068: a PIC12's pins on the PICDEM 4)
+        const { lines, mcu: name } = nodeMcuBoard(T), l = String(q.as ?? q.name).toUpperCase(), own = lines ? lines[l] : l;
+        if (!own) { warn(`${n.id}: ${p.id} ${q.name} is wired in the circuit, but no pin of ${T.id}'s ${name} is on it`); continue; }
+        Object.assign(pin, { nodePin: own, to: 'both' });
+      }
       else if (line) {
         if (!T.ps) { warn(`${n.id}: ${p.id} ${q.name} (pin ${q.loc}) is ${T.id}'s PS's EMIO line ${line.line}, but it has no PS program: not simulated`); continue; }
         Object.assign(pin, { node: psNodeId(T.id), nodePin: emioPin(line.line), port: `EMIO line ${line.line}`, loc: q.loc, to: { in: 'node', out: 'circuit', inout: 'both' }[line.dir] });

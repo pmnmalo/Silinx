@@ -192,6 +192,12 @@ const NOTES = {
   // a PICDEM 4 and its PIC16F628A (#10068)
   ...Object.fromEntries(['PIC16F627A', 'PIC16F628A', 'PIC16F648A'].map((chip) => [`the ${chip} instruction by instruction at Fosc / 4: its ports, Timer0, Timer1 and Timer2, CCP1's PWM, the USART's asynchronous mode, the comparators and their reference, the data EEPROM, the internal oscillator at 4 MHz and 48 kHz, interrupts, Sleep, resets and configuration word, from its data sheet (DS40044G), not yet checked against MPLAB X's simulator`,
     `o ${chip} instrução a instrução a Fosc / 4: os seus portos, o Timer0, o Timer1 e o Timer2, o PWM do CCP1, o modo assíncrono da USART, os comparadores e a sua referência, a EEPROM de dados, o oscilador interno a 4 MHz e a 48 kHz, as interrupções, o Sleep, os resets e a palavra de configuração, da sua folha de dados (DS40044G), ainda não comparado com o simulador do MPLAB X`])),
+  ...Object.fromEntries([['PIC12F675', 'the A/D converter, ', 'o conversor A/D, '], ['PIC12F629', '', '']].map(([chip, ad, da]) => [`the ${chip} instruction by instruction at Fosc / 4: its port GPIO, its pull-ups and its interrupt on change, Timer0, Timer1 and its gate, ${ad}the comparator and its reference, the data EEPROM, the internal oscillator at 4 MHz, interrupts, Sleep, resets and configuration word, from its data sheet (DS41190G), not yet checked against MPLAB X's simulator`,
+    `o ${chip} instrução a instrução a Fosc / 4: o seu porto GPIO, os seus pull-ups e a sua interrupção por mudança, o Timer0, o Timer1 e a sua porta (gate), ${da}o comparador e a sua referência, a EEPROM de dados, o oscilador interno a 4 MHz, as interrupções, o Sleep, os resets e a palavra de configuração, da sua folha de dados (DS41190G), ainda não comparado com o simulador do MPLAB X`])),
+  "the factory's calibration of the oscillator (OSCCAL), its centre, with no effect on the 4 MHz": 'a calibração de fábrica do oscilador (OSCCAL), o seu centro, sem efeito nos 4 MHz',
+  'the clock out on GP4': 'a saída de relógio em GP4',
+  "the PICDEM 4 around it, from its user's guide (DS51337B), its schematic followed where a table of it differs: the LEDs D9, D11 and D13 and the potentiometers R33, R34 and R15 on GP0 to GP2, S2 on GP3 with its pull-up, the RC oscillator":
+    'a PICDEM 4 à sua volta, do seu guia do utilizador (DS51337B), seguindo o seu esquema onde uma tabela dele difere: os LEDs D9, D11 e D13 e os potenciómetros R33, R34 e R15 em GP0 a GP2, S2 em GP3 com o seu pull-up, o oscilador RC',
   "the PIC16F88 instruction by instruction at Fosc / 4: its ports, Timer0, Timer1 and Timer2, CCP1's PWM, the USART's asynchronous mode, the A/D converter, the comparators and their reference, the data EEPROM, the internal oscillator from 31.25 kHz to 8 MHz, interrupts, Sleep, resets and configuration words, from its data sheet (DS30487D), not yet checked against MPLAB X's simulator":
     'o PIC16F88 instrução a instrução a Fosc / 4: os seus portos, o Timer0, o Timer1 e o Timer2, o PWM do CCP1, o modo assíncrono da USART, o conversor A/D, os comparadores e a sua referência, a EEPROM de dados, o oscilador interno de 31,25 kHz a 8 MHz, as interrupções, o Sleep, os resets e as palavras de configuração, da sua folha de dados (DS30487D), ainda não comparado com o simulador do MPLAB X',
   "the watchdog's time-out, its clock's typical 31.25 kHz": 'o tempo do watchdog, os 31,25 kHz típicos do seu relógio',
@@ -263,6 +269,7 @@ const USES = {
   "the comparators (CMCON's CM) are not emulated: their outputs stay 0": 'os comparadores (CM de CMCON) não são emulados: as suas saídas ficam a 0',
   "the comparators' voltage reference (CVRCON's CVREN) is not emulated": 'a referência de tensão dos comparadores (CVREN de CVRCON) não é emulada',
   "the SSP (SSPCON's SSPEN: SPI, and I2C as a slave) is not emulated: RB1, RB2, RB4 and RB5 stay ports": 'o SSP (SSPEN de SSPCON: SPI, e I2C como periférico) não é emulado: RB1, RB2, RB4 e RB5 continuam portos',
+  "the internal oscillator's calibration (OSCCAL) is not emulated: it stays at 4 MHz": 'a calibração do oscilador interno (OSCCAL) não é emulada: fica nos 4 MHz',
   "the internal oscillator's tuning (OSCTUNE) is not emulated: it stays at its calibrated frequency": 'o ajuste do oscilador interno (OSCTUNE) não é emulado: fica na sua frequência calibrada',
   "the Parallel Slave Port (TRISE's PSPMODE) is not emulated: PORTD and PORTE stay ports": 'o Parallel Slave Port (PSPMODE de TRISE) não é emulado: PORTD e PORTE continuam portos',
   // packages/silinx-msp430/src/system.js
@@ -432,7 +439,7 @@ const WARNINGS = {
   'the USART received a third word with two unread in RCREG: it is lost, and nothing more is received until CREN is cleared (OERR)': 'a USART recebeu uma terceira palavra com duas por ler em RCREG: perde-se, e não recebe mais nada até CREN ser posto a 0 (OERR)',
   "ADCON0's GO set with the A/D converter off (ADON 0): no conversion": 'GO de ADCON0 posto a 1 com o conversor A/D desligado (ADON a 0): nenhuma conversão',
   "the A/D converter's clock is too fast: TAD {} us (Fosc / {}), 1.6 us at least": 'o relógio do conversor A/D é rápido demais: TAD de {1} us (Fosc / {2}), no mínimo 1.6 us',
-  'an A/D conversion of {} {} us after its channel was selected: it needs 10 us at least to acquire it': 'uma conversão A/D de {1} {2} us depois de escolhido o seu canal: precisa de pelo menos 10 us para o adquirir',
+  'an A/D conversion of {} {} us after its channel was selected: it needs {} us at least to acquire it': 'uma conversão A/D de {1} {2} us depois de escolhido o seu canal: precisa de pelo menos {3} us para o adquirir',
   "the A/D converter's reference is {} V: 2 V at least": 'a referência do conversor A/D é de {1} V: no mínimo 2 V',
   'the MSSP as {} (SSPM {}) is not emulated: RC3, RC4 and RC5 stay ports': 'o MSSP como {1} (SSPM {2}) não é emulado: RC3, RC4 e RC5 continuam portos',
   "SSPCON2's events written before the MSSP's last one ended (SSPIF): not taken": 'eventos de SSPCON2 escritos antes de o último do MSSP acabar (SSPIF): não são aceites',
@@ -477,6 +484,8 @@ const WARNINGS = {
   'no program at 0x{}, where the {} starts': 'nenhum programa em 0x{1}, onde o {2} arranca',
   // the PIC16F62XA's comparators and EEPROM, the PICDEM 4 (#10068)
   "the voltage reference on RA2 ({}'s {}) is not shown outside the device: RA2 has no output": 'a tensão de referência em RA2 ({2} de {1}) não é mostrada fora do dispositivo: RA2 não tem saída',
+  // the PIC12F675's and PIC12F629's (#10068)
+  'no configuration word ({}) in the .hex: the erased one is used (the RC oscillator, the watchdog on)': 'nenhuma palavra de configuração ({1}) no .hex: é usada a apagada (o oscilador RC, o watchdog ligado)',
   // the PIC16F88's (#10068)
   "the {}'s A/D converter has no channel {}: it converts 0 V here": 'o conversor A/D do {1} não tem canal {2}: aqui converte 0 V',
   "OSCCON's SCS 01 (Timer1's oscillator as the device's clock) is not emulated: the clock stays the configuration word's": 'SCS 01 de OSCCON (o oscilador do Timer1 como relógio do dispositivo) não é emulado: o relógio continua o da palavra de configuração',

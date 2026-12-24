@@ -39,7 +39,7 @@ const MS = 1e9, PATH = 'bench.circ.json';
 const node = (mcu, more = {}) => ({ id: 'p4', kind: 'mcu', board: 'picdem4', lang: 'c', interfaces: [], ...(mcu && { mcu }), ...more });
 const project = processorProject({ name: 'p' }, 'picdem4');
 const bench = (mcu, more = {}) => { const d = JSON.parse(project.writes[0].text); Object.assign(d.parts.find((p) => p.type === 'picdem4'), mcu ? { mcu } : {}, more); return d; };
-const SOCKET = 'PIC16F628A, PIC16F627A, PIC16F648A, PIC16F88';
+const SOCKET = 'PIC16F628A, PIC16F627A, PIC16F648A, PIC16F88, PIC12F675, PIC12F629';
 
 test('#10068 a node\'s board with its chip: the board\'s own when none is said, its chip\'s name and UART pins; the others\' as they are', () => {
   assert.deepEqual(Object.keys(mcuBoard('picdem4').mcus), PICDEM_4.chips);
@@ -162,11 +162,14 @@ test('#10068 what each pin of the chip in the socket can do, its own data sheet\
     RB0: `${io}, pwm CCP1 out`, RB1: `${io}, spi SPI miso (not run), i2c I2C sda (not run)`, RB2: `${io}, spi SPI mosi (not run), uart UART rx`, RB3: `${io}, pwm CCP1 out`,
     RB4: `${io}, spi SPI sck (not run), i2c I2C scl (not run)`, RB5: `${io}, spi SPI ss (not run), uart UART tx`, RB6: `${io}, adc AN5 in`, RB7: `${io}, adc AN6 in` });
   for (const mcu of ['PIC16F627A', 'PIC16F648A']) assert.deepEqual(all(mcu), all('PIC16F628A'), mcu);
+  // (one in U5, its own pins alone, DS41190G, table 1-1; the PIC12F629 with no ADC)
+  assert.deepEqual(all('PIC12F675'), { GP0: `${io}, adc AN0 in`, GP1: `${io}, adc AN1 in`, GP2: `${io}, adc AN2 in`, GP3: 'gpio in', GP4: `${io}, adc AN3 in`, GP5: io });
+  assert.deepEqual(all('PIC12F629'), { GP0: io, GP1: io, GP2: io, GP3: 'gpio in', GP4: io, GP5: io });
   // (every chip of the socket has a table, its source its own, its board's row its engine's)
   for (const mcu of Object.keys(mcuBoard('picdem4').mcus)) {
     const b = nodeMcuBoard({ board: 'picdem4', mcu }), c = devices[mcu];
     assert.ok(of(mcu).source.startsWith(`${mcu} data sheet`), mcu);
-    assert.deepEqual([b.uarts.UART.tx, b.uarts.UART.rx, b.inputOnly.join()], [c.usart.tx, c.usart.rx, c.inputOnly], mcu);
+    assert.deepEqual([b.uarts.UART?.tx, b.uarts.UART?.rx, b.inputOnly.join()], [c.usart?.tx, c.usart?.rx, c.inputOnly], mcu);
   }
 });
 
@@ -175,6 +178,12 @@ test('#10068 the levels of the chip in the socket, on a cable and on a circuit\'
   assert.deepEqual([by('PIC16F88', 'vih', 2), by('PIC16F88', 'vih', 4), by('PIC16F88', 'voh', null)],
     ['RA0 RA1 RA2 RA3 RB0 RB1 RB2 RB3 RB4 RB5 RB6 RB7', 'RA4 RA5 RA6 RA7', 'RA5']);
   for (const mcu of [undefined, 'PIC16F627A', 'PIC16F628A', 'PIC16F648A']) assert.deepEqual([by(mcu, 'vih', 4), by(mcu, 'voh', null)], ['RA0 RA1 RA2 RA3 RA4 RA5 RA6 RA7', 'RA4 RA5'], mcu);
+  // (one in U5: its own pins' levels, DS41190G, section 12.6, GP2 its one Schmitt trigger; on the connector the lines they are on)
+  for (const mcu of ['PIC12F675', 'PIC12F629']) {
+    const d = boardDescription('picdem4', { mcu });
+    assert.deepEqual([by(mcu, 'vih', 2), by(mcu, 'vih', 4), by(mcu, 'voh', 4.3), by(mcu, 'voh', null)], ['GP0 GP1 GP3 GP4 GP5', 'GP2', 'GP0 GP1 GP2 GP4 GP5', 'GP3'], mcu);
+    assert.deepEqual(d.connectors[0].pins.filter((p) => p.pin).map((p) => `${p.name} ${p.pin}`).sort(), ['RA0 GP0', 'RA1 GP1', 'RA2 GP2', 'RA5 GP3', 'RA6 GP4', 'RA7 GP5'], mcu);
+  }
   assert.deepEqual([undefined, 'PIC16F88'].map((mcu) => boardDescription('picdem4', { mcu }).clocks[0].name), ['PIC16F628A', 'PIC16F88']);
   const modules = { m: [{ name: 'x', dir: 'out', width: 1 }] }, fpga = (interfaces) => ({ id: 'a', kind: 'fpga', board: 'basys2', module: 'm', pins: { x: 'C6' }, interfaces });
   const pic = (mcu, pin) => node(mcu, { firmware: 'p4/a.hex', interfaces: [{ kind: 'gpio', name: 'g', dir: 'in', pins: [pin] }] }), said = (r) => r.diags.map((d) => [d.severity, d.message]);
@@ -182,12 +191,15 @@ test('#10068 the levels of the chip in the socket, on a cable and on a circuit\'
   const cable = (mcu, pin) => said(analyzeSystem({ nodes: [fpga([{ kind: 'gpio', name: 'g', dir: 'out', pins: ['x'] }]), pic(mcu, pin)], links: [{ id: 'w', kind: 'gpio', a: 'a.g', b: 'p4.g' }] }, { modules }));
   const warns = (pin) => [['warning', `w: a's x (pin C6), a 3.3 V output, drives p4's ${pin}, a 5 V input of the PICDEM 4: ${low}`]];
   assert.deepEqual([cable(undefined, 'RA0'), cable('PIC16F88', 'RA0'), cable('PIC16F88', 'RA4')], [warns('RA0'), [], warns('RA4')]);
-  const net = (mcu, pin) => {
+  // (the PIC16F628A's RA0 to RA2 need 4 V on those lines)
+  assert.deepEqual([cable('PIC12F675', 'GP0'), cable('PIC12F675', 'GP2')], [[], warns('GP2')]);
+  const net = (mcu, pin, hole = pin) => {
     const type = (b) => BOARD_PARTS.find((d) => d.board === b), at = (b, y, name) => { const q = type(b).pins.find((x) => x.name === name); return [q.dx, y + q.dy]; };
     const circuit = normalizeCircuit({ name: 'bench', parts: [{ id: 'P1', type: type('basys2').type, x: 0, y: 0, label: 'a' }, { id: 'P2', type: type('picdem4').type, x: 0, y: 80, label: 'p4', ...(mcu && { mcu }) }],
-      wires: [{ id: 'w', points: [at('basys2', 0, 'JB1'), at('picdem4', 80, pin)] }] });
+      wires: [{ id: 'w', points: [at('basys2', 0, 'JB1'), at('picdem4', 80, hole)] }] });
     return said(analyzeSystem({ nodes: [fpga([]), pic(mcu, pin), { id: 'bench', kind: 'circuit', circuit: PATH, interfaces: [] }], links: [] }, { modules, circuits: { [PATH]: circuit } }));
   };
-  const one = (pin) => [['warning', `bench: P1 JB1 (a's, 3.3 V) and P2 ${pin} (p4's, a 5 V input) are on one net: ${low}`]];
+  const one = (hole) => [['warning', `bench: P1 JB1 (a's, 3.3 V) and P2 ${hole} (p4's, a 5 V input) are on one net: ${low}`]];
   assert.deepEqual([net(undefined, 'RA0'), net('PIC16F88', 'RA0'), net('PIC16F88', 'RA4')], [one('RA0'), [], one('RA4')]);
+  assert.deepEqual([net('PIC12F675', 'GP0', 'RA0'), net('PIC12F675', 'GP2', 'RA2')], [[], one('RA2')]);
 });

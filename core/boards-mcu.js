@@ -57,6 +57,9 @@ const FR2433_J2 = ['P1_1', 'P2_2', 'P3_2', 'P2_6', 'P2_5', 'P3_1', 'P2_1', 'P2_0
 const pic24Pins = () => Object.entries(PIC24_PINS).flatMap(([p, bits]) => bits.map(b => `R${p}${b}`));
 // (a PIC16F877A's port pins: RA0..RA5, RB0..RB7, RC0..RC7, RD0..RD7, RE0..RE2)
 const pic16Pins = () => [['A', 6], ['B', 8], ['C', 8], ['D', 8], ['E', 3]].flatMap(([p, n]) => Array.from({ length: n }, (_, k) => `R${p}${k}`));
+// an 8-pin PIC12 on the PICDEM 4 (#10068), in the upper pins of its other socket, U5: silinx-pic24's PICDEM_4.u5; no USART, GP3 an input only
+const PIC12_U5 = { lines: { RA0: 'GP0', RA1: 'GP1', RA2: 'GP2', RA5: 'GP3', RA6: 'GP4', RA7: 'GP5' }, pins: ['GP0', 'GP1', 'GP2', 'GP3', 'GP4', 'GP5'], inputOnly: ['GP3'], uarts: {} };
+
 /** The microcontrollers' boards: their engine (`arch`: avr, avr8js's; pic24, silinx-pic24's; rp2040, rp2040js's; esp32, nrf52 (the micro:bit) and nrf52840, MicroPython in WebAssembly; stm32, silinx-cortexm's; msp430, silinx-msp430's), their pins, their I/O
  *  voltage, their network (`network`: an MQTT interface it may have), their firmware's kinds (`firmwares`: its files' extensions; a MicroPython board's its program's), the languages it
  *  takes (`langs`, its kind's, the first its default), its Python firmwares (`runtimes`: a node's `runtime`, the first its default, #5697), their UARTs ({ name: { tx, rx } }), their SPI buses ({ name: { sck, mosi, miso, ss } }), their I²C buses
@@ -86,10 +89,11 @@ const BOARD_ROWS = [
     uarts: { UART: { tx: 'RC6', rx: 'RC7' } }, spis: {}, i2cs: { I2C: { scl: 'RC3', sda: 'RC4' } } },
   // (Microchip's PICDEM 4 of 2003, #10068: a PIC16F628A in its socket of 18 pins, 5 V, its RC oscillator's 2 MHz; its UART
   // the USART's pins, not its RS-232 connector's; no SPI nor I²C bus: the device has none; its RA5 an input only; `mcus`: the
-  // chips its socket takes, by its node's `mcu`, the first the board's, and what of the row is another's, core/bench-doc.js nodeMcuBoard)
+  // chips its socket takes, by its node's `mcu`, the first the board's, and what of the row is another's, core/bench-doc.js nodeMcuBoard;
+  // `lines` the pin the chip has on each of the part's holes' lines, one not there reaching none)
   { id: 'picdem4', name: 'PICDEM 4', arch: 'pic16', mcu: 'PIC16F628A', clockHz: 2e6, vio: 5, pins: ['RA', 'RB'].flatMap((p) => Array.from({ length: 8 }, (_, k) => `${p}${k}`)), inputOnly: ['RA5'], firmwares: ['hex'], build: 'pic16', programmer: 'ipe',
     uarts: { UART: { tx: 'RB2', rx: 'RB1' } }, spis: {}, i2cs: {},
-    mcus: { PIC16F628A: {}, PIC16F627A: {}, PIC16F648A: {}, PIC16F88: { uarts: { UART: { tx: 'RB5', rx: 'RB2' } } } } },
+    mcus: { PIC16F628A: {}, PIC16F627A: {}, PIC16F648A: {}, PIC16F88: { uarts: { UART: { tx: 'RB5', rx: 'RB2' } } }, PIC12F675: PIC12_U5, PIC12F629: PIC12_U5 } },
   // (a Raspberry Pi Pico, #5494: its RP2040 under MicroPython's own firmware, its program a .py; its pins GP0..GP22, the LED's
   // GP25, GP26..GP28; MicroPython's UART(0) and UART(1), SPI(0) and SPI(1), I2C(0) and I2C(1) on their default pins, #9095;
   // or CircuitPython's firmware, #5697)

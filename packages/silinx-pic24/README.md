@@ -201,7 +201,8 @@ And the PIC12F629 and PIC12F675 (`device.PIC12F629`, `device.PIC12F675`), from t
 
 `Picdem4` puts an 18-pin chip on Microchip's PICDEM 4 (its guide, DS51337B): `new Picdem4(node.mcu, { jumpers })`, with its
 LEDs (`leds()`), buttons (`press('S1')`), potentiometers (`setPotentiometer('R33', 0.5)`), clocks and jumpers; not its LCD
-nor its RS-232 port. The chips it takes: `PICDEM_4.chips`.
+nor its RS-232 port. The chips it takes: `PICDEM_4.chips`; an 8-pin PIC12 sits in its other socket and reaches some of its parts
+(`picdem4Of('PIC12F675')`, from the board's schematic, which a table of the guide does not agree with).
 
 Its reference is the PIC16F87XA's data sheet (DS39582C). It is checked against that only: not yet against MPLAB X's
 simulator (its comparison is ready, `test/fixtures/pic16-mplab/` in Silinx's repository) nor a device. Two things the
