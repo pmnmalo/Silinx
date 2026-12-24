@@ -137,3 +137,34 @@ test('#9761 the picked folder: a copy that does not read back as its original, t
   assert.deepEqual(fileTree.filter((f) => /\.vhd$/.test(f)), ['src/a.vhd']);
   assert.equal(await ops.readFile('p', 'src/a.vhd'), 'ABC');
 });
+
+// (#9761: 22 copied it to the .trash first, so nothing could be deleted on a full disk)
+test('#9761 regression: a full disk in the picked folder: a file is still deleted for good, its bytes put back when its entry cannot be saved', async () => {
+  const files = Object.getPrototypeOf(await fakeDirectory('y').getFileHandle('f', { create: true })), write = files.createWritable;
+  const dirs = Object.getPrototypeOf(fakeDirectory('x')), remove = dirs.removeEntry;
+  // (the disk full until a file of the project is removed from it; `after`: the writes that fail then too)
+  const full = async (run, after = 0) => {
+    const place = await filled(folderPlace()), was = await place.disk();
+    let freed = false;
+    files.createWritable = async function (...a) { if (!freed || after-- > 0) throw new Error(FULL); return write.apply(this, a); };
+    dirs.removeEntry = async function (n, o) { const r = await remove.call(this, n, o); if (/\.vhd$/.test(n)) freed = true; return r; };
+    try { return { was, error: await run(place.ops).then(() => null, (e) => e.message), place, now: await place.disk() }; } finally { files.createWritable = write; dirs.removeEntry = remove; }
+  };
+  for (const f of ['src/new.vhd', 'src/a.vhd']) {
+    const { was, error, now, place } = await full((o) => o.remove('p', f)), { [`p/${f}`]: gone, ...rest } = was;
+    assert.equal(error, null);
+    assert.ok(gone);
+    assert.deepEqual(Object.keys(now), Object.keys(rest));   // (nothing in the .trash)
+    assert.deepEqual((await place.ops.project('p')).files.map((x) => x.path), ['src/a.vhd', 'src/sub/b.vhd'].filter((x) => x !== f));
+  }
+  // its entry not saved: back, the same bytes, not UTF-8 ones too
+  for (const f of ['src/new.vhd', 'src/a.vhd']) {
+    const { was, error, now } = await full((o) => o.remove('p', f), 1);
+    assert.deepEqual([error, now], [`${FULL}\n${NOTHING}`, was]);
+  }
+  // to the .trash, where the user finds it, or a folder: refused, all of it there
+  for (const run of [(o) => o.remove('p', 'src/a.vhd', { trash: true }), (o) => o.remove('p', 'src')]) {
+    const { was, error, now } = await full(run);
+    assert.deepEqual([error, now], [FULL, was]);
+  }
+});

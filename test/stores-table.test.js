@@ -369,8 +369,9 @@ failing('a file renamed', ({ ops }) => ops.rename('p', 'src/a.vhd', 'src/z.vhd')
 // (#9798: never left under the name it goes through)
 failing('a file renamed in its case alone', ({ ops }) => ops.rename('p', 'src/a.vhd', 'src/A.vhd'), WHOLE);
 failing('a folder renamed', ({ ops }) => ops.rename('p', 'src', 'rtl'), WHOLE);
-// (deleted, what was held aside for it in the .trash not removed: it goes with the trash's old ones)
-const GONE = ['', 'NO ERROR +.trash/p-TIME/src/a.vhd ~p/silinx.json -p/src/a.vhd'], HELD = { server: GONE, browser: [''], folder: GONE };
+// (deleted, what was held aside for it in the .trash not removed: it goes with the trash's old ones; in the picked folder,
+// where it could not be held there, its bytes held in memory: deleted, nothing left)
+const GONE = ['', 'NO ERROR +.trash/p-TIME/src/a.vhd ~p/silinx.json -p/src/a.vhd'], HELD = { server: GONE, browser: [''], folder: ['NO ERROR ~p/silinx.json -p/src/a.vhd', ...GONE] };
 failing('a file deleted', ({ ops }) => ops.remove('p', 'src/a.vhd'), HELD, { loses: true });
 failing('a folder deleted to the trash', ({ ops }) => ops.remove('p', 'src', { trash: true }), WHOLE, { loses: true });
 failing('a project renamed', ({ ops }) => ops.renameProject('p', 'q'), {
