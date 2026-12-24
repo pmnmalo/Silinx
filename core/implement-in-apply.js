@@ -73,7 +73,7 @@ async function implement(P, name, chip, device, { keep = null } = {}) {
     if (others.length && !keep) throw Object.assign(new Error(`${M.inUseText(plan.module, placeOfFile(plan.file), others.map((x) => `${x} on the bench`))}.`), { rename: true, inUse: others });
     const old = await P.readFile(name, BENCH_PATH);
     await P.writeFile(name, BENCH_PATH, JSON.stringify(plan.model, null, 2));
-    try { into = await M.moveModule(P, name, plan.module, place, { keep: others.length ? keep : null }); } catch (e) { await P.writeFile(name, BENCH_PATH, old); throw e; }
+    try { into = await M.moveModule(P, name, plan.module, place, { keep: others.length ? keep : null, at: placeOfFile(plan.file) }); } catch (e) { await P.writeFile(name, BENCH_PATH, old); throw e; }
     moved.push(...(into.moved ?? []));
     lines.push(into.message);
     plan.model = normalizeCircuit(JSON.parse(await P.readFile(name, BENCH_PATH)));

@@ -85,7 +85,7 @@ test('the MCP server: a circuit\'s ICs no modules of the project (the wizards\' 
   // rename_module and convert_module: a part is no module of the project; its name taken all the same
   await fails('rename_module', { project: 'p', module: 'disp_sn74ls47', to: 'dec' }, "no module 'disp_sn74ls47' in the project's HDL files (a drawing with no HDL file: write_file its name)");
   await fails('convert_module', { project: 'p', module: 'disp_sn74ls47', to: 'schematic' }, "no module 'disp_sn74ls47' in the project's HDL files");
-  await fails('rename_module', { project: 'p', module: 'tb_disp', to: 'disp_sn74ls47' }, "'disp_sn74ls47' is a Library module (lib/disp.vhd): a device's or the bench's module cannot have its name. Choose another name.");
+  await fails('rename_module', { project: 'p', module: 'tb_disp', to: 'disp_sn74ls47' }, "'disp_sn74ls47' is a Library module (lib/disp.vhd): the Library has one of that name already. Choose another name.");
   // the schematic's modules (its palette): the circuit, not its ICs
   const { projectModules } = await import('../server/drawing-sync.js');
   const mods = Object.keys(await projectModules(P, 'p')).map((n) => n.toLowerCase());

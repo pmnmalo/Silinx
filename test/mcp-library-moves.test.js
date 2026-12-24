@@ -43,7 +43,7 @@ test('#7430 an HDL module moved to the Library, listed by its device; its local 
   assert.equal((read('mv', 'basys2/src/pong.v').match(/\bdebounce_basys2\b/g) || []).length, 4);
   assert.equal(bench('mv').parts.find((p) => p.label === 'basys2').modules, undefined);
   await clean('mv');
-  await fails('make_local_copy', { project: 'mv', module: 'debounce', node: 'basys2' }, "make_local_copy: a module named 'debounce_basys2' exists already: rename it first");
+  await fails('make_local_copy', { project: 'mv', module: 'debounce', node: 'basys2' }, "make_local_copy: a module named 'debounce_basys2' exists already in basys2: rename it first");
   await fails('make_local_copy', { project: 'mv', module: 'sevenseg', node: 'basys2' }, 'make_local_copy: sevenseg is no Library module: its file is basys2/src/sevenseg.v');
   await fails('make_local_copy', { project: 'mv', module: 'debounce', node: 'nexys9' }, "make_local_copy: no device 'nexys9' in the project");
 });
@@ -83,7 +83,7 @@ test('#7736 Make Local Copy for the bench\'s use: <module>_bench in the root\'s 
   assert.ok((await P.fileTree('bc')).includes('lib/debounce.v'));
   assert.deepEqual(bench('bc').parts.find((p) => p.label === 'basys2').modules, ['debounce']);
   await clean('bc');
-  await fails('make_local_copy', { project: 'bc', module: 'debounce', node: 'bench' }, "make_local_copy: a module named 'debounce_bench' exists already: rename it first");
+  await fails('make_local_copy', { project: 'bc', module: 'debounce', node: 'bench' }, "make_local_copy: a module named 'debounce_bench' exists already in the bench: rename it first");
 });
 
 test('#8229 Move to Library of a module with sub-modules: refused without submodules, its sub-modules named; true moves them, listed; false the module alone', async () => {

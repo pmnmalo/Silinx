@@ -97,7 +97,7 @@ uiTest('#5862 a drawing duplicated under the name typed (its HDL made for it); a
   await typeName(page, 'A');
   await page.dialogButton('Duplicate');
   await page.waitNoDialog();
-  await page.waitConsole(/^ERROR: Duplicate: A module named 'A' already exists\.$/m);
+  await page.waitConsole(/^ERROR: Duplicate: A module named 'A' already exists in xc3s250e\. Choose another name\.$/m);
   assert.deepEqual(await pjFiles(name), before);
   // not a name: said in the window, which stays open
   await rowClick(page, 'b', { button: 'right' });
@@ -109,7 +109,7 @@ uiTest('#5862 a drawing duplicated under the name typed (its HDL made for it); a
   await page.dialogButton('Cancel');
   await page.waitNoDialog();
   assert.deepEqual(await pjFiles(name), before);
-  assert.deepEqual(await warnings(page), ['ERROR: Duplicate: A module named \'A\' already exists.']);
+  assert.deepEqual(await warnings(page), ['ERROR: Duplicate: A module named \'A\' already exists in xc3s250e. Choose another name.']);
 });
 
 uiTest('#5862 a selection\'s Duplicate: each source under its own name; the Files view\'s and the Project menu\'s Duplicate…', E, async (page) => {

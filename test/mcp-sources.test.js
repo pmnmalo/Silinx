@@ -269,7 +269,7 @@ test('rename_module: its references, the drawing it is made from, the top; the f
     [{ module: 'nosuch', to: 'x' }, 'no module \'nosuch\' in the project\'s HDL files (a drawing with no HDL file: write_file its name)'],
     [{ module: 'tick', to: 'signal' }, '\'signal\' is a reserved word of VHDL: choose another name.'],
     [{ module: 'tick', to: 'logic' }, '\'logic\' is a reserved word of SystemVerilog: choose another name.'],
-    [{ module: 'tick', to: 'crossing' }, 'A module named \'crossing\' already exists.'],
+    [{ module: 'tick', to: 'crossing' }, 'A module named \'crossing\' already exists in basys2. Choose another name.'],
     [{ module: 'tick', to: '9x' }, 'The module name must start with a letter and contain only letters, digits and _.'],
     [{ module: 'tick', to: 'tock', file: 'basys2/src/sevenseg.v' }, 'basys2/src/sevenseg.v already exists.'],
   ]) await fails('rename_module', { project: 'm', ...args }, message);

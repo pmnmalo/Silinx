@@ -17,7 +17,7 @@ import { mountVectorsPage } from './tbwizard-vectors.js';
 import { NAME_RE } from '/core/ident.js';
 import { designState } from './state-design.js';
 import { simOf } from '/core/import-source.js';
-import { takenMessage } from '/core/bench-layout.js';
+import { takenMessage } from '/core/module-names.js';
 import { benchDrawingOf } from './design-bench.js';
 
 import { designSources } from './design-sources.js';
@@ -100,7 +100,7 @@ export async function testBenchWizard({ module, name = null, location = null, la
       if (!/^[A-Za-z0-9_/-]+$/.test(loc.value.trim())) return 'Invalid location.';
       const path = `${loc.value.trim().replace(/\/+$/, '')}/${tbName.value.trim()}${extOfChoice(langSel.value)}`;
       // a module of that name in another file: refused; the file itself may be replaced
-      if (moduleElsewhere(tbName.value.trim(), path)) return takenMessage(tbName.value.trim(), moduleElsewhere(tbName.value.trim(), path));
+      if (moduleElsewhere(tbName.value.trim(), path)) return takenMessage(tbName.value.trim(), moduleElsewhere(tbName.value.trim(), path), path);
       const g = await guard(path);
       if (g) return g;
       try { analyse(); } catch (e) { return e.message; }

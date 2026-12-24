@@ -6,7 +6,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { LIB_DIR, LIB_SIM, inLibrary, LIBRARY_NODE, takenMessage } from '../core/bench-layout.js';
+import { LIB_DIR, LIB_SIM, inLibrary, LIBRARY_NODE } from '../core/bench-layout.js';
+import { takenMessage } from '../core/module-names.js';
 import { deviceKind, devicePlace, DEVICE_SOURCES, deviceViews } from '../core/source-types.js';
 import { simOf } from '../core/import-source.js';
 import { listedFiles } from '../core/bench-fpga-project.js';
@@ -36,7 +37,7 @@ test('#7428 a Library module\'s place: lib/, a test bench lib/sim/, in a design\
 test('#7428 a name taken: a Library module\'s says so, its file named; another\'s as before', () => {
   assert.equal(takenMessage('common', { name: 'common', file: 'lib/common.vhd' }),
     "'common' is a Library module (lib/common.vhd): a device's or the bench's module cannot have its name. Choose another name.");
-  assert.equal(takenMessage('core', { name: 'core', file: 'basys2/src/core.vhd' }), "A module named 'core' already exists.");
+  assert.equal(takenMessage('core', { name: 'core', file: 'basys2/src/core.vhd' }), "A module named 'core' already exists in basys2. Choose another name.");
   assert.equal(takenMessage('x', undefined), "A module named 'x' already exists.");
 });
 

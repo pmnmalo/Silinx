@@ -66,8 +66,9 @@ export const TEST_BENCH_TOOLS = [
       if (!/^[A-Za-z0-9_/-]+$/.test(loc) || loc.split('/').some(s => !s || s.startsWith('.')) || /^build(\/|$)/i.test(loc)) throw toolError('Invalid location.');
       const path = `${loc}/${tbName}${hdlExtOf(id)}`;
       // a module of that name in another file: refused; the file itself is not replaced either
-      const all = [...compile((await P.readSources(name)).filter(s => !s.missing && (s.lang === 'vhdl' || s.lang === 'verilog'))).modules.values()];
-      if (all.some(m => m.name.toLowerCase() === tbName.toLowerCase() && m.file !== path)) throw toolError(`A module named '${tbName}' already exists.`);
+      const { projectNames, takenMessage } = await import('../core/module-names.js');
+      const taken = (await projectNames(P, name)).taken(tbName, path);
+      if (taken) throw toolError(takenMessage(tbName, taken, path));
       if ((await P.fileTree(name)).includes(path)) throw toolError(`${path} already exists: choose another name.`);
       // the module's ports, its clocks (the wizard's analyse)
       const d = elaborate(compile([...primitiveSources(design), ...design]), uut.name);

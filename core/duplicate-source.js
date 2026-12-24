@@ -10,6 +10,7 @@
 import { compileForList } from './uvm-outline.js';
 import { projectModulesOf } from './circuit-modules.js';
 import { renameModuleInSource } from './rename.js';
+import { projectNames, takenMessage } from './module-names.js';
 import { reservedError } from './reserved.js';
 import { syncDrawing, adoptDrawing } from './drawing-sync.js';
 import { isName } from './ident.js';
@@ -37,8 +38,8 @@ async function hdlOf(P, name) {
   const hdl = (await P.readSources(name)).filter(s => !s.missing && (s.lang === 'vhdl' || s.lang === 'verilog'));
   try {
     const lib = compileForList(hdl);
-    return { mods: projectModulesOf(lib, hdl), packages: [...(lib.packages?.values() || [])], taken: [...lib.modules.values()].map(m => m.name) };
-  } catch { return { mods: [], packages: [], taken: [] }; }
+    return { mods: projectModulesOf(lib, hdl), packages: [...(lib.packages?.values() || [])], names: await projectNames(P, name) };
+  } catch { return { mods: [], packages: [], names: { taken: () => null } }; }
 }
 
 /**
@@ -64,7 +65,7 @@ export async function duplicateSource(P, name, path, { to = null, module = null,
   const drawing = VIEW.test(src) ? views[src] : null;
   if (VIEW.test(src) && !drawing) throw fail(`${src} cannot be read: it is not duplicated.`);
   const hdl = drawing ? drawing.generatedFile && tree.includes(drawing.generatedFile) ? drawing.generatedFile : null : src;
-  const { mods, packages, taken } = await hdlOf(P, name);
+  const { mods, packages, names } = await hdlOf(P, name);
   const declared = hdl ? mods.filter(m => m.file === hdl && m.kind !== 'package') : [];
   const pkg = hdl && packages.find(m => m.file === hdl);
   if (pkg) throw fail(`${hdl} declares the package '${pkg.name}': a copy would declare it twice.`);
@@ -78,7 +79,8 @@ export async function duplicateSource(P, name, path, { to = null, module = null,
   const why = to ? await storeRefusal(P, name, to) : null;
   if (why) throw fail(why);
   const exists = p => tree.some(f => eq(f, p));
-  const free = n => !taken.some(m => eq(m, n));
+  // (in the place its copy goes to, or the Library's, #9242)
+  const at = dirOf(to || src), free = n => !names.taken(n, at);
   const syms = {};
   for (const f of tree.filter(isSymbolFile)) { try { syms[f] = await P.readFile(name, f); } catch { /* skip */ } }
   // the copy's names for a suffix (null: by `to` / `module`)
@@ -108,7 +110,7 @@ export async function duplicateSource(P, name, path, { to = null, module = null,
     if (!isName(nu)) throw fail('The module name must start with a letter and contain only letters, digits and _.');
     const r = reservedError(nu);
     if (r) throw fail(`${r}: choose another name.`);
-    if (!free(nu)) throw fail(`A module named '${nu}' already exists.`);
+    if (!free(nu)) throw fail(takenMessage(nu, names.taken(nu, at), at));
   }
   for (const q of [p.path, p.hdlTo, p.sym?.to].filter(Boolean)) if (exists(q)) throw fail(`${q} already exists.`);
   // (`dry`: the copy's names only, nothing written: the interface's window prefilled with them)

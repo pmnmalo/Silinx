@@ -163,7 +163,7 @@ uiTest('#230 New Source: a Petri net, a truth table and the Petri Net Wizard ref
   for (const [type, name, msg] of [
     ['Petri Net', 'maj', 'xc3s250e/src/maj.vhd already exists: the HDL generated from the new source would be written there. Choose another name.'],
     ['Boolean Algebra', 'maj', 'xc3s250e/src/maj.vhd already exists: the HDL generated from the new source would be written there. Choose another name.'],
-    ['Boolean Algebra', 'parity', "A module named 'parity' already exists."],
+    ['Boolean Algebra', 'parity', "A module named 'parity' already exists in xc3s250e. Choose another name."],
   ]) {
     await page.menu('Project', 'Add Source…');
     await page.waitDialog('Add Source');
@@ -224,7 +224,7 @@ uiTest('#230 in Portuguese: the [Sem HDL] badge and its tip, Gerar Ficheiro HDL�
     await page.waitFor(() => document.querySelector('.dlg-overlay .wiz').innerText.includes('xc3s250e/src/notes.vhd já existe: o HDL gerado a partir da nova fonte seria escrito aí. Escolha outro nome.'), [], { what: 'the refusal in Portuguese' });
     await page.fill('.dlg-overlay .wiz-main input[type=text]', 'maj');
     await page.dialogButton('Concluir');
-    await page.waitFor(() => document.querySelector('.dlg-overlay .wiz').innerText.includes("Já existe um módulo chamado 'maj'."), [], { what: 'the module refusal in Portuguese' });
+    await page.waitFor(() => document.querySelector('.dlg-overlay .wiz').innerText.includes("Já existe um módulo chamado 'maj' em xc3s250e. Escolha outro nome."), [], { what: 'the module refusal in Portuguese' });
     await page.dialogButton('Cancelar');
     await page.waitNoDialog();
   } finally {

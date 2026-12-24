@@ -14,7 +14,7 @@ import { reservedError } from './reserved.js';
 import { syncDrawing } from './drawing-sync.js';
 import { isName } from './ident.js';
 import { isSymbolFile, renameSymbolFile } from './symbol-layout.js';
-import { takenMessage } from './bench-layout.js';
+import { projectNames, takenMessage } from './module-names.js';
 import { sourcesWithDrawn } from './drawn-sources.js';
 import { moduleConstraintsFiles } from './top-constraints.js';
 import { allOrNothing } from './take-back.js';
@@ -37,7 +37,8 @@ export async function projectModules(P, name, { parts = false, all = false } = {
   let lib;
   try { lib = compileForList(hdl); } catch { return []; }
   // (a circuit's ICs' modules are the circuit's, #4216)
-  const mods = (parts ? [...lib.modules.values()] : projectModulesOf(lib, hdl)).map(m => ({ name: m.name, file: m.file, lang: m.lang, kind: m.kind }));
+  const own = projectModulesOf(lib, hdl), kept = new Set(own);
+  const mods = (parts ? [...lib.modules.values()] : own).map(m => ({ name: m.name, file: m.file, lang: m.lang, kind: m.kind, ...(parts && !kept.has(m) && m.kind !== 'package' ? { part: true } : {}) }));
   if (!all) return mods;
   // (the library keeps one module a name: the other files that declare it, #10308)
   const { declaredNames } = await import('./device-sources.js');
@@ -61,7 +62,6 @@ async function rename(P, name, oldName, newName, { to = null, before = null, fil
   const fail = message => Object.assign(new Error(message), { rename: true });
   const named = (await projectModules(P, name, { all: true })).filter(m => eq(m.name, oldName) && m.kind !== 'package');
   const mod = named.find(m => m.file === file) ?? (file && named.find(m => placeOfFile(m.file) === placeOfFile(file))) ?? named[0];
-  const taken = await projectModules(P, name, { parts: true });
   if (!mod) throw fail(`no module '${oldName}' in the project's HDL files`);
   oldName = mod.name;
   const from = mod.file;
@@ -75,7 +75,8 @@ async function rename(P, name, oldName, newName, { to = null, before = null, fil
   if (!eq(newName, oldName)) {
     const r = reservedError(newName);
     if (r) throw fail(`${r}: choose another name.`);
-    if (taken.some(m => eq(m.name, newName))) throw fail(takenMessage(newName, taken.find(m => eq(m.name, newName))));
+    const taken = (await projectNames(P, name)).taken(newName, dirOf(to || from), [from]);
+    if (taken) throw fail(takenMessage(newName, taken, dirOf(to || from)));
   }
   if (to) {
     if (to.startsWith('/') || to.split('/').includes('..')) throw fail('Enter a file path inside the project.');

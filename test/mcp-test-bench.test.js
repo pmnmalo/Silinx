@@ -181,7 +181,7 @@ test('test_bench_wizard: the wizard\'s refusals', async () => {
   await fails('test_bench_wizard', { project: 'gates', module: 'nosuch' }, 'no design module \'nosuch\' in the project');
   await fails('test_bench_wizard', { project: 'gates', name: '1tb' }, 'Enter a valid test bench name (a letter, then letters, digits and _).');
   await fails('test_bench_wizard', { project: 'gates', name: 'process' }, '\'process\' is a reserved word of VHDL: choose another name.');
-  await fails('test_bench_wizard', { project: 'gates', name: 'tb_gates', language: 'verilog' }, 'A module named \'tb_gates\' already exists.');
+  await fails('test_bench_wizard', { project: 'gates', name: 'tb_gates', language: 'verilog' }, 'A module named \'tb_gates\' already exists in basys2. Choose another name.');
   await fails('test_bench_wizard', { project: 'gates', name: 'tb_gates' }, 'basys2/sim/tb_gates.vhd already exists: choose another name.');
   await fails('test_bench_wizard', { project: 'gates', name: 'tb_auto_vhd' }, 'basys2/sim/tb_auto_vhd.vhd already exists: choose another name.');
   await fails('test_bench_wizard', { project: 'blinky', module: 'prescaler', name: 'tb_x', clock: 'rst', reset: 'rst' }, 'The clock and the reset must be different ports.');

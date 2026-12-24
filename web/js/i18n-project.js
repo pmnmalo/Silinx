@@ -19,6 +19,9 @@ const kindPt = (k) => KIND_PT[k] ?? k.replace(/^a (\.\S+) file$/, 'um ficheiro $
 const devicePt = (d) => DEVICE_PT[d] ?? d.replace(/^an? /, 'de um ');
 const takesPt = (t) => (t === 'it takes no source' ? 'não recebe nenhuma fonte' : `recebe ${t.replace(/^it takes /, '').split(/, | and /).map((x) => KINDS_PT[x] ?? x).join(', ').replace(/, ([^,]+)$/, ' e $1')}`);
 
+// a place of a module, said (#9242)
+const inPlace = (p) => (p === 'the bench' ? 'na bancada' : p === 'the Library' ? 'na Biblioteca' : `em ${p}`);
+
 export const PROJECT_PT = {
   'Rename: nothing to rename.': 'Mudar o Nome: nada a mudar.',
   'Rename Signal': 'Mudar o Nome do Sinal',   // (a drawing's signal renamed everywhere: its command, its Undo, #7644)
@@ -121,7 +124,11 @@ export const PROJECT_PT_PATTERNS = [
   [/^(\w+) is a hand-written HDL module: it goes in an FPGA, not in (\S+) \(a microcontroller takes a drawing, its code made in its language\)$/, '$1 é um módulo HDL escrito à mão: vai para uma FPGA, não para $2 (um microcontrolador recebe um desenho, o seu código feito na sua linguagem)'],
   [/^(\w+) is in (the bench|the Library|\S+) already$/, (m, mod, p) => `${mod} já está ${p === 'the bench' ? 'na bancada' : p === 'the Library' ? 'na Biblioteca' : `em ${p}`}`],
   [/^(\S+) already exists: (the bench|\S+) has a file of that name$/, (m, f, p) => `${f} já existe: ${placePt(p, true)} tem um ficheiro com esse nome`],
-  [/^a module named '(\w+)' exists already: rename it first$/, "já existe um módulo chamado '$1': mude-lhe primeiro o nome"],
+  [/^(\S+): not imported: (A module named '\w+' already exists in .+|'\w+' is a Library module \(\S+\): the Library has .+)$/, (m, f, why) => `${f}: não importado: ${t(why)}`],
+  // (a name's place said, #9242: core/module-names.js takenMessage)
+  [/^a module named '(\w+)' exists already in (the bench|the Library|\w+): rename it first$/, (m, n, p) => `já existe um módulo chamado '${n}' ${inPlace(p)}: mude-lhe primeiro o nome`],
+  [/^A module named '(\w+)' already exists in (the bench|\w+)(: a Library module's name is every device's)?\. Choose another name\.$/, (m, n, p, l) => `Já existe um módulo chamado '${n}' ${inPlace(p)}${l ? ': o nome de um módulo da Biblioteca é de todos os dispositivos' : ''}. Escolha outro nome.`],
+  [/^'(\w+)' is a Library module \((\S+)\): the Library has one of that name already\. Choose another name\.$/, "'$1' é um módulo da Biblioteca ($2): a Biblioteca já tem um com esse nome. Escolha outro nome."],
   [/^Project "(.+)": its bench moved to its root, (\S+) \((\S+) before\), its version before kept\.$/, 'Projeto "$1": a sua bancada foi movida para a sua raiz, $2 ($3 antes), guardada antes a sua versão.'],
   // (its device's settings on its bench's part, format 5's, #7892)
   [/^Project "(.+)": its device's settings \((.+)\) on its bench's part, (\S+), its version before kept\.$/, 'Projeto "$1": as definições do seu dispositivo ($2) na sua peça da bancada, $3, guardada antes a sua versão.'],

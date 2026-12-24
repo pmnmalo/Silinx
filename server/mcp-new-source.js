@@ -22,7 +22,8 @@ import { systemOnBench } from '../core/project-devices.js';
 import { SOURCE_LANGUAGE_VALUES, asSourceChoice, hdlExtOf, hdlOf, languageName, languageOf, pathDeviceLanguage, sourceLanguageIn } from '../core/preferred-language.js';
 import { deviceSub, deviceDir, inDeviceLocation } from '../core/import-source.js';
 import { benchLoneOf, benchNodesOf } from '../core/bench-devices.js';
-import { takenMessage, LIBRARY_NODE } from '../core/bench-layout.js';
+import { LIBRARY_NODE } from '../core/bench-layout.js';
+import { projectNames, takenMessage } from '../core/module-names.js';
 import { benchTexts } from './bench-texts.js';
 /** The device a new or imported source goes to (#5873, core/source-types.js devicePlace): a multi-device project's node `node`,
  *  else the node whose folder `location` is in, else its first FPGA node (else its first with sources); a project with
@@ -179,7 +180,7 @@ export const NEW_SOURCE_TOOLS = [
       let lib = null;
       try { lib = compile(hdl); } catch { /* none */ }
       const mods = lib ? [...lib.modules.values()] : [];
-      const taken = m => mods.find(x => x.name.toLowerCase() === m.toLowerCase());
+      const names = await projectNames(P, name), taken = m => names.taken(m, rel);   // (in its place, or the Library's, #9242)
       // the module named as the file (a drawing, a test bench, a package, a C function): not a reserved word
       if (!['module', 'mem', 'lab', 'ps', 'sketch', 'c_source', 'cpp_source', 'assembly', 'c_header', 'python'].includes(type)) {
         const r = reservedError(ident(file));
@@ -187,7 +188,7 @@ export const NEW_SOURCE_TOOLS = [
       }
       // a drawing: its module (named as the file) and its HDL file free (#230)
       if (DRAWN.includes(type)) {
-        if (taken(ident(file))) throw toolError(takenMessage(ident(file), taken(ident(file))));
+        if (taken(ident(file))) throw toolError(takenMessage(ident(file), taken(ident(file)), rel));
         const { drawnHdlPath } = await import('../core/view-hdl.js');
         const hdl = drawnHdlPath(rel, ident(file), lang);
         if (tree.includes(hdl)) throw toolError(`${hdl} already exists: the HDL generated from the new source would be written there. Choose another name.`);
@@ -201,7 +202,7 @@ export const NEW_SOURCE_TOOLS = [
         if (r) throw toolError(`${r}: choose another name.`);
         for (const p of opts.ports) if (!NAME_RE.test(p.name)) throw toolError(`Invalid port name '${p.name}'.`);
         if (new Set(opts.ports.map(p => p.name.toLowerCase())).size !== opts.ports.length) throw toolError('Duplicate port names.');
-        if (taken(opts.entity)) throw toolError(takenMessage(opts.entity, taken(opts.entity)));
+        if (taken(opts.entity)) throw toolError(takenMessage(opts.entity, taken(opts.entity), rel));
         opts.arch = String(architecture || 'Behavioral').trim();
         if (lang === 'vhdl' && !NAME_RE.test(opts.arch)) throw toolError('Invalid architecture name.');
       } else if (portList !== undefined || architecture !== undefined) throw toolError('ports and architecture: a module\'s');
@@ -219,7 +220,7 @@ export const NEW_SOURCE_TOOLS = [
         const drawn = m ? null : (await (await import('../core/rename-module.js')).projectModules(P, name)).find(x => x.name.toLowerCase() === String(uutName || '').toLowerCase());
         if ((m || drawn) && onBench((m || drawn).file)) throw toolError(B.benchTestBenchRefusal((m || drawn).name));
         if (!m) throw toolError(uutName ? `no module '${uutName}' in the project's HDL files` : 'module: the module the test bench tests (the project has no top)');
-        if (taken(ident(file))) throw toolError(takenMessage(ident(file), taken(ident(file))));
+        if (taken(ident(file))) throw toolError(takenMessage(ident(file), taken(ident(file)), rel));
         const { uutInfo } = await import('../core/uut-info.js');
         opts.uut = uutInfo({ name: m.name, lang: m.lang, mod: m });
       } else if (module !== undefined && type !== 'module') throw toolError('module: a module\'s name, or the module a test bench tests');

@@ -8,7 +8,8 @@ import { reservedError } from './reserved.js';
 import { withBoardPs } from './zynq-ps.js';
 import { CONSTRAINTS_FORMATS } from '../packages/silinx-fpga/src/parts.js';
 import { isName } from './ident.js';
-import { inLibrary, takenMessage } from './bench-layout.js';
+import { inLibrary } from './bench-layout.js';
+import { nameTaken, takenMessage } from './module-names.js';
 import { systemOnBench } from './project-devices.js';
 
 /** The associations of a copy: All, Implementation only, Simulation only (Import Test Bench's). */
@@ -34,10 +35,10 @@ export function importSourcePath(name, role, node = null, { ps = false, device =
 
 const VIEW = /\.(sch|asm|tt|bool|fsm|pn|circ|regs)\.json$/i;
 /** The Library's modules among the project's sources `sources` ([{ path, text }]; a drawing's text not needed): [{ name, file }],
- *  an HDL file's entities and modules, a drawing's by its file's name (#7732: an import's names checked against them). */
-export function libraryModules(sources = []) {
+ *  an HDL file's entities and modules, a drawing's by its file's name; `all`: every place's, #9242 (#7732: an import's names checked against them). */
+export function libraryModules(sources = [], { all = false } = {}) {
   const out = [];
-  for (const s of sources.filter((x) => inLibrary(x.path))) {
+  for (const s of sources.filter((x) => all || inLibrary(x.path))) {
     if (VIEW.test(s.path)) { out.push({ name: s.path.split('/').pop().replace(VIEW, ''), file: s.path }); continue; }
     if (!/\.(vhdl?|v|sv)$/i.test(s.path)) continue;
     for (const m of String(s.text ?? '').replace(/--[^\n]*|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, '').matchAll(/\b(?:entity|module)\s+([A-Za-z_][\w$]*)/gi)) out.push({ name: m[1], file: s.path });
@@ -45,28 +46,27 @@ export function libraryModules(sources = []) {
   return out;
 }
 
-// the module of `library` an imported file (`name`, its `text`) declares, or null (#7732, #7428: a device's or the bench's module
+// the module of `library` (any place's, #9242) that takes a name an imported file (`name`, its `text`) declares, or null (#7732, #7428: a device's or the bench's module
 // cannot take a Library module's name): an HDL file's entities and modules, a drawing's name
-function libraryClash(name, text, library) {
+function libraryClash(name, text, library, path, devices) {
   if (!library.length) return null;
-  const eq = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
   if (VIEW.test(name)) {
     let n = null;
     try { n = JSON.parse(text)?.name; } catch { /* not a drawing */ }
     const own = n || name.replace(VIEW, '');
-    return library.find((m) => eq(m.name, own)) ?? null;
+    return nameTaken(library, own, path, [], devices);
   }
   if (!/\.(vhdl?|v|sv)$/i.test(name)) return null;
   const mine = libraryModules([{ path: `lib/${name}`, text }]).map((m) => m.name);
-  return library.find((m) => mine.some((x) => eq(x, m.name))) ?? null;
+  return mine.map((x) => nameTaken(library, x, path, [], devices)).find(Boolean) ?? null;
 }
 
 /** One file's copy (`name` its name, `data` its bytes; `node` a System's node, its folder's; `ps`: into its PS's ps/,
  *  #6100): { path, text, warning } to
  *  write (`warning`: the gate's, or null), or { path, refused: 'gate' | 'reserved' | 'taken', message } (the console's
- *  warning, or the alert's text). `library`: the Library's modules (libraryModules'): a copy outside lib/ declaring one of
- *  their names refused (#7732). */
-export function importSourceFile(name, data, role, node = null, { ps = false, device = null, library = [] } = {}) {
+ *  warning, or the alert's text). `library`: the project's modules (libraryModules'; the Library's
+ *  alone when no more are given): a copy declaring a name its place or the Library has refused (#7732, #9242); `devices`: the project's devices' ids. */
+export function importSourceFile(name, data, role, node = null, { ps = false, device = null, library = [], devices = null } = {}) {
   const path = importSourcePath(name, role, node, { ps, device });
   let text, warning = null;
   try {
@@ -85,8 +85,8 @@ export function importSourceFile(name, data, role, node = null, { ps = false, de
     if (bad) return { path, refused: 'reserved', message: `${name}: ${bad}: rename the module in the file first.` };
   }
   // (a Library module's name, outside the Library: refused, #7732, #7428)
-  const clash = inLibrary(path) ? null : libraryClash(name, text, library);
-  if (clash) return { path, refused: 'taken', message: `${name}: not imported: ${takenMessage(clash.name, clash)}` };
+  const clash = libraryClash(name, text, library.filter((m) => m.drawing !== path), path, devices);   // (`drawing`: the one its HDL is made from, replaced)
+  if (clash) return { path, refused: 'taken', message: `${name}: not imported: ${takenMessage(clash.name, clash, path)}` };
   return { path, text, warning };
 }
 

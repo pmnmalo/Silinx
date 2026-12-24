@@ -114,7 +114,7 @@ test('the Spartan-6: a PLL\'s outputs and phases, a dual-port block RAM in halve
 test('the wizards\' refusals', async () => {
   await fails('clock_manager', { project: 'p', name: 'k1', input_mhz: 500 }, 'The DCM\'s input (500.000 MHz) is out of the DLL\'s range, 5 to 240 MHz: divide the input by 2.\nCLK0 (500.000 MHz) is out of its range, 5 to 240 MHz.');
   await fails('clock_manager', { project: 'p', name: 'clkgen' }, 'basys2/src/clkgen.vhd already exists: choose another name (or edit it).');
-  await fails('clock_manager', { project: 'p', name: 'bram', location: 'gen' }, 'A module named \'bram\' already exists.');
+  await fails('clock_manager', { project: 'p', name: 'bram', location: 'gen' }, 'A module named \'bram\' already exists in basys2. Choose another name.');
   await fails('clock_manager', { project: 'p', name: 'k2', outputs: [{ pin: 'CLK0', port: 'signal' }] }, 'Output CLK0: \'signal\' is a reserved word of VHDL.');
   await fails('clock_manager', { project: 'p', name: 'k3', reset: 'clk_in' }, 'Two ports have the same name.');
   await fails('clock_manager', { project: 'p', edit: 'basys2/src/bram.vhd' }, 'basys2/src/bram.vhd was not made by the Clocking Wizard');

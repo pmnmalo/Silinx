@@ -270,8 +270,8 @@ export function renderHierarchy() {
   }
   // a module defined again in another file (#1303): the library uses the last one ("module … redefined", a warning); the
   // other file's row kept, marked, so that the clash is seen and its source opened; another device's of its name is no
-  // clash (#10308): its own row, unmarked
-  const place = f => (sysRow ? nodeOfPath(f, sysRow.ids) ?? (inLibrary(f) ? 'lib/' : null) : null);
+  // clash (#10308), nor the bench's (#9242): its own row, unmarked, its menu with its module's top and moves
+  const place = f => (sysRow ? nodeOfPath(f, sysRow.ids) ?? (inLibrary(f) ? 'lib/' : 'bench/') : null);
   const isTwin = (a, b) => !!place(a) && !!place(b) && place(a) !== place(b);
   for (const p of lib.parsed) for (const u of p.units) {
     const used = u.kind === 'module' && !u.entityOnly ? lib.modules.get(u.name) : null;
@@ -281,7 +281,7 @@ export function renderHierarchy() {
     const drawn = designState.hdlToSch?.[p.file];
     const twin = isTwin(p.file, used.file), name = (drawn || p.file).split('/').pop();
     const it = treeItem({ label: u.name, meta: twin ? `(${name})` : `(${name}, redefined in ${used.file.split('/').pop()})`, ico: twin ? (/\.vhdl?$/i.test(p.file) ? 'vhdl' : 'verilog') : 'warn', key: `dup:${p.file}:${u.name}`, source: { file: p.file, pair: false },
-      onSelect: () => select({ type: 'file', file: p.file }), onOpen: () => (drawn ? openView(drawn) : openFile(p.file, u.loc?.line)), onContext: e => fileContextMenu(e, p.file) });
+      onSelect: () => select({ type: 'file', file: p.file }), onOpen: () => (drawn ? openView(drawn) : openFile(p.file, u.loc?.line)), onContext: e => (twin ? rowContextMenu(e, x => fileContextMenu(x, p.file, { mod: u.name })) : fileContextMenu(e, p.file)) });
     it.setLeaf(); under(p.file).append(it.li);
   }
   sysRow?.finish();   // (a node's branch with no row: a leaf, #5488)

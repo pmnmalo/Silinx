@@ -92,7 +92,9 @@ test('#7732 importSourceFile: a copy declaring a Library module\'s name refused 
   const d = importSourceFile('t2.fsm.json', enc(JSON.stringify({ name: 'traffic', states: [] })), 'design', 'u1', { library });
   assert.deepEqual({ refused: d.refused, message: d.message }, taken('t2.fsm.json', 'traffic', 'lib/traffic.fsm.json'));
   // (into the Library itself: its own file; another name; no Library: copied)
-  assert.equal(importSourceFile('b.vhd', enc('entity bool is end;'), 'design', 'lib', { library }).refused, undefined);
+  assert.equal(importSourceFile('bool.vhd', enc('entity bool is end;'), 'design', 'lib', { library }).refused, undefined);
+  // (another file of the Library's declaring it: the same clash, #9242)
+  assert.match(importSourceFile('b.vhd', enc('entity bool is end;'), 'design', 'lib', { library }).message, /'bool' is a Library module \(lib\/bool\.vhd\): the Library has one of that name already\./);
   assert.equal(importSourceFile('c.vhd', enc('-- entity bool\nentity boolx is end;'), 'design', 'u1', { library }).refused, undefined);
   assert.equal(importSourceFile('x.vhd', enc('entity bool is end;'), 'design', 'u1').refused, undefined);
 });

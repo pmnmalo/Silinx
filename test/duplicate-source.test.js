@@ -89,8 +89,8 @@ test('refusals: a name taken, an invalid or reserved name, a path taken, build/,
   await P.writeFile('b', 'doc/board.png', 'x');
   const s = await snapshot('b');
   const refused = async (args, message) => assert.rejects(D.duplicateSource(P, 'b', ...args), { duplicate: true, message });
-  await refused(['basys2/src/knight.vhd', { module: 'top' }], 'A module named \'top\' already exists.');
-  await refused(['basys2/src/knight.vhd', { module: 'Top' }], 'A module named \'Top\' already exists.');
+  await refused(['basys2/src/knight.vhd', { module: 'top' }], 'A module named \'top\' already exists in basys2. Choose another name.');
+  await refused(['basys2/src/knight.vhd', { module: 'Top' }], 'A module named \'Top\' already exists in basys2. Choose another name.');
   await refused(['basys2/src/knight.vhd', { module: '2x' }], 'The module name must start with a letter and contain only letters, digits and _.');
   await refused(['basys2/src/knight.vhd', { module: 'entity' }], '\'entity\' is a reserved word of VHDL: choose another name.');
   await refused(['basys2/src/knight.vhd', { to: 'basys2/src/top.vhd', module: 'k2' }], 'basys2/src/top.vhd already exists.');
@@ -168,6 +168,6 @@ test('the copies of the other drawings (lock: a Petri net, a circuit, a truth ta
 
 test('rename_file: to needed without copy; a copy\'s refusals said', async () => {
   await fails('rename_file', { project: 'g', from: 'basys2/src/gates.sch.json' }, 'to: the new path in the project');
-  await fails('rename_file', { project: 'g', from: 'basys2/src/gates.sch.json', to: 'basys2/src/gates_copy.sch.json', copy: true }, 'A module named \'gates_copy\' already exists.');
+  await fails('rename_file', { project: 'g', from: 'basys2/src/gates.sch.json', to: 'basys2/src/gates_copy.sch.json', copy: true }, 'A module named \'gates_copy\' already exists in basys2. Choose another name.');
   await fails('rename_file', { project: 'g', from: 'basys2/src/nothing.vhd', copy: true }, 'no file \'basys2/src/nothing.vhd\' in the project');
 });

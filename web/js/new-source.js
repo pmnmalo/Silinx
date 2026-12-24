@@ -21,7 +21,7 @@ import { psOfBoard, boardPsRefusal, withBoardPs, PS_IMPORTS } from '/core/zynq-p
 import { sourceTypesOf, noSourcesText, sourceExtOf, importsOf, importAcceptOf } from '/core/source-types.js';
 import { hdlExtOf, hdlOf, languageName, languageOf, pathDeviceLanguage, sourceLanguageIn } from '/core/preferred-language.js';
 import { deviceSub } from '/core/import-source.js';
-import { takenMessage } from '/core/bench-layout.js';
+import { takenMessage } from '/core/module-names.js';
 export { cTemplate, cppTemplate } from './c-templates.js';
 
 const SOURCE_TYPES = [
@@ -168,7 +168,7 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
       // a drawing: its module (named as the file) and its HDL file must be free (#230)
       if (isView(p)) {
         const mod = n.split('/').pop().replace(/[^A-Za-z0-9_]/g, '_');
-        if (moduleElsewhere(mod, p)) return takenMessage(mod, moduleElsewhere(mod, p));
+        if (moduleElsewhere(mod, p)) return takenMessage(mod, moduleElsewhere(mod, p), p);
         const taken = drawnHdlTaken(p, mod, resolved());
         if (taken) return taken;
       }
@@ -186,7 +186,7 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
     const r = reservedError(mod);
     if (r) return `${r}: choose another name.`;
     const p = `${where()}/${nameOf()}${extOf(st)}`;
-    if (moduleElsewhere(mod, p)) return takenMessage(mod, moduleElsewhere(mod, p));
+    if (moduleElsewhere(mod, p)) return takenMessage(mod, moduleElsewhere(mod, p), p);
     return isView(p) ? drawnHdlTaken(p, mod, resolved()) : null;
   };
   // ports page (modules)

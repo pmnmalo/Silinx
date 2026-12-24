@@ -296,10 +296,15 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     selected after Set or Unset, never another device's row of the same module), marked as the top (its icon, bold)
     only under the device whose top it is (#8299); a module listed from elsewhere is said as no Library module, and a project of
     before has its listed modules moved into `lib/` as it opens (`core/library-migrate.js`). A module's name is unique in
-    the whole project for now, not per device (#7428's comment): a name taken anywhere is refused, a Library module's
-    with its own words (`core/bench-layout.js` takenMessage: New Source, the wizards, Rename, the MCP; Import Source and
-    `import_source` refuse a copy outside `lib/` declaring a Library module's name, the other files copied, #7732). Two devices whose files declare one name all the same (written, edited or copied
-    in by hand: each its own `top`) each use their own (#10308, `core/device-sources.js`): what a device's run (Try it,
+    its place, a device's folder or the bench (#9242, `core/module-names.js`): two devices, or a device and the bench, may each
+    have a `counter`. A Library module's name is every place's: no device's nor the bench's module takes it, and no module
+    goes into `lib/` with a name another place has. New Source, the wizards, Rename, Duplicate, Import Source (the other
+    files copied, #7732; into `lib/`, a name another Library file declares too, but over the same file), Move to ▸, Move to Library, the copies they leave and their MCP tools refuse a name that is taken,
+    naming the place that has it ("already exists in basys2"); a circuit's ICs' modules (#4216) are taken everywhere. A
+    project that has such a clash already opens and builds as it did: only a new name is refused. An Undo of a delete puts the file back though its name was
+    taken since. A move or a copy of a module takes the one of its row's place; the MCP's `rename_module`, `move_module`, `move_to_library` and
+    `copy_module`, given a name several places have, ask whose (`node`), naming them. Two devices whose files declare one name
+    (each its own `top`) each use their own (#10308, `core/device-sources.js`): what a device's run (Try it,
     Simulate Bench, Simulate Node, on both engines), its Check Syntax, Check Bench, I/O Pin Planning and Set as Top
     Module read is its folder's module, then the Library's, then the rest of the project's (of several there, the last read); its build reads its folder
     and the Library's modules it lists alone, in the same order. Only the module (entity with its architectures, package) whose
