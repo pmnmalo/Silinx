@@ -25,10 +25,11 @@ export function sortedNetlistText(text) {
  * Yosys's netlist (sortedNetlistText's) as the fork's packer reads it: each I/O buffer of phys (physS6's, of the same
  * netlist) with its port bit (PORT) and that port's constraints (LOC, IOSTANDARD, DRIVE, SLEW, PULL); with the device,
  * each BSCAN_SPARTAN6 with its BEL, the site of its JTAG chain (BSCAN_X0Y<chain - 1>: the site decides the chain, #3766;
- * nextpnr-spartan6 0.5.1 keeps it). An I/O buffer whose port has no LOC is nextpnr's to place (#4776; before, #4374, on
+ * nextpnr-spartan6 0.5.1 keeps it). An I/O buffer whose port has no LOC is nextpnr's to place, but a clock input
+ * (clockPads: Map instance name -> pad, clock-lines.js's, #9905) (#4776; before, #4374, on
  * the pad Silinx's placer gave it).
  */
-export function packInput(text, phys, device = null) {
+export function packInput(text, phys, device = null, clockPads = new Map()) {
   const j = JSON.parse(text);
   const mod = topModule(j);
   const keys = Object.keys(mod.cells);
@@ -39,7 +40,7 @@ export function packInput(text, phys, device = null) {
     }
     if (inst.kind !== 'iob') continue;
     const c = mod.cells[keys[inst.cell]], a = inst.cons || {};
-    c.attributes = { ...c.attributes, PORT: inst.port, ...(inst.loc ? { LOC: inst.loc } : {}), ...(a.iostandard ? { IOSTANDARD: a.iostandard } : {}),
+    c.attributes = { ...c.attributes, PORT: inst.port, ...(inst.loc || clockPads.has(inst.name) ? { LOC: inst.loc || clockPads.get(inst.name) } : {}), ...(a.iostandard ? { IOSTANDARD: a.iostandard } : {}),
       ...(a.drive ? { DRIVE: String(a.drive) } : {}), ...(a.slew ? { SLEW: a.slew } : {}), ...(a.pull ? { PULL: a.pull } : {}) };
   }
   return j;

@@ -2,7 +2,7 @@
 // places everything else, since Silinx's own placer, fpga/s6/place.js, was removed), by the rules Silinx's placer had,
 // in its words (browser + Node): each I/O buffer with a LOC on its pad (bonded, one port a pad, the I/Os of a bank of one
 // VCCO); a global buffer driven by a pad on the BUFGMUX that pad's dedicated clock path reaches (a GCLK pin: a clock
-// input without a LOC takes the first free one, of its bank's VCCO), other ones on the free BUFGMUX in order, a clock on
+// input without a LOC takes a free one of its bank's VCCO, whose clock line reaches most of the device: clock-lines.js), other ones on the free BUFGMUX in order, a clock on
 // a pad no dedicated path leaves a warning; every other port without a LOC on the first free bonded pad of its bank's
 // VCCO (nextpnr would take an unbonded one for a site cell's I/O buffer, #4950: until its fork keeps them off); each
 // BSCAN on the site of its JTAG chain (#3766). nextpnr's own packer (nextpnr's Map, fpga/s6/nextpnr-pack.js packInput)
@@ -11,6 +11,7 @@
 //   fixedSitesS6(phys, sites) -> { fixed: Map instance name -> site name, warnings }   (a PlaceError when one cannot be)
 import { PlaceError } from '../place-common.js';
 import { vccoOfStandard } from '../device-sites.js';
+import { clockPad } from './clock-lines.js';
 
 export { PlaceError };
 
@@ -39,8 +40,8 @@ export function fixedSitesS6(phys, sites) {
     const src = inputOf(insts.indexOf(inst))?.driver;
     const io = src && insts[src.inst].kind === 'iob' ? insts[src.inst] : null;
     if (io && !fixed.has(io.name)) {
-      // a clock input without a LOC: a free clock-capable pad whose buffer is free
-      const pad = [...sites.pads.values()].find(p => !owner.has(p.name) && bankOk(p, vccoOfIob(io)) && p.bufg.some(b => !owner.has(b)));
+      // a clock input without a LOC: a free clock-capable pad whose buffer is free, its line reaching most of the device (#9905)
+      const pad = clockPad(sites, { pad: p => !owner.has(p.name) && bankOk(p, vccoOfIob(io)), bufg: b => !owner.has(b) });
       if (pad) fixPad(io, pad);
     }
     const pad = io && fixed.has(io.name) ? sites.pads.get(fixed.get(io.name)) : null;

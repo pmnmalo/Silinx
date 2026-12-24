@@ -86,9 +86,9 @@ export function wireDelay(w, c) {
 /**
  * The arcs function of a design for timingGraph (instArcs's shape: { comb, setup, clkToOut, input, output, clock }):
  * a slice's by its settings and site class, a block RAM's and a DSP48A1's on their pins in use, an IOB's input (I,
- * Tiopi) and output (O, Tioop).
+ * Tiopi) and output (O, Tioop). lutRams false: without the LUT RAMs' (nextpnr's netlist, nextpnr.js).
  */
-export function arcsS6(design, model = S6_SPEED_3) {
+export function arcsS6(design, model = S6_SPEED_3, { lutRams = true } = {}) {
   const ins = new Map(), outs = new Map(), add = (m, i, p) => (m.get(i) ?? m.set(i, []).get(i)).push(p);
   for (const n of design.nets) { for (const p of n.inpins) add(ins, p.inst, p.pin); for (const p of n.outpins) add(outs, p.inst, p.pin); }
   return inst => {
@@ -98,7 +98,7 @@ export function arcsS6(design, model = S6_SPEED_3) {
       if ((ins.get(inst.name) ?? []).includes('O')) out.output.push(['O', model.pad.Tioop]);
       return out;
     }
-    const a = /^SLICE/.test(inst.type) ? sliceArcs6(inst, { ...model.arcs, ...(model.arcs.classes?.[siteClass(inst)] ?? {}) })
+    const a = /^SLICE/.test(inst.type) ? sliceArcs6(inst, { ...model.arcs, ...(model.arcs.classes?.[siteClass(inst)] ?? {}) }, lutRams ? ins.get(inst.name) : [])
       : hardArcs6(inst, ins.get(inst.name) ?? [], outs.get(inst.name) ?? [], model.arcs);
     return { ...out, ...a, clock: a.setup.length + a.clkToOut.length > 0 };
   };

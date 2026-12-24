@@ -36,8 +36,9 @@ export function timingParam(inst, arcs, ins) {
   const clocks = ins.filter(p => S6_CLOCK_PIN.test(p));
   const out = a.comb.map(([f, t, d]) => `c ${f} ${t} ${ps(d)}`);
   if (clocks.length) {
-    const inverted = inst.cfg?.some(c => c.attr === 'CLKINV' && c.value === 'CLK_B');
-    for (const c of clocks) out.push(`k ${c} ${inverted ? 'f' : 'r'}`);
+    // (a slice's clock, or a block RAM port's: its own inversion)
+    const inverted = clock => inst.cfg?.some(c => c.attr === `${clock}INV` && c.value === `${clock}_B`);
+    for (const c of clocks) out.push(`k ${c} ${inverted(c) ? 'f' : 'r'}`);
     // (a pin's setup, its longest)
     const setup = new Map();
     for (const [p, d] of a.setup) if (ins.includes(p)) setup.set(p, Math.max(setup.get(p) ?? 0, d));
@@ -59,7 +60,9 @@ const str = s => `${s} `;
  */
 export function siteNetlist(design, { top = design.name, fixed = new Map(), chains = [], generalOk = new Set(), device }) {
   const cells = {}, netnames = {};
-  const arcs = arcsS6(design, speedModelS6(design.part));   // (the part's grade's delays, #7066)
+  // (the part's grade's delays, #7066; a LUT RAM's setups are not measured ones: they judge a routing, periodOf's, they do
+  // not steer it, #9905)
+  const arcs = arcsS6(design, speedModelS6(design.part), { lutRams: false });
   const ins = new Map();
   for (const inst of design.insts) {
     cells[inst.name] = { type: cellType(inst.type), port_directions: {}, connections: {}, attributes: {}, parameters: {} };

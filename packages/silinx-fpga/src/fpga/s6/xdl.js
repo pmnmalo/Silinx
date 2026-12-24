@@ -8,7 +8,7 @@
 //     source an XDL_DUMMY instance of the TIEOFF (as ISE; xdl -xdl2ncd refuses a power net with no source)
 //   lutEquation(init bits, inputs) -> 'O6' / 'O5' equation of XDL ('(A1*~A2)+…', '0', '1')
 import { paramBits, paramInt } from '../netlist.js';
-import { AND2L, ffKind } from './pack.js';
+import { AND2L, ffKind, memFalling } from './pack.js';
 import { tieoffFor } from './tieoffs.js';
 import { MEM_TYPE } from './phys-mem.js';
 import { memPosCfg, memSliceCfg } from './xdl-mem.js';
@@ -125,8 +125,8 @@ export function placedXdlS6(nl, packed, phys, placement, { part, name = 'top', d
       put(`${p}USED`, '', drives[i].has(p) ? '0' : '#OFF');
     });
     const and2l = s.ctrl === AND2L;
-    // (a SLICEM's RAMs and shift registers: the clock as it is, CE their write enable, no storage element beside them)
-    put('CLKINV', '', and2l ? 'CLK_B' : kind ? (s.ctrl.split(':')[1] === '1' ? 'CLK_B' : 'CLK') : s.mem ? 'CLK' : '#OFF');
+    // (a SLICEM's RAMs and shift registers: CE their write enable, no storage element beside them)
+    put('CLKINV', '', and2l ? 'CLK_B' : kind ? (s.ctrl.split(':')[1] === '1' ? 'CLK_B' : 'CLK') : s.mem ? (memFalling(s.mem) ? 'CLK_B' : 'CLK') : '#OFF');
     put('CEUSED', '', takes[i].has('CE') && !s.mem ? '0' : '#OFF');
     if (s.mem) memSliceCfg(cells, s, put);
     put('SRUSED', '', takes[i].has('SR') ? '0' : '#OFF');
@@ -190,7 +190,8 @@ export function placedXdlS6(nl, packed, phys, placement, { part, name = 'top', d
     const r8 = type === 'RAMB8BWER';
     const inv = r8 ? ['CLKAWRCLK', 'CLKBRDCLK', 'ENAWREN', 'ENBRDEN', 'REGCEA', 'REGCEBREGCE', 'RSTA', 'RSTBRST', 'WEAWEL0', 'WEAWEL1', 'WEBWEU0', 'WEBWEU1']
       : ['CLKA', 'CLKB', 'ENA', 'ENB', 'REGCEA', 'REGCEB', 'RSTA', 'RSTB', 'WEA0', 'WEA1', 'WEA2', 'WEA3', 'WEB0', 'WEB1', 'WEB2', 'WEB3'];
-    for (const p of inv) put(`${p}INV`, '', p);
+    // (a port's clock on the falling edge: the block's own inversion, #9905)
+    for (const p of inv) put(`${p}INV`, '', paramInt(P[`IS_${p}_INVERTED`], 0) & 1 ? `${p}_B` : p);
     put('DATA_WIDTH_A', '', String(paramInt(P.DATA_WIDTH_A, r8 ? 18 : 36)));
     put('DATA_WIDTH_B', '', String(paramInt(P.DATA_WIDTH_B, r8 ? 18 : 36)));
     put('DOA_REG', '', String(paramInt(P.DOA_REG, 0)));

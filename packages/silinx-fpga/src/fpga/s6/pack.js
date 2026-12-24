@@ -88,12 +88,21 @@ export function ctrlKey(c) {
   const sr = k.sr ? c.pins[k.sr] ?? 0 : 0;
   return `${clk}:${k.neg ? 1 : 0}:${ce}:${sr}:${sr === 0 ? '-' : k.async ? 'a' : 's'}:${k.latch ? 'L' : 'F'}`;
 }
-// the control key of a SLICEM's RAM / shift register cell: its clock, write / clock enable, and (a RAM) write address
+// the control key of a SLICEM's RAM / shift register cell: its clock, write / clock enable, (a RAM) write address, and the falling edge
 function memKey(c) {
   const m = MEM[c.type];
   const clk = c.pins[m.srl ? 'CLK' : 'WCLK'] ?? 0, we = c.pins[m.srl ? 'CE' : 'WE'] ?? 1;
   const addr = m.srl ? [] : Array.from({ length: m.n }, (_, i) => c.pins[`${m.addr}<${i}>`] ?? c.pins[`${m.addr}${i}`] ?? 0);
-  return `${m.srl ? 'srl' : 'ram'}:${clk}:${we}:${addr.join(',')}`;
+  const inv = paramInt(c.params[m.srl ? 'IS_CLK_INVERTED' : 'IS_WCLK_INVERTED'], 0) & 1;
+  return `${m.srl ? 'srl' : 'ram'}:${clk}:${we}:${addr.join(',')}${inv ? FALLING : ''}`;
+}
+const FALLING = ':n';
+/** Whether a memory slice's key (its mem) is of the clock's falling edge: the slice's CLKINV (#9905). */
+export const memFalling = key => key.endsWith(FALLING);
+/** Whether some of a design's memory slices differ by their clock's edge alone (nextpnr's packer would make them one). */
+export function memEdgesMixed(packed) {
+  const keys = new Set(packed.slices.map(s => s.mem).filter(Boolean));
+  return [...keys].some(k => memFalling(k) && keys.has(k.slice(0, -FALLING.length)));
 }
 
 const emptyPos = () => ({ o6: null, o5: null, ff: null, ff5: null, x: null, mux: null });
