@@ -1,12 +1,17 @@
 // #10249: two DCM switches ISE's designs use, missing from the Spartan-3E bit database: with their bits measured, the
-// router may use them on every chip that has them (the XC3S100E has no such tiles).
+// router may use them on every chip that has them (the XC3S100E has no such tiles). #10380: the rest of those tiles'
+// switches, on designs of Silinx's own (fixtures/fpga/dcm-switches.json.gz: the design, the SHA-256 of ISE's frames).
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import zlib from 'node:zlib';
 import { loadDeviceCache } from '../src/fpga/device-node.js';
 import { loadDb } from '../src/fpga/bitdb-node.js';
 import { featureBits, frameData, knownRouting } from '../src/fpga/bitgen.js';
 import { diffFrames } from '../src/fpga/bitstream.js';
 import { parseXdl } from '../src/xdl.js';
+import { solveSwitches } from '../research/s3e-bitstream/ana-dcmpips.mjs';
 
 const SWITCHES = [['DCM_BL_CENTER', 'DCM_LOCKED', 'OMUX0', ['6,57', '6,58']], ['DCM_TL_CENTER', 'GCLK0', 'DCM_CLKIN', ['4,44', '4,46']]];
 
@@ -44,4 +49,67 @@ test('each switch written on each chip sets the bits ISE sets there, and no othe
       assert.deepEqual(diffFrames(empty, frames).map(d => [d.frame, d.bit, d.value]), bits.map(b => [...b, 1]), `${part} ${pip}`);
     }
   }
+});
+
+const TYPES = ['TL', 'TR', 'BL', 'BR', 'H_TL', 'H_TR', 'H_BL', 'H_BR'].map(x => `DCM_${x}_CENTER`);
+const WANTED = (from, to) => /^DCM_(CLKIN|CLKFB|PSCLK|G1_B[123])$/.test(to) || (/^DCM_(LOCKED|PSDONE|STATUS[012])$/.test(from) && /^OMUX\d+$/.test(to));
+
+test('every switch into a DCM\'s clock, reset and phase shift inputs, and from its status outputs onto the output lines, is known on every chip (#10380)', () => {
+  for (const [part, tiles] of [['xc3s100ecp132-4', 2], ['xc3s250ecp132-4', 4], ['xc3s500efg320-4', 4], ['xc3s1200efg320-4', 8]]) {
+    const device = loadDeviceCache(part), { types } = loadDb(part), none = [];
+    let n = 0;
+    for (let k = 0; k < device.tileCount; k++) {
+      const type = device.tileNames[k].replace(/_X\d+Y\d+$/, '');
+      if (!TYPES.includes(type)) continue;
+      n++;
+      for (let i = 0; i < device.templates[device.tileTemplate[k]].from.length; i++) {
+        const { from, to, routethru } = device.pip(k, i);
+        if (!routethru && WANTED(from, to) && !featureBits(types[type], `${from}->${to}`)) none.push(`${type} ${from}->${to}`);
+      }
+    }
+    assert.equal(n, tiles, part);
+    assert.deepEqual(none, [], part);
+  }
+});
+
+test('a DCM switch has the same bits in all eight types of tile, and no two switches into one wire the same bits (#10380)', () => {
+  const { types } = loadDb('xc3s1200efg320-4'), of = new Map();
+  for (const type of TYPES) {
+    const into = new Map();
+    for (const [f] of types[type].feats) {
+      const [from, to] = f.split('->');
+      if (!to || !WANTED(from, to)) continue;
+      const bits = featureBits(types[type], f).map(String).sort().join(' '), at = `${to}: ${bits}`;
+      assert.equal(of.get(f) ?? bits, bits, `${type} ${f}`);
+      of.set(f, bits);
+      assert.equal(into.get(at), undefined, `${type} ${f}, ${into.get(at)}`);
+      into.set(at, f);
+    }
+  }
+  assert.ok(of.size > 200, String(of.size));
+});
+
+test('designs with a switch into every such wire of every DCM tile are written to the frames of ISE\'s bitstreams (#10380)', () => {
+  const sum = a => crypto.createHash('sha256').update(Buffer.from(a.buffer, a.byteOffset, a.byteLength)).digest('hex');
+  const designs = JSON.parse(zlib.gunzipSync(fs.readFileSync(new URL('fixtures/fpga/dcm-switches.json.gz', import.meta.url))));
+  assert.deepEqual(Object.keys(designs), ['xc3s250ecp132-4', 'xc3s500efg320-4', 'xc3s1200efg320-4']);
+  for (const [part, { xdl, frames }] of Object.entries(designs)) {
+    const r = frameData(parseXdl(xdl), loadDb(part));
+    assert.deepEqual(r.unknown, [], part);
+    assert.equal(sum(r.frames), frames, part);
+  }
+});
+
+test('ana-dcmpips: a switch\'s bits are those of every tile it is in; a neighbour\'s taken from it, a doubtful switch left out, a tile not explained said (#10380)', () => {
+  const use = (switches, ...bits) => ({ where: switches.join(), switches, bits: new Set(bits) });
+  const got = r => [Object.fromEntries([...r.bits].map(([s, b]) => [s, b.join(' ')])), [...r.doubt], r.wrong];
+  assert.deepEqual(got(solveSwitches([use(['A->X', 'C->Y'], '1,1', '2,2'), use(['A->X', 'D->Y'], '1,1', '3,3'), use(['B->X', 'C->Y'], '4,4', '2,2')])),
+    [{ 'A->X': '1,1', 'C->Y': '2,2', 'D->Y': '3,3', 'B->X': '4,4' }, [], []]);
+  // B is only ever beside C, whose bit C has without it too: C's, as no switch into X has it
+  assert.deepEqual(got(solveSwitches([use(['B->X', 'C->Y'], '4,4', '2,2'), use(['A->X', 'C->Y'], '1,1', '2,2'), use(['A->X', 'D->Y'], '1,1', '3,3')])),
+    [{ 'B->X': '4,4', 'C->Y': '2,2', 'A->X': '1,1', 'D->Y': '3,3' }, [], []]);
+  // two switches always together: nothing tells whose bits they are
+  assert.deepEqual(got(solveSwitches([use(['A->X', 'C->Y'], '1,1', '2,2')]))[1], ['A->X', 'C->Y']);
+  // a bit no switch of the tile has every time
+  assert.deepEqual(got(solveSwitches([use(['A->X'], '1,1'), use(['A->X'], '1,1', '9,9')]))[2], ['A->X']);
 });

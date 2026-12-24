@@ -1,4 +1,4 @@
-// The DCM tiles' switches a design can want (#10249): the clock inputs (CLKIN, CLKFB, PSCLK), the reset and phase shift
+// The DCM tiles' switches a design can want (#10380): the clock inputs (CLKIN, CLKFB, PSCLK), the reset and phase shift
 // controls (DCM_G1_B1-3: PSEN, PSINCDEC, RST) and the LOCKED, PSDONE and STATUS outputs onto the output multiplexer
 // (OMUXk), known or not. Each design has, in every DCM tile, one source on each of these inputs and one output on each line,
 // another in each tile and design, until every switch has been in one: the known ones check the others' method.
