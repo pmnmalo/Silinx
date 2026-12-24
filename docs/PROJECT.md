@@ -301,7 +301,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     goes into `lib/` with a name another place has. New Source, the wizards, Rename, Duplicate, Import Source (the other
     files copied, #7732; into `lib/`, a name another Library file declares too, but over the same file), Move to ▸, Move to Library, the copies they leave and their MCP tools refuse a name that is taken,
     naming the place that has it ("already exists in basys2"); a circuit's ICs' modules (#4216) are taken everywhere. A
-    project that has such a clash already opens and builds as it did: only a new name is refused. An Undo of a delete puts the file back though its name was
+    project that has such a clash already opens and builds as it did: only a new name is refused. A module removed takes with it its own
+    place's uses and constraints file, not another's of its name; an Undo of a delete puts the file back though its name was
     taken since. A move or a copy of a module takes the one of its row's place; the MCP's `rename_module`, `move_module`, `move_to_library` and
     `copy_module`, given a name several places have, ask whose (`node`), naming them. Two devices whose files declare one name
     (each its own `top`) each use their own (#10308, `core/device-sources.js`): what a device's run (Try it,
