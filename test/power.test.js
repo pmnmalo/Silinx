@@ -115,8 +115,8 @@ test('estimatePower: the static power of the device, the dynamic power by clocks
   close(e33.ios.find(i => i.name === 'led').mw, K.outputPerRate25 * 12.5 * (3.3 / 2.5) ** 2, 'LVCMOS33');
   assert.deepEqual(e33.supplies.map(s => s.name), ['Vccint', 'Vccaux', 'Vcco33', 'Vcco25']);
   // no PERIOD, an unknown device: said
-  const w = estimatePower(d, { device: 'xc3s1600e' });
-  assert.deepEqual(w.warnings, ['no static power model of xc3s1600e: the static power is not included', `no PERIOD constraint on the clock clk: ${DEFAULT_CLOCK_MHZ} MHz assumed`]);
+  const w = estimatePower(d, { device: 'xc3s400e' });
+  assert.deepEqual(w.warnings, ['no static power model of xc3s400e: the static power is not included', `no PERIOD constraint on the clock clk: ${DEFAULT_CLOCK_MHZ} MHz assumed`]);
   assert.equal(w.staticMw, 0);
 });
 
