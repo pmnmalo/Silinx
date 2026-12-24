@@ -1957,6 +1957,10 @@ are:
     LEDs on J5: with a display too, Auto-assign puts its anodes where they were before #8770 (the resource's `before`: 18,
     19, 20, 17, the lines of LED3, LED4, LED5 and LED2, which light with the digits). A design has one port per pin: two on
     one are an error, as on any pin.
+  - A board's own LED on the line of a display or a VGA is listed under "LEDs" too, sharing that pin (#10299): the Tang Nano 4K's
+    LED on pin 10, active high (`led_board`), its display's point or its + VGA board's green there; the Tang Nano 1K's RGB LED on
+    pins 9, 11 and 10, active low (`rgb_n`: red, green, blue), its display's AN0..AN2 there. On the bench it lights by what the
+    pin carries, a display's line or a port of any name.
   - A project made before keeps its constraints: its anodes on those pins of `before` are still its display's (Try it, the
     MCP's `try_it`, Check Constraints, Change…).
   - Its Text view is the file as text; with no file yet, the table's text, the file made when it is saved.
@@ -3531,9 +3535,9 @@ design's `hex0`, is the board's fifth, after the four of a display on its Pmods,
 pin, its 5V, 3V3 and GND the breadboard's power; its LED0..LED5 each lit while its pin, 15 to 20, is low, whatever the
 design's port on it is called, #8770; no + VGA board, #6847), the Tang Nano 4K (#6961: its P7 and P6, P7_1…P7_22 and
 P6_1…P6_22, pin 1 of each at its HDMI's end, each its FPGA's pin at its bank's voltage, 1.8, 2.5 or 3.3 V, its 5V, 3V3 and GND the
-breadboard's power, its 1V8 and 2V5 drawn, not pins; its + VGA board's VGA over P7_1…P7_10), the Tang Nano 1K (#6984: its P5 and P4,
+breadboard's power, its 1V8 and 2V5 drawn, not pins; its LED lit while its pin, 10, is high, #10299; its + VGA board's VGA over P7_1…P7_10), the Tang Nano 1K (#6984: its P5 and P4,
 P5_1…P5_20 and P4_1…P4_20, pin 1 of each at its LCD connector's end, each its FPGA's pin at 3.3 V, its 5V, 3V3 and GND the
-breadboard's power, its BL702's BL_IO23, BL_IO26 and BL_IO27 drawn, not pins; its + VGA board's VGA over P4_1…P4_9 and P4_13), the iCEstick
+breadboard's power, its BL702's BL_IO23, BL_IO26 and BL_IO27 drawn, not pins; its RGB LED's red, green and blue each lit while its pin, 9, 11 or 10, is low, #10299; its + VGA board's VGA over P4_1…P4_9 and P4_13), the iCEstick
 (#8365: the board alone, its J1 and J3 along its long edges, pin 1, 3V3, at their right end, J3 9 pitches under J1, 8.65 on
 the board, J1_3…J1_10 and J3_3…J3_10 its FPGA pins, its Pmod J2 upright between them, J2_1…J2_4 and J2_7…J2_10; its 3V3 and
 GND the breadboard's power; its + VGA the same board, its VGA on a breadboard wired to J2 and J3), the GateMate Evaluation Board (#6748: alone, its Pmods J17A and J17B its pins, its GPIO bank

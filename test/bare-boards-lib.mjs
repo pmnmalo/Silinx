@@ -60,7 +60,8 @@ export function onBareBoard(b, d) {
       const portPins = Object.entries(at).filter(([n]) => n.replace(/<.*/, '') === p.name).map(([, a]) => String(a.loc));
       if (g && wired && partLow(b, wired.r, portPins) !== (inverted[p.name] ?? (d.generics.includes(g) ? levels[g] ?? g === 'AN_LOW' : g === 'AN_LOW'))) faults.push(`${net} at the wrong level`);
       // (a switch's port on a button and a button's on a switch: allowed, both inputs of the user's, #8356)
-      for (const x of parts) if (!ofKind(p.name, x.r) && !(INPUTS.test(p.name) && (KIND.sw.test(x.r.name) || KIND.btn.test(x.r.name)))) faults.push(`${net} on ${x.r.name}<${x.i}>`);
+      // (an LED on a line its board's data says it `shares` with this port: the Tang Nano 4K's on the display's DP, #10299)
+      for (const x of parts) if (!ofKind(p.name, x.r) && x.r.shares !== p.name && !(INPUTS.test(p.name) && (KIND.sw.test(x.r.name) || KIND.btn.test(x.r.name)))) faults.push(`${net} on ${x.r.name}<${x.i}>`);
       if (!part) { if (NEEDS[d.name]?.[p.name]?.includes(String(bit)) ?? true) missing.push(net); continue; }
       own[p.name]++;
     }

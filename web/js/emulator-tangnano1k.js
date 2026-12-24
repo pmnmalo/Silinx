@@ -4,6 +4,7 @@
 // under it, the breadboards on its headers P5 and P4 that the board's data puts the examples' LEDs and switches (P5) and display,
 // BTN2 and BTN3 or VGA (P4) on.
 import { BOARD_ART } from '/core/circuit-boards.js';
+import { ledNumbers } from '/core/emulate.js';
 import { TANG1K_P4, TANG1K_P5 } from '/core/boards-tangnano9k.js';
 import { svgText as text, ic } from './emulator-pcb.js';
 import { BREADBOARD, holeRows, wire, COLOURS } from './emulator-tangnano9k.js';
@@ -18,7 +19,7 @@ const pinNames = (row, y) => row.map((p, j) => text(PIN_X(j), y, p.replace(/^BL_
 // where the parts are (their centres, on the board)
 const POWER = [124, 160];
 const BTN_AT = [[37, 272], [37, 46]];                      // KEY_A (P4's side), KEY_B (P5's): btn[0..1]
-const RGB_AT = [433, 243];                                 // the RGB LED, on AN0..AN2's lines
+const RGB_AT = [433, 243];                                 // the RGB LED (rgb_n), on AN0..AN2's lines
 // over P5: LD7..LD0, SW3..SW0, each over its pin; under P4: the display AN3..AN0 or the VGA connector, BTN2, BTN3 under their pins
 const TOP_Y = T - 92, BOT_Y = T + BH + 52;
 const DIG_Y = T + BH + 118;
@@ -43,8 +44,9 @@ export function tangnano1kArt() {
     ${text(640, 196, 'Tang Nano', { size: 16 })}${text(PIN_X(0), P5_Y + 44, 'P5', { size: 9 })}${text(PIN_X(0), P4_Y - 32, 'P4', { size: 9 })}`;
 }
 
-/** Its own parts' places, on the board (emulator-basys2.js basys2Places's form): the power switch, the keys A and B. */
-export function tangnano1kPlaces() {
+/** Its own parts' places, on the board (emulator-basys2.js basys2Places's form): the power switch, the keys A and B, the
+ *  RGB LED's red, green and blue. */
+export function tangnano1kPlaces(board) {
   const out = [], at = (kind, x, y, more = {}) => out.push({ kind, x, y, ...more });
   // the emulator's power switch (the board has none), upright by the USB-C, its LED right of it
   at('power', POWER[0], POWER[1] - 18, { cls: ['emu-power-v', 'tn9-power'] });
@@ -54,6 +56,9 @@ export function tangnano1kPlaces() {
     at('btn', x, y - 12, { k, part: `btn${k}`, cls: 'emu-btn tn9-btn', w: 24, h: 24, look: 'grey' });
     at('port', x + 68, y + (k ? 34 : -34), { res: 'btn', k });
   }
+  // its RGB LED (rgb_n[0..2], active low): each colour lit by what its pin carries, a display's anode its port or not (#10299)
+  const n = ledNumbers(board);
+  ['red', 'green', 'blue'].forEach((colour, k) => at('led', RGB_AT[0] - 6 + k * 6, RGB_AT[1] - 3, { k, num: n.rgb_n + k, colour, part: `rgb_n${k}`, cls: 'emu-led tn1-rgb', w: 5, h: 6 }));
   return out;
 }
 

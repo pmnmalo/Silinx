@@ -36,6 +36,10 @@ LED0 to LED5 on pins 15 to 20, light when their pin is low. An example's first s
 its display's digit enables are on J5 too (pins 42, 41, 56 and 54). In I/O Pin Planning's Board Resources its own LEDs are
 under **LEDs**; those you add on J5 are under **LEDs on J5 (a breadboard)**.
 
+The Tang Nano 4K's LED, on pin 10, lights while the pin is high; the Tang Nano 1K's RGB LED (red on pin 9, green on 11, blue on
+10) lights each colour while its pin is low. An example with a display drives these pins with it: the 4K's decimal point, whose
+LED is lit while the point is off, and the 1K's digit enables AN0 to AN2. gates, which has no display, lights the 4K's LED with its first output.
+
 | A Nexys3 and its VGA monitor (the vga-fpga example) | An iCEBreaker and its Pmods (the clock-fpga example) |
 |---|---|
 | ![The vga-fpga example on an emulated Nexys3](../../images/emulator-nexys3.webp) | ![The clock-fpga example on an emulated iCEBreaker](../../images/emulator-icebreaker.webp) |

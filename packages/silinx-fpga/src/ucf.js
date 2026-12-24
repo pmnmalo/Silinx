@@ -427,12 +427,14 @@ const ALIASES = {
 // then BTN2 and BTN3 on J6) as one: the own parts' pins in the place of the header's first ones, each pin's own resource in
 // `of`, the header's at the own parts' level (their pull, one polarity per bus); only for a top that declares the level
 // generic of its kind (LEVEL, #8481: its parts' level is then the board's, the examples'), the header's whole else (a
-// schematic's, gates', wired as the header is, active high); and not when a port of the design is named after those parts
-// (theirs, never one pin twice)
+// schematic's, gates', wired as the header is, active high), or when the own parts have the header's level already (#10299: the Tang
+// Nano 4K's LED, active high); and not when a port of the design is named after those parts, or after the resource they are on the
+// pins of (`shares`: the 4K's display's point) (theirs, never one pin twice)
 const LEVEL = { led: 'led_low', btn: 'btn_low', sw: 'sw_low' };
 function withOwnFirst(byName, r, named, levels) {
-  const own = r?.first && levels.has(LEVEL[r.name]) && !named.has(r.first.toLowerCase()) && byName.get(r.first);
-  if (!own) return r;
+  const own = r?.first && !named.has(r.first.toLowerCase()) && byName.get(r.first);
+  if (!own || (own.shares && named.has(own.shares))) return r;
+  if (!levels.has(LEVEL[r.name]) && !!own.extra?.activeLow !== !!r.extra?.activeLow) return r;
   const at = atLevelOf(r, own);
   return { ...at, pins: [...own.pins, ...r.pins.slice(own.pins.length)], of: new Map([...own.pins.map(pin => [pin, own]), ...r.pins.map(pin => [pin, at])]) };
 }

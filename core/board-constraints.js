@@ -46,7 +46,7 @@ const up = (s) => String(s ?? '').toUpperCase();
 const RES_KINDS = [
   ['io', /^(j[a-f]|jab|jxadc|pmod[a-z]*|gpio|gpio_\d*|io_p\d*|exp_io_[pn]|vhdci_io\d*|j\d+_io|fx2_io|wing_[a-z]|ck_io\w*|ck_a|ck_spi|ck_i2c|pio|arduino_io)$/],
   ['clk', /^(clk|mclk|uclk|clk_aux|clk_sma|fx2_clk|clock\d_?|fpga_clk\d_?|max10_clk\d_?|adc_clk_?|sma_clkin)$/],
-  ['led', /^(led|led_n|ledr|ledr_n|ledg|ledg_n|led_dock|led\d_rgb|rgb|rgb_n|rgb\d_n|rgb_led)$/],
+  ['led', /^(led|led_n|ledr|ledr_n|ledg|ledg_n|led_dock|led_board|led\d_rgb|rgb|rgb_n|rgb\d_n|rgb_led)$/],
   ['sw', /^(sw|sw_n|dip|dip_n)$/],
   ['btn', /^(btn|btn_n|btn_dock|btn_(east|west|north|south|reset|pwr_n)|rot_center|cpu_resetn|ck_rst|rst_n|reset_n|arduino_reset_n)$/],
   ['seg', /^(seg|seg_d|hex\d*)$/],

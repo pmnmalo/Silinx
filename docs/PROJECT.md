@@ -194,7 +194,10 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   the iCEstick's and the UPduino's switches and buttons are active low, wired to GND: an iCE40's input has a weak pull-up or
   none, no pull-down, the maintainer's decision; the iCEBreaker's switches, a
   PmodSWT's, which drives both levels, have none and float with no module there; a line the board itself holds, as three of
-  the Tang Nano 20K's switches', reads what the board gives it); a top without it (a schematic's, gates-fpga's) keeps the header's pins, active high as the header is, so that
+  the Tang Nano 20K's switches', reads what the board gives it);
+  the Tang Nano 4K's LED, active high as its header's are, comes first for any top (#10299), but one with a port on
+  its display's point (`dp`) or named after it, whose `led` is the header's whole: of the examples, gates-fpga's `led<0>`;
+  elsewhere a top without it (a schematic's, gates-fpga's) keeps the header's pins, active high as the header is, so that
   what it reads and lights is what it means; not a board's own part on a global clock's pin, where nextpnr routes a button
   through the clock network and warns (the Tang Primer 25K Dock's S1: its buttons the Pmod's), nor the Tang Nano 9K's
   LEDs, in bank 3 at 1.8 V as J7's pins 79 to 86, the display's among them (#9709: an example's `led` is the header's
@@ -827,7 +830,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   passes whatever the board's or the bench's, #8122; **gates-fpga, a schematic, has no generic**: where the switches its
   `sw` goes on read '0' when on, the Mimas V2's, the Elbert V2's, the Certus-NX Versa's, the iCEstick's and the UPduino's, and there only, its drawing has
   a 4-bit inverter, `inv_sw`, between its port `sw` and its gates; where the LEDs its `led` goes on light at '0', the OrangeCrab +
-  VGA's, a 2-bit one, `inv_led`, between its gates and its port `led`; its test bench and its Try it stimuli inverted with
+  VGA's and the Tang Nano 1K + VGA's (#10299), a 2-bit one, `inv_led`, between its gates and its port `led`; its test bench and its Try it stimuli inverted with
   each, #9753, `core/example-levels.js`; Design Properties and Change… draw them or take them away with
   a device's board and say so, and leave a drawing the user changed there as it is), and in the
   Preferred Language the user set (by default Settings ▸ Device Languages' FPGA one, #7192): its drawings follow it, their

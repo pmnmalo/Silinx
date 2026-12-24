@@ -34,6 +34,10 @@ test('#8770 groupTitle: a header\'s LEDs said to be a breadboard\'s, by the head
   const T = board('tangnano20k');
   assert.deepEqual(T.resources.map((r) => [r.name, groupTitle(r)]).filter(([, g]) => /LEDs/.test(g)), [['led_n', 'LEDs'], ['led', 'LEDs on J5 (a breadboard)']]);
   assert.deepEqual([groupTitle(res(B2, 'led')), groupTitle({ name: 'x' })], ['LEDs', 'Other']);
+  // (#10299: the Tang Nano 4K's LED and the 1K's RGB LED under LEDs, their headers' apart)
+  const leds = (id) => board(id).resources.map((r) => [r.name, groupTitle(r)]).filter(([, g]) => /LEDs/.test(g));
+  assert.deepEqual(['tangnano4k', 'tangnano4k-vga', 'tangnano1k', 'tangnano1k-vga'].map(leds), [[['led_board', 'LEDs'], ['led', 'LEDs on P6 (a breadboard)']], [['led_board', 'LEDs'], ['led', 'LEDs on P6 (a breadboard)']],
+    [['rgb_n', 'LEDs'], ['led', 'LEDs on P5 (a breadboard)']], [['rgb_n', 'LEDs']]]);
   // (no board leaves the LEDs of a header under "LEDs": a breadboard's, by its label; and only those have a place)
   for (const b of BOARDS) for (const r of b.resources.filter((x) => x.group === 'LEDs')) {
     assert.equal(/breadboard/.test(r.label), !!r.place, `${b.id} ${r.name}: ${r.label}`);

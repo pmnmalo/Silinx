@@ -4,6 +4,7 @@
 // the breadboards on its headers P7 and P6 that the board's data puts the examples' display or VGA (P7) and LEDs, switches,
 // BTN2 and BTN3 (P6) on.
 import { BOARD_ART } from '/core/circuit-boards.js';
+import { ledNumbers } from '/core/emulate.js';
 import { TANG4K_P6, TANG4K_P7 } from '/core/boards-tangnano9k.js';
 import { svgText as text, ic } from './emulator-pcb.js';
 import { BREADBOARD, holeRows, wire, COLOURS } from './emulator-tangnano9k.js';
@@ -18,7 +19,7 @@ const pinNames = (row, y) => row.map((p, j) => text(PIN_X(j), y, p, { size: 8, w
 // where the parts are (their centres, on the board)
 const POWER = [118, 170];
 const BTN_AT = [[30, 42], [30, 299]];                      // KEY1 (P7's side), KEY2 (P6's): btn[0..1]
-const LED_AT = [640, 66];                                  // the LED, on DP's line (pin 10)
+const LED_AT = [640, 66];                                  // the LED (led_board), on DP's line (pin 10)
 // under P6, each part under its pin: LD0..LD7, SW0..SW3, BTN2, BTN3; over P7, the display AN3..AN0 or the VGA connector
 const BOT_Y = T + BH + 52;
 
@@ -44,8 +45,8 @@ export function tangnano4kArt() {
     ${text(PIN_X(0), P7_Y + 44, 'P7', { size: 9 })}${text(PIN_X(0), P6_Y - 32, 'P6', { size: 9 })}`;
 }
 
-/** Its own parts' places, on the board (emulator-basys2.js basys2Places's form): the power switch, KEY1 and KEY2. */
-export function tangnano4kPlaces() {
+/** Its own parts' places, on the board (emulator-basys2.js basys2Places's form): the power switch, KEY1 and KEY2, the LED. */
+export function tangnano4kPlaces(board) {
   const out = [], at = (kind, x, y, more = {}) => out.push({ kind, x, y, ...more });
   // the emulator's power switch (the board has none), upright by the USB-C, its LED right of it
   at('power', POWER[0], POWER[1] - 18, { cls: ['emu-power-v', 'tn9-power'] });
@@ -55,6 +56,8 @@ export function tangnano4kPlaces() {
     at('btn', x, y - 12, { k, part: `btn${k}`, cls: 'emu-btn tn9-btn', w: 24, h: 24, look: 'grey' });
     at('port', x + 62, y + (k ? -34 : 34), { res: 'btn', k });
   }
+  // its LED (led_board, active high): lit by what its pin carries, a display's point or a VGA's green its port or not (#10299)
+  at('led', LED_AT[0], LED_AT[1] - 5, { k: 0, num: ledNumbers(board).led_board, part: 'led_board', cls: 'emu-led b2-led tn4-led', w: 14, h: 10 });
   return out;
 }
 

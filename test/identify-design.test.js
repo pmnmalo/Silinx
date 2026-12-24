@@ -19,7 +19,6 @@ const REFUSED = {
   icestick: 'the Lattice iCEstick is programmed into its flash, not its FPGA alone: Identify would overwrite its design',
   'icestick-vga': 'the Lattice iCEstick + VGA is programmed into its flash, not its FPGA alone: Identify would overwrite its design',
   upduino: 'the tinyVision.ai UPduino v3 is programmed into its flash, not its FPGA alone: Identify would overwrite its design',
-  'tangnano1k-vga': 'the Sipeed Tang Nano 1K + VGA has neither LEDs nor a seven-segment display to signal with',
 };
 
 test('#8232 every board: its design in Verilog and VHDL elaborated with no error or warning, its ports on its pins; the others refused', () => {
