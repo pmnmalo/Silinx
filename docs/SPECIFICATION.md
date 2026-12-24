@@ -2971,6 +2971,13 @@ the mutant of an item's mutation check) going on, with nothing kept. The MCP's `
 problems as warnings) or writes it (`items`, `escapes`, each replacing its list, refused with the plan's problems); `regression` runs it (`items`: only those items' checks), a
 plan with problems refused.
 
+## A part of a part, synthesized
+
+A write to a part of a part (#10399) reaches the bits its source names, and no others, in the netlist as in the simulation: a bit or a slice of a record's field
+(a nested one's, an array of records'), of an alias of a slice, of an alias of an alias, of a packed struct's member or of a packed array's element, at a constant or
+at a variable index. An index past its part writes nothing, never the next field; a slice partly past it, its bits in the part when its position is constant. The synthesis, the compiled simulator and Verify read one description of
+the design, so the three agree.
+
 ## What Verify reads
 
 Verify proves what is built (#9837). The lines between `synthesis translate_off` and `synthesis translate_on` (also `pragma`
