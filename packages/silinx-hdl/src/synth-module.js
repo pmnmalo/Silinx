@@ -13,10 +13,13 @@ const GOWIN_NAMES = new Map([...GOWIN_CELLS].map(n => [n.toUpperCase(), n]));
  *  arrays found, for the translator's values. */
 export function writeModule(ctx) {
   const {
-    design, name, simprim, blocks, decls, fail, funcs, isMem, isRec, nullVec, packVal, portOf, prefix, primDriven,
+    design, name, simprim, blocks, decls, fail, funcs, isMem, isRec, nullVec, packVal, startWords, portOf, prefix, primDriven,
     prims, sigName, skipProc, skipSig, stmt, tapWires, top, uniq, wOf, warnings, where, wiredDrv,
     setShiftMems
   } = ctx;
+
+  // an array's words at the values it starts with, an initial block (none: no known value, #10465)
+  const memInit = (name, v, t) => { const set = startWords(name, v, t); return set.length ? [`  initial begin\n${set.map(x => `    ${x}`).join('\n')}\n  end`] : []; };
 
   // ---------------- processes
   // the clock condition: rising_edge(clk) / falling_edge(clk) / clk'event and clk = '1'
@@ -126,8 +129,10 @@ export function writeModule(ctx) {
       // a process variable keeps its value from one activation to the next: its declared initial
       // value is the register's (the INIT of its flip-flops)
       const init0 = p.frameInit ? p.frameInit() : [];
-      const vinit = (i, l) => { const v = typeof i === 'number' ? init0[i] : undefined; return v && !Array.isArray(v) && v.str === undefined && l.t.kind !== 'array' && v.w > 0 && v.x !== (1n << BigInt(v.w)) - 1n ? ` = ${lit(V.resize(v, wOf(l.t)), wOf(l.t))}` : ''; };
+      // (a record's its fields packed; an array's word by word, in a clocked process: elsewhere its words are wires, #10465)
+      const vinit = (i, l) => { const v0 = typeof i === 'number' ? init0[i] : undefined, v = Array.isArray(v0) && isRec(l.t) ? packVal(v0, l.t) : v0; return v && !Array.isArray(v) && v.str === undefined && !isMem(l.t) && v.w > 0 && v.x !== (1n << BigInt(v.w)) - 1n ? ` = ${lit(V.resize(v, wOf(l.t)), wOf(l.t))}` : ''; };
       const loc = [...[...ctx.locals.entries()].map(([i, l]) => [i, l]), ...(ctx.extraLocals || []).map(l => [null, l])].map(([i, l]) => `  reg ${sgn(l.t) ? 'signed ' : ''}${isMem(l.t) ? `[${wOf(l.t.elem) - 1}:0] ${l.name} [0:${l.t.len - 1}]` : `[${wOf(l.t) - 1}:0] ${l.name}${vinit(i, l)}`};`);
+      if (head.includes('edge')) for (const [i, l] of ctx.locals) if (isMem(l.t)) loc.push(...memInit(l.name, init0[i], l.t));
       let text = body;
       for (const [sg, m] of wiredDrv) if (m.has(p)) text = `    ${m.get(p)} = ${lit(V.mk(wOf(sg.t), sg.wired === 'and' ? V.mask(wOf(sg.t)) : 0n))};\n${text}`;
       for (const f of ctx.flags) {
@@ -245,9 +250,10 @@ export function writeModule(ctx) {
   // value out of its FSM re-encoding, which could otherwise start it in another state)
   // (a signal starts at its declared value, or at the default its type gives it in simulation when
   // that is known: T'left of a VHDL integer, an enumeration or a boolean, '0' of a bit, a port's
-  // default value (#60); an unknown start (std_logic 'U', Verilog x) gets no initial value)
+  // default value (#60), and those of an array's or a record's elements (#10465); an unknown start (std_logic 'U', Verilog
+  // x) gets no initial value)
   const startVal = sg => (primDriven.has(sg) ? undefined : initVal.has(sg) ? initVal.get(sg)
-    : sg.hasInit || sg.t?.kind === 'enum' || sg.t?.kind === 'bool' || sg.t?.kind === 'int' || sg.t?.kind === 'logic' ? sg.init : undefined);
+    : sg.hasInit || Array.isArray(sg.init) || sg.t?.kind === 'enum' || sg.t?.kind === 'bool' || sg.t?.kind === 'int' || sg.t?.kind === 'logic' ? sg.init : undefined);
   const allX = v => !v || v.w <= 0 || v.x === (1n << BigInt(v.w)) - 1n;
   const initOf = (sg, w) => {
     let v = startVal(sg);
@@ -274,11 +280,7 @@ export function writeModule(ctx) {
       const style = v => (v === 'distributed' && !drivers.has(s) ? 'logic' : v.replace(/[^\w.-]/g, ''));
       const attrs = Object.entries(s.attrs || {}).map(([k, v]) => `(* ${k} = "${style(v)}" *) `).join('');
       decls.push(`  ${attrs}logic ${sgn(et) ? 'signed ' : ''}[${wOf(et) - 1}:0] ${name} [0:${len - 1}];`);
-      const v0 = startVal(s);
-      if (Array.isArray(v0)) {
-        const set = v0.map((v, k) => { const pv = packVal(v, et); return allX(pv) ? null : `    ${name}[${k}] = ${lit(pv, wOf(et))};`; }).filter(Boolean);
-        if (set.length) blocks.push(`  initial begin\n${set.join('\n')}\n  end`);
-      }
+      blocks.push(...memInit(name, startVal(s), isMem(t) ? t : { kind: 'array', elem: et }));
       continue;
     }
     if (t.kind === 'real' || t.kind === 'str' || t.kind === 'time') { warnings.push(`signal ${s.path}: ${t.kind} signals are not synthesized`); continue; }

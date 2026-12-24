@@ -13,7 +13,7 @@ const SWAPPED = ['a', 'b', 'c', 'base', 'index', 'left', 'right', 'start', 'coun
 /** { call, romRef, tabulate } of toVerilog. */
 export function mountTables(ctx) {
   const {
-    name, tables, e, e0, fail, fit, funcName, funcs, isMem, localName, packVal, sigName, stmt, uniq, wOf
+    name, tables, e, e0, fail, fit, funcName, funcs, isMem, localName, packVal, sigName, startWords, stmt, uniq, wOf
   } = ctx;
 
   // ---------------- expressions of few input bits, as tables
@@ -235,8 +235,8 @@ export function mountTables(ctx) {
       for (const l of fctx.extraLocals || []) fctx.locals.set(Symbol('inlined'), l);
       // the local variables start at their declared values on every call
       const init0 = f.frameInit ? f.frameInit() : [];
-      const inits = [...fctx.locals.entries()].filter(([i, l]) => !l.param && init0[i] && !Array.isArray(init0[i]) && init0[i].v !== undefined && !init0[i].x)
-        .map(([i, l]) => `    ${l.name} = ${lit(V.resize(init0[i], wOf(l.t)), wOf(l.t))};\n`).join('');
+      const inits = [...fctx.locals.entries()].filter(([, l]) => !l.param)
+        .flatMap(([i, l]) => startWords(l.name, init0[i], l.t)).map(x => `    ${x}\n`).join('');
       // (a local memory keeps its words: reg [w-1:0] m [0:n-1], as the processes' locals)
       const loc = [...fctx.locals.values()].filter(l => !l.param).map(l => `    reg ${sgn(l.t) ? 'signed ' : ''}${isMem(l.t) ? `[${wOf(l.t.elem) - 1}:0] ${l.name} [0:${l.t.len - 1}]` : `[${wOf(l.t) - 1}:0] ${l.name}`};`);
       funcs.push(`  function automatic ${sgn(f.retT) ? 'signed ' : ''}[${rw - 1}:0] ${fname}(${params.join(', ')});\n${['    reg __ret;', ...loc, ...fctx.flags.map(x => `    reg ${x};`)].join('\n')}\n  begin\n    __ret = 0;\n    ${fname} = 0;\n${inits}${body}  end\n  endfunction`);

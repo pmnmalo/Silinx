@@ -213,7 +213,7 @@ export function toVerilog(design, { name, tables = true, simprim = null, formal 
   }
 
   // ---------------- values: every expression as an unsigned, exactly-sized Verilog expression (synth-values.js)
-  const { S, U, e, e0, fieldOff, fit, frameCtx, isMem, isRec, localName, nullVec, packVal, sized, wOf } = mountValues({
+  const { S, U, e, e0, fieldOff, fit, frameCtx, isMem, isRec, localName, nullVec, packVal, sized, startWords, wOf } = mountValues({
     name, asSign: (...a) => asSign(...a), bin: (...a) => bin(...a), call: (...a) => call(...a), constSig, decls, fail,
     lowBits: (...a) => lowBits(...a), narrowIndex: (...a) => narrowIndex(...a), place: (...a) => place(...a),
     placeText: (...a) => placeText(...a), posExpr: (...a) => posExpr(...a), romRef: (...a) => romRef(...a),
@@ -228,7 +228,7 @@ export function toVerilog(design, { name, tables = true, simprim = null, formal 
 
   // ---------------- expressions of few input bits, as tables (synth-tables.js)
   const { call, romRef, tabulate } = mountTables({
-    name, tables, e, e0, fail, fit, funcName, funcs, isMem, localName, packVal, sigName, stmt: (...a) => stmt(...a),
+    name, tables, e, e0, fail, fit, funcName, funcs, isMem, localName, packVal, sigName, startWords, stmt: (...a) => stmt(...a),
     uniq, wOf
   });
 
@@ -283,13 +283,13 @@ export function toVerilog(design, { name, tables = true, simprim = null, formal 
 
   // ---------------- statements (synth-stmts.js)
   const { stmt } = mountStatements({
-    name, S, e, fail, firstWrites, fit, formal, frameCtx, isMem, localName, nullVec, packVal, place, placeText, posExpr,
+    name, S, e, fail, firstWrites, fit, formal, frameCtx, isMem, localName, nullVec, packVal, startWords, place, placeText, posExpr,
     sigName, truth, wOf, wiredDrv
   });
 
   // ---------------- processes (synth-module.js)
   return writeModule({
-    design, name, simprim, blocks, decls, fail, funcs, isMem, isRec, nullVec, packVal, portOf, prefix, primDriven,
+    design, name, simprim, blocks, decls, fail, funcs, isMem, isRec, nullVec, packVal, startWords, portOf, prefix, primDriven,
     prims, sigName, skipProc, skipSig, stmt, tapWires, top, uniq, wOf, warnings, where,
     wiredDrv, setShiftMems: (v) => { shiftMems = v; }
   });
