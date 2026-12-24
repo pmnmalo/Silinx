@@ -12,7 +12,7 @@ import { byName, periodNs, setByName } from './ucf.js';
 
 const PULLS = { UP: 'up', DOWN: 'down', NONE: null, KEEPER: 'keeper' };
 const PULL_MODE = { up: 'UP', down: 'DOWN', keeper: 'KEEPER' };
-const CLOCK = /^\/\/\s*create_clock\s+(?:-name\s+\S+\s+)?-period\s+([\d.]+)\s+\[get_ports\s+\{?([^\s}\]]+)\}?\]\s*(?:;\s*)?$/;
+const CLOCK = /^\/\/\s*create_clock\s+(?:-name\s+\S+\s+)?-period\s+([\d.]+)\s+\[get_ports\s+(?:\{([^\s{}]+)\}|([^\s{}[\]]+(?:\[\d+\])?))\]\s*(?:;\s*)?$/;   // ({ck[0]}: a bus's bit)
 
 const notCst = verb => `${verb}: not a CST statement nextpnr-himbaechel-gowin applies (IO_LOC, IO_PORT)`;
 
@@ -29,7 +29,7 @@ function readCst(text) {
     const clock = CLOCK.exec(raw.trim());
     if (clock) {
       if (!(+clock[1] > 0)) fail('create_clock needs a period in ns');
-      clocks.push({ net: clock[2], period: +clock[1] });
+      clocks.push({ net: clock[2] ?? clock[3], period: +clock[1] });
       return;
     }
     // (the regular expressions' '.' with the s flag, and no two \s* in a row: linear on a long line, CodeQL's

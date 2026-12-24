@@ -12,7 +12,10 @@
 //   CLKDIV (#7133): CLKOUT = HCLKIN / DIV_MODE (2, 3.5, 4, 5, 8; 2 by default), CLKDIV2's by 2, their HCLKIN's clock the CST's, a
 //   PLL's, an oscillator's or another divider's, through its input buffer (IBUF), a BUFG or a DHCEN, DQCE: as nextpnr derives a
 //   divider's output where it knows it (an ECP5's CLKDIVF), here written, nextpnr-himbaechel-gowin deriving none.
+//   Buffers (#9929): nextpnr keeps a port's clock on the pad's net, never past its IBUF, so the flip-flops' clock had --freq, the
+//   fastest of the CST's; a clock is written at each buffer's output it passes through (IBUF, BUFG, DHCEN, DQCE) too.
 import { PERMITTED_FREQS, PLL_DEFAULTS } from './fpga/gowin/pll-osc.js';
+import { portBits } from './nextpnr-ports.js';
 
 const bin = v => parseInt(String(v).trim(), 2);
 const isTrue = v => String(v).trim().toUpperCase() === 'TRUE';
@@ -59,22 +62,23 @@ const DIVIDERS = { CLKDIV: { from: 'HCLKIN', to: 'CLKOUT', by: p => parseFloat(S
 const THROUGH = { IBUF: ['I', 'O'], BUFG: ['I', 'O'], DHCEN: ['CLKIN', 'CLKOUT'], DQCE: ['CLKIN', 'CLKOUT'] };
 const DIV_MODES = [2, 3.5, 4, 5, 8];
 
-// each divider's connected output whose input's clock is known (bits: a net's bit -> MHz), its own clock in turn
-function dividedClocks(cells, bits) {
+// each buffer's and each divider's connected output whose input's clock is known (bits: a net's bit -> MHz), its own clock in turn
+function passedClocks(cells, bits) {
   const out = [], done = new Set();
+  const add = (name, pin, mhz) => out.push({ target: `get_pins ${brace(`${name}/${pin}`)}`, name: `${name}/${pin}`, mhz });
   for (let changed = true; changed;) {
     changed = false;
     for (const [name, cell] of Object.entries(cells)) {
       const [i, o] = THROUGH[cell.type] || [];
       const bi = cell.connections?.[i]?.[0], bo = cell.connections?.[o]?.[0];
-      if (i && bits.has(bi) && typeof bo === 'number' && !bits.has(bo)) { bits.set(bo, bits.get(bi)); changed = true; }
+      if (i && bits.has(bi) && typeof bo === 'number' && !bits.has(bo)) { bits.set(bo, bits.get(bi)); add(name, o, bits.get(bo)); changed = true; }
       const d = DIVIDERS[cell.type];
       if (!d || done.has(name)) continue;
       const hclk = cell.connections?.[d.from]?.[0], clk = cell.connections?.[d.to]?.[0], by = d.by(cell.parameters || {});
       if (!bits.has(hclk) || typeof clk !== 'number' || !DIV_MODES.includes(by)) continue;
       done.add(name);
       bits.set(clk, bits.get(hclk) / by);
-      out.push({ target: `get_pins ${brace(`${name}/${d.to}`)}`, name: `${name}/${d.to}`, mhz: bits.get(clk) });
+      add(name, d.to, bits.get(clk));
       changed = true;
     }
   }
@@ -83,14 +87,15 @@ function dividedClocks(cells, bits) {
 
 /** The design's clocks (its synthesized netlist, JSON) as nextpnr's constraints: [{ target, name, mhz }] (target: an SDC
  *  get_ports or get_pins), the CST's clocks (cstClocks: [{ net, period }]) first, then each rPLL's and oscillator's connected
- *  outputs, then each CLKDIV's and CLKDIV2's whose input's clock is one of them; sdc: their text ('' with none). */
+ *  outputs, then each buffer's, CLKDIV's and CLKDIV2's whose input's clock is one of them; sdc: their text ('' with none). */
 export function gowinClocks(netlist, top, device, cstClocks = []) {
   const json = typeof netlist === 'string' ? JSON.parse(netlist) : netlist;
   const clocks = cstClocks.map(c => ({ target: `get_ports ${brace(c.net)}`, name: c.net, mhz: 1000 / c.period }));
   const mod = json.modules?.[top] || {}, cells = mod.cells || {};
-  // (the clocks' nets' bits: a CST clock's port's or net's, each output's below)
-  const bits = new Map();
-  for (const c of cstClocks) for (const b of (mod.ports?.[c.net] || mod.netnames?.[c.net])?.bits || []) if (typeof b === 'number') bits.set(b, 1000 / c.period);
+  // (the clocks' nets' bits: a CST clock's port's, a bus's bit's (c[0]) or net's, each output's below)
+  const bits = new Map(), flat = Object.values(mod.ports || {}).flatMap(p => p.bits);
+  const port = new Map(portBits(typeof netlist === 'string' ? netlist : JSON.stringify(netlist), top).map((b, i) => [b.name, [flat[i]]]));
+  for (const c of cstClocks) for (const b of port.get(c.net) || mod.netnames?.[c.net]?.bits || []) if (typeof b === 'number') bits.set(b, 1000 / c.period);
   for (const [name, cell] of Object.entries(cells)) {
     const out = cell.type === 'rPLL' ? pllFrequencies(cell.parameters || {}, device) : cell.type === 'PLLA' ? pllaFrequencies(cell.parameters || {})
       : /^OSC/.test(cell.type) ? { OSCOUT: oscFrequency(cell.type, cell.parameters || {}, device) } : null;
@@ -100,7 +105,7 @@ export function gowinClocks(netlist, top, device, cstClocks = []) {
       bits.set(cell.connections[pin][0], mhz);
     }
   }
-  clocks.push(...dividedClocks(cells, bits));
+  clocks.push(...passedClocks(cells, bits));
   const sdc = clocks.map(c => `create_clock -period ${(1000 / c.mhz).toFixed(6)} [${c.target}]\n`).join('');
   return { clocks, sdc };
 }
