@@ -52,6 +52,8 @@ const hexOf = (v, bits) => {
   for (let i = Math.ceil(bits / 4) - 1; i >= 0; i--) s += ((b[4 * i] || 0) | (b[4 * i + 1] || 0) << 1 | (b[4 * i + 2] || 0) << 2 | (b[4 * i + 3] || 0) << 3).toString(16).toUpperCase();
   return s;
 };
+// a block RAM's settings by name, as its primitive's defaults (its ports' widths and output registers: 0)
+const BRAM_DEFAULTS = { EN_RSTRAM_A: 'TRUE', EN_RSTRAM_B: 'TRUE', RSTTYPE: 'SYNC', RST_PRIORITY_A: 'CE', RST_PRIORITY_B: 'CE', WRITE_MODE_A: 'WRITE_FIRST', WRITE_MODE_B: 'WRITE_FIRST', RAM_MODE: 'TDP' };
 const strOf = v => String(v ?? '').replace(/^"|"$/g, '');
 
 /** The placed design as XDL (see above). placement: { site, tile, pos } by phys.insts (nextpnr.js placementOf's). */
@@ -192,13 +194,9 @@ export function placedXdlS6(nl, packed, phys, placement, { part, name = 'top', d
       : ['CLKA', 'CLKB', 'ENA', 'ENB', 'REGCEA', 'REGCEB', 'RSTA', 'RSTB', 'WEA0', 'WEA1', 'WEA2', 'WEA3', 'WEB0', 'WEB1', 'WEB2', 'WEB3'];
     // (a port's clock on the falling edge: the block's own inversion, #9905)
     for (const p of inv) put(`${p}INV`, '', paramInt(P[`IS_${p}_INVERTED`], 0) & 1 ? `${p}_B` : p);
-    put('DATA_WIDTH_A', '', String(paramInt(P.DATA_WIDTH_A, r8 ? 18 : 36)));
-    put('DATA_WIDTH_B', '', String(paramInt(P.DATA_WIDTH_B, r8 ? 18 : 36)));
-    put('DOA_REG', '', String(paramInt(P.DOA_REG, 0)));
-    put('DOB_REG', '', String(paramInt(P.DOB_REG, 0)));
-    for (const k of ['EN_RSTRAM_A', 'EN_RSTRAM_B', 'RSTTYPE', 'RST_PRIORITY_A', 'RST_PRIORITY_B', 'WRITE_MODE_A', 'WRITE_MODE_B', ...(r8 ? ['RAM_MODE'] : [])]) {
-      if (P[k] !== undefined) put(k, '', strOf(P[k]));
-    }
+    // (a parameter the source leaves out: Xilinx's default, written too, as ISE refuses a block without it)
+    for (const k of ['DATA_WIDTH_A', 'DATA_WIDTH_B', 'DOA_REG', 'DOB_REG']) put(k, '', String(paramInt(P[k], 0)));
+    for (const [k, v] of Object.entries(BRAM_DEFAULTS)) if (k !== 'RAM_MODE' || r8) put(k, '', strOf(P[k] ?? v));
     const words = r8 ? 32 : 64, pwords = r8 ? 4 : 8;
     for (let k = 0; k < words; k++) { const key = `INIT_${k.toString(16).toUpperCase().padStart(2, '0')}`; put(key, '', hexOf(P[key], 256)); }
     for (let k = 0; k < pwords; k++) { const key = `INITP_${k.toString(16).toUpperCase().padStart(2, '0')}`; put(key, '', hexOf(P[key], 256)); }
