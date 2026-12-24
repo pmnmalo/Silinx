@@ -127,7 +127,8 @@ export function compareRecords(base, now) {
 /** The commit of the checkout at `root`, or null: not a checkout of its own, or with something uncommitted. */
 export function commitOf(root) {
   const git = (...a) => execFileSync('git', ['-C', root, ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
-  try { return fs.realpathSync(git('rev-parse', '--show-toplevel')) === fs.realpathSync(root) && !git('status', '--porcelain') ? git('rev-parse', 'HEAD') : null; } catch { return null; }
+  // (its place in its checkout, none at the top: the paths themselves may be written two ways, a short name on Windows)
+  try { return !git('rev-parse', '--show-prefix') && !git('status', '--porcelain') ? git('rev-parse', 'HEAD') : null; } catch { return null; }
 }
 
 /** The process that runs a checkout's HLS, one request at a time: ask(what, file, limit) -> null, its answer then in the
