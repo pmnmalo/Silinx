@@ -135,9 +135,9 @@ const PT_PATTERNS = [
   [/^(\d+) file\(s\) selected$/, '$1 ficheiro(s) selecionado(s)'],
   [/^— (\d+) file\(s\)$/, '— $1 ficheiro(s)'],
   // (what Import Project… found, #8837: core/project-software.js detectProject)
-  [/^Xilinx ISE project: (.+) \(silinx\.json's settings with it; (.+) taken over (.+)\)$/, "Projeto Xilinx ISE: $1 (com as definições do silinx.json; $2 escolhido em vez de $3)"],
+  [/^Xilinx ISE project: (.+) \(silinx\.json's settings with it; ((?:(?! \(silinx\.json's ).)+) taken over ((?:(?! taken over ).)+)\)$/, "Projeto Xilinx ISE: $1 (com as definições do silinx.json; $2 escolhido em vez de $3)"],
   [/^Xilinx ISE project: (.+) \(silinx\.json's settings with it\)$/, 'Projeto Xilinx ISE: $1 (com as definições do silinx.json)'],
-  [/^(Silinx|Xilinx ISE) project: (.+) \((.+) taken over (.+)\)$/, 'Projeto $1: $2 ($3 escolhido em vez de $4)'],
+  [/^(Silinx|Xilinx ISE) project: (.+) \(((?:(?! \().)+) taken over ((?:(?! taken over ).)+)\)$/, 'Projeto $1: $2 ($3 escolhido em vez de $4)'],
   [/^(Silinx|Xilinx ISE) project: (.+)$/, 'Projeto $1: $2'],
   [/^(\d+) Xilinx ISE projects side by side \((.+)\): choose one, its \.xise with its sources, or a folder that holds only it\.$/, '$1 projetos Xilinx ISE lado a lado ($2): escolha um, o seu .xise com as suas fontes, ou uma pasta só com ele.'],
   [/^(\d+) Silinx projects side by side \((.+)\): choose one, its own folder or its \.zip\.$/, '$1 projetos Silinx lado a lado ($2): escolha um, a sua própria pasta ou o seu .zip.'],
@@ -277,10 +277,10 @@ PT_PATTERNS.unshift(
   // board emulator
   [/^Divide the timing generics \((.*)\) so that the design runs visibly at the emulator's speed$/, 'Dividir os genéricos de temporização ($1) para que o projeto avance visivelmente à velocidade do emulador'],
   [/^(Post-Synthesis|Post-Translate|Post-Map|Post-Place & Route) netlist$/, (m, n) => `Netlist ${PT_POST[n]}`],
-  [/^(.+) = (.+) \(pin (\w+)\)( — click to toggle| — press and hold \(Shift\+click keeps it pressed\))?$/, (m, r, b, p, s) => `${r} = ${b} (pino ${p})${s ? PT_PRESS[s] : ''}`],
+  [/^(.+) = ((?:(?! = ).)+) \(pin (\w+)\)( — click to toggle| — press and hold \(Shift\+click keeps it pressed\))?$/, (m, r, b, p, s) => `${r} = ${b} (pino ${p})${s ? PT_PRESS[s] : ''}`],
   [/^(.+): not connected in the UCF( — click to toggle| — press and hold \(Shift\+click keeps it pressed\))?$/, (m, r, s) => `${r}: não ligado no UCF${s ? PT_PRESS[s] : ''}`],
   // (Try it's board's, web/js/bench-emu-view.js: "SW0: sw<0> (P11)", "SW15: not connected", #8164)
-  [/^([A-Z][A-Z0-9_]*\d+): (?:not connected|(.+) \((\w+)\))( — click to toggle| — press and hold \(Shift\+click keeps it pressed\))?$/, (m, r, b, p, s) => `${r}: ${b ? `${b} (${p})` : 'não ligado'}${s ? PT_PRESS[s] : ''}`],
+  [/^([A-Z][A-Z0-9_]*\d): (?:not connected|(.+) \((\w+)\))( — click to toggle| — press and hold \(Shift\+click keeps it pressed\))?$/, (m, r, b, p, s) => `${r}: ${b ? `${b} (${p})` : 'não ligado'}${s ? PT_PRESS[s] : ''}`],
   [/^Clock (.+): ([\d.]+) MHz on the board( \(not in the UCF: assumed\))?( · not emulated: (.*))?$/, (m, c, f, a, n, l) => `Relógio ${c}: ${f} MHz na placa${a ? ' (não está no UCF: assumido)' : ''}${n ? ` · não emulado: ${l}` : ''}`],
   [/^No clock input found · not emulated: (.*)$/, 'Nenhuma entrada de relógio encontrada · não emulado: $1'],
   // a manual clock on a button or a switch (#347)
@@ -291,7 +291,7 @@ PT_PATTERNS.unshift(
   // the VGA monitor (#420): what it measured, what is not 640x480 at 60 Hz
   [/^640×480 · (.+) Hz · line (.+) µs · (\d+) lines$/, '640×480 · $1 Hz · linha de $2 µs · $3 linhas'],
   [/^640×480 · line (.+) µs · no VSYNC$/, '640×480 · linha de $1 µs · sem VSYNC'],
-  [/^HSYNC every (.+) µs \((.+) kHz\): 31\.8 µs \(31\.5 kHz\) expected for 640×480 at 60 Hz$/, 'HSYNC a cada $1 µs ($2 kHz): esperado 31,8 µs (31,5 kHz) em 640×480 a 60 Hz'],
+  [/^HSYNC every (.+) µs \(((?:(?! µs \().)+) kHz\): 31\.8 µs \(31\.5 kHz\) expected for 640×480 at 60 Hz$/, 'HSYNC a cada $1 µs ($2 kHz): esperado 31,8 µs (31,5 kHz) em 640×480 a 60 Hz'],
   [/^HSYNC pulse of (.+) µs: 3\.8 µs \(96 pixels\) expected$/, 'Impulso de HSYNC de $1 µs: esperado 3,8 µs (96 píxeis)'],
   [/^(.+) lines a frame: 525 expected$/, '$1 linhas por imagem: esperadas 525'],
   [/^(.+) Hz: 60 Hz expected$/, '$1 Hz: esperado 60 Hz'],
@@ -435,7 +435,7 @@ PT_PATTERNS.push(
   [/^Convert to Schematic$/, 'Converter para Esquemático'],
   [/^(\S+) already exists\. Overwrite it\?$/, '$1 já existe. Substituí-lo?'],
   [/^Converting (\S+) to a schematic…$/, 'A converter $1 para esquemático…'],
-  [/^'(.+)' cannot be a schematic: its instance '(.+)' takes the architecture '(.+)' of '(.+)', and a block takes the last one, '(.+)'\.$/, "'$1' não pode ser um esquemático: a sua instância '$2' usa a arquitetura '$3' de '$4', e um bloco usa a última, '$5'."],
+  [/^'(.+)' cannot be a schematic: its instance '((?:(?!'[ ,]).)+)' takes the architecture '((?:(?!'[ ,]).)+)' of '((?:(?!'[ ,]).)+)', and a block takes the last one, '((?:(?!'[ ,]).)+)'\.$/, "'$1' não pode ser um esquemático: a sua instância '$2' usa a arquitetura '$3' de '$4', e um bloco usa a última, '$5'."],
   [/^'(.+)' does not elaborate( \(.*\))?: correct it first\.$/s, "'$1' não é elaborado$2: corrija-o primeiro."],
   [/^Not converted: the HDL generated from the schematic of '(.+?)' would not compile as the module does \((.*)\)\.$/s, "Não convertido: o HDL gerado a partir do esquemático de '$1' não compilaria como o módulo ($2)."],
   [/^The schematic of '(.+?)' cannot make its HDL: (.*)$/s, "O esquemático de '$1' não consegue gerar o seu HDL: $2"],
@@ -443,7 +443,7 @@ PT_PATTERNS.push(
   [/^No module '(.+?)' in the project\.$/, "Não há nenhum módulo '$1' no projeto."],
   [/^'(.+?)' is not an HDL module\.$/, "'$1' não é um módulo HDL."],
   [/^HDL not synchronized: (.+)$/, 'HDL não sincronizado: $1'],
-  [/^The project already has a module '(.+)' \((.+)\)\.$/, "O projeto já tem um módulo '$1' ($2)."],
+  [/^The project already has a module '(.+)' \(((?:(?!' \().)+)\)\.$/, "O projeto já tem um módulo '$1' ($2)."],
   // a drawing whose HDL file name is taken (#230): the tip of its [No HDL] badge, Generate HDL File…, the New Source wizards
   [/^No HDL file: (\S+) defines its module (\S+) already\. Generate HDL File… \(right-click\) replaces it with the HDL generated from the drawing\.$/, 'Sem ficheiro HDL: $1 já define o seu módulo $2. Gerar Ficheiro HDL… (botão direito) substitui-o pelo HDL gerado a partir do desenho.'],
   [/^No HDL file: (\S+) holds something else\. Generate HDL File… \(right-click\) writes its HDL to (\S+)\.$/, 'Sem ficheiro HDL: $1 contém outra coisa. Gerar Ficheiro HDL… (botão direito) escreve o seu HDL em $2.'],
