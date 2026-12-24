@@ -258,6 +258,20 @@ test('#5498 a PICDEM 2 Plus\'s inputs, pin by pin (DS39582C: TTL 2 V, Schmitt tr
   }
 });
 
+test('#5498 a PICDEM 4\'s inputs (DS40044G: RB0 to RB7 TTL 2 V, RA0 to RA7 Schmitt triggers 4 V), its outputs, RA4 and RA5 with no high of their own; a GPIO\'s output on RA5, an input only, refused', () => {
+  const said = (a, b) => analyzeSystem({ nodes: [device('a', ...a), device('b', ...b)].map((n) => (n.board === 'picdem4' ? { ...n, firmware: `${n.id}/a.hex` } : n)), links: [{ id: 'w', kind: 'gpio', a: 'a.g', b: 'b.g' }] }, { modules }).diags.map((d) => [d.severity, d.message]);
+  const pins = [...boardDescription('picdem4').pins.values()], by = (k, v) => pins.filter((p) => p[k] === v).map((p) => p.id).join(' ');
+  assert.deepEqual([by('vih', 2), by('vih', 4), by('voh', 4.3), by('voh', null)],
+    ['RB0 RB1 RB2 RB3 RB4 RB5 RB6 RB7', 'RA0 RA1 RA2 RA3 RA4 RA5 RA6 RA7', 'RA0 RA1 RA2 RA3 RA6 RA7 RB0 RB1 RB2 RB3 RB4 RB5 RB6 RB7', 'RA4 RA5']);
+  assert.ok(pins.every((p) => p.volts === 5 && p.tolerant === null));
+  const S3E = ['basys2', 'B2'];
+  for (const pin of ['RA0', 'RA4', 'RA5', 'RA7'])
+    assert.deepEqual(said([...S3E, 'out', true], ['picdem4', pin, 'in']), [['warning', `w: a's x (pin B2), a 3.3 V output, drives b's ${pin}, a 5 V input of the PICDEM 4: ${LOW('least', 2.9, 4)}`]], pin);
+  assert.deepEqual([said([...S3E, 'out', true], ['picdem4', 'RB0', 'in']), said(['arduino-uno', 'D2', 'out'], ['picdem4', 'RA0', 'in']), said(['picdem4', 'RB3', 'out'], ['arduino-uno', 'D2', 'in'])], [[], [], []]);
+  assert.deepEqual(said(['picdem4', 'RB3', 'out'], [...S3E, 'in', true]), [['warning', `w: a's RB3, a 5 V output, drives b's x (pin B2), a 3.3 V input of the FPGA (LVCMOS33): ${DAMAGE}`]]);
+  assert.deepEqual(said(['picdem4', 'RA5', 'out'], ['arduino-uno', 'D2', 'in'])[0], ['error', 'a.g: RA5 of the PICDEM 4 is an input only']);
+});
+
 test('#5498 a Black Pill\'s and a Nucleo-F446RE\'s levels (DS10314, DS10693: VIH 0.7 VDD, VOH VDD - 0.4 V, PC13 to PC15\'s not known), a SuperMini\'s and a Nano ESP32\'s their chips\'', () => {
   const said = (a, b) => analyzeSystem({ nodes: [device('a', ...a), device('b', ...b)].map((n) => (/^(blackpill|nucleo)/.test(n.board) ? { ...n, firmware: `${n.id}/a.hex` } : n)), links: [{ id: 'w', kind: 'gpio', a: 'a.g', b: 'b.g' }] }, { modules }).diags.map((d) => [d.severity, d.message]);
   const UNO = ['arduino-uno', 'D2'], low = (pin, why) => [['warning', `w: a's ${pin}, a 3.3 V output, drives b's D2, a 5 V input of the Arduino Uno: ${why}`]];

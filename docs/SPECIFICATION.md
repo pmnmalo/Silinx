@@ -171,12 +171,12 @@ named with the condition it gives (`tolerance`): the PIC24's by its table of inp
 internal pull-ups and pull-downs off, an F4's not in analog mode (all but the Black Pill's PA0 and PB5 and the
 Nucleo-F446RE's PA4 and PA5). The ESP32s', the ESP8266's, the nRF52840's (a Nano 33 BLE's) and the MSP430s' take none.
 Where no source has been read (the RP2040, the nRF52833, the FPGAs) it is not known, and the check takes the pin as
-one that does not. A 5 V board's pins (an Uno's, a Nano's, a Mega 2560's, a Leonardo's, a PICDEM 2 Plus's) are at 5 V
-themselves: nothing to say of them there. The least voltage a pin reads high and the least its own high is (`vih`,
-`voh`) are there as well, by its chip and its I/O standard, pin by pin where its inputs differ (a PIC16F877A's), where
-a data sheet was read; a processor's at its board's voltage, so that one chip on a 5 V board and on a 3.3 V one has
-the figures of each. An ATmega328P or an ATmega32U4 at 3.3 V takes no 5 V (VCC + 0.5 V at most). What a board has on
-it (a button, an LED) is drawn at its own pin's level.
+one that does not. A 5 V board's pins (an Uno's, a Nano's, a Mega 2560's, a Leonardo's, a PICDEM 2 Plus's, a PICDEM
+4's) are at 5 V themselves: nothing to say of them there. The least voltage a pin reads high and the least its own
+high is (`vih`, `voh`) are there as well, by its chip and its I/O standard, pin by pin where its inputs differ (a
+PIC16's), where a data sheet was read; a processor's at its board's voltage, so that one chip on a 5 V board and on a
+3.3 V one has the figures of each. An ATmega328P or an ATmega32U4 at 3.3 V takes no 5 V (VCC + 0.5 V at most). What a
+board has on it (a button, an LED) is drawn at its own pin's level.
 
 What each pin of a processor board can do is told once too (`core/board-functions.js`): GPIO, ADC, PWM, and the
 UARTs', SPIs' and I²Cs' signals, read from the tables the bench's engines run by, each chip's its own, from its
@@ -1867,16 +1867,16 @@ Spartan-3E's I/O standards, the chips of the 5 V boards, the ESP32-C3, the ESP32
 STM32F411CE and the STM32F446RE, each its own: at 5 V the ATmega328P (an Uno, a Nano) and the ATmega2560 need 3 V, the
 ATmega32U4 (a Leonardo) 1.9 V, so it reads a Basys2's high; on a board at 3.3 V the ATmega328P needs 1.98 V (0.6 VCC)
 and the ATmega32U4 1.56 V (0.2 VCC + 0.9 V); a PICDEM 2 Plus's PIC16F877A 2 V on RB0 to RB7 and on RA0 to RA3 and RA5
-(its TTL inputs), 3.5 V on RC3 and RC4, 4 V on its others (its Schmitt triggers), so that a 3.3 V board's high is
-warned of there; an ESP32-C3, an ESP32-S3 and an ESP8266 give 2.64 V at least at 3.3 V, an Uno's input not surely read
-high; a Black Pill's and a Nucleo-F446RE's pins need 2.31 V and give 2.9 V, but for PC13 to PC15, whose high no table
-gives at the little they drive; an IC's inputs need what its family does at its supply (74LS 2 V, 4000 70 % of it). An
-output whose VOH is not known gives its own supply at most, so it is said only when even that is too low (`at most 3.3
-V`: a Pico on a 4000 at 5 V, not on an Uno). An input whose VIH is not known says nothing. It is checked where an
-overvoltage is, once a net on the circuit, but on a net a resistor pulls up to a supply; an Arduino's analog pin (A0)
-no interface makes digital is not taken to read a 1. The low is not compared (the ATmega328P's VOL is given at 20 mA
-at 5 V and at 10 mA at 3 V alone); an ATmega's VOH, given at such loads alone, is taken as not known at either
-voltage.
+(its TTL inputs), 3.5 V on RC3 and RC4, 4 V on its others (its Schmitt triggers), a PICDEM 4's PIC16F628A 2 V on RB0
+to RB7 and 4 V on RA0 to RA7, so that a 3.3 V board's high is warned of there; an ESP32-C3, an ESP32-S3 and an ESP8266
+give 2.64 V at least at 3.3 V, an Uno's input not surely read high; a Black Pill's and a Nucleo-F446RE's pins need
+2.31 V and give 2.9 V, but for PC13 to PC15, whose high no table gives at the little they drive; an IC's inputs need
+what its family does at its supply (74LS 2 V, 4000 70 % of it). An output whose VOH is not known gives its own supply
+at most, so it is said only when even that is too low (`at most 3.3 V`: a Pico on a 4000 at 5 V, not on an Uno). An
+input whose VIH is not known says nothing. It is checked where an overvoltage is, once a net on the circuit, but on a
+net a resistor pulls up to a supply; an Arduino's analog pin (A0) no interface makes digital is not taken to read a 1.
+The low is not compared (the ATmega328P's VOL is given at 20 mA at 5 V and at 10 mA at 3 V alone); an ATmega's VOH,
+given at such loads alone, is taken as not known at either voltage.
 
 **A cable may go through a level shifter** (the maintainer's decision, #5498): its Properties' **Level shifter**, kept in the
 bench's circuit as the cable's `shifter: true` (`core/circuit-cables.js` setCableShifter; the MCP's `edit_circuit` `set`).
