@@ -13,6 +13,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadDesigns, fitTiming } from './sta6.mjs';
 import { connections } from './timing-fit6.mjs';
+import { MEM_ARCS } from './mem-arcs6.mjs';
 import { CLASSES6, PIN_KINDS, wireDelay, analyzeTimingS6 } from '../../src/fpga/s6/timing.js';
 import { S6_SPEED_3 } from '../../src/fpga/s6/timing-model.js';
 
@@ -30,7 +31,8 @@ export function speedModel({ T, model, cw, cin, cout, tiopi, tioop }) {
     types: Object.fromEntries(model.vocab.map((t, j) => [t, w[n + PIN_KINDS.length + j]])), other: w.at(-1),
   };
   const { Tiopi, Tioop, ...arcs } = T;
-  return round({ arcs, pad: { Tiopi: tiopi ?? Tiopi, Tioop: tioop ?? Tioop }, wires, clock: { net: cw, early: cin, late: cout, minScale: 1, hold: 0 } });
+  const { types, classes, ...own } = arcs;   // (the memories' arcs, measured apart: mem-arcs6.mjs)
+  return round({ arcs: { ...own, ...MEM_ARCS[3], types, classes }, pad: { Tiopi: tiopi ?? Tiopi, Tioop: tioop ?? Tioop }, wires, clock: { net: cw, early: cin, late: cout, minScale: 1, hold: 0 } });
 }
 
 /** The factor of a grade's wires over a model's: the least squares fit (through 0) of trce's net delays (the designs'
@@ -51,7 +53,7 @@ const scaledWires = (w, k) => ({ base: w.base * k, classes: mapValues(w.classes,
  * the arc types both have), the pads' and the clock from its pad (OFFSETs) trce's, the wires and the clock net base's
  * scaled by wireScale's k. { model, k, ratio, scale }.
  */
-function gradeModel(designs, base = S6_SPEED_3) {
+function gradeModel(designs, base = S6_SPEED_3, grade = 2) {
   const scale = wireScale(designs, base.wires), k = scale.k;
   const cw = base.clock.net.map(v => v * k);
   const { T, cin, cout, tiopi, tioop } = fitTiming(designs, { cw });
@@ -62,7 +64,7 @@ function gradeModel(designs, base = S6_SPEED_3) {
   // (the top-level arcs: trce's where it has the type, else -3's scaled; arcDelays's defaults are -3's)
   const measured = Object.fromEntries(Object.keys(baseArcs).filter(a => types[a] !== undefined || (a === 'Tito' && types.Tito_logic !== undefined) || (/^Tas/.test(a) && types.Tas !== undefined)).map(a => [a, arcs[a]]));
   const model = round({
-    arcs: { ...mapValues(baseArcs, v => v * ratio), ...measured, types: { ...mapValues(baseTypes, v => v * ratio), ...types }, classes },
+    arcs: { ...mapValues(baseArcs, v => v * ratio), ...measured, ...MEM_ARCS[grade], types: { ...mapValues(baseTypes, v => v * ratio), ...types }, classes },
     pad: { Tiopi: tiopi ?? base.pad.Tiopi * ratio, Tioop: tioop ?? base.pad.Tioop * ratio },
     wires: scaledWires(base.wires, k),
     clock: { net: cw, early: cin, late: cout, minScale: 1, hold: 0 },
@@ -87,7 +89,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2), dirs = args.filter(a => !a.startsWith('--')), grade = args.find(a => a.startsWith('--grade='))?.slice(8);
   if (!dirs.length) { console.error('usage: node research/s6/fit-model6.mjs [--grade=<n>] <dir> …'); process.exit(1); }
   if (grade && grade !== '3') {
-    const designs = loadDesigns(dirs), { model, k, ratio, scale } = gradeModel(designs);
+    const designs = loadDesigns(dirs), { model, k, ratio, scale } = gradeModel(designs, S6_SPEED_3, +grade);
     const text = `${header(grade, dirs.length, '#7066')} at -${grade} (night 1's examples on the Mimas V2), with no reportgen report:
 // arcs: trce's arc types (ns; types: each type's median, classes: by site class; one it has not: -3's × ${r4(ratio)}, the median
 // ratio of the types both have); pad: trce's Tiopi and Tioop; wires and the clock net: -3's (timing-model.js) × ${r4(k)}, the
