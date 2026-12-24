@@ -12,23 +12,27 @@
 // The PIC16F88's (DS30487D section 5): the same, RA4 no open drain; its analog pins ANSEL's, or the comparators' mode's. An
 // analog pin's digital buffer is off for what counts or watches it too (figures 5-4 and 5-14).
 //
+// The PIC12F629's and PIC12F675's (DS41190G section 3): one port, GPIO, its TRIS TRISIO; GP3 an input only, or MCLR; a pull-up
+// (WPU) and a change interrupt (IOC) a pin each, no pull-up on an analog one (register 7-2).
+//
 // Not modelled: the pins' voltages and currents, the Schmitt triggers, the Parallel Slave Port (said when it is
 // turned on), the PIC16F877A's comparators' analog modes (CMCON).
+
+import { portNames } from './device.js';
+import { analogInputs } from './comparators.js';
 
 const RBPU = 0x80, INTEDG = 0x40, INTF = 0x02, RBIF = 0x01, PSPMODE = 0x10, T1OSCEN = 0x08;
 // register 11-2: how PCFG3:PCFG0 leave AN0 to AN7, a bit each that is analog (a reference's pin too)
 const ANALOG = [0xff, 0xff, 0x1f, 0x1f, 0x0b, 0x0b, 0, 0, 0xff, 0x3f, 0x3f, 0x3f, 0x1f, 0x0f, 0x01, 0x0d];
-// (DS40044G figure 10-1: how CM2:CM0 leave RA0 to RA3, a bit each that is analog)
-const COMPARED = [0xf, 0xf, 0xf, 0x7, 0xf, 0x6, 0x7, 0];
-// the oscillators that take RA7, and RA6 too (register 14-1)
-const ON_RA7 = new Set(['LP', 'XT', 'HS', 'EC', 'RC']), ON_RA6 = new Set(['LP', 'XT', 'HS']);
+// the oscillators that take the clock's pin in, and its pin out too (DS40044G register 14-1)
+const TAKE_IN = new Set(['LP', 'XT', 'HS', 'EC', 'RC']), TAKE_OUT = new Set(['LP', 'XT', 'HS']);
 
 export class Ports {
   constructor(mcu) {
     this.mcu = mcu;
-    const { ports, analogPins, lvpPin, inputOnly } = mcu.device;
+    const { ports, analogPins, lvpPin, inputOnly, oscillatorPins, pulls, timer1 } = mcu.device;
     this.analogPins = analogPins;
-    this.pins = Object.entries(ports).flatMap(([p, n]) => Array.from({ length: n }, (_, bit) => ({ name: `R${p}${bit}`, port: p, bit })));
+    this.pins = Object.entries(ports).flatMap(([p, n]) => Array.from({ length: n }, (_, bit) => ({ name: `${portNames(p).pin}${bit}`, port: p, bit })));
     this.byName = new Map(this.pins.map((p) => [p.name, p]));
     this.inputs = new Map();      // pin -> its level from outside (0, 1; null: nothing drives it)
     this.overrides = new Map();   // pin -> a peripheral's output (0, 1, null: released)
@@ -44,23 +48,29 @@ export class Ports {
     this.offers = [];             // the same of `offered`
     this.watchers = new Map();    // pin -> [fn(level)]
     this.readers = new Map();     // (the same of `seen`: the device's own peripherals)
-    this.lastB = 0;               // PORTB as last read (the change interrupt's comparison)
+    this.last = 0;                // the port of the change interrupt as last read (its comparison)
     // the pins the configuration word takes from the port (register 14-1)
     const { lowVoltageProgramming, debugger: icd, oscillator, clockOut, masterClear } = mcu.cpu.config;
     this.mclr = masterClear ? inputOnly : null;
-    this.oscillators = new Set(!mcu.device.internalOscillator ? [] : [...(ON_RA7.has(oscillator) ? ['RA7'] : []), ...(clockOut || ON_RA6.has(oscillator) ? ['RA6'] : [])]);
+    this.oscillators = new Set(!mcu.device.internalOscillator ? [] : [...(TAKE_IN.has(oscillator) ? [oscillatorPins.in] : []), ...(clockOut || TAKE_OUT.has(oscillator) ? [oscillatorPins.out] : [])]);
     this.programming = lowVoltageProgramming ? lvpPin : null;
     this.taken = { ...(lowVoltageProgramming ? { [lvpPin]: 'low-voltage programming (LVP)' } : {}), ...(icd ? { RB6: 'the in-circuit debugger', RB7: 'the in-circuit debugger' } : {}) };
+    /** Whether Timer1's oscillator can be on: always, or on the internal clock with no clock out alone (DS41190G register 5-1). */
+    this.timer1Crystal = !timer1.internalOnly || (oscillator === 'INTOSC' && !clockOut);
     for (const p of Object.keys(ports)) {
-      mcu.register(`PORT${p}`, { read: () => this.read(p), written: () => this.update() });
-      mcu.register(`TRIS${p}`, { written: (v, old) => {
+      const names = portNames(p);
+      mcu.register(names.port, { read: () => this.read(p), written: () => this.update() });
+      // (DS41190G section 5.5: Timer1's oscillator's two pins read as inputs)
+      const inputs = () => (timer1.internalOnly && this.isTimer1Oscillator(timer1.clock) ? this.mask([timer1.clock, timer1.crystal]) : 0);
+      mcu.register(names.tris, { read: timer1.internalOnly ? () => mcu.get(names.tris) | inputs() : undefined, written: (v, old) => {
         if (p === 'E' && v & ~old & PSPMODE) mcu.cpu.say('warning', 'the Parallel Slave Port (TRISE\'s PSPMODE) is not emulated: PORTD and PORTE stay ports', 'psp');
         this.update();
       } });
     }
     if (mcu.device.analogBy !== 'CMCON') mcu.register(mcu.device.analogBy, { written: () => this.update() });
     // (a mismatch goes on setting RBIF until PORTB is read, register 2-3)
-    mcu.register('INTCON', { written: () => { mcu.cpu.irqDirty = true; this.compareB(); } });
+    mcu.register('INTCON', { written: () => { mcu.cpu.irqDirty = true; this.compareLast(); } });
+    for (const by of [pulls.by, pulls.change]) if (by) mcu.register(by, { written: () => this.update() });
   }
 
   /** What the device drives, each change: fn(pin, value, t), t in ps. */
@@ -102,7 +112,13 @@ export class Ports {
   level(pin) { return this.levels.get(pin); }
   /** Whether PORTB's weak pull-up is on a pin: an input with RBPU 0 (not the PIC16F62XA's RB4 with low-voltage programming
    *  on, nor its change interrupt then: table 5-3). */
-  pullsUp({ name, port, bit }) { return port === 'B' && !(name === 'RB4' && name === this.programming) && ((this.mcu.get('TRISB') >> bit) & 1) === 1 && !(this.mcu.get('OPTION_REG') & RBPU); }
+  pullsUp({ name, port, bit }) {
+    const { mcu } = this, { pulls } = mcu.device;
+    return port === pulls.port && !(name === 'RB4' && name === this.programming) && ((mcu.get(portNames(port).tris) >> bit) & 1) === 1 && !(mcu.get('OPTION_REG') & RBPU)
+      && (!pulls.by || (((mcu.get(pulls.by) >> bit) & 1) === 1 && !this.isAnalog(name)));
+  }
+  // (the bits of these pins in their port)
+  mask(pins) { return pins.reduce((v, p) => v | (1 << this.byName.get(p).bit), 0); }
   /** The board's own pull-ups on these pins. */
   pullUp(pins) { for (const pin of pins) this.boardPulls.add(pin); this.update(); }
   /** A pin held low by a part of the board, an open drain (on: false, released). */
@@ -116,29 +132,29 @@ export class Ports {
   isAnalog(pin) {
     const i = this.analogPins.indexOf(pin), { mcu } = this, by = mcu.device.analogBy;
     if (i < 0) return false;
-    const bits = by === 'ADCON1' ? ANALOG[mcu.get(by) & 15] : COMPARED[mcu.get('CMCON') & 7] | (by === 'ANSEL' ? mcu.get(by) : 0);
+    const bits = by === 'ADCON1' ? ANALOG[mcu.get(by) & 15] : analogInputs(mcu) | (by === 'ANSEL' ? mcu.get(by) : 0);
     return ((bits >> i) & 1) === 1;
   }
   // (the pins that read as 0 whatever is on them, but the analog ones)
   isBlind(pin) { return pin === this.mclr || this.oscillators.has(pin) || this.isTimer1Oscillator(pin); }
   // (Timer1's oscillator makes its two pins inputs that read as 0, section 6.0; DS40044G section 7.0)
-  isTimer1Oscillator(pin) { const { clock, crystal } = this.mcu.device.timer1; return (pin === clock || pin === crystal) && (this.mcu.get('T1CON') & T1OSCEN) !== 0; }
+  isTimer1Oscillator(pin) { const { clock, crystal } = this.mcu.device.timer1; return (pin === clock || pin === crystal) && this.timer1Crystal && (this.mcu.get('T1CON') & T1OSCEN) !== 0; }
 
   read(port) {
     let v = 0;
     for (const p of this.pins) if (p.port === port && this.levels.get(p.name) && !this.isAnalog(p.name) && !this.isBlind(p.name)) v |= 1 << p.bit;
-    if (port === 'B') this.lastB = v;
+    if (port === this.mcu.device.pulls.port) this.last = v;
     return v;
   }
 
   output({ name, port, bit }) {
     if (this.overrides.has(name)) return this.overrides.get(name);
-    if ((this.mcu.get(`TRIS${port}`) >> bit) & 1 || this.isTimer1Oscillator(name) || this.oscillators.has(name)) return null;
+    if ((this.mcu.get(portNames(port).tris) >> bit) & 1 || this.isTimer1Oscillator(name) || this.oscillators.has(name)) return null;
     if (this.taken[name]) {
       this.mcu.cpu.say('warning', `${name} is ${this.taken[name]}'s in the configuration word: the program does not drive it`, `taken-${name}`);
       return null;
     }
-    const v = this.latches.get(name) ?? ((this.mcu.get(`PORT${port}`) >> bit) & 1);
+    const v = this.latches.get(name) ?? ((this.mcu.get(portNames(port).port) >> bit) & 1);
     return name === this.mcu.device.openDrain && v ? null : v;
   }
 
@@ -157,19 +173,20 @@ export class Ports {
     }
     for (const [name, level] of changed) for (const fn of this.watchers.get(name) ?? []) fn(level);
     for (const [name, level] of read) {
-      if (name === 'RB0' && level === (this.mcu.get('OPTION_REG') & INTEDG ? 1 : 0)) this.mcu.cpu.setFlag(this.mcu.regs.INTCON, INTF);
+      if (name === this.mcu.device.interruptPin && level === (this.mcu.get('OPTION_REG') & INTEDG ? 1 : 0)) this.mcu.cpu.setFlag(this.mcu.regs.INTCON, INTF);
       for (const fn of this.readers.get(name) ?? []) fn(level);
     }
-    this.compareB();
+    this.compareLast();
     this.mcu.comparators?.compare();
   }
 
-  // RB7 to RB4, those that are inputs, against PORTB as last read (section 4.2)
-  compareB() {
+  // the pins of the change interrupt that are inputs, against their port as last read: RB7 to RB4 (section 4.2), or IOC's (DS41190G
+  // section 3.2.2)
+  compareLast() {
+    const { mcu } = this, { port, change } = mcu.device.pulls, pins = change ? mcu.get(change) : this.programming === 'RB4' ? 0xe0 : 0xf0;
     let v = 0;
-    const pins = this.programming === 'RB4' ? 0xe0 : 0xf0;
-    for (let bit = 4; bit < 8; bit++) v |= this.seen.get(`RB${bit}`) << bit;
-    if ((v ^ this.lastB) & this.mcu.get('TRISB') & pins) this.mcu.cpu.setFlag(this.mcu.regs.INTCON, RBIF);
+    for (const p of this.pins) if (p.port === port && this.seen.get(p.name) && !(change && this.isBlind(p.name))) v |= 1 << p.bit;
+    if ((v ^ this.last) & mcu.get(portNames(port).tris) & pins) mcu.cpu.setFlag(mcu.regs.INTCON, RBIF);
   }
 
   reset() { this.overrides.clear(); this.latches.clear(); this.update(); }

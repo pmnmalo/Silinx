@@ -3,7 +3,7 @@
 // are shared with none. A function has one frame, so none may call itself, however far around.
 
 import { CompileError } from './report.js';
-import { SCRATCH } from './gen.js';
+import { scratchOf } from './gen.js';
 import { inProgram, reached } from './objects.js';
 
 /** The hardware stack's levels: the calls that may be one inside another. */
@@ -78,14 +78,14 @@ function fits(runs, size, busy) {
 }
 
 // the general purpose registers in runs, each in a bank; first what every bank sees, but the compiler's own
-function freeRuns({ map, sfrs }, kept) {
-  const own = new Set([...sfrs, ...kept]), runs = [];
+function freeRuns(device, kept) {
+  const { map, sfrs, shared: [first, end] } = device, own = new Set([...sfrs, ...kept, ...scratchOf(device)]), every = ([lo]) => lo >= first && lo <= end, runs = [];
   for (let a = 0; a < 0x200; a++) {
-    if (map[a] !== a || own.has(a) || SCRATCH.includes(a)) continue;
+    if (map[a] !== a || own.has(a)) continue;
     const last = runs.at(-1);
-    if (last && last[1] === a - 1 && a !== 0x70 && a % 0x80) last[1] = a; else runs.push([a, a]);
+    if (last && last[1] === a - 1 && a !== first && a % 0x80) last[1] = a; else runs.push([a, a]);
   }
-  return runs.sort((x, y) => (y[0] >> 4 === 7) - (x[0] >> 4 === 7) || x[0] - y[0]);
+  return runs.sort((x, y) => every(y) - every(x) || x[0] - y[0]);
 }
 
 // a function's callers and callees at any depth, itself too; the interrupt's with all the program's

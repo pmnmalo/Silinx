@@ -8,11 +8,11 @@
 //   the stack: a level for the interrupt, then its calls, on top of the program's deepest (memory.js).
 
 import { REG } from '../device.js';
-import { SCRATCH } from './gen.js';
+import { scratchOf } from './gen.js';
 import { READ } from './runtime.js';
 
-/** Where what the interrupt keeps goes: W, STATUS, PCLATH, FSR, then the compiler's own bytes. */
-const KEPT = [0x74, 0x75, 0x76, 0x77, 0x78, 0x79, 0x7a, 0x7b];
+/** Where what the interrupt keeps goes, after the compiler's own bytes: W, STATUS, PCLATH, FSR, then those bytes. */
+const keptOf = ({ shared: [first] }) => Array.from({ length: 8 }, (_, i) => first + 4 + i);
 
 /** The functions that f reaches, itself too. */
 export function reached(f, lowered) {
@@ -48,10 +48,10 @@ export function separate(main, isr, lowered) {
 
 /** The interrupt's function's instructions with what it keeps around them; all: the code of every function it reaches (gen.js).
  *  { code, kept (the bytes it takes) }. */
-export function keeping(isr, code, all) {
+export function keeping(isr, code, all, device) {
   const at = isr.at, uses = (a) => all.some((list) => list.some((i) => i.f?.sfr === a));
-  const [w, status, pclath, fsr, ...own] = KEPT.map((a) => ({ sfr: a })), S = { sfr: REG.STATUS }, P = { sfr: REG.PCLATH }, F = { sfr: REG.FSR };
-  const others = [...(uses(REG.FSR) ? [[F, fsr]] : []), ...SCRATCH.flatMap((a, i) => (uses(a) ? [[{ sfr: a }, own[i]]] : []))];
+  const [w, status, pclath, fsr, ...own] = keptOf(device).map((a) => ({ sfr: a })), S = { sfr: REG.STATUS }, P = { sfr: REG.PCLATH }, F = { sfr: REG.FSR };
+  const others = [...(uses(REG.FSR) ? [[F, fsr]] : []), ...scratchOf(device).flatMap((a, i) => (uses(a) ? [[{ sfr: a }, own[i]]] : []))];
   const ins = (op, o = {}) => ({ op, at, ...o }), copy = (from, to) => [ins('MOVF', { f: from, d: 'W' }), ins('MOVWF', { f: to })];
   // (a SWAPF changes no flag. PCLATH is the program's page: 0 is the interrupt's)
   const start = [ins('MOVWF', { f: w }), ins('SWAPF', { f: S, d: 'W' }), ins('MOVWF', { f: status }), ...copy(P, pclath), ins('CLRF', { f: P }), ...others.flatMap(([from, to]) => copy(from, to))];

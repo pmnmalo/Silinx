@@ -53,5 +53,6 @@ test('#10325 ... with 32 bits, * / %, switch, arrays in both memories, strings, 
 test('#10325 ... the same on the PIC16F648A and the PIC16F88, and with no memory shared between functions', async () => {
   assert.ok((await compare(seeds(400, 12), { make: rich, size: 2, chip: 'PIC16F88' })).compared >= 6);
   assert.ok((await compare(seeds(200, 12), { make: rich, size: 2, chip: 'PIC16F648A' })).compared >= 6);
+  assert.ok((await compare(seeds(700, 60), { chip: 'PIC12F675', size: 1 })).compared >= 10);   // (64 bytes of RAM: many do not fit)
   assert.ok((await compare(seeds(300, 12), { make: rich, size: 5, apart: true })).compared >= 8);
 });

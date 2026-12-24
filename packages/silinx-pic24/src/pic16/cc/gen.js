@@ -11,9 +11,8 @@
 import { REG, C, Z, IRP } from '../device.js';
 import { delayCode } from './delay.js';
 
-/** The compiler's own bytes, in the 16 that every bank sees. */
-export const SCRATCH = [0x70, 0x71, 0x72, 0x73];
-const scratch = SCRATCH.map((a) => ({ sfr: a }));
+/** The compiler's own bytes: the first four of those that every bank of the chip sees. */
+export const scratchOf = ({ shared: [first] }) => [0, 1, 2, 3].map((i) => first + i);
 const STATUS = { sfr: REG.STATUS }, FSR = { sfr: REG.FSR }, INDF = { sfr: 0 };
 const flag = (m) => Math.log2(m);
 const stays = (x) => x.sfr === undefined && !x.volatile && !x.obj?.sym?.volatile;
@@ -23,8 +22,8 @@ const same = (x, y) => (x.sfr !== undefined ? x.sfr === y.sfr : x.obj !== undefi
 
 /** The reading of a byte of either memory (runtime.js READ): its address in the first two of the compiler's bytes, the byte in
  *  W. In the program memory each byte is a RETLW, and a jump to it comes back with it. */
-export function readingCode() {
-  const [low, high] = scratch, g = new Generator();
+export function readingCode(device) {
+  const g = new Generator(device), [low, high] = g.scratch;
   g.bit('BTFSS', high, 7); g.go('data');
   g.ins('MOVF', { f: high, d: 'W' }); g.ins('MOVWF', { f: { sfr: REG.PCLATH } });
   g.ins('MOVF', { f: low, d: 'W' }); g.ins('MOVWF', { f: { sfr: REG.PCL } });
@@ -36,15 +35,15 @@ export function readingCode() {
 }
 
 /** A function's instructions. */
-export function generate({ code }) {
-  return new Generator().run(code);
+export function generate({ code }, device) {
+  return new Generator(device).run(code);
 }
 
 /** The interrupts off: GIE cleared until it reads 0 (one that comes as it is cleared would set it again as it returns). */
 export const interruptsOff = (l, at) => [{ label: l }, { op: 'BCF', f: { sfr: REG.INTCON }, b: 7, at }, { op: 'BTFSC', f: { sfr: REG.INTCON }, b: 7, at }, { op: 'GOTO', l, at }];
 
 class Generator {
-  constructor() { this.out = []; this.locals = 0; this.w = []; this.z = []; }
+  constructor(device) { this.scratch = scratchOf(device).map((a) => ({ sfr: a })); this.out = []; this.locals = 0; this.w = []; this.z = []; }
   run(code) {
     for (const op of code) {
       this.at = op.at;
@@ -108,7 +107,7 @@ class Generator {
     if (name === 'ei') this.bit('BSF', { sfr: REG.INTCON }, 7);
     else if (name === 'di') { this.out.push(...interruptsOff(this.local(), this.at)); this.w = []; this.z = []; } else this.ins(name);
   }
-  op_delay({ cycles }) { delayCode(this, cycles, scratch); this.w = []; this.z = []; }
+  op_delay({ cycles }) { delayCode(this, cycles, this.scratch); this.w = []; this.z = []; }
 
   copy(x, a) {
     if (same(x, a)) { if (!stays(x)) this.on('MOVF', x, 'F'); return; }   // (PORTB = PORTB: read and written)
@@ -144,7 +143,7 @@ class Generator {
   op_load({ d, n }) { this.each(n, (i, last) => { this.load(INDF); this.store(this.byte(d, i)); if (!last) this.on('INCF', FSR, 'F'); }); }
   op_store({ a, n }) { this.each(n, (i, last) => { this.copy(INDF, this.byte(a, i)); if (!last) this.on('INCF', FSR, 'F'); }); }
   op_fetch({ d, a, n, fn }) {
-    const [low, high] = scratch;
+    const [low, high] = this.scratch;
     this.copy(low, this.byte(a, 0)); this.copy(high, this.byte(a, 1));
     this.each(n, (i, last) => {
       this.ins('CALL', { call: fn, reading: true });
@@ -240,9 +239,9 @@ class Generator {
       this.load(q);
       if (q.lit === 0xff) this.bit(not, STATUS, flag(C));
       else if ('lit' in q) { this.bit(takes, STATUS, flag(C)); this.ins('MOVLW', { k: q.lit + 1 }); } else {
-        this.store(scratch[0]);
+        this.store(this.scratch[0]);
         this.out.push({ bank: x, at: this.at });
-        this.bit(takes, STATUS, flag(C)); this.on('INCFSZ', scratch[0], 'W');
+        this.bit(takes, STATUS, flag(C)); this.on('INCFSZ', this.scratch[0], 'W');
       }
       if (q.lit === 0xff) this.preselect(x);
       this.on(op, x, 'F');
@@ -310,7 +309,7 @@ class Generator {
   op_shrv(op) { this.counted(op, () => this.once(op.d, op.n, false)); }
   op_sarv(op) { this.counted(op, () => this.once(op.d, op.n, true)); }
   counted({ d, a, b, n }, once) {
-    const count = scratch[1], top = this.local(), end = this.local();
+    const count = this.scratch[1], top = this.local(), end = this.local();
     this.load(this.byte(b, 0)); this.store(count);
     this.op_mov({ d, a, n });
     this.on('MOVF', count, 'F');
@@ -351,10 +350,10 @@ class Generator {
       return;
     }
     // (the new bits in place, then the register read, changed and written once)
-    this.load(x); this.store(scratch[0]);
-    this.byteLeft(scratch[0], pos);
-    this.load({ lit: m }); this.on('ANDWF', scratch[0], 'F');
-    this.on('MOVF', r, 'W'); this.onW('ANDLW', ~m & 0xff); this.on('IORWF', scratch[0], 'W'); this.store(r);
+    this.load(x); this.store(this.scratch[0]);
+    this.byteLeft(this.scratch[0], pos);
+    this.load({ lit: m }); this.on('ANDWF', this.scratch[0], 'F');
+    this.on('MOVF', r, 'W'); this.onW('ANDLW', ~m & 0xff); this.on('IORWF', this.scratch[0], 'W'); this.store(r);
   }
 
   // ---- a branch: to l when a is cc b, or when a's bit is 1 (cc ne) or 0 (eq)
@@ -412,8 +411,8 @@ class Generator {
     if ('lit' in p) { turn(q); this.onW('SUBLW', p.lit ^ 0x80); return; }
     turn(p);
     if ('lit' in q && q.lit !== 0x80) { this.onW('ADDLW', 256 - (q.lit ^ 0x80)); return; }   // (C: no borrow, as SUBWF's)
-    this.store(scratch[0]);
-    turn(q); this.on('SUBWF', scratch[0], 'W');
+    this.store(this.scratch[0]);
+    turn(q); this.on('SUBWF', this.scratch[0], 'W');
   }
 }
 

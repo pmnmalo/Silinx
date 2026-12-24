@@ -1,5 +1,5 @@
 // silinx-pic24 - a mid-range PIC's watchdog (#5506, DS39582C section 14.13; the PIC16F62XA's DS40044G section 14.8, #10068): on when the configuration word's WDTEN is,
-// its own RC oscillator's time-out (18 ms, parameter 31's typical value: 7 to 33 ms on a real device), times the
+// its own RC oscillator's time-out (18 ms, parameter 31's typical value: 7 to 33 ms on a real device), or the chip's own (device.js); times the
 // postscaler when PSA gives it that; CLRWDT and SLEEP clear both. It goes on in Sleep and wakes the device.
 //
 // The PIC16F88's (DS30487D section 15.12): its 31.25 kHz clock's 32 to 65536 periods, by WDTCON's WDTPS (16.38 ms after a
@@ -18,7 +18,7 @@ export class Watchdog {
   }
 
   get enabled() { return this.mcu.cpu.config.watchdog || (this.by !== null && (this.mcu.get(this.by) & SWDTEN) !== 0); }
-  get timeOut() { return this.by ? (32 << Math.min(11, (this.mcu.get(this.by) >> 1) & 15)) * PERIOD : TIME_OUT; }
+  get timeOut() { return this.by ? (32 << Math.min(11, (this.mcu.get(this.by) >> 1) & 15)) * PERIOD : this.mcu.device.timeOut ?? TIME_OUT; }
 
   clear() { this.since = this.mcu.eventTime; this.setUp(); }
 

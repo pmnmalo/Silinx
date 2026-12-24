@@ -82,7 +82,7 @@ export class Timer0 {
       written: (v) => this.counter.set({ value: v, clear: true, at: mcu.cpu.now + 2 }),
     });
     mcu.register('OPTION_REG', { written: () => { this.setUp(); mcu.watchdog.setUp(); mcu.ports.update(); } });
-    mcu.ports.onInput('RA4', (level) => {
+    mcu.ports.onInput(mcu.device.timer0, (level) => {
       if (this.option & T0CS && !mcu.cpu.sleeping && level === (this.option & T0SE ? 0 : 1)) this.counter.count();
     });
   }
@@ -99,7 +99,7 @@ export class Timer0 {
   reset(cause) { this.counter.set({ value: cause === 'power-on' || cause === 'brown-out' ? 0 : undefined }); this.setUp(); }
 }
 
-const TMR1ON = 0x01, TMR1CS = 0x02, T1SYNC = 0x04, T1OSCEN = 0x08, TMR1IF = 0x01;
+const TMR1GE = 0x40, TMR1ON = 0x01, TMR1CS = 0x02, T1SYNC = 0x04, T1OSCEN = 0x08, TMR1IF = 0x01;
 
 export class Timer1 {
   constructor(mcu) {
@@ -115,11 +115,16 @@ export class Timer1 {
       this.setUp();
       if ((v ^ old) & T1OSCEN) mcu.ports.update();
     } });
-    const { clock, crystal } = mcu.device.timer1;
+    const { clock, crystal, gate } = mcu.device.timer1;
+    if (gate) mcu.ports.onInput(gate, () => this.setUp());
     mcu.ports.onInput(clock, (level) => { if (!(this.control & T1OSCEN)) this.edge(level); });
     mcu.ports.onInput(crystal, (level) => { if (this.control & T1OSCEN) this.edge(level); });
   }
-  get control() { return this.mcu.get('T1CON'); }
+  /** T1CON, T1OSCEN 0 where it is ignored, and TMR1ON 0 while the gate stops it: T1G at 1 with TMR1GE (DS41190G register 5-1). */
+  get control() {
+    const { mcu } = this, c = mcu.get('T1CON'), { gate } = mcu.device.timer1;
+    return c & ~(mcu.ports.timer1Crystal ? 0 : T1OSCEN) & ~(gate && c & TMR1GE && mcu.ports.seen.get(gate) ? TMR1ON : 0);
+  }
 
   /** A crystal of `hz` on its two pins (null: none). */
   crystal(hz) { this.hz = hz; this.setUp(); }

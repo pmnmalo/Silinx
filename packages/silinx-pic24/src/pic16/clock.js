@@ -5,6 +5,8 @@
 // 31.25 kHz after a reset, or 125 kHz to 8 MHz, IOFS set 4 ms after those start (sections 4.6.4 and 4.7.1); OSTS 1 on the
 // clock of the configuration word. Back to a crystal's, after 1024 of its periods, on the internal one meanwhile (table 4-4).
 //
+// The PIC12F629's and PIC12F675's (DS41190G section 9.2.5), when their configuration word chooses it: 4 MHz, whatever OSCCAL is (omits.js).
+//
 // Where the data sheet is silent: IOFS is 0 at 31.25 kHz and on the board's clock; OSTS is 1 after a reset (table 2-1 has 0,
 // register 4-2 only for the two-speed start-up); the start-up after Sleep is 10 us (section 15.2 has 5 to 10).
 //
@@ -70,7 +72,17 @@ class Osccon {
   reset() { this.mcu.cancel(this.back); this.back = null; this.run(this.own ? 0 : null); }
 }
 
-const KINDS = { PCON: Oscf, OSCCON: Osccon };
+const F675_START = 3e6;   // (ps, after Sleep, at 5 V: DS41190G table 12-2)
+class Fixed {
+  constructor(mcu) {
+    this.frequency = mcu.cpu.config.oscillator === 'INTOSC' ? FAST : mcu.board;
+    if (mcu.cpu.config.oscillator === 'INTOSC') mcu.cpu.startUp = () => Math.ceil(F675_START / mcu.cyclePs - 1e-6);
+  }
+  watch() {}
+  reset() {}
+}
+
+const KINDS = { PCON: Oscf, OSCCON: Osccon, OSCCAL: Fixed };
 /** What chooses the clock of `mcu` (a Pic16Mcu, its core made): { frequency (its first), watch() its register, reset() };
  *  null, the board's always. */
 export function createClock(mcu) {

@@ -105,9 +105,9 @@ export function address(name) {
 
 /** Silinx's state as a row. */
 export function silinxRow(mcu, watch = []) {
-  const { cpu, ports } = mcu, { lastB } = ports;
+  const { cpu, ports } = mcu, { last } = ports;
   const row = [cpu.pc & 0xff, ...CORE_REGISTERS.slice(1).map((n) => cpu.rd(address(n))), ...cpu.mem.slice(RAM, RAM + RAM_BYTES), ...watch.map((n) => cpu.rd(address(n)))];
-  ports.lastB = lastB;   // (PORTB read here is not the program's read, which ends its change's mismatch)
+  ports.last = last;   // (PORTB read here is not the program's read, which ends its change's mismatch)
   return row;
 }
 

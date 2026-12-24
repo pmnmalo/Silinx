@@ -1,5 +1,6 @@
 // silinx-pic24 - the mid-range PICs' configuration words read: the PIC16F87XA's (#5506, DS39582C register 14-1) and the
-// PIC16F627A/628A/648A's (#10068, DS40044G register 14-1), the PIC16F88's two (DS30487D registers 15-1 and 15-2). An erased one is 0x3FFF: the RC oscillator, the watchdog, the
+// PIC16F627A/628A/648A's (#10068, DS40044G register 14-1), the PIC16F88's two (DS30487D registers 15-1 and 15-2), the PIC12F629's
+// and PIC12F675's (DS41190G register 9-1). An erased one is 0x3FFF: the RC oscillator, the watchdog, the
 // brown-out reset and low-voltage programming on, no protection.
 
 import { ERASED, PIC16F877A } from './device.js';
@@ -19,6 +20,7 @@ const WRITE_PROTECTED = [0x1000, 0x0800, 0x0100, 0];
 export function readConfig(word, device = PIC16F877A, second = ERASED) {
   if (device.configuration === 'F62XA') return readF62xa(word);
   if (device.configuration === 'F88') return readF88(word, second);
+  if (device.configuration === 'F675' || device.configuration === 'F629') return readF675(word);
   const on = (bit) => ((word >> bit) & 1) === 1;
   return {
     word: word & 0x3fff,
@@ -65,5 +67,25 @@ function readF88(word, second) {
     second: second & 0x3fff,
     twoSpeed: (second & 2) !== 0,
     failSafe: (second & 1) !== 0,
+  };
+}
+
+// (the PIC16F62XA's oscillators, by FOSC2:FOSC0 together, the clock out on GP4; bits 13 and 12 the factory's bandgap calibration; no
+// low-voltage programming, no debugger)
+function readF675(word) {
+  const on = (bit) => ((word >> bit) & 1) === 1, fosc = word & 7;
+  return {
+    word: word & 0x31ff,
+    oscillator: F62XA_OSCILLATORS[fosc],
+    clockOut: fosc === 5 || fosc === 7,
+    masterClear: on(5),
+    watchdog: on(3),
+    powerUpTimer: !on(4),
+    brownOut: on(6),
+    lowVoltageProgramming: false,
+    dataProtected: !on(8),
+    writeProtected: 0,
+    debugger: false,
+    codeProtected: !on(7),
   };
 }

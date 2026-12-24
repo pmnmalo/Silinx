@@ -29,7 +29,7 @@ export function parseHex(text, device = PIC16F877A) {
   }
   if (wide) warnings.push(`${wide} program word(s) wider than 14 bits: is the .hex another family's?`);
   if (outside) warnings.push(`${outside} word(s) outside the ${device.name}'s memories ignored`);
-  if (config === null) warnings.push(`no configuration word (${hex(CONFIG_ADDR)}) in the .hex: the erased one is used (the RC oscillator, the watchdog on, ${device.lvpPin} kept for low-voltage programming)`);
+  if (config === null) warnings.push(`no configuration word (${hex(CONFIG_ADDR)}) in the .hex: the erased one is used (the RC oscillator, the watchdog on${device.lvpPin ? `, ${device.lvpPin} kept for low-voltage programming` : ''})`);
   return { program, config: config ?? ERASED, config2, ids, eeprom, words, warnings };
 }
 

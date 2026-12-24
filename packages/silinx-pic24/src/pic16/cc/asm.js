@@ -10,6 +10,8 @@ import { SKIPS } from './gen.js';
 import { addressByte, firstBytes } from './objects.js';
 import { CompileError } from './report.js';
 
+// (the words a program may take: the last one is the factory's where it holds the oscillator's calibration)
+const roomOf = ({ flashWords, calibrated }) => flashWords - (calibrated ? 1 : 0);
 const PAGE = 0x800, STATUS = REG.STATUS, PCLATH = REG.PCLATH;
 const BYTE = { MOVWF: 0x0080, CLRF: 0x0180, SUBWF: 0x0200, DECF: 0x0300, IORWF: 0x0400, ANDWF: 0x0500, XORWF: 0x0600, ADDWF: 0x0700, MOVF: 0x0800,
   COMF: 0x0900, INCF: 0x0a00, DECFSZ: 0x0b00, INCFSZ: 0x0f00, RRF: 0x0c00, RLF: 0x0d00, SWAPF: 0x0e00 };
@@ -112,11 +114,11 @@ const length = (f, page, pageOf, pageBits) => f.code.reduce((n, i) => n + (i.lab
 const turns = (from, to) => [0, 1].filter((r) => ((from ^ to) >> r) & 1);
 
 function pages(device, all, isr) {
-  const base = isr ? 4 : 5, count = device.flashWords / PAGE || 1, pageBits = Math.ceil(Math.log2(Math.max(count, 1))), room = Array.from({ length: Math.ceil(count) }, (_, p) => Math.min(PAGE, device.flashWords) - (p ? 0 : base)), lists = room.map(() => []);
+  const base = isr ? 4 : 5, count = device.flashWords / PAGE || 1, pageBits = Math.ceil(Math.log2(Math.max(count, 1))), room = Array.from({ length: Math.ceil(count) }, (_, p) => Math.min(PAGE, roomOf(device)) - (p ? 0 : base)), lists = room.map(() => []);
   const far = count > 1 ? (from) => 3 - from : () => 0;   // (the most words a call may take)
   for (const f of all) {
     const p = room.findIndex((free, page) => !(page && isr && f.fn === isr) && length(f, page, () => far(page), pageBits) <= free);
-    if (p < 0) throw new CompileError(f.fn?.at ?? null, `the program memory is full: ${f.name} has no room in the ${device.name}'s ${device.flashWords} words${isr && f.fn === isr ? ': the interrupt\'s function is whole in the first 2048' : count > 1 ? ', a function whole in a page of 2048' : ''}`);
+    if (p < 0) throw new CompileError(f.fn?.at ?? null, `the program memory is full: ${f.name} has no room in the ${device.name}'s ${roomOf(device)} words${isr && f.fn === isr ? ': the interrupt\'s function is whole in the first 2048' : count > 1 ? ', a function whole in a page of 2048' : ''}`);
     f.page = p;
     room[p] -= length(f, p, () => far(p), pageBits);
     lists[p].push(f);
@@ -137,12 +139,12 @@ function placeTables(device, all, tables) {
   for (const f of all) ends.set(f.page, Math.max(ends.get(f.page) ?? 0, f.end));
   const free = [];
   for (let p = 0; p * PAGE < device.flashWords; p++) {
-    const lo = ends.get(p) ?? p * PAGE, hi = Math.min((p + 1) * PAGE, device.flashWords), last = free.at(-1);
+    const lo = ends.get(p) ?? p * PAGE, hi = Math.min((p + 1) * PAGE, roomOf(device)), last = free.at(-1);
     if (last && last.hi === lo) last.hi = hi; else free.push({ lo, hi });
   }
   for (const t of [...tables].sort((x, y) => y.size - x.size)) {
     const at = free.find((r) => r.hi - r.lo >= t.size);
-    if (!at) throw new CompileError(t.sym.at, `the program memory is full: ${t.name} has no room in the ${device.name}'s ${device.flashWords} words`);
+    if (!at) throw new CompileError(t.sym.at, `the program memory is full: ${t.name} has no room in the ${device.name}'s ${roomOf(device)} words`);
     t.addr = at.lo;
     at.lo += t.size;
   }
