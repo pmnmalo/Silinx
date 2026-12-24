@@ -19,6 +19,7 @@ import { Rp2040Node, loadUf2 } from './bench-sim-rp2040.js';
 import { rp2040HexUf2 } from './rp2040-compile.js';
 import { ArmCalls } from './stm32-debug.js';
 import { memoryRows } from './bench-debug.js';
+import { Rp2040Wait } from './bench-sim-rp2040-wait.js';
 
 // the PL011's registers and bits used here
 const UARTDR = 0x00, UARTFR = 0x18, UARTCR = 0x30, UARTIMSC = 0x38;
@@ -33,6 +34,21 @@ class Rp2040CNode extends Rp2040Node {
     // (its cycles at clk_sys, the program's own: its PLL's, the crystal's while SystemInit sets it up; never 0:
     // rp2040js's updateClkSys tells no listener of a stopped clock and keeps the last, where the board stops)
     this.mcu.addClockListener(hz => { this.cycleNs = 1e9 / hz; });
+    // (its busy waits, #10395: while it is in one its registers are behind; whoever asks for its core, or gives it an
+    // input or a byte, has it as its program's turns leave it)
+    const { mcu } = this, { core } = mcu, wait = this.wait = new Rp2040Wait(this);
+    this.core = core;
+    this.parks = false;
+    Object.defineProperty(mcu, 'core', { get() { wait.settle(); return core; } });
+    for (const { u } of this.uarts) { const feed = u.feedByte.bind(u); u.feedByte = byte => { wait.settle(); feed(byte); }; }
+  }
+
+  setPin(name, value) { this.wait.settle(); super.setPin(name, value); }
+
+  // (left in a wait only between the scheduler's windows, not by one who runs it instruction by instruction: run)
+  advanceTo(t) {
+    this.parks = true;
+    try { return super.advanceTo(t); } finally { this.parks = false; }
   }
 
   // its .hex in the flash, checked as Program checks it (boot2 and its CRC, the flash's end)
@@ -52,30 +68,75 @@ class Rp2040CNode extends Rp2040Node {
   prepareSetup() { this.setup = ''; }
   openConsole() { this.stage = 'run'; }   // (none: no USB serial port)
 
-  // the program run instruction by instruction to t: a breakpoint or a step's end before one, never in a sleep;
-  // its call stack, its variables and its registers after each. An exception is taken here as executeInstruction would,
-  // just before its next instruction, so that its handler's first line can stop too, and once an instruction only.
+  // the program run to t: its busy waits passed (core/bench-sim-rp2040-wait.js), or, debugged or watched, every
+  // instruction looked at
   run(t) {
-    const end = t / 1000, { mcu, dbg } = this, { clock, core } = mcu, r = core.registers;
-    if (this.finished || dbg.halted) return;
+    const end = t / 1000, { core, wait, mcu: { clock } } = this;
+    if (this.finished || this.dbg.halted) return;
+    if (!this.parks) wait.settle();
+    if (this.onVar || this.onReg || this.dbg.active) { wait.settle(); this.runWatched(end); return; }
+    if (wait.parked) {
+      if (wait.to(end)) return;
+      wait.settle();
+    }
+    while (clock.nanos < end) {
+      if (core.waiting) this.sleep(end);
+      else if (this.parks && core.cycles >= wait.next && wait.enter()) {
+        if (wait.to(end)) return;
+        wait.settle();
+      } else {
+        this.interrupted();
+        this.step();
+      }
+    }
+  }
+
+  // asleep, to its next alarm or to `end`: whether an interrupt woke it, its handler entered in the tick
+  sleep(end) {
+    const { core, mcu: { clock } } = this, pc = core.registers[15];
+    clock.tick(Math.min(clock.nextAlarm ? clock.nanosToNextAlarm : Infinity, end - clock.nanos));
+    // (SysTick's too, for which rp2040js does not wake it)
+    if (core.waiting && core.interruptsUpdated && core.checkForInterrupts()) core.waiting = false;
+    return !core.waiting && core.registers[15] !== pc && (this.entered = true);
+  }
+
+  // an exception taken as executeInstruction would, just before its next instruction, so that its handler's first line
+  // can stop too, and once an instruction only: whether it was
+  interrupted() {
+    const { core } = this;
+    return !this.entered && core.interruptsUpdated && core.checkForInterrupts() && (this.entered = true);
+  }
+
+  // an instruction run, its cycles; its time then
+  step() {
+    const cycles = this.execute();
+    this.mcu.clock.tick(cycles * this.cycleNs);
+    return cycles;
+  }
+  execute() {
+    const { core } = this, pending = this.entered && core.interruptsUpdated;
+    if (pending) core.interruptsUpdated = false;
+    this.entered = false;
+    const cycles = core.executeInstruction();
+    if (pending) core.interruptsUpdated = true;
+    return cycles;
+  }
+
+  // debugged or watched, to `end` (ns): a breakpoint or a step's end before an instruction, never in a sleep; its call
+  // stack (while it is debugged), its variables and its registers after each
+  runWatched(end) {
+    const { core, dbg, mcu: { clock } } = this, r = core.registers;
+    const after = (pc, sp, handler) => { if (dbg.active) dbg.after(pc, sp, this.pc, r[14], handler); };
     while (clock.nanos < end) {
       const pc0 = this.pc, sp0 = r[13];
       if (core.waiting) {
-        // (its sleep ended by an interrupt raised by an alarm: its handler entered in the tick)
-        clock.tick(Math.min(clock.nextAlarm ? clock.nanosToNextAlarm : Infinity, end - clock.nanos));
-        // (SysTick's too, for which rp2040js does not wake it)
-        if (core.waiting && core.interruptsUpdated && core.checkForInterrupts()) core.waiting = false;
-        if (!core.waiting && this.pc !== pc0) { dbg.after(pc0, sp0, this.pc, r[14], true); this.entered = true; }
+        if (this.sleep(end)) after(pc0, sp0, true);
       } else {
-        if (!this.entered && core.interruptsUpdated && core.checkForInterrupts()) { dbg.after(pc0, sp0, this.pc, r[14], true); this.entered = true; }
+        if (this.interrupted()) after(pc0, sp0, true);
         const pc = this.pc, where = dbg.active ? dbg.check(pc) : null;
         if (where) { dbg.halted = true; this.hit = { pc, t: this.time, ...where }; return; }
-        const sp = r[13], pending = this.entered && core.interruptsUpdated;
-        if (pending) core.interruptsUpdated = false;
-        this.entered = false;
-        const cycles = core.executeInstruction();
-        if (pending) core.interruptsUpdated = true;
-        if (this.pc !== pc) dbg.after(pc, sp, this.pc, r[14]);
+        const sp = r[13], cycles = this.execute();
+        if (this.pc !== pc) after(pc, sp, false);
         clock.tick(cycles * this.cycleNs);
       }
       if (this.onVar) this.vars.forEach((v, i) => { const x = this.varValue(v); if (x !== this.varLast[i]) { this.varLast[i] = x; this.onVar(v.name, this.time, x); } });
