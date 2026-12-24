@@ -56,7 +56,15 @@ export const nothingAtOnce = (clients, w, { rlen = BURST, wlen = BURST } = {}) =
 // (#10129: a buffer of 4 beats or more in distributed memory, one write a cycle and its reads at once, as registers' are;
 // a smaller one in registers)
 const FEW = 4;
-const pick = (r, list, sl) => list.slice(1).reduce((acc, q, j) => r.mux(r.is(sl, j + 1), q, acc), list[0]);
+// (one of a list by its place: a tree, a level a bit of it; as a chain of one a place, a window of 256 beats was a path of
+// 89 ns on the Artix-7, #10350)
+const pick = (r, list, sl) => {
+  for (let k = 0; list.length > 1; k++) {
+    const bit = r.slice(sl, k, k);
+    list = Array.from({ length: Math.ceil(list.length / 2) }, (_, j) => (2 * j + 1 < list.length ? r.mux(bit, list[2 * j + 1], list[2 * j]) : list[2 * j]));
+  }
+  return list[0];
+};
 const inSlot = (r, sl, j) => (sl === null ? r.const(1, 1) : r.is(sl, j));
 const merge = (r, old, x) => {
   const g = r.g, T = { w: g.get(old).w, s: false };
