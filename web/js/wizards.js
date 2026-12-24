@@ -1,4 +1,7 @@
 // Wizards and dialogs modelled on ISE (New Project Wizard, New Source, properties...).
+import { nameTaken } from '/core/module-names.js';
+import { devicesOf } from '/core/module-places.js';
+import { BENCH_PATH } from '/core/bench-doc.js';
 import { SYNTH_TOOLS, boardOptions, devicePicker, noFlowWarning } from './device-picker.js';
 import { constraintsForDevice } from './constraints-format.js';
 import { api } from './api.js';
@@ -452,9 +455,20 @@ export async function closeBeforeReplace(path) {
   }
   if (owned && (filesState.diskTree || filesState.fileTree || []).includes(owned)) await api.deleteFile(S.project.name, owned).catch(e => { if (e.status !== 404) throw e; });   // (the replaced drawing's own file: not there any more is nothing to do, #9761)
 }
-// a module of that name defined in another file than `path` (the file being replaced may define it)
-export const moduleElsewhere = (name, path) => designState.modules.find(m => m.name.toLowerCase() === String(name).toLowerCase() && m.file !== path
-  && designState.hdlToSch?.[m.file] !== path);   // (the synchronized HDL of a schematic / chart being replaced)
+// every file of the project that declares a module, two places' of one name both (#9242, core/module-names.js nameTaken's)
+export const declaredModules = () => {
+  const own = designState.modules, seen = new Set(own.map(m => `${m.name.toLowerCase()} ${m.file}`)), parts = designState.partModules;
+  const more = (designState.lib?.parsed ?? []).flatMap(p => p.units.filter(u => u.kind === 'module' || u.kind === 'package').map(u => ({ name: u.name, file: p.file })));
+  return [...own, ...more.filter(m => !seen.has(`${m.name.toLowerCase()} ${m.file}`)).map(m => (parts?.has(m.name.toLowerCase()) ? { ...m, part: true } : m))];
+};
+// the project's devices' ids (their folders)
+export function deviceIds() {
+  let bench = null;
+  try { bench = JSON.parse(designState.viewTexts?.[BENCH_PATH] ?? 'null'); } catch { /* none */ }
+  return devicesOf(S.project, bench).map(d => d.id);
+}
+// the module that takes the name for one in `path` (its place's or the Library's, #9242), not of the file being replaced
+export const moduleElsewhere = (name, path) => nameTaken(declaredModules().filter(m => designState.hdlToSch?.[m.file] !== path), name, path, [], deviceIds());   // (the synchronized HDL of a schematic / chart being replaced)
 
 // the HDL file a new drawing (`path`, its module `name`) gets (drawnHdlPath, #207) is taken by a file
 // that is not its own (#230): the message that keeps the wizard on its page, or null
@@ -495,8 +509,8 @@ export async function importSources(files, { role: first = 'design', title = 'Ad
   const role = { value: typeof first === 'string' ? first : 'design' };
   const written = [];
   const tree = [...filesState.fileTree];
-  // (the Library's modules: a copy declaring one's name refused, #7732; its HDL files' modules as compiled, its drawings')
-  const library = [...(designState.modules || []).filter(m => /^lib\//i.test(m.file || '')).map(m => ({ name: m.name, file: m.file })),
+  // (the project's modules: a copy declaring a name its place or the Library has refused, #7732, #9242; as compiled, the Library's drawings')
+  const library = [...declaredModules().filter(m => m.kind !== 'package').map(m => ({ name: m.name, file: m.file, part: m.part, drawing: designState.hdlToSch?.[m.file] })),
     ...libraryModules(tree.filter(f => /^lib\//i.test(f) && /\.json$/i.test(f)).map(path => ({ path })))];
   const { importFileRefusal } = await import('/core/source-guard.js');   // (a drawing judged by its kind too, #8042)
   for (const f of files) {
@@ -504,7 +518,7 @@ export async function importSources(files, { role: first = 'design', title = 'Ad
     // reserved word refused (#679) (core/import-source.js)
     const why = ps ? Z.psImportRefusal(f.name) : importFileRefusal(device, f.name, part);
     if (why) { commandError(title, why); continue; }
-    const c = importSourceFile(f.name, new Uint8Array(await f.arrayBuffer()), role.value, at?.node, { ps, device: deviceDir(S.project), library });   // (a device's folder, #7013)
+    const c = importSourceFile(f.name, new Uint8Array(await f.arrayBuffer()), role.value, at?.node, { ps, device: deviceDir(S.project), library, devices: deviceIds() });   // (a device's folder, #7013)
     if (c.refused === 'gate') { appLog(`WARNING: ${c.message}`, 'warn'); continue; }
     if (c.refused) { await commandError(title, c.message); continue; }
     if (c.warning) appLog(`WARNING: ${c.warning}`, 'warn');

@@ -57,10 +57,10 @@ async function run(what, fn, keep, ask = null) {
 
 /** Move to Library: the module `mod` moved into lib/, its device listing it; one with sub-modules of its place asked first
  *  (#8229): Move All to Library (they go too), Only This Module, or Cancel (nothing done). */
-export async function moveToLibraryCmd(mod) {
+export async function moveToLibraryCmd(mod, at = null) {   // (`at`: its row's place, several with one of that name, #9242)
   const { moveToLibrary } = await import('/core/library-moves.js');
   const keep = await closeOf(mod);
-  await run('Move to Library', (a) => moveToLibrary(pageStore(), S.project.name, mod, { submodules: a.submodules ?? null }), keep, submodulesQuestion('Move to Library'));
+  await run('Move to Library', (a) => moveToLibrary(pageStore(), S.project.name, mod, { submodules: a.submodules ?? null, at }), keep, submodulesQuestion('Move to Library'));
 }
 
 // the question of a module with sub-modules going into the Library (`e` the refusal, its message: core/library-moves.js
@@ -81,14 +81,14 @@ export async function makeLocalCopyCmd(mod, node) {
 /** Move to ▸: the module `mod` moved to the place `to` (a device's id, 'bench', 'lib'); one its place still uses asked
  *  about first: a copy left there, or the Library instead (core/module-moves.js keep), or nothing done; into the Library,
  *  one with sub-modules asked about them too (#8236). */
-export async function moveModuleCmd(mod, to) {
+export async function moveModuleCmd(mod, to, at = null) {
   const { moveModule } = await import('/core/module-moves.js');
   const { placeText } = await import('/core/module-places.js');
   const what = `Move to ${placeText(to)}`;
   const used = inUseQuestion(what), subs = submodulesQuestion(what);
   const ask = async (e) => (e.submodules ? subs(e) : used(e).then((k) => (k ? { keep: k } : null)));
   const keep = await closeOf(mod);
-  await run(what, (a) => moveModule(pageStore(), S.project.name, mod, to, { keep: a.keep ?? null, submodules: a.submodules ?? null }), keep, ask);
+  await run(what, (a) => moveModule(pageStore(), S.project.name, mod, to, { keep: a.keep ?? null, submodules: a.submodules ?? null, at }), keep, ask);
 }
 
 /** Move to ▸'s question of a module its place still uses (`e` the refusal, its message; #7724: Implement in…'s too): 'copy',
@@ -112,7 +112,7 @@ export async function copyDropCmd(mod, from, to) {
   await runAction(what, async () => {
     const keep = await closeOf(mod);
     // (Make Library Module of a module with sub-modules: asked whether they go too, #8236)
-    await run(what, (a) => copyModule(pageStore(), S.project.name, mod, to, { as, submodules: a.submodules ?? null }), keep, submodulesQuestion(what));
+    await run(what, (a) => copyModule(pageStore(), S.project.name, mod, to, { as, submodules: a.submodules ?? null, at: from }), keep, submodulesQuestion(what));
     // (the bench written, its chip or its device's listing: its open document read again)
     const [{ BENCH_PATH }, { reopenSystemDoc }] = await Promise.all([import('/core/bench-doc.js'), import('./bench-doc-open.js')]);
     await reopenSystemDoc(BENCH_PATH);

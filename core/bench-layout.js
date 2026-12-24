@@ -211,9 +211,3 @@ export const inBench = (path) => /^(src|sim)\//i.test(String(path ?? ''));
 /** The Library as a node (New Source's place, core/bench-layout.js sourcePlace; core/source-types.js deviceKind's
  *  library): its id lib, its modules a design's languages, HDL or drawn. */
 export const LIBRARY_NODE = { id: 'lib', kind: 'circuit', library: true };
-
-/** The refusal of the name `name` for a new or renamed module, taken by the module `m` ({ name, file }): a Library
- *  module's says so (#7428); another's as before. */
-export const takenMessage = (name, m) => (inLibrary(m?.file)
-  ? `'${name}' is a Library module (${m.file}): a device's or the bench's module cannot have its name. Choose another name.`
-  : `A module named '${name}' already exists.`);

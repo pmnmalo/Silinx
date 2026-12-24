@@ -15,7 +15,7 @@ import { cleanLoc, namedPages } from './wizard-util.js';
 import { designState } from './state-design.js';
 
 import { hdlLanguageOf } from '/core/preferred-language.js';
-import { takenMessage } from '/core/bench-layout.js';
+import { takenMessage } from '/core/module-names.js';
 
 // the board's oscillator, else 100 MHz
 function boardMHz() {
@@ -60,7 +60,7 @@ export async function xadcWizard({ name = '', location = 'src', lang = null, cho
       const n = nameIn.value.trim(), e = identError(n, hdl());
       if (e) return `Name: ${e}.`;
       if (!/^[A-Za-z0-9_/-]+$/.test(locIn.value.trim())) return 'Invalid location.';
-      if (moduleElsewhere(n, path())) return takenMessage(n, moduleElsewhere(n, path()));
+      if (moduleElsewhere(n, path())) return takenMessage(n, moduleElsewhere(n, path()), path());
       return editPath ? null : guard(path());
     },
   };

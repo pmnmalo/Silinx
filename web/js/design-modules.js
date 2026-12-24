@@ -63,6 +63,7 @@ function devicesTops() {
 }
 
 const DRAG = 'application/x-silinx-module';
+let dragRow = null;   // (the row dragged)
 let usesOf = new Map();   // (each module's uses, by its name in lower case)
 /** The module `name`'s uses (moduleUses's, #7625: its Remove's warning), none before the tree is drawn. */
 export const usesOfModule = (name) => usesOf.get(lc(name)) ?? [];
@@ -88,7 +89,7 @@ function hierarchySide(hier) {
   const target = (e) => e.target.closest?.('.row[data-key="project"], .row[data-key="device"], .row[data-key^="node:"], .row[data-key="library"]');
   hier.addEventListener('click', (e) => { const r = e.target.closest?.('.row[data-module]'); if (r) markInstances(r.dataset.module); });
   hier.addEventListener('dblclick', (e) => { const r = e.target.closest?.('.row[data-module]'); if (r) affects(r.dataset.module); });
-  hier.addEventListener('dragstart', (e) => { const r = e.target.closest?.('.row[data-module]'); if (!r) return; e.dataTransfer.setData(DRAG, r.dataset.module); e.dataTransfer.effectAllowed = 'copyMove'; });
+  hier.addEventListener('dragstart', (e) => { const r = e.target.closest?.('.row[data-module]'); if (!r) return; dragRow = r; e.dataTransfer.setData(DRAG, r.dataset.module); e.dataTransfer.effectAllowed = 'copyMove'; });
   hier.addEventListener('dragover', (e) => {
     const t = e.dataTransfer?.types?.includes(DRAG) && target(e);
     hier.querySelectorAll('.row.drop-target').forEach((r) => r !== t && r.classList.remove('drop-target'));
@@ -115,14 +116,14 @@ function hierarchySide(hier) {
 // microcontroller's drawing, no chip possible, moved to the bench (#7803)
 async function dropped(name, key, e) {
   const [{ placeOfFile, placeText, BENCH, LIBRARY }, { deviceDir }, { VIEW_RE }] = await Promise.all([import('/core/module-places.js'), import('/core/import-source.js'), import('/core/view-hdl.js')]);
-  const m = (designState.modules || []).find((x) => lc(x.name) === lc(name));
+  const m = await dragged(name);
   // (a microcontroller's drawing, a module with no HDL, #7803: its drawing's place, moved as Move to ▸ moves it; no chip of
   // it, so dropped on the bench it moves there)
   const drawn = m ? null : (filesState.fileTree || []).find((f) => VIEW_RE.test(f) && lc(f.split('/').pop().replace(VIEW_RE, '')) === lc(name));
   if (key === 'project' && !drawn) return dropModule(name, key);
   const from = m ? placeOfFile(designState.hdlToSch?.[m.file] || m.file) : drawn ? placeOfFile(drawn) : null;
   const to = key === 'library' ? LIBRARY : key === 'project' ? BENCH : key === 'device' ? deviceDir(S.project) : key.split(':').pop();
-  const move = from && to && from !== to ? { label: `Move to ${placeText(to)}`, action: () => moveTo(name, to) } : null;
+  const move = from && to && from !== to ? { label: `Move to ${placeText(to)}`, action: () => moveTo(name, to, from) } : null;
   if (key === 'library' || key === 'project') return move ? runUserAction(move.label, move.action) : null;
   // (the row's own drop: a Library module listed by a device; a single device's own, said)
   const own = from === LIBRARY || key === 'device' ? { label: 'List in Its Modules', action: () => dropModule(name, key) } : null;
@@ -138,14 +139,23 @@ const copyKey = (e) => !!(e.altKey || e.ctrlKey);
 // own place's row a plain drop's
 async function copied(name, key, e) {
   const [{ placeOfFile, LIBRARY }, { deviceDir }, { VIEW_RE }] = await Promise.all([import('/core/module-places.js'), import('/core/import-source.js'), import('/core/view-hdl.js')]);
-  const m = (designState.modules || []).find((x) => lc(x.name) === lc(name));
+  const m = await dragged(name);
   const drawn = m ? null : (filesState.fileTree || []).find((f) => VIEW_RE.test(f) && lc(f.split('/').pop().replace(VIEW_RE, '')) === lc(name));
   const from = m ? placeOfFile(designState.hdlToSch?.[m.file] || m.file) : drawn ? placeOfFile(drawn) : null;
   const to = key === 'project' ? 'bench' : key === 'device' ? deviceDir(S.project) : key.split(':').pop();
   if (!from || !to || (from === to && from !== LIBRARY)) return dropped(name, key, e);
   (await import('./library-moves-ui.js')).copyDropCmd(m?.name ?? name, from, to);
 }
-const moveTo = (name, to) => import('./library-moves-ui.js').then((m) => (to === 'lib' ? m.moveToLibraryCmd(name) : m.moveModuleCmd(name, to)));
+const moveTo = (name, to, from) => import('./library-moves-ui.js').then((m) => (to === 'lib' ? m.moveToLibraryCmd(name, from) : m.moveModuleCmd(name, to, from)));
+// the module `name` dragged, several places with one of that name (#9242): the one its row's place uses
+async function dragged(name) {
+  const m = (designState.modules || []).find((x) => lc(x.name) === lc(name)), row = dragRow;
+  dragRow = null;
+  if (!m || row?.dataset.module !== name) return m;
+  const [{ declaredModules }, { moduleOwner, placeOfFile, BENCH }, { deviceOfRow }] = await Promise.all([import('./wizards.js'), import('/core/module-places.js'), import('./design-menus.js')]);
+  const twins = declaredModules().filter((x) => lc(x.name) === lc(name)), at = moduleOwner(twins.map((x) => x.file), m.file)(deviceOfRow(row) ?? BENCH);
+  return { ...m, file: twins.find((x) => placeOfFile(x.file).toLowerCase() === at)?.file ?? m.file };
+}
 
 /** The module `name` dropped on the Hierarchy's row `key`: the bench's ('project'), a chip of it placed on the bench; a
  *  multi-device project's FPGA's ('node:<file>:<id>'), the module in its Modules, its source where it is (#7197: a module

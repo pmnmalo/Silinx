@@ -42,5 +42,5 @@ test('#7428 new_source node lib: a Library module in lib/, its test bench in lib
   await ok('new_source', { project: 'L7428', type: 'module', name: 'own', language: 'vhdl' });
   await fails('rename_module', { project: 'L7428', module: 'own', to: 'common' }, 'rename_module: ' + TAKEN('common', 'lib/common.vhd'));
   await ok('new_source', { project: 'L7428', type: 'module', name: 'other', language: 'vhdl' });
-  await fails('rename_module', { project: 'L7428', module: 'own', to: 'other' }, "rename_module: A module named 'other' already exists.");
+  await fails('rename_module', { project: 'L7428', module: 'own', to: 'other' }, "rename_module: A module named 'other' already exists in basys2. Choose another name.");
 });

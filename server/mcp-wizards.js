@@ -50,11 +50,9 @@ async function checkName(name, n, lang, path) {
   const { identError } = await import('../core/modgen.js');
   const e = identError(n, lang);
   if (e) throw toolError(`Name: ${e}.`);
-  const { compile } = await import('../core/compile.js');
-  const hdl = (await P.readSources(name)).filter(s => !s.missing && (s.lang === 'vhdl' || s.lang === 'verilog'));
-  let mods = [];
-  try { mods = [...compile(hdl).modules.values()]; } catch { /* none */ }
-  if (mods.some(m => m.name.toLowerCase() === n.toLowerCase() && m.file !== path)) throw toolError(`A module named '${n}' already exists.`);
+  const { projectNames, takenMessage } = await import('../core/module-names.js');
+  const taken = (await projectNames(P, name)).taken(n, path);
+  if (taken) throw toolError(takenMessage(n, taken, path));
 }
 
 async function write(name, path, code, created, choice = '') {

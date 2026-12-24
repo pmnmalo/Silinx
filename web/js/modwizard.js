@@ -22,7 +22,7 @@ import { appLog } from './console.js';
 import { cleanLoc, portText, namedPages } from './wizard-util.js';
 
 import { asSourceChoice, hdlLanguageOf, sourceLanguageIn } from '/core/preferred-language.js';
-import { takenMessage } from '/core/bench-layout.js';
+import { takenMessage } from '/core/module-names.js';
 
 // ---------------------------------------------------------------- page 1: name, language, description
 /** The first page: the name, the language, the location (the file), a description. Also the Petri Net Wizard's (web/js/petri-wizard.js: ext, hint, nameLabel). */
@@ -62,7 +62,7 @@ export function namePage({ title, name, lang, choice = null, loc, sch, withArch,
       if (!/^[A-Za-z0-9_/-]+$/.test(locIn.value.trim())) return 'Invalid location.';
       if (withArch && hdl() === 'vhdl') { const a = identError(archIn.value.trim(), 'vhdl'); if (a) return `Architecture name: ${a}.`; }
       const other = moduleElsewhere(n, path());
-      if (other) return takenMessage(n, other);
+      if (other) return takenMessage(n, other, path());
       const taken = drawnHdlTaken(path(), n, sourceLanguageIn(S.project, asSourceChoice(S.project, langSel.value)));   // (a drawing: its HDL file free, #230)
       if (taken) return taken;
       return guard(path());

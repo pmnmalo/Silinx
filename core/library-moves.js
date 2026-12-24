@@ -22,6 +22,7 @@ import { compile } from './compile.js';
 import { instanceTree } from './module-uses.js';
 import { placeOfFile, placeText, devicesOf } from './module-places.js';
 import { allOrNothing } from './take-back.js';
+import { moduleOf, projectNames, takenMessage } from './module-names.js';
 
 const eq = (a, b) => String(a ?? '').toLowerCase() === String(b ?? '').toLowerCase();
 const base = (p) => String(p).split('/').pop();
@@ -34,14 +35,14 @@ const folderOf = (p) => { const s = String(p ?? '').split('/'); return s.length 
 
 // the module `module`'s files: its HDL file (none for a drawing alone) and its drawing (the one whose HDL file it is, or a
 // drawn module's own file), the project's files
-async function moduleFiles(P, name, module) {
+async function moduleFiles(P, name, module, at = null) {   // (`at`: its place, several with one of that name, #9242)
   const tree = await P.fileTree(name);
-  const m = (await projectModules(P, name)).find((x) => eq(x.name, module));
+  const m = moduleOf(await projectModules(P, name, { all: true }), module, at);
   const views = tree.filter((f) => VIEW_RE.test(f) && !/^build\//.test(f));
   let drawing = null;
   if (m && VIEW_RE.test(m.file)) drawing = m.file;
   else if (m) { for (const f of views) { try { if (JSON.parse(await P.readFile(name, f))?.generatedFile === m.file) { drawing = f; break; } } catch { /* not read */ } } }
-  else drawing = views.find((f) => eq(base(f).replace(VIEW_RE, ''), module)) ?? null;
+  else drawing = views.find((f) => eq(base(f).replace(VIEW_RE, ''), module) && (at == null || eq(placeOfFile(f), at))) ?? null;
   return { tree, module: m?.name ?? (drawing ? base(drawing).replace(VIEW_RE, '') : module), hdl: m && !VIEW_RE.test(m.file) ? m.file : null, drawing };
 }
 
@@ -60,7 +61,7 @@ async function editBench(P, name, tree, fn) {
 async function placeSubmodules(P, name, mod, own) {
   const place = placeOfFile(own);
   let lib;
-  try { lib = compile((await P.readSources(name)).filter((x) => !x.missing && (x.lang === 'vhdl' || x.lang === 'verilog'))); } catch { return []; }
+  try { lib = compile((await P.readSources(name)).filter((x) => !x.missing && (x.lang === 'vhdl' || x.lang === 'verilog')).sort((a, b) => (placeOfFile(a.path) === place) - (placeOfFile(b.path) === place))); } catch { return []; }   // (its place's last: a library keeps the last of a name, #9242)
   const out = [];
   const walk = (rows) => { for (const r of rows) { const m = lib.modules.get(String(r.module).toLowerCase()); if (m && m.kind !== 'package' && !eq(m.name, mod) && placeOfFile(m.file) === place && !inLibrary(m.file) && !out.some((x) => eq(x, m.name))) out.push(m.name); walk(r.children); } };
   walk(instanceTree(lib, mod));
@@ -68,11 +69,14 @@ async function placeSubmodules(P, name, mod, own) {
 }
 
 // one module moved into lib/ (Move to Library's, its device listing it): { module, plan, listed (its device, or null), made }
-async function moveOne(P, name, module) {
-  const { tree, module: mod, hdl, drawing } = await moduleFiles(P, name, module);
+async function moveOne(P, name, module, at) {
+  const { tree, module: mod, hdl, drawing } = await moduleFiles(P, name, module, at);
   const own = drawing || hdl;
   if (!own) throw fail(`no module '${module}' in the project`);
   if (inLibrary(own)) throw fail(`${mod} is a Library module already (${own})`);
+  // (another place's of that name: a Library module's is every device's, #9242)
+  const other = (await projectNames(P, name)).taken(mod, `lib/${base(own)}`, [own, hdl]);
+  if (other) throw fail(takenMessage(mod, other, `lib/${base(own)}`));
   // (a kind the Library does not take: a circuit, a register map, a program, #7863)
   const why = await storeRefusal(P, name, `lib/${base(own)}`);
   if (why) throw fail(why);
@@ -102,13 +106,13 @@ async function moveOne(P, name, module) {
  * device, or null), submodules (those moved), message }.
  */
 export const moveToLibrary = (P, name, module, opts) => allOrNothing(P, name, (p) => toLibrary(p, name, module, opts));
-async function toLibrary(P, name, module, { submodules } = {}) {
-  const { module: mod, hdl, drawing } = await moduleFiles(P, name, module);
+async function toLibrary(P, name, module, { submodules, at = null } = {}) {
+  const { module: mod, hdl, drawing } = await moduleFiles(P, name, module, at);
   const own = drawing || hdl;
   const subs = own && !inLibrary(own) && submodules !== false && submodules !== undefined ? await placeSubmodules(P, name, mod, own) : [];
   if (subs.length && submodules !== true) throw fail(submodulesQuestion(mod, subs, own), { submodules: subs });
   const done = [];
-  for (const m of [mod, ...subs]) done.push(await moveOne(P, name, m));
+  for (const m of [mod, ...subs]) done.push(await moveOne(P, name, m, own && placeOfFile(own)));
   const moved = done.flatMap((d) => d.plan), listed = done[0].listed, made = done.flatMap((d) => d.made);
   const what = done.map((d) => `${d.module} (${d.plan.map(([a, b]) => `${a} → ${b}`).join(', ')})`).join('; ');
   const message = `Move to Library: ${what}${listed ? `; ${listed} lists ${done.length > 1 ? 'them' : 'it'} in its Modules` : ''}${made.length ? `; ${made.join('; ')}` : ''}.`;
@@ -128,7 +132,7 @@ export const submodulesQuestion = (mod, subs, own) => `${mod} instantiates ${sub
  */
 export const makeLocalCopy = (P, name, module, node) => allOrNothing(P, name, (p) => localCopy(p, name, module, node));
 async function localCopy(P, name, module, node) {
-  const { tree, module: mod, hdl, drawing } = await moduleFiles(P, name, module);
+  const { tree, module: mod, hdl, drawing } = await moduleFiles(P, name, module, (await projectModules(P, name, { all: true })).some((x) => eq(x.name, module) && inLibrary(x.file)) ? 'lib' : null);
   const src = drawing || hdl;
   if (!src) throw fail(`no module '${module}' in the project`);
   if (!inLibrary(src)) throw fail(`${mod} is no Library module: its file is ${src}`);
@@ -140,7 +144,8 @@ async function localCopy(P, name, module, node) {
   const folder = tree.some((f) => folderOf(f) === id);
   if (!bench && (!/^[A-Za-z]\w*$/.test(id) || (!folder && !dev))) throw fail(`no device '${id}' in the project`);
   const copy = `${mod}_${id}`;
-  if ((await projectModules(P, name, { parts: true })).some((x) => eq(x.name, copy))) throw fail(`a module named '${copy}' exists already: rename it first`);
+  const taken = (await projectNames(P, name)).taken(copy, `${bench ? 'src' : id}/${copy}`);
+  if (taken) throw fail(`a module named '${copy}' exists already in ${placeText(placeOfFile(taken.file))}: rename it first`);
   // (in its folder's src/ when it has one, an FPGA's; else its folder, a microcontroller's; the bench's, the root's src/)
   // (an FPGA's with none of its sources at its folder's top, its constraints alone or no folder yet: its src/, #8230)
   const atTop = tree.some((f) => { const p = f.split('/'); return p.length === 2 && p[0] === id && (HDL_RE.test(f) || VIEW_RE.test(f)); });

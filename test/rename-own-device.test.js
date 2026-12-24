@@ -108,7 +108,7 @@ test('#9242 rename_module: a name two devices have is asked (node), both named; 
     's3/constraints/top.ucf': 'NET "clk" LOC = "B8";\nNET "led" LOC = "M5";\n', 'ice/constraints/top.pcf': 'set_io clk 21\nset_io led 99\n' });
   const had = await all('r_mcp');
   let r = await call('rename_module', { project: 'r_mcp', module: 'counter', to: 'ticks' });
-  assert.deepEqual([r.isError, /^'counter' is a module of (s3 and of ice|ice and of s3): say whose is renamed \(node: (s3 or ice|ice or s3)\)$/.test(r.text.replace(/^rename_module: /, ''))], [true, true], r.text);
+  assert.deepEqual([r.isError, /^'counter' is a module of (s3 and of ice|ice and of s3): say whose \(node: (s3 or ice|ice or s3)\)$/.test(r.text.replace(/^rename_module: /, ''))], [true, true], r.text);
   r = await call('rename_module', { project: 'r_mcp', module: 'counter', to: 'ticks', node: 'lib' });
   assert.match(r.text, /no module 'counter' in the Library: it is in (s3 and in ice|ice and in s3)$/);
   assert.deepEqual(await all('r_mcp'), had);

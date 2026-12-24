@@ -276,13 +276,13 @@ test('new_source: the wizard\'s refusals; an existing file not replaced', async 
   await fails({ type: 'module', name: 'ok', location: 'Build/rtl/' }, 'build/ is written by Silinx itself.');
   await fails({ type: 'lab', name: 'l1', location: 'src' }, 'A guided lab is in the labs folder: Location labs.');
   await fails({ type: 'module', name: 'cnt_vhd' }, 'basys2/src/cnt_vhd.vhd already exists: choose another name.');
-  await fails({ type: 'module', name: 'other', module: 'cnt_v' }, 'A module named \'cnt_v\' already exists.');
+  await fails({ type: 'module', name: 'other', module: 'cnt_v' }, 'A module named \'cnt_v\' already exists in basys2. Choose another name.');
   await fails({ type: 'module', name: 'm1', module: 'signal' }, '\'signal\' is a reserved word of VHDL: choose another name.');
   await fails({ type: 'module', name: 'm1', ports: [{ name: 'a' }, { name: 'A' }] }, 'Duplicate port names.');
   await fails({ type: 'module', name: 'm1', ports: [{ name: 'a b' }] }, 'Invalid port name \'a b\'.');
   await fails({ type: 'module', name: 'm1', ports: [{ name: 'a', dir: 'up' }] }, 'ports[0].dir: one of in, out, inout');
   await fails({ type: 'fsm', name: 'reg' }, '\'reg\' is a reserved word of Verilog: choose another name.');
-  await fails({ type: 'fsm', name: 'cnt_v' }, 'A module named \'cnt_v\' already exists.');
+  await fails({ type: 'fsm', name: 'cnt_v' }, 'A module named \'cnt_v\' already exists in basys2. Choose another name.');
   await fails({ type: 'fsm', name: 'other', ports: [] }, 'ports and architecture: a module\'s');
   await fails({ type: 'test_bench', name: 'tb_x', module: 'nosuch' }, 'no module \'nosuch\' in the project\'s HDL files');
   await fails({ type: 'test_bench', name: 'tb_y' }, 'module: the module the test bench tests (the project has no top)');

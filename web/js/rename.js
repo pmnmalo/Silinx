@@ -14,6 +14,7 @@ import { reservedError } from '/core/reserved.js';
 import { isName } from '/core/ident.js';
 import { renamedPath } from '/core/import-source.js';
 import { moduleOwner, placeOfFile } from '/core/module-places.js';
+import { nameTaken, takenMessage } from '/core/module-names.js';
 import { pageStore, serialDrawings } from './page-store.js';
 import { filesState } from './state-files.js';
 import { docsState } from './state-docs.js';
@@ -69,6 +70,7 @@ export async function renameDialog(file, mod = null) {
   const mIn = modName ? h('input', { type: 'text', value: modName, style: { width: '100%' } }) : null;
   const follow = h('input', { type: 'checkbox', checked: !!modName && base.toLowerCase() === modName.toLowerCase() });
   if (mIn) mIn.addEventListener('input', () => { if (follow.checked) fIn.value = dirOf(file) + mIn.value.trim() + extOf(file); });
+  const w = mIn ? await import('./wizards.js') : null, names = w?.declaredModules() ?? [], ids = w?.deviceIds() ?? null;
   const err = h('div', { class: 'hint', style: { color: 'var(--error-fg)', minHeight: '16px' } });
   const r = await dialog({
     title: 'Rename', width: 520,
@@ -92,7 +94,9 @@ export async function renameDialog(file, mod = null) {
         // not a reserved word of VHDL or Verilog, in any letter case (#679)
         const r = nm.toLowerCase() !== modName.toLowerCase() && reservedError(nm);
         if (r) return `${r}: choose another name.`;
-        if (nm.toLowerCase() !== modName.toLowerCase() && (designState.modules.some(m => m.name.toLowerCase() === nm.toLowerCase()) || designState.partModules?.has(nm.toLowerCase()))) return `A module named '${nm}' already exists.`;
+        // (in its place, or the Library's, #9242: Rename Module's own rule)
+        const other = nm.toLowerCase() !== modName.toLowerCase() && nameTaken(names, nm, dirOf(to), [file], ids);
+        if (other) return takenMessage(nm, other, dirOf(to));
       }
       return null;
   }
