@@ -18,20 +18,21 @@ const MCUSR = 0x54, WDTCSR = 0x60;
 const PORF = 0x01, WDRF = 0x08;
 const WDIF = 0x80, WDIE = 0x40, WDCE = 0x10, WDE = 0x08, WDP = 0x27;
 const WINDOW = 4;       // (the cycles WDCE stays set)
-const OSC = 125;        // (the CPU's cycles, at 16 MHz, in one of the watchdog oscillator's)
+const osc = (hz) => hz / 128e3;   // (the CPU's cycles in one of the watchdog oscillator's: 125 at 16 MHz)
 /** A watchdog reset's length (cycles): its pulse, then the Uno's and the Nano's fuses' delay (SUT = 11, CKSEL0 = 1): 14
  *  cycles and 8K of the watchdog oscillator's, and the crystal's start-up, 16K. */
-export const RESET_CYCLES = 1 + 14 + 8192 * OSC + 16384;
+export const resetCycles = (hz) => 1 + 14 + 8192 * osc(hz) + 16384;
+export const RESET_CYCLES = resetCycles(16e6);
 export { BOOT_CYCLES } from './avr-chips.js';
 
-/** A time-out (the CPU's cycles) of WDTCSR's value; WDP3..0's reserved codes, 10 to 15, as the longest. */
-export const watchdogCycles = (wdtcsr) => (2048 << Math.min(((wdtcsr & 0x20) >> 2) | (wdtcsr & 7), 9)) * OSC;
+/** A time-out (the CPU's cycles, its clock `hz`) of WDTCSR's value; WDP3..0's reserved codes, 10 to 15, as the longest. */
+export const watchdogCycles = (wdtcsr, hz = 16e6) => (2048 << Math.min(((wdtcsr & 0x20) >> 2) | (wdtcsr & 7), 9)) * osc(hz);
 
 export class AvrWatchdog {
   /** `node`: the AvrNode (its cpu, its registers just reset; `bootloader`, a board's); `flags`: MCUSR's before a watchdog reset, none at power-on. */
   constructor(node, flags = null) {
     const cpu = node.cpu, d = cpu.data;
-    Object.assign(this, { cpu, from: cpu.cycles, due: 0, opened: -Infinity, expired: null });
+    Object.assign(this, { cpu, hz: node.hz, from: cpu.cycles, due: 0, opened: -Infinity, expired: null });
     if (node.bootloader) d[MCUSR] = d[WDTCSR] = 0;
     else {
       d[MCUSR] = flags === null ? PORF : flags | WDRF;
@@ -74,7 +75,7 @@ export class AvrWatchdog {
     const { cpu, from } = this;
     cpu.clearClockEvent(this.timeout);
     if (!this.running) return;
-    const n = watchdogCycles(cpu.data[WDTCSR]);
+    const n = watchdogCycles(cpu.data[WDTCSR], this.hz);
     this.due = from + n * (Math.floor((cpu.cycles - from) / n) + 1);
     cpu.addClockEvent(this.timeout, this.due - cpu.cycles);
   }
@@ -85,7 +86,7 @@ export class AvrWatchdog {
     const { cpu } = this, r = cpu.data[WDTCSR];
     if (r & WDE && (!(r & WDIE) || r & WDIF)) { this.expired = this.due; cpu.nextInterrupt = -1; return; }
     cpu.setInterruptFlag(this.interrupt);
-    this.due += watchdogCycles(r);
+    this.due += watchdogCycles(r, this.hz);
     cpu.addClockEvent(this.timeout, this.due - cpu.cycles);
   }
 }

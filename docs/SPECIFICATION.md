@@ -1547,6 +1547,10 @@ Uno and the Nano, not the Mega's, and says so.
 
 A real Leonardo is programmed by arduino-cli on the local server; Web Serial says so.
 
+**An AVR's clock** (#10430) is its board's row's (`clockHz`, `core/boards-mcu.js`). Its instructions, timers, USART, SPI, TWI and ADC
+count its cycles; its watchdog (128 kHz) and its EEPROM (3.6 ms to erase and write a byte, 1.8 ms to do one of the two) keep their
+own times whatever the clock, as the chip times them by oscillators of their own.
+
 **The ATmega328P's timers, sleep, watchdog and register names** (#9299, #9393) are its datasheet's, over avr8js, whose own differ
 (`core/bench-sim-avr-timer.js`, `core/bench-sim-avr-sleep.js`, `core/bench-sim-avr-watchdog.js`):
 

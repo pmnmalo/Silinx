@@ -1,4 +1,4 @@
-// Silinx - a System's adapter of an AVR (#4698; the scheduler: core/bench-sim.js): an Arduino board's chip at 16 MHz (an
+// Silinx - a System's adapter of an AVR (#4698; the scheduler: core/bench-sim.js): an Arduino board's chip at its board's clock (an
 // Uno's or a Nano's ATmega328P; the chips and the boards: core/avr-chips.js, #10121) run by avr8js (MIT, Wokwi's), its
 // firmware a given .hex or .elf (core/avr-firmware.js). Its pins are the board's (D0..D13, A0..A5), each an input and an
 // output of the node; its timers (the Arduino core's millis, delay, PWM) run; its USARTs, SPI and TWI are pins
@@ -30,14 +30,14 @@ import { avrTimer } from './bench-sim-avr-timer.js';
 import { AvrPll, AvrTimer4 } from './bench-sim-avr-timer4.js';
 import { AvrUsb } from './bench-sim-avr-usb.js';
 import { AvrSleep } from './bench-sim-avr-sleep.js';
-import { AvrWatchdog, RESET_CYCLES, watchdogCycles } from './bench-sim-avr-watchdog.js';
+import { AvrWatchdog, resetCycles, watchdogCycles } from './bench-sim-avr-watchdog.js';
 import { watchOmitted } from './bench-sim-avr-omits.js';
 import { mcuBoard } from './bench-doc.js';
 import { adcPins, analogPin, isAnalogPin, pinOfAnalog } from './bench-analog.js';
 import { ContractNode } from './bench-contract.js';
 import { ProgramDebug, memoryRows } from './bench-debug.js';
 
-/** The boards' clock (Hz), and a cycle's time (ps). */
+/** The clock (Hz) of the boards at 16 MHz, and a cycle's time (ps); a node's own are its board's row's (`hz`, `cyclePs`). */
 export const AVR_HZ = 16e6;
 export const CYCLE_PS = 1e12 / AVR_HZ;
 const MCUSR = 0x54, WDTCSR = 0x60;   // (their data addresses)
@@ -58,6 +58,8 @@ export class AvrNode {
     const avr = avrBoard(b?.id);
     if (!avr) throw new Error(`no microcontroller board '${board}'`);
     this.board = b;
+    this.hz = b.clockHz;
+    this.cyclePs = 1e12 / this.hz;
     // (its chip and its pins, #10121: core/avr-chips.js)
     this.avr = avr;
     const chip = this.chip = avr.chip, words = chip.flash / 2;
@@ -107,19 +109,19 @@ export class AvrNode {
     this.timers = chip.timers.map((t) => new Timer(this.cpu, avrConfig(lib, t), this, portPin(t.icp)));
     if (chip.timer4) {   // (an ATmega32U4's, #10121)
       const { at, pins, fault } = chip.timer4;
-      this.pll = new AvrPll(this.cpu, chip.pll, AVR_HZ);
-      this.timers.push(new AvrTimer4(this.cpu, at, this, { pll: this.pll, hz: AVR_HZ, fault: portPin(fault), pins: Object.fromEntries(Object.entries(pins).map(([k, p]) => [k, p.map(portPin)])) }));
+      this.pll = new AvrPll(this.cpu, chip.pll, this.hz);
+      this.timers.push(new AvrTimer4(this.cpu, at, this, { pll: this.pll, hz: this.hz, fault: portPin(fault), pins: Object.fromEntries(Object.entries(pins).map(([k, p]) => [k, p.map(portPin)])) }));
     }
     if (chip.usb) {   // (its USB, #10121, and the computer at its other end, there across a reset)
-      this.usb = new AvrUsb(this, { pll: this.pll, config: chip.usb, host: this.usb?.host, cyclePs: CYCLE_PS });
+      this.usb = new AvrUsb(this, { pll: this.pll, config: chip.usb, host: this.usb?.host, cyclePs: this.cyclePs });
       if (flags === null) this.usb.host.onData((bytes, t) => { for (const byte of bytes) this.received.push({ t, byte }); });
     }
-    this.usarts = chip.usarts.map((u) => new AvrUsart(this, lib, avrConfig(lib, u), AVR_HZ, CYCLE_PS, { txd: nameOf(u.txd), rxd: nameOf(u.rxd) }));
+    this.usarts = chip.usarts.map((u) => new AvrUsart(this, lib, avrConfig(lib, u), this.hz, this.cyclePs, { txd: nameOf(u.txd), rxd: nameOf(u.rxd) }));
     // (its SPI master: an Uno's SCK D13, MOSI D11, MISO D12, #5214)
     const { spi, twi, adc } = chip;
-    this.spi = new AvrSpi(this, lib, avrConfig(lib, spi), AVR_HZ, CYCLE_PS, { sck: nameOf(spi.sck), mosi: nameOf(spi.mosi), miso: nameOf(spi.miso) });
+    this.spi = new AvrSpi(this, lib, avrConfig(lib, spi), this.hz, this.cyclePs, { sck: nameOf(spi.sck), mosi: nameOf(spi.mosi), miso: nameOf(spi.miso) });
     // (its I²C master: an Uno's SCL A5, SDA A4, each pulled low or released)
-    this.twi = new AvrTwi(this, lib, avrConfig(lib, twi), AVR_HZ, CYCLE_PS, { scl: nameOf(twi.scl), sda: nameOf(twi.sda) });
+    this.twi = new AvrTwi(this, lib, avrConfig(lib, twi), this.hz, this.cyclePs, { scl: nameOf(twi.scl), sda: nameOf(twi.sda) });
     // (its ADC, #6258: an Uno's A0..A5 read at their pins' levels, 0 V or the board's VCC; a pin's voltage when a circuit's cable
     // carries it, its voltage pin's (~A0, #9268: core/bench-analog.js), a Nano's A6 and A7 its only; its EEPROM's 1 KB,
     // written in its 3.4 ms; both were missing, analogRead() and a second EEPROM write waited for ever)
@@ -136,7 +138,11 @@ export class AvrNode {
       });
       if (input.type === lib.ADCMuxInputType.Differential) this.differential(input); else read(input);
     };
-    this.eeprom = new AVREEPROM(this.cpu, this.eepromMemory, avrConfig(lib, { config: 'eepromConfig', at: chip.eepromAt }));
+    // (its EEPROM's times are its chip's own calibrated oscillator's, whatever the crystal (DS40002061B, 8.6.3 and table 8-2);
+    // avr8js counts them in the CPU's cycles at 16 MHz: `eraseCycles: 28800, // 1.8ms at 16MHz`, dist/esm/peripherals/eeprom.js:24,
+    // and writeCycles, line 25; the two together 3.6 ms, where table 8-1 gives 3.4 ms: left as avr8js has it)
+    const { eraseCycles, writeCycles } = lib.eepromConfig, own = (n) => Math.round((n * this.hz) / AVR_HZ);
+    this.eeprom = new AVREEPROM(this.cpu, this.eepromMemory, avrConfig(lib, { config: 'eepromConfig', at: { ...chip.eepromAt, eraseCycles: own(eraseCycles), writeCycles: own(writeCycles) } }));
     // (its sleep modes, #9299: each instruction through it)
     this.sleep = new AvrSleep(this, avrInstruction);
     // (its watchdog, #9393)
@@ -161,8 +167,8 @@ export class AvrNode {
    *  pins inputs; r0..r31, the SRAM and the EEPROM kept; the program from 0 once the reset's delay, then the board's
    *  bootloader, are over. Said once a run: a program may reset for ever. */
   reset() {
-    const { cpu, chip, avr } = this, d = cpu.data, at = this.watchdog.expired, flags = d[MCUSR], ms = watchdogCycles(d[WDTCSR]) / (AVR_HZ / 1000);
-    this.waves(at * CYCLE_PS);   // (what its USART, SPI and TWI sent before it)
+    const { cpu, chip, avr } = this, d = cpu.data, at = this.watchdog.expired, flags = d[MCUSR], ms = watchdogCycles(d[WDTCSR], this.hz) / (this.hz / 1000);
+    this.waves(at * this.cyclePs);   // (what its USART, SPI and TWI sent before it)
     d.fill(0, 0x20, chip.ramStart);
     cpu.reset();
     cpu.readHooks.length = 0; cpu.writeHooks.length = 0;
@@ -172,17 +178,17 @@ export class AvrNode {
       const { port, bit } = avr.at.get(p);
       if (v == null) this.floating(p); else this.ports[port].setPin(bit, !!v);
     }
-    this.sleep.reset(at + RESET_CYCLES + (this.bootloader ? avr.boot : 0));
+    this.sleep.reset(at + resetCycles(this.hz) + (this.bootloader ? avr.boot : 0));
     this.edge = at;
     for (const p of this.pins) this.pinChanged(p);
     this.edge = null;
     if (this.resetSaid) return;
     this.resetSaid = true;
     const then = this.bootloader ? 'the watchdog off and MCUSR 0, as the board\'s bootloader leaves them' : 'the watchdog on at 16 ms until it clears WDRF and turns it off';
-    this.log.push({ kind: 'warning', time: at * CYCLE_PS, text: `the watchdog reset the program (no wdr within ${ms} ms): it starts again, ${then} (said once)` });
+    this.log.push({ kind: 'warning', time: at * this.cyclePs, text: `the watchdog reset the program (no wdr within ${ms} ms): it starts again, ${then} (said once)` });
   }
 
-  get time() { return this.cpu.cycles * CYCLE_PS; }
+  get time() { return this.cpu.cycles * this.cyclePs; }
 
   // a pin's value from the program's ports (a USART's TX while it is enabled, the SPI's and the TWI's pins)
   driven(name) {
@@ -244,7 +250,7 @@ export class AvrNode {
     if (v === this.last.get(p)) return;
     this.last.set(p, v);
     // (a timer's change at its own cycle, before the instruction's end: never before the pin's last one)
-    const t = Math.max(this.edge === null ? this.time : Math.round(this.edge * CYCLE_PS), this.now, this.lastAt.get(p) ?? 0);
+    const t = Math.max(this.edge === null ? this.time : Math.round(this.edge * this.cyclePs), this.now, this.lastAt.get(p) ?? 0);
     this.lastAt.set(p, t);
     this.out.push({ pin: p, t, value: v });
   }
@@ -278,7 +284,7 @@ export class AvrNode {
 
   // the program up to the cycle of t (its last instruction started before it)
   run(t) {
-    const end = t / CYCLE_PS, cpu = this.cpu;
+    const end = t / this.cyclePs, cpu = this.cpu;
     if (this.finished) { cpu.cycles = Math.max(cpu.cycles, Math.floor(end)); return; }
     if (this.dbg.halted) return;   // (stopped at a breakpoint, #6565: it catches up once resumed)
     if (this.onVar || this.onReg || this.dbg.active) { this.runChecked(end); return; }
