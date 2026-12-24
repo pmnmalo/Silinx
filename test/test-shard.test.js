@@ -90,7 +90,8 @@ test('test shard: the repository\'s timings — measured files that exist, in se
     assert.ok(typeof t[f] === 'number' && t[f] >= 0, `${f}: ${t[f]}`);
   }
   assert.deepEqual(keys, [...keys].sort(), 'sorted (a refresh changes only the times)');
-  assertBalanced(files, t, 8);   // (CI's eight parts on Linux, #7870)
+  assertBalanced(files, t, 9);   // (CI's nine parts on Linux, #10331; eight since #7870)
+  assertBalanced(files.filter(f => !HEAVY.includes(f)), t, 8);   // (macOS's and Windows's eight, #7870)
   assertBalanced(files.filter(f => !HEAVY.includes(f)), t, 3);
   assertBalanced(uiFiles, t, 8);   // (CI's eight parts per interface, #9511; seven since #8470, six since #7149)
   // (a part well under its step's 40 minutes: the slowest runners seen took at least 1.12 of the estimate, #9511)
