@@ -144,7 +144,7 @@ async function move(P, name, module, to, { keep = null, submodules } = {}) {
   }
   // (its HDL file first, Rename's: the drawing's link and the symbol follow it; then the drawing and the test benches)
   const moved = [];
-  if (hdl && !drop) moved.push(...(await renameModule(P, name, mod, mod, { to: `${dir}/${base(hdl)}` })).moved);
+  if (hdl && !drop) moved.push(...(await renameModule(P, name, mod, mod, { file: hdl, to: `${dir}/${base(hdl)}` })).moved);
   for (const [a, b] of plan) if (a !== hdl) { await P.renameFile(name, a, b); moved.push([a, b]); }
   // (a Library module now the device's own: its listing dropped)
   if (from === LIBRARY && dev) {
@@ -214,7 +214,7 @@ async function copyInto(P, name, { mod, from, to, src, dirs }) {
   const dup = await duplicateSource(P, name, src, { to: path, module: copy });
   // (a drawing's HDL copied beside its own: moved into the target's folder, the drawing's link with it)
   const stray = dup.files.find((f) => HDL_RE.test(f) && !f.startsWith(`${dirs.dir}/`));
-  if (stray) await renameModule(P, name, copy, copy, { to: `${dirs.dir}/${base(stray)}` });
+  if (stray) await renameModule(P, name, copy, copy, { file: stray, to: `${dirs.dir}/${base(stray)}` });
   // (a drawing's copy on the bench, which has no HDL (#8219): the HDL file the copy made removed)
   if (to === BENCH && VIEW_RE.test(path)) await dropBenchHdl(P, name, path, { copy: true });
   const now = new Set(await P.fileTree(name));
