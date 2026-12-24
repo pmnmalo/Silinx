@@ -1,7 +1,7 @@
 // Portuguese of why a tool cannot be used (#9542): the reasons of the tools' statuses (server/toolchain.js, quartus.js,
 // vivado.js, avr-compile.js, xc16-compile.js, zynq-ps-*.js, pic24-program.js, msp430-program.js, image-remote.js, the Silinx
 // toolchain's of a device), and the errors and job lines that say one (what needs the tool, the reason after it, translated
-// apart). A tool's own message and a path stay as they are. test/tool-reasons.test.js reads the messages from the code: a new one with
+// apart); Program's and Connected Boards' own lines (#10298: core/bench-program.js, bench-usb.js, server/bench-program.js). A tool's own message and a path stay as they are. test/tool-reasons.test.js reads the messages from the code: a new one with
 // no Portuguese fails. Loaded after start-up, merged into the dictionary of i18n.js (lateDictionaries).
 import { t } from './i18n.js';   // (read only inside the patterns' functions: no cycle at load time)
 
@@ -27,7 +27,83 @@ const NAMED = s => s.replace(/^Silinx's (\S+(?: v?[\d.]+)?)/, 'o $1 do Silinx').
 
 // (a reason whose last full stop the line that carries it took: looked up with it too)
 const stopped = r => { const pt = t(r), s = pt === r ? t(`${r}.`) : pt; return pt === r && s !== `${r}.` ? s.replace(/\.$/, '') : pt; };
+
+// Program's and Connected Boards' lines (#10298)
+const words = o => Object.keys(o).map(k => k.replace(/[()\\.]/g, '\\$&')).join('|');
+// (connected boards, core/bench-usb.js deviceText, in any text)
+const usb = s => s.replace(/, serial (\S+?)(?=[ ;)]|$)/g, ', número de série $1').replace(/, no serial number/g, ', sem número de série').replace(/([(,] ?)port (\S+?)(?=\))/g, '$1porta $2').replace(/(\w{4}:\w{4}) or (?=\w{4}:)/g, '$1 ou ');
+// (what programs a device: core/device-classes.js PROGRAMMERS' `tool`, the browser's)
+const TOOL = { "the board's JTAG programmer": 'pelo programador JTAG da placa', 'its raw REPL (arduino-cli monitor)': 'pelo seu REPL em bruto (arduino-cli monitor)', 'a copy to CIRCUITPY': 'por cópia para CIRCUITPY',
+  'a copy to MICROBIT': 'por cópia para MICROBIT', 'mspdebug or MSP430Flasher (eZ-FET)': 'por mspdebug ou MSP430Flasher (eZ-FET)', 'Web Serial (its bootloader)': 'por Web Serial (o seu bootloader)', 'its .uf2': 'pelo seu .uf2',
+  "the board's USB (WebUSB)": 'pela USB da placa (WebUSB)', 'its serial bootloader (Web Serial)': 'pelo seu bootloader série (Web Serial)', 'its raw REPL (Web Serial)': 'pelo seu REPL em bruto (Web Serial)' };
+// (how a step programs it, core/bench-program.js stepLine)
+const HOW = { 'over JTAG': 'por JTAG', 'into its SPI flash, over its USB': 'na sua flash SPI, por USB', 'by its DFU bootloader, over its USB': 'pelo seu bootloader DFU, por USB', 'by OpenOCD over its ST-Link': 'pelo OpenOCD através do seu ST-Link',
+  'by mspdebug or MSP430Flasher over its eZ-FET': 'pelo mspdebug ou MSP430Flasher através do seu eZ-FET', 'by MPLAB IPE (ipecmd) over its PKOB4': 'pelo MPLAB IPE (ipecmd) através do seu PKOB4', 'by avrdude (arduino-cli upload)': 'pelo avrdude (arduino-cli upload)' };
+// (`<image> by <tool> on <board>`, its parts missing or not)
+const done = s => { const [, i, w, d] = /^(\S+)?(?: ?by (.+?))?(?: ?on (USB .+))?$/.exec(s) ?? []; return [i, w && (TOOL[w] ?? `por ${w}`), d && `em ${usb(d)}`].filter(Boolean).join(' ') || s; };
+// (the end of a device with no board: one of its kind waiting in BOOTSEL mode)
+const boot = s => (s ? s.replace(/^; in BOOTSEL mode: (.+): copy a \.uf2 to its drive, or plug it in again without BOOTSEL held to run what it has$/, (m, l) => `; em modo BOOTSEL: ${usb(l)}: copie um .uf2 para a sua unidade, ou volte a ligá-la sem premir BOOTSEL para correr o que ela tem`) : '');
+const PROGRAM_LINES = [
+  [/^([A-Za-z]\w*): (\S+) as main\.py on (USB .+), over its raw REPL$/, (m, id, i, d) => `${id}: ${i} como main.py em ${usb(d)}, pelo seu REPL em bruto`],
+  [new RegExp(`^([A-Za-z]\\w*): (\\S+) on (USB .+), (${words(HOW)})$`), (m, id, i, d, h) => `${id}: ${i} em ${usb(d)}, ${HOW[h]}`],
+  [/^([A-Za-z]\w*): (\S+) as code\.py onto the Pico's CIRCUITPY drive$/, '$1: $2 como code.py na unidade CIRCUITPY do Pico'],
+  [/^([A-Za-z]\w*): (\S+) onto the micro:bit's MICROBIT drive$/, '$1: $2 na unidade MICROBIT do micro:bit'],
+  [/^([A-Za-z]\w*): (\S+) made from (\S+), for you to copy to its RPI-RP2 drive$/, '$1: $2 feito de $3, para copiar para a sua unidade RPI-RP2'],
+  [/^([A-Za-z]\w*): programming (\S+)\.$/, '$1: a programar $2.'], [/^([A-Za-z]\w*): programmed\.$/, '$1: programado.'],
+  [/^([A-Za-z]\w*): programmed, (.+)$/, (m, id, h) => `${id}: programado, ${done(h)}`],
+  [/^([A-Za-z]\w*): failed, (.+?): ([\s\S]+)$/, (m, id, h, r) => `${id}: falhou, ${done(h)}: ${t(r)}`],
+  [/^([A-Za-z]\w*): (\S+) made, not written on its board: copy it to its RPI-RP2 drive$/, '$1: $2 feito, não escrito na sua placa: copie-o para a sua unidade RPI-RP2'],
+  [/^Program: (\d+) node\(s\) programmed( \(.+?\))?, (\d+) failed( \(.+?\))?, (\d+) not programmed( \(.+?\))?(?:, (\d+) given as a \.uf2( \(.+?\)))?\.$/,
+    (m, a, al = '', f, fl = '', r, rl = '', g, gl = '') => `Programar: ${a} nó(s) programado(s)${al}, ${f} falhado(s)${fl}, ${r} não programado(s)${rl}${g ? `, ${g} dado(s) como .uf2${gl}` : ''}.`],
+  [/^([A-Za-z]\w*): (out of date \(.+\): its last build is programmed|its board chosen by hand: USB .+)$/, (m, id, w) => `${id}: ${t(w)}`],
+  [/^(its board chosen by hand: .+?); (out of date .+)$/, (m, a, b) => `${t(a)}; ${t(b)}`],
+  [/^its board chosen by hand: (USB .+)$/, (m, d) => `a sua placa escolhida à mão: ${usb(d)}`],
+  [/^out of date \((.+)\): its last build is programmed$/, (m, r) => `desatualizado (${t(r)}): é programada a sua última construção`],
+  [/^Building (\w+)'s bitstream first \((.+)\)$/, (m, id, r) => `A construir primeiro o bitstream de ${id} (${t(r)})`],
+  // (why it is not programmed)
+  [/^it has nothing to program \((.+)\)$/, (m, r) => `não tem nada para programar (${t(r)})`],
+  [/^not built yet \((.+)\): Build All first$/, (m, r) => `ainda não construído (${t(r)}): primeiro, Construir Tudo`],
+  [/^it cannot be programmed: ([\s\S]+)$/, (m, r) => `não pode ser programado: ${t(r)}`],
+  [/^no connected board with the serial number or port (.+)$/, 'nenhuma placa ligada com o número de série ou a porta $1'],
+  [/^its board's serial number (\S+) is another connected board's too: its programmer cannot pick it \((.+)\)$/, (m, n, d) => `o número de série ${n} da sua placa é também o de outra placa ligada: o seu programador não a consegue escolher (${usb(d)})`],
+  [/^its board \((.+)\) has no serial port: arduino-cli's board list does not see it$/, (m, d) => `a sua placa (${usb(d)}) não tem porta série: a lista de placas do arduino-cli não a vê`],
+  [/^the browser edition reaches no eZ-FET: load its (\S+) with UniFlash, or program it from the local server$/, 'a edição para navegador não chega ao eZ-FET: carregue o seu $1 com o UniFlash, ou programe-a a partir do servidor local'],
+  [/^the browser edition writes no drive: copy (\S+) as code\.py, with its folder's other \.py files, to the Pico's CIRCUITPY drive$/, 'a edição para navegador não escreve em nenhuma unidade: copie $1 como code.py, com os outros ficheiros .py da sua pasta, para a unidade CIRCUITPY do Pico'],
+  [/^the browser edition writes no drive: copy (\S+) to the micro:bit's MICROBIT drive$/, 'a edição para navegador não escreve em nenhuma unidade: copie $1 para a unidade MICROBIT do micro:bit'],
+  // (what the server's programmers say themselves)
+  [/^([A-Za-z]\w*): (\S+) cannot pick a (?:board|LaunchPad) by its serial number: it programs the first (.+) it finds\.$/, (m, id, w, b) => `${id}: o ${w} não consegue escolher uma placa pelo seu número de série: programa a primeira${b === 'one' ? '' : ` ${b}`} que encontrar.`],
+  [/^([A-Za-z]\w*): its PKOB4 gives no serial number: ipecmd programs the first one it finds\.$/, '$1: o seu PKOB4 não dá número de série: o ipecmd programa o primeiro que encontrar.'],
+  [/^([A-Za-z]\w*): (.+) written on (.+): CircuitPython runs code\.py again\.$/, '$1: $2 escrito(s) em $3: o CircuitPython corre o code.py de novo.'],
+  [/^([A-Za-z]\w*): (\S+) written on (.+): the micro:bit writes it into its flash and starts its program again\.$/, '$1: $2 escrito em $3: o micro:bit escreve-o na sua flash e recomeça o seu programa.'],
+  [/^([A-Za-z]\w*): (\S+) not written: its program (\S+) is written as main\.py$/, '$1: $2 não escrito: o seu programa $3 é escrito como main.py'],
+  [/^([A-Za-z]\w*): writing (.+) on (.+) over its raw REPL \((\d+) baud(, Web Serial)?\)\.$/, (m, id, f, p, b, w = '') => `${id}: a escrever ${f.replace(/ as main\.py/, ' como main.py')} em ${p} pelo seu REPL em bruto (${b} baud${w}).`],
+  [/^([A-Za-z]\w*): (\S+) written \((\d+) bytes, read back the same\)\.$/, '$1: $2 escrito ($3 bytes, relidos iguais).'],
+  [/^([A-Za-z]\w*): the board soft-reset: MicroPython runs its main\.py\.$/, '$1: a placa reiniciada (soft reset): o MicroPython corre o seu main.py.'],
+  [/^([A-Za-z]\w*): ((?:no|\d+) (?:CIRCUITPY|MICROBIT) drives? mounted[\s\S]*|(?:OpenOCD|mspdebug|MSP430Flasher|ipecmd) did not program it [\s\S]*|arduino-cli upload failed [\s\S]*)$/, (m, id, r) => `${id}: ${t(r)}`],
+  [/^(?:no (\w+) drive mounted|(\d+) (\w+) drives mounted \((.+)\): connect only the node's (Pico|micro:bit)): (copy .+)$/, (m, a, n, b, l, w, h) => `${a ? `nenhuma unidade ${a} montada` : `${n} unidades ${b} montadas (${l}): ligue só o ${w} do nó`}: ${t(h)}`],
+  [/^copy (\S+) as code\.py(?:, and (.+) at their places in its folder,)? to the Pico's CIRCUITPY drive \(the Pico running CircuitPython, connected by USB\)$/, (m, p, o) => `copie ${p} como code.py${o ? `, e ${o} para os seus lugares na sua pasta,` : ''} para a unidade CIRCUITPY do Pico (o Pico a correr CircuitPython, ligado por USB)`],
+  [/^copy (\S+) to the micro:bit's MICROBIT drive \(the micro:bit connected by its USB cable\), or drag it there$/, 'copie $1 para a unidade MICROBIT do micro:bit (o micro:bit ligado pelo seu cabo USB), ou arraste-o para lá'],
+  [/^(OpenOCD|mspdebug|MSP430Flasher|ipecmd) did not program it \(exit code (.+?)\)(: [\s\S]+)?$/, (m, w, c, e = '') => `o ${w} não o programou (código de saída ${c})${e}`],
+  [/^arduino-cli upload failed \(exit code (.+?)\): ([\s\S]+)$/, (m, c, e) => `o arduino-cli upload falhou (código de saída ${c}): ${e === 'no message' ? 'sem mensagem' : e}`],
+  // Connected Boards, and a device with no board (core/bench-usb.js matchBoards)
+  [/^Connected USB devices \((\d+)\):$/, 'Dispositivos USB ligados ($1):'],
+  [/^(?:([A-Za-z]\w*): )?(USB \w{4}:\w{4}, (?:serial \S+|no serial number)(?: \(.+\))?)$/, (m, id, d) => `${id ? `${id}: ` : ''}${usb(d)}`],
+  [/^([A-Za-z]\w*(?:, \w+)*): ((?:no board connected for it|\d+ connected boards|one connected board|its board \(serial|Silinx knows no USB id) [\s\S]+)$/, (m, id, r) => `${id}: ${t(r)}`],
+  [/^no board connected for it \((.+?)\)(; in BOOTSEL mode: .+)?$/, (m, w, b) => `nenhuma placa ligada para ele (${usb(w)})${boot(b)}`],
+  [/^(\d+) connected boards share the serial number (\S+) \((.+)\): identify the one to use \(by its port\)$/, (m, n, s, l) => `${n} placas ligadas têm o mesmo número de série ${s} (${usb(l)}): identifique a que quer usar (pela sua porta)`],
+  [/^(\d+) connected boards could be it \((.+)\): give it its board's serial number$/, (m, n, l) => `${n} placas ligadas podem ser a sua (${usb(l)}): dê-lhe o número de série da sua placa`],
+  [/^one connected board could be any of them \((.+)\): give each its board's serial number$/, (m, d) => `uma placa ligada pode ser a de qualquer deles (${usb(d)}): dê a cada um o número de série da sua placa`],
+  [/^its board \(serial (\S+)\) is not connected; another (.+?) is \((.+)\): use it, or identify it$/, (m, s, b, d) => `a sua placa (número de série ${s}) não está ligada; está outra ${b} (${usb(d)}): use-a, ou identifique-a`],
+  [/^its board \(serial (\S+)\) is not connected; (\d+) other boards of its kind are \((.+)\): identify the one to use$/, (m, s, n, l) => `a sua placa (número de série ${s}) não está ligada; estão ${n} outras do seu tipo (${usb(l)}): identifique a que quer usar`],
+  [/^Silinx knows no USB id of its board (.+): give it its board's \(its usb vendor and product\)$/, 'o Silinx não conhece nenhum identificador USB da sua placa $1: dê-lhe o da sua placa (o fabricante e o produto do seu usb)'],
+];
+
 export const TOOLS_PT = {
+  'nothing to build': 'nada para construir',
+  'Program plan (the FPGA nodes first, then the microcontrollers):': 'Plano de programação (primeiro as FPGAs, depois os microcontroladores):',
+  'Program summary (each board in turn):': 'Resumo da programação (cada placa por sua vez):',
+  'it has no program (a .py of its folder, its Program)': 'não tem programa (um .py da sua pasta, o seu Programa)',
+  'No USB device connected.': 'Nenhum dispositivo USB ligado.', "The bench's devices:": 'Os dispositivos da bancada:',
   "the USB-Blaster II's firmware (Quartus's blaster_6810.hex) was not found with a local Quartus: openFPGALoader loads it only if it was built with its folder (BLASTERII_PATH), or once Quartus's driver has.":
     'o firmware do USB-Blaster II (o blaster_6810.hex do Quartus) não foi encontrado num Quartus local: o openFPGALoader só o carrega se foi compilado com a sua pasta (BLASTERII_PATH), ou depois de o driver do Quartus o ter carregado.',
   'Install git (https://git-scm.com) and start Silinx again.': 'Instale o git (https://git-scm.com) e inicie o Silinx de novo.',
@@ -102,9 +178,8 @@ export const TOOLS_PT_PATTERNS = [
   [/^Toolchain settings saved \(([^:]+): (.+)\)\.$/, (m, mode, r) => `Definições da Toolchain guardadas (${mode}: ${t(r).replace(/\.$/, '')}).`],
   [/^How to fix: ([\s\S]+)$/, (m, h) => `Como resolver: ${t(h)}`],
   // (a device's: in a build of several, in Program's summary)
-  [/^([A-Za-z]\w*): not programmed: (?!\d+ boards of its kind )([\s\S]+)$/, (m, id, r) => `${id}: não programado: ${t(r)}`],
-  [/^([A-Za-z]\w*): failed, (.+?): ((?:its \w+ needs|\S+ not found on PATH|iMPACT not found|adepttool is not installed|PROM programming uses) [\s\S]+)$/,
-    (m, id, how, r) => `${id}: falhou, ${how.replace(/ by /, ' por ').replace(/ on /, ' em ')}: ${t(r)}`],
+  [/^([A-Za-z]\w*): not programmed: (?!\d+ boards of its kind )([\s\S]+)$/, (m, id, r) => `${id}: não programado: ${r === 'skipped' ? 'saltado' : t(r)}`],
+  ...PROGRAM_LINES,
   [/^([A-Za-z]\w*): ((?:its (?:firmware|upload|programming|sign) needs|an STM32 node's Build needs|\S+ not found on PATH|iMPACT not found|adepttool is not installed|PROM programming uses|\S+ is not in this installation) [\s\S]+)$/,
     (m, id, r) => `${id}: ${t(r)}`],
   // two places, neither with the tool (this computer; the ISE machine or its Docker)

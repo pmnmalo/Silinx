@@ -33,6 +33,9 @@ uiTest('#5446 a System\'s FPGA node synthesized on its own board from its row; t
   assert.deepEqual(await procs(page), ['View/Edit Bench', 'Check Bench', 'Simulate Bench', 'Simulation Properties…', 'Try it Properties…', 'Implement Bench', 'Build Plan', 'Build All', 'Connected Boards', 'Program All']);   // (no Try it row, #8444)
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Implementar a Bancada'), [], { what: 'Portuguese' });
+  // (its own lines in the console too, #10298)
+  const pt = await lines(page);
+  assert.ok(pt.includes('fpga: o seu módulo uart na basys2 (250), as suas restrições fpga/uart.ucf, construído em build/nodes/fpga/.'), pt.join('\n'));
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   assert.deepEqual((await lines(page)).filter((l) => /^(WARNING|ERROR)/.test(l)), []);
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);

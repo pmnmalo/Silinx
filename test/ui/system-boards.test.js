@@ -73,6 +73,10 @@ uiTest('#5489 Connected Boards: the System\'s nodes and their boards by USB id; 
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   try {
     await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Placas Ligadas'), [], { what: 'Portuguese' });
+    // (its lines in the console too, #10298)
+    const pt = await lines(page);
+    for (const l of ['Dispositivos USB ligados (2):', '  USB 1443:0007, número de série D1 (Digilent USB Device)', 'Os dispositivos da bancada:', '  uno: USB 2341:0043, número de série A1 (porta /dev/cu.usbmodem101)',
+      'WARNING: uno: a sua placa (número de série B2) não está ligada; está outra Arduino Uno (USB 2341:0043, número de série A1 (porta /dev/cu.usbmodem101)): use-a, ou identifique-a']) assert.ok(pt.includes(l), `${l}\n${pt.join('\n')}`);
   } finally {
     await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   }

@@ -110,6 +110,18 @@ uiTest('#5489 Program All and Program Node: the FPGA, then the Uno on the board 
   await page.treeRow('#hier', 'SysProg', { exact: true });
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Programar Tudo'), [], { what: 'Portuguese' });
+  // (what Program said, Silinx's own lines drawn in Portuguese, its programmers' as they wrote them, #10298)
+  const pt = await lines(page);
+  const drawn = ['Plano de programação (primeiro as FPGAs, depois os microcontroladores):',
+    '  uno: uno/build/hello.hex em USB 2341:0043, número de série B2 (porta /dev/cu.usbmodem102), pelo avrdude (arduino-cli upload)',
+    'WARNING: uno: a sua placa escolhida à mão: USB 2341:0043, número de série B2 (porta /dev/cu.usbmodem102)',
+    'uno: a programar uno/build/hello.hex.', 'avrdude: 2 bytes of flash verified', 'uno: programado.', 'Resumo da programação (cada placa por sua vez):',
+    '  uno: programado, uno/build/hello.hex por arduino-cli upload em USB 2341:0043, número de série B2 (porta /dev/cu.usbmodem102)',
+    'Programar: 2 nó(s) programado(s) (fpga, uno), 0 falhado(s), 0 não programado(s).',
+    'Programar: 0 nó(s) programado(s), 0 falhado(s), 1 não programado(s) (uno).'];
+  assert.deepEqual(pt.filter((l) => drawn.includes(l) && l !== drawn[0] && l !== drawn[6]), drawn.filter((l) => l !== drawn[0] && l !== drawn[6]), pt.join('\n'));
+  for (const l of [drawn[0], drawn[6]]) assert.equal(pt.filter((x) => x === l).length, 2, l);
+  assert.deepEqual(pt.filter((l) => /\b(?:programmed|Program (?:plan|summary)|serial number)\b/.test(l)), [], 'none of Program\'s own lines left in English');
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   // the browser edition (#5448): the Uno over Web Serial, a simulated Optiboot; the FPGA device over WebUSB (#7984,
   // test/ui/bench-fpga-browser), here in a browser with none: refused, why said
