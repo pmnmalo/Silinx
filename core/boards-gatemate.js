@@ -7,6 +7,8 @@
 // same pins (gatemate-evb-vga); none verified on a board. Its .bit from gmpack; not programmed from Silinx (openFPGALoader
 // -b gatemate_evb_jtag loads it: no openFPGALoader in the browser, nor a GateMate's JTAG in Silinx).
 
+import { headerPull } from './boards-family.js';
+
 const SOURCE = 'LiteX\'s colognechip_gatemate_evb.py (litex-hub/litex-boards), after Cologne Chip\'s DS1003 (GateMate FPGA Evaluation Board, v3.1)';
 const SOURCE_URL = 'https://github.com/litex-hub/litex-boards/blob/master/litex_boards/platforms/colognechip_gatemate_evb.py';
 const device = { family: 'gatemate', part: 'ccgm1a1', package: 'fbga324', speed: '' };
@@ -31,7 +33,7 @@ const BREADBOARD = [
     group: 'Buttons', extra: { activeHigh: true } },
   { ...header('UART RX (from a USB-UART adapter)', 'the header of bank SA (IO_SA_B4)', 'in'), name: 'rx', pins: ['IO_SA_B4'], group: 'UART' },
   { ...header('UART TX (to a USB-UART adapter)', 'the header of bank SA (IO_SA_B5)'), name: 'tx', pins: ['IO_SA_B5'], group: 'UART' },
-];
+].map(headerPull);
 const BOARD = {
   vendor: 'Cologne Chip', device,
   flash: { type: 'spi', sizeMbit: null, xcf: false, verified: false, note: 'Not written from Silinx: openFPGALoader -b gatemate_evb_spi writes the .bit into it.' },

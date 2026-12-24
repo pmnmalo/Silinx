@@ -664,7 +664,7 @@ test('#8479 boardAutoAssign: a resource\'s `first`, the board\'s own buttons and
   // (the boards' own parts active low, their headers active high as they are: a top without the generic reads them so)
   for (const id of ['tangnano9k', 'tangprimer20k', 'step-mxo2', 'machxo3-sk', 'gatemate-evb']) {
     const b = resolveBoard(id), btn = b.resources.find((r) => r.name === 'btn');
-    assert.deepEqual([btn.extra.activeHigh, btn.pull, b.resources.find((r) => r.name === btn.first).extra.activeLow], [true, undefined, true], id);
+    assert.deepEqual([btn.extra.activeHigh, btn.pull, b.resources.find((r) => r.name === btn.first).extra.activeLow], [true, /^(tang|gatemate)/.test(id) ? 'down' : undefined, true], id);   // (pulled to off, #9752)
   }
 });
 

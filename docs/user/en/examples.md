@@ -87,7 +87,11 @@ board's Pmods), the STEP-MXO2 and the MachXO3LF Starter Kit, the CrossLink-NX Ev
 the Nexys A7, the Arty A7, the Cmod A7-35T (its display, LEDs and switches on its DIP pins), the Zybo Z7, the Arty Z7, the PYNQ-Z1 and the PYNQ-Z2 ([boards and toolchains](boards.md)). What a board lacks (a display,
 switches) is on its Pmods or its headers, as the constraints say; vga needs a VGA connector (on the iCEBreaker, a PmodVGA). The
 UPduino v3, a DIP module on a breadboard, has room for the LEDs, switches and buttons only: gates-fpga runs on
-it, not the examples with a display or vga. selftest-fpga does not
+it, not the examples with a display or vga. On the iCEstick and the UPduino v3 wire the switches and the buttons to GND
+(active low): their FPGA has pull-ups only. A project made there by an earlier Silinx reads a switch or a button not wired as on:
+use Auto-assign from Board in I/O Pin Planning and set `SW_LOW` and `BTN_LOW` to `true` in its top (gates-fpga has none: make its
+project again). On the Tang boards and the GateMate board a header's switch or button with nothing
+wired reads as off, but three of the Tang Nano 20K's switches (SW1, SW5, SW6), whose lines its board pulls up. selftest-fpga does not
 build on the Tang Nano 4K and 1K (its eight switches: four on their headers). On the
 Spartan-3E boards Silinx's tests also build them with Xilinx ISE 14.7, the toolchain's reference, with no warnings, but
 micro80-fpga's (XST's on the light8080 core's unused parts) and selftest-fpga's one: XST makes its mode register a state

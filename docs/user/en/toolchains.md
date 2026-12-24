@@ -81,11 +81,11 @@ Beyond Xilinx, it takes **the 1BitSquared iCEBreaker** (Lattice iCE40UP5K-SG48):
 nextpnr-ice40 and icepack, to `build/<top>.bin`, its pins written as a PCF (programmed into its SPI flash from Silinx: over WebUSB in the browser, or with openFPGALoader locally, #2298).
 The examples run on it with their seven-segment display and switches on its Pmods 1A and 1B; vga on the
 **1BitSquared iCEBreaker + PmodVGA**, a Digilent PmodVGA in those Pmods. It takes **the Lattice iCEstick** too
-(iCE40HX1K-TQ144, #6637): every example fits its 1280 LUTs, its switches on its header J1, its buttons and the display's
-anodes on J3, the display's segments on its Pmod; vga on the **Lattice iCEstick + VGA** (the colours on the Pmod, the syncs
+(iCE40HX1K-TQ144, #6637): every example fits its 1280 LUTs, its switches on its header J1, its buttons (both
+active low, wired to GND) and the display's anodes on J3, the display's segments on its Pmod; vga on the **Lattice iCEstick + VGA** (the colours on the Pmod, the syncs
 on J3). Its `.bin` goes into its SPI flash through its FT2232H, as the iCEBreaker's. It takes **the tinyVision.ai UPduino v3** too (v3.0 and
 v3.1, the same iCE40UP5K-SG48 on a DIP-48 module for a breadboard, #6638): its RGB LED, its 12 MHz oscillator (on pin 20 once
-its OSC jumper is shorted) and its FT232H's UART; the examples' LEDs, switches and buttons on its headers, a breadboard. It has
+its OSC jumper is shorted) and its FT232H's UART; the examples' LEDs, switches and buttons (active low, wired to GND) on its headers, a breadboard. It has
 no room for the four-digit display beside them: gates-fpga runs on it, the examples with a display (or
 vga) do not. Its SPI flash is programmed over its FT232H, as the iCEBreaker's.
 

@@ -6,6 +6,8 @@
 // on the same pins (tangnano9k-vga); none verified on a board. Its .fs from gowin_pack (Silinx's port, #2303); not programmed from
 // Silinx yet (#2298).
 
+import { headerPull } from './boards-family.js';
+
 const CST_SOURCE = 'Apicula\'s tangnano9k.cst (YosysHQ/apicula) and the headers J6 / J7 of LiteX\'s sipeed_tang_nano_9k.py';
 const CST_URL = 'https://github.com/YosysHQ/apicula/blob/master/examples/tangnano9k.cst';
 const device = { family: 'gowin', part: 'gw1nr-9c', package: 'qn88', speed: '-6' };
@@ -34,7 +36,7 @@ const BREADBOARD = [
   // (its own S1 and S2 BTN0 and BTN1, #8479: a top with BTN_LOW, btn the board's buttons first, in the header's first
   // pins' place, then the header's, all at their level; a top without it the header's, active high)
   { ...header('Push buttons BTN0..BTN3 (active high; with BTN_LOW: BTN0, BTN1 S1, S2, all active low)', 'J6', ['56', '57', '68', '69'], 'in'), name: 'btn', first: 'btn_n', group: 'Buttons', extra: { activeHigh: true } },
-];
+].map(headerPull);
 const BOARD = {
   vendor: 'Sipeed', device,
   flash: { type: 'spi', part: 'P25Q32U', sizeMbit: 32, xcf: false, verified: false, note: 'Not written from Silinx yet: openFPGALoader -b tangnano9k -f <top>.fs writes the .fs into it.' },
@@ -116,7 +118,7 @@ export const TANGNANO20K_BOARDS = [
       { ...header20k('7-segment cathodes CA..CG (active low)', 'J6'), name: 'seg', pins: [1, 2, 3, 4, 5, 8, 9].map(J6), group: '7-segment', extra: { activeLow: true } },
       { ...header20k('7-segment decimal point (active low)', 'J6'), name: 'dp', pins: [J6(10)], group: '7-segment', extra: { activeLow: true } },
       { ...header20k('7-segment anodes AN0..AN3 (active low)', 'J5'), name: 'an', pins: [5, 6, 7, 8].map(J5), before: [18, 17, 16, 15].map(J6), group: '7-segment', extra: { activeLow: true } },
-    ],
+    ].map(headerPull),
   },
 ];
 
@@ -162,7 +164,7 @@ const PRIMER20K_BREADBOARD = [
   // active high)
   { ...pmod('Switches SW0..SW7 (with SW_LOW: SW0..SW3 the DIP switch, all active low)', 'Pmod 1', 'in'), name: 'sw', first: 'dip_n', pins: PM1, group: 'Switches' },
   { ...pmod('Push buttons BTN0..BTN3 (active high; with BTN_LOW: the keys S1..S4, all active low)', 'Pmod 2 (pins 1..4)', 'in'), name: 'btn', first: 'btn_n', pins: PM2.slice(0, 4), group: 'Buttons', extra: { activeHigh: true } },
-];
+].map(headerPull);
 const PRIMER20K_BOARD = {
   vendor: 'Sipeed', device: { family: 'gowin', part: 'gw2a-18c', package: 'pg256', speed: '-8' },
   flash: { type: 'spi', sizeMbit: null, xcf: false, verified: false, note: 'The SoM\'s SPI flash; not written from Silinx yet: openFPGALoader -b tangprimer20k -f <top>.fs writes the .fs into it.' },
@@ -236,7 +238,7 @@ const PRIMER25K_BREADBOARD = [
   // (not after its own keys S1 and S2, #8479: S1's H11 a global clock's pin, GCLKT, where nextpnr routes a button through
   // its clock network and warns when it cannot)
   { ...pmod('Push buttons BTN0..BTN3 (active high)', 'J6 (pins 1..4)', 'in'), name: 'btn', pins: J6P.slice(0, 4), group: 'Buttons', extra: { activeHigh: true } },
-];
+].map(headerPull);
 const PRIMER25K_BOARD = {
   vendor: 'Sipeed', device: { family: 'gowin', part: 'gw5a-25a', package: 'mg121', speed: '-1' },
   flash: { type: 'spi', sizeMbit: null, xcf: false, verified: false, note: 'The SoM\'s SPI flash; not written from Silinx yet: openFPGALoader -b tangprimer25k -f <top>.fs writes the .fs into it.' },
@@ -305,7 +307,7 @@ const NANO4K_BREADBOARD = [
   { ...header4k('Switches SW0..SW3 (to 1V8)', 'P6', [9, 10, 11, 12].map(P6), 'in'), name: 'sw', group: 'Switches' },
   // KEY1 and KEY2 the first two (Sipeed's key_blink.cst: PULL_MODE=UP, at 1.8 V), BTN2 and BTN3 on P6
   { ...header4k('Push buttons BTN0, BTN1 (KEY1, KEY2), BTN2, BTN3 (active low)', 'P6 (to GND)', ['14', '15', P6(13), P6(16)], 'in'), name: 'btn', pull: 'up', group: 'Buttons', extra: { activeLow: true } },
-];
+].map(headerPull);
 const NANO4K_BOARD = {
   vendor: 'Sipeed', device: { family: 'gowin', part: 'gw1nsr-4c', package: 'qn48', speed: '-6' },
   flash: { type: 'spi', sizeMbit: 32, xcf: false, verified: false, note: 'Not written from Silinx yet: openFPGALoader -b tangnano4k -f <top>.fs writes the .fs into it.' },
@@ -363,7 +365,7 @@ const header1k = (what, where, dir = 'out') => ({ dir, iostandard: 'LVCMOS33', v
 const NANO1K_OWN = [
   { name: 'clk', label: '27 MHz oscillator', pins: ['47'], dir: 'in', iostandard: 'LVCMOS33', group: 'Clock', extra: { period: '37.037 ns' } },
 ];
-const NANO1K_SW = { ...header1k('Switches SW0..SW3', 'P5', 'in'), name: 'sw', pins: [9, 10, 11, 12].map(P5), group: 'Switches' };
+const NANO1K_SW = headerPull({ ...header1k('Switches SW0..SW3', 'P5', 'in'), name: 'sw', pins: [9, 10, 11, 12].map(P5), group: 'Switches' });
 // KEY_A and KEY_B the first two (Sipeed's led_prj.cst: PULL_MODE=UP), BTN2 and BTN3 on a header
 const btn1k = (where, pins) => ({ ...header1k('Push buttons BTN0, BTN1 (KEY_A, KEY_B), BTN2, BTN3 (active low)', `${where} (to GND)`, 'in'), name: 'btn', pins: ['13', '44', ...pins], pull: 'up', group: 'Buttons', extra: { activeLow: true } });
 const NANO1K_BOARD = {

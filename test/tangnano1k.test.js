@@ -42,7 +42,7 @@ test('the Tang Nano 1K in the board data: its clock, its keys, its RGB LED the d
   for (const n of ['seg', 'dp', 'an', 'btn']) assert.equal(b.resources.find(r => r.name === n).extra.activeLow, true, n);
   assert.equal(b.resources.find(r => r.name === 'led').extra.activeHigh, true);
   for (const r of b.resources) assert.equal(r.iostandard, 'LVCMOS33', r.name);
-  assert.deepEqual(b.resources.filter(r => r.pull).map(r => [r.name, r.pull]), [['btn', 'up']]);
+  assert.deepEqual(b.resources.filter(r => r.pull).map(r => [r.name, r.pull]), [['sw', 'down'], ['btn', 'up']]);
   const v = findBoard('tangnano1k-vga');
   assert.deepEqual([v.name, v.device], ['Sipeed Tang Nano 1K + VGA', DEVICE]);
   const vpins = Object.fromEntries(v.resources.map(r => [r.name, r.pins]));

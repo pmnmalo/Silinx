@@ -1,6 +1,8 @@
 // Silinx - the iCE40's boards (#9580: out of core/boards.js): 1BitSquared's iCEBreaker, Lattice's iCEstick and tinyVision.ai's
 // UPduino, their pins from their PCFs, and the examples' parts on their connectors.
 
+import { headerPull } from './boards-family.js';
+
 const ICEBREAKER_PCF = 'icebreaker.pcf of IceStorm\'s iCEBreaker example (YosysHQ/icestorm)';
 // the iCEBreaker's own resources, its Pmods' apart: the board's (icebreaker) and with a PmodVGA (icebreaker-vga), #2517
 const ICEBREAKER_BOARD = [
@@ -99,8 +101,10 @@ const ICESTICK_OWN = [
 const onBreadboard = (what, where, dir = 'out') => ({ dir, iostandard: SB, verified: false, label: `${what} on ${where} (a breadboard)` });
 // the switches on J1, the buttons on J3's pins 7..10
 const ICESTICK_INPUTS = [
-  { ...onBreadboard('Switches SW0..SW7', 'J1 (pins 3..10)', 'in'), name: 'sw', pins: ICESTICK_J1, group: 'Switches' },
-  { ...onBreadboard('Push buttons BTN0..BTN3 (active high)', 'J3 (pins 7..10)', 'in'), name: 'btn', pins: ICESTICK_J3.slice(4), group: 'Buttons', extra: { activeHigh: true } },
+  // (active low, wired to GND, with the FPGA's pull-up: an iCE40's input has a weak pull-up or none, Lattice's FPGA-DS-02029
+  // and FPGA-DS-02008, so nothing else reads off with nothing wired, #9752)
+  headerPull({ ...onBreadboard('Switches SW0..SW7 (active low)', 'J1 (pins 3..10)', 'in'), name: 'sw', pins: ICESTICK_J1, group: 'Switches', extra: { activeLow: true } }),
+  headerPull({ ...onBreadboard('Push buttons BTN0..BTN3 (active low)', 'J3 (pins 7..10)', 'in'), name: 'btn', pins: ICESTICK_J3.slice(4), group: 'Buttons', extra: { activeLow: true } }),
 ];
 const ICESTICK_BOARD = {
   vendor: 'Lattice', device: ICESTICK_DEVICE,
@@ -168,8 +172,9 @@ const UPDUINO_RESOURCES = [
   upIo('tx', 'UART TX (to the FT232H, the flash\'s MOSI)', ['14'], 'out', { group: 'UART', verified: false }),
   // (J2's pins 11..18 and J3's 17..24: one row of the breadboard each, the buttons on J3's 13..16)
   { ...upHeader('led', 'LEDs LD0..LD7 (active high) on J2', ['23', '25', '26', '27', '32', '35', '31', '37'], 'out', 'LEDs', { activeHigh: true }), place: 'J2' },
-  upHeader('sw', 'Switches SW0..SW7 on J3', ['44', '4', '3', '48', '45', '47', '46', '2'], 'in', 'Switches'),
-  upHeader('btn', 'Push buttons BTN0..BTN3 (active high) on J3', ['18', '11', '9', '6'], 'in', 'Buttons', { activeHigh: true }),
+  // (active low, wired to GND, pulled up, as the iCEstick's, #9752)
+  { ...upHeader('sw', 'Switches SW0..SW7 (active low) on J3', ['44', '4', '3', '48', '45', '47', '46', '2'], 'in', 'Switches', { activeLow: true }), pull: 'up' },
+  { ...upHeader('btn', 'Push buttons BTN0..BTN3 (active low) on J3', ['18', '11', '9', '6'], 'in', 'Buttons', { activeLow: true }), pull: 'up' },
 ];
 
 export const UPDUINO_BOARDS = [{

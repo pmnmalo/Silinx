@@ -4,53 +4,53 @@
   "note": "SHA-256 of each example's routed design (nextpnr-himbaechel-gowin 0.11.825, seed 1, on the Tang Nano 20K, GW2AR-LV18QN88C8/I7) and of the .fs Apicula's gowin_pack 0.32 writes for it (-d GW2A-18C), #6641",
   "examples": {
     "gates-fpga": {
-      "routed": "dd53352e93595486a83fa7dfaa3275499208725cfc69f69935c3fafae745416d",
-      "fs": "39775032dbdb3a44304e177e87555ffc63bad5572b2cd4c9ebacb6c1c90f5ee7",
+      "routed": "412b2cc692a3dbf4dfc3286c0e7f775b4c1d5619e6449637112b8e30f31072bc",
+      "fs": "1ab3c91f706c1dd03a04608165b44feb7512726088e37f28600bb9cab3e1d9c8",
       "fsBytes": 4618782
     },
     "traffic-fpga": {
-      "routed": "48a983e767767283a83d78f45abcc43d44d3a896f02f60525b8004507e857a64",
-      "fs": "c6444e99c23497f9cd379630973505d4c7d60d552f065beb637cd6988bc42e8e",
+      "routed": "cd12715a7245e3c5b164c4633290635ba6c9ffcb9a0acb9ddb0071f97d97a7cd",
+      "fs": "cb08382dd1545863b486df1aa94a5392e4d54c929dd01a8f5f29abe4e44f2e15",
       "fsBytes": 4618782
     },
     "blinky-fpga": {
-      "routed": "cadbdb5f042d55566cdc4121734e8a6e36f0a853fdeb81c1bbc3d3e88dad390b",
-      "fs": "323291f37bb065fadd6c8d967dae94615f4731540acdeabf7077f3d2742ba70e",
+      "routed": "191349c57e8deee02882ea5d1cf901250bc7f6736b016ec1faaf0d23bb6f48a8",
+      "fs": "199e07dafc65c2e186e150349fd9a3824c0e8da0ace6d35d152bc7fcb45a53af",
       "fsBytes": 4618782
     },
     "pong-fpga": {
-      "routed": "16c723d32556ff96b7f395d9a8ffe1e5e4d90aa386bd78f6a6c417201c6766c3",
-      "fs": "99e714fb4e2d83eb504c4d4ad31296d5e75565bd4e160d94544e5d7ba5381afb",
+      "routed": "51f60eded3da8bb4b2e7ca5c6f5cd23a90af2486a3a99a2847b632528e172e7c",
+      "fs": "86e21e6b0c2769ac952ce34ad6e44631defedc89f36f08613b25042e8b93c2c8",
       "fsBytes": 4618782
     },
     "stopwatch-fpga": {
-      "routed": "26cf632253a468d4dfc1d34d7ade82bf2f4bda53d0640ef1c975412347450f87",
-      "fs": "ea812f8ad401e8713f86268f9cb61120c25db0b96f9260525bcae04a282f423e",
+      "routed": "4e9253df69e54c96aafd395aa765308a8601cebd379fd080a71b67ece146d4cd",
+      "fs": "9aa4d0801c542e7f80c8fa8301e73c32dd55b055314ec18a196c9701b0d6cd8b",
       "fsBytes": 7261470
     },
     "clock-fpga": {
-      "routed": "e1fcde95c40a521fd081383e92b8010f2c6eb494d3a88cc189b16097b0603b11",
-      "fs": "84d824c6d9e95c966f52989da7073c5be679044dabe7e39d0a2b1e104e24eff6",
+      "routed": "0c32c45a90b43bd66f4c24730af769d665316b08d2ce5214a07cc8e2bb084b07",
+      "fs": "a4fe72e6837ed30aa8d8e994ae24e30172e826643cb760bd4eae6d7e7cfc87f9",
       "fsBytes": 4618782
     },
     "isqrt-fpga": {
-      "routed": "7da900bbefbb4e537889b8bff1d1a7e5635b5becfeca82c683572cfd33bcf9f5",
-      "fs": "f6e3dca3e4483b101b746674a8d863dc8ecec23aa579d40dd3bafd03c6543ce1",
+      "routed": "8502f5d55a94c5d86c89af842cf31f997c4779efaed6aab2d6ef9dbc5306ad94",
+      "fs": "7e41ed187da3d138459320032ccbfa29cf5c479f39395b461ef46b9227d8ff23",
       "fsBytes": 4618782
     },
     "uart-fpga": {
-      "routed": "d5c81b0969eeca0827c1ed870042cb0f9f13532dc18218c7325e012b997cc361",
-      "fs": "69993a96ea24effff48fd877f71c34201c3f2b321c96cfaf5a982f0187c79542",
+      "routed": "432a46970f0eb483e2e9dd29e2c07b10ed05d07a81ecc0217aa09b1b7a712895",
+      "fs": "79ff950a0e16df6f476eca8575fd7d257d09cc1cec35510ac56c5e93031e120d",
       "fsBytes": 4618782
     },
     "lock-fpga": {
-      "routed": "1d6a8853473365f6037e7c7360a7be7fbb54e4b292696b99e8d705a2ecff36d2",
-      "fs": "4ca37de24150d7682eae2c1dd13f54f8672ff0fd83013e14a16411ca95062efe",
+      "routed": "4e5c05c4d3ca9e486e6c5494a4208db6b66fcd94a79edf716db02626f1f767a8",
+      "fs": "129eb81be67fbd463b15c1fb5117856557777cb5bbed9eb42bd63811a9e7731c",
       "fsBytes": 4618782
     },
     "selftest-fpga": {
-      "routed": "cf0a0ffb4b5e0aad88f1b82cc34eaf09dc6814f6c67a3b85f6b25a6a1646f536",
-      "fs": "f8a7fb7a6166c919ba428ab7218957c9e1164a565475249dd9cae6909032478e",
+      "routed": "f7521bd4e52201e44a8dd1b7cd04ae97a3c3be75b6d8f3f20058fda16114d89f",
+      "fs": "50dcc405c19b83fa3e2428125d9fe4890f1ad61a6e8b5f1c858b334dcbb8b342",
       "fsBytes": 4618782
     }
   }

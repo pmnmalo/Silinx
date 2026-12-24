@@ -35,13 +35,13 @@ const DIR = path.join(ROOT, 'examples', 'gates-fpga');
 const read = (f) => fs.readFileSync(path.join(DIR, f), 'utf8');
 const FILES = { 'src/gates.sch.json': read('src/gates.sch.json'), 'src/gates.vhd': read('src/gates.vhd'), 'sim/tb_gates.vhd': read('sim/tb_gates.vhd') };
 const PROJECT = JSON.parse(read('silinx.json')), DRAWING = JSON.parse(FILES['src/gates.sch.json']);
-const LOW = ['mimas-v2', 'elbert-v2', 'certus-nx-versa', 'certus-nx-versa-vga'];
+const LOW = ['mimas-v2', 'elbert-v2', 'icestick', 'icestick-vga', 'upduino', 'certus-nx-versa', 'certus-nx-versa-vga'];
 const LEDS_LOW = ['orangecrab-vga'];
 const SWITCHES = { sw: true, led: false }, LEDS = { sw: false, led: true }, NONE = { sw: false, led: false };
 const PRIMES = [2, 3, 5, 7, 11, 13];
 const SW = PROJECT.stimuli.gates.inputs.sw, FLIPPED = [...SW].reverse();   // (0..15 inverted: 15..0)
 
-test('#9753 the switches\' inverter on the Mimas V2, the Elbert V2 and the Certus-NX Versa only, the LEDs\' on the OrangeCrab + VGA only, of all the boards', async () => {
+test('#9753 the switches\' inverter on the Mimas V2, the Elbert V2, the iCEstick, the UPduino and the Certus-NX Versa only, the LEDs\' on the OrangeCrab + VGA only, of all the boards', async () => {
   const sw = [], led = [];
   for (const b of BOARDS) {
     const r = await gatesForBoard(PROJECT, FILES, resolveBoard(b.id));
@@ -120,7 +120,7 @@ test('#10112 nothing of the drawing over the sheet\'s frame, its texts too, on e
 
 test('#9753 on the board, in VHDL and in Verilog: the LEDs lit for the primes with each number set on the switches; without the switches\' inverter, not', async () => {
   for (const lang of ['vhdl', 'verilog']) {
-    for (const board of LOW.slice(0, 3)) {
+    for (const board of ['mimas-v2', 'elbert-v2', 'icestick', 'upduino', 'certus-nx-versa']) {
       const { text, device } = exampleUcf('gates-fpga', { board });
       const lit = async (drawing) => {
         const r = viewHdl('src/gates.sch.json', JSON.stringify({ ...drawing, lang, generatedFile: undefined }));
