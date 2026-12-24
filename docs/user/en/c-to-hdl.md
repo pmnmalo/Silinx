@@ -629,7 +629,9 @@ With the device's multiplier blocks known (the IDE gives them: a Spartan-3E's MU
 others wait for a later cycle (`pow` in double on a Basys2-100's 4). An inner loop unrolled over a partitioned
 array's memories keeps to the device too (#2249): it is not unrolled when the function, with its sub-modules or its region's
 processes, would take more multiplier blocks than the device has (or than `ALLOCATION` allows), more than twice the LUTs
-(floating-point operations, divisions), or, more than without it, over half the device's LUTs (`luts: N`), by an estimate. A warning at the loop then says so, with the
+(floating-point operations, divisions), or, more than without it, over half the device's LUTs (`luts: N`), by an estimate. The estimate of the
+LUTs (#10238) counts the bits that take hardware, for the device's LUTs (of 4 inputs or of 6), and is over what the open synthesis
+makes: up to about twice for a whole function, two to four times for a floating-point operation alone. A warning at the loop then says so, with the
 count: *this loop's inner loops are not unrolled over its arrays' memories: about 16 multiplier blocks, 4 at most*. A loop with
 its own `PIPELINE` has more room on a known device (#2454): it is unrolled past twice the LUTs, as long as the whole module, with its
 sub-modules and its region's processes, stays within half the device's; when it does not, or takes more multiplier blocks than the

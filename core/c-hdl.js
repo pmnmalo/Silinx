@@ -21,7 +21,7 @@ import { dataflowCall, hasStreams } from './c-dataflow-call.js';
 import { foldTables } from './c-const-init.js';
 import { flattenArrays } from './c-flatten.js';
 import { makeStencils } from './c-stencil.js';
-import { DEFAULT_CLOCK, fitsClock } from './c-timing.js';
+import { DEFAULT_CLOCK, fitsClock, lutsOf } from './c-timing.js';
 import { balanceSums, balances } from './c-balance.js';
 import { reshapeGroups } from './c-reshape.js';
 import { axiPlan, axiWrap } from './c-axi.js';
@@ -279,7 +279,7 @@ function fromChecked(source, checked, { file = 'input.c', lang = 'vhdl', headers
   const src = file.split('/').pop();
   // (estimated before its operations are narrowed, as core/c-schedule.js does: on the high side, #2249)
   const inLuts = mults === null && luts !== null;
-  const logic = withInner(df.seq ? { luts: logicOf(df, inLuts), regs: regBits(df), blocks: df.made ?? mulBlocks(df) } : { luts: graphLuts(df.graph, df.graph.nodes, inLuts), blocks: mulBlocks(df) }, (df.instances || []).map((i) => i.gen));
+  const logic = withInner(df.seq ? { luts: logicOf(df, { inLuts, ...lutsOf(family) }), regs: regBits(df), blocks: df.made ?? mulBlocks(df) } : { luts: graphLuts(df.graph, df.graph.nodes, [...df.outputs.values()], { inLuts, ...lutsOf(family) }), blocks: mulBlocks(df) }, (df.instances || []).map((i) => i.gen));
   if (df.seq) freeMachine(df);
   // (each operation only as wide as its users read it, #2290)
   df.graph.narrow(df.seq ? seqRoots(df) : [...df.outputs.values()]);
