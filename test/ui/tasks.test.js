@@ -1301,7 +1301,7 @@ uiTest('#1159 #1160 #8388 #8545 Tasks: no heading under the side panel\'s tabs; 
   await page.openProject('TasksHeads');
   await page.click('#task-switch .task-btn[data-task="edit"]');
   const heading = () => page.eval(() => [...document.querySelectorAll('#left-pages .ise-panel > .caption')].filter((c) => c.getClientRects().length).map((c) => c.textContent));
-  for (const p of ['design', 'sim', 'impl', 'files', 'collab']) {   // (no Teaching tab, #7391; no Start tab with a project, #8874)
+  for (const p of ['design', 'sim', 'impl', 'files', 'collab', 'teaching']) {   // (Teaching: a development build's, #10119; no Start tab with a project, #8874)
     await page.click(`#left-tabs .tab[data-page=${p}]`);
     assert.deepEqual(await heading(), [], p);
   }
@@ -1313,7 +1313,7 @@ uiTest('#1159 #1160 #8388 #8545 Tasks: no heading under the side panel\'s tabs; 
     above: document.getElementById('left-tabs').getBoundingClientRect().bottom <= document.getElementById('procs').getBoundingClientRect().top + 1,
     drawing: [...document.querySelectorAll('#procs .row')].filter((r) => r.getClientRects().length).map((r) => r.querySelector('.lbl').textContent).filter((l) => /^View\/Edit/.test(l)),
   }));
-  assert.deepEqual(await impl(), { tabs: [['design', ''], ['sim', ''], ['impl', 'Implementation'], ['files', ''], ['collab', '']], above: true, drawing: [] });
+  assert.deepEqual(await impl(), { tabs: [['design', ''], ['sim', ''], ['impl', 'Implementation'], ['files', ''], ['collab', ''], ['teaching', '']], above: true, drawing: [] });
   // (the tabs across the panel: the one in front the room the icons leave)
   const width = await page.eval(() => { const b = document.getElementById('left-tabs'), cs = getComputedStyle(b), t = [...b.querySelectorAll('.tab')].filter((x) => x.getClientRects().length); return [t.at(-1).getBoundingClientRect().right - t[0].getBoundingClientRect().left, b.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)]; });
   assert.ok(Math.abs(width[0] - width[1]) < 1, `the tabs across the panel: ${width}`);
@@ -1322,10 +1322,10 @@ uiTest('#1159 #1160 #8388 #8545 Tasks: no heading under the side panel\'s tabs; 
   await page.eval(() => { const A = window.SilinxApp; A.S.sel = { type: 'module', module: 'gates', file: 'basys2/src/gates.vhd', sch: 'basys2/src/gates.sch.json' }; A.renderProcesses(); });
   assert.deepEqual((await impl()).drawing, []);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
-  assert.deepEqual((await impl()).tabs, [['design', ''], ['sim', ''], ['impl', 'Implementação'], ['files', ''], ['collab', '']]);
+  assert.deepEqual((await impl()).tabs, [['design', ''], ['sim', ''], ['impl', 'Implementação'], ['files', ''], ['collab', ''], ['teaching', '']]);
   // (the Design page in front: its name, the Implementation tab its icon, its name its tooltip)
   await page.click('#left-tabs .tab[data-page=design]');
-  assert.deepEqual((await impl()).tabs.map((t) => t[1]), ['Projeto', '', '', '', '']);
+  assert.deepEqual((await impl()).tabs.map((t) => t[1]), ['Projeto', '', '', '', '', '']);
   assert.equal(await page.eval(() => document.getElementById('task-procs-tab').title), 'Implementação');
   assert.equal(await page.eval(() => document.getElementById('task-sim-tab').title), 'Simulação');
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
