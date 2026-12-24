@@ -6,13 +6,13 @@
 // (#5932), its C by Silinx's XC16 (#7813); an STM32's (#6647) and a Raspberry Pi Pico's C (#9231) by clang-arm, an ESP32-C3's (#9232) by clang-riscv, an MSP430's
 // by msp430-elf-gcc (#6648), each in WebAssembly in its worker; a Python device's checked (#6542), a micro:bit's .hex made
 // (#6646). Its .hex, its debugger's ELF, its memory report and the record of what it is built from written in the project,
-// its firmware set on the bench when it had none.
+// its firmware set on the bench when it had none, or one made outside Silinx (#10453).
 import { readBenchModel, systemFileText } from '../../core/bench-doc.js';
 import { changeNode } from '../../core/bench-edit.js';
 import { debugElfPath, elfText } from '../../core/c-debug.js';
 import { buildRecord, buildRecordPath, systemBuildPlan } from '../../core/bench-plan.js';
 import { textHashes } from '../../core/bench-plan-read.js';
-import { compileProgram, nodeProgramOf } from '../../core/device-program-build.js';
+import { buildTarget, compileProgram, leftLine, nodeProgramOf } from '../../core/device-program-build.js';
 import { memoryReportPath, memoryReportText } from '../../core/mcu-memory.js';
 import { textTag } from '../../core/text-tag.js';
 
@@ -84,7 +84,9 @@ async function recordOf(node, files, read) {
  * `signal` Stop's (nothing written after it: a throw, `cancelled`), `tools` the toolchains (the page's). Its result
  * { ok, hex } or { ok: false, error, said (its ERROR line written already) }; throws why it could not run.
  */
-export async function buildDeviceProgram({ project, file, node, files, read, write, log, preferred = null, signal = null, tools = {} }) {
+export async function buildDeviceProgram({ project, file, node: own, files, read, write, log, preferred = null, signal = null, tools = {} }) {
+  // (a firmware made outside Silinx is left as it is: the one made in its build/ is its own from then on, #10453)
+  const { node, left } = await buildTarget(own, files, read);
   const ctx = { node, files, read, write, log, preferred, signal, tools: { ...PAGE_TOOLS, ...tools } };
   const p = nodeProgramOf(node, files);
   if (!p || p.error) throw new Error(p?.error ?? `${node.id}: no program in its folder ${node.id}/`);
@@ -98,11 +100,11 @@ export async function buildDeviceProgram({ project, file, node, files, read, wri
   if (r.elf) await write(debugElfPath(node.id), elfText(r.elf));   // (its debugger's, #6618)
   await write(memoryReportPath(node.id), memoryReportText(r.memory));
   await write(buildRecordPath(node), record);
-  if (!node.firmware) {
+  if (!node.firmware || left) {
     // (the bench read again: a change of it during the build kept, as the local server's, #9394)
     const now = await read(file).catch(() => ''), sys = readBenchModel(now, { path: file, project }).system;
     const c = sys ? changeNode(sys, node.id, { firmware: hex }) : { error: 'not read' };
-    if (!c.error) { await write(file, systemFileText(file, c.system, now), { ifMatch: textTag(now) }); log(`${node.id}: its firmware set to ${hex} in ${file}.`); }
+    if (!c.error) { await write(file, systemFileText(file, c.system, now), { ifMatch: textTag(now) }); log(left ? leftLine(node.id, { hex, left }) : `${node.id}: its firmware set to ${hex} in ${file}.`); }
   }
   return { ok: true, hex };
 }

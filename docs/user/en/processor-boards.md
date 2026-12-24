@@ -85,6 +85,10 @@ Select the board's row in the Design pane for its processes ([the four steps](de
   ![Try it on the traffic-pic24 example's Explorer 16/32: its program running, the cars' green on its LEDs and its LCD](../../images/pic24-board.webp)
 - **Simulate Node** runs it for a time in the simulation view: its terminal, its pins' waves (an MSP430's registers and
   globals too).
+- **A `.hex` made elsewhere** (in the Arduino IDE, MPLAB X, STM32CubeIDE…; an `.elf` too, for a board that takes one) can be the
+  board's **Firmware**, in its Properties, even with a program of yours in its folder. Silinx never writes over it: Try it, Simulate, Program and Build All use
+  it as it is. The board's own **Build** makes another `.hex` in the folder's `build/`, makes that one the Firmware and says so
+  in the console. To run the first one again, choose it in Properties.
 - **Build**, on the Design side panel's Implementation tab, builds its program into its `.hex` (its **View Memory Report**: its flash and RAM
   against the device's), and **Program** loads it into the real board: an Arduino by arduino-cli's upload, or from the
   browser over Web Serial (Chrome and Edge); an Explorer 16/32 by its on-board PKOB4 debugger, through Microchip's MPLAB

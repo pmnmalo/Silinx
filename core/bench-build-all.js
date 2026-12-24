@@ -24,7 +24,8 @@ export function chosenBuilds(plan, name, node) {
 export const buildRunning = (name, id) => `a build of '${name}' is already running (job ${id}); wait for it or cancel it`;
 
 /**
- * The entries `chosen` of `plan` built in its order, one after another, each by `build(entry)` (a throw: it failed, said,
+ * The entries `chosen` of `plan` built in its order, one after another, each by `build(entry)` (the image it made, when it
+ * is not the entry's; a throw: it failed, said,
  * the next one goes on; one that `isStop(error)` says is the user's Stop ends the run, thrown on), the run's lines `log(line)`:
  * the plan, each device, the count. Its result { built, failed, skipped }, the devices' ids; throws when one failed.
  */
@@ -34,9 +35,9 @@ export async function buildByPlan(plan, chosen, { log, build, isStop = () => fal
   for (const e of chosen) {
     log(`${e.id}: building (${e.state}).`);
     try {
-      await build(e);
+      const image = await build(e) ?? e.image;
       built.push(e.id);
-      log(`${e.id}: built, ${e.image}.`);
+      log(`${e.id}: built, ${image}.`);
     } catch (err) {
       if (isStop(err)) throw err;
       failed.push(e.id);

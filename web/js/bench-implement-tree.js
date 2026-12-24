@@ -93,7 +93,7 @@ function nodeProcesses(file, n, e) {
   const by = n.kind === 'mcu' ? programmerOf(n, e) : 'jtag';
   // (a node Silinx does not program yet: its Program Node disabled, said why)
   const refused = unprogrammed(n, e);
-  const given = e ? (e.state === 'given' ? e.image : null) : by === 'pickit' ? n.firmware || null : null;
+  const given = e ? (e.state === 'given' && !e.build ? e.image : null) : by === 'pickit' ? n.firmware || null : null;
   const kids = [
     // (its Design Summary and its steps' reports under them, #5632: web/js/bench-device-reports.js)
     ...(n.kind === 'fpga' ? [...(n.module || psAlone(n) ? [nodeSummaryRow(id)] : []), nodeConstraintsProcs(n), ...(n.module || psAlone(n) ? FLOW.map(([step, label, steps]) => ({ id: `impl-${step}-${id}`, label, ico: 'process', run: impl(id, steps, label), children: nodeStepReports(id, step) })) : [])] : []),

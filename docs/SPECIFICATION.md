@@ -3458,8 +3458,16 @@ server uses it when config.json names it (`paths["arduino-cli"]`), its Arduino A
   the console shows the build's lines (its filter turned to them, #7946) and the Errors tab lists why: the compiler's
   errors by file and line, or a build that could not start (`ERROR: uno: <why>`). A build that fails keeps
   the record of the last good build (#7947), so its `.hex` stays that build's: out of date while a source differs from
-  it, built again by the next run (and its failure said again), never run in its place. A `.hex` with no record
-  (written by hand, or made outside Silinx) runs as it is, never overwritten. Every microcontroller Silinx builds is
+  it, built again by the next run (and its failure said again), never run in its place. A `.hex` in the
+  folder's `build/` with no record runs as it is, and Build All builds it again.
+  **A firmware made outside Silinx, with source beside it** (#10453, `core/bench-plan.js` `isGivenFirmware`: an `.elf`, or a
+  `.hex` outside the device's folder's `build/` that the record of its last build does not name as made by it) is never written
+  over, whatever the board. The plan says it `given (its .hex uno/mine.hex, made outside Silinx)`; Build All, Program, Try it
+  and Simulate take it as it is. The device's own Build (`core/device-program-build.js` `buildTarget`) makes the `.hex` of the folder's `build/`,
+  makes it the device's Firmware and says so (`uno: its firmware is now uno/build/blink.hex; uno/mine.hex, made outside Silinx, is
+  left as it is`); the other is run again by choosing it in Properties. A `.hex` outside `build/` that the record names is
+  Silinx's own, written again; so is one not there yet, made where the Firmware says. One of a project from before the records counts
+  as made outside Silinx. The page, the local server and the MCP do the same. Every microcontroller Silinx builds is
   built so: an Arduino's, an MSP430's, an STM32's (on the local server by clang-arm in WebAssembly when the computer has
   no arm-none-eabi-gcc or the project is not trusted), a PIC24's assembly, and a PIC24's C where XC16 is (by Silinx's XC16,
   in WebAssembly, for a project that is not trusted too, as msp430-elf-gcc and clang-arm; Microchip's XC16, a program of
@@ -3570,8 +3578,8 @@ they run everywhere.
   `#pragma config JTAGEN = OFF`) while a source uses port A (`TRISA`, `LATA`, `PORTA`, `ODCA`, their bits) is warned
   of: RA0, RA1, RA4 and RA5, the LEDs D3, D4, D7 and D8, are then the JTAG port's, not the program's. The emulator
   drives none of them, as the board does, and says so once a pin.
-- The `.hex` is written over the device's firmware when that is a `.hex`, else to `<id>/build/<id>.hex`, which becomes the
-  device's firmware; the bench's Try it runs it on silinx-pic24. The build plan's XC16 step is the same (Build All).
+- The `.hex` is written where the device's firmware says when Silinx makes it, else (none, or one made outside Silinx, #10453) to
+  `<id>/build/<id>.hex`, which becomes the device's firmware; the bench's Try it runs it on silinx-pic24. The build plan's XC16 step is the same (Build All).
 - The MCP's `run_process` process `firmware` with the device's id; the browser edition builds a device's C by Silinx's XC16
   in the page (#7813), as it assembles its assembly.
 - **A drawing's C** (#5552, `core/reactive-c-pic24.js`): a state diagram, an ASM chart, a Petri net or a truth table in
@@ -3860,7 +3868,7 @@ configured as the Spartan-3E is; neither board has been tried yet.
 
 - The Bench row's **Build Plan** says the plan in the console, one line a device:
   `fpga: out of date (fpga/uart.vhd changed since its last build); built by the Silinx toolchain to build/nodes/fpga/build/uart.bit, programmed over JTAG`.
-- **Build All** builds the devices that are not up to date, in the plan's order, each said (`fpga: built,
+- **Build All** builds the devices that are not up to date, but those whose firmware was made outside Silinx (#10453), in the plan's order, each said (`fpga: built,
   build/nodes/fpga/build/uart.bit.`), then a summary line. A device that fails is said and the next goes on; the run then
   ends as failed, naming it. The local server's and the browser edition's alike (#7988). A device's own
   Generate Programming File and a processor's Build are its build.

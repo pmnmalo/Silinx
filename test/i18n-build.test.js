@@ -12,6 +12,7 @@ import { systemPlan } from '../core/bench-build.js';
 import { firmwareMemory, memoryLines } from '../core/mcu-memory.js';
 import { buildPythonNode } from '../core/python-build.js';
 import { pinClashes, uncalledLine } from '../core/device-units.js';
+import { leftLine } from '../core/device-program-build.js';
 
 Object.defineProperty(globalThis, 'localStorage', { value: { getItem: (k) => (k === 'silinx.lang' ? 'pt' : null), setItem() {}, removeItem() {} }, configurable: true, writable: true });
 const { t, lateDictionaries } = await import('../web/js/i18n.js');
@@ -19,6 +20,13 @@ await lateDictionaries;
 
 const ENGLISH = /\b(?:the|its|not|of|is|to|by|over|onto|built|build|building|compiled|assembled|programmed|yet|since|last|up|out|with|given|nothing|changed|removed|new|write|missing|made|outside|failed|left)\b/i;
 const translated = (l) => { const pt = t(l); assert.notEqual(pt, l, l); assert.doesNotMatch(pt.replace(/\S*[/.]\S*/g, ''), ENGLISH, `${l}\n${pt}`); return pt; };
+
+test('#10453 a firmware made outside Silinx, left as it is: its lines in Portuguese', () => {
+  assert.equal(t(leftLine('uno', { hex: 'uno/build/a.hex', left: 'uno/my file.hex' })), 'uno: o seu firmware é agora uno/build/a.hex; uno/my file.hex, feito fora do Silinx, fica como está');
+  assert.equal(t('uno: uno/a.hex, made outside Silinx, is left as it is'), 'uno: uno/a.hex, feito fora do Silinx, fica como está');
+  assert.equal(t('  uno: given (its .elf uno/a.elf, made outside Silinx); its image uno/a.elf, programmed by avrdude (arduino-cli upload)'),
+    '  uno: dado (o seu .elf uno/a.elf, feito fora do Silinx); a sua imagem uno/a.elf, programado pelo avrdude (arduino-cli upload)');
+});
 
 test('#9265 uart-avr: Build Plan and Build All in Portuguese, exactly', () => {
   const said = [

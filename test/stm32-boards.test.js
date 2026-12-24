@@ -42,7 +42,7 @@ const WIN = process.platform === 'win32' ? 'the stand-in for arm-none-eabi-gcc i
 test('#6647 the build plan: an STM32 node\'s C to its .hex (not built, out of date, given, not buildable), programmed by an ST-Link', () => {
   const lines = (n, files, exists = files) => planLines(systemBuildPlan(sysOf(n), { files, exists }))[1];
   assert.equal(lines(node('nucleo-f401re', 'nucleo'), ['nucleo/main.c']), '  nucleo: not built (no nucleo/nucleo.hex yet); compiled by arm-none-eabi-gcc (in the browser, clang) to nucleo/nucleo.hex, programmed by an ST-Link (SWD)');
-  assert.equal(lines(node('bluepill', 'bp'), ['bp/main.c', 'bp/bp.hex']), '  bp: out of date (its last build left no record of its sources); compiled by arm-none-eabi-gcc (in the browser, clang) to bp/bp.hex, programmed by an ST-Link (SWD)');
+  assert.equal(lines(node('bluepill', 'bp'), ['bp/main.c', 'bp/bp.hex']), '  bp: given (its .hex bp/bp.hex, made outside Silinx); its image bp/bp.hex, programmed by an ST-Link (SWD)');
   assert.equal(lines(node('bluepill', 'bp', 'bp/made.hex'), ['bp/made.hex']), '  bp: given (its firmware bp/made.hex, no C to build); its image bp/made.hex, programmed by an ST-Link (SWD)');
   assert.equal(lines(node('bluepill', 'bp', null), ['bp/notes.txt']), '  bp: not buildable (no C in its folder bp/ (its main.c: write one)); programmed by an ST-Link (SWD)');
   // (its sources: the folder's C, headers, assembly and linker script, its build/ left out)
