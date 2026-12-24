@@ -13,7 +13,7 @@ import { DEV_SITE } from './prefs.js';
 import { constraintsExtOf } from '../../packages/silinx-fpga/src/parts.js';
 import { topForBoard } from '../../core/board-generics.js';
 import { resolveBoard } from '../../core/devices.js';
-import { DEFAULT_DEVICE, newProjectJson, newProjectDirs, projectJsonText, isDefaultConstraints } from '../../core/project-defaults.js';
+import { DEFAULT_DEVICE, boardsDevice, newProjectJson, newProjectDirs, projectJsonText, isDefaultConstraints } from '../../core/project-defaults.js';
 import { ISE_ONLY_OUTPUT, ISE_OUTPUT, describesFiles, projectFile, silinxJsonOf } from '../../core/project-software.js';
 import { clone } from '../../core/util.js';   // (a relative path: Node imports this module too, as api-local.js)
 import { PROJECT_NAME_RE, projectNameError, sameProject } from '../../core/project-name.js';
@@ -555,6 +555,8 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
           return clone(c.project);
         }
         if (device) json.device = device;
+        // (a board given alone, another than the example's: its own device, as the server's, #10276)
+        else if (board && board !== fromBoard) json.device = boardsDevice(board) ?? json.device;
         if (board !== undefined) json.board = board;
         json.files ||= [];
         // a device whose constraints are of another format (the 7-series' XDC, #3142): the example's file left out, the
@@ -588,6 +590,8 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
         await create(name, migrateProject(made.json), made.files);
         return clone(made.json);
       }
+      // (a board given alone: its own device, not the default chip, as the server's, #10276)
+      if (board && !device && !noDeviceStart(start) && !multiStart(start)) device = boardsDevice(board) ?? undefined;
       // (an FPGA project's files in its device's folder, #7013, as the server's)
       const folder = newDeviceFolder(board, device || DEFAULT_DEVICE);   // (an FPGA project's: core/project-defaults.js; no device: its default chip's, xc3s250e, #7297)
       const json = newProjectJson(name, { device, board, start, folder });   // (core/project-defaults.js, as the server's, #4766)

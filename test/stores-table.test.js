@@ -99,6 +99,12 @@ test('#9761 create, write, rename, delete, save: the three places hold the same 
   assert.deepEqual(all.folder, all.server);
   assert.deepEqual(Object.keys(all.server), ['p/bench.circ.json', 'p/notes.txt', 'p/silinx.json', 'p/src/low/b.vhd', 'p/src/top.v']);
 });
+// (#10276: the browser edition's kept the default chip, xc3s250e)
+for (const [board, want] of [['atlys', ['spartan6', 'xc6slx45', 'atlys/constraints/top.ucf']], ['icestick', ['ice40', 'ice40hx1k', 'icestick/constraints/top.pcf']], ['no-such-board', ['spartan3e', 'xc3s250e', null]]]) {
+  row(`create: the board ${board} alone, no device`, async ({ ops }) => { const p = await ops.create({ name: 'n', board }).then(() => ops.project('n')); return [p.device.family, p.device.part, want[2] && p.constraints]; }, want);
+}
+row('create: a board and a device given: that device', async ({ ops }) => { await ops.create({ name: 'n', board: 'nexys2', device: { family: 'spartan3e', part: 'xc3s1200e', package: 'fg320', speed: '-4' } }); return (await ops.project('n')).device.part; }, 'xc3s1200e');
+row('create: a circuit or a multi-device project with a board: the board not its device', async ({ ops }) => { const out = []; for (const start of ['circuit', 'multi']) { await ops.create({ name: `n-${start}`, board: 'atlys', start }); out.push((await ops.project(`n-${start}`)).device?.part ?? null); } return out; }, ['xc3s250e', 'xc3s250e']);
 row('create: a name there in another case', ({ ops }) => ops.create({ name: 'P' }), refused('project \'p\' already exists', 409));
 row('create: no project\'s name', ({ ops }) => ops.create({ name: '1 x' }), refused('invalid project name \'1 x\': a letter, then up to 63 letters, digits, - and _', 400));
 row('create: no such template', ({ ops }) => ops.create({ name: 'q', template: 'nope' }), refused('unknown template \'nope\'', 400));

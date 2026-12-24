@@ -18,7 +18,7 @@ import { boardRefusal, circuitExample, createRefusal, multiStart, noDeviceStart 
 import { exampleName } from '../core/examples.js';
 import { newSystemFiles, BENCH_PATH, FOLDER_BENCH_PATH } from '../core/bench-doc.js';
 import { withBenchDevices } from '../core/bench-shape.js';
-import { DEFAULT_DEVICE, newProjectJson, newProjectDirs } from '../core/project-defaults.js';
+import { DEFAULT_DEVICE, boardsDevice, newProjectJson, newProjectDirs } from '../core/project-defaults.js';
 import { sameEncoding, textOfBytes } from '../core/file-bytes.js';
 import { takenBack } from '../core/take-back.js';
 import * as trustStore from './trust-store.js';
@@ -144,12 +144,6 @@ async function make(dir, { name, template, device, board, start, fromOutside, ma
   if (multiStart(start)) for (const f of newSystemFiles(name, json.preferredLanguage)) { await fs.mkdir(path.dirname(safeJoin(dir, f.path)), { recursive: true }); await fs.writeFile(safeJoin(dir, f.path), f.text); }
   await writeBench(dir, json, fromOutside);
   return writeProject(name, json);
-}
-
-// a board's device (its default variant's), as the MCP's boardDevice gives it; null: no such board (#8241)
-function boardsDevice(board) {
-  const r = resolveBoard(board);
-  return r && { family: r.device.family || 'spartan3e', part: r.device.part, package: r.device.package, speed: r.device.speed };
 }
 
 // an example's copy (`pj` its silinx.json, changed) moved into its device's folder (#7013, core/device-folder.js
