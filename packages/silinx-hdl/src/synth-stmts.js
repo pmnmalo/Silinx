@@ -32,6 +32,38 @@ export function splitChain(conds, bodies, el, ind) {
   return write(0, conds.length, true, ind);
 }
 
+// Bits of the target b, w of them from position lo (a number, or a text, of an index of iw bits: x its bits' text when b is
+// no part itself). A part of a part is one select of the whole, `of`: Yosys drops a write to s[7:4][i], or puts it
+// elsewhere (#10399). `terms`: the variable positions its offX is the sum of
+const partOf = (b, lo, w, x, iw = 32) => {
+  const num = typeof lo === 'number', { base, full, off, offX, terms = 0 } = b.of ?? { base: b.x, full: b.w, off: 0, offX: null };
+  const of = num ? { base, full, off: off + lo, offX, terms }
+    : { base, full, off, offX: [offX, within(lo, Math.max(b.w - w + 1, 0), full, terms, iw)].filter(Boolean).join(' + '), terms: terms + 1 };
+  return { x: !b.of ? `${b.x}[${x}]` : num && (lo < 0 || lo + w > b.w) ? clipped(of, lo, w, b.w) : selectText(of, w), w, of };
+};
+// (a constant one: its bits in the part alone, the others past the whole)
+const clipped = (of, lo, w, n) => {
+  const from = Math.min(Math.max(lo, 0), lo + w), to = Math.max(Math.min(lo + w, n), from), past = k => (k ? [selectText({ ...of, off: of.full, offX: null }, k)] : []);
+  if (from === to || of.offX) return past(w)[0];
+  return `{${[...past(lo + w - to), selectText({ ...of, off: of.off - lo + from }, to - from), ...past(from - lo)].join(', ')}}`;
+};
+const selectText = ({ base, full, off, offX, terms }, w) => {
+  if (!offX) return `${base}[${w > 1 ? `${off + w - 1}:${off}` : off}]`;
+  return `${base}[${offX}${off ? ` + ${sumWidth(full, terms)}'d${off}` : ''}${w > 1 ? ` +: ${w}` : ''}]`;
+};
+// The positions lo at which the part-select L is partly past the part b it is of (#10400): { at (the test of lo), x, w (its bits
+// in the part), sh (the first of them) }, those its index reaches
+const partly = (b, { base: { t }, start, t: { w } }, lo, up) => {
+  const iw = Math.max(32, start.t.w), known = !start.t.s && t.desc && !t.right && start.t.w < 31;
+  const least = known ? (up ? 0 : 1 - w) : -Infinity, most = known ? 2 ** start.t.w - (up ? 1 : w) : Infinity, out = [];
+  for (let p = 1 - w; p < b.w; p++) {
+    if (p === 0 && w <= b.w) p = b.w - w + 1;   // (whole in it from 0 to there)
+    const from = Math.max(p, 0), n = Math.min(p + w, b.w) - from;
+    if (p >= least && p <= most && p < b.w) out.push({ at: `$unsigned(${sized(lo, iw)}) == ${iw}'h${BigInt.asUintN(iw, BigInt(p)).toString(16)}`, x: selectText({ ...b.of, off: b.of.off + from }, n), w: n, sh: from - p });
+  }
+  return out;
+};
+
 /** { stmt } of toVerilog. */
 // a unique, unique0 or priority case's attributes for Yosys (IEEE 1800-2017 12.5.3, #8034): unique full and parallel,
 // unique0 parallel, priority full (its values matching no item don't cares, its items' order not kept)
@@ -45,25 +77,6 @@ export function mountStatements(ctx) {
   } = ctx;
 
   // ---------------- statements
-  // Bits of the target b, w of them from position lo (a number, or a text, of an index of iw bits: x its bits' text when b is
-  // no part itself). A part of a part is one select of the whole, `of`: Yosys drops a write to s[7:4][i], or puts it
-  // elsewhere (#10399). `terms`: the variable positions its offX is the sum of
-  const partOf = (b, lo, w, x, iw = 32) => {
-    const num = typeof lo === 'number', { base, full, off, offX, terms = 0 } = b.of ?? { base: b.x, full: b.w, off: 0, offX: null };
-    const of = num ? { base, full, off: off + lo, offX, terms }
-      : { base, full, off, offX: [offX, within(lo, Math.max(b.w - w + 1, 0), full, terms, iw)].filter(Boolean).join(' + '), terms: terms + 1 };
-    return { x: !b.of ? `${b.x}[${x}]` : num && (lo < 0 || lo + w > b.w) ? clipped(of, lo, w, b.w) : selectText(of, w), w, of };
-  };
-  // (a constant one: its bits in the part alone, the others past the whole)
-  const clipped = (of, lo, w, n) => {
-    const from = Math.min(Math.max(lo, 0), lo + w), to = Math.max(Math.min(lo + w, n), from), past = k => (k ? [selectText({ ...of, off: of.full, offX: null }, k)] : []);
-    if (from === to || of.offX) return past(w)[0];
-    return `{${[...past(lo + w - to), selectText({ ...of, off: of.off - lo + from }, to - from), ...past(from - lo)].join(', ')}}`;
-  };
-  const selectText = ({ base, full, off, offX, terms }, w) => {
-    if (!offX) return `${base}[${w > 1 ? `${off + w - 1}:${off}` : off}]`;
-    return `${base}[${offX}${off ? ` + ${sumWidth(full, terms)}'d${off}` : ''}${w > 1 ? ` +: ${w}` : ''}]`;
-  };
   function lvalue(L, ctx) {
     if (nullVec(L.t)) return { x: null, w: 0 };
     switch (L.k) {
@@ -94,7 +107,7 @@ export function mountStatements(ctx) {
         const st = posExpr(L.base.t, L.start, ctx);
         const up = (L.dir === '+') === !!L.base.t.desc;
         const lo = up ? st : `${b.of ? sized(st, L.start.t?.w) : st} - ${L.t.w - 1}`;
-        return partOf(b, lo, L.t.w, `${lo} +: ${L.t.w}`, L.start.t?.w);
+        return { ...partOf(b, lo, L.t.w, `${lo} +: ${L.t.w}`, L.start.t?.w), ...(b.of && { partly: partly(b, L, lo, up) }) };
       }
       case 'elem': {
         const P = place(L, ctx, true);
@@ -152,7 +165,9 @@ export function mountStatements(ctx) {
         }
         const v = e(s.value, ctx);
         const val = s.target.k === 'cat' ? fit(v.x, v.w, v.s, L.w) : fitTarget(v, s.target, L.w);
-        return `${ind}${L.x} ${s.nb && mode === 'proc' ? '<=' : '='} ${val};\n`;
+        const to = s.nb && mode === 'proc' ? '<=' : '=', whole = `${L.x} ${to} ${val};\n`;
+        // (a part-select partly past its part: a write of its bits in it, at each such position)
+        return `${ind}${(L.partly ?? []).map(p => `if (${p.at}) ${p.x} ${to} ${p.w}'((${val}) >> ${p.sh});\n${ind}else `).join('')}${whole}`;
       }
       case 'if': {   // (an elsif / else if chain written as one, in a loop: thousands of branches, #2577)
         const chain = [];
