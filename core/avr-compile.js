@@ -8,7 +8,7 @@ import { compiles } from './device-classes.js';
 import { avrAssemble, avrMessage, avrNames } from './avr-asm.js';
 
 /** The boards arduino-cli compiles for (a sketch), and Silinx's AVR assembler assembles for (an .asm, #5933): their Fully Qualified Board Name (the Arduino AVR core's, arduino:avr). */
-export const AVR_FQBN = { 'arduino-uno': 'arduino:avr:uno', 'arduino-nano': 'arduino:avr:nano:cpu=atmega328', 'arduino-mega': 'arduino:avr:mega:cpu=atmega2560' };
+export const AVR_FQBN = { 'arduino-uno': 'arduino:avr:uno', 'arduino-nano': 'arduino:avr:nano:cpu=atmega328', 'arduino-mega': 'arduino:avr:mega:cpu=atmega2560', 'arduino-leonardo': 'arduino:avr:leonardo' };
 /** The Arduino core arduino-cli needs (`arduino-cli core install arduino:avr`). */
 export const AVR_CORE = 'arduino:avr';
 // a sketch's files, as the Arduino IDE builds them (its .ino joined into one, the others compiled and linked with it)

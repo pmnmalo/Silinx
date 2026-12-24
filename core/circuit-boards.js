@@ -24,6 +24,7 @@ const power = (pins) => {
  *  character LCD written on it in Try it (#8372, #8496). */
 export const BOARD_ART = {
   'arduino-uno': { w: 486, h: 378, pitch: 18, pin1: [151.2, 18] },     // (2.7 x 2.1 inch; SCL 0.84 inch from its left edge)
+  'arduino-leonardo': { w: 486, h: 378, pitch: 18, pin1: [126, 18] },     // (2.7 x 2.1 inch, #10121; likewise)
   'arduino-mega': { w: 720, h: 378, pitch: 18, pin1: [126, 18] },     // (4 x 2.1 inch, #10121; its headers from D7 on where they are)
   'arduino-nano': { w: 415.2, h: 175.2, pitch: 24, pin1: [39.6, 159.6] },   // (1.73 x 0.73 inch)
   'esp32-devkitc': { w: 514, h: 264, pitch: 24, pin1: [41, 252] },       // (54.4 x 27.9 mm; its headers 1 inch apart, #5495)
@@ -183,6 +184,20 @@ function mega() {
   return { type: 'arduino-mega', title: 'Arduino Mega 2560', kind: 'board', board: b.id, vio: b.vio, prefix: 'A', size: artSize('arduino-mega'),
     pins, bridges: [...power(pins), [n('SCL'), n('D21')], [n('SDA'), n('D20')]],
     pulls: ['SCL', 'SDA'].map((x) => ({ pin: n(x), value: '1' })) };   // (10 kΩ each on the board, core/avr-chips.js's)
+}
+// a Leonardo (#10121), seen as the Uno, its headers the Uno's in their places on the board (SCL…D8 as the Mega's), and its ICSP header
+// at its right end, two columns of three: the ATmega32U4's SPI is on no other (its pin 1, MISO, at the top left, Arduino's pinout's)
+function leonardo() {
+  const b = mcuBoard('arduino-leonardo'), V = { volts: b.vio }, pins = [];
+  const add = (name, dx, dy) => pins.push(pin(pins.length + 1, name, ...mcuPin(b, name), dx, dy, mcuMore(b, name, V)));
+  ['SCL', 'SDA', 'AREF', 'GND', 'D13', 'D12', 'D11', 'D10', 'D9', 'D8'].forEach((s, x) => add(s, x, 0));
+  for (let k = 7; k >= 0; k--) add(`D${k}`, 18 - k, 0);
+  ['IOREF', 'RESET', '3V3', '5V', 'GND', 'GND', 'VIN'].forEach((s, x) => add(s, 5 + x, 19));
+  for (let k = 0; k <= 5; k++) add(`A${k}`, 13 + k, 19);
+  ['MISO', '5V', 'SCK', 'MOSI', 'RESET', 'GND'].forEach((s, i) => add(s, 18 + (i % 2), 8 + (i >> 1)));
+  const n = (s) => pins.filter((p) => p.name === s).map((p) => p.n);
+  return { type: 'arduino-leonardo', title: 'Arduino Leonardo', kind: 'board', board: b.id, vio: b.vio, prefix: 'A', size: artSize('arduino-leonardo'),
+    pins, bridges: [...power(pins), n('RESET'), [...n('SCL'), ...n('D3')], [...n('SDA'), ...n('D2')]] };
 }
 // a Nano, a DIP-30 0.6 inch wide (it straddles a breadboard's channel in rows c and g), seen from above, its USB socket on
 // the right (by D12 and D13): pins 1–15 (D1, D0, RST, GND, D2…D12) along its bottom row, 16–30 (D13, 3V3, AREF, A0…A7, 5V, RST, GND, VIN)
@@ -780,7 +795,7 @@ export function ioPins(d, art, boardIoPoints) {
 
 /** The boards as parts: the Arduinos, the ESP32, the Picos (#5898), the Explorer 16/32 (#5484), then the FPGA boards (the Cmod A7's DIP, #6636);
  *  an FPGA board's own I/O pins after its connectors' (#8931, ioPins), once their table is loaded (loadBoardIo). */
-export const BOARD_PARTS = [uno(), nano(), mega(), esp32(), esp32Devkit('esp32-c3-devkitm'), esp32Devkit('esp32-s3-devkitc'), pico('pico'), pico('pico-w'), pico('pico2'), pico('pico2-w'), microbit(), bluepill(), nucleo(), launchpad('msp-exp430g2et', G2ET_HEADERS), launchpad('msp-exp430fr2433', FR2433_HEADERS), explorer(), ...FPGA_BOARDS.map(fpgaBoard), cmodA7(), papilio(), ...KIT_BOARDS, ...TERASIC_BOARDS, fpgaBoard(ARTY_S7), edge(), realDigital('boolean'), realDigital('urbana'), icestick(), ...VGA_BOARDS.map(vgaBoard), icestickVga()];
+export const BOARD_PARTS = [uno(), nano(), mega(), leonardo(), esp32(), esp32Devkit('esp32-c3-devkitm'), esp32Devkit('esp32-s3-devkitc'), pico('pico'), pico('pico-w'), pico('pico2'), pico('pico2-w'), microbit(), bluepill(), nucleo(), launchpad('msp-exp430g2et', G2ET_HEADERS), launchpad('msp-exp430fr2433', FR2433_HEADERS), explorer(), ...FPGA_BOARDS.map(fpgaBoard), cmodA7(), papilio(), ...KIT_BOARDS, ...TERASIC_BOARDS, fpgaBoard(ARTY_S7), edge(), realDigital('boolean'), realDigital('urbana'), icestick(), ...VGA_BOARDS.map(vgaBoard), icestickVga()];
 
 /** The FPGA boards' own I/O pins added to BOARD_PARTS, from their points' table (core/board-io-table.js). */
 function addIoPins({ boardIoPoints }) {

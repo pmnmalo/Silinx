@@ -201,7 +201,7 @@ test('#9907 a processor with nothing to run: told a file its board takes, every 
   const PICO = ['n: no program: a .py of the project (MicroPython or CircuitPython)', 'n: sem programa: um .py do projeto (MicroPython ou CircuitPython)'];
   const ANY = ['n: no firmware: a .hex or an .elf of the project', 'n: sem firmware: um .hex ou um .elf do projeto'];
   const BUILT = ['n: no firmware: a .hex of the project (its Build\'s) or an .elf', 'n: sem firmware: um .hex do projeto (o do seu Construir) ou um .elf'];
-  const SAID = { 'arduino-uno': ANY, 'arduino-nano': ANY, 'arduino-mega': ANY, 'explorer-1632': ['n: no firmware: a .hex of the project (XC16\'s)', 'n: sem firmware: um .hex do projeto (do XC16)'],
+  const SAID = { 'arduino-uno': ANY, 'arduino-nano': ANY, 'arduino-mega': ANY, 'arduino-leonardo': ANY, 'explorer-1632': ['n: no firmware: a .hex of the project (XC16\'s)', 'n: sem firmware: um .hex do projeto (do XC16)'],
     pico: PICO, 'pico-w': PICO, pico2: PY, 'pico2-w': PY, 'esp32-devkitc': PY, 'esp32-c3-devkitm': PY, 'esp32-s3-devkitc': PY, 'microbit-v2': PY,
     'nucleo-f401re': BUILT, bluepill: BUILT, 'msp-exp430g2et': BUILT, 'msp-exp430fr2433': BUILT };
   for (const b of MCU_BOARDS) {

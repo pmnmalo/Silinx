@@ -9,7 +9,7 @@ import { systemPlan, buildSystem, wireFrames, undrivenClocks } from './bench-bui
 import { compiledNodeModel, recordedPins } from './bench-sim-compiled.js';
 import { compileNetlist } from './compiled-sim.js';
 import { eventDesign } from './bench-engines.js';
-import { isUsbTerminal, usbSerialOf, usbCaption } from './bench-usb-serial.js';
+import { isUsbTerminal, usbSerialOf, usbCaption, usbCdcCaption } from './bench-usb-serial.js';
 import { BrokerNode, messageText } from './bench-mqtt.js';
 import { CircuitNode } from './bench-sim-circuit.js';
 import { engineOf } from './bench-contract.js';
@@ -231,7 +231,7 @@ export async function prepareSystem(sys, opts) {
  *  (`<id>.repl`) its USB's, its firmware's (`sys`: the System, #5697); a board's USB serial port (`<id>.usb`) its UART's, #5885. */
 export function termCaption(id, u, sys = null) {
   // (a board's USB serial port, #5885)
-  if (isUsbTerminal(id)) { const n = sys?.nodes?.find(x => x.id === id.slice(0, -4)), p = n && usbSerialOf(sys, n); if (p) return usbCaption(p); }
+  if (isUsbTerminal(id)) { const n = sys?.nodes?.find(x => x.id === id.slice(0, -4)), p = n && usbSerialOf(sys, n); if (p) return usbCaption(p); const cdc = mcuBoard(n?.board)?.usbCdc; if (cdc) return usbCdcCaption(n.id, cdc); }
   if (u?.kind === 'mqtt' && !/\.repl$/.test(id)) return `${id} · MQTT broker`;
   if (!/\.repl$/.test(id)) return `${id} · ${u?.baud ?? 9600} ${u?.frame ?? '8N1'}`;
   const node = id.slice(0, -5), runtime = sys?.nodes?.find(n => n.id === node)?.runtime;

@@ -6,10 +6,11 @@
 import { avrAssemble } from './avr-asm.js';
 import * as M328P from './avr-m328p.js';
 import * as M2560 from './avr-m2560.js';
+import * as M32U4 from './avr-m32u4.js';
 import { assembleProgram } from '../packages/silinx-pic24/src/asm.js';
 
 const ASSEMBLERS = {
-  avr: { name: 'AVR assembly', run: (text, file, mcu) => avrAssemble(text, { file, names: mcu === 'ATmega2560' ? M2560 : M328P }) },
+  avr: { name: 'AVR assembly', run: (text, file, mcu) => avrAssemble(text, { file, names: { ATmega2560: M2560, ATmega32U4: M32U4 }[mcu] ?? M328P }) },
   pic24: { name: 'PIC24 assembly', run: (text, file) => assembleProgram(text, { file }) },
 };
 

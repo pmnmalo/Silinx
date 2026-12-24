@@ -17,7 +17,7 @@ import { mcuBoard } from './bench-doc.js';
 // #6644, the ESP32's 2 MiB partition)
 const AVR = (flash, ram = 2048) => ({ flash: { size: flash, unit: 'bytes' }, ram: { size: ram, unit: 'bytes' }, stack: true });
 const MEMORIES = {
-  'arduino-uno': AVR(32256), 'arduino-nano': AVR(30720), 'arduino-mega': AVR(253952, 8192),
+  'arduino-uno': AVR(32256), 'arduino-nano': AVR(30720), 'arduino-mega': AVR(253952, 8192), 'arduino-leonardo': AVR(28672, 2560),
   'explorer-1632': { flash: { size: 352256, unit: 'program words' }, ram: { size: 32768, unit: 'bytes' } },
   pico: { ram: { size: 264 * 1024, unit: 'bytes' }, fs: 1408 * 1024 }, 'pico-w': { ram: { size: 264 * 1024, unit: 'bytes' }, fs: 848 * 1024 },
   pico2: { ram: { size: 520 * 1024, unit: 'bytes' }, fs: 3 * 1024 * 1024 },

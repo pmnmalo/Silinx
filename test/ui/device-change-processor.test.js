@@ -117,7 +117,7 @@ uiTest('#7675 Change… a microcontroller chip: an ATmega328P an Arduino Uno, it
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'atmega328p'), [], { what: 'its row' });
   await rowMenu(page, 'atmega328p', 'Change…');
   const d = await choose(page, {});
-  assert.deepEqual(d.boards, ['chip:atmega328p-pdip28', 'arduino-uno', 'arduino-nano', 'arduino-mega']);
+  assert.deepEqual(d.boards, ['chip:atmega328p-pdip28', 'arduino-uno', 'arduino-nano', 'arduino-mega', 'arduino-leonardo']);
   const u = await choose(page, { board: 'arduino-uno' });
   assert.ok(u.said.includes('atmega328p: named uno_2, its folder with it'), u.said.join(' | '));
   await page.click('.dlg-overlay button', { text: 'Change' });

@@ -1,13 +1,14 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // The text editor's vocabulary (#6488): the words a language and its device know, for the editor's completion and its
 // hover: an AVR's assembly (its instructions, directives, registers r0..r31, its chip's I/O registers, bits and
-// vectors, the ATmega328P's or the ATmega2560's), a PIC24's (its instructions, directives, W0..W15, the PIC24FJ1024GB610's SFRs, bits and vectors), C and C++
+// vectors, the ATmega328P's, the ATmega2560's or the ATmega32U4's), a PIC24's (its instructions, directives, W0..W15, the PIC24FJ1024GB610's SFRs, bits and vectors), C and C++
 // (C's keywords and types, the node's processor's registers and bits: avr-libc's names, XC16's). Each word { label, type
 // (instruction, directive, register, bit, vector, keyword, type), detail (its address, its number) }. Loaded with the
 // editor (web/js/editor-words.js), not at the page's start. Isomorphic module.
 import { mnemonicsOf } from './avr-asm.js';
 import * as M328P from './avr-m328p.js';
 import * as M2560 from './avr-m2560.js';
+import * as M32U4 from './avr-m32u4.js';
 import { MNEMONICS as PIC_MNEMONICS } from '../packages/silinx-pic24/src/asm.js';
 import { REGISTERS as PIC_REGISTERS, BITS as PIC_BITS, VECTORS as PIC_VECTORS } from '../packages/silinx-pic24/src/gb610-names.js';
 import { MNEMONICS as MSP430_MNEMONICS } from '../packages/silinx-msp430/src/asm.js';
@@ -18,7 +19,7 @@ const of = (list, type, detail = () => '') => list.map((label) => ({ label, type
 const entries = (obj, type, detail) => Object.entries(obj).map(([label, v]) => ({ label, type, detail: detail(v) }));
 
 // an AVR's names, its chip's by a board's `mcu` (#10121)
-const avrOf = (mcu) => (mcu === 'ATmega2560' ? M2560 : M328P);
+const avrOf = (mcu) => ({ ATmega2560: M2560, ATmega32U4: M32U4 }[mcu] ?? M328P);
 // an AVR's I/O register: its I/O address (in, out, sbi…) and its data address (lds, sts, C's), or its data address only
 const avrRegister = (a) => (a < 0x40 ? `I/O ${hex(a)} · data ${hex(a + 0x20)}` : `data ${hex(a)}`);
 const C_KEYWORDS = words(`auto break case char const continue default do double else enum extern float for goto if inline int long

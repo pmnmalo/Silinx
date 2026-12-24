@@ -144,7 +144,7 @@ test('#5933 the manual\'s undefined combinations are warnings: a pointer\'s own 
   ]);
 });
 
-for (const [chip, of, also] of [['ATmega328P', 'm328p', []], ['ATmega2560', 'm2560', ['iomxx0_1.h']]]) test(`#5933 #10121 the ${chip}'s names are scripts/avr-symbols.mjs\'s output of avr-libc's header (skipped where no avr-libc is installed)`, async (t) => {
+for (const [chip, of, also] of [['ATmega328P', 'm328p', []], ['ATmega2560', 'm2560', ['iomxx0_1.h']], ['ATmega32U4', 'm32u4', []]]) test(`#5933 #10121 the ${chip}'s names are scripts/avr-symbols.mjs\'s output of avr-libc's header (skipped where no avr-libc is installed)`, async (t) => {
   const os = await import('node:os');
   const { execFileSync } = await import('node:child_process');
   const header = [path.join(os.homedir(), 'Library/Arduino15/packages/arduino/tools/avr-gcc/7.3.0-atmel3.6.1-arduino7/avr/include/avr'),

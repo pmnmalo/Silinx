@@ -27,6 +27,8 @@ import { AvrUsart } from './bench-sim-avr-usart.js';
 import { AvrSpi } from './bench-sim-avr-spi.js';
 import { AvrTwi } from './bench-sim-avr-twi.js';
 import { avrTimer } from './bench-sim-avr-timer.js';
+import { AvrPll, AvrTimer4 } from './bench-sim-avr-timer4.js';
+import { AvrUsb } from './bench-sim-avr-usb.js';
 import { AvrSleep } from './bench-sim-avr-sleep.js';
 import { AvrWatchdog, RESET_CYCLES, watchdogCycles } from './bench-sim-avr-watchdog.js';
 import { watchOmitted } from './bench-sim-avr-omits.js';
@@ -89,6 +91,7 @@ export class AvrNode {
     this.inputs = [...this.pins, ...adcPins({ kind: 'mcu', board: b.id }).map(analogPin)];
     this.outputs = [...this.pins];
     this.inVals = new Map(this.pins.map((p) => [p, null]));
+    this.received = [];   // (its USB serial port's, a board's whose chip has one, #10121: [{ t, byte }])
     this.build();
     for (const p of avr.pullUps) this.floating(p);   // (read as 1 from the start)
     this.last = new Map(this.pins.map((p) => [p, this.driven(p)]));
@@ -102,6 +105,15 @@ export class AvrNode {
     // (its timers as the datasheet has them, #9299; `edge`: the cycle of the pin change a timer makes now)
     const Timer = avrTimer(AVRTimer);
     this.timers = chip.timers.map((t) => new Timer(this.cpu, avrConfig(lib, t), this, portPin(t.icp)));
+    if (chip.timer4) {   // (an ATmega32U4's, #10121)
+      const { at, pins, fault } = chip.timer4;
+      this.pll = new AvrPll(this.cpu, chip.pll, AVR_HZ);
+      this.timers.push(new AvrTimer4(this.cpu, at, this, { pll: this.pll, hz: AVR_HZ, fault: portPin(fault), pins: Object.fromEntries(Object.entries(pins).map(([k, p]) => [k, p.map(portPin)])) }));
+    }
+    if (chip.usb) {   // (its USB, #10121, and the computer at its other end, there across a reset)
+      this.usb = new AvrUsb(this, { pll: this.pll, config: chip.usb, host: this.usb?.host, cyclePs: CYCLE_PS });
+      if (flags === null) this.usb.host.onData((bytes, t) => { for (const byte of bytes) this.received.push({ t, byte }); });
+    }
     this.usarts = chip.usarts.map((u) => new AvrUsart(this, lib, avrConfig(lib, u), AVR_HZ, CYCLE_PS, { txd: nameOf(u.txd), rxd: nameOf(u.rxd) }));
     // (its SPI master: an Uno's SCK D13, MOSI D11, MISO D12, #5214)
     const { spi, twi, adc } = chip;
@@ -116,7 +128,8 @@ export class AvrNode {
     const read = this.adc.onADCRead;
     // (each channel's pin; no pin of the board: 0 V)
     const channels = adc.pins.map(nameOf);
-    this.adc.onADCRead = (input) => {
+    this.adc.onADCRead = (given) => {
+      const input = adc.mux5 ? this.muxInput(adc) : given;
       channels.forEach((pin, i) => {
         const v = this.volts.get(pin);
         this.adc.channelValues[i] = v != null ? Math.min(Math.max(v, 0), this.adc.avcc) : avr.at.has(pin) && this.value(pin) === 1 ? this.adc.avcc : 0;
@@ -133,6 +146,9 @@ export class AvrNode {
     this.twi.gotSda(this.now, this.inVals.get(this.twi.sda));
     for (const [k, port] of Object.entries(this.ports)) port.addListener(() => this.portChanged(k));
   }
+
+  // the ADC's input by ADMUX and the chip's own MUX5 (avr8js's is the ATmega2560's); one the datasheet leaves out: 0 V
+  muxInput({ mux5, at }) { const { data } = this.cpu; return at.muxChannels[(data[0x7c] & 31) | (data[0x7b] & mux5 ? 32 : 0)] ?? { type: lib.ADCMuxInputType.Constant, voltage: 0 }; }
 
   // a conversion of two channels' difference with its gain (a chip that has them, #10121): two's complement, -512 to 511
   differential({ positiveChannel, negativeChannel, gain }) {
@@ -228,7 +244,7 @@ export class AvrNode {
     if (v === this.last.get(p)) return;
     this.last.set(p, v);
     // (a timer's change at its own cycle, before the instruction's end: never before the pin's last one)
-    const t = Math.max(this.edge === null ? this.time : this.edge * CYCLE_PS, this.now, this.lastAt.get(p) ?? 0);
+    const t = Math.max(this.edge === null ? this.time : Math.round(this.edge * CYCLE_PS), this.now, this.lastAt.get(p) ?? 0);
     this.lastAt.set(p, t);
     this.out.push({ pin: p, t, value: v });
   }
@@ -248,6 +264,9 @@ export class AvrNode {
     if (P === this.spi.miso) this.spi.gotMiso(this.now, v);
     if (P === this.twi.sda) this.twi.gotSda(this.now, v);
   }
+
+  /** Bytes typed to its USB serial port (an Arduino Leonardo's Serial). */
+  send(bytes) { this.usb.host.write(bytes); }
 
   at(t, fn) {
     let i = this.queue.length;
@@ -407,8 +426,14 @@ export const AVR2560_FIDELITY = [
   { kind: 'approximates', text: 'the USARTs\', SPI\'s and TWI\'s pins as their waveforms at the program\'s settings; the ADC\'s inputs at their circuit\'s voltages, else A0..A15 at 0 V or VCC, their pins\' levels; a USART, SPI or TWI byte begun before a deep sleep, whole on its pins' },
   { kind: 'omits', text: 'SPI and TWI as a peripheral (master only); the rest of the board\'s bootloader (its registers, its stack, its uploads); the analog comparator; timer 2\'s own crystal; the external memory interface; JTAG' },
 ];
+/** The Leonardo's (#10121): its ATmega32U4's. */
+export const AVR32U4_FIDELITY = [
+  { kind: 'models', text: 'the ATmega32U4 at 16 MHz, instruction by instruction: its GPIO ports, timers 0, 1 and 3 (the input capture of timer 1 on D4 and of timer 3 on D13), its fast timer 4 with its PLL, dead times and fault input, sleep modes, watchdog (its interrupt, its reset), USART, SPI, TWI, ADC (its 12 channels and their differences, with their gain), EEPROM and USB (its endpoints, their banks, its interrupts): the computer reads its descriptors and opens its serial port; MCUSR and the watchdog as its bootloader (Caterina) leaves them, both 0' },
+  { kind: 'approximates', text: 'the USART\'s, SPI\'s and TWI\'s pins as their waveforms at the program\'s settings; the ADC\'s inputs at their circuit\'s voltages, else 0 V or VCC, their pins\' levels; a USART, SPI or TWI byte begun before a deep sleep, whole on its pins; the USB\'s packets at their length\'s time, its computer there from the start with the serial port open' },
+  { kind: 'omits', text: 'SPI and TWI as a peripheral (master only); the rest of the board\'s bootloader (its registers, its stack, its uploads); the analog comparator, timer 4\'s fault from it too; the USB\'s suspend and resume, its isochronous endpoints, a keyboard\'s or a mouse\'s reports (nothing reads them); its TX and RX LEDs; JTAG' },
+];
 /** The fidelity notes of the AVR board `id`: its chip's. */
-export const avrFidelity = (id) => (id === 'arduino-mega' ? AVR2560_FIDELITY : AVR_FIDELITY);
+export const avrFidelity = (id) => ({ 'arduino-mega': AVR2560_FIDELITY, 'arduino-leonardo': AVR32U4_FIDELITY }[id] ?? AVR_FIDELITY);
 
 /** An AVR node behind the node contract (core/bench-contract.js): `opts` AvrNode's ({ board, firmware }), its pins at
  *  its board's I/O level (5 V). */

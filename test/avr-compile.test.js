@@ -12,7 +12,7 @@ const UNO = { id: 'uno', kind: 'mcu', board: 'arduino-uno', lang: 'c', firmware:
 test('#5503 the nodes compiled: an Uno\'s and a Nano\'s C or C++; the others refused, said why', () => {
   assert.equal(firmwareRefusal(UNO), null);
   assert.equal(firmwareRefusal({ ...UNO, board: 'arduino-nano', lang: 'cpp' }), null);
-  assert.deepEqual(AVR_FQBN, { 'arduino-uno': 'arduino:avr:uno', 'arduino-nano': 'arduino:avr:nano:cpu=atmega328', 'arduino-mega': 'arduino:avr:mega:cpu=atmega2560' });
+  assert.deepEqual(AVR_FQBN, { 'arduino-uno': 'arduino:avr:uno', 'arduino-nano': 'arduino:avr:nano:cpu=atmega328', 'arduino-mega': 'arduino:avr:mega:cpu=atmega2560', 'arduino-leonardo': 'arduino:avr:leonardo' });
   assert.equal(firmwareRefusal({ id: 'fpga', kind: 'fpga' }), 'fpga: a firmware is compiled for a microcontroller node (this one is fpga)');
   assert.equal(firmwareRefusal({ ...UNO, id: 'pic', board: 'explorer-1632' }), null, 'a PIC24\'s by XC16 (#5482)');
   assert.equal(firmwareRefusal({ ...UNO, board: 'esp32' }), 'uno: no compiler for its board esp32');
