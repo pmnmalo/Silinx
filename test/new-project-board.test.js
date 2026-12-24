@@ -1,11 +1,17 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A project made through POST /api/projects with a board and no device (#8241, server/projects.js createProject): the
 // board's own device and its constraints' format, as the MCP's new_project_from_example and new_project give them; an
-// example's own board given: its device (its variant) kept; a device given: that device.
+// example's own board given: its device (its variant) kept; a device given: that device. The browser edition's the same
+// (#10276, web/js/project-store.js create), in its storage and in the picked folder (an empty project's: test/stores-table.test.js).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { scratchEnv, startApp } from './server-helpers.js';
+import { memStorage } from './fixtures/mem-storage.js';
+import { fakeDirectory } from './fixtures/fs-access-fake.js';
+import { browserStore, folderStore, projectOps } from '../web/js/project-store.js';
 
 let tmp, srv;
 before(async () => {
@@ -64,4 +70,33 @@ test('#8241 an empty project with a board alone: the board\'s device and constra
   assert.deepEqual([part(m.device), m.constraints], [ICE, pj.constraints]);
   const nb = await post({ name: 'Nb' });
   assert.deepEqual([part(nb.device), nb.constraints], [['spartan3e', 'xc3s250e', 'cp132'], 'xc3s250e/constraints/top.ucf']);
+});
+
+// an example as the browser edition's bundle holds it: its description and its files' texts
+function bundled(name) {
+  const dir = fileURLToPath(new URL(`../examples/${name}`, import.meta.url)), files = {};
+  for (const e of fs.readdirSync(dir, { recursive: true, withFileTypes: true })) {
+    const rel = path.relative(dir, path.join(e.parentPath, e.name)).replaceAll(path.sep, '/');
+    if (e.isFile() && !e.name.startsWith('.') && rel !== 'silinx.json') files[rel] = fs.readFileSync(path.join(dir, rel), 'utf8');
+  }
+  return { json: JSON.parse(fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8')), files };
+}
+
+test('#10276 regression: the browser edition\'s copy of an example on a board alone is the server\'s: its device, its constraints, its sources', async () => {
+  const stores = { browser: browserStore(memStorage()), folder: folderStore(fakeDirectory('ws')) };
+  const examples = { 'blinky-fpga': bundled('blinky-fpga'), 'gates-fpga': bundled('gates-fpga') };
+  let n = 0;
+  for (const template of Object.keys(examples)) for (const board of ['icebreaker', 'nexys2', 'mimas-v2', examples[template].json.board]) {
+    assert.ok(resolveBoard(board), board);
+    const name = `B${++n}`;
+    await post({ name, template, board });
+    const s = await P.readProject(name), sources = Object.fromEntries(await Promise.all(s.files.map(async (f) => [f.path, await P.readFile(name, f.path)])));
+    for (const [kind, store] of Object.entries(stores)) {
+      const ops = projectOps(() => store, examples);
+      await ops.create({ name, template, board });
+      const b = await ops.project(name), { files } = await store.load(name), at = `${template} on ${board}, ${kind}`;
+      assert.deepEqual([b.board, b.device, b.constraints, b.top, b.stimuli], [s.board, s.device, s.constraints, s.top, s.stimuli], at);
+      assert.deepEqual(Object.fromEntries(b.files.map((f) => [f.path, files[f.path]])), sources, at);
+    }
+  }
 });

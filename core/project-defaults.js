@@ -8,6 +8,7 @@ import { migrateProject } from './project-json.js';
 import { ON_BENCH } from './project-devices.js';
 import { DOCUMENTS } from './doc-envelope.js';
 import { escRegExp } from './escape.js';
+import { resolveBoard } from './devices.js';
 
 const PROJECT_VERSION = DOCUMENTS.find(d => d.type === 'project').version;
 
@@ -17,6 +18,13 @@ export const NEW_IMPL = Object.freeze({ optMode: 'Speed', optLevel: 1, startupCl
 
 /** A new project's device when none is chosen: the Basys2's Spartan-3E. */
 export const DEFAULT_DEVICE = Object.freeze({ family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' });
+
+/** A board's own device (its default variant's), a new project's when its board is given alone (#8241, #10276: the local
+ *  server's and the browser edition's), as the MCP's boardDevice gives it; null: no such board. */
+export function boardsDevice(id) {
+  const r = resolveBoard(id);
+  return r && { family: r.device.family || 'spartan3e', part: r.device.part, package: r.device.package, speed: r.device.speed };
+}
 
 /** A new empty project's silinx.json (#4766, one for the server and the browser): its device and board (none: the
  *  default device, no board), its constraints file the device's format (no profile nor kind: its bench says what it is,

@@ -766,9 +766,10 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   <language>); N drawing(s) made again in it." and "<project>: its HDL written by hand stays as the example has it: <files>
   in <language>; …; new sources are <language>."; nothing said when the language is the example's own). The MCP's
   `new_project_from_example` takes `board` and `language` (default: the example's own), through the same function.
-  A board given with no device (the server's `POST /api/projects`, an example's copy or an empty project) is that board's
-  device (its default variant's) and its constraints that device's format, named after its top (an iCEBreaker's `top.pcf` for a top `top`, #8302); the example's own
-  board alone keeps the example's device (#8241).
+  A board given with no device (an example's copy or an empty project; on the local server, `POST /api/projects`, #8241, and
+  in the browser edition, #10276, by one rule, `core/project-defaults.js` boardsDevice) is that board's device (its default variant's)
+  and its constraints that device's format, named after its top (an iCEBreaker's `top.pcf` for a top `top`, #8302); the
+  example's own board alone keeps the example's device.
   **SystemVerilog is one of them** (#8034's phase 5, the maintainer's D7): no example of its own, every FPGA example
   opens in it as in any of the other three, its drawings' HDL a `.sv` each (SystemVerilog's idiom, `core/sv-writer.js`),
   its HDL written by hand the example's. The examples' tests run in it too (`test/examples-sv*.test.js`): each example in
