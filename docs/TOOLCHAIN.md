@@ -650,6 +650,10 @@ of the clock network, which nextpnr's chip database then leaves out: a line may 
 a clock input without a LOC takes a clock pin whose line reaches most of it; and neither the logic nor a pad that is no clock pin
 has a way to a global buffer, so a clock made by the logic (gated, divided) is refused, with the reason and what to write instead.
 
+**A Spartan-6 block RAM's settings** (#10413, `src/fpga/s6/xdl.js`): every one is written in the XDL; a parameter the source leaves
+out is Xilinx's default (a port's width 0, the port unused; `EN_RSTRAM` TRUE, `RST_PRIORITY` CE, `RSTTYPE` SYNC, `WRITE_MODE`
+WRITE_FIRST, `RAM_MODE` TDP), as in the simulator.
+
 And around the flow, one issue each: the boards and examples (#2297), the primitives' simulation models
 (#2299), the reports (#2300). In the interface: the device profile (#2310), the tool descriptor (#2311), personalities (#2312).
 
