@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { isSame, untranslated } from './ui/i18n-check.js';
 
 test('#6886 RealDigital\'s boards\' names are the same in Portuguese, as the other makers\' boards', () => {
-  const names = ['RealDigital Boolean Board (experimental)', 'RealDigital Urbana (experimental)', 'Digilent Arty S7 (experimental)'];
+  const names = ['RealDigital Boolean Board (experimental)', 'RealDigital Urbana (experimental)', 'Digilent Arty S7 (experimental)', 'TUL PYNQ-Z2 (experimental)'];   // (TUL's, #4692)
   for (const n of names) assert.equal(isSame(n), true, n);
   assert.deepEqual(untranslated(names, names), []);
   // a label of the application's own is still reported
