@@ -3,7 +3,7 @@
 
 import { stringValue } from './lex.js';
 import { Expressions } from './parse-expr.js';
-import { SIZE_T, STDINT, U8, VOID, arrayOf, enumType, pointerTo, structType, typeOf } from './types.js';
+import { SIZE_T, STDINT, U8, VOID, arrayOf, bitType, enumType, isNumber, pointerTo, structType, typeOf } from './types.js';
 import { cast, isConst } from './tree.js';
 
 const TYPE_WORDS = ['void', 'char', 'short', 'int', 'long', 'signed', 'unsigned', '_Bool', '__bit'];
@@ -91,34 +91,53 @@ export class Declarations extends Expressions {
     this.shared.structs.set(`${place}:${n}`, type);
     if (key) scope.set(key, { kind: 'tag', type });
     const { members, size } = this.members(word);
-    const list = (m) => [...m].map(([k, x]) => [k, x.off, x.type.name, x.const, x.volatile].join()).join(';');
+    const list = (m) => [...m].map(([k, x]) => [k, x.off, x.pos, x.width, x.type.name, x.const, x.volatile].join()).join(';');
     if (type.members && list(type.members) !== list(members)) this.fail(`${key ?? word} is defined otherwise in another source`, at);
     if (!type.members) Object.assign(type, { members, size });
     return type;
   }
+  // (a bit-field is in the byte of the one before it where it fits, from its lowest free bit, else in a byte of its own: the C
+  // guide's "Bit-fields In Structures")
   members(word) {
-    const members = new Map();
-    let size = 0;
+    const members = new Map(), union = word === 'union';
+    let size = 0, used = 8;   // (used: the bits of the last byte)
     this.need('{');
     while (!this.take('}')) {
       if (this.t.k === 'end') this.fail('a } is missing');
       const q = this.specifiers();
       if (q.static || q.extern || q.typedef) this.fail('a member is not static, extern or typedef', q.at);
       do {
-        if (this.is(':')) this.fail('bit-fields are not supported yet');
-        const d = this.declarator(q);
-        if (this.is(':')) this.fail('bit-fields are not supported yet');
+        const colon = this.t, d = this.is(':') ? { ...q, name: null, at: colon } : this.declarator(q);
+        if (this.take(':')) {
+          const width = this.fieldWidth(d);
+          if (d.name && members.has(d.name)) this.fail(`${d.name} is a member twice`, d.at);
+          if (union || used + width > 8 || !width) { used = union || !width ? 8 : 0; if (width) size = union ? Math.max(size, 1) : size + 1; }
+          if (d.name) members.set(d.name, { type: bitType(width, d.type), off: union ? 0 : size - 1, pos: union ? 0 : used, width, const: Boolean(d.const), volatile: Boolean(d.volatile) });
+          if (!union && width) used += width;
+          continue;
+        }
+        used = 8;
         this.object(d);
         if (d.type.bit) this.fail(`${d.name}: a member cannot be a __bit`, d.at);
         if (d.type.array && !d.type.size) this.fail(`${d.name}: its size is missing`, d.at);
         if (members.has(d.name)) this.fail(`${d.name} is a member twice`, d.at);
-        members.set(d.name, { type: d.type, off: word === 'union' ? 0 : size, const: Boolean(d.const), volatile: Boolean(d.volatile) });
-        size = word === 'union' ? Math.max(size, d.type.size) : size + d.type.size;
+        members.set(d.name, { type: d.type, off: union ? 0 : size, const: Boolean(d.const), volatile: Boolean(d.volatile) });
+        size = union ? Math.max(size, d.type.size) : size + d.type.size;
       } while (this.take(','));
       this.need(';');
     }
     if (!members.size) this.fail(`a ${word} has a member at least`);
     return { members, size };
+  }
+  // (the bits after the :)
+  fieldWidth(d) {
+    const what = d.name ?? 'a bit-field', said = d.name ? `${d.name}: ` : '', { type } = d;
+    if (!isNumber(type) || type.bit) this.fail(`${said}a bit-field is an unsigned integer or a _Bool, not ${type.name}`, d.at);
+    if (type.signed) this.fail(`${said}a bit-field has no sign here: unsigned ${d.name ? `${d.name} ` : ''}: 3`, d.at);
+    const width = this.fixed(`${what}: its number of bits`, d.at), most = type.bool ? 1 : 8;
+    if (width < 0 || (!width && d.name)) this.fail(`${what} has ${width} bits: 1 at least`, d.at);
+    if (width > most) this.fail(`${what} has ${width} bits: ${type.bool ? 'a _Bool has 1' : '8 at most, a bit-field is within a byte'}`, d.at);
+    return width;
   }
   enumeration() {
     const at = this.t, name = this.tag('enum'), key = name && `enum ${name.t}`, scope = this.scopes.at(-1);
@@ -215,7 +234,7 @@ export class Declarations extends Expressions {
   }
   // (what an array takes without its own { }: as many values as it has; the count of its elements. inside: a [2] or a .x is
   // next, a part of this one: what follows its value goes on from there)
-  fill(type, off, to, { top = false, inside = false } = {}) {
+  fill(type, off, to, { top = false, inside = false, field = null } = {}) {
     const { d } = to;
     if (type.array && type.of.size === 1 && this.stringAhead()) {
       const braced = this.take('{'), codes = [...this.string(), 0];
@@ -228,8 +247,8 @@ export class Declarations extends Expressions {
     if (!type.array && !type.struct) {
       if (inside) this.fail(`${d.name}: ${this.said()} is of a value that is no array and no struct`);
       const braced = this.take('{');
-      this.again(to, off, type);
-      to.items.push({ off, type, e: this.given(this.assignment(), type) });
+      this.again(to, off, type, field);
+      to.items.push({ off, type, e: this.given(this.assignment(), type), ...(field && { pos: field.pos, width: field.width }) });
       if (braced) { this.take(','); this.need('}'); }
       return 1;
     }
@@ -252,7 +271,7 @@ export class Declarations extends Expressions {
       const part = type.array ? { type: type.of, off: n * type.of.size } : members[k], further = named && (this.is('[') || this.is('.'));
       if (named && !further) this.need('=');
       if (type.union) this.chosen(to, type, off, part);
-      this.fill(part.type, off + part.off, to, { inside: further });
+      this.fill(part.type, off + part.off, to, { inside: further, field: part.width ? part : null });
       most = Math.max(most, ++n);
       if (!braced && n >= all) return n;
       if (!this.is(',') || (!braced && ['}', '[', '.'].includes(this.list[this.i + 1]?.t))) break;
@@ -280,7 +299,9 @@ export class Declarations extends Expressions {
     return list.indexOf(name.t);
   }
   // (what is given whole once more: its earlier values are none)
-  again(to, off, { size }) { if (to.named) to.items = to.items.filter((x) => x.off < off || x.off + x.type.size > off + size); }
+  again(to, off, { size }, field = null) {
+    if (to.named) to.items = to.items.filter((x) => x.off < off || x.off + x.type.size > off + size || (field && x.pos !== field.pos));
+  }
   // (a union has one member's values at a time)
   chosen(to, type, off, member) {
     if (!to.members.has(type)) to.members.set(type, new Map());

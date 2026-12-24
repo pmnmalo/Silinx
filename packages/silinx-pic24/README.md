@@ -195,8 +195,10 @@ else for (const e of r.errors) console.log(`${e.file}:${e.line}: ${e.text}`);
   the `.hex` from address 0. Both functions wait for a write in progress; `eeprom_write` returns with its own going on, and turns the
   interrupts off in its sequence alone. The program and the interrupt share one address register: a program that the interrupt may come
   into the middle of puts `di()` and `ei()` around its calls.
-- **What it has not is an error on its line**, never other code: bit-fields,
-  not yet; `float`, recursion, pointers to functions, `printf` and assembly.
+- **Bit-fields**, unsigned or `_Bool`, in bytes: from bit 0, in the byte of the one before where it fits, never over two (at most 8 bits).
+  One of a single bit is set and cleared by one instruction. One of several is its byte read and written back: a bit-field that the interrupt
+  changes is in another byte than the program's of several bits.
+- **What it has not is an error on its line**, never other code: `float`, recursion, pointers to functions, `printf` and assembly.
 - **The interrupt:** `void __interrupt() isr(void)`, one, with `ei()` and `di()`. It keeps W, STATUS, PCLATH, and FSR and the compiler's
   own bytes where it changes them. A function that it and the program both call is there twice, each with its own memory. One that
   takes longer than the time between two interrupts leaves the program almost none, as on the chip.

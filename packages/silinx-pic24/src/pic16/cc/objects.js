@@ -33,6 +33,7 @@ export function reached(codes) {
 export function firstBytes(obj) {
   const bytes = new Array(obj.size).fill(0);
   for (const x of obj.sym.init) {
+    if (x.width) { const m = (2 ** x.width - 1) << x.pos; bytes[x.off] = (bytes[x.off] & ~m) | ((x.v << x.pos) & m); continue; }
     for (let i = 0; i < x.size && x.off + i < obj.size; i++) {
       bytes[x.off + i] = !x.sym ? Number(BigInt.asUintN(32, BigInt(x.v)) >> BigInt(8 * i)) & 0xff : i < 2 ? { ref: objectOf(x.sym), off: x.delta, part: i } : 0;
     }

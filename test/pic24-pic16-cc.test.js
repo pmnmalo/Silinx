@@ -144,7 +144,7 @@ test('#10325 what is not supported is refused by its name, on its line, and what
   for (const [line, text] of cases) assert.deepEqual(inMain(line), [text], line);
   assert.deepEqual(top('int f(int a, ...);'), ['1: functions with a variable number of arguments are not supported']);
   assert.deepEqual(top('int (*f)(void);'), ['1: pointers to functions are not supported']);
-  assert.deepEqual(top('struct s { int a : 3; };\n__eeprom char e;\nfloat f(void) { return 1; }'), ['1: bit-fields are not supported yet', '2: __eeprom is not supported', `3: float is not supported: ${milli}`]);
+  assert.deepEqual(top('struct s { int a : 3; } v;\n__eeprom char e;\nfloat f(void) { return 1; }'), ['1: a: a bit-field has no sign here: unsigned a : 3', '2: __eeprom is not supported', `3: float is not supported: ${milli}`]);
   assert.deepEqual(errorsOf('void main(void) {\n  int a = b;\n  if (a) { c = 1; }\n  float z;\n  a = 1\n  a = 2;\n}'), ['2: there is no b here: it is not declared, and the chip\'s names need #include <xc.h>', '3: there is no c here: it is not declared, and the chip\'s names need #include <xc.h>', `4: float is not supported: ${milli}`, '6: ; is missing before \'a\'']);
 });
 

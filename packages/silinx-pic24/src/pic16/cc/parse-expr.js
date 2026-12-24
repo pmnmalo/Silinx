@@ -2,10 +2,10 @@
 // (tree.js), its names found: the program's, then the chip's (PORTB, PORTBbits.RB1, RB1) where <xc.h> is included.
 
 import { CompileError } from './report.js';
-import { I16, U8, VOID, constantType } from './types.js';
+import { I16, U8, VOID, bitType, constantType } from './types.js';
 import { STRING_FUNCTIONS, headerOf } from './library.js';
 import { ofCut, ofOperation } from './warnings.js';
-import { address, assign, binary, bitType, cast, choice, constant, deref, isConst, member, sizeOf, unary, value } from './tree.js';
+import { address, assign, binary, cast, choice, constant, deref, isConst, member, sizeOf, unary, value } from './tree.js';
 
 const LEVELS = [['||'], ['&&'], ['|'], ['^'], ['&'], ['==', '!='], ['<', '>', '<=', '>='], ['<<', '>>'], ['+', '-'], ['*', '/', '%']];
 const ASSIGNS = ['=', '+=', '-=', '*=', '/=', '%=', '&=', '|=', '^=', '<<=', '>>='];
