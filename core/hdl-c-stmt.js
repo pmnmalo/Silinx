@@ -79,7 +79,7 @@ export function mountStmts(G) {
       case 'elem': {
         const a = L.base;
         if (a.k !== 'sig' || !isArr(a.sig)) fail('an element of an array that is not a signal', L);
-        const f = field.get(a.sig), i = `(${idx(L.index, ctx)} - (${a.sig.t.lo ?? 0}))`;
+        const f = field.get(a.sig), i = `(${idx(L.index, ctx)} - (${a.t.lo ?? 0}))`;
         const base = (nb) => `${nb ? 'nx' : 's'}->${f}[ap_i]`, within = (st) => `{ int64_t ap_i = ${i}; if ((uint64_t)ap_i < ${a.sig.t.len}) { ${st} } }`;
         return { w: L.t.w, base, within, set: (v, nb) => within(`${nb ? base(true) : `${base(false)} = nx->${f}[ap_i]`} = ${v};`) };
       }

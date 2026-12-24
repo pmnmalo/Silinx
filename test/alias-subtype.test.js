@@ -54,6 +54,7 @@ begin
   y <= v;
 end process;`;
 // x is b2, then 4d (10110010, 01001101): y each time
+const WORDS = 'type words is array (natural range <>) of std_logic_vector(7 downto 0); signal m : words(4 to 5);';
 const CASES = [
   ['other bounds', 'alias z : std_logic_vector(7 downto 0) is x;', 'y <= z(7) & z(6 downto 4) & z(3 downto 0);', 'b2 4d'],
   ['the other direction', 'alias z : std_logic_vector(0 to 7) is x;', 'g : for k in 0 to 7 generate y(k) <= z(k); end generate;', '4d b2'],
@@ -63,6 +64,8 @@ const CASES = [
   ['its range', 'alias z : std_logic_vector(1 to 8) is x;', "g : for k in z'range generate y(8 - k) <= z(k); end generate;", 'b2 4d'],
   ['a register', 'signal q : std_logic_vector(11 downto 4) := x"00"; alias z : std_logic_vector(7 downto 0) is q;', REG, '59 a6'],
   ['a variable', '', VAR, '32 ce'],
+  ['an array of vectors, read (#10268)', `${WORDS} alias n : words(0 to 1) is m;`, 'm(4) <= x; m(5) <= not x; y <= n(0)(7 downto 4) & n(1)(3 downto 0);', 'bd 42'],
+  ['an array of vectors, written (#10268)', `${WORDS} alias n : words(0 to 1) is m;`, 'n(0) <= x; n(1) <= not x; y <= m(4)(7 downto 4) & m(5)(3 downto 0);', 'bd 42'],
   ['no range: its object\'s', 'alias z : std_logic_vector is x;', 'y <= z(11 downto 4);', 'b2 4d'],
 ];
 for (const [name, decls, body, values] of CASES) {
@@ -118,14 +121,14 @@ end;
   assert.equal(run([{ path: 'tb.vhd', text }]), "1 9 1 '1''1''0''1' '1''0''1''0'");
 });
 
-test('#10265 refused with their line, in Portuguese too: another length, an array of vectors under other bounds', () => {
+test('#10265 refused with their line, in Portuguese too: another length, an array of vectors against its object\'s direction', () => {
   const said = (decls, body = 'y <= x;') => { const lib = compile([{ path: 'c.vhd', text: design(decls, body) }]), d = elaborate(lib, 'c');
     return [...lib.errors, ...d.diags, ...designChecks(lib, d, { lint: false })].map((e) => `${e.severity}: ${e.line}: ${e.message}`); };
-  const length = "alias 'z' has 4 elements, and the object it names has 8", array = "alias 'n': an array of vectors under other bounds (0 to 1, its object's 4 to 5) is not supported";
+  const length = "alias 'z' has 4 elements, and the object it names has 8", array = "alias 'n': an array of vectors against its object's direction (1 downto 0, its object's 4 to 5) is not supported";
   assert.deepEqual(said('  alias z : std_logic_vector(3 downto 0) is x;'), [`error: 9: ${length}`]);
   const M = '  type words is array (natural range <>) of std_logic_vector(7 downto 0);\n  signal m : words(4 to 5);\n';
-  assert.deepEqual(said(`${M}  alias n : words(0 to 1) is m;`, 'm(4) <= x; m(5) <= not x; y <= m(5);'), [`error: 11: ${array}`]);
+  assert.deepEqual(said(`${M}  alias n : words(1 downto 0) is m;`, 'm(4) <= x; m(5) <= not x; y <= m(5);'), [`error: 11: ${array}`]);
   assert.deepEqual(said(`${M}  alias n : words(4 to 5) is m;`, 'm(4) <= x; m(5) <= not x; y <= n(5);'), []);
   assert.equal(hdlText(length), "o alias 'z' tem 4 elementos, e o objeto a que dá nome tem 8");
-  assert.equal(hdlText(array), "alias 'n': um array de vetores com outros limites (0 to 1, os do objeto 4 to 5) não é suportado");
+  assert.equal(hdlText(array), "alias 'n': um array de vetores no sentido contrário ao do seu objeto (1 downto 0, o do objeto 4 to 5) não é suportado");
 });

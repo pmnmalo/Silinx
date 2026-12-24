@@ -156,7 +156,7 @@ export function mountExprs(G) {
       case 'elem': {
         const a = n.base;
         if (a.k !== 'sig' || !isArr(a.sig)) fail('an element of an array that is not a signal', n);
-        const i = `(${idx(n.index, ctx)} - (${a.sig.t.lo ?? 0}))`;
+        const i = `(${idx(n.index, ctx)} - (${a.t.lo ?? 0}))`;   // (a port's own bounds, #10268)
         return `((uint64_t)${i} < ${a.sig.t.len} ? s->${field.get(a.sig)}[${i}] : 0)`;
       }
       case 'cat': {
