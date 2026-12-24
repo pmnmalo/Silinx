@@ -42,10 +42,11 @@ const DESIGNS = EXAMPLES.map(name => {
  *  LED, the display, a VGA monitor, the serial port) or 'N' (nothing), faults: [text] (a pin given twice, a port on another
  *  kind's part, a part read or lit at the wrong level) }. */
 export function onBareBoard(b, d) {
-  const { assignments } = boardAutoAssign(d.ports, b, { byDirection: true, generics: d.generics }), levels = boardGenericValues(b);
+  const inverted = d.name === 'gates-fpga' ? gatesLevels(b) : {};
+  // (gates' inverter before its LEDs: they are the board's own, core/board-constraints.js topGenerics, #9792)
+  const { assignments } = boardAutoAssign(d.ports, b, { byDirection: true, generics: inverted.led ? [...d.generics, 'LED_LOW'] : d.generics }), levels = boardGenericValues(b);
   const pins = b.resources.flatMap(r => r.pins.map((p, i) => ({ r, i, pin: String(p).toUpperCase() })));
   const faults = [], user = new Map(), own = {}, missing = [];
-  const inverted = d.name === 'gates-fpga' ? gatesLevels(b) : {};
   const at = Object.fromEntries(Object.entries(assignments).map(([net, a]) => [net.toLowerCase(), a]));
   for (const p of d.ports) {
     own[p.name] = 0;

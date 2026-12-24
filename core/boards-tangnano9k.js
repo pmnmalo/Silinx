@@ -1,8 +1,8 @@
 // Silinx - the Gowin's board (#2303): Sipeed's Tang Nano 9K (GW1NR-LV9QN88PC6/I5), its pins from Apicula's tangnano9k.cst
 // (YosysHQ/apicula examples) and LiteX's platform of the board (litex-hub/litex-boards sipeed_tang_nano_9k.py: its headers J6
 // and J7). The board's own resources: the 27 MHz clock, 6 LEDs and 2 buttons (active low, its bank 3 at 1.8 V), the BL702's
-// UART. nextpnr-himbaechel-gowin places no port without a pin, so every port of the examples has one: their LEDs,
-// switches, buttons and seven-segment display on its headers (a breadboard, as the iCEBreaker's Pmods, #2517), vga's VGA
+// UART. nextpnr-himbaechel-gowin places no port without a pin, so every port of the examples has one: their LEDs (the
+// first six its own, #9792), switches, buttons and seven-segment display on its headers (a breadboard, as the iCEBreaker's Pmods, #2517), vga's VGA
 // on the same pins (tangnano9k-vga); none verified on a board. Its .fs from gowin_pack (Silinx's port, #2303); not programmed from
 // Silinx yet (#2298).
 
@@ -29,9 +29,9 @@ const header = (what, where, pins, dir = 'out') => {
 };
 // the examples' inputs and LEDs on J6 (its pins 36..39 are the SD card's: left out)
 const BREADBOARD = [
-  // (not after its own LED1..LED6, #8481: they share bank 3 with the display's pins on J7, which had 3.3 V until #9709; at
-  // 1.8 V both now, they could come first as the Tang Nano 20K's do: not decided)
-  { ...header('LEDs LD0..LD7 (active high)', 'J6', ['25', '26', '27', '28', '29', '30', '33', '34']), name: 'led', place: 'J6', group: 'LEDs', extra: { activeHigh: true } },
+  // (its own LED1..LED6 LD0..LD5 for a top with LED_LOW, #9792, as the Tang Nano 20K's: at 1.8 V, bank 3's, as the display's
+  // pins on J7 are since #9709)
+  { ...header('LEDs LD0..LD7 (active high; with LED_LOW: LD0..LD5 LED1..LED6, all active low)', 'J6', ['25', '26', '27', '28', '29', '30', '33', '34']), name: 'led', first: 'led_n', place: 'J6', group: 'LEDs', extra: { activeHigh: true } },
   { ...header('Switches SW0..SW7', 'J6', ['40', '35', '41', '42', '51', '53', '54', '55'], 'in'), name: 'sw', group: 'Switches' },
   // (its own S1 and S2 BTN0 and BTN1, #8479: a top with BTN_LOW, btn the board's buttons first, in the header's first
   // pins' place, then the header's, all at their level; a top without it the header's, active high)

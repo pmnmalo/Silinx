@@ -39,7 +39,7 @@
       },
       "attributes": {
         "top": "00000000000000000000000000000001",
-        "src": "gates_syn.v:2.1-110.10"
+        "src": "gates_syn.v:2.1-115.10"
       },
       "ports": {
         "sw": {
@@ -65,7 +65,7 @@
             "GSRI": "input"
           },
           "connections": {
-            "GSRI": [ 7717 ]
+            "GSRI": [ 7718 ]
           }
         },
         "$PACKER_GND_DRV": {
@@ -81,7 +81,7 @@
             "G": "output"
           },
           "connections": {
-            "G": [ 7718 ]
+            "G": [ 7719 ]
           }
         },
         "$PACKER_VCC_DRV": {
@@ -97,7 +97,7 @@
             "V": "output"
           },
           "connections": {
-            "V": [ 7717 ]
+            "V": [ 7718 ]
           }
         },
         "led_OBUF_O_1": {
@@ -105,26 +105,20 @@
           "type": "OBUF",
           "parameters": {
             "NET_I": "NET",
-            "NET_O": "NET",
-            "NET_BOTTOM_IO_PORT_A": "GND",
-            "NET_BOTTOM_IO_PORT_B": "GND"
+            "NET_O": "NET"
           },
           "attributes": {
             "BEL_STRENGTH": "00000000000000000000000000000101",
-            "NEXTPNR_BEL": "X7Y28/IOBA",
+            "NEXTPNR_BEL": "X0Y14/IOBA",
             "src": "gates_syn.v:4.22-4.25",
-            "&IO_TYPE=LVCMOS33": "00000000000000000000000000000001",
+            "&IO_TYPE=LVCMOS18": "00000000000000000000000000000001",
             "keep": "00000000000000000000000000000001"
           },
           "port_directions": {
-            "BOTTOM_IO_PORT_B": "input",
-            "BOTTOM_IO_PORT_A": "input",
             "O": "output",
             "I": "input"
           },
           "connections": {
-            "BOTTOM_IO_PORT_B": [ 7718 ],
-            "BOTTOM_IO_PORT_A": [ 7718 ],
             "O": [ 7705 ],
             "I": [ 7691 ]
           }
@@ -138,9 +132,9 @@
           },
           "attributes": {
             "BEL_STRENGTH": "00000000000000000000000000000101",
-            "NEXTPNR_BEL": "X7Y28/IOBB",
+            "NEXTPNR_BEL": "X0Y15/IOBB",
             "src": "gates_syn.v:4.22-4.25",
-            "&IO_TYPE=LVCMOS33": "00000000000000000000000000000001",
+            "&IO_TYPE=LVCMOS18": "00000000000000000000000000000001",
             "keep": "00000000000000000000000000000001"
           },
           "port_directions": {
@@ -228,11 +222,11 @@
           "hide_name": 0,
           "type": "LUT4",
           "parameters": {
-            "INIT": "0010100010101100"
+            "INIT": "1101011101010011"
           },
           "attributes": {
             "BEL_STRENGTH": "00000000000000000000000000000001",
-            "NEXTPNR_BEL": "X32Y26/LUT1",
+            "NEXTPNR_BEL": "X31Y26/LUT5",
             "src": "/share/gowin/cells_map.v:147.23-148.48",
             "module_not_derived": "00000000000000000000000000000001"
           },
@@ -279,16 +273,16 @@
       "netnames": {
         "$PACKER_GND": {
           "hide_name": 1,
-          "bits": [ 7718 ] ,
+          "bits": [ 7719 ] ,
           "attributes": {
-            "ROUTING": "X7Y28/D6;X7Y28/D6/W260;1;X7Y28/W260;X7Y28/W260/VSS;1;X7Y28/VSS;;1;X7Y28/C6;X7Y28/C6/W261;1;X8Y28/W260;X8Y28/W260/VSS;1;X8Y28/VSS;;1"
+            "ROUTING": " "
           }
         },
         "$PACKER_VCC": {
           "hide_name": 1,
-          "bits": [ 7717 ] ,
+          "bits": [ 7718 ] ,
           "attributes": {
-            "ROUTING": "X0Y0/C4;X0Y0/C4/W262;1;X2Y0/W260;X2Y0/W260/VCC;1;X2Y0/VCC;;1"
+            "ROUTING": "X0Y0/C4;X0Y0/C4/W261;1;X1Y0/W260;X1Y0/W260/VCC;1;X1Y0/VCC;;1"
           }
         },
         "led[0]": {
@@ -335,7 +329,7 @@
           "hide_name": 0,
           "bits": [ 7694 ] ,
           "attributes": {
-            "ROUTING": "X40Y28/F6;;1;X40Y28/N130;X40Y28/N130/F6;1;X40Y27/W830;X40Y27/W830/N131;1;X32Y27/N260;X32Y27/N260/W838;1;X32Y26/C1;X32Y26/C1/N261;1",
+            "ROUTING": "X40Y28/F6;;1;X40Y28/W830;X40Y28/W830/F6;1;X32Y28/W100;X32Y28/W100/W838;1;X31Y28/N200;X31Y28/N200/W101;1;X31Y26/C5;X31Y26/C5/N202;1",
             "src": "gates_syn.v:8.15-8.16",
             "single_bit_vector": "00000000000000000000000000000001"
           }
@@ -344,7 +338,7 @@
           "hide_name": 0,
           "bits": [ 7693 ] ,
           "attributes": {
-            "ROUTING": "X28Y28/F6;;1;X28Y28/N260;X28Y28/N260/F6;1;X28Y26/E260;X28Y26/E260/N262;1;X30Y26/E270;X30Y26/E270/E262;1;X32Y26/X04;X32Y26/X04/E272;1;X32Y26/B1;X32Y26/B1/X04;1",
+            "ROUTING": "X28Y28/F6;;1;X28Y28/E130;X28Y28/E130/F6;1;X29Y28/E230;X29Y28/E230/E131;1;X31Y28/N230;X31Y28/N230/E232;1;X31Y26/X08;X31Y26/X08/N232;1;X31Y26/B5;X31Y26/B5/X08;1",
             "src": "gates_syn.v:7.15-7.16",
             "single_bit_vector": "00000000000000000000000000000001"
           }
@@ -353,7 +347,7 @@
           "hide_name": 0,
           "bits": [ 7692 ] ,
           "attributes": {
-            "ROUTING": "X32Y28/Q6;;1;X32Y28/N260;X32Y28/N260/Q6;1;X32Y26/X01;X32Y26/X01/N262;1;X32Y26/A1;X32Y26/A1/X01;1",
+            "ROUTING": "X32Y28/Q6;;1;X32Y28/EW10;X32Y28/EW10/Q6;1;X31Y28/N210;X31Y28/N210/W111;1;X31Y26/A5;X31Y26/A5/N212;1",
             "src": "gates_syn.v:6.15-6.16",
             "single_bit_vector": "00000000000000000000000000000001"
           }
@@ -362,14 +356,14 @@
           "hide_name": 0,
           "bits": [ 7691 ] ,
           "attributes": {
-            "ROUTING": "X7Y28/X08;X7Y28/X08/W271;1;X7Y28/D1;X7Y28/D1/X08;1;X32Y26/F1;;1;X32Y26/W810;X32Y26/W810/F1;1;X24Y26/W820;X24Y26/W820/W818;1;X16Y26/W820;X16Y26/W820/W828;1;X8Y26/S270;X8Y26/S270/W828;1;X8Y28/W270;X8Y28/W270/S272;1;X7Y28/A0;X7Y28/A0/W271;1"
+            "ROUTING": "X0Y14/X03;X0Y14/X03/N202;1;X0Y14/A0;X0Y14/A0/X03;1;X31Y26/F5;;1;X31Y26/N830;X31Y26/N830/F5;1;X31Y18/W830;X31Y18/W830/N838;1;X23Y18/W830;X23Y18/W830/W838;1;X15Y18/W830;X15Y18/W830/W838;1;X7Y18/W830;X7Y18/W830/W838;1;X0Y18/N250;X0Y18/N250/E838;1;X0Y16/N200;X0Y16/N200/N252;1;X0Y15/D1;X0Y15/D1/N201;1"
           }
         },
         "a": {
           "hide_name": 0,
           "bits": [ 7688 ] ,
           "attributes": {
-            "ROUTING": "X40Y28/Q6;;1;X40Y28/W830;X40Y28/W830/Q6;1;X32Y28/N250;X32Y28/N250/W838;1;X32Y26/X08;X32Y26/X08/N252;1;X32Y26/D1;X32Y26/D1/X08;1",
+            "ROUTING": "X40Y28/Q6;;1;X40Y28/N100;X40Y28/N100/Q6;1;X40Y27/W800;X40Y27/W800/N101;1;X32Y27/N200;X32Y27/N200/W808;1;X32Y26/W200;X32Y26/W200/N201;1;X31Y26/D5;X31Y26/D5/W201;1",
             "src": "gates_syn.v:9.15-9.16",
             "single_bit_vector": "00000000000000000000000000000001"
           }

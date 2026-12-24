@@ -668,8 +668,8 @@ test('#8479 boardAutoAssign: a resource\'s `first`, the board\'s own buttons and
   }
 });
 
-// (#8481) the LEDs alike: led on the board's own active-low LEDs first for a top with LED_LOW, then the header's at their level; the Tang
-// Nano 9K's on its header (its own LEDs in bank 3 at 1.8 V, as the display's J7 pins 79 to 86, #9709)
+// (#8481) the LEDs alike: led on the board's own active-low LEDs first for a top with LED_LOW, then the header's at their level
+// (the Tang Nano 9K's at 1.8 V, #9792)
 test('#8481 boardAutoAssign: led on the board\'s own LEDs before the header\'s, one level per bus', async () => {
   const { resolveBoard } = await import('../server/devices.js');
   const ports = [{ name: 'led', dir: 'out', width: 8, msb: 7, lsb: 0 }];
@@ -678,7 +678,7 @@ test('#8481 boardAutoAssign: led on the board\'s own LEDs before the header\'s, 
     assert.deepEqual(a.unmatched, [], id);
     return Object.keys(a.assignments).map((k) => b.resources.find((r) => r.pins.includes(a.assignments[k].loc)).name).join(' ');
   };
-  assert.equal(own('tangnano9k'), 'led led led led led led led led');
+  assert.equal(own('tangnano9k'), 'led_n led_n led_n led_n led_n led_n led led');
   assert.equal(own('tangnano20k'), 'led_n led_n led_n led_n led_n led_n led led');
   assert.equal(own('tangprimer20k'), 'led_n led_n led_n led_n led_n led_n led led');
   assert.equal(own('step-mxo2'), 'led_n led_n led led led led led led');

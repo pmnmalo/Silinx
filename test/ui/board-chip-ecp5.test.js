@@ -14,7 +14,7 @@ const E = () => env;
 const ED = '.doc:not([hidden])';
 const bad = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(WARNING|ERROR)/.test(l)));
 // blinky-fpga on each board: its chip, its I/O's points, the wires its constraints make, one of them
-const BOARDS = [['ulx3s', 'chip:lfe5u-85f-cabga381', 50, 27, ['GP0', 'seg<0>: B11 → GP0']], ['orangecrab', 'chip:lfe5u-25f-csfbga285', 26, 21, ['A0', 'seg<0>: L4 → A0']],
+const BOARDS = [['ulx3s', 'chip:lfe5u-85f-cabga381', 50, 27, ['GP0', 'seg<0>: B11 → GP0']], ['orangecrab', 'chip:lfe5u-25f-csfbga285', 26, 22, ['A0', 'seg<0>: L4 → A0']],
   ['colorlight-i5', 'chip:lfe5u-25f-cabga381', 99, 27, ['P2_7', 'btn<1>: T18 → P2_7']]];
 
 const inside = (page) => page.eval((ed) => {

@@ -45,7 +45,9 @@ const freeId = (list, letter) => { let n = 1; const ids = new Set(list.map((x) =
 // no LED_LOW: those its `sw` and its `led` go on
 function boardLevels(resolved) {
   const res = resolved?.resources || [], low = (name, group) => !!(res.find((r) => r.name === name) || res.find((r) => r.group === group))?.extra?.activeLow;
-  return { sw: low('sw', 'Switches'), led: low('led', 'LEDs') };
+  // (its `led` on the board's own LEDs first, a header's `first`: at their level, #9792)
+  const own = res.find((r) => r.name === res.find((x) => x.name === 'led')?.first);
+  return { sw: low('sw', 'Switches'), led: own ? !!own.extra?.activeLow : low('led', 'LEDs') };
 }
 
 // one side of the drawing `d` (changed in place) inverted (`low`) or as the example has it: whether it changed

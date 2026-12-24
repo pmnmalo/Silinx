@@ -11,6 +11,7 @@ import { S3E_TARGETS, example } from '../scripts/example-project.mjs';
 
 // (an example's project, its constraints and its targets' names: the tools' too, outside test/, #6371)
 export { S3E_TARGETS, targetName, example, exampleUcf, exampleProject } from '../scripts/example-project.mjs';
+export { exampleDesign } from '../scripts/example-project.mjs';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const EXAMPLES = EXAMPLE_ORDER;   // gates-fpga, traffic-fpga, blinky-fpga, pong-fpga, stopwatch-fpga, clock-fpga, vga-fpga, isqrt-fpga, uart-fpga, micro80-fpga, lock-fpga, selftest-fpga

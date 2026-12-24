@@ -4,8 +4,8 @@
   "note": "SHA-256 of each example's routed design without its src attributes (test/gowin-routed-sha.mjs; nextpnr-himbaechel-gowin 0.11.825, seed 1, on the Tang Nano 20K, GW2AR-LV18QN88C8/I7) and of the .fs Apicula's gowin_pack 0.32 writes for it (-d GW2A-18C), #6641",
   "examples": {
     "gates-fpga": {
-      "routed": "839b6d4e2b65550ba09afd44132d906a13b7d8a671523b560646658ad258a390",
-      "fs": "1ab3c91f706c1dd03a04608165b44feb7512726088e37f28600bb9cab3e1d9c8",
+      "routed": "8e20cf10930031fcc00e874dedf3317a238469c2672931caf5edeae8197c1de1",
+      "fs": "db394cd59fdf763db752ed8e40dc8b4fab674bcf2f8ccb5d47046c377fbb915a",
       "fsBytes": 4618782
     },
     "traffic-fpga": {

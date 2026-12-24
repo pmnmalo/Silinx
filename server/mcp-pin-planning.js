@@ -6,6 +6,7 @@
 import * as P from './projects.js';
 import { toolError, readProject, STR, PROJECT } from './mcp-util.js';
 import { FILE_RE } from '../core/ident.js';
+import { topGenerics } from '../core/board-constraints.js';
 import { deviceSub } from '../core/import-source.js';
 
 const PINS = { type: 'object', additionalProperties: { type: 'string' }, description: 'Pins given: { net: pin }, e.g. { "led<0>": "M5", "clk": "B8" }; "" takes a net off its pin.' };
@@ -26,7 +27,7 @@ export async function topPorts(name, pj, top, node = null) {
   const d = elaborate(lib, top);
   if (!d.top) throw toolError(`The ports of '${top}' cannot be read: ${(d.diags || []).find(x => x.severity === 'error')?.message || 'it does not elaborate'}.`);
   const ports = d.top.ports.map(p => { const t = p.sig.t; const bus = t.w > 1 || (t.kind === 'logic' && !t.scalar); return { name: p.name, dir: p.dir, width: t.w, msb: bus ? t.left : null, lsb: bus ? t.right : null, bus }; });
-  return { ports, generics: d.top.params.map(g => g.name) };
+  return { ports, generics: topGenerics(d.top) };
 }
 
 /** I/O Pin Planning's edits of project `name`'s constraints file; path: the file made when the project has none

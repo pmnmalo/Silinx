@@ -171,7 +171,8 @@ const UPDUINO_RESOURCES = [
   upIo('rx', 'UART RX (from the FT232H, the flash\'s SCK)', ['15'], 'in', { group: 'UART', verified: false }),
   upIo('tx', 'UART TX (to the FT232H, the flash\'s MOSI)', ['14'], 'out', { group: 'UART', verified: false }),
   // (J2's pins 11..18 and J3's 17..24: one row of the breadboard each, the buttons on J3's 13..16)
-  { ...upHeader('led', 'LEDs LD0..LD7 (active high) on J2', ['23', '25', '26', '27', '32', '35', '31', '37'], 'out', 'LEDs', { activeHigh: true }), place: 'J2' },
+  // (its RGB LED LD0..LD2, #9792: a top with LED_LOW, all at its level; one without it the header's, active high)
+  { ...upHeader('led', 'LEDs LD0..LD7 (active high; with LED_LOW: LD0..LD2 the RGB LED, all active low) on J2', ['23', '25', '26', '27', '32', '35', '31', '37'], 'out', 'LEDs', { activeHigh: true }), place: 'J2', first: 'rgb_n' },
   // (active low, wired to GND, pulled up, as the iCEstick's, #9752)
   { ...upHeader('sw', 'Switches SW0..SW7 (active low) on J3', ['44', '4', '3', '48', '45', '47', '46', '2'], 'in', 'Switches', { activeLow: true }), pull: 'up' },
   { ...upHeader('btn', 'Push buttons BTN0..BTN3 (active low) on J3', ['18', '11', '9', '6'], 'in', 'Buttons', { activeLow: true }), pull: 'up' },

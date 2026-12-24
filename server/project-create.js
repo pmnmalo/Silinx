@@ -9,7 +9,7 @@ import path from 'node:path';
 import { compile, elaborate } from '../core/compile.js';
 import { primitiveSources } from '../core/unisim.js';
 import { constraintsExtOf } from '../packages/silinx-fpga/src/parts.js';
-import { boardConstraintsFile, ucfPort } from '../core/board-constraints.js';
+import { boardConstraintsFile, topGenerics, ucfPort } from '../core/board-constraints.js';
 import { resolveBoard } from './devices.js';
 import { topForBoard } from '../core/board-generics.js';
 import { normalizePath } from '../core/import-gate.js';
@@ -148,7 +148,7 @@ export async function boardConstraints(dir, pj) {
   try { design = elaborate(compile([...primitiveSources(sources), ...sources]), pj.top); } catch { return; }
   if (!design?.top) return;
   // (core/board-constraints.js: the interface's Update Constraints, the ports no board name matches by direction, #4732)
-  const { text } = boardConstraintsFile(pj.top, design.top.ports.map(ucfPort), { ...r.board, device: r.device, resources: r.resources }, design.top.params.map(g => g.name));
+  const { text } = boardConstraintsFile(pj.top, design.top.ports.map(ucfPort), { ...r.board, device: r.device, resources: r.resources }, topGenerics(design.top));
   // (the project's own paths, as every other: inside its folder, #479; its folder made, as a test design has none, #1746)
   const file = safeJoin(dir, pj.constraints || `constraints/top${constraintsExtOf(r.device)}`);
   await fs.mkdir(path.dirname(file), { recursive: true });

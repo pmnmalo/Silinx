@@ -56,7 +56,8 @@ export function boardLedCount(resolved) {
   const own = (led?.first && res.find(r => r.name === led.first)) || led;
   if (!own) return undefined;
   const n = Math.min(own.pins.length, 8);
-  return n < 4 && (own !== led || res.some(r => r.group === 'Headers')) ? 8 : n;
+  // (a header with no room for the others, the OrangeCrab's: its own three alone, #9792)
+  return n < 4 && (own !== led ? led.pins.length > own.pins.length : res.some(r => r.group === 'Headers')) ? 8 : n;
 }
 // what a top takes of a board: its clock and levels, its LEDs
 const topValues = (resolved) => { const n = boardLedCount(resolved); return { ...boardGenericValues(resolved), ...(n ? { LED_COUNT: n } : {}) }; };

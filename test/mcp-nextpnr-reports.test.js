@@ -36,7 +36,7 @@ const BOARDS = [
     // the board's switches on its own parts since #8479, #8431, without MUX2_LUT5 since #9541. Its critical
     // path since then all in the prescaler, counter.v: no box of the speed control's chart on it)
     files: ['tangnano9k/src/counter.v'], chart: false,
-    warnings: ['X12Y26/C7', 'X12Y26/C6', 'X11Y26/C5', 'X10Y26/C7', 'X10Y26/C6', 'X9Y26/C7', 'X9Y26/C6', 'X11Y26/C3'].map(t => `WARNING:Place - Failed to route net 'swon[1]' from X28Y28/F6 to ${t} using dedicated routing.`) },
+    warnings: ['X2Y20/C7', 'X2Y19/C6', 'X1Y20/C7', 'X1Y20/C6', 'X1Y20/C5', 'X1Y19/C7', 'X1Y19/C6', 'X2Y20/C6'].map(t => `WARNING:Place - Failed to route net 'swon[1]' from X28Y28/F6 to ${t} using dedicated routing.`) },
 ];
 
 for (const b of BOARDS) {

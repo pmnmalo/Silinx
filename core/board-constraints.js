@@ -14,6 +14,15 @@ export function ucfPort(p) {
   return { name: p.name, dir: p.dir, width: t.w, msb: bus ? t.left : null, lsb: bus ? t.right : null };
 }
 
+/** The names of the generics of the elaborated top `top` as boardAutoAssign takes them (a level generic: the board's own parts
+ *  first); gates-fpga's, a schematic with none, LED_LOW where its drawing has the inverter inv_led before its LEDs (its net
+ *  led_on, core/example-levels.js, #9753, #9792). */
+export function topGenerics(top) {
+  const names = top.params.map((g) => g.name), led = top.ports.find((p) => p.name === 'led');
+  const inverted = /^gates$/i.test(top.module ?? top.name) && led?.dir === 'out' && led.sig.t.w === 2 && top.signals.some((s) => s.name === 'led_on' && s.t?.w === 2);
+  return inverted ? [...names, 'LED_LOW'] : names;
+}
+
 /** A project's board ({ …board, device, resources }: its variant's device and resources) by its id and its device's
  *  part; null for none. */
 export function boardOfProject(pj) {

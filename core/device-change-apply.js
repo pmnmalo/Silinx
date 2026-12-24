@@ -29,12 +29,14 @@ const boardOf = (p) => (C.partBoard(p) ? C.resolveTarget({ board: C.partBoard(p)
 // alone changed, none; `ownPins`: an example's, on the pins New Project gave it, given the new board's the same way (#10324); a device on its own chip of another package whose pins Silinx knows, its pins chosen by Silinx as
 // New Project chooses them (#8078, core/chip-bench.js chosenPins); else kept, its pins to check (a board's names mean
 // nothing there)
-async function constraints(P, name, r, { text, fromDevice, wasDevice = fromDevice, from, top, path, oldPath, label, ownPins = false }, H) {
+async function constraints(P, name, r, { text, fromDevice, wasDevice = fromDevice, from, top, path, oldPath, label, ownPins = false, inverted }, H) {
   if (r.same) return;
   if (!r.target.board) { if (text != null) H.say(...await chipConstraints(P, name, r.target.device, { text, fromDevice: wasDevice, top, path, oldPath, label }, H)); return; }
   const q = await H.ports(top, label);
   if (!q.ports) { H.say(q.line); return; }
-  const c = C.remapConstraints({ text: ownPins ? null : text, fromDevice, from, to: r.target.board, connectors: r.interfaces.connectors, top, ports: q.ports, generics: q.generics });
+  // (gates-fpga's LEDs' inverter drawn or taken away by this change: its LED_LOW, whatever was compiled before, core/board-constraints.js topGenerics, #9792)
+  const generics = inverted === undefined ? q.generics : [...(q.generics ?? []).filter((g) => g !== 'LED_LOW'), ...(inverted ? ['LED_LOW'] : [])];
+  const c = C.remapConstraints({ text: ownPins ? null : text, fromDevice, from, to: r.target.board, connectors: r.interfaces.connectors, top, ports: q.ports, generics });
   await P.writeFile(name, path, c.text);
   H.say(...C.constraintsLines(label, path, c, r.target.board.name), ...(text != null && oldPath !== path ? [`${label}: ${oldPath} kept, no longer its constraints file`] : []));
 }
@@ -63,18 +65,19 @@ const hdlOf = (texts) => Object.entries(texts).filter(([f]) => !/\.json$/i.test(
 
 // a multi-device project's device's top for its new board (#9804), as a single device's (Design Properties', #3710): the
 // board's clock and its parts' levels the defaults of its generics; gates-fpga's drawing, which has none, the inverters of
-// its switches and its LEDs (#9753); its folder's files, said
+// its switches and its LEDs (#9753); its folder's files, said; { sw?, led? } the inverters drawn (true) or taken away
 async function nodeLevels(P, name, folder, top, from, board, H) {
   const texts = await deviceTexts(P, name, folder), sources = hdlOf(texts), g = topForBoard(sources, top, board);
   H.say(...handWrittenLines(sources, top, from, board));
   if (g) { await P.writeFile(name, g.path, g.text); H.say(topForBoardText(g, board.name)); }
-  if (!Object.keys(texts).some((f) => /(^|\/)gates\.sch\.json$/i.test(f))) return;
+  if (!Object.keys(texts).some((f) => /(^|\/)gates\.sch\.json$/i.test(f))) return {};
   const { gatesForBoard, gatesForBoardLines } = await import('./example-levels.js');
   const s = await gatesForBoard(await P.readProject(name), texts, board);
-  if (!s) return;
+  if (!s) return {};
   for (const [f, text] of Object.entries(s.files)) await P.writeFile(name, f, text);
   if (s.stimuli) await P.updateProject(name, (x) => ({ ...x, stimuli: s.stimuli }));
   H.say(...gatesForBoardLines(s, board.name));
+  return s.changed;
 }
 
 /** A multi-device project's FPGA device's part `p` (on the bench `m`) changed as `r` (changedBenchPart's): { device (its
@@ -100,8 +103,10 @@ export async function changeNode(P, name, m, p, r, H) {
   const now = model.parts.find((x) => x.id === p.id), at = (f) => (to !== label && f.startsWith(`${label}/`) ? to + f.slice(label.length) : f);
   const path = at(C.constraintsFor(now.constraints ?? oldPath, r.target.device)), from = boardOf(p);
   // (its device of before: its board's, or its own chip's, #8078)
-  await constraints(P, name, r, { text, fromDevice: from?.device ?? null, wasDevice: from?.device ?? C.ownTarget(p).device ?? null, from, top: now.module, path, oldPath: at(oldPath), label: to }, H);
-  if (!r.same && r.target.board) await nodeLevels(P, name, to, now.module, from, r.target.board, H);
+  // (its levels first, said after its constraints)
+  const levels = [], { led: inverted } = !r.same && r.target.board ? await nodeLevels(P, name, to, now.module, from, r.target.board, { say: (...l) => levels.push(...l) }) : {};
+  await constraints(P, name, r, { text, fromDevice: from?.device ?? null, wasDevice: from?.device ?? C.ownTarget(p).device ?? null, from, top: now.module, path, oldPath: at(oldPath), label: to, inverted }, H);
+  H.say(...levels);
   // (its drawings' HDL in its new language, as its Properties' language does, #7192)
   if (r.lang) H.say(...await H.afterLanguage(model, p.id));
   return { device: to, constraints: path };

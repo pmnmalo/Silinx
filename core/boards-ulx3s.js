@@ -70,7 +70,7 @@ export const ULX3S_BOARDS = [
 // (orangecrab-fpga/orangecrab-hardware, hardware/orangecrab_r0.2/OrangeCrab.kicad_pcb: the Feather headers' pads and their
 // nets, SCL on C9 and SDA on C10). Its own resources: the 48 MHz oscillator, the RGB LED (active low), the button (active
 // low, on the DDR3's 1.35 V bank: SSTL135_I), the reset (the header's RST). The examples' 4-digit display, LEDs, switches
-// and buttons on its Feather headers (a breadboard), all 20 of its I/O pins: led<2..7>, btn<2..3> and the UART (it has no
+// and buttons on its Feather headers (a breadboard), all 20 of its I/O pins (LD0..LD2 the RGB LED, #9792): led<3..7>, btn<2..3> and the UART (it has no
 // USB-UART: its USB goes to the FPGA) have no pin, warned; none verified on a board.
 const ORANGECRAB_PCF = 'OrangeCrab r0.2 orangecrab_r0.2.pcf (orangecrab-fpga/orangecrab-examples) and its PCB\'s Feather headers';
 const ORANGECRAB_PCF_URL = 'https://github.com/orangecrab-fpga/orangecrab-examples/blob/main/verilog/orangecrab_r0.2.pcf';
@@ -112,7 +112,8 @@ export const ORANGECRAB_BOARDS = [
     id: 'orangecrab', name: 'GsD OrangeCrab', ...ORANGECRAB_BOARD,
     resources: [
       ...ORANGECRAB_OWN,
-      onFeather('led', 'LEDs LD0..LD1 (active high)', ['0', '1'], 'out', 'LEDs', { place: 'J2', extra: { activeHigh: true } }),
+      // (its RGB LED LD0..LD2, #9792: a top with LED_LOW; one without it the header's two, active high)
+      onFeather('led', 'LEDs LD0..LD1 (active high; with LED_LOW: LD0..LD2 the RGB LED, active low)', ['0', '1'], 'out', 'LEDs', { place: 'J2', first: 'rgb_n', extra: { activeHigh: true } }),
       onFeather('sw', 'Switches SW0..SW3', ['9', '6', '5', 'SCL'], 'in', 'Switches'),
       onFeather('btn', 'Push buttons BTN0..BTN1 (active high)', ['SDA', 'MISO'], 'in', 'Buttons', { extra: { activeHigh: true } }),
       onFeather('seg', '7-segment cathodes CA..CG (active low)', ['A0', 'A1', 'A2', 'A3', 'A4', 'A5', 'SCK'], 'out', '7-segment', { extra: { activeLow: true } }),
