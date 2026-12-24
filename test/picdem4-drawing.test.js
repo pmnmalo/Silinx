@@ -57,6 +57,35 @@ test('#10068 its LEDs, buttons, potentiometers and LCD: the pins\' table\'s, ins
   assert.deepEqual(PICDEM4_PLACES.filter((q) => q.kind === 'led').sort((a, b) => a.x - b.x).map((q) => PICDEM_4.leds[q.part]), ['RB7', 'RB6', 'RB5', 'RB4', 'RA3', 'RA2', 'RA1', 'RA0']);
 });
 
+test('#10068 on the run, each potentiometer\'s − and + and its value cover no name of the silkscreen, nor one another', async () => {
+  // (elements enough to draw them in: their attributes and children)
+  class El { constructor(tag) { this.tag = tag; this.at = {}; this.kids = []; } setAttribute(k, v) { this.at[k] = v; } append(...k) { this.kids.push(...k); } prepend(...k) { this.kids.unshift(...k); } }
+  const was = [globalThis.document, globalThis.Node];
+  globalThis.Node = El;
+  globalThis.document = { createElementNS: (_, tag) => new El(tag), createTextNode: (t) => Object.assign(new El('#text'), { text: t }) };
+  const root = new El('g');
+  try {
+    const { drawPicdemParts } = await import('../web/js/circuit-draw-picdem4.js');
+    drawPicdemParts(root, { leds: {}, held: {}, analog: { R33: 0.5, R34: 0.05, R15: 0, R12: 0.95 } });
+  } finally { [globalThis.document, globalThis.Node] = was; }
+  const all = (el) => [el, ...el.kids.flatMap(all)], every = all(root), num = (el, k) => Number(el.at[k]);
+  const boxes = every.filter((e) => e.at['data-input'] === 'bd-nudge').map((g) => g.kids.find((e) => e.tag === 'rect')).map((r) => [num(r, 'x'), num(r, 'y'), num(r, 'x') + num(r, 'width'), num(r, 'y') + num(r, 'height')]);
+  assert.equal(boxes.length, 8);
+  // (the values, 7 pixels high, a character of the monospaced font 0.6 of it, the space 3 less: circuit-editor.css)
+  const values = every.filter((e) => e.at['data-value']);
+  assert.deepEqual(values.map((e) => [e.at['data-value'], e.kids[0].text]), [['R33', '50 %'], ['R34', '5 %'], ['R15', '0 %'], ['R12', '95 %']]);
+  for (const e of values) boxes.push([num(e, 'x'), num(e, 'y') - 5.5, num(e, 'x') + e.kids[0].text.length * 4.2 - 3, num(e, 'y')]);
+  // (the silkscreen's, in capitals of 0.72 of its size, at most 0.7 of it wide a character)
+  const [, k, x0, y0] = /scale\(([\d.]+)\) translate\((-?\d+) (-?\d+)\)/.exec(art).map(Number);
+  const names = [...art.matchAll(/<text x="([\d.]+)" y="([\d.]+)"[^>]*font-size="([\d.]+)"[^>]*>((?:R(?:33|34|15|12))|RA[0-3] POT|J2[4-7])<\/text>/g)].map(([, x, y, size, t]) => {
+    const w = t.length * size * 0.7 * k / 2, cx = (+x + x0) * k, base = (+y + y0) * k;
+    return [cx - w, base - size * 0.72 * k, cx + w, base];
+  });
+  assert.equal(names.length, 12);
+  const over = (a, b) => a[2] > b[0] && b[2] > a[0] && a[3] > b[1] && b[3] > a[1];
+  boxes.forEach((a, i) => { assert.ok(!names.some((b) => over(a, b)), `${i}: ${a}`); assert.ok(!boxes.slice(i + 1).some((b) => over(a, b)), `${i} and another`); });
+});
+
 test('#10068 its colours: each the stylesheet\'s, none written in it', () => {
   const css = fs.readFileSync(new URL('../web/css/system-editor.css', import.meta.url), 'utf8');
   const defined = [...css.matchAll(/(--p4d-[\w-]+):/g)].map((m) => m[1]).sort();

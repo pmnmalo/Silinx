@@ -187,7 +187,7 @@ int main(void) {
 // its button S3's too), the PICDEM 4's D10 (RB5; RA0 to RA3's LEDs share their pins with its potentiometers)
 const PIC16_STARTS = {
   picdem2plus: { led: 'D3', bit: 1, clock: "the board's oscillator", fosc: 'XT', lvp: 'RB3 free for the LED D5' },
-  picdem4: { led: 'D10', bit: 5, clock: "the device's own oscillator", fosc: 'INTOSCIO', lvp: 'RB4 free for the LED D8' },
+  picdem4: { led: 'D10', bit: 5, clock: "the device's own oscillator", fosc: 'INTOSCIO', named: "its own oscillator's name in XC8's programs", lvp: 'RB4 free for the LED D8' },
 };
 const pic16Starter = (b, s = PIC16_STARTS[b.id]) => `/* main.c: the starter program of a ${b.name} project (its ${b.mcu}), for Microchip's XC8. Its LED ${s.led} (RB${s.bit}) blinks
  * every half second. Silinx has no compiler for it: build it in MPLAB X with XC8, import the .hex into this folder and
@@ -195,7 +195,8 @@ const pic16Starter = (b, s = PIC16_STARTS[b.id]) => `/* main.c: the starter prog
 #define _XTAL_FREQ 4000000UL   /* ${s.clock}, for __delay_ms */
 #include <xc.h>
 
-#pragma config FOSC = ${s.fosc}, WDTE = OFF, PWRTE = ON, BOREN = ON
+${s.named ? `/* ${s.fosc}: ${s.named} */
+` : ''}#pragma config FOSC = ${s.fosc}, WDTE = OFF, PWRTE = ON, BOREN = ON
 #pragma config LVP = OFF       /* no low-voltage programming: ${s.lvp} */
 
 void main(void) {
