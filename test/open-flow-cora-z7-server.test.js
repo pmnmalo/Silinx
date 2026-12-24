@@ -2,7 +2,7 @@
 // HDL to its .bit, as on the Arty Z7 (test/open-flow-arty-z7-server.test.js, test/xc7-examples-lib.mjs): the same part, other
 // pins. The board has two push-buttons and two RGB LEDs: the examples' other LEDs, their switches and their display are on its
 // Pmods and its shield header.
-// Its clock is 125 MHz too: pong and micro80 do not meet it by nextpnr's estimate (120.38 and 108.84 MHz), their two timing
+// (The Z7-07S's: test/open-flow-cora-z7-07s-server.test.js.) Its clock is 125 MHz too: pong and micro80 do not meet it by nextpnr's estimate (120.38 and 108.84 MHz), their two timing
 // warnings expected (test/zynq-examples-lib.mjs).
 import { xc7ExampleTests } from './xc7-examples-lib.mjs';
 import { zynqTargets, zynqParts, SLOW_ARTY } from './zynq-examples-lib.mjs';
@@ -17,4 +17,4 @@ const QUALITY = {
 // the warnings of the examples below the 125 MHz clock (#4877)
 const EXPECTED = { 'cora-z7-10': SLOW_ARTY };
 
-xc7ExampleTests(zynqTargets('cora-z7'), { parts: zynqParts('cora-z7'), quality: QUALITY, expected: EXPECTED });
+xc7ExampleTests(zynqTargets('cora-z7', '10'), { parts: zynqParts('cora-z7'), quality: QUALITY, expected: EXPECTED });

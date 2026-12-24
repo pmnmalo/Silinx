@@ -23,9 +23,9 @@ export const FAMILY_INFO = {
   kintex7:      { name: 'Kintex-7',           xise: 'Kintex7',                  pm: 'kintex7', experimental: true, constraints: 'xdc', backEnd: 'vivado', openFlow: false },
   virtex7:      { name: 'Virtex-7',           xise: 'Virtex7',                  pm: 'virtex7' },
   // (#4680: its programmable logic the 7-series' fabric, the Silinx toolchain's 7-series back end's, openFamily; its parts with
-  // a bit database and a chip database of nextpnr's, openParts: the XC7Z010 and the XC7Z020, the others Vivado's alone; its
+  // a bit database and a chip database of nextpnr's, openParts: the XC7Z010 and the XC7Z020, and the XC7Z007S by the XC7Z010's, its die (#4692), the others Vivado's alone; its
   // processing system not set up yet, #4679)
-  zynq:         { name: 'Zynq-7000',          xise: 'Zynq',                     pm: 'zynq', experimental: true, constraints: 'xdc', backEnd: 'vivado', openFamily: 'artix7', openParts: /^xc7z0[12]0$/ },
+  zynq:         { name: 'Zynq-7000',          xise: 'Zynq',                     pm: 'zynq', experimental: true, constraints: 'xdc', backEnd: 'vivado', openFamily: 'artix7', openParts: /^xc7z0(?:07s|[12]0)$/ },
   ice40:        { name: 'iCE40', constraints: 'pcf', bitstream: '.bin' },
   // (#2302: Project Trellis's, nextpnr-ecp5 and ecppack; its constraints LPF, its bitstream ecppack's .bit, no Xilinx header)
   ecp5:         { name: 'ECP5', constraints: 'lpf', bitstream: '.bit' },
@@ -98,7 +98,7 @@ export const vivadoDevice = device => FAMILY_INFO[deviceFamily(device)]?.backEnd
  *  local server)? */
 export const quartusDevice = device => FAMILY_INFO[deviceFamily(device)]?.backEnd === 'quartus';
 /** Has this project device's family a flow of the Silinx toolchain (#3895: not the 7-series' but the Artix-7's, whose bit
- *  database Silinx has; #4680: the Zynq-7000's XC7Z010 and XC7Z020, its openParts; #6842: the Spartan-7's XC7S50)? An ISE family's is the Silinx
+ *  database Silinx has; #4680: the Zynq-7000's XC7Z007S, XC7Z010 and XC7Z020, its openParts; #6842: the Spartan-7's XC7S50)? An ISE family's is the Silinx
  *  toolchain's Spartan-3E / Spartan-6 one, or its message. */
 export const openFlowDevice = device => {
   const info = FAMILY_INFO[deviceFamily(device)];

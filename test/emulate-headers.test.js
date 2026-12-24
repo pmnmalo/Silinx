@@ -100,7 +100,7 @@ const pinsInText = (text) => {
 // the Pmods' resources of the board: the name of the one each pin is on
 const pmodOf = (board, pin) => board.resources.find((r) => r.group === 'Headers' && r.pins.includes(pin))?.label.match(/^Pmod (\w+)|^(Shield)/).slice(1).find(Boolean).toUpperCase();
 
-for (const [board, variant] of [['zybo-z7', '20'], ['zybo-z7', '10'], ['arty-z7', '20'], ['pynq-z1', undefined], ['pynq-z2', undefined], ['cora-z7', '10'], ['arty-s7', '50']]) {
+for (const [board, variant] of [['zybo-z7', '20'], ['zybo-z7', '10'], ['arty-z7', '20'], ['pynq-z1', undefined], ['pynq-z2', undefined], ['cora-z7', '10'], ['cora-z7', '07s'], ['arty-s7', '50']]) {
   for (const name of ['stopwatch-fpga', 'pong-fpga', 'micro80-fpga', 'vga-fpga']) {
     test(`#5641 ${name} on the ${board}-${variant}: its ports on the Pmods modules of their kind, on the pins its constraints give them, no bit unwired`, () => {
       const t = exampleBoard(name, { board, variant }), ex = example(name), { text, device } = exampleUcf(name, t);

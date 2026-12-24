@@ -349,14 +349,14 @@ test('#1649 AMD Vivado on the Artix-7 (the local server): ISE\'s step names, Viv
 });
 
 test('#3895 the Spartan-7\'s, the Kintex-7, the Zynq-7000\'s parts with no bit database: AMD Vivado on the local server whatever the synthesis tool, no flow in the browser edition', () => {
-  for (const part of ['xc7s6', 'xc7s25', 'xc7s100', 'xc7k70t', 'xc7k160t', 'xc7z007s', 'xc7z015', 'xc7z030']) {
+  for (const part of ['xc7s6', 'xc7s25', 'xc7s100', 'xc7k70t', 'xc7k160t', 'xc7z015', 'xc7z030']) {
     for (const open of [false, true]) assert.equal(toolOf({ part }, open), VIVADO, `${part} open=${open}: no Silinx toolchain of theirs`);
     for (const open of [false, true]) assert.equal(toolOf({ part }, open, { standalone: true }), NO_FLOW, `${part}: none in the browser edition`);
     assert.equal(toolOf({ part }, false, { noDevice: true }), DESIGN_ONLY, part);
   }
-  // the light entry's helpers: Vivado's families, the Artix-7, the Zynq-7000's XC7Z010 / XC7Z020 (#4680) and the Spartan-7's
+  // the light entry's helpers: Vivado's families, the Artix-7, the Zynq-7000's XC7Z010 / XC7Z020 (#4680) and XC7Z007S (#4692) and the Spartan-7's
   // XC7S50 (#6842) with a flow of the Silinx toolchain
-  for (const [part, vivado, open] of [['xc7a35t', true, true], ['xc7s50', true, true], ['xc7s25', true, false], ['xc7k160t', true, false], ['xc7z020', true, true], ['xc7z010', true, true], ['xc7z007s', true, false], ['xc7z030', true, false], ['xc7v585t', false, true], ['xc3s250e', false, true], ['ice40up5k', false, true]]) {
+  for (const [part, vivado, open] of [['xc7a35t', true, true], ['xc7s50', true, true], ['xc7s25', true, false], ['xc7k160t', true, false], ['xc7z020', true, true], ['xc7z010', true, true], ['xc7z007s', true, true], ['xc7z030', true, false], ['xc7v585t', false, true], ['xc3s250e', false, true], ['ice40up5k', false, true]]) {
     assert.equal(vivadoDevice({ part }), vivado, part);
     assert.equal(openFlowDevice({ part }), open, part);
   }

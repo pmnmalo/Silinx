@@ -149,8 +149,8 @@ function bitDataAt(bytes) {
 
 test('xc7 bitstream: the xc7a100t\'s (the Nexys A7\'s) database and an empty design\'s .bit, its length UG470\'s', () => {
   // (the Zynq-7000's XC7Z010 and XC7Z020 too, their programmable logic, #4680; the Arty A7-35's xc7a35t in its CSG324, #6635;
-  // the Spartan-7's XC7S50 in its CSGA324, -1 and -2, #6842)
-  assert.deepEqual(xc7Parts(), ['xc7a100tcsg324-1', PART, 'xc7a35tcsg324-1', 'xc7s50csga324-1', 'xc7s50csga324-2', 'xc7z010clg400-1', 'xc7z020clg400-1']);
+  // the Spartan-7's XC7S50 in its CSGA324, -1 and -2, #6842; the XC7Z007S by the XC7Z010's, #4692)
+  assert.deepEqual(xc7Parts(), ['xc7a100tcsg324-1', PART, 'xc7a35tcsg324-1', 'xc7s50csga324-1', 'xc7s50csga324-2', 'xc7z007sclg400-1', 'xc7z010clg400-1', 'xc7z020clg400-1']);
   const a7 = loadBitDbXc7('xc7a100tcsg324-1');
   const raw7 = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(XC7_DB_DIR, 'xc7a100tcsg324-1.json.gz'))).toString('utf8'));
   // the same prjxray-db as the xc7a35t's; the xc7a100t's own fabric (the xc7a35t's is the xc7a50t's)

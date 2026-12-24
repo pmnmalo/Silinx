@@ -116,7 +116,10 @@ the Cortex-A9, runs a bare-metal C program (below). Every example builds on both
 but micro80, which reaches 106–109 MHz on nextpnr's estimate (#4877; Vivado meets 125 MHz on it) and says so. So does
 **the Digilent Arty Z7-20 / 10** (#4682; its programmable logic, the same parts), its examples' display and extra switches
 on its Pmods and its shield header, micro80 and pong below 125 MHz there (106–124 MHz), and
-**the Digilent PYNQ-Z1** and **the TUL PYNQ-Z2** (#4692), their XC7Z020 and the examples' pins the Arty Z7-20's: the same builds; and **the Digilent Cora Z7-10** (#4692), its XC7Z010 with the examples' display, switches and LEDs past its two RGB ones on its Pmods and its shield header. The Spartan-7's XC7S50 (CSGA324,
+**the Digilent PYNQ-Z1** and **the TUL PYNQ-Z2** (#4692), their XC7Z020 and the examples' pins the Arty Z7-20's: the same builds; and **the Digilent Cora Z7-10 / 07S** (#4692), with the examples' display, switches and LEDs past its two RGB ones on its Pmods and its shield header.
+The Z7-07S's XC7Z007S is the XC7Z010's die with one ARM core and fewer resources: it is built with the XC7Z010's databases, its `.bit`
+under its own ID code, and a design that takes more than its 14,400 LUTs, 28,800 registers, 50 block RAMs (36 Kb) or 66 DSPs is
+refused, saying what it takes too many of. No bitstream of AMD Vivado's and no board has confirmed the XC7Z007S's yet. The Spartan-7's XC7S50 (CSGA324,
 -1 and -2, #6842) goes the same way on **the Digilent Arty S7-50** (its 12 MHz oscillator, the examples' display, LEDs
 and switches on its Pmods), the **RealDigital Boolean Board** and the **RealDigital Urbana** (their 100 MHz clock, their
 own display; the Urbana's switches, buttons and display at 2.5 V), AMD Vivado still the local server's default: every
@@ -125,7 +128,7 @@ example builds on the three with no warning.
 On these **Zynq-7000 boards** (#4679):
 
 - **The programmable logic** (the PL), as an Artix-7's: the examples, the Silinx toolchain in the
-  local server and the browser (the XC7Z010's and XC7Z020's bit and chip databases, #4680), AMD Vivado on the local
+  local server and the browser (the XC7Z010's and XC7Z020's bit and chip databases, #4680; the XC7Z007S by the XC7Z010's, #4692), AMD Vivado on the local
   server. *Configure Target Device* loads the `.bit` over JTAG: the chain is the processing system's ARM DAP (IDCODE
   0x4BA00477, IR 4) then the PL's TAP, which iMPACT's view and openFPGALoader find (#4683). Try it draws the boards as they are, the examples' display, LEDs and switches on a breadboard on their Pmods (#4684, #5641).
 - **The processing system** (the PS, the Cortex-A9): a bare-metal C program in the device's `ps/` folder, set up by
@@ -293,7 +296,7 @@ in a mode of its own, `vivado` in `~/.silinx/config.json` (`PUT /api/toolchain`)
 The other 7-series families of Vivado ML Standard are Vivado's too (#3895): the **Spartan-7** (XC7S6 to XC7S100; the
 Digilent **Arty S7**-50 and -25, RealDigital's **Boolean Board** and **Urbana**: #6643; the XC7S50 the Silinx toolchain's
 too, above, #6842), the **Zynq-7000** (XC7Z007S to XC7Z030; the Digilent **Zybo Z7**-20 / -10 and **Arty
-Z7**-20 / -10: their programmable logic, the .bit over JTAG, and their processing system's program, above; the XC7Z010 and XC7Z020
+Z7**-20 / -10: their programmable logic, the .bit over JTAG, and their processing system's program, above; the XC7Z007S, XC7Z010 and XC7Z020
 the Silinx toolchain's too, above) and the **Kintex-7** (XC7K70T, XC7K160T; no board). The Kintex-7's and the other
 Spartan-7 and Zynq-7000 parts' Synthesis Tool is Vivado alone. The examples' display, LEDs and switches these boards
 lack are on their Pmods. The Virtex-7 is no free edition's: design and simulation only (ISE 14.7's flow before XST went).

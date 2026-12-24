@@ -85,7 +85,10 @@ test('the Basys 3: a .bit through its Digilent FT2232H (JTAG), the FPGA configur
 
 // (#4683) the Zybo Z7 and the Arty Z7: their Digilent FT2232H as the Basys 3's, the chain the ARM DAP and the PL; the PL configured, the Z7-10's too
 test('#4683 the Zybo Z7 and the Arty Z7: a .bit through their Digilent FT2232H (JTAG), the PL configured past the ARM DAP; the FTDI device asked for', async () => {
-  for (const id of ['zybo-z7', 'arty-z7']) for (const [variant, part, idcode] of [['20', 'xc7z020', 0x03727093], ['10', 'xc7z010', 0x03722093]]) {
+  const Z = { 20: ['xc7z020', 0x03727093], 10: ['xc7z010', 0x03722093], '07s': ['xc7z007s', 0x03723093] };
+  // (the Cora Z7 too, #4692: the Z7-10's and the Z7-07S's)
+  for (const [id, variant] of [['zybo-z7', '20'], ['zybo-z7', '10'], ['arty-z7', '20'], ['arty-z7', '10'], ['cora-z7', '10'], ['cora-z7', '07s']]) {
+    const [part, idcode] = Z[variant];
     const board = B(id), device = resolveBoard(id, { variant }).device;
     const { usb, st } = ftdiJtagBoard({ device: part, dap: true }), c = chooser(usb), l = logOf();
     assert.equal(usbOf(board), 'digilent');

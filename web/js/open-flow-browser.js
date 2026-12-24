@@ -9,7 +9,7 @@ import { deviceScopes, inCpuNode } from '/core/drawing-code.js';
 import { nodeSources } from '/core/device-sources.js';
 import { blackboxesIn, blackboxModels } from '/core/c-blackbox.js';
 import { compile } from '/core/compile.js';
-import { synthEffort, synthGoal, s6OpenStatus } from '/packages/silinx-fpga/src/index.js';
+import { synthEffort, synthGoal, s6OpenStatus, xc7DbPart, xc7PartsOn } from '/packages/silinx-fpga/src/index.js';
 import { modulesFromLibrary } from '/core/schdoc.js';
 import { OPEN_STEPS, engineOf, s6MapOf, xc7SeedsOf, maximumOf, orderOpenSteps, orderSteps, deviceFamily, openFamilyOf, constraintsFormatOf } from '/packages/silinx-fpga/src/parts.js';
 import { familyProfile } from '/core/family-profile.js';
@@ -107,9 +107,9 @@ export function browserOpenStatus(device = {}) {
   // (the 7-series, #3143: Project X-Ray's bit database of the part in bitdb/xc7, the parts the build found there, LAYOUT.xc7Parts;
   // unbuilt, the worker's fetch says whether the site has it)
   if (flow?.bitDb === 'xc7' && flow.parts.test(dev)) {
-    const parts = LAYOUT.xc7Parts;
+    const parts = LAYOUT.xc7Parts && xc7PartsOn(LAYOUT.xc7Parts);
     if (parts && !parts.includes(part)) return { available: false, part, family, reason: `no 7-series bit database for the ${part} yet (only ${parts.join(', ') || 'none'}): use AMD Vivado, in the full application` };
-    return { available: true, part, family, graph: null, bitDb: `xc7/${part}.json.gz`, reason: `${part}: nextpnr-himbaechel (xilinx) and Project X-Ray's bit database (in the browser; the 7-series, an experimental family)` };
+    return { available: true, part, family, graph: null, bitDb: `xc7/${xc7DbPart(part)}.json.gz`, reason: `${part}: nextpnr-himbaechel (xilinx) and Project X-Ray's bit database (in the browser; the 7-series, an experimental family)` };
   }
   if (!flow?.parts?.test(dev)) {
     return { available: false, part, family, reason: `the Silinx toolchain supports the Spartan-3E and the Nexys3's, Atlys's, Mimas V2's and EDGE Spartan 6's Spartan-6 (${list}), and the Artix-7, only` };

@@ -24,7 +24,7 @@ everything on the way from a design to a programmed board is in it:
 | Running the flow: a process on disk, a Web Worker in memory | `server/open-flow*.js`, `web/js/open-flow-*.js` | No, the IDE's hosts of `runFlow` |
 | Programming the board | `core/adept.js`, `core/xcf.js`, `server/programmer*.js` | No, the IDE |
 | Xilinx ISE 14.7 | `server/ise.js` runs it; the user installs it | No: another tool, and the open flow's oracle |
-| AMD Vivado ML Standard | `server/vivado.js` runs it; the user installs it | No: another tool, the 7-series' vendor flow and the only one of the Kintex-7, the Spartan-7's parts but the XC7S50 and the Zynq-7000's but the XC7Z010 / XC7Z020 (#1649, #3895, #4680, #6842) |
+| AMD Vivado ML Standard | `server/vivado.js` runs it; the user installs it | No: another tool, the 7-series' vendor flow and the only one of the Kintex-7, the Spartan-7's parts but the XC7S50 and the Zynq-7000's but the XC7Z007S / XC7Z010 / XC7Z020 (#1649, #3895, #4680, #4692, #6842) |
 
 ## The process
 
@@ -144,7 +144,7 @@ The plan is in #1953 and #2315. For the open toolchains:
 | GateMate | `synth_gatemate -luttree -nomx8` | nextpnr-himbaechel-gatemate | `gmpack`, Project Peppercorn | CCF | Works: local server and browser, downloaded on first use (4 MB); the CCGM1A1 and CCGM1A2, Cologne Chip's evaluation board and the examples on it (#2431); its board not programmed from Silinx (openFPGALoader's); its Post-Synthesis model (Silinx's models of the CC_ cells), no Post-Place & Route one; the CCGM1A2 by router1, slowly, below |
 | Gowin | `synth_gowin -nowidelut` | nextpnr-himbaechel-gowin | `gowin_pack`, Silinx's JavaScript port of Apicula's (`src/fpga/gowin/`) | CST | Works: local server and browser, downloaded on first use (32 MB); the GW1NR-9C, the Tang Nano 9K and the examples on it, their `.fs` Apicula's byte for byte (the GW2AR-18C's on the Tang Nano 20K too, #6641, the GW2A-18C's on the Tang Primer 20K and the GW5A-25A's on the Tang Primer 25K, #6642, the GW1NSR-4C's on the Tang Nano 4K, #6961, and the GW1NZ-1's on the Tang Nano 1K, #6984, its BANDGAP), the rPLL and the oscillator too (#2303); their boards programmed by the local server's openFPGALoader or the browser over WebUSB (SRAM, #2298; the Tang Primer 25K's GW5A as openFPGALoader loads it, #7043; the Tang Nano 20K's through its BL616, #7134; the Tang Nano 4K and the Tang Nano 1K by openFPGALoader only) |
 | Cyclone V | `synth_intel_alm -nodsp` | nextpnr-mistral, `@silinx/nextpnr-mistral` | Mistral's, written by nextpnr-mistral (`.rbf`) | QSF | An experimental family (#5377): local server (beside Intel Quartus Prime), downloaded on first use (66 MB), the browser edition wired but not yet measured (about 2.9 GB of memory); the 5CEBA2 / A4 and the 5CSxA5 / A6, the DE0-CV, the DE1-SoC and the DE10-Nano and the examples on them; no DSP blocks; the `.rbf` not yet checked on a board |
-| Xilinx 7-series (Artix-7, Zynq-7000's PL, Spartan-7's XC7S50) | `synth_xilinx` | nextpnr-himbaechel's xilinx, `@silinx/nextpnr-himbaechel-xc7` (#3143) | Silinx, from nextpnr's FASM on Project X-Ray's database (#3144) | XDC | An experimental family (#3146): the Basys 3's XC7A35T and the Nexys A7's XC7A100T (#3145), the Zybo Z7's and the Arty Z7's XC7Z020 / XC7Z010, the PYNQ-Z1's and the PYNQ-Z2's XC7Z020, the Cora Z7-10's XC7Z010 (their programmable logic, the family `zynq`'s back end the 7-series', #4680, #4681, #4682) in the local server (AMD Vivado the default there) and in the browser (#3143: the Basys 3's `.bit` the local server's byte for byte); its timing nextpnr's estimate; every example on these boards, its size and speed below (#3147) |
+| Xilinx 7-series (Artix-7, Zynq-7000's PL, Spartan-7's XC7S50) | `synth_xilinx` | nextpnr-himbaechel's xilinx, `@silinx/nextpnr-himbaechel-xc7` (#3143) | Silinx, from nextpnr's FASM on Project X-Ray's database (#3144) | XDC | An experimental family (#3146): the Basys 3's XC7A35T and the Nexys A7's XC7A100T (#3145), the Zybo Z7's and the Arty Z7's XC7Z020 / XC7Z010, the PYNQ-Z1's and the PYNQ-Z2's XC7Z020, the Cora Z7's XC7Z010 / XC7Z007S (their programmable logic, the family `zynq`'s back end the 7-series', #4680, #4681, #4682) in the local server (AMD Vivado the default there) and in the browser (#3143: the Basys 3's `.bit` the local server's byte for byte); its timing nextpnr's estimate; every example on these boards, its size and speed below (#3147) |
 
 Done: the routed design is opaque to the orchestrator (#2384); XDL and `open/routed.xdl` are the Xilinx back ends'. The
 constraints are one model (`constraints.js`, #2385): the back end says its format, a reader and a writer, UCF by default; the
@@ -264,6 +264,15 @@ Silinx's: no DRC error, one net with no routable load (RTSTAT-10, a warning), it
 the comparison handles: a port of one bit (`btn(0 downto 0)`) is a scalar in Silinx's netlist, its pin named so in the
 XDC Vivado reads; and Silinx's `.bit` was not compressed where the board's XDC asks for it (BITSTREAM.GENERAL.COMPRESS),
 Vivado's is: it is now, in Vivado's packets (#3876, about 300 KB on the Basys 3, as Vivado's).
+
+The Zynq-7000's XC7Z007S (#4692) has no database of its own: it is the XC7Z010's die, so nextpnr takes the XC7Z010's chip
+database, the bitstream its bit database under the XC7Z007S's name and ID code (0x03723093), and the flow holds a design to
+the part's own counts (DS190), its block RAMs and DSPs before Place & Route
+(`packages/silinx-fpga/src/fpga/xc7/die.js`). That it is the same die is openXC7's comparison of the two in Vivado 2024.1
+(prjxray-db's pull request 29: the same frame data, tiles, sites and pins, no site barred, a bitstream the same but for the ID code) and
+U-Boot's one length for both parts' bitstreams, 16,669,920 bits. Silinx's own check of it, Vivado's `.bit` of stopwatch for
+the Cora Z7-07S against Silinx's (`test/vivado/xc7z007s.test.js`: the ID code, the length, the frames, the pins), is in the weekly Vivado
+tests and has not run yet; no board has been tried.
 
 The Spartan-7's XC7S50 (#6842, nextpnr-xc7 0.6.0: the Arty S7-50, the Boolean, the Urbana, every example with lock) is
 compared the same way: Silinx's open flow takes 1,185–1,258 LUTs against Vivado's 1,356–1,420, its netlist placed by

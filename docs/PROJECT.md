@@ -597,7 +597,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   write a test bench as a module with initial blocks, tasks and $display".
 * `synthTool`: `'silinx'` (the Silinx toolchain: Yosys, nextpnr's place & route, Silinx's bitstream),
   `'quartus'` (Intel Quartus Prime, the Intel FPGAs of the local server, #5378) or `'vivado'` (AMD Vivado, the 7-series devices of the local server: the Artix-7's and the
-  Zynq-7000's XC7Z010 / XC7Z020's and the Spartan-7's XC7S50's default, #4680, #6842, the Kintex-7's and the other Spartan-7 and Zynq-7000 parts' only one, #3895); without it, its device's default. `'xst'` (Xilinx ISE's XST), a project's before #6940, is read
+  Zynq-7000's XC7Z007S / XC7Z010 / XC7Z020's and the Spartan-7's XC7S50's default, #4680, #4692, #6842, the Kintex-7's and the other Spartan-7 and Zynq-7000 parts' only one, #3895); without it, its device's default. `'xst'` (Xilinx ISE's XST), a project's before #6940, is read
   as the Silinx toolchain's (core/family-profile.js projectToolchain), its console saying so when it opens. Design
   Properties' Toolchain offers its device's (`core/family-profile.js` toolchainsFor).
   **SystemVerilog by toolchain** (#8034, phase 3, the maintainer's D4: SystemVerilog on every board): a `.sv` source
