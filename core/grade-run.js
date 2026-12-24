@@ -4,6 +4,7 @@
 // terminal shows, as text; a text or a pattern looked for in what was received. Nothing here compiles a source: the page's
 // bench worker takes it too (core/bench-host.js). Isomorphic.
 import { disposeSystem, bytesText } from './bench-run.js';
+import { engineOf } from './bench-contract.js';
 import { runSteps } from './bench-stimulus.js';
 import { nsText } from './bench-expect.js';
 import { entryNs, textPattern } from './grade-program-format.js';
@@ -59,7 +60,7 @@ export async function runTest(test, { seconds }, { make, stimulus, look, what = 
   }
   const { run } = bench;
   try {
-    let steps;
+    let steps, wrong = false;
     try { steps = stimulus(bench, end * 1e3); } catch (e) { if (e.refused) return { refused: e.refused }; throw e; }
     const expects = test.expect.map(e => ({ e, ns: entryNs(e) ?? end })).sort((a, b) => a.ns - b.ns);
     for (const { e, ns } of expects) {
@@ -67,11 +68,13 @@ export async function runTest(test, { seconds }, { make, stimulus, look, what = 
       if (run.sim.finished) break;
       const seen = await look(bench, e, ns, deadline);
       if (seen?.late) return late;
-      if (seen) break;
+      if (seen) { wrong = true; break; }
     }
     const errors = run.sim.messages('error');
     if (errors.length) return { refused: { verdict: 'RE', messages: errors.slice(0, 3) } };
     if (run.sim.finished) return { refused: { verdict: 'RE', messages: [`${RUN_TEXT[what].stopped} ${nsText(run.sim.now / 1e3)} (${run.sim.finished.why})`] } };
-    return { warnings: [...new Set(run.sim.messages('warning'))].slice(0, 3).map(w => `WARNING: ${w}`) };
+    // (an expectation not met while a Zynq's program waits for its function in the PL: said, as Simulate Bench says it, #9996)
+    const waiting = !wrong ? [] : [...run.sim.nodes].map(([id, a]) => [id, engineOf(a).waitedFor?.()]).filter(([, text]) => text).map(([id, text]) => `${id}: ${text}`);
+    return { warnings: [...waiting, ...new Set(run.sim.messages('warning'))].slice(0, 3).map(w => `WARNING: ${w}`) };
   } finally { disposeSystem(run); }
 }

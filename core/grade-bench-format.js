@@ -41,8 +41,7 @@ export function readBench(text, path = BENCH_PATH, files = new Map()) {
 export const exerciseBench = bench => readBench(JSON.stringify(bench.circuit));
 
 // why a device cannot be graded, or null
-const deviceRefusal = n => (isFpga(n) && n.psFn ? `${n.id}: a function of its program in the PL is not graded`
-  : isFpga(n) && !resolveBoard(n.board) ? `${n.id}: a device on no board is not graded (an exercise of its top module, with its "ports", needs no board)` : null);
+const deviceRefusal = n => (isFpga(n) && !resolveBoard(n.board) ? `${n.id}: a device on no board is not graded (an exercise of its top module, with its "ports", needs no board)` : null);
 
 /** The bench a new exercise of a project grades (`files`: its texts by path): { circuit, devices }, { error }, or null (fewer
  *  than two devices on it, and no Zynq whose processors run, #9996: its program or its top module is graded). */

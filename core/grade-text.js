@@ -112,7 +112,6 @@ export const MESSAGES_PT = [
   [/^(\S+): no top module$/, '$1: sem módulo de topo'],
   [/^(\S+): no program of its processing system, which this exercise's device runs$/, '$1: sem programa do seu sistema de processamento, que o dispositivo deste exercício executa'],
   [/^(\S+): a program of its processing system, which this exercise's device does not run$/, '$1: um programa do seu sistema de processamento, que o dispositivo deste exercício não executa'],
-  [/^(\S+): a function of its program in the PL is not graded$/, '$1: uma função do seu programa na PL não é avaliada'],
   [/^the FPGAs of a bench run where Yosys is$/, 'as FPGAs de uma bancada são executadas onde há o Yosys'],
   [/^(\S+): its module does not compile for the simulation: (.*)$/s, '$1: o seu módulo não compila para a simulação: $2'],
   [/^the bench cannot run: (.*)$/s, 'a bancada não pode ser executada: $1'],

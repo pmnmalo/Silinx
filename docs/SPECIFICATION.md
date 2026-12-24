@@ -4822,9 +4822,14 @@ the project's bench. A Zynq whose processors run
 the place of the exercise's, as its module and its constraints file do; the program is checked by the C interpreter that runs it (an
 error a Compile Error at its line), needs `c` among the languages allowed, and runs in a Worker of the grading process, with no
 compiler; an expectation's pin is the module's, an EMIO line's or a PS LED's on the MIO. A PS program that one of the two devices,
-the exercise's and the submission's, has and the other has not is an Interface Error, and so are a map that does not fit the
-module and a function in the PL (`psFn`), not graded yet. Its new exercise's run is of 20 ms, the C interpreter doing 666 000
-steps in each millisecond; its starter has an empty program, and no map nor EMIO lines. A `run` test past its time limit, of a
+the exercise's and the submission's, has and the other has not is an Interface Error, and so is a map that does not fit the
+module. The submission's function in the PL (its `psFn`) is its own as its program is: `prepareFunction` (`core/grade-zynq.js`)
+makes its hardware by Silinx HLS and Yosys before any test, as Simulate Bench does, and the run is given its registers and its
+netlist (`systemInputs`' `plFns`), so the page's bench worker compiles nothing. Its source missing, refused by Silinx HLS or not
+compiling is a Compile Error, a name its module or its register map has an Interface Error. Whether the exercise's bench or the
+submission's has one is not compared: the tests see what the program does. An expectation not met while the program waits for
+the function has Simulate Bench's line of it after its message. Its new exercise's run is of 20 ms, the C interpreter doing 666 000
+steps in each millisecond; its starter has an empty program, and no map, EMIO lines nor function in the PL. A `run` test past its time limit, of a
 program or of a bench, says how many milliseconds of its run had been simulated. Not graded is a device
 on no board, by decision (#9996): what a course would grade there is its module, and a module's exercise (`top`, `ports`) needs no
 board; the refusal says so.

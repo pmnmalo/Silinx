@@ -256,14 +256,18 @@ A Zynq board can be graded with its program and its programmable logic running t
 PYNQ-Z1, the PYNQ-Z2). It is a bench's exercise, even when the Zynq is its only device: **New Exercise** makes one in a project whose Zynq
 has a PS program.
 
-- The submission's own files are run: its program (`zybo/ps/main.c`), its module, its constraints file, its PS register map
-  and its EMIO lines.
+- The submission's own files are run: its program (`zybo/ps/main.c`), its module, its constraints file, its PS register map,
+  its EMIO lines, and its function in the PL when it has one (**Move Function to the PL**).
 - An expectation names the board's pins, whichever side drives them: `LED0` of the module or of an EMIO line, and the
   processors' own LED (`LD4` on the Zybo Z7). The text the program prints is read on a terminal of the bench, wired to the
   board's PS UART as in the example `uart-zynq`. `gpio-zynq` shows a switch and an LED on EMIO lines.
 - `allow.languages` needs `c` beside the HDL.
 - A program with an error is a Compile Error at its line. The program is one C file, with none of your own headers. A register
   map that does not fit the module is an Interface Error.
+- A function in the PL runs as the hardware Silinx HLS makes of its source (`zybo/gcd.c`), for the clocks it takes. A source that
+  is not there, or that Silinx HLS refuses, is a Compile Error. The tests see only what the program does, so they do not say
+  whether a function is in the PL or still in the program: ask for it in the statement, and look at the project. When a text or a
+  level is not the expected one and the program was still waiting for its function, the report says so.
 
 What to know before writing its tests:
 
@@ -275,10 +279,13 @@ What to know before writing its tests:
   Give a blinking LED a short period for the exercise.
 - The program's time is approximate: each step of the simulation is one clock of the processor, not an instruction's. Leave room
   in the times.
-- The simulated UART receives nothing, so a test cannot send a text to the program: use the board's switches and buttons.
+- The simulated UART receives nothing, so a test cannot send a text to the program: use the board's switches and buttons, which
+  the program reads on EMIO lines or through the register map.
+- The processors' own buttons (`BTN4` and `BTN5` on the Zybo Z7) are not simulated, so a test cannot press them.
 - The program can use the UART, the GPIO and the registers in the PL. An address of anything else is a Runtime Error that
-  says the address.
-- A function moved into the PL (Move Function to the PL) is not graded yet.
+  says the address. Interrupts are not simulated: the program must read what it waits for in a loop.
+- The starter project has an empty program, with no register map, no EMIO lines and no function in the PL, even when the
+  exercise's bench has them. The student makes them, so the statement must say which registers and which pins to use.
 
 A device on no board is not graded. Grade its top module instead: an exercise with `top` and `ports` needs no board, and has
 more kinds of test.

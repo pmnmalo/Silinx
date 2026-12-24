@@ -13,7 +13,7 @@ import { ucfPort } from './board-constraints.js';
 import { netlistOf } from './compiled-sim.js';
 import { benchDevices, benchRunProblems, deviceBoard, exerciseBench, gradesWiring, readBench } from './grade-bench-format.js';
 import { runBenchTest } from './grade-bench-run.js';
-import { prepareZynq, withoutPs } from './grade-zynq.js';
+import { prepareFunction, prepareZynq, withoutPs } from './grade-zynq.js';
 import { prepareProgram } from './grade-program.js';
 import { prepareDesign } from './grade-design.js';
 import { loadCircuitHdl, needsCircuitHdl } from './circuit-hdl-lazy.js';   // (#9987)
@@ -42,7 +42,7 @@ function deviceDesign(ex, submission, files, node) {
 
 /**
  * A submission's bench made ready for its tests, as prepareProgram a program: { verdict: null | 'CE' | 'IE' | 'GE',
- * messages, warnings, sources: [], bench: { system, text (its circuit's), files (its programs'), ports and netlists (each FPGA's, by its id) } }.
+ * messages, warnings, sources: [], bench: { system, text (its circuit's), files (its programs'), ports and netlists (each FPGA's, by its id), plFns (each Zynq's function in the PL, prepareFunction's) } }.
  * `tools`: the processors' compilers; `yosys`: Yosys's run, for the FPGAs' netlists.
  */
 export async function prepareBench(ex, submission, { tools = {}, yosys = null } = {}) {
@@ -60,7 +60,7 @@ export async function prepareBench(ex, submission, { tools = {}, yosys = null } 
   if (wrong.length) return fail('IE', wrong);
   // (its FPGAs' pins those of their constraints files)
   const onPins = withNodePins(own.system, Object.fromEntries(files)).system.nodes;
-  const ports = {}, netlists = {}, programs = new Map(), made = {};
+  const ports = {}, netlists = {}, plFns = {}, programs = new Map(), made = {};
   // (every device's errors said, the first verdict the submission's)
   for (const { id } of want) {
     const node = own.system.nodes.find(n => n.id === id);
@@ -73,7 +73,7 @@ export async function prepareBench(ex, submission, { tools = {}, yosys = null } 
       if (zynq.verdict) { fail(res.verdict ?? zynq.verdict, [...res.messages, ...zynq.messages]); continue; }
       for (const [p, text] of zynq.files) programs.set(p, text);
       ports[id] = prep.design.top.ports.map(ucfPort).map(p => ({ name: p.name, dir: p.dir, width: p.width }));   // (by its device: two devices' tops may have one name, #10308)
-      made[id] = { design: prep.design, zynq: zynq.fields };
+      made[id] = { design: prep.design, zynq: zynq.fields, node: onPins.find(n => n.id === id) };
     } else {
       const { firmware, python, files: texts } = prep.program, name = python ? firmware : `${id}/build/${id}.hex`;
       for (const [p, text] of texts) programs.set(python ? p : name, text);
@@ -82,9 +82,14 @@ export async function prepareBench(ex, submission, { tools = {}, yosys = null } 
   }
   if (res.verdict) return res;
   for (const [id, m] of Object.entries(made)) {
-    if (!m.design) continue;
+    const source = m.zynq?.psFn;   // (its program's function in the PL, #9996, beside its design)
+    if (!m.design && !source) continue;
     if (!yosys) return fail('GE', ['the FPGAs of a bench run where Yosys is']);
-    try { netlists[id] = await netlistOf(m.design, { run: yosys }); } catch (e) { return fail('CE', [`${id}: its module does not compile for the simulation: ${e.message}`]); }
+    if (m.design) try { netlists[id] = await netlistOf(m.design, { run: yosys }); } catch (e) { return fail('CE', [`${id}: its module does not compile for the simulation: ${e.message}`]); }
+    if (!source) continue;
+    const f = await prepareFunction(m.node, files.get(source), yosys);
+    if (f.error) return fail('CE', [f.error]);
+    plFns[id] = f;
   }
   // (the exercise's bench with the submission's devices on it, or the submission's own; an FPGA's pins its constraints file's)
   const base = gradesWiring(ex) ? own : given;
@@ -98,7 +103,7 @@ export async function prepareBench(ex, submission, { tools = {}, yosys = null } 
   const pinned = withNodePins({ ...base.system, nodes }, Object.fromEntries(files));
   const lacks = pinned.problems.map(p => p.message);
   res.warnings.push(...lacks);
-  res.bench = { system: pinned.system, text: JSON.stringify(base.circuit), files: programs, ports, netlists, lacks };
+  res.bench = { system: pinned.system, text: JSON.stringify(base.circuit), files: programs, ports, netlists, plFns, lacks };
   return res;
 }
 
