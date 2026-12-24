@@ -12,8 +12,8 @@ import { deviceFamily } from '../packages/silinx-fpga/src/parts.js';
 
 // Which pins of a 3.3 V processor take 5 V, by its chip, pin by pin from its data sheet: `yes` those it says do, `when` on what
 // condition, `no` those it says do not ('*': every one), `source` where it says it. A pin in neither, or a chip not here (the
-// RP2040, the nRF52833), is not known, and is taken as one that does not. The 5 V boards' chips (the Arduinos', the PICDEM 2 Plus's) are not here:
-// their pins are at 5 V.
+// RP2040, the nRF52833), is not known, and is taken as one that does not. A 5 V board's pins (the Arduinos', the PICDEM 2 Plus's) are
+// at 5 V: nothing of them is said, whatever its chip has here for a board of it at 3.3 V.
 const TOLERANCE = {
   PIC24FJ1024GB610: { source: 'DS30010074H, table 11-2 (RC12 in neither row)', when: 'as a digital input',
     yes: 'RA0-5 RA14-15 RC1-3 RD0-5 RD8-15 RE0-3 RE5-8 RF0-8 RF12-13 RG0-1 RG12-15', no: 'RA6-7 RA9-10 RB0-15 RC4 RC13-15 RD6-7 RE4 RE9 RG2-3 RG6-9' },
@@ -28,6 +28,8 @@ const TOLERANCE = {
   'ESP32-S3': { source: 'ESP32-S3 datasheet 2.2, table 5-4 (VIH up to VDD + 0.3 V)', no: '*' },
   ESP8266EX: { source: 'ESP8266EX datasheet 7.1, table 5-1 (VIH up to 3.6 V)', no: '*' },
   nRF52840: { source: 'NINA-B3 data sheet R15 (the Nano\'s module), table 23 (VIH up to VCC); Arduino\'s ABX00071, section 1 (not 5 V tolerant)', no: '*' },
+  ATmega328P: { source: 'DS40002061B, section 30.1, absolute maximum ratings (VCC + 0.5 V)', no: '*' },
+  ATmega32U4: { source: 'Atmel-7766J, section 29.1, absolute maximum ratings (VCC + 0.5 V)', no: '*' },
   MSP430G2553: { source: 'SLAS735J, absolute maximum ratings (VCC + 0.3 V)', no: '*' },
   MSP430FR2433: { source: 'SLASE59F, absolute maximum ratings (VCC + 0.3 V)', no: '*' },
 };
@@ -36,34 +38,44 @@ const listed = (list, pin) => list === '*' || (list ?? '').split(' ').some((x) =
   const m = /^([A-Z]+)(\d+)(?:-(\d+))?$/.exec(x), p = /^([A-Z]+)(\d+)$/.exec(pin);
   return !!m && !!p && m[1] === p[1] && Number(p[2]) >= Number(m[2]) && Number(p[2]) <= Number(m[3] ?? m[2]);
 });
-const tolerant = (chip, pin) => { const t = TOLERANCE[chip]; return listed(t?.yes, pin) ? true : listed(t?.no, pin) ? false : null; };
+const toleranceOf = (b) => (b.vio < 5 ? TOLERANCE[b.mcu] ?? null : null);
+const tolerant = (b, pin) => { const t = toleranceOf(b); return listed(t?.yes, pin) ? true : listed(t?.no, pin) ? false : null; };
 
 // The highs a pin gives and needs (#5498), from its chip's data sheet, by its I/O standard ('': a chip of one): `vih` the least
 // voltage an input reads high, `voh` the least an output's high is (V); `pins`: a chip whose pins differ, [the pins, theirs].
-// Not here: not known, never guessed.
-const ESP32_C3_S3 = { '': { vih: 2.475, voh: 2.64 } };   // (0.75 VDD, 0.8 VDD, at 3.3 V)
+// A processor's are at its board's supply (its row's `vio`): `at` the one they are told for, or `of` it, by the data sheet's
+// formula from `from` to `to`; at another, not known. Not here: not known, never guessed.
+const ESP32_C3_S3 = { at: 3.3, '': { vih: 2.475, voh: 2.64 } };   // (0.75 VDD, 0.8 VDD)
+const volts = (v) => Math.round(v * 1000) / 1000;
 const HIGHS = {
   // DS312 v4.2, tables 80 (VIH) and 81 (VOH: VCCO - 0.4 V, VCCO at its nominal)
   spartan3e: { LVTTL: { vih: 2, voh: 2.4 }, LVCMOS33: { vih: 2, voh: 2.9 }, LVCMOS25: { vih: 1.7, voh: 2.1 }, LVCMOS18: { vih: 0.8, voh: 1.4 },
     LVCMOS15: { vih: 0.8, voh: 1.1 }, LVCMOS12: { vih: 0.7, voh: 0.8 } },
-  // DS40002061B, table 30-1 (VIH: 0.6 VCC from 2.4 V to 5.5 V, VCC the board's 5 V; its VOH is given at 20 mA alone: left out)
-  ATmega328P: { '': { vih: 3 } },
-  // DS40002211A, section 31.1 (VIH: 0.6 VCC from 2.4 V to 5.5 V; its VOH at 20 mA alone)
-  ATmega2560: { '': { vih: 3 } },
-  // Atmel-7766J, table 29-1 (VIH: 0.2 VCC + 0.9 V, an LVTTL level, unlike the other two's; its VOH at 10 mA alone)
-  ATmega32U4: { '': { vih: 1.9 } },
+  // DS40002061B, table 30-1 (VIH: 0.6 VCC from 2.4 V to 5.5 V; its VOH is given at 20 mA at 5 V and 10 mA at 3 V alone: left out)
+  ATmega328P: { from: 2.4, to: 5.5, of: (vcc) => ({ vih: volts(0.6 * vcc) }) },
+  // DS40002211A, section 31.1 (VIH: 0.6 VCC from 2.4 V to 5.5 V; its VOH at the same loads alone)
+  ATmega2560: { from: 2.4, to: 5.5, of: (vcc) => ({ vih: volts(0.6 * vcc) }) },
+  // Atmel-7766J, table 29-1 (VIH: 0.2 VCC + 0.9 V from 2.7 V to 5.5 V, an LVTTL level, unlike the other two's; its VOH at 10 mA
+  // at 5 V and 5 mA at 3 V alone)
+  ATmega32U4: { from: 2.7, to: 5.5, of: (vcc) => ({ vih: volts(0.2 * vcc + 0.9) }) },
   // DS39582C, section 17.2, at 5 V (VIH: a TTL input's D040, a Schmitt trigger's D041, 0.8 VDD, RC3's and RC4's D044, 0.7 VDD;
   // VOH: D090, VDD - 0.7 V) and table 1-3 (which is which; RB0 a Schmitt trigger as its interrupt's alone); RA4's output an
   // open drain: no high of its own
-  PIC16F877A: { pins: [['RA0-3 RA5 RB0-7', { vih: 2, voh: 4.3 }], ['RA4', { vih: 4 }], ['RC3-4', { vih: 3.5, voh: 4.3 }], ['RC0-2 RC5-7 RD0-7 RE0-2', { vih: 4, voh: 4.3 }]] },
+  PIC16F877A: { at: 5, pins: [['RA0-3 RA5 RB0-7', { vih: 2, voh: 4.3 }], ['RA4', { vih: 4 }], ['RC3-4', { vih: 3.5, voh: 4.3 }], ['RC0-2 RC5-7 RD0-7 RE0-2', { vih: 4, voh: 4.3 }]] },
   // the ESP32-C3's datasheet 2.5 and the ESP32-S3's 2.2, tables 5-4, the modules' of the DevKits too
   'ESP32-C3': ESP32_C3_S3, 'ESP32-C3-MINI-1': ESP32_C3_S3, 'ESP32-S3': ESP32_C3_S3, 'ESP32-S3-WROOM-1': ESP32_C3_S3,
   // ESP8266EX datasheet 7.1, table 5-1 (VIH: 0.75 VIO; VOH: 0.8 VIO; at 3.3 V), its GPIOs' (its board's A0 an analog input alone)
-  ESP8266EX: { pins: [['GPIO0-16', { vih: 2.475, voh: 2.64 }]] },
+  ESP8266EX: { at: 3.3, pins: [['GPIO0-16', { vih: 2.475, voh: 2.64 }]] },
   // NINA-B3 data sheet R15 (UBX-17052099), table 23 (VIH: 0.7 VCC; VOH: VCC - 0.4 V; at 3.3 V)
-  nRF52840: { '': { vih: 2.31, voh: 2.9 } },
+  nRF52840: { at: 3.3, '': { vih: 2.31, voh: 2.9 } },
 };
-const highs = (chip, std, pin) => ({ vih: null, voh: null, ...(HIGHS[chip]?.pins?.find(([list]) => listed(list, pin))?.[1] ?? HIGHS[chip]?.[std ?? '']) });
+const NONE = { vih: null, voh: null };
+const fpgaHighs = (kind, std) => ({ ...NONE, ...HIGHS[kind]?.[std ?? ''] });
+function mcuHighs({ mcu: chip, vio }, pin) {
+  const h = HIGHS[chip];
+  if (h?.of) return { ...NONE, ...(vio >= h.from && vio <= h.to ? h.of(vio) : null) };
+  return { ...NONE, ...(h?.at === vio ? h?.pins?.find(([list]) => listed(list, pin))?.[1] ?? h?.[''] : null) };
+}
 
 // a clock's frequency by its period as a resource says it ('20 ns'), or null
 const hzOf = (period) => { const m = /^([\d.]+)\s*ns$/.exec(period ?? ''); return m ? Math.round(1e9 / Number(m[1])) : null; };
@@ -89,7 +101,7 @@ function fpgaBoard({ board, device, resources }) {
     for (const p of r.pins) {
       // (a pin's own standard, else its resource's, #9910)
       const id = String(p).toUpperCase(), std = r.pinIostandards?.[p] || r.iostandard || null;
-      pins.set(id, { id, label: pins.get(id)?.label ?? (r.label || r.name), std, volts: ioVolts(std), tolerant: null, ...highs(kind, std, id) });
+      pins.set(id, { id, label: pins.get(id)?.label ?? (r.label || r.name), std, volts: ioVolts(std), tolerant: null, ...fpgaHighs(kind, std) });
     }
   }
   return { id: board.id, name: board.name, class: classOf(kind), kind, pins, tolerance: null, connectors: connectorsOf(board.id),
@@ -97,8 +109,8 @@ function fpgaBoard({ board, device, resources }) {
 }
 
 // a processor board's (its clock its chip's own: no pin of the board)
-const mcu = (b) => ({ id: b.id, name: b.name, class: 'mcu', kind: boardKind(b), pins: new Map(b.pins.map((id) => [id, { id, label: null, std: null, volts: b.vio ?? null, tolerant: tolerant(b.mcu, id), ...highs(b.mcu, null, id) }])),
-  tolerance: TOLERANCE[b.mcu] ? { source: TOLERANCE[b.mcu].source, when: TOLERANCE[b.mcu].when ?? null } : null,
+const mcu = (b) => ({ id: b.id, name: b.name, class: 'mcu', kind: boardKind(b), pins: new Map(b.pins.map((id) => [id, { id, label: null, std: null, volts: b.vio ?? null, tolerant: tolerant(b, id), ...mcuHighs(b, id) }])),
+  tolerance: toleranceOf(b) && { source: toleranceOf(b).source, when: toleranceOf(b).when ?? null },
   connectors: connectorsOf(b.id), clocks: [{ name: b.mcu, pin: null, hz: b.clockHz }] });
 
 /**
