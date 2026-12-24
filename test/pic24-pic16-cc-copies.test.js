@@ -105,6 +105,10 @@ test('#10325 withoutCopies leaves what would read, write or order otherwise: vol
   kept(mov(t, p), mov(INDF, q), add(z, t, q));
   kept(add(t, q, z), mov(at(object('r')), INDF), mov(p, t));
   kept(add(t, q, z), mov(at(object('r')), U), mov(V, t));
+  // a pointer to a const may read the variable that the result goes to
+  const from = { name: 'from', size: 2, fn: f }, fetch = { o: 'fetch', d: at(object('r')), a: at(from), n: 1 };
+  kept(add(t, q, z), fetch, mov(p, t));
+  kept(add(t, q, z), fetch, mov(V, t));
   // g's memory and h's may be the same
   const [ofG, ofH] = [g, h].map((fn) => at({ name: 'k', size: 1, fn }));
   kept(mov(t, ofG), mov(ofH, p), add(z, t, q));

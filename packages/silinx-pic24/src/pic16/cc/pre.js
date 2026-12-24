@@ -2,7 +2,7 @@
 // #pragma config settings apart. The headers <xc.h>, <stdint.h>, <stddef.h>, <stdbool.h> and <string.h> have no text: their names are the compiler's (names.js, library.js).
 
 import { tokens, charValue, intValue } from './lex.js';
-import { CompileError } from './report.js';
+import { CompileError, EndError } from './report.js';
 
 const HEADERS = {
   // (the delays: a constant number of cycles, by the program's _XTAL_FREQ)
@@ -14,30 +14,36 @@ const HEADERS = {
   'string.h': '#define NULL ((void *)0)',
   'stdbool.h': '#define bool _Bool\n#define true 1\n#define false 0',
 };
-const MAX_DEPTH = 32;
+// (a source's files one inside another, and its tokens with its #includes and its macros done: far more than any chip's program takes)
+const MAX_DEPTH = 32, MAX_TOKENS = 200000, FILE = 100;   // (FILE: what a file counts for, an empty one too)
 
 /** files: name → text; main: the source's name. { out (the tokens), headers (the compiler's own that it includes), configs
  *  ([{ name, value, at }]) }. */
 export function preprocess(files, main, report) {
   const macros = new Map(), out = [], headers = new Set(), configs = [];
+  let count = 0;
+  const grow = (n, at) => { count += n; if (count > MAX_TOKENS) throw new EndError(at, `this source grows past ${MAX_TOKENS} tokens with its #includes and its macros`); };
 
   const lineOf = (list, i) => { let j = i + 1; while (j < list.length && !list[j].first) j++; return j; };
 
   function source(name, text, depth, at) {
-    if (depth > MAX_DEPTH) { report.error(at, `#include "${name}": over ${MAX_DEPTH} files deep, does it include itself?`); return; }
+    if (depth > MAX_DEPTH) throw new EndError(at, `#include "${name}": over ${MAX_DEPTH} files deep, does it include itself?`);
+    grow(FILE, at);
     const list = tokens(text, name, report), ifs = [];
+    if (depth) grow(list.length, at);
     const on = (but = ifs.length) => ifs.slice(0, but).every((s) => s.on);   // (-1: around the last)
     let run = [];   // (the tokens between two directives: a macro's arguments may be on several lines)
-    const flush = () => { out.push(...expand(run)); run = []; };
+    const flush = () => { for (const t of expand(run)) out.push(t); run = []; };
     for (let i = 0; i < list.length;) {
       const t = list[i];
       if (!(t.first && t.t === '#' && t.k === 'p')) { if (on()) run.push(t); i++; continue; }
       const end = lineOf(list, i), rest = list.slice(i + 1, end);
       i = end;
       flush();
+      report.where = () => t;
       if (!rest.length) continue;
       try { directive(rest[0], rest.slice(1), { ifs, on, name, depth }); } catch (e) {
-        if (!(e instanceof CompileError)) throw e;
+        if (!(e instanceof CompileError) || e instanceof EndError) throw e;
         report.error(e.at, e.message);
       }
     }
@@ -139,6 +145,7 @@ export function preprocess(files, main, report) {
     while (input.length) {
       const t = input.pop(), m = t.k === 'id' && !t.hide?.has(t.t) ? macros.get(t.t) : null;
       if (!m) { res.push(t); continue; }
+      report.where = () => t;
       const hide = new Set([...(t.hide ?? []), m.name]);
       let body = m.body;
       if (m.params) {
@@ -147,8 +154,10 @@ export function preprocess(files, main, report) {
         if (args.length === 1 && !args[0].length && !m.params.length) args.pop();
         if (args.length !== m.params.length) throw new CompileError(t, `${m.name} takes ${m.params.length} argument(s), not ${args.length}`);
         const done = args.map((a) => expand(a));
-        body = m.body.flatMap((b) => { const p = b.k === 'id' ? m.params.indexOf(b.t) : -1; return p < 0 ? [b] : done[p]; });
-      }
+        const given = m.body.map((b) => (b.k === 'id' ? done[m.params.indexOf(b.t)] : null) ?? [b]);
+        grow(given.reduce((n, g) => n + g.length, 0), t);
+        body = given.flat();
+      } else grow(body.length, t);
       // (its tokens are on the line that uses it)
       for (const b of [...body].reverse()) input.push({ ...b, file: t.file, line: t.line, first: false, hide: new Set([...(b.hide ?? []), ...hide]) });
     }

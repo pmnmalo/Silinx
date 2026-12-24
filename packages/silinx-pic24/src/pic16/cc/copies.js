@@ -20,6 +20,8 @@ const readsOf = (op) => READS.filter((k) => op[k]).map((k) => op[k]);
 const reads = (op, t) => readsOf(op).some((x) => x.obj === t);
 const whole = (op, t) => op.d?.obj === t && op.d.off === 0 && width(op) >= t.size;
 const throughFsr = (op) => ['load', 'store'].includes(op.o) || [op.d, ...readsOf(op)].some((x) => x?.sfr === 0);
+// (a fetch reads the data memory too, by a pointer to a const)
+const readsAnywhere = (op) => throughFsr(op) || op.o === 'fetch';
 const seen = (op) => APART.includes(op.o) || throughFsr(op) || ['getbit', 'setbit', 'setfield'].includes(op.o) || [op.d, ...readsOf(op)].some(isVolatile);
 
 // (two volatile variables that one expression reads: in either order)
@@ -114,7 +116,7 @@ class Copies {
         list[i] = rest ? { ...list[i], d: { ...x, off: x.off + w, size: rest }, a: { lit: 0 }, n: rest } : null;   // (its other bytes)
         return true;
       }
-      if (reads(op, t) || APART.includes(op.o) || (once ? seen(op) : throughFsr(op) && !x.obj.temp)) return false;
+      if (reads(op, t) || APART.includes(op.o) || (once ? seen(op) || readsAnywhere(op) : readsAnywhere(op) && !x.obj.temp)) return false;
       if (this.writesTo(op, x, n) || readsOf(op).some((y) => this.meet(y, y.size, x, n))) return false;
     }
     return false;
