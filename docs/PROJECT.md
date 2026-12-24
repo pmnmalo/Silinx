@@ -481,6 +481,12 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   `std_logic_vector`s, whose `=` tells an x from a 0; numbers and conditions, which have no x in VHDL, are not. The
   don't-care bits are an item's (`z`, `?`; of `casex`, `x` too): a `z` or `x` that a signal has in simulation is compared
   as it is.
+* **Initial values are translated** (#10243), both ways. Verilog to VHDL: what an `initial` block gives with constants (literals,
+  parameters, bits and parts, `for` loops, a memory's elements) is the value its signals are declared with, over that of their
+  own declarations; an output with one has an internal signal, `q_i`, as one the module reads. The rest of the block (delays,
+  a test bench's stimuli) is a process; a signal that both it and another block give a value is refused, with its line: VHDL
+  would resolve the two. VHDL to Verilog: an out port's default is its `reg`'s value, and a signal or an out port with a value
+  that nothing drives is a `reg`, a wire having none.
 * **SystemVerilog's interfaces and modports** (#8034, the maintainer's D6; phase 6) are parsed, elaborated, simulated and
   synthesized: as the sources are compiled, each interface is flattened into its signals
   (`packages/silinx-hdl/src/verilog/sv-interfaces.js`), so the simulation, the Silinx toolchain's synthesis and the
