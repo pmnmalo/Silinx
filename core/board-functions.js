@@ -23,7 +23,7 @@ import { i2cSignal } from '../packages/silinx-cortexm/src/rp2350-i2c.js';
 import { G2553_FUNCTIONS, FR2433_FUNCTIONS } from '../packages/silinx-msp430/src/ports.js';
 import { RP_PINS } from '../packages/silinx-pic24/src/pps.js';
 import { AN_PINS } from '../packages/silinx-pic24/src/adc.js';
-import { PIC16F877A, PIC16F627A, PIC16F628A, PIC16F648A, PIC16F88, PIC16F819, PIC16F818, PIC12F675, PIC12F629, PIC16F676, PIC16F630 } from '../packages/silinx-pic24/src/pic16/device.js';
+import { PIC16F877A, PIC16F627A, PIC16F628A, PIC16F648A, PIC16F88, PIC16F819, PIC16F818, PIC12F675, PIC12F629, PIC16F676, PIC16F630, PIC16F684 } from '../packages/silinx-pic24/src/pic16/device.js';
 
 const fn = (kind, name, role, run = true) => ({ kind, name, role, run });
 // (a pin its program gives any of the chip's buses, and, an output, a PWM)
@@ -70,12 +70,15 @@ function pic24(b, pin) {
 
 // a PIC16's: every function on a pin of its own, its engine's by its data sheet (the PIC16F877A's DS39582C, table 1-3; the
 // PIC16F627A's, PIC16F628A's and PIC16F648A's DS40044G, table 3-2; the PIC16F88's DS30487D, table 1-2; the PIC16F819's and PIC16F818's DS39598F, table 1-2;
-// the PIC12F675's and PIC12F629's DS41190G, the PIC16F676's and PIC16F630's DS40039F, tables 1-1): its CCP modules' PWM outputs, its USART and its MSSP, an I²C bus or an SPI one, which its
+// the PIC12F675's and PIC12F629's DS41190G, the PIC16F676's and PIC16F630's DS40039F, the
+// PIC16F684's DS41202F, tables 1-1): its CCP modules' PWM outputs, its USART and its MSSP, an I²C bus or an SPI one, which its
 // run leaves out (the USART's synchronous mode, the Parallel Slave Port and the comparators: no kind here)
 const F877A_SPI = { RC3: [fn('spi', 'SPI', 'sck', false)], RC4: [fn('spi', 'SPI', 'miso', false)], RC5: [fn('spi', 'SPI', 'mosi', false)], RA5: [fn('spi', 'SPI', 'ss', false)] };
 // (the PIC16F88's SSP, not run; the PIC16F819's and PIC16F818's on the same pins)
 const F88_SSP = { RB1: [fn('spi', 'SPI', 'miso', false), fn('i2c', 'I2C', 'sda', false)], RB2: [fn('spi', 'SPI', 'mosi', false)],
   RB4: [fn('spi', 'SPI', 'sck', false), fn('i2c', 'I2C', 'scl', false)], RB5: [fn('spi', 'SPI', 'ss', false)] };
+// (the PIC16F684's CCP1 is its P1A; its other outputs, not run)
+const F684_P1 = { RC4: [fn('pwm', 'P1B', 'out', false)], RC3: [fn('pwm', 'P1C', 'out', false)], RC2: [fn('pwm', 'P1D', 'out', false)] };
 // (a CCP's `other` pin: its configuration word's choice)
 const pic16 = (chip, own = {}) => (b, pin) => [...chip.ccps.filter((c) => c.pin === pin || c.other === pin).map((c) => fn('pwm', `CCP${c.n}`, 'out')), ...(own[pin] ?? []), ...rowBuses(b, pin)];
 
@@ -149,6 +152,7 @@ const CHIPS = {
   PIC16F819: F819(PIC16F819), PIC16F818: F819(PIC16F818),
   PIC12F675: { ...F675(PIC12F675), an: PIC12F675.analogPins }, PIC12F629: { ...F675(PIC12F629), noAdc: true },
   PIC16F676: { ...F675(PIC16F676, 'DS40039F'), an: PIC16F676.analogPins }, PIC16F630: { ...F675(PIC16F630, 'DS40039F'), noAdc: true },
+  PIC16F684: { source: 'PIC16F684 data sheet (DS41202F), table 1-1: core/board-functions.js; its A/D converter\'s pins and its CCP\'s: silinx-pic24\'s pic16/device.js', of: pic16(PIC16F684, F684_P1), an: PIC16F684.analogPins },
   RP2040: { source: 'RP2040 datasheet, GPIO functions: core/bench-sim-rp2040-buses.js', of: rp2040 },
   RP2350: { source: 'RP2350 datasheet, GPIO functions: silinx-cortexm\'s rp2350-io.js, rp2350-pwm.js', of: rp2350 },
   'ESP32-WROOM-32': ESP32('ESP32'), 'ESP32-C3-MINI-1': ESP32('ESP32-C3'), 'ESP32-S3-WROOM-1': ESP32('ESP32-S3'),

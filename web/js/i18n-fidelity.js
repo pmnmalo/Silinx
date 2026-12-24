@@ -207,6 +207,11 @@ const NOTES = {
     'o PIC16F88 instrução a instrução a Fosc / 4: os seus portos, o Timer0, o Timer1 e o Timer2, o PWM do CCP1, o modo assíncrono da USART, o conversor A/D, os comparadores e a sua referência, a EEPROM de dados, o oscilador interno de 31,25 kHz a 8 MHz, as interrupções, o Sleep, os resets e as palavras de configuração, da sua folha de dados (DS30487D), ainda não comparado com o simulador do MPLAB X',
   ...Object.fromEntries(['PIC16F819', 'PIC16F818'].map((chip) => [`the ${chip} instruction by instruction at Fosc / 4: its ports, Timer0, Timer1 and Timer2, CCP1's PWM, the A/D converter, the data EEPROM, the internal oscillator from 31.25 kHz to 8 MHz, interrupts, Sleep, resets and configuration word, from its data sheet (DS39598F), not yet checked against MPLAB X's simulator`,
     `o ${chip} instrução a instrução a Fosc / 4: os seus portos, o Timer0, o Timer1 e o Timer2, o PWM do CCP1, o conversor A/D, a EEPROM de dados, o oscilador interno de 31,25 kHz a 8 MHz, as interrupções, o Sleep, os resets e a palavra de configuração, da sua folha de dados (DS39598F), ainda não comparado com o simulador do MPLAB X`])),
+  "the PIC16F684 instruction by instruction at Fosc / 4: its ports PORTA and PORTC, PORTA's pull-ups and its interrupt on change, Timer0, Timer1 and its gate, Timer2, the PWM on RC5, the A/D converter, the two comparators and their reference, the data EEPROM, the internal oscillator from 31 kHz to 8 MHz, interrupts, Sleep, resets and configuration word, from its data sheet (DS41202F), not yet checked against MPLAB X's simulator":
+    'o PIC16F684 instrução a instrução a Fosc / 4: os seus portos PORTA e PORTC, os pull-ups e a interrupção por mudança do PORTA, o Timer0, o Timer1 e a sua porta (gate), o Timer2, o PWM em RC5, o conversor A/D, os dois comparadores e a sua referência, a EEPROM de dados, o oscilador interno de 31 kHz a 8 MHz, as interrupções, o Sleep, os resets e a palavra de configuração, da sua folha de dados (DS41202F), ainda não comparado com o simulador do MPLAB X',
+  "the watchdog's time-out, its clock's typical 31 kHz": 'o tempo do watchdog, os 31 kHz típicos do seu relógio',
+  "the PWM's other outputs and its automatic shutdown, the capture and compare modes, the oscillator's tuning (OSCTUNE), the ultra low-power wake-up, comparator C2 in step with Timer1, the two-speed start-up, the fail-safe clock monitor, the clock out on RA4":
+    'as outras saídas do PWM e a sua paragem automática, os modos de captura e de comparação, o ajuste do oscilador (OSCTUNE), o despertar de consumo ultrabaixo, o comparador C2 em sincronia com o Timer1, o arranque a duas velocidades, o monitor de falha do relógio, a saída de relógio em RA4',
   "the watchdog's time-out, its typical 16 ms": 'o tempo do watchdog, os seus 16 ms típicos',
   "the SSP (SPI, I²C), CCP1's capture and compare modes, the program memory's access, the oscillator's tuning (OSCTUNE), the clock out on RA6":
     'o SSP (SPI, I²C), os modos de captura e de comparação do CCP1, o acesso à memória de programa, o ajuste do oscilador (OSCTUNE), a saída de relógio em RA6',
@@ -280,6 +285,9 @@ const USES = {
   "the comparators' voltage reference (CVRCON's CVREN) is not emulated": 'a referência de tensão dos comparadores (CVREN de CVRCON) não é emulada',
   "the SSP (SSPCON's SSPEN: SPI, and I2C as a slave) is not emulated: RB1, RB2, RB4 and RB5 stay ports": 'o SSP (SSPEN de SSPCON: SPI, e I2C como periférico) não é emulado: RB1, RB2, RB4 e RB5 continuam portos',
   "the internal oscillator's calibration (OSCCAL) is not emulated: it stays at 4 MHz": 'a calibração do oscilador interno (OSCCAL) não é emulada: fica nos 4 MHz',
+  "the ultra low-power wake-up (PCON's ULPWUE) is not emulated: RA0 is not discharged": 'o despertar de consumo ultrabaixo (ULPWUE de PCON) não é emulado: RA0 não é descarregado',
+  "comparator C2's output in step with Timer1 (CMCON1's C2SYNC) is not emulated: it changes at once": 'a saída do comparador C2 em sincronia com o Timer1 (C2SYNC de CMCON1) não é emulada: muda de imediato',
+  "the PWM's automatic shutdown (ECCPAS) is not emulated: the PWM goes on": 'a paragem automática do PWM (ECCPAS) não é emulada: o PWM continua',
   "the internal oscillator's tuning (OSCTUNE) is not emulated: it stays at its calibrated frequency": 'o ajuste do oscilador interno (OSCTUNE) não é emulado: fica na sua frequência calibrada',
   "the Parallel Slave Port (TRISE's PSPMODE) is not emulated: PORTD and PORTE stay ports": 'o Parallel Slave Port (PSPMODE de TRISE) não é emulado: PORTD e PORTE continuam portos',
   // packages/silinx-msp430/src/system.js
@@ -457,6 +465,7 @@ const WARNINGS = {
   "RC3 (SCL) and RC4 (SDA) must be inputs in TRISC for the MSSP's I2C": 'RC3 (SCL) e RC4 (SDA) têm de ser entradas em TRISC para o I2C do MSSP',
   'an I2C bus collision (BCLIF): {}; is each line pulled up?': 'uma colisão no barramento I2C (BCLIF): {1}; cada linha tem a sua resistência de pull-up?',
   'the MSSP received a byte with the last one unread in SSPBUF: it is lost (SSPOV)': 'o MSSP recebeu um byte com o último por ler em SSPBUF: perde-se (SSPOV)',
+  "CCP{}'s PWM on more than one output (P1M {}) is not emulated: its pins stay ports": 'o PWM do CCP{1} em mais de uma saída (P1M {2}) não é emulado: os seus pinos continuam portos',
   'CCP{} in {} mode (CCP{}M {}) is not emulated: {} stays a port': 'o modo {2} do CCP{1} (CCP{3}M {4}) não é emulado: {5} continua um porto',
   "CCP{}'s PWM runs with {} an input in {}: the pin does not show it": 'o PWM do CCP{1} corre com {2} como entrada em {3}: o pino não o mostra',
   "{} program word(s) wider than 14 bits: is the .hex another family's?": '{1} palavra(s) de programa com mais de 14 bits: o .hex é de outra família?',

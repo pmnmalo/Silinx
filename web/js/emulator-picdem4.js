@@ -39,7 +39,7 @@ export const PICDEM4_PLACES = [
 ];
 
 // (the 14-pin chips, in the socket U5)
-const U5_14 = ['PIC16F676', 'PIC16F630'];
+const U5_14 = ['PIC16F676', 'PIC16F630', 'PIC16F684'];
 /** The board's drawing: its SVG's body, PICDEM4_ART's size; `chip` the device in its socket: U7, or U5, an 8-pin one in its upper pins. */
 export function picdem4Art(chip = 'PIC16F628A') {
   const small = /^PIC12/.test(chip), inU5 = small || U5_14.includes(chip);

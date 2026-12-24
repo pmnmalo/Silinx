@@ -129,7 +129,7 @@ uiTest('#10068 the PICDEM 4\'s chip chosen in its Properties: the PIC16F88 on th
   };
   await open('Picdem4Chip', 'picdem4');
   const field = () => page.eval((c) => { const el = document.querySelector(c); return [el.closest('.asm-field').querySelector('span').textContent, el.value, [...el.options].map((o) => o.textContent), el.title]; }, CHIP);
-  const CHIPS = ['PIC16F628A', 'PIC16F627A', 'PIC16F648A', 'PIC16F88', 'PIC16F819', 'PIC16F818', 'PIC12F675', 'PIC12F629', 'PIC16F676', 'PIC16F630'];
+  const CHIPS = ['PIC16F628A', 'PIC16F627A', 'PIC16F648A', 'PIC16F88', 'PIC16F819', 'PIC16F818', 'PIC12F675', 'PIC12F629', 'PIC16F676', 'PIC16F630', 'PIC16F684'];
   assert.deepEqual([await field(), await written()], [['Chip', 'PIC16F628A', CHIPS, 'The chip in the board\'s socket: its program is built for it'], null]);
   await choose('PIC16F88');
   assert.deepEqual([(await field())[1], await written()], ['PIC16F88', 'PIC16F88']);
