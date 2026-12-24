@@ -1,5 +1,5 @@
-// An 8-pin PIC12 on the PICDEM 4 (#10068), in the upper pins of its socket U5: the parts its pins reach (silinx-pic24's
-// PICDEM_4.u5, figure A-7), its LEDs, S2 and three potentiometers on the bench's run, its C built and run, the holes of J15 its pins
+// An 8-pin PIC12 or a 14-pin PIC16 on the PICDEM 4 (#10068), in its socket U5: the parts its pins reach (silinx-pic24's
+// PICDEM_4.u5, figure A-7), its LEDs, its buttons and three potentiometers on the bench's run, its C built and run, the holes of J15 its pins
 // are on, one none is on warned of, its pins checked, no UART; drawn in U5, U7 empty, a part it does not reach at rest.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -27,15 +27,15 @@ const { t: pt, lateDictionaries } = await import('../web/js/i18n.js');
 await lateDictionaries;
 const { picdem4Art } = await import('../web/js/emulator-picdem4.js');
 
-const MS = 1e9, PIC12 = ['PIC12F675', 'PIC12F629'];
+const MS = 1e9, PIC12 = ['PIC12F675', 'PIC12F629'], PIC14 = ['PIC16F676', 'PIC16F630'], U5 = [...PIC12, ...PIC14];
 const node = (mcu, more = {}) => ({ id: 'p4', kind: 'mcu', board: 'picdem4', mcu, lang: 'c', interfaces: [], ...more });
 const sysOf = (...n) => normalizeSystem({ name: 's', nodes: n, links: [] });
 
-test('#10068 the parts an 8-pin chip reaches (figure A-7), each on its pin; the 18-pin ones\' all; the same lines on the bench', () => {
-  for (const c of PIC12) {
-    assert.deepEqual(picdem4Of(c), { leds: { D9: 'GP0', D11: 'GP1', D13: 'GP2' }, buttons: { S2: 'GP3' }, analog: { R33: 'GP0', R34: 'GP1', R15: 'GP2' }, crystal: false });
+test('#10068 the parts a chip in U5 reaches (figure A-7), each on its pin; the 18-pin ones\' all; the same lines on the bench', () => {
+  for (const c of U5) {
+    assert.deepEqual(picdem4Of(c), PIC14.includes(c) ? { leds: { D9: 'RA0', D11: 'RA1', D13: 'RA2', D8: 'RC4', D10: 'RC5' }, buttons: { S2: 'RA3', S3: 'RC0' }, analog: { R33: 'RA0', R34: 'RA1', R15: 'RA2' }, crystal: false } : { leds: { D9: 'GP0', D11: 'GP1', D13: 'GP2' }, buttons: { S2: 'GP3' }, analog: { R33: 'GP0', R34: 'GP1', R15: 'GP2' }, crystal: false });
     const b = nodeMcuBoard({ board: 'picdem4', mcu: c });
-    assert.deepEqual([b.lines, b.pins, Object.values(b.lines), b.uarts, b.inputOnly], [PICDEM_4.u5[c], device[c].pins ?? b.pins, b.pins, {}, ['GP3']]);
+    assert.deepEqual([b.lines, b.pins, Object.values(b.lines), b.uarts, b.inputOnly], [PICDEM_4.u5[c], new Pic16Node({ device: device[c] }).pins, b.pins, {}, [device[c].inputOnly]]);
   }
   const { leds, buttons, analog } = PICDEM_4;
   for (const c of ['PIC16F628A', 'PIC16F88', undefined, 'toString']) assert.deepEqual(picdem4Of(c), { leds, buttons, analog, crystal: true });
@@ -46,16 +46,16 @@ test('#10068 the parts an 8-pin chip reaches (figure A-7), each on its pin; the 
   assert.throws(() => board.setPotentiometer('R12', 0), /^Error: the PICDEM 4 has no potentiometer 'R12' \(R33, R34, R15\)$/);
 });
 
-test('#10068 its engine on the board meets the contract: its six pins, its analog ones\' voltages, its three potentiometers; its notes in Portuguese', () => {
-  const analog = { PIC12F675: ['~GP0', '~GP1', '~GP2', '~GP4'], PIC12F629: ['~GP0', '~GP1'] };
-  for (const c of PIC12) {
+test('#10068 its engine on the board meets the contract: its pins, its analog ones\' voltages, its three potentiometers; its notes in Portuguese', () => {
+  const analog = { PIC12F675: ['~GP0', '~GP1', '~GP2', '~GP4'], PIC12F629: ['~GP0', '~GP1'], PIC16F676: ['~RA0', '~RA1', '~RA2', '~RA4', '~RC0', '~RC1', '~RC2', '~RC3'], PIC16F630: ['~RA0', '~RA1'] };
+  for (const c of U5) {
     const e = pic16Contract({ firmware: { name: 'a.hex', data: ':00000001FF\n' }, board: 'picdem4', chip: c });
     assert.deepEqual(contractProblems(e), []);
-    assert.deepEqual(e.ports.map((p) => p.name), ['GP0', 'GP1', 'GP2', 'GP3', 'GP4', 'GP5', ...analog[c], '~R33', '~R34', '~R15']);
+    assert.deepEqual(e.ports.map((p) => p.name), [...nodeMcuBoard(node(c)).pins, ...analog[c], '~R33', '~R34', '~R15']);
     assert.deepEqual([[...adcPins(node(c))].map((p) => `~${p}`), memorySizes(node(c)).flash.size, memorySizes(node(c)).ram.size], [analog[c], 1024, 64]);
     const notes = systemFidelity(sysOf(node(c))).p4;
     assert.ok(notes[0].text.startsWith(`the ${c} instruction by instruction`));
-    assert.equal(/A\/D converter/.test(notes.map((x) => x.text).join()), c === 'PIC12F675');
+    assert.equal(/A\/D converter/.test(notes.map((x) => x.text).join()), /F67[56]$/.test(c));
     for (const x of notes) assert.notEqual(pt(x.text), x.text, x.text);
   }
 });
@@ -96,6 +96,23 @@ test('#10068 its C built and run on the board: R33 read onto D11, S2 on D13; its
   assert.throws(() => setBoardInput(sim, b, 'S1', 1), { message: '\'S1\' is not a button nor a potentiometer of p4\'s PICDEM 4 (S2, R33, R34, R15)' });
 });
 
+test('#10068 a 14-pin one\'s C built and run on the board: S3 read on RC0 lights D8 on RC4 and D10 on RC5', async () => {
+  const text = `#include <xc.h>\n#pragma config FOSC = INTRCIO, WDTE = OFF, MCLRE = OFF
+void main(void) { CMCON = 7; TRISC = 0x0F; TRISA = 0x3F; #ANSEL# for (;;) PORTC = RC0 ? 0x10 : 0x20; }\n`;
+  for (const mcu of PIC14) {
+    const n = node(mcu, { firmware: 'p4/build/p4.hex' }), r = await buildPic16Node(n, nodePic16(n, ['p4/main.c']), async () => text.replace('#ANSEL#', mcu === 'PIC16F676' ? 'ANSEL = 0;' : ''));
+    assert.deepEqual([r.ok, r.errors, r.warnings], [true, 0, 0], r.lines.join('\n'));
+    const sys = sysOf(n), inputs = { plan: systemPlan(sys, {}), netlists: {}, firmware: { p4: { name: n.firmware, data: r.hex } } };
+    const boards = emulationBoards(sys, inputs), { sim } = systemFromInputs(sys, withBoards(inputs, boards)), [b] = boards;
+    watchBoards(sim, boards);
+    assert.deepEqual(b.inputs.filter((i) => i.kind !== 'pin').map((i) => [i.pin, i.nodePin]), [['S2', 'RA3'], ['S3', 'RC0'], ['R33', '~R33'], ['R34', '~R34'], ['R15', '~R15']]);
+    const lit = (from) => { sim.run((from + 2) * MS); const { leds } = boardStates(sim, boards, (from + 1) * MS, (from + 2) * MS).p4; return Object.keys(leds).filter((d) => leds[d] > 0.9); };
+    assert.deepEqual(lit(0), ['D8'], mcu);
+    setBoardInput(sim, b, 'S3', 1);
+    assert.deepEqual([lit(2), sim.log], [['D10'], []], mcu);
+  }
+});
+
 test('#10068 the column J15: a hole its pins are on is that pin, another wired is warned of; its pins checked; no UART', () => {
   const at = (n) => { const q = partDef('picdem4').pins.find((x) => x.name === n); return [q.dx, q.dy]; };
   // (RA0 and RB4, each to an LED)
@@ -104,6 +121,7 @@ test('#10068 the column J15: a hole its pins are on is that pin, another wired i
   const of = (mcu) => { const m = bench(mcu), sys = benchModelOf(m, { defOf: partDef }), r = circuitNodePins(sys, sys.nodes.at(-1), m); return [r.pins.map((q) => `${q.pin}=${q.nodePin}`), r.problems.map((x) => [x.severity, x.message])]; };
   const WHY = 'bench: PD1 RB4 is wired in the circuit, but no pin of p4\'s PIC12F629 is on it';
   assert.deepEqual(of('PIC12F629'), [['RA0=GP0'], [['warning', WHY]]]);
+  assert.deepEqual(of('PIC16F676'), [['RA0=RA0', 'RB4=RC4'], []]);
   assert.deepEqual(of(), [['RA0=RA0', 'RB4=RB4'], []]);
   assert.equal(pt(WHY), 'bench: PD1 RB4 está ligado no circuito, mas nenhum pino do PIC12F629 de p4 lhe chega');
   // (its interfaces: no UART of its own; its pins by its names)
@@ -119,6 +137,8 @@ test('#10068 the column J15: a hole its pins are on is that pin, another wired i
 
 test('#10068 drawn in U5, U7 empty; a part none of its pins is on at rest and said so, in Portuguese too', async () => {
   const small = picdem4Art('PIC12F675'), big = picdem4Art('PIC16F88');
+  const middle = picdem4Art('PIC16F676');
+  assert.deepEqual([/data-part="U5-14"/.test(middle), />PIC16F676</.test(middle)], [true, true]);
   assert.deepEqual([small, big].map((a) => [/data-part="U5-8"/.test(a), />PIC12F675</.test(a), />PIC16F88</.test(a)]), [[true, true, false], [false, false, true]]);
   class El { constructor(tag) { this.tag = tag; this.at = {}; this.kids = []; } setAttribute(k, v) { this.at[k] = v; } append(...k) { this.kids.push(...k); } prepend(...k) { this.kids.unshift(...k); } }
   const was = [globalThis.document, globalThis.Node], root = new El('g');

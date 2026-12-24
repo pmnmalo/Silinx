@@ -38,9 +38,11 @@ export const PICDEM4_PLACES = [
   place('lcd', 'LCD1', 1241.5, 102, 513, 184),
 ];
 
-/** The board's drawing: its SVG's body, PICDEM4_ART's size; `chip` the device in its socket: U7, or an 8-pin one's U5, in its upper pins. */
+// (the 14-pin chips, in the socket U5)
+const U5_14 = ['PIC16F676', 'PIC16F630'];
+/** The board's drawing: its SVG's body, PICDEM4_ART's size; `chip` the device in its socket: U7, or U5, an 8-pin one in its upper pins. */
 export function picdem4Art(chip = 'PIC16F628A') {
-  const small = /^PIC12/.test(chip);
+  const small = /^PIC12/.test(chip), inU5 = small || U5_14.includes(chip);
   const rect = (x, y, w, h, fill, rx = 0, edge = null) => `<rect x="${+x}" y="${+y}" width="${+w}" height="${+h}" rx="${+rx}" fill="${fill ? C[fill] : 'none'}"${edge ? ` stroke="${C[edge]}" stroke-width="3"` : ''}/>`;
   const disc = (x, y, r, fill, edge = null) => `<circle cx="${+x}" cy="${+y}" r="${+r}" fill="${fill ? C[fill] : 'none'}"${edge ? ` stroke="${C[edge]}" stroke-width="3"` : ''}/>`;
   const line = (d, colour, width) => `<path d="${esc(d)}" fill="none" stroke="${C[colour]}" stroke-width="${+width}"/>`;
@@ -126,7 +128,7 @@ export function picdem4Art(chip = 'PIC16F628A') {
     + frame(610, 803, 803, 919) + header('J7', 2, 641, 859, false, 0) + header('J9', 2, 641, 888, false, 0) + part('Y2', line('M694,863h26M694,875h26', 'metal', 4) + rect(718, 856, 72, 26, 'metal', 5, 'metalEdge')) + cap('C13', 726, 836, false) + cap('C12', 726, 902, false)
     + names([[706, 820, 'REAL TIME CLOCK', 15], [622, 847, 'J7', 11], [623, 908, 'J9', 11], [657, 915, 'ON/OFF', 13], [779, 841, 'C13', 12], [779, 912, 'C12', 12]])
     // the sockets: the device in the PIC16's of 18 pins, the others empty
-    + socket('U5', 413, 703, 7) + (small ? socket('U7', 522, 680, 9) + dip('U5-8', 413, 703, 4, [chip], 15) : dip('U7', 522, 680, 9, [chip])) + rect(478, 671, 88, 212, null, 2, 'silk') + socket('U8', 854, 682, 9)
+    + socket('U5', 413, 703, 7) + (inU5 ? socket('U7', 522, 680, 9) + dip(small ? 'U5-8' : 'U5-14', 413, 703, small ? 4 : 7, [chip], small ? 15 : 18) : dip('U7', 522, 680, 9, [chip])) + rect(478, 671, 88, 212, null, 2, 'silk') + socket('U8', 854, 682, 9)
     + names([[412, 684, 'U5'], [524, 661, 'U7'], [854, 663, 'U8'], [413, 885, 'PIC 16', 16], [413, 904, '8/14 PIN', 16], [521, 904, 'PIC 16', 16], [521, 923, '18 PIN', 16], [854, 913, 'PIC 18', 16], [854, 932, '18 PIN', 16]])
     + cap('C17', 352, 732) + cap('C22', 588, 813) + cap('C23', 915, 815) + names([[351, 787, 'C17'], [588, 773, 'C22'], [916, 775, 'C23']])
     // the RS-232: its connector J6, its level shifter U2; the debugger's jack J5

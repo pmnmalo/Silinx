@@ -1,5 +1,5 @@
 // silinx-pic24 - the PICDEM 4's pins, data alone (#10068): what Microchip's demonstration board connects to an 18-pin
-// PIC16 in its socket U7, or to an 8-pin PIC12 in its socket U5, from its user's guide of 2007 (DS51337B: "A.n" its hardware detail's sections, table A-1, its
+// PIC16 in its socket U7, or to an 8-pin PIC12 or a 14-pin PIC16 in its socket U5, from its user's guide of 2007 (DS51337B: "A.n" its hardware detail's sections, table A-1, its
 // schematic figure A-7).
 //
 //   LEDs               D9, D11, D13, D15 on RA0 to RA3 by the jumper J22, D8, D10, D12, D14 on RB4 to RB7 by J21: lit by a 1
@@ -13,16 +13,17 @@
 //   LCD                through a second PIC (U3), its clock on RB4 and its data on RB1 (A.14, table A-1)
 
 // (An 8-pin chip sits in the upper 8 pins of U5, the socket of 14 (A.1). Its pins are on the lines figure A-7 takes there: GP0
-// to GP2 on RA0's to RA2's, GP3 on RA5's (MCLR), GP4 on OSC2's and GP5 on OSC1's, which are the 18-pin chips' RA6 and RA7. The
-// guide does not agree with itself: its table A-1 gives such a chip S1 and RS-232 lines too, which the figure does not take
-// to U5. The figure is followed; no real board has settled it.)
+// to GP2 on RA0's to RA2's, GP3 on RA5's (MCLR), GP4 on OSC2's and GP5 on OSC1's, which are the 18-pin chips' RA6 and RA7; a
+// 14-pin chip's RA0 to RA5 on the same, and its RC0 to RC5 on RB0's to RB5's. The guide does not agree with itself: its table A-1
+// gives U5's chips S1 too, and RS-232 on other lines. The figure is followed; no real board has settled it.)
 const U5_8 = { RA0: 'GP0', RA1: 'GP1', RA2: 'GP2', RA5: 'GP3', RA6: 'GP4', RA7: 'GP5' };
+const U5_14 = { RA0: 'RA0', RA1: 'RA1', RA2: 'RA2', RA5: 'RA3', RA6: 'RA4', RA7: 'RA5', RB0: 'RC0', RB1: 'RC1', RB2: 'RC2', RB3: 'RC3', RB4: 'RC4', RB5: 'RC5' };
 
 export const PICDEM_4 = {
   /** The chips of its socket U7 that are emulated, its first the one it has unless another is chosen; then U5's. */
-  chips: ['PIC16F628A', 'PIC16F627A', 'PIC16F648A', 'PIC16F88', 'PIC12F675', 'PIC12F629'],
+  chips: ['PIC16F628A', 'PIC16F627A', 'PIC16F648A', 'PIC16F88', 'PIC12F675', 'PIC12F629', 'PIC16F676', 'PIC16F630'],
   /** U5's chips: the pin each has on each of the board's lines, named as U7's pins are; a line not here reaches none. */
-  u5: { PIC12F675: U5_8, PIC12F629: U5_8 },
+  u5: { PIC12F675: U5_8, PIC12F629: U5_8, PIC16F676: U5_14, PIC16F630: U5_14 },
   leds: { D9: 'RA0', D11: 'RA1', D13: 'RA2', D15: 'RA3', D8: 'RB4', D10: 'RB5', D12: 'RB6', D14: 'RB7' },
   buttons: { S1: 'RA4', S2: 'RA5', S3: 'RB0' },
   analog: { R33: 'RA0', R34: 'RA1', R15: 'RA2', R12: 'RA3' },

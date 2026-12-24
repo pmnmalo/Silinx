@@ -1,4 +1,4 @@
-// silinx-pic24 - the PICDEM 4 around an 18-pin PIC16 or an 8-pin PIC12 (#10068), its pins picdem4-pins.js's: its LEDs, its
+// silinx-pic24 - the PICDEM 4 around an 18-pin or a 14-pin PIC16 or an 8-pin PIC12 (#10068), its pins picdem4-pins.js's: its LEDs, its
 // buttons with their pull-ups, its potentiometers and Timer1's crystal, those that reach the chip, its jumpers. The chip is the device's own (PICDEM_4.chips).
 //
 //   const node = new Pic16Node({ device: device.PIC16F628A, hex, fosc: PICDEM_4.fosc });

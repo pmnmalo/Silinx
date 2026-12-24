@@ -55,6 +55,7 @@ const ESP32_C3_S3 = { at: 3.3, '': { vih: 2.475, voh: 2.64 } };   // (0.75 VDD, 
 const volts = (v) => Math.round(v * 1000) / 1000;
 const F62XA = { at: 5, pins: [['RA4-5', { vih: 4 }], ['RA0-3 RA6-7', { vih: 4, voh: 4.3 }], ['RB0-7', { vih: 2, voh: 4.3 }]] };   // (DS40044G, below)
 const F675 = { at: 5, pins: [['GP3', { vih: 2 }], ['GP2', { vih: 4, voh: 4.3 }], ['GP0-1 GP4-5', { vih: 2, voh: 4.3 }]] };
+const F676 = { at: 5, pins: [['RA3', { vih: 2 }], ['RA2', { vih: 4, voh: 4.3 }], ['RA0-1 RA4-5 RC0-5', { vih: 2, voh: 4.3 }]] };
 const HIGHS = {
   // DS312 v4.2, tables 80 (VIH) and 81 (VOH: VCCO - 0.4 V, VCCO at its nominal)
   spartan3e: { LVTTL: { vih: 2, voh: 2.4 }, LVCMOS33: { vih: 2, voh: 2.9 }, LVCMOS25: { vih: 1.7, voh: 2.1 }, LVCMOS18: { vih: 0.8, voh: 1.4 },
@@ -79,6 +80,8 @@ const HIGHS = {
   PIC16F88: { at: 5, pins: [['RA5', { vih: 4 }], ['RA4 RA6-7', { vih: 4, voh: 4.3 }], ['RA0-3 RB0-7', { vih: 2, voh: 4.3 }]] },
   // DS41190G, section 12.6, at 5 V (the same parameters) and table 1-1 (GP2 a Schmitt trigger, the others TTL); GP3 an input only
   PIC12F675: F675, PIC12F629: F675,
+  // DS40039F, section 12.6, at 5 V (the same parameters) and table 1-1 (RA2 a Schmitt trigger, the others TTL); RA3 an input only
+  PIC16F676: F676, PIC16F630: F676,
   // the ESP32-C3's datasheet 2.5 and the ESP32-S3's 2.2, tables 5-4, the modules' of the DevKits too
   'ESP32-C3': ESP32_C3_S3, 'ESP32-C3-MINI-1': ESP32_C3_S3, 'ESP32-S3': ESP32_C3_S3, 'ESP32-S3-WROOM-1': ESP32_C3_S3,
   // ESP8266EX datasheet 7.1, table 5-1 (VIH: 0.75 VIO; VOH: 0.8 VIO; at 3.3 V), its GPIOs' (its board's A0 an analog input alone)

@@ -106,6 +106,6 @@ test('#5506 silinx-pic24/dspic, the dsPIC33\'s core: an entry of its own, that t
 
 test('#10325 silinx-pic24/pic16-cc, the PIC16 C compiler: an entry of its own, that the emulator does not load', async () => {
   const { compile, CHIPS } = await import('../packages/silinx-pic24/src/pic16/cc/index.js');
-  assert.deepEqual([compile({ files: { 'a.c': 'void main(void) {}' } }).ok, CHIPS.length], [true, 7]);
+  assert.deepEqual([compile({ files: { 'a.c': 'void main(void) {}' } }).ok, CHIPS.length], [true, 9]);
   for (const f of sources('packages/silinx-pic24/src').filter((x) => !x.includes('/cc/'))) assert.ok(!/\/cc\//.test(read(path.join(ROOT, f)).replace(/\/\/.*/g, '')), f);
 });

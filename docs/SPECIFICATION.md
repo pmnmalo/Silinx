@@ -111,7 +111,7 @@ it is what its bench holds, any device kind on any bench.
 | CPU board: ESP32 | MicroPython; or C on the ESP32-C3 (#9232) | MicroPython in WebAssembly, Silinx's `machine`; the C3's C on Silinx's RISC-V emulator, `packages/silinx-riscv` | `.py` files; its C's `.hex` |
 | CPU board: Pico (RP2040) | MicroPython or CircuitPython; or C (#9231) | rp2040js with MicroPython's or CircuitPython's firmware, or its C's own | a `.uf2`, `.py` files; its C's `.hex`, its `.uf2` |
 | Microcontroller: PIC24 (the Explorer 16/32, PIC24FJ1024GB610) | C with assembly (XC16) | Silinx's PIC24 emulator, `packages/silinx-pic24` (#5480) | a `.hex` |
-| Microcontroller: PIC16 (the PICDEM 2 Plus, PIC16F877A; the PICDEM 4, PIC16F628A, or a PIC16F627A, PIC16F648A, PIC16F88, PIC12F675 or PIC12F629) | C (Silinx's own compiler, #10325) | Silinx's mid-range core, `packages/silinx-pic24`'s `pic16` (#5506) | a `.hex`, its Build's or one made elsewhere (Microchip's XC8's) |
+| Microcontroller: PIC16 (the PICDEM 2 Plus, PIC16F877A; the PICDEM 4, PIC16F628A, or a PIC16F627A, PIC16F648A, PIC16F88, PIC12F675, PIC12F629, PIC16F676 or PIC16F630) | C (Silinx's own compiler, #10325) | Silinx's mid-range core, `packages/silinx-pic24`'s `pic16` (#5506) | a `.hex`, its Build's or one made elsewhere (Microchip's XC8's) |
 | Microcontroller: STM32 (the Nucleo-F401RE, the Nucleo-F446RE, the Blue Pill, the Black Pill) | C with assembly (arm-none-eabi-gcc on the server, clang in the browser) | Silinx's Cortex-M emulator, `packages/silinx-cortexm` | a `.hex` (its `.elf` kept for the debugger) |
 | Microcontroller: MSP430 (the G2ET LaunchPad, the FR2433 LaunchPad) | C with assembly (Silinx's msp430-elf-gcc) | Silinx's MSP430 emulator, `packages/silinx-msp430` | a `.hex` (its `.elf` kept for the debugger) |
 | CPU board: Arduino Nano 33 BLE Rev2 (nRF52840) | MicroPython | MicroPython in WebAssembly, Silinx's `machine`, its nrf port's (no Cortex-M4 emulated) | `.py` files |
@@ -1473,7 +1473,7 @@ Other Microchip families follow the PIC24 (#5506), on cores of Silinx's own in t
 the PIC16F877A its first chip, then the enhanced mid-range, the PIC18, the dsPIC33 (the PIC24's core with the DSP engine)
 and the PIC32. picsim and gpsim were weighed and are not used: their GPL and LGPL code cannot be in an MIT package. The
 PIC16F877A is a device of the bench, on the PICDEM 2 Plus (`picdem2plus`), and the PIC16F628A, on the PICDEM 4 (`picdem4`),
-whose sockets take a PIC16F627A, a PIC16F648A, a PIC16F88, a PIC12F675 or a PIC12F629 too.
+whose sockets take a PIC16F627A, a PIC16F648A, a PIC16F88, a PIC12F675, a PIC12F629, a PIC16F676 or a PIC16F630 too.
 
 - **The mid-range core** (`silinx-pic24/pic16`): the 35 instructions with their cycles, the four banks, the 8-level stack,
   the interrupts, Sleep, the resets, the configuration word, a `.hex` read. A program that overflows the stack, returns
@@ -1536,7 +1536,7 @@ whose sockets take a PIC16F627A, a PIC16F648A, a PIC16F88, a PIC12F675 or a PIC1
   PIC12F675's A/D converter, 64 bytes of RAM in both banks. The program memory's last word is the factory's calibration (0x80 unless
   the `.hex` has one); the internal oscillator is 4 MHz whatever OSCCAL is, said when a program writes another value than that word's.
 - **The PIC16F630 and PIC16F676** (#10068): the PIC12F629 and PIC12F675 with their port as PORTA and PORTC's six pins more, from
-  their data sheet (DS40039F), in the package alone for now; the PIC16F676's A/D converter has eight channels. OSCCAL as theirs.
+  their data sheet (DS40039F); the PIC16F676's A/D converter has eight channels. OSCCAL as theirs.
 - **The PICDEM 2 Plus on the bench** (`core/bench-emu-picdem.js`): its part has the ports' headers (`RA PORT` to
   `RE PORT`, numbered from 0 as its silkscreen), a hole for each of the 33 port pins at 5 V, and the prototype area's
   nearest +5V and GND, in no connector, which power the breadboard. Drawn as the red board of
@@ -1552,7 +1552,7 @@ whose sockets take a PIC16F627A, a PIC16F648A, a PIC16F88, a PIC12F675 or a PIC1
   glass stays blank and its RS-232 port is not joined: neither is simulated, and the LCD's tip and the guide say so. Its
   cable is the USART's UART, on RB2 and RB1, which are not its RS-232 connector's pins; the device has no I²C.
 - **The chip in the PICDEM 4's socket** (`mcu` of its node, #10068): the PIC16F628A, a PIC16F627A, a PIC16F648A, a PIC16F88,
-  a PIC12F675 or a PIC12F629
+  a PIC12F675, a PIC12F629, a PIC16F676 or a PIC16F630
   (`mcus` of its row in `core/boards-mcu.js`), chosen by the device's Properties' **Chip** or the MCP's `edit_circuit`
   (`mcu`; `list_devices` gives a board's). It is written in the document when it is not the PIC16F628A, which a document with
   none has; a value the board does not take is refused as the document is read, with those it takes. New Project makes
@@ -1572,6 +1572,8 @@ whose sockets take a PIC16F627A, a PIC16F648A, a PIC16F88, a PIC12F675 or a PIC1
   parts stay at rest, their tips saying that they are on none of its pins. J15 keeps its 18 holes: those six are the chip's
   pins, by its names, and a wire in another is a warning of Check Bench. It has no USART, so no UART's cable. The row's `lines`
   in `core/boards-mcu.js` says it (`core/bench-circuit.js` reads it).
+- **A 14-pin chip there** (the PIC16F676 and the PIC16F630, #10068), in the whole of U5, the same way: RA0 to RA5 on the lines of
+  GP0 to GP5 above, RC0 to RC5 on RB0's to RB5's. So the LEDs D9, D11, D13, D8 and D10, S2 and S3, and the same three potentiometers.
 - **A C compiler of Silinx's own** (`silinx-pic24/pic16-cc`, #10325; decided, Pedro, 2026-12-24: MIT, as the package): C to a
   `.hex` in JavaScript, for the PIC16F877A, PIC16F627A, PIC16F628A, PIC16F648A, PIC16F88, PIC12F629, PIC12F675, PIC16F630 and PIC16F676, with no assembler or linker apart. The IDE,
   the MCP server and the grading build with it, in the browser and on the local server alike: nothing to install, download or
