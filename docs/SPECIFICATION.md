@@ -2768,6 +2768,7 @@ including file's messages name the including file.
   array copied over itself, `v(1 to 3) := v(0 to 2)`, is built as simulated: all of it read before any of it is written (#10456).
 - **The start values of arrays and records** (#10465) are built as simulated: the declared ones, a process's or a subprogram's variables' too, and with none declared
   the first value of each element's type (5 for `integer range 5 to 12`), as a single signal's. Elements that start unknown (`std_logic_vector`'s) have none.
+- **A record or an array in an aggregate** is copied: after `i <= (e, i(0), i(1))`, a write to a field of `e` leaves `i` as it was (#10458).
 - **An array of integers** is built with words as wide as the integers' range needs, signed only where it has a negative value, as a single integer is:
   8 bits with no sign for `integer range 0 to 255` (#10457).
 - **A procedure's signal parameter** (#10272) has the bounds and the direction its subtype gives, its elements its actual's left to right: with
