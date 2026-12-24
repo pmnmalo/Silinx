@@ -158,7 +158,8 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
   be damaged, and to use a level shifter or a divider; the simulation runs. A processor's pin that takes 5 V
   by its data sheet (a Blue Pill's PB6, a Pico 2's GP1) has no warning: its tip says on what condition it does. The other
   way, a 3.3 V output on a 5 V input, it warns when the data sheets say the input may not read it high (a Basys2's 2.9 V
-  on an Uno or a Mega 2560, which need 3 V; a Leonardo needs 1.9 V, and has no warning).
+  on an Uno or a Mega 2560, which need 3 V; a Leonardo needs 1.9 V, and has no warning;
+  a PICDEM 2 Plus needs 2 V on RB0 to RB7, 4 V on RD0 to RD7).
 - **GPIO** joins pins one to one: **+ GPIO** on a board adds its interface, its pins (an FPGA's module ports, a bus's
   bit as `led<0>`; an Arduino's D2, A0…) and its direction, then a cable joins it to another board's GPIO with as many
   pins. Its check: two outputs on one wire, two inputs (nothing drives the wire), a pin cabled twice, and the 5 V output

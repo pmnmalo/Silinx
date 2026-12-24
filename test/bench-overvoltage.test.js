@@ -206,6 +206,31 @@ test('#5498 a Mega 2560 and a Leonardo, 5 V boards of their own chips: their out
   }
 });
 
+test('#5498 a PICDEM 2 Plus\'s inputs, pin by pin (DS39582C: TTL 2 V, Schmitt trigger 4 V, RC3 and RC4 3.5 V), its outputs; the five small boards\' levels, by their chips\' data sheets', () => {
+  const said = (a, b) => analyzeSystem({ nodes: [device('a', ...a), device('b', ...b)].map((n, i) => ({ ...n, interfaces: [{ ...n.interfaces[0], dir: i ? 'in' : 'out' }], ...(n.board === 'picdem2plus' ? { firmware: `${n.id}/a.hex` } : {}) })), links: [{ id: 'w', kind: 'gpio', a: 'a.g', b: 'b.g' }] }, { modules }).diags.map((d) => [d.severity, d.message]);
+  const pic = boardDescription('picdem2plus'), by = (k, v) => [...pic.pins.values()].filter((p) => p[k] === v).map((p) => p.id).join(' ');
+  assert.deepEqual([by('vih', 2), by('vih', 3.5), by('vih', 4), by('vih', null), by('voh', null)],
+    ['RA0 RA1 RA2 RA3 RA5 RB0 RB1 RB2 RB3 RB4 RB5 RB6 RB7', 'RC3 RC4', 'RA4 RC0 RC1 RC2 RC5 RC6 RC7 RD0 RD1 RD2 RD3 RD4 RD5 RD6 RD7 RE0 RE1 RE2', '', 'RA4']);
+  assert.ok([...pic.pins.values()].every((p) => p.volts === 5 && (p.id === 'RA4' || p.voh === 4.3)));
+  const S3E = ['basys2', 'B2', 'out', true], low = (from, volts, pin, board, why) => [['warning', `w: a's ${from}, a ${volts} V output, drives b's ${pin}, a 5 V input of the ${board}: ${why}`]];
+  for (const [pin, vih] of [['RB1', null], ['RA0', null], ['RD0', 4], ['RC3', 3.5], ['RA4', 4]]) {
+    assert.deepEqual(said(S3E, ['picdem2plus', pin, 'in']), vih ? low('x (pin B2)', 3.3, pin, 'PICDEM 2 Plus', LOW('least', 2.9, vih)) : [], pin);
+    assert.deepEqual(said(['arduino-uno', 'D2', 'out'], ['picdem2plus', pin, 'in']), [], `an Uno's into ${pin}`);
+  }
+  assert.deepEqual(said(['picdem2plus', 'RB1', 'out'], ['basys2', 'B2', 'in', true]), [['warning', `w: a's RB1, a 5 V output, drives b's x (pin B2), a 3.3 V input of the FPGA (LVCMOS33): ${DAMAGE}`]]);
+  assert.deepEqual(said(['picdem2plus', 'RB1', 'out'], ['arduino-uno', 'D2', 'in']), []);
+  // (each 3.3 V board: its output on an Uno's input, which needs 3 V; an Uno's on it; 1.8 V on it; another's on it, enough)
+  for (const [id, pin, vih, voh] of [['xiao-esp32c3', 'GPIO3', 2.475, 2.64], ['xiao-esp32s3', 'GPIO3', 2.475, 2.64], ['esp32-c3-devkitm', 'GPIO3', 2.475, 2.64], ['esp32-s3-devkitc', 'GPIO3', 2.475, 2.64],
+    ['d1-mini', 'GPIO5', 2.475, 2.64], ['nodemcu-v1', 'GPIO5', 2.475, 2.64], ['nano-33-ble', 'P43', 2.31, 2.9]]) {
+    const { name, pins } = boardDescription(id);
+    assert.ok([...pins.values()].every((p) => p.volts === 3.3 && p.tolerant === false && takes5V(id, p.id) === null && (p.id === 'A0' ? p.vih === null && p.voh === null : p.vih === vih && p.voh === voh)), id);
+    assert.deepEqual(said([id, pin, 'out'], ['arduino-uno', 'D2', 'in']), low(pin, 3.3, 'D2', 'Arduino Uno', LOW('least', voh, 3)), id);
+    assert.deepEqual(said(['arduino-uno', 'D2', 'out'], [id, pin, 'in']), [['warning', `w: a's D2, a 5 V output, drives b's ${pin}, a 3.3 V input of the ${name}: ${DAMAGE}`]], id);
+    assert.deepEqual(said(['nexys-a7', 'T8', 'out', true], [id, pin, 'in']), [['warning', `w: a's x (pin T8), a 1.8 V output, drives b's ${pin}, a 3.3 V input of the ${name}: ${LOW('most', 1.8, vih)}`]], id);
+    assert.deepEqual([said([id, pin, 'out'], ['arduino-leonardo', 'D2', 'in']), said(S3E, [id, pin, 'in'])], [[], []], id);
+  }
+});
+
 test('#5498 a circuit\'s net: an FPGA\'s 3.3 V on an Uno\'s pin, a board\'s on a 4000 at 5 V, exactly; a 74LS, an analog pin, a net pulled up, none', () => {
   const S3E = [['uno', 'arduino-uno'], ['fpga', 'basys2', 'C6', 'out']];
   assert.deepEqual(onNet(S3E, [['uno', 'D2'], ['fpga', 'JB1']]), [['warning', `bench: P2 JB1 (fpga's, 3.3 V) and P1 D2 (uno's, a 5 V input) are on one net: ${LOW('least', 2.9, 3)}`]]);

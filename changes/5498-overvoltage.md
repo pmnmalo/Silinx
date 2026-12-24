@@ -18,5 +18,6 @@ In detail:
   says that the real board may be damaged and to use a level shifter or a divider (part of #5498).
 - An output of a lower supply than its input whose high is under what the input needs: a warning with the two voltages, on
   a cable and on the circuit's nets, an IC's inputs among them; the Spartan-3E's, the ATmega328P's, the
-  ATmega2560's and the ATmega32U4's from their data sheets, one not known not compared (part of #5498).
+  ATmega2560's, the ATmega32U4's, the PIC16F877A's (pin by pin), the ESP32-C3's, the ESP32-S3's, the ESP8266's and the
+  nRF52840's from their data sheets, one not known not compared (part of #5498).
 - A cable's `shifter` in the bench's circuit, its Properties' Level shifter and `edit_circuit`'s `set` (part of #5498).

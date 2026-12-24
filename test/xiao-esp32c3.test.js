@@ -94,7 +94,7 @@ test('#10123 its pins at 3.3 V, none 5 V tolerant (the data sheet\'s table 5-4: 
     { id: 'a', kind: 'mcu', board: from, firmware: 'a/a', interfaces: [gpio('out', from === 'pico' ? 'GP3' : 'D3', 'out')] },
     { id: 'x', kind: 'mcu', board: ID, firmware: 'x/main.py', interfaces: [gpio('in', 'GPIO3', 'in')] }], links: [{ id: 'w', kind: 'gpio', a: 'a.out', b: 'x.in' }] }), {})
     .filter((d) => d.ref.kind === 'link').map((d) => `${d.severity}: ${d.message}`);
-  assert.deepEqual(check('arduino-uno'), ['warning: w: a\'s D3, a 5 V output, drives x\'s GPIO3, a 3.3 V input of the XIAO ESP32C3: a level shifter or a divider on the real boards']);
+  assert.deepEqual(check('arduino-uno'), ['warning: w: a\'s D3, a 5 V output, drives x\'s GPIO3, a 3.3 V input of the XIAO ESP32C3: the real board may be damaged; use a level shifter or a divider']);
   assert.deepEqual(check('pico'), []);
 });
 
