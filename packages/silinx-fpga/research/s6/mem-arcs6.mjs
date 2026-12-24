@@ -8,20 +8,38 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseXdl } from '../../src/xdl.js';
 
-/** The arcs measured by speed grade (ns); one a grade has not: -3's by the grade's ratio (fit-model6.mjs). */
+/**
+ * The arcs by speed grade (ns), the slowest of each kind's in seven designs' reports (24 December 2026). Not measured at
+ * one grade, so the other's by the two's ratio of a LUT RAM's output (1.25): at -3 TdsRamDX, TdsRamDtoA, TasRamX; at -2
+ * TdsRam, TdsRamX, TdsRamBtoA; TasRam at -3 is -2's.
+ */
 export const MEM_ARCS = {
-  3: { TregA: 1.159, TregB: 1.159, TregC: 1.1, TregD: 1.159, Treg31: 1.159, TshckoRam: 0.944 },
-  2: {},
+  3: {
+    TregA: 1.06, TregB: 1.079, TregC: 1.1, TregD: 1.159, Treg31: 0.927, TshckoRam: 0.902, TshckoRamF7: 1.059,
+    TshckoRamF8: 1.084, TiloRamF7: 0.361, TiloRamF8: 0.393, TdsSrl: 0.065, TdsRam: 0.044, TdsRamX: 0.204,
+    TdsRamDX: 0.317, TdsRamBtoA: 0.486, TdsRamDtoA: 0.58, TasRam: 0.01, TasRamX: 0.122,
+  },
+  2: {
+    TregA: 1.459, TregB: 1.549, TregC: 1.496, TregD: 1.553, Treg31: 1.093, TshckoRam: 1.106,
+    TshckoRamF7: 1.237, TshckoRamF8: 1.296, TiloRamF7: 0.456, TiloRamF8: 0.481, TdsSrl: 0.087, TdsRam: 0.055,
+    TdsRamX: 0.255, TdsRamDX: 0.396, TdsRamBtoA: 0.608, TdsRamDtoA: 0.725, TasRam: 0.01, TasRamX: 0.153,
+  },
 };
 
-/** A report's arcs at the slices with a memory: { 'Treg D SRL16': [ns], 'Tds SRL16': … }, by type, output pin (none for a setup) and memory. */
+/**
+ * A report's arcs at the slices with a memory: { key: [ns] }, a setup's key its type and the pin its path comes in by (the
+ * net before it), an output's its type, the pin it leaves by (with its multiplexer's setting) and, one from an input, that
+ * pin; each with the memory of the pin's position.
+ */
 export function memArcTable(xdl, twr, table = {}) {
   const inst = new Map(xdl.insts.map(i => [i.site, new Map(i.cfg.filter(c => c.value !== '#OFF').map(c => [c.attr, c.value]))]));
-  for (const [, site, pin, type, ns] of twr.matchAll(/^\s+(SLICE_X\d+Y\d+)\.(\w+)\s+(T\w+)\s+(-?[\d.]+)\s/gm)) {
-    const m = inst.get(site), modes = [...'ABCD'].map(L => m?.get(`${L}6RAMMODE`)).filter(Boolean);
-    if (!modes.length) continue;
-    const mode = m.get(`${pin[0]}6RAMMODE`), clk = pin === 'CLK';
-    const key = clk ? `${type} ${[...new Set(modes)].sort().join('+')}` : `${type} ${pin}${/MUX$/.test(pin) ? ` ${m.get(`${pin[0]}OUTMUX`)}` : ''} ${mode ?? '-'}`;
+  let load = '';   // the pin the path's last net comes in by
+  for (const [, site, pin, net, type, ns] of twr.matchAll(/^\s+(SLICE_X\d+Y\d+)\.(\w+)\s+(?:(net) \(fanout=\d+\)|(T\w+))\s+(-?[\d.]+)\s/gm)) {
+    if (net) { load = pin; continue; }
+    const m = inst.get(site), mode = p => m?.get(`${p[0]}6RAMMODE`);
+    if (![...'ABCD'].some(mode)) continue;
+    const key = pin === 'CLK' ? `${type} ${load} ${(load !== 'CE' && mode(load)) || '-'}`
+      : `${type} ${pin}${/MUX$/.test(pin) ? ` ${m.get(`${pin[0]}OUTMUX`)}` : ''} ${mode(pin) ?? '-'}`;
     (table[key] ??= []).push(+ns);
   }
   return table;
