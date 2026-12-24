@@ -267,8 +267,10 @@ export function toVerilog(design, { name, tables = true, simprim = null, formal 
     if (P.t.kind === 'array') {   // an element of an array inside a packed value
       const ew = wOf(P.t.elem);
       if (n.index.k === 'c') return { ...P, t: P.t.elem, off: P.off + (V.toNum(n.index.val) - lo) * ew };
-      const ix = idx(), term = `(${lo ? `${ix} - ${lo}` : ix}) * ${ew}`;
-      return { ...P, t: P.t.elem, offX: P.offX ? `${P.offX} + ${term}` : term };
+      const ix = idx(), at = lo ? `${ix} - ${lo}` : ix, terms = P.terms ?? 0;
+      // (written: past its array, past the whole, where a write does nothing, not in what is beside it, #10399)
+      const term = lv ? within(at, P.t.len, P.full, terms, n.index.t?.w, ew) : `(${at}) * ${ew}`;
+      return { ...P, t: P.t.elem, offX: P.offX ? `${P.offX} + ${term}` : term, terms: terms + 1 };
     }
     return null;
   }
@@ -430,6 +432,18 @@ function firstWritesOf(procs) {
   };
   for (const p of procs) mark(p.body, new Set());
   return firsts;
+}
+
+// A write's place in a whole of `full` bits, a sum of positions (#10399). A position p, the text of an index of iw bits, with its
+// own sign, at 32 bits or more: a negative one of a narrow signed index is no valid one
+export const sized = (p, iw = 32) => `${Math.max(32, iw)}'(${p})`;
+// The bits that hold the sum of a constant and terms + 1 positions, each of them up to `full`: it never wraps round
+export const sumWidth = (full, terms = 0) => ((terms + 2) * full).toString(2).length;
+// The position p of one of n parts of ew bits, after `terms` others: from 0 to n - 1, its first bit; another, `full`: past
+// the whole whatever is added to it, where a write does nothing, never in the next part
+export function within(p, n, full, terms, iw, ew = 1) {
+  const pw = sumWidth(full, terms), at = `$unsigned(${sized(p, iw)})`;
+  return `(${at} < ${Math.max(32, iw ?? 32)}'d${n} ? ${pw}'(${at})${ew > 1 ? ` * ${pw}'d${ew}` : ''} : ${pw}'d${full})`;
 }
 
 // Two expressions that are the same and read the same bits: the same signals and variables, operators

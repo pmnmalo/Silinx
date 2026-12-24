@@ -4,7 +4,7 @@
 // whole-array copies. The values come from toVerilog's translator. Isomorphic (no DOM, no Node APIs).
 import * as V from './values.js';
 import { bitpos, psliceLo } from './interp.js';
-import { lit, sameExpr } from './synth-verilog.js';
+import { lit, sameExpr, sized, sumWidth, within } from './synth-verilog.js';
 
 // A chain of more than CHAIN_SPLIT branches (#3374: an if … else if, an elsif chain, a case of ranges): Yosys's front
 // end nests an else if per branch and overflowed its stack from 250 branches ("memory access out of bounds"), and its
@@ -45,6 +45,25 @@ export function mountStatements(ctx) {
   } = ctx;
 
   // ---------------- statements
+  // Bits of the target b, w of them from position lo (a number, or a text, of an index of iw bits: x its bits' text when b is
+  // no part itself). A part of a part is one select of the whole, `of`: Yosys drops a write to s[7:4][i], or puts it
+  // elsewhere (#10399). `terms`: the variable positions its offX is the sum of
+  const partOf = (b, lo, w, x, iw = 32) => {
+    const num = typeof lo === 'number', { base, full, off, offX, terms = 0 } = b.of ?? { base: b.x, full: b.w, off: 0, offX: null };
+    const of = num ? { base, full, off: off + lo, offX, terms }
+      : { base, full, off, offX: [offX, within(lo, Math.max(b.w - w + 1, 0), full, terms, iw)].filter(Boolean).join(' + '), terms: terms + 1 };
+    return { x: !b.of ? `${b.x}[${x}]` : num && (lo < 0 || lo + w > b.w) ? clipped(of, lo, w, b.w) : selectText(of, w), w, of };
+  };
+  // (a constant one: its bits in the part alone, the others past the whole)
+  const clipped = (of, lo, w, n) => {
+    const from = Math.min(Math.max(lo, 0), lo + w), to = Math.max(Math.min(lo + w, n), from), past = k => (k ? [selectText({ ...of, off: of.full, offX: null }, k)] : []);
+    if (from === to || of.offX) return past(w)[0];
+    return `{${[...past(lo + w - to), selectText({ ...of, off: of.off - lo + from }, to - from), ...past(from - lo)].join(', ')}}`;
+  };
+  const selectText = ({ base, full, off, offX, terms }, w) => {
+    if (!offX) return `${base}[${w > 1 ? `${off + w - 1}:${off}` : off}]`;
+    return `${base}[${offX}${off ? ` + ${sumWidth(full, terms)}'d${off}` : ''}${w > 1 ? ` +: ${w}` : ''}]`;
+  };
   function lvalue(L, ctx) {
     if (nullVec(L.t)) return { x: null, w: 0 };
     switch (L.k) {
@@ -57,29 +76,31 @@ export function mountStatements(ctx) {
       case 'bit': {
         const b = lvalue(L.base, ctx);
         const p = L.index.k === 'c' ? bitpos(L.base.t, V.toNum(L.index.val)) : posExpr(L.base.t, L.index, ctx);
-        return { x: `${b.x}[${p}]`, w: 1 };
+        return partOf(b, p, 1, p, L.index.t?.w);
       }
-      case 'slice': { const b = lvalue(L.base, ctx); return { x: `${b.x}[${L.lo + L.t.w - 1}:${L.lo}]`, w: L.t.w }; }
+      case 'slice': { const b = lvalue(L.base, ctx); return partOf(b, L.lo, L.t.w, `${L.lo + L.t.w - 1}:${L.lo}`); }
       case 'dslice': {
         const b = lvalue(L.base, ctx);
         if (L.left.k === 'c' && L.right.k === 'c') {
           const p1 = bitpos(L.base.t, V.toNum(L.left.val)), p2 = bitpos(L.base.t, V.toNum(L.right.val));
-          return { x: `${b.x}[${Math.max(p1, p2)}:${Math.min(p1, p2)}]`, w: L.t.w };
+          return partOf(b, Math.min(p1, p2), L.t.w, `${Math.max(p1, p2)}:${Math.min(p1, p2)}`);
         }
-        const lo = L.base.t.desc ? posExpr(L.base.t, L.right, ctx) : posExpr(L.base.t, L.left, ctx);
-        return { x: `${b.x}[${lo} +: ${L.t.w}]`, w: L.t.w };
+        const at = L.base.t.desc ? L.right : L.left, lo = posExpr(L.base.t, at, ctx);
+        return partOf(b, lo, L.t.w, `${lo} +: ${L.t.w}`, at.t?.w);
       }
       case 'pslice': {
         const b = lvalue(L.base, ctx);
-        if (L.start.k === 'c') { const lo = psliceLo(L.base.t, V.toNum(L.start.val), L.t.w, L.dir); return { x: `${b.x}[${lo + L.t.w - 1}:${lo}]`, w: L.t.w }; }
+        if (L.start.k === 'c') { const lo = psliceLo(L.base.t, V.toNum(L.start.val), L.t.w, L.dir); return partOf(b, lo, L.t.w, `${lo + L.t.w - 1}:${lo}`); }
         const st = posExpr(L.base.t, L.start, ctx);
         const up = (L.dir === '+') === !!L.base.t.desc;
-        return { x: `${b.x}[${up ? st : `${st} - ${L.t.w - 1}`} +: ${L.t.w}]`, w: L.t.w };
+        const lo = up ? st : `${b.of ? sized(st, L.start.t?.w) : st} - ${L.t.w - 1}`;
+        return partOf(b, lo, L.t.w, `${lo} +: ${L.t.w}`, L.start.t?.w);
       }
       case 'elem': {
         const P = place(L, ctx, true);
         if (!P) fail('assignment to an element of an array expression', L);
-        return { x: placeText(P), w: wOf(L.t) };
+        // (a field, or an element inside a word: a part of it already)
+        return { x: placeText(P), w: wOf(L.t), ...((P.off || P.offX || wOf(L.t) !== P.full) && { of: { base: P.base, full: P.full, off: P.off, offX: P.offX, terms: P.terms } }) };
       }
       case 'cat': {
         const parts = L.parts.map(p => lvalue(p, ctx)).filter(p => p.w > 0);
