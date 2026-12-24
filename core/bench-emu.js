@@ -7,7 +7,7 @@
 // (#9245) on its board's LEDs, switches and buttons: its PS's node's pins, shown and set with them. A microcontroller's board: its pins' levels and
 // its LED L (D13 on an Arduino), the fraction of the window it was on. A circuit node (#5322): its circuit drawn as the
 // Circuit editor draws it, its switches and buttons set (setBoardInput: a part's id, a DIP switch's lever `S1:3`), its
-// lamps and its inputs as they are at the window's end.
+// lamps as seen over the window (#10483: core/circuit-lamps.js) and its inputs as they are at its end.
 //
 //   const boards = emulationBoards(sys, inputs);              // inputs: core/bench-run.js systemInputs'
 //   const r = systemFromInputs(sys, withBoards(inputs, boards)); watchBoards(r.sim, boards);
@@ -179,10 +179,10 @@ export function boardStates(sim, boards, t0, t1, prev = {}, { more = false, vga 
   for (const b of boards) {
     const trace = p => sim.watched.get(`${b.id}.${p}`);
     if (b.kind === 'circuit') {
-      // (its lamps and its inputs now, #5322; its oscilloscopes' samples since the last state, #8799)
+      // (its lamps over the window, #10483, its inputs now, #5322; its oscilloscopes' samples since the last state, #8799)
       const node = engineOf(sim.nodes.get(b.id));   // (its engine now, behind the contract, #6189)
       const scopes = node.scopes?.();
-      out[b.id] = { leds: node.sim.leds(), lcds: node.sim.lcds(), oleds: node.sim.oleds(), sensors: node.sim.sensors(), servos: node.sim.servos(), buzzers: node.sim.buzzers(), shields: node.sim.shields?.(), steppers: node.sim.steppers(), sds: node.sim.sds(), sonars: node.sim.sonars(), pirs: node.sim.pirs(), dhts: node.sim.dhts(), serials: node.sim.serials?.(), inputs: node.sim.inputs(), ...(scopes ? { scopes } : {}), lit: Object.entries(node.sim.outputs()).filter(([, v]) => v === '1').map(([k]) => k) };
+      out[b.id] = { ...node.shown(), lcds: node.sim.lcds(), oleds: node.sim.oleds(), sensors: node.sim.sensors(), servos: node.sim.servos(), buzzers: node.sim.buzzers(), shields: node.sim.shields?.(), steppers: node.sim.steppers(), sds: node.sim.sds(), sonars: node.sim.sonars(), pirs: node.sim.pirs(), dhts: node.sim.dhts(), serials: node.sim.serials?.(), inputs: node.sim.inputs(), ...(scopes ? { scopes } : {}) };
       continue;
     }
     if (b.kind === 'fpga') {

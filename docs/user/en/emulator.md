@@ -42,7 +42,8 @@ under **LEDs**; those you add on J5 are under **LEDs on J5 (a breadboard)**.
 
 ## What it shows
 
-- The LEDs, the multiplexed 7-segment display (its persistence of vision), the switches and buttons.
+- The LEDs, the multiplexed 7-segment display (its persistence of vision), the switches and buttons; the LEDs and
+  displays wired to the board on the bench are shown in the same way.
 - The board on the bench's drawing, fitted to the room the Try it panel leaves when it first opens, then zoomed and
   panned as any drawing. The Try it panel scrolls to its last box.
 - A **VGA monitor**: the 640×480 picture the design scans out, its sync timing measured and what is wrong with it

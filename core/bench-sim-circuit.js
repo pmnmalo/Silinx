@@ -17,6 +17,7 @@ import { circuitNets, netText } from './circuit-net.js';
 import { ContractNode } from './bench-contract.js';
 import { createScopeRecorder, scopeSettings } from './circuit-scope.js';
 import { ANALOG_HZ } from './bench-links.js';
+import { LampWatch } from './circuit-lamps.js';
 
 const num = (level) => (level === '1' ? 1 : level === '0' ? 0 : null);
 const lvl = (v) => (v == null ? 'Z' : Number(v) ? '1' : '0');
@@ -42,17 +43,23 @@ export class CircuitNode {
     // time from 0)
     this.rec = model.parts.some((p) => p.type === 'oscilloscope') ? createScopeRecorder(model) : null;
     this.sim = createCircuitSim(model, { nets, external: [...this.refs.values()], runner,
-      onLevel: (net, level, time) => { for (const pin of byNet.get(net) || []) this.out.push({ pin, t: Math.round((time - (this.base ?? 0)) * 1000), value: num(level) }); },
-      onUpdate: this.rec || this.analog.size ? (time) => {
+      onLevel: (net, level, time) => { this.changed = true; for (const pin of byNet.get(net) || []) this.out.push({ pin, t: Math.round((time - (this.base ?? 0)) * 1000), value: num(level) }); },
+      onUpdate: (time) => {
+        this.moved = true;
         if (!this.sim) return;
+        if (this.changed) { this.changed = false; this.watch?.at(time); }
         this.rec?.sample(this.sim, Math.max(0, time - (this.base ?? time)));
         if (this.base != null) this.sampleVolts(Math.round((time - this.base) * 1000));
-      } : null });
+      } });
     this.sim.run();
     for (const a of this.analog.values()) a.v = this.voltsNow(a);
     this.out = [];   // (settled at 0: its levels at the start, value()'s)
     this.base = this.sim.time;
     this.now = 0;
+    // (what its lamps show, counted at each change of its levels, #10483; `moved`: something in it updated since the last
+    // window's end, else its lamps and its shorts are as they were, #10482)
+    this.watch = new LampWatch(this.sim);
+    this.moved = true;
     this.rec?.sample(this.sim, 0);   // (its probes' voltages at the start)
     this.set = new Map();   // a pin's value as set, and its strength
     this.weak = new Map();
@@ -166,6 +173,15 @@ export class CircuitNode {
     // (a servo's pulses that are no servo's, #5347; a buzzer's tone no one hears, #5454: once each)
     for (const w of this.sim.servoWarnings().slice(this.saidServo ?? 0)) this.log.push({ kind: 'warning', text: w, time: t });
     this.saidServo = this.sim.servoWarnings().length;
+    for (const a of this.analog.values()) a.i = -1;
+    if (this.moved) this.lookAgain(t);
+    return this.out.length ? this.out.splice(0).sort((a, b) => a.t - b.t) : [];
+  }
+
+  // its shorts said and its lamps' times lit counted, at a window's end (t, ps) after something in it changed
+  lookAgain(t) {
+    this.moved = false;
+    if (this.sim.analogSteps()) this.watch.at(this.sim.time);   // (an LED lit by its current, no level changed)
     for (const i of this.sim.shorts()) {
       if (this.shorted.has(i)) continue;
       this.shorted.add(i);
@@ -176,9 +192,11 @@ export class CircuitNode {
       if (on && !l.on) l.times++;
       l.on = on;
     }
-    for (const a of this.analog.values()) a.i = -1;
-    return this.out.splice(0).sort((a, b) => a.t - b.t);
   }
+
+  /** What its lamps showed since the last call (core/circuit-lamps.js take: each LED by the time it was lit, a
+   *  multiplexed display's digits as the eye sees them, #10483). */
+  shown() { return this.watch.take(this.sim.time); }
 
   /** Its character LCDs' displays (#5330): { id: { on, lines, cursor, blink } }. */
   lcds() { return this.sim.lcds(); }

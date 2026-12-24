@@ -7,7 +7,7 @@
 import { sv } from './dom.js';
 import { partDef, partPins, partHoles, partCorners, BB_COLS, BB_ROWS, BB_RAILS, partDefOf } from '/core/circuit-parts.js';
 import { portName } from '/core/circuit.js';
-import { drawPart2 } from './circuit-draw-parts.js';
+import { drawPart2, lampLook } from './circuit-draw-parts.js';
 import { drawPkgBits } from './circuit-draw-bits.js';
 import { drawBoard, drawNodePart } from './circuit-draw-board.js';
 import { drawShield } from './circuit-draw-shield.js';
@@ -42,7 +42,7 @@ const px = (v) => v * P;
 /** The circuit drawn: a <g> of its breadboards, wires and parts. `levels(partId, pin)`: a pin's level while simulating;
  *  `inside`: the ICs' gates or pin names and the breadboards' strips shown (#4060), a board's chip wired to its I/O (#8225:
  *  `devices` its project's device by part id, { part, package }); `hops`: the wires' hop-overs (#4064). */
-export function drawCircuit(m, { sel = null, many = null, levels = null, leds = null, lcds = null, oleds = null, sensors = null, servos = null, buzzers = null, shields = null, cables = null, steppers = null, sds = null, sonars = null, pirs = null, dhts = null, serials = null, analog = null, scopes = null, inputs = null, encoders = null, boards = null, signals = null, devices = null, draft = null, ghost = null, inside = false, hops = false, handles = false } = {}) {
+export function drawCircuit(m, { sel = null, many = null, levels = null, leds = null, glow = null, lcds = null, oleds = null, sensors = null, servos = null, buzzers = null, shields = null, cables = null, steppers = null, sds = null, sonars = null, pirs = null, dhts = null, serials = null, analog = null, scopes = null, inputs = null, encoders = null, boards = null, signals = null, devices = null, draft = null, ghost = null, inside = false, hops = false, handles = false } = {}) {
   const g = sv('g', { class: `circ-drawing${inside ? ' circ-inside' : ''}` });
   const isSel = (id) => sel?.id === id || !!many?.has(id);   // (several items selected, `many` their ids, #7518)
   for (const p of m.parts) if (partDefOf(p)?.kind === 'breadboard') g.append(breadboardSvg(p, isSel(p.id), inside));
@@ -55,7 +55,7 @@ export function drawCircuit(m, { sel = null, many = null, levels = null, leds = 
   for (const w of m.wires) g.append(wireSvg(w, isSel(w.id), d[w.id]));
   // (a bench's communication cables, #6328: over the wires, under the parts)
   drawCables(g, cables, sel, many);
-  for (const p of m.parts) if (partDefOf(p) && !['breadboard', 'board'].includes(partDefOf(p).kind)) g.append(partSvg(p, isSel(p.id), { board: boards?.[p.id] ?? null, sig: signals?.[p.id] ?? null, levels, leds, lcds, oleds, sensors, servos, buzzers, shields, steppers, sds, sonars, pirs, dhts, serials, analog, scopes, inputs, encoders, inside, hops }));
+  for (const p of m.parts) if (partDefOf(p) && !['breadboard', 'board'].includes(partDefOf(p).kind)) g.append(partSvg(p, isSel(p.id), { board: boards?.[p.id] ?? null, sig: signals?.[p.id] ?? null, levels, leds, glow, lcds, oleds, sensors, servos, buzzers, shields, steppers, sds, sonars, pirs, dhts, serials, analog, scopes, inputs, encoders, inside, hops }));
   // (the selected wire's handles while editing, #4930, #4931: over the parts, an end on a pin)
   const hw = handles && !many && sel?.kind === 'wire' ? m.wires.find((w) => w.id === sel.id) : null;
   if (hw) g.append(handlesSvg(hw));
@@ -167,13 +167,13 @@ function handlesSvg(w) {
 // (a part package's drawing, #6394: its body seen from above, rebuilt from an allow-list by core/part-check.js, shown as
 // an image, data:image/svg+xml, where a browser runs no script and loads nothing; over its body's box)
 const pkgDrawing = (d, body) => (d.drawing ? sv('image', { href: `data:image/svg+xml,${encodeURIComponent(d.drawing)}`, ...body, preserveAspectRatio: 'xMidYMid meet', class: 'circ-pkg-drawing' }) : null);
-function kicadBody(g, p, d, box, { lamp = null, on = false } = {}) {
+function kicadBody(g, p, d, box, { lamp = null, glow = null, on = false } = {}) {
   const acts = d.kind === 'input' || d.kind === 'output';
   const cls = d.kind === 'model' ? 'circ-model-body' : acts ? 'circ-kicad-body' : 'circ-drawn-body', name = `${acts ? portName(p) : p.id}  ${d.kicad.value}`;
   const how = d.kind === 'model' ? `its module ${d.module}` : acts ? `as the ${partDef(d.behaves).title} of the library` : 'drawn only, not simulated';
   g.append(sv('title', {}, `${name}: ${how}`));
   // (an LED of the library's: lit or not; drawn only, its colour as it is)
-  const ledCls = d.lamps && !d.pkg ? ` circ-led circ-led-${d.color}${lamp === 'on' ? ' lit' : lamp === 'x' ? ' unknown' : ''}` : (() => { const c = ledColour(d.kicad); return c ? ` circ-led-${c}` : ''; })();
+  const ledCls = d.lamps && !d.pkg ? ` circ-led circ-led-${d.color}${lampLook(lamp, glow).cls}` : (() => { const c = ledColour(d.kicad); return c ? ` circ-led-${c}` : ''; })();
   let body;
   if (d.look) {
     const pt = ([x, y]) => [px(p.x + x), px(p.y + y)];
@@ -224,13 +224,13 @@ export function drawnPartSvg(d) {
 }
 
 // (turned, #4114: drawn unturned, then turned whole about its place)
-function partSvg(turned, selected, { levels, leds, lcds = null, oleds = null, sensors = null, servos = null, buzzers = null, shields = null, steppers = null, sds = null, sonars = null, pirs = null, dhts = null, serials = null, analog = null, scopes = null, inputs, encoders = null, board = null, sig = null, device = null, inside = false, hops = false }) {
+function partSvg(turned, selected, { levels, leds, glow = null, lcds = null, oleds = null, sensors = null, servos = null, buzzers = null, shields = null, steppers = null, sds = null, sonars = null, pirs = null, dhts = null, serials = null, analog = null, scopes = null, inputs, encoders = null, board = null, sig = null, device = null, inside = false, hops = false }) {
   const p = { ...turned, rot: 0, mirror: false }, d = partDefOf(p);
   const pins = partPins(p);
   const g = sv('g', { class: `circ-part circ-${d.kind}${selected ? ' circ-sel' : ''}`, 'data-kind': 'part', 'data-id': p.id });
   const xs = pins.map((q) => px(q.x)), ys = pins.map((q) => px(q.y));
   const box = { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
-  if (drawPart2(g, p, box, { on: inputs ? inputs[p.id] : p.on, lamps: leds?.[p.id], level: levels?.(p.id, 1) })) { /* (phase 2's parts: circuit-draw-parts.js) */ }
+  if (drawPart2(g, p, box, { on: inputs ? inputs[p.id] : p.on, lamps: leds?.[p.id], glow: glow?.[p.id], level: levels?.(p.id, 1) })) { /* (phase 2's parts: circuit-draw-parts.js) */ }
   else if (drawAnalog(g, p, box, analog)) { /* (the analog parts, #5382: circuit-draw-analog.js) */ }
   else if (drawBench(g, p, box, analog)) { /* (a generator, the Pmods, #5384: circuit-draw-bench.js) */ }
   else if (drawChip(g, p, box, pins, sig)) { /* (a device's own chip, #6840: circuit-draw-chip.js) */ }
@@ -249,11 +249,11 @@ function partSvg(turned, selected, { levels, leds, lcds = null, oleds = null, se
     const chip = d.kicad?.value ?? d.chip ?? d.marking;   // (an LM393's, #5384)
     if (inside) { g.append(sv('title', {}, `${p.id}  ${chip}`)); icInside(g, d, pins, box, undefined, { hops }); }
     else g.append(sv('text', { x: (box.x0 + box.x1) / 2, y: (box.y0 + box.y1) / 2 + 4, 'text-anchor': 'middle', class: 'circ-ic-text', 'data-no-i18n': 'true' }, `${p.id}  ${chip}`));
-    if (d.pkgBits) drawPkgBits(g, p, d, { lamps: leds?.[p.id], ins: inputs ? inputs[p.id] : p.on, level: levels ? (n) => levels(p.id, n) : null, serial: serials?.[p.id] ?? null, sensed: analog?.sensed ? (prop) => analog.sensed(p.id, prop) : null });   // (a part package's bits, #6394)
+    if (d.pkgBits) drawPkgBits(g, p, d, { lamps: leds?.[p.id], glow: glow?.[p.id], ins: inputs ? inputs[p.id] : p.on, level: levels ? (n) => levels(p.id, n) : null, serial: serials?.[p.id] ?? null, sensed: analog?.sensed ? (prop) => analog.sensed(p.id, prop) : null });   // (a part package's bits, #6394)
   } else if (d.kicad) {
     // (a project's KiCad part not an IC, #4281, #4283, #4349)
-    kicadBody(g, p, d, box, { lamp: leds?.[p.id], on: inputs ? inputs[p.id] : d.inputs?.[0].kind === 'momentary' ? false : p.on });
-    if (d.pkgBits) drawPkgBits(g, p, d, { lamps: leds?.[p.id], ins: inputs ? inputs[p.id] : p.on, level: levels ? (n) => levels(p.id, n) : null, serial: serials?.[p.id] ?? null, sensed: analog?.sensed ? (prop) => analog.sensed(p.id, prop) : null });   // (a part package's bits, #6394)
+    kicadBody(g, p, d, box, { lamp: leds?.[p.id], glow: glow?.[p.id], on: inputs ? inputs[p.id] : d.inputs?.[0].kind === 'momentary' ? false : p.on });
+    if (d.pkgBits) drawPkgBits(g, p, d, { lamps: leds?.[p.id], glow: glow?.[p.id], ins: inputs ? inputs[p.id] : p.on, level: levels ? (n) => levels(p.id, n) : null, serial: serials?.[p.id] ?? null, sensed: analog?.sensed ? (prop) => analog.sensed(p.id, prop) : null });   // (a part package's bits, #6394)
   } else if (d.type === 'logic-switch') {
     const on = inputs ? inputs[p.id] : p.on;
     g.dataset.input = 'switch';
@@ -280,7 +280,7 @@ function partSvg(turned, selected, { levels, leds, lcds = null, oleds = null, se
     const r = P * 0.85, yb = cy - P * 0.9, yt = yb - P * 1.9, c = p.color || 'red';
     // (on an analog circuit, #5382: as bright as its current, 20 mA full; its current in its tip)
     // (its mean current since the last drawing, #5384: a PWM's dimming as the eye sees it)
-    const mA = analog?.mA?.[p.id], on = Number.isFinite(mA) ? mA >= 0.1 : st === 'on', bright = on && Number.isFinite(mA) ? { style: `opacity: ${(0.45 + 0.55 * Math.min(1, mA / 20)).toFixed(2)}` } : {};
+    const mA = analog?.mA?.[p.id], look = lampLook(st, glow?.[p.id]), on = Number.isFinite(mA) ? mA >= 0.1 : look.cls === ' lit', bright = !Number.isFinite(mA) ? look.style : on ? { style: `opacity: ${(0.45 + 0.55 * Math.min(1, mA / 20)).toFixed(2)}` } : {};
     if (Number.isFinite(mA)) g.append(sv('title', {}, `${p.id}: ${mA.toFixed(1)} mA`));
     g.append(sv('path', { d: `M${cx - r},${yb}V${yt + r}a${r},${r} 0 0 1 ${2 * r},0V${yb}z`, class: `circ-led circ-led-${c}${on ? ' lit' : st === 'x' ? ' unknown' : ''}`, ...bright }),
       sv('path', { d: `M${box.x0},${box.y0}v${-P * 0.35}l${P * 0.3},${-P * 0.25}V${yb} M${box.x1},${box.y1}V${yb}`, class: 'circ-led-leg' }),
@@ -289,7 +289,7 @@ function partSvg(turned, selected, { levels, leds, lcds = null, oleds = null, se
       sv('text', { x: cx, y: yt - P * 0.3, 'text-anchor': 'middle', class: 'circ-label', 'data-no-i18n': 'true' }, portName(p)));
   } else if (d.kind === 'board') drawBoard(g, p, d, board, sig, { inside, device });
   else if (d.kind === 'node') drawNodePart(g, p, d, board);   // (a Terminal, an MQTT broker, #6433; a Terminal's text on the bench's run, #7785)
-  else if (d.kind === 'shield') drawShield(g, p, d, { leds: leds?.[p.id], inputs: inputs?.[p.id], shield: shields?.[p.id] });   // (#6321)
+  else if (d.kind === 'shield') drawShield(g, p, d, { leds: leds?.[p.id], glow: glow?.[p.id], inputs: inputs?.[p.id], shield: shields?.[p.id] });   // (#6321)
   else if (d.kind === 'lcd') drawLcd(g, p, d, lcds?.[p.id]);   // (#5330)
   else if (d.kind === 'oled') drawOled(g, p, d, oleds?.[p.id]);   // (#5336)
   else if (d.kind === 'sensor') drawLm75(g, p, box, sensors?.[p.id]);   // (#5342)
