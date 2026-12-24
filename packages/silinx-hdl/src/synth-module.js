@@ -273,7 +273,7 @@ export function writeModule(ctx) {
       // XST's LUTs, Yosys's "logic": Yosys's would be a LUT RAM, which a ROM read on a clock edge cannot be)
       const style = v => (v === 'distributed' && !drivers.has(s) ? 'logic' : v.replace(/[^\w.-]/g, ''));
       const attrs = Object.entries(s.attrs || {}).map(([k, v]) => `(* ${k} = "${style(v)}" *) `).join('');
-      decls.push(`  ${attrs}logic ${et.s ? 'signed ' : ''}[${wOf(et) - 1}:0] ${name} [0:${len - 1}];`);
+      decls.push(`  ${attrs}logic ${sgn(et) ? 'signed ' : ''}[${wOf(et) - 1}:0] ${name} [0:${len - 1}];`);
       const v0 = startVal(s);
       if (Array.isArray(v0)) {
         const set = v0.map((v, k) => { const pv = packVal(v, et); return allX(pv) ? null : `    ${name}[${k}] = ${lit(pv, wOf(et))};`; }).filter(Boolean);

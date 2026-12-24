@@ -2601,6 +2601,8 @@ including file's messages name the including file.
   `q <= d & q(0 to 2)` is a shift register of vectors. It is simulated wherever an array's value is taken; the synthesis takes it assigned to an array or
   to a slice of one, a constant's and an initial value's too, and refuses it elsewhere, as any array used whole. An operand that is neither is an error at its line. An
   array copied over itself, `v(1 to 3) := v(0 to 2)`, is built as simulated: all of it read before any of it is written (#10456).
+- **An array of integers** is built with words as wide as the integers' range needs, signed only where it has a negative value, as a single integer is:
+  8 bits with no sign for `integer range 0 to 255` (#10457).
 - **A procedure's signal parameter** (#10272) has the bounds and the direction its subtype gives, its elements its actual's left to right: with
   `signal s : out std_logic_vector(0 to 3)` and an actual `3 downto 0`, `s(0)` is the actual's bit 3. Simulated and synthesized. An array of vectors against its
   actual's direction, or of another length, is refused.
