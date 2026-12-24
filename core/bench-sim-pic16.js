@@ -3,7 +3,7 @@
 // at 1 (pulled() says so). Alone, its oscillator's frequency and its supply are given; or on Microchip's PICDEM 2 Plus, that of 2002
 // (`board: 'picdem2plus'`): its LEDs, buttons, LCD and crystals around it, its serial EEPROM and its thermal
 // sensor (core/bench-picdem-i2c.js), its potentiometer, its S1 and its sensor's temperature inputs too: ~R16 (0 to 1),
-// ~MCLR (0 pressed), ~TC74 (°C). Or a PIC16F62XA, a PIC16F88, a PIC12F675, a PIC12F629, a PIC16F676 or a PIC16F630 (`chip`, #10068), alone or on the PICDEM 4 (`board: 'picdem4'`, the
+// ~MCLR (0 pressed), ~TC74 (°C). Or a PIC16F62XA, a PIC16F88, a PIC16F819, a PIC16F818, a PIC12F675, a PIC12F629, a PIC16F676 or a PIC16F630 (`chip`, #10068), alone or on the PICDEM 4 (`board: 'picdem4'`, the
 // PIC16F628A unless another of its chips is given): its LEDs and buttons, its four potentiometers' inputs ~R33, ~R34, ~R15
 // and ~R12 (0 to 1). No kind of the bench has these yet (core/bench-kinds.js).
 //
@@ -44,6 +44,14 @@ const f88Fidelity = [
   { kind: 'approximates', text: 'the comparators, ideal and at once; an EEPROM write, its typical 4 ms' },
   { kind: 'omits', text: 'the SSP (SPI, I²C), CCP1\'s capture and compare modes, the USART\'s synchronous modes, the program memory\'s access, the oscillator\'s tuning (OSCTUNE), Timer1\'s oscillator as the device\'s clock, the two-speed start-up, the fail-safe clock monitor, the clock out on RA6' },
 ];
+/** The PIC16F819's and PIC16F818's (#10068). */
+const f819Fidelity = (chip) => [
+  { kind: 'models', text: `the ${chip} instruction by instruction at Fosc / 4: its ports, Timer0, Timer1 and Timer2, CCP1's PWM, the A/D converter, the data EEPROM, the internal oscillator from 31.25 kHz to 8 MHz, interrupts, Sleep, resets and configuration word, from its data sheet (DS39598F), not yet checked against MPLAB X's simulator` },
+  { kind: 'approximates', text: 'the watchdog\'s time-out, its typical 16 ms' },
+  ...PIC16_FIDELITY.slice(2, 5),
+  { kind: 'approximates', text: 'an EEPROM write, its typical 4 ms' },
+  { kind: 'omits', text: 'the SSP (SPI, I²C), CCP1\'s capture and compare modes, the program memory\'s access, the oscillator\'s tuning (OSCTUNE), the clock out on RA6' },
+];
 /** A chip of the smallest ones' (#10068): a PIC12F675 or PIC12F629, of 8 pins, and a PIC16F676 or PIC16F630, the same core with 14. */
 const SMALL = {
   PIC12F675: { ports: 'its port GPIO, its', adc: true, sheet: 'DS41190G', clockOut: 'GP4' }, PIC12F629: { ports: 'its port GPIO, its', adc: false, sheet: 'DS41190G', clockOut: 'GP4' },
@@ -57,7 +65,7 @@ const smallFidelity = (chip, { ports, adc, sheet, clockOut } = SMALL[chip]) => [
   { kind: 'omits', text: `the clock out on ${clockOut}` },
 ];
 /** A chip's own notes, `chip` its name (#10068). */
-const chipFidelity = (chip) => (chip === 'PIC16F88' ? f88Fidelity : chip in SMALL ? smallFidelity(chip) : f62xaFidelity(chip));
+const chipFidelity = (chip) => (chip === 'PIC16F88' ? f88Fidelity : chip in SMALL ? smallFidelity(chip) : /^PIC16F81[89]$/.test(chip) ? f819Fidelity(chip) : f62xaFidelity(chip));
 const f62xaFidelity = (chip) => [
   { kind: 'models', text: `the ${chip} instruction by instruction at Fosc / 4: its ports, Timer0, Timer1 and Timer2, CCP1's PWM, the USART's asynchronous mode, the comparators and their reference, the data EEPROM, the internal oscillator at 4 MHz and 48 kHz, interrupts, Sleep, resets and configuration word, from its data sheet (DS40044G), not yet checked against MPLAB X's simulator` },
   ...PIC16_FIDELITY.slice(1, 4),
@@ -154,7 +162,7 @@ class Pic16Engine {
 }
 
 /** A PIC16 behind the contract. firmware: { name, data } (a .hex's text); chip: 'PIC16F877A' (unless its board has another),
- *  'PIC16F627A', 'PIC16F628A', 'PIC16F648A', 'PIC16F88', 'PIC12F675', 'PIC12F629', 'PIC16F676' or 'PIC16F630'; fosc: its oscillator (Hz, up to 20 MHz); volts: its supply, its pins' level;
+ *  'PIC16F627A', 'PIC16F628A', 'PIC16F648A', 'PIC16F88', 'PIC16F819', 'PIC16F818', 'PIC12F675', 'PIC12F629', 'PIC16F676' or 'PIC16F630'; fosc: its oscillator (Hz, up to 20 MHz); volts: its supply, its pins' level;
  *  board: 'picdem2plus' or 'picdem4', its oscillator and its supply that board's. Its state its inputs, replayed on a new engine. */
 export function pic16Contract({ firmware, board = null, chip = null, fosc = PICDEM_2_PLUS.fosc, volts = 5 }) {
   const { b, row, fidelity } = setOf({ board, chip });

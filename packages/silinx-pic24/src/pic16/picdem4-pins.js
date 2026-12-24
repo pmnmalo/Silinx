@@ -21,7 +21,7 @@ const U5_14 = { RA0: 'RA0', RA1: 'RA1', RA2: 'RA2', RA5: 'RA3', RA6: 'RA4', RA7:
 
 export const PICDEM_4 = {
   /** The chips of its socket U7 that are emulated, its first the one it has unless another is chosen; then U5's. */
-  chips: ['PIC16F628A', 'PIC16F627A', 'PIC16F648A', 'PIC16F88', 'PIC12F675', 'PIC12F629', 'PIC16F676', 'PIC16F630'],
+  chips: ['PIC16F628A', 'PIC16F627A', 'PIC16F648A', 'PIC16F88', 'PIC16F819', 'PIC16F818', 'PIC12F675', 'PIC12F629', 'PIC16F676', 'PIC16F630'],
   /** U5's chips: the pin each has on each of the board's lines, named as U7's pins are; a line not here reaches none. */
   u5: { PIC12F675: U5_8, PIC12F629: U5_8, PIC16F676: U5_14, PIC16F630: U5_14 },
   leds: { D9: 'RA0', D11: 'RA1', D13: 'RA2', D15: 'RA3', D8: 'RB4', D10: 'RB5', D12: 'RB6', D14: 'RB7' },

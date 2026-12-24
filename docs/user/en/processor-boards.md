@@ -16,7 +16,7 @@ New Project's **Single device** card asks the **Device Type**; each lists its bo
 | **Arduino** | Arduino Uno, Arduino Nano, Arduino Mega 2560, Arduino Leonardo | an Arduino sketch (`.ino`, C or C++), or AVR assembly | Silinx's avr-gcc (Arduino's own, downloaded on first use, nothing to install), or arduino-cli when Toolchain Settings name it | avr8js: the ATmega328P at 16 MHz, the Mega's ATmega2560, the Leonardo's ATmega32U4 |
 | **Arduino** | Arduino Nano 33 BLE Rev2 (nRF52840) | MicroPython (no sketches, no C) | nothing to build | MicroPython in WebAssembly, its `machine`'s pins, UART, SPI and I²C |
 | **PIC24** | Explorer 16/32 (PIC24FJ1024GB610) | C or assembly (`.c`, `.s`, `.asm`), or a `.hex` | Silinx's XC16 | Silinx's own PIC24 emulator (the `silinx-pic24` package), with the board's LCD, LEDs, buttons and potentiometer |
-| **PIC16** | PICDEM 2 Plus (PIC16F877A), the red board of 2002; PICDEM 4 (PIC16F628A, or a PIC16F627A, PIC16F648A, PIC16F88, PIC12F675, PIC12F629, PIC16F676 or PIC16F630) | C (`.c`), or a `.hex` | Silinx's own PIC16 C compiler (in the browser too, nothing to download); or Microchip's XC8, outside Silinx | Silinx's own PIC16 emulator (the `silinx-pic24` package), with the PICDEM 2 Plus's LCD, LEDs, buttons, potentiometer, buzzer, EEPROM and temperature sensor; the PICDEM 4's LEDs, buttons and potentiometers |
+| **PIC16** | PICDEM 2 Plus (PIC16F877A), the red board of 2002; PICDEM 4 (PIC16F628A, or a PIC16F627A, PIC16F648A, PIC16F88, PIC16F819, PIC16F818, PIC12F675, PIC12F629, PIC16F676 or PIC16F630) | C (`.c`), or a `.hex` | Silinx's own PIC16 C compiler (in the browser too, nothing to download); or Microchip's XC8, outside Silinx | Silinx's own PIC16 emulator (the `silinx-pic24` package), with the PICDEM 2 Plus's LCD, LEDs, buttons, potentiometer, buzzer, EEPROM and temperature sensor; the PICDEM 4's LEDs, buttons and potentiometers |
 | **Raspberry Pi Pico** | Pico, Pico W, Pico 2, Pico 2 W | MicroPython, or CircuitPython (the Pico and the Pico 2); or C (the Pico and the Pico W) | nothing to build; C: clang (in the browser too), its `.hex` | rp2040js on MicroPython's or CircuitPython's own firmware, or on your C's, its pins, UART, SPI and I²C (the Pico 2's RP2350 on its own emulator, silinx-cortexm) |
 | **ESP32** | ESP32 DevKitC, ESP32-C3-DevKitM-1, ESP32-S3-DevKitC-1, XIAO ESP32C3, XIAO ESP32S3, ESP32-C3 SuperMini, Arduino Nano ESP32, LOLIN D1 mini and NodeMCU DevKit v1.0 (ESP8266) | MicroPython; or C (the ESP32-C3) | nothing to build; C: clang (in the browser too), its `.hex` | MicroPython in WebAssembly, its `machine`'s pins, UART, SPI and I²C; the ESP32-C3's C on Silinx's RISC-V emulator, its pins and UARTs |
 | **micro:bit** | BBC micro:bit v2 | MicroPython | nothing to build | MicroPython in WebAssembly, its display, its buttons A and B and its touch logo |
@@ -315,7 +315,7 @@ bench's wires go to the prototype area's column J15, where RA6 is named OSC2 and
 device's USART, on RB2 (TX) and RB1 (RX).
 
 **Another chip in the socket**: select the board on the bench and choose **Chip** in its Properties. It takes a PIC16F627A (half the
-program memory), a PIC16F648A (twice it), a PIC16F88, an 8-pin PIC12F675 or PIC12F629, or a 14-pin PIC16F676 or PIC16F630. Your program stays as you wrote it, and the next Build makes it
+program memory), a PIC16F648A (twice it), a PIC16F88, a PIC16F819 or PIC16F818, an 8-pin PIC12F675 or PIC12F629, or a 14-pin PIC16F676 or PIC16F630. Your program stays as you wrote it, and the next Build makes it
 for the new chip: what that chip does not have is an error on its line. A `.hex` made elsewhere is used as it is, so it must be
 the new chip's. The run says how much of the `.hex` lies outside the chip's memories, if any does. One that fits in them runs with no
 message, as the PIC16F628A's `.hex` on a PIC16F88, and may not work as it should. An exercise is graded on the PIC16F628A alone. Three things differ on the PIC16F88:
@@ -325,6 +325,11 @@ message, as the PIC16F628A's `.hex` on a PIC16F88, and may not work as it should
 - **its own oscillator** starts at 31.25 kHz: `OSCCON` = `0x60` makes it 4 MHz, `0x70` 8 MHz. Without it, a program written for
   4 MHz runs 128 times slower;
 - **its USART** is on RB5 (TX) and RB2 (RX), and CCP1's PWM on RB0 or RB3 (the setting `CCPMX`).
+
+**The PIC16F819** (2048 words of program, 256 bytes of data) **and the PIC16F818** (1024 and 128) go where the PIC16F628A does, and
+reach the same parts. They have no serial port and no comparators, but an A/D converter on RA0 to RA4: those pins are analog after a reset,
+and `ADCON1` = `0x06` makes them digital. The internal oscillator starts at 31.25 kHz: `OSCCON` = `0x60` makes it 4 MHz. Their PWM
+is on RB2, or on RB3 by the setting `CCPMX`.
 
 **The PIC12F675 and the PIC12F629** go in the other socket, U5, and reach fewer parts:
 

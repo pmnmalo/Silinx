@@ -96,7 +96,7 @@ const BOARD_ROWS = [
   // `lines` the pin the chip has on each of the part's holes' lines, one not there reaching none)
   { id: 'picdem4', name: 'PICDEM 4', arch: 'pic16', mcu: 'PIC16F628A', clockHz: 2e6, vio: 5, pins: ['RA', 'RB'].flatMap((p) => Array.from({ length: 8 }, (_, k) => `${p}${k}`)), inputOnly: ['RA5'], firmwares: ['hex'], build: 'pic16', programmer: 'ipe',
     uarts: { UART: { tx: 'RB2', rx: 'RB1' } }, spis: {}, i2cs: {},
-    mcus: { PIC16F628A: {}, PIC16F627A: {}, PIC16F648A: {}, PIC16F88: { uarts: { UART: { tx: 'RB5', rx: 'RB2' } } }, PIC12F675: PIC12_U5, PIC12F629: PIC12_U5, PIC16F676: PIC14_U5, PIC16F630: PIC14_U5 } },
+    mcus: { PIC16F628A: {}, PIC16F627A: {}, PIC16F648A: {}, PIC16F88: { uarts: { UART: { tx: 'RB5', rx: 'RB2' } } }, PIC16F819: { uarts: {} }, PIC16F818: { uarts: {} }, PIC12F675: PIC12_U5, PIC12F629: PIC12_U5, PIC16F676: PIC14_U5, PIC16F630: PIC14_U5 } },
   // (a Raspberry Pi Pico, #5494: its RP2040 under MicroPython's own firmware, its program a .py; its pins GP0..GP22, the LED's
   // GP25, GP26..GP28; MicroPython's UART(0) and UART(1), SPI(0) and SPI(1), I2C(0) and I2C(1) on their default pins, #9095;
   // or CircuitPython's firmware, #5697)

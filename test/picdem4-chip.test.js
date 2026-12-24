@@ -24,6 +24,8 @@ import { normalizeCircuit } from '../core/circuit.js';
 import { copyParts, pasteParts } from '../core/circuit-edit.js';
 import { copyItems } from '../core/circuit-group.js';
 import { PICDEM_4 } from '../packages/silinx-pic24/src/pic16/picdem4-pins.js';
+import { pic16Contract } from '../core/bench-sim-pic16.js';
+import { contractProblems } from '../core/bench-contract.js';
 import { CHIPS } from '../packages/silinx-pic24/src/pic16/cc/index.js';
 import * as devices from '../packages/silinx-pic24/src/pic16/device.js';
 import { boardFunctions } from '../core/board-functions.js';
@@ -39,7 +41,7 @@ const MS = 1e9, PATH = 'bench.circ.json';
 const node = (mcu, more = {}) => ({ id: 'p4', kind: 'mcu', board: 'picdem4', lang: 'c', interfaces: [], ...(mcu && { mcu }), ...more });
 const project = processorProject({ name: 'p' }, 'picdem4');
 const bench = (mcu, more = {}) => { const d = JSON.parse(project.writes[0].text); Object.assign(d.parts.find((p) => p.type === 'picdem4'), mcu ? { mcu } : {}, more); return d; };
-const SOCKET = 'PIC16F628A, PIC16F627A, PIC16F648A, PIC16F88, PIC12F675, PIC12F629, PIC16F676, PIC16F630';
+const SOCKET = 'PIC16F628A, PIC16F627A, PIC16F648A, PIC16F88, PIC16F819, PIC16F818, PIC12F675, PIC12F629, PIC16F676, PIC16F630';
 
 test('#10068 a node\'s board with its chip: the board\'s own when none is said, its chip\'s name and UART pins; the others\' as they are', () => {
   assert.deepEqual(Object.keys(mcuBoard('picdem4').mcus), PICDEM_4.chips);
@@ -169,6 +171,9 @@ test('#10068 what each pin of the chip in the socket can do, its own data sheet\
   const RC = Object.fromEntries([0, 1, 2, 3].map((k) => [`RC${k}`, `${io}, adc AN${4 + k} in`]));
   assert.deepEqual(all('PIC16F676'), { RA0: `${io}, adc AN0 in`, RA1: `${io}, adc AN1 in`, RA2: `${io}, adc AN2 in`, RA3: 'gpio in', RA4: `${io}, adc AN3 in`, RA5: io, ...RC, RC4: io, RC5: io });
   assert.deepEqual([...new Set(Object.values(all('PIC16F630')))], [io, 'gpio in']);
+  // (DS39598F, table 1-2: CCP1 on RB2 or RB3, no USART)
+  for (const mcu of ['PIC16F819', 'PIC16F818']) assert.deepEqual(all(mcu), { RA0: `${io}, adc AN0 in`, RA1: `${io}, adc AN1 in`, RA2: `${io}, adc AN2 in`, RA3: `${io}, adc AN3 in`, RA4: `${io}, adc AN4 in`, RA5: 'gpio in', RA6: io, RA7: io,
+    RB0: io, RB1: `${io}, spi SPI miso (not run), i2c I2C sda (not run)`, RB2: `${io}, pwm CCP1 out, spi SPI mosi (not run)`, RB3: `${io}, pwm CCP1 out`, RB4: `${io}, spi SPI sck (not run), i2c I2C scl (not run)`, RB5: `${io}, spi SPI ss (not run)`, RB6: io, RB7: io }, mcu);
   // (every chip of the socket has a table, its source its own, its board's row its engine's)
   for (const mcu of Object.keys(mcuBoard('picdem4').mcus)) {
     const b = nodeMcuBoard({ board: 'picdem4', mcu }), c = devices[mcu];
@@ -182,6 +187,8 @@ test('#10068 the levels of the chip in the socket, on a cable and on a circuit\'
   assert.deepEqual([by('PIC16F88', 'vih', 2), by('PIC16F88', 'vih', 4), by('PIC16F88', 'voh', null)],
     ['RA0 RA1 RA2 RA3 RB0 RB1 RB2 RB3 RB4 RB5 RB6 RB7', 'RA4 RA5 RA6 RA7', 'RA5']);
   for (const mcu of [undefined, 'PIC16F627A', 'PIC16F628A', 'PIC16F648A']) assert.deepEqual([by(mcu, 'vih', 4), by(mcu, 'voh', null)], ['RA0 RA1 RA2 RA3 RA4 RA5 RA6 RA7', 'RA4 RA5'], mcu);
+  // (DS39598F, section 15.4)
+  for (const mcu of ['PIC16F819', 'PIC16F818']) assert.deepEqual([by(mcu, 'vih', 2), by(mcu, 'vih', 4), by(mcu, 'voh', null)], ['RA0 RA1 RA2 RA3 RB0 RB1 RB2 RB3 RB4 RB5 RB6 RB7', 'RA4 RA5 RA6 RA7', 'RA5'], mcu);
   // (one in U5: its own pins' levels, DS41190G, section 12.6, GP2 its one Schmitt trigger; on the connector the lines they are on)
   for (const mcu of ['PIC12F675', 'PIC12F629']) {
     const d = boardDescription('picdem4', { mcu });
@@ -211,4 +218,28 @@ test('#10068 the levels of the chip in the socket, on a cable and on a circuit\'
   const one = (hole) => [['warning', `bench: P1 JB1 (a's, 3.3 V) and P2 ${hole} (p4's, a 5 V input) are on one net: ${low}`]];
   assert.deepEqual([net(undefined, 'RA0'), net('PIC16F88', 'RA0'), net('PIC16F88', 'RA4')], [one('RA0'), [], one('RA4')]);
   assert.deepEqual([net('PIC12F675', 'GP0', 'RA0'), net('PIC12F675', 'GP2', 'RA2')], [[], one('RA2')]);
+});
+
+test('#10068 the PIC16F819 and PIC16F818 where the PIC16F628A goes: its lines, no UART, their C built and run on the LEDs, no warnings', async () => {
+  const text = `#include <xc.h>
+#pragma config FOSC = INTOSCIO, WDTE = OFF, LVP = OFF
+void main(void) { OSCCON = 0x60; ADCON1 = 0x06; TRISA = 0xF0; TRISB = 0x0F; for (;;) { PORTA = RB0 ? 0x01 : 0x08; PORTB = 0x80; } }
+`;
+  for (const [mcu, words, ram] of [['PIC16F819', 2048, 256], ['PIC16F818', 1024, 128]]) {
+    const n = { id: 'p4', kind: 'mcu', board: 'picdem4', mcu, lang: 'c', interfaces: [], firmware: 'p4/build/p4.hex' }, b = nodeMcuBoard(n), whole = mcuBoard('picdem4');
+    assert.deepEqual([b.mcu, b.uarts, b.lines, b.pins, [...adcPins(n)]], [mcu, {}, undefined, whole.pins, ['RA0', 'RA1', 'RA2', 'RA3', 'RA4']]);
+    assert.deepEqual([memorySizes(n).flash.size, memorySizes(n).ram.size], [words, ram]);
+    const e = pic16Contract({ firmware: { name: 'a.hex', data: ':00000001FF\n' }, board: 'picdem4', chip: mcu });
+    assert.deepEqual(contractProblems(e), []);
+    const r = await buildPic16Node(n, nodePic16(n, ['p4/main.c']), async () => text);
+    assert.deepEqual([r.ok, r.errors, r.warnings], [true, 0, 0], r.lines.join('\n'));
+    const sys = normalizeSystem({ name: 's', nodes: [n], links: [] });
+    for (const x of systemFidelity(sys).p4) assert.notEqual(pt(x.text), x.text, x.text);
+    const inputs = { plan: systemPlan(sys, {}), netlists: {}, firmware: { p4: { name: n.firmware, data: r.hex } } }, boards = emulationBoards(sys, inputs), { sim } = systemFromInputs(sys, withBoards(inputs, boards));
+    watchBoards(sim, boards);
+    const lit = (ms) => { sim.run(ms * 1e9); const { leds } = boardStates(sim, boards, (ms - 1) * 1e9, ms * 1e9).p4; return Object.keys(leds).filter((d) => leds[d] > 0.9); };
+    assert.deepEqual(lit(3), ['D9', 'D14'], mcu);
+    setBoardInput(sim, boards[0], 'S3', 1);
+    assert.deepEqual([lit(6), sim.log], [['D15', 'D14'], []], mcu);
+  }
 });
