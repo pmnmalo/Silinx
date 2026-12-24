@@ -9,8 +9,8 @@ import { mathReal, textFile, textio } from './interp-textio.js';
 import { evalSvs, formatDisplay, imageOf, strToVal, toStr } from './interp-format.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { resolveExcept } from './simulator.js';
-import { dynTriggers, evalIncdec, forkFrame, locWrite, mapCopy } from './interp-locals.js';
-import { doAssign, doAssignIntra, resolveTarget } from './interp-assign.js';
+import { dynTriggers, evalIncdec, forkFrame, mapCopy } from './interp-locals.js';
+import { doAssign, doAssignIntra, writeNow } from './interp-assign.js';
 export { applyElem, applyWrite, doAssign, resolveTarget } from './interp-assign.js';
 export { formatDisplay, formatTime, imageOf, strToVal, toStr } from './interp-format.js';
 export { mathReal } from './interp-textio.js';
@@ -493,13 +493,12 @@ function evalSys(n, ctx) {
     case '$sformatf': return { str: formatDisplay(n.args, ctx) };
     case '$random': case '$urandom': {
       if (n.args.length) {   // $random(seed): the seed variable is the state of a generator of its own
-        const L = n.args[0], wr = [];
-        resolveTarget(L, ctx, wr);
+        const L = n.args[0];
         const cur = evalE(L, ctx);
         let x = (cur.x ? 0 : Number(cur.v & 0xFFFFFFFFn)) || 0x2545F491;
         x ^= x << 13; x ^= x >>> 17; x ^= x << 5;
         const nv = V.fromInt(x | 0, L.t.w, L.t.s);
-        for (const w of wr) { if (w.loc != null) locWrite(w, nv, sim); else sim?.write(w, nv); }
+        writeNow(L, nv, ctx);
         return V.fromInt(x | 0, 32, true);
       }
       const r = sim ? sim.random() : 0;
@@ -817,11 +816,10 @@ function* execSys(s, ctx) {
     }
     case '$fclose': case '$fflush': return;
     case '$sformat': case '$swrite': {   // $sformat(target, format, args...): the text into a variable
-      const L = s.args[0], wr = [];
+      const L = s.args[0];
       const str = formatDisplay(s.args.slice(1), ctx);
       const v = isStr(evalE(L, ctx)) ? { str } : V.resize(strToVal(str), L.t.w);
-      resolveTarget(L, ctx, wr);
-      for (const w of wr) { if (w.loc != null) locWrite(w, v, sim); else sim?.write(w, v); }
+      writeNow(L, v, ctx);
       return;
     }
     case '$finish': case '$stop': case 'finish': case 'stop': sim?.finish(s.name.replace('$', '')); yield { forever: true }; return;

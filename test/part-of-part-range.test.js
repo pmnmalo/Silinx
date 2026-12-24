@@ -48,7 +48,7 @@ const VHDL = {
   'four variable indices': [arrays(3), 3, '-8 to 7', "q.p(k)(k)(k)(k) <= '1';", (k) => (two(k) ? part(4 + 28 * k, 4, k) : []), 40],
 };
 
-async function check(source, values, value, want, partly) {
+async function check(source, values, value, want) {
   const d = elaborate(compile([source]), 'c');
   assert.deepEqual(d.diags.map((e) => e.message), []);
   const sim = await compileDesign(d, { run: yosysNode });
@@ -57,8 +57,6 @@ async function check(source, values, value, want, partly) {
     sim.set('k', k < 2 ** 31 ? k : BigInt(k));
     sim.cycle(1);
     const written = want(value(k)), got = Number(sim.get('a'));
-    // (a part-select partly past its part: its bits in it, or none, #10400)
-    if (partly && written.length === 1 && got === 0) continue;
     assert.equal(got, written.reduce((a, b) => a + 2 ** b, 0), `k = ${value(k)}`);
   }
 }
@@ -68,7 +66,7 @@ for (const [name, [decl, type, w, value, write, want, values]] of Object.entries
   always_ff @(posedge clk) begin q <= 0; ${write} end
   assign a = 24'(q);
 endmodule
-` }, values ?? Array.from({ length: 2 ** w }, (_, i) => i), value, want, /[+-]:/.test(write)));
+` }, values ?? Array.from({ length: 2 ** w }, (_, i) => i), value, want));
 }
 for (const [name, [types, field, range, write, want, width, from]] of Object.entries(VHDL)) {
   const w = range === '-4 to 3' ? 3 : 4, end = field === 'm' ? 8 : 4;
@@ -90,7 +88,7 @@ begin
   a(${end - 1} downto 0) <= q.l;
   ${READ[field].replace('FROM', from)}
 end;
-` }, Array.from({ length: 2 ** w }, (_, i) => i), signed(w), want, false));
+` }, Array.from({ length: 2 ** w }, (_, i) => i), signed(w), want));
 }
 
 test('#10399 the width of a sum of places holds all of them past the whole, and a constant: it cannot wrap round', () => {

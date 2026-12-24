@@ -12,14 +12,28 @@ import { SimError, bitpos, dasliceRange, evalE, indexError, isStr, locFrame, nul
 // Resolve an L-target to a list of writes { sig | loc (in the frame fr), elem, lo, w, t }
 const TWO = { two: true };   // (a write to a 2-state variable, #8805: applyWrite's)
 export function resolveTarget(L, ctx, out) {
+  const first = out.length;
+  resolve(L, ctx, out);
+  // (a part's bits past the part it is of, a struct's member, change nothing, none of the next member's, IEEE 1800-2017
+  // 11.5.1, #10400: those above it, those in it and those below, a write each, as a concatenation's)
+  for (let k = first; k < out.length; k++) {
+    const wr = out[k];
+    if (!wr.within || wr.invalid || (wr.lo >= wr.within[0] && wr.lo + wr.w <= wr.within[1])) continue;
+    const end = wr.lo + wr.w, lo = Math.min(Math.max(wr.lo, wr.within[0]), end), hi = Math.max(Math.min(end, wr.within[1]), lo);
+    const parts = [[hi, end, true], [lo, hi, false], [wr.lo, lo, true]].filter(([from, to]) => to > from).map(([from, to, invalid]) => ({ ...wr, lo: from, w: to - from, invalid }));
+    out.splice(k, 1, ...parts);
+    k += parts.length - 1;
+  }
+}
+function resolve(L, ctx, out) {
   switch (L.k) {
     case 'sig': out.push({ sig: L.sig, elem: null, lo: 0, w: L.t.w, whole: true, ...(L.t.two ? TWO : {}) }); return;
     case 'loc': out.push({ loc: L.i, fr: locFrame(L, ctx), elem: null, lo: 0, w: L.t.w, whole: true, ...(L.t.two ? TWO : {}) }); return;
-    case 'cat': for (const p of L.parts) resolveTarget(p, ctx, out); return;
+    case 'cat': for (const p of L.parts) resolve(p, ctx, out); return;
     case 'svc': svClasses(SimError).svcTarget(L, ctx, out); return;   // (a class's property, #8804)
     case 'elem': {
       const base = [];
-      resolveTarget(L.base, ctx, base);
+      resolve(L.base, ctx, base);
       const b = base[0];
       const i = evalE(L.index, ctx);
       if (i.x) { out.push({ ...b, invalid: true, w: L.t.w }); return; }
@@ -33,7 +47,7 @@ export function resolveTarget(L, ctx, out) {
     }
     case 'aslice': case 'daslice': {   // a slice of an array (#11): one write per element
       const base = [];
-      resolveTarget(L.base, ctx, base);
+      resolve(L.base, ctx, base);
       const b = base[0];
       const rg = L.k === 'aslice' ? { off: L.off, len: L.t.len } : dasliceRange(L, ctx);
       if (!rg) { out.push({ ...b, invalid: true, w: L.t.elem.w }); return; }
@@ -48,14 +62,14 @@ export function resolveTarget(L, ctx, out) {
     }
     case 'chr': {
       const base = [];
-      resolveTarget(L.base, ctx, base);
+      resolve(L.base, ctx, base);
       const i = evalE(L.index, ctx);
       out.push({ ...base[0], chr: i.x ? -1 : V.toNum(i) - 1, whole: false });
       return;
     }
     case 'bit': case 'slice': case 'dslice': case 'pslice': {
       const base = [];
-      resolveTarget(L.base, ctx, base);
+      resolve(L.base, ctx, base);
       const b = base[0];
       let lo, w = L.t.w;
       if (L.k === 'slice') lo = L.lo;
@@ -74,7 +88,9 @@ export function resolveTarget(L, ctx, out) {
         const p1 = bitpos(L.base.t, V.toNum(l)), p2 = bitpos(L.base.t, V.toNum(r));
         lo = Math.min(p1, p2); w = Math.abs(p1 - p2) + 1;
       }
-      out.push({ ...b, lo: b.lo + lo, w, whole: false, sub: false, bitsOf: b.whole ? null : b });
+      // (within: the bits of the part it is of, and of the parts that one is of)
+      const [from, to] = b.within ?? [-Infinity, Infinity], within = b.part && [Math.max(from, b.lo), Math.min(to, b.lo + b.w)];
+      out.push({ ...b, lo: b.lo + lo, w, whole: false, sub: false, bitsOf: b.whole ? null : b, part: true, ...(within && { within }) });
       return;
     }
   }
@@ -117,6 +133,24 @@ export function applyWrite(cur, wr, val, inPlace = false) {
   return V.setBits(cur, wr.lo, wr.w, V.resize(val, wr.w));
 }
 
+// The value of each of the writes of a target given val: its bits, the first write's the highest.
+function splitOver(writes, val) {
+  if (writes.length === 1) return [val];
+  const total = writes.reduce((a, w) => a + w.w, 0), v = V.resize(val, total);
+  let off = total;
+  return writes.map(w => { off -= w.w; return V.getBits(v, off, w.w); });
+}
+/** The target L given val at once (a system task's variable: $sformat's, $random's seed). */
+export function writeNow(L, val, ctx) {
+  const writes = [];
+  resolveTarget(L, ctx, writes);
+  splitOver(writes, val).forEach((v, k) => {
+    const wr = writes[k];
+    if (wr.invalid) return;
+    if (wr.loc != null) locWrite(wr, v, ctx.sim); else ctx.sim?.write(wr, v);
+  });
+}
+
 // Evaluate an assignment: the value split over the resolved writes, and the delay (ps).
 function prepAssign(s, ctx) {
   const val = evalE(s.value, ctx);
@@ -125,13 +159,7 @@ function prepAssign(s, ctx) {
   // Split the value for concatenation targets (MSB part first).
   let parts;
   if (s.target.k === 'aslice' || s.target.k === 'daslice') parts = writes.map((_, k) => (Array.isArray(val) ? val[k] : val));   // element by element
-  else if (writes.length === 1) parts = [val];
-  else {
-    const total = writes.reduce((a, w) => a + w.w, 0);
-    const v = V.resize(val, total);
-    let off = total;
-    parts = writes.map(w => { off -= w.w; return V.getBits(v, off, w.w); });
-  }
+  else parts = splitOver(writes, val);
   let delay = 0;
   if (s.delay) {
     const d = evalE(s.delay, ctx);
