@@ -716,6 +716,32 @@ pad-to-pad figures.
 
   What is left is the wires' (#10069). trce gives no pad-to-pad total here either: added from ISE's own delays of the parts, 69
   paths are 0.15 ns longer in the model on average (-0.46 to 0.66).
+- **The registers in the IOBs (#10164, 2026-12-24)**, from trce's reports of ten more routings, the criteria written before the run
+  (five of them in test/fixtures/fpga/trce, `ioregs-10164-*`). One value each in every report, so none is fitted: clock to IQ1 / IQ2
+  0.508 (0.6 estimated until then), setup at O1 0.684 and O2 0.650 (0.5), at T1 0.483 (0.5). Setups the analysis did not have: the
+  clock enables' 0.737, the synchronous set / reset's 1.259 into an input register, 0.952 into an output or an output-enable one.
+  Fitted: a wire out of IQ1 / IQ2 0.271 ns longer (`pad.wireIQ`, the median of 64 connections), one into T1 0.243 (`pad.wireT`, of 5).
+  On two designs in no fit the rms error goes from 0.360 to 0.147 (33 from IQ1), 0.257 to 0.015 (2 from IQ2) and 0.263 to 0.063 (8 to T1).
+  Minimum period, ns:
+
+  | | trce | before | now | now, with ISE's own wires |
+  |---|---|---|---|---|
+  | feat_iob_ddr | 7.296 | 6.712 | 7.438 | 7.296 |
+  | feat_iob_ddr_v | 6.710 | 6.022 | 6.748 | 6.710 |
+  | feat_iob_lone | 4.187 | 3.830 | 4.009 | 4.138 |
+  | feat_iobreg | 3.819 | 3.329 | 3.692 | 3.819 |
+  | ioreg_in | 3.374 | 2.864 | 3.107 | 3.349 |
+  | ioreg_out | 4.817 | 4.620 | 4.804 | 4.817 |
+  | ioreg_ddr | 8.846 | 7.220 | 8.194 | 8.836 |
+  | ioreg_second, its two clocks | 4.381, 3.629 | 3.672, 3.459 | 3.822, 3.643 | 4.381, 3.629 |
+  | held_bus, in no fit | 6.052 | 5.843 | 6.022 | 6.049 |
+  | held_lock, in no fit | 9.988 | 10.161 | 10.161 | 9.988 |
+
+  What is left with ISE's wires, 0.049 at most, is the skew of the global clock, which the model has none of. With the model's, four
+  periods are still more than 0.15 ns short, by one wire each (#10069): into SR 2.246 for 2.567 (ioreg_ddr, a half period, so twice),
+  into O2 1.323 for 1.849 (ioreg_second), out of IQ1 1.947 for 2.459 and 2.609 for 2.738 (ioreg_in; feat_iob_lone, where the skew is the
+  rest). The wires into O2 are 0.265 short (median of 12) and have no figure yet: neither design in no fit has one. Those into SR and
+  the enables are 0.11 to 0.22 short. Not in the model: the clock to a pad through an output register, a pad's setup into an input one.
 - **Setup uses the clock's earliest arrival, clock-to-pad its latest.** With one arrival for both, pad to pad did not
   close: it predicted 5.27 ns over the model's paths, and trce measures 4.51.
 - (Until #10075.) `Tiopi` = 1.253 ns and `Tioop` = 3.257 ns solve the three together: setup (Tiopi - minScale x Tgclk = -1.034),

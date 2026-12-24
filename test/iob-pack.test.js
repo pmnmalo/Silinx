@@ -174,8 +174,8 @@ test('IOB registers in the static timing: the input register\'s IQ1 after its cl
   const nl = design({ ra: fdre('a', 'qa'), x: lut2('qa', 'qa', 'nx'), rq: fdre('nx', 'q') }, { ins: ['a'], outs: ['q'] });
   const p = pack(nl, { iobRegs: 'b' });
   const a = instArcs({ type: 'IBUF', cfg: iob(p, 'a').cfg }), q = instArcs({ type: 'IOB', cfg: iob(p, 'q_o').cfg });
-  assert.deepEqual([a.clock, a.clkToOut, a.setup], [true, [['IQ1', 0.6]], []]);
-  assert.deepEqual([q.clock, q.clkToOut, q.setup], [true, [], [['O1', 0.5]]]);
+  assert.deepEqual([a.clock, a.clkToOut, a.setup], [true, [['IQ1', 0.508]], []]);
+  assert.deepEqual([q.clock, q.clkToOut, q.setup], [true, [], [['O1', 0.684]]]);
   assert.equal(instArcs({ type: 'IOB', cfg: iob(pack(nl), 'q_o').cfg }).clock, false);
   // the path IQ1 -> LUT -> O1 is the clock's (its clock pins ICLK1, OTCLK1, not data)
   const insts = p.insts.map((i, k) => ({ ...i, site: null, name: i.name || `i${k}` }));

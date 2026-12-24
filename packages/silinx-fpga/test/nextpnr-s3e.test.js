@@ -376,7 +376,8 @@ test('#2192 simCheck: the IOBs\' registers follow the netlist on both edges; a w
 
 test('#2192 timingExport: the IOB registers\' delays (SPEED_4.pad)', () => {
   const { std, ...pad } = timingExport(device).timing.pad;
-  assert.deepEqual(pad, { Tiopi: 1.3, Tioop: 3.248, early: 0.26, wire: 0.17, Tiockiq: 0.6, Tioock: 0.5, Tiotck: 0.5 });
+  assert.deepEqual(pad, { Tiopi: 1.3, Tioop: 3.248, early: 0.26, wire: 0.17, wireIQ: 0.271, wireT: 0.243, Tiockiq: 0.508, Tioock: 0.684, Tioock2: 0.65, Tiotck: 0.483, Tioceck: 0.737,
+    Tiosrck: { I: 1.259, O: 0.952, T: 0.952 } });
   // (by I/O standard, #10075, #10164; its drives and slews: test/s3e-pads-trce.test.js)
   assert.deepEqual(Object.fromEntries(Object.entries(std).map(([k, v]) => [k, [v.Tiopi, v.Tioop]])), {
     LVCMOS33: [1.726, 2.983], LVTTL: [1.726, 3.272], LVCMOS25: [1.3, 3.248], LVCMOS18: [2.28, 3.248], LVCMOS15: [1.928, 3.248], LVCMOS12: [1.564, 3.248],
