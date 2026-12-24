@@ -165,12 +165,15 @@ const LEONARDO = {
 
 /** The boards (core/bench-doc.js's ids): their chip, their pins ({ D13: 'PB5' }), `boot`: their bootloader's cycles from a
  *  reset not the RESET pin's to the program, `pullUps`: the pins the board pulls up (a Mega's SDA and SCL, 10 kΩ, RN1 of its
- *  schematic; an Uno has none). */
+ *  schematic; an Uno has none), `keepsWatchdog`: its bootloader leaves MCUSR and the watchdog as they are (the Pro Mini's,
+ *  Arduino's ATmegaBOOT_168_atmega328.hex, run instruction by instruction: it reads neither and has no `wdr`), so after a
+ *  watchdog reset, the watchdog on at 16 ms, its 22,209,788 cycles (1.39 s) never end: reset again until its power is cut. */
 export const AVR_BOARDS = {
   'arduino-uno': { chip: 'atmega328p', pins: UNO, boot: BOOT_CYCLES },
   'arduino-nano': { chip: 'atmega328p', pins: { ...UNO, A6: 'ADC6', A7: 'ADC7' }, boot: BOOT_CYCLES },
   'arduino-mega': { chip: 'atmega2560', pins: MEGA, boot: MEGA_BOOT_CYCLES, pullUps: ['D20', 'D21'] },
   'arduino-leonardo': { chip: 'atmega32u4', pins: LEONARDO, boot: CATERINA_CYCLES },
+  'arduino-pro-mini': { chip: 'atmega328p', pins: { ...UNO, A6: 'ADC6', A7: 'ADC7' }, keepsWatchdog: true },
 };
 
 /** A port pin's letter and bit ({ port: 'B', bit: 5 }), or null (an ADC channel with no port, no pin). */
@@ -193,7 +196,7 @@ export function avrConfig(lib, { config, at = {}, pins = null }) {
   return c;
 }
 
-/** A board as its engine needs it: { chip, boot, pullUps (a Set), at: each pin's { port, bit } by its name, nameOf(port pin): its board's
+/** A board as its engine needs it: { chip, boot, keepsWatchdog, pullUps (a Set), at: each pin's { port, bit } by its name, nameOf(port pin): its board's
  *  name, or null }; null for a board with no AVR chip described. */
 export function avrBoard(id) {
   const b = Object.hasOwn(AVR_BOARDS, id) ? AVR_BOARDS[id] : null;
@@ -204,5 +207,5 @@ export function avrBoard(id) {
     if (p) at.set(name, p);
     if (!names.has(pin)) names.set(pin, name);
   }
-  return { chip: AVR_CHIPS[b.chip], boot: b.boot, pullUps: new Set(b.pullUps), at, nameOf: (pin) => names.get(pin) ?? null };
+  return { chip: AVR_CHIPS[b.chip], boot: b.boot, keepsWatchdog: !!b.keepsWatchdog, pullUps: new Set(b.pullUps), at, nameOf: (pin) => names.get(pin) ?? null };
 }

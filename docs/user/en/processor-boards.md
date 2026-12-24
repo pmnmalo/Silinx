@@ -13,7 +13,7 @@ New Project's **Single device** card asks the **Device Type**; each lists its bo
 
 | Device Type | Boards | Its program | Built by | Run in Silinx by |
 |---|---|---|---|---|
-| **Arduino** | Arduino Uno, Arduino Nano, Arduino Mega 2560, Arduino Leonardo | an Arduino sketch (`.ino`, C or C++), or AVR assembly | Silinx's avr-gcc (Arduino's own, downloaded on first use, nothing to install), or arduino-cli when Toolchain Settings name it | avr8js: the ATmega328P at 16 MHz, the Mega's ATmega2560, the Leonardo's ATmega32U4 |
+| **Arduino** | Arduino Uno, Arduino Nano, Arduino Pro Mini, Arduino Mega 2560, Arduino Leonardo | an Arduino sketch (`.ino`, C or C++), or AVR assembly | Silinx's avr-gcc (Arduino's own, downloaded on first use, nothing to install), or arduino-cli when Toolchain Settings name it | avr8js: the ATmega328P at 16 MHz, the Mega's ATmega2560, the Leonardo's ATmega32U4 |
 | **Arduino** | Arduino Nano 33 BLE Rev2 (nRF52840) | MicroPython (no sketches, no C) | nothing to build | MicroPython in WebAssembly, its `machine`'s pins, UART, SPI and I²C |
 | **Arduino** (Uno R4) | Arduino Uno R4 Minima, Arduino Uno R4 WiFi | C (`.c`, with `ra4m1.h`) or assembly; no sketch yet | Silinx's clang (in the browser too) | Silinx's Cortex-M emulator: its RA4M1 at 48 MHz |
 | **PIC24** | Explorer 16/32 (PIC24FJ1024GB610) | C or assembly (`.c`, `.s`, `.asm`), or a `.hex` | Silinx's XC16 | Silinx's own PIC24 emulator (the `silinx-pic24` package), with the board's LCD, LEDs, buttons and potentiometer |
@@ -278,6 +278,16 @@ prints shows in the board's *Serial (USB)* terminal; it has no baud. D0 and D1 a
 header alone (MISO, SCK, MOSI: the six pins on its right edge), its `Wire` on D2 (SDA) and D3 (SCL), and D4, D6, D8, D9, D10 and D12
 are analog inputs too (`A6` to `A11`). Its LED L is PC7, for a program that writes the ports itself. `Keyboard` and `Mouse` are not
 simulated: nothing reads what they send.
+
+**The Arduino Pro Mini**, the one at 5 V and 16 MHz, has the Uno's ATmega328P, so a sketch for the Uno runs on it as it is; it has two more
+analog inputs, A6 and A7. Its A4 to A7 are holes inside the board: on a breadboard a wire goes to each. Three things are its own:
+
+- **It has no USB**: a USB-serial adapter on its serial header programs it and carries its `Serial` (the bench's *Serial (USB)* terminal).
+- **After a watchdog reset it does not start again.** Its bootloader leaves the watchdog on at 16 ms and takes longer than that, so the
+  board is reset again and again until its power is cut. The bench does so too, and the console says it.
+- **A sketch can read why it started**: `MCUSR` keeps its bits.
+
+Not simulated: the Pro Mini at 3.3 V and 8 MHz, RAW (its regulator) and RST. Programming it was not tried on a real board.
 
 The watchdog also wakes a sleeping program by its interrupt (`WDIE`, `ISR(WDT_vect)`), from power-down too.
 

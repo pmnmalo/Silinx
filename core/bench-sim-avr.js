@@ -180,14 +180,17 @@ export class AvrNode {
       const { port, bit } = avr.at.get(p);
       if (v == null) this.floating(p); else this.ports[port].setPin(bit, !!v);
     }
-    this.sleep.reset(at + resetCycles(this.hz) + (this.bootloader ? avr.boot : 0));
+    // (a bootloader that leaves the watchdog on, a Pro Mini's: reset again before its end, for ever, its pins inputs)
+    const stuck = this.bootloader && avr.keepsWatchdog;
+    this.sleep.reset(stuck ? Infinity : at + resetCycles(this.hz) + (this.bootloader ? avr.boot : 0));
     this.edge = at;
     for (const p of this.pins) this.pinChanged(p);
     this.edge = null;
     if (this.resetSaid) return;
     this.resetSaid = true;
     const then = this.bootloader ? 'the watchdog off and MCUSR 0, as the board\'s bootloader leaves them' : 'the watchdog on at 16 ms until it clears WDRF and turns it off';
-    this.log.push({ kind: 'warning', time: at * this.cyclePs, text: `the watchdog reset the program (no wdr within ${ms} ms): it starts again, ${then} (said once)` });
+    const next = stuck ? 'the board\'s bootloader leaves the watchdog on at 16 ms, which resets it again before the program starts, until its power is cut' : `it starts again, ${then} (said once)`;
+    this.log.push({ kind: 'warning', time: at * this.cyclePs, text: `the watchdog reset the program (no wdr within ${ms} ms): ${next}` });
   }
 
   get time() { return this.cpu.cycles * this.cyclePs; }
@@ -439,6 +442,13 @@ export const AVR_FIDELITY = [
   { kind: 'omits', text: 'SPI and TWI as a peripheral (master only); the rest of the board\'s bootloader (its registers, its stack, its uploads); the analog comparator; timer 2\'s own crystal' },
 ];
 
+/** The Pro Mini's (#10121): the ATmega328P's, its bootloader another. */
+export const AVR_PRO_MINI_FIDELITY = [
+  { kind: 'models', text: 'the ATmega328P at 16 MHz, instruction by instruction: its GPIO ports, timers 0, 1 and 2 (timer 1\'s input capture), sleep modes, watchdog (its interrupt, its reset), USART, SPI, TWI, ADC and EEPROM; MCUSR and the watchdog as its bootloader (ATmegaBOOT) leaves them, as the reset made them: a watchdog reset is followed by others, its program not started again until its power is cut' },
+  { kind: 'approximates', text: 'the USART\'s, SPI\'s and TWI\'s pins as their waveforms at the program\'s settings; the ADC\'s inputs at their circuit\'s voltages, else A0..A5 at 0 V or VCC, their pins\' levels, A6 and A7 at 0 V; a USART, SPI or TWI byte begun before a deep sleep, whole on its pins' },
+  AVR_FIDELITY[2],
+];
+
 /** The Mega 2560's (#10121): its ATmega2560's. */
 export const AVR2560_FIDELITY = [
   { kind: 'models', text: 'the ATmega2560 at 16 MHz, instruction by instruction, its 256 KB of flash and its 22-bit program counter: its GPIO ports, timers 0 to 5 (the input capture of timer 4 on D49 and of timer 5 on D48), sleep modes, watchdog (its interrupt, its reset), its four USARTs, SPI, TWI, ADC (its 16 channels and their differences, with their gain) and EEPROM; MCUSR and the watchdog as its bootloader leaves them, both 0; the board\'s pull-ups on SDA and SCL' },
@@ -452,7 +462,7 @@ export const AVR32U4_FIDELITY = [
   { kind: 'omits', text: 'SPI and TWI as a peripheral (master only); the rest of the board\'s bootloader (its registers, its stack, its uploads); the analog comparator, timer 4\'s fault from it too; the USB\'s suspend and resume, its isochronous endpoints, a keyboard\'s or a mouse\'s reports (nothing reads them); its TX and RX LEDs; JTAG' },
 ];
 /** The fidelity notes of the AVR board `id`: its chip's. */
-export const avrFidelity = (id) => ({ 'arduino-mega': AVR2560_FIDELITY, 'arduino-leonardo': AVR32U4_FIDELITY }[id] ?? AVR_FIDELITY);
+export const avrFidelity = (id) => ({ 'arduino-mega': AVR2560_FIDELITY, 'arduino-leonardo': AVR32U4_FIDELITY, 'arduino-pro-mini': AVR_PRO_MINI_FIDELITY }[id] ?? AVR_FIDELITY);
 
 /** An AVR node behind the node contract (core/bench-contract.js): `opts` AvrNode's ({ board, firmware }), its pins at
  *  its board's I/O level (5 V). */

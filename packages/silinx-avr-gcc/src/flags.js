@@ -14,10 +14,11 @@ export const CHIPS = {
   atmega32u4: { name: 'ATmega32U4', arch: 'avr5', segments: 1, data: '0x800100', libs: '/sysroot/avr/lib', gccLibs: '/sysroot/gcc/lib', arduino: '/arduino/lib/atmega32u4' },
 };
 /** The boards: their chip, their -D defines and variant, their upload's most bytes and their RAM (the core's boards.txt;
- *  the Nano's ATmega328 one, its old bootloader's), a board with its chip's own USB its names there (`usb`). */
+ *  the Nano's ATmega328 one, its old bootloader's; the Pro Mini's 5 V, 16 MHz one), a board with its chip's own USB its names there (`usb`). */
 export const BOARDS = {
   'arduino-uno': { chip: 'atmega328p', define: 'ARDUINO_AVR_UNO', variant: 'standard', flash: 32256, ram: 2048 },
   'arduino-nano': { chip: 'atmega328p', define: 'ARDUINO_AVR_NANO', variant: 'eightanaloginputs', flash: 30720, ram: 2048 },
+  'arduino-pro-mini': { chip: 'atmega328p', define: 'ARDUINO_AVR_PRO', variant: 'eightanaloginputs', flash: 30720, ram: 2048 },
   'arduino-mega': { chip: 'atmega2560', define: 'ARDUINO_AVR_MEGA2560', variant: 'mega', flash: 253952, ram: 8192 },
   'arduino-leonardo': { chip: 'atmega32u4', define: 'ARDUINO_AVR_LEONARDO', variant: 'leonardo', flash: 28672, ram: 2560, usb: { vid: '0x2341', pid: '0x8036', maker: 'Unknown', product: 'Arduino Leonardo' } },
 };

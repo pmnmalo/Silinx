@@ -80,6 +80,9 @@ const BOARD_ROWS = [
   // (portResets: opening its USB serial port restarts it, its bootloader first: a real one waited for, #9248)
   { id: 'arduino-uno', name: 'Arduino Uno', arch: 'avr', portResets: true, mcu: 'ATmega328P', clockHz: 16e6, vio: 5, pins: [...digital(14), ...analog(6)], firmwares: ['hex', 'elf'], uarts: { Serial: { tx: 'D1', rx: 'D0' } }, spis: { SPI: { sck: 'D13', mosi: 'D11', miso: 'D12', ss: 'D10' } }, i2cs: { Wire: { scl: 'A5', sda: 'A4' } } },
   { id: 'arduino-nano', name: 'Arduino Nano', arch: 'avr', portResets: true, mcu: 'ATmega328P', clockHz: 16e6, vio: 5, pins: [...digital(14), ...analog(8)], firmwares: ['hex', 'elf'], inputOnly: ['A6', 'A7'], uarts: { Serial: { tx: 'D1', rx: 'D0' } }, spis: { SPI: { sck: 'D13', mosi: 'D11', miso: 'D12', ss: 'D10' } }, i2cs: { Wire: { scl: 'A5', sda: 'A4' } } },
+  // (the Arduino Pro Mini at 5 V and 16 MHz, #10121: SparkFun's DEV-11113; no USB (`adapter`): its Serial and its programs through
+  // a USB-serial adapter on its serial header, whose DTR restarts it)
+  { id: 'arduino-pro-mini', name: 'Arduino Pro Mini', arch: 'avr', portResets: true, adapter: true, mcu: 'ATmega328P', clockHz: 16e6, vio: 5, pins: [...digital(14), ...analog(8)], firmwares: ['hex', 'elf'], inputOnly: ['A6', 'A7'], uarts: { Serial: { tx: 'D1', rx: 'D0' } }, spis: { SPI: { sck: 'D13', mosi: 'D11', miso: 'D12', ss: 'D10' } }, i2cs: { Wire: { scl: 'A5', sda: 'A4' } } },
   // (the Arduino Mega 2560 R3, #10121: its headers' D0..D53 and A0..A15; its Serial on D0 and D1, through its ATmega16U2 the
   // USB's, Serial1 to Serial3 on D14..D19; its SPI on D50..D53, its Wire on D20 and D21)
   { id: 'arduino-mega', name: 'Arduino Mega 2560', arch: 'avr', portResets: true, mcu: 'ATmega2560', clockHz: 16e6, vio: 5, pins: [...digital(54), ...analog(16)], firmwares: ['hex', 'elf'],

@@ -9,6 +9,7 @@
 import { api } from './api.js';
 import { readFirmware } from '/core/avr-firmware.js';
 import { BOOTLOADERS, imageBytes, serialTransport, stk500Upload } from '/core/stk500.js';
+import { adapterNote } from '/core/bench-usb.js';
 import { portFilters, serialPortText, webSerialMissing } from '/core/serial-line.js';
 
 /** Whether this browser has Web Serial (the Choose the Board dialog's Web Serial…). */
@@ -21,15 +22,16 @@ export const hasWebSerial = (nav = globalThis.navigator) => !webSerialMissing(na
 export async function programOverWebSerial({ project, node, image, log, nav = globalThis.navigator }) {
   const fail = why => { log(`ERROR: ${node.id}: ${why}`, 'err'); return false; };
   const boot = BOOTLOADERS[node.board];
-  if (node.board === 'arduino-mega') return fail('Silinx loads a firmware over Web Serial on an Arduino Uno or Nano: an Arduino Mega 2560 is programmed by the local server, with arduino-cli');
-  if (node.board === 'arduino-leonardo') return fail('Silinx loads a firmware over Web Serial on an Arduino Uno or Nano: an Arduino Leonardo is programmed by the local server, with arduino-cli');
-  if (!boot) return fail(`Silinx loads a firmware over Web Serial on an Arduino Uno or Nano, not on ${node.board}`);
+  if (node.board === 'arduino-mega') return fail('Silinx loads a firmware over Web Serial on an Arduino Uno, Nano or Pro Mini: an Arduino Mega 2560 is programmed by the local server, with arduino-cli');
+  if (node.board === 'arduino-leonardo') return fail('Silinx loads a firmware over Web Serial on an Arduino Uno, Nano or Pro Mini: an Arduino Leonardo is programmed by the local server, with arduino-cli');
+  if (!boot) return fail(`Silinx loads a firmware over Web Serial on an Arduino Uno, Nano or Pro Mini, not on ${node.board}`);
   const missing = webSerialMissing(nav);
   if (missing) return fail(missing);
   if (!image) return fail('it has no firmware to load (its .hex or .elf)');
   let fw;
   try { fw = readFirmware(image, /\.elf$/i.test(image) ? new Uint8Array(await api.readFileBytes(project, image)) : await api.readFile(project, image), boot.flash); } catch (e) { return fail(`${image}: ${e.message}`); }
   if (fw.error) return fail(fw.error);
+  if (adapterNote(node)) log(`NOTE: ${node.id}: ${adapterNote(node)}.`);
   let port;
   try { port = await nav.serial.requestPort({ filters: portFilters(node) }); } catch (e) {
     return fail(e?.name === 'NotFoundError' ? 'no serial port chosen' : e.message);

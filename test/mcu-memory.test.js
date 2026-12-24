@@ -22,6 +22,7 @@ test('each processor board has its device\'s sizes', () => {
   assert.equal(memorySizes(node('a', 'arduino-uno')).flash.size, 32256);
   assert.equal(memorySizes(node('a', 'arduino-nano')).flash.size, 30720);
   assert.deepEqual([memorySizes(node('a', 'arduino-mega')).flash.size, memorySizes(node('a', 'arduino-mega')).ram.size], [253952, 8192]);
+  assert.deepEqual([memorySizes(node('a', 'arduino-pro-mini')).flash.size, memorySizes(node('a', 'arduino-pro-mini')).ram.size], [30720, 2048]);
   assert.deepEqual([memorySizes(node('a', 'arduino-leonardo')).flash.size, memorySizes(node('a', 'arduino-leonardo')).ram.size], [28672, 2560]);
   // (the PIC24FJ1024GB610: its user flash's words, its RAM's bytes)
   assert.deepEqual(memorySizes(node('pic', 'explorer-1632')), { flash: { size: FLASH_WORDS, unit: 'program words' }, ram: { size: RAM_END - RAM_START + 1, unit: 'bytes' }, fs: null });

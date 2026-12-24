@@ -3,7 +3,7 @@
 [User's guide](README.md)
 
 A project is what its bench holds, and its bench may hold several devices cabled together, designed, simulated and
-tried as one: an FPGA module of the project on its board, a microcontroller running its firmware (an Arduino Uno, Nano, Mega 2560 or Leonardo, an Explorer 16/32 with its PIC24,
+tried as one: an FPGA module of the project on its board, a microcontroller running its firmware (an Arduino Uno, Nano, Pro Mini, Mega 2560 or Leonardo, an Explorer 16/32 with its PIC24,
 a Raspberry Pi Pico, an ESP32, an STM32, an MSP430 LaunchPad, a BBC micro:bit: every [processor board](processor-boards.md)), a Zynq board's processor and programmable logic, the parts on the
 breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO, SPI, I²C and MQTT. Its specification is
 [SPECIFICATION.md](../../SPECIFICATION.md); its roadmap is #4695.
@@ -143,7 +143,7 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
   done, a warning for what could not be kept. A version of the project is kept first, and one Undo brings it all back. A
   lone board changes the same way (its folder renamed with its board, as Design Properties does). A
   **processor board** changes the same way, its dialog New Project's fields for one (Device Type, Evaluation Development
-  Board, a Pico's Python Firmware): another board of its type (an Arduino Uno a Nano, or a Mega 2560 or a Leonardo, whose chip needs its program built again, a Pico a Pico W or a Pico 2;
+  Board, a Pico's Python Firmware): another board of its type (an Arduino Uno a Nano or a Pro Mini, or a Mega 2560 or a Leonardo, whose chip needs its program built again, a Pico a Pico W or a Pico 2;
   its program in C, only one of the same processor architecture: not an Uno an Uno R4), or,
   its program in MicroPython, a board of another type that runs it (an ESP32, a micro:bit), the console saying its pins
   differ. Its program is kept; its UARTs, SPI and I²C buses become the new board's of their kind in order, their cables
@@ -186,7 +186,8 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
   CircuitPython's `busio.SPI(board.GP18, MOSI=board.GP19, MISO=board.GP16)` and `busio.I2C(board.GP5, board.GP4)` do.
 - **Parts between the boards**: the boards are drawn as Try it draws them, at the circuit's scale, with their
   real pins (D0…D13, A0…; an FPGA board's Pmod pins JA1…, each with its package pin in its tip; the Explorer 16/32's I/O
-  pin access headers J46 and J48, each hole a PIC24 pin: P17 is RA0). A Nano sits across a breadboard's channel, an ESP32
+  pin access headers J46 and J48, each hole a PIC24 pin: P17 is RA0). A Nano sits across a breadboard's channel, as a Pro Mini, whose A4 to
+  A7 are inside the board, each for a wire; an ESP32
   DevKitC's two headers 1 inch apart, one on each breadboard. A board's 5V, 3V3 and GND power the breadboard; wire its
   other pins to the bench's LEDs, buttons, switches or sensors, and they are the bench's: an Arduino's both ways, an
   FPGA's the way the port on that pin goes. Check Bench says a pin that is both a cable's and a wire's, and an Arduino's 5 V
@@ -516,11 +517,14 @@ Silinx refuses to program while several are connected: connect only that device'
 A firmware file that is damaged (a `.hex` or a `.uf2` cut short, for example by a download that stopped) is refused, with
 what is missing: build it or download it again.
 
-An Arduino Uno's or Nano's firmware can also be loaded from the browser through **Web Serial** (Chrome and Edge; not
+An Arduino Uno's, Nano's or Pro Mini's firmware can also be loaded from the browser through **Web Serial** (Chrome and Edge; not
 Safari, nor the iPad): its `.hex` (or `.elf`) goes through the board's bootloader (STK500, as the Arduino IDE does), then
 is read back and compared. The browser edition always does so (its FPGA devices are programmed over WebUSB, in Chrome and
 Edge); with the local server, **Program** of an Arduino whose board it does not see offers **Web Serial…** in its
 *Choose the Board* window. An Arduino Mega 2560 and a Leonardo have other bootloaders: they are programmed by the local server, through arduino-cli.
+
+An Arduino Pro Mini has no USB: join a USB-serial adapter (5 V) to its serial header, the adapter's DTR to the board's, and choose
+the adapter's port. The console reminds you of it before programming.
 
 A Raspberry Pi Pico's, a Pico 2's or an ESP32's MicroPython program is written on its board over MicroPython's raw REPL,
 as mpremote does it, with nothing to install: its program (its top) as `main.py`, its folder's other `.py` files at

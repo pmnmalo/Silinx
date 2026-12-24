@@ -21,7 +21,7 @@ import { loadConfig } from './toolchain.js';
 import { isTrusted, untrustedMessage } from '../core/trust.js';
 import { planOf, projectSystemOf } from './bench-plan.js';
 import { listUsbDevices } from './usb-devices.js';
-import { fitsUsbId, matchBoards, nodeUsbIds, withSerials } from '../core/bench-usb.js';
+import { adapterNote, fitsUsbId, matchBoards, nodeUsbIds, withSerials } from '../core/bench-usb.js';
 import { localSerials } from './board-serials.js';
 import { programSteps, stepLine, toolBoard, firstFoundRefusal, summaryLines, uf2Lines, givenCount } from '../core/bench-program.js';
 import { nodeBoard } from '../core/bench-fpga-project.js';
@@ -111,6 +111,7 @@ async function uploadMcu(j, name, n, s) {
   const { avrFlash } = await import('../core/avr-chips.js');
   const fw = readFirmware(s.image, await P.readFileBytes(name, s.image), avrFlash(n.board));
   if (fw.error) throw new Error(fw.error);
+  if (adapterNote(n)) j.log(`NOTE: ${n.id}: ${adapterNote(n)}.`);
   const args = ['upload', '--fqbn', AVR_FQBN[n.board], '--port', s.device.port, '--input-file', P.safeJoin(P.projectDir(name), s.image), '--verify'];
   const text = [];
   const quiet = { get cancelled() { return j.cancelled; }, procs: j.procs, log: () => {} };

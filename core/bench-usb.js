@@ -25,6 +25,8 @@ const hex4 = v => Number(v).toString(16).padStart(4, '0');
 export const MCU_USB = {
   'arduino-uno': [{ vendor: '2341', product: '0043' }, { vendor: '2341', product: '0001' }, { vendor: '2341', product: '0243' }, { vendor: '2a03', product: '0043' }, { vendor: '1a86', product: '7523' }],
   'arduino-nano': [{ vendor: '0403', product: '6001' }, { vendor: '1a86', product: '7523' }],
+  // (#10121: no USB of its own: the adapter's on its serial header, an FT232R (SparkFun's FTDI Basic) or a CH340)
+  'arduino-pro-mini': [{ vendor: '0403', product: '6001' }, { vendor: '1a86', product: '7523' }],
   // (#10121: the Mega's ATmega16U2 and the CH340 of its clones; the ids Arduino's own boards.txt gives it)
   'arduino-mega': [{ vendor: '2341', product: '0010' }, { vendor: '2341', product: '0042' }, { vendor: '2a03', product: '0010' }, { vendor: '2a03', product: '0042' }, { vendor: '2341', product: '0210' }, { vendor: '2341', product: '0242' }, { vendor: '1a86', product: '7523' }],
   // (#10121: the Leonardo's own USB, its bootloader's and its sketch's, Arduino's boards.txt's)
@@ -118,6 +120,10 @@ export function nodeUsbIds(node) {
 /** Whether the device `d` is one the USB id `id` names: its vendor, and its product when the id says one (or not one of
  *  those it leaves out, `not`). */
 export const fitsUsbId = (d, id) => d.vendor === id.vendor && (!id.product || d.product === id.product) && !id.not?.includes(d.product);
+/** How a board with no USB of its own (`adapter`, an Arduino Pro Mini, #10121) is joined to the computer, said where it is
+ *  programmed; null for the others. */
+export const adapterNote = node => (mcuBoard(node?.board)?.adapter ? `the ${mcuBoard(node.board).name} has no USB: its programs go in through a USB-serial adapter on its serial header, the adapter's DTR joined to its DTR` : null);
+const noBoardMore = (n, devices) => (adapterNote(n) ? `; ${adapterNote(n)}` : '') + bootsel(n, devices);
 const fits = fitsUsbId;
 const boardName = n => (n.kind === 'mcu' ? mcuBoard(n.board)?.name : nodeBoard(n)?.name) || n.board || n.kind;
 
@@ -163,7 +169,7 @@ export function matchBoards(sys, devices = []) {
     const d = devices.find(x => boardKey(x, devices) === n.usb.serial && mine(x));
     const shared = d ? [] : devices.filter(x => x.serial === n.usb.serial && mine(x));
     if (d) { out.get(n.id).device = d; taken.add(d); } else if (shared.length > 1) out.get(n.id).message = `${n.id}: ${shared.length} connected boards share the serial number ${n.usb.serial} (${shared.map(deviceText).join('; ')}): identify the one to use (by its port)`;
-    else Object.assign(out.get(n.id), { stale: n.usb.serial, message: `${n.id}: no board connected for it (${want(n)}, serial ${n.usb.serial})${bootsel(n, devices)}` });
+    else Object.assign(out.get(n.id), { stale: n.usb.serial, message: `${n.id}: no board connected for it (${want(n)}, serial ${n.usb.serial})${noBoardMore(n, devices)}` });
   }
   // (the others: a node whose one board is no other's alone takes it, until none is left to take; a Nano that can only be
   // the CH340 leaves the Uno its ATmega16U2)
@@ -184,7 +190,7 @@ export function matchBoards(sys, devices = []) {
   for (const n of nodes.filter(x => !x.usb?.serial && !nodeUsbIds(x).length)) out.get(n.id).message = `${n.id}: Silinx knows no USB id of its board ${n.board ?? '(none)'}: give it its board's (its usb vendor and product)`;
   for (const n of rest) {
     const r = out.get(n.id), mine = cands(n);
-    if (!mine.length) r.message = `${n.id}: no board connected for it (${want(n)})${bootsel(n, devices)}`;
+    if (!mine.length) r.message = `${n.id}: no board connected for it (${want(n)})${noBoardMore(n, devices)}`;
     else if (mine.length > 1) r.message = `${n.id}: ${mine.length} connected boards could be it (${mine.map(deviceText).join('; ')}): give it its board's serial number`;
     else {
       const rivals = rest.filter(o => cands(o).includes(mine[0]));

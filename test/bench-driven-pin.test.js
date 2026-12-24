@@ -90,6 +90,7 @@ const FR = [0x4382, 0x0130];   // (clr.w &PM5CTL0)
 const DRIVES = {
   'arduino-uno': { D0: v => ['p/p.hex', avr(v)] },
   'arduino-nano': { D0: v => ['p/p.hex', avr(v)] },
+  'arduino-pro-mini': { D0: v => ['p/p.hex', avr(v)] },
   // (its D0 PE0, D19 PD2, D17 PH0, D15 PJ0, #10121)
   'arduino-mega': Object.fromEntries([['D0', 'E', 0], ['D19', 'D', 2], ['D17', 'H', 0], ['D15', 'J', 0]].map(([p, k, b]) => [p, v => ['p/p.hex', mega(k, b, v)]])),
   // (its D0 PD2)

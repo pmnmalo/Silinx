@@ -239,15 +239,17 @@ export function partPins(part) {
 }
 
 /** The board's own I/O pins of the circuit `m`'s parts (#8931, #9079): Map('x,y' of each pin → its grid point before
- *  #9079, turned with its part, 'x,y'): where a wire's end may be off the grid, and where a saved one to it ended. */
+ *  #9079, turned with its part, 'x,y'; null: one that had none, a Pro Mini's, #10121): where a wire's end may be off the grid, and where a saved one to it ended. */
 export function onboardPoints(m) {
   const out = new Map();
   for (const part of m.parts ?? []) {
     const d = partDefOf(part);
     for (const p of d?.pins ?? []) {
       if (!p.onboard) continue;
-      const [dx, dy] = turn(p.dx, p.dy, part.rot || 0, part.mirror), [gx, gy] = turn(p.grid[0], p.grid[1], part.rot || 0, part.mirror);
-      out.set(`${hundredth(part.x + dx)},${hundredth(part.y + dy)}`, `${part.x + gx},${part.y + gy}`);
+      const [dx, dy] = turn(p.dx, p.dy, part.rot || 0, part.mirror), at = `${hundredth(part.x + dx)},${hundredth(part.y + dy)}`;
+      if (!p.grid) { out.set(at, null); continue; }
+      const [gx, gy] = turn(p.grid[0], p.grid[1], part.rot || 0, part.mirror);
+      out.set(at, `${part.x + gx},${part.y + gy}`);
     }
   }
   return out;

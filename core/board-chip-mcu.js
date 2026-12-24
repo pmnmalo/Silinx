@@ -14,6 +14,7 @@ import { mcuChipPart } from './mcu-chips.js';
 import { AVR_BOARDS } from './avr-chips.js';
 import { MATRIX_PINS } from './uno-r4-matrix.js';
 import { UNO_R4_MINIMA_PINS, UNO_R4_WIFI_PINS } from './uno-r4-pins.js';
+import { turnPoint, turnedBox } from './board-chip-route.js';
 
 // (a DIP's pins over the rectangle r: 1…n/2 along its bottom edge left to right, then back along its top edge; a QFP's from
 // its left side's top, counter-clockwise: its left side down, its bottom, its right side up, its top; a module's along the
@@ -73,7 +74,7 @@ const UNO_R4_TO = { P101: ['SDA'], P100: ['SCL'], RES: ['RESET', 'RESET button']
 
 /** Each microcontroller board drawn with its chip: { device, package, form ('dip' | 'qfp' | 'module': its pads along
  *  `sides`), names (its pins in their
- *  order: the bare chip's, core/mcu-chips.js, where it is one), chip: its body's place { x, y, w, h }, as(pin) the board's
+ *  order: the bare chip's, core/mcu-chips.js, where it is one), chip: its body's place { x, y, w, h, rot (45 or -45: turned about its centre, core/board-chip-route.js) }, as(pin) the board's
  *  pin a chip's pin is (a header's), to: { pin: [what else it is wired to: a header's pin's name or a points' name] },
  *  points: { name: { x, y, dir ('in' | 'out' | 'io' | 'pwr'), exit, via } } (its own parts' places), route: { header pin:
  *  { exit, via } } }. */
@@ -314,6 +315,19 @@ export const MCU_CHIP = {
       XTAL1: { x: 222, y: 112, dir: 'in' }, XTAL2: { x: 222, y: 120, dir: 'in' },
     },
     route: {},
+  },
+  // (its chip turned 45 degrees, its pin 1 toward the serial header, as SparkFun's picture has it)
+  'arduino-pro-mini': {
+    device: 'ATMEGA328P', package: 'TQFP32', form: 'qfp', names: () => ATMEGA328P_TQFP32,
+    chip: { x: 149, y: 53, w: 62, h: 62, rot: -45 }, as: arduinoPin,
+    to: { PB5: ['LED'], PB6: ['XTAL1'], PB7: ['XTAL2'], PC6: ['RST', 'RST button'], PD0: ['JP1 RXI'], PD1: ['JP1 TXO'], VCC: ['VCC'], AVCC: ['VCC'], GND: ['GND'] },
+    points: {
+      // (its green LED on D13, its reset button, its 16 MHz resonator by the chip, its serial header's RXI and TXO)
+      LED: { x: 295, y: 38, dir: 'out' }, 'RST button': { x: 266, y: 84, dir: 'in' }, XTAL1: { x: 126, y: 124, dir: 'in' }, XTAL2: { x: 138, y: 124, dir: 'in' },
+      'JP1 RXI': { x: 12, y: 72, dir: 'io' }, 'JP1 TXO': { x: 12, y: 48, dir: 'io' },
+    },
+    // (round its A6 and A7, inside: D10…D12 along lanes under them, D13 between them, AVCC over them)
+    route: { D10: { exit: 'right', via: [{ v: 58 }] }, D11: { exit: 'right', via: [{ v: 55 }] }, D12: { exit: 'right', via: [{ v: 52 }] }, D13: { exit: 'right' }, 'AVCC VCC': { exit: 'right', via: [{ v: 25 }] } },
   },
   // (its chip as Arduino's picture has it, its pin 1 at the top left)
   'arduino-mega': {
@@ -587,7 +601,8 @@ export const hasMcuChip = (d) => !!MCU_CHIP[d?.board] && d?.kind === 'board';
 export function mcuWiring(d) {
   const c = MCU_CHIP[d?.board];
   if (!c) return null;
-  const names = c.names(), pins = c.form === 'dip' ? dipPads(names, c.chip) : c.form === 'module' ? sidePads(names, c.chip, c.sides) : qfpPads(names, c.chip);
+  const names = c.names(), pads = c.form === 'dip' ? dipPads(names, c.chip) : c.form === 'module' ? sidePads(names, c.chip, c.sides) : qfpPads(names, c.chip);
+  const pins = pads.map(([n, at, side]) => [n, turnPoint(c.chip, at), side]);
   const header = new Set((d.pins ?? []).map((q) => q.name)), wires = [], seen = new Set();
   for (const [pin, from, side] of pins) {
     if (seen.has(pin)) continue;
@@ -598,24 +613,34 @@ export function mcuWiring(d) {
   return { chip: { device: c.device, package: c.package }, pins, wires };
 }
 
+// (a chip turned 45 degrees: a pin of its side `s` faces two sides of the box `r` it covers: the one the point `at` lies farthest
+// beyond, else the first)
+const AROUND = ['left', 'bottom', 'right', 'top'];
+function turnedSide(rot, s, at, r) {
+  const i = AROUND.indexOf(s), two = rot < 0 ? [s, AROUND[(i + 1) % 4]] : [AROUND[(i + 3) % 4], s];
+  const past = { left: r.x - at.x, right: at.x - r.x - r.w, top: r.y - at.y, bottom: at.y - r.y - r.h };
+  return past[two[1]] > Math.max(0, past[two[0]]) ? two[1] : two[0];
+}
+
 /** The connection point of each of the board part `d`'s wires (`w` mcuWiring's), in their order: { x, y, exit, via }, a
  *  header's pin's on its pad (of those of its name, the nearest beyond the pin's side of the chip: a GND's), a part's its
  *  own; its route `route`'s for that wire ('pin name'), else for its point's name, else out of the chip by its pin's side:
  *  to a point beyond another side, along a lane of its own short of it, round the chip by its nearer end where the point is
  *  behind it. */
 export function mcuPoints(d, w) {
-  const c = MCU_CHIP[d.board], a = BOARD_ART[d.art ?? d.board], r = c.chip;
+  const c = MCU_CHIP[d.board], a = BOARD_ART[d.art ?? d.board], r = turnedBox(c.chip);
   const mid = { x: r.x + r.w / 2, y: r.y + r.h / 2 }, lanes = {}, lane = (k) => (lanes[k] = (lanes[k] ?? -1) + 1);
   const beyond = (s, p) => (s === 'bottom' ? p.y > r.y + r.h : s === 'top' ? p.y < r.y : s === 'left' ? p.x < r.x : p.x > r.x + r.w);
   return w.wires.map((x) => {
-    const route = c.route[`${x.pin} ${x.name}`] ?? c.route[x.name], s = x.side;
-    let at = c.points[x.name];
+    const route = c.route[`${x.pin} ${x.name}`] ?? c.route[x.name];
+    let at = c.points[x.name], s = x.side;
     if (x.header) {
       const all = (d.pins ?? []).filter((q) => q.name === x.name).map((q) => ({ x: a.pin1[0] + q.dx * a.pitch, y: a.pin1[1] + q.dy * a.pitch }));
       const near = (u, v) => Math.hypot(u.x - x.from[0], u.y - x.from[1]) - Math.hypot(v.x - x.from[0], v.y - x.from[1]);
       at = [...all.filter((p) => beyond(s, p)).sort(near), ...all.filter((p) => !beyond(s, p)).sort(near)][0];
     }
-    if (route || at.exit) return { ...at, ...route };
+    if (c.chip.rot) s = turnedSide(c.chip.rot, s, at, r);
+    if (route || at.exit) return { ...at, exit: s, ...route };
     const up = at.y < r.y, down = at.y > r.y + r.h, out = (j) => 12 + 2 * j;
     // (behind the chip: out by its side, round its nearer end, along a lane short of the point)
     if ((s === 'bottom' && up) || (s === 'top' && down)) {

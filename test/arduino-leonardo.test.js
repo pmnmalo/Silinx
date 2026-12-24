@@ -217,5 +217,5 @@ test('#10121 the real Leonardo: Arduino\'s USB ids; Web Serial says it is the lo
   assert.deepEqual(MCU_USB['arduino-leonardo'].map((u) => `${u.vendor}:${u.product}`), ['2341:0036', '2341:8036', '2a03:0036', '2a03:8036']);
   const said = [];
   assert.equal(await programOverWebSerial({ project: 'p', node: { id: 'leo', board: 'arduino-leonardo' }, image: 'x.hex', log: (l, c) => said.push([l, c]), nav: {} }), false);
-  assert.deepEqual(said, [['ERROR: leo: Silinx loads a firmware over Web Serial on an Arduino Uno or Nano: an Arduino Leonardo is programmed by the local server, with arduino-cli', 'err']]);
+  assert.deepEqual(said, [['ERROR: leo: Silinx loads a firmware over Web Serial on an Arduino Uno, Nano or Pro Mini: an Arduino Leonardo is programmed by the local server, with arduino-cli', 'err']]);
 });

@@ -46,6 +46,7 @@ test('#9268 the ADC pins of each kind of node, its voltage pins\' names', () => 
   const of = (board) => adcPins({ kind: 'mcu', board });
   assert.deepEqual(of('arduino-uno'), ['A0', 'A1', 'A2', 'A3', 'A4', 'A5']);
   assert.deepEqual(of('arduino-nano'), ['A0', 'A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7']);
+  assert.deepEqual(of('arduino-pro-mini'), ['A0', 'A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7']);
   assert.deepEqual(of('arduino-mega'), Array.from({ length: 16 }, (_, k) => `A${k}`));
   assert.deepEqual(of('arduino-leonardo'), ['A0', 'A1', 'A2', 'A3', 'A4', 'A5', 'D4', 'D6', 'D8', 'D9', 'D10', 'D12']);
   assert.deepEqual(of('pico'), ['GP26', 'GP27', 'GP28']);

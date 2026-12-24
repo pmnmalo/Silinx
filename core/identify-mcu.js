@@ -1,6 +1,6 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // Identify's signs of the microcontroller boards (#8232, phase 2; the FPGA boards': core/identify-design.js). An Arduino
-// Uno's, Nano's or Mega 2560's (a Leonardo's USB is its chip's own, whose port restarts nothing: none, #10566): a reset by its serial port's DTR (the maintainer's decision B), its bootloader flashing its L LED, its
+// Uno's, Nano's, Pro Mini's or Mega 2560's (a Leonardo's USB is its chip's own, whose port restarts nothing: none, #10566): a reset by its serial port's DTR (the maintainer's decision B), its bootloader flashing its L LED, its
 // sketch untouched and started again. An STM32 board's (Nucleo-F401RE, Blue Pill, Black Pill): OpenOCD over its ST-Link picked by
 // its serial number, its program halted, its user LED blinked the candidate's number of times (three rounds) by writes
 // to its GPIO's registers, its program then reset and run again; its flash untouched. An MSP430 LaunchPad's eZ-FET

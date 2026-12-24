@@ -89,7 +89,9 @@ const PROGRAM_LINES = [
   [/^Connected USB devices \((\d+)\):$/, 'Dispositivos USB ligados ($1):'],
   [/^(?:([A-Za-z]\w*): )?(USB \w{4}:\w{4}, (?:serial \S+|no serial number)(?: \(.+\))?)$/, (m, id, d) => `${id ? `${id}: ` : ''}${usb(d)}`],
   [/^([A-Za-z]\w*(?:, \w+)*): ((?:no board connected for it|\d+ connected boards|one connected board|its board \(serial|Silinx knows no USB id) [\s\S]+)$/, (m, id, r) => `${id}: ${t(r)}`],
-  [/^no board connected for it \((.+?)\)(; in BOOTSEL mode: .+)?$/, (m, w, b) => `nenhuma placa ligada para ele (${usb(w)})${boot(b)}`],
+  [/^no board connected for it \((.+?)\)(?:; (the .+ has no USB: .+))?(; in BOOTSEL mode: .+)?$/, (m, w, a, b) => `nenhuma placa ligada para ele (${usb(w)})${a ? `; ${t(a)}` : ''}${boot(b)}`],
+  // (an Arduino Pro Mini, #10121: core/bench-usb.js adapterNote)
+  [/^(?:([A-Za-z]\w*): )?the (.+) has no USB: its programs go in through a USB-serial adapter on its serial header, the adapter's DTR joined to its DTR(\.?)$/, (m, id, b, dot) => `${id ? `${id}: ` : ''}o ${b} não tem USB: os seus programas entram por um adaptador USB-série no seu conector série, com o DTR do adaptador ligado ao seu DTR${dot}`],
   [/^(\d+) connected boards share the serial number (\S+) \((.+)\): identify the one to use \(by its port\)$/, (m, n, s, l) => `${n} placas ligadas têm o mesmo número de série ${s} (${usb(l)}): identifique a que quer usar (pela sua porta)`],
   [/^(\d+) connected boards could be it \((.+)\): give it its board's serial number$/, (m, n, l) => `${n} placas ligadas podem ser a sua (${usb(l)}): dê-lhe o número de série da sua placa`],
   [/^one connected board could be any of them \((.+)\): give each its board's serial number$/, (m, d) => `uma placa ligada pode ser a de qualquer deles (${usb(d)}): dê a cada um o número de série da sua placa`],

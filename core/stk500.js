@@ -17,11 +17,13 @@ export const STK = {
   LOAD_ADDRESS: 0x55, UNIVERSAL: 0x56, PROG_PAGE: 0x64, READ_PAGE: 0x74, READ_SIGN: 0x75,
 };
 
-/** The Arduino boards' bootloaders (Optiboot): their baud rate, their chip, its signature and flash page, the flash the
+/** The Arduino boards' bootloaders (Optiboot; the Pro Mini's ATmegaBOOT): their baud rate, their chip, its signature and flash page, the flash the
  *  bootloader leaves the program (Optiboot's 512 bytes at its top). */
 export const BOOTLOADERS = {
   'arduino-uno': { baud: 115200, chip: 'ATmega328P', signature: [0x1e, 0x95, 0x0f], page: 128, flash: 32256 },
   'arduino-nano': { baud: 115200, chip: 'ATmega328P', signature: [0x1e, 0x95, 0x0f], page: 128, flash: 32256 },
+  // (#10121: its older bootloader, ATmegaBOOT_168's, 2 KB at its top)
+  'arduino-pro-mini': { baud: 57600, chip: 'ATmega328P', signature: [0x1e, 0x95, 0x0f], page: 128, flash: 30720 },
 };
 
 /** The command packets, as the programmer sends them (each ends with CRC_EOP). */
