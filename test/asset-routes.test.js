@@ -47,10 +47,33 @@ test('#6341 the app\'s scripts and data, from core/, the packages and node_modul
 
 test('#6341 no document, no folder\'s index, nothing of a package\'s folder but its .js files where only those are served', async () => {
   for (const u of ['/vendor/npm/lib0/test.html', '/vendor/npm/lib0/test%2Ehtml', '/vendor/npm/lib0/TEST.HTML', '/vendor/npm/lib0/', '/core/',
-    '/vendor/yowasp-yosys/', '/packages/silinx-fpga/src/', '/packages/silinx-pic24/README.md', '/packages/silinx-avr-gcc/package.json']) {
+    '/vendor/yowasp-yosys/', '/packages/silinx-fpga/src/', '/packages/silinx-pic24/README.md', '/packages/silinx-avr-gcc/package.json', '/packages/silinx-riscv/package.json', '/packages/silinx-riscv/src/']) {
     const r = await fetch(origin + u, { redirect: 'manual' });
     assert.equal(r.status, 404, u);
   }
+});
+
+// the modules a file imports, statically or on demand, and those it names for a worker: their paths from the repository's root
+const IMPORTED = /(?:\bfrom\s*|\bimport\s*\(?\s*|\bnew URL\(\s*)['"]((?:\.\.?)?\/[^'"\n]+\.m?js)['"]/g;
+const importsOf = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8').split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join('\n').matchAll(IMPORTED)
+  .map(([, to]) => (to.startsWith('/') ? to.slice(1) : path.posix.join(path.posix.dirname(file), to)));
+
+test('#9232 every module of a package that core/ and web/js/ import, and those it imports in turn, is served: a new package has its route', async () => {
+  const found = new Map();   // (a package's module: the first file that imports it)
+  const follow = (file) => { for (const to of importsOf(file)) if (to.startsWith('packages/') && !found.has(to)) { found.set(to, file); if (fs.existsSync(path.join(ROOT, to))) follow(to); } };
+  for (const dir of ['core', 'web/js']) {
+    for (const f of fs.readdirSync(path.join(ROOT, dir), { recursive: true }).map((x) => String(x).replace(/\\/g, '/')).filter((x) => x.endsWith('.js')).sort()) follow(`${dir}/${f}`);
+  }
+  // (fewer: the imports no longer read as they are written)
+  const packages = new Set([...found.keys()].map((x) => x.split('/')[1]));
+  for (const name of ['silinx-fpga', 'silinx-hdl', 'silinx-pic24', 'silinx-msp430', 'silinx-cortexm', 'silinx-riscv', 'silinx-avr-gcc']) assert.ok(packages.has(name), name);
+  const wrong = [];
+  for (const [file, by] of found) {
+    const r = await fetch(`${origin}/${file}`);
+    await r.arrayBuffer();
+    if (r.status !== 200 || !/javascript/.test(r.headers.get('content-type'))) wrong.push(`${file} (${by}): ${r.status}`);
+  }
+  assert.deepEqual(wrong, [], 'a package with no route in server/asset-routes.js');
 });
 
 test('#6341 a downloaded firmware\'s name that is not one: a 404 as JSON that does not repeat it', async () => {
