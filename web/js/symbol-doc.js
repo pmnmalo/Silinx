@@ -6,7 +6,7 @@ import { api } from './api.js';
 import { h } from './dom.js';
 import { S, activateDoc, closeDoc, findDoc, openDoc, setDirty } from './app.js';
 import { logError, uiLog } from './console.js';
-import { schModules } from './drawings.js';
+import { projectGone, schModules } from './drawings.js';
 import { reloadProject } from './project.js';
 import { following, followNotice } from './collab-state.js';
 import { phoneOnly } from './phone-readonly.js';
@@ -40,14 +40,15 @@ async function refreshSchematics() {
 export async function openSymbol(path) {
   const id = `sym:${path}`;
   if (findDoc(id)) return activateDoc(findDoc(id));
-  const pj = S.project.name;
+  const pj = S.project.name, gone = projectGone();
   let text;
   try { text = await api.readFile(pj, path); } catch (e) { logError(`cannot open ${path}: ${e.message}`); return; }
+  if (gone()) return;   // another project opened meanwhile, or this one again (#1231, #10310)
   const { symbol, errors } = readSymbol(text);
   if (!symbol) { logError(`cannot open ${path}: ${errors.join('; ')}`); return; }
   for (const e of errors) uiLog(`WARNING: ${path}: ${e}`, 'warn');
   const [{ mountSymbolEditor }, mods] = await Promise.all([import('./symbol-editor.js'), schModules()]);
-  if (S.project?.name !== pj) return;   // another project opened meanwhile (#1231)
+  if (gone()) return;
   const module = findMod(mods, symbol.module);
   if (!module) uiLog(`WARNING: ${path}: no module '${symbol.module}' in the project's sources: its pins as the symbol has them`, 'warn');
   const file = path.split('/').pop();

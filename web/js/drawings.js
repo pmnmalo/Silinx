@@ -22,6 +22,7 @@ import { editorProblems } from './editor-problems.js';
 import { t } from './i18n.js';
 import { schMessage } from './sch-messages.js';
 import { reloadProject } from './project.js';
+import { projectsLeft } from './project-gate.js';
 import { markStale, saveAll } from './processes.js';
 import { openModuleSource, removeModule, renderHierarchy, saveProjectJson, setTop, topMenuItem } from './design.js';
 import { renameDialog } from './rename.js';
@@ -428,16 +429,25 @@ export function fsmContextMenu(e, file, moves = []) {
 
 // ---- schematic editor (.sch.json): schematic <-> HDL
 export async function schModules() {
+  // (the project's as it is when asked: none is left by the import's end when another opens meanwhile, #10310)
+  const { lib, sources: srcs, symbolFiles, partModules } = designState;
   const { attachSymbols, modulesFromLibrary } = await import('/core/schdoc.js');
-  const sources = Object.fromEntries(designState.sources.map(s => [s.path, s.text]));
+  const sources = Object.fromEntries(srcs.map(s => [s.path, s.text]));
   // (their symbols of their own, the Symbol Editor's, #3755)
-  const mods = attachSymbols(modulesFromLibrary(designState.lib, { sources }), designState.symbolFiles);
+  const mods = attachSymbols(modulesFromLibrary(lib, { sources }), symbolFiles);
   // the test benches (Simulation-only sources, #332): not offered in the palette's Project modules
-  const sim = new Set(designState.sources.filter(s => s.role === 'sim').map(s => s.path));
+  const sim = new Set(srcs.filter(s => s.role === 'sim').map(s => s.path));
   for (const m of Object.values(mods)) if (sim.has(m.file)) m.testbench = true;
   // (a circuit's ICs' modules: the circuit's, not the project's, #4216)
-  for (const n of Object.keys(mods)) if (designState.partModules?.has(n.toLowerCase())) delete mods[n];
+  for (const n of Object.keys(mods)) if (partModules?.has(n.toLowerCase())) delete mods[n];
   return mods;
+}
+
+// Whether the project open now is left by the time it is asked: another one opened, or the same one again, whose name says
+// nothing (#10310); or one being read, its sources not compiled yet. For a drawing that needs the project's modules.
+export function projectGone() {
+  const pj = S.project?.name, left = projectsLeft();
+  return () => S.project?.name !== pj || projectsLeft() !== left || !designState.lib;
 }
 
 /** The project's part: its record in the device database (a Device Primitives' family and count, #791). */
@@ -447,12 +457,13 @@ export async function openSch(path) {
   const id = `sch:${path}`;
   if (findDoc(id)) return activateDoc(findDoc(id));
   let doc, text;
-  const pj = S.project.name;
+  const pj = S.project.name, gone = projectGone();
   try { doc = JSON.parse(text = await api.readFile(pj, path)); }
   catch (e) { logError(`cannot open ${path}: ${e.message}`); return; }
   const { mountSchEditor } = await import('./sch-editor.js');
+  if (gone()) return;   // another project opened meanwhile, or this one again: not its drawing (#1231, #10310)
   const modules = await schModules();
-  if (S.project?.name !== pj) return;   // another project opened meanwhile: not its drawing (#1231)
+  if (gone()) return;
   openDoc({
     id, path, title: path.split('/').pop(), icon: 'schematic',
     create(el, d) {

@@ -1033,7 +1033,8 @@ Undo takes back what its command changed in it, and Redo makes it again, field b
 page's save merges its own (#4726); a field that both changed is the step's. An Undo or a Redo closes and opens again the
 open documents of the files it wrote, its own project's only: another project opened meanwhile has none of the first
 one's documents, and its own stay open (#9391); so with a version restored, a merge, a pull, Rename Signal and the
-files changed on the disk.
+files changed on the disk. A schematic or a symbol still opening when its project
+is left is not opened, the next project being another one or the same one opened again (#10310).
 
 A project's files are read by the same rules wherever it is kept (#9761, `core/project-read.js`): on the local server's disk,
 in the browser's storage and in the folder the user picks. The path is a file's of the project (no `..`, no backslash),
