@@ -13,8 +13,9 @@
 //     openWaves(design, now, name), ms() (its run's time, #5581), name() (Simulate Bench, Simulate Node <id>), status (a
 //     document's status line, its time there), cursor(file) (its editor's cursor's line, #6609), onStop(stopped) (a processor
 //     stopped at a line, { file, line }, or null when the run goes on, #9165: its line marked in its editor) });
+//     lost ([addresses], #4690: the breakpoints by address of the view this one takes the place of, said once);
 //     setTriggers(signals, apply) (its triggers changed by the user, #5497: apply(list) gives the run the new ones)
-//   v.restart(); v.runFor(ps); v.step(mode); v.pause(); v.state(); v.held(); v.stats(); v.destroy();
+//   v.restart(); v.runFor(ps); v.step(mode); v.pause(); v.state(); v.held(); v.stats(); v.addresses(); v.destroy();
 //
 // Its run (#6255): the worker's slices one after another, the panel redrawn once a frame at most (a wire's section only
 // when its traffic changed), held while the view is not seen (another document tab, the page hidden) with the Board
@@ -26,7 +27,7 @@ import { usText, byteText } from '/core/bench-decode.js';
 import { unsaid } from '/core/bench-said.js';
 import { stopText } from '/core/bench-breaks.js';
 import { stackText } from '/core/bench-debug.js';
-import { stepButtons, registerSections, debugSections } from './bench-debug-view.js';
+import { stepButtons, registerSections, debugSections, showCode } from './bench-debug-view.js';
 import { nextFrame, watchSeen } from './when-hidden.js';
 
 const SLICE = 5e9;        // a slice of the run, the worker's (ps): 5 ms
@@ -34,6 +35,9 @@ const SHOWN = 200;        // a wire's last bytes shown
 
 export function mountSystemSim(host, opts) {
   let ready = null, report = null, preparing = null, target = 0, timer = null, destroyed = false, said = new Map(), saidDecoded = new Set(), stopped = null, lag = null;
+  // (its breakpoints by address, #4690, of its run alone: a processor's id and an address each; those of the run before)
+  const addresses = new Map();
+  let lost = opts.lost ?? [];
   const gone = new AbortController();   // (the view closed: what it makes ready still, given up, #9248)
   const btn = (label, title, onclick, cls = '') => h('button', { type: 'button', class: `asm-btn ${cls}`, title, onclick }, label);
   const runBtn = btn('▶ Run', 'Run the bench until Pause', () => (timer ? pauseRun() : runFor(Infinity)), 'sys-run');
@@ -82,6 +86,8 @@ export function mountSystemSim(host, opts) {
       ready = r; said = new Map(); saidDecoded = new Set();
       say(`${NAME()}: ${r.nodes.join(', ')} ready, ${r.wires.length} wire(s).`);
       for (const [id, b] of Object.entries(r.engines ?? {})) say(`${NAME()}: ${esp32EngineText(id, b)}.`);   // (#5658)
+      if (lost.length) say(`${NAME()}: its breakpoints by address (${lost.map(a => `0x${a.toString(16)}`).join(', ')}) were the last run's alone: none in this one.`);
+      lost = [];
       for (const l of r.said ?? []) say(`${NAME()}: ${l}.`);   // (its real boards, on their ports, #9248)
       report = (await r.run(0)).report;
       r.hold?.();   // (its clock from the run's start)
@@ -174,7 +180,7 @@ export function mountSystemSim(host, opts) {
     }
     if (ready === run) stop();
   }
-  // a step of the stopped processor ('into', 'over', 'out'; 'cursor': to its editor's cursor's line), then stopped again
+  // a step of the stopped processor ('into', 'over', 'out', 'instruction'; 'cursor': to its editor's cursor's line), then stopped again
   function step(mode = 'into') {
     if (!stopped?.node || timer) return null;   // (a trigger's stop: no processor's, #5497)
     if (mode !== 'cursor') return runFor(Infinity, { mode });
@@ -201,21 +207,33 @@ export function mountSystemSim(host, opts) {
     if (report.now >= target) for (const x of report.starting ?? []) say(`${NAME()}: ${x.text}`);
     // (a processor at a breakpoint, #6565: said, its steps offered, its call stack said; #6609)
     // (its line a link of the console's, to the source: the view stays in front)
-    if (stopped) { say(`${NAME()}: ${stopText(stopped)}.`); if (report.debug?.stack) say(`${NAME()}: Call stack: ${stackText(report.debug.stack)}.`); showSteps(!!stopped.node); opts.onStop?.(stopped); }
+    if (stopped) { say(`${NAME()}: ${stopText(stopped)}.`); if (report.debug?.stack) say(`${NAME()}: Call stack: ${stackText(report.debug.stack)}.`); showSteps(!!stopped.node, !!report.debug?.code?.length); opts.onStop?.(stopped); }
     else say(`${NAME()}: paused at ${runTimeText(report.now)}.`);
     if (lag) say(`${NAME()}: ${lag}.`);
     showRegisters(report);
     showDebug(report.debug);
   }
   // the stopped processor's call stack and memory, or its variables (#6609, #6619); each processor's registers (#6558)
-  const showDebug = d => dbg.replaceChildren(...debugSections(d));
+  const showDebug = d => {
+    dbg.replaceChildren(...debugSections(d, { onBreak: async (addr, on) => {
+      const run = ready, r = await run?.breakAt(d.node, addr, on);
+      if (!r || ready !== run) return false;
+      if (r.error) { say(`ERROR: ${NAME()}: ${r.error}`, 'error'); return false; }
+      if (on) addresses.set(`${d.node} ${addr}`, addr); else addresses.delete(`${d.node} ${addr}`);
+      return true;
+    } }));
+    if (d?.code) showCode(dbg);
+  };
   const showRegisters = rep => regs.replaceChildren(...registerSections(rep));
   function pause() { timer = starting = null; wake?.(); wake = null; }
-  async function restart() { pause(); ready?.close(); ready = null; report = null; terms.replaceChildren(); wires.replaceChildren(); wireEls.clear(); regs.replaceChildren(); dbg.replaceChildren(); if (stopped) opts.onStop?.(null); stopped = null; showSteps(false); setTime(''); runBtn.textContent = '▶ Run'; await prepare(); }
+  const setAddresses = () => [...new Set(addresses.values())].sort((a, b) => a - b);
+  async function restart() { pause(); lost = [...new Set([...lost, ...setAddresses()])]; addresses.clear(); ready?.close(); ready = null; report = null; terms.replaceChildren(); wires.replaceChildren(); wireEls.clear(); regs.replaceChildren(); dbg.replaceChildren(); if (stopped) opts.onStop?.(null); stopped = null; showSteps(false); setTime(''); runBtn.textContent = '▶ Run'; await prepare(); }
 
   return {
     runFor, pause, restart, refresh, step,
     state: () => (report ? { ...report, running: !!timer, stopped } : null),
+    /** Its breakpoints by address (#4690), or those of the run before not said yet. */
+    addresses: () => [...new Set([...lost, ...setAddresses()])],
     /** Whether its run is held now (not seen, its When hidden Pause). */
     held: () => !!timer && seen.held(),
     /** The slices run and the panel's redraws since it was mounted (#6255: a redraw a frame at most). */

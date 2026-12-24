@@ -225,6 +225,25 @@ test('#4690 the MCP: simulate stops at a line of the compiled PS program, Step O
   assert.deepEqual([r.structuredContent.warnings, r.structuredContent.errors], [[], []]);
   const sigs = [...readVcd(fs.readFileSync(path.join(P.projectDir('pd'), r.structuredContent.vcd), 'utf8')).signals.keys()];
   assert.deepEqual(['zybo_ps.vars.count', 'zybo_ps.vars.flag', 'zybo_ps.regs.R0', 'zybo_ps.regs.CPSR', 'zybo_ps.LD4', 'zybo_ps.tx'].filter((k) => !sigs.includes(`uart_zynq.${k}`)), [], sigs.join(' '));
+  // (by instruction: Step Instruction, on to an address, each said with its instruction; the listing where it stopped)
+  const i = await call('simulate', { project: 'pd', time_ns: 1e5, debug: ['instruction'] }), first = i.structuredContent.stops, pc = first[1].pc ?? i.structuredContent.stopped.pc;
+  const at0 = `0x${pc.toString(16)}`, ins = (x) => x.content[0].text.split('\n').filter((l) => /^Simulate Bench: Instruction: /.test(l));
+  assert.match(i.content[0].text, new RegExp(`^Simulate Bench: zybo_ps stopped at ${at0} \\(zybo/ps/main\\.c:6\\), at `, 'm'));
+  assert.match(ins(i).join('|'), new RegExp(`^Simulate Bench: Instruction: ${at0}: [0-9a-f]{8}  [a-z]+ [^|]+$`));
+  const shown = i.structuredContent.stopped.code;
+  assert.deepEqual([shown.filter((l) => l.startsWith('> ')).length, shown.includes('bump:'), shown.includes('main:')], [1, true, true]);
+  assert.equal(shown.find((l) => l.startsWith('> ')).startsWith(`> ${ins(i)[0].replace('Simulate Bench: Instruction: ', '')}`), true);
+  const j = await call('simulate', { project: 'pd', time_ns: 1e5, debug: [`address:${at0}`, 'continue', 'continue'] });
+  assert.deepEqual([ins(j).length, j.structuredContent.stopped.pc, j.structuredContent.warnings, j.structuredContent.errors], [2, pc, [], []]);
+  const y = await call('try_it', { project: 'pd', time_ns: 1e5, bench: true, controls: [], pause: true, debug: ['instruction'] });
+  assert.match(y.content[0].text, /^Try it: bench: Instruction: 0x[0-9a-f]+: ([0-9a-f]{4}){1,2}  [a-z]/m);
+  // (their Portuguese, the views' lines)
+  assert.deepEqual([`zybo_ps stopped at ${at0} (zybo/ps/main.c:6), at 1 µs.`, "its breakpoints by address (0x5c, 0x60) were the last run's alone: none in this one.", 'no instruction of its program starts at 0x5', "uno: only a Zynq's compiled PS program is stepped by instruction", 'Instructions of zybo_ps', 'Step Instruction'].map((x) => t(x)),
+    [`zybo_ps parado em ${at0} (zybo/ps/main.c:6), aos 1 µs.`, 'os seus pontos de paragem por endereço (0x5c, 0x60) eram só da simulação anterior: nenhum nesta.', 'nenhuma instrução do seu programa começa em 0x5', 'uno: só o programa compilado do PS de um Zynq anda instrução a instrução', 'Instruções de zybo_ps', 'Passo de Instrução']);
+  const fails = async (tool, args) => { const x = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name: tool, arguments: { project: 'pd', time_ns: 1e5, ...args } } })).result; assert.equal(x.isError, true); return x.content[0].text; };
+  assert.equal(await fails('simulate', { debug: ['address:0x5'] }), 'simulate: debug: no instruction of its program starts at 0x5');
+  assert.equal(await fails('simulate', { debug: ['address:5'] }), "simulate: debug: 'address:5' is none of continue, into, over, out, cursor:N (N a line), instruction, address:0xN");
+  assert.equal(await fails('try_it', { bench: true, controls: [], pause: true, debug: [`address:${at0}`] }), "try_it: debug: address:0xN is a breakpoint, simulate's: a Try it run has none");
   await call('set_process_properties', { project: 'pd', simulation: { breakpoints: [] } });
   const p = await call('simulate', { project: 'pd', time_ns: 1e4, pause: true });
   assert.match(stacks(p)[0], /main \(zybo\/ps\/main\.c:\d+\)\.$/);

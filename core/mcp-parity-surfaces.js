@@ -105,7 +105,7 @@ export const SURFACE_PARITY = {
     '☰ Parts': { view: VIEW, tools: ['circuit_parts'] },
     // (its run: try_it's, the bench's; its processor's debugger, try_it's pause and debug)
     'ngspice': ['try_it'], '⏭ Step': ['try_it'], '⟲ Power cycle': ['try_it'],
-    'Step Into': ['try_it'], 'Step Over': ['try_it'], 'Step Out': ['try_it'], 'Run to Cursor': ['try_it'],
+    'Step Into': ['try_it'], 'Step Over': ['try_it'], 'Step Out': ['try_it'], 'Run to Cursor': ['try_it'], 'Step Instruction': ['try_it'],
     '⋮ > When hidden > Pause': V, '⋮ > When hidden > Keep running': V,
     '⋮ > Wires > Direct': ['edit_circuit'], '⋮ > Wires > Orthogonal': ['edit_circuit'], '⋮ > Wires > Curved': ['edit_circuit'],   // (its wires op)
     '⋮ > Wire crossings > Hop-overs': V, '⋮ > Wire crossings > Plain crossings': V,

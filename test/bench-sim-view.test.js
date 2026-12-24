@@ -1,6 +1,7 @@
 // Simulate Bench's view (web/js/bench-sim-view.js) with a run in memory and the DOM's stand-in, no browser (#10201): run
 // again in the same document, the time of the run before gone at once; a Run clicked before the bench is ready, or while a
-// stopped processor is resumed, one run, the longer of the two; Restart or Pause meanwhile, none; the exact lines.
+// stopped processor is resumed, one run, the longer of the two; Restart or Pause meanwhile, none; the exact lines. A processor's instructions
+// (#4690): their panel, a breakpoint by address set, cleared and refused; those of the run before said once, no more.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
@@ -133,4 +134,64 @@ test('#10201 Pause, then Restart, while a stopped processor is resumed: not run;
     await v.runFor(10 * MS);
     assert.deepEqual([what, d.asked.slice(asked), d.resumed], [what, slices(from, from + 10), 1]);
   }
+});
+
+// a Zynq's compiled PS program stopped (#4690): its report's debug, its run's breakAt
+const CODE = [
+  { addr: 0x58, word: 'e5901000', text: 'ldr r1, [r0]', label: 'bump', file: 'z/ps/main.c', line: 5, pc: false, stop: 'line' },
+  { addr: 0x5c, word: '4288', text: 'cmp r0, r1', label: null, file: null, line: null, pc: true, stop: null },
+  { addr: 0x5e, word: 'd90f', text: 'bls 0x9c <pick+0x24>', label: null, file: null, line: null, pc: false, stop: 'address' }];
+function stoppedAt(opts = {}) {
+  const host = new El('div'), said = [], asked = [], ready = [];
+  const run = () => ({ nodes: ['z', 'z_ps'], wires: [], terminals: [], hold() {}, close() {}, async resume(o) { asked.push(o); return { error: null }; },
+    async breakAt(node, addr, on) { asked.push([node, addr, on]); return { error: opts.refused ?? null }; },
+    async run(until) {
+      const debug = until ? { node: 'z_ps', stack: [{ routine: 'bump', pc: 0x5c }], code: opts.code === undefined ? CODE : opts.code, memory: [] } : null;
+      return { report: { now: until, terminals: {}, traffic: [], errors: [], warnings: [], lines: [], registers: {}, ...(debug ? { debug } : {}) }, ...(debug ? { stopped: { node: 'z_ps', pc: 0x5c, t: until, file: 'z/ps/main.c', line: 5, instruction: true } } : {}) };
+    } });
+  const v = mountSystemSim(host, { system: () => ({ name: 'b', nodes: [] }), ms: () => 100, onMessage: (t) => said.push(t), prepare: async () => { ready.push(1); return run(); }, ...opts });
+  return { host, v, said, asked, one: (c) => host.find(c)[0], step: () => host.find('sys-step-ins')[0] };
+}
+El.prototype.querySelector = function (sel) { const c = sel.split('.').filter(Boolean); return this.all().find((e) => c.every((x) => e.cls.has(x))) ?? null; };
+El.prototype.getBoundingClientRect = () => ({ top: 0 });
+
+test('#4690 the instructions\' panel: a routine\'s name, each address, bytes and text, the one about to run marked; Step Instruction shown with it alone', async () => {
+  const s = stoppedAt();
+  assert.equal(s.step().hidden, true);
+  await s.v.runFor(5 * MS);
+  assert.equal(s.step().hidden, false);
+  assert.deepEqual(s.host.find('sys-code')[0].textContent, 'Instructions of z_psbump:0x0058 e5901000 ldr r1, [r0] z/ps/main.c:50x005C 4288     cmp r0, r10x005E d90f     bls 0x9c <pick+0x24>');
+  assert.deepEqual(s.host.find('sys-ins').map((e) => [e.cls.has('at'), e.children[0].tagName, e.children[0].cls.has('on')]), [[false, 'SPAN', true], [true, 'BUTTON', false], [false, 'BUTTON', true]]);
+  s.step().fire('click');
+  await tick(); await tick(); await tick();
+  assert.deepEqual(s.asked[0], { mode: 'instruction', line: null });
+  assert.deepEqual(s.said.filter((l) => /stopped at/.test(l)), Array(2).fill(0).map((_, k) => `Simulate Bench: z_ps stopped at 0x5c (z/ps/main.c:5), at ${5 * (k + 1)} ms.`));
+  // (another processor's: no panel, no such step)
+  const o = stoppedAt({ code: null });
+  await o.v.runFor(5 * MS);
+  assert.deepEqual([o.step().hidden, o.host.find('sys-step')[0].hidden, o.host.find('sys-code').length], [true, false, 0]);
+});
+
+test('#4690 breakpoints by address: set and cleared by a click; refused, said and not set; run again, those of the run before said once', async () => {
+  const s = stoppedAt();
+  await s.v.runFor(5 * MS);
+  const dots = () => s.host.find('sys-ins-bp'), click = async (k) => { dots()[k].fire('click'); await tick(); };
+  await click(1); await click(1); await click(1); await click(2);
+  assert.deepEqual(s.asked, [['z_ps', 0x5c, true], ['z_ps', 0x5c, false], ['z_ps', 0x5c, true], ['z_ps', 0x5e, false]]);
+  assert.deepEqual([dots()[1].cls.has('on'), dots()[1].getAttribute('aria-pressed'), dots()[2].cls.has('on'), s.v.addresses()], [true, 'true', false, [0x5c]]);
+  const LOST = 'Simulate Bench: its breakpoints by address (0x5c) were the last run\'s alone: none in this one.';
+  assert.equal(s.said.includes(LOST), false);
+  for (let k = 0; k < 2; k++) { await s.v.restart(); await s.v.runFor(5 * MS); assert.equal(s.said.filter((l) => l === LOST).length, 1); }
+  assert.deepEqual(s.v.addresses(), []);
+  // (simulated again in the same document: the view that takes its place says it)
+  const n = stoppedAt({ lost: [0x5c, 0x60] });
+  assert.deepEqual(n.v.addresses(), [0x5c, 0x60]);
+  await n.v.runFor(5 * MS);
+  assert.deepEqual(n.said.filter((l) => /by address/.test(l)), [LOST.replace('0x5c', '0x5c, 0x60')]);
+  assert.deepEqual(n.v.addresses(), []);
+  const r = stoppedAt({ refused: 'no instruction of its program starts at 0x5c' });
+  await r.v.runFor(5 * MS);
+  r.host.find('sys-ins-bp')[1].fire('click');
+  await tick();
+  assert.deepEqual([r.said.at(-1), r.host.find('sys-ins-bp')[1].cls.has('on'), r.v.addresses()], ['ERROR: Simulate Bench: no instruction of its program starts at 0x5c', false, []]);
 });

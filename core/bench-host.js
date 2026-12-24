@@ -99,6 +99,8 @@ export function hostSystemRun(port) {
     // (its triggers changed, #5497: from now on)
     triggers({ id, list }) { if (run) setTriggers(run, list); post({ type: 'triggered', id }); },
     // (Pause, #6609: a processor stopped before its next instruction, in the run's next window)
+    // (a breakpoint by address, this run's, #4690)
+    breakAt({ id, node, addr, on }) { post({ type: 'brokeAt', id, error: run?.sim.breakAt(node, addr, on)?.error ?? null }); },
     pause({ id }) { post({ type: 'paused', id, node: run?.sim.pause() ?? null }); },
     // (the run paused: its real boards' wall clock held, #9248)
     hold() { clock?.hold(); },

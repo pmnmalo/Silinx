@@ -42,8 +42,9 @@ export async function openSystemSimulation(path, { nodes, first = null } = {}) {
   const { mountSimulation } = await import('./bench-open.js');
   if (S.project?.name !== pj) return null;   // another project opened meanwhile (#1231)
   const mount = d => {
+    const lost = d.sim?.addresses() ?? [];   // (its breakpoints by address, the run's before, #4690: said)
     d.sim?.destroy();
-    d.sim = mountSimulation(d.host, { system: () => sys, nodes: () => nodes, status: d.status, ports: real.ports });
+    d.sim = mountSimulation(d.host, { lost, system: () => sys, nodes: () => nodes, status: d.status, ports: real.ports });
     d.title = docTitle(sys, nodes);
     const label = d.tab?.querySelector('.tlabel');
     if (label) label.textContent = d.title;

@@ -190,7 +190,7 @@ test('#6609 the MCP\'s simulate: its steps after a breakpoint, each stop and its
   assert.match(p.content[0].text, /^Simulate Bench: uno stopped at uno\/blink\.asm:\d+, at 100\.\d+ µs$/m);
   // (the refusals: an unknown step, a line past the program, a step with nothing stopped: warned)
   const bad = await call('simulate', { project: 'dbg', time_ns: 1e5, pause: true, debug: ['sideways'] });
-  assert.deepEqual([bad.isError, bad.content[0].text], [true, 'simulate: debug: \'sideways\' is none of continue, into, over, out, cursor:N (N a line)']);
+  assert.deepEqual([bad.isError, bad.content[0].text], [true, 'simulate: debug: \'sideways\' is none of continue, into, over, out, cursor:N (N a line), instruction, address:0xN']);
   const far = await call('simulate', { project: 'dbg', time_ns: 1e5, pause: true, debug: ['cursor:99'] });
   assert.deepEqual([far.isError, far.content[0].text], [true, 'simulate: debug: uno/blink.asm: no instruction at line 99 or after it']);
   // (a Try it run (Emulate's before, #7785), with controls, #6627: paused at its end, a step; its call stack from its Pause, the start-up's calls

@@ -4720,6 +4720,19 @@ The bench's Try it:
   `zybo: the breakpoints of its PS's program (zybo/ps/main.c:6) are not used: its C is interpreted. Set PS program simulated
   as to Compiled ARM code in its Properties`. The browser edition's clang makes each line a statement of the line
   table's, as a Pico's.
+- **Its instructions** (#4690, `core/zynq-ps-code.js`): where a Zynq's compiled PS program stopped, the views show its
+  **Instructions** after its call stack: up to 16 before the one about to run, which is marked, and 24 after it, each its
+  address, its bytes as the memory has them now, its text (`packages/silinx-cortexa`'s disassembler, in the unified
+  assembly language), its routine's name before its first one and its source's line where one starts. What is A32, Thumb or
+  data is what the ELF's mapping symbols say; an instruction with no text (a floating-point one…) is `.inst` and its word, a
+  constant `.word`. **Step Instruction** runs one instruction, into a call or an exception; the stop says its address first
+  (`zybo_ps stopped at 0x5c (zybo/ps/main.c:5), at 19.5 ns`). In a Simulate run a click left of an instruction sets or
+  clears a **breakpoint by address**. It lasts for that run alone, never kept in the project: after another compilation the
+  address is another instruction. When the bench is run again (Restart, or Simulate again) the console says once which are
+  gone: `Simulate Bench: its breakpoints by address (0x5c) were the last run's alone: none in this one.` An address where no
+  instruction starts is refused. A Try it run has the instructions and the step, no breakpoints. The MCP's `debug`:
+  `instruction`, and `address:0xN` (a breakpoint there for the run, then on; `simulate`'s only), each such stop said with
+  its instruction, `stopped.code` the listing. The other processors, and the PS's C by the interpreter, have none of it.
 - **A PIC24's C** (#7069, `core/pic24-c-debug.js`): XC16 compiles with `-g` (its `.hex` the same), and its Build keeps
   `out/<id>.elf` as the sketch's is kept (`build/nodes/<id>/firmware.elf.b64`, when it is XC16's ELF, elf32-pic30, its
   machine EM_DSPIC30F). XC16's ELF keeps a program word in 4 bytes (its 24 bits and a phantom byte) at its PC, and its

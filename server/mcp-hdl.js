@@ -241,7 +241,7 @@ export const HDL_TOOLS = [
       type: { type: 'object', description: 'The bench\'s terminals: { terminal: text }.' },
       ports: { type: 'object', description: 'The bench\'s real devices\' serial ports: { device: /dev/cu.usbmodem101 } (left out: each its board\'s, by its USB id).' },
       pause: { type: 'boolean', description: 'Pause at the run\'s end: a processor of the bench where it runs (its call stack, memory); a test bench at its next statement (its variables, calls). A test bench stops at its project\'s breakpoints too (set_process_properties simulation).' },
-      debug: { type: 'array', items: { type: 'string' }, description: 'Steps after each stop, in order: into, over, out, continue, cursor:N (N a line; a test bench\'s cursor:FILE:N too).' },
+      debug: { type: 'array', items: { type: 'string' }, description: 'Steps after each stop, in order: into, over, out, continue, cursor:N (N a line; a test bench\'s cursor:FILE:N too); a Zynq\'s compiled PS program\'s: instruction, address:0x5c (on to it).' },
       time_ns: { type: 'number', description: 'How long to simulate, in ns (default 1000; at most 1e9).' },
       signals: { type: 'array', items: { type: 'string' }, description: 'The signals to return (names of the top, or paths through instances: uut/count; default: its saved waves\' (<top>.wcfg), else the top\'s).' },
       max_changes: { type: 'integer', description: `The changes of each signal returned at most (default 20, the last ones; from 1 to ${SIM_LIMITS.maxChanges}, and ${nth(SIM_LIMITS.changes)} in all).` },

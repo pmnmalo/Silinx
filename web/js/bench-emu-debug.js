@@ -4,7 +4,7 @@
 // (web/js/bench-debug-view.js: its registers, its call stack since Pause, its memory or its variables) and its steps
 // offered (Step Into, Step Over, Step Out, Run to Cursor), each run in real time until it stops again.
 import { h } from './ui.js';
-import { stepButtons, registerSections, debugSections } from './bench-debug-view.js';
+import { stepButtons, registerSections, debugSections, showCode } from './bench-debug-view.js';
 import { stopText } from '/core/bench-breaks.js';
 import { stackText, PAUSE_PS } from '/core/bench-debug.js';
 
@@ -41,10 +41,11 @@ export function mountEmuDebugger(ctx) {
     if (report.debug?.stack) ctx.say(`${NAME}: Call stack: ${stackText(report.debug.stack)}.`);
     cap.hidden = false;
     el.replaceChildren(...registerSections({ ...report, registers: report.registers?.[s.node] ? { [s.node]: report.registers[s.node] } : {} }), ...debugSections(report.debug));
-    showSteps(true);
+    if (report.debug?.code) showCode(el);
+    showSteps(true, !!report.debug?.code?.length);
   }
   function hideStop() { stopped = null; cap.hidden = true; el.replaceChildren(); showSteps(false); }
-  // a step of the stopped processor ('into', 'over', 'out'; 'cursor': to its editor's cursor's line): run in real time
+  // a step of the stopped processor ('into', 'over', 'out', 'instruction'; 'cursor': to its editor's cursor's line): run in real time
   // until it stops again
   async function stepDebug(mode) {
     const { ready, running, busy } = ctx.get();

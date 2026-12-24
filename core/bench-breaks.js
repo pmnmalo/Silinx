@@ -32,7 +32,9 @@ export function nodeBreaks(debug, breakpoints = []) {
  *  PC), its time; a trigger's ({ trigger, saw, t }, #5497): what it saw, its time. */
 export function stopText(s) {
   if (s.trigger) return `stopped by the trigger ${sawText(s)}, at ${runText(s.t)}`;
-  const where = s.file ? `${s.file}:${s.line}` : `PC 0x${s.pc.toString(16)}`;
+  // (a stop by instruction, #4690: its address first, the line it is of)
+  const at = `0x${s.pc?.toString(16)}`;
+  const where = s.instruction ? `${at}${s.file ? ` (${s.file}:${s.line})` : ''}` : s.file ? `${s.file}:${s.line}` : `PC ${at}`;
   return `${s.node} stopped at ${where}, at ${runText(s.t)}`;
 }
 // a time in ps as the run says it (core/bench-run.js runTimeText's: ns, µs, ms)

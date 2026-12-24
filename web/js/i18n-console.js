@@ -50,6 +50,9 @@ export const CONSOLE_PT = {
   'Step Into': 'Entrar', 'To the next line, into a call': 'Até à linha seguinte, entrando numa chamada',
   'Step Over': 'Passar', 'To the next line, a call run through': 'Até à linha seguinte, uma chamada corrida até ao fim',
   'Step Out': 'Sair', 'Until the routine returns': 'Até a rotina retornar',
+  // (by instruction, #4690: a Zynq's compiled PS program)
+  'Step Instruction': 'Passo de Instrução', 'To the processor\'s next instruction': 'Até à instrução seguinte do processador',
+  'Set a breakpoint at this instruction, for this run': 'Pôr um ponto de paragem nesta instrução, para esta simulação',
   'Debugger': 'Depurador',   'Run to Cursor': 'Correr até ao Cursor', 'Run to the line of the editor\'s cursor': 'Correr até à linha do cursor do editor',
   // (Try it a processor's routine, #6577: web/js/try-routine-ui.js, loaded after start-up as this dictionary)
   'Call': 'Chamar', 'Close Try it': 'Fechar Experimentar', 'The routine called: one of the program\'s labels': 'A rotina chamada: um dos rótulos do programa',
@@ -212,6 +215,11 @@ export const CONSOLE_PT_PATTERNS = [
   [/^Breakpoint: (.+)$/, (m, e) => `Ponto de paragem: ${t(e)}`],
   // (the debugger's panels and lines, #6609: web/js/bench-sim-view.js)
   [/^Call stack of (\S+)$/, 'Pilha de chamadas de $1'], [/^Memory of (\S+)$/, 'Memória de $1'], [/^Variables of (\S+)$/, 'Variáveis de $1'],
+  [/^Instructions of (\S+)$/, 'Instruções de $1'],
+  [/^(\S+) stopped at (0x[0-9a-f]+ \(\S+:\d+\)), at (.+?)\.$/, '$1 parado em $2, aos $3.'],
+  [/^its breakpoints by address \((.+)\) were the last run's alone: none in this one\.$/, 'os seus pontos de paragem por endereço ($1) eram só da simulação anterior: nenhum nesta.'],
+  [/^no instruction of its program starts at (0x[0-9a-f]+)$/, 'nenhuma instrução do seu programa começa em $1'],
+  [/^(\S+): only a Zynq's compiled PS program is stepped by instruction$/, '$1: só o programa compilado do PS de um Zynq anda instrução a instrução'],
   [/^Call stack: (.+)\.$/, 'Pilha de chamadas: $1.'],
   [/^Run to Cursor: (\S+) is not open in an editor$/, 'Correr até ao Cursor: $1 não está aberto num editor'],
   [/^Run to Cursor: its program has no source$/, 'Correr até ao Cursor: o seu programa não tem fonte'],
