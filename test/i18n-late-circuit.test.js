@@ -35,6 +35,18 @@ test('#6596 merged where it was: its labels, its patterns after the Symbol Edito
   assert.ok(own, 'its own labels');
 });
 
+test('#10363 the boards\' texts, a module of their own: loaded with the circuit editor\'s dictionary, whole and together in it', async () => {
+  const { CIRCUIT_BOARDS_PT } = await import('../web/js/i18n-circuit-boards.js');
+  const src = (f) => fs.readFileSync(new URL(`../web/js/${f}`, import.meta.url), 'utf8');
+  assert.equal(src('i18n.js').includes('i18n-circuit-boards.js'), false, 'no start-up import');
+  assert.match(src('i18n-circuit.js'), /^import \{ CIRCUIT_BOARDS_PT \} from '\.\/i18n-circuit-boards\.js';$/m);
+  const boards = Object.entries(CIRCUIT_BOARDS_PT), all = Object.entries(CIRCUIT_PT), at = all.findIndex(([k]) => k === boards[0][0]);
+  assert.ok(boards.length > 50);
+  assert.deepEqual(all.slice(at, at + boards.length), boards);
+  await I.lateDictionaries;
+  assert.equal(I.t('Boards'), 'Placas');
+});
+
 // #9278: "RV1 (Potentiometer) não liga a nada": the warning's lookup missed the titles translated by patterns of their own
 test('#9278 every part\'s title in the "joins nothing" warning in Portuguese, the names that stay the same listed', async () => {
   await I.lateDictionaries;
