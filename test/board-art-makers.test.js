@@ -17,6 +17,10 @@ const { msp430Art } = await import('../web/js/emulator-msp430.js');
 const { microbitArt } = await import('../web/js/emulator-microbit-art.js');
 const { explorerArt } = await import('../web/js/emulator-explorer.js');
 const { boardDrawing } = await import('../web/js/circuit-draw-board.js');
+// the processor boards' drawings loaded on first use (web/js/circuit-draw-board.js's MCU_LAZY, #10446): each its module and its art
+const ON_FIRST_USE = {
+  picdem2plus: ['circuit-draw-picdem', 'picdemArt'],
+};
 
 // a part's place in the board's length and width, 0 to 1 (x from the left, y from the top)
 const at = (id, name) => { const p = MCU_CHIP[id].points[name], a = BOARD_ART[id]; return [p.x / a.w, p.y / a.h]; };
@@ -116,12 +120,15 @@ test('#10296 no pin of a board is off its drawing\'s PCB, on every board drawn',
   const off = [], seen = new Set();
   for (const d of BOARD_PARTS) {
     const id = d.art ?? d.board, a = BOARD_ART[id], b = mcuBoard(d.board), fpga = await boardDrawing(id);
-    const art = fpga ? fpga[0](BOARDS.find((q) => q.id === d.board)) : id === 'explorer-1632' ? explorerArt() : id === 'microbit-v2' ? microbitArt({ breakout: true }).art
+    const own = ON_FIRST_USE[id], drawn = own && (await import(`../web/js/${own[0]}.js`))[own[1]](id);
+    const art = own ? drawn.art ?? drawn : fpga ? fpga[0](BOARDS.find((q) => q.id === d.board)) : id === 'explorer-1632' ? explorerArt() : id === 'microbit-v2' ? microbitArt({ breakout: true }).art
       : (b.arch === 'esp32' ? esp32BoardArt(id) : b.arch === 'msp430' ? msp430Art(id) : mcuType(b) === 'rp2040' ? picoArt(id) : b.arch === 'avr' ? arduinoArt(b) : stm32Art(id)).art;
     // (its PCB: what is filled with its pattern, both boards of the iCEBreaker's; else its first shape; the Atlys's VmodBB beside it and
     // the micro:bit's breakout too)
     const shapes = [...art.matchAll(/<(?:rect|path) [^>]*>/g)].map((m) => m[0]), named = shapes.filter((s) => /fill="url\(#\w*pcb\)/.test(s));
-    const pcb = [...(named.length ? named : shapes.slice(0, 1)), ...shapes.filter((s) => (id === 'atlys' && s.includes('width="218" height="310"')) || s.includes('--mb-breakout'))].map(corners);
+    // (a drawing in units of its own, the PICDEM 2 Plus's: its points on the board's)
+    const [, u, tx, ty] = (/^<g transform="scale\(([\d.]+)\) translate\((-?[\d.]+) (-?[\d.]+)\)">/.exec(art) ?? [0, 1, 0, 0]).map(Number), px = ([x, y]) => [(x + tx) * u, (y + ty) * u];
+    const pcb = [...(named.length ? named : shapes.slice(0, 1)), ...shapes.filter((s) => (id === 'atlys' && s.includes('width="218" height="310"')) || s.includes('--mb-breakout'))].map(corners).map((q) => q.map(px));
     for (const p of d.pins) { const x = a.pin1[0] + p.dx * a.pitch, y = a.pin1[1] + p.dy * a.pitch; if (!pcb.some((q) => inside(q, x, y))) off.push(`${d.type} ${p.name}`); }
     seen.add(id);
   }
