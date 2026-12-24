@@ -330,12 +330,13 @@ export function pickOverload(E, entry, rawArgs, loc) {
 }
 
 // The expected type of a subprogram's k-th actual when it is an aggregate: its parameter's type,
-// if constrained (a function's or a procedure's, #4411), or VHDL's & for a parameter of an array type (#10396); null otherwise
+// if constrained (a function's or a procedure's, #4411) or, VHDL's, an unconstrained array of other than bits
+// (#10459), or VHDL's & for a parameter of an array type (#10396); null otherwise
 export function aggregateParamType(entry, k, a) {
   if (a?.op !== 'aggregate' && a?.op !== 'pattern' && (a?.op !== 'concat' || entry.E.lang !== 'vhdl')) return null;   // (an aggregate; a SystemVerilog '{…}, #8665)
   let at = null;
   try { at = elabType(entry.E, entry.decl.params[k].type, true); } catch { at = null; }
-  return at && (a.op === 'concat' ? joins(a, at) : !at.unconstrained) ? at : null;
+  return at && (a.op === 'concat' ? joins(a, at) : !at.unconstrained || (at.kind === 'array' && a.op === 'aggregate')) ? at : null;
 }
 
 /** Parameter k's default value of subprogram entry's call (self: its first actual): a method's bound in its class, this

@@ -257,7 +257,7 @@ function bindExpr0(E, e, expect, loc) {
     case 'qualified': {
       const te = e.pkg ? packageScope(E.ctx, e.pkg, E.file, loc, E)?.lookup(e.type) : E.sc.lookup(e.type);
       const sn = stdTypeName(e.type);
-      let t = te && te.kind === 'type' ? te.t : null;
+      let t = te?.kind === 'type' ? te.t ?? (te.unconstrained && elabType(E, { kind: 'named', name: e.type, pkg: e.pkg }, true)) : null;   // (#10459)
       // unsigned'(0 => x) / std_logic_vector'(a, b): the aggregate's own length gives the width
       if (!t && sn?.kind === 'logic' && e.expr.op === 'aggregate') t = ownVector(E, e.expr.items, !!sn.signed, loc);
       let inner = bindExpr(E, e.expr, t || expect, loc);
