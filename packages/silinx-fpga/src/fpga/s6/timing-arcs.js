@@ -8,7 +8,8 @@ const LETTERS = ['A', 'B', 'C', 'D'];
 /** The arcs' delays by trce's type (ns), and a setup through the carry's XOR apart from one through the LUT. */
 export const ARC_DEFAULTS = { Tilo: 0.235, TiloMux: 0.261, Topab: 0.45, Topcyb: 0.375, Tbyp: 0.08, Tcinb: 0.27, Tas: 0.32, TasXor: 0.27,
   Tdick: 0.11, Tceck: 0.32, Tsrck: 0.43, Tcko: 0.41, Tcinck: 0.3, Tito: 0.75, Tds: 0.04, Tshcko: 0.46,
-  TregA: 1.16, TregB: 1.16, TregC: 1.1, TregD: 1.16, Treg31: 1.16, TshckoRam: 1.16, Tiopi: 0.79, Tioop: 2.3 };
+  TregA: 1.06, TregB: 1.08, TregC: 1.1, TregD: 1.16, Treg31: 0.93, TshckoRam: 0.9, TshckoRamF7: 1.06, TshckoRamF8: 1.08,
+  TiloRamF7: 0.36, TiloRamF8: 0.39, TdsSrl: 0.07, TdsRam: 0.04, TdsRamX: 0.2, TdsRamDX: 0.32, TdsRamBtoA: 0.49, TdsRamDtoA: 0.58, TasRam: 0.01, TasRamX: 0.12, Tiopi: 0.79, Tioop: 2.3 };
 
 /** The median of a family of trce's arc types (names matching re), undefined when none. */
 function familyMedian(types = {}, re) {
@@ -73,33 +74,49 @@ export function sliceArcs6(inst, T = ARC_DEFAULTS, ins = []) {
 /** Whether a position's LUT is a memory (a LUT RAM or a shift register), from the slice's settings. */
 const isMem = (m, L) => /^([SD]PRAM|SRL)/.test(m.get(`${L}6RAMMODE`) ?? '');
 
-// A SLICEM's memories' arcs (#9905, #10392), on the slice's pins in use: a position's address to its outputs as a LUT's
-// inputs; the outputs after the clock, a shift register's by its position (Treg, TregA … TregD; its last stage, MC31,
-// on DMUX: Treg31), a LUT RAM's the word written (TshckoRam); before it the data (LI, or the bypass LX), the write
-// enable (WEMUX::CE) and a RAM's write address (the D LUT's). trce's own types for a RAM's setups are not measured: a
-// LUT's into its flip-flop (Tas) stands for them, a clock enable's (Tceck) for the write enable's. Whether the slice has one.
+// A SLICEM's memories' arcs (#9905, #10392), on the slice's pins in use, each delay ISE's for it (research/s6/mem-arcs6.mjs):
+// a position's address to its outputs as a LUT's inputs, a RAM's F7 or F8 with its own; the outputs after the clock, a
+// shift register's by its position (Treg, TregA … TregD; its last stage, MC31, on DMUX: Treg31), a LUT RAM's the word
+// written (TshckoRam, its F7's and F8's); before it the data (ramData), the write enable (WEMUX::CE, a clock enable's
+// Tceck) and a RAM's write address (the D LUT's pins, TasRam; its high bits on a bypass, TasRamX). Whether the slice has one.
 function memArcs(m, T, ins, { comb, setup, clkToOut }) {
   const mems = LETTERS.filter(L => isMem(m, L)), srl = L => /^SRL/.test(m.get(`${L}6RAMMODE`) ?? '');
   const rams = mems.filter(L => !srl(L));
   if (!mems.length || (!ins.length && rams.length === mems.length)) return false;
   const used = new Set(ins), addr = L => [1, 2, 3, 4, 5, 6].map(k => `${L}${k}`).filter(p => used.has(p));
-  const after = L => (srl(L) ? T[`Treg${L}`] : T.TshckoRam);
-  // the outputs read from the positions of: d the read's delay, the clock's the slowest of theirs and what d adds to a LUT's
-  const out = (of, pin, d) => { for (const p of of.flatMap(addr)) comb.push([p, pin, d]); clkToOut.push([pin, Math.max(...of.map(after)) + (d - T.Tilo)]); };
+  // an output read from the positions of: read, their addresses' delay to it; clocked, the clock's
+  const out = (of, pin, read, clocked) => { for (const p of of.flatMap(addr)) comb.push([p, pin, read]); clkToOut.push([pin, clocked]); };
   for (const L of mems) {
     if (!ins.length && !srl(L)) continue;
-    out([L], L, T.Tilo);
-    const mux = m.get(`${L}OUTMUX`);
-    if (/^O[56]$/.test(mux ?? '')) out([L], `${L}MUX`, T.TiloMux);
+    const after = srl(L) ? T[`Treg${L}`] : T.TshckoRam, mux = m.get(`${L}OUTMUX`);
+    out([L], L, T.Tilo, after);
+    if (/^O[56]$/.test(mux ?? '')) out([L], `${L}MUX`, T.TiloMux, after + (T.TiloMux - T.Tilo));
     else if (mux === 'MC31') clkToOut.push([`${L}MUX`, T.Treg31]);
-    // (a wide memory's: the two or four positions its F7 or F8 reads; the address bits that select them are any F7's)
-    else if (/^F[78]$/.test(mux ?? '')) out((mux === 'F8' ? LETTERS : L === 'A' ? ['A', 'B'] : ['C', 'D']).filter(x => isMem(m, x)), `${L}MUX`, T.TiloMux + T.Tilo);
-    const data = srl(L) ? T.Tds : T.Tas;
-    for (const p of [`${L}I`, `${L}X`]) if (used.has(p) || (!ins.length && p === `${L}I`)) setup.push([p, data]);
+    // (a wide memory's: the two or four positions its F7 or F8 reads; the address bits that select them are any F7's; a
+    // shift register's, not measured: the slowest of theirs and the multiplexers' delays)
+    else if (/^F[78]$/.test(mux ?? '')) {
+      const of = (mux === 'F8' ? LETTERS : L === 'A' ? ['A', 'B'] : ['C', 'D']).filter(x => isMem(m, x));
+      if (srl(L)) out(of, `${L}MUX`, T.TiloMux + T.Tilo, Math.max(...of.map(x => T[`Treg${x}`])) + T.TiloMux);
+      else out(of, `${L}MUX`, T[`TiloRam${mux}`], T[`TshckoRam${mux}`]);
+    }
+    if (srl(L)) for (const p of [`${L}I`, `${L}X`]) if (used.has(p) || (!ins.length && p === `${L}I`)) setup.push([p, T.TdsSrl]);
   }
-  if (rams.length) for (const p of addr('D')) setup.push([p, T.Tas]);
+  if (rams.length) {
+    setup.push(...ramData(m, T, rams).filter(([p]) => used.has(p)));
+    for (const p of addr('D')) setup.push([p, T.TasRam]);
+    for (const p of LETTERS.map(L => `${L}X`)) if (used.has(p)) setup.push([p, T.TasRamX]);
+  }
   if (used.has('CE')) setup.push(['CE', T.Tceck]);
   return true;
+}
+
+/** A LUT RAM's data before the clock, [[pin, ns]]: each position's own pin (LI), else the bypass its LDI1MUX names, A's through B's (BDI1). */
+function ramData(m, T, rams) {
+  return rams.flatMap(L => {
+    const from = m.get(`${L}DI1MUX`), via = L === 'A' && from === 'BDI1', src = via ? m.get('BDI1MUX') : from;
+    const x = src === 'DX' ? (via ? T.TdsRamDtoA : T.TdsRamDX) : via ? T.TdsRamBtoA : T.TdsRamX;
+    return [[`${L}I`, T.TdsRam], ...(/^[A-D]X$/.test(src ?? '') ? [[src, x]] : [])];
+  });
 }
 
 // a DSP48A1's input registers by port (#7329): A's and B's two stages (A0REG, A1REG…), C's and D's one
