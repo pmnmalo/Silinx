@@ -17,7 +17,7 @@ const TOOL = path.join(path.dirname(fileURLToPath(import.meta.url)), 'sim-tool.m
 const FAULTS = ['wrong', 'silent', 'absent', 'hang'];
 // the boards that can be simulated: those programmed and read through arduino-cli alone. Another's programmer (OpenOCD, a
 // JTAG cable's, a drive's copy) is the computer's own, which a dry run never starts: a real board could be on it
-const SIMULATED = ['arduino-uno', 'arduino-nano', 'pico', 'pico2', 'esp32-devkitc', 'esp32-s3-devkitc', 'esp32-c3-devkitm', 'xiao-esp32c3', 'xiao-esp32s3', 'd1-mini', 'nodemcu-v1', 'nano-33-ble'];
+const SIMULATED = ['arduino-uno', 'arduino-nano', 'pico', 'pico2', 'esp32-devkitc', 'esp32-s3-devkitc', 'esp32-c3-devkitm', 'xiao-esp32c3', 'xiao-esp32s3', 'esp32c3-supermini', 'd1-mini', 'nodemcu-v1', 'nano-33-ble'];
 
 // the FPGA boards that can: programmed by djtgcfg, their serial numbers read by adepttool's Python, both stand-ins too
 const ADEPT = ['basys2', 'nexys2'];

@@ -173,6 +173,9 @@ SWS = [Pin(n, Pin.IN, Pin.PULL_DOWN) for n in (39, 21, 47, 48)]
   // (the XIAO ESP32S3's, #10123: SRCLK on D6 (GPIO43), its UART0's TX, which its boot writes on; D2 (GPIO3), read as it
   // starts, an output)
   xiaos3: chained({ board: 'xiao-esp32s3', name: 'XIAO ESP32S3', uart: 'UART0', ser: 1, srclk: 43, rclk: 3, btn: [2, 4, 5, 6], sw: [7, 8, 9, 44] }),
+  // (the ESP32-C3 SuperMini's, #10123: its LED's GPIO8 and its UART0's TX, GPIO21, left free; outputs on the two others its
+  // chip reads as it starts)
+  supermini: chained({ board: 'esp32c3-supermini', name: 'ESP32-C3 SuperMini', uart: 'UART1', ser: 2, srclk: 10, rclk: 9, btn: [0, 1, 3, 4], sw: [5, 6, 7, 20] }),
   // (the D1 mini's, #10123: none of the pins the chip starts by, GPIO0, 2 and 15, nor its console's GPIO1 and 3, nor I²C's
   // GPIO4)
   d1mini: chainedIn({ board: 'd1-mini', name: 'LOLIN D1 mini', uart: 'UART0', ser: 13, srclk: 14, rclk: 12, load: 16, keys: 5 }),

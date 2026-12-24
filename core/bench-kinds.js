@@ -377,6 +377,10 @@ export const MCU_BOARD_FIDELITY = {
     { kind: 'models', text: 'its pads D0 to D10, by their GPIO\'s number or by their name on the board, its LED (GPIO21, on at 0), and MicroPython\'s default pins for this board' },
     { kind: 'omits', text: 'its BOOT and RESET buttons, its charge LED, its battery\'s charger and pads, the pads under it, its antenna, its PSRAM and its expansion connector (the Sense board\'s camera, microphone and microSD card)' },
   ],
+  'esp32c3-supermini': [
+    { kind: 'models', text: 'its pads by their GPIO\'s number, its LED (GPIO8, on at 0), and MicroPython\'s generic build for its chip, its console on GPIO21 and GPIO20 too' },
+    { kind: 'omits', text: 'its BOOT and RST buttons, its pull-ups on GPIO2, GPIO8 and GPIO9, its power LED and its antenna' },
+  ],
   'd1-mini': [
     { kind: 'models', text: 'its pins by their GPIO\'s number, its LED (GPIO2, on at 0) and its analog input A0, 0 to 3.2 V' },
     { kind: 'omits', text: 'its RST button and pin, its I²C connector and its antenna' },

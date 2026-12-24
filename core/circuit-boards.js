@@ -54,6 +54,8 @@ export const BOARD_ART = {
   // inch apart, centred: measured on Seeed's pinout picture)
   'xiao-esp32c3': { w: 215, h: 168, pitch: 24, pin1: [43.7, 156] },
   'xiao-esp32s3': { w: 215, h: 168, pitch: 24, pin1: [43.7, 156] },   // (the same board's outline)
+  // (Nologo Tech's dimension drawing, #10123: 22.52 x 18 mm, its USB-C socket 1.88 mm past its end, its rows of 8 pads 0.6 inch apart)
+  'esp32c3-supermini': { w: 232, h: 170, pitch: 24, pin1: [32.5, 157.3] },
   'd1-mini': { w: 324, h: 240, pitch: 24, pin1: [84, 228] },       // (34.3 x 25.4 mm, its rows 0.9 inch apart: WEMOS's dimension drawing, #10123)
   'nodemcu-v1': { w: 454, h: 240, pitch: 24, pin1: [60, 228] },   // (48.1 x 25.4 mm, its rows of 15 pins 0.9 inch apart: its schematic's layout sheet, #10123)
   // (51 x 21 mm, #5898: its 20 pins a side 0.1 inch apart, 1.37 mm from its ends, its rows 0.7 inch apart)
@@ -286,6 +288,14 @@ function xiao(id) {
   const b = mcuBoard(id), V = { volts: b.vio };
   const pins = XIAO_PADS[id].map((s, i) => pin(i + 1, s, ...mcuPin(b, s), i < 7 ? i : 13 - i, i < 7 ? 0 : -6, mcuMore(b, s, V)));
   return { type: id, title: b.name, kind: 'board', board: b.id, vio: b.vio, prefix: 'E', dip: 14, size: artSize(id), pins, bridges: power(pins) };
+}
+// the ESP32-C3 SuperMini (#10123), seen from above, its USB-C socket on the left: its header H1 (GPIO5, at the socket, to GPIO21) along its bottom
+// edge, H2 (GPIO0 to 5V, at the socket) back along its top edge, by Nologo Tech's pin map and schematic
+const SUPERMINI_PADS = ['GPIO5', 'GPIO6', 'GPIO7', 'GPIO8', 'GPIO9', 'GPIO10', 'GPIO20', 'GPIO21', 'GPIO0', 'GPIO1', 'GPIO2', 'GPIO3', 'GPIO4', '3V3', 'GND', '5V'];
+function supermini() {
+  const id = 'esp32c3-supermini', b = mcuBoard(id), V = { volts: b.vio };
+  const pins = SUPERMINI_PADS.map((s, i) => pin(i + 1, s, ...mcuPin(b, s), i < 8 ? i : 15 - i, i < 8 ? 0 : -6, mcuMore(b, s, V)));
+  return { type: id, title: b.name, kind: 'board', board: b.id, vio: b.vio, prefix: 'E', dip: 16, size: artSize(id), pins: onHeaders(pins, [['H1', 8], ['H2', 8]]), bridges: power(pins) };
 }
 // a Raspberry Pi Pico (or Pico W, #5898; or Pico 2, #6644: the same pinout), seen from above, its micro-USB socket on the left: its pins 1–20 (GP0, GP1, GND,
 // GP2…GP15) along its bottom edge, 21–40 (GP16…GP22, RUN, GP26…GP28, ADC_VREF, 3V3, 3V3_EN, GND, VSYS, VBUS) back along its
@@ -892,7 +902,7 @@ function esp8266(id, pads) {
   const pins = pads.map((s, i) => pin(i + 1, s, ...mcuPin(b, s), i < n ? i : 2 * n - 1 - i, i < n ? 0 : -9, mcuMore(b, s, V)));
   return { type: id, title: b.name, kind: 'board', board: b.id, vio: b.vio, prefix: 'E', size: artSize(id), pins, bridges: power(pins) };
 }
-export const BOARD_PARTS = [uno(), nano(), mega(), leonardo(), nano33(), esp32(), esp32Devkit('esp32-c3-devkitm'), esp32Devkit('esp32-s3-devkitc'), xiao('xiao-esp32c3'), xiao('xiao-esp32s3'), esp8266('d1-mini', D1_MINI_PADS), esp8266('nodemcu-v1', NODEMCU_PADS), pico('pico'), pico('pico-w'), pico('pico2'), pico('pico2-w'), microbit(), bluepill(), blackpill(), nucleo('nucleo-f401re', 'NU'), nucleo('nucleo-f446re', 'NF'), launchpad('msp-exp430g2et', G2ET_HEADERS), launchpad('msp-exp430fr2433', FR2433_HEADERS), explorer(), picdem(), ...FPGA_BOARDS.map(fpgaBoard), cmodA7(), papilio(), ...KIT_BOARDS, ...TERASIC_BOARDS, fpgaBoard(ARTY_S7), edge(), realDigital('boolean'), realDigital('urbana'), icestick(), ...VGA_BOARDS.map(vgaBoard), icestickVga()];
+export const BOARD_PARTS = [uno(), nano(), mega(), leonardo(), nano33(), esp32(), esp32Devkit('esp32-c3-devkitm'), esp32Devkit('esp32-s3-devkitc'), xiao('xiao-esp32c3'), xiao('xiao-esp32s3'), supermini(), esp8266('d1-mini', D1_MINI_PADS), esp8266('nodemcu-v1', NODEMCU_PADS), pico('pico'), pico('pico-w'), pico('pico2'), pico('pico2-w'), microbit(), bluepill(), blackpill(), nucleo('nucleo-f401re', 'NU'), nucleo('nucleo-f446re', 'NF'), launchpad('msp-exp430g2et', G2ET_HEADERS), launchpad('msp-exp430fr2433', FR2433_HEADERS), explorer(), picdem(), ...FPGA_BOARDS.map(fpgaBoard), cmodA7(), papilio(), ...KIT_BOARDS, ...TERASIC_BOARDS, fpgaBoard(ARTY_S7), edge(), realDigital('boolean'), realDigital('urbana'), icestick(), ...VGA_BOARDS.map(vgaBoard), icestickVga()];
 
 /** The FPGA boards' own I/O pins added to BOARD_PARTS, from their points' table (core/board-io-table.js). */
 function addIoPins({ boardIoPoints }) {

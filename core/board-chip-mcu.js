@@ -91,7 +91,7 @@ const RP2350A_QFN60 = ['IOVDD', 'GPIO0', 'GPIO1', 'GPIO2', 'GPIO3', 'DVDD', 'GPI
 // the ground pad under it, not drawn), and each one's GPIO (its table 2-4: the JTAG's and the UART0's pins)
 const C3_QFN32 = ['LNA_IN', 'VDD3P3', 'VDD3P3', 'XTAL_32K_P', 'XTAL_32K_N', 'GPIO2', 'CHIP_EN', 'GPIO3', 'MTMS', 'MTDI', 'VDD3P3_RTC', 'MTCK', 'MTDO', 'GPIO8', 'GPIO9', 'GPIO10',
   'VDD3P3_CPU', 'VDD_SPI', 'SPIHD', 'SPIWP', 'SPICS0', 'SPICLK', 'SPID', 'SPIQ', 'GPIO18', 'GPIO19', 'U0RXD', 'U0TXD', 'XTAL_N', 'XTAL_P', 'VDDA', 'VDDA'];
-const C3_GPIO = { MTMS: 'GPIO4', MTDI: 'GPIO5', MTCK: 'GPIO6', MTDO: 'GPIO7', U0RXD: 'GPIO20', U0TXD: 'GPIO21' };
+const C3_GPIO = { XTAL_32K_P: 'GPIO0', XTAL_32K_N: 'GPIO1', MTMS: 'GPIO4', MTDI: 'GPIO5', MTCK: 'GPIO6', MTDO: 'GPIO7', U0RXD: 'GPIO20', U0TXD: 'GPIO21' };
 // (its VDD_SPI, the flash's supply inside it, on a net of its own)
 const c3Pin = (s) => C3_GPIO[s] ?? (/^VDD(A|3P3)/.test(s) ? '3V3' : s);
 // the ESP32-S3's QFN-56 pins (a XIAO's bare chip, #10123), Espressif's ESP32-S3 data sheet v2.2's (its table 2-1; its pin 57
@@ -116,7 +116,7 @@ const NINA_B306 = [[1, 'P0.13'], [2, 'P0.14'], [31, 'VBUS'], [3, 'P0.15'], [32, 
   [11, 'SWDCLK'], [12, 'GND'], [13, 'ANT'], [14, 'GND'], [15, 'SWDIO'],
   [16, 'P0.03'], [17, 'P0.28'], [18, 'P0.02'], [37, 'P1.03'], [19, 'RESET_N'], [38, 'P1.10'], [20, 'P0.31'], [39, 'P1.11'], [21, 'P1.12'], [40, 'P1.15'], [22, 'P1.13'], [41, 'P1.14'], [23, 'P0.29'], [42, 'P0.26'], [24, 'P0.30'], [25, 'P0.04'],
   [47, 'P0.23'], [48, 'P0.21'], [49, 'P0.22'], [26, 'GND'], [43, 'P0.06'], [50, 'P0.20'], [27, 'P0.05'], [44, 'P0.27'], [51, 'P0.17'], [28, 'P0.09'], [45, 'P0.07'], [52, 'P0.19'], [29, 'P0.10'], [46, 'P0.12'], [53, 'GND'], [30, 'GND'], [54, 'USB_DP'], [55, 'USB_DM']];
-/** The sources read (#5649): the datasheets RP2350A_QFN60, C3_QFN32, S3_QFN56, ESP8266_QFN32 and NINA_B306 are read from, the schematics the XIAOs', the D1 mini's, the NodeMCU's, the Nano 33 BLE's and the Black Pill's wirings are. */
+/** The sources read (#5649): the datasheets RP2350A_QFN60, C3_QFN32, S3_QFN56, ESP8266_QFN32 and NINA_B306 are read from, the schematics the XIAOs', the SuperMini's, the D1 mini's, the NodeMCU's, the Nano 33 BLE's and the Black Pill's wirings are. */
 export const PINNED = [{ kind: 'sha256', name: 'Raspberry Pi\'s RP2350 datasheet (the RP2350A\'s QFN-60 pins, core/board-chip-mcu.js)', url: 'https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf',
   sha256: 'b048edd5bed92643912697e04c70f3e482c9b7db88375863d21faf1cae09c537', update: 'a new revision: its figure 2 (the QFN-60\'s pins) read again into RP2350A_QFN60, then its SHA-256 here' },
 { kind: 'sha256', name: 'Espressif\'s ESP32-C3 data sheet (the ESP32-C3\'s QFN-32 pins, core/board-chip-mcu.js)', url: 'https://documentation.espressif.com/esp32-c3_datasheet_en.pdf',
@@ -127,6 +127,8 @@ export const PINNED = [{ kind: 'sha256', name: 'Raspberry Pi\'s RP2350 datasheet
   sha256: '2d5a7cb7fd559d8d972bd88db32669c0196d23f22d7afaafb0f63d099b589a3f', update: 'a new version: its table 2-1 (the pins) read again into S3_QFN56, then its SHA-256 here' },
 { kind: 'sha256', name: 'Seeed Studio\'s XIAO ESP32S3 schematic v1.4 (its chip\'s wiring, core/board-chip-mcu.js)', url: 'https://files.seeedstudio.com/wiki/SeeedStudio-XIAO-ESP32S3/new-res/202003751_XIAO%20ESP32S3_v1.4_SCH_260226.pdf.pdf',
   sha256: '15993097cd695d177af352f4664ca91290a99c833f51d122d1165ef222f9923c', update: 'a new revision: its sheet 4 (U1\'s nets) read again into MCU_CHIP, then its SHA-256 here' },
+{ kind: 'sha256', name: 'Nologo Tech\'s ESP32-C3 SuperMini schematic (its chip\'s wiring, core/board-chip-mcu.js)', url: 'https://www.nologo.tech/assets/img/esp32/esp32c3supermini/esp32c3schematicdiagram.png',
+  sha256: '7fe2a9f3184dbe2c79c58eba3b9fc6e0a3882a8544137a12a2280ffc89e63ed6', update: 'a new drawing: its chip\'s nets read again into MCU_CHIP, then its SHA-256 here' },
 { kind: 'sha256', name: 'Espressif\'s ESP8266EX data sheet (the ESP8266EX\'s QFN-32 pins, core/board-chip-mcu.js)', url: 'https://documentation.espressif.com/0a-esp8266ex_datasheet_en.pdf',
   sha256: '3a038e2fd3040ad06d95d41b16afc8292090339e9f8e728ce46a83db439cecf1', update: 'a new version: its table 2-1 (the pins) read again into ESP8266_QFN32, then its SHA-256 here' },
 { kind: 'sha256', name: 'WEMOS\'s D1 mini V4.0.0 schematic (its chip\'s wiring, core/board-chip-mcu.js)', url: 'https://www.wemos.cc/en/latest/_static/files/sch_d1_mini_v4.0.0.pdf',
@@ -441,6 +443,20 @@ export const MCU_CHIP = {
       // (its antenna's connector, its R and B buttons, its USB socket's end: the chip's own USB; its LED)
       antenna: { x: 187, y: 127, dir: 'io' }, 'RESET button': { x: 41, y: 134, dir: 'in' }, 'BOOT button': { x: 41, y: 34, dir: 'in' },
       'USB D-': { x: 72, y: 80, dir: 'io' }, 'USB D+': { x: 72, y: 88, dir: 'io' }, LED: { x: 56, y: 29, dir: 'out' },
+    },
+    route: {},
+  },
+  // (Nologo Tech's schematic; its dimension drawing has the chip turned by 45°, its pin 1's corner on the right here: drawn
+  // square, its pins 1 to 8 on the right)
+  'esp32c3-supermini': {
+    device: 'ESP32-C3FN4', package: 'QFN32', form: 'module', names: () => C3_QFN32, sides: [['right', 8], ['top', 8], ['left', 8], ['bottom', 8]],
+    chip: { x: 131, y: 55, w: 47, h: 47 }, as: c3Pin,
+    to: { LNA_IN: ['antenna'], CHIP_EN: ['RST button'], GPIO9: ['BOOT button'], GPIO18: ['USB D-'], GPIO19: ['USB D+'], GPIO8: ['LED'], XTAL_P: ['CY1 P'], XTAL_N: ['CY1 N'] },
+    points: {
+      // (its antenna's edge, its RST and BOOT buttons, its USB-C socket's end: the chip's own USB; its LED, its 40 MHz crystal)
+      antenna: { x: 208, y: 86, dir: 'io' }, 'RST button': { x: 115, y: 60, dir: 'in' }, 'BOOT button': { x: 115, y: 112, dir: 'in' },
+      'USB D-': { x: 73, y: 92, dir: 'io' }, 'USB D+': { x: 73, y: 98, dir: 'io' }, LED: { x: 123, y: 42, dir: 'out' },
+      'CY1 P': { x: 180, y: 111, dir: 'in' }, 'CY1 N': { x: 188, y: 111, dir: 'in' },
     },
     route: {},
   },
