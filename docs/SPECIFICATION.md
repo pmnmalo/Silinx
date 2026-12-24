@@ -4143,7 +4143,9 @@ screen at the end, each channel's measurements on a line "<id>'s oscilloscope: C
 `scopes`; its waveforms are the view's, simulate gives a run's waves).
 
 **Try it's one front door** (#8051's phase 4, `web/js/try-it.js` `tryIt`): every Try it of a device or of the bench (a
-device's row, the bench's row, its toolbar's Try it, a link's) checks first: the open documents saved, the drawings' missing code made, each FPGA that runs through its Check Syntax
+device's row, the bench's row, its toolbar's Try it, a link's) checks first: the open documents saved, the project read
+again when another program changed a source or a drawing the page is not told of yet (#10378: the change runs at once and
+is no change of the design after it), the drawings' missing code made, each FPGA that runs through its Check Syntax
 (its hierarchy's errors in the console and the Errors tab, nothing run); a lone FPGA also its pins
 ("Pins not set", I/O Pin Planning one click away) and its constraints its board's (another board's: said, their
 regeneration offered); then the firmware and the models made, as before. It runs again when the design changes (a
