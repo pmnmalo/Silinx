@@ -191,7 +191,9 @@ for (const [dev, pkg] of [['xc6slx16', 'csg324'], ['xc6slx45', 'csg324']]) {
     assert.ok(r.report.par.routed);
     assert.ok(Object.keys(files).some(n => /\.bit$/.test(n)));
     // (#3137) the chip database's node delays add up to Silinx's on its routed connections
-    if (dev === 'xc6slx16') assert.ok(checkNodeDelays(routed, dv) > 20);
+    // (every one within its bounds, 16 the same: the critical ones are on their LUTs' faster pins since #10332, whose load's
+    // terms are below 0, 0 in the chip database)
+    if (dev === 'xc6slx16') assert.ok(checkNodeDelays(routed, dv) > 10);
   });
 }
 
