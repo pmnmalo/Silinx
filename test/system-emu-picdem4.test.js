@@ -84,7 +84,7 @@ test('#10068 its node: no I²C bus to add, the PICDEM 2 Plus\'s kept; its analog
 test('#10068 its project: its C, D10 (RB5) blinked on the device\'s own oscillator, no .hex yet', () => {
   const r = processorProject({ name: 'p' }, 'picdem4');
   assert.deepEqual([r.node, r.firmware, r.writes.map((w) => w.path)], ['picdem4', null, ['bench.circ.json', 'picdem4/main.c']]);
-  assert.match(r.writes[1].text, /PICDEM 4 project \(its PIC16F628A\)[\s\S]*LED D10 \(RB5\)[\s\S]*FOSC = INTOSCIO[\s\S]*RB4 free for the LED D8[\s\S]*TRISBbits\.TRISB5 = 0;[\s\S]*PORTBbits\.RB5 \^= 1;/);
+  assert.match(r.writes[1].text, /PICDEM 4 project \(its PIC16F628A\)[\s\S]*LED D10 \(RB5\)[\s\S]*\n\/\* INTOSCIO: its own oscillator's name in XC8's programs \*\/\n#pragma config FOSC = INTOSCIO[\s\S]*RB4 free for the LED D8[\s\S]*TRISBbits\.TRISB5 = 0;[\s\S]*PORTBbits\.RB5 \^= 1;/);
   assert.doesNotMatch(r.writes[1].text, /undefined|RB1|D3/);
 });
 

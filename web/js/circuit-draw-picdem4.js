@@ -31,9 +31,9 @@ export function drawPicdemParts(art, live = null) {
     else {
       const v = live?.analog?.[q.part] ?? REST;
       art.append(tipped(sv('path', { d: knobArrow(q, v), class: 'circ-p2p-arrow', 'data-part': q.part }), tip), tipArea(q, tip));
-      // (two side by side, 48 pixels apart: their − and + close together under the knob, the value over it, in its
-      // name's place)
-      if (live) art.append(...nudges(q, q.x, q.y + q.h + 3, `${Math.round(v * 100)} %`, { gap: 14, up: q.h + 8, cls: 'circ-p4d-val' }));
+      // (four close together, their names over and under them: the − and + on the white base, over the pin's name, the
+      // value small, beside the potentiometer's)
+      if (live) art.append(...nudges(q, q.x, q.y + 41, `${Math.round(v * 100)} %`, { gap: 14, up: 46, side: 7, cls: 'circ-p4d-val' }));
     }
   }
 }
