@@ -45,20 +45,24 @@ test('XC3S1600E: the 36 block RAMs, every memory bit in a place of its own, a bl
   assert.equal(at.size, 36 * 18432);
 });
 
-test('XC3S1600E: the FG320\'s pads have the settings of the XC3S1200E\'s, the registers and delays none yet; the splitters\' 384 switches (#10099)', () => {
+test('XC3S1600E: the FG320\'s pads have the settings of the XC3S1200E\'s, their registers, delays and bidirectional settings too; the splitters\' 384 switches (#10099)', () => {
   const pads = json.pads.padFeatures, want = shipped('fg320-pads').padFeatures, settings = p => Object.keys(p).filter(f => /^[IO]:/.test(f)).sort();
   assert.equal(Object.keys(pads).length, 250);
   assert.equal(Object.values(pads).filter(p => p['O:LVCMOS33']).length, 194);
   const of = p => (p['O:LVCMOS33'] ? 'output' : 'input'), sets = { output: settings(Object.values(want).find(p => of(p) === 'output')), input: settings(Object.values(want).find(p => of(p) === 'input')) };
-  for (const [p, f] of Object.entries(pads)) assert.deepEqual(Object.keys(f).sort(), sets[of(f)], p);
+  for (const [p, f] of Object.entries(pads)) assert.deepEqual(settings(f), sets[of(f)], p);
+  // the registers', delays' and bidirectional settings: every one the XC3S1200E's pads have, and no other; which, by the pad's shape
+  const more = l => [...new Set(l.flatMap(p => Object.keys(p)).filter(f => !/^[IO]:/.test(f)))].sort();
+  for (const k of ['output', 'input']) assert.deepEqual(more(Object.values(pads).filter(p => of(p) === k)), more(Object.values(want).filter(p => of(p) === k)), k);
+  assert.equal(Object.values(pads).reduce((n, p) => n + more([p]).length, 0), 27446);
   const own = json.ownTiles.types, ll = Object.keys(own).filter(t => Object.keys(own[t].features || {}).length).sort();
   assert.deepEqual(ll, ['CLKB_LL', 'CLKH_LL', 'CLKLH_DCM_LL', 'CLKL_IOIS_LL', 'CLKRH_DCM_LL', 'CLKR_IOIS_LL', 'CLKT_LL', 'CLKV_LL']);
   for (const t of ll) assert.equal(Object.keys(own[t].features).length, 48, t);
 });
 
-test('XC3S1600E: designs of outputs, inputs and long-line splitters are written to the frames of ISE\'s bitstreams (#10099)', () => {
+test('XC3S1600E: designs of outputs, inputs, pad registers and long-line splitters are written to the frames of ISE\'s bitstreams (#10099)', () => {
   const db = database(), names = Object.keys(fixture.designs);
-  assert.deepEqual(names, ['outputs', 'inputs', 'splitters', 'centre row']);
+  assert.deepEqual(names, ['outputs', 'inputs', 'splitters', 'centre row', 'registers']);
   for (const n of names) {
     const r = frameData(fixture.designs[n].design, db);
     assert.deepEqual(r.unknown, [], n);
@@ -68,6 +72,10 @@ test('XC3S1600E: designs of outputs, inputs and long-line splitters are written 
   const { design, frames } = fixture.designs.outputs, pad = design.insts.find(i => i.type === 'IOB'), std = pad.cfg.find(c => c.attr === 'IOATTRBOX').value;
   const padFeatures = { ...json.pads.padFeatures, [pad.site]: { ...json.pads.padFeatures[pad.site], [`O:${std}`]: json.pads.padFeatures[pad.site][`O:${std}`].slice(1) } };
   assert.notEqual(sum(frameData(design, database({ ...json, pads: { padFeatures } })).frames), frames);
+  // the reverse set / reset's bit given to the second input register, as other dies' files have it: not ISE's either
+  const moved = structuredClone(json.pads.padFeatures);
+  for (const f of Object.values(moved)) { const b = f['R:IREV_USED:0']; if (b?.length) { f['R:IFF2:#FF'] = [...f['R:IFF2:#FF'], ...b]; f['R:IREV_USED:0'] = []; } }
+  assert.notEqual(sum(frameData(fixture.designs.registers.design, database({ ...json, pads: { padFeatures: moved } })).frames), fixture.designs.registers.frames);
 });
 
 test('XC3S1600E: not offered: no bitstream format, database or device description of it in the package (#10099)', () => {

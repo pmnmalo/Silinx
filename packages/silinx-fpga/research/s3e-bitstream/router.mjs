@@ -1,11 +1,11 @@
 // A small router over the device graph (xdlrc-graph.mjs) for test designs: breadth-first search
 // through PIPs (no route-throughs) on free nodes, near a given tile.
-export function makeRouter(g, { radius = 3, maxDepth = 7 } = {}) {
+export function makeRouter(g, { radius = 3, maxDepth = 7, allow = () => true } = {}) {
   const fromNode = new Float64Array(g.pipCount), toNode = new Float64Array(g.pipCount);
   const outE = new Map(), inE = new Map();
   const push = (m, k, v) => { let a = m.get(k); if (!a) m.set(k, (a = [])); a.push(v); };
   for (let i = 0; i < g.pipCount; i++) {
-    if (g.rt[i]) continue;
+    if (g.rt[i] || !allow(g.pip(i))) continue;   // (allow: a PIP { t, from, to } the design may use)
     const a = g.node(g.pipT[i], g.pipA[i]), b = g.node(g.pipT[i], g.pipB[i]);
     fromNode[i] = a; toNode[i] = b;
     push(outE, a, i); push(inE, b, i);

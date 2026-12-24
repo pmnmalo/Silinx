@@ -94,7 +94,8 @@ test('predict-pads: a setting is taken only when every pad of the same shape and
     d2: [pad('X', 'T|0', { ...A, 'I:LVTTL': '!3,4 5,6', 'O:DRIVE:2': '1,2' }), pad('Z', 'T|0', { 'I:LVCMOS33': '1,3', 'I:LVTTL': '8,8' })],
   };
   const r = predictPads([pad('P', 'T|0', A), pad('Q', 'T|2', A), pad('R', 'T|1', { ...A, 'I:LVTTL': '0,0' }), pad('S', 'T|0', {})], donors);
-  assert.deepEqual(r, { padFeatures: { P: { 'I:LVTTL': ['!103,1004', '105,1006'] }, R: {} }, without: ['Q', 'S'], split: ['P O:DRIVE:2'] });
+  assert.deepEqual(r, { padFeatures: { P: { 'I:LVTTL': ['!103,1004', '105,1006'] }, R: {} }, without: ['Q', 'S'], split: ['P O:DRIVE:2'],
+    candidates: { P: [{ 'O:DRIVE:2': ['101,1001'] }, { 'O:DRIVE:2': ['101,1002'] }] } });
   assert.deepEqual(predictPads([pad('P', 'T|0', A)], donors, { which: /./ }).padFeatures.P.IFF1, ['109,1009']);
 });
 
