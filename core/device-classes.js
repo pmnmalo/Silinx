@@ -79,9 +79,9 @@ export const DEVICE_CLASSES = {
       pic24: { text: 'a PIC24', type: 'PIC24', buses: BUSES, usbUart: 'UART', firmware: 'firmware: a .hex of the project (XC16\'s)',
         builds: ['pic24-asm', 'xc16'], programmers: ['pickit'], langs: ['c'], sources: ['c_source', 'assembly', 'c_header', ...CPU_DRAWINGS],
         imports: ['.c', '.h', '.s', '.asm', '.hex', DRAWING], exts: GNU_ASM },
-      // (its C written here, built outside Silinx: no PIC16 C compiler of Silinx's yet, #5506; no SPI in its engine yet)
-      pic16: { text: 'a PIC16', type: 'PIC16', buses: ['i2c'], firmware: 'firmware: a .hex of the project (made outside Silinx: XC8\'s)',
-        builds: [], programmers: ['ipe'], langs: ['c'], sources: ['c_source', 'c_header'], imports: ['.c', '.h', '.hex'] },
+      // (its C by Silinx's own compiler, #10325, or a .hex made elsewhere, XC8's, #5506; no SPI in its engine yet)
+      pic16: { text: 'a PIC16', type: 'PIC16', buses: ['i2c'], firmware: 'firmware: a .hex of the project (its Build\'s or XC8\'s)',
+        builds: ['pic16'], programmers: ['ipe'], langs: ['c'], sources: ['c_source', 'c_header'], imports: ['.c', '.h', '.hex'] },
       // (its C too, #9231: a node whose language is C, its Build's; CircuitPython's drive's files too, core/bench-run.js: its
       // settings.toml, #6095)
       rp2040: { text: 'an RP2040 (Pico)', type: 'Raspberry Pi Pico', buses: BUSES, firmware: 'program: a .py of the project (MicroPython or CircuitPython)',
@@ -164,6 +164,7 @@ export const BUILDS = {
   msp430: { said: 'compiled by Silinx\'s msp430-elf-gcc', firmware: true },
   rp2040: { said: 'compiled by Silinx\'s clang', firmware: true },
   esp32c3: { said: 'compiled by Silinx\'s clang', firmware: true },
+  pic16: { said: 'compiled by Silinx\'s PIC16 C compiler', firmware: true },
   'microbit-hex': { said: 'made of its program and MicroPython\'s firmware' },
 };
 

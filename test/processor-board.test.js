@@ -25,8 +25,8 @@ test('#9168 no processor board\'s starter names the retired Emulate Node: each C
     const r = processorProject(fresh('p'), b.id);
     for (const w of r.writes.filter(w => !/\.json$/.test(w.path))) {
       assert.doesNotMatch(w.text, /Emulate Node|emulate it/, `${b.id}: ${w.path}`);
-      // (a PICDEM 2 Plus's: built by XC8, tried on its board; Silinx programs none, #5506)
-      if (b.arch === 'pic16') assert.match(w.text, /then try it on its board \(Try it\)\. \*\//);
+      // (a PICDEM 2 Plus's: tried on its board; Silinx programs none, #5506)
+      if (b.arch === 'pic16') assert.match(w.text, /then try it on its board\n \* \(Try it\)\. \*\//);
       else if (/\.c$/.test(w.path)) assert.match(w.text, /then try it on its board \(Try it\) or program the board\. \*\//, `${b.id}: ${w.path}`);
     }
   }
@@ -45,8 +45,8 @@ test('#5756 each processor board\'s project: a System of its one node (its bench
     ['arduino-mega', true, 'arduino-mega', 'mega', 'mega/build/blink.hex', ['bench.circ.json', 'mega/blink.asm'], [['mega', 'mcu', 'arduino-mega', 'mega/build/blink.hex']], 0],
     ['arduino-leonardo', true, 'arduino-leonardo', 'leonardo', 'leonardo/build/blink.hex', ['bench.circ.json', 'leonardo/blink.asm'], [['leonardo', 'mcu', 'arduino-leonardo', 'leonardo/build/blink.hex']], 0],
     ['explorer-1632', true, 'explorer-1632', 'pic', 'pic/build/pic.hex', ['bench.circ.json', 'pic/main.c'], [['pic', 'mcu', 'explorer-1632', 'pic/build/pic.hex']], 0],
-    ['picdem2plus', true, 'picdem2plus', 'pic16', null, ['bench.circ.json', 'pic16/main.c'], [['pic16', 'mcu', 'picdem2plus', null]], 0],
-    ['picdem4', true, 'picdem4', 'picdem4', null, ['bench.circ.json', 'picdem4/main.c'], [['picdem4', 'mcu', 'picdem4', null]], 0],
+    ['picdem2plus', true, 'picdem2plus', 'pic16', 'pic16/build/pic16.hex', ['bench.circ.json', 'pic16/main.c'], [['pic16', 'mcu', 'picdem2plus', 'pic16/build/pic16.hex']], 0],
+    ['picdem4', true, 'picdem4', 'picdem4', 'picdem4/build/picdem4.hex', ['bench.circ.json', 'picdem4/main.c'], [['picdem4', 'mcu', 'picdem4', 'picdem4/build/picdem4.hex']], 0],
     ['pico', true, 'pico', 'pico', 'pico/main.py', ['bench.circ.json', 'pico/main.py'], [['pico', 'mcu', 'pico', 'pico/main.py']], 0],
     ['pico-w', true, 'pico-w', 'picow', 'picow/main.py', ['bench.circ.json', 'picow/main.py'], [['picow', 'mcu', 'pico-w', 'picow/main.py']], 0],
     ['pico2', true, 'pico2', 'pico2', 'pico2/main.py', ['bench.circ.json', 'pico2/main.py'], [['pico2', 'mcu', 'pico2', 'pico2/main.py']], 0],

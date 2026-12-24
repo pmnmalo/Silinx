@@ -98,7 +98,8 @@ Where each part sits, what exists today and what is planned (its phase and issue
   licence (decided, Pedro, 2026-11-24). Its adapter sits in `core/` (`bench-sim-pic24.js`; the PIC16F877A's `bench-sim-pic16.js`, #5506) as the other engines'
   adapters do, behind the node contract.
 - **The PIC16 C compiler** is Silinx's own in JS too (#10325), an entry of that package (`silinx-pic24/pic16-cc`) that the
-  emulator does not load, under its MIT licence (decided, Pedro, 2026-12-24). Nothing of the IDE uses it yet.
+  emulator does not load, under its MIT licence (decided, Pedro, 2026-12-24). The Build of a PIC16 device loads it
+  on first use (`core/pic16-device-build.js`), in the page and on the local server.
 - **XC16** is the user's (proprietary, as ISE is): the local server runs it; in the browser alone the student gives a
   `.hex`. Built from its GPL source for WebAssembly (`cc1`, `as`, `ld` with Emscripten and a driver of Silinx's own,
   as Yosys is) it would run in the browser too: an experiment first (#5491), a phase of its own if it succeeds.

@@ -13,6 +13,7 @@ const BUILDS = { 'built by the Silinx toolchain': 'construído pelo toolchain do
   'compiled by XC16': 'compilado pelo XC16', "assembled by silinx-pic24's assembler": 'assemblado pelo assembler do silinx-pic24',
   'compiled by arm-none-eabi-gcc (in the browser, clang)': 'compilado pelo arm-none-eabi-gcc (no navegador, clang)',
   "compiled by Silinx's msp430-elf-gcc": 'compilado pelo msp430-elf-gcc do Silinx',
+  "compiled by Silinx's PIC16 C compiler": 'compilado pelo compilador de C do PIC16 do Silinx',
   "compiled by Silinx's clang": 'compilado pelo clang do Silinx',   // (a Raspberry Pi Pico's C, #9231)
   "made of its program and MicroPython's firmware": 'feito do seu programa e do firmware do MicroPython' };
 const PROGRAMMERS = { 'over JTAG': 'por JTAG', 'into its SPI flash, over its USB': 'na sua flash SPI, por USB', 'by its DFU bootloader, over its USB': 'pelo seu bootloader DFU, por USB',
@@ -52,6 +53,7 @@ export const BUILD_PT = {
   'a CircuitPython program runs as it is': 'um programa em CircuitPython corre tal como está', 'a MicroPython program runs as it is': 'um programa em MicroPython corre tal como está',
   "an assembly program's is what it uses at run time": 'a de um programa em assembly é a que ele usa ao correr', 'not reported by its build': 'a sua construção não a diz',
   "its objects live in MicroPython's heap at run time": 'os seus objetos vivem na heap do MicroPython ao correr', "its objects live in CircuitPython's heap at run time": 'os seus objetos vivem na heap do CircuitPython ao correr',
+  "its variables, its functions' own among them": 'as suas variáveis, com as das suas funções',
   'its static data (its global variables)': 'os seus dados estáticos (as suas variáveis globais)',
   'an FPGA node with no module': 'um nó FPGA sem módulo', 'an FPGA node with no board': 'um nó FPGA sem placa',
   "its module's ports are on no pin of its board (its I/O Pin Planning)": 'os portos do seu módulo não estão em nenhum pino da sua placa (o seu Planeamento de Pinos de E/S)',
@@ -68,8 +70,6 @@ export const BUILD_PT_PATTERNS = [
   [/^its firmware (\S+) is missing and there is no (C to build|sketch to compile)$/, (m, f, w) => `falta o seu firmware ${f} e não há ${w[0] === 'C' ? 'C para construir' : 'sketch para compilar'}`],
   [/^its \.(hex|elf) (\S+), made outside Silinx$/, 'o seu .$1 $2, feito fora do Silinx'],
   // (a PIC16's, #5506: core/bench-plan.js, core/bench-program.js)
-  [/^Silinx has no C compiler for its (\S+?)(?: and its \.hex (\S+) is missing)?: build its C with XC8 \(in MPLAB X\) and give the \.hex as its Firmware$/,
-    (m, chip, f) => `o Silinx não tem compilador de C para o seu ${chip}${f ? ` e falta o seu .hex ${f}` : ''}: construa o seu C com o XC8 (no MPLAB X) e dê o .hex como o seu Firmware`],
   [/^Silinx does not program its board: use MPLAB IPE, a PICkit on the board's ICD connector$/, 'o Silinx não programa a sua placa: use o MPLAB IPE, um PICkit no conector ICD da placa'],
   [/^Silinx does not program its board: load (\S+) with MPLAB IPE, a PICkit on the board's ICD connector$/, 'o Silinx não programa a sua placa: carregue $1 com o MPLAB IPE, um PICkit no conector ICD da placa'],
   [/^no C or assembly in its folder (\S+)\/ and no \.hex for its firmware(?: \((\S+) is missing\))?: write its C, or give it the \.hex XC16 made$/,
@@ -108,6 +108,8 @@ export const BUILD_PT_PATTERNS = [
     (m, id, f, b, tool) => `${id}: o seu programa ${f} para ${b}, pelo assembler ${tool.startsWith('Silinx') ? 'AVR do Silinx' : 'do silinx-pic24'}.`],
   [/^([A-Za-z]\w*): its sketch (\S+) \((\d+) file\(s\) of (\S+)\/\) for (.+?), by (.+?)(?:, in (\S+))?\.$/,
     (m, id, f, n, dir, b, tool, out) => `${id}: o seu sketch ${f} (${n} ficheiro(s) de ${dir}/) para ${b}, por ${by(tool)}${out ? `, em ${out}` : ''}.`],
+  [/^([A-Za-z]\w*): its program \((\d+) C file\(s\) of (\S+)\/\) for the (.+), by Silinx's PIC16 C compiler\.$/,
+    '$1: o seu programa ($2 ficheiro(s) C de $3/) para o $4, pelo compilador de C do PIC16 do Silinx.'],
   [/^([A-Za-z]\w*): its program \((\d+) C and assembly file\(s\) of (\S+)\/\) for the (.+?), by (.+?)(?:, in (build\/\S+))?\.$/,
     (m, id, n, dir, b, tool, out) => `${id}: o seu programa (${n} ficheiro(s) C e assembly de ${dir}/) para o ${b}, por ${by(tool)}${out ? `, em ${out}` : ''}.`],
   [/^([A-Za-z]\w*): its firmware (\S+), (\d+) bytes? of the (flash|FRAM)\.$/, '$1: o seu firmware $2, $3 bytes da $4.'],

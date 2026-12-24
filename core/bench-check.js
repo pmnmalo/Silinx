@@ -24,7 +24,7 @@ import { endsProblem } from './bench-links.js';
 import { usbError } from './usb-id.js';
 import { RUNTIME_NAMES } from './rp2040-firmware.js';
 import { withNodePins } from './bench-constraints.js';
-import { nodeStm32, nodeMsp430, mqttRefusal } from './bench-plan.js';
+import { nodeStm32, nodeMsp430, nodePic16, mqttRefusal } from './bench-plan.js';
 import { psProblems, psOfBoard } from './zynq-ps.js';
 import { psMapProblems, psFnProblems, psEmioProblems } from './zynq-ps-map.js';
 import { chipNotRun } from './bench-fpga-project.js';
@@ -264,7 +264,8 @@ function checkMcu(n, at, { files }, { err, warn }) {
     // (its build's output, in its folder's build/: made when it runs or is programmed, #7787)
     else if (/^build\//.test(relInNode(n.firmware, n.id) ?? '')) { /* nothing to check */ }
     // (an STM32's .hex its Build makes from its folder's C, #6647: not built yet, a warning)
-    // (an MSP430's the same, #6648)
+    // (an MSP430's the same, #6648, a PIC16's, #10325)
+    else if (files && !files.includes(n.firmware) && b?.build === 'pic16' && nodePic16(n, files).hex === n.firmware) warn(`${n.id}: its firmware ${n.firmware} is not built yet (Implement's Build makes it from its C)`, ref);
     else if (files && !files.includes(n.firmware) && b?.build === 'msp430' && nodeMsp430(n, files).hex === n.firmware) warn(`${n.id}: its firmware ${n.firmware} is not built yet (Implement's Build makes it from its C)`, ref);
     else if (files && !files.includes(n.firmware) && b?.build === 'stm32' && nodeStm32(n, files).hex === n.firmware) warn(`${n.id}: its firmware ${n.firmware} is not built yet (Implement's Build makes it from its C)`, ref);
     else if (files && !files.includes(n.firmware)) err(`${n.id}: no firmware ${n.firmware} in the project`, ref);

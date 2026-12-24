@@ -112,11 +112,6 @@ test('#10068 a PICDEM 4\'s parts\' tips', () => {
     ['LCD 16x2: not simulated yet (a second PIC, U3, drives it)', 'LCD 16x2: ainda não simulado (um segundo PIC, U3, comanda-o)']]) assert.equal(tLines(en), pt);
 });
 
-test('#5506 a PICDEM 2 Plus\'s New Project page: its C not built by Silinx, said', () => {
-  assert.equal(tLines('Firmware:\n  Starter:      pic16/main.c (Silinx does not build it: XC8 does, in MPLAB X, and its .hex is given as the Firmware)'),
-    'Firmware:\n  Inicial:        pic16/main.c (o Silinx não o constrói: constrói-o o XC8, no MPLAB X, e o seu .hex é dado como o Firmware)');
-});
-
 test('#9399 a bench change\'s refusal: a chip whose package has no device', () => {
   assert.equal(t('bench.circ.json: chip:XC3S9-CP1: no device of the database in that package'), 'bench.circ.json: chip:XC3S9-CP1: nenhum dispositivo da base de dados nesse encapsulamento');
 });

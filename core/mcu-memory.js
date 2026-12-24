@@ -82,9 +82,10 @@ const row = (name, used, { size, unit }, note = null) => ({ name, used, size, un
 /**
  * The memory report of a firmware built for the node `node` (an Arduino's, a PIC24's): `flash` its program's size (an
  * AVR's bytes, a PIC24's words), `ram` its static data's bytes (null: its build does not say), `by` what built it (an
- * assembler: its RAM is what it uses, not known). { node, board, mcu, rows, warnings }.
+ * assembler: its RAM is what it uses, not known); `locals`: its RAM has its functions' variables too (a PIC16's, #10325,
+ * which has no stack of data). { node, board, mcu, rows, warnings }.
  */
-export function firmwareMemory(node, { flash, ram = null, assembly = false }) {
+export function firmwareMemory(node, { flash, ram = null, assembly = false, locals = false }) {
   const s = memorySizes(node), b = mcuBoard(node.board);
   // (a program all in the RAM, an ESP32-C3's C, #9232: no flash of its own)
   if (!s.flash) {
@@ -92,7 +93,7 @@ export function firmwareMemory(node, { flash, ram = null, assembly = false }) {
     return { node: node.id, board: b.name, mcu: b.mcu, rows: all, warnings: memoryWarnings(node, all, b) };
   }
   const rows = [row('Flash', flash, s.flash),
-    row('RAM', ram, s.ram, ram == null ? (assembly ? 'an assembly program\'s is what it uses at run time' : 'not reported by its build') : 'its static data (its global variables)')];
+    row('RAM', ram, s.ram, ram == null ? (assembly ? 'an assembly program\'s is what it uses at run time' : 'not reported by its build') : locals ? 'its variables, its functions\' own among them' : 'its static data (its global variables)')];
   return { node: node.id, board: b.name, mcu: b.mcu, rows, warnings: memoryWarnings(node, rows, b) };
 }
 

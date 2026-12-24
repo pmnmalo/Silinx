@@ -73,10 +73,10 @@ test('#7894 the Exercise document\'s lines of a run test: written, read back the
   assert.equal(textPattern('on').test('ON'), false);
 });
 
-test('#7894 a new exercise of a project\'s program; none of a board not graded; its limits, its student\'s copy, its README', () => {
+test('#7894 a new exercise of a project\'s program; a PIC16\'s too; its limits, its student\'s copy, its README', () => {
   assert.deepEqual(projectProgram(submission({}).files), { node: 'uno', board: 'arduino-uno' });
   assert.equal(projectProgram(new Map([['src/a.v', '']])), null);
-  assert.deepEqual(projectProgram(submission({}, benchText(board('p', 'picdem2plus'))).files), { error: 'an exercise builds the program it grades, and Silinx has no compiler for the PICDEM 2 Plus' });
+  assert.deepEqual(projectProgram(submission({}, benchText(board('p', 'picdem2plus'))).files), { node: 'p', board: 'picdem2plus' });
   assert.equal(projectProgram(submission({}, benchText(board('p', 'pico'), board('uno'))).files).error, 'an exercise grades the program of one processor board, and the project\'s bench has p (Raspberry Pi Pico), uno (Arduino Uno)')
   assert.deepEqual(projectProgram(submission({}, benchText(board('p', 'pico'))).files), { node: 'p', board: 'pico' });
   const ex = newProgramExercise({ node: 'uno', board: 'arduino-uno' });
