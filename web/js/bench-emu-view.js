@@ -65,6 +65,7 @@ export function mountSystemEmulator(opts) {
   const say = (text, level = 'info') => opts.onMessage?.(text, level);
   // (a button let go held down until the design saw a real press, as the Board Emulator's, #3109; the boards' time)
   const holds = pressHolds(), clock = { now: 0, busy: false };
+  let stepping = false;   // (Step the last asked: a run waiting for the bench to be ready with it leaves it paused after its step, #10403)
   let ranAt = 0;   // (since when the user's time of its run is not told to `holds` yet, #9207)
   const btn = (label, title, onclick, cls = '') => h('button', { type: 'button', class: `asm-btn ${cls}`, title, onclick }, label);
   // (its toolbar, the Board Emulator's controls that a System has, #5613: Run / Pause, Step, Power cycle, its rate against
@@ -120,9 +121,9 @@ export function mountSystemEmulator(opts) {
 
   // the System made ready (again after Restart): compiled, its worker started with its boards
   // (one at a time, #6249: Run, Step or Power cycle while it compiles wait for it, not a second worker; a worker made
-  // for a view closed meanwhile closed)
+  // for a view closed meanwhile closed; its first state, at time 0, waited for too: Run and Step start from it, #10403)
   function prepare() {
-    if (ready) return Promise.resolve(ready);
+    if (ready && report) return Promise.resolve(ready);
     preparing ??= start().finally(() => { preparing = null; });
     return preparing;
   }
@@ -178,7 +179,9 @@ export function mountSystemEmulator(opts) {
     schedule();
   }
   async function run() {
-    if (running || !(await prepare())) return;
+    if (running) return;
+    stepping = false;
+    if (!(await prepare()) || stepping) return;
     // (on from a stopped processor, #6627)
     if (D.stopped()) { await ready.resume({ mode: 'continue' }); D.hideStop(); }
     running = true; runBtn.textContent = '⏸ Pause';
@@ -202,8 +205,9 @@ export function mountSystemEmulator(opts) {
   // Step: one clock cycle of its one FPGA node, else one step of the scheduler (Pedro's, #5613); paused first
   async function step() {
     pause();
+    stepping = true;
     if (busy) await flight;   // (the frame in flight landed first, its time the step's start, #6254)
-    if (busy || !(await prepare())) return;
+    if (busy || !(await prepare()) || busy || !stepping) return;
     const fpga = ready.inputs.plan.fpga;
     const dt = fpga.length === 1 ? fpga[0].clock.period : STEP_PS;
     busy = true;
@@ -216,14 +220,14 @@ export function mountSystemEmulator(opts) {
   function closeReals() { for (const rb of reals.values()) rb.close(); reals.clear(); }
   // (Power cycle: running again if it was, as the Board Emulator's; its runs' length from the least: another engine perhaps, #8528)
   async function restart() {
-    const was = running; opts.onRestart?.();   // (its boards' switches and buttons drawn as the new run has them: off, #8508)
+    const was = running; stepping = false; opts.onRestart?.();   // (its boards' switches and buttons drawn as the new run has them: off, #8508)
     // (a run in flight on the old worker never answers: not busy with it any more)
     pause(); D.hideStop(); holds.flush(); stopLooks(); ready?.close(); ready = null; report = null; shown = {}; busy = false; clock.busy = false; pace.reset(); terms.replaceChildren(); closeReals();
-    if (await prepare() && was && !destroyed) run();
+    if (await prepare() && was && !destroyed && !stepping) run();
   }
   // (running once ready, as the Board Emulator: a button let go is held until the design saw a real press, and paused it
   // stayed pressed, #5619)
-  prepare().then(r => { if (r && !destroyed && !running) run(); });
+  prepare().then(r => { if (r && !destroyed && !running && !stepping) run(); });
 
   return {
     run, pause, step, restart, rate: f => (f === undefined ? rates.el.value : rates.set(f)),   // (its rate list's value read, a follower's, #8478)
