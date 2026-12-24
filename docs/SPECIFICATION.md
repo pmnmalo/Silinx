@@ -3956,6 +3956,11 @@ Try it and a device's Try it are this section's runs (#8051's phase 5).
 - **One list of rates** for every Try it: Real time, Max speed (the scheduler's windows run unpaced), ½, 1/10, 1/100 and
   1/1000 of real time; a bench holding one FPGA and no processor has its clock's rates too (100 kHz … 1 Hz: the FPGA's
   clock slowed).
+- **What an FPGA board shows in a frame** is what its design did in the board's time the frame covers: a LED (and a segment
+  of a display with no anodes, `HEXn`) at the share of it that it was lit, a multiplexed display's digits by the
+  persistence of vision (one not lit in the frame stays as it was until the scan has passed it). In a frame with no clock
+  cycle (a clock slowed to 10 Hz or 1 Hz, or no time gone by) each signal counts at its present level, on both engines: a
+  lit LED stays lit, the digit whose anode is on shows its segments and the others stay as they were (#10301).
 - **The checks before it runs**, every Try it the same: every file saved, the drawings' code made, each FPGA's Check
   Syntax, its pins (I/O Pin Planning offered when none are set), constraints made for another board regenerated, its
   model made, the processors' firmware built; then it runs, and runs again when a design or its pins change, its
