@@ -6,7 +6,8 @@
 //     net), the site's pins of no cell pin left out (a LUT's A6 tied high, a block RAM's ADDRATIEHIGH); a vector's bit with no
 //     site pin is open (an unknown, and an input of no default whose site pins are all open), but the DSP's tied to a constant (DSP_GND_PINS / DSP_VCC_PINS);
 //   - the inversions: nextpnr ties a constant input to the other constant and inverts it (IS_<pin>[<bit>]_INVERTED, the
-//     site's), folded back into the constant; on a net, the cell's IS_<pin>_INVERTED generic where its model has it;
+//     site's), folded back into the constant; on a net, the cell's IS_<pin>_INVERTED generic where its model has it; a flip-flop's
+//     clock, the falling edge's model (FDRE_1, FDSE_1, FDCE_1, FDPE_1: nextpnr makes them a flip-flop, its clock inverted);
 //   - a carry chain's head: its CYINIT, a constant, the slice's (X_PRECYINIT C0 or C1), not a pin's;
 //   - the parameters: those the model declares (the others nextpnr's: a LUT's INIT is the cell's, on its I pins, in 32 or 64
 //     bits: its own 2^k kept);
@@ -35,6 +36,8 @@ const AS = {
   RAMD32: { type: 'RAM32X1D', pins: { ...Object.fromEntries([0, 1, 2, 3, 4].flatMap((i) => [[`RADR${i}`, `DPRA${i}`], [`WADR${i}`, `A${i}`]])), I: 'D', O: 'DPO', CLK: 'WCLK', WE: 'WE' } },
 };
 const LUT = /^LUT([1-6])$/;
+// a flip-flop, on the rising or the falling (_1) edge: the site's clock inverted or not says which (#10362)
+const FF = /^(FD[RSCP]E)(_1)?$/;
 const isOne = (v) => /^0*1$/.test(String(v).trim()) || v === 1;
 const flip = (b) => (b === '0' ? '1' : b === '1' ? '0' : b);
 // a LUT as a shift register (SRL16E, SRLC32E: X_LUT_AS_SRL); its address bit k its model's pin (A<k>, or A[k]), or null
@@ -64,10 +67,12 @@ export function xc7RoutedCells(routedJson) {
       if (c.type === 'PAD') { delete m.cells[n]; continue; }
       const orig = c.attributes?.X_ORIG_TYPE;
       if (!orig) throw new Error(`the routed design's cell ${n} (${c.type}) has no cell of the synthesis (X_ORIG_TYPE): Silinx has no model of it`);
-      const as = AS[orig], type = as ? as.type : orig, model = models.get(type);
+      const ff = FF.exec(orig), falling = isOne(c.parameters?.IS_C_INVERTED);
+      const as = AS[orig], type = as ? as.type : ff ? `${ff[1]}${falling ? '_1' : ''}` : orig, model = models.get(type);
       if (!model) throw new Error(`the routed design's cell ${n} is a ${orig}, which Silinx's UNISIM models do not model`);
       // the inverted pins (IS_<pin>[<bit>]_INVERTED, the cell's pins' names)
       const inverted = new Set(Object.entries(c.parameters || {}).filter(([k, v]) => /^IS_.+_INVERTED$/.test(k) && isOne(v)).map(([k]) => k.slice(3, -9)));
+      if (ff) inverted.delete('C');
       const tied = (list) => new Set(String(c.attributes?.[list] || '').trim().split(/\s+/).filter(Boolean));
       const gnd = tied('DSP_GND_PINS'), vcc = tied('DSP_VCC_PINS');
       const conns = {}, dirs = {}, invGenerics = {}, open = new Set();

@@ -91,7 +91,7 @@ test('#4362 xc7RoutedCells: a cell it cannot make a model\'s refused with its re
     /^Error: the routed design's cell c \(SLICE_LUTX\) has no cell of the synthesis \(X_ORIG_TYPE\): Silinx has no model of it$/);
   assert.throws(one(site('GTPE2_CHANNEL', 'GTPE2_CHANNEL', {})), /^Error: the routed design's cell c is a GTPE2_CHANNEL, which Silinx's UNISIM models do not model$/);
   assert.throws(one(site('SLICE_LUTX', 'LUT1', { A1: ['I7', 'input', [2]] })), /^Error: the routed design's LUT1 c has a pin I7 its model has not$/);
-  assert.throws(one(site('SLICE_FFX', 'FDRE', { CK: ['C', 'input', [2]] }, { IS_C_INVERTED: bin(1) })), /^Error: the routed design's FDRE c has its pin C inverted, which its model does not take$/);
+  assert.throws(one(site('SLICE_FFX', 'FDRE', { D: ['D', 'input', [2]] }, { IS_D_INVERTED: bin(1) })), /^Error: the routed design's FDRE c has its pin D inverted, which its model does not take$/);
 });
 
 test('#4362 a routed LUT, carry chain and distributed RAM simulate as the cells synthesis wrote: a xor, a + b + 1 on the chain\'s head\'s CYINIT 1, a RAM32X1D written and read', async () => {
@@ -137,4 +137,15 @@ endmodule
   // (address 2: the third stage, d's 1 there two cycles later; the falling edge's half a cycle after the rising edge's)
   assert.deepEqual(await run(json, tb), ['rise 0 0 0', 'fall 0 0 0', 'rise 1 0 0', 'fall 1 0 0', 'rise 2 1 0', 'fall 2 1 1', 'rise 3 0 1', 'fall 3 0 0',
     'rise 4 0 0', 'fall 4 0 0', 'rise 5 0 0', 'fall 5 0 0']);
+});
+
+// #10362: nextpnr makes an FDRE_1 a flip-flop with its clock inverted (IS_C_INVERTED), its X_ORIG_TYPE still FDRE_1
+test('#10362 xc7RoutedCells: a flip-flop on the falling edge its _1 model, whether synthesis wrote it so or with its clock inverted; the edge the site\'s', () => {
+  for (const [ff, sr] of [['FDRE', 'R'], ['FDSE', 'S'], ['FDCE', 'CLR'], ['FDPE', 'PRE']]) {
+    for (const [orig, inv, type] of [[ff, '0', ff], [`${ff}_1`, bin(1), `${ff}_1`], [ff, bin(1), `${ff}_1`], [`${ff}_1`, '0', ff]]) {
+      const c = site('SLICE_FFX', orig, { CK: ['C', 'input', [2]], CE: ['CE', 'input', [90]], SR: [sr, 'input', [3]], D: ['D', 'input', [4]], Q: ['Q', 'output', [5]] }, { INIT: '1', IS_C_INVERTED: inv });
+      const m = cells(routed({ clk: ['input', [2]], r: ['input', [3]], d: ['input', [4]], q: ['output', [5]] }, { c }));
+      assert.deepEqual([m.cells.c.type, m.cells.c.parameters, m.cells.c.connections], [type, { INIT: '1' }, { C: [2], CE: ['1'], [sr]: [3], D: [4], Q: [5] }]);
+    }
+  }
 });
