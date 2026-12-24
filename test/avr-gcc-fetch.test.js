@@ -36,7 +36,7 @@ test('#5934 downloaded once, its SHA-512 checked, kept; the next process checks 
   const dist = await avrGccFolder({ pin, fetchFn, log: (l) => log.push(l) });
   assert.equal(dist, path.join(avrGccDir(pin), 'dist'));
   assert.equal(fs.readFileSync(path.join(dist, 'tools/t3.js'), 'utf8'), 'tool 3');
-  assert.deepEqual(log, [`avr-gcc: downloading @silinx/avr-gcc ${pin.version} (about 10 MB, once: Arduino's compiler for the sketches) from npm's registry…`,
+  assert.deepEqual(log, [`avr-gcc: downloading @silinx/avr-gcc ${pin.version} (about 11 MB, once: Arduino's compiler for the sketches) from npm's registry…`,
     `avr-gcc: @silinx/avr-gcc ${pin.version} kept in ${avrGccDir(pin)}.`]);
   assert.equal(avrGccPresent(pin), true);
   await avrGccFolder({ pin, fetchFn });
@@ -88,7 +88,7 @@ test('#6287 two processes on a cold cache: the second to download uses the folde
   assert.equal(await waiting, dist);
   assert.equal(fs.readFileSync(inUse, 'utf8'), 'compiling', 'the folder kept by the other process not deleted');
   assert.equal(calls.length, 2);
-  assert.deepEqual(log, [`avr-gcc: downloading @silinx/avr-gcc ${pin.version} (about 10 MB, once: Arduino's compiler for the sketches) from npm's registry…`,
+  assert.deepEqual(log, [`avr-gcc: downloading @silinx/avr-gcc ${pin.version} (about 11 MB, once: Arduino's compiler for the sketches) from npm's registry…`,
     `avr-gcc: @silinx/avr-gcc ${pin.version} kept in ${avrGccDir(pin)}.`]);
   assert.deepEqual(fs.readdirSync(path.dirname(avrGccDir(pin))), [path.basename(avrGccDir(pin))], 'no temporary folder left');
 });
@@ -105,10 +105,10 @@ test('#5934 the refusals: a wrong SHA-512, an offline first run, a package witho
 });
 
 test('#5934 the package pinned: its version, its tarball\'s URL, SHA-512 and SHA-256, declared for the Pins workflow', () => {
-  assert.deepEqual([AVR_GCC.package, AVR_GCC.version, AVR_GCC.url], ['@silinx/avr-gcc', '0.2.1', 'https://registry.npmjs.org/@silinx/avr-gcc/-/avr-gcc-0.2.1.tgz']);
+  assert.deepEqual([AVR_GCC.package, AVR_GCC.version, AVR_GCC.url], ['@silinx/avr-gcc', '0.3.0', 'https://registry.npmjs.org/@silinx/avr-gcc/-/avr-gcc-0.3.0.tgz']);
   assert.match(AVR_GCC.integrity, /^sha512-[A-Za-z0-9+/]{86}==$/);
   assert.match(AVR_GCC.sha256, /^[0-9a-f]{64}$/);
-  assert.equal(AVR_GCC_NAME, 'Silinx\'s avr-gcc 7.3.0 (Arduino\'s toolchain in WebAssembly, @silinx/avr-gcc 0.2.1)');
+  assert.equal(AVR_GCC_NAME, 'Silinx\'s avr-gcc 7.3.0 (Arduino\'s toolchain in WebAssembly, @silinx/avr-gcc 0.3.0)');
   assert.deepEqual(PINNED.map((p) => p.kind), ['npm', 'sha256']);
   for (const p of PINNED) assert.equal(pinError(p), '', p.name);
 });

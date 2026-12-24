@@ -3231,7 +3231,7 @@ An Arduino device's row in the Design pane has Implement's **Build** (Compile Fi
 `core/avr-compile.js`). Its sketch is built by **Silinx's avr-gcc** (#5934): Arduino's own toolchain (avr-gcc 7.3.0 with
 Atmel's patches, binutils 2.26, the Arduino AVR core 1.8.8 with Wire and SPI) compiled to WebAssembly, the package
 `@silinx/avr-gcc` (`packages/silinx-avr-gcc`). Nothing to install: the local server, or the browser edition's page, downloads it
-from npm's registry on the first build (about 10 MB), checks its SHA-512 and keeps it (`~/.silinx/avr-gcc/`, the browser's
+from npm's registry on the first build (about 11 MB), checks its SHA-512 and keeps it (`~/.silinx/avr-gcc/`, the browser's
 Cache Storage). It builds a sketch as arduino-cli does with the same flags (the package's release checks every test sketch
 against Arduino's native toolchain and arduino-cli, byte for byte) but for LTO, which WebAssembly has no linker plugin for
 (about 4% more code). A sketch that needs another library than Wire and SPI, or another core, is built by arduino-cli: the

@@ -130,7 +130,7 @@ uiTest('usability: processor boards: an Arduino\'s Add Bench, an LED and a butto
     lines: null,
     want: { tree: ['bench.circ.json', 'uno/blink.asm', 'uno/build/blink.hex', 'uno/button.ino'] },
     expect: async () => same(said, await s.trs(['Started : "Build (uno)".',
-      "uno: its sketch uno/button.ino (1 file(s) of uno/) for arduino-uno, by Silinx's avr-gcc 7.3.0 (Arduino's toolchain in WebAssembly, @silinx/avr-gcc 0.2.1).",
+      "uno: its sketch uno/button.ino (1 file(s) of uno/) for arduino-uno, by Silinx's avr-gcc 7.3.0 (Arduino's toolchain in WebAssembly, @silinx/avr-gcc 0.3.0).",
       'uno: its firmware uno/build/blink.hex, 948 bytes of the flash.', 'Memory of uno (ATmega328P, Arduino Uno):', '  Flash: 948 of 32256 bytes (3%)',
       '  RAM: 9 of 2048 bytes (0%), its static data (its global variables)', 'Process "Build (uno)" completed successfully']), 'its Build\'s lines'),
   });
