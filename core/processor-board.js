@@ -50,7 +50,7 @@ export const processorBoardOf = pj => (systemOnBench(pj) && mcuBoard(pj?.board) 
 export const isMultiDevice = pj => systemOnBench(pj) && !processorBoardOf(pj);
 
 // its node's id: the board's short name
-const NODE_ID = { 'arduino-uno': 'uno', 'arduino-nano': 'nano', 'arduino-mega': 'mega', 'arduino-leonardo': 'leonardo', 'explorer-1632': 'pic', 'explorer-1632-dspic33': 'dspic', 'explorer-1632-pic32': 'pic32', picdem2plus: 'pic16', picdem4: 'picdem4', pico: 'pico', 'pico-w': 'picow', pico2: 'pico2', 'pico2-w': 'pico2w', 'esp32-devkitc': 'esp32', 'esp32-c3-devkitm': 'esp32c3', 'esp32-s3-devkitc': 'esp32s3', 'xiao-esp32c3': 'xiaoc3', 'xiao-esp32s3': 'xiaos3', 'esp32c3-supermini': 'supermini', 'nano-esp32': 'nanoesp32', 'd1-mini': 'd1mini', 'nodemcu-v1': 'nodemcu', 'nano-33-ble': 'nano33ble', 'microbit-v2': 'microbit', 'nucleo-f401re': 'nucleo', 'nucleo-f446re': 'nucleof446', bluepill: 'bluepill', blackpill: 'blackpill', 'uno-r4-minima': 'unor4', 'msp-exp430g2et': 'g2et', 'msp-exp430fr2433': 'fr2433' };
+const NODE_ID = { 'arduino-uno': 'uno', 'arduino-nano': 'nano', 'arduino-mega': 'mega', 'arduino-leonardo': 'leonardo', 'explorer-1632': 'pic', 'explorer-1632-dspic33': 'dspic', 'explorer-1632-pic32': 'pic32', picdem2plus: 'pic16', picdem4: 'picdem4', pico: 'pico', 'pico-w': 'picow', pico2: 'pico2', 'pico2-w': 'pico2w', 'esp32-devkitc': 'esp32', 'esp32-c3-devkitm': 'esp32c3', 'esp32-s3-devkitc': 'esp32s3', 'xiao-esp32c3': 'xiaoc3', 'xiao-esp32s3': 'xiaos3', 'esp32c3-supermini': 'supermini', 'nano-esp32': 'nanoesp32', 'd1-mini': 'd1mini', 'nodemcu-v1': 'nodemcu', 'nano-33-ble': 'nano33ble', 'microbit-v2': 'microbit', 'nucleo-f401re': 'nucleo', 'nucleo-f446re': 'nucleof446', bluepill: 'bluepill', blackpill: 'blackpill', 'uno-r4-minima': 'unor4', 'uno-r4-wifi': 'unor4wifi', 'msp-exp430g2et': 'g2et', 'msp-exp430fr2433': 'fr2433' };
 /** The node's id of the processor board `id`. */
 export const processorNodeId = id => NODE_ID[id] ?? 'mcu';
 
@@ -350,8 +350,8 @@ int main(void) {
 `;
 }
 
-// an Arduino Uno R4's starter (#10124): its LED L, on D13 (P111)
-const UNO_R4_C = (name) => `/* main.c: the starter program of a project for the ${name} (its RA4M1). Its LED L (D13, P111) blinks every half
+// an Arduino Uno R4's starter (#10124): its LED L, on D13 (`bit` of port 1: the Minima's P111, the WiFi's P102)
+const UNO_R4_C = (name, bit = 11) => `/* main.c: the starter program of a project for the ${name} (its RA4M1). Its LED L (D13, P1${String(bit).padStart(2, '0')}) blinks every half
  * second, timed by SysTick at the 48 MHz Silinx's start-up code sets (its internal oscillator, the HOCO).
  * Build it (Implement's Build), then try it on its board (Try it). */
 #include "ra4m1.h"
@@ -366,10 +366,10 @@ static void wait(uint32_t n) {
 }
 
 int main(void) {
-  R_PORT1->PDR |= 1U << 11;                /* P111: an output */
+  R_PORT1->PDR |= 1U << ${bit};                /* P1${String(bit).padStart(2, '0')}: an output */
   SysTick_Config(SystemCoreClock / 1000);  /* an interrupt every millisecond */
   for (;;) {
-    R_PORT1->PODR ^= 1U << 11;             /* the LED toggled */
+    R_PORT1->PODR ^= 1U << ${bit};             /* the LED toggled */
     wait(500);
   }
 }
@@ -396,7 +396,7 @@ export function starterFiles(board, id, runtime = null, lang = null) {
   if (b.build === 'stm32') return { firmware: builtFirmwarePath(id, id), files: [{ path: `${id}/main.c`, text: stm32Starter(board) }] };
   // (a PIC16 board's C, #5506: its firmware the .hex its Build makes, by Silinx's own compiler, #10325)
   if (b.build === 'pic16') return { firmware: builtFirmwarePath(id, id), files: [{ path: `${id}/main.c`, text: pic16Starter(b) }] };
-  if (b.build === 'ra4m1') return { firmware: builtFirmwarePath(id, id), files: [{ path: `${id}/main.c`, text: UNO_R4_C(b.name) }] };
+  if (b.build === 'ra4m1') return { firmware: builtFirmwarePath(id, id), files: [{ path: `${id}/main.c`, text: UNO_R4_C(b.name, b.id === 'uno-r4-wifi' ? 2 : 11) }] };
   // (a dsPIC33's or a PIC32's board's C, #5506: built outside Silinx, no firmware till its .hex is given)
   if (outsideCompiler(boardKind(b))) return { firmware: null, files: [{ path: `${id}/main.c`, text: OUTSIDE_STARTERS[b.arch](b) }] };
   // (a PIC24 board's C, #7896: its firmware the .hex its Build makes, by Silinx's XC16)

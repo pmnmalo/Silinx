@@ -31,6 +31,7 @@ export const BOARD_ART = {
   // (#10124: the same grid, its headers where Arduino's full pinout of the ABX00080, drawn to scale, has them: SCL 0.74 inch
   // from its left edge)
   'uno-r4-minima': { w: 486, h: 378, pitch: 18, pin1: [133.2, 18] },
+  'uno-r4-wifi': { w: 486, h: 378, pitch: 18, pin1: [133.2, 18] },     // (likewise, the ABX00087's)
   'arduino-leonardo': { w: 486, h: 378, pitch: 18, pin1: [126, 18] },     // (2.7 x 2.1 inch, #10121)
   'arduino-mega': { w: 720, h: 378, pitch: 18, pin1: [126, 18] },     // (4 x 2.1 inch, #10121; its headers from D7 on where they are)
   'arduino-nano': { w: 415.2, h: 175.2, pitch: 24, pin1: [39.6, 159.6] },   // (1.73 x 0.73 inch)

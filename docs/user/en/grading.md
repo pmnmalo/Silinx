@@ -133,6 +133,7 @@ An exercise can grade a processor board's program in place of a module (#7894). 
 | Arduino Uno, Nano, Mega 2560 | `arduino-uno`, `arduino-nano`, `arduino-mega` | `cpp`, `c`, `asm` | `Serial`, with a baud |
 | Arduino Leonardo | `arduino-leonardo` | `cpp`, `c`, `asm` | `Serial`, its chip's own USB: no baud |
 | Arduino Uno R4 Minima | `uno-r4-minima` | `c` | SCI2 (D1, D0), with a baud |
+| Arduino Uno R4 WiFi | `uno-r4-wifi` | `c` | SCI9 (its USB), with a baud |
 | Explorer 16/32 (PIC24) | `explorer-1632` | `c`, `asm` | its USB-UART (RF5, RF4), with a baud |
 | PICDEM 2 Plus, PICDEM 4 (PIC16; the PICDEM 4 with its PIC16F628A alone) | `picdem2plus`, `picdem4` | `c` | none: only its pins are graded |
 | Nucleo-F401RE, Nucleo-F446RE, Blue Pill, Black Pill (STM32) | `nucleo-f401re`, `nucleo-f446re`, `bluepill`, `blackpill` | `c` | USART2, USART2, USART1, USART1, with a baud |

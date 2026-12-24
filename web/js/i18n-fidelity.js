@@ -266,6 +266,13 @@ const NOTES = {
     'a Explorer 16/32 à sua volta, pelos pinos do seu módulo MA330025-1: os pull-ups dos seus botões, o potenciómetro (AN5), o sensor de temperatura (AN4), o LCD 16x2 no porto paralelo, a EEPROM 25LC256 no SPI',
   "the parallel port's pin waveforms; SPI's and I²C's slave modes; the motor control PWM, the quadrature encoders, the DMA, the USB, CAN, the data converter interface, the comparators, the CRC, the real-time clock and the writes to its flash: each said when the program turns it on":
     'as formas de onda dos pinos do porto paralelo; os modos periférico do SPI e do I²C; o PWM de controlo de motores, os encoders em quadratura, o DMA, o USB, o CAN, a interface de conversores de dados, os comparadores, o CRC, o relógio de tempo real e as escritas na sua flash: cada um dito quando o programa o liga',
+  // an Arduino Uno R4 WiFi's own
+  'the 12 x 8 LED matrix, scanned by the program on its eleven pins': 'a matriz de LEDs 12 x 8, varrida pelo programa nos seus onze pinos',
+  'an LED of the matrix: its share of the last 50 ms against 1/96, an LED scanned alone; that much or more is fully lit, less is dimmer':
+    'um LED da matriz: a sua parte dos últimos 50 ms face a 1/96, a de um LED varrido sozinho; essa ou mais é aceso por inteiro, menos é mais fraco',
+  'the USB serial port: the ESP32-S3 between SCI9 (P109, P110) and the USB is a plain wire': 'a porta série USB: o ESP32-S3 entre o SCI9 (P109, P110) e o USB é um simples fio',
+  'the ESP32-S3: its Wi-Fi, its Bluetooth and its own program (nothing answers on SCI1); the Qwiic connector, the battery pin (VRTC) and OFF':
+    'o ESP32-S3: o seu Wi-Fi, o seu Bluetooth e o seu próprio programa (nada responde no SCI1); o conector Qwiic, o pino da pilha (VRTC) e OFF',
   // an STM32's
   "the Cortex-M3 or Cortex-M4F instruction by instruction at HCLK (as its RCC sets it): its exceptions, NVIC, SysTick, the M4's DSP instructions and FPU":
     'o Cortex-M3 ou o Cortex-M4F instrução a instrução a HCLK (como o seu RCC o configura): as suas exceções, o NVIC, o SysTick, as instruções DSP e a FPU do M4',

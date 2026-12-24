@@ -20,8 +20,8 @@ export const PROCESSOR_EXAMPLES = {
   avr: ['blinky-arduino', 'traffic-arduino', 'stopwatch-arduino', 'clock-arduino', 'lock-arduino', 'uart-arduino',
     // (the Nano 33 BLE Rev2's, #10124, in MicroPython on the ESP32-C3's shield)
     ...['blinky', 'traffic', 'stopwatch', 'clock', 'lock', 'uart'].map(n => `${n}-nano33ble`),
-    // (the Uno R4 Minima's, #10124: the STM32 boards' programs in C on the LaunchPads' shield; scripts/uno-r4-examples.mjs)
-    ...['blinky', 'traffic', 'stopwatch', 'clock', 'lock', 'uart'].map(n => `${n}-unor4`)],
+    // (the Uno R4 Minima's and the WiFi's, #10124: the STM32 boards' programs in C on the LaunchPads' shield; scripts/uno-r4-examples.mjs)
+    ...['unor4', 'unor4wifi'].flatMap(b => ['blinky', 'traffic', 'stopwatch', 'clock', 'lock', 'uart'].map(n => `${n}-${b}`))],
   pic24: ['blinky-pic24', 'traffic-pic24', 'stopwatch-pic24', 'clock-pic24', 'lock-pic24'],
   // (the PICDEMs', #10325: in C, built by Silinx's own compiler; the PICDEM 4 has no display here, so no stopwatch nor clock)
   pic16: [...['blinky', 'traffic', 'stopwatch', 'clock', 'lock'].map(n => `${n}-picdem2plus`), ...['blinky', 'traffic', 'lock'].map(n => `${n}-picdem4`)],
@@ -51,7 +51,7 @@ export const PROCESSOR_EXAMPLES = {
 };
 /** The boards whose examples are their own (#6645), each its examples' suffix: an example of another board of their type
  *  is not theirs (its bench wired to its board's headers). */
-export const BOARD_SUFFIX = { 'esp32-devkitc': 'esp32', 'esp32-s3-devkitc': 'esp32s3', 'esp32-c3-devkitm': 'esp32c3', 'xiao-esp32c3': 'xiaoc3', 'xiao-esp32s3': 'xiaos3', 'esp32c3-supermini': 'supermini', 'nano-esp32': 'nanoesp32', 'd1-mini': 'd1mini', 'nodemcu-v1': 'nodemcu', 'nano-33-ble': 'nano33ble', 'nucleo-f401re': 'nucleo', 'nucleo-f446re': 'nucleof446', bluepill: 'bluepill', blackpill: 'blackpill', 'uno-r4-minima': 'unor4',
+export const BOARD_SUFFIX = { 'esp32-devkitc': 'esp32', 'esp32-s3-devkitc': 'esp32s3', 'esp32-c3-devkitm': 'esp32c3', 'xiao-esp32c3': 'xiaoc3', 'xiao-esp32s3': 'xiaos3', 'esp32c3-supermini': 'supermini', 'nano-esp32': 'nanoesp32', 'd1-mini': 'd1mini', 'nodemcu-v1': 'nodemcu', 'nano-33-ble': 'nano33ble', 'nucleo-f401re': 'nucleo', 'nucleo-f446re': 'nucleof446', bluepill: 'bluepill', blackpill: 'blackpill', 'uno-r4-minima': 'unor4', 'uno-r4-wifi': 'unor4wifi',
   'msp-exp430g2et': 'g2et', 'msp-exp430fr2433': 'fr2433', picdem2plus: 'picdem2plus', picdem4: 'picdem4' };
 /** The board a processor board's example is of, by its suffix (BOARD_SUFFIX), or null (its type's first board's). */
 export const exampleBoardOf = name => Object.keys(BOARD_SUFFIX).find(b => String(name).endsWith(`-${BOARD_SUFFIX[b]}`)) ?? null;

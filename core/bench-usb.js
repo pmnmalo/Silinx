@@ -72,7 +72,7 @@ const bootsel = (node, devices) => {
 
 // (#9395: the boards whose serial port is not on the USB device they are programmed through: the Explorer 16/32's USB-UART,
 // its MCP2221A, beside its PKOB4; the Blue Pill's and the Black Pill's ST-Link V2 dongle has none, their UART through an adapter of any kind)
-const MCU_SERIAL_USB = { 'explorer-1632': [{ vendor: '04d8', product: '00dd' }], 'explorer-1632-dspic33': [{ vendor: '04d8', product: '00dd' }], 'explorer-1632-pic32': [{ vendor: '04d8', product: '00dd' }], bluepill: [], blackpill: [], 'uno-r4-minima': [] };
+const MCU_SERIAL_USB = { 'explorer-1632': [{ vendor: '04d8', product: '00dd' }], 'explorer-1632-dspic33': [{ vendor: '04d8', product: '00dd' }], 'explorer-1632-pic32': [{ vendor: '04d8', product: '00dd' }], bluepill: [], blackpill: [], 'uno-r4-minima': [], 'uno-r4-wifi': [] };
 /** The USB ids of the node's serial port when it is a USB device of its own, not the one its board is programmed through
  *  ([{ vendor, product }]; [] when it is an adapter, any), or null: its board's own USB device has it. */
 export const nodeSerialIds = node => (Object.hasOwn(MCU_SERIAL_USB, node?.board ?? '') ? MCU_SERIAL_USB[node.board] : null);

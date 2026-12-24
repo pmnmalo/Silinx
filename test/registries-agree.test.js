@@ -74,8 +74,8 @@ test('#6053 every FPGA board has its drawing on the bench, but those drawn as ro
 // the System Emulator's layouts gone with #8372 phase 6)
 const DRAWINGS = { avr: ['emulator-arduino.js', 'arduinoArt'], pic24: ['emulator-explorer.js', 'explorerArt'], dspic33: ['emulator-explorer.js', 'explorerArt'], pic32: ['emulator-explorer.js', 'explorerArt'], pic16: ['emulator-picdem2plus.js', 'picdemArt'], rp2040: ['emulator-pico.js', 'picoArt'], esp32: ['emulator-esp32.js', 'esp32BoardArt'], rp2350: ['emulator-pico.js', 'picoArt'], nrf52: ['emulator-microbit-art.js', 'microbitArt'], nrf52840: ['emulator-nano33.js', 'nano33Art'], stm32: ['emulator-stm32.js', 'stm32Art'], ra4m1: ['emulator-arduino.js', 'arduinoArt'], msp430: ['emulator-msp430.js', 'msp430Art'] };
 
-// (the Arduino Uno R4 Minima, #10124: its bootloader takes a program over its USB's DFU)
-const UNPROGRAMMED = ['uno-r4-minima'];
+// (the Arduino Uno R4s, #10124: the Minima's bootloader takes a program over its USB's DFU, the WiFi's through its ESP32-S3)
+const UNPROGRAMMED = ['uno-r4-minima', 'uno-r4-wifi'];
 test('#6053 every microcontroller board has its engine, its bench run\'s board and drawing, and its build plan\'s programmer', () => {
   assert.deepEqual([...new Set(MCU_BOARDS.map(b => b.arch))].sort(), Object.keys(DRAWINGS).sort(), 'an architecture with no drawing listed here: draw it and list it');
   const view = read('web/js/circuit-draw-board.js');

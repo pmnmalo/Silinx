@@ -8,6 +8,7 @@ import * as avr8js from 'avr8js';
 import { boardFunctions } from '../core/board-functions.js';
 import { AVR_BOARDS, AVR_CHIPS } from '../core/avr-chips.js';
 import { MCU_BOARDS } from '../core/boards-mcu.js';
+import { UNO_R4_MINIMA_PINS, UNO_R4_WIFI_PINS } from '../core/uno-r4-pins.js';
 import { adcPins } from '../core/bench-analog.js';
 import { OC_PINS, OCM_PINS } from '../packages/silinx-pic24/src/gb610.js';
 import { PIC16F877A, PIC16F628A } from '../packages/silinx-pic24/src/pic16/device.js';
@@ -79,6 +80,7 @@ test('#5496 each board\'s own UARTs, SPIs and I²Cs are functions of their pins,
   for (const b of MCU_BOARDS) {
     const { pins } = boardFunctions(b.id);
     for (const [kind, buses] of [['uart', b.uarts], ['spi', b.spis], ['i2c', b.i2cs]]) for (const [name, at] of Object.entries(buses)) {
+      if (b.usbOnly?.includes(name)) continue;   // (an Uno R4 WiFi's SCI9, its USB's, on pins of no header, #10124)
       for (const [role, pin] of Object.entries(at)) {
         if (role === 'ss') continue;   // (the program's pin)
         assert.ok(pins.get(pin).some((f) => f.kind === kind && f.run && (f.role === role || (f.name === null && (f.role === 'io' || role === 'rx' || role === 'miso')))),
@@ -93,8 +95,8 @@ test('#5496 the ADC\'s pins a run reads are the bench\'s, but a PIC16F628A\'s, i
   const not = (id) => pinsOf(id, (f) => f.kind === 'adc' && !f.run);
   assert.deepEqual(not('explorer-1632').sort(), ['RA6', 'RA7', 'RC4', 'RE9', 'RG6', 'RG7', 'RG8', 'RG9']);
   // (an Uno R4's: its ADC14 not run yet, #10124; D4 and D5 on two of its channels too)
-  assert.deepEqual(not('uno-r4-minima').sort(), ['A0', 'A1', 'A2', 'A3', 'A4', 'A5', 'D4', 'D5']);
-  for (const b of MCU_BOARDS) if (!['explorer-1632', 'uno-r4-minima'].includes(b.id)) assert.deepEqual(not(b.id), [], b.id);
+  assert.deepEqual([not('uno-r4-minima').sort(), not('uno-r4-wifi').sort()], [['A0', 'A1', 'A2', 'A3', 'A4', 'A5', 'D4', 'D5'], ['A0', 'A1', 'A2', 'A3', 'A4', 'A5', 'D10', 'D13']]);
+  for (const b of MCU_BOARDS) if (!['explorer-1632', 'uno-r4-minima', 'uno-r4-wifi'].includes(b.id)) assert.deepEqual(not(b.id), [], b.id);
 });
 
 test('#5496 the PWM pins: an Arduino\'s as avr8js\'s timers have them, a PIC24\'s fixed outputs as its engine has them', () => {
@@ -165,6 +167,17 @@ test('#10124 an Arduino Uno R4 Minima\'s pins as its RA4M1\'s data sheet has the
   assert.deepEqual(some('i2c'), off({ A4: 'IIC1 sda', A5: 'IIC1 scl' }));
   assert.ok([...boardFunctions('uno-r4-minima').pins.values()].every((fs) => fs[0].kind === 'gpio' && fs[0].role === 'io' && fs[0].run));
   assert.deepEqual(boardFunctions('uno-r4-minima').notRun, []);
+});
+
+test('#10124 an Arduino Uno R4 WiFi\'s pins: the same RA4M1 on its own header (its schematic, the ABX00087\'s), a port pin at another header pin than the Minima\'s doing the same there; its SPI on P410 and P411', () => {
+  const at = (id, pins) => Object.fromEntries(Object.entries(pins).map(([d, p]) => [p, boardFunctions(id).pins.get(d)]));
+  const minima = at('uno-r4-minima', UNO_R4_MINIMA_PINS), wifi = at('uno-r4-wifi', UNO_R4_WIFI_PINS);
+  for (const [p, fs] of Object.entries(wifi)) if (minima[p]) assert.deepEqual(fs, minima[p], p);
+  assert.deepEqual(Object.keys(wifi).filter((p) => !minima[p]).sort(), ['P410', 'P411']);
+  const said = (d) => boardFunctions('uno-r4-wifi').pins.get(d).map((f) => `${f.kind} ${f.name} ${f.role}${f.run ? '' : ' (not run)'}`).slice(1);
+  assert.deepEqual([said('D11'), said('D12')], [['pwm GTIOC6A out (not run)', 'uart SCI0 tx', 'spi SPI0 mosi (not run)'], ['pwm GTIOC6B out (not run)', 'uart SCI0 rx', 'spi SPI0 miso (not run)']]);
+  assert.deepEqual(['D0', 'D1'].map((d) => said(d).filter((x) => /^uart/.test(x))), [['uart SCI2 rx'], ['uart SCI2 tx']]);
+  assert.deepEqual(boardFunctions('uno-r4-wifi').notRun, []);
 });
 
 test('#5496 pins as their chips\' documents have them, and what a run does not do said', () => {

@@ -14,6 +14,6 @@ export const armProgram = (part, sources, names) => (part === 'ra4m1' ? ra4m1Pro
 /** The board `b` (mcuBoard's) running the ELF `elf`, on its own: core/bench-sim-stm32.js's ArmBoard. */
 export async function armBoard(b, elf) {
   const firmware = { name: 'try.elf', data: elf };
-  if (b.build === 'ra4m1') return new (await import('./bench-sim-ra4m1.js')).UnoR4Board({ firmware });
+  if (b.build === 'ra4m1') return new (await import('./bench-sim-ra4m1.js')).UnoR4Board({ board: b.id, firmware });
   return new (await import('./bench-sim-stm32.js')).Stm32Board({ part: b.chip, hse: b.hse, firmware });
 }

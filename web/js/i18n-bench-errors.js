@@ -170,6 +170,8 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
   [/^([A-Za-z]\w*): its board (\S+) is not an Arduino Uno R4$/, '$1: a sua placa $2 não é um Arduino Uno R4'],
   [/^Silinx does not program its board yet \(its firmware is (\S+)\)$/, 'O Silinx ainda não programa a sua placa (o seu firmware é $1)'],
   [/^([A-Za-z]\w*): Silinx does not program its board yet \(its firmware is (\S+)\)$/, '$1: o Silinx ainda não programa a sua placa (o seu firmware é $2)'],
+  // (a UART its board's USB alone reaches: a Zynq's PS's, #4687, an Uno R4 WiFi's SCI9, #10124)
+  [/^([A-Za-z]\w*): (\S+) is its board's USB serial port: link it to a serial terminal \((\S+) is a (\S+) node's\)$/, (m, l, e, o, k) => `${l}: ${e} é a porta série USB da sua placa: ligue-a a um terminal série (${o} é de um nó ${NODE_KIND[k] ?? k})`],
   // (an MSP430 LaunchPad's, #6648)
   [/^([A-Za-z]\w*): its board (\S+) is not an MSP430 LaunchPad$/, '$1: a sua placa $2 não é uma LaunchPad MSP430'],
   [/^([A-Za-z]\w*): no C or assembly in its folder (\S+) \(its main\.c: write one\)$/, '$1: nenhum C nem assembly na sua pasta $2 (o seu main.c: escreva um)'],

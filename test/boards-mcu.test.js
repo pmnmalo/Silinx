@@ -31,7 +31,7 @@ test('#5496 each processor board: its pins once each, its level, its clock, and 
     assert.equal(new Set(b.pins).size, b.pins.length, `${b.id}: a pin twice`);
     assert.ok([3.3, 5].includes(b.vio) && b.clockHz > 0 && b.name && b.mcu && b.langs.length && b.firmwares.length, b.id);
     for (const bus of ['uarts', 'spis', 'i2cs']) for (const [name, pins] of Object.entries(b[bus])) {
-      for (const [role, pin] of Object.entries(pins)) assert.ok(b.pins.includes(pin), `${b.id} ${name} ${role} ${pin}`);
+      for (const [role, pin] of Object.entries(pins)) assert.ok((b.usbOnly?.includes(name) ? b.onBoard : b.pins).includes(pin), `${b.id} ${name} ${role} ${pin}`);   // (an Uno R4 WiFi's SCI9, its USB's, on no header)
       assert.equal(new Set(Object.values(pins)).size, Object.keys(pins).length, `${b.id} ${name}`);
     }
     for (const pin of [...(b.inputOnly ?? []), ...(b.led ? [b.led] : []), ...Object.values(b.leds ?? {}).map(([p]) => p)]) assert.ok(b.pins.includes(pin) || b.onBoard?.includes(pin), `${b.id} ${pin}`);

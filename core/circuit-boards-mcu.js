@@ -9,7 +9,7 @@ import { explorerPart } from './explorer-boards.js';
 // an Uno, seen from above, its USB socket on the left: its digital header along its top edge (SCL, SDA, AREF, GND, D13…D8,
 // then D7…D0 after the header's gap), its power and analog headers along its bottom edge, 1.9 inch below, A5 under D0
 // (the real gap 0.16 inch, here 0.2: D7…D0 and the bottom headers 0.04 inch to the right of where they are)
-// an Uno R4 Minima (#10124) the same, its power header's first pin BOOT
+// an Uno R4 Minima or WiFi (#10124) the same, its power header's first pin BOOT
 function uno(id = 'arduino-uno') {
   const b = mcuBoard(id), r4 = id !== 'arduino-uno', V = { volts: b.vio };
   const top = ['SCL', 'SDA', 'AREF', 'GND', 'D13', 'D12', 'D11', 'D10', 'D9', 'D8', null, 'D7', 'D6', 'D5', 'D4', 'D3', 'D2', 'D1', 'D0'];
@@ -263,4 +263,4 @@ function esp8266(id, pads) {
 
 /** The processor boards as a circuit's parts, in core/circuit-boards.js BOARD_PARTS' order: the Arduinos, the ESP32s, the Picos
  *  (#5898), the micro:bit, the STM32 boards, the MSP430 LaunchPads, the Explorer 16/32 (#5484) and the PICDEMs. */
-export const MCU_BOARD_PARTS = [uno(), nano(), mega(), leonardo(), nano33(), uno('uno-r4-minima'), esp32(), esp32Devkit('esp32-c3-devkitm'), esp32Devkit('esp32-s3-devkitc'), xiao('xiao-esp32c3'), xiao('xiao-esp32s3'), supermini(), nanoEsp32(), esp8266('d1-mini', D1_MINI_PADS), esp8266('nodemcu-v1', NODEMCU_PADS), pico('pico'), pico('pico-w'), pico('pico2'), pico('pico2-w'), microbit(), bluepill(), blackpill(), nucleo('nucleo-f401re', 'NU'), nucleo('nucleo-f446re', 'NF'), launchpad('msp-exp430g2et', G2ET_HEADERS), launchpad('msp-exp430fr2433', FR2433_HEADERS), explorer('explorer-1632'), explorer('explorer-1632-dspic33'), explorer('explorer-1632-pic32'), picdem(), picdem4()];
+export const MCU_BOARD_PARTS = [uno(), nano(), mega(), leonardo(), nano33(), uno('uno-r4-minima'), uno('uno-r4-wifi'), esp32(), esp32Devkit('esp32-c3-devkitm'), esp32Devkit('esp32-s3-devkitc'), xiao('xiao-esp32c3'), xiao('xiao-esp32s3'), supermini(), nanoEsp32(), esp8266('d1-mini', D1_MINI_PADS), esp8266('nodemcu-v1', NODEMCU_PADS), pico('pico'), pico('pico-w'), pico('pico2'), pico('pico2-w'), microbit(), bluepill(), blackpill(), nucleo('nucleo-f401re', 'NU'), nucleo('nucleo-f446re', 'NF'), launchpad('msp-exp430g2et', G2ET_HEADERS), launchpad('msp-exp430fr2433', FR2433_HEADERS), explorer('explorer-1632'), explorer('explorer-1632-dspic33'), explorer('explorer-1632-pic32'), picdem(), picdem4()];

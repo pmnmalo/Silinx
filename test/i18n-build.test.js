@@ -223,7 +223,7 @@ test('#9907 a processor with nothing to run: told a file its board takes, every 
     picdem2plus: ['n: no firmware: a .hex of the project (its Build\'s or XC8\'s)', 'n: sem firmware: um .hex do projeto (o do seu Construir ou do XC8)'],
     picdem4: ['n: no firmware: a .hex of the project (its Build\'s or XC8\'s)', 'n: sem firmware: um .hex do projeto (o do seu Construir ou do XC8)'],
     pico: PICO, 'pico-w': PICO, pico2: PY, 'pico2-w': PY, 'esp32-devkitc': PY, 'esp32-c3-devkitm': PY, 'esp32-s3-devkitc': PY, 'xiao-esp32c3': PY, 'xiao-esp32s3': PY, 'esp32c3-supermini': PY, 'nano-esp32': PY, 'd1-mini': PY, 'nodemcu-v1': PY, 'microbit-v2': PY, 'nano-33-ble': PY,
-    'nucleo-f401re': BUILT, 'nucleo-f446re': BUILT, bluepill: BUILT, blackpill: BUILT, 'uno-r4-minima': BUILT, 'msp-exp430g2et': BUILT, 'msp-exp430fr2433': BUILT };
+    'nucleo-f401re': BUILT, 'nucleo-f446re': BUILT, bluepill: BUILT, blackpill: BUILT, 'uno-r4-minima': BUILT, 'uno-r4-wifi': BUILT, 'msp-exp430g2et': BUILT, 'msp-exp430fr2433': BUILT };
   for (const b of MCU_BOARDS) {
     const { errors } = systemPlan({ nodes: [{ id: 'n', kind: 'mcu', board: b.id, interfaces: [] }], links: [] });
     assert.deepEqual([errors, errors.map(t)], [[SAID[b.id]?.[0]], [SAID[b.id]?.[1]]], b.id);

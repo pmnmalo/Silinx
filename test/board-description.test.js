@@ -105,7 +105,7 @@ test('#5496 the pins that take 5 V, pin by pin, their condition and their source
 
 test('#5496 the Arduinos, 5 V boards all: every pin at 5 V, no 3.3 V chip\'s tolerance; from one to another no warning, each one\'s output on a 3.3 V board warned of', () => {
   const five = MCU_BOARDS.filter((b) => b.vio === 5).map((b) => b.id);
-  for (const id of ['arduino-uno', 'arduino-nano', 'arduino-mega', 'arduino-leonardo', 'uno-r4-minima']) assert.ok(five.includes(id), id);
+  for (const id of ['arduino-uno', 'arduino-nano', 'arduino-mega', 'arduino-leonardo', 'uno-r4-minima', 'uno-r4-wifi']) assert.ok(five.includes(id), id);
   const wire = (from, to, pin) => checkSystem({ nodes: [{ id: 'a', kind: 'mcu', board: from, firmware: 'a/a.hex', interfaces: [{ kind: 'gpio', name: 'g', dir: 'out', pins: ['D2'] }] },
     { id: 'b', kind: 'mcu', board: to, firmware: 'b/b.hex', interfaces: [{ kind: 'gpio', name: 'g', dir: 'in', pins: [pin] }] }], links: [{ id: 'w', kind: 'gpio', a: 'a.g', b: 'b.g' }] }).map((x) => x.message).filter((m) => /\d V/.test(m));
   for (const id of five) {
@@ -113,7 +113,7 @@ test('#5496 the Arduinos, 5 V boards all: every pin at 5 V, no 3.3 V chip\'s tol
     assert.equal(d.tolerance, null, id);
     assert.ok([...d.pins.values()].every((p) => p.volts === 5 && p.tolerant === null), id);
     if (!/^(arduino|uno)-/.test(id)) continue;
-    for (const to of ['arduino-uno', 'arduino-mega', 'arduino-leonardo', 'uno-r4-minima']) assert.deepEqual(wire(id, to, 'D3'), [], `${id} to ${to}`);
+    for (const to of ['arduino-uno', 'arduino-mega', 'arduino-leonardo', 'uno-r4-minima', 'uno-r4-wifi']) assert.deepEqual(wire(id, to, 'D3'), [], `${id} to ${to}`);
     assert.deepEqual(wire(id, 'pico', 'GP3'), ['w: a\'s D2, a 5 V output, drives b\'s GP3, a 3.3 V input of the Raspberry Pi Pico: the real board may be damaged; use a level shifter or a divider'], id);
   }
 });
@@ -195,7 +195,7 @@ test('#5496 the connectors as the boards\' documents have them, and none named o
   // (Nologo Tech's schematic: H1 from GPIO5, at the socket, H2 from GPIO0, at the antenna)
   assert.deepEqual([conns('esp32c3-supermini').H1.pins[0], conns('esp32c3-supermini').H2.pins[0]].map((p) => [p.no, p.name]), [[1, 'GPIO5'], [1, 'GPIO0']]);
   assert.deepEqual(conns('msp-exp430g2et').J2.pins.map((p) => p.no), [20, 19, 18, 17, 16, 15, 14, 13, 12, 11]);
-  for (const id of ['arduino-uno', 'arduino-nano', 'arduino-mega', 'arduino-leonardo', 'xiao-esp32c3', 'xiao-esp32s3', 'd1-mini', 'nodemcu-v1', 'nano-33-ble', 'uno-r4-minima', 'pico', 'bluepill', 'microbit-v2', 'cmod-a7']) assert.deepEqual(names(id), [], id);
+  for (const id of ['arduino-uno', 'arduino-nano', 'arduino-mega', 'arduino-leonardo', 'xiao-esp32c3', 'xiao-esp32s3', 'd1-mini', 'nodemcu-v1', 'nano-33-ble', 'uno-r4-minima', 'uno-r4-wifi', 'pico', 'bluepill', 'microbit-v2', 'cmod-a7']) assert.deepEqual(names(id), [], id);
   // (UG230, figs. 15-8 to 15-11: #8997)
   assert.deepEqual(names('s3e-starter'), ['J1', 'J2', 'J4']);
   assert.deepEqual([names('esp32-devkitc'), names('orangecrab'), names('papilio-one'), names('nexys2')], [['J2', 'J3'], ['J2', 'J1'], ['A', 'B', 'C'], ['JA', 'JB', 'JC']]);

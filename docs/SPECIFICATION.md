@@ -118,7 +118,7 @@ it is what its bench holds, any device kind on any bench.
 | Microcontroller: PIC32 (the Explorer 16/32 with its PIC32MX360F512L module) | C, built outside Silinx (Microchip's XC32) | Silinx's PIC32MX emulator, `packages/silinx-pic24`'s `pic32` (#5506) | a given `.hex` |
 | Microcontroller: PIC16 (the PICDEM 2 Plus, PIC16F877A; the PICDEM 4, PIC16F628A, or a PIC16F627A, PIC16F648A, PIC16F88, PIC16F819, PIC16F818, PIC12F675, PIC12F629, PIC16F676, PIC16F630 or PIC16F684) | C (Silinx's own compiler, #10325) | Silinx's mid-range core, `packages/silinx-pic24`'s `pic16` (#5506) | a `.hex`, its Build's or one made elsewhere (Microchip's XC8's) |
 | Microcontroller: STM32 (the Nucleo-F401RE, the Nucleo-F446RE, the Blue Pill, the Black Pill) | C with assembly (arm-none-eabi-gcc on the server, clang in the browser) | Silinx's Cortex-M emulator, `packages/silinx-cortexm` | a `.hex` (its `.elf` kept for the debugger) |
-| Microcontroller: RA4M1 (the Arduino Uno R4 Minima, #10124) | C with assembly (Silinx's clang) | Silinx's Cortex-M emulator, `packages/silinx-cortexm` | a `.hex` (its `.elf` kept for the debugger) |
+| Microcontroller: RA4M1 (the Arduino Uno R4 Minima and WiFi, #10124) | C with assembly (Silinx's clang) | Silinx's Cortex-M emulator, `packages/silinx-cortexm` | a `.hex` (its `.elf` kept for the debugger) |
 | Microcontroller: MSP430 (the G2ET LaunchPad, the FR2433 LaunchPad) | C with assembly (Silinx's msp430-elf-gcc) | Silinx's MSP430 emulator, `packages/silinx-msp430` | a `.hex` (its `.elf` kept for the debugger) |
 | CPU board: Arduino Nano 33 BLE Rev2 (nRF52840) | MicroPython | MicroPython in WebAssembly, Silinx's `machine`, its nrf port's (no Cortex-M4 emulated) | `.py` files |
 | CPU board: BBC micro:bit v2 | MicroPython | the ESP32's MicroPython in WebAssembly with Silinx's `microbit` module (no Cortex-M4 emulated) | a `.hex`: MicroPython's firmware with its `.py` files |
@@ -176,7 +176,7 @@ dsPIC33EP512MU810's shaded in its data sheet's pin diagram (37 of its 83 port pi
 internal pull-ups and pull-downs off, an F4's not in analog mode (all but the Black Pill's PA0 and PB5 and the
 Nucleo-F446RE's PA4 and PA5). The ESP32s', the ESP8266's, the nRF52840's (a Nano 33 BLE's) and the MSP430s' take none.
 Where no source has been read (the RP2040, the nRF52833, the FPGAs) it is not known, and the check takes the pin as
-one that does not. A 5 V board's pins (an Uno's, a Nano's, a Mega 2560's, a Leonardo's, an Uno R4 Minima's, a PICDEM 2
+one that does not. A 5 V board's pins (an Uno's, a Nano's, a Mega 2560's, a Leonardo's, an Uno R4's, a PICDEM 2
 Plus's, a PICDEM 4's) are at 5 V themselves: nothing to say of them there. The least voltage a pin reads high and the least its own
 high is (`vih`, `voh`) are there as well, by its chip and its I/O standard, pin by pin where its inputs differ (a
 PIC16's), where a data sheet was read; a processor's at its board's voltage, so that one chip on a 5 V board and on a
@@ -238,7 +238,7 @@ its pins, each with its level, whether it takes 5 V, where it is on them and, a 
 | Microcontroller | nRF52 (micro:bit) | BBC micro:bit v2 | MicroPython | made of its program and MicroPython's firmware | onto its MICROBIT drive |
 | Microcontroller | nRF52840 (Nano 33 BLE) | Arduino Nano 33 BLE Rev2 | MicroPython | — | over its raw REPL |
 | Microcontroller | STM32 | Nucleo-F401RE; Nucleo-F446RE; Blue Pill; Black Pill | C | compiled by arm-none-eabi-gcc (in the browser, clang) | by an ST-Link (SWD) |
-| Microcontroller | RA4M1 (Arduino Uno R4) | Arduino Uno R4 Minima | C | compiled by Silinx's clang | — |
+| Microcontroller | RA4M1 (Arduino Uno R4) | Arduino Uno R4 Minima; Arduino Uno R4 WiFi | C | compiled by Silinx's clang | — |
 | Microcontroller | MSP430 (LaunchPad) | MSP-EXP430G2ET; MSP-EXP430FR2433 | C | compiled by Silinx's msp430-elf-gcc | by its eZ-FET (Spy-Bi-Wire) |
 | Co-design device | Zynq-7000 | Digilent Zybo Z7; Digilent Arty Z7; Digilent PYNQ-Z1; TUL PYNQ-Z2; Digilent Cora Z7 | VHDL; Verilog | the Silinx toolchain (3 of its 7 parts); AMD Vivado | over JTAG |
 
@@ -1331,6 +1331,34 @@ Renesas RA4M1. Its device kind is `mcu:ra4m1`; in New Project it is an Arduino (
   architecture (`core/device-change-mcu.js`).
 - **Programming** it is not made yet: Program says so and names its `.hex`. An Uno's shield part (#6321) is not placed on it yet.
 
+### The Arduino Uno R4 WiFi
+
+An Arduino Uno R4 WiFi (`board: 'uno-r4-wifi'`, #10124) is the Minima's RA4M1 on another board, with an ESP32-S3 and a matrix of
+96 LEDs. What is said of the Minima above holds, its engine, its build, its memory, its levels and its language, but for:
+
+- **Its pins** have the header's same names, ten of them on other pins of the part (`core/uno-r4-pins.js`, its schematic's,
+  ABX00087): L, on D13, is P102; D11 and D12 are P411 and P410, not the debugger's.
+- **Its serial port** is its USB's: the UART SCI9 on P109 (TX) and P110 (RX), pins on no header, which its ESP32-S3 passes on to the
+  USB. On the bench the ESP32-S3 is taken as a plain wire between them, and said so; its terminal is `<id>.usb`. A cable from
+  SCI9 to another device is refused by Check Bench: no such wire can be made on the board. D1 and D0 are the UART
+  SCI2's, a second port, free for a cable.
+- **Its TX and RX LEDs** are on at 0: TX on P109, RX on what the USB sends to P110 (off with no terminal there).
+- **Its LED matrix**, 8 rows of 12 red LEDs, is live. Its LEDs are between eleven pins of the part (P003, P004, P011, P012, P013,
+  P015, P204, P205, P206, P212, P213, on no header), each from one pin to another, on while the first is at 1 and the second
+  at 0; the program scans them (`core/uno-r4-matrix.js`). Each LED is drawn as bright as its share of the last 50 ms against 1/96,
+  that of an LED scanned alone: that much or more is fully lit, less is dimmer. No threshold makes a dimmed matrix look full.
+  It costs only while its pins are driven: a program that leaves them alone runs as fast as without a matrix.
+- **Change…** offers it for a Minima, and a Minima for it, their part being the same. The program is kept as it is: ten of the header's pins
+  are others of the part, so one that drives D13 as P111 is to be changed by hand.
+- **Not simulated, and said** in its fidelity notes: the ESP32-S3 (its Wi-Fi, its Bluetooth, its own program: nothing answers on
+  SCI1), the Qwiic connector, the battery pin (VRTC) and OFF. They are drawn. The Qwiic connector and the
+  ESP32-S3's header are at 3.3 V on the board; neither is a pin of its part on the bench.
+- **Its drawing** (`web/js/emulator-arduino-r4-wifi.js`) has its parts where Arduino's full pinout of the ABX00087 has them.
+
+**Show inside** draws both boards' RA4M1 in its LQFP64 (its data sheet's pins, R01DS0355), wired to the header, the LEDs and, on
+the WiFi, the matrix's eleven lines and the ESP32-S3's UART. The boards' documents do not say how the chip is turned on them: it is drawn
+as its wires are the shortest.
+
 ### The MSP430 LaunchPads
 
 An MSP-EXP430G2ET (`board: 'msp-exp430g2et'`) or an MSP-EXP430FR2433 (`board: 'msp-exp430fr2433'`) is a microcontroller
@@ -1929,7 +1957,7 @@ project's devices (#5414, #5416's phase 2).
 | Device | Holds | Board |
 |---|---|---|
 | FPGA | a module of the project (HDL or a drawing) as the device's top | a Silinx board and its pins |
-| Microcontroller | its program: C, C++, an Arduino sketch or assembly built by its toolchain (Build), MicroPython or CircuitPython (`.py`), or a given `.hex` / `.elf` / `.uf2` | Arduino Uno / Nano (ATmega328P), Mega 2560 (ATmega2560, #10121), Leonardo (ATmega32U4, #10121), Arduino Uno R4 Minima (RA4M1, #10124), the Explorer 16/32 (PIC24FJ1024GB610, #5484; with its dsPIC33EP512MU810 or its PIC32MX360F512L module, #5506), the PICDEM 2 Plus (PIC16F877A, #5506) and PICDEM 4 (PIC16F628A, #10068), Raspberry Pi Pico, Pico W, Pico 2 and Pico 2 W, ESP32 DevKitC, ESP32-C3 and ESP32-S3, XIAO ESP32C3 and ESP32S3, ESP32-C3 SuperMini, Arduino Nano ESP32, LOLIN D1 mini, NodeMCU DevKit v1.0, Arduino Nano 33 BLE Rev2, BBC micro:bit v2, Nucleo-F401RE, Nucleo-F446RE, Blue Pill and Black Pill (STM32), MSP-EXP430G2ET and MSP-EXP430FR2433 (`core/bench-doc.js` MCU_BOARDS) |
+| Microcontroller | its program: C, C++, an Arduino sketch or assembly built by its toolchain (Build), MicroPython or CircuitPython (`.py`), or a given `.hex` / `.elf` / `.uf2` | Arduino Uno / Nano (ATmega328P), Mega 2560 (ATmega2560, #10121), Leonardo (ATmega32U4, #10121), Arduino Uno R4 Minima and WiFi (RA4M1, #10124), the Explorer 16/32 (PIC24FJ1024GB610, #5484; with its dsPIC33EP512MU810 or its PIC32MX360F512L module, #5506), the PICDEM 2 Plus (PIC16F877A, #5506) and PICDEM 4 (PIC16F628A, #10068), Raspberry Pi Pico, Pico W, Pico 2 and Pico 2 W, ESP32 DevKitC, ESP32-C3 and ESP32-S3, XIAO ESP32C3 and ESP32S3, ESP32-C3 SuperMini, Arduino Nano ESP32, LOLIN D1 mini, NodeMCU DevKit v1.0, Arduino Nano 33 BLE Rev2, BBC micro:bit v2, Nucleo-F401RE, Nucleo-F446RE, Blue Pill and Black Pill (STM32), MSP-EXP430G2ET and MSP-EXP430FR2433 (`core/bench-doc.js` MCU_BOARDS) |
 | Circuit | a `.circ.json` (breadboards, 74xx, an Arduino on a breadboard) | — |
 | Instrument | a serial terminal, an MQTT broker (a potentiometer, a sensor, an OLED or a servo is a part of the bench's circuit) | — |
 | Zynq (with its roadmap) | the PS's program and the PL's module | Zybo Z7, Arty Z7, PYNQ-Z1, PYNQ-Z2, Cora Z7 |
@@ -2122,7 +2150,7 @@ STM32F411CE and the STM32F446RE, each its own: at 5 V the ATmega328P (an Uno, a 
 ATmega32U4 (a Leonardo) 1.9 V, so it reads a Basys2's high; on a board at 3.3 V the ATmega328P needs 1.98 V (0.6 VCC)
 and the ATmega32U4 1.56 V (0.2 VCC + 0.9 V); a PICDEM 2 Plus's PIC16F877A 2 V on RB0 to RB7 and on RA0 to RA3 and RA5
 (its TTL inputs), 3.5 V on RC3 and RC4, 4 V on its others (its Schmitt triggers), a PICDEM 4's PIC16F628A 2 V on RB0
-to RB7 and 4 V on RA0 to RA7, so that a 3.3 V board's high is warned of there; an Arduino Uno R4 Minima's RA4M1 needs
+to RB7 and 4 V on RA0 to RA7, so that a 3.3 V board's high is warned of there; an Arduino Uno R4's RA4M1 (the Minima's, the WiFi's) needs
 4 V on every pin (0.8 VCC) and gives 4.2 V, so every 3.3 V board's high is warned of there: the data sheet's guarantee,
 not a measurement (#10124); an ESP32-C3, an ESP32-S3 and an ESP8266
 give 2.64 V at least at 3.3 V, an Uno's input not surely read high; a Black Pill's and a Nucleo-F446RE's pins need
@@ -2542,7 +2570,7 @@ a degree). Every board's LEDs, switches, buttons and digits are drawn on the ben
 are known, each its issue (#8368). The processor boards' own LEDs and buttons are drawn and live there too (#8366,
 `web/js/circuit-draw-mcu.js`): the micro:bit's display, its 25 LEDs lit at their brightness, and its buttons A and B (low
 while pressed, on a pin no wire uses; floating once let go), the MSP430 LaunchPads' LEDs (the G2ET's D1, D2 and RGB D3, its
-three colours side by side; the FR2433's LED1 and LED2) and buttons (S1; S1 and S2), the Nucleos' B1, the Arduino Uno R4 Minima's TX and RX LEDs (on at 0, #10124), each button
+three colours side by side; the FR2433's LED1 and LED2) and buttons (S1; S1 and S2), the Nucleos' B1, the Arduino Uno R4 Minima's and WiFi's TX and RX LEDs (on at 0, #10124) and the WiFi's LED matrix (96 LEDs, each as bright as it is lit), each button
 pressed while held and held for its processor as the Explorer's (`bd-btn`, by its name). Each of these parts has its tip, its name and
 its pin, as the old Try it view's (#8517, `web/js/circuit-draw-tips.js`): the Explorer's "LED D3 (RA0)", "Button S3
 (RD6)", its LCD's (its PMP's pins), R6's and the TC1047A's; a LaunchPad's "D1 (P1.0)", "S1 (P1.3, 0 while pressed)"; the
@@ -5755,6 +5783,9 @@ The Arduino Uno R4 Minima's (`blinky-unor4` … `uart-unor4`, #10124) are the ST
 the LEDs' and the LCD's own): BTN0..BTN3 on D2..D5, SW0..SW3 on D6..D9, SER on D10, SRCLK on D11, RCLK on D12; blinky lights L
 at each odd step. `board.c` makes D11 and D12 pins of their port (they are the JTAG's TDO and TDI after a reset). `uart-unor4`
 runs on SCI2 (D1, D0), its terminal `unor4.usb`. They ship no `.hex`: Silinx's clang builds each when it first runs.
+The Arduino Uno R4 WiFi's (`blinky-unor4wifi` … `uart-unor4wifi`, #10124) are the same on the same shield and the same header
+pins, by its own `board.c`: its outputs are on two ports (D11 and D12 on port 4), and `uart-unor4wifi` runs on SCI9, its USB's
+serial port, its terminal `unor4wifi.usb`.
 `test/processor-examples.test.js` runs each one,
 `test/ui/processor-examples.test.js` makes them in New Project.
 
