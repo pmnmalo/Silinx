@@ -11,6 +11,7 @@ its fixed sites.
 | `xc3s250ecp132-4.json.gz` | XC3S250E, CP132 package (any speed grade) | Digilent Basys2-250 |
 | `xc3s500efg320-4.json.gz` | XC3S500E, FG320 package (any speed grade) | Digilent Nexys2-500, Xilinx Spartan-3E Starter Kit |
 | `xc3s1200efg320-4.json.gz` | XC3S1200E, FG320 package (any speed grade) | Digilent Nexys2-1200 |
+| `xc3s1600efg320-4.json.gz` | XC3S1600E, FG320 package (any speed grade) | Pano Logic G1; not offered yet, in no package or release (#10099) |
 | `xc6slx16csg324-3.json.gz` | XC6SLX16, CSG324 package (any speed grade) | Digilent Nexys3 |
 | `xc6slx45csg324-3.json.gz` | XC6SLX45, CSG324 package (any speed grade) | Digilent Atlys (the same) |
 | `xc6slx9csg324-3.json.gz` | XC6SLX9, CSG324 package (any speed grade) | Numato Mimas V2 (the bitstream's format so far: #7066) |

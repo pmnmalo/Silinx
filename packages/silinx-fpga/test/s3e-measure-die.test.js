@@ -169,10 +169,10 @@ test('clock-rows: a row\'s bit is the one all its switches share; none, several,
 });
 
 test('db.mjs: the parts are the database\'s, one of one\'s own with SILINX_BITDB; a file\'s source names the die and its day (#10099)', () => {
-  assert.deepEqual(dbParts(DB_DIR), ['xc3s100ecp132-4', 'xc3s250ecp132-4', 'xc3s500efg320-4', 'xc3s1200efg320-4']);
+  assert.deepEqual(dbParts(DB_DIR), ['xc3s100ecp132-4', 'xc3s250ecp132-4', 'xc3s500efg320-4', 'xc3s1200efg320-4', 'xc3s1600efg320-4']);
   temp(dir => {
     for (const f of fs.readdirSync(DB_DIR).filter(x => x.endsWith('.json') && !x.startsWith('xc3s500e-'))) fs.copyFileSync(path.join(DB_DIR, f), path.join(dir, f));
-    assert.deepEqual(dbParts(dir), ['xc3s100ecp132-4', 'xc3s250ecp132-4', 'xc3s1200efg320-4']);
+    assert.deepEqual(dbParts(dir), ['xc3s100ecp132-4', 'xc3s250ecp132-4', 'xc3s1200efg320-4', 'xc3s1600efg320-4']);
     const r = spawnSync(process.execPath, ['--input-type=module', '-e', `import { DB_DIR, hasBitDb } from ${JSON.stringify(new URL('../research/s3e-bitstream/db.mjs', import.meta.url).href)}; console.log(JSON.stringify([DB_DIR, hasBitDb('xc3s500e'), hasBitDb('xc3s250e')]))`], { env: { ...process.env, SILINX_BITDB: dir }, encoding: 'utf8' });
     assert.deepEqual(JSON.parse(r.stdout), [dir, false, true], r.stderr);
   });
