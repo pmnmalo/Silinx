@@ -37,7 +37,7 @@ test('#6641 new_project on the Tang Nano 20K; set_design_properties: an example\
     + 'Its device\'s folder basys2/ renamed tangnano20k/ with its board.\n'
     + 'its bench bench.circ.json: its Digilent Basys2 the Sipeed Tang Nano 20K now, where it was\n'
     // (its LEDs its own LED0..LED5 first, active low, #8481, #8770)
-    + "tangnano20k/src/top.vhd: CLK_HZ = 27_000_000, LED_LOW = true, the Sipeed Tang Nano 20K's clock, inputs and LEDs (the defaults of its generics).\n"
+    + "tangnano20k/src/top.vhd: CLK_HZ = 27_000_000, LED_LOW = true, LED_COUNT = 6, the Sipeed Tang Nano 20K's clock, inputs and LEDs (the defaults of its generics).\n"
     + "Device set to gw2ar-18c-8-qn88 (board tangnano20k); synthesis tool silinx; tangnano20k/constraints/top.cst written from the tangnano20k's pins.");
   const pins = [['clk', 4], ...[55, 49, 86, 72].map((p, i) => [`sw[${i}]`, p]), ['btn[0]', 88], ['btn[1]', 87], ...[15, 16, 17, 18, 19, 20, 51, 48].map((p, i) => [`led[${i}]`, p]),   // (led<0..5> its LED0..LED5, #8481, #8770)
     ...[73, 74, 75, 85, 77, 27, 28].map((p, i) => [`seg[${i}]`, p]), ['dp', 25], ...[42, 41, 56, 54].map((p, i) => [`an[${i}]`, p])];

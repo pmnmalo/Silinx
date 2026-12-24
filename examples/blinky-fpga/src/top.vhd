@@ -7,7 +7,7 @@
 --   btn  : btn(1) = faster, btn(0) = slower (8 speeds, from 80 to 0.6 steps per second;
 --          the speed control is the ASM chart speed_ctrl.asm.json: button synchronisers,
 --          debouncers, speed state machine and step divider in one chart)
---   led  : LD0..LD7
+--   led  : LD0..LD7 (the light moves on the first LED_COUNT, those the board has)
 --   display: the steps of the LED pattern, counted in decimal from 0000 to 9999 (then 0000 again;
 --          sw(0) resets it, a pause stops it): the BCD counter bcd_counter.vhd on the 4-digit
 --          7-segment display, multiplexed by sevenseg.v (one digit per ms)
@@ -23,6 +23,7 @@ entity top is
               BTN_LOW : boolean := false;           -- true: the board's buttons read '0' when pressed
               SW_LOW  : boolean := false;           -- true: the board's switches read '0' when on
               LED_LOW : boolean := false;           -- true: the board's LEDs light at '0'
+              LED_COUNT : integer := 8;             -- the board's own LEDs the light moves on (2 to 8)
               AN_LOW  : boolean := true );          -- true: the board's digit enables light a digit at '0'
     -- speed after reset: level 5 of speed_ctrl = 80 / 2**5 = 2.5 steps per second
     Port ( clk : in  STD_LOGIC;
@@ -77,6 +78,7 @@ begin
                    tick => tick, step => speed_step );
 
     u_knight : entity work.knight
+        generic map ( LED_COUNT => LED_COUNT )
         port map ( clk => clk, rst => swOn(0), step => step, mode => swOn(1), leds => leds );
 
     u_count : entity work.bcd_counter

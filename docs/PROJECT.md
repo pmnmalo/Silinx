@@ -774,8 +774,10 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   example's own): in New Project, choosing an example (before or after the board, the device or the Preferred Language)
   changes none of them; the project is made for the board and device the user set (None Specified: no board, its chip
   on its bench), its pins the board's and its top's generics the board's clock and levels (#36, #3710; the LEDs' level,
-  LED_LOW, #8481: true where the board's own LEDs come first, active low, an example's LEDs then lit at '0'; its test bench
-  sets in its instance the clock it gives, CLK_HZ, and the levels it drives and reads, BTN_LOW, SW_LOW, LED_LOW, AN_LOW, so it
+  LED_LOW, #8481: true where the board's own LEDs come first, active low, an example's LEDs then lit at '0'; how many of its
+  `led` are the board's own, LED_COUNT, #10321: blinky-fpga's moving light turns back at the last one, six on the Tang Nano
+  20K, four on an Arty A7; 8 where they are all on a header or a Pmod, or fewer than four are the board's and a header takes the others; its test bench
+  sets in its instance the clock it gives, CLK_HZ, and the levels it drives and reads, BTN_LOW, SW_LOW, LED_LOW, LED_COUNT, AN_LOW, so it
   passes whatever the board's or the bench's, #8122; **gates-fpga, a schematic, has no generic**: where the switches its
   `sw` goes on read '0' when on, the Mimas V2's, the Elbert V2's and the Certus-NX Versa's, and there only, its drawing has
   a 4-bit inverter, `inv_sw`, between its port `sw` and its gates; where the LEDs its `led` goes on light at '0', the OrangeCrab +

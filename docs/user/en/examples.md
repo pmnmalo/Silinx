@@ -67,7 +67,7 @@ LEDs and the 4-digit display are the design's.
 |---|---|---|
 | **gates-fpga** | a schematic | logic gates on the board: the switches in, two LEDs out |
 | **traffic-fpga** | a state diagram, a truth table, VHDL and Verilog | a pedestrian crossing: the cars' green until a pedestrian presses the button, the seconds left to cross on the display |
-| **blinky-fpga** | VHDL and Verilog in one design, an ASM chart | the clock divided: a knight rider or a binary counter on the LEDs, eight speeds set with the buttons (the ASM chart) |
+| **blinky-fpga** | VHDL and Verilog in one design, an ASM chart | the clock divided: a knight rider (over the LEDs the board has, eight at most) or a binary counter on the LEDs, eight speeds set with the buttons (the ASM chart) |
 | **pong-fpga** | Verilog | a game for two on the LEDs, the score on the display: buttons debounced, a ball that gets faster |
 | **stopwatch-fpga** | VHDL, a block RAM, the multipliers | a stopwatch with up to 1023 laps kept in a block RAM, its digits found by multiplications instead of a divider |
 | **clock-fpga** | Verilog | a digital clock set with the buttons, its decimal point blinking every second |
