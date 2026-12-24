@@ -128,6 +128,7 @@ export function evalE(n, ctx) {
       if (!r) return [];
       return Array.from({ length: r.len }, (_, j) => arr[r.off + j] ?? (et.kind === 'array' ? [] : V.allX(et.w, et.s)));
     }
+    case 'turn': return turnVal(evalE(n.a, ctx), n.a.t, n.t);   // (an array's value for one of the opposite direction, #10271)
     case 'afill': return evalE(n.a, ctx);   // (others => v) into a slice of run-time bounds: each element
     case 'dslice': {
       const b = evalE(n.base, ctx), l = evalE(n.left, ctx), r = evalE(n.right, ctx);
@@ -274,6 +275,19 @@ export function sameDeep(a, b) {
   if (isStr(a) || isStr(b)) return isStr(a) && isStr(b) && a.str === b.str;
   if (V.isObj(a) || V.isObj(b)) return a === b;   // (a class's handle, a virtual interface's: the same one, #8836)
   return V.same(a, b) && a.w === b.w;
+}
+
+// Arrays whose elements correspond left to right (IEEE 1076 on assignments and associations, 1800-2017 7.6), of opposite
+// directions, or arrays of such arrays: a value is kept from its lowest index, so one's is the other's turned (#10271)
+// (a SystemVerilog dynamic array or queue: its elements from 0 up)
+export const opposed = (a, b) => isRow(a) && isRow(b) && (turnsAt(a, b) || opposed(a.elem, b.elem));
+const isRow = t => t?.kind === 'queue' || (t?.kind === 'array' && !t.fields && t.desc !== undefined);
+const turnsAt = (a, b) => !!a.desc !== !!b.desc && (a.len > 1 || a.kind === 'queue' || !!a.dynamic);
+/** v, a value of array type a, as one of type b keeps it. */
+export function turnVal(v, a, b) {
+  if (!Array.isArray(v) || !opposed(a, b)) return v;
+  const r = v.map(e => turnVal(e, a.elem, b.elem));
+  return turnsAt(a, b) ? r.reverse() : r;
 }
 
 export function psliceLo(t, start, w, dir) {
@@ -547,7 +561,7 @@ function callFunction(n, ctx) {
     // output / inout arguments: their final values into the actuals (blocking)
     if (n.outTargets) f.params.forEach((p, k) => {
       const L = n.outTargets[k];
-      if (L && p.i != null) doAssign({ target: L, value: { k: 'c', val: frame[p.i], t: p.t }, nb: false }, ctx);
+      if (L && p.i != null) doAssign({ target: L, value: { k: 'c', val: turnVal(frame[p.i], p.t, L.t), t: p.t }, nb: false }, ctx);
     });
     return Array.isArray(val) || val instanceof Map || isStr(val) || V.isObj(val) ? val : fit(val, f.retT.w, f.retT.s);
   } finally { ctx.depth--; done?.(); }
@@ -713,7 +727,7 @@ export function* exec(s, ctx) {
         s.args.forEach((a, k) => {
           const p = f.params[k];
           if (p && !p.alias && p.dir !== 'in' && s.outTargets[k]) {
-            doAssign({ target: s.outTargets[k], value: { k: 'c', val: frame[p.i], t: p.t }, nb: p.sigNb || false }, ctx);
+            doAssign({ target: s.outTargets[k], value: { k: 'c', val: turnVal(frame[p.i], p.t, s.outTargets[k].t), t: p.t }, nb: p.sigNb || false }, ctx);
           }
         });
         return;

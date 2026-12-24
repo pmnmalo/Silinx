@@ -245,6 +245,8 @@ export function mountValues(ctx) {
         if (n.cb) fail(`SystemVerilog's clocking block ${n.cb.name} cannot be synthesized: it belongs to a test bench`, n);   // (#8836)
         fail(`SystemVerilog's class '${(n.t.cls ?? n.obj?.t.cls ?? n.args?.[0].t.cls ?? n.args?.[1].t.cls)?.name}' cannot be synthesized: it belongs to a test bench`, n); break;   // (#8804)
       case 'svq': fail(n.op === 'am' ? `SystemVerilog's array method ${n.m}() cannot be synthesized: it belongs to a test bench` : 'a SystemVerilog dynamic array or queue cannot be synthesized: it belongs to a test bench', n); break;
+      // (an array for one of the opposite direction, #10271: whole, as its array is)
+      case 'turn': e(n.a, ctx); fail('an array of the opposite direction used as a whole value', n); break;
       case 'aslice': case 'daslice': fail('array slices (a part of an array of vectors) are not supported by the open synthesis', n); break;
       // (as XST refuses an assignment inside an expression; the statement n++; is synthesized, #8809)
       case 'incdec': {

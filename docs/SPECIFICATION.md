@@ -2564,6 +2564,12 @@ including file's messages name the including file.
   of the other direction too (`words(1 downto 0)`: `m(4)` in `n(1)`), its elements copied one by one; XST reads both the
   same way. An `inout` port of the other direction is refused ("inout port 'n' of 'u' goes against the direction of its actual: not supported for an array of
   vectors"). The same for SystemVerilog's unpacked arrays (`[0:1]`, `[1:0]`).
+- **An array taken whole by one of the opposite direction** (#10271): its elements correspond left to right, as an array port's do and as
+  XST reads them: with `w : words(4 to 5)` and `s : words(1 downto 0)`, `s <= w` gives `s(1)` the value of `w(4)`. The same for a variable, an
+  initial value, a slice, a subprogram's parameter (in, out or inout) and result, a generic, a conditional or a selected assignment, and for `=` and
+  `/=`; for SystemVerilog's unpacked arrays (`[0:1]`, `[1:0]`; arrays of arrays, each range on its own), its classes' and, in a test bench, its
+  dynamic arrays and queues. The synthesis takes the copies between signals and variables, a constant, a slice, and a procedure's
+  out and inout parameters; elsewhere it refuses an array used whole, whatever its direction ("array w used as a whole value").
 - **$bits and $typename** (#8665, IEEE 1800-2017 20.6): their argument a value or a type, `$bits(byte)` (8),
   `$bits(logic [5:0])` (6); `$typename(x)` is the type's name: a class's (its specialization's, `c#(int)`), an integral
   keyword's (`int`, `integer`, `byte`, `shortint`, `longint`), else its packed form, `bit [3:0]`, `logic signed [7:0]`,

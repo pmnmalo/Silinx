@@ -14,7 +14,7 @@ import {
   BIT, BOOL, CHAR, ElabError, INT, PHYS, REAL, STR, TIME, charConst, constOf, ctxSize, defaultValue, diag, elabType,
   enumChar, evalRange, fold, isConstNode, locNode, newSignal, packageScope, probeCtx, scalarBounds, stdTypeName, strVec, vecT, vsize,
 } from './elaborate.js';
-import { bindBuiltin, bindCall, bindVlogCall, compareStrings, ownVector, positional, stringOf, svMethod } from './elab-call.js';
+import { bindBuiltin, bindCall, bindVlogCall, compareStrings, ownVector, positional, stringOf, svMethod, turnTo } from './elab-call.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 export { BUILTIN_SUBPROGRAMS, TEXTIO_PROCS, aggregateParamType, bindTextio, boundFunction, checkCallNesting, pickOverload, positional } from './elab-call.js';
 
@@ -86,7 +86,7 @@ export function bindExpr(E, e, expect = null, loc) {
   const n = bindExpr0(E, e, expect, loc);
   // (an integral value where a SystemVerilog string is expected, {3{"ab"}}, 8'h41: its text, #8782)
   if (expect?.kind === 'str' && E.lang === 'verilog' && (n.t.kind === 'logic' || n.t.kind === 'int')) return stringOf(n);
-  return n;
+  return expect ? turnTo(n, expect) : n;   // (its elements left to right, #10271)
 }
 
 /** e bound where type t takes its value, as an assignment's (an element of an array, a property, a queue's push): sized
@@ -593,7 +593,7 @@ function cond1(E, c, a, b) {
   // (Verilog: signed only when both operands are, even at the same width)
   const sameSign = !!a.t.s === !!b.t.s || E.lang === 'vhdl';
   let t = a.t.kind === b.t.kind && a.t.w === b.t.w && sameSign ? a.t : vecT(w, a.t.s && b.t.s);
-  if (a.t.kind === 'array' || a.t.kind === 'str') t = a.t;
+  if (a.t.kind === 'array' || a.t.kind === 'str') { t = a.t; b = turnTo(b, t); }
   // (handles, c ? h : null: the class's handle, #8665)
   if (['class', 'null', 'vif'].includes(a.t.kind) || ['class', 'null', 'vif'].includes(b.t.kind)) t = a.t.kind === 'null' ? b.t : a.t;
   // VHDL `x when c else y`: a condition that is not true selects the else value
@@ -639,7 +639,7 @@ function bindBinary1(E, e, expect, loc, a) {
   if (fp && CMP.has(o)) return { k: 'bin', o, a, b, t: E.lang === 'vhdl' ? BOOL : BIT, fp };
   if (fp && (ARITH.has(o))) return { k: 'bin', o, a, b, t: a.t.kind === 'time' || b.t.kind === 'time' ? TIME : REAL, fp };
   if (CMP.has(o)) {
-    if (E.lang === 'vhdl' && a.t.kind === 'enum' && b.k === 'c') b = { ...b, t: a.t };
+    if (a.t.kind === 'array' || a.t.kind === 'queue') b = turnTo(b, a.t); else if (E.lang === 'vhdl' && a.t.kind === 'enum' && b.k === 'c') b = { ...b, t: a.t };
     if (E.lang === 'vhdl') { a = strAsLogic(a, b); b = strAsLogic(b, a); [a, b] = mixedSign(a, b); }
     // std_logic_1164 '=' on std_logic_vector (no std_logic_unsigned / _signed): arrays of
     // different lengths are never equal (IEEE 1076 §9.2.3)
