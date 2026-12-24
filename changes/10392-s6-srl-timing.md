@@ -10,9 +10,10 @@ In detail:
   through the slice's bypass, its address and its write enable were in no path. Two cascaded SRLC32E on the same routing: 1.96 ns
   reported before, 3.30 now, 3.25 by ISE. The delays are ISE's, on seven designs; three designs of shift registers kept out of the
   fit have the same delays, and periods 1.4 to 2.9 % above ISE's.
-- **A LUT RAM's delays (#10392)** after a write, through its F7 and F8 and before the clock, by the way its data comes in, are ISE's in
-  place of a LUT's and a flip-flop's. The two LUT RAM designs measured were both in the fit: no design kept out checks these yet. Seven
-  setups were measured at one speed grade only, the other's scaled from it.
+- **A LUT RAM's delays (#10392)** after a write, through its F7 and F8 and for the data before the clock, by the way it comes in, are
+  ISE's in place of a LUT's and a flip-flop's. Two LUT RAM designs measured were both in the fit; a third, kept out, has periods 1.7
+  and 0.6 % above ISE's at the two speed grades. Five data setups were measured at one speed grade only, the other's scaled from it.
+  The write address keeps the setup it had, a LUT's, never shorter than ISE's: its own, by pin, are #10450's.
 - **A second flip-flop's output** through the slice's multiplexer has its own delay, 0.46 ns, not the first's 0.41.
 - nextpnr's routing step is given the shift registers' and the second flip-flops' delays, so the examples that have them route
   otherwise: over 24 examples and boards, three placements each, 22 periods are longer, 22 shorter and 28 the same (0.9 % longer on

@@ -159,7 +159,7 @@ test('sliceArcs6: a LUT RAM\'s read as a LUT\'s, its write before the clock and 
   const slice = o => ({ type: 'SLICEM', cfg: Object.entries(o).map(([attr, value]) => ({ attr, name: '', value })) });
   const ram = slice({ C6RAMMODE: 'DPRAM64', D6RAMMODE: 'DPRAM64', CLKINV: 'CLK_B' }), r = sliceArcs6(ram, T, ['C1', 'D1', 'DX', 'CE']);
   assert.deepEqual(r.comb, [['C1', 'C', T.Tilo], ['D1', 'D', T.Tilo]]);
-  assert.deepEqual(r.setup, [['D1', T.TasRam], ['DX', T.TasRamX], ['CE', T.Tceck]]);
+  assert.deepEqual(r.setup, [['D1', T.Tas], ['DX', T.Tas], ['CE', T.Tceck]]);
   assert.deepEqual(r.clkToOut, [['C', T.TshckoRam], ['D', T.TshckoRam]]);
   const wide = sliceArcs6(slice({ A6RAMMODE: 'SPRAM64', B6RAMMODE: 'SPRAM64', AOUTMUX: 'F7' }), T, ['A1', 'B1', 'AX']);
   assert.deepEqual([wide.comb.filter(a => a[1] === 'AMUX' && /\d/.test(a[0])).map(a => a[0]), wide.clkToOut.map(a => a[0])], [['A1', 'B1'], ['A', 'AMUX', 'B']]);

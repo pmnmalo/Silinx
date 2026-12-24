@@ -43,10 +43,17 @@ test('a LUT RAM: the word written at its output, its F7 and F8 by their own dela
   assert.deepEqual(r.clkToOut.filter(a => a[0] === 'BMUX'), [['BMUX', 1.296]]);
   assert.deepEqual(r.comb.filter(a => a[1] === 'BMUX' && /1$/.test(a[0])), [['A1', 'BMUX', 0.481], ['D1', 'BMUX', 0.481]]);
   const worst = Object.fromEntries(['DX', 'BX', 'D1', 'CE'].map(p => [p, Math.max(...r.setup.filter(s => s[0] === p).map(s => s[1]))]));
-  assert.deepEqual(worst, { DX: 0.725, BX: 0.153, D1: 0.01, CE: S6_SPEED_2.arcs.Tceck });
+  assert.deepEqual(worst, { DX: 0.725, BX: 0.373, D1: 0.373, CE: S6_SPEED_2.arcs.Tceck });
+  // (the write address, on a pin or a bypass, is never under trce's slowest pin's, D6: 0.279 ns at -3, 0.313 at -2, #10450)
+  for (const [m, d6] of [[S6_SPEED_3, 0.279], [S6_SPEED_2, 0.313]]) {
+    for (const t of ['CLEXM lm', 'CLEXL lm']) {
+      const { setup } = sliceArcs6(wide, { ...m.arcs, ...m.arcs.classes[t] }, ['D6', 'BX', 'CX']);
+      for (const p of ['D6', 'BX', 'CX']) assert.ok(Math.max(...setup.filter(s => s[0] === p).map(s => s[1])) >= d6, `${p} ${t}`);
+    }
+  }
   // (its own bypass, and A's through B's; the pin of its own)
   const two = sliceArcs6(slice({ A6RAMMODE: 'DPRAM64', B6RAMMODE: 'DPRAM64', C6RAMMODE: 'DPRAM64', ADI1MUX: 'BDI1', BDI1MUX: 'BX', CDI1MUX: 'CX' }), T, ['BX', 'CX', 'AI']);
-  assert.deepEqual([two.setup.filter(s => s[0] === 'BX').map(s => s[1]).sort(), two.setup.find(s => s[0] === 'CX'), two.setup.find(s => s[0] === 'AI')], [[0.122, 0.204, 0.486], ['CX', 0.204], ['AI', 0.044]]);
+  assert.deepEqual([two.setup.filter(s => s[0] === 'BX').map(s => s[1]).sort(), two.setup.find(s => s[0] === 'CX'), two.setup.find(s => s[0] === 'AI')], [[0.204, T.Tas, 0.486], ['CX', 0.204], ['AI', 0.044]]);
   assert.deepEqual(two.clkToOut, [['A', 0.902], ['B', 0.902], ['C', 0.902]]);
 });
 

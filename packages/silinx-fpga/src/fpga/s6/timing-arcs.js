@@ -9,7 +9,7 @@ const LETTERS = ['A', 'B', 'C', 'D'];
 export const ARC_DEFAULTS = { Tilo: 0.235, TiloMux: 0.261, Topab: 0.45, Topcyb: 0.375, Tbyp: 0.08, Tcinb: 0.27, Tas: 0.32, TasXor: 0.27,
   Tdick: 0.11, Tceck: 0.32, Tsrck: 0.43, Tcko: 0.41, Tcinck: 0.3, Tito: 0.75, Tds: 0.04, Tshcko: 0.46,
   TregA: 1.06, TregB: 1.08, TregC: 1.1, TregD: 1.16, Treg31: 0.93, TshckoRam: 0.9, TshckoRamF7: 1.06, TshckoRamF8: 1.08,
-  TiloRamF7: 0.36, TiloRamF8: 0.39, TdsSrl: 0.07, TdsRam: 0.04, TdsRamX: 0.2, TdsRamDX: 0.32, TdsRamBtoA: 0.49, TdsRamDtoA: 0.58, TasRam: 0.01, TasRamX: 0.12, Tiopi: 0.79, Tioop: 2.3 };
+  TiloRamF7: 0.36, TiloRamF8: 0.39, TdsSrl: 0.07, TdsRam: 0.04, TdsRamX: 0.2, TdsRamDX: 0.32, TdsRamBtoA: 0.49, TdsRamDtoA: 0.58, Tiopi: 0.79, Tioop: 2.3 };
 
 /** The median of a family of trce's arc types (names matching re), undefined when none. */
 function familyMedian(types = {}, re) {
@@ -78,7 +78,8 @@ const isMem = (m, L) => /^([SD]PRAM|SRL)/.test(m.get(`${L}6RAMMODE`) ?? '');
 // a position's address to its outputs as a LUT's inputs, a RAM's F7 or F8 with its own; the outputs after the clock, a
 // shift register's by its position (Treg, TregA … TregD; its last stage, MC31, on DMUX: Treg31), a LUT RAM's the word
 // written (TshckoRam, its F7's and F8's); before it the data (ramData), the write enable (WEMUX::CE, a clock enable's
-// Tceck) and a RAM's write address (the D LUT's pins, TasRam; its high bits on a bypass, TasRamX). Whether the slice has one.
+// Tceck) and a RAM's write address (the D LUT's pins, its high bits on a
+// bypass: a LUT's into its flip-flop, Tas, no pin's shorter, trce's being by pin and not here yet, #10450). Whether the slice has one.
 function memArcs(m, T, ins, { comb, setup, clkToOut }) {
   const mems = LETTERS.filter(L => isMem(m, L)), srl = L => /^SRL/.test(m.get(`${L}6RAMMODE`) ?? '');
   const rams = mems.filter(L => !srl(L));
@@ -103,8 +104,7 @@ function memArcs(m, T, ins, { comb, setup, clkToOut }) {
   }
   if (rams.length) {
     setup.push(...ramData(m, T, rams).filter(([p]) => used.has(p)));
-    for (const p of addr('D')) setup.push([p, T.TasRam]);
-    for (const p of LETTERS.map(L => `${L}X`)) if (used.has(p)) setup.push([p, T.TasRamX]);
+    for (const p of [...addr('D'), ...LETTERS.map(L => `${L}X`).filter(x => used.has(x))]) setup.push([p, T.Tas]);
   }
   if (used.has('CE')) setup.push(['CE', T.Tceck]);
   return true;
