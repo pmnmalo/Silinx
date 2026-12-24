@@ -34,6 +34,10 @@ export function mountValues(ctx) {
   // (a literal's text, 32'h9, is unsigned whatever its value's sign)
   const fit = (x, wf, sf, wt, xs = false) => (wf === wt ? (xs && !sf && !/^\d+'[bh][0-9a-fxz]+$/.test(x) ? U(x, wf) : x) : `${wt}'(${sf ? S(x, wf) : xs ? U(x, wf) : x})`);
 
+  // an array's word x, of w bits, as a value of its element's type t: an integer's by its range, with no sign when the
+  // range has no negative value (#10457)
+  const word = (x, w, t) => (t.kind === 'int' && w !== t.w ? { x: fit(x, w, signedInt(t), t.w), w: t.w, s: true } : { x, w, s: !!t.s });
+
   // the widths the translator gives a node: integer signals / locals narrower than 32; a record is
   // one packed vector of its fields (#69), an array inside a packed value its elements side by side
   const wOf = t => (!t ? 1 : t.kind === 'array' ? (t.fields ? t.fields.reduce((a, f) => a + wOf(f.t), 0) : (t.len ?? 0) * wOf(t.elem)) : synthWidth(t));
@@ -141,9 +145,7 @@ export function mountValues(ctx) {
       case 'loc': {
         const fc = frameCtx(ctx, n);
         if (fc.subst?.has(n.i)) { const sb = fc.subst.get(n.i); if (sb.rv) return e(sb.rv, sb.ctx); }
-        const w = wOf(t), x = localName(fc, n.i, t);
-        if (t.kind === 'int' && w !== t.w) return { x: fit(x, w, signedInt(t), t.w), w: t.w, s: true };
-        return { x, w, s: !!t.s };
+        return word(localName(fc, n.i, t), wOf(t), t);
       }
       case 'bit': {
         // (a constant bit of a signal: name[p], which Yosys matches with an edge on that bit, as
@@ -186,7 +188,7 @@ export function mountValues(ctx) {
       }
       case 'elem': {
         const base = n.base;
-        if (base.k === 'c' && Array.isArray(base.val)) return romRef(n, ctx);
+        if (base.k === 'c' && Array.isArray(base.val)) { const r = romRef(n, ctx); return word(r.x, r.w, t); }
         // a word of a shift chain read at a variable tap: bit by bit, the chain of that bit read at
         // the tap ({m[15][b], …, m[0][b]}[tap]: a 1-bit $shiftx, which Yosys maps to an SRL16E, #5)
         if (base.k === 'sig' && shiftMems().has(base.sig) && n.index.k !== 'c' && !shiftMems().srcs.has(n)) {
@@ -199,13 +201,11 @@ export function mountValues(ctx) {
           const iv = e(narrowIndex(n.index), ctx), ix = iv.s ? S(iv.x, iv.w) : iv.x;
           const at = lo ? `${ix} - ${lo}` : ix;
           const bits = tapWires.get(sg).map(tw => `${tw}[${at}]`).reverse();
-          return { x: ew === 1 ? bits[0] : `{${bits.join(', ')}}`, w: ew, s: !!n.t.s };
+          return word(ew === 1 ? bits[0] : `{${bits.join(', ')}}`, ew, n.t);
         }
         const P = place(n, ctx, false);
         if (!P) fail('indexing an array expression', n);
-        const w = wOf(t), x = placeText(P);
-        if (t.kind === 'int' && w !== t.w) return { x: fit(x, w, signedInt(t), t.w), w: t.w, s: true };
-        return { x, w, s: !!t.s };
+        return word(placeText(P), wOf(t), t);
       }
       case 'un': return un(n, ctx);
       case 'bin': return bin(n, ctx);
