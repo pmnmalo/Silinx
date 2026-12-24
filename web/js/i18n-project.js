@@ -141,7 +141,7 @@ export const PROJECT_PT_PATTERNS = [
   [/^(\S+) replaced by the HDL generated from (\S+), linked to it$/, '$1 substituído pelo HDL gerado a partir de $2, ligado a ele'],
   [/^(\S+) generated again from (\S+), back in the project$/, '$1 gerado de novo a partir de $2, de volta ao projeto'],
   // (a top's generics for its board: core/board-generics.js topForBoardText)
-  [/^(\S+): ((?:\w+ = \w+(?:, )?)+), the (.+)'s (clock[\w, ]*) \(the defaults of its generics\)\.$/, (m, f, v, b, what) =>
+  [/^(\S+): (\w+ = \w+(?:, \w+ = \w+)*), the (.+)'s (clock[\w, ]*) \(the defaults of its generics\)\.$/, (m, f, v, b, what) =>
     `${f}: ${v}, ${what.replace('clock', 'o relógio').replace('inputs', 'as entradas').replace('LEDs', 'os LEDs').replace('display', 'o mostrador').replace(' and ', ' e ')} da ${b} (os valores por omissão dos seus genéricos).`],
   [/^WARNING: (\S+): (\w+) was (\w+)(?:, not the (.+)'s (\w+))?: it is now the (.+)'s, (\w+)\.$/, (m, f, n, v, was, w, now, x) =>
     `WARNING: ${f}: ${n} era ${v}${was ? `, não o da ${was}, ${w}` : ''}: é agora o da ${now}, ${x}.`],

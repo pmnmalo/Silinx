@@ -1,5 +1,6 @@
 // The project's messages in Portuguese (web/js/i18n-project.js): Move to Library's, translated; and every pattern of t()'s,
-// the dictionaries loaded after start-up too, in linear time on such a line (CodeQL js/redos, #8338, #8339, #9482, #10312).
+// the dictionaries loaded after start-up too, in linear time on such a line (CodeQL js/redos, #8338, #8339, #9482, #10312,
+// #10368).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
@@ -34,7 +35,7 @@ function timeOf(f) {
 // many of them backtracked exponentially (CodeQL alerts #269, #270). #9482: one '; .+' tail tried at each '); ' was still
 // quadratic. Such a line, which no pattern takes, 16 times as long: 16 times the time when linear, 256 when quadratic; the
 // limit between them, 64, is 4 times from both (4 times as long, with 8 the limit, failed on a slow machine, #10312). The
-// least of up to five runs of each, in turn, until they are within it
+// least of up to five runs of each, in turn, until they are within it.
 test('#8338 #8339 #9482 #10312 the patterns in linear time on a line of many "); 0 (", "; " or "); b lists it in its Modules; 0 (" (CodeQL js/redos)', () => {
   const lines = {
     '); 0 (': (n) => `Move to Library: 0 (a); 0 (${'a); 0 ('.repeat(n)}`,
@@ -66,4 +67,22 @@ test('Move to ▸: a file\'s name with brackets, a tail, no full stop (#9482)', 
   assert.equal(t('Move to the bench: g (fpga/g.sch → src/g.sch); fpga/g.vhd removed: the bench has no HDL.'),
     'Mover para a bancada: g (fpga/g.sch → src/g.sch); fpga/g.vhd removido: a bancada não tem HDL.');
   assert.equal(t('Move to fpga: g (src/g.vhd → fpga/g.vhd)'), 'Move to fpga: g (src/g.vhd → fpga/g.vhd)', 'no full stop: not the message');
+});
+
+test('#10368 a top made for its board: one generic, several, translated (core/board-generics.js topForBoardText)', () => {
+  const cases = [
+    ["a/top.vhd: CLK_HZ = 100_000_000, the Numato Mimas V2's clock and inputs (the defaults of its generics).",
+      'a/top.vhd: CLK_HZ = 100_000_000, o relógio e as entradas da Numato Mimas V2 (os valores por omissão dos seus genéricos).'],
+    ["a/top.v: CLK_HZ = 100000000, BTN_LOW = 1, SW_LOW = 1, the Numato Mimas V2's clock and inputs (the defaults of its generics).",
+      'a/top.v: CLK_HZ = 100000000, BTN_LOW = 1, SW_LOW = 1, o relógio e as entradas da Numato Mimas V2 (os valores por omissão dos seus genéricos).'],
+    ["a/top.vhd: LED_LOW = true, AN_LOW = false, the EDGE Spartan 6's clock, inputs, LEDs and display (the defaults of its generics).",
+      'a/top.vhd: LED_LOW = true, AN_LOW = false, o relógio, as entradas, os LEDs e o mostrador da EDGE Spartan 6 (os valores por omissão dos seus genéricos).'],
+  ];
+  for (const [en, pt] of cases) assert.equal(t(en), pt);
+});
+
+// #10368: the ', ' between two generics could be left out, so that '000 = ' was matched two ways, and a line of many of them
+// backtracked exponentially, twice the time for each one more (CodeQL alert #278): with 2500, timeOf's minute never was enough
+test('#10368 a top made for its board: a line of many "000 = " or ", 0 = 0" answered (CodeQL js/redos)', () => {
+  for (const line of [`!: 0 = ${'000 = '.repeat(2500)}`, `!: 0 = 0${', 0 = 0'.repeat(2500)}`]) timeOf(() => assert.equal(t(line), line, 'no translation'));
 });
