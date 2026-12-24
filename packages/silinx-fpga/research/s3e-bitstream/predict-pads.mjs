@@ -3,7 +3,7 @@
 // at the same place in the same type of tile has their other settings too. Only what all such pads
 // agree on is given; the rest is listed, to be measured. A prediction, never a measurement: gen-iob.mjs --mix's designs
 // check it against ISE (measure-die.mjs, stage mix).
-//   PART=xc3s1200efg320-4 node predict-pads.mjs [--registers] > predicted.json      ({ padFeatures, without: [pads], split: ['pad setting'] })
+//   PART=xc3s1200efg320-4 node predict-pads.mjs [--registers] > predicted.json      ({ padFeatures, without: [pads], split: ['pad setting'], candidates: { pad: [settings] } })
 //   PART=… node predict-pads.mjs --hidden dir predicted.json      the predicted bits that no design of the folder would show wrong
 //   (--registers: the pads' registers, delays and bidirectional settings too, which --mix does not check)
 import fs from 'node:fs';
@@ -29,25 +29,44 @@ export function padShapes(part, dir = DB_DIR) {
   });
 }
 
+/** The bit of an input register's reverse set / reset (IREV_USED), when it is with the second flip-flop's: ISE's DDR input
+ *  registers always have both, so designs from HDL do not tell whose it is. The settings with it where it may belong. */
+function reverse(c) {
+  const [ff, rev, clk] = ['R:IFF2:#FF', 'R:IREV_USED:0', 'R:ICLK1INV:#OFF'].map(f => c[f]);
+  if (!ff?.length || !rev || rev.length) return [];
+  return ff.filter(b => b[0] !== '!').map(b => ({ 'R:IFF2:#FF': ff.filter(x => x !== b), 'R:IREV_USED:0': [b], ...(clk ? { 'R:ICLK1INV:#OFF': clk.filter(x => x !== `!${b}`) } : {}) }));
+}
+
 /** The settings of `pads` (padShapes) from `donors`: { die: padShapes }; those the pads have already are left out. */
 export function predictPads(pads, donors, { which = SETTINGS } = {}) {
   const all = Object.values(donors).flat();
-  const padFeatures = {}, without = [], split = [];
+  const padFeatures = {}, without = [], split = [], candidates = {};
   for (const p of pads) {
     const shape = Object.keys(p.features).filter(f => SHAPE.test(f));
     const like = shape.length ? all.filter(d => d.key === p.key && shape.every(f => d.features[f] === p.features[f])) : [];
     if (!like.length) { without.push(p.pad); continue; }
-    const out = {};
+    const out = {}, absolute = rel => (rel ? rel.split(' ').map(b => { const [not, x, y] = parts(b); return `${not}${x + p.base.frame},${y + p.base.bit}`; }).sort() : []);
     for (const f of new Set(like.flatMap(d => Object.keys(d.features)))) {
       if (!which.test(f) || p.features[f] !== undefined) continue;
       const have = like.filter(d => d.features[f] !== undefined);
       if (new Set(have.map(d => d.features[f])).size > 1) { split.push(`${p.pad} ${f}`); continue; }
-      const rel = have[0].features[f];
-      out[f] = rel ? rel.split(' ').map(b => { const [not, x, y] = parts(b); return `${not}${x + p.base.frame},${y + p.base.bit}`; }).sort() : [];
+      out[f] = absolute(have[0].features[f]);
     }
     padFeatures[p.pad] = out;
+    // what they disagree on is as one of them has it, the whole of it: its values to choose from (a pad that lacks some
+    // settings and has the others as another: that other)
+    const open = split.filter(x => x.startsWith(`${p.pad} `)).map(x => x.slice(p.pad.length + 1));
+    const sets = [...new Map(like.map(d => [open.map(f => d.features[f] ?? '?').join('|'), open.filter(f => d.features[f] !== undefined).map(f => [f, d.features[f]])])).values()];
+    const within = (a, b) => a.length < b.length && a.every(([f, v]) => b.some(([g, w]) => f === g && v === w));
+    const own = sets.filter(a => !sets.some(b => within(a, b))).map(l => Object.fromEntries(l.map(([f, v]) => [f, absolute(v)])));
+    const choices = own.flatMap(c => [c, ...reverse({ ...out, ...c }).map(r => ({ ...c, ...r }))]);
+    if (choices.length < 2 && !open.length) continue;
+    // (the settings a candidate changes are no longer agreed on: in every candidate, not in padFeatures)
+    const keys = [...new Set(choices.flatMap(c => Object.keys(c)))].filter(f => out[f]);
+    candidates[p.pad] = [...new Map(choices.map(c => ({ ...Object.fromEntries(keys.map(f => [f, out[f]])), ...c })).map(c => [JSON.stringify(Object.entries(c).sort()), c])).values()];
+    for (const f of keys) delete out[f];
   }
-  return { padFeatures, without, split };
+  return { padFeatures, without, split, candidates };
 }
 
 /** The bits of `padFeatures` ('pad setting bit') that would be wrong unseen: in none of the designs (parseXdl) is the bit

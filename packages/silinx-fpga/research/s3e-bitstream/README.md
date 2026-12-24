@@ -45,7 +45,7 @@ reference design implemented by ISE (`top.xdl`, `top.bit`, from `top.v` / `top.u
 | `ana-residual.mjs`, `explain-diff.mjs` | What the database does not explain in designs implemented by ISE, per tile and feature |
 | `measure-db.sh`, `want-pips.mjs`, `diff-db.mjs` | #48: the XC3S250E's experiments made again with ISE (the PIPs to measure: those of the database; resumable, also from the remote work folders), and the rebuilt database compared with the committed one (`--resolved`: as bitgen reads it; `--missing`: what the experiments do not reach) |
 | `gen-layout.mjs`, `merge-db.mjs`, `build-db.sh`, `db.mjs` | Build the database (`packages/silinx-fpga/bitdb/*.json`) from the experiments' results; `db.mjs` gives the experiments the one loader, `packages/silinx-fpga/src/fpga/bitdb-node.js` (the open flow's and the interface's, #407: `loadDb(part)`); the pads of the package (pin -> I/O tile) are not in it: it takes them from the device description (`padsFromDevice`) |
-| `measure-die.mjs`, `clock-rows.mjs`, `gen-clockrows.mjs`, `predict-pads.mjs` | #10099: a further die's own files, stage by stage, into a database of one's own (`SILINX_BITDB`); its clock rows' bits, and the design that checks them against ISE ("A further die") |
+| `measure-die.mjs`, `clock-rows.mjs`, `gen-clockrows.mjs`, `predict-pads.mjs`, `gen-ioregs.mjs`, `solve-ioregs.mjs` | #10099: a further die's own files, stage by stage, into a database of one's own (`SILINX_BITDB`); its clock rows' bits, and the design that checks them against ISE ("A further die") |
 | `measured/` | Results of the analyses that `build-db.sh` merges (slice harnesses, learned and corrected features: our own observations, no Xilinx files) |
 | `learn-single.mjs`, `unify-io.mjs` | Features measured in the reference designs; shared switch boxes of the I/O tile types |
 | `check-writer.mjs` | Acceptance test of the writer (`packages/silinx-fpga/src/fpga/bitgen.js`): byte comparison with ISE's bitgen |
@@ -1454,7 +1454,16 @@ in its tile as those of pads of other dies, at the same place in the same type o
 of the four dies predicted from the other three gives 16 030 settings, none wrong. `mix` still takes none on trust: 30
 designs give every pad every setting (`gen-iob.mjs --mix`), it checks first that each predicted bit would show if it were
 wrong (`hiddenBits`), and nothing goes into the database unless all 30 bitstreams are ISE's. The registers and the input
-delays are not so regular (pads of the same shape differ on some): they are measured.
+delays are not so regular (pads of the same shape differ on some).
+
+**The registers, input delays and bidirectional settings** (`predict-pads.mjs --registers`): the settings the pads of a shape
+agree on are predicted, the others left with a few candidates, each the whole of what one pad has. `gen-ioregs.mjs` writes
+designs in which every bit of every candidate shows (103 on the XC3S1600E), every pin a pad uses on a net of its own: ISE
+clears the settings of a pin with no net. `solve-ioregs.mjs` takes from the bitstreams, for each pad, the candidate that
+agrees, writes every design with them and refuses each pad that may touch a bit that differs: those are measured. ISE's
+bitstreams of the XC3S1600E's 103 agree with a candidate of each of its 250 pads, and none was refused. They also tell whose bit it is
+that an input register's second flip-flop has on many pads in the shipped files: the reverse set / reset's (`IREV_USED`),
+which ISE's DDR registers always have with it.
 
 **Checked without ISE.** Silinx's bitgen, byte-identical to ISE's on the four dies, takes ISE's place: the designs written,
 turned into bitstreams from the shipped database and measured without it, give back the four dies' LUTs and block RAMs byte
