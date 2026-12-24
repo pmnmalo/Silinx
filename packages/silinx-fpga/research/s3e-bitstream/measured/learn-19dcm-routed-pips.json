@@ -1,5 +1,5 @@
 {
- "source": "#10249: two DCM switches the database lacked, met in a design of two DCMs implemented by ISE 14.7 for the XC3S1600E (feat_dcm2): every PIP removed by codewords (gen-pipdrop.mjs, 20 variants), ana-pipdrop.mjs; the 20 other DCM switches with bits measured with them have the shipped bits",
+ "source": "#10249: two DCM switches the database lacked, met in a design of two DCMs implemented by ISE 14.7 for the XC3S1600E (feat_dcm2): every PIP removed by codewords (gen-pipdrop.mjs, 20 variants), ana-pipdrop.mjs; the 20 other DCM switches with bits measured with them have the shipped bits; the same bits in ISE's bitstreams of that design for the XC3S250E, XC3S500E and XC3S1200E",
  "types": {
   "DCM_BL_CENTER": {
    "features": {
