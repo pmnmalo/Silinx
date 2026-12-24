@@ -31,7 +31,7 @@ test('#10068 a PIC16F62XA alone meets the contract: 16 pins, the voltages of its
   assert.deepEqual(pic16Contract({ firmware: fw(SHOW), chip: 'PIC16F877A' }).fidelity, PIC16_FIDELITY);
   const f = fw(SHOW);
   assert.throws(() => pic16Contract({ firmware: f, chip: 'PIC16F84A' }), /^Error: no PIC16 'PIC16F84A'$/);
-  assert.throws(() => pic16Contract({ firmware: f, chip: 'PIC16F877A', board: 'picdem4' }), /^Error: the board 'picdem4' takes no PIC16F877A \(PIC16F628A, PIC16F627A, PIC16F648A, PIC16F88, PIC12F675, PIC12F629, PIC16F676, PIC16F630\)$/);
+  assert.throws(() => pic16Contract({ firmware: f, chip: 'PIC16F877A', board: 'picdem4' }), /^Error: the board 'picdem4' takes no PIC16F877A \(PIC16F628A, PIC16F627A, PIC16F648A, PIC16F88, PIC16F819, PIC16F818, PIC12F675, PIC12F629, PIC16F676, PIC16F630\)$/);
   assert.throws(() => pic16Contract({ firmware: f, chip: 'PIC16F628A', board: 'picdem2plus' }), /^Error: the board 'picdem2plus' takes no PIC16F628A \(PIC16F877A\)$/);
 });
 

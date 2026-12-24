@@ -61,7 +61,7 @@ test('#10068 a project of a PICDEM 4 by the MCP: its .hex tried with S3 held and
 });
 
 test('#10068 the PICDEM 4\'s chip by the MCP: listed, set, its program built for it and run, one it does not take refused, in the file too', async () => {
-  const SOCKET = ['PIC16F628A', 'PIC16F627A', 'PIC16F648A', 'PIC16F88', 'PIC12F675', 'PIC12F629', 'PIC16F676', 'PIC16F630'];
+  const SOCKET = ['PIC16F628A', 'PIC16F627A', 'PIC16F648A', 'PIC16F88', 'PIC16F819', 'PIC16F818', 'PIC12F675', 'PIC12F629', 'PIC16F676', 'PIC16F630'];
   const l = await ok('list_devices', {}), of = (id) => l.data.processorBoards.find((b) => b.id === id);
   assert.deepEqual([of('picdem4').mcu, of('picdem4').mcus, 'mcus' in of('picdem2plus')], ['PIC16F628A', SOCKET, false]);
   assert.ok(l.text.split('\n').includes(`  picdem4: PICDEM 4 (${SOCKET.join(', ')})`), l.text.split('\n').filter((x) => x.includes('picdem4')).join('|'));

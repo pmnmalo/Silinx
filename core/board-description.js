@@ -54,6 +54,7 @@ const tolerant = (b, pin) => { const t = toleranceOf(b); return listed(t?.yes, p
 const ESP32_C3_S3 = { at: 3.3, '': { vih: 2.475, voh: 2.64 } };   // (0.75 VDD, 0.8 VDD)
 const volts = (v) => Math.round(v * 1000) / 1000;
 const F62XA = { at: 5, pins: [['RA4-5', { vih: 4 }], ['RA0-3 RA6-7', { vih: 4, voh: 4.3 }], ['RB0-7', { vih: 2, voh: 4.3 }]] };   // (DS40044G, below)
+const F88 = { at: 5, pins: [['RA5', { vih: 4 }], ['RA4 RA6-7', { vih: 4, voh: 4.3 }], ['RA0-3 RB0-7', { vih: 2, voh: 4.3 }]] };
 const F675 = { at: 5, pins: [['GP3', { vih: 2 }], ['GP2', { vih: 4, voh: 4.3 }], ['GP0-1 GP4-5', { vih: 2, voh: 4.3 }]] };
 const F676 = { at: 5, pins: [['RA3', { vih: 2 }], ['RA2', { vih: 4, voh: 4.3 }], ['RA0-1 RA4-5 RC0-5', { vih: 2, voh: 4.3 }]] };
 const HIGHS = {
@@ -77,7 +78,9 @@ const HIGHS = {
   PIC16F627A: F62XA, PIC16F628A: F62XA, PIC16F648A: F62XA,
   // DS30487D, section 18.4, at 5 V (the same parameters) and tables 1-2, 5-1 and 5-3 (RB0 to RB5 a Schmitt trigger as a peripheral's
   // alone); RA4 a full output, RA5 an input only
-  PIC16F88: { at: 5, pins: [['RA5', { vih: 4 }], ['RA4 RA6-7', { vih: 4, voh: 4.3 }], ['RA0-3 RB0-7', { vih: 2, voh: 4.3 }]] },
+  PIC16F88: F88,
+  // DS39598F, section 15.4 and tables 1-2, 5-1 and 5-3: the PIC16F88's
+  PIC16F819: F88, PIC16F818: F88,
   // DS41190G, section 12.6, at 5 V (the same parameters) and table 1-1 (GP2 a Schmitt trigger, the others TTL); GP3 an input only
   PIC12F675: F675, PIC12F629: F675,
   // DS40039F, section 12.6, at 5 V (the same parameters) and table 1-1 (RA2 a Schmitt trigger, the others TTL); RA3 an input only

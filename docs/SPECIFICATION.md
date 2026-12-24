@@ -113,7 +113,7 @@ it is what its bench holds, any device kind on any bench.
 | CPU board: ESP32 | MicroPython; or C on the ESP32-C3 (#9232) | MicroPython in WebAssembly, Silinx's `machine`; the C3's C on Silinx's RISC-V emulator, `packages/silinx-riscv` | `.py` files; its C's `.hex` |
 | CPU board: Pico (RP2040) | MicroPython or CircuitPython; or C (#9231) | rp2040js with MicroPython's or CircuitPython's firmware, or its C's own | a `.uf2`, `.py` files; its C's `.hex`, its `.uf2` |
 | Microcontroller: PIC24 (the Explorer 16/32, PIC24FJ1024GB610) | C with assembly (XC16) | Silinx's PIC24 emulator, `packages/silinx-pic24` (#5480) | a `.hex` |
-| Microcontroller: PIC16 (the PICDEM 2 Plus, PIC16F877A; the PICDEM 4, PIC16F628A, or a PIC16F627A, PIC16F648A, PIC16F88, PIC12F675, PIC12F629, PIC16F676 or PIC16F630) | C (Silinx's own compiler, #10325) | Silinx's mid-range core, `packages/silinx-pic24`'s `pic16` (#5506) | a `.hex`, its Build's or one made elsewhere (Microchip's XC8's) |
+| Microcontroller: PIC16 (the PICDEM 2 Plus, PIC16F877A; the PICDEM 4, PIC16F628A, or a PIC16F627A, PIC16F648A, PIC16F88, PIC16F819, PIC16F818, PIC12F675, PIC12F629, PIC16F676 or PIC16F630) | C (Silinx's own compiler, #10325) | Silinx's mid-range core, `packages/silinx-pic24`'s `pic16` (#5506) | a `.hex`, its Build's or one made elsewhere (Microchip's XC8's) |
 | Microcontroller: STM32 (the Nucleo-F401RE, the Nucleo-F446RE, the Blue Pill, the Black Pill) | C with assembly (arm-none-eabi-gcc on the server, clang in the browser) | Silinx's Cortex-M emulator, `packages/silinx-cortexm` | a `.hex` (its `.elf` kept for the debugger) |
 | Microcontroller: MSP430 (the G2ET LaunchPad, the FR2433 LaunchPad) | C with assembly (Silinx's msp430-elf-gcc) | Silinx's MSP430 emulator, `packages/silinx-msp430` | a `.hex` (its `.elf` kept for the debugger) |
 | CPU board: Arduino Nano 33 BLE Rev2 (nRF52840) | MicroPython | MicroPython in WebAssembly, Silinx's `machine`, its nrf port's (no Cortex-M4 emulated) | `.py` files |
@@ -1470,7 +1470,7 @@ Other Microchip families follow the PIC24 (#5506), on cores of Silinx's own in t
 the PIC16F877A its first chip, then the enhanced mid-range, the PIC18, the dsPIC33 (the PIC24's core with the DSP engine)
 and the PIC32. picsim and gpsim were weighed and are not used: their GPL and LGPL code cannot be in an MIT package. The
 PIC16F877A is a device of the bench, on the PICDEM 2 Plus (`picdem2plus`), and the PIC16F628A, on the PICDEM 4 (`picdem4`),
-whose sockets take a PIC16F627A, a PIC16F648A, a PIC16F88, a PIC12F675, a PIC12F629, a PIC16F676 or a PIC16F630 too.
+whose sockets take a PIC16F627A, a PIC16F648A, a PIC16F88, a PIC16F819, a PIC16F818, a PIC12F675, a PIC12F629, a PIC16F676 or a PIC16F630 too.
 
 - **The mid-range core** (`silinx-pic24/pic16`): the 35 instructions with their cycles, the four banks, the 8-level stack,
   the interrupts, Sleep, the resets, the configuration word, a `.hex` read. A program that overflows the stack, returns
@@ -1551,8 +1551,8 @@ whose sockets take a PIC16F627A, a PIC16F648A, a PIC16F88, a PIC12F675, a PIC12F
   live in Try it; the MCP's `simulate` sets `S1` to `S3`, `R33`, `R34`, `R15` and `R12` (0 to 1) by `controls`. Its LCD's
   glass stays blank and its RS-232 port is not joined: neither is simulated, and the LCD's tip and the guide say so. Its
   cable is the USART's UART, on RB2 and RB1, which are not its RS-232 connector's pins; the device has no I²C.
-- **The chip in the PICDEM 4's socket** (`mcu` of its node, #10068): the PIC16F628A, a PIC16F627A, a PIC16F648A, a PIC16F88,
-  a PIC12F675, a PIC12F629, a PIC16F676 or a PIC16F630
+- **The chip in the PICDEM 4's socket** (`mcu` of its node, #10068): the PIC16F628A, a PIC16F627A, a PIC16F648A, a PIC16F88, a PIC16F819,
+  a PIC16F818, a PIC12F675, a PIC12F629, a PIC16F676 or a PIC16F630
   (`mcus` of its row in `core/boards-mcu.js`), chosen by the device's Properties' **Chip** or the MCP's `edit_circuit`
   (`mcu`; `list_devices` gives a board's). It is written in the document when it is not the PIC16F628A, which a document with
   none has; a value the board does not take is refused as the document is read, with those it takes. New Project makes
