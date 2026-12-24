@@ -116,7 +116,7 @@ export class SysTimer extends Peripheral {
       this.units.forEach((u, n) => { if (unitOn(was ^ value, n)) { u.base = counts[n]; u.since = now; } });
       for (let c = 0; c < 3; c++) if (compOn(was ^ value, c)) this.arm(c);
     } else if ((i = UNIT_OP.indexOf(off)) >= 0) {
-      this.chip.wait?.timerRead();
+      this.chip.wait?.timerRead(this.chip.cpu.pc);
       if (value & UPDATE) { this.units[i].latch = this.count(i); this.units[i].valid = true; }
     } else if ((i = UNIT_LOAD.indexOf(off)) >= 0) {
       if (value & 1) {

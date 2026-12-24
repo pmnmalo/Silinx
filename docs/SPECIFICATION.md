@@ -622,6 +622,12 @@ its `firmwares` `py` and `hex`, its `build` `rp2040` (`core/bench-doc.js`).
   FIFO, and a byte written with it full is lost, a warning once a UART. It has **no USB serial port**, so no console of its
   own: its `printf` is on UART0 (GP0, GP1, 115200 baud), read by a terminal or a device a cable joins there. A Pico W's
   C has no Wi-Fi: Check Bench and the run refuse its MQTT link, with the reason.
+- **Its busy waits** (#10395, `core/bench-sim-rp2040-wait.js`): a loop that only looks at the timer (`sleep_ms`), at a pin,
+  at a variable an interrupt changes or at a UART's or the ADC's flag is not run turn by turn, but passed to its end or to
+  the next event (an interrupt, an input, a byte that comes or leaves), with the state and the times its turns would give, at any
+  `clk_sys`. A delay that divides the time in its loop (`time_us_64() / 1000` compared) is no such wait: its turns are run,
+  all of them or most. With source lines to debug, or its variables or registers in the waves, every instruction is run. The
+  ESP32-C3's are passed in the same way, by what both share (`packages/silinx-riscv/src/busy-wait.js`).
 - **Its debugger** is an STM32's (Debugging, below: `core/stm32-debug.js`, its Build's ELF beside its `.hex`): the
   breakpoint gutter on its `.c`, the steps, Pause, its call stack with the interrupts' handlers, its registers and its
   SRAM; its globals of up to 4 bytes and its registers in the waves; the MCP's `simulate` the same. A line that calls one
@@ -4391,7 +4397,8 @@ The bench's Try it:
   Simulate Node stops at its lines, shows its registers, call stack and SRAM, and its globals in the waves; the MCP's
   `simulate` does the same (`debug`'s steps, its globals and registers in the VCD).
 - **A Raspberry Pi Pico's C** (#9231, `core/bench-sim-rp2040-c.js`): as an STM32's, by the same ELF reader and `ArmCalls`,
-  before each of rp2040js's instructions; an exception is taken there, so its handler's first line can stop. The build
+  before each of rp2040js's instructions; an exception is taken there, so its handler's first line can stop. Its call
+  stack is kept from its start when it has source lines, else only in a stop or a step (#10395). The build
   makes each line a statement of the line table's (`-gno-key-instructions`) and gives `pico.h`'s inline functions no
   debug information (`nodebug`): their instructions are the calling line's. Neither changes the machine code.
 - **An ESP32-C3's C** (#9232, `core/bench-sim-esp32c3.js`): as a Pico's, by the same ELF reader (a RISC-V's ELF) and `ArmCalls`,

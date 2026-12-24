@@ -20,7 +20,7 @@ import { Gpio } from './esp32c3-gpio.js';
 import { Uart } from './esp32c3-uart.js';
 import { SystemRegisters } from './esp32c3-system.js';
 import { TimerGroup, RtcControl } from './esp32c3-watchdogs.js';
-import { BusyWait } from './esp32c3-wait.js';
+import { Esp32c3Wait } from './esp32c3-wait.js';
 
 /** The memories a program is loaded in (table 3.3-1): the SRAM's data and instruction addresses, 0x700000 apart. */
 export const DRAM = 0x3fc80000, IRAM = 0x40380000, SRAM_SIZE = 0x60000;
@@ -61,7 +61,7 @@ export class Esp32c3 {
     this.timed = [this.systimer, ...this.uarts, ...this.groups, this.rtc];
     this.cpu.tickers.push(this);
     this.cpu.clock = () => this.now;
-    this.wait = new BusyWait(this);
+    this.wait = new Esp32c3Wait(this);
     this.settled = true;   // (the peripherals are all there: outputsChanged reaches the pins)
     this.resetChip();
   }
