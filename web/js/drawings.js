@@ -3,10 +3,10 @@
 // HDL file (schematic, ASM chart), the conversions between them, and a drawing whose HDL file name is taken.
 import { api } from './api.js';
 import { h, confirmDlg, popupMenu, removeItems } from './ui.js';   // (removeItems: its one Remove, #7625)
-import { elaborate } from '/core/compile.js';
+import { compile, elaborate } from '/core/compile.js';
 import { viewHdl, drawnHdlPath, drawnHdlClash, modelLanguage, whyNotMade } from '/core/view-hdl.js';
 import { drawingChoice, modelLanguageId, withProjectStandard } from '/core/preferred-language.js';
-import { inCpuNode } from '/core/drawing-code.js';
+import { deviceScopes, inCpuNode } from '/core/drawing-code.js';
 import { deviceViews } from '/core/source-types.js';
 import { benchDrawingOf, fileDevices } from './design-bench.js';
 import { ownBench as isOwnBench } from '/core/project-devices.js';
@@ -130,7 +130,7 @@ const syncRun = (target) => `HDL of ${target}`;
 export function syncDrawingHdl(path) {
   return serialDrawings(async () => {
     const { syncDrawing } = await import('/core/drawing-sync.js');
-    const r = await syncDrawing(pageStore(), S.project.name, path, viewKind(path) === 'sch' ? await schModules() : null);
+    const r = await syncDrawing(pageStore(), S.project.name, path, viewKind(path) === 'sch' ? await schModules(path) : null);
     if (!r) return null;
     const { target } = r;
     const relink = () => drawingEditor(path)?.refreshLink?.();
@@ -428,9 +428,16 @@ export function fsmContextMenu(e, file, moves = []) {
 }
 
 // ---- schematic editor (.sch.json): schematic <-> HDL
-export async function schModules() {
+// the project's HDL as the drawing at `path` sees it: its device's own last, the one a library keeps (#10308)
+const sourcesAt = (path) => {
+  const hdl = designState.sources.filter(s => s.lang === 'vhdl' || s.lang === 'verilog');
+  return deviceScopes(S.project, { files: filesState.fileTree || [], texts: designState.viewTexts || {} }).modulesAt(hdl, designState.sources, all => all)(path);
+};
+// (path: as the schematic there sees them, its device's own before others of their names, #10308)
+export async function schModules(path = null) {
   // (the project's as it is when asked: none is left by the import's end when another opens meanwhile, #10310)
-  const { lib, sources: srcs, symbolFiles, partModules } = designState;
+  const { sources: srcs, symbolFiles, partModules } = designState;
+  const seen = path == null ? srcs : sourcesAt(path), lib = seen === srcs ? designState.lib : compile(seen);
   const { attachSymbols, modulesFromLibrary } = await import('/core/schdoc.js');
   const sources = Object.fromEntries(srcs.map(s => [s.path, s.text]));
   // (their symbols of their own, the Symbol Editor's, #3755)
@@ -462,7 +469,7 @@ export async function openSch(path) {
   catch (e) { logError(`cannot open ${path}: ${e.message}`); return; }
   const { mountSchEditor } = await import('./sch-editor.js');
   if (gone()) return;   // another project opened meanwhile, or this one again: not its drawing (#1231, #10310)
-  const modules = await schModules();
+  const modules = await schModules(path);
   if (gone()) return;
   openDoc({
     id, path, title: path.split('/').pop(), icon: 'schematic',
@@ -472,7 +479,7 @@ export async function openSch(path) {
       const only = followOnly(path, doc);   // (followed, or saved by a newer Silinx, #4756)
       const ed = mountSchEditor(host, {
         doc, modules, device: projectPart(), ...only,
-        simSources: () => designState.sources,   // live simulation: bodies of the module symbols
+        simSources: () => sourcesAt(path),   // live simulation: bodies of the module symbols
         onChange: () => setDirty(d, true),
         // (its drawing when it has one, as its Design row's double-click, else its HDL, #2046)
         onOpenModule: name => openModuleSource(name),
@@ -650,7 +657,7 @@ export async function resolveHdlClash(path) {
   if (c.kind === 'same' && !await confirmDlg(title, `${c.file} defines the module ${c.module} already.\n\nReplace it with the HDL generated from ${name}? Its current contents will be lost.`)) return false;
   if (c.kind === 'removed' && !await confirmDlg(title, `${c.file}, the HDL file of ${name}, was removed from the project.\n\nMake it again from ${name} and put it back in the project? Its current contents will be lost.`)) return false;
   if (needsCircuitHdl(path)) await loadCircuitHdl();
-  const r = viewHdl(path, designState.viewTexts?.[path] ?? '', { modules: viewKind(path) === 'sch' ? await schModules() : {}, linked: hdlInProject });
+  const r = viewHdl(path, designState.viewTexts?.[path] ?? '', { modules: viewKind(path) === 'sch' ? await schModules(path) : {}, linked: hdlInProject });
   if (!r?.text || r.errors.length) { commandError(title, r?.notLoaded ? `${name}: ${whyNotMade(r, path)}` : `${name} has errors: correct them first.`); return false; }
   const target = c.kind === 'same' || c.kind === 'removed' ? c.file : c.free;
   closeDocByPath(target);
@@ -755,7 +762,7 @@ export async function drawingsAsBase() {
     if (needsCircuitHdl(f)) await loadCircuitHdl();
     if (needsCircuitHdl(f)) continue;   // (not loaded: the circuit as it is, at the next opening, #9987)
     // the HDL a model of the drawing makes (a schematic in its own language, as its HDL is written)
-    const makes = async m => viewHdl(f, JSON.stringify({ ...m, generatedFile: undefined, base: undefined, ...(kind === 'sch' ? {} : { lang }) }), { modules: kind === 'sch' ? await schModules() : {} })?.text;
+    const makes = async m => viewHdl(f, JSON.stringify({ ...m, generatedFile: undefined, base: undefined, ...(kind === 'sch' ? {} : { lang }) }), { modules: kind === 'sch' ? await schModules(f) : {} })?.text;
     let next = null, warnings = [], why = `${hdlPath.split('/').pop()} is not what the ${noun} makes`;
     // (blank lines aside: the generators' layout may change, e.g. #224)
     // (its silinx-sync line aside, #5872)

@@ -88,3 +88,16 @@ test('#10310 the project\'s modules are those of the project open when they are 
   assert.deepEqual(Object.keys(mods), ['half']);
   assert.deepEqual(mods.half.ports.map((x) => `${x.dir} ${x.name}`), ['in a', 'in b', 'out s']);
 });
+
+test('#10310 #10308 of two devices with a module of one name, a schematic\'s own when asked for, the project left meanwhile', async () => {
+  const p = await page(), v = (q) => `module half(input a, output ${q});\n  assign ${q} = a;\nendmodule\n`;
+  const sources = ['fa', 'fb'].map((d) => ({ path: `${d}/half.v`, lang: 'verilog', text: v(d === 'fa' ? 'x' : 'y'), role: 'design' }));
+  const bench = JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'bench', wires: [], parts: ['fa', 'fb'].map((label, i) => ({ id: `N${i}`, type: 'fpga-basys2', x: i * 400, y: 0, label })) });
+  Object.assign(p.S.project, { files: [], onBench: ['fa', 'fb'].map((id) => ({ id, kind: 'fpga', board: 'basys2', type: null })) });
+  Object.assign(p.designState, { ...project(), lib: compile(sources), sources, viewTexts: { 'bench.circ.json': bench } });
+  globalThis.lateStubs['state-files.js'].filesState.fileTree = ['bench.circ.json', ...sources.map((x) => x.path)];
+  const asked = ['fa', 'fb'].map((d) => p.drawings.schModules(`${d}/top.sch.json`));
+  p.leave('other');
+  assert.deepEqual((await Promise.all(asked)).map((m) => m.half.ports.map((x) => x.name)), [['a', 'x'], ['a', 'y']]);
+  assert.deepEqual(p.said, []);
+});

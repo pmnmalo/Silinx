@@ -74,14 +74,15 @@ export function nodeConstraints(node, ports) {
 }
 
 /** The files of the Library modules the node `node` lists (#7197: its `modules`; the Library's alone, lib/, #7428), `modules`
- *  the project's ([{ name, file }]): their files, once each; and the names of those that are no Library module (one in its folder is its own). */
+ *  the project's ([{ name, file }], every file of a name, #10308: core/rename-module.js projectModules's `all`): their files, once each; and the names of those that are no Library module (one in its folder is its own). */
 export function listedFiles(node, modules) {
-  const by = new Map(modules.map(m => [String(m.name).toLowerCase(), m.file])), files = [], missing = [];
+  const files = [], missing = [];
   for (const name of node.modules || []) {
-    const f = by.get(String(name).toLowerCase());
+    const of = modules.filter(m => String(m.name).toLowerCase() === String(name).toLowerCase()).map(m => m.file);
     // (one in its folder its own already; one elsewhere but lib/ no Library module, #7428)
-    if (!f || (!inLibrary(f) && relInNode(f, node.id) == null)) missing.push(name);
-    else if (inLibrary(f) && !files.includes(f)) files.push(f);
+    if (of.some(f => relInNode(f, node.id) != null)) continue;
+    const f = of.find(inLibrary);
+    if (!f) missing.push(name); else if (!files.includes(f)) files.push(f);
   }
   return { files, missing };
 }
@@ -95,6 +96,8 @@ export function nodeProject(pj, node, constraints, listed = []) {
   // (its PS's program not the PL's, #4686)
   const files = (pj.files || []).filter(f => (relInNode(f.path, node.id) != null && !isPsPath(relInNode(f.path, node.id))) || listed.includes(f.path));
   // (psDir: its PS's folder, whose C its build leaves to the Cortex-A9, not Silinx HLS: core/drawing-code.js inCpuNode, #4687)
-  return { ...withLanguage({ ...pj, [ON_BENCH]: [{ id: node.id, kind: 'fpga', board: node.board ?? null, type: null }] }, deviceLanguage(node, pj)), top: node.module, board: node.board, device: { ...board.device }, constraints, files,
+  // (otherDevices: whose drawings are not its own, #10308: core/drawing-code.js deviceScopes)
+  const otherDevices = (pj[ON_BENCH] || []).map(d => d.id).filter(id => id !== node.id);
+  return { ...withLanguage({ ...pj, otherDevices, [ON_BENCH]: [{ id: node.id, kind: 'fpga', board: node.board ?? null, type: null }] }, deviceLanguage(node, pj)), top: node.module, board: node.board, device: { ...board.device }, constraints, files,
     ...(psOfBoard(node.board, node.variant) ? { psDir: `${node.id}/ps` } : {}) };
 }

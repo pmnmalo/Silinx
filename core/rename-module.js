@@ -27,14 +27,20 @@ const eq = (a, b) => String(a || '').toLowerCase() === String(b || '').toLowerCa
 
 /** The project's modules declared in its HDL files, and its drawings' with none (a bench's, #8219: their HDL made in
  *  memory, their file the drawing): [{ name, file, lang, kind }] (with `parts`, its circuits' ICs' modules too, #4216:
- *  names taken, not modules of the project). */
-export async function projectModules(P, name, { parts = false } = {}) {
+ *  names taken, not modules of the project; with `all`, every file that declares one, two devices' modules of one name,
+ *  #10308). */
+export async function projectModules(P, name, { parts = false, all = false } = {}) {
   const srcs = P.fileTree ? await sourcesWithDrawn(P, name) : await P.readSources(name);
   const hdl = srcs.filter(s => !s.missing && (s.lang === 'vhdl' || s.lang === 'verilog'));
   let lib;
   try { lib = compileForList(hdl); } catch { return []; }
   // (a circuit's ICs' modules are the circuit's, #4216)
-  return (parts ? [...lib.modules.values()] : projectModulesOf(lib, hdl)).map(m => ({ name: m.name, file: m.file, lang: m.lang, kind: m.kind }));
+  const mods = (parts ? [...lib.modules.values()] : projectModulesOf(lib, hdl)).map(m => ({ name: m.name, file: m.file, lang: m.lang, kind: m.kind }));
+  if (!all) return mods;
+  // (the library keeps one module a name: the other files that declare it, #10308)
+  const { declaredNames } = await import('./device-sources.js');
+  const names = hdl.map(s => [s, declaredNames(s)]);
+  return mods.flatMap(m => [m, ...names.filter(([s, n]) => s.path !== m.file && n.has(m.name.toLowerCase())).map(([s]) => ({ ...m, file: s.path, lang: s.lang }))]);
 }
 
 /** The file a module is renamed with by default (Rename's "File name follows the module name"): its file with the new

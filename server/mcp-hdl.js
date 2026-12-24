@@ -207,14 +207,14 @@ export const HDL_TOOLS = [
   {
     name: 'check_syntax', title: 'Check Syntax',
     description: 'Parse and elaborate the design (or the test bench) as Check Syntax does: errors and warnings with file and line, the design checks (latches, sensitivity lists, unused signals…) included, a C source or a drawing whose module cannot be made by its own errors; a design and simulation project\'s as its Check Design (its drawings named); a single processor board\'s project, its program.',
-    inputSchema: { type: 'object', properties: { project: PROJECT, top: STR('The module to elaborate (default: the project\'s top, or its test bench with simulation).'), file: STR('One source, as its editor\'s Check Syntax: C or C++ (an FPGA\'s by Silinx HLS, a processor\'s as its own), an AVR\'s or PIC24\'s assembly, Python (MicroPython\'s compiler), JSON or TOML (a constraints file: check_constraints).'), simulation: { type: 'boolean', description: 'Check the simulation view (the test bench and the design).' },
+    inputSchema: { type: 'object', properties: { project: PROJECT, top: STR('The module to elaborate (default: the project\'s top, or its test bench with simulation).'), node: STR('The bench\'s FPGA whose module top is, of several (its own of that name).'), file: STR('One source, as its editor\'s Check Syntax: C or C++ (an FPGA\'s by Silinx HLS, a processor\'s as its own), an AVR\'s or PIC24\'s assembly, Python (MicroPython\'s compiler), JSON or TOML (a constraints file: check_constraints).'), simulation: { type: 'boolean', description: 'Check the simulation view (the test bench and the design).' },
       lint: { type: 'boolean', description: 'Lint warnings, as Edit ▸ Design Checks (Lint Warnings) (default true); false: left out, errors kept.' } }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: true },
-    async run({ project: name, top, file, simulation = false, lint = true }) {
+    async run({ project: name, top, node = null, file, simulation = false, lint = true }) {
       if (file != null) return (await import('./mcp-check-file.js')).checkFile(name, file);   // (#6130)
       // (nothing named in a project with no top module, #8605: a single processor board's program, as its editor's Check Syntax)
       if (top == null && !simulation) { const r = await (await import('./mcp-check-file.js')).checkProgram(name); if (r) return r; }
-      const view = await elaborateView(name, { top, sim: simulation, lint });
+      const view = await elaborateView(name, { top, sim: simulation, lint, device: node, one: true });
       const { design, top: mod } = view;
       // (+ a Verilog file's SystemVerilog, #8034: Check Syntax's, not simulate's)
       const diags = [...view.diags, ...svInVerilogFiles(view.lib)], proc = 'Check Syntax';
@@ -237,6 +237,7 @@ export const HDL_TOOLS = [
     description: 'Simulate the project\'s test bench (or another top) for a time, behavioural or a flow\'s model (post-synthesis to post-route): its messages (report / $display, assertions), where it stopped, the signals\' values (the bench\'s by default; paths tb/uut/count), their changes; coverage.',
     inputSchema: { type: 'object', properties: {
       project: PROJECT, top: STR('The simulation top (default: the project\'s test bench); the bench (bench.circ.json, a multi-device bench\'s default; #a,b: devices a, b alone): its cables\' bytes, build/<name>.vcd.'),
+      node: STR('The device whose module top is, of several.'),
       type: { type: 'object', description: 'The bench\'s terminals: { terminal: text }.' },
       ports: { type: 'object', description: 'The bench\'s real devices\' serial ports: { device: /dev/cu.usbmodem101 } (left out: each its board\'s, by its USB id).' },
       pause: { type: 'boolean', description: 'Pause at the run\'s end: a processor of the bench where it runs (its call stack, memory); a test bench at its next statement (its variables, calls). A test bench stops at its project\'s breakpoints too (set_process_properties simulation).' },
@@ -258,7 +259,7 @@ export const HDL_TOOLS = [
       }, required: ['signal'] }, description: 'Forces, as SSim\'s Force (ssim force add), over what drives the signal: a value, or a clock: lead (0) then trail (1) every period (10 ns), duty % (50); from start (0) until cancel (never), times as 20 ns, 1.5 us or ns. A later force cuts the earlier.' },
     }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: true },
-    async run({ project: name, top, time_ns: timeGiven, type, ports, pause, debug, signals, max_changes: maxChanges = 20, timeout_s: timeoutS = SIM_LIMITS.timeoutS, model = 'behavioral', generate = false, vcd, forces, coverage = 'off' }, { signal } = {}) {
+    async run({ project: name, top, node = null, time_ns: timeGiven, type, ports, pause, debug, signals, max_changes: maxChanges = 20, timeout_s: timeoutS = SIM_LIMITS.timeoutS, model = 'behavioral', generate = false, vcd, forces, coverage = 'off' }, { signal } = {}) {
       // (a multi-device project's System, #4701: Simulate Bench, 100 ms by default)
       const sysFile = await systemOf(name, top);
       const own = !sysFile && top === 'bench.circ.json' ? await (await import('./mcp-try-it.js')).singleBench(name) : null;   // (a device alone on its bench, #9683)
@@ -279,7 +280,7 @@ export const HDL_TOOLS = [
       if (model !== 'behavioral' && !SIM_MODELS[model]) throw toolError(`model: behavioral or one of ${Object.keys(SIM_MODELS).join(', ')}`);
       if (coverage === 'full' && model !== 'behavioral') throw toolError('coverage: of the behavioural model only (model: behavioral)');
       // the behavioural Check Syntax first, as the interface's simulation does
-      const view = await elaborateView(name, { top, sim: true, hierarchy: true });   // (its hierarchy only, #4421)
+      const view = await elaborateView(name, { top, sim: true, hierarchy: true, device: node, one: true });   // (its hierarchy only, #4421)
       const { srcs, top: mod, diags } = view;
       let { design } = view;
       const errors = diags.filter(d => d.severity === 'error');

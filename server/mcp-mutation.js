@@ -25,7 +25,7 @@ export const MUTATION_TOOLS = [
       const { benchesOf } = await import('../core/regression.js');
       const M = await import('../core/mutation.js');
       // the simulation view's sources, as simulate's and the regression's (a counterexample's test bench of Verify's left out)
-      const srcs = (await viewSourcesOf(name, pj, true)).filter(s => !isVerifyBench(s.text));
+      const srcs = (await viewSourcesOf(name, pj, true, null, { of: bench })).filter(s => !isVerifyBench(s.text));
       const sims = new Set(srcs.filter(s => s.role === 'sim').map(s => s.path));
       const benches = benchesOf(compile(srcs), f => sims.has(f));
       const tb = benches.find(b => b.module.toLowerCase() === bench.toLowerCase());
@@ -51,7 +51,7 @@ export const MUTATION_TOOLS = [
       const pj = await readProject(name);
       const { isVerifyBench } = await import('../core/verify.js');
       const S = await import('../core/module-spec.js');
-      const srcs = (await viewSourcesOf(name, pj, true)).filter(s => !isVerifyBench(s.text));
+      const srcs = (await viewSourcesOf(name, pj, true, null, { of: module })).filter(s => !isVerifyBench(s.text));
       // (the project's own texts: its Markdown and text files, the build's aside)
       const paths = (await P.fileTree(name)).filter(f => /\.(md|txt)$/i.test(f) && !/^build\//.test(f));
       const texts = [];

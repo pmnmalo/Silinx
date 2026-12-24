@@ -11,19 +11,19 @@ import { waveTrace, scopeScreen, measureText } from '../core/scope.js';
 import { toolError } from './mcp-util.js';
 
 /**
- * try_it's `scopes` split: those of the run's FPGAs (`sys`'s nodes with a module, `designs` their elaborated designs, `pj`
+ * try_it's `scopes` split: those of the run's FPGAs (`sys`'s nodes with a module, `designs` their elaborated designs by id, `pj`
  * the project's description) as { id: { chans: [{ name, bit, sig } | null, …], settings } }, and the others (the bench's
  * oscilloscopes', checked by the caller) as they are; `ids`: the run's FPGAs' (the refusals' list).
  */
 export function fpgaScopes(sys, designs, scopes, pj = null) {
-  const fpgas = sys.nodes.filter((n) => n.module && designs[n.module]), out = {}, rest = {};
+  const fpgas = sys.nodes.filter((n) => n.module && designs[n.id]), out = {}, rest = {};
   const ids = fpgas.map((n) => n.id);
   if (scopes == null || typeof scopes !== 'object' || Array.isArray(scopes)) return { fpga: out, rest: scopes, ids };
   for (const [id, v] of Object.entries(scopes)) {
     const n = fpgas.find((x) => x.id === id);
     if (!n) { rest[id] = v; continue; }
     if (v == null || typeof v !== 'object' || Array.isArray(v)) throw toolError(`scopes: ${id}: { ch1, ch2, setting: value }`);
-    const d = designs[n.module], all = scopeChoices(d), saved = emulatorViewOf(pj, n.module).scope ?? {}, pre = `${d.top.path || d.top.name}.`;
+    const d = designs[n.id], all = scopeChoices(d), saved = emulatorViewOf(pj, n.module).scope ?? {}, pre = `${d.top.path || d.top.name}.`;
     for (const [k, x] of Object.entries(v)) {
       if (k === 'ch1' || k === 'ch2') continue;
       if (!SCOPE_PROPS.includes(k)) throw toolError(`scopes: ${id}.${k}: not a setting of the oscilloscope (ch1, ch2, ${SCOPE_PROPS.join(', ')})`);

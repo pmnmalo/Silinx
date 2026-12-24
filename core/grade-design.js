@@ -4,6 +4,7 @@
 // made again from each drawing (core/view-hdl.js: a drawing is the base of its HDL file). It is compiled and
 // elaborated as Check Syntax does (core/compile.js, core/lint.js designChecks), and its top checked against the
 // statement: { verdict: null | 'CE' | 'IE', messages, warnings, sources, lib, design }. Isomorphic.
+import { deviceSources } from './device-sources.js';
 import { compile, elaborate } from './compile.js';
 import { primitiveSources } from './unisim.js';
 import { designChecks } from './lint.js';
@@ -89,10 +90,10 @@ export function portProblems(top, ports, name) {
 /** A submission's design graded before its tests: compiled, elaborated, its interface checked against the exercise.
  *  `exerciseUnits`: the design units of the exercise's test benches, which a submission may not define (it would
  *  replace them). */
-export function prepareDesign(ex, submission, { exerciseUnits = new Set() } = {}) {
+export function prepareDesign(ex, submission, { exerciseUnits = new Set(), device = null } = {}) {
   const res = { verdict: null, messages: [], warnings: [], sources: [], lib: null, design: null };
   const fail = (verdict, messages) => Object.assign(res, { verdict, messages: [...res.messages, ...messages] });
-  const { sources, errors, used, notLoaded } = submissionSources(submission);
+  const { sources: all, errors, used, notLoaded } = submissionSources(submission), sources = deviceSources(all, device);   // (a bench's device's own module before the Library's of its name, #10308)
   res.sources = sources;
   if (errors.length) return fail(notLoaded ? 'GE' : 'CE', errors);
   const allow = ex.allow || {};

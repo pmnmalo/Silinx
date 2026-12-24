@@ -15,11 +15,13 @@ const GONE = 'WARNING: constraints_wizard is deprecated (#5877): pin_planning ed
 
 // the top's ports as I/O Pin Planning reads them and its generics' names (#8481), { ports, generics }, or the error that
 // stops it (change_device's too, #7604)
-export async function topPorts(name, pj, top) {
+// node: the bench's device whose top it is, its own folder's modules first (#10308)
+export async function topPorts(name, pj, top, node = null) {
   const { compile, elaborate } = await import('../core/compile.js');
   const { primitiveSources } = await import('../core/unisim.js');
   const { viewSourcesOf } = await import('./mcp-util.js');
-  const design = (await viewSourcesOf(name, pj, false)).filter(x => (x.role || 'design') === 'design');
+  const { deviceSources } = await import('../core/device-sources.js');
+  const design = deviceSources(await viewSourcesOf(name, pj, false), node).filter(x => (x.role || 'design') === 'design');
   const lib = compile([...primitiveSources(design), ...design]);
   const d = elaborate(lib, top);
   if (!d.top) throw toolError(`The ports of '${top}' cannot be read: ${(d.diags || []).find(x => x.severity === 'error')?.message || 'it does not elaborate'}.`);
@@ -93,7 +95,7 @@ async function planNode(name, pj, node, { clear, auto, pins, attributes }) {
   const device = nodeDevice(n), board = nodeBoard(n);
   if (!device) throw toolError(`${n.id}: no FPGA board '${n.board}'`);
   const tree = await P.fileTree(name), path = nodeConstraintsIn(n, tree), has = tree.includes(path);
-  const { ports, generics } = await topPorts(name, pj, n.module);
+  const { ports, generics } = await topPorts(name, pj, n.module, n.id);
   let r;
   try { r = planPins({ device, board, top: n.module, ports, generics, text: has ? await P.readFile(name, path) : null, clear, auto: auto || (!has && !!board), pins, attributes }); } catch (e) { throw toolError(e.message); }
   await P.writeFile(name, path, r.text);

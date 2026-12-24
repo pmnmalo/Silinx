@@ -5,7 +5,7 @@
 // a bench on the simulation view's sources as simulate runs it, a proof by Verify's functions (core/regression-prove.js, its counterexample's
 // test bench not written), and keeps its result in build/regression.json, the plan shown against it.
 import * as P from './projects.js';
-import { toolError, readProject, viewSourcesOf, PROJECT, PROJECT_UNTRUSTED } from './mcp-util.js';
+import { benchIds, toolError, readProject, viewSourcesOf, PROJECT, PROJECT_UNTRUSTED } from './mcp-util.js';
 
 const ITEM = {
   type: 'object', description: 'An item: { id, module, what, method (directed, random, formal), check }; check: a bench\'s { bench, seeds, time_ns, end, mutation (least score, %) }, a proof\'s { proof (equivalence, assertions, property), reference, property, state, outputs, depth }.',
@@ -117,8 +117,10 @@ export const REGRESSION_TOOLS = [
       const { proveCheck } = await import('../core/regression-prove.js');
       const { yosysNode } = await import('../packages/silinx-fpga/src/node.js');
       const { drawingOf } = await import('./mcp-verify.js');
-      const prove = c => proveCheck(c, { srcs, run: yosysNode, drawingOf: m => drawingOf(name, m) });
-      const result = await R.runRegression(runPlan, { benches, srcs, files, prove, onCheck: () => { if (signal?.aborted) throw toolError('cancelled'); } });
+      // (each test bench and each proof on its own device's modules, #10308)
+      const { sourcesOfTop } = await import('../core/device-sources.js'), ids = await benchIds(name, pj), srcsOf = m => sourcesOfTop(srcs, m, ids);
+      const prove = c => proveCheck(c, { srcs: srcsOf(c.module), run: yosysNode, drawingOf: m => drawingOf(name, m) });
+      const result = await R.runRegression(runPlan, { benches, srcs, srcsOf, files, prove, onCheck: () => { if (signal?.aborted) throw toolError('cancelled'); } });
       const kept = { at: new Date().toISOString(), ...(only ? { only } : {}), ...result };
       await P.writeFile(name, R.REGRESSION_PATH, `${JSON.stringify(kept, null, 2)}\n`);
       const lines = R.regressionLines(result);

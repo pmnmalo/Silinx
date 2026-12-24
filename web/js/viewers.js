@@ -43,13 +43,15 @@ export async function openTechSchematic(mod) {
 // Synthesize: Implement, #1063, #1483); null: its id's, Implement. The Technology Schematic's, Implement's always)
 const taskNow = () => { const d = document.documentElement.dataset; return d.layout === 'tasks' && d.task || undefined; };
 // (tryIt: its Try it started once it is drawn, the code editor's Try it, #9243: a refusal says why in the console)
-export async function openSchematic(mod, { netlist = null, task = netlist ? null : taskNow(), tryIt = false } = {}) {
+export async function openSchematic(mod, { netlist = null, task = netlist ? null : taskNow(), tryIt = false, device = null } = {}) {
   await loadPrimitives();   // (the primitives' libraries, loaded on first use, #7107)
   if (!await saveAll()) return;
   const sim = designState.view === 'sim';
-  const srcs = netlist || designState.sources.filter(s => (s.lang === 'vhdl' || s.lang === 'verilog') && inView(s.role, sim));
+  // (a bench's device's: its own modules before others of their names, #10308)
+  const { quietTwins, topSources } = await import('./top-sources.js');
+  const srcs = netlist || topSources(designState.sources.filter(s => (s.lang === 'vhdl' || s.lang === 'verilog') && inView(s.role, sim)), mod, device);
   const all = withPrimitives(srcs);
-  const lib = compile(all);
+  const lib = quietTwins(compile(all));
   const design = elaborate(lib, mod);
   const diags = diagsFor(lib, design);
   setDiagnostics(diags);
@@ -133,15 +135,15 @@ async function readDataFiles() {
 // the testbench against that netgen netlist (compiled after the sources: its entity replaces the RTL one).
 // stale(): true when another simulation was asked for meanwhile (the Tasks interface's choices, #1018): this one
 // opens no window, so that the last choice's is the one shown.
-export async function runSimulation(mod, model, { stale } = {}) {
+export async function runSimulation(mod, model, { stale, device = null } = {}) {
   countEvent('simulate');
-  try { return await runSimulationInner(mod, model, stale); }
+  try { return await runSimulationInner(mod, model, stale, device); }
   catch (e) { setStatus(model ? `sim-${model}` : 'sim-run', 'err'); uiLog(`ERROR: simulation: ${e.message}`, 'err'); }
 }
-async function runSimulationInner(mod, model, stale) {
+async function runSimulationInner(mod, model, stale, device) {
   await loadPrimitives();   // (the primitives' libraries, loaded on first use, #7107)
   if (!await saveAll()) return;
-  if (!await checkSyntax(mod, true, { hierarchy: true })) return;
+  if (!await checkSyntax(mod, true, { hierarchy: true, device })) return;
   const net = model ? await (await import('./netlist-sources.js')).netlistSources(model) : null;
   if (model && !net) return;
   const procId = model ? `sim-${model}` : 'sim-run';
@@ -151,8 +153,10 @@ async function runSimulationInner(mod, model, stale) {
   R.log(`Building simulation model for top '${mod}'${model ? ` with the ${SIM_MODEL_NAMES[model].toLowerCase()} netlist of '${S.project.top}'` : ''}...`, 'hdr');
   // (no implementation-only files; the test bench's hierarchy only, #4421)
   // (Accellera's UVM library before them, when the test bench's hierarchy uses it, #8665, #9117)
-  const srcs = await withUvmSources([...hierarchySources(designState.sources.filter(s => (s.lang === 'vhdl' || s.lang === 'verilog') && inView(s.role, true)), mod).sources, ...(net || [])], R, mod);
-  const lib = compile(withPrimitives(srcs));
+  // (a bench's device's: its own modules before others of their names, #10308)
+  const { quietTwins, topSources } = await import('./top-sources.js');
+  const srcs = await withUvmSources([...hierarchySources(topSources(designState.sources.filter(s => (s.lang === 'vhdl' || s.lang === 'verilog') && inView(s.role, true)), mod, device), mod).sources, ...(net || [])], R, mod);
+  const lib = quietTwins(compile(withPrimitives(srcs)));
   if (model) lib.errors = lib.errors.filter(e => !/redefined/.test(e.message));
   const design = elaborate(lib, mod);
   const files = await readDataFiles();

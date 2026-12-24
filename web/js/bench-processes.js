@@ -84,8 +84,8 @@ export function systemProcesses(sel, view, { check, rtl }) {
     ...(sel.kind === 'fpga' ? [nodeConstraintsProcs({ id: sel.node })] : []),
     ...(sel.kind === 'fpga' && sel.module ? [
       nodeSummaryRow(sel.node, 'summary'),   // (its Design Summary, the project's in its place, #5632: web/js/bench-device-reports.js)
-      { id: 'check', label: 'Check Syntax', ico: 'process', run: () => check(sel.module) },
-      { id: 'rtl', label: 'View RTL Schematic', ico: 'schematic', run: () => rtl(sel.module) },
+      { id: 'check', label: 'Check Syntax', ico: 'process', run: () => check(sel.module, sel.node) },
+      { id: 'rtl', label: 'View RTL Schematic', ico: 'schematic', run: () => rtl(sel.module, sel.node) },
       // (its Design Summary and its steps' reports under them, #5632: web/js/bench-device-reports.js)
       ...FLOW.map(([id, label, steps]) => ({ id, label, ico: 'process', run: impl(sel.node, steps, label), children: nodeStepReports(sel.node, id.replace(/^node-/, '')) })),
       { id: 'node-program', label: 'Program Node', ico: 'board', run: program(sel.node) },   // (on its board over JTAG, #5447)

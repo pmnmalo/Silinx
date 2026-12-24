@@ -282,7 +282,17 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     before has its listed modules moved into `lib/` as it opens (`core/library-migrate.js`). A module's name is unique in
     the whole project for now, not per device (#7428's comment): a name taken anywhere is refused, a Library module's
     with its own words (`core/bench-layout.js` takenMessage: New Source, the wizards, Rename, the MCP; Import Source and
-    `import_source` refuse a copy outside `lib/` declaring a Library module's name, the other files copied, #7732).
+    `import_source` refuse a copy outside `lib/` declaring a Library module's name, the other files copied, #7732). Two devices whose files declare one name all the same (written, edited or copied
+    in by hand: each its own `top`) each use their own (#10308, `core/device-sources.js`): what a device's run (Try it,
+    Simulate Bench, Simulate Node, on both engines), its Check Syntax, Check Bench, I/O Pin Planning and Set as Top
+    Module read is its folder's module, then the Library's, then the rest of the project's (of several there, the last read); its build reads its folder
+    and the Library's modules it lists alone, in the same order. Only the module (entity with its architectures, package) whose
+    name is taken gives way: the others of its file stay, so that no flow is given two of one name. A module run by its name (a test bench simulated, a regression's check, Verify,
+    a mutation check, the Test Bench Wizard, the RTL schematic, Try it of a file) is run with the modules of the device whose
+    folder has it. Two devices' drawings may make a module of one name too: each has its own HDL file, and a schematic's
+    symbols are its own device's modules. An exercise's bench is graded the same way. It is legal, and nothing is said of it:
+    no "redefined" warning, no marked row. The MCP's `set_top`, `simulate` and `check_syntax` of a name two devices have ask
+    which (`node`).
   - **Add Source** asks neither place nor language (#7592, #7615, the maintainer's): one panel, *New or Imported Source*
     (its title and its step, the same on its New Source and Import Files tabs, #8036), the source type list with the
     File name under it, apart from it, a wizard's steps on its left (#7794); its place the `[Add Source]` row's, else the selected

@@ -96,3 +96,20 @@ test('#9996 a Zynq\'s run longer than its test\'s time limit: how much of it was
   assert.deepEqual([verdict, first, next], ['TLE', 'TLE', ['AC']]);
   assert.ok(m && +m[1] > 0 && +m[1] < 5000, why);
 });
+
+test('#10308 a Zynq and an FPGA of one bench, each with a top and a module of one name: the register map on the Zynq\'s own top, each graded on its own code; no warning', { timeout: 300000 }, async () => {
+  // (level: the Zybo's own, 1; the Library's, the Basys 2's, 0; both tops named counter, their ports not the same)
+  const level = (v) => `library ieee;\nuse ieee.std_logic_1164.all;\nentity level is\n  port (q : out std_logic);\nend entity;\narchitecture rtl of level is\nbegin\n  q <= '${v}';\nend architecture;\n`;
+  const main = REGS.files.get(MAIN).replace('CNT_PERIOD = 12500000u;', 'CNT_PERIOD = 100000u;'), counter = REGS.files.get('zybo/counter.vhd');
+  const own = counter.replace('begin\n  process (clk)', 'begin\n  u : entity work.level port map (q => led(3));\n  process (clk)').replace('led <= std_logic_vector(c(3 downto 0));', 'led(2 downto 0) <= std_logic_vector(c(2 downto 0));');
+  assert.equal(own.match(/entity work\.level|led\(2 downto 0\)/g).length, 2);
+  const other = 'library ieee;\nuse ieee.std_logic_1164.all;\nentity counter is\n  port (mclk : in std_logic; low, high : out std_logic);\nend entity;\narchitecture rtl of counter is\n  signal q : std_logic;\n  signal r : std_logic := \'0\';\nbegin\n  u : entity work.level port map (q => q);\n  process (mclk) begin if rising_edge(mclk) then r <= not q; end if; end process;\n  low <= q;\n  high <= r;\nend architecture;\n';
+  const c = JSON.parse(REGS.files.get(BENCH));
+  c.parts.push({ id: 'F2', type: 'fpga-basys2', x: 500, y: 29, label: 'fb', module: 'counter', constraints: 'fb/counter.ucf' });
+  const added = { [BENCH]: JSON.stringify(c), [MAIN]: main, 'zybo/counter.vhd': own, 'zybo/level.vhd': level(1), 'lib/level.vhd': level(0), 'fb/counter.vhd': other, 'fb/counter.ucf': 'NET "mclk" LOC = "B8";\nNET "low" LOC = "M5";\nNET "high" LOC = "M11";\n' };
+  const files = [...REGS.project.files, ...['zybo/level.vhd', 'lib/level.vhd', 'fb/counter.vhd'].map(p => ({ path: p, lang: 'vhdl', role: 'design' }))];
+  const sub = { ...but(REGS, added), project: { ...REGS.project, files } };
+  const at = (node, pin, value, at_ms) => ({ node, pin, value, at_ms });
+  const ex = exercise(sub, [run('own', { ms: 4, expect: [at('zybo', 'LED0', 0, 1), at('zybo', 'LED0', 1, 3), at('zybo', 'LED3', 1, 3), at('fb', 'LED0', 0, 3), at('fb', 'LED1', 1, 3)] })]);
+  assert.deepEqual(await graded(ex, sub), ['AC', [], [], [['AC']]]);
+});

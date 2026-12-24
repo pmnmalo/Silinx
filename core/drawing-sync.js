@@ -15,7 +15,7 @@ import { VIEW_RE, definesModule, drawingInLanguage, drawnHdlClash, drawnHdlPath,
 import { systemOnBench, ownBench } from './project-devices.js';
 import { useProjectParts } from './circuit-kicad.js';
 import { modelRunners, withDrawingModels } from './circuit-live-model.js';
-import { codeName, cpuDrawingRefusal, drawingC, drawingNode, isCodeFile, isCpuLang, nodeCodeOpts } from './drawing-code.js';
+import { codeName, cpuDrawingRefusal, declaredTwice, deviceScopes, drawingC, drawingNode, isCodeFile, isCpuLang, nodeCodeOpts } from './drawing-code.js';
 import { cacheState, drawingHash, readStamp, stampHdl } from './hdl-cache.js';
 import { deviceKind, deviceViews } from './source-types.js';
 import { checkSymbols } from './symbol-sync.js';
@@ -32,8 +32,10 @@ const indent = path => (kindOf(path) === 'sch' ? 1 : 2);
 const isVerilog = file => /\.s?v$/i.test(file);
 
 /** The project's modules from its HDL sources (the schematics' module symbols), as the editors read them, with their
- *  symbols of their own (<module>.sym.json, #3755). */
-export async function projectModules(P, name, hdl = null) {
+ *  symbols of their own (<module>.sym.json, #3755). path: as the schematic there sees them, its device's own before others of
+ *  their names (#10308). */
+export async function projectModules(P, name, hdl = null, path = null) {
+  if (path != null) return (await modulesByPath(P, name, hdl))(path);
   hdl ??= (await P.readSources(name)).filter(s => !s.missing && (s.lang === 'vhdl' || s.lang === 'verilog'));
   let mods;
   let lib;
@@ -45,7 +47,7 @@ export async function projectModules(P, name, hdl = null) {
 
 /** projectModules, and the drawings' with no HDL file, theirs made in memory (a bench's, #8219, #9217: core/drawn-sources.js),
  *  as the page's palette has them: a schematic tool's, not the drawings' check's (run after every change). */
-export const paletteModules = async (P, name) => projectModules(P, name, await sourcesWithDrawn(P, name));
+export const paletteModules = async (P, name, path = null) => projectModules(P, name, await sourcesWithDrawn(P, name), path);
 
 /** The project's HDL as a circuit's KiCad parts modelled by its modules read it (#4283, #4284): { modules (their ports,
  *  projectModules'), runner (their live models, core/circuit-live-model.js modelRunners) }; {} with no HDL compiled. Its
@@ -97,6 +99,20 @@ async function linkOf(P, name, path) {
 // instead): a node that is no device (a circuit, a processor board's shield), #6160
 const noHdlNode = at => !!at && !isCpuLang(at.lang) && !deviceViews(deviceKind(at.node)).gates;
 
+// a file's path => projectModules as a schematic there sees them: compiled once, and once more a device where a name is
+// declared twice (#10308)
+async function modulesByPath(P, name, hdl = null) {
+  hdl ??= (await P.readSources(name)).filter(s => !s.missing && (s.lang === 'vhdl' || s.lang === 'verilog'));
+  const at = declaredTwice(hdl) ? (await scopesOf(P, name)).modulesAt(hdl, hdl, all => all) : () => hdl, made = new Map();
+  return path => { const srcs = at(path); if (!made.has(srcs)) made.set(srcs, projectModules(P, name, srcs)); return made.get(srcs); };
+}
+// whose the project's files are (core/drawing-code.js deviceScopes)
+async function scopesOf(P, name) {
+  const files = await P.fileTree(name), texts = {};
+  for (const f of [benchFileOf(files)].filter(Boolean)) { try { texts[f] = await P.readFile(name, f); } catch { /* unreadable: no System */ } }
+  return deviceScopes(await P.readProject(name), { files, texts });
+}
+
 /** A drawing's node in its project's System (core/drawing-code.js drawingNode: { node, lang }), or null. */
 export async function nodeOfDrawing(P, name, path) {
   const tree = await P.fileTree(name);
@@ -120,7 +136,7 @@ export async function syncDrawing(P, name, path, modules = null, { fast = false,
   if (isCpuLang(at?.lang)) return syncCode(P, name, path, link, at);
   if (noHdlNode(at)) return null;   // (a node that is no device: its drawing alone, #6160)
   const { m, target, tree } = link;
-  const modsOf = async () => modules || (kindOf(path) === 'sch' ? await projectModules(P, name) : {});
+  const modsOf = async () => modules || (kindOf(path) === 'sch' ? await projectModules(P, name, null, path) : {});
   // in another language than its file's: its HDL file in that language, the other one removed
   // (SystemVerilog's .sv, Verilog's .v, #8034)
   if (m.lang && (isVerilog(target) !== (m.lang === 'verilog') || (m.lang === 'verilog' && /\.sv$/i.test(target) !== isSvModel(m)))) {
@@ -209,7 +225,7 @@ export async function checkDrawings(store, name, { only = null, make = false } =
   }
   // the symbols in step with their modules, the schematics' instances of the modules made again flagged (#5872)
   if (changed.length || (await P.fileTree(name)).some(isSymbolFile)) {
-    const s = await checkSymbols(P, name, await projectModules(P, name), { changed: changed.filter(Boolean) });
+    const s = await checkSymbols(P, name, await modulesByPath(P, name), { changed: changed.filter(Boolean) });
     for (const f of s.written) { out.written.push(f); out.results.push({ path: f, target: f, written: f, removed: null, stale: null, messages: s.messages.filter(m => m.startsWith(`${f} `)) }); }
     for (const x of s.stale) out.results.push({ path: x.path, target: null, written: null, removed: null, stale: null, instances: { module: x.module, ids: x.instances }, messages: s.messages.filter(m => m.startsWith(`WARNING: ${x.path}: `) && m.includes(` of ${x.module} `)) });
     out.messages.push(...s.messages);
@@ -391,7 +407,7 @@ export async function adoptDrawing(P, name, path, { deleted = false } = {}) {
   const lost = m.generatedFile || null;
   if (isCpuLang(at?.lang)) return withClashes(P, name, at, await adoptCode(P, name, path, m, at));   // (in a CPU node: its C, #5486)
   if (needsCircuitHdl(path)) await loadCircuitHdl();
-  const r = viewHdl(path, JSON.stringify(m), { modules: kindOf(path) === 'sch' ? await projectModules(P, name) : {}, linked: () => false });
+  const r = viewHdl(path, JSON.stringify(m), { modules: kindOf(path) === 'sch' ? await projectModules(P, name, null, path) : {}, linked: () => false });
   if (r?.errors.length) {
     // (with errors: a module by itself until it has none, said, #5799; Check Syntax says them too)
     const why = r.errors.map(e => e.replace(`${path}: `, '')).join('; ');
@@ -400,7 +416,9 @@ export async function adoptDrawing(P, name, path, { deleted = false } = {}) {
   if (!r || !r.module || !r.text) return null;
   const target = drawnHdlPath(path, r.module, r.language);
   const hdl = (await P.readSources(name)).filter(s => !s.missing && (s.lang === 'vhdl' || s.lang === 'verilog'));
-  const elsewhere = hdl.find(s => s.path !== target && definesModule(s.text, r.module, s.path));
+  // (another device's module of its name is that device's, #10308)
+  const same = hdl.filter(s => s.path !== target && definesModule(s.text, r.module, s.path));
+  const elsewhere = same.length ? (await scopesOf(P, name)).near(same, path)[0] : null;
   const text = tree.includes(target) ? (hdl.find(s => s.path === target)?.text ?? await P.readFile(name, target).catch(() => null)) : null;
   const c = drawnHdlClash({ path, module: r.module, lang: r.language, exists: p => tree.includes(p), read: p => (p === target ? text : null), definedIn: elsewhere?.path || null });
   if (c) {
@@ -442,11 +460,11 @@ export function clashWarning(c) {
  *  staleHdl, read by Check Syntax). */
 export async function staleDrawings(P, name, hdl = null) {
   const out = [];
-  let mods = null;
+  let mods = null, modsAt = null;
   for (const f of (await P.fileTree(name)).filter(p => kindOf(p))) {
     const link = await linkOf(P, name, f);
     if (!link) continue;
-    if (kindOf(f) === 'sch') mods ||= await projectModules(P, name, hdl);
+    if (kindOf(f) === 'sch') { modsAt ||= await modulesByPath(P, name, hdl); mods = await modsAt(f); }
     let r = null;
     const at = await nodeOfDrawing(P, name, f);
     if (needsCircuitHdl(f)) await loadCircuitHdl();

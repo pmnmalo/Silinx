@@ -19,7 +19,7 @@ const refusal = (verdict, messages) => Object.assign(new Error(messages[0]), { r
 // not fit its module (#9996), else the exercise's
 async function benchRun({ system, text, files, ports, netlists, lacks }, graded) {
   const cannot = why => refusal(graded || lacks.length || system.nodes.some(n => n.psMap) ? 'IE' : 'GE', [`the bench cannot run: ${why}`, ...lacks]);
-  const inputs = await systemInputs(system, { ports, netlist: async (_, id) => netlists[id], firmware: async f => files.get(f), circuit: async () => text,
+  const inputs = await systemInputs(system, { nodePorts: ports, netlist: async (_, id) => netlists[id], firmware: async f => files.get(f), circuit: async () => text,
     nodeFiles: async () => [...files.keys()] });
   if (inputs.error) throw cannot(inputs.error);
   try { await loadEngines(inputs.system); } catch (e) { throw lacking(e.message); }

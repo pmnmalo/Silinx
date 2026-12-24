@@ -37,12 +37,12 @@ function deviceDesign(ex, submission, files, node) {
   if (!node.module) return { verdict: 'CE', messages: [`${node.id}: no top module`], warnings: [] };
   const mine = p => relInNode(p, node.id) != null || inLibrary(p), pj = submission.project || {};
   const project = nodeProject(pj, node, nodeConstraintsIn(node, [...files.keys()]), (pj.files || []).map(f => f.path).filter(inLibrary));
-  return prepareDesign({ top: node.module, allow: ex.allow }, { project, files: new Map([...files].filter(([p]) => mine(p) && p !== node.psMap)) });
+  return prepareDesign({ top: node.module, allow: ex.allow }, { project, files: new Map([...files].filter(([p]) => mine(p) && p !== node.psMap)) }, { device: node.id });
 }
 
 /**
  * A submission's bench made ready for its tests, as prepareProgram a program: { verdict: null | 'CE' | 'IE' | 'GE',
- * messages, warnings, sources: [], bench: { system, text (its circuit's), files (its programs'), ports, netlists } }.
+ * messages, warnings, sources: [], bench: { system, text (its circuit's), files (its programs'), ports and netlists (each FPGA's, by its id) } }.
  * `tools`: the processors' compilers; `yosys`: Yosys's run, for the FPGAs' netlists.
  */
 export async function prepareBench(ex, submission, { tools = {}, yosys = null } = {}) {
@@ -72,9 +72,7 @@ export async function prepareBench(ex, submission, { tools = {}, yosys = null } 
       res.warnings.push(...zynq.warnings);
       if (zynq.verdict) { fail(res.verdict ?? zynq.verdict, [...res.messages, ...zynq.messages]); continue; }
       for (const [p, text] of zynq.files) programs.set(p, text);
-      const list = prep.design.top.ports.map(ucfPort).map(p => ({ name: p.name, dir: p.dir, width: p.width }));
-      if (ports[node.module] && JSON.stringify(ports[node.module]) !== JSON.stringify(list)) { fail(res.verdict ?? 'IE', [...res.messages, `two devices have a top named ${node.module} with other ports: name each its own`]); continue; }
-      ports[node.module] = list;
+      ports[id] = prep.design.top.ports.map(ucfPort).map(p => ({ name: p.name, dir: p.dir, width: p.width }));   // (by its device: two devices' tops may have one name, #10308)
       made[id] = { design: prep.design, zynq: zynq.fields };
     } else {
       const { firmware, python, files: texts } = prep.program, name = python ? firmware : `${id}/build/${id}.hex`;

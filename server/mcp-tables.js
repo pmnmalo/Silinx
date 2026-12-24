@@ -75,7 +75,7 @@ async function fromModule(name, pj, rel, mod) {
   let doc;
   try { doc = L.normalizeTable(JSON.parse(text)); } catch (e) { throw toolError(`${rel}: ${e.message}`); }
   if (String(mod).toLowerCase() === String(doc.name || '').toLowerCase()) throw toolError(`Algebra from Module: '${mod}' is the module of ${rel} itself`);
-  const srcs = (await viewSourcesOf(name, pj, false)).filter(s => (s.role || 'design') === 'design');
+  const srcs = (await viewSourcesOf(name, pj, false, null, { of: mod })).filter(s => (s.role || 'design') === 'design');
   let t;
   try { t = L.truthTableFromModule(srcs, mod); } catch (e) { throw toolError(`Algebra from Module: ${e.message}`); }
   doc = L.withModuleTable(doc, t);

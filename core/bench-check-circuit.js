@@ -42,10 +42,10 @@ function joinedParts(m) {
  * (their ids, lower case, the circuit nodes' too): a board the circuit's wires or parts reach, #9258, or the System's one
  * device, with nothing to join.
  */
-export function checkCircuitNodes(sys, { circuits, modules }, wires, { err, warn }) {
+export function checkCircuitNodes(sys, { circuits, modules, nodePorts }, wires, { err, warn }) {
   const used = new Set(), one = sys.nodes.filter((x) => !x.circuit).length < 2;
   for (const n of sys.nodes.filter((x) => x.kind === 'circuit' && x.circuit && circuits?.[x.circuit])) {
-    const r = circuitNodePins(sys, n, circuits[n.circuit], { ports: modules });
+    const r = circuitNodePins(sys, n, circuits[n.circuit], { ports: modules, nodePorts });
     for (const p of r.problems) (p.severity === 'error' ? err : warn)(p.message, node(n.id));
     if (r.boards.length) used.add(n.id.toLowerCase());
     const joined = joinedParts(circuits[n.circuit]);

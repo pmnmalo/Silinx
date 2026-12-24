@@ -108,7 +108,7 @@ export const rowMenuProcesses = sel => (S.project ? processDefs(sel, 'design') :
 function selectionProcesses(sel, view) {
   // (a System's row and its nodes', #5414; a module of a System whose System is its top: its node's, no flow on the
   // project's device, #5443)
-  const sys = systemProcesses(sel, view, { check: mod => checkSyntax(mod), rtl: mod => openSchematic(mod) });
+  const sys = systemProcesses(sel, view, { check: (mod, device = null) => checkSyntax(mod, false, { device }), rtl: (mod, device = null) => openSchematic(mod, { device }) });
   if (sys) return sys;
   // a drawing without its HDL file (it has errors, #207): it gets it as soon as it has none (#220)
   if (sel.type === 'asm') return [{ id: 'asm-open', label: 'View/Edit State Diagram (ASM)', ico: 'asm', run: () => openAsm(sel.file) }];
@@ -373,12 +373,12 @@ export async function withUvmSources(srcs, R, top = null) {
   const { uvmLibrary } = await import('./uvm-load.js');
   return withUvm(srcs, () => { R?.log(`Using ${UVM_TARBALL.what}`); return uvmLibrary(); }, { top });
 }
-export async function checkSyntax(mod, sim = false, { hierarchy = false } = {}) {
+export async function checkSyntax(mod, sim = false, { hierarchy = false, device = null } = {}) {
   const id = sim ? 'sim-check' : 'check';
-  try { return await checkSyntaxInner(mod, sim, id, hierarchy); }
+  try { return await checkSyntaxInner(mod, sim, id, hierarchy, device); }
   catch (e) { setStatus(id, 'err'); uiLog(`ERROR: ${e.message}`, 'err'); return false; }
 }
-async function checkSyntaxInner(mod, sim, id, hierarchy) {
+async function checkSyntaxInner(mod, sim, id, hierarchy, device) {
   await loadPrimitives();   // (the primitives' libraries, loaded on first use, #7107)
   if (!await saveAll()) { setStatus(id, 'err'); return false; }
   // (the drawings' HDL files checked against their drawings first, #5872: never a stale or hand-edited one)
@@ -387,14 +387,16 @@ async function checkSyntaxInner(mod, sim, id, hierarchy) {
   setStatus(id, 'running');
   const R = startRun({ process: sim ? 'Behavioral Check Syntax' : 'Check Syntax', source: 'check' });   // (its lines its own, #4749)
   // (not the HDL of a drawing with errors: its errors said instead, #5799)
-  const srcs = designState.sources.filter(s => (s.lang === 'vhdl' || s.lang === 'verilog') && inView(s.role, sim) && !(s.view && s.errors && !/\.(c|cpp|cc|cxx)$/i.test(s.path)));
+  // (a bench's device's: its own modules before others of their names, #10308)
+  const { quietTwins, topSources } = await import('./top-sources.js');
+  const srcs = topSources(designState.sources.filter(s => (s.lang === 'vhdl' || s.lang === 'verilog') && inView(s.role, sim) && !(s.view && s.errors && !/\.(c|cpp|cc|cxx)$/i.test(s.path))), mod, device);
   for (const s of srcs) {
     R.log(`${s.lang === 'vhdl' ? 'Parsing VHDL' : 'Analyzing Verilog'} file "${s.path}" into library work`);
   }
   // (Accellera's UVM library, when a source uses it, #8665: compiled before them, one line said; a run of the top's, when
   // its hierarchy uses it, #9117)
   const uvm = await withUvmSources(srcs, R, hierarchy ? mod : null);
-  const lib = compile(withPrimitives(uvm));
+  const lib = quietTwins(compile(withPrimitives(uvm)));
   // (a C source whose HDL cannot be made, #2995: its errors; its module, the top, then not elaborated)
   const cErrs = failedCDiags();
   // (a drawing whose module cannot be made, #3934: its errors on it, the design needing it; its module, the top, then not

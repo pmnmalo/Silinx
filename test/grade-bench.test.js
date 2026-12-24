@@ -268,3 +268,16 @@ test('#9232 #7894 a bench with an ESP32-C3 in C: its starter built with no warni
   const blink = starterFiles('esp32-c3-devkitm', 'c3', null, 'c').files.find(f => /main\.c$/.test(f.path));
   assert.deepEqual(await graded(ex, but({ 'c3/main.c': blink.text }, sub)), ['AC', [], [], [['AC']]]);
 });
+
+test('#10308 a bench of two FPGAs, each with its own top, one\'s own module against the Library\'s: each graded on its own code; no warning', { timeout: 180000 }, async () => {
+  // (fa: its own `level`, low; fb: the Library's, high, and its clock another input's name)
+  const level = (on) => `module level(output q);\n  assign q = 1'b${on};\nendmodule\n`;
+  const top = (clk) => `module top(input ${clk}, output led);\n  wire q;\n  reg r = 0;\n  level u (.q(q));\n  always @(posedge ${clk}) r <= q;\n  assign led = r;\nendmodule\n`;
+  const ucf = (clk) => `NET "${clk}" LOC = "B8";\nNET "led" LOC = "M5";\n`;
+  const c = { ...circuit(), cables: [], wires: [], parts: ['fa', 'fb'].map((label, i) => ({ id: `N${i + 1}`, type: 'fpga-basys2', x: i * 500, y: 0, label, module: 'top', constraints: `${label}/constraints/top.ucf` })) };
+  const files = new Map([[BENCH, JSON.stringify(c)], ['fa/top.v', top('clk')], ['fb/top.v', top('mclk')], ['fa/level.v', level(0)], ['lib/level.v', level(1)],
+    ['fa/constraints/top.ucf', ucf('clk')], ['fb/constraints/top.ucf', ucf('mclk')]]);
+  const sub = { ...UART, name: 'two', files, project: { ...UART.project, name: 'two', files: [...files.keys()].filter(f => f.endsWith('.v')).map(p => ({ path: p, lang: 'verilog', role: 'design' })) } };
+  const ex = { ...exercise([run('own', { ms: 1, expect: [{ node: 'fa', pin: 'LED0', value: 0 }, { node: 'fb', pin: 'LED0', value: 1 }] })]), bench: { circuit: c } };
+  assert.deepEqual(await graded(ex, sub), ['AC', [], [], [['AC']]]);
+});

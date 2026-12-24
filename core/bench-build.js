@@ -99,10 +99,10 @@ function endOf(sys, end) {
  * registers' wires the plan's, core/bench-ps-pl.js; emio: its GPIO's lines over EMIO, [{ line, dir }], #9245), real:
  * [{ id, link, baud, frame, unjoined: [pin] }] (a real board, core/bench-real.js, #9248; unjoined: its pins a circuit
  * wires, which do not reach it), errors: [text] }
- * (`ports`: { module: [{ name, dir, width }] }; `circuits`: { id: its circuit, read }). An error: the System cannot be
+ * (`ports`: { module: [{ name, dir, width }] }, `nodePorts`: { id: them } first, two devices' modules of one name told apart, #10308; `circuits`: { id: its circuit, read }). An error: the System cannot be
  * simulated (a node with no module, no clock, no firmware, no circuit; a circuit's board that names no node).
  */
-export function systemPlan(sys, { ports = {}, circuits = {}, psMaps = {}, psFns = {} } = {}) {
+export function systemPlan(sys, { ports = {}, circuits = {}, psMaps = {}, psFns = {}, nodePorts = {} } = {}) {
   const errors = [], wires = [], idle = [], mirrors = [], outs = new Map();
   const fpga = [], circ = [], ps = [], real = [];
   for (const n of sys.nodes) {
@@ -126,13 +126,13 @@ export function systemPlan(sys, { ports = {}, circuits = {}, psMaps = {}, psFns 
       }
       if (!n.module) { errors.push(`${n.id}: no top module (Set as Top Module on one of its modules)`); continue; }
       // (a module with no clock, combinational, run at its board's clock's steps, #7808)
-      let clock = fpgaClock(n, ports[n.module] || [], { virtual: true });
+      let clock = fpgaClock(n, nodePorts[n.id] ?? ports[n.module] ?? [], { virtual: true });
       outs.set(n.id, new Set());
       // (its PS–PL registers: the PS's slave's wires to the module and back, its clk FCLK_CLK0, #4689)
       const q = ps.find(x => x.node === n.id);
       const fn = psFns[n.id] ?? null;
       if (q && (psMaps[n.id] || fn)) {
-        const r = psPlPlan(n, psMaps[n.id] ?? null, ports[n.module] || [], q.id, fn);
+        const r = psPlPlan(n, psMaps[n.id] ?? null, nodePorts[n.id] ?? ports[n.module] ?? [], q.id, fn);
         errors.push(...r.errors);
         q.pl = { regs: r.regs, fclkHz: r.fclkHz, ...(fn ? { fn: { name: fn.name, base: fn.base, regs: fn.regs } } : {}) };
         wires.push(...r.wires);
@@ -188,7 +188,7 @@ export function systemPlan(sys, { ports = {}, circuits = {}, psMaps = {}, psFns 
   }
   // (a circuit node's pins: a wire from each node's pin the circuit reads, one to each it drives, #5215)
   for (const n of sys.nodes.filter(x => x.kind === 'circuit' && circuits[x.id])) {
-    const r = circuitNodePins(sys, n, circuits[n.id], { ports });
+    const r = circuitNodePins(sys, n, circuits[n.id], { ports, nodePorts });
     errors.push(...r.problems.filter(x => x.severity === 'error').map(x => x.message));
     // (its wires' latency: an SPI part's, a sixteenth of its SCK, #5384)
     const lat = circuitLatency(n, circuits[n.id]), latency = lat.latency == null ? {} : { latency: lat.latency, said: lat.said };

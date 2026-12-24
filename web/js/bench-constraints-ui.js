@@ -81,7 +81,7 @@ export async function openNodePins(id, { view, path: file = null } = {}) {
   const old = findDoc(docId);
   if (old) await closeDoc(old);
   openDoc({ id: docId, title: `I/O Pin Planning (${id})`, icon: 'pins', create: (el, d) => mountPinPlanner(el, d, n.module, {
-    board: n.board, device: board.device, constraints: path,
+    board: n.board, device: board.device, constraints: path, node: n.id,
     saved: async () => { await recordConstraints(id, path, title); await app.reloadProject(); },
   }, { view }) });
 }

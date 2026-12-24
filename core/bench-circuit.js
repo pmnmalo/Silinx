@@ -26,9 +26,9 @@ export const boardNodeId = (p) => p.label || p.id;
  * alone, which reads the node's pin and drives nothing, #8844; own: a microcontroller's, which may drive it; board: a board's own
  * I/O on its design's input, its control's, #8971), volts, loc, port }], problems:
  * [{ severity, message }] }. `n` the circuit node, `m` its circuit (normalized), `ports`: { module: [{ name, dir, width }]
- * or null } (null: the modules' ports not known, an FPGA's pins not resolved).
+ * or null } (null: the modules' ports not known, an FPGA's pins not resolved), `nodePorts`: { id: them } first (#10308).
  */
-export function circuitNodePins(sys, n, m, { ports = null } = {}) {
+export function circuitNodePins(sys, n, m, { ports = null, nodePorts = {} } = {}) {
   const problems = [], boards = [], pins = [];
   const err = (message) => problems.push({ severity: 'error', message }), warn = (message) => problems.push({ severity: 'warning', message });
   const nets = circuitNets(m), seen = new Set();
@@ -50,7 +50,7 @@ export function circuitNodePins(sys, n, m, { ports = null } = {}) {
     }
     boards.push({ part: p.id, title: d.title, node: T.id });
     const emio = nodeEmio(T);   // (its PS's GPIO lines over EMIO, #9245)
-    const ps = ports && T.kind === 'fpga' ? Object.entries(ports).find(([k]) => lc(k) === lc(T.module ?? ''))?.[1] ?? null : null;
+    const ps = nodePorts[T.id] ?? (ports && T.kind === 'fpga' ? Object.entries(ports).find(([k]) => lc(k) === lc(T.module ?? ''))?.[1] ?? null : null);
     for (const q0 of d.pins.filter((x) => chip || x.dir === 'board')) {
       const q = chip ? { ...q0, loc: q0.name } : q0;
       const net = nets.nets[nets.pinNet.get(`${p.id}.${q.n}`)];

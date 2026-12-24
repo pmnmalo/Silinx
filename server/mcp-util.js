@@ -243,7 +243,19 @@ async function standardsIn(name, project, sources) {
 // bench: the bench that holds a circuit among them, a design module of the simulation, #9135: the simulation view's by
 // default, the Test Bench Wizard's design; list: for a list of their modules (core/uvm-outline.js compileForList), UVM's
 // library neither added nor downloaded, #9327; sources: the project's, when the caller has read them (P.readSources, #9842)
-export async function viewSourcesOf(name, project, sim, failed = null, { top = null, bench = sim, list = false, sources = null } = {}) {
+// of: a module run from them by its name alone: its own device's before others of their names (#10308)
+export async function viewSourcesOf(name, project, sim, failed = null, { of = null, ...opts } = {}) {
+  const all = await allSourcesOf(name, project, sim, failed, opts);
+  return of == null ? all : (await import('../core/device-sources.js')).sourcesOfTop(all, of, await benchIds(name, project));
+}
+// the devices of a bench of several, each with its folder (none: a device alone)
+export async function benchIds(name, project) {
+  const { benchFileOf } = await import('../core/bench-doc.js');
+  const files = await P.fileTree(name), bench = benchFileOf(files);
+  const texts = bench ? { [bench]: await P.readFile(name, bench).catch(() => '') } : {};
+  return (await import('../core/drawing-code.js')).deviceScopes(project, { files, texts }).ids;
+}
+async function allSourcesOf(name, project, sim, failed, { top = null, bench = sim, list = false, sources = null }) {
   const { viewSources } = await import('./ise.js');
   const inView = role => (role === 'sim' ? sim : role === 'impl' ? !sim : true);
   const hdl = (sources ?? await P.readSources(name)).filter(s => !s.missing && (s.lang === 'vhdl' || s.lang === 'verilog') && inView(s.role || 'design'));
@@ -276,7 +288,9 @@ export const diagJson = d => ({ severity: d.severity, file: d.file, line: d.line
 // warnings too, as Edit ▸ Design Checks on, #3546)
 // hierarchy: for a run of the top (a simulation), only its hierarchy's errors: a file with errors outside it left out of
 // `srcs`, a warning saying so in its errors' place (core/top-hierarchy.js, #4421)
-export async function elaborateView(name, { top, sim = false, lint = true, hierarchy = false } = {}) {
+// device: a device of the bench whose top it is: its own folder's modules before others of their names (#10308); none given:
+// the one whose folder has the top; one: several devices' refused, the device to be named (node)
+export async function elaborateView(name, { top, sim = false, lint = true, hierarchy = false, device = null, one = false } = {}) {
   const project = await readProject(name);
   const mod = top || (sim ? project.simTop : project.top);
   if (!mod) throw toolError(sim ? `the project '${name}' has no simulation top (a test bench): give top` : `the project '${name}' has no top module: give top`);
@@ -285,8 +299,13 @@ export async function elaborateView(name, { top, sim = false, lint = true, hiera
   const { designChecks } = await import('../core/lint.js');
   const failed = [];
   const sources = await P.readSources(name);   // (once for the view and its drawings, #9842)
-  const srcs = await viewSourcesOf(name, project, sim, failed, { top: hierarchy ? mod : null, sources });
+  const D = await import('../core/device-sources.js'), ids = await benchIds(name, project);
+  const every = await viewSourcesOf(name, project, sim, failed, { top: hierarchy ? mod : null, sources });
+  const at = device == null && one ? D.devicesWith(every, mod, ids) : [];
+  if (at.length > 1) throw toolError(`'${mod}' is a module of ${at.join(' and of ')}: say which one's it is (node)`);
+  const srcs = device == null ? D.sourcesOfTop(every, mod, ids) : D.deviceSources(every, device);
   const lib = compile([...primitiveSources(srcs), ...srcs]);
+  lib.errors = D.withoutTwins(lib.errors, ids);
   // (a C source whose HDL cannot be made, #2995: its errors, as the Design pane's; its module, the top, then not elaborated)
   const isC = v => /\.(c|cpp|cc|cxx)$/i.test(v.path);
   const cErrs = failed.filter(isC).flatMap(v => (v.diagnostics || []).map(d => ({ ...d, tool: 'SilinxC' })));
