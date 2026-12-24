@@ -1,6 +1,6 @@
 // silinx-pic24 - a mid-range PIC as a device (#5506, #10068): the core (cpu.js) with the peripherals its chip has (device.js):
 // its ports, its timers, its USART, its CCP modules (PWM), its watchdog; the PIC16F877A's A/D converter and MSSP (I2C); the
-// PIC16F62XA's comparators, data EEPROM and internal oscillator. Its clock (the crystal's or the oscillator's frequency, the
+// data EEPROM, the PIC16F62XA's comparators and internal oscillator. Its clock (the crystal's or the oscillator's frequency, the
 // board's: Fosc / 4 an instruction cycle) and so its time in ps. While it sleeps its cycles go on as the time's measure, with
 // no instruction run and no internal clock counted.
 //
@@ -47,7 +47,7 @@ export class Pic16Mcu {
     this.mssp = device.mssp ? new Mssp(this) : null;
     this.watchdog = new Watchdog(this);
     this.comparators = device.comparators ? new Comparators(this) : null;
-    this.eeprom = device.eeprom ? new DataEeprom(this, eeprom) : null;
+    this.eeprom = new DataEeprom(this, eeprom);
     // (the comparators before the ports: a reset's pins compared with their mode off)
     this.peripherals = [this.comparators, this.ports, this.timer0, this.timer1, this.timer2, ...this.ccps, this.usart, this.adc, this.mssp, this.eeprom, this.watchdog].filter(Boolean);
     if (this.internal) this.register('PCON', { written: () => this.oscillator() });

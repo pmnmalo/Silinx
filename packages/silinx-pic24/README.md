@@ -163,7 +163,7 @@ simulator (its comparison is ready, `test/fixtures/pic16-mplab/` in Silinx's rep
 data sheet does not settle, as they are here: after an instruction (RETFIE too) that lets a waiting interrupt in, one
 more instruction runs before it; and the unknown values after a power-on (the RAM's, W's, the ports' latches') are 0.
 
-Not emulated yet: the CCP modules' capture and compare modes, the USART's synchronous modes, the MSSP's SPI and I2C slave modes, the data EEPROM, the comparators
+Not emulated yet: the CCP modules' capture and compare modes, the USART's synchronous modes, the MSSP's SPI and I2C slave modes, the program memory's access by EECON1, the comparators
 and their reference. Left out: the Parallel Slave Port (said when a program turns it on), a crystal's start-up time (Timer1's, `timer1.crystal(hz)`, is
 counted at once; with none its clock is RC1's level, given from outside), an external clock's synchronisation delay, the pins' voltages and currents.
 
