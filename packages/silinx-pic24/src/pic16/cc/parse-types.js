@@ -21,7 +21,7 @@ export class Declarations extends Expressions {
   }
   headerType(name) {
     if (Object.hasOwn(STDINT, name) && this.headers.has('stdint.h')) return STDINT[name];
-    return name === 'size_t' && this.headers.has('stddef.h') ? SIZE_T : null;
+    return name === 'size_t' && (this.headers.has('stddef.h') || this.headers.has('string.h')) ? SIZE_T : null;
   }
 
   /** A declaration's specifiers: { type, const, volatile, static, extern, typedef }. */

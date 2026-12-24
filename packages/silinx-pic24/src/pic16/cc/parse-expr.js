@@ -3,7 +3,7 @@
 
 import { CompileError } from './report.js';
 import { I16, U8, VOID, constantType } from './types.js';
-import { headerOf } from './library.js';
+import { STRING_FUNCTIONS, headerOf } from './library.js';
 import { ofCut, ofOperation } from './warnings.js';
 import { address, assign, binary, bitType, cast, choice, constant, deref, isConst, member, sizeOf, unary, value } from './tree.js';
 
@@ -133,8 +133,7 @@ export class Expressions {
     return list;
   }
 
-  call(f, at) {
-    const args = this.args();
+  call(f, at, args = this.args()) {
     if (f.name === 'main') this.fail('main cannot be called: recursion is not supported', at);
     if (args.length !== f.params.length) this.fail(`${f.name} takes ${f.params.length} argument(s), not ${args.length}`, at);
     return { op: 'call', type: f.type, fn: f, args: args.map((a, i) => this.given(a, f.params[i].type)), at };
@@ -148,6 +147,7 @@ export class Expressions {
     }
     if (t.t === '__EEPROM_DATA') this.fail('__EEPROM_DATA goes outside the functions', t);
     if (headerOf(t.t)) return this.libraryCall(t);
+    if (this.headers.has('string.h') && /^(str|mem)[a-z]+$/.test(t.t)) this.fail(`${t.t} is not supported: <string.h> has ${STRING_FUNCTIONS.join(', ')}`, t);
     if (CORE.includes(t.t) || /^(__delay_[mu]s|_delay)$/.test(t.t)) this.fail(`${t.t} needs #include <xc.h>`, t);
     if (/^s?n?printf$|^putch$/.test(t.t)) this.fail(`${t.t} is not supported`, t);
     throw new CompileError(t, `there is no function ${t.t}: declare it before it is called`);
@@ -157,7 +157,8 @@ export class Expressions {
   libraryCall(t) {
     const header = headerOf(t.t);
     if (!this.headers.has(header)) this.fail(`${t.t} needs #include <${header}>`, t);
-    const e = this.call(this.shared.library.get(t.t), t), { eepromBytes, name } = this.chip.device;
+    const list = this.args(), to = list[0] && value(list[0]).type, data = Boolean(to?.pointer && !to.const);
+    const e = this.call(this.shared.library.get(t.t, data), t, list), { eepromBytes, name } = this.chip.device;
     this.shared.called.set(e.fn, t);
     if (header === 'xc.h' && isConst(e.args[0]) && e.args[0].v >= eepromBytes) this.warn(t, `${e.args[0].v} is outside the ${name}'s EEPROM: it has ${eepromBytes} bytes, 0 to ${eepromBytes - 1}`);
     return e;
