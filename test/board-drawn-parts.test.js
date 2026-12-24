@@ -36,8 +36,8 @@ const { nano33Art } = await import('../web/js/emulator-nano33.js');
 const { mcuPlaces, drawMcuParts } = await import('../web/js/circuit-draw-mcu.js');
 
 // the gaps the audit found (#8362), by board: what is not drawn on the bench, each with its issue
-// (none since #8368: the Tang Nano 20K's WS2812 a place of its own, lit by its data)
-const KNOWN_FPGA = {};
+// (#8368's gone: the Tang Nano 20K's WS2812 a place of its own, lit by its data; the Pano Logic G1 not drawn yet, #10099)
+const KNOWN_FPGA = { 'panologic-g1': ['(no drawing)'] };
 // (the processor boards: none since #8366)
 const KNOWN_MCU = {};
 
