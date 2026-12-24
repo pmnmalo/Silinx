@@ -79,6 +79,12 @@ function mayLeave(s) {
     default: return false;
   }
 }
+// a value kept in a variable of its own, of w bits, before what it reads is written: its name, and the statement
+function keep(ctx, val, w, ind) {
+  const name = `${ctx.base}__kept${ctx.keptN = (ctx.keptN ?? -1) + 1}`;
+  (ctx.extraLocals ||= []).push({ name, t: { kind: 'vec', w } });
+  return { name, text: `${ind}${name} = ${val};\n` };
+}
 const leaveFlags = (ctx, loop) => [ctx.fn ? '__ret' : null, loop?.brk, loop?.cont].filter(Boolean).join(' || ');
 
 /** { stmt } of toVerilog. */
@@ -147,14 +153,11 @@ export function mountStatements(ctx) {
 
   // a concatenation's parts written one by one (#10406), in its order; a blocking one's value kept first: it may read what
   // they write
-  let keptN = 0;
   function writeApart(L, to, val, s, ctx, ind) {
     let out = '', from = val, at = L.w;
     const written = [];
     if (to === '=') {
-      from = `${ctx.base}__kept${keptN++}`;
-      (ctx.extraLocals ||= []).push({ name: from, t: { kind: 'vec', w: L.w } });
-      out = `${ind}${from} = ${val};\n`;
+      ({ name: from, text: out } = keep(ctx, val, L.w, ind));
     }
     for (const p of L.each) {
       const root = /^[\w$\\]+/.exec(p.x)[0], place = p.x.slice(root.length);
@@ -364,7 +367,9 @@ export function mountStatements(ctx) {
       if (fc.subst?.has(n.i)) { const sb = fc.subst.get(n.i); const sub = lv ? sb.lv : sb.rv; return sub ? memWords(sub, sb.ctx, lv) : null; }
       return { name: localName(fc, n.i, n.t), off: 0, len: n.t.len ?? 0 };
     }
-    if (n.k === 'turn') { const b = memWords(n.a, ctx, lv); return b && { ...b, from: n.a.t, to: n.t }; }
+    if (n.k === 'turn') { const b = memWords(n.a, ctx, lv); return b && !(b.words && opposed(n.a.t.elem, n.t.elem)) ? { ...b, from: n.a.t, to: n.t } : null; }
+    if (n.k === 'acat') return catWords(n, wOf, p => { const v = e(p, ctx); return fit(v.x, v.w, v.s, wOf(n.t.elem)); }, p => memWords(p, ctx, false));
+    if (n.k === 'c' && Array.isArray(n.val) && !lv) return { words: n.val.map(v => lit(packVal(v, n.t.elem), wOf(n.t.elem))), off: 0, len: n.val.length };
     if (n.k === 'aslice') { const b = memWords(n.base, ctx, lv); return b && { name: b.name, off: b.off + n.off, len: n.t.len }; }
     return null;
   }
@@ -378,7 +383,11 @@ export function mountStatements(ctx) {
     }
     const S0 = memWords(s.value, ctx, false);
     if (!S0) fail('an array expression assigned to an array (only a constant, another array or a slice of one)', s);
-    return copyWords(T, S0, T.len, op, ind, wOf);
+    if (s.value.k === 'acat' && S0.len !== T.len) fail(`an & of ${S0.len} elements assigned to an array of ${T.len}`, s);
+    const words = Array.from({ length: T.len }, (_, k) => wordOf(S0, k, wOf));
+    if (op === '<=' || !readsWritten(T, words)) return copyWords(T, { words, off: 0 }, T.len, op, ind, wOf);
+    const kept = words.map(x => keep(ctx, x, wOf(et), ind));   // (its words read before any is written, #10456)
+    return kept.map(k => k.text).join('') + copyWords(T, { words: kept.map(k => k.name), off: 0 }, T.len, op, ind, wOf);
   }
 
   return { stmt };
@@ -388,11 +397,24 @@ export function mountStatements(ctx) {
 // direction (from, to: the two types, #10271), the word at the other end; an array in the word, its elements turned too
 function wordOf(M, k, wOf) {
   const at = (a, b, j) => (a && !!a.desc !== !!b.desc ? a.len - 1 - j : j);
-  const word = `${M.name}[${M.off + at(M.from, M.to, k)}]`;
+  const j = M.off + at(M.from, M.to, k), word = M.words ? M.words[j] : `${M.name}[${j}]`;
   const part = (a, b, off) => (opposed(a, b)
     ? `{${Array.from({ length: a.len }, (_, j) => part(a.elem, b.elem, off + at(a, b, a.len - 1 - j) * wOf(a.elem))).join(', ')}}`
     : `${word}[${off + wOf(a) - 1}:${off}]`);
   return opposed(M.from?.elem, M.to?.elem) ? part(M.from.elem, M.to.elem, 0) : word;
+}
+// whether one of the words assigned in order to the memory T reads one written before it (or T in another way, or a function)
+const readsWritten = (T, words) => words.some((x, k) => k > 0 && (/[\w$]\(/.test(x)
+  || (x.replaceAll(/([\w$\\.]+)\[(\d+)\]/g, (m, name, i) => (name === T.name && (i < T.off || i >= T.off + k) ? '' : m)).match(/[\w$\\.]+/g) ?? []).includes(T.name)));
+// the words of an & of arrays and elements (#10396), from the lowest index: word(p) an element's, mem(p) an array's memWords
+function catWords(n, wOf, word, mem) {
+  const from = n.parts.map((p, k) => (n.rows[k] ? mem(p) : { words: [word(p)], off: 0 }));
+  if (from.includes(null)) return null;
+  const words = n.parts.flatMap((p, k) => {
+    const part = Array.from({ length: n.rows[k] ? p.t.len : 1 }, (_, j) => wordOf(from[k], j, wOf));
+    return n.rows[k] && p.t.desc ? part.reverse() : part;
+  });
+  return { words: n.t.desc ? words.reverse() : words, off: 0, len: words.length };
 }
 // the n words of the memory T (memWords) assigned M's
 const copyWords = (T, M, n, op, ind, wOf) => Array.from({ length: n }, (_, k) => `${ind}${T.name}[${T.off + k}] ${op} ${wordOf(M, k, wOf)};\n`).join('');

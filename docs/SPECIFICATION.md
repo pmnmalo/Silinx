@@ -2591,6 +2591,10 @@ including file's messages name the including file.
   of the other direction too (`words(1 downto 0)`: `m(4)` in `n(1)`), its elements copied one by one; XST reads both the
   same way. An `inout` port of the other direction is refused ("inout port 'n' of 'u' goes against the direction of its actual: not supported for an array of
   vectors"). The same for SystemVerilog's unpacked arrays (`[0:1]`, `[1:0]`).
+- **VHDL's `&` of arrays that are not of bits** (#10396): arrays of one type and elements of it, the left operand's elements first: with `q : words(0 to 3)`,
+  `q <= d & q(0 to 2)` is a shift register of vectors. It is simulated wherever an array's value is taken; the synthesis takes it assigned to an array or
+  to a slice of one, a constant's and an initial value's too, and refuses it elsewhere, as any array used whole. An operand that is neither is an error at its line. An
+  array copied over itself, `v(1 to 3) := v(0 to 2)`, is built as simulated: all of it read before any of it is written (#10456).
 - **A procedure's signal parameter** (#10272) has the bounds and the direction its subtype gives, its elements its actual's left to right: with
   `signal s : out std_logic_vector(0 to 3)` and an actual `3 downto 0`, `s(0)` is the actual's bit 3. Simulated and synthesized. An array of vectors against its
   actual's direction, or of another length, is refused.
