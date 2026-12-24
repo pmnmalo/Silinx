@@ -80,7 +80,7 @@ export const THIRD_PARTY = [
   },
   {
     "name": "@codemirror/view",
-    "version": "6.44.2",
+    "version": "6.44.3",
     "license": "MIT",
     "url": "https://code.haverbeke.berlin/codemirror/view",
     "standalone": true
@@ -772,7 +772,7 @@ export const THIRD_PARTY = [
   },
   {
     "name": "rp2040js",
-    "version": "1.4.3",
+    "version": "1.4.4",
     "license": "MIT",
     "url": "https://github.com/wokwi/rp2040js",
     "standalone": true
@@ -913,7 +913,7 @@ export const THIRD_PARTY = [
   },
   {
     "name": "ws",
-    "version": "8.23.1",
+    "version": "8.23.3",
     "license": "MIT",
     "url": "https://github.com/websockets/ws",
     "standalone": false
