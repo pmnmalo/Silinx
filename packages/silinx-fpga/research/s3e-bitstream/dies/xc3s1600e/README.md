@@ -1,5 +1,10 @@
 # The XC3S1600E's own bit database (#10099)
 
+**[Quiddle11](https://github.com/Quiddle11) proposed the XC3S1600E and the Pano Logic G1 board (#10099) and wrote the first version
+of both**, on 22 December 2026, before the files here were measured. Their data for the chip was right: every value they give equals
+ours. That is the whole device description, the layout with its upper clock rows, the LUTs, the block RAMs and
+the 888 pad values (LVCMOS33 and LVCMOS25 on the 250 pads).
+
 The files a Spartan-3E die needs besides the family's `bitdb/s3e-tiles.json`, measured with Silinx's own scripts
 (`../../measure-die.mjs`, FG320 package) and ISE 14.7 on 2026-12-23 and 24. **The part is not offered**: no flow, page or
 command reads this folder, and it is not in the npm package. The files move to `bitdb/` when what is left below is done.
