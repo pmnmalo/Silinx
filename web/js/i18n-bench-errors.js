@@ -148,6 +148,7 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
   [/^([A-Za-z]\w*): its sources (.+) cannot run in (.+): not changed \(rewrite them, or remove them, first\)$/, '$1: as suas fontes $2 não correm em $3: não mudada (reescreva-as, ou retire-as, primeiro)'],   // (a device's language changed, #7192)
   [/^([A-Za-z]\w*): a (.+?) node has no field '(.+)' \((.+)\)$/, (m, id, k, f, l) => `${id}: um nó ${NODE_KIND[k] ?? k} não tem o campo '${f}' (${l})`],
   // (an STM32's .hex its Build makes, #6647)
+  [/^([A-Za-z]\w*): its board (\S+) is not a PIC16 board$/, '$1: a sua placa $2 não é uma placa PIC16'],
   [/^([A-Za-z]\w*): its board (\S+) is not an STM32 board$/, '$1: a sua placa $2 não é uma placa STM32'],
   [/^([A-Za-z]\w*): no C in its folder (\S+) \(its main\.c: write one\)$/, '$1: nenhum C na sua pasta $2 (o seu main.c: escreva um)'],
   // (an MSP430 LaunchPad's, #6648)
