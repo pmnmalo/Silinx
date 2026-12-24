@@ -54,7 +54,7 @@ test('#4690 silinx-cortexa\'s modules import one another only: nothing of core/,
 
 test('#4690 silinx-cortexa\'s entry: what it exports, and its README\'s example run', async () => {
   const api = await import('../packages/silinx-cortexa/src/index.js');
-  assert.deepEqual(Object.keys(api).sort(), ['Bus', 'BusError', 'Cpu', 'MODES']);
+  assert.deepEqual(Object.keys(api).sort(), ['Bus', 'BusError', 'Cpu', 'MODES', 'disassemble', 'itAfter']);
   const [, code] = read(path.join(DIR, 'README.md')).match(/```js\nimport [^\n]*\n([\s\S]*?)```/);
   const cpu = new Function('Cpu', 'Bus', `${code}\nreturn cpu;`)(api.Cpu, api.Bus);
   assert.deepEqual([cpu.r[0], cpu.halted, cpu.log], [6, { reason: 'breakpoint', pc: 8 }, []]);
