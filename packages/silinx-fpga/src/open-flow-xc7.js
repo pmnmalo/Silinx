@@ -9,7 +9,8 @@
 // against Vivado's (0.7-0.95 times its Fmax on the same netlist, nextpnr's placement less compact), so said wherever it
 // is shown.
 // The JTAG's user access (BSCANE2, the logic analyzer's link, #3767): the netlist hands nextpnr a BSCAN on the site of its
-// chain (xc7BscanCells), and the FASM gets the chain's feature, which nextpnr does not write (xc7BscanFeatures).
+// chain (xc7BscanCells), and the FASM gets the chain's feature, which nextpnr does not write (xc7BscanFeatures). A shift register's
+// cascade (SRLC32E's Q31), which nextpnr does not connect, is read from a Q (xc7-srl.js, #10354).
 import { scriptSynthesis } from './synth-script.js';
 import { DSP_FILES } from './synth-dsp.js';
 import { xc7Steps } from './synth-rom.js';
@@ -23,6 +24,7 @@ import { NEXTPNR_UNTIMED, besideCapture, metOnTimed, nextpnrUntimed, untimedLine
 import { otherNetlist } from './nextpnr-netlist.js';
 import { XC7_STEPS } from './open-flow-steps.js';
 import { LATCH_HINT, latchError, xc7Latches } from './xc7-latches.js';
+import { xc7Srl31 } from './xc7-srl.js';
 import { bestRun, logSeeds, seedsLine, seedsOfRuns } from './nextpnr-seeds.js';
 export { XC7_STEPS };
 
@@ -304,13 +306,15 @@ function mountXc7(ctx) {
     const chipdb = await loadChipdb(nextpnr, part, log, StepError);
     const router = nextpnr.router || 'router1';
     let netlist;
-    try { netlist = xc7BscanCells(netlistText(), part); } catch (e) { throw new StepError(e.message, [], ''); }
+    const srl = xc7Srl31(netlistText());
+    try { netlist = xc7BscanCells(srl.text, part); } catch (e) { throw new StepError(e.message, [], ''); }
     const args = seed => xc7ParArgs({ part, router, seed, xdc: !!xdc.text });
     const files = { 'chipdb.bin': chipdb, 'netlist.json': netlist.text, ...(xdc.text && { 'design.xdc': xdc.text }) };
     // the best of 3 seeds (#3825, Process Properties): each placed and routed, apart and at once where nextpnr's io can
     // (the local server's), else one after another; the best Fmax kept, and only its warnings said
     const first = spec.seed || 1, seeds = Array.from({ length: spec.xc7Seeds === 3 ? 3 : 1 }, (_, k) => first + k);
     log(`nextpnr-himbaechel (xilinx) places and routes <${top}> on the ${part} (${router}${seeds.length > 1 ? `; seeds ${seeds.join(', ')}, the best kept` : ''}).`);
+    if (srl.added) log(`${srl.added} SRLC32E(s) added: nextpnr does not connect a shift register's cascade output (Q31), so where its Q is read too a second one gives stage 31.`);
     let runs;
     if (seeds.length > 1 && nextpnr.runApart && (nextpnr.parallel || 1) >= seeds.length) runs = await Promise.all(seeds.map(s => placeRoute(nextpnr.runApart, s, args, files, xdc.clocks)));
     else {
@@ -322,7 +326,7 @@ function mountXc7(ctx) {
     if (seeds.length > 1) logSeeds(runs, best, log);
     const warnings = best.lines.filter(l => /^Warning:/.test(l));
     for (const l of warnings) log(`WARNING:Place - ${l.replace(/^Warning:\s*/, '')}`);
-    const blocks = untimedBlocks(netlistText(), top);
+    const blocks = untimedBlocks(netlist.text, top);
     nreport = { ...best.nreport, ...(blocks && { untimedBlocks: blocks }), ...(seeds.length > 1 && { seeds: seedsOfRuns(runs, best) }) };
     // (the BSCANs' chains: features nextpnr's FASM does not write)
     fasm = text(best.out['routed.fasm']) + xc7BscanFeatures(io.bitDb(), netlist.chains);

@@ -618,6 +618,12 @@ refuses a design with a latch, before nextpnr, which has no place for one (#9964
 latch's signal and its place in the sources. On the 7-series a `create_clock` on a name that
 is no port of the design is a warning of Place & Route.
 
+**The 7-series' long shift registers** (#10354, `src/xc7-srl.js`): Yosys joins the SRLC32Es of a register with more than 33 stages
+between its reads, or of more than 32 read at a variable address, by their Q31, which nextpnr's xilinx does not connect. In the netlist
+nextpnr is given (not in the synthesis's, nor its reports), stage 31 is read from a Q at the address 31: the cell's own when nothing
+reads it, so a fixed length takes no cell more; else that of a second SRLC32E, one more for each cascade (64 bits read at a variable
+address: 1; 128 bits: 3), and Place & Route says how many (information, no warning). A netlist with no Q31 read is given as it is.
+
 **The clocks of the Spartans' timing** (#9892, `src/fpga/timing-clocks.js`): a clock that is another one through LUTs that
 only invert or pass it (on a global buffer of its own or not) is that clock, at its other edge when inverted: the paths
 between the two are timed, half a period when their edges differ, the delay of its way there as clock skew; the report says
