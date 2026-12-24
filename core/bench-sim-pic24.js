@@ -86,6 +86,14 @@ export class Pic24Board {
     return BOARD_PULLED.has(pin) || !!(((ports.reg(p.port, 'IOCPU') | ports.reg(p.port, 'IOCPD')) >> p.bit) & 1);
   }
 
+  /** What the part itself drives on a pin now: 0 or 1; null for an input, a pull or an open drain, which short nothing
+   *  (a short over a cable, #10305: core/bench-sim.js). */
+  strong(pin) {
+    const ports = this.pic.device.ports, p = Ports.parse(pin);
+    if (!p || /^S(CL|DA)\d/.test(ports.overrides.get(pin)?.owner ?? '') || (ports.reg(p.port, 'ODC') >> p.bit) & 1) return null;
+    return ports.driven(pin);
+  }
+
   // a variable's value now: its bytes in the data memory (16-bit words), little-endian
   varValue(v) { const m = this.pic.cpu.mem; let x = 0; for (let k = v.size - 1; k >= 0; k--) { const a = v.addr + k; x = x * 256 + ((m[a >> 1] >> ((a & 1) * 8)) & 0xff); } return x; }
 

@@ -73,12 +73,17 @@ const vio = n => mcuBoard(n.board)?.vio ?? null;
 // a microcontroller node's program or firmware
 const program = (n, ctx) => ctx.firmware?.[n.id];
 
-/** The pins of the node `id` whose level from outside is a circuit's alone (#10295): the circuit says their shorts; one a
- *  cable, or a line held idle, sets too is the node's to say. */
-function circuitPins(id, plan) {
-  const circuits = new Set((plan?.circuits ?? []).map(c => c.id));
-  const others = new Set([...(plan?.wires ?? []).filter(w => !circuits.has(w.from.split('.')[0])).map(w => w.to), ...(plan?.idle ?? []).map(i => `${i.node}.${i.pin}`)]);
-  return [...new Set((plan?.circuits ?? []).flatMap(c => c.pins.filter(q => q.node === id).map(q => q.nodePin)))].filter(p => !others.has(`${id}.${p}`));
+/** The cable of the System `sys` a wire of its `plan` is of (its shorts said by the scheduler, #10305), or null: a circuit's
+ *  wire, a board's USB serial port's, an MQTT link's, a PS's registers'. */
+export const cableOf = (sys, plan, w) => (w.kind !== 'mqtt' && sys?.links?.some(l => l.id === w.link) && !plan.circuits?.some(c => c.id === w.link) ? w.link : null);
+
+/** The pins of the node `id` a circuit or a cable is on: the circuit says their shorts (#10295), the scheduler a cable's
+ *  (#10305), each knowing what drives the other end; what a line held idle or the board's USB chip sets is the node's to say. */
+function wiredPins(id, { sys, plan }) {
+  const circuit = (plan?.circuits ?? []).flatMap(c => c.pins.filter(q => q.node === id).map(q => q.nodePin));
+  const cable = (plan?.wires ?? []).filter(w => cableOf(sys, plan, w)).flatMap(w => [w.from, w.to]).filter(e => e.startsWith(`${id}.`)).map(e => e.slice(id.length + 1));
+  const idle = new Set((plan?.idle ?? []).filter(i => i.node === id).map(i => i.pin));
+  return [...new Set([...circuit, ...cable])].filter(p => !idle.has(p));
 }
 
 export const NODE_KIND_LIST = [
@@ -118,7 +123,7 @@ export const NODE_KIND_LIST = [
     fidelity: [{ notes: STM32_FIDELITY }],
     create(n, ctx) {
       const b = mcuBoard(n.board);
-      return { node: stm32Contract({ part: b.chip, hse: b.hse, firmware: program(n, ctx), circuit: circuitPins(n.id, ctx.plan) }), terminal: null };
+      return { node: stm32Contract({ part: b.chip, hse: b.hse, firmware: program(n, ctx), circuit: wiredPins(n.id, ctx) }), terminal: null };
     },
     pull: (node, pin) => !!node.engine?.pulled?.(pin),
   },

@@ -2050,6 +2050,18 @@ back end, above).
     clock period, 1 µs for a GPIO (`FINE`; `core/bench-links.js` `lookahead`). The
     user does not see it.
   - The measured limit: a UART at 9600 baud gives the right result up to a 10 µs window and goes wrong at 100 µs.
+- **A short over a cable** (#10305) is said by the scheduler, the same for every board and an FPGA: `nb: PB4 driven to 0
+  while na's PA0 drives it to 1 over the cable c1: a short circuit`, a warning, once a wire, on the end that should listen,
+  at the time it began. It asks each engine what its part drives by itself (`strong(pin)`): an input, a pull (a pull-up, a
+  pull-down), an open drain (its 0 too: an I²C line's, a pin set so), a `'Z'` and a level heard from the other end are no drive.
+  - It counts once both ends have driven the wire to 0 and 1 at once for 1 ms in all (`SHORT`) without either letting it go,
+    by their changes' own times: a square wave against a level held is one, its halves summed.
+  - Why 1 ms: a line changes hands in less, one end taking it while the other's program still lets it go (1 µs over a GPIO
+    cable, a sixteenth of a bit over a UART's, then the program's own instructions, some hundreds of microseconds in MicroPython),
+    and a real short lasts as long as the programs do. Each time an end lets the wire go the count starts again, and a
+    difference of less than 1 µs, two outputs as both change, is not counted.
+  - Not said: a run shorter than 1 ms; an inout an FPGA's event-driven engine simulates with a single driver, whose own
+    drive cannot be told from the outside's.
 - **The cables are pin by pin on the FPGA's side and in the logic analyzer.**
   - The emulators' peripherals are transactions, not pins:
     - avr8js's USART: `onByteTransmit`, `writeByte`; its SPI: `onByte`, `completeTransfer`, master only; its TWI:
@@ -4647,9 +4659,10 @@ On the Blue Pill: LD0..LD7 on PB8..PB15, BTN0..BTN3 on PA4..PA7, SW0..SW3 on PA0
 PA8. They ship no `.hex` (#7787): each is built into `<id>/build/<id>.hex` when it first runs; `uart-nucleo` runs on the ST-Link's virtual COM port (USART2,
 `nucleo.usb`), `uart-bluepill` on a USB-serial adapter on USART1 (`bluepill.usb`). A circuit sends a pin's level back
 to the part that drives it a few microseconds later: the STM32 device takes a level it drove in the last 50 µs as its own
-echo, not a short circuit (the LCD's E pulsed in microseconds). A short on a pin whose level
-from outside is a circuit's alone is said by the circuit, which knows each driver's strength, and not by the part too (the Nucleo's PB4, pulled
-up at reset, then driven to 0 on a gate's input: none, #10295); a pin a cable or an idle line sets, by the part.
+echo, not a short circuit (the LCD's E pulsed in microseconds). A short on a pin a circuit
+or a cable is on is said by the circuit, which knows each driver's strength (the Nucleo's PB4, pulled up at reset, then driven
+to 0 on a gate's input: none, #10295), or by the scheduler (*A short over a cable*, above), and not by the part too; the
+part says one on a pin its USB chip, a line held idle or a hand sets.
 The MSP430 LaunchPads' (`blinky-g2et` … `uart-g2et`, `blinky-fr2433` … `uart-fr2433`, #6648) are the STM32 boards'
 programs (their `main.c`, TI's `msp430.h` for `stm32.h`; stopwatch's laps in 16 bits, the G2553's 512 bytes of RAM) on the
 ESP32-C3's shield (`scripts/msp430-examples.mjs`: the G2553 has 16 port pins, the FR2433 19): LD0..LD7 and the LCD on two

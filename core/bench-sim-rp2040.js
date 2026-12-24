@@ -295,6 +295,15 @@ export class Rp2040Node {
     return st === this.S.InputPullUp || st === this.S.InputPullDown;
   }
 
+  /** What the RP2040 itself drives on a pin now: null for an input, a pull or an I²C line (a short over a cable, #10305:
+   *  core/bench-sim.js). */
+  strong(name) {
+    const P = String(name).toUpperCase(), gp = gpOf(P);
+    if (gp == null || !this.inVals.has(P)) return null;
+    const b = this.busOf(gp);
+    return b?.role === 'scl' || b?.role === 'sda' || this.pulled(P) ? null : this.driven(P);
+  }
+
   /** A pin's value now: as the RP2040 drives it (or its pull), else as it was set (an input). */
   value(name) {
     if (name === 'net_tx' && this.network) return this.netOut;

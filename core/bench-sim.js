@@ -51,6 +51,12 @@ export function parsePin(name) {
   return m ? { port: m[1], bit: Number(m[2]) } : { port: String(name), bit: null };
 }
 
+/** How long the two ends of a cable's wire drive it to 0 and 1 at once, in all, before it is a short (ps: 1 ms, #10305): well
+ *  over the time a line changes hands in, when one end takes it while the other's program still lets it go (a level's delay over a
+ *  cable, 1 µs for a GPIO, a sixteenth of a UART's bit, and the program's own few instructions, some hundreds of
+ *  microseconds in MicroPython), and nothing beside a real short, which lasts as long as the programs do. */
+export const SHORT = 1e9;
+
 const endOf = (s) => {
   const i = s.lastIndexOf('.');
   if (i <= 0 || i === s.length - 1) throw new Error(`'${s}' is not a node's pin (node.pin)`);
@@ -82,6 +88,9 @@ export class SystemSim {
     this.links = new Map();
     this.drivenBy = new Map();   // 'node.pin' (an input) -> its link
     this.outLinks = new Map();   // 'node.pin' (an output) -> its links (a bench's probe on a cable's pin, #8806)
+    this.cables = [];            // the cables' wires not said to be shorted: { cable, src, dst, the levels they drive,
+                                 // their changes since the engines were asked, when to ask them again, the end that drove
+                                 // nothing then, since when they differ, since when and how long in all } (shorts(), #10305)
     this.watched = new Map();   // 'node.pin' (an output no link reads, watched: a board's LED) -> [t, value, …] (#5212)
     this.recorded = new Map();   // 'node.pin' (a recorded node's output, #6550) -> [t, value, weak, …] (weak: a pull-up)
     this.vars = new Map();   // 'node.name' (a recorded processor's variable, #6558) -> { size (bytes), changes: [t, value, …] }
@@ -116,9 +125,9 @@ export class SystemSim {
    * A link from an output pin to input pins: { from: 'node.pin', to: 'node.pin' or [them], name, kind: 'wire' or
    * 'uart' (baud: its bit's time sets the fine quantum and the hold), fine, hold (ps: active for hold after a change),
    * latency (ps: a fixed one, exact; null: the lag of each burst), pull (the level a floating source gives: an SPI's
-   * SS pulled up, #5214; null: floating) }.
+   * SS pulled up, #5214; null: floating), cable (the cable it is a wire of, whose shorts are said, #10305; null: none) }.
    */
-  link({ from, to, name = null, kind = 'wire', baud = 9600, fine = null, hold = null, latency = null, pull = null }) {
+  link({ from, to, name = null, kind = 'wire', baud = 9600, fine = null, hold = null, latency = null, pull = null, cable = null }) {
     if (this.started) throw new Error('the links are added before the run');
     if (kind !== 'wire' && kind !== 'uart') throw new Error(`no link of kind '${kind}'`);
     const src = this.pinOf(from, 'outputs');
@@ -140,7 +149,45 @@ export class SystemSim {
     this.links.set(name, link);
     this.outLinks.set(src.key, [...(this.outLinks.get(src.key) ?? []), link]);
     for (const d of dsts) this.drivenBy.set(d.key, link);
+    // (a cable's wire, its other way the same one: an I²C's SDA)
+    if (cable != null) for (const d of dsts) {
+      if (!this.cables.some(c => c.src.key === d.key && c.dst.key === src.key)) this.cables.push({ cable, src, dst: d, levels: null, changes: [], ask: 0, quiet: null, from: null, since: null, for: 0 });
+    }
     return link;
+  }
+
+  /** The cables' shorts (#10305): a wire both ends drive themselves (their engines' strong() at the windows' ends: no input,
+   *  pull, open drain or level heard), to 0 and 1 at once for SHORT in all without either letting it go, by their changes' own
+   *  times (a difference of less than FINE, two outputs as they change, not counted): a warning, once a wire, on the end that
+   *  should listen, at the time it began. The engines are asked when an end has changed (but one whose other end drove nothing when
+   *  asked, and has not changed since: route()), else ten times in SHORT: asked at every window's end, a microsecond with a
+   *  GPIO or an SPI, they cost a sixth of the run. */
+  shorts() {
+    let said = false;
+    for (const c of this.cables) {
+      if (!c.changes.length && this.now < c.ask) continue;
+      c.ask = this.now + SHORT / 10;
+      const b = engineOf(c.dst.a).strong?.(c.dst.pin) ?? null, a = b == null ? null : engineOf(c.src.a).strong?.(c.src.pin) ?? null;
+      c.quiet = b == null ? 1 : a == null ? 0 : null;
+      const changes = c.changes.splice(0).sort((x, y) => x.t - y.t);
+      if (a == null || changes.some(x => x.v == null)) { c.levels = c.from = c.since = null; c.for = 0; if (a == null) continue; }
+      if (c.levels) for (const { t, end, v } of changes) this.differ(c, t, end ? [c.levels[0], v] : [v, c.levels[1]]);
+      this.differ(c, this.now, [a, b]);
+      const open = c.from == null ? 0 : this.now - c.from;
+      if (c.for + open < SHORT) continue;
+      const [x, y] = c.differ;
+      this.log.push({ node: c.dst.node, kind: 'warning', time: c.since ?? c.from, text: `${c.dst.pin} driven to ${y} while ${c.src.node}'s ${c.src.pin} drives it to ${x} over the cable ${c.cable}: a short circuit` });
+      c.said = said = true;
+    }
+    if (said) this.cables = this.cables.filter(c => !c.said);
+  }
+
+  // the levels a cable's ends drive from t on: a stretch they differ begun, or ended and counted
+  differ(c, t, levels) {
+    c.levels = levels;
+    if (levels[0] !== levels[1]) { c.from ??= t; c.differ = levels; return; }
+    if (c.from != null && t - c.from >= FINE) { c.for += t - c.from; c.since ??= c.from; }
+    c.from = null;
   }
 
   pinOf(spec, dir) {
@@ -243,6 +290,12 @@ export class SystemSim {
   // a node's output changes seen at the window's end T, to deliver at their time plus their link's lag (a watched
   // pin's kept at its time)
   route(name, changes, T) {
+    if (changes.length) for (const c of this.cables) {
+      for (let end = 0; end < 2; end++) {
+        const x = end ? c.dst : c.src;
+        if (x.node === name && c.quiet !== 1 - end) for (const { pin, t, value: v } of changes) if (pin === x.pin) c.changes.push({ t, end, v });
+      }
+    }
     for (const { pin, t, value: v } of changes) {
       const ls = this.outLinks.get(`${name}.${pin}`) ?? [], value = v ?? ls[0]?.pull ?? null;
       const w = this.watched.get(`${name}.${pin}`);
@@ -329,6 +382,8 @@ export class SystemSim {
       this.now = end;
       this.stats.windows++;
       for (const [name, a] of this.nodes) this.took(name, a);
+      // (not while a processor stopped before the window's end, its changes up to there still to come: at the next window's)
+      if (this.cables.length && !this.stops.length) this.shorts();
       this.trigger();
       this.nextStop();
     }

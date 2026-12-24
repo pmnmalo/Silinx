@@ -182,6 +182,17 @@ export class AvrNode {
     return !!p && this.driven(P) === 1 && this.ports[p.port].pinState(p.bit) === PinState.InputPullUp;
   }
 
+  /** What the AVR itself drives on a pin now (its USART's, its SPI's, an output's level): null for an input, its pull-up
+   *  or an I²C line (a short over a cable, #10305: core/bench-sim.js). */
+  strong(name) {
+    const P = String(name).toUpperCase(), p = this.avr.at.get(P);
+    if (!p) return null;
+    if (this.usarts.some((u) => u.drives(P)) || this.spi.drives(P)) return this.driven(P);
+    if (this.twi.drives(P)) return null;
+    const s = this.ports[p.port].pinState(p.bit);
+    return s === PinState.High ? 1 : s === PinState.Low ? 0 : null;
+  }
+
   // a port's DDR or PORT written: a floating input read as its pull-up; its pins' changes (a TX pin while its
   // USART sends: its frames')
   portChanged(k) {
