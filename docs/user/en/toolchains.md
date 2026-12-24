@@ -116,7 +116,7 @@ the Cortex-A9, runs a bare-metal C program (below). Every example builds on both
 but micro80, which reaches 106–109 MHz on nextpnr's estimate (#4877; Vivado meets 125 MHz on it) and says so. So does
 **the Digilent Arty Z7-20 / 10** (#4682; its programmable logic, the same parts), its examples' display and extra switches
 on its Pmods and its shield header, micro80 and pong below 125 MHz there (106–124 MHz), and
-**the Digilent PYNQ-Z1** and **the TUL PYNQ-Z2** (#4692), their XC7Z020 and the examples' pins the Arty Z7-20's: the same builds; and **the Digilent Cora Z7-10 / 07S** (#4692), with the examples' display, switches and LEDs past its two RGB ones on its Pmods and its shield header.
+**the Digilent PYNQ-Z1** and **the TUL PYNQ-Z2** (#4692), their XC7Z020 and the examples' pins the Arty Z7-20's: the same builds; and **the Digilent Cora Z7-10** and **Cora Z7-07S** (#4692), with the examples' display, switches and LEDs past its two RGB ones on its Pmods and its shield header.
 The Z7-07S's XC7Z007S is the XC7Z010's die with one ARM core and fewer resources: it is built with the XC7Z010's databases, its `.bit`
 under its own ID code, and a design that takes more than its 14,400 LUTs, 28,800 registers, 50 block RAMs (36 Kb) or 66 DSPs is
 refused, saying what it takes too many of. No bitstream of AMD Vivado's and no board has confirmed the XC7Z007S's yet. The Spartan-7's XC7S50 (CSGA324,
