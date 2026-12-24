@@ -132,6 +132,13 @@ pic.runTo(1e9);                      // 1 ms
 `Pic16Node` is the device for a scheduler: `run(t1, [{ pin, t, value }])` gives back the outputs' changes, each with its
 time, and `messages()` what it had to say.
 
+`Picdem2Plus` is Microchip's PICDEM 2 Plus around it, the older board (©2002, a header for each port), from its user's guide (DS51275B): `new Picdem2Plus(node.mcu)` gives
+its LEDs (`leds()`), its buttons (`press('S2')`, `release('S2')`; S1 is the reset), its potentiometer (`setPotentiometer(0.3)`), its 16x2 LCD on four data lines
+(`lcd.lines()`) and Timer1's 32.768 kHz crystal. The LCD has its data on RD0 to RD3, E on RA1, R/W on RA2 and RS
+on RA3. Those three are analog inputs after a reset and read as 0 until ADCON1 makes them digital (0x06, or 0x0E with RA0
+left analog): before that a `BSF` or `BCF` of PORTA clears the other two. The newer board (connectors J3 and J4), with its
+LCD on RD0 to RD7: `new Picdem2Plus(node.mcu, { lcd: PICDEM_2_PLUS.newerLcd })`.
+
 `Pic16Cpu` is the core alone: with it the peripherals' registers only keep what is written to them.
 
 Its reference is the PIC16F87XA's data sheet (DS39582C). It is checked against that only: not yet against MPLAB X's
@@ -140,8 +147,8 @@ data sheet does not settle, as they are here: after an instruction (RETFIE too) 
 more instruction runs before it; and the unknown values after a power-on (the RAM's, W's, the ports' latches') are 0.
 
 Not emulated yet: the CCP modules' capture and compare modes, the USART's synchronous modes, the MSSP's SPI and I2C slave modes, the data EEPROM, the comparators
-and their reference. Left out: the Parallel Slave Port (said when a program turns it on), Timer1's own crystal (its
-clock is RC1's level, given from outside), an external clock's synchronisation delay, the pins' voltages and currents.
+and their reference. Left out: the Parallel Slave Port (said when a program turns it on), a crystal's start-up time (Timer1's, `timer1.crystal(hz)`, is
+counted at once; with none its clock is RC1's level, given from outside), an external clock's synchronisation delay, the pins' voltages and currents.
 
 It imports nothing of Silinx and no npm package (`test/silinx-pic24-package.test.js`). Its tests are Silinx's,
 `test/pic24-*.test.js` (the mid-range's `test/pic24-pic16-*.test.js`).

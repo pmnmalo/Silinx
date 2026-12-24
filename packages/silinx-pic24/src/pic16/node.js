@@ -10,8 +10,8 @@ import { ANALOG_PINS } from './ports.js';
 
 export class Pic16Node {
   /** hex: an Intel HEX's text, or program and config (its words); fosc: the oscillator's frequency (Hz), the board's;
-   *  vdd: its supply (V). */
-  constructor({ hex, program, config, fosc, vdd } = {}) {
+   *  vdd: its supply (V); pulls: its outputs have a pull-up's 1 too, where nothing drives (ports.pulled says which are). */
+  constructor({ hex, program, config, fosc, vdd, pulls = false } = {}) {
     this.log = [];
     const h = hex == null ? { program, config, warnings: [] } : parseHex(hex);
     for (const text of h.warnings) this.log.push({ kind: 'warning', cycle: 0, text });
@@ -21,7 +21,7 @@ export class Pic16Node {
     /** Those of its A/D converter, AN0 to AN7. */
     this.analogPins = ANALOG_PINS;
     this.out = [];
-    this.mcu.ports.onChange((pin, value, t) => this.out.push({ pin, t, value }));
+    this.mcu.ports[pulls ? 'onOffer' : 'onChange']((pin, value, t) => this.out.push({ pin, t, value }));
   }
 
   get time() { return this.mcu.time; }

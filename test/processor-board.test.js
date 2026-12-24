@@ -25,7 +25,9 @@ test('#9168 no processor board\'s starter names the retired Emulate Node: each C
     const r = processorProject(fresh('p'), b.id);
     for (const w of r.writes.filter(w => !/\.json$/.test(w.path))) {
       assert.doesNotMatch(w.text, /Emulate Node|emulate it/, `${b.id}: ${w.path}`);
-      if (/\.c$/.test(w.path)) assert.match(w.text, /then try it on its board \(Try it\) or program the board\. \*\//, `${b.id}: ${w.path}`);
+      // (a PICDEM 2 Plus's: built by XC8, tried on its board; Silinx programs none, #5506)
+      if (b.id === 'picdem2plus') assert.match(w.text, /then try it on its board \(Try it\)\. \*\//);
+      else if (/\.c$/.test(w.path)) assert.match(w.text, /then try it on its board \(Try it\) or program the board\. \*\//, `${b.id}: ${w.path}`);
     }
   }
 });
@@ -43,6 +45,7 @@ test('#5756 each processor board\'s project: a System of its one node (its bench
     ['arduino-mega', true, 'arduino-mega', 'mega', 'mega/build/blink.hex', ['bench.circ.json', 'mega/blink.asm'], [['mega', 'mcu', 'arduino-mega', 'mega/build/blink.hex']], 0],
     ['arduino-leonardo', true, 'arduino-leonardo', 'leonardo', 'leonardo/build/blink.hex', ['bench.circ.json', 'leonardo/blink.asm'], [['leonardo', 'mcu', 'arduino-leonardo', 'leonardo/build/blink.hex']], 0],
     ['explorer-1632', true, 'explorer-1632', 'pic', 'pic/build/pic.hex', ['bench.circ.json', 'pic/main.c'], [['pic', 'mcu', 'explorer-1632', 'pic/build/pic.hex']], 0],
+    ['picdem2plus', true, 'picdem2plus', 'pic16', null, ['bench.circ.json', 'pic16/main.c'], [['pic16', 'mcu', 'picdem2plus', null]], 0],
     ['pico', true, 'pico', 'pico', 'pico/main.py', ['bench.circ.json', 'pico/main.py'], [['pico', 'mcu', 'pico', 'pico/main.py']], 0],
     ['pico-w', true, 'pico-w', 'picow', 'picow/main.py', ['bench.circ.json', 'picow/main.py'], [['picow', 'mcu', 'pico-w', 'picow/main.py']], 0],
     ['pico2', true, 'pico2', 'pico2', 'pico2/main.py', ['bench.circ.json', 'pico2/main.py'], [['pico2', 'mcu', 'pico2', 'pico2/main.py']], 0],
@@ -78,7 +81,7 @@ test('#5756 each processor board\'s project: a System of its one node (its bench
   // (its nodes, as the Design pane and project_info read them)
   assert.deepEqual(projectDeviceInfo(r.project, { files: [BENCH_PATH, 'pico/main.py'], texts: { [BENCH_PATH]: r.writes[0].text } }).nodes.map(n => [n.id, n.kind, n.files]), [['pico', 'mcu', ['pico/main.py']], ['bench', 'circuit', [BENCH_PATH]]]);
   // (refused: no such board, an FPGA board, another board's runtime)
-  assert.deepEqual(processorProject(fresh('p'), 'basys2'), { error: 'no processor board \'basys2\' (the processor boards: arduino-uno, arduino-nano, arduino-mega, arduino-leonardo, explorer-1632, pico, pico-w, pico2, pico2-w, esp32-devkitc, esp32-c3-devkitm, esp32-s3-devkitc, microbit-v2, nucleo-f401re, bluepill, msp-exp430g2et, msp-exp430fr2433)' });
+  assert.deepEqual(processorProject(fresh('p'), 'basys2'), { error: 'no processor board \'basys2\' (the processor boards: arduino-uno, arduino-nano, arduino-mega, arduino-leonardo, explorer-1632, picdem2plus, pico, pico-w, pico2, pico2-w, esp32-devkitc, esp32-c3-devkitm, esp32-s3-devkitc, microbit-v2, nucleo-f401re, bluepill, msp-exp430g2et, msp-exp430fr2433)' });
   assert.deepEqual(processorProject(fresh('p'), 'arduino-uno', { runtime: 'circuitpython' }), { error: 'the Arduino Uno has no Python firmware to choose' });
   assert.equal(processorProjectText('p', 'pico', 'pico/main.py'), 'Single device project \'p\' made for the Raspberry Pi Pico: its firmware pico/main.py, which blinks its LED.');
   // (the Explorer 16/32's starter, #7896: its main.c blinking its LED D3 by __delay_ms, built by Silinx's XC16)

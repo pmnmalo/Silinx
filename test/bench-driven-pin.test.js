@@ -13,6 +13,8 @@ import { runSteps } from '../core/bench-stimulus.js';
 import { pinLevelNow } from '../core/bench-expect.js';
 import { avrAssemble, avrNames } from '../core/avr-asm.js';
 import { hexOf } from './pic24-node-lib.mjs';
+import { writeHex } from '../packages/silinx-pic24/src/pic16/index.js';
+import { words } from './pic24-pic16-lib.mjs';
 import { buildClang } from './stm32-lib.mjs';
 
 await import('../server/rp2040-firmware.js');
@@ -85,6 +87,8 @@ const DRIVES = {
   'arduino-leonardo': { D0: v => ['p/p.hex', avrAssemble(['ldi r16, 4', 'out 0x0A, r16', `ldi r17, ${v << 2}`, 'out 0x0B, r17', 'end: rjmp end']).hex] },
   // (ANSF, LATF and TRISF)
   'explorer-1632': { RF4: v => ['p/p.hex', hexOf(['clr 0x06ce', `mov #${v ? 0x10 : 0}, w0`, 'mov w0, 0x06ca', 'mov #0xffef, w0', 'mov w0, 0x06c6', 'end: bra end'])] },
+  // (TRISC in bank 1, then PORTC)
+  picdem2plus: { RC7: v => ['p/p.hex', writeHex({ 0: words([['BSF', 3, 5], ['BCF', 7, 7], ['BCF', 3, 5], [v ? 'BSF' : 'BCF', 7, 7], ['GOTO', 4]]), 0x2007: [0x3f3a] })] },
   'nucleo-f401re': { PA3: async v => ['p/out/p.elf', await stm('stm32f401re', 'RCC->AHB1ENR |= RCC_AHB1ENR_GPIOAEN', 'GPIOA', 3, v)] },
   bluepill: { PA10: async v => ['p/out/p.elf', await stm('stm32f103c8', 'RCC->APB2ENR |= RCC_APB2ENR_IOPAEN', 'GPIOA', 10, v)] },
   'msp-exp430g2et': { P1_1: v => ['p/p.hex', msp(0xc000, 0x0120, 0x0022, 0x0021, 2, v)] },
@@ -121,8 +125,8 @@ test('#9642 the boards whose UART\'s RX the bench holds idle: each here, or its 
 for (const [board, pins] of Object.entries(DRIVES)) {
   test(`#9642 ${board}: ${Object.keys(pins).join(', ')}, held at 1 from outside, driven to 0 and to 1 by its program`, async () => {
     for (const [pin, program] of Object.entries(pins)) for (const v of [0, 1]) {
-      // (the Picos' UARTs, the FR2433's second one, a Mega's Serial1 to Serial3, a Leonardo's Serial1: no USB serial port's; an STM32 says the USB chip's 1 is shorted)
-      const idle = /^pico/.test(board) || pin === 'P2_5' || /^D1[579]$/.test(pin) || board === 'arduino-leonardo', short = v === 0 && /^PA/.test(pin);
+      // (the Picos' UARTs, the PICDEM 2 Plus's, the FR2433's second one, a Mega's Serial1 to Serial3, a Leonardo's Serial1: no USB serial port's; an STM32 says the USB chip's 1 is shorted)
+      const idle = /^pico/.test(board) || pin === 'P2_5' || pin === 'RC7' || /^D1[579]$/.test(pin) || board === 'arduino-leonardo', short = v === 0 && /^PA/.test(pin);
       assert.deepEqual(await shown(board, pin, await program(v)), { idle, start: idle ? 1 : null, level: v, drawn: v,
         warnings: short ? [`p: ${pin} driven to 0 by the part and to 1 from outside: a short circuit on the board`] : [] }, `${pin} driven to ${v}`);
     }

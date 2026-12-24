@@ -133,6 +133,13 @@ const NOTES = {
   "the CCP modules' capture and compare modes, the MSSP's other modes (SPI, an I²C slave), the data EEPROM, the comparators and their reference, the Parallel Slave Port, the USART's synchronous modes":
     'os modos de captura e de comparação dos módulos CCP, os outros modos do MSSP (SPI, um periférico I²C), a EEPROM de dados, os comparadores e a sua referência, o Parallel Slave Port, os modos síncronos da USART',
   "the MCLR pin, Timer1's own crystal, the pins' voltages and currents": 'o pino MCLR, o cristal próprio do Timer1, as tensões e as correntes dos pinos',
+  // a PICDEM 2 Plus
+  "the PICDEM 2 Plus around it, the board of 2002, from its user's guide (DS51275B): the LEDs on RB0 to RB3, S2 and S3 with their pull-ups, S1 a reset, the 16x2 LCD on RD0 to RD3 and RA1 to RA3, the 4 MHz oscillator, Timer1's 32.768 kHz crystal, the potentiometer on RA0, the buzzer on RC2 as its frequency, the 24LC256 and the TC74 on RC3 and RC4":
+    "a PICDEM 2 Plus à sua volta, a placa de 2002, do seu guia de utilizador (DS51275B): os LEDs em RB0 a RB3, S2 e S3 com os seus pull-ups, S1 um reset, o LCD 16x2 em RD0 a RD3 e RA1 a RA3, o oscilador de 4 MHz, o cristal de 32,768 kHz do Timer1, o potenciómetro em RA0, o buzzer em RC2 como a sua frequência, a 24LC256 e o TC74 em RC3 e RC4",
+  "a button, with no bounce; the LCD, ready at once; the TC74, a temperature always ready; the 24LC256, a write in 5 ms":
+    "um botão, sem ressaltos; o LCD, pronto de imediato; o TC74, com uma temperatura sempre pronta; a 24LC256, uma escrita em 5 ms",
+  "S1 held (a press is one reset), the jumpers (all fitted but J7), the pins' voltages and currents":
+    "S1 mantido premido (premir é um reset), os jumpers (todos colocados menos o J7), as tensões e as correntes dos pinos",
   // an Explorer 16/32's PIC24
   "the PIC24FJ1024GB610 instruction by instruction at Fcy (its configuration words' oscillator): its ports, PPS, timers, input capture and output compare, UARTs, A/D converter, PMP, interrupts and watchdog":
     'o PIC24FJ1024GB610 instrução a instrução a Fcy (o oscilador das suas palavras de configuração): os seus portos, o PPS, os temporizadores, a captura de entrada e a comparação de saída, as UARTs, o conversor A/D, o PMP, as interrupções e o watchdog',
@@ -316,6 +323,7 @@ const WARNINGS = {
   "a timer's external clock input (TECS 01, 11): not emulated, it counts nothing": 'a entrada de relógio externo de um temporizador (TECS 01, 11): não emulada, não conta nada',
   "a PPS register written while OSCCON's IOLOCK is set: unchanged": 'um registo do PPS escrito com o IOLOCK de OSCCON a 1: não muda',
   "{} is the JTAG port's {} while FICD's JTAGEN is on (an erased FICD): the program's output on it does not reach the pin (#pragma config JTAGEN = OFF)": '{1} é o {2} da porta JTAG com o JTAGEN de FICD ligado (um FICD apagado): a saída do programa não chega ao pino (#pragma config JTAGEN = OFF)',
+  'the LCD is written with its power off ({} is not 1): the write is ignored': 'o LCD é escrito com a sua alimentação desligada ({1} não está a 1): a escrita é ignorada',
   'the LCD was written while busy (its busy flag set): the write is ignored': 'o LCD foi escrito enquanto estava ocupado (a sua flag busy a 1): a escrita é ignorada',
   "{} program word(s) beyond the flash's end (0x{}) ignored": '{1} palavra(s) de programa para lá do fim da flash (0x{2}) ignorada(s)',
   // the PIC16F877A

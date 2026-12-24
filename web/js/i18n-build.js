@@ -16,7 +16,7 @@ const BUILDS = { 'built by the Silinx toolchain': 'construído pelo toolchain do
   "compiled by Silinx's clang": 'compilado pelo clang do Silinx',   // (a Raspberry Pi Pico's C, #9231)
   "made of its program and MicroPython's firmware": 'feito do seu programa e do firmware do MicroPython' };
 const PROGRAMMERS = { 'over JTAG': 'por JTAG', 'into its SPI flash, over its USB': 'na sua flash SPI, por USB', 'by its DFU bootloader, over its USB': 'pelo seu bootloader DFU, por USB',
-  'by avrdude (arduino-cli upload)': 'pelo avrdude (arduino-cli upload)', 'by a PICkit (MPLAB IPE)': 'por um PICkit (MPLAB IPE)',
+  'by avrdude (arduino-cli upload)': 'pelo avrdude (arduino-cli upload)', 'by a PICkit (MPLAB IPE)': 'por um PICkit (MPLAB IPE)', 'by hand, with MPLAB IPE and a PICkit': 'à mão, com o MPLAB IPE e um PICkit',
   'over its raw REPL': 'pelo seu REPL em bruto', 'onto its CIRCUITPY drive': 'na sua unidade CIRCUITPY', 'onto its MICROBIT drive': 'na sua unidade MICROBIT',
   'by an ST-Link (SWD)': 'por um ST-Link (SWD)', 'by its eZ-FET (Spy-Bi-Wire)': 'pelo seu eZ-FET (Spy-Bi-Wire)',
   'by its .uf2, copied by hand to its RPI-RP2 drive': 'pelo seu .uf2, copiado à mão para a sua unidade RPI-RP2' };
@@ -67,6 +67,11 @@ export const BUILD_PT_PATTERNS = [
   [/^its firmware (\S+), no (C to build|sketch to compile)$/, (m, f, w) => `o seu firmware ${f}, sem ${w[0] === 'C' ? 'C para construir' : 'sketch para compilar'}`],
   [/^its firmware (\S+) is missing and there is no (C to build|sketch to compile)$/, (m, f, w) => `falta o seu firmware ${f} e não há ${w[0] === 'C' ? 'C para construir' : 'sketch para compilar'}`],
   [/^its \.hex (\S+), made outside Silinx$/, 'o seu .hex $1, feito fora do Silinx'],
+  // (a PIC16's, #5506: core/bench-plan.js, core/bench-program.js)
+  [/^Silinx has no C compiler for its (\S+?)(?: and its \.hex (\S+) is missing)?: build its C with XC8 \(in MPLAB X\) and give the \.hex as its Firmware$/,
+    (m, chip, f) => `o Silinx não tem compilador de C para o seu ${chip}${f ? ` e falta o seu .hex ${f}` : ''}: construa o seu C com o XC8 (no MPLAB X) e dê o .hex como o seu Firmware`],
+  [/^Silinx does not program its board: use MPLAB IPE, a PICkit on the board's ICD connector$/, 'o Silinx não programa a sua placa: use o MPLAB IPE, um PICkit no conector ICD da placa'],
+  [/^Silinx does not program its board: load (\S+) with MPLAB IPE, a PICkit on the board's ICD connector$/, 'o Silinx não programa a sua placa: carregue $1 com o MPLAB IPE, um PICkit no conector ICD da placa'],
   [/^no C or assembly in its folder (\S+)\/ and no \.hex for its firmware(?: \((\S+) is missing\))?: write its C, or give it the \.hex XC16 made$/,
     (m, id, f) => `sem C nem assembly na sua pasta ${id}/ e sem .hex para o seu firmware${f ? ` (falta ${f})` : ''}: escreva o seu C, ou dê-lhe o .hex que o XC16 fez`],
   [/^no (C|C or assembly) in its folder (\S+)\/ \(its main\.c: write one\)$/, (m, w, id) => `sem ${w === 'C' ? 'C' : 'C nem assembly'} na sua pasta ${id}/ (o seu main.c: escreva um)`],

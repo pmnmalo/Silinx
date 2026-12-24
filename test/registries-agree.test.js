@@ -71,7 +71,7 @@ test('#6053 every FPGA board has its drawing on the bench, but those drawn as ro
 
 // each microcontroller architecture's drawing on the bench (web/js/emulator-<x>.js's art, web/js/circuit-draw-board.js's;
 // the System Emulator's layouts gone with #8372 phase 6)
-const DRAWINGS = { avr: ['emulator-arduino.js', 'arduinoArt'], pic24: ['emulator-explorer.js', 'explorerArt'], rp2040: ['emulator-pico.js', 'picoArt'], esp32: ['emulator-esp32.js', 'esp32BoardArt'], rp2350: ['emulator-pico.js', 'picoArt'], nrf52: ['emulator-microbit-art.js', 'microbitArt'], stm32: ['emulator-stm32.js', 'stm32Art'], msp430: ['emulator-msp430.js', 'msp430Art'] };
+const DRAWINGS = { avr: ['emulator-arduino.js', 'arduinoArt'], pic24: ['emulator-explorer.js', 'explorerArt'], pic16: ['emulator-picdem2plus.js', 'picdemArt'], rp2040: ['emulator-pico.js', 'picoArt'], esp32: ['emulator-esp32.js', 'esp32BoardArt'], rp2350: ['emulator-pico.js', 'picoArt'], nrf52: ['emulator-microbit-art.js', 'microbitArt'], stm32: ['emulator-stm32.js', 'stm32Art'], msp430: ['emulator-msp430.js', 'msp430Art'] };
 
 test('#6053 every microcontroller board has its engine, its bench run\'s board and drawing, and its build plan\'s programmer', () => {
   assert.deepEqual([...new Set(MCU_BOARDS.map(b => b.arch))].sort(), Object.keys(DRAWINGS).sort(), 'an architecture with no drawing listed here: draw it and list it');

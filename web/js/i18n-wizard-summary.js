@@ -46,6 +46,7 @@ export const WIZARD_SUMMARY_PT_PATTERNS = [
   [/^Speed: {8}(.+)$/, 'Velocidade:     $1'],
   [/^Processor: {4}(.+)$/, 'Processador:    $1'],
   [/^Starter: {6}(\S+) \(its Build makes (.+)\)$/, 'Inicial:        $1 (o seu Construir faz $2)'],
+  [/^Starter: {6}(\S+) \(Silinx does not build it: XC8 does, in MPLAB X, and its \.hex is given as the Firmware\)$/, 'Inicial:        $1 (o Silinx não o constrói: constrói-o o XC8, no MPLAB X, e o seu .hex é dado como o Firmware)'],
   [/^Starter: {6}(.+)$/, 'Inicial:        $1'],
   [/^Python: {7}(.+)$/, 'Python:         $1'],
   [/^The wizard will create the state diagram (.+) and open it in the FSM editor\.$/, 'O assistente vai criar o diagrama de estados $1 e abri-lo no editor de FSM.'],

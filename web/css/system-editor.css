@@ -42,6 +42,10 @@
 .circ-board-art { --exp-pcb: #2a7a3f; --exp-edge: #1b5a2b; --exp-trace: #3a8f4f; --exp-metal: #c3c7c9; --exp-metal-edge: #7d8286;
   --exp-black: #151515; --exp-gold: #c9a54a; --exp-silk: #f2f5ef; --exp-lcd: #c6cdbd; --exp-lcd-frame: #26315c; --exp-pim: #1d6a33;
   --exp-slider: #3a3a3a; }
+/* the PICDEM 2 Plus's own (#5506, web/js/emulator-picdem2plus.js), Microchip's red board of 2002 */
+.circ-board-art { --p2p-pcb: #64152a; --p2p-edge: #3f0c19; --p2p-trace: #a81f35; --p2p-metal: #c6c8c6; --p2p-metal-edge: #7d807e;
+  --p2p-black: #17181a; --p2p-chip: #2c2f33; --p2p-gold: #c9ab5e; --p2p-silk: #f4f1ee; --p2p-lcd: #7d8a80; --p2p-lcd-frame: #3d2f86;
+  --p2p-lcd-pcb: #c62340; --p2p-body: #dcc98c; --p2p-cap: #dc9a1c; --p2p-led: #c8231f; --p2p-power: #2fb457; --p2p-pot: #55595c; }
 
 /* a register map's editor (web/js/regmap-editor.js, #5288): its registers in a table, a row selected */
 .regmap-editor .regs-body { flex: 1; min-height: 0; overflow: auto; padding: 8px; background: var(--asm-bg); }

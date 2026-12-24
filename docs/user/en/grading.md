@@ -138,6 +138,8 @@ An exercise can grade a processor board's program in place of a module (#7894). 
 | ESP32-C3 | `esp32-c3-devkitm` | `micropython`, `c` | MicroPython's console; UART0 in C, at 115200 baud |
 | BBC micro:bit v2 | `microbit-v2` | `micropython` | MicroPython's console |
 
+The PICDEM 2 Plus (PIC16) is not graded: Silinx has no compiler for its C.
+
 - `allow.drawings`: `asm`, `fsm`, `tt`, `pn`, the drawings whose code a processor takes. The grader makes a drawing's code
   again from the drawing, so a change made by hand in that code does not count.
 - It has no `top`, `ports`, `reference` or `device`. Its kinds of test are `run` and `check` (the `project` and `file`

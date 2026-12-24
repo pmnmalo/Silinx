@@ -20,6 +20,8 @@ const C_LIB = ['assert.h', 'ctype.h', 'errno.h', 'float.h', 'inttypes.h', 'iso64
  *  patterns: a PIC24's device header, avr-libc's avr/ and util/). */
 const CPU_C = {
   pic24: { name: 'XC16 C', compiler: 'XC16', build: 'Build', headers: ['xc.h', 'libpic30.h', /^p24\w+\.h$/i] },
+  // (a PIC16's, #5506: built outside Silinx)
+  pic16: { name: 'XC8 C', compiler: 'XC8', build: 'MPLAB X', headers: ['xc.h', 'pic.h', /^pic16\w+\.h$/i] },
   avr: { name: 'Arduino C/C++', compiler: 'avr-gcc', build: 'Build',
     headers: ['Arduino.h', 'HardwareSerial.h', 'Print.h', 'Stream.h', 'WString.h', 'pins_arduino.h', 'Wire.h', 'SPI.h', 'EEPROM.h', 'SoftwareSerial.h',
       /^avr\/\w+\.h$/, /^util\/\w+\.h$/] },
@@ -39,7 +41,7 @@ export const cpuC = (cpu) => CPU_C[cpu] ?? CPU_C.avr;
 export const isCpuSource = (path) => /\.(c|cc|cpp|cxx|h|hh|hpp|ino)$/i.test(String(path ?? ''));
 
 /**
- * Which processor a project's sources are for: a predicate, path -> 'pic24', 'avr', 'rp2040', 'esp32', 'esp32c3', 'stm32', 'msp430' (a System's or a
+ * Which processor a project's sources are for: a predicate, path -> 'pic24', 'pic16', 'avr', 'rp2040', 'esp32', 'esp32c3', 'stm32', 'msp430' (a System's or a
  * processor board's node), 'ps' (a Zynq board's PS program, its ps/ folder), or null (an FPGA's: Silinx HLS's).
  * `files` the project's paths, `texts` its System document's text.
  */

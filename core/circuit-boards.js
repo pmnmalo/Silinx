@@ -53,6 +53,8 @@ export const BOARD_ART = {
   'pico2-w': { w: 482, h: 198, pitch: 24, pin1: [13, 183] },
   // (6.0 x 4.4 inch, web/js/emulator-explorer.js: its pin 1 J46's 1, the bottom of its right row)
   'explorer-1632': { w: 708, h: 510, pitch: 11.4, pin1: [501.1, 458.3] },
+  // (about 6.5 x 4.5 inches, #5506, web/js/emulator-picdem2plus.js: its pin 1 the RA header's 0)
+  picdem2plus: { w: 783, h: 520, pitch: 11.55, pin1: [504.85, 286] },
   // (51.6 x 42 mm at 8 pixels a millimetre, #6646, web/js/emulator-microbit-art.js: plugged into an edge connector's
   // breakout, its pins a row 0.1 inch apart under the board)
   'microbit-v2': { w: 412.8, h: 384, pitch: 20.32, pin1: [3.2, 368] },
@@ -342,6 +344,16 @@ function explorer() {
   // (no shield: its buttons and display are its own, core/processor-shield.js)
   return { type: 'explorer-1632', title: 'Explorer 16/32', kind: 'board', board: b.id, vio: b.vio, prefix: 'X', size: artSize('explorer-1632'),
     shield: false, pins: onHeaders(pins, [['J46', 50], ['J48', 50]]), bridges: [...power(pins), ...same] };
+}
+// the PICDEM 2 Plus of 2002 (#5506), seen from above: its ports' headers, one hole a pin of the device (RA, RB, RC and RD side
+// by side, RE over RD), each named and numbered from 0 as its silkscreen has it (DS51275D, figure A-1: RA PORT to RE PORT),
+// and the nearest +5V and GND holes of its prototype area, no connector's, which power the breadboard; their places the drawing's (web/js/emulator-picdem2plus.js PICDEM_HOLES)
+function picdem() {
+  const b = mcuBoard('picdem2plus'), at = { A: [0, 0], B: [1, 0], C: [2, 0], D: [3, 0], E: [3, -4] };
+  const pins = b.pins.map((s, i) => { const [x, y] = at[s[1]]; return pin(i + 1, s, 'board', x, y + Number(s[2]), { volts: b.vio, conn: `${s.slice(0, 2)} PORT`, no: Number(s[2]) }); });
+  pins.push(pin(34, '5V', 'vcc', 6, -8, { supply: true, volts: 5 }), pin(35, 'GND', 'gnd', 6, -2, { supply: true }));
+  // (no shield: its buttons and display are its own, core/processor-shield.js)
+  return { type: 'picdem2plus', title: b.name, kind: 'board', board: b.id, vio: b.vio, prefix: 'PD', size: artSize('picdem2plus'), shield: false, pins, bridges: power(pins) };
 }
 // a microcontroller's pin: its direction (a board's pin; a supply's terminal; one not simulated) and what it is
 function mcuPin(b, name) {
@@ -823,7 +835,7 @@ export function ioPins(d, art, boardIoPoints) {
 
 /** The boards as parts: the Arduinos, the ESP32, the Picos (#5898), the Explorer 16/32 (#5484), then the FPGA boards (the Cmod A7's DIP, #6636);
  *  an FPGA board's own I/O pins after its connectors' (#8931, ioPins), once their table is loaded (loadBoardIo). */
-export const BOARD_PARTS = [uno(), nano(), mega(), leonardo(), esp32(), esp32Devkit('esp32-c3-devkitm'), esp32Devkit('esp32-s3-devkitc'), pico('pico'), pico('pico-w'), pico('pico2'), pico('pico2-w'), microbit(), bluepill(), nucleo(), launchpad('msp-exp430g2et', G2ET_HEADERS), launchpad('msp-exp430fr2433', FR2433_HEADERS), explorer(), ...FPGA_BOARDS.map(fpgaBoard), cmodA7(), papilio(), ...KIT_BOARDS, ...TERASIC_BOARDS, fpgaBoard(ARTY_S7), edge(), realDigital('boolean'), realDigital('urbana'), icestick(), ...VGA_BOARDS.map(vgaBoard), icestickVga()];
+export const BOARD_PARTS = [uno(), nano(), mega(), leonardo(), esp32(), esp32Devkit('esp32-c3-devkitm'), esp32Devkit('esp32-s3-devkitc'), pico('pico'), pico('pico-w'), pico('pico2'), pico('pico2-w'), microbit(), bluepill(), nucleo(), launchpad('msp-exp430g2et', G2ET_HEADERS), launchpad('msp-exp430fr2433', FR2433_HEADERS), explorer(), picdem(), ...FPGA_BOARDS.map(fpgaBoard), cmodA7(), papilio(), ...KIT_BOARDS, ...TERASIC_BOARDS, fpgaBoard(ARTY_S7), edge(), realDigital('boolean'), realDigital('urbana'), icestick(), ...VGA_BOARDS.map(vgaBoard), icestickVga()];
 
 /** The FPGA boards' own I/O pins added to BOARD_PARTS, from their points' table (core/board-io-table.js). */
 function addIoPins({ boardIoPoints }) {

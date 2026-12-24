@@ -245,6 +245,13 @@ function mcuEntry(n, { files, hashes, records, exists, sketch: compiler }) {
     if (fw && exists.has(fw)) return { ...e, image: fw, programmer, state: 'given', reason: `its firmware ${fw}, no C to build` };
     return { ...e, programmer, state: 'not buildable', reason: fw ? `its firmware ${fw} is missing and there is no C to build` : prog.error.replace(new RegExp(`^${n.id}: `), '') };
   }
+  if (b.programmer === 'ipe') {
+    // (a PIC16's: its .hex given, made outside Silinx, #5506; its C not compiled here)
+    const fw = /\.hex$/i.test(n.firmware || '') ? n.firmware : null, e16 = { ...e, programmer: b.programmer };
+    if (fw && exists.has(fw)) return { ...e16, image: fw, state: 'given', reason: `its .hex ${fw}, made outside Silinx` };
+    return { ...e16, state: 'not buildable',
+      reason: `Silinx has no C compiler for its ${b.mcu}${fw ? ` and its .hex ${fw} is missing` : ''}: build its C with XC8 (in MPLAB X) and give the .hex as its Firmware` };
+  }
   if (b.arch === 'pic24') {
     // (its assembly alone by silinx-pic24's assembler, #5932; its C and assembly compiled by XC16, #5482; else a .hex given,
     // made outside Silinx)
@@ -279,7 +286,7 @@ export const listsLibrary = sys => fpgasOf(sys).some(n => n.modules?.length);
 /**
  * The System `sys`'s plan: { nodes: [entry] } in the order they are built and programmed, the FPGA nodes first (in the
  * document's order), then the microcontrollers. An entry: { id, kind, board, build ('silinx' | 'avr-gcc' | 'arduino-cli' | 'avr-asm' | 'xc16' | 'pic24-asm' | 'stm32' | 'msp430' | null),
- * image (the bitstream or the firmware it programs, or null), programmer ('jtag' | 'avrdude' | 'pickit' | 'repl' (#8945) | 'stlink' | 'mspdebug', or null), sources (the
+ * image (the bitstream or the firmware it programs, or null), programmer ('jtag' | 'avrdude' | 'pickit' | 'ipe' (#5506) | 'repl' (#8945) | 'stlink' | 'mspdebug', or null), sources (the
  * files it is built from), state ('up to date' | 'out of date' | 'not built' | 'given' | 'nothing to build' | 'not
  * buildable'), reason (text, or null) }. `files`: the project's; `hashes`: their hashes; `records`: each node's
  * buildRecord of its last build (or none); `exists`: the files that are there (the images among them); `sketch`: what

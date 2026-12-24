@@ -67,11 +67,11 @@ test('#5480 silinx-pic24\'s entry exports the core', async () => {
   assert.equal(cpu.W(0), 5);
 });
 
-test('#5506 silinx-pic24/pic16, the mid-range PIC\'s core: an entry of its own, that loads nothing of the PIC24\'s', async () => {
+test('#5506 silinx-pic24/pic16, the mid-range PIC\'s core: an entry of its own, that loads nothing of the PIC24\'s (the Intel HEX records and the LCD, both\'s)', async () => {
   const api = await import('silinx-pic24/pic16');
   const cpu = new api.Pic16Cpu([0x3005]);   // MOVLW 5
   assert.deepEqual([cpu.step(), cpu.w, api.device.PIC16F877A.name], [1, 5, 'PIC16F877A']);
   for (const f of sources('packages/silinx-pic24/src/pic16')) {
-    for (const [, spec] of read(path.join(ROOT, f)).matchAll(/\bfrom\s+'([^']+)'/g)) assert.ok(spec.startsWith('./') || spec === '../ihex.js', `${f}: ${spec}`);
+    for (const [, spec] of read(path.join(ROOT, f)).matchAll(/\bfrom\s+'([^']+)'/g)) assert.ok(spec.startsWith('./') || ['../ihex.js', '../lcd.js'].includes(spec), `${f}: ${spec}`);
   }
 });

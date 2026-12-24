@@ -95,7 +95,7 @@ test('#7899 the languages: a class\'s, an architecture\'s among them, its boards
     { fpga: ['vhdl', 'verilog'], mcu: ['c', 'cpp', 'micropython'], codesign: ['vhdl', 'verilog'] });
   for (const c of Object.values(DEVICE_CLASSES)) assert.deepEqual(NODE_LANGS[c.node], c.langs, 'a class\'s languages are its node kind\'s');
   assert.deepEqual(Object.fromEntries(Object.keys(MCU_KINDS).map((a) => [a, archLangs(a)])),
-    { avr: ['c', 'cpp'], pic24: ['c'], rp2040: ['micropython', 'c'], rp2350: ['micropython'], esp32: ['micropython'], esp32c3: ['micropython', 'c'], nrf52: ['micropython'], stm32: ['c'], msp430: ['c'] });
+    { avr: ['c', 'cpp'], pic24: ['c'], pic16: ['c'], rp2040: ['micropython', 'c'], rp2350: ['micropython'], esp32: ['micropython'], esp32c3: ['micropython', 'c'], nrf52: ['micropython'], stm32: ['c'], msp430: ['c'] });
   for (const b of MCU_BOARDS) {
     assert.deepEqual(b.langs, archLangs(boardKind(b)), b.id);
     for (const l of b.langs) assert.ok(DEVICE_CLASSES.mcu.langs.includes(l), `${b.id}: ${l}`);
@@ -120,9 +120,9 @@ test('#7899 the builds and the programmers: every class\'s and architecture\'s i
   const rows = [['fpga', DEVICE_CLASSES.fpga], ['codesign', DEVICE_CLASSES.codesign], ...Object.entries(MCU_KINDS)];
   const of = (k) => Object.fromEntries(rows.map(([id, r]) => [id, r[k]]));
   assert.deepEqual(of('builds'), { fpga: ['silinx'], codesign: ['silinx'], avr: ['avr-gcc', 'arduino-cli', 'avr-asm'], rp2040: ['rp2040'], esp32: [], esp32c3: ['esp32c3'], rp2350: [],
-    nrf52: ['microbit-hex'], pic24: ['pic24-asm', 'xc16'], stm32: ['stm32'], msp430: ['msp430'] });
+    nrf52: ['microbit-hex'], pic24: ['pic24-asm', 'xc16'], pic16: [], stm32: ['stm32'], msp430: ['msp430'] });
   assert.deepEqual(of('programmers'), { fpga: ['jtag'], codesign: ['jtag'], avr: ['avrdude'], rp2040: ['repl', 'circuitpy', 'uf2'], esp32: ['repl'], esp32c3: ['repl'], rp2350: ['repl', 'circuitpy'],
-    nrf52: ['microbit'], pic24: ['pickit'], stm32: ['stlink'], msp430: ['mspdebug'] });
+    nrf52: ['microbit'], pic24: ['pickit'], pic16: ['ipe'], stm32: ['stlink'], msp430: ['mspdebug'] });
   assert.deepEqual([...new Set(rows.flatMap(([, r]) => r.builds))].sort(), Object.keys(BUILDS).sort());
   assert.deepEqual([...new Set(rows.flatMap(([, r]) => r.programmers))].sort(), Object.keys(PROGRAMMERS).sort());
   for (const [id, b] of Object.entries(BUILDS)) assert.ok(b.said, id);
@@ -183,10 +183,10 @@ test('#7899 the server makes every firmware of the table, no other; a program is
   assert.deepEqual(all.filter((a) => compiles(a, 'c')).sort(), ['avr', 'esp32c3', 'msp430', 'pic24', 'rp2040', 'stm32']);
   assert.deepEqual(all.filter((a) => compiles(a, 'micropython')).sort(), ['avr', 'msp430', 'pic24', 'stm32']);   // (its language is refused before)
   for (const none of ['zynq', 'artix7', 'nope', '__proto__', null, undefined]) assert.equal(compiles(none, 'c'), false, String(none));
-  // (the refusal of each board: a compiled one's none, a MicroPython board's no compiler)
+  // (the refusal of each board: a compiled one's none, a MicroPython board's no compiler, nor a PIC16's C, #5506)
   for (const b of MCU_BOARDS) for (const lang of b.langs) {
     const no = firmwareRefusal({ id: 'm', kind: 'mcu', board: b.id, lang });
-    assert.equal(no, lang === 'micropython' ? `m: no compiler for its board ${b.id}` : null, `${b.id} ${lang}`);
+    assert.equal(no, lang === 'micropython' || b.arch === 'pic16' ? `m: no compiler for its board ${b.id}` : null, `${b.id} ${lang}`);
   }
   assert.equal(firmwareRefusal({ id: 'm', kind: 'mcu', board: 'nope', lang: 'c' }), 'm: no compiler for its board nope');
 });
@@ -199,7 +199,7 @@ test('#7899 the rest by architecture: each row\'s buses, its USB port\'s UART, i
   }
   assert.deepEqual(rows.filter(([, r]) => !r.buses.length).map(([a]) => a), ['msp430']);
   assert.deepEqual(rows.filter(([, r]) => r.usbUart).map(([a, r]) => [a, r.usbUart]), [['avr', 'Serial'], ['pic24', 'UART']]);
-  assert.deepEqual(BOARD_TYPES, [{ id: 'fpga', label: 'FPGA' }, { id: 'avr', label: 'Arduino' }, { id: 'pic24', label: 'PIC24' }, { id: 'rp2040', label: 'Raspberry Pi Pico' },
+  assert.deepEqual(BOARD_TYPES, [{ id: 'fpga', label: 'FPGA' }, { id: 'avr', label: 'Arduino' }, { id: 'pic24', label: 'PIC24' }, { id: 'pic16', label: 'PIC16' }, { id: 'rp2040', label: 'Raspberry Pi Pico' },
     { id: 'esp32', label: 'ESP32' }, { id: 'nrf52', label: 'micro:bit' }, { id: 'stm32', label: 'STM32' }, { id: 'msp430', label: 'MSP430 LaunchPad' }]);
   for (const b of MCU_BOARDS) {
     const r = MCU_KINDS[boardKind(b)];

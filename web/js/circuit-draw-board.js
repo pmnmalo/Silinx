@@ -102,10 +102,14 @@ const LAZY = { 'zybo-z7': () => import('./emulator-zybo-z7.js').then((m) => [m.z
   // (#6883: RealDigital's Boolean Board and Urbana)
   boolean: () => import('./emulator-boolean.js').then((m) => [m.booleanArt, m.booleanPlaces]),
   urbana: () => import('./emulator-urbana.js').then((m) => [m.urbanaArt, m.urbanaPlaces]) };
+// (the processor boards' the same, #5506: their drawing and their parts' module)
+const MCU_LAZY = { picdem2plus: () => import('./circuit-draw-picdem.js') };
+const MCU_ART = {};
+const lazy = (id) => LAZY[id] ?? MCU_LAZY[id], drawn = (id) => FPGA[id] ?? MCU_ART[id];
 const loading = new Set(), waiting = new Set();
 /** Whether the board part `d`'s drawing is there (not one loaded when first drawn, or loaded): a thumbnail drawn before
  *  is its outline alone, kept no longer (#6815). */
-export const boardArtLoaded = (d) => { const id = d.art ?? d.board; return !LAZY[id] || !!FPGA[id]; };
+export const boardArtLoaded = (d) => { const id = d.art ?? d.board; return !lazy(id) || !!drawn(id); };
 /** Called (`fn()`) each time a board's drawing has loaded, to draw again what showed its outline; returns its removal. */
 export function onBoardArt(fn) { waiting.add(fn); return () => waiting.delete(fn); }
 /** What showed a part not loaded yet drawn again (a microcontroller chip's pins loaded, #7662), as a board's drawing. */
@@ -118,7 +122,7 @@ export async function boardDrawing(id) {
 }
 const loads = new Map();
 function loadArt(id) {
-  if (!loads.has(id)) loads.set(id, LAZY[id]().then((art) => { FPGA[id] = art; for (const fn of [...waiting]) fn(); }));
+  if (!loads.has(id)) loads.set(id, lazy(id)().then((art) => { (LAZY[id] ? FPGA : MCU_ART)[id] = art; for (const fn of [...waiting]) fn(); }));
   return loads.get(id);
 }
 
@@ -165,7 +169,7 @@ export function drawBoard(g, p, d, live = null, sig = null, { inside = false, de
   const ox = p.x * P - a.pin1[0] * k, oy = p.y * P - a.pin1[1] * k, w = a.w * k, ht = a.h * k;
   // (its body: what selects it; its outline over the drawing, lit when selected)
   g.append(sv('rect', { x: ox, y: oy, width: w, height: ht, rx: 4, class: 'circ-board-body' }));
-  if (LAZY[id] && !FPGA[id]) {
+  if (lazy(id) && !drawn(id)) {
     loadArt(id);
     g.append(sv('rect', { x: ox, y: oy, width: w, height: ht, rx: 4, class: 'circ-board-outline' }), sv('text', { x: ox, y: oy + ht + 14, class: 'circ-label', 'data-no-i18n': 'true' }, p.label || p.id));
     return;
@@ -189,6 +193,10 @@ export function drawBoard(g, p, d, live = null, sig = null, { inside = false, de
     art.append(svgEl(a.w, a.h, explorerArt()));
     drawExplorerParts(art, live);
     if (inside && hasMcuChip(d)) drawMcuChip(art, d);
+  } else if (MCU_ART[id]) {
+    // (the PICDEM 2 Plus's, its parts live on the bench's run, #5506)
+    art.append(svgEl(a.w, a.h, MCU_ART[id].picdemArt()));
+    MCU_ART[id].drawPicdemParts(art, live);
   } else {
     // (an Arduino's LED L and power LED; an ESP32's power LED, #5495, #6645; a Pico's LED, no power LED, #5898, #6644, a Pico
     // W's none live, its wireless chip's, #8515; a

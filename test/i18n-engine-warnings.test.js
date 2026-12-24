@@ -108,6 +108,7 @@ const SAMPLES = {
   'silinx-pic24/src/pic16/ccp.js': { what: ['a reserved', 'the capture', 'the compare'], 'this.pin': 'RC2' },
   'silinx-pic24/src/pic16/mssp.js': { what: ['SPI', 'an I2C slave', 'a firmware controlled I2C master', 'a reserved mode', 'SCL at 0 at a start', 'SCL at 0 in a start', 'SDA at 0 in a repeated start',
     'SCL at 0 in a stop', 'SDA at 0 after a stop', 'SDA at 0 while the MSSP sends a 1', 'SDA at 0 while the MSSP does not acknowledge'] },
+  'silinx-pic24/src/pic16/picdem2plus.js': { power: 'RD7' },
   'silinx-pic24/src/pic16/ports.js': { name: 'RB3', 'this.taken[name]': ['low-voltage programming (LVP)', 'the in-circuit debugger'] },
   'silinx-riscv/src/bus.js': { 'r.name': RISCV_MEMORIES },
   'silinx-riscv/src/cpu.js': { 'r.name': ['the RTC memory', "the chip's ROM", 'the ADC'], 't.message': ['illegal instruction 0x0000', 'store access fault: write to 0x00000000: no memory or device there'],
@@ -174,6 +175,7 @@ test('#9830 the console\'s lines, exactly: a value, a word chosen, a fault\'s re
     'an A/D conversion of RA0 4.5 us after its channel was selected: it needs 10 us at least to acquire it': 'uma conversão A/D de RA0 4.5 us depois de escolhido o seu canal: precisa de pelo menos 10 us para o adquirir',
     'CCP1 in the capture mode (CCP1M 0101) is not emulated: RC2 stays a port': 'o modo de captura do CCP1 (CCP1M 0101) não é emulado: RC2 continua um porto',
     'the MSSP as an I2C slave (SSPM 0110) is not emulated: RC3, RC4 and RC5 stay ports': 'o MSSP como um periférico I2C (SSPM 0110) não é emulado: RC3, RC4 e RC5 continuam portos',
+    'the LCD is written with its power off (RD7 is not 1): the write is ignored': 'o LCD é escrito com a sua alimentação desligada (RD7 não está a 1): a escrita é ignorada',
     'an I2C bus collision (BCLIF): SDA at 0 at a start; is each line pulled up?': 'uma colisão no barramento I2C (BCLIF): SDA a 0 num start; cada linha tem a sua resistência de pull-up?',
     // (an ESP32-C3's, #9232)
     "the RTC's I2C is not modelled: its registers read 0 and ignore writes": 'não modelado: o I2C do RTC; os seus registos leem 0 e ignoram as escritas',

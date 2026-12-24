@@ -46,6 +46,8 @@ test('#9265 the plan\'s every wording: each state, reason, toolchain and program
   const plan = (nodes, o) => { for (const l of planLines(systemBuildPlan({ nodes }, o))) seen.add(l); };
   const boards = [mcu('uno', 'arduino-uno'), mcu('pic', 'explorer-1632'), mcu('nuc', 'nucleo-f401re'), mcu('msp', 'msp-exp430g2et'), mcu('pico', 'pico'), mcu('mb', 'microbit-v2'),
     mcu('cp', 'pico', { runtime: 'circuitpython' })];
+  const p16 = mcu('p16', 'picdem2plus');   // (its .hex given, or its C not built by Silinx, #5506)
+  for (const [firmware, files] of [[null, ['p16/main.c']], ['p16/x.hex', []], ['p16/x.hex', ['p16/x.hex']]]) plan([{ ...p16, firmware }], { files });
   const src = ['uno/a.ino', 'pic/main.c', 'nuc/main.c', 'msp/main.c', 'pico/main.py', 'mb/main.py', 'cp/code.py', 'fpga/uart.vhd'];
   plan([FPGA, ...boards], { files: src });
   plan(boards, { files: src, sketch: 'arduino-cli' });
@@ -187,6 +189,12 @@ test('#9909 a board programmed by its own USB, its plan\'s line in Portuguese, e
     assert.equal(t(`  fpga: up to date; built by the Silinx toolchain to build/nodes/fpga/build/top.bin, programmed ${way}`), `  fpga: atualizado; construído pelo toolchain do Silinx para build/nodes/fpga/build/top.bin, programado ${pt}`);
 });
 
+test('#5506 a PICDEM 2 Plus, not programmed by Silinx: said in Portuguese, exactly', () => {
+  const end = "MPLAB IPE, a PICkit on the board's ICD connector", fim = 'o MPLAB IPE, um PICkit no conector ICD da placa';
+  assert.equal(t(`Silinx does not program its board: use ${end}`), `o Silinx não programa a sua placa: use ${fim}`);
+  assert.equal(t(`Silinx does not program its board: load pic16/a.hex with ${end}`), `o Silinx não programa a sua placa: carregue pic16/a.hex com ${fim}`);
+});
+
 test('#9910 the warning of a 5 V output on an input of less in Portuguese, on an FPGA\'s pin and on a microcontroller\'s, exactly', () => {
   const end = ': a level shifter or a divider on the real boards', fim = ': um conversor de nível ou um divisor nas placas reais';
   for (const [en, pt] of [
@@ -202,6 +210,7 @@ test('#9907 a processor with nothing to run: told a file its board takes, every 
   const ANY = ['n: no firmware: a .hex or an .elf of the project', 'n: sem firmware: um .hex ou um .elf do projeto'];
   const BUILT = ['n: no firmware: a .hex of the project (its Build\'s) or an .elf', 'n: sem firmware: um .hex do projeto (o do seu Construir) ou um .elf'];
   const SAID = { 'arduino-uno': ANY, 'arduino-nano': ANY, 'arduino-mega': ANY, 'arduino-leonardo': ANY, 'explorer-1632': ['n: no firmware: a .hex of the project (XC16\'s)', 'n: sem firmware: um .hex do projeto (do XC16)'],
+    picdem2plus: ['n: no firmware: a .hex of the project (made outside Silinx: XC8\'s)', 'n: sem firmware: um .hex do projeto (feito fora do Silinx: do XC8)'],
     pico: PICO, 'pico-w': PICO, pico2: PY, 'pico2-w': PY, 'esp32-devkitc': PY, 'esp32-c3-devkitm': PY, 'esp32-s3-devkitc': PY, 'microbit-v2': PY,
     'nucleo-f401re': BUILT, bluepill: BUILT, 'msp-exp430g2et': BUILT, 'msp-exp430fr2433': BUILT };
   for (const b of MCU_BOARDS) {

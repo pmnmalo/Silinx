@@ -1,4 +1,5 @@
-// silinx-pic24 - an HD44780-compatible character LCD, 16x2 (#5481): the Explorer 16/32's, on the PMP (pmp.js). Its
+// silinx-pic24 - an HD44780-compatible character LCD, 16x2 (#5481): the Explorer 16/32's, on the PMP (pmp.js), and the
+// PICDEM 2 Plus's, on four of the PIC16F877A's pins (pic16/picdem2plus.js, #5506). Its
 // instruction register (RS 0) and its data register (RS 1): clear, home, entry mode (I/D, S), display control (D, C, B),
 // cursor or display shift, function set (DL 8 or 4 bits, N lines, F font), the CGRAM's and the DDRAM's addresses;
 // the busy flag and the address counter read back; each instruction's time (37 µs, clear and home 1.52 ms at its

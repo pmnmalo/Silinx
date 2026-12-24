@@ -77,7 +77,7 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
   [/^its stimulus file: ([\s\S]*)$/, (m, e) => `o seu ficheiro de estímulos: ${t(e)}`],
   // its run's warnings and refusals (core/bench-build.js, bench-alone.js, bench-check.js, bench-circuit.js: the tail of
   // "Emulate Bench: …", "Simulate Bench: …", Check Bench's lines, #6428)
-  [/^([A-Za-z]\w*): no (firmware|program): a \.(hex|py)(?: or an \.elf)? of the project(?: \((.+)\))?( or an \.elf)?$/, (m, id, w, ext, x, own) => `${id}: sem ${w === 'firmware' ? 'firmware' : 'programa'}: um .${ext}${m.includes(' or an .elf of') ? ' ou um .elf' : ''} do projeto${x ? ` (${x.replace("XC16's", 'do XC16').replace("its Build's", 'o do seu Construir').replace(' or ', ' ou ')})` : ''}${own ? ' ou um .elf' : ''}`],
+  [/^([A-Za-z]\w*): no (firmware|program): a \.(hex|py)(?: or an \.elf)? of the project(?: \((.+)\))?( or an \.elf)?$/, (m, id, w, ext, x, own) => `${id}: sem ${w === 'firmware' ? 'firmware' : 'programa'}: um .${ext}${m.includes(' or an .elf of') ? ' ou um .elf' : ''} do projeto${x ? ` (${x.replace("XC16's", 'do XC16').replace("made outside Silinx: XC8's", 'feito fora do Silinx: do XC8').replace("its Build's", 'o do seu Construir').replace(' or ', ' ou ')})` : ''}${own ? ' ou um .elf' : ''}`],
   // (an Arduino's USART's and its sleep's, #10192: core/bench-sim-avr*.js; a UART cable's: core/bench-decode.js)
   [/^([A-Za-z]\w*): (\w+) \(RX\): a framing error \(no stop bit\) at (\d+) baud$/, '$1: $2 (RX): um erro de trama (sem bit de paragem) a $3 baud'],
   [/^([A-Za-z]\w*): (\w+) \(RX\): a byte lost \(the one before it not read\)$/, '$1: $2 (RX): um byte perdido (o anterior não foi lido)'],

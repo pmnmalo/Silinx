@@ -81,7 +81,7 @@ test('#5874 the examples by Board Type: the FPGA examples\' designs on the Explo
     nrf52: ['blinky-microbit', 'traffic-microbit', 'stopwatch-microbit', 'clock-microbit', 'lock-microbit', 'uart-microbit'],
     stm32: ['nucleo', 'bluepill'].flatMap(b => ['blinky', 'traffic', 'stopwatch', 'clock', 'lock', 'uart'].map(n => `${n}-${b}`)),
     msp430: ['g2et', 'fr2433'].flatMap(b => ['blinky', 'traffic', 'stopwatch', 'clock', 'lock', 'uart'].map(n => `${n}-${b}`)) });
-  assert.deepEqual(Object.keys(PROCESSOR_EXAMPLES), BOARD_TYPES.slice(1).map(t => t.id), 'every processor Board Type has its list');
+  assert.deepEqual(Object.keys(PROCESSOR_EXAMPLES), BOARD_TYPES.slice(1).map(t => t.id).filter(t => t !== 'pic16'), 'every processor Board Type has its list but the PIC16, whose C Silinx does not build (#5506)');
   for (const [type, names] of Object.entries(PROCESSOR_EXAMPLES)) for (const n of names) {
     assert.deepEqual([exampleBoardType(n), exampleStarts(n)], [type, ['single']], n);
     const design = n.replace(/-(pic24|pico|esp32|arduino|microbit)$/, '-fpga');

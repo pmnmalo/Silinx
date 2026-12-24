@@ -50,7 +50,7 @@ test('#5581 its steps by time: a control, text typed; each that cannot be refuse
   no({ type: [{ terminal: 'term', text: 5 }] }, 'type[0]: its text, a string');
   no({ type: [{ terminal: 'term', text: 'x', at_ns: 2e9 }] }, 'type[0]: at_ns from 0 to the run\'s time', { end: 1e9 });
   no({ controls: [{ node: 'fpga', control: 'sw7', on: true }] }, 'controls[0]: no switch or button \'sw7\' of fpga\'s board linked to its module (btn0)');
-  assert.throws(() => stimulusSteps({ controls: [{ node: 'fpga', control: 'btn0' }] }, { boards: [], terminals: [] }), { message: 'controls[0]: no FPGA node \'fpga\' with a board, a circuit nor an Explorer 16/32, on the bench' });
+  assert.throws(() => stimulusSteps({ controls: [{ node: 'fpga', control: 'btn0' }] }, { boards: [], terminals: [] }), { message: 'controls[0]: no FPGA node \'fpga\' with a board, a circuit, an Explorer 16/32 nor a PICDEM 2 Plus, on the bench' });
 });
 
 test('#5581 a stimulus set in the run as it goes: a line typed at 2 ms echoed; BTN0 pressed at 1 ms, its message sent; none, nothing', async () => {

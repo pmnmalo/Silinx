@@ -1,5 +1,5 @@
 // Silinx - the microcontrollers' boards (#5496: out of core/bench-doc.js, beside the FPGA boards' files, core/boards.js): the
-// Arduinos, the Explorer 16/32, the Picos, the ESP32 DevKits, the micro:bit, the STM32's and the MSP430's boards: their pins,
+// Arduinos, the Explorer 16/32, the PICDEM 2 Plus, the Picos, the ESP32 DevKits, the micro:bit, the STM32's and the MSP430's boards: their pins,
 // their level, their clock, their buses. Isomorphic module.
 import { archLangs, mcuKind } from './device-classes.js';
 
@@ -45,6 +45,8 @@ const G2ET_J2 = ['P2_6', 'P2_7', 'P1_7', 'P1_6', 'P2_5', 'P2_4', 'P2_3'];
 const FR2433_J1 = ['P1_0', 'P1_5', 'P1_4', 'P1_6', 'P1_7', 'P2_4', 'P2_7', 'P1_3', 'P1_2'];
 const FR2433_J2 = ['P1_1', 'P2_2', 'P3_2', 'P2_6', 'P2_5', 'P3_1', 'P2_1', 'P2_0'];
 const pic24Pins = () => Object.entries(PIC24_PINS).flatMap(([p, bits]) => bits.map(b => `R${p}${b}`));
+// (a PIC16F877A's port pins: RA0..RA5, RB0..RB7, RC0..RC7, RD0..RD7, RE0..RE2)
+const pic16Pins = () => [['A', 6], ['B', 8], ['C', 8], ['D', 8], ['E', 3]].flatMap(([p, n]) => Array.from({ length: n }, (_, k) => `R${p}${k}`));
 /** The microcontrollers' boards: their engine (`arch`: avr, avr8js's; pic24, silinx-pic24's; rp2040, rp2040js's; esp32 and nrf52 (the micro:bit), MicroPython in WebAssembly; stm32, silinx-cortexm's; msp430, silinx-msp430's), their pins, their I/O
  *  voltage, their network (`network`: an MQTT interface it may have), their firmware's kinds (`firmwares`: its files' extensions; a MicroPython board's its program's), the languages it
  *  takes (`langs`, its kind's, the first its default), its Python firmwares (`runtimes`: a node's `runtime`, the first its default, #5697), their UARTs ({ name: { tx, rx } }), their SPI buses ({ name: { sck, mosi, miso, ss } }), their I²C buses
@@ -67,6 +69,11 @@ const BOARD_ROWS = [
     uarts: { Serial1: { tx: 'D1', rx: 'D0' } }, spis: { SPI: { sck: 'SCK', mosi: 'MOSI', miso: 'MISO', ss: 'D10' } }, i2cs: { Wire: { scl: 'D3', sda: 'D2' } } },
   { id: 'explorer-1632', name: 'Explorer 16/32', arch: 'pic24', mcu: 'PIC24FJ1024GB610', clockHz: 8e6, vio: 3.3, pins: pic24Pins(), firmwares: ['hex'], uarts: { UART: { tx: 'RF5', rx: 'RF4' } },
     spis: { mikroBUS_A: { sck: 'RG6', mosi: 'RG8', miso: 'RG7', ss: 'RG9' }, mikroBUS_B: { sck: 'RB0', mosi: 'RF8', miso: 'RD2', ss: 'RB2' } }, i2cs: { I2C1: { scl: 'RA14', sda: 'RA15' } } },
+  // (Microchip's PICDEM 2 Plus of 2002, #5506: its PIC16F877A at the 4 MHz of its canned oscillator, 5 V; its UART the
+  // USART's pins, its RS-232 connector's; its I²C bus the MSSP's, its EEPROM's and its thermal sensor's too;
+  // no SPI bus: the MSSP's is not simulated)
+  { id: 'picdem2plus', name: 'PICDEM 2 Plus', arch: 'pic16', mcu: 'PIC16F877A', clockHz: 4e6, vio: 5, pins: pic16Pins(), firmwares: ['hex'], programmer: 'ipe',
+    uarts: { UART: { tx: 'RC6', rx: 'RC7' } }, spis: {}, i2cs: { I2C: { scl: 'RC3', sda: 'RC4' } } },
   // (a Raspberry Pi Pico, #5494: its RP2040 under MicroPython's own firmware, its program a .py; its pins GP0..GP22, the LED's
   // GP25, GP26..GP28; MicroPython's UART(0) and UART(1), SPI(0) and SPI(1), I2C(0) and I2C(1) on their default pins, #9095;
   // or CircuitPython's firmware, #5697)

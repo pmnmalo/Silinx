@@ -169,6 +169,8 @@ export const CONSOLE_PT_PATTERNS = [
   // (New Project's lines of a processor board's project, #5756: from web/js/i18n-wizards.js, off the start-up's bundle, #7541)
   // (core/processor-board.js processorProjectText)
   [/^Single device project '(.+)' made for the (.+): its firmware (\S+), which blinks its LED\.$/, "Projeto de dispositivo único '$1' criado para a $2: o seu firmware $3, que faz piscar o seu LED."],
+  // (a PIC16's, #5506: its C built outside Silinx)
+  [/^Single device project '(.+)' made for the (.+): its program (\S+), which blinks its LED: build it with XC8 \(in MPLAB X\) and give the \.hex as its Firmware\.$/, "Projeto de dispositivo único '$1' criado para a $2: o seu programa $3, que faz piscar o seu LED: construa-o com o XC8 (no MPLAB X) e dê o .hex como o seu Firmware."],
   // (an STM32 board's, #6647, an MSP430's, an AVR's, #7787: its program, its .hex its Build's)
   [/^Single device project '(.+)' made for the (.+): its program (\S+), which blinks its LED: Implement's Build makes its firmware (\S+)\.$/, "Projeto de dispositivo único '$1' criado para a $2: o seu programa $3, que faz piscar o seu LED: o Construir da Implementação faz o seu firmware $4."],
   [/^Single device project '(.+)' made for the (.+): its firmware (\S+), which beats a heart on its display\.$/, "Projeto de dispositivo único '$1' criado para a $2: o seu firmware $3, que faz bater um coração no seu ecrã."],   // (#6646)
@@ -338,6 +340,7 @@ export const CONSOLE_PT_PATTERNS = [
   [/^no bench taken: ([\s\S]+)\.$/, (m, e) => `nenhuma bancada tirada: ${t(e)}.`],
   [/^the project has no bench of several devices$/, 'o projeto não tem uma bancada de vários dispositivos'],
   [/^(\w+): a device on no board is not graded \(an exercise of its top module, with its "ports", needs no board\)$/, '$1: um dispositivo sem placa não é avaliado (um exercício do seu módulo de topo, com os seus "ports", não precisa de placa)'],
+  [/^an exercise builds the program it grades, and Silinx has no compiler for the (.+)$/, 'um exercício compila o programa que avalia, e o Silinx não tem compilador para a $1'],
   [/^an exercise grades the program of one processor board, and the project's bench has (.+)$/, 'um exercício avalia o programa de uma só placa com processador, e a bancada do projeto tem $1'],
   [/^(controls|type|expect) line (\d+): '([\s\S]*)' is not (.+?)(?:, nor (.+))?$/, (m, l, n, x, a, b) => `${l}, linha ${n}: '${x}' não é ${a}${b ? `, nem ${b}` : ''}`],
   [/^(\S+) cannot be read: ([\s\S]*)$/, (m, p, e) => `${p} não pode ser lido: ${t(e)}`],

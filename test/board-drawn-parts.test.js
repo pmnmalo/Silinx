@@ -12,13 +12,16 @@ import assert from 'node:assert/strict';
 import './ui/core-hooks.js';
 import { BOARDS } from '../core/boards.js';
 import { BOARD_ART } from '../core/circuit-boards.js';
+import { PARTS } from '../core/circuit-parts.js';
 import { MCU_BOARDS } from '../core/bench-doc.js';
 import { MCU_CHIP } from '../core/board-chip-mcu.js';
 import { MICROBIT_LEDS } from '../core/bench-sim-nrf52.js';
 import { EXPLORER_1632 } from '../packages/silinx-pic24/src/explorer1632-pins.js';
+import { PICDEM_2_PLUS } from '../packages/silinx-pic24/src/pic16/picdem2plus-pins.js';
 
 const { boardDrawing } = await import('../web/js/circuit-draw-board.js');
 const { EXPLORER_PLACES } = await import('../web/js/emulator-explorer.js');
+const { PICDEM_PLACES } = await import('../web/js/emulator-picdem2plus.js');
 const { arduinoArt } = await import('../web/js/emulator-arduino.js');
 const { picoArt } = await import('../web/js/emulator-pico.js');
 const { stm32Art } = await import('../web/js/emulator-stm32.js');
@@ -70,6 +73,7 @@ test('#8362 every FPGA board\'s LEDs, switches, buttons and digits drawn on the 
 // Pico's on GP25; a micro:bit's display and its buttons A and B, P5 and P11)
 function described(b) {
   if (b.id === 'explorer-1632') return [...Object.keys(EXPLORER_1632.leds), ...Object.keys(EXPLORER_1632.buttons), ...Object.keys(EXPLORER_1632.analog), 'LCD1'];
+  if (b.id === 'picdem2plus') return [...Object.keys(PICDEM_2_PLUS.leds), 'S1', ...Object.keys(PICDEM_2_PLUS.buttons), ...Object.keys(PICDEM_2_PLUS.analog), 'LCD1', 'P1'];
   if (b.id === 'microbit-v2') return MICROBIT_LEDS.length === 25 ? ['display', 'A', 'B'] : [];
   const leds = b.leds ? Object.keys(b.leds) : b.arch === 'avr' || b.id === 'pico' || b.led ? ['LED'] : [];
   return [...leds, ...Object.keys(b.buttons ?? {})];
@@ -79,6 +83,7 @@ function described(b) {
 // Nucleo's B1)
 function live(b) {
   if (b.id === 'explorer-1632') return EXPLORER_PLACES.map((q) => q.part);
+  if (b.id === 'picdem2plus') return PICDEM_PLACES.map((q) => q.part);
   const art = b.arch === 'avr' ? arduinoArt(b) : b.arch === 'stm32' ? stm32Art(b.id) : /^rp20|^rp23/.test(b.arch) ? picoArt(b.id) : null;
   return [...(art?.l ? ['LED'] : []), ...new Set(mcuPlaces(b.id).map((q) => q.part))];
 }
@@ -155,6 +160,39 @@ test('#8362 the Explorer 16/32 drawn on the bench: at rest, and as it shows on t
   assert.deepEqual(of(run, (e) => e.attrs.class === 'circ-exp-val').map((e) => e.text), ['100 %', '31 °C']);
   // (a button pressed on the drawing, as set, before the run has it)
   assert.equal(draw({ leds: {}, held: {}, analog: {}, lcd: [], ins: { S3: false, S30: true } }).filter((e) => /circ-bd-pressed/.test(e.attrs.class ?? '')).length, 1);
+});
+
+test('#5506 the PICDEM 2 Plus drawn on the bench: its parts on it, apart; at rest, and as it shows on the bench\'s run', async () => {
+  const { drawPicdemParts } = await import('../web/js/circuit-draw-picdem.js');
+  const a = BOARD_ART.picdem2plus, box = (q) => ({ l: q.x - q.w / 2, r: q.x + q.w / 2, t: q.y, b: q.y + q.h });
+  for (const [i, p] of PICDEM_PLACES.entries()) {
+    const r = box(p);
+    assert.ok(r.l >= 0 && r.t >= 0 && r.r <= a.w && r.b <= a.h, p.part);
+    for (const q of PICDEM_PLACES.slice(i + 1)) { const s = box(q); assert.ok(r.r <= s.l || s.r <= r.l || r.b <= s.t || s.b <= r.t, `${p.part} over ${q.part}`); }
+  }
+  const draw = (live) => withFakeDom(() => { const g = new FakeEl('g'); drawPicdemParts(g, live); return g.all; });
+  const cls = (els, c) => els.filter((e) => (e.attrs.class ?? '').split(' ').includes(c));
+  const arrow = (els) => cls(els, 'circ-p2p-arrow').map((e) => e.attrs.d)[0];
+  // (at rest: dark, no input, no row, no sound, no value)
+  const rest = draw(null);
+  assert.deepEqual(cls(rest, 'circ-bd-led').map((e) => [e.attrs['data-part'], cls([e], 'circ-bd-on').length]).sort(), [['D2', 0], ['D3', 0], ['D4', 0], ['D5', 0]]);
+  assert.deepEqual([cls(rest, 'circ-bd-btn').length, rest.filter((e) => e.attrs['data-input']).length, cls(rest, 'circ-exp-lcd').length, cls(rest, 'circ-p2p-sound').length, cls(rest, 'circ-exp-val').length], [3, 0, 0, 0, 0]);
+  // (on the run: D3 lit, D5 half, S2 held, S1 pressed on the drawing, its rows, R16 at its end, 31 °C, its buzzer at 1 kHz)
+  const run = draw({ leds: { D3: 1, D5: 0.5 }, held: { S2: true }, ins: { S10: true }, analog: { R16: 1, TC74: 31 }, lcd: ['PIC16', 'row 2'], buzzer: { sounding: true, hz: 1000 } });
+  assert.deepEqual(cls(run, 'circ-bd-on').map((e) => [e.attrs['data-part'], Number(e.attrs['fill-opacity']).toFixed(2)]).sort(), [['D3', '1.00'], ['D5', '0.65']]);
+  assert.deepEqual(run.filter((e) => e.attrs['data-input'] === 'bd-btn').map((e) => [e.attrs['data-res'], cls(e.all, 'circ-bd-pressed').length]).sort(), [['S1', 1], ['S2', 1], ['S3', 0]]);
+  assert.deepEqual(cls(run, 'circ-exp-lcd').map((e) => e.text), ['PIC16', 'row 2']);
+  assert.deepEqual(run.filter((e) => e.attrs['data-input'] === 'bd-nudge').map((e) => `${e.attrs['data-res']}${e.attrs['data-lever']}`), ['R16-1', 'R161', 'TC74-1', 'TC741']);
+  assert.deepEqual(cls(run, 'circ-exp-val').map((e) => e.text).sort(), ['100 %', '1000 Hz', '31 °C']);
+  // (no − nor + over a header's hole, 3 from its middle)
+  const boxes = cls(run, 'circ-temp-btn').map((g) => g.all.find((e) => e.tag === 'rect').attrs).map((r) => ['x', 'y', 'width', 'height'].map((k) => Number(r[k])));
+  assert.equal(boxes.length, 4);
+  for (const p of PARTS.picdem2plus.pins) {
+    const px = a.pin1[0] + p.dx * a.pitch, py = a.pin1[1] + p.dy * a.pitch;
+    for (const [x, y, w, h] of boxes) assert.ok(px + 3 <= x || px - 3 >= x + w || py + 3 <= y || py - 3 >= y + h, `${p.name} under a button`);
+  }
+  assert.notEqual(arrow(run), arrow(rest));
+  assert.equal(cls(draw({ leds: {}, held: {}, ins: {}, analog: {}, lcd: [], buzzer: { sounding: false, hz: 0 } }), 'circ-p2p-sound').length, 0);
 });
 
 test('#8363 the boards\' RGB LEDs drawn from their places: red, green and blue, numbered as the board\'s LEDs, on the board', async () => {

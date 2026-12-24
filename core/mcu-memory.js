@@ -18,6 +18,8 @@ import { mcuBoard } from './bench-doc.js';
 const AVR = (flash, ram = 2048) => ({ flash: { size: flash, unit: 'bytes' }, ram: { size: ram, unit: 'bytes' }, stack: true });
 const MEMORIES = {
   'arduino-uno': AVR(32256), 'arduino-nano': AVR(30720), 'arduino-mega': AVR(253952, 8192), 'arduino-leonardo': AVR(28672, 2560),
+  // (the PIC16F877A's 8192 program words, 368 bytes of RAM, DS39582C's first page, #5506)
+  picdem2plus: { flash: { size: 8192, unit: 'program words' }, ram: { size: 368, unit: 'bytes' } },
   'explorer-1632': { flash: { size: 352256, unit: 'program words' }, ram: { size: 32768, unit: 'bytes' } },
   pico: { ram: { size: 264 * 1024, unit: 'bytes' }, fs: 1408 * 1024 }, 'pico-w': { ram: { size: 264 * 1024, unit: 'bytes' }, fs: 848 * 1024 },
   pico2: { ram: { size: 520 * 1024, unit: 'bytes' }, fs: 3 * 1024 * 1024 },

@@ -44,11 +44,12 @@ export function drawExplorerParts(art, live = null) {
   }
 }
 
+// (these two the PICDEM 2 Plus's too, web/js/circuit-draw-picdem.js)
 // (a part with nothing of its own drawn over it, its LCD, R6's slot, the TC1047A: its place, its tip)
-const tipArea = (q, tip) => tipped(sv('rect', { x: q.x - q.w / 2, y: q.y, width: q.w, height: q.h, class: 'circ-tip-area' }), tip);
+export const tipArea = (q, tip) => tipped(sv('rect', { x: q.x - q.w / 2, y: q.y, width: q.w, height: q.h, class: 'circ-tip-area' }), tip);
 
 // a part's − and + on the bench's run, its value between them (a click: data-input bd-nudge, data-lever −1 or 1)
-function nudges(q, x, y, value) {
+export function nudges(q, x, y, value) {
   const btn = (dx, t, dir) => sv('g', { class: 'circ-temp-btn', 'data-input': 'bd-nudge', 'data-res': q.part, 'data-lever': String(dir) },
     sv('rect', { x: x + dx - 8, y: y - 8, width: 16, height: 16, rx: 2 }), sv('text', { x: x + dx, y: y + 4, 'text-anchor': 'middle', 'data-no-i18n': 'true' }, t));
   return [btn(-30, '−', -1), btn(30, '+', 1), sv('text', { x, y: y + 4, 'text-anchor': 'middle', class: 'circ-exp-val', 'data-value': q.part, 'data-no-i18n': 'true' }, value)];

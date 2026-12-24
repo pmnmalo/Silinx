@@ -15,6 +15,7 @@ New Project's **Single device** card asks the **Device Type**; each lists its bo
 |---|---|---|---|---|
 | **Arduino** | Arduino Uno, Arduino Nano, Arduino Mega 2560, Arduino Leonardo | an Arduino sketch (`.ino`, C or C++), or AVR assembly | Silinx's avr-gcc (Arduino's own, downloaded on first use, nothing to install), or arduino-cli when Toolchain Settings name it | avr8js: the ATmega328P at 16 MHz, the Mega's ATmega2560, the Leonardo's ATmega32U4 |
 | **PIC24** | Explorer 16/32 (PIC24FJ1024GB610) | C or assembly (`.c`, `.s`, `.asm`), or a `.hex` | Silinx's XC16 | Silinx's own PIC24 emulator (the `silinx-pic24` package), with the board's LCD, LEDs, buttons and potentiometer |
+| **PIC16** | PICDEM 2 Plus (PIC16F877A), the red board of 2002 | a `.hex` made outside Silinx; its C can be written here | Microchip's XC8, in MPLAB X (Silinx has no PIC16 compiler) | Silinx's own PIC16 emulator (the `silinx-pic24` package), with the board's LCD, LEDs, buttons, potentiometer, buzzer, EEPROM and temperature sensor |
 | **Raspberry Pi Pico** | Pico, Pico W, Pico 2, Pico 2 W | MicroPython, or CircuitPython (the Pico and the Pico 2); or C (the Pico and the Pico W) | nothing to build; C: clang (in the browser too), its `.hex` | rp2040js on MicroPython's or CircuitPython's own firmware, or on your C's, its pins, UART, SPI and I²C (the Pico 2's RP2350 on its own emulator, silinx-cortexm) |
 | **ESP32** | ESP32 DevKitC, ESP32-C3-DevKitM-1, ESP32-S3-DevKitC-1 | MicroPython; or C (the ESP32-C3) | nothing to build; C: clang (in the browser too), its `.hex` | MicroPython in WebAssembly, its `machine`'s pins, UART, SPI and I²C; the ESP32-C3's C on Silinx's RISC-V emulator, its pins and UARTs |
 | **micro:bit** | BBC micro:bit v2 | MicroPython | nothing to build | MicroPython in WebAssembly, its display, its buttons A and B and its touch logo |
@@ -123,6 +124,26 @@ are analog inputs too (`A6` to `A11`). Its LED L is PC7, for a program that writ
 simulated: nothing reads what they send.
 
 The watchdog also wakes a sleeping program by its interrupt (`WDIE`, `ISR(WDT_vect)`), from power-down too.
+
+### The PICDEM 2 Plus's program
+
+Silinx cannot build a PIC16's C yet. Write it in the project if you like, build it in MPLAB X with XC8, import the `.hex` into
+the board's folder (**Import Source…**) and choose it as its **Firmware**, in its Properties: **Try it** and **Simulate** then
+run it. To load it into the real board, use MPLAB IPE with a PICkit on the board's ICD connector: Silinx does not program it.
+
+In **Try it**, hold S1 (the reset), S2 (RA4) and S3 (RB0), turn the potentiometer (RA0) and set the temperature by their − and
++; the buzzer shows the frequency on RC2.
+
+### The PICDEM 2 Plus's LCD
+
+Silinx's PICDEM 2 Plus is the older board, of 2002: "©2002" on its silkscreen, a header for each port (RA to RE). The
+newer one has two connectors, J3 and J4, instead of those headers, and its LCD on other pins: a program written for one
+shows nothing on the other's LCD. On the older one the LCD's data lines D4 to D7 are RD0 to RD3, E is RA1, R/W is RA2 and
+RS is RA3.
+
+RA1 to RA3 are **analog inputs after a reset**, and an analog pin reads as 0. `BSF PORTA,1` reads the whole port, changes
+one bit and writes it back, so it puts RS and R/W at 0 too, and the LCD takes a character for a command. Make them digital
+first: `ADCON1` = `0x06` (all digital), or `0x0E` when the program also reads the potentiometer on RA0.
 
 ## For an AI assistant
 

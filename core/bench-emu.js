@@ -21,6 +21,7 @@ import { mcuBoard } from './bench-doc.js';
 import { partInputs } from './circuit-io.js';
 import { sensePin, partDefOf } from './circuit-parts.js';
 import { explorerBoard, explorerState, setExplorerInput } from './bench-emu-explorer.js';
+import { picdemBoard, picdemState, setPicdemInput } from './bench-emu-picdem.js';
 import { headerInputs, setHeaderPin } from './bench-emu-pins.js';
 import { uartPins } from './uart.js';
 import { engineOf } from './bench-contract.js';
@@ -78,6 +79,8 @@ const EMU_BOARDS = {
   'mcu:avr': (n, { used }) => { const b = mcuBoard(n.board); return { id: n.id, kind: 'mcu', board: b, header: true, inputs: headerInputs(n, b, used), outputs: b.pins.filter(p => !/^A[67]$/.test(p)), led: 'D13' }; },
   // (an Explorer 16/32's, its LEDs, buttons, potentiometer and LCD: core/bench-emu-explorer.js, #5484)
   'mcu:pic24': (n, { driven, used }) => explorerBoard(n, mcuBoard(n.board), driven, used),
+  // (a PICDEM 2 Plus's, #5506)
+  'mcu:pic16': (n, { driven, used }) => picdemBoard(n, mcuBoard(n.board), driven, used),
   // (an ESP32 DevKitC's pins, #5495: no LED of its program's)
   'mcu:esp32': (n, { used }) => { const b = mcuBoard(n.board); return { id: n.id, kind: 'mcu', board: b, header: true, inputs: headerInputs(n, b, used), outputs: [...b.pins], led: null }; },
   // (a micro:bit's edge pins and its display's 25 LEDs, #6646: buttons A and B its pins P5 and P11; its sensors,
@@ -163,6 +166,9 @@ function onTime(trace, t0, t1, at = 1) {
   return total;
 }
 
+// the boards with LEDs, buttons, analog parts and an LCD of their own, by their architecture: what they show, a part set
+const OWN_PARTS = { pic24: { state: explorerState, set: setExplorerInput }, pic16: { state: picdemState, set: setPicdemInput } };
+
 /**
  * What each board shows over the window [t0, t1] (ps): { id: { leds, digits } (an FPGA board's, fpgaShows') |
  * { pins: { pin: 0|1|null }, led, pinsIn } (a microcontroller's: its LED's brightness, its header pins held from outside, #5885) }; `prev`, the last window's (a digit's
@@ -183,9 +189,9 @@ export function boardStates(sim, boards, t0, t1, prev = {}, { more = false, vga 
       out[b.id] = fpgaShows(engineOf(sim.nodes.get(b.id)), b, t0, t1, prev[b.id] || null, { more, vga });
       if (b.emio) emioLeds(sim, b, t0, t1, out[b.id]);
       continue;
-    } else if (b.arch === 'pic24') {
+    } else if (OWN_PARTS[b.arch]) {
       const span = t1 - t0;
-      out[b.id] = explorerState(sim, b, pin => (span > 0 ? onTime(trace(pin), t0, t1) / span : trace(pin).at(-1) ?? 0));
+      out[b.id] = OWN_PARTS[b.arch].state(sim, b, pin => (span > 0 ? onTime(trace(pin), t0, t1) / span : trace(pin).at(-1) ?? 0), trace);
     } else if (b.senses) {
       // (a micro:bit's: its display's brightness and its sensors too, #6646)
       out[b.id] = microbitState(sim, b, p => trace(p).at(-1));
@@ -242,7 +248,8 @@ function fpgaShows(engine, b, t0, t1, prev = null, { more = false, vga = false }
 }
 
 /** An FPGA board's switch or button set (`value`: on 1, off 0; its pin at the level its board gives it); a circuit's
- *  switch or button (its part's id; a DIP switch's lever, `DIP1:2`); an Explorer 16/32's button, R6 or TC1047A. */
+ *  switch or button (its part's id; a DIP switch's lever, `DIP1:2`); an Explorer 16/32's button, R6 or TC1047A; a PICDEM 2
+ *  Plus's button, R16 or TC74. */
 export function setBoardInput(sim, board, pin, value) {
   if (board.kind === 'circuit') {
     const c = board.inputs.find(x => x.pin === pin);
@@ -255,7 +262,7 @@ export function setBoardInput(sim, board, pin, value) {
   }
   // (a processor board's header pin: 0, 1 or null, floating, #5885)
   if (board.inputs?.some(x => x.pin === pin && x.kind === 'pin')) { setHeaderPin(sim, board, pin, value); return; }
-  if (board.arch === 'pic24') { setExplorerInput(sim, board, pin, value); return; }
+  if (OWN_PARTS[board.arch]) { OWN_PARTS[board.arch].set(sim, board, pin, value); return; }
   // (a micro:bit's sensor, #6646)
   if (board.senses && pin in board.senses) { setMicrobitInput(sim, board, pin, value); return; }
   const i = board.inputs.find(x => x.pin === pin);
