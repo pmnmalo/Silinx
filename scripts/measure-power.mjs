@@ -117,6 +117,15 @@ function leastSquares(X, y) {
   return v.map((x, i) => (A[i][i] ? x / A[i][i] : 0));
 }
 
+/** Why the runs are too few for fit's coefficients (a pilot of one example), or null: each regression needs as many different runs as it has unknowns. */
+export function tooFew(runs) {
+  const clocks = runs.flatMap(r => r.clocks), missing = [];
+  if (new Set(clocks.map(c => `${c.mhz} ${c.slices}`)).size < 2) missing.push('two different clocks');
+  if (!runs.some(r => r.outputs.some(o => /^LVCMOS25/.test(o.std) && o.rate > 0))) missing.push('an LVCMOS25 output that switches');
+  for (const part of new Set(runs.map(r => r.part))) if (new Set(runs.filter(r => r.part === part).map(r => r.junctionC)).size < 2) missing.push(`two junction temperatures of the ${part}`);
+  return missing.length ? `${runs.length} run${runs.length === 1 ? '' : 's'}: too few to fit the coefficients (needed: ${missing.join(', ')})` : null;
+}
+
 /** The model's coefficients fitted to the runs of the JSON (packages/silinx-fpga/src/power.js COEFFICIENTS and DEVICES). */
 export function fit(runs) {
   const ok = l => l.filter(Boolean);
@@ -248,6 +257,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   } else {
     if (!process.argv.includes('--fit')) await measure();
     const { runs } = JSON.parse(fs.readFileSync(opt(process.argv, '--fit') !== null ? opt(process.argv, '--from') || FIXTURE : opt(process.argv, '--out') || FIXTURE, 'utf8'));
-    console.log(JSON.stringify(fit(runs), null, 1));
+    const few = tooFew(runs);
+    if (few) console.log(few); else console.log(JSON.stringify(fit(runs), null, 1));
   }
 }
