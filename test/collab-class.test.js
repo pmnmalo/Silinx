@@ -121,40 +121,90 @@ test('privacy: the student sees the teacher\'s name as a viewer, no view; anothe
   await Promise.all([a.s.close(), b.s.close()]);
 });
 
-test('a class of 30 on a relay that lets 16 connections of one address wait: paced, none refused; not paced, some are', async () => {
-  assert.equal(RELAY_LIMITS.perAddress, 16);
-  assert.ok(CLASS_LIMITS.joins <= RELAY_LIMITS.perAddress / 2, 'the page followed in full, and a colleague\'s, join meanwhile');
-  const all = [];
-  for (let i = 0; i < 30; i++) all.push(await student(`S${i}`));
-  const students = list(all.map((s, i) => `G${i}, ${s.link}`));
-  // (each connection's first message a while after it opened, as on a slow network: those open meanwhile all wait)
-  let most = 0;
+// The rooms' connections on a slow network, whatever the machine's speed (#10386): their first messages held until `together`
+// of them wait at the relay, or every one of the `all` rooms has been called; then sent. again(n): the same for the rooms
+// called anew, n of them together. most(): the most that waited at once; refused(): the rooms the relay's limit refused.
+function slowNet({ all, together = all }) {
+  let called = new Set(), held = [], most = 0;
+  const refused = new Set();
+  const go = () => { for (const f of held.splice(0)) f(); };
   class Slow extends WebSocket {
+    constructor(...a) {
+      super(...a);
+      const room = new URL(this.url).searchParams.get('room');
+      this.on('open', () => {
+        called.add(room);
+        most = Math.max(most, relay.waitingFrom('127.0.0.1'));
+        if (called.size === all) go();
+      });
+      this.on('message', m => { if (String(m).includes(BUSY)) refused.add(room); });
+    }
     send(...a) {
-      most = Math.max(most, relay.waitingFrom('127.0.0.1'));
-      if (this.said) { super.send(...a); return; }
+      const first = !this.said;
       this.said = true;
-      setTimeout(() => { if (this.readyState === 1) super.send(...a); }, 100);
+      const f = () => { if (this.readyState === WebSocket.OPEN) super.send(...a); };
+      if (!first || called.size === all) { f(); return; }
+      held.push(f);
+      if (held.length >= together) go();
     }
   }
-  const c = classOf({ WebSocket: Slow });
+  return { Slow, most: () => most, refused: () => refused, again(n) { called = new Set(); refused.clear(); together = n; } };
+}
+// (closed at the test's end, failed or not: a room left open would keep the file from ending)
+async function classOf30(t) {
+  const all = [];
+  t.after(() => Promise.all(all.map(s => s.s.close())));
+  for (let i = 0; i < 30; i++) all.push(await student(`S${i}`));
+  return { all, students: list(all.map((s, i) => `G${i}, ${s.link}`)) };
+}
+const allIn = (c, what) => until(() => c.rows().every(r => r.state === 'following'), what, 60_000);
+
+test('a class of 30 on a relay that lets 16 connections of one address wait: paced, none refused', async t => {
+  assert.equal(RELAY_LIMITS.perAddress, 16);
+  assert.ok(CLASS_LIMITS.joins <= RELAY_LIMITS.perAddress / 2, 'the page followed in full, and a colleague\'s, join meanwhile');
+  const { all, students } = await classOf30(t);
+  const net = slowNet({ all: 30, together: CLASS_LIMITS.joins });
+  const c = classOf({ WebSocket: net.Slow });
+  t.after(() => c.close());
   c.add(students);
-  const reasons = new Set();
-  await until(() => { for (const r of c.rows()) if (r.reason) reasons.add(r.reason); return c.rows().every(r => r.state === 'following'); }, 'all of them', 20_000);
-  assert.deepEqual([...reasons], [], 'none refused on the way');
-  assert.equal(most, CLASS_LIMITS.joins);
+  await allIn(c, 'all of them');
+  assert.equal(net.refused().size, 0, 'none refused on the way');
+  assert.equal(net.most(), CLASS_LIMITS.joins);
   assert.deepEqual(c.rows().map(r => r.label), all.map((_, i) => `G${i}`), 'in the list\'s order');
-  await c.close();
-  await until(() => all.every(s => relay.rooms.get(s.s.room).followers.size === 0), 'the rooms left');
-  // (the same, all at once: the relay's limit is met, which the pace is for)
-  const d = classOf({ WebSocket: Slow, limits: { joins: 30 } });
-  d.add(students);
-  await until(() => d.rows().every(r => ['following', 'lost'].includes(r.state)), 'each joined or refused', 20_000);
-  const refused = d.rows().filter(r => r.state === 'lost');
-  assert.equal(refused.length, 30 - RELAY_LIMITS.perAddress);
-  assert.deepEqual([...new Set(refused.map(r => r.reason))], [BUSY]);
-  await d.close();
-  await Promise.all(all.map(s => s.s.close()));
+});
+
+test('#10386 a class of 30 that joins all at once: 14 refused, lost with the relay\'s reason, then joined again by itself: all 30 in', async t => {
+  const { students } = await classOf30(t);
+  const net = slowNet({ all: 30 });
+  const lost = new Map();   // (each row's reason when it was lost)
+  const c = classOf({ WebSocket: net.Slow, limits: { joins: 30, retry: 300, changed: 1 }, onChange: () => { for (const r of c.rows()) if (r.state === 'lost') lost.set(r.label, r.reason); } });
+  t.after(() => c.close());
+  c.add(students);
+  await allIn(c, 'all of them, the refused ones too');
+  assert.equal(net.most(), RELAY_LIMITS.perAddress);
+  assert.equal(net.refused().size, 30 - RELAY_LIMITS.perAddress);
+  assert.deepEqual([lost.size, ...new Set(lost.values())], [30 - RELAY_LIMITS.perAddress, BUSY]);
+  assert.deepEqual([...new Set(c.rows().map(r => r.reason))], [null], 'no reason left');
+});
+
+test('#10386 a class of 30 whose connections are all lost and made again at once: 14 refused, then tried again by their sessions: all 30 in', async t => {
+  const { all, students } = await classOf30(t);
+  const net = slowNet({ all: 30, together: 8 });
+  const states = new Set();
+  const c = classOf({ WebSocket: net.Slow, limits: { joins: 8, changed: 1 }, follow: { reconnect: { delays: [50], for: 60_000 } }, onChange: () => { for (const r of c.rows()) states.add(r.state); } });
+  t.after(() => c.close());
+  c.add(students);
+  await allIn(c, 'all of them');
+  const sessions = c.rows().map(r => c.session(r.id));
+  states.clear();
+  net.again(30);
+  for (const s of all) for (const f of relay.rooms.get(s.s.room).followers.keys()) f.terminate();
+  await until(() => c.rows().every(r => r.state === 'reconnecting') || net.refused().size, 'the connections lost');
+  await until(() => c.rows().every(r => r.state === 'following') && net.refused().size, 'all of them back', 60_000);
+  assert.equal(net.refused().size, 30 - RELAY_LIMITS.perAddress);
+  assert.deepEqual([...states].sort(), ['following', 'reconnecting'], 'none given up');
+  assert.deepEqual(c.rows().map(r => c.session(r.id)), sessions, 'each by its own session');
+  assert.ok(all.every(s => relay.rooms.get(s.s.room).followers.size === 1));
 });
 
 test('the links are secrets: no key nor room in a row, its reason, a list\'s problem or the console, whatever fails; only the list to save has them', async t => {
