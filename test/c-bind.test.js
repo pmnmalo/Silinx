@@ -55,8 +55,10 @@ test('#2125 the binding keeps the latency: the same states with no limit, the sa
 });
 
 test('#2125 no room in the period for the multiplexers: a unit each, the path within the budget', () => {
-  // (at 10 ns each state's multiplication and its additions take 6.8 ns of 7.3: a multiplexer and its select do not fit)
-  const g = cToHdl(TWO, { file: 't.c', top: 'f', clock: 10 });
+  // (at 7 ns each state's multiplication and its additions leave no room in the 5.1: a multiplexer and its select do not fit;
+  // at 10 ns they do, a multiplication of two shorts being one block's, #10197)
+  assert.deepEqual(cToHdl(TWO, { file: 't.c', top: 'f', clock: 10 }).report.units.map((u) => [u.uses, u.inputs]), [[2, 2], [1, 1]]);
+  const g = cToHdl(TWO, { file: 't.c', top: 'f', clock: 7 });
   assert.deepEqual([g.diagnostics, g.report.units.map((u) => [u.uses, u.inputs]), g.report.unitsNs], [[], [[1, 1], [1, 1], [1, 1]], 0]);
   assert.equal(stars(g.hdl), 3);
 });

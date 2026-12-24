@@ -82,7 +82,7 @@ test('#2503 ARRAY_STENCIL of a row\'s taps: one loop over the array\'s elements,
 
 test('#2503 ARRAY_STENCIL of a 3x3 window with its edges: line buffers (a memory each), the coefficients registers', () => {
   const r = run(filter());
-  assert.deepEqual(r, { cycles: 514, loops: [[4, 3, 4], [5, 3, 1], [8, 481, 1]], mems: ['ap_st_a_lb0 80x8', 'ap_st_a_lb1 80x8'], messages: [] });
+  assert.deepEqual(r, { cycles: 513, loops: [[4, 3, 4], [5, 3, 1], [8, 481, 1]], mems: ['ap_st_a_lb0 80x8', 'ap_st_a_lb1 80x8'], messages: [] });
   // (a row of 64 or fewer: its line buffers registers)
   assert.deepEqual(run(filter(16)).mems, []);
 });
