@@ -2766,6 +2766,8 @@ including file's messages name the including file.
   `q <= d & q(0 to 2)` is a shift register of vectors. It is simulated wherever an array's value is taken; the synthesis takes it assigned to an array or
   to a slice of one, a constant's and an initial value's too, and refuses it elsewhere, as any array used whole. An operand that is neither is an error at its line. An
   array copied over itself, `v(1 to 3) := v(0 to 2)`, is built as simulated: all of it read before any of it is written (#10456).
+- **The initial values of a subprogram's variables and constants** (#10460) may read its parameters and what is declared before them, and are evaluated at each call.
+  Bounds that depend on a parameter's value are refused ("expression is not constant"); its attributes (`w'range`) are taken.
 - **The start values of arrays and records** (#10465) are built as simulated: the declared ones, a process's or a subprogram's variables' too, and with none declared
   the first value of each element's type (5 for `integer range 5 to 12`), as a single signal's. Elements that start unknown (`std_logic_vector`'s) have none.
 - **An aggregate where an unconstrained array is taken** (#10459), by a subprogram's parameter, a function's result or a qualified expression (`words'(a, b)`), is an

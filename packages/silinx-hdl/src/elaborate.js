@@ -17,7 +17,7 @@ import { declaredNames, interfaceNames, labelErrors, declarationErrors } from '.
 import {
   BUILTIN_SUBPROGRAMS, bindExpr, defSubAlias, fieldNode, hierResolve, lookupScoped, notDeclared, packedElem, positional, sliceNode,
 } from './elab-expr.js';
-import { bindBlock, cI } from './elab-stmt.js';
+import { atEntry, bindBlock, cI } from './elab-stmt.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { aliasBounds, MEM_STYLES, addProc, attrText, elabInstance, newSignal, setSigAttr } from './elab-instance.js';
 export { bindBlock, cI } from './elab-stmt.js';
@@ -323,6 +323,7 @@ export function bindDecl(E, d) {
     case 'const': {
       const t = d.type ? elabType(E, d.type, true) : null;
       let n = bindExpr(E, d.value, t, d.loc);
+      if (E.entry && !isConstNode(n)) { atEntry(E, d, t && !t.unconstrained && !t.signedOnly ? t : n.t, true); return; }
       if (t?.signedOnly) n = signedOnly(n);
       else if (E.lang === 'verilog' && t && t.kind !== 'str') { n = strVec(E, n); ctxSize(n, t.w); }   // (a string's: its text)
       let val = constOf(E, n, d.loc);
@@ -343,6 +344,7 @@ export function bindDecl(E, d) {
       let lateInit = null;
       if (d.init) {
         const n = bindExpr(E, d.init, t, d.loc);
+        if (E.entry && !isConstNode(n)) { atEntry(E, d, t); return; }
         if (E.lang === 'verilog') ctxSize(n, t.w); if (t.kind === 'vif' || n.t.kind === 'vif') svClasses(ElabError, d.loc).checkHandle(t, n.t, d.loc);   // (virtual bus_if v = bus, #8836)
         // a module variable's initializer that is not constant (integer b = a + 1;, IEEE 1800-2017
         // 10.5): evaluated once at time 0, before the initial and always procedures start
@@ -885,7 +887,7 @@ export function bindLvalue(E, e, loc) {
         throw notDeclared(e.name, loc);
       }
       if (entry.kind === 'sig') return { k: 'sig', sig: entry.sig, t: entry.t || entry.sig.t, name: e.name };
-      if (entry.kind === 'loc') return locNode(E, entry, e.name);
+      if (entry.kind === 'loc' && !entry.fixed) return locNode(E, entry, e.name);
       if (entry.kind === 'alias' && entry.lv) return entry.lv;
       if (entry.kind === 'prop' || entry.kind === 'sprop') return svClasses(ElabError, loc).propRef(E, entry, e.name, loc);   // (a class's property in a method, #8804)
       throw new ElabError(`cannot assign to '${e.name}'`, loc);

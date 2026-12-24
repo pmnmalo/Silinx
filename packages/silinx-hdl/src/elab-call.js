@@ -445,7 +445,7 @@ function bindSubprogram(entry, args, key, sigActuals, consts) {
   const fb = new FrameBuilder(DE.outerFb);
   const sc = new Scope(DE.sc);
   // inTask: a Verilog task or a VHDL procedure, which may assign the signals it sees (a function should not)
-  const FE = { ...DE, sc, fb, inProcess: true, inFunction: true, inTask: decl.kind === 'task' || !decl.returnType, subName: decl.name,
+  const FE = { ...DE, sc, fb, inProcess: true, inFunction: true, inTask: decl.kind === 'task' || !decl.returnType, subName: decl.name, entry: DE.lang === 'vhdl' ? [] : null,
     // (an automatic one's static variables, static T m;: one per declaration, every binding's, #9093)
     autoStatics: DE.lang === 'verilog' && decl.automatic ? (entry.autoStatics ??= new Map()) : null };
   const fn = { name: decl.name, params: [], body: null, retSlot: null, retT: null, impure: false, level: fb.level, loc: decl.loc, file: DE.file };
@@ -499,6 +499,7 @@ function bindSubprogram(entry, args, key, sigActuals, consts) {
     const body = () => {
       for (const d of decl.decls) bindDecl(FE, d);
       fn.body = bindBlock(FE, decl.body, decl.loc);
+      if (FE.entry?.length) fn.body.stmts.unshift(...FE.entry);
       if (retOpen) {
         // unconstrained return type (VHDL): the width of the returned values, when they agree
         const ws = new Set();

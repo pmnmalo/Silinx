@@ -7,7 +7,7 @@ import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import * as V from './values.js';
 import { walkItems } from './util.js';
 import {
-  ElabError, INT, STR, Scope, bindDecl, bindLvalue, checkAssignable, containsKind, ctxSize, diag, evalRange, fitVal, isConstNode,
+  ElabError, INT, STR, Scope, bindDecl, bindLvalue, checkAssignable, containsKind, ctxSize, defaultValue, diag, evalRange, fitVal, isConstNode,
   lroot, packageScope, rangeCheck, readsOf, stdTypeName, strVec, triggersOfReads, vsize, walk
 } from './elaborate.js';
 
@@ -27,6 +27,15 @@ function caseStatic(E, e) {
 }
 
 let forkIds = 0;
+/** Declaration d of a VHDL subprogram, whose initial value reads a parameter or what is declared before it: a variable of
+ *  type t, given the value at each call, before the first statement (E.entry, #10460); fixed: a constant. */
+export function atEntry(E, d, t, fixed = false) {
+  const i = E.fb.alloc(t, defaultValue(t, E.lang), d.name), ent = { kind: 'loc', i, t, lvl: E.fb.level };
+  E.sc.def(d.name, ent);
+  E.entry.push(bindStmt(E, { kind: 'assign', target: { op: 'ref', name: d.name }, value: d.init ?? d.value, nonblocking: false, delay: null, loc: d.loc }, d.loc));
+  if (fixed) ent.fixed = true;   // (assigned by nothing else)
+}
+
 export function bindBlock(E, stmts, loc) {
   return { k: 'blk', stmts: stmts.map(s => bindStmt(E, s, loc)).filter(Boolean), loc };
 }
