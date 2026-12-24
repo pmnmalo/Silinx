@@ -7,7 +7,10 @@
 // right) is asked whole. A volatile object is read into a temporary, once, where the program reads it.
 
 import { CompileError } from './report.js';
-import { VOID } from './types.js';
+import { I16, U16, VOID } from './types.js';
+import { binary, cast, chain, constant, isConst, qualsOf } from './tree.js';
+import { inProgram, objectOf, resultOf } from './objects.js';
+import { READ } from './runtime.js';
 
 const RELATION = { '==': ['eq', 0], '!=': ['ne', 0], '<': ['lt', 0], '>=': ['ge', 0], '>': ['lt', 1], '<=': ['ge', 1] };   // (1: its operands exchanged)
 const NOT = { eq: 'ne', ne: 'eq', lt: 'ge', ge: 'lt' };
@@ -20,25 +23,46 @@ const mask = (n) => 2 ** (8 * n) - 1;
 const sized = (a, n) => ('lit' in a ? lit(Number(BigInt.asUintN(8 * n, BigInt(a.lit)))) : { ...a, size: Math.min(a.size, n) });
 const isBool = (e) => ['rel', 'not', 'and', 'or'].includes(e.op) || Boolean(e.type.bool);
 const signedOf = (v, n) => Number(BigInt.asIntN(8 * n, BigInt(v)));
-const power = (v) => (v > 0 && (v & (v - 1)) === 0 ? Math.log2(v) : -1);
+const power = (v) => (v > 0 && Number.isInteger(Math.log2(v)) ? Math.log2(v) : -1);
+const sameObject = (d, a) => Boolean(d?.obj) && d.obj === a.obj;
+
+// how many bytes hold a value that is never negative, by its type and what it is made of; 0 when it may be negative
+function bytesOf(e) {
+  if (isConst(e)) return e.v < 0 ? 0 : e.v < 256 ? 1 : e.v < 65536 ? 2 : 4;
+  if (e.op === 'cast' && !e.type.bool && !e.type.bit && !e.type.field && e.e.type.size < e.type.size) { const n = bytesOf(e.e); if (n) return n; }
+  if (e.op === 'bin' && e.o === '&') { const n = bytesOf(e.r); if (n) return n; }
+  return e.type.signed ? 0 : e.type.size;
+}
+// an expression that changes nothing and calls nothing: what is read before it is the same after
+function still(e) {
+  if (!e || typeof e !== 'object') return true;
+  return !['assign', 'call', 'delay', 'core'].includes(e.op) && [e.e, e.l, e.r, e.c].every(still);
+}
+
+const countsOf = (t) => (t.of.array ? `${t.count} x ${countsOf(t.of)}` : t.count);
+// a variable, or a part of one that is known: its bytes named in the instructions themselves
+function isDirect(e) {
+  let x = e;
+  while (x.op === 'member') x = x.e;
+  if (x.op !== 'deref') return true;
+  const c = chain(x.e);
+  return Boolean(c.base) && !c.indexes.length;
+}
 
 /** A function (parse.js): its code, its objects (its variables, its temporaries, its result) and the functions it calls. */
-export function lowerFunction(f) {
-  return new Lowering(f).run();
+export function lowerFunction(f, runtime) {
+  return new Lowering(f, runtime).run();
 }
-/** A function's result, where it leaves it. */
-const resultOf = (f) => (f.type === VOID ? null : (f.result ??= { name: `${f.name}'s result`, size: f.type.size, fn: f }));
-/** A variable's object: the program's (global) or its function's. */
-const objectOf = (sym, fn) => (sym.obj ??= { name: sym.name, size: sym.type.size, fn: sym.global ? null : fn, sym });
 
 class Lowering {
-  constructor(f) {
+  constructor(f, runtime) {
     this.f = f;
+    this.runtime = runtime;
     this.code = [];
     this.labels = 0;
     this.named = new Map();
     this.loops = [];
-    this.free = { 1: [], 2: [] };
+    this.free = {};
     this.used = [];
     this.temps = 0;
     this.calls = new Map();
@@ -55,12 +79,15 @@ class Lowering {
   jump(l) { this.emit({ o: 'jmp', l }); }
   // (a statement's temporaries are free after it)
   temp(n) {
-    const t = this.free[n].pop() ?? { name: `temporary ${++this.temps}`, size: n, fn: this.f, temp: true };
+    const t = (this.free[n] ??= []).pop() ?? { name: `temporary ${++this.temps}`, size: n, fn: this.f, temp: true };
     this.used.push(t);
     return refOf(t);
   }
   release() { for (const t of this.used.splice(0)) this.free[t.size].push(t); }
   move(d, a, n) { if (!(d.obj && d.obj === a.obj && d.off === a.off && a.size >= n)) this.emit({ o: 'mov', d, a, n }); return d; }
+
+  // (an address, { addr, off, size: 2 }, is moved as a number is; to be worked on it goes to a temporary)
+  solid(a) { return a.addr ? this.move(this.temp(a.size), a, a.size) : a; }
 
   // ---- statements
   statement(s) {
@@ -100,6 +127,9 @@ class Lowering {
         this.put(end);
         break;
       }
+      case 'init': this.initial(s); break;
+      case 'switch': this.switching(s); break;
+      case 'case': this.put(s.l); this.statement(s.next); break;
       case 'break': this.jump(this.loops.at(-1).end); break;
       case 'continue': this.jump(this.loops.at(-1).next); break;
       case 'goto': this.jump(this.place(s.name)); break;
@@ -119,13 +149,32 @@ class Lowering {
   inLoop(end, next, body) { this.loops.push({ end, next }); this.statement(body); this.loops.pop(); }
   place(name) { if (!this.named.has(name)) this.named.set(name, this.label()); return this.named.get(name); }
 
+  // (a function's array or struct: its values one by one, 0 where none is given)
+  initial({ sym, items }) {
+    const obj = objectOf(sym, this.f), given = new Set(items.flatMap(({ off, type }) => Array.from({ length: type.size }, (_, i) => off + i)));
+    for (let off = 0; off < obj.size; off++) if (!given.has(off)) this.emit({ o: 'mov', d: { obj, off, size: 1 }, a: lit(0), n: 1 });
+    for (const { off, type, e } of items) {
+      this.emit({ o: 'mov', d: { obj, off, size: type.size }, a: this.value(e, type.size), n: type.size });
+      this.release();
+    }
+  }
+  switching(s) {
+    const end = this.label(), n = s.type.size, v = this.solid(this.value(s.e, n));
+    for (const { v: k, label } of s.cases) this.emit({ o: 'br', cc: 'eq', a: v, b: sized(lit(k), n), n, signed: false, l: (label.l = this.label()) });
+    this.jump(s.other ? (s.other.l = this.label()) : end);
+    this.release();
+    this.inLoop(end, this.loops.at(-1)?.next, s.body);
+    this.put(end);
+  }
+
   // ---- expressions: for what they do alone
   effect(e) {
     switch (e.op) {
       case 'const': return;
       case 'var': if (!e.sym.volatile) return; break;
       case 'cast': case 'un': case 'not': this.effect(e.e); return;
-      case 'bin': case 'rel': case 'comma': this.effect(e.l); this.effect(e.r); return;
+      case 'addr': for (const x of chain(e).indexes) this.effect(x.e); return;
+      case 'bin': case 'rel': case 'comma': case 'ptradd': this.effect(e.l); this.effect(e.r); return;
       case 'assign': this.assign(e, false); return;
       case 'call': this.call(e, false); return;
       case 'delay': this.emit({ o: 'delay', cycles: e.cycles, at: e.at }); return;
@@ -145,18 +194,18 @@ class Lowering {
 
   // ---- ... and for their value: its `want` low bytes, in d if it is given (an object read no more after d is written)
   value(e, want, d = null) {
-    if (e.op !== 'const' && e.type.size === 4) throw new CompileError(e.at, 'a value of 32 bits that is not constant is not supported yet');
     switch (e.op) {
       case 'const': return sized(lit(e.v), want);
-      case 'var': {
-        const a = refOf(objectOf(e.sym, this.f));
-        return e.sym.volatile ? this.move(d ?? this.temp(a.size), a, d ? want : a.size) : a;
-      }
+      case 'var': case 'deref': case 'member': return this.read(e, want, d);
+      case 'addr': case 'ptradd': return this.pointer(e, want, d);
       case 'sfr': return this.move(d ?? this.temp(1), { sfr: e.addr, size: 1 }, 1);
       case 'bit': { const t = d ?? this.temp(1); this.emit({ o: 'getbit', d: t, sfr: e.addr, pos: e.pos, width: e.width }); return t; }
       case 'cast': return this.convert(e, want, d);
       case 'un': return e.o === '-' ? this.operate('sub', lit(0), this.value(e.e, want), want, d) : this.operate('xor', this.value(e.e, want), lit(mask(want)), want, d);
-      case 'bin': return e.o === '<<' || e.o === '>>' ? this.shift(e, want, d) : this.sum(e, want, d);
+      case 'bin':
+        if (e.o === '*') return this.product(e, want, d);
+        if (e.o === '/' || e.o === '%') return this.quotient(e, want, d);
+        return e.o === '<<' || e.o === '>>' ? this.shift(e, want, d) : this.sum(e, want, d);
       case 'rel': case 'not': case 'and': case 'or': return this.truth(e, want, d);
       case 'comma': this.effect(e.l); return this.value(e.r, want, d);
       case 'cond': {
@@ -174,20 +223,24 @@ class Lowering {
 
   // (d may be one of the operands: each byte is written after it is read, gen.js)
   operate(o, a, b, n, d) {
-    const all = mask(n);
+    if (a.addr && 'lit' in b && (o === 'add' || o === 'sub')) return { ...a, off: a.off + (o === 'add' ? 1 : -1) * signedOf(b.lit, 2) };
+    if (b.addr && 'lit' in a && o === 'add') return this.operate(o, b, a, n, d);
+    a = this.solid(a); b = this.solid(b);
     if ('lit' in a && 'lit' in b) {
       const x = a.lit, y = b.lit;
-      return sized(lit(o === 'add' ? x + y : o === 'sub' ? x - y : o === 'and' ? x & y : o === 'or' ? x | y : x ^ y), n);
+      return sized(lit(o === 'add' ? x + y : o === 'sub' ? x - y : Number(o === 'and' ? BigInt(x) & BigInt(y) : o === 'or' ? BigInt(x) | BigInt(y) : BigInt(x) ^ BigInt(y))), n);
     }
     if ('lit' in a && o !== 'sub') return this.operate(o, b, a, n, d);
     if ('lit' in b) {
-      const y = b.lit & all;
+      const y = sized(b, n).lit, all = mask(n);
       if (y === 0 && o !== 'and') return a;
       if (o === 'and' && y === all) return a;
       if (o === 'and' && y === 0) return lit(0);
       if (o === 'sub') return this.operate('add', a, sized(lit(-y), n), n, d);
     }
-    const t = d ?? this.temp(n);
+    // (more than two bytes are added in place: gen.js)
+    if (n > 2 && o === 'add' && sameObject(d, b)) [a, b] = [b, a];
+    const t = d && !(n > 2 && sameObject(d, b)) && !(n > 2 && sameObject(d, a) && d.off !== a.off) ? d : this.temp(n);
     this.emit({ o, d: t, a, b, n });
     return t;
   }
@@ -198,7 +251,7 @@ class Lowering {
 
   shift(e, want, d) {
     const left = e.o === '<<', full = e.type.size, n = left ? want : full;
-    const a = this.value(e.l, n);
+    const a = this.solid(this.value(e.l, n));
     if (e.r.op === 'const') {
       const k = e.r.v;
       if (k === 0) return a;
@@ -221,7 +274,7 @@ class Lowering {
       this.emit({ o: left ? 'shl' : 'sar', d: t, a, k, n });
       return t;
     }
-    const count = this.value(e.r, 1), t = this.temp(n);
+    const count = this.solid(this.value(e.r, 1)), t = this.temp(n);
     this.emit({ o: left ? 'shlv' : e.type.signed ? 'sarv' : 'shrv', d: t, a, b: count, n });
     return t;
   }
@@ -233,7 +286,7 @@ class Lowering {
     if (to.bit) return from.bit || isBool(e.e) ? this.value(e.e, 1, d) : this.operate('and', this.value(e.e, 1), lit(1), 1, d);
     if (to.field) return this.operate('and', this.value(e.e, 1), lit(2 ** to.field - 1), 1, d);
     if (want <= from.size) return sized(this.value(e.e, want, d && d.size <= want ? d : null), want);
-    const a = sized(this.value(e.e, from.size), from.size);
+    const a = this.solid(sized(this.value(e.e, from.size), from.size));
     if (!from.signed) return a;
     if ('lit' in a) return sized(lit(signedOf(a.lit, from.size)), want);
     const t = d ?? this.temp(want);
@@ -272,26 +325,25 @@ class Lowering {
       case 'bin': if (this.bitTest(e, to)) return; break;
       case 'rel': {
         const { type } = e.l, n = type.size;
-        if (n === 4) throw new CompileError(e.at, 'a comparison of 32 bits is not supported yet');
-        const x = this.value(e.l, n), y = this.value(e.r, n), [cc, turned] = RELATION[e.o];
+        const x = this.solid(this.value(e.l, n)), y = this.solid(this.value(e.r, n)), [cc, turned] = RELATION[e.o];
         to(cc, { a: turned ? y : x, b: turned ? x : y, n, signed: type.signed });
         return;
       }
       // (a register or a volatile variable: each of its bytes read once by the test itself)
       case 'sfr': to('ne', { a: { sfr: e.addr, size: 1 }, b: lit(0), n: 1, signed: false }); return;
-      case 'var': to('ne', { a: refOf(objectOf(e.sym, this.f)), b: lit(0), n: e.type.size, signed: false }); return;
+      case 'var': if (e.sym.rom) break; to('ne', { a: refOf(objectOf(e.sym, this.f)), b: lit(0), n: e.type.size, signed: false }); return;
       default:
     }
     const n = e.type.size;
-    to('ne', { a: this.value(e, n), b: lit(0), n, signed: false });
+    to('ne', { a: this.solid(this.value(e, n)), b: lit(0), n, signed: false });
   }
   // x & 0x10: its bit tested
   bitTest(e, to) {
     if (e.o !== '&' || e.r.op !== 'const') return false;
-    const k = power(e.r.v & mask(e.type.size));
+    const k = power(sized(lit(e.r.v), e.type.size).lit);
     let x = e.l;
     while (x.op === 'cast' && !x.type.bool && !x.type.bit && !x.type.field && k < 8 * x.e.type.size) x = x.e;
-    if (k < 0 || k >= 8 * x.type.size || !['var', 'sfr'].includes(x.op) || x.sym?.volatile) return false;
+    if (k < 0 || k >= 8 * x.type.size || !['var', 'sfr'].includes(x.op) || x.sym?.volatile || x.sym?.rom) return false;
     const a = x.op === 'sfr' ? { sfr: x.addr, size: 1 } : refOf(objectOf(x.sym, this.f));
     to('ne', { a: a.obj ? { ...a, off: k >> 3, size: 1 } : a, bit: k & 7 });
     return true;
@@ -302,7 +354,8 @@ class Lowering {
     const { target } = e;
     if (target.op === 'bit') return this.assignBit(e, needed);
     const n = target.type.size, sfr = target.op === 'sfr';
-    const x = sfr ? { sfr: target.addr, size: 1 } : refOf(objectOf(target.sym, this.f)), plain = !sfr && !target.sym.volatile;
+    if (!sfr && !isDirect(target)) return this.through(e, needed);
+    const x = sfr ? { sfr: target.addr, size: 1 } : this.location(target).direct, plain = !sfr && !qualsOf(target).volatile && !x.obj.sym?.volatile;
     const old = e.post && needed ? (plain ? this.move(this.temp(n), x, n) : this.value(target, n)) : null;
     if (e.o && !needed && !plain && n === 1 && IN_PLACE.includes(e.o) && !target.type.bool && !target.type.bit) {
       // (PORTB ^= 2: one instruction reads it, changes it and writes it)
@@ -358,11 +411,121 @@ class Lowering {
   // ---- a call: its arguments first, all of them, then its parameters (an argument may call the same function)
   call(e, needed, want = 0, d = null) {
     const { fn } = e, args = e.args.map((a) => this.value(a, a.type.size));
-    if (!this.calls.has(fn)) this.calls.set(fn, e.at);
+    return this.enter(fn, args, e.at, needed ? resultOf(fn) : null, want, d);
+  }
+  enter(fn, args, at, result, want, d) {
+    if (!this.calls.has(fn)) this.calls.set(fn, at);
     args.forEach((a, i) => this.emit({ o: 'mov', d: refOf(objectOf(fn.params[i], fn)), a, n: fn.params[i].type.size }));
-    this.emit({ o: 'call', fn, at: e.at });
-    if (!needed) return null;
-    const r = refOf(resultOf(fn));
+    this.emit({ o: 'call', fn, at });
+    if (!result) return null;
+    const r = refOf(result);
     return d ? this.move(d, r, want) : this.move(this.temp(r.size), r, r.size);
+  }
+
+  // ---- products and divisions: a shift where the constant is a power of 2, or one of the runtime's functions (runtime.js)
+  product(e, want, d) {
+    const [l, r] = isConst(e.l) ? [e.r, e.l] : [e.l, e.r];
+    if (isConst(r)) {
+      const k = sized(lit(r.v), want).lit, n = power(k);
+      if (k === 0) { this.effect(l); return lit(0); }
+      if (n >= 0) return n === 0 ? this.value(l, want, d) : this.shift({ op: 'bin', o: '<<', type: e.type, l, r: constant(n, I16, e.at), at: e.at }, want, d);
+    }
+    // (the second is the one counted down to 0: the shorter)
+    let a = this.value(l, want), b = this.value(r, want);
+    if (!('lit' in b) && a.size < b.size) [a, b] = [b, a];
+    const fn = this.runtime.get('multiply', want);
+    return this.enter(fn, [a, b], e.at, resultOf(fn), want, d);
+  }
+  quotient(e, want, d) {
+    const n = bytesOf(e.l), m = bytesOf(e.r), k = isConst(e.r) ? power(e.r.v) : -1, rest = e.o === '%';
+    if (n && k >= 0) {
+      if (k === 0) { if (rest) { this.effect(e.l); return lit(0); } return this.value(e.l, want, d); }
+      const unsigned = { ...e.type, signed: false };
+      return rest ? this.operate('and', this.value(e.l, want), sized(lit(e.r.v - 1), want), want, d)
+        : this.shift({ op: 'bin', o: '>>', type: unsigned, l: { ...e.l, type: unsigned }, r: constant(k, I16, e.at), at: e.at }, want, null);
+    }
+    const size = n && m ? Math.max(n, m) : e.type.size, a = this.value(e.l, size), b = this.value(e.r, size);
+    const fn = this.runtime.get(n && m ? 'divide' : 'divideSigned', size);
+    return sized(this.enter(fn, [a, b, lit(0)], e.at, rest ? objectOf(fn.params[2], fn) : resultOf(fn), size, null), want);
+  }
+
+  // ---- what is read or written by its place: { direct (its bytes) }; or in the data memory by FSR { p (a pointer) or base
+  // (an object), index (a byte, or null), off }; or { a } (an address of either memory, a const's)
+  location(e, lasting = true) {
+    let off = 0, x = e;
+    while (x.op === 'member') { off += x.off; x = x.e; }
+    const c = x.op === 'deref' ? chain(x.e) : { base: x, root: null, off: 0, indexes: [] };
+    off += c.off;
+    const size = e.type.size, keep = (a) => (lasting || !a || 'lit' in a || a.obj?.temp ? a : this.move(this.temp(a.size), a, a.size));
+    if (c.base) {
+      if (c.base.op !== 'var') {   // (a struct that a function gives)
+        const v = this.value(c.base, c.base.type.size);
+        return { direct: { ...v, off: v.off + off, size } };
+      }
+      const obj = objectOf(c.base.sym, this.f);
+      if (!c.indexes.length && (off < 0 || off + size > obj.size)) throw new CompileError(e.at, `this is outside ${obj.name}: it has ${c.base.type.array ? `${countsOf(c.base.type)} elements` : `${obj.size} byte(s)`}`);
+      if (!inProgram(obj)) return c.indexes.length ? { base: { addr: obj }, index: keep(this.solid(this.index(c.indexes, 1))), off } : { direct: { obj, off, size } };
+      const at = { addr: obj, off, size: 2 };
+      return { a: c.indexes.length ? this.operate('add', this.index(c.indexes, 2), at, 2, null) : at };
+    }
+    const p = this.value(c.root, 2);
+    if (!c.root.type.const) return { p: keep(this.solid(p)), index: c.indexes.length ? keep(this.solid(this.index(c.indexes, 1))) : null, off };
+    const from = this.operate('add', p, sized(lit(off), 2), 2, null);
+    return { a: c.indexes.length ? this.operate('add', this.index(c.indexes, 2), from, 2, null) : from };
+  }
+  // (the bytes further that its indexes say, their sum: its low byte is enough in the data memory, where an object is in one bank)
+  index(list, want) {
+    let sum = lit(0);
+    for (const { e, size } of list) sum = this.operate('add', this.value(size === 1 ? e : binary('*', cast(e, U16), constant(size, U16, e.at), e.at), want), sum, want, null);
+    return sum;
+  }
+  point({ p, base, index, off }) { this.emit({ o: 'point', p, base, index, off }); }
+  read(e, want, d) {
+    const place = this.location(e), n = d ? want : e.type.size;
+    if (place.direct) return e.type.struct || !(qualsOf(e).volatile || place.direct.obj.sym?.volatile) ? place.direct : this.move(d ?? this.temp(n), place.direct, n);
+    const t = d ?? this.temp(n);
+    if (place.a) {
+      if (!this.calls.has(READ)) this.calls.set(READ, e.at);
+      this.emit({ o: 'fetch', d: t, a: place.a, n, fn: READ });
+      return t;
+    }
+    this.point(place);
+    this.emit({ o: 'load', d: t, n });
+    return t;
+  }
+  // a pointer's value: the address it starts from, and what is added to it
+  pointer(e, want, d) {
+    const c = chain(e);
+    let p;
+    if (c.base) {
+      if (c.base.op !== 'var') throw new CompileError(e.at, 'what a function gives has no address');
+      p = { addr: objectOf(c.base.sym, this.f), off: c.off, size: 2 };
+    } else p = this.operate('add', this.value(c.root, 2), sized(lit(c.off), 2), 2, c.indexes.length ? null : d);
+    if (c.indexes.length) p = this.operate('add', p, this.index(c.indexes, 2), 2, d);
+    return sized(p, want);
+  }
+  // an assignment to a place that FSR reaches
+  through(e, needed) {
+    const { target } = e, n = target.type.size, indf = { sfr: 0, size: 1 };
+    if (!e.o) {
+      const v = this.value(e.e, n);
+      this.point(this.location(target));
+      this.emit({ o: 'store', a: v, n });
+      return sized(v, n);
+    }
+    const place = this.location(target, still(e.by));
+    if (!needed && n === 1 && IN_PLACE.includes(e.o) && !target.type.bool) {
+      const b = this.solid(this.value(cast(e.by, target.type, e.at), 1));
+      this.point(place);
+      this.emit({ o: OPS[e.o], d: indf, a: indf, b, n: 1 });
+      return null;
+    }
+    const old = this.temp(n);
+    this.point(place);
+    this.emit({ o: 'load', d: old, n });
+    const v = this.value(this.once(e.e, target, old), n);
+    this.point(place);
+    this.emit({ o: 'store', a: v, n });
+    return e.post ? old : sized(v, n);
   }
 }

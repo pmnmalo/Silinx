@@ -1,5 +1,5 @@
 // silinx-pic24/pic16-cc - C's preprocessor (#10325): a source's tokens with its #includes, its macros and its #ifs done, and the
-// #pragma config settings apart. The headers <xc.h>, <stdint.h> and <stdbool.h> have no text: their names are the compiler's.
+// #pragma config settings apart. The headers <xc.h>, <stdint.h>, <stddef.h> and <stdbool.h> have no text: their names are the compiler's.
 
 import { tokens, charValue, intValue } from './lex.js';
 import { CompileError } from './report.js';
@@ -10,6 +10,7 @@ const HEADERS = {
 #define __delay_us(x) __silinx_delay(x, _XTAL_FREQ, 4000000)
 #define _delay(x) __silinx_delay(x, 1, 1)`,
   'stdint.h': '',
+  'stddef.h': '#define NULL ((void *)0)',
   'stdbool.h': '#define bool _Bool\n#define true 1\n#define false 0',
 };
 const MAX_DEPTH = 32;

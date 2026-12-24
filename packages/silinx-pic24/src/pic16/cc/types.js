@@ -1,5 +1,5 @@
 // silinx-pic24/pic16-cc - C's integer types on a PIC16 (#10325) and its rules for them: char unsigned, short and int 16 bits,
-// long 32 (in constants alone for now), __bit and _Bool a bit; the promotions, the usual conversions, a value cut to a type.
+// long 32, __bit and _Bool a bit; pointers of 16 bits, arrays, structs and unions; the promotions, the usual conversions, a value cut to a type.
 
 const type = (name, size, signed, more = {}) => ({ name, size, signed, ...more });
 export const VOID = type('void', 0, false);
@@ -10,6 +10,7 @@ export const U8 = type('unsigned char', 1, false);
 export const I16 = type('int', 2, true), U16 = type('unsigned int', 2, false);
 const I32 = type('long', 4, true), U32 = type('unsigned long', 4, false);
 
+export const SIZE_T = U16;
 export const STDINT = { int8_t: I8, uint8_t: U8, int16_t: I16, uint16_t: U16, int32_t: I32, uint32_t: U32 };
 
 /** The type a list of specifiers names (['unsigned', 'int']), or null. */
@@ -28,6 +29,22 @@ export function typeOf(words) {
     default: return null;
   }
 }
+
+// ---- the types made of others, each made once: the same type is the same object
+const pointers = new WeakMap(), arrays = new WeakMap();
+const once = (map, of, key, make) => { if (!map.has(of)) map.set(of, new Map()); const m = map.get(of); if (!m.has(key)) m.set(key, make()); return m.get(key); };
+/** A pointer to `to`; quals: { const, volatile }, of what it points to. To a const, it may point to the program memory. */
+export function pointerTo(to, quals = {}) {
+  const c = Boolean(quals.const), v = Boolean(quals.volatile);
+  return once(pointers, to, `${c}${v}`, () => type(`a pointer to ${c ? 'const ' : ''}${v ? 'volatile ' : ''}${to.name}`, 2, false, { pointer: true, to, const: c, volatile: v }));
+}
+/** `count` of `of`; count null: said later, by its values or by another declaration. */
+export const arrayOf = (of, count) => once(arrays, of, count, () => type(`an array of ${of.name}`, count === null ? 0 : of.size * count, false, { array: true, of, count }));
+/** A struct or a union, its members given later (members: a Map of name → { type, off, const, volatile }). */
+export const structType = (word, tag) => type(`${word} ${tag}`, 0, false, { struct: true, union: word === 'union', members: null });
+export const isNumber = (t) => t !== VOID && !t.pointer && !t.array && !t.struct;
+/** An enum's type: a byte when its values fit in one, signed when one of them is negative (the C guide's 11.10). */
+export const enumType = (values) => (values.some((v) => v < 0) ? (values.every((v) => v >= -128 && v <= 127) ? I8 : I16) : values.every((v) => v <= 255) ? U8 : I16);
 
 export const promoted = (t) => (t.size < 2 ? I16 : t);
 /** The type two operands are brought to. */

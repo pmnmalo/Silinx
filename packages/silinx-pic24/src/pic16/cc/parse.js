@@ -3,27 +3,26 @@
 
 import { charValue, intValue } from './lex.js';
 import { CompileError } from './report.js';
-import { Expressions } from './parse-expr.js';
-import { I16, STDINT, VOID, typeOf } from './types.js';
-import { cast, constant, isConst } from './tree.js';
+import { Declarations } from './parse-types.js';
+import { I16, VOID, fit, pointerTo, promoted } from './types.js';
+import { cast, constant, known, truth, value } from './tree.js';
 
-const TYPE_WORDS = ['void', 'char', 'short', 'int', 'long', 'signed', 'unsigned', '_Bool', '__bit'];
-const QUALIFIERS = ['const', 'volatile', 'static', 'extern', 'register', 'auto', 'typedef', 'inline'];
 // (what C has and this compiler has not, or not yet: said by its name)
-const NOT_YET = { struct: 'struct', union: 'union', enum: 'enum', switch: 'switch', case: 'switch', default: 'switch', __interrupt: 'an interrupt function', interrupt: 'an interrupt function', __int24: '__int24', __uint24: '__uint24' };
+const NOT_YET = { __interrupt: 'an interrupt function', interrupt: 'an interrupt function', __int24: '__int24', __uint24: '__uint24' };
 const NEVER = {
   float: 'float is not supported: work in integers of a smaller unit, millivolts for volts', double: 'double is not supported: work in integers of a smaller unit, millivolts for volts',
   asm: 'assembly in C is not supported, but NOP(), CLRWDT() and SLEEP()', __asm: 'assembly in C is not supported, but NOP(), CLRWDT() and SLEEP()',
   __at: '__at is not supported: the compiler places the variables', __eeprom: '__eeprom is not supported', __persistent: '__persistent is not supported',
 };
 
-export class Parser extends Expressions {
-  /** pre: a source's (pre.js); names: its chip's (names.js); shared: the program's names, of every source ({ names }). */
+export class Parser extends Declarations {
+  /** pre: a source's (pre.js); names: its chip's (names.js); shared: the program's names, structs and strings, of every source. */
   constructor(pre, { names, shared, report, file }) {
     super();
     Object.assign(this, { list: pre.out, i: 0, headers: pre.headers, chip: names, shared, report, file });
     this.scopes = [new Map()];
     this.functions = [];
+    this.tags = new Map();
     this.last = pre.out.at(-1) ?? { file, line: 1, t: '' };
   }
 
@@ -47,62 +46,6 @@ export class Parser extends Expressions {
     return null;
   }
   get xc() { return this.headers.has('xc.h'); }
-
-  startsType(t = this.t) {
-    if (t.k !== 'id') return false;
-    if (TYPE_WORDS.includes(t.t) || QUALIFIERS.includes(t.t)) return true;
-    const s = this.find(t.t);
-    if (s) return s.kind === 'type';
-    return Object.hasOwn(STDINT, t.t) && this.headers.has('stdint.h');
-  }
-
-  /** A declaration's specifiers: { type, const, volatile, static, extern, typedef }. */
-  specifiers() {
-    const at = this.t, words = [], q = {};
-    let type = null;
-    for (;;) {
-      const t = this.t;
-      this.refuse();
-      if (t.k !== 'id') break;
-      if (QUALIFIERS.includes(t.t)) { q[t.t] = true; this.i++; continue; }
-      if (TYPE_WORDS.includes(t.t)) {
-        if (t.t === 'long' && words.includes('long')) this.fail('long long is not supported');
-        words.push(t.t); this.i++; continue;
-      }
-      if (type || words.length || !this.startsType()) break;
-      type = this.find(t.t)?.type ?? STDINT[t.t];
-      this.i++;
-    }
-    if (words.length) type = type ? null : typeOf(words);
-    if (!type) {
-      if (words.length) this.fail(`'${words.join(' ')}' is no type`, at);
-      if (this.t.k === 'id' && Object.hasOwn(STDINT, this.t.t)) this.fail(`${this.t.t} needs #include <stdint.h>`);
-      if (this.t.k === 'id' && this.t.t === 'bool') this.fail('bool needs #include <stdbool.h>');
-      this.fail(this.t.k === 'id' ? `'${this.t.t}' is no type here` : `a declaration is expected here, not ${this.said()}`);
-    }
-    if (['static', 'extern', 'typedef'].filter((s) => q[s]).length > 1) this.fail('static, extern and typedef do not go together', at);
-    return { ...q, type, at };
-  }
-
-  declarator(q) {
-    if (this.is('*')) this.fail('pointers are not supported yet');
-    if (this.is('(')) this.fail('pointers to functions are not supported');
-    const t = this.t;
-    this.refuse();
-    if (t.k !== 'id' || this.startsWord(t)) this.fail(`a name is expected here, not ${this.said()}`);
-    this.i++;
-    if (this.is('[')) this.fail('arrays are not supported yet');
-    if (this.is('__at')) this.refuse();
-    if (this.xc && Object.hasOwn(this.chip.registers, t.t)) this.fail(`${t.t} is one of the chip's registers`, t);
-    return { name: t.t, at: t, ...q };
-  }
-  startsWord(t) { return ['if', 'else', 'while', 'do', 'for', 'return', 'break', 'continue', 'goto', 'sizeof', ...TYPE_WORDS, ...QUALIFIERS].includes(t.t); }
-
-  // (a long is in constants alone: an object of it is refused)
-  object(d) {
-    if (d.type === VOID) this.fail(`${d.name} cannot be void`, d.at);
-    if (d.type.size === 4) this.fail(`${d.name}: a variable of 32 bits is not supported yet`, d.at);
-  }
 
   // ---- the file's level
   read() {
@@ -145,7 +88,7 @@ export class Parser extends Expressions {
   typedef(d) {
     const old = this.scopes.at(-1).get(d.name);
     if (old && (old.kind !== 'type' || old.type !== d.type)) this.fail(`${d.name} is declared twice`, d.at);
-    this.scopes.at(-1).set(d.name, { kind: 'type', name: d.name, type: d.type });
+    this.scopes.at(-1).set(d.name, { kind: 'type', name: d.name, type: d.type, const: d.const, volatile: d.volatile });
   }
 
   /** A name of the whole program (or of its file, static), the same object at each of its declarations. */
@@ -158,6 +101,11 @@ export class Parser extends Expressions {
       if (!d.static) this.shared.names.set(d.name, s);
       return s;
     }
+    // (an array whose size only one of them says)
+    if (old.type.array && made.type.array && old.type.of === made.type.of && (old.type.count === null || made.type.count === null)) {
+      if (old.type.count === null) old.type = made.type;
+      made.type = old.type;
+    }
     if (old.kind !== made.kind || old.type !== made.type || (old.kind === 'var' && (old.const !== made.const || old.volatile !== made.volatile))
       || (old.params && (old.params.length !== made.params.length || old.params.some((p, i) => p.type !== made.params[i].type)))) this.fail(`${d.name} is declared otherwise in ${old.at.file}, line ${old.at.line}`, d.at);
     if (here && d.static && !here.static) this.fail(`${d.name} is declared static after it was not`, d.at);
@@ -165,25 +113,34 @@ export class Parser extends Expressions {
     return old;
   }
 
-  global(d) {
+  // (a const array or struct is in the program memory, not in the data memory)
+  variable(d) {
     this.object(d);
-    const s = this.program(d, { kind: 'var', type: d.type, const: Boolean(d.const), volatile: Boolean(d.volatile), init: 0, global: true });
+    const { type } = d, is = { const: Boolean(d.const), volatile: Boolean(d.volatile) };
+    return { kind: 'var', type, ...is, rom: is.const && !is.volatile && Boolean(type.array || type.struct), init: [], global: true };
+  }
+  global(d) {
+    const s = this.program(d, this.variable(d));
     if (this.take('=')) {
       const v = this.initial(d);
       if (s.given) this.fail(`${d.name} has a value already, given in ${s.given.file}, line ${s.given.line}`, d.at);
-      s.init = v;
-      s.given = d.at;
+      if (v.type !== s.type && s.type.count !== null) this.fail(`${d.name} is declared otherwise in ${s.at.file}, line ${s.at.line}`, d.at);
+      Object.assign(s, { init: v.init, type: v.type, given: d.at });
     } else if (d.extern) return;
+    if (s.type.array && s.type.count === null) this.fail(`${d.name}: its size is missing`, d.at);
     if (s.defined && s.defined !== this.file) this.fail(`${d.name} is defined in ${s.defined} too: only one file defines it, the others say extern`, d.at);
     s.defined = this.file;
   }
-  // (what is there before main() runs: a constant)
+  // (what is there before main() runs: constants, and addresses)
   initial(d) {
-    if (this.is('{')) this.fail(`${d.name}: a list of values is an array's, not supported yet`);
     if (d.type.bit) this.fail(`${d.name}: a __bit has no first value: give it one in the program`, d.at);
-    const e = cast(this.assignment(), d.type);
-    if (!isConst(e)) this.fail(`${d.name}'s first value is not a constant`, d.at);
-    return e.v;
+    const { type, items } = this.values(d);
+    const init = items.map(({ off, type: t, e }) => {
+      const k = known(e);
+      if (!k) this.fail(type.array || type.struct ? `${d.name}: one of its values is not a constant` : `${d.name}'s first value is not a constant`, d.at);
+      return k.sym ? { off, size: t.size, sym: k.sym, delta: k.off } : { off, size: t.size, v: k.v };
+    });
+    return { type, init };
   }
 
   // ---- a function
@@ -194,16 +151,16 @@ export class Parser extends Expressions {
     else if (!this.is(')')) {
       do {
         if (this.is('...')) this.fail('functions with a variable number of arguments are not supported');
-        const q = this.specifiers();
-        if (this.is(',') || this.is(')')) { params.push({ ...q, name: null }); continue; }
-        const p = this.declarator(q);
-        this.object(p);
+        const p = this.declarator(this.specifiers(), true);
+        if (p.type.array) Object.assign(p, { type: pointerTo(p.type.of, p), const: false, volatile: false });
+        this.object({ ...p, name: p.name ?? 'a parameter' });
         if (p.type.bit) this.fail(`${p.name}: a parameter cannot be a __bit`, p.at);
         params.push(p);
       } while (this.take(','));
     }
     this.need(')');
-    if (d.type.size === 4) this.fail(`${d.name}: a value of 32 bits is not supported yet`, d.at);
+    if (d.type.array) this.fail(`${d.name}: a function gives no array: a pointer to one`, d.at);
+    if (d.type.struct && !d.type.size) this.fail(`${d.name}: ${d.type.name} is not defined`, d.at);
     if (d.name === 'main' && params.length) this.fail('main takes no parameters: void main(void)', d.at);
     const f = this.program(d, { kind: 'function', type: d.type, params: params.map((p) => ({ type: p.type })) });
     return Object.assign(f, { here: params });
@@ -217,6 +174,8 @@ export class Parser extends Expressions {
     this.labels = new Map();
     this.gotos = [];
     this.loops = 0;
+    this.breaks = 0;
+    this.switches = [];
     f.locals = [];
     const scope = new Map();
     this.scopes.push(scope);
@@ -271,21 +230,59 @@ export class Parser extends Expressions {
       if (this.is('(')) { this.prototype(d); continue; }
       if (scope.has(d.name)) this.fail(`${d.name} is declared twice`, d.at);
       if (q.typedef) { this.typedef(d); continue; }
-      this.object(d);
-      if (q.extern) { scope.set(d.name, this.program(d, { kind: 'var', type: d.type, const: Boolean(d.const), volatile: Boolean(d.volatile), init: 0, global: true })); continue; }
+      const made = this.variable(d);
+      if (q.extern) { scope.set(d.name, this.program(d, made)); continue; }
       if (d.type.bit && !q.static) this.fail(`${d.name}: a __bit in a function is static`, d.at);
-      const s = { kind: 'var', name: d.name, type: d.type, const: Boolean(d.const), volatile: Boolean(d.volatile), at: d.at };
+      const s = { ...made, name: d.name, at: d.at, global: Boolean(q.static), rom: made.rom && Boolean(q.static) };
       scope.set(d.name, s);
-      if (q.static) Object.assign(s, { init: 0, global: true, defined: this.file });
-      if (!this.take('=')) continue;
-      if (q.static) { s.init = this.initial(d); continue; }
-      if (this.is('{')) this.fail(`${d.name}: a list of values is an array's, not supported yet`);
-      const e = cast(this.assignment(), d.type, d.at);
-      // (its first value, a const's too)
-      list.push({ s: 'expr', e: { op: 'assign', type: d.type, target: { op: 'var', type: d.type, sym: s, at: d.at }, e, o: null, by: null, post: false, at: d.at }, at: d.at });
+      if (q.static) s.defined = this.file;
+      if (this.take('=')) this.first(d, s, list);
+      if (s.type.array && s.type.count === null) this.fail(`${d.name}: its size is missing`, d.at);
     } while (this.take(','));
     this.need(';');
     return list;
+  }
+
+  // (a variable of a function, its first values)
+  first(d, s, list) {
+    if (s.global) { const v = this.initial(d); Object.assign(s, { type: v.type, init: v.init }); return; }
+    const { type, items } = this.values(d), made = { op: 'var', type, sym: s, at: d.at };
+    s.type = type;
+    // (a const array whose values are all known is a static one, in the program memory)
+    if (s.const && !s.volatile && (type.array || type.struct) && items.every((x) => known(x.e))) {
+      Object.assign(s, { global: true, rom: true, defined: this.file, init: items.map(({ off, type: t, e }) => { const k = known(e); return k.sym ? { off, size: t.size, sym: k.sym, delta: k.off } : { off, size: t.size, v: k.v }; }) });
+      return;
+    }
+    if (type.array || type.struct) { list.push({ s: 'init', sym: s, items, at: d.at }); return; }
+    list.push({ s: 'expr', e: { op: 'assign', type, target: made, e: items[0].e, o: null, by: null, post: false, at: d.at }, at: d.at });
+  }
+
+  // switch: its cases' labels where they are, each { v, l (its own object) }
+  switching(at) {
+    const e = value(this.condition());
+    if (e.type.pointer) this.fail('a switch takes a number, not a pointer', at);
+    const type = promoted(e.type), s = { s: 'switch', e: cast(e, type), type, cases: [], other: null, at };
+    this.switches.push(s);
+    this.breaks++;
+    try { s.body = this.statement(); } finally { this.switches.pop(); this.breaks--; }
+    return s;
+  }
+  caseLabel(at) {
+    const s = this.switches.at(-1), other = this.is('default');
+    if (!s) this.fail(`${at.t} is out of a switch`);
+    this.i++;
+    const label = { s: 'case', at };
+    if (other) {
+      if (s.other) this.fail('default is there twice', at);
+      s.other = label;
+    } else {
+      const v = fit(BigInt(this.fixed('a case', at)), s.type);
+      if (s.cases.some((c) => c.v === v)) this.fail(`case ${v} is there twice`, at);
+      s.cases.push({ v, label });
+    }
+    this.need(':');
+    label.next = this.is('}') ? { s: 'block', list: [] } : this.statement();
+    return label;
   }
 
   statement() {
@@ -300,6 +297,8 @@ export class Parser extends Expressions {
       this.i += 2;
       return { s: 'label', name: at.t, next: this.is('}') ? { s: 'block', list: [] } : this.statement(), at };
     }
+    if (this.is('case') || this.is('default')) return this.caseLabel(at);
+    if (this.take('switch')) return this.switching(at);
     if (this.take('if')) {
       const c = this.condition(), yes = this.statement();
       return { s: 'if', c, yes, no: this.take('else') ? this.statement() : null, at };
@@ -325,7 +324,7 @@ export class Parser extends Expressions {
     }
     for (const word of ['break', 'continue']) {
       if (!this.take(word)) continue;
-      if (!this.loops) this.fail(`${word} is out of a loop`, at);
+      if (word === 'break' ? !this.breaks : !this.loops) this.fail(`${word} is out of a loop${word === 'break' ? ' or a switch' : ''}`, at);
       this.need(';');
       return { s: word, at };
     }
@@ -347,10 +346,9 @@ export class Parser extends Expressions {
     this.need('(');
     const e = this.expression();
     this.need(')');
-    if (e.type === VOID) this.fail('a void function gives no value', e.at);
-    return e;
+    return truth(e);
   }
-  loop() { this.loops++; try { return this.statement(); } finally { this.loops--; } }
+  loop() { this.loops++; this.breaks++; try { return this.statement(); } finally { this.loops--; this.breaks--; } }
 
   forLoop(at) {
     this.need('(');
@@ -360,8 +358,7 @@ export class Parser extends Expressions {
       const init = [];
       if (this.startsType()) init.push(...this.locals());
       else if (!this.take(';')) { init.push({ s: 'expr', e: this.expression(), at }); this.need(';'); }
-      const c = this.is(';') ? constant(1, I16, at) : this.expression();
-      if (c.type === VOID) this.fail('a void function gives no value', c.at);
+      const c = this.is(';') ? constant(1, I16, at) : truth(this.expression());
       this.need(';');
       const step = this.is(')') ? null : { s: 'expr', e: this.expression(), at };
       this.need(')');

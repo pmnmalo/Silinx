@@ -180,15 +180,17 @@ if (r.ok) new Pic16Node({ hex: r.hex });
 else for (const e of r.errors) console.log(`${e.file}:${e.line}: ${e.text}`);
 ```
 
-- **C's integers of 8 and 16 bits**, `_Bool` and `__bit`: plain `char` is unsigned, `int` has 16 bits, a shift to the right keeps
-  its sign, a sum that is too big wraps. Constants have up to 32 bits. Every operator but `*`, `/` and `%`, which are for
-  constants alone yet.
-- **`if`, `while`, `do`, `for`, `break`, `continue`, `goto`, functions**, several files, the preprocessor (but `#` and `##`).
+- **C's integers of 8, 16 and 32 bits**, `_Bool` and `__bit`: plain `char` is unsigned, `int` has 16 bits, a shift to the right keeps
+  its sign, a sum that is too big wraps. The chip multiplies and divides by functions, added when they are used.
+- **Arrays, strings, pointers, `struct`, `union` and `enum`:** a `const` array or struct and a string are in the program memory; a
+  pointer to a `const` goes to either memory, any other to the data memory alone. An array is whole in one bank: 96 bytes at most
+  on the PIC16F877A, 80 on the PIC16F628A.
+- **`if`, `switch`, `while`, `do`, `for`, `break`, `continue`, `goto`, functions**, several files, the preprocessor (but `#` and `##`).
 - **`<xc.h>`:** the registers, their bits and fields by the data sheets' names (`PORTB`, `PORTBbits.RB1`, `RB1`,
   `ADCON0bits.CHS`), `#pragma config`, `NOP()`, `CLRWDT()`, `SLEEP()`; `__delay_ms`, `__delay_us` and `_delay`, exact to the cycle.
-  `<stdint.h>` and `<stdbool.h>` too.
-- **What it has not is an error on its line**, never other code: arrays, pointers, strings, `struct`, `enum`, `switch`, 32-bit variables
-  and interrupt functions, not yet; `float`, recursion, pointers to functions, `printf` and assembly.
+  `<stdint.h>`, `<stddef.h>` and `<stdbool.h>` too.
+- **What it has not is an error on its line**, never other code: interrupt functions, bit-fields and values given by an index or a
+  name (`[2] = 5`), not yet; `float`, recursion, pointers to functions, `printf` and assembly.
 - **Its memory:** a function has one frame, shared with those never active at the same time; the calls one inside
   another are counted against the chip's stack of 8.
 

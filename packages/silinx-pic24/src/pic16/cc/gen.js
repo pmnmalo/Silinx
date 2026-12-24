@@ -3,18 +3,35 @@
 // label), at }, of { label } and of { call }. The banks and the pages are asm.js's.
 //
 // A skip's next instruction works on the same byte as the skip, on W, or is a GOTO: no bank can be chosen between them
-// (asm.js stops the build if one had to be).
+// (asm.js stops the build if one had to be); { bank: f } has it chosen before the skip.
+//
+// Through FSR: a pointer's low byte goes to FSR and its bit 8 to IRP; { irp: obj } sets it as an object's address asks. What
+// is written through INDF may be any variable, so W is then known to hold none of them.
 
-import { REG, C, Z } from '../device.js';
+import { REG, C, Z, IRP } from '../device.js';
 import { delayCode } from './delay.js';
 
 /** The compiler's own bytes, in the 16 that every bank sees. */
 export const SCRATCH = [0x70, 0x71, 0x72, 0x73];
 const scratch = SCRATCH.map((a) => ({ sfr: a }));
-const STATUS = { sfr: REG.STATUS };
+const STATUS = { sfr: REG.STATUS }, FSR = { sfr: REG.FSR }, INDF = { sfr: 0 };
 const flag = (m) => Math.log2(m);
 const stays = (x) => x.sfr === undefined && !x.obj?.sym?.volatile;
 const same = (x, y) => (x.sfr !== undefined ? x.sfr === y.sfr : x.obj !== undefined && x.obj === y.obj && x.off === y.off);
+
+/** The reading of a byte of either memory (runtime.js READ): its address in the first two of the compiler's bytes, the byte in
+ *  W. In the program memory each byte is a RETLW, and a jump to it comes back with it. */
+export function readingCode() {
+  const [low, high] = scratch, g = new Generator();
+  g.bit('BTFSS', high, 7); g.go('data');
+  g.ins('MOVF', { f: high, d: 'W' }); g.ins('MOVWF', { f: { sfr: REG.PCLATH } });
+  g.ins('MOVF', { f: low, d: 'W' }); g.ins('MOVWF', { f: { sfr: REG.PCL } });
+  g.label('data');
+  g.ins('MOVF', { f: low, d: 'W' }); g.ins('MOVWF', { f: FSR });
+  g.upper(high);
+  g.ins('MOVF', { f: INDF, d: 'W' }); g.ins('RETURN');
+  return g.out;
+}
 
 /** A function's instructions. */
 export function generate({ code }) {
@@ -38,27 +55,31 @@ class Generator {
   ins(op, o = {}) { this.out.push({ op, at: this.at, ...o }); }
   label(l) { this.out.push({ label: l }); this.w = []; }
   local() { return `.${++this.locals}`; }
+  // (a byte written: W's copies of it are old; by INDF, of any variable)
+  wrote(x) { this.w = this.w.filter((y) => 'lit' in y || (x.sfr !== INDF.sfr && !same(x, y))); }
   holds(x) { return this.w.some((y) => ('lit' in x ? y.lit === x.lit : same(x, y))); }
-  byte(a, i) { return 'lit' in a ? { lit: Math.floor(a.lit / 2 ** (8 * i)) & 0xff } : i >= a.size ? { lit: 0 } : a.sfr !== undefined ? { sfr: a.sfr } : { obj: a.obj, off: a.off + i }; }
+  byte(a, i) { return a.addr ? (i > 1 || i >= a.size ? { lit: 0 } : { ref: a.addr, off: a.off, part: i }) : 'lit' in a ? { lit: Math.floor(a.lit / 2 ** (8 * i)) & 0xff } : i >= a.size ? { lit: 0 } : a.sfr !== undefined ? { sfr: a.sfr } : { obj: a.obj, off: a.off + i }; }
 
   load(x) {
     if (this.holds(x)) return;
+    if (x.ref) { this.ins('MOVLW', { k: x }); this.w = []; return; }
     if ('lit' in x) this.ins('MOVLW', { k: x.lit });
     else this.ins('MOVF', { f: x, d: 'W' });
     this.w = stays(x) ? [x] : [];
   }
   store(x) {
     this.ins('MOVWF', { f: x });
-    if (stays(x)) this.w = [...this.w.filter((y) => !same(x, y)), x];
+    this.wrote(x);
+    if (stays(x)) this.w.push(x);
   }
   // (an operation on W: ADDLW…; one on a byte, its result in W or in the byte)
   onW(op, k) { this.ins(op, { k }); this.w = []; }
   on(op, f, d) {
     this.ins(op, { f, d });
-    this.w = d === 'W' ? [] : this.w.filter((y) => !same(f, y));
+    if (d === 'W') this.w = []; else this.wrote(f);
   }
-  clear(x) { this.ins('CLRF', { f: x }); this.w = this.w.filter((y) => !same(x, y)); }
-  bit(op, f, b) { this.ins(op, { f, b }); if (op === 'BCF' || op === 'BSF') this.w = this.w.filter((y) => !same(f, y)); }
+  clear(x) { this.ins('CLRF', { f: x }); this.wrote(x); }
+  bit(op, f, b) { this.ins(op, { f, b }); if (op === 'BCF' || op === 'BSF') this.wrote(f); }
   // the next instruction only if the flag is 1 (or 0)
   ifFlag(m, is) { this.bit(is ? 'BTFSC' : 'BTFSS', STATUS, flag(m)); }
   go(l) { this.ins('GOTO', { l }); }
@@ -84,6 +105,35 @@ class Generator {
     this.ins('MOVLW', { k: 0 }); this.bit('BTFSC', low, 7); this.ins('MOVLW', { k: 0xff });
     this.w = [];
     for (let i = from; i < n; i++) this.store(this.byte(d, i));
+  }
+
+  // ---- through FSR (its low byte: an object is whole in one bank, so no carry goes to bit 8)
+  op_point({ p, base, index, off }) {
+    const from = base ? { ref: base.addr, off, part: 0 } : this.byte(p, 0);
+    if (index) {
+      this.load(this.byte(index, 0));
+      if ('lit' in from || from.ref) this.onW('ADDLW', from.ref ? from : from.lit); else this.on('ADDWF', from, 'W');
+    } else this.load(from);
+    if (!base && off & 0xff) this.onW('ADDLW', off & 0xff);
+    this.store(FSR);
+    if (base) this.out.push({ irp: base.addr }); else this.upper(this.byte(p, 1));
+  }
+  // IRP: bit 0 of an address's high byte
+  upper(x) {
+    if ('lit' in x) { this.bit(x.lit & 1 ? 'BSF' : 'BCF', STATUS, flag(IRP)); return; }
+    this.bit('BCF', STATUS, flag(IRP)); this.bit('BTFSC', x, 0); this.bit('BSF', STATUS, flag(IRP));
+  }
+  op_load({ d, n }) { this.each(n, (i, last) => { this.load(INDF); this.store(this.byte(d, i)); if (!last) this.on('INCF', FSR, 'F'); }); }
+  op_store({ a, n }) { this.each(n, (i, last) => { this.copy(INDF, this.byte(a, i)); if (!last) this.on('INCF', FSR, 'F'); }); }
+  op_fetch({ d, a, n, fn }) {
+    const [low, high] = scratch;
+    this.copy(low, this.byte(a, 0)); this.copy(high, this.byte(a, 1));
+    this.each(n, (i, last) => {
+      this.ins('CALL', { call: fn, reading: true });
+      this.w = [];
+      this.store(this.byte(d, i));
+      if (!last) { this.on('INCF', low, 'F'); this.ifFlag(Z, true); this.on('INCF', high, 'F'); }
+    });
   }
 
   op_and(op) { this.logic(op, 'ANDWF', 'ANDLW'); }
@@ -115,9 +165,10 @@ class Generator {
   }
 
   op_add({ d, a, b, n }) {
-    if (b.lit === 1 && n <= 2 && [...Array(n).keys()].every((i) => same(this.byte(d, i), this.byte(a, i)))) { this.step('INCF', d, n); return; }
+    if (b.lit === 1 && [...Array(n).keys()].every((i) => same(this.byte(d, i), this.byte(a, i)))) { this.step('INCF', d, n); return; }
     if (b.lit === 2 ** (8 * n) - 1 && n === 1 && same(this.byte(d, 0), this.byte(a, 0))) { this.on('DECF', this.byte(d, 0), 'F'); return; }
-    this.each(n, (i, last) => {
+    if (n > 2) { this.long('ADDWF', d, a, b, n); return; }
+    this.each(n, (i) => {
       const x = this.byte(d, i);
       let p = this.byte(a, i), q = this.byte(b, i);
       if (i === 0) {
@@ -128,7 +179,6 @@ class Generator {
         this.store(x);
         return;
       }
-      this.top(last);
       // (the carry added to one of them first: the last byte's own carry is lost)
       if ('lit' in p) [p, q] = [q, p];
       this.carried(p, C, true);
@@ -137,10 +187,11 @@ class Generator {
     });
   }
   op_sub({ d, a, b, n }) {
-    this.each(n, (i, last) => {
+    if (n > 2) { this.long('SUBWF', d, a, b, n); return; }
+    this.each(n, (i) => {
       const x = this.byte(d, i), p = this.byte(a, i), q = this.byte(b, i);
       if (i === 0) this.load(q);
-      else { this.top(last); this.carried(q, C, false); }
+      else this.carried(q, C, false);
       // (p - W; C is 0 when it borrows)
       if ('lit' in p) this.onW('SUBLW', p.lit);
       else if (same(x, p)) { this.on('SUBWF', x, 'F'); return; } else this.on('SUBWF', p, 'W');
@@ -148,7 +199,6 @@ class Generator {
     });
   }
   each(n, fn) { for (let i = 0; i < n; i++) fn(i, i === n - 1); }
-  top(last) { if (!last) throw new Error('pic16-cc: a sum of more than two bytes'); }
   // W = x, and 1 more when the flag is `is`
   carried(x, m, is) {
     this.w = [];
@@ -158,8 +208,31 @@ class Generator {
   }
   step(op, d, n) {
     this.on(op, this.byte(d, 0), 'F');
-    if (n === 2) { this.ifFlag(Z, true); this.on(op, this.byte(d, 1), 'F'); }
+    for (let i = 1; i < n; i++) { this.ifFlag(Z, true); this.on(op, this.byte(d, i), 'F'); }
   }
+  // d = a, then b added to it (or taken from it) in place. The carry goes into b's byte before it is added; where that gives
+  // 256, nothing is added and the carry stays as it is
+  long(op, d, a, b, n) {
+    this.op_mov({ d, a, n });
+    const carry = op === 'ADDWF', takes = carry ? 'BTFSC' : 'BTFSS', not = carry ? 'BTFSS' : 'BTFSC';   // (a borrow is C at 0)
+    for (let i = 0; i < n; i++) {
+      const x = this.byte(d, i), q = this.byte(b, i);
+      if (i === 0) { this.load(q); this.on(op, x, 'F'); continue; }
+      this.w = [];
+      this.load(q);
+      if (q.lit === 0xff) this.bit(not, STATUS, flag(C));
+      else if ('lit' in q) { this.bit(takes, STATUS, flag(C)); this.ins('MOVLW', { k: q.lit + 1 }); } else {
+        this.store(scratch[0]);
+        this.out.push({ bank: x });
+        this.bit(takes, STATUS, flag(C)); this.on('INCFSZ', scratch[0], 'W');
+      }
+      if (q.lit === 0xff) this.preselect(x);
+      this.on(op, x, 'F');
+      this.w = [];
+    }
+  }
+  // (the bank of the byte after a skip, chosen before it)
+  preselect(x) { this.out.splice(-1, 0, { bank: x }); }
 
   // ---- shifts by a constant
   rotate(op, d, n) {
@@ -303,7 +376,8 @@ class Generator {
   }
 }
 
-const SKIPS = ['BTFSC', 'BTFSS', 'DECFSZ', 'INCFSZ'];
+/** The instructions that may skip the next one. */
+export const SKIPS = ['BTFSC', 'BTFSS', 'DECFSZ', 'INCFSZ'];
 // a bit's skip, GOTO a, GOTO b, a:
 function aroundJump(code, i) {
   if (!['BTFSC', 'BTFSS'].includes(code[i - 1]?.op) || code[i + 1]?.op !== 'GOTO' || code[i + 1].next) return false;
