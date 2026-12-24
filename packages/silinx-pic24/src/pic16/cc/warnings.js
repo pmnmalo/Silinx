@@ -86,11 +86,35 @@ function ends(code) {
   return seen.has(code.length - 1);
 }
 
-/** The EEPROM's functions called in the interrupt when the program calls them too: each has the chip's one address register. */
+// whether the interrupts are off at code[i]: a di() before it, and nothing between them that may turn them on, or come from elsewhere
+function guarded(code, i) {
+  for (let j = i - 1; j >= 0; j--) {
+    const { o, name, fn } = code[j];
+    if (o === 'core' && (name === 'di' || name === 'ei')) return name === 'di';
+    if (['label', 'jmp', 'ret'].includes(o) || (o === 'call' && !fn.header)) return false;
+  }
+  return false;
+}
+
+/** The EEPROM's functions called in the interrupt when the program calls them too, its interrupts on: each has the chip's one address register. */
 export function ofEeprom(main, isr, lowered) {
-  const callsOf = (f) => [...reached(f, lowered)].flatMap((g) => [...lowered.get(g).calls].filter(([x]) => x.header === 'xc.h'));
-  if (!callsOf(main).length) return [];
-  return callsOf(isr).map(([f, at]) => ({ at, text: `${f.name} is called in the interrupt, and the program uses the EEPROM too: the interrupt may change the address between the program's giving it and its use: di() before the program's, ei() after` }));
+  const callsOf = (f, off) => [...reached(f, lowered)].flatMap((g) => { const { code } = lowered.get(g); return code.filter((op, i) => op.o === 'call' && op.fn.header === 'xc.h' && !(off && guarded(code, i))); });
+  if (!callsOf(main, true).length) return [];
+  return callsOf(isr).map(({ fn, at }) => ({ at, text: `${fn.name} is called in the interrupt, and the program uses the EEPROM too: the interrupt may change the address between the program's giving it and its use: di() before the program's, ei() after` }));
+}
+
+/** The bit-fields that the program changes by their byte read and written back, with the interrupts on, when the interrupt writes that byte:
+ *  its, theirs: the code of each one's functions. What a pointer reaches is not followed. */
+export function ofFields(its, theirs) {
+  const writes = its.flat().flatMap(({ field, d, n = 1 }) => (field ? [field] : d?.obj ? [{ name: d.obj.name, obj: d.obj, off: d.off, n, exact: true }] : [])), list = [], said = new Set();
+  const meet = (x, w) => x.obj === w.obj && (x.exact && w.exact ? w.off <= x.off && x.off < w.off + (w.n ?? 1) : x.struct === w.struct && x.inner === w.inner);
+  for (const code of theirs) code.forEach(({ back, field, at }, i) => {
+    const w = back && field?.obj.sym.global && !said.has(field.name) && !guarded(code, i) && writes.find((x) => meet(field, x));
+    if (!w) return;
+    said.add(field.name);
+    list.push({ at, text: `${field.name} is changed by reading its byte and writing it back, and the interrupt changes ${w.name === field.name ? 'it' : `${w.name}, in the same byte,`} too: what the interrupt writes in between is lost: di() before and ei() after, or ${w.name === field.name ? 'a variable of its own' : 'the two in different bytes'}` });
+  });
+  return list;
 }
 
 /** The variables that the interrupt changes and the program uses, not volatile: its, theirs: the code of each one's functions. */

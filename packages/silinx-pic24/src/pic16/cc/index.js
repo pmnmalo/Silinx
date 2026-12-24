@@ -18,7 +18,7 @@ import { Parser } from './parse.js';
 import { preprocess } from './pre.js';
 import { READ, Runtime } from './runtime.js';
 import { CompileError, Report } from './report.js';
-import { ofEeprom, ofFunction, ofInterrupt } from './warnings.js';
+import { ofEeprom, ofFields, ofFunction, ofInterrupt } from './warnings.js';
 import { debugOf } from './debug.js';
 import { configurationWord } from './config-word.js';
 
@@ -73,7 +73,10 @@ function build(files, device, report, apart) {
     separate(main, isr, lowered);
   }
   const { order, its } = callOrder(main, isr, lowered), codes = (list) => list.map((f) => lowered.get(f).code);
-  if (isr) for (const w of ofInterrupt(codes([...its]), codes(order.filter((f) => !its.has(f) || f === READ)))) report.warning(w.at, w.text);
+  if (isr) {
+    const both = [codes([...its]), codes(order.filter((f) => !its.has(f) || f === READ))];
+    for (const w of [...ofInterrupt(...both), ...ofFields(...both)]) report.warning(w.at, w.text);
+  }
   for (const f of order) { const x = lowered.get(f); lowered.set(f, { ...x, code: withoutCopies(x.code, f) }); }
   const code = order.map((f) => ({ name: f.name, fn: f, code: f === READ ? readingCode() : generate(lowered.get(f)) }));
   let kept = [];

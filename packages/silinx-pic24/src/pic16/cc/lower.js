@@ -62,6 +62,15 @@ function named(e, obj) {
   return !['rel', 'not', 'and', 'or', 'bin', 'un', 'cast', 'sfr', 'bit'].includes(e.op) || [e.e, e.l, e.r].some((x) => named(x, obj));
 }
 
+// where a bit-field is, for the warnings: its name, its object, its byte there (exact: which one is known), and in its struct
+function whereOf({ name, e: byte }, f) {
+  const names = [name], { off: inner } = byte;
+  let x = byte.e, off = inner;
+  while (x.op === 'member') { names.unshift(x.name); off += x.off; x = x.e; }
+  const c = x.op === 'deref' ? chain(x.e) : { base: x, off: 0, indexes: [] };
+  if (c.base?.op !== 'var') return null;
+  return { name: `${c.base.sym.name}${c.base.type.array ? '[]' : ''}.${names.join('.')}`, obj: objectOf(c.base.sym, f), off: off + c.off, exact: !c.indexes.length, inner, struct: byte.e.type };
+}
 const bitsOf = ({ pos, width }) => (2 ** width - 1) << pos;   // (a bit-field's, in its byte)
 const countsOf = (t) => (t.of.array ? `${t.count} x ${countsOf(t.of)}` : t.count);
 // a variable, or a part of one that is known: its bytes named in the instructions themselves
@@ -182,7 +191,7 @@ class Lowering {
     for (const { off, type, e, pos, width } of items) {
       if (width) {
         const byte = { op: 'member', type: U8, off, e: { op: 'var', type: sym.type, sym, at: e.at }, at: e.at };
-        if (!first({ off, width, e })) this.assignField({ target: { op: 'field', type, e: byte, pos, width }, e, o: null, post: false, at: e.at }, false);
+        if (!first({ off, width, e })) this.assignField({ target: { op: 'field', type, name: '', e: byte, pos, width }, e, o: null, post: false, at: e.at }, false);
         this.release();
         continue;
       }
@@ -475,8 +484,8 @@ class Lowering {
     const { target } = e, { pos, e: byte } = target, all = bitsOf(target), one = target.width === 1 && !needed;
     const direct = isDirect(byte) ? this.marked(this.location(byte).direct, byte) : null;
     let place = null, old = null, src = e.e;
-    const at = () => { if (direct) return direct; this.point(place ?? this.location(byte)); return { sfr: 0, size: 1 }; };
-    const change = (o, k) => { const x = at(); this.emit({ o, d: x, a: x, b: lit(k), n: 1 }); };
+    const field = whereOf(target, this.f), at = () => { if (direct) return direct; this.point(place ?? this.location(byte)); return { sfr: 0, size: 1 }; };
+    const change = (o, k) => { const x = at(); this.emit({ o, d: x, a: x, b: lit(k), n: 1, field }); };
     if (e.o) {
       if (!direct) place = this.location(byte, still(e.by));
       if (!needed && isConst(e.by) && ['|', '^', '&'].includes(e.o) && !target.type.bool) {
@@ -505,7 +514,7 @@ class Lowering {
     const x = at(), now = this.move(this.temp(1), x, 1);
     this.emit({ o: 'and', d: now, a: now, b: lit(~all & 0xff), n: 1 });
     this.emit({ o: 'or', d: now, a: now, b: bits, n: 1 });
-    this.emit({ o: 'mov', d: x, a: now, n: 1 });
+    this.emit({ o: 'mov', d: x, a: now, n: 1, field, back: true });
     return e.post ? old : v;
   }
 

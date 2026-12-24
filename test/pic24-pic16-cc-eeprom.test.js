@@ -103,5 +103,6 @@ test('#10325 the EEPROM\'s errors and warnings, each on its line', () => {
   // (the interrupt and the program share one address register)
   const both = (inIsr, inMain) => top(`unsigned char x;\nvoid __interrupt() isr(void) {\n${inIsr}\n}\nvoid main(void) { ${inMain} }`);
   assert.deepEqual(both('eeprom_write(1, 2);', 'x = eeprom_read(1);'), ['4: eeprom_write is called in the interrupt, and the program uses the EEPROM too: the interrupt may change the address between the program\'s giving it and its use: di() before the program\'s, ei() after']);
+  assert.deepEqual([both('eeprom_write(1, 2);', 'di(); x = eeprom_read(1); eeprom_write(2, x); ei();'), both('di(); eeprom_write(1, 2);', 'x = eeprom_read(1);').length, both('eeprom_write(1, 2);', 'di(); ei(); x = eeprom_read(1);').length, both('eeprom_write(1, 2);', 'di(); if (x) ei(); x = eeprom_read(1);').length], [[], 1, 1, 1]);
   assert.deepEqual([both('eeprom_write(1, 2);', 'x = 1;'), both('INTF = 0;', 'x = eeprom_read(1);')], [[], []]);
 });

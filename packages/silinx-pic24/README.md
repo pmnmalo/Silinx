@@ -196,8 +196,8 @@ else for (const e of r.errors) console.log(`${e.file}:${e.line}: ${e.text}`);
   interrupts off in its sequence alone. The program and the interrupt share one address register: a program that the interrupt may come
   into the middle of puts `di()` and `ei()` around its calls.
 - **Bit-fields**, unsigned or `_Bool`, in bytes: from bit 0, in the byte of the one before where it fits, never over two (at most 8 bits).
-  One of a single bit is set and cleared by one instruction. One of several is its byte read and written back: a bit-field that the interrupt
-  changes is in another byte than the program's of several bits.
+  One of a single bit is set and cleared by one instruction. One of several is its byte read and written back: what the interrupt
+  writes in that byte in between is lost, and it is warned of (but by a pointer): `di()` and `ei()` around it, or two bytes.
 - **What it has not is an error on its line**, never other code: `float`, recursion, pointers to functions, `printf` and assembly.
 - **The interrupt:** `void __interrupt() isr(void)`, one, with `ei()` and `di()`. It keeps W, STATUS, PCLATH, and FSR and the compiler's
   own bytes where it changes them. A function that it and the program both call is there twice, each with its own memory. One that
@@ -209,7 +209,7 @@ else for (const e of r.errors) console.log(`${e.file}:${e.line}: ${e.text}`);
   variable and a register are read and written as often as the program says, and in its order.
 - **Its warnings:** a comparison that is always the same, a constant that does not fit, `=` in a condition, a statement that does
   nothing, a variable read that nothing gives a value, a function that may end without its value, a variable that the interrupt
-  changes and the program uses that is not `volatile`.
+  changes and the program uses that is not `volatile`, a bit-field of several bits in a byte that both write.
 - **For a debugger, `r.debug`:** each line's first instructions, the functions, and the variables with their addresses and types.
 
 Its C is compared with avr-gcc's, by random programs run on both chips' emulators (`test/pic24-pic16-cc-random.test.js`). It is

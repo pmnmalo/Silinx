@@ -185,8 +185,8 @@ export function member(e, name, at) {
   if (!e.type.struct) throw new CompileError(at, `.${name}: what is before it is no struct`);
   const m = e.type.members?.get(name);
   if (!m) throw new CompileError(at, e.type.members ? `${e.type.name} has no member ${name}: it has ${[...e.type.members.keys()].join(', ')}` : `${e.type.name} has no members yet: it is not defined`);
-  const it = { op: 'member', type: m.type, e, off: m.off, const: m.const, volatile: m.volatile, at };
-  return m.width ? { op: 'field', type: m.type, e: { ...it, type: U8 }, pos: m.pos, width: m.width, at } : it;
+  const it = { op: 'member', type: m.type, name, e, off: m.off, const: m.const, volatile: m.volatile, at };
+  return m.width ? { op: 'field', type: m.type, name, e: { ...it, type: U8 }, pos: m.pos, width: m.width, at } : it;
 }
 
 /** A pointer's expression taken apart: { base (the variable it starts from) or root (the pointer), off (the bytes further, a
