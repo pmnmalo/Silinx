@@ -1481,6 +1481,13 @@ PIC16F877A is a device of the bench, on the PICDEM 2 Plus (`picdem2plus`).
   RA0's voltage, 0 to 5 V; its buzzer is said as the frequency on RC2; on RC3 and RC4, pulled up, are a 24LC256 at 0x50
   (erased at the start; a write takes 5 ms, not acknowledging meanwhile) and a TC74 at 0x4D, its temperature 25 °C until
   it is set (`core/bench-picdem-i2c.js`).
+- **The PIC16F62XA and the PICDEM 4** (#10068): the PIC16F627A, PIC16F628A and PIC16F648A run by the same core, each a row of
+  data (`src/pic16/device.js`), from their data sheet (DS40044G): their ports as the configuration word leaves them, the
+  timers, CCP1's PWM, the USART's asynchronous mode, the comparators and their reference, the data EEPROM, the internal
+  oscillator at 4 MHz and 48 kHz. `Picdem4` is Microchip's board around one, from its user's guide (DS51337B): its LEDs,
+  buttons, potentiometers, clocks and jumpers, not its LCD (the messages its second PIC takes are not in the guide) nor its
+  RS-232 port. The chip is the board's choice, the PIC16F628A its first (`pic16Contract`'s `chip` and `board`). They are no
+  board of the bench yet.
 - **The PICDEM 2 Plus on the bench** (`core/bench-emu-picdem.js`): its part has the ports' headers (`RA PORT` to
   `RE PORT`, numbered from 0 as its silkscreen), a hole for each of the 33 port pins at 5 V, and the prototype area's
   nearest +5V and GND, in no connector, which power the breadboard. Drawn as the red board of

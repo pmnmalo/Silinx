@@ -133,6 +133,13 @@ test('#10068 the USART: sent on RB2, received on RB1, at 9600 baud from 4 MHz (S
   assert.deepEqual(texts(mcu.cpu), ['warning: the USART\'s synchronous modes (TXSTA\'s SYNC) are not emulated: RB2 and RB1 stay ports']);
 });
 
+test('#10068 OPTION and TRIS, the older family\'s instructions, load W whatever the bank (section 15); TRIS for a port it has not is none', () => {
+  const mcu = mcuOf([['MOVLW', 0x5a], 0x0062, ['MOVLW', 0xd1], 0x0065, ['BSF', 3, 5], ['MOVLW', 0x3c], 0x0066, 0x0067]);
+  mcu.runTo(20 * US);
+  assert.deepEqual([mcu.get('OPTION_REG'), mcu.get('TRISA'), mcu.get('TRISB')], [0x5a, 0xf1, 0x3c]);
+  assert.deepEqual(texts(mcu.cpu), ['warning: PC 0x0007: no instruction has this opcode (0x0067): done as a NOP']);
+});
+
 // ---- the internal oscillator
 // RB0 toggled for ever, 4 cycles a change: [the time of each change (us)], after `first` lines
 const toggles = (first, until, more = {}) => {

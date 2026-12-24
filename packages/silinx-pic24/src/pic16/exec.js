@@ -100,15 +100,18 @@ function controlOp(cpu, op) {
       return;
     case 0x0063: cpu.sleep(); return;                        // SLEEP
     case 0x0064: cpu.clearWatchdog(); return;                // CLRWDT
-    default: unknown(cpu, op);
+    default:
+      if (cpu.device.older && LOADS[op]) cpu.wr(LOADS[op], cpu.w);   // OPTION, TRIS
+      else unknown(cpu, op);
   }
 }
 
-// OPTION (0x0062) and TRIS (0x0065 to 0x0067), an older family's, which the data sheet says not to use (section 15.0);
-// the rest is no instruction
+// OPTION (0x0062) and TRIS (0x0065 to 0x0067), an older family's: the PIC16F62XA's have them (`older`: DS40044G section 15),
+// the PIC16F87XA's data sheet says not to use them (DS39582C section 15.0); the rest is no instruction
+const LOADS = { 0x0062: 0x81, 0x0065: 0x85, 0x0066: 0x86 };   // (OPTION_REG, TRISA, TRISB, whatever the bank)
 const OLDER = { 0x0062: 'OPTION', 0x0065: 'TRIS PORTA', 0x0066: 'TRIS PORTB', 0x0067: 'TRIS PORTC' };
 function unknown(cpu, op) {
-  const what = OLDER[op] ? `${OLDER[op]} is not in the PIC16F87XA's instruction set` : 'no instruction has this opcode';
+  const what = OLDER[op] && !cpu.device.older ? `${OLDER[op]} is not in the PIC16F87XA's instruction set` : 'no instruction has this opcode';
   const h = (v, n) => v.toString(16).toUpperCase().padStart(n, '0');
   cpu.say('warning', `PC 0x${h(cpu.pc, 4)}: ${what} (0x${h(op, 4)}): done as a NOP`, `opcode-${op}`);
 }

@@ -242,8 +242,6 @@ const USES = {
   "the comparators (CMCON's CM) are not emulated: their outputs stay 0": 'os comparadores (CM de CMCON) não são emulados: as suas saídas ficam a 0',
   "the comparators' voltage reference (CVRCON's CVREN) is not emulated": 'a referência de tensão dos comparadores (CVREN de CVRCON) não é emulada',
   "the Parallel Slave Port (TRISE's PSPMODE) is not emulated: PORTD and PORTE stay ports": 'o Parallel Slave Port (PSPMODE de TRISE) não é emulado: PORTD e PORTE continuam portos',
-  "the USART's synchronous modes (TXSTA's SYNC) are not emulated: RC6 and RC7 stay ports": 'os modos síncronos da USART (SYNC de TXSTA) não são emulados: RC6 e RC7 continuam portos',
-  "Timer1's own crystal (T1CON's T1OSCEN) is not emulated: its clock is RC1's level, given from outside": 'o cristal próprio do Timer1 (T1OSCEN de T1CON) não é emulado: o seu relógio é o nível de RC1, dado de fora',
   // packages/silinx-msp430/src/system.js
   'the CRC module (CRCDI, CRCINIRES) is not emulated: no checksum is computed': 'o módulo CRC (CRCDI, CRCINIRES) não é emulado: nenhuma soma de verificação é calculada',
   "LPM3.5 and LPM4.5 (PMMCTL0's PMMREGOFF) are not emulated: the device goes into LPM3 or LPM4": 'LPM3.5 e LPM4.5 (PMMREGOFF de PMMCTL0) não são emulados: o dispositivo entra em LPM3 ou LPM4',
@@ -380,6 +378,8 @@ const WARNINGS = {
   'the LCD was written while busy (its busy flag set): the write is ignored': 'o LCD foi escrito enquanto estava ocupado (a sua flag busy a 1): a escrita é ignorada',
   "{} program word(s) beyond the flash's end (0x{}) ignored": '{1} palavra(s) de programa para lá do fim da flash (0x{2}) ignorada(s)',
   // the PIC16F877A
+  "the USART's synchronous modes (TXSTA's SYNC) are not emulated: {} and {} stay ports": 'os modos síncronos da USART (SYNC de TXSTA) não são emulados: {1} e {2} continuam portos',
+  "Timer1's own crystal (T1CON's T1OSCEN) is not emulated: its clock is {}'s level, given from outside": 'o cristal próprio do Timer1 (T1OSCEN de T1CON) não é emulado: o seu relógio é o nível de {1}, dado de fora',
   "{} is {}'s in the configuration word: the program does not drive it": '{1} está reservado na palavra de configuração ({2}): o programa não o controla',
   'PC 0x{}: a ninth return address on the 8-level stack: the oldest one is overwritten': 'PC 0x{1}: um nono endereço de retorno na pilha de 8 níveis: o mais antigo é substituído',
   'PC 0x{}: a return with no return address on the stack': 'PC 0x{1}: um retorno sem endereço de retorno na pilha',
@@ -399,10 +399,17 @@ const WARNINGS = {
   'an I2C bus collision (BCLIF): {}; is each line pulled up?': 'uma colisão no barramento I2C (BCLIF): {1}; cada linha tem a sua resistência de pull-up?',
   'the MSSP received a byte with the last one unread in SSPBUF: it is lost (SSPOV)': 'o MSSP recebeu um byte com o último por ler em SSPBUF: perde-se (SSPOV)',
   'CCP{} in {} mode (CCP{}M {}) is not emulated: {} stays a port': 'o modo {2} do CCP{1} (CCP{3}M {4}) não é emulado: {5} continua um porto',
-  "CCP{}'s PWM runs with {} an input in TRISC: the pin does not show it": 'o PWM do CCP{1} corre com {2} como entrada em TRISC: o pino não o mostra',
+  "CCP{}'s PWM runs with {} an input in {}: the pin does not show it": 'o PWM do CCP{1} corre com {2} como entrada em {3}: o pino não o mostra',
   "{} program word(s) wider than 14 bits: is the .hex another family's?": '{1} palavra(s) de programa com mais de 14 bits: o .hex é de outra família?',
-  "{} word(s) outside the PIC16F877A's memories ignored": '{1} palavra(s) fora das memórias do PIC16F877A ignorada(s)',
-  'no configuration word ({}) in the .hex: the erased one is used (the RC oscillator, the watchdog on, RB3 kept for low-voltage programming)': 'nenhuma palavra de configuração ({1}) no .hex: é usada a apagada (o oscilador RC, o watchdog ligado, RB3 reservado para a programação de baixa tensão)',
+  "{} word(s) outside the {}'s memories ignored": '{1} palavra(s) fora das memórias do {2} ignorada(s)',
+  'no configuration word ({}) in the .hex: the erased one is used (the RC oscillator, the watchdog on, {} kept for low-voltage programming)': 'nenhuma palavra de configuração ({1}) no .hex: é usada a apagada (o oscilador RC, o watchdog ligado, {2} reservado para a programação de baixa tensão)',
+  // the PIC16F62XA's comparators and EEPROM, the PICDEM 4 (#10068)
+  "the voltage reference on RA2 (VRCON's VROE) is not shown outside the device: RA2 has no output": 'a tensão de referência em RA2 (VROE de VRCON) não é mostrada fora do dispositivo: RA2 não tem saída',
+  "EECON1's WR set with WREN 0: the EEPROM is not written": 'WR de EECON1 posto a 1 com WREN a 0: a EEPROM não é escrita',
+  "EECON1's WR set without 55h and AAh written to EECON2 right before it, with no interrupt between: the EEPROM is not written": 'WR de EECON1 posto a 1 sem 55h e AAh escritos em EECON2 imediatamente antes, sem uma interrupção no meio: a EEPROM não é escrita',
+  "EEADR 0x{} is past the {}'s {} bytes of EEPROM: it reads as 0 and is not written": 'EEADR 0x{1} está para lá dos {3} bytes de EEPROM do {2}: lê-se 0 e não é escrita',
+  "the configuration word's oscillator is {}, which needs {}: the PICDEM 4 has none as it comes, and the real one would not run": 'o oscilador da palavra de configuração é {1}, que precisa de {2}: a PICDEM 4 não o traz de origem, e a real não correria',
+  "the configuration word's oscillator is RC, which needs the jumper J14 on: the real PICDEM 4 would not run": 'o oscilador da palavra de configuração é RC, que precisa do jumper J14 posto: a PICDEM 4 real não correria',
   // packages/silinx-msp430/src
   'reset: {}': 'reset: {1}',
   '{} has no bit clock (its clock {} stopped): its START waits': '{1} não tem relógio de bit (o seu relógio {2} parado): o seu START espera',
@@ -475,6 +482,7 @@ const WARNING_PARTS = {
   'a RAM image': 'uma imagem na RAM', 'a flash update': 'uma atualização da flash', other: 'outro',
   'center-aligned PWM': 'PWM alinhado ao centro', 'variable frequency': 'frequência variável', 'external input': 'entrada externa',
   'low-voltage programming (LVP)': 'programação de baixa tensão (LVP)', 'the in-circuit debugger': 'o depurador no circuito (ICD)',
+  'a crystal (Y3)': 'um cristal (Y3)', 'an oscillator (Y1)': 'um oscilador (Y1)',
   program: 'programa', information: 'informação',
   // a Cortex-M's faults and lockups
   '{} at {} with a priority that cannot preempt': '{1} em {2} com uma prioridade que não pode interromper',

@@ -90,7 +90,7 @@ test('#5499 the console\'s line of a run, in Portuguese: every engine\'s, one de
 const SAID = /(['`])((?:\\.|(?!\1)[^\\\n])*?(?:is|are) not (?:simulated|emulated)(?:\\.|(?!\1)[^\\\n])*?)\1/g;
 function usesOf(file) {
   const code = read(file).split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join('\n');
-  return [...code.matchAll(SAID)].map((m) => m[2].replace(/\\(.)/g, '$1').replace(/^\$\{this\.name\}/, /spi/.test(file) ? 'SPI1' : 'I2C1').replace(/\$\{k\}/g, '0'));
+  return [...code.matchAll(SAID)].map((m) => m[2].replace(/\\(.)/g, '$1').replace(/^\$\{this\.name\}/, /spi/.test(file) ? 'SPI1' : 'I2C1').replace(/\$\{k\}/g, '0').replace(/\$\{pin\}/, 'RB7'));
 }
 
 test('#5499 a use of what an engine leaves out: every warning in Portuguese, as the console says it', () => {

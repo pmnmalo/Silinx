@@ -3,13 +3,16 @@
 // at 1 (pulled() says so). Alone, its oscillator's frequency and its supply are given; or on Microchip's PICDEM 2 Plus, that of 2002
 // (`board: 'picdem2plus'`): its LEDs, buttons, LCD and crystals around it, its serial EEPROM and its thermal
 // sensor (core/bench-picdem-i2c.js), its potentiometer, its S1 and its sensor's temperature inputs too: ~R16 (0 to 1),
-// ~MCLR (0 pressed), ~TC74 (°C).
+// ~MCLR (0 pressed), ~TC74 (°C). Or a PIC16F62XA (`chip`, #10068), alone or on the PICDEM 4 (`board: 'picdem4'`, the
+// PIC16F628A unless another of its chips is given): its LEDs and buttons, its four potentiometers' inputs ~R33, ~R34, ~R15
+// and ~R12 (0 to 1). No kind of the bench has these yet (core/bench-kinds.js).
 //
 //   const node = pic16Contract({ firmware: { name: 'pic/blink.hex', data: text }, fosc: 4e6 });
 //   const node = pic16Contract({ firmware, board: 'picdem2plus' });     // picdemOf(its scheduler's node): the board
+//   const node = pic16Contract({ firmware, board: 'picdem4', chip: 'PIC16F648A' });
 //
 // Isomorphic ES module, no DOM.
-import { Pic16Node, Picdem2Plus, PICDEM_2_PLUS } from '../packages/silinx-pic24/src/pic16/index.js';
+import { Pic16Node, Picdem2Plus, PICDEM_2_PLUS, Picdem4, PICDEM_4, device } from '../packages/silinx-pic24/src/pic16/index.js';
 import { ContractNode } from './bench-contract.js';
 import { analogPin, runWithVolts } from './bench-analog.js';
 import { PicdemI2c, TC74_RANGE } from './bench-picdem-i2c.js';
@@ -32,27 +35,75 @@ export const PICDEM_FIDELITY = [
   { kind: 'omits', text: 'S1 held (a press is one reset), the jumpers (all fitted but J7), the pins\' voltages and currents' },
 ];
 
-// (the PICDEM 2 Plus's inputs that are no pin of the device's ports: S1, R16's turn and the TC74's temperature)
-const PICDEM_CONTROLS = ['~MCLR', '~R16', '~TC74'];
+/** The PIC16F62XA's, `chip` its name (#10068). */
+const f62xaFidelity = (chip) => [
+  { kind: 'models', text: `the ${chip} instruction by instruction at Fosc / 4: its ports, Timer0, Timer1 and Timer2, CCP1's PWM, the USART's asynchronous mode, the comparators and their reference, the data EEPROM, the internal oscillator at 4 MHz and 48 kHz, interrupts, Sleep, resets and configuration word, from its data sheet (DS40044G), not yet checked against MPLAB X's simulator` },
+  ...PIC16_FIDELITY.slice(1, 4),
+  { kind: 'approximates', text: 'the comparators, ideal and at once; an EEPROM write, its typical 4 ms' },
+  { kind: 'omits', text: 'CCP1\'s capture and compare modes, the USART\'s synchronous modes, the reference\'s voltage on RA2 outside the device, the clock out on RA6' },
+];
+const PINS_OMITTED = { kind: 'omits', text: 'MCLR held (its fall is one reset), Timer1\'s own crystal, the pins\' voltages and currents' };
+const picdem4Fidelity = (chip) => [
+  ...f62xaFidelity(chip),
+  { kind: 'models', text: 'the PICDEM 4 around it, from its user\'s guide (DS51337B): the LEDs on RA0 to RA3 and RB4 to RB7, S1, S2 and S3 with their pull-ups, the potentiometers on RA0 to RA3, the RC oscillator, Timer1\'s 32.768 kHz crystal' },
+  { kind: 'approximates', text: 'the RC oscillator, 2 MHz; a button, with no bounce' },
+  { kind: 'omits', text: 'the LCD and the RS-232 port, S2 held as MCLR (a press is one reset), one part\'s load on another of its pin, the pins\' voltages and currents' },
+];
+
+// the boards: their chips (the first unless another is given), their oscillator, the inputs that are no pin of the device's
+// ports, their model around a device, and what a voltage pin's value does on it (false: the device's own pin's voltage)
+const BOARDS = {
+  // (S1, R16's turn and the TC74's temperature)
+  picdem2plus: { chips: ['PIC16F877A'], fosc: PICDEM_2_PLUS.fosc, controls: ['~MCLR', '~R16', '~TC74'], fidelity: () => PICDEM_FIDELITY,
+    make: (mcu) => ({ picdem: new Picdem2Plus(mcu), i2c: new PicdemI2c(mcu) }),
+    // (RA0 let go, the potentiometer's again)
+    set({ picdem, i2c }, pin, v) {
+      if (pin === 'MCLR') picdem.button(PICDEM_2_PLUS.reset, v === 0);
+      else if (pin === 'R16') picdem.setPotentiometer(v ?? 0.5);
+      else if (pin === 'TC74') i2c.setTemperature(v ?? TC74_RANGE.rest);
+      else if (v == null && pin === PICDEM_2_PLUS.analog.R16) picdem.setPotentiometer(picdem.potentiometer);
+      else return false;
+      return true;
+    } },
+  picdem4: { chips: PICDEM_4.chips, fosc: PICDEM_4.fosc, controls: Object.keys(PICDEM_4.analog).map(analogPin), fidelity: picdem4Fidelity,
+    make: (mcu) => ({ picdem: new Picdem4(mcu), i2c: null }),
+    set({ picdem }, pin, v) {
+      const of = Object.entries(PICDEM_4.analog).find(([, p]) => p === pin)?.[0];
+      if (pin in PICDEM_4.analog) picdem.setPotentiometer(pin, v ?? 0.5);
+      else if (v == null && of) picdem.setPotentiometer(of, picdem.turned[of]);
+      else return false;
+      return true;
+    } },
+};
+// (what is asked for: the board, the chip's row of silinx-pic24, its fidelity)
+function setOf({ board, chip }) {
+  const b = board ? BOARDS[board] : null, name = chip ?? b?.chips[0] ?? 'PIC16F877A';
+  if (board && !b) throw new Error(`no PIC16 board '${board}'`);
+  const row = Object.values(device).find((d) => d?.name === name);
+  if (!row) throw new Error(`no PIC16 '${name}'`);
+  if (b && !b.chips.includes(name)) throw new Error(`the board '${board}' takes no ${name} (${b.chips.join(', ')})`);
+  return { b, row, fidelity: b ? b.fidelity(name) : name === 'PIC16F877A' ? PIC16_FIDELITY : [...f62xaFidelity(name), PINS_OMITTED] };
+}
 
 // the device as an engine with the contract's run of its own. A firmware not read: finished at once, why logged
 class Pic16Engine {
-  constructor({ firmware, fosc, vdd, board = null }) {
-    if (board && board !== 'picdem2plus') throw new Error(`no PIC16 board '${board}'`);
+  constructor({ firmware, fosc, vdd, b, row }) {
     this.finished = null;
     this.log = [];
     try {
       if (!/\.hex$/i.test(String(firmware?.name ?? ''))) throw new Error(`${firmware?.name ?? 'no firmware'} is not a .hex`);
-      this.pic = new Pic16Node({ hex: String(firmware.data ?? ''), fosc, vdd, pulls: true });
+      this.pic = new Pic16Node({ device: row, hex: String(firmware.data ?? ''), fosc, vdd, pulls: true });
     } catch (e) {
       this.finished = 'error';
       this.log.push({ kind: 'error', time: 0, text: `its firmware ${firmware?.name ?? ''}: ${e.message}` });
-      this.pic = new Pic16Node({ fosc, vdd, pulls: true });
+      this.pic = new Pic16Node({ device: row, fosc, vdd, pulls: true });
     }
-    this.picdem = board ? new Picdem2Plus(this.pic.mcu) : null;
-    this.i2c = board ? new PicdemI2c(this.pic.mcu) : null;
+    this.board = b;
+    this.parts = b?.make(this.pic.mcu) ?? null;
+    this.picdem = this.parts?.picdem ?? null;
+    this.i2c = this.parts?.i2c ?? null;
     // (its analog pins' voltages too, a circuit's: core/bench-analog.js)
-    this.inputs = [...this.pic.pins, ...this.pic.analogPins.map(analogPin), ...(board ? PICDEM_CONTROLS : [])];
+    this.inputs = [...this.pic.pins, ...this.pic.analogPins.map(analogPin), ...(b?.controls ?? [])];
     this.outputs = this.pic.pins;
   }
 
@@ -66,25 +117,19 @@ class Pic16Engine {
     if (this.finished) return { outputs: [], t: t1 };
     return runWithVolts((t, e) => this.pic.run(t, e), t1, inputEvents, (pin, v) => this.setVolts(pin, v));
   }
-  // (a voltage pin's: the board's S1 and temperature too; RA0 let go, the potentiometer's again)
-  setVolts(pin, v) {
-    if (!this.picdem) this.pic.setAnalog(pin, v);
-    else if (pin === 'MCLR') this.picdem.button(PICDEM_2_PLUS.reset, v === 0);
-    else if (pin === 'R16') this.picdem.setPotentiometer(v ?? 0.5);
-    else if (pin === 'TC74') this.i2c.setTemperature(v ?? TC74_RANGE.rest);
-    else if (v == null && pin === PICDEM_2_PLUS.analog.R16) this.picdem.setPotentiometer(this.picdem.potentiometer);
-    else this.pic.setAnalog(pin, v);
-  }
+  // (a voltage pin's: a board's part's, else the device's pin's)
+  setVolts(pin, v) { if (!this.board?.set(this.parts, pin, v)) this.pic.setAnalog(pin, v); }
   messages() { return [...this.log.splice(0), ...(this.finished ? [] : this.pic.messages())]; }
 }
 
-/** A PIC16F877A behind the contract. firmware: { name, data } (a .hex's text); fosc: its oscillator (Hz, up to 20 MHz);
- *  volts: its supply, its pins' level; board: 'picdem2plus', its oscillator and its supply that board's. Its state its inputs, replayed on a new engine. */
-export const pic16Contract = ({ firmware, board = null, fosc = PICDEM_2_PLUS.fosc, volts = 5 }) => new ContractNode({
-  make: () => new Pic16Engine({ firmware, board, fosc: board ? PICDEM_2_PLUS.fosc : fosc, vdd: board ? 5 : volts }), volts: board ? 5 : volts,
-  fidelity: board ? PICDEM_FIDELITY : PIC16_FIDELITY,
-});
+/** A PIC16 behind the contract. firmware: { name, data } (a .hex's text); chip: 'PIC16F877A' (unless its board has another),
+ *  'PIC16F627A', 'PIC16F628A' or 'PIC16F648A'; fosc: its oscillator (Hz, up to 20 MHz); volts: its supply, its pins' level;
+ *  board: 'picdem2plus' or 'picdem4', its oscillator and its supply that board's. Its state its inputs, replayed on a new engine. */
+export function pic16Contract({ firmware, board = null, chip = null, fosc = PICDEM_2_PLUS.fosc, volts = 5 }) {
+  const { b, row, fidelity } = setOf({ board, chip });
+  return new ContractNode({ make: () => new Pic16Engine({ firmware, b, row, fosc: b?.fosc ?? fosc, vdd: b ? 5 : volts }), volts: b ? 5 : volts, fidelity });
+}
 
-/** The board's model (silinx-pic24's Picdem2Plus) of a node of the scheduler (its NodeEngine, around pic16Contract's), or
+/** The board's model (silinx-pic24's Picdem2Plus or Picdem4) of a node of the scheduler (its NodeEngine, around pic16Contract's), or
  *  null. */
 export const picdemOf = (adapter) => adapter?.node?.engine?.picdem ?? null;
