@@ -46,7 +46,10 @@ const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf
 // 160.3 MB, the zip 52.4 MB (2026-12-08)
 // zipMB 54 → 56 (#7860, Pedro's decision): the zip at 52.4 MB of its 54 MB, room for about two more MB-sized additions
 // (2026-12-08)
-const BUDGET = { zipMB: 56, appMB: 166 };
+// appMB 166 → 172 (#10177, Pedro's decision): the repository's own files grew by 6.4 MB since 2026-12-08 (core/ 2.1, the
+// CHANGELOG 1.3, packages/ 1.3, docs/ 0.8, web/ 0.7…; no dependency changed version) and took the unzipped app to 166.7 MB,
+// the zip 54.5 MB, within its 56 MB (2026-12-24)
+const BUDGET = { zipMB: 56, appMB: 172 };
 
 const has = (cmd) => { try { execFileSync(cmd, ['-v'], { stdio: 'ignore' }); return true; } catch { return false; } };
 const SKIP = process.platform === 'win32' ? 'the release is packaged on Linux (zip): not on Windows'
