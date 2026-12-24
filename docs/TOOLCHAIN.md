@@ -309,18 +309,21 @@ not compress the `.bit` (the part's whole, 2.2 MB, both flows').
 <!-- xc7-vivado-comparison: end -->
 
 These ratios compare nextpnr's estimate of its own placement with Vivado's timing of Vivado's placement: they mix the two
-placements' quality with the two timing models'. How far nextpnr's estimate is from Vivado's on the **same** placed and
-routed design is measured apart (#9216): `scripts/xc7-timing-vivado.mjs --routed` fixes nextpnr's placement in Vivado (as
-`--placement` does, #3803), then each net's routing as nextpnr routed it (its PIPs as Vivado's `FIXED_ROUTE`, the nodes found
-from Project X-Ray's tile wires, the net from its driver's site pin), lets `route_design` route only what nextpnr's routing
-could not give (the constants' nets, a route through a LUT or a flip-flop, a route Vivado refuses: counted), and times the
-result: its Fmax and nextpnr's critical path of each clock between the same two cells, against nextpnr's estimate of that
-very run (seed 1, not the application's best of seeds). The boards: those above, the Arty A7's -35 and -100, the Cmod A7-35T,
-the Zybo Z7's and the Arty Z7's -10 and -20. Its numbers go to `packages/silinx-fpga/research/xc7/vivado-timing.json`
-(each design's `nextpnrRouting`), checked by `test/xc7-timing-routed.test.js`, which skips until they are recorded; until
-then the 7-series' timing remains nextpnr's estimate, its error on its own designs not yet measured. The weekly Vivado
-tests measure it (`test/vivado/estimate.test.js`: blinky on the Basys 3 first, the others only when Vivado keeps nextpnr's
-routes there), the numbers in the run's artifact `xc7-routed-timing`, until they are recorded.
+placements' quality with the two timing models'. How far nextpnr's estimate is from Vivado's on the **same** placed and routed
+design is measured apart (#9216): `scripts/xc7-timing-vivado.mjs --routed` gives Vivado nextpnr's own cells, not the
+synthesis's (nextpnr splits a carry chain and packs it again at other bits, adds LUTs that pass a signal to it, and permutes
+the LUTs' inputs: each LUT's pins are locked as it chose them, `LOCK_PINS`), fixes their placement (as `--placement` does,
+#3803), then each net's routing as nextpnr routed it (its PIPs as Vivado's `FIXED_ROUTE`, the nodes found from Project X-Ray's
+tile wires, the net from its driver's site pin), lets `route_design` route only what nextpnr's routing could not give (the
+constants' nets, a carry chain's from slice to slice, a LUT RAM's, a route through a LUT or a flip-flop, a net with a cell
+Vivado did not place where nextpnr did, a route Vivado refuses: counted, Vivado's own errors printed), and times the result:
+its Fmax and nextpnr's critical path of each clock between the same two cells, against nextpnr's estimate of that very run
+(seed 1, not the application's best of seeds). The boards: those above, the Arty A7's -35 and -100, the Cmod A7-35T, the Zybo
+Z7's and the Arty Z7's -10 and -20. Its numbers go to `packages/silinx-fpga/research/xc7/vivado-timing.json` (each design's
+`nextpnrRouting`), checked by `test/xc7-timing-routed.test.js`, which skips until they are recorded; until then the 7-series'
+timing remains nextpnr's estimate, its error on its own designs not yet measured. The weekly Vivado tests measure it
+(`test/vivado/estimate.test.js`: blinky on the Basys 3 first, the others only when Vivado keeps nextpnr's routes there), the
+numbers in the run's artifact `xc7-routed-timing`, until they are recorded.
 
 How closely a delay per wire class can follow Vivado's routing at all, from the Basys 3's recorded connections (8,300, on
 Vivado's own routes, #3516): fitted on every example together, it is within 6 % of Vivado's summed delay on each clocked

@@ -522,17 +522,17 @@ proc get_property {p o} { global props; if {$p eq "NAME"} { return $o }; return 
 proc get_sites {args} { global sites; return [dict get $sites [lindex $args end]] }
 proc get_cells {args} { if {[string match *LOC* [lindex $args end]]} { return {io1 io2} }; return [list {u.cnt[16]$x} mem bad far] }
 proc place_cell {c sb} { global placed; if {$c eq "bad"} { error "illegal\\nplacement" }; lappend placed "$c $sb" }
-proc set_property {p v c} { global placed; lappend placed "$p $c" }
+proc set_property {p v c} { global placed; lappend placed [expr {$p eq "LOCK_PINS" ? "$p $v $c" : "$p $c"}] }
 `;
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-3803-'));
   try {
-    fs.writeFileSync(path.join(dir, 'placement.txt'), 'u.cnt[16]$x\t10\t143\tSLICE\t1\t0\tC6LUT\nmem\t20\t50\tRAMB18\t0\t1\tRAMB18E1\nnone\t10\t143\tSLICE\t0\t0\tAFF\nfar\t99\t99\tSLICE\t0\t0\tAFF\nbad\t10\t143\tSLICE\t0\t0\tAFF\n');
+    fs.writeFileSync(path.join(dir, 'placement.txt'), 'u.cnt[16]$x\t10\t143\tSLICE\t1\t0\tC6LUT\tI0:A4 I1:A1\nmem\t20\t50\tRAMB18\t0\t1\tRAMB18E1\nnone\t10\t143\tSLICE\t0\t0\tAFF\nfar\t99\t99\tSLICE\t0\t0\tAFF\nbad\t10\t143\tSLICE\t0\t0\tAFF\n');
     // (its standard output with CRLF on every system, as on Windows: #4371's case wherever the test runs)
     fs.writeFileSync(path.join(dir, 'run.tcl'), `fconfigure stdout -translation crlf\ncd {${dir}}\n${stubs}${block}puts [join $placed \\n]\n`);
     // (Tcl writes its lines with CRLF on Windows, #4371: its outputs read with LF)
     const lf = (text) => text.replace(/\r\n/g, '\n');
     const out = lf(execFileSync('tclsh', [path.join(dir, 'run.tcl')], { encoding: 'utf8' }));
-    assert.deepEqual(out.trim().split('\n'), ['u.cnt[16]$x SLICE_X13Y143/C6LUT', 'IS_BEL_FIXED u.cnt[16]$x', 'IS_LOC_FIXED u.cnt[16]$x',
+    assert.deepEqual(out.trim().split('\n'), ['LOCK_PINS I0:A4 I1:A1 u.cnt[16]$x', 'u.cnt[16]$x SLICE_X13Y143/C6LUT', 'IS_BEL_FIXED u.cnt[16]$x', 'IS_LOC_FIXED u.cnt[16]$x',
       'mem RAMB18_X1Y21/RAMB18E1', 'IS_BEL_FIXED mem', 'IS_LOC_FIXED mem']);
     assert.equal(lf(fs.readFileSync(path.join(dir, 'placement.xdc'), 'utf8')), [
       'set_property BEL C6LUT [get_cells -hierarchical -filter {NAME == "u.cnt[16]$x"}]', 'set_property LOC SLICE_X13Y143 [get_cells -hierarchical -filter {NAME == "u.cnt[16]$x"}]',

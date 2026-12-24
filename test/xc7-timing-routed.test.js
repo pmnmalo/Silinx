@@ -8,9 +8,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { wireOf, pipOf, routingLines, ROUTING_TCL, ROUTE_TCL, SAME_PATHS_TCL, routingCounts, routingProblems, routesKept, samePathLines, samePathNumbers, nextpnrRun, routedRows, routedTable, boardOrder, routedVerdict } from '../scripts/xc7-timing-routed.mjs';
-import { measureTcl, mergeMeasurement, routedOut, designNumbers, selectDesigns, placementArgs, nextpnrFailure, BOARDS, TARGETS, OUTPUTS } from '../scripts/xc7-timing-vivado.mjs';
+import { routedNetlist, placementProblems, vivadoErrors, wireOf, pipOf, routingLines, ROUTING_TCL, ROUTE_TCL, SAME_PATHS_TCL, routingCounts, routingProblems, routesKept, samePathLines, samePathNumbers, nextpnrRun, routedRows, routedTable, boardOrder, routedVerdict } from '../scripts/xc7-timing-routed.mjs';
+import { measureTcl, placementLines, edifScript, mergeMeasurement, routedOut, designNumbers, selectDesigns, placementArgs, nextpnrFailure, BOARDS, TARGETS, OUTPUTS } from '../scripts/xc7-timing-vivado.mjs';
 import { xc7ParArgs } from '../packages/silinx-fpga/src/open-flow-xc7.js';
+import { yosysNode } from '../packages/silinx-fpga/src/node.js';
 import { parseTimingPaths, parseRoutes, nextpnrPathSplit } from '../scripts/xc7-timing-parse.mjs';
 import { MEASURED, fitWires } from '../scripts/xc7-timing-fit.mjs';
 import { resolveBoard } from '../core/devices.js';
@@ -60,10 +61,10 @@ test('#9216 nextpnr\'s wires and PIPs: a tile\'s wire, a site\'s wire, a PIP\'s 
 
 test('#9216 nextpnr\'s routing for Vivado: each net\'s root at its driver\'s site pin and its tree\'s edges; constants, route-throughs and a site\'s own nets left out', () => {
   const r = routingLines(JSON.stringify(ROUTED));
-  assert.deepEqual(r.nets.map((n) => n.name), ['carry', 'cnt[0]', 'lost']);
-  assert.deepEqual(r.left, { const: 1, routethru: 1, format: 1 });
-  assert.deepEqual(r.nets[1].root, { gx: 10, gy: 5, wire: 'CLBLL_LL_AQ', sgx: 10, sgy: 5, prefix: 'SLICE', sx: 0, sy: 0, pin: 'AQ' });
-  assert.equal(r.text, ['NET\tcarry', 'R\t10\t6\tCLBLL_LL_COUT\t10\t6\tSLICE\t0\t0\tCOUT', 'E\t10\t5\tCLBLL_LL_CIN\t10\t6\tCLBLL_LL_COUT',
+  assert.deepEqual(r.nets.map((n) => n.name), ['cnt[0]', 'lost']);
+  assert.deepEqual(r.left, { const: 1, routethru: 1, format: 1, cascade: 1 });
+  assert.deepEqual(r.nets[0].root, { gx: 10, gy: 5, wire: 'CLBLL_LL_AQ', sgx: 10, sgy: 5, prefix: 'SLICE', sx: 0, sy: 0, pin: 'AQ' });
+  assert.equal(r.text, [
     'NET\tcnt[0]', 'R\t10\t5\tCLBLL_LL_AQ\t10\t5\tSLICE\t0\t0\tAQ', 'E\t11\t5\tLOGIC_OUTS_L4\t10\t5\tCLBLL_LL_AQ', 'E\t11\t5\tNL1BEG0\t11\t5\tLOGIC_OUTS_L4',
     'E\t11\t5\tIMUX_L1\t11\t5\tNL1END_S3_0', 'E\t11\t5\tIMUX_L2\t11\t5\tLOGIC_OUTS_L4',
     'NET\tlost', 'R\t10\t6\tCLBLL_LL_DQ\t10\t6\tSLICE\t0\t0\tDQ', 'E\t11\t6\tLOGIC_OUTS_L7\t10\t6\tCLBLL_LL_DQ', ''].join('\n'));
@@ -71,12 +72,23 @@ test('#9216 nextpnr\'s routing for Vivado: each net\'s root at its driver\'s sit
   assert.deepEqual(routingLines(ROUTED).text, r.text);
   assert.deepEqual(routingLines({ modules: { top: { netnames: {} } } }), { nets: [], text: '', left: {} });
   // a net's name with a tab would break routing.txt's lines
-  assert.throws(() => routingLines({ modules: { top: { netnames: { 'a\tb': ROUTED.modules.top.netnames['cnt[0]'] } } } }), /a net's name with a tab or a newline/);
+  assert.throws(() => routingLines({ modules: { top: { netnames: { 'a\tb': ROUTED.modules.top.netnames['cnt[0]'] } } } }), /a net's or a cell's name with a tab or a newline/);
+  // each net with its driver's cell; a LUT RAM's net left out (Vivado places its cells)
+  const net = ROUTED.modules.top.netnames['cnt[0]'];
+  const cells = { cnt_reg: { type: 'SLICE_FFX', attributes: { X_ORIG_TYPE: 'FDRE' }, port_directions: { Q: 'output', D: 'input' }, connections: { Q: [7], D: [8] } },
+    ram: { type: 'SLICE_LUTX', attributes: { X_ORIG_TYPE: 'RAMD32' }, port_directions: { A1: 'input', O6: 'output' }, connections: { A1: [9], O6: [10] } } };
+  const d = routingLines({ modules: { top: { cells, netnames: { q: { ...net, bits: [7] }, addr: { ...net, bits: [9] }, dout: { ...net, bits: [10] } } } } });
+  assert.deepEqual(d.nets.map((n) => [n.name, n.driver]), [['q', 'cnt_reg']]);
+  assert.deepEqual(d.left, { lutram: 2 });
+  assert.equal(d.text.split('\n')[2], 'D\tcnt_reg');
 });
 
 // Vivado's commands stubbed for the routing's Tcl: two tiles, their wires' nodes (NL1END_S3_0 NL1BEG0's node), the site
 // pins' nets; set_property records each route, a net's route refused; route_design fails when told to
-const stubs = ({ failRoute = false } = {}) => `set tiles [dict create 10,5 CLBLL_L_X2Y5 11,5 INT_L_X2Y5 10,6 CLBLL_L_X2Y6 11,6 INT_L_X2Y6]
+const stubs = ({ failRoute = false, cells = 'cnt_reg', notPlaced = '', status = 'ROUTED' } = {}) => `set notPlaced [dict create ${notPlaced}]
+proc get_cells {args} { return {${cells}} }
+proc get_property {p o} { return [expr {$p eq "ROUTE_STATUS" ? "${status}" : $o}] }
+set tiles [dict create 10,5 CLBLL_L_X2Y5 11,5 INT_L_X2Y5 10,6 CLBLL_L_X2Y6 11,6 INT_L_X2Y6]
 proc siteOf {tiles gx gy prefix sx sy} { if {![dict exists $tiles "$gx,$gy"]} { return "" }; return "\${prefix}_X[expr {$sx + 1}]Y$gy" }
 set nodeOf [dict create CLBLL_L_X2Y5/CLBLL_LL_AQ N_AQ INT_L_X2Y5/LOGIC_OUTS_L4 N_OUT4 CLBLL_L_X2Y5/CLBLL_LL_AQ N_AQ INT_L_X2Y5/NL1BEG0 N_NL1 \\
   INT_L_X2Y5/NL1END_S3_0 N_NL1 INT_L_X2Y5/IMUX_L1 N_IM1 INT_L_X2Y5/IMUX_L2 N_IM2 CLBLL_L_X2Y6/CLBLL_LL_DQ N_DQ \\
@@ -94,7 +106,7 @@ proc get_nets {args} {
   set x [lindex $args end]; if {$x ne "" && [dict exists $netOf $x]} { return [list [dict get $netOf $x]] }; return ""
 }
 proc set_property {p v o} { global routes; if {$o eq "carry_co"} { error "ERROR: \\[Route 35-1\\] invalid\\nroute" }; lappend routes "$p $o $v" }
-proc route_design {} { global failRoute routes; lappend routes route_design; if {$failRoute} { set failRoute 0; error "fixed routes\\nconflict" } }
+proc route_design {args} { global failRoute routes; lappend routes [string trim "route_design $args"]; if {$failRoute} { set failRoute 0; error "fixed routes\\nconflict" } }
 `;
 
 test('#9216 measure.tcl\'s routing in Tcl: each net\'s nodes and its net at the root\'s site pin, its route with its branches set as FIXED_ROUTE; routing.rpt and asked.txt', (t) => {
@@ -102,7 +114,8 @@ test('#9216 measure.tcl\'s routing in Tcl: each net\'s nodes and its net at the 
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-9216-'));
   const lf = (text) => text.replace(/\r\n/g, '\n');
   try {
-    fs.writeFileSync(path.join(dir, 'routing.txt'), routingLines(ROUTED).text);
+    // (and a net whose route Vivado refuses)
+    fs.writeFileSync(path.join(dir, 'routing.txt'), `NET\tcarry\nR\t10\t6\tCLBLL_LL_COUT\t10\t6\tSLICE\t0\t0\tCOUT\nE\t10\t5\tCLBLL_LL_CIN\t10\t6\tCLBLL_LL_COUT\n${routingLines(ROUTED).text}`);
     for (const failRoute of [false, true]) {
       fs.writeFileSync(path.join(dir, 'run.tcl'), `fconfigure stdout -translation crlf\ncd {${dir}}\n${stubs({ failRoute })}${ROUTING_TCL}${ROUTE_TCL}puts [join $routes \\n]\n`);
       const out = lf(execFileSync('tclsh', [path.join(dir, 'run.tcl')], { encoding: 'utf8' })).trim().split('\n');
@@ -120,7 +133,71 @@ test('#9216 measure.tcl\'s routing in Tcl: each net\'s nodes and its net at the 
     fs.writeFileSync(path.join(dir, 'run.tcl'), `cd {${dir}}\n${stubs()}${ROUTING_TCL}close $rpt\n`);
     execFileSync('tclsh', [path.join(dir, 'run.tcl')]);
     assert.match(lf(fs.readFileSync(path.join(dir, 'routing.rpt'), 'utf8')), /^UNMAPPED\tx\tno net at its site pin\nFIXED\t0\nFAILED\t0\nUNMAPPED\t1\n$/);
+    // a net fixed only when it is its driver's, all its cells are where nextpnr put them and Vivado finds its route whole
+    const one = (driver, o) => {
+      fs.writeFileSync(path.join(dir, 'routing.txt'), `NET\tq\nR\t10\t5\tCLBLL_LL_AQ\t10\t5\tSLICE\t0\t0\tAQ\nD\t${driver}\nE\t11\t5\tLOGIC_OUTS_L4\t10\t5\tCLBLL_LL_AQ\n`);
+      fs.writeFileSync(path.join(dir, 'run.tcl'), `cd {${dir}}\n${stubs(o)}${ROUTING_TCL}close $rpt\nputs [join $routes \\n]\n`);
+      const out = lf(execFileSync('tclsh', [path.join(dir, 'run.tcl')], { encoding: 'utf8' })).trim().split('\n');
+      return { out, rpt: lf(fs.readFileSync(path.join(dir, 'routing.rpt'), 'utf8')).split('\n')[0], asked: fs.readFileSync(path.join(dir, 'asked.txt'), 'utf8') };
+    };
+    const set = 'FIXED_ROUTE cnt_reg[0] { N_AQ N_OUT4 }';
+    const good = one('cnt_reg', { cells: 'lut1 cnt_reg' });
+    assert.deepEqual([good.out, good.rpt], [[set], 'FIXED\t1']);
+    const other = one('sum_reg', { cells: 'lut1 cnt_reg' });
+    assert.deepEqual([other.out, other.rpt, other.asked], [[''], 'UNMAPPED\tq\tanother net at its site pin: cnt_reg[0]', '']);
+    const away = one('cnt_reg', { cells: 'lut1 cnt_reg', notPlaced: 'lut1 1' });
+    assert.deepEqual([away.out, away.rpt, away.asked], [[''], 'UNMAPPED\tq\ta cell of it not where nextpnr put it: lut1', '']);
+    for (const status of ['ANTENNAS', 'CONFLICTS']) {
+      const b = one('cnt_reg', { status });
+      assert.deepEqual([b.out, b.rpt, b.asked], [[set, 'IS_ROUTE_FIXED cnt_reg[0] 0', 'route_design -unroute -nets {cnt_reg[0]}'], `FAILED\tq\tcnt_reg[0]\t${status}`, '']);
+    }
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+// a chain nextpnr cut after two bits (its second CARRY4 the synthesis's bits 2 to 5), the LUT that passes a flip-flop's output
+// to it, a LUT with its inputs as the router permuted them, a LUT RAM's part, a constant
+const PACKED = () => {
+  const c = (type, orig, bel, ports, connections, outs, parameters = {}, more = {}) => ({ type, parameters, attributes: { X_ORIG_TYPE: orig, NEXTPNR_BEL: bel, ...Object.fromEntries(Object.entries(ports).map(([k, v]) => [`X_ORIG_PORT_${k}`, v])), ...more },
+    port_directions: Object.fromEntries(Object.keys(connections).map((p) => [p, outs.includes(p) ? 'output' : 'input'])), connections });
+  const ram = Object.fromEntries([0, 1, 2, 3, 4].map((i) => [`A${i + 1}`, `RADR${i}`]));
+  return { modules: { top: { attributes: { top: '00000000000000000000000000000001' }, ports: { q: { direction: 'output', bits: [21] } }, cells: {
+    'add.carry4$split$muxcy0$PACKED_CARRY4$': c('CARRY4', 'CARRY4', 'X10Y143/SLICE_X0Y0.CARRY4', { S0: 'S[0]', CO1: 'CO[1]' }, { S0: [12], CO1: [13] }, ['CO1'], {}, { X_PRECYINIT: 'C0' }),
+    'add.carry4$split$muxcy2$PACKED_CARRY4$': c('CARRY4', 'CARRY4', 'X10Y140/SLICE_X0Y0.CARRY4', { CYINIT: 'CYINIT', O0: 'O[0]' }, { CYINIT: [13], O0: [20] }, ['O0']),
+    'q_reg$LUT12': c('SLICE_LUTX', 'LUT1', 'X10Y143/SLICE_X0Y0.A6LUT', { A5: 'I0', O6: 'O' }, { A5: [11], O6: [12] }, ['O6'], { INIT: '00000000000000000000000000000010' }),
+    lut: c('SLICE_LUTX', 'LUT3', 'X10Y140/SLICE_X1Y0.B5LUT', { A4: 'I0', A1: 'I2', A3: 'I1', O5: 'O' }, { A4: [20], A1: [11], A3: [13], O5: [21] }, ['O5'], { INIT: '10000000' }),
+    q_reg: c('SLICE_FFX', 'FDRE', 'X10Y140/SLICE_X1Y0.AFF', { D: 'D', CK: 'C', Q: 'Q' }, { D: [21], CK: [22], Q: [11] }, ['Q']),
+    mem: c('SLICE_LUTX', 'RAMD32', 'X20Y140/SLICE_X0Y0.A6LUT', { ...ram, O6: 'O', CLK: 'CLK' }, { A1: [11], A2: [11], A3: [11], A4: [11], A5: [11], O6: [30], CLK: [22] }, ['O6']),
+    gnd: { type: 'PSEUDO_GND', parameters: {}, attributes: { NEXTPNR_BEL: 'X1Y1/PSEUDO_GND' }, port_directions: { Y: 'output' }, connections: { Y: [2] } },
+  }, netnames: { q: { bits: [21], attributes: {} } } } } };
+};
+
+test('#9216 the netlist Vivado times with --routed: nextpnr\'s own cells, a chain as it packed it, its LUTs\' pins locked; each placed where it is', async () => {
+  const n = routedNetlist(JSON.stringify(PACKED())), top = JSON.parse(n.text).modules.top;
+  assert.deepEqual(n, routedNetlist(PACKED()));
+  assert.deepEqual(n.cells.sort(), ['add.carry4$split$muxcy0$PACKED_CARRY4$', 'add.carry4$split$muxcy2$PACKED_CARRY4$', 'lut', 'q_reg', 'q_reg$LUT12']);
+  assert.deepEqual([...n.locks], [['q_reg$LUT12', 'I0:A5'], ['lut', 'I0:A4 I1:A3 I2:A1']]);
+  assert.deepEqual(Object.fromEntries(Object.entries(top.cells).map(([k, c]) => [k, c.type])), { 'add.carry4$split$muxcy0$PACKED_CARRY4$': 'CARRY4', 'add.carry4$split$muxcy2$PACKED_CARRY4$': 'CARRY4',
+    'q_reg$LUT12': 'LUT1', lut: 'LUT3', q_reg: 'FDRE', mem: 'RAM32X1D' });
+  // every cell of it is fixed, the chain's second part too, but the LUT RAM; the locks an eighth column
+  const p = placementLines(PACKED(), n.cells, n.locks);
+  assert.deepEqual(p.lines.map((l) => l.cell).sort(), n.cells);
+  assert.deepEqual(p.left, { SLICE_LUTX: 1, PSEUDO_GND: 1 });
+  assert.ok(p.text.includes('lut\t10\t140\tSLICE\t1\t0\tB5LUT\tI0:A4 I1:A3 I2:A1\n'));
+  assert.ok(p.text.includes('q_reg\t10\t140\tSLICE\t1\t0\tAFF\n'));
+  // Yosys writes it as EDIF, the cells' names as placement.txt gives them
+  const edif = String((await yosysNode(['-q', '-p', edifScript('top')], { 'netlist.json': n.text }))['netlist.edf']);
+  for (const c of n.cells) assert.ok(edif.includes(`"${c}"`) || edif.includes(`(instance ${c}`), c);
+});
+
+test('#9216 Vivado\'s words on what it did not take: the cells not placed by reason and BEL, its log\'s errors once each', () => {
+  const rpt = 'FAILED\ta\tSLICE_X1Y2/AFF\tERROR: [Place 1-2] no\r\nFAILED\tb\tSLICE_X1Y3/BFF\tERROR: [Place 1-2] no\r\nFAILED\tc\tSLICE_X1Y3/B6LUT\tERROR: [Place 1-3] pins\r\nMISSING\td\r\nNOSITE\te\tX1Y1 SLICE_X0Y0\r\nFIXED\t5\r\nMISSING\t1\r\nNOSITE\t1\r\nFAILED\t3\r\nUNPLACED\t9\r\n';
+  assert.deepEqual(placementProblems(rpt), ['2 x FAILED a SLICE_X1Y2/AFF ERROR: [Place 1-2] no', '1 x FAILED c SLICE_X1Y3/B6LUT ERROR: [Place 1-3] pins', '1 x MISSING d', '1 x NOSITE e X1Y1 SLICE_X0Y0']);
+  assert.equal(placementProblems(rpt, 1).length, 1);
+  assert.deepEqual(placementProblems(''), []);
+  const log = `INFO: [x] a\r\nERROR: [Route 35-1] b\r\nCRITICAL WARNING: [Route 35-2] c\r\nERROR: [Route 35-1] b\r\nWARNING: d\r\nERROR: ${'x'.repeat(400)}\r\n`;
+  assert.deepEqual(vivadoErrors(log), ['ERROR: [Route 35-1] b', 'CRITICAL WARNING: [Route 35-2] c', `ERROR: ${'x'.repeat(293)}`]);
+  assert.deepEqual(vivadoErrors(log, 1), ['ERROR: [Route 35-1] b']);
+  assert.deepEqual(vivadoErrors(''), []);
 });
 
 test('#9216 routing.rpt\'s counts; whether Vivado routed each fixed net through the nodes asked', () => {
