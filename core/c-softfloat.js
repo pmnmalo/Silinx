@@ -36,7 +36,8 @@ function source(p) {
   const G = M + 3;   // (the significand with 3 more bits: its leading one at bit G)
   const ONE = `1${u}`, ZERO = `0${u}`;
   const mul = p === 'f32' ? `
-  unsigned long long pr = (unsigned long long)ma * (unsigned long long)mb;
+  /* (the significands' 24 bits, said: the shifts above do not show it, and 32 x 32 bits take twice the multiplier blocks) */
+  unsigned long long pr = (unsigned long long)(ma & 0xffffffu) * (unsigned long long)(mb & 0xffffffu);
   int e = ea + eb - ${bias};
   if (pr & 0x800000000000ull) e = e + 1; else pr = pr << 1;
   unsigned m = (unsigned)(pr >> 21) | ((pr & 0x1fffffull) != 0ull);` : `

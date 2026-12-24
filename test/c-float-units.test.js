@@ -33,8 +33,8 @@ int main() { double r = 0; for (int i = 0; i < 4; i++) r += f(i * 0.5 + 1, 2.25 
 `;
 
 test('#2273 ALLOCATION of dmul limit=1: the three multiplications one unit, called three times, no multiplier of the top\'s own; without it, each inlined (as before)', () => {
-  assert.deepEqual(run(THREE('#pragma HLS ALLOCATION operation instances=dmul limit=1'), 'f'), { units: [['ap_unit_dmul', 3]], cycles: 140, blocks: 0, messages: [] });
-  assert.deepEqual(run(THREE(''), 'f'), { units: [], cycles: 131, blocks: 192, messages: [] });
+  assert.deepEqual(run(THREE('#pragma HLS ALLOCATION operation instances=dmul limit=1'), 'f'), { units: [['ap_unit_dmul', 3]], cycles: 131, blocks: 0, messages: [] });
+  assert.deepEqual(run(THREE(''), 'f'), { units: [], cycles: 121, blocks: 48, messages: [] });
 });
 
 const DOT = (pr) => `#include <math.h>
@@ -58,10 +58,10 @@ int main() {
 test('#2273 every operation of each precision a unit: +=, a float\'s sqrtf, /, -, a double and a float added; after && inlined; a loop calling a unit not pipelined', () => {
   const all = ['dmul', 'dadd', 'fsqrt', 'fdiv', 'fsub', 'dsub'].map((op) => `#pragma HLS ALLOCATION operation instances=${op} limit=1`).join('\n');
   // (s * 2.0 after &&: may not run, inlined; s += a[i] * b[i] and s + r: dadd's two calls)
-  assert.deepEqual(run(DOT(all), 'dot'), { units: [['ap_unit_dmul', 1], ['ap_unit_dadd', 2], ['ap_unit_fsqrt', 1], ['ap_unit_fdiv', 1], ['ap_unit_fsub', 1], ['ap_unit_dsub', 1]], cycles: 774, blocks: 0, messages: [] });
+  assert.deepEqual(run(DOT(all), 'dot'), { units: [['ap_unit_dmul', 1], ['ap_unit_dadd', 2], ['ap_unit_fsqrt', 1], ['ap_unit_fdiv', 1], ['ap_unit_fsub', 1], ['ap_unit_dsub', 1]], cycles: 748, blocks: 0, messages: [] });
   // (inlined, the loop pipelined: its double sum's recurrence over the clock's stages, the II raised for it, #2182: was
   // 132 cycles with the iteration's path over the clock)
-  assert.deepEqual(run(DOT(''), 'dot'), { units: [], cycles: 433, blocks: 64, messages: ["5 warning: this loop is pipelined automatically, as Vitis HLS does (II=1): II=35 made (a dependence at this clock: the next iteration reads 's' before this one has written it); #pragma HLS PIPELINE off in it turns that off"] });
+  assert.deepEqual(run(DOT(''), 'dot'), { units: [], cycles: 433, blocks: 16, messages: ["5 warning: this loop is pipelined automatically, as Vitis HLS does (II=1): II=35 made (a dependence at this clock: the next iteration reads 's' before this one has written it); #pragma HLS PIPELINE off in it turns that off"] });
 });
 
 test('#2273 the pragma\'s scope: in a loop\'s body, that body\'s operations; x *= y written x = unit(x, y)', () => {
@@ -77,7 +77,7 @@ test('#2273 the pragma\'s scope: in a loop\'s body, that body\'s operations; x *
 int main() { double a[4] = { 1.5, -2.0, 0.25, 8.0 }; double t = 0; for (int k = 0; k < 3; k++) t += f(a, k - 0.75); return t != 0 ? 0 : 1; }
 `;
   // (x * x before the loop: inlined, its multiplier blocks the top's)
-  assert.deepEqual(run(src, 'f'), { units: [['ap_unit_dmul', 2]], cycles: 466, blocks: 64, messages: [] });
+  assert.deepEqual(run(src, 'f'), { units: [['ap_unit_dmul', 2]], cycles: 439, blocks: 16, messages: [] });
 });
 
 test('#2273 a sub-module given a double and a float (INLINE off): its arguments their bits (were converted to integers)', () => {

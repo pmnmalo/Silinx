@@ -86,7 +86,7 @@ test('#2273 c_synthesis_report and c_cosimulation: ALLOCATION of fmul, one unit 
   await ok('write_file', { project: 'gcd', path: 'xc3s250e/src/fm.c', text: `${fm}int main() {\n  return fm(1.5f, -2.0f, 0.25f) == 1.5f * -2.0f * 0.25f * 1.5f ? 0 : 1;\n}\n` });
   await ok('set_design_properties', { project: 'gcd', board: 'basys2', variant: '250' });
   const r = await ok('hls', { action: 'synthesis_report', project: 'gcd', path: 'xc3s250e/src/fm.c' });
-  assert.ok(r.text.includes('\nFunctions (the module\'s latency: 61 cycles):\n  ap_unit_fmul_U0  ap_unit_fmul: 3 calls; latency 17 cycles, 19 states, 2204 register bits\n'), r.text);
+  assert.ok(r.text.includes('\nFunctions (the module\'s latency: 61 cycles):\n  ap_unit_fmul_U0  ap_unit_fmul: 3 calls; latency 17 cycles, 19 states, 2172 register bits\n'), r.text);
   assert.ok(!r.text.includes('\nMultipliers:'), r.text);
   assert.deepEqual(r.data.warnings, []);
   for (const language of ['vhdl', 'verilog']) {
