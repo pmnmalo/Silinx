@@ -52,6 +52,7 @@ export function moduleToVerilog(mod, { spell = n => n, packages = [], pragmas = 
   }
   for (const p of mod.ports || []) { declare(cx, p.name, 'port', resolveType(cx, p.type), { dir: p.dir }); cx.declared.add(outName(cx, p.name)); }
   const regs = assignedInProcesses(mod);
+  for (const n of heldAtInitial(mod, [...design.files.keys()])) regs.add(n);
   // (the functions after the other declarations: an unconstrained parameter's width is its arguments', any signal's)
   const decls = (mod.decls || []).map(d => (d.kind === 'function' ? (cx.funcs.set(d, { k: 'vec' }), cx.funcs.set(d.name, { k: 'vec' }), null) : declV(cx, d, regs)));
   const body = (mod.decls || []).flatMap((d, i) => decls[i] || functionV(cx, d));
@@ -172,13 +173,30 @@ function paramV(cx, g) {
   const pre = R.k === 'vec' && R.range ? `${R.signed ? 'signed ' : ''}${rangeV(cx, R.range)} ` : '';
   return `${pre}${outName(cx, g.name)} = ${g.default ? givenV(cx, g.default, R) : '0'}`;
 }
+// The signals and the out ports with an initial value that nothing drives (a constant one, a ROM): regs too, a wire having
+// none (#10243). An instance drives what is connected to it, but for the inputs of a module of the design or a component
+// declared here (units: the design's).
+function heldAtInitial(mod, units) {
+  const known = [...units.filter(u => u.kind === 'module'), ...(mod.components || [])], driven = new Set(), held = [];
+  const signals = (decls) => { for (const d of decls || []) if (d.kind === 'signal' && d.init) held.push(d.name); };
+  signals(mod.decls);
+  for (const p of mod.ports || []) if (p.dir === 'out' && p.default) held.push(p.name);
+  walkItems(mod.items, it => {
+    signals(it.decls);
+    if (it.kind === 'assign') driven.add(targetName(it.target));
+    if (it.kind !== 'instance') return;
+    const c = known.find(d => d.name === it.module);
+    (it.conns || []).forEach((x, i) => { if ((c?.ports?.find((p, k) => (x.port ? p.name === x.port : k === i)))?.dir !== 'in') walk(x.expr, n => { if (n.name) driven.add(n.name); }); });
+  });
+  return held.filter(n => !driven.has(n));
+}
 function portV(cx, p, regs) {
   const R = cx.names.get(p.name).type;
   if (R.k === 'array') cannot(`the port '${cx.spell(p.name)}' of an array type`, p);
   const dir = p.dir === 'in' ? 'input' : p.dir === 'inout' ? 'inout' : 'output';
   const reg = dir === 'output' && regs.has(p.name);
   const d = typeDecl(cx, R, reg);
-  return `${dir} ${d.kw === 'integer' ? 'reg signed [31:0]' : d.kw}${d.pre ? ` ${d.pre}` : ''} ${outName(cx, p.name)}`;
+  return `${dir} ${d.kw === 'integer' ? 'reg signed [31:0]' : d.kw}${d.pre ? ` ${d.pre}` : ''} ${outName(cx, p.name)}${reg && p.default && R.k !== 'array' ? ` = ${givenV(cx, p.default, R)}` : ''}`;
 }
 function declV(cx, d, regs) {
   atLine(d);

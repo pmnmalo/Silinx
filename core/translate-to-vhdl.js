@@ -6,6 +6,7 @@
 // signals they read), a test bench's (delays, events). What has no translation throws Untranslatable (tasks,
 // fork, a blocking assignment read again in a clocked block, an expression in a port map…). Isomorphic ES module.
 import { at, atLine, cannot, intOf, reservedInVhdl, walk, targetName, indent, ifGenerateBranches } from './translate-util.js';
+import { foldInitials, memoryValue } from './translate-vhdl-initial.js';
 import { bitLike, bitsOf, condH, contextOf, exprH, ownType, PREC, signedType, toInt, toSl, toType, valueAt } from './translate-vhdl-expr.js';
 import { caseBranches, constantOf, literal, lowPattern, needsChain, patternOf } from './translate-vhdl-case.js';
 
@@ -26,9 +27,10 @@ const stmtsOf = x => (!x ? [] : x.kind === 'block' ? x.stmts : [x]);
 
 /** One Verilog module in VHDL: { text, renamed: [[from, to]] }. modules: the project's Verilog modules (an instance's
  *  ports, by position or direction); unit: the time unit of its delays ('ns' unless a `timescale says otherwise). */
-export function moduleToVhdl(mod, { modules = [], unit = 'ns' } = {}) {
-  at.line = mod.loc?.line ?? null;
-  const cx = { mod, modules, unit, names: new Map(), funcs: new Map(), renamed: [], arrays: [], pvars: new Map(), inits: new Map(), clash: new Map(), extra: [] };
+export function moduleToVhdl(source, { modules = [], unit = 'ns' } = {}) {
+  at.line = source.loc?.line ?? null;
+  const mod = { ...source, items: itemsOf(source.items) };
+  const cx = { mod, modules, unit, names: new Map(), funcs: new Map(), renamed: [], arrays: [], pvars: new Map(), initial: new Map(), clash: new Map(), extra: [] };
   cx.type = n => cx.names.get(n);
   cx.name = n => cx.names.get(n)?.vhdl ?? cx.funcs.get(n)?.vhdl ?? n;
   cx.func = n => cx.funcs.get(n);
@@ -46,10 +48,10 @@ export function moduleToVhdl(mod, { modules = [], unit = 'ns' } = {}) {
     else if (d.kind === 'function') functionSig(cx, d);
     else cannot(`a declaration of kind '${d.kind}'`, d);
   }
+  foldInitials(cx, mod.items);
   const vars = processVariables(cx, mod);
   const readOuts = outputsRead(cx, mod);
   for (const n of readOuts) cx.names.get(n).internal = uniqueName(cx, `${n}_i`);
-  foldInitials(cx, mod);
   // the entity
   const defaults = genericDefaults((mod.params || []).filter(p => !p.local));
   const generics = (mod.params || []).filter(p => !p.local).map(p => `${cx.name(p.name)} : ${typeText(cx, cx.type(p.name))} := ${p.default ? valueOfType(cx, defaults.get(p.name), cx.type(p.name), p) : '0'}`);
@@ -60,13 +62,15 @@ export function moduleToVhdl(mod, { modules = [], unit = 'ns' } = {}) {
     ...(ports.length ? indent([`port (`, ...indent(ports.map((g, i) => g + (i < ports.length - 1 ? ';' : ''))), ');']) : []), `end ${name};`];
   // the architecture: its declarations, then its statements
   for (const n of readOuts) { const T = cx.type(n); cx.names.set(n, { ...T, vhdl: T.internal, kind: 'signal' }); }
-  const decls = [];
+  // (late: the signals whose initial value names a constant, after it)
+  const decls = [], late = [];
   for (const p of (mod.params || []).filter(q => q.local)) decls.push(`constant ${cx.name(p.name)} : ${typeText(cx, cx.type(p.name))} := ${valueOfType(cx, p.default, cx.type(p.name), p)};`);
   for (const d of mod.decls || []) {
     if (d.kind === 'const') decls.push(`constant ${cx.name(d.name)} : ${typeText(cx, cx.type(d.name))} := ${valueOfType(cx, d.value, cx.type(d.name), d)};`);
-    else if (d.kind === 'signal' && cx.names.has(d.name) && !vars.has(d.name)) decls.push(signalDecl(cx, d.name, d.init));
+    else if (d.kind === 'signal' && cx.names.has(d.name) && !vars.has(d.name)) (usesConst(cx, d.name, d.init) ? late : decls).push(signalDecl(cx, d.name, d.init));
     else if (d.kind === 'function') decls.push(...functionH(cx, d));
   }
+  decls.push(...late);
   for (const n of readOuts) decls.push(signalDecl(cx, n, (mod.ports.find(p => p.name === n) || {}).default));
   const body = [...readOuts.map(n => `${vhdlName(cx, n)} <= ${cx.name(n)};`), ...(readOuts.length ? [''] : [])];
   for (const it of mod.items || []) {
@@ -188,9 +192,17 @@ function typeText(cx, T, name) {
 }
 function signalDecl(cx, n, init) {
   const T = cx.type(n);
-  const v = cx.inits.get(n) ?? init;
-  return `signal ${cx.name(n)} : ${typeText(cx, T, cx.name(n))}${v && T.t !== 'array' ? ` := ${valueOfType(cx, v, T, declOf(cx, n))}` : ''};`;
+  return `signal ${cx.name(n)} : ${typeText(cx, T, cx.name(n))}${initialText(cx, cx.initial.get(n) ?? init, T, declOf(cx, n))};`;
 }
+// (v: an expression, or a memory's elements)
+const initialText = (cx, v, T, d) => (!v ? '' : v.elems ? ` := ${memoryValue(T, v)}` : T.t === 'array' ? '' : ` := ${valueOfType(cx, v, T, d)}`);
+function usesConst(cx, n, init) {
+  let r = false;
+  walk(cx.initial.get(n) ?? init, x => { if (x.op === 'ref' && cx.type(x.name)?.kind === 'const') r = true; });
+  return r;
+}
+// a module's or a generate's items: its initial blocks copied, for their folding
+const itemsOf = items => (items || []).map(it => (it.kind === 'process' && it.initial ? { ...it } : it));
 
 // ------------------------------------------------------------------ analysis
 // the integers of for loops (VHDL declares a loop's variable itself)
@@ -224,7 +236,7 @@ function walkOutside(node, v, found) {
 function processVariables(cx, mod) {
   const where = new Map(), nonblocking = new Set();
   const note = (n, i) => { if (!where.has(n)) where.set(n, new Set()); where.get(n).add(i); };
-  (mod.items || []).forEach((it, i) => walk(it, n => {
+  (mod.items || []).forEach((it, i) => it.folded || walk(it, n => {
     if (n.op === 'ref') note(n.name, i);
     if (n.kind === 'assign' && n.nonblocking) nonblocking.add(targetName(n.target));
   }));
@@ -243,7 +255,8 @@ function processVariables(cx, mod) {
   }
   return vars;
 }
-// the output ports the module reads (VHDL-93 cannot read an out port: an internal signal, the port given its value)
+// the output ports the module reads, or that have an initial value (VHDL-93 cannot read an out port: an internal signal,
+// the port given its value)
 function outputsRead(cx, mod) {
   const outs = new Set((mod.ports || []).filter(p => p.dir === 'out').map(p => p.name));
   const writes = new Set();
@@ -259,23 +272,13 @@ function outputsRead(cx, mod) {
   });
   const read = new Set();
   // (one read again only in the combinational block that assigns it is that block's variable, #9780)
-  const own = new Map();
-  walk(mod.items, p => { if (isComb(p)) { const again = readAgain(cx, p); walk(p.body, n => { if (n.op === 'ref' && again.has(n.name)) own.set(n, true); }); } });
+  const own = new Map(), variable = new Set();
+  walk(mod.items, p => { if (isComb(p)) { const again = readAgain(cx, p); again.forEach(n => variable.add(n)); walk(p.body, n => { if (n.op === 'ref' && again.has(n.name)) own.set(n, true); }); } });
   walk(mod.items, n => { if (n.op === 'ref' && outs.has(n.name) && !writes.has(n) && !own.has(n)) read.add(n.name); });
+  // (one with an initial value: its signal's; a combinational block's variable has it itself)
+  for (const p of mod.ports || []) if (p.dir === 'out' && (cx.initial.has(p.name) || p.default) && !variable.has(p.name)) read.add(p.name);
   return [...read];
 }
-// an initial block of constant assignments only: the regs' initial values
-function foldInitials(cx, mod) {
-  for (const it of mod.items || []) {
-    if (it.kind !== 'process' || !it.initial) continue;
-    const s = it.body.flatMap(stmtsOf);
-    if (s.every(x => x.kind === 'assign' && x.target.op === 'ref' && (x.value.op === 'int' || x.value.op === 'lit'))) {
-      for (const x of s) cx.inits.set(x.target.name, x.value);
-      it.folded = true;
-    }
-  }
-}
-
 // ------------------------------------------------------------------ functions
 function functionSig(cx, f) {
   if (!f.retVar) cannot(`the function ${f.name}`, f);
@@ -428,14 +431,23 @@ function forRange(cx, init, cond, step, what) {
   const to = !off ? b.c : b.v != null ? String(b.v + off) : `${b.c} ${off < 0 ? '-' : '+'} 1`;
   return `${toInt(from).c} ${up ? 'to' : 'downto'} ${to}`;
 }
+// a generate's declarations, with the initial values its own initial blocks give them, and its items
+function generateBody(cx, { decls, items }, vars) {
+  const outer = cx.initial, own = itemsOf(items), names = new Set((decls || []).map(d => d.name));
+  for (const d of decls || []) declare(cx, d.name, 'signal', typeOf(cx, d.type));
+  cx.initial = new Map([...outer].filter(([n]) => !names.has(n)));
+  try {
+    foldInitials(cx, own, names);
+    return [(decls || []).map(d => signalDecl(cx, d.name, d.init)), own.flatMap(i => itemH(cx, i, vars))];
+  } finally { cx.initial = outer; }
+}
 function generateForH(cx, g, vars) {
   declare(cx, g.var, 'loop', { t: 'int' });
   const r = forRange(cx, { value: g.init }, g.cond, g.step, 'generate');
-  const decls = (g.decls || []).map(d => { declare(cx, d.name, 'signal', typeOf(cx, d.type)); return signalDecl(cx, d.name, d.init); });
   // (the signals made for its items' expressions: its own, one for each time round, #10026)
   const outer = cx.extra, own = cx.extra = [];
-  let items;
-  try { items = (g.items || []).flatMap(i => itemH(cx, i, vars)); } finally { cx.extra = outer; }
+  let decls, items;
+  try { [decls, items] = generateBody(cx, g, vars); } finally { cx.extra = outer; }
   decls.push(...own);
   return [`${cx.vname(g.label || `gen_${g.var}`)}: for ${cx.name(g.var)} in ${r} generate`, ...(decls.length ? [...indent(decls), 'begin'] : []), ...indent(items), 'end generate;'];
 }
@@ -465,8 +477,7 @@ function generateIfH(cx, g, vars) {
     if (!k) label = base;
     else if (!label || used.has(label.toLowerCase())) label = c ? `${base}_${k + 1}` : `${base}_else`;
     used.add(label.toLowerCase());
-    const decls = b.decls.map(d => { declare(cx, d.name, 'signal', typeOf(cx, d.type)); return signalDecl(cx, d.name, d.init); });
-    const items = b.items.flatMap(i => itemH(cx, i, vars));
+    const [decls, items] = generateBody(cx, b, vars);
     return [`${label}: if ${cond} generate`, ...(decls.length ? [...indent(decls), 'begin'] : []), ...indent(items), 'end generate;'];
   });
   return long ? [`${base}_chain: block`, ...indent(consts), 'begin', ...indent(gens), `end block ${base}_chain;`] : gens;
@@ -475,7 +486,7 @@ function generateIfH(cx, g, vars) {
 // an always block: clocked (one edge), with an asynchronous reset (two), combinational, or a test bench's
 function processH(cx, p) {
   const vars = new Set(cx.pvars.get(p) || []);
-  const vdecls = [...vars].map(n => `variable ${cx.name(n)} : ${typeText(cx, cx.type(n))}${cx.inits.get(n) || initOf(cx, n) ? ` := ${valueOfType(cx, cx.inits.get(n) || initOf(cx, n), cx.type(n), declOf(cx, n))}` : ''};`);
+  const vdecls = [...vars].map(n => `variable ${cx.name(n)} : ${typeText(cx, cx.type(n))}${initialText(cx, cx.initial.get(n) ?? initOf(cx, n), cx.type(n), declOf(cx, n))};`);
   const proc = (sens, body) => [`process${sens ? ` (${sens})` : ''}`, ...indent(vdecls), 'begin', ...indent(body), 'end process;'];
   const edges = Array.isArray(p.sens) ? p.sens.filter(s => s.edge === 'pos' || s.edge === 'neg') : [];
   if (p.initial || !p.sens) {
@@ -518,8 +529,8 @@ function combH(cx, p, vars, vdecls) {
   walk(p.body, n => { if (n.kind === 'assign' && n.nonblocking && again.includes(targetName(n.target))) cannot(`'${targetName(n.target)}' assigned with = and with <= in one always block`, n); });
   const sens = readSet(cx, p.body, new Set([...vars, ...again])), own = [], last = [];
   for (const [n, T] of saved) {
-    const init = cx.inits.get(n) || initOf(cx, n), name = uniqueName(cx, `${n}_v`);
-    own.push(`variable ${name} : ${T.t === 'array' ? `${T.vhdl}_t` : typeText(cx, T)}${init && T.t !== 'array' ? ` := ${valueOfType(cx, init, T)}` : ''};`);
+    const name = uniqueName(cx, `${n}_v`);
+    own.push(`variable ${name} : ${T.t === 'array' ? `${T.vhdl}_t` : typeText(cx, T)}${initialText(cx, cx.initial.get(n) ?? initOf(cx, n), T, declOf(cx, n))};`);
     last.push(`${T.vhdl} <= ${name};`);
     cx.names.set(n, { ...T, vhdl: name, kind: 'var' });
   }
@@ -528,7 +539,7 @@ function combH(cx, p, vars, vdecls) {
   return [`process${sens.length ? ` (${sens.join(', ')})` : ''}`, ...indent([...vdecls, ...own]), 'begin', ...indent([...body, ...last, ...(sens.length ? [] : ['wait;'])]), 'end process;'];
 }
 const declOf = (cx, n) => (cx.mod.decls || []).find(d => d.name === n);
-const initOf = (cx, n) => declOf(cx, n)?.init;
+const initOf = (cx, n) => declOf(cx, n)?.init ?? (cx.mod.ports || []).find(p => p.name === n)?.default;
 function resetOf(c) {
   if (c?.op === 'ref') return { name: c.name, high: true };
   if (c?.op === 'unary' && (c.o === '!' || c.o === '~') && c.a.op === 'ref') return { name: c.a.name, high: false };
