@@ -190,7 +190,7 @@ export function mountValues(ctx) {
         // a word of a shift chain read at a variable tap: bit by bit, the chain of that bit read at
         // the tap ({m[15][b], …, m[0][b]}[tap]: a 1-bit $shiftx, which Yosys maps to an SRL16E, #5)
         if (base.k === 'sig' && shiftMems().has(base.sig) && n.index.k !== 'c' && !shiftMems().srcs.has(n)) {
-          const sg = base.sig, name = sigName.get(sg), len = sg.t.len, ew = wOf(sg.t.elem), lo = sg.t.lo ?? 0;
+          const sg = base.sig, name = sigName.get(sg), len = sg.t.len, ew = wOf(sg.t.elem), lo = base.t.lo ?? 0;
           if (!tapWires.has(sg)) {
             const k = tapWires.size;
             tapWires.set(sg, Array.from({ length: ew }, (_, b) => `srl_tap${k}_${b}`));   // (a plain name: the array's may be escaped)

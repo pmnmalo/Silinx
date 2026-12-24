@@ -195,11 +195,26 @@ function actualBounds(E, p, t, conn) {
 }
 const isLiteral = e => (e.op === 'lit' && !e.scalar) || e.op === 'aggregate';
 
+// An array port and its actual, their elements left to right (IEEE 1076, 1800-2017 on unpacked array ports): one of the opposite direction
+// is no other name of its actual (a value is kept from its lowest index), its elements are connected one by one (#10268).
+const against = (t, n) => t.kind === 'array' && n?.t.kind === 'array' && t.len > 1 && t.desc !== undefined && n.t.desc !== undefined && !!t.desc !== !!n.t.desc;
+function portGlue(target, value, loc) {
+  const asg = (a, b) => ({ k: 'asg', target: a, value: b, nb: false, delay: null, loc });
+  if (!against(target.t, value)) return asg(target, value);
+  // (a slice's elements are its object's, of the same indices)
+  const whole = n => (n.k === 'aslice' ? whole(n.base) : n);
+  if (whole(target).k === 'sig') whole(target).sig.turned = true;   // (Yosys's warning on it says nothing: synth-module.js)
+  const at = (base, k) => ({ k: 'elem', base: whole(base), index: { k: 'c', val: V.fromInt(base.t.left + (base.t.desc ? -k : k)), t: INT }, t: base.t.elem });
+  return { k: 'blk', stmts: Array.from({ length: target.t.len }, (_, k) => asg(at(target, k), at(value, k))), loc };
+}
+
 function elabPort(E, p, conn) {
   let t = elabType(E, p.type, E.lang === 'vhdl' && !!conn);
   if (t.unconstrained && (conn || p.default)) t = actualBounds(E, p, t, conn);
   if (conn?.arr) conn = arrayConn(E, conn, t.w, p.name);
   if (conn?.aggregate && !conn.node) conn.node = bindExpr(conn.E, conn.aggregate, t, conn.loc);
+  const turned = against(t, conn?.node ?? conn?.lnode);
+  if (turned && p.dir === 'inout') throw new ElabError(`inout port '${p.name}' of '${E.inst.name}' goes against the direction of its actual: not supported for an array of vectors`, { ...conn.loc, file: conn.E.file });
   let init = defaultValue(t, E.lang);
   // an output variable's initializer that is not constant (output integer q = off + 1;): evaluated
   // once at time 0, as a module variable's (IEEE 1800-2017 10.5)
@@ -214,7 +229,7 @@ function elabPort(E, p, conn) {
       triggers: [], lang: E.lang, loc: p.loc, file: E.file });
     proc.declInit = true;
   };
-  if (conn && conn.node && conn.node.k === 'sig' && conn.node.t.w === t.w && (t.kind === 'array') === (conn.node.t.kind === 'array') && p.dir !== undefined) {
+  if (conn && conn.node && conn.node.k === 'sig' && !turned && conn.node.t.w === t.w && (t.kind === 'array') === (conn.node.t.kind === 'array') && p.dir !== undefined) {
     const sig = conn.node.sig;
     // VHDL: the driver of an out port starts at the port's default; with the port aliased to its
     // actual that is the actual's initial value (unless the actual was given one itself); Verilog:
@@ -266,12 +281,12 @@ function elabPort(E, p, conn) {
     if (p.dir === 'inout') diag(E, `inout port '${p.name}' connected to an expression is treated as input`, p.loc, 'warning');
     let value = conn.node;
     if (pE.lang === 'verilog') ctxSize(value, t.w);
-    const body = { k: 'asg', target: { k: 'sig', sig, t }, value, nb: false, delay: null, loc: conn.loc };
+    const body = portGlue({ k: 'sig', sig, t }, value, conn.loc);
     addProc(E, { name: `${p.name}<=`, kind: 'glue', mode: 'comb', body, triggers: triggersOfReads(body), lang: 'verilog', loc: conn.loc, file: pE.file, inst: E.inst, glueOf: p.name });
   } else if (conn.lnode && p.dir === 'inout' && bidirGlue(E, p, sig, t, conn)) {
     // (an inout connected to a part of a signal: both ways, #4360)
   } else if (conn.lnode) {
-    const body = { k: 'asg', target: conn.lnode, value: { k: 'sig', sig, t }, nb: false, delay: null, loc: conn.loc };
+    const body = portGlue(conn.lnode, { k: 'sig', sig, t }, conn.loc);
     addProc(pE, { name: `${p.name}=>`, kind: 'glue', mode: 'comb', body, triggers: [{ sig, edge: 'any' }], lang: 'verilog', loc: conn.loc, file: pE.file, inst: pE.inst, glueOf: `${E.inst.name}.${p.name}` });
   } else if (conn.node) {
     diag(pE, `output port '${p.name}' of '${E.inst.name}' is connected to a non-assignable expression`, conn.loc, 'warning');
@@ -685,14 +700,14 @@ function elabGenIf(E, it) {
 
 // ---------------------------------------------------------------- aliases
 // An alias's object `n` with the bounds and the direction of the alias's own subtype, when it gives some (alias z :
-// std_logic_vector(3 downto 0) is x;, #10265): its leftmost element is the object's. (An array of vectors: the object's
-// own bounds only, its elements being found by them, #10268.)
+// std_logic_vector(3 downto 0) is x;, #10265): its leftmost element is the object's. (An array of vectors: in
+// its object's direction only, a value being kept from its lowest index, #10271.)
 export function aliasBounds(E, d, n) {
   const t = d.type ? elabType(E, d.type, true) : null, o = n.t;
   if (!t || t.unconstrained || t.kind !== o.kind || (t.kind !== 'logic' && t.kind !== 'array') || t.scalar || o.scalar) return n;
   const len = x => (x.kind === 'array' ? x.len : x.w), range = x => `${x.left} ${x.desc ? 'downto' : 'to'} ${x.right}`;
   if (len(t) !== len(o)) throw new ElabError(`alias '${d.name}' has ${len(t)} elements, and the object it names has ${len(o)}`, d.loc);
   if (t.left === o.left && t.right === o.right) return n;
-  if (t.kind === 'array') throw new ElabError(`alias '${d.name}': an array of vectors under other bounds (${range(t)}, its object's ${range(o)}) is not supported`, d.loc);
-  return { ...n, t: { ...o, left: t.left, right: t.right, desc: t.desc } };
+  if (against(t, n)) throw new ElabError(`alias '${d.name}': an array of vectors against its object's direction (${range(t)}, its object's ${range(o)}) is not supported`, d.loc);
+  return { ...n, t: { ...o, left: t.left, right: t.right, desc: t.desc, ...(t.kind === 'array' ? { lo: t.lo } : {}) } };
 }

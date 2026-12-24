@@ -2529,7 +2529,12 @@ including file's messages name the including file.
 - **A VHDL alias with a subtype of its own** (#10265): `alias z : std_logic_vector(3 downto 0) is x;` has the bounds and the
   direction it says, its leftmost element `x`'s, read and written, of a signal, a port, a variable, a parameter, a constant or
   a slice; with no range, its object's. One of another length is refused ("alias 'z' has 4 elements, and the object it
-  names has 8"), and so is an array of vectors under other bounds than its object's.
+  names has 8"), and so is an array of vectors against its object's direction.
+- **An array port's bounds** (#10268): a port of an array of vectors has the bounds and the direction it says, its elements
+  those of what is connected to it, left to right: `n : in words(0 to 1)` given `m : words(4 to 5)` has `m(4)` in `n(0)`; one
+  of the other direction too (`words(1 downto 0)`: `m(4)` in `n(1)`), its elements copied one by one; XST reads both the
+  same way. An `inout` port of the other direction is refused ("inout port 'n' of 'u' goes against the direction of its actual: not supported for an array of
+  vectors"). The same for SystemVerilog's unpacked arrays (`[0:1]`, `[1:0]`).
 - **$bits and $typename** (#8665, IEEE 1800-2017 20.6): their argument a value or a type, `$bits(byte)` (8),
   `$bits(logic [5:0])` (6); `$typename(x)` is the type's name: a class's (its specialization's, `c#(int)`), an integral
   keyword's (`int`, `integer`, `byte`, `shortint`, `longint`), else its packed form, `bit [3:0]`, `logic signed [7:0]`,

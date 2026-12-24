@@ -253,7 +253,7 @@ export function toVerilog(design, { name, tables = true, simprim = null, formal 
     }
     const P = place(n.base, ctx, lv);
     if (!P) return null;
-    const lo = P.t.lo ?? 0;
+    const lo = n.base.t.lo ?? 0;   // (a port's or an alias's own bounds, not its signal's, #10268)
     const idx = () => { const iv = e(narrowIndex(n.index), ctx); return iv.s ? S(iv.x, iv.w) : iv.x; };
     if (P.mem) {   // a word of the memory
       const ix = idx();
