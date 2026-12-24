@@ -71,6 +71,11 @@ cpu.r[0];      // 6
 cpu.halted;    // { reason: 'breakpoint', pc: 8 }
 ```
 
+`disassemble(w, { pc, thumb, it })` gives an instruction's text and the address it branches to or loads from
+(`{ text: 'bleq 0x110', to: 0x110 }`), or null for one it does not know: a floating-point or NEON one, a coprocessor's but the
+register transfers, an encoding not allocated. `itAfter(w, it)` follows a Thumb listing's IT blocks. Its texts are those of
+LLVM's disassembler, on every 16-bit encoding and on 90000 words over the A32 and the 32-bit Thumb spaces.
+
 Its tests are in the Silinx repository (`test/cortexa-*.test.js`): each data instruction, assembled by LLVM, against a
 model of its definition, and C programs against another computer's results, as said above.
 
