@@ -1047,6 +1047,7 @@ device; a project of format 3 not opened yet, whose bench is still in `bench/`, 
 short Windows name that may be one's, `GIT~1`) is no part of the project: never read, written, renamed nor deleted as one.
 One that a project of before has in the browser's storage may be deleted there, where nothing else could remove it.
 A text is read without its byte order mark, which the file keeps when it is written again.
+A file of `build/`, a run's output, is never among the project's files, and is read back by its path.
 What is refused is refused in the same words and with the same status wherever the project is kept: 400, what is asked for is
 wrong (a path, a name, a top module or a simulation top that is no identifier); 404, not there (a file the user deletes too,
 but not one a command's own step removes); 409, a name taken, or a document or a project of a newer Silinx; 412, changed
