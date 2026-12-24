@@ -68,7 +68,7 @@ export function elabInstance(ctx, mod, name, path, paramOverrides, portConns, pa
     E.sc.def(p.name, entry);
     inst.params.push({ name: p.name, value: entry.val, t: entry.t, given });
   }
-  // declarations: types & constants first (they may size ports), then ports, then the rest
+  // declarations: Verilog's types & constants first (they may size ports), then ports, then the rest
   // Functions are only registered here (bodies bind at call time), so constants may call them.
   const funcs = mod.decls.filter(d => d.kind === 'function' || d.kind === 'task');
   // (a typedef of one of its classes, typedef C #(int) t;, or of such a typedef: bound in its place among the classes,
@@ -76,9 +76,13 @@ export function elabInstance(ctx, mod, name, path, paramOverrides, portConns, pa
   const ofClass = classTypedefs(mod.decls);
   const early = mod.decls.filter(d => (d.kind === 'type' && !ofClass.has(d)) || d.kind === 'const');
   const late = mod.decls.filter(d => !['type', 'const', 'function', 'task'].includes(d.kind) || ofClass.has(d));
+  // (VHDL: a port comes before every declaration of its entity and architecture, none of which can size it, and they
+  // may read it, constant N : integer := x'length: the ports first, #10259)
+  const ports = () => { for (const p of mod.ports) safe(E, p.loc, () => elabPort(E, p, portConns.get(p.name))); };
+  if (mod.lang === 'vhdl') ports();
   for (const d of funcs) safe(E, d.loc, () => bindDecl(E, d));
   for (const d of early) safe(E, d.loc, () => bindDecl(E, d));
-  for (const p of mod.ports) safe(E, p.loc, () => elabPort(E, p, portConns.get(p.name)));
+  if (mod.lang !== 'vhdl') ports();
   // Silinx's own netlist primitives (core/unisim.js) run as native processes (core/native.js)
   if (String(mod.file || '').startsWith('<silinx>/')) {
     const nat = nativePrimitive(mod.name, inst.params, inst.ports, { lib: mod.file });
@@ -175,8 +179,22 @@ export function newSignal(E, name, t, init, kind, loc) {
   return sig;
 }
 
+// The type of a VHDL port of an unconstrained array type (x : in std_logic_vector): its actual's bounds, or its default's
+// when it is open (IEEE 1076-1993, index constraints, #10263); a literal's and an aggregate's are those of the index subtype, natural.
+function actualBounds(E, p, t, conn) {
+  const n = conn ? !conn.arr && !conn.parts && (conn.node ?? conn.lnode) : bindExpr(E, p.default, t, p.loc);
+  if (!n || n.t.kind !== t.kind || n.t.unconstrained) {
+    diag(E, `port '${p.name}' of '${E.inst.name}' has no bounds of its own, and its actual gives none: connect it to a signal or a slice`, conn ? { ...conn.loc, file: conn.E.file } : p.loc);
+    return t;
+  }
+  const literal = conn ? conn.literal : isLiteral(p.default);
+  return { ...n.t, s: t.s, ...(t.mark ? { mark: t.mark } : {}), ...(t.name ? { name: t.name } : {}), ...(literal && t.kind === 'logic' ? { left: 0, right: n.t.w - 1, desc: false } : {}) };
+}
+const isLiteral = e => (e.op === 'lit' && !e.scalar) || e.op === 'aggregate';
+
 function elabPort(E, p, conn) {
-  const t = elabType(E, p.type);
+  let t = elabType(E, p.type, E.lang === 'vhdl' && !!conn);
+  if (t.unconstrained && (conn || p.default)) t = actualBounds(E, p, t, conn);
   if (conn?.arr) conn = arrayConn(E, conn, t.w, p.name);
   if (conn?.aggregate && !conn.node) conn.node = bindExpr(conn.E, conn.aggregate, t, conn.loc);
   let init = defaultValue(t, E.lang);
@@ -441,7 +459,7 @@ function elabChild(E, it) {
       pc.text = pc.parts.map(x => `${exprText(x.formal)} => ${x.text}`).join(', ');
       continue;
     }
-    portConns.set(c.port, { node, lnode, E, loc: it.loc, text: exprText(c.expr) });
+    portConns.set(c.port, { node, lnode, E, loc: it.loc, text: exprText(c.expr), literal: isLiteral(c.expr) });
   }
   if (!mod) {
     diag(E, `module/entity '${it.module}' not found (instance '${it.name}')`, it.loc);

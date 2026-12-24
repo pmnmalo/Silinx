@@ -120,6 +120,8 @@ const HDL_PT_PATTERNS = [
   [/^inout port '(.*)' connected to an expression is treated as input$/, "o porto inout '$1', ligado a uma expressão, é tratado como uma entrada"],
   [/^output port '(.*)' of '(.*)' is connected to a non-assignable expression$/, "o porto de saída '$1' de '$2' está ligado a uma expressão que não pode ser atribuída"],
   [/^input port '(.*)' of '(.*)' is not connected$/, "o porto de entrada '$1' de '$2' não está ligado"],
+  [/^port '(.*)' of '(.*)' has no bounds of its own, and its actual gives none: connect it to a signal or a slice$/,
+    "o porto '$1' de '$2' não tem limites próprios, e o que lhe está ligado não lhe dá nenhuns: ligue-o a um sinal ou a uma fatia de um sinal"],
   [/^too many port connections for '(.*)'$/, "ligações a portos a mais em '$1'"],
   [/^too many parameter overrides for '(.*)'$/, "valores de parâmetros a mais para '$1'"],
   [/^defparam: module '(.*)' has no parameter '(.*)'$/, "defparam: o módulo '$1' não tem nenhum parâmetro '$2'"],

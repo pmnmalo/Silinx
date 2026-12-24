@@ -2432,6 +2432,12 @@ including file's messages name the including file.
   bound where it is first called, up to 16 calls deep; past that, once its outermost caller's is (UVM's calls nest 51
   levels deep). Calls nest at most 64 levels deep in Verilog, 32 in VHDL: the call past the limit is an error at it ("calls nested more than 64 levels deep (a function calling another, that calls
   another…)").
+- **A VHDL entity's ports in its architecture's declarations** (#10259): a constant, a subtype or a type may read a
+  port's attributes (`constant N : integer := x'length;`, `subtype word is std_logic_vector(x'range);`); one that reads
+  its value is refused ("expression is not constant"). A port of an unconstrained array type (`x : in std_logic_vector`,
+  #10263) has the bounds of its actual, a signal, a slice, an expression or a literal (from 0 up), or of its default when it is
+  open. A port associated bit by bit (`x(1) => a`) gives none and is refused ("port 'x' of 'u' has no bounds of its own, and its
+  actual gives none: connect it to a signal or a slice"). Checked on its own, with nothing connected, it counts as one bit.
 - **What UVM's run needs** (#8665, IEEE 1800-2017 21.3, 7.8, 9.3.2, 15.5, 6.19): `$sscanf(s, fmt, v, …)` reads `s` by
   `fmt`'s conversions, `%d` (its sign too), `%b`, `%o`, `%h` / `%x` (an x or z digit kept), `%s` (a word, up to white
   space) and `%c`, into the variables in turn, white space in `fmt` skipping any; its value the number of variables
