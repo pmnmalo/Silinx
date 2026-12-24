@@ -18,7 +18,7 @@ function tieoffsOf(device) {
 }
 
 // a node's first wire's name
-const wireName = (device, n) => {
+export const wireName = (device, n) => {
   const w = device.nodeWires[device.nodeStart[n]], k = device.wireTile[w];
   return device.names[device.templates[device.tileTemplate[k]].wires[w - device.tileWireBase[k]]];
 };
