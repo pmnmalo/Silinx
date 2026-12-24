@@ -1,7 +1,7 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // Identify's signs of the microcontroller boards (#8232, phase 2; the FPGA boards': core/identify-design.js). An Arduino
 // Uno's, Nano's, Mega 2560's or Leonardo's: a reset by its serial port's DTR (the maintainer's decision B), its bootloader flashing its L LED, its
-// sketch untouched and started again. An STM32 board's (Nucleo-F401RE, Blue Pill): OpenOCD over its ST-Link picked by
+// sketch untouched and started again. An STM32 board's (Nucleo-F401RE, Blue Pill, Black Pill): OpenOCD over its ST-Link picked by
 // its serial number, its program halted, its user LED blinked the candidate's number of times (three rounds) by writes
 // to its GPIO's registers, its program then reset and run again; its flash untouched. An MSP430 LaunchPad's eZ-FET
 // cannot be picked by its serial number (mspdebug, MSP430Flasher): refused, said. A PIC24 board's (the Explorer 16/32,
@@ -19,6 +19,8 @@ const STM32_LEDS = {
   'nucleo-f401re': { led: 'LD2', target: 'target/stm32f4x.cfg', clock: [0x40023830, 0x1], mode: [0x40020000, 0x400, 0xc00], on: [0x40020018, 0x20], off: [0x40020018, 0x200000] },
   // (PC13, active low: RCC_APB2ENR's IOPCEN, GPIOC_CRH's CNF13 MODE13 = 0010 push-pull output, GPIOC_BSRR's BR13 on, BS13 off)
   bluepill: { led: 'PC13', target: 'target/stm32f1x.cfg', clock: [0x40021018, 0x10], mode: [0x40011004, 0x200000, 0xf00000], on: [0x40011010, 0x20000000], off: [0x40011010, 0x2000] },
+  // (PC13, active low, #10122: RCC_AHB1ENR's GPIOCEN, GPIOC_MODER's MODER13 = 01 output, GPIOC_BSRR's BR13 on, BS13 off)
+  blackpill: { led: 'PC13', target: 'target/stm32f4x.cfg', clock: [0x40023830, 0x4], mode: [0x40020800, 0x4000000, 0xc000000], on: [0x40020818, 0x20000000], off: [0x40020818, 0x2000] },
 };
 const hex = (v) => `0x${v.toString(16).padStart(8, '0')}`;
 const ROUNDS = 3;

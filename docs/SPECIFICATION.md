@@ -114,7 +114,7 @@ it is what its bench holds, any device kind on any bench.
 | CPU board: Pico (RP2040) | MicroPython or CircuitPython; or C (#9231) | rp2040js with MicroPython's or CircuitPython's firmware, or its C's own | a `.uf2`, `.py` files; its C's `.hex`, its `.uf2` |
 | Microcontroller: PIC24 (the Explorer 16/32, PIC24FJ1024GB610) | C with assembly (XC16) | Silinx's PIC24 emulator, `packages/silinx-pic24` (#5480) | a `.hex` |
 | Microcontroller: PIC16 (the PICDEM 2 Plus, PIC16F877A) | C, built outside Silinx (Microchip's XC8) | Silinx's mid-range core, `packages/silinx-pic24`'s `pic16` (#5506) | a given `.hex` |
-| Microcontroller: STM32 (the Nucleo-F401RE, the Blue Pill) | C with assembly (arm-none-eabi-gcc on the server, clang in the browser) | Silinx's Cortex-M emulator, `packages/silinx-cortexm` | a `.hex` (its `.elf` kept for the debugger) |
+| Microcontroller: STM32 (the Nucleo-F401RE, the Blue Pill, the Black Pill) | C with assembly (arm-none-eabi-gcc on the server, clang in the browser) | Silinx's Cortex-M emulator, `packages/silinx-cortexm` | a `.hex` (its `.elf` kept for the debugger) |
 | Microcontroller: MSP430 (the G2ET LaunchPad, the FR2433 LaunchPad) | C with assembly (Silinx's msp430-elf-gcc) | Silinx's MSP430 emulator, `packages/silinx-msp430` | a `.hex` (its `.elf` kept for the debugger) |
 | CPU board: Arduino Nano 33 BLE Rev2 (nRF52840) | MicroPython | MicroPython in WebAssembly, Silinx's `machine`, its nrf port's (no Cortex-M4 emulated) | `.py` files |
 | CPU board: BBC micro:bit v2 | MicroPython | the ESP32's MicroPython in WebAssembly with Silinx's `microbit` module (no Cortex-M4 emulated) | a `.hex`: MicroPython's firmware with its `.py` files |
@@ -206,7 +206,7 @@ nor does a vendor's tool run from Silinx; a microcontroller's: its program runs 
 | Microcontroller | RP2350 (Pico 2) | Raspberry Pi Pico 2; Raspberry Pi Pico 2 W | MicroPython | — | over its raw REPL; onto its CIRCUITPY drive |
 | Microcontroller | nRF52 (micro:bit) | BBC micro:bit v2 | MicroPython | made of its program and MicroPython's firmware | onto its MICROBIT drive |
 | Microcontroller | nRF52840 (Nano 33 BLE) | Arduino Nano 33 BLE Rev2 | MicroPython | — | over its raw REPL |
-| Microcontroller | STM32 | Nucleo-F401RE; Blue Pill | C | compiled by arm-none-eabi-gcc (in the browser, clang) | by an ST-Link (SWD) |
+| Microcontroller | STM32 | Nucleo-F401RE; Blue Pill; Black Pill | C | compiled by arm-none-eabi-gcc (in the browser, clang) | by an ST-Link (SWD) |
 | Microcontroller | MSP430 (LaunchPad) | MSP-EXP430G2ET; MSP-EXP430FR2433 | C | compiled by Silinx's msp430-elf-gcc | by its eZ-FET (Spy-Bi-Wire) |
 | Co-design device | Zynq-7000 | Digilent Zybo Z7; Digilent Arty Z7; Digilent PYNQ-Z1; TUL PYNQ-Z2 | VHDL; Verilog | the Silinx toolchain (2 of its 7 parts); AMD Vivado | over JTAG |
 
@@ -1089,12 +1089,15 @@ MicroPython, **behavioural and said so**, as the ESP32 is: no Cortex-M4 instruct
 
 ### The STM32 boards
 
-A Nucleo-F401RE (`board: 'nucleo-f401re'`) or a Blue Pill (`board: 'bluepill'`) is a microcontroller device whose program
-is C (#6647). Its device kind is `mcu:stm32`.
+A Nucleo-F401RE (`board: 'nucleo-f401re'`), a Blue Pill (`board: 'bluepill'`) or a Black Pill (`board: 'blackpill'`,
+#10122: WeAct Studio's MiniSTM32F4x1 V3.1, its STM32F411CE) is a microcontroller device whose program is C (#6647). Its device kind is `mcu:stm32`.
 
 - **Its engine** is silinx-cortexm (`packages/silinx-cortexm`, `core/bench-sim-stm32.js`): the Cortex-M4F or the
   Cortex-M3 instruction by instruction, and the part's RCC, GPIO, EXTI, USARTs, timers, ADC, SPI1 and I2C1. The board gives
-  the part its external clock: the Nucleo's 8 MHz from its ST-Link (bypassed), the Blue Pill's 8 MHz crystal.
+  the part its external clock: the Nucleo's 8 MHz from its ST-Link (bypassed), the Blue Pill's 8 MHz crystal, the
+  Black Pill's 25 MHz. The STM32F411's own (RM0383): 100 MHz, its buses' limits (50 MHz on APB1), its flash's wait states
+  (its table 5: 30, 64, 90 and 100 MHz), its PLL's VCO from 100 MHz, 128 KB of SRAM, USART1 on PA15 and PB3 too, and its
+  SPI5 (its registers and interrupt in `stm32.h`, not simulated: they read 0, said).
   They follow RM0008 and RM0368 (#9293), among others in:
   - a USART receiving with parity: DR's most significant bit is the received parity bit (bit 7, or bit 8 with M);
   - the ADC's scan mode: EOC and its interrupt at the end of the sequence, or after each conversion with the F4's EOCS
@@ -1102,14 +1105,14 @@ is C (#6647). Its device kind is `mcu:stm32`.
   - a timer whose ARR is lowered below its count with no preload (ARPE 0): it counts on to its maximum and wraps to 0
     with no update event, then overflows at ARR; an ARR of 0 blocks it.
 - **Its buses** are its boards' SPI1 and I2C1 (the interfaces an SPI or I²C cable takes; the Nucleo's on its Arduino
-  header's D13-D10 and D15-D14, the Blue Pill's on PA5-PA7 and PA4, PB6 and PB7).
+  header's D13-D10 and D15-D14, the Blue Pill's and the Black Pill's on PA5-PA7 and PA4, PB6 and PB7).
   - **SPI1** is simulated as a master (#9039, `packages/silinx-cortexm/src/stm32-spi.js`), as RM0008 and RM0368 give it:
     a frame written to DR becomes SCK's and MOSI's levels on the pins at PCLK2 / 2^(BR+1), in the mode CR1's CPOL and
     CPHA set, MSB or LSB first, 8 or 16 bits (DFF); MISO is read at each sampling edge, the frame given to DR at its end
     (RXNE; OVR when the last was not read); frames written while one is shifted follow it with no gap. NSS is SSI's
     with SSM, else its pin's, low a mode fault (MODF: SPE and MSTR cleared, said); SSOE drives the NSS pin low. The pins
     are SPI1's as the program maps them: the F1's PA4-PA7, or PA15 and PB3-PB5 with AFIO's SPI1_REMAP; the F4's AF5.
-    SS on the board is the program's own pin (the Nucleo's PB6, the Blue Pill's PA4). The slave mode, CRC, the
+    SS on the board is the program's own pin (the Nucleo's PB6, the Pills' PA4). The slave mode, CRC, the
     bidirectional and receive-only modes, I²S and DMA are not modelled, each said once when the program sets it; the
     other SPIs read 0 and ignore writes, said. Its board part's **+ SPI** adds SPI1.
   - **I2C1** is simulated as a master (#9039, `packages/silinx-cortexm/src/stm32-i2c.js`), as RM0008 and RM0368 give it:
@@ -1132,10 +1135,15 @@ is C (#6647). Its device kind is `mcu:stm32`.
   - the Nucleo's PA2 and PA3 stay wireable on CN10 (the maintainer's decision, #9774), with a warning once a pin, in Check
     Circuit, Check Bench and the MCP server: on the board as shipped they reach only its ST-LINK's serial port (UM1724, 7.10);
     SB62 and SB63 are to be closed, SB13 and SB14 opened, for them to reach the header; none when only its serial port uses them;
-  - the Blue Pill's two rows hold every pin of its STM32F103C8 except its SWD pins and PB2 (BOOT1).
+  - the Blue Pill's two rows hold every pin of its STM32F103C8 except its SWD pins and PB2 (BOOT1);
+  - the Black Pill's rows P1 and P2 (its schematic's names) hold every pin of its STM32F411CE (its UFQFPN48 has no PB11) except
+    its SWD pins and its 25 MHz crystal's (PH0, PH1). Not drawn into the circuit: the board's pull-down on PB2 (10 kΩ) and its
+    32.768 kHz crystal on PC14 and PC15.
 - **Its LED and its button**: the Nucleo's LD2 is PA5 and B1 is PC13 (pulled up by the board, 0 while pressed); the Blue
-  Pill's LED is PC13, on at 0 (off while the program does not drive it, #9843), and it has no button.
-  The MCP's `try_it` presses B1 with its `controls` (`server/mcp-try-it.js`).
+  Pill's LED is PC13, on at 0 (off while the program does not drive it, #9843), and it has no button. The Black Pill's LED is
+  PC13 too, on at 0, and its KEY is PA0 (0 while pressed; the board has no pull-up on it, so a program turns the pin's on:
+  without it, released, the pin floats).
+  The MCP's `try_it` presses B1 or KEY with its `controls` (`server/mcp-try-it.js`).
 - **Its resets** (#10223, `packages/silinx-cortexm/src/stm32.js`), as RM0008 and RM0368 give them: a program that resets
   itself (`NVIC_SystemReset`, AIRCR's SYSRESETREQ) finds its peripherals, clocks and pins at their reset values. Kept:
   RCC_CSR's reset flags, with the software reset's (SFTRSTF) and the pin's (PINRSTF: an internal reset is output on NRST)
@@ -1156,8 +1164,9 @@ is C (#6647). Its device kind is `mcu:stm32`.
   tick. Its pins are the device's GPIO interfaces named as its ports; else on the Nucleo its inputs go on B1 (PC13, 0
   pressed), its outputs on LD2 (PA5), then on its Arduino header's D2–D12 and A0–A5, then its morpho connectors' other
   pins; on the Blue Pill its outputs on its LED (PC13, lit by a 0), then its pins in their order, its JTAG port's PA15,
-  PB3 and PB4 last (a unit that takes one turns the JTAG port off, SWD kept: `AFIO->MAPR`). The pins the board uses
-  otherwise (the Nucleo's USART2, PA2 and PA3; the Blue Pill's USART1, USB and 32 kHz crystal) are given only by the
+  PB3 and PB4 last (a unit that takes one turns the JTAG port off, SWD kept: `AFIO->MAPR`); on the Black Pill the same, PA0
+  (its KEY's) and PB2 last. The pins the board uses
+  otherwise (the Nucleo's USART2, PA2 and PA3; the Pills' USART1, USB and 32 kHz crystal) are given only by the
   device, warned of. A name of `stm32.h`'s (its peripherals, `RCC`, `GPIOA`…, a capitalized name with an underscore) is
   renamed, said. The device's program, its `main.c`, calls each unit's `<module>_init()`, then its `<module>_tick()` at
   every tick (SysTick's, say). Its language is C, not C++. A drawing of the Library the device lists (its Modules) is made
@@ -1170,23 +1179,28 @@ is C (#6647). Its device kind is `mcu:stm32`.
   changed: downloaded again), as avr-gcc's and msp430-gcc's (`server/pinned-package.js`). Its console lines:
   `clang-arm: downloading @silinx/clang-arm 22.1.0-6 (about 30 MB, once: clang and lld for the STM32s' C programs) from
   npm's registry…`, then `… kept in <folder>.`; offline the first time, the build says so (connect to the Internet once).
-- **A new project with it** (New Project's Board Type STM32; the MCP's `new_project` with `board: nucleo-f401re` or
-  `bluepill`) starts with a `main.c` that blinks the board's LED every half second, timed by SysTick.
+- **A new project with it** (New Project's Board Type STM32; the MCP's `new_project` with `board: nucleo-f401re`,
+  `bluepill` or `blackpill`) starts with a `main.c` that blinks the board's LED every half second, timed by SysTick.
 - **Its drawing** (`web/js/emulator-stm32.js`, #5636) is the board seen from above:
   - the Nucleo-64: its white PCB, its ST-Link/V2-1 part above the break line, its STM32F401RET6, its morpho connectors
     and Arduino headers, B1 (blue) and B2 (black), LD2 and LD3;
   - the Blue Pill, turned on its side with its USB socket on the left: its blue PCB, its rows with their silkscreen
-    names, its STM32F103C8T6, its crystal, its BOOT0 and BOOT1 jumpers, its reset button, its LEDs and its SWD header.
+    names, its STM32F103C8T6, its crystal, its BOOT0 and BOOT1 jumpers, its reset button, its LEDs and its SWD header;
+  - the Black Pill (`web/js/emulator-blackpill.js`, loaded on first use), its USB-C socket on the left, from WeAct's board shape: its
+    black PCB (52.81 x 20.78 mm), its rows with their silkscreen names, its STM32F411CEU6 turned by 45°, its NRST, BOOT0 and
+    KEY buttons, its two crystals, its LEDs C13 (blue) and PWR and its SWD header.
 
-  The circuit editor's parts are `nucleo-f401re` (its morpho pins) and `bluepill` (its rows).
+  The circuit editor's parts are `nucleo-f401re` (its morpho pins), `bluepill` and `blackpill` (their rows).
+  The Black Pill's USB, its reset button and the footprint of the flash memory under it are not simulated. It was not tried on a
+  real board.
 - **Programming** (its Program, Program All, the MCP's `program_board` with `device`):
   - on the local server: this computer's OpenOCD over the board's ST-Link (`core/stm32-openocd.js`, `program … verify
-    reset exit`), found by its USB id (the Nucleo's ST-Link/V2-1, a Blue Pill's ST-Link V2 dongle) and picked by its
+    reset exit`), found by its USB id (the Nucleo's ST-Link/V2-1, a Pill's ST-Link V2 dongle) and picked by its
     serial number; a Blue Pill's part's IDCODE not checked (its clones answer another). OpenOCD's lines are the run's;
   - from the browser (the browser edition, or when the local server does not see the board or has no OpenOCD): the
     ST-Link over WebUSB (`core/stlink.js`, `core/stm32-program.js`: the part halted, identified, erased, programmed,
-    verified, reset), or the Blue Pill's serial bootloader over Web Serial at 8E1 (`core/stm32-uart-boot.js`: a USB-serial
-    adapter on PA9 and PA10, its BOOT0 jumper at 1 and its reset pressed), the way chosen in a dialog before its device.
+    verified, reset), or a Pill's serial bootloader over Web Serial at 8E1 (`core/stm32-uart-boot.js`: a USB-serial
+    adapter on PA9 and PA10, the Blue Pill's BOOT0 jumper at 1 and its reset pressed, the Black Pill's NRST pressed while its BOOT0 is held), the way chosen in a dialog before its device.
 
 ### The MSP430 LaunchPads
 
@@ -1485,7 +1499,7 @@ it begins with (#5041): Circuit, Single device (one board), or Multi-device, an 
 
 - **the devices are the bench's board and instrument parts** (#6433): an FPGA board, an Arduino Uno, Nano, Mega 2560 or Leonardo, the
   Explorer 16/32, a Raspberry Pi Pico, Pico W, Pico 2 or Pico 2 W, an ESP32 DevKitC, ESP32-C3 or ESP32-S3, a XIAO ESP32C3 or ESP32S3, a D1 mini, a NodeMCU, an Arduino Nano 33 BLE Rev2, a BBC micro:bit v2,
-  a Nucleo-F401RE or a Blue Pill (STM32), an MSP430 LaunchPad (G2ET, FR2433) (`core/boards-mcu.js` MCU_BOARDS), a Zynq
+  a Nucleo-F401RE, a Blue Pill or a Black Pill (STM32), an MSP430 LaunchPad (G2ET, FR2433) (`core/boards-mcu.js` MCU_BOARDS), a Zynq
   board, the Terminal and the MQTT broker. A
   part's **label names its device** (`uno`, `fpga`, `term`), and is its folder's name; its device's settings (an FPGA's top
   module, variant, speed grade (`speed`, when not its device's first, #7892), constraints file (the first and the last not in its Properties since #7594), a Zynq's PS program, a microcontroller's firmware, language and runtime, a board's
@@ -1568,7 +1582,7 @@ project's devices (#5414, #5416's phase 2).
 | Device | Holds | Board |
 |---|---|---|
 | FPGA | a module of the project (HDL or a drawing) as the device's top | a Silinx board and its pins |
-| Microcontroller | its program: C, C++, an Arduino sketch or assembly built by its toolchain (Build), MicroPython or CircuitPython (`.py`), or a given `.hex` / `.elf` / `.uf2` | Arduino Uno / Nano (ATmega328P) and Mega 2560 (ATmega2560, #10121), Leonardo (ATmega32U4, #10121), the Explorer 16/32 (PIC24FJ1024GB610, #5484), the PICDEM 2 Plus (PIC16F877A, #5506), Raspberry Pi Pico, Pico W, Pico 2 and Pico 2 W, ESP32 DevKitC, ESP32-C3 and ESP32-S3, XIAO ESP32C3 and ESP32S3, LOLIN D1 mini, NodeMCU DevKit v1.0, Arduino Nano 33 BLE Rev2, BBC micro:bit v2, Nucleo-F401RE and Blue Pill (STM32), MSP-EXP430G2ET and MSP-EXP430FR2433 (`core/bench-doc.js` MCU_BOARDS) |
+| Microcontroller | its program: C, C++, an Arduino sketch or assembly built by its toolchain (Build), MicroPython or CircuitPython (`.py`), or a given `.hex` / `.elf` / `.uf2` | Arduino Uno / Nano (ATmega328P) and Mega 2560 (ATmega2560, #10121), Leonardo (ATmega32U4, #10121), the Explorer 16/32 (PIC24FJ1024GB610, #5484), the PICDEM 2 Plus (PIC16F877A, #5506), Raspberry Pi Pico, Pico W, Pico 2 and Pico 2 W, ESP32 DevKitC, ESP32-C3 and ESP32-S3, XIAO ESP32C3 and ESP32S3, LOLIN D1 mini, NodeMCU DevKit v1.0, Arduino Nano 33 BLE Rev2, BBC micro:bit v2, Nucleo-F401RE, Blue Pill and Black Pill (STM32), MSP-EXP430G2ET and MSP-EXP430FR2433 (`core/bench-doc.js` MCU_BOARDS) |
 | Circuit | a `.circ.json` (breadboards, 74xx, an Arduino on a breadboard) | — |
 | Peripheral | a model: a serial terminal, a potentiometer (ADC), an I²C sensor, an OLED, a servo, an MQTT broker, a VGA monitor | — |
 | Zynq (with its roadmap) | the PS's program and the PL's module | Zybo Z7, Arty Z7, PYNQ-Z1, PYNQ-Z2 |
@@ -2141,7 +2155,7 @@ itself); `try_it` with a PIC24's `.c` and
 `arguments` does the same.
 
 **Try it a C function of an STM32** (#7081, #6576 for the STM32 boards, `core/try-c-stm32.js`, `server/stm32-try.js`): the
-editor of a Nucleo-F401RE's or a Blue Pill's `.c` offers its functions the same way (an `int` 32 bits, a `double` 64). The
+editor of a Nucleo-F401RE's, a Blue Pill's or a Black Pill's `.c` offers its functions the same way (an `int` 32 bits, a `double` 64). The
 program is built as its Build builds it in the browser, by clang and lld in WebAssembly (@silinx/clang-arm: in the page's
 worker, from the file as the editor has it; in Node for the MCP, from the saved files; clang runs in its sandbox, so no
 trust is asked): each of the device's C units compiled with its `main` renamed (`-Dmain=__silinx_user_main`), a generated
@@ -4145,8 +4159,8 @@ chosen as the device's board on this computer, so Program takes it without askin
 - A microcontroller board's sign (`core/identify-mcu.js`, `server/board-identify-mcu.js`), its flash never written: an
   Arduino Uno's or Nano's, a reset through its serial port's DTR (its port, arduino-cli's board list's, opened and closed;
   on Windows by PowerShell's `SerialPort`): its bootloader flashes its L LED, then its sketch runs again, untouched; a port
-  open in another program (a Serial Monitor) or none found, said. An STM32 board's (Nucleo-F401RE: LD2 on PA5; Blue Pill:
-  PC13, active low), by the user's OpenOCD over its ST-Link picked by its serial number (`adapter serial`): its program
+  open in another program (a Serial Monitor) or none found, said. An STM32 board's (Nucleo-F401RE: LD2 on PA5; Blue Pill and Black
+  Pill: PC13, active low), by the user's OpenOCD over its ST-Link picked by its serial number (`adapter serial`): its program
   halted, its LED blinked N times, three rounds, by writes to its port's registers, then reset and run again; no OpenOCD
   refused (`its sign needs OpenOCD on the local server: …`). An MSP430 LaunchPad's refused: `mspdebug and MSP430Flasher
   cannot pick an eZ-FET by its serial number: connect one MSP-EXP430G2ET at a time`. An Explorer 16/32's (#8492), by the
@@ -4594,7 +4608,7 @@ The bench's Try it:
   went elsewhere, an exception taken between two instructions, a return the PC back at a frame's return address); it
   checks a breakpoint before an instruction, never in a WFI's sleep, and its SRAM's rows from its SP (a full
   descending stack's). `systemInputs` gives an STM32 device's firmware its variables, debug information and breakpoints.
-  A board's device (the Nucleo-F401RE, the Blue Pill) runs the `.hex` its Build makes, its ELF kept beside it in
+  A board's device (the Nucleo-F401RE, the Blue Pill, the Black Pill) runs the `.hex` its Build makes, its ELF kept beside it in
   `build/nodes/<id>/firmware.elf.b64` (the server's arm-none-eabi-gcc's and the browser's clang's, as an Arduino's):
   `programDebug` (`core/program-vars.js`, `core/stm32-debug.js` stm32HexDebug) reads it when its loaded bytes are the
   `.hex`'s (none for a source edited and not built since). The editor of the device's `.c` has the breakpoint gutter;
@@ -4795,7 +4809,7 @@ Try it (`web/js/bench-serial-ui.js`; a terminal its drawing shows, a Terminal pa
 panel with it, its text and its line the drawn Terminal's, #8475) opens a board's USB serial port through Web Serial, at the terminal's cable's baud
 and frame (7 or 8 data bits: a serial port's). The port chooser offers the ports of the board at the cable's other end (an
 Arduino's USB ids, `MCU_USB`; the Explorer 16/32's USB-UART, its MCP2221A, 04d8:00dd, never its PKOB4, the programmer's,
-#9395; every port for an FPGA board or a Blue Pill, whose USB-UART is an adapter). While joined, the terminal
+#9395; every port for an FPGA board, a Blue Pill or a Black Pill, whose USB-UART is an adapter). While joined, the terminal
 shows the board's bytes as the simulation's text (`bytesText`), so a class compares the simulation, the emulation and the
 board, and the line typed goes to the board; Disconnect, or the board unplugged (said), gives it back to the emulation.
 The local server does the same for the MCP's `serial_terminal` (`server/serial-monitor.js`) through arduino-cli's monitor
@@ -4925,7 +4939,7 @@ run (#7787: no `.hex` ships); each runs on a 10 ms tick of Timer1, its buttons S
 the lock's switches. **On a board with no shield** (#9790) the others' switches and buttons read off: each program pulls
 them down in the chip, a weak level the shield's own wins over (#6072), but where the chip has no pull-down, the Arduino
 Uno's and the ESP32's GPIO34, 35, 36 and 39 (its buttons'); the micro:bit's by MicroPython's default. Blinky also lights
-the board's own LED, on at each odd step: the Pico's (GP25), the Nucleo's LD2, the Blue Pill's (PC13), the Arduino's L and
+the board's own LED, on at each odd step: the Pico's (GP25), the Nucleo's LD2, the Pills' (PC13), the Arduino's L and
 the G2ET's D3 red, these two on the pin of the shift register's clock, held at the LED's level between two shifts; the
 micro:bit's display shows its speed bright and dim. The FR2433's two LEDs are on BTN0's and BTN1's pins, the ESP32 DevKitC
 has none, and the S3's and the C3's RGB LED needs a driver Silinx's MicroPython does not have: theirs is not lit. The Raspberry Pi Pico's (`blinky-pico` … `lock-pico`, and `uart-pico` on its console) are
@@ -4941,14 +4955,16 @@ D7, D8, D9, D12, A4; `uart-arduino` on its USB serial port's terminal, `uno.usb`
 shield of LEDs and switches on its edge connector (`scripts/microbit-examples.mjs`: LD0..LD7 on P0, P1, P2, P8, P9, P12, P19, P20,
 SW0..SW3 on P15, P16, P13, P14: no switch on P19 or P20, which the board pulls up, #9845), its own buttons A and B, A and B together and its touch logo for the FPGA boards' buttons,
 its display and its console for the LCD; `uart-microbit` echoes each byte on its console, the character on its display.
-The STM32 boards' (`blinky-nucleo` … `uart-nucleo`, `blinky-bluepill` … `uart-bluepill`, #6647) are the same designs in
-C on the Pico's shield (`scripts/stm32-examples.mjs`): the same `main.c` on both boards, the shield's functions in
+The STM32 boards' (`blinky-nucleo` … `uart-nucleo`, `blinky-bluepill` … `uart-bluepill`, #6647;
+`blinky-blackpill` … `uart-blackpill`, #10122) are the same designs in
+C on the Pico's shield (`scripts/stm32-examples.mjs`): the same `main.c` on every board, the shield's functions in
 `shield.c` (SysTick's milliseconds, the core asleep in WFI between them; the LCD's HD44780 in 4-bit mode; the serial port
 received by its interrupt), each board's pins, USART and clock (its HSI) in `board.c`. On the Nucleo: LD0..LD7 on
 PC0..PC7, BTN0..BTN3 on PB4..PB7, SW0..SW3 on PB12..PB15, the LCD on PB0, PB1, PC8..PC11.
 On the Blue Pill: LD0..LD7 on PB8..PB15, BTN0..BTN3 on PA4..PA7, SW0..SW3 on PA0..PA3, the LCD on PB0, PB1, PB5..PB7,
-PA8. They ship no `.hex` (#7787): each is built into `<id>/build/<id>.hex` when it first runs; `uart-nucleo` runs on the ST-Link's virtual COM port (USART2,
-`nucleo.usb`), `uart-bluepill` on a USB-serial adapter on USART1 (`bluepill.usb`). A circuit sends a pin's level back
+PA8. On the Black Pill: LD0..LD7 on PB3..PB10, BTN0..BTN3 on PA4..PA7, SW0..SW3 on PB12..PB15, the LCD on PB0, PB1,
+PA1..PA3, PA8. They ship no `.hex` (#7787): each is built into `<id>/build/<id>.hex` when it first runs; `uart-nucleo` runs on the ST-Link's virtual COM port (USART2,
+`nucleo.usb`), `uart-bluepill` on a USB-serial adapter on USART1 (`bluepill.usb`), `uart-blackpill` likewise (`blackpill.usb`). A circuit sends a pin's level back
 to the part that drives it a few microseconds later: the STM32 device takes a level it drove in the last 50 µs as its own
 echo, not a short circuit (the LCD's E pulsed in microseconds). A short on a pin a circuit
 or a cable is on is said by the circuit, which knows each driver's strength (the Nucleo's PB4, pulled up at reset, then driven

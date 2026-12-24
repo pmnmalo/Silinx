@@ -14,7 +14,7 @@ import { SocNode } from './soc-node.js';
 import { PART_PINS } from './stm32-maps.js';
 
 export class Stm32Node extends SocNode {
-  /** part: 'stm32f103c8' or 'stm32f401re'; hse: the board's external clock; image: a program's (image.js); circuit: its
+  /** part: 'stm32f103c8', 'stm32f401re' or 'stm32f411ce'; hse: the board's external clock; image: a program's (image.js); circuit: its
    *  pins on a circuit that says its own shorts. */
   constructor({ part, hse = null, image, circuit = [] }) {
     super(new Stm32(part, { hse }), { image, pins: PART_PINS[part], circuit });

@@ -1,5 +1,5 @@
 /* main.c: the uart example (the FPGA's: serial communication with a terminal) on an STM32 board with its shield, in C,
- * on its USB serial port at 9600 8N1 (the Nucleo's ST-Link's virtual COM port, USART2; the Blue Pill's USB-serial
+ * on its USB serial port at 9600 8N1 (the Nucleo's ST-Link's virtual COM port, USART2; the Pills' USB-serial
  * adapter on USART1): each character received is sent back (an echo), and shown.
  *   terminal : what you type comes back
  *   LCD      : the characters received, counted in hexadecimal (00 to FF and again), and the last one

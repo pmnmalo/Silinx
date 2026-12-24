@@ -116,7 +116,7 @@ const NINA_B306 = [[1, 'P0.13'], [2, 'P0.14'], [31, 'VBUS'], [3, 'P0.15'], [32, 
   [11, 'SWDCLK'], [12, 'GND'], [13, 'ANT'], [14, 'GND'], [15, 'SWDIO'],
   [16, 'P0.03'], [17, 'P0.28'], [18, 'P0.02'], [37, 'P1.03'], [19, 'RESET_N'], [38, 'P1.10'], [20, 'P0.31'], [39, 'P1.11'], [21, 'P1.12'], [40, 'P1.15'], [22, 'P1.13'], [41, 'P1.14'], [23, 'P0.29'], [42, 'P0.26'], [24, 'P0.30'], [25, 'P0.04'],
   [47, 'P0.23'], [48, 'P0.21'], [49, 'P0.22'], [26, 'GND'], [43, 'P0.06'], [50, 'P0.20'], [27, 'P0.05'], [44, 'P0.27'], [51, 'P0.17'], [28, 'P0.09'], [45, 'P0.07'], [52, 'P0.19'], [29, 'P0.10'], [46, 'P0.12'], [53, 'GND'], [30, 'GND'], [54, 'USB_DP'], [55, 'USB_DM']];
-/** The sources read (#5649): the datasheets RP2350A_QFN60, C3_QFN32, S3_QFN56, ESP8266_QFN32 and NINA_B306 are read from, the schematics the XIAOs', the D1 mini's, the NodeMCU's and the Nano 33 BLE's wirings are. */
+/** The sources read (#5649): the datasheets RP2350A_QFN60, C3_QFN32, S3_QFN56, ESP8266_QFN32 and NINA_B306 are read from, the schematics the XIAOs', the D1 mini's, the NodeMCU's, the Nano 33 BLE's and the Black Pill's wirings are. */
 export const PINNED = [{ kind: 'sha256', name: 'Raspberry Pi\'s RP2350 datasheet (the RP2350A\'s QFN-60 pins, core/board-chip-mcu.js)', url: 'https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf',
   sha256: 'b048edd5bed92643912697e04c70f3e482c9b7db88375863d21faf1cae09c537', update: 'a new revision: its figure 2 (the QFN-60\'s pins) read again into RP2350A_QFN60, then its SHA-256 here' },
 { kind: 'sha256', name: 'Espressif\'s ESP32-C3 data sheet (the ESP32-C3\'s QFN-32 pins, core/board-chip-mcu.js)', url: 'https://documentation.espressif.com/esp32-c3_datasheet_en.pdf',
@@ -136,7 +136,9 @@ export const PINNED = [{ kind: 'sha256', name: 'Raspberry Pi\'s RP2350 datasheet
 { kind: 'sha256', name: 'u-blox\'s NINA-B3 data sheet (the NINA-B306\'s pins, core/board-chip-mcu.js)', url: 'https://content.u-blox.com/sites/default/files/NINA-B3_DataSheet_UBX-17052099.pdf',
   sha256: 'e036969a27a1cedc5ec945a129fcbb271c256037e4b1e812ecc1127672d57c4c', update: 'a new revision: its table 8 and figure 4 (the pins) read again into NINA_B306, then its SHA-256 here' },
 { kind: 'sha256', name: 'Arduino\'s Nano 33 BLE Rev2 schematic (its module\'s wiring, core/board-chip-mcu.js)', url: 'https://docs.arduino.cc/resources/schematics/ABX00071-schematics.pdf',
-  sha256: '8a7f05c68b111bf58366185d5ffd660e6717bcd67ad0eb4142ecd0b0418e66e7', update: 'a new revision: U1\'s nets read again into MCU_CHIP, then its SHA-256 here' }];
+  sha256: '8a7f05c68b111bf58366185d5ffd660e6717bcd67ad0eb4142ecd0b0418e66e7', update: 'a new revision: U1\'s nets read again into MCU_CHIP, then its SHA-256 here' },
+{ kind: 'sha256', name: 'WeAct Studio\'s MiniSTM32F4x1 V3.1 schematic (a Black Pill\'s chip\'s wiring, core/board-chip-mcu.js)', url: 'https://raw.githubusercontent.com/WeActStudio/WeActStudio.MiniSTM32F4x1/master/Hardware/MiniF4x1Cx_V31%20SchDoc.pdf',
+  sha256: '4ba1ee95b1d49f6a2dd3441f6910bc1b29be45d0431638368d56bfb59e08e565', update: 'a new revision: U1\'s nets read again into MCU_CHIP, its P1 and P2 into core/circuit-boards.js, then its SHA-256 here' }];
 
 // (an RP2040's or an RP2350's pin's Pico pin: GPIO0 GP0, GPIO26_ADC0 GP26; its RUN, its supplies' (an RP2350's regulator's
 // input, its OTP's and its flash's supplies the 3V3's, its regulator's ground the GND); its core's supply, DVDD, and its
@@ -169,13 +171,18 @@ const pico = (w, two = false) => {
   };
 };
 
-// the STM32s' pins, their datasheets' (the STM32F401RE's LQFP-64, the STM32F103C8's LQFP-48), their port pins by their names
+// the STM32s' pins, their datasheets' (the STM32F401RE's LQFP-64, the STM32F103C8's LQFP-48, the STM32F411CE's
+// UFQFPN-48, DS10314's figure 10, its pad under it not drawn), their port pins by their names
 const F401RE_LQFP64 = ['VBAT', 'PC13', 'PC14', 'PC15', 'PH0', 'PH1', 'NRST', 'PC0', 'PC1', 'PC2', 'PC3', 'VSSA', 'VDDA', 'PA0', 'PA1', 'PA2',
   'PA3', 'VSS', 'VDD', 'PA4', 'PA5', 'PA6', 'PA7', 'PC4', 'PC5', 'PB0', 'PB1', 'PB2', 'PB10', 'VCAP1', 'VSS', 'VDD',
   'PB12', 'PB13', 'PB14', 'PB15', 'PC6', 'PC7', 'PC8', 'PC9', 'PA8', 'PA9', 'PA10', 'PA11', 'PA12', 'PA13', 'VSS', 'VDD',
   'PA14', 'PA15', 'PC10', 'PC11', 'PC12', 'PD2', 'PB3', 'PB4', 'PB5', 'PB6', 'PB7', 'BOOT0', 'PB8', 'PB9', 'VSS', 'VDD'];
 const F103C8_LQFP48 = ['VBAT', 'PC13', 'PC14', 'PC15', 'PD0', 'PD1', 'NRST', 'VSSA', 'VDDA', 'PA0', 'PA1', 'PA2',
   'PA3', 'PA4', 'PA5', 'PA6', 'PA7', 'PB0', 'PB1', 'PB2', 'PB10', 'PB11', 'VSS', 'VDD',
+  'PB12', 'PB13', 'PB14', 'PB15', 'PA8', 'PA9', 'PA10', 'PA11', 'PA12', 'PA13', 'VSS', 'VDD',
+  'PA14', 'PA15', 'PB3', 'PB4', 'PB5', 'PB6', 'PB7', 'BOOT0', 'PB8', 'PB9', 'VSS', 'VDD'];
+const F411CE_UFQFPN48 = ['VBAT', 'PC13', 'PC14', 'PC15', 'PH0', 'PH1', 'NRST', 'VSSA', 'VDDA', 'PA0', 'PA1', 'PA2',
+  'PA3', 'PA4', 'PA5', 'PA6', 'PA7', 'PB0', 'PB1', 'PB2', 'PB10', 'VCAP1', 'VSS', 'VDD',
   'PB12', 'PB13', 'PB14', 'PB15', 'PA8', 'PA9', 'PA10', 'PA11', 'PA12', 'PA13', 'VSS', 'VDD',
   'PA14', 'PA15', 'PB3', 'PB4', 'PB5', 'PB6', 'PB7', 'BOOT0', 'PB8', 'PB9', 'VSS', 'VDD'];
 // (an STM32's pin's header pin: a port pin its own name, its supply's and its reset's the board's)
@@ -301,6 +308,19 @@ export const MCU_CHIP = {
       LED: { x: 417, y: 145, dir: 'out' }, 'RESET button': { x: 158, y: 135, dir: 'in' }, 'XTAL IN': { x: 316, y: 100, dir: 'in' }, 'XTAL OUT': { x: 316, y: 114, dir: 'in' },
       'BOOT0 jumper': { x: 137, y: 76, dir: 'in' }, 'BOOT1 jumper': { x: 137, y: 98, dir: 'in' }, 'SWD IO': { x: 467, y: 120, dir: 'io' }, 'SWD CLK': { x: 467, y: 96, dir: 'in' },
       'USB D-': { x: 50, y: 102, dir: 'io' }, 'USB D+': { x: 50, y: 114, dir: 'io' },
+    },
+    route: {},
+  },
+  blackpill: {
+    device: 'STM32F411CE', package: 'UFQFPN48', form: 'qfp', names: () => F411CE_UFQFPN48,
+    chip: { x: 215, y: 65, w: 66, h: 66 }, as: stm32Pin({ NRST: 'NRST', VDD: '3V3', VDDA: '3V3' }),
+    to: { PC13: ['C13'], NRST: ['NRST button'], PH0: ['Y2 IN'], PH1: ['Y2 OUT'], BOOT0: ['BOOT0 button'], PA0: ['KEY'],
+      PA13: ['SWD DIO'], PA14: ['SWD SCK'], PA11: ['USB D-'], PA12: ['USB D+'] },
+    points: {
+      // (its C13 LED, its NRST, BOOT0 and KEY buttons, its 25 MHz crystal, its SWD header, its USB-C socket)
+      C13: { x: 394, y: 58, dir: 'out' }, 'NRST button': { x: 164, y: 76, dir: 'in' }, 'BOOT0 button': { x: 164, y: 120, dir: 'in' }, KEY: { x: 368, y: 117, dir: 'in' },
+      'Y2 IN': { x: 322, y: 68, dir: 'in' }, 'Y2 OUT': { x: 322, y: 80, dir: 'in' }, 'SWD DIO': { x: 424, y: 110, dir: 'io' }, 'SWD SCK': { x: 424, y: 86, dir: 'in' },
+      'USB D-': { x: 78, y: 94, dir: 'io' }, 'USB D+': { x: 78, y: 104, dir: 'io' },
     },
     route: {},
   },

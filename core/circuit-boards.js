@@ -71,6 +71,7 @@ export const BOARD_ART = {
   // (#6647: the Blue Pill, 53 x 22.8 mm, its rows of 20 pins 0.6 inch apart, centred; the Nucleo-64, 70 x 82.5 mm with its
   // ST-Link's part at the top, its morpho connectors CN7 and CN10 (2 x 19 each) by its long edges, its pin 1 CN7's 1)
   bluepill: { w: 500, h: 215, pitch: 24, pin1: [22, 179.5] },
+  blackpill: { w: 499, h: 197, pitch: 24, pin1: [13, 170] },
   'nucleo-f401re': { w: 496, h: 585, pitch: 18, pin1: [18, 234] },
   // (the MSP430 LaunchPads, #6648, by TI's photographs (SLAU772, SLAU739) at the BoosterPack's 1.8 inch between J1 and J2:
   // the MSP-EXP430G2ET 2.29 x 2.98 inch, the MSP-EXP430FR2433 2.39 x 3.17 inch, J1's pin 1 (3V3) about 1.57 inch from the
@@ -319,6 +320,15 @@ function bluepill() {
   const b = mcuBoard('bluepill');
   const pins = [...BLUEPILL_BOTTOM.map((s, i) => stm32Pin(b, i + 1, s, i, 0)), ...BLUEPILL_TOP.map((s, i) => stm32Pin(b, 21 + i, s, i, -6))];
   return { type: 'bluepill', title: b.name, kind: 'board', board: b.id, vio: b.vio, prefix: 'BP', size: artSize('bluepill'), pins, bridges: power(pins) };
+}
+// (#10122: the Black Pill's, WeAct Studio's board shape and schematic (V3.1): its USB-C socket on the left, its row P2 (B12…
+// B9, 5V, G, 3V3) along its bottom edge, its row P1 (5V, G, 3V3, B10… C13, VB) along its top, each from its pin 1 on the left)
+const BLACKPILL_P2 = ['PB12', 'PB13', 'PB14', 'PB15', 'PA8', 'PA9', 'PA10', 'PA11', 'PA12', 'PA15', 'PB3', 'PB4', 'PB5', 'PB6', 'PB7', 'PB8', 'PB9', '5V', 'GND', '3V3'];
+const BLACKPILL_P1 = ['5V', 'GND', '3V3', 'PB10', 'PB2', 'PB1', 'PB0', 'PA7', 'PA6', 'PA5', 'PA4', 'PA3', 'PA2', 'PA1', 'PA0', 'NRST', 'PC15', 'PC14', 'PC13', 'VBAT'];
+function blackpill() {
+  const b = mcuBoard('blackpill');
+  const pins = [...BLACKPILL_P2.map((s, i) => stm32Pin(b, i + 1, s, i, 0)), ...BLACKPILL_P1.map((s, i) => stm32Pin(b, 21 + i, s, i, -6))];
+  return { type: 'blackpill', title: b.name, kind: 'board', board: b.id, vio: b.vio, prefix: 'BK', size: artSize('blackpill'), pins: onHeaders(pins, [['P2', 20], ['P1', 20]]), bridges: power(pins) };
 }
 function nucleo() {
   const b = mcuBoard('nucleo-f401re');
@@ -881,7 +891,7 @@ function esp8266(id, pads) {
   const pins = pads.map((s, i) => pin(i + 1, s, ...mcuPin(b, s), i < n ? i : 2 * n - 1 - i, i < n ? 0 : -9, mcuMore(b, s, V)));
   return { type: id, title: b.name, kind: 'board', board: b.id, vio: b.vio, prefix: 'E', size: artSize(id), pins, bridges: power(pins) };
 }
-export const BOARD_PARTS = [uno(), nano(), mega(), leonardo(), nano33(), esp32(), esp32Devkit('esp32-c3-devkitm'), esp32Devkit('esp32-s3-devkitc'), xiao('xiao-esp32c3'), xiao('xiao-esp32s3'), esp8266('d1-mini', D1_MINI_PADS), esp8266('nodemcu-v1', NODEMCU_PADS), pico('pico'), pico('pico-w'), pico('pico2'), pico('pico2-w'), microbit(), bluepill(), nucleo(), launchpad('msp-exp430g2et', G2ET_HEADERS), launchpad('msp-exp430fr2433', FR2433_HEADERS), explorer(), picdem(), ...FPGA_BOARDS.map(fpgaBoard), cmodA7(), papilio(), ...KIT_BOARDS, ...TERASIC_BOARDS, fpgaBoard(ARTY_S7), edge(), realDigital('boolean'), realDigital('urbana'), icestick(), ...VGA_BOARDS.map(vgaBoard), icestickVga()];
+export const BOARD_PARTS = [uno(), nano(), mega(), leonardo(), nano33(), esp32(), esp32Devkit('esp32-c3-devkitm'), esp32Devkit('esp32-s3-devkitc'), xiao('xiao-esp32c3'), xiao('xiao-esp32s3'), esp8266('d1-mini', D1_MINI_PADS), esp8266('nodemcu-v1', NODEMCU_PADS), pico('pico'), pico('pico-w'), pico('pico2'), pico('pico2-w'), microbit(), bluepill(), blackpill(), nucleo(), launchpad('msp-exp430g2et', G2ET_HEADERS), launchpad('msp-exp430fr2433', FR2433_HEADERS), explorer(), picdem(), ...FPGA_BOARDS.map(fpgaBoard), cmodA7(), papilio(), ...KIT_BOARDS, ...TERASIC_BOARDS, fpgaBoard(ARTY_S7), edge(), realDigital('boolean'), realDigital('urbana'), icestick(), ...VGA_BOARDS.map(vgaBoard), icestickVga()];
 
 /** The FPGA boards' own I/O pins added to BOARD_PARTS, from their points' table (core/board-io-table.js). */
 function addIoPins({ boardIoPoints }) {

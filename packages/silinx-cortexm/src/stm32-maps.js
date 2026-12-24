@@ -2,7 +2,8 @@
 // address, its clock's enable bit in the RCC, its interrupt, and the pins its alternate functions take. RM0008 for the
 // STM32F103 (the Blue Pill's STM32F103C8: its memory map, 3.3; the pins' default alternate functions, its data sheet's
 // table 5), RM0368 for the STM32F401 (the Nucleo-F401RE's STM32F401RE: its memory map, 2.3; the alternate functions,
-// its data sheet's table 9).
+// its data sheet's table 9), RM0383 for the STM32F411 (the Black Pill's STM32F411CE: the F401's map and SPI5, 2.3; its
+// data sheet DS10314's table 9: the F401's functions of the peripherals here, and USART1 on PA15 and PB3).
 
 // the peripherals: [name, base, RCC register, enable bit, IRQ (or null), kind]
 const F1 = [
@@ -36,6 +37,9 @@ const F1_OTHER = [['RTC', 0x40002800], ['WWDG', 0x40002c00], ['IWDG', 0x40003000
 const F4_OTHER = [['RTC', 0x40002800], ['WWDG', 0x40002c00], ['IWDG', 0x40003000], ['SPI2', 0x40003800], ['SPI3', 0x40003c00],
   ['I2C2', 0x40005800], ['I2C3', 0x40005c00], ['SDIO', 0x40012c00],
   ['SPI4', 0x40013400], ['CRC', 0x40023000], ['DMA1', 0x40026000], ['DMA2', 0x40026400], ['OTG_FS', 0x50000000]];
+
+// what the STM32F411 has besides the F401's: SPI5, not modelled, and USART1's other pins
+const F411 = { other: [['SPI5', 0x40015000]], af: { PA15: { 7: ['USART1', 'TX'] }, PB3: { 7: ['USART1', 'RX'] } } };
 
 /** The timers: their channels, counter width, and whether they are advanced (TIM1: its outputs need BDTR.MOE). */
 const TIMERS = {
@@ -77,28 +81,29 @@ af('PB9', 3, 'TIM11', 'CH1');
 // the ADC's channels' pins (both families: IN0-7 PA0-7, IN8-9 PB0-1, IN10-15 PC0-5)
 const ADC_PINS = ['PA0', 'PA1', 'PA2', 'PA3', 'PA4', 'PA5', 'PA6', 'PA7', 'PB0', 'PB1', 'PC0', 'PC1', 'PC2', 'PC3', 'PC4', 'PC5'];
 
-/** A family's map: { peripherals: [{ name, base, enable: { reg, bit } | null, irq, kind }], other, timers, pins (F1:
+/** A family's map (with a part's own, `part`: the STM32F411CE's): { peripherals: [{ name, base, enable: { reg, bit } | null, irq, kind }], other, timers, pins (F1:
  *  per peripheral), remaps (F1: per peripheral, [MAPR's bit, its pins]), af (F4: per pin), adcPins }. */
-export function stm32Map(family) {
-  const list = family === 'f1' ? F1 : F4;
+export function stm32Map(family, part = null) {
+  const list = family === 'f1' ? F1 : F4, own = part === 'stm32f411ce' ? F411 : { other: [], af: {} };
   return {
     family,
     peripherals: list.map(([name, base, reg, bit, irq, kind]) => ({ name, base, enable: reg ? { reg, bit } : null, irq, kind })),
-    other: (family === 'f1' ? F1_OTHER : F4_OTHER).map(([name, base]) => ({ name, base })),
+    other: [...(family === 'f1' ? F1_OTHER : F4_OTHER), ...own.other].map(([name, base]) => ({ name, base })),
     timers: Object.fromEntries(Object.entries(TIMERS).map(([n, t]) => [n, { ...t, bits: family === 'f4' && n === 'TIM2' ? 32 : t.bits }])),
     pins: family === 'f1' ? F1_PINS : null,
     remaps: family === 'f1' ? F1_REMAPS : null,
-    af: family === 'f4' ? F4_AF : null,
+    af: family === 'f4' ? { ...F4_AF, ...Object.fromEntries(Object.entries(own.af).map(([pin, fns]) => [pin, { ...F4_AF[pin], ...fns }])) } : null,
     adcPins: ADC_PINS,
   };
 }
 
 const range = (port, from, to) => Array.from({ length: to - from + 1 }, (_, i) => `P${port}${from + i}`);
 /** Each part's I/O pins, as its package has them: the STM32F103C8's LQFP48 (PC13-PC15, the oscillator's PD0 and PD1),
- *  the STM32F401RE's LQFP64 (PD2, the oscillator's PH0 and PH1). */
+ *  the STM32F401RE's LQFP64 (PD2, the oscillator's PH0 and PH1), the STM32F411CE's UFQFPN48 (no PB11; DS10314's table 8). */
 export const PART_PINS = {
   stm32f103c8: [...range('A', 0, 15), ...range('B', 0, 15), ...range('C', 13, 15), 'PD0', 'PD1'],
   stm32f401re: [...range('A', 0, 15), ...range('B', 0, 15), ...range('C', 0, 15), 'PD2', 'PH0', 'PH1'],
+  stm32f411ce: [...range('A', 0, 15), ...range('B', 0, 10), ...range('B', 12, 15), ...range('C', 13, 15), 'PH0', 'PH1'],
 };
 
 /** The EXTI lines' interrupts (both families): lines 0-4 their own, 5-9 one, 10-15 one. */

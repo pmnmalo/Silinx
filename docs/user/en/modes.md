@@ -48,7 +48,7 @@ the project holds. There is no menu to change it.
   **stopwatch-pico**, **clock-pico**, **lock-pico** and **uart-pico** (its console the terminal), in MicroPython, on a
   shield with the FPGA boards' parts: LEDs LD0..LD7, buttons BTN0..BTN3, switches SW0..SW3 and a 16x2 LCD for their
   display, the same names and the same behaviour. With only the board, its switches and buttons read off, **blinky** blinks
-  the board's own LED (the Pico's, the Arduino Uno's, the Nucleo's, the Blue Pill's and the MSP-EXP430G2ET's; on the micro:bit
+  the board's own LED (the Pico's, the Arduino Uno's, the Nucleo's, the Blue Pill's, the Black Pill's and the MSP-EXP430G2ET's; on the micro:bit
   its display) and **uart** answers in the terminal; the others need the shield. The ESP32 DevKitC has the same six (blinky-esp32 … uart-esp32) on its
   shield; its uart echoes a line at a time, as its MicroPython reads its console. The ESP32-S3-DevKitC-1 has them too
   (blinky-esp32s3 … uart-esp32s3) on the same shield wired to its pins, and the ESP32-C3-DevKitM-1 (blinky-esp32c3 …
@@ -56,9 +56,9 @@ the project holds. There is no menu to change it.
   in a chain; the XIAO ESP32C3 and the XIAO ESP32S3 have them on that same smaller shield (blinky-xiaoc3 …, blinky-xiaos3 …), and the LOLIN D1 mini and the NodeMCU on one with a 74HC165 for its inputs (blinky-d1mini …, blinky-nodemcu …). Each ESP32 board offers its own examples. The Arduino Nano 33 BLE Rev2 has the same six in MicroPython (blinky-nano33ble … uart-nano33ble), and the Uno's and the Nano's are not offered on it. The BBC micro:bit has the same six (blinky-microbit … uart-microbit) on a shield
   of LEDs and switches on its edge connector (LD0..LD7 on P0, P1, P2, P8, P9, P12, P19 and P20, SW0..SW3 on P15, P16, P13 and
   P14), its own buttons A and B and its touch logo for the buttons, its display and its console for the LCD. (A project
-  made from them before, with SW2 and SW3 on P19 and P20, keeps its own wiring and runs as before with its shield.) The Nucleo-F401RE and the Blue Pill have the same six in C (blinky-nucleo … uart-nucleo,
-  blinky-bluepill … uart-bluepill) on the Pico's shield wired to their pins, each program's `.hex` with it; their uart
-  runs on the Nucleo's ST-Link's virtual COM port, or on a USB-serial adapter on the Blue Pill's PA9 and PA10. The MSP430
+  made from them before, with SW2 and SW3 on P19 and P20, keeps its own wiring and runs as before with its shield.) The Nucleo-F401RE, the Blue Pill and the Black Pill have the same six in C (blinky-nucleo … uart-nucleo,
+  blinky-bluepill … uart-bluepill, blinky-blackpill … uart-blackpill) on the Pico's shield wired to their pins, each program's `.hex` with it; their uart
+  runs on the Nucleo's ST-Link's virtual COM port, or on a USB-serial adapter on the Blue Pill's or the Black Pill's PA9 and PA10. The MSP430
   LaunchPads, the MSP-EXP430G2ET and the MSP-EXP430FR2433, have the same six in C (blinky-g2et … uart-g2et,
   blinky-fr2433 … uart-fr2433) on a shield of LEDs, buttons, switches and an LCD; their C and assembly are built by TI's
   msp430-elf-gcc (in the browser too, nothing to install), emulated with their LEDs and buttons, simulated with

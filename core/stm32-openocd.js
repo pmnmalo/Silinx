@@ -10,7 +10,7 @@
 import { mcuBoard } from './bench-doc.js';
 
 /** The OpenOCD target configuration of each part. */
-const TARGETS = { stm32f401re: 'target/stm32f4x.cfg', stm32f103c8: 'target/stm32f1x.cfg' };
+const TARGETS = { stm32f401re: 'target/stm32f4x.cfg', stm32f411ce: 'target/stm32f4x.cfg', stm32f103c8: 'target/stm32f1x.cfg' };
 
 // a path as Tcl reads it inside braces (a brace or a backslash in it refused: none of a project's paths has one)
 const tclPath = (p) => {

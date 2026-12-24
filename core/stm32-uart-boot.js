@@ -19,6 +19,7 @@ export const BOOT = { GET: 0x00, GET_ID: 0x02, READ: 0x11, GO: 0x21, WRITE: 0x31
 export const BOOT_PARTS = {
   stm32f103c8: { name: 'STM32F103C8', pid: 0x410, flash: 64 * 1024, page: 1024 },
   stm32f401re: { name: 'STM32F401RE', pid: 0x433, flash: 512 * 1024, sectors: [16, 16, 16, 16, 64, 128, 128, 128] },
+  stm32f411ce: { name: 'STM32F411CE', pid: 0x431, flash: 512 * 1024, sectors: [16, 16, 16, 16, 64, 128, 128, 128] },
 };
 const FLASH_BASE = 0x08000000, TIMEOUT = 1000, ERASE_TIMEOUT = 30000, INIT_TRIES = 5, CHUNK = 256;
 
@@ -131,7 +132,7 @@ export function bootSegments(image, flash) {
 }
 
 /**
- * `image` ({ segments }: image.js's) loaded into the flash of `part` ('stm32f103c8', 'stm32f401re') through its
+ * `image` ({ segments }: image.js's) loaded into the flash of `part` ('stm32f103c8', 'stm32f401re', 'stm32f411ce') through its
  * bootloader on the transport `t`: { bytes, units, version, tries }. log(line), onProgress({ phase, done, total }).
  */
 export async function uartBootUpload(t, image, { part, log = () => {}, onProgress = () => {} } = {}) {

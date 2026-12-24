@@ -22,7 +22,7 @@ import { EDGES, EXAMPLE_DRAWINGS, randomVectors, readJson, runModel, timerModel 
 
 const modelOf = (kind, doc) => { const r = drawingToReactive(kind, doc); assert.equal(r.errors, undefined); return r.model; };
 const MODELS = () => [...EXAMPLE_DRAWINGS.map(([kind, file]) => modelOf(kind, readJson(file))), ...EDGES.map(([kind, make]) => modelOf(kind, make())), timerModel()];
-const BOARDS = ['nucleo-f401re', 'bluepill'];
+const BOARDS = ['nucleo-f401re', 'bluepill', 'blackpill'];
 const rowOf = (model, pins, level) => model.outputs.map((o) => [...pins[o.name]].reverse().map(level).join('')).join('_');
 
 test('#7842 the ports\' pins on the STM32 boards: the button and the LED first, then the free pins; the given ones checked, the board\'s own warned of', () => {

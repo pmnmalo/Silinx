@@ -34,6 +34,7 @@ export const MCU_USB = {
   // (#6647: the Nucleo's ST-Link/V2-1, with or without its mass storage; the Blue Pill's ST-Link V2 dongle, its programmer)
   'nucleo-f401re': [{ vendor: '0483', product: '374b' }, { vendor: '0483', product: '3752' }],
   bluepill: [{ vendor: '0483', product: '3748' }],
+  blackpill: [{ vendor: '0483', product: '3748' }],   // (#10122: its ST-Link V2 dongle too)
   // (#6648: the eZ-FET's MSP Debug Interface, both LaunchPads')
   'msp-exp430g2et': [{ vendor: '2047', product: '0013' }],
   'msp-exp430fr2433': [{ vendor: '2047', product: '0013' }],
@@ -65,8 +66,8 @@ const bootsel = (node, devices) => {
 };
 
 // (#9395: the boards whose serial port is not on the USB device they are programmed through: the Explorer 16/32's USB-UART,
-// its MCP2221A, beside its PKOB4; the Blue Pill's ST-Link V2 dongle has none, its UART through an adapter of any kind)
-const MCU_SERIAL_USB = { 'explorer-1632': [{ vendor: '04d8', product: '00dd' }], bluepill: [] };
+// its MCP2221A, beside its PKOB4; the Blue Pill's and the Black Pill's ST-Link V2 dongle has none, their UART through an adapter of any kind)
+const MCU_SERIAL_USB = { 'explorer-1632': [{ vendor: '04d8', product: '00dd' }], bluepill: [], blackpill: [] };
 /** The USB ids of the node's serial port when it is a USB device of its own, not the one its board is programmed through
  *  ([{ vendor, product }]; [] when it is an adapter, any), or null: its board's own USB device has it. */
 export const nodeSerialIds = node => (Object.hasOwn(MCU_SERIAL_USB, node?.board ?? '') ? MCU_SERIAL_USB[node.board] : null);

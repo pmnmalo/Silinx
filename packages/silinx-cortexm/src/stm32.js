@@ -1,6 +1,6 @@
 // silinx-cortexm - an STM32 part (#6647, phase 3): the Cortex-M core and its memories (mcu.js) with the peripherals
-// the boards use, as RM0008 (the F1: the Blue Pill's STM32F103C8) and RM0368 (the F4: the Nucleo-F401RE's STM32F401RE)
-// describe them: the RCC (stm32-rcc.js), the flash's wait states and programming (stm32-flash.js), the GPIO ports (stm32-gpio.js), EXTI with AFIO's or
+// the boards use, as RM0008 (the F1: the Blue Pill's STM32F103C8) and RM0368 (the F4: the Nucleo-F401RE's STM32F401RE;
+// RM0383, the Black Pill's STM32F411CE) describe them: the RCC (stm32-rcc.js), the flash's wait states and programming (stm32-flash.js), the GPIO ports (stm32-gpio.js), EXTI with AFIO's or
 // SYSCFG's line selection (stm32-exti.js), the USARTs (stm32-usart.js), the timers (stm32-tim.js), the ADC
 // (stm32-adc.js), SPI1 (stm32-spi.js), I2C1 (stm32-i2c.js); the others the part has read 0 and ignore writes, said once (stm32-periph.js). Its time in ps, from
 // HCLK as the RCC sets it, and its pins are soc.js's.
@@ -22,11 +22,11 @@ import { Adc } from './stm32-adc.js';
 import { Spi } from './stm32-spi.js';
 import { I2c } from './stm32-i2c.js';
 
-const FAMILY = { stm32f103c8: 'f1', stm32f401re: 'f4' };
+const FAMILY = { stm32f103c8: 'f1', stm32f401re: 'f4', stm32f411ce: 'f4' };
 const KINDS = { gpio: GpioPort, usart: Usart, tim: Timer, adc: Adc, spi: Spi, i2c: I2c };
 
 export class Stm32 extends Soc {
-  /** part: 'stm32f103c8' or 'stm32f401re'; hse: the board's external clock { hz, bypassOnly }, or null. */
+  /** part: 'stm32f103c8', 'stm32f401re' or 'stm32f411ce'; hse: the board's external clock { hz, bypassOnly }, or null. */
   constructor(part, { hse = null, log = null } = {}) {
     const mcu = new Mcu(part, { log });
     super(mcu);
@@ -35,7 +35,7 @@ export class Stm32 extends Soc {
     this.partId = part;
     if (!this.family) throw new Error(`no peripherals for ${part}`);
     this.part = this.mcu.part;
-    this.map = stm32Map(this.family);
+    this.map = stm32Map(this.family, part);
     this.rcc = new Rcc(this, { hse });
     this.byName = new Map();
     for (const spec of this.map.peripherals) {

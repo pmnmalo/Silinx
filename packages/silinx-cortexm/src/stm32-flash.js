@@ -23,6 +23,7 @@ const F4 = { base: 0x40023c00, acrReset: 0, idBase: 0x1fff7a10, fSize: 0x12, uid
 const FLASH_PARTS = {
   stm32f103c8: { idcode: 0x20036410, page: 1024 },
   stm32f401re: { idcode: 0x10016433, sectors: [16, 16, 16, 16, 64, 128, 128, 128].map(k => k * 1024) },
+  stm32f411ce: { idcode: 0x10006431, sectors: [16, 16, 16, 16, 64, 128, 128, 128].map(k => k * 1024) },   // (RM0383 3.3 and 23.6.1)
 };
 
 const flashFamily = (family) => (family === 'f1' ? F1 : F4);

@@ -34,10 +34,11 @@ const microbitPins = () => [...[...Array(17).keys()], 19, 20].map(n => `P${n}`);
 // (the STM32 boards', #6647: their headers' port pins. A Nucleo-64's morpho connectors hold every pin of its STM32F401RE
 // (its LQFP64 has no PB11) but its SWD's (PA13, PA14), its LSE crystal's (PC14, PC15) and its HSE's (PH0, PH1: the
 // ST-Link's 8 MHz); a Blue Pill's two rows hold its STM32F103C8's but its SWD's (on its own header) and PB2 (its BOOT1
-// jumper's))
+// jumper's); a Black Pill's two rows its STM32F411CE's but its SWD's (its own header) and its 25 MHz crystal's, #10122)
 const port = (p, bits) => bits.map(b => `P${p}${b}`);
 const range16 = (...skip) => [...Array(16).keys()].filter(b => !skip.includes(b));
 const nucleoPins = () => [...port('A', range16(13, 14)), ...port('B', range16(11)), ...port('C', range16(14, 15)), 'PD2'];
+const blackPillPins = () => [...port('A', range16(13, 14)), ...port('B', range16(11)), ...port('C', [13, 14, 15])];
 const bluePillPins = () => [...port('A', range16(13, 14)), ...port('B', range16(2)), ...port('C', [13, 14, 15])];
 // (the MSP430 LaunchPads', #6648: their BoosterPack headers J1 and J2's port pins, J1's top to bottom, then J2's from its
 // pin 20 down, each named as Energia names it (P1_0: a System's pin, no dot in its name; the device's P1.0). The
@@ -165,6 +166,12 @@ const BOARD_ROWS = [
     spis: { SPI1: { sck: 'PA5', mosi: 'PA7', miso: 'PA6', ss: 'PB6' } }, i2cs: { I2C1: { scl: 'PB8', sda: 'PB9' } } },
   { id: 'bluepill', name: 'Blue Pill', arch: 'stm32', chip: 'stm32f103c8', mcu: 'STM32F103C8', clockHz: 72e6, vio: 3.3, pins: bluePillPins(), firmwares: ['elf', 'hex'], build: 'stm32', programmer: 'stlink',
     hse: { hz: 8e6 }, led: 'PC13', ledOn: 0, bootloader: 'USART1', usbUart: 'USART1', uarts: { USART1: { tx: 'PA9', rx: 'PA10' } },
+    spis: { SPI1: { sck: 'PA5', mosi: 'PA7', miso: 'PA6', ss: 'PA4' } }, i2cs: { I2C1: { scl: 'PB6', sda: 'PB7' } } },
+  // (#10122: the Black Pill, WeAct Studio's MiniSTM32F4x1 V3.1, its schematic's: its LED on PC13 (on at 0), KEY on PA0 (0
+  // pressed, no pull-up of the board's: the program's, `pullups`), its 25 MHz crystal, its USB-C the STM32F411CE's own (PA11,
+  // PA12, not simulated), its bootloader's USART1, SPI1 and I2C1 as the Blue Pill's)
+  { id: 'blackpill', name: 'Black Pill', arch: 'stm32', chip: 'stm32f411ce', mcu: 'STM32F411CE', clockHz: 100e6, vio: 3.3, pins: blackPillPins(), firmwares: ['elf', 'hex'], build: 'stm32', programmer: 'stlink',
+    hse: { hz: 25e6 }, led: 'PC13', ledOn: 0, buttons: { KEY: 'PA0' }, pullups: [], bootloader: 'USART1', usbUart: 'USART1', uarts: { USART1: { tx: 'PA9', rx: 'PA10' } },
     spis: { SPI1: { sck: 'PA5', mosi: 'PA7', miso: 'PA6', ss: 'PA4' } }, i2cs: { I2C1: { scl: 'PB6', sda: 'PB7' } } },
   // (the MSP430 LaunchPads, #6648: silinx-msp430's devices, their programs in C (the project's main.c and TI's msp430.h),
   // built by TI's msp430-elf-gcc in WebAssembly, @silinx/msp430-gcc, on the local server and in the browser (`build`:

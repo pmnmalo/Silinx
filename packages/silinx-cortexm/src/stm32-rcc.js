@@ -26,7 +26,7 @@ const F1 = {
   acrReset: 0x30,
 };
 const F4 = {
-  hsi: 16e6, max: { sysclk: 84e6, pclk1: 42e6, pclk2: 84e6 }, latency: [30e6, 60e6, 84e6],
+  hsi: 16e6, max: { sysclk: 84e6, pclk1: 42e6, pclk2: 84e6 }, latency: [30e6, 60e6, 84e6], vco: [192e6, 432e6], manual: 'RM0368',
   regs: { CR: 0x00, PLLCFGR: 0x04, CFGR: 0x08, CIR: 0x0c, AHB1RSTR: 0x10, AHB2RSTR: 0x14, APB1RSTR: 0x20, APB2RSTR: 0x24,
     AHB1ENR: 0x30, AHB2ENR: 0x34, APB1ENR: 0x40, APB2ENR: 0x44, AHB1LPENR: 0x50, AHB2LPENR: 0x54, APB1LPENR: 0x60, APB2LPENR: 0x64,
     BDCR: 0x70, CSR: 0x74, SSCGR: 0x80, PLLI2SCFGR: 0x84, DCKCFGR: 0x8c },
@@ -34,6 +34,8 @@ const F4 = {
   rst: { AHB1RSTR: 'AHB1ENR', APB1RSTR: 'APB1ENR', APB2RSTR: 'APB2ENR' },
   acrReset: 0,
 };
+// (the STM32F411's: RM0383 6.2, 6.3.2 and its table 5, at 2.7 V to 3.6 V; its registers the F401's, their reset values too)
+const F411 = { ...F4, max: { sysclk: 100e6, pclk1: 50e6, pclk2: 100e6 }, latency: [30e6, 64e6, 90e6, 100e6], vco: [100e6, 432e6], manual: 'RM0383' };
 
 /** CSR's flags of a reset from the NRST pin (an internal reset is output on it, so sets it too) and by software. */
 export const PINRSTF = 1 << 26, SFTRSTF = 1 << 28;
@@ -44,7 +46,7 @@ export class Rcc extends Peripheral {
    *  or null. */
   constructor(soc, { hse = null } = {}) {
     super(soc, { name: 'RCC', base: soc.family === 'f1' ? 0x40021000 : 0x40023800, enable: null, irq: null });
-    this.f = soc.family === 'f1' ? F1 : F4;
+    this.f = soc.family === 'f1' ? F1 : soc.partId === 'stm32f411ce' ? F411 : F4;
     this.hse = hse;
     this.byOff = Object.fromEntries(Object.entries(this.f.regs).map(([n, o]) => [o, n]));
     this.reset();
@@ -101,7 +103,7 @@ export class Rcc extends Peripheral {
     if (!m || !input) return 0;
     const vco = (input / m) * n;
     if (input / m < 0.95e6 || input / m > 2.1e6) this.soc.say(`the PLL's input ${MHZ(input / m)} (its source / PLLM) is out of its range, 1 to 2 MHz`, `pll-in-${input / m}`);
-    if (vco < 192e6 || vco > 432e6) this.soc.say(`the PLL's VCO at ${MHZ(vco)} (× PLLN) is out of its range, 192 to 432 MHz`, `pll-vco-${vco}`);
+    if (vco < this.f.vco[0] || vco > this.f.vco[1]) this.soc.say(`the PLL's VCO at ${MHZ(vco)} (× PLLN) is out of its range, ${this.f.vco[0] / 1e6} to 432 MHz`, `pll-vco-${vco}`);
     return vco / div;
   }
 
@@ -175,7 +177,7 @@ export class Rcc extends Peripheral {
       }
       this.r.CFGR = v;
     } else if (name === 'PLLCFGR') {
-      if (this.pllOn) { this.soc.say('PLLCFGR written while the PLL is on: kept as it was (RM0368: written only with the PLL off)', 'pll-cfgr'); return; }
+      if (this.pllOn) { this.soc.say(`PLLCFGR written while the PLL is on: kept as it was (${this.f.manual}: written only with the PLL off)`, 'pll-cfgr'); return; }
       this.r.PLLCFGR = value & 0x0f437fff;
     } else if (this.f.rst[name]) {
       const set = value & ~this.r[name];

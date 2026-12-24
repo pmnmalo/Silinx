@@ -432,7 +432,7 @@ Properties…** (the bench's row) chooses the devices the bench's Try it runs an
 - each serial terminal is in the **Terminals** panel: type a line, Enter sends it;
 - a terminal's **Real Board…** joins it to a real board's USB serial port through Web Serial (Chrome and Edge; not
   Safari, nor the iPad): an Arduino's, chosen among its board's USB ids, an Explorer 16/32's USB-UART
-  (its MCP2221A, not the PKOB4 that programs it), or an FPGA board's or a Blue Pill's USB-UART adapter. The port
+  (its MCP2221A, not the PKOB4 that programs it), or an FPGA board's, a Blue Pill's or a Black Pill's USB-UART adapter. The port
   opens at the cable's baud and frame; the terminal shows what the board sends, as the simulation shows it, and the line
   typed goes to the board. **Disconnect** gives the terminal back to the emulation. The MCP server's `serial_terminal`
   does the same on the local server, through arduino-cli's monitor.
