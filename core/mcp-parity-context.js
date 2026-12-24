@@ -16,6 +16,7 @@ const GIT = {
   'Git > Merge Branch…': ['git merge'],
   'Git > Changes…': ['git status', 'git diff'],
   'Git > History…': ['git log', 'git diff'],
+  'Git > Submit as Pull Request…': ['git pull_request'],
   'Git > GitHub Checks': ['git checks'],
   'Git > Store Project in a GitHub Repository…': ['git init'],
 };
