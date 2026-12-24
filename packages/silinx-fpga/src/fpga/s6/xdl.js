@@ -7,6 +7,7 @@
 //     device (its routing graph) each power net is split into one net a TIEOFF, the one each pin is tied from, its
 //     source an XDL_DUMMY instance of the TIEOFF (as ISE; xdl -xdl2ncd refuses a power net with no source)
 //   lutEquation(init bits, inputs) -> 'O6' / 'O5' equation of XDL ('(A1*~A2)+…', '0', '1')
+import { DSP_REG_DEFAULTS } from './dsp-netlist.js';
 import { paramBits, paramInt } from '../netlist.js';
 import { AND2L, ffKind, memFalling } from './pack.js';
 import { tieoffFor } from './tieoffs.js';
@@ -213,7 +214,7 @@ export function placedXdlS6(nl, packed, phys, placement, { part, name = 'top', d
   function dspCfg(c, put) {
     const P = c.params;
     put('DSP48A1', c.name, '');
-    for (const k of ['A0REG', 'A1REG', 'B0REG', 'B1REG', 'CARRYINREG', 'CARRYOUTREG', 'CREG', 'DREG', 'MREG', 'OPMODEREG', 'PREG']) put(k, '', String(paramInt(P[k], k === 'CARRYOUTREG' ? 1 : 0)));
+    for (const [k, v] of Object.entries(DSP_REG_DEFAULTS)) put(k, '', String(paramInt(P[k], v)));
     put('B_INPUT', '', strOf(P.B_INPUT || 'DIRECT'));
     put('CARRYINSEL', '', strOf(P.CARRYINSEL || 'OPMODE5'));
     put('RSTTYPE', '', strOf(P.RSTTYPE || 'SYNC'));
