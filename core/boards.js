@@ -815,3 +815,14 @@ export const BOARDS = [
 
 // Every resource above was transcribed from the source UCF named on its board; mark them.
 for (const b of BOARDS) for (const r of b.resources) if (r.verified === undefined) r.verified = true;
+
+// the standards whose names do not say their voltage as a number (#9910): the Spartan-3E's LVTTL, the iCE40's SB_LVCMOS (its
+// boards' banks at 3.3 V), the ECP5's SSTL135_I (the OrangeCrab's DDR3 bank)
+const VOLTS = { LVTTL: 3.3, SB_LVCMOS: 3.3, SSTL135_I: 1.35 };
+
+/** An I/O standard's voltage: LVCMOS33 3.3, LVCMOS15H 1.5, Quartus's "2.5 V" and "3.3-V LVTTL"; null: none given, or not
+ *  known (#9910: never a guess). */
+export function ioVolts(std) {
+  const m = /^LVCMOS(\d)(\d)/.exec(std ?? '') ?? /^(\d)\.(\d+)[ -]V\b/.exec(std ?? '');
+  return m ? Number(`${m[1]}.${m[2]}`) : VOLTS[std] ?? null;
+}

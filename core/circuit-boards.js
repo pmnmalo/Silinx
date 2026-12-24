@@ -8,7 +8,7 @@
 // web/js/emulator-*.js): its drawing's size in pixels, its pitch (0.1 inch) and where its pin 1 (the part's place) is on
 // it are ART's, its body on the grid the drawing's. Isomorphic module.
 import { mcuBoard } from './bench-doc.js';
-import { BOARDS, UPDUINO_J2, UPDUINO_J3, ICESTICK_J1, ICESTICK_J3, ICESTICK_PMOD } from './boards.js';
+import { BOARDS, ioVolts, UPDUINO_J2, UPDUINO_J3, ICESTICK_J1, ICESTICK_J3, ICESTICK_PMOD } from './boards.js';
 import { ORANGECRAB_J1, ORANGECRAB_J2, I5_HEADER_PADS } from './boards-ulx3s.js';
 import { TANG20K_J5, TANG20K_J6, TANG4K_P6, TANG4K_P7, tang4kStandard, tang9kStandard, TANG1K_P4, TANG1K_P5, PRIMER20K_PMODS, PRIMER20K_PMOD_COLS, PRIMER25K_PMODS, PRIMER25K_J3, PRIMER25K_PMOD_AT } from './boards-tangnano9k.js';
 import { PIM_PINS } from '../packages/silinx-pic24/src/explorer1632-pins.js';
@@ -894,7 +894,7 @@ export function nearestFree(x, y, taken) {
   }
 }
 
-/** The I/O pins of the board part `d` (its definition, its connectors' pins in `d.pins`; `art` its drawing's BOARD_ART
+/** The I/O pins of the board part `d`, each at its own standard's level (#5496; none given: the board's) (its definition, its connectors' pins in `d.pins`; `art` its drawing's BOARD_ART
  *  entry; `points` core/board-io-table.js boardIoPoints): [{ n, name (LED0, SW3, MCLK: its resource's, as Show inside names it), dir: 'board', dx, dy, loc, volts,
  *  onboard: true, grid: [x, y] (its grid point before #9079) }], dx, dy its place on the board (in grid steps from pin 1,
  *  to a hundredth), numbered after its other pins; none for a board whose drawing places no I/O. */
@@ -913,7 +913,7 @@ export function ioPins(d, art, boardIoPoints) {
       names.add(name);
       const x = (p[0] - art.pin1[0]) / art.pitch, y = (p[1] - art.pin1[1]) / art.pitch, grid = nearestFree(x, y, taken);
       taken.add(`${grid[0]},${grid[1]}`);
-      out.push({ n: ++n, name, dir: 'board', dx: r2(x), dy: r2(y), loc, volts: d.vio ?? 3.3, onboard: true, grid });
+      out.push({ n: ++n, name, dir: 'board', dx: r2(x), dy: r2(y), loc, volts: ioVolts(r.pinIostandards?.[loc] || r.iostandard) ?? d.vio ?? 3.3, onboard: true, grid });
     });
   }
   return out;
