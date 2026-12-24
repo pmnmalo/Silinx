@@ -184,7 +184,12 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   header JP5 the header), the Certus-NX Versa's D18..D25 (#9212: PMOD2 the header; its three Pmods all its pins, its `sw` is
   its DIP switch SW10 then PMOD1's lower row and its `btn` its own four buttons, active low for every top), the GateMate Evaluation Board's SW3 and D1..D8, the Tang Nano 20K's LED0..LED5
   (#8770: then two on J5, and its display's anodes on J5 too, on none of its LEDs' pins), the Colorlight i5's D2
-  alike; a top without it (a schematic's, gates-fpga's) keeps the header's pins, active high as the header is, so that
+  alike; **an input on a header is pulled to off** (#9752), so that a bare board reads as every switch off and no button
+  pressed: up when it is active low, down when it is active high, a serial `rx` up (the Gowin boards' and the GateMate's;
+  the iCEstick's and the UPduino's switches and buttons are active low, wired to GND: an iCE40's input has a weak pull-up or
+  none, no pull-down, the maintainer's decision; the iCEBreaker's switches, a
+  PmodSWT's, which drives both levels, have none and float with no module there; a line the board itself holds, as three of
+  the Tang Nano 20K's switches', reads what the board gives it); a top without it (a schematic's, gates-fpga's) keeps the header's pins, active high as the header is, so that
   what it reads and lights is what it means; not a board's own part on a global clock's pin, where nextpnr routes a button
   through the clock network and warns (the Tang Primer 25K Dock's S1: its buttons the Pmod's), nor the Tang Nano 9K's
   LEDs, in bank 3 at 1.8 V as J7's pins 79 to 86, the display's among them (#9709: an example's `led` is the header's
@@ -799,7 +804,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   20K, four on an Arty A7; 8 where they are all on a header or a Pmod, or fewer than four are the board's and a header takes the others; its test bench
   sets in its instance the clock it gives, CLK_HZ, and the levels it drives and reads, BTN_LOW, SW_LOW, LED_LOW, LED_COUNT, AN_LOW, so it
   passes whatever the board's or the bench's, #8122; **gates-fpga, a schematic, has no generic**: where the switches its
-  `sw` goes on read '0' when on, the Mimas V2's, the Elbert V2's and the Certus-NX Versa's, and there only, its drawing has
+  `sw` goes on read '0' when on, the Mimas V2's, the Elbert V2's, the Certus-NX Versa's, the iCEstick's and the UPduino's, and there only, its drawing has
   a 4-bit inverter, `inv_sw`, between its port `sw` and its gates; where the LEDs its `led` goes on light at '0', the OrangeCrab +
   VGA's, a 2-bit one, `inv_led`, between its gates and its port `led`; its test bench and its Try it stimuli inverted with
   each, #9753, `core/example-levels.js`; Design Properties and Change… draw them or take them away with

@@ -26,18 +26,18 @@ const PCF_TEXT = `# PCF for top 'top' on tinyVision.ai UPduino v3 (ice40up5k-sg4
 
 set_io clk 20
 set_io rx 15
-set_io btn[0] 18
-set_io btn[1] 11
-set_io btn[2] 9
-set_io btn[3] 6
-set_io sw[0] 44
-set_io sw[1] 4
-set_io sw[2] 3
-set_io sw[3] 48
-set_io sw[4] 45
-set_io sw[5] 47
-set_io sw[6] 46
-set_io sw[7] 2
+set_io -pullup yes btn[0] 18
+set_io -pullup yes btn[1] 11
+set_io -pullup yes btn[2] 9
+set_io -pullup yes btn[3] 6
+set_io -pullup yes sw[0] 44
+set_io -pullup yes sw[1] 4
+set_io -pullup yes sw[2] 3
+set_io -pullup yes sw[3] 48
+set_io -pullup yes sw[4] 45
+set_io -pullup yes sw[5] 47
+set_io -pullup yes sw[6] 46
+set_io -pullup yes sw[7] 2
 set_io tx 14
 set_io rgb_n[0] 41
 set_io rgb_n[1] 39

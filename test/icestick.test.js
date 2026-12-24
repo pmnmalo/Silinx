@@ -22,8 +22,8 @@ const PCF_TEXT = `# PCF for top 'top' on Lattice iCEstick (ice40hx1k-tq144), gen
 
 set_io clk 21
 set_io rx 9
-set_io btn[0] 48
-set_io btn[1] 47
+set_io -pullup yes btn[0] 48
+set_io -pullup yes btn[1] 47
 set_io led[0] 99
 set_io led[1] 98
 set_io led[2] 97

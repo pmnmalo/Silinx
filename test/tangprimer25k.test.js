@@ -42,7 +42,7 @@ test('the Tang Primer 25K in the board data: its own pins, the breadboard\'s on 
   for (const n of ['led_dock', 'btn_dock', 'led', 'btn']) assert.equal(b.resources.find(r => r.name === n).extra.activeHigh, true, n);
   // (every bank at 3.3 V; the keys pulled down, as Sipeed's reset)
   assert.ok(b.resources.every(r => r.iostandard === 'LVCMOS33'));
-  assert.deepEqual(b.resources.filter(r => r.pull).map(r => [r.name, r.pull]), [['btn_dock', 'down']]);
+  assert.deepEqual(b.resources.filter(r => r.pull).map(r => [r.name, r.pull]), [['btn_dock', 'down'], ['sw', 'down'], ['btn', 'down']]);
   const v = findBoard('tangprimer25k-vga');
   assert.deepEqual([v.name, v.device], ['Sipeed Tang Primer 25K + VGA', DEVICE]);
   const vpins = Object.fromEntries(v.resources.map(r => [r.name, r.pins]));

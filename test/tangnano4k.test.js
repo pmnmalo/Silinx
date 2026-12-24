@@ -45,7 +45,7 @@ test('the Tang Nano 4K in the board data: its clock, its keys, the breadboard\'s
   const std = (r, p) => r.pinIostandards?.[p] ?? r.iostandard;
   for (const r of b.resources) for (const p of r.pins) assert.equal(std(r, p), tang4kStandard(p), `${r.name} ${p}`);
   assert.deepEqual(['45', '10', '44', '30', '33', '35', '14', '17', '20'].map(tang4kStandard), ['LVCMOS33', 'LVCMOS33', 'LVCMOS33', 'LVCMOS25', 'LVCMOS25', 'LVCMOS25', 'LVCMOS18', 'LVCMOS18', 'LVCMOS18']);
-  assert.deepEqual(b.resources.filter(r => r.pull).map(r => [r.name, r.pull]), [['btn', 'up']]);
+  assert.deepEqual(b.resources.filter(r => r.pull).map(r => [r.name, r.pull]), [['sw', 'down'], ['btn', 'up']]);
   const v = findBoard('tangnano4k-vga');
   assert.deepEqual([v.name, v.device], ['Sipeed Tang Nano 4K + VGA', DEVICE]);
   const vpins = Object.fromEntries(v.resources.map(r => [r.name, r.pins]));

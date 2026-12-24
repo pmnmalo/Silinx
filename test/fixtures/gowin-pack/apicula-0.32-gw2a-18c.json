@@ -4,8 +4,8 @@
   "note": "SHA-256 of each example's routed design (nextpnr-himbaechel-gowin 0.11.825, seed 1, on the Tang Primer 20K, GW2A-LV18PG256C8/I7) and of the .fs Apicula's gowin_pack 0.32 writes for it (-d GW2A-18C), #6642",
   "examples": {
     "gates-fpga": {
-      "routed": "ac611c96319a8e5efe6e0cd58425efecf6fdac9fdc036065dc58d7fc30359161",
-      "fs": "f0d6a308ce599517acc367f999c52da1f2063f13f3e6eca953ff1804d0602191",
+      "routed": "50fc92fc9914994e1facc456d6d42261e51d662b43c10d2e0b96a4e77a7fd8fb",
+      "fs": "92ac2013052e7c645fb0c9885ab7e894cd2dcff4dcd564fab11f1ff9bbeef416",
       "fsBytes": 4618782
     },
     "traffic-fpga": {

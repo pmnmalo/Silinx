@@ -135,10 +135,10 @@ test('#10324 a button at the level the top reads: pressed \'1\' on the Tang Prim
 
 // gates-fpga: its LEDs tell the primes among the numbers on its four switches (2, 3, 5, 7, 11, 13): its bench's switches set to a number
 const PRIMES = [2, 3, 5, 7, 11, 13];
-test('#10324 gates tried on the bench: its LEDs lit for the primes its switches give, on three boards', async () => {
-  for (const board of ['tangnano9k', 'tangprimer20k', 'machxo3-sk']) {
+test('#10324 gates tried on the bench: its LEDs lit for the primes its switches give, on four boards; on the UPduino slide switches to GND, its inverter after them (#9752)', async () => {
+  for (const board of ['tangnano9k', 'tangprimer20k', 'machxo3-sk', 'upduino']) {
     const bench = await benchOf('gates-fpga', board), sw = bench.parts.filter((p) => /^sw/.test(p.label ?? ''));
-    assert.equal(sw.length, 4, board);
+    assert.deepEqual(sw.map((p) => p.type), Array(4).fill(board === 'upduino' ? 'spdt' : 'logic-switch'), board);
     const bit = (p) => 1 << Number(/\d+/.exec(p.label)[0]);
     for (const n of [0, 2, 5, 6, 13]) {
       const r = await tried('gates-fpga', board, 0.1, Object.fromEntries(sw.map((p) => [p.label, !!(n & bit(p))])));
