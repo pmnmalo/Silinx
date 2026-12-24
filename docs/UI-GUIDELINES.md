@@ -302,7 +302,8 @@ whose question it answers, never under a name of its own.
   project opened by a design's link too (#10131). So does a
   document the user opens meanwhile: a new project's first document (its bench, its program) opens behind it, in front
   only when none was opened (#9965). The side panel's tabs take their places in one step as the project begins to open,
-  Design in front, and none moves until it is open (#10093). A reload is the
+  Design in front, and none moves until it is open (#10093); the Simulation and Implementation tabs, empty until the
+  project is read, then show its processes, whatever its bench holds (#10174). A reload is the
   exception (#1337): the page comes back with the side panel's tab that was in front when it was left.
 
 ## The status line
