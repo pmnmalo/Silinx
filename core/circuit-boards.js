@@ -484,7 +484,8 @@ export const PYNQ_Z1_PMODS = { ja: { dx: 0, dy: 1, dir: 'h' }, jb: { dx: 9, dy: 
 // edge, pin 1 at the top, pins 7–12 right of it (`left`: the side their second column is on), by TUL's Pmod diagram (PYNQ-Z2 Reference Manual v1.1, section 16))
 export const PYNQ_Z2_PMODS = { ja: { dx: -1, dy: 0, dir: 'v', left: true }, jb: { dx: -1, dy: 9, dir: 'v', left: true } };
 // (#4692: the Cora Z7's on its right edge, JB 0.9 inch under JA: pins 1–6 the column away from the
-// edge, pin 1 at the top, pins 7–12 right of it (`left`: the side their second column is on), by Digilent's Pmod diagram (Cora Z7 Reference Manual, figure 12.1))
+// edge, pin 1 at the top, pins 7–12 right of it (`left`: the side their second column is on), in the order of Digilent's Pmod diagram, seen
+// from outside (Cora Z7 Reference Manual, figure 12.1); which column of holes each row reaches is by the socket's shape, to be confirmed on the board)
 export const CORA_Z7_PMODS = { ja: { dx: -1, dy: 0, dir: 'v', left: true }, jb: { dx: -1, dy: 9, dir: 'v', left: true } };
 // (#6635: the Arty A7's JA..JD along its top edge, 0.9 inch apart)
 export const ARTY_A7_PMODS = { ja: { dx: 0, dy: 0, dir: 'h', top: true, inner: true }, jb: { dx: 9, dy: 0, dir: 'h', top: true, inner: true }, jc: { dx: 18, dy: 0, dir: 'h', top: true, inner: true },
