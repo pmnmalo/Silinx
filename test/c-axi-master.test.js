@@ -140,6 +140,7 @@ const corpusDir = sourceDir(manifest.sources['vitis-hls-examples']);
 const fetched = fs.existsSync(corpusDir) ? false : 'the HLS corpus is not fetched (npm run test:hls fetches it)';
 
 // (each design: its warnings, Silinx's own; its ports Vitis HLS's)
+const EXPECTED = JSON.parse(fs.readFileSync(new URL('./hls-corpus/expected.json', import.meta.url), 'utf8'));
 const CORPUS = JSON.parse(fs.readFileSync(new URL('./c-axi-master.corpus.json', import.meta.url), 'utf8'));
 
 test('#1893 the corpus designs with m_axi and s_axilite: the ports of Vitis HLS 2025.2, co-simulated in VHDL and Verilog', { skip: fetched }, () => {
@@ -153,6 +154,8 @@ test('#1893 the corpus designs with m_axi and s_axilite: the ports of Vitis HLS 
       assert.equal(r.pass, true, `${name} ${lang} ${JSON.stringify(r.mismatches.slice(0, 3), big)}`);
       assert.deepEqual(comparePorts(r.gen.ports, (vitis.designs || vitis)[name].vitis.ports), { same: true, missing: [], extra: [], differ: [] }, `${name} ${lang}`);
       assert.deepEqual(msgs(r.gen), warnings, `${name} ${lang}`);
+      // (the bus's own cycles are the design's: a change of the master that costs one is seen here, #10350)
+      if (lang === 'vhdl') assert.deepEqual(r.latency, EXPECTED[name].latency, `${name}: its latency on a bus that never waits`);
     }
   }
 });
