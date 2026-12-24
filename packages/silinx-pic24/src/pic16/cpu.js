@@ -25,13 +25,14 @@ const START_UP = 256, CRYSTAL = new Set(['LP', 'XT', 'HS']);
 const hex = (v, n = 4) => v.toString(16).toUpperCase().padStart(n, '0');
 
 export class Pic16Cpu {
-  /** program: the program memory's words (14 bits each) from 0, erased past it; config: the configuration word. */
-  constructor(program = [], { config = ERASED, device = PIC16F877A, log = null } = {}) {
+  /** program: the program memory's words (14 bits each) from 0, erased past it; config: the configuration word,
+   *  config2 the PIC16F88's second one. */
+  constructor(program = [], { config = ERASED, config2 = ERASED, device = PIC16F877A, log = null } = {}) {
     this.device = device;
     this.pcMask = device.flashWords - 1;   // (an address past the program memory wraps around it)
     this.prog = new Uint16Array(device.flashWords).fill(ERASED);
     for (let i = 0; i < Math.min(program.length, device.flashWords); i++) this.prog[i] = program[i] & 0x3fff;
-    this.config = readConfig(config, device);
+    this.config = readConfig(config, device, config2);
     this.mem = new Uint8Array(0x200);   // (by each register's first address)
     this.w = 0;
     this.result = 0;                    // (an addition's or a rotation's flags, exec.js)

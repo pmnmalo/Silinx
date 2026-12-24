@@ -26,7 +26,7 @@ export class Usart {
     mcu.register('TXREG', { written: (v) => this.write(v) });
     mcu.register('RCREG', { read: () => this.read() });
     mcu.register('SPBRG', { written: () => this.restartClock() });
-    mcu.ports.onLevel(this.pins.rx, (level) => this.edge(level));
+    mcu.ports.onInput(this.pins.rx, (level) => this.edge(level));
   }
 
   clear() {

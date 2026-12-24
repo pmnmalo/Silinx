@@ -78,7 +78,7 @@ test('#4700 a node\'s fields: by its kind, its pins merged and removed, a varian
   assert.deepEqual([s.nodes[1].firmware, s.nodes[1].board], ['mcu/echo.hex', 'arduino-nano']);
   assert.equal(ok(changeNode(s, 'mcu', { firmware: '' })).system.nodes[1].firmware, null);
   assert.deepEqual(changeNode(s, 'mcu', { board: 'esp32' }), { error: "no microcontroller board 'esp32': arduino-uno, arduino-nano, arduino-mega, arduino-leonardo, explorer-1632, picdem2plus, picdem4, pico, pico-w, pico2, pico2-w, esp32-devkitc, esp32-c3-devkitm, esp32-s3-devkitc, xiao-esp32c3, xiao-esp32s3, esp32c3-supermini, nano-esp32, d1-mini, nodemcu-v1, microbit-v2, nano-33-ble, nucleo-f401re, nucleo-f446re, bluepill, blackpill, msp-exp430g2et, msp-exp430fr2433" });
-  assert.deepEqual(changeNode(s, 'mcu', { module: 'uart' }), { error: "mcu: a Microcontroller node has no field 'module' (id, board, firmware, runtime, modules, usb, x, y, lang)" });
+  assert.deepEqual(changeNode(s, 'mcu', { module: 'uart' }), { error: "mcu: a Microcontroller node has no field 'module' (id, board, firmware, runtime, mcu, modules, usb, x, y, lang)" });
   assert.deepEqual(changeNode(s, 'term', { board: 'basys2' }), { error: "term: a Serial terminal node has no field 'board' (id, x, y)" });
   assert.deepEqual(changeNode(s, 'fpga', { firmware: 'a.hex' }), { error: "fpga: a FPGA node has no field 'firmware' (id, module, board, variant, pins, constraints, ps, psEngine, psClocks, psMem, psMap, psFn, psEmio, vhdlStandard, verilogStandard, modules, usb, x, y, lang)" });
   assert.deepEqual(changeNode(s, 'nope', {}), { error: "no device 'nope' on the bench" });

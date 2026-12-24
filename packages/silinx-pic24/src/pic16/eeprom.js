@@ -5,11 +5,11 @@
 // Where the data sheet is silent: an address past the memory (the 628A's EEADR bit 7) reads as 0 and is not written; the
 // address and the data are taken when the write starts.
 //
-// The PIC16F877A's EECON1 has EEPGD too: 1, RD and WR go to the program memory, which is not emulated (omits.js).
+// The PIC16F877A's and the PIC16F88's EECON1 have EEPGD too: 1, RD and WR go to the program memory, which is not emulated (omits.js).
 //
 // Not modelled: the write protection by the configuration word's CPD (a programmer's only), the memory's wear.
 
-const RD = 0x01, WR = 0x02, WREN = 0x04, WRERR = 0x08;
+const RD = 0x01, WR = 0x02, WREN = 0x04, WRERR = 0x08, FREE = 0x10;
 const WRITE_TIME = 4e9;   // (ps)
 
 export class DataEeprom {
@@ -40,7 +40,7 @@ export class DataEeprom {
     this.key = null;
     // RD and WR are set by the program, cleared by the device alone; EEPGD does not change in a write
     const program = (this.writing ? old : v) & this.selects;
-    cpu.mem[regs.EECON1] = (v & (WRERR | WREN)) | program | (this.writing ? WR : 0);
+    cpu.mem[regs.EECON1] = (v & (WRERR | WREN | (this.mcu.device.writable[regs.EECON1] & FREE))) | program | (this.writing ? WR : 0);
     if (program) return;
     if (v & RD) this.read();
     if (!(v & WR) || this.writing) return;

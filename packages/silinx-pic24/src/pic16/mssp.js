@@ -26,8 +26,8 @@ export class Mssp {
     mcu.register('SSPCON', { written: () => this.control() });
     mcu.register('SSPCON2', { written: (v, old) => this.events(v, old) });
     mcu.register('SSPBUF', { read: () => this.read(), written: (v, old) => this.write(v, old) });
-    mcu.ports.onLevel(SCL, (level) => { if (level && this.waiting) { this.waiting = false; this.count(); } });
-    mcu.ports.onLevel(SDA, (level) => this.sdaChanged(level));
+    mcu.ports.onInput(SCL, (level) => { if (level && this.waiting) { this.waiting = false; this.count(); } });
+    mcu.ports.onInput(SDA, (level) => this.sdaChanged(level));
   }
 
   clear() {

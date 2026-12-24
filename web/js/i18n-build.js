@@ -23,7 +23,7 @@ const PROGRAMMERS = { 'over JTAG': 'por JTAG', 'into its SPI flash, over its USB
   'by its .uf2, copied by hand to its RPI-RP2 drive': 'pelo seu .uf2, copiado à mão para a sua unidade RPI-RP2' };
 // (a field of the device's description, as `its board changed since its last build` names it)
 const FIELD = { kind: 'o seu tipo', board: 'a sua placa', variant: 'a sua variante', module: 'o seu módulo', constraints: 'o seu ficheiro de restrições',
-  firmware: 'o seu firmware', runtime: 'o seu Python', lang: 'a sua linguagem', 'PS–PL register map': 'o seu mapa de registos PS–PL', 'PL function': 'a sua função na PL', "PS's EMIO lines": 'as linhas EMIO do seu PS' };
+  firmware: 'o seu firmware', runtime: 'o seu Python', chip: 'o seu chip', lang: 'a sua linguagem', 'PS–PL register map': 'o seu mapa de registos PS–PL', 'PL function': 'a sua função na PL', "PS's EMIO lines": 'as linhas EMIO do seu PS' };
 const MEMORY = { Flash: 'Flash', 'File system': 'Sistema de ficheiros' }, UNIT = { bytes: 'bytes', 'program words': 'palavras de programa' };
 const words = o => Object.keys(o).map(k => k.replace(/[()\\.]/g, '\\$&')).join('|');
 

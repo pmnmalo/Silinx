@@ -8,7 +8,7 @@
 import { logicalLines, scan } from './c-lex.js';
 import { inCpuNode } from './drawing-code.js';
 import { projectBenchModel } from './project-bench-model.js';
-import { mcuBoard } from './bench-doc.js';
+import { nodeMcuBoard } from './bench-doc.js';
 import { deviceKind } from './source-types.js';
 import { nodeOfPath } from './bench-layout.js';
 
@@ -53,7 +53,7 @@ export function cpuOfSources(pj, o = {}) {
  *  `mcu` ('ATmega2560'), or null; its arguments cpuOfSources's. */
 export function mcuOfSources(pj, o = {}) {
   const of = nodeOfSources(pj, o);
-  return (path) => { const n = of(path); return n && n !== 'ps' ? mcuBoard(n.board)?.mcu ?? null : null; };
+  return (path) => { const n = of(path); return n && n !== 'ps' ? nodeMcuBoard(n)?.mcu ?? null : null; };
 }
 // the node a source is for: a predicate, path -> the bench's node, 'ps' (a Zynq board's PS program), or null
 function nodeOfSources(pj, { files = [], texts = {} } = {}) {

@@ -8,12 +8,13 @@
 //   potentiometers     R33, R34, R15, R12 on RA0 to RA3 by J24 to J27: 0 to 5 V (A.7, figure A-7)
 //   oscillators        an RC of about 2 MHz on OSC1 by J14; 32.768 kHz on RB6 and RB7, Timer1's, by J7 and J9; no
 //                      crystal and no canned oscillator fitted (A.6, table 2-1)
-//   RS-232             TX RB5, RX RB2 (J18, J19), turned on by RB3 (A.4, table A-1): not the PIC16F62XA's USART's pins
+//   RS-232             TX RB5, RX RB2 (J18, J19), turned on by RB3 (A.4, table A-1): the PIC16F88's USART's pins,
+//                      not the PIC16F62XA's
 //   LCD                through a second PIC (U3), its clock on RB4 and its data on RB1 (A.14, table A-1)
 
 export const PICDEM_4 = {
   /** The chips of its socket U7 that are emulated, its first the one it has unless another is chosen. */
-  chips: ['PIC16F628A', 'PIC16F627A', 'PIC16F648A'],
+  chips: ['PIC16F628A', 'PIC16F627A', 'PIC16F648A', 'PIC16F88'],
   leds: { D9: 'RA0', D11: 'RA1', D13: 'RA2', D15: 'RA3', D8: 'RB4', D10: 'RB5', D12: 'RB6', D14: 'RB7' },
   buttons: { S1: 'RA4', S2: 'RA5', S3: 'RB0' },
   analog: { R33: 'RA0', R34: 'RA1', R15: 'RA2', R12: 'RA3' },

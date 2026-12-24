@@ -107,3 +107,42 @@ uiTest('#10068 the PICDEM 4 on the bench: its parts drawn; Try it lights D8 and 
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   assert.deepEqual(warnings(page), []);
 }, { timeout: 300000 });
+
+uiTest('#10068 the PICDEM 4\'s chip chosen in its Properties: the PIC16F88 on the drawing and in the document, then the board\'s own, not written; none to choose on a PICDEM 2 Plus; Portuguese', E, async (page) => {
+  const SIDE = `${ED} .circ-selection`, CHIP = `${SIDE} .circ-node-in[data-prop=mcu]`;
+  const open = async (name, board) => {
+    const [bench, main] = processorProject({ name }, board).writes;
+    await makeProject(env, { name, start: 'single', files: { [bench.path]: bench.text, [main.path]: main.text } });
+    await page.openProject(name);
+    await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
+    await page.waitFor((n) => window.Silinx.project?.name === n && !!window.Silinx.active?.circuitEditor, [name], { what: 'the bench open' });
+    await page.eval(() => window.Silinx.active.circuitEditor.select({ id: 'PD1' }));
+    await page.waitFor((s) => !!document.querySelector(`${s} .circ-node-in[data-prop=firmware]`), [SIDE], { what: 'its properties' });
+  };
+  const written = () => page.eval(() => window.Silinx.active.circuitEditor.getModel().parts.find((p) => p.id === 'PD1').mcu ?? null);
+  const choose = async (chip) => {
+    await page.eval((c, v) => { const el = document.querySelector(c); el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); }, CHIP, chip);
+    await page.waitFor((a, v) => [...document.querySelectorAll(`${a} text`)].some((t) => t.textContent === v), [ART, chip], { what: `${chip} drawn` });
+  };
+  await open('Picdem4Chip', 'picdem4');
+  const field = () => page.eval((c) => { const el = document.querySelector(c); return [el.closest('.asm-field').querySelector('span').textContent, el.value, [...el.options].map((o) => o.textContent), el.title]; }, CHIP);
+  const CHIPS = ['PIC16F628A', 'PIC16F627A', 'PIC16F648A', 'PIC16F88'];
+  assert.deepEqual([await field(), await written()], [['Chip', 'PIC16F628A', CHIPS, 'The chip in the board\'s socket: its program is built for it'], null]);
+  await choose('PIC16F88');
+  assert.deepEqual([(await field())[1], await written()], ['PIC16F88', 'PIC16F88']);
+  // (Undo gives the board's own back, Redo the one chosen)
+  for (const [way, chip, doc] of [['undo', 'PIC16F628A', null], ['redo', 'PIC16F88', 'PIC16F88']]) {
+    await page.eval((w) => window.Silinx.active.circuitEditor[w](), way);
+    await page.waitFor((a, v) => [...document.querySelectorAll(`${a} text`)].some((t) => t.textContent === v), [ART, chip], { what: `${chip} drawn after ${way}` });
+    assert.equal(await written(), doc);
+  }
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  await page.waitFor((c) => /socket da placa/.test(document.querySelector(c)?.title), [CHIP], { what: 'Portuguese' });
+  assert.deepEqual(await field(), ['Circuito integrado', 'PIC16F88', CHIPS, 'O chip no socket da placa: o seu programa é construído para ele']);
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  await choose('PIC16F628A');
+  assert.equal(await written(), null);
+  await open('Picdem2Chip', 'picdem2plus');
+  assert.equal(await page.eval((c) => document.querySelectorAll(c).length, CHIP), 0);
+  assert.deepEqual(warnings(page), []);
+}, { timeout: 180000 });

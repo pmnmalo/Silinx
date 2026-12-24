@@ -7,7 +7,7 @@
 // data past three quarters of its RAM (arduino-cli's "Low memory available"), are warned. The console's lines
 // (memoryLines) and the report's text (memoryReportText, View Memory Report's, the MCP's get_report memory) are the same
 // report's. Isomorphic module, no DOM.
-import { mcuBoard } from './bench-doc.js';
+import { mcuBoard, nodeMcuBoard } from './bench-doc.js';
 
 // the memories of each processor board's device (#6051: by its board, no architecture named): its flash (an AVR's bytes
 // under Arduino's bootloader, as arduino-cli counts them; the PIC24FJ1024GB610's program words to its last page,
@@ -62,11 +62,14 @@ const MEMORIES = {
 };
 // (CircuitPython's CIRCUITPY drive on a Pico, 1 MiB; on a Pico 2 the same, at the same place, #7038: as its firmware formats it)
 const CIRCUITPY = 1024 * 1024;
+// (another chip in a board's socket, #10068: DS40044G's first page, DS30487D's)
+const PIC = (words, ram) => ({ flash: { size: words, unit: 'program words' }, ram: { size: ram, unit: 'bytes' } });
+const CHIP_MEMORIES = { PIC16F627A: PIC(1024, 224), PIC16F648A: PIC(4096, 256), PIC16F88: PIC(4096, 368) };
 
 /** The memories of the node `node`'s device: { flash: { size, unit } | null, ram: { size, unit }, fs: { size, unit,
  *  firmware } | null }, or null (no processor board). */
 export function memorySizes(node) {
-  const m = MEMORIES[mcuBoard(node?.board)?.id];
+  const b = nodeMcuBoard(node), m = CHIP_MEMORIES[b?.mcu] ?? MEMORIES[b?.id];
   if (!m) return null;
   if (!m.fs) return { flash: m.flash ?? null, ram: m.ram, fs: null };
   // (a Pico's C program, #9231: its flash its own, the board's 2 MB, no file system)
@@ -86,7 +89,7 @@ const row = (name, used, { size, unit }, note = null) => ({ name, used, size, un
  * which has no stack of data). { node, board, mcu, rows, warnings }.
  */
 export function firmwareMemory(node, { flash, ram = null, assembly = false, locals = false }) {
-  const s = memorySizes(node), b = mcuBoard(node.board);
+  const s = memorySizes(node), b = nodeMcuBoard(node);
   // (a program all in the RAM, an ESP32-C3's C, #9232: no flash of its own)
   if (!s.flash) {
     const all = [row('RAM', ram, s.ram, 'its code and its static data (its global variables)')];

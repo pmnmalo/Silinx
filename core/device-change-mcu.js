@@ -105,7 +105,8 @@ export function changedProcessorPart(m, id, board, { runtime = null, taken = [] 
   else if (had && py(to, rt) !== had) lines.push(`${name}: its Python firmware ${RUNTIME_NAMES[py(to, rt)] ?? py(to, rt)} now (the ${to.name} has no ${RUNTIME_NAMES[had] ?? had})`);
   // (its interfaces, its own or its board's: the new board's of their kind; written when they were its own)
   const f = remapProcessorInterfaces(interfacesOf(old), from, to);
-  const { runtime: _r, usb, interfaces: own, ...keep } = old;
+  const { runtime: _r, mcu: _m, usb, interfaces: own, ...rest } = old;
+  const keep = dTo.type === old.type && _m ? { ...rest, mcu: _m } : rest;   // (its chip its board's, #10068)
   const part = { ...keep, type: dTo.type, ...(rt && rt !== to.runtimes?.[0] ? { runtime: rt } : {}), ...(own ? { interfaces: f.interfaces } : {}) };
   // (its name its old board's or chip's default: the new one's, decision 3; a chip's its part's, #7675)
   const to2 = followName(name, old.type, dTo.type, taken, defaultOf);

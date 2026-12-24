@@ -13,6 +13,7 @@ import { isFpga, nodeConstraintsIn, withNodePins } from './bench-constraints.js'
 import { ucfPort } from './board-constraints.js';
 import { netlistOf } from './compiled-sim.js';
 import { benchDevices, benchRunProblems, deviceBoard, exerciseBench, gradesWiring, readBench } from './grade-bench-format.js';
+import { gradedChipError } from './grade-program-format.js';
 import { runBenchTest } from './grade-bench-run.js';
 import { noModule, prepareFunction, prepareZynq, withoutPs } from './grade-zynq.js';
 import { prepareProgram } from './grade-program.js';
@@ -27,6 +28,7 @@ function deviceProblems(want, have) {
     const h = have.find(n => n.id === w.id);
     if (!h) out.push(`the submission's bench has no device ${w.id} (${deviceBoard(w)})`);
     else if (h.board !== w.board) out.push(`the submission's device ${w.id} is on the ${deviceBoard(h)}: this exercise's is on the ${deviceBoard(w)}`);
+    else if (gradedChipError(h)) out.push(gradedChipError(h));
   }
   for (const h of have) if (!want.some(w => w.id === h.id)) out.push(`the submission's bench has a device the exercise has not: ${h.id} (${deviceBoard(h)})`);
   return out;
@@ -59,6 +61,8 @@ export async function prepareBench(ex, submission, { tools = {}, yosys = null } 
   if (own.error) return fail('CE', [own.error]);
   const given = exerciseBench(ex.bench);
   if (given.error) return fail('GE', [`the exercise: ${given.error}`]);
+  const chip = benchDevices(given.system).map(gradedChipError).find(Boolean);
+  if (chip) return fail('GE', [`the exercise: ${chip}`]);
   const want = benchDevices(given.system), have = benchDevices(own.system), wrong = deviceProblems(want, have);
   if (wrong.length) return fail('IE', wrong);
   // (its FPGAs' pins those of their constraints files)

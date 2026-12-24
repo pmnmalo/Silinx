@@ -8,7 +8,7 @@
 //
 //   analogPin('A0')              '~A0'
 //   adcPins(node)                ['A0', …, 'A5'] (an Uno's), the node's pin names its ADC reads
-import { mcuBoard } from './bench-doc.js';
+import { nodeMcuBoard } from './bench-doc.js';
 import { esp32Chip } from './esp32-chips.js';
 
 /** A pin's voltage pin's name: '~A0'. */
@@ -21,8 +21,9 @@ export const pinOfAnalog = (name) => name.slice(1);
 // A6..A11, D4, D6, D8, D9, D10 and D12; a Pico's GP26..GP28 (a
 // Pico 2's GP29 too, none on its board); an STM32's PA0..PA7, PB0, PB1, PC0..PC5; an MSP430's P1.0..P1.7 (its bench pins
 // P1_0…); a PIC24's AN0..AN15 on RB0..RB15; a PIC16F877A's
-// AN0..AN7 on RA0..RA3, RA5, RE0..RE2, a PIC16F628A's comparators' RA0..RA3 (it has no ADC); an ESP32's by its chip, core/esp32-chips.js; a micro:bit's P0..P4, P10)
+// AN0..AN7 on RA0..RA3, RA5, RE0..RE2, a PIC16F62XA's comparators' RA0..RA3 (it has no ADC), a PIC16F88's AN0..AN6 on RA0..RA4, RB6 and RB7; an ESP32's by its chip, core/esp32-chips.js; a micro:bit's P0..P4, P10)
 const RANGE = (pre, a, b) => Array.from({ length: b - a + 1 }, (_, k) => `${pre}${a + k}`);
+const PIC16_ADC = { PIC16F877A: [...RANGE('RA', 0, 3), 'RA5', ...RANGE('RE', 0, 2)], PIC16F88: [...RANGE('RA', 0, 4), 'RB6', 'RB7'] };
 const ADC = {
   avr: (b) => [...RANGE('A', 0, 15), ...(b.mcu === 'ATmega32U4' ? ['D4', 'D6', 'D8', 'D9', 'D10', 'D12'] : [])],
   rp2040: () => RANGE('GP', 26, 28),
@@ -30,7 +31,7 @@ const ADC = {
   stm32: () => [...RANGE('PA', 0, 7), 'PB0', 'PB1', ...RANGE('PC', 0, 5)],
   msp430: () => RANGE('P1_', 0, 7),
   pic24: () => RANGE('RB', 0, 15),
-  pic16: (b) => [...RANGE('RA', 0, 3), ...(b.mcu === 'PIC16F628A' ? [] : ['RA5', ...RANGE('RE', 0, 2)])],
+  pic16: (b) => PIC16_ADC[b.mcu] ?? RANGE('RA', 0, 3),
   nrf52840: (b) => esp32Chip(b.chip).adc.map((g) => `P${g}`),
   nrf52: () => ['P0', 'P1', 'P2', 'P3', 'P4', 'P10'],
   esp32: (b) => (b.chip === 'esp8266' ? ['A0'] : (esp32Chip(b.chip)?.adc ?? []).map((g) => `GPIO${g}`)),   // (an ESP8266's one, on no GPIO, #10123)
@@ -43,7 +44,7 @@ export const STM32_ADC_PINS = ADC.stm32();
  * an FPGA board's its board's analog header's package pins (fpgaAdc, #9268).
  */
 export function adcPins(n) {
-  const b = mcuBoard(n?.board);
+  const b = nodeMcuBoard(n);
   if (!b) return Object.keys(fpgaAdc(n?.board));
   const pins = new Set(b.pins ?? []);
   return (ADC[b.arch]?.(b) ?? []).filter((p) => pins.has(p));

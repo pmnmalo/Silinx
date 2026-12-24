@@ -186,6 +186,8 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
   [/^([A-Za-z]\w*): its firmware (\S+): a segment at (\S+), outside the SRAM a program is loaded in, (\S+) and (\S+) \(its linker script\)$/, '$1: o seu firmware $2: um segmento em $3, fora da SRAM onde um programa é carregado, $4 e $5 (o seu linker script)'],
   [/^([A-Za-z]\w*): its firmware (\S+): the segments at (\w+) and (\w+) are the same part of the SRAM \(its linker script\)$/, '$1: o seu firmware $2: os segmentos em $3 e $4 são a mesma parte da SRAM (o seu linker script)'],
   [/^([A-Za-z]\w*): its firmware (\S+): its entry (\w+) is not in its code \(its linker script\)$/, '$1: o seu firmware $2: a sua entrada $3 não está no seu código (o seu linker script)'],
+  [/^(\w+: )?the (.+)'s chip is (PIC.+), not (.+)$/, (m, id, b, l, no) => `${id ?? ''}o chip da ${b} é ${l}, não ${no}`],
+  [/^(\w+: )?the (.+) has no chip to choose \(mcu (.+)\)$/, (m, id, b, c) => `${id ?? ''}a ${b} não tem chip para escolher (mcu ${c})`],
   [/^([A-Za-z]\w*): the (.+)'s firmware is (.+), not (.+)$/, "$1: o firmware da $2 é $3, não $4"],
   [/^([A-Za-z]\w*): the (.+) has no Python firmware to choose$/, '$1: a $2 não tem firmware Python para escolher'],
   [/^([A-Za-z]\w*): its SPI clock is a frequency from 1 Hz to 100 MHz, not '(.*)'$/, "$1: o seu relógio SPI é uma frequência de 1 Hz a 100 MHz, não '$2'"],

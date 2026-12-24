@@ -33,7 +33,7 @@ export function ran(source, { cycles = 2e6, chip = 'PIC16F877A', ...o } = {}) {
 export function nodeOf(r, chip = 'PIC16F877A') {
   const dev = device[chip], program = Uint16Array.from({ length: dev.flashWords }, () => device.ERASED);
   for (const { addr, word: w } of r.code) program[addr] = w;
-  const node = new Pic16Node({ device: dev, program, config: word(r), fosc: 4e6 });
+  const node = new Pic16Node({ device: dev, program, config: word(r), config2: r.config2 ?? undefined, fosc: 4e6 });
   for (let a = 0; a < 0x200; a++) if (dev.map[a] === a && !dev.sfrs.includes(a)) node.mcu.cpu.mem[a] = 0xa5 ^ a & 0xff;
   return node;
 }

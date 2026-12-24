@@ -30,7 +30,7 @@ import { withPlaces } from './project-places.js';
 import { designProjectInfo } from './mcp-design-only.js';
 import { newProcessorProject, newProcessorExampleProject } from './mcp-processor.js';
 import { isProcessorBoard, processorBoardOf, BOARD_TYPES } from '../core/processor-board.js';
-import { mcuBoard } from '../core/bench-doc.js';
+import { mcuBoard, nodeMcuBoard } from '../core/bench-doc.js';
 import { loadConfig } from './toolchain.js';
 import { flowFiles } from '../core/flow-files.js';
 import { topRefusal } from '../core/project-entries.js';
@@ -527,7 +527,7 @@ export const PROJECT_TOOLS = [
       // (the files the implementation and the emulator read, as the Implementation view lists them under the top, #4591)
       const flow = flowFiles(pj, all);
       // (a processor board's single device project, #6110: its board and its microcontroller, no FPGA device, top nor constraints)
-      const mcu = mcuBoard(processorBoardOf(pj));
+      const own = processorBoardOf(pj), mcu = own ? nodeMcuBoard((system?.nodes ?? []).find(n => n.board === own) ?? { board: own }) : null;
       // (a project that synthesized with XST, which Silinx no longer runs, #6940: the interface's note when it opens)
       const retired = mcu ? null : (await import('../core/family-profile.js')).retiredToolchainNote({ ...pj, name });
       // (its modules with their uses, its instances under its bench: the Design pane's Modules and Hierarchy, #7198)

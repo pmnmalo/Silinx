@@ -373,6 +373,7 @@ export const CIRCUIT_PT = {
   'Outputs swing from rail to rail': 'As saídas vão de uma alimentação à outra', 'Outputs: open collector (a pull-up resistor gives their 1)': 'Saídas: coletor aberto (uma resistência de pull-up dá o seu 1)',
   'Outputs: three-state (high impedance while disabled)': 'Saídas: tri-state (alta impedância enquanto desativadas)', 'Inputs: Schmitt trigger (hysteresis)': 'Entradas: Schmitt trigger (histerese)',
   // (a board's node settings in its Properties, #6433)
+  "The chip in the board's socket: its program is built for it": 'O chip no socket da placa: o seu programa é construído para ele',   // (#10068)
   'counter, decoder': 'contador, descodificador',   // (an FPGA's Modules' example, #7197)
   'Top module': 'Módulo de topo', 'Variant': 'Variante', 'Constraints file': 'Ficheiro de restrições', 'PS program': 'Programa do PS',
   'PS register map': 'Mapa de registos do PS', 'PL function': 'Função na PL', 'Firmware': 'Firmware', 'Python firmware': 'Firmware Python', '(default)': '(predefinido)', 'Base language': 'Linguagem de base', 'HDL language': 'Linguagem HDL', 'Its language: change it in its Properties, on the bench': 'A sua linguagem: mude-a nas suas Propriedades, na bancada',

@@ -2,7 +2,7 @@
 // System editor does them and the MCP server's edit_system (one set of rules and messages, #2674); a System described,
 // as check_drawing says it on the bench before its check. Each edit takes the System and returns a new one ({ system, id }) or { error }: the System given
 // is never changed. Isomorphic module (browser + Node).
-import { NODE_KINDS, INTERFACE_KINDS, FRAME_RE, MCU_BOARDS, SPI_HZ, I2C_HZ, boardLangError, mcuBoard, nodeArch, linkEnd, normalizeSystem, nodeModules, BENCH_PATH } from './bench-doc.js';
+import { NODE_KINDS, INTERFACE_KINDS, FRAME_RE, MCU_BOARDS, SPI_HZ, I2C_HZ, boardLangError, mcuBoard, mcuError, nodeMcuBoard, nodeArch, linkEnd, normalizeSystem, nodeModules, BENCH_PATH } from './bench-doc.js';
 import { isName } from './ident.js';
 import { runsPython } from './device-classes.js';
 import { nodeLangs, langError, LANG_NAMES, relInNode, renamedPath, reservedNameError } from './bench-layout.js';
@@ -97,7 +97,7 @@ function renameEnds(sys, { node, to, iface = null, toIface = null }) {
 export function changeNode(sys, id, fields = {}) {
   const out = copy(sys), n = nodeOf(out, id);
   if (!n) return { error: `no device '${id}' on the bench` };
-  const allowed = [...({ fpga: ['id', 'module', 'board', 'variant', 'pins', 'constraints', 'ps', 'psEngine', 'psClocks', 'psMem', 'psMap', 'psFn', 'psEmio', 'vhdlStandard', 'verilogStandard', 'modules', 'usb', 'x', 'y'], mcu: ['id', 'board', 'firmware', 'runtime', 'modules', 'usb', 'x', 'y'], terminal: ['id', 'x', 'y'], circuit: ['id', 'circuit', 'spiHz', 'x', 'y'] }[n.kind] || ['id', 'x', 'y']),
+  const allowed = [...({ fpga: ['id', 'module', 'board', 'variant', 'pins', 'constraints', 'ps', 'psEngine', 'psClocks', 'psMem', 'psMap', 'psFn', 'psEmio', 'vhdlStandard', 'verilogStandard', 'modules', 'usb', 'x', 'y'], mcu: ['id', 'board', 'firmware', 'runtime', 'mcu', 'modules', 'usb', 'x', 'y'], terminal: ['id', 'x', 'y'], circuit: ['id', 'circuit', 'spiHz', 'x', 'y'] }[n.kind] || ['id', 'x', 'y']),
     ...(nodeLangs(n.kind).length ? ['lang'] : [])];
   for (const k of Object.keys(fields)) if (!allowed.includes(k)) return { error: `${id}: a ${NODE_KIND_NAMES[n.kind] || n.kind} node has no field '${k}' (${allowed.join(', ')})` };
   if (fields.id != null && fields.id !== n.id) {
@@ -129,6 +129,12 @@ export function changeNode(sys, id, fields = {}) {
     if (r && !runs?.includes(r)) return { error: `${id}: ${runs ? `the ${mcuBoard(n.board).name}'s firmware is ${runs.join(' or ')}, not ${r}` : `the ${mcuBoard(n.board)?.name ?? n.board} has no Python firmware to choose`}` };
     if (!r || r === runs[0]) delete n.runtime; else n.runtime = r;
   } else if (n.runtime && !runs?.includes(n.runtime)) delete n.runtime;
+  // (the chip in its board's socket, #10068: one it takes, its own not written; another board's dropped with it)
+  if (fields.mcu !== undefined) {
+    const why = mcuError(n, fields.mcu);
+    if (why) return { error: `${id}: ${why}` };
+    if (!fields.mcu || fields.mcu === mcuBoard(n.board)?.mcu) delete n.mcu; else n.mcu = fields.mcu;
+  } else if (mcuError(n)) delete n.mcu;
   // (none, '' or null: its own taken off, its default followed, #7629: an FPGA's the project's Preferred Language)
   // (its board's first language then, as a node added has, #9231: a Pico's MicroPython)
   if (fields.lang === '' || fields.lang === null) { delete n.lang; const own = mcuBoard(n.board)?.langs?.[0]; if (own) n.lang = own; }
@@ -453,7 +459,7 @@ function ifaceText(n, f) {
   const ps = f.ps ? psOfBoard(n.board, n.variant) : null;
   const pins = ps ? `, its PS's UART${ps.uart.id}: TX MIO ${ps.uart.tx}, RX MIO ${ps.uart.rx}, the board's USB serial port`
     : n.kind === 'fpga' ? `, TX ${f.tx ?? '?'}${n.pins?.[f.tx] ? ` (${n.pins[f.tx]})` : ''}, RX ${f.rx ?? '?'}${n.pins?.[f.rx] ? ` (${n.pins[f.rx]})` : ''}`
-    : n.kind === 'mcu' ? (b => (b?.uarts[f.name] ? `, TX ${b.uarts[f.name].tx}, RX ${b.uarts[f.name].rx}` : ''))(mcuBoard(n.board)) : '';
+    : n.kind === 'mcu' ? (b => (b?.uarts[f.name] ? `, TX ${b.uarts[f.name].tx}, RX ${b.uarts[f.name].rx}` : ''))(nodeMcuBoard(n)) : '';
   return `${f.name}: UART ${f.baud} baud ${f.frame}${pins}`;
 }
 
@@ -475,7 +481,7 @@ export function describeSystem(sys, { paths = null } = {}) {
   const lines = [`Bench ${sys.name}: ${devices} device${devices === 1 ? '' : 's'}, ${sys.links.length} cable${sys.links.length === 1 ? '' : 's'}`];
   for (const n of sys.nodes) {
     const what = n.kind === 'fpga' ? `FPGA, module ${n.module ?? '(none)'} on ${n.board ?? '(no board)'}${n.variant ? `-${n.variant}` : ''}`
-      : n.kind === 'mcu' ? `${mcuBoard(n.board)?.name ?? n.board}, ${runsPython(nodeArch(n)) && n.lang !== 'c' ? `${n.runtime ? `${RUNTIME_NAMES[n.runtime] ?? n.runtime}, ` : ''}program` : 'firmware'} ${n.firmware ?? '(none)'}` : n.kind === 'circuit' ? `${n.bench ? 'the bench, ' : ''}circuit ${n.circuit ?? '(none)'}${n.spiHz ? `, its SPI clock ${n.spiHz} Hz` : ''}` : NODE_KIND_NAMES[n.kind] || n.kind;
+      : n.kind === 'mcu' ? `${mcuBoard(n.board)?.name ?? n.board}${n.mcu ? ` (${n.mcu})` : ''}, ${runsPython(nodeArch(n)) && n.lang !== 'c' ? `${n.runtime ? `${RUNTIME_NAMES[n.runtime] ?? n.runtime}, ` : ''}program` : 'firmware'} ${n.firmware ?? '(none)'}` : n.kind === 'circuit' ? `${n.bench ? 'the bench, ' : ''}circuit ${n.circuit ?? '(none)'}${n.spiHz ? `, its SPI clock ${n.spiHz} Hz` : ''}` : NODE_KIND_NAMES[n.kind] || n.kind;
     // (a CircuitPython node's language its firmware's, said, #5697; a Zynq board's PS, #4686)
     const ps = n.kind === 'fpga' ? [psSummary(n), psMapSummary(n), psFnSummary(n), psEmioSummary(n)].filter(Boolean).join('; ') || null : null;
     const lang = programLang(n, paths);

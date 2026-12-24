@@ -14,7 +14,7 @@
 // A time is `at_ms`, or the stimulus file's `at_ns`: 0 when a control or a text has none, the run's end when an
 // expectation has none. An expected text is found among what was received, its case kept, or a "/regex/flags" matches
 // it. The Exercise document writes a list's entries a line each (entryLines, readEntries). Isomorphic.
-import { MCU_BOARDS, mcuBoard, benchFileOf, readBenchModel } from './bench-doc.js';
+import { MCU_BOARDS, mcuBoard, nodeMcuBoard, benchFileOf, readBenchModel } from './bench-doc.js';
 import { RUNTIME_NAMES } from './rp2040-firmware.js';
 import { usbSerialOf } from './bench-usb-serial.js';
 import { mcuKind, compiles, runsPython } from './device-classes.js';
@@ -63,6 +63,12 @@ export function benchMcus(files) {
   return r.error ? { error: `${bench}: ${r.error}` } : { mcus: r.system.nodes.filter(n => mcuBoard(n.board)), bench };
 }
 
+/** Why a microcontroller's chip is none an exercise grades, or null (#10068): one of its board's socket's others. */
+export function gradedChipError(n) {
+  const b = nodeMcuBoard(n), own = mcuBoard(n.board)?.mcu;
+  return !b || b.mcu === own ? null : `${n.id} has a ${b.mcu} in the ${b.name}'s socket: an exercise grades the board's ${own} alone`;
+}
+
 /** The program a new exercise of a project grades: { node, board, runtime (CircuitPython's alone) }, { error } (its microcontrollers are not one on a board
  *  graded), or null (it has none: its top module is graded). */
 export function projectProgram(files) {
@@ -71,6 +77,7 @@ export function projectProgram(files) {
   if (!r.mcus.length) return null;
   const [n] = r.mcus;
   if (r.mcus.length === 1 && !GRADE_BOARDS.includes(n.board)) return { error: `an exercise builds the program it grades, and Silinx has no compiler for the ${mcuBoard(n.board).name}` };
+  if (r.mcus.length === 1 && gradedChipError(n)) return { error: gradedChipError(n) };
   if (r.mcus.length === 1) return { node: n.id, board: n.board, ...(n.runtime === 'circuitpython' && n.lang !== 'c' && { runtime: n.runtime }) };
   return { error: `an exercise grades the program of one processor board, and the project's bench has ${r.mcus.map(m => `${m.id} (${mcuBoard(m.board).name})`).join(', ')}` };
 }

@@ -9,6 +9,9 @@
 // the configuration word gives them to it (TRISA is then ignored and they read as 0; a clock out on RA6 is not shown).
 // Where its data sheet is silent: RA5 as MCLR reads as 0; MCLR held at 0 is one reset, when it falls.
 //
+// The PIC16F88's (DS30487D section 5): the same, RA4 no open drain; its analog pins ANSEL's, or the comparators' mode's. An
+// analog pin's digital buffer is off for what counts or watches it too (figures 5-4 and 5-14).
+//
 // Not modelled: the pins' voltages and currents, the Schmitt triggers, the Parallel Slave Port (said when it is
 // turned on), the PIC16F877A's comparators' analog modes (CMCON).
 
@@ -31,6 +34,7 @@ export class Ports {
     this.overrides = new Map();   // pin -> a peripheral's output (0, 1, null: released)
     this.latches = new Map();     // pin -> a peripheral's latch in the place of the port's (0, 1), TRIS's still
     this.levels = new Map(this.pins.map((p) => [p.name, 0]));
+    this.seen = new Map(this.levels);   // (the levels as the digital buffers give them)
     this.driven = new Map(this.pins.map((p) => [p.name, null]));
     this.offered = new Map(this.driven);   // (the same with a pull-up's 1 where nothing drives)
     this.volts = new Map();       // an analog pin's voltage from outside
@@ -39,6 +43,7 @@ export class Ports {
     this.listeners = [];          // fn(pin, value, t): what the device drives (null: nothing)
     this.offers = [];             // the same of `offered`
     this.watchers = new Map();    // pin -> [fn(level)]
+    this.readers = new Map();     // (the same of `seen`: the device's own peripherals)
     this.lastB = 0;               // PORTB as last read (the change interrupt's comparison)
     // the pins the configuration word takes from the port (register 14-1)
     const { lowVoltageProgramming, debugger: icd, oscillator, clockOut, masterClear } = mcu.cpu.config;
@@ -53,7 +58,7 @@ export class Ports {
         this.update();
       } });
     }
-    if (mcu.device.adc) mcu.register('ADCON1', { written: () => this.update() });
+    if (mcu.device.analogBy !== 'CMCON') mcu.register(mcu.device.analogBy, { written: () => this.update() });
     // (a mismatch goes on setting RBIF until PORTB is read, register 2-3)
     mcu.register('INTCON', { written: () => { mcu.cpu.irqDirty = true; this.compareB(); } });
   }
@@ -63,7 +68,10 @@ export class Ports {
   /** As onChange, a pin nothing drives but a pull-up (PORTB's, the board's) at 1: pulled(pin) says so. */
   onOffer(fn) { this.offers.push(fn); }
   /** A pin's level, each change: fn(level). */
-  onLevel(pin, fn) { if (!this.watchers.has(pin)) this.watchers.set(pin, []); this.watchers.get(pin).push(fn); }
+  onLevel(pin, fn) { this.watch(this.watchers, pin, fn); }
+  /** As onLevel, as the pin's digital buffer gives it to the device's peripherals: 0 while the pin is analog. */
+  onInput(pin, fn) { this.watch(this.readers, pin, fn); }
+  watch(list, pin, fn) { if (!list.has(pin)) list.set(pin, []); list.get(pin).push(fn); }
 
   /** A pin's level from outside from now on (null: nothing drives it). */
   setInput(pin, value) {
@@ -94,7 +102,7 @@ export class Ports {
   level(pin) { return this.levels.get(pin); }
   /** Whether PORTB's weak pull-up is on a pin: an input with RBPU 0 (not the PIC16F62XA's RB4 with low-voltage programming
    *  on, nor its change interrupt then: table 5-3). */
-  pullsUp({ name, port, bit }) { return port === 'B' && !(this.mcu.device.inputOnly && name === this.programming) && ((this.mcu.get('TRISB') >> bit) & 1) === 1 && !(this.mcu.get('OPTION_REG') & RBPU); }
+  pullsUp({ name, port, bit }) { return port === 'B' && !(name === 'RB4' && name === this.programming) && ((this.mcu.get('TRISB') >> bit) & 1) === 1 && !(this.mcu.get('OPTION_REG') & RBPU); }
   /** The board's own pull-ups on these pins. */
   pullUp(pins) { for (const pin of pins) this.boardPulls.add(pin); this.update(); }
   /** A pin held low by a part of the board, an open drain (on: false, released). */
@@ -106,8 +114,10 @@ export class Ports {
   value(pin) { return this.driven.get(pin) ?? (this.boardLows.has(pin) ? 0 : null) ?? this.inputs.get(pin) ?? (this.pulled(pin) ? 1 : null); }
 
   isAnalog(pin) {
-    const i = this.analogPins.indexOf(pin), by = this.mcu.device.analogBy, v = this.mcu.get(by);
-    return i >= 0 && (((by === 'CMCON' ? COMPARED[v & 7] : ANALOG[v & 15]) >> i) & 1) === 1;
+    const i = this.analogPins.indexOf(pin), { mcu } = this, by = mcu.device.analogBy;
+    if (i < 0) return false;
+    const bits = by === 'ADCON1' ? ANALOG[mcu.get(by) & 15] : COMPARED[mcu.get('CMCON') & 7] | (by === 'ANSEL' ? mcu.get(by) : 0);
+    return ((bits >> i) & 1) === 1;
   }
   // (the pins that read as 0 whatever is on them, but the analog ones)
   isBlind(pin) { return pin === this.mclr || this.oscillators.has(pin) || this.isTimer1Oscillator(pin); }
@@ -134,7 +144,7 @@ export class Ports {
 
   /** Every pin again: its output told when it changed, then its level to those who watch it. */
   update(t = this.mcu.eventTime) {
-    const changed = [];
+    const changed = [], read = [];
     for (const p of this.pins) {
       const out = this.output(p), was = this.driven.get(p.name);
       if (out !== was) { this.driven.set(p.name, out); for (const fn of this.listeners) fn(p.name, out, t); }
@@ -142,10 +152,13 @@ export class Ports {
       if (offer !== this.offered.get(p.name)) { this.offered.set(p.name, offer); for (const fn of this.offers) fn(p.name, offer, t); }
       const level = this.value(p.name) ?? 0;
       if (level !== this.levels.get(p.name)) { this.levels.set(p.name, level); changed.push([p.name, level]); }
+      const seen = this.isAnalog(p.name) ? 0 : level;
+      if (seen !== this.seen.get(p.name)) { this.seen.set(p.name, seen); read.push([p.name, seen]); }
     }
-    for (const [name, level] of changed) {
+    for (const [name, level] of changed) for (const fn of this.watchers.get(name) ?? []) fn(level);
+    for (const [name, level] of read) {
       if (name === 'RB0' && level === (this.mcu.get('OPTION_REG') & INTEDG ? 1 : 0)) this.mcu.cpu.setFlag(this.mcu.regs.INTCON, INTF);
-      for (const fn of this.watchers.get(name) ?? []) fn(level);
+      for (const fn of this.readers.get(name) ?? []) fn(level);
     }
     this.compareB();
     this.mcu.comparators?.compare();
@@ -154,8 +167,8 @@ export class Ports {
   // RB7 to RB4, those that are inputs, against PORTB as last read (section 4.2)
   compareB() {
     let v = 0;
-    const pins = this.mcu.device.inputOnly && this.programming === 'RB4' ? 0xe0 : 0xf0;
-    for (let bit = 4; bit < 8; bit++) v |= this.levels.get(`RB${bit}`) << bit;
+    const pins = this.programming === 'RB4' ? 0xe0 : 0xf0;
+    for (let bit = 4; bit < 8; bit++) v |= this.seen.get(`RB${bit}`) << bit;
     if ((v ^ this.lastB) & this.mcu.get('TRISB') & pins) this.mcu.cpu.setFlag(this.mcu.regs.INTCON, RBIF);
   }
 

@@ -59,3 +59,36 @@ test('#10068 a project of a PICDEM 4 by the MCP: its .hex tried with S3 held and
   const x = await call('try_it', { project: 'q', bench: BENCH, time_ns: 1e6, controls: [{ node: 'picdem4', control: 'R16', value: 0.5 }] });
   assert.deepEqual([x.isError, x.text], [true, 'try_it: controls[0]: no button, potentiometer nor temperature sensor \'R16\' nor a free port pin on picdem4\'s PICDEM 4 (S1, S2, S3, R33, R34, R15, R12, RA6…)']);
 });
+
+test('#10068 the PICDEM 4\'s chip by the MCP: listed, set, its program built for it and run, one it does not take refused, in the file too', async () => {
+  const SOCKET = ['PIC16F628A', 'PIC16F627A', 'PIC16F648A', 'PIC16F88'];
+  const l = await ok('list_devices', {}), of = (id) => l.data.processorBoards.find((b) => b.id === id);
+  assert.deepEqual([of('picdem4').mcu, of('picdem4').mcus, 'mcus' in of('picdem2plus')], ['PIC16F628A', SOCKET, false]);
+  assert.ok(l.text.split('\n').includes(`  picdem4: PICDEM 4 (${SOCKET.join(', ')})`), l.text.split('\n').filter((x) => x.includes('picdem4')).join('|'));
+  await ok('new_project', { name: 'r', start: 'single', board: 'picdem4' });
+  const set = (props) => call('edit_circuit', { project: 'r', path: BENCH, operations: [{ op: 'set', id: 'PD1', ...props }] });
+  assert.equal((await set({ mcu: 'PIC16F88' })).isError, false);
+  const file = async () => JSON.parse((await ok('read_file', { project: 'r', path: BENCH })).text);
+  assert.equal((await file()).parts.find((p) => p.type === 'picdem4').mcu, 'PIC16F88');
+  const s = await ok('simulate', { project: 'r', top: BENCH, time_ns: 1e6 });
+  assert.ok(s.text.includes('for the PIC16F88 (PICDEM 4), by Silinx\'s PIC16 C compiler.') && s.text.includes('Memory of picdem4 (PIC16F88, PICDEM 4):'), s.text);
+  assert.doesNotMatch(s.text, /WARNING|ERROR/);
+  const c = await ok('check_drawing', { project: 'r', file: BENCH });
+  assert.deepEqual([c.data.errors, c.data.warnings], [[], []]);
+  assert.ok(c.text.split('\n').some((x) => /^node picdem4: PICDEM 4 \(PIC16F88\), /.test(x)), c.text);
+  assert.ok((await ok('project_info', { project: 'r' })).text.startsWith('r: one device on its bench, the PICDEM 4 (PIC16F88)'));
+  // (changed again: out of date, built first)
+  assert.equal((await set({ mcu: 'PIC16F628A' })).isError, false);
+  assert.equal('mcu' in (await file()).parts.find((p) => p.type === 'picdem4'), false);
+  assert.match((await ok('simulate', { project: 'r', top: BENCH, time_ns: 1e6 })).text, /^Building picdem4's firmware first \(its chip changed since its last build\)/);
+  const why = `the PICDEM 4's chip is ${SOCKET.join(', ')}, not PIC16F84A`, bad = await set({ mcu: 'PIC16F84A' });
+  assert.equal(bad.isError, true);
+  assert.ok(bad.text.includes(why), bad.text);
+  const d = await file();
+  d.parts.find((p) => p.type === 'picdem4').mcu = 'PIC16F84A';
+  await call('write_file', { project: 'r', path: BENCH, text: JSON.stringify(d) });
+  for (const [tool, args] of [['check_drawing', { file: BENCH }], ['simulate', { top: BENCH, time_ns: 1e6 }], ['try_it', { bench: BENCH, time_ns: 1e6 }]]) {
+    const r = await call(tool, { project: 'r', ...args });
+    assert.ok(r.text.includes(`node picdem4: ${why}`), `${tool}: ${r.text}`);
+  }
+});

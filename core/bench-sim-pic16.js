@@ -3,7 +3,7 @@
 // at 1 (pulled() says so). Alone, its oscillator's frequency and its supply are given; or on Microchip's PICDEM 2 Plus, that of 2002
 // (`board: 'picdem2plus'`): its LEDs, buttons, LCD and crystals around it, its serial EEPROM and its thermal
 // sensor (core/bench-picdem-i2c.js), its potentiometer, its S1 and its sensor's temperature inputs too: ~R16 (0 to 1),
-// ~MCLR (0 pressed), ~TC74 (°C). Or a PIC16F62XA (`chip`, #10068), alone or on the PICDEM 4 (`board: 'picdem4'`, the
+// ~MCLR (0 pressed), ~TC74 (°C). Or a PIC16F62XA or a PIC16F88 (`chip`, #10068), alone or on the PICDEM 4 (`board: 'picdem4'`, the
 // PIC16F628A unless another of its chips is given): its LEDs and buttons, its four potentiometers' inputs ~R33, ~R34, ~R15
 // and ~R12 (0 to 1). No kind of the bench has these yet (core/bench-kinds.js).
 //
@@ -36,7 +36,16 @@ export const PICDEM_FIDELITY = [
   { kind: 'omits', text: 'S1 held (a press is one reset), the jumpers (all fitted but J7), the pins\' voltages and currents' },
 ];
 
-/** The PIC16F62XA's, `chip` its name (#10068). */
+/** The PIC16F88's (#10068). */
+const f88Fidelity = [
+  { kind: 'models', text: 'the PIC16F88 instruction by instruction at Fosc / 4: its ports, Timer0, Timer1 and Timer2, CCP1\'s PWM, the USART\'s asynchronous mode, the A/D converter, the comparators and their reference, the data EEPROM, the internal oscillator from 31.25 kHz to 8 MHz, interrupts, Sleep, resets and configuration words, from its data sheet (DS30487D), not yet checked against MPLAB X\'s simulator' },
+  { kind: 'approximates', text: 'the watchdog\'s time-out, its clock\'s typical 31.25 kHz' },
+  ...PIC16_FIDELITY.slice(2, 5),
+  { kind: 'approximates', text: 'the comparators, ideal and at once; an EEPROM write, its typical 4 ms' },
+  { kind: 'omits', text: 'the SSP (SPI, I²C), CCP1\'s capture and compare modes, the USART\'s synchronous modes, the program memory\'s access, the oscillator\'s tuning (OSCTUNE), Timer1\'s oscillator as the device\'s clock, the two-speed start-up, the fail-safe clock monitor, the clock out on RA6' },
+];
+/** A chip of 18 pins' own: the PIC16F88's, or a PIC16F62XA's, `chip` its name (#10068). */
+const chipFidelity = (chip) => (chip === 'PIC16F88' ? f88Fidelity : f62xaFidelity(chip));
 const f62xaFidelity = (chip) => [
   { kind: 'models', text: `the ${chip} instruction by instruction at Fosc / 4: its ports, Timer0, Timer1 and Timer2, CCP1's PWM, the USART's asynchronous mode, the comparators and their reference, the data EEPROM, the internal oscillator at 4 MHz and 48 kHz, interrupts, Sleep, resets and configuration word, from its data sheet (DS40044G), not yet checked against MPLAB X's simulator` },
   ...PIC16_FIDELITY.slice(1, 4),
@@ -45,7 +54,7 @@ const f62xaFidelity = (chip) => [
 ];
 const PINS_OMITTED = { kind: 'omits', text: 'MCLR held (its fall is one reset), Timer1\'s own crystal, the pins\' voltages and currents' };
 const picdem4Fidelity = (chip) => [
-  ...f62xaFidelity(chip),
+  ...chipFidelity(chip),
   { kind: 'models', text: 'the PICDEM 4 around it, from its user\'s guide (DS51337B): the LEDs on RA0 to RA3 and RB4 to RB7, S1, S2 and S3 with their pull-ups, the potentiometers on RA0 to RA3, the RC oscillator, Timer1\'s 32.768 kHz crystal' },
   { kind: 'approximates', text: 'the RC oscillator, 2 MHz; a button, with no bounce' },
   { kind: 'omits', text: 'the LCD and the RS-232 port, S2 held as MCLR (a press is one reset), one part\'s load on another of its pin, the pins\' voltages and currents' },
@@ -76,8 +85,8 @@ const BOARDS = {
       return true;
     } },
 };
-/** The fidelity of each board's PIC16, its chip its first (#10068): { on: whether a board has it, notes }. */
-export const PIC16_BOARD_FIDELITY = Object.entries(BOARDS).map(([id, b]) => ({ on: (board) => board?.id === id, notes: b.fidelity(b.chips[0]) }));
+/** The fidelity of each board's PIC16, by its chip (#10068): { on: whether a board (core/bench-doc.js nodeMcuBoard's) has it, notes }. */
+export const PIC16_BOARD_FIDELITY = Object.entries(BOARDS).flatMap(([id, b]) => b.chips.map((chip) => ({ on: (board) => board?.id === id && board.mcu === chip, notes: b.fidelity(chip) })));
 
 // (what is asked for: the board, the chip's row of silinx-pic24, its fidelity)
 function setOf({ board, chip }) {
@@ -86,7 +95,7 @@ function setOf({ board, chip }) {
   const row = Object.values(device).find((d) => d?.name === name);
   if (!row) throw new Error(`no PIC16 '${name}'`);
   if (b && !b.chips.includes(name)) throw new Error(`the board '${board}' takes no ${name} (${b.chips.join(', ')})`);
-  return { b, row, fidelity: b ? b.fidelity(name) : name === 'PIC16F877A' ? PIC16_FIDELITY : [...f62xaFidelity(name), PINS_OMITTED] };
+  return { b, row, fidelity: b ? b.fidelity(name) : name === 'PIC16F877A' ? PIC16_FIDELITY : [...chipFidelity(name), PINS_OMITTED] };
 }
 
 // the device as an engine with the contract's run of its own. A firmware not read: finished at once, why logged
@@ -130,7 +139,7 @@ class Pic16Engine {
 }
 
 /** A PIC16 behind the contract. firmware: { name, data } (a .hex's text); chip: 'PIC16F877A' (unless its board has another),
- *  'PIC16F627A', 'PIC16F628A' or 'PIC16F648A'; fosc: its oscillator (Hz, up to 20 MHz); volts: its supply, its pins' level;
+ *  'PIC16F627A', 'PIC16F628A', 'PIC16F648A' or 'PIC16F88'; fosc: its oscillator (Hz, up to 20 MHz); volts: its supply, its pins' level;
  *  board: 'picdem2plus' or 'picdem4', its oscillator and its supply that board's. Its state its inputs, replayed on a new engine. */
 export function pic16Contract({ firmware, board = null, chip = null, fosc = PICDEM_2_PLUS.fosc, volts = 5 }) {
   const { b, row, fidelity } = setOf({ board, chip });

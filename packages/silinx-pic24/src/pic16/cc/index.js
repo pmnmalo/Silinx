@@ -20,15 +20,15 @@ import { READ, Runtime } from './runtime.js';
 import { CompileError, Report, isTooDeep } from './report.js';
 import { ofEeprom, ofFields, ofFunction, ofInterrupt } from './warnings.js';
 import { debugOf } from './debug.js';
-import { configurationWord } from './config-word.js';
+import { configurationWords } from './config-word.js';
 
 /** The chips it compiles for. */
-export const CHIPS = ['PIC16F877A', 'PIC16F627A', 'PIC16F628A', 'PIC16F648A'];
+export const CHIPS = ['PIC16F877A', 'PIC16F627A', 'PIC16F628A', 'PIC16F648A', 'PIC16F88'];
 
 /**
  * A program compiled: files, its sources and its headers (name → text; each .c is compiled); chip, one of CHIPS; apart: each
  * function's variables in a memory of their own (to find a fault: they share it otherwise). { ok, errors and warnings
- * ([{ file, line, text }]), hex (null with an error), config (the configuration word), eeprom (its data EEPROM's
+ * ([{ file, line, text }]), hex (null with an error), config (the configuration word), config2 (the PIC16F88's second one, or null), eeprom (its data EEPROM's
  * first bytes), words and ram (what it takes of the
  * program and of the data memory), listing (its instructions, with their lines), code ([{ addr, word, text, at }]),
  * variables ({ name: { addr, size } }, the program's), debug (debug.js: a debugger's lines, routines and data) }.
@@ -43,7 +43,7 @@ export function compile({ files, chip = 'PIC16F877A', apart = false }) {
     else throw e;
   }
   const { errors, warnings } = report, ok = errors.length === 0;
-  return { ok, errors, warnings, hex: null, config: null, eeprom: [], words: 0, ram: 0, listing: '', code: [], variables: {}, debug: { lines: [], routines: [], data: [], locals: [] }, ...(ok ? made : {}) };
+  return { ok, errors, warnings, hex: null, config: null, config2: null, eeprom: [], words: 0, ram: 0, listing: '', code: [], variables: {}, debug: { lines: [], routines: [], data: [], locals: [] }, ...(ok ? made : {}) };
 }
 
 function build(files, device, report, apart) {
@@ -57,7 +57,7 @@ function build(files, device, report, apart) {
     const unit = new Parser(pre, { names, shared, report, file });
     functions.push(...unit.read());
   }
-  const config = configurationWord(device, names.settings, configs, report);
+  const configuration = configurationWords(device, names.settings, configs, report);
   if (report.errors.length) return null;
   const lowered = new Map([[READ, { name: READ.name, code: [], calls: new Map() }]]), runtime = new Runtime(names);
   for (const f of functions) {
@@ -89,7 +89,7 @@ function build(files, device, report, apart) {
   const { ram, globals, tables } = place(device, order, lowered, { its, kept, apart, codes: code.map((f) => f.code) });
   const { words, size, code: list, listing } = assemble(device, code, startUp(globals), { tables, isr });
   const { eeprom } = shared;
-  return { hex: writeHex({ 0: words, [chips.CONFIG_ADDR]: [config], ...(eeprom.length ? { [chips.EEPROM_BASE]: eeprom } : {}) }), config, eeprom, words: size, ram, listing, code: list,
+  return { hex: writeHex({ 0: words, [chips.CONFIG_ADDR]: configuration, ...(eeprom.length ? { [chips.EEPROM_BASE]: eeprom } : {}) }), config: configuration[0], config2: configuration[1] ?? null, eeprom, words: size, ram, listing, code: list,
     variables: Object.fromEntries(globals.map((o) => [o.name, { addr: o.addr, size: o.size }])), debug: debugOf(list, code, globals, lowered) };
 }
 
