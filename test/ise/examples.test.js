@@ -17,8 +17,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { EXAMPLES, S6_EXAMPLES, S3E_TARGETS as TARGETS, S6_TARGETS, ROOT, targetName, exampleProject, BOARD_WARNINGS, SELFTEST_S3_ISE_WARNINGS } from '../examples-lib.mjs';
+import { EXAMPLES, S6_EXAMPLES, S3E_TARGETS as TARGETS, S6_TARGETS, ROOT, targetName, exampleProject, SELFTEST_S3_ISE_WARNINGS } from '../examples-lib.mjs';
 import { iseExamplesConfig } from '../ise-examples-config.mjs';
+import { assertOpenFlowCheck } from '../ise-open-flow-check.mjs';
 import { micro80S3eWarnings, micro80S3aWarnings, MICRO80_S6_WARNINGS, MICRO80_LX9_WARNINGS } from '../ise-micro80-warnings.mjs';
 import { s3aHeaderWarnings } from '../s3a-header-warnings.mjs';
 
@@ -84,12 +85,7 @@ const checkOpenFlow = (name, t) => {
   if (S6_MAP && project.device.family === 'spartan6') fs.writeFileSync(path.join(dir, 'silinx.json'), `${JSON.stringify({ ...project, impl: { ...project.impl, s6Map: S6_MAP } }, null, 2)}\n`);
   const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts/check-open-flow.mjs'), dir], { encoding: 'utf8', env: process.env });
   assert.equal(r.status, 0, `${r.stdout}\n${r.stderr}`);
-  assert.match(r.stdout, /DRC 0 errors, 0 warnings; xdl2ncd 0 warnings; \.bit vs ISE's bitgen: byte-identical \(CRC on and off\)/);
-  // (the Spartan-6's PROM bitstream as a .bin, bitgen's Binary:yes, the flash's of a board like the Mimas V2, #6956)
-  if (project.device.family === 'spartan6') assert.match(r.stdout, /; PROM \.bin: byte-identical/);
-  // (the open flow's warnings: none, but a board's with fewer pins than the example's ports, the Mimas V2's, #7337)
-  const board = BOARD_WARNINGS[t.board]?.[name] ?? [];
-  assert.ok(r.stdout.includes(`open flow ok; ${board.length} warning(s)${board.length ? `: ${board.join(' | ')}` : ''}`), r.stdout);
+  assertOpenFlowCheck(name, { board: t.board, family: project.device.family }, r.stdout);
 };
 
 // ISE's build of an example for a board: no error, a bitstream, ISE's warnings the expected ones
