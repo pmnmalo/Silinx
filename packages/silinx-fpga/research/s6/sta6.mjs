@@ -42,11 +42,11 @@ export function classArcs(designs) {
 
 /** The arc delays from the table of trce's reports (timing6.mjs's arcTable): its medians by type, the defaults else. */
 export function arcDelays(table) {
-  const t = table.types, xor = Object.entries(table.arcs).filter(([k]) => /^Tas .* XOR$/.test(k)).map(([, v]) => v);
+  const t = table.types;
   const lut = Object.entries(table.arcs).filter(([k]) => /^Tas .* LUT$/.test(k)).map(([, v]) => v);
   const mean = a => a.reduce((s, v) => s + v, 0) / a.length;
   return { ...ARC_DEFAULTS, types: t, ...Object.fromEntries(Object.keys(ARC_DEFAULTS).filter(k => t[k] !== undefined).map(k => [k, t[k]])),
-    ...(t.Tito_logic !== undefined ? { Tito: t.Tito_logic } : {}), ...(lut.length ? { Tas: mean(lut) } : {}), ...(xor.length ? { TasXor: mean(xor) } : {}) };
+    ...(t.Tito_logic !== undefined ? { Tito: t.Tito_logic } : {}), ...(lut.length ? { Tas: mean(lut) } : {}) };
 }
 
 /**

@@ -5,9 +5,9 @@
 
 const LETTERS = ['A', 'B', 'C', 'D'];
 
-/** The arcs' delays by trce's type (ns), and a setup through the carry's XOR apart from one through the LUT. */
-export const ARC_DEFAULTS = { Tilo: 0.235, TiloMux: 0.261, Topab: 0.45, Topcyb: 0.375, Tbyp: 0.08, Tcinb: 0.27, Tas: 0.32, TasXor: 0.27,
-  Tdick: 0.11, Tceck: 0.32, Tsrck: 0.43, Tcko: 0.41, Tcinck: 0.3, Tito: 0.75, Tds: 0.04, Tshcko: 0.46,
+/** The arcs' delays by trce's type (ns); the carry chain's apart (CARRY_DEFAULTS, a model's `carry`). */
+export const ARC_DEFAULTS = { Tilo: 0.235, TiloMux: 0.261, Tas: 0.32,
+  Tdick: 0.11, Tceck: 0.32, Tsrck: 0.43, Tcko: 0.41, Tito: 0.75, Tds: 0.04, Tshcko: 0.46,
   TregA: 1.06, TregB: 1.08, TregC: 1.1, TregD: 1.16, Treg31: 0.93, TshckoRam: 0.9, TshckoRamF7: 1.06, TshckoRamF8: 1.08,
   TiloRamF7: 0.36, TiloRamF8: 0.39, TdsSrl: 0.07, TdsRam: 0.04, TdsRamX: 0.2, TdsRamDX: 0.32, TdsRamBtoA: 0.49, TdsRamDtoA: 0.58, Tiopi: 0.79, Tioop: 2.3 };
 
