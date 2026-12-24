@@ -1535,6 +1535,8 @@ whose sockets take a PIC16F627A, a PIC16F648A, a PIC16F88, a PIC12F675 or a PIC1
   Pull-ups and the change interrupt a pin each (WPU, IOC), Timer1's gate, one comparator, the
   PIC12F675's A/D converter, 64 bytes of RAM in both banks. The program memory's last word is the factory's calibration (0x80 unless
   the `.hex` has one); the internal oscillator is 4 MHz whatever OSCCAL is, said when a program writes another value than that word's.
+- **The PIC16F630 and PIC16F676** (#10068): the PIC12F629 and PIC12F675 with their port as PORTA and PORTC's six pins more, from
+  their data sheet (DS40039F), in the package alone for now; the PIC16F676's A/D converter has eight channels. OSCCAL as theirs.
 - **The PICDEM 2 Plus on the bench** (`core/bench-emu-picdem.js`): its part has the ports' headers (`RA PORT` to
   `RE PORT`, numbered from 0 as its silkscreen), a hole for each of the 33 port pins at 5 V, and the prototype area's
   nearest +5V and GND, in no connector, which power the breadboard. Drawn as the red board of
@@ -1571,7 +1573,7 @@ whose sockets take a PIC16F627A, a PIC16F648A, a PIC16F88, a PIC12F675 or a PIC1
   pins, by its names, and a wire in another is a warning of Check Bench. It has no USART, so no UART's cable. The row's `lines`
   in `core/boards-mcu.js` says it (`core/bench-circuit.js` reads it).
 - **A C compiler of Silinx's own** (`silinx-pic24/pic16-cc`, #10325; decided, Pedro, 2026-12-24: MIT, as the package): C to a
-  `.hex` in JavaScript, for the PIC16F877A, PIC16F627A, PIC16F628A, PIC16F648A, PIC16F88, PIC12F629 and PIC12F675, with no assembler or linker apart. The IDE,
+  `.hex` in JavaScript, for the PIC16F877A, PIC16F627A, PIC16F628A, PIC16F648A, PIC16F88, PIC12F629, PIC12F675, PIC16F630 and PIC16F676, with no assembler or linker apart. The IDE,
   the MCP server and the grading build with it, in the browser and on the local server alike: nothing to install, download or
   trust. What it does not take is an
   error on its line, never other code: `float`, recursion, pointers to functions, assembly. Its `printf` and `sprintf` take whole numbers

@@ -61,7 +61,7 @@ export class Ports {
       const names = portNames(p);
       mcu.register(names.port, { read: () => this.read(p), written: () => this.update() });
       // (DS41190G section 5.5: Timer1's oscillator's two pins read as inputs)
-      const inputs = () => (timer1.internalOnly && this.isTimer1Oscillator(timer1.clock) ? this.mask([timer1.clock, timer1.crystal]) : 0);
+      const inputs = () => (timer1.internalOnly && this.byName.get(timer1.clock).port === p && this.isTimer1Oscillator(timer1.clock) ? this.mask([timer1.clock, timer1.crystal]) : 0);
       mcu.register(names.tris, { read: timer1.internalOnly ? () => mcu.get(names.tris) | inputs() : undefined, written: (v, old) => {
         if (p === 'E' && v & ~old & PSPMODE) mcu.cpu.say('warning', 'the Parallel Slave Port (TRISE\'s PSPMODE) is not emulated: PORTD and PORTE stay ports', 'psp');
         this.update();

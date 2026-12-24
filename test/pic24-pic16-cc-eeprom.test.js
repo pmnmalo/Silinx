@@ -7,10 +7,10 @@ import { compile } from '../packages/silinx-pic24/src/pic16/cc/index.js';
 import { Pic16Node, device } from '../packages/silinx-pic24/src/pic16/index.js';
 import { built, errorsOf, said } from './pic24-pic16-cc-lib.mjs';
 
-const CHIPS = ['PIC16F877A', 'PIC16F628A', 'PIC16F627A', 'PIC16F648A', 'PIC16F88', 'PIC12F629', 'PIC12F675'], MS = 1e9;
+const CHIPS = ['PIC16F877A', 'PIC16F628A', 'PIC16F627A', 'PIC16F648A', 'PIC16F88', 'PIC12F629', 'PIC12F675', 'PIC16F630', 'PIC16F676'], MS = 1e9;
 const CONFIG = '#include <xc.h>\n#pragma config WDTE = OFF, LVP = OFF\n';
-// (the PIC12F629 and PIC12F675 have no low-voltage programming)
-const configOf = (chip) => (chip.startsWith('PIC12') ? CONFIG.replace(', LVP = OFF', '') : CONFIG);
+// (where there is no low-voltage programming)
+const configOf = (chip) => (!device[chip].lvpPin ? CONFIG.replace(', LVP = OFF', '') : CONFIG);
 const started = (source, chip = 'PIC16F877A') => {
   const r = built(configOf(chip) + source, { chip }), node = new Pic16Node({ hex: r.hex, device: device[chip], fosc: 4e6 }), { cpu } = node.mcu;
   return { r, node, cpu, get: (name) => cpu.mem[r.variables[name].addr], bytes: node.mcu.eeprom.bytes, log: () => node.messages().map((m) => m.text) };

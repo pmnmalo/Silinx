@@ -199,6 +199,10 @@ And the PIC12F629 and PIC12F675 (`device.PIC12F629`, `device.PIC12F675`), from t
 - not modelled: OSCCAL's effect on the frequency, 4 MHz whatever it is (said when a program writes another value than the
   factory's), the clock out on GP4.
 
+And the PIC16F630 and PIC16F676 (`device.PIC16F630`, `device.PIC16F676`), from their data sheet (DS40039F), checked against that only: what the
+PIC12F629 and PIC12F675 have, on PORTA (RA3 an input or MCLR), with PORTC's six pins more; the PIC16F676's A/D converter has eight
+channels, RA0 to RA2, RA4 and RC0 to RC3. The same is not modelled, and the last word of the program memory is the factory's too.
+
 `Picdem4` puts an 18-pin chip on Microchip's PICDEM 4 (its guide, DS51337B): `new Picdem4(node.mcu, { jumpers })`, with its
 LEDs (`leds()`), buttons (`press('S1')`), potentiometers (`setPotentiometer('R33', 0.5)`), clocks and jumpers; not its LCD
 nor its RS-232 port. The chips it takes: `PICDEM_4.chips`; an 8-pin PIC12 sits in its other socket and reaches some of its parts
@@ -216,8 +220,8 @@ counted at once; with none its clock is RC1's level, given from outside), an ext
 ## C for the mid-range PIC
 
 `silinx-pic24/pic16-cc` ([#10325](https://github.com/pmnmalo/Silinx/issues/10325)) compiles C for the PIC16F877A, PIC16F627A,
-PIC16F628A, PIC16F648A, PIC16F88, PIC12F629 and PIC12F675, to their `.hex`, with no assembler or linker apart: the part of C
-below. On the last two the program leaves the program memory's last word to the factory's calibration, and with FOSC = INTRCIO it
+PIC16F628A, PIC16F648A, PIC16F88, PIC12F629, PIC12F675, PIC16F630 and PIC16F676, to their `.hex`, with no assembler or linker apart: the part of C
+below. On the last four the program leaves the program memory's last word to the factory's calibration, and with FOSC = INTRCIO it
 starts by giving that value to OSCCAL: **a real chip whose last word was erased does not start**, as with any program that reads it.
 
 ```js
