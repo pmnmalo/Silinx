@@ -55,17 +55,40 @@ class Pin:
     PULL_DOWN = 1
     IRQ_RISING = 1
     IRQ_FALLING = 2
-    def __init__(self, id, mode=-1, pull=-1, value=None):
+    # (one object a pin, whatever it is asked by, as the ports' tables have it: Pin(5) is Pin(5), #10473; _made, a port's
+    # class's own: a class the program makes of Pin has none, and an object at each call; _set, what each was set to)
+    _made = {}
+    _set = {}
+    def __new__(cls, *a, **kw):
+        made = cls.__dict__.get("_made")
+        if made is None or not (a or "id" in kw):
+            return object.__new__(cls)
+        n = cls._find(a[0] if a else kw["id"])
+        if n not in made:
+            made[n] = object.__new__(cls)
+        return made[n]
+    @staticmethod
+    def _find(id):
         id = _pid(id)
         if id not in _CHIP["gpio"]:
             raise ValueError("invalid pin")
-        self.id = id
+        return id
+    def __init__(self, id, mode=-1, pull=-1, value=None):
+        self.id = self._find(id)
         self.init(mode, pull, value)
+    def __repr__(self):
+        # (machine_pin_print's: its open drain an output too)
+        mode, pull = Pin._set.get(self.id, (1, -1))
+        return "Pin(%d, mode=Pin.%s%s)" % (self.id, "OUT" if mode & 2 else "IN", {1: ", pull=Pin.PULL_DOWN", 2: ", pull=Pin.PULL_UP", 3: ", pull=Pin.PULL_UP"}.get(pull, ""))
+    def _mode(self, mode, pull):
+        # (the node's: 1 an input, 3 an output, 7 an open drain; 1 a pull-down, 2 a pull-up; -1 a mode left as it is)
+        _silinx.pin_mode(self.id, mode, pull)
+        Pin._set[self.id] = (Pin._set.get(self.id, (1, -1))[0] if mode == -1 else mode, pull)
     def init(self, mode=-1, pull=-1, value=None):
         if mode != -1 and mode & 2 and self.id in _CHIP["input"]:
             raise ValueError("pin can only be input")
         if mode != -1 or pull != -1:
-            _silinx.pin_mode(self.id, mode, pull)
+            self._mode(mode, pull)
         if value is not None:
             self.value(value)
     def value(self, v=None):
@@ -530,6 +553,8 @@ const WAITS = { worker: '_wait = _silinx.pause\n', jspi: 'import silinx_jspi\n_w
 // I2C() its I2C(0) (its GPIOs, buses, their default pins and its 150 MHz its chip's, core/esp32-chips.js rp2350); its console read a character at a time (sys.stdin, select.poll: the RP2 port's USB console, the Pico's examples' uart)
 const RP2 = `_WHO = "Pico 2"
 def _rp2_id(id):
+    if isinstance(id, Pin):
+        return id.id
     if isinstance(id, str):
         if id == "LED":
             return 25
@@ -542,8 +567,12 @@ def _rp2_id(id):
     return id
 class _Rp2Pin(Pin):
     ALT = 4
-    def __init__(self, id, mode=-1, pull=-1, value=None):
-        Pin.__init__(self, _rp2_id(id), mode, pull, value)
+    _made = {}
+    _find = staticmethod(_rp2_id)
+    def __repr__(self):
+        # (one never set as the RP2350's reset leaves it: no function, its pull-down)
+        mode, pull = Pin._set.get(self.id, (4, 1))
+        return "Pin(GPIO%d, mode=%s%s%s)" % (self.id, {1: "IN", 3: "OUT", 7: "OPEN_DRAIN"}.get(mode, "ALT"), {1: ", pull=PULL_DOWN", 2: ", pull=PULL_UP", 3: ", pull=PULL_UP|PULL_DOWN"}.get(pull, ""), ", alt=31" if mode == 4 else "")
 class _Rp2ADC:
     CORE_TEMP = 4
     def __init__(self, pin, **kw):
@@ -590,6 +619,8 @@ class _NrfPin(Pin):
     PULL_DISABLED = 0
     PULL_DOWN = 1
     PULL_UP = 3
+    _made = {}
+    _find = staticmethod(_nid)
     def __init__(self, id, mode=None, pull=None, *, value=None):
         self.id = _nid(id)
         if mode is not None:
@@ -600,9 +631,12 @@ class _NrfPin(Pin):
         if mode not in (0, 1):
             raise ValueError("invalid pin mode: %d" % mode)
         # (the node's modes and pulls are the ESP32's: 1 an input, 3 an output; 1 a pull-down, 2 a pull-up)
-        _silinx.pin_mode(self.id, 3 if mode else 1, {1: 1, 3: 2}.get(pull, -1))
+        self._mode(3 if mode else 1, {1: 1, 3: 2}.get(pull, -1))
         if value is not None:
             self.value(value)
+    def __repr__(self):
+        mode, pull = Pin._set.get(self.id, (1, -1))
+        return "Pin(%d, mode=%s, pull=%s)" % (self.id, "OUT" if mode == 3 else "IN", {1: "PULL_DOWN", 2: "PULL_UP"}.get(pull, "PULL_DISABLED"))
     def high(self):
         self.value(1)
     def low(self):

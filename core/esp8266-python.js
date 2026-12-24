@@ -19,20 +19,20 @@ class _E8Pin(Pin):
     OUT = 1
     OPEN_DRAIN = 2
     PULL_UP = 1
+    _made = {}
     def __init__(self, id, mode=-1, pull=None, *, value=None):
-        id = _pid(id)
-        if id not in _CHIP["gpio"]:
-            raise ValueError("invalid pin")
-        self.id = id
+        self.id = self._find(id)
         if mode != -1:
             self.init(mode, pull, value=value)
     def init(self, mode, pull=None, *, value=None):
         if self.id == 16 and pull:
             raise ValueError("Pin(16) doesn't support pull")
         # (the node's modes are the ESP32's: 1 an input, 3 an output, 7 an open drain; its pull-up 2)
-        _silinx.pin_mode(self.id, {0: 1, 1: 3, 2: 7}.get(mode, 1), 2 if pull else -1)
+        self._mode({0: 1, 1: 3, 2: 7}.get(mode, 1), 2 if pull else -1)
         if value is not None:
             self.value(value)
+    def __repr__(self):
+        return "Pin(%d)" % self.id
 class _E8PWM:
     # (every PWM made, by its pin: their frequency is one)
     _f = 500

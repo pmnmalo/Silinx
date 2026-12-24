@@ -687,6 +687,13 @@ An ESP32 DevKitC (`board: 'esp32-devkitc'`, #5495, `core/bench-sim-esp32.js`) is
   program ended, a line typed there runs. A traceback is its error, with the program's own lines.
 - **Its pins** are the DevKitC's GPIOs at 3.3 V (34 to 39 inputs only); a UART's TX is its frames at the program's baud,
   its RX sampled back into bytes (UART(2) on GPIO17 / GPIO16 by default).
+- **A pin is one object** (#10473), as in MicroPython's ports, on every board whose MicroPython is behavioural (the ESP32s,
+  the ESP8266s, the Pico 2 and the Nano 33 BLE Rev2): `Pin(5)` gives the same object at each call, by its number, by a name
+  of the board or by the pin itself, so `Pin(5) is Pin(5)`; a call with a mode sets it again. Printed, it is as its port
+  prints it (v1.29.0: `Pin(5, mode=Pin.OUT)` an ESP32's, `Pin(5)` an ESP8266's, `Pin(GPIO5, mode=OUT)` a Pico 2's,
+  `Pin(5, mode=OUT, pull=PULL_DISABLED)` the Nano 33 BLE's), with the mode and the pull the program gave it by `Pin`: what a
+  UART, a PWM or a bus makes of a pin, and the pulls an ESP32 has at its reset, are not in it. A class the program makes of
+  `Pin` gives an object at each call.
 - **Its machine** (#5495) has, besides Pin and UART: **Timer** (periodic or one-shot, `period`, `freq`, `tick_hz`): its
   callback runs between two lines of the program once its time has come, or during a sleep at its time; **PWM** (1 Hz to
   40 MHz, `duty`, `duty_u16`, `duty_ns`): its pin's edges at its period and duty, a new duty from its time; **ADC**
