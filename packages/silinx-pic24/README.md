@@ -183,7 +183,7 @@ else for (const e of r.errors) console.log(`${e.file}:${e.line}: ${e.text}`);
 - **C's integers of 8, 16 and 32 bits**, `_Bool` and `__bit`: plain `char` is unsigned, `int` has 16 bits, a shift to the right keeps
   its sign, a sum that is too big wraps. The chip multiplies and divides by functions, added when they are used.
 - **Arrays, strings, pointers, `struct`, `union` and `enum`:** a `const` array or struct and a string are in the program memory; a
-  pointer to a `const` goes to either memory, any other to the data memory alone. An array is whole in one bank: 96 bytes at most
+  pointer to a `const` goes to either memory, any other to the data memory alone. First values may be given by an index or a name (`[2] = 5`, `.x = 5`). An array is whole in one bank: 96 bytes at most
   on the PIC16F877A, 80 on the PIC16F628A.
 - **`if`, `switch`, `while`, `do`, `for`, `break`, `continue`, `goto`, functions**, several files, the preprocessor (but `#` and `##`).
 - **`<xc.h>`:** the registers, their bits and fields by the data sheets' names (`PORTB`, `PORTBbits.RB1`, `RB1`,
@@ -195,7 +195,7 @@ else for (const e of r.errors) console.log(`${e.file}:${e.line}: ${e.text}`);
   the `.hex` from address 0. Both functions wait for a write in progress; `eeprom_write` returns with its own going on, and turns the
   interrupts off in its sequence alone. The program and the interrupt share one address register: a program that the interrupt may come
   into the middle of puts `di()` and `ei()` around its calls.
-- **What it has not is an error on its line**, never other code: bit-fields and values given by an index or a name (`[2] = 5`),
+- **What it has not is an error on its line**, never other code: bit-fields,
   not yet; `float`, recursion, pointers to functions, `printf` and assembly.
 - **The interrupt:** `void __interrupt() isr(void)`, one, with `ei()` and `di()`. It keeps W, STATUS, PCLATH, and FSR and the compiler's
   own bytes where it changes them. A function that it and the program both call is there twice, each with its own memory. One that

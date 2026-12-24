@@ -138,8 +138,8 @@ test('#10325 what is not supported is refused by its name, on its line, and what
   const cases = [
     ['float v;', `3: float is not supported: ${milli}`], ['double v;', `3: double is not supported: ${milli}`], ['x = 2.5;', '3: floating point is not supported: work in a smaller unit, millivolts for volts'], ['long long n;', '3: long long is not supported'],
     ['printf("a");', '3: printf is not supported'], ['asm("nop");', '3: assembly in C is not supported, but NOP(), CLRWDT() and SLEEP()'], ['f(&x);', '3: there is no function f: declare it before it is called'],
-    ['int (*p)(void);', '3: pointers to functions are not supported'], ['int (*p)[3];', '3: a name in ( ), as a pointer to an array\'s, is not supported'], ['struct { int a; } v = { .a = 1 };', '3: v: values given by an index or a name ([2] = 5, .x = 5) are not supported yet'],
-    ['int v[3] = { [1] = 2 };', '3: v: values given by an index or a name ([2] = 5, .x = 5) are not supported yet'], ['int *p = (int *)x;', '3: a pointer made from a number that is not constant is not supported'],
+    ['int (*p)(void);', '3: pointers to functions are not supported'], ['int (*p)[3];', '3: a name in ( ), as a pointer to an array\'s, is not supported'],
+    ['int *p = (int *)x;', '3: a pointer made from a number that is not constant is not supported'],
   ];
   for (const [line, text] of cases) assert.deepEqual(inMain(line), [text], line);
   assert.deepEqual(top('int f(int a, ...);'), ['1: functions with a variable number of arguments are not supported']);
