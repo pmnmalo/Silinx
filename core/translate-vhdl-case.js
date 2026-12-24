@@ -1,5 +1,6 @@
 // Silinx - a Verilog case with an item that VHDL has no choice for (#9982, core/translate-to-vhdl.js): one that is not a
-// constant (the one-hot case (1'b1), sel[0]: …) or, of a casez or casex, one with don't-care bits. The conditions of an
+// constant (the one-hot case (1'b1), sel[0]: …) or, of a casez or casex, one with don't-care bits; and one on a condition
+// (case (&a), #10254). The conditions of an
 // if / elsif chain, in the items' order: the selector and the item compared at the width and the sign of all of the case's
 // expressions (IEEE 1364-2005 9.5), bit by bit as === does: vectors as std_logic_vectors, whose = tells an x from a 0.
 // Isomorphic ES module.
@@ -130,10 +131,18 @@ export function caseBranches(cx, s) {
   if (own?.includes('-')) cannot(`a ${s.variant} on a constant with don't-care bits`, s);
   // (a localparam of the other side's type keeps its name)
   const named = e => { const T = e.op === 'ref' && cx.type(e.name); return T && T.t === 'slv' ? { c: cx.name(e.name), w: T.w } : null; };
+  // (a condition of VHDL's is true or false: once compared with both, nothing is left, and the second is the else, so that
+  // no latch is made; one compared with the same again never is, #10254)
+  const seen = new Set();
+  const once = r => {
+    if (r?.t !== 'bool' || !isCondition(cx, s.expr)) return r;
+    if (seen.has(r.c)) return null;
+    return seen.add(r.c).size === 2 ? TRUE : r;
+  };
   const test = c => {
     const bits = pattern(c);
     if (own != null && bits != null) return [...bits].every((b, i) => b === '-' || b === own[i]) ? TRUE : null;
-    if (bits != null) return equalsBits(value(s.expr), bits, k, named(c));
+    if (bits != null) return once(equalsBits(value(s.expr), bits, k, named(c)));
     if (own != null) return equalsBits(value(c), own, k, named(s.expr));
     return equals({ ...c, o: '===' }, value(s.expr), value(c), k);
   };
@@ -145,5 +154,7 @@ export function caseBranches(cx, s) {
   }
   return out;
 }
-/** Whether a case is written as a chain: an item that is not a constant, or with don't-care bits. */
-export const needsChain = (cx, s) => s.items.some(i => i.choices.some(c => notConstant(cx, c) != null || hasWild(cx, c, s.variant)));
+// a selector that is a condition in VHDL, a reduction's or a comparison's, no value a case can choose on (#10254)
+const isCondition = (cx, e) => exprH(cx, e).t === 'bool';
+/** Whether a case is written as a chain: a condition's, or one with an item that is not a constant, or with don't-care bits. */
+export const needsChain = (cx, s) => isCondition(cx, s.expr) || s.items.some(i => i.choices.some(c => notConstant(cx, c) != null || hasWild(cx, c, s.variant)));
