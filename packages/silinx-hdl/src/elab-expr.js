@@ -748,8 +748,8 @@ function bindAttr(E, e, loc) {
   if ((t.kind === 'int' || t.kind === 'enum' || t.kind === 'bool') && ['left', 'right', 'high', 'low'].includes(at)) {
     // scalar types: bounds of the range; T'low is T'left of an ascending range, T'right of a
     // descending one (a null range too: `range 5 to 3` has 'low 5, 'high 3; IEEE 1076-2008 16.2.2)
-    const [l, r] = t.kind === 'int' ? scalarBounds(t) : [0, t.kind === 'bool' ? 1 : t.names.length - 1];
-    const down = t.kind === 'int' && !!t.rdown;
+    const [l, r] = scalarBounds(t);
+    const down = !!t.rdown;
     const v = { left: l, right: r, low: down ? r : l, high: down ? l : r }[at];
     return t.kind === 'int' ? cint(v) : { k: 'c', val: V.fromInt(v, t.w, false), t };
   }
@@ -767,7 +767,7 @@ function bindAttr(E, e, loc) {
       }
       return cint(t.kind === 'array' ? t.len : t.w);
     }
-    case 'ascending': return { k: 'c', val: V.fromBool(t.kind === 'int' ? !t.rdown : t.kind === 'enum' || t.kind === 'bool' ? true : !t.desc), t: BOOL };
+    case 'ascending': return { k: 'c', val: V.fromBool(['int', 'enum', 'bool'].includes(t.kind) ? !t.rdown : !t.desc), t: BOOL };
     case 'left': return cint(t.left);
     case 'right': return cint(t.right);
     // (by the direction: a null range `3 downto 5` has 'high 3, 'low 5)
@@ -778,7 +778,7 @@ function bindAttr(E, e, loc) {
     case 'succ': case 'pred': case 'leftof': case 'rightof': {
       // ('leftof is 'pred, 'rightof is 'succ; the other way round for a descending integer subtype)
       const a = bindExpr(E, e.args[0], null, loc);
-      const up = at === 'succ' || (at === 'rightof') !== (t.kind === 'int' && !!t.rdown);
+      const up = at === 'succ' || (at === 'rightof') !== !!t.rdown;
       if (t.kind === 'int') return fold({ k: 'bin', o: up ? '+' : '-', a, b: cint(1), t: INT });
       return fold({ k: 'bin', o: up ? '+' : '-', a, b: { k: 'c', val: V.fromInt(1, a.t.w, false), t: vecT(a.t.w) }, t });
     }

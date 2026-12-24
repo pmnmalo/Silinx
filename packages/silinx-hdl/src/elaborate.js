@@ -522,7 +522,7 @@ function typeOf(E, ts, allowUnconstrained) {
       }
       return t;
     }
-    case 'boolean': return BOOL;
+    case 'boolean': return ts.range ? ranged(E, BOOL, ts.range) : BOOL;
     case 'time': return TIME;
     case 'real': return REAL;
     // string(1 to n): its length, for its default value (n times character'left: a variable that is then written character by character, neorv32's to_hexstring_f)
@@ -531,7 +531,7 @@ function typeOf(E, ts, allowUnconstrained) {
       const r = evalRange(E, ts.range);
       return { ...STR, slen: rangeLen(r) };
     }
-    case 'character': return CHAR;
+    case 'character': return ts.range ? ranged(E, CHAR, ts.range) : CHAR;
     case 'vif': return svClasses(ElabError, ts.loc).vifType(E, ts);   // (a virtual interface, #8836)
     case 'array': {
       const elem = elabType(E, ts.elem);
@@ -562,7 +562,7 @@ function typeOf(E, ts, allowUnconstrained) {
       // (a Verilog typedef: the type itself; a virtual interface's name is its interface's, kept: C #(T) with T a virtual
       // interface the same specialization as C #(virtual bus_if), #9092)
       if (E.lang === 'verilog' && e.t?.name && e.t.kind !== 'vif') { const { name, ...t } = e.t; return t; }
-      return e.t;
+      return ts.range ? ranged(E, e.t, ts.range) : e.t;
     }
     case 'enum': throw new ElabError('anonymous enum types are not supported');
     case 'record': {
@@ -621,12 +621,7 @@ function evalRange0(E, r) {
     const te = E.sc.lookup(r.of.name);
     const t = te ? te.t : elabType(E, stdTypeName(r.of.name));
     if (!t) throw new ElabError(`'${r.of.name}' has no range`, r.of.loc);
-    let lr;
-    if (t.kind === 'int') lr = scalarBounds(t);
-    else if (t.kind === 'enum') lr = [0, t.names.length - 1];
-    else if (t.kind === 'bool') lr = [0, 1];
-    else lr = [t.left, t.right];
-    const desc = t.kind === 'int' ? !!t.rdown : t.kind === 'enum' || t.kind === 'bool' ? false : t.desc;
+    const scalar = ['int', 'enum', 'bool'].includes(t.kind), lr = scalar ? scalarBounds(t) : [t.left, t.right], desc = scalar ? !!t.rdown : t.desc;
     if (r.reverse) return { left: lr[1], right: lr[0], desc: !desc };
     return { left: lr[0], right: lr[1], desc };
   }
@@ -649,8 +644,16 @@ function evalRange0(E, r) {
 // The number of elements of an evaluated range (0 for a VHDL null range)
 const rangeLen = r => (r.isNull ? 0 : Math.abs(r.left - r.right) + 1);
 
-// [left, right] of an integer (sub)type, as declared (integer: -2**31 to 2**31 - 1)
+// a subtype of an enumeration or of boolean, t, with its range r kept (#10472); another type as it is
+function ranged(E, t, r) {
+  if (t.kind !== 'enum' && t.kind !== 'bool') return t;
+  const at = x => V.toNum(constOf(E, bindExpr(E, x, t), x.loc)), b = r.of ? evalRange(E, r) : null;
+  return { ...t, rleft: b ? b.left : at(r.left), rright: b ? b.right : at(r.right), rdown: b ? b.desc : r.dir === 'downto' };
+}
+
+// [left, right] of an integer, enumeration or boolean (sub)type, as declared (integer: -2**31 to 2**31 - 1)
 export const scalarBounds = t => (t.rleft !== undefined ? [t.rleft, t.rright]
+  : t.kind === 'enum' ? [0, t.names.length - 1] : t.kind === 'bool' ? [0, 1]
   : t.rlo !== undefined ? (t.rdown ? [t.rhi, t.rlo] : [t.rlo, t.rhi]) : [-2147483648, 2147483647]);
 
 export function defaultValue(t, lang, net) {
@@ -660,8 +663,7 @@ export function defaultValue(t, lang, net) {
       if (lang === 'verilog') return t.two ? V.fromInt(0, 32, true) : V.allX(32, true);
       return V.fromInt(scalarBounds(t)[0], 32, true);   // T'left
     }
-    case 'bool': return V.ZERO;
-    case 'enum': return V.mk(t.w, 0n);
+    case 'bool': case 'enum': return V.mk(t.w ?? 1, lang === 'vhdl' ? BigInt(scalarBounds(t)[0]) : 0n);   // (its subtype's, #10472)
     case 'time': return V.fromInt(0, 64, true);
     case 'real': return V.fromInt(0, 64, true);
     case 'str': return { str: t.slen ? '\u0000'.repeat(t.slen) : '' };

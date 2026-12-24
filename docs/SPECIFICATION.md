@@ -2784,6 +2784,8 @@ including file's messages name the including file.
 - **SystemVerilog's concatenation assigned to an unpacked array** (#10462), `q <= {x, q[0:2]}`, is the array of its parts' elements, left to right, each sized as one assigned is.
   A number of elements other than the array's, or an unpacked array in a concatenation of bits, is an error at its line.
 - **An overloaded VHDL subprogram given an aggregate** (#10468) is the one whose parameter the aggregate fits: its elements' types, their number, a record's fields.
+- **A VHDL subtype of an enumeration, of boolean or of character** (#10472) keeps its range: the value its signals and variables start with (its left bound), its attributes,
+  the loops over it and the arrays it indexes.
 - **The initial values of a subprogram's variables and constants** (#10460) may read its parameters and what is declared before them, and are evaluated at each call.
   Bounds that depend on a parameter's value are refused ("expression is not constant"); its attributes (`w'range`) are taken.
 - **The start values of arrays and records** (#10465) are built as simulated: the declared ones, a process's or a subprogram's variables' too, and with none declared

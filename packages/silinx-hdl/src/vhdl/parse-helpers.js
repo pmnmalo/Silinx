@@ -27,7 +27,7 @@ export function makeType(name, range, hasRange, pkg = null) {
     case 'integer': return { kind: 'integer', range: hasRange ? range : null };
     case 'natural': return { kind: 'integer', range: hasRange ? range : { left: int(0), right: int(INT_MAX), dir: 'to' } };
     case 'positive': return { kind: 'integer', range: hasRange ? range : { left: int(1), right: int(INT_MAX), dir: 'to' } };
-    case 'boolean': return { kind: 'boolean' };
+    case 'boolean': return hasRange && range ? { kind: 'boolean', range } : { kind: 'boolean' };
     case 'time': case 'delay_length': return { kind: 'time' };
     case 'string': return hasRange && range ? { kind: 'string', range } : { kind: 'string' };
     case 'real': return { kind: 'real' };
