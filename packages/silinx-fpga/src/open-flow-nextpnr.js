@@ -320,10 +320,21 @@ export function bankVccoConflicts(ios, device) {
 }
 
 /**
+ * The outputs and inouts LOC'd on an input-only pad (#10335; ios, padFeats as iosWithoutBits's: a pad with an input's
+ * features and no output's), which nextpnr places and routes with no error. Returns the messages.
+ */
+export function outputsOnInputPads(ios, padFeats) {
+  return ios.filter(x => x.mode !== 'I').flatMap(({ name, loc, mode }) => {
+    const pad = String(loc).toUpperCase(), feats = Object.keys(padFeats[pad] || {});
+    return feats.some(f => /^I:/.test(f)) && !feats.some(f => /^(O|IO):/.test(f)) ? [`place: ${name} is an ${mode === 'O' ? 'output' : 'inout'} and ${pad} is an input-only pin`] : [];
+  });
+}
+
+/**
  * The I/Os whose standard or drive the bit database has no bits of (#9718), as fpga/bitgen.js would refuse them once
  * placed and routed: ios, free, nextpnrNetlist's ({ name, loc?, iostandard, mode: 'I' | 'O' | 'IO', drive? }); padFeats, the
  * database's features of each pad (bitgen.js makeDb). One with no LOC: what no pad has. Returns the messages, each with
- * what its pad has. A pad that is none, or has no I/O of its direction (an input-only pad's output), is nextpnr's to say.
+ * what its pad has. A pad that is none is nextpnr's to say, an input-only pad's output outputsOnInputPads'.
  */
 export function iosWithoutBits(ios, free, padFeats) {
   const every = {};
@@ -458,12 +469,16 @@ export function mountNextpnrSteps(ctx) {
   async function runPar() {
     if (!input) runMap();
     const t = now();
+    const padFeats = io.bitDb?.()?.padFeats || {};
+    // an output on an input-only pin, whose pad has no output buffer: refused (#10335)
+    const inputOnly = outputsOnInputPads(ios, padFeats);
+    if (inputOnly.length) throw new StepError(`${inputOnly.length} output(s) on input-only pins`, inputOnly.slice(0, 50), 'Give them other pins in the constraints (UCF); constraints made for another board or device do this.');
     // two LOC'd I/Os of one bank at different VCCO: refused, as ISE's DRC refuses them (#2813)
     const vcco = bankVccoConflicts(ios, io.device());
     if (vcco.length) throw new StepError(`${vcco.length} I/O(s) in a bank of another VCCO (PhysDesignRules:755)`, vcco, 'Give the I/Os of each bank I/O standards of one VCCO, or LOC them on pads of another bank (the constraints, UCF).');
     // (#9718) an I/O the bitstream cannot be made of: refused before the placement when this run makes it, else a warning
     // (a placed and routed design's timing and simulation need no bitstream)
-    const noBits = iosWithoutBits(ios, free, io.bitDb?.()?.padFeats || {});
+    const noBits = iosWithoutBits(ios, free, padFeats);
     if (noBits.length) {
       const said = `${noBits.length} I/O(s) of an I/O standard or a drive that is not in the bit database: no bitstream`;
       const hint = 'Give them an I/O standard and a drive of the list in the constraints (UCF), with the VCCO of their bank.';

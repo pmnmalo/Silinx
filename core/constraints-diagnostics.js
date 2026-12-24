@@ -12,14 +12,15 @@ import { misplacedPorts, misplacedText } from './board-constraints.js';
 /**
  * The problems of constraints file `file` (its path) of text `text`: ports (the top's, ucfPort's; none when it does not
  * elaborate), top (its name), lang (its language, a UCF's names), device, board (boardOfProject's), iostandards (the
- * family's I/O standards, a UCF's and a QSF's). [{ severity, line, message, file, tool }].
+ * family's I/O standards, a UCF's and a QSF's), inputOnly (its package's input-only pins, core/input-only-pins.js).
+ * [{ severity, line, message, file, tool }].
  */
-export function constraintsFileDiagnostics(file, text, { ports = [], top = null, lang = 'vhdl', device = null, board = null, iostandards = null } = {}) {
+export function constraintsFileDiagnostics(file, text, { ports = [], top = null, lang = 'vhdl', device = null, board = null, iostandards = null, inputOnly = [] } = {}) {
   const ext = String(file).split('.').pop().toLowerCase();
   const diags = ext === 'ucf' ? checkUcf(text, { top, ports, lang, iostandards, board, package: device?.package })
     : constraintsDiagnostics(ext, text, ext === 'xdc' ? { ports } : { ports, top, device, board, iostandards });
-  // (with a port on another kind's part, each at its line among the others)
-  const off = misplaced(text, { ports, device, board });
+  // (with a port on another kind's part and an output on an input-only pin, each at its line among the others)
+  const off = [...misplaced(text, { ports, device, board }), ...onInputOnly(text, { ports, device, inputOnly })];
   return (off.length ? [...diags, ...off].sort((a, b) => a.line - b.line) : diags).map(d => ({ ...d, file, tool: 'ConstraintSystem' }));
 }
 
@@ -29,13 +30,32 @@ export function constraintsPins(text, { ports = [], device, board }) {
   try { return readPins(device, text, { ports }).assignments ?? {}; } catch { return null; }
 }
 
+// the line of a net's pin: the first that names it, as a UCF's, an XDC's x[1] or a QSF's; not a comment
+function lineFinder(text) {
+  const lines = String(text).split('\n');
+  return (net) => { const names = [net, net.replace(/<(\d+)>$/, '[$1]')]; return lines.findIndex(l => names.some(n => l.includes(n)) && !/^\s*#/.test(l)) + 1 || 1; };
+}
+
+// the outputs on input-only pins of the package (#10335): an error, as Place & Route refuses them; an inout's a warning, as
+// one the design only reads is an input there
+function onInputOnly(text, { ports, device, inputOnly }) {
+  if (!inputOnly.length || !ports.length) return [];
+  let a;
+  try { a = readPins(device, text, { ports }).assignments ?? {}; } catch { return []; }
+  const pins = new Set(inputOnly), dirs = new Map(ports.map(p => [p.name.toLowerCase(), p.dir])), lineOf = lineFinder(text);
+  return Object.entries(a).flatMap(([net, { loc } = {}]) => {
+    const dir = dirs.get(net.replace(/<\d+>$/, '').toLowerCase()), pin = String(loc ?? '').toUpperCase();
+    if (!pins.has(pin) || (dir !== 'out' && dir !== 'inout')) return [];
+    return [dir === 'out' ? { severity: 'error', line: lineOf(net), message: `${net} is an output and ${pin} is an input-only pin` }
+      : { severity: 'warning', line: lineOf(net), message: `${net} is an inout and ${pin} is an input-only pin: the design can only read it` }];
+  });
+}
+
 // the ports on another kind's part of the board than theirs (#8356, core/board-constraints.js): an LED's on the VGA
 // connector's pin, a constraints file of another board's; each a warning at its line
 function misplaced(text, { ports, device, board }) {
   const a = constraintsPins(text, { ports, device, board });
   if (!a) return [];
-  const lines = String(text).split('\n');
-  // (its line: the first that names it, its pin's, as a UCF's, an XDC's x[1] or a QSF's; not a comment)
-  const lineOf = (net) => { const names = [net, net.replace(/<(\d+)>$/, '[$1]')]; return lines.findIndex(l => names.some(n => l.includes(n)) && !/^\s*#/.test(l)) + 1 || 1; };
+  const lineOf = lineFinder(text);
   return misplacedPorts(board, a).map(x => ({ severity: 'warning', line: lineOf(x.net), message: `${misplacedText(x, `the ${board.name}'s`)}: its pins are another board's (Update Constraints, or I/O Pin Planning)` }));
 }

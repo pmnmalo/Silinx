@@ -169,3 +169,17 @@ test('#9717 a new project, its constraints file not written yet: said, with how 
   await ok('pin_planning', { project: 'fresh', auto: true });
   assert.equal((await ok('check_constraints', { project: 'fresh' })).text, CHECKED(F));
 });
+
+test('#10335 check_constraints: an output on an input-only pin of the package, an error by its port and its pin', async () => {
+  await ok('new_project_from_example', { name: 'n2', example: 'gates-fpga', board: 'nexys2' });
+  const pj = await P.readProject('n2'), { inputOnlyPins } = await import('../core/input-only-pins.js');
+  const pin = (await inputOnlyPins(pj.device))[0];
+  const text = await read('n2', pj.constraints), before = /^NET "led<0>"\s+LOC = "(\w+)"/m.exec(text);
+  assert.ok(before, text);
+  assert.equal((await ok('check_constraints', { project: 'n2' })).text, CHECKED(pj.constraints));
+  await ok('read_file', { project: 'n2', path: pj.constraints });
+  await ok('write_file', { project: 'n2', path: pj.constraints, text: text.replace(before[0], before[0].replace(before[1], pin)) });
+  const c = await ok('check_constraints', { project: 'n2' });
+  assert.deepEqual(c.data.errors.map(e => e.message), [`led<0> is an output and ${pin} is an input-only pin`]);
+  assert.equal(c.data.ok, false);
+});

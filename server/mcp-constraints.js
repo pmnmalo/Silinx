@@ -7,6 +7,7 @@ import * as P from './projects.js';
 import { toolError, readProject, STR, PROJECT, diagLine, diagJson } from './mcp-util.js';
 import { boardOfProject, ucfPort } from '../core/board-constraints.js';
 import { constraintsFileDiagnostics } from '../core/constraints-diagnostics.js';
+import { inputOnlyPins } from '../core/input-only-pins.js';
 import { systemOnBench } from '../core/project-devices.js';
 import { benchFileOf, readBenchModel } from '../core/bench-doc.js';
 import { nodeConstraintsTarget } from '../core/bench-constraints.js';
@@ -59,7 +60,7 @@ export const CONSTRAINTS_TOOLS = [
       const { findPart, findFamily } = await import('./devices.js');
       const iostandards = findFamily(findPart(pj.device?.part)?.family || pj.device?.family)?.ioStandards || null;
       // (core/constraints-diagnostics.js: the interface's check, #4732)
-      const diags = constraintsFileDiagnostics(path, text, { top: pj.top || null, ports, lang, device: pj.device, board: boardOfProject(pj), iostandards });
+      const diags = constraintsFileDiagnostics(path, text, { top: pj.top || null, ports, lang, device: pj.device, board: boardOfProject(pj), iostandards, inputOnly: await inputOnlyPins(pj.device) });
       const errors = diags.filter(d => d.severity === 'error'), warnings = diags.filter(d => d.severity !== 'error');
       const lines = [`Started : "Check Constraints" of ${path}.`, ...diags.map(diagLine),
         errors.length ? `Process "Check Constraints" failed (${errors.length} error(s), ${warnings.length} warning(s))`
