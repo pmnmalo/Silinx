@@ -4170,6 +4170,11 @@ Try it and a device's Try it are this section's runs (#8051's phase 5).
   persistence of vision (one not lit in the frame stays as it was until the scan has passed it). In a frame with no clock
   cycle (a clock slowed to 10 Hz or 1 Hz, or no time gone by) each signal counts at its present level, on both engines: a
   lit LED stays lit, the digit whose anode is on shows its segments and the others stay as they were (#10301).
+- **What the bench's own lamps show in a frame** (`core/circuit-lamps.js`, #10483), drawn and in the MCP's `try_it`: an LED (a
+  bar's, a shield's) at the share of the circuit's time in the frame that it was lit, as a board's; a 7-segment display's
+  segments by the time any of the display was lit, seen for 25 ms of the circuit's time after it was last lit, as the
+  Multi-function Shield's digits: a multiplexed display's digits all show, as bright as one always on. With no time gone
+  by, each as it is now. The time is counted when a level changes: a circuit whose levels stay costs the run nothing (#10482).
 - **The checks before it runs**, every Try it the same: every file saved, the drawings' code made, each FPGA's Check
   Syntax, its pins (I/O Pin Planning offered when none are set), constraints made for another board regenerated, its
   model made, the processors' firmware built; then it runs, and runs again when a design or its pins change, its

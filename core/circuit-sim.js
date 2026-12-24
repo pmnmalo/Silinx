@@ -250,10 +250,13 @@ export function createCircuitSim(m, { nets = circuitNets(m), onLevel = null, onU
   const lampState = (x) => {
     const i = an?.lamp(x.part, x.index);
     if (i != null) return an.lit(i) ? 'on' : 'off';
-    const a = levels[netOfPin(x.part, x.a)], k = levels[netOfPin(x.part, x.k)];
+    const a = levels[x.anode], k = levels[x.cathode];
     return a === '1' && k === '0' ? 'on' : a === 'X' || k === 'X' ? 'x' : 'off';
   };
   const lit = m.parts.filter((p) => partDefOf(p)?.lamps);
+  // (each lamp with its nets, found once: read at every change of a run, #10482; `alone`: its part's only one)
+  const lampsOf = lit.map((p) => partLamps(p).map((x, i, all) => ({ ...x, name: partDefOf(p).lamps[i].name, alone: all.length === 1, anode: netOfPin(x.part, x.a), cathode: netOfPin(x.part, x.k) })));
+  const lampList = lampsOf.flat();
   const views = deviceViews(ics, { now: () => time, evaluate, update });
   api = {
     nets, run, set, drive: driveOutside,
@@ -282,9 +285,11 @@ export function createCircuitSim(m, { nets = circuitNets(m), onLevel = null, onU
     ...analogViews(m, an, views, { nets, netOfPin, lit, level: (net) => levels[net], nodeDrivers: (net) => nodeNets[nodeOf[net]].flatMap((i) => byNet[i]), nodeOf: () => nodeOf, update, retime: () => { for (const ic of ics.filter((x) => x.def.pulse)) evaluate(ic); } }),
     powered: (id) => { const ic = ics.find((x) => x.part.id === id); return ic ? powered(ic) : null; },
     /** each part's lamps: an LED's state, a display's or a bar's list of them */
-    leds: () => Object.fromEntries(lit.map((p) => { const s = partLamps(p).map(lampState); return [p.id, s.length === 1 ? s[0] : s]; })),
+    leds: () => Object.fromEntries(lampsOf.map((ls, i) => { const s = ls.map(lampState); return [lit[i].id, s.length === 1 ? s[0] : s]; })),
+    /** its lamps ({ part, port, name, index, alone }), and their states now, in the same order (core/circuit-lamps.js) */
+    lampList, lampStates: () => lampList.map(lampState),
     /** the outputs as the HDL's ports: a lamp's port → '1' while lit */
-    outputs: () => Object.fromEntries(lit.flatMap((p) => partLamps(p).map((x) => [x.port, lampState(x) === 'on' ? '1' : '0']))),
+    outputs: () => Object.fromEntries(lampList.map((x) => [x.port, lampState(x) === 'on' ? '1' : '0'])),
     /** each part's inputs: a level (one), or a list (a DIP switch's) */
     inputs: () => Object.fromEntries([...state].map(([id, st]) => [id, st.length === 1 ? st[0] : [...st]])),
     changed: (net) => changes[net],

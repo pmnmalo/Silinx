@@ -6,14 +6,14 @@
 // sees them, the LEDs lit, a button down while held (data-input key, data-lever its index), the buzzer's tone. Its id
 // under it. Its look: web/css/circuit-editor.css.
 import { sv } from './dom.js';
-import { segment } from './circuit-draw-parts.js';
+import { segment, lampLook } from './circuit-draw-parts.js';
 import { MFS_LEDS, MFS_BUTTONS } from '/core/circuit-shields.js';
 
 const P = 20;
 
 /** The body of a shield, appended to g (its pins are circuit-draw.js's): `leds` its lamps' states, `inputs` its buttons'
  *  (held), `shield` its state ({ digits, buzzer }) while trying it. */
-export function drawShield(g, p, d, { leds = null, inputs = null, shield = null } = {}) {
+export function drawShield(g, p, d, { leds = null, glow = null, inputs = null, shield = null } = {}) {
   const at = (x, y) => [(p.x + x) * P, (p.y + y) * P];
   const { x0, y0, x1, y1 } = d.size, [ox, oy] = at(x0, y0);
   const silk = (x, y, text, anchor = 'middle') => { const [sx, sy] = at(x, y); return sv('text', { x: sx, y: sy, 'text-anchor': anchor, class: 'circ-sh-silk', 'data-no-i18n': 'true' }, text); };
@@ -34,8 +34,8 @@ export function drawShield(g, p, d, { leds = null, inputs = null, shield = null 
   for (let k = 0; k < 4; k++) digit(g, dx + (0.7 + k * 2.55) * P, dy + 0.7 * P, shield?.digits?.[k]);
   // (the LEDs D1–D4, its right edge's column)
   MFS_LEDS.forEach(([name], i) => {
-    const [lx, ly] = at(15.4, 3.2 + i * 1.6), st = Array.isArray(leds) ? leds[i] : null;
-    g.append(sv('rect', { x: lx - 0.45 * P, y: ly - 0.3 * P, width: 0.9 * P, height: 0.6 * P, rx: 1, class: `circ-led circ-led-red${st === 'on' ? ' lit' : st === 'x' ? ' unknown' : ''}` }), silk(17.1, 3.4 + i * 1.6, name, 'start'));
+    const [lx, ly] = at(15.4, 3.2 + i * 1.6), look = lampLook(Array.isArray(leds) ? leds[i] : null, glow?.[i]);
+    g.append(sv('rect', { x: lx - 0.45 * P, y: ly - 0.3 * P, width: 0.9 * P, height: 0.6 * P, rx: 1, class: `circ-led circ-led-red${look.cls}`, ...look.style }), silk(17.1, 3.4 + i * 1.6, name, 'start'));
   });
   // (the buttons S1–S3 along its bottom, each held while the pointer is down)
   MFS_BUTTONS.forEach(([name, pin], i) => {

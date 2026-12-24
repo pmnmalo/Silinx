@@ -118,8 +118,9 @@ async function tried(name, board, ms, set = {}) {
 }
 
 test('#10324 blinky tried on the bench: the display\'s zeros on the Tang Nano 20K; the first LED on the 9K, the 25K', async () => {
-  const nano = await tried('blinky-fpga', 'tangnano20k', 3);
-  assert.deepEqual([...nano.lit].map((x) => x.replace(/^digit\d_/, '')).sort(), ['a', 'b', 'c', 'd', 'e', 'f'], nano.text);
+  // (its four digits at once, though the design lights one at a time, #10483)
+  const nano = await tried('blinky-fpga', 'tangnano20k', 6);
+  assert.deepEqual([...nano.lit].sort(), [0, 1, 2, 3].flatMap((k) => [...'abcdef'].map((x) => `digit${k}_${x}`)), nano.text);
   for (const b of ['tangnano9k', 'tangprimer25k']) assert.deepEqual([...(await tried('blinky-fpga', b, 1)).lit].filter((x) => /^led/.test(x)), ['led[0]'], b);
 });
 
@@ -148,18 +149,14 @@ test('#10324 gates tried on the bench: its LEDs lit for the primes its switches 
 });
 
 // isqrt-fpga, whose top reads the switches at '0' when on (SW_LOW): the four on the bench are slide switches to GND; the root and
-// the remainder read off the bench's display, a digit lit at a time (1 ms each)
+// the remainder read off the bench's display, its four digits as the eye sees them (lit one at a time, 1 ms each, #10483)
 const DIGIT = { abcdef: 0, bc: 1, abdeg: 2, abcdg: 3, bcfg: 4, acdfg: 5, acdefg: 6, abc: 7, abcdefg: 8, abcdfg: 9 };
 test('#10324 isqrt tried on the bench: the square root of its switches on its display, digits in their order (sw5: 32 = 5² + 7; sw7: 128 = 11² + 7)', async () => {
   for (const [board, on, want] of [['tangprimer20k', 'sw5', '0507'], ['certus-nx-versa', 'sw7', '1107']]) {
-    const shown = {};
-    for (const ms of [5.5, 6.5, 7.5, 8.5]) {
-      const r = await tried('isqrt-fpga', board, ms, { [on]: true });
-      assert.equal(r.m.parts.filter((p) => p.type === 'spdt').length, 4, board);
-      const segs = [...r.lit].map((x) => /^digit(\d)_([a-g])$/.exec(x)).filter(Boolean), at = new Set(segs.map((x) => x[1]));
-      assert.equal(at.size, 1, `${board}: one digit at a time: ${[...r.lit]}`);
-      shown[[...at][0]] = DIGIT[segs.map((x) => x[2]).sort().join('')];
-    }
+    const shown = {}, r = await tried('isqrt-fpga', board, 8.5, { [on]: true });
+    assert.equal(r.m.parts.filter((p) => p.type === 'spdt').length, 4, board);
+    const segs = [...r.lit].map((x) => /^digit(\d)_([a-g])$/.exec(x)).filter(Boolean);
+    for (const k of [0, 1, 2, 3]) shown[k] = DIGIT[segs.filter((x) => Number(x[1]) === k).map((x) => x[2]).sort().join('')];
     assert.equal([3, 2, 1, 0].map((k) => shown[k]).join(''), want, board);
   }
 });

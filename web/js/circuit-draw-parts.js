@@ -16,8 +16,15 @@ export function segment([ax, ay], [bx, by], t) {
 }
 const label = (x, y, text) => sv('text', { x, y, 'text-anchor': 'middle', class: 'circ-label', 'data-no-i18n': 'true' }, text);
 
+/** A lamp's look: its class (` lit`, ` unknown` or none) and its style, by its state (`s`: 'on', 'off', 'x') and, on the bench's
+ *  run, how bright it is as the eye sees it (`v`: 0..1, core/circuit-lamps.js, #10483), as a board's LEDs; none: its state alone. */
+export function lampLook(s, v = null) {
+  if (v == null || s === 'x') return { cls: s === 'on' ? ' lit' : s === 'x' ? ' unknown' : '', style: {} };
+  return v > 0.05 ? { cls: ' lit', style: { style: `opacity: ${(0.45 + 0.55 * Math.min(1, v)).toFixed(2)}` } } : { cls: '', style: {} };
+}
+
 /** The body of a phase 2 part, appended to g; false when the part is not one of them. */
-export function drawPart2(g, p, box, { on, lamps, level }) {
+export function drawPart2(g, p, box, { on, lamps, glow = null, level }) {
   const w = box.x1 - box.x0, cx = (box.x0 + box.x1) / 2, cy = (box.y0 + box.y1) / 2;
   switch (p.type) {
     case 'spdt': {
@@ -63,19 +70,19 @@ export function drawPart2(g, p, box, { on, lamps, level }) {
     }
     case 'seg7-cc': case 'seg7-ca': {
       g.append(sv('rect', { x: box.x0 - P * 0.4, y: box.y0 + P * 0.4, width: w + P * 0.8, height: box.y1 - box.y0 - P * 0.8, rx: 3, class: 'circ-seg-body' }));
-      const s = Array.isArray(lamps) ? lamps : [];
+      const s = Array.isArray(lamps) ? lamps : [], look = (i) => lampLook(s[i], glow?.[i]);
       const x0 = cx - P * 0.8, x1 = cx + P * 0.6, y0 = box.y0 + P * 1.1, ym = cy, y1 = box.y1 - P * 1.1, t = 3;
       // a … g, dp: their segments, each a long hexagon, slanted as a real display's (#5367)
       const bars = [[x0, y0, x1, y0], [x1, y0, x1, ym], [x1, ym, x1, y1], [x0, y1, x1, y1], [x0, ym, x0, y1], [x0, y0, x0, ym], [x0, ym, x1, ym]];
       const slant = (x, y) => [x + (cy - y) * 0.12, y];
-      bars.forEach(([a, b, c, d], i) => g.append(sv('path', { d: segment(slant(a, b), slant(c, d), t), class: `circ-seg circ-led-${p.color || 'red'}${s[i] === 'on' ? ' lit' : s[i] === 'x' ? ' unknown' : ''}`, 'data-seg': 'abcdefg'[i] })));
-      g.append(sv('circle', { cx: x1 + P * 0.45, cy: y1, r: t, class: `circ-seg circ-led-${p.color || 'red'}${s[7] === 'on' ? ' lit' : ''}`, 'data-seg': 'dp' }), label(cx, box.y0 - P * 0.5, portName(p)));
+      bars.forEach(([a, b, c, d], i) => g.append(sv('path', { d: segment(slant(a, b), slant(c, d), t), class: `circ-seg circ-led-${p.color || 'red'}${look(i).cls}`, ...look(i).style, 'data-seg': 'abcdefg'[i] })));
+      g.append(sv('circle', { cx: x1 + P * 0.45, cy: y1, r: t, class: `circ-seg circ-led-${p.color || 'red'}${s[7] === 'x' ? '' : look(7).cls}`, ...look(7).style, 'data-seg': 'dp' }), label(cx, box.y0 - P * 0.5, portName(p)));
       return true;
     }
     case 'led-bar-10': {
       g.append(sv('rect', { x: box.x0 - P * 0.4, y: box.y0 + P * 0.35, width: w + P * 0.8, height: box.y1 - box.y0 - P * 0.7, rx: 2, class: 'circ-seg-body' }));
-      const s = Array.isArray(lamps) ? lamps : [];
-      for (let k = 0; k < 10; k++) g.append(sv('rect', { x: box.x0 + k * P - P * 0.3, y: box.y0 + P * 0.6, width: P * 0.6, height: box.y1 - box.y0 - P * 1.2, rx: 1, class: `circ-bar circ-led-${p.color || 'red'}${s[k] === 'on' ? ' lit' : s[k] === 'x' ? ' unknown' : ''}` }));
+      const s = Array.isArray(lamps) ? lamps : [], look = (i) => lampLook(s[i], glow?.[i]);
+      for (let k = 0; k < 10; k++) g.append(sv('rect', { x: box.x0 + k * P - P * 0.3, y: box.y0 + P * 0.6, width: P * 0.6, height: box.y1 - box.y0 - P * 1.2, rx: 1, class: `circ-bar circ-led-${p.color || 'red'}${look(k).cls}`, ...look(k).style }));
       g.append(label(cx, box.y0 - P * 0.5, portName(p)));
       return true;
     }

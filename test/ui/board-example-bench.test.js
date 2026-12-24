@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { tryBenchItself } from './try-device.js';
 import { resolveBoard } from '../../core/devices.js';
 
 let env;
@@ -105,4 +106,27 @@ uiTest('#10324 Change…: an example\'s bench made again for its new board, the 
   await page.waitFor(() => window.Silinx.project.board === 'tangnano20k', [], { what: 'the new board' });
   await checked(page, 'ChUi', 'Undo Change Device arty_s7');
   assert.deepEqual(saved('ChUi'), was);
+});
+
+// (its four digits are lit one at a time, 1 ms each: every one drawn lit in every frame, #10483)
+uiTest('#10483 blinky tried on the Tang Nano 20K\'s bench: its display\'s four digits shown at once, steady; no warning', E, async (page) => {
+  await makeProject(env, { name: 'SteadyUi', template: 'blinky-fpga', board: 'tangnano20k', device: resolveBoard('tangnano20k').device });
+  await page.openProject('SteadyUi');
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
+  await page.waitFor(() => !!window.Silinx.active?.circuitEditor, [], { what: 'the bench opened' });
+  await settled(page);
+  await tryBenchItself(page);
+  await page.waitFor(() => (window.Silinx.active.circuitEditor.sim()?.time ?? 0) > 60e6, [], { what: '60 ms of the run', timeout: 90000 });
+  // (each frame drawn in 2 s: the segments a to g lit of each display, as drawn)
+  const seen = await page.eval(async () => {
+    const ed = window.Silinx.active.circuitEditor, ids = ed.getModel().parts.filter((p) => p.type === 'seg7-ca').map((p) => p.id), out = [];
+    for (const t0 = performance.now(); performance.now() - t0 < 2000;) {
+      await new Promise((r) => { requestAnimationFrame(r); });
+      out.push(ids.map((id) => document.querySelectorAll(`.circuit-editor [data-kind="part"][data-id="${id}"] .circ-seg.lit`).length));
+    }
+    return { out, time: ed.sim().time };
+  });
+  assert.ok(seen.time > 60e6 && seen.out.length > 5, `${seen.out.length} frames`);
+  assert.deepEqual(seen.out.filter((n) => n.length !== 4 || n.some((k) => k < 2)), [], 'a digit dark in a frame');
+  assert.deepEqual(await warnings(page), []);
 });
