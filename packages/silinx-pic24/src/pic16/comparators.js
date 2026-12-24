@@ -9,7 +9,7 @@
 // PIC16F88's figure 5-4 has C2OUT on RA4 in 011 and 101 too, its figure 13-1 in 110 alone).
 //
 // The PIC12F629's and PIC12F675's one comparator (DS41190G section 6): the eight modes of figure 6-2, its output on GP2 in three
-// of them, its reference on no pin, CMIF in PIR1.
+// of them, its reference on no pin, CMIF in PIR1; the PIC16F630's and PIC16F676's the same on RA0 to RA2 (DS40039F section 6).
 //
 // Not modelled: the response time (300 ns, up to 10 us after a change of mode or of reference), the inputs' offset and
 // common-mode range; the reference's voltage on RA2 for who is outside (said when a program puts it there).
@@ -30,9 +30,12 @@ const MODES = [
 // each kind's modes, those with the outputs on their pins, those pins, and (by mode) the inputs that are analog, a bit each from
 // RA0 or GP0. The PIC12F629's and PIC12F675's one comparator (DS41190G figure 6-2) has C1's bits: CINV is C1INV's, COUT C1OUT's
 const TWO = { modes: MODES, withOutputs: [6], outputs: ['RA3', 'RA4'], analog: [0xf, 0xf, 0xf, 0x7, 0xf, 0x6, 0x7, 0] };
-const PAIR = ['GP0', 'GP1'], OWN = ['VREF', 'GP1'], EITHER = ['VREF', ['GP1', 'GP0']];
-const ONE = { modes: [null, PAIR, PAIR, OWN, OWN, EITHER, EITHER, null].map((m) => [m]), withOutputs: [1, 3, 5], outputs: ['GP2'], analog: [3, 3, 3, 2, 2, 3, 3, 0] };
-const kindOf = (device) => (device.comparators?.single ? ONE : TWO);
+function one(plus, minus, output) {
+  const pair = [plus, minus], own = ['VREF', minus], either = ['VREF', [minus, plus]];
+  return { modes: [null, pair, pair, own, own, either, either, null].map((m) => [m]), withOutputs: [1, 3, 5], outputs: [output], analog: [3, 3, 3, 2, 2, 3, 3, 0] };
+}
+const ON_GPIO = one('GP0', 'GP1', 'GP2'), ON_PORTA = one('RA0', 'RA1', 'RA2');
+const kindOf = ({ comparators, ports }) => (!comparators?.single ? TWO : ports.GPIO ? ON_GPIO : ON_PORTA);
 
 /** The analog inputs of the comparators' mode, as CMCON has it now: a bit each, from the first of the analog pins. */
 export const analogInputs = (mcu) => kindOf(mcu.device).analog[mcu.get('CMCON') & 7];

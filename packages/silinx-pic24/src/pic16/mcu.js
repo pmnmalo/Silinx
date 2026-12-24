@@ -1,7 +1,7 @@
 // silinx-pic24 - a mid-range PIC as a device (#5506, #10068): the core (cpu.js) with the peripherals its chip has (device.js):
 // its ports, its timers, its USART, its CCP modules (PWM), its watchdog; the PIC16F877A's A/D converter and MSSP (I2C); the
-// data EEPROM, the PIC16F62XA's and the PIC16F88's comparators, the PIC16F88's A/D converter, the PIC12F629's and PIC12F675's GPIO and what
-// they have of these. Its clock (the crystal's or the
+// data EEPROM, the PIC16F62XA's and the PIC16F88's comparators, the PIC16F88's A/D converter, the PIC12F629's, PIC12F675's, PIC16F630's
+// and PIC16F676's ports and what they have of these. Its clock (the crystal's or the
 // oscillator's frequency, the board's, or its internal oscillator's, clock.js: Fosc / 4 an instruction cycle) and so its time in ps. While it sleeps its cycles go on as the time's measure, with
 // no instruction run and no internal clock counted.
 //

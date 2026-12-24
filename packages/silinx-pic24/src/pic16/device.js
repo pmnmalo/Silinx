@@ -2,7 +2,8 @@
 // four banks with their registers seen from more than one, each special function register's reset values and writable
 // bits. The PIC16F877A's from the PIC16F87XA's data sheet (DS39582C): figures 2-1 and 2-3, table 2-1, table 14-6 and each
 // register's own figure; the PIC16F627A's, PIC16F628A's and PIC16F648A's from theirs (DS40044, below), and the PIC16F88's
-// (DS30487D, below); the PIC12F629's and PIC12F675's (DS41190G, below).
+// (DS30487D, below); the PIC12F629's and PIC12F675's (DS41190G, below); the PIC16F630's and
+// PIC16F676's (DS40039F, below).
 //
 // An unknown value ('x' in the data sheet: the RAM, TMR0, the ports' latches after a power-on) is 0 here.
 
@@ -222,8 +223,20 @@ const F675_SFRS = [
   [0x9e, 'ADRESL', 0x00, 0xff, 0xff],
   [0x9f, 'ANSEL', 0x0f, 0x7f, 0],
 ];
-const WITH_ADC = ['ADRESH', 'ADCON0', 'ADRESL', 'ANSEL'];
-const F629_SFRS = F675_SFRS.filter(([, name]) => !WITH_ADC.includes(name)).map(([a, name, v, w, k]) => [a, name, v, name === 'PIR1' || name === 'PIE1' ? 0x89 : w, k]);
+const WITH_ADC = ['ADRESH', 'ADCON0', 'ADRESL', 'ANSEL', 'ADCON1'];
+const withoutAdc = (sfrs) => sfrs.filter(([, name]) => !WITH_ADC.includes(name)).map(([a, name, v, w, k]) => [a, name, v, name === 'PIR1' || name === 'PIE1' ? 0x89 : w, k]);
+const F629_SFRS = withoutAdc(F675_SFRS);
+// The PIC16F676 (DS40039F tables 2-1, 2-2 and 9-7) and the PIC16F630, with no A/D converter: the PIC12F675's registers but these. What
+// table 2-1 calls EEDAT is EEDATA in the rest of the data sheet, and here.
+const RENAMED = { GPIO: 'PORTA', TRISIO: 'TRISA', WPU: 'WPUA', IOC: 'IOCA' };
+const F676_SFRS = [
+  ...F675_SFRS.filter(([, name]) => name !== 'ANSEL' && name !== 'ADCON0').map(([a, name, ...rest]) => [a, RENAMED[name] ?? name, ...rest]),
+  [0x07, 'PORTC', 0x00, 0x3f, 0x3f],
+  [0x1f, 'ADCON0', 0x00, 0xdf, 0],
+  [0x87, 'TRISC', 0x3f, 0x3f, 0],
+  [0x91, 'ANSEL', 0xff, 0xff, 0],
+  [0x9f, 'ADCON1', 0x00, 0x70, 0],
+];
 
 /** What a port is called: its register, its TRIS, its pins' first letters. */
 export const portNames = (p) => (p === 'GPIO' ? { port: 'GPIO', tris: 'TRISIO', pin: 'GP' } : { port: `PORT${p}`, tris: `TRIS${p}`, pin: `R${p}` });
@@ -284,6 +297,11 @@ const F675_IO = {
   comparators: { flag: ['PIR1', 0x08], reference: 'VRCON', output: null, single: true }, eeprom: { flag: ['PIR1', 0x80], selects: 0 },
   internalOscillator: 'OSCCAL', wdt: null, timeOut: 17e9,
 };
+// (DS40039F registers 3-3, 3-4 and 5-1, sections 3.2.3 and 3.3: the PIC12F675's on PORTA, AN4 to AN7 on RC0 to RC3)
+const F676_IO = {
+  ...F675_IO, ports: { A: 6, C: 6 }, inputOnly: 'RA3', interruptPin: 'RA2', timer0: 'RA2', pulls: { port: 'A', by: 'WPUA', change: 'IOCA' },
+  oscillatorPins: { in: 'RA5', out: 'RA4' }, timer1: { clock: 'RA5', crystal: 'RA4', gate: 'RA4', internalOnly: true },
+};
 const F62XA = { sfrs: F62XA_SFRS, configuration: 'F62XA', older: true, lvpPin: 'RB4', ...F62XA_IO };
 export const PIC16F877A = chip('PIC16F877A', { sfrs: F877A_SFRS, gpr: F877A_GPR, flashWords: 0x2000, eepromBytes: 256, configuration: 'F87XA', lvpPin: 'RB3', ...F877A_IO });
 // (tables 1-1 and 4-2: 224 bytes of RAM, the PIC16F648A's 256)
@@ -293,6 +311,9 @@ export const PIC16F648A = chip('PIC16F648A', { ...F62XA, gpr: [[0x20, 0x7f], [0x
 // (table 1-1: 368 bytes of RAM, where the PIC16F877A has its own)
 export const PIC16F88 = chip('PIC16F88', { sfrs: F88_SFRS, gpr: F877A_GPR, flashWords: 0x1000, eepromBytes: 256, configuration: 'F88', lvpPin: 'RB3', ...F88_IO });
 // (table 1-1: 64 bytes of RAM, the same in both banks)
-const F675 = { ...F675_IO, gpr: [[0x20, 0x5f]], banks: 2, shared: [0x20, 0x5f], calibrated: true, flashWords: 0x400, eepromBytes: 128, lvpPin: null };
+const SMALL = { gpr: [[0x20, 0x5f]], banks: 2, shared: [0x20, 0x5f], calibrated: true, flashWords: 0x400, eepromBytes: 128, lvpPin: null };
+const F675 = { ...F675_IO, ...SMALL }, F676 = { ...F676_IO, ...SMALL };
 export const PIC12F629 = chip('PIC12F629', { ...F675, sfrs: F629_SFRS, configuration: 'F629', analogBy: 'CMCON', analogPins: ['GP0', 'GP1'], adc: null });
 export const PIC12F675 = chip('PIC12F675', { ...F675, sfrs: F675_SFRS, configuration: 'F675', analogBy: 'ANSEL', analogPins: ['GP0', 'GP1', 'GP2', 'GP4'], adc: 'ANSEL' });
+export const PIC16F630 = chip('PIC16F630', { ...F676, sfrs: withoutAdc(F676_SFRS), configuration: 'F630', analogBy: 'CMCON', analogPins: ['RA0', 'RA1'], adc: null });
+export const PIC16F676 = chip('PIC16F676', { ...F676, sfrs: F676_SFRS, configuration: 'F676', analogBy: 'ANSEL', analogPins: ['RA0', 'RA1', 'RA2', 'RA4', 'RC0', 'RC1', 'RC2', 'RC3'], adc: 'ANSEL' });

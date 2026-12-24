@@ -2,7 +2,7 @@
 // 12: seven channels, its references by ADCON1's VCFG, its analog pins by ANSEL): its channels, its references
 // (VDD and VSS, or RA3 and RA2: ADCON1's PCFG), its clock (Fosc / 2 to / 64, or its own RC, 4 us typical), GO/DONE, ADIF, the
 // result's two justifications, Sleep. The PIC12F675's (DS41190G section 7): four channels, ANSEL's analog pins and clock, ADCON0
-// with the justification and the reference (VDD or GP1), 11 TAD.
+// with the justification and the reference (VDD or GP1), 11 TAD; the PIC16F676's (DS40039F section 7), eight channels, its clock in ADCON1.
 // A conversion is 12 TAD (section 11.2; one cycle more on the RC clock, section 11.5).
 //
 // A pin converts the level the device drives on it, else the voltage given to it (setAnalog), else its level's from
@@ -26,7 +26,7 @@ const VCFG_PLUS = 0x20, VCFG_MINUS = 0x10;   // (DS30487D register 12-3)
 // where each kind has GO/DONE, the channel (its bits, the lowest), the justification's register, the clock's (register, its three
 // bits); how many TAD a conversion takes, and the least time to acquire a channel (ps; tables 17-15 and 12-9: 131, 132)
 const MID = { go: 0x04, chs: 0x38, channel: 3, right: 'ADCON1', clock: (mcu) => [mcu.get('ADCON1') & 0x40, mcu.get('ADCON0') >> 6], tads: 12, acquisition: 10e6 };
-const SMALL = { go: 0x02, chs: 0x1c, channel: 2, right: 'ADCON0', clock: (mcu) => { const c = mcu.get('ANSEL') >> 4; return [c & 4, c & 3]; }, tads: 11, acquisition: 5e6 };
+const SMALL = { go: 0x02, chs: 0x1c, channel: 2, right: 'ADCON0', clock: (mcu) => { const c = mcu.get('ADCON1' in mcu.regs ? 'ADCON1' : 'ANSEL') >> 4; return [c & 4, c & 3]; }, tads: 11, acquisition: 5e6 };
 
 export class Adc {
   constructor(mcu) {
@@ -42,7 +42,7 @@ export class Adc {
   voltage(pin) { return this.mcu.ports.voltage(pin); }
 
   get references() {
-    if (this.kind === SMALL) return { low: 0, high: this.mcu.get('ADCON0') & 0x40 ? this.voltage('GP1') : this.mcu.vdd };
+    if (this.kind === SMALL) return { low: 0, high: this.mcu.get('ADCON0') & 0x40 ? this.voltage(this.mcu.ports.analogPins[1]) : this.mcu.vdd };
     const c = this.mcu.get('ADCON1'), own = this.mcu.device.adc === 'VCFG';
     const minus = own ? c & VCFG_MINUS : VREF_MINUS.has(c & 15), plus = own ? c & VCFG_PLUS : VREF_PLUS.has(c & 15);
     return { low: minus ? this.voltage('RA2') : 0, high: plus ? this.voltage('RA3') : this.mcu.vdd };

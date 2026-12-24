@@ -1,6 +1,6 @@
 // silinx-pic24 - what a mid-range PIC's program uses that is not emulated (Silinx's #5499), said once: the PIC16F877A's
 // and the PIC16F88's program memory's access, the PIC16F877A's comparators and their reference, the PIC16F88's SSP and its
-// oscillator's tuning, the PIC12F629's and PIC12F675's calibration; Timer1's own crystal on a board with none.
+// oscillator's tuning, the PIC12F629's, PIC12F675's, PIC16F630's and PIC16F676's calibration; Timer1's own crystal on a board with none.
 // (The Parallel Slave Port: ports.js; the USART's synchronous modes: usart.js; the MSSP's SPI and
 // I2C slave modes: mssp.js; the CCP modules' capture and compare: ccp.js.)
 
