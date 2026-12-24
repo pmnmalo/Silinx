@@ -55,7 +55,7 @@ led.on()
 print("ON")
 print("got", sys.stdin.readline().strip())
 `;
-for (const board of ['pico', 'pico-w', 'pico2', 'pico2-w', 'esp32-devkitc', 'esp32-c3-devkitm', 'esp32-s3-devkitc', 'xiao-esp32c3', 'xiao-esp32s3', 'esp32c3-supermini', 'd1-mini', 'nodemcu-v1']) {
+for (const board of ['pico', 'pico-w', 'pico2', 'pico2-w', 'esp32-devkitc', 'esp32-c3-devkitm', 'esp32-s3-devkitc', 'xiao-esp32c3', 'xiao-esp32s3', 'esp32c3-supermini', 'nano-esp32', 'd1-mini', 'nodemcu-v1']) {
   test(`#7894 ${board}: a MicroPython program graded on its pins and its console, right and wrong, no warning`, { timeout: 180000 }, async () => {
     const g = /^pico/.test(board) ? 'GP' : 'GPIO', main = `${processorNodeId(board)}/main.py`;
     const controls = [{ control: `${g}4`, value: 0 }, { control: `${g}4`, value: 1, at_ms: 600 }], type = [{ text: 'hi\n', at_ms: 800 }];

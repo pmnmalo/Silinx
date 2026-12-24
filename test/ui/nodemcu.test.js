@@ -65,7 +65,7 @@ uiTest('#10123 New Project in Portuguese: a NodeMCU DevKit v1.0\'s, its own exam
     await page.fill('.dlg-overlay .wiz-main input[type=text]', 'NodeMcuPt');
     const index = await page.eval(() => [...document.querySelectorAll('.dlg-overlay .wiz-main select')].indexOf([...document.querySelectorAll('.dlg-overlay .form-grid > label')].find((l) => l.textContent === 'Placa de Desenvolvimento:').nextElementSibling));
     await page.fill('.dlg-overlay .wiz-main select', 'nodemcu-v1', { index });
-    const examples = await page.eval(() => [...document.querySelectorAll('.dlg-overlay option')].filter((o) => /-(esp32\w*|xiao\w+|d1mini|nodemcu)$/.test(o.value) && !/^(xiao|esp32|d1|nodemcu)/.test(o.value) && !o.hidden).map((o) => o.value));
+    const examples = await page.eval(() => [...document.querySelectorAll('.dlg-overlay option')].filter((o) => /-(esp32\w*|xiao\w+|d1mini|nodemcu)$/.test(o.value) && !/^(xiao|esp32|nano|d1|nodemcu)/.test(o.value) && !o.hidden).map((o) => o.value));
     assert.deepEqual(examples, ['blinky-nodemcu', 'traffic-nodemcu', 'stopwatch-nodemcu', 'clock-nodemcu', 'lock-nodemcu', 'uart-nodemcu']);
     await page.dialogButton('Seguinte >');
     await page.dialogButton('Concluir');

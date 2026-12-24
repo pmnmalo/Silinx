@@ -54,6 +54,11 @@ export const ESP32_BOARDS = {
   'xiao-esp32s3': { gpio: [...range(0, 21), ...range(38, 48)], spi: { 1: [7, 9, 8], 2: [36, 35, 37] }, i2c: { 0: [6, 5], 1: [9, 8] }, freq: 240e6,
     names: { D0: 1, D1: 2, D2: 3, D3: 4, D4: 5, D5: 6, D6: 43, D7: 44, D8: 7, D9: 8, D10: 9, D11: 38, D12: 39, D13: 40, D14: 41, D15: 42, D16: 10, D17: 13, D18: 12, D19: 11,
       A0: 1, A1: 2, A2: 3, A3: 4, LED: 21, BOOT: 0 } },
+  // (ARDUINO_NANO_ESP32: at 240 MHz, its octal PSRAM's GPIO33 to GPIO37 no pins of it)
+  'nano-esp32': { gpio: [...range(0, 21), ...range(38, 48)], spi: { 1: [48, 38, 47], 2: [18, 10, 17] }, i2c: { 0: [12, 11], 1: [8, 9] }, freq: 240e6,
+    names: { D0: 44, D1: 43, D2: 5, D3: 6, D4: 7, D5: 8, D6: 9, D7: 10, D8: 17, D9: 18, D10: 21, D11: 38, D12: 47, D13: 48, D17: 1, D18: 2, D19: 3, D20: 4, D21: 11, D22: 12, D23: 13, D24: 14,
+      LEDR: 46, LEDG: 0, LEDB: 45, LED_RED: 46, LED_GREEN: 0, LED_BLUE: 45, A0: 1, A1: 2, A2: 3, A3: 4, A4: 11, A5: 12, A6: 13, A7: 14, LED_BUILTIN: 48,
+      TX: 43, RX: 44, RTS: 45, CTS: 6, DTR: 1, DSR: 7, SS: 21, MOSI: 38, MISO: 47, SCK: 48, SDA: 11, SCL: 12 } },
   // (its A0's divider before the chip's 1.0 V: 3.2 V, by WEMOS)
   'd1-mini': { adcFull: 3.2 },
   'nodemcu-v1': { adcFull: 3.2 },

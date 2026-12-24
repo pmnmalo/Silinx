@@ -112,6 +112,7 @@ const MCU_LAZY = {
   'nano-33-ble': () => import('./emulator-nano33.js').then((m) => m.nano33Art),
   blackpill: () => import('./emulator-blackpill.js').then((m) => m.blackPillArt),
   'esp32c3-supermini': () => import('./emulator-supermini.js').then((m) => m.superMiniArt),
+  'nano-esp32': () => import('./emulator-nano-esp32.js').then((m) => m.nanoEsp32Art),
 };
 const MCU_ART = {};
 const lazy = (id) => LAZY[id] ?? MCU_LAZY[id], drawn = (id) => FPGA[id] ?? MCU_ART[id];

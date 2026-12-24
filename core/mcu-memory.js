@@ -36,6 +36,8 @@ const MEMORIES = {
   'xiao-esp32s3': { ram: { size: 512 * 1024, unit: 'bytes' }, fs: 6 * 1024 * 1024 },
   // (the ESP32-C3 SuperMini's, its ESP32-C3FN4's 4 MiB, by Nologo's page)
   'esp32c3-supermini': { ram: { size: 400 * 1024, unit: 'bytes' }, fs: 2 * 1024 * 1024 },
+  // (an Arduino Nano ESP32's: its MicroPython's partition table's file system, 9600 KiB of its 16 MiB; its 8 MiB of PSRAM not counted)
+  'nano-esp32': { ram: { size: 512 * 1024, unit: 'bytes' }, fs: 9600 * 1024 },
   // (the ESP8266, #10123: its data RAM's 80 KiB, its MicroPython's linker script's; its 4 MiB of flash past 1 MiB, less the
   // SDK's last 20 KiB)
   'd1-mini': { ram: { size: 80 * 1024, unit: 'bytes' }, fs: 3 * 1024 * 1024 - 20 * 1024 },

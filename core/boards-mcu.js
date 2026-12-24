@@ -21,6 +21,8 @@ const esp32c3Pins = () => [...Array(11).keys(), 20, 21].map(n => `GPIO${n}`);
 const xiaoC3Pins = () => [2, 3, 4, 5, 6, 7, 21, 20, 8, 9, 10].map(n => `GPIO${n}`);
 // (an ESP32-C3 SuperMini's, #10123, Nologo Tech's pin map)
 const superMiniPins = () => [5, 6, 7, 8, 9, 10, 20, 21, 0, 1, 2, 3, 4].map(n => `GPIO${n}`);
+// (an Arduino Nano ESP32's, #10123: D1, D0, D2…D13, A0…A7, B0, B1)
+const nanoEsp32Pins = () => [43, 44, 5, 6, 7, 8, 9, 10, 17, 18, 21, 38, 47, 48, 1, 2, 3, 4, 11, 12, 13, 14, 46, 0].map(n => `GPIO${n}`);
 const xiaoS3Pins = () => [1, 2, 3, 4, 5, 6, 43, 44, 7, 8, 9, 21].map(n => `GPIO${n}`);   // (GPIO21 its LED's)
 const d1MiniPins = () => [...[0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16].map(n => `GPIO${n}`), 'A0'];
 const esp32s3Pins = () => [...Array(22).keys(), ...Array.from({ length: 14 }, (_, i) => 35 + i)].map(n => `GPIO${n}`);
@@ -134,6 +136,14 @@ const BOARD_ROWS = [
   // GPIO8 and GPIO9 (UR15, UR10, UR6) not in the circuit; none of its pads 5 V tolerant, as the XIAO's)
   { id: 'esp32c3-supermini', name: 'ESP32-C3 SuperMini', arch: 'esp32', chip: 'esp32c3', mcu: 'ESP32-C3', led: 'GPIO8', ledOn: 0, starterLed: 'GPIO8', clockHz: 160e6, vio: 3.3, pins: superMiniPins(), firmwares: ['py', 'hex'], build: 'esp32c3', network: true, uarts: { UART1: { tx: 'GPIO10', rx: 'GPIO9' }, UART0: { tx: 'GPIO21', rx: 'GPIO20' } },
     spis: { SPI1: { sck: 'GPIO6', mosi: 'GPIO7', miso: 'GPIO2', ss: 'GPIO10' } }, i2cs: { I2C0: { scl: 'GPIO9', sda: 'GPIO8' } } },
+  // (the Arduino Nano ESP32, #10123, ABX00083: a u-blox NORA-W106-10B, its ESP32-S3; its pins from Arduino's data sheet
+  // (sections 12.1, 12.2) and schematic V0.3, here their GPIOs, which are what a number means in MicroPython (Arduino's own core
+  // numbers them as the Nano, D2 2); its buses, its names and its 240 MHz MicroPython's own for it (v1.29.0's
+  // ARDUINO_NANO_ESP32); SPI's SS, D10, the data sheet's; its console its USB's, so its UART0, D0 and D1, the program's; its LED
+  // on D13 (GPIO48, lit at 1, by a transistor); its RGB LED (GPIO46, GPIO0 and GPIO45, lit at 0) not live; none of its pins
+  // 5 V tolerant (the data sheet's section 11.2))
+  { id: 'nano-esp32', name: 'Arduino Nano ESP32', arch: 'esp32', chip: 'esp32s3', mcu: 'ESP32-S3', led: 'GPIO48', starterLed: 'GPIO48', clockHz: 240e6, vio: 3.3, pins: nanoEsp32Pins(), firmwares: ['py'], network: true, uarts: { UART0: { tx: 'GPIO43', rx: 'GPIO44' } },
+    spis: { SPI1: { sck: 'GPIO48', mosi: 'GPIO38', miso: 'GPIO47', ss: 'GPIO21' } }, i2cs: { I2C0: { scl: 'GPIO12', sda: 'GPIO11' } } },
   // (the ESP8266's first board, #10123: WEMOS's D1 mini V4.0.0 (www.wemos.cc/en/latest/d1/d1_mini.html), its pins the numbers
   // on its silkscreen; behavioural as the ESP32's, its machine MicroPython's esp8266 port's (core/esp8266-python.js); its
   // console UART0's, on TX and RX; its LED on GPIO2, lit at 0, its A0 up to 3.2 V, on no GPIO, an input only (WEMOS's schematic

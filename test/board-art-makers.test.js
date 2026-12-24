@@ -27,6 +27,7 @@ const ON_FIRST_USE = {
   'nano-33-ble': ['emulator-nano33', 'nano33Art'],
   blackpill: ['emulator-blackpill', 'blackPillArt'],
   'esp32c3-supermini': ['emulator-supermini', 'superMiniArt'],
+  'nano-esp32': ['emulator-nano-esp32', 'nanoEsp32Art'],
 };
 
 // a part's place in the board's length and width, 0 to 1 (x from the left, y from the top)

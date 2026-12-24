@@ -101,6 +101,11 @@ const NOTES = {
     'os seus contactos pelo número do seu GPIO, o seu LED (GPIO8, aceso a 0), e a versão genérica do MicroPython para o seu chip, a sua consola também em GPIO21 e GPIO20',
   "its BOOT and RST buttons, its pull-ups on GPIO2, GPIO8 and GPIO9, its power LED and its antenna":
     'os seus botões BOOT e RST, as suas resistências de pull-up em GPIO2, GPIO8 e GPIO9, o seu LED de alimentação e a sua antena',
+  // the Arduino Nano ESP32's (#10123)
+  "its pins by their GPIO's number or by their name on the board (Pin('D2'), Pin('A0')), its LED on D13 (GPIO48, on at 1), and MicroPython's default pins for this board":
+    "os seus pinos pelo número do seu GPIO ou pelo seu nome na placa (Pin('D2'), Pin('A0')), o seu LED no D13 (GPIO48, aceso a 1), e os pinos predefinidos do MicroPython para esta placa",
+  "its RGB LED (GPIO46, GPIO0, GPIO45), its reset button and RST pin, VIN, its flash and PSRAM, its antenna and the test points under it":
+    'o seu LED RGB (GPIO46, GPIO0, GPIO45), o seu botão de reset e o pino RST, VIN, as suas memórias flash e PSRAM, a sua antena e os pontos de teste por baixo dela',
   // (the Nano 33 BLE Rev2, #10124)
   "an Arduino Nano 33 BLE Rev2 in MicroPython, behavioural: MicroPython's WebAssembly port runs the program with Silinx's machine, its nrf port's (Pin, UART(0), Timer(1) to Timer(4), four PWM devices, the 8-bit ADC, SPI, I2C), and time; each line of Python 1 µs, a sleep its time":
     "um Arduino Nano 33 BLE Rev2 em MicroPython, comportamental: a versão WebAssembly do MicroPython corre o programa com o machine do Silinx, o da versão nrf (Pin, UART(0), Timer(1) a Timer(4), quatro dispositivos de PWM, o ADC de 8 bits, SPI, I2C), e time; cada linha de Python 1 µs, um sleep o seu tempo",

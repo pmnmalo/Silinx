@@ -176,6 +176,9 @@ SWS = [Pin(n, Pin.IN, Pin.PULL_DOWN) for n in (39, 21, 47, 48)]
   // (the ESP32-C3 SuperMini's, #10123: its LED's GPIO8 and its UART0's TX, GPIO21, left free; outputs on the two others its
   // chip reads as it starts)
   supermini: chained({ board: 'esp32c3-supermini', name: 'ESP32-C3 SuperMini', uart: 'UART1', ser: 2, srclk: 10, rclk: 9, btn: [0, 1, 3, 4], sw: [5, 6, 7, 20] }),
+  // (the Arduino Nano ESP32's, #10123: D2…D12, as the Nano 33 BLE's; its LED's D13 left free)
+  nanoesp32: chained({ board: 'nano-esp32', name: 'Arduino Nano ESP32', uart: 'UART0', ser: 'D2', srclk: 'D3', rclk: 'D4', btn: ['D5', 'D6', 'D7', 'D8'], sw: ['D9', 'D10', 'D11', 'D12'],
+    pins: { D2: 'GPIO5', D3: 'GPIO6', D4: 'GPIO7', D5: 'GPIO8', D6: 'GPIO9', D7: 'GPIO10', D8: 'GPIO17', D9: 'GPIO18', D10: 'GPIO21', D11: 'GPIO38', D12: 'GPIO47' } }),
   // (the D1 mini's, #10123: none of the pins the chip starts by, GPIO0, 2 and 15, nor its console's GPIO1 and 3, nor I²C's
   // GPIO4)
   d1mini: chainedIn({ board: 'd1-mini', name: 'LOLIN D1 mini', uart: 'UART0', ser: 13, srclk: 14, rclk: 12, load: 16, keys: 5 }),
