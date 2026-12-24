@@ -3580,6 +3580,11 @@ build folder's, `build/nodes/<id>/build/reports.json` and its files. In the Impl
 module, device and board, its utilization and timing, and its reports' links in its build folder. They are named by the top it
 was built from, a Zynq's `<module>_zynq` when Silinx writes it (#10043). Its steps' reports
 sit under them: **View Synthesis Report** under Synthesize, **View Static Timing Report** under Implement Design. A
+Spartan-3E's timing report, by the Silinx toolchain, ends with the least period of each clock (#10235,
+`packages/silinx-fpga/src/fpga/timing-bounds.js`): with its placement (each connection on its fastest route, no other net there) and
+with its logic as packed (each connection the shortest of its kind on the device), bounds proved by the period's own delays, never an
+estimate; a clock with a skew of its own (off the global lines, through a LUT) has none; `reports.json` has them too
+(`timing.clocks[].leastNs`). A
 report not made yet is said in the console. An open device summary is read again after the device's run. The MCP's
 `get_report` takes `node`, reading the same summary and reports (`GET /projects/:p/reports?node=<id>`).
 

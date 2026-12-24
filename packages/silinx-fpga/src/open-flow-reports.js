@@ -4,6 +4,7 @@
 import { bitBinary } from './fpga/s6/bitstream.js';
 import { ESTIMATE_ERROR_PERCENT, estimatePower, powerReport } from './power.js';
 import { checkCross, checkOffsets, checkPeriods, clockNamer, clockPort, parseOffsets, switchingLine, timingReport, untimedClocks } from './fpga/timing.js';
+import { boundsText } from './fpga/timing-bounds.js';
 import { timingPaths } from './fpga/timing-paths.js';
 import { besideCapture, metOnTimed, untimedLine } from './timing-untimed.js';
 import { pinsUcf } from './ucf.js';
@@ -14,7 +15,7 @@ import { StepError } from './open-flow-core.js';
 export const PATHS = 20;
 
 /** { bitfile, runFpgaView, runPins, runPower, runTiming } of runOpenFlow (routedText(): the routed design's XDL, read
- *  again from an earlier run by routedOrEarlier, #2384). reports: the family's { analyze, switching, model, bitstream }
+ *  again from an earlier run by routedOrEarlier, #2384). reports: the family's { analyze, bounds (optional), switching, model, bitstream }
  *  (open-flow-backends.js, #2360). */
 export function mountFlowReports(ctx) {
   const {
@@ -36,7 +37,9 @@ export function mountFlowReports(ctx) {
     const switching = reports.switching(design, constraints);
     const checks = [...periods, ...switching, ...cross, ...offsets];
     const clockName = clockNamer(design, sta), lines = timingReport(sta, checks, clockName);
-    report.files.timing = io.write('open/timing.txt', `Static timing analysis of ${top} (Silinx toolchain, delay model of ${reports.model})\n\n${lines.join('\n')}\n`);
+    // (#10235: the Spartan-3E's: how far each period is from the least it could be)
+    const bounds = reports.bounds?.(design, io.device(), sta) ?? [], leastOf = new Map(bounds.map(b => [b.clock, b]));
+    report.files.timing = io.write('open/timing.txt', `Static timing analysis of ${top} (Silinx toolchain, delay model of ${reports.model})\n\n${[...lines, ...(bounds.length ? ['', ...boundsText(bounds, clockName)] : [])].join('\n')}\n`);
     // (#3178: the slowest paths, stage by stage, back to the source lines: the timing report's Paths panel, the MCP's timing_paths)
     // (the netlist this run routed, its top the synthesis's: a logic analyzer's wrapper, #3176; else the build folder's)
     const json = ctx.netlistText?.() ?? io.read(`open/${top}.json`);
@@ -65,7 +68,8 @@ export function mountFlowReports(ctx) {
     report.timing = {
       met: nErr === 0, timingErrors: nErr, score: null,
       minPeriodNs: worst ? +worst.toFixed(3) : null, maxFreqMHz: worst ? +(1000 / worst).toFixed(3) : null,
-      clocks: sta.clocks.map(c => ({ clock: c.clock, port: clockPort(design, c.clock), minPeriodNs: +c.period.toFixed(3), maxFreqMHz: +(1000 / c.period).toFixed(3) })),
+      clocks: sta.clocks.map(c => ({ clock: c.clock, port: clockPort(design, c.clock), minPeriodNs: +c.period.toFixed(3), maxFreqMHz: +(1000 / c.period).toFixed(3),
+        ...(leastOf.has(c.clock) && { leastNs: { placement: +leastOf.get(c.clock).placement.toFixed(3), logic: +leastOf.get(c.clock).logic.toFixed(3) } }) })),
       constraints: [...periods.filter(c => !c.missing).map(c => ({ name: `PERIOD ${c.port}${c.via ? ` ${c.via}` : ''}`, constraint: `PERIOD ${c.constraint ?? c.required} ns on ${c.port}${c.via ? `, ${c.via}` : ''}`, required: c.required,
         // (no path between two flip-flops of its clock, #1103: no period to give)
         minPeriodNs: c.noPaths ? null : +c.period.toFixed(3), maxFreqMHz: c.noPaths ? null : +(1000 / c.period).toFixed(3), timingErrors: c.met ? 0 : 1, slackNs: +c.slack.toFixed(3) })),

@@ -187,6 +187,18 @@ Path** marks the source lines the path's logic comes from, in their editors; the
 are generated from; and its sites and nets in the FPGA view when it is open. A slow path leads back to the line, or
 the state, that makes it slow.
 
+On the Spartan-3E with the Silinx toolchain, the report ends with **the least period** each clock could have (#10235), by the
+same delays:
+
+- *with this placement*: every connection on its fastest route, as if no other net were there. The rest is the routing's.
+- *with this logic as packed*: every connection the shortest of its kind on the device, wherever the slices are. The rest is
+  the placement's and the routing's.
+
+A constraint under the first needs another placement; one under the second needs other logic: a register in the middle of a
+long path, or a simpler path. Neither says that the least can be reached, and a period over it is no fault: the
+implementation aims at the constraint, not at the shortest period. A clock that reaches its flip-flops through general routing or
+through a LUT has none given.
+
 ## Power
 
 *Generate Text Power Report* writes an estimate of the design's power (`build/<top>.pwr`, laid out as XPower's): the

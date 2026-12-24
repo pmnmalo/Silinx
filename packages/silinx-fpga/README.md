@@ -65,7 +65,7 @@ Three entries; a name they do not export is the package's own and may change in 
   `StepError`), the synthesis (`synthesizeVerilog`), the netlist and the constraints in (`readYosysJson`,
   `parseUcf`), the implementation's steps for a flow of one's own (`pack`, `bitgen`), the placed
   and routed design and the bitstream out (`parseXdl`, `writeXdl`, `readBit`), the reports (`analyzeTiming`,
-  `timingReport`, `estimatePower`, `powerReport`), the devices and bit databases from their files' contents
+  `timingReport`, `periodBounds`, `estimatePower`, `powerReport`), the devices and bit databases from their files' contents
   (`loadDevice`, `makeBitDb`), the parts (`familyOfPart`, `resourcesOf`).
 - `silinx-fpga/parts` (`src/parts.js`): the light part of it, for an interface that shows a design and its board
   and loads the toolchain only when it runs: the parts (`familyOfPart`, `resourcesOf`), the constraints

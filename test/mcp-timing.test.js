@@ -114,6 +114,10 @@ test('timing_paths on blinky after run_process timing: the timing report\'s crit
   assert.deepEqual(run.data.warnings, []);
   const report = (await ok('get_report', { project: 'b1', report: 'timing' })).text;
   const period = +/^clock \S+: minimum period (\d+\.\d+) ns/m.exec(report)[1];
+  // (#10235: the least period in it, the Spartan-3E's)
+  const least = /^clock clk: (\d+\.\d{3}) ns\n {2}with this placement, .*: never under (\d+\.\d{3}) ns\n {2}with this logic as packed, .*: never under (\d+\.\d{3}) ns$/m.exec(report);
+  assert.equal(+least[1], period);
+  assert.ok(+least[1] >= +least[2] && +least[2] >= +least[3] && +least[3] > 0, least[0]);
   const list = await ok('timing_paths', { project: 'b1', count: 20 });
   assert.equal(list.data.paths.length, 20);
   assert.equal(list.data.paths[0].period, period);
