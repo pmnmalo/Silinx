@@ -24,7 +24,6 @@ const DIFFERENCES = {
   17: 'bytes, and the text of a file that is not UTF-8: the browser\'s storage keeps text only',
   18: 'a deleted project or file: no .trash in the browser\'s storage',
   22: 'a step that fails halfway: what is left (the rows of failures)',
-  23: 'a project of before whose device\'s folder is there, empty: never moved in the folder, said again at each opening (the server\'s #7298)',
   26: 'a hidden file, or a folder that holds one, deleted: in the browser\'s storage alone, where one of before could not be removed otherwise',
 };
 
@@ -327,10 +326,11 @@ row('a damaged project deleted', async (place) => { await place.put('d/silinx.js
 // ---- a project of before
 const OLD = { device: { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' }, board: 'basys2', top: 'a', simTop: '', files: [{ path: 'src/a.vhd', lang: 'vhdl', role: 'design' }], constraints: 'constraints/top.ucf', stimuli: {}, impl: {} };
 // the project `name` opened as an earlier Silinx left it, in place of the one there: its files, what its opening said, what it is
-async function opened({ ops, put, disk }, name) {
+async function opened({ ops, put, disk }, name, more = {}) {
   for (const f of Object.keys(await disk()).filter((x) => x.startsWith(`${name}/`))) await put(f, null);
   await put(`${name}/src/a.vhd`, VHDL);
   await put(`${name}/constraints/top.ucf`, 'NET "x" LOC = "B8";\n');
+  for (const [f, text] of Object.entries(more)) await put(`${name}/${f}`, text);
   await put(`${name}/silinx.json`, JSON.stringify({ name, ...OLD }));
   const { moved } = await ops.open(name), again = await ops.open(name), d = await disk();
   return [Object.keys(d).filter((f) => f.startsWith(`${name}/`) && !/\/\./.test(f)).sort(), moved, again.moved ?? null, [again.top, again.board, again.constraints, again.files.map((f) => f.path).join()], JSON.parse(d[`${name}/silinx.json`]).version ?? 1];
@@ -339,9 +339,11 @@ const movedOld = (name) => [[`${name}/basys2/constraints/a.ucf`, `${name}/basys2
   `Project "${name}": its files moved into its device's folder, basys2/ (constraints, src), its version before kept.\nProject "${name}": basys2: its constraints file basys2/constraints/top.ucf renamed basys2/constraints/a.ucf, its top a's (a constraints file per top module, #8302), its version before kept.`,
   null, ['a', 'basys2', 'basys2/constraints/a.ucf', 'basys2/src/a.vhd'], 7];
 row('a project of before (format 1, its files at its root) opened: moved, the same project', async (place) => { await place.ops.create({ name: 'old', start: 'circuit' }); return opened(place, 'old'); }, movedOld('old'));
-const STUCK = 'ERROR: Project "p": its files not moved into its device\'s folder, basys2/ (\'basys2/constraints\' already exists): left as they were, its version before kept.';
-row('a project of before, its device\'s folder there with nothing in it, opened', (place) => opened(place, 'p'), differs(23, { server: movedOld('p'), browser: movedOld('p'),
-  folder: [['p/bench.circ.json', 'p/constraints/top.ucf', 'p/silinx.json', 'p/src/a.vhd'], STUCK, STUCK, ['a', 'basys2', 'constraints/top.ucf', 'src/a.vhd'], 1] }));
+row('a project of before, its device\'s folder there with nothing in it, opened', (place) => opened(place, 'p'), movedOld('p'));
+for (const file of ['constraints/mine.txt', 'constraints/.keep']) row(`a project of before, its device's folder with a file in it (${file}), opened: the file left there`, async (place) => {
+  await opened(place, 'p', { [`basys2/${file}`]: 'mine' });
+  const d = await place.disk(); return [d[`p/basys2/${file}`], Object.keys(d).filter((f) => /a\.vhd$/.test(f)).length];
+}, ['mine', 1]);
 
 // ---- two writers
 const C = (x) => `src/${x}.vhd vhdl design`;
