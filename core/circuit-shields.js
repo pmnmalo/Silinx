@@ -34,7 +34,7 @@ export const MFS = {
   contacts: MFS_BUTTONS.map(([, a], i) => ({ a: n(a), b: n('GND'), input: i, when: true })),
   pulls: MFS_BUTTONS.map(([, a]) => ({ pin: n(a), value: '1' })),
   lamps: MFS_LEDS.map(([name, k]) => ({ name, a: n('5V'), k: n(k), color: 'red' })),
-  // (its board, 2.15 x 2.1 inch: from the Uno's power jack's right to its right edge; core/circuit-boards.js's grid)
+  // (its board, 2.15 x 2.1 inch: from the Uno's power jack's right to its right edge at its headers, 2.6 inch; core/circuit-boards.js's grid)
   size: { x0: -2.9, y0: -1, x1: 18.6, y1: 20 },
 };
 

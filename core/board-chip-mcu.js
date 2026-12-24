@@ -172,7 +172,7 @@ export const MCU_CHIP = {
       PC4: ['SDA'], PC5: ['SCL'], VCC: ['5V'], AVCC: ['5V'], AREF: ['AREF'], GND: ['GND'] },
     points: {
       // (its LED L, its USB serial chip's pins on its right edge, its reset button, its 16 MHz resonator by the chip)
-      L: { x: 223.2, y: 70, dir: 'out' }, '16U2 TX': { x: 154, y: 100, dir: 'io', exit: 'bottom', via: [{ v: 183 }] },
+      L: { x: 205.2, y: 70, dir: 'out' }, '16U2 TX': { x: 154, y: 100, dir: 'io', exit: 'bottom', via: [{ v: 183 }] },
       '16U2 RX': { x: 154, y: 112, dir: 'io', exit: 'bottom', via: [{ v: 186 }] },
       'RESET button': { x: 52, y: 25, dir: 'in', exit: 'bottom', via: [{ v: 180 }] }, XTAL1: { x: 353.8, y: 318, dir: 'in' }, XTAL2: { x: 373.1, y: 318, dir: 'in' },
     },

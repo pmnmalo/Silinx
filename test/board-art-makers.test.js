@@ -5,13 +5,18 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import './ui/core-hooks.js';
 import { MCU_CHIP } from '../core/board-chip-mcu.js';
-import { BOARD_ART } from '../core/circuit-boards.js';
-import { mcuBoard } from '../core/bench-doc.js';
+import { BOARD_ART, BOARD_PARTS } from '../core/circuit-boards.js';
+import { mcuBoard, mcuType } from '../core/bench-doc.js';
+import { BOARDS } from '../core/boards.js';
 
 const { arduinoArt } = await import('../web/js/emulator-arduino.js');
 const { picoArt } = await import('../web/js/emulator-pico.js');
 const { stm32Art } = await import('../web/js/emulator-stm32.js');
 const { esp32BoardArt } = await import('../web/js/emulator-esp32.js');
+const { msp430Art } = await import('../web/js/emulator-msp430.js');
+const { microbitArt } = await import('../web/js/emulator-microbit-art.js');
+const { explorerArt } = await import('../web/js/emulator-explorer.js');
+const { boardDrawing } = await import('../web/js/circuit-draw-board.js');
 
 // a part's place in the board's length and width, 0 to 1 (x from the left, y from the top)
 const at = (id, name) => { const p = MCU_CHIP[id].points[name], a = BOARD_ART[id]; return [p.x / a.w, p.y / a.h]; };
@@ -79,4 +84,47 @@ test('#9775 the Blue Pill: two photos that agree (stm32-base.org\'s top view, th
   // (the SWD header from the top: GND, CLK, IO, 3.3)
   assert.ok(at(id, 'BOOT1 jumper')[1] > at(id, 'BOOT0 jumper')[1] && at(id, 'SWD IO')[1] > at(id, 'SWD CLK')[1]);
   for (const [n, p] of Object.entries(MCU_CHIP[id].points)) assert.ok(drawn(a.art, [p.x, p.y]), `${n}: on its part's drawing`);
+});
+
+test('#10296 the Arduino Uno\'s headers: Arduino\'s full pinout of it (A000066-full-pinout.pdf, drawn to scale), inches from its USB\'s edge', () => {
+  const a = BOARD_ART['arduino-uno'], part = BOARD_PARTS.find((d) => d.type === 'arduino-uno');
+  const inch = (name) => (a.pin1[0] + part.pins.find((p) => p.name === name).dx * a.pitch) / 180;
+  for (const [name, x] of [['SCL', 0.74], ['D13', 1.14], ['D8', 1.64]]) assert.ok(Math.abs(inch(name) - x) < 0.005, `${name}: ${inch(name)}, not ${x}`);
+  // (after the gap of 0.16 inch, the grid's 0.2: at most 0.04 inch to the right)
+  for (const [name, x] of [['D7', 1.8], ['D0', 2.5], ['IOREF', 1.2], ['VIN', 1.8], ['A0', 2], ['A5', 2.5]]) assert.ok(inch(name) - x > -0.005 && inch(name) - x < 0.045, `${name}: ${inch(name)}, not ${x}`);
+  // (its LED L, by D13, where Show inside wires it)
+  assert.ok(Math.abs(arduinoArt(mcuBoard('arduino-uno')).l.x - MCU_CHIP['arduino-uno'].points.L.x) < 0.01);
+});
+
+// a rect's or a path's corners (its curves' ends), and whether a point is inside them
+const corners = (tag) => {
+  const n = (k) => Number(new RegExp(` ${k}="([-\\d.]+)"`).exec(tag)?.[1] ?? 0);
+  if (tag.startsWith('<rect')) { const [x, y, w, h] = ['x', 'y', 'width', 'height'].map(n); return [[x, y], [x + w, y], [x + w, y + h], [x, y + h]]; }
+  const out = []; let x = 0, y = 0;
+  for (const [, c, args] of / d="([^"]+)"/.exec(tag)[1].matchAll(/([A-Za-z])([^A-Za-z]*)/g)) {
+    const v = (args.match(/-?[\d.]+/g) ?? []).map(Number);
+    if (c === 'Z') continue;
+    assert.ok('MLHVQA'.includes(c), `a path's ${c}`);
+    if (c === 'H') [x] = v; else if (c === 'V') [y] = v; else [x, y] = v.slice(-2);
+    out.push([x, y]);
+  }
+  return out;
+};
+const inside = (p, x, y) => p.reduce((r, [x1, y1], i) => { const [x0, y0] = p.at(i - 1); return (y1 > y) !== (y0 > y) && x < ((x0 - x1) * (y - y1)) / (y0 - y1) + x1 ? !r : r; }, false);
+
+test('#10296 no pin of a board is off its drawing\'s PCB, on every board drawn', async () => {
+  const off = [], seen = new Set();
+  for (const d of BOARD_PARTS) {
+    const id = d.art ?? d.board, a = BOARD_ART[id], b = mcuBoard(d.board), fpga = await boardDrawing(id);
+    const art = fpga ? fpga[0](BOARDS.find((q) => q.id === d.board)) : id === 'explorer-1632' ? explorerArt() : id === 'microbit-v2' ? microbitArt({ breakout: true }).art
+      : (b.arch === 'esp32' ? esp32BoardArt(id) : b.arch === 'msp430' ? msp430Art(id) : mcuType(b) === 'rp2040' ? picoArt(id) : b.arch === 'avr' ? arduinoArt(b) : stm32Art(id)).art;
+    // (its PCB: what is filled with its pattern, both boards of the iCEBreaker's; else its first shape; the Atlys's VmodBB beside it and
+    // the micro:bit's breakout too)
+    const shapes = [...art.matchAll(/<(?:rect|path) [^>]*>/g)].map((m) => m[0]), named = shapes.filter((s) => /fill="url\(#\w*pcb\)/.test(s));
+    const pcb = [...(named.length ? named : shapes.slice(0, 1)), ...shapes.filter((s) => (id === 'atlys' && s.includes('width="218" height="310"')) || s.includes('--mb-breakout'))].map(corners);
+    for (const p of d.pins) { const x = a.pin1[0] + p.dx * a.pitch, y = a.pin1[1] + p.dy * a.pitch; if (!pcb.some((q) => inside(q, x, y))) off.push(`${d.type} ${p.name}`); }
+    seen.add(id);
+  }
+  assert.deepEqual(off, []);
+  assert.deepEqual(Object.keys(BOARD_ART).filter((id) => !seen.has(id)), [], 'every drawing seen');
 });
