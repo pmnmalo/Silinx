@@ -551,9 +551,14 @@ test('#8117 pages.yml: a stuck deployment tried once more, both within the deplo
 // (#8474) ci.yml's comment on the unit tests' parts says as many as its matrix runs
 test('#8474 ci.yml: the unit tests\' parts its comment says, its matrix\'s', () => {
   const yml = read('ci.yml');
-  const n = /\n        shard: \[([\d, ]+)\]\n/.exec(yml)[1].split(',').length;
+  const unit = /\n  unit:\n[\s\S]*?\n    steps:\n/.exec(yml)[0];
+  const n = /\n        shard: \[([\d, ]+)\]\n/.exec(unit)[1].split(',').length;
+  // (#10331: the parts more that a system has alone, the matrix's include)
+  const more = os => [...unit.matchAll(/\n {10}- \{ os: ([\w-]+), shard: \d+ \}/g)].filter(m => m[1] === os).length;
   const words = { 6: 'six', 7: 'seven', 8: 'eight', 9: 'nine', 10: 'ten' };
   const said = /on Linux all of them in (\w+) parts/.exec(yml)[1];
-  assert.equal(said, words[n]);
-  for (const os of ['Windows', 'macOS']) assert.match(yml, new RegExp(`on ${os} in ${words[n]} too`), os);
+  assert.equal(said, words[n + more('ubuntu-latest')]);
+  for (const os of ['Windows', 'macOS']) assert.match(yml, new RegExp(`on ${os} in ${words[n + more(`${os.toLowerCase()}-latest`)]} \\(`), os);
+  // and the parts each system divides its files into (PARTS, the job's name) are as many as run
+  for (const at of ['PARTS: ', '/']) assert.ok(yml.includes(`${at}\${{ matrix.os == 'ubuntu-latest' && ${n + more('ubuntu-latest')} || ${n} }}`), at);
 });
