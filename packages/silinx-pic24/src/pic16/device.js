@@ -2,7 +2,7 @@
 // four banks with their registers seen from more than one, each special function register's reset values and writable
 // bits. The PIC16F877A's from the PIC16F87XA's data sheet (DS39582C): figures 2-1 and 2-3, table 2-1, table 14-6 and each
 // register's own figure; the PIC16F627A's, PIC16F628A's and PIC16F648A's from theirs (DS40044, below), and the PIC16F88's
-// (DS30487D, below).
+// (DS30487D, below); the PIC12F629's and PIC12F675's (DS41190G, below).
 //
 // An unknown value ('x' in the data sheet: the RAM, TMR0, the ports' latches after a power-on) is 0 here.
 
@@ -189,28 +189,73 @@ const F88_SFRS = [
   [0x18d, 'EECON2', 0x00, 0x00, 0],    // (not a physical register: it reads as 0)
 ];
 
+// The PIC12F675 (DS41190G figure 2-2, table 2-1; the bits another reset leaves: table 9-7), and the PIC12F629, the same with no
+// A/D converter. Two banks: the data sheet reserves RP1 and IRP, and what they would reach holds nothing here but the core's
+// registers.
+const F675_SFRS = [
+  [0x01, 'TMR0', 0x00, 0xff, 0xff],
+  [0x02, 'PCL', 0x00, 0xff, 0],
+  [0x03, 'STATUS', 0x18, 0xe7, 0xff],
+  [0x04, 'FSR', 0x00, 0xff, 0xff],
+  [0x05, 'GPIO', 0x00, 0x3f, 0x3f],
+  [0x0a, 'PCLATH', 0x00, 0x1f, 0],
+  [0x0b, 'INTCON', 0x00, 0xff, 0x01],
+  [0x0c, 'PIR1', 0x00, 0xc9, 0],
+  [0x0e, 'TMR1L', 0x00, 0xff, 0xff],
+  [0x0f, 'TMR1H', 0x00, 0xff, 0xff],
+  [0x10, 'T1CON', 0x00, 0x7f, 0x7f],
+  [0x19, 'CMCON', 0x00, 0x1f, 0],      // (COUT read-only)
+  [0x1e, 'ADRESH', 0x00, 0xff, 0xff],
+  [0x1f, 'ADCON0', 0x00, 0xcf, 0],
+  [0x81, 'OPTION_REG', 0xff, 0xff, 0],
+  [0x85, 'TRISIO', 0x3f, 0x37, 0],     // (GP3 an input only)
+  [0x8c, 'PIE1', 0x00, 0xc9, 0],
+  [0x8e, 'PCON', 0x01, 0x03, 0xff],
+  [0x90, 'OSCCAL', 0x80, 0xfc, 0],
+  [0x95, 'WPU', 0x37, 0x37, 0],
+  [0x96, 'IOC', 0x00, 0x3f, 0],
+  [0x99, 'VRCON', 0x00, 0xaf, 0],
+  [0x9a, 'EEDATA', 0x00, 0xff, 0],
+  [0x9b, 'EEADR', 0x00, 0x7f, 0],
+  [0x9c, 'EECON1', 0x00, 0x0f, 0x08],
+  [0x9d, 'EECON2', 0x00, 0x00, 0],     // (not a physical register: it reads as 0)
+  [0x9e, 'ADRESL', 0x00, 0xff, 0xff],
+  [0x9f, 'ANSEL', 0x0f, 0x7f, 0],
+];
+const WITH_ADC = ['ADRESH', 'ADCON0', 'ADRESL', 'ANSEL'];
+const F629_SFRS = F675_SFRS.filter(([, name]) => !WITH_ADC.includes(name)).map(([a, name, v, w, k]) => [a, name, v, name === 'PIR1' || name === 'PIE1' ? 0x89 : w, k]);
+
+/** What a port is called: its register, its TRIS, its pins' first letters. */
+export const portNames = (p) => (p === 'GPIO' ? { port: 'GPIO', tris: 'TRISIO', pin: 'GP' } : { port: `PORT${p}`, tris: `TRIS${p}`, pin: `R${p}` });
+
 /** A chip: its register file (map: the 512 addresses, each the first address of what it holds, or NOWHERE; sfrs: the
  *  special function registers' addresses; por, writable, kept: its rows' columns by address; names: a register's address
  *  by its name), flashWords (a power of two: the program counter wraps around them), eepromBytes, older (it has the older family's OPTION and TRIS), configuration (its
  *  configuration word's kind, config.js), lvpPin (low-voltage programming's), and where its peripherals are: ports (how
- *  many pins each has), openDrain (its pin whose 1 is released), inputOnly, analogPins, analogBy (the register that makes them
+ *  many pins each has: portNames), openDrain (its pin whose 1 is released), inputOnly, analogPins, analogBy (the register that makes them
  *  analog), timer1 (its clock's pin, its crystal's other one), ccps (other: the pin its configuration word may give it), usart
  *  (its pins), adc (its references' field, null without one), mssp (whether it is emulated), comparators (their CMIF's
  *  register and bit, their reference's register and the bit that puts it on RA2; null: not emulated), eeprom (its EEIF's
  *  register and bit, and EECON1's EEPGD, 0 where there is none), internalOscillator (what chooses its frequency, clock.js;
- *  null without one), wdt (its period's register, null: fixed). */
-function chip(name, { sfrs, gpr, ...rest }) {
+ *  null without one), wdt (its period's register, null: fixed; timeOut: then its typical value in ps, 18 ms without one), oscillatorPins (the clock's in and out), interruptPin (INT's),
+ *  timer0 (its clock's pin), pulls (the port with the weak pull-ups and the change interrupt; by, change: the registers that
+ *  choose their pins, null: all, and the port's 7 to 4), shared (the general purpose registers seen from every bank it has,
+ *  `banks`), calibrated (its program memory's last word is the factory's: a RETLW with OSCCAL's value). */
+function chip(name, { sfrs, gpr, banks = 4, shared = [0x70, 0x7f], calibrated = false, ...rest }) {
   const map = new Int16Array(0x200).fill(NOWHERE), writable = new Uint8Array(0x200), por = new Uint8Array(0x200);
   const kept = new Uint8Array(0x200), names = {};
   for (const [lo, hi] of gpr) for (let a = lo; a <= hi; a++) { map[a] = a; writable[a] = 0xff; }
   for (const [a, reg, v, w, k] of sfrs) { map[a] = a; por[a] = v; writable[a] = w; kept[a] = k; names[reg] = a; }
   for (const a of EVERY_BANK) for (let b = 1; b < 4; b++) map[a + 0x80 * b] = a;
-  for (const a of TWO_BANKS) map[a + 0x100] = a;
-  for (let a = 0x70; a <= 0x7f; a++) for (let b = 1; b < 4; b++) map[a + 0x80 * b] = a;
-  return { name, ...rest, map, sfrs: sfrs.map(([a]) => a), por, writable, kept, names };
+  if (banks === 4) for (const a of TWO_BANKS) map[a + 0x100] = a;
+  for (let a = shared[0]; a <= shared[1]; a++) for (let b = 1; b < banks; b++) map[a + 0x80 * b] = a;
+  return { name, ...rest, banks, shared, calibrated, map, sfrs: sfrs.map(([a]) => a), por, writable, kept, names };
 }
 
+// (where the pull-ups, INT, Timer0's clock and the oscillator are on the chips with a PORTB)
+const PORTB_IO = { interruptPin: 'RB0', timer0: 'RA4', pulls: { port: 'B', by: null, change: null }, oscillatorPins: { in: 'RA7', out: 'RA6' } };
 const F877A_IO = {
+  ...PORTB_IO,
   ports: { A: 6, B: 8, C: 8, D: 8, E: 3 }, openDrain: 'RA4', inputOnly: null, analogBy: 'ADCON1',
   analogPins: ['RA0', 'RA1', 'RA2', 'RA3', 'RA5', 'RE0', 'RE1', 'RE2'],
   timer1: { clock: 'RC0', crystal: 'RC1' }, ccps: [{ n: 1, pin: 'RC2' }, { n: 2, pin: 'RC1' }], usart: { tx: 'RC6', rx: 'RC7' },
@@ -218,6 +263,7 @@ const F877A_IO = {
 };
 // (DS40044G tables 5-1 and 5-3, register 10-1, section 7.2)
 const F62XA_IO = {
+  ...PORTB_IO,
   ports: { A: 8, B: 8 }, openDrain: 'RA4', inputOnly: 'RA5', analogBy: 'CMCON', analogPins: ['RA0', 'RA1', 'RA2', 'RA3'],
   timer1: { clock: 'RB6', crystal: 'RB7' }, ccps: [{ n: 1, pin: 'RB3' }], usart: { tx: 'RB2', rx: 'RB1' },
   adc: null, mssp: false, comparators: { flag: ['PIR1', 0x40], reference: 'VRCON', output: 'VROE' }, eeprom: { flag: ['PIR1', 0x80], selects: 0 },
@@ -225,10 +271,18 @@ const F62XA_IO = {
 };
 // (DS30487D tables 5-1 and 5-3, registers 12-1, 12-3 and 15-1, section 7.6: RA4 a full CMOS output, CCP1 on RB0 or RB3)
 const F88_IO = {
+  ...PORTB_IO,
   ports: { A: 8, B: 8 }, openDrain: null, inputOnly: 'RA5', analogBy: 'ANSEL', analogPins: ['RA0', 'RA1', 'RA2', 'RA3', 'RA4', 'RB6', 'RB7'],
   timer1: { clock: 'RB6', crystal: 'RB7' }, ccps: [{ n: 1, pin: 'RB0', other: 'RB3' }], usart: { tx: 'RB5', rx: 'RB2' },
   adc: 'VCFG', mssp: false, comparators: { flag: ['PIR2', 0x40], reference: 'CVRCON', output: 'CVROE' }, eeprom: { flag: ['PIR2', 0x10], selects: 0x80 },
   internalOscillator: 'OSCCON', wdt: 'WDTCON',
+};
+// (DS41190G table 1-1, registers 3-3, 3-4 and 5-1, section 3.3: T1G gates Timer1; its oscillator only on the internal clock)
+const F675_IO = {
+  ports: { GPIO: 6 }, openDrain: null, inputOnly: 'GP3', interruptPin: 'GP2', timer0: 'GP2', pulls: { port: 'GPIO', by: 'WPU', change: 'IOC' },
+  oscillatorPins: { in: 'GP5', out: 'GP4' }, timer1: { clock: 'GP5', crystal: 'GP4', gate: 'GP4', internalOnly: true }, ccps: [], usart: null, mssp: false,
+  comparators: { flag: ['PIR1', 0x08], reference: 'VRCON', output: null, single: true }, eeprom: { flag: ['PIR1', 0x80], selects: 0 },
+  internalOscillator: 'OSCCAL', wdt: null, timeOut: 17e9,
 };
 const F62XA = { sfrs: F62XA_SFRS, configuration: 'F62XA', older: true, lvpPin: 'RB4', ...F62XA_IO };
 export const PIC16F877A = chip('PIC16F877A', { sfrs: F877A_SFRS, gpr: F877A_GPR, flashWords: 0x2000, eepromBytes: 256, configuration: 'F87XA', lvpPin: 'RB3', ...F877A_IO });
@@ -238,3 +292,7 @@ export const PIC16F628A = chip('PIC16F628A', { ...F62XA, gpr: [[0x20, 0x7f], [0x
 export const PIC16F648A = chip('PIC16F648A', { ...F62XA, gpr: [[0x20, 0x7f], [0xa0, 0xef], [0x120, 0x16f]], flashWords: 0x1000, eepromBytes: 256 });
 // (table 1-1: 368 bytes of RAM, where the PIC16F877A has its own)
 export const PIC16F88 = chip('PIC16F88', { sfrs: F88_SFRS, gpr: F877A_GPR, flashWords: 0x1000, eepromBytes: 256, configuration: 'F88', lvpPin: 'RB3', ...F88_IO });
+// (table 1-1: 64 bytes of RAM, the same in both banks)
+const F675 = { ...F675_IO, gpr: [[0x20, 0x5f]], banks: 2, shared: [0x20, 0x5f], calibrated: true, flashWords: 0x400, eepromBytes: 128, lvpPin: null };
+export const PIC12F629 = chip('PIC12F629', { ...F675, sfrs: F629_SFRS, configuration: 'F629', analogBy: 'CMCON', analogPins: ['GP0', 'GP1'], adc: null });
+export const PIC12F675 = chip('PIC12F675', { ...F675, sfrs: F675_SFRS, configuration: 'F675', analogBy: 'ANSEL', analogPins: ['GP0', 'GP1', 'GP2', 'GP4'], adc: 'ANSEL' });

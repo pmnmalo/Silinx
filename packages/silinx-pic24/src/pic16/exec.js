@@ -111,7 +111,7 @@ function controlOp(cpu, op) {
 const LOADS = { 0x0062: 0x81, 0x0065: 0x85, 0x0066: 0x86 };   // (OPTION_REG, TRISA, TRISB, whatever the bank)
 const OLDER = { 0x0062: 'OPTION', 0x0065: 'TRIS PORTA', 0x0066: 'TRIS PORTB', 0x0067: 'TRIS PORTC' };
 function unknown(cpu, op) {
-  const what = OLDER[op] && !cpu.device.older ? `${OLDER[op]} is not in the PIC16F87XA's instruction set` : 'no instruction has this opcode';
+  const what = OLDER[op] && !cpu.device.older ? `${OLDER[op]} is not in the ${cpu.device.name.startsWith('PIC16F87') ? 'PIC16F87XA' : cpu.device.name}'s instruction set` : 'no instruction has this opcode';
   const h = (v, n) => v.toString(16).toUpperCase().padStart(n, '0');
   cpu.say('warning', `PC 0x${h(cpu.pc, 4)}: ${what} (0x${h(op, 4)}): done as a NOP`, `opcode-${op}`);
 }

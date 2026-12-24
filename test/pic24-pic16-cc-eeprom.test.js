@@ -7,18 +7,20 @@ import { compile } from '../packages/silinx-pic24/src/pic16/cc/index.js';
 import { Pic16Node, device } from '../packages/silinx-pic24/src/pic16/index.js';
 import { built, errorsOf, said } from './pic24-pic16-cc-lib.mjs';
 
-const CHIPS = ['PIC16F877A', 'PIC16F628A', 'PIC16F627A', 'PIC16F648A', 'PIC16F88'], MS = 1e9;
+const CHIPS = ['PIC16F877A', 'PIC16F628A', 'PIC16F627A', 'PIC16F648A', 'PIC16F88', 'PIC12F629', 'PIC12F675'], MS = 1e9;
 const CONFIG = '#include <xc.h>\n#pragma config WDTE = OFF, LVP = OFF\n';
+// (the PIC12F629 and PIC12F675 have no low-voltage programming)
+const configOf = (chip) => (chip.startsWith('PIC12') ? CONFIG.replace(', LVP = OFF', '') : CONFIG);
 const started = (source, chip = 'PIC16F877A') => {
-  const r = built(CONFIG + source, { chip }), node = new Pic16Node({ hex: r.hex, device: device[chip], fosc: 4e6 }), { cpu } = node.mcu;
+  const r = built(configOf(chip) + source, { chip }), node = new Pic16Node({ hex: r.hex, device: device[chip], fosc: 4e6 }), { cpu } = node.mcu;
   return { r, node, cpu, get: (name) => cpu.mem[r.variables[name].addr], bytes: node.mcu.eeprom.bytes, log: () => node.messages().map((m) => m.text) };
 };
 const until = (x, ms) => { x.node.run(ms * MS); return x; };
 
 test('#10325 __EEPROM_DATA: 8 bytes each, from address 0, of every source, in the .hex; the simulated chip starts with them, the others erased', () => {
-  const files = { 'a.c': `${CONFIG}#define K 7\n__EEPROM_DATA(1, 2, 3, 'a', K + 1, 0xFF, -1, 0);\nvoid main(void) { for (;;); }`, 'b.c': '#include <xc.h>\n__EEPROM_DATA(9, 0, 0, 0, 0, 0, 0, 8);\n' };
+  const files = (chip) => ({ 'a.c': `${configOf(chip)}#define K 7\n__EEPROM_DATA(1, 2, 3, 'a', K + 1, 0xFF, -1, 0);\nvoid main(void) { for (;;); }`, 'b.c': '#include <xc.h>\n__EEPROM_DATA(9, 0, 0, 0, 0, 0, 0, 8);\n' });
   for (const chip of CHIPS) {
-    const r = built(files, { chip }), node = new Pic16Node({ hex: r.hex, device: device[chip], fosc: 4e6 });
+    const r = built(files(chip), { chip }), node = new Pic16Node({ hex: r.hex, device: device[chip], fosc: 4e6 });
     const all = [1, 2, 3, 97, 8, 255, 255, 0, 9, 0, 0, 0, 0, 0, 0, 8];
     assert.deepEqual([r.eeprom, [...node.mcu.eeprom.bytes.slice(0, 17)], node.messages()], [all, [...all, 0xff], []], chip);
   }

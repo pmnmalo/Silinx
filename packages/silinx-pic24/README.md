@@ -190,6 +190,15 @@ And the PIC16F88 (`device.PIC16F88`), from its data sheet (DS30487D), checked ag
 - not modelled: the SSP, OSCTUNE, Timer1's oscillator as the device's clock, the program memory's access by EECON1 (each said),
   capture and compare, the two-speed start-up, the fail-safe clock monitor. Its data sheet leaves IOFS at 31.25 kHz open: 0 here.
 
+And the PIC12F629 and PIC12F675 (`device.PIC12F629`, `device.PIC12F675`), from their data sheet (DS41190G), checked against that only:
+
+- modelled: GPIO (GP3 an input or MCLR, GP4 and GP5 the oscillator's by the configuration word), its pull-ups (WPU) and its change
+  interrupt (IOC) a pin each, INT and Timer0's clock on GP2, Timer1 with its gate (T1G, GP4), the comparator and its reference,
+  the PIC12F675's A/D converter (four channels, GP1 as its reference), the data EEPROM, the internal oscillator, the watchdog, Sleep;
+- the program memory's last word is the factory's, a RETLW with OSCCAL's value: 0x80 here, its centre, unless the `.hex` has its own;
+- not modelled: OSCCAL's effect on the frequency, 4 MHz whatever it is (said when a program writes another value than the
+  factory's), the clock out on GP4.
+
 `Picdem4` puts an 18-pin chip on Microchip's PICDEM 4 (its guide, DS51337B): `new Picdem4(node.mcu, { jumpers })`, with its
 LEDs (`leds()`), buttons (`press('S1')`), potentiometers (`setPotentiometer('R33', 0.5)`), clocks and jumpers; not its LCD
 nor its RS-232 port. The chips it takes: `PICDEM_4.chips`.
@@ -206,7 +215,9 @@ counted at once; with none its clock is RC1's level, given from outside), an ext
 ## C for the mid-range PIC
 
 `silinx-pic24/pic16-cc` ([#10325](https://github.com/pmnmalo/Silinx/issues/10325)) compiles C for the PIC16F877A, PIC16F627A,
-PIC16F628A, PIC16F648A and PIC16F88, to their `.hex`, with no assembler or linker apart: the part of C below.
+PIC16F628A, PIC16F648A, PIC16F88, PIC12F629 and PIC12F675, to their `.hex`, with no assembler or linker apart: the part of C
+below. On the last two the program leaves the program memory's last word to the factory's calibration, and with FOSC = INTRCIO it
+starts by giving that value to OSCCAL: **a real chip whose last word was erased does not start**, as with any program that reads it.
 
 ```js
 import { compile } from 'silinx-pic24/pic16-cc';

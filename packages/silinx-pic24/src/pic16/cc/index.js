@@ -4,9 +4,10 @@
 //   const r = compile({ files: { 'main.c': '…' } });   // r.ok, r.errors, r.hex
 
 import * as chips from '../device.js';
+import { readConfig } from '../config.js';
 import { writeHex } from '../hex.js';
 import { assemble } from './asm.js';
-import { SCRATCH, generate, interruptsOff, readingCode } from './gen.js';
+import { generate, interruptsOff, readingCode, scratchOf } from './gen.js';
 import { lowerFunction } from './lower.js';
 import { keeping, separate } from './interrupt.js';
 import { withoutCopies } from './copies.js';
@@ -23,7 +24,7 @@ import { debugOf } from './debug.js';
 import { configurationWords } from './config-word.js';
 
 /** The chips it compiles for. */
-export const CHIPS = ['PIC16F877A', 'PIC16F627A', 'PIC16F628A', 'PIC16F648A', 'PIC16F88'];
+export const CHIPS = ['PIC16F877A', 'PIC16F627A', 'PIC16F628A', 'PIC16F648A', 'PIC16F88', 'PIC12F629', 'PIC12F675'];
 
 /**
  * A program compiled: files, its sources and its headers (name → text; each .c is compiled); chip, one of CHIPS; apart: each
@@ -80,14 +81,14 @@ function build(files, device, report, apart) {
     for (const w of [...ofInterrupt(...both), ...ofFields(...both)]) report.warning(w.at, w.text);
   }
   for (const f of order) { const x = lowered.get(f); lowered.set(f, { ...x, code: withoutCopies(x.code, f) }); }
-  const code = order.map((f) => ({ name: f.name, fn: f, code: f === READ ? readingCode() : generate(lowered.get(f)) }));
+  const code = order.map((f) => ({ name: f.name, fn: f, code: f === READ ? readingCode(device) : generate(lowered.get(f), device) }));
   let kept = [];
   for (const f of code) {
     if (f.fn === main) f.code = restarting(f.code, isr);
-    if (f.fn === isr) ({ code: f.code, kept } = keeping(isr, f.code, code.filter((x) => its.has(x.fn)).map((x) => x.code)));
+    if (f.fn === isr) ({ code: f.code, kept } = keeping(isr, f.code, code.filter((x) => its.has(x.fn)).map((x) => x.code), device));
   }
   const { ram, globals, tables } = place(device, order, lowered, { its, kept, apart, codes: code.map((f) => f.code) });
-  const { words, size, code: list, listing } = assemble(device, code, startUp(globals), { tables, isr });
+  const { words, size, code: list, listing } = assemble(device, code, startUp(globals, device, configuration[0]), { tables, isr });
   const { eeprom } = shared;
   return { hex: writeHex({ 0: words, [chips.CONFIG_ADDR]: configuration, ...(eeprom.length ? { [chips.EEPROM_BASE]: eeprom } : {}) }), config: configuration[0], config2: configuration[1] ?? null, eeprom, words: size, ram, listing, code: list,
     variables: Object.fromEntries(globals.map((o) => [o.name, { addr: o.addr, size: o.size }])), debug: debugOf(list, code, globals, lowered) };
@@ -107,8 +108,8 @@ function linked(functions, { interrupt: isr, names, called }, lowered, report) {
 }
 
 // what is done before main: every variable its first value (the memory after a power-on holds anything)
-function startUp(globals) {
-  const list = [];
+function startUp(globals, device, config) {
+  const list = calibrating(device, config);
   let loops = 0;
   for (const o of globals) {
     const bytes = firstBytes(o);
@@ -117,7 +118,7 @@ function startUp(globals) {
       let zeros = 0;
       while (bytes[off + zeros] === 0) zeros++;
       if (zeros > 8) {   // (a loop is shorter)
-        const top = `zeros ${++loops}`, count = { sfr: SCRATCH[0] }, fsr = { sfr: chips.REG.FSR };
+        const top = `zeros ${++loops}`, count = { sfr: scratchOf(device)[0] }, fsr = { sfr: chips.REG.FSR };
         list.push({ op: 'MOVLW', k: { ref: o, off, part: 0 } }, { op: 'MOVWF', f: fsr }, { irp: o }, { op: 'MOVLW', k: zeros }, { op: 'MOVWF', f: count }, { label: top },
           { op: 'CLRF', f: { sfr: 0 } }, { op: 'INCF', f: fsr, d: 'F' }, { op: 'DECFSZ', f: count, d: 'F' }, { op: 'GOTO', l: top });
         off += zeros;
@@ -129,6 +130,11 @@ function startUp(globals) {
   }
   return list;
 }
+
+// the internal oscillator, where the configuration word chooses it, given the value that the factory left in the program memory's last
+// word, a RETLW (DS41190G section 9.2.5)
+const calibrating = (device, config) => (!device.calibrated || readConfig(config, device).oscillator !== 'INTOSC' ? []
+  : [{ op: 'CALL', to: device.flashWords - 1 }, { op: 'MOVWF', f: { sfr: device.names.OSCCAL } }]);
 
 // main's end is a jump to address 0, its page and its bank a reset's; its interrupts too: off
 const restarting = (code, isr) => code.flatMap((i, n) => (i.op !== 'RETURN' ? [i] : [...(isr ? interruptsOff(`restart ${n}`, i.at) : []),

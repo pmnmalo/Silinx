@@ -1,5 +1,5 @@
 // silinx-pic24/pic16's public API (#5506): the mid-range PICs' core, and the PIC16F877A, the
-// PIC16F62XA and the PIC16F88 (device.js) as devices. A name not exported here is the
+// PIC16F62XA, the PIC16F88, the PIC12F629 and the PIC12F675 (device.js) as devices. A name not exported here is the
 // package's own and may change in any version.
 
 export { Pic16Cpu } from './cpu.js';

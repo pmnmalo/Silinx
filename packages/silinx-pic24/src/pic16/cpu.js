@@ -21,6 +21,7 @@ const INTERRUPT_REGS = new Set([INTCON, PIR1, PIR2, PIE1, PIE2]);
 const LATENCY = 3;
 /** The start-up after Sleep of a crystal's oscillator: 1024 Tosc (table 14-3), in instruction cycles. (The PIC16F62XA's
  *  internal oscillator: mcu.js.) */
+const CALIBRATION = 0x3480;   // (RETLW 0x80)
 const START_UP = 256, CRYSTAL = new Set(['LP', 'XT', 'HS']);
 const hex = (v, n = 4) => v.toString(16).toUpperCase().padStart(n, '0');
 
@@ -32,6 +33,8 @@ export class Pic16Cpu {
     this.pcMask = device.flashWords - 1;   // (an address past the program memory wraps around it)
     this.prog = new Uint16Array(device.flashWords).fill(ERASED);
     for (let i = 0; i < Math.min(program.length, device.flashWords); i++) this.prog[i] = program[i] & 0x3fff;
+    // (the factory's calibration word, where the program has none: OSCCAL's centre, DS41190G section 9.2.5)
+    if (device.calibrated && this.prog[device.flashWords - 1] === ERASED) this.prog[device.flashWords - 1] = CALIBRATION;
     this.config = readConfig(config, device, config2);
     this.mem = new Uint8Array(0x200);   // (by each register's first address)
     this.w = 0;

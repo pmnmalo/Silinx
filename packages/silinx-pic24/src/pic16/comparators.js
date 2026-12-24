@@ -8,6 +8,9 @@
 // on the pins in mode 110 alone, as figures 5-3, 5-4 and 10-1 have them (section 10.5 names 001 too; the
 // PIC16F88's figure 5-4 has C2OUT on RA4 in 011 and 101 too, its figure 13-1 in 110 alone).
 //
+// The PIC12F629's and PIC12F675's one comparator (DS41190G section 6): the eight modes of figure 6-2, its output on GP2 in three
+// of them, its reference on no pin, CMIF in PIR1.
+//
 // Not modelled: the response time (300 ns, up to 10 us after a change of mode or of reference), the inputs' offset and
 // common-mode range; the reference's voltage on RA2 for who is outside (said when a program puts it there).
 
@@ -24,17 +27,25 @@ const MODES = [
   [['RA2', 'RA0'], ['RA2', 'RA1']],
   [null, null],
 ];
-const WITH_OUTPUTS = 6, OUTPUTS = ['RA3', 'RA4'];
+// each kind's modes, those with the outputs on their pins, those pins, and (by mode) the inputs that are analog, a bit each from
+// RA0 or GP0. The PIC12F629's and PIC12F675's one comparator (DS41190G figure 6-2) has C1's bits: CINV is C1INV's, COUT C1OUT's
+const TWO = { modes: MODES, withOutputs: [6], outputs: ['RA3', 'RA4'], analog: [0xf, 0xf, 0xf, 0x7, 0xf, 0x6, 0x7, 0] };
+const PAIR = ['GP0', 'GP1'], OWN = ['VREF', 'GP1'], EITHER = ['VREF', ['GP1', 'GP0']];
+const ONE = { modes: [null, PAIR, PAIR, OWN, OWN, EITHER, EITHER, null].map((m) => [m]), withOutputs: [1, 3, 5], outputs: ['GP2'], analog: [3, 3, 3, 2, 2, 3, 3, 0] };
+const kindOf = (device) => (device.comparators?.single ? ONE : TWO);
+
+/** The analog inputs of the comparators' mode, as CMCON has it now: a bit each, from the first of the analog pins. */
+export const analogInputs = (mcu) => kindOf(mcu.device).analog[mcu.get('CMCON') & 7];
 
 export class Comparators {
   constructor(mcu) {
     this.mcu = mcu;
     const { flag, reference, output } = mcu.device.comparators;
-    Object.assign(this, { flag, vrcon: reference });   // (CMIF's register and bit, the reference's register)
+    Object.assign(this, { flag, vrcon: reference, kind: kindOf(mcu.device), pin: output ? VROE : 0 });   // (CMIF's register and bit, the reference's register)
     this.last = 0;   // C2OUT and C1OUT as CMCON was last read (or written)
     mcu.register('CMCON', { read: () => { this.last = this.outputs; return undefined; }, written: () => this.control() });
     mcu.register(reference, { written: (v) => {
-      if ((v & (VREN | VROE)) === (VREN | VROE)) mcu.cpu.say('warning', `the voltage reference on RA2 (${reference}'s ${output}) is not shown outside the device: RA2 has no output`, 'vref-pin');
+      if (this.pin && (v & (VREN | VROE)) === (VREN | VROE)) mcu.cpu.say('warning', `the voltage reference on RA2 (${reference}'s ${output}) is not shown outside the device: RA2 has no output`, 'vref-pin');
       this.compare();
     } });
   }
@@ -57,10 +68,10 @@ export class Comparators {
 
   // CMCON written: a write ends the mismatch as a read does (section 10.6)
   control() {
-    const { ports } = this.mcu, on = this.mode === WITH_OUTPUTS;
+    const { ports } = this.mcu, on = this.kind.withOutputs.includes(this.mode);
     this.last = this.outputs;
     this.comparing = true;
-    for (const pin of OUTPUTS) if (!on && ports.latches.has(pin)) ports.latch(pin, undefined);
+    for (const pin of this.kind.outputs) if (!on && ports.latches.has(pin)) ports.latch(pin, undefined);
     this.comparing = false;
     ports.update();
   }
@@ -69,16 +80,16 @@ export class Comparators {
   compare() {
     if (this.comparing) return;
     const { cpu, ports, regs } = this.mcu, c = this.mcu.get('CMCON'), cis = c & CIS ? 1 : 0;
-    const out = MODES[c & 7].map((inputs, i) => {
+    const out = this.kind.modes[c & 7].map((inputs, i) => {
       if (!inputs) return 0;
       const [plus, minus] = inputs, above = this.voltage(plus) > this.voltage(Array.isArray(minus) ? minus[cis] : minus);
       return above !== ((c & [C1INV, C2INV][i]) !== 0) ? 1 : 0;
     });
     cpu.mem[regs.CMCON] = (c & ~(C1OUT | C2OUT)) | (out[0] ? C1OUT : 0) | (out[1] ? C2OUT : 0);
     this.changed();
-    if ((c & 7) !== WITH_OUTPUTS) return;
+    if (!this.kind.withOutputs.includes(c & 7)) return;
     this.comparing = true;   // (a latch changes its pin, which would compare again: neither is an input in this mode)
-    OUTPUTS.forEach((pin, i) => { if (ports.latches.get(pin) !== out[i]) ports.latch(pin, out[i]); });
+    this.kind.outputs.forEach((pin, i) => { if (ports.latches.get(pin) !== out[i]) ports.latch(pin, out[i]); });
     this.comparing = false;
   }
 
