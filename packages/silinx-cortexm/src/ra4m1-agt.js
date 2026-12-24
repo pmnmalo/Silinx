@@ -29,7 +29,8 @@ export class Agt extends Block {
     return hz ? c.ICLK / hz : Infinity;
   }
 
-  get counting() { return (this.cr & TCSTF) !== 0 && this.clocked; }
+  /** Whether it counts: on LOCO and the sub-clock with its module stopped too (MSTPCRD's notes 1 and 2). */
+  get counting() { return (this.cr & TCSTF) !== 0 && (this.clocked || [4, 6].includes((this.mr1 >>> 4) & 7)); }
 
   /** `n` counts, none past the underflow's; the events at the time they fall on. */
   counts(n) {
@@ -66,14 +67,14 @@ export class Agt extends Block {
   tick(cycles) {
     const p = this.counting ? this.period() : null;
     if (p === null || p === Infinity) return;
-    this.phase += cycles;
-    const n = Math.floor(this.phase / p + 1e-9);
-    if (n) { this.phase = Math.max(0, this.phase - n * p); this.counts(n); }
+    this.phase += cycles / p;   // (of a count, not cycles: the core's clock may change in it)
+    const n = Math.floor(this.phase + 1e-9);
+    if (n) { this.phase = Math.max(0, this.phase - n); this.counts(n); }
   }
 
   next() {
     const p = this.counting ? this.period() : null;
-    return p === null || p === Infinity ? Infinity : Math.max(1, Math.ceil(this.toEvent() * p - this.phase - 1e-6));
+    return p === null || p === Infinity ? Infinity : Math.max(1, Math.ceil((this.toEvent() - this.phase) * p - 1e-6));
   }
 
   read(off) {
