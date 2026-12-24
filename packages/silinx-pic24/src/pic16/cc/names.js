@@ -85,5 +85,5 @@ export function chipNames(device) {
     for (const [n, b] of Object.entries(of)) { if (loose[n]) twice.add(n); loose[n] = { reg, ...b }; }
   }
   for (const n of twice) delete loose[n];
-  return { registers, bits, loose, settings: CONFIGURATIONS[device.configuration] };
+  return { device, registers, bits, loose, settings: CONFIGURATIONS[device.configuration] };
 }

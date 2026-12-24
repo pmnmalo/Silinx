@@ -5,6 +5,7 @@
 import { fit, isNumber, VOID } from './types.js';
 import { isConst } from './tree.js';
 import { named } from './objects.js';
+import { reached } from './interrupt.js';
 
 // the least and the greatest value of an expression, by its type
 function range(e) {
@@ -83,6 +84,13 @@ function ends(code) {
     if (op.o !== 'jmp' && op.o !== 'ret') todo.push(i + 1);
   }
   return seen.has(code.length - 1);
+}
+
+/** The EEPROM's functions called in the interrupt when the program calls them too: each has the chip's one address register. */
+export function ofEeprom(main, isr, lowered) {
+  const callsOf = (f) => [...reached(f, lowered)].flatMap((g) => [...lowered.get(g).calls].filter(([x]) => x.header === 'xc.h'));
+  if (!callsOf(main).length) return [];
+  return callsOf(isr).map(([f, at]) => ({ at, text: `${f.name} is called in the interrupt, and the program uses the EEPROM too: the interrupt may change the address between the program's giving it and its use: di() before the program's, ei() after` }));
 }
 
 /** The variables that the interrupt changes and the program uses, not volatile: its, theirs: the code of each one's functions. */

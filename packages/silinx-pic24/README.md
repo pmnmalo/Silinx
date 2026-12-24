@@ -189,6 +189,10 @@ else for (const e of r.errors) console.log(`${e.file}:${e.line}: ${e.text}`);
 - **`<xc.h>`:** the registers, their bits and fields by the data sheets' names (`PORTB`, `PORTBbits.RB1`, `RB1`,
   `ADCON0bits.CHS`), `#pragma config`, `NOP()`, `CLRWDT()`, `SLEEP()`; `__delay_ms`, `__delay_us` and `_delay`, exact to the cycle.
   `<stdint.h>`, `<stddef.h>` and `<stdbool.h>` too.
+- **The data EEPROM**, by `<xc.h>` too: `eeprom_read(address)`, `eeprom_write(address, value)`, and `__EEPROM_DATA`, 8 bytes each time, in
+  the `.hex` from address 0. Both functions wait for a write in progress; `eeprom_write` returns with its own going on, and turns the
+  interrupts off in its sequence alone. The program and the interrupt share one address register: a program that the interrupt may come
+  into the middle of puts `di()` and `ei()` around its calls.
 - **What it has not is an error on its line**, never other code: bit-fields and values given by an index or a name (`[2] = 5`),
   not yet; `float`, recursion, pointers to functions, `printf` and assembly.
 - **The interrupt:** `void __interrupt() isr(void)`, one, with `ei()` and `di()`. It keeps W, STATUS, PCLATH, and FSR and the compiler's

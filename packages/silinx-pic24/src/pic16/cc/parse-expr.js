@@ -3,6 +3,7 @@
 
 import { CompileError } from './report.js';
 import { I16, U8, VOID, constantType } from './types.js';
+import { headerOf } from './library.js';
 import { ofCut, ofOperation } from './warnings.js';
 import { address, assign, binary, bitType, cast, choice, constant, deref, isConst, member, sizeOf, unary, value } from './tree.js';
 
@@ -145,9 +146,21 @@ export class Expressions {
       if (this.args().length) this.fail(`${t.t} takes no argument`, t);
       return { op: 'core', type: VOID, name: t.t, at: t };
     }
+    if (t.t === '__EEPROM_DATA') this.fail('__EEPROM_DATA goes outside the functions', t);
+    if (headerOf(t.t)) return this.libraryCall(t);
     if (CORE.includes(t.t) || /^(__delay_[mu]s|_delay)$/.test(t.t)) this.fail(`${t.t} needs #include <xc.h>`, t);
     if (/^s?n?printf$|^putch$/.test(t.t)) this.fail(`${t.t} is not supported`, t);
     throw new CompileError(t, `there is no function ${t.t}: declare it before it is called`);
+  }
+
+  // a function of the compiler's own headers
+  libraryCall(t) {
+    const header = headerOf(t.t);
+    if (!this.headers.has(header)) this.fail(`${t.t} needs #include <${header}>`, t);
+    const e = this.call(this.shared.library.get(t.t), t), { eepromBytes, name } = this.chip.device;
+    this.shared.called.set(e.fn, t);
+    if (header === 'xc.h' && isConst(e.args[0]) && e.args[0].v >= eepromBytes) this.warn(t, `${e.args[0].v} is outside the ${name}'s EEPROM: it has ${eepromBytes} bytes, 0 to ${eepromBytes - 1}`);
+    return e;
   }
 
   // the cycles of time * _XTAL_FREQ / per, whole ones: never less than the time asked for
