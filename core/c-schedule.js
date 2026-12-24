@@ -27,6 +27,7 @@ import { BOOL } from './c-types.js';
 import { mulBlocks } from './c-mul-blocks.js';
 import { fewer, logicOf, notUnrolled, overLuts, regBits } from './c-area.js';
 import { DEFAULT_CLOCK, UNCERTAINTY, lutsOf, nodeDelay, over } from './c-timing.js';
+import { isRouted, loadsOf, missesClock, routedPeriod } from './c-routed.js';
 
 // (its loops unrolled past twice the LUTs, marked: core/c-hdl.js goes back to that limit when the whole module is too large)
 const roomyOf = (m) => ({ ...m, banked: m.banked?.map((at) => ({ ...at, roomy: true })) });
@@ -112,11 +113,14 @@ function rebuilt(g, st, f, stateT, self) {
 /** The longest path of a state, in ns. */
 const longest = (g, st, family) => longestOf(g, [st], family);
 
+// (all that a state's paths end at)
+const endsOf = (st, loads = (key, v) => [v]) => [st.next, ...[...st.updates].flatMap(([key, v]) => loads(key, v)), ...[...st.access.values()].flatMap((a) => ACC.map((k) => a[k]).filter((x) => x != null)), ...[...st.fifo.values()].map((a) => a.d).filter((x) => x !== undefined)];
+
 /** The longest path of all the states, in ns. */
 function longestOf(g, states, family) {
   const at = new Map();
   let worst = 0;
-  for (const n of g.needed(states.flatMap((st) => [st.next, ...st.updates.values(), ...[...st.access.values()].flatMap((a) => ACC.map((k) => a[k]).filter((x) => x != null)), ...[...st.fifo.values()].map((a) => a.d).filter((x) => x !== undefined)]))) {
+  for (const n of g.needed(states.flatMap((st) => endsOf(st)))) {
     at.set(n.id, n.args.reduce((t, a) => Math.max(t, at.get(a) ?? 0), 0) + nodeDelay(g, n, family));
     worst = Math.max(worst, at.get(n.id));
   }
@@ -138,6 +142,9 @@ function schedule({ graph: g, states, stateT, done, piped, balance = true }, bud
   });
   const slow = new Map();
   for (const st of sts) if (piped.has(st.id)) { const d = longest(g, st, family); if (over(d, budget)) slow.set(st.id, d); }
+  // (the pipelined loops said not to reach the clock: by their period once routed, where the family's is measured; no
+  // schedule is made by it, #10292)
+  const late = isRouted(family) ? new Map(sts.filter((st) => piped.has(st.id)).map((st) => [st.id, routedPeriod(g, endsOf(st, (key, v) => loadsOf(g, key, v)), family)]).filter(([, ns]) => missesClock(ns, budget / (1 - UNCERTAINTY), family))) : slow;
   const plans = sts.map((st) => (piped.has(st.id) || !splittable(g, st) ? null : stagesOf(g, st, budget, family, mults)));
   // (each state's operations and their cycles, to measure the schedule against an exact one, #6625)
   if (look) sts.forEach((st, k) => { if (!piped.has(st.id) && splittable(g, st)) look({ kind: 'chain', state: st.id, g, roots: rootsOf(g, st), budget, family, mults, plan: plans[k] }); });
@@ -176,10 +183,10 @@ function schedule({ graph: g, states, stateT, done, piped, balance = true }, bud
     if (nsH < unitsNs) {
       // (the multiplications' operands held instead: a cycle more before each, #2273)
       look?.({ kind: 'held', plans: new Map(sts.map((st, k) => [st.id, plansH[k]]).filter(([, p]) => p)) });
-      return { ...rH, ...boundH, regs: [...rH.regs.filter((x) => !boundH.dropped.has(x.name)), ...boundH.regs], unitsNs: nsH, slow, chains: chains(plansH) };
+      return { ...rH, ...boundH, regs: [...rH.regs.filter((x) => !boundH.dropped.has(x.name)), ...boundH.regs], unitsNs: nsH, slow, late, chains: chains(plansH) };
     }
   }
-  return { ...r, ...bound, regs: r.regs, unitsNs, slow, chains: made };
+  return { ...r, ...bound, regs: r.regs, unitsNs, slow, late, chains: made };
 }
 
 /** A state's operations by the cycle they run in: { n: cycles, stage: Map node -> cycle }, or null when it fits one

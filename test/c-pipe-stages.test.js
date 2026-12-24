@@ -45,8 +45,9 @@ int main() {
 test('#2182 a float sum: the recurrence through the addition longer than the clock, the II raised until its stages fit, and said', () => {
   const II = (n) => `3 warning: #pragma HLS PIPELINE II=1: II=${n} made (a dependence at this clock: the next iteration reads 's' before this one has written it)`;
   // (was II=1 with a path of over 100 ns in one cycle, said only in View C Synthesis Report)
+  // (its stages fit 10 ns by the schedule's delays; the addition's path once routed does not, and is said, #10292)
   const fast = run(FLOAT, { file: 't.c', top: 'f', clock: 10 });
-  assert.deepEqual([fast.loops, fast.slow, fast.messages, fast.cycles], [[{ line: 3, ii: 16, depth: 17, cycles: 1601 }], [], [II(16)], 1603]);
+  assert.deepEqual([fast.loops, fast.slow, fast.messages, fast.cycles], [[{ line: 3, ii: 16, depth: 17, cycles: 1601 }], [{ line: 3, ns: 11.88, routed: true }], [II(16)], 1603]);
   const slow = run(FLOAT, { file: 't.c', top: 'f', clock: 40 });
   assert.deepEqual([slow.loops, slow.slow, slow.messages, slow.cycles], [[{ line: 3, ii: 4, depth: 5, cycles: 401 }], [], [II(4)], 403]);
 });

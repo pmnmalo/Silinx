@@ -52,9 +52,9 @@ int main(void) {
   return 0;
 }
 `;
-for (const lang of ['vhdl', 'verilog']) test(`#10197 a pipelined loop of float multiplications fits 10 ns, and at 5 ns the multiplication's own path is said: co-simulated in ${lang}`, () => {
+for (const lang of ['vhdl', 'verilog']) test(`#10197 #10292 a pipelined loop of float multiplications: its stages fit 10 ns, its path once routed is said; at 5 ns no stages are made: co-simulated in ${lang}`, () => {
   const o = { file: 'a.c', lang, top: 'top' }, slow = (more) => cToHdl(SRC, { ...o, ...more }).report.slowLoops;
-  assert.deepEqual([slow({ clock: 10 }), slow({ clock: 20, family: 'spartan3e' }), slow({ clock: 5 })], [[], [], [{ line: 2, ns: 6.8 }]]);
+  assert.deepEqual([slow({ clock: 10 }), slow({ clock: 20, family: 'spartan3e' }), slow({ clock: 5 })], [[{ line: 2, ns: 12.11, routed: true }], [{ line: 2, ns: 20.06, routed: true }], [{ line: 2, ns: 9.5, routed: true, unstaged: true }]]);
   const r = cosimulate(SRC, { ...o, clock: 10 });
   assert.deepEqual([r.errors, r.mismatches, r.pass, r.sim.exitCode], [[], [], true, 0]);
 });

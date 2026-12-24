@@ -689,7 +689,7 @@ class SeqFlow extends Flow {
         this.units = r.units;
         this.unitsNs = r.unitsNs;
         this.chains = r.chains;
-        this.slowLoops = this.slowPipes(r.slow);
+        this.slowLoops = this.slowPipes(r.late, r.slow);
         this.deepen = [...new Set((this.loopReport || []).filter((l) => l.deepKey && l.blocks.some((b) => r.slow.has(b.num))).map((l) => l.deepKey))];
       }
     }
@@ -699,11 +699,11 @@ class SeqFlow extends Flow {
   }
   /** The pipelined loops whose iteration does not fit the clock (their II kept, no pipeline stages, #2080): for the
    *  report, once each. */
-  slowPipes(slow) {
+  slowPipes(late, slow) {
     const seen = new Map();
     for (const l of this.loopReport || []) {
-      const ns = l.pipeline ? Math.max(0, ...l.blocks.map((b) => slow.get(b.num) ?? 0)) : 0;
-      if (ns > (seen.get(l.line)?.ns ?? 0)) seen.set(l.line, { line: l.line, ...(l.name ? { name: l.name } : {}), ns });
+      const ns = l.pipeline ? Math.max(0, ...l.blocks.map((b) => late.get(b.num) ?? 0)) : 0;
+      if (ns > (seen.get(l.line)?.ns ?? 0)) seen.set(l.line, { line: l.line, ...(l.name ? { name: l.name } : {}), ns, ...(late !== slow ? { routed: true } : {}), ...(l.blocks.some((b) => slow.has(b.num)) ? { unstaged: true } : {}) });
     }
     return [...seen.values()];
   }
