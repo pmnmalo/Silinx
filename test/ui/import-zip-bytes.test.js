@@ -40,6 +40,8 @@ async function importZip(page) {
   await page.fill('.dlg-overlay input[type=text]', 'Pic');
   await page.dialogButton('Import');
   await page.waitFor(() => window.Silinx.project?.name === 'Pic' && !document.querySelector('.dlg-overlay'), [], { timeout: 30000, what: 'the project imported' });
+  // (the import's last lines, its warnings, are written once the project's opening has ended, #10507)
+  await page.waitConsole(/Imported Silinx project 'Pic'/, { timeout: 30000 });
   assert.deepEqual(await page.eval(() => [window.Silinx.project.capture, window.Silinx.project.futureField, window.Silinx.project.trusted]), [CAPTURE, 3, false]);
 }
 // (a submenu's item, as test/ui/standalone.test.js)
