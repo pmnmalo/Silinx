@@ -2591,6 +2591,9 @@ including file's messages name the including file.
   of the other direction too (`words(1 downto 0)`: `m(4)` in `n(1)`), its elements copied one by one; XST reads both the
   same way. An `inout` port of the other direction is refused ("inout port 'n' of 'u' goes against the direction of its actual: not supported for an array of
   vectors"). The same for SystemVerilog's unpacked arrays (`[0:1]`, `[1:0]`).
+- **A procedure's signal parameter** (#10272) has the bounds and the direction its subtype gives, its elements its actual's left to right: with
+  `signal s : out std_logic_vector(0 to 3)` and an actual `3 downto 0`, `s(0)` is the actual's bit 3. Simulated and synthesized. An array of vectors against its
+  actual's direction, or of another length, is refused.
 - **An array taken whole by one of the opposite direction** (#10271): its elements correspond left to right, as an array port's do and as
   XST reads them: with `w : words(4 to 5)` and `s : words(1 downto 0)`, `s <= w` gives `s(1)` the value of `w(4)`. The same for a variable, an
   initial value, a slice, a subprogram's parameter (in, out or inout) and result, a generic, a conditional or a selected assignment, and for `=` and
