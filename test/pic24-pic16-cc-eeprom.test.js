@@ -7,7 +7,7 @@ import { compile } from '../packages/silinx-pic24/src/pic16/cc/index.js';
 import { Pic16Node, device } from '../packages/silinx-pic24/src/pic16/index.js';
 import { built, errorsOf, said } from './pic24-pic16-cc-lib.mjs';
 
-const CHIPS = ['PIC16F877A', 'PIC16F628A', 'PIC16F627A', 'PIC16F648A', 'PIC16F88', 'PIC12F629', 'PIC12F675', 'PIC16F630', 'PIC16F676'], MS = 1e9;
+const CHIPS = ['PIC16F877A', 'PIC16F628A', 'PIC16F627A', 'PIC16F648A', 'PIC16F88', 'PIC12F629', 'PIC12F675', 'PIC16F630', 'PIC16F676', 'PIC16F818', 'PIC16F819'], MS = 1e9;
 const CONFIG = '#include <xc.h>\n#pragma config WDTE = OFF, LVP = OFF\n';
 // (where there is no low-voltage programming)
 const configOf = (chip) => (!device[chip].lvpPin ? CONFIG.replace(', LVP = OFF', '') : CONFIG);

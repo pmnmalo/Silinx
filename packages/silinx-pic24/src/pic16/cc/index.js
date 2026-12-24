@@ -24,7 +24,7 @@ import { debugOf } from './debug.js';
 import { configurationWords } from './config-word.js';
 
 /** The chips it compiles for. */
-export const CHIPS = ['PIC16F877A', 'PIC16F627A', 'PIC16F628A', 'PIC16F648A', 'PIC16F88', 'PIC12F629', 'PIC12F675', 'PIC16F630', 'PIC16F676'];
+export const CHIPS = ['PIC16F877A', 'PIC16F627A', 'PIC16F628A', 'PIC16F648A', 'PIC16F88', 'PIC12F629', 'PIC12F675', 'PIC16F630', 'PIC16F676', 'PIC16F818', 'PIC16F819'];
 
 /**
  * A program compiled: files, its sources and its headers (name → text; each .c is compiled); chip, one of CHIPS; apart: each

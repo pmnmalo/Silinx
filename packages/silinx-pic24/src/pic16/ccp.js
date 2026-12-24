@@ -1,6 +1,6 @@
 // silinx-pic24 - a mid-range PIC's CCP modules as PWMs (#5506, DS39582C section 8.3; #10068, DS40044G section 9.3): the
 // PIC16F877A's CCP1 on RC2 and CCP2 on RC1, the PIC16F62XA's CCP1 on RB3, the PIC16F88's on RB0 or, by its
-// configuration word's CCPMX, RB3 (device.js), on
+// configuration word's CCPMX, RB3, the PIC16F818's and PIC16F819's on RB2 or RB3 (device.js), on
 // Timer2's period. At each of its matches with PR2 the duty cycle is latched (CCPRxL and CCPxX:CCPxY, 10 bits: CCPRxH and a
 // 2-bit latch) and the output set; it is cleared when Timer2, with its two bits more (the Q clock, or the prescaler's), gets to
 // the duty: in quarters of an instruction cycle, each edge told at its own time. A duty of 0 never sets it, one longer than
