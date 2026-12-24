@@ -28,6 +28,8 @@ const CPU_C = {
   ps: { name: 'Zynq PS C', compiler: 'arm-none-eabi-gcc', build: 'Compile PS Program', headers: ['arm_acle.h'] },
   // (an STM32 board's, #6647: Silinx's headers of its build, core/stm32-compile.js stm32SilinxFiles)
   stm32: { name: 'STM32 C', compiler: 'arm-none-eabi-gcc', build: 'Build', headers: ['stm32.h', 'cortex_m.h', 'stm32f1.h', 'stm32f4.h'] },
+  // (an Arduino Uno R4's, #10124: Silinx's headers of its build, core/ra4m1-compile.js ra4m1SilinxFiles)
+  ra4m1: { name: 'Arduino Uno R4 C', compiler: 'clang', build: 'Build', headers: ['ra4m1.h', 'cortex_m.h'] },
   // (an MSP430 LaunchPad's, #6648: TI's headers of @silinx/msp430-gcc's support files, its intrinsics')
   msp430: { name: 'MSP430 C', compiler: 'msp430-elf-gcc', build: 'Build', headers: ['msp430.h', 'in430.h', 'iomacros.h', 'intrinsics.h', /^msp430\w+\.h$/i] },
   // (a Raspberry Pi Pico's, #9231: Silinx's headers of its build, core/rp2040-compile.js rp2040SilinxFiles)
@@ -41,7 +43,7 @@ export const cpuC = (cpu) => CPU_C[cpu] ?? CPU_C.avr;
 export const isCpuSource = (path) => /\.(c|cc|cpp|cxx|h|hh|hpp|ino)$/i.test(String(path ?? ''));
 
 /**
- * Which processor a project's sources are for: a predicate, path -> 'pic24', 'pic16', 'avr', 'rp2040', 'esp32', 'esp32c3', 'stm32', 'msp430' (a System's or a
+ * Which processor a project's sources are for: a predicate, path -> 'pic24', 'pic16', 'avr', 'rp2040', 'esp32', 'esp32c3', 'stm32', 'ra4m1', 'msp430' (a System's or a
  * processor board's node), 'ps' (a Zynq board's PS program, its ps/ folder), or null (an FPGA's: Silinx HLS's).
  * `files` the project's paths, `texts` its System document's text.
  */

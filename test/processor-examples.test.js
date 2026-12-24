@@ -75,7 +75,7 @@ async function onBoard(name) {
 }
 
 test('#5874 the examples by Board Type: the FPGA examples\' designs on the Explorer 16/32; Board mode; after the Circuit versions, before the System examples; a System or a Circuit project refused', () => {
-  assert.deepEqual(PROCESSOR_EXAMPLES, { avr: ['blinky-arduino', 'traffic-arduino', 'stopwatch-arduino', 'clock-arduino', 'lock-arduino', 'uart-arduino', ...['blinky', 'traffic', 'stopwatch', 'clock', 'lock', 'uart'].map(n => `${n}-nano33ble`)], pic24: ['blinky-pic24', 'traffic-pic24', 'stopwatch-pic24', 'clock-pic24', 'lock-pic24'],
+  assert.deepEqual(PROCESSOR_EXAMPLES, { avr: ['blinky-arduino', 'traffic-arduino', 'stopwatch-arduino', 'clock-arduino', 'lock-arduino', 'uart-arduino', ...['blinky', 'traffic', 'stopwatch', 'clock', 'lock', 'uart'].map(n => `${n}-nano33ble`), ...['blinky', 'traffic', 'stopwatch', 'clock', 'lock', 'uart'].map(n => `${n}-unor4`)], pic24: ['blinky-pic24', 'traffic-pic24', 'stopwatch-pic24', 'clock-pic24', 'lock-pic24'],
     pic16: [...['blinky', 'traffic', 'stopwatch', 'clock', 'lock'].map(n => `${n}-picdem2plus`), ...['blinky', 'traffic', 'lock'].map(n => `${n}-picdem4`)],
     rp2040: ['blinky-pico', 'traffic-pico', 'stopwatch-pico', 'clock-pico', 'lock-pico', 'uart-pico'], esp32: ['blinky-esp32', 'traffic-esp32', 'stopwatch-esp32', 'clock-esp32', 'lock-esp32', 'uart-esp32',
       ...['esp32s3', 'esp32c3', 'xiaoc3', 'xiaos3', 'supermini', 'nanoesp32', 'd1mini', 'nodemcu'].flatMap(b => ['blinky', 'traffic', 'stopwatch', 'clock', 'lock', 'uart'].map(n => `${n}-${b}`))],
@@ -116,7 +116,7 @@ test('#5874 exampleOnBoard: an example on another board of its type (its node\'s
   const r = exampleOnBoard(pj, sys, 'arduino-nano');
   assert.deepEqual([r.project.board, r.writes.map(w => w.path), readBenchModel(r.writes[0].text, { path: BENCH_PATH }).system.nodes.map(x => [x.id, x.board, x.firmware])], ['arduino-nano', [BENCH_PATH], [['uno', 'arduino-nano', 'uno/x.hex'], ['bench', undefined, undefined]]]);
   assert.deepEqual(exampleOnBoard(pj, sys, 'arduino-uno'), { project: pj, writes: [] });
-  assert.deepEqual(exampleOnBoard(pj, sys, 'pico'), { error: '\'pico\' is not a board of its type, Arduino (arduino-uno, arduino-nano, arduino-mega, arduino-leonardo, nano-33-ble)' });
+  assert.deepEqual(exampleOnBoard(pj, sys, 'pico'), { error: '\'pico\' is not a board of its type, Arduino (arduino-uno, arduino-nano, arduino-mega, arduino-leonardo, nano-33-ble, uno-r4-minima)' });
   assert.deepEqual(exampleOnBoard({ ...pj, board: 'explorer-1632' }, sys, 'basys2'), { error: '\'basys2\' is not a board of its type, PIC24 (explorer-1632)' });
   assert.deepEqual(exampleOnBoard({ name: 'f', board: 'basys2' }, sys, 'arduino-uno'), { error: 'f: not a processor board\'s project' });
   assert.equal(processorExampleText('p', 'clock-pic24', 'explorer-1632', 'pic/build/clock.hex'), 'Single device project \'p\' made from the example clock-pic24 for the Explorer 16/32: its firmware pic/build/clock.hex.');
@@ -132,7 +132,8 @@ test('#5874 list_examples: each one\'s Board Type; filtered by start and Board T
   const by = async args => (await ok('list_examples', args)).data.examples.map(e => e.name);
   assert.deepEqual(await by({ board_type: 'fpga' }), ['gates-fpga', 'traffic-fpga', 'blinky-fpga', 'pong-fpga', 'stopwatch-fpga', 'clock-fpga', 'vga-fpga', 'isqrt-fpga', 'uart-fpga', 'micro80-fpga', 'lock-fpga', 'selftest-fpga']);
   assert.deepEqual(await by({ start: 'circuit' }), ['gates-circuit', 'breadboard-circuit', 'traffic-circuit', 'blinky-circuit', 'stopwatch-circuit', 'lock-circuit', 'isqrt-sim']);   // (the simulation-only one too, #9116)
-  assert.deepEqual(lines((await ok('list_examples', { board_type: 'avr' })).text), PROCESSOR_EXAMPLES.avr.map(n => `${n}: an Arduino example (Board Type avr) for the ${/nano33ble$/.test(n) ? 'Arduino Nano 33 BLE Rev2' : 'Arduino Uno'}, ${/^uart-/.test(n) ? 3 : 2} file(s)`));   // (uart's stimulus file too)
+  assert.deepEqual(lines((await ok('list_examples', { board_type: 'avr' })).text), PROCESSOR_EXAMPLES.avr.map(n => (n.endsWith('-unor4') ? `${n}: an Arduino example (Board Type avr) for the Arduino Uno R4 Minima, ${n === 'uart-unor4' ? 7 : 6} file(s)`
+    : `${n}: an Arduino example (Board Type avr) for the ${/nano33ble$/.test(n) ? 'Arduino Nano 33 BLE Rev2' : 'Arduino Uno'}, ${/^uart-/.test(n) ? 3 : 2} file(s)`)));   // (uart's stimulus file too)
   assert.deepEqual(lines((await ok('list_examples', { start: 'circuit', board_type: 'avr' })).text), ['No example of that start and Board Type.']);
 });
 

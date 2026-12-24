@@ -57,6 +57,8 @@ const MEMORIES = {
   bluepill: { flash: { size: 64 * 1024, unit: 'bytes' }, ram: { size: 20 * 1024, unit: 'bytes' } },
   // (the MSP430 LaunchPads, #6648: the G2553's 16 KB of flash and 512 B of RAM; the FR2433's 15.5 KB of FRAM (its
   // program's, the vectors' included) and 4 KB of RAM; the stack at the RAM's top among the static data's)
+  // (the RA4M1's 256 KB but the bootloader's 16, #10124: core/ra4m1-compile.js RA4M1_START; its 32 KB of SRAM)
+  'uno-r4-minima': { flash: { size: 240 * 1024, unit: 'bytes' }, ram: { size: 32 * 1024, unit: 'bytes' } },
   'msp-exp430g2et': { flash: { size: 16 * 1024, unit: 'bytes' }, ram: { size: 512, unit: 'bytes' } },
   'msp-exp430fr2433': { flash: { size: 15 * 1024 + 512, unit: 'bytes' }, ram: { size: 4 * 1024, unit: 'bytes' } },
 };

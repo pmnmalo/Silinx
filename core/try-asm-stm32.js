@@ -9,7 +9,7 @@
 // changed (its stack's left out; by their label where one names them), the board's pins it changed, its cycles. Its
 // routines, before any build: the labels of its text's code sections. Isomorphic module.
 import { elfSymbols } from './elf-dwarf.js';
-import { stm32Program } from './stm32-compile.js';
+import { armBoard, armProgram } from './arm-boards.js';
 import { stm32ClangBuild } from './stm32-clang.js';
 
 // the SRAM's base, every STM32's
@@ -35,12 +35,12 @@ export function stm32AsmLabels(source) {
 }
 
 /**
- * The node `node`'s program (`sources`: its project paths, nodeStm32's; `read(path)` a source's text) built by clang as
+ * The node `node`'s program (`sources`: its project paths, nodeArm's; `read(path)` a source's text) built by clang as
  * its Build builds it, every section kept: `run(tool, args, tree)` clang's or ld.lld's step (stm32ClangBuild's runner).
  * { ok, elf, log (its ERROR and WARNING lines) } or { ok: false, log }.
  */
 export async function buildStm32Asm(node, { part, sources }, read, run) {
-  const prog = stm32Program(part, sources, { dir: node.id, name: node.id });
+  const prog = armProgram(part, sources, { dir: node.id, name: node.id });
   if (prog.error) return { ok: false, log: `ERROR: ${prog.error}` };
   const texts = Object.fromEntries(await Promise.all(prog.sources.map(async f => [f, await read(f)])));
   const r = await stm32ClangBuild(prog, texts, (tool, args, tree) => run(tool, tool === 'ld.lld' ? args.filter(a => a !== '--gc-sections') : args, tree));
@@ -83,8 +83,7 @@ export async function stm32AsmProgram(source, file, { build } = {}) {
  *  ({ r0: 5 }), as core/try-routine.js calls one: { cycles, returned, regs: { name: [before, after] }, flags, memory, pins,
  *  warnings } or { error }; `r.data` its data labels, set here (the SRAM's size the board's). */
 export async function callStm32(r, b, label, regs, maxCycles) {
-  const { Stm32Board } = await import('./bench-sim-stm32.js');
-  const board = new Stm32Board({ part: b.chip, hse: b.hse, firmware: { name: 'try.elf', data: r.elf } });
+  const board = await armBoard(b, r.elf);
   if (board.finished) return { error: board.log[0]?.text ?? 'its program cannot be run' };
   const cpu = board.node.cpu, bus = cpu.bus;
   const stuck = c0 => cpu.lockup || cpu.halted || cpu.cycles - c0 > maxCycles;

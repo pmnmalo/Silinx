@@ -39,6 +39,9 @@ function connOf(name) {
 export const BOARD_ART = {
   // (2.7 x 2.1 inch; SCL 0.74 inch from its left edge, as Arduino's full pinout of it, drawn to scale, #10296)
   'arduino-uno': { w: 486, h: 378, pitch: 18, pin1: [133.2, 18] },
+  // (#10124: the same grid, its headers where Arduino's full pinout of the ABX00080, drawn to scale, has them: SCL 0.74 inch
+  // from its left edge)
+  'uno-r4-minima': { w: 486, h: 378, pitch: 18, pin1: [133.2, 18] },
   'arduino-leonardo': { w: 486, h: 378, pitch: 18, pin1: [126, 18] },     // (2.7 x 2.1 inch, #10121)
   'arduino-mega': { w: 720, h: 378, pitch: 18, pin1: [126, 18] },     // (4 x 2.1 inch, #10121; its headers from D7 on where they are)
   'arduino-nano': { w: 415.2, h: 175.2, pitch: 24, pin1: [39.6, 159.6] },   // (1.73 x 0.73 inch)
@@ -190,16 +193,17 @@ const artSize = (id) => { const a = BOARD_ART[id], [x, y] = a.pin1; return { x0:
 // an Uno, seen from above, its USB socket on the left: its digital header along its top edge (SCL, SDA, AREF, GND, D13…D8,
 // then D7…D0 after the header's gap), its power and analog headers along its bottom edge, 1.9 inch below, A5 under D0
 // (the real gap 0.16 inch, here 0.2: D7…D0 and the bottom headers 0.04 inch to the right of where they are)
-function uno() {
-  const b = mcuBoard('arduino-uno'), V = { volts: b.vio };
+// an Uno R4 Minima (#10124) the same, its power header's first pin BOOT
+function uno(id = 'arduino-uno') {
+  const b = mcuBoard(id), r4 = id !== 'arduino-uno', V = { volts: b.vio };
   const top = ['SCL', 'SDA', 'AREF', 'GND', 'D13', 'D12', 'D11', 'D10', 'D9', 'D8', null, 'D7', 'D6', 'D5', 'D4', 'D3', 'D2', 'D1', 'D0'];
-  const bottom = [null, null, null, null, null, 'IOREF', 'RESET', '3V3', '5V', 'GND', 'GND', 'VIN', null, 'A0', 'A1', 'A2', 'A3', 'A4', 'A5'];
+  const bottom = [null, null, null, null, r4 ? 'BOOT' : null, 'IOREF', 'RESET', '3V3', '5V', 'GND', 'GND', 'VIN', null, 'A0', 'A1', 'A2', 'A3', 'A4', 'A5'];
   const pins = [];
   const add = (name, dx, dy) => pins.push(pin(pins.length + 1, name, ...mcuPin(b, name), dx, dy, mcuMore(b, name, V)));
   top.forEach((s, x) => s && add(s, x, 0));
   bottom.forEach((s, x) => s && add(s, x, 19));
   const n = (s) => pins.find((p) => p.name === s).n;
-  return { type: 'arduino-uno', title: 'Arduino Uno', kind: 'board', board: b.id, vio: b.vio, prefix: 'A', size: artSize('arduino-uno'),
+  return { type: id, title: b.name, kind: 'board', board: b.id, vio: b.vio, prefix: 'A', size: artSize(id),
     pins, bridges: [...power(pins), [n('SCL'), n('A5')], [n('SDA'), n('A4')]] };
 }
 // a Mega 2560 (#10121), seen as the Uno, its headers the Uno's and more: D14…D21 after D0 and A6…A15 after A5 (A6, A7 on A0's
@@ -419,7 +423,7 @@ function mcuPin(b, name) {
 }
 function mcuMore(b, name, V) {
   if (name === '5V' || name === '3V3' || name === 'GND') return { supply: true, ...(name === 'GND' ? {} : { volts: name === '5V' ? 5 : 3.3 }) };
-  if (name === 'SCL' || name === 'SDA') return { ...V, as: b.i2cs.Wire[name.toLowerCase()] };
+  if (name === 'SCL' || name === 'SDA') return { ...V, as: name === 'SCL' ? 'A5' : 'A4' };
   if (!b.pins.includes(name)) return {};
   return { ...V, ...(b.inputOnly?.includes(name) ? { inputOnly: true } : {}) };
 }
@@ -917,7 +921,7 @@ function esp8266(id, pads) {
   const pins = pads.map((s, i) => pin(i + 1, s, ...mcuPin(b, s), i < n ? i : 2 * n - 1 - i, i < n ? 0 : -9, mcuMore(b, s, V)));
   return { type: id, title: b.name, kind: 'board', board: b.id, vio: b.vio, prefix: 'E', size: artSize(id), pins, bridges: power(pins) };
 }
-export const BOARD_PARTS = [uno(), nano(), mega(), leonardo(), nano33(), esp32(), esp32Devkit('esp32-c3-devkitm'), esp32Devkit('esp32-s3-devkitc'), xiao('xiao-esp32c3'), xiao('xiao-esp32s3'), supermini(), nanoEsp32(), esp8266('d1-mini', D1_MINI_PADS), esp8266('nodemcu-v1', NODEMCU_PADS), pico('pico'), pico('pico-w'), pico('pico2'), pico('pico2-w'), microbit(), bluepill(), blackpill(), nucleo('nucleo-f401re', 'NU'), nucleo('nucleo-f446re', 'NF'), launchpad('msp-exp430g2et', G2ET_HEADERS), launchpad('msp-exp430fr2433', FR2433_HEADERS), explorer('explorer-1632'), picdem(), picdem4(), ...FPGA_BOARDS.map(fpgaBoard), cmodA7(), papilio(), ...KIT_BOARDS, ...TERASIC_BOARDS, fpgaBoard(ARTY_S7), edge(), realDigital('boolean'), realDigital('urbana'), icestick(), ...VGA_BOARDS.map(vgaBoard), icestickVga()];
+export const BOARD_PARTS = [uno(), nano(), mega(), leonardo(), nano33(), uno('uno-r4-minima'), esp32(), esp32Devkit('esp32-c3-devkitm'), esp32Devkit('esp32-s3-devkitc'), xiao('xiao-esp32c3'), xiao('xiao-esp32s3'), supermini(), nanoEsp32(), esp8266('d1-mini', D1_MINI_PADS), esp8266('nodemcu-v1', NODEMCU_PADS), pico('pico'), pico('pico-w'), pico('pico2'), pico('pico2-w'), microbit(), bluepill(), blackpill(), nucleo('nucleo-f401re', 'NU'), nucleo('nucleo-f446re', 'NF'), launchpad('msp-exp430g2et', G2ET_HEADERS), launchpad('msp-exp430fr2433', FR2433_HEADERS), explorer('explorer-1632'), picdem(), picdem4(), ...FPGA_BOARDS.map(fpgaBoard), cmodA7(), papilio(), ...KIT_BOARDS, ...TERASIC_BOARDS, fpgaBoard(ARTY_S7), edge(), realDigital('boolean'), realDigital('urbana'), icestick(), ...VGA_BOARDS.map(vgaBoard), icestickVga()];
 
 /** The FPGA boards' own I/O pins added to BOARD_PARTS, from their points' table (core/board-io-table.js). */
 function addIoPins({ boardIoPoints, boardIoWas }) {

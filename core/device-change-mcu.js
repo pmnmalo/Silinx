@@ -11,7 +11,7 @@
 // device, Change… makes it a board of its type, or its chip again from a board, each wire on the pin its board names the same
 // (PB5 the Uno's D13), its name its part's (atmega328p) following as a board's. The interface's (web/js/device-change-ui.js)
 // and the MCP server's change_device (server/mcp-device-change.js); one set of messages. Isomorphic module.
-import { MCU_BOARDS, mcuBoard, mcuType, benchModelOf } from './bench-doc.js';
+import { MCU_BOARDS, boardKind, mcuBoard, mcuType, benchModelOf } from './bench-doc.js';
 import { partDef, partDefOf } from './circuit-parts.js';
 import { BOARD_TYPES, processorNodeId } from './processor-board.js';
 import { RUNTIME_NAMES } from './rp2040-firmware.js';
@@ -28,17 +28,18 @@ export const isProcessorDevice = (p) => !!p && ['board', 'chip'].includes(partDe
 const titleOf = (d) => (d.kind === 'chip' ? d.title : mcuBoard(d.board).name);
 const defaultOf = (type) => { const d = partDef(type); return d?.kind === 'chip' ? lc(d.device) : processorNodeId(d?.board); };
 
-// whether the board `b` takes a program in `lang`: a C one on a board of Python alone, no (a Pico's C on a Pico 2, #9231)
-const takesLang = (b, lang) => lang !== 'c' || !b.langs || b.langs.includes('c');
+// whether the board `b` takes a program in `lang` of the board `from`: a C one on a board of Python alone, no (a Pico's C on
+// a Pico 2, #9231), nor one written for another architecture's registers (an Uno's on an Uno R4, #10124)
+const takesLang = (b, lang, from) => lang === 'micropython' || (boardKind(b) === boardKind(from) && (lang !== 'c' || !b.langs || b.langs.includes('c')));
 
 /** The processor boards the part `p` (its node's language `lang`) can become (#7604, decision 2): those of its type, and,
  *  its program in MicroPython, those of the other types that run it; its own left out. [{ id, name, type (its Board Type's
  *  label), cross (another type's: its pins differ) }], in their order (those with a part on the bench). */
 export function processorTargets(p, lang) {
   const now = mcuBoard(partDefOf(p)?.board);
-  const fits = (b) => (mcuType(b) === mcuType(now) && takesLang(b, lang)) || (lang === 'micropython' && (b.langs ?? []).includes('micropython'));
+  const fits = (b) => (mcuType(b) === mcuType(now) && takesLang(b, lang, now)) || (lang === 'micropython' && (b.langs ?? []).includes('micropython'));
   // (the bare chips of its type too, #7675: an Uno's ATmega328P)
-  const chips = now ? MCU_CHIP_TYPES.filter((t) => t !== p.type && mcuType(mcuBoard(MCU_CHIP_BOARDS[t])) === mcuType(now)).map((t) => ({ id: t, name: partDef(t).title, type: typeName(now), cross: false })) : [];
+  const chips = now ? MCU_CHIP_TYPES.filter((t) => t !== p.type && mcuType(mcuBoard(MCU_CHIP_BOARDS[t])) === mcuType(now) && takesLang(mcuBoard(MCU_CHIP_BOARDS[t]), lang, now)).map((t) => ({ id: t, name: partDef(t).title, type: typeName(now), cross: false })) : [];
   return [...(now ? MCU_BOARDS.filter((b) => partDef(b.id)) : []).filter((b) => b.id !== p.type && fits(b)).map((b) => ({ id: b.id, name: b.name, type: typeName(b), cross: mcuType(b) !== mcuType(now) })), ...chips];
 }
 
@@ -91,7 +92,7 @@ export function changedProcessorPart(m, id, board, { runtime = null, taken = [] 
   if (!to || !dTo || !['board', 'chip'].includes(dTo.kind)) return { error: `'${board}' is no processor board of the bench (list_devices)` };
   const toName = titleOf(dTo), fromName = titleOf(was);
   if (dTo.type === old.type && (runtime == null || runtime === (old.runtime ?? from.runtimes?.[0] ?? null))) return { error: `${name} is already the ${toName}` };   // (no article to choose, #7685)
-  if (!takesLang(to, lang) || mcuType(to) !== mcuType(from) && !(lang === 'micropython' && (to.langs ?? []).includes('micropython'))) {
+  if (!takesLang(to, lang, from) || mcuType(to) !== mcuType(from) && !(lang === 'micropython' && (to.langs ?? []).includes('micropython'))) {
     return { error: `${name}: its program in ${LANG_NAMES[lang] ?? lang} does not run on the ${to.name} (${typeName(to)}): a board of its type, ${typeName(from)} (${processorTargets(old, lang).filter((t) => !t.cross).map((t) => t.id).join(', ') || 'none'})${lang === 'micropython' ? '' : ', or a MicroPython program on another type'}` };
   }
   if (runtime != null && !(to.runtimes ?? []).includes(runtime)) return { error: `the ${to.name}'s Python firmware is ${(to.runtimes ?? ['none to choose']).join(' or ')}, not ${runtime}` };

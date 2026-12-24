@@ -19,9 +19,14 @@ import { writeHex } from '../packages/silinx-cortexm/src/image.js';
  * ld.lld's step (stm32ClangBuild's runner); `where` the console's (#7787: the local server's, in WebAssembly). { ok, lines (the console's), hex (the firmware's text), elf (bytes), memory }
  * or { ok: false, lines, error }.
  */
-export async function buildStm32Node(node, prog, read, run, { where = 'in this browser' } = {}) {
+export const buildStm32Node = (node, prog, read, run, opts = {}) =>
+  buildArmNode(node, prog, read, run, { ...opts, program: (sources, names) => stm32Program(prog.part, sources, names), check: (elf) => stm32Elf(elf, prog.part) });
+
+/** As buildStm32Node, of another part's (#10124, an Arduino Uno R4's): `program(sources, { dir, name })` its build
+ *  (stm32Program's), `check(elf)` its ELF's image (stm32Elf's). */
+export async function buildArmNode(node, prog, read, run, { where = 'in this browser', program, check }) {
   const b = mcuBoard(node.board), lines = [];
-  const build = stm32Program(prog.part, prog.sources, { dir: node.id, name: node.id });
+  const build = program(prog.sources, { dir: node.id, name: node.id });
   if (build.error) return { ok: false, lines, error: build.error };
   lines.push(`${node.id}: its program (${build.units.length} C and assembly file(s) of ${node.id}/) for the ${b.mcu} (${b.name}), by clang and lld ${where}.`);
   const texts = Object.fromEntries(await Promise.all(prog.sources.map(async f => [f, await read(f)])));
@@ -29,7 +34,7 @@ export async function buildStm32Node(node, prog, read, run, { where = 'in this b
   lines.push(...r.errors, ...r.warnings);
   const failed = n => ({ ok: false, lines, error: `its program did not build (${n} error(s), ${r.warnings.length} warning(s))` });
   if (!r.elf || r.errors.length) return failed(r.errors.length || 1);
-  const image = stm32Elf(r.elf, prog.part);
+  const image = check(r.elf);
   if (image.error) { lines.push(`ERROR: ${image.error}`); return failed(1); }
   lines.push(`${node.id}: its firmware ${prog.hex}, ${image.flash} byte(s) of flash.`);
   const memory = firmwareMemory(node, { flash: image.flash, ram: image.sram });

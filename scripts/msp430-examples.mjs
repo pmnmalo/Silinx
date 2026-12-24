@@ -30,6 +30,7 @@ export const BOARDS = {
   g2et: { board: 'msp-exp430g2et', id: 'LP1', uart: 'UCA0', hz: 8000000, btns: ['P1_4', 'P1_5', 'P1_6', 'P1_7'], sws: ['P2_3', 'P2_4', 'P2_5', 'P1_0'] },
   fr2433: { board: 'msp-exp430fr2433', id: 'LP2', uart: 'UCA0', hz: 7995392, btns: ['P1_0', 'P1_1', 'P1_2', 'P1_3'], sws: ['P1_6', 'P1_7', 'P2_4', 'P2_5'] },
 };
+const SHIELD_PINS = { ser: 'P2_0', srclk: 'P2_1', rclk: 'P2_2', supply: '3V3' };
 
 // the shield's parts, `y` their row (below the board): the LEDs, the buttons with their pull-downs, the switches, the
 // LCD, and below it the 74HC595s
@@ -43,14 +44,14 @@ const shield = (y) => [
 // the joins (B: the board's part), each [from, to, colour]: U1's QA..QF the LCD's RS, E, D4..D7, its QH' into U2, whose
 // QA..QH are LD0..LD7
 const joins = (b) => [
-  ['B.P2_0', 'U1.SER', 'blue'], ['U1.QH\'', 'U2.SER', 'blue'],
-  ...['U1', 'U2'].flatMap((u) => [['B.P2_1', `${u}.SRCLK`, 'white'], ['B.P2_2', `${u}.RCLK`, 'white'], [`${u}.VCC`, 'B.3V3', 'red'],
-    [`${u}.SRCLR̅`, 'B.3V3', 'red'], [`${u}.OE̅`, 'B.GND', 'black'], [`${u}.GND`, 'B.GND', 'black']]),
+  [`B.${b.ser}`, 'U1.SER', 'blue'], ['U1.QH\'', 'U2.SER', 'blue'],
+  ...['U1', 'U2'].flatMap((u) => [[`B.${b.srclk}`, `${u}.SRCLK`, 'white'], [`B.${b.rclk}`, `${u}.RCLK`, 'white'], [`${u}.VCC`, `B.${b.supply}`, 'red'],
+    [`${u}.SRCLR̅`, `B.${b.supply}`, 'red'], [`${u}.OE̅`, 'B.GND', 'black'], [`${u}.GND`, 'B.GND', 'black']]),
   ...['QA', 'QB', 'QC', 'QD', 'QE', 'QF', 'QG', 'QH'].map((q, i) => [`U2.${q}`, `LD${i}.A`, 'green']),
   ...[...Array(8).keys()].map((i) => [`LD${i}.K`, 'B.GND', 'black']),
-  ...b.btns.flatMap((p, i) => [[`B.${p}`, `BTN${i}.1`, 'blue'], [`BTN${i}.2`, 'B.3V3', 'red'], [`RB${i}.out`, `B.${p}`, 'blue']]),
+  ...b.btns.flatMap((p, i) => [[`B.${p}`, `BTN${i}.1`, 'blue'], [`BTN${i}.2`, `B.${b.supply}`, 'red'], [`RB${i}.out`, `B.${p}`, 'blue']]),
   ...b.sws.map((p, i) => [`B.${p}`, `SW${i}.out`, 'yellow']),
-  ['LCD1.VSS', 'B.GND', 'black'], ['LCD1.VDD', 'B.3V3', 'red'], ['LCD1.RW', 'B.GND', 'black'],
+  ['LCD1.VSS', 'B.GND', 'black'], ['LCD1.VDD', `B.${b.supply}`, 'red'], ['LCD1.RW', 'B.GND', 'black'],
   ...['QA', 'QB', 'QC', 'QD', 'QE', 'QF'].map((q, i) => [`U1.${q}`, `LCD1.${LCD_PINS[i]}`, 'orange']),
 ];
 
@@ -63,9 +64,10 @@ function at(parts, ref) {
   return [q.x, q.y];
 }
 
-/** The bench of the example `n` on the board `k` (BOARDS' key). */
-function bench(n, k) {
-  const b = BOARDS[k], size = partDef(b.board).size;
+/** The bench of the example `n` on the board `k`, `b` its BOARDS' entry (an Arduino Uno R4's too, scripts/uno-r4-examples.mjs):
+ *  `ser`, `srclk` and `rclk` its pins to the 74HC595s, `supply` its pin that powers the shield. */
+export function shieldBench(n, k, b) {
+  const size = partDef(b.board).size;
   const parts = [{ id: b.id, type: b.board, x: 0, y: 0, label: k, firmware: `${k}/build/${k}.hex`, lang: 'c', interfaces: [{ name: b.uart, kind: 'uart', baud: 9600, frame: '8N1' }] },
     ...shield(Math.ceil(size.y1) + 3)];
   // (each wire down from its first pin to a lane of its own, 5 below the lowest part, along it, up to its other pin)
@@ -78,12 +80,12 @@ function bench(n, k) {
 }
 
 /** The example's silinx.json (uart's: its stimulus, its terminal's typing). */
-const projectJson = (n, k) => ({ name: `${n}-${k}`, version: 2, profile: 'embedded', device: { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' },
-  board: BOARDS[k].board, top: '', simTop: '', files: [], constraints: null, stimuli: {}, impl: { optMode: 'Speed', optLevel: 1, startupClk: 'JtagClk' }, vhdlStandard: '2008',
+export const projectJson = (n, k, board = BOARDS[k].board) => ({ name: `${n}-${k}`, version: 2, profile: 'embedded', device: { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' },
+  board, top: '', simTop: '', files: [], constraints: null, stimuli: {}, impl: { optMode: 'Speed', optLevel: 1, startupClk: 'JtagClk' }, vhdlStandard: '2008',
   ...(n === 'uart' ? { system: { simulate: { stimulus: 'uart.stim.json', ms: 1200 } } } : {}) });
 
 /** uart's stimulus: "Hi" typed at 100 ms on the board's terminal, BTN0 pressed at 800 ms. */
-const stimulus = (k) => ({ format: 'silinx-stimulus', version: 1,
+export const stimulus = (k) => ({ format: 'silinx-stimulus', version: 1,
   controls: [{ node: 'bench', control: 'BTN0', on: true, at_ns: 800000000 }, { node: 'bench', control: 'BTN0', on: false, at_ns: 900000000 }],
   type: [{ terminal: `${k}.usb`, text: 'Hi', at_ns: 100000000 }] });
 
@@ -129,7 +131,7 @@ export function msp430Examples() {
     for (const n of NAMES) {
       const dir = `examples/${n}-${k}`;
       out[`${dir}/silinx.json`] = json(projectJson(n, k));
-      out[`${dir}/bench/bench.circ.json`] = json(bench(n, k));
+      out[`${dir}/bench/bench.circ.json`] = json(shieldBench(n, k, { ...SHIELD_PINS, ...BOARDS[k] }));
       if (n === 'uart') out[`${dir}/uart.stim.json`] = json(stimulus(k));
       for (const [f, text] of Object.entries(exampleSources(n, k))) out[`${dir}/${k}/${f}`] = text;
     }

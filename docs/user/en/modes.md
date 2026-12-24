@@ -48,7 +48,7 @@ the project holds. There is no menu to change it.
   **stopwatch-pico**, **clock-pico**, **lock-pico** and **uart-pico** (its console the terminal), in MicroPython, on a
   shield with the FPGA boards' parts: LEDs LD0..LD7, buttons BTN0..BTN3, switches SW0..SW3 and a 16x2 LCD for their
   display, the same names and the same behaviour. With only the board, its switches and buttons read off, **blinky** blinks
-  the board's own LED (the Pico's, the Arduino Uno's, the Nucleos', the Blue Pill's, the Black Pill's and the MSP-EXP430G2ET's; on the micro:bit
+  the board's own LED (the Pico's, the Arduino Uno's and Uno R4's, the Nucleos', the Blue Pill's, the Black Pill's and the MSP-EXP430G2ET's; on the micro:bit
   its display) and **uart** answers in the terminal; the others need the shield. The ESP32 DevKitC has the same six (blinky-esp32 … uart-esp32) on its
   shield; its uart echoes a line at a time, as its MicroPython reads its console. The ESP32-S3-DevKitC-1 has them too
   (blinky-esp32s3 … uart-esp32s3) on the same shield wired to its pins, and the ESP32-C3-DevKitM-1 (blinky-esp32c3 …
@@ -63,7 +63,8 @@ the project holds. There is no menu to change it.
   blinky-fr2433 … uart-fr2433) on a shield of LEDs, buttons, switches and an LCD; their C and assembly are built by TI's
   msp430-elf-gcc (in the browser too, nothing to install), emulated with their LEDs and buttons, simulated with
   breakpoints, their registers and their globals in the waves, and **Try it** calls one C function or assembly routine;
-  Program writes the board by mspdebug or MSP430Flasher with the local server, else offers the `.hex` for UniFlash. In a
+  Program writes the board by mspdebug or MSP430Flasher with the local server, else offers the `.hex` for UniFlash. The Arduino Uno
+  R4 Minima has the same six in C (blinky-unor4 … uart-unor4) on the LaunchPads' shield, its uart on D1 and D0. In a
   bench of several devices their SPI and I²C (the BoosterPack's buses) are a master's, and the G2553's comparator and flash
   run as on the chip. The PIC16's boards have theirs in C on their own parts, built by Silinx's own compiler (in the browser
   too, nothing to download): the PICDEM 2 Plus five (blinky-picdem2plus … lock-picdem2plus, on its LCD), the PICDEM 4 three

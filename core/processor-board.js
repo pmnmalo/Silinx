@@ -31,12 +31,12 @@ export const boardType = id => mcuType(mcuBoard(id)) ?? 'fpga';
 /** The processor boards of the type `type`. */
 export const boardsOfType = type => MCU_BOARDS.filter(b => mcuType(b) === type);
 /** Whether a processor board's examples, wired to the board `from`'s pins, run on the board `to` of its type (#6645): its
- *  own; another's on a board with no examples of its own (BOARD_SUFFIX) when every pin of `from` is one of `to`'s (an
+ *  own; another's, neither board with examples of its own (BOARD_SUFFIX: an Uno R4's C is its RA4M1's, #10124), when every pin of `from` is one of `to`'s (an
  *  Uno's on the Nano, a Pico's on the Pico W and the Pico 2, #6644; not the ESP32 DevKitC's on the C3's or the S3's DevKit,
  *  nor theirs on it). A Pico's GP25, its LED's alone, is on no header: no example is wired to it, and a W has none (#9711). */
 export const examplesFit = (from, to) => {
   const a = mcuBoard(from), b = mcuBoard(to);
-  return !!a && !!b && mcuType(a) === mcuType(b) && (from === to || (!BOARD_SUFFIX[to] && a.pins.every(p => p === 'GP25' || b.pins.includes(p))));
+  return !!a && !!b && mcuType(a) === mcuType(b) && (from === to || (!BOARD_SUFFIX[from] && !BOARD_SUFFIX[to] && a.pins.every(p => p === 'GP25' || b.pins.includes(p))));
 };
 /** Whether `id` is a processor board's. */
 export const isProcessorBoard = id => !!mcuBoard(id);
@@ -50,7 +50,7 @@ export const processorBoardOf = pj => (systemOnBench(pj) && mcuBoard(pj?.board) 
 export const isMultiDevice = pj => systemOnBench(pj) && !processorBoardOf(pj);
 
 // its node's id: the board's short name
-const NODE_ID = { 'arduino-uno': 'uno', 'arduino-nano': 'nano', 'arduino-mega': 'mega', 'arduino-leonardo': 'leonardo', 'explorer-1632': 'pic', picdem2plus: 'pic16', picdem4: 'picdem4', pico: 'pico', 'pico-w': 'picow', pico2: 'pico2', 'pico2-w': 'pico2w', 'esp32-devkitc': 'esp32', 'esp32-c3-devkitm': 'esp32c3', 'esp32-s3-devkitc': 'esp32s3', 'xiao-esp32c3': 'xiaoc3', 'xiao-esp32s3': 'xiaos3', 'esp32c3-supermini': 'supermini', 'nano-esp32': 'nanoesp32', 'd1-mini': 'd1mini', 'nodemcu-v1': 'nodemcu', 'nano-33-ble': 'nano33ble', 'microbit-v2': 'microbit', 'nucleo-f401re': 'nucleo', 'nucleo-f446re': 'nucleof446', bluepill: 'bluepill', blackpill: 'blackpill', 'msp-exp430g2et': 'g2et', 'msp-exp430fr2433': 'fr2433' };
+const NODE_ID = { 'arduino-uno': 'uno', 'arduino-nano': 'nano', 'arduino-mega': 'mega', 'arduino-leonardo': 'leonardo', 'explorer-1632': 'pic', picdem2plus: 'pic16', picdem4: 'picdem4', pico: 'pico', 'pico-w': 'picow', pico2: 'pico2', 'pico2-w': 'pico2w', 'esp32-devkitc': 'esp32', 'esp32-c3-devkitm': 'esp32c3', 'esp32-s3-devkitc': 'esp32s3', 'xiao-esp32c3': 'xiaoc3', 'xiao-esp32s3': 'xiaos3', 'esp32c3-supermini': 'supermini', 'nano-esp32': 'nanoesp32', 'd1-mini': 'd1mini', 'nodemcu-v1': 'nodemcu', 'nano-33-ble': 'nano33ble', 'microbit-v2': 'microbit', 'nucleo-f401re': 'nucleo', 'nucleo-f446re': 'nucleof446', bluepill: 'bluepill', blackpill: 'blackpill', 'uno-r4-minima': 'unor4', 'msp-exp430g2et': 'g2et', 'msp-exp430fr2433': 'fr2433' };
 /** The node's id of the processor board `id`. */
 export const processorNodeId = id => NODE_ID[id] ?? 'mcu';
 
@@ -305,6 +305,31 @@ int main(void) {
 `;
 }
 
+// an Arduino Uno R4's starter (#10124): its LED L, on D13 (P111)
+const UNO_R4_C = (name) => `/* main.c: the starter program of a project for the ${name} (its RA4M1). Its LED L (D13, P111) blinks every half
+ * second, timed by SysTick at the 48 MHz Silinx's start-up code sets (its internal oscillator, the HOCO).
+ * Build it (Implement's Build), then try it on its board (Try it). */
+#include "ra4m1.h"
+
+static volatile uint32_t ms;
+
+void SysTick_Handler(void) { ms++; }
+
+static void wait(uint32_t n) {
+  uint32_t start = ms;
+  while (ms - start < n) __WFI();   /* asleep until SysTick's next interrupt */
+}
+
+int main(void) {
+  R_PORT1->PDR |= 1U << 11;                /* P111: an output */
+  SysTick_Config(SystemCoreClock / 1000);  /* an interrupt every millisecond */
+  for (;;) {
+    R_PORT1->PODR ^= 1U << 11;             /* the LED toggled */
+    wait(500);
+  }
+}
+`;
+
 /** A processor board's starter files ([{ path, text }]) and its firmware (its node's, or null), in its node's folder `id`;
  *  `runtime` a Pico's Python firmware, `lang` its node's language (a Pico's C, #9231, an ESP32-C3's, #9232). */
 export function starterFiles(board, id, runtime = null, lang = null) {
@@ -326,6 +351,7 @@ export function starterFiles(board, id, runtime = null, lang = null) {
   if (b.build === 'stm32') return { firmware: builtFirmwarePath(id, id), files: [{ path: `${id}/main.c`, text: stm32Starter(board) }] };
   // (a PIC16 board's C, #5506: its firmware the .hex its Build makes, by Silinx's own compiler, #10325)
   if (b.build === 'pic16') return { firmware: builtFirmwarePath(id, id), files: [{ path: `${id}/main.c`, text: pic16Starter(b) }] };
+  if (b.build === 'ra4m1') return { firmware: builtFirmwarePath(id, id), files: [{ path: `${id}/main.c`, text: UNO_R4_C(b.name) }] };
   // (a PIC24 board's C, #7896: its firmware the .hex its Build makes, by Silinx's XC16)
   if (C_STARTERS[b.arch]) return { firmware: builtFirmwarePath(id, id), files: [{ path: `${id}/main.c`, text: C_STARTERS[b.arch](board) }] };
   // (an MSP430 LaunchPad's C, #6648: its firmware the .hex its Build makes)

@@ -235,6 +235,15 @@ const NOTES = {
   "an SPI master's SCK and SDO as its words' bits at its rate and mode, SDI read at its sampling edges; an I²C master's SCL and SDA, open drain, as its events' bits at its rate, no clock stretching":
     'SCK e SDO de um mestre SPI como os bits das suas palavras ao seu ritmo e no seu modo, SDI lido nos seus flancos de amostragem; SCL e SDA de um mestre I²C, em dreno aberto, como os bits dos seus eventos ao seu ritmo, sem prolongamento do relógio',
   "the PMP's pin waveforms; SPI's and I²C's slave modes": 'as formas de onda dos pinos do PMP; os modos periférico do SPI e do I²C',
+  // an Arduino Uno R4's
+  "the Cortex-M4F instruction by instruction at ICLK (as its clock registers set it): its exceptions, NVIC, SysTick, DSP instructions and FPU":
+    'o Cortex-M4F instrução a instrução a ICLK (como os seus registos de relógio o configuram): as suas exceções, o NVIC, o SysTick, as instruções DSP e a FPU',
+  "the RA4M1's clocks, ports, interrupt links (ICU), AGT timers and SCI0, SCI1, SCI2 and SCI9 as UARTs":
+    'os relógios, os portos, as ligações de interrupções (ICU), os temporizadores AGT do RA4M1 e o SCI0, o SCI1, o SCI2 e o SCI9 como UARTs',
+  "the instructions' cycles as the Cortex-M4 manual gives them, no flash wait states; an oscillator is stable as soon as it is started":
+    'os ciclos das instruções como o manual do Cortex-M4 os dá, sem ciclos de espera da flash; um oscilador está estável logo que arranca',
+  "Arduino's bootloader (the program is started at 0x4000, as after it), the GPT timers and their PWM, the ADC, the DAC, SPI, I²C, CAN, the USB, the RTC, the watchdogs, DMA: each said (their registers read 0)":
+    'o bootloader do Arduino (o programa arranca em 0x4000, como depois dele), os temporizadores GPT e o seu PWM, o ADC, o DAC, o SPI, o I²C, o CAN, o USB, o RTC, os watchdogs, o DMA: cada um é dito (os seus registos leem 0)',
   // an STM32's
   "the Cortex-M3 or Cortex-M4F instruction by instruction at HCLK (as its RCC sets it): its exceptions, NVIC, SysTick, the M4's DSP instructions and FPU":
     'o Cortex-M3 ou o Cortex-M4F instrução a instrução a HCLK (como o seu RCC o configura): as suas exceções, o NVIC, o SysTick, as instruções DSP e a FPU do M4',

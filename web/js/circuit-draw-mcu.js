@@ -1,13 +1,15 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // The processor boards' own LEDs and buttons on the bench (#8366, web/js/circuit-draw-board.js), where their drawings
 // have them: the micro:bit's display (its 25 LEDs), its buttons A and B and its touch logo (#8536: held while pressed), the MSP430 LaunchPads' LEDs (the G2ET's D1,
-// D2 and RGB D3; the FR2433's LED1 and LED2) and buttons (S1; S1 and S2), the Nucleos' B1, the Black Pill's KEY. Drawn at rest, and on
+// D2 and RGB D3; the FR2433's LED1 and LED2) and buttons (S1; S1 and S2), the Nucleos' B1, the Black Pill's KEY, the Arduino Uno R4
+// Minima's TX and RX LEDs (#10124). Drawn at rest, and on
 // the bench's run (Try it) as the board shows them: `live` its state (core/bench-emu.js boardStates': a micro:bit's
 // display `brightness`, 0 to 9; a LaunchPad's `lights`, by name), with its buttons as set (`ins`). A button is pressed
 // while held (data-input bd-btn, its name its resource), as the Explorer 16/32's (web/js/circuit-draw-explorer.js). In the
 // board's drawing's coordinates. Each its tip, its name and pin (#8517).
 import { sv } from './dom.js';
 import { microbitLedAt, MICROBIT_BUTTONS, MICROBIT_LOGO } from './emulator-microbit-art.js';
+import { UNO_R4_LEDS } from './emulator-arduino.js';
 import { msp430Art } from './emulator-msp430.js';
 import { stm32Art } from './emulator-stm32.js';
 import { partTip, tipped } from './circuit-draw-tips.js';
@@ -33,6 +35,7 @@ export function mcuPlaces(id) {
   if (id.startsWith('nucleo-')) { const { b1 } = stm32Art(id); return [{ kind: 'btn', part: 'B1', x: b1.x, y: b1.y, w: 32, h: 32, cap: 'blue' }]; }
   // (the Black Pill's KEY, #10122: where web/js/emulator-blackpill.js draws it)
   if (id === 'blackpill') return [{ kind: 'btn', part: 'KEY', x: 387, y: 117, w: 40, h: 30, cap: 'dark' }];
+  if (id === 'uno-r4-minima') return Object.entries(UNO_R4_LEDS).map(([part, { x, y }]) => ({ kind: 'led', part, x, y, w: 12, h: 7, colour: 'yellow' }));
   return [];
 }
 

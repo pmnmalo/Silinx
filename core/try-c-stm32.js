@@ -12,7 +12,7 @@
 import { cFunctions, cLines, TYPES } from './try-c.js';
 import { mcuBoard } from './bench-doc.js';
 import { elfSymbols } from './elf-dwarf.js';
-import { stm32Program } from './stm32-compile.js';
+import { ARM_BUILDS, armBoard, armProgram } from './arm-boards.js';
 import { stm32ClangBuild } from './stm32-clang.js';
 
 /** The most cycles the program runs, to the function's entry and then to its return. */
@@ -25,8 +25,8 @@ const SRAM_BASE = 0x20000000;
 const ARM_TYPES = { int: [4, true], 'signed int': [4, true], 'unsigned int': [4, false], unsigned: [4, false], double: [8, true, true] };
 const typeOf = t => ARM_TYPES[t] ?? TYPES[t];
 
-/** Whether the board `board` is an STM32's. */
-export const isStm32Board = board => mcuBoard(board)?.build === 'stm32';
+/** Whether the board `board` is an STM32's, or an Arduino Uno R4's (#10124), tried the same way. */
+export const isStm32Board = board => ARM_BUILDS.includes(mcuBoard(board)?.build);
 
 /** The caller of the function `f` (cFunctions') with the arguments `args`, in place of the program's main(). */
 export function stm32Harness(f, args) {
@@ -38,12 +38,12 @@ export function stm32Harness(f, args) {
 }
 
 /**
- * The node `node`'s program (`sources`: its project paths, nodeStm32's; `read(path)` a source's text) built by clang with
+ * The node `node`'s program (`sources`: its project paths, nodeArm's; `read(path)` a source's text) built by clang with
  * the caller `harness` in place of its main(): `run(tool, args, tree)` clang's or ld.lld's step (stm32ClangBuild's
  * runner). { ok, elf, log (its ERROR and WARNING lines) } or { ok: false, log }.
  */
 export const buildStm32Try = (node, { part, sources }, read, run, harness) =>
-  buildArmTry(node, all => stm32Program(part, all, { dir: node.id, name: node.id }), sources, read, run, harness);
+  buildArmTry(node, all => armProgram(part, all, { dir: node.id, name: node.id }), sources, read, run, harness);
 
 /** As buildStm32Try, of the program `program(sources)` makes (stm32Program's, rp2040Program's) with the caller's file. */
 export async function buildArmTry(node, program, sources, read, run, harness) {
@@ -104,11 +104,10 @@ export async function tryArmFunction({ build, files, file, fn, args, call }) {
   return { name: fn, ...out, result, warnings, lines: cLines(f, args, run, result) };
 }
 
-// the program (its ELF `elf`) run on the board's STM32 from its reset to the function's entry (`entry`, its Thumb bit
+// the program (its ELF `elf`) run on the board's part from its reset to the function's entry (`entry`, its Thumb bit
 // clear), then to its return (LR's address then)
 async function callIn(elf, b, entry, maxCycles) {
-  const { Stm32Board } = await import('./bench-sim-stm32.js');
-  const board = new Stm32Board({ part: b.chip, hse: b.hse, firmware: { name: 'try.elf', data: elf } });
+  const board = await armBoard(b, elf);
   if (board.finished) return { error: board.log[0]?.text ?? 'its program cannot be run' };
   const cpu = board.node.cpu, bus = cpu.bus;
   const stuck = c0 => cpu.lockup || cpu.halted || cpu.cycles - c0 > maxCycles;

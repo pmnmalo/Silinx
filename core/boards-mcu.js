@@ -63,7 +63,7 @@ const PIC12_U5 = { lines: { RA0: 'GP0', RA1: 'GP1', RA2: 'GP2', RA5: 'GP3', RA6:
 const PIC14_U5 = { lines: { RA0: 'RA0', RA1: 'RA1', RA2: 'RA2', RA5: 'RA3', RA6: 'RA4', RA7: 'RA5', RB0: 'RC0', RB1: 'RC1', RB2: 'RC2', RB3: 'RC3', RB4: 'RC4', RB5: 'RC5' },
   pins: ['RA0', 'RA1', 'RA2', 'RA3', 'RA4', 'RA5', 'RC0', 'RC1', 'RC2', 'RC3', 'RC4', 'RC5'], inputOnly: ['RA3'], uarts: {} };
 
-/** The microcontrollers' boards: their engine (`arch`: avr, avr8js's; pic24, silinx-pic24's; rp2040, rp2040js's; esp32, nrf52 (the micro:bit) and nrf52840, MicroPython in WebAssembly; stm32, silinx-cortexm's; msp430, silinx-msp430's), their pins, their I/O
+/** The microcontrollers' boards: their engine (`arch`: avr, avr8js's; pic24, silinx-pic24's; rp2040, rp2040js's; esp32, nrf52 (the micro:bit) and nrf52840, MicroPython in WebAssembly; stm32 and ra4m1, silinx-cortexm's; msp430, silinx-msp430's), their pins, their I/O
  *  voltage, their network (`network`: an MQTT interface it may have), their firmware's kinds (`firmwares`: its files' extensions; a MicroPython board's its program's), the languages it
  *  takes (`langs`, its kind's, the first its default), its Python firmwares (`runtimes`: a node's `runtime`, the first its default, #5697), their UARTs ({ name: { tx, rx } }), their SPI buses ({ name: { sck, mosi, miso, ss } }), their I²C buses
  *  ({ name: { scl, sda } }). The Explorer 16/32's UART is its USB-UART's pins (the MCP2221A's: the device's TX RF5, its
@@ -209,6 +209,13 @@ const BOARD_ROWS = [
   { id: 'blackpill', name: 'Black Pill', arch: 'stm32', chip: 'stm32f411ce', mcu: 'STM32F411CE', clockHz: 100e6, vio: 3.3, pins: blackPillPins(), firmwares: ['elf', 'hex'], build: 'stm32', programmer: 'stlink',
     hse: { hz: 25e6 }, led: 'PC13', ledOn: 0, buttons: { KEY: 'PA0' }, pullups: [], bootloader: 'USART1', usbUart: 'USART1', uarts: { USART1: { tx: 'PA9', rx: 'PA10' } },
     spis: { SPI1: { sck: 'PA5', mosi: 'PA7', miso: 'PA6', ss: 'PA4' } }, i2cs: { I2C1: { scl: 'PB6', sda: 'PB7' } } },
+  // (an Arduino Uno R4 Minima, #10124: its RA4M1 on silinx-cortexm, its programs in C on Silinx's ra4m1.h, started after
+  // Arduino's bootloader; `build`: core/bench-plan.js nodeRa4m1; an Arduino in New Project (`type`). Its pins at 5 V, its
+  // part's supply; its LED L on D13, its TX and RX LEDs on P012 and P013, on at 0 (from its 5 V: its schematic,
+  // ABX00080), on no header (`onBoard`: the part's pins a board's own parts are on, none of `pins`); D1 and D0 the UART SCI2's. Its USB port is its RA4M1's own, not simulated: its serial
+  // terminal is a USB-serial adapter's on D1 and D0, as a Blue Pill's (`usbUart`); its SPI and I²C not modelled yet)
+  { id: 'uno-r4-minima', name: 'Arduino Uno R4 Minima', arch: 'ra4m1', type: 'avr', mcu: 'RA4M1', clockHz: 48e6, vio: 5, pins: [...digital(14), ...analog(6)], firmwares: ['elf', 'hex'], build: 'ra4m1',
+    led: 'D13', leds: { TX: ['P012', 'yellow'], RX: ['P013', 'yellow'] }, ledsOn: 0, onBoard: ['P012', 'P013'], usbUart: 'SCI2', uarts: { SCI2: { tx: 'D1', rx: 'D0' } }, spis: {}, i2cs: {} },
   // (the MSP430 LaunchPads, #6648: silinx-msp430's devices, their programs in C (the project's main.c and TI's msp430.h),
   // built by TI's msp430-elf-gcc in WebAssembly, @silinx/msp430-gcc, on the local server and in the browser (`build`:
   // core/bench-plan.js nodeMsp430); `chip` the device (the build's -mmcu), `leds` its LEDs ({ name: [pin, colour] },

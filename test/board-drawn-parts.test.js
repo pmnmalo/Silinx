@@ -95,7 +95,7 @@ function live(b) {
   if (b.id === 'explorer-1632') return EXPLORER_PLACES.map((q) => q.part);
   if (b.id === 'picdem2plus') return PICDEM_PLACES.map((q) => q.part);
   if (b.id === 'picdem4') return PICDEM4_PLACES.map((q) => q.part);
-  const art = LOADED[b.id] ? LOADED[b.id](b.id) : b.arch === 'avr' ? arduinoArt(b) : b.arch === 'stm32' ? stm32Art(b.id) : /^rp20|^rp23/.test(b.arch) ? picoArt(b.id) : null;
+  const art = LOADED[b.id] ? LOADED[b.id](b.id) : b.arch === 'avr' || b.arch === 'ra4m1' ? arduinoArt(b) : b.arch === 'stm32' ? stm32Art(b.id) : /^rp20|^rp23/.test(b.arch) ? picoArt(b.id) : null;
   return [...(art?.l ? ['LED'] : []), ...new Set(mcuPlaces(b.id).map((q) => q.part))];
 }
 

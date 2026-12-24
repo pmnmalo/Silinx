@@ -11,14 +11,14 @@ import { isBench, isModule } from '../core/grade-format.js';
 import { benchDevices, exerciseBench } from '../core/grade-bench-format.js';
 import { runsPs } from '../core/grade-zynq.js';
 import { programLanguages } from '../core/grade-program-format.js';
-import { isEsp32c3C, isMsp430, isRp2040C, isStm32 } from '../core/bench-plan.js';
+import { isEsp32c3C, isMsp430, isRa4m1, isRp2040C, isStm32 } from '../core/bench-plan.js';
 import { isPythonNode } from '../core/python-build.js';
 import { isPic24 } from '../core/xc16-compile.js';
 import { rp2350File, runtimeFiles } from '../core/rp2040-firmware.js';
 
 // each compiler: the programs it builds, by their node; its folder, kept or got now
 const COMPILERS = {
-  clang: { of: n => isRp2040C(n) || isStm32(n), folder: async () => (await import('./clang-arm.js')).clangArmPackage() },
+  clang: { of: n => isRp2040C(n) || isStm32(n) || isRa4m1(n), folder: async () => (await import('./clang-arm.js')).clangArmPackage() },
   clangRiscv: { of: isEsp32c3C, folder: async () => (await import('./clang-riscv.js')).clangRiscvPackage() },   // (#9232)
   msp430Gcc: { of: isMsp430, folder: async () => (await import('./msp430-gcc.js')).msp430GccFolder() },
   xc16: { of: isPic24, folder: async () => (await import('./xc16-open.js')).xc16OpenFolder() },

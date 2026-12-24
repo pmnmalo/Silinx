@@ -101,3 +101,13 @@ test('#9231 a Pico\'s C program: changed for a Pico W, kept; refused on a Pico 2
   assert.deepEqual(M.changedProcessorPart(m, 'A1', 'arduino-uno'), why('arduino-uno', 'Arduino Uno', 'Arduino'));
   assert.deepEqual(M.changedProcessorPart(m, 'A1', 'pico', { runtime: 'circuitpython' }), { error: 'pico: its program is in C: no Python firmware to choose (its Base language, in its Properties)' });
 });
+
+// (#10124) the Uno R4 is an Arduino by its Board Type, its RA4M1 no AVR: a C program written for one's registers is not the
+// other's, so neither is offered for the other, nor the ATmega328P's bare chip
+test('#10124 an Uno R4 and an Uno: neither changed for the other, their C written for their own registers', () => {
+  const m = bench('uart-avr'), r4 = normalizeCircuit({ name: 'bench', parts: [{ id: 'A1', type: 'uno-r4-minima', label: 'unor4', firmware: 'unor4/build/unor4.hex' }], wires: [] });
+  for (const lang of ['c', 'cpp']) assert.ok(!M.processorTargets(part(m, 'uno'), lang).some((t) => t.id === 'uno-r4-minima'), lang);
+  assert.deepEqual(M.processorTargets(r4.parts[0], 'c'), []);
+  assert.deepEqual(M.changedProcessorPart(m, 'M1', 'uno-r4-minima'), { error: 'uno: its program in C does not run on the Arduino Uno R4 Minima (Arduino): a board of its type, Arduino (arduino-nano, arduino-mega, arduino-leonardo, chip:atmega328p-pdip28), or a MicroPython program on another type' });
+  assert.deepEqual(M.changedProcessorPart(r4, 'A1', 'arduino-uno'), { error: 'unor4: its program in C does not run on the Arduino Uno (Arduino): a board of its type, Arduino (none), or a MicroPython program on another type' });
+});

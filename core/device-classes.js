@@ -104,6 +104,10 @@ export const DEVICE_CLASSES = {
       // (an STM32 board's C, its headers and its GNU assembly, #6647, an MSP430 LaunchPad's, #6648: their Build's; their drawings' C, #7842)
       stm32: { text: 'an STM32', type: 'STM32', buses: BUSES, firmware: BUILT_FIRMWARE,
         builds: ['stm32'], programmers: ['stlink'], langs: ['c'], sources: ['c_source', 'c_header', 'assembly', ...CPU_DRAWINGS], imports: [...GCC, DRAWING], exts: GNU_ASM },
+      // (an Arduino Uno R4's, #10124: its C, its headers and its GNU assembly, by Silinx's clang; an Arduino in New Project, its
+      // boards' `type`. No drawing's C yet, nor its programming: its bootloader takes a program over its USB)
+      ra4m1: { text: 'an RA4M1 (Arduino Uno R4)', buses: [], firmware: BUILT_FIRMWARE,
+        builds: ['ra4m1'], programmers: [], langs: ['c'], sources: ['c_source', 'c_header', 'assembly'], imports: [...GCC], exts: GNU_ASM },
       msp430: { text: 'an MSP430 (LaunchPad)', type: 'MSP430 LaunchPad', buses: BUSES, firmware: BUILT_FIRMWARE,
         builds: ['msp430'], programmers: ['mspdebug'], langs: ['c'], sources: ['c_source', 'c_header', 'assembly', ...CPU_DRAWINGS], imports: [...GCC, DRAWING], exts: GNU_ASM },
     },
@@ -165,6 +169,7 @@ export const BUILDS = {
   rp2040: { said: 'compiled by Silinx\'s clang', firmware: true },
   esp32c3: { said: 'compiled by Silinx\'s clang', firmware: true },
   pic16: { said: 'compiled by Silinx\'s PIC16 C compiler', firmware: true },
+  ra4m1: { said: 'compiled by Silinx\'s clang', firmware: true },
   'microbit-hex': { said: 'made of its program and MicroPython\'s firmware' },
 };
 
@@ -196,4 +201,4 @@ export const USB_WAYS = { spi: 'into its SPI flash, over its USB', dfu: 'by its 
 export const programmedSaid = ({ programmer, usb }) => USB_WAYS[usb] ?? PROGRAMMERS[programmer].said;
 
 /** The programmer of the boards of the kind `kind`, its default; null: none. */
-export const archProgrammer = (kind) => (classOf(kind) === 'mcu' ? rowOf(kind).programmers[0] : null);
+export const archProgrammer = (kind) => (classOf(kind) === 'mcu' ? rowOf(kind).programmers[0] ?? null : null);

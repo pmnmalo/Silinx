@@ -1,5 +1,5 @@
 // A short over a cable (#10305), said by the bench's scheduler (core/bench-sim.js: SystemSim.shorts), for every board and
-// not by the STM32 alone: two boards of each engine (the Uno's, the Pico's, the Pico 2's, the Nucleo's, the G2553
+// not by the STM32 alone: two boards of each engine (the Uno's, the Pico's, the Pico 2's, the Nucleo's, the Uno R4's, the G2553
 // LaunchPad's, the Explorer 16/32's, the ESP32's, the ESP32-C3's in MicroPython and in C, an FPGA's) with a GPIO cable, through the MCP's try_it:
 // `na` drives the line to 0, `nb`, whose end is its input, drives it to 1 (one warning, on `nb`), then pulls it up only
 // (none), whichever board is on the bench first.
@@ -10,8 +10,9 @@ import { scratchEnv } from './server-helpers.js';
 import { clangRun } from './stm32-lib.mjs';
 import { hexOf } from './pic24-node-lib.mjs';
 import { avrAssemble } from '../core/avr-asm.js';
-import { nodeStm32 } from '../core/bench-plan.js';
+import { nodeArm } from '../core/bench-plan.js';
 import { buildStm32Node } from '../core/stm32-device-build.js';
+import { buildRa4m1Node } from '../core/ra4m1-device-build.js';
 import { nodeProgramOf, compileProgram } from '../core/device-program-build.js';
 import { clangRunner } from '../server/stm32-device-build.js';
 import { RISCV } from './esp32c3-riscv-lib.mjs';
@@ -40,6 +41,8 @@ const BIS = 0xd0f2, BIC = 0xc0f2;
 const py = n => ({ 0: `Pin(${n}, Pin.OUT, value=0)`, 1: `Pin(${n}, Pin.OUT, value=1)`, up: `Pin(${n}, Pin.IN, Pin.PULL_UP)` });
 const python = n => how => ['main.py', `import time\nfrom machine import Pin\np = ${py(n)[how]}\nwhile True:\n    time.sleep_ms(10)\n`];
 const nucleo = how => ['main.c', `#include "stm32.h"\nint main(void) {\n  RCC->AHB1ENR |= RCC_AHB1ENR_GPIOAEN;\n  ${how === 'up' ? 'GPIOA->PUPDR |= 1UL;' : `GPIOA->BSRR = 1UL << ${how === 1 ? 0 : 16};\n  GPIOA->MODER |= 1UL;`}\n  for (;;) { }\n}\n`];
+// (D12, the RA4M1's P110, by its PmnPFS: PODR 1, PDR 4, its pull-up PCR 0x10; 'drain': an open drain at 0, NCODR 0x40)
+const unoR4 = how => ['main.c', `#include "ra4m1.h"\nint main(void) {\n  R_PMISC->PWPR = 0;\n  R_PMISC->PWPR = R_PMISC_PWPR_PFSWE_Msk;\n  R_PFS->PORT[1].PIN[10].PmnPFS = ${{ 0: 4, 1: 5, up: 0x10, drain: 0x44 }[how]};\n  for (;;) { }\n}\n`];
 // (each its own module's name: a design of the bench is found by it)
 const fpga = how => [`pin_${how}.vhd`, `library ieee;\nuse ieee.std_logic_1164.all;\nentity pin_${how} is\n  port (clk : in std_logic; p : inout std_logic; led : out std_logic);\nend pin_${how};\narchitecture rtl of pin_${how} is\n  signal n : std_logic := '0';\nbegin\n`
   + `  process (clk) begin\n    if rising_edge(clk) then n <= not n; end if;\n  end process;\n${how === 0 ? "  p <= '0';\n  led <= n;\n" : `  p <= '1' when ${how === 1 ? "n = '0' or n = '1'" : "n = '0' and n = '1'"} else 'Z';\n  led <= p xor n;\n`}end rtl;\n`];
@@ -59,6 +62,7 @@ const BOARDS = {
   pico: { pin: 'GP2', ms: 400, program: python(2) },
   pico2: { pin: 'GP2', ms: 400, program: python(2) },
   'nucleo-f401re': { pin: 'PA0', ms: 10, program: nucleo },
+  'uno-r4-minima': { pin: 'D12', ms: 10, program: unoR4 },
   'msp-exp430g2et': { pin: 'P1_4', ms: 10, program: how => ['p.hex', msp(0xc000, 0x0120, [[how === 0 ? BIC : BIS, 0x10, 0x21], [BIS, 0x10, how === 'up' ? 0x27 : 0x22]])] },
   // (LATF, then TRISF, or IOCPUF)
   'explorer-1632': { pin: 'RF4', ms: 10, program: how => ['p.hex', hexOf(how === 'up' ? ['mov #0x10, w0', 'mov w0, 0x06d6', 'end: bra end'] : [`mov #${how ? 0x10 : 0}, w0`, 'mov w0, 0x06ca', 'mov #0xffef, w0', 'mov w0, 0x06c6', 'end: bra end'])] },
@@ -80,8 +84,8 @@ async function cable(of, a, b, first = 'na') {
     const [file, text] = await program(how);
     await ok('write_file', { project, path: `${node}/${file}`, text });
     if (file.endsWith('.c')) {
-      const n = { id: node, kind: 'mcu', board: type, firmware: `${node}/build/${node}.hex` }, prog = nodeStm32(n, await P.fileTree(project));
-      const r = await buildStm32Node(n, prog, f => P.readFile(project, f), clangRun);
+      const n = { id: node, kind: 'mcu', board: type, firmware: `${node}/build/${node}.hex` }, prog = nodeArm(n, await P.fileTree(project));
+      const r = await (type === 'uno-r4-minima' ? buildRa4m1Node : buildStm32Node)(n, prog, f => P.readFile(project, f), clangRun);
       assert.equal(r.ok, true, r.error);
       await P.writeFile(project, prog.hex, r.hex);
     }
@@ -112,6 +116,6 @@ for (const [type, { pin }] of Object.entries(BOARDS)) {
   });
 }
 
-test('#10305 an ESP32-C3 in C: its open drain at 0 shorts nothing', async () => {
-  assert.deepEqual(await cable('esp32-c3-devkitm in C', 'drain', 1), [[], []]);
+for (const type of ['esp32-c3-devkitm in C', 'uno-r4-minima']) test(`#10305 ${type}: its open drain at 0 shorts nothing`, async () => {
+  assert.deepEqual(await cable(type, 'drain', 1), [[], []]);
 });

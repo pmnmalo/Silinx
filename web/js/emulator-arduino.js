@@ -1,4 +1,4 @@
-// Silinx - the Arduino Uno and Nano (#5212; the Mega 2560's and the Leonardo's: emulator-arduino-mega.js, emulator-arduino-leonardo.js): Silinx's own drawing, as the FPGA boards' (web/js/emulator-pcb.js): the
+// Silinx - the Arduino Uno, Nano and Uno R4 Minima (#5212, #10124; the Mega 2560's and the Leonardo's: emulator-arduino-mega.js, emulator-arduino-leonardo.js): Silinx's own drawing, as the FPGA boards' (web/js/emulator-pcb.js): the
 // board, its microcontroller, its USB connector, its headers, its LED L (D13) and its power LED. The pins'
 // names are data (the board's, core/bench-doc.js MCU_BOARDS). Its headers are where the circuit's part has its pins
 // (core/circuit-boards.js: BOARD_ART, the part's pins), and its drawing (arduinoArt) is the circuit editor's too (#5366).
@@ -18,11 +18,37 @@ const UNO_HEADERS = [[0, 9, 0], [11, 18, 0], [4, 11, 19], [13, 18, 19]];
 const UNO_OUTLINE = 'M1 1 H457.2 L467 10.8 V91.8 L485 109.8 V342 L467 360 V377 H1 Z';
 const UNO_HOLES = [[99, 360], [108, 18], [468, 324], [468, 126]];
 
+// the Uno R4 Minima's (#10124): its outline, its holes and its parts where Arduino's full pinout of the ABX00080, drawn to
+// scale, has them; its TX and RX LEDs, L above them, its power LED on the right
+const UNO_R4_OUTLINE = 'M9 1 H459 Q467 1 467 9 V89.5 L485 108 V339 L467 364 V369 Q467 377 459 377 H9 Q1 377 1 369 V9 Q1 1 9 1 Z';
+const UNO_R4_HOLES = [[99, 360], [105.5, 17.9], [467.9, 323.7], [467.9, 125.8]];
+/** Its TX and RX LEDs' places (web/js/circuit-draw-mcu.js draws them). */
+export const UNO_R4_LEDS = { TX: { x: 197.4, y: 118.7 }, RX: { x: 197.4, y: 134.8 } };
+const UNO_R4_L = { x: 197.4, y: 78.7 }, UNO_R4_ON = { x: 415.1, y: 118.7 };
+// a connector's pins, `cols` x `rows`, from its first's place, 0.1 inch (or `d` px) apart
+const pinGrid = (x, y, cols, rows, d, r) => Array.from({ length: cols * rows }, (_, i) => `<circle cx="${x + (i % cols) * d}" cy="${y + Math.floor(i / cols) * d}" r="${r}" fill="${C.metal}"/>`).join('');
+function unoR4Parts(board) {
+  const chip = { x: 273.3, y: 118.7, w: 70.7 };
+  // (its LQFP64's leads, 16 a side)
+  const leads = Array.from({ length: 16 }, (_, i) => 4 + i * 4.18).map(d => `<rect x="${chip.x + d - 1}" y="${chip.y - 9}" width="2" height="${chip.w + 18}" fill="${C.metal}"/><rect x="${chip.x - 9}" y="${chip.y + d - 1}" width="${chip.w + 18}" height="2" fill="${C.metal}"/>`).join('');
+  const box = (x, y, w, h, fill = C.dark) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="${fill}"/>`;
+  return `<rect x="0" y="77" width="38.6" height="63" rx="6" fill="${C.metal}" stroke="${C.metalEdge}"/>`
+    + box(0, 290, 81, 57) + box(0, 283, 8.5, 70)
+    + box(22.8, 5.9, 42, 42, C.metal) + `<circle cx="43.8" cy="26.9" r="11" fill="${C.dark}"/>`
+    // (its DC-DC converter, its inductor and its two diodes)
+    + box(57.5, 223, 21.7, 28.6) + box(17, 238.4, 34, 34) + box(53.7, 188.5, 29.3, 10.4) + box(53.7, 169.6, 29.3, 10.4)
+    + leads + ic(chip.x, chip.y, chip.w, chip.w, [board.mcu, `${board.clockHz / 1e6} MHz`], 9)
+    + box(443.9, 153.6, 33.9, 52.8) + pinGrid(451.9, 162, 2, 3, 18, 3.5) + svgText(461, 218, 'ICSP', { size: 7, fill: C.silk })
+    + box(427.8, 66, 18, 47) + pinGrid(432.3, 71.5, 2, 5, 9, 2) + svgText(437, 62, 'SWD', { size: 7, fill: C.silk })
+    + svgText(205, 235, 'UNO R4', { size: 26, fill: C.silk }) + svgText(205, 254, 'MINIMA', { size: 13, fill: C.silk })
+    + Object.entries(UNO_R4_LEDS).map(([s, p]) => svgText(p.x - 16, p.y + 3, s, { size: 8, fill: C.silk })).join('');
+}
+
 /** The board's drawing: { art (an SVG's body), W, H, at(pin) its place, l and on its LEDs' places }. */
 export function arduinoArt(board) {
   if (board.id === 'arduino-mega') return megaArt(board, C);
   if (board.id === 'arduino-leonardo') return leonardoArt(board, C);
-  const nano = board.id === 'arduino-nano';
+  const nano = board.id === 'arduino-nano', r4 = board.id === 'uno-r4-minima';
   const a = BOARD_ART[board.id], part = BOARD_PARTS.find(p => p.type === board.id);
   const W = a.w, H = a.h, xy = (dx, dy) => ({ x: a.pin1[0] + dx * a.pitch, y: a.pin1[1] + dy * a.pitch });
   const at = (name) => { const q = part.pins.find(p => p.name === name); return xy(q.dx, q.dy); };
@@ -38,11 +64,12 @@ export function arduinoArt(board) {
     : UNO_HEADERS.map(([x0, x1, dy]) => { const s = xy(x0, dy); return `<rect x="${s.x - 9}" y="${s.y - 9}" width="${(x1 - x0 + 1) * a.pitch}" height="18" rx="2" fill="${C.black}"/>`
       + Array.from({ length: x1 - x0 + 1 }, (_, i) => `<rect x="${s.x + i * a.pitch - 3}" y="${s.y - 3}" width="6" height="6" fill="${C.metalEdge}"/>`).join(''); }).join('');
   const mhz = `${board.clockHz / 1e6} MHz`;
-  const l = nano ? { x: 137, y: 48 } : { x: at('D13').x, y: 62 }, on = nano ? { x: 137, y: 75 } : { x: 405, y: 100 };
+  const l = r4 ? UNO_R4_L : nano ? { x: 137, y: 48 } : { x: at('D13').x, y: 62 }, on = r4 ? UNO_R4_ON : nano ? { x: 137, y: 75 } : { x: 405, y: 100 };
   const art = (nano ? `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="6" fill="${C.pcb}" stroke="${C.edge}" stroke-width="2"/>`
-    : `<path d="${UNO_OUTLINE}" fill="${C.pcb}" stroke="${C.edge}" stroke-width="2"/>` + mountingHoles(UNO_HOLES, 11.3, 14))
+    : `<path d="${r4 ? UNO_R4_OUTLINE : UNO_OUTLINE}" fill="${C.pcb}" stroke="${C.edge}" stroke-width="2"/>` + mountingHoles(r4 ? UNO_R4_HOLES : UNO_HOLES, 11.3, 14))
     + pins
-    + (nano
+    + (r4 ? unoR4Parts(board) + svgText(xy(7.5, 19).x, 322, 'POWER', { size: 8, fill: C.silk }) + svgText(xy(15.5, 19).x, 322, 'ANALOG IN', { size: 8, fill: C.silk })
+      : nano
       // a Nano: its mini-USB by D12 and D13, then its microcontroller, its reset button and its four LEDs across it (L by the
       // analog pins, ON, RX, TX), as Arduino's pinout diagram of it
       ? `<rect x="${W - 44}" y="62" width="44" height="50" rx="3" fill="${C.metal}" stroke="${C.metalEdge}"/>`
