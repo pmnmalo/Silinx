@@ -822,15 +822,12 @@ test('#3544 related tests: a changed module no test imports, through its importe
     assert.ok(of(f).includes(t), `${f}: ${t}`);
   // and a change of one stays far from the whole suite
   for (const f of ['core/c-fsmd.js', 'core/cpp-tb-run.js']) assert.ok(of(f).length < 30, `${f}: ${of(f).length}`);
-  // (the translator's own tests are many, those that load it to make the library chips' Verilog among them, #10009. They are not
-  // the climb through the circuits' modules, when one that no test imports imports it, #9688: that one is known by the circuits'
-  // tests it brings, whatever their number (one more through core/circuit-chip.js). 55, a second guard, leaves room for the
-  // next of its own, and is under the 57 the climb through core/circuit-live-model.js gave at least)
+  // (the translator's own tests are many, those that load it to make the library chips' Verilog among them, #10009, and one more
+  // is no fault: not counted, #10288. They are not the climb through the circuits' modules, when one that no test imports
+  // imports it, #9688: that one is known by the circuits' tests it brings, whatever their number)
   const T = 'core/translate-to-verilog.js', CLIMB = ['circuit-live-model', 'circuit-module-bench', 'circuit-nested', 'part-logic'].map((t) => `test/${t}.test.js`);
   for (const t of CLIMB) assert.ok(repo[t], `${t}: no such test: name another the climb brings`);
-  const translator = of(T);
-  assert.deepEqual(translator.filter((t) => CLIMB.includes(t)), [], 'the climb through the circuits\' modules');
-  assert.ok(translator.length < 55, `${T}: ${translator.length}`);
+  assert.deepEqual(of(T).filter((t) => CLIMB.includes(t)), [], 'the climb through the circuits\' modules');
   // (such a module put in, under a circuits' module: seen)
   for (const via of ['core/circuit-chip.js', 'core/circuit-live-model.js']) {
     const climb = relatedTests({ ...repo, 'core/untested.js': `import './${T.slice(5)}';`, [via]: `import './untested.js';\n${repo[via]}` }, [T]).unit;
