@@ -26,6 +26,15 @@ export function psPinOf(n, name, loc) {
   return line ? { node: psNodeId(n.id), pin: emioPin(line.line) } : null;
 }
 
+/** Why the submission's device `node`, with no top module, is refused (`want`: the exercise's): a Zynq that runs a program needs
+ *  none when it is complete without (core/project-devices.js psAlone, #10419), so what it lacks for that is said. */
+export function noModule(node, want) {
+  if (!runsPs(want)) return `${node.id}: no top module`;
+  if (node.psMap) return `${node.id}: no top module, which its PS register map ${node.psMap} needs`;
+  const lacks = [!node.ps && 'PS program', !Object.keys(node.psEmio ?? {}).length && 'EMIO lines'].filter(Boolean);
+  return `${node.id}: no top module, and a Zynq without one needs a PS program and EMIO lines: it has no ${lacks.join(' and no ')}`;
+}
+
 const said = (d, file) => `${d.file || file}:${d.line}:${d.col}: ${d.message}`;
 
 /**

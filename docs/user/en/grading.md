@@ -266,8 +266,9 @@ has a PS program.
 - `allow.languages` needs `c` beside the HDL.
 - A program with an error is a Compile Error at its line. The program is one C file, with none of your own headers. A register
   map that does not fit the module is an Interface Error.
-- A Zynq with a program and EMIO lines may have no module of its own, when the exercise's device has none either. If the
-  exercise's device has a module, the submission's needs one too.
+- A submission may have no module of its own and do everything in its C program, on EMIO lines, even when the exercise's device
+  has a module. It is graded by what its pins do. If the exercise is about the module, ask for it in the statement, and look at
+  the project. Without a module, a submission that lacks its program or its EMIO lines is a Compile Error that says which.
 - A function in the PL runs as the hardware Silinx HLS makes of its source (`zybo/gcd.c`), for the clocks it takes. A source that
   is not there, or that Silinx HLS refuses, is a Compile Error. The tests see only what the program does, so they do not say
   whether a function is in the PL or still in the program: ask for it in the statement, and look at the project. When a text or a

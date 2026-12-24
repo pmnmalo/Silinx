@@ -30,6 +30,7 @@ const PROVED = {
   'by ABC\'s SAT solver': 'pelo SAT do ABC',
 };
 const proved = s => PROVED[s] ?? s.replace(/^by induction over (\d+) clock cycle\(s\)$/, 'por indução em $1 ciclo(s) de relógio');
+const LACKS = { 'PS program': 'programa do PS', 'EMIO lines': 'linhas EMIO', 'PS program and no EMIO lines': 'programa do PS nem linhas EMIO' };
 const SETTING = { 'top module': 'módulo de topo', 'test bench': 'banco de teste', board: 'placa', device: 'dispositivo' };
 const warningOf = s => s.replace(/^warning of Check Syntax/, 'aviso do Check Syntax').replace(/^warning of /, 'aviso de ');
 
@@ -110,6 +111,8 @@ export const MESSAGES_PT = [
   [/^the submission's device (\S+) is on the (.+): this exercise's is on the (.+)$/, 'o dispositivo $1 da submissão está na $2: o deste exercício está na $3'],
   [/^the submission's bench has a device the exercise has not: (\S+) \((.*)\)$/, 'a bancada da submissão tem um dispositivo que o exercício não tem: $1 ($2)'],
   [/^(\S+): no top module$/, '$1: sem módulo de topo'],
+  [/^(\S+): no top module, which its PS register map (\S+) needs$/, '$1: sem módulo de topo, de que o seu mapa de registos do PS $2 precisa'],
+  [/^(\S+): no top module, and a Zynq without one needs a PS program and EMIO lines: it has no (.*)$/, (_, n, lacks) => `${n}: sem módulo de topo, e um Zynq sem ele precisa de um programa do PS e de linhas EMIO: não tem ${LACKS[lacks] ?? lacks}`],
   [/^(\S+): no program of its processing system, which this exercise's device runs$/, '$1: sem programa do seu sistema de processamento, que o dispositivo deste exercício executa'],
   [/^(\S+): a program of its processing system, which this exercise's device does not run$/, '$1: um programa do seu sistema de processamento, que o dispositivo deste exercício não executa'],
   [/^the FPGAs of a bench run where Yosys is$/, 'as FPGAs de uma bancada são executadas onde há o Yosys'],

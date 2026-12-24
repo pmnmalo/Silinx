@@ -14,7 +14,7 @@ import { ucfPort } from './board-constraints.js';
 import { netlistOf } from './compiled-sim.js';
 import { benchDevices, benchRunProblems, deviceBoard, exerciseBench, gradesWiring, readBench } from './grade-bench-format.js';
 import { runBenchTest } from './grade-bench-run.js';
-import { prepareFunction, prepareZynq, withoutPs } from './grade-zynq.js';
+import { noModule, prepareFunction, prepareZynq, withoutPs } from './grade-zynq.js';
 import { prepareProgram } from './grade-program.js';
 import { prepareDesign } from './grade-design.js';
 import { loadCircuitHdl, needsCircuitHdl } from './circuit-hdl-lazy.js';   // (#9987)
@@ -34,10 +34,10 @@ function deviceProblems(want, have) {
 
 // an FPGA device's design: the submission's files of its folder and of the Library compiled, its top its module (a Zynq's
 // register map is no drawing of it: the run has its registers between the program and the module, #9996). None of a Zynq's
-// complete with no module (psAlone, #10358: its program and its EMIO lines), when the exercise's device `want` has none either
+// complete with no module (psAlone, #10358: its program and its EMIO lines), whether or not the exercise's device `want` has one (#10419)
 function deviceDesign(ex, submission, files, node, want) {
-  if (psAlone(node) && !want.module) return { verdict: null, messages: [], warnings: [], design: null };
-  if (!node.module) return { verdict: 'CE', messages: [`${node.id}: no top module`], warnings: [] };
+  if (psAlone(node)) return { verdict: null, messages: [], warnings: [], design: null };
+  if (!node.module) return { verdict: 'CE', messages: [noModule(node, want)], warnings: [] };
   const mine = p => relInNode(p, node.id) != null || inLibrary(p), pj = submission.project || {};
   const project = nodeProject(pj, node, nodeConstraintsIn(node, [...files.keys()]), (pj.files || []).map(f => f.path).filter(inLibrary));
   return prepareDesign({ top: node.module, allow: ex.allow }, { project, files: new Map([...files].filter(([p]) => mine(p) && p !== node.psMap)) }, { device: node.id });
@@ -100,7 +100,7 @@ export async function prepareBench(ex, submission, { tools = {}, yosys = null } 
     if (!made[n.id]) return n;
     const { lang, runtime, module, modules, constraints, vhdlStandard, verilogStandard } = own.system.nodes.find(x => x.id === n.id);
     const mine = Object.fromEntries(Object.entries({ lang, runtime, module, modules, vhdlStandard, verilogStandard }).filter(([, v]) => v !== undefined));
-    const { pins, runtime: _, ...board } = withoutPs(n);   // eslint-disable-line no-unused-vars
+    const { pins, runtime: _, module: __, ...board } = withoutPs(n);   // eslint-disable-line no-unused-vars
     return { ...board, ...mine, ...(isFpga(n) ? { ...made[n.id].zynq, constraints: nodeConstraintsIn({ ...n, module, constraints }, [...files.keys()]) } : { firmware: made[n.id].firmware }) };
   });
   // (a device with no module has no port on a pin: a constraints file left of one it had not read, as its build does, #10358)

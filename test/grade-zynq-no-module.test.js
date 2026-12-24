@@ -1,7 +1,7 @@
 // Automatic grading of a Zynq with a PS program and EMIO lines and no HDL module of its own (#10358, core/project-devices.js
 // psAlone): gpio-zynq's module deleted and unset, as the exercise and as its submissions, right and wrong, a constraints file
-// left of the module not read; its function in the PL; beside a terminal (uart-zynq); what still needs a module; its starter
-// project, its levels filled. No warning.
+// left of the module not read; its function in the PL; beside a terminal (uart-zynq); an exercise whose device has a module,
+// solved without it (#10419); what still needs one, what it lacks said; its starter project, its levels filled. No warning.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { exerciseProblems, newBenchExercise } from '../core/grade-format.js';
 import { projectBench } from '../core/grade-bench-format.js';
 import { starterHasHdl, starterProject } from '../core/grade-package.js';
+import { textReport } from '../core/grade-report.js';
 import { moveToPl } from '../core/zynq-partition.js';
 import { readSubmission, gradeSubmission, expectedOf } from '../server/grade.js';
 
@@ -63,13 +64,37 @@ test('#10358 beside a terminal: what the program prints', { timeout: 300000 }, a
   assert.deepEqual(await graded(exercise(uart, run({ ms: 2, expect: [{ terminal: 'term', text: 'Hello' }] })), uart), RIGHT);
 });
 
-test('#10358 what still needs a module: no EMIO line, a register map, an exercise whose device has one; a module of the submission\'s own is taken', { timeout: 300000 }, async () => {
-  const none = ['CE', 'zybo: no top module'];
-  assert.deepEqual(await refused(EX, changed(ALONE, { psEmio: undefined })), none);
-  assert.deepEqual(await refused(EX, changed(ALONE, { psMap: 'zybo/m.regs.json' })), none);
-  assert.deepEqual(await refused(exercise(GPIO, FOLLOW), ALONE), none);
-  assert.deepEqual(await refused(EX, changed(ALONE, { ps: undefined })), none);
-  assert.deepEqual(await graded(EX, GPIO), RIGHT);
+// (gpio-zynq with SW0 to LD0 in its module, its program doing nothing: an exercise whose device has a module that does the work)
+const WIRE = 'library ieee;\nuse ieee.std_logic_1164.all;\nentity blink is\n  port (sw : in std_logic; led : out std_logic);\nend entity;\narchitecture rtl of blink is\nbegin\n  led <= sw;\nend architecture;\n';
+const pinned = (port, pin) => `set_property -dict { PACKAGE_PIN ${pin} IOSTANDARD LVCMOS33 } [get_ports {${port}}]\n`;
+const LOGIC = changed(GPIO, { psEmio: undefined }, { 'zybo/blink.vhd': WIRE, 'zybo/blink.xdc': `${pinned('sw', 'G15')}${pinned('led', 'M14')}`, [MAIN]: 'int main(void) {\n  for (;;) {\n  }\n}\n' });
+
+test('#10419 an exercise whose device has a module: solved with the module and in C alone, both Accepted; a wrong C one a Wrong Answer on its pins; a module where the exercise has none; no warning', { timeout: 300000 }, async () => {
+  const ex = exercise(LOGIC, FOLLOW);
+  assert.equal(ex.bench.circuit.parts.find(p => p.label === 'zybo').module, 'blink');
+  assert.deepEqual(await graded(ex, LOGIC), RIGHT);
+  assert.deepEqual(await graded(ex, ALONE), RIGHT);
+  const dark = ALONE.files.get(MAIN).replace('GPIO_DATA_2 |= LED;', 'GPIO_DATA_2 &= ~LED;');
+  assert.deepEqual(await graded(ex, changed(ALONE, {}, { [MAIN]: dark })), ['WA', [], [], [['WA', 'at 1 ms: zybo.LED0 is 0, expected 1']]]);
+  // (its wiring graded, the submission's bench run: the same)
+  assert.deepEqual(await graded({ ...ex, bench: { ...ex.bench, wiring: 'graded' } }, ALONE), RIGHT);
+  assert.deepEqual(await graded(EX, LOGIC), RIGHT);
+});
+
+test('#10419 a Zynq not complete without a module: a Compile Error that says what it lacks, whether or not the exercise\'s device has one; an FPGA that is no Zynq needs its module', { timeout: 300000 }, async () => {
+  const lacks = what => ['CE', `zybo: no top module, and a Zynq without one needs a PS program and EMIO lines: it has no ${what}`];
+  for (const ex of [EX, exercise(GPIO, FOLLOW)]) {
+    assert.deepEqual(await refused(ex, changed(ALONE, { psEmio: undefined })), lacks('EMIO lines'));
+    assert.deepEqual(await refused(ex, changed(ALONE, { ps: undefined })), lacks('PS program'));
+    assert.deepEqual(await refused(ex, changed(ALONE, { ps: undefined, psEmio: undefined })), lacks('PS program and no EMIO lines'));
+    assert.deepEqual(await refused(ex, changed(ALONE, { psMap: 'zybo/m.regs.json' })), ['CE', 'zybo: no top module, which its PS register map zybo/m.regs.json needs']);
+  }
+  const pt = textReport(await gradeSubmission(EX, changed(ALONE, { psEmio: undefined })), { lang: 'pt', ex: EX });
+  assert.match(pt, /zybo: sem módulo de topo, e um Zynq sem ele precisa de um programa do PS e de linhas EMIO: não tem linhas EMIO/);
+  const duo = await load('uart-avr'), bench = JSON.parse(duo.files.get(BENCH));
+  bench.parts.find(p => p.label === 'fpga').module = '';
+  const ex = exercise(duo, run({ expect: [{ node: 'fpga', pin: 'LED1', value: 1 }] }));
+  assert.deepEqual(await refused(ex, { ...duo, files: new Map([...duo.files, [BENCH, JSON.stringify(bench)]]) }), ['CE', 'fpga: no top module']);
 });
 
 test('#10358 its exercise: the starter project an empty program with the exercise\'s EMIO lines and no HDL, graded with no error; the expected levels filled', { timeout: 300000 }, async () => {
