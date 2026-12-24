@@ -2422,6 +2422,10 @@ including file's messages name the including file.
   none of them, the type's default). `$cast(e, v)` of an integral value: as a function 1 and `e` assigned when `v` is
   one of the enumeration's values, else 0 and `e` as it was; as a statement an error at run time ("$cast failed: the
   value 5 is not one of the enumeration's").
+- **A VHDL alias with a subtype of its own** (#10265): `alias z : std_logic_vector(3 downto 0) is x;` has the bounds and the
+  direction it says, its leftmost element `x`'s, read and written, of a signal, a port, a variable, a parameter, a constant or
+  a slice; with no range, its object's. One of another length is refused ("alias 'z' has 4 elements, and the object it
+  names has 8"), and so is an array of vectors under other bounds than its object's.
 - **$bits and $typename** (#8665, IEEE 1800-2017 20.6): their argument a value or a type, `$bits(byte)` (8),
   `$bits(logic [5:0])` (6); `$typename(x)` is the type's name: a class's (its specialization's, `c#(int)`), an integral
   keyword's (`int`, `integer`, `byte`, `shortint`, `longint`), else its packed form, `bit [3:0]`, `logic signed [7:0]`,

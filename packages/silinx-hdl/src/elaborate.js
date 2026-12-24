@@ -18,7 +18,7 @@ import {
 } from './elab-expr.js';
 import { bindBlock, cI } from './elab-stmt.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
-import { MEM_STYLES, addProc, attrText, elabInstance, newSignal, setSigAttr } from './elab-instance.js';
+import { aliasBounds, MEM_STYLES, addProc, attrText, elabInstance, newSignal, setSigAttr } from './elab-instance.js';
 export { bindBlock, cI } from './elab-stmt.js';
 export { newSignal } from './elab-instance.js';
 // (bindExpr, exported by elaborate.js before #405, still exported from here)
@@ -400,8 +400,9 @@ export function bindDecl(E, d) {
         const te = E.sc.lookup(d.target.name);
         if (te ? te.kind === 'func' || te.kind === 'subalias' : BUILTIN_SUBPROGRAMS.has(d.target.name)) { defSubAlias(E, d.name, d.target.name); return; }
       }
-      const rv = bindExpr(E, d.target, null, d.loc);
-      const lv = isLvalueExpr(d.target) && rv.k !== 'c' ? bindLvalue(E, d.target, d.loc) : null;
+      const own = n => aliasBounds(E, d, n);
+      const rv = own(bindExpr(E, d.target, null, d.loc));
+      const lv = isLvalueExpr(d.target) && rv.k !== 'c' ? own(bindLvalue(E, d.target, d.loc)) : null;
       if (rv.k === 'c') { E.sc.def(d.name, { kind: 'const', val: rv.val, t: rv.t }); return; }
       E.sc.def(d.name, { kind: 'alias', rv, lv, t: rv.t });
       return;

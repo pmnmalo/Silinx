@@ -617,3 +617,17 @@ function elabGenIf(E, it) {
   for (const d of (c ? it.decls : it.elseDecls) || []) safe(GE, d.loc, () => bindDecl(GE, d));
   elabItems(GE, (c ? it.then : it.else) || []);
 }
+
+// ---------------------------------------------------------------- aliases
+// An alias's object `n` with the bounds and the direction of the alias's own subtype, when it gives some (alias z :
+// std_logic_vector(3 downto 0) is x;, #10265): its leftmost element is the object's. (An array of vectors: the object's
+// own bounds only, its elements being found by them, #10268.)
+export function aliasBounds(E, d, n) {
+  const t = d.type ? elabType(E, d.type, true) : null, o = n.t;
+  if (!t || t.unconstrained || t.kind !== o.kind || (t.kind !== 'logic' && t.kind !== 'array') || t.scalar || o.scalar) return n;
+  const len = x => (x.kind === 'array' ? x.len : x.w), range = x => `${x.left} ${x.desc ? 'downto' : 'to'} ${x.right}`;
+  if (len(t) !== len(o)) throw new ElabError(`alias '${d.name}' has ${len(t)} elements, and the object it names has ${len(o)}`, d.loc);
+  if (t.left === o.left && t.right === o.right) return n;
+  if (t.kind === 'array') throw new ElabError(`alias '${d.name}': an array of vectors under other bounds (${range(t)}, its object's ${range(o)}) is not supported`, d.loc);
+  return { ...n, t: { ...o, left: t.left, right: t.right, desc: t.desc } };
+}
