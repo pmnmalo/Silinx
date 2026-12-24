@@ -38,8 +38,6 @@ export const S6_SPEED_3 = {
     "TdsRamDX": 0.317,
     "TdsRamBtoA": 0.486,
     "TdsRamDtoA": 0.58,
-    "TasRam": 0.01,
-    "TasRamX": 0.122,
     "types": {
       "Tcko": 0.408,
       "Tilo": 0.259,
