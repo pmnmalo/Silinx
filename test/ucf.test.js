@@ -669,7 +669,7 @@ test('#8479 boardAutoAssign: a resource\'s `first`, the board\'s own buttons and
 });
 
 // (#8481) the LEDs alike: led on the board's own active-low LEDs first for a top with LED_LOW, then the header's at their level; the Tang
-// Nano 9K's on its header (its own LEDs in bank 3 at 1.8 V, the display's J7 pins there at 3.3 V)
+// Nano 9K's on its header (its own LEDs in bank 3 at 1.8 V, as the display's J7 pins 79 to 86, #9709)
 test('#8481 boardAutoAssign: led on the board\'s own LEDs before the header\'s, one level per bus', async () => {
   const { resolveBoard } = await import('../server/devices.js');
   const ports = [{ name: 'led', dir: 'out', width: 8, msb: 7, lsb: 0 }];
