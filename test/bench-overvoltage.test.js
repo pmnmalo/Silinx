@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import { overvoltage, OVERVOLTAGE, notHigh } from '../core/bench-ports.js';
 import { boardDescription, takes5V } from '../core/board-description.js';
 import { icVih } from '../core/part-datasheet.js';
-import { readBenchModel } from '../core/bench-doc.js';
+import { readBenchModel, MCU_BOARDS } from '../core/bench-doc.js';
 import { setCableShifter } from '../core/circuit-cables.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { BOARD_PARTS } from '../core/circuit-boards.js';
@@ -204,6 +204,33 @@ test('#5498 a Mega 2560 and a Leonardo, 5 V boards of their own chips: their out
     assert.deepEqual(onNet([['a', id], ['pico', 'pico']], [['a', 'D4'], ['pico', 'GP2']], out), [['warning', `bench: P1 D4 (a's, 5 V) and P2 GP2 (pico's, a 3.3 V input) are on one net: ${DAMAGE}`]], id);
     assert.deepEqual(onNet([['a', id], ['fpga', 'basys2', 'C6', 'out']], [['a', 'D4'], ['fpga', 'JB1']]), low ? [['warning', `bench: P2 JB1 (fpga's, 3.3 V) and P1 D4 (a's, a 5 V input) are on one net: ${LOW('least', 2.9, vih)}`]] : [], id);
   }
+});
+
+test('#5498 one chip at two voltages: an ATmega328P\'s and an ATmega32U4\'s levels are their board\'s, 5 V or 3.3 V, exactly; at 3.3 V no pin takes 5 V; a voltage no data sheet\'s figure is for, not known', (t) => {
+  // (made-up boards: an Uno's and a Leonardo's rows at 3.3 V, and rows at voltages out of the tables')
+  const row = (id, of, vio) => ({ ...MCU_BOARDS.find((b) => b.id === of), id, name: id, vio });
+  const rows = [row('arduino-x328', 'arduino-uno', 3.3), row('arduino-x32u4', 'arduino-leonardo', 3.3), row('arduino-low', 'arduino-uno', 1.8), row('arduino-low4', 'arduino-leonardo', 2.5),
+    row('x-pic', 'picdem2plus', 3.3), row('x-nrf', 'nano-33-ble', 1.8), row('x-none', 'arduino-uno', undefined)];
+  const n = MCU_BOARDS.length;
+  t.after(() => MCU_BOARDS.splice(n));
+  MCU_BOARDS.push(...rows);
+  const pins = (id) => [...boardDescription(id).pins.values()], all = (id, want) => assert.deepEqual([...new Set(pins(id).map((p) => JSON.stringify([p.volts, p.vih, p.voh, p.tolerant])))], [JSON.stringify(want)], id);
+  all('arduino-uno', [5, 3, null, null]); all('arduino-leonardo', [5, 1.9, null, null]);
+  all('arduino-x328', [3.3, 1.98, null, false]); all('arduino-x32u4', [3.3, 1.56, null, false]);
+  assert.ok(['arduino-x328', 'arduino-x32u4'].every((id) => /VCC \+ 0\.5 V/.test(boardDescription(id).tolerance.source) && takes5V(id, 'D2') === null));
+  assert.deepEqual([boardDescription('arduino-uno').tolerance, boardDescription('arduino-leonardo').tolerance], [null, null]);
+  for (const id of ['arduino-low', 'arduino-low4', 'x-pic', 'x-nrf', 'x-none']) assert.ok(pins(id).every((p) => p.vih === null && p.voh === null), id);
+  const said = (a, b) => analyzeSystem({ nodes: [device('a', ...a.slice(0, 2), 'out', a[2]), device('b', ...b.slice(0, 2), 'in', b[2])], links: [{ id: 'w', kind: 'gpio', a: 'a.g', b: 'b.g' }] }, { modules }).diags.map((d) => [d.severity, d.message]);
+  const UNO = ['arduino-uno', 'D2'], X328 = ['arduino-x328', 'D2'], X32U4 = ['arduino-x32u4', 'D2'], V18 = ['nexys-a7', 'T8', true];
+  // (the 5 V one beside the 3.3 V one: its output an overvoltage there; the other way at most 3.3 V, enough for its 3 V)
+  for (const x of [X328, X32U4]) {
+    assert.deepEqual(said(UNO, x), [['warning', `w: a's D2, a 5 V output, drives b's D2, a 3.3 V input of the ${x[0]}: ${DAMAGE}`]]);
+    assert.deepEqual([said(x, UNO), said(x, ['basys2', 'B2', true]), said(['basys2', 'B2', true], x), said(X328, X32U4)], [[], [], [], []], x[0]);
+  }
+  // (1.8 V into each: under 3 V, 1.9 V and 1.98 V, over 1.56 V)
+  for (const [id, v, vih] of [['arduino-uno', 5, 3], ['arduino-leonardo', 5, 1.9], ['arduino-x328', 3.3, 1.98]])
+    assert.deepEqual(said(V18, [id, 'D2']), [['warning', `w: a's x (pin T8), a 1.8 V output, drives b's D2, a ${v} V input of the ${boardDescription(id).name}: ${LOW('most', 1.8, vih)}`]], id);
+  assert.deepEqual(said(V18, X32U4), []);
 });
 
 test('#5498 a PICDEM 2 Plus\'s inputs, pin by pin (DS39582C: TTL 2 V, Schmitt trigger 4 V, RC3 and RC4 3.5 V), its outputs; the five small boards\' levels, by their chips\' data sheets', () => {
