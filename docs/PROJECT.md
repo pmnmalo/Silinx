@@ -473,6 +473,14 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   an index, a concatenation's parts, `$signed`'s argument, a condition). VHDL's operands are resized only where the value
   would change; what has no VHDL of the same value is refused, with its line. A value's low bits are taken from its
   vector's own range: `b[7:3]` given to 4 bits is `b(6 downto 3)`, a `[0:7]` vector `r(4 to 7)` (#9878).
+* **A Verilog `case` translated to VHDL** (#9781, #9982) compares its selector and its items at the width and the sign of all
+  of them (IEEE 1364-2005 9.5). One whose items are all constant is a VHDL `case`. One with an item that VHDL has no choice
+  for, a signal or an expression of signals (the one-hot `case (1'b1)`) or a loop's variable, or, of a `casez` or `casex`,
+  don't-care bits, is an `if` / `elsif` chain in the items' order: the first that matches is taken, an item's expressions
+  are joined with `or`, and `default` is the last `else` wherever it is written. A match is `===`: vectors are compared as
+  `std_logic_vector`s, whose `=` tells an x from a 0; numbers and conditions, which have no x in VHDL, are not. The
+  don't-care bits are an item's (`z`, `?`; of `casex`, `x` too): a `z` or `x` that a signal has in simulation is compared
+  as it is.
 * **SystemVerilog's interfaces and modports** (#8034, the maintainer's D6; phase 6) are parsed, elaborated, simulated and
   synthesized: as the sources are compiled, each interface is flattened into its signals
   (`packages/silinx-hdl/src/verilog/sv-interfaces.js`), so the simulation, the Silinx toolchain's synthesis and the

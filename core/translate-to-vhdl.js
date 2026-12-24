@@ -3,10 +3,11 @@
 // numeric_std's (core/translate-vhdl-expr.js); its regs signals, but a reg assigned with = in one always block only and
 // used nowhere else, which is that process's variable; an output it reads is an internal signal (VHDL-93 cannot read an
 // out port). Always blocks: clocked (one edge), with an asynchronous reset, combinational (their sensitivity list the
-// signals they read), a test bench's (delays, events). What has no translation throws Untranslatable (tasks, casez,
+// signals they read), a test bench's (delays, events). What has no translation throws Untranslatable (tasks,
 // fork, a blocking assignment read again in a clocked block, an expression in a port map…). Isomorphic ES module.
 import { at, atLine, cannot, intOf, reservedInVhdl, walk, targetName, indent, ifGenerateBranches } from './translate-util.js';
 import { bitLike, bitsOf, condH, contextOf, exprH, ownType, PREC, signedType, toInt, toSl, toType, valueAt } from './translate-vhdl-expr.js';
+import { caseBranches, constantOf, literal, lowPattern, needsChain, patternOf } from './translate-vhdl-case.js';
 
 /** The generics' defaults: a parameter's default that uses an earlier parameter has that one's default in its place, as
  *  VHDL-93 does not allow a generic's default to use another generic of its entity (LRM 4.3.2.1, #3744). */
@@ -673,8 +674,9 @@ function choiceAt(cx, types, T, int) {
   return c => {
     const own = ownType(cx, c), r = exprH(cx, c), v = valueAt(constantOf(cx, c, k), k);
     if (v == null) {
-      walk(c, n => { if (n.op === 'ref' && ['signal', 'port', 'var'].includes(cx.type(n.name)?.kind)) cannot(`a case item that is not a constant ('${n.name}')`, c); });
-      return toType(r, T).c;
+      // (x and z bits: at the case's width too, 3'b1z0 no value of one bit)
+      const bits = T.t === 'int' ? null : patternOf(cx, c, k), low = bits && lowPattern(bits, w, k.s);
+      return !bits || low?.length === own.w ? toType(r, T).c : low && toType(literal(low), T).c;
     }
     if (!int && (k.s ? BigInt.asIntN(w, v) : BigInt.asUintN(w, v)) !== v || seen.has(v)) return null;
     seen.add(v);
@@ -683,25 +685,22 @@ function choiceAt(cx, types, T, int) {
     return r.name && r.t === 'slv' && own.w === w ? r.c : bitsOf(v, w);
   };
 }
-// a choice's value: a literal's, or that of the localparam it names
-function constantOf(cx, c, k) {
-  if (c.op !== 'ref') return exprH(cx, c, k.w, k);
-  const d = [...(cx.mod.params || []).filter(p => p.local), ...(cx.mod.decls || []).filter(x => x.kind === 'const')].find(x => x.name === c.name), T = cx.type(c.name);
-  const e = d?.default ?? d?.value;
-  if (!e || (e.op !== 'int' && e.op !== 'lit')) return { t: 'name' };
-  const own = T.t === 'int' ? { w: 32, s: true } : { w: T.w, s: signedType(T) };
-  const v = own.w == null ? null : valueAt(exprH(cx, e, own.w, own), own);
-  return v == null ? { t: 'name' } : { t: 'int', v };
+// (an item that VHDL has no choice for: an if / elsif chain, the default its last else wherever it is written, #9982)
+function chainH(cx, s, o) {
+  const out = [], body = b => stmtsH(cx, stmtsOf(b), o);
+  let rest = s.default;
+  for (const b of caseBranches(cx, s)) {
+    if (b.cond == null) { rest = b.body; break; }
+    out.push(`${out.length ? 'elsif' : 'if'} ${b.cond} then`, ...indent(body(b.body)));
+  }
+  if (!out.length) return rest ? body(rest) : ['null;'];
+  return [...out, ...(rest ? ['else', ...indent(body(rest))] : []), 'end if;'];
 }
 function caseH(cx, s, o) {
-  if (s.variant && s.variant !== 'case') {
-    let wild = false;
-    walk(s.items.map(i => i.choices), n => { if (n.op === 'lit' && /[xz?]/.test(n.bits)) wild = true; });
-    if (wild) cannot(`a ${s.variant} with don't-care bits`, s);
-  }
+  if (needsChain(cx, s)) return chainH(cx, s, o);
   // (an operator's selector: at the width of the widest of it and the choices)
   const types = [s.expr, ...s.items.flatMap(i => i.choices)].map(e => ownType(cx, e)), known = types.every(t => t.w != null);
-  const k = known && s.expr.op === 'binary' ? contextOf({ w: Math.max(...types.map(t => t.w)), s: types.every(t => t.s) }, null) : null;
+  const k = known && (s.expr.op === 'binary' || s.expr.op === 'unary') ? contextOf({ w: Math.max(...types.map(t => t.w)), s: types.every(t => t.s) }, null) : null;
   const sel = exprH(cx, s.expr, k?.w ?? null, k);
   // choices of integers (localparams of no width): the selector as an integer
   const byInt = sel.t === 'int' || s.items.some(i => i.choices.some(c => exprH(cx, c).t === 'int' && c.op !== 'int'));

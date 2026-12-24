@@ -58,9 +58,6 @@ const CASES = [
 test('#9781 a case item of another width than its selector: compared at Verilog\'s width, one that cannot match left out', () => {
   for (const [name, c, f] of CASES) same(name, `localparam A = 1, B = 9; localparam [2:0] C = 5; localparam [3:0] D = 12, E = 2;\nalways @* ${c}`, f);
 });
-test('#9781 a case item that is not a constant is refused with its line: VHDL has none', () => {
-  assert.deepEqual(refused(`${HEAD}always @*\n case (a[2:0])\n a[5:3]: y = 1;\n default: y = 0;\n endcase\nendmodule\n`), [false, [{ line: 3, message: "a case item that is not a constant ('a') cannot be translated to VHDL" }]]);
-});
 
 test('#9891 a bit given to a part-select or a vector that does not end at 0: its last bit', () => {
   same('y[7:4]', 'always @* begin y = 0; y[7:4] = a[0]; end', a => (a & 1) << 4);

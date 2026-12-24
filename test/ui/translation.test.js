@@ -40,14 +40,10 @@ const CNT = `module cnt (
         else q <= q + 4'd1;
 endmodule
 `;
-// (casez with don't-care bits: no translation)
+// (an assignment to a concatenation: no translation)
 const PRIO = `module prio (input [3:0] r, output reg [1:0] g);
     always @*
-        casez (r)
-            4'b1???: g = 2'd3;
-            4'b01??: g = 2'd2;
-            default: g = 2'd0;
-        endcase
+        {g[1], g[0]} = r[3:2] | r[1:0];
 endmodule
 `;
 const CNT_VHDL = `-- cnt.v, translated from Verilog by Silinx: read-only, the comments not carried over.
@@ -160,7 +156,7 @@ uiTest('#2693 a Verilog source in a VHDL project: [Verilog*] [VHDL-93], the VHDL
   await badge(page, 'prio', 'VHDL-93');
   await page.waitFor(() => window.Silinx.active?.id === 'tr:xc3s250e/src/prio.v' && window.Silinx.active.editor, [], { what: 'the translation of prio.v' });
   assert.deepEqual(await shown(page), { id: 'tr:xc3s250e/src/prio.v', ro: true, banner: 'Cannot be translated from prio.v',
-    text: "-- prio.v cannot be translated to VHDL:\n--   line 3: a casez with don't-care bits cannot be translated to VHDL" });
+    text: "-- prio.v cannot be translated to VHDL:\n--   line 3: an assignment to a concatenation cannot be translated to VHDL" });
   // in Portuguese: the tip and the banner
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await badge(page, 'u_cnt : cnt', 'VHDL-93');
