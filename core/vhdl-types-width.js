@@ -49,7 +49,7 @@ function plus(x, y, o = '+') {
 const longest = (x, y) => (same(x, y) ? x : x.n != null && y.n != null ? known(Math.max(x.n, y.n)) : NONE);
 
 /** An integer expression's value: a number, or what gives it (a generic, a loop's parameter, a call). */
-function valueOf(pass, e, scope, depth = 0) {
+export function valueOf(pass, e, scope, depth = 0) {
   if (!e || depth > 200) return NONE;
   const of = x => valueOf(pass, x, scope, depth + 1);
   const self = { n: null, e };
@@ -88,7 +88,7 @@ function valueOf(pass, e, scope, depth = 0) {
   }
 }
 /** The declaration a name alone is (an object's, a type's), or null. */
-function declaration(pass, e, scope) {
+export function declaration(pass, e, scope) {
   if (e.k === 'id') return scope.lookup(e.n)[0] || null;
   if (e.k !== 'sel') return null;
   const p = pass.den(e.p, scope);
@@ -101,7 +101,7 @@ const lengthOf = ({ left, dir, right }) => {
 };
 
 /** A range's bounds: l downto r, x'range, a subtype's; null when it gives none. */
-function boundsOf(pass, r, scope) {
+export function boundsOf(pass, r, scope) {
   if (r?.k === 'paren') return boundsOf(pass, r.e, scope);
   if (r?.k === 'range') return { left: valueOf(pass, r.l, scope), dir: r.dir, right: valueOf(pass, r.r, scope) };
   if (r?.k === 'attr' && (r.a === 'range' || r.a === 'reverse_range') && !r.args.length) {
@@ -113,12 +113,12 @@ function boundsOf(pass, r, scope) {
   return null;
 }
 /** The bounds of the arrays a subtype indication makes, its first index's; null of an unconstrained one. */
-function subtypeBounds(pass, sub, scope) {
+export function subtypeBounds(pass, sub, scope) {
   if (sub?.k !== 'sub') return null;
   if (sub.con.length) return sub.con[0].e ? boundsOf(pass, sub.con[0].e, scope) : null;
   return markBounds(pass, sub.mark, scope);
 }
-function markBounds(pass, mark, scope) {
+export function markBounds(pass, mark, scope) {
   const d = declaration(pass, mark, scope);
   if (d?.d !== 'type') return null;
   if (d.node?.k === 'subtype') return subtypeBounds(pass, d.node.sub, d.at);
@@ -128,8 +128,8 @@ function markBounds(pass, mark, scope) {
 const typeBounds = (pass, t) => (t?.def?.node.k === 'array' && t.def.node.index[0]?.r?.k !== 'any' ? boundsOf(pass, t.def.node.index[0], t.def.at) : null);
 
 /** The subtype an element or a field of type t is declared with: { sub, at }. */
-const elementOf = t => (t?.def?.node.k === 'array' ? { sub: t.def.node.elem, at: t.def.at } : null);
-function fieldOf(t, name) {
+export const elementOf = t => (t?.def?.node.k === 'array' ? { sub: t.def.node.elem, at: t.def.at } : null);
+export function fieldOf(t, name) {
   const f = t?.def?.node.k === 'record' ? t.def.node.fields.find(x => x.name === name) : null;
   return f ? { sub: f.sub, at: t.def.at } : null;
 }
@@ -151,7 +151,7 @@ function declared(pass, e, scope) {
   return elementOf(t);
 }
 /** A name's bounds, an object's or a type's. */
-function boundsOfName(pass, e, scope) {
+export function boundsOfName(pass, e, scope) {
   if (pass.den(e, scope).type) return markBounds(pass, e, scope);
   const d = declared(pass, e, scope);
   if (!d) return null;

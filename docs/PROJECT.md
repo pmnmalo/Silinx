@@ -586,10 +586,17 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   port map's and a generic map's values, a `case`'s choices, an index, an index of what is no array (`e(0)` of a `std_logic`), a range, an aggregate's elements, an assigned or
   returned value; `and` and `or` mixed, or `nand` chained, with no brackets; the conversion of a string literal
   (`unsigned("0101")`) or of an aggregate (`unsigned(('0', '1', '0', '1'))`): both are written with an apostrophe, `unsigned'(…)`.
+  - The **values** of the choices too (#10242, `core/vhdl-types-static.js`), errors both: a `case`'s choice, or a
+    `with … select`'s, that is a signal, a variable or a loop's parameter (a choice is a constant); and a choice of an
+    aggregate with `others` outside the range of what it is given to (`y(7 downto 4) <= (0 => e, others => '0')`). Nothing is
+    said of a choice that is a generic, a constant whose value is not a literal, or a generate's or a function's parameter,
+    nor of a range that is not a known number, of an aggregate with no `others` (its range is its own) and of one in a
+    conditional generate.
   - Each file in its own standard (SPECIFICATION.md, withStandards): `if a` of a `std_logic` is VHDL-93's error, whose
     message says VHDL-2008 accepts it, and is legal in VHDL-2008.
   - What the check does not know it says nothing of; one mistake has one message (a line another check has said an error
-    of gets no second); `-- silinx: ignore expression-type` or `operator-brackets` silences a line.
+    of gets no second); `-- silinx: ignore expression-type`, `operator-brackets`, `static-choice` or
+    `aggregate-range` silences a line.
   - It reads the files the design uses, its packages' too, and is run by Check Syntax, the check as one types, a
     simulation's start, Synthesize and Implement (a bench's devices' too), the labs, the grader (a **CE**), `silinx check`
     and `silinx sim`, and the MCP's `check_syntax`, `simulate` and `run_process`, which build nothing with an error: a

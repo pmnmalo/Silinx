@@ -74,6 +74,14 @@ export class Declarer {
   }
 
   declare(d, scope) {
+    this.read(d, scope);
+    // (its own node and scope kept with it, for its bounds: core/vhdl-types-width.js)
+    if (!d.name || !['obj', 'type', 'subtype', 'fn'].includes(d.k)) return;
+    const made = scope.names.get(d.name)?.at(-1);
+    if (made) Object.assign(made, { node: d, at: scope });
+    if (d.k === 'type' && d.def && made?.t) made.t.def = { node: d.def, at: scope };
+  }
+  read(d, scope) {
     switch (d.k) {
       case 'obj': scope.add(d.name, { d: 'obj', t: this.sub(d.sub, scope), cls: d.cls }); break;
       case 'type': this.type(d, scope); break;

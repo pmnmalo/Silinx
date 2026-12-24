@@ -39,7 +39,8 @@ function filesOf(lib, insts) {
   return files;
 }
 
-const checkOf = rule => (rule === 'mixed-logic' ? 'operator-brackets' : 'expression-type');
+const CHECK = { 'mixed-logic': 'operator-brackets', 'choice-static': 'static-choice', 'choice-range': 'aggregate-range' };
+const checkOf = rule => CHECK[rule] || 'expression-type';
 /** The rule's errors and warnings added (`add`: designChecks'), but on a line where another rule has said an error already:
  *  one mistake, one message. `insts`: the design's instances; `lint`: its warnings too; `taken(file, line)`. */
 export function vhdlTypeRules(lib, insts, { add, lint, sources, taken }) {

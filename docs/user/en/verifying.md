@@ -184,6 +184,10 @@ until they are corrected; the message says how (`convert it, as in std_logic_vec
 earlier Silinx that simulated with such code is refused now. What VHDL-2008 accepts, such as `if a then` of a
 `std_logic`, is an error only in a VHDL-93 file.
 
+Two more errors are of a **choice's value**: a `case` choice that is a signal, a variable or a loop's parameter
+(`when k =>`: a choice is a constant; compare with an `if`), and an index outside the target in an aggregate with `others`
+(`y(7 downto 4) <= (0 => e, others => '0')`: the indexes there are 7 to 4).
+
 ## Timing
 
 After *Implement Design*, the **Static Timing Report** (the Silinx toolchain's or AMD Vivado's) gives

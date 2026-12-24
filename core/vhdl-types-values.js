@@ -4,6 +4,8 @@
 //
 //   value(e, scope)             -> [type]: every type e may be of; [ANY] when it is not known, or was reported
 //   expect(e, type, scope, …)   e where a value of `type` is wanted
+import { boundsOfElement, boundsOfField, choiceOutside } from './vhdl-types-static.js';
+import { markBounds } from './vhdl-types-width.js';
 import { AGG, ANY, UINT, UREAL, converts, goes, isAny, isDiscrete, isInt, isVector, strOf, unify } from './vhdl-types-ops.js';
 
 const LOGICAL = new Set(['and', 'or', 'xor', 'xnor', 'nand', 'nor']);
@@ -39,7 +41,7 @@ export const valueMethods = {
       case 'chain': return this.chain(e, scope);
       case 'qual': {
         const t = this.den(e.p, scope).type || ANY;
-        if (t !== ANY) this.expect(e.e, t, scope, 'qualified', { type: t }); else this.value(e.e, scope);
+        if (t !== ANY) this.expect(e.e, t, scope, 'qualified', { type: t, bounds: () => markBounds(this, e.p, scope) }); else this.value(e.e, scope);
         return [t];
       }
       case 'attr': return this.attribute(e, scope);
@@ -267,29 +269,36 @@ export const valueMethods = {
   /** e where a value of type t is wanted: reported by `rule` when none of its types is t. */
   expect(e, t, scope, rule, more = {}) {
     const x = bare(e);
-    if (x.k === 'agg' && (t.kind === 'array' || t.kind === 'record')) { this.aggregate(x, t, scope); return; }
+    if (x.k === 'agg' && (t.kind === 'array' || t.kind === 'record')) { this.aggregate(x, t, scope, more.bounds, more.into); return; }
     const set = this.value(e, scope);
     if (!goes(set, t)) this.report(rule, e, { set, wanted: [t], ...more });
   },
-  aggregate(e, t, scope) {
+  /** An aggregate where a value of type t is wanted; bounds(): the range of what takes it, `into` its name, when it has one. */
+  aggregate(e, t, scope, bounds = null, into = null) {
     if (t.kind === 'record') {
       const fields = [...t.fields];
       e.items.forEach((it, k) => {
         const names = it.ch ? it.ch.filter(c => c.k === 'id').map(c => c.n) : [fields[k]?.[0]];
-        for (const n of names) if (t.fields.has(n)) this.expect(it.e, t.fields.get(n), scope, 'element', { of: t });
+        for (const n of names) if (t.fields.has(n)) this.expect(it.e, t.fields.get(n), scope, 'element', { of: t, bounds: () => boundsOfField(this, t, n) });
         if (!names.length) this.value(it.e, scope);
       });
       return;
     }
     const [index, ...rest] = t.index;
     const elem = rest.length ? { kind: 'array', name: t.name, index: rest, elem: t.elem } : t.elem;
+    // (with others, its choices are of the range it is given to; without, it has its own: only its length counts)
+    const within = !this.maybe && e.items.some(it => it.ch?.some(c => c.k === 'others')) && e.items.length > 1 ? bounds?.() : null;
     for (const it of e.items) {
-      for (const c of it.ch || []) if (c.k !== 'others') this.checkRange(c, index, scope);
+      for (const c of it.ch || []) if (c.k !== 'others') {
+        this.checkRange(c, index, scope);
+        const out = within && !this.reported.has(c) && choiceOutside(this, c, scope, within);
+        if (out) this.report('choice-range', c, { out, within, into });
+      }
       if (this.isRange(it.e, scope)) continue;
       // (VHDL-2008: an array of the type itself among its elements, (a, "00"))
       if (this.std === '2008' && !it.ch?.some(c => c.k === 'others') && isVector(t) && bare(it.e).k !== 'agg' && goes(this.value(it.e, scope), t)) continue;
       if (rest.length && bare(it.e).k !== 'agg') { this.value(it.e, scope); continue; }   // (a string for a row)
-      this.expect(it.e, elem, scope, 'element', { of: t });
+      this.expect(it.e, elem, scope, 'element', { of: t, ...(!rest.length && { bounds: () => boundsOfElement(this, t) }) });
     }
   },
 

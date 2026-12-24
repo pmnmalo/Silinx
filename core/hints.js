@@ -149,6 +149,20 @@ export const HINTS = [
       fix: "Faça o que a mensagem diz depois de ':'. Normalmente: compare um std_logic, if a = '1' then; converta um vetor para fazer contas, std_logic_vector(unsigned(v) + 1); converta um número, to_unsigned(n, largura), e um índice, to_integer(unsigned(v)). O que a mensagem diz que o VHDL-2008 aceita pode ficar como está se o ficheiro estiver em VHDL-2008." },
   },
   {
+    id: 'static-choice', check: 'static-choice', re: /^A choice is a constant value, and /,
+    en: { explain: "The choices of a case, and of a with … select, are compared all at once by one decoder made when the design is compiled, so each is a value known then: a literal, or a constant. The value of a signal, a variable or a loop's parameter changes as the design runs. Other tools refuse this code too.",
+      fix: "Compare the two with an if: if s = k then … else … end if; inside a loop, if s = i then. If the value never changes, declare it as a constant with a literal: constant K : std_logic_vector(1 downto 0) := \"01\";" },
+    pt: { explain: "As escolhas de um case, e de um with … select, são comparadas todas ao mesmo tempo por um descodificador feito quando o projeto é compilado, por isso cada uma é um valor já conhecido: um literal, ou uma constante. O valor de um sinal, de uma variável ou do parâmetro de um ciclo muda enquanto o circuito funciona. As outras ferramentas também recusam este código.",
+      fix: "Compare os dois com um if: if s = k then … else … end if; dentro de um ciclo, if s = i then. Se o valor nunca muda, declare-o como uma constante com um literal: constant K : std_logic_vector(1 downto 0) := \"01\";" },
+  },
+  {
+    id: 'aggregate-range', check: 'aggregate-range', re: /^Choice .+ is not in the range /,
+    en: { explain: "In an aggregate with others, each choice is an index of the target, in the target's own range: y(7 downto 4) has the indexes 7, 6, 5 and 4, not 3 to 0. A choice outside that range gives its value to no element, so the value is lost.",
+      fix: "Write the target's own indexes: y(7 downto 4) <= (4 => e, others => '0'); or, by position from the left, y(7 downto 4) <= ('0', '0', '0', e);" },
+    pt: { explain: "Num agregado com others, cada escolha é um índice do destino, na gama do próprio destino: y(7 downto 4) tem os índices 7, 6, 5 e 4, não 3 a 0. Uma escolha fora dessa gama não dá o seu valor a nenhum elemento, e o valor perde-se.",
+      fix: "Escreva os índices do próprio destino: y(7 downto 4) <= (4 => e, others => '0'); ou, por posição a partir da esquerda, y(7 downto 4) <= ('0', '0', '0', e);" },
+  },
+  {
     id: 'width-mismatch', re: /^width mismatch: target is (\d+) bits, value is (\d+) bits/,
     en: { explain: "The target has $1 bits but the value has $2 bits. In VHDL both sides of an assignment must have the same number of bits (ISE stops with an error); in Verilog the value is silently cut or extended with zeros, which is usually a bug.",
       fix: "Make the widths equal: assign a slice (v(3 downto 0)), extend with resize(unsigned(x), $1) or '0' & x, or fix the declared range of one of the signals." },
