@@ -1,6 +1,6 @@
 // silinx-pic24 - the mid-range PICs' configuration words read: the PIC16F87XA's (#5506, DS39582C register 14-1) and the
 // PIC16F627A/628A/648A's (#10068, DS40044G register 14-1), the PIC16F88's two (DS30487D registers 15-1 and 15-2), the PIC12F629's
-// and PIC12F675's (DS41190G register 9-1), the PIC16F630's and PIC16F676's (DS40039F register 9-1: the same), the PIC16F818's and PIC16F819's (DS39598F register 12-1). An erased one is 0x3FFF: the RC oscillator, the watchdog, the
+// and PIC12F675's (DS41190G register 9-1), the PIC16F630's and PIC16F676's (DS40039F register 9-1: the same), the PIC16F818's and PIC16F819's (DS39598F register 12-1), the PIC16F684's (DS41202F register 12-1). An erased one is 0x3FFF: the RC oscillator, the watchdog, the
 // brown-out reset and low-voltage programming on, no protection.
 
 import { ERASED, PIC16F877A } from './device.js';
@@ -25,6 +25,7 @@ export function readConfig(word, device = PIC16F877A, second = ERASED) {
   if (device.configuration === 'F62XA') return readF62xa(word);
   if (device.configuration === 'F88') return readF88(word, second);
   if (device.configuration in F819_PROTECTED) return readF819(word, F819_PROTECTED[device.configuration]);
+  if (device.configuration === 'F684') return readF684(word);
   if (SMALL.has(device.configuration)) return readF675(word);
   const on = (bit) => ((word >> bit) & 1) === 1;
   return {
@@ -98,5 +99,20 @@ function readF675(word) {
     writeProtected: 0,
     debugger: false,
     codeProtected: !on(7),
+  };
+}
+
+// (the PIC12F675's oscillators, clock out and master clear; bits 13 and 12 read as 1. BOREN 10, off in Sleep, and 01, by PCON's SBOREN,
+// 1 after a power-on, are on here)
+function readF684(word) {
+  const on = (bit) => ((word >> bit) & 1) === 1;
+  return {
+    ...readF675(word),
+    word: (word & 0x0fff) | 0x3000,
+    brownOut: ((word >> 8) & 3) !== 0,
+    dataProtected: !on(7),
+    codeProtected: !on(6),
+    twoSpeed: on(10),
+    failSafe: on(11),
   };
 }

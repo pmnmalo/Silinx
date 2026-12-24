@@ -1,6 +1,7 @@
 // silinx-pic24 - what a mid-range PIC's program uses that is not emulated (Silinx's #5499), said once: the PIC16F877A's
 // and the PIC16F88's program memory's access, the PIC16F877A's comparators and their reference, the PIC16F88's, PIC16F818's and PIC16F819's SSP and
-// oscillator's tuning, the PIC12F629's, PIC12F675's, PIC16F630's and PIC16F676's calibration; Timer1's own crystal on a board with none.
+// oscillator's tuning, the PIC12F629's, PIC12F675's, PIC16F630's and PIC16F676's calibration, the PIC16F684's low-power
+// wake-up, its comparator C2 in step with Timer1 and its PWM's shutdown; Timer1's own crystal on a board with none.
 // (The Parallel Slave Port: ports.js; the USART's synchronous modes: usart.js; the MSSP's SPI and
 // I2C slave modes: mssp.js; the CCP modules' capture and compare: ccp.js.)
 
@@ -17,7 +18,12 @@ const F88 = [
 ];
 // (the value of the factory's word is the calibrated one, whatever it is)
 const F675 = [['OSCCAL', (v, { cpu, device }) => (v & 0xfc) !== (cpu.prog[device.flashWords - 1] & 0xfc), 'osccal', 'the internal oscillator\'s calibration (OSCCAL) is not emulated: it stays at 4 MHz']];
-const omitted = ({ eeprom, comparators, mssp, names }) => [...(eeprom.selects ? [FLASH] : []), ...(comparators ? [] : COMPARATORS), ...(mssp ? [] : F88), ...F675].filter(([reg]) => reg in names);
+const F684 = [
+  ['PCON', (v) => v & 0x20, 'ulpwu', 'the ultra low-power wake-up (PCON\'s ULPWUE) is not emulated: RA0 is not discharged'],
+  ['CMCON1', (v) => v & 0x01, 'c2sync', 'comparator C2\'s output in step with Timer1 (CMCON1\'s C2SYNC) is not emulated: it changes at once'],
+  ['ECCPAS', (v) => v & 0xf0, 'eccpas', 'the PWM\'s automatic shutdown (ECCPAS) is not emulated: the PWM goes on'],
+];
+const omitted = ({ eeprom, comparators, mssp, names }) => [...('ECCPAS' in names ? F684 : []), ...(eeprom.selects ? [FLASH] : []), ...(comparators ? [] : COMPARATORS), ...(mssp ? [] : F88), ...F675].filter(([reg]) => reg in names);
 
 /** The registers of `mcu` (a Pic16Mcu, its peripherals made) watched, each write then stored as before. */
 export function watchOmitted(mcu) {

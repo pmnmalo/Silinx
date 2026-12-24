@@ -3,22 +3,24 @@
 // postscaler when PSA gives it that; CLRWDT and SLEEP clear both. It goes on in Sleep and wakes the device.
 //
 // The PIC16F88's (DS30487D section 15.12): its 31.25 kHz clock's 32 to 65536 periods, by WDTCON's WDTPS (16.38 ms after a
-// reset), and turned on by SWDTEN too. Where its data sheet is silent: a WDTPS past 1011 is 65536; its 16394 is 16384.
+// reset), and turned on by SWDTEN too. Where its data sheet is silent: a WDTPS past 1011 is 65536; its 16394 is 16384. The PIC16F684's
+// (DS41202F section 12.6): the same on its 31 kHz clock, 16.5 ms after a reset.
 
 const TIME_OUT = 18e9, PSA = 0x08;   // (ps)
-const PERIOD = 32e6, SWDTEN = 0x01;   // (ps: 31.25 kHz's)
+const CLOCK = 31250, SWDTEN = 0x01;
 
 export class Watchdog {
   constructor(mcu) {
     this.mcu = mcu;
     this.since = 0;
     this.event = null;
+    this.period = 1e12 / (mcu.device.wdtClock ?? CLOCK);   // (ps)
     this.by = mcu.device.wdt;   // (the register of its period)
     if (this.by) mcu.register(this.by, { written: (v, old) => { if (v & ~old & SWDTEN && !mcu.cpu.config.watchdog) this.clear(); else this.setUp(); } });
   }
 
   get enabled() { return this.mcu.cpu.config.watchdog || (this.by !== null && (this.mcu.get(this.by) & SWDTEN) !== 0); }
-  get timeOut() { return this.by ? (32 << Math.min(11, (this.mcu.get(this.by) >> 1) & 15)) * PERIOD : this.mcu.device.timeOut ?? TIME_OUT; }
+  get timeOut() { return this.by ? (32 << Math.min(11, (this.mcu.get(this.by) >> 1) & 15)) * this.period : this.mcu.device.timeOut ?? TIME_OUT; }
 
   clear() { this.since = this.mcu.eventTime; this.setUp(); }
 

@@ -1,6 +1,6 @@
 // silinx-pic24/pic16-cc - a chip's names in C (#10325), <xc.h>'s: its registers' bits and fields, and its configuration's
 // settings. The registers and their addresses are the emulator's (../device.js); the bits' names are the data sheets'
-// (DS39582B table 2-1; DS40044G tables 4-3 to 4-6; DS30487D and DS41190G tables 2-1; DS40039F tables 2-1 and 2-2; DS39598F table 2-1), each register's from bit 7 to bit 0. A name the data sheet writes with a
+// (DS39582B table 2-1; DS40044G tables 4-3 to 4-6; DS30487D and DS41190G tables 2-1; DS40039F tables 2-1 and 2-2; DS39598F table 2-1; DS41202F tables 2-1 and 2-2), each register's from bit 7 to bit 0. A name the data sheet writes with a
 // bar over it has an n before it in C (nRBPU), and GO/DONE is GO_nDONE or GO; those whose C name is not known (D/A, R/W:
 // '?') are left out, so an error says the register's others.
 //
@@ -21,6 +21,7 @@
 //   the PIC16F630's and PIC16F676's           no page looked for: the PIC12F675's settings, their data sheet's bits
 //   the PIC16F818's and PIC16F819's FOSC = INTOSCIO, WDTE, BOREN, LVP, CCPMX = RB2
 //                                             aki-technical.blogspot.com, "using internal rc oscillator of" (a PIC16F819; a search's extract)
+//   the PIC16F684's                         no page of a program found: its data sheet's names (INTOSCIO too), ON and OFF as the others'
 //   their other bits and settings             no page found: the data sheet's names, BOREN as the others'
 //   FOSC = XT, LP; LVP, CPD, CP, MCLRE = ON   no page found: the data sheet's modes, and the others' ON
 
@@ -100,13 +101,21 @@ const F675_BITS = {
 const onPortA = (bits) => { const { GPIO, TRISIO, WPU, IOC, ...rest } = bits; return { ...rest, ...port('A', 6), ...port('C', 6), INTCON: 'GIE PEIE T0IE INTE RAIE T0IF INTF RAIF', OPTION_REG: 'nRAPU INTEDG T0CS T0SE PSA PS2 PS1 PS0', WPUA: '- - WPUA5 WPUA4 - WPUA2 WPUA1 WPUA0', IOCA: pins('IOCA', 6) }; };
 const F630_BITS = onPortA(F629_BITS);
 const F676_BITS = { ...onPortA(F675_BITS), ADCON0: 'ADFM VCFG - CHS2 CHS1 CHS0 GO_nDONE ADON', ADCON1: '- ADCS2 ADCS1 ADCS0 - - - -', ANSEL: 'ANS7 ANS6 ANS5 ANS4 ANS3 ANS2 ANS1 ANS0' };
-const BITS = { F818: F819_BITS, F819: F819_BITS, F630: F630_BITS, F676: F676_BITS, F629: F629_BITS, F675: F675_BITS, F87XA: F87XA_BITS, F62XA: F62XA_BITS, F88: F88_BITS };
+const { CMCON: _one, OSCCAL: _factory, ...F676_SHARED } = F676_BITS;
+const F684_BITS = {
+  ...F676_SHARED, T2CON: COMMON.T2CON, WDTCON: F88_BITS.WDTCON, CMCON0: COMMON.CMCON, CMCON1: '- - - - - - T1GSS C2SYNC',
+  PIR1: 'EEIF ADIF CCP1IF C2IF C1IF OSFIF TMR2IF TMR1IF', PIE1: 'EEIE ADIE CCP1IE C2IE C1IE OSFIE TMR2IE TMR1IE',
+  T1CON: 'T1GINV TMR1GE T1CKPS1 T1CKPS0 T1OSCEN nT1SYNC TMR1CS TMR1ON', PCON: '- - ULPWUE SBOREN - - nPOR nBOR',
+  CCP1CON: 'P1M1 P1M0 DC1B1 DC1B0 CCP1M3 CCP1M2 CCP1M1 CCP1M0', PWM1CON: 'PRSEN PDC6 PDC5 PDC4 PDC3 PDC2 PDC1 PDC0', ECCPAS: 'ECCPASE ECCPAS2 ECCPAS1 ECCPAS0 PSSAC1 PSSAC0 PSSBD1 PSSBD0',
+  OSCCON: '- IRCF2 IRCF1 IRCF0 OSTS HTS LTS SCS', OSCTUNE: '- - - TUN4 TUN3 TUN2 TUN1 TUN0',
+};
+const BITS = { F684: F684_BITS, F818: F819_BITS, F819: F819_BITS, F630: F630_BITS, F676: F676_BITS, F629: F629_BITS, F675: F675_BITS, F87XA: F87XA_BITS, F62XA: F62XA_BITS, F88: F88_BITS };
 
 // (the fields of several bits, as the data sheets write them, CHS2:CHS0)
-const FIELDS = ['T1CKPS', 'TOUTPS', 'T2CKPS', 'CCP1M', 'CCP2M', 'PS', 'CM', 'SSPM', 'ADCS', 'CHS', 'PCFG', 'CVR', 'VR', 'IRCF', 'SCS', 'TUN', 'ANS', 'VCFG', 'WDTPS', 'CAL', 'IOC', 'IOCA'];
+const FIELDS = ['T1CKPS', 'TOUTPS', 'T2CKPS', 'CCP1M', 'CCP2M', 'PS', 'CM', 'SSPM', 'ADCS', 'CHS', 'PCFG', 'CVR', 'VR', 'IRCF', 'SCS', 'TUN', 'ANS', 'VCFG', 'WDTPS', 'CAL', 'IOC', 'IOCA', 'P1M', 'DC1B', 'PDC', 'ECCPAS', 'PSSAC', 'PSSBD'];
 const ALSO = { GO_nDONE: ['GO'] };
 
-// the configuration word (DS39582B and DS40044G registers 14-1, DS30487D registers 15-1 and 15-2, the second one's `second`; DS41190G register 9-1, DS39598F register 12-1): a setting's bits, the low one first, and the values it takes by
+// the configuration word (DS39582B and DS40044G registers 14-1, DS30487D registers 15-1 and 15-2, the second one's `second`; DS41190G register 9-1, DS39598F and DS41202F registers 12-1): a setting's bits, the low one first, and the values it takes by
 // name; by number it takes any. The names' sources are above: one that is not here is refused with these.
 const SWITCH = { ON: 1, OFF: 0 }, INVERTED = { ON: 0, OFF: 1 };
 const SETTINGS = { WDTE: { bits: [2], values: SWITCH }, PWRTE: { bits: [3], values: INVERTED }, BOREN: { bits: [6], values: SWITCH },
@@ -115,7 +124,11 @@ const F675_SETTINGS = { FOSC: { bits: [0, 1, 2], values: { LP: 0, XT: 1, HS: 2, 
   MCLRE: { bits: [5], values: SWITCH }, BOREN: { bits: [6], values: SWITCH }, CP: { bits: [7], values: INVERTED }, CPD: { bits: [8], values: INVERTED } };
 const F819_SETTINGS = { FOSC: { bits: [0, 1, 4], values: { LP: 0, XT: 1, HS: 2, INTOSCIO: 4 } }, ...SETTINGS, MCLRE: { bits: [5], values: SWITCH }, WRT: { bits: [9, 10], values: { OFF: 3 } },
   CCPMX: { bits: [12], values: { RB2: 1, RB3: 0 } } };
+const F684_SETTINGS = { FOSC: { bits: [0, 1, 2], values: { LP: 0, XT: 1, HS: 2, INTOSCIO: 4 } }, WDTE: { bits: [3], values: SWITCH }, PWRTE: { bits: [4], values: INVERTED },
+  MCLRE: { bits: [5], values: SWITCH }, CP: { bits: [6], values: INVERTED }, CPD: { bits: [7], values: INVERTED }, BOREN: { bits: [8, 9], values: { ON: 3, OFF: 0 } },
+  IESO: { bits: [10], values: SWITCH }, FCMEN: { bits: [11], values: SWITCH } };
 const CONFIGURATIONS = {
+  F684: F684_SETTINGS,
   F818: F819_SETTINGS, F819: F819_SETTINGS,
   F629: F675_SETTINGS, F675: F675_SETTINGS, F630: F675_SETTINGS, F676: F675_SETTINGS,
   F87XA: { FOSC: { bits: [0, 1], values: { LP: 0, XT: 1, HS: 2 } }, ...SETTINGS, WRT: { bits: [9, 10], values: { OFF: 3 } } },

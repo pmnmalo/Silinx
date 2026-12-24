@@ -23,7 +23,7 @@ test('#10068 tables 2-1, 2-2 and 9-7: the PIC16F676\'s registers after a power-o
     IOCA: [0x96, '--000000', '--000000', 0x3f], VRCON: [0x99, '0-0-0000', '0-0-0000', 0xaf], EEDATA: [0x9a, O, O, 0xff], EEADR: [0x9b, '-0000000', '-0000000', 0x7f], EECON1: [0x9c, '----x000', '----u000', 0x0f],
     ADRESL: [0x9e, X, U, 0xff], ADCON1: [0x9f, '-000----', '-000----', 0x70] };
   const { names, por, kept, writable } = PIC16F676, bits = (s, one) => [...s].reduce((v, b) => (v << 1) | (one.includes(b) ? 1 : 0), 0);
-  assert.deepEqual([...Object.keys(TABLE), 'STATUS', 'PCON', 'PCL', 'EECON2'].sort(), Object.keys(names).sort());
+  assert.deepEqual([...Object.keys(TABLE), 'EEDAT', 'STATUS', 'PCON', 'PCL', 'EECON2'].sort(), Object.keys(names).sort());
   for (const [n, [a, cold, warm, w]] of Object.entries(TABLE)) {
     assert.deepEqual([names[n], por[a], kept[a], writable[a]], [a, bits(cold, '1'), bits(warm, 'u'), w], n);
     if (n in PIC16F630.names) assert.deepEqual([PIC16F630.por[a], PIC16F630.kept[a], PIC16F630.writable[a]], [por[a], kept[a], n === 'PIR1' || n === 'PIE1' ? 0x89 : w], n);
