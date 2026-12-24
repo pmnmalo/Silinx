@@ -11,7 +11,11 @@ let env;
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
-const until = async (f, what) => { for (let t0 = Date.now(); Date.now() - t0 < 20000; await new Promise((r) => setTimeout(r, 100))) if (f()) return; assert.fail(`timed out waiting for ${what}`); };
+// (a file listed, then gone as it is read, its folder being renamed by the server: not yet, listed again, #10431; here alone)
+const until = async (f, what) => {
+  for (let t0 = Date.now(); Date.now() - t0 < 20000; await new Promise((r) => setTimeout(r, 100))) try { if (f()) return; } catch (e) { if (e.code !== 'ENOENT') throw e; }
+  assert.fail(`timed out waiting for ${what}`);
+};
 const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent));
 // the project's files on the disk, their bytes (its hidden ones, its versions among them, and silinx.json's own time left out)
 function files(name) {
