@@ -18,7 +18,7 @@ export const benchLabel = (name, uut) => (uut ? `${name} : ${uut}` : name);
 
 // the test benches `benches` as core/sim-hierarchy.js simBenches lists them, on the app's compiled modules
 const simListOf = (app, benches) => {
-  const instancesOf = n => { const i = app.moduleInfo(n); return i?.mod ? instanceOrder(app.instancesOf(i.mod)) : null; };
+  const instancesOf = (n, arch) => { const i = app.moduleInfo(n); return i?.mod ? instanceOrder(app.instancesOf(i.mod, arch)) : null; };
   const skip = n => !!designState.partModules?.has(lc(n));
   return simBenches({ benches, instancesOf, skip });
 };

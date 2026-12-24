@@ -10,7 +10,7 @@ const unexpected = (x) => `${found(x).replace(/^(?:o|um) /, '')} inesperado`;
 // what a VHDL name is of
 const NAMED = { identifier: 'um identificador', 'enumeration literal': 'um literal de enumeração', 'a name': 'um nome', expression: 'uma expressão',
   "name after '.'": "um nome depois de '.'", 'type name': 'o nome de um tipo', 'subtype name': 'o nome de um subtipo', 'entity name': 'o nome de uma entidade',
-  'component name': 'o nome de um componente', 'package name': 'o nome de um package', 'architecture name': 'o nome de uma arquitetura',
+  'component name': 'o nome de um componente', 'instance label': 'a etiqueta de uma instância', 'package name': 'o nome de um package', 'architecture name': 'o nome de uma arquitetura',
   'subprogram name': 'o nome de um subprograma', 'library name': 'o nome de uma biblioteca', 'configuration name': 'o nome de uma configuração',
   'attribute name': 'o nome de um atributo', 'alias name': 'o nome de um alias', 'loop parameter': 'o parâmetro do ciclo', 'generate parameter': 'o parâmetro do generate' };
 // what a VHDL declaration or a labelled statement is: [its article, its name]
@@ -88,7 +88,10 @@ export const HDL_SYNTAX_PT = {
   'unterminated string literal': 'literal string por terminar',
   // VHDL's statements, declarations and expressions (vhdl/parse*.js)
   'block generics/ports are not supported': 'os genéricos / portos de um bloco não são suportados',
-  'configuration instantiation: configuration name used as module name': 'instanciação de uma configuração: o nome da configuração é usado como o do módulo',
+  'configuration instantiation is not supported: name the entity and its architecture': 'a instanciação de uma configuração não é suportada: indique a entidade e a sua arquitetura',
+  "'use open' is not supported": "'use open' não é suportado",
+  "'use configuration' is not supported: name the entity and its architecture": "'use configuration' não é suportado: indique a entidade e a sua arquitetura",
+  "a configuration's generic map or port map is not supported: write it in the instance": "o 'generic map' ou 'port map' de uma configuração não é suportado: escreva-o na instância",
   'unsupported formal in association': 'formal não suportado numa associação',
   'multi-element waveform in conditional assignment: only the first element is used': 'forma de onda com vários elementos numa atribuição condicional: só o primeiro elemento é usado',
   'unsupported alias declaration (ignored)': 'declaração de alias não suportada (ignorada)',
@@ -192,6 +195,14 @@ export const HDL_SYNTAX_PT_PATTERNS = [
     (m, f, v, w, n, l, old) => `A função ${f} não é pura: ${v === 'uses' ? `usa ${theKind(w)}` : w === 'impure function' ? 'chama a função impura' : 'chama o procedimento com efeitos secundários'} '${n}' na linha ${l}.${old ? ' O VHDL 87 permitia-o; o VHDL 93 exige a palavra-chave IMPURE.' : ''}`],
   // the library of the sources (elaborate.js)
   [/^module '(.*)' redefined \(previous in (.*)\)$/, "módulo '$1' redefinido (o anterior em $2)"],
+  [/^configuration specification: no instance '(.*)' of the component '(.*)' in its region$/, "especificação de configuração: nenhuma instância '$1' do componente '$2' na sua região"],
+  [/^entity '(.*)' has no architecture '(.*?)'(?: \(it has (.*)\))?$/, (m, e, a, has) => `a entidade '${e}' não tem a arquitetura '${a}'${has ? ` (tem ${has})` : ''}`],
+  [/^configuration '(.*?)' is not applied: '(.*?)' has its architecture '(.*?)', the last one, not '(.*?)'(?:: instantiate entity (.*))?$/,
+    (m, c, e, last, a, inst) => `a configuração '${c}' não é aplicada: '${e}' tem a sua arquitetura '${last}', a última, e não '${a}'${inst ? `: instancie 'entity ${inst}'` : ''}`],
+  [/^configuration '(.*?)' is not applied: the component '(.*?)' is the entity of its name, not '(.*)'$/, "a configuração '$1' não é aplicada: o componente '$2' é a entidade com o seu nome, e não '$3'"],
+  [/^configuration '(.*?)' is not applied: '(use open|use configuration)' is not supported(: name the entity and its architecture)?$/,
+    (m, c, use, name) => `a configuração '${c}' não é aplicada: '${use}' não é suportado${name ? ': indique a entidade e a sua arquitetura' : ''}`],
+  [/^configuration '(.*?)' is not applied: a configuration's generic map or port map is not supported: write it in the instance$/, "a configuração '$1' não é aplicada: o 'generic map' ou 'port map' de uma configuração não é suportado: escreva-o na instância"],
   [/^architecture '(.*)' of unknown entity '(.*)'$/, "arquitetura '$1' da entidade '$2', desconhecida"],
   [/^top module '(.*)' not found$/, "módulo de topo '$1' não encontrado"],
 ];

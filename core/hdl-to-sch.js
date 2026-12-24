@@ -21,6 +21,8 @@
 import { compile, elaborate, langOfPath } from './compile.js';
 import { schematicFromHdl, generateHdl, normalizeDoc, modulesFromLibrary, tokenize } from './schdoc.js';
 import { designChecks } from './lint.js';
+import { walkItems } from './util.js';
+import { instanceModule } from './elaborate.js';
 import { allOrNothing } from './take-back.js';
 
 const lineStart = (text, off) => text.lastIndexOf('\n', off - 1) + 1;
@@ -183,6 +185,12 @@ export async function convertModuleToSchematic({ sources, module, layout, exists
   const design = before.design;
   const errs = [...lib.errors.filter(e => e.severity === 'error' && (e.file === mod.file || e.file === mod.archFile)), ...(design.diags || []).filter(e => e.severity === 'error')];
   if (!design.top || errs.length) throw new Error(`'${module}' does not elaborate${errs.length ? ` (${errs.slice(0, 3).map(e => e.message).join('; ')})` : ''}: correct it first.`);
+  // (a schematic's block is an entity with its last architecture, #10264)
+  walkItems(mod.items, it => {
+    if (it.kind !== 'instance' || !it.arch) return;
+    const find = n => [...lib.modules.values()].find(m => m.name.toLowerCase() === n.toLowerCase());
+    if (instanceModule(find, it).mod !== find(it.module)) throw new Error(`'${module}' cannot be a schematic: its instance '${it.name}' takes the architecture '${it.arch}' of '${it.module}', and a block takes the last one, '${find(it.module).arch}'.`);
+  });
   const modules = modulesFromLibrary(lib, { sources: texts });
   const doc = await schematicFromHdl(design.top, { sources: texts, modules, layout, lang: mod.lang });
   const gen = generateHdl(normalizeDoc(JSON.parse(JSON.stringify(doc))), { lang: doc.lang, modules });

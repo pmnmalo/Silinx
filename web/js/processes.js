@@ -28,7 +28,6 @@ import { inView, setTop, testBench } from './design.js';
 import { openWizardModule, wizardProcessOf } from './wizard-modules.js';
 import { openSchematic, openTechSchematic, runSimulation } from './viewers.js';
 import { cProcesses, cpuDiagnostics, cpuName, cpuOf, cpuOfFile, failedCDiags, mcuOfFile, hlsClock, hlsFamily, hlsLuts, hlsMults, isC } from './c-source.js';
-import { openCModel } from './c-model.js';
 import { EXTRA_STEPS, FLOW_PROCS, IMPL_IDS, buildProcesses, simModelsOf, toolOf } from './tool-descriptors.js';
 import { builtTop, noDevice, psTopped } from '/core/project-devices.js';
 import { noFlowReason, withBadgeStandards } from './design-only.js';
@@ -51,6 +50,9 @@ import { procState } from './state-proc.js';
 import { hierarchyDefs, topDef } from './task-hierarchy.js';
 import { withMenus } from './device-menu-rows.js';
 import { CONSTRAINTS_FILE } from '/core/flow-files.js';
+
+// View C Model, loaded on its first use (#5093)
+const viewCModel = async mod => (await import('./c-model.js')).openCModel(mod);
 
 export { EXTRA_STEPS, IMPL_IDS } from './tool-descriptors.js';
 
@@ -142,7 +144,7 @@ function selectionProcesses(sel, view) {
     { id: 'verify-assert', label: 'Verify Assertions…', ico: 'process', run: async () => (await import('./verify.js')).assertProcess(mod) },
     { id: 'rtl-sim', label: 'View RTL Schematic', ico: 'schematic', run: () => openSchematic(mod) },
     { id: 'tb-wiz', label: 'Create Test Bench (Wizard)…', ico: 'template', run: () => testBench(mod) },
-    ...(cp.length ? [] : [{ id: 'cmodel-sim', label: 'View C Model', ico: 'process', run: () => openCModel(mod) }]),   // (#1530)
+    ...(cp.length ? [] : [{ id: 'cmodel-sim', label: 'View C Model', ico: 'process', run: () => viewCModel(mod) }]),   // (#1530)
   ];
   // synthesis, implementation and emulation work on the project's top module (the selected one's no question since
   // #8467: the Implementation tab's tree and the device's menu run the top, its row naming it; #223 asked before)
@@ -162,7 +164,7 @@ function selectionProcesses(sel, view) {
       runFlow: steps => runImpl(top, steps),
       actions: {
         rtl: () => openSchematic(mod), tech: () => openTechSchematic(top), check: () => checkSyntax(mod),
-        ...(cp.length ? {} : { cmodel: () => openCModel(mod) }),   // (#1530)
+        ...(cp.length ? {} : { cmodel: () => viewCModel(mod) }),   // (#1530)
         trce: () => postParTiming(top), xpwr: () => textPowerReport(top),
         pin2ucf: () => backAnnotatePins(top), fpgaview: () => openFpgaView(top), config: () => openImpact(), impact: () => openImpact(),
         // (the logic analyzer, #3176: web/js/capture-ui.js)

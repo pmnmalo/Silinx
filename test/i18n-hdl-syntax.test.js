@@ -35,7 +35,7 @@ const translated = (en) => {
 
 const either = (...a) => a.slice(0, -1).map((x) => `x ? ${JSON.stringify(x)} : `).join('') + JSON.stringify(a.at(-1));
 const read = (f) => fs.readFileSync(path.join(SRC, f), 'utf8').split('\n').map((l) => (/^\s*(?:\/\/|\*|\/\*)/.test(l) ? '' : l)).join('\n');
-const FILES = ['elaborate.js', 'compile.js', ...['verilog', 'vhdl'].flatMap((d) => fs.readdirSync(path.join(SRC, d)).filter((f) => f.endsWith('.js')).map((f) => `${d}/${f}`))];
+const FILES = ['architectures.js', 'elaborate.js', 'compile.js', ...['verilog', 'vhdl'].flatMap((d) => fs.readdirSync(path.join(SRC, d)).filter((f) => f.endsWith('.js')).map((f) => `${d}/${f}`))];
 const all = FILES.map(read).join('\n');
 // the texts another place gives a message, read from the code too: what a VHDL name is of, what a declaration or a label is
 const literals = (re) => [...new Set([...all.matchAll(re)].map((m) => m[1]))];
@@ -49,6 +49,7 @@ const VALUES = {
   'verilog/lexer.js': { bad: either('no digits', 'x, z or ? in a decimal number must be its only digit', "'x' is not a decimal digit", "'9' is not an octal digit", "'9' is not a binary digit", "'9' is not a hexadecimal digit"),
     "size || ''": "'8'" },
   'vhdl/parser.js': { what: either(...NAMES) },
+  'architectures.js': { 'architecturesText(mod)': either('', ' (it has x1, x1)'), how: either('', ': instantiate entity work.x1(x1)'), 'b.unsupported': either(...literals(/\bunsupported: "([^"]+)"/g)) },
   'vhdl/labels.js': { 'l.what': either(...STATEMENTS), 'd.what': either(...KINDS), 'n.what': either(...KINDS), where: either('', ' (line 3)', ' (line 3 of a/b.vhd)'), 'l.line': "'4'", 'd.line': "'4'" },
   'vhdl/interface-refs.js': { what: either('generic', 'port', 'parameter'), 'obj.what': either('generic', 'port', 'parameter'), 'obj.line': "'4'" },
   'vhdl/purity.js': { what: either(...CLASSES.map((c) => `uses ${c}`), 'calls impure function', 'calls side-effect procedure'), 'first.line': "'4'" },
@@ -56,11 +57,11 @@ const VALUES = {
 };
 // the calls whose text is all made elsewhere, checked there: a message passed on, the limits', a refusal's, a pure function's
 // (none: a skip() with no reason, an assertion's node)
-const PASSED = new Set(['', 'null', 'message', 'msg', 'm', 'e.message', 'NESTING_MESSAGE', 'STMT_NESTING_MESSAGE', "refusedMessage(word, word === 'import' || word === 'export' ? `${word} \"${this.peek().v}\"` : word)"]);
+const PASSED = new Set(['', 'null', 'message', 'b.unsupported', 'msg', 'm', 'e.message', 'NESTING_MESSAGE', 'STMT_NESTING_MESSAGE', "refusedMessage(word, word === 'import' || word === 'export' ? `${word} \"${this.peek().v}\"` : word)"]);
 // (a declaration's word: never the end of the file, nor a literal)
 const NEVER = /^declaration (?!')/;
 const NUMBERS = /^(?:MAX_\w+|n \+ 1|mac\.params\.length|base)$/;
-const CALLS = /\bthis\.(?:error|warn|fail|diag)\(|\berr\(|\bnew Err\(|\breturn skip\(|\bmessage: |\bconst msg = |\breport\(d, s, /g;
+const CALLS = /\bthis\.(?:error|warn|fail|diag)\(|\berr\(|\bnew Err\(|\breturn skip\(|\bmessage: |\bunsupported: |\bsay\((?:b\.)?loc, |\bconst msg = |\breport\(d, s, /g;
 
 /** The messages of a source: [{ line, text }]; `others` gets the calls whose text is no text of theirs. */
 function messages(file, code, others = []) {

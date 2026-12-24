@@ -1,5 +1,5 @@
 // UI (#3819): the Design pane's roots in natural order: x_1, x_2, x_10 (not x_1, x_10, x_2), the Implementation view's
-// top first; Simulate's test bench choice (the Silinx interface's) alike; a module's instances by their names too (u_10, u_2, u_1 written: u_1, u_2, u_10). No warnings.
+// top first; Simulate's test bench choice (the Silinx interface's) alike; a module's instances by their names too (u_10, u_2, u_1 written: u_1, u_2, u_10); the instances under a VHDL instance those of the architecture it names (#10264). No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -57,5 +57,25 @@ uiTest('#3819 the Design pane\'s roots in natural order (x_2 before x_10), the t
   await page.waitFor(() => window.Silinx.project.top === 'y_10', [], { what: 'y_10 the top' });
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].find((l) => /^(top|y_\d+)$/.test(l.textContent))?.textContent === 'y_10', [], { what: 'y_10 first' });
   assert.deepEqual(await rows(page), ['y_10', 'top', '  u_1 : x_1', '  u_2 : x_2', '  u_10 : x_10', 'y_1', 'y_2']);
+  assert.doesNotMatch(await page.consoleText(), /WARNING|ERROR/);
+});
+
+uiTest('#10264 under an instance, the instances of the architecture it names', E, async (page) => {
+  const HEAD = 'library ieee;\nuse ieee.std_logic_1164.all;\n', PORTS = 'port (a : in std_logic; y : out std_logic);', MAP = 'port map (a => a, y => y);';
+  const x_1 = `${HEAD}entity x_1 is ${PORTS} end;\narchitecture rtl of x_1 is begin y <= a; end;\n`;
+  // (x_2's first architecture instantiates x_1, its last none)
+  const x_2 = `${HEAD}entity x_2 is ${PORTS} end;\narchitecture structural of x_2 is begin u_1 : entity work.x_1 ${MAP} end;\narchitecture behavioural of x_2 is begin y <= a; end;\n`;
+  const top = (arch) => `${HEAD}entity top is ${PORTS} end;\narchitecture rtl of top is begin\n  u_2 : entity work.x_2(${arch}) ${MAP}\nend;\n`;
+  const make = async (name, arch) => {
+    await makeProject(env, { name, top: 'top', files: { 'xc3s250e/src/x_1.vhd': x_1, 'xc3s250e/src/x_2.vhd': x_2, 'xc3s250e/src/top.vhd': top(arch) } });
+    await page.openProject(name);
+    await page.leftTab('design');
+    await page.waitFor(() => document.querySelectorAll('#hier .row').length >= 3, [], { what: 'the hierarchy' });
+  };
+  await make('ArchFirst', 'structural');
+  assert.deepEqual(await rows(page), ['top', '  u_2 : x_2', '    u_1 : x_1']);
+  assert.doesNotMatch(await page.consoleText(), /WARNING|ERROR/);
+  await make('ArchLast', 'behavioural');
+  assert.deepEqual(await rows(page), ['top', '  u_2 : x_2', 'x_1']);
   assert.doesNotMatch(await page.consoleText(), /WARNING|ERROR/);
 });

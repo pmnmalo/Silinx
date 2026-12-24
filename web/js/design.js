@@ -7,7 +7,7 @@ import { rowBadges, rowMeta } from './tree-badges.js';
 import { h, longPressMenu } from './ui.js';
 import * as wiz from './wizards.js';
 import { drawnModule } from '/core/view-hdl.js';
-import { hierarchyOrder, instanceOrder } from '/core/hier-order.js';
+import { hierarchyOrder, instanceOrder, placeOf } from '/core/hier-order.js';
 import { isUnisimPrimitive } from '/core/unisim-names.js';
 import { S, instancesOf, moduleInfo, openFile, syncFpgaView, viewRoots } from './app.js';
 import { asmContextMenu, clashTip, fsmContextMenu, openAsm, openFsm, isPn, isTt, isCirc, isFsm, openCircuit, openCircuitSchematic, openFsmSchematic, circuitContextMenu, openPetri, openPetriFsm, openSch, openTt, openTtSchematic, openView, petriContextMenu, resolveHdlClash, schContextMenu, ttContextMenu, viewBadge, viewContextMenu, viewIcon, viewKind, viewNoun } from './drawings.js';
@@ -103,8 +103,9 @@ export function renderHierarchy() {
   // (above: the modules above it, #7195: no depth limit, a module that holds itself a leaf where it comes back)
   // (inLib: a module's row in the Library's row or a chip of the bench, #7516: its own icon, never the top's, and no target
   // language's badge)
-  // (tags: the row's own beside the Library's, a virtual chip's Virtual, #7429)
-  const addModule = (parentUl, modName, instName, depth, path, cpu = null, above = [], inLib = false, tags = []) => {
+  // (tags: the row's own beside the Library's, a virtual chip's Virtual, #7429; arch: the architecture its instance names,
+  // whose instances are under it, #10264)
+  const addModule = (parentUl, modName, instName, depth, path, cpu = null, above = [], inLib = false, tags = [], arch = null) => {
     const info = moduleInfo(modName);
     // a device primitive (#4188): the device's, a leaf, not a module missing from the project
     const prim = !info && isUnisimPrimitive(modName);
@@ -175,8 +176,8 @@ export function renderHierarchy() {
     // (a Library module's row its use there, #7625: its Remove takes it out of that place alone; its Library row's the module
     // everywhere, an instance in another module's none)
     if ((info && inLibrary(drawn || file)) || missing) it.row.dataset.use = libraryUse(path, inLib, it.li);   // (a missing one's too, #7940)
-    if (info && !above.includes(String(modName).toLowerCase())) {
-      const up = [...above, String(modName).toLowerCase()];
+    if (info && !above.includes(placeOf(modName, arch))) {
+      const up = [...above, placeOf(modName, arch)];
       // (a circuit's: its chips by its drawing, #8223, each IC an instance, `U1 : SN74LS04`, each virtual chip its module's
       // row, where its HDL's part modules were none of its rows, #4216: web/js/design-ics.js)
       if (isCirc(sch)) {
@@ -186,9 +187,9 @@ export function renderHierarchy() {
         return;
       }
       // (by their names in natural order, then their modules', #3819; a circuit's part modules none, #4216)
-      const kids = instanceOrder(instancesOf(info.mod)).filter(k => !designState.partModules?.has(String(k.module).toLowerCase()));
+      const kids = instanceOrder(instancesOf(info.mod, arch)).filter(k => !designState.partModules?.has(String(k.module).toLowerCase()));
       if (!kids.length) it.setLeaf();
-      for (const k of kids) addModule(it.ul, k.module, k.name, depth + 1, `${path}/${k.name}`, null, up);
+      for (const k of kids) addModule(it.ul, k.module, k.name, depth + 1, `${path}/${k.name}`, null, up, false, [], k.arch);
     } else it.setLeaf();
   };
   // (a Circuit project's bench, its row the project's, #8223: its chips first, then its modules no chip uses, as a bench's row's)

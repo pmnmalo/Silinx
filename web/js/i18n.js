@@ -435,6 +435,7 @@ PT_PATTERNS.push(
   [/^Convert to Schematic$/, 'Converter para Esquemático'],
   [/^(\S+) already exists\. Overwrite it\?$/, '$1 já existe. Substituí-lo?'],
   [/^Converting (\S+) to a schematic…$/, 'A converter $1 para esquemático…'],
+  [/^'(.+)' cannot be a schematic: its instance '(.+)' takes the architecture '(.+)' of '(.+)', and a block takes the last one, '(.+)'\.$/, "'$1' não pode ser um esquemático: a sua instância '$2' usa a arquitetura '$3' de '$4', e um bloco usa a última, '$5'."],
   [/^'(.+)' does not elaborate( \(.*\))?: correct it first\.$/s, "'$1' não é elaborado$2: corrija-o primeiro."],
   [/^Not converted: the HDL generated from the schematic of '(.+?)' would not compile as the module does \((.*)\)\.$/s, "Não convertido: o HDL gerado a partir do esquemático de '$1' não compilaria como o módulo ($2)."],
   [/^The schematic of '(.+?)' cannot make its HDL: (.*)$/s, "O esquemático de '$1' não consegue gerar o seu HDL: $2"],

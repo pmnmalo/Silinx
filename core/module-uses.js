@@ -4,7 +4,8 @@
 // module's HDL; a chip on the bench or in a circuit), an unused one none (a library); the hierarchy the bench's devices,
 // each its top's instances to any depth (a module that comes back to itself a leaf there), and the bench's chips.
 // Isomorphic module.
-import { instancesOf, instanceOrder, naturalCompare } from './hier-order.js';
+import { instancesOf, instanceOrder, naturalCompare, placeOf } from './hier-order.js';
+import { findModule, usedArchitectures } from './elaborate.js';
 import { deviceKind } from './source-types.js';
 
 const lc = (s) => String(s ?? '').toLowerCase();
@@ -22,7 +23,7 @@ const CHIP = /^module:(.+)$/;
 export function moduleUses(lib, { modules = null, circuits = {}, used = null, tops = [] } = {}) {
   const mods = [...lib.modules.values()].filter((m) => m.kind !== 'package' && (!modules || modules.some((n) => lc(n) === lc(m.name))));
   const out = new Map(mods.map((m) => [lc(m.name), { name: m.name, file: m.file, uses: [] }]));
-  for (const m of lib.modules.values()) {
+  for (const m of usedArchitectures([...lib.modules.values()], n => findModule(lib, n))) {
     // (`used`, usedModules's: only the instances in a module a top uses, #7396)
     if (m.kind === 'package' || (used && !used.has(lc(m.name)))) continue;
     for (const i of instancesOf(m)) out.get(lc(i.module))?.uses.push({ in: m.name, instance: i.name });
@@ -44,10 +45,11 @@ export function moduleUses(lib, { modules = null, circuits = {}, used = null, to
 
 /** The instances under the module `top` of `lib`, to any depth: [{ instance, module, children }], each module's in the Design
  *  pane's order; a module that holds itself (through others) a leaf where it comes back; none for a module not in `lib`. */
-export function instanceTree(lib, top, above = []) {
+export function instanceTree(lib, top, above = [], arch = null) {
   const m = lib.modules.get(lc(top));
-  if (!m || above.includes(lc(top))) return [];
-  return instanceOrder(instancesOf(m)).map((i) => ({ instance: i.name, module: i.module, children: instanceTree(lib, i.module, [...above, lc(top)]) }));
+  const at = placeOf(top, arch);
+  if (!m || above.includes(at)) return [];
+  return instanceOrder(instancesOf(m, arch)).map((i) => ({ instance: i.name, module: i.module, children: instanceTree(lib, i.module, [...above, at], i.arch) }));
 }
 
 /** A use as its tip names it: an instance `u_lamps in top`, a device's top `top of F2` (#7531). */

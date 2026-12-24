@@ -6,6 +6,7 @@ import { bindBlock, bindTrigger, vhdlMech } from './elab-stmt.js';
 import { bindExpr } from './elab-expr.js';
 import { nativePrimitive } from './native.js';
 import { isUnisimPrimitive } from './unisim-names.js';
+import { architecturesText, instanceModule } from './architectures.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { actualProblem } from './vhdl/actual.js';
 import {
@@ -458,7 +459,8 @@ function tooDeepError(mod, path, parent, max) {
 
 function elabChild(E, it) {
   if (E.ctx.tooDeep) return;
-  const mod = findModule(E.ctx.lib, it.module);
+  const { mod, unknown } = instanceModule(n => findModule(E.ctx.lib, n), it);
+  if (unknown) diag(E, `entity '${mod.name}' has no architecture '${it.arch}'${architecturesText(mod)}`, it.loc);   // (#10264)
   // a module that contains itself whatever its parameters are: refused here, before its ports are looked at (#10244)
   const site = { it, file: E.file, generated: !!E.generated }, rec = mod && recursionError(E.inst, mod, site);
   if (rec) {
@@ -600,7 +602,7 @@ function elabChild(E, it) {
       // (a primitive's input left open on purpose in Verilog, `.B()` of a cascaded MULT18X18SIO: as XST, no warning, #893)
       if (E.lang === 'verilog' && String(mod.file || '').startsWith('<silinx>/') && openPorts.has(p.name)) continue;
       // (VHDL: an input open whose component, declared in the architecture, gives it a default, #963)
-      if (E.lang === 'vhdl' && openPorts.has(p.name) && compDefault(E, it.module, p.name)) continue;
+      if (E.lang === 'vhdl' && openPorts.has(p.name) && compDefault(E, it.component ?? it.module, p.name)) continue;
       if (p.dir === 'in' && !portConns.has(p.name) && !p.default)
         diag(E, `input port '${p.name}' of '${iname}' is not connected`, it.loc, 'warning');
     }

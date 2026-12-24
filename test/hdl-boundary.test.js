@@ -17,6 +17,7 @@ const HDL = 'packages/silinx-hdl/src/';
 const ENTRIES = ['compile.js', 'synth-verilog.js', 'unisim.js'].map((f) => HDL + f);
 // the front end's modules on 2026-10-27: what the entry points reach; a new one is added on purpose
 const FRONT_END = new Set([
+  'architectures.js',   // (an entity's architectures: #10264)
   'bound-walk.js', 'compile.js',   // (bound-walk.js: #2577)
   'elab-call.js', 'elab-expr.js', 'elab-instance.js', 'elab-stmt.js', 'elaborate.js',
   'interp-format.js', 'interp-textio.js', 'interp.js', 'simulator.js',
@@ -56,6 +57,7 @@ const FRONT_END = new Set([
   'vhdl/parse-concurrent.js', 'vhdl/parse-decls.js', 'vhdl/parse-defs.js', 'vhdl/parse-expr.js',
   'vhdl/parse-helpers.js', 'vhdl/parse-nesting.js', 'vhdl/parse-seq.js', 'vhdl/parser.js', 'vhdl/purity.js',   // (parse-nesting.js: #3490; interface-refs.js: #3744)
   'vhdl/parse-psl.js',   // (#8774)
+  'vhdl/parse-config.js',   // (configurations: #10264)
 ].map((f) => HDL + f));
 // the npm packages it imports (its dependencies once it is a package of its own): none
 const PACKAGES = new Set();
@@ -130,7 +132,7 @@ test('#1709 HDL boundary: how the imports across are found', () => {
 });
 
 test('#1709 HDL boundary: the front end\'s modules exist, and are what the entry points reach', () => {
-  assert.equal(FRONT_END.size, 99);
+  assert.equal(FRONT_END.size, 101);
   for (const f of FRONT_END) assert.ok(fs.existsSync(path.join(ROOT, f)), `${f}: gone, remove it from FRONT_END`);
   // the package's modules (#1710), each one's old path in core/ re-exporting it
   for (const f of FRONT_END) assert.equal(moved(`core/${f.slice(HDL.length)}`), f);
