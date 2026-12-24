@@ -19,7 +19,7 @@ import { nextpnrToXdl, xdlSize } from './fpga/nextpnr-xdl.js';
 import { dcmPeriodFactor, dcmSettings } from './fpga/nextpnr-dcm.js';
 import { parityToData } from './fpga/pack-bram.js';
 import { BRAM_TYPE, MULT_TYPE, ffKind } from './fpga/pack.js';
-import { paramBits, paramInt } from './fpga/netlist.js';
+import { highestBit, paramBits, paramInt } from './fpga/netlist.js';
 
 /** The netlist's cells the spartan3e micro-architecture packs (its spartan3e.cc pack()): LUTs, INV, the flip-flops
  *  (FD, FDE, FDR, FDRE, FDS, FDSE, FDC, FDCE, FDP, FDPE) and the latches (LD, LDE, LDCE, LDPE), of the falling edge too
@@ -153,9 +153,7 @@ export function nextpnrNetlist(text, top, ucf, device = null) {
  * when WE and A5 select it) and a 3-input LUT choosing the read word by A5. In place.
  */
 export function lowerRam64(mod) {
-  const bits = Object.values(mod.ports).flatMap(p => p.bits)
-    .concat(Object.values(mod.cells).flatMap(c => Object.values(c.connections || {}).flat()), Object.values(mod.netnames || {}).flatMap(n => n.bits));
-  let last = Math.max(0, ...bits.filter(b => typeof b === 'number'));
+  let last = highestBit(mod);
   for (const [name, c] of Object.entries(mod.cells)) {
     if (c.type !== 'RAM64X1S') continue;
     delete mod.cells[name];
@@ -403,6 +401,12 @@ export const nextpnrTries = (effort, slices) => (effort === 'high'
     : slices <= NEXTPNR_TRIES.hugeSlices ? NEXTPNR_TRIES.highLarge : NEXTPNR_TRIES.highHuge)
   : slices <= NEXTPNR_TRIES.maxSlices ? NEXTPNR_TRIES.normal : 1);
 
+// nextpnr's placer out of slices, in its own words (its placer_heap.cc: the LUTs and flip-flops of a full device; an I/O with
+// no pad is padVccoError's), and what is said of it (#10352)
+export const noRoom = lines => lines.some(l => /^ERROR: (Failed to expand region .* of \d+ (LUT|FF)|Unable to find legal placement for (cell '.*' of type '(LUT|FF)|all cells)|Unable to place cell '.*', no BELs remaining to implement cell type '(LUT|FF))/.test(l));
+export const noRoomMessage = (device, { luts, ffs }, slices) => `no room for the design in the ${device.toUpperCase()}: ${luts} LUTs and ${ffs} flip-flops `
+  + `(its ${slices} slices have ${2 * slices} of each; flip-flops of different clocks, enables or resets take different slices)`;
+
 /**
  * { runMap, runPar } of runFlow for the nextpnr engine. ctx: { io, spec, log, report, util, now, ms, netlistText (a
  * getter: the synthesis's JSON), top, constraints, StepError, setRouted (the routed design's text, for the reports and
@@ -411,7 +415,7 @@ export const nextpnrTries = (effort, slices) => (effort === 'high'
 export function mountNextpnrSteps(ctx) {
   const { io, spec, log, report, util, now, ms, netlistText, top, constraints, StepError, setRouted } = ctx;
   const model = () => { try { return constraints(); } catch { return null; } };   // (checked by translate)
-  let input = null, sdc = '', ios = [], free = [];
+  let input = null, sdc = '', ios = [], free = [], logic = { luts: 0, ffs: 0 };
   const part = `${spec.device}${spec.pkg}`;
 
   function runMap() {
@@ -429,13 +433,15 @@ export function mountNextpnrSteps(ctx) {
     log('Map: nextpnr packs the design itself, at Place & Route (the nextpnr engine).');
   }
 
-  // more block RAMs, multipliers or DCMs than the device has sites for (a netlist synthesized without the part's
-  // counts): said at Map, the summary's rows over 100 %, as Silinx's packer said it (#795, #2137), not by nextpnr's placer
+  // more LUTs, block RAMs, multipliers or DCMs than the device has sites for (a netlist synthesized without the part's
+  // counts, or from elsewhere, #10352): said at Map, the summary's rows over 100 %, as Silinx's packer said it (#795,
+  // #2137), not by nextpnr's placer
   function hardBlocks(json) {
     const counts = {};
     for (const c of Object.values(Object.values(json.modules)[0].cells)) counts[c.type] = (counts[c.type] || 0) + 1;
     const used = usedOfPrimitives('spartan3e', counts), sites = deviceSites(io.device());
-    const rows = [['ramb16', 'Number of RAMB16s', sites.brams.length], ['mult18x18', 'Number of MULT18X18SIOs', sites.mults.length], ['dcm', 'Number of DCMs', sites.dcms.length]];
+    logic = { luts: used.luts || 0, ffs: used.ffs || 0 };
+    const rows = [['luts', 'Number of 4 input LUTs', 2 * sites.slices.size], ['ramb16', 'Number of RAMB16s', sites.brams.length], ['mult18x18', 'Number of MULT18X18SIOs', sites.mults.length], ['dcm', 'Number of DCMs', sites.dcms.length]];
     const over = overResources(rows.map(([id, report, count]) => ({ id, report, count })), used);
     if (!over.length) return;
     const items = rows.map(([id, name, total]) => ({ id, ...util(name, used[id] || 0, total) }));
@@ -489,7 +495,8 @@ export function mountNextpnrSteps(ctx) {
         files = await io.nextpnr.spartan3e.run(args, { 'design.json': input, 'chipdb.bin': db, ...(sdc ? { 'design.sdc': sdc } : {}) }, l => lines.push(l));
       } catch (e) {
         // (a WebAssembly exception has no message: nextpnr's own ERROR lines say why)
-        throw vccoError() || new StepError(`nextpnr failed: ${e?.message ?? 'it stopped on an error'}`, errors());
+        throw vccoError() || (noRoom(lines) ? new StepError(noRoomMessage(spec.device, logic, deviceSites(io.device()).slices.size), errors(), 'Choose a larger device (Design Properties).')
+          : new StepError(`nextpnr failed: ${e?.message ?? 'it stopped on an error'}`, errors()));
       }
       const routedJson = files?.['routed.json'];
       if (!routedJson) throw vccoError() || new StepError('nextpnr wrote no routed design', errors());

@@ -9,7 +9,7 @@
 // outside's input where it does not. An inout bit no tristate drives is driven always (its enable 1); one nothing
 // drives is an input only (its enable 0). A tristate that drives the design's own nets is not a pad's: it stays as
 // compileNetlist reads it (its 'Z' as 0, said in a warning), and a $tribuf there a CompileError.
-import { CompileError } from './compiled-helpers.js';
+import { CompileError, highestBit } from './compiled-helpers.js';
 
 const TRI = new Set(['$tribuf', '$_TBUF_']);
 const allZ = bits => bits?.length > 0 && bits.every(b => b === 'z');
@@ -38,9 +38,7 @@ export function splitPads(mod, cellName = n => n) {
   const pins = ports.filter(([, p]) => p.direction === 'inout' || (p.direction === 'output' && p.bits.some(b => tri.has(b)) && !p.bits.some(b => ioBits.has(b))));
   if (!pins.length) return { mod, pads: [] };
 
-  const numbers = bits => (bits || []).filter(b => typeof b === 'number');
-  let top = 1 + Math.max(1, ...[...ports.map(([, p]) => p.bits), ...Object.values(mod.netnames || {}).map(n => n.bits),
-    ...Object.values(cells).flatMap(c => Object.values(c.connections || {}))].flatMap(numbers));
+  let top = 1 + Math.max(1, highestBit(mod));
   const bit = () => top++;
   const out = { ...mod, ports: { ...mod.ports }, cells: { ...cells } };
   const used = new Set(), pads = [], inverted = new Map();

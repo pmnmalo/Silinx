@@ -22,7 +22,7 @@
 // Isomorphic ES module (browser + Node), no DOM.
 
 export const GATES = new Set(['$and', '$or', '$xor', '$not', '$mux']);
-import { int, pbits, isConst } from './compiled-helpers.js';
+import { highestBit, int, pbits, isConst } from './compiled-helpers.js';
 import { mountBitCells } from './compiled-words-bits.js';
 import { mountRegisterProposals } from './compiled-words-regs.js';
 export const FFS = new Set(['$dff', '$dffe', '$aldff', '$aldffe', '$adff', '$adffe', '$sdff', '$sdffe', '$sdffce']);
@@ -49,8 +49,7 @@ export function wordLevel(json, top) {
   let pass = 1;
   while (Object.keys(cells).some(n => n.startsWith(`$words${pass > 1 ? pass : ''}$`))) pass++;
   const W = `$words${pass > 1 ? pass : ''}$`;
-  let fresh = 1 + Math.max(0, ...Object.values(cells).flatMap(c => Object.values(c.connections).flat().filter(b => !isConst(b))),
-    ...Object.values(mod.ports || {}).flatMap(p => p.bits.filter(b => !isConst(b))), ...Object.values(mod.netnames || {}).flatMap(n => n.bits.filter(b => !isConst(b))));
+  let fresh = 1 + highestBit(mod);
   const newBits = k => Array.from({ length: k }, () => fresh++);
 
   // ---- the cells of one bit: drivers and readers (compiled-words-bits.js)

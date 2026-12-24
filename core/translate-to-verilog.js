@@ -58,7 +58,7 @@ export function moduleToVerilog(mod, { spell = n => n, packages = [], pragmas = 
   const decls = (mod.decls || []).map(d => (d.kind === 'function' ? (cx.funcs.set(d, { k: 'vec' }), cx.funcs.set(d.name, { k: 'vec' }), null) : declV(cx, d, regs)));
   const body = (mod.decls || []).flatMap((d, i) => decls[i] || functionV(cx, d));
   const items = [];
-  for (const it of mod.items || []) items.push(...(items.length ? [''] : []), ...itemV(cx, it, regs));
+  for (const it of mod.items || []) for (const l of [...(items.length ? [''] : []), ...itemV(cx, it, regs)]) items.push(l);
   const params = (mod.params || []).map(g => `parameter ${paramV(cx, g)}`);
   const ports = (mod.ports || []).map(p => portV(cx, p, regs));
   const head = [`module ${outName(cx, mod.name)}${params.length ? ` #(\n${indent(params.map((p, i) => p + (i < params.length - 1 ? ',' : ''))).join('\n')}\n)` : ''} (`,
@@ -165,7 +165,7 @@ function packageDecls(cx, mod, packages) {
       const l = declV(cx, d, new Set());
       return d.kind === 'type' && !(d.type.values || []).some(v => used.has(v)) && !used.has(d.name) ? [] : l;
     });
-    if (lines.length) out.push(`// from the package ${cx.spell(p.name)}`, ...lines, '');
+    if (lines.length) for (const l of [`// from the package ${cx.spell(p.name)}`, ...lines, '']) out.push(l);
   }
   return out;
 }
@@ -412,7 +412,7 @@ function processV(cx, p) {
   const hidden = new Map();
   for (const d of p.decls || []) {
     atLine(d);
-    if (d.kind === 'function') { cx.extraDecls.push(...functionV(cx, d)); continue; }
+    if (d.kind === 'function') { for (const l of functionV(cx, d)) cx.extraDecls.push(l); continue; }
     if (d.kind !== 'signal' && d.kind !== 'const') cannot(`a declaration of kind '${d.kind}' in a process`, d);
     if (cx.names.has(d.name)) hidden.set(d.name, cx.names.get(d.name));
     let as = outName(cx, d.name);
@@ -488,7 +488,7 @@ function resetOf(c) {
 // ------------------------------------------------------------------ sequential statements
 function stmtsV(cx, list, o) {
   const out = [];
-  for (const s of list) out.push(...stmtV(cx, s, o));
+  for (const s of list) for (const l of stmtV(cx, s, o)) out.push(l);
   return out;
 }
 const blockV = (cx, x, o) => {
@@ -514,9 +514,9 @@ function stmtV(cx, s, o) {
       for (const it of s.items) {
         const ch = it.choices.map(c => (c === 'others' ? 'default' : c.range ? cannot('a range of choices in a case', s) : exprV(cx, c, sel).c));
         const b = blockV(cx, it.body, o);
-        out.push(...indent([`${ch.join(', ')}:${b.open}`, ...b.lines, ...b.close]));
+        for (const l of indent([`${ch.join(', ')}:${b.open}`, ...b.lines, ...b.close])) out.push(l);
       }
-      if (s.default) { const b = blockV(cx, s.default, o); out.push(...indent([`default:${b.open}`, ...b.lines, ...b.close])); }
+      if (s.default) { const b = blockV(cx, s.default, o); for (const l of indent([`default:${b.open}`, ...b.lines, ...b.close])) out.push(l); }
       return [...out, 'endcase'];
     }
     case 'forrange': {
@@ -555,12 +555,12 @@ function ifV(cx, s, o) {
   for (let cur = s, kw = 'if'; ;) {
     const b = blockV(cx, cur.then, o);
     head(out, `${kw} (${exprV(cx, cur.cond).c})${b.open}${pragmaOf(cx, cur)}`);
-    out.push(...b.lines, ...b.close);
+    for (const l of [...b.lines, ...b.close]) out.push(l);
     if (!cur.else) return out;
     if (cur.else.kind === 'if') { cur = cur.else; kw = 'else if'; continue; }
     const e = blockV(cx, cur.else, o);
     head(out, `else${e.open}`);
-    out.push(...e.lines, ...e.close);
+    for (const l of [...e.lines, ...e.close]) out.push(l);
     return out;
   }
 }

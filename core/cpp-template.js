@@ -47,7 +47,7 @@ export function splitTop(toks) {
     const t = toks[j];
     if (op(t, '(') || op(t, '[') || op(t, '{') || op(t, '<')) {
       const e = closing(toks, j);
-      if (e > j) { out.at(-1).push(...toks.slice(j, e + 1)); j = e; continue; }
+      if (e > j) { for (const x of toks.slice(j, e + 1)) out.at(-1).push(x); j = e; continue; }
     }
     if (op(t, ',')) { out.push([]); continue; }
     out.at(-1).push(t);
@@ -341,7 +341,7 @@ export function cppTemplates(input, report) {
       const renamed = rename(p.toks, scope);
       if (p.template) { register(p.template, renamed, { ...p.d, name: members.get(p.d.name) }, env, out, scope); continue; }
       const own = renamed.filter((t) => !isId(t, 'static'));
-      out.push(...expand(own, env, scope));
+      for (const x of expand(own, env, scope)) out.push(x);
     }
     return true;
   };
@@ -451,7 +451,7 @@ export function cppTemplates(input, report) {
       // (its prototype: the call's function declared but not defined, said by the checks)
       const toks = tpl.proto.toks.slice();
       toks[tpl.proto.d.nameAt] = { ...toks[tpl.proto.d.nameAt], v: name };
-      tpl.proto.at.place.push(...expand(toks, env, tpl.scope));
+      for (const x of expand(toks, env, tpl.scope)) tpl.proto.at.place.push(x);
       return;
     }
     if (!decl || !tpl.at) { report(at, `the template '${tpl.name}' is declared but not defined`); return; }
@@ -467,7 +467,7 @@ export function cppTemplates(input, report) {
         // its constructors, the instance's)
         const own = inner.map((x, i) => (isId(x, tpl.name) && !op(inner[i + 1], '<') ? { ...x, v: name } : x));
         const t0 = toks[open];
-        tpl.at.place.push(...expand([{ ...t0, t: 'id', v: 'struct' }, { ...t0, t: 'id', v: name }, ...bases, { ...t0 }, ...own, { ...t0, v: '}' }, { ...t0, v: ';' }], spec ? new Map() : env, tpl.scope));
+        for (const x of expand([{ ...t0, t: 'id', v: 'struct' }, { ...t0, t: 'id', v: name }, ...bases, { ...t0 }, ...own, { ...t0, v: '}' }, { ...t0, v: ';' }], spec ? new Map() : env, tpl.scope)) tpl.at.place.push(x);
         return;
       }
       classBody(name, inner, spec ? new Map() : env, at, tpl.at.place, tpl.name);
@@ -480,6 +480,6 @@ export function cppTemplates(input, report) {
       const q = toks.findIndex((x, i) => i > decl.d.nameAt && op(x, '<'));
       if (q === decl.d.nameAt + 1) toks.splice(q, closing(toks, q) - q + 1);
     }
-    tpl.at.place.push(...expand(toks, spec ? new Map() : env, tpl.scope));
+    for (const x of expand(toks, spec ? new Map() : env, tpl.scope)) tpl.at.place.push(x);
   }
 }

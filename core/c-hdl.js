@@ -269,7 +269,7 @@ function fromChecked(source, checked, { file = 'input.c', lang = 'vhdl', headers
   const ports = agg.ports;
   if (df.blackboxes?.length) {
     const bb = blackboxHdl(df.blackboxes);
-    agg.inner.push(...bb.inner); agg.vhdl.push(...bb.vhdl); agg.verilog.push(...bb.verilog);
+    for (const l of bb.inner) agg.inner.push(l); for (const l of bb.vhdl) agg.vhdl.push(l); for (const l of bb.verilog) agg.verilog.push(l);
     agg.decls = bb.decls;
   }
   const inner = new Map(agg.groups.flatMap((x) => [...x.renamed])), drop = new Set(agg.groups.flatMap((x) => x.drop));
@@ -384,7 +384,7 @@ function vhdl(name, src, ports, df, agg) {
   if (ret) L.push(`  signal ap_return_preg, ap_return_v : std_logic_vector(${ret.w - 1} downto 0);`);
   L.push('begin');
   vhdlNodes(nodes, g, L);
-  L.push(...agg.vhdl);
+  for (const l of agg.vhdl) L.push(l);
   const hs = ports.some((p) => p.name === 'ap_start'), fire = chain ? 'ap_fire' : 'ap_start';
   if (chain) {
     L.push("  ap_fire <= ap_start and not ap_done_reg;", '  ap_done <= ap_fire or ap_done_reg;', '  ap_ready <= ap_fire;', '  ap_idle <= not ap_start;',
@@ -455,7 +455,7 @@ function verilog(name, src, ports, df, agg) {
   if (chain) L.push("  reg ap_done_reg = 1'b0;", '  wire ap_fire = ap_start & ~ap_done_reg;');
   if (ret) L.push(`  reg [${ret.w - 1}:0] ap_return_preg;`, `  wire [${ret.w - 1}:0] ap_return_v;`);
   verilogNodes(nodes, g, L);
-  L.push(...agg.verilog);
+  for (const l of agg.verilog) L.push(l);
   const hs = ports.some((p) => p.name === 'ap_start'), fire = chain ? 'ap_fire' : 'ap_start';
   if (chain) {
     L.push('  assign ap_done = ap_fire | ap_done_reg;', '  assign ap_ready = ap_fire;', '  assign ap_idle = ~ap_start;',

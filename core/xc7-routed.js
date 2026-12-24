@@ -16,6 +16,7 @@
 //     address DPRA, its write address A).
 //
 // Isomorphic ES module (browser + Node), no DOM.
+import { highestBit } from './compiled-helpers.js';
 import { UNISIM_VHDL } from './unisim.js';
 import { vhdlModels } from './vhdl-models.js';
 
@@ -53,7 +54,7 @@ function srlAddress(model, k) {
 export function xc7RoutedCells(routedJson) {
   const j = JSON.parse(text(routedJson)), models = unisimModels();
   for (const m of Object.values(j.modules || {})) {
-    let next = Math.max(1, ...Object.values(m.netnames || {}).flatMap((n) => n.bits.filter((b) => typeof b === 'number'))) + 1;
+    let next = Math.max(1, highestBit({ netnames: m.netnames })) + 1;
     // the constants' nets
     const konst = new Map();
     for (const [n, c] of Object.entries(m.cells || {})) {

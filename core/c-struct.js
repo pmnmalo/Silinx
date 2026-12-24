@@ -245,7 +245,8 @@ function definitions(input, cx) {
   const all = [...new Set(structs.values())];
   for (const def of all) { foldDefaultCtor(def); implicitCtor(def, input[0]); }
   for (const def of all.reverse().sort((a, b) => b.at - a.at)) {
-    toks.splice(def.at, 0, ...methodFunctions(def, report));
+    const after = toks.splice(def.at);
+    for (const x of [...methodFunctions(def, report), ...after]) toks.push(x);
   }
   return toks;
 }
@@ -640,8 +641,8 @@ function uses(toks, cx) {
       const calls = objects.filter((o) => o.c);
       if (isStatic && calls.length) {
         const body = resetCalls(calls, S, name, dims, cx, (c, args) => callArgs(sigs.get(c.fn), args, name, null));
-        if (scopes.length === 1) dst.push(L(name, 'void', 'id'), L(name, `ap_global_ctor${fresh++}`, 'id'), L(name, '('), L(name, ')'), L(name, '{'), ...body, L(name, '}'));
-        else dst.push(...body);
+        if (scopes.length === 1) for (const x of [L(name, 'void', 'id'), L(name, `ap_global_ctor${fresh++}`, 'id'), L(name, '('), L(name, ')'), L(name, '{'), ...body, L(name, '}')]) dst.push(x);
+        else for (const x of body) dst.push(x);
       }
       else calls.forEach((o, i) => rewrite(ctorCall(o, name, dims, i), dst, false));
       if (init && !list && !each.length) {
@@ -805,7 +806,7 @@ function splitStatements(ts) {
   const out = [[]];
   for (let k = 0; k < ts.length; k++) {
     const t = ts[k];
-    if (op(t, '{') || op(t, '(') || op(t, '[')) { const e = closing(ts, k); out.at(-1).push(...ts.slice(k, e + 1)); k = e; if (op(t, '{') && !op(ts[k + 1], ';')) out.push([]); continue; }
+    if (op(t, '{') || op(t, '(') || op(t, '[')) { const e = closing(ts, k); for (const x of ts.slice(k, e + 1)) out.at(-1).push(x); k = e; if (op(t, '{') && !op(ts[k + 1], ';')) out.push([]); continue; }
     out.at(-1).push(t);
     if (op(t, ';')) out.push([]);
   }

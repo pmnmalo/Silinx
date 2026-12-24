@@ -461,7 +461,7 @@ export function resynthCritical(json, top, ends, rule = RESYNTH_RULE) {
   // the rounds as long as they make the ends shallower; then (when ends give their delays) the descent's rounds, the one of
   // the shortest critical path kept when it is rule.descendGain shorter than before them (a round below an end whose path
   // stays as long only adds LUTs; light8080: 1.4 % shorter by the estimate, 5 LUTs more, routed slower)
-  const worstOf = x => { const e = ends(x); return e.length && e.every(z => typeof z.ns === 'number') ? Math.max(...e.map(z => z.ns)) : null; };
+  const worstOf = x => { const e = ends(x); return e.length && e.every(z => typeof z.ns === 'number') ? e.reduce((m, z) => Math.max(m, z.ns), -Infinity) : null; };
   let descending = false, kept = null, keptNs = null, before = null;
   for (; rounds < rule.rounds; rounds++) {
     const next = JSON.parse(JSON.stringify(nl));

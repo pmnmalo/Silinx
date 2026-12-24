@@ -52,7 +52,7 @@ function searcher(device, { cost, end }) {
     const last = new Map([...new Set(keys)].map(k => [k, Infinity])), found = new Map(), touched = [];
     for (const [n, own] of at) { const x = cost[n] + end(n); for (const k of own) if (x < last.get(k)) last.set(k, x); }
     // (how far a node may be and still better a key: beyond it the search ends)
-    const reach = () => Math.max(...[...last].map(([k, x]) => Math.min(found.get(k) ?? Infinity, limit) - x));
+    const reach = () => { let most = -Infinity; for (const [k, x] of last) most = Math.max(most, Math.min(found.get(k) ?? Infinity, limit) - x); return most; };
     let far = reach(), better = false;
     q.clear();
     for (const s of sources) if (best[s] !== 0) { best[s] = 0; touched.push(s); q.push(0, s); }
@@ -98,7 +98,7 @@ function backSearcher(device, { cost, end }, at) {
   for (const n of at.keys()) { output[n] = 1; device.forEachPip(n, (to, tile, pip, flags) => { if (!(flags & ROUTETHRU) && cost[to] < first) first = cost[to]; }); }
   return (ends, keys) => {
     const found = new Map(), wanted = [...new Set(keys)], steps = [];
-    const least = Math.min(...new Set(ends.map(end))), put = (n, x) => (steps[Math.floor((x - least) / STEP)] ??= []).push(n);
+    const least = ends.reduce((m, n) => Math.min(m, end(n)), Infinity), put = (n, x) => (steps[Math.floor((x - least) / STEP)] ??= []).push(n);
     best.fill(Infinity); done.fill(Infinity);
     for (const n of ends) { const x = end(n); if (x < best[n]) { best[n] = x; put(n, x); } }
     for (let s = 0; s < steps.length; s++) {
@@ -139,7 +139,7 @@ function placedDelays(design, device, search, f) {
     if (!own?.includes(i)) return [[i, routed[i]]];
     const at = new Map();   // node -> the connections it may end
     for (const k of own) for (const pin of f.pinsLike(conns[k].toPin.pin)) { const n = node({ inst: conns[k].toPin.inst, pin }); if (n >= 0) { if (!at.has(n)) at.set(n, []); at.get(n).push(k); } }
-    const found = search([source[i]], at, own, Math.max(...own.map(k => routed[k])) - f.base);
+    const found = search([source[i]], at, own, own.reduce((m, k) => Math.max(m, routed[k]), -Infinity) - f.base);
     return own.map(k => [k, found.has(k) ? Math.min(routed[k], Math.max(0, found.get(k) + f.base + f.extra(conns[k]))) : routed[k]]);
   };
 }

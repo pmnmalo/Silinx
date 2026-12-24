@@ -31,9 +31,9 @@ export function mountStmts(G) {
     lines = saved;
     at.stmt = caller;
     const T = `${id(name)}_t`;
-    fnTexts.push(`/* function ${f.name} */`, `static uint64_t ${nm}(${T} *s${f.params.map((p, k) => `, uint64_t a${k}`).join('')}) {`,
+    for (const x of [`/* function ${f.name} */`, `static uint64_t ${nm}(${T} *s${f.params.map((p, k) => `, uint64_t a${k}`).join('')}) {`,
       `  uint64_t v[${Math.max(1, fr.length)}] = { ${fr.length ? fr.map((x) => (x && x.v !== undefined ? hex(x.x ? BigInt(x.v) & ~BigInt(x.x) : x.v, x.w || 64) : '0')).join(', ') : '0'} };`,
-      '  (void)s;', ...f.params.map((p, k) => `  v[${p.i}] = a${k};`), ...body, `  return ${f.retSlot != null ? `v[${f.retSlot}]` : '0'};`, '}', '');
+      '  (void)s;', ...f.params.map((p, k) => `  v[${p.i}] = a${k};`), ...body, `  return ${f.retSlot != null ? `v[${f.retSlot}]` : '0'};`, '}', '']) fnTexts.push(x);
     making.delete(f);
     fnNames.set(f, nm);
     return nm;
