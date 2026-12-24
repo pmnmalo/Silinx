@@ -125,3 +125,47 @@ test('#9039 edit_circuit gives an STM32 board its I2C1 as its Properties\' + I²
   const bad = await call('edit_circuit', { project: 'ic', path: 'bench.circ.json', operations: [{ op: 'interface', id: 'BP1', add: { kind: 'i2c', name: 'I2C2' } }] });
   assert.deepEqual([bad.isError, bad.text], [true, 'edit_circuit: operation 0 (interface): bp: a microcontroller\'s I²C bus is its board\'s (I2C1) (nothing written)']);
 });
+
+// (PB4, its D5, is the JTAG's NJTRST after a reset, pulled up: a circuit on it sends that 1 back at the start, then the
+// program drives the pin to 0; a real short, on a circuit or over a cable, is said, once)
+const PB4_LOW = `#include "stm32.h"
+int main(void) {
+  RCC->AHB1ENR |= RCC_AHB1ENR_GPIOBEN;
+  for (volatile int i = 0; i < 2000; i++) { }
+  GPIOB->MODER = (GPIOB->MODER & ~(3UL << 8)) | (1UL << 8);
+  for (;;) { }
+}
+`;
+for (const [what, ops, want] of [
+  ['a gate\'s input on it: no short circuit said', (nu) => [{ op: 'add', type: '7404', id: 'U1', at: [nu.x + 60, nu.y] }, { op: 'wire', from: `${nu.id}.PB4`, to: 'U1.1' }], []],
+  ['wired to 3V3: the short said, by its circuit', (nu) => [{ op: 'wire', from: `${nu.id}.PB4`, to: `${nu.id}.3V3` }], [/^bench: a short circuit at [\d.]+ µs: NU1 pin 16 \(3V3\), NU1 PB4 driven to 0 and 1 at once$/]],
+]) {
+  test(`#10295 the Nucleo's PB4, pulled up at reset, driven to 0, ${what}`, async () => {
+    const name = `pull${want.length}`;
+    await ok('new_project', { name, board: 'nucleo-f401re' });
+    await ok('write_file', { project: name, path: 'nucleo/main.c', text: PB4_LOW });
+    await buildHere(name, 'nucleo', 'nucleo-f401re');
+    const nu = JSON.parse(await P.readFile(name, 'bench.circ.json')).parts.find(p => p.type === 'nucleo-f401re');
+    await ok('edit_circuit', { project: name, path: 'bench.circ.json', operations: ops(nu) });
+    const s = await ok('try_it', { project: name, bench: 'bench.circ.json', time_ns: 5e6 });
+    assert.deepEqual([s.data.warnings.length, s.data.errors], [want.length, []], s.text);
+    want.forEach((re, i) => assert.match(s.data.warnings[i], re));
+  });
+}
+
+test('#10295 the Nucleo\'s PB4 held at 1 by another\'s output over a GPIO cable, driven to 0: the short said', async () => {
+  const project = 'pullcable';
+  await ok('new_project', { name: project, start: 'multi' });
+  await ok('edit_circuit', { project, path: 'bench.circ.json', operations: [
+    { op: 'add', type: 'nucleo-f401re', id: 'N1', at: [0, 0], label: 'na' }, { op: 'add', type: 'nucleo-f401re', id: 'N2', at: [200, 0], label: 'nb' },
+    { op: 'interface', id: 'N1', add: { kind: 'gpio', name: 'o', pins: ['PA0'], dir: 'out' } }, { op: 'interface', id: 'N2', add: { kind: 'gpio', name: 'i', pins: ['PB4'], dir: 'in' } },
+    { op: 'cable', a: 'na.o', b: 'nb.i' }] });
+  await ok('write_file', { project, path: 'na/main.c', text: '#include "stm32.h"\nint main(void) { RCC->AHB1ENR |= RCC_AHB1ENR_GPIOAEN; GPIOA->BSRR = 1; GPIOA->MODER |= 1; for (;;) { } }\n' });
+  await ok('write_file', { project, path: 'nb/main.c', text: PB4_LOW });
+  for (const n of ['na', 'nb']) await buildHere(project, n, 'nucleo-f401re');
+  const bench = JSON.parse(await P.readFile(project, 'bench.circ.json'));
+  for (const p of bench.parts) p.firmware = `${p.label}/build/${p.label}.hex`;
+  await P.writeFile(project, 'bench.circ.json', JSON.stringify(bench));
+  const s = await ok('try_it', { project, bench: 'bench.circ.json', time_ns: 5e6 });
+  assert.deepEqual([s.data.warnings, s.data.errors], [['nb: PB4 driven to 0 by the part and to 1 from outside: a short circuit on the board'], []], s.text);
+});

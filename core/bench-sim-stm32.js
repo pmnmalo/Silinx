@@ -39,7 +39,7 @@ const REG_NAMES = [...Array.from({ length: 13 }, (_, i) => `R${i}`), 'SP', 'LR']
 /** The STM32 as an engine with the contract's run of its own (wrapped by stm32Contract). A firmware not read: the node
  *  finished at once, its message logged. */
 export class Stm32Board {
-  constructor({ part = 'stm32f401re', hse = null, firmware } = {}) {
+  constructor({ part = 'stm32f401re', hse = null, firmware, circuit = [] } = {}) {
     if (!PARTS[part]) throw new Error(`no STM32 part '${part}'`);
     this.finished = null;
     this.log = [];
@@ -51,7 +51,7 @@ export class Stm32Board {
       this.log.push({ kind: 'error', time: 0, text: `its firmware ${firmware?.name ?? ''}: ${e.message}` });
       image = { segments: [] };
     }
-    this.node = new Stm32Node({ part, hse, image });
+    this.node = new Stm32Node({ part, hse, image, circuit });
     // (its ADC's pins' voltages too, #9268: a circuit's, core/bench-analog.js; none given, their levels', 0 V or 3.3 V)
     this.inputs = [...this.node.pins, ...STM32_ADC_PINS.filter(p => this.node.pins.includes(p)).map(analogPin)];
     this.outputs = [...this.node.pins];

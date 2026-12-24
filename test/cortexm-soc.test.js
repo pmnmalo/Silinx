@@ -90,6 +90,21 @@ test('#10124 the node: the part\'s own drive heard back is no short circuit, a l
   assert.deepEqual(real.messages().map((m) => [m.kind, m.text]), [['warning', 'P1 driven to 1 by the part and to 0 from outside: a short circuit on the board']]);
 });
 
+test('#10295 a pin on a circuit, pulled up, its level heard back, then driven to 0: no short said by the part, its circuit\'s to say; any other pin\'s, said', () => {
+  const said = (circuit) => {
+    const node = new SocNode(new Part(50), { image: LOOP, pins: ['P2', 'P3'], circuit });
+    for (const p of ['P2', 'P3']) {
+      node.soc.pinChanged(p, null, 1);
+      node.setInput(p, 1);
+      node.soc.pinChanged(p, 0, null);
+    }
+    assert.deepEqual([node.value('P2'), node.value('P3')], [0, 0]);
+    return node.messages().map((m) => m.text);
+  };
+  const short = (p) => `${p} driven to 0 by the part and to 1 from outside: a short circuit on the board`;
+  assert.deepEqual([said(['P2']), said([])], [[short('P3')], [short('P2'), short('P3')]]);
+});
+
 test('#10124 the STM32 and its node are this part and this node', () => {
   const node = new Stm32Node({ part: 'stm32f401re', image: { segments: [] } });
   assert.ok(node instanceof SocNode);

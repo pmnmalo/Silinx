@@ -69,6 +69,10 @@ export class Soc {
   /** A pin's level: what the part drives, else from outside, else its pull, else null (floating). */
   pinLevel(name) { return this.pins.get(name)?.level ?? null; }
 
+  /** The pins `names` are a circuit's, which says its own shorts (its nets', each driver's strength known): what it sets on
+   *  them, a pull or the part's own level heard back among it, is no short said here (#10295). */
+  onCircuit(names) { for (const name of names) this.pin(name).circuit = true; }
+
   /** What drives a pin from outside from now on: 0, 1, or null (nothing). */
   setInput(name, value, { echo = false } = {}) {
     this.cpu.catchUp();   // (the peripherals that see it, at the time now)
@@ -100,7 +104,7 @@ export class Soc {
 
   settle(name, p) {
     const level = p.driven ?? p.input ?? p.pull ?? null;
-    if (p.driven != null && p.input != null && p.driven !== p.input && !p.echo && !p.openDrain) {
+    if (p.driven != null && p.input != null && p.driven !== p.input && !p.echo && !p.openDrain && !p.circuit) {
       this.say(`${name} driven to ${p.driven} by the part and to ${p.input} from outside: a short circuit on the board`, `contention-${name}`);
     }
     if (level === p.level) return;

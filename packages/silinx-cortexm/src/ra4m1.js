@@ -93,7 +93,7 @@ export class Ra4m1 extends Soc {
 /** The RA4M1 with its peripherals. */
 export const createRa4m1 = (options) => new Ra4m1(options);
 
-/** The RA4M1 as a System's node (soc-node.js): { mosc, start, image }. */
+/** The RA4M1 as a System's node (soc-node.js): { mosc, start, image, circuit }. */
 export class Ra4m1Node extends SocNode {
-  constructor({ mosc = null, start = 0, image }) { super(new Ra4m1({ mosc, start }), { image, pins: RA4M1_PINS }); }
+  constructor({ mosc = null, start = 0, image, circuit = [] }) { super(new Ra4m1({ mosc, start }), { image, pins: RA4M1_PINS, circuit }); }
 }

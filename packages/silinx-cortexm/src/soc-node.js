@@ -7,8 +7,9 @@ const ECHO_PS = 50e6;
 
 export class SocNode {
   /** soc: the part (soc.js's Soc, with load); image: a program's (image.js); pins: its pins' names. */
-  constructor(soc, { image, pins }) {
+  constructor(soc, { image, pins, circuit = [] }) {
     this.soc = soc;
+    this.soc.onCircuit(circuit);
     this.soc.cpu.debug = false;
     this.soc.load(image);
     this.pins = pins;
