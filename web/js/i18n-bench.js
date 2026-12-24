@@ -136,6 +136,9 @@ export const SYSTEM_PT = {
   'LCD 16x2 (D4-D7 RD0-RD3, RS RA3, R/W RA2, E RA1)': 'LCD 16x2 (D4-D7 RD0-RD3, RS RA3, R/W RA2, E RA1)',
   'Potentiometer R16 (RA0): 0 to 5 V': 'Potenciómetro R16 (RA0): 0 a 5 V', 'Buzzer P1 (RC2)': 'Buzzer P1 (RC2)',
   'Button S1 (MCLR, the reset)': 'Botão S1 (MCLR, o reset)', 'Temperature sensor TC74 (I²C address 0x4D), °C': 'Sensor de temperatura TC74 (endereço I²C 0x4D), °C',
+  // a PICDEM 4 (#10068)
+  'LCD 16x2: not simulated yet (a second PIC, U3, drives it)': 'LCD 16x2: ainda não simulado (um segundo PIC, U3, comanda-o)',
+  'Button S2 (MCLR, the reset)': 'Botão S2 (MCLR, o reset)',
   // an Explorer 16/32 (#5484)
   'Potentiometer R6 (AN5): 0 to 3.3 V': 'Potenciómetro R6 (AN5): 0 a 3,3 V', 'Temperature sensor TC1047A (AN4), °C': 'Sensor de temperatura TC1047A (AN4), °C',
   'LCD 16x2 (the PMP: PMD0-7 RE0-RE7, RS RB15, E RD4)': 'LCD 16x2 (o PMP: PMD0-7 RE0-RE7, RS RB15, E RD4)',
@@ -211,6 +214,7 @@ export const SYSTEM_PT_PATTERNS = [
   [/^(\w+): click to drive it \(Held at 0 or 1, a push button\); right-click for its menu$/, '$1: clique para o ligar (fixo a 0 ou a 1, um botão de pressão); clique direito para o seu menu'],
   [/^(\w+): a link's, a shield's or the USB serial port's$/, '$1: de uma ligação, de um shield ou da porta série USB'],
   [/^Button (S\d) \((R[A-G]\d+)\)$/, 'Botão $1 ($2)'], [/^Button (S\d): its pin is a link's$/, 'Botão $1: o seu pino é de uma ligação'],
+  [/^Potentiometer (R\d+) \((R[A-G]\d+)\): 0 to 5 V$/, 'Potenciómetro $1 ($2): 0 a 5 V'],
   [/^LED (D\d+) \((R[A-G]\d+)\)$/, 'LED $1 ($2)'], [/^(PIC24\w+), its 8 MHz crystal$/, '$1, o seu cristal de 8 MHz'],
   // (Find Boards in the browser edition, #5586: web/js/bench-build-ui.js)
   [/^(.+): the local server lists the boards connected to its computer \(the browser edition sees only a board it was given, when it programs it\)$/,

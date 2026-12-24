@@ -50,7 +50,7 @@ export const processorBoardOf = pj => (systemOnBench(pj) && mcuBoard(pj?.board) 
 export const isMultiDevice = pj => systemOnBench(pj) && !processorBoardOf(pj);
 
 // its node's id: the board's short name
-const NODE_ID = { 'arduino-uno': 'uno', 'arduino-nano': 'nano', 'arduino-mega': 'mega', 'arduino-leonardo': 'leonardo', 'explorer-1632': 'pic', picdem2plus: 'pic16', pico: 'pico', 'pico-w': 'picow', pico2: 'pico2', 'pico2-w': 'pico2w', 'esp32-devkitc': 'esp32', 'esp32-c3-devkitm': 'esp32c3', 'esp32-s3-devkitc': 'esp32s3', 'xiao-esp32c3': 'xiaoc3', 'xiao-esp32s3': 'xiaos3', 'esp32c3-supermini': 'supermini', 'nano-esp32': 'nanoesp32', 'd1-mini': 'd1mini', 'nodemcu-v1': 'nodemcu', 'nano-33-ble': 'nano33ble', 'microbit-v2': 'microbit', 'nucleo-f401re': 'nucleo', 'nucleo-f446re': 'nucleof446', bluepill: 'bluepill', blackpill: 'blackpill', 'msp-exp430g2et': 'g2et', 'msp-exp430fr2433': 'fr2433' };
+const NODE_ID = { 'arduino-uno': 'uno', 'arduino-nano': 'nano', 'arduino-mega': 'mega', 'arduino-leonardo': 'leonardo', 'explorer-1632': 'pic', picdem2plus: 'pic16', picdem4: 'picdem4', pico: 'pico', 'pico-w': 'picow', pico2: 'pico2', 'pico2-w': 'pico2w', 'esp32-devkitc': 'esp32', 'esp32-c3-devkitm': 'esp32c3', 'esp32-s3-devkitc': 'esp32s3', 'xiao-esp32c3': 'xiaoc3', 'xiao-esp32s3': 'xiaos3', 'esp32c3-supermini': 'supermini', 'nano-esp32': 'nanoesp32', 'd1-mini': 'd1mini', 'nodemcu-v1': 'nodemcu', 'nano-33-ble': 'nano33ble', 'microbit-v2': 'microbit', 'nucleo-f401re': 'nucleo', 'nucleo-f446re': 'nucleof446', bluepill: 'bluepill', blackpill: 'blackpill', 'msp-exp430g2et': 'g2et', 'msp-exp430fr2433': 'fr2433' };
 /** The node's id of the processor board `id`. */
 export const processorNodeId = id => NODE_ID[id] ?? 'mcu';
 
@@ -183,20 +183,25 @@ int main(void) {
 `;
 }
 
-// the PICDEM 2 Plus's starter (#5506), for XC8: its LED D3 (RB1; RB0, D2's, is its button S3's too) blinked every half second
-const pic16Starter = (b) => `/* main.c: the starter program of a ${b.name} project (its ${b.mcu}), for Microchip's XC8. Its LED D3 (RB1) blinks
+// the PICDEMs' starter (#5506, #10068), for XC8: a LED blinked every half second, the PICDEM 2 Plus's D3 (RB1; RB0, D2's, is
+// its button S3's too), the PICDEM 4's D10 (RB5; RA0 to RA3's LEDs share their pins with its potentiometers)
+const PIC16_STARTS = {
+  picdem2plus: { led: 'D3', bit: 1, clock: "the board's oscillator", fosc: 'XT', lvp: 'RB3 free for the LED D5' },
+  picdem4: { led: 'D10', bit: 5, clock: "the device's own oscillator", fosc: 'INTOSCIO', lvp: 'RB4 free for the LED D8' },
+};
+const pic16Starter = (b, s = PIC16_STARTS[b.id]) => `/* main.c: the starter program of a ${b.name} project (its ${b.mcu}), for Microchip's XC8. Its LED ${s.led} (RB${s.bit}) blinks
  * every half second. Silinx has no compiler for it: build it in MPLAB X with XC8, import the .hex into this folder and
  * make it the device's Firmware (its Properties), then try it on its board (Try it). */
-#define _XTAL_FREQ 4000000UL   /* the board's oscillator, for __delay_ms */
+#define _XTAL_FREQ 4000000UL   /* ${s.clock}, for __delay_ms */
 #include <xc.h>
 
-#pragma config FOSC = XT, WDTE = OFF, PWRTE = ON, BOREN = ON
-#pragma config LVP = OFF       /* no low-voltage programming: RB3 free for the LED D5 */
+#pragma config FOSC = ${s.fosc}, WDTE = OFF, PWRTE = ON, BOREN = ON
+#pragma config LVP = OFF       /* no low-voltage programming: ${s.lvp} */
 
 void main(void) {
-    TRISBbits.TRISB1 = 0;      /* RB1: an output, the LED D3 */
+    TRISBbits.TRISB${s.bit} = 0;      /* RB${s.bit}: an output, the LED ${s.led} */
     for (;;) {
-        PORTBbits.RB1 ^= 1;    /* the LED toggled */
+        PORTBbits.RB${s.bit} ^= 1;    /* the LED toggled */
         __delay_ms(500);
     }
 }

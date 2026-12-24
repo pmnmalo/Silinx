@@ -107,6 +107,11 @@ test('#9399 a processor board\'s New Project page, in columns', () => {
     'Projeto:\n  Nome do Projeto: lab1\n  Começar com:     Dispositivo único\n\nPlaca:\n  Placa:          Arduino Uno\n  Processador:    ATmega328P\n\nFirmware:\n  Inicial:        u1/main.c (o seu Construir faz u1/build/main.hex)');
 });
 
+test('#10068 a PICDEM 4\'s parts\' tips', () => {
+  for (const [en, pt] of [['LED D8 (RB4)', 'LED D8 (RB4)'], ['Button S1 (RA4)', 'Botão S1 (RA4)'], ['Button S2 (MCLR, the reset)', 'Botão S2 (MCLR, o reset)'], ['Potentiometer R33 (RA0): 0 to 5 V', 'Potenciómetro R33 (RA0): 0 a 5 V'],
+    ['LCD 16x2: not simulated yet (a second PIC, U3, drives it)', 'LCD 16x2: ainda não simulado (um segundo PIC, U3, comanda-o)']]) assert.equal(tLines(en), pt);
+});
+
 test('#5506 a PICDEM 2 Plus\'s New Project page: its C not built by Silinx, said', () => {
   assert.equal(tLines('Firmware:\n  Starter:      pic16/main.c (Silinx does not build it: XC8 does, in MPLAB X, and its .hex is given as the Firmware)'),
     'Firmware:\n  Inicial:        pic16/main.c (o Silinx não o constrói: constrói-o o XC8, no MPLAB X, e o seu .hex é dado como o Firmware)');

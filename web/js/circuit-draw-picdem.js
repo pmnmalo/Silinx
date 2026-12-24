@@ -7,8 +7,9 @@
 // (web/js/circuit-draw-explorer.js). Each its tip, its name and pin. In the board's drawing's coordinates.
 import { sv } from './dom.js';
 import { PICDEM_2_PLUS as B } from '/packages/silinx-pic24/src/pic16/picdem2plus-pins.js';
-import { PICDEM_PLACES, picdemPotArrow } from './emulator-picdem2plus.js';
+import { PICDEM_PLACES } from './emulator-picdem2plus.js';
 import { nudges, tipArea } from './circuit-draw-explorer.js';
+import { buttonPart, knobArrow, ledPart } from './circuit-draw-picdem-parts.js';
 import { tipped } from './circuit-draw-tips.js';
 export { picdemArt } from './emulator-picdem2plus.js';
 
@@ -30,21 +31,15 @@ const TIPS = {
 export function drawPicdemParts(art, live = null) {
   for (const q of PICDEM_PLACES) {
     const { x, y, w, h } = q, tip = TIPS[q.part];
-    if (q.kind === 'led') {
-      const v = live?.leds?.[q.part] ?? 0;
-      art.append(tipped(sv('circle', { cx: x, cy: y + h / 2, r: w / 2, 'data-part': q.part, class: `circ-bd-led circ-p2p-led${v > 0.05 ? ' circ-bd-on' : ''}`, ...(v > 0.05 ? { 'fill-opacity': 0.3 + 0.7 * v } : {}) }), tip));
-    } else if (q.kind === 'btn') {
-      const on = !!(live?.held?.[q.part] || live?.ins?.[`${q.part}0`]);
-      art.append(tipped(sv('g', { 'data-part': q.part, ...(live ? { 'data-input': 'bd-btn', 'data-res': q.part, 'data-lever': '0' } : {}) },
-        sv('rect', { x: x - w / 2, y, width: w, height: h, rx: 3, class: `circ-bd-btn circ-bd-btn-dark${on ? ' circ-bd-pressed' : ''}` }),
-        sv('circle', { cx: x, cy: y + h / 2, r: w * (on ? 0.25 : 0.3), class: 'circ-bd-cap circ-bd-cap-dark' })), tip));
-    } else if (q.kind === 'lcd') {
+    if (q.kind === 'led') art.append(ledPart(q, live?.leds?.[q.part] ?? 0, tip));
+    else if (q.kind === 'btn') art.append(buttonPart(q, live, tip));
+    else if (q.kind === 'lcd') {
       art.append(tipArea(q, tip));
       // (its two rows of 16 characters, as the HD44780 shows them)
       (live?.lcd ?? []).slice(0, 2).forEach((s, r) => art.append(sv('text', { x: x - w / 2 + 14, y: y + 34 + r * 30, class: 'circ-exp-lcd', 'data-row': String(r), 'data-no-i18n': 'true' }, s)));
     } else if (q.kind === 'pot') {
       const v = live?.analog?.R16 ?? REST.R16;
-      art.append(tipped(sv('path', { d: picdemPotArrow(v), class: 'circ-p2p-arrow', 'data-part': q.part }), tip), tipArea(q, tip));
+      art.append(tipped(sv('path', { d: knobArrow(q, v), class: 'circ-p2p-arrow', 'data-part': q.part }), tip), tipArea(q, tip));
       if (live) art.append(...nudges(q, x - 16, 267, `${Math.round(v * 100)} %`));   // (under its name, clear of the RE port's holes)
     } else {
       art.append(tipArea(q, tip));

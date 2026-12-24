@@ -102,9 +102,10 @@ const LAZY = { 'zybo-z7': () => import('./emulator-zybo-z7.js').then((m) => [m.z
   // (#6883: RealDigital's Boolean Board and Urbana)
   boolean: () => import('./emulator-boolean.js').then((m) => [m.booleanArt, m.booleanPlaces]),
   urbana: () => import('./emulator-urbana.js').then((m) => [m.urbanaArt, m.urbanaPlaces]) };
-// (the processor boards' the same, #5506, #10123: a board's art(id), or the PICDEM 2 Plus's module, its drawing and its parts')
+// (the processor boards' the same, #5506, #10123: a board's art(id), or a PICDEM's module, its drawing and its parts')
 const MCU_LAZY = {
   picdem2plus: () => import('./circuit-draw-picdem.js'),
+  picdem4: () => import('./circuit-draw-picdem4.js'),   // (#10068)
   'xiao-esp32c3': () => import('./emulator-xiao.js').then((m) => m.xiaoArt),
   'xiao-esp32s3': () => import('./emulator-xiao.js').then((m) => m.xiaoArt),
   'd1-mini': () => import('./emulator-d1mini.js').then((m) => m.d1MiniArt),
@@ -204,7 +205,7 @@ export function drawBoard(g, p, d, live = null, sig = null, { inside = false, de
     drawExplorerParts(art, live);
     if (inside && hasMcuChip(d)) drawMcuChip(art, d);
   } else if (MCU_ART[id]?.picdemArt) {
-    // (the PICDEM 2 Plus's, its parts live on the bench's run, #5506)
+    // (the PICDEM 2 Plus's and the PICDEM 4's, their parts live on the bench's run, #5506, #10068)
     art.append(svgEl(a.w, a.h, MCU_ART[id].picdemArt()));
     MCU_ART[id].drawPicdemParts(art, live);
   } else {

@@ -38,14 +38,6 @@ export const PICDEM_PLACES = [
   place('buzzer', 'P1', 385, 1000, 220, 220),
 ];
 
-/** The arrow on the potentiometer R16's knob, as a path in the drawing's pixels: `share` its turn, 0 to 1, 270 degrees in
- *  all, half way up. (Its real travel, and which end is 5 V, are in none of the board's documents.) */
-export function picdemPotArrow(share) {
-  const { x, y, h } = PICDEM_PLACES.find((q) => q.kind === 'pot'), a = ((share - 0.5) * 270 * Math.PI) / 180;
-  const at = (dx, dy) => `${(x + dx * Math.cos(a) - dy * Math.sin(a)).toFixed(2)},${(y + h / 2 + dx * Math.sin(a) + dy * Math.cos(a)).toFixed(2)}`;
-  return `M${at(0, 14)}L${at(0, -16)}M${at(-7, -7)}L${at(0, -16)}L${at(7, -7)}`;
-}
-
 /** The board's drawing: its SVG's body, PICDEM_ART's size. */
 export function picdemArt() {
   const rect = (x, y, w, h, fill, rx = 0, edge = null) => `<rect x="${+x}" y="${+y}" width="${+w}" height="${+h}" rx="${+rx}" fill="${fill ? C[fill] : 'none'}"${edge ? ` stroke="${C[edge]}" stroke-width="3"` : ''}/>`;
@@ -129,7 +121,7 @@ export function picdemArt() {
     + BUTTONS.map(([name, s, x]) => silk(x, 1104, name, 19) + silk(x, 1196, s, 18)).join('')
     + cap('C1', 514, 1127, true, 517, 1080) + resistor('R1', 540, 1120, true, 533, 1180) + resistor('R17', 568, 1120, true, 564, 1184) + resistor('R3', 701, 1120, true, 689, 1080) + resistor('R18', 732, 1120, true, 752, 1078)
     + cap('C9', 893, 1128, true, 874, 1130) + resistor('R7', 1011, 1120, true, 1000, 1080) + resistor('R19', 1040, 1120, true, 1030, 1078)
-    // the potentiometer RA0 (R16; its arrow, as it is turned, the bench's: picdemPotArrow), the ports' headers and their names
+    // the potentiometer RA0 (R16; its arrow, as it is turned, the bench's: web/js/circuit-draw-picdem-parts.js knobArrow), the ports' headers and their names
     + resistor('R2', 968, 619, true, 989, 583) + silk(1031, 588, 'RA0', 19) + part('R16', disc(1031, 646, 50, null, 'silk') + disc(1031, 653, 42, 'pot')) + silk(1031, 706, 'R16', 13)
     + header('RA', 6) + header('RB', 8) + header('RC', 8) + header('RD', 8) + header('RE', 3)
     + each(6, (k) => silk(ra - 23, 774 + k * PITCH, String(k), 17)) + each(8, (k) => silk(rd + 22, 774 + k * PITCH, String(k), 17)) + each(3, (k) => silk(rd + 22, 774 + (k - 4) * PITCH, String(k), 17))

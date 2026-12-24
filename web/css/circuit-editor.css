@@ -169,6 +169,8 @@
 .circuit-editor .circ-bd-lcd rect { fill: #1c2a08; }
 .circuit-editor .circ-p2p-arrow { fill: none; stroke: #e8e6e1; stroke-width: 3; }
 .circuit-editor .circ-p2p-sound { fill: none; stroke: #ffcf66; stroke-width: 3; }
+/* a PICDEM 4's potentiometer's value, over its name (#10068) */
+.circuit-editor .circ-p4d-val { paint-order: stroke; stroke: var(--p4d-pcb); stroke-width: 7px; stroke-linejoin: round; }
 .circuit-editor .circ-exp-knob { fill: #d8dadb; stroke: #4a4d50; }
 .circuit-editor .circ-exp-val { font: bold 9px var(--asm-mono, monospace); fill: #ffcf66; pointer-events: none; }
 .circuit-editor .circ-label, .circuit-editor .circ-supply-text { font: 10px var(--asm-mono, monospace); fill: var(--asm-fg); }

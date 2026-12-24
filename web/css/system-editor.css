@@ -46,6 +46,10 @@
 .circ-board-art { --p2p-pcb: #64152a; --p2p-edge: #3f0c19; --p2p-trace: #a81f35; --p2p-metal: #c6c8c6; --p2p-metal-edge: #7d807e;
   --p2p-black: #17181a; --p2p-chip: #2c2f33; --p2p-gold: #c9ab5e; --p2p-silk: #f4f1ee; --p2p-lcd: #7d8a80; --p2p-lcd-frame: #3d2f86;
   --p2p-lcd-pcb: #c62340; --p2p-body: #dcc98c; --p2p-cap: #dc9a1c; --p2p-led: #c8231f; --p2p-power: #2fb457; --p2p-pot: #55595c; }
+/* the PICDEM 4's own (#10068, web/js/emulator-picdem4.js), Microchip's dark blue board of 2003 */
+.circ-board-art { --p4d-pcb: #17435a; --p4d-edge: #0c2a3a; --p4d-trace: #235a74; --p4d-metal: #c6c8c6; --p4d-metal-edge: #7d807e;
+  --p4d-black: #17181a; --p4d-chip: #2c2f33; --p4d-gold: #c9ab5e; --p4d-silk: #f0f3f2; --p4d-lcd: #9ccfc3; --p4d-lcd-frame: #46585a;
+  --p4d-lcd-pcb: #1d6b45; --p4d-body: #dcc98c; --p4d-cap: #dc9a1c; --p4d-led: #c8231f; --p4d-power: #2fb457; --p4d-pot: #2b2d30; }
 
 /* a register map's editor (web/js/regmap-editor.js, #5288): its registers in a table, a row selected */
 .regmap-editor .regs-body { flex: 1; min-height: 0; overflow: auto; padding: 8px; background: var(--asm-bg); }

@@ -75,6 +75,9 @@ const BOARDS = {
       return true;
     } },
 };
+/** The fidelity of each board's PIC16, its chip its first (#10068): { on: whether a board has it, notes }. */
+export const PIC16_BOARD_FIDELITY = Object.entries(BOARDS).map(([id, b]) => ({ on: (board) => board?.id === id, notes: b.fidelity(b.chips[0]) }));
+
 // (what is asked for: the board, the chip's row of silinx-pic24, its fidelity)
 function setOf({ board, chip }) {
   const b = board ? BOARDS[board] : null, name = chip ?? b?.chips[0] ?? 'PIC16F877A';

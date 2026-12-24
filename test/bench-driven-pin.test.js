@@ -89,6 +89,7 @@ const DRIVES = {
   'explorer-1632': { RF4: v => ['p/p.hex', hexOf(['clr 0x06ce', `mov #${v ? 0x10 : 0}, w0`, 'mov w0, 0x06ca', 'mov #0xffef, w0', 'mov w0, 0x06c6', 'end: bra end'])] },
   // (TRISC in bank 1, then PORTC)
   picdem2plus: { RC7: v => ['p/p.hex', writeHex({ 0: words([['BSF', 3, 5], ['BCF', 7, 7], ['BCF', 3, 5], [v ? 'BSF' : 'BCF', 7, 7], ['GOTO', 4]]), 0x2007: [0x3f3a] })] },
+  picdem4: { RB1: v => ['p/p.hex', writeHex({ 0: words([['BSF', 3, 5], ['BCF', 6, 1], ['BCF', 3, 5], [v ? 'BSF' : 'BCF', 6, 1], ['GOTO', 4]]), 0x2007: [0x3f10] })] },
   'nucleo-f401re': { PA3: async v => ['p/out/p.elf', await stm('stm32f401re', 'RCC->AHB1ENR |= RCC_AHB1ENR_GPIOAEN', 'GPIOA', 3, v)] },
   'nucleo-f446re': { PA3: async v => ['p/out/p.elf', await stm('stm32f446re', 'RCC->AHB1ENR |= RCC_AHB1ENR_GPIOAEN', 'GPIOA', 3, v)] },
   bluepill: { PA10: async v => ['p/out/p.elf', await stm('stm32f103c8', 'RCC->APB2ENR |= RCC_APB2ENR_IOPAEN', 'GPIOA', 10, v)] },
@@ -127,8 +128,8 @@ test('#9642 the boards whose UART\'s RX the bench holds idle: each here, or its 
 for (const [board, pins] of Object.entries(DRIVES)) {
   test(`#9642 ${board}: ${Object.keys(pins).join(', ')}, held at 1 from outside, driven to 0 and to 1 by its program`, async () => {
     for (const [pin, program] of Object.entries(pins)) for (const v of [0, 1]) {
-      // (the Picos' UARTs, the PICDEM 2 Plus's, the FR2433's second one, a Mega's Serial1 to Serial3, a Leonardo's Serial1: no USB serial port's; an STM32 says the USB chip's 1 is shorted)
-      const idle = /^pico/.test(board) || pin === 'P2_5' || pin === 'RC7' || /^D1[579]$/.test(pin) || board === 'arduino-leonardo', short = v === 0 && /^PA/.test(pin);
+      // (the Picos' UARTs, the PICDEMs', the FR2433's second one, a Mega's Serial1 to Serial3, a Leonardo's Serial1: no USB serial port's; an STM32 says the USB chip's 1 is shorted)
+      const idle = /^pico/.test(board) || pin === 'P2_5' || pin === 'RC7' || pin === 'RB1' || /^D1[579]$/.test(pin) || board === 'arduino-leonardo', short = v === 0 && /^PA/.test(pin);
       assert.deepEqual(await shown(board, pin, await program(v)), { idle, start: idle ? 1 : null, level: v, drawn: v,
         warnings: short ? [`p: ${pin} driven to 0 by the part and to 1 from outside: a short circuit on the board`] : [] }, `${pin} driven to ${v}`);
     }

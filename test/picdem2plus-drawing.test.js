@@ -9,7 +9,8 @@ import './ui/core-hooks.js';
 import { Pic16Node, PICDEM_2_PLUS } from '../packages/silinx-pic24/src/pic16/index.js';
 
 globalThis.document ??= { createElementNS: () => ({ setAttribute() {} }) };
-const { picdemArt, PICDEM_ART, PICDEM_HOLES, PICDEM_PLACES, picdemPotArrow } = await import('../web/js/emulator-picdem2plus.js');
+const { picdemArt, PICDEM_ART, PICDEM_HOLES, PICDEM_PLACES } = await import('../web/js/emulator-picdem2plus.js');
+const { knobArrow } = await import('../web/js/circuit-draw-picdem-parts.js');
 const art = picdemArt();
 const texts = [...art.matchAll(/<text [^>]*>([^<]*)<\/text>/g)].map((m) => m[1]);
 
@@ -53,7 +54,7 @@ test('#5506 its LEDs, buttons, LCD, potentiometer and buzzer: the pins\' table\'
 
 test('#5506 the potentiometer\'s arrow: up half way, down left at 0 and down right at 1, on its knob', () => {
   const q = PICDEM_PLACES.find((p) => p.kind === 'pot'), cy = q.y + q.h / 2;
-  const points = (share) => [...picdemPotArrow(share).matchAll(/[ML](-?[\d.]+),(-?[\d.]+)/g)].map((m) => [m[1] - q.x, m[2] - cy]);
+  const points = (share) => [...knobArrow(q, share).matchAll(/[ML](-?[\d.]+),(-?[\d.]+)/g)].map((m) => [m[1] - q.x, m[2] - cy]);
   const tip = (share) => points(share)[1].map(Math.round);
   assert.deepEqual([tip(0), tip(0.5), tip(1)], [[-11, 11], [0, -16], [11, 11]]);
   for (const share of [0, 0.3, 1]) assert.ok(points(share).every(([x, y]) => Math.hypot(x, y) < q.w / 2));

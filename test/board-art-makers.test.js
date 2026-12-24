@@ -20,6 +20,7 @@ const { boardArtLoaded, boardDrawing } = await import('../web/js/circuit-draw-bo
 // the processor boards' drawings loaded on first use (web/js/circuit-draw-board.js's MCU_LAZY, #10446): each its module and its art
 const ON_FIRST_USE = {
   picdem2plus: ['circuit-draw-picdem', 'picdemArt'],
+  picdem4: ['circuit-draw-picdem4', 'picdemArt'],
   'xiao-esp32c3': ['emulator-xiao', 'xiaoArt'],
   'xiao-esp32s3': ['emulator-xiao', 'xiaoArt'],
   'd1-mini': ['emulator-d1mini', 'd1MiniArt'],
