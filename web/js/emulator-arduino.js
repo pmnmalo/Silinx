@@ -1,4 +1,4 @@
-// Silinx - the Arduino Uno, Nano and Uno R4 Minima (#5212, #10124; the Mega 2560's and the Leonardo's: emulator-arduino-mega.js, emulator-arduino-leonardo.js): Silinx's own drawing, as the FPGA boards' (web/js/emulator-pcb.js): the
+// Silinx - the Arduino Uno, Nano and Uno R4 Minima (#5212, #10124; the Mega 2560's, the Leonardo's and the Uno R4 WiFi's own parts: emulator-arduino-mega.js, -leonardo.js, -r4-wifi.js): Silinx's own drawing, as the FPGA boards' (web/js/emulator-pcb.js): the
 // board, its microcontroller, its USB connector, its headers, its LED L (D13) and its power LED. The pins'
 // names are data (the board's, core/bench-doc.js MCU_BOARDS). Its headers are where the circuit's part has its pins
 // (core/circuit-boards.js: BOARD_ART, the part's pins), and its drawing (arduinoArt) is the circuit editor's too (#5366).
@@ -6,6 +6,7 @@ import { svgText, ic, mountingHoles } from './emulator-pcb.js';
 import { BOARD_ART, BOARD_PARTS } from '/core/circuit-boards.js';
 import { megaArt } from './emulator-arduino-mega.js';
 import { leonardoArt } from './emulator-arduino-leonardo.js';
+import { UNO_R4_WIFI_L, UNO_R4_WIFI_ON, unoR4WifiParts } from './emulator-arduino-r4-wifi.js';
 
 const C = { pcb: '#00748a', edge: '#004f5e', metal: '#b9bec2', metalEdge: '#7d8286', black: '#151515', dark: '#202020', silk: '#eaf6f8' };
 // an Uno's headers, [first, last, row] on the grid (its power header's first pin not connected)
@@ -48,7 +49,7 @@ function unoR4Parts(board) {
 export function arduinoArt(board) {
   if (board.id === 'arduino-mega') return megaArt(board, C);
   if (board.id === 'arduino-leonardo') return leonardoArt(board, C);
-  const nano = board.id === 'arduino-nano', r4 = board.id === 'uno-r4-minima';
+  const nano = board.id === 'arduino-nano', wifi = board.id === 'uno-r4-wifi', r4 = wifi || board.id === 'uno-r4-minima';
   const a = BOARD_ART[board.id], part = BOARD_PARTS.find(p => p.type === board.id);
   const W = a.w, H = a.h, xy = (dx, dy) => ({ x: a.pin1[0] + dx * a.pitch, y: a.pin1[1] + dy * a.pitch });
   const at = (name) => { const q = part.pins.find(p => p.name === name); return xy(q.dx, q.dy); };
@@ -64,11 +65,11 @@ export function arduinoArt(board) {
     : UNO_HEADERS.map(([x0, x1, dy]) => { const s = xy(x0, dy); return `<rect x="${s.x - 9}" y="${s.y - 9}" width="${(x1 - x0 + 1) * a.pitch}" height="18" rx="2" fill="${C.black}"/>`
       + Array.from({ length: x1 - x0 + 1 }, (_, i) => `<rect x="${s.x + i * a.pitch - 3}" y="${s.y - 3}" width="6" height="6" fill="${C.metalEdge}"/>`).join(''); }).join('');
   const mhz = `${board.clockHz / 1e6} MHz`;
-  const l = r4 ? UNO_R4_L : nano ? { x: 137, y: 48 } : { x: at('D13').x, y: 62 }, on = r4 ? UNO_R4_ON : nano ? { x: 137, y: 75 } : { x: 405, y: 100 };
+  const l = wifi ? UNO_R4_WIFI_L : r4 ? UNO_R4_L : nano ? { x: 137, y: 48 } : { x: at('D13').x, y: 62 }, on = wifi ? UNO_R4_WIFI_ON : r4 ? UNO_R4_ON : nano ? { x: 137, y: 75 } : { x: 405, y: 100 };
   const art = (nano ? `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="6" fill="${C.pcb}" stroke="${C.edge}" stroke-width="2"/>`
     : `<path d="${r4 ? UNO_R4_OUTLINE : UNO_OUTLINE}" fill="${C.pcb}" stroke="${C.edge}" stroke-width="2"/>` + mountingHoles(r4 ? UNO_R4_HOLES : UNO_HOLES, 11.3, 14))
     + pins
-    + (r4 ? unoR4Parts(board) + svgText(xy(7.5, 19).x, 322, 'POWER', { size: 8, fill: C.silk }) + svgText(xy(15.5, 19).x, 322, 'ANALOG IN', { size: 8, fill: C.silk })
+    + (r4 ? (wifi ? unoR4WifiParts(board, C) : unoR4Parts(board)) + svgText(xy(7.5, 19).x, 322, 'POWER', { size: 8, fill: C.silk }) + svgText(xy(15.5, 19).x, 322, 'ANALOG IN', { size: 8, fill: C.silk })
       : nano
       // a Nano: its mini-USB by D12 and D13, then its microcontroller, its reset button and its four LEDs across it (L by the
       // analog pins, ON, RX, TX), as Arduino's pinout diagram of it

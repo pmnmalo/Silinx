@@ -108,6 +108,9 @@ const DRIVES = {
   blackpill: { PA10: async v => ['p/out/p.elf', await stm('stm32f411ce', 'RCC->AHB1ENR |= RCC_AHB1ENR_GPIOAEN', 'GPIOA', 10, v)] },
   // (D0 is P301: PCNTR1's PODR and PDR)
   'uno-r4-minima': { D0: async v => ['p/out/p.elf', await ra4m1(`R_PORT3->PODR = ${v ? 2 : 0}; R_PORT3->PDR = 2;`)] },
+  // (and P110, the JTAG's TDI after a reset, pulled up: its PmnPFS, a pin of its port)
+  'uno-r4-wifi': { D0: async v => ['p/out/p.elf', await ra4m1(`R_PORT3->PODR = ${v ? 2 : 0}; R_PORT3->PDR = 2;`)],
+    P110: async v => ['p/out/p.elf', await ra4m1(`R_PFS_Unlock(); R_PFS->PORT[1].PIN[10].PmnPFS = ${v ? 5 : 4};`)] },
   'msp-exp430g2et': { P1_1: v => ['p/p.hex', msp(0xc000, 0x0120, 0x0022, 0x0021, 2, v)] },
   'msp-exp430fr2433': { P1_5: v => ['p/p.hex', msp(0xc400, 0x01cc, 0x0204, 0x0202, 0x20, v, FR)], P2_5: v => ['p/p.hex', msp(0xc400, 0x01cc, 0x0205, 0x0203, 0x20, v, FR)] },
 };
@@ -142,9 +145,9 @@ test('#9642 the boards whose UART\'s RX the bench holds idle: each here, or its 
 for (const [board, pins] of Object.entries(DRIVES)) {
   test(`#9642 ${board}: ${Object.keys(pins).join(', ')}, held at 1 from outside, driven to 0 and to 1 by its program`, async () => {
     for (const [pin, program] of Object.entries(pins)) for (const v of [0, 1]) {
-      // (the Picos' UARTs, the PICDEMs', the FR2433's second one, a Mega's Serial1 to Serial3, a Leonardo's Serial1: no USB serial port's; an STM32 and an Uno R4 say the USB chip's 1 is shorted)
-      const idle = /^pico/.test(board) || pin === 'P2_5' || pin === 'RC7' || pin === 'RB1' || /^D1[579]$/.test(pin) || board === 'arduino-leonardo', short = v === 0 && (/^PA/.test(pin) || board === 'uno-r4-minima');
-      assert.deepEqual(await shown(board, pin, await program(v)), { idle, start: idle ? 1 : null, level: v, drawn: v,
+      // (the Picos' UARTs, the PICDEMs', the FR2433's second one, a Mega's Serial1 to Serial3, a Leonardo's Serial1, an Uno R4 WiFi's SCI2: no USB serial port's; an STM32 and an Uno R4 say the USB chip's 1 is shorted)
+      const idle = /^pico/.test(board) || pin === 'P2_5' || pin === 'RC7' || pin === 'RB1' || /^D1[579]$/.test(pin) || board === 'arduino-leonardo' || (board === 'uno-r4-wifi' && pin === 'D0'), short = v === 0 && (/^PA/.test(pin) || board === 'uno-r4-minima' || pin === 'P110');
+      assert.deepEqual(await shown(board, pin, await program(v)), { idle, start: idle || pin === 'P110' ? 1 : null, level: v, drawn: v,
         warnings: short ? [`p: ${pin} driven to 0 by the part and to 1 from outside: a short circuit on the board`] : [] }, `${pin} driven to ${v}`);
     }
   });

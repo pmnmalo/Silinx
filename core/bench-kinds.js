@@ -37,7 +37,7 @@ import { dspic33Contract, loadDspic33, DSPIC33_FIDELITY } from './bench-sim-dspi
 import { pic32Contract, loadPic32, PIC32_FIDELITY } from './bench-sim-pic32.js';
 import { pic16Contract, PIC16_BOARD_FIDELITY } from './bench-sim-pic16.js';
 import { stm32Contract, STM32_FIDELITY } from './bench-sim-stm32.js';
-import { unoR4Contract, UNO_R4_FIDELITY } from './bench-sim-ra4m1.js';
+import { unoR4Contract, UNO_R4_FIDELITY, UNO_R4_WIFI_FIDELITY } from './bench-sim-ra4m1.js';
 import { msp430Contract, MSP430_FIDELITY } from './bench-sim-msp430.js';
 import { rp2040Contract, replOf, loadRp2040, RP2040_FIDELITY, CIRCUITPYTHON_FIDELITY } from './bench-sim-rp2040.js';
 import { rp2040CContract, RP2040_C_FIDELITY } from './bench-sim-rp2040-c.js';
@@ -95,6 +95,10 @@ function wiredPins(id, { sys, plan }) {
 
 // a PS's registers in the PL (the plan's ps entry `q`): its program's function's hardware, #9246, at FCLK0
 const psPl = (q, ctx) => (q.pl?.fn ? { ...q.pl, fn: { ...q.pl.fn, node: new CompiledNode({ ...ctx.psFns[q.id], period: Math.round(1e12 / q.pl.fclkHz) }) } } : q.pl ?? null);
+
+/** The pins of the node `id` held at 1 as a UART's RX that nothing on the bench drives: no other end there, so no short
+ *  (an Uno R4 WiFi's D0, its SCI2's, #10124); one held at 0, its link cut, is not of them. */
+const idlePins = (id, { plan }) => (plan?.idle ?? []).filter(i => i.node === id && !i.held).map(i => i.pin);
 
 export const NODE_KIND_LIST = [
   {
@@ -168,8 +172,8 @@ export const NODE_KIND_LIST = [
   {
     // (silinx-cortexm's RA4M1 behind the contract, #10124: an Arduino Uno R4's, its inputs replayed)
     id: 'mcu:ra4m1', kind: 'mcu', arch: 'ra4m1', saves: 'replay',
-    fidelity: [{ notes: UNO_R4_FIDELITY }],
-    create: (n, ctx) => ({ node: unoR4Contract({ firmware: program(n, ctx), circuit: wiredPins(n.id, ctx) }), terminal: null }),
+    fidelity: [{ on: b => b?.id !== 'uno-r4-wifi', notes: UNO_R4_FIDELITY }, { on: b => b?.id === 'uno-r4-wifi', notes: UNO_R4_WIFI_FIDELITY }],
+    create: (n, ctx) => ({ node: unoR4Contract({ board: n.board, firmware: program(n, ctx), circuit: [...wiredPins(n.id, ctx), ...idlePins(n.id, ctx)] }), terminal: null }),
     pull: (node, pin) => !!node.engine?.pulled?.(pin),
   },
   {

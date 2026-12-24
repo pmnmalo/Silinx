@@ -15,7 +15,7 @@ New Project's **Single device** card asks the **Device Type**; each lists its bo
 |---|---|---|---|---|
 | **Arduino** | Arduino Uno, Arduino Nano, Arduino Mega 2560, Arduino Leonardo | an Arduino sketch (`.ino`, C or C++), or AVR assembly | Silinx's avr-gcc (Arduino's own, downloaded on first use, nothing to install), or arduino-cli when Toolchain Settings name it | avr8js: the ATmega328P at 16 MHz, the Mega's ATmega2560, the Leonardo's ATmega32U4 |
 | **Arduino** | Arduino Nano 33 BLE Rev2 (nRF52840) | MicroPython (no sketches, no C) | nothing to build | MicroPython in WebAssembly, its `machine`'s pins, UART, SPI and I²C |
-| **Arduino** (Uno R4) | Arduino Uno R4 Minima | C (`.c`, with `ra4m1.h`) or assembly; no sketch yet | Silinx's clang (in the browser too) | Silinx's Cortex-M emulator: its RA4M1 at 48 MHz |
+| **Arduino** (Uno R4) | Arduino Uno R4 Minima, Arduino Uno R4 WiFi | C (`.c`, with `ra4m1.h`) or assembly; no sketch yet | Silinx's clang (in the browser too) | Silinx's Cortex-M emulator: its RA4M1 at 48 MHz |
 | **PIC24** | Explorer 16/32 (PIC24FJ1024GB610) | C or assembly (`.c`, `.s`, `.asm`), or a `.hex` | Silinx's XC16 | Silinx's own PIC24 emulator (the `silinx-pic24` package), with the board's LCD, LEDs, buttons and potentiometer |
 | **dsPIC33** | Explorer 16/32 (dsPIC33EP512MU810) | a `.hex` made outside Silinx; its C can be written here | Microchip's XC16, in MPLAB X (Silinx does not build it yet) | Silinx's own dsPIC33 emulator (the `silinx-pic24` package), with the board's LCD, LEDs, buttons, potentiometer, temperature sensor and EEPROM |
 | **PIC32** | Explorer 16/32 (PIC32MX360F512L) | a `.hex` made outside Silinx; its C can be written here | Microchip's XC32, in MPLAB X (Silinx does not build it yet) | Silinx's own PIC32MX emulator (the `silinx-pic24` package), with the board's LCD, LEDs, buttons, potentiometer, temperature sensor and EEPROM |
@@ -180,6 +180,19 @@ simulated. Its PWM, analog inputs, SPI and I²C are not simulated yet; a program
 to the debugger after a reset, so a program that uses them first writes 0 to their `PmnPFS`, as `board.c` of its
 examples does. Silinx does not write it on the board yet: Build makes its `.hex`.
 
+An **Arduino Uno R4 WiFi** has the same RA4M1, programmed the same way, with different pins of it on the header: L is P102, and D11
+and D12 need nothing first. `board.c` of its examples has them all. Three things are its own:
+
+- **Its LED matrix**, 12 x 8, lights on the bench as your program scans it: eleven pins, each LED on while one of them is at 1 and
+  another at 0, the rest inputs. Lit in turn, one LED at a time, each is fully lit; lit for less of its turn, it is dimmer.
+- **Its serial port** is its USB's: the UART SCI9, on P109 and P110. Its terminal on the bench is that port. D1 and D0 are a second
+  one, SCI2, free for a cable to another board.
+- **Its ESP32-S3 is not simulated**: no Wi-Fi and no Bluetooth. Silinx takes it as the wire between SCI9 and the USB. The Qwiic
+  connector, the battery pin and OFF are drawn, not simulated.
+
+On the real board the Qwiic connector and the ESP header are at 3.3 V: do not wire 5 V to them. Silinx's Uno R4 WiFi was made from
+Arduino's and Renesas's documents and has not been tried on a real board. Silinx does not write its program on the board yet.
+
 ## A project
 
 - **New Project ▸ Single device**, its Device Type, then the board. The project starts with the board alone on its
@@ -191,7 +204,7 @@ examples does. Silinx does not write it on the board yet: Build makes its `.hex`
   no uart): blinky-arduino … uart-arduino, blinky-pic24 … lock-pic24, blinky-pico … uart-pico, blinky-esp32 …
   uart-esp32 (and the ESP32-S3's, the C3's and the XIAOs', blinky-esp32s3 …, blinky-esp32c3 …, blinky-xiaoc3 …, blinky-xiaos3 …, the ESP32-C3 SuperMini's, blinky-supermini …; the Arduino Nano ESP32's, blinky-nanoesp32 …; the D1 mini's and the NodeMCU's, blinky-d1mini …, blinky-nodemcu …, with one chip more for its buttons and switches), blinky-nano33ble … uart-nano33ble, blinky-microbit … uart-microbit,
   blinky-nucleo … uart-nucleo, blinky-nucleof446 … uart-nucleof446, blinky-bluepill … uart-bluepill, blinky-blackpill … uart-blackpill, blinky-g2et … uart-g2et, blinky-fr2433 … uart-fr2433,
-  blinky-unor4 … uart-unor4;
+  blinky-unor4 … uart-unor4, blinky-unor4wifi … uart-unor4wifi;
   the PICDEM 2 Plus blinky-picdem2plus … lock-picdem2plus (no uart), the PICDEM 4 blinky-picdem4, traffic-picdem4 and lock-picdem4.
   The Explorer 16/32's buttons S3..S6 stand for the FPGA boards' buttons and switches (each program's first lines say
   which), its LCD for their display, and lock-pic24's code is set with the potentiometer R6.

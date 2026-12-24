@@ -546,9 +546,9 @@ uiTest('#7894 a program\'s exercise: New Exercise on an Arduino\'s project, its 
   await page.waitConsole(/WARNING: test run: the project's program: at 20 ms: the serial port has not sent "ON" \(it has sent nothing\)/);
   assert.deepEqual((await test0()).expect, [{ pin: 'D13', value: 1, at_ms: 10 }, { pin: 'D7', value: 'z', at_ms: 1 }, { text: 'ON' }]);
   assert.equal(await page.eval((d) => document.querySelector(`${d} [data-prop="test-expect"]`).value, D), '10 D13 1\n1 D7 z\n- "ON"');
-  // (each processor board, the PICDEMs' too, their C built by Silinx, #10325, and the Uno R4 Minima, #10124; one whose serial port is MicroPython's console has no baud)
+  // (each processor board, the PICDEMs' too, their C built by Silinx, #10325, and the Uno R4s, #10124; one whose serial port is MicroPython's console has no baud)
   const options = await page.eval((d) => [...document.querySelectorAll(`${d} [data-prop="board"] option`)].map((e) => e.value), D);
-  assert.deepEqual([options.length, ...['pico2', 'nucleo-f401re', 'picdem2plus', 'picdem4', 'uno-r4-minima'].map((b) => options.includes(b))], [29, true, true, true, true, true]);
+  assert.deepEqual([options.length, ...['pico2', 'nucleo-f401re', 'picdem2plus', 'picdem4', 'uno-r4-minima', 'uno-r4-wifi'].map((b) => options.includes(b))], [30, true, true, true, true, true, true]);
   await fill('board', 'pico2');
   let B = await look();
   assert.deepEqual([B.board, B.labels.includes('Serial port (baud)')], [['Raspberry Pi Pico 2'], false]);

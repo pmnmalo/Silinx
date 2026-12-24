@@ -78,7 +78,7 @@ test('the files, the links\' ends, the microcontrollers\' boards', () => {
   assert.deepEqual(linkEnd('uno.Serial'), { node: 'uno', iface: 'Serial' });
   assert.deepEqual(linkEnd('fpga.uart.x'), { node: 'fpga', iface: 'uart.x' });
   for (const e of ['uno', '.Serial', 'uno.', '', null]) assert.equal(linkEnd(e), null, String(e));
-  assert.deepEqual(MCU_BOARDS.map(b => b.id), ['arduino-uno', 'arduino-nano', 'arduino-mega', 'arduino-leonardo', 'explorer-1632', 'explorer-1632-dspic33', 'explorer-1632-pic32', 'picdem2plus', 'picdem4', 'pico', 'pico-w', 'pico2', 'pico2-w', 'esp32-devkitc', 'esp32-c3-devkitm', 'esp32-s3-devkitc', 'xiao-esp32c3', 'xiao-esp32s3', 'esp32c3-supermini', 'nano-esp32', 'd1-mini', 'nodemcu-v1', 'microbit-v2', 'nano-33-ble', 'nucleo-f401re', 'nucleo-f446re', 'bluepill', 'blackpill', 'uno-r4-minima', 'msp-exp430g2et', 'msp-exp430fr2433']);
+  assert.deepEqual(MCU_BOARDS.map(b => b.id), ['arduino-uno', 'arduino-nano', 'arduino-mega', 'arduino-leonardo', 'explorer-1632', 'explorer-1632-dspic33', 'explorer-1632-pic32', 'picdem2plus', 'picdem4', 'pico', 'pico-w', 'pico2', 'pico2-w', 'esp32-devkitc', 'esp32-c3-devkitm', 'esp32-s3-devkitc', 'xiao-esp32c3', 'xiao-esp32s3', 'esp32c3-supermini', 'nano-esp32', 'd1-mini', 'nodemcu-v1', 'microbit-v2', 'nano-33-ble', 'nucleo-f401re', 'nucleo-f446re', 'bluepill', 'blackpill', 'uno-r4-minima', 'uno-r4-wifi', 'msp-exp430g2et', 'msp-exp430fr2433']);
   const uno = mcuBoard('arduino-uno');
   assert.equal(uno.vio, 5);
   assert.deepEqual(uno.uarts, { Serial: { tx: 'D1', rx: 'D0' } });

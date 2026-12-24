@@ -65,7 +65,8 @@ the project holds. There is no menu to change it.
   msp430-elf-gcc (in the browser too, nothing to install), emulated with their LEDs and buttons, simulated with
   breakpoints, their registers and their globals in the waves, and **Try it** calls one C function or assembly routine;
   Program writes the board by mspdebug or MSP430Flasher with the local server, else offers the `.hex` for UniFlash. The Arduino Uno
-  R4 Minima has the same six in C (blinky-unor4 … uart-unor4) on the LaunchPads' shield, its uart on D1 and D0. In a
+  R4 Minima has the same six in C (blinky-unor4 … uart-unor4) on the LaunchPads' shield, its uart on D1 and D0, and the Arduino
+  Uno R4 WiFi (blinky-unor4wifi … uart-unor4wifi) on the same shield, its uart on its USB serial port. In a
   bench of several devices their SPI and I²C (the BoosterPack's buses) are a master's, and the G2553's comparator and flash
   run as on the chip. The PIC16's boards have theirs in C on their own parts, built by Silinx's own compiler (in the browser
   too, nothing to download): the PICDEM 2 Plus five (blinky-picdem2plus … lock-picdem2plus, on its LCD), the PICDEM 4 three

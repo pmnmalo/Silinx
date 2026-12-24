@@ -272,17 +272,17 @@ test('#5498 a PICDEM 4\'s inputs (DS40044G: RB0 to RB7 TTL 2 V, RA0 to RA7 Schmi
   assert.deepEqual(said(['picdem4', 'RA5', 'out'], ['arduino-uno', 'D2', 'in'])[0], ['error', 'a.g: RA5 of the PICDEM 4 is an input only']);
 });
 
-test('#10124 an Arduino Uno R4 Minima\'s levels (R01DS0355EJ0110: VIH 0.8 VCC, 4 V; VOH VCC - 0.8 V, 4.2 V): a 3.3 V board\'s high warned of on each pin, an Uno\'s not; its own on 3.3 V an overvoltage', () => {
-  const said = (a, b) => analyzeSystem({ nodes: [device('a', ...a), device('b', ...b)].map((n) => (n.board === 'uno-r4-minima' ? { ...n, firmware: `${n.id}/a.hex` } : n)), links: [{ id: 'w', kind: 'gpio', a: 'a.g', b: 'b.g' }] }, { modules }).diags.map((d) => [d.severity, d.message]);
-  const { pins } = boardDescription('uno-r4-minima');
+for (const [id, name] of [['uno-r4-minima', 'Arduino Uno R4 Minima'], ['uno-r4-wifi', 'Arduino Uno R4 WiFi']]) test(`#10124 an ${name}'s levels (R01DS0355EJ0110: VIH 0.8 VCC, 4 V; VOH VCC - 0.8 V, 4.2 V): a 3.3 V board's high warned of on each pin, an Uno's not; its own on 3.3 V an overvoltage`, () => {
+  const said = (a, b) => analyzeSystem({ nodes: [device('a', ...a), device('b', ...b)].map((n) => (n.board === id ? { ...n, firmware: `${n.id}/a.hex` } : n)), links: [{ id: 'w', kind: 'gpio', a: 'a.g', b: 'b.g' }] }, { modules }).diags.map((d) => [d.severity, d.message]);
+  const { pins } = boardDescription(id);
   assert.equal(pins.size, 20);
-  assert.ok([...pins.values()].every((p) => p.volts === 5 && p.vih === 4 && p.voh === 4.2 && p.tolerant === null && takes5V('uno-r4-minima', p.id) === null));
-  const low = (from, pin, why) => [['warning', `w: a's ${from}, a 3.3 V output, drives b's ${pin}, a 5 V input of the Arduino Uno R4 Minima: ${why}`]];
-  for (const pin of pins.keys()) assert.deepEqual(said(['basys2', 'B2', 'out', true], ['uno-r4-minima', pin, 'in']), low('x (pin B2)', pin, LOW('least', 2.9, 4)), pin);
+  assert.ok([...pins.values()].every((p) => p.volts === 5 && p.vih === 4 && p.voh === 4.2 && p.tolerant === null && takes5V(id, p.id) === null));
+  const low = (from, pin, why) => [['warning', `w: a's ${from}, a 3.3 V output, drives b's ${pin}, a 5 V input of the ${name}: ${why}`]];
+  for (const pin of pins.keys()) assert.deepEqual(said(['basys2', 'B2', 'out', true], [id, pin, 'in']), low('x (pin B2)', pin, LOW('least', 2.9, 4)), pin);
   // (a Pico's own high is not known: at most its 3.3 V, under these 4 V, not under an Uno's 3 V)
-  assert.deepEqual([said(['pico', 'GP2', 'out'], ['uno-r4-minima', 'D2', 'in']), said(['pico', 'GP2', 'out'], ['arduino-uno', 'D2', 'in'])], [low('GP2', 'D2', LOW('most', 3.3, 4)), []]);
-  assert.deepEqual([said(['arduino-uno', 'D2', 'out'], ['uno-r4-minima', 'D2', 'in']), said(['uno-r4-minima', 'D2', 'out'], ['arduino-uno', 'D2', 'in'])], [[], []]);
-  assert.deepEqual(said(['uno-r4-minima', 'D2', 'out'], ['basys2', 'B2', 'in', true]), [['warning', `w: a's D2, a 5 V output, drives b's x (pin B2), a 3.3 V input of the FPGA (LVCMOS33): ${DAMAGE}`]]);
+  assert.deepEqual([said(['pico', 'GP2', 'out'], [id, 'D2', 'in']), said(['pico', 'GP2', 'out'], ['arduino-uno', 'D2', 'in'])], [low('GP2', 'D2', LOW('most', 3.3, 4)), []]);
+  assert.deepEqual([said(['arduino-uno', 'D2', 'out'], [id, 'D2', 'in']), said([id, 'D2', 'out'], ['arduino-uno', 'D2', 'in'])], [[], []]);
+  assert.deepEqual(said([id, 'D2', 'out'], ['basys2', 'B2', 'in', true]), [['warning', `w: a's D2, a 5 V output, drives b's x (pin B2), a 3.3 V input of the FPGA (LVCMOS33): ${DAMAGE}`]]);
 });
 
 test('#5498 a Black Pill\'s and a Nucleo-F446RE\'s levels (DS10314, DS10693: VIH 0.7 VDD, VOH VDD - 0.4 V, PC13 to PC15\'s not known), a SuperMini\'s and a Nano ESP32\'s their chips\'', () => {

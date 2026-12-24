@@ -350,10 +350,13 @@ function checkLinks(sys, nodes, { err, warn }, wiresOut) {
     if (!a.r || !b.r) continue;   // (an interface in error: said)
     // (a Zynq's PS UART, #4687: its board's USB serial port, a terminal's only, no wires; its program simulated, the PS a
     // node of the run of its own, #4689)
-    const psEnd = [a, b].find((e) => e.r.f?.ps);
+    // (and a microcontroller's UART that only its board's USB reaches, #10124: an Uno R4 WiFi's SCI9, a cable as any other's)
+    const psEnd = [a, b].find((e) => e.r.f?.ps), usbEnd = psEnd ?? [a, b].find((e) => mcuBoard(e.at.n.board)?.usbOnly?.includes(e.r.f?.name));
+    if (usbEnd) {
+      const other = usbEnd === a ? b : a;
+      if (other.at.n.kind !== 'terminal') { err(`${l.id}: ${usbEnd.name} is its board's USB serial port: link it to a serial terminal (${other.name} is a ${other.at.n.kind} node's)`, ref); continue; }
+    }
     if (psEnd) {
-      const other = psEnd === a ? b : a;
-      if (other.at.n.kind !== 'terminal') { err(`${l.id}: ${psEnd.name} is its board's USB serial port: link it to a serial terminal (${other.name} is a ${other.at.n.kind} node's)`, ref); continue; }
       uartWires(l, a, b, { err });
       if (!psEnd.at.n.ps) warn(`${l.id}: ${psEnd.at.n.id} has no PS program: Simulate and Try it leave the link out (its terminal's Real Board reaches it)`, ref);
       continue;

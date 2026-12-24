@@ -25,6 +25,7 @@ import { explorerBoard, explorerState, setExplorerInput } from './bench-emu-expl
 import { picdemBoard, picdemState, setPicdemInput } from './bench-emu-picdem.js';
 import { picdem4Board, picdem4State, setPicdem4Input } from './bench-emu-picdem4.js';
 import { headerInputs, setHeaderPin } from './bench-emu-pins.js';
+import { matrixShows } from './uno-r4-matrix.js';
 import { uartPins } from './uart.js';
 import { portKind } from './board-constraints.js';
 import { engineOf } from './bench-contract.js';
@@ -97,10 +98,12 @@ const EMU_BOARDS = {
     const b = mcuBoard(n.board), btn = Object.entries(b.buttons ?? {}).map(([name, pin]) => ({ pin, kind: 'btn', activeLow: true, name, ...(b.pullups?.includes(name) === false ? { float: true } : {}) }));
     return { id: n.id, kind: 'mcu', board: b, header: true, inputs: [...headerInputs(n, b, used, btn.map(x => x.pin)), ...btn], outputs: [...b.pins], led: b.led, ledOn: b.ledOn ?? 1, rest: btn.filter(x => !x.float).map(x => x.pin) };
   },
-  // (an Arduino Uno R4 Minima's pins, its LED L on D13, its TX and RX LEDs, on at 0, on pins of its part on no header, #10124)
-  'mcu:ra4m1': (n, { used }) => {
-    const b = mcuBoard(n.board), leds = Object.entries(b.leds).map(([name, [pin, colour]]) => ({ name, pin, colour, on: b.ledsOn }));
-    return { id: n.id, kind: 'mcu', board: b, header: true, inputs: headerInputs(n, b, used), outputs: [...b.pins, ...leds.map(x => x.pin)], led: b.led, leds };
+  // (an Arduino Uno R4's pins, its LED L on D13, its TX and RX LEDs, on at 0, on pins of its part on no header, #10124: the
+  // WiFi's RX on its USB's side of P110, dark while no terminal is there; its LED matrix's pins, `matrix`)
+  'mcu:ra4m1': (n, { inputs, used }) => {
+    const b = mcuBoard(n.board), usb = b.uarts[b.usbUart], leds = Object.entries(b.leds).map(([name, [pin, colour]]) => ({ name, pin, colour, on: b.ledsOn }));
+    if (b.usbOnly) Object.assign(leds.find(x => x.pin === usb.rx), { from: inputs.plan.wires.find(w => w.to === `${n.id}.${usb.rx}`)?.from ?? null });
+    return { id: n.id, kind: 'mcu', board: b, header: true, inputs: headerInputs(n, b, used), outputs: [...b.pins, ...leds.filter(x => x.from === undefined).map(x => x.pin)], led: b.led, leds, ...(b.matrix ? { matrix: b.matrix } : {}) };
   },
   // (an MSP430 LaunchPad's header pins, its LEDs (the G2ET's D1, D2 and RGB D3; the FR2433's LED1 and LED2) and its buttons:
   // the G2ET's S1 pulled up by the board (R6: at 1 until pressed), the FR2433's S1 and S2 by the program's own pull-ups
@@ -160,12 +163,19 @@ export function withBoards(inputs, boards) {
   return { ...inputs, plan: { ...inputs.plan, fpga: inputs.plan.fpga.map(f => (fb.has(f.id) ? { ...f, board: { wiring: fb.get(f.id).wiring, res: fb.get(f.id).res, assignments: fb.get(f.id).assignments } } : f)) } };
 }
 
+// a board's LEDs on what another node sends (#10124: an Uno R4 WiFi's RX; an Explorer's `leds` no list)
+const sentLeds = b => (Array.isArray(b.leds) ? b.leds.filter(x => x.from) : []);
+// 'node.pin' as [node, [pin]]
+const splitPin = (ref) => [ref.slice(0, ref.indexOf('.')), [ref.slice(ref.indexOf('.') + 1)]];
+
 /** The boards' outputs watched by the scheduler, and each FPGA board's switches and buttons at their resting level. */
 export function watchBoards(sim, boards) {
   for (const b of boards) {
     if (b.outputs.length || sim.nodes.has(b.id)) sim.watch(b.id, b.outputs);   // (a Zynq with no module: no node of its own, #9657)
     if (b.kind === 'fpga') for (const i of b.inputs) sim.nodes.get(i.node ?? b.id).setPin(i.pin, i.idle ?? (i.activeLow ? 1 : 0));
     if (b.emio?.leds.length) sim.watch(b.emio.node, b.emio.leds.map(x => x.pin));
+    if (b.matrix) sim.watch(b.id, b.matrix);
+    for (const x of sentLeds(b)) sim.watch(...splitPin(x.from));
     for (const p of b.rest ?? []) sim.nodes.get(b.id).setPin(p, 1);   // (a board's button pulled up, released: an STM32's)
   }
 }
@@ -216,10 +226,14 @@ export function boardStates(sim, boards, t0, t1, prev = {}, { more = false, vga 
     } else {
       const span = t1 - t0;
       // (a header pin held from outside at its level, #5885: not the node's view of it, its pull-up's)
-      const level = (p, at = 1) => (span > 0 ? onTime(trace(p), t0, t1, at) / span : Number(trace(p).at(-1) === at));
+      const levelOf = (tr, at = 1) => (span > 0 ? onTime(tr, t0, t1, at) / span : Number(tr.at(-1) === at)), level = (p, at) => levelOf(trace(p), at);
+      // (an LED on another node's output, #10124: dark with none there)
+      const sent = x => { const tr = sim.watched.get(x.from), v = tr && levelOf(tr, x.on); if (tr) tr.splice(0, tr.length, t1, tr.at(-1)); return v ?? 0; };
       out[b.id] = { pins: { ...Object.fromEntries(b.outputs.map(p => [p, trace(p).at(-1)])), ...b.pinsIn }, ...(b.pinsIn && Object.keys(b.pinsIn).length ? { pinsIn: { ...b.pinsIn } } : {}), ...(b.led ? { led: level(b.led, b.ledOn ?? 1) } : {}),
         // (a board of several LEDs, each its brightness by its name: an MSP430 LaunchPad's, #6648)
-        ...(b.leds ? { lights: Object.fromEntries(b.leds.map(x => [x.name, level(x.pin, x.on ?? 1)])) } : {}) };
+        ...(b.leds ? { lights: Object.fromEntries(b.leds.map(x => [x.name, x.from === undefined ? level(x.pin, x.on ?? 1) : sent(x)])) } : {}),
+        // (an Arduino Uno R4 WiFi's LED matrix, #10124: its LEDs' brightness)
+        ...(b.matrix ? { matrix: matrixShows(b.matrix.map(trace), t1) } : {}) };
     }
     for (const p of b.outputs) { const tr = trace(p), v = tr.at(-1); tr.length = 0; tr.push(t1, v); }
   }

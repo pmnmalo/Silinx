@@ -12,6 +12,8 @@ import { partDef } from './circuit-parts.js';
 import { boardNodeId } from './bench-circuit.js';
 import { mcuChipPart } from './mcu-chips.js';
 import { AVR_BOARDS } from './avr-chips.js';
+import { MATRIX_PINS } from './uno-r4-matrix.js';
+import { UNO_R4_MINIMA_PINS, UNO_R4_WIFI_PINS } from './uno-r4-pins.js';
 
 // (a DIP's pins over the rectangle r: 1…n/2 along its bottom edge left to right, then back along its top edge; a QFP's from
 // its left side's top, counter-clockwise: its left side down, its bottom, its right side up, its top; a module's along the
@@ -59,6 +61,15 @@ const MEGA_PINS = portNames('arduino-mega'), LEONARDO_PINS = portNames('arduino-
 // the ATmega32U4's TQFP-44 (the Leonardo's), its datasheet's pins (Atmel-7766J, figure 1-1)
 const ATMEGA32U4_TQFP44 = ['PE6', 'UVCC', 'D-', 'D+', 'UGND', 'UCAP', 'VBUS', 'PB0', 'PB1', 'PB2', 'PB3', 'PB7', 'RESET', 'VCC', 'GND', 'XTAL2', 'XTAL1', 'PD0', 'PD1', 'PD2', 'PD3', 'PD5',
   'GND', 'AVCC', 'PD4', 'PD6', 'PD7', 'PB4', 'PB5', 'PB6', 'PC6', 'PC7', 'PE2', 'VCC', 'GND', 'PF7', 'PF6', 'PF5', 'PF4', 'PF1', 'PF0', 'AREF', 'GND', 'AVCC'];
+
+// the RA4M1's LQFP64 (the Uno R4s'), its datasheet's pins (R01DS0355EJ0110, figure 1.5), and each board's own names of them
+const RA4M1_LQFP64 = ['P400', 'P401', 'P402', 'VBATT', 'VCL', 'P215', 'P214', 'VSS', 'P213', 'P212', 'VCC', 'P411', 'P410', 'P409', 'P408', 'P407',
+  'VSS_USB', 'P915', 'P914', 'VCC_USB', 'VCC_USB_LDO', 'P206', 'P205', 'P204', 'RES', 'P201', 'P200', 'P304', 'P303', 'P302', 'P301', 'P300',
+  'P108', 'P109', 'P110', 'P111', 'P112', 'P113', 'VCC', 'VSS', 'P107', 'P106', 'P105', 'P104', 'P103', 'P102', 'P101', 'P100',
+  'P500', 'P501', 'P502', 'P015', 'P014', 'P013', 'P012', 'AVCC0', 'AVSS0', 'P011', 'P010', 'P004', 'P003', 'P002', 'P001', 'P000'];
+const ra4m1Pin = (pins) => { const by = new Map(Object.entries(pins).map(([name, pin]) => [pin, name])); return (s) => by.get(s) ?? null; };
+// (what both boards wire alike: SDA and SCL, the reset, BOOT the mode's pin, the ADC's reference, the supplies, all at 5 V)
+const UNO_R4_TO = { P101: ['SDA'], P100: ['SCL'], RES: ['RESET', 'RESET button'], P201: ['BOOT'], P010: ['AREF'], VCC: ['5V'], AVCC0: ['5V'], VSS: ['GND'], AVSS0: ['GND'], VSS_USB: ['GND'] };
 
 /** Each microcontroller board drawn with its chip: { device, package, form ('dip' | 'qfp' | 'module': its pads along
  *  `sides`), names (its pins in their
@@ -333,6 +344,34 @@ export const MCU_CHIP = {
     route: { MISO: { exit: 'bottom', via: [{ v: 426 }] }, SCK: { exit: 'bottom', via: [{ v: 429 }] }, MOSI: { exit: 'bottom', via: [{ v: 432 }, { v: 189 }] },
       'RESET RESET': { exit: 'right', via: [{ v: 198 }] }, 'GND GND': { exit: 'right', via: [{ v: 207 }] }, 'VCC 5V': { exit: 'right', via: [{ v: 171 }] },
       'AVCC 5V': { exit: 'top', via: [{ v: 414 }, { v: 171 }] } },
+  },
+  // (the Uno R4s, #10124: the RA4M1's place their pinouts', which do not say how it is turned: taken as its wires are the
+  // shortest, pins 1 to 16 along the Minima's bottom, along the WiFi's right)
+  'uno-r4-minima': {
+    device: 'R7FA4M1AB3CFM', package: 'LQFP64', form: 'module', names: () => RA4M1_LQFP64, sides: [['bottom', 16], ['right', 16], ['top', 16], ['left', 16]],
+    chip: { x: 273.3, y: 118.7, w: 70.7, h: 70.7 }, as: ra4m1Pin(UNO_R4_MINIMA_PINS),
+    to: { ...UNO_R4_TO, P111: ['L'], P012: ['TX'], P013: ['RX'], P914: ['USB D+'], P915: ['USB D-'], P300: ['SWCLK'], P108: ['SWDIO'] },
+    points: {
+      // (its LEDs L, TX and RX, its USB socket's data pins, its reset button, its SWD header's)
+      L: { x: 203, y: 78.7, dir: 'out' }, TX: { x: 203, y: 118.7, dir: 'out' }, RX: { x: 203, y: 134.8, dir: 'out' }, 'USB D+': { x: 39, y: 105, dir: 'io' }, 'USB D-': { x: 39, y: 112, dir: 'io' },
+      'RESET button': { x: 65, y: 27, dir: 'in' }, SWDIO: { x: 441, y: 71.5, dir: 'io' }, SWCLK: { x: 441, y: 80.5, dir: 'in' },
+    },
+    route: {},
+  },
+  'uno-r4-wifi': {
+    device: 'R7FA4M1AB3CFM', package: 'LQFP64', form: 'module', names: () => RA4M1_LQFP64, sides: [['right', 16], ['top', 16], ['left', 16], ['bottom', 16]],
+    chip: { x: 337.4, y: 90.3, w: 70.2, h: 70.2 }, as: ra4m1Pin(UNO_R4_WIFI_PINS),
+    to: { ...UNO_R4_TO, P102: ['L'], P109: ['TX', 'ESP32-S3 RXD'], P110: ['ESP32-S3 TXD'], VBATT: ['VRTC'], P400: ['QWIIC SCL'], P401: ['QWIIC SDA'],
+      ...Object.fromEntries(MATRIX_PINS.map((p, i) => [p, [`MATRIX ${i}`]])) },
+    points: {
+      // (its LEDs L and TX, its ESP32-S3 through its level translator, its reset button, its battery's pad, its Qwiic
+      // connector, its matrix's resistors, one to each of its eleven pins)
+      L: { x: 193, y: 80.2, dir: 'out' }, TX: { x: 193, y: 119.8, dir: 'out' }, 'ESP32-S3 RXD': { x: 145, y: 140, dir: 'out' }, 'ESP32-S3 TXD': { x: 145, y: 147, dir: 'in' },
+      'RESET button': { x: 65, y: 28.8, dir: 'in' }, VRTC: { x: 160.8, y: 360.6, dir: 'pwr' }, 'QWIIC SCL': { x: 453, y: 270, dir: 'io' }, 'QWIIC SDA': { x: 453, y: 277, dir: 'io' },
+      ...Object.fromEntries(MATRIX_PINS.map((_, i) => [`MATRIX ${i}`, { x: 426.5, y: 191 + 10 * i, dir: 'out' }])),
+    },
+    // (the matrix's: each down a lane of its own, right of the resistors, the lowest's the outermost)
+    route: Object.fromEntries(MATRIX_PINS.map((p, i) => [`MATRIX ${i}`, { exit: { P204: 'top', P205: 'top', P206: 'top', P212: 'right', P213: 'right' }[p] ?? 'bottom', via: [...(/^P21/.test(p) ? [{ v: 175 + 2 * (i - 9) }] : []), { v: 429 + 1.1 * i }] }])),
   },
   pico: pico(false),
   'pico-w': pico(true),

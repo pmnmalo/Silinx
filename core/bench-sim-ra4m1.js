@@ -2,21 +2,20 @@
 // A bench's Arduino Uno R4 node (#10124; the scheduler: core/bench-sim.js, the contract: core/bench-contract.js): its
 // RA4M1 run by silinx-cortexm, its firmware the ELF its build makes (core/ra4m1-compile.js), an Intel HEX or a raw binary
 // at 0x4000, after Arduino's bootloader, which is not run. Its pins are the header's, D0 to D13 and A0 to A5, at 5 V, each
-// one of the part's (UNO_R4_MINIMA_PINS); the part's other pins keep its names (P012, P013: the TX and RX LEDs').
+// one of the part's (UNO_R4_MINIMA_PINS, UNO_R4_WIFI_PINS by its board); the part's other pins keep its names (the Minima's
+// P012, P013: its TX and RX LEDs'; the WiFi's P109, P110: its USB's serial port's).
 //
 //   const node = unoR4Contract({ firmware: { name: 'uno/build/uno.elf', data } });
 //
 // Isomorphic ES module, no DOM.
+import { UNO_R4_MINIMA_PINS, UNO_R4_WIFI_PINS } from './uno-r4-pins.js';
 import { Ra4m1Node, RA4M1 } from '../packages/silinx-cortexm/src/index.js';
 import { ContractNode } from './bench-contract.js';
 import { ArmBoard } from './bench-sim-stm32.js';
 import { RA4M1_START } from './ra4m1-compile.js';
 
-/** The Uno R4 Minima's header pins, each its RA4M1's (Arduino's full pinout of the ABX00080; A4 and A5 are SDA and SCL too). */
-export const UNO_R4_MINIMA_PINS = {
-  D0: 'P301', D1: 'P302', D2: 'P105', D3: 'P104', D4: 'P103', D5: 'P102', D6: 'P106', D7: 'P107', D8: 'P304', D9: 'P303',
-  D10: 'P112', D11: 'P109', D12: 'P110', D13: 'P111', A0: 'P014', A1: 'P000', A2: 'P001', A3: 'P002', A4: 'P101', A5: 'P100',
-};
+export { UNO_R4_MINIMA_PINS, UNO_R4_WIFI_PINS };
+const PINS = { 'uno-r4-minima': UNO_R4_MINIMA_PINS, 'uno-r4-wifi': UNO_R4_WIFI_PINS };
 
 /** What silinx-cortexm models of the RA4M1 and what it does not (the node contract's fidelity notes, #5499). */
 export const UNO_R4_FIDELITY = [
@@ -24,6 +23,15 @@ export const UNO_R4_FIDELITY = [
   { kind: 'models', text: 'the RA4M1\'s clocks, ports, interrupt links (ICU), AGT timers and SCI0, SCI1, SCI2 and SCI9 as UARTs' },
   { kind: 'approximates', text: 'the instructions\' cycles as the Cortex-M4 manual gives them, no flash wait states; an oscillator is stable as soon as it is started' },
   { kind: 'omits', text: 'Arduino\'s bootloader (the program is started at 0x4000, as after it), the GPT timers and their PWM, the ADC, the DAC, SPI, I²C, CAN, the USB, the RTC, the watchdogs, DMA: each said (their registers read 0)' },
+];
+
+/** The Uno R4 WiFi's: the same part's, and what of the board itself is simulated. */
+export const UNO_R4_WIFI_FIDELITY = [
+  ...UNO_R4_FIDELITY,
+  { kind: 'models', text: 'the 12 x 8 LED matrix, scanned by the program on its eleven pins' },
+  { kind: 'approximates', text: 'an LED of the matrix: its share of the last 50 ms against 1/96, an LED scanned alone; that much or more is fully lit, less is dimmer' },
+  { kind: 'approximates', text: 'the USB serial port: the ESP32-S3 between SCI9 (P109, P110) and the USB is a plain wire' },
+  { kind: 'omits', text: 'the ESP32-S3: its Wi-Fi, its Bluetooth and its own program (nothing answers on SCI1); the Qwiic connector, the battery pin (VRTC) and OFF' },
 ];
 
 /** The part's node with its pins by the board's names. */
@@ -48,11 +56,11 @@ class NamedNode extends Ra4m1Node {
   }
 }
 
-/** The Uno R4 as an engine with the contract's run of its own (wrapped by unoR4Contract); `circuit`: its pins a circuit or
+/** The Uno R4 as an engine with the contract's run of its own (wrapped by unoR4Contract); `board`: which, the Minima; `circuit`: its pins a circuit or
  *  a cable is on, their shorts said there (#10295). */
 export class UnoR4Board extends ArmBoard {
-  constructor({ pins = UNO_R4_MINIMA_PINS, firmware, circuit = [] } = {}) {
-    super({ make: (image) => new NamedNode(image, pins, circuit), sram: RA4M1.sram, base: RA4M1_START, firmware });
+  constructor({ board = 'uno-r4-minima', firmware, circuit = [] } = {}) {
+    super({ make: (image) => new NamedNode(image, PINS[board], circuit), sram: RA4M1.sram, base: RA4M1_START, firmware });
   }
 
   /** What the part itself drives on a pin, by the board's name or the part's (ArmBoard's). */
@@ -60,4 +68,4 @@ export class UnoR4Board extends ArmBoard {
 }
 
 /** An Uno R4 node behind the node contract: `opts` UnoR4Board's, its pins at 5 V; its state its inputs, replayed. */
-export const unoR4Contract = (opts) => new ContractNode({ make: () => new UnoR4Board(opts), volts: 5, fidelity: UNO_R4_FIDELITY });
+export const unoR4Contract = (opts) => new ContractNode({ make: () => new UnoR4Board(opts), volts: 5, fidelity: opts.board === 'uno-r4-wifi' ? UNO_R4_WIFI_FIDELITY : UNO_R4_FIDELITY });
