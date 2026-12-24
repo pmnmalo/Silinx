@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import { lutActivity, designClocks, designActivity, estimatePower, powerReport, COEFFICIENTS, DEVICES, DEFAULT_CLOCK_MHZ, ESTIMATE_ERROR_PERCENT, DYNAMIC_RANGE } from '../packages/silinx-fpga/src/power.js';
 import { parseXdl } from '../packages/silinx-fpga/src/xdl.js';
 import { parsePwr } from '../server/ise.js';
-import { FIXTURE, fit, mergeRuns, onPart, options, silinxEstimate } from '../scripts/measure-power.mjs';
+import { FIXTURE, fit, tooFew, mergeRuns, onPart, options, silinxEstimate } from '../scripts/measure-power.mjs';
 import { EXAMPLE_ORDER } from '../core/examples.js';
 import { ISE_RECORDED } from './examples-lib.mjs';
 
@@ -143,6 +143,15 @@ test('the model\'s coefficients are the fit of XPower\'s reports of the examples
   const near = (a, b, what) => assert.ok(Math.abs(a - b) <= 0.002 * Math.abs(b) + 1e-9, `${what}: ${a} vs the fit's ${b}`);
   for (const [k, v] of Object.entries(f.coefficients)) near(COEFFICIENTS[k], v, k);
   for (const [dev, c] of Object.entries(f.devices)) for (const [k, v] of Object.entries(c)) near(DEVICES[dev][k], v, `${dev} ${k}`);
+});
+
+test('measure-power: runs too few for the fit are said so, never a TypeError (#10099)', () => {
+  const { runs } = JSON.parse(fs.readFileSync(FIXTURE, 'utf8')), of = runs.filter(r => r.part === 'xc3s1200e');
+  assert.equal(tooFew(runs), null);
+  assert.equal(tooFew(of), null);
+  // a pilot of one example with no clock and nothing that switches
+  assert.equal(tooFew([of.find(r => r.example === 'gates-fpga')]), '1 run: too few to fit the coefficients (needed: two different clocks, an LVCMOS25 output that switches, two junction temperatures of the xc3s1200e)');
+  assert.match(tooFew([]), /^0 runs: too few /);
 });
 
 // scripts/measure-power.mjs --only: the fresh runs in place of the JSON's, or added, in the examples' and the targets' order
