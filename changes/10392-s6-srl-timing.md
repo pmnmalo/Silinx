@@ -17,7 +17,7 @@ In detail:
 - **A second flip-flop's output** through the slice's multiplexer has its own delay, 0.46 ns, not the first's 0.41.
 - nextpnr's routing step is given the shift registers' and the second flip-flops' delays, so the examples that have them route
   otherwise: over 24 examples and boards, three placements each, 22 periods are longer, 22 shorter and 28 the same (0.9 % longer on
-  average, within chance). micro80-fpga's best of three is longer on its four boards (9.42 ns on the Atlys, 9.90 on the Nexys3, 10.93
-  on the Mimas V2, 11.52 on the EDGE Spartan 6; 8.68, 9.49, 10.72 and 11.06 before).
+  average, within chance). micro80-fpga's best of three is 10.84 ns on
+  the Mimas V2 (10.39 before), 9.20 on the Atlys, 9.37 on the Nexys3 and 10.90 on the EDGE Spartan 6.
   Tests: s6-srl-timing, s6-inverted-clocks; examples-nextpnr-s6-pack and s6-nextpnr-parity (an example's best of three seeds beyond
   the limit is judged on nine seeds).
