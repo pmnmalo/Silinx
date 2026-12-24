@@ -65,7 +65,7 @@ test('#10192 no warning of the AVR\'s modules without a run above: as many as th
   const core = new URL('../core/', import.meta.url);
   const n = fs.readdirSync(core).filter((f) => /^bench-sim-avr.*\.js$/.test(f) && !/-omits/.test(f))
     .reduce((k, f) => k + [...fs.readFileSync(new URL(f, core), 'utf8').matchAll(/kind: 'warning'/g)].length, 0);
-  assert.equal(n, 5, 'framing, byte lost, parity, the edge, the watchdog\'s reset (what it leaves out: test/i18n-fidelity.test.js)');
+  assert.equal(n, 6, 'framing, byte lost, parity, the edge, the watchdog\'s reset; a Leonardo\'s USB\'s (test/arduino-leonardo.test.js) (what it leaves out: test/i18n-fidelity.test.js)');
 });
 
 test('#10192 a UART cable\'s framing and parity errors in Portuguese', () => {

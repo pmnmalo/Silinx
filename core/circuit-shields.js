@@ -39,7 +39,7 @@ export const MFS = {
 };
 
 // the boards' headers, by their part's type: what fits on them
-const HEADERS = { 'arduino-uno': 'uno', 'arduino-mega': 'uno' };   // (a Mega 2560's first headers are the Uno's, #10121)
+const HEADERS = { 'arduino-uno': 'uno', 'arduino-mega': 'uno', 'arduino-leonardo': 'uno' };   // (a Mega 2560's first headers and a Leonardo's are the Uno's, #10121)
 /** Whether a shield (its part's definition `s`) fits on a board (its `b`): its header the board's. */
 export const shieldFits = (s, b) => s?.kind === 'shield' && b?.kind === 'board' && s.header === HEADERS[b.type];
 /** (grid steps) how near a board a shield dropped goes onto it. */

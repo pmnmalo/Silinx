@@ -42,7 +42,7 @@ export const avrTimer = (Base) => class extends Base {
 
   // the timer clocks since the last count (one, an edge of its external clock's)
   clocks(external) {
-    const { cpu, divider } = this;
+    const { cpu, divider } = this, was = this.node.edge;   // (another timer's, whose output is this one's capture pin)
     let n = external ? 1 : divider ? Math.floor((cpu.cycles - this.lastCycle) / divider) : 0;
     if (this.tcntUpdated) {   // (a write to TCNTn: over the clocks before it)
       if (!external) { this.lastCycle += n * divider; n = 0; }
@@ -56,7 +56,7 @@ export const avrTimer = (Base) => class extends Base {
       this.node.edge = external ? cpu.cycles : this.lastCycle;
       if (PHASE.has(this.timerMode)) this.phaseClock(); else this.clock();
     }
-    this.node.edge = null;
+    this.node.edge = was;
   }
 
   loadOcr() { this.ocrA = this.nextOcrA; this.ocrB = this.nextOcrB; this.ocrC = this.nextOcrC; }

@@ -82,7 +82,7 @@ export class AvrSleep {
     // (timer 2 on its own crystal, ASSR's AS2, runs in ADC noise reduction too)
     const t2on = m.t2 || (m.adc && cpu.data[ASSR] & 0x20);
     for (const t of node.timers) t.frozen = t !== t2 || !t2on;
-    const runs = (fn) => fn === node.watchdog.timeout || (fn === t2.count ? t2on : m[owner.get(fn)] || owner.get(fn) === 'eeprom');
+    const runs = (fn) => fn === node.watchdog.timeout || (t2 && fn === t2.count ? t2on : m[owner.get(fn)] || owner.get(fn) === 'eeprom');
     for (let e = cpu.nextClockEvent; e; e = e.next) if (!runs(e.callback)) this.held.push({ fn: e.callback, left: e.cycles - cpu.cycles });
     for (const h of this.held) cpu.clearClockEvent(h.fn);
   }

@@ -204,7 +204,8 @@ test('#7899 the rest by architecture: each row\'s buses, its USB port\'s UART, i
   for (const b of MCU_BOARDS) {
     const r = MCU_KINDS[boardKind(b)];
     assert.ok(MCU_KINDS[boardType(b.id)]?.type, `${b.id}: its Board Type has a label`);
-    if (r.usbUart) assert.ok(b.uarts[b.usbUart ?? r.usbUart], `${b.id}: its USB port's UART is one of its board's`);
+    // (a Leonardo's Serial is its chip's own USB, no UART behind it, #10121)
+    if (r.usbUart && !b.usbCdc) assert.ok(b.uarts[b.usbUart ?? r.usbUart], `${b.id}: its USB port's UART is one of its board's`);
     // (what the bench says of the board with no firmware is its row's)
     assert.deepEqual(systemPlan({ nodes: [{ id: 'n', kind: 'mcu', board: b.id, interfaces: [] }], links: [] }).errors, [`n: no ${r.firmware}`]);
   }

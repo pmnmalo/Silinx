@@ -11,7 +11,7 @@ import * as M328P from './avr-m328p.js';
 
 /** A chip's names for avrAssemble, by its name (a board's `mcu`): the ATmega328P's here, the ATmega2560's loaded on its
  *  first use (#10121). */
-export const avrNames = async (mcu) => (mcu === 'ATmega2560' ? import('./avr-m2560.js') : M328P);
+export const avrNames = async (mcu) => (mcu === 'ATmega2560' ? import('./avr-m2560.js') : mcu === 'ATmega32U4' ? import('./avr-m32u4.js') : M328P);
 
 /** The flash's size in words. */
 const flashWords = ({ MEMORY }) => (MEMORY.FLASHEND + 1) / 2;

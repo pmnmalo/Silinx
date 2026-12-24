@@ -122,8 +122,10 @@ const LISTS = {
   } },
 };
 
-// (a Pico's program in C sends nothing by its USB: its console is MicroPython's; an ESP32-C3's has its UART0 there, #9232)
-const noSerial = (program, allow) => !usbUart(program.board) && !mcuBoard(program.board)?.cConsole && (allow?.languages ?? programLanguages(program)).some(l => l !== 'micropython');
+// (a Pico's program in C sends nothing by its USB: its console is MicroPython's; an ESP32-C3's has its UART0 there, #9232,
+// and a Leonardo's its chip's own USB, #10121)
+const noSerial = (program, allow) => !usbUart(program.board) && !mcuBoard(program.board)?.cConsole && !mcuBoard(program.board)?.usbCdc
+  && (allow?.languages ?? programLanguages(program)).some(l => l !== 'micropython');
 
 /** The problems of a run test `t` of the exercise's `program` (its board one of GRADE_BOARDS), `allow` the exercise's. */
 export function runProblems(t, program, allow = null) {

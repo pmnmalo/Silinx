@@ -8,13 +8,15 @@
 // real terminal). A Raspberry Pi Pico's and an ESP32's USB console is their REPL's (`<id>.repl`, core/bench-build.js); an
 // ESP32-C3's in C (#9232) is its UART0's, GPIO21 and GPIO20 (its board's `cConsole`: its library's printf, at 115200 8N1), no
 // interface of the board's: shown as its REPL is, whatever else is on the bench, while no wire uses its pins.
+// An Arduino Leonardo's Serial is its chip's own USB (#10121: its board's `usbCdc`): its terminal is `<id>.usb` too, whatever is on
+// the bench, no UART's pins nor baud (core/bench-build.js, core/bench-sim-avr-usb.js).
 // The terminal is a node of the scheduler, `<id>_usb`, its two wires the plan's (core/bench-build.js systemPlan).
 // Isomorphic module (browser + Node).
 import { boardKind, mcuBoard } from './bench-doc.js';
 import { MCU_KINDS } from './device-classes.js';
 
 /** The terminal of node `id`'s USB serial port, as the terminals are named. */
-const usbTerminalId = id => `${id}.usb`;
+export const usbTerminalId = id => `${id}.usb`;
 /** Whether the terminal `id` is a board's USB serial port. */
 export const isUsbTerminal = id => /\.usb$/.test(String(id));
 /** Its node of the scheduler (`<id>_usb`: no dot, a waveform's scope). */
@@ -50,5 +52,7 @@ export function usbSerialPlan(sys, wires, held = []) {
   return out;
 }
 
+/** The caption of the terminal of a board whose chip has its own USB (`name`: its `usbCdc`). */
+export const usbCdcCaption = (node, name) => `${node} · ${name} (USB)`;
 /** A USB serial terminal's caption: its node, its port and its baud and frame. */
 export const usbCaption = u => `${u.node} · ${u.uart} (USB) · ${u.baud} ${u.frame}`;

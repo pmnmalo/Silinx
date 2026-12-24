@@ -1,5 +1,5 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// A single device project for a processor board alone (roadmap #5753, its phase 3 #5756): an Arduino (Uno, Nano, Mega 2560), the Explorer
+// A single device project for a processor board alone (roadmap #5753, its phase 3 #5756): an Arduino (Uno, Nano, Mega 2560, Leonardo), the Explorer
 // 16/32 (PIC24), a Raspberry Pi Pico (W), an ESP32 or a BBC micro:bit (#6646), its firmware built, emulated and programmed as a System's node is
 // (core/bench-*.js), with nothing else in the project. Its System that one microcontroller node, read from its bench
 // (bench.circ.json, holding the board's part alone till Add Bench, #6539; no System document since #7735: the machinery's,
@@ -50,7 +50,7 @@ export const processorBoardOf = pj => (systemOnBench(pj) && mcuBoard(pj?.board) 
 export const isMultiDevice = pj => systemOnBench(pj) && !processorBoardOf(pj);
 
 // its node's id: the board's short name
-const NODE_ID = { 'arduino-uno': 'uno', 'arduino-nano': 'nano', 'arduino-mega': 'mega', 'explorer-1632': 'pic', pico: 'pico', 'pico-w': 'picow', pico2: 'pico2', 'pico2-w': 'pico2w', 'esp32-devkitc': 'esp32', 'esp32-c3-devkitm': 'esp32c3', 'esp32-s3-devkitc': 'esp32s3', 'microbit-v2': 'microbit', 'nucleo-f401re': 'nucleo', bluepill: 'bluepill', 'msp-exp430g2et': 'g2et', 'msp-exp430fr2433': 'fr2433' };
+const NODE_ID = { 'arduino-uno': 'uno', 'arduino-nano': 'nano', 'arduino-mega': 'mega', 'arduino-leonardo': 'leonardo', 'explorer-1632': 'pic', pico: 'pico', 'pico-w': 'picow', pico2: 'pico2', 'pico2-w': 'pico2w', 'esp32-devkitc': 'esp32', 'esp32-c3-devkitm': 'esp32c3', 'esp32-s3-devkitc': 'esp32s3', 'microbit-v2': 'microbit', 'nucleo-f401re': 'nucleo', bluepill: 'bluepill', 'msp-exp430g2et': 'g2et', 'msp-exp430fr2433': 'fr2433' };
 /** The node's id of the processor board `id`. */
 export const processorNodeId = id => NODE_ID[id] ?? 'mcu';
 
@@ -79,6 +79,9 @@ inner:
 `;
 // (a Mega 2560's, #10121: its D13 is PB7)
 const AVR_MEGA_ASM = AVR_ASM.replace('ATmega328P', 'ATmega2560').replace('PB5', 'PB7').replace('0x20 ', '0x80 ');
+// (a Leonardo's: its D13 is PC7)
+const AVR_LEONARDO_ASM = AVR_ASM.replace('ATmega328P', 'ATmega32U4').replace('PB5', 'PC7').replace('0x20 ', '0x80 ').replace('DDRB', 'DDRC').replace('0x04', '0x07').replace('0x05', '0x08').replace('PORTB', 'PORTC');
+const AVR_ASMS = { 'arduino-mega': AVR_MEGA_ASM, 'arduino-leonardo': AVR_LEONARDO_ASM };
 /** The AVR starter's program, as an Intel HEX: what its build makes of AVR_ASM (test/processor-board.test.js assembles it
  *  and runs it; none shipped, #7787). */
 export const AVR_BLINK_HEX = ':1000000000E204B920E0202725B945E150E060E096\n:0E0010006A95F1F75A95D9F74A95C1F7F4CFE2\n:00000001FF\n';
@@ -280,7 +283,7 @@ export function starterFiles(board, id, runtime = null, lang = null) {
   // (a Pico's C, #9231, an ESP32-C3's, #9232: its firmware the .hex its Build makes)
   if (lang === 'c' && cByChoice(b)) return { firmware: builtFirmwarePath(id, id), files: [{ path: `${id}/main.c`, text: cByChoice(b)(board) }] };
   // (an AVR's assembly, its .hex built when it runs or by its Build into the project's build/, #7787: none shipped)
-  if (b.arch === 'avr') return { firmware: builtFirmwarePath(id, 'blink'), files: [{ path: `${id}/blink.asm`, text: board === 'arduino-mega' ? AVR_MEGA_ASM : AVR_ASM }] };
+  if (b.arch === 'avr') return { firmware: builtFirmwarePath(id, 'blink'), files: [{ path: `${id}/blink.asm`, text: AVR_ASMS[board] ?? AVR_ASM }] };
   if ((runtime ?? b.runtimes?.[0]) === 'circuitpython' && b.runtimes?.includes('circuitpython')) return { firmware: `${id}/code.py`, files: [{ path: `${id}/code.py`, text: CIRCUITPYTHON(b.name) }] };
   if (b.arch === 'rp2040') return { firmware: `${id}/main.py`, files: [{ path: `${id}/main.py`, text: MICROPYTHON(b.name, board === 'pico-w' ? '"LED"' : 25) }] };
   // (a Pico 2's, #6644: its MicroPython's port the RP2's, #7038 its own firmware's; its LED GP25, "LED" there)

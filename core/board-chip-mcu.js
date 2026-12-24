@@ -53,7 +53,12 @@ function megaRoutes() {
   }
   return out;
 }
-const MEGA_PINS = new Map(Object.entries(AVR_BOARDS['arduino-mega'].pins).map(([name, port]) => [port, name]));
+const portNames = (board) => new Map(Object.entries(AVR_BOARDS[board].pins).map(([name, port]) => [port, name]));
+const MEGA_PINS = portNames('arduino-mega'), LEONARDO_PINS = portNames('arduino-leonardo');
+
+// the ATmega32U4's TQFP-44 (the Leonardo's), its datasheet's pins (Atmel-7766J, figure 1-1)
+const ATMEGA32U4_TQFP44 = ['PE6', 'UVCC', 'D-', 'D+', 'UGND', 'UCAP', 'VBUS', 'PB0', 'PB1', 'PB2', 'PB3', 'PB7', 'RESET', 'VCC', 'GND', 'XTAL2', 'XTAL1', 'PD0', 'PD1', 'PD2', 'PD3', 'PD5',
+  'GND', 'AVCC', 'PD4', 'PD6', 'PD7', 'PB4', 'PB5', 'PB6', 'PC6', 'PC7', 'PE2', 'VCC', 'GND', 'PF7', 'PF6', 'PF5', 'PF4', 'PF1', 'PF0', 'AREF', 'GND', 'AVCC'];
 
 /** Each microcontroller board drawn with its chip: { device, package, form ('dip' | 'qfp' | 'module': its pads along
  *  `sides`), names (its pins in their
@@ -203,6 +208,23 @@ export const MCU_CHIP = {
       'RESET button': { x: 58, y: 40, dir: 'in' }, XTAL1: { x: 344, y: 246, dir: 'in' }, XTAL2: { x: 340, y: 246, dir: 'in' },
     },
     route: megaRoutes(),
+  },
+  // (its chip as Arduino's picture has it, turned: its pin 1 at the bottom left)
+  'arduino-leonardo': {
+    device: 'ATMEGA32U4', package: 'TQFP44', form: 'module', names: () => ATMEGA32U4_TQFP44, sides: [['bottom', 11], ['right', 11], ['top', 11], ['left', 11]],
+    chip: { x: 298, y: 225, w: 71, h: 71 }, as: (s) => LEONARDO_PINS.get(s) ?? null,
+    to: { PC7: ['L'], PD5: ['TX'], PB0: ['RX'], 'D-': ['USB D-'], 'D+': ['USB D+'], XTAL1: ['XTAL1'], XTAL2: ['XTAL2'], RESET: ['RESET', 'RESET button'],
+      PD0: ['SCL'], PD1: ['SDA'], VCC: ['5V'], UVCC: ['5V'], VBUS: ['5V'], AVCC: ['5V'], AREF: ['AREF'], GND: ['GND'], UGND: ['GND'] },
+    points: {
+      // (its LEDs L, TX and RX by the USB socket, the socket's data pins, its reset button, its 16 MHz crystal by the chip)
+      L: { x: 42, y: 234, dir: 'out' }, TX: { x: 42, y: 207, dir: 'out' }, RX: { x: 42, y: 180, dir: 'out' }, 'USB D-': { x: 28, y: 103, dir: 'io' }, 'USB D+': { x: 28, y: 109, dir: 'io' },
+      'RESET button': { x: 75, y: 28, dir: 'in' }, XTAL1: { x: 341, y: 188, dir: 'in' }, XTAL2: { x: 351, y: 188, dir: 'in' },
+    },
+    // (its ICSP header's: along its row, the outer column's in the gap under it, so
+    // none runs over another's pad)
+    route: { MISO: { exit: 'bottom', via: [{ v: 426 }] }, SCK: { exit: 'bottom', via: [{ v: 429 }] }, MOSI: { exit: 'bottom', via: [{ v: 432 }, { v: 189 }] },
+      'RESET RESET': { exit: 'right', via: [{ v: 198 }] }, 'GND GND': { exit: 'right', via: [{ v: 207 }] }, 'VCC 5V': { exit: 'right', via: [{ v: 171 }] },
+      'AVCC 5V': { exit: 'top', via: [{ v: 414 }, { v: 171 }] } },
   },
   pico: pico(false),
   'pico-w': pico(true),

@@ -192,7 +192,7 @@ nor does a vendor's tool run from Silinx; a microcontroller's: its program runs 
 | FPGA | MAX 10 | Terasic DE10-Lite | VHDL; Verilog | Intel Quartus Prime | over JTAG |
 | FPGA | Cyclone IV E | Terasic DE0-Nano; Terasic DE2-115 | VHDL; Verilog | Intel Quartus Prime | over JTAG |
 | FPGA | Cyclone V | Terasic DE0-CV; Terasic DE1-SoC; Terasic DE10-Nano | VHDL; Verilog | the Silinx toolchain; Intel Quartus Prime | over JTAG |
-| Microcontroller | AVR (Arduino) | Arduino Uno; Arduino Nano; Arduino Mega 2560 | C; C++ | compiled by Silinx's avr-gcc; compiled by arduino-cli; assembled by Silinx's AVR assembler | by avrdude (arduino-cli upload) |
+| Microcontroller | AVR (Arduino) | Arduino Uno; Arduino Nano; Arduino Mega 2560; Arduino Leonardo | C; C++ | compiled by Silinx's avr-gcc; compiled by arduino-cli; assembled by Silinx's AVR assembler | by avrdude (arduino-cli upload) |
 | Microcontroller | PIC24 | Explorer 16/32 | C | assembled by silinx-pic24's assembler; compiled by XC16 | by a PICkit (MPLAB IPE) |
 | Microcontroller | RP2040 (Pico) | Raspberry Pi Pico; Raspberry Pi Pico W | MicroPython; C | compiled by Silinx's clang | over its raw REPL; onto its CIRCUITPY drive; by its .uf2, copied by hand to its RPI-RP2 drive |
 | Microcontroller | ESP32 | ESP32 DevKitC; ESP32-S3-DevKitC-1 | MicroPython | — | over its raw REPL |
@@ -233,7 +233,7 @@ Verilog mix, Silinx HLS makes its C in either, and a Zynq's PS program, in `ps/`
 
 **The analog/digital boundary** (#9268, roadmap #5387; `core/bench-analog.js`). A bench's circuit wired to a device's
 analog input also carries that net's voltage. A device's analog inputs are its ADC's pins: an Uno's A0…A5 (a Nano's
-A0…A7, a Mega 2560's A0…A15), a Pico's GP26…GP28 (a Pico 2's too), an ESP32's ADC pins (its chip's), a micro:bit's P0…P4 and P10, an STM32's
+A0…A7, a Mega 2560's A0…A15, a Leonardo's A0…A5, D4, D6, D8, D9, D10 and D12), a Pico's GP26…GP28 (a Pico 2's too), an ESP32's ADC pins (its chip's), a micro:bit's P0…P4 and P10, an STM32's
 PA0…PA7, PB0, PB1 and PC0…PC5, an MSP430's P1.0…P1.7 (A0…A7), a PIC24's RB0…RB15 (AN0…AN15). On an FPGA board, they are
 its analog header's pins, the XADC's VAUXP and VAUXN: the Basys 3's JXADC (XA1 VAUX6, XA2 VAUX14, XA3 VAUX7, XA4 VAUX15).
 
@@ -1333,7 +1333,7 @@ design, #6431; #6590), and is what its bench holds (#7925: no kind of project). 
 it begins with (#5041): Circuit, Single device (one board), or Multi-device, an empty bench (#6328) or a bench example
 (`uart-avr`, #4702). There is no System document and no System editor any more (#6678). What the bench is made of:
 
-- **the devices are the bench's board and instrument parts** (#6433): an FPGA board, an Arduino Uno, Nano or Mega 2560, the
+- **the devices are the bench's board and instrument parts** (#6433): an FPGA board, an Arduino Uno, Nano, Mega 2560 or Leonardo, the
   Explorer 16/32, a Raspberry Pi Pico, Pico W, Pico 2 or Pico 2 W, an ESP32 DevKitC, ESP32-C3 or ESP32-S3, a BBC micro:bit v2,
   a Nucleo-F401RE or a Blue Pill (STM32), an MSP430 LaunchPad (G2ET, FR2433) (`core/bench-doc.js` MCU_BOARDS), a Zynq
   board, the Terminal and the MQTT broker. A
@@ -1418,7 +1418,7 @@ project's devices (#5414, #5416's phase 2).
 | Device | Holds | Board |
 |---|---|---|
 | FPGA | a module of the project (HDL or a drawing) as the device's top | a Silinx board and its pins |
-| Microcontroller | its program: C, C++, an Arduino sketch or assembly built by its toolchain (Build), MicroPython or CircuitPython (`.py`), or a given `.hex` / `.elf` / `.uf2` | Arduino Uno / Nano (ATmega328P) and Mega 2560 (ATmega2560, #10121), the Explorer 16/32 (PIC24FJ1024GB610, #5484), Raspberry Pi Pico, Pico W, Pico 2 and Pico 2 W, ESP32 DevKitC, ESP32-C3 and ESP32-S3, BBC micro:bit v2, Nucleo-F401RE and Blue Pill (STM32), MSP-EXP430G2ET and MSP-EXP430FR2433 (`core/bench-doc.js` MCU_BOARDS) |
+| Microcontroller | its program: C, C++, an Arduino sketch or assembly built by its toolchain (Build), MicroPython or CircuitPython (`.py`), or a given `.hex` / `.elf` / `.uf2` | Arduino Uno / Nano (ATmega328P) and Mega 2560 (ATmega2560, #10121), Leonardo (ATmega32U4, #10121), the Explorer 16/32 (PIC24FJ1024GB610, #5484), Raspberry Pi Pico, Pico W, Pico 2 and Pico 2 W, ESP32 DevKitC, ESP32-C3 and ESP32-S3, BBC micro:bit v2, Nucleo-F401RE and Blue Pill (STM32), MSP-EXP430G2ET and MSP-EXP430FR2433 (`core/bench-doc.js` MCU_BOARDS) |
 | Circuit | a `.circ.json` (breadboards, 74xx, an Arduino on a breadboard) | — |
 | Peripheral | a model: a serial terminal, a potentiometer (ADC), an I²C sensor, an OLED, a servo, an MQTT broker, a VGA monitor | — |
 | Zynq (with its roadmap) | the PS's program and the PL's module | Zybo Z7, Arty Z7, PYNQ-Z1, PYNQ-Z2 |
@@ -1454,8 +1454,8 @@ LEDs, its answer on the Arduino's D2..D7.
 **The AVR engine reads its chip and its board from one table** (#10121, `core/avr-chips.js`): a chip's memories, its return
 address, the port pin of each peripheral and avr8js's configuration of it; a board's chip, the port pin of each of its header's
 pins and its bootloader's cycles. `core/bench-sim-avr.js` and its modules name no chip and no pin of their own, so another AVR
-board is a description there, plus what its chip has that the ATmega328P has not. The boards it has: the Uno, the Nano and the
-Mega 2560.
+board is a description there, plus what its chip has that the ATmega328P has not. The boards it has: the Uno, the Nano, the
+Mega 2560 and the Leonardo.
 
 **The Arduino Mega 2560** (#10121, `arduino-mega`) runs its ATmega2560's program as the Uno's, from its data sheet (DS40002211A)
 and the board's schematic (A000067):
@@ -1479,6 +1479,29 @@ and the board's schematic (A000067):
 
 A real Mega is programmed by arduino-cli on the local server. The browser's Web Serial programming speaks the bootloader of the
 Uno and the Nano, not the Mega's, and says so.
+
+**The Arduino Leonardo** (#10121, `arduino-leonardo`) runs its ATmega32U4's program as the Uno's, from its data sheet
+(Atmel-7766J) and the board's schematic (A000057):
+
+- its header pins D0…D13 and A0…A5, and its ICSP header's MISO, SCK and MOSI, the only place its SPI is (SS D10); `Serial1` on D1
+  and D0; its `Wire` on D3 (SCL) and D2 (SDA), with no pull-ups on the board; its LED L on PC7 (D13);
+- **its `Serial` is its chip's own USB** (`core/bench-sim-avr-usb.js`): the controller's registers, its seven endpoints of one
+  or two banks in 832 bytes, its two interrupts, a frame every millisecond. The computer at the other end is the Pico 2's
+  (`silinx-cortexm`'s `UsbCdcHost`): it is there from the start, resets the bus, reads the descriptors, opens the CDC serial port (DTR
+  and RTS) and keeps it open. Its terminal is `<id>.usb` ("leo · Serial (USB)"), with no baud, whatever else is on the bench;
+  what is typed there reaches the program. A program restarted by its watchdog is found again. Said once each: a USB clock that is
+  not 48 MHz, a refused request, a device with no CDC serial port. Not simulated: the suspend and the resume, isochronous endpoints,
+  what a keyboard or a mouse reports;
+- timers 0, 1 and 3 on D3, D5, D9, D10 and D11, and **timer 4** (`core/bench-sim-avr-timer4.js`), its fast one, on D13, D5, D10, D9, D6
+  and D12: from the CPU's clock or its PLL's (up to 96 MHz, 64 on a 5 V board), its enhanced mode (half a clock finer), its
+  phase correct mode, its complementary outputs with their dead times, its six-output mode, its fault input on INT0 (D3; not
+  the analog comparator's); there is no timer 2;
+- the ADC's 12 channels (A0…A5, and D4, D6, D8, D9, D10 and D12, `A6` to `A11`), their differences with a gain, its 2.56 V reference
+  and its temperature sensor;
+- INT0 to INT3 (D3, D2, D0, D1) wake it from a deep sleep on an edge, INT6 (D7) only on a low level;
+- its bootloader (Arduino's Caterina) starts the program with no wait after a watchdog reset: 1744 cycles, counted on Arduino's file.
+
+A real Leonardo is programmed by arduino-cli on the local server; Web Serial says so.
 
 **The ATmega328P's timers, sleep, watchdog and register names** (#9299, #9393) are its datasheet's, over avr8js, whose own differ
 (`core/bench-sim-avr-timer.js`, `core/bench-sim-avr-sleep.js`, `core/bench-sim-avr-watchdog.js`):
@@ -1522,7 +1545,7 @@ Uno and the Nano, not the Mega's, and says so.
 - **The assembler's register names** (`core/avr-m328p.js`) are the I/O address for a register of the I/O space (`in`,
   `out`, `sbi`) and the data address for the others (`lds`, `sts`), as avrasm2's.
 
-**I²C** (#5214): an Arduino is the master on its board's `Wire` (SCL A5, SDA A4; a Mega 2560's D21, D20), an FPGA device the peripheral on two
+**I²C** (#5214): an Arduino is the master on its board's `Wire` (SCL A5, SDA A4; a Mega 2560's D21, D20; a Leonardo's D3, D2), an FPGA device the peripheral on two
 ports of its module (`{ name, kind: 'i2c', scl, sda, hz }`), its SDA an `inout` port (driven low or released, read
 back: the compiled engine's pads, #4709). The AVR device draws SCL and SDA from each step its program asks the TWI for (a
 START, an address, a byte written or read, a STOP: `core/bench-sim-avr-twi.js`), at TWBR's rate, each line pulled low
@@ -3081,7 +3104,7 @@ views, so its `cable` and `reshape` operations are not restricted (#2674: the vi
 model).
 
 **The boards as the circuit's parts** (#5215, `core/circuit-boards.js`): the Circuit editor's Parts panel has a Boards
-group, the Arduino Uno, Nano and Mega 2560 (#10121: `web/js/emulator-arduino-mega.js` draws it, its headers the Uno's and more, so the
+group, the Arduino Uno, Nano, Leonardo (#10121: `web/js/emulator-arduino-leonardo.js`, its ICSP header's six pins the part's too) and Mega 2560 (#10121: `web/js/emulator-arduino-mega.js` draws it, its headers the Uno's and more, so the
 Multi-function Shield fits it), the ESP32 DevKitC (#5495), the Raspberry Pi Pico, Pico W and Pico 2 (#5898, #6644: a DIP-40 across a
 breadboard's channel, its pins 1–20 and 40–21 0.7 inch apart; `web/js/emulator-pico.js` draws it), the Basys2, the Nexys2, the Zybo Z7 (#6433: its Pmods JE, JD and JC along its
 bottom edge, the XADC's JA on its right edge, `ZYBO_PMODS`), the Basys 3 and the Nexys A7 (#6602: their Pmods on their left
@@ -3355,8 +3378,8 @@ server uses it when config.json names it (`paths["arduino-cli"]`), its Arduino A
   refused only for Microchip's XC16 of the computer) alike (#7946, #9167).
 - An **assembly program** (#5933: the device's folder has an `.asm` and no `.ino`) is assembled by Silinx's own AVR
   assembler (`core/avr-asm.js`), with no arduino-cli, on the server and in the browser edition alike. Its syntax is
-  avrasm2's (avra's): the names of the board's chip built in, the ATmega328P's or the ATmega2560's (`PORTB`, `UDRE0`, `INT0addr`, `RAMEND`, `XL`…`ZH`, as
-  `.include "m328Pdef.inc"` or `"m2560def.inc"` gives them), every instruction of that chip (`elpm`, `eicall` and `eijmp` the
+  avrasm2's (avra's): the names of the board's chip built in, the ATmega328P's, the ATmega2560's or the ATmega32U4's (`PORTB`, `UDRE0`, `INT0addr`, `RAMEND`, `XL`…`ZH`, as
+  `.include "m328Pdef.inc"`, `"m2560def.inc"` or `"m32u4def.inc"` gives them), every instruction of that chip (`elpm`, `eicall` and `eijmp` the
   ATmega2560's alone), `.equ .set .def .org .cseg .dseg .eseg .db
   .dw .byte`, and expressions with `low()`, `high()` and C's operators. Its errors and warnings are by file and line
   (`ERROR: uno/hello.asm:2: no instruction frob`); a label defined twice is refused, naming both lines; the manual's
@@ -3803,7 +3826,7 @@ Memory of uno (ATmega328P, Arduino Uno):
   RAM: 9 of 2048 bytes (0%), its static data (its global variables)
 ```
 
-The flash is an AVR's bytes (32256 on an Uno, 30720 on a Nano, 253952 on a Mega 2560: Arduino's bootloader's room left out, as arduino-cli
+The flash is an AVR's bytes (32256 on an Uno, 30720 on a Nano, 253952 on a Mega 2560, 28672 on a Leonardo: Arduino's bootloader's room left out, as arduino-cli
 counts them) or a PIC24's program words (352256); the RAM what the build knows: avr-gcc's or arduino-cli's static data,
 XC16's linker map (its data memory); an assembly program's is not known (what it uses at run time). A MicroPython or
 CircuitPython device's Build checks its `.py` by MicroPython's own compiler and reports its files against its firmware's
@@ -3840,7 +3863,7 @@ a board connected to the computer by its USB id:
   an FTDI cable (`--ftdi-serial`), so Identify refuses the others' (`openFPGALoader picks only an FTDI cable by its serial
   number, not this board's: connect one board of its kind at a time`); an Arduino Uno's ATmega16U2
   (2341:0043, 2341:0001, 2341:0243, 2a03:0043) and its clones' CH340 (1a86:7523); a Nano's FT232RL (0403:6001) and
-  CH340; a Mega 2560's ATmega16U2 (2341:0010, 2341:0042, 2341:0210, 2341:0242, 2a03:0010, 2a03:0042) and its clones' CH340; the Explorer 16/32's debugger, a Microchip device (04d8); a micro:bit v2's DAPLink (0d28:0204, #8486), in the
+  CH340; a Mega 2560's ATmega16U2 (2341:0010, 2341:0042, 2341:0210, 2341:0242, 2a03:0010, 2a03:0042) and its clones' CH340; a Leonardo's own USB (2341:0036, 2341:8036, 2a03:0036, 2a03:8036); the Explorer 16/32's debugger, a Microchip device (04d8); a micro:bit v2's DAPLink (0d28:0204, #8486), in the
   chooser of its serial port too;
 - a Raspberry Pi board waiting in BOOTSEL mode (2e8a:0003 the RP2040's, 2e8a:000f the RP2350's, #8486) is matched to no
   device, since Silinx writes none there: a Pico's message says it is there (`pico: no board connected for it (…); in
@@ -4409,7 +4432,8 @@ Explorer 16/32's USB-UART (the MCP2221A on RF5 and RF4, the UART the program map
 their own, `<id>.usb` ("uno · Serial (USB) · 9600 8N1"), when the board is alone on its bench or with its shield (#6172), no cable takes the UART and no other wire (a shield's, a
 GPIO cable's) uses its pins (`core/bench-usb-serial.js`: the plan's two wires and its terminal device `<id>_usb`); its baud
 and frame are the device's UART interface's when it declares one on no cable, else 9600 8N1, and a wrong baud gives garbage as
-on a real terminal. Its Real Board… joins the board's own USB serial port. A Pico's and an ESP32's USB console is their
+on a real terminal. Its Real Board… joins the board's own USB serial port. A Leonardo's `Serial` (#10121), its
+chip's own USB, is its `<id>.usb` too, always there and with no baud. A Pico's and an ESP32's USB console is their
 REPL's (`<id>.repl`). An ESP32-C3's program in C has its console on UART0, the board's USB serial port (GPIO21 and GPIO20,
 115200 8N1: its library's `printf`), shown as `<id>.usb` whatever else is on the bench, while no wire uses its two pins
 (#9232). On the bench's Try it these terminals are in Try it's panel, the drawing having no part for them

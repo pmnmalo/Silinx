@@ -27,6 +27,8 @@ export const MCU_USB = {
   'arduino-nano': [{ vendor: '0403', product: '6001' }, { vendor: '1a86', product: '7523' }],
   // (#10121: the Mega's ATmega16U2 and the CH340 of its clones; the ids Arduino's own boards.txt gives it)
   'arduino-mega': [{ vendor: '2341', product: '0010' }, { vendor: '2341', product: '0042' }, { vendor: '2a03', product: '0010' }, { vendor: '2a03', product: '0042' }, { vendor: '2341', product: '0210' }, { vendor: '2341', product: '0242' }, { vendor: '1a86', product: '7523' }],
+  // (#10121: the Leonardo's own USB, its bootloader's and its sketch's, Arduino's boards.txt's)
+  'arduino-leonardo': [{ vendor: '2341', product: '0036' }, { vendor: '2341', product: '8036' }, { vendor: '2a03', product: '0036' }, { vendor: '2a03', product: '8036' }],
   // (#8492: its PKOB4, any Microchip product but the MCP2221A's 00dd, the board's USB-UART, which is not its debugger)
   'explorer-1632': [{ vendor: '04d8', product: null, not: ['00dd'] }],
   // (#6647: the Nucleo's ST-Link/V2-1, with or without its mass storage; the Blue Pill's ST-Link V2 dongle, its programmer)

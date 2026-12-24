@@ -31,7 +31,7 @@ import { fpgaAdc } from './bench-analog.js';
 import { chipRunner } from './circuit-live-model.js';
 import { CompiledNode, COMPILED_FIDELITY } from './bench-sim-compiled.js';
 import { EventNode, EVENT_FIDELITY } from './bench-sim-event.js';
-import { AvrNode, AVR_FIDELITY, AVR2560_FIDELITY, avrFidelity, loadAvr8js } from './bench-sim-avr.js';
+import { AvrNode, AVR_FIDELITY, AVR2560_FIDELITY, AVR32U4_FIDELITY, avrFidelity, loadAvr8js } from './bench-sim-avr.js';
 import { pic24Contract, PIC24_FIDELITY } from './bench-sim-pic24.js';
 import { stm32Contract, STM32_FIDELITY } from './bench-sim-stm32.js';
 import { msp430Contract, MSP430_FIDELITY } from './bench-sim-msp430.js';
@@ -100,10 +100,13 @@ export const NODE_KIND_LIST = [
   {
     id: 'mcu:avr', kind: 'mcu', arch: 'avr', saves: 'replay',
     // (each chip's notes its boards' alone, `on`, #10121)
-    fidelity: [AVR_FIDELITY, AVR2560_FIDELITY].map(notes => ({ on: b => avrFidelity(b?.id) === notes, notes })),
+    fidelity: [AVR_FIDELITY, AVR2560_FIDELITY, AVR32U4_FIDELITY].map(notes => ({ on: b => avrFidelity(b?.id) === notes, notes })),
     load: () => loadAvr8js(),
-    // (a chip on its own has no bootloader, #9393)
-    create: (n, ctx) => ({ node: new AdapterNode({ make: () => new AvrNode({ board: n.board, firmware: program(n, ctx), bootloader: !n.chip }), volts: vio(n), fidelity: avrFidelity(n.board) }), terminal: null }),
+    // (a chip on its own has no bootloader, #9393; a Leonardo's Serial, its chip's own USB, its terminal, #10121)
+    create(n, ctx) {
+      const node = new AdapterNode({ make: () => new AvrNode({ board: n.board, firmware: program(n, ctx), bootloader: !n.chip }), volts: vio(n), fidelity: avrFidelity(n.board) });
+      return { node, terminal: mcuBoard(n.board).usbCdc ? terminalView(node) : null };
+    },
     pull: (node, pin) => !!node.engine.pulled?.(pin),
   },
   {

@@ -55,6 +55,8 @@ const SETTINGS = [{ name: 'Wi-Fi (CIRCUITPY_WIFI_SSID)', text: 'CIRCUITPY_WIFI_S
 export function templatesOf(path, cpu = null, mcu = null) {
   const l = templates(path, cpu);
   // (an ATmega2560's LED, D13, is PB7 and its include its own, #10121)
+  // (an ATmega32U4's PC7)
+  if (mcu === 'ATmega32U4' && cpu === 'avr') return l?.map((x) => ({ ...x, text: x.text.replace('m328Pdef.inc', 'm32u4def.inc').replace(/\b(PB5|DDB5|PORTB5|DDRB|PORTB|PINB)\b/g, (s) => s.replace('5', '7').replace(/B(?=7?$)/, 'C')) }));
   return mcu === 'ATmega2560' && cpu === 'avr' ? l?.map((x) => ({ ...x, text: x.text.replace('m328Pdef.inc', 'm2560def.inc').replace(/PB5|DDB5|PORTB5/g, (s) => s.replace('5', '7')) })) : l;
 }
 function templates(path, cpu) {

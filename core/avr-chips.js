@@ -15,6 +15,10 @@ export const BOOT_CYCLES = 26;
  *  waits for an upload at every reset, 0.84 s. */
 const MEGA_BOOT_CYCLES = 13421797;
 
+/** The Arduino Leonardo's (Caterina), counted on Arduino's own Caterina-Leonardo.hex: after a watchdog's reset it starts
+ *  the program with no wait for an upload. */
+const CATERINA_CYCLES = 1744;
+
 // ---- the ATmega2560's peripherals (its data sheet, DS40002211A, and avr-libc's iomxx0_1.h)
 // a 16-bit timer: its registers from TCCRnA on, its vectors from its capture's on, its pins
 const timer16 = (n, base, vector, [A, B, C], clk, icp) => ({
@@ -43,6 +47,20 @@ function mega2560Mux() {
   return mux;
 }
 
+// ---- the ATmega32U4's (its data sheet, Atmel-7766J, and avr-libc's iom32u4.h): the ADC's inputs by MUX5:0 (Table 24-4)
+function mega32u4Mux() {
+  const mux = { 30: { type: 2, voltage: 1.1 }, 31: { type: 2, voltage: 0 }, 39: { type: 3 } };
+  const pair = (at, positiveChannel, negativeChannel, gain) => { mux[at] = { type: 1, positiveChannel, negativeChannel, gain }; };
+  for (const ch of [0, 1, 4, 5, 6, 7]) mux[ch] = { type: 0, channel: ch };
+  for (let i = 0; i < 6; i++) mux[32 + i] = { type: 0, channel: 8 + i };
+  pair(9, 1, 0, 10); pair(11, 1, 0, 200); pair(38, 1, 0, 40); pair(16, 0, 1, 1);
+  for (let i = 4; i < 8; i++) {
+    pair(16 + i, i, 1, 1);
+    [10, 40, 200].forEach((gain, k) => { pair(36 + 8 * k + i, i, 0, gain); pair(40 + 8 * k + i, i, 1, gain); });
+  }
+  return mux;
+}
+
 /**
  * The chips, by avr-gcc's name (-mmcu). A peripheral's `config` is avr8js's, the ATmega328P's; `at` what the chip's has
  * otherwise (its addresses, its vectors), `pins` a timer's outputs' and clock's pins when they are not the ATmega328P's:
@@ -56,6 +74,8 @@ function mega2560Mux() {
  *   spi, twi, adc        { config } and their pins; adc's `pins`: channel 0's, 1's…;
  *   extInts              the INTn whose edges its I/O clock samples, so do not wake it from a deep sleep: their name,
  *                        their vector's word address, their ISCn0 bit in their EICRx, their pin; wakes: what does;
+ *   mux5                 the bit of ADCSRB that is the ADC's MUX5, when it is not avr8js's (bit 3);
+ *   timer4, pll, usb     an ATmega32U4's own: core/bench-sim-avr-timer4.js, core/bench-sim-avr-usb.js;
  *   wdt                  its watchdog interrupt's vector (a word address).
  */
 export const AVR_CHIPS = {
@@ -97,6 +117,34 @@ export const AVR_CHIPS = {
     wakes: 'on INT4 to INT7 only a low level, on INT0 to INT3 an edge too, or a pin change interrupt',
     wdt: 0x18, xmem: true,
   },
+  atmega32u4: {
+    name: 'ATmega32U4', flash: 32768, ram: 2560, ramStart: 0x100, eeprom: 1024, retBytes: 2,
+    ports: ['B', 'C', 'D', 'E', 'F'],
+    portAt: {
+      B: { pinChange: pcint(0) }, C: { pinChange: NO }, D: { pinChange: NO, externalInterrupts: [int(0), int(1), int(2), int(3)] },
+      E: { pinChange: NO, externalInterrupts: [NO, NO, NO, NO, NO, NO, int(6), NO] },
+    },
+    timers: [
+      { config: 'timer0Config', pins: { A: 'PB7', B: 'PD0', clk: 'PD7' }, at: { compAInterrupt: 0x2a, compBInterrupt: 0x2c, ovfInterrupt: 0x2e } },
+      timer16(1, 0x80, 0x20, ['PB5', 'PB6', 'PB7'], 'PD6', 'PD4'),
+      timer16(3, 0x90, 0x3e, ['PC6'], null, 'PC7'),
+    ], asyncTimer: null,
+    timer4: {
+      at: { TCNT: 0xbe, TCH: 0xbf, TCCRA: 0xc0, TCCRB: 0xc1, TCCRC: 0xc2, TCCRD: 0xc3, TCCRE: 0xc4, OCRA: 0xcf, OCRB: 0xd0, OCRC: 0xd1, OCRD: 0xd2, DT: 0xd4, TIMSK: 0x72, TIFR: 0x39,
+        compAInterrupt: 0x4c, compBInterrupt: 0x4e, compDInterrupt: 0x50, ovfInterrupt: 0x52, faultInterrupt: 0x54 },
+      pins: { A: ['PC7', 'PC6'], B: ['PB6', 'PB5'], D: ['PD7', 'PD6'] }, fault: 'PD0',
+    },
+    pll: { PLLCSR: 0x49, PLLFRQ: 0x52 }, usb: { general: 0x14, endpoint: 0x16, PLLFRQ: 0x52 },
+    usarts: [usart(0xc8, 0x32, 'PD2', 'PD3')],
+    spi: { config: 'spiConfig', sck: 'PB1', mosi: 'PB2', miso: 'PB3', at: { spiInterrupt: 0x30 } },
+    twi: { config: 'twiConfig', scl: 'PD0', sda: 'PD1', at: { twiInterrupt: 0x48 } },
+    adc: { config: 'adcConfig', pins: ['PF0', 'PF1', null, null, 'PF4', 'PF5', 'PF6', 'PF7', 'PD4', 'PD6', 'PD7', 'PB4', 'PB5', 'PB6'], mux5: 0x20,
+      at: { adcInterrupt: 0x3a, numChannels: 14, muxInputMask: 0x1f, muxChannels: mega32u4Mux(), adcReferences: [1, 0, 4, 3] } },
+    eepromAt: { eepromReadyInterrupt: 0x3c },
+    extInts: [{ name: 'INT6', vector: 0x0e, eicr: 0x6a, isc: 4, pin: 'PE6' }],
+    wakes: 'on INT6 only a low level, on INT0 to INT3 an edge too, or a pin change interrupt',
+    wdt: 0x18,
+  },
 };
 
 // names in order, each its port pin: D0 PD0, D1 PD1…
@@ -109,6 +157,12 @@ const MEGA = {
 };
 const UNO = { ...named('D', 'PD0 PD1 PD2 PD3 PD4 PD5 PD6 PD7 PB0 PB1 PB2 PB3 PB4 PB5'), ...named('A', 'PC0 PC1 PC2 PC3 PC4 PC5') };
 
+// (its SPI on the ICSP header alone; A6 to A11 are D4, D6, D8, D9, D10 and D12)
+const LEONARDO = {
+  ...named('D', 'PD2 PD3 PD1 PD0 PD4 PC6 PD7 PE6 PB4 PB5 PB6 PB7 PD6 PC7'), ...named('A', 'PF7 PF6 PF5 PF4 PF1 PF0'),
+  MISO: 'PB3', SCK: 'PB1', MOSI: 'PB2',
+};
+
 /** The boards (core/bench-doc.js's ids): their chip, their pins ({ D13: 'PB5' }), `boot`: their bootloader's cycles from a
  *  reset not the RESET pin's to the program, `pullUps`: the pins the board pulls up (a Mega's SDA and SCL, 10 kΩ, RN1 of its
  *  schematic; an Uno has none). */
@@ -116,6 +170,7 @@ export const AVR_BOARDS = {
   'arduino-uno': { chip: 'atmega328p', pins: UNO, boot: BOOT_CYCLES },
   'arduino-nano': { chip: 'atmega328p', pins: { ...UNO, A6: 'ADC6', A7: 'ADC7' }, boot: BOOT_CYCLES },
   'arduino-mega': { chip: 'atmega2560', pins: MEGA, boot: MEGA_BOOT_CYCLES, pullUps: ['D20', 'D21'] },
+  'arduino-leonardo': { chip: 'atmega32u4', pins: LEONARDO, boot: CATERINA_CYCLES },
 };
 
 /** A port pin's letter and bit ({ port: 'B', bit: 5 }), or null (an ADC channel with no port, no pin). */

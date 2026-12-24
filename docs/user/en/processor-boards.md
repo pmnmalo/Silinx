@@ -13,7 +13,7 @@ New Project's **Single device** card asks the **Device Type**; each lists its bo
 
 | Device Type | Boards | Its program | Built by | Run in Silinx by |
 |---|---|---|---|---|
-| **Arduino** | Arduino Uno, Arduino Nano, Arduino Mega 2560 | an Arduino sketch (`.ino`, C or C++), or AVR assembly | Silinx's avr-gcc (Arduino's own, downloaded on first use, nothing to install), or arduino-cli when Toolchain Settings name it | avr8js: the ATmega328P at 16 MHz, the Mega's ATmega2560 |
+| **Arduino** | Arduino Uno, Arduino Nano, Arduino Mega 2560, Arduino Leonardo | an Arduino sketch (`.ino`, C or C++), or AVR assembly | Silinx's avr-gcc (Arduino's own, downloaded on first use, nothing to install), or arduino-cli when Toolchain Settings name it | avr8js: the ATmega328P at 16 MHz, the Mega's ATmega2560, the Leonardo's ATmega32U4 |
 | **PIC24** | Explorer 16/32 (PIC24FJ1024GB610) | C or assembly (`.c`, `.s`, `.asm`), or a `.hex` | Silinx's XC16 | Silinx's own PIC24 emulator (the `silinx-pic24` package), with the board's LCD, LEDs, buttons and potentiometer |
 | **Raspberry Pi Pico** | Pico, Pico W, Pico 2, Pico 2 W | MicroPython, or CircuitPython (the Pico and the Pico 2); or C (the Pico and the Pico W) | nothing to build; C: clang (in the browser too), its `.hex` | rp2040js on MicroPython's or CircuitPython's own firmware, or on your C's, its pins, UART, SPI and I²C (the Pico 2's RP2350 on its own emulator, silinx-cortexm) |
 | **ESP32** | ESP32 DevKitC, ESP32-C3-DevKitM-1, ESP32-S3-DevKitC-1 | MicroPython; or C (the ESP32-C3) | nothing to build; C: clang (in the browser too), its `.hex` | MicroPython in WebAssembly, its `machine`'s pins, UART, SPI and I²C; the ESP32-C3's C on Silinx's RISC-V emulator, its pins and UARTs |
@@ -114,6 +114,13 @@ more timers. A sketch for the Uno runs on it as it is when it uses the pins by t
 moves is the hardware behind them: D13 is PB7, not PB5; SPI is on D50 to D53 and `Wire` on D20 (SDA) and D21 (SCL). A program
 that writes `PORTB` or `TCCR1A` itself, or in assembly, is rewritten for its chip. After a watchdog reset its bootloader takes 0.84 s
 before the program starts again.
+
+**The Arduino Leonardo** has an ATmega32U4, whose own USB is its `Serial`: no other chip stands between it and the computer. On the
+bench the computer is there from the start with the port open, so `while (!Serial)` goes on after some 40 ms, and what the sketch
+prints shows in the board's *Serial (USB)* terminal; it has no baud. D0 and D1 are another port, `Serial1`. Its SPI is on the ICSP
+header alone (MISO, SCK, MOSI: the six pins on its right edge), its `Wire` on D2 (SDA) and D3 (SCL), and D4, D6, D8, D9, D10 and D12
+are analog inputs too (`A6` to `A11`). Its LED L is PC7, for a program that writes the ports itself. `Keyboard` and `Mouse` are not
+simulated: nothing reads what they send.
 
 The watchdog also wakes a sleeping program by its interrupt (`WDIE`, `ISR(WDT_vect)`), from power-down too.
 

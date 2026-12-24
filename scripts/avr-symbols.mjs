@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 // An AVR chip's names for Silinx's AVR assembler (#5933, #10121: core/avr-asm.js), made from avr-libc's device header
 // (avr/include/avr/iom328p.h, Atmel's; iom2560.h and the iomxx0_1.h it includes; under the BSD licence its notice states:
-// kept in the file written) into core/avr-m328p.js, core/avr-m2560.js: its registers (an I/O register at its I/O address, as avrasm2's m328Pdef.inc gives it; one
+// kept in the file written) into core/avr-m328p.js, core/avr-m2560.js, core/avr-m32u4.js: its registers (an I/O register at its I/O address, as avrasm2's m328Pdef.inc gives it; one
 // past the I/O space at its data address), their bits, its vectors (`<name>addr`, a word address: INT0addr) and its
 // memory's sizes (RAMEND, FLASHEND, E2END…). Run again when the header changes:
 //
 //   node scripts/avr-symbols.mjs ATmega328P <path to iom328p.h> > core/avr-m328p.js
 //   node scripts/avr-symbols.mjs ATmega2560 <path to iom2560.h> <path to iomxx0_1.h> > core/avr-m2560.js
+//   node scripts/avr-symbols.mjs ATmega32U4 <path to iom32u4.h> > core/avr-m32u4.js
 import fs from 'node:fs';
 
 const [chip, ...files] = process.argv.slice(2);
@@ -17,9 +18,13 @@ const notices = [...new Set([...text.matchAll(/\/\*\s*(Copyright[\s\S]*?)\*\//g)
 const names = files.map((f) => `avr/include/avr/${f.split('/').pop()}`).join(' and '), def = `m${chip.slice(6)}def.inc`;
 const num = (s) => (/^0x/i.test(s) ? parseInt(s, 16) : /^\d+$/.test(s) ? parseInt(s, 10) : null);
 const regs = {}, bits = {}, other = {};
+// (the memory's ends, some headers' as (0x100) or (RAMSTART + RAMSIZE - 1): sums of numbers and of names before them)
+const ENDS = /^(RAMSTART|RAMSIZE|RAMEND|XRAMEND|E2END|E2PAGESIZE|FLASHEND|SPM_PAGESIZE)$/, ends = {};
+const end = (s) => s.replace(/[()]/g, '').split(/\s*(?=[+-])/).reduce((n, x) => { const m = /^([+-]?)\s*(\w+)$/.exec(x); return n + (m?.[1] === '-' ? -1 : 1) * (num(m?.[2] ?? '') ?? ends[m?.[2]] ?? NaN); }, 0);
 let vectors = {};
 for (const [, name, value] of text.matchAll(/^#[ \t]*define[ \t]+(\w+)[ \t]+([^\n/]*?)[ \t]*(?:\/\*.*)?$/gm)) {
   let m;
+  if (ENDS.test(name) && value.startsWith('(') && Number.isFinite(end(value))) { ends[name] = end(value); if (!/^RAMS/.test(name)) other[name] = ends[name]; }
   // (_SFR_IO8's argument is the I/O address, in and out's, as avrasm2 names it: its data address is 0x20 more)
   if ((m = /^_SFR_IO(?:8|16)\((0x[0-9A-F]+)\)$/i.exec(value))) regs[name] = num(m[1]);
   else if ((m = /^_SFR_MEM(?:8|16)\((0x[0-9A-F]+)\)$/i.exec(value))) regs[name] = num(m[1]);
