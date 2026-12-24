@@ -3,7 +3,7 @@
 // with no Xilinx tool (packages/silinx-fpga/research/s3e-route/open-flow.mjs). That the .bit equals ISE's needs ISE:
 // npm run check:open-flow (see README, For developers).
 // The rest of the open flow on the Spartan-3E, in files of their own run beside this one (#3124):
-// test/open-flow-features.test.js, open-flow-io.test.js, open-flow-clocks.test.js; their helpers in open-flow-lib.mjs.
+// test/open-flow-features.test.js, open-flow-io.test.js, open-flow-io-clocks.test.js, open-flow-clocks.test.js; their helpers in open-flow-lib.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
