@@ -492,19 +492,23 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
     await trustRecords.migrateOnce(folder(), () => S().list());
     trustRecords.record(folder(), name);
   };
+  // the project's files as they are listed: build/'s, a run's outputs, never (difference 14, #9761), as the local server's
+  const inBuild = f => f.startsWith('build/');
+  const treeOf = files => Object.keys(files).filter(f => !inBuild(f)).sort();
   // the project, as it is loaded now, as core/project-read.js reads one
   const placeOf = async name => {
     const p = await loaded(name);
     return {
       fail: refusal,
       names: onceListed(namesOf(p.files)),
-      // (a workspace folder's as it is on the disk now, as the local server reads it; build/'s and a hidden one as before)
+      // (a workspace folder's as it is on the disk now, as the local server reads it; build/'s, which no walk reads, from there too)
       text: async key => {
+        if (inBuild(key) && S().current) return S().readText(name, key);
         const t = p.files[key], now = S().current && listed(key) ? await S().current(name, key) : t;
         return now == null || !sameText(now, t) ? now : t;
       },
       // (a workspace folder's file; the browser's storage keeps text only)
-      bytes: async key => (p.files[key] === undefined ? null : await S().readBinary(name, key)
+      bytes: async key => (p.files[key] === undefined && !(inBuild(key) && await kindOf(name, p)(key) === 'file') ? null : await S().readBinary(name, key)
         || fail(`${key}: the browser's storage keeps text files only: an .elf needs a workspace folder (File ▸ Open Workspace Folder…), or give the firmware's .hex`)),
     };
   };
@@ -612,7 +616,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
       let moved = null;
       if (p && !asIs) {
         const r = await (await import('../../core/project-open.js')).openMigration({
-          name, project: p.json, files: Object.keys(p.files),
+          name, project: p.json, files: treeOf(p.files),
           read: async (f) => p.files[f] ?? '',
           older: async () => olderProject((await S().load(name).catch(() => null))?.json),
           // (its format as stored, #7426: its layout's migration by it)
@@ -626,11 +630,11 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
           writeProject: (j, o) => saveJson(name, j, o), writeFile: (f, t) => S().writeFile(name, f, t),
           renameFile: (from, to) => ops.renameFile(name, from, to), deleteFile: (f) => S().removePath(name, f),
           // (the project as it is now, after a step of the opening: #8302's constraints step in the same opening)
-          refresh: async () => { const q = await loaded(name, { fresh: true }); return { project: q.json, files: Object.keys(q.files), read: async (f) => q.files[f] ?? '' }; },
+          refresh: async () => { const q = await loaded(name, { fresh: true }); return { project: q.json, files: treeOf(q.files), read: async (f) => q.files[f] ?? '' }; },
         }).catch(async e => { if (!e?.unsettled) throw e; p = await loaded(name, { fresh: true }); return null; });   // (no version kept, the project changing: migrated at its next opening, #9931)
         if (r && !r.refused) { moved = r.moved ?? null; p = await loaded(name, { fresh: true }); }
       }
-      return revs.mark({ ...clone(p.json), fileTree: Object.keys(p.files).sort(), ...(moved ? { moved } : {}) }, p.json);
+      return revs.mark({ ...clone(p.json), fileTree: treeOf(p.files), ...(moved ? { moved } : {}) }, p.json);
     },
     // (ifMatch: over the revision read only, its etagOf, else a 412 with the current one, as the local server's, #4726)
     saveProject: async (name, pj, { ifMatch = null } = {}) => {
