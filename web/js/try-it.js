@@ -18,13 +18,31 @@ const AS = 'Try it';
 /** The checks before a run (the Board Emulator's, #8051 phase 4): savedFirst, then checkedModules. Whether it runs. */
 const tryChecks = async (nodes) => await savedFirst() && checkedModules(nodes);
 
-/** The open documents saved, the drawings' missing code made: what a run changes of the design itself, before it takes the
- *  design as run (#10135). Whether they were saved. */
+/** The open documents saved, what another program changed read (#10378), the drawings' missing code made: what a run
+ *  changes of the design itself, before it takes the design as run (#10135). Whether they were saved. */
 export async function savedFirst() {
   const { saveAll } = await import('./processes.js');
   if (!await saveAll()) return false;
-  await (await import('./drawing-check.js')).drawingsBeforeFlow();
+  // (at once, both of the disk: a slow link's round trips not one after the other; code written, the project read again by it)
+  const [r, changed] = await Promise.all([(await import('./drawing-check.js')).drawingsBeforeFlow(), changedOnDisk()]);
+  if (!r?.written.length && changed()) await (await import('./project.js')).reloadProject();
   return true;
+}
+
+// the project's sources and drawings read from the disk (#10378) -> whether one is not as the page has it: saved by
+// another program and Try it pressed before the page is told (web/js/project-watch.js), the source of before ran, and the
+// change, told later, was one of the design. The open documents and the console's line are the notice's, as it comes. A
+// project followed: its files are its owner's
+async function changedOnDisk() {
+  const { api } = await import('./api.js');
+  const { designState } = await import('./state-design.js');
+  await (await import('./project.js')).currentProject().catch(() => {});
+  const name = S.project?.name;
+  if (!name || api.following) return () => false;
+  const [sources, drawings] = await Promise.all([api.sources(name).catch(() => null),
+    Promise.all(Object.keys(designState.viewTexts || {}).map(async (f) => [f, await api.readFile(name, f).catch(() => null)]))]);
+  const list = (l) => JSON.stringify(l.filter((s) => !s.view).map((s) => [s.path, s.text]));
+  return () => !!sources && S.project?.name === name && (list(sources) !== list(designState.sources) || drawings.some(([f, t]) => t !== null && t !== designState.viewTexts?.[f]));
 }
 
 /** Each FPGA that runs (`nodes`: { id, module }) through its module's Check Syntax (its errors said there), its device's own
