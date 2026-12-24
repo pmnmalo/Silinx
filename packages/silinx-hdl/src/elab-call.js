@@ -291,7 +291,10 @@ export function pickOverload(E, entry, rawArgs, loc) {
   if (!entry.alts) return entry;
   let acts;
   try {
-    acts = rawArgs.map(a => (a == null ? null : { named: a.named, n: bindExpr(E, a.named !== undefined ? a.value : a, null, loc) }));
+    acts = rawArgs.map(a => {
+      const x = a?.named !== undefined ? a.value : a;
+      return a == null ? null : x.op === 'aggregate' ? { named: a.named, items: x.items } : { named: a.named, n: bindExpr(E, x, null, loc) };
+    });
   } catch (e) {
     if ((e instanceof ElabError || e instanceof SimError) && !e.callNesting) return entry;
     throw e;
@@ -309,8 +312,32 @@ export function pickOverload(E, entry, rawArgs, loc) {
       default: return true;
     }
   };
+  // an aggregate, by its items (#10468): each an element's value of an array, a field's of a record, a bit of a vector
+  const own = new Map();   // (an item's expression -> its node, with no context's type; null: it has none of its own)
+  const itemFits = (x, pt, strict) => {
+    if (x.op === 'aggregate') return aggFits(x.items, pt, strict);
+    if (!own.has(x)) { let n = null; try { n = bindExpr(E, x, null, loc); } catch (e) { if (!(e instanceof ElabError || e instanceof SimError) || e.callNesting) throw e; } own.set(x, n); }
+    const n = own.get(x);
+    return !n || (isChar(x) && (pt.char || (pt.kind === 'logic' && pt.scalar))) || fitsType(n, pt, strict);
+  };
+  const aggFits = (items, pt, strict) => {
+    const open = items.some(i => i.choices?.includes('others')), choices = items.flatMap(i => i.choices ?? [null]), F = pt.fields;
+    if (F) {
+      const at = (c, k) => (c === null ? F[k] : F.find(f => f.name === c.name)), given = choices.map((c, k) => (c === 'others' ? null : at(c, k)));
+      if (choices.some((c, k) => c !== 'others' && !given[k]) || (!open && choices.length !== F.length)) return false;
+      let k = 0;
+      return items.every(i => (i.choices ?? [null]).every(c => {
+        const f = given[k++];
+        return (c === 'others' ? F.filter(x => !given.includes(x)) : [f]).every(x => itemFits(i.value, x.t, strict));
+      }));
+    }
+    if (pt.kind !== 'array' && (pt.kind !== 'logic' || pt.scalar)) return false;
+    if (pt.unconstrained ? open : !open && !choices.some(c => c?.range) && choices.length !== (pt.kind === 'array' ? pt.len : pt.w)) return false;
+    return items.every(i => itemFits(i.value, pt.kind === 'array' ? pt.elem : BIT, strict));
+  };
+  const isChar = x => !!(x && ((x.op === 'str' && x.char) || (x.op === 'lit' && x.scalar && x.ch)));
   // a character literal ('q') is a character, not a one-character string (it binds as either)
-  const charLit = k => { const r = rawArgs[k]; const x = r && r.named !== undefined ? r.value : r; return !!(x && ((x.op === 'str' && x.char) || (x.op === 'lit' && x.scalar && x.ch))); };
+  const charLit = k => { const r = rawArgs[k]; const x = r && r.named !== undefined ? r.value : r; return isChar(x); };
   const fits = (alt, strict) => {
     const ps = alt.decl.params, used = new Set();
     if (acts.length > ps.length) return false;
@@ -323,7 +350,7 @@ export function pickOverload(E, entry, rawArgs, loc) {
       let pt;
       try { pt = elabType(alt.E, ps[i].type, true); } catch { return false; }
       if (charLit(k)) { if (pt.char) continue; if (pt.kind === 'str' && strict) return false; }
-      if (!fitsType(a.n, pt, strict)) return false;
+      if (a.items ? !aggFits(a.items, pt, strict) : !fitsType(a.n, pt, strict)) return false;
     }
     return ps.every((p, i) => used.has(i) || p.default);
   };
