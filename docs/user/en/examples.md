@@ -78,6 +78,9 @@ LEDs and the 4-digit display are the design's.
 | **lock-fpga** | VHDL, Verilog, schematics, a state diagram, a truth table, a Petri net, an ASM chart, C and C++ | a combination lock made of every kind of source at once: the code 2 0 2 6, a penalty after a wrong digit, the alarm after the third |
 | **selftest-fpga** | VHDL | the board itself checked: each switch on its LED, every LED and segment lit, then one at a time, the digits counting 0 to F; the buttons choose the test |
 
+On a board that has not all an FPGA example uses (a Tang Nano 20K has no switches and no 7-segment display), the new project's
+bench has the missing parts beside the board, wired to its header pins; Try it on the bench shows and uses them.
+
 They run on every board of the Silinx toolchain: the Basys2-100 / 250 and Nexys2-500 / 1200 (Spartan-3E), the Nexys3
 and the Atlys (Spartan-6), the iCEBreaker, the ULX3S, the OrangeCrab (its display, LEDs, switches and buttons on its Feather headers; led<2..7>, btn<2..3>, sw<4..7> and the UART warned), the Colorlight i5 (its LEDs, display, switches and buttons on its extension
 board's Pmods), the STEP-MXO2 and the MachXO3LF Starter Kit, the CrossLink-NX Evaluation Board (on its Raspberry Pi header and its Pmods), the Certus-NX Versa (on its own switches, buttons and UART and its Pmods), the Tang Nano 9K, the Tang Nano 20K (not vga nor micro80), the Tang Nano 4K (on its headers and its keys; not isqrt, uart nor micro80), the Tang Nano 1K (on its headers, its keys and its RGB LED; not isqrt, uart nor micro80), the Tang Primer 20K (on its Dock's Pmods), the Tang Primer 25K (on its Dock's Pmods and header J3; not micro80), the GateMate evaluation board, the Basys 3 and

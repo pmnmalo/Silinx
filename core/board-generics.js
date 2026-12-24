@@ -50,7 +50,7 @@ const valueOf = (text) => {
 
 /** How many of an example's eight LEDs, `led<0>` up, its moving light has on the board (#10321), as boardAutoAssign places
  *  them: the board's own when they are four or more; with fewer, all eight where its headers take the others (a
- *  breadboard's), else those it has; undefined with no LEDs. */
+ *  breadboard's, which its bench gets: core/board-example-bench.js, #10324), else those it has; undefined with no LEDs. */
 export function boardLedCount(resolved) {
   const res = resolved?.resources || [], led = resourceOf(res, 'led', 'LEDs');
   const own = (led?.first && res.find(r => r.name === led.first)) || led;

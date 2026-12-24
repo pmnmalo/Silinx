@@ -390,7 +390,9 @@ export const PROJECT_TOOLS = [
       const pj = await P.readProject(name), opens = firstDocument(await P.fileTree(name), { top: pj.top, circuitProject: noDevice(pj) });
       // (no board: its bench's chip and the parts around it said, #6898)
       // (its pins chosen by Silinx on another package, #8049: its constraints' header says so)
-      const chip = none ? (await import('../core/chip-bench.js')).chipBenchLine(JSON.parse(await P.readFile(name, BENCH_PATH).catch(() => 'null')), pj.constraints ? await P.readFile(name, pj.constraints).catch(() => null) : null) : null;
+      const chip = none ? (await import('../core/chip-bench.js')).chipBenchLine(JSON.parse(await P.readFile(name, BENCH_PATH).catch(() => 'null')), pj.constraints ? await P.readFile(name, pj.constraints).catch(() => null) : null)
+        // (a board's, with the parts it lacks: said too, #10324)
+        : pj.board ? (await import('../core/board-example-bench.js')).boardBenchLine(JSON.parse(await P.readFile(name, BENCH_PATH).catch(() => 'null'))) : null;
       // (on a board: the ports it has no part for, left unconnected, said, #8356, as New Project's)
       const pins = pj.board ? await newProjectPins(name, pj) : [];
       return { text: `Project '${name}' made from the example ${example}: ${heldText(pj) ?? `top ${pj.top}, ${pj.board || 'no board'} (${pj.device.part}${pj.device.package}${pj.device.speed})`}.${chip ? ` ${chip[0].toUpperCase()}${chip.slice(1)}.` : ''}${opensText(opens)}${UNTRUSTED}${[...inLanguage.lines, ...pins].map((l) => `\n${l}`).join('')}`, data: { project: name, top: pj.top, simTop: pj.simTop || null, board: pj.board, device: pj.device, language: languageOf(pj), warnings: [...inLanguage.warnings, ...pins], opens, trusted: false } };

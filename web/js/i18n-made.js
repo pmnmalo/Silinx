@@ -23,6 +23,8 @@ const BENCH_REST = [
     '; os seus pinos escolhidos pelo Silinx entre os pinos de E/S livres do $1 (os do exemplo são os do dispositivo da sua própria placa), escritos nas suas restrições: mude-os no Planeamento de Pinos de E/S'],
 ];
 
+const LACKED = { switches: 'interruptores', buttons: 'botões', 'a 7-segment display': 'um mostrador de 7 segmentos' };   // (LEDs: the same)
+
 export const MADE_PT = {
   "Projects are now kept in this browser's storage.": 'Os projetos ficam agora no armazenamento deste navegador.',
   // (the browser edition's projects, where they are kept: web/js/storage-choice.js, storage-persist.js, #9860)
@@ -125,6 +127,10 @@ export const MADE_PT_PATTERNS = [
     (m, p, ex, l, own, n) => `${NAMED(p)}feito a partir do exemplo ${ex} em ${l}, a Linguagem Preferida do projeto (a do exemplo: ${own})${n ? `; ${n} desenho(s) gerado(s) de novo nela` : ''}.`],
   [/^(?:(.+?): )?its HDL written by hand stays as the example has it: (.+); new sources are (.+)\.$/,
     (m, p, l, lang) => `${NAMED(p)}o seu HDL escrito à mão fica como o exemplo o tem: ${l.split('; ').map((x) => x.replace(/ in ([^,]+)$/, ' em $1')).join('; ')}; as fontes novas são em ${lang}.`],
+  // (an FPGA example's bench on a board that lacks some of what it uses, #10324: core/board-example-bench.js boardBenchLine)
+  [/^(?:(.+?): )?its bench bench\.circ\.json: the (.+?) and, wired to its header pins, what the example uses and the board lacks: (.+)\.$/,
+    (m, p, board, l) => `${NAMED(p)}a sua bancada bench.circ.json: a ${board} e, ligado aos pinos dos seus conectores, o que o exemplo usa e a placa não tem: ${l.split(', ').map((x) => LACKED[x] ?? x).join(', ')}.`],
+  [/^its bench bench\.circ\.json: the (.+?) alone, which has all the example uses\.$/, 'a sua bancada bench.circ.json: só a $1, que tem tudo o que o exemplo usa.'],
   [/^(?:(.+?): )?its bench bench\.circ\.json: the (.+?) and around it (\d+) part\(s\) on its ports, as a board would give them(.*)\.$/,
     (m, p, chip, n, rest) => `${NAMED(p)}a sua bancada bench.circ.json: o ${chip} e, à sua volta, ${n} componente(s) nas suas portas, como uma placa os daria${BENCH_REST.reduce((r, [re, to]) => r.replace(re, to), rest)}.`],
 ];

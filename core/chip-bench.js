@@ -22,8 +22,8 @@ const CLOCK = /^(m?clk|clock|sys_?clk|clk_?in|osc)$/i;
 const BUTTON = /^(btn|buttons?|keys?|push|rst|reset)/i;
 const SEGMENTS = /^(seg|sseg|segs|segments)$/i, DOT = /^dp$/i, DIGITS = /^(an|anodes?)$/i;
 // a 7-segment display's pins (core/circuit-parts.js sevenSeg): a…g, DP, its common
-const SEG_PIN = { a: 7, b: 6, c: 4, d: 2, e: 1, f: 9, g: 10, dp: 5 };
-const COM = 8;
+export const SEG_PIN = { a: 7, b: 6, c: 4, d: 2, e: 1, f: 9, g: 10, dp: 5 };
+export const COM = 8;
 // (the header that says a constraints file's pins Silinx's default ones, #8049)
 const CHOSEN = 'Pins chosen by Silinx';
 /** The levels of a bench's parts, active high, as the top's generics' defaults (core/board-generics.js). */
@@ -34,6 +34,17 @@ export function portBits(p) {
   if (p.msb == null && !(p.width > 1)) return [{ key: p.name, label: p.name }];
   const a = p.msb ?? p.width - 1, b = p.lsb ?? 0;
   return Array.from({ length: Math.abs(a - b) + 1 }, (_, k) => Math.min(a, b) + k).map((i) => ({ key: `${p.name}<${i}>`, label: `${p.name}[${i}]` }));
+}
+
+/** The wires that join the pins `pins` (their numbers) of each display of `shown` (seg7 parts, 7 apart, left to right) to the
+ *  one before's: [[[x, y], …], …]. */
+export function chainDigits(shown, pins) {
+  return shown.slice(1).flatMap((d) => pins.map((n) => {
+    const { x: px, y: py } = partPins(d).find((p) => p.n === n);
+    // (a jog of its own row, above the top row or below the bottom one)
+    const jog = py === d.y ? py + 1 + (px - d.x) : py - 1 - (px - d.x);
+    return [[px, py], [px, jog], [px - 7, jog], [px - 7, py]];
+  }));
 }
 
 /**
@@ -95,11 +106,8 @@ export function chipCircuit(chip, ports, locs) {
       const x = xD + 7 * k;
       parts.push({ id: id('DS'), type: 'seg7-ca', x, y: yB, label: `digit${k}` });
       for (const l of lines) {
-        const [px, py] = pinOf(x, l.pin);
-        if (!k) { toChip([px, py], l.key, l.label, -2 - r); continue; }
-        // (a jog of its own row, above the top row or below the bottom one)
-        const jog = py === yB ? py + 1 + (px - x) : py - 1 - (px - x);
-        wire('blue', [px, py], [px, jog], [px - 7, jog], [px - 7, py]);
+        if (!k) toChip(pinOf(x, l.pin), l.key, l.label, -2 - r);
+        else for (const points of chainDigits([parts.at(-2), parts.at(-1)], [l.pin])) wire('blue', ...points);
       }
       toChip(pinOf(x, COM), b.key, b.label, -2 - r);
     });

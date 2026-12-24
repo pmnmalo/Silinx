@@ -1,0 +1,259 @@
+// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// An FPGA example on a board that lacks some of what it uses (#10324, core/board-example-bench.js): its bench the board and the
+// missing LEDs, switches, buttons and displays, each on the header pin the board's constraints give its port, at the level the
+// top reads; none for what the board has; the server's, the browser edition's and the MCP's the same; tried on the bench.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { exampleBoardBench, boardBenchLine, untouchedBench, benchMadeAgain } from '../core/board-example-bench.js';
+import { circuitNets } from '../core/circuit-net.js';
+import { checkCircuit } from '../core/circuit-check.js';
+import { partDefOf } from '../core/circuit-parts.js';
+import { BOARDS, resolveBoard } from '../core/devices.js';
+import { browserStore, projectOps } from '../web/js/project-store.js';
+import { memStorage } from './fixtures/mem-storage.js';
+import { scratchEnv } from './server-helpers.js';
+
+const ROOT = path.join(import.meta.dirname, '..');
+function example(name) {
+  const dir = path.join(ROOT, 'examples', name), ex = JSON.parse(fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8')), files = {};
+  for (const f of [...ex.files.map((x) => x.path), ex.constraints]) { try { files[f] = fs.readFileSync(path.join(dir, f), 'utf8'); } catch { /* none */ } }
+  return { ex, files };
+}
+const benchOf = async (name, board) => { const { ex, files } = example(name), t = await exampleBoardBench({ ...ex, board, device: resolveBoard(board).device }, files); return t && JSON.parse(t); };
+const count = (m) => { const n = {}; for (const p of m?.parts ?? []) if (p.id !== 'F1') n[p.type] = (n[p.type] ?? 0) + 1; return n; };
+/** The names on the net of a part's pin: the board's pins (J5_11, GND), else part.pin. */
+const netOf = (m, ref) => { const { nets, pinNet } = circuitNets(m); return nets[pinNet.get(ref)].pins.map((q) => (q.part === 'F1' ? q.name : `${q.part}.${q.name}`)).sort(); };
+const idOf = (m, label) => m.parts.find((p) => p.label === label).id;
+
+let tmp, P, call;
+before(async () => {
+  tmp = await scratchEnv('silinx-board-example-bench-');
+  P = await import('../server/projects.js');
+  const { handle } = await import('../server/mcp.js');
+  let id = 0;
+  call = async (name, args) => { const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result; assert.equal(r.isError, false, r.content[0].text); return { text: r.content[0].text, data: r.structuredContent }; };
+});
+after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+
+test('#10324 blinky on the Tang Nano 20K: its switches and its display on J5 and J6, on the pins of Sipeed\'s schematic; its LEDs and buttons the board\'s', async () => {
+  const m = await benchOf('blinky-fpga', 'tangnano20k');
+  assert.deepEqual(count(m), { 'logic-switch': 4, 'seg7-ca': 4, 7404: 1 });
+  // (powered from the board's 3V3 and GND, no supply)
+  const u = m.parts.find((p) => p.type === '7404').id;
+  assert.deepEqual([netOf(m, `${u}.14`).includes('3V3'), netOf(m, `${u}.7`).includes('GND')], [true, true]);
+  // (an on 42, 41, 56, 54: J5's pins 5 to 8, each through an inverter to its digit's common anode)
+  for (const [k, pin] of ['J5_5', 'J5_6', 'J5_7', 'J5_8'].entries()) {
+    const out = netOf(m, `${idOf(m, `digit${k}`)}.8`).find((q) => q.startsWith(`${u}.`)), n = Number(/(\d)Y$/.exec(out)[1]);
+    assert.deepEqual(netOf(m, `${u}.${{ 1: 1, 2: 3, 3: 5, 4: 9, 5: 11, 6: 13 }[n]}`), [pin, `${u}.${n}A`], `digit${k}`);
+  }
+  // (digit 0 the rightmost)
+  const x = [0, 1, 2, 3].map((k) => m.parts.find((p) => p.label === `digit${k}`).x);
+  assert.deepEqual([...x].sort((a, b) => b - a), x);
+});
+
+test('#10324 blinky on every board: each part on one header pin, no two pins of the board joined, no port of the board\'s own given one, the bench clean', async () => {
+  for (const b of BOARDS) {
+    const m = await benchOf('blinky-fpga', b.id);
+    if (!m) continue;
+    assert.deepEqual(checkCircuit(m).filter((d) => d.severity !== 'info').map((d) => d.message), [], b.id);
+    // (no supply's + on an input's pin, nor on a button's or a switch's: 5 V is not for an FPGA's pin)
+    for (const p of m.parts.filter((q) => ['spdt', 'button'].includes(q.type))) for (const { n } of partDefOf(p).pins) if (m.parts.some((q) => q.id === 'P1')) assert.ok(!netOf(m, `${p.id}.${n}`).includes('P1.+'), `${b.id} ${p.label}`);
+    const { nets } = circuitNets(m), defs = partDefOf(m.parts[0]).pins, supply = new Set(defs.filter((p) => p.supply).map((p) => p.n));
+    for (const n of nets) {
+      const io = n.pins.filter((q) => q.part === 'F1' && !supply.has(q.n) && defs.find((p) => p.n === q.n)?.loc);
+      assert.ok(new Set(io.map((q) => defs.find((p) => p.n === q.n).loc)).size <= 1, `${b.id}: ${io.map((q) => q.name)}`);
+    }
+    for (const p of m.parts.filter((q) => /^(sw|btn|led)/.test(q.label ?? ''))) {
+      const signal = { 'logic-switch': [1], spdt: [2], button: [2], led: [1, 2] }[p.type].flatMap((n) => netOf(m, `${p.id}.${n}`)).filter((q) => !/\.|^(3V3|GND)$/.test(q));
+      assert.equal(new Set(signal).size, 1, `${b.id} ${p.label}: ${signal}`);
+    }
+  }
+});
+
+test('#10324 what each board lacks: all on a Tang Primer 25K, two switches and two digits on an Arty Z7, nothing on a Basys2, a Nexys2 or a Nexys3', async () => {
+  assert.deepEqual(count(await benchOf('blinky-fpga', 'tangprimer25k')), { 'logic-switch': 4, button: 2, 'pull-down': 2, led: 8, 'seg7-ca': 4, 7404: 1 });
+  const z = await benchOf('blinky-fpga', 'arty-z7');
+  assert.deepEqual(count(z), { 'logic-switch': 2, 'seg7-ca': 2, 7404: 1 });
+  assert.deepEqual(z.parts.filter((p) => /^sw/.test(p.label ?? '')).map((p) => p.label), ['sw2', 'sw3']);   // (the board's own the first two)
+  for (const b of ['basys2', 'nexys2', 'nexys3']) assert.equal(await benchOf('blinky-fpga', b), null, b);
+  assert.equal((await benchOf('blinky-fpga', 'cmod-a7')).parts.some((p) => p.type === 'supply'), true);   // (no 3V3 on its headers)
+  assert.equal((await benchOf('blinky-fpga', 'cmod-a7')).parts.filter((p) => p.type === 'led').length, 6);   // (two its own)
+});
+
+test('#10324 none made: no board, a top that does not elaborate, no top', async () => {
+  const { ex, files } = example('blinky-fpga'), nano = { ...ex, board: 'tangnano20k', device: resolveBoard('tangnano20k').device };
+  assert.equal(await exampleBoardBench({ ...nano, board: null }, files), null);
+  assert.equal(await exampleBoardBench({ ...nano, top: null }, files), null);
+  assert.equal(await exampleBoardBench(nano, { ...files, 'src/top.vhd': 'entity top is' }), null);
+});
+
+test('#10324 New Project: the server\'s and the browser edition\'s bench the same; the MCP says it; a board with all of it, its board alone', async () => {
+  const { text } = await call('new_project_from_example', { name: 'Srv', example: 'blinky-fpga', board: 'tangnano20k' });
+  const line = 'its bench bench.circ.json: the Sipeed Tang Nano 20K and, wired to its header pins, what the example uses and the board lacks: switches, a 7-segment display';
+  assert.ok(text.includes(`I${line.slice(1)}.`), text);
+  const { ex, files } = example('blinky-fpga'), store = browserStore(memStorage()), ops = projectOps(() => store, { 'blinky-fpga': { json: ex, files } });
+  await ops.create({ name: 'Web', template: 'blinky-fpga', board: 'tangnano20k', device: resolveBoard('tangnano20k').device });
+  const web = JSON.parse((await store.load('Web')).files['bench.circ.json']), srv = JSON.parse(await P.readFile('Srv', 'bench.circ.json'));
+  assert.deepEqual([web.parts.slice(1), web.wires], [srv.parts.slice(1), srv.wires]);
+  assert.deepEqual([web.parts[0].type, web.parts[0].label], ['fpga-tangnano20k', 'tangnano20k']);
+  assert.equal(`${boardBenchLine(web)}`, line);
+  const own = await call('new_project_from_example', { name: 'Own', example: 'blinky-fpga' });
+  assert.doesNotMatch(own.text, /the board lacks/);
+  assert.deepEqual(JSON.parse(await P.readFile('Own', 'bench.circ.json')).parts.map((p) => p.type), ['fpga-basys2']);
+  assert.equal(boardBenchLine(JSON.parse(await P.readFile('Own', 'bench.circ.json'))), null);
+});
+
+// the bench tried: what its parts show, its switches and buttons used
+let made = 0;
+async function tried(name, board, ms, set = {}) {
+  const project = `T${++made}`;
+  await call('new_project_from_example', { name: project, example: name, board });
+  const m = JSON.parse(await P.readFile(project, 'bench.circ.json'));
+  const controls = Object.entries(set).map(([label, on]) => ({ node: 'bench', control: idOf(m, label), on, at_ns: 1000 }));
+  const r = await call('try_it', { project, bench: true, time_ns: ms * 1e6, controls });
+  assert.deepEqual([r.data.warnings, r.data.errors], [[], []], `${name} on ${board}`);
+  return { m, lit: new Set((/bench's circuit: lit ([^\n]*)\./.exec(r.text)?.[1] ?? '').split(' ').filter((x) => x && x !== 'none')), text: r.text };
+}
+
+test('#10324 blinky tried on the bench: the display\'s zeros on the Tang Nano 20K; the first LED on the 9K, the 25K', async () => {
+  const nano = await tried('blinky-fpga', 'tangnano20k', 3);
+  assert.deepEqual([...nano.lit].map((x) => x.replace(/^digit\d_/, '')).sort(), ['a', 'b', 'c', 'd', 'e', 'f'], nano.text);
+  for (const b of ['tangnano9k', 'tangprimer25k']) assert.deepEqual([...(await tried('blinky-fpga', b, 1)).lit].filter((x) => /^led/.test(x)), ['led[0]'], b);
+});
+
+// a button's levels: from the board's 3V3, pulled down when released; to GND, pulled up, where BTN_LOW (the Tang Nano 4K)
+test('#10324 a button at the level the top reads: pressed \'1\' on the Tang Primer 25K, \'0\' on the Tang Nano 4K', async () => {
+  for (const [board, rail, pull] of [['tangprimer25k', '3V3', 'pull-down'], ['tangnano4k', 'GND', 'pull-up']]) {
+    const m = await benchOf('blinky-fpga', board), b = idOf(m, 'btn[0]');
+    assert.ok(netOf(m, `${b}.1`).includes(rail), `${board}: ${netOf(m, `${b}.1`)}`);
+    const pulls = netOf(m, `${b}.2`).filter((q) => /^R/.test(q)).map((q) => m.parts.find((p) => p.id === q.split('.')[0]).type);
+    assert.deepEqual(pulls, [pull], board);
+  }
+});
+
+// gates-fpga: its LEDs tell the primes among the numbers on its four switches (2, 3, 5, 7, 11, 13): its bench's switches set to a number
+const PRIMES = [2, 3, 5, 7, 11, 13];
+test('#10324 gates tried on the bench: its LEDs lit for the primes its switches give, on three boards', async () => {
+  for (const board of ['tangnano9k', 'tangprimer20k', 'machxo3-sk']) {
+    const bench = await benchOf('gates-fpga', board), sw = bench.parts.filter((p) => /^sw/.test(p.label ?? ''));
+    assert.equal(sw.length, 4, board);
+    const bit = (p) => 1 << Number(/\d+/.exec(p.label)[0]);
+    for (const n of [0, 2, 5, 6, 13]) {
+      const r = await tried('gates-fpga', board, 0.1, Object.fromEntries(sw.map((p) => [p.label, !!(n & bit(p))])));
+      assert.equal(r.lit.size > 0, PRIMES.includes(n), `${board}: ${n}: ${[...r.lit]}`);
+    }
+  }
+});
+
+// isqrt-fpga, whose top reads the switches at '0' when on (SW_LOW): the four on the bench are slide switches to GND; the root and
+// the remainder read off the bench's display, a digit lit at a time (1 ms each)
+const DIGIT = { abcdef: 0, bc: 1, abdeg: 2, abcdg: 3, bcfg: 4, acdfg: 5, acdefg: 6, abc: 7, abcdefg: 8, abcdfg: 9 };
+test('#10324 isqrt tried on the bench: the square root of its switches on its display, digits in their order (sw5: 32 = 5² + 7; sw7: 128 = 11² + 7)', async () => {
+  for (const [board, on, want] of [['tangprimer20k', 'sw5', '0507'], ['certus-nx-versa', 'sw7', '1107']]) {
+    const shown = {};
+    for (const ms of [5.5, 6.5, 7.5, 8.5]) {
+      const r = await tried('isqrt-fpga', board, ms, { [on]: true });
+      assert.equal(r.m.parts.filter((p) => p.type === 'spdt').length, 4, board);
+      const segs = [...r.lit].map((x) => /^digit(\d)_([a-g])$/.exec(x)).filter(Boolean), at = new Set(segs.map((x) => x[1]));
+      assert.equal(at.size, 1, `${board}: one digit at a time: ${[...r.lit]}`);
+      shown[[...at][0]] = DIGIT[segs.map((x) => x[2]).sort().join('')];
+    }
+    assert.equal([3, 2, 1, 0].map((k) => shown[k]).join(''), want, board);
+  }
+});
+
+// ------------------------------------------------------------------ the project's board changed
+
+const bench = async (name) => JSON.parse(await P.readFile(name, 'bench.circ.json'));
+const write = (name, m) => P.writeFile(name, 'bench.circ.json', JSON.stringify(m, null, 2));
+// a bench without its device's name: its parts and wires
+const plain = (m) => ({ parts: m.parts.map(({ label, ...p }) => (p.id === 'F1' ? p : { ...p, label })), wires: m.wires });
+const warned = (text) => text.split('\n').filter((l) => /^WARNING/.test(l) && !/was not converted/.test(l));
+const CHANGES = [['set_design_properties', { update_constraints: true }], ['change_device', {}]];
+
+for (const [tool, more] of CHANGES) test(`#10324 ${tool}: an example's bench made again for its new board, as New Project makes it there, and back, no warning; a board with all of it, its board alone`, async () => {
+  const name = `C${tool.slice(0, 3)}`;
+  await call('new_project_from_example', { name, example: 'blinky-fpga', board: 'arty-s7' });
+  const first = plain(await bench(name));
+  for (const [board, says] of [['zybo-z7', 'the Digilent Zybo Z7 and, wired to its header pins, what the example uses and the board lacks: a 7-segment display'],
+    ['tangnano20k', 'the Sipeed Tang Nano 20K and, wired to its header pins, what the example uses and the board lacks: switches, a 7-segment display'],
+    ['arty-s7', 'the Digilent Arty S7 and, wired to its header pins, what the example uses and the board lacks: switches, a 7-segment display']]) {
+    const r = await call(tool, { project: name, board, ...more });
+    assert.deepEqual(warned(r.text), [], board);
+    const fresh = `${name}${board.replace(/-/g, '')}`;
+    await call('new_project_from_example', { name: fresh, example: 'blinky-fpga', board });
+    assert.deepEqual(plain(await bench(name)), plain(await bench(fresh)), board);
+    assert.ok(r.text.split('\n').some((l) => l === (`its bench bench.circ.json: ${says}.`)), r.text);
+    assert.equal((await bench(name)).parts[0].label, board.replace(/-/g, '_'));   // (its device's name its folder's)
+  }
+  assert.deepEqual(plain(await bench(name)), first);
+  const r = await call(tool, { project: name, board: 'basys3', ...more });
+  assert.deepEqual(warned(r.text), []);
+  assert.ok(r.text.includes('its bench bench.circ.json: the Digilent Basys 3 alone, which has all the example uses.'), r.text);
+  assert.deepEqual([(await bench(name)).parts.map((p) => p.type), (await bench(name)).wires], [['fpga-basys3'], []]);
+  // (a board alone says not that an example made it: alone on the next board too)
+  const back = await call(tool, { project: name, board: 'arty-s7', ...more });
+  assert.deepEqual([warned(back.text), (await bench(name)).parts.map((p) => p.type)], [[], ['fpga-arty-s7']]);
+});
+
+test('#10324 a bench the user changed is kept on the new board, its wires left without a pin said: a part moved, one added, a wire off', async () => {
+  const touch = {
+    moved: (m) => { m.parts.at(-1).x += 1; }, added: (m) => { m.parts.push({ id: 'D9', type: 'led', x: 90, y: 90 }); }, unwired: (m) => { m.wires.pop(); },
+  };
+  for (const [what, edit] of Object.entries(touch)) for (const [tool, more] of CHANGES) {
+    const name = `U${what}${tool.slice(0, 3)}`;
+    await call('new_project_from_example', { name, example: 'blinky-fpga', board: 'arty-s7' });
+    const m = await bench(name);
+    edit(m);
+    await write(name, m);
+    const kept = (await bench(name)).parts.slice(1), r = await call(tool, { project: name, board: 'tangnano20k', ...more });
+    assert.deepEqual((await bench(name)).parts.slice(1).map((p) => [p.id, p.x, p.y]), kept.map((p) => [p.id, p.x, p.y]), name);
+    const w = warned(r.text);
+    assert.equal(w.length, 1, r.text);
+    assert.match(w[0], tool === 'change_device' ? /^WARNING: arty_s7: \d+ wire\(s\) removed, the Sipeed Tang Nano 20K has no pin of their names$/
+      : /^WARNING: its bench bench\.circ\.json: its Digilent Arty S7 the Sipeed Tang Nano 20K now, where it was; \d+ wire end\(s\) no longer on one of its pins$/);
+  }
+});
+
+test('#10324 set_design_properties, the constraints kept: the bench kept too, its wires said', async () => {
+  await call('new_project_from_example', { name: 'Keep', example: 'blinky-fpga', board: 'arty-s7' });
+  const parts = (await bench('Keep')).parts.slice(1), r = await call('set_design_properties', { project: 'Keep', board: 'zybo-z7' });
+  assert.deepEqual((await bench('Keep')).parts.slice(1), parts);
+  assert.ok(warned(r.text).some((l) => /^WARNING: its bench bench\.circ\.json: its Digilent Arty S7 the Digilent Zybo Z7 now, where it was; 7 wire end\(s\) no longer on one of its pins$/.test(l)), r.text);
+});
+
+test('#10324 made again, the device\'s settings and the bench\'s language kept; the language alone changed, the bench as it was', async () => {
+  const { ex, files } = example('blinky-fpga'), on = (board) => ({ ...ex, board, device: resolveBoard(board).device, constraints: null });
+  const m = JSON.parse(await exampleBoardBench(on('arty-z7'), files));
+  Object.assign(m, { lang: 'verilog' });
+  Object.assign(m.parts[0], { label: 'mine', module: 'top', constraints: 'mine/constraints/top.xdc', lang: 'verilog', verilogStandard: 'sv', ps: 'true' });
+  const was = await untouchedBench(JSON.stringify(m), on('arty-z7'), files);
+  assert.ok(was);
+  // (the new board's part placed, with none of them but its name)
+  const placed = { ...m, parts: [{ id: 'F1', type: 'fpga-zybo-z7', x: 0, y: 0, label: 'mine' }, ...m.parts.slice(1)] };
+  const r = JSON.parse((await benchMadeAgain(JSON.stringify(placed), on('zybo-z7'), files, was)).text), { label, module, constraints, lang, verilogStandard, ps } = r.parts[0];
+  assert.deepEqual([r.lang, label, module, constraints, lang, verilogStandard, ps], ['verilog', 'mine', 'top', 'mine/constraints/top.xdc', 'verilog', 'sv', 'true']);
+  assert.equal(await untouchedBench('{', on('arty-z7'), files), null);
+  assert.equal(await untouchedBench(JSON.stringify({ ...m, parts: [m.parts[0]], wires: [] }), on('arty-z7'), files), null);
+  await call('new_project_from_example', { name: 'Lang', example: 'blinky-fpga', board: 'arty-s7' });
+  const parts = ({ parts, wires }) => [parts.slice(1), wires], before = parts(await bench('Lang')), l = await call('change_device', { project: 'Lang', preferred_language: 'verilog' });
+  assert.deepEqual([parts(await bench('Lang')), warned(l.text)], [before, []]);
+  assert.ok(!/example uses/.test(l.text), l.text);
+});
+
+test('#10324 change_device: pins the user moved kept by their names, the bench on them', async () => {
+  await call('new_project_from_example', { name: 'Pins', example: 'blinky-fpga', board: 'arty-s7' });
+  const { readPins } = await import('../core/constraints-format.js'), locs = async () => { const pj = await P.readProject('Pins'); return readPins(pj.device, await P.readFile('Pins', pj.constraints), {}).assignments; };
+  // (two of the board's own LEDs exchanged: the bench as it was made)
+  const pj = await P.readProject('Pins'), a = await locs(), [x, y] = [a['led<0>'].loc, a['led<1>'].loc], text = await P.readFile('Pins', pj.constraints);
+  await P.writeFile('Pins', pj.constraints, text.replaceAll(`PACKAGE_PIN ${x} `, 'PACKAGE_PIN @ ').replaceAll(`PACKAGE_PIN ${y} `, `PACKAGE_PIN ${x} `).replaceAll('PACKAGE_PIN @ ', `PACKAGE_PIN ${y} `));
+  const r = await call('change_device', { project: 'Pins', board: 'arty-a7' }), leds = resolveBoard('arty-a7').resources.find((q) => q.name === 'led').pins, now = await locs();
+  assert.deepEqual([now['led<0>'].loc, now['led<1>'].loc], [leds[1], leds[0]], r.text);
+  assert.ok(!/wire\(s\) removed/.test(r.text), r.text);
+  // (each part's pin the one its port has in the constraints)
+  const m = await bench('Pins'), defs = partDefOf(m.parts[0]).pins, seg = Object.keys(now).filter((k) => /^an</.test(k) && defs.some((d) => d.loc === now[k].loc && !d.onboard));
+  assert.ok(seg.length);
+  for (const k of seg) assert.ok(circuitNets(m).nets.some((n) => n.pins.some((q) => q.part === 'F1' && defs.find((d) => d.n === q.n)?.loc === now[k].loc) && n.pins.some((q) => q.part.startsWith('U'))), k);
+});

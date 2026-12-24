@@ -83,7 +83,7 @@ async function setSingle(r) {
 }
 
 /** The Change… dialog of the bench's part `p` (in the bench `m`), New Project's fields: { target, lang }, or null. */
-async function choose(m, p) {
+async function choose(m, p, example) {
   const db = S.devices || (S.devices = await api.devices().catch(() => null));
   if (!db) { commandError('Change Device', 'The device database could not be loaded (is the Silinx server running?).'); return null; }
   const own = C.ownTarget(p), now = C.resolveTarget(own), lang0 = C.partLanguage(p, wasLang());
@@ -95,7 +95,7 @@ async function choose(m, p) {
   const said = h('ul', { class: 'chg-lines' });
   const preview = () => {
     const r = C.changedBenchPart(m, p.id, target(), { lang: lang.value, wasLang: wasLang() });
-    const lines = r.error ? [r.error] : [...r.lines.filter((l) => !/ now, where it was$/.test(l)), ...(r.same || !r.target.board ? [] : [`its constraints remapped onto the ${r.target.part.title}'s pins by their names, the others by Auto-assign from Board`])];
+    const lines = r.error ? [r.error] : [...r.lines.filter((l) => !/ now, where it was$/.test(l) && !(example && r.target.board && r.wireLines.includes(l))), ...(r.same || !r.target.board ? [] : [`its constraints remapped onto the ${r.target.part.title}'s pins by their names, the others by Auto-assign from Board`])];
     said.replaceChildren(...lines.map((l) => h('li', {}, t(l.replace(/^WARNING: /, '')))));   // (in the page's language as they change)
   };
   boardSel.addEventListener('change', () => {
@@ -134,7 +134,9 @@ export async function changeDevicePart(ed, id) {
   const M = await import('/core/device-change-mcu.js');
   if (S.project && M.isProcessorDevice(p)) { await (await import('./device-change-mcu-ui.js')).changeProcessorPart(ed, p); return; }
   if (!S.project || !C.isFpgaDevice(p)) return;
-  const chosen = await choose(m, p);
+  // (an example's bench as New Project made it, #10324: made again for another board, its wires not said lost)
+  const example = await (await import('/core/board-example-bench.js')).exampleBenchOf(pageStore(), S.project.name);
+  const chosen = await choose(m, p, example);
   if (!chosen) return;
   await changeWhole(named(p), async () => {
     const now = (await benchNow([p])).model, r = C.changedBenchPart(now, id, chosen.target, { lang: chosen.lang, wasLang: wasLang() });

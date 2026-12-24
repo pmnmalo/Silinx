@@ -92,7 +92,7 @@ export function benchWithBoard(text, board, device = null) {
  * The bench `text` once the project `pj` (its silinx.json as it is now) has another board or device (#6838: Design
  * Properties, set_design_properties): its board's part (or its device's chip, #6840) the new one's, where the old one
  * was, turned as it was, its label and (of the same kind) its id kept, its other parts and wires as they were: { text,
- * line } (what is said: the wires' ends no longer on one of its pins too), or null (nothing to change, or a bench that
+ * line } (what is said: the wires' ends no longer on one of its pins too; `plain`: without them), or null (nothing to change, or a bench that
  * does not read). A new board or device with no part of its own takes the old one off, said.
  */
 export function benchForTarget(text, pj) {
@@ -118,5 +118,6 @@ export function benchForTarget(text, pj) {
   const now = partDefOf(part).title;
   // (the same board, another variant: its variant said)
   const what = !old ? `the ${now} placed on it` : old.type === part.type ? `its ${was} the ${part.variant ?? 'board'} variant now` : `its ${was} the ${now} now, where it was`;
-  return { text: write(out), line: `${loose ? 'WARNING: ' : ''}its bench ${BENCH_PATH}: ${what}${loose ? `; ${loose} wire end(s) no longer on one of its pins` : ''}` };
+  const plain = `its bench ${BENCH_PATH}: ${what}`;
+  return { text: write(out), plain, line: `${loose ? 'WARNING: ' : ''}${plain}${loose ? `; ${loose} wire end(s) no longer on one of its pins` : ''}` };
 }

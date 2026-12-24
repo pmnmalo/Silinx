@@ -97,6 +97,11 @@ async function exampleCopy(ex, { name, device, board, start }) {
     const c = await (await import('../../core/chip-bench.js')).exampleChipBench(json, files, { from: ex.json.device });
     if (c) { files['bench.circ.json'] = c.text; if (c.top) files[c.top.path] = c.top.text; if (c.constraints) files[c.constraints.path] = c.constraints.text; }   // (its pins chosen by Silinx, #8049)
   }
+  // (a board without all the example uses: the parts it lacks on its bench, as the server's, #10324)
+  if (json.board) {
+    const text = await (await import('../../core/board-example-bench.js')).exampleBoardBench(json, files);
+    if (text) files['bench.circ.json'] = text;
+  }
   // (in its device's folder, #7063, as the server's: its files moved, its bench's part named by the folder)
   let made = { json, files: await withBench(json, files) };
   made = await intoDeviceFolder(made.json, made.files);

@@ -118,6 +118,8 @@ async function make(dir, { name, template, device, board, start, fromOutside, ma
     await recordMade(dir, { fromOutside, madeBy });
     // (no board: its bench the chip and the circuit the example needs around it, the top's levels its parts', #6898)
     if (!pj.board && !fromOutside) await writeChipBench(dir, pj, fromDevice);
+    // (a board without all the example uses: the parts it lacks on its bench, on its header pins, #10324)
+    if (pj.board && !fromOutside) await writeBoardBench(dir, pj);
     // (in its device's folder, #7063, as a project of before is moved when it opens; no version kept: it is new)
     if (!fromOutside) await intoDeviceFolder(dir, pj);
     // (its constraints file named after its top, #8302: core/top-constraints.js)
@@ -197,6 +199,17 @@ async function writeChipBench(dir, pj, from) {
     await fs.mkdir(path.dirname(safeJoin(dir, r.constraints.path)), { recursive: true });
     await fs.writeFile(safeJoin(dir, r.constraints.path), r.constraints.text);
   }
+}
+
+// (an FPGA example's copy on a board: its bench with the parts the board lacks, #10324: core/board-example-bench.js; none
+// lacking, the board alone, writeBench's)
+async function writeBoardBench(dir, pj) {
+  const files = {};
+  for (const f of (pj.files || []).map((x) => x.path)) { try { files[f] = await fs.readFile(safeJoin(dir, f), 'utf8'); } catch { /* missing */ } }
+  const text = await (await import('../core/board-example-bench.js')).exampleBoardBench(pj, files);
+  if (!text) return;
+  await fs.mkdir(path.dirname(safeJoin(dir, BENCH_PATH)), { recursive: true });
+  await fs.writeFile(safeJoin(dir, BENCH_PATH), text);
 }
 
 // (a Circuit example's copy, #7044: its bench its top module as a chip on a breadboard, its ports on switches, buttons,

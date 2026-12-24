@@ -339,6 +339,11 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
       const line = (await import('/core/chip-bench.js')).chipBenchLine(JSON.parse(await api.readFile(pj.name, 'bench.circ.json').catch(() => 'null')), pj.constraints ? await api.readFile(pj.name, pj.constraints).catch(() => null) : null);
       if (line) { const warn = / not wired/.test(line); appLog(`${warn ? 'WARNING: ' : ''}${pj.name}: ${line}.`, warn ? 'warn' : 'info'); }
     }
+    // (an example on a board without all it uses: the parts on its bench, said, #10324)
+    if (example && pj.board) {
+      const line = (await import('/core/board-example-bench.js')).boardBenchLine(JSON.parse(await api.readFile(pj.name, 'bench.circ.json').catch(() => 'null')));
+      if (line) appLog(`${pj.name}: ${line}.`, 'info');
+    }
     app.showOpenedPage();
     // (an example's circuit first, #6786: its bench, or a circuit of its own; with none, its Design Summary; an empty
     // System's, its System, #4702; a simulation-only example's, its test bench, #9116)
@@ -576,6 +581,9 @@ export async function projectProperties() {
   const next = dp.value();
   if ((next.part !== pj.device.part || next.package !== pj.device.package) && !await confirmDeviceChange(pj, next, db)) return;
   const oldBoard = pj.board, oldDev = `${pj.device.part}-${pj.device.package}`, oldLang = languageOf(pj);
+  // (an example's bench as New Project made it, #10324: made again for the new board with its constraints, below)
+  const E = boardSel.value && (boardSel.value !== oldBoard || `${next.part}-${next.package}` !== oldDev) ? await import('/core/board-example-bench.js') : null;
+  const store = E && (await import('./page-store.js')).pageStore(), example = await E?.exampleBenchOf(store, pj.name);
   const before = structuredClone(pj);   // (its device's folder renamed with its board, #7410)
   pj.board = boardSel.value || null;
   pj.device = dp.value();
@@ -592,10 +600,11 @@ export async function projectProperties() {
   // (its device's folder renamed with its board, #7410: basys2/ to nexys2/, as the MCP's set_design_properties)
   if (await folderWithBoard(before)) pj = await currentProject();
   // (its bench's board the new one's, #6838: core/project-bench.js benchForTarget, as the MCP's set_design_properties)
-  const written = [];
+  const written = [], say = (line) => appLog(line.replace(/^WARNING: /, ''), /^WARNING: /.test(line) ? 'warn' : 'info');
+  let bench = null;
   if ((pj.board !== oldBoard || `${pj.device.part}-${pj.device.package}` !== oldDev) && filesState.fileTree.includes('bench.circ.json')) {
     const b = (await import('/core/project-bench.js')).benchForTarget(await api.readFile(pj.name, 'bench.circ.json'), pj);
-    if (b) { await api.writeFile(pj.name, 'bench.circ.json', b.text); written.push('bench.circ.json'); appLog(b.line.replace(/^WARNING: /, ''), /^WARNING: /.test(b.line) ? 'warn' : 'info'); }
+    if (b) { await api.writeFile(pj.name, 'bench.circ.json', b.text); written.push('bench.circ.json'); if (example) bench = b; else say(b.line); }
   }
   // (the bench open: opened again from its file, its new board or chip shown, #6896)
   await app.reopenFiles(written, () => app.reloadProject());
@@ -608,7 +617,17 @@ export async function projectProperties() {
   if (changed && board && pj.top && await confirmDlg('Update Constraints',
     `The target changed to the ${board.name}.\nPin locations (LOC) in the constraints file are board specific.\n\nRegenerate ${pj.constraints || 'the UCF'} from the ${board.name} pin table? (ports are matched by name: clk, led, sw, btn, seg, an…)`)) {
     await app.regenerateUcf(board);
-  } else if (changed && !board && filesState.fileTree.includes(pj.constraints)) {
+    if (example) {
+      if (bench) say(bench.plain ?? bench.line);
+      const again = await E.remakeExampleBench(store, pj.name, example);
+      if (again) say(again);
+      await app.reopenFiles(['bench.circ.json'], () => app.reloadProject());
+    }
+    return;
+  }
+  // (the constraints kept: the bench too, its wires left off the new board's pins said)
+  if (bench) say(bench.line);
+  if (changed && !board && filesState.fileTree.includes(pj.constraints)) {
     appLog(`WARNING: check the pin locations in ${pj.constraints} — they must exist on the ${pj.device.package.toUpperCase()} package.`, 'warn');
   } else if (changed && board && filesState.fileTree.includes(pj.constraints)) {
     // (its constraints kept on another board: their ports on another kind's part of it said, #8356, as the MCP's)

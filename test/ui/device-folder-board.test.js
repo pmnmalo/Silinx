@@ -42,8 +42,10 @@ uiTest('#7410 Design Properties: basys2/ renamed nexys2/ with its board, its lin
   const dev = JSON.parse(read('Fold7410', 'bench.circ.json')).parts.find((p) => /^fpga-/.test(p.type));
   assert.deepEqual([dev.type, dev.label], ['fpga-nexys2', 'nexys2']);
   assert.deepEqual(await page.eval(() => [window.Silinx.project.board, window.Silinx.project.constraints.split('/')[0]]), ['nexys2', 'nexys2']);
+  // (its constraints kept, Update Constraints declined: the ports on another kind's part of the Nexys2 said, #8356, once the command ends)
+  await page.waitFor(() => window.SilinxApp.history.settled() && !window.Silinx.actions, [], { what: 'the command ended' });
   const said = (await page.consoleText()).split('\n').filter((l) => /^(WARNING|ERROR)/.test(l));
-  assert.deepEqual(said, []);
+  assert.deepEqual(said.map((l) => l.replace(/: sw<0> on .*/, '')), ['WARNING: nexys2/constraints/top.ucf puts 5 port(s) on parts of the Digilent Nexys2 of another kind']);
   // one Undo: the board and the folder of before
   await page.menu('Edit', 'Undo Design Properties');
   await page.waitFor(() => window.Silinx.project.board === 'basys2', [], { what: 'the Basys2 back' });
