@@ -1,4 +1,4 @@
-// #10099: the XC3S1600E's own bit database (bitdb/), measured and not offered yet: its files
+// #10099: the XC3S1600E's own bit database (bitdb/) and device description (devices/), measured and not offered yet: its files
 // against the die (DS312) and the family's, and designs of Silinx's scripts written to the frames of ISE's bitstreams
 // (fixtures/fpga/xc3s1600e-designs.json.gz: the designs, the SHA-256 of ISE's frames, the tile and place of each pad).
 import test from 'node:test';
@@ -10,6 +10,10 @@ import { DB_DIR, hasBitDb } from '../src/fpga/bitdb-node.js';
 import { DCM_PAD } from '../src/fpga/clock-reach.js';
 import { dbFileNames, dbFilesFrom, withDcmClkinGclk } from '../src/fpga/bitdb.js';
 import { makeDb, frameData } from '../src/fpga/bitgen.js';
+import { loadDb, loadDeviceCache } from '../src/node.js';
+import { deviceSites } from '../src/fpga/device-sites.js';
+import { padsFromDevice } from '../src/fpga/bitgen.js';
+import { unknownPips, timingExport } from '../research/nextpnr-s3e/lib.mjs';
 import { S3E_DEVICES, S3E_NOT_OFFERED } from '../src/fpga/bitstream.js';
 
 const read = f => JSON.parse(fs.readFileSync(f, 'utf8'));
@@ -75,6 +79,30 @@ test('XC3S1600E: designs of outputs, inputs, pad registers and long-line splitte
   const moved = structuredClone(json.pads.padFeatures);
   for (const f of Object.values(moved)) { const b = f['R:IREV_USED:0']; if (b?.length) { f['R:IFF2:#FF'] = [...f['R:IFF2:#FF'], ...b]; f['R:IREV_USED:0'] = []; } }
   assert.notEqual(sum(frameData(fixture.designs.registers.design, database({ ...json, pads: { padFeatures: moved } })).frames), fixture.designs.registers.frames);
+});
+
+test('XC3S1600E: the device description: the data sheet\'s sites, each pad in the tile ISE has it (#10099)', () => {
+  const device = loadDeviceCache('xc3s1600efg320-4'), d = deviceSites(device);
+  assert.equal(device.part, 'xc3s1600efg320-4');
+  // (DS312: 14,752 slices, 250 pins of the FG320, 36 block RAMs and multipliers, 24 global buffers, 8 DCMs)
+  assert.deepEqual([d.slices.size, d.pads.size, d.brams.length, d.mults.length, d.bufgmux.length, d.dcms.length], [14752, 250, 36, 36, 24, 8]);
+  const pads = padsFromDevice(device);
+  for (const [pad, at] of Object.entries(fixture.pads)) assert.deepEqual(pads[pad], at, pad);
+  assert.deepEqual(Object.keys(json.pads.padFeatures).filter(p => !pads[p]), []);
+});
+
+test('XC3S1600E: what nextpnr\'s chip database is built from: the switches not to use and the delays, as the XC3S1200E\'s (#10099)', () => {
+  const of = part => {
+    const device = loadDeviceCache(part), { pips, total, unknown } = unknownPips(device, loadDb(part, { graph: device })), { timing, disagree } = timingExport(device);
+    return { tiles: Object.keys(pips).length, total, unknown, templates: Object.keys(timing.pipClass).length, disagree, delays: { ...timing, pipClass: null } };
+  };
+  const a = of('xc3s1600efg320-4'), b = of('xc3s1200efg320-4');
+  assert.deepEqual([a.total, a.unknown, a.tiles], [11403942, 68575, 4128]);
+  assert.deepEqual([a.templates, a.disagree], [b.templates, b.disagree]);
+  // (the model's delays, the family's; no class of a wire the other die has not)
+  assert.deepEqual(a.delays, b.delays);
+  // (the switches it does not know are no larger a share than the other die's)
+  assert.ok(a.unknown / a.total < b.unknown / b.total, `${a.unknown} of ${a.total}, ${b.unknown} of ${b.total}`);
 });
 
 test('XC3S1600E: its bitstream format, the layout\'s; not offered, its files not in the npm package (#10099)', () => {

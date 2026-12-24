@@ -18,7 +18,7 @@ const files = d => fs.readdirSync(new URL(`../${DATA}/${d}/`, import.meta.url)).
 test('the files left out of what is published are the XC3S1600E\'s, all of them and no other', () => {
   const out = ['bitdb', 'devices', 'bitdb/s6', 'bitdb/xc7'].flatMap(d => files(d).map(f => `${DATA}/${d}/${f}`)).filter(notOffered).sort();
   assert.deepEqual(out, ['bitdb/xc3s1600e-bram.json', 'bitdb/xc3s1600e-fg320-pads.json', 'bitdb/xc3s1600e-layout.json',
-    'bitdb/xc3s1600e-lut.json', 'bitdb/xc3s1600e-tiles.json'].map(f => `${DATA}/${f}`));
+    'bitdb/xc3s1600e-lut.json', 'bitdb/xc3s1600e-tiles.json', 'devices/xc3s1600efg320-4.json.gz'].map(f => `${DATA}/${f}`));
   // (by its name alone too, as the browser edition's folders are copied; no file of another kind)
   for (const f of ['xc3s1600e-lut.json', 'xc3s1600efg320-4.json.gz']) assert.equal(notOffered(f), true, f);
   for (const f of ['xc3s1200e-lut.json', 's3e-tiles.json', 'xc3s500efg320-4.json.gz', 'xc3s1600e.js', 'docs/xc3s1600e.md', '']) assert.equal(notOffered(f), false, f);
