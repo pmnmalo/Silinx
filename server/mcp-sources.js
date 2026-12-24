@@ -214,19 +214,25 @@ export const SOURCE_TOOLS = [
   {
     name: 'rename_module', title: 'Rename a module',
     description: 'Rename a module, as Rename does: its declaration and instances in every source, its schematic symbols (layout kept) and symbol file, the drawing it is generated from, the project\'s top and test bench. Its file follows when named after the module (file: another path, or keep); the changed drawings make their HDL again.',
-    inputSchema: { type: 'object', properties: { project: PROJECT, module: STR('The module\'s name now.'), to: STR('Its new name (a letter, then letters, digits and _).'), file: STR('Its file\'s new path, or keep (default: the file with the new name when it is named after the module).') }, required: ['project', 'module', 'to'], additionalProperties: false },
+    inputSchema: { type: 'object', properties: { project: PROJECT, module: STR('The module\'s name now.'), to: STR('Its new name (a letter, then letters, digits and _).'), file: STR('Its file\'s new path, or keep (default: the file with the new name when it is named after the module).'), node: STR('Whose module, when several places have one of that name: a device\'s id, bench or lib (the Library).') }, required: ['project', 'module', 'to'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false },
-    async run({ project: name, module: oldName, to: newName, file }) {
+    async run({ project: name, module: oldName, to: newName, file, node }) {
       await readProject(name);
       if (typeof newName !== 'string' || !newName) throw toolError('to: the module\'s new name');
       const R = await import('./rename-module.js');
-      const mod = (await R.projectModules(P, name)).find(m => m.name.toLowerCase() === String(oldName).toLowerCase() && m.kind !== 'package');
+      const { placeOfFile, placeText } = await import('../core/module-places.js');
+      const named = (await R.projectModules(P, name, { all: true })).filter(m => m.name.toLowerCase() === String(oldName).toLowerCase() && m.kind !== 'package');
+      // (several places with one of that name, #9242: which is asked; the interface's row says it)
+      const places = [...new Set(named.map(m => placeOfFile(m.file)))];
+      if (node == null && places.length > 1) throw toolError(`'${named[0].name}' is a module of ${places.map(placeText).join(' and of ')}: say whose is renamed (node: ${places.join(' or ')})`);
+      const mod = node == null ? named[0] : named.find(m => placeOfFile(m.file).toLowerCase() === String(node).toLowerCase());
+      if (named.length && !mod) throw toolError(`no module '${named[0].name}' in ${placeText(node)}: it is in ${places.map(placeText).join(' and in ')}`);
       if (!mod) throw toolError(`no module '${oldName}' in the project's HDL files (a drawing with no HDL file: write_file its name)`);
       let to = null;
       if (file === undefined) to = R.followingFile(mod.file, mod.name, newName);
       else if (file !== 'keep') to = await sourcePath(name, file, 'renamed');
       let r;
-      try { r = await R.renameModule(P, name, mod.name, newName, { to }); } catch (e) { throw toolError(e.message); }
+      try { r = await R.renameModule(P, name, mod.name, newName, { to, file: mod.file }); } catch (e) { throw toolError(e.message); }
       return { text: [r.message, ...r.hdl].join('\n'), data: { project: name, module: r.module, file: r.file, changed: r.changed, moved: r.moved.map(([a, b]) => ({ from: a, to: b })), ...await tops(name) } };
     },
   },

@@ -17,6 +17,19 @@ export const placeOfFile = (p) => (inLibrary(p) ? LIBRARY : folderOf(p) ?? BENCH
 /** A place's name, said: a device's id, "the bench", "the Library". */
 export const placeText = (id) => (id === BENCH ? 'the bench' : id === LIBRARY ? 'the Library' : id);
 
+/** Whose module of a name a place uses (#9242), several places (`owners`, those of `files`, its files) having one, as a device's
+ *  sources are read (core/device-sources.js deviceSources): its own, else the Library's, else `kept`'s (the file a library
+ *  keeps); one alone: its. Null for the Library's use of a name only the others have: each device's its own.
+ *  (place) => its owner's place. */
+export function moduleOwner(files, kept) {
+  const owners = new Set(files.map((f) => placeOfFile(f).toLowerCase())), only = owners.size < 2 ? [...owners][0] : null;
+  return (place) => {
+    const at = String(place ?? BENCH).toLowerCase();
+    if (only != null) return only;
+    return owners.has(at) ? at : owners.has(LIBRARY) ? LIBRARY : at === LIBRARY ? null : placeOfFile(kept).toLowerCase();
+  };
+}
+
 /** The project's devices, their places: [{ id, kind (its node's), lang, module (its top), modules }] (a
  *  multi-device project's nodes on its bench `bench` (its model); a single device's, its folder's). */
 export function devicesOf(pj, bench) {

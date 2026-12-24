@@ -81,7 +81,7 @@ async function moveOne(P, name, module) {
   const plan = [...new Set([drawing, hdl].filter(Boolean))].map((f) => [f, `lib/${base(f)}`]).concat(tbs.map((f) => [f, `lib/sim/${base(f)}`]));
   for (const [, to] of plan) if (tree.some((f) => eq(f, to))) throw fail(`${to} already exists: the Library has a file of that name`);
   // (its HDL file first, Rename's: the drawing's link and the symbol follow it; then the drawing and the test benches)
-  if (hdl) await renameModule(P, name, mod, mod, { to: `lib/${base(hdl)}` });
+  if (hdl) await renameModule(P, name, mod, mod, { file: hdl, to: `lib/${base(hdl)}` });
   const code = await codeOf(P, name, drawing);
   for (const [from, to] of plan) if (from !== hdl) await P.renameFile(name, from, to);
   // (a microcontroller's drawing: its code removed, its HDL made in lib/, #7803; a drawing of the bench, which has no HDL
@@ -149,7 +149,7 @@ async function localCopy(P, name, module, node) {
   const dup = await duplicateSource(P, name, src, { to, module: copy });
   // (a drawing's HDL copied beside the Library's: moved into the device's folder, the drawing's link with it)
   const libHdl = dup.files.find((f) => inLibrary(f) && HDL_RE.test(f));
-  if (libHdl) await renameModule(P, name, copy, copy, { to: `${dir}/${base(libHdl)}` });
+  if (libHdl) await renameModule(P, name, copy, copy, { file: libHdl, to: `${dir}/${base(libHdl)}` });
   // its instances in the device's files renamed: its HDL files', its schematics'
   const changed = [];
   const mine = (await P.fileTree(name)).filter((f) => (bench ? /^(src|sim)\//i.test(f) : folderOf(f) === id));

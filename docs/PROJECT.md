@@ -162,7 +162,12 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   Rename of a module (the interface's, the MCP's `rename_module`, `core/rename-module.js`, phase 3) renames its
   constraints files with it, each device's `<folder>/constraints/<module>.<ext>` (`basys2/constraints/a.ucf` →
   `basys2/constraints/alpha.ucf`, in its message's moves), the bench's parts and the project's description that name
-  them following, so its pins stay its own. A device changed (Change…, `change_device`) keeps its file's name, its
+  them following, so its pins stay its own. Of two places with a module of one name, Rename renames the one of the row
+  it is chosen on (#9242): its file, its drawing, its symbol, its constraints, and what uses it, its own device's
+  sources and top; a Library module's, in the Library and in the devices with no module of their own by that name, whose
+  list follows. Another device's module of that name, its instances, its top and its files stay as they are. A Library
+  module that instantiates a name only the devices have, each its own, is left as it is, with a WARNING. `rename_module`,
+  given a name several places have, asks for `node` (a device's id, `bench` or `lib`), naming them. A device changed (Change…, `change_device`) keeps its file's name, its
   extension its new family's (`uart.ucf` → `uart.xdc`); New Project names it `top` before any top, renamed after the
   first (above). The guided labs' texts name a project's file after its top (the stopwatch's
   `constraints/stopwatch.ucf`).

@@ -18,6 +18,8 @@ import { takenMessage } from './bench-layout.js';
 import { sourcesWithDrawn } from './drawn-sources.js';
 import { moduleConstraintsFiles } from './top-constraints.js';
 import { allOrNothing } from './take-back.js';
+import { BENCH, LIBRARY, moduleOwner, placeOfFile } from './module-places.js';
+import { deviceDir } from './import-source.js';
 
 const VIEW = /\.(sch|asm|tt|bool|fsm|pn|circ|regs)\.json$/i;
 const extOf = p => (VIEW.exec(p) || /\.[^./]+$/.exec(p) || [''])[0];
@@ -49,18 +51,24 @@ export const followingFile = (file, oldName, newName) => (eq(baseOf(file), oldNa
 
 /**
  * Rename the module `oldName` to `newName`, and its file to `to` (null: kept). `before({ changed, moved })`: called once
- * the checks passed, before a file moves (the interface closes their editors, #4731). Errors: Error with `rename: true`
+ * the checks passed, before a file moves (the interface closes their editors, #4731). `file`: the module's file, or its
+ * drawing, when several places of the project have one of that name (#9242): what uses that one alone is renamed, its own
+ * place's, and the Library's for the devices with none of their own; none: the one a library keeps. Errors: Error with `rename: true`
  * (the dialog's messages). Returns { module: newName, file, changed: [paths written], moved: [[from, to]], message, hdl }.
  */
 export const renameModule = (P, name, oldName, newName, opts) => allOrNothing(P, name, p => rename(p, name, oldName, newName, opts));
-async function rename(P, name, oldName, newName, { to = null, before = null } = {}) {
+async function rename(P, name, oldName, newName, { to = null, before = null, file = null } = {}) {
   const fail = message => Object.assign(new Error(message), { rename: true });
-  const mods = await projectModules(P, name);
-  const mod = mods.find(m => eq(m.name, oldName) && m.kind !== 'package');
+  const named = (await projectModules(P, name, { all: true })).filter(m => eq(m.name, oldName) && m.kind !== 'package');
+  const mod = named.find(m => m.file === file) ?? (file && named.find(m => placeOfFile(m.file) === placeOfFile(file))) ?? named[0];
   const taken = await projectModules(P, name, { parts: true });
   if (!mod) throw fail(`no module '${oldName}' in the project's HDL files`);
   oldName = mod.name;
   const from = mod.file;
+  // (whether what is at a place uses this one, #9242)
+  const ownerAt = moduleOwner(named.map(m => m.file), named[0].file), home = placeOfFile(from).toLowerCase();
+  const usedAt = place => ownerAt(place) === home, uses = f => usedAt(placeOfFile(f));
+  const twins = new Set(named.map(m => placeOfFile(m.file).toLowerCase())).size > 1, unsure = [];
   const tree = await P.fileTree(name);
   // the dialog's checks
   if (!isName(newName)) throw fail('The module name must start with a letter and contain only letters, digits and _.');
@@ -85,14 +93,16 @@ async function rename(P, name, oldName, newName, { to = null, before = null } = 
     // (a drawing with no HDL file, #8219: renamed as a drawing, below)
     for (const src of (await P.readSources(name)).filter(s => !s.missing && (s.lang === 'vhdl' || s.lang === 'verilog'))) {
       const t = renameModuleInSource(src.text, src.lang, oldName, newName);
-      if (t !== src.text) changed.set(src.path, t);
+      if (t === src.text) continue;
+      if (uses(src.path)) changed.set(src.path, t); else if (ownerAt(placeOfFile(src.path)) === null) unsure.push(src.path);
     }
     for (const [f, d] of Object.entries(views)) {
       const linked = d.generatedFile === from || f === from;   // (its HDL file's drawing, or the drawing itself, #8219)
       let ch = false;
+      if (!linked && !/\.circ\.json$/i.test(f) && !uses(f)) continue;
       if (/\.sch\.json$/i.test(f)) ch = renameModuleInSchematic(d, oldName, newName, { linked });
       // (a circuit's chips of it, the bench's devices' tops and listings, #7941)
-      else if (/\.circ\.json$/i.test(f) && !linked) ch = renameModuleInCircuit(d, oldName, newName);
+      else if (/\.circ\.json$/i.test(f) && !linked) ch = renameModuleInCircuit(d, oldName, newName, { chips: uses(f), topOf: p => usedAt(p.label || p.id), listed: !twins || home === LIBRARY });
       else if (linked && eq(d.name, oldName)) { d.name = newName; ch = true; }
       if (ch) changed.set(f, JSON.stringify(d, null, /\.(asm|tt|bool|fsm|regs|circ)\.json$/i.test(f) ? 2 : 1));
       // a synchronized view named after the module follows it
@@ -100,7 +110,7 @@ async function rename(P, name, oldName, newName, { to = null, before = null } = 
     }
     // its constraints files (each device's <folder>/constraints/<module>.<ext>, #8302) named after it with it, the bench's
     // parts and the project's description that name them following
-    const pins = new Map(moduleConstraintsFiles([oldName], tree).map(f => [f, dirOf(f) + newName + extOf(f)]));
+    const pins = new Map(moduleConstraintsFiles([oldName], tree).filter(uses).map(f => [f, dirOf(f) + newName + extOf(f)]));
     for (const [a, b] of pins) moved.set(a, b);
     for (const [f, d] of Object.entries(views).filter(([f, d]) => pins.size && /\.circ\.json$/i.test(f) && Array.isArray(d.parts))) {
       let ch = false;
@@ -108,9 +118,11 @@ async function rename(P, name, oldName, newName, { to = null, before = null } = 
       if (ch) changed.set(f, JSON.stringify(d, null, 2));
     }
     if (pins.has(pj.constraints)) settings.constraints = pins.get(pj.constraints);
-    if (eq(settings.top, oldName)) settings.top = newName;
-    if (eq(settings.simTop, oldName)) settings.simTop = newName;
-    if (settings.stimuli?.[oldName]) { settings.stimuli = { ...settings.stimuli, [newName]: settings.stimuli[oldName] }; delete settings.stimuli[oldName]; }
+    const own = usedAt(deviceDir(pj) ?? BENCH);
+    if (own && eq(settings.top, oldName)) settings.top = newName;
+    if (own && eq(settings.simTop, oldName)) settings.simTop = newName;
+    // (kept by the module's name: the other's of that name too)
+    if (settings.stimuli?.[oldName]) { settings.stimuli = { ...settings.stimuli, [newName]: settings.stimuli[oldName] }; if (!twins) delete settings.stimuli[oldName]; }
   }
   if (to && to !== from) {
     moved.set(from, to);
@@ -120,7 +132,7 @@ async function rename(P, name, oldName, newName, { to = null, before = null } = 
   }
   // its symbol (#3829): the module's name in it, the file named after the module following it and its file
   const syms = {};
-  for (const f of tree.filter(isSymbolFile)) { try { syms[f] = await P.readFile(name, f); } catch { /* skip */ } }
+  for (const f of tree.filter(f => isSymbolFile(f) && uses(f))) { try { syms[f] = await P.readFile(name, f); } catch { /* skip */ } }
   const sym = newName !== oldName || moved.has(from) ? renameSymbolFile(syms, moved.get(from) || from, oldName, newName) : null;
   if (sym) {
     if (sym.text !== syms[sym.from]) changed.set(sym.from, sym.text);
@@ -137,7 +149,7 @@ async function rename(P, name, oldName, newName, { to = null, before = null } = 
   // 3. the project's settings on the file list the moves made
   await P.updateProject(name, cur => ({ ...cur, top: settings.top, simTop: settings.simTop, ...(settings.stimuli ? { stimuli: settings.stimuli } : {}), ...(settings.constraints ? { constraints: settings.constraints } : {}) }));
   // the drawings renamed: their HDL made again, its header's names with them
-  const hdl = [];
+  const hdl = unsure.map(f => `WARNING: ${f} instantiates ${oldName}, which several devices have, each its own: left as it is.`);
   if (newName !== oldName) {
     for (const f of Object.keys(views).filter(f => changed.has(f) && views[f].generatedFile)) {
       const r = await syncDrawing(P, name, moved.get(f) || f, null, { own: true });   // (its HDL renamed here: not an edit of the user's, #5872)

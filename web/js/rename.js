@@ -13,16 +13,26 @@ import { markStale, saveAll } from './processes.js';
 import { reservedError } from '/core/reserved.js';
 import { isName } from '/core/ident.js';
 import { renamedPath } from '/core/import-source.js';
+import { moduleOwner, placeOfFile } from '/core/module-places.js';
 import { pageStore, serialDrawings } from './page-store.js';
 import { filesState } from './state-files.js';
 import { docsState } from './state-docs.js';
 import { designState } from './state-design.js';
 
+// (whether a file as it was read declares the module `name`)
+const declares = (p, name) => p.units.some(u => u.kind === 'module' && u.name.toLowerCase() === String(name).toLowerCase());
+
 // ---- Rename Symbol (F2) in an HDL editor: the name under the cursor, everywhere it means the same
 // object in the file; a port / generic also in the instances of its module in the other files
 export function renameSymbolIn(d, lang, path) {
   if (!d.editor) return;
-  const findModule = name => designState.modules.find(m => m.name.toLowerCase() === String(name).toLowerCase());
+  // (several places of the project with a module of that name, #9242: the one this file uses)
+  const findModule = name => {
+    const m = designState.modules.find(x => x.name.toLowerCase() === String(name).toLowerCase());
+    if (!m) return null;
+    const files = [m.file, ...designState.lib.parsed.filter(p => p.file !== m.file && declares(p, m.name)).map(p => p.file)], home = moduleOwner(files, m.file)(placeOfFile(path));
+    return { ...m, file: files.find(f => placeOfFile(f).toLowerCase() === home) ?? m.file };
+  };
   return renameSymbolAtCursor({
     editor: d.editor, lang, path,
     // (not the HDL generated from a drawing, with a file of its own or not: it follows the drawing, read-only, #1176)
@@ -50,7 +60,9 @@ const dirOf = p => (p.includes('/') ? p.replace(/\/[^/]*$/, '/') : '');
 export async function renameDialog(file, mod = null) {
   if (!S.project) return;
   if (!await saveAll()) return;
-  const mods = designState.modules.filter(m => m.file === file && m.kind !== 'package').map(m => m.name);
+  let mods = designState.modules.filter(m => m.file === file && m.kind !== 'package').map(m => m.name);
+  // (a module another place has one of too, #9242: a library keeps one alone)
+  if (!mods.length) mods = (designState.lib?.parsed.find(p => p.file === file)?.units ?? []).filter(u => u.kind === 'module').map(u => u.name);
   const modName = mod || (mods.length === 1 ? mods[0] : null);
   const base = file.slice(dirOf(file).length, file.length - extOf(file).length);
   const fIn = h('input', { type: 'text', value: file, style: { width: '100%' } });
@@ -143,7 +155,7 @@ async function renameModuleNow(from, to, oldMod, newMod) {
   try {
     // (in the drawings' queue: no drawing's HDL made again in the middle of it, #4750)
     const r = await serialDrawings(() => renameModule(pageStore(), S.project.name, oldMod, newMod, {
-      to: to !== from ? to : null,
+      to: to !== from ? to : null, file: from,
       before: async ({ changed, moved }) => { reopen = await closeTouched(new Set(changed), new Map(moved)); },
     }));
     await reloadProject(false);
