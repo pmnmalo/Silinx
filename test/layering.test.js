@@ -42,7 +42,7 @@ test('the bit database loader of core/ reads packages/silinx-fpga/bitdb (#1676),
   assert.deepEqual(core.dbPackages('xc3s250e'), ['cp132']);
   // research's loadDb: the experiments' default part; core's: the part given
   assert.equal(research.loadDb().part, core.loadDb(research.PART).part);
-  assert.throws(() => core.loadDb('xc3s1600efg320-4'), /no bit database for xc3s1600e/);
+  assert.throws(() => core.loadDb('xc3s400efg320-4'), /no bit database for xc3s400e/);
 });
 
 // The layers' directions (#3541): server/ and web/ (each edition's own code) both import core/, never each other;

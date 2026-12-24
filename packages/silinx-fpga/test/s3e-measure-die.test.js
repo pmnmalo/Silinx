@@ -124,8 +124,8 @@ test('measure-die --list: the ISE runs of each stage, with no machine and nothin
   assert.ok(!fs.readdirSync(dir, { recursive: true }).some(f => String(f).endsWith('.bit')));
   assert.equal(tool('measure-die.mjs', [], { PART: '' }).status, 2);
   // a die with no description yet: said, with the stage that makes it
-  assert.throws(() => measureDie({ part: 'xc3s1600efg320-4', dir: path.join(dir, 'x'), stages: ['clock'], list: true }), /no device description of xc3s1600efg320-4: stage graph first/);
-  assert.throws(() => measureDie({ part: 'xc3s1600efg320-4', dir: path.join(dir, 'x'), stages: ['graph'] }), /stage graph: no .*device\.xdlrc\.gz/);
+  assert.throws(() => measureDie({ part: 'xc3s1600efg400-4', dir: path.join(dir, 'x'), stages: ['clock'], list: true }), /no device description of xc3s1600efg400-4: stage graph first/);
+  assert.throws(() => measureDie({ part: 'xc3s1600efg400-4', dir: path.join(dir, 'x'), stages: ['graph'] }), /stage graph: no .*device\.xdlrc\.gz/);
   assert.throws(() => measureDie({ part: 'xc3s1200efg320-4', dir: path.join(dir, 'x'), stages: ['none'] }), new RegExp(`no stage none \\(${STAGES.join(', ')}\\)`));
 }));
 

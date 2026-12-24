@@ -31,17 +31,18 @@ const PAD_OUT = ['O:LVCMOS33', 'O:LVTTL', 'O:LVCMOS25', 'O:PULL:PULLUP', 'O:PULL
   ...['', 'LVTTL:', 'LVCMOS25:'].flatMap(s => [...['2', '4', '6', '8', ...(s === 'LVCMOS25:' ? [] : ['16'])].map(d => `O:${s}DRIVE:${d}`), `O:${s}SLEW:FAST`])];
 
 test('bitstream formats: IDCODE, frame length and frames of each device (measured on empty designs)', () => {
-  assert.deepEqual(Object.keys(S3E_DEVICES), ['xc3s100e', 'xc3s250e', 'xc3s500e', 'xc3s1200e']);
+  assert.deepEqual(Object.keys(S3E_DEVICES), ['xc3s100e', 'xc3s250e', 'xc3s500e', 'xc3s1200e', 'xc3s1600e']);
   assert.equal(S3E_DEVICES.xc3s250e, XC3S250E);
   assert.deepEqual([S3E_DEVICES.xc3s100e.idcode, S3E_DEVICES.xc3s100e.frameWords, S3E_DEVICES.xc3s100e.frames], [0x01c10093, 49, 369]);
   assert.deepEqual([S3E_DEVICES.xc3s500e.idcode, S3E_DEVICES.xc3s500e.frameWords, S3E_DEVICES.xc3s500e.frames], [0x01c22093, 97, 730]);
   assert.deepEqual([S3E_DEVICES.xc3s1200e.idcode, S3E_DEVICES.xc3s1200e.frameWords, S3E_DEVICES.xc3s1200e.frames], [0x01c2e093, 125, 959]);
-  // a frame is 32 bits per word: two 80-bit I/O rows and 64 bits per CLB row (DS312: 22, 34, 46, 60 rows)
-  for (const [d, rows] of [['xc3s100e', 22], ['xc3s250e', 34], ['xc3s500e', 46], ['xc3s1200e', 60]]) assert.equal(S3E_DEVICES[d].frameWords * 32, 160 + 64 * rows, d);
+  assert.deepEqual([S3E_DEVICES.xc3s1600e.idcode, S3E_DEVICES.xc3s1600e.frameWords, S3E_DEVICES.xc3s1600e.frames], [0x01c3a093, 157, 1187]);
+  // a frame is 32 bits per word: two 80-bit I/O rows and 64 bits per CLB row (DS312: 22, 34, 46, 60, 76 rows)
+  for (const [d, rows] of [['xc3s100e', 22], ['xc3s250e', 34], ['xc3s500e', 46], ['xc3s1200e', 60], ['xc3s1600e', 76]]) assert.equal(S3E_DEVICES[d].frameWords * 32, 160 + 64 * rows, d);
   assert.deepEqual(bitFormat('xc3s500efg320-4'), S3E_DEVICES.xc3s500e);
   assert.equal(bitFormat('xc3s500e', 'ft256').part, '3s500eft256');
   assert.equal(bitFormat('XC3S100E').part, '3s100ecp132');
-  assert.equal(bitFormat('xc3s1600efg320-4'), null);
+  assert.equal(bitFormat('xc3s400efg320-4'), null);
   assert.equal(bitFormat('xc6slx16'), null);
 });
 

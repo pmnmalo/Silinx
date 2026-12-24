@@ -10,7 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { runFlow, familyOfPart, splitBitPart, findDeviceGraph, loadDeviceCache, loadDb, hasBitDb, yosysNode, yosysWorkers, nextpnrNode } from './node.js';
+import { runFlow, familyOfPart, splitBitPart, findDeviceGraph, loadDeviceCache, loadDb, hasBitDb, S3E_NOT_OFFERED, yosysNode, yosysWorkers, nextpnrNode } from './node.js';
 
 const PKG = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'package.json'), 'utf8'));
 
@@ -117,7 +117,8 @@ export async function main(argv, { out = l => console.log(l), err = l => console
   if (!p) return usage(`--part ${o.part}: not a part (xc3s250e-cp132-4)`);
   if (p.family !== 'spartan3e') return usage(`--part ${o.part}: the Silinx toolchain builds Spartan-3E parts`);
   const graph = findDeviceGraph(p.part);
-  if (!graph || !hasBitDb(p.device, { pkg: p.pkg })) return usage(`--part ${o.part}: no device description or bit database of ${p.device}${p.pkg} (the Basys2's and the Nexys2's parts have them)`);
+  // (a die measured but not offered has both, #10099: S3E_NOT_OFFERED)
+  if (!graph || S3E_NOT_OFFERED.includes(p.device) || !hasBitDb(p.device, { pkg: p.pkg })) return usage(`--part ${o.part}: no device description or bit database of ${p.device}${p.pkg} (the Basys2's and the Nexys2's parts have them)`);
 
   for (const f of [...o.files, ...(o.ucf ? [o.ucf] : [])]) if (!fs.existsSync(f)) { err(`silinx-fpga: ${f}: no such file`); return 1; }
   const vhdl = o.files.filter(f => /\.vhdl?$/i.test(f)), json = o.files.filter(f => /\.json$/i.test(f));

@@ -27,6 +27,7 @@ import { MICROPYTHON_JSPI_FILES, MICROPYTHON_JSPI_RELEASE } from '../core/microp
 import { RP2040_FILES, RP2350_FILES, RP2040_FIRMWARE_RELEASE, rp2040Notice, RP2040_NOTICE_SECTIONS } from '../core/rp2040-firmware.js';
 import { UVM_RELEASE, UVM_TARBALL } from '../core/uvm-lib.js';
 import { inlineScripts, safeJs, safeText } from './inline-scripts.mjs';
+import { notOffered } from './not-offered.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(ROOT, 'dist', 'Silinx.html');
@@ -90,8 +91,8 @@ const LAYOUT = {
 };
 // the assets this version publishes (writeAssets): their folder under assets/, where they come from, which files
 const ASSET_DIRS = [
-  [`${LAYOUT.dir}devices`, 'packages/silinx-fpga/devices', f => f.endsWith('.json.gz')],
-  [`${LAYOUT.dir}bitdb`, 'packages/silinx-fpga/bitdb', f => f.endsWith('.json')],
+  [`${LAYOUT.dir}devices`, 'packages/silinx-fpga/devices', f => f.endsWith('.json.gz') && !notOffered(f)],
+  [`${LAYOUT.dir}bitdb`, 'packages/silinx-fpga/bitdb', f => f.endsWith('.json') && !notOffered(f)],
   // (the Spartan-6's, a folder of their own: fpga/s6/bitdb.js fetchBitDbS6, #2103)
   [`${LAYOUT.dir}bitdb/s6`, 'packages/silinx-fpga/bitdb/s6', f => f.endsWith('.json')],
   // (the 7-series', gzipped: the worker's fetch gunzips them, #3143)

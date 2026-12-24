@@ -9,7 +9,7 @@ import { deviceScopes, inCpuNode } from '/core/drawing-code.js';
 import { nodeSources } from '/core/device-sources.js';
 import { blackboxesIn, blackboxModels } from '/core/c-blackbox.js';
 import { compile } from '/core/compile.js';
-import { synthEffort, synthGoal, s6OpenStatus, xc7DbPart, xc7PartsOn } from '/packages/silinx-fpga/src/index.js';
+import { synthEffort, synthGoal, s6OpenStatus, xc7DbPart, xc7PartsOn, S3E_NOT_OFFERED } from '/packages/silinx-fpga/src/index.js';
 import { modulesFromLibrary } from '/core/schdoc.js';
 import { OPEN_STEPS, engineOf, s6MapOf, xc7SeedsOf, maximumOf, orderOpenSteps, orderSteps, deviceFamily, openFamilyOf, constraintsFormatOf } from '/packages/silinx-fpga/src/parts.js';
 import { familyProfile } from '/core/family-profile.js';
@@ -35,6 +35,8 @@ export const BROWSER_DEVICES = {
   'xc6slx9/csg324': 'xc6slx9csg324-3.json.gz',
   'xc6slx9/tqg144': 'xc6slx9tqg144-3.json.gz',   // (the EDGE Spartan 6's, #7364)
 };
+// (a die not offered yet, its files not published either: scripts/not-offered.mjs, #10099)
+for (const k of Object.keys(BROWSER_DEVICES)) if (S3E_NOT_OFFERED.includes(k.split('/')[0])) delete BROWSER_DEVICES[k];
 // The assets' layout, written into the page by its build (scripts/build-standalone.mjs, #487): the
 // folder of this version's device descriptions and bit database under the site's assets/ (a release:
 // its version; a development build: dev-<commit>), Yosys's bundle relative to it (shared by the

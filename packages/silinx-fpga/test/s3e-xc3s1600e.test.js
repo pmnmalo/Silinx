@@ -1,4 +1,4 @@
-// #10099: the XC3S1600E's own bit database (research/s3e-bitstream/dies/xc3s1600e), measured and not offered yet: its files
+// #10099: the XC3S1600E's own bit database (bitdb/), measured and not offered yet: its files
 // against the die (DS312) and the family's, and designs of Silinx's scripts written to the frames of ISE's bitstreams
 // (fixtures/fpga/xc3s1600e-designs.json.gz: the designs, the SHA-256 of ISE's frames, the tile and place of each pad).
 import test from 'node:test';
@@ -7,14 +7,13 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import zlib from 'node:zlib';
 import { DB_DIR, hasBitDb } from '../src/fpga/bitdb-node.js';
+import { DCM_PAD } from '../src/fpga/clock-reach.js';
 import { dbFileNames, dbFilesFrom, withDcmClkinGclk } from '../src/fpga/bitdb.js';
 import { makeDb, frameData } from '../src/fpga/bitgen.js';
-import { S3E_DEVICES } from '../src/fpga/bitstream.js';
-import { SHIPPED_DEVICES_DIR } from '../src/node.js';
+import { S3E_DEVICES, S3E_NOT_OFFERED } from '../src/fpga/bitstream.js';
 
-const DIE = new URL('../research/s3e-bitstream/dies/xc3s1600e/', import.meta.url);
 const read = f => JSON.parse(fs.readFileSync(f, 'utf8'));
-const json = Object.fromEntries(Object.entries(dbFileNames('xc3s1600e', 'fg320')).map(([k, f]) => [k, read(k === 'tiles' ? `${DB_DIR}/${f}` : new URL(f, DIE))]));
+const json = Object.fromEntries(Object.entries(dbFileNames('xc3s1600e', 'fg320')).map(([k, f]) => [k, read(`${DB_DIR}/${f}`)]));
 const shipped = f => read(`${DB_DIR}/xc3s1200e-${f}.json`);
 const fixture = JSON.parse(zlib.gunzipSync(fs.readFileSync(new URL('fixtures/fpga/xc3s1600e-designs.json.gz', import.meta.url))));
 const database = (files = json) => { const f = dbFilesFrom(files, 'fg320'); return makeDb({ ...f, tiles: withDcmClkinGclk(f.tiles), pads: fixture.pads }); };
@@ -78,9 +77,17 @@ test('XC3S1600E: designs of outputs, inputs, pad registers and long-line splitte
   assert.notEqual(sum(frameData(fixture.designs.registers.design, database({ ...json, pads: { padFeatures: moved } })).frames), fixture.designs.registers.frames);
 });
 
-test('XC3S1600E: not offered: no bitstream format, database or device description of it in the package (#10099)', () => {
-  assert.equal(S3E_DEVICES.xc3s1600e, undefined);
-  assert.equal(hasBitDb('xc3s1600e'), false);
-  assert.ok(!fs.readdirSync(SHIPPED_DEVICES_DIR).some(f => f.startsWith('xc3s1600e')));
-  assert.ok(!read(new URL('../package.json', import.meta.url)).files.includes('research'));
+test('XC3S1600E: its bitstream format, the layout\'s; not offered, its files not in the npm package (#10099)', () => {
+  const { idcode, frameWords, frames } = S3E_DEVICES.xc3s1600e;
+  assert.deepEqual([Number(json.layout.idcode), json.layout.frameWords, json.layout.frames], [idcode, frameWords, frames]);
+  assert.ok(S3E_NOT_OFFERED.includes('xc3s1600e'));
+  assert.equal(hasBitDb('xc3s1600e', { pkg: 'fg320' }), true);
+  const { files } = read(new URL('../package.json', import.meta.url));
+  for (const f of ['!bitdb/xc3s1600e-*', '!devices/xc3s1600e*']) assert.ok(files.includes(f), f);
+});
+
+test('XC3S1600E: the clock pad of each DCM is ISE\'s own choice on this die: a clock input of the package (#10099)', () => {
+  const pads = DCM_PAD.xc3s1600e;
+  assert.deepEqual(pads, { DCM_X1Y3: 'B9', DCM_X2Y3: 'A10', DCM_X1Y0: 'V9', DCM_X2Y0: 'U10', DCM_X0Y1: 'K5', DCM_X0Y2: 'J5', DCM_X3Y1: 'K13', DCM_X3Y2: 'J17' });
+  for (const p of Object.values(pads)) assert.ok(json.pads.padFeatures[p], p);
 });

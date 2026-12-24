@@ -20,6 +20,7 @@ import { leaveOutDownloaded } from './downloaded-packages.mjs';
 import { leaveOutUnused } from './zip-trim.mjs';
 import { markTeachingBuild } from '../server/teaching-build.js';
 import { leaveOutChipdbs } from '../packages/silinx-fpga/src/node.js';
+import { notOffered } from './not-offered.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const argv = process.argv.slice(2);
@@ -47,7 +48,7 @@ function copyTracked(dest) {
   const list = execFileSync('git', ['ls-files', '-s', '-z'], { cwd: root, encoding: 'utf8', maxBuffer: 64 << 20 });
   for (const entry of list.split('\0').filter(Boolean)) {
     const [, mode, rel] = /^(\d+) \S+ \d+\t(.*)$/s.exec(entry);
-    if (NOT_RELEASED.test(rel)) continue;
+    if (NOT_RELEASED.test(rel) || notOffered(rel)) continue;
     const src = path.join(root, rel), dst = path.join(dest, rel);
     if (!fs.existsSync(src)) continue;            // deleted in the working tree
     fs.mkdirSync(path.dirname(dst), { recursive: true });

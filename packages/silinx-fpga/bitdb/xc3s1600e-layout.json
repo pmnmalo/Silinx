@@ -1,7 +1,7 @@
 {
- "device": "xc3s1600e-5-fg320",
- "source": "research/s3e-bitstream: gen-layout.mjs from chip map + xc3s1600e-slim.xdlrc + EMPTY.bit",
- "note": "Tile TYPE_X<x>Y<y> starts at frame cols[x] (typeCols[TYPE][x] for special types) and bit rows[y].",
+ "device": "xc3s1600e-4-fg320",
+ "source": "research/s3e-bitstream: gen-layout.mjs from the chip map (gen-map.mjs, decode-map.mjs), the empty design and the die's tiles (the device report's grid until #2502, its measured tiles since); ISE 14.7 xdl P.20131013 + bitgen; measured 2026-12-23 (XC3S1600E)",
+ "note": "Tile TYPE_X<x>Y<y> starts at frame cols[x] (typeCols[TYPE][x] for special types) and bit rows[y]. CLB tiles (CLB_X<x>Y<y>) are of type CENTER_SMALL, CENTER_SMALL_BRK in rows brkRows. defaults: [frame, bit] set in the frame data of an empty design. idcode, frameWords, frames: the bitstream format (an empty design written by bitgen).",
  "idcode": "0x01c3a093",
  "frameWords": 157,
  "frames": 1187,
