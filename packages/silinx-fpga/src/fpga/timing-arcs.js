@@ -32,8 +32,17 @@ export function instArcs(inst, model = SPEED_4) {
     // registers' data O1 / T1 before it; on the second flip-flops IQ2, O2, T2 (#749)
     for (const k of [1, 2]) {
       if (has(`IFF${k}`)) clkToOut.push([`IQ${k}`, model.pad.Tiockiq]);
-      if (has(`OFF${k}`)) setup.push([`O${k}`, model.pad.Tioock]);
+      if (has(`OFF${k}`)) setup.push([`O${k}`, k === 2 ? model.pad.Tioock2 : model.pad.Tioock]);
       if (has(`TFF${k}`)) setup.push([`T${k}`, model.pad.Tiotck]);
+    }
+    // the clock enable's and the synchronous set / reset's (#10164), at the clock pin of each register that takes it: the pins SR, ICE, OCE
+    // and TCE have none of their own (REV, not seen in trce's reports, has no arc; an asynchronous set / reset is not timed, as trce)
+    const at = a => inst.cfg.find(c => c.attr === a)?.value;
+    for (const g of ['I', 'O', 'T']) for (const k of [1, 2]) {
+      if (!has(`${g}FF${k}`)) continue;
+      const clk = `${g === 'I' ? 'ICLK' : 'OTCLK'}${k}`;
+      if (at(`${g}CEINV`)) setup.push([`${g}CE`, model.pad.Tioceck, undefined, clk]);
+      if (at(`${g}SR_USED`) === '0' && at(`${g}FFATTRBOX`) === 'SYNC') setup.push(['SR', model.pad.Tiosrck[g], undefined, clk]);
     }
     out.clock = clkToOut.length + setup.length > 0;
     return out;

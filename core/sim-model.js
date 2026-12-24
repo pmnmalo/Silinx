@@ -551,7 +551,9 @@ function packedModel(M, packed, model = null) {
         const ce = c.has(`${g}CEINV`) ? iv(`${g}CE`) : { c: 1 };
         const init = { bit: val(`${ff}_INIT_ATTR`) === 'INIT1' ? 1 : 0 };
         const s = M.signal(q);
-        const arcs = T && (g === 'I' ? { clocked: [['CLK', 'O', T.pad.Tiockiq]] } : { setup: [['I', 'CLK', setup]] });
+        // (the enable's and the synchronous set / reset's setups, as the static timing's arcs, #10164)
+        const sets = T && [...(g === 'I' ? [] : [['I', 'CLK', setup]]), ...(ce.c === undefined ? [['CE', 'CLK', T.pad.Tioceck]] : []), ...(sync && sr.c === undefined ? [[high ? 'SSET' : 'SRST', 'CLK', T.pad.Tiosrck[g]]] : [])];
+        const arcs = T && { ...(g === 'I' ? { clocked: [['CLK', 'O', T.pad.Tiockiq]] } : {}), ...(sets.length ? { setup: sets } : {}) };
         if (sync) M.inst('X_SFF', c.get(ff).name || `${name}_${ff}`, [['INIT', init]], [['I', d], ['CE', ce], ['CLK', iv(clkPin)], ['SET', none], ['RST', none], ['SSET', set], ['SRST', rst], ['O', s]], arcs);
         else M.inst('X_FF', c.get(ff).name || `${name}_${ff}`, [['INIT', init]], [['I', d], ['CE', ce], ['CLK', iv(clkPin)], ['SET', set], ['RST', rst], ['O', s]], arcs);
         return s;
@@ -564,10 +566,10 @@ function packedModel(M, packed, model = null) {
       } else {
         const ddr = val('OMUX') === 'OFFDDR';
         const ko = val('OFF2') === '#FF' && !ddr ? 2 : 1, kt = val('TFF2') === '#FF' ? 2 : 1, kc = ko === 2 || kt === 2 ? 2 : 1;
-        let o = reg(`OFF${ko}`, 'O', `OTCLK${kc}`, inv(`O${ko}`), `${name}_OQ`, T?.pad.Tioock);
+        let o = reg(`OFF${ko}`, 'O', `OTCLK${kc}`, inv(`O${ko}`), `${name}_OQ`, T?.pad[ko === 2 ? 'Tioock2' : 'Tioock']);
         // (the DDR registers, #96: OFF1 on OTCLK1, OFF2 on OTCLK2, the output OFF1's while OTCLK1 is high)
         if (ddr) {
-          const o2 = reg('OFF2', 'O', 'OTCLK2', inv('O2'), `${name}_OQ2`, T?.pad.Tioock), q = M.signal(`${name}_ODDR`);
+          const o2 = reg('OFF2', 'O', 'OTCLK2', inv('O2'), `${name}_OQ2`, T?.pad.Tioock2), q = M.signal(`${name}_ODDR`);
           M.inst('X_MUX2', `${name}_DDRMUX`, [], [['IA', o2], ['IB', o], ['SEL', iv('OTCLK1')], ['O', q]]);
           o = q;
         }

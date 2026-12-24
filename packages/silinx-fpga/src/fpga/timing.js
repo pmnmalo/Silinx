@@ -117,9 +117,13 @@ export const SPEED_4 = {
   // 12 mA, SLOW for an I/O standard not in std and a drive not in drives (mA: [SLOW, FAST], #10164: each as trce gives it; no
   // output on 1.8, 1.5 or 1.2 V was measured: the bit database has none); wire: added to a wire into an output
   // pad's O1, which the wires' classes have short (the median of 111 connections of eight designs; 0.008 ns off on the 83
-  // of five others); the IOB registers' (#96): estimates until trce's reports of designs with them are measured
+  // of five others). The IOB's registers' (#96, #10164): trce's, one value each on ten routings: Tiockiq clock -> IQ1 / IQ2, Tioock the
+  // setup at O1, Tioock2 at O2, Tiotck at T1 (T2, which the flow never uses, taken the same), Tioceck at ICE, OCE and TCE, Tiosrck at SR of the
+  // input registers and of the output and output-enable ones (synchronous); wireIQ, wireT: added to a wire out of IQ1 / IQ2 and into T1
+  // (the medians of 64 and 5 connections; on 35 and 8 of two designs held out, the rms error from 0.35 to 0.14 and 0.26 to 0.06 ns)
   pad: {
-    Tiopi: 1.300, Tioop: 3.248, early: 0.260, wire: 0.170, Tiockiq: 0.6, Tioock: 0.5, Tiotck: 0.5,
+    Tiopi: 1.300, Tioop: 3.248, early: 0.260, wire: 0.170, wireIQ: 0.271, wireT: 0.243,
+    Tiockiq: 0.508, Tioock: 0.684, Tioock2: 0.650, Tiotck: 0.483, Tioceck: 0.737, Tiosrck: { I: 1.259, O: 0.952, T: 0.952 },
     std: {
       LVCMOS33: { Tiopi: 1.726, Tioop: 2.983, drives: { 2: [7.853, 7.438], 4: [4.460, 4.083], 6: [3.603, 2.959], 8: [3.260, 2.912], 12: [2.983, 2.864], 16: [2.996, 2.864] } },
       LVTTL: { Tiopi: 1.726, Tioop: 3.272, drives: { 2: [7.982, 7.570], 4: [4.980, 4.527], 6: [4.472, 4.015], 8: [3.236, 2.904], 12: [3.272, 2.864], 16: [2.996, 2.864] } },
@@ -270,8 +274,10 @@ function pinNodes(device, key, site, pin) {
 }
 /** Every node that is a slice's flip-flop output. */
 const regOutputs = device => pinNodes(device, '_regOut', /^SLICE/, /^[XY]Q$/);
-/** Every node that is an output pad's data pin. */
-const padOutputs = device => pinNodes(device, '_padOut', /^(IOB|IBUF|DIFF[MS]I?)$/, /^O1$/);
+/** Every node that is an output pad's data pin, its output enable, an IOB's input register's output. */
+const IOB_SITE = /^(IOB|IBUF|DIFF[MS]I?)$/;
+const padOutputs = device => pinNodes(device, '_padOut', IOB_SITE, /^O1$/), padEnables = device => pinNodes(device, '_padT', IOB_SITE, /^T1$/);
+const padRegOutputs = device => pinNodes(device, '_padIQ', IOB_SITE, /^IQ[12]$/);
 
 /** The delay of each node of the device for a model (ns): Float32Array (cached per model). */
 export function nodeDelays(device, model = SPEED_4) {
@@ -280,8 +286,8 @@ export function nodeDelays(device, model = SPEED_4) {
   const cls = nodeClasses(device);
   const lut = lutPinIndex(device), lp = model.lutPin || [0, 0, 0, 0];
   const d = new Float32Array(cls.length);
-  const pads = model.pad?.wire ? padOutputs(device) : null;
-  for (let n = 0; n < cls.length; n++) d[n] = model.wire[cls[n]] + (lut[n] ? lp[lut[n] - 1] : 0) + (pads?.[n] ? model.pad.wire : 0);
+  const pads = model.pad?.wire ? padOutputs(device) : null, ens = model.pad?.wireT ? padEnables(device) : null;
+  for (let n = 0; n < cls.length; n++) d[n] = model.wire[cls[n]] + (lut[n] ? lp[lut[n] - 1] : 0) + (pads?.[n] ? model.pad.wire : 0) + (ens?.[n] ? model.pad.wireT : 0);
   device._nodeDelay.set(model, d);
   return d;
 }
@@ -333,8 +339,9 @@ export function pathDelay(path, tree, device, model = SPEED_4) {
     d += model.wire[c] + model.branch[c] * Math.max(0, (tree.children.get(n) || 0) - 1);
   }
   const lut = model.lutPin && lutPinIndex(device)[path[path.length - 1]];
-  const pad = model.pad?.wire && padOutputs(device)[path[path.length - 1]];
-  return routed ? d + (lut ? model.lutPin[lut - 1] : 0) + (pad ? model.pad.wire : 0) : 0;
+  const P = model.pad, end = path[path.length - 1];
+  const pad = (P?.wire && padOutputs(device)[end] ? P.wire : 0) + (P?.wireT && padEnables(device)[end] ? P.wireT : 0) + (P?.wireIQ && padRegOutputs(device)[path[0]] ? P.wireIQ : 0);
+  return routed ? d + (lut ? model.lutPin[lut - 1] : 0) + pad : 0;
 }
 
 /** The estimated delay of an unrouted connection between two nodes (Manhattan distance in tiles). */
@@ -541,9 +548,9 @@ export function timingGraph(design, model = SPEED_4, { arcs = instArcs, clockPin
     if (!clk) continue;
     const edge = fallingEdge(inst);
     // (an IOB's register pins, a block RAM's ports': their own clock pin's net and edge)
-    const at = p => { const cp = ownClockPins(inst, p).find(x => clockAt.has(`${inst.name}\u0000${x}`)) ?? ioClockPin(p); return cp ? own(clockAt.get(`${inst.name}\u0000${cp}`) || clk, edgeAt(inst, cp)) : own(clk, edge); };
+    const at = (p, pin) => { const cp = pin ?? ownClockPins(inst, p).find(x => clockAt.has(`${inst.name}\u0000${x}`)) ?? ioClockPin(p); return cp ? own(clockAt.get(`${inst.name}\u0000${cp}`) || clk, edgeAt(inst, cp)) : own(clk, edge); };
     for (const [o, d] of a.clkToOut) starts.push([pid(inst.name, o), d, ...at(o)]);
-    for (const [i, d, h] of a.setup) ends.push([pid(inst.name, i), d, ...at(i), h ?? 0]);
+    for (const [i, d, h, cp] of a.setup) ends.push([pid(inst.name, i), d, ...at(i, cp), h ?? 0]);
   }
   const P = pinName.length, E = eFrom.length;
   // edges by from-pin, and a topological order (Kahn; pins on a combinational loop are left out)

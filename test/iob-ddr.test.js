@@ -206,7 +206,7 @@ test('the packed IDDR2 / ODDR2 behave as the netlist, cycle by cycle (random sti
 test('IDDR2 / ODDR2 in the static timing: IQ2 after the falling edge (ICLK2INV::ICLK2_B), O2 before it; a path between the two edges limits the period to twice its delay', () => {
   const p = pack(ddrs());
   const a = instArcs({ type: 'IBUF', cfg: iob(p, 'a').cfg }), o = instArcs({ type: 'IOB', cfg: iob(p, 'p_o').cfg });
-  assert.deepEqual([a.clkToOut, o.setup, o.output], [[['IQ1', 0.6], ['IQ2', 0.6]], [['O1', 0.5], ['O2', 0.5]], []]);
+  assert.deepEqual([a.clkToOut, o.setup, o.output], [[['IQ1', 0.508], ['IQ2', 0.508]], [['O1', 0.684], ['O2', 0.65], ['OCE', 0.737, undefined, 'OTCLK1'], ['OCE', 0.737, undefined, 'OTCLK2']], []]);
   const insts = p.insts.map((i, k) => ({ ...i, site: null, name: i.name || `i${k}` }));
   const g = timingGraph({ insts, nets: p.nets.map(n => ({ ...n, outpins: n.outpins.map(x => ({ inst: insts[x.inst].name, pin: x.pin })), inpins: n.inpins.map(x => ({ inst: insts[x.inst].name, pin: x.pin })) })) });
   const r = g.analyze(g.conns.map(() => 1));
