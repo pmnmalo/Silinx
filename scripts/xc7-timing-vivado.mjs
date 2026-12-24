@@ -19,7 +19,8 @@
 //     chain nextpnr moved, a LUTRAM's parts); with --update its numbers go to each design's nextpnrPlacement, its own
 //     measurement (Vivado's placement, the fit) kept. A run's mode is kept for --collect.
 //   node scripts/xc7-timing-vivado.mjs --routed [--detach] [--boards …] [--filter …]   nextpnr's routed design timed by
-//     Vivado (#9216): its placement fixed as --placement fixes it, then each net's routing as nextpnr routed it
+//     Vivado (#9216): its own cells the netlist (routedNetlist: its carry chains, its LUTs' pins), its placement fixed as
+//     --placement fixes it, then each net's routing as nextpnr routed it
 //     (FIXED_ROUTE, scripts/xc7-timing-routed.mjs), route_design only for the nets nextpnr's routing could not give;
 //     Vivado's Fmax and nextpnr's critical paths timed by Vivado, against nextpnr's estimate of the same run (not the
 //     application's best of seeds); with --update its numbers go to each design's nextpnrRouting, and the comparison's
@@ -49,7 +50,7 @@ import { fileURLToPath } from 'node:url';
 import { parseSdf, parseTimingPaths, parseRoutes, connections, nextpnrPathSplit } from './xc7-timing-parse.mjs';
 import { cellSamples, cellStats, wireSamples, groupWires, mergeGroups, fitMeasurement, MEASURED, FITTED } from './xc7-timing-fit.mjs';
 import { xc7ParArgs } from '../packages/silinx-fpga/src/index.js';
-import { routingLines, ROUTING_TCL, ROUTE_TCL, SAME_PATHS_TCL, routingCounts, routingProblems, routesKept, samePathLines, samePathNumbers, nextpnrRun, routedTable } from './xc7-timing-routed.mjs';
+import { routedNetlist, placementProblems, vivadoErrors, routingLines, ROUTING_TCL, ROUTE_TCL, SAME_PATHS_TCL, routingCounts, routingProblems, routesKept, samePathLines, samePathNumbers, nextpnrRun, routedTable } from './xc7-timing-routed.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 // (the Spartan-7's XC7S50 boards too, #6842: the Arty S7-50, the Boolean, the Urbana's -2; the Arty A7's -35 and -100, the
@@ -80,8 +81,9 @@ export function edifScript(top) {
  *  (<name>$split$muxcy<k>$PACKED_CARRY4$): Vivado's CARRY4 where k is 0 (the chain where it was), else left to Vivado
  *  (a chain moved by a MUXCY). Left out, and counted by type in `left`: the cells nextpnr made (feed-through LUTs, a
  *  LUTRAM's parts, the constants' drivers), the IO buffers (their pins fixed by netlist.xdc) and a moved CARRY4.
+ *  locks (routedNetlist's, #9216): a LUT's LOCK_PINS, an eighth column.
  *  -> { lines: [{ cell, x, y, prefix, sx, sy, bel }], text, left: { type: n } } */
-export function placementLines(routed, cells) {
+export function placementLines(routed, cells, locks = new Map()) {
   const json = typeof routed === 'string' ? JSON.parse(routed) : routed;
   const top = Object.values(json.modules || {}).find((m) => m.attributes?.top) || Object.values(json.modules || {})[0] || { cells: {} };
   const names = new Set(cells), lines = [], left = {};
@@ -94,17 +96,19 @@ export function placementLines(routed, cells) {
   }
   lines.sort((a, b) => (a.cell < b.cell ? -1 : a.cell > b.cell ? 1 : 0));
   for (const l of lines) if (/[\t\n]/.test(l.cell)) throw new Error(`a cell's name with a tab or a newline: ${JSON.stringify(l.cell)}`);
-  const text = lines.map((l) => `${l.cell}\t${l.x}\t${l.y}\t${l.prefix}\t${l.sx}\t${l.sy}\t${l.bel}\n`).join('');
+  const text = lines.map((l) => `${l.cell}\t${l.x}\t${l.y}\t${l.prefix}\t${l.sx}\t${l.sy}\t${l.bel}${locks.has(l.cell) ? `\t${locks.get(l.cell)}` : ''}\n`).join('');
   return { lines, text, left };
 }
 
 /** The part of measure.tcl that fixes nextpnr's placement (#3803, placement.txt: placementLines'), after link_design:
  *  each cell's site found from its tile's grid point (the sites of the tile with its prefix, the lowest X and Y plus its
- *  offset, as nextpnr's chip database names them relative to the tile), placed there (place_cell) with IS_LOC_FIXED and
- *  IS_BEL_FIXED, and written as the same constraints in placement.xdc (to read before link_design in another run);
+ *  offset, as nextpnr's chip database names them relative to the tile), a LUT's input pins locked first where nextpnr's are
+ *  given (LOCK_PINS), placed there (place_cell) with IS_LOC_FIXED and IS_BEL_FIXED, and written as the same constraints in
+ *  placement.xdc (to read before link_design in another run);
  *  placement.rpt: a line per cell not placed (MISSING: not in Vivado's netlist, NOSITE, FAILED: place_cell's error), then
  *  the counts. place_design after it places only what nextpnr's placement did not give (the IO buffers at their pins,
- *  a moved carry chain, the LUTRAMs) and moves no fixed cell; route_design routes nextpnr's placement. */
+ *  the LUTRAMs, and, without --routed, a carry chain nextpnr packed at other bits) and moves no fixed cell; route_design
+ *  routes nextpnr's placement. */
 const PLACEMENT_TCL = `# nextpnr's placement (#3803): placement.txt's cells fixed where nextpnr put them
 set tiles [dict create]
 foreach t [get_tiles] { dict set tiles "[get_property GRID_POINT_X $t],[get_property GRID_POINT_Y $t]" $t }
@@ -119,15 +123,15 @@ proc siteOf {tiles gx gy prefix sx sy} {
 }
 set cells [dict create]
 foreach c [get_cells -quiet -hierarchical -filter {IS_PRIMITIVE}] { dict set cells [get_property NAME $c] $c }
-set fixed 0; set missing 0; set nosite 0; set failed 0
+set fixed 0; set missing 0; set nosite 0; set failed 0; set notPlaced [dict create]
 set in [open placement.txt r]; set xdc [open placement.xdc w]; set rpt [open placement.rpt w]
 while {[gets $in line] >= 0} {
-  lassign [split $line "\\t"] name gx gy prefix sx sy bel
+  lassign [split $line "\\t"] name gx gy prefix sx sy bel locks
   if {![dict exists $cells $name]} { incr missing; puts $rpt "MISSING\\t$name"; continue }
   set site [siteOf $tiles $gx $gy $prefix $sx $sy]
-  if {$site eq ""} { incr nosite; puts $rpt "NOSITE\\t$name\\tX\${gx}Y\${gy} \${prefix}_X\${sx}Y\${sy}"; continue }
+  if {$site eq ""} { incr nosite; dict set notPlaced $name 1; puts $rpt "NOSITE\\t$name\\tX\${gx}Y\${gy} \${prefix}_X\${sx}Y\${sy}"; continue }
   set c [dict get $cells $name]
-  if {[catch {place_cell $c $site/$bel} err]} { incr failed; puts $rpt "FAILED\\t$name\\t$site/$bel\\t[string map {"\\n" " "} $err]"; continue }
+  if {[catch {if {$locks ne ""} { set_property LOCK_PINS $locks $c }; place_cell $c $site/$bel} err]} { incr failed; dict set notPlaced $name 1; puts $rpt "FAILED\\t$name\\t$site/$bel\\t[string map {"\\n" " "} $err]"; continue }
   set_property IS_BEL_FIXED 1 $c
   set_property IS_LOC_FIXED 1 $c
   incr fixed
@@ -344,7 +348,8 @@ async function openFlow(d, into, steps) {
  *  flow runs it (xc7ParArgs, the server's router, seed 1: the placement nextpnrNumbers times; its BSCANE2s as
  *  xc7BscanCells gives them), its design written
  *  (--write). With routed (#9216), its routing too (routing.txt), its critical paths (samepaths.txt) and this run's
- *  numbers (run: nextpnrRun's). -> { cells: placed, left: placementLines', routes?, routesLeft?, run?, paths? } */
+ *  numbers (run: nextpnrRun's), its own cells the netlist Vivado is given (netlist: routedNetlist's text).
+ *  -> { cells: placed, left: placementLines', netlist?, routes?, routesLeft?, run?, paths? } */
 async function writePlacement(d, f, D, { routed = false } = {}) {
   const { nextpnrXc7Node } = await import('../packages/silinx-fpga/src/node.js');
   const { nextpnrXdc, portBits, xc7BscanCells } = await import('../packages/silinx-fpga/src/index.js');
@@ -356,8 +361,9 @@ async function writePlacement(d, f, D, { routed = false } = {}) {
   const lines = [];
   let out;
   try { out = await np.run(args, files, (l) => lines.push(l)); } catch (e) { throw new Error(`${d.id}: ${nextpnrFailure(e, lines, args)}`); }
-  const cells = Object.keys((Object.values(JSON.parse(f.netlist).modules).find((m) => m.attributes?.top) || { cells: {} }).cells);
-  const p = placementLines(new TextDecoder().decode(out['routed.json']), cells);
+  const own = routed ? routedNetlist(new TextDecoder().decode(out['routed.json'])) : null;
+  const cells = own?.cells ?? Object.keys((Object.values(JSON.parse(f.netlist).modules).find((m) => m.attributes?.top) || { cells: {} }).cells);
+  const p = placementLines(new TextDecoder().decode(out['routed.json']), cells, own?.locks);
   fs.writeFileSync(path.join(D, 'placement.txt'), p.text);
   if (!routed) return { cells: p.lines.length, left: p.left };
   const r = routingLines(new TextDecoder().decode(out['routed.json']));
@@ -365,22 +371,23 @@ async function writePlacement(d, f, D, { routed = false } = {}) {
   const s = samePathLines(report);
   fs.writeFileSync(path.join(D, 'routing.txt'), r.text);
   fs.writeFileSync(path.join(D, 'samepaths.txt'), s.text);
-  return { cells: p.lines.length, left: p.left, routes: r.nets.length, routesLeft: r.left, run: nextpnrRun(report, nextpnrPathSplit(report)), paths: s.paths };
+  return { cells: p.lines.length, left: p.left, netlist: own.text, routes: r.nets.length, routesLeft: r.left, run: nextpnrRun(report, nextpnrPathSplit(report)), paths: s.paths };
 }
 
 /** What Vivado reads of a design ({ board, name }), written in folder D: its netlist (the open flow's synthesis, the
- *  projects made in into) as netlist.edf, its constraints as netlist.xdc; with placement, nextpnr's placement
- *  (placement.txt). -> { top, netlist: the JSON's hash, placed? } */
+ *  projects made in into; with routed, nextpnr's own cells of it) as netlist.edf, its constraints as netlist.xdc;
+ *  with placement, nextpnr's placement (placement.txt). -> { top, netlist: the JSON's hash, placed? } */
 async function prepareDesign(d, into, D, { placement = false, routed = false } = {}) {
   const { yosysNode } = await import('../packages/silinx-fpga/src/node.js');
   const f = await openFlow(d, into, ['synth', 'translate']);
-  const out = await yosysNode(['-q', '-p', edifScript(f.top)], { 'netlist.json': f.netlist });
   fs.mkdirSync(D, { recursive: true });
-  fs.writeFileSync(path.join(D, 'netlist.edf'), out['netlist.edf']);
   fs.copyFileSync(path.join(f.dir, f.project.constraints), path.join(D, 'netlist.xdc'));
-  const placed = placement || routed ? await writePlacement(d, f, D, { routed }) : null;
+  const { netlist: own, ...placed } = placement || routed ? await writePlacement(d, f, D, { routed }) : {};
+  // (--routed: nextpnr's cells, where it put them and its routes end; else the synthesis's)
+  const out = await yosysNode(['-q', '-p', edifScript(f.top)], { 'netlist.json': own ?? f.netlist });
+  fs.writeFileSync(path.join(D, 'netlist.edf'), out['netlist.edf']);
   fs.rmSync(f.dir, { recursive: true, force: true });
-  return { top: f.top, netlist: sha(f.netlist), ...(placed && { placed }) };
+  return { top: f.top, netlist: sha(f.netlist), ...(placed.cells !== undefined && { placed }) };
 }
 
 /** nextpnr's numbers of a design (the whole open flow, as the application runs it): { netlist: its netlist's hash (the
@@ -508,7 +515,8 @@ async function main() {
       const p = r.placement;
       console.log(`${d.id.padEnd(22)} ${r.error ? r.error : `Vivado ${r.vivado.fmaxMHz ?? '-'} MHz${meta.placement ? ' on nextpnr\'s placement' : ''}, nextpnr ${r.nextpnr?.fmaxMHz ?? '-'} MHz, ${r.wires.reduce((s, g) => s + g.n, 0)} connections${p ? `; ${p.fixed} cells fixed, ${p.missing + p.nosite + p.failed} not (MISSING ${p.missing}, NOSITE ${p.nosite}, FAILED ${p.failed}: placement.rpt), ${p.unplaced} left to place_design` : ''}${r.routing ? `; ${r.routing.fixed} nets' routes fixed (FAILED ${r.routing.failed}, UNMAPPED ${r.routing.unmapped}: routing.rpt), ${r.routing.kept} kept, ${r.routing.same} routed as asked${r.routing.fallback ? `, FALLBACK: ${r.routing.fallback}` : ''}` : ''}`}`);
       // (why, in Vivado's words: its files are deleted with the run's folder)
-      for (const l of r.error ? read('vivado.log').split(/\r?\n/).filter((x) => /^ERROR/.test(x)).slice(0, 5) : routingProblems(read('routing.rpt'))) console.log(`  ${d.id}: ${l}`);
+      const said = r.error || r.routing?.fallback ? vivadoErrors(read('vivado.log')) : [];
+      for (const l of [...said, ...(meta.placement ? placementProblems(read('placement.rpt')) : []), ...routingProblems(read('routing.rpt'))]) console.log(`  ${d.id}: ${l}`);
     }
     if (outFile) {
       const old = [outFile, MEASURED].find((f) => fs.existsSync(f));

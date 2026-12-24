@@ -2,6 +2,9 @@
 // --routed mode. nextpnr's placement is fixed in Vivado as --placement fixes it (#3803), then each net's routing too,
 // as nextpnr routed it (its PIPs, Vivado's FIXED_ROUTE), so that Vivado times the very design whose timing nextpnr
 // estimated: their two Fmax and critical paths differ only by the two timing models, not by two placements or routings.
+//   - routedNetlist: the netlist Vivado is given, nextpnr's own cells (core/xc7-routed.js: what its simulation model is made
+//     of), not the synthesis's: nextpnr splits a carry chain and packs it again at other bits, and adds LUTs that pass a
+//     signal through; and each LUT's input pins as nextpnr chose them (LOCK_PINS), where its routes end;
 //   - routingLines: nextpnr's routes (its --write JSON's ROUTING) as routing.txt, a net's root and its tree's edges by the
 //     tile wires nextpnr names (Project X-Ray's, Vivado's names, the tile by its grid point);
 //   - ROUTING_TCL, in measure.tcl after place_design: each net's nodes found in Vivado, the net found from its root's site
@@ -10,6 +13,26 @@
 //   - samePathLines / SAME_PATHS_TCL: nextpnr's critical path of each clock timed by Vivado between the same cells;
 //   - routedNumbers: what Vivado did with them; routedTable: the comparison's table.
 // Only numbers and Vivado's message lines are kept (never commit Xilinx files).
+import { xc7RoutedCells } from '../core/xc7-routed.js';
+
+const topOf = (json) => Object.values(json.modules || {}).find((m) => m.attributes?.top) || Object.values(json.modules || {})[0] || {};
+
+/** nextpnr's routed design (its --write JSON, text or object) as the netlist Vivado times: { text (Yosys's JSON, the cells
+ *  nextpnr placed as UNISIM's: the synthesis's, a carry chain as nextpnr packed it, its feed-through LUTs), cells (the names
+ *  of those to fix where nextpnr put them), locks: Map(a LUT -> its LOCK_PINS, "I0:A4 I1:A3") }. A LUT RAM's parts (RAMD32,
+ *  each a RAM32X1D here, two LUTs in Vivado) are in the netlist, not in cells: Vivado places them. */
+export function routedNetlist(routed) {
+  const json = typeof routed === 'string' ? JSON.parse(routed) : routed, locks = new Map(), rams = new Set();
+  for (const [name, c] of Object.entries(topOf(json).cells || {})) {
+    const orig = c.attributes?.X_ORIG_TYPE;
+    if (orig === 'RAMD32') rams.add(name);
+    if (!/^LUT[1-6]$/.test(orig || '')) continue;
+    const pins = Object.entries(c.attributes).flatMap(([k, v]) => { const a = /^X_ORIG_PORT_(A[1-6])$/.exec(k), i = /^\s*(I[0-5])\s*$/.exec(v); return a && i ? [`${i[1]}:${a[1]}`] : []; });
+    if (pins.length) locks.set(name, pins.sort().join(' '));
+  }
+  const text = xc7RoutedCells(JSON.stringify(json));
+  return { text, cells: Object.keys(topOf(JSON.parse(text)).cells || {}).filter((n) => !rams.has(n)), locks };
+}
 
 /** A nextpnr wire's name ('X10Y123/CLBLL_LL_BQ', or a site's wire 'X10Y123/SLICE_X0Y0.BQ'): { gx, gy, name, site }
  *  (site: { prefix, sx, sy, pin } for a site's wire, a name with a dot; else null), or null. */
@@ -29,17 +52,25 @@ export function pipOf(text) {
 
 /** nextpnr's routing of a design (#9216) as ROUTING_TCL reads it (routing.txt): for each net nextpnr routed through the
  *  fabric, "NET\t<name>", its root "R\t<gx>\t<gy>\t<wire>\t<site's gx>\t<gy>\t<site prefix>\t<site x>\t<y>\t<pin>" (the
- *  tile wire its driver's site pin reaches: the site's own wires, inside it, are not routes), then an edge a line,
+ *  tile wire its driver's site pin reaches: the site's own wires, inside it, are not routes), its driver "D\t<cell>" (the
+ *  net ROUTING_TCL finds at the root's site pin must be this cell's), then an edge a line,
  *  "E\t<gx>\t<gy>\t<wire>\t<PIP's gx>\t<gy>\t<uphill wire>" (a tile wire and the one its PIP leaves, in the PIP's tile).
  *  Left out, and counted in `left`: a net with no route through the fabric (inside a site, or not routed: none), a
  *  constant's net (GND_WIRE, VCC_WIRE: Vivado's tie-offs, its <const0> and <const1>: const), one that leaves a site and
- *  enters the fabric again (a LUT's or a flip-flop's route-through, which Vivado routes inside the site: routethru). A
+ *  enters the fabric again (a LUT's or a flip-flop's route-through, which Vivado routes inside the site: routethru), a carry
+ *  chain's from one slice to the next (COUT to CIN: the one way there is, cascade), a LUT RAM's
+ *  (its cells are Vivado's to place, routedNetlist: lutram). A
  *  wire's or PIP's name nextpnr's report does not give as above: format, the net left out too.
  *  routed: nextpnr's --write JSON (text or object). -> { nets: [{ name, root, edges }], text, left: { reason: n } } */
 export function routingLines(routed) {
   const json = typeof routed === 'string' ? JSON.parse(routed) : routed;
-  const top = Object.values(json.modules || {}).find((m) => m.attributes?.top) || Object.values(json.modules || {})[0] || { netnames: {} };
-  const nets = [], left = {};
+  const top = topOf(json), nets = [], left = {}, drivers = new Map(), rams = new Set();
+  for (const [name, c] of Object.entries(top.cells || {})) {
+    for (const [pin, bits] of Object.entries(c.connections || {})) {
+      if (c.port_directions?.[pin] === 'output') for (const b of bits) drivers.set(b, name);
+      if (c.attributes?.X_ORIG_TYPE === 'RAMD32') for (const b of bits) rams.add(b);
+    }
+  }
   const leave = (why) => { left[why] = (left[why] || 0) + 1; };
   for (const [name, n] of Object.entries(top.netnames || {})) {
     const t = String(n.attributes?.ROUTING || '').split(';');
@@ -66,20 +97,26 @@ export function routingLines(routed) {
     if (!roots.length) { if (edges.length) leave('noroot'); continue; }
     if (roots.length > 1) { leave('routethru'); continue; }
     if (!edges.length) continue;
-    if (/[\t\n]/.test(name)) throw new Error(`a net's name with a tab or a newline: ${JSON.stringify(name)}`);
-    nets.push({ name, root: roots[0], edges });
+    if (roots[0].pin === 'COUT') { leave('cascade'); continue; }
+    if (n.bits?.some((b) => rams.has(b))) { leave('lutram'); continue; }
+    const driver = drivers.get(n.bits?.[0]) ?? null;
+    if (/[\t\n]/.test(`${name}${driver}`)) throw new Error(`a net's or a cell's name with a tab or a newline: ${JSON.stringify([name, driver])}`);
+    nets.push({ name, root: roots[0], driver, edges });
   }
   nets.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
-  const text = nets.map(({ name, root: r, edges }) => [`NET\t${name}`, `R\t${r.gx}\t${r.gy}\t${r.wire}\t${r.sgx}\t${r.sgy}\t${r.prefix}\t${r.sx}\t${r.sy}\t${r.pin}`,
-    ...edges.map((e) => `E\t${e.gx}\t${e.gy}\t${e.wire}\t${e.pgx}\t${e.pgy}\t${e.src}`)].join('\n')).join('\n');
+  const text = nets.map(({ name, root: r, driver, edges }) => [`NET\t${name}`, `R\t${r.gx}\t${r.gy}\t${r.wire}\t${r.sgx}\t${r.sgy}\t${r.prefix}\t${r.sx}\t${r.sy}\t${r.pin}`,
+    ...(driver ? [`D\t${driver}`] : []), ...edges.map((e) => `E\t${e.gx}\t${e.gy}\t${e.wire}\t${e.pgx}\t${e.pgy}\t${e.src}`)].join('\n')).join('\n');
   return { nets, text: text && `${text}\n`, left };
 }
 
 /** The part of measure.tcl that fixes nextpnr's routing (#9216, routing.txt: routingLines'), after the placement's part
  *  (PLACEMENT_TCL's tiles, siteOf) and place_design: each wire's node (its tile from its grid point), each net's tree of
  *  nodes, the net Vivado has at its root's site pin; the tree written as Vivado's route (a branch in braces, the line
- *  going on with the last child) and set as the net's FIXED_ROUTE. routing.rpt: a line per net not fixed (UNMAPPED: a
- *  wire with no node, or no net at the site pin; FAILED: set_property's error), then the counts; asked.txt: each fixed
+ *  going on with the last child) and set as the net's FIXED_ROUTE. A net is fixed only when it is the root's driver's and none of
+ *  its cells is one the placement's part could not place (notPlaced): its route would end where they are not. One Vivado
+ *  says has an antenna or a conflict as fixed is unfixed: one such net makes route_design refuse them all. routing.rpt: a
+ *  line per net not fixed (UNMAPPED: a wire with no node, no net at the site pin, another cell's, a cell not placed;
+ *  FAILED: set_property's error, or the net's ROUTE_STATUS), then the counts; asked.txt: each fixed
  *  net's nodes, as Vivado names it (routedNumbers compares them with the nodes Vivado routed it through). */
 export const ROUTING_TCL = `# nextpnr's routing (#9216): routing.txt's nets fixed as nextpnr routed them
 proc wireNode {tiles gx gy w} {
@@ -105,12 +142,18 @@ proc routeOf {kids n} {
 set rfixed 0; set rfailed 0; set runmapped 0
 set rpt [open routing.rpt w]; set asked [open asked.txt w]
 proc fixRoute {} {
-  global rname root kids bad vnet nodes rpt asked rfixed rfailed runmapped
+  global rname root driver kids bad vnet nodes rpt asked rfixed rfailed runmapped notPlaced
   if {$rname eq ""} { return }
   if {$bad ne ""} { incr runmapped; puts $rpt "UNMAPPED\\t$rname\\t$bad"; return }
   if {$vnet eq ""} { incr runmapped; puts $rpt "UNMAPPED\\t$rname\\tno net at its site pin"; return }
+  set of {}
+  foreach c [get_cells -quiet -of_objects [get_pins -quiet -leaf -of_objects $vnet]] { lappend of [get_property NAME $c] }
+  if {$driver ne "" && [lsearch -exact $of $driver] < 0} { incr runmapped; puts $rpt "UNMAPPED\\t$rname\\tanother net at its site pin: $vnet"; return }
+  foreach c $of { if {[dict exists $notPlaced $c]} { incr runmapped; puts $rpt "UNMAPPED\\t$rname\\ta cell of it not where nextpnr put it: $c"; return } }
   set r "{ [routeOf $kids $root] }"
   if {[catch {set_property FIXED_ROUTE $r $vnet} err]} { incr rfailed; puts $rpt "FAILED\\t$rname\\t$vnet\\t[string map {"\\n" " "} $err]"; return }
+  set st [get_property ROUTE_STATUS $vnet]
+  if {$st eq "ANTENNAS" || $st eq "CONFLICTS"} { incr rfailed; puts $rpt "FAILED\\t$rname\\t$vnet\\t$st"; set_property IS_ROUTE_FIXED 0 $vnet; catch {route_design -unroute -nets $vnet}; return }
   incr rfixed
   puts $asked "NET\\t$vnet"
   foreach n $nodes { puts $asked "NODE\\t$n" }
@@ -120,7 +163,7 @@ set rin [open routing.txt r]
 while {[gets $rin line] >= 0} {
   set f [split $line "\\t"]
   switch -- [lindex $f 0] {
-    NET { fixRoute; set rname [lindex $f 1]; set root ""; set kids [dict create]; set bad ""; set vnet ""; set nodes {} }
+    NET { fixRoute; set rname [lindex $f 1]; set root ""; set driver ""; set kids [dict create]; set bad ""; set vnet ""; set nodes {} }
     R {
       lassign $f - gx gy w sgx sgy prefix sx sy pin
       set root [wireNode $tiles $gx $gy $w]
@@ -129,6 +172,7 @@ while {[gets $rin line] >= 0} {
       set site [siteOf $tiles $sgx $sgy $prefix $sx $sy]
       if {$site ne ""} { set vnet [netAt $site/$pin] }
     }
+    D { set driver [lindex $f 1] }
     E {
       if {$bad ne ""} { continue }
       lassign $f - gx gy w pgx pgy src
@@ -169,6 +213,22 @@ export function routingCounts(text) {
 
 /** routing.rpt's first n nets not fixed, why, a line each (a tab as a space), 300 characters at most. */
 export const routingProblems = (text, n = 5) => String(text).split(/\r?\n/).filter((l) => /^(UNMAPPED|FAILED)\t.*\t/.test(l)).slice(0, n).map((l) => l.replace(/\t/g, ' ').slice(0, 300));
+
+/** placement.rpt's cells not placed, a line each reason and the BEL's kind, the first of each and how many: what Vivado says of
+ *  them (at most n lines, 300 characters each). */
+export function placementProblems(text, n = 8) {
+  const kinds = new Map();
+  for (const l of String(text).split(/\r?\n/)) {
+    const [why, cell, at = '', err = ''] = l.split('\t');
+    if (!/^(MISSING|NOSITE|FAILED)$/.test(why) || !cell || /^\d+$/.test(cell)) continue;
+    const key = `${why} ${/\/[A-D]?(\w+)$/.exec(at)?.[1] ?? ''} ${/\[[^\]]+\]/.exec(err)?.[0] ?? ''}`, k = kinds.get(key) || { first: `${why} ${cell} ${at} ${err}`.trim(), count: 0 };
+    kinds.set(key, { ...k, count: k.count + 1 });
+  }
+  return [...kinds.values()].slice(0, n).map((k) => `${k.count} x ${k.first}`.slice(0, 300));
+}
+
+/** Vivado's errors and critical warnings of a log, each said once, the first n, 300 characters each. */
+export const vivadoErrors = (log, n = 12) => [...new Set(String(log).split(/\r?\n/).filter((l) => /^(ERROR|CRITICAL WARNING):/.test(l)).map((l) => l.slice(0, 300)))].slice(0, n);
 
 /** Whether Vivado routed each fixed net through the nodes asked (asked.txt: ROUTING_TCL's) -> { same, differ }: a net
  *  the same when the nodes of its PIPs after route_design (routes: parseRoutes' of routes.txt) are the nodes asked. */
