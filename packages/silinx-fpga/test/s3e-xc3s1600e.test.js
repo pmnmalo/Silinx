@@ -1,0 +1,78 @@
+// #10099: the XC3S1600E's own bit database (research/s3e-bitstream/dies/xc3s1600e), measured and not offered yet: its files
+// against the die (DS312) and the family's, and designs of Silinx's scripts written to the frames of ISE's bitstreams
+// (fixtures/fpga/xc3s1600e-designs.json.gz: the designs, the SHA-256 of ISE's frames, the tile and place of each pad).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import zlib from 'node:zlib';
+import { DB_DIR, hasBitDb } from '../src/fpga/bitdb-node.js';
+import { dbFileNames, dbFilesFrom, withDcmClkinGclk } from '../src/fpga/bitdb.js';
+import { makeDb, frameData } from '../src/fpga/bitgen.js';
+import { S3E_DEVICES } from '../src/fpga/bitstream.js';
+import { SHIPPED_DEVICES_DIR } from '../src/node.js';
+
+const DIE = new URL('../research/s3e-bitstream/dies/xc3s1600e/', import.meta.url);
+const read = f => JSON.parse(fs.readFileSync(f, 'utf8'));
+const json = Object.fromEntries(Object.entries(dbFileNames('xc3s1600e', 'fg320')).map(([k, f]) => [k, read(k === 'tiles' ? `${DB_DIR}/${f}` : new URL(f, DIE))]));
+const shipped = f => read(`${DB_DIR}/xc3s1200e-${f}.json`);
+const fixture = JSON.parse(zlib.gunzipSync(fs.readFileSync(new URL('fixtures/fpga/xc3s1600e-designs.json.gz', import.meta.url))));
+const database = (files = json) => { const f = dbFilesFrom(files, 'fg320'); return makeDb({ ...f, tiles: withDcmClkinGclk(f.tiles), pads: fixture.pads }); };
+const sum = a => crypto.createHash('sha256').update(Buffer.from(a.buffer, a.byteOffset, a.byteLength)).digest('hex');
+
+test('XC3S1600E: the layout, its six clock rows and the LUTs of every slice (#10099)', () => {
+  const L = json.layout, rows = Object.keys(L.rows).map(Number), maxY = Math.max(...rows);
+  assert.deepEqual([+L.idcode, L.frameWords, L.frames], [0x01c3a093, 157, 1187]);
+  // (DS312: 76 rows of CLBs; a frame is two 80-bit I/O rows and 64 bits a CLB row)
+  assert.equal(L.frameWords * 32, 160 + 64 * 76);
+  assert.equal(L.rows[maxY], 0);
+  assert.equal(L.rows[0], L.frameWords * 32 - 80);
+  for (let y = 1; y < maxY; y++) assert.equal(L.rows[y], 80 + 64 * (maxY - 1 - y), `row ${y}`);
+  assert.equal(new Set(Object.values(L.cols)).size, Object.keys(L.cols).length);
+  assert.deepEqual(L.typeRows.GCLKH, { 6: 5023, 14: 5022, 30: 5021, 46: 2, 62: 3, 70: 4 });
+  const { colFrame, rowBit } = json.lut.lutF;
+  // (DS312: 14,752 slices of the 58 x 76 CLBs' places, the block RAMs' and the DCMs' left out)
+  assert.equal(new Set(Object.values(colFrame)).size, Object.keys(colFrame).length);
+  assert.equal(new Set(Object.values(rowBit)).size, Object.keys(rowBit).length);
+  assert.equal(Object.keys(rowBit).length, 152);
+});
+
+test('XC3S1600E: the 36 block RAMs, every memory bit in a place of its own, a block as the XC3S1200E\'s (#10099)', () => {
+  const B = json.bram, A = shipped('bram'), at = new Set();
+  assert.deepEqual([Object.keys(B.colFrame).length, Object.keys(B.rowBit).length, B.df.length], [2, 18, 18432]);
+  assert.deepEqual([B.df, B.db, B.inverted], [A.df, A.db, A.inverted]);
+  for (const c of Object.values(B.colFrame)) for (const y of Object.values(B.rowBit)) for (let i = 0; i < 18432; i++) at.add((c + B.df[i]) * 5024 + y + B.db[i]);
+  assert.equal(at.size, 36 * 18432);
+});
+
+test('XC3S1600E: the FG320\'s pads have the settings of the XC3S1200E\'s, the registers and delays none yet; the splitters\' 384 switches (#10099)', () => {
+  const pads = json.pads.padFeatures, want = shipped('fg320-pads').padFeatures, settings = p => Object.keys(p).filter(f => /^[IO]:/.test(f)).sort();
+  assert.equal(Object.keys(pads).length, 250);
+  assert.equal(Object.values(pads).filter(p => p['O:LVCMOS33']).length, 194);
+  const of = p => (p['O:LVCMOS33'] ? 'output' : 'input'), sets = { output: settings(Object.values(want).find(p => of(p) === 'output')), input: settings(Object.values(want).find(p => of(p) === 'input')) };
+  for (const [p, f] of Object.entries(pads)) assert.deepEqual(Object.keys(f).sort(), sets[of(f)], p);
+  const own = json.ownTiles.types, ll = Object.keys(own).filter(t => Object.keys(own[t].features || {}).length).sort();
+  assert.deepEqual(ll, ['CLKB_LL', 'CLKH_LL', 'CLKLH_DCM_LL', 'CLKL_IOIS_LL', 'CLKRH_DCM_LL', 'CLKR_IOIS_LL', 'CLKT_LL', 'CLKV_LL']);
+  for (const t of ll) assert.equal(Object.keys(own[t].features).length, 48, t);
+});
+
+test('XC3S1600E: designs of outputs, inputs and long-line splitters are written to the frames of ISE\'s bitstreams (#10099)', () => {
+  const db = database(), names = Object.keys(fixture.designs);
+  assert.deepEqual(names, ['outputs', 'inputs', 'splitters', 'centre row']);
+  for (const n of names) {
+    const r = frameData(fixture.designs[n].design, db);
+    assert.deepEqual(r.unknown, [], n);
+    assert.equal(sum(r.frames), fixture.designs[n].frames, n);
+  }
+  // one bit of one pad's standard wrong: not ISE's
+  const { design, frames } = fixture.designs.outputs, pad = design.insts.find(i => i.type === 'IOB'), std = pad.cfg.find(c => c.attr === 'IOATTRBOX').value;
+  const padFeatures = { ...json.pads.padFeatures, [pad.site]: { ...json.pads.padFeatures[pad.site], [`O:${std}`]: json.pads.padFeatures[pad.site][`O:${std}`].slice(1) } };
+  assert.notEqual(sum(frameData(design, database({ ...json, pads: { padFeatures } })).frames), frames);
+});
+
+test('XC3S1600E: not offered: no bitstream format, database or device description of it in the package (#10099)', () => {
+  assert.equal(S3E_DEVICES.xc3s1600e, undefined);
+  assert.equal(hasBitDb('xc3s1600e'), false);
+  assert.ok(!fs.readdirSync(SHIPPED_DEVICES_DIR).some(f => f.startsWith('xc3s1600e')));
+  assert.ok(!read(new URL('../package.json', import.meta.url)).files.includes('research'));
+});
