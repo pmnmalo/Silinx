@@ -14,8 +14,8 @@ import { READ } from './runtime.js';
 /** Where what the interrupt keeps goes: W, STATUS, PCLATH, FSR, then the compiler's own bytes. */
 const KEPT = [0x74, 0x75, 0x76, 0x77, 0x78, 0x79, 0x7a, 0x7b];
 
-// the functions that f reaches, itself too
-function reached(f, lowered) {
+/** The functions that f reaches, itself too. */
+export function reached(f, lowered) {
   const all = new Set(), visit = (g) => { if (all.has(g)) return; all.add(g); for (const x of lowered.get(g).calls.keys()) visit(x); };
   visit(f);
   return all;

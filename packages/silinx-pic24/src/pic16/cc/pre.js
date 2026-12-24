@@ -1,5 +1,5 @@
 // silinx-pic24/pic16-cc - C's preprocessor (#10325): a source's tokens with its #includes, its macros and its #ifs done, and the
-// #pragma config settings apart. The headers <xc.h>, <stdint.h>, <stddef.h> and <stdbool.h> have no text: their names are the compiler's.
+// #pragma config settings apart. The headers <xc.h>, <stdint.h>, <stddef.h> and <stdbool.h> have no text: their names are the compiler's (names.js, library.js).
 
 import { tokens, charValue, intValue } from './lex.js';
 import { CompileError } from './report.js';

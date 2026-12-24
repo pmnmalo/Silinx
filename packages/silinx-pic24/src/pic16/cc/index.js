@@ -12,12 +12,13 @@ import { keeping, separate } from './interrupt.js';
 import { withoutCopies } from './copies.js';
 import { callOrder, place } from './memory.js';
 import { firstBytes, reached } from './objects.js';
+import { Library } from './library.js';
 import { chipNames } from './names.js';
 import { Parser } from './parse.js';
 import { preprocess } from './pre.js';
 import { READ, Runtime } from './runtime.js';
 import { CompileError, Report } from './report.js';
-import { ofFunction, ofInterrupt } from './warnings.js';
+import { ofEeprom, ofFunction, ofInterrupt } from './warnings.js';
 import { debugOf } from './debug.js';
 import { configurationWord } from './config-word.js';
 
@@ -27,7 +28,8 @@ export const CHIPS = ['PIC16F877A', 'PIC16F627A', 'PIC16F628A', 'PIC16F648A'];
 /**
  * A program compiled: files, its sources and its headers (name → text; each .c is compiled); chip, one of CHIPS; apart: each
  * function's variables in a memory of their own (to find a fault: they share it otherwise). { ok, errors and warnings
- * ([{ file, line, text }]), hex (null with an error), config (the configuration word), words and ram (what it takes of the
+ * ([{ file, line, text }]), hex (null with an error), config (the configuration word), eeprom (its data EEPROM's
+ * first bytes), words and ram (what it takes of the
  * program and of the data memory), listing (its instructions, with their lines), code ([{ addr, word, text, at }]),
  * variables ({ name: { addr, size } }, the program's), debug (debug.js: a debugger's lines, routines and data) }.
  */
@@ -40,11 +42,11 @@ export function compile({ files, chip = 'PIC16F877A', apart = false }) {
     report.error(e.at, e.message);
   }
   const { errors, warnings } = report, ok = errors.length === 0;
-  return { ok, errors, warnings, hex: null, config: null, words: 0, ram: 0, listing: '', code: [], variables: {}, debug: { lines: [], routines: [], data: [], locals: [] }, ...(ok ? made : {}) };
+  return { ok, errors, warnings, hex: null, config: null, eeprom: [], words: 0, ram: 0, listing: '', code: [], variables: {}, debug: { lines: [], routines: [], data: [], locals: [] }, ...(ok ? made : {}) };
 }
 
 function build(files, device, report, apart) {
-  const sources = Object.keys(files).filter((n) => /\.c$/i.test(n)).sort(), names = chipNames(device), shared = { names: new Map(), structs: new Map(), strings: new Map() };
+  const sources = Object.keys(files).filter((n) => /\.c$/i.test(n)).sort(), names = chipNames(device), shared = { names: new Map(), structs: new Map(), strings: new Map(), library: new Library(names), called: new Map(), eeprom: [] };
   if (!sources.length) throw new CompileError(null, 'there is no .c file to compile');
   const functions = [], configs = [];
   for (const file of sources) {
@@ -60,12 +62,16 @@ function build(files, device, report, apart) {
   for (const f of functions) {
     try { lowered.set(f, lowerFunction(f, runtime)); } catch (e) { if (!(e instanceof CompileError)) throw e; report.error(e.at, e.message); }
   }
+  for (const f of shared.library.made.values()) lowered.set(f, lowerFunction(f, runtime));
   for (const f of runtime.made.values()) lowered.set(f, lowerFunction(f, runtime));
-  linked(functions, shared.interrupt, lowered, report);
+  linked(functions, shared, lowered, report);
   if (report.errors.length) return null;
   const main = shared.names.get('main'), isr = shared.interrupt ?? null;
   for (const f of functions) for (const w of ofFunction(f, lowered.get(f))) report.warning(w.at, w.text);
-  if (isr) separate(main, isr, lowered);
+  if (isr) {
+    for (const w of ofEeprom(main, isr, lowered)) report.warning(w.at, w.text);
+    separate(main, isr, lowered);
+  }
   const { order, its } = callOrder(main, isr, lowered), codes = (list) => list.map((f) => lowered.get(f).code);
   if (isr) for (const w of ofInterrupt(codes([...its]), codes(order.filter((f) => !its.has(f) || f === READ)))) report.warning(w.at, w.text);
   for (const f of order) { const x = lowered.get(f); lowered.set(f, { ...x, code: withoutCopies(x.code, f) }); }
@@ -77,18 +83,20 @@ function build(files, device, report, apart) {
   }
   const { ram, globals, tables } = place(device, order, lowered, { its, kept, apart, codes: code.map((f) => f.code) });
   const { words, size, code: list, listing } = assemble(device, code, startUp(globals), { tables, isr });
-  return { hex: writeHex({ 0: words, [chips.CONFIG_ADDR]: [config] }), config, words: size, ram, listing, code: list,
+  const { eeprom } = shared;
+  return { hex: writeHex({ 0: words, [chips.CONFIG_ADDR]: [config], ...(eeprom.length ? { [chips.EEPROM_BASE]: eeprom } : {}) }), config, eeprom, words: size, ram, listing, code: list,
     variables: Object.fromEntries(globals.map((o) => [o.name, { addr: o.addr, size: o.size }])), debug: debugOf(list, code, globals, lowered) };
 }
 
 // every name that is used has its object, and main is there
-function linked(functions, isr, lowered, report) {
+function linked(functions, { interrupt: isr, names, called }, lowered, report) {
   const main = functions.find((f) => f.name === 'main');
   if (!main || main.static) report.error(main?.at ?? null, 'there is no function main: void main(void)');
   for (const { calls } of lowered.values()) for (const [f, at] of calls) {
     if (!f.defined) report.error(at, `${f.name} is declared and not defined: is its .c in the project?`);
     if (f === isr) report.error(at, `${f.name} is the interrupt's function: the program does not call it`);
   }
+  for (const [{ header }, t] of called) if (names.get(t.t)?.defined) report.error(names.get(t.t).at, `${t.t} is a function of <${header}>, and ${t.file} calls that one: this one needs another name`);
   if (isr && !isr.defined) report.error(isr.named, `${isr.name} is declared and not defined: is its .c in the project?`);
   for (const { obj, at } of reached([...lowered.values()].map((x) => x.code))) if (obj.sym?.global && !obj.sym.defined) report.error(at, `${obj.name} is extern and no file defines it`);
 }

@@ -3,10 +3,11 @@
 
 import { charValue, intValue } from './lex.js';
 import { CompileError } from './report.js';
+import { headerOf } from './library.js';
 import { Declarations } from './parse-types.js';
 import { ofCondition, ofStatement } from './warnings.js';
-import { I16, VOID, fit, pointerTo, promoted } from './types.js';
-import { cast, constant, known, truth, value } from './tree.js';
+import { I16, U8, VOID, fit, pointerTo, promoted } from './types.js';
+import { cast, constant, isConst, known, truth, value } from './tree.js';
 
 // (what C has and this compiler has not, or not yet: said by its name)
 const NOT_YET = { __int24: '__int24', __uint24: '__uint24' };
@@ -18,10 +19,10 @@ const NEVER = {
 };
 
 export class Parser extends Declarations {
-  /** pre: a source's (pre.js); names: its chip's (names.js); shared: the program's names, structs and strings, of every source. */
-  constructor(pre, { names, shared, report, file }) {
+  /** pre: a source's (pre.js); names: its chip's (names.js); shared: the program's names, structs and strings, of every source; own: the source is the compiler's. */
+  constructor(pre, { names, shared, report, file, own = false }) {
     super();
-    Object.assign(this, { list: pre.out, i: 0, headers: pre.headers, chip: names, shared, report, file });
+    Object.assign(this, { list: pre.out, i: 0, headers: pre.headers, chip: names, shared, report, file, own });
     this.scopes = [new Map()];
     this.functions = [];
     this.tags = new Map();
@@ -72,6 +73,7 @@ export class Parser extends Declarations {
 
   external() {
     if (this.take(';')) return;
+    if (this.is('__EEPROM_DATA')) { this.eepromData(this.t); return; }
     const q = this.specifiers();
     if (this.take(';')) return;
     for (let first = true; ; first = false) {
@@ -87,6 +89,18 @@ export class Parser extends Declarations {
     this.need(';');
   }
 
+  // __EEPROM_DATA(…): the EEPROM's next 8 bytes, in the .hex
+  eepromData(at) {
+    if (!this.xc) this.fail('__EEPROM_DATA needs #include <xc.h>');
+    this.i++;
+    const values = this.args().map((e) => this.given(e, U8)), { eeprom } = this.shared, { eepromBytes, name } = this.chip.device;
+    if (values.length !== 8) this.fail(`__EEPROM_DATA takes 8 values, not ${values.length}`, at);
+    if (!values.every(isConst)) this.fail('__EEPROM_DATA: its values are constants', at);
+    if (eeprom.length + 8 > eepromBytes) this.fail(`__EEPROM_DATA: the ${name}'s EEPROM is full, it has ${eepromBytes} bytes`, at);
+    eeprom.push(...values.map((e) => e.v));
+    this.need(';');
+  }
+
   typedef(d) {
     const old = this.scopes.at(-1).get(d.name);
     if (old && (old.kind !== 'type' || old.type !== d.type)) this.fail(`${d.name} is declared twice`, d.at);
@@ -95,7 +109,8 @@ export class Parser extends Declarations {
 
   /** A name of the whole program (or of its file, static), the same object at each of its declarations. */
   program(d, made) {
-    const here = this.scopes[0].get(d.name);
+    const header = this.own ? null : headerOf(d.name), here = this.scopes[0].get(d.name);
+    if (header && this.headers.has(header)) this.fail(`${d.name} is a function of <${header}>: this one needs another name`, d.at);
     const old = here ?? (d.static ? null : this.shared.names.get(d.name));
     if (!old) {
       const s = { ...made, name: d.name, at: d.at, static: Boolean(d.static), defined: false };
