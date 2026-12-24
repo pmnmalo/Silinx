@@ -116,7 +116,12 @@ const NINA_B306 = [[1, 'P0.13'], [2, 'P0.14'], [31, 'VBUS'], [3, 'P0.15'], [32, 
   [11, 'SWDCLK'], [12, 'GND'], [13, 'ANT'], [14, 'GND'], [15, 'SWDIO'],
   [16, 'P0.03'], [17, 'P0.28'], [18, 'P0.02'], [37, 'P1.03'], [19, 'RESET_N'], [38, 'P1.10'], [20, 'P0.31'], [39, 'P1.11'], [21, 'P1.12'], [40, 'P1.15'], [22, 'P1.13'], [41, 'P1.14'], [23, 'P0.29'], [42, 'P0.26'], [24, 'P0.30'], [25, 'P0.04'],
   [47, 'P0.23'], [48, 'P0.21'], [49, 'P0.22'], [26, 'GND'], [43, 'P0.06'], [50, 'P0.20'], [27, 'P0.05'], [44, 'P0.27'], [51, 'P0.17'], [28, 'P0.09'], [45, 'P0.07'], [52, 'P0.19'], [29, 'P0.10'], [46, 'P0.12'], [53, 'GND'], [30, 'GND'], [54, 'USB_DP'], [55, 'USB_DM']];
-/** The sources read (#5649): the datasheets RP2350A_QFN60, C3_QFN32, S3_QFN56, ESP8266_QFN32 and NINA_B306 are read from, the schematics the XIAOs', the SuperMini's, the D1 mini's, the NodeMCU's, the Nano 33 BLE's and the Black Pill's wirings are. */
+// the u-blox NORA-W106-10B's pads that an Arduino Nano ESP32 wires (#10123), its schematic V0.3's M1 ([its pad, its signal]; its other
+// grounds and its pads not connected not drawn), here in the order of its sides: its top from the right, its left, its bottom, its right from below
+const NORA_W106 = [['E3', 'GPIO48'], ['H7', 'GPIO46'], ['E8', 'GPIO1'], ['H8', 'GPIO2'], ['J9', 'GPIO3'], ['D8', 'GPIO4'], ['G3', 'GPIO11'], ['G2', 'GPIO12'], ['A6', 'GPIO13'], ['A5', 'GPIO14'], ['F7', 'GPIO0'],
+  ['A9', 'GND'], ['G8', 'GPIO43'], ['G9', 'GPIO44'], ['J8', 'GPIO5'], ['F9', 'GPIO6'], ['E9', 'GPIO7'], ['H9', 'GPIO8'], ['E7', 'GPIO9'], ['H3', 'GPIO10'], ['A3', 'GPIO17'], ['B4', 'GPIO18'], ['C8', 'GPIO21'], ['A2', 'GPIO38'], ['F3', 'GPIO47'],
+  ['F2', 'GPIO27'], ['D1', 'GPIO28'], ['C4', 'GPIO29'], ['F1', 'GPIO30'], ['E2', 'GPIO31'], ['D2', 'GPIO32'], ['F8', 'GPIO45'], ['C9', 'GPIO20'], ['D9', 'GPIO19'], ['J3', 'RESET_N'], ['A8', 'VCC'], ['B6', 'GPIO16'], ['C6', 'GPIO15']];
+/** The sources read (#5649): the datasheets RP2350A_QFN60, C3_QFN32, S3_QFN56, ESP8266_QFN32 and NINA_B306 are read from, the schematics the XIAOs', the SuperMini's, the Nano ESP32's, the D1 mini's, the NodeMCU's, the Nano 33 BLE's and the Black Pill's wirings are. */
 export const PINNED = [{ kind: 'sha256', name: 'Raspberry Pi\'s RP2350 datasheet (the RP2350A\'s QFN-60 pins, core/board-chip-mcu.js)', url: 'https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf',
   sha256: 'b048edd5bed92643912697e04c70f3e482c9b7db88375863d21faf1cae09c537', update: 'a new revision: its figure 2 (the QFN-60\'s pins) read again into RP2350A_QFN60, then its SHA-256 here' },
 { kind: 'sha256', name: 'Espressif\'s ESP32-C3 data sheet (the ESP32-C3\'s QFN-32 pins, core/board-chip-mcu.js)', url: 'https://documentation.espressif.com/esp32-c3_datasheet_en.pdf',
@@ -129,6 +134,8 @@ export const PINNED = [{ kind: 'sha256', name: 'Raspberry Pi\'s RP2350 datasheet
   sha256: '15993097cd695d177af352f4664ca91290a99c833f51d122d1165ef222f9923c', update: 'a new revision: its sheet 4 (U1\'s nets) read again into MCU_CHIP, then its SHA-256 here' },
 { kind: 'sha256', name: 'Nologo Tech\'s ESP32-C3 SuperMini schematic (its chip\'s wiring, core/board-chip-mcu.js)', url: 'https://www.nologo.tech/assets/img/esp32/esp32c3supermini/esp32c3schematicdiagram.png',
   sha256: '7fe2a9f3184dbe2c79c58eba3b9fc6e0a3882a8544137a12a2280ffc89e63ed6', update: 'a new drawing: its chip\'s nets read again into MCU_CHIP, then its SHA-256 here' },
+{ kind: 'sha256', name: 'Arduino\'s Nano ESP32 schematic V0.3 (its module\'s pads and wiring, core/board-chip-mcu.js)', url: 'https://docs.arduino.cc/resources/schematics/ABX00083-schematics.pdf',
+  sha256: 'ff7a7c1d0a997a9701ef16c4b598fe253ea8c1237a6ba0d380c78a6148de296a', update: 'a new revision: M1\'s pads and nets read again into NORA_W106 and MCU_CHIP, then its SHA-256 here' },
 { kind: 'sha256', name: 'Espressif\'s ESP8266EX data sheet (the ESP8266EX\'s QFN-32 pins, core/board-chip-mcu.js)', url: 'https://documentation.espressif.com/0a-esp8266ex_datasheet_en.pdf',
   sha256: '3a038e2fd3040ad06d95d41b16afc8292090339e9f8e728ce46a83db439cecf1', update: 'a new version: its table 2-1 (the pins) read again into ESP8266_QFN32, then its SHA-256 here' },
 { kind: 'sha256', name: 'WEMOS\'s D1 mini V4.0.0 schematic (its chip\'s wiring, core/board-chip-mcu.js)', url: 'https://www.wemos.cc/en/latest/_static/files/sch_d1_mini_v4.0.0.pdf',
@@ -457,6 +464,20 @@ export const MCU_CHIP = {
       antenna: { x: 208, y: 86, dir: 'io' }, 'RST button': { x: 115, y: 60, dir: 'in' }, 'BOOT button': { x: 115, y: 112, dir: 'in' },
       'USB D-': { x: 73, y: 92, dir: 'io' }, 'USB D+': { x: 73, y: 98, dir: 'io' }, LED: { x: 123, y: 42, dir: 'out' },
       'CY1 P': { x: 180, y: 111, dir: 'in' }, 'CY1 N': { x: 188, y: 111, dir: 'in' },
+    },
+    route: {},
+  },
+  // (Arduino's schematic V0.3: M1, its pads under it, so on the sides here where their wires are the shortest; its flash U3)
+  'nano-esp32': {
+    device: 'NORA-W106-10B', package: 'module', form: 'module', names: () => NORA_W106.map(([, n]) => n), sides: [['top', 11], ['left', 1], ['bottom', 13], ['right', 13]],
+    chip: { x: 28, y: 39, w: 100, h: 90 }, as: (s) => ({ VCC: '3V3', RESET_N: 'RST' })[s] ?? s,
+    to: { GPIO48: ['L'], GPIO46: ['RGB red'], GPIO0: ['RGB green'], GPIO45: ['RGB blue'], RESET_N: ['RST button'], GPIO19: ['USB D-'], GPIO20: ['USB D+'], GPIO15: ['Y1 1'], GPIO16: ['Y1 2'],
+      GPIO29: ['FLASH CS'], GPIO30: ['FLASH CLK'], GPIO32: ['FLASH IO0'], GPIO31: ['FLASH IO1'], GPIO28: ['FLASH IO2'], GPIO27: ['FLASH IO3'] },
+    points: {
+      // (its LED, its RGB LED, its reset button, its USB socket's end, its 32 kHz crystal, its flash)
+      L: { x: 384, y: 29, dir: 'out' }, 'RGB red': { x: 301, y: 115, dir: 'out' }, 'RGB green': { x: 301, y: 118, dir: 'out' }, 'RGB blue': { x: 301, y: 121, dir: 'out' },
+      'RST button': { x: 292, y: 84, dir: 'in' }, 'USB D-': { x: 354, y: 78, dir: 'io' }, 'USB D+': { x: 354, y: 90, dir: 'io' }, 'Y1 1': { x: 145, y: 58, dir: 'in' }, 'Y1 2': { x: 145, y: 78, dir: 'in' },
+      'FLASH CS': { x: 214, y: 112, dir: 'out' }, 'FLASH CLK': { x: 214, y: 104, dir: 'out' }, 'FLASH IO0': { x: 214, y: 88, dir: 'io' }, 'FLASH IO1': { x: 214, y: 96, dir: 'io' }, 'FLASH IO2': { x: 214, y: 120, dir: 'io' }, 'FLASH IO3': { x: 214, y: 128, dir: 'io' },
     },
     route: {},
   },

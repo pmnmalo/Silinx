@@ -64,7 +64,7 @@ uiTest('#10123 New Project in Portuguese: an ESP32-C3 SuperMini\'s, its own exam
     await page.fill('.dlg-overlay .wiz-main input[type=text]', 'SMiniPt');
     const index = await page.eval(() => [...document.querySelectorAll('.dlg-overlay .wiz-main select')].indexOf([...document.querySelectorAll('.dlg-overlay .form-grid > label')].find((l) => l.textContent === 'Placa de Desenvolvimento:').nextElementSibling));
     await page.fill('.dlg-overlay .wiz-main select', 'esp32c3-supermini', { index });
-    const examples = await page.eval(() => [...document.querySelectorAll('.dlg-overlay option')].filter((o) => /-(esp32\w*|xiaoc3|supermini)$/.test(o.value) && !/^(xiao|esp32)/.test(o.value) && !o.hidden).map((o) => o.value));
+    const examples = await page.eval(() => [...document.querySelectorAll('.dlg-overlay option')].filter((o) => /-(esp32\w*|xiaoc3|supermini)$/.test(o.value) && !/^(xiao|esp32|nano)/.test(o.value) && !o.hidden).map((o) => o.value));
     assert.deepEqual(examples, ['blinky-supermini', 'traffic-supermini', 'stopwatch-supermini', 'clock-supermini', 'lock-supermini', 'uart-supermini']);
     await page.dialogButton('Seguinte >');
     await page.dialogButton('Concluir');

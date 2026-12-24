@@ -18,7 +18,7 @@ New Project's **Single device** card asks the **Device Type**; each lists its bo
 | **PIC24** | Explorer 16/32 (PIC24FJ1024GB610) | C or assembly (`.c`, `.s`, `.asm`), or a `.hex` | Silinx's XC16 | Silinx's own PIC24 emulator (the `silinx-pic24` package), with the board's LCD, LEDs, buttons and potentiometer |
 | **PIC16** | PICDEM 2 Plus (PIC16F877A), the red board of 2002 | a `.hex` made outside Silinx; its C can be written here | Microchip's XC8, in MPLAB X (Silinx has no PIC16 compiler) | Silinx's own PIC16 emulator (the `silinx-pic24` package), with the board's LCD, LEDs, buttons, potentiometer, buzzer, EEPROM and temperature sensor |
 | **Raspberry Pi Pico** | Pico, Pico W, Pico 2, Pico 2 W | MicroPython, or CircuitPython (the Pico and the Pico 2); or C (the Pico and the Pico W) | nothing to build; C: clang (in the browser too), its `.hex` | rp2040js on MicroPython's or CircuitPython's own firmware, or on your C's, its pins, UART, SPI and I²C (the Pico 2's RP2350 on its own emulator, silinx-cortexm) |
-| **ESP32** | ESP32 DevKitC, ESP32-C3-DevKitM-1, ESP32-S3-DevKitC-1, XIAO ESP32C3, XIAO ESP32S3, ESP32-C3 SuperMini, LOLIN D1 mini and NodeMCU DevKit v1.0 (ESP8266) | MicroPython; or C (the ESP32-C3) | nothing to build; C: clang (in the browser too), its `.hex` | MicroPython in WebAssembly, its `machine`'s pins, UART, SPI and I²C; the ESP32-C3's C on Silinx's RISC-V emulator, its pins and UARTs |
+| **ESP32** | ESP32 DevKitC, ESP32-C3-DevKitM-1, ESP32-S3-DevKitC-1, XIAO ESP32C3, XIAO ESP32S3, ESP32-C3 SuperMini, Arduino Nano ESP32, LOLIN D1 mini and NodeMCU DevKit v1.0 (ESP8266) | MicroPython; or C (the ESP32-C3) | nothing to build; C: clang (in the browser too), its `.hex` | MicroPython in WebAssembly, its `machine`'s pins, UART, SPI and I²C; the ESP32-C3's C on Silinx's RISC-V emulator, its pins and UARTs |
 | **micro:bit** | BBC micro:bit v2 | MicroPython | nothing to build | MicroPython in WebAssembly, its display, its buttons A and B and its touch logo |
 | **STM32** | Nucleo-F401RE, Nucleo-F446RE, Blue Pill, Black Pill | C | arm-none-eabi-gcc, or clang in the browser | Silinx's Cortex-M emulator |
 | **MSP430 LaunchPad** | MSP-EXP430G2ET, MSP-EXP430FR2433 | C or assembly | TI's msp430-elf-gcc (in the browser too) | Silinx's MSP430 emulator |
@@ -70,6 +70,22 @@ may have their pins or parts elsewhere.
 - **Not simulated:** its BOOT and RST buttons, its antenna, and its pull-ups on GPIO2, GPIO8 and GPIO9.
 
 We have not tried it on a real board.
+
+The **Arduino Nano ESP32** has the shape of a Nano and an ESP32-S3. In Silinx it runs MicroPython only, so find it under the
+ESP32 device type, not Arduino's. Its pins have two numbers, and mixing them up is the usual mistake:
+
+```python
+from machine import Pin
+led = Pin('D13', Pin.OUT)   # the LED, on at 1; the same pin as Pin(48)
+button = Pin('D2', Pin.IN, Pin.PULL_UP)   # the same pin as Pin(5); Pin(2) is A1
+```
+
+- **Use the names printed on the board,** `'D2'` or `'A0'`. A plain number in MicroPython is the chip's GPIO, not the D number.
+- **Its buses:** with no pins given, SPI(1) is on D13 (SCK), D11 (MOSI) and D12 (MISO), I2C(0) on A5 (SCL) and A4 (SDA), and
+  UART(0) on D1 (TX) and D0 (RX).
+- **5 V:** its pins do not take it. Put a level shifter or a divider before a 5 V signal.
+- **Not simulated:** its RGB LED, its reset button, its extra memory (PSRAM) and its antenna.
+- **On a real board,** install MicroPython's build for the Arduino Nano ESP32 first. We have not tried it.
 
 The **LOLIN D1 mini** has an ESP8266, an older chip that many students already own; its maker does not recommend it for new
 designs, so buy an ESP32-C3 board instead. Silinx runs it in MicroPython only: no C and no Arduino sketches. A pin is its
@@ -163,7 +179,7 @@ We have not tried it on a real board.
 - **Or an example** of its Device Type, the FPGA examples' designs on the board, named with the board's suffix
   ([the examples](examples.md)): blinky, traffic, stopwatch, clock, lock and uart on every board (the Explorer 16/32 has
   no uart): blinky-arduino … uart-arduino, blinky-pic24 … lock-pic24, blinky-pico … uart-pico, blinky-esp32 …
-  uart-esp32 (and the ESP32-S3's, the C3's and the XIAOs', blinky-esp32s3 …, blinky-esp32c3 …, blinky-xiaoc3 …, blinky-xiaos3 …, the ESP32-C3 SuperMini's, blinky-supermini …; the D1 mini's and the NodeMCU's, blinky-d1mini …, blinky-nodemcu …, with one chip more for its buttons and switches), blinky-nano33ble … uart-nano33ble, blinky-microbit … uart-microbit,
+  uart-esp32 (and the ESP32-S3's, the C3's and the XIAOs', blinky-esp32s3 …, blinky-esp32c3 …, blinky-xiaoc3 …, blinky-xiaos3 …, the ESP32-C3 SuperMini's, blinky-supermini …; the Arduino Nano ESP32's, blinky-nanoesp32 …; the D1 mini's and the NodeMCU's, blinky-d1mini …, blinky-nodemcu …, with one chip more for its buttons and switches), blinky-nano33ble … uart-nano33ble, blinky-microbit … uart-microbit,
   blinky-nucleo … uart-nucleo, blinky-nucleof446 … uart-nucleof446, blinky-bluepill … uart-bluepill, blinky-blackpill … uart-blackpill, blinky-g2et … uart-g2et, blinky-fr2433 … uart-fr2433.
   The Explorer 16/32's buttons S3..S6 stand for the FPGA boards' buttons and switches (each program's first lines say
   which), its LCD for their display, and lock-pic24's code is set with the potentiometer R6.

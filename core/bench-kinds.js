@@ -381,6 +381,10 @@ export const MCU_BOARD_FIDELITY = {
     { kind: 'models', text: 'its pads by their GPIO\'s number, its LED (GPIO8, on at 0), and MicroPython\'s generic build for its chip, its console on GPIO21 and GPIO20 too' },
     { kind: 'omits', text: 'its BOOT and RST buttons, its pull-ups on GPIO2, GPIO8 and GPIO9, its power LED and its antenna' },
   ],
+  'nano-esp32': [
+    { kind: 'models', text: 'its pins by their GPIO\'s number or by their name on the board (Pin(\'D2\'), Pin(\'A0\')), its LED on D13 (GPIO48, on at 1), and MicroPython\'s default pins for this board' },
+    { kind: 'omits', text: 'its RGB LED (GPIO46, GPIO0, GPIO45), its reset button and RST pin, VIN, its flash and PSRAM, its antenna and the test points under it' },
+  ],
   'd1-mini': [
     { kind: 'models', text: 'its pins by their GPIO\'s number, its LED (GPIO2, on at 0) and its analog input A0, 0 to 3.2 V' },
     { kind: 'omits', text: 'its RST button and pin, its I²C connector and its antenna' },

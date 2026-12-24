@@ -65,7 +65,7 @@ uiTest('#10123 New Project in Portuguese: a XIAO ESP32S3\'s, its own examples al
     await page.fill('.dlg-overlay .wiz-main input[type=text]', 'XiaoS3Pt');
     const index = await page.eval(() => [...document.querySelectorAll('.dlg-overlay .wiz-main select')].indexOf([...document.querySelectorAll('.dlg-overlay .form-grid > label')].find((l) => l.textContent === 'Placa de Desenvolvimento:').nextElementSibling));
     await page.fill('.dlg-overlay .wiz-main select', 'xiao-esp32s3', { index });
-    const examples = await page.eval(() => [...document.querySelectorAll('.dlg-overlay option')].filter((o) => /-(esp32\w*|xiaos3)$/.test(o.value) && !/^xiao/.test(o.value) && !o.hidden).map((o) => o.value));
+    const examples = await page.eval(() => [...document.querySelectorAll('.dlg-overlay option')].filter((o) => /-(esp32\w*|xiaos3)$/.test(o.value) && !/^(xiao|nano)/.test(o.value) && !o.hidden).map((o) => o.value));
     assert.deepEqual(examples, ['blinky-xiaos3', 'traffic-xiaos3', 'stopwatch-xiaos3', 'clock-xiaos3', 'lock-xiaos3', 'uart-xiaos3']);
     await page.dialogButton('Seguinte >');
     await page.dialogButton('Concluir');

@@ -31,6 +31,8 @@ export const PROCESSOR_EXAMPLES = {
     ...['blinky', 'traffic', 'stopwatch', 'clock', 'lock', 'uart'].map(n => `${n}-xiaos3`),
     // (the ESP32-C3 SuperMini's, #10123, likewise)
     ...['blinky', 'traffic', 'stopwatch', 'clock', 'lock', 'uart'].map(n => `${n}-supermini`),
+    // (the Arduino Nano ESP32's, #10123, on the Nano 33 BLE's)
+    ...['blinky', 'traffic', 'stopwatch', 'clock', 'lock', 'uart'].map(n => `${n}-nanoesp32`),
     // (the D1 mini's and the NodeMCU's, #10123, their buttons and switches on a 74HC165)
     ...['blinky', 'traffic', 'stopwatch', 'clock', 'lock', 'uart'].map(n => `${n}-d1mini`),
     ...['blinky', 'traffic', 'stopwatch', 'clock', 'lock', 'uart'].map(n => `${n}-nodemcu`)],
@@ -45,7 +47,7 @@ export const PROCESSOR_EXAMPLES = {
 };
 /** The boards whose examples are their own (#6645), each its examples' suffix: an example of another board of their type
  *  is not theirs (its bench wired to its board's headers). */
-export const BOARD_SUFFIX = { 'esp32-devkitc': 'esp32', 'esp32-s3-devkitc': 'esp32s3', 'esp32-c3-devkitm': 'esp32c3', 'xiao-esp32c3': 'xiaoc3', 'xiao-esp32s3': 'xiaos3', 'esp32c3-supermini': 'supermini', 'd1-mini': 'd1mini', 'nodemcu-v1': 'nodemcu', 'nano-33-ble': 'nano33ble', 'nucleo-f401re': 'nucleo', 'nucleo-f446re': 'nucleof446', bluepill: 'bluepill', blackpill: 'blackpill',
+export const BOARD_SUFFIX = { 'esp32-devkitc': 'esp32', 'esp32-s3-devkitc': 'esp32s3', 'esp32-c3-devkitm': 'esp32c3', 'xiao-esp32c3': 'xiaoc3', 'xiao-esp32s3': 'xiaos3', 'esp32c3-supermini': 'supermini', 'nano-esp32': 'nanoesp32', 'd1-mini': 'd1mini', 'nodemcu-v1': 'nodemcu', 'nano-33-ble': 'nano33ble', 'nucleo-f401re': 'nucleo', 'nucleo-f446re': 'nucleof446', bluepill: 'bluepill', blackpill: 'blackpill',
   'msp-exp430g2et': 'g2et', 'msp-exp430fr2433': 'fr2433' };
 /** The board a processor board's example is of, by its suffix (BOARD_SUFFIX), or null (its type's first board's). */
 export const exampleBoardOf = name => Object.keys(BOARD_SUFFIX).find(b => String(name).endsWith(`-${BOARD_SUFFIX[b]}`)) ?? null;

@@ -30,7 +30,7 @@ test('#7899 the table: a row for each family, architecture and chip of its own, 
   assert.deepEqual(row('AVR (Arduino)').slice(3), ['C; C++', 'compiled by Silinx\'s avr-gcc; compiled by arduino-cli; assembled by Silinx\'s AVR assembler', 'by avrdude (arduino-cli upload)']);
   assert.equal(row('ESP32')[4], '—');
   // (#9232: a chip with a row of its own, right after its architecture's, its boards in it and not in the architecture's)
-  assert.deepEqual(row('ESP32').slice(2, 4), ['ESP32 DevKitC; ESP32-S3-DevKitC-1; XIAO ESP32S3; LOLIN D1 mini; NodeMCU DevKit v1.0', 'MicroPython']);
+  assert.deepEqual(row('ESP32').slice(2, 4), ['ESP32 DevKitC; ESP32-S3-DevKitC-1; XIAO ESP32S3; Arduino Nano ESP32; LOLIN D1 mini; NodeMCU DevKit v1.0', 'MicroPython']);
   assert.deepEqual(row('ESP32-C3').slice(2, 5), ['ESP32-C3-DevKitM-1; XIAO ESP32C3; ESP32-C3 SuperMini', 'MicroPython; C', 'compiled by Silinx\'s clang']);
   assert.equal(rows.indexOf(row('ESP32-C3')), rows.indexOf(row('ESP32')) + 1);
 });

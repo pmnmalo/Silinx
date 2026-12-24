@@ -28,7 +28,7 @@ const BOARDS = [['esp32-c3-devkitm', 'esp32c3', 'ESP32-C3-DevKitM-1', 'ESP32-C3-
 
 test('#6645 list_devices: the C3\'s and the S3\'s DevKits among the processor boards, of the type esp32', async () => {
   const d = await ok('list_devices', {});
-  assert.deepEqual(d.data.processorBoards.filter(b => b.type === 'esp32').map(b => b.id), ['esp32-devkitc', 'esp32-c3-devkitm', 'esp32-s3-devkitc', 'xiao-esp32c3', 'xiao-esp32s3', 'esp32c3-supermini', 'd1-mini', 'nodemcu-v1']);
+  assert.deepEqual(d.data.processorBoards.filter(b => b.type === 'esp32').map(b => b.id), ['esp32-devkitc', 'esp32-c3-devkitm', 'esp32-s3-devkitc', 'xiao-esp32c3', 'xiao-esp32s3', 'esp32c3-supermini', 'nano-esp32', 'd1-mini', 'nodemcu-v1']);
   // (their lines by their content: other boards after them, the micro:bit's, #7047)
   assert.deepEqual(lines(d.text).filter(l => /^  esp32-[cs]3-/.test(l)), ['  esp32-c3-devkitm: ESP32-C3-DevKitM-1 (ESP32-C3-MINI-1)', '  esp32-s3-devkitc: ESP32-S3-DevKitC-1 (ESP32-S3-WROOM-1)']);
 });

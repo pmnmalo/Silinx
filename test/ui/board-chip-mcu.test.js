@@ -31,6 +31,7 @@ const BOARDS = [['arduino-uno', 'blinky-arduino', 'ATMEGA328P PDIP28', 33, 32, [
   ['xiao-esp32c3', 'blinky-xiaoc3', 'ESP32-C3FH4 QFN32', 20, 17, ['GPIO9 → BOOT button', 'MTMS → GPIO4']],
   ['xiao-esp32s3', 'blinky-xiaos3', 'ESP32-S3R8 QFN56', 21, 18, ['GPIO21 → LED', 'U0TXD → GPIO43']],
   ['esp32c3-supermini', 'blinky-supermini', 'ESP32-C3FN4 QFN32', 25, 22, ['GPIO8 → LED', 'U0TXD → GPIO21']],
+  ['nano-esp32', 'blinky-nanoesp32', 'NORA-W106-10B module', 42, 42, ['GPIO48 → L', 'GPIO43 → GPIO43']],
   ['d1-mini', 'blinky-d1mini', 'ESP8266EX QFN32', 30, 27, ['GPIO2 → LED', 'TOUT → A0']],
   ['nodemcu-v1', 'blinky-nodemcu', 'ESP-12E module', 28, 28, ['GPIO16 → LED1', 'ADC → A0']],
   ['nano-33-ble', 'blinky-nano33ble', 'NINA-B306 module', 43, 42, ['P0.13 → L', 'P1.12 → P44']]];

@@ -65,7 +65,7 @@ uiTest('#10123 New Project in Portuguese: a LOLIN D1 mini\'s, its own examples a
     await page.fill('.dlg-overlay .wiz-main input[type=text]', 'D1MiniPt');
     const index = await page.eval(() => [...document.querySelectorAll('.dlg-overlay .wiz-main select')].indexOf([...document.querySelectorAll('.dlg-overlay .form-grid > label')].find((l) => l.textContent === 'Placa de Desenvolvimento:').nextElementSibling));
     await page.fill('.dlg-overlay .wiz-main select', 'd1-mini', { index });
-    const examples = await page.eval(() => [...document.querySelectorAll('.dlg-overlay option')].filter((o) => /-(esp32\w*|xiao\w+|d1mini)$/.test(o.value) && !/^(xiao|esp32)/.test(o.value) && !o.hidden).map((o) => o.value));
+    const examples = await page.eval(() => [...document.querySelectorAll('.dlg-overlay option')].filter((o) => /-(esp32\w*|xiao\w+|d1mini)$/.test(o.value) && !/^(xiao|esp32|nano)/.test(o.value) && !o.hidden).map((o) => o.value));
     assert.deepEqual(examples, ['blinky-d1mini', 'traffic-d1mini', 'stopwatch-d1mini', 'clock-d1mini', 'lock-d1mini', 'uart-d1mini']);
     await page.dialogButton('Seguinte >');
     await page.dialogButton('Concluir');

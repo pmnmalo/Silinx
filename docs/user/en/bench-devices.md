@@ -4,7 +4,7 @@
 
 A project is what its bench holds, and its bench may hold several devices cabled together, designed, simulated and
 tried as one: an FPGA module of the project on its board, a microcontroller running its firmware (an Arduino Uno, Nano, Mega 2560 or Leonardo, an Explorer 16/32 with its PIC24,
-a Raspberry Pi Pico or Pico W, an ESP32 DevKitC, ESP32-C3-DevKitM-1 or ESP32-S3-DevKitC-1, a XIAO ESP32C3 or ESP32S3, an ESP32-C3 SuperMini, a D1 mini, a NodeMCU, an Arduino Nano 33 BLE Rev2, an MSP430 LaunchPad), a Zynq board's processor and programmable logic, the parts on the
+a Raspberry Pi Pico or Pico W, an ESP32 DevKitC, ESP32-C3-DevKitM-1 or ESP32-S3-DevKitC-1, a XIAO ESP32C3 or ESP32S3, an ESP32-C3 SuperMini, an Arduino Nano ESP32, a D1 mini, a NodeMCU, an Arduino Nano 33 BLE Rev2, an MSP430 LaunchPad), a Zynq board's processor and programmable logic, the parts on the
 breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO, SPI, I²C and MQTT. Its specification is
 [SPECIFICATION.md](../../SPECIFICATION.md); its roadmap is #4695.
 
