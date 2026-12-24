@@ -628,7 +628,9 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
             await Promise.resolve().then(() => beforeMigrate(name, olderProject(was?.json) ? { json: was.json } : undefined)).catch(e => { if (e?.unsettled) throw e; });
           },
           writeProject: (j, o) => saveJson(name, j, o), writeFile: (f, t) => S().writeFile(name, f, t),
-          renameFile: (from, to) => ops.renameFile(name, from, to), deleteFile: (f) => S().removePath(name, f),
+          // (onto its empty place, the device's folder's src/ a new project made: that place removed first, as the server's,
+          // server/bench-migrate.js, #7298; difference 23, #9761)
+          renameFile: async (from, to) => { await S().removeIfEmpty?.(name, to); return ops.renameFile(name, from, to); }, deleteFile: (f) => S().removePath(name, f),
           // (the project as it is now, after a step of the opening: #8302's constraints step in the same opening)
           refresh: async () => { const q = await loaded(name, { fresh: true }); return { project: q.json, files: treeOf(q.files), read: async (f) => q.files[f] ?? '' }; },
         }).catch(async e => { if (!e?.unsettled) throw e; p = await loaded(name, { fresh: true }); return null; });   // (no version kept, the project changing: migrated at its next opening, #9931)

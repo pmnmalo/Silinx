@@ -381,6 +381,12 @@ export function folderStore(root) {
       const e = await entryAt(await projectDir(name), path);
       return e?.handle.kind === 'directory' ? find(e.handle, path) : null;
     },
+    // the folder at `path` removed when no file is in it nor in its folders; anything else left as it is
+    removeIfEmpty: async (name, path) => {
+      const e = await entryAt(await projectDir(name), path);
+      const empty = async h => { if (h.kind !== 'directory') return false; for await (const [, x] of h.entries()) if (!await empty(x)) return false; return true; };
+      if (e && await empty(e.handle)) await e.dir.removeEntry(e.name, { recursive: true });
+    },
     // what is at a path: 'file', 'folder', or null
     kindAt: async (name, path) => { const e = await entryAt(await projectDir(name), path); return e && (e.handle.kind === 'file' ? 'file' : 'folder'); },
     readBinary: async (name, path) => {
