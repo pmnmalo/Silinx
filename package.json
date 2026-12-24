@@ -57,7 +57,7 @@
     "@silinx/nextpnr-himbaechel-spartan6": "0.7.2",
     "@silinx/nextpnr-himbaechel-xc7": "0.8.0",
     "@trystero-p2p/torrent": "^0.27.0",
-    "@yowasp/yosys": "0.71.1284",
+    "@yowasp/yosys": "0.72.1309",
     "avr8js": "^0.21.1",
     "elkjs": "^0.12.2",
     "express": "^5.3.0",
