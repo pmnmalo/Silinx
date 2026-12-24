@@ -82,7 +82,8 @@ uiTest('latch warning with its explanation in the Warnings tab and the editor to
   // (still expanded after the redraw)
   assert.equal(await page.eval(() => document.querySelector('#console-warnings .diag-hint').hidden), false);
   assert.match(await page.eval(() => document.querySelector('#console-warnings .diag .diag-more').textContent), /^▾ Explicação e correção$/);
-  // the message itself too (#9995), its English original in its help
+  // the message itself too (#9995), its English original in its help: drawn when its dictionary has come, after the help (#10311)
+  await page.waitFor(() => document.querySelector('#console-warnings .diag-original'), [], { what: 'the message in Portuguese' });
   assert.match(await page.eval(() => document.querySelector('#console-warnings .diag').textContent), /Line 10: Encontrado um latch de 1 bit para o sinal <q>\. As instruções case ou if incompletas podem gerar latches\./);
   assert.equal(await page.eval(() => document.querySelector('#console-warnings .diag-original').textContent), 'Em inglês: Found 1-bit latch for signal <q>. Latches may be generated from incomplete case or if statements.');
   // the lint again: the tooltip of its marker
@@ -226,7 +227,8 @@ uiTest('inout port neither read nor driven: Inout <io> is never assigned., with 
     await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
     await page.waitFor(() => /^Explicação: O porto bidirecional \(inout\) 'io' não é lido nem comandado/.test(document.querySelector('#console-warnings .diag-hint')?.textContent || ''), [], { what: 'Portuguese help' });
     assert.match(await page.eval(() => document.querySelector('#console-warnings .diag-hint').textContent), /Como corrigir: Ligue-o onde é preciso/);
-    // the message itself too (#9995), its English original in its help
+    // the message itself too (#9995), its English original in its help: drawn when its dictionary has come, after the help (#10311)
+    await page.waitFor(() => document.querySelector('#console-warnings .diag-original'), [], { what: 'the message in Portuguese' });
     assert.match(await page.eval(() => document.querySelector('#console-warnings .diag').textContent), new RegExp(`Line ${line}: Ao porto inout <io> nunca é atribuído um valor\\.`));
     assert.equal(await page.eval(() => document.querySelector('#console-warnings .diag-original').textContent), 'Em inglês: Inout <io> is never assigned.');
     await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
