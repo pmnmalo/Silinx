@@ -7,7 +7,8 @@ const LETTERS = ['A', 'B', 'C', 'D'];
 
 /** The arcs' delays by trce's type (ns), and a setup through the carry's XOR apart from one through the LUT. */
 export const ARC_DEFAULTS = { Tilo: 0.235, TiloMux: 0.261, Topab: 0.45, Topcyb: 0.375, Tbyp: 0.08, Tcinb: 0.27, Tas: 0.32, TasXor: 0.27,
-  Tdick: 0.11, Tceck: 0.32, Tsrck: 0.43, Tcko: 0.41, Tcinck: 0.3, Tito: 0.75, Tds: 0.04, Tshcko: 1.2, Tiopi: 0.79, Tioop: 2.3 };
+  Tdick: 0.11, Tceck: 0.32, Tsrck: 0.43, Tcko: 0.41, Tcinck: 0.3, Tito: 0.75, Tds: 0.04, Tshcko: 0.46,
+  TregA: 1.16, TregB: 1.16, TregC: 1.1, TregD: 1.16, Treg31: 1.16, TshckoRam: 1.16, Tiopi: 0.79, Tioop: 2.3 };
 
 /** The median of a family of trce's arc types (names matching re), undefined when none. */
 function familyMedian(types = {}, re) {
@@ -25,7 +26,8 @@ export function lutInputs(eq, L) {
  * a flip-flop before the clock), clkToOut: [[out pin, ns]] }. A LUT's inputs (those its equation reads) to its
  * output (O6) and to its output multiplexer (O5 / O6, F7 / F8, the carry's XOR or CY: the chain's inputs at and below
  * it, each stage's select O6 and data O5 or bypass, and CIN); a flip-flop's data by its input multiplexer, its CE and
- * SR (the second flip-flop L5FF's from O5); a LUT RAM's read and write (ramArcs, on the pins in use, ins); one set as a gate (#AND2L, #OR2L) passes its data and SR through to its output (Tito); the carry out.
+ * SR (the second flip-flop L5FF's from O5); a LUT RAM's read and write and a shift register's (memArcs, on the pins in use, ins; none given: a
+ * shift register's data in and output alone); one set as a gate (#AND2L, #OR2L) passes its data and SR through to its output (Tito); the carry out.
  */
 export function sliceArcs6(inst, T = ARC_DEFAULTS, ins = []) {
   const comb = [], setup = [], clkToOut = [];
@@ -48,10 +50,8 @@ export function sliceArcs6(inst, T = ARC_DEFAULTS, ins = []) {
   LETTERS.forEach((L, k) => {
     for (const p of o6(L)) comb.push([p, L, T.Tilo]);
     const om = m.get(`${L}OUTMUX`);
-    if (/5Q$/.test(om ?? '')) { clkToOut.push([`${L}MUX`, T.Tcko]); clocked = true; }
-    else if (om) for (const [p, d] of source(om, L, k)) comb.push([p, `${L}MUX`, d]);
-    // a shift register (L6RAMMODE SRL16 / SRL32): its data in (LI) before the clock, its output after it
-    if (/^SRL/.test(m.get(`${L}6RAMMODE`) ?? '')) { clocked = true; setup.push([`${L}I`, T.Tds]); clkToOut.push([L, T.Tshcko]); if (om === 'O6') clkToOut.push([`${L}MUX`, T.Tshcko]); }
+    if (/5Q$/.test(om ?? '')) { clkToOut.push([`${L}MUX`, T.Tshcko]); clocked = true; }
+    else if (om && (!isMem(m, L) || /^F[78]$/.test(om))) for (const [p, d] of source(om, L, k)) comb.push([p, `${L}MUX`, d]);
     // the second flip-flop (L5FF, out on LMUX): its data the LUT's O5, else the bypass
     if (m.has(`${L}5FF`)) { clocked = true; for (const p of o5(L).length ? o5(L) : [`${L}X`]) setup.push([p, /X$/.test(p) ? T.Tdick : T.Tas]); }
     const ff = m.get(`${L}FF`);
@@ -63,34 +63,41 @@ export function sliceArcs6(inst, T = ARC_DEFAULTS, ins = []) {
     // into the flip-flop: the setup (Tas, Tdick) after the chain's arc to the stage's output, less its output mux
     for (const [p, d] of data) setup.push([p, fm === 'XOR' || fm === 'CY' ? T.TasXor + Math.max(0, d - T.TiloMux) : fm === 'O6' || fm === 'O5' ? T.Tas : T.Tdick]);
   });
-  if (ramArcs(m, T, ins, { comb, setup, clkToOut })) clocked = true;
+  if (memArcs(m, T, ins, { comb, setup, clkToOut })) clocked = true;
   if (m.has('COUTUSED')) { for (const [p, t, j] of chainIn(3, true)) comb.push([p, 'COUT', chainDelay(t, j, 'cout')]); comb.push(['CIN', 'COUT', T.Tbyp]); }
   if (clocked && m.has('CEUSED')) setup.push(['CE', T.Tceck]);
   if (clocked && m.has('SRUSED')) setup.push(['SR', T.Tsrck]);
   return { comb, setup, clkToOut };
 }
 
-// A LUT RAM's arcs (#9905), on the slice's pins in use: a position's address to its outputs as a LUT's inputs, a write
-// seen on them after the clock (Tshcko); the write address (the D LUT's), the data and the write enable (WEMUX::CE)
-// before it. trce's own types for a RAM's setups are not measured: a LUT's into its flip-flop (Tas) and a clock enable's
-// (Tceck) stand for them. Whether the slice has one.
-function ramArcs(m, T, ins, { comb, setup, clkToOut }) {
-  const rams = LETTERS.filter(L => /^[SD]PRAM/.test(m.get(`${L}6RAMMODE`) ?? ''));
-  if (!rams.length || !ins.length) return false;
+/** Whether a position's LUT is a memory (a LUT RAM or a shift register), from the slice's settings. */
+const isMem = (m, L) => /^([SD]PRAM|SRL)/.test(m.get(`${L}6RAMMODE`) ?? '');
+
+// A SLICEM's memories' arcs (#9905, #10392), on the slice's pins in use: a position's address to its outputs as a LUT's
+// inputs; the outputs after the clock, a shift register's by its position (Treg, TregA … TregD; its last stage, MC31,
+// on DMUX: Treg31), a LUT RAM's the word written (TshckoRam); before it the data (LI, or the bypass LX), the write
+// enable (WEMUX::CE) and a RAM's write address (the D LUT's). trce's own types for a RAM's setups are not measured: a
+// LUT's into its flip-flop (Tas) stands for them, a clock enable's (Tceck) for the write enable's. Whether the slice has one.
+function memArcs(m, T, ins, { comb, setup, clkToOut }) {
+  const mems = LETTERS.filter(L => isMem(m, L)), srl = L => /^SRL/.test(m.get(`${L}6RAMMODE`) ?? '');
+  const rams = mems.filter(L => !srl(L));
+  if (!mems.length || (!ins.length && rams.length === mems.length)) return false;
   const used = new Set(ins), addr = L => [1, 2, 3, 4, 5, 6].map(k => `${L}${k}`).filter(p => used.has(p));
-  const out = (from, clocked, pin, d) => { for (const p of from) comb.push([p, pin, d]); if (clocked) clkToOut.push([pin, T.Tshcko + (d - T.Tilo)]); };
-  for (const L of rams) {
-    out(addr(L), true, L, T.Tilo);
+  const after = L => (srl(L) ? T[`Treg${L}`] : T.TshckoRam);
+  // the outputs read from the positions of: d the read's delay, the clock's the slowest of theirs and what d adds to a LUT's
+  const out = (of, pin, d) => { for (const p of of.flatMap(addr)) comb.push([p, pin, d]); clkToOut.push([pin, Math.max(...of.map(after)) + (d - T.Tilo)]); };
+  for (const L of mems) {
+    if (!ins.length && !srl(L)) continue;
+    out([L], L, T.Tilo);
     const mux = m.get(`${L}OUTMUX`);
-    if (/^O[56]$/.test(mux ?? '')) out(addr(L), true, `${L}MUX`, T.TiloMux);
-    // (a wide RAM's: the two or four positions its F7 or F8 reads; the address bits that select them are any F7's)
-    else if (/^F[78]$/.test(mux ?? '')) {
-      const of = mux === 'F8' ? LETTERS : L === 'A' ? ['A', 'B'] : ['C', 'D'];
-      out(of.flatMap(addr), true, `${L}MUX`, T.TiloMux + T.Tilo);
-    }
-    for (const p of [`${L}I`, `${L}X`]) if (used.has(p)) setup.push([p, T.Tas]);
+    if (/^O[56]$/.test(mux ?? '')) out([L], `${L}MUX`, T.TiloMux);
+    else if (mux === 'MC31') clkToOut.push([`${L}MUX`, T.Treg31]);
+    // (a wide memory's: the two or four positions its F7 or F8 reads; the address bits that select them are any F7's)
+    else if (/^F[78]$/.test(mux ?? '')) out((mux === 'F8' ? LETTERS : L === 'A' ? ['A', 'B'] : ['C', 'D']).filter(x => isMem(m, x)), `${L}MUX`, T.TiloMux + T.Tilo);
+    const data = srl(L) ? T.Tds : T.Tas;
+    for (const p of [`${L}I`, `${L}X`]) if (used.has(p) || (!ins.length && p === `${L}I`)) setup.push([p, data]);
   }
-  for (const p of addr('D')) setup.push([p, T.Tas]);
+  if (rams.length) for (const p of addr('D')) setup.push([p, T.Tas]);
   if (used.has('CE')) setup.push(['CE', T.Tceck]);
   return true;
 }

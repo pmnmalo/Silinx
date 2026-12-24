@@ -22,6 +22,12 @@ export const S6_SPEED_2 = {
     "Tito": 0.881,
     "Tds": 0.0467,
     "Tshcko": 0.5378,
+    "TregA": 1.3521,
+    "TregB": 1.3521,
+    "TregC": 1.2833,
+    "TregD": 1.3521,
+    "Treg31": 1.3521,
+    "TshckoRam": 1.1013,
     "types": {
       "Tcko": 0.476,
       "Tilo": 0.255,
