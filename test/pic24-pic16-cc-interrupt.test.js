@@ -132,7 +132,7 @@ test('#10325 what an interrupt function cannot be: its exact text and its line',
   ]) assert.deepEqual(errorsOf(`\n${line}\nvoid main(void) { for (;;); }`), text, line);
   assert.deepEqual(errorsOf('void __interrupt() main(void) { }'), ['1: main is not the interrupt\'s function']);
   // (with the first values of 280 bytes, which are before main in the same page, it has no room; without them it has)
-  const long = Array.from({ length: 50 }, (_, i) => `x += ${i + 1000}; x ^= y;`).join(' '), first = ['a', 'b', 'c', 'd'].map((n) => `unsigned char ${n}[70] = { ${new Array(70).fill(7)} };`).join(' ');
+  const long = Array.from({ length: 145 }, (_, i) => `x += ${i + 1000}; x ^= y;`).join(' '), first = ['a', 'b', 'c', 'd'].map((n) => `unsigned char ${n}[70] = { ${new Array(70).fill(7)} };`).join(' ');
   const src = (more) => `volatile int x, y; ${first}\nvoid __interrupt() isr(void) { ${long} }\nvoid main(void) { x = 1${more}; for (;;); }`;
   assert.ok(texts(built(src('')), 'isr').length > 1500);
   assert.deepEqual(errorsOf(src(' + a[0] + b[0] + c[0] + d[0]')), ['2: the program memory is full: isr has no room in the PIC16F877A\'s 8192 words: the interrupt\'s function is whole in the first 2048']);

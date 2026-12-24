@@ -195,6 +195,9 @@ else for (const e of r.errors) console.log(`${e.file}:${e.line}: ${e.text}`);
   own bytes where it changes them. A function that it and the program both call is there twice, each with its own memory.
 - **Its memory:** a function has one frame, shared with those never active at the same time; the calls one inside
   another, and the interrupt's on top of them, are counted against the chip's stack of 8.
+- **What it leaves out of the code:** a copy to a temporary where the variable itself can be read or written, a second test of what an
+  instruction has just tested, the bytes of an `int` that a shift or a comparison does not need, a jump to a jump. A `volatile`
+  variable and a register are read and written as often as the program says, and in its order.
 - **Its warnings:** a comparison that is always the same, a constant that does not fit, `=` in a condition, a statement that does
   nothing, a variable read that nothing gives a value, a function that may end without its value, a variable that the interrupt
   changes and the program uses that is not `volatile`.
