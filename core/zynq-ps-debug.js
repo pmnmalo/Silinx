@@ -28,8 +28,8 @@ export function psNodeDebug(node, files, bytes) {
 /** A Cortex-A9's debugger: ArmCalls', its exceptions' returns their handlers'. */
 export class PsCalls extends ArmCalls {
   after(pc0, sp0, pc, lr, taken = false) {
-    // (the next instruction: neither a call nor a return, most of a program's)
-    if (!taken && (pc === pc0 + 4 || pc === pc0 + 2)) { if (this.mode) this.mode.ran = true; return; }
+    // (the next instruction, or itself again: neither a call nor a return, most of a program's)
+    if (!taken && (pc === pc0 + 4 || pc === pc0 + 2 || pc === pc0)) { if (this.mode) this.mode.ran = true; return; }
     if (!taken) {
       // (an exception's frame: back at its instruction, or at the next one, 2 or 4 bytes on)
       const k = this.frames.findLastIndex((x) => x.taken && pc >= x.from && pc <= x.from + 4);
