@@ -10,13 +10,10 @@
 // FileSystemDirectoryHandle (test/fixtures/fs-access-fake.js).
 
 import { DEV_SITE } from './prefs.js';
-import { constraintsExtOf } from '../../packages/silinx-fpga/src/parts.js';
-import { topForBoard } from '../../core/board-generics.js';
-import { resolveBoard } from '../../core/devices.js';
-import { DEFAULT_DEVICE, boardsDevice, newProjectJson, newProjectDirs, projectJsonText, isDefaultConstraints } from '../../core/project-defaults.js';
+import { DEFAULT_DEVICE, newProjectJson, projectJsonText, isDefaultConstraints } from '../../core/project-defaults.js';
 import { ISE_ONLY_OUTPUT, ISE_OUTPUT, describesFiles, projectFile, silinxJsonOf } from '../../core/project-software.js';
 import { clone } from '../../core/util.js';   // (a relative path: Node imports this module too, as api-local.js)
-import { PROJECT_NAME_RE, projectNameError, sameProject } from '../../core/project-name.js';
+import { PROJECT_NAME_RE, projectNameError } from '../../core/project-name.js';
 import { renameProblem, renamedFile } from '../../core/project-rename.js';
 import { gateMessages, hiddenPath, requireGated } from '../../core/import-gate.js';
 import { deleteIn, newNameRefusal, renameIn } from '../../core/project-move.js';
@@ -25,89 +22,14 @@ import { markUntrusted } from '../../core/trust.js';
 import * as trustRecords from './trust-records.js';
 import { ANCESTOR_FILE, isProjectId, originOf } from '../../core/project-rev.js';
 import { systemOnBench, ON_BENCH, noDevice } from '../../core/project-devices.js';
-import { boardRefusal, circuitExample, createRefusal, multiStart, noDeviceStart, requestStart } from '../../core/project-start.js';
+import { createRefusal, requestStart } from '../../core/project-start.js';
 import { exampleName } from '../../core/examples.js';
-import { newSystemFiles, BENCH_PATH, FOLDER_BENCH_PATH, mcuBoard } from '../../core/bench-doc.js';
+import { BENCH_PATH, FOLDER_BENCH_PATH, mcuBoard } from '../../core/bench-doc.js';
 import { describedShape } from '../../core/project-migrations.js';
 // (a single device's settings on its bench's part, #7191: loaded on first use, not at start-up, #5093)
 const deviceSettings = () => import('../../core/device-settings.js');
 // (a project read with its bench, or a project of before's in bench/, as the local server's)
 const withBenchOf = ({ projectWithBench }, json, files) => projectWithBench(json, files?.[BENCH_PATH] ?? null, files?.[FOLDER_BENCH_PATH] ?? null, files ?? null);
-
-// an example's copy (`json`, `files`: its texts by path, its bench among them) moved into its device's folder (#7013, as the
-// server's: core/device-folder.js singleDeviceLayout), or as it is
-// an example's files with its bench at the root (#7426, format 4's; an example's of format 3 in bench/), as the server's copy
-const rootedBench = (files) => {
-  if (files[FOLDER_BENCH_PATH] === undefined || files[BENCH_PATH] !== undefined) return files;
-  const { [FOLDER_BENCH_PATH]: bench, ...rest } = files;
-  return { ...rest, [BENCH_PATH]: bench };
-};
-// an example's copy ({ json, files }) with its constraints file named after its top (#8302, core/top-constraints.js)
-async function topNamed(made) {
-  const r = (await import('../../core/top-constraints.js')).topNamedFiles(made.json, made.files);
-  return { json: r.project, files: r.files };
-}
-const intoDeviceFolder = async (json, files) => (await import('../../core/device-folder.js')).inDeviceFolder(json, files);
-
-// a new project's files with its bench (a Circuit project's, an FPGA single device project's, #6834: core/project-bench.js)
-const withBench = async (json, files) => {
-  const b = (await import('../../core/project-bench.js')).missingBench(json, Object.keys(files));
-  return b ? { ...files, [b.path]: b.text } : files;
-};
-// an example's copy (New Project's; `ex`: its description and its files' texts): { json, files }, not written yet
-async function exampleCopy(ex, { name, device, board, start }) {
-  const json = { ...clone(ex.json), name }, fromBoard = json.board;
-  // (what it is its bench's, #7925: the example read with its bench's devices)
-  const noBoard = boardRefusal((await import('../../core/bench-shape.js')).withBenchDevices(json, ex.files?.[FOLDER_BENCH_PATH] ?? ex.files?.[BENCH_PATH] ?? null), { board, device });   // (a System example, #4702)
-  if (noBoard) fail(noBoard);
-  // (a Circuit example, #5757: a design project, no board, its constraints file left out, as the server's)
-  if (noDeviceStart(start)) {
-    const c = circuitExample(json), files = rootedBench(clone(ex.files));
-    for (const f of c.drop) delete files[f];
-    // (its bench its top module as a chip on a breadboard, its ports on switches, buttons, LEDs, as the server's, #7044)
-    const mb = await (await import('../../core/circuit-module-bench.js')).exampleModuleBench(c.project, files);
-    if (mb) files['bench.circ.json'] = mb.text;
-    return { json: c.project, files: await withBench(c.project, files) };
-  }
-  if (device) json.device = device;
-  // (a board given alone, another than the example's: its own device, as the server's, #10276)
-  else if (board && board !== fromBoard) json.device = boardsDevice(board) ?? json.device;
-  if (board !== undefined) json.board = board;
-  json.files ||= [];
-  // a device whose constraints are of another format (the 7-series' XDC, #3142): the example's file left out, the
-  // board's written when the project opens (implement.js boardUcf), as the server does
-  const files = rootedBench(clone(ex.files)), ext = constraintsExtOf(json.device);
-  if (json.constraints && !json.constraints.toLowerCase().endsWith(ext)) {
-    delete files[json.constraints];
-    json.constraints = json.constraints.replace(/\.[^./]*$/, '') + ext;
-  }
-  // another board than the example's: its clock and its buttons' and switches' levels as the top's generics,
-  // as the server does (core/board-generics.js, #3710)
-  if (json.board && json.board !== fromBoard) {
-    const design = json.files.filter(f => f.role !== 'sim' && /^(vhdl|verilog)$/.test(f.lang) && typeof files[f.path] === 'string');
-    const top = topForBoard(design.map(f => ({ path: f.path, lang: f.lang, text: files[f.path] })), json.top, resolveBoard(json.board, { part: json.device?.part }));
-    if (top) files[top.path] = top.text;
-    // (gates, a schematic with no generic: an inverter after switches that read '0' when on, as the server's, #9753)
-    const g = await (await import('../../core/example-levels.js')).gatesForBoard(json, files, resolveBoard(json.board, { part: json.device?.part }));
-    if (g) { Object.assign(files, g.files); if (g.stimuli) json.stimuli = g.stimuli; }
-  }
-  // (no board: its bench the chip and the circuit the example needs around it, the top's levels its parts', as the
-  // server's, #6898: core/chip-bench.js)
-  if (!json.board) {
-    const c = await (await import('../../core/chip-bench.js')).exampleChipBench(json, files, { from: ex.json.device });
-    if (c) { files['bench.circ.json'] = c.text; if (c.top) files[c.top.path] = c.top.text; if (c.constraints) files[c.constraints.path] = c.constraints.text; }   // (its pins chosen by Silinx, #8049)
-  }
-  // (a board without all the example uses: the parts it lacks on its bench, as the server's, #10324)
-  if (json.board) {
-    const text = await (await import('../../core/board-example-bench.js')).exampleBoardBench(json, files);
-    if (text) files['bench.circ.json'] = text;
-  }
-  // (in its device's folder, #7063, as the server's: its files moved, its bench's part named by the folder)
-  let made = { json, files: await withBench(json, files) };
-  made = await intoDeviceFolder(made.json, made.files);
-  made = await topNamed(made);   // (its constraints file named after its top, as the server's, #8302)
-  return made;
-}
 
 import { foldName, PROJECT_FILE } from '../../core/fold-name.js';
 import { langOfPath } from '../../core/file-kinds.js';
@@ -117,7 +39,6 @@ import { listed, revisions, sameText, textOf } from './folder-watch.js';
 import { captureOf, migrateProject, olderProject, unknownFields } from '../../core/project-json.js';
 import { importedBytes, isBytes, keepMark } from '../../core/file-bytes.js';
 import { listedDamaged, listedProject, onceListed, readBytes, readText, sourcesOf } from '../../core/project-read.js';
-import { newDeviceFolder } from '../../core/import-source.js';
 import { cleanPath, fail, isDescriptor, namesOf, notDescriptor, safePath, spelled, under } from './store-paths.js';
 
 export { folderStore, RACY_MS } from './folder-store.js';   // (#405: a module of its own)
@@ -589,26 +510,17 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
       // example's; core/project-start.js, the server's rule and messages)
       const refused = createRefusal(start, template);
       if (refused) fail(refused);
-      // (one in another case too: the same folder on a case-insensitive file system, #3538)
-      const other = sameProject(await S().list(), name)?.name;
-      if (other || await S().exists(name)) fail(`project '${other ?? name}' already exists`, 409);
-      if (template && template !== 'empty') {
-        const ex = examples[template] || fail(`unknown template '${template}'`);
-        const made = await exampleCopy(ex, { name, device, board, start });
-        await recordOwn(name);
-        await create(name, migrateProject(made.json), made.files);
-        return clone(made.json);
-      }
-      // (a board given alone: its own device, not the default chip, as the server's, #10276)
-      if (board && !device && !noDeviceStart(start) && !multiStart(start)) device = boardsDevice(board) ?? undefined;
-      // (an FPGA project's files in its device's folder, #7013, as the server's)
-      const folder = newDeviceFolder(board, device || DEFAULT_DEVICE);   // (an FPGA project's: core/project-defaults.js; no device: its default chip's, xc3s250e, #7297)
-      const json = newProjectJson(name, { device, board, start, folder });   // (core/project-defaults.js, as the server's, #4766)
+      // (what it is made of: core/project-create.js, as the local server's, loaded when a project is made; its pins written
+      // when it opens, implement.js boardUcf)
+      const { newProject, takenName, unknownTemplate } = await import('../../core/project-create.js');
+      const taken = takenName(name, await S().list(), await S().exists(name));
+      if (taken) fail(taken, 409);
+      const example = template && template !== 'empty' ? examples[template] || fail(unknownTemplate(template)) : null;
+      const made = await newProject({ name, example, device, board, start });
+      if (made.error) fail(made.error);
       await recordOwn(name);
-      // (a multi-device project: its System document and its bench, its one node, #6328)
-      const sysFiles = multiStart(start) ? Object.fromEntries(newSystemFiles(name, json.preferredLanguage).map((f) => [f.path, f.text])) : {};
-      await create(name, json, await withBench(json, sysFiles), { dirs: newProjectDirs(start, folder) });   // (none for multi-device, #6111)
-      return clone(json);
+      await create(name, example ? migrateProject(made.json) : made.json, made.files, { dirs: made.dirs });
+      return clone(made.json);
     },
     /** A whole project at once (imports, bundles, copies): its description normalised (what it drops
      *  is for the caller to say: normalizeProjectJson), every file's path inside the project. */

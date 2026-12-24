@@ -64,3 +64,38 @@ test('#9476 refused: a name taken, in another case too, an unknown template, a n
   await assert.rejects(C.boardConstraints(P.projectDir('Blinky'), { ...pj, constraints: 'silinx.json' }), status(400, /silinx\.json, the project's description$/));
   assert.equal(await C.boardGenerics(P.projectDir('Blinky'), { ...pj, top: null }), undefined);
 });
+
+// `fn` run with each change of the disk in the workspace seen: after(file) once it is done
+async function watched(after, fn) {
+  const real = { mkdir: fs.mkdir, writeFile: fs.writeFile, rename: fs.rename, open: fs.open };
+  let busy = false;
+  const seen = async (f) => { if (busy || !String(f).startsWith(process.env.SILINX_WORKSPACE)) return; busy = true; try { await after(String(f)); } finally { busy = false; } };
+  for (const [k, f] of Object.entries(real)) fs[k] = async (...a) => { const r = await f(...a); await seen(k === 'rename' ? a[1] : a[0]); return r; };
+  try { return await fn(); } finally { Object.assign(fs, real); }
+}
+
+test('#9761 its silinx.json is written last: listed once it is whole, never before; the user\'s, the MCP\'s, an import\'s', async () => {
+  let n = 0;
+  for (const o of [{ board: 'basys2' }, { start: 'multi' }, { template: 'blinky-fpga', board: 'icebreaker' }, { template: 'traffic-circuit', start: 'circuit' }]) for (const by of [{}, { madeBy: 'mcp' }, { fromOutside: true }]) {
+    const name = `Whole${++n}`, dir = P.projectDir(name), what = JSON.stringify({ ...o, ...by });
+    const now = async () => { const out = {}; for (const e of await fs.readdir(dir, { recursive: true, withFileTypes: true })) if (e.isFile()) { const f = path.join(e.parentPath, e.name); out[path.relative(dir, f)] = await fs.readFile(f, 'latin1'); } return out; };
+    let steps = 0, first = null;
+    await watched(async () => {
+      const listed = (await P.listProjects()).find((p) => p.name === name);
+      if (!listed) { steps++; assert.equal(first, null, what); return; }
+      first ??= await now();
+      assert.equal(listed.damaged, undefined, what);
+    }, () => C.createProject({ name, ...o, ...by }));
+    assert.ok(steps > 0, `${what}: its folder seen before it is a project`);
+    assert.deepEqual(first, await now(), `${what}: nothing written after its silinx.json`);
+  }
+});
+
+test('#9761 regression: a folder of its name made by another program meanwhile: refused, that folder left as it was', async () => {
+  for (const o of [{}, { template: 'blinky-fpga' }]) {
+    const name = o.template ? 'Meanwhile2' : 'Meanwhile', dir = P.projectDir(name), mkdir = fs.mkdir;
+    fs.mkdir = async (f, ...a) => { if (String(f) === dir) { fs.mkdir = mkdir; await mkdir(dir); await fs.writeFile(path.join(dir, 'theirs.txt'), 'theirs'); } return mkdir(f, ...a); };
+    try { await assert.rejects(C.createProject({ name, ...o }), status(409, new RegExp(`^project '${name}' already exists$`))); } finally { fs.mkdir = mkdir; }
+    assert.deepEqual(await fs.readdir(dir), ['theirs.txt']);
+  }
+});
