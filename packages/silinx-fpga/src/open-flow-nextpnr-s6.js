@@ -17,6 +17,23 @@ import { memEdgesMixed } from './fpga/s6/pack.js';
 import { clockPadsS6, clockRouteReason } from './fpga/s6/clock-lines.js';
 
 const PLACE_SEEDS = 3;
+// nextpnr's router goes round for ever where two nets need the same wire and neither has another (#10423): stopped after
+// so many rounds (the examples' longest routing takes 17), counted rather than timed, so it is the same on every machine
+export const ROUTE_ROUNDS = 300;
+const ROUNDS_HINT = 'Another netlist is placed and routed another way: change the synthesis\'s Optimization Goal or Effort, move some of'
+  + ' its ports to other pins, or make the design smaller.';
+/** The onLine of a routing run: the line given to `each`; throws once the router has gone round ROUTE_ROUNDS times (once: the
+ *  run's last lines may still come). */
+export function routeRounds(each) {
+  let stopped = false;
+  return l => {
+    each(l);
+    const m = /^Info:\s+iter=(\d+) .*\boverused=(\d+)/.exec(l);
+    if (stopped || !m || Number(m[1]) < ROUTE_ROUNDS || m[2] === '0') return;
+    stopped = true;
+    throw Object.assign(new Error(`${m[2]} wire${m[2] === '1' ? ' is' : 's are'} still taken by more than one net after ${ROUTE_ROUNDS} rounds of the router`), { hint: ROUNDS_HINT });
+  };
+}
 // a routed design's minimum period by Silinx's timing model (ns; 0: no clocked paths)
 const periodOf = (routed, device) => analyzeTimingS6(parseXdl(writeXdl(routed)), device).clocks.reduce((a, c) => Math.max(a, c.period), 0);
 
@@ -32,10 +49,10 @@ export function mountNextpnrS6(ctx) {
     let files;
     try {
       files = await io.nextpnr.spartan6.run(['--device', part, '--chipdb', 'chipdb.bin', '--json', 'design.json', '--write', 'out.json', ...args],
-        { 'design.json': JSON.stringify(input), 'chipdb.bin': db }, l => lines.push(l));
+        { 'design.json': JSON.stringify(input), 'chipdb.bin': db }, routeRounds(l => lines.push(l)));
     } catch (e) {
       // (a WebAssembly exception has no message: nextpnr's own ERROR lines say why)
-      throw Object.assign(new StepError(`nextpnr's ${what} failed: ${e?.message ?? 'it stopped on an error'}`, errors()), { nextpnr: true });
+      throw Object.assign(new StepError(`nextpnr's ${what} failed: ${e?.message ?? 'it stopped on an error'}`, errors(), e?.hint), { nextpnr: true });
     }
     const out = files?.['out.json'];
     if (!out) throw Object.assign(new StepError(`nextpnr's ${what} wrote no design`, errors()), { nextpnr: true });

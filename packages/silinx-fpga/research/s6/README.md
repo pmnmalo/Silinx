@@ -318,7 +318,11 @@ annealing, as the Spartan-3E placer's), `place-timing.js` (a simple delay estima
 What the slices' definitions in ISE's device report taught: a 5FF's D is O5's only (#1143); a 5FF is written
 `A5FF:<name>:` with no value; a LUT equation names A1 … A6 in every position; a power net needs a source in XDL: the
 TIEOFF of the pin's switch box (HARD1 / HARD0), or, for a pin no TIEOFF reaches (GND_WIRE does not go to the I/O
-logic: an output tied to 0), a free LUT of a slice nearby (`_GND_SOURCE::C`), as ISE does; a position whose A6 is
+logic: an output tied to 0), a free LUT of a slice nearby (`_GND_SOURCE::C`), as ISE does. GND_WIRE and VCC_WIRE reach a
+LUT's first two inputs, a BYP and an enable through two wires alone, GFAN0 and GFAN1, or through an input nothing uses: where a
+switch box's constants do not fit in them (`const-fit.js`, #10423: shift registers side by side, their address a constant),
+those 1's come from the TIEOFF's KEEP1, whose switches reach every input and set no bits, and the 0's, where they still
+do not fit, from a free LUT, as ISE does. A position whose A6 is
 tied high names it in its O6 equation (`(A6+~A6)*(…)`, an unused O6 too).
 
 Every example is placed legally on both parts in under a second. Measured by the placer's own cost against ISE's

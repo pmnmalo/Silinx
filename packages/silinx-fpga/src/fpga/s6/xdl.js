@@ -10,6 +10,7 @@
 import { paramBits, paramInt } from '../netlist.js';
 import { AND2L, ffKind, memFalling } from './pack.js';
 import { tieoffFor } from './tieoffs.js';
+import { constantsFit } from './const-fit.js';
 import { MEM_TYPE } from './phys-mem.js';
 import { memPosCfg, memSliceCfg } from './xdl-mem.js';
 
@@ -221,8 +222,10 @@ export function placedXdlS6(nl, packed, phys, placement, { part, name = 'top', d
   }
 
   const nets = [];
+  const ties = new Map();      // each pin's TIEOFF (tieOf)
   const tieoffs = new Map();   // the XDL_DUMMY instances of the TIEOFFs, by site
   const constUsed = new Set(); // the slice positions taken as constant sources
+  const away = device ? constantsAway() : new Map();
   for (const n of phys.nets) {
     const inpins = n.loads.map(l => ({ inst: insts[l.inst].name, pin: l.pin }));
     if (!n.power || !device) {
@@ -235,8 +238,9 @@ export function placedXdlS6(nl, packed, phys, placement, { part, name = 'top', d
     const parts = new Map();
     const attr = n.power === 'vcc' ? '_VCC_SOURCE' : '_GND_SOURCE';
     n.loads.forEach((l, k) => {
-      const t = tieoffFor(device, device.sitePinNode(placement.site[l.inst], l.pin), n.power);
-      const key = t ? t.site : sliceSource(l.inst, attr);
+      const pinNode = nodeOf(l), other = away.get(pinNode), keep = other === 'KEEP1';
+      const t = other && !keep ? null : keep ? { ...tieOf(pinNode, n.power), pin: other } : tieOf(pinNode, n.power);
+      const key = keep ? `${t.site} ${other}` : other || (t ? t.site : sliceSource(l.inst, attr));
       if (!parts.has(key)) parts.set(key, { t, inpins: [] });
       parts.get(key).inpins.push(inpins[k]);
     });
@@ -245,12 +249,47 @@ export function placedXdlS6(nl, packed, phys, placement, { part, name = 'top', d
       if (!t) { const [inst, pin] = key.split('\0'); nets.push({ name: `${n.name}_${k++}`, type: n.power, outpins: [{ inst, pin }], inpins: ins, pips: [] }); continue; }
       const dname = `XDL_DUMMY_${t.tile}_${t.site}`;
       const d = tieoffs.get(t.site) || { name: dname, type: 'TIEOFF', placed: true, tile: t.tile, site: t.site, cfg: [{ attr: '_NO_USER_LOGIC', name: '', value: '' }] };
-      if (!d.cfg.some(c => c.attr === attr)) d.cfg.push({ attr, name: '', value: t.pin });
+      if (!d.cfg.some(c => c.attr === attr && c.value === t.pin)) d.cfg.push({ attr, name: '', value: t.pin });
       tieoffs.set(t.site, d);
       nets.push({ name: `${n.name}_${k++}`, type: n.power, outpins: [{ inst: dname, pin: t.pin }], inpins: ins, pips: [] });
     }
   }
   return { name, part, insts: [...out, ...tieoffs.values()], nets };
+
+  function nodeOf(l) { return device.sitePinNode(placement.site[l.inst], l.pin); }
+  function tieOf(node, power) {
+    const key = `${power}${node}`;
+    if (!ties.has(key)) ties.set(key, tieoffFor(device, node, power));
+    return ties.get(key);
+  }
+
+  // the constants' pins their TIEOFF cannot tie as tieoffFor says (constantsFit, #10423), as ISE ties them: a 1 with no
+  // switch of its own from VCC_WIRE from the TIEOFF's KEEP1, the 0's, where they still do not fit, from a free LUT
+  // position: Map(pin's node -> 'KEEP1', or its source); no free LUT: left to the TIEOFF
+  function constantsAway() {
+    const boxes = new Map(), used = [], res = new Map();
+    for (const n of phys.nets) {
+      if (!n.power) { for (const l of n.loads) used.push(nodeOf(l)); continue; }
+      for (const l of n.loads) {
+        const node = nodeOf(l), t = tieOf(node, n.power);
+        if (!t) continue;
+        if (!boxes.has(t.site)) boxes.set(t.site, {});
+        const c = (boxes.get(t.site)[n.power] ||= { from: t.node, pins: [], keep: [], load: l });
+        c.pins.push(node);
+        if (n.power === 'vcc' && t.hops > 2) c.keep.push(node);
+      }
+    }
+    for (const { gnd, vcc } of boxes.values()) {
+      if (constantsFit(device, { gnd, vcc, used })) continue;
+      const keep = vcc?.keep ?? [];
+      for (const p of keep) res.set(p, 'KEEP1');
+      if (!gnd || constantsFit(device, { gnd, vcc: vcc && { ...vcc, pins: vcc.pins.filter(p => !keep.includes(p)) }, used: [...used, ...keep] })) continue;
+      let source;
+      try { source = sliceSource(gnd.load.inst, '_GND_SOURCE'); } catch { continue; }
+      for (const p of gnd.pins) res.set(p, source);
+    }
+    return res;
+  }
 
   // the slice position nearest instance i whose LUT is free (no O6, no O5, its output unused; not a carry stage's):
   // its output as a constant source (attr: _GND_SOURCE / _VCC_SOURCE), the key inst \0 pin of its net
