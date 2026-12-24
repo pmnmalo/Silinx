@@ -34,9 +34,9 @@ export class Picdem4 {
 
   // (a clock that the configuration word asks for and the board has not: said, run all the same)
   checkClock() {
-    const { oscillator } = this.mcu.cpu.config, say = (text) => this.mcu.cpu.say('warning', `the configuration word's oscillator is ${oscillator}, which needs ${text}`, 'picdem4-clock');
-    if (NEEDS[oscillator]) say(`${NEEDS[oscillator]}: the PICDEM 4 has none as it comes, and the real one would not run`);
-    else if (oscillator === 'RC' && !this.jumpers.has(PICDEM_4.jumpers.rc)) say('the jumper J14 on: the real PICDEM 4 would not run');
+    const { oscillator } = this.mcu.cpu.config, needs = NEEDS[oscillator], { cpu } = this.mcu;
+    if (needs) cpu.say('warning', `the configuration word's oscillator is ${oscillator}, which needs ${needs}: the PICDEM 4 has none as it comes, and the real one would not run`, 'picdem4-clock');
+    else if (oscillator === 'RC' && !this.jumpers.has(PICDEM_4.jumpers.rc)) cpu.say('warning', 'the configuration word\'s oscillator is RC, which needs the jumper J14 on: the real PICDEM 4 would not run', 'picdem4-clock');
   }
 
   /** A potentiometer at a share of its travel (0 to 1: 0 V to the supply), on its pin while its jumper is on. */

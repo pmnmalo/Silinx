@@ -135,7 +135,7 @@ const F62XA_SFRS = [
 
 /** A chip: its register file (map: the 512 addresses, each the first address of what it holds, or NOWHERE; sfrs: the
  *  special function registers' addresses; por, writable, kept: its rows' columns by address; names: a register's address
- *  by its name), flashWords (a power of two: the program counter wraps around them), eepromBytes, configuration (its
+ *  by its name), flashWords (a power of two: the program counter wraps around them), eepromBytes, older (it has the older family's OPTION and TRIS), configuration (its
  *  configuration word's kind, config.js), lvpPin (low-voltage programming's), and where its peripherals are: ports (how
  *  many pins each has), openDrain (its pin whose 1 is released), inputOnly, analogPins, analogBy (the register that makes them
  *  analog), timer1 (its clock's pin, its crystal's other one), ccps, usart (its pins), adc, mssp, comparators, eeprom
@@ -163,7 +163,7 @@ const F62XA_IO = {
   timer1: { clock: 'RB6', crystal: 'RB7' }, ccps: [{ n: 1, pin: 'RB3' }], usart: { tx: 'RB2', rx: 'RB1' },
   adc: false, mssp: false, comparators: true, eeprom: true, internalOscillator: true,
 };
-const F62XA = { sfrs: F62XA_SFRS, configuration: 'F62XA', lvpPin: 'RB4', ...F62XA_IO };
+const F62XA = { sfrs: F62XA_SFRS, configuration: 'F62XA', older: true, lvpPin: 'RB4', ...F62XA_IO };
 export const PIC16F877A = chip('PIC16F877A', { sfrs: F877A_SFRS, gpr: F877A_GPR, flashWords: 0x2000, eepromBytes: 256, configuration: 'F87XA', lvpPin: 'RB3', ...F877A_IO });
 // (tables 1-1 and 4-2: 224 bytes of RAM, the PIC16F648A's 256)
 export const PIC16F627A = chip('PIC16F627A', { ...F62XA, gpr: [[0x20, 0x7f], [0xa0, 0xef], [0x120, 0x14f]], flashWords: 0x400, eepromBytes: 128 });
