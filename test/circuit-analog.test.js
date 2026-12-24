@@ -240,6 +240,20 @@ test('#10266 the steps of an RC on a square wave: as many past 8 s as before, a 
   assert.ok(late >= 200 && late < 1000, `${late} steps in a period at 8 s`);
 });
 
+test('#10266 a fast square wave: its steps a period fewer, not 200, a small ripple still followed', () => {
+  // (before: 79 steps a period at 100 kHz, 41 at 1 MHz, the generator's highest; its 200 kept there, five times the work)
+  for (const [hz, most] of [[100e3, 60], [1e6, 40]]) {
+    const { s, exact } = rcOnSquare({ hz, ohms: 950, farads: 0.01 / hz });   // (τ ten periods: settled after 300)
+    s.advance(300e9 / hz);
+    const from = s.analogSteps(), t0 = s.time;
+    let worst = 0;
+    for (let k = 0; k < 50; k++) { s.advance(1e9 / hz); worst = Math.max(worst, Math.abs(s.pinVolts('C1', 1) - exact(s.time * 1e-9))); }
+    const a = (s.analogSteps() - from) / ((s.time - t0) * 1e-9 * hz);
+    assert.ok(a < most, `${hz} Hz: ${a} steps a period`);
+    assert.ok(worst < 5e-3, `${hz} Hz: ${worst} V at worst`);
+  }
+});
+
 test('#10266 its voltage against the exact one: within a millivolt; two time constants a thousand apart too', () => {
   for (const [what, o, bound] of [['τ 1 ms on 100 Hz', {}, 1e-3], ['a slow RC, 1 kHz into τ 10 ms', { hz: 1000, ohms: 10e3 }, 2e-3]]) {
     const { s, exact } = rcOnSquare(o);

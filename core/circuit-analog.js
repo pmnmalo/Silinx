@@ -19,8 +19,8 @@ const DV_STEP = 0.05;                                   // (V) the change a step
 const T_ROUND = 1e-12;                                  // (s) less time than this left is a rounding, not a step (#10266)
 const DT_ROUND = 0.6e-9;                                // (s) a step this much short is a whole one: its wake-up is in whole ns (#10266)
 // (the least steps a generator's period: a scope times a crossing at a step, so a small ripple, under DV_STEP a step, is
-// still measured, #10266)
-const GEN_STEPS = { square: 200, other: 50 };
+// still measured, #10266; a square's never under a microsecond for it, or a fast one would cost several times its edges)
+const GEN_STEPS = { square: 200, other: 50 }, DT_SQUARE = 1e-6;
 const SETTLED = 1e-3;                                   // (V/s) slower than this, the circuit is still
 
 /** Whether a circuit is solved as a circuit too: it has an analog part. */
@@ -192,7 +192,7 @@ export function createCircuitAnalog(m, nets, { byNet }) {
       // (the next step: twice as long at most, half at least; a step cut short by the time asked for keeps the size)
       const f = Math.min(2, Math.max(0.5, dv ? DV_STEP / dv : 2));
       // (after a square wave's edge, small steps again)
-      dtNext = jumped ? DT_FIRST : Math.min(DT_MAX, Math.max(DT_MIN, dt < dtNext - DT_ROUND ? Math.min(dtNext, dtNext * f) : dt * f, 0), toThreshold(v, prev, dt), ...gens.map((g) => 1 / g.set.hz / (g.set.wave === 'square' ? GEN_STEPS.square : GEN_STEPS.other)));
+      dtNext = jumped ? DT_FIRST : Math.min(DT_MAX, Math.max(DT_MIN, dt < dtNext - DT_ROUND ? Math.min(dtNext, dtNext * f) : dt * f, 0), toThreshold(v, prev, dt), ...gens.map((g) => (g.set.wave === 'square' ? Math.max(DT_SQUARE, 1 / g.set.hz / GEN_STEPS.square) : 1 / g.set.hz / GEN_STEPS.other)));
     }
     // (a long wait: the circuit settled; with a generator, the time it could not follow skipped)
     if (left > T_ROUND && dynamic && !gens.length) { mna.dc(); dynamic = false; }
