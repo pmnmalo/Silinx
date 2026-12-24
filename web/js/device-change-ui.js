@@ -9,6 +9,7 @@
 // device's board, device, toolchain and language as Design Properties sets them (its folder renamed with its board, #7410),
 // then its constraints: its steps core/device-change-apply.js's (#7731), as the MCP's change_device's
 // (server/mcp-device-change.js). Loaded when used.
+import { topGenerics } from '/core/board-constraints.js';
 import { S, app, findDoc, flushDoc, moveFolder } from './app.js';
 import { pageStore } from './page-store.js';
 import { saveProjectJson } from './design.js';
@@ -41,7 +42,7 @@ const wasLang = () => (systemOnBench(S.project) ? null : languageOf(S.project));
 // when it does not elaborate
 function portsOf(top) {
   const d = top ? elaborate(projectLib(), top) : null;
-  return d?.top ? { ports: d.top.ports.map((p) => { const w = p.sig.t, bus = w.w > 1 || (w.kind === 'logic' && !w.scalar); return { name: p.name, dir: p.dir, width: w.w, msb: bus ? w.left : null, lsb: bus ? w.right : null, bus }; }), generics: d.top.params.map((g) => g.name) } : null;
+  return d?.top ? { ports: d.top.ports.map((p) => { const w = p.sig.t, bus = w.w > 1 || (w.kind === 'logic' && !w.scalar); return { name: p.name, dir: p.dir, width: w.w, msb: bus ? w.left : null, lsb: bus ? w.right : null, bus }; }), generics: topGenerics(d.top) } : null;
 }
 
 /** What the interface does its own way of a change (core/device-change-apply.js, #7731): its lines in the console as they

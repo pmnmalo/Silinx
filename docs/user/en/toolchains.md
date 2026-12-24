@@ -181,7 +181,7 @@ as the CrossLink-NX's board (`-b certusnx_versa_evn`).
 It takes **the Sipeed Tang Nano 9K** too (Gowin GW1NR-9C): Yosys's `synth_gowin`, nextpnr-himbaechel-gowin (Project Apicula)
 and gowin_pack, Silinx's JavaScript port of Apicula's (its `.fs` byte for byte Apicula's on the examples), to `build/<top>.fs`,
 its pins written as a CST, loaded into the FPGA by *Configure Target Device* (the local server's openFPGALoader -b tangnano9k, or the browser over WebUSB, #2298). The examples run on it with
-their LEDs, switches, buttons and display on its headers (every port needs a pin there); vga on the **Sipeed Tang Nano 9K + VGA**.
+their first six LEDs its own, the last two, their switches, buttons and display on its headers (every port needs a pin there); vga on the **Sipeed Tang Nano 9K + VGA**.
 Its header J7's pins 79 to 86 are at 1.8 V, as its own LEDs and buttons (the FPGA's bank 3); its other header pins are at 3.3 V. The
 7-segment display's segments CB to CG, DP and AN0, and on the VGA board all but R0 and VSYNC, are on those: a part made for 3.3 V
 needs a level shifter there.

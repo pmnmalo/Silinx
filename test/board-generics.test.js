@@ -27,9 +27,8 @@ test('#3710 the board\'s values: its clock in Hz (whole kHz), its buttons\', swi
   // (no switches: no SW_LOW; no display: no AN_LOW; the EDGE's digit enables active high, #3884)
   assert.deepEqual(v('cmod-s6'), { CLK_HZ: 8_000_000, BTN_LOW: false, LED_LOW: false });
   assert.deepEqual(v('edge-spartan6'), { CLK_HZ: 50_000_000, BTN_LOW: false, SW_LOW: false, LED_LOW: false, AN_LOW: false });
-  // (#8479, #8481: the board's own buttons, switches and LEDs, active low, first for a top with the generics: their level;
-  // the Tang Nano 9K's LEDs on its header)
-  assert.deepEqual(v('tangnano9k'), { CLK_HZ: 27_000_000, BTN_LOW: true, SW_LOW: false, LED_LOW: false, AN_LOW: true });
+  // (#8479, #8481, #9792: the board's own buttons, switches and LEDs, active low, first for a top with the generics: their level)
+  assert.deepEqual(v('tangnano9k'), { CLK_HZ: 27_000_000, BTN_LOW: true, SW_LOW: false, LED_LOW: true, AN_LOW: true });
   assert.deepEqual(v('tangprimer20k'), { CLK_HZ: 27_000_000, BTN_LOW: true, SW_LOW: true, LED_LOW: true, AN_LOW: true });
   assert.deepEqual(v('tangprimer25k'), { CLK_HZ: 50_000_000, BTN_LOW: false, SW_LOW: false, LED_LOW: false, AN_LOW: true });
   assert.deepEqual(v('machxo3-sk'), { CLK_HZ: 12_000_000, BTN_LOW: true, SW_LOW: true, LED_LOW: true, AN_LOW: true });
@@ -303,7 +302,7 @@ test('#3884 the stopwatch\'s display from a VHDL test bench, on the Basys2 and t
 // at their level), else the led resource's; every example with LEDs made for the Tang Nano 20K elaborated with it, and its
 // LEDs simulated at both levels: the one the complement of the other, at every sample
 test('#8481 the LEDs\' level: LED_LOW true on the boards whose own LEDs come first, active low; the led resource\'s on every board', () => {
-  const LOW = ['colorlight-i5', 'step-mxo2', 'step-mxo2-vga', 'machxo3-sk', 'machxo3-sk-vga', 'tangnano20k', 'tangprimer20k', 'tangprimer20k-vga', 'gatemate-evb', 'gatemate-evb-vga', 'crosslink-nx-evn', 'crosslink-nx-evn-vga', 'certus-nx-versa', 'certus-nx-versa-vga'];
+  const LOW = ['tangnano9k', 'tangnano9k-vga', 'upduino', 'orangecrab', 'colorlight-i5', 'step-mxo2', 'step-mxo2-vga', 'machxo3-sk', 'machxo3-sk-vga', 'tangnano20k', 'tangprimer20k', 'tangprimer20k-vga', 'gatemate-evb', 'gatemate-evb-vga', 'crosslink-nx-evn', 'crosslink-nx-evn-vga', 'certus-nx-versa', 'certus-nx-versa-vga'];
   // (the Tang Nano 4K's, first too, active high, #10299)
   const HIGH = ['tangnano4k', 'tangnano4k-vga'];
   for (const b of BOARDS) {

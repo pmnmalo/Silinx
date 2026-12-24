@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import './ui/core-hooks.js';
-import { EXAMPLES, XC7_TARGETS, ECP5_TARGETS, GOWIN_TARGETS, GATEMATE_TARGETS, example, exampleUcf, exampleBoard } from './examples-lib.mjs';
+import { EXAMPLES, XC7_TARGETS, ECP5_TARGETS, GOWIN_TARGETS, GATEMATE_TARGETS, example, exampleDesign, exampleUcf, exampleBoard } from './examples-lib.mjs';
 import { designOf, rng } from './compiled-diff.js';
 import { engines, boardOf, shown, ucfPort } from './emulate-lib.js';
 import { timingGenerics, autoTimeScale, scaledGenerics } from '../core/emulate.js';
@@ -21,29 +21,29 @@ const BOARDS = [...new Set(TARGETS.map((t) => t.board))];
 // (the examples a board takes: the Tang Nano 20K's all but vga, #6641)
 const takes = (board, name) => TARGETS.some((t) => t.board === board && (!t.examples || t.examples.includes(name)));
 // the ports with no pin on the board, as the wizard warns them (exampleUcf's unmatched, the wiring's unmapped): the ULX3S's
-// four switches (sw<4..7> of isqrt and micro80); the OrangeCrab's (#6639: led<2..7>, btn<2..3>, sw<4..7>, the UART); none elsewhere
+// four switches (sw<4..7> of isqrt and micro80); the OrangeCrab's (#6639: led<3..7>, btn<2..3>, sw<4..7>, the UART); none elsewhere
 const down = (p, hi, lo) => Array.from({ length: hi - lo + 1 }, (_, i) => `${p}<${hi - i}>`);
-const SW4 = [down('sw', 7, 4), ['sw[4..]']], LED2 = [down('led', 7, 2), ['led[2..]']];
-const BTN_LED = [[...down('btn', 3, 2), ...down('led', 7, 2)], ['btn[2..]', 'led[2..]']];
+const SW4 = [down('sw', 7, 4), ['sw[4..]']], LED3 = [down('led', 7, 3), ['led[3..]']];
+const BTN_LED = [[...down('btn', 3, 2), ...down('led', 7, 3)], ['btn[2..]', 'led[3..]']];
 const UNMAPPED = { 'ulx3s isqrt-fpga': SW4, 'ulx3s micro80-fpga': SW4,
-  'orangecrab traffic-fpga': LED2, 'orangecrab blinky-fpga': LED2, 'orangecrab pong-fpga': BTN_LED,
+  'orangecrab traffic-fpga': LED3, 'orangecrab blinky-fpga': LED3, 'orangecrab pong-fpga': BTN_LED,
   'orangecrab stopwatch-fpga': BTN_LED, 'orangecrab clock-fpga': BTN_LED, 'orangecrab isqrt-fpga': SW4,
-  'orangecrab uart-fpga': [['rx', 'tx', ...down('led', 7, 2)], ['rx', 'tx', 'led[2..]']], 'orangecrab micro80-fpga': [[...down('sw', 7, 4), ...down('led', 7, 2)], ['sw[4..]', 'led[2..]']],
-  'orangecrab lock-fpga': [['btn<2>', ...down('led', 7, 2)], ['btn[2..]', 'led[2..]']], 'ulx3s selftest-fpga': SW4,
-  'orangecrab selftest-fpga': [[...down('sw', 7, 4), ...down('btn', 3, 2), ...down('led', 7, 2)], ['sw[4..]', 'btn[2..]', 'led[2..]']] };
+  'orangecrab uart-fpga': [['rx', 'tx', ...down('led', 7, 3)], ['rx', 'tx', 'led[3..]']], 'orangecrab micro80-fpga': [[...down('sw', 7, 4), ...down('led', 7, 3)], ['sw[4..]', 'led[3..]']],
+  'orangecrab lock-fpga': [['btn<2>', ...down('led', 7, 3)], ['btn[2..]', 'led[3..]']], 'ulx3s selftest-fpga': SW4,
+  'orangecrab selftest-fpga': [[...down('sw', 7, 4), ...down('btn', 3, 2), ...down('led', 7, 3)], ['sw[4..]', 'btn[2..]', 'led[3..]']] };
 // and the LPF's check says so (core/constraints-check.js): the line of the last LOCATE
 const LPF_WARNING = { 'isqrt-fpga': [26, 'isqrt_top'], 'micro80-fpga': [32, 'micro80_top'], 'selftest-fpga': [40, 'selftest'] };
 // (the OrangeCrab's, #6639: its warning's line, its top, its bits)
 const up = (p, lo, hi) => Array.from({ length: hi - lo + 1 }, (_, i) => `${p}[${lo + i}]`);
 const crab = (line, top, bits) => [line, top, `${bits.length} port bit(s) of '${top}' have no pin (LOCATE COMP): ${bits.join(', ')}`];
-const LEDS = up('led', 2, 7), BTNS = [...up('btn', 2, 3), ...LEDS];
+const LEDS = up('led', 3, 7), BTNS = [...up('btn', 2, 3), ...LEDS];
 Object.assign(LPF_WARNING, {
-  'orangecrab traffic-fpga': crab(24, 'top', LEDS), 'orangecrab blinky-fpga': crab(30, 'top', LEDS),
-  'orangecrab pong-fpga': crab(26, 'pong', BTNS), 'orangecrab stopwatch-fpga': crab(24, 'stopwatch', BTNS), 'orangecrab clock-fpga': crab(26, 'digital_clock', BTNS),
-  'orangecrab isqrt-fpga': crab(26, 'isqrt_top', up('sw', 4, 7)), 'orangecrab uart-fpga': crab(20, 'uart', ['rx', 'tx', ...LEDS]),
-  'orangecrab micro80-fpga': crab(26, 'micro80_top', [...up('sw', 4, 7), ...LEDS]), 'orangecrab lock-fpga': crab(30, 'top', ['btn[2]', ...LEDS]),
-  // (selftest's 12: the first ten named, #7983)
-  'orangecrab selftest-fpga': [30, 'selftest', `12 port bit(s) of 'selftest' have no pin (LOCATE COMP): ${[...up('sw', 4, 7), ...BTNS].slice(0, 10).join(', ')}, …`],
+  'orangecrab traffic-fpga': crab(25, 'top', LEDS), 'orangecrab blinky-fpga': crab(31, 'top', LEDS),
+  'orangecrab pong-fpga': crab(27, 'pong', BTNS), 'orangecrab stopwatch-fpga': crab(25, 'stopwatch', BTNS), 'orangecrab clock-fpga': crab(27, 'digital_clock', BTNS),
+  'orangecrab isqrt-fpga': crab(26, 'isqrt_top', up('sw', 4, 7)), 'orangecrab uart-fpga': crab(21, 'uart', ['rx', 'tx', ...LEDS]),
+  'orangecrab micro80-fpga': crab(27, 'micro80_top', [...up('sw', 4, 7), ...LEDS]), 'orangecrab lock-fpga': crab(31, 'top', ['btn[2]', ...LEDS]),
+  // (selftest's 11: the first ten named, #7983)
+  'orangecrab selftest-fpga': [31, 'selftest', `11 port bit(s) of 'selftest' have no pin (LOCATE COMP): ${[...up('sw', 4, 7), ...BTNS].slice(0, 10).join(', ')}, …`],
 });
 // what both engines show, alike to 1e-4: the Tang Nano 9K's 27 MHz clock is 37037 ps, its halves 18519 and 18518 ps in the
 // event-driven engine (a rising edge 1 ps off the compiled engine's cycle boundary), the brightness of an LED or a segment up to 2e-5 apart
@@ -59,12 +59,14 @@ async function emulated(name, board, generics) {
   const t = exampleBoard(name, { board });
   const ex = example(name);
   const { text, device, unmatched } = exampleUcf(name, t);
-  const b = await engines({ sources: ex.design, top: ex.project.top, generics, assignments: readPins(device, text).assignments, board: boardOf(t.board) });
+  const b = await engines({ sources: exampleDesign(name, t), top: ex.project.top, generics, assignments: readPins(device, text).assignments, board: boardOf(t.board) });
   const ports = b.design.top.ports.map(ucfPort);
   const diags = constraintsDiagnostics(constraintsFormatOf(device), text, { ports, top: ex.project.top, device, board: boardOf(t.board) });
   return { ...b, text, device, unmatched, diags };
 }
 
+// gates' two LEDs as they light, the board's own or its header's (#9792)
+const gatesLeds = (b, st) => b.wiring.bits.filter((x) => x.port === 'led').sort((x, y) => x.bit.localeCompare(y.bit)).map((x) => st.ev.prev.leds[x.led]);
 // the display as it reads, AN3 (the leftmost digit) first: each digit's 7-segment pattern (seg[0] = a … seg[6] = g, lit = 1), its point
 const DIGITS = { '0000000': ' ', '1111110': '0', '0110000': '1', '1101101': '2', '1111001': '3', '0110011': '4', '1011011': '5', '1011111': '6', '1110000': '7', '1111111': '8', '1111011': '9' };
 const digitsOf = (st) => st.prev.digits.map((d) => (d ? (DIGITS[d.seg.map(Math.round).join('')] ?? '?') + (Math.round(d.dp) ? '.' : '') : ' ')).reverse().join('');
@@ -76,13 +78,12 @@ for (const board of BOARDS) {
     assert.deepEqual(b.wiring.bits.map((x) => [x.bit, x.kind]).sort(), [['led<0>', 'led'], ['led<1>', 'led'], ['sw<0>', 'sw'], ['sw<1>', 'sw'], ['sw<2>', 'sw'], ['sw<3>', 'sw']]);
     assert.equal(b.cb.clock, null);
     // (led<0> the Tang Nano 4K's own LED, its number after the breadboard's eight, #10299)
-    const lit = b.wiring.bits.filter((x) => x.kind === 'led').map((x) => x.led).sort((x, y) => x - y);
-    assert.deepEqual(lit, board === 'tangnano4k' ? [1, 8] : [0, 1]);
+    if (board === 'tangnano4k') assert.deepEqual(b.wiring.bits.filter((x) => x.kind === 'led').map((x) => [x.bit, x.led]).sort(), [['led<0>', 8], ['led<1>', 1]]);
     for (let n = 0; n < 16; n++) {
       b.force('sw', BigInt(n));
       const st = b.window(4);
       const prime = [2, 3, 5, 7, 11, 13].includes(n) ? 1 : 0;
-      assert.deepEqual(lit.map((i) => st.ev.prev.leds[i]), [prime, prime], `${n}: the event-driven engine`);
+      assert.deepEqual(gatesLeds(b, st), [prime, prime], `${n}: the event-driven engine`);
       alike(st, `${n}: the compiled engine`);
     }
     assert.deepEqual(b.cb.log, []);
@@ -134,13 +135,14 @@ test('#10299 a display on the Tang Nano 4K and 1K, as in a project made before: 
 });
 
 // (#8481, #8479's regression) gates, a schematic with no level generic, on the boards whose own parts come first only for a
-// top with one: its switches and LEDs the header's, active high as they are; each switch on at its pin's level, a prime
-// lights LD0 and LD1 (#8479 had put its switches on the board's own, active low: the opposite read)
+// top with one: its switches the header's, active high as they are; its LEDs the board's own, active low, by its inverter
+// (#9792); each switch on at its pin's level, a prime lights both (#8479 had put its switches on the board's own, active
+// low: the opposite read)
 for (const board of ['tangprimer20k', 'machxo3-sk', 'tangnano20k', 'gatemate-evb']) {
-  test(`#8481 gates on the ${board}: its switches and LEDs the header's, active high; a switch on reads 1, a prime lights LD0 and LD1`, async () => {
+  test(`#8481 gates on the ${board}: its switches the header's, active high, its LEDs the board's own, active low; a switch on reads 1, a prime lights both`, async () => {
     const b = await emulated('gates-fpga', board);
     assert.deepEqual([b.unmatched, b.wiring.unmapped, b.diags], [[], [], []]);
-    assert.deepEqual(b.wiring.bits.map((x) => [x.bit, x.res.name, !!x.res.extra?.activeLow]).sort(), [['led<0>', 'led', false], ['led<1>', 'led', false],
+    assert.deepEqual(b.wiring.bits.map((x) => [x.bit, x.res.name, !!x.res.extra?.activeLow]).sort(), [['led<0>', 'led_n', true], ['led<1>', 'led_n', true],
       ['sw<0>', 'sw', false], ['sw<1>', 'sw', false], ['sw<2>', 'sw', false], ['sw<3>', 'sw', false]]);
     // (the switches' pins as the board drives them: on, at their level)
     const low = b.wiring.bits.filter((x) => x.port === 'sw').reduce((m, x) => m | (x.res.extra?.activeLow ? 1 << Number(/<(\d+)>/.exec(x.bit)[1]) : 0), 0);
@@ -148,7 +150,7 @@ for (const board of ['tangprimer20k', 'machxo3-sk', 'tangnano20k', 'gatemate-evb
       b.force('sw', BigInt(n ^ low));
       const st = b.window(4);
       const prime = [2, 3, 5, 7, 11, 13].includes(n) ? 1 : 0;
-      assert.deepEqual(st.ev.prev.leds.slice(0, 2), [prime, prime], `${n}: the event-driven engine`);
+      assert.deepEqual(gatesLeds(b, st), [prime, prime], `${n}: the event-driven engine`);
       alike(st, `${n}: the compiled engine`);
     }
   });
@@ -194,7 +196,7 @@ for (const port of ['count', 'led_n', 'an']) {
 }
 
 // its display's anodes on J5 (the example's, a design's of other names), and where they were in a project made before, on
-// LED2..LED5's lines: its digits the same, LED2..LED5 lit with them only there
+// LED3..LED5's lines: its digits the same, LED3..LED5 lit with them only there
 test('#8770 a design with a display on the Tang Nano 20K: its digits, on its anodes\' pins now and before; its own LEDs apart', async () => {
   const seg = ['73', '74', '75', '85', '77', '27', '28'], now = ['42', '41', '56', '54'], before = ['18', '19', '20', '17'];
   const own = ['15', '16', '17', '18', '19', '20'];

@@ -14,6 +14,8 @@ import { BOARDS, resolveBoard } from '../core/devices.js';
 import { browserStore, projectOps } from '../web/js/project-store.js';
 import { memStorage } from './fixtures/mem-storage.js';
 import { scratchEnv } from './server-helpers.js';
+import { exampleUcf } from './examples-lib.mjs';
+import { readPins } from '../core/constraints-format.js';
 
 const ROOT = path.join(import.meta.dirname, '..');
 function example(name) {
@@ -82,6 +84,20 @@ test('#10324 what each board lacks: all on a Tang Primer 25K, two switches and t
   assert.equal((await benchOf('blinky-fpga', 'cmod-a7')).parts.filter((p) => p.type === 'led').length, 6);   // (two its own)
 });
 
+test('#9792 the bench on the pins of the constraints: each LED, switch and button on every board', async () => {
+  const pinsOf = (board) => { const { text, device } = exampleUcf('blinky-fpga', { board }); return readPins(device, text).assignments; };
+  const locOf = (m, names) => names.map((n) => partDefOf(m.parts[0]).pins.find((p) => p.n === n || p.name === n)?.loc).filter(Boolean);
+  for (const b of BOARDS) {
+    const m = await benchOf('blinky-fpga', b.id);
+    if (!m) continue;
+    const pins = pinsOf(b.id);
+    for (const p of m.parts.filter((q) => /^(sw|btn|led)\[/.test(q.label ?? ''))) {
+      const net = p.label.replace('[', '<').replace(']', '>'), on = partDefOf(p).pins.flatMap(({ n }) => locOf(m, netOf(m, `${p.id}.${n}`)));
+      assert.deepEqual([...new Set(on)], [pins[net].loc], `${b.id} ${p.label}`);
+    }
+  }
+});
+
 test('#10324 none made: no board, a top that does not elaborate, no top', async () => {
   const { ex, files } = example('blinky-fpga'), nano = { ...ex, board: 'tangnano20k', device: resolveBoard('tangnano20k').device };
   assert.equal(await exampleBoardBench({ ...nano, board: null }, files), null);
@@ -107,6 +123,7 @@ test('#10324 New Project: the server\'s and the browser edition\'s bench the sam
 
 // the bench tried: what its parts show, its switches and buttons used
 let made = 0;
+const ownLeds = (r) => /'s board: LEDs? ([^.;\n]*)/.exec(r.text)?.[1];   // (the device's, LD8 on the board's own where LD0..LD7 are its header's; 'off' none)
 async function tried(name, board, ms, set = {}) {
   const project = `T${++made}`;
   await call('new_project_from_example', { name: project, example: name, board });
@@ -117,11 +134,14 @@ async function tried(name, board, ms, set = {}) {
   return { m, lit: new Set((/bench's circuit: lit ([^\n]*)\./.exec(r.text)?.[1] ?? '').split(' ').filter((x) => x && x !== 'none')), text: r.text };
 }
 
-test('#10324 blinky tried on the bench: the display\'s zeros on the Tang Nano 20K; the first LED on the 9K, the 25K', async () => {
+test('#10324 blinky tried on the bench: the display\'s zeros on the Tang Nano 20K; the first LED the board\'s own on the 9K and the UPduino (#9792), the header\'s on the 25K', async () => {
   // (its four digits at once, though the design lights one at a time, #10483)
   const nano = await tried('blinky-fpga', 'tangnano20k', 6);
   assert.deepEqual([...nano.lit].sort(), [0, 1, 2, 3].flatMap((k) => [...'abcdef'].map((x) => `digit${k}_${x}`)), nano.text);
-  for (const b of ['tangnano9k', 'tangprimer25k']) assert.deepEqual([...(await tried('blinky-fpga', b, 1)).lit].filter((x) => /^led/.test(x)), ['led[0]'], b);
+  for (const [b, bench, own] of [['tangnano9k', [], 'LD8'], ['upduino', [], 'LD8'], ['tangprimer25k', ['led[0]'], 'LD0']]) {
+    const r = await tried('blinky-fpga', b, 1);
+    assert.deepEqual([[...r.lit].filter((x) => /^led/.test(x)), ownLeds(r)], [bench, own], b);
+  }
 });
 
 // a button's levels: from the board's 3V3, pulled down when released; to GND, pulled up, where BTN_LOW (the Tang Nano 4K)
@@ -136,14 +156,16 @@ test('#10324 a button at the level the top reads: pressed \'1\' on the Tang Prim
 
 // gates-fpga: its LEDs tell the primes among the numbers on its four switches (2, 3, 5, 7, 11, 13): its bench's switches set to a number
 const PRIMES = [2, 3, 5, 7, 11, 13];
-test('#10324 gates tried on the bench: its LEDs lit for the primes its switches give, on four boards; on the UPduino slide switches to GND, its inverter after them (#9752)', async () => {
-  for (const board of ['tangnano9k', 'tangprimer20k', 'machxo3-sk', 'upduino']) {
+test('#10324 gates tried on the bench: its LEDs lit for the primes its switches give, on the board\'s own LEDs where it has some (#9792); on the UPduino slide switches to GND, its inverter after them (#9752)', async () => {
+  for (const board of ['tangnano9k', 'tangprimer20k', 'machxo3-sk', 'upduino', 'orangecrab', 'colorlight-i5']) {
     const bench = await benchOf('gates-fpga', board), sw = bench.parts.filter((p) => /^sw/.test(p.label ?? ''));
     assert.deepEqual(sw.map((p) => p.type), Array(4).fill(board === 'upduino' ? 'spdt' : 'logic-switch'), board);
     const bit = (p) => 1 << Number(/\d+/.exec(p.label)[0]);
     for (const n of [0, 2, 5, 6, 13]) {
       const r = await tried('gates-fpga', board, 0.1, Object.fromEntries(sw.map((p) => [p.label, !!(n & bit(p))])));
-      assert.equal(r.lit.size > 0, PRIMES.includes(n), `${board}: ${n}: ${[...r.lit]}`);
+      // (both LEDs, the board's own and the header's, whose part on the bench lights too)
+      const lit = ownLeds(r) === 'off' ? 0 : ownLeds(r).split(' ').filter((x) => /^LD\d+$/.test(x)).length;
+      assert.equal(lit, PRIMES.includes(n) ? 2 : 0, `${board}: ${n}: ${ownLeds(r)} ${[...r.lit]}`);
     }
   }
 });

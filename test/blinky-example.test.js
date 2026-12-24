@@ -85,11 +85,11 @@ for (const [what, file, from, to, message] of MUTANTS) {
 // The moving light on the LEDs the board has (#10321): LED_COUNT, written for the board as its clock is. The eight positions of
 // before left the Tang Nano 20K's six LEDs dark for three steps of each fourteen.
 const OWN = { 'cmod-s6': 4, 'arty-a7': 4, 'arty-s7': 4, 'zybo-z7': 4, 'arty-z7': 4, 'pynq-z1': 4, 'pynq-z2': 4, icebreaker: 5, 'icebreaker-vga': 5, icestick: 5, 'icestick-vga': 5,
-  'orangecrab-vga': 3, 'tangnano1k-vga': 3, tangnano20k: 6, tangprimer20k: 6, 'tangprimer20k-vga': 6 };
+  orangecrab: 3, 'orangecrab-vga': 3, 'tangnano1k-vga': 3, tangnano9k: 6, 'tangnano9k-vga': 6, tangnano20k: 6, tangprimer20k: 6, 'tangprimer20k-vga': 6 };
 test('#10321 blinky: the LEDs of its light on every board, those of its own its led is on; eight on a header\'s, or with fewer than four', () => {
   const count = Object.fromEntries(BOARDS.map((b) => [b.id, boardLedCount(resolveBoard(b.id))]));
   for (const b of BOARDS) {
-    if (count[b.id] !== undefined) assert.equal(count[b.id], OWN[b.id] ?? (b.id === 'orangecrab' ? 2 : 8), b.id);   // (the OrangeCrab's two free pins, a breadboard's)
+    if (count[b.id] !== undefined) assert.equal(count[b.id], OWN[b.id] ?? 8, b.id);
     else assert.ok(!resolveBoard(b.id).resources.some((r) => r.group === 'LEDs' && r.pins.length > 1 && r.name === 'led'), b.id);
   }
   // (the pins: led<0> up to the count on LEDs of the board's own, where there are fewer than eight)

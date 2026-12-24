@@ -1,6 +1,6 @@
 // gates-fpga on a board whose switches read '0' when on, or whose LEDs light at '0' (#9753, core/example-levels.js,
 // server/example-levels.js): its drawing with an inverter after the port sw on the Mimas V2, the Elbert V2 and the Certus-NX
-// Versa only, and with one before the port led on the OrangeCrab + VGA only, in VHDL and in Verilog; the board emulated, its LEDs lit for the primes with each number set on its switches; its own test bench
+// Versa only, and with one before the port led on the boards whose own LEDs, its first, light at '0' (#9792), in VHDL and in Verilog; the board emulated, its LEDs lit for the primes with each number set on its switches; its own test bench
 // passing, its Try it stimuli inverted; the board changed to and from such a one (change_device, set_design_properties),
 // the example's files back byte for byte; the browser edition's project the server's; the user's own drawing left alone.
 import { test, before, after } from 'node:test';
@@ -36,12 +36,15 @@ const read = (f) => fs.readFileSync(path.join(DIR, f), 'utf8');
 const FILES = { 'src/gates.sch.json': read('src/gates.sch.json'), 'src/gates.vhd': read('src/gates.vhd'), 'sim/tb_gates.vhd': read('sim/tb_gates.vhd') };
 const PROJECT = JSON.parse(read('silinx.json')), DRAWING = JSON.parse(FILES['src/gates.sch.json']);
 const LOW = ['mimas-v2', 'elbert-v2', 'icestick', 'icestick-vga', 'upduino', 'certus-nx-versa', 'certus-nx-versa-vga'];
-const LEDS_LOW = ['orangecrab-vga', 'tangnano1k-vga'];   // (their RGB LED's; the 1K's, #10299)
+// (every board whose own LEDs, active low, are its `led`'s first, #9792; the OrangeCrab + VGA's and the Tang Nano 1K + VGA's RGB LEDs their whole, #10299)
+const LEDS_LOW = ['upduino', 'orangecrab', 'orangecrab-vga', 'colorlight-i5', 'step-mxo2', 'step-mxo2-vga', 'machxo3-sk', 'machxo3-sk-vga', 'crosslink-nx-evn', 'crosslink-nx-evn-vga',
+  'certus-nx-versa', 'certus-nx-versa-vga', 'tangnano9k', 'tangnano9k-vga', 'tangnano20k', 'tangprimer20k', 'tangprimer20k-vga', 'tangnano1k-vga', 'gatemate-evb', 'gatemate-evb-vga'];
+const levelsOf = (board) => ({ sw: LOW.includes(board), led: LEDS_LOW.includes(board) });
 const SWITCHES = { sw: true, led: false }, LEDS = { sw: false, led: true }, NONE = { sw: false, led: false };
 const PRIMES = [2, 3, 5, 7, 11, 13];
 const SW = PROJECT.stimuli.gates.inputs.sw, FLIPPED = [...SW].reverse();   // (0..15 inverted: 15..0)
 
-test('#9753 the switches\' inverter on the Mimas V2, the Elbert V2, the iCEstick, the UPduino and the Certus-NX Versa only, the LEDs\' on the OrangeCrab + VGA and the Tang Nano 1K + VGA only, of all the boards', async () => {
+test('#9753 the switches\' inverter on the Mimas V2, the Elbert V2, the iCEstick, the UPduino and the Certus-NX Versa only, the LEDs\' on the boards whose own LEDs light at \'0\' only (#9792), of all the boards', async () => {
   const sw = [], led = [];
   for (const b of BOARDS) {
     const r = await gatesForBoard(PROJECT, FILES, resolveBoard(b.id));
@@ -106,7 +109,7 @@ test('#10112 nothing of the drawing over the sheet\'s frame, its texts too, on e
     const r = await gatesForBoard(PROJECT, FILES, resolveBoard(b.id));
     drawings.set(r ? JSON.stringify(r.changed) : 'plain', r ? JSON.parse(r.files[r.path]) : DRAWING);
   }
-  assert.deepEqual([...drawings.keys()].sort(), ['both', 'plain', '{"led":true}', '{"sw":true}']);
+  assert.deepEqual([...drawings.keys()].sort(), ['both', 'plain', '{"led":true}', '{"sw":true,"led":true}', '{"sw":true}']);
   for (const [name, m] of drawings) {
     const { out, sheet } = await drawnBoxes(m);
     const past = out.filter(([, b]) => b.x < 10 || b.y < 10 || b.x + b.w > sheet.w - 10 || b.y + b.h > sheet.h - 10).map(([what]) => what);
@@ -126,15 +129,15 @@ test('#9753 on the board, in VHDL and in Verilog: the LEDs lit for the primes wi
         const r = viewHdl('src/gates.sch.json', JSON.stringify({ ...drawing, lang, generatedFile: undefined }));
         assert.deepEqual(r.errors, []);
         const b = await engines({ sources: [{ path: r.path, name: r.path, lang: r.lang, role: 'design', text: r.text }], top: 'gates', assignments: readPins(device, text).assignments, board: boardOf(board) });
-        const on = [[], []];
+        const on = [[], []], at = b.wiring.bits.filter((x) => x.kind === 'led').sort((x, y) => x.bit.localeCompare(y.bit)).map((x) => x.led);   // (led<0>'s and led<1>'s, the board's own or the header's)
         for (let n = 0; n < 16; n++) {
           b.force('sw', BigInt(15 - n));   // (a switch on reads '0')
           const l = b.window(4).ev.prev.leds;
-          for (const k of [0, 1]) if (l[k] > 0.5) on[k].push(n);
+          for (const k of [0, 1]) if (l[at[k]] > 0.5) on[k].push(n);
         }
         return on;
       };
-      assert.deepEqual(await lit(gatesDrawing(DRAWING, SWITCHES).model), [PRIMES, PRIMES], `${board} ${lang}`);
+      assert.deepEqual(await lit(gatesDrawing(DRAWING, levelsOf(board)).model), [PRIMES, PRIMES], `${board} ${lang}`);
       assert.notDeepEqual(await lit(DRAWING), [PRIMES, PRIMES], `${board} ${lang}: the fault of before`);
     }
   }
@@ -182,15 +185,15 @@ test('#9753 New Project: on the Mimas V2 in VHDL and in Verilog, its test bench 
   assert.ok(!(await P.readFile('b2', 'basys2/src/gates.sch.json')).includes('inv_sw'));
 });
 
-test('#9753 the OrangeCrab + VGA, and the Tang Nano 1K + VGA (#10299): New Project in VHDL and in Verilog, its test bench passes, the LEDs expected inverted; the OrangeCrab\'s board changed to the Mimas V2 and the Basys2', async () => {
+test('#9753 the boards whose own LEDs light at \'0\' (#9792): New Project in VHDL and in Verilog, its test bench passes, the LEDs expected inverted; the OrangeCrab + VGA\'s board changed to the Mimas V2 and the Basys2', async () => {
   const EXPECTED = PROJECT.stimuli.gates.expected.led, OFF = EXPECTED.map((v) => (v === '00' ? '11' : '00'));
   for (const board of LEDS_LOW) for (const language of ['vhdl-2008', 'verilog']) {
-    const name = `${board[0]}_${language.replace(/\W/g, '')}`;
+    const name = `${board === 'orangecrab-vga' ? 'o' : board.replace(/\W/g, '_')}_${language.replace(/\W/g, '')}`;
     await ok('new_project_from_example', { name, example: 'gates-fpga', board, language });
     const hdl = await P.readFile(name, `${board.replace(/-/g, '_')}/src/gates.${language === 'verilog' ? 'v' : 'vhd'}`);
     assert.match(hdl, language === 'verilog' ? /assign led = ~led_on;/ : /led <= not led_on;/);
     const st = (await P.readProject(name)).stimuli.gates;
-    assert.deepEqual([st.inputs.sw, st.expected.led], [SW, OFF]);
+    assert.deepEqual([st.inputs.sw, st.expected.led], [LOW.includes(board) ? FLIPPED : SW, OFF], name);
     const s = await ok('simulate', { project: name, time_ns: 200, signals: [] });
     assert.match(s.text, /Simulation finished OK/);
     assert.doesNotMatch(s.text, /ERROR|WARNING/);

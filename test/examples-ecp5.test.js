@@ -2,7 +2,7 @@
 // header; vga on the ULX3S with its VGA on the header, ulx3s-vga; the OrangeCrab's, #6639, on its Feather headers, vga on the
 // orangecrab-vga), built by the Silinx toolchain to its .bit through nextpnr-ecp5 and ecppack, the board's clock met; the
 // ports the board has no pin for warned, by Silinx and by nextpnr (the ULX3S: isqrt's and micro80's sw<4..7>; the
-// OrangeCrab: led<2..7>, btn<2..3>, sw<4..7> and the UART), every other example with no warning. The Colorlight i5 (#6640, its
+// OrangeCrab: led<3..7>, btn<2..3>, sw<4..7> and the UART), every other example with no warning. The Colorlight i5 (#6640, its
 // LFE5U-25F): every port of every example (vga's too) on its extension board's Pmods (the LEDs the module's D2, then P5's,
 // #8481), no warning. The ULX3S's 12F, 25F and 45F (#8958): its 85F's pins and warnings, each size's device and bitstream.
 import { test, describe } from 'node:test';
@@ -17,16 +17,16 @@ process.env.SILINX_CONFIG_DIR = path.join(tmp, 'config');
 test.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
 const bits = (p, from, to) => Array.from({ length: to - from + 1 }, (_, i) => `${p}[${from + i}]`);
-const SW = bits('sw', 4, 7), LED = bits('led', 2, 7), BTN = bits('btn', 2, 3);
+const SW = bits('sw', 4, 7), LED = bits('led', 3, 7), BTN = bits('btn', 2, 3);
 // each board's ports with no pin, by example (the ranges exampleUcf reports, and the ports nextpnr warns of)
 const NO_PIN = {
   ulx3s: { 'isqrt-fpga': [['sw[4..]'], SW], 'micro80-fpga': [['sw[4..]'], SW], 'selftest-fpga': [['sw[4..]'], SW] },
   orangecrab: {
-    'traffic-fpga': [['led[2..]'], LED], 'blinky-fpga': [['led[2..]'], LED],
-    'pong-fpga': [['btn[2..]', 'led[2..]'], [...BTN, ...LED]], 'stopwatch-fpga': [['btn[2..]', 'led[2..]'], [...BTN, ...LED]],
-    'clock-fpga': [['btn[2..]', 'led[2..]'], [...BTN, ...LED]], 'isqrt-fpga': [['sw[4..]'], SW],
-    'uart-fpga': [['rx', 'tx', 'led[2..]'], ['rx', 'tx', ...LED]], 'micro80-fpga': [['sw[4..]', 'led[2..]'], [...SW, ...LED]],
-    'lock-fpga': [['btn[2..]', 'led[2..]'], ['btn[2]', ...LED]], 'selftest-fpga': [['sw[4..]', 'btn[2..]', 'led[2..]'], [...SW, ...BTN, ...LED]],
+    'traffic-fpga': [['led[3..]'], LED], 'blinky-fpga': [['led[3..]'], LED],
+    'pong-fpga': [['btn[2..]', 'led[3..]'], [...BTN, ...LED]], 'stopwatch-fpga': [['btn[2..]', 'led[3..]'], [...BTN, ...LED]],
+    'clock-fpga': [['btn[2..]', 'led[3..]'], [...BTN, ...LED]], 'isqrt-fpga': [['sw[4..]'], SW],
+    'uart-fpga': [['rx', 'tx', 'led[3..]'], ['rx', 'tx', ...LED]], 'micro80-fpga': [['sw[4..]', 'led[3..]'], [...SW, ...LED]],
+    'lock-fpga': [['btn[2..]', 'led[3..]'], ['btn[2]', ...LED]], 'selftest-fpga': [['sw[4..]', 'btn[2..]', 'led[3..]'], [...SW, ...BTN, ...LED]],
   },
   'colorlight-i5': {},
 };
@@ -61,9 +61,8 @@ test('#6640 the examples\' ports on the Colorlight i5: every one with a pin, the
     assert.deepEqual(t, { board: 'colorlight-i5' }, name);
     const u = exampleUcf(name, t);
     assert.deepEqual(u.unmatched, [], name);
-    // (D2, U16, led<0>'s alone for a top with LED_LOW; led<1>, P5's second pin; gates', a schematic with none, P5's whole,
-    // #8542)
-    const own = /"led\[0\]"/.test(u.text) && name !== 'gates-fpga';
+    // (D2, U16, led<0>'s alone for a top with LED_LOW; gates' by its inverter, #9792; led<1>, P5's second pin)
+    const own = /"led\[0\]"/.test(u.text);
     assert.equal([...u.text.matchAll(/SITE "U16"/g)].length, own ? 1 : 0, name);
     if (own) assert.match(u.text, /LOCATE COMP "led\[0\]" SITE "U16";/, name);
     if (/"led\[1\]"/.test(u.text)) assert.match(u.text, /LOCATE COMP "led\[1\]" SITE "G5";/, name);

@@ -25,7 +25,7 @@ test('the Tang Nano 9K in the board data: its own pins, the breadboard\'s on its
   assert.equal(new Set(Object.values(pins).flat()).size, Object.values(pins).flat().length);
   assert.equal(b.resources.find(r => r.name === 'btn').first, 'btn_n');
   // (its LEDs the header's, active high, not its own LED1..LED6, #8481)
-  assert.deepEqual([b.resources.find(r => r.name === 'led').first, b.resources.find(r => r.name === 'led').extra], [undefined, { activeHigh: true }]);
+  assert.deepEqual([b.resources.find(r => r.name === 'led').first, b.resources.find(r => r.name === 'led').extra], ['led_n', { activeHigh: true }]);
   for (const n of ['led_n', 'btn_n', 'seg', 'dp', 'an']) assert.equal(b.resources.find(r => r.name === n).extra.activeLow, true, n);
   // (its header's buttons active high as they are, a top without BTN_LOW's; S1 and S2 first for a top with it, #8481)
   assert.deepEqual(b.resources.find(r => r.name === 'btn').extra, { activeHigh: true });

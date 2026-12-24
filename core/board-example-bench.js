@@ -20,7 +20,7 @@ import { resolveBoard } from './devices.js';
 import { hdlLanguageOf } from './preferred-language.js';
 import { BENCH_PATH } from './bench-doc.js';
 import { systemOnBench } from './project-devices.js';
-import { ucfPort } from './board-constraints.js';
+import { topGenerics, ucfPort } from './board-constraints.js';
 import { readPins } from './constraints-format.js';
 
 // the 7404's inverters: [input, output] pins
@@ -144,7 +144,7 @@ async function boardBench(pj, files, { constraints = null } = {}) {
   let top;
   try { top = elaborate(compile([...primitiveSources(sources), ...sources]), pj.top)?.top; } catch { return null; }
   if (!top) return null;
-  const ports = top.ports.map(ucfPort), generics = top.params.map((g) => g.name);
+  const ports = top.ports.map(ucfPort), generics = topGenerics(top);
   const locsOf = ({ assignments }) => Object.fromEntries(Object.entries(assignments).filter(([, a]) => a.loc).map(([k, a]) => [k, a.loc.toUpperCase()]));
   const own = locsOf(boardAutoAssign(ports, { ...resolved.board, device: resolved.device, resources: resolved.resources }, { byDirection: true, generics }));
   let locs = own;
@@ -152,7 +152,7 @@ async function boardBench(pj, files, { constraints = null } = {}) {
   const nets = Object.keys({ ...own, ...locs });
   const ownPins = nets.every((k) => own[k] === locs[k]), bits = missingBits(resolved, part, ports, locs, generics);
   if (!bits.length) return { text: null, ownPins };
-  // (a level the top takes as a generic: the board's own parts'; one it does not, gates': its port's own resource's, whose
+  // (a level the top takes as a generic: the board's own parts'; one it does not, gates' switches: its port's own resource's, whose
   // inverter the drawing got, core/example-levels.js)
   const values = boardGenericValues(resolved);
   const low = (port) => { const n = `${port.toUpperCase()}_LOW`; return !!(generics.some((g) => g.toUpperCase() === n) ? values[n] : resolved.resources.find((x) => x.name === port)?.extra?.activeLow); };

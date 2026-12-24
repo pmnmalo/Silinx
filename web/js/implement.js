@@ -2,7 +2,7 @@
 // (synthesis to bitstream), Check Constraints and the UCF made from the board, the open synthesis (Yosys in
 // the browser), the optional processes (simulation models, timing, power, pin back-annotation) and Stop.
 import { constraintsExt, readPins } from './constraints-format.js';
-import { boardConstraintsFile, misplacedPorts } from '/core/board-constraints.js';
+import { boardConstraintsFile, misplacedPorts, topGenerics } from '/core/board-constraints.js';
 import { constraintsFileDiagnostics } from '/core/constraints-diagnostics.js';
 import { noFlowWarning } from './device-picker.js';
 import { api, followJob } from './api.js';
@@ -225,7 +225,7 @@ export async function regenerateUcf(board = projectBoard()) {
   const design = elaborate(projectLib(), pj.top);
   if (!design.top) return false;
   // (core/board-constraints.js: the file the MCP's set_top update_constraints writes, #4732)
-  const { text, matched, unmatched } = boardConstraintsFile(pj.top, design.top.ports.map(ucfPort), board, design.top.params.map(g => g.name));
+  const { text, matched, unmatched } = boardConstraintsFile(pj.top, design.top.ports.map(ucfPort), board, topGenerics(design.top));
   pj.constraints ||= `constraints/top${constraintsExt(board.device)}`;
   await api.writeFile(pj.name, pj.constraints, text);
   await saveProjectJson();
