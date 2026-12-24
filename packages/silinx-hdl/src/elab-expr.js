@@ -212,7 +212,7 @@ function bindExpr0(E, e, expect, loc) {
     case 'apply': return bindApply(E, e, expect, loc);
     case 'call': return bindVlogCall(E, e, expect, loc);
     case 'concat': {
-      let parts = e.parts.map(p => bindExpr(E, p, null, loc)), rows = E.lang === 'vhdl' && arrayConcat(E, e, parts, expect, loc);
+      let parts = e.parts.map(p => bindExpr(E, p, null, loc)), rows = arrayConcat(E, e, parts, expect, loc);
       if (rows) return rows; else if (E.lang === 'vhdl' && (expect?.kind === 'str' || parts.some(p => p.t.kind === 'str' || p.t.char))) {
         // "ab" & "-" & 'c': the string literals made of std_logic characters are strings here
         parts = parts.map((p, k) => (p.k === 'c' && p.t.kind === 'logic' && !p.src && (p.strText !== undefined || e.parts[k].ch)

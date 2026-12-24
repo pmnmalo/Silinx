@@ -381,7 +381,7 @@ export function mountStatements(ctx) {
     }
     const S0 = memWords(s.value, ctx, false);
     if (!S0) fail('an array expression assigned to an array (only a constant, another array or a slice of one)', s);
-    if (s.value.k === 'acat' && S0.len !== T.len) fail(`an & of ${S0.len} elements assigned to an array of ${T.len}`, s);
+    if (s.value.k === 'acat' && S0.len !== T.len) fail(`a concatenation of ${S0.len} elements assigned to an array of ${T.len}`, s);
     const words = Array.from({ length: T.len }, (_, k) => wordOf(S0, k, wOf));
     if (op === '<=' || !readsWritten(T, words)) return copyWords(T, { words, off: 0 }, T.len, op, ind, wOf);
     const kept = words.map(x => keep(ctx, x, wOf(et), ind));   // (its words read before any is written, #10456)
