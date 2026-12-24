@@ -15,6 +15,8 @@ import { lit, sameExpr, sized, sumWidth, within } from './synth-verilog.js';
 // last is taken when one of its conditions is true: its last branch is its else (Yosys would see a way through it
 // that assigns nothing: a latch of a combinational process).
 export const CHAIN_SPLIT = 32;
+// (a target's text with a select at a position that is not constant)
+const VARIABLE = /\[(?!\d+(:\d+)?\])/;
 
 // the chain's text: conds, the conditions' texts; bodies, a branch's text at an indentation; el, the else's (or null)
 export function splitChain(conds, bodies, el, ind) {
@@ -63,6 +65,20 @@ const partly = (b, { base: { t }, start, t: { w } }, lo, up) => {
   }
   return out;
 };
+
+// a target's write; a part-select partly past its part (#10400): its bits in it, at each such position
+const write = (L, to, val, ind) => `${ind}${(L.partly ?? []).map(p => `if (${p.at}) ${p.x} ${to} ${p.w}'((${val}) >> ${p.sh});\n${ind}else `).join('')}${L.x} ${to} ${val};\n`;
+
+function mayLeave(s) {
+  if (!s) return false;
+  switch (s.k) {
+    case 'ret': case 'exit': case 'next': return true;
+    case 'blk': return s.stmts.some(mayLeave);
+    case 'if': for (; s?.k === 'if'; s = s.else) if (mayLeave(s.then)) return true; return mayLeave(s);   // (#2577)
+    case 'case': return s.items.some(it => mayLeave(it.body)) || mayLeave(s.def);
+    default: return false;
+  }
+}
 
 /** { stmt } of toVerilog. */
 // a unique, unique0 or priority case's attributes for Yosys (IEEE 1800-2017 12.5.3, #8034): unique full and parallel,
@@ -117,13 +133,36 @@ export function mountStatements(ctx) {
       }
       case 'cat': {
         const parts = L.parts.map(p => lvalue(p, ctx)).filter(p => p.w > 0);
-        return { x: `{${parts.map(p => p.x).join(', ')}}`, w: parts.reduce((s, p) => s + p.w, 0) };
+        // (a part at a variable position: Yosys builds such a concatenation wrong, #10406; its parts written one by one)
+        const each = parts.flatMap(p => p.each ?? [p]);
+        return { x: `{${parts.map(p => p.x).join(', ')}}`, w: parts.reduce((s, p) => s + p.w, 0), each, apart: each.some(p => VARIABLE.test(p.x)) };
       }
       case 'aslice': return { x: null, w: L.t.len ? wOf(L.t) : 0, slice: true };   // (assigned word by word: arrayCopy)
       case 'daslice': fail('assignment to an array slice of non-constant bounds is not supported by the open synthesis', L); break;
       default: fail(`assignment target '${L.k}' not supported by synthesis`, L);
     }
     return null;
+  }
+
+  // a concatenation's parts written one by one (#10406), in its order; a blocking one's value kept first: it may read what
+  // they write
+  let keptN = 0;
+  function writeApart(L, to, val, s, ctx, ind) {
+    let out = '', from = val, at = L.w;
+    const written = [];
+    if (to === '=') {
+      from = `${ctx.base}__kept${keptN++}`;
+      (ctx.extraLocals ||= []).push({ name: from, t: { kind: 'vec', w: L.w } });
+      out = `${ind}${from} = ${val};\n`;
+    }
+    for (const p of L.each) {
+      const root = /^[\w$\\]+/.exec(p.x)[0], place = p.x.slice(root.length);
+      if (to === '=' && written.some(n => (place.match(/[\w$\\]+/g) ?? []).includes(n))) fail('a concatenation assigned with an index that an earlier part of it assigns cannot be synthesized: assign the parts one by one', s);
+      written.push(root);
+      at -= p.w;
+      out += write(p, to, `${p.w}'((${from}) >> ${at})`, ind);
+    }
+    return out;
   }
 
   let flagN = 0;
@@ -165,9 +204,8 @@ export function mountStatements(ctx) {
         }
         const v = e(s.value, ctx);
         const val = s.target.k === 'cat' ? fit(v.x, v.w, v.s, L.w) : fitTarget(v, s.target, L.w);
-        const to = s.nb && mode === 'proc' ? '<=' : '=', whole = `${L.x} ${to} ${val};\n`;
-        // (a part-select partly past its part: a write of its bits in it, at each such position)
-        return `${ind}${(L.partly ?? []).map(p => `if (${p.at}) ${p.x} ${to} ${p.w}'((${val}) >> ${p.sh});\n${ind}else `).join('')}${whole}`;
+        const to = s.nb && mode === 'proc' ? '<=' : '=';
+        return L.apart ? writeApart(L, to, val, s, ctx, ind) : write(L, to, val, ind);
       }
       case 'if': {   // (an elsif / else if chain written as one, in a loop: thousands of branches, #2577)
         const chain = [];
@@ -312,16 +350,6 @@ export function mountStatements(ctx) {
   // the value of an assignment at the width of its target (integers: their range width)
   function fitTarget(v, target, w) {
     return fit(v.x, v.w, v.s, w);
-  }
-  function mayLeave(s) {
-    if (!s) return false;
-    switch (s.k) {
-      case 'ret': case 'exit': case 'next': return true;
-      case 'blk': return s.stmts.some(mayLeave);
-      case 'if': for (; s?.k === 'if'; s = s.else) if (mayLeave(s.then)) return true; return mayLeave(s);   // (#2577)
-      case 'case': return s.items.some(it => mayLeave(it.body)) || mayLeave(s.def);
-      default: return false;
-    }
   }
   const leaveFlags = (ctx, loop) => [ctx.fn ? '__ret' : null, loop?.brk, loop?.cont].filter(Boolean).join(' || ');
 
