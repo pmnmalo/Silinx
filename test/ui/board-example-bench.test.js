@@ -45,8 +45,9 @@ uiTest('#10324 New Project from blinky on the Tang Nano 20K: its bench the board
 const onBench = (page) => page.eval(() => { const { parts, wires } = window.Silinx.active.circuitEditor.getModel(); return { parts: parts.map((p) => (p.id === 'F1' ? { ...p, label: 'device' } : p)), wires }; });
 const settled = (page) => page.waitFor(() => window.SilinxApp.history.settled() && !window.Silinx.actions, [], { what: 'the command ended' });
 const saved = (name) => { const { parts, wires } = JSON.parse(fs.readFileSync(path.join(env.server.workspace, name, 'bench.circ.json'), 'utf8')); return { parts: parts.map((p) => (p.id === 'F1' ? { ...p, label: 'device' } : p)), wires }; };
-// (the console's warnings and errors, by their colour: but the XDC's not converted to the new device's CST, said by Design Properties)
-const warnings = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln.warn, #console-log .ln.err')].map((l) => l.textContent).filter((l) => !/was not converted\.$/.test(l)));
+// (the console's warnings and errors, by their colour: but the XDC's not converted to the new device's CST, said by Design Properties,
+// and the start's line of a computer with no programmer installed)
+const warnings = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln.warn, #console-log .ln.err')].map((l) => l.textContent).filter((l) => !/was not converted\.$|^Programmers found: none /.test(l)));
 async function openBench(page, name) {
   await makeProject(env, { name, template: 'blinky-fpga', board: 'arty-s7', device: resolveBoard('arty-s7').device });
   await page.openProject(name);
