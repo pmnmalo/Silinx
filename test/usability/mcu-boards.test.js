@@ -49,22 +49,22 @@ const JSPI = (board, dev) => `Try it: bench: ${board} ${dev}: MicroPython on thi
 const FAMILIES = [
   { id: 'arduino', omits: NOT_SIMULATED.avr, made: 'uno/build/blinky.hex', device: 'uno', file: 'uno/blinky.ino', board: 'Arduino Uno', build: [
     'uno: its sketch uno/blinky.ino (1 file(s) of uno/) for arduino-uno, by Silinx\'s avr-gcc 7.3.0 (Arduino\'s toolchain in WebAssembly, @silinx/avr-gcc 0.2.1).',
-    'uno: its firmware uno/build/blinky.hex, 4378 bytes of the flash.',
-    ...MEM('uno', 'ATmega328P', 'Arduino Uno', '4378 of 32256 bytes (14%)', '145 of 2048 bytes (7%), its static data (its global variables)')] },
-  { id: 'pico', device: 'pico', file: 'pico/main.py', board: 'Raspberry Pi Pico', build: PY('pico', 'Raspberry Pi Pico', 'RP2040', '3251 of 1441792 bytes (0%), 1 file(s)', 270336) },
-  { id: 'esp32', omits: NOT_SIMULATED.esp32, device: 'esp32', file: 'esp32/main.py', board: 'ESP32 DevKitC', build: PY('esp32', 'ESP32 DevKitC', 'ESP32-WROOM-32', '3326 of 2097152 bytes (0%), 1 file(s)', 532480),
+    'uno: its firmware uno/build/blinky.hex, 4410 bytes of the flash.',
+    ...MEM('uno', 'ATmega328P', 'Arduino Uno', '4410 of 32256 bytes (14%)', '145 of 2048 bytes (7%), its static data (its global variables)')] },
+  { id: 'pico', device: 'pico', file: 'pico/main.py', board: 'Raspberry Pi Pico', build: PY('pico', 'Raspberry Pi Pico', 'RP2040', '3393 of 1441792 bytes (0%), 1 file(s)', 270336) },
+  { id: 'esp32', omits: NOT_SIMULATED.esp32, device: 'esp32', file: 'esp32/main.py', board: 'ESP32 DevKitC', build: PY('esp32', 'ESP32 DevKitC', 'ESP32-WROOM-32', '3371 of 2097152 bytes (0%), 1 file(s)', 532480),
     tried: [JSPI('ESP32', 'esp32')] },
-  { id: 'microbit', omits: NOT_SIMULATED.microbit, device: 'microbit', file: null, board: 'BBC micro:bit v2', made: 'microbit/build/microbit.hex', build: [...PY('microbit', 'BBC micro:bit v2', 'nRF52833', '2052 of 20480 bytes (10%), 1 file(s)', 131072),
-    'microbit: its .hex for the micro:bit\'s USB drive, microbit/build/microbit.hex: MicroPython v2.1.2 for the micro:bit v2 (MicroPython v1.18 on CODAL) and main.py in its file system (2176 of 20480 bytes).'],
+  { id: 'microbit', omits: NOT_SIMULATED.microbit, device: 'microbit', file: null, board: 'BBC micro:bit v2', made: 'microbit/build/microbit.hex', build: [...PY('microbit', 'BBC micro:bit v2', 'nRF52833', '2292 of 20480 bytes (11%), 1 file(s)', 131072),
+    'microbit: its .hex for the micro:bit\'s USB drive, microbit/build/microbit.hex: MicroPython v2.1.2 for the micro:bit v2 (MicroPython v1.18 on CODAL) and main.py in its file system (2432 of 20480 bytes).'],
     tried: [JSPI('BBC micro:bit v2', 'microbit')] },
   { id: 'nucleo', made: 'nucleo/build/nucleo.hex', device: 'nucleo', file: 'nucleo/main.c', board: 'Nucleo-F401RE', build: [
     'nucleo: its program (3 C and assembly file(s) of nucleo/) for the STM32F401RE (Nucleo-F401RE), by clang and lld in WebAssembly on this computer.',
-    'nucleo: its firmware nucleo/build/nucleo.hex, 3156 byte(s) of flash.',
-    ...MEM('nucleo', 'STM32F401RE', 'Nucleo-F401RE', '3156 of 524288 bytes (1%)', '116 of 98304 bytes (0%), its static data (its global variables)')] },
+    'nucleo: its firmware nucleo/build/nucleo.hex, 3192 byte(s) of flash.',
+    ...MEM('nucleo', 'STM32F401RE', 'Nucleo-F401RE', '3192 of 524288 bytes (1%)', '116 of 98304 bytes (0%), its static data (its global variables)')] },
   { id: 'g2et', made: 'g2et/build/g2et.hex', device: 'g2et', file: 'g2et/main.c', board: 'MSP-EXP430G2ET', build: [
     'g2et: its program (3 C and assembly file(s) of g2et/) for the MSP430G2553 (MSP-EXP430G2ET), by Silinx\'s msp430-elf-gcc 9.3.1 (TI\'s MSP430 toolchain in WebAssembly, @silinx/msp430-gcc 0.2.1).',
-    'g2et: its firmware g2et/build/g2et.hex, 3969 bytes of the flash.',
-    ...MEM('g2et', 'MSP430G2553', 'MSP-EXP430G2ET', '3969 of 16384 bytes (24%)', '64 of 512 bytes (13%), its static data (its global variables)')] },
+    'g2et: its firmware g2et/build/g2et.hex, 4039 bytes of the flash.',
+    ...MEM('g2et', 'MSP430G2553', 'MSP-EXP430G2ET', '4039 of 16384 bytes (25%)', '66 of 512 bytes (13%), its static data (its global variables)')] },
   { id: 'pic24', made: 'pic/build/blinky.hex', device: 'pic', file: 'pic/blinky.c', old: 'Knight rider    ', neu: `${TITLE}       `, board: 'Explorer 16/32', shield: false, build: [
     'pic: its program (2 C and assembly file(s) of pic/) for the PIC24FJ1024GB610 (Explorer 16/32), by Silinx\'s XC16 v2.10 (Microchip\'s XC16 in WebAssembly, @silinx/xc16 0.1.2), -O1 (XC16\'s free licence: -O0 to -O2), in build/nodes/pic/firmware/.',
     'pic: its firmware pic/build/blinky.hex, 462 program word(s).',
