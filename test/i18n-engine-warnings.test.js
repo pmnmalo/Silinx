@@ -1,5 +1,5 @@
-// The engines' own warnings in Portuguese (#9830, web/js/i18n-fidelity.js): every text that silinx-cortexm, silinx-pic24
-// and silinx-msp430 say of a running program (its warnings, faults, lockups, traps and resets), read from their code,
+// The engines' own warnings in Portuguese (#9830, web/js/i18n-fidelity.js): every text that silinx-cortexm, silinx-pic24,
+// silinx-msp430 and silinx-riscv say of a running program (its warnings, faults, lockups, traps and resets), read from their code,
 // each value put in by a sample and each of its words as the code writes it: a new one with no Portuguese fails, with its
 // text and its file. And whole lines, exactly.
 import { test } from 'node:test';
@@ -24,7 +24,9 @@ const CARRIERS = {
   'deviceReset': (x) => `PC 0x000200: ${x}: the device resets`, 'trap': (x) => `PC 0x000200: ${x}: address error trap`, 'expire': (x) => `${x} (18 ms): the device resets`,
   'requestReset': (x) => `reset: ${x}`, 'violation': (x) => `a flash access violation (ACCVIFG): ${x}`,
 };
-const CALL = new RegExp(`(?<![\\w])(${Object.keys(CARRIERS).map((k) => k.replace('.', '\\.')).join('|')})(?:\\?\\.)?\\(`, 'g');
+// an ESP32-C3's lines of the same calls, and its own (#9232)
+const RISCV = { ...CARRIERS, 'new BusError': (x) => `load access fault: read of 0x20005000: ${x}, at 0x40380000`, 'new Trap': (x) => `${x}, at 0x40380000`, 'restart': (x) => `the chip was reset: ${x}` };
+const CALL = new RegExp(`(?<![\\w])(${Object.keys(RISCV).map((k) => k.replace('.', '\\.')).join('|')})(?:\\?\\.)?\\(`, 'g');
 
 /** The literal (', " or `) at i of the code: its end. */
 function literalEnd(code, i) {
@@ -84,6 +86,11 @@ function valuesOf(inside, sample, first) {
   return [first ? 'SPI1' : '7'];
 }
 
+// (an ESP32-C3's peripherals that are not modelled, a UART's modes: as their tables in the code name them)
+const riscvNames = (file, re) => [...fs.readFileSync(new URL(`../packages/silinx-riscv/src/${file}`, import.meta.url), 'utf8').matchAll(re)].map((m) => m[1].replace(/\\'/g, "'"));
+const UNMODELLED = riscvNames('esp32c3.js', /\['((?:\\.|[^'\\])+)', 0x6/g), UART_MODES = riscvNames('esp32c3-uart.js', /\[\w+, 1(?: << \d+)?, '((?:\\.|[^'\\])+)'\]/g);
+const RISCV_MEMORIES = ['the SRAM', 'the SRAM 0', 'the RTC memory'];
+
 // what a value holds when it is a text of its own, by its expression in the file
 const SAMPLES = {
   'silinx-cortexm/src/exceptions.js': { 'exceptionName(f.exception)': 'BusFault', 'exceptionName(derived)': 'HardFault', 'exceptionName(n)': ['SysTick', 'IRQ3'],
@@ -102,13 +109,22 @@ const SAMPLES = {
   'silinx-pic24/src/pic16/mssp.js': { what: ['SPI', 'an I2C slave', 'a firmware controlled I2C master', 'a reserved mode', 'SCL at 0 at a start', 'SCL at 0 in a start', 'SDA at 0 in a repeated start',
     'SCL at 0 in a stop', 'SDA at 0 after a stop', 'SDA at 0 while the MSSP sends a 1', 'SDA at 0 while the MSSP does not acknowledge'] },
   'silinx-pic24/src/pic16/ports.js': { name: 'RB3', 'this.taken[name]': ['low-voltage programming (LVP)', 'the in-circuit debugger'] },
+  'silinx-riscv/src/bus.js': { 'r.name': RISCV_MEMORIES },
+  'silinx-riscv/src/cpu.js': { 'r.name': ['the RTC memory', "the chip's ROM", 'the ADC'], 't.message': ['illegal instruction 0x0000', 'store access fault: write to 0x00000000: no memory or device there'],
+    'this.stuck.reason': ['no memory there', "the instruction's second half, at 0x50001FFE, is in no memory"].map((x) => `the exception handler at 0x00000000 raises an exception at its first instruction (instruction access fault: ${x})`) },
+  'silinx-riscv/src/esp32c3-csrs.js': { name: 'pmpcfg0', what: ['the physical memory protection is', 'the triggers are'] },
+  'silinx-riscv/src/esp32c3-periph.js': { 'this.name': UNMODELLED },
+  'silinx-riscv/src/esp32c3-system.js': { 'list[0].name': ['UART0', 'TIMG1', 'the system timer'] },
+  'silinx-riscv/src/esp32c3-uart.js': { 'this.name': 'UART1', what: UART_MODES },
+  'silinx-riscv/src/esp32c3.js': { why: ["TIMG0's watchdog was not fed", 'the super watchdog was not fed'] },
+  'silinx-riscv/src/exec.js': { why: ['', ' (no CSR 0xC00)', ' (mstatus in user mode)', ' (mvendorid is read-only)'] },
   'silinx-msp430/src/flash.js': { text: 'FCTL2 written while the flash is busy (BUSY): ignored' },
 };
 
 /** Every line that the packages' code can say: { file, text }. */
 function* said(dir) {
   for (const f of fs.readdirSync(new URL(`../packages/${dir}`, import.meta.url), { recursive: true }).map((x) => String(x).replace(/\\/g, '/')).filter((x) => x.endsWith('.js')).sort()) {
-    const file = `${dir}/${f}`, sample = SAMPLES[file] ?? {};
+    const file = `${dir}/${f}`, sample = SAMPLES[file] ?? {}, carriers = dir.includes('riscv') ? RISCV : CARRIERS;
     // (its comments out: a line of its own, or after the code)
     const code = fs.readFileSync(new URL(`../packages/${file}`, import.meta.url), 'utf8').split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).map((l) => l.replace(/\s\/\/ .*$/, '')).join('\n');
     for (const m of code.matchAll(CALL)) {
@@ -117,14 +133,14 @@ function* said(dir) {
       // (what is said, not its key, one word or two: an MSP430's say(key, text), the others' say(text, key))
       const texts = args.map((parts) => parts.reduce((all, p) => all.flatMap((a) => textsOf(p, sample).map((b) => a + b)), [''])).filter((x) => x[0].split(' ').length > 2);
       const own = dir.includes('msp430') ? texts.at(-1) : texts[0];
-      for (const text of own ?? []) yield { file, text: CARRIERS[m[1]](text) };
+      for (const text of own ?? []) if (carriers[m[1]]) yield { file, text: carriers[m[1]](text) };
     }
   }
 }
 
 test('#9830 every warning, fault, lockup, trap and reset that the engines say, in Portuguese', () => {
   // (fewer: the code no longer read as it is written)
-  const AT_LEAST = { 'silinx-cortexm/src': 130, 'silinx-pic24/src': 60, 'silinx-msp430/src': 45 };
+  const AT_LEAST = { 'silinx-cortexm/src': 130, 'silinx-pic24/src': 60, 'silinx-msp430/src': 45, 'silinx-riscv/src': 80 };
   const wrong = [];
   for (const [dir, n] of Object.entries(AT_LEAST)) {
     const all = [...said(dir)];
@@ -159,6 +175,13 @@ test('#9830 the console\'s lines, exactly: a value, a word chosen, a fault\'s re
     'CCP1 in the capture mode (CCP1M 0101) is not emulated: RC2 stays a port': 'o modo de captura do CCP1 (CCP1M 0101) não é emulado: RC2 continua um porto',
     'the MSSP as an I2C slave (SSPM 0110) is not emulated: RC3, RC4 and RC5 stay ports': 'o MSSP como um periférico I2C (SSPM 0110) não é emulado: RC3, RC4 e RC5 continuam portos',
     'an I2C bus collision (BCLIF): SDA at 0 at a start; is each line pulled up?': 'uma colisão no barramento I2C (BCLIF): SDA a 0 num start; cada linha tem a sua resistência de pull-up?',
+    // (an ESP32-C3's, #9232)
+    "the RTC's I2C is not modelled: its registers read 0 and ignore writes": 'não modelado: o I2C do RTC; os seus registos leem 0 e ignoram as escritas',
+    "GPIO5: the IO MUX's function 2 is not modelled: it drives nothing": 'GPIO5: a função 2 do IO MUX não é modelada: não põe nada no pino',
+    'store access fault: write to 0x00000000: no memory or device there, at 0x40380010': 'falha de acesso numa escrita: escrita em 0x00000000: não há aí memória nem dispositivo, em 0x40380010',
+    'illegal instruction 0xC0001073 (no CSR 0xC00), at 0x40380010': 'instrução ilegal 0xC0001073 (não há o CSR 0xC00), em 0x40380010',
+    'stopped: the exception handler at 0x00000000 raises an exception at its first instruction (instruction access fault: no memory there)':
+      'parado: a rotina de exceção em 0x00000000 levanta uma exceção na sua primeira instrução (falha de acesso a uma instrução: não há memória aí)',
     'reset: the PC out of range, 0x0000': 'reset: o PC fora da gama, 0x0000',
     "a write to the program FRAM at 0xc400 while SYSCFG0's PFWP protects it, lost": 'uma escrita na FRAM de programa em 0xc400 com PFWP de SYSCFG0 a protegê-la, perdida',
   };
