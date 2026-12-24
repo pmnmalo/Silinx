@@ -115,7 +115,12 @@ const HDL_PT_PATTERNS = [
   [/^attribute '(\S+) is not supported$/, "o atributo '$1 não é suportado"],
   [/^'(.*)' indexed with (.*) indices$/, "'$1' indexado com $2 índices"],
   // instances (elab-instance.js)
-  [/^instance hierarchy too deep at (.*) \(recursive instantiation\?\)$/, 'hierarquia de instâncias demasiado profunda em $1 (instanciação recursiva?)'],
+  [/^instance hierarchy too deep at (.*)$/, 'hierarquia de instâncias demasiado profunda em $1'],
+  [/^module '(.*)' contains itself more than (\d+) levels deep: no generate ends it$/, "o módulo '$1' contém-se a si próprio em mais de $2 níveis: nenhum generate o termina"],
+  [/^module '(.*?)' contains itself(?:, through ('.*'))?: instance '(.*)' is this module, not the primitive (\S+) \(rename the module\)$/,
+    (m, n, by, i, p) => `o módulo '${n}' contém-se a si próprio${by ? `, através de ${by}` : ''}: a instância '${i}' é este módulo, não a primitiva ${p} (mude o nome do módulo)`],
+  [/^module '(.*?)' contains itself(?:, through ('.*'))? \(instance '(.*)'\)$/,
+    (m, n, by, i) => `o módulo '${n}' contém-se a si próprio${by ? `, através de ${by}` : ''} (instância '${i}')`],
   [/^generic '(.*)' has no value$/, "o genérico '$1' não tem valor"],
   [/^inout port '(.*)' connected to an expression is treated as input$/, "o porto inout '$1', ligado a uma expressão, é tratado como uma entrada"],
   [/^output port '(.*)' of '(.*)' is connected to a non-assignable expression$/, "o porto de saída '$1' de '$2' está ligado a uma expressão que não pode ser atribuída"],
