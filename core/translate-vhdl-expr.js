@@ -555,4 +555,4 @@ function callH(cx, e) {
   const args = (e.args || []).map((x, i) => toType(exprH(cx, x, f.params[i]?.w ?? null), f.params[i]).c);
   return atom(`${cx.name(e.name)}(${args.join(', ')})`, f.ret.t, { w: f.ret.w, sb: f.ret.t === 'sl' && f.ret.s });
 }
-export { P as PREC, contextOf, ownType };
+export { P as PREC, bitOf, bitString, compareH, contextOf, ownType, toBool, toNum, toSlv, wrap };

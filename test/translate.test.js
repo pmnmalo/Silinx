@@ -448,8 +448,8 @@ endmodule
 // ------------------------------------------------------------------ what has no translation
 test('no translation: said with its line, nothing translated shown; a parse error, a package, the same language', () => {
   const no = (text, path, to) => { const r = tr(text, path, to); assert.equal(r.ok, false); return [r.errors, r.text]; };
-  assert.deepEqual(no('module m (input [3:0] r, output reg y);\n  always @*\n    casez (r) 4\'b1???: y = 1; default: y = 0; endcase\nendmodule\n', 'src/m.v'),
-    [[{ line: 3, message: "a casez with don't-care bits cannot be translated to VHDL" }], "-- m.v cannot be translated to VHDL:\n--   line 3: a casez with don't-care bits cannot be translated to VHDL"]);
+  assert.deepEqual(no('module m (input [1:0] r, output reg y, output reg z);\n  always @*\n    {y, z} = r;\nendmodule\n', 'src/m.v'),
+    [[{ line: 3, message: "an assignment to a concatenation cannot be translated to VHDL" }], "-- m.v cannot be translated to VHDL:\n--   line 3: an assignment to a concatenation cannot be translated to VHDL"]);
   assert.deepEqual(no('module m (input a, output y);\n  task t; begin end endtask\n  assign y = a;\nendmodule\n', 'src/m.v')[0],
     [{ line: 2, message: "a declaration of kind 'task' cannot be translated to VHDL" }]);
   assert.deepEqual(no('module m (input A, input a, output y);\n  assign y = A & a;\nendmodule\n', 'src/m.v')[0],
