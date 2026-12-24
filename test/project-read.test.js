@@ -62,8 +62,8 @@ test('#3536 a path spelled as the project spells it; its last name kept as asked
 test('#9761 the sources: one not there, or not to be read, is missing, its fields kept, in their order', async () => {
   const files = [{ path: 'src/a.vhd', lang: 'vhdl', role: 'sim' }, { path: 'gone.vhd' }, { path: '../x' }, { path: 'empty.txt' }];
   const read = f => readText(place(FILES), f);
-  assert.deepEqual(await sourcesOf(files, read), [{ ...files[0], text: 'A' }, { ...files[1], text: '', missing: true }, { ...files[2], text: '', missing: true }, { ...files[3], text: '' }]);
-  assert.deepEqual((await sourcesOf(files, f => FILES[f], { every: true })).map(s => s.missing), [false, true, true, false]);
+  assert.deepEqual(await sourcesOf(files, read), [{ ...files[0], text: 'A', missing: false }, { ...files[1], text: '', missing: true }, { ...files[2], text: '', missing: true }, { ...files[3], text: '', missing: false }]);
+  assert.deepEqual((await sourcesOf(files, f => FILES[f])).map(s => s.missing), [false, true, true, false]);
   assert.deepEqual(await sourcesOf([], read), []);
 });
 
@@ -97,10 +97,10 @@ test('#9842 the browser edition reads its project once for its sources, however 
   assert.equal(await reads(80), await reads(5));
 });
 
-test('#9761 a list\'s lines: a project, with what the place adds, and a damaged one', () => {
-  const pj = { name: 'other', device: { part: 'xc3s250e' }, top: 't', board: 'basys2', files: [] };
-  assert.equal(JSON.stringify(listedProject('p', pj, 7)), '{"name":"p","device":{"part":"xc3s250e"},"top":"t","board":"basys2","modified":7}');
-  assert.equal(JSON.stringify(listedProject('p', pj, 7, { constraints: 'c' })), '{"name":"p","device":{"part":"xc3s250e"},"top":"t","board":"basys2","constraints":"c","modified":7}');
+test('#9761 a list\'s lines: a project with its constraints file, and a damaged one', () => {
+  const pj = { name: 'other', device: { part: 'xc3s250e' }, top: 't', board: 'basys2', constraints: 'c', files: [] };
+  assert.equal(JSON.stringify(listedProject('p', { ...pj, constraints: null }, 7)), '{"name":"p","device":{"part":"xc3s250e"},"top":"t","board":"basys2","modified":7}');
+  assert.equal(JSON.stringify(listedProject('p', pj, 7)), '{"name":"p","device":{"part":"xc3s250e"},"top":"t","board":"basys2","constraints":"c","modified":7}');
   assert.deepEqual(listedProject('p', { ...pj, onBench: [] }, 7).onBench, []);   // (what its bench holds, when it was read with it: nothing)
   assert.deepEqual(listedDamaged('d', 'why', 0), { name: 'd', damaged: 'why', modified: 0 });
 });

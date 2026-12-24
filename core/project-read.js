@@ -47,20 +47,21 @@ export const readText = async (at, rel) => withoutMark(there(at, rel, await at.t
 export const readBytes = async (at, rel) => there(at, rel, await at.bytes(await readPath(at, rel), rel));
 
 /** The project's sources (its description's `files`) with their texts: read(path) -> a text; none, or an error: the file
- *  is not there, its text '' and `missing` true. every: `missing` said of each, false for one that is there. */
-export async function sourcesOf(files, read, { every = false } = {}) {
+ *  is not there, its text '' and `missing` true; false for one that is there. */
+export async function sourcesOf(files, read) {
   const out = [];
   for (const f of files) {
     let text;
     try { text = await read(f.path); } catch { /* not there, or not to be read */ }
     const missing = text == null;
-    out.push({ ...f, text: text ?? '', ...(missing || every ? { missing } : {}) });
+    out.push({ ...f, text: text ?? '', missing });
   }
   return out;
 }
 
 /** What a list says of a project: its device, top and board, what its bench holds (`onBench`, read with it: Open Project's
- *  Board), and when it last changed (ms); more: what a place adds. */
-export const listedProject = (name, { device, top, board, onBench }, modified, more = {}) => ({ name, device, top, board, ...more, ...(onBench ? { onBench } : {}), modified });
+ *  Board), its constraints file (whether its lone FPGA's sources sit apart from the devices' folders, #7925,
+ *  core/project-devices.js devicesApart), and when it last changed (ms). */
+export const listedProject = (name, { device, top, board, constraints, onBench }, modified) => ({ name, device, top, board, ...(constraints ? { constraints } : {}), ...(onBench ? { onBench } : {}), modified });
 /** What a list says of a project whose description cannot be read (#4755, #9800): there, its name taken, with why. */
 export const listedDamaged = (name, damaged, modified) => ({ name, damaged, modified });

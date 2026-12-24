@@ -732,7 +732,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
       const p = await loaded(name);
       // (each by the project's own spelling, as the local server's: SRC/a.vhd is src/a.vhd, an exact name first)
       const at = { fail: refusal, names: onceListed(namesOf(p.files)), text: key => p.files[key] };
-      return sourcesOf(p.json.files, f => readText(at, f), { every: true });
+      return sourcesOf(p.json.files, f => readText(at, f));
     },
   };
   return oneAtATime(ops, S);
