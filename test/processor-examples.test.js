@@ -147,7 +147,7 @@ test('#5874 exampleOnBoard: an example on another board of its type (its node\'s
   const r = exampleOnBoard(pj, sys, 'arduino-nano');
   assert.deepEqual([r.project.board, r.writes.map(w => w.path), readBenchModel(r.writes[0].text, { path: BENCH_PATH }).system.nodes.map(x => [x.id, x.board, x.firmware])], ['arduino-nano', [BENCH_PATH], [['uno', 'arduino-nano', 'uno/x.hex'], ['bench', undefined, undefined]]]);
   assert.deepEqual(exampleOnBoard(pj, sys, 'arduino-uno'), { project: pj, writes: [] });
-  assert.deepEqual(exampleOnBoard(pj, sys, 'pico'), { error: '\'pico\' is not a board of its type, Arduino (arduino-uno, arduino-nano, arduino-pro-mini, arduino-pro-mini-3v3, arduino-mega, arduino-leonardo, pro-micro, nano-33-ble, uno-r4-minima, uno-r4-wifi)' });
+  assert.deepEqual(exampleOnBoard(pj, sys, 'pico'), { error: '\'pico\' is not a board of its type, Arduino (arduino-uno, arduino-nano, arduino-pro-mini, arduino-pro-mini-3v3, arduino-mega, arduino-leonardo, pro-micro, pro-micro-3v3, nano-33-ble, uno-r4-minima, uno-r4-wifi)' });
   assert.deepEqual(exampleOnBoard({ ...pj, board: 'explorer-1632' }, sys, 'basys2'), { error: '\'basys2\' is not a board of its type, PIC24 (explorer-1632)' });
   assert.deepEqual(exampleOnBoard({ name: 'f', board: 'basys2' }, sys, 'arduino-uno'), { error: 'f: not a processor board\'s project' });
   assert.equal(processorExampleText('p', 'clock-pic24', 'explorer-1632', 'pic/build/clock.hex'), 'Project \'p\' made from the example clock-pic24 for the Explorer 16/32: its firmware pic/build/clock.hex.');

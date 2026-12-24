@@ -24,7 +24,7 @@ export async function programOverWebSerial({ project, node, image, log, nav = gl
   const boot = BOOTLOADERS[node.board];
   if (node.board === 'arduino-mega') return fail('Silinx loads a firmware over Web Serial on an Arduino Uno, Nano or Pro Mini: an Arduino Mega 2560 is programmed by the local server, with arduino-cli');
   if (node.board === 'arduino-leonardo') return fail('Silinx loads a firmware over Web Serial on an Arduino Uno, Nano or Pro Mini: an Arduino Leonardo is programmed by the local server, with arduino-cli');
-  if (node.board === 'pro-micro') return fail('Silinx loads a firmware over Web Serial on an Arduino Uno, Nano or Pro Mini: a SparkFun Pro Micro is programmed by the local server, with arduino-cli');
+  if (/^pro-micro/.test(node.board)) return fail('Silinx loads a firmware over Web Serial on an Arduino Uno, Nano or Pro Mini: a SparkFun Pro Micro is programmed by the local server, with arduino-cli');
   if (!boot) return fail(`Silinx loads a firmware over Web Serial on an Arduino Uno, Nano or Pro Mini, not on ${node.board}`);
   const missing = webSerialMissing(nav);
   if (missing) return fail(missing);

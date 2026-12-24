@@ -79,5 +79,5 @@ test('#5934 a sketch\'s error and warning at its own file and line; the build fa
   // the Nano: its variant (A6, A7)
   const nano = await gcc.buildSketch({ files: { 'n.ino': 'void setup() { Serial.begin(9600); }\nvoid loop() { Serial.println(analogRead(A7)); }\n' }, board: 'arduino-nano' });
   assert.equal(nano.ok, true, nano.log);
-  await assert.rejects(gcc.buildSketch({ files: { 'x.ino': '' }, board: 'arduino-due' }), /no board 'arduino-due' \(arduino-uno, arduino-nano, arduino-pro-mini, arduino-pro-mini-3v3, arduino-mega, arduino-leonardo, pro-micro\)/);
+  await assert.rejects(gcc.buildSketch({ files: { 'x.ino': '' }, board: 'arduino-due' }), /no board 'arduino-due' \(arduino-uno, arduino-nano, arduino-pro-mini, arduino-pro-mini-3v3, arduino-mega, arduino-leonardo, pro-micro, pro-micro-3v3\)/);
 });

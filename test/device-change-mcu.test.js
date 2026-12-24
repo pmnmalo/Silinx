@@ -20,7 +20,7 @@ test('#7604 a processor board\'s targets: its type\'s; a MicroPython program\'s,
   assert.equal(M.isProcessorDevice(uno), true);
   assert.equal(M.isProcessorDevice(part(bench('uart-avr'), 'fpga')), false);
   assert.equal(M.processorLanguage(uno), 'c');
-  assert.deepEqual(M.processorTargets(uno, 'c').map((t) => [t.id, t.cross]), [['arduino-nano', false], ['arduino-pro-mini', false], ['arduino-pro-mini-3v3', false], ['arduino-mega', false], ['arduino-leonardo', false], ['pro-micro', false], ['chip:atmega328p-pdip28', false]]);   // (its bare chip too, #7675)
+  assert.deepEqual(M.processorTargets(uno, 'c').map((t) => [t.id, t.cross]), [['arduino-nano', false], ['arduino-pro-mini', false], ['arduino-pro-mini-3v3', false], ['arduino-mega', false], ['arduino-leonardo', false], ['pro-micro', false], ['pro-micro-3v3', false], ['chip:atmega328p-pdip28', false]]);   // (its bare chip too, #7675)
   assert.deepEqual(M.processorTargets(pico, 'micropython').map((t) => t.id + (t.cross ? '*' : '')), ['pico-w', 'pico2', 'pico2-w', 'esp32-devkitc*', 'esp32-c3-devkitm*', 'esp32-s3-devkitc*', 'xiao-esp32c3*', 'xiao-esp32s3*', 'esp32c3-supermini*', 'nano-esp32*', 'd1-mini*', 'nodemcu-v1*', 'microbit-v2*', 'nano-33-ble*', 'chip:rp2040-qfn56']);
 });
 
@@ -73,7 +73,7 @@ test('#7604 a processor board\'s refusals', () => {
   const m = bench('uart-avr'), q = bench('uart-fpga-pico');
   assert.deepEqual(M.changedProcessorPart(m, 'F1', 'arduino-nano'), { error: 'fpga (Digilent Basys2) is no processor board' });
   assert.deepEqual(M.changedProcessorPart(m, 'M1', 'arduino-uno'), { error: 'uno is already the Arduino Uno' });
-  assert.deepEqual(M.changedProcessorPart(m, 'M1', 'pico'), { error: 'uno: its program in C does not run on the Raspberry Pi Pico (Raspberry Pi Pico): a board of its type, Arduino (arduino-nano, arduino-pro-mini, arduino-pro-mini-3v3, arduino-mega, arduino-leonardo, pro-micro, chip:atmega328p-pdip28), or a MicroPython program on another type' });
+  assert.deepEqual(M.changedProcessorPart(m, 'M1', 'pico'), { error: 'uno: its program in C does not run on the Raspberry Pi Pico (Raspberry Pi Pico): a board of its type, Arduino (arduino-nano, arduino-pro-mini, arduino-pro-mini-3v3, arduino-mega, arduino-leonardo, pro-micro, pro-micro-3v3, chip:atmega328p-pdip28), or a MicroPython program on another type' });
   assert.deepEqual(M.changedProcessorPart(q, 'M1', 'arduino-uno'), { error: 'pico: its program in MicroPython does not run on the Arduino Uno (Arduino): a board of its type, Raspberry Pi Pico (pico-w, pico2, pico2-w, chip:rp2040-qfn56)' });
   assert.deepEqual(M.changedProcessorPart(q, 'M1', 'pico-w', { runtime: 'circuitpython' }), { error: 'the Raspberry Pi Pico W\'s Python firmware is none to choose, not circuitpython' });
   assert.deepEqual(M.changedProcessorPart(q, 'M1', 'zz'), { error: '\'zz\' is no processor board of the bench (list_devices)' });
@@ -86,7 +86,7 @@ test('#7675 a microcontroller chip changed: to its board and back, its wire, its
   const chip = { id: 'X1', type: 'chip:atmega328p-pdip28', x: 80, y: 30, label: 'atmega328p' };
   const m = { parts: [chip, { id: 'D1', type: 'led', x: 89, y: 23 }], wires: [{ id: 'w', points: [[89, 27], [89, 23]] }] };
   assert.equal(M.isProcessorDevice(chip), true);
-  assert.deepEqual(M.processorTargets(chip, 'c').map((t) => t.id), ['arduino-uno', 'arduino-nano', 'arduino-pro-mini', 'arduino-pro-mini-3v3', 'arduino-mega', 'arduino-leonardo', 'pro-micro']);
+  assert.deepEqual(M.processorTargets(chip, 'c').map((t) => t.id), ['arduino-uno', 'arduino-nano', 'arduino-pro-mini', 'arduino-pro-mini-3v3', 'arduino-mega', 'arduino-leonardo', 'pro-micro', 'pro-micro-3v3']);
   const r = M.changedProcessorPart(m, 'X1', 'arduino-uno');
   assert.deepEqual([r.part.type, r.name, r.lines], ['arduino-uno', 'uno', ['atmega328p: its ATMEGA328P PDIP28 the Arduino Uno now, where it was', 'atmega328p: 1 wire(s) moved to the Arduino Uno\'s pins of the same names']]);
   const d13 = partPins({ ...r.part }).find((q) => q.name === 'D13');

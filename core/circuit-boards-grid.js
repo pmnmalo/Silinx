@@ -39,6 +39,7 @@ export const BOARD_ART = {
   'arduino-pro-mini': { w: 312, h: 168, pitch: 24, pin1: [36, 156] },   // (1.3 x 0.7 inch, #10121)
   'arduino-pro-mini-3v3': { w: 312, h: 168, pitch: 24, pin1: [36, 156] },   // (the same board, #10430)
   'pro-micro': { w: 312, h: 168, pitch: 24, pin1: [36, 156] },     // (1.3 x 0.7 inch, #10121: SparkFun's, its USB socket on the left)
+  'pro-micro-3v3': { w: 312, h: 168, pitch: 24, pin1: [36, 156] },   // (the same board, #10430)
   // (its PCB 27.9 mm wide, its headers 1 inch apart, #5495; its module's antenna past the PCB's end on the left, its USB
   // socket's on the right, as Espressif's photo and pin layout of it)
   'esp32-devkitc': { w: 525, h: 264, pitch: 24, pin1: [67, 252] },

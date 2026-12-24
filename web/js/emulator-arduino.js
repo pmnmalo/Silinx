@@ -52,7 +52,7 @@ export function arduinoArt(board) {
   if (board.id === 'arduino-mega') return megaArt(board, C);
   if (board.id === 'arduino-leonardo') return leonardoArt(board, C);
   if (/^arduino-pro-mini/.test(board.id)) return proMiniArt(board, C);
-  if (board.id === 'pro-micro') return proMicroArt(board, C);
+  if (/^pro-micro/.test(board.id)) return proMicroArt(board, C);
   const nano = board.id === 'arduino-nano', wifi = board.id === 'uno-r4-wifi', r4 = wifi || board.id === 'uno-r4-minima';
   const a = BOARD_ART[board.id], part = BOARD_PARTS.find(p => p.type === board.id);
   const W = a.w, H = a.h, xy = (dx, dy) => ({ x: a.pin1[0] + dx * a.pitch, y: a.pin1[1] + dy * a.pitch });

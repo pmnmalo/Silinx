@@ -226,7 +226,7 @@ its pins, each with its level, whether it takes 5 V, where it is on them and, a 
 | FPGA | MAX 10 | Terasic DE10-Lite | VHDL; Verilog | Intel Quartus Prime | over JTAG |
 | FPGA | Cyclone IV E | Terasic DE0-Nano; Terasic DE2-115 | VHDL; Verilog | Intel Quartus Prime | over JTAG |
 | FPGA | Cyclone V | Terasic DE0-CV; Terasic DE1-SoC; Terasic DE10-Nano | VHDL; Verilog | the Silinx toolchain; Intel Quartus Prime | over JTAG |
-| Microcontroller | AVR (Arduino) | Arduino Uno; Arduino Nano; Arduino Pro Mini; Arduino Pro Mini 3.3 V; Arduino Mega 2560; Arduino Leonardo; SparkFun Pro Micro | C; C++ | compiled by Silinx's avr-gcc; compiled by arduino-cli; assembled by Silinx's AVR assembler | by avrdude (arduino-cli upload) |
+| Microcontroller | AVR (Arduino) | Arduino Uno; Arduino Nano; Arduino Pro Mini; Arduino Pro Mini 3.3 V; Arduino Mega 2560; Arduino Leonardo; SparkFun Pro Micro; SparkFun Pro Micro 3.3 V | C; C++ | compiled by Silinx's avr-gcc; compiled by arduino-cli; assembled by Silinx's AVR assembler | by avrdude (arduino-cli upload) |
 | Microcontroller | PIC24 | Explorer 16/32 | C | assembled by silinx-pic24's assembler; compiled by XC16 | by its PKOB4 (MPLAB IPE) |
 | Microcontroller | dsPIC33 | Explorer 16/32 (dsPIC33EP512MU810) | C | — | by hand, with MPLAB IPE and its PKOB4 |
 | Microcontroller | PIC32 | Explorer 16/32 (PIC32MX360F512L) | C | — | by hand, with MPLAB IPE and its PKOB4 |
@@ -1877,7 +1877,7 @@ it begins with (#5041): Circuit, Single device (one board), or Multi-device, an 
 (`uart-avr`, #4702). There is no System document and no System editor any more (#6678). What the bench is made of:
 
 - **the devices are the bench's board and instrument parts** (#6433): an FPGA board, an Arduino Uno, Nano, Pro Mini (5 V or 3.3 V), Mega 2560, Leonardo or Uno R4
-  Minima, a SparkFun Pro Micro, the Explorer 16/32, the PICDEM 2 Plus, the PICDEM 4, a Raspberry Pi Pico, Pico W, Pico 2 or Pico 2 W, an ESP32 DevKitC, ESP32-C3 or ESP32-S3, a XIAO ESP32C3 or ESP32S3, an ESP32-C3 SuperMini, an Arduino Nano ESP32, a D1 mini, a NodeMCU, an Arduino Nano 33 BLE Rev2, a BBC micro:bit v2,
+  Minima, a SparkFun Pro Micro (5 V or 3.3 V), the Explorer 16/32, the PICDEM 2 Plus, the PICDEM 4, a Raspberry Pi Pico, Pico W, Pico 2 or Pico 2 W, an ESP32 DevKitC, ESP32-C3 or ESP32-S3, a XIAO ESP32C3 or ESP32S3, an ESP32-C3 SuperMini, an Arduino Nano ESP32, a D1 mini, a NodeMCU, an Arduino Nano 33 BLE Rev2, a BBC micro:bit v2,
   a Nucleo-F401RE or -F446RE, a Blue Pill or a Black Pill (STM32), an MSP430 LaunchPad (G2ET, FR2433) (`core/boards-mcu.js` MCU_BOARDS), a Zynq
   board, the Terminal and the MQTT broker. A
   part's **label names its device** (`uno`, `fpga`, `term`), and is its folder's name; its device's settings (an FPGA's top
@@ -1965,7 +1965,7 @@ project's devices (#5414, #5416's phase 2).
 | Device | Holds | Board |
 |---|---|---|
 | FPGA | a module of the project (HDL or a drawing) as the device's top | a Silinx board and its pins |
-| Microcontroller | its program: C, C++, an Arduino sketch or assembly built by its toolchain (Build), MicroPython or CircuitPython (`.py`), or a given `.hex` / `.elf` / `.uf2` | Arduino Uno / Nano / Pro Mini (ATmega328P; the Pro Mini #10121, the one at 3.3 V #10430), Mega 2560 (ATmega2560, #10121), Leonardo and SparkFun Pro Micro (ATmega32U4, #10121), Arduino Uno R4 Minima and WiFi (RA4M1, #10124), the Explorer 16/32 (PIC24FJ1024GB610, #5484; with its dsPIC33EP512MU810 or its PIC32MX360F512L module, #5506), the PICDEM 2 Plus (PIC16F877A, #5506) and PICDEM 4 (PIC16F628A, #10068), Raspberry Pi Pico, Pico W, Pico 2 and Pico 2 W, ESP32 DevKitC, ESP32-C3 and ESP32-S3, XIAO ESP32C3 and ESP32S3, ESP32-C3 SuperMini, Arduino Nano ESP32, LOLIN D1 mini, NodeMCU DevKit v1.0, Arduino Nano 33 BLE Rev2, BBC micro:bit v2, Nucleo-F401RE, Nucleo-F446RE, Blue Pill and Black Pill (STM32), MSP-EXP430G2ET and MSP-EXP430FR2433 (`core/bench-doc.js` MCU_BOARDS) |
+| Microcontroller | its program: C, C++, an Arduino sketch or assembly built by its toolchain (Build), MicroPython or CircuitPython (`.py`), or a given `.hex` / `.elf` / `.uf2` | Arduino Uno / Nano / Pro Mini (ATmega328P; the Pro Mini #10121, the one at 3.3 V #10430), Mega 2560 (ATmega2560, #10121), Leonardo and SparkFun Pro Micro (ATmega32U4, #10121; the one at 3.3 V #10430), Arduino Uno R4 Minima and WiFi (RA4M1, #10124), the Explorer 16/32 (PIC24FJ1024GB610, #5484; with its dsPIC33EP512MU810 or its PIC32MX360F512L module, #5506), the PICDEM 2 Plus (PIC16F877A, #5506) and PICDEM 4 (PIC16F628A, #10068), Raspberry Pi Pico, Pico W, Pico 2 and Pico 2 W, ESP32 DevKitC, ESP32-C3 and ESP32-S3, XIAO ESP32C3 and ESP32S3, ESP32-C3 SuperMini, Arduino Nano ESP32, LOLIN D1 mini, NodeMCU DevKit v1.0, Arduino Nano 33 BLE Rev2, BBC micro:bit v2, Nucleo-F401RE, Nucleo-F446RE, Blue Pill and Black Pill (STM32), MSP-EXP430G2ET and MSP-EXP430FR2433 (`core/bench-doc.js` MCU_BOARDS) |
 | Circuit | a `.circ.json` (breadboards, 74xx, an Arduino on a breadboard) | — |
 | Instrument | a serial terminal, an MQTT broker (a potentiometer, a sensor, an OLED or a servo is a part of the bench's circuit) | — |
 | Zynq (with its roadmap) | the PS's program and the PL's module | Zybo Z7, Arty Z7, PYNQ-Z1, PYNQ-Z2, Cora Z7 |
@@ -2095,7 +2095,7 @@ drawing, its chip, its adapter and its messages are the one's above, its name it
 
 **The SparkFun Pro Micro** (#10121, `pro-micro`) is the one at 5 V and 16 MHz, from SparkFun's schematic (v1.3) and pin data sheet
 (DEV-12640) of it. It runs the ATmega32U4's program as the Leonardo, its `Serial` its chip's own USB. The board at 3.3 V and 8 MHz
-is another board, as the Pro Mini's: the guide and the fidelity notes say so. What is its own:
+is another board (`pro-micro-3v3`, below), as the Pro Mini's. What is its own:
 
 - its pins: two rows of twelve, 0.6 inch apart, across a breadboard's channel, by its silkscreen's names (TXO is D1, RXI D0): D0…D10, D14
   (MISO), D15 (SCK), D16 (MOSI), A0…A3. The Leonardo's D11, D12, D13, A4 and A5 are on no pin of it. Its VCC, 5 V, and GND
@@ -2108,6 +2108,18 @@ is another board, as the Pro Mini's: the guide and the fidelity notes say so. Wh
 - the Uno's examples are not made on it: they are wired to D11, D12, D13 and A4;
 - a real one is programmed by arduino-cli on the local server, as a Leonardo; its USB ids are 1b4f:9205 (its bootloader's), 1b4f:9206 (its
   sketch's) and 2341:8036 (a sketch built as a Leonardo's). Web Serial says that it is not for it. Not tried on a real board.
+
+**The SparkFun Pro Micro 3.3 V** (#10430, `pro-micro-3v3`) is the same board at 3.3 V and 8 MHz (DEV-12587): its pins, its drawing, its chip and
+its RX LED are the other's. What is its own:
+
+- its VCC and its pins are at 3.3 V: a 5 V output on one is warned of by Check Bench;
+- its clock is 8 MHz, the ATmega32U4's highest at 2.7 V (Atmel-7766's features);
+- **it is built as a Leonardo at 8 MHz**: by Silinx's avr-gcc, which compiles the Arduino core for that clock on its first build, and by
+  arduino-cli, told `build.f_cpu=8000000L` with `arduino:avr:leonardo`, whose own clock is 16 MHz;
+- a program built for the other Pro Micro sets the USB's clock wrong, so the computer does not see the board: the console says it, on
+  either board;
+- its bootloader after a watchdog reset is taken as Arduino's Caterina, as the other's;
+- its USB ids are 1b4f:9203 (its bootloader's), 1b4f:9204 (its sketch's), SparkFun's `boards.txt`'s, and 2341:8036.
 
 **The ATmega328P's timers, sleep, watchdog and register names** (#9299, #9393) are its datasheet's, over avr8js, whose own differ
 (`core/bench-sim-avr-timer.js`, `core/bench-sim-avr-sleep.js`, `core/bench-sim-avr-watchdog.js`):
@@ -4907,7 +4919,7 @@ Memory of uno (ATmega328P, Arduino Uno):
   RAM: 9 of 2048 bytes (0%), its static data (its global variables)
 ```
 
-The flash is an AVR's bytes (32256 on an Uno, 30720 on a Nano and on either Pro Mini, 253952 on a Mega 2560, 28672 on a Leonardo and a Pro Micro: Arduino's bootloader's room left out, as arduino-cli
+The flash is an AVR's bytes (32256 on an Uno, 30720 on a Nano and on either Pro Mini, 253952 on a Mega 2560, 28672 on a Leonardo and on either Pro Micro: Arduino's bootloader's room left out, as arduino-cli
 counts them) or a PIC24's program words (352256), a PIC16's too (#10325); the RAM what the build knows: avr-gcc's or arduino-cli's static data,
 XC16's linker map (its data memory), a PIC16's variables, its functions' own among them; an assembly program's is not known (what it uses at run time). A MicroPython or
 CircuitPython device's Build checks its `.py` by MicroPython's own compiler and reports its files against its firmware's
@@ -4945,7 +4957,7 @@ a board connected to the computer by its USB id:
   an FTDI cable (`--ftdi-serial`), so Identify refuses the others' (`openFPGALoader picks only an FTDI cable by its serial
   number, not this board's: connect one board of its kind at a time`); an Arduino Uno's ATmega16U2
   (2341:0043, 2341:0001, 2341:0243, 2a03:0043) and its clones' CH340 (1a86:7523); a Nano's FT232RL (0403:6001) and
-  CH340, and a Pro Mini's adapter's; a Mega 2560's ATmega16U2 (2341:0010, 2341:0042, 2341:0210, 2341:0242, 2a03:0010, 2a03:0042) and its clones' CH340; a Leonardo's own USB (2341:0036, 2341:8036, 2a03:0036, 2a03:8036), a Pro Micro's (1b4f:9205, 1b4f:9206, 2341:8036); the Explorer 16/32's debugger, a Microchip device (04d8); a micro:bit v2's DAPLink (0d28:0204, #8486), in the
+  CH340, and a Pro Mini's adapter's; a Mega 2560's ATmega16U2 (2341:0010, 2341:0042, 2341:0210, 2341:0242, 2a03:0010, 2a03:0042) and its clones' CH340; a Leonardo's own USB (2341:0036, 2341:8036, 2a03:0036, 2a03:8036), a Pro Micro's (1b4f:9205, 1b4f:9206, 2341:8036; the 3.3 V one's 1b4f:9203, 1b4f:9204, 2341:8036); the Explorer 16/32's debugger, a Microchip device (04d8); a micro:bit v2's DAPLink (0d28:0204, #8486), in the
   chooser of its serial port too;
 - a Raspberry Pi board waiting in BOOTSEL mode (2e8a:0003 the RP2040's, 2e8a:000f the RP2350's, #8486) is matched to no
   device, since Silinx writes none there: a Pico's message says it is there (`pico: no board connected for it (…); in

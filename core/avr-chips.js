@@ -179,6 +179,8 @@ export const AVR_BOARDS = {
   // (#10430: Arduino's ATmegaBOOT_168_atmega328_pro_8MHz.hex does the same: 11,109,791 cycles, 1.39 s at 8 MHz)
   'arduino-pro-mini-3v3': { chip: 'atmega328p', pins: { ...UNO, A6: 'ADC6', A7: 'ADC7' }, keepsWatchdog: true },
   'pro-micro': { chip: 'atmega32u4', pins: PRO_MICRO, boot: CATERINA_CYCLES },
+  // (#10430: SparkFun's own Caterina for 8 MHz not read either: the same count taken for it)
+  'pro-micro-3v3': { chip: 'atmega32u4', pins: PRO_MICRO, boot: CATERINA_CYCLES },
 };
 
 /** A port pin's letter and bit ({ port: 'B', bit: 5 }), or null (an ADC channel with no port, no pin). */

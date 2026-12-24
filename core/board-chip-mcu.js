@@ -599,8 +599,9 @@ export const MCU_CHIP = {
     route: {},
   },
 };
-// (the Pro Mini at 3.3 V, #10430: the same board, its resonator another)
+// (the Pro Mini and the Pro Micro at 3.3 V, #10430: the same boards, their resonator or crystal another)
 MCU_CHIP['arduino-pro-mini-3v3'] = MCU_CHIP['arduino-pro-mini'];
+MCU_CHIP['pro-micro-3v3'] = MCU_CHIP['pro-micro'];
 
 /** How a microcontroller board's wires are routed (core/board-chip-route.js routeWires): its lanes packed, close. */
 export const MCU_LANES = { pack: true, lane0: 3, lane: 2.2 };

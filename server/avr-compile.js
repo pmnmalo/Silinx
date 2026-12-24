@@ -19,7 +19,7 @@ import { buildNodeSketch } from '../core/avr-sketch-build.js';
 import { listedCode, listedDrawings } from '../core/listed-code.js';
 import { debugElfPath, elfText } from '../core/c-debug.js';
 import { AVR_GCC_NAME } from '../core/avr-gcc-pin.js';
-import { AVR_CORE, AVR_FQBN, assembleNode, compilerMessages, firmwareRefusal, nodeAssembly, nodeSketch, sketchFileOf } from '../core/avr-compile.js';
+import { AVR_CORE, AVR_FQBN, AVR_PROPERTIES, assembleNode, compilerMessages, firmwareRefusal, nodeAssembly, nodeSketch, sketchFileOf } from '../core/avr-compile.js';
 import { readFirmware } from '../core/avr-firmware.js';
 import { avrFlash } from '../core/avr-chips.js';
 import { arduinoRam, firmwareMemory, memoryLines, withMemory } from '../core/mcu-memory.js';
@@ -173,7 +173,7 @@ export async function compileOne(job, name, sys, node, bin) {
   const text = [];
   // (its lines the console's once parsed: the job's own log not the compiler's raw output, which names the build folder)
   const quiet = { get cancelled() { return job.cancelled; }, procs: job.procs, log: () => {} };
-  const code = await runCommand(quiet, bin, ['compile', '--fqbn', fqbn, '--warnings', 'default', '--build-path', path.join(root, 'build'), '--output-dir', out, dir],
+  const code = await runCommand(quiet, bin, ['compile', '--fqbn', fqbn, ...(AVR_PROPERTIES[node.board] ?? []).flatMap(p => ['--build-property', p]), '--warnings', 'default', '--build-path', path.join(root, 'build'), '--output-dir', out, dir],
     { echo: false, onLine: l => text.push(l) });
   job.checkCancelled();
   const { errors, warnings } = compilerMessages(text.join('\n'), p => sketchFileOf(p, dir, node.id));

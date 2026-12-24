@@ -3,7 +3,7 @@
 [User's guide](README.md)
 
 A project is what its bench holds, and its bench may hold several devices cabled together, designed, simulated and
-tried as one: an FPGA module of the project on its board, a microcontroller running its firmware (an Arduino Uno, Nano, Pro Mini (5 V or 3.3 V), Mega 2560 or Leonardo, a SparkFun Pro Micro, an Explorer 16/32 with its PIC24,
+tried as one: an FPGA module of the project on its board, a microcontroller running its firmware (an Arduino Uno, Nano, Pro Mini (5 V or 3.3 V), Mega 2560 or Leonardo, a SparkFun Pro Micro (5 V or 3.3 V), an Explorer 16/32 with its PIC24,
 a Raspberry Pi Pico, an ESP32, an STM32, an MSP430 LaunchPad, a BBC micro:bit: every [processor board](processor-boards.md)), a Zynq board's processor and programmable logic, the parts on the
 breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO, SPI, I²C and MQTT. Its specification is
 [SPECIFICATION.md](../../SPECIFICATION.md); its roadmap is #4695.

@@ -309,9 +309,14 @@ D10, D14 to D16 (its SPI: MISO, SCK, MOSI) and A0 to A3. A sketch is built for i
 - **D11, D12, D13, A4 and A5 are on no pin**: a sketch for the Uno that uses them needs other pins, the examples' too, which are not
   offered on it.
 
-**The Pro Micro at 3.3 V and 8 MHz is another board**, not simulated, though it looks the same: do not wire it as this one (5 V on a pin
-may damage it), nor load a program built for this one on it. Not simulated either: RAW (its regulator), RST and its TX LED. The real board is programmed by the local
-server, through arduino-cli, as a Leonardo; this was not tried on a real board.
+**The SparkFun Pro Micro 3.3 V is another board**, at 8 MHz, though it looks the same: choose the one you have. Measure its VCC if you are not
+sure. Its pins are at 3.3 V: 5 V on one may damage it. A program built for one Pro Micro and loaded on the other runs at the wrong speed
+(twice the time, or half), and **its USB does not work**: the computer does not see the board, so there is no *Serial* terminal and no
+port to load the next program by. The bench's console says it. The real board needs the program built for it.
+
+Not simulated on either: RAW (its regulator), RST and the TX LED. Their bootloader is SparkFun's own; what it does after a watchdog
+reset is taken from Arduino's, for the Leonardo. The real boards are programmed by the local server, through arduino-cli, as a
+Leonardo; this was not tried on a real board.
 
 The watchdog also wakes a sleeping program by its interrupt (`WDIE`, `ISR(WDT_vect)`), from power-down too.
 
