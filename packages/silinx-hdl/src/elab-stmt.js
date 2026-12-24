@@ -2,7 +2,7 @@
 // case, loops, waits, calls of procedures and tasks, their triggers), VHDL's delay mechanisms and dynamic ranges.
 import { SimError, bitpos } from './interp.js';
 import { TEXTIO_PROCS, aggregateParamType, bindExpr, bindTo, bindTextio, boundFunction, checkCallNesting, hierResolve, lookupScoped, notDeclared, pickOverload } from './elab-expr.js';
-import { THIS_CALLS, paramDefault, recvMethod, stringOf, svMethod, textActual, thisCall, turnTo } from './elab-call.js';
+import { THIS_CALLS, joins, paramDefault, recvMethod, stringOf, svMethod, textActual, thisCall, turnTo } from './elab-call.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import * as V from './values.js';
 import { walkItems } from './util.js';
@@ -208,7 +208,7 @@ function bindStmt0(E, s, loc) {
     case 'return': {
       // (an assignment pattern, '{…}, or a queue's {…}: the function's type, as an assignment's target's, #9157)
       const typed = v => v.op === 'aggregate' || v.op === 'pattern' || (v.op === 'concat' && E.retT.kind === 'queue') || E.retT.char || E.retT.kind === 'enum';
-      const v = s.value ? bindExpr(E, s.value, E.retT && !E.retT.unconstrained && typed(s.value) ? E.retT : null, loc) : null;
+      const v = s.value ? bindExpr(E, s.value, E.lang === 'vhdl' && joins(s.value, E.retArray) ? E.retArray : E.retT && !E.retT.unconstrained && typed(s.value) ? E.retT : null, loc) : null;
       if (v?.t.kind === 'array') return { k: 'ret', value: turnTo(v, E.retT), loc };
       return { k: 'ret', value: v && E.lang === 'verilog' && E.retT?.kind === 'str' ? stringOf(v) : v, loc };   // (a string function's: its text, #8812)
     }

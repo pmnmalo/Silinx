@@ -330,12 +330,12 @@ export function pickOverload(E, entry, rawArgs, loc) {
 }
 
 // The expected type of a subprogram's k-th actual when it is an aggregate: its parameter's type,
-// if constrained (a function's or a procedure's, #4411); null otherwise
+// if constrained (a function's or a procedure's, #4411), or VHDL's & for a parameter of an array type (#10396); null otherwise
 export function aggregateParamType(entry, k, a) {
-  if (a?.op !== 'aggregate' && a?.op !== 'pattern') return null;   // (an aggregate; a SystemVerilog '{…}, #8665)
+  if (a?.op !== 'aggregate' && a?.op !== 'pattern' && (a?.op !== 'concat' || entry.E.lang !== 'vhdl')) return null;   // (an aggregate; a SystemVerilog '{…}, #8665)
   let at = null;
   try { at = elabType(entry.E, entry.decl.params[k].type, true); } catch { at = null; }
-  return at && !at.unconstrained ? at : null;
+  return at && (a.op === 'concat' ? joins(a, at) : !at.unconstrained) ? at : null;
 }
 
 /** Parameter k's default value of subprogram entry's call (self: its first actual): a method's bound in its class, this
@@ -479,6 +479,7 @@ function bindSubprogram(entry, args, key, sigActuals, consts) {
     let retOpen = false, retArray = false;
     if (decl.returnType) {
       let rt = elabType(FE, decl.returnType, true);
+      FE.retArray = rt;   // (as declared: an & returned, #10396)
       if (rt.unconstrained) {
         // provisional (recursive calls): refined from the return statements below
         retOpen = rt.kind === 'logic';
@@ -702,4 +703,26 @@ export function ownVector(E, items, signed, loc) {
   });
   const left = at.reduce((m, i) => Math.min(m, i), Infinity), right = at.reduce((m, i) => Math.max(m, i), -Infinity);
   return at.length ? { ...vecT(right - left + 1, signed), left, right, desc: false } : vecT(0, signed);
+}
+
+// VHDL's & of arrays that are not of bits (IEEE 1076, 9.2.5: arrays of one type and elements of it, #10396): the left
+// operand's elements, then the right one's; rows: which parts are arrays. Null: no array among them, nor expected
+const nest = t => (t?.kind === 'array' && !t.fields ? 1 + nest(t.elem) : 0);
+/** whether e is an & that gives an array of type t, not of bits (its operands may all be vectors: elements of it). */
+export const joins = (e, t) => e?.op === 'concat' && nest(t) > 0;
+export function arrayConcat(E, e, parts, expect, loc) {
+  let T = expect;
+  for (const p of parts) if (nest(p.t) > nest(T)) T = p.t;
+  if (!nest(T)) return null;
+  const el = T.elem, rows = parts.map(p => nest(p.t) === nest(T));
+  const ps = parts.map((p, k) => {
+    // (a literal that is an element of another kind: an enumeration's character, a string)
+    const n = !rows[k] && el.kind !== 'logic' && ['lit', 'str'].includes(e.parts[k].op) ? bindExpr(E, e.parts[k], el, loc) : p, t = rows[k] ? n.t.elem : n.t;
+    if (t.kind !== el.kind) throw new ElabError(`operand ${k + 1} of '&' is neither an array of the result's type nor an element of it`, loc);
+    if (el.kind === 'logic' && t.w !== el.w && t.w && el.w) throw new ElabError(`operand ${k + 1} of '&' has elements of ${t.w} bits, and the array's have ${el.w}`, loc);
+    return n;
+  });
+  // (its bounds: from the index subtype's left one, in its direction)
+  const len = ps.reduce((a, p, k) => a + (rows[k] ? p.t.len : 1), 0), desc = !!expect?.idesc, left = expect?.ileft ?? 0, right = desc ? left - len + 1 : left + len - 1;
+  return fold({ k: 'acat', parts: ps, rows, t: { kind: 'array', left, right, desc, lo: Math.min(left, right), len, elem: el, w: el.w, ...(ps.some((p, k) => rows[k] && p.t.dynamic) && { dynamic: true }) }, loc });
 }

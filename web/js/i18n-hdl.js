@@ -113,6 +113,8 @@ const HDL_PT_PATTERNS = [
   [/^'value of '(.*)' is not supported$/, "'value de '$1' não é suportado"],
   [/^'(\S+) requires a whole signal$/, "'$1 precisa de um sinal inteiro, não de uma parte"],
   [/^attribute '(\S+) is not supported$/, "o atributo '$1 não é suportado"],
+  [/^operand (\S+) of '&' is neither an array of the result's type nor an element of it$/, "o operando $1 de '&' não é um array do tipo do resultado nem um elemento dele"],
+  [/^operand (\S+) of '&' has elements of (\S+) bits, and the array's have (\S+)$/, "o operando $1 de '&' tem elementos de $2 bits, e os do array têm $3"],
   [/^parameter '(.*)' of '(.*)' has (\S+) elements, and its actual has (\S+)$/, "o parâmetro '$1' de '$2' tem $3 elementos, e o objeto que lhe é dado tem $4"],
   [/^parameter '(.*)' of '(.*)': an array of vectors against its actual's direction \((.*), its actual's (.*)\) is not supported$/, "parâmetro '$1' de '$2': um array de vetores no sentido contrário ao do objeto que lhe é dado ($3, o dele $4) não é suportado"],
   [/^alias '(.*)' has (\S+) elements, and the object it names has (\S+)$/, "o alias '$1' tem $2 elementos, e o objeto a que dá nome tem $3"],

@@ -129,6 +129,14 @@ export function evalE(n, ctx) {
       return Array.from({ length: r.len }, (_, j) => arr[r.off + j] ?? (et.kind === 'array' ? [] : V.allX(et.w, et.s)));
     }
     case 'turn': return turnVal(evalE(n.a, ctx), n.a.t, n.t);   // (an array's value for one of the opposite direction, #10271)
+    case 'acat': {   // VHDL's & of arrays and elements (#10396): left to right, kept from the lowest index
+      const et = n.t.elem, out = n.parts.flatMap((p, k) => {
+        const v = evalE(p, ctx);
+        if (n.rows[k]) return p.t.desc ? [...v].reverse() : v;
+        return [Array.isArray(v) ? v.slice() : isStr(v) || V.isObj(v) || et.kind === 'array' ? v : V.resize(v, et.w)];
+      });
+      return n.t.desc ? out.reverse() : out;
+    }
     case 'afill': return evalE(n.a, ctx);   // (others => v) into a slice of run-time bounds: each element
     case 'dslice': {
       const b = evalE(n.base, ctx), l = evalE(n.left, ctx), r = evalE(n.right, ctx);

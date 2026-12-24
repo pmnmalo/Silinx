@@ -34,6 +34,7 @@ export const SYNTH_PT = {
   'a replication count that is not constant': 'um número de repetições que não é constante',
   'indexing an array expression': 'um índice aplicado a uma expressão que é um array',
   'array slices (a part of an array of vectors) are not supported by the open synthesis': 'as fatias de um array (uma parte de um array de vetores) não são suportadas pela síntese aberta',
+  'an & of arrays used as a whole value': 'um & de arrays usado como um todo, não atribuído a um array',
   'an array of the opposite direction used as a whole value': 'um array da direção oposta usado como um todo, não elemento a elemento',
   'a constant array used as a whole value': 'um array constante usado como um todo, não elemento a elemento',
   'a constant array of strings or reals': 'um array constante de strings ou de números reais',
@@ -68,6 +69,7 @@ export const SYNTH_PT_PATTERNS = [
   // the operators, the values and the functions (synth-operators.js, synth-values.js, synth-tables.js)
   [/^operator (.*) not supported by synthesis$/, 'operador $1 não suportado pela síntese'],
   [/^expression '(.*)' not supported by synthesis$/, "expressão '$1' não suportada pela síntese"],
+  [/^an & of (.*) elements assigned to an array of (.*)$/, 'um & de $1 elementos atribuído a um array de $2'],
   [/^array (.*) used as a whole value$/, 'array $1 usado como um todo, não elemento a elemento'],
   [/^function (.*): the variables of the enclosing process \('(.*)'\) cannot be used in a function by synthesis$/, "função $1: as variáveis do processo que a contém ('$2') não podem ser usadas numa função pela síntese"],
   [/^function (.*): output arguments of a function called in an expression cannot be synthesized$/, 'função $1: os argumentos de saída de uma função chamada numa expressão não podem ser sintetizados'],
