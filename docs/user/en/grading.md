@@ -260,8 +260,8 @@ The run's limits are a program's.
 ### A Zynq whose processors run
 
 A Zynq board can be graded with its program and its programmable logic running together (the Zybo Z7, the Arty Z7, the
-PYNQ-Z1, the PYNQ-Z2). It is a bench's exercise, even when the Zynq is its only device: **New Exercise** makes one in a project whose Zynq
-has a PS program.
+PYNQ-Z1, the PYNQ-Z2, the Cora Z7). It is a bench's exercise, even when the Zynq is its only device: **New Exercise** makes one in a project
+whose Zynq has a PS program.
 
 - The submission's own files are run: its program (`zybo/ps/main.c`), its module, its constraints file, its PS register map,
   its EMIO lines, and its function in the PL when it has one (**Move Function to the PL**).
