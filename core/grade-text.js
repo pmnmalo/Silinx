@@ -119,6 +119,9 @@ export const MESSAGES_PT = [
   [/^at (\S+ \S+): the terminal (\S+) has not received (anything like )?(.*) \(it has received (.*)\)$/s, (_, t, term, like, want, got) => `aos ${t}: o terminal ${term} não recebeu ${like ? 'nada como ' : ''}${want} (${got === 'nothing' ? 'não recebeu nada' : `recebeu ${got}`})`],
   [/^the bench could not be run( here)?: (.*)$/s, (_, h, m) => `a bancada não pôde ser executada${h ? ' aqui' : ''}: ${m}`],
   [/^the bench stopped at (\S+ \S+) \((.*)\)$/s, 'a bancada parou aos $1 ($2)'],
+  // (a Zynq's program waiting for its function in the PL, #9996: core/zynq-pl-slaves.js unfinished)
+  [/^WARNING: (\w+): (\w+), in the PL, had not finished when the run ended: started at (\S+) µs, its ap_done still 0 at (\S+) µs \(a function that never ends, or a run too short\)$/,
+    'AVISO: $1: $2, na PL, não tinha terminado quando a simulação terminou: iniciada aos $3 µs, o seu ap_done ainda a 0 aos $4 µs (uma função que nunca termina, ou uma simulação demasiado curta)'],
   [/^WARNING: (.*)$/s, 'AVISO: $1'],
   // the guided labs' checks (core/labs-check.js)
   [/^the project's (top module|test bench|board|device) is (not set|'.*'), not '(.*)'$/, (_, k, have, want) => `${k === 'board' ? 'a' : 'o'} ${SETTING[k]} do projeto ${have === 'not set' ? 'não está definid' + (k === 'board' ? 'a' : 'o') : `é ${have}`}, não é '${want}'`],

@@ -11,6 +11,7 @@ import { exerciseProblems, newBenchExercise } from '../core/grade-format.js';
 import { projectBench } from '../core/grade-bench-format.js';
 import { prepareBench } from '../core/grade-bench.js';
 import { runBenchTest } from '../core/grade-bench-run.js';
+import { textReport } from '../core/grade-report.js';
 import { starterProject } from '../core/grade-package.js';
 import { moveToPl } from '../core/zynq-partition.js';
 import { readSubmission, gradeSubmission, expectedOf } from '../server/grade.js';
@@ -59,11 +60,15 @@ test('#9996 a program\'s function in the PL graded as the program whole on the P
   assert.deepEqual(await graded(EX, wrong), ['WA', [], [], [['WA', 'at 2 ms: the terminal term has not received "00000015" (it has received "00000016\\n")']]]);
 });
 
-test('#9996 a function that never ends in the PL: the text not received, and what the program was waiting for', { timeout: 300000 }, async () => {
-  const [verdict, messages, warnings, [[first, why, waiting, ...more]]] = await graded(EX, moved(UART, PROGRAM.replace('while (b) { uint32_t t = a % b; a = b; b = t; }', 'while (a) { a = a | 1; }')));
+test('#9996 a function that never ends in the PL: the text not received, and what the program was waiting for, in a report in Portuguese too', { timeout: 300000 }, async () => {
+  const r = await gradeSubmission(EX, moved(UART, PROGRAM.replace('while (b) { uint32_t t = a % b; a = b; b = t; }', 'while (a) { a = a | 1; }')));
+  const { verdict, design: { messages, warnings }, tests: [{ verdict: first, messages: [why, waiting, ...more] }] } = r;
   assert.deepEqual([verdict, messages, warnings, first, more], ['WA', [], [], 'WA', []]);
   assert.equal(why, `at 2 ms: the terminal term has not received "00000015" ${none}`);
   assert.match(waiting, /^WARNING: zybo_ps: gcd, in the PL, had not finished when the run ended: started at [\d.]+ µs, its ap_done still 0 at [\d.]+ µs \(a function that never ends, or a run too short\)$/);
+  const pt = textReport(r, { lang: 'pt', ex: EX });
+  assert.match(pt, /\n +AVISO: zybo_ps: gcd, na PL, não tinha terminado quando a simulação terminou: iniciada aos [\d.]+ µs, o seu ap_done ainda a 0 aos [\d.]+ µs \(uma função que nunca termina, ou uma simulação demasiado curta\)\n/);
+  assert.doesNotMatch(pt, /WARNING|in the PL|has not received/);
 });
 
 test('#9996 a function in the PL whose source is not there, is not right C or is another\'s: a Compile Error; one named as the module: an Interface Error', { timeout: 300000 }, async () => {
