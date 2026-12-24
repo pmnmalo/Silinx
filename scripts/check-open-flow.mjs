@@ -14,7 +14,8 @@
 //   ~/.silinx/config.json's ssh.remoteDir, else ~/silinx-open-check: one Docker Desktop shares, #482).
 //   Needs the device cache (~/.silinx/devices).
 // Options after a project folder go to its open flow (e.g. `examples/pong-fpga --seed 2`: nextpnr's first seed, #2756); the
-// same project may be given several times with different options. With SILINX_KEEP=1 the work
+// same project may be given several times with different options. A Spartan-6 project takes --as-built (#10332): its
+// build/open/routed.xdl as it is, not implemented again. With SILINX_KEEP=1 the work
 // folder is kept, with ISE's timing report (routed.twr, trce -a) and every connection's delay
 // (routed.dly, reportgen -delay) next to each routed.xdl: packages/silinx-fpga/research/s3e-route/timing-fit.mjs.
 import fs from 'node:fs';
@@ -51,7 +52,12 @@ let failed = 0;
 
 // the Spartan-6's open flow as the application runs it (#732), on a copy of the project: { ok, lines } and
 // <out>/routed.xdl
-async function openFlowS6(dir, out) {
+async function openFlowS6(dir, out, asBuilt) {
+  if (asBuilt) {
+    const f = path.join(dir, 'build', 'open', 'routed.xdl'), ok = fs.existsSync(f);
+    if (ok) fs.copyFileSync(f, path.join(out, 'routed.xdl'));
+    return { ok, lines: ok ? [] : [`${f}: not there`] };
+  }
   const src = path.join(out, 'project');
   fs.cpSync(dir, src, { recursive: true, filter: f => !/[\\/]build$/.test(f) });
   const project = JSON.parse(fs.readFileSync(path.join(src, 'silinx.json'), 'utf8'));
@@ -73,9 +79,10 @@ for (const { dir, opts } of projects) {
   names.push(name);
   let ok, lines;
   if (family(dir) === 'spartan6') {
-    if (opts.length) { console.log(`${name}: open-flow options are for the Spartan-3E's open-flow.mjs only`); failed++; names.pop(); continue; }
+    const asBuilt = opts.join(' ') === '--as-built';
+    if (opts.length && !asBuilt) { console.log(`${name}: open-flow options are for the Spartan-3E's open-flow.mjs only (a Spartan-6 takes --as-built)`); failed++; names.pop(); continue; }
     fs.mkdirSync(path.join(work, name));
-    ({ ok, lines } = await openFlowS6(dir, path.join(work, name)));
+    ({ ok, lines } = await openFlowS6(dir, path.join(work, name), asBuilt));
     s6.add(name);
   } else {
     const r = spawnSync(process.execPath, [path.join(ROOT, 'packages/silinx-fpga/research/s3e-route/open-flow.mjs'), dir, path.join(work, name), ...opts], { encoding: 'utf8' });
