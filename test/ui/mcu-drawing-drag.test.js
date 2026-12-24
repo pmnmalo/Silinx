@@ -27,10 +27,10 @@ const drag = (page, mod, key) => page.eval((m, k) => {
   dst.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt }));
   dst.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
 }, mod, key);
-// ctl's row: its key, draggable, the node it is under
+// ctl's row, once it is draggable (a row drawn again is so a moment later, #10319): its key, draggable, the node it is under
 const ctlRow = (page) => page.waitFor(() => {
   const r = document.querySelector('#hier .row[data-module="ctl"]');
-  return r && { key: r.dataset.key, draggable: r.draggable, under: r.closest('ul')?.previousElementSibling?.dataset.key ?? null };
+  return r?.draggable && { key: r.dataset.key, draggable: r.draggable, under: r.closest('ul')?.previousElementSibling?.dataset.key ?? null };
 }, [], { what: 'ctl\'s row' });
 // the module's row's Move to ▸ `place` (a module of a device dropped on the bench's row is a chip of it, not moved: #8219's
 // moves by the menu)

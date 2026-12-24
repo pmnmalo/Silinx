@@ -22,9 +22,6 @@ const mcp = async (name, args) => {
   return r;
 };
 const lang = (page, l) => page.eval(async (x) => (await import('/js/i18n.js')).setLanguage(x), l);
-// the Library's rows: each module's count, its tip
-const libRows = (page) => page.eval(() => [...document.querySelectorAll('#hier .row[data-key="library"] + ul > li > .row[data-module]')]
-  .map((r) => [r.dataset.module, r.querySelector('.mod-uses')?.textContent, r.querySelector('.mod-uses')?.title]));
 
 uiTest('#7531 a Library module the top of two devices and a chip of the bench: ×3, its tip naming each place; Portuguese', E, async (page) => {
   await mcp('new_project', { name: 'Uses7531', start: 'multi' });
@@ -37,11 +34,11 @@ uiTest('#7531 a Library module the top of two devices and a chip of the bench: �
   assert.ok(info.content[0].text.split('\n').includes('  library (lib/, its modules\' uses): bool (bool.bool.json) ×3'), info.content[0].text);
   await page.openProject('Uses7531');
   await page.leftTab('design');
-  // (its rows as they are drawn at last: waited for, the hierarchy drawn again meanwhile on a slow run, #7672)
+  // (its rows as they are drawn at last: waited for, the hierarchy drawn again meanwhile on a slow run, #7672;
+  // never read again in a second call, #10319)
   const rowsAre = (want, what) => page.waitFor((w) => JSON.stringify([...document.querySelectorAll('#hier .row[data-key="library"] + ul > li > .row[data-module]')]
     .map((r) => [r.dataset.module, r.querySelector('.mod-uses')?.textContent, r.querySelector('.mod-uses')?.title])) === w, [JSON.stringify(want)], { what, timeout: 30000 });
   await rowsAre([['bool', '×3', 'Used 3 time(s): top of xc3s250e, top of F2, U1 in bench.circ.json']], 'the Library\'s count');
-  assert.deepEqual(await libRows(page), [['bool', '×3', 'Used 3 time(s): top of xc3s250e, top of F2, U1 in bench.circ.json']]);
   try {
     await lang(page, 'pt');
     await rowsAre([['bool', '×3', 'Usado 3 vez(es): topo de xc3s250e, topo de F2, U1 em bench.circ.json']], 'its tip in Portuguese');
