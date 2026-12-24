@@ -86,6 +86,8 @@ const SAID = [
   ['at 20 ms: the serial port has not sent anything like /OK/ (it has sent "KO")', 'aos 20 ms: a porta série não enviou nada como /OK/ (enviou "KO")'],
   ['at 20 ms: D13 is 0, expected 1', 'aos 20 ms: D13 é 0, esperado 1'],
   ['WARNING: a line', 'AVISO: a line'],
+  ['WARNING: zybo_ps: gcd, in the PL, had not finished when the run ended: started at 0.9 µs, its ap_done still 0 at 2000 µs (a function that never ends, or a run too short)',
+    'AVISO: zybo_ps: gcd, na PL, não tinha terminado quando a simulação terminou: iniciada aos 0.9 µs, o seu ap_done ainda a 0 aos 2000 µs (uma função que nunca termina, ou uma simulação demasiado curta)'],
   ['the project\'s board is not set, not \'basys2\'', 'a placa do projeto não está definida, não é \'basys2\''],
   ['the project\'s top module is \'a\', not \'b\'', 'o módulo de topo do projeto é \'a\', não é \'b\''],
   ['the project has no test bench (its simulation top)', 'o projeto não tem banco de teste (o seu topo de simulação)'],
@@ -137,7 +139,7 @@ test('#9726 each message of the grader in Portuguese; each pattern used by one, 
     used.add(MESSAGES_PT.find(([re]) => re.test(en))[0]);
   }
   assert.deepEqual(MESSAGES_PT.filter(([re]) => !used.has(re)).map(([re]) => re.source), []);
-  const dirs = [['core', /^(grade(?!-text).*|labs-check|verify)\.js$/], ['server', /^grade.*\.js$/]];
+  const dirs = [['core', /^(grade(?!-text).*|labs-check|verify|zynq-pl-slaves)\.js$/], ['server', /^grade.*\.js$/]];
   const code = dirs.flatMap(([d, re]) => fs.readdirSync(d).filter(f => re.test(f)).map(f => fs.readFileSync(`${d}/${f}`, 'utf8'))).join('\n').replace(/\\'/g, '\'');
   for (const [re] of MESSAGES_PT) {
     // (the pattern's longest run of plain words)
