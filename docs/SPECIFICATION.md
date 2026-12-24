@@ -1494,7 +1494,8 @@ PIC16F877A is a device of the bench, on the PICDEM 2 Plus (`picdem2plus`), and t
   S1 to S3, `R16` (0 to 1) and `TC74` (°C) by `controls` and says what the board shows. Its cables are the USART's
   UART, to the RS-232 connector's pins, and the MSSP's I²C as the master.
 - **The PICDEM 4 on the bench** (`core/bench-emu-picdem4.js`, #10068): its part has the prototype area's column J15, a hole for
-  each of the PIC16F628A's 16 pins at 5 V (OSC2 its RA6, OSC1 its RA7), and the +5V and GND, which power the breadboard.
+  each of the PIC16F628A's 16 pins at 5 V (OSC2 its RA6, OSC1 its RA7), and the +5V and GND, which power the breadboard,
+  numbered 1 to 18 from RB0 as its schematic has them.
   Drawn as the dark blue board of 2003, the device in its socket of 18 pins, the other sockets empty and the parts it comes
   without as their holes; Microchip's logo and name are left out. Its eight LEDs, S1 to S3 and its four potentiometers are
   live in Try it; the MCP's `simulate` sets `S1` to `S3`, `R33`, `R34`, `R15` and `R12` (0 to 1) by `controls`. Its LCD's
