@@ -14,11 +14,11 @@ const pinsOf = (board, res) => board.resources.find((r) => r.name === res)?.pins
 const has = (board, res) => board.resources.some((r) => r.name === res);
 const silk = (x, y, t, size = 9, more = {}) => text(x, y, t, { size, fill: INK, ...more });
 // a Pmod (2 x 6 right-angle header) on the top edge, its pins on the board under it, on the circuit's grid (pmodPads:
-// pins 1–6 left to right in the outer row); its name right of it
+// pins 1–6 left to right in the row away from the edge, #10440); its name right of it, GND and VCC under pins 5 and 6, as on the board (its manual's photo)
 const pmodTop = (id, name) => {
   const at = ARTY_A7_PMODS[id], xc = gridXY(A, at.dx, at.dy)[0] + 2.5 * A.pitch;
   return `<rect x="${xc - 60}" y="12" width="120" height="70" rx="2" fill="${INK}"/>` + pmodPads(A, at)
-    + silk(xc + 74, 16, name, 10, { anchor: 'start' }) + silk(xc + 20, 128, 'GND VCC', 6);
+    + silk(xc + 74, 16, name, 10, { anchor: 'start' }) + silk(xc + 1.5 * A.pitch, 128, 'GND', 6) + silk(xc + 2.5 * A.pitch, 128, 'VCC', 6);
 };
 // a header: n sockets by rows, at the board's 0.1 inch (its pitch)
 const header = (x, y, n, rows = 1, p = A.pitch) => `<rect x="${x}" y="${y}" width="${n * p}" height="${rows * p}" rx="1" fill="${INK}"/>`

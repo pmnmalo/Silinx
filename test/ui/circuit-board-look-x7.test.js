@@ -75,21 +75,25 @@ uiTest('#6602 Circuit editor: the Basys 3, the Nexys A7 and the Arty Z7 drawn as
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 180000 });
 
-uiTest('#9710 Circuit editor: a circuit saved when the Basys 3\'s JA1 was drawn elsewhere: opened, its wire on JA1 where the board has it, no message', E, async (page) => {
-  // (the format before: no `pinout`, the wire's end where JA1 was, the top of the outer column)
-  const old = { ...newCircuit('old'), parts: [{ id: 'F1', type: 'fpga-basys3', x: 30, y: 10 }], wires: [{ id: 'w1', points: [[30, 10], [20, 10]], color: 'blue' }] };
+uiTest('#9710 #10440 Circuit editor: a circuit saved when the Basys 3\'s JA1 and the Zybo Z7\'s JE1 were drawn elsewhere: opened, its wires on them where the boards have them, no message', E, async (page) => {
+  // (the format before: no `pinout`, the wires' ends where JA1 was, the top of the outer column, and JE1, the left of the outer row)
+  const old = { ...newCircuit('old'), parts: [{ id: 'F1', type: 'fpga-basys3', x: 30, y: 10 }, { id: 'F2', type: 'fpga-zybo-z7', x: 100, y: 40 }],
+    wires: [{ id: 'w1', points: [[30, 10], [20, 10]], color: 'blue' }, { id: 'w2', points: [[100, 40], [100, 50]], color: 'blue' }] };
   await makeProject(env, { name: 'CircX7old', top: '', files: { 'bench.circ.json': JSON.stringify(old, null, 2) } });
   await page.openProject('CircX7old');
   await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
-  await page.waitFor((ed) => document.querySelectorAll(`${ed} .circ-canvas .circ-board-art`).length === 1, [ED], { what: 'the board drawn' });
-  assert.deepEqual(await page.eval(() => window.Silinx.active.circuitEditor.getModel().wires.map((w) => w.points)), [[[31, 15], [20, 10]]]);
-  // the wire drawn from the pin 1 (JA1), the pin on the drawing's pad
-  const [pin, end] = await page.eval((ed) => {
-    const r = document.querySelector(`${ed} [data-id=F1] .circ-pin`).getBoundingClientRect(), p = document.querySelector(`${ed} [data-id=w1] path, ${ed} path[data-id=w1]`);
-    const q = p.getPointAtLength(0).matrixTransform(p.getScreenCTM());
-    return [[r.left + r.width / 2, r.top + r.height / 2], [q.x, q.y]];
-  }, ED);
-  assert.ok(Math.hypot(pin[0] - end[0], pin[1] - end[1]) < 1, `${pin} ${end}`);
-  assert.deepEqual(await unmatched(page, 'F1'), []);
+  await partsView(page);   // (two boards: a multi-device project's bench)
+  await page.waitFor((ed) => document.querySelectorAll(`${ed} .circ-canvas .circ-board-art`).length === 2, [ED], { what: 'the boards drawn' });
+  assert.deepEqual(await page.eval(() => window.Silinx.active.circuitEditor.getModel().wires.map((w) => w.points)), [[[31, 15], [20, 10]], [[105, 39], [100, 50]]]);
+  // each wire drawn from its board's pin 1 (JA1, JE1), the pin on the drawing's pad
+  for (const [board, wire] of [['F1', 'w1'], ['F2', 'w2']]) {
+    const [pin, end] = await page.eval((ed, f, w) => {
+      const r = document.querySelector(`${ed} [data-id=${f}] .circ-pin`).getBoundingClientRect(), p = document.querySelector(`${ed} [data-id=${w}] path, ${ed} path[data-id=${w}]`);
+      const q = p.getPointAtLength(0).matrixTransform(p.getScreenCTM());
+      return [[r.left + r.width / 2, r.top + r.height / 2], [q.x, q.y]];
+    }, ED, board, wire);
+    assert.ok(Math.hypot(pin[0] - end[0], pin[1] - end[1]) < 1, `${board} ${pin} ${end}`);
+    assert.deepEqual(await unmatched(page, board), []);
+  }
   assert.deepEqual(await warnings(page), []);
 });

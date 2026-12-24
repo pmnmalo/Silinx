@@ -8,8 +8,8 @@ import { BOARD_ART, ATLYS_PMODS } from '/core/circuit-boards.js';
 // them (#6607: core/circuit-boards.js)
 const A = BOARD_ART.atlys, { w: W, h: H } = A, BW = 860;
 const pinsOf = (board, res) => board.resources.find((r) => r.name === res)?.pins ?? [];
-// a Pmod's pads along the bottom edge, where the circuit's part has its pins (pmodPads: pins 1–6 left to right in the
-// outer row)
+// a Pmod's pads along the bottom edge, where the circuit's part has its pins (pmodPads: pins 1–6 right to left in the
+// row away from the edge, #10440)
 const pmodBottom = (id) => pmodPads(A, ATLYS_PMODS[id]);
 const microUsb = (y) => `<rect x="0" y="${y}" width="34" height="26" rx="3" fill="#c3c7cd" stroke="#6b7079"/><rect x="0" y="${y + 8}" width="24" height="10" rx="2" fill="#55595f"/>`;
 // an HDMI connector on the top edge, its opening up; on the left edge, its opening left

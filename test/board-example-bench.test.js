@@ -216,9 +216,10 @@ test('#10324 a bench the user changed is kept on the new board, its wires left w
 
 test('#10324 set_design_properties, the constraints kept: the bench kept too, its wires said', async () => {
   await call('new_project_from_example', { name: 'Keep', example: 'blinky-fpga', board: 'arty-s7' });
+  // (of the 15 ends on the Arty S7's Pmods, the 8 on their pins 1–6's row, where the Zybo Z7 has none, #10440)
   const parts = (await bench('Keep')).parts.slice(1), r = await call('set_design_properties', { project: 'Keep', board: 'zybo-z7' });
   assert.deepEqual((await bench('Keep')).parts.slice(1), parts);
-  assert.ok(warned(r.text).some((l) => /^WARNING: its bench bench\.circ\.json: its Digilent Arty S7 the Digilent Zybo Z7 now, where it was; 7 wire end\(s\) no longer on one of its pins$/.test(l)), r.text);
+  assert.ok(warned(r.text).some((l) => /^WARNING: its bench bench\.circ\.json: its Digilent Arty S7 the Digilent Zybo Z7 now, where it was; 8 wire end\(s\) no longer on one of its pins$/.test(l)), r.text);
 });
 
 test('#10324 made again, the device\'s settings and the bench\'s language kept; the language alone changed, the bench as it was', async () => {

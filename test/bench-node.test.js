@@ -23,7 +23,7 @@ test('a microcontroller\'s firmware and Python firmware, an FPGA\'s variant, PS 
   r = setNodeProps(r.model, 'A1', { runtime: 'micropython' });
   assert.equal('runtime' in r.model.parts[0], false);
   r = setNodeProps(bench(), 'F1', { variant: '20', ps: 'zybo/ps/main.c', module: '' });
-  assert.deepEqual(r.model.parts[1], { id: 'F1', type: 'fpga-zybo-z7', x: 0, y: 0, label: 'zybo', variant: '20', ps: 'zybo/ps/main.c' });
+  assert.deepEqual(r.model.parts[1], { id: 'F1', type: 'fpga-zybo-z7', x: 0, y: 0, label: 'zybo', variant: '20', ps: 'zybo/ps/main.c', pinout: 2 });
   const sys = benchModelOf(normalizeCircuit(r.model), { defOf: partDef });
   assert.deepEqual(sys.nodes.find((n) => n.id === 'zybo'), { id: 'zybo', kind: 'fpga', module: null, board: 'zybo-z7', variant: '20', ps: 'zybo/ps/main.c', lang: 'vhdl', interfaces: [], x: 0, y: 0 });
   // (the other parts as they were)
@@ -57,7 +57,7 @@ test('a Zynq\'s PS clocks and a board\'s USB id on its part: merged, removed, re
   const b = () => normalizeCircuit({ name: 'bench', parts: [{ id: 'A1', type: 'arduino-uno', label: 'uno' }, { id: 'F1', type: 'fpga-zybo-z7', label: 'zybo' }, { id: 'F2', type: 'fpga-basys2', label: 'b2' }], wires: [] });
   let r = setNodeProps(b(), 'F1', { psClocks: { fclk0: 100e6 } });
   r = setNodeProps(r.model, 'F1', { psClocks: { cpu: 333.333e6 } });
-  assert.deepEqual(r.model.parts[1], { id: 'F1', type: 'fpga-zybo-z7', x: 0, y: 0, label: 'zybo', psClocks: { cpu: 333333000, fclk0: 100000000 } });
+  assert.deepEqual(r.model.parts[1], { id: 'F1', type: 'fpga-zybo-z7', x: 0, y: 0, label: 'zybo', psClocks: { cpu: 333333000, fclk0: 100000000 }, pinout: 2 });
   assert.deepEqual(r.node.psClocks, { cpu: 333333000, fclk0: 100000000 });
   // (each removed: its board's again, none written)
   r = setNodeProps(r.model, 'F1', { psClocks: { fclk0: null, cpu: null } });

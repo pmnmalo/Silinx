@@ -14,7 +14,7 @@ const pinsOf = (board, res) => board.resources.find((r) => r.name === res)?.pins
 const tag = (x, y, t, size = 9) => `<rect x="${x - t.length * size * 0.36 - 5}" y="${y - size - 2}" width="${t.length * size * 0.72 + 10}" height="${size + 7}" fill="#141414"/>`
   + text(x, y + 1, t, { size, fill: '#fff' });
 // a Pmod (2 x 6 right-angle header) on the top edge, its pins on the board under it, on the circuit's grid (pmodPads:
-// pins 1–6 left to right in the outer row)
+// pins 1–6 left to right in the row away from the edge, #10440)
 const pmodTop = (id, name) => {
   const at = ARTY_Z7_PMODS[id], xc = gridXY(A, at.dx, at.dy)[0] + 2.5 * A.pitch;
   return `<rect x="${xc - 66}" y="0" width="132" height="82" rx="2" fill="#141414"/>` + pmodPads(A, at)

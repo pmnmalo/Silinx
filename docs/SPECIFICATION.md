@@ -3416,7 +3416,8 @@ breadboard's channel, its pins 1–20 and 40–21 0.7 inch apart; `web/js/emulat
 LEDs, buttons, chips and sockets of the Picos, the ESP32 DevKits, the Uno, the Nano and the Nucleo drawn where their makers'
 photos and drawings have them, #9766, #9767, #9768, #9769, `test/board-art-makers.test.js`), the Basys2, the Nexys2, the
 Zybo Z7 (#6433: its Pmods JE, JD and JC along its
-bottom edge, the XADC's JA on its right edge, `ZYBO_PMODS`), the Basys 3 and the Nexys A7 (#6602: their Pmods on their left
+bottom edge, the XADC's JA on its right edge, `ZYBO_PMODS`; a Digilent board's Pmods' pins, the Nexys2's but, as its manual's figure and
+the Pmod Interface Specification have them, #10440: pins 1–6 the row away from the edge, pin 1 at the right seen from outside), the Basys 3 and the Nexys A7 (#6602: their Pmods on their left
 and right edges, the Basys 3's JXADC too; #9710, as Digilent's photos show them: pins 1–6 the column away from the edge, 7–12
 the one by it, pin 1 at the top on the right edge and at the bottom, under 3V3 and GND, on the left one) the Arty Z7 (its JA and JB along its top edge), the Nexys3
 (#6607: its JA..JD along its top edge) the Atlys (its one Pmod along its bottom edge), the

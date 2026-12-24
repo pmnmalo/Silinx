@@ -88,7 +88,8 @@ uiTest('#10324 Design Properties: an example\'s bench made again with its new bo
   await set('No');
   await settled(page);
   assert.deepEqual(saved('DpUi').parts.slice(1), was.parts.slice(1));
-  assert.deepEqual((await warnings(page)).filter((l) => /bench/.test(l)), ['its bench bench.circ.json: its Digilent Arty S7 the Sipeed Tang Nano 20K now, where it was; 6 wire end(s) no longer on one of its pins']);
+  // (of the 15 ends on the Arty S7's Pmods, the 8 on their pins 1–6's row, where the Tang Nano 20K has none, #10440)
+  assert.deepEqual((await warnings(page)).filter((l) => /bench/.test(l)), ['its bench bench.circ.json: its Digilent Arty S7 the Sipeed Tang Nano 20K now, where it was; 8 wire end(s) no longer on one of its pins']);
 });
 
 uiTest('#10324 Change…: an example\'s bench made again for its new board, the dialog saying no wire lost; one Undo takes both back', E, async (page) => {

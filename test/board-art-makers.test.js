@@ -149,3 +149,12 @@ test('#10123 the processor boards the bench draws on first use are those of the 
   const own = BOARD_PARTS.filter((d) => !BOARDS.some((b) => b.id === d.board) && !boardArtLoaded(d)).map((d) => d.art ?? d.board);
   assert.deepEqual([...new Set(own)].sort(), Object.keys(ON_FIRST_USE).sort());
 });
+
+test('#10440 the Arty A7: GND and VCC written under its Pmods\' pins 5 and 6, as its manual\'s photo has them', async () => {
+  const { resolveBoard } = await import('../core/devices.js');
+  const [art] = await boardDrawing('arty-a7'), a = BOARD_ART['arty-a7'], svg = art(resolveBoard('arty-a7'));
+  const xs = (name) => [...svg.matchAll(new RegExp(`<text x="([\\d.]+)" y="128"[^>]*>${name}<`, 'g'))].map((m) => Math.round((+m[1] - a.pin1[0]) / a.pitch * 100) / 100);
+  const pin = (n) => BOARD_PARTS.find((d) => d.board === 'arty-a7').pins.filter((p) => p.no === n).map((p) => p.dx);
+  assert.deepEqual([xs('GND'), xs('VCC')], [pin(5), pin(6)]);
+  assert.equal(xs('GND').length, 4);
+});

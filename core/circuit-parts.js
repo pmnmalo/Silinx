@@ -253,13 +253,18 @@ export function onboardPoints(m) {
   return out;
 }
 
-/** The version of the places of a board's pins a part is written with (`pinout`): 2 since #9710, whose board's Pmods' pins
- *  moved (their `was`); a part without it was saved before. */
+/** The version of the places of a board's pins a part is written with (`pinout`): 2 since #9710 (and #10440, more
+ *  boards'), whose board's Pmods' pins moved (their `was`); a part without it was saved before. */
 export const PINOUT = 2;
 const movedBoard = (d) => !!d?.pins?.some((p) => p.was);
-/** The part with its board's pins where they are now (#9710): `pinout` on one whose board's pins moved, else as it is. A
- *  part placed by the code with wires already on its pins says so. */
-export const withPinout = (part) => (movedBoard(partDefOf(part)) ? { ...part, pinout: PINOUT } : part);
+/** The part with its board's pins where they are now (#9710): `pinout` on one whose board's pins moved, on no other (a
+ *  board changed for one whose pins did not move, #10440). A part placed by the code with wires already on its pins says so. */
+export const withPinout = (part) => {
+  if (movedBoard(partDefOf(part))) return { ...part, pinout: PINOUT };
+  if (!('pinout' in part)) return part;
+  const { pinout, ...rest } = part;
+  return rest;
+};
 
 /** The pins that moved (#9710) of the circuit `m`'s parts saved before: Map('x,y' where each was → [x, y] where it is),
  *  turned with its part: where a saved wire's end goes, its connection kept. */
