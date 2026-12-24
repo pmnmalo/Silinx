@@ -27,8 +27,17 @@ async function pick(page, item) {
   await page.waitForSelector('body > .menu-popup');
   await page.click('body > .menu-popup .mi', { text: item });
 }
-// the Library's rows: each module's name and its uses' count
-const libRows = (page) => page.eval(() => [...document.querySelectorAll('#hier .row[data-key="library"] + ul > li > .row[data-module]')].map((r) => `${r.dataset.module} ${r.querySelector('.mod-uses')?.textContent}`));
+// the Library's rows: each module's name, its uses' count and their tip
+const libRows = (page) => page.eval(() => [...document.querySelectorAll('#hier .row[data-key="library"] + ul > li > .row[data-module]')]
+  .map((r) => { const u = r.querySelector('.mod-uses'); return `${r.dataset.module} ${u?.textContent}: ${u?.title}`; }));
+// the Library's rows waited for as `want`, in one call to the page (#10319: a tree drawn again has its rows at once and their
+// uses a moment later, so uses waited for and then read in a second call may be gone); what they are when they never come
+async function libRowsAre(page, want) {
+  try {
+    await page.waitFor((w) => JSON.stringify([...document.querySelectorAll('#hier .row[data-key="library"] + ul > li > .row[data-module]')]
+      .map((r) => { const u = r.querySelector('.mod-uses'); return `${r.dataset.module} ${u?.textContent}: ${u?.title}`; })) === w, [JSON.stringify(want)], { what: `the Library's rows: ${want.join('; ')}`, timeout: 30000 });
+  } catch (e) { assert.deepEqual(await libRows(page), want); throw e; }
+}
 // the tree's rows from the project's: each one's label, greyed or not, its depth
 const rows = (page) => page.eval(() => [...document.querySelectorAll('#hier .row')].map((r) => {
   let d = 0;
@@ -42,7 +51,8 @@ uiTest('#7429 one tree: the Library\'s row with its modules\' uses, the device\'
   await env.server.api('POST', '/api/projects/OneTree/rename', { from: 'basys2/src/debounce.v', to: 'lib/debounce.v' });
   await page.openProject('OneTree');
   await page.leftTab('design');
-  await page.waitFor(() => document.querySelector('#hier .row[data-key="library"]') && document.querySelector('#hier .mod-uses'), [], { what: 'the Library\'s row', timeout: 30000 });
+  await page.waitFor(() => document.querySelector('#hier .row[data-key="library"]'), [], { what: 'the Library\'s row', timeout: 30000 });
+  await libRowsAre(page, ['debounce ×4: Used 4 time(s): dbR in pong, dbL in pong, db1 in pong, db2 in pong']);
   assert.equal(await page.eval(() => document.querySelector('#mods, .mods-section, .design-divider')), null, 'no Modules panel');
   // (the project's row, the device's under it: its top's tree, then spare, greyed; the Library's last)
   const r = await rows(page);
@@ -50,8 +60,6 @@ uiTest('#7429 one tree: the Library\'s row with its modules\' uses, the device\'
   assert.deepEqual([r[0], ...r.slice(-2)], ['OneTree', '  Library', '    debounce']);
   assert.ok(r.includes('    spare (unused)'), r.join('\n'));
   assert.ok(r.some((x) => /^ {4}pong$/.test(x)), r.join('\n'));
-  assert.deepEqual(await libRows(page), ['debounce ×4']);
-  assert.equal(await page.eval(() => document.querySelector('#hier .row[data-key="library"] + ul .mod-uses').title), 'Used 4 time(s): dbR in pong, dbL in pong, db1 in pong, db2 in pong');
   // (its [Add Source]: the device row's, New Source in lib/)
   const look = (q) => page.eval((s) => { const b = document.querySelector(s), c = getComputedStyle(b); return [b.className, b.parentElement.className, b.textContent, c.backgroundColor, c.color, c.fontSize]; }, q);
   assert.deepEqual(await look('#hier .row[data-key="library"] .row-tag[data-tag=add]'), await look('#hier .row[data-key="device"] .row-tag[data-tag=add]'));
@@ -73,9 +81,8 @@ uiTest('#7429 one tree: the Library\'s row with its modules\' uses, the device\'
   try {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
     await page.waitFor(() => document.querySelector('#hier .row[data-key="library"] .lbl')?.textContent === 'Biblioteca', [], { what: 'Biblioteca' });
-    // (the tree drawn again in Portuguese: its Library's list may come after its row's label, #8284)
-    await page.waitFor(() => /^Usado /.test(document.querySelector('#hier .row[data-key="library"] + ul .mod-uses')?.title ?? ''), [], { what: 'the Library\'s uses in Portuguese' });
-    assert.equal(await page.eval(() => document.querySelector('#hier .row[data-key="library"] + ul .mod-uses').title), 'Usado 4 vez(es): dbR em pong, dbL em pong, db1 em pong, db2 em pong');
+    // (the tree drawn again in Portuguese: its Library's uses come after its row's label, #8284)
+    await libRowsAre(page, ['debounce ×4: Usado 4 vez(es): dbR em pong, dbL em pong, db1 em pong, db2 em pong']);
     await drop(page, 'sevenseg', '#hier .row[data-key="project"]');
     await page.waitConsole(/^sevenseg: o seu chip virtual U2 colocado na bancada$/m);
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
@@ -139,8 +146,7 @@ uiTest('#7429 a Library module\'s uses: the instances a top uses; a module no to
     'xc3s250e/src/top.vhd': V('top', 'u1 : entity work.leaf port map (a => a, y => open);\nu2 : entity work.leaf port map (a => a, y => y);'),
     'xc3s250e/src/orphan.vhd': V('orphan', 'u3 : entity work.leaf port map (a => a, y => y);') } });
   await page.openProject('ModsUsed');
-  await page.waitFor(() => document.querySelector('#hier .row[data-key="library"] + ul .mod-uses'), [], { what: 'its Library', timeout: 30000 });
-  assert.deepEqual(await libRows(page), ['leaf ×2']);
+  await libRowsAre(page, ['leaf ×2: Used 2 time(s): u1 in top, u2 in top']);
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#hier .row.unused')].map((r) => r.dataset.module)), ['orphan']);
   await makeProject(env, { name: 'ModsAdd', top: 'top', files: { 'xc3s250e/src/top.sch.json': JSON.stringify(adderDoc()) } });
   await page.openProject('ModsAdd');
