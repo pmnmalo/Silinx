@@ -474,7 +474,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   would change; what has no VHDL of the same value is refused, with its line. A value's low bits are taken from its
   vector's own range: `b[7:3]` given to 4 bits is `b(6 downto 3)`, a `[0:7]` vector `r(4 to 7)` (#9878).
 * **A Verilog `case` translated to VHDL** (#9781, #9982) compares its selector and its items at the width and the sign of all
-  of them (IEEE 1364-2005 9.5). One whose items are all constant is a VHDL `case`. One with an item that VHDL has no choice
+  of them (IEEE 1364-2005 9.5). One on a condition, a reduction's or a comparison's (`case (&a)`, `case (a > 2)`, #10254), is
+  an `if` / `else`: once compared with both 1 and 0 the second is the `else`, so that no latch is made.
+  Another whose items are all constant is a VHDL `case`. One with an item that VHDL has no choice
   for, a signal or an expression of signals (the one-hot `case (1'b1)`) or a loop's variable, or, of a `casez` or `casex`,
   don't-care bits, is an `if` / `elsif` chain in the items' order: the first that matches is taken, an item's expressions
   are joined with `or`, and `default` is the last `else` wherever it is written. A match is `===`: vectors are compared as

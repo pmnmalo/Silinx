@@ -358,6 +358,8 @@ function unaryH(cx, e, want, k) {
   switch (e.o) {
     case '!': return { c: `not ${wrap(toBool(a), P.misc + 1)}`, p: P.misc, t: 'bool' };
     case '~':
+      // (its bits above the lowest are set, as ~^'s: #10254)
+      if (a.t === 'bool' && want > 1) return cannot('~ of a condition in an expression of more than one bit', e);
       if (a.t === 'bool') return { c: `not ${wrap(a, P.misc + 1)}`, p: P.misc, t: 'bool' };
       if (a.t === 'lit' && want > a.w) { const bits = k.s ? a.bits.padStart(want, a.bits[0]) : fit(a.bits, want); a = { ...a, bits, w: want }; }
       if (a.t === 'lit') return atom(bitString(a.bits.replace(/[01]/g, b => (b === '1' ? '0' : '1'))), 'lit', { bits: a.bits.replace(/[01]/g, b => (b === '1' ? '0' : '1')), w: a.w, s: a.s });
