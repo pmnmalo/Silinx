@@ -15,6 +15,7 @@ import { NOT_SIMULATED } from './lib/not-simulated.js';
 import { emuActions, displayText } from './lib/emu-actions.js';
 import { boardArtOf } from '../ui/try-device.js';
 import { same } from './lib/project-session.js';
+import { consoleCount } from './lib/project-actions.js';
 
 const FILE = 'test/usability/bench-run.test.js';
 let env;
@@ -120,7 +121,12 @@ uiTest('usability: bench: uart-two-fpga tried on its bench: the sender\'s BTN0, 
   const [paused] = await s.trs(['Try it: bench: paused at 0 s.']);
   const PAUSED = new RegExp(`^${paused.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace('0 s', '\\d+(\\.\\d+)? s')}$`);
   await s.act('⏸ Pause', {}, () => b.tryButton('⏸ Pause'), { changes: false, lines: [PAUSED] });
-  await s.act('⟲ Power cycle', {}, async () => { await b.tryButton('⟲ Power cycle'); await b.tryButton('▶ Run'); }, {
+  // (its netlists compiled again by Yosys: the run's last line waited for, which a busy computer writes seconds after, as #9179)
+  await s.act('⟲ Power cycle', {}, async () => {
+    const from = await consoleCount(page), [last] = await s.trs([RAN.at(-1)]);
+    await b.tryButton('⟲ Power cycle'); await b.tryButton('▶ Run');
+    await page.waitFor((k, l) => [...document.querySelectorAll('#console-log .ln')].slice(k).some((x) => x.textContent === l), [from, last], { what: 'the bench running again', timeout: 120000 });
+  }, {
     changes: false, lines: ['Try it: bench: compiling…', ...RAN],
     expect: async () => { same(await until({ leds: '00000000', display: '00.00' }), { leds: '00000000', display: '00.00' }, 'the receiver after its power cycle: no byte'); },
   });
