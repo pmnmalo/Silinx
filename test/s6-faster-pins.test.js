@@ -103,13 +103,13 @@ endmodule`);
   assert.deepEqual([...none.after], [...none.before]);
 });
 
-test('LUTs whose pins have a meaning keep them: a RAM\'s, a shift register\'s; A6 under an O5', { timeout: 300000 }, async () => {
+test('LUTs whose pins have a meaning keep them: a RAM\'s, a shift register\'s; A6 under an O5; a path through a RAM\'s read made faster by the other LUTs on it', { timeout: 300000 }, async () => {
   const nl = await s6Verilog(`module m(input clk, input [7:0] d, output reg [7:0] y);
   reg [7:0] mem [0:31]; reg [4:0] a = 0; reg [15:0] s = 0; reg [7:0] t = 0;
   always @(posedge clk) begin a <= a + 5'd3; mem[a] <= d ^ t; s <= {s[14:0], t[0] ^ d[1]}; t <= mem[a ^ {t[1:0], 3'b0}] + {7'b0, s[15]}; y <= t ^ {8{s[15]}}; end
 endmodule`);
   const x = await routed(s6Phys(nl, [['clk', 'V10'], ...NEXYS3_SW.map((l, i) => [`d<${i}>`, l]), ...NEXYS3_LD.map((l, i) => [`y<${i}>`, l])].map(([n, l]) => `NET "${n}" LOC = "${l}" ;`).join('\n')));
-  const out = again(fasterPinsS6(x, device, { allow: known }).design);
+  const r = fasterPinsS6(x, device, { allow: known }), out = again(r.design);
   same(x, out);
   const value = (i, a) => { const v = i.cfg.find(c => c.attr === a)?.value; return v && v !== '#OFF' ? v : null; };
   const pinsOf = d => { const m = new Map(); for (const n of d.nets) for (const p of n.inpins) m.set(`${p.inst} ${p.pin}`, n.name); return m; };
@@ -121,6 +121,13 @@ endmodule`);
     else if (value(i, `${l}5LUT`)) { pairs++; assert.equal(b.get(`${i.name} ${l}6`), a.get(`${i.name} ${l}6`), `${i.name} ${l}6`); }
   }
   assert.ok(rams > 0 && pairs > 0, `${rams} RAMs, ${pairs} pairs`);
+  // the slowest path reads a RAM (timed since #9905): the pins that changed on it are other LUTs'
+  const was = analyzeTimingS6(x, device), insts = new Map(x.insts.map(i => [i.name, i])), into = was.clocks[0].path.filter(p => p.kind === 'net' && /^[A-D][1-6]$/.test(p.pin));
+  const isRam = p => !!value(insts.get(p.inst), `${p.pin[0]}6RAMMODE`), other = into.filter(p => a.get(`${p.inst} ${p.pin}`) !== b.get(`${p.inst} ${p.pin}`));
+  assert.ok(into.some(isRam), 'a RAM read on the slowest path');
+  assert.ok(other.length > 0 && !other.some(isRam), other.map(p => `${p.inst} ${p.pin}`).join(', '));
+  assert.ok(analyzeTimingS6(out, device).period < 0.95 * was.period);
+  assert.ok(r.pins > 0);
 });
 
 test('a design with no clock: nothing to make faster', { timeout: 300000 }, async () => {
