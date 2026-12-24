@@ -216,18 +216,26 @@ export function folderStore(root) {
       p.files[path] = typeof text === 'string' ? text : textOf(text);   // (its bytes, #9291: read as any file's)
       return { converted };
     }),
-    // (trash: copied to <folder>/.trash/<name>-<time>/<path> first, as the server does, #3364 -> that path)
-    removePath: (name, path, { trash = false } = {}) => locked(name, async () => {
+    // (trash: copied to <folder>/.trash/<name>-<time>/<path> first, as the server does, #3364 -> that path. held(bytes), for
+    // one deleted for good: a file that has no room there, a full disk's, is deleted with its bytes given instead, #9761)
+    removePath: (name, path, { trash = false, held = null } = {}) => locked(name, async () => {
       const p = await get(name);
       const e = await entryAt(await projectDir(name), path);
       let trashed = null;
       if (e && trash) {
-        const stamp = `${name}-${Date.now()}`, bin = await root.getDirectoryHandle('.trash', { create: true });
-        let base = stamp;
-        for (let i = 2; await bin.getDirectoryHandle(base).then(() => true, () => false); i++) base = `${stamp}-${i}`;
-        trashed = `.trash/${base}/${cleanPath(path)}`;
-        try { await copyEntry(e, await bin.getDirectoryHandle(base, { create: true }), path); } catch (err) { await store.dropTrash(trashed); throw err; }
-        await emptyTrash(bin);
+        try {
+          const stamp = `${name}-${Date.now()}`, bin = await root.getDirectoryHandle('.trash', { create: true });
+          let base = stamp;
+          for (let i = 2; await bin.getDirectoryHandle(base).then(() => true, () => false); i++) base = `${stamp}-${i}`;
+          trashed = `.trash/${base}/${cleanPath(path)}`;
+          await copyEntry(e, await bin.getDirectoryHandle(base, { create: true }), path);
+          await emptyTrash(bin);
+        } catch (err) {
+          if (trashed) await store.dropTrash(trashed);
+          if (!held || e.handle.kind === 'directory') throw err;
+          held(new Uint8Array(await (await e.handle.getFile()).arrayBuffer()));
+          trashed = null;
+        }
       }
       if (e) {
         try { await e.dir.removeEntry(e.name, { recursive: true }); } catch (err) {

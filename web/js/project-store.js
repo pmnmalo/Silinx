@@ -686,14 +686,15 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
       path = notDescriptor(await spelled(p, cleanPath(path)));
       writable(name, p, path);
       // (core/project-move.js, as the local server's)
-      let aside = null;
+      let aside = null, bytes = null;
       const was = Object.fromEntries(Object.entries(p.files).filter(([f]) => under(f, path)));
       const trashed = await deleteIn({
         fail: refusal,
         there: f => p.files[f] != null, text: f => p.files[f],
-        remove: async f => { aside = await S().removePath(name, f, { trash: true }) || null; return trash ? aside : null; },
-        // (from the folder's .trash; the browser's storage has none: as they were read)
+        remove: async f => { aside = await S().removePath(name, f, { trash: true, held: trash ? null : b => { bytes = b; } }) || null; return trash ? aside : null; },
+        // (from the folder's .trash, or its bytes when it had no room there; the browser's storage has none: as they were read)
         putBack: async () => {
+          if (bytes) { await S().writeFile(name, path, bytes, { over: null }); return; }
           if (S().untrash) { if (aside) await S().untrash(name, aside, path); return; }
           for (const [f, t] of Object.entries(was)) await S().writeFile(name, f, t);
         },

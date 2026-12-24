@@ -1061,7 +1061,9 @@ bench is as it was when `silinx.json` could not be written; what was renamed or 
 that nothing was changed, or names what could not be taken back. In the folder the user picks a move is a copy and a removal:
 the original is removed only when its copy was written and read back the same; one half removed is made whole again from its
 copy; when that fails too, the copy is kept and the error says where. A file deleted for good is held in the `.trash` until
-`silinx.json` is written; one that cannot be removed from there goes with the trash's old ones.
+`silinx.json` is written; one that cannot be removed from there goes with the trash's old ones. In the folder the user picks,
+where holding it is a copy, a file that cannot be copied (a full disk) is deleted all the same, its bytes held in memory
+until then; a folder, or a file deleted to the `.trash`, is refused and stays.
 
 ## Files changed outside Silinx
 
