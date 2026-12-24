@@ -680,6 +680,6 @@ export function ownVector(E, items, signed, loc) {
     const r = c.range ? evalRange(E, c.range) : null;
     return r ? (r.isNull ? [] : [r.left, r.right]) : [V.toNum(constOf(E, bindExpr(E, c, null, loc), loc))];
   });
-  const left = Math.min(...at), right = Math.max(...at);
+  const left = at.reduce((m, i) => Math.min(m, i), Infinity), right = at.reduce((m, i) => Math.max(m, i), -Infinity);
   return at.length ? { ...vecT(right - left + 1, signed), left, right, desc: false } : vecT(0, signed);
 }

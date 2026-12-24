@@ -739,7 +739,7 @@ function constParts(n) {
     default: {
       const parts = [];
       for (const key of ['a', 'b', 'c', 'base', 'index', 'left', 'right', 'start', 'count']) if (n[key] && typeof n[key] === 'object' && n[key].k) parts.push(n[key]);
-      for (const key of ['parts', 'elems', 'args']) if (n[key]) parts.push(...n[key]);
+      for (const key of ['parts', 'elems', 'args']) if (n[key]) for (const x of n[key]) parts.push(x);   // (an aggregate of a memory's words: too many for one call, #10356)
       return parts;
     }
   }
