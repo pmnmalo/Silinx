@@ -165,6 +165,14 @@ the check compares nothing with it. The bench's check reads a board's pins there
 (`core/circuit-boards.js`), named and numbered as its documents have them, each saying whether it is wired as a Pmod; one
 with no name (an Uno's headers) is not listed, one whose numbering no source gives has none.
 
+Which pins of a 3.3 V processor board take 5 V is there too, pin by pin and not by chip, from the chip's data sheet,
+named with the condition it gives (`tolerance`): the PIC24's by its table of input levels, as digital inputs; the Pico
+2's GP0 to GP25, while the board is powered; the Blue Pill's and the Nucleo's marked FT, their internal pull-ups and
+pull-downs off. The ESP32s' and the MSP430s' take none. Where no source has been read (the RP2040, the nRF52833, the
+FPGAs) it is not known. A 5 V board's pins (an Uno's, a Nano's, a Mega
+2560's, a Leonardo's) are at 5 V themselves: nothing to say of them there. What a board has on it (a button, an LED) is
+drawn at its own pin's level.
+
 What each pin of a processor board can do is told once too (`core/board-functions.js`): GPIO, ADC, PWM, and the
 UARTs', SPIs' and I²Cs' signals, read from the tables the bench's engines run by, each chip's its own, from its
 documents, named there: a Mega 2560's PWM pins are the ATmega2560's and a Leonardo's the ATmega32U4's, not an Uno's; a

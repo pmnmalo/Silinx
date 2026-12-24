@@ -7,17 +7,32 @@ import { resolveBoard } from './devices.js';
 import { boardKind, mcuBoard } from './boards-mcu.js';
 import { classOf } from './device-classes.js';
 import { BOARD_PARTS } from './circuit-boards.js';
+import { ioVolts } from './boards.js';
 import { deviceFamily } from '../packages/silinx-fpga/src/parts.js';
 
-// the standards whose names do not say their voltage as a number (#9910): the Spartan-3E's LVTTL, the iCE40's SB_LVCMOS (its
-// boards' banks at 3.3 V), the ECP5's SSTL135_I (the OrangeCrab's DDR3 bank)
-const VOLTS = { LVTTL: 3.3, SB_LVCMOS: 3.3, SSTL135_I: 1.35 };
-// an I/O standard's voltage: LVCMOS33 3.3, LVCMOS15H 1.5, Quartus's "2.5 V" and "3.3-V LVTTL"; null: none given, or not known
-// (#9910: never a guess)
-function ioVolts(std) {
-  const m = /^LVCMOS(\d)(\d)/.exec(std ?? '') ?? /^(\d)\.(\d+)[ -]V\b/.exec(std ?? '');
-  return m ? Number(`${m[1]}.${m[2]}`) : VOLTS[std] ?? null;
-}
+// Which pins of a 3.3 V processor take 5 V, by its chip, pin by pin from its data sheet: `yes` those it says do, `when` on what
+// condition, `no` those it says do not ('*': every one), `source` where it says it. A pin in neither, or a chip not here (the
+// RP2040, the nRF52833), is not known, and is taken as one that does not. The 5 V boards' chips (the Arduinos') are not here:
+// their pins are at 5 V.
+const TOLERANCE = {
+  PIC24FJ1024GB610: { source: 'DS30010074H, table 11-2 (RC12 in neither row)', when: 'as a digital input',
+    yes: 'RA0-5 RA14-15 RC1-3 RD0-5 RD8-15 RE0-3 RE5-8 RF0-8 RF12-13 RG0-1 RG12-15', no: 'RA6-7 RA9-10 RB0-15 RC4 RC13-15 RD6-7 RE4 RE9 RG2-3 RG6-9' },
+  RP2350: { source: 'RP2350 datasheet, tables 1673, 1674 and 1680 (its ADC\'s pins do not)', when: 'while its board is powered', yes: 'GP0-25', no: 'GP26-28' },
+  STM32F103C8: { source: 'DS5319 Rev 20, tables 5 (FT), 6 and 36', when: 'while its board is powered, with its internal pull-up and pull-down off',
+    yes: 'PA8-15 PB2-4 PB6-15', no: 'PA0-7 PB0-1 PB5 PC13-15' },
+  STM32F401RE: { source: 'DS10086 Rev 5, tables 8 (FT) and 54', when: 'not in analog mode, with its internal pull-up and pull-down off', yes: 'PA0-15 PB0-10 PB12-15 PC0-15 PD2', no: '' },
+  'ESP32-WROOM-32': { source: 'ESP32 datasheet 5.3, table 5-3 (VIH up to VDD + 0.3 V)', no: '*' },
+  'ESP32-C3-MINI-1': { source: 'ESP32-C3 datasheet 2.5, table 5-4 (VIH up to VDD + 0.3 V)', no: '*' },
+  'ESP32-S3-WROOM-1': { source: 'ESP32-S3 datasheet 2.2, table 5-4 (VIH up to VDD + 0.3 V)', no: '*' },
+  MSP430G2553: { source: 'SLAS735J, absolute maximum ratings (VCC + 0.3 V)', no: '*' },
+  MSP430FR2433: { source: 'SLASE59F, absolute maximum ratings (VCC + 0.3 V)', no: '*' },
+};
+// (is `pin` in the list 'RA0-5 RC4'?)
+const listed = (list, pin) => list === '*' || (list ?? '').split(' ').some((x) => {
+  const m = /^([A-Z]+)(\d+)(?:-(\d+))?$/.exec(x), p = /^([A-Z]+)(\d+)$/.exec(pin);
+  return !!m && !!p && m[1] === p[1] && Number(p[2]) >= Number(m[2]) && Number(p[2]) <= Number(m[3] ?? m[2]);
+});
+const tolerant = (chip, pin) => { const t = TOLERANCE[chip]; return listed(t?.yes, pin) ? true : listed(t?.no, pin) ? false : null; };
 
 // a clock's frequency by its period as a resource says it ('20 ns'), or null
 const hzOf = (period) => { const m = /^([\d.]+)\s*ns$/.exec(period ?? ''); return m ? Math.round(1e9 / Number(m[1])) : null; };
@@ -43,16 +58,17 @@ function fpgaBoard({ board, device, resources }) {
     for (const p of r.pins) {
       // (a pin's own standard, else its resource's, #9910)
       const id = String(p).toUpperCase(), std = r.pinIostandards?.[p] || r.iostandard || null;
-      pins.set(id, { id, label: pins.get(id)?.label ?? (r.label || r.name), std, volts: ioVolts(std) });
+      pins.set(id, { id, label: pins.get(id)?.label ?? (r.label || r.name), std, volts: ioVolts(std), tolerant: null });
     }
   }
   const kind = deviceFamily(device);
-  return { id: board.id, name: board.name, class: classOf(kind), kind, pins, connectors: connectorsOf(board.id),
+  return { id: board.id, name: board.name, class: classOf(kind), kind, pins, tolerance: null, connectors: connectorsOf(board.id),
     clocks: resources.filter((r) => r.group === 'Clock').map((r) => ({ name: r.name, pin: String(r.pins[0]).toUpperCase(), hz: hzOf(r.extra?.period) })) };
 }
 
 // a processor board's (its clock its chip's own: no pin of the board)
-const mcu = (b) => ({ id: b.id, name: b.name, class: 'mcu', kind: boardKind(b), pins: new Map(b.pins.map((id) => [id, { id, label: null, std: null, volts: b.vio ?? null }])),
+const mcu = (b) => ({ id: b.id, name: b.name, class: 'mcu', kind: boardKind(b), pins: new Map(b.pins.map((id) => [id, { id, label: null, std: null, volts: b.vio ?? null, tolerant: tolerant(b.mcu, id) }])),
+  tolerance: TOLERANCE[b.mcu] ? { source: TOLERANCE[b.mcu].source, when: TOLERANCE[b.mcu].when ?? null } : null,
   connectors: connectorsOf(b.id), clocks: [{ name: b.mcu, pin: null, hz: b.clockHz }] });
 
 /**
@@ -62,7 +78,8 @@ const mcu = (b) => ({ id: b.id, name: b.name, class: 'mcu', kind: boardKind(b), 
  * there; null: not said), name, pin (the board's pin; null: a supply, or not connected), supply (its volts, 0 GND; null: no
  * supply) }] }], pins: a Map by the pin's name (an FPGA's package pin in capitals, a processor board's own), each
  * { id, label (what the board has there; null: not said), std (its I/O standard, or null), volts (its level; null: not
- * known) } }.
+ * known), tolerant (an input that takes 5 V: true, on the condition of `tolerance`; false; null: not known, as an FPGA's) },
+ * tolerance: { source (the data sheet that says it), when (its condition; null: none of its pins takes 5 V) }, or null }.
  */
 export function boardDescription(id, { variant } = {}) {
   const b = mcuBoard(id);

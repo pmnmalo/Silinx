@@ -129,6 +129,7 @@ const stm32Left = (map) => [...map.other.map((o) => o.name).filter((n) => /^(SPI
 // its ADC's alone (`adcOnly`, a Nano's A6 and A7); whether it has no ADC (`noAdc`: a PIC16F628A's analog pins are its comparators'); the chip's modules the bench's run leaves out (`notRun`), whose pins no
 // table here has
 const F1 = stm32Map('f1'), F4 = stm32Map('f4'), F411 = stm32Map('f4', 'stm32f411ce'), F446 = stm32Map('f4', 'stm32f446re');
+// (`run` is MicroPython's; what an ESP32-C3's program in C has not is its engine's to say, in its architecture's row)
 const ESP32 = (chip) => ({ source: `MicroPython's esp32 port, its machine module's checks for the ${chip}: core/esp32-chips.js`, of: matrix });
 const AVR = (name, sheet) => ({ source: `${AVR_CHIPS[name].name} data sheet${sheet}, alternate port functions: core/avr-chips.js; the buses: core/boards-mcu.js`, of: avr(name), adcOnly: true });
 const CHIPS = {

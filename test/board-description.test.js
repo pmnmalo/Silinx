@@ -6,7 +6,7 @@ import { boardDescription } from '../core/board-description.js';
 import { BOARDS, resolveBoard } from '../core/devices.js';
 import { checkSystem } from '../core/bench-check.js';
 import { MCU_BOARDS, boardKind } from '../core/bench-doc.js';
-import { BOARD_PARTS } from '../core/circuit-boards.js';
+import { BOARD_PARTS, loadBoardIo } from '../core/circuit-boards.js';
 import { DEVICE_CLASSES } from '../core/device-classes.js';
 
 const LEVELS = [1.35, 1.5, 1.8, 2.5, 3.3];
@@ -35,9 +35,9 @@ test('#5496 every processor board: its kind, each pin of its row once, at its bo
 
 test('#5496 a board as it is: the Basys2\'s clock, LED and socket; the Uno\'s 5 V; the Zybo Z7 a co-design device', () => {
   const basys2 = boardDescription('basys2');
-  assert.deepEqual(basys2.pins.get('M5'), { id: 'M5', label: 'LEDs LD0..LD7', std: 'LVCMOS33', volts: 3.3 });
+  assert.deepEqual(basys2.pins.get('M5'), { id: 'M5', label: 'LEDs LD0..LD7', std: 'LVCMOS33', volts: 3.3, tolerant: null });
   assert.deepEqual(basys2.clocks, [{ name: 'mclk', pin: 'B8', hz: 50e6 }, { name: 'uclk', pin: 'M6', hz: null }]);
-  assert.deepEqual(boardDescription('arduino-uno').pins.get('D13'), { id: 'D13', label: null, std: null, volts: 5 });
+  assert.deepEqual(boardDescription('arduino-uno').pins.get('D13'), { id: 'D13', label: null, std: null, volts: 5, tolerant: null });
   assert.equal(boardDescription('zybo-z7').class, 'codesign');
   assert.equal(boardDescription('certus-nx-versa').pins.size > 0, true);
 });
@@ -75,6 +75,58 @@ test('#9910 Check Bench: an Uno\'s 5 V output on each of them, its level and its
     assert.deepEqual(said(board, pin), warned(pin, volts, std), `${board} ${pin}`);
   }
   assert.deepEqual(said('gatemate-evb', 'IO_SA_A0'), []);
+});
+
+// the pins that take 5 V (#5496), by the data sheets' tables, told here again: the others of each board do not, or are not known
+const PULLS = 'with its internal pull-up and pull-down off';
+const TAKES_5V = {
+  'explorer-1632': ['as a digital input', 'RA0 RA1 RA2 RA3 RA4 RA5 RA14 RA15 RC1 RC2 RC3 RD0 RD1 RD2 RD3 RD4 RD5 RD8 RD9 RD10 RD11 RD12 RD13 RD14 RD15 RE0 RE1 RE2 RE3 RE5 RE6 RE7 RE8 RF0 RF1 RF2 RF3 RF4 RF5 RF7 RF8 RF12 RF13 RG0 RG1 RG12 RG13 RG14 RG15', 'RC12'],
+  bluepill: [`while its board is powered, ${PULLS}`, 'PA8 PA9 PA10 PA11 PA12 PA15 PB3 PB4 PB6 PB7 PB8 PB9 PB10 PB11 PB12 PB13 PB14 PB15', ''],
+  'nucleo-f401re': [`not in analog mode, ${PULLS}`, '*', ''],
+  pico2: ['while its board is powered', 'GP0 GP1 GP2 GP3 GP4 GP5 GP6 GP7 GP8 GP9 GP10 GP11 GP12 GP13 GP14 GP15 GP16 GP17 GP18 GP19 GP20 GP21 GP22 GP25', ''],
+};
+TAKES_5V['pico2-w'] = [TAKES_5V.pico2[0], TAKES_5V.pico2[1].replace(' GP25', ''), ''];   // (its LED its wireless chip's, #9711)
+const NONE_5V = ['esp32-devkitc', 'esp32-c3-devkitm', 'esp32-s3-devkitc', 'msp-exp430g2et', 'msp-exp430fr2433'];
+
+test('#5496 the pins that take 5 V, pin by pin, their condition and their source; not known: said by no source, an FPGA\'s among them', () => {
+  for (const b of MCU_BOARDS) {
+    const d = boardDescription(b.id), at = (v) => [...d.pins.values()].filter((p) => p.tolerant === v).map((p) => p.id).join(' ');
+    const [when, yes, unknown] = TAKES_5V[b.id] ?? [null, '', NONE_5V.includes(b.id) ? '' : b.pins.join(' ')];
+    assert.deepEqual([at(true), at(null)], [yes === '*' ? b.pins.join(' ') : yes, unknown], b.id);
+    if (unknown === b.pins.join(' ')) assert.equal(d.tolerance, null, b.id);
+    else assert.ok(d.tolerance.when === when && /(table|ratings)/.test(d.tolerance.source), `${b.id}: ${JSON.stringify(d.tolerance)}`);
+  }
+  for (const b of BOARDS) { const d = boardDescription(b.id); assert.ok(d.tolerance === null && [...d.pins.values()].every((p) => p.tolerant === null), b.id); }
+});
+
+test('#5496 the Arduinos, 5 V boards all: every pin at 5 V, no 3.3 V chip\'s tolerance; from one to another no warning, each one\'s output on a 3.3 V board warned of', () => {
+  const five = MCU_BOARDS.filter((b) => b.vio === 5).map((b) => b.id);
+  for (const id of ['arduino-uno', 'arduino-nano', 'arduino-mega', 'arduino-leonardo']) assert.ok(five.includes(id), id);
+  const wire = (from, to, pin) => checkSystem({ nodes: [{ id: 'a', kind: 'mcu', board: from, firmware: 'a/a.hex', interfaces: [{ kind: 'gpio', name: 'g', dir: 'out', pins: ['D2'] }] },
+    { id: 'b', kind: 'mcu', board: to, firmware: 'b/b.hex', interfaces: [{ kind: 'gpio', name: 'g', dir: 'in', pins: [pin] }] }], links: [{ id: 'w', kind: 'gpio', a: 'a.g', b: 'b.g' }] }).map((x) => x.message).filter((m) => /\d V/.test(m));
+  for (const id of five) {
+    const d = boardDescription(id);
+    assert.equal(d.tolerance, null, id);
+    assert.ok([...d.pins.values()].every((p) => p.volts === 5 && p.tolerant === null), id);
+    if (!id.startsWith('arduino-')) continue;
+    for (const to of ['arduino-uno', 'arduino-mega', 'arduino-leonardo']) assert.deepEqual(wire(id, to, 'D3'), [], `${id} to ${to}`);
+    assert.deepEqual(wire(id, 'pico', 'GP3'), ['w: a\'s D2, a 5 V output, drives b\'s GP3, a 3.3 V input of the Raspberry Pi Pico: a level shifter or a divider on the real boards'], id);
+  }
+});
+
+test('#5496 what a board has on it is drawn at its own level: the description\'s, on every board; none given, the board\'s 3.3 V', async () => {
+  await loadBoardIo();
+  let n = 0;
+  for (const part of BOARD_PARTS) {
+    for (const q of part.pins.filter((x) => x.onboard)) {
+      const p = boardDescription(part.board).pins.get(String(q.loc).toUpperCase());
+      assert.equal(q.volts, p.volts ?? 3.3, `${part.type} ${q.name}`);
+      if (q.volts !== 3.3) n++;
+    }
+  }
+  assert.ok(n > 100, String(n));
+  const volts = (type, name) => BOARD_PARTS.find((p) => p.type === type).pins.find((q) => q.name === name).volts;
+  assert.deepEqual([volts('fpga-nexys-a7', 'SW8'), volts('fpga-nexys-a7', 'SW0'), volts('fpga-de2-115', 'LED0'), volts('fpga-orangecrab', 'BTN_N')], [1.8, 3.3, 2.5, 1.35]);
 });
 
 // the connectors (#5496): each board's, from its drawing

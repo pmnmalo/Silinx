@@ -11,6 +11,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { BOARD_PARTS, BOARD_ART, ioPins, nearestFree } from '../core/circuit-boards.js';
+import { boardDescription } from '../core/board-description.js';
 import { BOARD_IO, boardIoPoints, ioCode } from '../core/board-io-table.js';
 import { BOARDS } from '../core/boards.js';
 import { BOARD_CHIP, boardIo } from '../core/board-chip-wiring.js';
@@ -68,7 +69,8 @@ test('#8931 each FPGA board drawn with its chip: a pin for each of its I/O, each
     assert.equal(new Set(d.pins.map((q) => up(q.name))).size, new Set(own.map((q) => up(q.name))).size + io.length, `${d.type}: a name each`);
     const grids = new Set(own.map((q) => `${q.dx},${q.dy}`));
     for (const q of io) {
-      assert.deepEqual([q.dir, q.volts], ['board', d.vio ?? 3.3]);
+      // (at its own standard's level, #5496; none given: the board's)
+      assert.deepEqual([q.dir, q.volts], ['board', boardDescription(d.board).pins.get(up(q.loc)).volts ?? d.vio ?? 3.3], `${d.type} ${q.name}`);
       // (on its place, its drawing's point in grid steps from pin 1, #9079: no lead)
       const a = BOARD_ART[id], r = board.resources.find((x) => x.pins.some((l) => up(l) === up(q.loc)));
       const [x, y] = boardIoPoints(id)[`${r.name} ${r.pins.findIndex((l) => up(l) === up(q.loc))}`];
